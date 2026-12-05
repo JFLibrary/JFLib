@@ -980,6 +980,11 @@ die fünf Schlüssel der ersten Zeile blieben.
 Die Summen der Partie: 1004 Schüsse, 747 Treffer, 162 Abschüsse; die Sitzung faltet 6938 Werte (seit G7e Teil 2 auch jedes
 Ereignis, das ein Client bekam).
 
+**Die automatische Grafik und der Klang auf dem Mac (Welle 4, 2026-12-05) änderten keine Summe**: Grafik und Klang berühren die
+Simulation nicht. Alle fünf und die Zeilen der Gassen und des Steinbruchs gleich unter Windows, Linux (WSL), auf dem M2 und in Node
+(drei Bündel); `--check` unter Windows 57 701 von 57 701 (die Gruppe `render` mit den Prüfungen von „Automatisch“: 1818), auf dem M2
+`--test sound,render,menu` 2322 von 2322.
+
 **Welle 3 (2026-12-04) änderte drei Summen**, aus zwei Gründen: Die Figuren blockieren einander (`move`, `match`, `net`), und
 die Bots gehen Wege und haben eine Schwierigkeit (`match`, `net`). `map` und `rays` blieben (Karte und Strahlen kennen keine
 Figuren, Wegpunkte sind Marker und keine Teile), auch die Zeilen der Gassen und des Steinbruchs. Jede Ursache für sich ist
