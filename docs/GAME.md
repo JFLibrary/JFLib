@@ -271,6 +271,15 @@ anfassen:
   Windows, Linux, macOS, im Browser und im Android-Emulator, die alten Prüfsummen unverändert. 178 Schritte je ms
   auf dem M2 (32 Figuren, 50 000 Dreiecke). Offen: bewegte Plattformen, `World::set_shape` für eine duckende Figur,
   die Vorgaben von Hand (mit G7h).
+- **Stand 2026-12-05: bewegte Plattformen und `World::set_shape`** (mit G7h Teil 2, Welle 4, für Spiel 2;
+  [PHYSICS.md](PHYSICS.md#bewegte-plattformen)). `World::set_moving(id, von, nach)`: ein Körper, den das Spiel Takt für
+  Takt bewegt; der Controller trägt eine Figur, die auf ihm stand (auch gedreht, `StepEvents::turned`), und schiebt eine,
+  die er auf seinem Weg trifft (ein Cast, nichts geht durch eine Figur, auch nicht mit 300 m/s); wer abspringt, behält die
+  Geschwindigkeit der Plattform; eingeklemmt meldet `crushed`. Der Zustand bleibt Lage, Geschwindigkeit und Ducken, ohne
+  fahrende Körper rechnet `step` Bit für Bit wie vorher (Prüfsumme `13dd288c669c6eaa` unverändert). `World::set_shape`
+  ändert eine Form an Ort und Stelle; die Welt lehnt keine ab, eine Form, die in einen Körper wächst, überlappt ihn wie
+  jede Überlappung. `apps/physicstest`: Gruppen `platform`, `platfuzz`, `shape`, eine vierte Prüfsumme. Offen: die Welt
+  je Takt im Abgleich von `game::net` (für Plattformen in einem Spiel mit Netz), die Vorgaben von Hand.
 
 **G7d Transport** (`plat`, `netio`)
 
