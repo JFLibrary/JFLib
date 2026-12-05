@@ -1,0 +1,134 @@
+# Erzeugt von stencils/make_wireframe.py (JD39) -- nicht von Hand ändern.
+# Zahleneingabe 160 x 40 px: Minus links, Plus rechts, der Wert (Prop.Value) als Feld in der Mitte.
+# Visio: „Zahleneingabe“ (SH-233, SH-239).
+master: Number input
+name.de: Zahleneingabe
+name.en: Number input
+name.es: Entrada numérica
+name.it: Input numerico
+name.fr: Saisie numérique
+prompt.de: Ein Zahlenfeld mit Minus und Plus; der Wert steht in den Shape-Daten, Plus und Minus im Kontextmenü.
+prompt.en: A number field with minus and plus; the value is in the shape data, plus and minus in the shortcut menu.
+prompt.es: Un campo numérico con menos y más; el valor está en los datos de forma, más y menos en el menú contextual.
+prompt.it: Un campo numerico con meno e più; il valore è nei dati forma, più e meno nel menu di scelta rapida.
+prompt.fr: Un champ numérique avec moins et plus ; la valeur est dans les données de forme, plus et moins dans le menu contextuel.
+keywords.de: Zahl, Zahleneingabe, Menge, Stepper, Plus, Minus
+keywords.en: number, number input, quantity, stepper, plus, minus
+keywords.es: número, cantidad, más, menos
+keywords.it: numero, quantità, più, meno
+keywords.fr: nombre, quantité, plus, moins
+text.de: {fld 0}
+text.en: {fld 0}
+text.es: {fld 0}
+text.it: {fld 0}
+text.fr: {fld 0}
+
+[Shape]
+Width = 32 mm
+Width.us = 1.28 in
+Height = 8 mm
+Height.us = 0.32 in
+LineColor = #595959
+LineWeight = 0.75 pt
+LinePattern = 1
+FillForegnd = #FFFFFF
+FillBkgnd = #FFFFFF
+FillPattern = 1
+ShdwPattern = 0
+Rounding = 0
+LineCap = 0
+LockThemeColors = 1
+LockThemeEffects = 1
+TxtPinX = Width*0.5
+TxtPinY = Height*0.5
+TxtWidth = Width-User.P*80
+TxtHeight = Height
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = 0 deg
+VerticalAlign = 1
+LeftMargin = 0
+RightMargin = 0
+TopMargin = 0
+BottomMargin = 0
+
+[User]
+# ein Pixel: alle Maße der Geometrie in Pixeln (1 px = 0,2 mm, US 0,008 in)
+P:                  Value = 0.2 mm
+                    Value.us = 0.008 in
+msvShapeCategories: Value = "Wireframe;Control"
+
+[Property]
+Value:  Type = 2; Format = "0"; Value = 1
+       Label.de = "Wert"
+       Label.en = "Value"
+       Label.es = "Valor"
+       Label.it = "Valore"
+       Label.fr = "Valeur"
+       Prompt.de = "Die angezeigte Zahl"
+       Prompt.en = "The number shown"
+       Prompt.es = "El número mostrado"
+       Prompt.it = "Il numero mostrato"
+       Prompt.fr = "Le nombre affiché"
+
+[Actions]
+Plus:  Action = SETF(GETREF(Prop.Value),Prop.Value+1)
+       Menu.de = "Plus 1"
+       Menu.en = "Plus 1"
+       Menu.es = "Más 1"
+       Menu.it = "Più 1"
+       Menu.fr = "Plus 1"
+Minus:  Action = SETF(GETREF(Prop.Value),Prop.Value-1)
+        Menu.de = "Minus 1"
+        Menu.en = "Minus 1"
+        Menu.es = "Menos 1"
+        Menu.it = "Meno 1"
+        Menu.fr = "Moins 1"
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Character]
+Row  Color = #404040; Size = 8 pt; Style = 0
+
+[Paragraph]
+Row  HorzAlign = 1; SpBefore = 0 pt; SpAfter = 0 pt
+
+[Field]
+Row  Value = Prop.Value; Format = "0"; Type = 2
+
+[Geometry]
+NoLine = TRUE
+MoveTo  X = 0; Y = 0
+ArcTo  X = Width; Y = 0; A = -MIN(User.P*1.3,(Width)*0.025)
+ArcTo  X = Width; Y = Height; A = MIN(User.P*0.9,(Height)*0.05)
+ArcTo  X = 0; Y = Height; A = -MIN(User.P*1.3,(Width)*0.025)
+ArcTo  X = 0; Y = 0; A = MIN(User.P*0.9,(Height)*0.05)
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = -MIN(User.P*2.5,(Width)*0.08)*0.3; Y = 0
+ArcTo  X = Width+MIN(User.P*2.5,(Width)*0.08)*1; Y = 0; A = -MIN(User.P*1.3,(Width)*0.025)
+MoveTo  X = Width; Y = -MIN(User.P*2.5,(Height)*0.12)*0.8
+ArcTo  X = Width; Y = Height+MIN(User.P*2.5,(Height)*0.12)*0.1; A = MIN(User.P*0.9,(Height)*0.05)
+MoveTo  X = Width+MIN(User.P*2.5,(Width)*0.08)*0.1; Y = Height
+ArcTo  X = -MIN(User.P*2.5,(Width)*0.08)*0.9; Y = Height; A = -MIN(User.P*1.3,(Width)*0.025)
+MoveTo  X = 0; Y = Height+MIN(User.P*2.5,(Height)*0.12)*1
+ArcTo  X = 0; Y = -MIN(User.P*2.5,(Height)*0.12)*0.2; A = MIN(User.P*0.9,(Height)*0.05)
+
+# Teiler, Minus, Plus
+[Geometry]
+NoFill = TRUE
+MoveTo  X = User.P*40; Y = User.P*6
+ArcTo  X = User.P*40; Y = Height-User.P*6; A = MIN(User.P*0.6,SQRT((User.P*40-User.P*40)^2+(Height-User.P*6-User.P*6)^2)*0.02)
+MoveTo  X = Width-User.P*40; Y = User.P*6
+ArcTo  X = Width-User.P*40; Y = Height-User.P*6; A = -MIN(User.P*0.6,SQRT((Width-User.P*40-(Width-User.P*40))^2+(Height-User.P*6-User.P*6)^2)*0.02)
+MoveTo  X = User.P*14; Y = Height*0.5
+ArcTo  X = User.P*26; Y = Height*0.5; A = MIN(User.P*0.6,SQRT((User.P*26-User.P*14)^2+(Height*0.5-Height*0.5)^2)*0.02)
+MoveTo  X = Width-User.P*26; Y = Height*0.5
+ArcTo  X = Width-User.P*14; Y = Height*0.5; A = -MIN(User.P*0.6,SQRT((Width-User.P*14-(Width-User.P*26))^2+(Height*0.5-Height*0.5)^2)*0.02)
+MoveTo  X = Width-User.P*20; Y = Height*0.5-User.P*6
+ArcTo  X = Width-User.P*20; Y = Height*0.5+User.P*6; A = MIN(User.P*0.6,SQRT((Width-User.P*20-(Width-User.P*20))^2+(Height*0.5+User.P*6-(Height*0.5-User.P*6))^2)*0.02)

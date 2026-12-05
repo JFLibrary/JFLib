@@ -1,0 +1,135 @@
+# Erzeugt von stencils/make_wireframe.py (JD39) -- nicht von Hand ändern.
+# Bildlaufleiste 12 x 200 px: Bahn und Griff (Teil Thumb); Lage 0 bis 100 % (Prop.Position, Steuerpunkt) und Größe
+# (Prop.Size).  Visio: „Scrollleiste“ (SH-232, SH-236).
+master: Scroll bar
+name.de: Bildlaufleiste
+name.en: Scroll bar
+name.es: Barra de desplazamiento
+name.it: Barra di scorrimento
+name.fr: Barre de défilement
+prompt.de: Eine senkrechte Bildlaufleiste. Ziehen Sie den gelben Steuerpunkt; Lage und Größe des Griffs stehen in den Shape-Daten.
+prompt.en: A vertical scroll bar. Drag the yellow control handle; position and size of the thumb are in the shape data.
+prompt.es: Una barra de desplazamiento vertical. Arrastre el controlador amarillo; posición y tamaño del cuadro en los datos de forma.
+prompt.it: Una barra di scorrimento verticale. Trascina la maniglia gialla; posizione e dimensione del cursore nei dati forma.
+prompt.fr: Une barre de défilement verticale. Faites glisser la poignée jaune ; position et taille du curseur dans les données de forme.
+keywords.de: Bildlaufleiste, Scrollleiste, Scrollbar, blättern
+keywords.en: scroll bar, scrollbar, scroll
+keywords.es: barra de desplazamiento, desplazar
+keywords.it: barra di scorrimento, scorrere
+keywords.fr: barre de défilement, défiler
+
+[Shape]
+Width = 2.4 mm
+Width.us = 0.096 in
+Height = 40 mm
+Height.us = 1.6 in
+LineColor = #595959
+LineWeight = 0.75 pt
+LinePattern = 1
+FillForegnd = #F2F2F2
+FillBkgnd = #F2F2F2
+FillPattern = 1
+ShdwPattern = 0
+Rounding = 0
+LineCap = 0
+LockThemeColors = 1
+LockThemeEffects = 1
+DisplayMode = 1
+
+[User]
+# ein Pixel: alle Maße der Geometrie in Pixeln (1 px = 0,2 mm, US 0,008 in)
+P:                  Value = 0.2 mm
+                    Value.us = 0.008 in
+# die Länge des Griffs
+TH:                 Value = (Height-User.P*4)*MIN(MAX(Prop.Size,10),100)/100
+# die Mitte des Griffs
+Y:                  Value = Height-User.P*2-User.TH*0.5-(Height-User.P*4-User.TH)*MIN(MAX(Prop.Position,0),100)/100
+msvShapeCategories: Value = "Wireframe;Navigation"
+
+[Property]
+Position:  Type = 2; Format = "0"; Value = 20
+          Label.de = "Lage"
+          Label.en = "Position"
+          Label.es = "Posición"
+          Label.it = "Posizione"
+          Label.fr = "Position"
+          Prompt.de = "Lage des Griffs von 0 (oben) bis 100 (unten)"
+          Prompt.en = "Position of the thumb from 0 (top) to 100 (bottom)"
+          Prompt.es = "Posición del cuadro de 0 (arriba) a 100 (abajo)"
+          Prompt.it = "Posizione del cursore da 0 (alto) a 100 (basso)"
+          Prompt.fr = "Position du curseur de 0 (haut) à 100 (bas)"
+Size:  Type = 2; Format = "0"; Value = 30
+      Label.de = "Größe"
+      Label.en = "Size"
+      Label.es = "Tamaño"
+      Label.it = "Dimensione"
+      Label.fr = "Taille"
+      Prompt.de = "Größe des Griffs in Prozent der Bahn (10 bis 100)"
+      Prompt.en = "Size of the thumb in per cent of the track (10 to 100)"
+      Prompt.es = "Tamaño del cuadro en porcentaje de la barra (10 a 100)"
+      Prompt.it = "Dimensione del cursore in percentuale (da 10 a 100)"
+      Prompt.fr = "Taille du curseur en pourcentage de la barre (10 à 100)"
+
+[Controls]
+Position:  X = Width*0.5; Y = Height-User.P*2-User.TH*0.5-(Height-User.P*4-User.TH)*SETATREF(Prop.Position,SETATREFEVAL(MIN(MAX(ROUND((Height-User.P*2-User.TH*0.5-SETATREFEXPR())/(Height-User.P*4-User.TH)*100,0),0),100)))/100
+           XDyn = Controls.Position; YDyn = Controls.Position.Y
+           XCon = 1; YCon = 0; CanGlue = FALSE
+           Tip.de = "Griff verschieben"
+           Tip.en = "Move the thumb"
+           Tip.es = "Mover el cuadro"
+           Tip.it = "Sposta il cursore"
+           Tip.fr = "Déplacer le curseur"
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Character]
+Row  Color = #404040; Size = 8 pt; Style = 0
+
+[Geometry]
+MoveTo  X = Width*0.5; Y = 0
+LineTo  X = Width-Width*0.5; Y = 0
+ArcTo  X = Width; Y = Width*0.5; A = (Width*0.5)*0.29289
+LineTo  X = Width; Y = Height-Width*0.5
+ArcTo  X = Width-Width*0.5; Y = Height; A = (Width*0.5)*0.29289
+LineTo  X = Width*0.5; Y = Height
+ArcTo  X = 0; Y = Height-Width*0.5; A = (Width*0.5)*0.29289
+LineTo  X = 0; Y = Width*0.5
+ArcTo  X = Width*0.5; Y = 0; A = (Width*0.5)*0.29289
+
+[Part Thumb]
+
+[Shape]
+LineColor = #595959
+LineWeight = 0.75 pt
+LinePattern = 0
+FillForegnd = #A6A6A6
+FillBkgnd = #A6A6A6
+FillPattern = 1
+ShdwPattern = 0
+Rounding = 0
+LineCap = 0
+LockThemeColors = 1
+LockThemeEffects = 1
+
+[User]
+# ein Pixel (vom Master)
+P: Value = Sheet.1!User.P
+
+[Character]
+Row  Color = #404040; Size = 8 pt; Style = 0
+
+[Geometry]
+NoLine = TRUE
+MoveTo  X = User.P*2+(Width-User.P*4)*0.5; Y = Sheet.1!User.Y-Sheet.1!User.TH*0.5
+LineTo  X = Width-User.P*2-((Width-User.P*4)*0.5); Y = Sheet.1!User.Y-Sheet.1!User.TH*0.5
+ArcTo  X = Width-User.P*2; Y = Sheet.1!User.Y-Sheet.1!User.TH*0.5+(Width-User.P*4)*0.5; A = ((Width-User.P*4)*0.5)*0.29289
+LineTo  X = Width-User.P*2; Y = Sheet.1!User.Y+Sheet.1!User.TH*0.5-((Width-User.P*4)*0.5)
+ArcTo  X = Width-User.P*2-((Width-User.P*4)*0.5); Y = Sheet.1!User.Y+Sheet.1!User.TH*0.5; A = ((Width-User.P*4)*0.5)*0.29289
+LineTo  X = User.P*2+(Width-User.P*4)*0.5; Y = Sheet.1!User.Y+Sheet.1!User.TH*0.5
+ArcTo  X = User.P*2; Y = Sheet.1!User.Y+Sheet.1!User.TH*0.5-((Width-User.P*4)*0.5); A = ((Width-User.P*4)*0.5)*0.29289
+LineTo  X = User.P*2; Y = Sheet.1!User.Y-Sheet.1!User.TH*0.5+(Width-User.P*4)*0.5
+ArcTo  X = User.P*2+(Width-User.P*4)*0.5; Y = Sheet.1!User.Y-Sheet.1!User.TH*0.5; A = ((Width-User.P*4)*0.5)*0.29289

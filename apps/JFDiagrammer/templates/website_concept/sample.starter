@@ -1,0 +1,61 @@
+# Erzeugt von templates/make_web_templates.py (JD39) -- nicht von Hand ändern.
+starter: sample
+name.de: Beispiel: Onlineshop
+name.en: Sample: online shop
+name.es: Ejemplo: tienda en línea
+name.it: Esempio: negozio online
+name.fr: Exemple : boutique en ligne
+description.de: Der Weg durch einen Onlineshop bis zum Zahlungsdienst, als Seiten und Datenflüsse, zum Abwandeln.
+description.en: The way through an online shop to the payment service, as pages and data flows, to adapt.
+description.es: El recorrido por una tienda en línea hasta el servicio de pago, como páginas y flujos de datos, para adaptar.
+description.it: Il percorso in un negozio online fino al servizio di pagamento, come pagine e flussi di dati, da adattare.
+description.fr: Le parcours d'une boutique en ligne jusqu'au service de paiement, en pages et flux de données, à adapter.
+
+[Shapes]
+net:     Stencil = "web_concept"; Master = "Web cloud"
+         PinX = 35 mm; PinY = 150 mm; PinX.us = 1.2963 in; PinY.us = 6.0714 in
+home:    Stencil = "web_concept"; Master = "Home page"
+         PinX = 90 mm; PinY = 150 mm; PinX.us = 3.3333 in; PinY.us = 6.0714 in
+news:    Stencil = "web_concept"; Master = "Pop-up"
+         PinX = 90 mm; PinY = 105 mm; PinX.us = 3.3333 in; PinY.us = 4.25 in
+        Text.de = "Newsletter"; Text.en = "Newsletter"; Text.es = "Boletín"
+        Text.it = "Newsletter"; Text.fr = "Newsletter"
+shop:    Stencil = "web_concept"; Master = "Site group"
+         PinX = 185 mm; PinY = 130 mm; PinX.us = 6.8519 in; PinY.us = 5.2619 in
+         Width = 120 mm; Height = 90 mm; Width.us = 4.7 in; Height.us = 3.55 in
+        Text.de = "Shop"; Text.en = "Shop"; Text.es = "Tienda"
+        Text.it = "Negozio"; Text.fr = "Boutique"
+prod:    Stencil = "web_concept"; Master = "Page group"
+         PinX = 155 mm; PinY = 145 mm; PinX.us = 5.7407 in; PinY.us = 5.869 in
+         In = "shop"
+        Text.de = "Produkte"; Text.en = "Products"; Text.es = "Productos"
+        Text.it = "Prodotti"; Text.fr = "Produits"
+cart:    Stencil = "web_concept"; Master = "Site page"
+         PinX = 215 mm; PinY = 145 mm; PinX.us = 7.963 in; PinY.us = 5.869 in
+         In = "shop"
+        Text.de = "Warenkorb"; Text.en = "Basket"; Text.es = "Cesta"
+        Text.it = "Carrello"; Text.fr = "Panier"
+pay:     Stencil = "web_concept"; Master = "Form page"
+         PinX = 215 mm; PinY = 105 mm; PinX.us = 7.963 in; PinY.us = 4.25 in
+         In = "shop"
+        Text.de = "Kasse"; Text.en = "Checkout"; Text.es = "Caja"
+        Text.it = "Cassa"; Text.fr = "Caisse"
+psp:     Stencil = "web_concept"; Master = "Gateway"
+         PinX = 275 mm; PinY = 60 mm; PinX.us = 10.1852 in; PinY.us = 2.4286 in
+        Text.de = "Zahlungsdienst"; Text.en = "Payment service"; Text.es = "Servicio de pago"
+        Text.it = "Servizio di pagamento"; Text.fr = "Service de paiement"
+legal:   Stencil = "web_concept"; Master = "Jump"
+         PinX = 35 mm; PinY = 60 mm; PinX.us = 1.2963 in; PinY.us = 2.4286 in
+        Text.de = "Impressum"; Text.en = "Legal notice"; Text.es = "Aviso legal"
+        Text.it = "Note legali"; Text.fr = "Mentions légales"
+f1:      Stencil = "web_concept"; Master = "One-way data flow"; From = "net"; To = "home"
+f2:      Stencil = "web_concept"; Master = "One-way data flow"; From = "home"; To = "prod"
+f3:      Stencil = "web_concept"; Master = "One-way data flow"; From = "prod"; To = "cart"
+f4:      Stencil = "web_concept"; Master = "One-way data flow"; From = "cart"; To = "pay"
+f5:      Stencil = "web_concept"; Master = "Two-way data flow"; From = "pay"; To = "psp"
+f6:      Stencil = "web_concept"; Master = "One-way data flow"; From = "home"; To = "news"
+tip:     Stencil = "callouts"; Master = "Tip"; Tip = TRUE
+         PinX = 120 mm; PinY = 30 mm; PinX.us = 4.45 in; PinY.us = 1.2 in
+         Width = 90 mm; Height = 18 mm; Width.us = 3.5 in; Height.us = 0.7 in
+        Text.de = "Tipp: Legen Sie Seiten in die Gruppe, sie wächst mit. Seitenelemente zeigen, was auf einer Seite steht. Diesen Hinweis können Sie löschen."; Text.en = "Tip: Drop pages into the group; it grows with them. Page elements show what is on a page. You can delete this note."; Text.es = "Consejo: coloque páginas en el grupo; crece con ellas. Los elementos de página muestran lo que hay en una página. Puede eliminar esta nota."
+        Text.it = "Suggerimento: rilasciare le pagine nel gruppo; cresce con esse. Gli elementi di pagina mostrano cosa c'è in una pagina. È possibile eliminare questa nota."; Text.fr = "Conseil : déposez des pages dans le groupe ; il s'agrandit avec elles. Les éléments de page montrent ce qu'une page contient. Vous pouvez supprimer cette note."

@@ -8,4 +8,4 @@ name.es: Controles móviles
 name.it: Controlli mobili
 name.fr: Contrôles mobiles
 category: wireframe
-masters: button, checkbox, radio_group, toggle, slider, combo_box, search_bar
+masters: button, checkbox, radio_group, toggle, slider, combo_box, search_bar, color_picker, range_slider, range_slider_numbers, captcha, date_picker, time_picker, checkbox_group, radio, number_input, progress, hamburger, hamburger_menu, keyboard

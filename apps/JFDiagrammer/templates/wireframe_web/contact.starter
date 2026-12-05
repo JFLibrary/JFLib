@@ -1,0 +1,95 @@
+# Erzeugt von templates/make_web_templates.py (JD39) -- nicht von Hand ändern.
+starter: contact
+name.de: Beispiel: Kontaktseite
+name.en: Sample: contact page
+name.es: Ejemplo: página de contacto
+name.it: Esempio: pagina contatti
+name.fr: Exemple : page de contact
+description.de: Ein Browser mit Logo, Menü, Brotkrumen, Seitenmenü, Formular, Karte und Fußzeile, zum Abwandeln.
+description.en: A browser with logo, menu, breadcrumbs, side menu, form, card and footer, to adapt.
+description.es: Un explorador con logotipo, menú, ruta de navegación, menú lateral, formulario, tarjeta y pie de página, para adaptar.
+description.it: Un browser con logo, menu, percorso, menu laterale, modulo, scheda e piè di pagina, da adattare.
+description.fr: Un navigateur avec logo, menu, fil d'Ariane, menu latéral, formulaire, carte et pied de page, à adapter.
+
+[Shapes]
+browser: Stencil = "wf_web_containers"; Master = "Web browser"
+         PinX = 148.5 mm; PinY = 112 mm; PinX.us = 5.5 in; PinY.us = 4.6 in
+        Text.de = "https://www.beispiel.de/kontakt"; Text.en = "https://www.example.com/contact"; Text.es = "https://www.ejemplo.es/contacto"
+        Text.it = "https://www.esempio.it/contatti"; Text.fr = "https://www.exemple.fr/contact"
+logo:    Stencil = "wf_web_text"; Master = "Logo"
+         PinX = 37.3 mm; PinY = 168.8 mm; PinX.us = 1.052 in; PinY.us = 6.872 in
+         In = "browser"
+        Text.de = "Muster"; Text.en = "Sample"; Text.es = "Ejemplo"
+        Text.it = "Esempio"; Text.fr = "Exemple"
+nav:     Stencil = "wf_web_nav"; Master = "Horizontal navigation"
+         PinX = 212.5 mm; PinY = 168.8 mm; PinX.us = 8.06 in; PinY.us = 6.872 in
+         In = "browser"
+         Actions = "Active5"
+crumbs:  Stencil = "wf_web_nav"; Master = "Breadcrumb"
+         PinX = 73.3 mm; PinY = 156.8 mm; PinX.us = 2.492 in; PinY.us = 6.392 in
+         In = "browser"
+side:    Stencil = "wf_web_nav"; Master = "Vertical navigation"
+         PinX = 45.3 mm; PinY = 151.2 mm; PinX.us = 1.372 in; PinY.us = 6.168 in
+         In = "browser"
+title:   Stencil = "wf_web_text"; Master = "Title"
+         PinX = 103.7 mm; PinY = 149.6 mm; PinX.us = 3.708 in; PinY.us = 6.104 in
+         In = "browser"
+        Text.de = "Kontakt"; Text.en = "Contact"; Text.es = "Contacto"
+        Text.it = "Contatti"; Text.fr = "Contact"
+intro:   Stencil = "wf_web_text"; Master = "Paragraph"
+         PinX = 103.7 mm; PinY = 141.6 mm; PinX.us = 3.708 in; PinY.us = 5.784 in
+         In = "browser"
+        Text.de = "Schreiben Sie uns. Wir antworten in der Regel innerhalb eines Werktags."; Text.en = "Write to us. We usually reply within one working day."; Text.es = "Escríbanos. Normalmente respondemos en un día laborable."
+        Text.it = "Scriveteci. Di solito rispondiamo entro un giorno lavorativo."; Text.fr = "Écrivez-nous. Nous répondons en général sous un jour ouvré."
+l_name:  Stencil = "wf_web_text"; Master = "Text label"
+         PinX = 91.7 mm; PinY = 134.4 mm; PinX.us = 3.228 in; PinY.us = 5.496 in
+         In = "browser"
+        Text.de = "Name"; Text.en = "Name"; Text.es = "Nombre"
+        Text.it = "Nome"; Text.fr = "Nom"
+f_name:  Stencil = "wf_web_text"; Master = "Text field"
+         PinX = 95.7 mm; PinY = 128.4 mm; PinX.us = 3.388 in; PinY.us = 5.256 in
+         In = "browser"
+        Text.de = "Ihr Name"; Text.en = "Your name"; Text.es = "Su nombre"
+        Text.it = "Il vostro nome"; Text.fr = "Votre nom"
+l_mail:  Stencil = "wf_web_text"; Master = "Text label"
+         PinX = 91.7 mm; PinY = 121.2 mm; PinX.us = 3.228 in; PinY.us = 4.968 in
+         In = "browser"
+        Text.de = "E-Mail"; Text.en = "Email"; Text.es = "Correo electrónico"
+        Text.it = "E-mail"; Text.fr = "E-mail"
+f_mail:  Stencil = "wf_web_text"; Master = "Text field"
+         PinX = 95.7 mm; PinY = 115.2 mm; PinX.us = 3.388 in; PinY.us = 4.728 in
+         In = "browser"
+        Text.de = "name@beispiel.de"; Text.en = "name@example.com"; Text.es = "nombre@ejemplo.es"
+        Text.it = "nome@esempio.it"; Text.fr = "nom@exemple.fr"
+l_msg:   Stencil = "wf_web_text"; Master = "Text label"
+         PinX = 91.7 mm; PinY = 108 mm; PinX.us = 3.228 in; PinY.us = 4.44 in
+         In = "browser"
+        Text.de = "Nachricht"; Text.en = "Message"; Text.es = "Mensaje"
+        Text.it = "Messaggio"; Text.fr = "Message"
+f_msg:   Stencil = "wf_web_text"; Master = "Text editor"
+         PinX = 103.7 mm; PinY = 94 mm; PinX.us = 3.708 in; PinY.us = 3.88 in
+         In = "browser"
+         Width = 64 mm; Width.us = 2.56 in; Height = 24 mm; Height.us = 0.96 in
+agree:   Stencil = "wf_web_controls"; Master = "Check box"
+         PinX = 103.7 mm; PinY = 78 mm; PinX.us = 3.708 in; PinY.us = 3.24 in
+         In = "browser"
+         Width = 64 mm; Width.us = 2.56 in; Height = 4.8 mm; Height.us = 0.192 in
+        Text.de = "Ich stimme der Datenschutzerklärung zu"; Text.en = "I agree to the privacy policy"; Text.es = "Acepto la política de privacidad"
+        Text.it = "Accetto l'informativa sulla privacy"; Text.fr = "J'accepte la politique de confidentialité"
+send:    Stencil = "wf_web_controls"; Master = "Button"
+         PinX = 83.7 mm; PinY = 69.6 mm; PinX.us = 2.908 in; PinY.us = 2.904 in
+         In = "browser"
+         Actions = "Look1"
+        Text.de = "Senden"; Text.en = "Send"; Text.es = "Enviar"
+        Text.it = "Invia"; Text.fr = "Envoyer"
+card:    Stencil = "wf_mobile_containers"; Master = "Image and text card"
+         PinX = 204.5 mm; PinY = 116.8 mm; PinX.us = 7.74 in; PinY.us = 4.792 in
+         In = "browser"
+footer:  Stencil = "wf_web_containers"; Master = "Footer"
+         PinX = 148.5 mm; PinY = 44 mm; PinX.us = 5.5 in; PinY.us = 1.88 in
+         In = "browser"
+tip:     Stencil = "callouts"; Master = "Tip"; Tip = TRUE
+         PinX = 243 mm; PinY = 16 mm; PinX.us = 9.2 in; PinY.us = 0.6 in
+         Width = 90 mm; Height = 16 mm; Width.us = 3.5 in; Height.us = 0.6 in
+        Text.de = "Tipp: Legen Sie Shapes auf den Browser, sie gehören dann zu ihm. Zustände ändern Sie im Kontextmenü. Diesen Hinweis können Sie löschen."; Text.en = "Tip: Drop shapes onto the browser; they then belong to it. Change states from the shortcut menu. You can delete this note."; Text.es = "Consejo: coloque formas sobre el explorador; entonces le pertenecen. Cambie los estados en el menú contextual. Puede eliminar esta nota."
+        Text.it = "Suggerimento: rilasciare le forme sul browser; ne fanno così parte. Gli stati si cambiano dal menu di scelta rapida. È possibile eliminare questa nota."; Text.fr = "Conseil : déposez des formes sur le navigateur ; elles lui appartiennent alors. Changez les états dans le menu contextuel. Vous pouvez supprimer cette note."

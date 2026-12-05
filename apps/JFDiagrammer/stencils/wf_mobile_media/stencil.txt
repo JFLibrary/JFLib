@@ -8,4 +8,4 @@ name.es: Multimedia móvil
 name.it: Contenuti multimediali mobili
 name.fr: Médias mobiles
 category: wireframe
-masters: image, carousel, video_player, mobile_phone
+masters: image, carousel, video_player, mobile_phone, icon_placeholder, image_round, banner, audio_player, map, webcam_feed, chart, video, background

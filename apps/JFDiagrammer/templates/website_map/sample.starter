@@ -1,0 +1,77 @@
+# Erzeugt von templates/make_web_templates.py (JD39) -- nicht von Hand ändern.
+starter: sample
+name.de: Beispiel: Firmenwebsite
+name.en: Sample: company web site
+name.es: Ejemplo: sitio de empresa
+name.it: Esempio: sito aziendale
+name.fr: Exemple : site d'entreprise
+description.de: Die Seiten einer Firmenwebsite als Baum, mit Datenquellen und Dateien, zum Abwandeln.
+description.en: The pages of a company web site as a tree, with data sources and files, to adapt.
+description.es: Las páginas de un sitio de empresa como árbol, con fuentes de datos y archivos, para adaptar.
+description.it: Le pagine di un sito aziendale come albero, con fonti di dati e file, da adattare.
+description.fr: Les pages d'un site d'entreprise en arbre, avec sources de données et fichiers, à adapter.
+
+[Shapes]
+home:    Stencil = "web_concept"; Master = "Home page"
+         PinX = 148.5 mm; PinY = 168 mm; PinX.us = 5.5 in; PinY.us = 6.8 in
+prod:    Stencil = "web_concept"; Master = "Page group"
+         PinX = 48.5 mm; PinY = 125 mm; PinX.us = 1.7963 in; PinY.us = 5.0595 in
+        Text.de = "Produkte"; Text.en = "Products"; Text.es = "Productos"
+        Text.it = "Prodotti"; Text.fr = "Produits"
+svc:     Stencil = "web_concept"; Master = "Site page"
+         PinX = 115 mm; PinY = 125 mm; PinX.us = 4.2593 in; PinY.us = 5.0595 in
+        Text.de = "Service"; Text.en = "Service"; Text.es = "Servicio"
+        Text.it = "Assistenza"; Text.fr = "Service"
+about:   Stencil = "web_concept"; Master = "Site page"
+         PinX = 181.5 mm; PinY = 125 mm; PinX.us = 6.7222 in; PinY.us = 5.0595 in
+        Text.de = "Über uns"; Text.en = "About us"; Text.es = "Quiénes somos"
+        Text.it = "Chi siamo"; Text.fr = "À propos"
+contact: Stencil = "web_concept"; Master = "Form page"
+         PinX = 248 mm; PinY = 125 mm; PinX.us = 9.1852 in; PinY.us = 5.0595 in
+        Text.de = "Kontakt"; Text.en = "Contact"; Text.es = "Contacto"
+        Text.it = "Contatti"; Text.fr = "Contact"
+faq:     Stencil = "web_concept"; Master = "Site page"
+         PinX = 98 mm; PinY = 80 mm; PinX.us = 3.6296 in; PinY.us = 3.2381 in
+        Text.de = "FAQ"; Text.en = "FAQ"; Text.es = "Preguntas"
+        Text.it = "FAQ"; Text.fr = "FAQ"
+dl:      Stencil = "web_concept"; Master = "Site page"
+         PinX = 132 mm; PinY = 80 mm; PinX.us = 4.8889 in; PinY.us = 3.2381 in
+        Text.de = "Downloads"; Text.en = "Downloads"; Text.es = "Descargas"
+        Text.it = "Download"; Text.fr = "Téléchargements"
+catalog: Stencil = "web_sitemap"; Master = "Database"
+         PinX = 48.5 mm; PinY = 80 mm; PinX.us = 1.7963 in; PinY.us = 3.2381 in
+        Text.de = "Katalog"; Text.en = "Catalogue"; Text.es = "Catálogo"
+        Text.it = "Catalogo"; Text.fr = "Catalogue"
+customers: Stencil = "web_sitemap"; Master = "Database"
+         PinX = 248 mm; PinY = 80 mm; PinX.us = 9.1852 in; PinY.us = 3.2381 in
+        Text.de = "Kunden"; Text.en = "Customers"; Text.es = "Clientes"
+        Text.it = "Clienti"; Text.fr = "Clients"
+l1:      From = "home"; To = "prod"
+l2:      From = "home"; To = "svc"
+l3:      From = "home"; To = "about"
+l4:      From = "home"; To = "contact"
+l5:      From = "svc"; To = "faq"
+l6:      From = "svc"; To = "dl"
+f1:      Stencil = "web_concept"; Master = "One-way data flow"; From = "catalog"; To = "prod"
+f2:      Stencil = "web_concept"; Master = "Two-way data flow"; From = "contact"; To = "customers"
+file1:   Stencil = "web_sitemap"; Master = "HTML page"
+         PinX = 30 mm; PinY = 32 mm; PinX.us = 1.1111 in; PinY.us = 1.2952 in
+        Text.de = "index.html"; Text.en = "index.html"; Text.es = "index.html"
+        Text.it = "index.html"; Text.fr = "index.html"
+file2:   Stencil = "web_sitemap"; Master = "Style sheet"
+         PinX = 58 mm; PinY = 32 mm; PinX.us = 2.1481 in; PinY.us = 1.2952 in
+        Text.de = "style.css"; Text.en = "style.css"; Text.es = "style.css"
+        Text.it = "style.css"; Text.fr = "style.css"
+file3:   Stencil = "web_sitemap"; Master = "Bitmap graphic"
+         PinX = 86 mm; PinY = 32 mm; PinX.us = 3.1852 in; PinY.us = 1.2952 in
+        Text.de = "logo.png"; Text.en = "logo.png"; Text.es = "logo.png"
+        Text.it = "logo.png"; Text.fr = "logo.png"
+file4:   Stencil = "web_sitemap"; Master = "Search page"
+         PinX = 114 mm; PinY = 32 mm; PinX.us = 4.2222 in; PinY.us = 1.2952 in
+        Text.de = "suche"; Text.en = "suche"; Text.es = "suche"
+        Text.it = "suche"; Text.fr = "suche"
+tip:     Stencil = "callouts"; Master = "Tip"; Tip = TRUE
+         PinX = 225 mm; PinY = 30 mm; PinX.us = 8.35 in; PinY.us = 1.2 in
+         Width = 80 mm; Height = 18 mm; Width.us = 3.1 in; Height.us = 0.7 in
+        Text.de = "Tipp: Verbinden Sie Seiten mit Verbindern; Datenflüsse zeigen, woher die Inhalte kommen. Diesen Hinweis können Sie löschen."; Text.en = "Tip: Connect pages with connectors; data flows show where the content comes from. You can delete this note."; Text.es = "Consejo: conecte las páginas con conectores; los flujos de datos muestran de dónde viene el contenido. Puede eliminar esta nota."
+        Text.it = "Suggerimento: collegare le pagine con i connettori; i flussi di dati mostrano da dove viene il contenuto. È possibile eliminare questa nota."; Text.fr = "Conseil : reliez les pages par des connecteurs ; les flux de données montrent d'où vient le contenu. Vous pouvez supprimer cette note."

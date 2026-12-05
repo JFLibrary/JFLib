@@ -1,0 +1,73 @@
+# Erzeugt von stencils/make_wireframe.py (JD39) -- nicht von Hand ändern.
+# Text 200 x 20 px, 8 pt, linksbündig.  Visio: „Text“ (SH-234, SH-240).
+master: Text label
+name.de: Text
+name.en: Text
+name.es: Texto
+name.it: Testo
+name.fr: Texte
+prompt.de: Eine Zeile Text.
+prompt.en: A line of text.
+prompt.es: Una línea de texto.
+prompt.it: Una riga di testo.
+prompt.fr: Une ligne de texte.
+keywords.de: Text, Beschriftung, Zeile, Label
+keywords.en: text, label, line, caption
+keywords.es: texto, etiqueta, línea
+keywords.it: testo, etichetta, riga
+keywords.fr: texte, libellé, ligne
+text.de: Text
+text.en: Text
+text.es: Texto
+text.it: Testo
+text.fr: Texte
+
+[Shape]
+Width = 40 mm
+Width.us = 1.6 in
+Height = 4 mm
+Height.us = 0.16 in
+LineColor = #595959
+LineWeight = 0.75 pt
+LinePattern = 0
+FillForegnd = #FFFFFF
+FillBkgnd = #FFFFFF
+FillPattern = 0
+ShdwPattern = 0
+Rounding = 0
+LineCap = 0
+LockThemeColors = 1
+LockThemeEffects = 1
+TxtPinX = 0
+TxtPinY = Height*0.5
+TxtWidth = Width
+TxtHeight = Height
+TxtLocPinX = 0
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = 0 deg
+VerticalAlign = 1
+LeftMargin = 0
+RightMargin = 0
+TopMargin = 0
+BottomMargin = 0
+
+[User]
+# ein Pixel: alle Maße der Geometrie in Pixeln (1 px = 0,2 mm, US 0,008 in)
+P:                  Value = 0.2 mm
+                    Value.us = 0.008 in
+msvShapeCategories: Value = "Wireframe;Text"
+
+[Character]
+Row  Color = #404040; Size = 8 pt; Style = 0
+
+[Paragraph]
+Row  HorzAlign = 0; SpBefore = 0 pt; SpAfter = 0 pt
+
+[Geometry]
+NoFill = TRUE
+NoLine = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0

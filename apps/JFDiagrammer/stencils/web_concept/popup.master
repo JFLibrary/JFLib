@@ -1,0 +1,113 @@
+# Erzeugt von stencils/make_wireframe.py (JD39) -- nicht von Hand ändern.
+# Popup 140 x 96 px: kleines Fenster mit Titelleiste und Schließen, dahinter versetzt die Seite.  Visio: „Popup“ (SH-261).
+master: Pop-up
+name.de: Popup
+name.en: Pop-up
+name.es: Ventana emergente
+name.it: Finestra pop-up
+name.fr: Fenêtre surgissante
+prompt.de: Ein Fenster, das sich über der Seite öffnet.
+prompt.en: A window that opens over the page.
+prompt.es: Una ventana que se abre sobre la página.
+prompt.it: Una finestra che si apre sopra la pagina.
+prompt.fr: Une fenêtre qui s'ouvre au-dessus de la page.
+keywords.de: Popup, Overlay, Fenster, Dialog, Hinweis
+keywords.en: pop-up, overlay, window, dialog, notice
+keywords.es: ventana emergente, superposición, diálogo
+keywords.it: pop-up, sovrapposizione, finestra, dialogo
+keywords.fr: fenêtre surgissante, superposition, dialogue
+text.de: Popup
+text.en: Pop-up
+text.es: Emergente
+text.it: Pop-up
+text.fr: Surgissante
+
+[Shape]
+Width = 28 mm
+Width.us = 1.12 in
+Height = 19.2 mm
+Height.us = 0.768 in
+LineColor = #595959
+LineWeight = 0.75 pt
+LinePattern = 1
+FillForegnd = #FFFFFF
+FillBkgnd = #FFFFFF
+FillPattern = 1
+ShdwPattern = 0
+Rounding = 0
+LineCap = 0
+LockThemeColors = 1
+LockThemeEffects = 1
+ObjType = 1
+TxtPinX = (Width-User.P*8)*0.5
+TxtPinY = (Height+User.P*8-User.P*16)*0.5
+TxtWidth = Width-User.P*16
+TxtHeight = Height-User.P*32
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = 0 deg
+VerticalAlign = 1
+LeftMargin = User.P*4
+RightMargin = User.P*4
+TopMargin = User.P*4
+BottomMargin = User.P*4
+
+[User]
+# ein Pixel: alle Maße der Geometrie in Pixeln (1 px = 0,2 mm, US 0,008 in)
+P:                  Value = 0.2 mm
+                    Value.us = 0.008 in
+msvShapeCategories: Value = "Website;Page"
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Character]
+Row  Color = #404040; Size = 8 pt; Style = 0
+
+[Paragraph]
+Row  HorzAlign = 1; SpBefore = 0 pt; SpAfter = 0 pt
+
+# die Seite dahinter
+[Geometry]
+NoFill = TRUE
+MoveTo  X = User.P*8; Y = User.P*8
+LineTo  X = User.P*8; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height-User.P*8
+LineTo  X = Width-User.P*8; Y = Height-User.P*8
+
+[Geometry]
+NoLine = TRUE
+MoveTo  X = 0; Y = User.P*8
+ArcTo  X = Width-User.P*8; Y = User.P*8; A = -MIN(User.P*1.3,(Width-User.P*8)*0.025)
+ArcTo  X = Width-User.P*8; Y = Height; A = -MIN(User.P*0.9,(Height-User.P*8)*0.05)
+ArcTo  X = 0; Y = Height; A = MIN(User.P*1.3,(Width-User.P*8)*0.025)
+ArcTo  X = 0; Y = User.P*8; A = MIN(User.P*0.9,(Height-User.P*8)*0.05)
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = -(MIN(User.P*2.5,(Width-User.P*8)*0.08)*1); Y = User.P*8
+ArcTo  X = Width-User.P*8+MIN(User.P*2.5,(Width-User.P*8)*0.08)*0.1; Y = User.P*8; A = -MIN(User.P*1.3,(Width-User.P*8)*0.025)
+MoveTo  X = Width-User.P*8; Y = User.P*8-(MIN(User.P*2.5,(Height-User.P*8)*0.12)*0.2)
+ArcTo  X = Width-User.P*8; Y = Height+MIN(User.P*2.5,(Height-User.P*8)*0.12)*0.7; A = -MIN(User.P*0.9,(Height-User.P*8)*0.05)
+MoveTo  X = Width-User.P*8+MIN(User.P*2.5,(Width-User.P*8)*0.08)*0.3; Y = Height
+ArcTo  X = -(MIN(User.P*2.5,(Width-User.P*8)*0.08)*1); Y = Height; A = MIN(User.P*1.3,(Width-User.P*8)*0.025)
+MoveTo  X = 0; Y = Height+MIN(User.P*2.5,(Height-User.P*8)*0.12)*0.9
+ArcTo  X = 0; Y = User.P*8-(MIN(User.P*2.5,(Height-User.P*8)*0.12)*0.1); A = MIN(User.P*0.9,(Height-User.P*8)*0.05)
+
+# die Titelleiste
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = Height-User.P*16
+ArcTo  X = Width-User.P*8; Y = Height-User.P*16; A = MIN(User.P*0.8,SQRT((Width-User.P*8)^2+(Height-User.P*16-(Height-User.P*16))^2)*0.02)
+
+# schließen
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width-User.P*8-User.P*11; Y = Height-User.P*8-User.P*3
+ArcTo  X = Width-User.P*8-User.P*5; Y = Height-User.P*8+User.P*3; A = MIN(User.P*0.6,SQRT((Width-User.P*8-User.P*5-(Width-User.P*8-User.P*11))^2+(Height-User.P*8+User.P*3-(Height-User.P*8-User.P*3))^2)*0.02)
+MoveTo  X = Width-User.P*8-User.P*11; Y = Height-User.P*8+User.P*3
+ArcTo  X = Width-User.P*8-User.P*5; Y = Height-User.P*8-User.P*3; A = -MIN(User.P*0.6,SQRT((Width-User.P*8-User.P*5-(Width-User.P*8-User.P*11))^2+(Height-User.P*8-User.P*3-(Height-User.P*8+User.P*3))^2)*0.02)

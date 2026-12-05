@@ -1,0 +1,140 @@
+# Erzeugt von templates/make_web_templates.py (JD39) -- nicht von Hand ändern.
+starter: app
+name.de: Beispiel: App
+name.en: Sample: app
+name.es: Ejemplo: aplicación
+name.it: Esempio: app
+name.fr: Exemple : application
+description.de: Drei Bildschirme einer Einkaufs-App: Liste, Anmeldung und Produkt, zum Abwandeln.
+description.en: Three screens of a shopping app: list, sign-in and product, to adapt.
+description.es: Tres pantallas de una aplicación de compras: lista, inicio de sesión y producto, para adaptar.
+description.it: Tre schermate di un'app per lo shopping: elenco, accesso e prodotto, da adattare.
+description.fr: Trois écrans d'une application d'achat : liste, connexion et produit, à adapter.
+
+[Shapes]
+screen1: Stencil = "wf_mobile_containers"; Master = "Mobile screen"
+         PinX = 56.5 mm; PinY = 122 mm; PinX.us = 2.02 in; PinY.us = 5.04 in
+        Text.de = "Einkaufsliste"; Text.en = "Shopping list"; Text.es = "Lista de la compra"
+        Text.it = "Lista della spesa"; Text.fr = "Liste de courses"
+screen2: Stencil = "wf_mobile_containers"; Master = "Mobile screen"
+         PinX = 148.5 mm; PinY = 122 mm; PinX.us = 5.5 in; PinY.us = 5.04 in
+        Text.de = "Anmelden"; Text.en = "Sign in"; Text.es = "Iniciar sesión"
+        Text.it = "Accedi"; Text.fr = "Connexion"
+screen3: Stencil = "wf_mobile_containers"; Master = "Mobile screen"
+         PinX = 240.5 mm; PinY = 122 mm; PinX.us = 8.98 in; PinY.us = 5.04 in
+        Text.de = "Produkt"; Text.en = "Product"; Text.es = "Producto"
+        Text.it = "Prodotto"; Text.fr = "Produit"
+bar1:    Stencil = "wf_mobile_nav"; Master = "Status bar"
+         PinX = 56.5 mm; PinY = 183.6 mm; PinX.us = 2.02 in; PinY.us = 7.504 in
+         In = "screen1"
+top1:    Stencil = "wf_mobile_nav"; Master = "Top app bar"
+         PinX = 56.5 mm; PinY = 175.6 mm; PinX.us = 2.02 in; PinY.us = 7.184 in
+         In = "screen1"
+        Text.de = "Einkauf"; Text.en = "Shopping"; Text.es = "Compra"
+        Text.it = "Spesa"; Text.fr = "Courses"
+search:  Stencil = "wf_mobile_controls"; Master = "Search bar"
+         PinX = 56.5 mm; PinY = 164.4 mm; PinX.us = 2.02 in; PinY.us = 6.736 in
+         In = "screen1"
+         Width = 65.6 mm; Width.us = 2.624 in; Height = 8 mm; Height.us = 0.32 in
+item1:   Stencil = "wf_mobile_containers"; Master = "List item with icon"
+         PinX = 56.5 mm; PinY = 153.2 mm; PinX.us = 2.02 in; PinY.us = 6.288 in
+         In = "screen1"
+item2:   Stencil = "wf_mobile_containers"; Master = "List item with icon"
+         PinX = 56.5 mm; PinY = 142 mm; PinX.us = 2.02 in; PinY.us = 5.84 in
+         In = "screen1"
+item3:   Stencil = "wf_mobile_containers"; Master = "List item with icon"
+         PinX = 56.5 mm; PinY = 130.8 mm; PinX.us = 2.02 in; PinY.us = 5.392 in
+         In = "screen1"
+item4:   Stencil = "wf_mobile_containers"; Master = "List item with icon"
+         PinX = 56.5 mm; PinY = 119.6 mm; PinX.us = 2.02 in; PinY.us = 4.944 in
+         In = "screen1"
+tabs1:   Stencil = "wf_mobile_nav"; Master = "Bottom navigation"
+         PinX = 56.5 mm; PinY = 63.6 mm; PinX.us = 2.02 in; PinY.us = 2.704 in
+         In = "screen1"
+tap:     Stencil = "wf_pointers"; Master = "Tap"
+         PinX = 80.5 mm; PinY = 146.8 mm; PinX.us = 2.98 in; PinY.us = 6.032 in
+bar2:    Stencil = "wf_mobile_nav"; Master = "Status bar"
+         PinX = 148.5 mm; PinY = 183.6 mm; PinX.us = 5.5 in; PinY.us = 7.504 in
+         In = "screen2"
+head2:   Stencil = "wf_mobile_text"; Master = "Title"
+         PinX = 148.5 mm; PinY = 171.6 mm; PinX.us = 5.5 in; PinY.us = 7.024 in
+         In = "screen2"
+        Text.de = "Anmelden"; Text.en = "Sign in"; Text.es = "Iniciar sesión"
+        Text.it = "Accedi"; Text.fr = "Connexion"
+l_mail:  Stencil = "wf_mobile_text"; Master = "Text label"
+         PinX = 136.5 mm; PinY = 160.4 mm; PinX.us = 5.02 in; PinY.us = 6.576 in
+         In = "screen2"
+        Text.de = "E-Mail"; Text.en = "Email"; Text.es = "Correo electrónico"
+        Text.it = "E-mail"; Text.fr = "E-mail"
+f_mail:  Stencil = "wf_mobile_text"; Master = "Text field"
+         PinX = 148.5 mm; PinY = 154.4 mm; PinX.us = 5.5 in; PinY.us = 6.336 in
+         In = "screen2"
+         Width = 64 mm; Width.us = 2.56 in; Height = 8 mm; Height.us = 0.32 in
+        Text.de = "name@beispiel.de"; Text.en = "name@example.com"; Text.es = "nombre@ejemplo.es"
+        Text.it = "nome@esempio.it"; Text.fr = "nom@exemple.fr"
+l_pw:    Stencil = "wf_mobile_text"; Master = "Text label"
+         PinX = 136.5 mm; PinY = 144.4 mm; PinX.us = 5.02 in; PinY.us = 5.936 in
+         In = "screen2"
+        Text.de = "Kennwort"; Text.en = "Password"; Text.es = "Contraseña"
+        Text.it = "Password"; Text.fr = "Mot de passe"
+f_pw:    Stencil = "wf_mobile_text"; Master = "Password field"
+         PinX = 148.5 mm; PinY = 138.4 mm; PinX.us = 5.5 in; PinY.us = 5.696 in
+         In = "screen2"
+         Width = 64 mm; Width.us = 2.56 in; Height = 8 mm; Height.us = 0.32 in
+stay:    Stencil = "wf_mobile_controls"; Master = "Toggle switch"
+         PinX = 120.9 mm; PinY = 126.8 mm; PinX.us = 4.396 in; PinY.us = 5.232 in
+         In = "screen2"
+        Text.de = "Angemeldet bleiben"; Text.en = "Stay signed in"; Text.es = "Mantener la sesión"
+        Text.it = "Resta connesso"; Text.fr = "Rester connecté"
+go:      Stencil = "wf_mobile_controls"; Master = "Button"
+         PinX = 148.5 mm; PinY = 115.6 mm; PinX.us = 5.5 in; PinY.us = 4.784 in
+         In = "screen2"
+         Width = 64 mm; Width.us = 2.56 in; Height = 8.8 mm; Height.us = 0.352 in
+         Actions = "Look1"
+        Text.de = "Anmelden"; Text.en = "Sign in"; Text.es = "Iniciar sesión"
+        Text.it = "Accedi"; Text.fr = "Connexion"
+forgot:  Stencil = "wf_mobile_text"; Master = "Text link"
+         PinX = 132.5 mm; PinY = 105.2 mm; PinX.us = 4.86 in; PinY.us = 4.368 in
+         In = "screen2"
+         Width = 32 mm; Width.us = 1.28 in; Height = 4 mm; Height.us = 0.16 in
+        Text.de = "Kennwort vergessen?"; Text.en = "Forgot your password?"; Text.es = "¿Ha olvidado la contraseña?"
+        Text.it = "Password dimenticata?"; Text.fr = "Mot de passe oublié ?"
+bar3:    Stencil = "wf_mobile_nav"; Master = "Status bar"
+         PinX = 240.5 mm; PinY = 183.6 mm; PinX.us = 8.98 in; PinY.us = 7.504 in
+         In = "screen3"
+top3:    Stencil = "wf_mobile_nav"; Master = "Top app bar"
+         PinX = 240.5 mm; PinY = 175.6 mm; PinX.us = 8.98 in; PinY.us = 7.184 in
+         In = "screen3"
+        Text.de = "Schuhe"; Text.en = "Shoes"; Text.es = "Zapatos"
+        Text.it = "Scarpe"; Text.fr = "Chaussures"
+photos:  Stencil = "wf_mobile_media"; Master = "Carousel"
+         PinX = 240.5 mm; PinY = 150 mm; PinX.us = 8.98 in; PinY.us = 6.16 in
+         In = "screen3"
+name:    Stencil = "wf_mobile_text"; Master = "Title"
+         PinX = 240.5 mm; PinY = 125.2 mm; PinX.us = 8.98 in; PinY.us = 5.168 in
+         In = "screen3"
+         Width = 64 mm; Width.us = 2.56 in; Height = 6.4 mm; Height.us = 0.256 in
+        Text.de = "Wanderschuh"; Text.en = "Hiking boot"; Text.es = "Bota de montaña"
+        Text.it = "Scarpone"; Text.fr = "Chaussure de randonnée"
+stars:   Stencil = "wf_mobile_text"; Master = "Rating"
+         PinX = 220.5 mm; PinY = 118 mm; PinX.us = 8.18 in; PinY.us = 4.88 in
+         In = "screen3"
+about:   Stencil = "wf_mobile_text"; Master = "Paragraph"
+         PinX = 240.5 mm; PinY = 105.2 mm; PinX.us = 8.98 in; PinY.us = 4.368 in
+         In = "screen3"
+         Width = 64 mm; Width.us = 2.56 in; Height = 16 mm; Height.us = 0.64 in
+buy:     Stencil = "wf_mobile_controls"; Master = "Button"
+         PinX = 240.5 mm; PinY = 90 mm; PinX.us = 8.98 in; PinY.us = 3.76 in
+         In = "screen3"
+         Width = 64 mm; Width.us = 2.56 in; Height = 8.8 mm; Height.us = 0.352 in
+         Actions = "Look1"
+        Text.de = "In den Warenkorb"; Text.en = "Add to basket"; Text.es = "Añadir a la cesta"
+        Text.it = "Aggiungi al carrello"; Text.fr = "Ajouter au panier"
+tabs3:   Stencil = "wf_mobile_nav"; Master = "Bottom navigation"
+         PinX = 240.5 mm; PinY = 63.6 mm; PinX.us = 8.98 in; PinY.us = 2.704 in
+         In = "screen3"
+tip:     Stencil = "callouts"; Master = "Tip"; Tip = TRUE
+         PinX = 148.5 mm; PinY = 24 mm; PinX.us = 5.5 in; PinY.us = 0.9 in
+         Width = 110 mm; Height = 14 mm; Width.us = 4.3 in; Height.us = 0.55 in
+        Text.de = "Tipp: Was Sie auf einen Bildschirm legen, gehört zu ihm. Die Größe des Bildschirms wählen Sie im Kontextmenü. Diesen Hinweis können Sie löschen."; Text.en = "Tip: What you drop on a screen belongs to it. Choose the screen size from the shortcut menu. You can delete this note."; Text.es = "Consejo: lo que coloque en una pantalla le pertenece. Elija el tamaño de la pantalla en el menú contextual. Puede eliminar esta nota."
+        Text.it = "Suggerimento: ciò che rilasci su uno schermo ne fa parte. Le dimensioni dello schermo si scelgono dal menu di scelta rapida. È possibile eliminare questa nota."; Text.fr = "Conseil : ce que vous déposez sur un écran lui appartient. Choisissez la taille de l'écran dans le menu contextuel. Vous pouvez supprimer cette note."

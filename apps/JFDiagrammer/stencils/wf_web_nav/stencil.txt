@@ -8,4 +8,4 @@ name.es: Navegación web
 name.it: Navigazione web
 name.fr: Navigation web
 category: wireframe
-masters: nav_horizontal, nav_vertical, breadcrumb, tabs, pagination
+masters: nav_horizontal, nav_vertical, breadcrumb, tabs, pagination, page_dots, divider, scrollbar, spinner, wizard, nav_two_rows, accordion

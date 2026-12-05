@@ -8,4 +8,4 @@ name.es: Multimedia web
 name.it: Contenuti multimediali web
 name.fr: Médias web
 category: wireframe
-masters: image, carousel, video_player
+masters: image, carousel, video_player, icon_placeholder, image_round, banner, audio_player, map, webcam_feed, chart, video, background

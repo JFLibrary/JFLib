@@ -8,4 +8,4 @@ name.es: Navegación móvil
 name.it: Navigazione mobile
 name.fr: Navigation mobile
 category: wireframe
-masters: nav_top, nav_bottom, status_bar, tabs, pagination
+masters: nav_top, nav_bottom, status_bar, tabs, pagination, breadcrumb, page_dots, divider, scrollbar, spinner, accordion, nav_horizontal, wizard, section_header

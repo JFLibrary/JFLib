@@ -8,4 +8,4 @@ name.es: Controles web
 name.it: Controlli web
 name.fr: Contrôles web
 category: wireframe
-masters: button, checkbox, radio_group, toggle, slider, combo_box, search_bar
+masters: button, checkbox, radio_group, toggle, slider, combo_box, search_bar, color_picker, captcha, date_picker, time_picker, radio, checkbox_group, number_input, progress, hamburger, hamburger_menu, slider_percent, range_slider_numbers, tree_list

@@ -1,0 +1,83 @@
+# Erzeugt von stencils/make_wireframe.py (JD39) -- nicht von Hand ändern.
+# Cloud 160 x 100 px: Wolkenumriss aus Bögen, der Text in der Mitte.  Visio: „Cloud“ (SH-261).
+master: Web cloud
+name.de: Cloud
+name.en: Cloud
+name.es: Nube
+name.it: Cloud
+name.fr: Nuage
+prompt.de: Eine Wolke für das Internet oder einen Dienst in der Cloud.
+prompt.en: A cloud for the internet or a service in the cloud.
+prompt.es: Una nube para Internet o un servicio en la nube.
+prompt.it: Una nuvola per Internet o un servizio nel cloud.
+prompt.fr: Un nuage pour Internet ou un service dans le cloud.
+keywords.de: Cloud, Wolke, Internet, Dienst, extern
+keywords.en: cloud, internet, service, external
+keywords.es: nube, Internet, servicio
+keywords.it: cloud, nuvola, Internet, servizio
+keywords.fr: nuage, cloud, Internet, service
+text.de: Internet
+text.en: Internet
+text.es: Internet
+text.it: Internet
+text.fr: Internet
+
+[Shape]
+Width = 32 mm
+Width.us = 1.28 in
+Height = 20 mm
+Height.us = 0.8 in
+LineColor = #595959
+LineWeight = 0.75 pt
+LinePattern = 1
+FillForegnd = #FFFFFF
+FillBkgnd = #FFFFFF
+FillPattern = 1
+ShdwPattern = 0
+Rounding = 0
+LineCap = 0
+LockThemeColors = 1
+LockThemeEffects = 1
+ObjType = 1
+TxtPinX = Width*0.5
+TxtPinY = Height*0.5
+TxtWidth = Width*0.6
+TxtHeight = Height*0.5
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = 0 deg
+VerticalAlign = 1
+LeftMargin = 0
+RightMargin = 0
+TopMargin = 0
+BottomMargin = 0
+
+[User]
+# ein Pixel: alle Maße der Geometrie in Pixeln (1 px = 0,2 mm, US 0,008 in)
+P:                  Value = 0.2 mm
+                    Value.us = 0.008 in
+msvShapeCategories: Value = "Website;Page"
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Character]
+Row  Color = #404040; Size = 8 pt; Style = 0
+
+[Paragraph]
+Row  HorzAlign = 1; SpBefore = 0 pt; SpAfter = 0 pt
+
+# die Wolke
+[Geometry]
+MoveTo  X = Width*0.18; Y = Height*0.18
+ArcTo  X = Width*0.5; Y = Height*0.1; A = Height*0.1
+ArcTo  X = Width*0.84; Y = Height*0.18; A = Height*0.1
+ArcTo  X = Width*0.94; Y = Height*0.5; A = Height*0.14
+ArcTo  X = Width*0.76; Y = Height*0.84; A = Height*0.16
+ArcTo  X = Width*0.46; Y = Height*0.9; A = Height*0.16
+ArcTo  X = Width*0.16; Y = Height*0.74; A = Height*0.16
+ArcTo  X = Width*0.06; Y = Height*0.44; A = Height*0.14
+ArcTo  X = Width*0.18; Y = Height*0.18; A = Height*0.12

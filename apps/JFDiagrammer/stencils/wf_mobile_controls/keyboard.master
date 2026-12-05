@@ -1,0 +1,643 @@
+# Erzeugt von stencils/make_wireframe.py (JD39) -- nicht von Hand ändern.
+# Bildschirmtastatur 360 x 216 px: vier Tastenreihen (Teil Keys, Tasten 32 x 42 px im Abstand 36 px), die Buchstaben
+# als Text mit Tabulatoren (Teile Row1 bis Row3; QWERTZ, QWERTY, AZERTY je Sprache), 123 und Leertaste.
+# Visio: „Bildschirmtastatur“ (SH-233).
+master: On-screen keyboard
+name.de: Bildschirmtastatur
+name.en: On-screen keyboard
+name.es: Teclado en pantalla
+name.it: Tastiera su schermo
+name.fr: Clavier à l'écran
+prompt.de: Die Tastatur eines Telefons, im Tastenbild der Sprache.
+prompt.en: A phone's keyboard, in the key layout of the language.
+prompt.es: El teclado de un teléfono, con la distribución del idioma.
+prompt.it: La tastiera di un telefono, nella disposizione della lingua.
+prompt.fr: Le clavier d'un téléphone, dans la disposition de la langue.
+keywords.de: Tastatur, Bildschirmtastatur, Tasten, Eingabe, Keyboard
+keywords.en: keyboard, on-screen keyboard, keys, input
+keywords.es: teclado, teclas, entrada
+keywords.it: tastiera, tasti, input
+keywords.fr: clavier, touches, saisie
+
+[Shape]
+Width = 72 mm
+Width.us = 2.88 in
+Height = 43.2 mm
+Height.us = 1.728 in
+LineColor = #595959
+LineWeight = 0.75 pt
+LinePattern = 1
+FillForegnd = #F2F2F2
+FillBkgnd = #F2F2F2
+FillPattern = 1
+ShdwPattern = 0
+Rounding = 0
+LineCap = 0
+LockThemeColors = 1
+LockThemeEffects = 1
+DisplayMode = 1
+
+[User]
+# ein Pixel: alle Maße der Geometrie in Pixeln (1 px = 0,2 mm, US 0,008 in)
+P:                  Value = 0.2 mm
+                    Value.us = 0.008 in
+msvShapeCategories: Value = "Wireframe;Control"
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Character]
+Row  Color = #404040; Size = 8 pt; Style = 0
+
+[Geometry]
+NoLine = TRUE
+MoveTo  X = 0; Y = 0
+ArcTo  X = Width; Y = 0; A = -MIN(User.P*1.3,(Width)*0.025)
+ArcTo  X = Width; Y = Height; A = MIN(User.P*0.9,(Height)*0.05)
+ArcTo  X = 0; Y = Height; A = -MIN(User.P*1.3,(Width)*0.025)
+ArcTo  X = 0; Y = 0; A = MIN(User.P*0.9,(Height)*0.05)
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = -MIN(User.P*2.5,(Width)*0.08)*0.3; Y = 0
+ArcTo  X = Width+MIN(User.P*2.5,(Width)*0.08)*1; Y = 0; A = -MIN(User.P*1.3,(Width)*0.025)
+MoveTo  X = Width; Y = -MIN(User.P*2.5,(Height)*0.12)*0.8
+ArcTo  X = Width; Y = Height+MIN(User.P*2.5,(Height)*0.12)*0.1; A = MIN(User.P*0.9,(Height)*0.05)
+MoveTo  X = Width+MIN(User.P*2.5,(Width)*0.08)*0.1; Y = Height
+ArcTo  X = -MIN(User.P*2.5,(Width)*0.08)*0.9; Y = Height; A = -MIN(User.P*1.3,(Width)*0.025)
+MoveTo  X = 0; Y = Height+MIN(User.P*2.5,(Height)*0.12)*1
+ArcTo  X = 0; Y = -MIN(User.P*2.5,(Height)*0.12)*0.2; A = MIN(User.P*0.9,(Height)*0.05)
+
+[Geometry]
+NoFill = TRUE
+NoLine = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+[Part Keys]
+
+[Shape]
+LineColor = #595959
+LineWeight = 0.5 pt
+LinePattern = 1
+FillForegnd = #FFFFFF
+FillBkgnd = #FFFFFF
+FillPattern = 1
+ShdwPattern = 0
+Rounding = 0
+LineCap = 0
+LockThemeColors = 1
+LockThemeEffects = 1
+
+[User]
+# ein Pixel (vom Master)
+P: Value = Sheet.1!User.P
+
+[Character]
+Row  Color = #404040; Size = 8 pt; Style = 0
+
+[Geometry]
+MoveTo  X = Width*0.00556; Y = Height*0.76852
+LineTo  X = Width*0.09444; Y = Height*0.76852
+LineTo  X = Width*0.09444; Y = Height*0.96296
+LineTo  X = Width*0.00556; Y = Height*0.96296
+LineTo  X = Width*0.00556; Y = Height*0.76852
+
+[Geometry]
+MoveTo  X = Width*0.10556; Y = Height*0.76852
+LineTo  X = Width*0.19444; Y = Height*0.76852
+LineTo  X = Width*0.19444; Y = Height*0.96296
+LineTo  X = Width*0.10556; Y = Height*0.96296
+LineTo  X = Width*0.10556; Y = Height*0.76852
+
+[Geometry]
+MoveTo  X = Width*0.20556; Y = Height*0.76852
+LineTo  X = Width*0.29444; Y = Height*0.76852
+LineTo  X = Width*0.29444; Y = Height*0.96296
+LineTo  X = Width*0.20556; Y = Height*0.96296
+LineTo  X = Width*0.20556; Y = Height*0.76852
+
+[Geometry]
+MoveTo  X = Width*0.30556; Y = Height*0.76852
+LineTo  X = Width*0.39444; Y = Height*0.76852
+LineTo  X = Width*0.39444; Y = Height*0.96296
+LineTo  X = Width*0.30556; Y = Height*0.96296
+LineTo  X = Width*0.30556; Y = Height*0.76852
+
+[Geometry]
+MoveTo  X = Width*0.40556; Y = Height*0.76852
+LineTo  X = Width*0.49444; Y = Height*0.76852
+LineTo  X = Width*0.49444; Y = Height*0.96296
+LineTo  X = Width*0.40556; Y = Height*0.96296
+LineTo  X = Width*0.40556; Y = Height*0.76852
+
+[Geometry]
+MoveTo  X = Width*0.50556; Y = Height*0.76852
+LineTo  X = Width*0.59444; Y = Height*0.76852
+LineTo  X = Width*0.59444; Y = Height*0.96296
+LineTo  X = Width*0.50556; Y = Height*0.96296
+LineTo  X = Width*0.50556; Y = Height*0.76852
+
+[Geometry]
+MoveTo  X = Width*0.60556; Y = Height*0.76852
+LineTo  X = Width*0.69444; Y = Height*0.76852
+LineTo  X = Width*0.69444; Y = Height*0.96296
+LineTo  X = Width*0.60556; Y = Height*0.96296
+LineTo  X = Width*0.60556; Y = Height*0.76852
+
+[Geometry]
+MoveTo  X = Width*0.70556; Y = Height*0.76852
+LineTo  X = Width*0.79444; Y = Height*0.76852
+LineTo  X = Width*0.79444; Y = Height*0.96296
+LineTo  X = Width*0.70556; Y = Height*0.96296
+LineTo  X = Width*0.70556; Y = Height*0.76852
+
+[Geometry]
+MoveTo  X = Width*0.80556; Y = Height*0.76852
+LineTo  X = Width*0.89444; Y = Height*0.76852
+LineTo  X = Width*0.89444; Y = Height*0.96296
+LineTo  X = Width*0.80556; Y = Height*0.96296
+LineTo  X = Width*0.80556; Y = Height*0.76852
+
+[Geometry]
+MoveTo  X = Width*0.90556; Y = Height*0.76852
+LineTo  X = Width*0.99444; Y = Height*0.76852
+LineTo  X = Width*0.99444; Y = Height*0.96296
+LineTo  X = Width*0.90556; Y = Height*0.96296
+LineTo  X = Width*0.90556; Y = Height*0.76852
+
+[Geometry]
+MoveTo  X = Width*0.05556; Y = Height*0.53704
+LineTo  X = Width*0.14444; Y = Height*0.53704
+LineTo  X = Width*0.14444; Y = Height*0.73148
+LineTo  X = Width*0.05556; Y = Height*0.73148
+LineTo  X = Width*0.05556; Y = Height*0.53704
+
+[Geometry]
+MoveTo  X = Width*0.15556; Y = Height*0.53704
+LineTo  X = Width*0.24444; Y = Height*0.53704
+LineTo  X = Width*0.24444; Y = Height*0.73148
+LineTo  X = Width*0.15556; Y = Height*0.73148
+LineTo  X = Width*0.15556; Y = Height*0.53704
+
+[Geometry]
+MoveTo  X = Width*0.25556; Y = Height*0.53704
+LineTo  X = Width*0.34444; Y = Height*0.53704
+LineTo  X = Width*0.34444; Y = Height*0.73148
+LineTo  X = Width*0.25556; Y = Height*0.73148
+LineTo  X = Width*0.25556; Y = Height*0.53704
+
+[Geometry]
+MoveTo  X = Width*0.35556; Y = Height*0.53704
+LineTo  X = Width*0.44444; Y = Height*0.53704
+LineTo  X = Width*0.44444; Y = Height*0.73148
+LineTo  X = Width*0.35556; Y = Height*0.73148
+LineTo  X = Width*0.35556; Y = Height*0.53704
+
+[Geometry]
+MoveTo  X = Width*0.45556; Y = Height*0.53704
+LineTo  X = Width*0.54444; Y = Height*0.53704
+LineTo  X = Width*0.54444; Y = Height*0.73148
+LineTo  X = Width*0.45556; Y = Height*0.73148
+LineTo  X = Width*0.45556; Y = Height*0.53704
+
+[Geometry]
+MoveTo  X = Width*0.55556; Y = Height*0.53704
+LineTo  X = Width*0.64444; Y = Height*0.53704
+LineTo  X = Width*0.64444; Y = Height*0.73148
+LineTo  X = Width*0.55556; Y = Height*0.73148
+LineTo  X = Width*0.55556; Y = Height*0.53704
+
+[Geometry]
+MoveTo  X = Width*0.65556; Y = Height*0.53704
+LineTo  X = Width*0.74444; Y = Height*0.53704
+LineTo  X = Width*0.74444; Y = Height*0.73148
+LineTo  X = Width*0.65556; Y = Height*0.73148
+LineTo  X = Width*0.65556; Y = Height*0.53704
+
+[Geometry]
+MoveTo  X = Width*0.75556; Y = Height*0.53704
+LineTo  X = Width*0.84444; Y = Height*0.53704
+LineTo  X = Width*0.84444; Y = Height*0.73148
+LineTo  X = Width*0.75556; Y = Height*0.73148
+LineTo  X = Width*0.75556; Y = Height*0.53704
+
+[Geometry]
+MoveTo  X = Width*0.85556; Y = Height*0.53704
+LineTo  X = Width*0.94444; Y = Height*0.53704
+LineTo  X = Width*0.94444; Y = Height*0.73148
+LineTo  X = Width*0.85556; Y = Height*0.73148
+LineTo  X = Width*0.85556; Y = Height*0.53704
+
+[Geometry]
+MoveTo  X = Width*0.00556; Y = Height*0.30556
+LineTo  X = Width*0.14444; Y = Height*0.30556
+LineTo  X = Width*0.14444; Y = Height*0.5
+LineTo  X = Width*0.00556; Y = Height*0.5
+LineTo  X = Width*0.00556; Y = Height*0.30556
+
+[Geometry]
+MoveTo  X = Width*0.15556; Y = Height*0.30556
+LineTo  X = Width*0.24444; Y = Height*0.30556
+LineTo  X = Width*0.24444; Y = Height*0.5
+LineTo  X = Width*0.15556; Y = Height*0.5
+LineTo  X = Width*0.15556; Y = Height*0.30556
+
+[Geometry]
+MoveTo  X = Width*0.25556; Y = Height*0.30556
+LineTo  X = Width*0.34444; Y = Height*0.30556
+LineTo  X = Width*0.34444; Y = Height*0.5
+LineTo  X = Width*0.25556; Y = Height*0.5
+LineTo  X = Width*0.25556; Y = Height*0.30556
+
+[Geometry]
+MoveTo  X = Width*0.35556; Y = Height*0.30556
+LineTo  X = Width*0.44444; Y = Height*0.30556
+LineTo  X = Width*0.44444; Y = Height*0.5
+LineTo  X = Width*0.35556; Y = Height*0.5
+LineTo  X = Width*0.35556; Y = Height*0.30556
+
+[Geometry]
+MoveTo  X = Width*0.45556; Y = Height*0.30556
+LineTo  X = Width*0.54444; Y = Height*0.30556
+LineTo  X = Width*0.54444; Y = Height*0.5
+LineTo  X = Width*0.45556; Y = Height*0.5
+LineTo  X = Width*0.45556; Y = Height*0.30556
+
+[Geometry]
+MoveTo  X = Width*0.55556; Y = Height*0.30556
+LineTo  X = Width*0.64444; Y = Height*0.30556
+LineTo  X = Width*0.64444; Y = Height*0.5
+LineTo  X = Width*0.55556; Y = Height*0.5
+LineTo  X = Width*0.55556; Y = Height*0.30556
+
+[Geometry]
+MoveTo  X = Width*0.65556; Y = Height*0.30556
+LineTo  X = Width*0.74444; Y = Height*0.30556
+LineTo  X = Width*0.74444; Y = Height*0.5
+LineTo  X = Width*0.65556; Y = Height*0.5
+LineTo  X = Width*0.65556; Y = Height*0.30556
+
+[Geometry]
+MoveTo  X = Width*0.75556; Y = Height*0.30556
+LineTo  X = Width*0.84444; Y = Height*0.30556
+LineTo  X = Width*0.84444; Y = Height*0.5
+LineTo  X = Width*0.75556; Y = Height*0.5
+LineTo  X = Width*0.75556; Y = Height*0.30556
+
+[Geometry]
+MoveTo  X = Width*0.85556; Y = Height*0.30556
+LineTo  X = Width*0.99444; Y = Height*0.30556
+LineTo  X = Width*0.99444; Y = Height*0.5
+LineTo  X = Width*0.85556; Y = Height*0.5
+LineTo  X = Width*0.85556; Y = Height*0.30556
+
+[Geometry]
+MoveTo  X = Width*0.00556; Y = Height*0.07407
+LineTo  X = Width*0.19444; Y = Height*0.07407
+LineTo  X = Width*0.19444; Y = Height*0.26852
+LineTo  X = Width*0.00556; Y = Height*0.26852
+LineTo  X = Width*0.00556; Y = Height*0.07407
+
+[Geometry]
+MoveTo  X = Width*0.20556; Y = Height*0.07407
+LineTo  X = Width*0.79444; Y = Height*0.07407
+LineTo  X = Width*0.79444; Y = Height*0.26852
+LineTo  X = Width*0.20556; Y = Height*0.26852
+LineTo  X = Width*0.20556; Y = Height*0.07407
+
+[Geometry]
+MoveTo  X = Width*0.80556; Y = Height*0.07407
+LineTo  X = Width*0.99444; Y = Height*0.07407
+LineTo  X = Width*0.99444; Y = Height*0.26852
+LineTo  X = Width*0.80556; Y = Height*0.26852
+LineTo  X = Width*0.80556; Y = Height*0.07407
+
+# Umschalttaste
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.075; Y = Height*0.44444
+LineTo  X = Width*0.05278; Y = Height*0.40278
+LineTo  X = Width*0.06389; Y = Height*0.40278
+LineTo  X = Width*0.06389; Y = Height*0.36574
+LineTo  X = Width*0.08611; Y = Height*0.36574
+LineTo  X = Width*0.08611; Y = Height*0.40278
+LineTo  X = Width*0.09722; Y = Height*0.40278
+LineTo  X = Width*0.075; Y = Height*0.44444
+
+# Rücktaste
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.89444; Y = Height*0.40278
+LineTo  X = Width*0.91111; Y = Height*0.43056
+LineTo  X = Width*0.95556; Y = Height*0.43056
+LineTo  X = Width*0.95556; Y = Height*0.375
+LineTo  X = Width*0.91111; Y = Height*0.375
+LineTo  X = Width*0.89444; Y = Height*0.40278
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.93333; Y = Height*0.2037
+LineTo  X = Width*0.93333; Y = Height*0.14815
+LineTo  X = Width*0.86111; Y = Height*0.14815
+
+# Eingabetaste
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.875; Y = Height*0.1713
+LineTo  X = Width*0.86111; Y = Height*0.14815
+LineTo  X = Width*0.875; Y = Height*0.125
+
+[Part Row1]
+text.de: Q	W	E	R	T	Z	U	I	O	P
+text.en: Q	W	E	R	T	Y	U	I	O	P
+text.es: Q	W	E	R	T	Y	U	I	O	P
+text.it: Q	W	E	R	T	Y	U	I	O	P
+text.fr: A	Z	E	R	T	Y	U	I	O	P
+
+[Shape]
+PinX = GUARD(Sheet.1!Width*0.50556)
+PinY = GUARD(Sheet.1!Height-Sheet.1!Height*0.13426)
+Width = GUARD(Sheet.1!Width*1)
+Height = GUARD(Sheet.1!Height*0.19444)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+LineColor = #595959
+LineWeight = 0.75 pt
+LinePattern = 0
+FillForegnd = #FFFFFF
+FillBkgnd = #FFFFFF
+FillPattern = 0
+ShdwPattern = 0
+Rounding = 0
+LineCap = 0
+LockThemeColors = 1
+LockThemeEffects = 1
+TxtPinX = 0
+TxtPinY = Height*0.5
+TxtWidth = Width
+TxtHeight = Height
+TxtLocPinX = 0
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = 0 deg
+VerticalAlign = 1
+RightMargin = 0
+TopMargin = 0
+BottomMargin = 0
+LeftMargin = Sheet.1!Width*0.03472
+DefaultTabStop = Sheet.1!Width*0.1
+
+[User]
+# ein Pixel (vom Master)
+P: Value = Sheet.1!User.P
+
+[Character]
+Row  Color = #404040; Size = 9 pt; Style = 0
+
+[Paragraph]
+Row  HorzAlign = 0; SpBefore = 0 pt; SpAfter = 0 pt
+
+[Geometry]
+NoFill = TRUE
+NoLine = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+[Part Row2]
+text.de: A	S	D	F	G	H	J	K	L
+text.en: A	S	D	F	G	H	J	K	L
+text.es: A	S	D	F	G	H	J	K	L
+text.it: A	S	D	F	G	H	J	K	L
+text.fr: Q	S	D	F	G	H	J	K	L
+
+[Shape]
+PinX = GUARD(Sheet.1!Width*0.50556)
+PinY = GUARD(Sheet.1!Height-Sheet.1!Height*0.36574)
+Width = GUARD(Sheet.1!Width*0.9)
+Height = GUARD(Sheet.1!Height*0.19444)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+LineColor = #595959
+LineWeight = 0.75 pt
+LinePattern = 0
+FillForegnd = #FFFFFF
+FillBkgnd = #FFFFFF
+FillPattern = 0
+ShdwPattern = 0
+Rounding = 0
+LineCap = 0
+LockThemeColors = 1
+LockThemeEffects = 1
+TxtPinX = 0
+TxtPinY = Height*0.5
+TxtWidth = Width
+TxtHeight = Height
+TxtLocPinX = 0
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = 0 deg
+VerticalAlign = 1
+RightMargin = 0
+TopMargin = 0
+BottomMargin = 0
+LeftMargin = Sheet.1!Width*0.03472
+DefaultTabStop = Sheet.1!Width*0.1
+
+[User]
+# ein Pixel (vom Master)
+P: Value = Sheet.1!User.P
+
+[Character]
+Row  Color = #404040; Size = 9 pt; Style = 0
+
+[Paragraph]
+Row  HorzAlign = 0; SpBefore = 0 pt; SpAfter = 0 pt
+
+[Geometry]
+NoFill = TRUE
+NoLine = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+[Part Row3]
+text.de: Y	X	C	V	B	N	M
+text.en: Z	X	C	V	B	N	M
+text.es: Z	X	C	V	B	N	M
+text.it: Z	X	C	V	B	N	M
+text.fr: W	X	C	V	B	N	M
+
+[Shape]
+PinX = GUARD(Sheet.1!Width*0.50556)
+PinY = GUARD(Sheet.1!Height-Sheet.1!Height*0.59722)
+Width = GUARD(Sheet.1!Width*0.7)
+Height = GUARD(Sheet.1!Height*0.19444)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+LineColor = #595959
+LineWeight = 0.75 pt
+LinePattern = 0
+FillForegnd = #FFFFFF
+FillBkgnd = #FFFFFF
+FillPattern = 0
+ShdwPattern = 0
+Rounding = 0
+LineCap = 0
+LockThemeColors = 1
+LockThemeEffects = 1
+TxtPinX = 0
+TxtPinY = Height*0.5
+TxtWidth = Width
+TxtHeight = Height
+TxtLocPinX = 0
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = 0 deg
+VerticalAlign = 1
+RightMargin = 0
+TopMargin = 0
+BottomMargin = 0
+LeftMargin = Sheet.1!Width*0.03472
+DefaultTabStop = Sheet.1!Width*0.1
+
+[User]
+# ein Pixel (vom Master)
+P: Value = Sheet.1!User.P
+
+[Character]
+Row  Color = #404040; Size = 9 pt; Style = 0
+
+[Paragraph]
+Row  HorzAlign = 0; SpBefore = 0 pt; SpAfter = 0 pt
+
+[Geometry]
+NoFill = TRUE
+NoLine = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+[Part Numbers]
+text.de: 123
+text.en: 123
+text.es: 123
+text.it: 123
+text.fr: 123
+
+[Shape]
+PinX = GUARD(Sheet.1!Width*0.1)
+PinY = GUARD(Sheet.1!Height-Sheet.1!Height*0.8287)
+Width = GUARD(Sheet.1!Width*0.18889)
+Height = GUARD(Sheet.1!Height*0.19444)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+LineColor = #595959
+LineWeight = 0.75 pt
+LinePattern = 0
+FillForegnd = #FFFFFF
+FillBkgnd = #FFFFFF
+FillPattern = 0
+ShdwPattern = 0
+Rounding = 0
+LineCap = 0
+LockThemeColors = 1
+LockThemeEffects = 1
+TxtPinX = Width*0.5
+TxtPinY = Height*0.5
+TxtWidth = Width
+TxtHeight = Height
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = 0 deg
+VerticalAlign = 1
+LeftMargin = 0
+RightMargin = 0
+TopMargin = 0
+BottomMargin = 0
+
+[User]
+# ein Pixel (vom Master)
+P: Value = Sheet.1!User.P
+
+[Character]
+Row  Color = #404040; Size = 8 pt; Style = 0
+
+[Paragraph]
+Row  HorzAlign = 1; SpBefore = 0 pt; SpAfter = 0 pt
+
+[Geometry]
+NoFill = TRUE
+NoLine = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+[Part Space]
+text.de: Leerzeichen
+text.en: space
+text.es: espacio
+text.it: spazio
+text.fr: espace
+
+[Shape]
+PinX = GUARD(Sheet.1!Width*0.5)
+PinY = GUARD(Sheet.1!Height-Sheet.1!Height*0.8287)
+Width = GUARD(Sheet.1!Width*0.58889)
+Height = GUARD(Sheet.1!Height*0.19444)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+LineColor = #595959
+LineWeight = 0.75 pt
+LinePattern = 0
+FillForegnd = #FFFFFF
+FillBkgnd = #FFFFFF
+FillPattern = 0
+ShdwPattern = 0
+Rounding = 0
+LineCap = 0
+LockThemeColors = 1
+LockThemeEffects = 1
+TxtPinX = Width*0.5
+TxtPinY = Height*0.5
+TxtWidth = Width
+TxtHeight = Height
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = 0 deg
+VerticalAlign = 1
+LeftMargin = 0
+RightMargin = 0
+TopMargin = 0
+BottomMargin = 0
+
+[User]
+# ein Pixel (vom Master)
+P: Value = Sheet.1!User.P
+
+[Character]
+Row  Color = #404040; Size = 8 pt; Style = 0
+
+[Paragraph]
+Row  HorzAlign = 1; SpBefore = 0 pt; SpAfter = 0 pt
+
+[Geometry]
+NoFill = TRUE
+NoLine = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0

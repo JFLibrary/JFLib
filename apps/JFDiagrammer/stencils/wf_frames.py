@@ -78,6 +78,28 @@ def mobile_screen():
     return m
 
 
+def tablet_screen():
+    m = WM("tablet_screen", "Tablet screen", T("Tablet-Bildschirm", "Tablet screen", "Pantalla de tableta", "Schermo tablet", "Écran de tablette"),
+           T("Der Bildschirm eines Tablets in einer üblichen Größe; was Sie darauf ablegen, gehört dazu. Größe und Querformat im Kontextmenü.",
+             "A tablet screen in a usual size; what you drop on it belongs to it. Size and landscape are in the shortcut menu.",
+             "La pantalla de una tableta en un tamaño habitual; lo que coloque encima le pertenece. Tamaño y horizontal en el menú contextual.",
+             "Lo schermo di un tablet in una dimensione consueta; ciò che vi rilasci ne fa parte. Dimensioni e orizzontale nel menu di scelta rapida.",
+             "L'écran d'une tablette dans une taille usuelle ; ce que vous y déposez lui appartient. Taille et paysage dans le menu contextuel."),
+           T("Bildschirm, Rahmen, Tablet, mobil, App", "screen, frame, tablet, mobile, app", "pantalla, marco, tableta, móvil",
+             "schermo, cornice, tablet, mobile", "écran, cadre, tablette, mobile"),
+           "Bildschirm eines Tablets 768 x 1024 px (153,6 x 204,8 mm); Größen im Kontextmenü (600 × 960 bis 834 × 1194),\n"
+           "Querformat tauscht die Seiten.  Ein Container fester Größe; der Name des Bildschirms steht darüber.\n"
+           "Kein Visio-Gegenstück (dort nur Telefonrahmen); ergänzt, weil Tablets zu den üblichen Rahmen gehören.", 768, 1024,
+           text=T("Startseite", "Home screen", "Pantalla de inicio", "Schermata iniziale", "Écran d'accueil"))
+    m.look()
+    container(m, heading_edge="None", margin=0, resize=0, categories="Wireframe;Frame")
+    sizes_menu(m, TABLETS)
+    m.geom(box("0", "0", "Width", "Height", seed=2))
+    caption_above(m)
+    four_points(m)
+    return m
+
+
 def browser():
     m = WM("browser", "Web browser", T("Internetbrowser", "Web browser", "Explorador web", "Browser web", "Navigateur web"),
            T("Ein Browserfenster mit Registerkarte und Adressleiste in einer üblichen Größe; was Sie darauf ablegen, gehört dazu. Die Adresse ist sein Text.",
@@ -368,7 +390,7 @@ def mobile_phone():
 def masters(folder):
     """the masters this module gives the folder, in order"""
     if folder == "wf_mobile_containers":
-        return [mobile_screen(), wf_container()], {}
+        return [mobile_screen(), tablet_screen(), wf_container()], {}
     if folder == "wf_mobile_media":
         return [image(), carousel(), video_player(), mobile_phone()], {}
     if folder == "wf_web_containers":

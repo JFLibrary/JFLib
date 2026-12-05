@@ -252,12 +252,21 @@ pub(crate) fn measure(app: &Diagrammer) -> Measure {
 /// one is opened or the search first looks for something (25 stencils of some 800 masters made
 /// start-up slow and the memory large)
 pub(crate) const AWS: &str = "aws";
+/// (JD39) the categories of the wireframe and website stencils: submenus of Software und Datenbank,
+/// read like the AWS stencils only when one is opened or the search first looks
+pub(crate) const WIREFRAME: &str = "wireframe";
+pub(crate) const WEBSITE: &str = "website";
+
+// the categories init leaves to load_lazy
+fn lazy(category: &str) -> bool {
+    category == AWS || category == WIREFRAME || category == WEBSITE
+}
 
 /// read the built-in stencils (the region's variant): the search looks into them, the panel
-/// shows them once opened; (JD32) the AWS stencils wait for load_lazy
+/// shows them once opened; (JD32) the AWS stencils wait for load_lazy, (JD39) so do the wireframes
 pub(crate) fn init(app: &mut Diagrammer) {
     for k in 0..BUILTIN.len() {
-        if BUILTIN[k].category != AWS {
+        if !lazy(BUILTIN[k].category) {
             load_builtin(app, k);
         }
     }
@@ -266,7 +275,7 @@ pub(crate) fn init(app: &mut Diagrammer) {
 /// (JD32) read the built-in stencils init leaves out (the search looks into every stencil)
 fn load_lazy(app: &mut Diagrammer) {
     for k in 0..BUILTIN.len() {
-        if BUILTIN[k].category == AWS && app.stencils.find(&Origin::Builtin(k)).is_none() {
+        if lazy(BUILTIN[k].category) && app.stencils.find(&Origin::Builtin(k)).is_none() {
             load_builtin(app, k);
         }
     }
@@ -614,6 +623,9 @@ const ML_CATEGORY: u32 = 0x7140; // + 0x40 per category
 const ML_ROWS: u16 = 48;
 /// (JD32) the rows of Netzwerk › AWS (the stencils of category AWS)
 const ML_AWS: u32 = 0x7400;
+/// (JD39) the rows of Software und Datenbank › Drahtmodell and › Webdiagramm
+const ML_WIREFRAME: u32 = 0x7440;
+const ML_WEBSITE: u32 = 0x7480;
 
 /// the categories of "Weitere Shapes" (FEATURES 4.1) by their key in stencil.txt, in the order
 /// of MORE_MENU's submenus (their labels are there)
@@ -629,7 +641,10 @@ pub(crate) static MORE_MENU: [Mi; 15] = [
     Mi::Sub("Konstruktion", &[Mi::List(ML_CATEGORY + 0xC0, ML_ROWS, "Folgt in einer späteren Version")]),
     Mi::Sub("Netzwerk", &[Mi::List(ML_CATEGORY + 0x100, ML_ROWS, "Folgt in einer späteren Version"), Mi::Sep, Mi::Sub("AWS", &[Mi::List(ML_AWS, ML_ROWS, "")])]),
     Mi::Sub("Pläne und Grundrisse", &[Mi::List(ML_CATEGORY + 0x140, ML_ROWS, "Folgt in einer späteren Version")]),
-    Mi::Sub("Software und Datenbank", &[Mi::List(ML_CATEGORY + 0x180, ML_ROWS, "Folgt in einer späteren Version")]),
+    Mi::Sub(
+        "Software und Datenbank",
+        &[Mi::List(ML_CATEGORY + 0x180, ML_ROWS, "Folgt in einer späteren Version"), Mi::Sep, Mi::Sub("Drahtmodell", &[Mi::List(ML_WIREFRAME, ML_ROWS, "")]), Mi::Sub("Webdiagramm", &[Mi::List(ML_WEBSITE, ML_ROWS, "")])],
+    ),
     Mi::Sub("Terminplan", &[Mi::List(ML_CATEGORY + 0x1C0, ML_ROWS, "Folgt in einer späteren Version")]),
     Mi::Sub("Extras", &[Mi::List(ML_CATEGORY + 0x200, ML_ROWS, "Folgt in einer späteren Version")]),
     Mi::Sep,
@@ -689,6 +704,9 @@ pub(crate) fn menu_rows(app: &mut Diagrammer, ui: &mut Ui) {
     }
     // (JD32) Netzwerk › AWS: the stencils of category AWS
     list_rows(app, ui, ML_AWS, &of_key(AWS));
+    // (JD39) Software und Datenbank › Drahtmodell and › Webdiagramm
+    list_rows(app, ui, ML_WIREFRAME, &of_key(WIREFRAME));
+    list_rows(app, ui, ML_WEBSITE, &of_key(WEBSITE));
 }
 
 /// App::command for the rows of "Weitere Shapes" and of a tile's menu -> handled
@@ -724,6 +742,10 @@ pub(crate) fn command(app: &mut Diagrammer, ui: &mut Ui, id: u32) -> bool {
         Some(of_category(c).get(((id - ML_CATEGORY) % 0x40) as usize).copied())
     } else if (ML_AWS..ML_AWS + ML_ROWS as u32).contains(&id) {
         Some(of_key(AWS).get((id - ML_AWS) as usize).copied())
+    } else if (ML_WIREFRAME..ML_WIREFRAME + ML_ROWS as u32).contains(&id) {
+        Some(of_key(WIREFRAME).get((id - ML_WIREFRAME) as usize).copied())
+    } else if (ML_WEBSITE..ML_WEBSITE + ML_ROWS as u32).contains(&id) {
+        Some(of_key(WEBSITE).get((id - ML_WEBSITE) as usize).copied())
     } else {
         None
     };

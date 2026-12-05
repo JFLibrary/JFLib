@@ -8,5 +8,5 @@ name.es: Sitio web conceptual
 name.it: Sito web concettuale
 name.fr: Site web conceptuel
 category: website
-masters: home_page, web_page, page_group, form_page, flow_one_way, flow_two_way
+masters: home_page, web_page, page_group, form_page, flow_one_way, flow_two_way, main_object, page_element, popup, site_group, sitemap_frame, gateway, jump, cloud
 quick: 4
