@@ -13,11 +13,11 @@ prompt.en: Transformer with two windings to IEC 60617-6 (winding form): primary 
 prompt.es: Transformador de dos devanados según IEC 60617-6 (forma de devanados): primario a la izquierda, secundario a la derecha, el núcleo entre ambos. Variantes en el menú contextual.
 prompt.it: Trasformatore a due avvolgimenti secondo IEC 60617-6 (forma ad avvolgimenti): primario a sinistra, secondario a destra, il nucleo in mezzo. Varianti nel menu contestuale.
 prompt.fr: Transformateur à deux enroulements selon la CEI 60617-6 (forme à enroulements) : primaire à gauche, secondaire à droite, le noyau entre les deux. Variantes dans le menu contextuel.
-keywords.de: Transformator, Trafo, Übertrager, Wicklung, Kern, Netztrafo, IEC 60617-6
-keywords.en: transformer, windings, core, mains transformer, coupling transformer, IEC 60617-6
-keywords.es: transformador, devanados, núcleo, transformador de red, IEC 60617-6
-keywords.it: trasformatore, avvolgimenti, nucleo, trasformatore di rete, IEC 60617-6
-keywords.fr: transformateur, enroulements, noyau, transformateur d'alimentation, CEI 60617-6
+keywords.de: Transformator, Trafo, Übertrager, Wicklung, Kern, Netztrafo, Spannungswandler, IEC 60617-6
+keywords.en: transformer, windings, core, mains transformer, coupling transformer, voltage transformer, IEC 60617-6
+keywords.es: transformador, devanados, núcleo, transformador de red, transformador de tensión, IEC 60617-6
+keywords.it: trasformatore, avvolgimenti, nucleo, trasformatore di rete, trasformatore di tensione, IEC 60617-6
+keywords.fr: transformateur, enroulements, noyau, transformateur d'alimentation, transformateur de tension, CEI 60617-6
 line_style: Connector
 fill_style: Normal
 text_style: Normal

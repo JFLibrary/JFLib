@@ -1,0 +1,82 @@
+# Erzeugt von stencils/make_electrical.py (JD30) -- nicht von Hand ändern.
+# Verdrillte Leiter (IEC 60617-3): die Linie mit zwei Adern, die sich in der Mitte auf 8 mm zweimal
+# kreuzen (Bögen 1,6 mm hoch); dort ist die Linie unterbrochen.  Unsicher: die genaue Normform.
+master: Twisted conductors
+name.de: Verdrillte Leiter
+name.en: Twisted conductors
+name.es: Conductores trenzados
+name.it: Conduttori cordati
+name.fr: Conducteurs torsadés
+prompt.de: Verdrillte Leiter nach IEC 60617-3: zwei Adern, die sich in der Mitte der Linie umeinander winden; die Enden kleben an Anschlüssen.
+prompt.en: Twisted conductors to IEC 60617-3: two cores winding round each other in the middle of the line; the ends glue to terminals.
+prompt.es: Conductores trenzados según IEC 60617-3: dos hilos que se enrollan uno en otro en el centro de la línea; los extremos se pegan a los terminales.
+prompt.it: Conduttori cordati secondo IEC 60617-3: due anime avvolte l'una sull'altra al centro della linea; le estremità si incollano ai terminali.
+prompt.fr: Conducteurs torsadés selon la CEI 60617-3 : deux âmes enroulées l'une sur l'autre au milieu de la ligne ; les extrémités se collent aux bornes.
+keywords.de: verdrillt, verdrillte Leitung, Twisted Pair, Paar, Adernpaar, IEC 60617-3
+keywords.en: twisted, twisted pair, twisted conductors, pair, IEC 60617-3
+keywords.es: trenzado, par trenzado, conductores trenzados, par, IEC 60617-3
+keywords.it: cordato, doppino, coppia ritorta, conduttori cordati, IEC 60617-3
+keywords.fr: torsadé, paire torsadée, conducteurs torsadés, paire, CEI 60617-3
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+# eine gerade Leitung (1D) zwischen den Enden, kein Verbinder: die Kennzeichen sitzen in ihrer Mitte
+BeginX = 0 mm
+BeginY = 3 mm
+BeginY.us = 0.12 in
+EndX = 20 mm
+EndX.us = 0.8 in
+EndY = 3 mm
+EndY.us = 0.12 in
+Height = 6 mm
+Height.us = 0.24 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+# die Beschriftung neben dem Symbol, aufrecht wie bei Visios Elektro-Shapes; die Breite mit
+# Spielraum für die fette Schrift mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Electrical;Conductor"
+
+[Controls]
+Row_1:  X = Width*0.5; Y = Height+1 mm+0.5*(ABS(SIN(Angle))*TxtWidth+ABS(COS(Angle))*TxtHeight)
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*0.5
+LineTo  X = Width*0.5-Height*0.6667; Y = Height*0.5
+MoveTo  X = Width*0.5+Height*0.6667; Y = Height*0.5
+LineTo  X = Width; Y = Height*0.5
+MoveTo  X = Width*0.5+Height*-0.6667; Y = Height*0.5
+EllipticalArcTo  X = Width*0.5; Y = Height*0.5; A = Width*0.5+Height*-0.3333; B = Height*(4.6/6); C = 0 deg; D = 1
+EllipticalArcTo  X = Width*0.5+Height*0.6667; Y = Height*0.5; A = Width*0.5+Height*0.3333; B = Height*(1.4/6); C = 0 deg; D = 1
+MoveTo  X = Width*0.5+Height*-0.6667; Y = Height*0.5
+EllipticalArcTo  X = Width*0.5; Y = Height*0.5; A = Width*0.5+Height*-0.3333; B = Height*(1.4/6); C = 0 deg; D = 1
+EllipticalArcTo  X = Width*0.5+Height*0.6667; Y = Height*0.5; A = Width*0.5+Height*0.3333; B = Height*(4.6/6); C = 0 deg; D = 1

@@ -1,0 +1,276 @@
+# Erzeugt von stencils/make_electrical.py (JD30) -- nicht von Hand ändern.
+# Gerätesteckverbinder nach IEC 60320 (Kaltgerätestecker), eigene Darstellung (IEC 60617 hat keins):
+# Vorderansicht als getönter Umriss mit den Kontakten, beim Gerätestecker voll (Teil Ink), bei der Kupplung
+# offen.  Kasten 20 x 20 mm, Verbindungspunkte links und rechts.  Form im Kontextmenü: Kaltgeräteform
+# C13/C14 (Ecken oben abgeschrägt, Schutzkontakt oben), Kleeblatt C5/C6, Achterform C7/C8.  Visios
+# „C-Stecker“.
+master: Appliance coupler
+name.de: Kaltgerätesteckverbinder
+name.en: Appliance coupler
+name.es: Conector de aparato
+name.it: Connettore per apparecchi
+name.fr: Connecteur d'appareil
+prompt.de: Gerätesteckverbinder nach IEC 60320 in Vorderansicht (eigene Darstellung): Kaltgeräte-, Kleeblatt- oder Achterform; Gerätestecker oder Kupplung. Varianten im Kontextmenü.
+prompt.en: Appliance coupler to IEC 60320 seen from the front (own pictogram): C13/C14, cloverleaf or figure-eight form; appliance inlet or connector. Variants in the context menu.
+prompt.es: Conector de aparato IEC 60320 visto de frente (pictograma propio): forma C13/C14, trébol u ocho; base de aparato o conector. Variantes en el menú contextual.
+prompt.it: Connettore per apparecchi IEC 60320 visto di fronte (pittogramma proprio): forma C13/C14, a trifoglio o a otto; spina d'apparecchio o connettore. Varianti nel menu contestuale.
+prompt.fr: Connecteur d'appareil CEI 60320 vu de face (pictogramme propre) : forme C13/C14, trèfle ou huit ; socle de connecteur ou prise mobile. Variantes dans le menu contextuel.
+keywords.de: Kaltgerätestecker, Kaltgerätebuchse, C13, C14, Kleeblatt, Achterstecker, IEC 60320
+keywords.en: appliance coupler, IEC connector, C13, C14, cloverleaf, figure-8, IEC 60320
+keywords.es: conector IEC, C13, C14, trébol, C5, ocho, C7, IEC 60320
+keywords.it: connettore IEC, C13, C14, trifoglio, C5, a otto, C7, IEC 60320
+keywords.fr: connecteur CEI, C13, C14, trèfle, C5, en huit, C7, CEI 60320
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 20 mm
+Width.us = 0.8 in
+Height = 20 mm
+Height.us = 0.8 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# Gruppe mit dem Teil Ink: ein Klick nimmt das ganze Symbol, die eigene Geometrie liegt hinter Ink
+SelectMode = 0
+DisplayMode = 1
+# die Beschriftung neben dem Symbol, aufrecht wie bei Visios Elektro-Shapes; die Breite mit
+# Spielraum für die fette Schrift mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Electrical;Connector"
+Type:  Value = MAX(0,LOOKUP(Prop.Type,Prop.Type.Format))
+Part:  Value = MAX(0,LOOKUP(Prop.Part,Prop.Part.Format))
+
+[Property]
+Type:  Type = 1
+        Label.de = "Form"
+        Label.en = "Type"
+        Label.es = "Tipo"
+        Label.it = "Tipo"
+        Label.fr = "Type"
+        Prompt.de = "Kaltgeräteform (C13/C14), Kleeblatt (C5/C6) oder Achterform (C7/C8)"
+        Prompt.en = "Cold form (C13/C14), cloverleaf (C5/C6) or figure-eight (C7/C8)"
+        Prompt.es = "Forma C13/C14, trébol (C5/C6) u ocho (C7/C8)"
+        Prompt.it = "Forma C13/C14, trifoglio (C5/C6) o a otto (C7/C8)"
+        Prompt.fr = "Forme C13/C14, trèfle (C5/C6) ou huit (C7/C8)"
+        Format.de = "C13/C14;C5/C6;C7/C8"
+        Format.en = "C13/C14;C5/C6;C7/C8"
+        Format.es = "C13/C14;C5/C6;C7/C8"
+        Format.it = "C13/C14;C5/C6;C7/C8"
+        Format.fr = "C13/C14;C5/C6;C7/C8"
+        Value = INDEX(0,Prop.Type.Format)
+Part:  Type = 1
+        Label.de = "Teil"
+        Label.en = "Part"
+        Label.es = "Parte"
+        Label.it = "Parte"
+        Label.fr = "Partie"
+        Prompt.de = "Gerätestecker (Stifte voll) oder Kupplung (Kontakte offen)"
+        Prompt.en = "Appliance inlet (solid pins) or connector (open contacts)"
+        Prompt.es = "Base de aparato (contactos llenos) o conector (contactos abiertos)"
+        Prompt.it = "Spina d'apparecchio (contatti pieni) o connettore (contatti aperti)"
+        Prompt.fr = "Socle de connecteur (broches pleines) ou prise mobile (contacts ouverts)"
+        Format.de = "Gerätestecker;Kupplung"
+        Format.en = "Inlet;Connector"
+        Format.es = "Base de aparato;Conector"
+        Format.it = "Spina d'apparecchio;Connettore"
+        Format.fr = "Socle de connecteur;Prise mobile"
+        Value = INDEX(0,Prop.Part.Format)
+
+[Actions]
+Type:  Action = 0
+        Menu.de = "Form"
+        Menu.en = "Type"
+        Menu.es = "Tipo"
+        Menu.it = "Tipo"
+        Menu.fr = "Type"
+Type0:  Action = SETF(GETREF(Prop.Type),"INDEX(0,Prop.Type.Format)")
+        Checked = User.Type=0; FlyoutChild = TRUE
+        Menu.de = "C13/C14"
+        Menu.en = "C13/C14"
+        Menu.es = "C13/C14"
+        Menu.it = "C13/C14"
+        Menu.fr = "C13/C14"
+Type1:  Action = SETF(GETREF(Prop.Type),"INDEX(1,Prop.Type.Format)")
+        Checked = User.Type=1; FlyoutChild = TRUE
+        Menu.de = "C5/C6"
+        Menu.en = "C5/C6"
+        Menu.es = "C5/C6"
+        Menu.it = "C5/C6"
+        Menu.fr = "C5/C6"
+Type2:  Action = SETF(GETREF(Prop.Type),"INDEX(2,Prop.Type.Format)")
+        Checked = User.Type=2; FlyoutChild = TRUE
+        Menu.de = "C7/C8"
+        Menu.en = "C7/C8"
+        Menu.es = "C7/C8"
+        Menu.it = "C7/C8"
+        Menu.fr = "C7/C8"
+Part:  Action = 0
+        Menu.de = "Teil"
+        Menu.en = "Part"
+        Menu.es = "Parte"
+        Menu.it = "Parte"
+        Menu.fr = "Partie"
+Part0:  Action = SETF(GETREF(Prop.Part),"INDEX(0,Prop.Part.Format)")
+        Checked = User.Part=0; FlyoutChild = TRUE
+        Menu.de = "Gerätestecker"
+        Menu.en = "Inlet"
+        Menu.es = "Base de aparato"
+        Menu.it = "Spina d'apparecchio"
+        Menu.fr = "Socle de connecteur"
+Part1:  Action = SETF(GETREF(Prop.Part),"INDEX(1,Prop.Part.Format)")
+        Checked = User.Part=1; FlyoutChild = TRUE
+        Menu.de = "Kupplung"
+        Menu.en = "Connector"
+        Menu.es = "Conector"
+        Menu.it = "Connettore"
+        Menu.fr = "Prise mobile"
+
+[Controls]
+Row_1:  X = Width*0.5; Y = Height+1 mm+0.5*(ABS(SIN(Angle))*TxtWidth+ABS(COS(Angle))*TxtHeight)
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+
+[Geometry]
+NoShow = NOT(User.Type=0)
+MoveTo  X = Width*0.1; Y = Height*0.225
+LineTo  X = Width*0.9; Y = Height*0.225
+LineTo  X = Width*0.9; Y = Height*0.625
+LineTo  X = Width*0.75; Y = Height*0.775
+LineTo  X = Width*0.25; Y = Height*0.775
+LineTo  X = Width*0.1; Y = Height*0.625
+LineTo  X = Width*0.1; Y = Height*0.225
+
+[Geometry]
+NoShow = NOT(User.Type=1)
+MoveTo  X = Width*0.3198; Y = Height*(11.395/20)
+EllipticalArcTo  X = Width*0.6802; Y = Height*(11.395/20); A = Width*0.5; B = Height*0.82; C = 0 deg; D = Width/Height
+EllipticalArcTo  X = Width*0.5; Y = Height*(5.903/20); A = Width*0.8406; B = Height*(5.927/20); C = 0 deg; D = Width/Height
+EllipticalArcTo  X = Width*0.3198; Y = Height*(11.395/20); A = Width*0.1594; B = Height*(5.927/20); C = 0 deg; D = Width/Height
+LineTo  X = Width*0.3198; Y = Height*(11.395/20)
+
+[Geometry]
+NoShow = NOT(User.Type=2)
+MoveTo  X = Width*0.5; Y = Height*0.426
+EllipticalArcTo  X = Width*0.5; Y = Height*0.574; A = Width*0.135; B = Height*0.5; C = 0 deg; D = Width/Height
+EllipticalArcTo  X = Width*0.5; Y = Height*0.426; A = Width*0.865; B = Height*0.5; C = 0 deg; D = Width/Height
+LineTo  X = Width*0.5; Y = Height*0.426
+
+[Geometry]
+NoShow = NOT(AND(User.Type=0,User.Part=1))
+NoFill = TRUE
+MoveTo  X = Width*0.47; Y = Height*0.55
+LineTo  X = Width*0.53; Y = Height*0.55
+LineTo  X = Width*0.53; Y = Height*0.7
+LineTo  X = Width*0.47; Y = Height*0.7
+LineTo  X = Width*0.47; Y = Height*0.55
+MoveTo  X = Width*0.27; Y = Height*0.325
+LineTo  X = Width*0.33; Y = Height*0.325
+LineTo  X = Width*0.33; Y = Height*0.475
+LineTo  X = Width*0.27; Y = Height*0.475
+LineTo  X = Width*0.27; Y = Height*0.325
+MoveTo  X = Width*0.67; Y = Height*0.325
+LineTo  X = Width*0.73; Y = Height*0.325
+LineTo  X = Width*0.73; Y = Height*0.475
+LineTo  X = Width*0.67; Y = Height*0.475
+LineTo  X = Width*0.67; Y = Height*0.325
+
+[Geometry]
+NoShow = NOT(AND(User.Type=1,User.Part=1))
+NoFill = TRUE
+Ellipse  X = Width*0.5; Y = Height*0.63; A = Width*0.54; B = Height*0.63; C = Width*0.5; D = Height*0.67
+Ellipse  X = Width*0.67; Y = Height*0.38; A = Width*0.71; B = Height*0.38; C = Width*0.67; D = Height*0.42
+Ellipse  X = Width*0.33; Y = Height*0.38; A = Width*0.37; B = Height*0.38; C = Width*0.33; D = Height*0.42
+
+[Geometry]
+NoShow = NOT(AND(User.Type=2,User.Part=1))
+NoFill = TRUE
+Ellipse  X = Width*0.325; Y = Height*0.5; A = Width*0.365; B = Height*0.5; C = Width*0.325; D = Height*0.54
+Ellipse  X = Width*0.675; Y = Height*0.5; A = Width*0.715; B = Height*0.5; C = Width*0.675; D = Height*0.54
+
+[Part Ink]
+
+[Shape]
+# fest in der Linienfarbe des Symbols (Pfeilspitzen, kurze Platte, Punkte)
+LineColor = Sheet.1!LineColor
+LineWeight = Sheet.1!LineWeight
+LinePattern = 1
+FillForegnd = Sheet.1!LineColor
+FillBkgnd = Sheet.1!LineColor
+FillPattern = 1
+FillForegndTrans = 0%
+ShdwPattern = 0
+LockTextEdit = 1
+
+[Geometry]
+NoShow = NOT(AND(Sheet.1!User.Type=0,Sheet.1!User.Part=0))
+MoveTo  X = Width*0.47; Y = Height*0.55
+LineTo  X = Width*0.53; Y = Height*0.55
+LineTo  X = Width*0.53; Y = Height*0.7
+LineTo  X = Width*0.47; Y = Height*0.7
+LineTo  X = Width*0.47; Y = Height*0.55
+
+[Geometry]
+NoShow = NOT(AND(Sheet.1!User.Type=0,Sheet.1!User.Part=0))
+MoveTo  X = Width*0.27; Y = Height*0.325
+LineTo  X = Width*0.33; Y = Height*0.325
+LineTo  X = Width*0.33; Y = Height*0.475
+LineTo  X = Width*0.27; Y = Height*0.475
+LineTo  X = Width*0.27; Y = Height*0.325
+
+[Geometry]
+NoShow = NOT(AND(Sheet.1!User.Type=0,Sheet.1!User.Part=0))
+MoveTo  X = Width*0.67; Y = Height*0.325
+LineTo  X = Width*0.73; Y = Height*0.325
+LineTo  X = Width*0.73; Y = Height*0.475
+LineTo  X = Width*0.67; Y = Height*0.475
+LineTo  X = Width*0.67; Y = Height*0.325
+
+[Geometry]
+NoShow = NOT(AND(Sheet.1!User.Type=1,Sheet.1!User.Part=0))
+Ellipse  X = Width*0.5; Y = Height*0.63; A = Width*0.54; B = Height*0.63; C = Width*0.5; D = Height*0.67
+
+[Geometry]
+NoShow = NOT(AND(Sheet.1!User.Type=1,Sheet.1!User.Part=0))
+Ellipse  X = Width*0.67; Y = Height*0.38; A = Width*0.71; B = Height*0.38; C = Width*0.67; D = Height*0.42
+
+[Geometry]
+NoShow = NOT(AND(Sheet.1!User.Type=1,Sheet.1!User.Part=0))
+Ellipse  X = Width*0.33; Y = Height*0.38; A = Width*0.37; B = Height*0.38; C = Width*0.33; D = Height*0.42
+
+[Geometry]
+NoShow = NOT(AND(Sheet.1!User.Type=2,Sheet.1!User.Part=0))
+Ellipse  X = Width*0.325; Y = Height*0.5; A = Width*0.365; B = Height*0.5; C = Width*0.325; D = Height*0.54
+
+[Geometry]
+NoShow = NOT(AND(Sheet.1!User.Type=2,Sheet.1!User.Part=0))
+Ellipse  X = Width*0.675; Y = Height*0.5; A = Width*0.715; B = Height*0.5; C = Width*0.675; D = Height*0.54

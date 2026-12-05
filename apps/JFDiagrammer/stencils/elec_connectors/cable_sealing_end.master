@@ -1,0 +1,143 @@
+# Erzeugt von stencils/make_electrical.py (JD30) -- nicht von Hand ändern.
+# Kabelendverschluss (IEC 60617-3): Kasten 20 x 20 mm, das Kabel von links in die Spitze eines Dreiecks
+# (6 x 8 mm, getönt), die Leiter aus seiner Grundseite nach rechts.  Adern im Kontextmenü: Einleiterkabel
+# oder Dreileiterkabel (drei Leiter nach rechts oben, Mitte, unten; drei Striche auf dem Kabel); beim
+# Einleiterkabel liegen die beiden äußeren Punkte auf dem mittleren.  Visios „Kabelabschluss“.
+master: Cable sealing end
+name.de: Kabelendverschluss
+name.en: Cable sealing end
+name.es: Terminal de cable
+name.it: Terminale di cavo
+name.fr: Extrémité de câble
+prompt.de: Kabelendverschluss nach IEC 60617-3: das Kabel in der Spitze des Dreiecks, die Leiter aus seiner Grundseite; für Einleiter- oder Dreileiterkabel. Varianten im Kontextmenü.
+prompt.en: Cable sealing end to IEC 60617-3: the cable at the triangle's point, the conductors out of its base; for a single-core or a three-core cable. Variants in the context menu.
+prompt.es: Terminal de cable según IEC 60617-3: el cable en el vértice del triángulo, los conductores salen de su base; para cable unipolar o tripolar. Variantes en el menú contextual.
+prompt.it: Terminale di cavo secondo IEC 60617-3: il cavo nel vertice del triangolo, i conduttori escono dalla base; per cavo unipolare o tripolare. Varianti nel menu contestuale.
+prompt.fr: Extrémité de câble selon la CEI 60617-3 : le câble à la pointe du triangle, les conducteurs sortent de sa base ; pour câble unipolaire ou tripolaire. Variantes dans le menu contextuel.
+keywords.de: Kabelendverschluss, Endverschluss, Kabelabschluss, Kabelende, Kabel, Mittelspannung, IEC 60617-3
+keywords.en: cable sealing end, cable termination, pothead, cable end, cable, medium voltage, IEC 60617-3
+keywords.es: terminal de cable, terminación de cable, extremo de cable, cable, media tensión, IEC 60617-3
+keywords.it: terminale di cavo, terminazione, testa di cavo, cavo, media tensione, IEC 60617-3
+keywords.fr: extrémité de câble, terminaison, boîte d'extrémité, câble, moyenne tension, CEI 60617-3
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 20 mm
+Width.us = 0.8 in
+Height = 20 mm
+Height.us = 0.8 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# die Beschriftung neben dem Symbol, aufrecht wie bei Visios Elektro-Shapes; die Breite mit
+# Spielraum für die fette Schrift mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Electrical;Connector"
+Cores:  Value = MAX(0,LOOKUP(Prop.Cores,Prop.Cores.Format))
+
+[Property]
+Cores:  Type = 1
+        Label.de = "Adern"
+        Label.en = "Cores"
+        Label.es = "Conductores"
+        Label.it = "Anime"
+        Label.fr = "Conducteurs"
+        Prompt.de = "Endverschluss eines Einleiter- oder eines Dreileiterkabels"
+        Prompt.en = "Sealing end of a single-core or a three-core cable"
+        Prompt.es = "Terminal de un cable unipolar o tripolar"
+        Prompt.it = "Terminale di un cavo unipolare o tripolare"
+        Prompt.fr = "Extrémité d'un câble unipolaire ou tripolaire"
+        Format.de = "Einleiterkabel;Dreileiterkabel"
+        Format.en = "Single-core;Three-core"
+        Format.es = "Unipolar;Tripolar"
+        Format.it = "Unipolare;Tripolare"
+        Format.fr = "Unipolaire;Tripolaire"
+        Value = INDEX(0,Prop.Cores.Format)
+
+[Actions]
+Cores:  Action = 0
+        Menu.de = "Adern"
+        Menu.en = "Cores"
+        Menu.es = "Conductores"
+        Menu.it = "Anime"
+        Menu.fr = "Conducteurs"
+Cores0:  Action = SETF(GETREF(Prop.Cores),"INDEX(0,Prop.Cores.Format)")
+        Checked = User.Cores=0; FlyoutChild = TRUE
+        Menu.de = "Einleiterkabel"
+        Menu.en = "Single-core"
+        Menu.es = "Unipolar"
+        Menu.it = "Unipolare"
+        Menu.fr = "Unipolaire"
+Cores1:  Action = SETF(GETREF(Prop.Cores),"INDEX(1,Prop.Cores.Format)")
+        Checked = User.Cores=1; FlyoutChild = TRUE
+        Menu.de = "Dreileiterkabel"
+        Menu.en = "Three-core"
+        Menu.es = "Tripolar"
+        Menu.it = "Tripolare"
+        Menu.fr = "Tripolaire"
+
+[Controls]
+Row_1:  X = Width*0.5; Y = Height+1 mm+0.5*(ABS(SIN(Angle))*TxtWidth+ABS(COS(Angle))*TxtHeight)
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width; Y = IF(User.Cores=1,Height*0.75,Height*0.5); DirX = -1; DirY = 0
+Row  X = Width; Y = IF(User.Cores=1,Height*0.25,Height*0.5); DirX = -1; DirY = 0
+
+[Geometry]
+MoveTo  X = Width*0.35; Y = Height*0.5
+LineTo  X = Width*0.65; Y = Height*0.7
+LineTo  X = Width*0.65; Y = Height*0.3
+LineTo  X = Width*0.35; Y = Height*0.5
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*0.5
+LineTo  X = Width*0.35; Y = Height*0.5
+MoveTo  X = Width*0.65; Y = Height*0.5
+LineTo  X = Width; Y = Height*0.5
+
+[Geometry]
+NoShow = NOT(User.Cores=1)
+NoFill = TRUE
+MoveTo  X = Width*0.65; Y = Height*0.635
+LineTo  X = Width*0.765; Y = Height*0.75
+LineTo  X = Width; Y = Height*0.75
+MoveTo  X = Width*0.65; Y = Height*0.365
+LineTo  X = Width*0.765; Y = Height*0.25
+LineTo  X = Width; Y = Height*0.25
+MoveTo  X = Width*0.05; Y = Height*0.41
+LineTo  X = Width*0.14; Y = Height*0.59
+MoveTo  X = Width*0.13; Y = Height*0.41
+LineTo  X = Width*0.22; Y = Height*0.59
+MoveTo  X = Width*0.21; Y = Height*0.41
+LineTo  X = Width*0.3; Y = Height*0.59

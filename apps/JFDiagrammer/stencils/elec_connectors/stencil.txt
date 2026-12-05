@@ -9,6 +9,6 @@ name.en: Terminals and Connectors
 name.es: Terminales y conectores
 name.it: Morsetti e connettori
 name.fr: Bornes et connecteurs
-category: engineering
-masters: terminal, terminal_strip, plug_socket
-quick: 3
+category: electrical
+masters: terminal, terminal_strip, plug_socket, multipole_plug_socket, jack, coaxial_plug_socket, adapter, cable_sealing_end, connecting_link, socket_outlet, dsub_connector, appliance_coupler
+quick: 6

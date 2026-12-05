@@ -71,7 +71,7 @@ for k in range(2, 10):
     if k <= 5:
         for j in range(k):
             group.append(stroke(round((j - (k - 1) / 2) * 1.6, 3), show=f"AND(User.Form=0,User.N={k})"))
-    group += text(str(k), 2.1, Y + 2.6, 2.2, "l", show=f"AND(OR(User.Form=1,User.N>5),User.N={k})")
+    group += text(str(k), 2.1, Y + 1.75, 2.2, "l", show=f"AND(OR(User.Form=1,User.N>5),User.N={k})")
 group.append(stroke(0, show="OR(User.Form=1,User.N>5)"))
 add(Sym(
     "Group of conductors", "conductor_group", 20, H,

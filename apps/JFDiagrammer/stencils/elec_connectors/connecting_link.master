@@ -1,0 +1,136 @@
+# Erzeugt von stencils/make_electrical.py (JD30) -- nicht von Hand ändern.
+# Trennlasche, Trennklemme (IEC 60617-3, Verbindungslasche): Kasten 20 x 10 mm, zwei Klemmen (Kreise
+# 2,4 mm, getönt) bei x 5 und 15, dazwischen die Lasche; geöffnet steht sie unter 30 Grad von der linken
+# Klemme ab (Kontextmenü).  Kein Visio-Gegenstück.  Unsicher: die Normzeichnung der geöffneten Lasche.
+master: Connecting link
+name.de: Trennlasche
+name.en: Connecting link
+name.es: Puente de conexión
+name.it: Ponticello di sezionamento
+name.fr: Barrette de sectionnement
+prompt.de: Trennlasche (Trennklemme) nach IEC 60617-3: zwei Klemmen mit der Lasche dazwischen, geschlossen oder geöffnet. Varianten im Kontextmenü.
+prompt.en: Connecting link (disconnect terminal) to IEC 60617-3: two terminals with the link between them, closed or open. Variants in the context menu.
+prompt.es: Puente de conexión (borne seccionable) según IEC 60617-3: dos bornes con el puente entre ellos, cerrado o abierto. Variantes en el menú contextual.
+prompt.it: Ponticello di sezionamento (morsetto sezionabile) secondo IEC 60617-3: due morsetti con il ponticello tra loro, chiuso o aperto. Varianti nel menu contestuale.
+prompt.fr: Barrette de sectionnement (borne sectionnable) selon la CEI 60617-3 : deux bornes reliées par la barrette, fermée ou ouverte. Variantes dans le menu contextuel.
+keywords.de: Trennlasche, Trennklemme, Messtrennklemme, Lasche, Brücke, Klemme, IEC 60617-3
+keywords.en: connecting link, disconnect terminal, test terminal, link, bridge, terminal, IEC 60617-3
+keywords.es: puente de conexión, borne seccionable, puente, borne, IEC 60617-3
+keywords.it: ponticello, morsetto sezionabile, ponte, morsetto, IEC 60617-3
+keywords.fr: barrette de sectionnement, borne sectionnable, barrette, pont, borne, CEI 60617-3
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 20 mm
+Width.us = 0.8 in
+Height = 10 mm
+Height.us = 0.4 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# die Beschriftung neben dem Symbol, aufrecht wie bei Visios Elektro-Shapes; die Breite mit
+# Spielraum für die fette Schrift mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Electrical;Connector"
+State:  Value = MAX(0,LOOKUP(Prop.State,Prop.State.Format))
+
+[Property]
+State:  Type = 1
+        Label.de = "Lasche"
+        Label.en = "Link"
+        Label.es = "Puente"
+        Label.it = "Ponticello"
+        Label.fr = "Barrette"
+        Prompt.de = "Lasche geschlossen oder geöffnet"
+        Prompt.en = "Link closed or open"
+        Prompt.es = "Puente cerrado o abierto"
+        Prompt.it = "Ponticello chiuso o aperto"
+        Prompt.fr = "Barrette fermée ou ouverte"
+        Format.de = "Geschlossen;Geöffnet"
+        Format.en = "Closed;Open"
+        Format.es = "Cerrado;Abierto"
+        Format.it = "Chiuso;Aperto"
+        Format.fr = "Fermée;Ouverte"
+        Value = INDEX(0,Prop.State.Format)
+
+[Actions]
+State:  Action = 0
+        Menu.de = "Lasche"
+        Menu.en = "Link"
+        Menu.es = "Puente"
+        Menu.it = "Ponticello"
+        Menu.fr = "Barrette"
+State0:  Action = SETF(GETREF(Prop.State),"INDEX(0,Prop.State.Format)")
+        Checked = User.State=0; FlyoutChild = TRUE
+        Menu.de = "Geschlossen"
+        Menu.en = "Closed"
+        Menu.es = "Cerrado"
+        Menu.it = "Chiuso"
+        Menu.fr = "Fermée"
+State1:  Action = SETF(GETREF(Prop.State),"INDEX(1,Prop.State.Format)")
+        Checked = User.State=1; FlyoutChild = TRUE
+        Menu.de = "Geöffnet"
+        Menu.en = "Open"
+        Menu.es = "Abierto"
+        Menu.it = "Aperto"
+        Menu.fr = "Ouverte"
+
+[Controls]
+Row_1:  X = Width*0.5; Y = Height+1 mm+0.5*(ABS(SIN(Angle))*TxtWidth+ABS(COS(Angle))*TxtHeight)
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+
+[Geometry]
+Ellipse  X = Width*0.25; Y = Height*0.5; A = Width*0.31; B = Height*0.5; C = Width*0.25; D = Height*0.62
+
+[Geometry]
+Ellipse  X = Width*0.75; Y = Height*0.5; A = Width*0.81; B = Height*0.5; C = Width*0.75; D = Height*0.62
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*0.5
+LineTo  X = Width*0.19; Y = Height*0.5
+MoveTo  X = Width*0.81; Y = Height*0.5
+LineTo  X = Width; Y = Height*0.5
+
+[Geometry]
+NoShow = NOT(User.State=0)
+NoFill = TRUE
+MoveTo  X = Width*0.31; Y = Height*0.5
+LineTo  X = Width*0.69; Y = Height*0.5
+
+[Geometry]
+NoShow = NOT(User.State=1)
+NoFill = TRUE
+MoveTo  X = Width*0.302; Y = Height*0.56
+LineTo  X = Width*(12.621/20); Y = Height*0.94

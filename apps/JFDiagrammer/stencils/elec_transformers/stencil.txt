@@ -9,6 +9,6 @@ name.en: Transformers and Windings
 name.es: Transformadores y devanados
 name.it: Trasformatori e avvolgimenti
 name.fr: Transformateurs et enroulements
-category: engineering
-masters: transformer, transformer_circles
-quick: 2
+category: electrical
+masters: transformer, transformer_circles, magnetic_core, winding, reactor, transductor, transformer_three_windings, autotransformer, variable_transformer, current_transformer
+quick: 6
