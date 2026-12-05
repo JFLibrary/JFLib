@@ -142,6 +142,43 @@ fn faults(t: &mut T, srv: &SftpSrv) {
     t.check("sftp faults: ... a change of the config writes repo.json again", back.as_ref().is_ok_and(|r| r.set_immutable_days(10).is_ok()) && srv.file(&format!("{}/repo.json", p)).is_some());
     drop(back);
     srv.set_extensions(true, true);
+    // a rename done whose answer was lost: the put is done; one cut off before it was done:
+    // tried again by the store (netfs does not, a rename is not idempotent)
+    if let Some(a) = store_of(srv, "repos/renames", quick()) {
+        srv.fault(Fault::RenameDone);
+        let r = a.put(Kind::Snapshot, "r1", b"done");
+        t.check(&format!("sftp faults: a rename done whose answer is lost: the put is done ({:?})", r.as_ref().err()), r.is_ok() && srv.file("repos/renames/snapshots/r1.snap").as_deref() == Some(&b"done"[..]) && srv.files("repos/renames/tmp").is_empty());
+    }
+    // (DropRename cuts the protocol's RENAME: a server without posix-rename, a new session)
+    srv.set_extensions(false, true);
+    if let Some(b) = store_of(srv, "repos/renames", quick()) {
+        srv.fault(Fault::DropRename);
+        let r = b.put(Kind::Snapshot, "r2", b"again");
+        t.check(&format!("sftp faults: a rename cut off before it was done: tried again by the store ({:?})", r.as_ref().err()), r.is_ok() && srv.faults_used() && srv.file("repos/renames/snapshots/r2.snap").as_deref() == Some(&b"again"[..]) && srv.files("repos/renames/tmp").is_empty());
+    }
+    srv.set_extensions(true, true);
+    // two versions of repo.json left in tmp/ within the same second of the server's clock (a
+    // server without posix-rename, each cut off before its rename): the later one read back
+    srv.set_extensions(false, true);
+    if let Some(none) = store_of(srv, "repos/leftovers", Retry::NONE) {
+        let mut right = 0;
+        for round in 0..6u8 {
+            let _ = none.put(Kind::Config, "repo", b"base");
+            srv.fault(Fault::DropRename);
+            let first = none.put(Kind::Config, "repo", &[b'a', round]);
+            srv.fault(Fault::DropRename);
+            let second = none.put(Kind::Config, "repo", &[b'b', round]);
+            let got = none.get(Kind::Config, "repo");
+            if first.is_err() && second.is_err() && got.ok().flatten().as_deref() == Some(&[b'b', round][..]) {
+                right += 1;
+            }
+            for f in srv.files("repos/leftovers/tmp") {
+                srv.remove(&f);
+            }
+        }
+        t.check(&format!("sftp faults: two leftovers of repo.json in one second: the later one read back ({} of 6 rounds)", right), right == 6);
+    }
+    srv.set_extensions(true, true);
     // leftovers older than a day are swept by the next holder
     for f in srv.files(&format!("{}/tmp", p)) {
         srv.age(&f, 2 * 86_400);

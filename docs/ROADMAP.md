@@ -2980,9 +2980,18 @@ Crates, die einer JF-App folgen:
   Merge: ein gescheitertes MOVE von `repo.json` löschte die Temp-Datei und damit die letzte vollständige
   Konfiguration. Aus dem Review von U26a auch hier: ohne `Date` nimmt `DavStore` keine Sperre mit
   Sperrobjekten (und räumt `tmp/` nicht auf), Bereiche werden wie bei S3 geprüft, `LockKeeper::renew` fragt
-  zwischen seinen Schritten, ob die Auffrischung noch rechtzeitig kommt. Geprüft in `coretest --only netfs`
-  (113, mit einem WebDAV-Server des Tests, der seine
-  Antworten bricht) und `--only cas` (335: der ganze Ablauf mit Server-Sperre und mit Sperrobjekten, halb
+  zwischen seinen Schritten, ob die Auffrischung noch rechtzeitig kommt. Aus dem Review von U26b: ein Server
+  darf seine Sperre kürzer gewähren als erbeten (nginx-dav-ext: eine Minute); `Dav::lock` und `refresh` lesen
+  die gewährte Zeit aus `lockdiscovery`, `DavStore` frischt dann innerhalb dieser Zeit auf (verloren nach
+  drei Vierteln); ohne Angabe, oder bei einer kürzer gewährten Auffrischung, hält er keine Server-Sperre.
+  Ebenfalls aus dem Review: MOVE wird von netfs nicht wiederholt (nicht idempotent), `DavStore` wiederholt es
+  selbst, solange die Quelle da ist, und erkennt ein ausgeführtes MOVE mit verlorener Antwort; Ordner, die
+  da sind, aber MKCOL mit 403 ablehnen, gelten als da; `LOCK` wird vor dem LOCK als Datei geschrieben (keine
+  Lock-null-Ressource wie bei Apache mod_dav_fs, an der jede Liste scheiterte); Namen in `tmp/` tragen die
+  Zeit, damit von zwei Resten von `repo.json` der spätere gelesen wird.
+  Geprüft in `coretest --only netfs`
+  (121, mit einem WebDAV-Server des Tests, der seine
+  Antworten bricht) und `--only cas` (345: der ganze Ablauf mit Server-Sperre und mit Sperrobjekten, halb
   gespeicherte PUTs, das abgebrochene MOVE, gc bei kaputtem PROPFIND; jeder Schutz fiel entfernt durch), mit
   `netfs_interop.py` gegen `rclone serve webdav` (116; rclone beantwortet ein MKCOL auf einen vorhandenen
   Ordner mit 201 statt 405), BackupCraft `http_smoke.py` und `tools/bc_crash.py`.
@@ -2993,11 +3002,13 @@ Crates, die einer JF-App folgen:
   `cas::remote::SftpStore` ([`cas/remote/sftp.rs`](../lib/cas/remote/sftp.rs)): exklusiv in `tmp/`, gesynct,
   geprüft, atomar umbenannt; ohne posix-rename erst entfernt, `repo.json` dann notfalls aus `tmp/`;
   Sperrobjekte nach der Uhr des Servers (Zeit einer dafür geschriebenen Datei; ein Sperrobjekt, das ohne
-  seine Zeit gelistet wird, nimmt keine Sperre, statt als verwaist zu gelten). Behoben noch vor dem Merge:
+  seine Zeit gelistet wird, nimmt keine Sperre, statt als verwaist zu gelten). Wie beim Review von U26b:
+  `Sftp::rename` wird nach abgerissener Verbindung nicht wiederholt (nicht idempotent), `SftpStore` wiederholt
+  selbst, solange die Quelle da ist, und erkennt ein ausgeführtes; Namen in `tmp/` tragen die Zeit. Behoben noch vor dem Merge:
   ohne posix-rename ersetzte `put` nur `repo.json`, andere Objekte nicht (der Store-Vertrag verlangt es;
-  die Bit-Kipp-Probe des Ablaufs fiel). Geprüft in `coretest --only netfs` (165: Codec in beide Richtungen,
+  die Bit-Kipp-Probe des Ablaufs fiel). Geprüft in `coretest --only netfs` (174: Codec in beide Richtungen,
   ein SFTP-Server des Tests, der Verbindungen abreißt, kurz antwortet, halb speichert, falsche IDs und zu
-  große Pakete schickt) und `--only cas` (448; die Schutzmechanismen fielen entfernt durch), mit
+  große Pakete schickt) und `--only cas` (461; die Schutzmechanismen fielen entfernt durch), mit
   `netfs_interop.py` gegen OpenSSH 10.2 (sshd + sftp-server über `netio::ssh`, 66 Prüfungen; OpenSSHs `sftp`
   und curls `sftp://` daneben), BackupCraft `http_smoke.py` und `tools/bc_crash.py`. Gestartet wird
   sftp-server bis auf Weiteres per Exec (Pfad nötig); der PR wird geöffnet, sobald die Sicherheits-Sitzung

@@ -12,7 +12,8 @@
 //   sftp.mkdir(path) -> bool         false: a folder is there already
 //   sftp.remove(path) / rmdir(path)  one that is not there is fine
 //   sftp.rename(from, to, replace)   replace: posix-rename@openssh.com (rename(2), atomic);
-//                                    without: the protocol's RENAME, which refuses a target
+//                                    without: the protocol's RENAME, which refuses a target;
+//                                    not tried again after a broken connection (sftp.retry())
 //   sftp.realpath(path)
 //   proto                            the protocol without I/O (both sides)
 //
@@ -26,9 +27,10 @@
 //
 // One operation at a time per Sftp (a Mutex; threads wait for each other).  A connection that
 // breaks (the stream ends or a read waits longer than the timeout) is Error::Connection; with a
-// connector the operation is tried again on a new session, as Retry says -- every operation is
-// one a caller may repeat, a rename tried again after one the server did carry out finds its
-// source gone (NotFound).  A protocol error ends the session too, without a second try.
+// connector the operation is tried again on a new session, as Retry says -- every operation but
+// rename, which is not idempotent: tried again after one the server did carry out (its answer
+// lost), it would find its source gone (NotFound), so it is the caller's to try again
+// (Sftp::retry).  A protocol error ends the session too, without a second try.
 
 pub mod proto;
 
@@ -311,6 +313,11 @@ impl Sftp {
     }
 
     /// tries of an operation whose connection broke (with a connector)
+    /// the tries of this client (for a caller that tries a rename again itself)
+    pub fn retry(&self) -> Retry {
+        self.retry
+    }
+
     pub fn with_retry(mut self, r: Retry) -> Sftp {
         self.retry = r;
         self
@@ -336,7 +343,13 @@ impl Sftp {
     }
 
     // an operation on the session, on a new one after a broken connection
-    fn op<T>(&self, mut f: impl FnMut(&mut Session) -> Result<T>) -> Result<T> {
+    fn op<T>(&self, f: impl FnMut(&mut Session) -> Result<T>) -> Result<T> {
+        self.op_with(true, f)
+    }
+
+    // `again`: whether an operation cut off by a broken connection is tried again in a new
+    // session (not for one that is not idempotent: rename)
+    fn op_with<T>(&self, again: bool, mut f: impl FnMut(&mut Session) -> Result<T>) -> Result<T> {
         let mut tries = 0;
         loop {
             tries += 1;
@@ -359,7 +372,7 @@ impl Sftp {
             match f(s) {
                 Err(e @ Error::Connection(_)) => {
                     *g = None;
-                    if self.connect.is_some() && tries < self.retry.attempts {
+                    if again && self.connect.is_some() && tries < self.retry.attempts {
                         drop(g);
                         plat::sleep_ms(self.retry.wait_ms(tries));
                         continue;
@@ -548,9 +561,11 @@ impl Sftp {
 
     /// Rename a file.  `replace`: posix-rename@openssh.com, which replaces a target atomically
     /// (Server { SSH_FX_OP_UNSUPPORTED } where the server has not got it); without: RENAME,
-    /// which the server refuses when the target is there.
+    /// which the server refuses when the target is there.  Not tried again after a broken
+    /// connection: a rename the server carried out whose answer was lost would find its source
+    /// gone (NotFound); Sftp::retry for a caller's own tries.
     pub fn rename(&self, from: &str, to: &str, replace: bool) -> Result<()> {
-        self.op(|s| {
+        self.op_with(false, |s| {
             let req = if replace {
                 if !s.has(proto::EXT_POSIX_RENAME) {
                     return Err(status_err(codes::OP_UNSUPPORTED, "the server has no posix-rename@openssh.com"));

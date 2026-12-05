@@ -58054,14 +58054,16 @@ dav -- a WebDAV client (RFC 4918) on netio's HTTP client: files and folders belo
   dav.get(path) -> Option<bytes>     dav.get_range(path, off, len)   dav.put(path, data)
   dav.mkcol(path) -> bool            false: there already (true: made, or a server that does
                                      not say)
-  dav.move_to(from, to, overwrite)   Exists when not overwriting and `to` is there
+  dav.move_to(from, to, overwrite)   Exists when not overwriting and `to` is there; not tried
+                                     again (a MOVE done whose answer was lost would find its
+                                     source gone); dav.retry() for a caller's own tries
   dav.delete(path) / delete_dir(path)   one that is not there is fine; a folder with all in it
   dav.list(dir) -> Listing           PROPFIND Depth 1: the members of a folder (name, folder or
                                      not, size, time, ETag) and the server's clock; NotFound
   dav.stat(path) -> Option<Entry>    PROPFIND Depth 0
-  dav.lock(path, timeout_s, owner) -> token   an exclusive write lock (Depth 0); Locked while
-                                     another holds one
-  dav.refresh(path, token, timeout_s) -> bool  false: the server no longer has it
+  dav.lock(path, timeout_s, owner) -> Lock   an exclusive write lock (Depth 0): its token and
+                                     the time the server granted; Locked while another holds one
+  dav.refresh(path, token, timeout_s) -> Option<Lock>  None: the server no longer has it
   dav.unlock(path, token)
 
 Paths are relative to the base ("data/ab/x.pack"), letters of any kind, encoded here; the
@@ -58073,8 +58075,13 @@ one asked for; a PROPFIND's every entry must lie in the folder asked for and dir
 (a server that answers Depth 1 with deeper entries, or with entries elsewhere, is an error), a
 file without its size or time, an entry or a property block with an error status, or XML that
 does not parse are errors -- never a listing that only looks whole.  The server's clock is the
-Date of the answer.  Transient failures are tried again (Retry); LOCK is the exception (a
-second try after a first that the server did carry out would find its own lock in the way).
+Date of the answer.  Transient failures are tried again (Retry); LOCK and MOVE are the
+exceptions (a second try after a first that the server did carry out would find its own lock in
+the way, or the source of the move gone and its target there).  On servers with RFC 2518
+lock-null resources (Apache mod_dav_fs) a LOCK on a name that is not there makes a resource that
+PROPFIND lists without size or time, which a listing refuses: lock a file that is there.
+A server may grant a lock for less time than asked (RFC 4918 10.7; nginx's dav-ext keeps its
+own timeout, a minute unless set): Lock::timeout_s is what its lockdiscovery says it granted.
 
 What WebDAV does not promise: a MOVE that overwrites removes the target first (RFC 4918
 9.9.3), so it is atomic only onto a name that is free; a PUT may write in place.  A store on
@@ -58120,6 +58127,12 @@ top of this has to keep that in mind (cas::remote::DavStore does).
   - `entries: Vec<Entry>`
   - `server_time: Option<i64>` -- the server's clock (the answer's Date), seconds since 1970
 
+- **`struct Lock`**
+  a lock the server granted
+  - `token: String` -- its token (opaquelocktoken:..., without the angle brackets)
+  - `timeout_s: Option<u32>` -- how long the server keeps it without a refresh, in seconds (u32::MAX: Infinite); None
+    when its answer does not say (a server may grant less than asked, RFC 4918 10.7)
+
 - **`struct Dav`**
   a WebDAV server below a base folder
 
@@ -58128,6 +58141,8 @@ top of this has to keep that in mind (cas::remote::DavStore does).
 - **`fn new(cfg: Config, mut client: Client) -> Dav`**
   a server over `client` (its redirects and its decoding of Content-Encoding are turned
   off; TLS, proxy, pool, timeouts and max_body stay the caller's)
+- **`fn retry(&self) -> Retry`**
+  the tries of this client (for a caller that tries a MOVE again itself)
 - **`fn with_retry(mut self, r: Retry) -> Dav`**
 - **`fn config(&self) -> &Config`**
 - **`fn location(&self) -> String`**
@@ -58144,7 +58159,9 @@ top of this has to keep that in mind (cas::remote::DavStore does).
   make a folder (its parent must be there) -> false when the server says it is there already
   (405; some answer 201 again, rclone serve webdav 1.76 among them: true is no proof it was new)
 - **`fn move_to(&self, from: &str, to: &str, overwrite: bool) -> Result<()>`**
-  move a file (onto a free name it is atomic; overwriting removes the target first)
+  Move a file (onto a free name it is atomic; overwriting removes the target first).  Not
+  tried again: after a MOVE the server carried out but whose answer was lost, a second try
+  would find the source gone (NotFound) or the target there (Exists).
 - **`fn delete(&self, path: &str) -> Result<()>`**
   remove a file; one that is not there is fine
 - **`fn delete_dir(&self, path: &str) -> Result<()>`**
@@ -58153,11 +58170,14 @@ top of this has to keep that in mind (cas::remote::DavStore does).
   the members of a folder (not the folder itself); NotFound when it is not there
 - **`fn stat(&self, path: &str) -> Result<Option<Entry>>`**
   a file or folder; None when it is not there
-- **`fn lock(&self, path: &str, timeout_s: u32, owner: &str) -> Result<String>`**
-  Take an exclusive write lock on a file (Depth 0; one that is not there is made, empty)
-  for `timeout_s` -> its token.  Locked while another holds one.  Not tried again.
-- **`fn refresh(&self, path: &str, token: &str, timeout_s: u32) -> Result<bool>`**
-  renew a lock for `timeout_s` -> false when the server no longer has it
+- **`fn lock(&self, path: &str, timeout_s: u32, owner: &str) -> Result<Lock>`**
+  Take an exclusive write lock on a file (Depth 0; one that is not there is made, empty --
+  or, on servers with lock-null resources, made as one that listings refuse: lock a file that
+  is there) for `timeout_s` -> its token and the time the server granted (which may be less).
+  Locked while another holds one.  Not tried again.
+- **`fn refresh(&self, path: &str, token: &str, timeout_s: u32) -> Result<Option<Lock>>`**
+  renew a lock for `timeout_s` -> the time the server granted now; None when it no longer
+  has the lock
 - **`fn unlock(&self, path: &str, token: &str) -> Result<()>`**
   give a lock up (one the server no longer has is fine)
 
@@ -58282,7 +58302,8 @@ the channel of an SSH session (netio::ssh::Client::session) or a test's socket
   sftp.mkdir(path) -> bool         false: a folder is there already
   sftp.remove(path) / rmdir(path)  one that is not there is fine
   sftp.rename(from, to, replace)   replace: posix-rename@openssh.com (rename(2), atomic);
-                                   without: the protocol's RENAME, which refuses a target
+                                   without: the protocol's RENAME, which refuses a target;
+                                   not tried again after a broken connection (sftp.retry())
   sftp.realpath(path)
   proto                            the protocol without I/O (both sides)
 
@@ -58296,9 +58317,10 @@ PERMISSION_DENIED Denied, the others Server { status: the code, code: its name, 
 
 One operation at a time per Sftp (a Mutex; threads wait for each other).  A connection that
 breaks (the stream ends or a read waits longer than the timeout) is Error::Connection; with a
-connector the operation is tried again on a new session, as Retry says -- every operation is
-one a caller may repeat, a rename tried again after one the server did carry out finds its
-source gone (NotFound).  A protocol error ends the session too, without a second try.
+connector the operation is tried again on a new session, as Retry says -- every operation but
+rename, which is not idempotent: tried again after one the server did carry out (its answer
+lost), it would find its source gone (NotFound), so it is the caller's to try again
+(Sftp::retry).  A protocol error ends the session too, without a second try.
 ```
 
 - **`type Connector = Box<dyn Fn() -> Result<Box<dyn Stream>> + Send + Sync>`**
@@ -58318,8 +58340,10 @@ source gone (NotFound).  A protocol error ends the session too, without a second
   a session over `stream` (its INIT and VERSION now); no second session when it breaks
 - **`fn connect(connect: Connector) -> Result<Sftp>`**
   sessions from `connect`: the first now, another one whenever a connection broke
-- **`fn with_retry(mut self, r: Retry) -> Sftp`**
+- **`fn retry(&self) -> Retry`**
   tries of an operation whose connection broke (with a connector)
+  the tries of this client (for a caller that tries a rename again itself)
+- **`fn with_retry(mut self, r: Retry) -> Sftp`**
 - **`fn with_timeout(mut self, ms: u32) -> Sftp`**
   the longest a read or write of the stream waits (30 s); for the sessions made from here on
   and the one there is
@@ -58349,7 +58373,9 @@ source gone (NotFound).  A protocol error ends the session too, without a second
 - **`fn rename(&self, from: &str, to: &str, replace: bool) -> Result<()>`**
   Rename a file.  `replace`: posix-rename@openssh.com, which replaces a target atomically
   (Server { SSH_FX_OP_UNSUPPORTED } where the server has not got it); without: RENAME,
-  which the server refuses when the target is there.
+  which the server refuses when the target is there.  Not tried again after a broken
+  connection: a rename the server carried out whose answer was lost would find its source
+  gone (NotFound); Sftp::retry for a caller's own tries.
 - **`fn realpath(&self, path: &str) -> Result<String>`**
   the server's absolute form of a path ("." : the folder the session starts in)
 
@@ -59074,7 +59100,7 @@ nginx, rclone serve webdav, a NAS, ...), through netfs::dav::Dav
 Objects as Folder lays them out (remote::object_path) below PREFIX/; tmp/ for files on their
 way, locks/ for lock objects, LOCK for a server's lock.
 
-A put: PUT to tmp/<file>.<random>, its size asked back (a server that stored less is an
+A put: PUT to tmp/<file>.<time><random>, its size asked back (a server that stored less is an
 error), then MOVE onto the object's name (folders made as needed, data/<xx> on first use).
 Onto a free name -- packs, indexes, snapshots never replace anything -- MOVE is a rename on the
 server, atomic; a PUT straight onto the name may write in place.  repo.json is replaced, and a
@@ -59086,7 +59112,11 @@ as far as the server makes a finished PUT and MOVE durable.
 The lock: DavLock::Auto takes the server's own lock where OPTIONS names class 2 -- an
 exclusive write lock on PREFIX/LOCK for stale_s, renewed with its token, Locked while another
 holds it, lost when the server no longer knows the token -- and lock objects under locks/
-otherwise (remote::lock, as S3Store).  Every holder of a repository must take it the same way;
+otherwise (remote::lock, as S3Store).  A server may grant its lock for less than asked (nginx's
+dav-ext: a minute unless set): the time its answer names is what counts -- shorter than
+lost_ms, the lock is renewed every quarter of it, checked before a write after half and lost
+after three quarters (before the server lets it go); a server that does not name it, or a
+renewal granted for less than that, holds no lock (DavLock::Objects takes lock objects).  Every holder of a repository must take it the same way;
 Auto does on the same server.  Holding it, the store removes files of tmp/ older than a day
 (what a crash left), unless repo.json is missing.  Listings: PROPFIND with Depth 1, checked by
 netfs; one that fails is an error, never a part (gc).  A folder that is not there has no

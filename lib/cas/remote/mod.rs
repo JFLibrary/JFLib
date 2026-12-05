@@ -58,6 +58,23 @@ pub fn name_at(kind: Kind, path: &str) -> Option<String> {
     (object_path(kind, stem).ok()?.as_str() == path).then(|| String::from(stem))
 }
 
+/// The end of a file name in tmp/: the local time (in nanoseconds, never the same twice in this
+/// process) before a random part, so of two left behind in the same second of the server's clock
+/// the later one sorts last.
+pub(crate) fn tmp_suffix() -> String {
+    static LAST: core::sync::atomic::AtomicU64 = core::sync::atomic::AtomicU64::new(0);
+    let now = u64::try_from(plat::unix_time_ns()).unwrap_or(0);
+    let mut prev = LAST.load(core::sync::atomic::Ordering::SeqCst);
+    let t = loop {
+        let t = now.max(prev + 1);
+        match LAST.compare_exchange(prev, t, core::sync::atomic::Ordering::SeqCst, core::sync::atomic::Ordering::SeqCst) {
+            Ok(_) => break t,
+            Err(p) => prev = p,
+        }
+    };
+    format!("{:016x}{}", t, crypto::hex(&plat::random_bytes::<4>()))
+}
+
 /// "s3://bucket/prefix: what" -- an error of a remote store for CasError::Io
 pub(crate) fn io_err(location: &str, what: &str, e: netfs::Error) -> crate::CasError {
     crate::CasError::Io(format!("{} {}: {}", what, location, e))

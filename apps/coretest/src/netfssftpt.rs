@@ -196,6 +196,12 @@ fn faults(t: &mut T, srv: &SftpSrv, c: &Sftp) {
     t.check("sftp faults: a packet over the limit", matches!(c.stat("f/obj"), Err(Error::Protocol(_))));
     srv.fault(Fault::LongData);
     t.check("sftp faults: more data than asked", matches!(c.read_range("f/obj", 0, 100), Err(Error::Protocol(_))));
+    // a rename is not tried again after a broken connection: one the server carried out whose
+    // answer was lost would find its source gone (NotFound)
+    let _ = c.write_file("f/r1", b"r", Write::default());
+    srv.fault(Fault::RenameDone);
+    let r = c.rename("f/r1", "f/r2", true);
+    t.check(&format!("sftp faults: a rename done whose answer is lost: the connection's error, not NotFound ({:?})", r), matches!(r, Err(Error::Connection(_))) && srv.file("f/r1").is_none() && srv.file("f/r2").is_some());
     srv.set_extensions(false, false);
     if let Some(plain) = client(srv, quick()) {
         t.check("sftp faults: a server without posix-rename: replacing is refused", matches!(plain.rename("f/obj", "f/w2", true), Err(Error::Server { status: 8, .. })));

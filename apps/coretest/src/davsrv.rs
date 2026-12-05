@@ -6,11 +6,14 @@
 // so the faults can break an answer anywhere: a body cut short or without length, a PUT left
 // without an answer or stored by half, 503, 500, a range ignored or wrong, a PROPFIND cut short,
 // with a file without size or time, an entry outside the folder or below it, an error status,
-// a MOVE that fails or that is cut off after it removed the target.  Its clock can be put
+// a MOVE that fails, answers 503, is cut off after it removed the target or loses its answer
+// after it was done.  Like some servers it can grant locks for less than asked, leave the
+// lockdiscovery out of LOCK answers, keep RFC 2518 lock-null resources (Apache mod_dav_fs),
+// refuse MKCOL on a folder that is there with 403, answer without Date.  Its clock can be put
 // forward, files aged, locks forgotten.
 
 use alloc::boxed::Box;
-use alloc::collections::BTreeMap;
+use alloc::collections::{BTreeMap, BTreeSet};
 use alloc::format;
 use alloc::string::String;
 use alloc::sync::Arc;
@@ -62,6 +65,10 @@ pub enum Fault {
     MoveFail,
     /// a MOVE that overwrites: the target removed, then the connection closes
     MoveCrash,
+    /// a MOVE: carried out, then the connection closes without an answer
+    MoveDone,
+    /// a MOVE: 503, nothing moved
+    MoveBusy,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -81,7 +88,7 @@ impl Fault {
             Fault::Busy | Fault::Down => true,
             Fault::IgnoreRange | Fault::WrongRange => op == Op::Get && ranged,
             Fault::CutXml | Fault::NoSize | Fault::NoTime | Fault::Outside | Fault::Deep | Fault::BadStatus | Fault::PropDenied => op == Op::Propfind,
-            Fault::MoveFail | Fault::MoveCrash => op == Op::Move,
+            Fault::MoveFail | Fault::MoveCrash | Fault::MoveDone | Fault::MoveBusy => op == Op::Move,
         }
     }
 }
@@ -112,6 +119,16 @@ struct Shared {
     port: Mutex<u16>,
     /// answers without Date
     no_date: AtomicBool,
+    /// a lock is granted for this many seconds at most (nginx's dav-ext keeps its own timeout)
+    grant: Mutex<Option<i64>>,
+    /// LOCK answers without their lockdiscovery (the time granted not said)
+    no_discovery: AtomicBool,
+    /// a LOCK on a name that is not there makes an RFC 2518 lock-null resource (Apache
+    /// mod_dav_fs): PROPFIND without size or time, gone with its lock, a file once written
+    locknull: AtomicBool,
+    nulls: Mutex<BTreeSet<String>>,
+    /// MKCOL on a folder that is there: 403 (a share whose parent the user may not write in)
+    mkcol_denied: AtomicBool,
 }
 
 /// the server; stopped when dropped
@@ -142,6 +159,11 @@ impl DavSrv {
             abs_href: AtomicBool::new(false),
             port: Mutex::new(port),
             no_date: AtomicBool::new(false),
+            grant: Mutex::new(None),
+            no_discovery: AtomicBool::new(false),
+            locknull: AtomicBool::new(false),
+            nulls: Mutex::new(BTreeSet::new()),
+            mkcol_denied: AtomicBool::new(false),
         });
         let s2 = st.clone();
         plat::thread_spawn(64 * 1024, Box::new(move || {
@@ -188,6 +210,26 @@ impl DavSrv {
     /// answers with or without the Date header
     pub fn set_date(&self, on: bool) {
         self.st.no_date.store(!on, Ordering::SeqCst);
+    }
+
+    /// locks granted (and renewed) for this many seconds at most, whatever is asked (None: as asked)
+    pub fn set_grant(&self, max_s: Option<i64>) {
+        *self.st.grant.lock() = max_s;
+    }
+
+    /// LOCK answers with or without their lockdiscovery
+    pub fn set_discovery(&self, on: bool) {
+        self.st.no_discovery.store(!on, Ordering::SeqCst);
+    }
+
+    /// a LOCK on a name that is not there makes a lock-null resource (as Apache mod_dav_fs)
+    pub fn set_locknull(&self, on: bool) {
+        self.st.locknull.store(on, Ordering::SeqCst);
+    }
+
+    /// MKCOL on a folder that is there answers 403 instead of 405
+    pub fn set_mkcol_denied(&self, on: bool) {
+        self.st.mkcol_denied.store(on, Ordering::SeqCst);
     }
 
     pub fn set_clock(&self, ahead_s: i64) {
@@ -418,6 +460,7 @@ fn answer(st: &Shared, s: &TcpStream, method: &str, target: &str, h: &Headers, b
                 return plain(s, st, 405, false);
             }
             let data = if fault == Some(Fault::PutShort) { &body[..body.len() / 2] } else { body };
+            st.nulls.lock().remove(&p);
             let had = nodes.insert(p, Node { dir: false, data: Vec::from(data), mtime: t }).is_some();
             drop(nodes);
             plain(s, st, if had { 204 } else { 201 }, false)
@@ -425,7 +468,7 @@ fn answer(st: &Shared, s: &TcpStream, method: &str, target: &str, h: &Headers, b
         "MKCOL" => {
             let mut nodes = st.nodes.lock();
             if nodes.contains_key(&p) {
-                return plain(s, st, 405, false);
+                return plain(s, st, if st.mkcol_denied.load(Ordering::SeqCst) { 403 } else { 405 }, false);
             }
             if !nodes.get(parent(&p)).is_some_and(|n| n.dir) {
                 return plain(s, st, 409, false);
@@ -450,6 +493,9 @@ fn answer(st: &Shared, s: &TcpStream, method: &str, target: &str, h: &Headers, b
         "MOVE" => {
             if fault == Some(Fault::MoveFail) {
                 return plain(s, st, 500, false);
+            }
+            if fault == Some(Fault::MoveBusy) {
+                return plain(s, st, 503, false);
             }
             let Some(dest) = h.get("destination").and_then(rel_of) else { return plain(s, st, 502, false) };
             let overwrite = h.get("overwrite").map(|o| o.trim()) != Some("F");
@@ -477,11 +523,18 @@ fn answer(st: &Shared, s: &TcpStream, method: &str, target: &str, h: &Headers, b
             }
             nodes.insert(dest, node);
             drop(nodes);
+            if fault == Some(Fault::MoveDone) {
+                return false;
+            }
             plain(s, st, if existed { 204 } else { 201 }, false)
         }
         "PROPFIND" => propfind(st, s, &p, h, fault),
         "LOCK" => {
             let timeout = h.get("timeout").and_then(|v| v.trim().strip_prefix("Second-")).and_then(|n| n.parse::<i64>().ok()).unwrap_or(600).min(86_400);
+            let timeout = st.grant.lock().map_or(timeout, |g| timeout.min(g));
+            // (the answer's lockdiscovery, or none when the server is told to leave it out)
+            let quiet = st.no_discovery.load(Ordering::SeqCst);
+            let disc = |tok: &str| if quiet { String::new() } else { lockdiscovery(tok, timeout) };
             let mut locks = st.locks.lock();
             locks.retain(|_, l| l.until > t);
             if let Some(tok) = token_in(h.get("if")) {
@@ -490,7 +543,7 @@ fn answer(st: &Shared, s: &TcpStream, method: &str, target: &str, h: &Headers, b
                     Some(l) if l.token == tok => {
                         l.until = t + timeout;
                         drop(locks);
-                        write(s, st, 200, &[("Content-Type", String::from("application/xml"))], lockdiscovery(&tok, timeout).as_bytes(), false)
+                        write(s, st, 200, &[("Content-Type", String::from("application/xml"))], disc(&tok).as_bytes(), false)
                     }
                     _ => plain(s, st, 412, false),
                 };
@@ -506,13 +559,16 @@ fn answer(st: &Shared, s: &TcpStream, method: &str, target: &str, h: &Headers, b
                 let had = nodes.contains_key(&p);
                 if !had {
                     nodes.insert(p.clone(), Node { dir: false, data: Vec::new(), mtime: t });
+                    if st.locknull.load(Ordering::SeqCst) {
+                        st.nulls.lock().insert(p.clone());
+                    }
                 }
                 !had
             };
             let tok = format!("opaquelocktoken:{}", crypto::hex(&plat::random_bytes::<16>()));
             locks.insert(p, DavLock { token: tok.clone(), until: t + timeout });
             drop(locks);
-            write(s, st, if created { 201 } else { 200 }, &[("Lock-Token", format!("<{}>", tok)), ("Content-Type", String::from("application/xml"))], lockdiscovery(&tok, timeout).as_bytes(), false)
+            write(s, st, if created { 201 } else { 200 }, &[("Lock-Token", format!("<{}>", tok)), ("Content-Type", String::from("application/xml"))], disc(&tok).as_bytes(), false)
         }
         "UNLOCK" => {
             let tok = token_in(h.get("lock-token"));
@@ -521,6 +577,10 @@ fn answer(st: &Shared, s: &TcpStream, method: &str, target: &str, h: &Headers, b
                 Some(l) if Some(&l.token) == tok.as_ref() => {
                     locks.remove(&p);
                     drop(locks);
+                    // (a lock-null resource goes with its lock)
+                    if st.nulls.lock().remove(&p) {
+                        st.nodes.lock().remove(&p);
+                    }
                     plain(s, st, 204, false)
                 }
                 _ => plain(s, st, 409, false),
@@ -553,6 +613,7 @@ fn propfind(st: &Shared, s: &TcpStream, p: &str, h: &Headers, fault: Option<Faul
     if depth != "0" && depth != "1" {
         return plain(s, st, 403, false);
     }
+    let nulls = st.nulls.lock().clone();
     let nodes = st.nodes.lock();
     let Some(me) = nodes.get(p) else { return plain(s, st, 404, false) };
     let mut list: Vec<(String, bool, u64, i64, String)> = alloc::vec![(String::from(p), me.dir, me.data.len() as u64, me.mtime, etag(&me.data))];
@@ -580,6 +641,9 @@ fn propfind(st: &Shared, s: &TcpStream, p: &str, h: &Headers, fault: Option<Faul
         x.push_str(&format!("  <D:response>\n    <D:href>{}</D:href>\n    <D:propstat>\n      <D:prop>\n", esc(&href(path, dir))));
         if dir {
             x.push_str("        <D:resourcetype><D:collection/></D:resourcetype>\n");
+        } else if nulls.contains(path) {
+            // a lock-null resource (RFC 2518 7.4, as Apache mod_dav_fs answers): no size, no time
+            x.push_str("        <D:resourcetype/>\n");
         } else {
             x.push_str("        <D:resourcetype/>\n");
             if fault != Some(Fault::NoSize) {
@@ -591,6 +655,9 @@ fn propfind(st: &Shared, s: &TcpStream, p: &str, h: &Headers, fault: Option<Faul
             x.push_str(&format!("        <D:getetag>{}</D:getetag>\n", esc(tag)));
         }
         x.push_str("      </D:prop>\n      <D:status>HTTP/1.1 200 OK</D:status>\n    </D:propstat>\n");
+        if !dir && nulls.contains(path) {
+            x.push_str("    <D:propstat><D:prop><D:getcontentlength/><D:getlastmodified/><D:getetag/></D:prop><D:status>HTTP/1.1 404 Not Found</D:status></D:propstat>\n");
+        }
         if !dir && fault == Some(Fault::NoSize) {
             x.push_str("    <D:propstat><D:prop><D:getcontentlength/></D:prop><D:status>HTTP/1.1 404 Not Found</D:status></D:propstat>\n");
         }

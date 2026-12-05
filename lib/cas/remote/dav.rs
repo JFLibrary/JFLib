@@ -8,7 +8,7 @@
 // Objects as Folder lays them out (remote::object_path) below PREFIX/; tmp/ for files on their
 // way, locks/ for lock objects, LOCK for a server's lock.
 //
-// A put: PUT to tmp/<file>.<random>, its size asked back (a server that stored less is an
+// A put: PUT to tmp/<file>.<time><random>, its size asked back (a server that stored less is an
 // error), then MOVE onto the object's name (folders made as needed, data/<xx> on first use).
 // Onto a free name -- packs, indexes, snapshots never replace anything -- MOVE is a rename on the
 // server, atomic; a PUT straight onto the name may write in place.  repo.json is replaced, and a
@@ -20,7 +20,11 @@
 // The lock: DavLock::Auto takes the server's own lock where OPTIONS names class 2 -- an
 // exclusive write lock on PREFIX/LOCK for stale_s, renewed with its token, Locked while another
 // holds it, lost when the server no longer knows the token -- and lock objects under locks/
-// otherwise (remote::lock, as S3Store).  Every holder of a repository must take it the same way;
+// otherwise (remote::lock, as S3Store).  A server may grant its lock for less than asked (nginx's
+// dav-ext: a minute unless set): the time its answer names is what counts -- shorter than
+// lost_ms, the lock is renewed every quarter of it, checked before a write after half and lost
+// after three quarters (before the server lets it go); a server that does not name it, or a
+// renewal granted for less than that, holds no lock (DavLock::Objects takes lock objects).  Every holder of a repository must take it the same way;
 // Auto does on the same server.  Holding it, the store removes files of tmp/ older than a day
 // (what a crash left), unless repo.json is missing.  Listings: PROPFIND with Depth 1, checked by
 // netfs; one that fails is an error, never a part (gc).  A folder that is not there has no
@@ -94,7 +98,13 @@ impl Inner {
             if self.made.lock().contains(&at) {
                 continue;
             }
-            self.dav.mkcol(&at).map_err(|e| self.err("cannot make a folder in", e))?;
+            // (a folder that is there may still refuse MKCOL with 403, 409 or 423 rather than
+            // 405 -- a share whose parent the user may not write in: there is what counts)
+            if let Err(e) = self.dav.mkcol(&at) {
+                if !matches!(self.dav.stat(&at), Ok(Some(d)) if d.dir) {
+                    return Err(self.err("cannot make a folder in", e));
+                }
+            }
             self.made.lock().insert(at.clone());
         }
         Ok(())
@@ -151,19 +161,43 @@ impl LockRoom for Objects {
 struct ServerLock {
     inner: Arc<Inner>,
     timeout_s: u32,
+    /// the lock's lost_ms: every renewal must be granted for longer
+    lost_ms: u32,
 }
 
 impl LockKeeper for ServerLock {
     // (one step: the state asks whether it came in time)
     fn renew(&self, token: &str, _in_time: &dyn Fn() -> bool) -> CasResult<bool> {
         let i = &self.inner;
-        i.dav.refresh(&i.at("LOCK"), token, self.timeout_s).map_err(|e| i.err("cannot renew the lock of", e))
+        match i.dav.refresh(&i.at("LOCK"), token, self.timeout_s).map_err(|e| i.err("cannot renew the lock of", e))? {
+            None => Ok(false),
+            // granted for less than the lock counts on (or not said): it could run out before
+            // the holder finds it lost -- given up
+            Some(l) => Ok(outlasts(l.timeout_s, self.lost_ms)),
+        }
     }
 
     fn release(&self, token: &str) {
         let i = &self.inner;
         let _ = i.dav.unlock(&i.at("LOCK"), token);
     }
+}
+
+/// whether a server lock granted for `granted_s` outlasts `lost_ms`
+fn outlasts(granted_s: Option<u32>, lost_ms: u32) -> bool {
+    granted_s.is_some_and(|g| u64::from(g) * 1000 > u64::from(lost_ms))
+}
+
+/// The lock's times for a server lock granted for `granted_s` (None: not said): as they are while
+/// the grant outlasts lost_ms; else renewed every quarter of it, checked before a write after half
+/// of it and lost after three quarters.  None for a grant not said or of 0 s.
+fn fit(t: LockTimes, granted_s: Option<u32>) -> Option<LockTimes> {
+    let g = granted_s.filter(|g| *g > 0)?;
+    if outlasts(Some(g), t.lost_ms) {
+        return Some(t);
+    }
+    let part = |num: u64, den: u64| u32::try_from(u64::from(g) * 1000 * num / den).unwrap_or(u32::MAX).max(1);
+    Some(LockTimes { stale_s: t.stale_s, refresh_ms: t.refresh_ms.min(part(1, 4)), check_ms: t.check_ms.min(part(1, 2)), lost_ms: part(3, 4) })
 }
 
 impl DavStore {
@@ -261,14 +295,25 @@ impl Store for DavStore {
         let held = if server {
             // (LOCK makes the file LOCK, not its folder)
             i.folder(i.prefix.trim_end_matches('/'))?;
+            // LOCK as a file first: a LOCK on a name that is not there makes a lock-null
+            // resource on some servers (Apache mod_dav_fs), which PROPFIND lists without size or
+            // time -- every listing of the repository would fail while it is held.  (Held by
+            // another, the PUT is refused and the LOCK says InUse.)
+            if !matches!(i.dav.stat(&i.at("LOCK")), Ok(Some(e)) if !e.dir) {
+                let _ = i.dav.put(&i.at("LOCK"), b"");
+            }
             let timeout_s = u32::try_from(self.times.stale_s).unwrap_or(u32::MAX).max(1);
             let started = self.lock.now();
-            let token = match i.dav.lock(&i.at("LOCK"), timeout_s, &lock::owner()) {
-                Ok(t) => t,
+            let l = match i.dav.lock(&i.at("LOCK"), timeout_s, &lock::owner()) {
+                Ok(l) => l,
                 Err(netfs::Error::Locked) => return Err(CasError::InUse),
                 Err(e) => return Err(i.err("cannot lock", e)),
             };
-            lock::hold(&self.lock, Arc::new(ServerLock { inner: i.clone(), timeout_s }), token, started, self.times)?
+            let Some(times) = fit(self.times, l.timeout_s) else {
+                let _ = i.dav.unlock(&i.at("LOCK"), &l.token);
+                return Err(CasError::Io(format!("{}: the server does not say how long it keeps its lock, or grants it for no time (DavLock::Objects takes lock objects instead)", i.location)));
+            };
+            lock::hold(&self.lock, Arc::new(ServerLock { inner: i.clone(), timeout_s, lost_ms: times.lost_ms }), l.token, started, times)?
         } else {
             lock::acquire(&self.lock, Arc::new(Objects(i.clone())), self.times)?
         };
@@ -303,7 +348,7 @@ impl Store for DavStore {
         let (dir, leaf) = key.rsplit_once('/').unwrap_or(("", key.as_str()));
         i.folder(dir)?;
         i.folder(&i.at("tmp"))?;
-        let tmp = i.at(&format!("tmp/{}.{}", leaf, crypto::hex(&plat::random_bytes::<6>())));
+        let tmp = i.at(&format!("tmp/{}.{}", leaf, super::tmp_suffix()));
         let undo = |e: CasError| {
             let _ = i.dav.delete(&tmp);
             e
@@ -316,14 +361,30 @@ impl Store for DavStore {
             Err(e) => return Err(undo(i.err("cannot write", e))),
         }
         self.lock.check().map_err(undo)?;
-        match i.dav.move_to(&tmp, &key, true) {
-            Ok(()) => Ok(()),
-            // a MOVE tried again after one the server carried out: the source is gone
-            Err(netfs::Error::NotFound) if matches!(i.dav.stat(&key), Ok(Some(e)) if e.size == data.len() as u64) => Ok(()),
+        // MOVE is not idempotent, so netfs does not try it again: here a failed one is tried
+        // again while its source is there, and one the server carried out (its answer lost) is
+        // known by the source gone and the target there with the size
+        let retry = i.dav.retry();
+        let mut tries = 0;
+        loop {
+            tries += 1;
+            let Err(e) = i.dav.move_to(&tmp, &key, true) else { return Ok(()) };
+            let source = i.dav.stat(&tmp);
+            if matches!(source, Ok(None)) && matches!(i.dav.stat(&key), Ok(Some(t)) if !t.dir && t.size == data.len() as u64) {
+                return Ok(());
+            }
+            let transient = match &e {
+                netfs::Error::Http(h) => netfs::Retry::net_transient(h),
+                netfs::Error::Server { status, .. } => netfs::Retry::status_transient(*status),
+                _ => false,
+            };
+            if transient && tries < retry.attempts && matches!(source, Ok(Some(_))) {
+                plat::sleep_ms(retry.wait_ms(tries));
+                continue;
+            }
             // a MOVE onto repo.json may have removed it before it failed: the file in tmp/ can
             // be the only whole config left (get takes it), so it stays
-            Err(e) if kind == Kind::Config => Err(i.err("cannot write", e)),
-            Err(e) => Err(undo(i.err("cannot write", e))),
+            return Err(if kind == Kind::Config { i.err("cannot write", e) } else { undo(i.err("cannot write", e)) });
         }
     }
 

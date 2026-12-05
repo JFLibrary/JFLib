@@ -5,8 +5,8 @@
 // netfs::sftp::proto itself; the independent server is OpenSSH's.  Faults: the connection
 // closes at a READ or a READDIR, READs answer half of what was asked (legal, the client asks
 // again), a WRITE fails or is stored by half, an answer carries another id, a packet longer
-// than allowed, DATA longer than asked, a RENAME that closes the connection unanswered, names of
-// a READDIR without their times.  Its clock can be put forward and files aged.
+// than allowed, DATA longer than asked, a RENAME that closes the connection unanswered (before or
+// after it is done), names of a READDIR without their times.  Its clock can be put forward and files aged.
 
 use alloc::boxed::Box;
 use alloc::collections::BTreeMap;
@@ -43,6 +43,8 @@ pub enum Fault {
     DropRename,
     /// a READDIR: names without their times (STAT still tells them)
     NoDirTimes,
+    /// a rename (RENAME or posix-rename): carried out, then the connection closes unanswered
+    RenameDone,
 }
 
 struct Node {
@@ -444,11 +446,21 @@ fn answer(st: &Shared, handles: &mut BTreeMap<Vec<u8>, Open>, next: &mut u32, re
             if fault_for(st, &[Fault::DropRename]).is_some() {
                 return None;
             }
-            rename(st, &norm(from), &norm(to), false)
+            let r = rename(st, &norm(from), &norm(to), false);
+            if fault_for(st, &[Fault::RenameDone]).is_some() {
+                return None;
+            }
+            r
         }
         Request::Extended { name, data } => match name.as_str() {
             proto::EXT_POSIX_RENAME if st.posix_rename.load(Ordering::SeqCst) => match proto::parse_ext_paths(data) {
-                Ok((a, b)) => rename(st, &norm(&a), &norm(&b), true),
+                Ok((a, b)) => {
+                    let r = rename(st, &norm(&a), &norm(&b), true);
+                    if fault_for(st, &[Fault::RenameDone]).is_some() {
+                        return None;
+                    }
+                    r
+                }
                 Err(_) => status(codes::BAD_MESSAGE),
             },
             proto::EXT_FSYNC if st.fsync.load(Ordering::SeqCst) => match proto::parse_ext_handle(data).ok().and_then(|h| handles.get(&h).map(|_| ())) {

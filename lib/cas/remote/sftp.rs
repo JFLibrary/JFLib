@@ -266,7 +266,7 @@ impl Store for SftpStore {
         let (dir, leaf) = rel.rsplit_once('/').unwrap_or(("", rel.as_str()));
         i.folder(dir)?;
         i.folder("tmp")?;
-        let tmp = i.at(&format!("tmp/{}.{}", leaf, crypto::hex(&plat::random_bytes::<6>())));
+        let tmp = i.at(&format!("tmp/{}.{}", leaf, super::tmp_suffix()));
         let undo = |e: CasError| {
             let _ = i.sftp.remove(&tmp);
             e
@@ -279,12 +279,23 @@ impl Store for SftpStore {
             // object or none; cut off here, repo.json is taken from tmp/ by get)
             i.sftp.remove(&key).map_err(|e| undo_unless_config(kind, &undo, i.err("cannot write", e)))?;
         }
-        match i.sftp.rename(&tmp, &key, atomic) {
-            Ok(()) => Ok(()),
-            // a rename tried again after one the server carried out: the source is gone
-            Err(netfs::Error::NotFound) if matches!(i.sftp.stat(&key), Ok(Some(a)) if a.size == Some(data.len() as u64)) => Ok(()),
-            Err(e) if kind == Kind::Config => Err(i.err("cannot write", e)),
-            Err(e) => Err(undo(i.err("cannot write", e))),
+        // a rename is not idempotent, so netfs does not try it again after a broken connection:
+        // here it is tried again while its source is there, and one the server carried out (its
+        // answer lost) is known by the source gone and the target there with the size
+        let retry = i.sftp.retry();
+        let mut tries = 0;
+        loop {
+            tries += 1;
+            let Err(e) = i.sftp.rename(&tmp, &key, atomic) else { return Ok(()) };
+            let source = i.sftp.stat(&tmp);
+            if matches!(source, Ok(None)) && matches!(i.sftp.stat(&key), Ok(Some(a)) if a.is_file() && a.size == Some(data.len() as u64)) {
+                return Ok(());
+            }
+            if matches!(e, netfs::Error::Connection(_)) && tries < retry.attempts && matches!(source, Ok(Some(_))) {
+                plat::sleep_ms(retry.wait_ms(tries));
+                continue;
+            }
+            return Err(if kind == Kind::Config { i.err("cannot write", e) } else { undo(i.err("cannot write", e)) });
         }
     }
 
