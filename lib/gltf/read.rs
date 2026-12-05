@@ -33,23 +33,37 @@ struct View {
     stride: Option<usize>,
 }
 
-struct Ctx<'a> {
-    root: &'a Value,
+/// (G7i) a kept primitive whose file primitive has morph targets: where its vertices came from
+pub(crate) struct MorphSrc {
+    pub mesh: usize,
+    /// its index in Mesh::primitives and in the file's primitives
+    pub kept: usize,
+    pub file: usize,
+    /// the file's vertices
+    pub vertices: usize,
+    /// flat normals: the file's vertex of each vertex of the primitive (None: the same vertices)
+    pub flat: Option<Vec<u32>>,
+}
+
+pub(crate) struct Ctx<'a> {
+    pub(crate) root: &'a Value,
     buffers: Vec<Vec<u8>>,
     views: Vec<View>,
-    limits: &'a Limits,
+    pub(crate) limits: &'a Limits,
     notes: Vec<String>,
     vertices: u64,
     indices: u64,
     /// bytes charged to Limits::buffer_bytes
     buffer_bytes: Cell<u64>,
+    /// (G7i) the kept primitives with morph targets
+    pub(crate) morph_src: Vec<MorphSrc>,
 }
 
-fn arr<'v>(v: &'v Value, key: &str) -> &'v [Value] {
+pub(crate) fn arr<'v>(v: &'v Value, key: &str) -> &'v [Value] {
     v.get(key).and_then(|x| x.as_array()).unwrap_or(&[])
 }
 
-fn text(v: &Value, key: &str) -> String {
+pub(crate) fn text(v: &Value, key: &str) -> String {
     v.get(key).and_then(|x| x.as_str()).map(String::from).unwrap_or_default()
 }
 
@@ -70,7 +84,7 @@ fn num_or(v: &Value, key: &str, what: &str, default: f64) -> Result<f64> {
 }
 
 /// an index or a count (None: absent; Err: negative, a fraction, too large)
-fn index(v: &Value, key: &str, what: &str) -> Result<Option<usize>> {
+pub(crate) fn index(v: &Value, key: &str, what: &str) -> Result<Option<usize>> {
     match v.get(key) {
         None => Ok(None),
         Some(x) => match x.as_u64().and_then(|u| usize::try_from(u).ok()) {
@@ -80,7 +94,7 @@ fn index(v: &Value, key: &str, what: &str) -> Result<Option<usize>> {
     }
 }
 
-fn need(v: &Value, key: &str, what: &str) -> Result<usize> {
+pub(crate) fn need(v: &Value, key: &str, what: &str) -> Result<usize> {
     match index(v, key, what)? {
         Some(u) => Ok(u),
         None => invalid(format!("{what}: no {key}")),
@@ -108,7 +122,7 @@ fn f32s<const N: usize>(a: [f64; N]) -> [f32; N] {
 }
 
 impl Ctx<'_> {
-    fn note(&mut self, s: String) {
+    pub(crate) fn note(&mut self, s: String) {
         // at most MAX_NOTES different ones: each is compared with those before it
         if self.notes.len() < MAX_NOTES && !self.notes.contains(&s) {
             self.notes.push(s);
@@ -130,7 +144,12 @@ impl Ctx<'_> {
     /// an accessor's elements as f32 (normalized integers to 0 ..= 1 or -1 ..= 1), `comps` per element.
     /// types: the component types this attribute may have, (type, normalized)
     fn read_floats(&self, a: usize, kind: &str, comps: usize, types: &[(u64, bool)], what: &str) -> Result<Vec<f32>> {
-        let (acc, ctype, count) = self.accessor(a, kind, self.limits.vertices, what)?;
+        self.read_floats_max(a, kind, comps, types, what, self.limits.vertices)
+    }
+
+    /// (G7i) read_floats with at most `max` elements (checked before anything is allocated)
+    pub(crate) fn read_floats_max(&self, a: usize, kind: &str, comps: usize, types: &[(u64, bool)], what: &str, max: u64) -> Result<Vec<f32>> {
+        let (acc, ctype, count) = self.accessor(a, kind, max, what)?;
         let normalized = acc.get("normalized").and_then(|v| v.as_bool()).unwrap_or(false);
         if !types.contains(&(ctype, normalized)) {
             return invalid(format!("{what}: accessor {a} has component type {ctype}{}, which this attribute may not have",
@@ -203,7 +222,7 @@ impl Ctx<'_> {
         // without a buffer view the elements are zeros the file does not hold: buffer bytes too, charged before
         // they are made (each time the accessor is read)
         if acc.get("bufferView").is_none() {
-            let comps: u64 = match kind { "SCALAR" => 1, "VEC2" => 2, "VEC3" => 3, _ => 4 };
+            let comps: u64 = match kind { "SCALAR" => 1, "VEC2" => 2, "VEC3" => 3, "MAT4" => 16, _ => 4 };
             let total = self.buffer_bytes.get().saturating_add((count as u64).saturating_mul(csize(ctype) as u64 * comps));
             if total > self.limits.buffer_bytes {
                 return Err(Error::Limit(format!("{w}: {count} elements without a buffer view, buffers of more than {} bytes", self.limits.buffer_bytes)));
@@ -326,7 +345,8 @@ pub(crate) fn document(json_bytes: &[u8], bin: Option<&[u8]>, files: &mut dyn Fn
             return Err(Error::Unsupported(format!("the required extension {}", short(name))));
         }
     }
-    let mut cx = Ctx { root: &root, buffers: Vec::new(), views: Vec::new(), limits, notes: Vec::new(), vertices: 0, indices: 0, buffer_bytes: Cell::new(0) };
+    let mut cx = Ctx { root: &root, buffers: Vec::new(), views: Vec::new(), limits, notes: Vec::new(), vertices: 0, indices: 0, buffer_bytes: Cell::new(0),
+                       morph_src: Vec::new() };
     // buffers: the first without a uri is a glb's BIN chunk; each charged with the bytes it was given (not its
     // byteLength: a file named by many buffers is read and held each time)
     let mut total = 0u64;
@@ -383,6 +403,7 @@ pub(crate) fn document(json_bytes: &[u8], bin: Option<&[u8]>, files: &mut dyn Fn
         scene,
         lights,
         notes: Vec::new(),
+        ..Document::default()
     };
     // a scene's instances are bounded before anyone asks for them: the instances below each
     // node counted once (a node has one parent: a forest; a pre-order backwards has every child
@@ -405,6 +426,19 @@ pub(crate) fn document(json_bytes: &[u8], bin: Option<&[u8]>, files: &mut dyn Fn
         let list = doc.scenes.get(s).map_or(&roots[..], |sc| &sc.nodes[..]);
         if list.iter().fold(0u64, |a, &r| a.saturating_add(below[r])) > limits.instances {
             return Err(Error::Limit(format!("scene {s} has more than {} instances", limits.instances)));
+        }
+    }
+    // (G7i) skins, animations, morph targets: apart, so a file that loaded before still loads the same
+    match crate::rig::read(&mut cx, &doc) {
+        Ok(r) => {
+            doc.skins = r.skins;
+            doc.animations = r.animations;
+            doc.morphs = r.morphs;
+            doc.rigs = r.rigs;
+        }
+        Err(e) => {
+            cx.note(format!("skins, animations and morph targets were left out: {e}"));
+            doc.animation_error = Some(e);
         }
     }
     doc.notes = cx.notes;
@@ -627,7 +661,11 @@ fn read_meshes(cx: &mut Ctx, materials: usize) -> Result<Vec<Mesh>> {
         }
         for (pi, p) in prims.iter().enumerate() {
             let w = format!("mesh {mi} primitive {pi}");
-            if let Some(prim) = read_primitive(cx, p, &w, materials)? {
+            if let Some((prim, vertices, flat)) = read_primitive(cx, p, &w, materials)? {
+                // (G7i) where the vertices of a primitive with morph targets came from (rig.rs reads the targets)
+                if p.get("targets").is_some() {
+                    cx.morph_src.push(MorphSrc { mesh: mi, kept: mesh.primitives.len(), file: pi, vertices, flat });
+                }
                 mesh.primitives.push(prim);
             }
         }
@@ -636,7 +674,10 @@ fn read_meshes(cx: &mut Ctx, materials: usize) -> Result<Vec<Mesh>> {
     Ok(out)
 }
 
-fn read_primitive(cx: &mut Ctx, p: &Value, w: &str, materials: usize) -> Result<Option<Primitive>> {
+/// a primitive as triangles, the file's vertex count, and (G7i, only for a primitive with morph targets) the file's vertex
+/// of each vertex when flat normals split them
+#[allow(clippy::type_complexity)]
+fn read_primitive(cx: &mut Ctx, p: &Value, w: &str, materials: usize) -> Result<Option<(Primitive, usize, Option<Vec<u32>>)>> {
     let mode = index(p, "mode", w)?.unwrap_or(4);
     match mode {
         4..=6 => {}
@@ -723,6 +764,7 @@ fn read_primitive(cx: &mut Ctx, p: &Value, w: &str, materials: usize) -> Result<
         cx.note(String::from("primitives without a triangle are left out"));
         return Ok(None);
     }
+    let flat_src = if nrm.is_none() && p.get("targets").is_some() { Some(idx.clone()) } else { None };
     let v3 =|v: &[f32], i: usize| [v[i * 3], v[i * 3 + 1], v[i * 3 + 2]];
     let v2 = |v: &[f32], i: usize| [v[i * 2], v[i * 2 + 1]];
     let prim = match nrm {
@@ -756,7 +798,7 @@ fn read_primitive(cx: &mut Ctx, p: &Value, w: &str, materials: usize) -> Result<
             out
         }
     };
-    Ok(Some(prim))
+    Ok(Some((prim, n, flat_src)))
 }
 
 // ---------------------------------------------------------------- nodes and scenes
