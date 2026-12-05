@@ -170,6 +170,7 @@ members = [
     "apps/diagramiotest",
     "apps/inputtest",
     "apps/physicstest",
+    "apps/animtest",
     "apps/gametest",
     "apps/gamedemo",
     "apps/modeltool",
