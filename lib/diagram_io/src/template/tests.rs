@@ -536,7 +536,8 @@ fn faults_name_file_and_line() {
     assert_eq!(e.line, line_of(TEMPLATE, "default:"), "{e}");
     let e = with("template.txt", &t("design: Contour", "design: Paisley"));
     assert_eq!(e.line, line_of(TEMPLATE, "design:"), "{e}");
-    let e = with("template.txt", &t("registers: cff", "registers: gantt"));
+    // (JD40 knows gantt and calendar) a register nobody knows
+    let e = with("template.txt", &t("registers: cff", "registers: kanban_board"));
     assert_eq!(e.line, line_of(TEMPLATE, "registers:"), "{e}");
     let e = with("template.txt", &t("Page-1: BackPage = \"Background-1\"", "Page-1: BackPage = \"Page-2\""));
     assert_eq!(e.line, line_of(TEMPLATE, "Page-1: BackPage"), "{e}");
