@@ -839,7 +839,7 @@ Enter/Umschalt+Enter-Auswahl, SS-39 UIVisibility (die SP-12-Trennlinie BeginGrou
 | SH-147 | Gestellmontierte Server (`rack_servers`, 17) | P1 | fertig | dio stencils/network | – |
 | SH-148 | Gestellmontierte Server - 3D (`rack_servers_3d`, 17) | P3 | fertig | dit stencils/3d (tones, shape-data); in Visio 16 geprüft (JD37-Gegenprobe) | – (3D-Bilder liegender Einschübe mit den Shape-Daten der Server; Rack-Einrasten haben nur die 2D-Einschübe) |
 | SH-151 | Netzwerk und Peripheriegeräte (`net_peripherals`, 31) | P1 | fertig | network_devices.uis, dio stencils/network | – |
-| SH-152 | Netzwerk und Peripheriegeräte - 3D (`net_peripherals_3d`, 32; nicht im Material: als 3D-Fassung von SH-151 gebaut) | P3 | fertig | dit stencils/3d (tones, shape-data), network_3d.uis; in Visio 16 geprüft (JD37-Gegenprobe) | – (Ethernet, Ringnetz, Wählverbindung, Legende als Kopien der 2D-Master) |
+| SH-152 | Netzwerk und Peripheriegeräte - 3D (`net_peripherals_3d`, 31; nicht im Material: als 3D-Fassung von SH-151 gebaut) | P3 | fertig | dit stencils/3d (tones, shape-data), network_3d.uis; in Visio 16 geprüft (JD37-Gegenprobe) | – (Ethernet, Ringnetz, Wählverbindung als Kopien der 2D-Master; die Legende aus SH-151 zählt die 3D-Geräte mit) |
 | SH-153 | Netzwerkadressen (`net_locations`, 8; Titel „Netzwerkstandorte“) | P1 | fertig | dio stencils/network | – |
 | SH-154 | Netzwerkadressen - 3D (`net_locations_3d`, 8; Titel „Netzwerkstandorte 3D“) | P3 | fertig | dit stencils/3d (tones, shape-data); in Visio 16 geprüft (JD37-Gegenprobe) | – |
 | SH-155 | Netzwerkraumelemente (`net_room`, 4) | P3 | fertig | dit stencils/3d, network_3d.uis; in Visio 16 geprüft (JD37-Gegenprobe) | – („Tabelle“ heißt Tisch, Visios Name als Stichwort) |

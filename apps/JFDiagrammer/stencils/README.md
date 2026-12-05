@@ -975,7 +975,8 @@ Tönen einer Designfarbe.
 - **Netzwerkraumelemente** (`net_room`, SH-155): Tür, Fenster, Stuhl, Tisch als einfache Umrisse in der Linie der
   Verbinder-Liste (sichtbar auch ohne Shape-Linien), nicht maßstäblich.
 - SH-152 (Netzwerk und Peripheriegeräte 3D, „nicht im Material“) ist `net_peripherals_3d`: die 3D-Fassung von SH-151,
-  Ethernet, Ringnetz, Wählverbindung und Legende als Kopien.
+  Ethernet, Ringnetz und Wählverbindung als Kopien. Keine Kopie der Legende: die aus SH-151 zählt die 3D-Geräte mit
+  (`User.visLegendShape`), und zwei gleichnamige Legenden machten die Suche nach „Legende“ mehrdeutig.
 - Vorlagen (`templates/make_3d_templates.py`): `block_perspective` (Blockdiagramm mit Perspektive), `block_3d`
   (3D-Blockdiagramm), `workflow_3d` (Arbeitsflussdiagramm 3D), `network_detailed_3d` (Detailliertes Netzwerk 3D).
 - Prüfen: `diagramiotest --check --only stencils/3d`; Ansicht `--write-jd37-overview DIR`, Probeblatt

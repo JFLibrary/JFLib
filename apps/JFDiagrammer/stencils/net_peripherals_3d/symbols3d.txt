@@ -146,8 +146,8 @@ from: net_peripherals/user
 svg: user
 color: 106
 
-[legend] Legend
-copy: net_peripherals/legend
+# Keine Kopie der Legende: die Legende aus „Netzwerk und Peripheriegeräte“ zählt die 3D-Geräte mit (dieselbe
+# Kennung User.visLegendShape), und zwei gleichnamige Legenden machten die Suche nach „Legende“ mehrdeutig.
 
 [dynamic_connector] Dynamic connector
 copy: blocks/dynamic_connector
