@@ -80,13 +80,16 @@ impl Text {
             carets.push((first.cluster,begin));
             // Expose legal UTF-8 caret boundaries even for multi-character ligatures.
             let chars:Vec<_>=text[first.cluster..first.end].char_indices().map(|(o,_)| first.cluster+o).collect();
+            // in i64 (as bidi.rs cluster_carets): the saturated pen can put begin and end at both
+            // ends of i32, and end-begin overflowed (U25 review); every point lies between them
+            let span=i64::from(end)-i64::from(begin);
+            let at=|k:usize| (i64::from(begin)+span*k as i64/chars.len().max(1) as i64) as i32;
             for (k,&index) in chars.iter().enumerate() {
-                let a=begin+((end-begin) as i64*k as i64/chars.len() as i64) as i32;
-                let b=begin+((end-begin) as i64*(k+1) as i64/chars.len() as i64) as i32;
+                let (a,b)=(at(k),at(k+1));
                 segments.push((index,chars.get(k+1).copied().unwrap_or(first.end),a.min(b),a.max(b)));
             }
             for (k,&index) in chars.iter().enumerate().skip(1) {
-                carets.push((index,begin+((end-begin) as i64*k as i64/chars.len() as i64) as i32));
+                carets.push((index,at(k)));
             }
             carets.push((first.end,end));
         }

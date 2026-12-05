@@ -914,10 +914,12 @@ pub fn core_decode(data: &[u8], sf: &mut Surface, dec: &ImgDec, meta: &mut ImgMe
         return ERR_UNSUPPORTED;
     }
     if r == 0 {
-        // (a failed scan: the decoder reports the error, and so it does ERR_DIMS: w * h * 4 of
-        // sizes out of range overflowed u64)
+        // (a failed scan: the decoder reports the error.) A side past IMG_MAXDIM is ERR_DIMS
+        // at once, whatever the budget (w * h * 4 of such sizes overflowed u64); a side of 0
+        // goes on to the decoder, which says why (JPEG's height from DNL: ERR_UNSUPPORTED)
         match dims_check(meta.w, meta.h, dec) {
             ERR_LIMIT => return ERR_LIMIT,
+            ERR_DIMS if meta.w != 0 && meta.h != 0 => return ERR_DIMS,
             0 if mem_check(meta.w as u64 * meta.h as u64 * 4, dec) != 0 => return ERR_LIMIT,
             _ => {}
         }
