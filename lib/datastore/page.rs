@@ -11,8 +11,8 @@
 //   meta slot   pages 0 and 1, written in turn; open takes the valid one with the higher
 //               generation
 //               plain:  "JFS1" | body | BLAKE3("JFS1" | body)
-//               sealed: "JFE1" | key id:16 | generation:u64 | nonce:24 | sealed(body), AAD the
-//                       28 bytes before the nonce
+//               sealed: "JFE1" | key id:16 | generation:u64 | seq:u64 | nonce:24 | sealed(body),
+//                       AAD the 36 bytes before the nonce (generation and seq as in the body)
 //               body:   version:u32 | page size:u32 | generation:u64 | seq:u64 | pages:u32 |
 //                       catalog Ptr | free list Ptr | 64 bytes kept for later (zero)
 //   free list   a chain of pages: kind 4 | runs:u16 | next Ptr | (first:u32, count:u32) per run
@@ -52,7 +52,7 @@ const META_PLAIN: &[u8; 4] = b"JFS1";
 const META_SEALED: &[u8; 4] = b"JFE1";
 const VERSION: u32 = 1;
 const BODY: usize = 4 + 4 + 8 + 8 + 4 + PTR + PTR + 64;
-const SEALED_HEAD: usize = 4 + 16 + 8;
+const SEALED_HEAD: usize = 4 + 16 + 8 + 8;
 /// at least this many pages fit in the cache
 const MIN_CACHE: usize = 64;
 
@@ -98,8 +98,10 @@ pub(crate) enum Found {
     /// no file or an empty one
     New,
     /// the newest valid meta page; whether the other slot holds bytes that do not check out
-    /// and claim to be newer or say nothing readable about their generation (damage, or a crash
-    /// while it was written); an empty slot is no such thing
+    /// and claim to be newer with another seq, or say nothing readable (damage, or a crash while
+    /// it was written).  An empty slot is no such thing, nor a torn meta page of a commit that
+    /// logged no frame (add_index, drop_index): it claims the seq of the one before, so falling
+    /// back loses no transaction
     Meta(Meta, bool),
     /// bytes but no valid meta page; the size of the file
     Damaged(u64),
@@ -109,17 +111,18 @@ fn damaged(what: String) -> StoreError {
     StoreError::Corrupt(what)
 }
 
-/// the generation the bytes of a meta slot that does not check out claim (u64::MAX: none can be
-/// read)
-fn claimed_generation(b: &[u8]) -> u64 {
+/// the generation and seq the bytes of a meta slot that does not check out claim, unchecked
+/// (u64::MAX and None: they cannot be read)
+fn claimed(b: &[u8]) -> (u64, Option<u64>) {
     let at = if b.starts_with(META_SEALED) {
         20
     } else if b.starts_with(META_PLAIN) {
         4 + 8
     } else {
-        return u64::MAX;
+        return (u64::MAX, None);
     };
-    b.get(at..at + 8).map_or(u64::MAX, |g| u64::from_le_bytes([g[0], g[1], g[2], g[3], g[4], g[5], g[6], g[7]]))
+    let num = |i: usize| b.get(i..i + 8).map(|g| u64::from_le_bytes([g[0], g[1], g[2], g[3], g[4], g[5], g[6], g[7]]));
+    (num(at).unwrap_or(u64::MAX), num(at + 8))
 }
 
 fn page_check(page: u32, content: &[u8]) -> [u8; 16] {
@@ -333,16 +336,17 @@ impl Pager {
     /// open (or create) the file and read its meta slots
     pub fn open(path: &str, keys: Option<Keys>, cache: usize, durable: bool) -> StoreResult<(Pager, Found)> {
         let file = plat::File::open(path, plat::FO_RW).ok_or_else(|| StoreError::Io(format!("cannot open {}", path)))?;
-        let size = file.size().unwrap_or(0);
+        // (a size that cannot be read is no empty file: create() would empty it)
+        let size = file.size().ok_or_else(|| StoreError::Io(format!("cannot read the size of {}", path)))?;
         let mut pg = Pager::new(file, path, keys, cache, durable);
         if size == 0 {
             return Ok((pg, Found::New));
         }
         let mut best: Option<(Meta, u32)> = None;
         let mut key_err = None;
-        // the generation a slot that does not check out claims (unchecked; u64::MAX when it
-        // says nothing readable: a damaged magic, another key)
-        let mut claims: Option<u64> = None;
+        // the generation and seq a slot that does not check out claims (unchecked; u64::MAX and
+        // None when it says nothing readable: a damaged magic, another key)
+        let mut claims: Option<(u64, Option<u64>)> = None;
         for slot in 0..2u32 {
             let b = pg.read_raw(slot)?;
             match pg.parse_meta(&b) {
@@ -351,11 +355,11 @@ impl Pager {
                 Ok(None) => {
                     // an empty slot (a new file's second one) claims nothing
                     if b.iter().any(|&x| x != 0) {
-                        claims = claims.max(Some(claimed_generation(&b)));
+                        claims = claims.max(Some(claimed(&b)));
                     }
                 }
                 Err(e) => {
-                    claims = Some(u64::MAX);
+                    claims = Some((u64::MAX, None));
                     key_err = Some(e);
                 }
             }
@@ -364,7 +368,7 @@ impl Pager {
             (Some((m, slot)), _) => {
                 pg.slot = slot;
                 pg.generation = m.generation;
-                Ok((pg, Found::Meta(m, claims.is_some_and(|g| g > m.generation))))
+                Ok((pg, Found::Meta(m, claims.is_some_and(|(g, seq)| g > m.generation && seq != Some(m.seq)))))
             }
             (None, Some(e)) => Err(e),
             (None, None) => Ok((pg, Found::Damaged(size))),
@@ -443,7 +447,7 @@ impl Pager {
                 }
                 let Some(rest) = b.get(SEALED_HEAD..SEALED_HEAD + 24 + BODY + 16) else { return Ok(None) };
                 match k.open_meta(head, rest) {
-                    Some(body) if body.len() == BODY && body[8..16] == head[20..28] => body,
+                    Some(body) if body.len() == BODY && body[8..24] == head[20..36] => body,
                     _ => return Ok(None),
                 }
             }
@@ -485,6 +489,7 @@ impl Pager {
                 let mut b = Vec::from(&META_SEALED[..]);
                 b.extend_from_slice(&k.id);
                 b.extend_from_slice(&m.generation.to_le_bytes());
+                b.extend_from_slice(&m.seq.to_le_bytes());
                 let rest = k.seal_meta(&b, &body);
                 b.extend_from_slice(&rest);
                 b

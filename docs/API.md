@@ -46983,7 +46983,9 @@ open).
   - `repair: bool` -- cut a damaged log at the damage instead of refusing to open, and save what can be read of
     a damaged page file (damaged pages and the records on them are lost).  A page file with
     no valid meta page at all is kept as data.bad (an older one is replaced) and the store
-    starts again from the log: after a checkpoint that is the transactions since it only.
+    starts again from the log (so does one whose data.jfs is empty): after a checkpoint that
+    is the transactions since it only.  A store of 0.2 is converted without what 0.3 cannot
+    hold (an id over 1000 bytes, a collection name over 255), named in Recovery::repaired.
     Keep a copy of the folder before a repair
   - `durable: bool` -- fsync every transaction and checkpoint (off only for tests and bulk imports)
   - `cache_bytes: usize` -- the pages kept in memory, in bytes
@@ -47043,7 +47045,9 @@ open).
 - **`fn damage(&self) -> Option<String>`**
   the damage a read found since this open (None: none); this Store refuses commits from
   then on.  It is not stored: an open without repair starts with none known again, and a
-  commit that reads no damaged page goes through
+  commit that reads no damaged page goes through.  An I/O error of a read is no damage:
+  the readers that return a Result return it, get and contains give None and false, list,
+  filter and ids what they read before it
 - **`fn seq(&self) -> u64`**
   the sequence number of the last transaction
 - **`fn pages(&self) -> (u64, u64)`**

@@ -254,13 +254,15 @@ pub(crate) struct Walk<'a> {
 }
 
 impl Walk<'_> {
+    /// a page that cannot be read: damage is skipped and named (with `lost`), an I/O error ends
+    /// the walk (it may pass, and is no reason to leave records out)
     fn fault(&mut self, e: StoreError) -> StoreResult<bool> {
-        match &mut self.lost {
-            Some(l) => {
+        match (&mut self.lost, &e) {
+            (Some(l), StoreError::Corrupt(_)) => {
                 l.push(e.to_string());
                 Ok(true)
             }
-            None => Err(e),
+            _ => Err(e),
         }
     }
 }

@@ -2991,10 +2991,15 @@ Crates, die einer JF-App folgen:
   Schlüssel-ID wurde still übergangen; `drop_index` galt erst ab dem nächsten Checkpoint (ein Absturz brachte
   einen eindeutigen Index über ein Duplikat zurück); ein ersetzter Index war nach einem `Conflict` weg; die
   Wiedergabe einer Reparatur brach an einer beschädigten Seite ab; ein beschädigter Katalog ließ sich nicht
-  reparieren; `check()` las aus dem Cache. Ein Meta-Write ohne Sync, ein nicht dauerhaft geleertes Log oder eine
+  reparieren; `check()` las aus dem Cache. Aus der zweiten Review (Claude): eine nicht lesbare Dateigröße galt als
+  leere Datei und leerte sie; eine leere `data.jfs` neben einem Log nach einem Checkpoint schnitt das Log bei 0
+  ab; ein Speicher von 0.2 mit ids über 1000 Bytes ließ sich nicht mehr öffnen (mit `repair` jetzt ohne sie
+  umgewandelt und genannt); eine zerrissene Meta-Seite von `add_index` oder `drop_index` verlangte `repair`
+  (jetzt trägt auch die versiegelte Meta-Seite die Seq im Kopf, gleiche Seq heißt: nichts verloren); ein
+  einzelner Lesefehler sperrte alle Writes. Ein Meta-Write ohne Sync, ein nicht dauerhaft geleertes Log oder eine
   nach dem Umbenennen nicht wieder geöffnete Seitendatei sperren jetzt weitere Writes bis zum nächsten Öffnen
   (ohne Fehlerinjektion in `plat` nicht testbar).
-  Geprüft in `coretest --only datastore` (199, unter Wine 197: zwei Checks schreiben in eine offene Datei; ein Zufallsmodell gegen eine `BTreeMap` mit
+  Geprüft in `coretest --only datastore` (208, unter Wine 206: zwei Checks schreiben in eine offene Datei; ein Zufallsmodell gegen eine `BTreeMap` mit
   Teilen, Zusammenlegen, Überlaufseiten, kleinen Checkpoints und Wiederöffnen, im Klartext und versiegelt;
   20 000 Datensätze und einer zu 3 MiB; Meta-Slots, beschädigte und alte Seiten, Umwandlung, `vacuum`; das
   Index-Zufallsmodell über Wiederöffnen), mit `tools/ds_crash.py` (430 Kills unter Linux, im Klartext und

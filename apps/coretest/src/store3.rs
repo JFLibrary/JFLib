@@ -6,7 +6,8 @@
 // replay of a repair goes over a damaged page; a transaction the open could not read again is
 // refused; a scan in chunks of bytes; a damaged catalog repaired; a damaged magic or key id of
 // the newest meta page is refused; check() reads the disk, not the cache, and the meta slots; a
-// stored Index::by is not taken when its check fails; the length of an index definition
+// stored Index::by is not taken when its check fails; the length of an index definition; a
+// data.jfs lost with a log after a checkpoint; a torn meta page of add_index falls back
 
 use alloc::format;
 use alloc::string::String;
@@ -21,6 +22,9 @@ use crate::T;
 
 pub fn run(t: &mut T) {
     migration_cut(t);
+    empty_page_file(t);
+    torn_frameless(t, None);
+    torn_frameless(t, Some([9u8; 32]));
     frame_length(t);
     log_after_checkpoint(t);
     meta_before(t);
@@ -82,6 +86,62 @@ fn migration_cut(t: &mut T) {
     t.check("migrate cut: refused", matches!(Store::open_with(&dir, opts()), Err(StoreError::TooLarge)));
     t.check("migrate cut: the files of 0.2 stay", has(&files_of(&dir), old));
     t.check("migrate cut: the next open converts again", matches!(Store::open_with(&dir, opts()), Err(StoreError::TooLarge)) && has(&files_of(&dir), old));
+    // with repair it converts without the record 0.3 cannot hold, and names it
+    let s = Store::open_with(&dir, Options { repair: true, ..opts() });
+    t.check("migrate cut: repair converts without it", s.as_ref().is_ok_and(|s| s.recovery().migrated && s.count("c") == 1 && s.get("c", "a").is_some() && s.seq() == 2 && s.recovery().repaired.as_ref().is_some_and(|r| r.contains("over 1000 bytes"))));
+    drop(s);
+    t.check("migrate cut: ... the files of 0.2 gone, and it opens", !has(&files_of(&dir), old) && Store::open_with(&dir, opts()).is_ok_and(|s| s.count("c") == 1 && !s.recovery().migrated));
+    rm(&dir);
+}
+
+/// data.jfs lost (empty) with a log after a checkpoint: refused; repair starts again from the log
+fn empty_page_file(t: &mut T) {
+    let dir = tmp("store3-empty-data");
+    {
+        let Some(s) = opened(t, &dir, Store::open_with(&dir, opts())) else { return };
+        for i in 0..5 {
+            let _ = s.put("c", &format!("a{i}"), rec(i));
+        }
+        let _ = s.compact();
+        for i in 0..3 {
+            let _ = s.put("c", &format!("b{i}"), rec(10 + i));
+        }
+    }
+    let _ = plat::write_file(&data_of(&dir), b"");
+    t.check("empty data.jfs: refused", matches!(Store::open_with(&dir, opts()), Err(StoreError::Corrupt(_))));
+    let s = Store::open_with(&dir, Options { repair: true, ..opts() });
+    t.check("empty data.jfs: repair takes the log", s.as_ref().is_ok_and(|s| s.count("c") == 3 && s.seq() == 8 && s.recovery().repaired.is_some()));
+    drop(s);
+    t.check("empty data.jfs: ... and opens as repaired", Store::open_with(&dir, opts()).is_ok_and(|s| s.count("c") == 3 && s.check().is_ok()));
+    rm(&dir);
+}
+
+/// a commit that logs no frame (add_index) torn while its meta page was written: it claims the
+/// seq of the one before, so the open falls back without repair (no transaction is lost)
+fn torn_frameless(t: &mut T, key: Option<[u8; 32]>) {
+    let dir = tmp(if key.is_some() { "store3-torn-index-sealed" } else { "store3-torn-index" });
+    let open = |o: Options| match &key {
+        Some(k) => Store::open_encrypted(&dir, o, k),
+        None => Store::open_with(&dir, o),
+    };
+    let label = if key.is_some() { "sealed" } else { "plain" };
+    {
+        let Some(s) = opened(t, &dir, open(opts())) else { return };
+        for i in 0..10 {
+            let _ = s.put("c", &format!("{i}"), rec(i));
+        }
+        let _ = s.compact();
+        let _ = s.add_index("c", "n", Index::field("n"));
+    }
+    // generations 1, 2 (the checkpoint), 3 (the index): the newest in slot 0, its body damaged
+    // behind the header
+    let _ = flip(&data_of(&dir), 64);
+    let s = open(opts());
+    t.check(&format!("torn add_index, {label}: opens with the one before"), s.as_ref().is_ok_and(|s| s.count("c") == 10 && s.seq() == 10 && !s.index_names("c").iter().any(|n| n == "n")));
+    if let Ok(s) = &s {
+        t.check(&format!("torn add_index, {label}: ... and the index is built again"), s.add_index("c", "n", Index::field("n")).is_ok() && s.find("c", "n", &Key::from(3u64)).is_ok_and(|r| r.len() == 1) && s.check().is_ok());
+    }
+    drop(s);
     rm(&dir);
 }
 

@@ -145,11 +145,16 @@ records.
 A frame torn by a crash at the very end of the log is cut off; other damage in the log stops the
 open with `StoreError::Corrupt`, unless `Options::repair` allows cutting the log at the damage. A
 damaged newest meta page (or one whose generation cannot be read) is taken for a crash while it
-was written only when the log goes on from the one before; otherwise it is `Corrupt` too (repair
-takes the one before, whose pages stay in the file until the next checkpoint). A damaged page found
+was written only when the log goes on from the one before, or when it claims the seq of the one
+before (a commit that logs no frame, such as `add_index` or `drop_index`, torn: no transaction is
+lost); otherwise it is `Corrupt` too (repair takes the one before, whose pages stay in the file
+until the next checkpoint). An empty `data.jfs` beside a log is `Corrupt` as well (repair starts
+again from the log). A damaged page found
 while reading is left out by `get`, `list`, `filter` and `ids` (`scan` stops with `Corrupt`),
 `damage()` names it, and this `Store` refuses every later commit; an open with `Options::repair`
 saves what can be read, while an open without it knows of no damage until a read finds it again.
+An I/O error of a read is no damage and refuses no commit: readers that return a `Result` return
+it, the others give what they read before it.
 A page file without any valid meta page is kept as `data.bad` by a repair, and the store starts
 again from the log, which after a checkpoint holds only the transactions since: keep a copy of the
 folder before repairing. `check()` reads every page and both meta slots from the disk, `vacuum()`
@@ -167,7 +172,9 @@ it tells a wrong key from damage.
 
 A store of 0.2 (snapshots `snap-*.bcs` and logs `wal-*.log`) is converted at its first open, which
 holds its records in memory once; the old files go only once the converted page file is durable
-(a conversion cut off is done again). Version 0.2 does not read `data.jfs`: it would open the
+(a conversion cut off is done again). Ids over 1000 bytes and collection names over 255, which 0.2
+allowed, stop the conversion with `StoreError::TooLarge`; an open with `Options::repair` converts
+without them and names them in `recovery()`. Version 0.2 does not read `data.jfs`: it would open the
 converted folder as an empty store and write a log of its own there, which the next open of 0.3
 removes as a leftover. Go back to 0.2 only with a copy of the folder made before the conversion.
 
