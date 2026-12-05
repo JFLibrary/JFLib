@@ -132,7 +132,7 @@ fn zip64_end(b: &[u8], end: usize) -> Option<(u64, u64, u64, usize)> {
         return None;
     }
     let z = usize::try_from(u64at(b, loc + 8).ok()?).ok()?;
-    let size = usize::try_from(u64at(b, z + 4).ok()?).ok()?;
+    let size = usize::try_from(u64at(b, z.checked_add(4)?).ok()?).ok()?;
     if u32at(b, z).ok()? != 0x06064b50 || size < 44 || z.checked_add(12)?.checked_add(size)? != loc {
         return None;
     }
