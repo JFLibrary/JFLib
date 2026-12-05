@@ -11,8 +11,9 @@
 //                              of silence, then Core::ended and a kick: the thread stops the unit (State::Ended; start()
 //                              starts it again)
 //   the thread                 waits for kicks, the end, a new default device; start: AudioOutputUnitStart, pause: Stop,
-//                              stop(): Stop + Reset (the device's buffer dropped); a running unit that has not called
-//                              back for 1.5 s is started again (iOS: after an interruption, with the session again)
+//                              stop(): Stop + Reset (the device's buffer dropped), then the ring dropped while no
+//                              callback runs; a running unit that has not called back for 1.5 s is started again (iOS:
+//                              after an interruption, with the session again)
 //   default device (macOS)     one listener for the process on kAudioHardwarePropertyDefaultOutputDevice: every open
 //                              stream reopens its unit on the new device (device_changes(), device() its name); no
 //                              device at all: State::Lost, tried again every second
@@ -569,6 +570,9 @@ fn stream_loop(ctl: &Ctl, core: &Core, render: *mut Render, first: Unit, mut see
         if core.take_flush_device() {
             u.stop();
             u.reset();
+            // (the ring too, at once: a stopped unit calls no render, which would drop it first)
+            // SAFETY: the unit is stopped, so no callback runs: the box is this thread's for the call.
+            unsafe { (*render).feed.apply_flush() };
         }
         if ctl.end.swap(false, Ordering::AcqRel) && core.ended.load(Ordering::Acquire) {
             u.stop();
