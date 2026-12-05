@@ -7,7 +7,8 @@
 //                 (stop) in the order it draws them; the focused one takes A (hit) and left / right (step); end moves
 //                 the focus to the stop before or after the focused one (round).  Wrappers for the widgets of the
 //                 menus: combobox (left / right choose, A the next one round), slider (left / right a step), checkbox
-//                 (A).  Text boxes are no stops: a pad cannot type.
+//                 (A).  Text boxes are no stops: a pad cannot type.  A direction held while the game played (idle)
+//                 steps nothing in a menu until it was let go.
 //   masked        the pads without this frame's presses: what the input sees while a menu is open, so a press in a
 //                 menu never starts pad play (lib/game starts it with a pad's press while the game does not play);
 //                 the press that leads into play reaches the input as it is (app.rs: pad_into_play)
@@ -91,6 +92,16 @@ impl PadMenu {
             }
         }
         self.held = held;
+    }
+
+    /// no menu in this frame (the game plays): a direction held now (walking, a weapon) steps nothing in a menu until it
+    /// was let go
+    pub fn idle(&mut self) {
+        for k in 0..4 {
+            if self.held & (1 << k) != 0 {
+                self.next_us[k] = u64::MAX;
+            }
+        }
     }
 
     /// a widget a pad walks (in the order the menu draws them)

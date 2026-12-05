@@ -15,7 +15,7 @@
 //              Praezisionsgewehr, X reloads, B crouches, A jumps, View holds the scoreboard; a menu's presses (masked)
 //              start nothing; the pad gone pauses; without a pad the input does what it did
 //   menus      PadMenu without a window: the D-pad's and the stick's steps, a held direction's repeat, a tap between two
-//              frames, the stick's hysteresis, A / B / Menu / LB / RB taken once
+//              frames, the stick's hysteresis, A / B / Menu / LB / RB taken once, a direction held over from playing
 
 use alloc::format;
 use alloc::string::String;
@@ -440,6 +440,18 @@ fn menus(c: &mut Ctx) {
     m.begin(&pads(0, 1 << PAD_LB, 0, [0.0; 4]), t + 110_000);
     let lb = m.page();
     c.check(b1 && !b2 && s1 && !s2 && p1 == 1 && p2 == 0 && lb == -1, || format!("B {} {}, Menu {} {}, RB {} {}, LB {}", b1, b2, s1, s2, p1, p2, lb));
+    // a direction held while the game played (no menu: idle) steps nothing in a menu until it was let go
+    let t = t + 200_000;
+    m.begin(&pads(1 << PAD_DOWN, 0, 0, [0.0; 4]), t);
+    m.idle();
+    let mut steps = 0;
+    for k in 1..60u64 {
+        m.begin(&pads(1 << PAD_DOWN, 0, 0, [0.0; 4]), t + k * 16_667);
+        steps += m.pulses().count_ones();
+    }
+    m.begin(&pads(0, 0, 1 << PAD_DOWN, [0.0; 4]), t + 1_100_000);
+    m.begin(&pads(1 << PAD_DOWN, 1 << PAD_DOWN, 0, [0.0; 4]), t + 1_120_000);
+    c.check(steps == 0 && m.pulses() == bit(DOWN), || format!("held over from playing: {} steps in 1 s, then pressed again {:04b}", steps, m.pulses()));
     // a disconnected pad steers nothing; masked pads keep what is held and the releases
     let mut gone = snap(1, 1 << PAD_DOWN, 1 << PAD_DOWN, 0, [0.0; 4]);
     gone.connected = false;

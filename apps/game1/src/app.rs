@@ -1011,6 +1011,9 @@ impl App for Game1 {
             // a pad's up and down walk the menu's stops
             self.padm.end(ui);
         }
+        if menu == 0 {
+            self.padm.idle();
+        }
         // a server that refused or ended: back to the start
         if let Some(p) = &self.play {
             if let Some(Phase::Refused(_) | Phase::Closed) = p.hud.phase {
