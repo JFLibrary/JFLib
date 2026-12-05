@@ -7,11 +7,13 @@
 //              reaches the table's parser) and in one record of the table directory (offset and
 //              length set to boundary values or to another table's), each through Ft::walk (what
 //              --fuzz does: metrics, names, every glyph, the cmap, drawing, a synthetic style),
-//              every second one with complex text layout, variable fonts at an instance
-//   fontconf   the fixtures' fontconfig files mutated as text: parsed, candidates of the generic
-//              families in several languages
-//   cache      fontdb's cache of the fixtures written, mutated in bytes and in place (mostly with
-//              its checksum right again), read back, its faces listed and looked up
+//              every second one with complex text layout; the variable fonts also at instances
+//              (vary, vary_named), the glyphs of each instance made walked too
+//   fontconf   the fixtures' fontconfig files (conf.d sorted by name) mutated as text: parsed,
+//              candidates of the generic families in several languages
+//   cache      fontdb's cache of the fixtures written (to a file of this process), mutated in
+//              bytes and in place (mostly with its checksum right again), read back, its faces
+//              listed and looked up; a mutation that cannot be written is a failure, not a run
 //
 // JFLIB_FUZZ_SCALE=N runs N times the inputs; JFLIB_FUZZ_TRACE=1 names each input before it runs
 // (apps/codectest/fuzzkit.rs).
@@ -151,16 +153,25 @@ impl crate::Ft {
                 let id = self.t.load_mem(d, 0);
                 if id >= 0 {
                     let f = id as u32;
-                    let _ = self.t.vary(f, &[(*b"wght", 900.0), (*b"wdth", 50.0), (*b"slnt", -12.0), (*b"opsz", 1e9), (*b"TEST", f32::NAN)]);
+                    // the glyphs of the font and of every instance made from it
+                    let mut ids = alloc::vec![id];
+                    let v = self.t.vary(f, &[(*b"wght", 900.0), (*b"wdth", 50.0), (*b"slnt", -12.0), (*b"opsz", 1e9), (*b"TEST", f32::NAN)]);
+                    ids.push(v);
                     for i in 0..3 {
-                        let _ = self.t.vary_named(f, i);
+                        ids.push(self.t.vary_named(f, i));
                     }
-                    for g in 0..16 {
-                        self.t.glyph_box(f, g);
-                        self.t.path.reset();
-                        self.t.glyph_path(f, g);
-                        self.t.adv(f, g);
+                    let mut ids: Vec<u32> = ids.into_iter().filter(|&i| i >= 0).map(|i| i as u32).collect();
+                    ids.sort_unstable();
+                    ids.dedup();
+                    for &i in &ids {
+                        for g in 0..16 {
+                            self.t.glyph_box(i, g);
+                            self.t.path.reset();
+                            self.t.glyph_path(i, g);
+                            self.t.adv(i, g);
+                        }
                     }
+                    // the instances go with the font
                     self.t.unload(f);
                 }
                 id >= 0
@@ -171,7 +182,10 @@ impl crate::Ft {
         let conf_dir = "apps/fonttest/tests/fixtures/fontconf";
         let mut confs: Vec<Vec<u8>> = Vec::new();
         confs.extend(plat::read_file(&format!("{conf_dir}/fonts.conf")));
-        if let Some(entries) = plat::fs::read_dir(&format!("{conf_dir}/conf.d")) {
+        // conf.d by name (read_dir gives the file system's order), so a seed index means the
+        // same bytes everywhere
+        if let Some(mut entries) = plat::fs::read_dir(&format!("{conf_dir}/conf.d")) {
+            entries.sort_by(|a, b| a.name.cmp(&b.name));
             for e in entries {
                 confs.extend(plat::read_file(&format!("{conf_dir}/conf.d/{}", e.name)));
             }
@@ -192,14 +206,16 @@ impl crate::Ft {
         // fontdb's cache of the fixtures
         let mut db = FontDb::new();
         let tmp = plat::temp_dir().unwrap_or_default();
-        let path = format!("{tmp}/jfgui-fonttest-mutated.cache");
+        // a path of this process: two runs at once must not read each other's files
+        let path = format!("{tmp}/jfgui-fonttest-mutated-{}.cache", plat::process_id());
         let _ = db.scan_dirs(&["apps/fonttest/tests/fixtures", "apps/fonttest/tests/varfont"], text::fontdb::FDB_RESCAN);
         let saved = db.save_cache(&path) == 0;
-        let cache = plat::read_file(&path).unwrap_or_default();
-        self.st_line(saved && !cache.is_empty(), &format!("selftest: mutated fontdb cache: {} bytes\n", cache.len()));
+        let cache = if saved { plat::read_file(&path).unwrap_or_default() } else { Vec::new() };
+        self.st_line(saved && !cache.is_empty(), &format!("selftest: mutated fontdb cache: saved {saved}, {} bytes\n", cache.len()));
         if !cache.is_empty() {
             fuzzkit::dump("fontdb_cache", core::slice::from_ref(&cache));
             let mut drun = Run::new("fontdb_cache");
+            let mut unwritten = 0;
             for k in 0..3000 * scale {
                 let mut d = cache.clone();
                 if r.chance(1, 2) {
@@ -216,7 +232,11 @@ impl crate::Ft {
                     let h = text::fontdb::fnv64(&d[28..]);
                     d[20..28].copy_from_slice(&h.to_le_bytes());
                 }
-                plat::write_file(&path, &d);
+                // what could not be written is not read (the file holds something else)
+                if !plat::write_file(&path, &d) {
+                    unwritten += 1;
+                    continue;
+                }
                 drun.call(k, &d, |_| {
                     let mut db = FontDb::new();
                     let ok = db.load_cache(&path) == 0;
@@ -228,9 +248,9 @@ impl crate::Ft {
                     ok
                 });
             }
-            plat::delete(&path);
-            self.st_line(drun.worst_us < QUICK_US, &format!("selftest: mutated fontdb cache: {}\n", drun.line()));
+            self.st_line(drun.worst_us < QUICK_US && unwritten == 0, &format!("selftest: mutated fontdb cache: {}, {unwritten} not written\n", drun.line()));
         }
+        plat::delete(&path);
         self.st_bidi_kern(&seeds[0]);
         let (ok, what) = fuzzkit::memory();
         self.st_line(ok, &format!("selftest: mutated: {what}\n"));

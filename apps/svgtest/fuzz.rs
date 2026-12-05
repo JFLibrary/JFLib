@@ -1,17 +1,24 @@
 // fuzz -- svgtest --test fuzz (U25c): fixed-seed fuzzing of img_svg beyond unit.rs's byte mutations:
 // the fixtures and hand-made documents changed at the level of SVG's tokens (attribute values,
 // numbers, path data, transforms, colours, CSS, references to ids, units, entities, elements),
-// then parsed and drawn at 48 x 40, at their own size (up to 256 x 256) and through img_core's
-// codec. No call may panic or take a second, the process may not grow past fuzzkit::PEAK_MIB.
+// then parsed and drawn at 48 x 40 and at their own size (up to 256 x 256) with text laid out by
+// unit.rs's font of boxes (a TextHook, so <text> and <tspan> are drawn too), drawn once more by
+// img_svg::rasterize (no TextHook: text left out), and decoded through img_core's codec (the
+// registered CODEC: io::probe, io::decode_ex with a small pixel budget, straight and premultiplied,
+// and io::decode's classic path for documents of at most 256 x 256). No call may panic or take a
+// second, and the process may not grow past fuzzkit::PEAK_MIB where its peak can be measured
+// (VmHWM of /proc/self/status; elsewhere the bound is not checked and the line says so).
 // Exit code: the number of failures. JFLIB_FUZZ_SCALE=N runs N times the inputs; JFLIB_FUZZ_TRACE=1
 // names each input before it runs (apps/codectest/fuzzkit.rs).
 
 use alloc::format;
 use alloc::vec::Vec;
 
+use img_core::{ImgDec, IMGD_STRAIGHT};
 use img_svg::{Opts, Svg};
 
 use crate::fuzzkit::{self, mutate, Rng, Run};
+use crate::unit::Boxes;
 use crate::FIXTURES;
 
 const QUICK_US: u64 = 1_000_000;
@@ -61,19 +68,30 @@ fn call(d: &[u8]) -> bool {
     let _ = img_svg::sniff(d);
     let Ok(s) = Svg::parse(d) else { return false };
     let _ = (s.size(), s.view_box(), s.title().len(), s.truncated(), s.element_count());
-    let mut o = Opts::default();
+    let mut boxes = Boxes;
+    let mut o = Opts { text: Some(&mut boxes), ..Opts::default() };
     let _ = s.rasterize(48, 40, &mut o);
     let (w, h) = s.size();
-    if w.is_finite() && h.is_finite() && (1.0..=256.0).contains(&w) && (1.0..=256.0).contains(&h) {
+    let small = w.is_finite() && h.is_finite() && (1.0..=256.0).contains(&w) && (1.0..=256.0).contains(&h);
+    if small {
         let _ = s.rasterize(w as i32, h as i32, &mut o);
     }
     let _ = img_svg::rasterize(d, 24, 24);
+    // img_core's codec (img_svg::register in run)
+    let _ = img_core::io::probe(d, None);
+    for flags in [0, IMGD_STRAIGHT] {
+        let _ = img_core::io::decode_ex(d, Some(&ImgDec { flags, maxpx: 1 << 16, ..ImgDec::default() }), None);
+    }
+    if small {
+        let _ = img_core::io::decode(d);
+    }
     true
 }
 
 pub fn run() -> i32 {
     let _quiet = fuzzkit::quiet();
     let scale = fuzzkit::scale();
+    img_svg::register();
     let mut seeds: Vec<Vec<u8>> = FIXTURES.iter().map(|f| f.1.to_vec()).collect();
     seeds.push(b"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"20\" height=\"20\"><defs><linearGradient id=\"a\"><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"1\" stop-color=\"#00f8\"/></linearGradient><clipPath id=\"c\"><circle cx=\"10\" cy=\"10\" r=\"8\"/></clipPath></defs><g clip-path=\"url(#c)\" transform=\"rotate(30 10 10)\"><rect width=\"20\" height=\"20\" fill=\"url(#a)\" stroke=\"black\" stroke-dasharray=\"2 1\"/><path d=\"M2 2 C 5 0 15 0 18 2 A 8 4 0 0 1 2 18 Z\" fill-rule=\"evenodd\"/></g><use href=\"#u\" x=\"2\"/><symbol id=\"u\"><ellipse rx=\"3\" ry=\"2\"/></symbol></svg>".to_vec());
     seeds.push(b"<?xml version=\"1.0\"?><!DOCTYPE svg [<!ENTITY w \"40\">]><svg viewBox=\"0 0 &w; &w;\" style=\"fill:green\"><style>.k{opacity:.5;stroke:#123;stroke-width:2em}</style><polyline class=\"k\" points=\"0,0 10,20 20,0\"/><text x=\"2\" y=\"30\" font-size=\"8\">Hallo<tspan dx=\"1\">!</tspan></text></svg>".to_vec());
