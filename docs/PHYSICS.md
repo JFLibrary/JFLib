@@ -10,7 +10,8 @@ Linux statisch ohne libc. Und vor allem **bitgleich auf allen Zielen**, damit di
 was der Server rechnet (G7e).
 
 Stand: G7c Teil 1 (Formen, Breitphase, Abfragen, Prüfsummen) und Teil 2: der kinematische Character-Controller
-([Der Character-Controller](#der-character-controller)) und eine einzige portable Wurzel in `rt`. Seit U18 (ROADMAP
+([Der Character-Controller](#der-character-controller)) und eine einzige portable Wurzel in `rt`. Seit G7h Teil 2, Welle 4
+bewegte Plattformen und `World::set_shape` ([Bewegte Plattformen](#bewegte-plattformen)). Seit U18 (ROADMAP
 Abschnitt 13) die Starrkörper mit Kontakten und Gelenken ([Starrkörper](#starrkörper)), der Teil „Physik 2“ von G7i.
 
 | Teil | Wo |
@@ -66,8 +67,9 @@ welt.set_iso(figur, Iso::at(Vec3::new(0.1, 0.95, 0.0)));
   IndexRange, NotFinite}`, `triangle_count`, `stored_triangle_count`, `vertices`, `aabb`, `nodes` (`BvhNode`), `depth`,
   `triangles()`, `edge_flags(id)`, `memory_bytes`; `ACTIVE_EDGE_COS` (cos 5°), `MAX_TRIANGLES` (2^28).
 - **Welt**: `World::new()` (Rand 0,05 m um bewegte Körper), `with_margin`, `add(shape, iso) -> BodyId` (Ebene 1),
-  `add_with_layers`, `remove`, `body(id) -> Option<&Body { shape, iso, layers, user, is_moving() }>`, `set_iso`, `set_layers`,
-  `set_user`, `len`, `bodies()`, `trees()`. Abfragen: `ray_cast(origin, dir, max_t, &Filter) -> Option<(BodyId, RayHit)>`,
+  `add_with_layers`, `remove`, `body(id) -> Option<&Body { shape, iso, layers, user, is_moving(), moved_from() }>`, `set_iso`,
+  `set_moving(id, von, nach)` (ein Körper, den das Spiel bewegt), `set_shape`, `set_layers`, `set_user`, `len`, `bodies()`,
+  `trees()`. Abfragen: `ray_cast(origin, dir, max_t, &Filter) -> Option<(BodyId, RayHit)>`,
   `ray_cast_all(.., &mut Vec<(BodyId, RayHit)>)`, `cast(&shape, &iso, motion, &Filter) -> Option<(BodyId, CastHit)>`,
   `overlap(&shape, &iso, &Filter, &mut Vec<BodyId>)`, `contacts(&shape, &iso, margin, &Filter, &mut Vec<(BodyId, Contact)>)`,
   `closest_point(point, max_dist, &Filter) -> Option<(BodyId, PointHit)>`. `Filter { mask, exclude }` (`Filter::ALL`,
@@ -81,7 +83,8 @@ welt.set_iso(figur, Iso::at(Vec3::new(0.1, 0.95, 0.0)));
   (CharacterState, StepEvents)`, `params`, `jump_speed`, `walkable_y`, `walkable`, `height`, `capsule`, `capsule_iso`;
   `CharacterState { position, velocity, crouched, grounded, ground_normal, ground_body }` (`new`), `CharacterInput { wish,
   run, jump, crouch }`, `StepEvents { landed, impact_speed, jumped, left_ground, hit_ceiling, walls, stepped_up, snapped_down,
-  stand_blocked, pushed_out, casts }` (`walls()`, `wall_count()`), `Touch { body, point, normal, triangle }`,
+  stand_blocked, pushed_out, casts, carried_by, carried, turned, pushed, crushed }` (`walls()`, `wall_count()`; die letzten
+  fünf seit den [bewegten Plattformen](#bewegte-plattformen)), `Touch { body, point, normal, triangle }`,
   `MAX_WALL_TOUCHES` ([Der Character-Controller](#der-character-controller)).
 - **Starrkörper**: `Simulation`, `RigidBody`, `MassProps`, die Gelenke und Ereignisse ([Starrkörper](#starrkörper), API).
 - **Bäume**: `DynamicTree` (`insert`, `remove`, `update`, `query`, `ray`, `height`, `validate`) und `BvhNode` sind öffentlich,
@@ -322,15 +325,16 @@ rund das 1,5- bis 3-Fache (nativ 65 und 31, WebAssembly 22 und 21 Schritte je ms
 - Gleichzeitige Abfragen aus mehreren Threads (`World`, `Shape` und `TriMesh` sind `Send` und `Sync`, das prüft der Test beim
   Übersetzen; Abfragen nehmen `&self`, der Zähler `cast_fallbacks` ist atomar).
 - Das Gefühl der Bewegung (die Vorgaben des Controllers): das prüft der Nutzer von Hand, wenn eine Demo die Figur steuert.
-- Der Controller: bewegte Plattformen (nicht gebaut), Figuren in großer Zahl gegeneinander (die Prüfsumme hat zwölf, die Messung
+- Der Controller: bewegte Plattformen in einem Spiel mit Netz (die Welt je Takt im Abgleich, [Bewegte Plattformen](#bewegte-plattformen)), Figuren in großer Zahl gegeneinander (die Prüfsumme hat zwölf, die Messung
   32, gezielte Tests von Begegnungen keine), Netze mit uneinheitlichem Umlaufsinn als Boden, Takte anders als 60 Hz (die
   Rechnung hängt nicht daran; geprüft ist nur 1/60 s), Figuren fern vom Ursprung (die Messung reicht bis 155 m).
 
 ## Was nicht gebaut ist
 
 - Was den Starrkörpern fehlt, steht unter [Grenzen der Starrkörper](#grenzen-der-starrkörper).
-- Am Controller: bewegte Plattformen (die Bewegung des Bodens überträgt er nicht; `ground_body` sagt, worauf die Figur steht),
-  eine Form ändern (`World` kann es nicht; eine geduckte Figur als Körper braucht `remove` und `add`), eine liegende oder
+- Am Controller (seit G7h Teil 2, Welle 4 trägt und schiebt ihn, was das Spiel mit `World::set_moving` bewegt, und
+  `World::set_shape` ändert Formen: [Bewegte Plattformen](#bewegte-plattformen)): die Kräfte einer `Simulation` auf
+  ihn und von ihm, eine liegende oder
   gedrehte Kapsel, Schwimmen, Leitern, Rutschen beim Ducken. In einer V-Rinne aus zwei zu steilen Flächen ruht die Figur,
   gilt aber nicht als am Boden (kein Sprung). Unter rund 0,33 m/s nimmt sie keine Stufe.
 - Drehende Casts (eine Form dreht sich während der Bewegung), Netz gegen Netz, ein Netz als Abfrageform, Höhenfelder,
@@ -495,9 +499,9 @@ ohne Casts bewegt, fangen dieselben Prüfungen.
   Andere Figuren kennt der Client nur interpoliert; was daraus folgt, ist ein Vorhersagefehler, kein Determinismusfehler.
   Der Server bewegt die Figuren in einer festen Reihenfolge (nach Id) und setzt nach jedem Schritt `set_iso` der Kapsel; die
   Reihenfolge bestimmt, wer bei einer Begegnung zuerst ausweicht.
-- **Eine geduckte Figur als Körper**: `World` kann die Form eines Körpers nicht ändern. Bis dahin bleibt die stehende Kapsel
-  (wie in Prüfsumme und Messung) oder die Figur wird neu hinzugefügt (neue Id). Für Treffer (G7h) sind ohnehin eigene
-  Trefferzonen besser als die Kapsel.
+- **Eine geduckte Figur als Körper**: seit G7h Teil 2, Welle 4 mit `World::set_shape` ein Körper, der nach jedem Schritt die
+  Kapsel des Zustands bekommt ([Formen ändern](#formen-ändern)); Spiel 1 hat je Figur zwei Kapseln in zwei Ebenen und
+  bleibt dabei. Für Treffer (G7h) sind ohnehin eigene Trefferzonen besser als die Kapsel.
 - **Kosten**: auf dem M2 178 Schritte je ms mit 32 Figuren auf 50 000 Dreiecken (rund 3 Casts je Schritt): der Server von
   Spiel 1 braucht für 32 Figuren bei 60 Hz rund 1 % eines Kerns, ein Client für zehn Takte Abgleich der eigenen Figur rund
   0,06 ms. Im Browser rund das Doppelte ([Messwerte](#messwerte)).
@@ -505,6 +509,107 @@ ohne Casts bewegt, fangen dieselben Prüfungen.
   `hit_ceiling`, `walls()` (Körper, Punkt, Normale, Dreieck; für Wandsprünge später).
 - **Eingabe**: `wish` aus dem Gierwinkel nur mit `physics::math::sincos` (oder `Quat::from_yaw_pitch`), nie mit `f64::sin` aus
   std.
+
+## Bewegte Plattformen
+
+G7h Teil 2, Welle 4 (2026-12-05), für Spiel 2 (eine Stadt mit Straßenbahn und Aufzügen); bis dahin offen in G7c. Spiel 1
+nimmt sie nicht: Seine Karten haben nichts, das fährt.
+
+```rust
+// in jedem Takt, vor den Schritten der Figuren: die Bahn fährt von ihrer Lage im letzten Takt zu der in diesem
+welt.set_moving(bahn, bahn_lage(takt - 1), bahn_lage(takt));
+let (neu, ereignisse) = figur.step(&zustand, &welt, &filter, &eingabe, 1.0 / 60.0);
+gier += ereignisse.turned;                  // eine Drehscheibe dreht die Figur mit, das Spiel ihre Ansicht
+if ereignisse.crushed { /* eingeklemmt: Schaden, die Bahn hält oder fährt zurück */ }
+```
+
+- **`World::set_moving(id, von, nach)`**: Der Körper fährt in diesem Takt von `von` nach `nach` (eine Plattform, ein
+  Aufzug, eine Bahn, eine Tür, die das Spiel Takt für Takt bewegt). Abfragen sehen ihn bei `nach`, `Body::moved_from()`
+  sagt `von`. Die Bewegung gilt, bis `set_iso`, `remove` oder `set_moving` mit `von == nach` sie beendet: Ein Spiel setzt
+  sie in jedem Takt, in dem der Körper fährt (eine Vorhersage, die einen Takt neu rechnet, setzt dessen `von` und `nach`
+  wieder).
+- **Tragen**: Stand die Figur, als der Takt begann, auf einem solchen Körper (der erste Kontakt eines Casts drei Häute nach
+  unten unter den Körpern, wie sie da waren: die stillen und die fahrenden bei `von`; Boden wie im Controller, auch die
+  Kante), trägt er sie: Ihre Füße gehen dorthin, wohin der Körper ihren Punkt bringt (`nach ∘ von⁻¹`), auch gedreht. Ihre
+  Geschwindigkeit ist relativ zu ihm und dreht sich mit. `StepEvents::carried_by`, `carried` (der Weg der Füße),
+  `turned`: die Drehung um die senkrechte Achse (Bogenmaß, von oben gegen den Uhrzeigersinn, wie eine Gier, die bei 0
+  nach −Z und bei π/2 nach −X blickt). Der Weg ist ein Cast, der den tragenden Körper auslässt: Er geht durch nichts
+  anderes, eine Decke hält die Figur auf.
+- **Schieben**: Jeder andere fahrende Körper, der die Figur auf seinem Weg trifft, schiebt sie vor sich her. Ein Cast der
+  Kapsel gegen den Körper bei `nach`, von dort aus, wo sie relativ zu ihm stand, als der Takt begann, rückwärts entlang
+  seiner Bewegung am Mittelpunkt der Kapsel, findet, wann er sie erreicht; die Figur geht den Rest dieses Wegs und eine
+  Haut weiter, so weit die anderen Körper sie lassen (`pushed`). Ein Cast und kein Test am Ende: Kein Körper geht durch eine
+  Figur, auch nicht mit 300 m/s (5 m je Takt) und 1 cm dünn. Ihre Geschwindigkeit ändert das Schieben nicht (wie Quakes
+  Mover).
+- **Abspringen behält die Geschwindigkeit der Plattform** (entschieden in dieser Welle, wie Unreals „Impart Base
+  Velocity“): Wer einen fahrenden Körper verlässt (Sprung, über die Kante, weggeschoben), hat danach seine Geschwindigkeit
+  auf ihm plus die des Körpers an seinen Füßen. Ein Sprung von einem steigenden Aufzug geht höher, ein Sprung in der
+  fahrenden Bahn landet dort auf ihr, wo er abging. Wer auf einem landet, dessen Geschwindigkeit wird relativ zu ihm (die
+  des Körpers geht ab), der Aufprall auch. Gegenweg (Quake 3): Die Geschwindigkeit bliebe die eigene, und wer in der
+  fahrenden Bahn springt, bliebe in der Luft hinter ihr zurück.
+- **Mitfahren in beide Richtungen**: Auch ein Aufzug, der schneller sinkt, als die Figur fällt, trägt sie. Eine Figur knapp
+  über einem Körper, der sich schneller von ihr entfernt, als sie fällt, bleibt in der Luft und landet später (ihre
+  Geschwindigkeit ist dann die der Welt: Nur wer auf einem Körper stand, hat eine Geschwindigkeit entlang seiner Fläche).
+- **Eingeklemmt** (`crushed`): Ein fahrender Körper trug oder schob die Figur in etwas, das sie aufhielt; die beiden
+  überlappen nun. Was dann geschieht, entscheidet das Spiel (Schaden, die Plattform hält oder fährt zurück); der nächste
+  Schritt drückt die Figur heraus, wo Platz ist.
+- **Der Zustand bleibt Lage, Geschwindigkeit und Ducken**: Ob die Geschwindigkeit relativ zu einem fahrenden Körper ist,
+  folgt aus der Lage (der Cast am Anfang). Der Netcode gleicht also nichts Neues ab. Ohne fahrende Körper (oder nur
+  solche, die der Filter nicht sieht) rechnet `step` Bit für Bit wie vorher: Prüfsumme des Controllers `13dd288c669c6eaa`
+  unverändert, und in der Gruppe `platform` ändert ein fahrender Körper 100 m weg keinen von 10 800 Schritten.
+- **Grenzen**: Eine Drehung je Takt geht am Mittelpunkt der Kapsel als gerade Strecke ein (der Fehler ist der Stich des
+  Bogens, r θ² / 8: bei 1 rad/s und 5 m Abstand 0,2 mm je Takt); eine aufrechte Kapsel auf einer kippenden Plattform
+  bleibt aufrecht. Gleiten und Landen sehen die Körper dort, wo sie am Ende des Takts sind: Wer auf eine waagrecht
+  fahrende Plattform fällt, landet wie schräg auf festem Boden zwischen 0 und einer Haut über ihr. `max_speed` gilt in der
+  Luft für die Geschwindigkeit in der Welt. Eine `Simulation` setzt ihre Körper mit `set_iso`: Auf ihren kinematischen
+  Körpern fährt der Controller nicht mit, außer das Spiel ruft `set_moving` auf der Welt, die es ihm gibt.
+- **Für den Netcode** (G7e, Spiel 2): Der Controller braucht je Takt die Lage jedes fahrenden Körpers am Anfang und am Ende
+  des Takts. `game::net` gibt `Movement::step` eine Welt für alle Takte eines Abgleichs; ein Spiel mit Plattformen braucht
+  dort die Welt je Takt (eine Änderung in `lib/game`, offen).
+
+### Formen ändern
+
+- **`World::set_shape(id, form)`** ändert die Form eines Körpers an Ort und Stelle: Id, Lage, Ebenen, `user` und eine
+  Bewegung dieses Takts bleiben. Ein Körper, der sich nie bewegt hat, behält seine genaue Box im Baum seiner Art (wechselt
+  er zwischen Netz und konvexer Form, wechselt er den Baum), ein bewegter wächst in seinem Baum, wenn die neue Form mehr
+  braucht.
+- **Wenn eine Form wächst**: Die Welt lehnt keine Form ab, wie `set_iso` keine Lage ablehnt. Wächst ein Körper in einen
+  anderen, überlappen die beiden, und die Abfragen behandeln das wie jede Überlappung: `overlap` und `contacts` melden sie
+  (mit der Tiefe), ein Cast von dort meldet einen Treffer bei 0 nur, wenn er tiefer hineinführt (weg und entlang ist frei),
+  ein `CharacterController` daneben wird beim nächsten Schritt herausgedrückt (`pushed_out`). Wer nur wachsen will, wo
+  Platz ist, fragt vorher `overlap` mit der neuen Form.
+- **Eine duckende Figur als ein Körper**: Der Controller steht nur auf, wo die stehende Kapsel Platz hat. Folgt ihr Körper
+  nach jedem Schritt mit `set_shape(id, figur.capsule(neu.crouched))` und `set_iso(id, figur.capsule_iso(&neu))`, steckt er
+  nie in etwas (Gruppe `shape`). Spiel 1 hat je Figur zwei Kapseln in zwei Ebenen (`crowd.rs`) und bleibt dabei: Eine
+  Kapsel weniger je Figur gäbe andere Ids, bei gleichem Abstand eine andere Reihenfolge und andere Prüfsummen.
+
+### Tests der Plattformen
+
+| Gruppe | Prüft | Ergebnis |
+| --- | --- | --- |
+| `platform` | Szenen mit genauen Erwartungen, die Referenzen im Test ausgeschrieben (die Lage der Plattform je Takt, die Drehung über Sinus und Kosinus, der freie Flug `y₀ + v t − g t² / 2`, die Abstände aus `refs.rs`): getragen von Plattformen, die entlang x, hinauf, hinunter (auch 30 m/s, schneller als ein Fall), schräg und mit 25 m/s fahren (die Füße bleiben auf der Plattform an ihrem Platz, 10⁻⁹ m, `carried` gleich dem Weg der Plattform) und von Drehscheiben mit 1, −2,5 und 6 rad/s (die Füße gedreht, 10⁻⁹ m, `turned` auf 10⁻¹² rad); über eine Plattform mit 10 m/s laufen wie auf festem Boden; Abspringen entlang x, von einem steigenden Aufzug und schräg (der Flug nach der Formel auf 10⁻⁹ m, die Landung auf der Plattform dort, wo der Sprung abging); über die Kante (die Geschwindigkeit danach die auf ihr plus die der Plattform); Landen auf einer fahrenden, einer steigenden und einer sinkenden Plattform (die Geschwindigkeit relativ, der Aufprall); Wände mit 1 bis 300 m/s, 1 m und 1 cm dick, schieben eine stehende Figur (nie in der Wand oder dahinter, danach eine Haut davor, auf 10⁻⁶ m); eine Wand gegen eine feste und ein Aufzug unter einer Decke klemmen ein (nie durch die feste Wand, die Decke); eine Figur fällt auf einen steigenden Aufzug, landet einmal und fährt mit; ein fahrender Körper 100 m weg ändert keinen Schritt (6 Karten, 6 Figuren, 300 Takte, Bit für Bit) | 33 Prüfungen, 0 falsch |
+| `platfuzz` | die zufälligen Karten von `charfuzz` (16), darin 3 bis 6 Körper aller Formen, die hin- und herfahren (bis 49 m/s) und sich drehen (bis 3 rad/s, auch um schräge Achsen), dazu 2 bis 3 Plattformen zum Stehen (Schieber, Aufzüge, Drehungen), sechs Figuren der sechs Arten mit zufälligen Eingaben, 600 Takte: nie in der Karte oder einem Körper (die fahrenden gegen die Referenz), nie durch einen fahrenden Körper (der Weg des Kapselmittelpunkts im Rahmen des Körpers, 64 Proben gegen die Referenz), nie im anderen Raum; eine eingeklemmte Figur darf im Körper stecken, bis sie wieder frei ist | 57 600 Schritte, 2207 getragen, 860 geschoben, 496 eingeklemmt, 0 falsch |
+| `shape` | 20 Welten mit Karte und 80 Körpern, je 12 Runden mit 30 zufälligen Änderungen (`set_shape` auch zwischen Netz und konvex und stark wachsend, `set_iso`, `set_moving`): die Bäume gültig, jede Abfrage (Strahl, alle Strahlen, Cast, Überlappung, Kontakte, nächster Punkt; 60 je Runde, mit zwei Filtern) Bit für Bit wie in einer neu gebauten Welt mit den neuen Formen; eine tote Id, der Baum eines stillen Körpers, der Netz wird und zurück; die Regeln beim Wachsen (Überlappung, die Tiefe gegen die Referenz, ein Cast nur tiefer, eine Figur daneben genau um Tiefe und Haut herausgedrückt); eine duckende Figur als ein Körper unter niedrigen Decken (8 Karten, 3 Figuren, 400 Takte): nie in etwas | 24 Prüfungen, 0 falsch |
+
+**Ein Bruch** (gebaut, gesehen, zurückgenommen): ohne das Schieben schlagen 8 der 33 Prüfungen von `platform` an (Wände mit
+60 und 300 m/s gehen durch die Figur, langsame drücken sie nur heraus statt zu schieben, an der festen Wand klemmt nichts)
+und 52 von `platfuzz`.
+
+**Prüfsumme** (`physicstest platforms checksum=`, die vierte Zeile von `--checksum`): ein Hof mit einem Aufzug, einer Bahn,
+die hin- und herfährt, einer Drehscheibe, einer Wand, die quer durchfährt, und einer Hülle, die sich um eine schräge Achse
+dreht; acht Figuren mit zufälligen Eingaben, 600 Takte (je Takt und Figur Lage, Geschwindigkeit, Boden, getragen, gedreht,
+geschoben, eingeklemmt und die übrigen Ereignisse); dann ein Körper, der 100-mal seine Form ändert, mit Strahlen und Casts:
+94 969 Werte.
+
+| Ziel | Build | Plattformen | die drei anderen |
+| --- | --- | --- | --- |
+| Windows x86-64 (Ryzen 5 3600), Rust 1.100 | Entwicklung | `9608532cd3913bf2` | unverändert `0c7267a7636aaf7b`, `13dd288c669c6eaa`, `aa7dc55444fa40ef` |
+| Linux x86-64, statisch ohne libc, in WSL Ubuntu 24.04 | Entwicklung | `9608532cd3913bf2` | unverändert |
+| WebAssembly in Node 22.17 (V8): einfach, SIMD, Threads | Entwicklung | `9608532cd3913bf2` (alle drei) | unverändert |
+| macOS ARM64 (Mac mini M2), Rust 1.98.1 | Entwicklung | `9608532cd3913bf2` | unverändert |
+
+`--check` mit den drei neuen Gruppen: 2 049 608 Prüfungen, bestanden unter Windows und Linux (WSL). Nicht gelaufen: der
+Android-Emulator (die Bibliothek baut für `aarch64-linux-android`, `cargo check`).
 
 ## Starrkörper
 
@@ -750,5 +855,5 @@ umsortiert. Offen sind die Kopien des Simplex in GJK (rund 6 %); GJK gehört auc
   verwirft (Plattformen, durch die man von unten springt), keine Kräfte je Punkt außer über `manifolds()`.
 - Nicht gebaut: mehrere Formen je Körper, dynamische Netze und konvexe Zerlegung, ein elliptischer Kegel und ein Gelenk mit
   sechs frei wählbaren Achsen, Zahnräder und Riemen, Fahrzeuge, weiche Körper und Stoff, Auftrieb, Threads (Inseln oder
-  Graphfärbung), SIMD. Der Character-Controller schiebt keine Körper (das Spiel gibt ihnen Impulse) und folgt keiner
-  bewegten Plattform.
+  Graphfärbung), SIMD. Der Character-Controller schiebt keine Körper (das Spiel gibt ihnen Impulse) und fährt auf den kinematischen
+  Körpern einer `Simulation` nur mit, wenn das Spiel sie mit `World::set_moving` meldet ([Bewegte Plattformen](#bewegte-plattformen)).
