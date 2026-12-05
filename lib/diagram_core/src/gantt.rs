@@ -1128,6 +1128,27 @@ fn label_formula(scale: Scale, band: u32, cid: u32) -> String {
     }
 }
 
+// the date picture of a tick that shows a month's name (None: the label is text)
+fn month_picture(scale: Scale, band: u32) -> Option<&'static str> {
+    match (scale, band) {
+        (Scale::Months, 1) => Some("{{MMM}}"),
+        (Scale::Months, _) => Some("{{MMMM yyyy}}"),
+        _ => None,
+    }
+}
+
+// a tick's text field (row 0) made a date field with picture `pic`: Visio formats the names of
+// months in its own language when it shows the field (a FORMAT() result is a text kept in the file,
+// in the language of whoever computed it last: measured in Visio 16, the timeline's ticks do the same)
+fn month_field(tx: &mut Transaction, s: ShapeRef, pic: &str) -> Result<(), EditError> {
+    let sheet = SheetRef::Shape(s);
+    let at = |cell| CellAddr::row(SecKey::one(crate::names::FIELD), RowKey::Index(0), cell);
+    tx.set_constant(sheet, &at(crate::names::VALUE), Value::Num(0.0), Some(Unit::Date))?;
+    tx.set_formula(sheet, &at(crate::names::VALUE), "DATETIME(User.JFD_TickDate)")?;
+    tx.set_string(sheet, &at(crate::names::FORMAT), pic)?;
+    tx.set_constant(sheet, &at(crate::names::TYPE), Value::Num(5.0), None)
+}
+
 /// the ticks of the scale laid out anew: the old ones deleted, one per period of the upper and the
 /// lower band (master TICK_MASTER; a document without it gets none), placed by their dates with
 /// formulas (they follow the chart's dates in Visio too) -> the new ticks
@@ -1160,6 +1181,9 @@ pub fn relayout_scale(tx: &mut Transaction, eng: &mut Engine, chart: ShapeRef) -
         set_num(tx, s, TICK_BAND, f64::from(band), None)?;
         set_num(tx, s, "JFD_TickShade", if band == 1 && scale == Scale::Days { 1.0 } else { 0.0 }, None)?;
         set_f(tx, s, "JFD_TickLabel", &label_formula(scale, band, cid))?;
+        if let Some(pic) = month_picture(scale, band) {
+            month_field(tx, s, pic)?;
+        }
         set_f(tx, s, "JFD_GE", &c("User.JFD_GE"))?;
         set_f(tx, s, "JFD_GK", &c("User.JFD_GK"))?;
         let top = if band == 0 { "0.5" } else { "1" };

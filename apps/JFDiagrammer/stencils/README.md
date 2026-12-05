@@ -855,6 +855,8 @@ Nichts ist aus Visios Schablonen übernommen. Die App liest die Zellen über `di
   (`count`/`nth` einer Woche aus K Tagen ab Tag F), ein eingetipptes Ende setzt die Dauer (`SETATREF`); ein
   Sammelvorgang nimmt MIN/MAX seiner Kinder. Verknüpfungen sind 1D-Shapes mit Formelweg, geklebt an die Punkte 1/2
   der Zeilen. Lose abgelegte Zeilen (Vorlage, Startdiagramm) werden Zeilen des Rahmens (`gantt::adopt`).
+  Monatsnamen der Skala stehen in einem Datumsfeld (Type 5, Bild `{{MMMM yyyy}}`): Visio formatiert ein Feld
+  in seiner Sprache, ein FORMAT()-Ergebnis bliebe der Text, den das Programm beim Speichern errechnet hat.
 - **Kalender:** Monat, mehrere Wochen, Woche, Tag, kleiner Monat, Jahr. Daten, Wochenende, heute und Feiertage
   (Ostern nach Meeus/Jones/Butcher in User-Zellen, Regeln je Land: DE, AT, CH, US, GB, FR, IT, ES) per Formel;
   Wochenbeginn und Land setzt die App aus der Sprache (`calendar::set_region`). Termine, mehrtägige Ereignisse und
