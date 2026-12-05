@@ -215,8 +215,8 @@ impl Text {
         if font == self.font { self.units_fx(u) } else { cvt(u as f32 * self.gc_scale(font, self.size).0 * 256.0) }
     }
 
-    /// ceil(ascender px) (px_up: a small unitsPerEm and a large size saturate units_fx at
-    /// i32::MAX, where + 255 in i32 overflowed; U25 review)
+    /// ceil(ascender px) (rounded in i64: at a small unitsPerEm and a large size units_fx can
+    /// be 2^31 - 128, where + 255 in i32 overflowed; U25 review)
     pub fn ascent(&self) -> i32 {
         px_up(self.units_fx(self.hdr(self.font).asc))
     }
