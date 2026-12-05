@@ -30,6 +30,28 @@ const HYPH: &str = "UTF-8\nLEFTHYPHENMIN 2\nRIGHTHYPHENMIN 2\n.ab1\n1ba\nb1c\n2c
 const WORDS: [&str; 14] = ["Haus", "Häuser", "Hasu", "Tür-Haus", "", "a", "Haustür", "unblauen", "fußball", "Ölkännchen", "ﬁsch", "123", "U.S.A.", "babies"];
 const AFF_TOKENS: [&[u8]; 16] = [b"SFX ", b"PFX ", b" Y ", b" N ", b" 0 ", b" . ", b"[^", b"]", b"\n", b"FLAG long\n", b"FLAG num\n", b"FLAG UTF-8\n", b"COMPOUNDRULE 9999\n", b"REP 99999999\n", b"/", b"\xff\xfe"];
 
+/// the fields of a line: (start, end) between blanks and slashes
+fn fields(l: &[u8]) -> Vec<(usize, usize)> {
+    let mut v = Vec::new();
+    let mut a = 0;
+    for (p, &c) in l.iter().enumerate() {
+        if c == b' ' || c == b'/' {
+            v.push((a, p));
+            a = p + 1;
+        }
+    }
+    v.push((a, l.len()));
+    v
+}
+
+/// field k of a line replaced; every separator stays as it was (a .dic word keeps the slash
+/// before its flags, so the flags reach FLAG long / num / UTF-8; review of U25e)
+fn replace_field(l: &[u8], k: usize, new: &[u8]) -> Vec<u8> {
+    let f = fields(l);
+    let (a, e) = f[k.min(f.len() - 1)];
+    [&l[..a], new, &l[e..]].concat()
+}
+
 /// one line-level change: a line removed, doubled, swapped with another, a field replaced
 fn line_mutate(r: &mut Rng, text: &mut Vec<u8>) {
     let mut lines: Vec<Vec<u8>> = text.split(|&c| c == b'\n').map(<[u8]>::to_vec).collect();
@@ -53,18 +75,9 @@ fn line_mutate(r: &mut Rng, text: &mut Vec<u8>) {
         }
         3 => {
             // a field (between blanks or a slash) replaced by a number, a flag or nothing
-            let l = &lines[i];
-            let fields: Vec<&[u8]> = l.split(|&c| c == b' ' || c == b'/').collect();
-            let k = r.below(fields.len().max(1));
+            let k = r.below(fields(&lines[i]).len());
             let new: &[u8] = *r.pick(&[&b"0"[..], b"-1", b"99999999999", b"", b".", b"[", b"Sx", b"\xc3\xa4", b"*", b"1,2,3"]);
-            let mut out = Vec::new();
-            for (n, f) in fields.iter().enumerate() {
-                if n > 0 {
-                    out.push(b' ');
-                }
-                out.extend_from_slice(if n == k { new } else { f });
-            }
-            lines[i] = out;
+            lines[i] = replace_field(&lines[i], k, new);
         }
         _ => {
             let d: &[u8] = *r.pick(&[&b"FLAG long"[..], b"FLAG num", b"COMPLEXPREFIXES", b"FULLSTRIP", b"IGNORE aeiou", b"COMPOUNDWORDMAX 1", b"MAXNGRAMSUGS 99999", b"NOSUGGEST !", b"LANG tr_TR", b"AF 2", b"AF Sx", b"AM 1", b"AM po:noun"]);
@@ -106,6 +119,16 @@ pub fn run() -> i32 {
     let before = fuzzkit::peak_mib();
     let scale = fuzzkit::scale();
     let mut fails = 0;
+    // a field replaced keeps the separators: the flags of a word change, the word keeps them
+    let kept = [
+        replace_field(b"Haus/SxCp", 1, b"Pv"),
+        replace_field(b"SFX Sx 0 en/Cp [^e]", 4, b"99999"),
+        replace_field(b"Haus/SxCp", 0, b""),
+    ];
+    let want: [&[u8]; 3] = [b"Haus/Pv", b"SFX Sx 0 en/99999 [^e]", b"/SxCp"];
+    let ok = kept.iter().zip(want).all(|(a, b)| a.as_slice() == b);
+    fails += !ok as i32;
+    plat::write_stdout(format!("{} fields: a field replaced keeps its separators: {:?}\n", if ok { "ok  " } else { "FAIL" }, kept.iter().map(|k| alloc::string::String::from_utf8_lossy(k)).collect::<Vec<_>>()).as_bytes());
     let mut pairs: Vec<(Vec<u8>, Vec<u8>)> = alloc::vec![
         (AFF_LONG.as_bytes().to_vec(), DIC_LONG.as_bytes().to_vec()),
         (AFF_NUM.as_bytes().to_vec(), DIC_NUM.as_bytes().to_vec()),

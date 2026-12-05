@@ -425,9 +425,6 @@ fn broken(t: &mut T, sc: &GScene, glb: &[u8], ext: &[u8], files: &[(String, Vec<
     t.ok(matches!(notes(&nopos), Ok((0, n)) if n > 0), &format!("a primitive without POSITION is left out with notes: {:?}", notes(&nopos)));
 }
 
-// ---------------------------------------------------------------- drawn
-
-/// the reference's sampling of a glTF sampler's codes
 // (U25e) changes that know the format: a number of the JSON set to a boundary value, a name of a
 // type or a key swapped for another, an array element doubled; in a .glb the JSON chunk changed so
 // and the chunks laid out again with their lengths right, or the binary chunk changed in place
@@ -435,6 +432,28 @@ const NUMBERS: [&str; 12] = ["-1", "0", "1", "3", "4294967295", "4294967296", "9
 const NAMES: [&str; 14] = ["\"VEC2\"", "\"VEC3\"", "\"MAT4\"", "\"SCALAR\"", "\"POSITION\"", "\"NORMAL\"", "\"TEXCOORD_0\"", "\"JOINTS_0\"", "\"BLEND\"", "\"MASK\"",
     "\"bufferView\"", "\"byteOffset\"", "\"children\"", "\"uri\""];
 
+/// which bytes of a JSON text belong to a string (its quotes too; escapes skipped)
+fn json_strings(j: &[u8]) -> Vec<bool> {
+    let mut m = vec![false; j.len()];
+    let mut i = 0;
+    while i < j.len() {
+        if j[i] == b'"' {
+            let a = i;
+            i += 1;
+            while i < j.len() && j[i] != b'"' {
+                i += if j[i] == b'\\' { 2 } else { 1 };
+            }
+            for x in &mut m[a..(i + 1).min(j.len())] {
+                *x = true;
+            }
+        }
+        i += 1;
+    }
+    m
+}
+
+// whole tokens of the JSON (the strings found from the text's start, an array element up to its
+// comma at its own depth), so most changes stay JSON and reach the loader's checks
 fn json_change(rng: &mut Rng, j: &mut Vec<u8>) {
     for _ in 0..1 + rng.below(3) {
         if j.is_empty() {
@@ -442,34 +461,51 @@ fn json_change(rng: &mut Rng, j: &mut Vec<u8>) {
         }
         let at = rng.below(j.len() as u32) as usize;
         let num = |c: u8| c.is_ascii_digit() || matches!(c, b'-' | b'.' | b'e' | b'E' | b'+');
+        let s = json_strings(j);
         match rng.below(3) {
             0 => {
-                // the number at or after `at`
-                let Some(s) = (at..j.len()).find(|&i| j[i].is_ascii_digit()) else { continue };
-                let mut a = s;
-                while a > 0 && num(j[a - 1]) {
+                // the number at or after `at` (not a digit inside a string)
+                let Some(d) = (at..j.len()).find(|&i| j[i].is_ascii_digit() && !s[i]) else { continue };
+                let mut a = d;
+                while a > 0 && num(j[a - 1]) && !s[a - 1] {
                     a -= 1;
                 }
-                let mut e = s;
-                while e < j.len() && num(j[e]) {
+                let mut e = d;
+                while e < j.len() && num(j[e]) && !s[e] {
                     e += 1;
                 }
                 let v = NUMBERS[rng.below(NUMBERS.len() as u32) as usize];
                 j.splice(a..e, v.bytes());
             }
             1 => {
-                // the string at or after `at`
-                let Some(a) = (at..j.len()).find(|&i| j[i] == b'"') else { continue };
-                let Some(e) = (a + 1..j.len()).find(|&i| j[i] == b'"') else { continue };
+                // the string that starts at or after `at`
+                let Some(a) = (at..j.len()).find(|&i| s[i] && (i == 0 || !s[i - 1])) else { continue };
+                let e = (a + 1..j.len()).find(|&i| !s[i]).unwrap_or(j.len());
                 let v = NAMES[rng.below(NAMES.len() as u32) as usize];
-                j.splice(a..=e, v.bytes());
+                j.splice(a..e, v.bytes());
             }
             _ => {
-                // an array element (up to its comma) doubled
-                let Some(a) = (at..j.len()).find(|&i| j[i] == b'[') else { continue };
-                let Some(e) = (a + 1..j.len()).find(|&i| j[i] == b',' || j[i] == b']') else { continue };
+                // the first element of the array that opens at or after `at`, doubled
+                let Some(a) = (at..j.len()).find(|&i| j[i] == b'[' && !s[i]) else { continue };
+                let mut depth = 0u32;
+                let mut end = None;
+                for i in a + 1..j.len() {
+                    if s[i] {
+                        continue;
+                    }
+                    match j[i] {
+                        b'[' | b'{' => depth += 1,
+                        b']' | b'}' if depth > 0 => depth -= 1,
+                        b']' | b'}' | b',' if depth == 0 => {
+                            end = Some(i);
+                            break;
+                        }
+                        _ => {}
+                    }
+                }
+                let Some(e) = end else { continue };
                 let el: Vec<u8> = j[a + 1..e].to_vec();
-                if !el.is_empty() {
+                if el.iter().any(|c| !c.is_ascii_whitespace()) {
                     let mut ins = el;
                     ins.push(b',');
                     j.splice(a + 1..a + 1, ins);
@@ -493,6 +529,8 @@ fn json_mutated(t: &mut T, glb: &[u8], ext: &[u8], files: &[(String, Vec<u8>)]) 
     };
     let mut rng = Rng(0x25E);
     let (mut ok, mut worst, mut all) = (0u32, 0u64, 0u64);
+    // the JSON changes that are still JSON: they reach the loader's own checks
+    let (mut changed, mut past_json) = (0u32, 0u32);
     let rounds = 3000u32;
     for k in 0..rounds {
         let file = match k % 3 {
@@ -518,14 +556,25 @@ fn json_mutated(t: &mut T, glb: &[u8], ext: &[u8], files: &[(String, Vec<u8>)]) 
             }
         };
         let t0 = plat::time_us();
-        ok += load(&file, files, &lim).is_ok() as u32;
+        let r = load(&file, files, &lim);
         let us = plat::time_us() - t0;
+        ok += r.is_ok() as u32;
+        if k % 3 != 2 {
+            changed += 1;
+            past_json += !matches!(&r, Err(e) if kind(e) == Kind::Json) as u32;
+        }
         all += us;
         worst = worst.max(us);
     }
     t.ok(worst < 1_000_000, &format!("{rounds} files changed knowing the format (numbers, names and arrays of the JSON; the .glb laid out again; its binary chunk): {ok} load, the slowest {} ms, all {} ms", worst / 1000, all / 1000));
+    // the JSON changes must stay JSON, or they only test the JSON parser's errors (whole tokens: 98 %;
+    // a string taken from its closing quote and half an array element left 68 %)
+    t.ok(past_json * 10 >= changed * 9, &format!("{past_json} of {changed} JSON changes still JSON (at least 90 %)"));
 }
 
+// ---------------------------------------------------------------- drawn
+
+/// the reference's sampling of a glTF sampler's codes
 fn ref_sampler(s: [u32; 4]) -> RefSampling {
     let w = |c: u32| match c { 33071 => RWrap::Clamp, 33648 => RWrap::Mirror, _ => RWrap::Repeat };
     let (min_nearest, mip) = match s[1] {
