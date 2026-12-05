@@ -7,7 +7,8 @@
 //                        state.check(room) before every write of the store
 //   acquire(state, room, times) -> StoreLock   InUse while another holder is fresh
 //   LockTimes            stale_s (30 min), refresh_ms (5 min), check_ms (10 min),
-//                        lost_ms (25 min)
+//                        lost_ms (25 min); valid(): 0 < refresh_ms < lost_ms, check_ms <=
+//                        lost_ms < stale_s (acquire refuses others)
 //   Stamp, Clock         the holder's time (LockState::with_clock: another clock, for tests)
 //
 // Taking it: list the lock objects -- one of another holder that is fresh (written less than
@@ -27,7 +28,9 @@
 // out a stale one.
 //
 // Losing it: the holder finds its lock object gone when it refreshes (removed by hand, or by a
-// holder that found it stale) or another holder's fresh one beside it, or no refresh succeeded
+// holder that found it stale) or stale itself by the server's clock (somebody may have found it
+// so and taken over; a newcomer's object beside it is no sign of that -- one that gives up
+// writes its own before it sees ours), or no refresh succeeded
 // for lost_ms (the process slept, the network was gone) -- lost_ms is shorter than stale_s, so
 // it gives up before anyone else may take over.  A refresh looks at the time again after its
 // listing and after its write: one that ends after lost_ms counts for nothing (somebody may have
@@ -76,6 +79,15 @@ pub struct LockTimes {
     pub check_ms: u32,
     /// no refresh for this long (shorter than stale_s): the lock is lost
     pub lost_ms: u32,
+}
+
+impl LockTimes {
+    /// Whether the lock is safe with these times: refreshed (refresh_ms > 0) before it is lost,
+    /// a write checks before it could be lost (check_ms <= lost_ms), and the holder gives up
+    /// before anyone may take it for stale (lost_ms < stale_s).
+    pub fn valid(&self) -> bool {
+        self.refresh_ms > 0 && self.refresh_ms < self.lost_ms && self.check_ms <= self.lost_ms && i64::from(self.lost_ms) < self.stale_s.saturating_mul(1000)
+    }
 }
 
 impl Default for LockTimes {
@@ -216,8 +228,10 @@ impl LockState {
         if (self.clock)().since(last_ok) >= lost_us || !locks.iter().any(|(n, _)| *n == name) {
             return Err(self.set_lost(room));
         }
-        // another holder's fresh lock object: it found ours stale and took the repository
-        if locks.iter().any(|(n, t)| *n != name && fresh(*t, now, &times)) {
+        // ours stale by the server's clock: somebody may have found it so and taken the
+        // repository (another's fresh object beside it is no sign: a newcomer that gives up
+        // writes its own before it sees ours)
+        if locks.iter().any(|(n, t)| *n == name && !fresh(*t, now, &times)) {
             return Err(self.set_lost(room));
         }
         room.write(&name, &body)?;
@@ -283,6 +297,9 @@ fn lock_body() -> Vec<u8> {
 /// another holder is fresh or took it at the same moment.  `state` is the store's, which
 /// checks it before each write; a second acquire while it is held is InUse.
 pub fn acquire(state: &Arc<LockState>, room: Arc<dyn LockRoom>, times: LockTimes) -> CasResult<StoreLock> {
+    if !times.valid() {
+        return Err(CasError::Io(alloc::format!("lock times that are not safe: {:?} (0 < refresh_ms < lost_ms, check_ms <= lost_ms < stale_s)", times)));
+    }
     if state.st.lock().held.is_some() {
         return Err(CasError::InUse);
     }
@@ -293,7 +310,12 @@ pub fn acquire(state: &Arc<LockState>, room: Arc<dyn LockRoom>, times: LockTimes
     let name = crypto::hex(&plat::random_bytes::<16>());
     let body = lock_body();
     let started = (state.clock)();
-    room.write(&name, &body)?;
+    // (a write that failed may still have reached the server -- an answer lost, then a try
+    // that failed: no object of nobody's may keep the repository locked for stale_s)
+    if let Err(e) = room.write(&name, &body) {
+        let _ = room.remove(&name);
+        return Err(e);
+    }
     let (locks, now) = match room.locks() {
         Ok(l) => l,
         Err(e) => {
@@ -323,7 +345,8 @@ pub fn acquire(state: &Arc<LockState>, room: Arc<dyn LockRoom>, times: LockTimes
         *st = St { held: Some(name.clone()), lost: false, last_ok: started, stop: false, times, body };
     }
     let (s, r) = (state.clone(), room.clone());
-    let Some(thread) = plat::thread_spawn(64 * 1024, Box::new(move || refresher(&s, &*r))) else {
+    // (a refresh is a whole request: HTTP, TLS, XML -- the stack netio's own such threads get)
+    let Some(thread) = plat::thread_spawn(256 * 1024, Box::new(move || refresher(&s, &*r))) else {
         // without the thread the lock would go stale while the guard lives: not taken
         {
             let mut st = state.st.lock();

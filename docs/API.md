@@ -58081,7 +58081,10 @@ GET, HEAD, PUT of the same bytes, DELETE).
 **`impl Config`**
 
 - **`fn aws(region: &str, bucket: &str, credentials: Credentials) -> Option<Config>`**
-  a bucket of Amazon S3 in a region (None: a region that is no host name)
+  A bucket of Amazon S3 in a region.  None for a region that is not lower-case letters,
+  digits and '-' or a bucket name outside S3's rules (3 to 63 lower-case letters, digits,
+  '.' and '-'): both go into the host name, and anything else could send the signed
+  requests elsewhere.
 - **`fn path_style(endpoint: Url, region: &str, bucket: &str, credentials: Credentials) -> Config`**
   a bucket addressed as ENDPOINT/BUCKET/KEY (MinIO, Ceph, Garage, local test servers)
 
@@ -58603,7 +58606,8 @@ lock objects, written and listed, safe on S3's consistency model
                        state.check(room) before every write of the store
   acquire(state, room, times) -> StoreLock   InUse while another holder is fresh
   LockTimes            stale_s (30 min), refresh_ms (5 min), check_ms (10 min),
-                       lost_ms (25 min)
+                       lost_ms (25 min); valid(): 0 < refresh_ms < lost_ms, check_ms <=
+                       lost_ms < stale_s (acquire refuses others)
   Stamp, Clock         the holder's time (LockState::with_clock: another clock, for tests)
 
 Taking it: list the lock objects -- one of another holder that is fresh (written less than
@@ -58623,7 +58627,9 @@ against the server's: a machine whose clock is wrong neither takes a fresh lock 
 out a stale one.
 
 Losing it: the holder finds its lock object gone when it refreshes (removed by hand, or by a
-holder that found it stale) or another holder's fresh one beside it, or no refresh succeeded
+holder that found it stale) or stale itself by the server's clock (somebody may have found it
+so and taken over; a newcomer's object beside it is no sign of that -- one that gives up
+writes its own before it sees ours), or no refresh succeeded
 for lost_ms (the process slept, the network was gone) -- lost_ms is shorter than stale_s, so
 it gives up before anyone else may take over.  A refresh looks at the time again after its
 listing and after its write: one that ends after lost_ms counts for nothing (somebody may have
@@ -58656,6 +58662,13 @@ exclusive (true; room for shared locks of several writers later).
   - `refresh_ms: u32` -- the holder writes its lock object again this often
   - `check_ms: u32` -- a write of the store after this long without a refresh refreshes first
   - `lost_ms: u32` -- no refresh for this long (shorter than stale_s): the lock is lost
+
+**`impl LockTimes`**
+
+- **`fn valid(&self) -> bool`**
+  Whether the lock is safe with these times: refreshed (refresh_ms > 0) before it is lost,
+  a write checks before it could be lost (check_ms &lt;= lost_ms), and the holder gives up
+  before anyone may take it for stale (lost_ms &lt; stale_s).
 
 - **`struct Stamp`**
   A moment on two clocks: the monotonic one (never goes back, but stands still while the

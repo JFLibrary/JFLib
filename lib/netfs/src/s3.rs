@@ -63,8 +63,15 @@ pub struct Config {
 }
 
 impl Config {
-    /// a bucket of Amazon S3 in a region (None: a region that is no host name)
+    /// A bucket of Amazon S3 in a region.  None for a region that is not lower-case letters,
+    /// digits and '-' or a bucket name outside S3's rules (3 to 63 lower-case letters, digits,
+    /// '.' and '-'): both go into the host name, and anything else could send the signed
+    /// requests elsewhere.
     pub fn aws(region: &str, bucket: &str, credentials: Credentials) -> Option<Config> {
+        let label = |s: &str, dot: bool| s.bytes().all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-' || (dot && b == b'.'));
+        if region.is_empty() || !label(region, false) || !(3..=63).contains(&bucket.len()) || !label(bucket, true) {
+            return None;
+        }
         let endpoint = Url::parse(&format!("https://s3.{}.amazonaws.com/", region))?;
         // a bucket name with a dot does not match the wildcard certificate as a host name
         Some(Config { endpoint, region: String::from(region), bucket: String::from(bucket), path_style: bucket.contains('.'), credentials })
