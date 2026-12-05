@@ -12,6 +12,7 @@
 // The group cookie checks netpkt::cookie (cookiet.rs), the group tlscore netpkt::tls and netpkt::x509
 // against netio::tls (tlscoret.rs).
 // The group pattern checks base::pattern: wildcards and regular expressions (patternt.rs).
+// The group ini fuzzes base::ini and base::settings with a fixed seed (inifuzz.rs, U25).
 // JFScript's checks (script, its VM, standard library, language services, modules) are its program
 // scripttest (https://github.com/JFLibrary/JFScript).
 // Console program; exit code 1 when a check fails.
@@ -48,6 +49,7 @@ mod httpclientt;
 mod charsett;
 mod jmapt;
 mod xmlt;
+mod inifuzz;
 mod lz;
 mod lzs;
 mod metricst;
@@ -201,6 +203,7 @@ fn run() -> i32 {
         ("jmap", Some(jmapt::run)),
         ("charsets", Some(charsett::run)),
         ("xml", Some(xmlt::run)),
+        ("ini", Some(inifuzz::run)),
         ("dhcp", Some(dhcpt::run)),
         ("dnsmsg", Some(dnsmsgt::run)),
         ("dnsres", Some(dnsrt::run)),
