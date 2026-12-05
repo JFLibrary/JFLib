@@ -7,11 +7,11 @@ name.en: Pressure source
 name.es: Fuente de presión
 name.it: Fonte di pressione
 name.fr: Source de pression
-prompt.de: Druckquelle nach ISO 1219-1: Kreis mit Energiedreieck, hohl für Druckluft, voll für Hydraulik (Kontextmenü); der Anschluss oben. Varianten im Kontextmenü.
-prompt.en: Pressure source to ISO 1219-1: circle with the energy triangle, hollow for compressed air, solid for hydraulics (context menu); the port at the top. Variants in the context menu.
-prompt.es: Fuente de presión según ISO 1219-1: círculo con el triángulo de energía, hueco para aire comprimido, lleno para hidráulica (menú contextual); la conexión arriba. Variantes en el menú contextual.
-prompt.it: Fonte di pressione secondo ISO 1219-1: cerchio con il triangolo dell'energia, vuoto per aria compressa, pieno per oleodinamica (menu contestuale); la connessione in alto. Varianti nel menu contestuale.
-prompt.fr: Source de pression selon l'ISO 1219-1 : cercle avec le triangle d'énergie, creux pour l'air comprimé, plein pour l'hydraulique (menu contextuel) ; l'orifice en haut. Variantes dans le menu contextuel.
+prompt.de: Druckquelle nach ISO 1219-1: Kreis mit Energiedreieck, hohl für Druckluft, voll für Hydraulik; der Anschluss oben. Varianten im Kontextmenü.
+prompt.en: Pressure source to ISO 1219-1: circle with the energy triangle, hollow for compressed air, solid for hydraulics; the port at the top. Variants in the context menu.
+prompt.es: Fuente de presión según ISO 1219-1: círculo con el triángulo de energía, hueco para aire comprimido, lleno para hidráulica; la conexión arriba. Variantes en el menú contextual.
+prompt.it: Fonte di pressione secondo ISO 1219-1: cerchio con il triangolo dell'energia, vuoto per aria compressa, pieno per oleodinamica; la connessione in alto. Varianti nel menu contestuale.
+prompt.fr: Source de pression selon l'ISO 1219-1 : cercle avec le triangle d'énergie, creux pour l'air comprimé, plein pour l'hydraulique ; l'orifice en haut. Variantes dans le menu contextuel.
 keywords.de: Druckquelle, Druckluftquelle, Energiequelle, Druckluftversorgung, Hydraulikquelle, ISO 1219
 keywords.en: pressure source, compressed air supply, energy source, air supply, hydraulic source, ISO 1219
 keywords.es: fuente de presión, alimentación de aire comprimido, fuente de energía, ISO 1219

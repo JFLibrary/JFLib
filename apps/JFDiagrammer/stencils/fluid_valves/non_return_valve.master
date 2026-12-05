@@ -1,5 +1,5 @@
 # Erzeugt von stencils/make_mech.py (JD41) -- nicht von Hand ändern.
-# Rückschlagventil (ISO 1219-1): Sitz als 90°-Winkel, Kugel 4,4 mm; federbelastet im Kontextmenü.
+# Rückschlagventil (ISO 1219-1): Sitz als 90°-Winkel, Kugel 4,4 mm.
 # Visio: Rückschlag.
 master: Non-return valve
 name.de: Rückschlagventil

@@ -8,11 +8,11 @@ name.en: 5/2-way valve
 name.es: Válvula 5/2 vías
 name.it: Valvola 5/2 vie
 name.fr: Distributeur 5/2
-prompt.de: 5/2-Wegeventil nach ISO 1219-1: fünf Anschlüsse, zwei Schaltstellungen, etwa für doppelt wirkende Zylinder; Betätigungen im Kontextmenü. Varianten im Kontextmenü.
-prompt.en: 5/2-way directional valve to ISO 1219-1: five ports, two positions, e.g. for double-acting cylinders; actuators in the context menu. Variants in the context menu.
-prompt.es: Válvula distribuidora 5/2 según ISO 1219-1: cinco conexiones, dos posiciones, p. ej. para cilindros de doble efecto; accionamientos en el menú contextual. Variantes en el menú contextual.
-prompt.it: Valvola distributrice 5/2 secondo ISO 1219-1: cinque connessioni, due posizioni, ad es. per cilindri a doppio effetto; comandi nel menu contestuale. Varianti nel menu contestuale.
-prompt.fr: Distributeur 5/2 selon l'ISO 1219-1 : cinq orifices, deux positions, par ex. pour vérins double effet ; commandes dans le menu contextuel. Variantes dans le menu contextuel.
+prompt.de: 5/2-Wegeventil nach ISO 1219-1: fünf Anschlüsse, zwei Schaltstellungen, etwa für doppelt wirkende Zylinder. Varianten im Kontextmenü.
+prompt.en: 5/2-way directional valve to ISO 1219-1: five ports, two positions, e.g. for double-acting cylinders. Variants in the context menu.
+prompt.es: Válvula distribuidora 5/2 según ISO 1219-1: cinco conexiones, dos posiciones, p. ej. para cilindros de doble efecto. Variantes en el menú contextual.
+prompt.it: Valvola distributrice 5/2 secondo ISO 1219-1: cinque connessioni, due posizioni, ad es. per cilindri a doppio effetto. Varianti nel menu contestuale.
+prompt.fr: Distributeur 5/2 selon l'ISO 1219-1 : cinq orifices, deux positions, par ex. pour vérins double effet . Variantes dans le menu contextuel.
 keywords.de: 5/2-Wegeventil, Wegeventil, Magnetventil, Impulsventil, Ventil, Pneumatik, ISO 1219
 keywords.en: 5/2-way valve, directional control valve, solenoid valve, valve, pneumatics, ISO 1219
 keywords.es: válvula 5/2, válvula distribuidora, electroválvula, válvula, neumática, ISO 1219

@@ -8,11 +8,11 @@ name.en: 3/2-way valve
 name.es: Válvula 3/2 vías
 name.it: Valvola 3/2 vie
 name.fr: Distributeur 3/2
-prompt.de: 3/2-Wegeventil nach ISO 1219-1: drei Anschlüsse, zwei Schaltstellungen; Ruhestellung und Betätigungen wählen Sie im Kontextmenü. Varianten im Kontextmenü.
-prompt.en: 3/2-way directional valve to ISO 1219-1: three ports, two positions; the normal position and the actuators are chosen in the context menu. Variants in the context menu.
-prompt.es: Válvula distribuidora 3/2 según ISO 1219-1: tres conexiones, dos posiciones; la posición de reposo y los accionamientos se eligen en el menú contextual. Variantes en el menú contextual.
-prompt.it: Valvola distributrice 3/2 secondo ISO 1219-1: tre connessioni, due posizioni; posizione di riposo e comandi si scelgono nel menu contestuale. Varianti nel menu contestuale.
-prompt.fr: Distributeur 3/2 selon l'ISO 1219-1 : trois orifices, deux positions ; la position de repos et les commandes se choisissent dans le menu contextuel. Variantes dans le menu contextuel.
+prompt.de: 3/2-Wegeventil nach ISO 1219-1: drei Anschlüsse, zwei Schaltstellungen. Varianten im Kontextmenü.
+prompt.en: 3/2-way directional valve to ISO 1219-1: three ports, two positions. Variants in the context menu.
+prompt.es: Válvula distribuidora 3/2 según ISO 1219-1: tres conexiones, dos posiciones. Variantes en el menú contextual.
+prompt.it: Valvola distributrice 3/2 secondo ISO 1219-1: tre connessioni, due posizioni. Varianti nel menu contestuale.
+prompt.fr: Distributeur 3/2 selon l'ISO 1219-1 : trois orifices, deux positions . Variantes dans le menu contextuel.
 keywords.de: 3/2-Wegeventil, Wegeventil, Ventil, Schaltventil, Pneumatik, Hydraulik, ISO 1219
 keywords.en: 3/2-way valve, directional control valve, valve, pneumatics, hydraulics, ISO 1219
 keywords.es: válvula 3/2, válvula distribuidora, válvula, neumática, hidráulica, ISO 1219

@@ -8,11 +8,11 @@ name.en: Double-acting cylinder
 name.es: Cilindro de doble efecto
 name.it: Cilindro a doppio effetto
 name.fr: Vérin double effet
-prompt.de: Doppelt wirkender Zylinder nach ISO 1219-1: Anschlüsse A und B unten; Endlagendämpfung und Magnetkolben wählen Sie im Kontextmenü. Varianten im Kontextmenü.
-prompt.en: Double-acting cylinder to ISO 1219-1: ports A and B at the bottom; cushioning and magnetic piston are chosen in the context menu. Variants in the context menu.
-prompt.es: Cilindro de doble efecto según ISO 1219-1: conexiones A y B abajo; la amortiguación y el émbolo magnético se eligen en el menú contextual. Variantes en el menú contextual.
-prompt.it: Cilindro a doppio effetto secondo ISO 1219-1: connessioni A e B in basso; ammortizzamento e pistone magnetico si scelgono nel menu contestuale. Varianti nel menu contestuale.
-prompt.fr: Vérin double effet selon l'ISO 1219-1 : orifices A et B en bas ; l'amortissement et le piston magnétique se choisissent dans le menu contextuel. Variantes dans le menu contextuel.
+prompt.de: Doppelt wirkender Zylinder nach ISO 1219-1: Anschlüsse A und B unten. Varianten im Kontextmenü.
+prompt.en: Double-acting cylinder to ISO 1219-1: ports A and B at the bottom. Variants in the context menu.
+prompt.es: Cilindro de doble efecto según ISO 1219-1: conexiones A y B abajo. Variantes en el menú contextual.
+prompt.it: Cilindro a doppio effetto secondo ISO 1219-1: connessioni A e B in basso. Varianti nel menu contestuale.
+prompt.fr: Vérin double effet selon l'ISO 1219-1 : orifices A et B en bas . Variantes dans le menu contextuel.
 keywords.de: Zylinder, doppelt wirkend, Pneumatikzylinder, Hydraulikzylinder, Kolben, Kolbenstange, Antrieb, ISO 1219
 keywords.en: cylinder, double-acting, pneumatic cylinder, hydraulic cylinder, piston, rod, actuator, ISO 1219
 keywords.es: cilindro, doble efecto, cilindro neumático, cilindro hidráulico, émbolo, vástago, ISO 1219

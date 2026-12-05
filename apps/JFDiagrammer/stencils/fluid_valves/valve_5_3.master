@@ -7,11 +7,11 @@ name.en: 5/3-way valve
 name.es: Válvula 5/3 vías
 name.it: Valvola 5/3 vie
 name.fr: Distributeur 5/3
-prompt.de: 5/3-Wegeventil nach ISO 1219-1: fünf Anschlüsse, drei Schaltstellungen; Mittelstellung und Betätigungen wählen Sie im Kontextmenü. Varianten im Kontextmenü.
-prompt.en: 5/3-way directional valve to ISO 1219-1: five ports, three positions; the centre position and the actuators are chosen in the context menu. Variants in the context menu.
-prompt.es: Válvula distribuidora 5/3 según ISO 1219-1: cinco conexiones, tres posiciones; la posición central y los accionamientos se eligen en el menú contextual. Variantes en el menú contextual.
-prompt.it: Valvola distributrice 5/3 secondo ISO 1219-1: cinque connessioni, tre posizioni; posizione centrale e comandi si scelgono nel menu contestuale. Varianti nel menu contestuale.
-prompt.fr: Distributeur 5/3 selon l'ISO 1219-1 : cinq orifices, trois positions ; la position centrale et les commandes se choisissent dans le menu contextuel. Variantes dans le menu contextuel.
+prompt.de: 5/3-Wegeventil nach ISO 1219-1: fünf Anschlüsse, drei Schaltstellungen. Varianten im Kontextmenü.
+prompt.en: 5/3-way directional valve to ISO 1219-1: five ports, three positions. Variants in the context menu.
+prompt.es: Válvula distribuidora 5/3 según ISO 1219-1: cinco conexiones, tres posiciones. Variantes en el menú contextual.
+prompt.it: Valvola distributrice 5/3 secondo ISO 1219-1: cinque connessioni, tre posizioni. Varianti nel menu contestuale.
+prompt.fr: Distributeur 5/3 selon l'ISO 1219-1 : cinq orifices, trois positions . Variantes dans le menu contextuel.
 keywords.de: 5/3-Wegeventil, Wegeventil, Mittelstellung, Ventil, Pneumatik, ISO 1219
 keywords.en: 5/3-way valve, directional control valve, centre position, valve, pneumatics, ISO 1219
 keywords.es: válvula 5/3, válvula distribuidora, posición central, válvula, neumática, ISO 1219

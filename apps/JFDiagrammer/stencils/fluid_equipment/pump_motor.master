@@ -8,11 +8,11 @@ name.en: Pump or motor
 name.es: Bomba o motor
 name.it: Pompa o motore
 name.fr: Pompe ou moteur
-prompt.de: Pumpe oder Motor nach ISO 1219-1 mit Antriebswelle: Art, Medium, Verstellbarkeit und Stromrichtungen im Kontextmenü. Varianten im Kontextmenü.
-prompt.en: Pump or motor to ISO 1219-1 with drive shaft: kind, medium, variable displacement and flow directions in the context menu. Variants in the context menu.
-prompt.es: Bomba o motor según ISO 1219-1 con eje: tipo, fluido, cilindrada variable y sentidos de flujo en el menú contextual. Variantes en el menú contextual.
-prompt.it: Pompa o motore secondo ISO 1219-1 con albero: tipo, fluido, cilindrata variabile e direzioni di flusso nel menu contestuale. Varianti nel menu contestuale.
-prompt.fr: Pompe ou moteur selon l'ISO 1219-1 avec arbre : type, fluide, cylindrée variable et sens de débit dans le menu contextuel. Variantes dans le menu contextuel.
+prompt.de: Pumpe oder Motor nach ISO 1219-1 mit Antriebswelle. Varianten im Kontextmenü.
+prompt.en: Pump or motor to ISO 1219-1 with drive shaft. Variants in the context menu.
+prompt.es: Bomba o motor según ISO 1219-1 con eje. Variantes en el menú contextual.
+prompt.it: Pompa o motore secondo ISO 1219-1 con albero. Varianti nel menu contestuale.
+prompt.fr: Pompe ou moteur selon l'ISO 1219-1 avec arbre . Variantes dans le menu contextuel.
 keywords.de: Pumpe, Hydropumpe, Motor, Hydromotor, Druckluftmotor, Verdichter, Konstantpumpe, Verstellpumpe, ISO 1219
 keywords.en: pump, hydraulic pump, motor, hydraulic motor, air motor, compressor, fixed pump, variable pump, ISO 1219
 keywords.es: bomba, bomba hidráulica, motor, motor hidráulico, motor neumático, compresor, ISO 1219

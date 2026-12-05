@@ -4,8 +4,7 @@
 #
 # Directional control valves: 20 mm squares, the ports on the rest position (2 positions: the right
 # square, the spring's side; 3 positions: the middle one), numbered after ISO 5599-3 (1 supply, 2 and
-# 4 working ports, 3 and 5 exhausts, 12 and 14 pilot ports); actuators of both ends, the rest
-# position (normally closed or open) and the centre position in the context menu.  Connection points
+# 4 working ports, 3 and 5 exhausts, 12 and 14 pilot ports).  Connection points
 # in the order of the port numbers, then the pilot ports left and right.
 #
 # Non-return, throttle and other inline valves sit in a line (kind "inline"): point 1 inlet (left),
@@ -55,11 +54,11 @@ NC_32 = ([("a", B(5), U(5)), ("x", B(15))], [("a", U(5), B(15)), ("x", B(5))])
 add(valve(
     "3/2-way valve", "valve_3_2",
     T("3/2-Wegeventil", "3/2-way valve", "Válvula 3/2 vías", "Valvola 3/2 vie", "Distributeur 3/2"),
-    T("3/2-Wegeventil nach ISO 1219-1: drei Anschlüsse, zwei Schaltstellungen; Ruhestellung und Betätigungen wählen Sie im Kontextmenü.",
-      "3/2-way directional valve to ISO 1219-1: three ports, two positions; the normal position and the actuators are chosen in the context menu.",
-      "Válvula distribuidora 3/2 según ISO 1219-1: tres conexiones, dos posiciones; la posición de reposo y los accionamientos se eligen en el menú contextual.",
-      "Valvola distributrice 3/2 secondo ISO 1219-1: tre connessioni, due posizioni; posizione di riposo e comandi si scelgono nel menu contestuale.",
-      "Distributeur 3/2 selon l'ISO 1219-1 : trois orifices, deux positions ; la position de repos et les commandes se choisissent dans le menu contextuel."),
+    T("3/2-Wegeventil nach ISO 1219-1: drei Anschlüsse, zwei Schaltstellungen.",
+      "3/2-way directional valve to ISO 1219-1: three ports, two positions.",
+      "Válvula distribuidora 3/2 según ISO 1219-1: tres conexiones, dos posiciones.",
+      "Valvola distributrice 3/2 secondo ISO 1219-1: tre connessioni, due posizioni.",
+      "Distributeur 3/2 selon l'ISO 1219-1 : trois orifices, deux positions ."),
     T("3/2-Wegeventil, Wegeventil, Ventil, Schaltventil, Pneumatik, Hydraulik, ISO 1219",
       "3/2-way valve, directional control valve, valve, pneumatics, hydraulics, ISO 1219",
       "válvula 3/2, válvula distribuidora, válvula, neumática, hidráulica, ISO 1219",
@@ -76,11 +75,11 @@ add(valve(
 add(valve(
     "5/2-way valve", "valve_5_2",
     T("5/2-Wegeventil", "5/2-way valve", "Válvula 5/2 vías", "Valvola 5/2 vie", "Distributeur 5/2"),
-    T("5/2-Wegeventil nach ISO 1219-1: fünf Anschlüsse, zwei Schaltstellungen, etwa für doppelt wirkende Zylinder; Betätigungen im Kontextmenü.",
-      "5/2-way directional valve to ISO 1219-1: five ports, two positions, e.g. for double-acting cylinders; actuators in the context menu.",
-      "Válvula distribuidora 5/2 según ISO 1219-1: cinco conexiones, dos posiciones, p. ej. para cilindros de doble efecto; accionamientos en el menú contextual.",
-      "Valvola distributrice 5/2 secondo ISO 1219-1: cinque connessioni, due posizioni, ad es. per cilindri a doppio effetto; comandi nel menu contestuale.",
-      "Distributeur 5/2 selon l'ISO 1219-1 : cinq orifices, deux positions, par ex. pour vérins double effet ; commandes dans le menu contextuel."),
+    T("5/2-Wegeventil nach ISO 1219-1: fünf Anschlüsse, zwei Schaltstellungen, etwa für doppelt wirkende Zylinder.",
+      "5/2-way directional valve to ISO 1219-1: five ports, two positions, e.g. for double-acting cylinders.",
+      "Válvula distribuidora 5/2 según ISO 1219-1: cinco conexiones, dos posiciones, p. ej. para cilindros de doble efecto.",
+      "Valvola distributrice 5/2 secondo ISO 1219-1: cinque connessioni, due posizioni, ad es. per cilindri a doppio effetto.",
+      "Distributeur 5/2 selon l'ISO 1219-1 : cinq orifices, deux positions, par ex. pour vérins double effet ."),
     T("5/2-Wegeventil, Wegeventil, Magnetventil, Impulsventil, Ventil, Pneumatik, ISO 1219",
       "5/2-way valve, directional control valve, solenoid valve, valve, pneumatics, ISO 1219",
       "válvula 5/2, válvula distribuidora, electroválvula, válvula, neumática, ISO 1219",
@@ -100,11 +99,11 @@ add(valve(
 add(valve(
     "5/3-way valve", "valve_5_3",
     T("5/3-Wegeventil", "5/3-way valve", "Válvula 5/3 vías", "Valvola 5/3 vie", "Distributeur 5/3"),
-    T("5/3-Wegeventil nach ISO 1219-1: fünf Anschlüsse, drei Schaltstellungen; Mittelstellung und Betätigungen wählen Sie im Kontextmenü.",
-      "5/3-way directional valve to ISO 1219-1: five ports, three positions; the centre position and the actuators are chosen in the context menu.",
-      "Válvula distribuidora 5/3 según ISO 1219-1: cinco conexiones, tres posiciones; la posición central y los accionamientos se eligen en el menú contextual.",
-      "Valvola distributrice 5/3 secondo ISO 1219-1: cinque connessioni, tre posizioni; posizione centrale e comandi si scelgono nel menu contestuale.",
-      "Distributeur 5/3 selon l'ISO 1219-1 : cinq orifices, trois positions ; la position centrale et les commandes se choisissent dans le menu contextuel."),
+    T("5/3-Wegeventil nach ISO 1219-1: fünf Anschlüsse, drei Schaltstellungen.",
+      "5/3-way directional valve to ISO 1219-1: five ports, three positions.",
+      "Válvula distribuidora 5/3 según ISO 1219-1: cinco conexiones, tres posiciones.",
+      "Valvola distributrice 5/3 secondo ISO 1219-1: cinque connessioni, tre posizioni.",
+      "Distributeur 5/3 selon l'ISO 1219-1 : cinq orifices, trois positions ."),
     T("5/3-Wegeventil, Wegeventil, Mittelstellung, Ventil, Pneumatik, ISO 1219",
       "5/3-way valve, directional control valve, centre position, valve, pneumatics, ISO 1219",
       "válvula 5/3, válvula distribuidora, posición central, válvula, neumática, ISO 1219",
@@ -164,7 +163,7 @@ add(Sym(
       "valvola di non ritorno, valvola di ritegno, sfera, sede, pneumatica, oleodinamica, ISO 1219",
       "clapet anti-retour, clapet de non-retour, bille, siège, pneumatique, hydraulique, ISO 1219"),
     inline_pins(20, 10), check(10, 5, 0, 20), text="top", choices=[SPRUNG], kind="inline", categories="Fluid;Valve",
-    comment="Rückschlagventil (ISO 1219-1): Sitz als 90°-Winkel, Kugel 4,4 mm; federbelastet im Kontextmenü.\n"
+    comment="Rückschlagventil (ISO 1219-1): Sitz als 90°-Winkel, Kugel 4,4 mm.\n"
             "Visio: Rückschlag.",
 ))
 
