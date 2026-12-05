@@ -12,8 +12,9 @@
 //   fontconf   the fixtures' fontconfig files (conf.d sorted by name) mutated as text: parsed,
 //              candidates of the generic families in several languages
 //   cache      fontdb's cache of the fixtures written (to a file of this process), mutated in
-//              bytes and in place (mostly with its checksum right again), read back, its faces
-//              listed and looked up; a mutation that cannot be written is a failure, not a run
+//              bytes and in place (mostly with its checksum right again), read back, the fixture
+//              folders scanned with it (the faces taken from its records), the faces listed and
+//              looked up; a mutation that cannot be written is a failure, not a run
 //
 // JFLIB_FUZZ_SCALE=N runs N times the inputs; JFLIB_FUZZ_TRACE=1 names each input before it runs
 // (apps/codectest/fuzzkit.rs).
@@ -208,10 +209,15 @@ impl crate::Ft {
         let tmp = plat::temp_dir().unwrap_or_default();
         // a path of this process: two runs at once must not read each other's files
         let path = format!("{tmp}/jfgui-fonttest-mutated-{}.cache", plat::process_id());
-        let _ = db.scan_dirs(&["apps/fonttest/tests/fixtures", "apps/fonttest/tests/varfont"], text::fontdb::FDB_RESCAN);
+        let dirs = ["apps/fonttest/tests/fixtures", "apps/fonttest/tests/varfont"];
+        let _ = db.scan_dirs(&dirs, text::fontdb::FDB_RESCAN);
         let saved = db.save_cache(&path) == 0;
         let cache = if saved { plat::read_file(&path).unwrap_or_default() } else { Vec::new() };
         self.st_line(saved && !cache.is_empty(), &format!("selftest: mutated fontdb cache: saved {saved}, {} bytes\n", cache.len()));
+        // the control: the unchanged cache read back gives the faces a scan finds
+        let mut back = FontDb::new();
+        let faces = if saved && back.load_cache(&path) == 0 { back.scan_dirs(&dirs, 0) } else { 0 };
+        self.st_line(faces > 0 && faces == db.face_count(), &format!("selftest: mutated fontdb cache: the unchanged cache gives {faces} faces (the scan {})\n", db.face_count()));
         if !cache.is_empty() {
             fuzzkit::dump("fontdb_cache", core::slice::from_ref(&cache));
             let mut drun = Run::new("fontdb_cache");
@@ -240,6 +246,11 @@ impl crate::Ft {
                 drun.call(k, &d, |_| {
                     let mut db = FontDb::new();
                     let ok = db.load_cache(&path) == 0;
+                    // load_cache only holds the records: a scan without FDB_RESCAN takes the
+                    // faces of the files it finds from them (the list and the lookups below)
+                    if ok {
+                        let _ = db.scan_dirs(&dirs, 0);
+                    }
                     for i in 0..db.face_count().min(64) {
                         let _ = db.face(i);
                     }
@@ -259,7 +270,9 @@ impl crate::Ft {
     /// (U25c, found by fuzzing) a line with right-to-left text in a font whose kerning sends the
     /// pen past the end of i32 (mini.ttf at 16 units per em, every kerning pair -32768, drawn at
     /// 300 px): the caret arithmetic of bidi.rs overflowed (a panic where overflow checks are on,
-    /// as in a debug build); the pen now saturates as in shaped runs
+    /// as in a debug build); the pen now saturates as in shaped runs. Then every pair +32767:
+    /// the saturated pen rounded to pixels in i32 (width, width_n, draw, caret_x and
+    /// selection_spans) overflowed too (review); text rounds in i64 now (px_up, px_round)
     fn st_bidi_kern(&mut self, mini: &[u8]) {
         let mut d = mini.to_vec();
         let recs = tables(&d);
@@ -270,26 +283,39 @@ impl crate::Ft {
         };
         d[head + 18..head + 20].copy_from_slice(&16u16.to_be_bytes());
         let pairs = u16::from_be_bytes([d[kern + 10], d[kern + 11]]) as usize;
-        for i in 0..pairs {
-            let v = kern + 18 + 6 * i + 4;
-            d[v..v + 2].copy_from_slice(&0x8000u16.to_be_bytes());
-        }
-        let id = self.t.load_mem(&d, 0);
         let mut line = String::new();
         for _ in 0..40 {
             line.push_str("AVO");
         }
         line.push_str(" \u{5D0}\u{5D1} 12 \u{5D2}");
+        let n = line.len();
         let mut sf = gfx::Surface::new(200, 100, gfx::FMT_PARGB);
         let mut dc = gfx::Dc::new(200, 100);
-        if id >= 0 {
+        // every pair -32768 (the pen past i32::MIN) and +32767 (past i32::MAX: the widths, the
+        // carets and the selection's spans rounded the saturated pen up in i32, review of U25c)
+        let mut loaded = 0;
+        let mut widths = Vec::new();
+        for k in [0x8000u16, 0x7FFF] {
+            for i in 0..pairs {
+                let v = kern + 18 + 6 * i + 4;
+                d[v..v + 2].copy_from_slice(&k.to_be_bytes());
+            }
+            let id = self.t.load_mem(&d, 0);
+            if id < 0 {
+                continue;
+            }
+            loaded += 1;
             dc.begin(&sf);
             self.t.set_font(id as u32, 300 * 256);
-            self.t.draw(&mut dc, &mut sf, 4, 90, line.as_bytes());
+            let w = self.t.draw(&mut dc, &mut sf, 4, 90, line.as_bytes());
             dc.end();
+            let ltr = &line[..120];
+            widths.push((w, self.t.width(&line), self.t.width(ltr), self.t.width_n(line.as_bytes(), n), self.t.caret_x(line.as_bytes(), n), self.t.caret_x(ltr.as_bytes(), 120)));
+            let _ = self.t.selection_spans(line.as_bytes(), 0, n);
+            let _ = self.t.selection_spans(line.as_bytes(), 3, n - 2);
             self.t.set_font(text::FONT_REG, 14 * 256);
             self.t.unload(id as u32);
         }
-        self.st_line(id >= 0, "selftest: bidi kerning past the end of i32: drawn without a panic\n");
+        self.st_line(loaded == 2, &format!("selftest: bidi kerning past both ends of i32: drawn, measured and selected without a panic {widths:?}\n"));
     }
 }

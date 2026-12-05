@@ -10,7 +10,7 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 
 ### Fixed
 
-- A line with right-to-left text laid out without shaping (bidi.rs): the pen added advances and kerning wrapping and the caret arithmetic subtracted the run's ends in i32, so a font whose kerning sends the pen past the end of i32 overflowed (a panic where overflow checks are on, as in a debug build). The pen now saturates as in shaped runs, the carets are computed in i64. Found by fuzzing (U25)
+- A line with right-to-left text laid out without shaping (bidi.rs): the pen added advances and kerning wrapping and the caret arithmetic subtracted the run's ends in i32, so a font whose kerning sends the pen past the end of i32 overflowed (a panic where overflow checks are on, as in a debug build). The pen now saturates as in shaped runs, the carets are computed in i64. Found by fuzzing (U25). The pixel widths and positions rounded from that saturated pen (`width`, `width_n`, `draw`, `draw_n`, `caret_x`, `selection_spans`) added 255 or 128 in i32 and overflowed in turn once the pen saturated at i32::MAX; they round in i64 now (review)
 
 ## [0.2.2] - 2026-12-02
 
