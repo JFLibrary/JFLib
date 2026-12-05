@@ -9,6 +9,6 @@ name.en: Switching and Peripheral Equipment
 name.es: Conmutación y periféricos
 name.it: Commutazione e periferiche
 name.fr: Commutation et périphériques
-category: engineering
-masters: filter
-quick: 1
+category: electrical
+masters: filter, frequency_spectrum, connecting_stage, switching_stage, switching_equipment, magnetic_storage, head, moving_coil, line_amplifier, pulse_modulation, signal_converter, two_port_network, hybrid, modulator, line_concentrator, optoelectronic_sensor
+quick: 6

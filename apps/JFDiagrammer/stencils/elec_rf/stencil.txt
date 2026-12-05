@@ -9,6 +9,6 @@ name.en: RF and Waveguides
 name.es: Alta frecuencia y guías de onda
 name.it: Alta frequenza e guide d'onda
 name.fr: Haute fréquence et guides d'ondes
-category: engineering
-masters: circulator
-quick: 1
+category: electrical
+masters: circulator, discontinuity, tuning_screw, eh_tuner, step_transformer, directional_coupler, mode_filter, rotary_joint, isolator, phase_shifter, gyrator, polarization_rotator, cavity_resonator, balun, frequency_filter, ferrite_bead, waveguide, laser
+quick: 6

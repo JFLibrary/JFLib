@@ -1,0 +1,159 @@
+# Erzeugt von stencils/make_electrical.py (JD30) -- nicht von Hand ändern.
+# Richtkoppler (IEC 60617-10): Kasten 20 x 20 mm, die Hauptleitung oben (Tore 1 und 2 links und rechts bei
+# 15 mm), die gekoppelte Leitung unten (Tore 3 und 4 bei 5 mm), dazwischen der schräge Pfeil der
+# Kopplungsrichtung (vorwärts zum Tor rechts unten); in beiden Richtungen mit einem zweiten, gekreuzten
+# Pfeil (Kontextmenü).  Visios „Richtkoppler“.  Unsicher: die Form (eigene Annahme).
+master: Directional coupler
+name.de: Richtkoppler
+name.en: Directional coupler
+name.es: Acoplador direccional
+name.it: Accoppiatore direzionale
+name.fr: Coupleur directif
+prompt.de: Richtkoppler nach IEC 60617-10: Hauptleitung oben, gekoppelte Leitung unten, der schräge Pfeil zeigt die Richtung der Kopplung. Varianten im Kontextmenü.
+prompt.en: Directional coupler to IEC 60617-10: main line at the top, coupled line at the bottom, the oblique arrow shows the direction of coupling. Variants in the context menu.
+prompt.es: Acoplador direccional según IEC 60617-10: línea principal arriba, línea acoplada abajo, la flecha oblicua indica el sentido del acoplamiento. Variantes en el menú contextual.
+prompt.it: Accoppiatore direzionale secondo IEC 60617-10: linea principale in alto, linea accoppiata in basso, la freccia obliqua indica il verso dell'accoppiamento. Varianti nel menu contestuale.
+prompt.fr: Coupleur directif selon la CEI 60617-10 : ligne principale en haut, ligne couplée en bas, la flèche oblique indique le sens du couplage. Variantes dans le menu contextuel.
+keywords.de: Richtkoppler, Koppler, Richtungskoppler, Kopplung, Messkoppler, Wellenleiter, IEC 60617-10
+keywords.en: directional coupler, coupler, coupling, sampling, waveguide, microwave, IEC 60617-10
+keywords.es: acoplador direccional, acoplador, acoplamiento, guía de onda, microondas, IEC 60617-10
+keywords.it: accoppiatore direzionale, accoppiatore, accoppiamento, guida d'onda, microonde, IEC 60617-10
+keywords.fr: coupleur directif, coupleur, couplage, guide d'ondes, hyperfréquence, CEI 60617-10
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 20 mm
+Width.us = 0.8 in
+Height = 20 mm
+Height.us = 0.8 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# Gruppe mit dem Teil Ink: ein Klick nimmt das ganze Symbol, die eigene Geometrie liegt hinter Ink
+SelectMode = 0
+DisplayMode = 1
+# die Beschriftung neben dem Symbol, aufrecht wie bei Visios Elektro-Shapes; die Breite mit
+# Spielraum für die fette Schrift mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Electrical;RF"
+Direction:  Value = MAX(0,LOOKUP(Prop.Direction,Prop.Direction.Format))
+
+[Property]
+Direction:  Type = 1
+        Label.de = "Kopplung"
+        Label.en = "Coupling"
+        Label.es = "Acoplamiento"
+        Label.it = "Accoppiamento"
+        Label.fr = "Couplage"
+        Prompt.de = "Kopplung in Vorwärtsrichtung oder in beiden Richtungen"
+        Prompt.en = "Coupling in the forward direction or in both directions"
+        Prompt.es = "Acoplamiento hacia delante o en ambos sentidos"
+        Prompt.it = "Accoppiamento in avanti o in entrambi i versi"
+        Prompt.fr = "Couplage vers l'avant ou dans les deux sens"
+        Format.de = "Vorwärts;Beide Richtungen"
+        Format.en = "Forward;Both directions"
+        Format.es = "Hacia delante;Ambos sentidos"
+        Format.it = "In avanti;Entrambi i versi"
+        Format.fr = "Vers l'avant;Deux sens"
+        Value = INDEX(0,Prop.Direction.Format)
+
+[Actions]
+Direction:  Action = 0
+        Menu.de = "Kopplung"
+        Menu.en = "Coupling"
+        Menu.es = "Acoplamiento"
+        Menu.it = "Accoppiamento"
+        Menu.fr = "Couplage"
+Direction0:  Action = SETF(GETREF(Prop.Direction),"INDEX(0,Prop.Direction.Format)")
+        Checked = User.Direction=0; FlyoutChild = TRUE
+        Menu.de = "Vorwärts"
+        Menu.en = "Forward"
+        Menu.es = "Hacia delante"
+        Menu.it = "In avanti"
+        Menu.fr = "Vers l'avant"
+Direction1:  Action = SETF(GETREF(Prop.Direction),"INDEX(1,Prop.Direction.Format)")
+        Checked = User.Direction=1; FlyoutChild = TRUE
+        Menu.de = "Beide Richtungen"
+        Menu.en = "Both directions"
+        Menu.es = "Ambos sentidos"
+        Menu.it = "Entrambi i versi"
+        Menu.fr = "Deux sens"
+
+[Controls]
+Row_1:  X = Width*0.5; Y = Height+1 mm+0.5*(ABS(SIN(Angle))*TxtWidth+ABS(COS(Angle))*TxtHeight)
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = 0; Y = Height*0.75; DirX = 1; DirY = 0
+Row  X = Width; Y = Height*0.75; DirX = -1; DirY = 0
+Row  X = 0; Y = Height*0.25; DirX = 1; DirY = 0
+Row  X = Width; Y = Height*0.25; DirX = -1; DirY = 0
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*0.75
+LineTo  X = Width; Y = Height*0.75
+MoveTo  X = 0; Y = Height*0.25
+LineTo  X = Width; Y = Height*0.25
+MoveTo  X = Width*0.35; Y = Height*0.68
+LineTo  X = Width*0.6039; Y = Height*0.3753
+
+[Geometry]
+NoShow = NOT(User.Direction=1)
+NoFill = TRUE
+MoveTo  X = Width*0.65; Y = Height*0.68
+LineTo  X = Width*0.3961; Y = Height*0.3753
+
+[Part Ink]
+
+[Shape]
+# fest in der Linienfarbe des Symbols (Pfeilspitzen, kurze Platte, Punkte)
+LineColor = Sheet.1!LineColor
+LineWeight = Sheet.1!LineWeight
+LinePattern = 1
+FillForegnd = Sheet.1!LineColor
+FillBkgnd = Sheet.1!LineColor
+FillPattern = 1
+FillForegndTrans = 0%
+ShdwPattern = 0
+LockTextEdit = 1
+
+[Geometry]
+MoveTo  X = Width*0.65; Y = Height*0.32
+LineTo  X = Width*(12.4366/20); Y = Height*(8.0133/20)
+LineTo  X = Width*(11.5148/20); Y = Height*(7.245/20)
+LineTo  X = Width*0.65; Y = Height*0.32
+
+[Geometry]
+NoShow = NOT(Sheet.1!User.Direction=1)
+MoveTo  X = Width*0.35; Y = Height*0.32
+LineTo  X = Width*(8.4852/20); Y = Height*(7.245/20)
+LineTo  X = Width*(7.5634/20); Y = Height*(8.0133/20)
+LineTo  X = Width*0.35; Y = Height*0.32

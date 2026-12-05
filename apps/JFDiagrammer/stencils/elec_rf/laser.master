@@ -1,0 +1,227 @@
+# Erzeugt von stencils/make_electrical.py (JD30) -- nicht von Hand ändern.
+# Laser bzw. Maser als Funktionsblock (IEC 60617-2, Objekt mit Kennzeichen): ein Rechteck 12 x 7 mm mit LASER
+# oder MASER (Kontextmenü), rechts zwei parallele Pfeile der austretenden Strahlung, links der Anschluss der
+# Anregung (Pumpe); Kasten 20 x 10 mm.  Visios „Laser/ Maser“; „Rubinlaser“ entfällt (IEC kennt keine
+# Laserarten als Symbol).  Unsicher: die Form (eigene Zusammensetzung).
+master: Laser, maser
+name.de: Laser, Maser
+name.en: Laser, maser
+name.es: Láser, máser
+name.it: Laser, maser
+name.fr: Laser, maser
+prompt.de: Laser bzw. Maser als Funktionsblock: ein Rechteck mit LASER oder MASER, rechts die Pfeile der austretenden Strahlung (IEC 60617-2), links die Anregung. Varianten im Kontextmenü.
+prompt.en: Laser or maser as a function block: a rectangle with LASER or MASER, on the right the arrows of the emitted radiation (IEC 60617-2), on the left the pump. Variants in the context menu.
+prompt.es: Láser o máser como bloque funcional: un rectángulo con LASER o MASER, a la derecha las flechas de la radiación emitida (IEC 60617-2), a la izquierda el bombeo. Variantes en el menú contextual.
+prompt.it: Laser o maser come blocco funzionale: un rettangolo con LASER o MASER, a destra le frecce della radiazione emessa (IEC 60617-2), a sinistra il pompaggio. Varianti nel menu contestuale.
+prompt.fr: Laser ou maser en bloc fonctionnel : un rectangle avec LASER ou MASER, à droite les flèches du rayonnement émis (CEI 60617-2), à gauche le pompage. Variantes dans le menu contextuel.
+keywords.de: Laser, Maser, kohärente Strahlung, Lichtquelle, Mikrowelle, Strahlung, optisch
+keywords.en: laser, maser, coherent radiation, light source, microwave, radiation, optical
+keywords.es: láser, máser, radiación coherente, fuente de luz, microondas, radiación
+keywords.it: laser, maser, radiazione coerente, sorgente di luce, microonde, radiazione
+keywords.fr: laser, maser, rayonnement cohérent, source lumineuse, hyperfréquence, rayonnement
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 20 mm
+Width.us = 0.8 in
+Height = 10 mm
+Height.us = 0.4 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# Gruppe mit dem Teil Ink: ein Klick nimmt das ganze Symbol, die eigene Geometrie liegt hinter Ink
+SelectMode = 0
+DisplayMode = 1
+# die Beschriftung neben dem Symbol, aufrecht wie bei Visios Elektro-Shapes; die Breite mit
+# Spielraum für die fette Schrift mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Electrical;RF"
+Type:  Value = MAX(0,LOOKUP(Prop.Type,Prop.Type.Format))
+
+[Property]
+Type:  Type = 1
+        Label.de = "Art"
+        Label.en = "Kind"
+        Label.es = "Tipo"
+        Label.it = "Tipo"
+        Label.fr = "Type"
+        Prompt.de = "Laser (Licht) oder Maser (Mikrowellen)"
+        Prompt.en = "Laser (light) or maser (microwaves)"
+        Prompt.es = "Láser (luz) o máser (microondas)"
+        Prompt.it = "Laser (luce) o maser (microonde)"
+        Prompt.fr = "Laser (lumière) ou maser (hyperfréquences)"
+        Format.de = "Laser;Maser"
+        Format.en = "Laser;Maser"
+        Format.es = "Láser;Máser"
+        Format.it = "Laser;Maser"
+        Format.fr = "Laser;Maser"
+        Value = INDEX(0,Prop.Type.Format)
+
+[Actions]
+Type:  Action = 0
+        Menu.de = "Art"
+        Menu.en = "Kind"
+        Menu.es = "Tipo"
+        Menu.it = "Tipo"
+        Menu.fr = "Type"
+Type0:  Action = SETF(GETREF(Prop.Type),"INDEX(0,Prop.Type.Format)")
+        Checked = User.Type=0; FlyoutChild = TRUE
+        Menu.de = "Laser"
+        Menu.en = "Laser"
+        Menu.es = "Láser"
+        Menu.it = "Laser"
+        Menu.fr = "Laser"
+Type1:  Action = SETF(GETREF(Prop.Type),"INDEX(1,Prop.Type.Format)")
+        Checked = User.Type=1; FlyoutChild = TRUE
+        Menu.de = "Maser"
+        Menu.en = "Maser"
+        Menu.es = "Máser"
+        Menu.it = "Maser"
+        Menu.fr = "Maser"
+
+[Controls]
+Row_1:  X = Width*0.5; Y = Height+1 mm+0.5*(ABS(SIN(Angle))*TxtWidth+ABS(COS(Angle))*TxtHeight)
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Geometry]
+MoveTo  X = Width*0.15; Y = Height*0.15
+LineTo  X = Width*0.75; Y = Height*0.15
+LineTo  X = Width*0.75; Y = Height*0.85
+LineTo  X = Width*0.15; Y = Height*0.85
+LineTo  X = Width*0.15; Y = Height*0.15
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*0.5
+LineTo  X = Width*0.15; Y = Height*0.5
+
+[Geometry]
+NoShow = NOT(User.Type=0)
+NoFill = TRUE
+MoveTo  X = Width*0.2608; Y = Height*0.61
+LineTo  X = Width*0.2608; Y = Height*0.39
+LineTo  X = Width*0.3158; Y = Height*0.39
+MoveTo  X = Width*0.3334; Y = Height*0.39
+LineTo  X = Width*0.3697; Y = Height*0.61
+LineTo  X = Width*0.406; Y = Height*0.39
+MoveTo  X = Width*0.3455; Y = Height*0.4626
+LineTo  X = Width*0.3939; Y = Height*0.4626
+MoveTo  X = Width*(9.583/20); Y = Height*0.5738
+EllipticalArcTo  X = Width*(8.939/20); Y = Height*0.6085; A = Width*(9.327/20); B = Height*0.6034; C = 0 deg; D = Width/Height*0.5
+EllipticalArcTo  X = Width*0.426; Y = Height*0.5486; A = Width*(8.615/20); B = Height*0.5865; C = 0 deg; D = Width/Height*0.5
+EllipticalArcTo  X = Width*0.4533; Y = Height*0.5; A = Width*0.435; B = Height*0.5139; C = 0 deg; D = Width/Height*0.5
+EllipticalArcTo  X = Width*0.4806; Y = Height*0.4514; A = Width*0.4716; B = Height*0.4861; C = 0 deg; D = Width/Height*0.5
+EllipticalArcTo  X = Width*(9.193/20); Y = Height*0.3915; A = Width*(9.517/20); B = Height*0.4135; C = 0 deg; D = Width/Height*0.5
+EllipticalArcTo  X = Width*(8.549/20); Y = Height*0.4262; A = Width*(8.805/20); B = Height*0.3966; C = 0 deg; D = Width/Height*0.5
+MoveTo  X = Width*0.5578; Y = Height*0.61
+LineTo  X = Width*0.5006; Y = Height*0.61
+LineTo  X = Width*0.5006; Y = Height*0.39
+LineTo  X = Width*0.5578; Y = Height*0.39
+MoveTo  X = Width*0.5006; Y = Height*0.5044
+LineTo  X = Width*0.5468; Y = Height*0.5044
+MoveTo  X = Width*0.5754; Y = Height*0.39
+LineTo  X = Width*0.5754; Y = Height*0.61
+LineTo  X = Width*0.6106; Y = Height*0.61
+EllipticalArcTo  X = Width*0.6392; Y = Height*0.5528; A = Width*0.6308; B = Height*0.5932; C = 0 deg; D = Width/Height*0.5
+EllipticalArcTo  X = Width*0.6106; Y = Height*0.4956; A = Width*0.6308; B = Height*0.5124; C = 0 deg; D = Width/Height*0.5
+LineTo  X = Width*0.5754; Y = Height*0.4956
+MoveTo  X = Width*0.6084; Y = Height*0.4956
+LineTo  X = Width*0.6392; Y = Height*0.39
+
+[Geometry]
+NoShow = NOT(User.Type=1)
+NoFill = TRUE
+MoveTo  X = Width*0.2476; Y = Height*0.39
+LineTo  X = Width*0.2476; Y = Height*0.61
+LineTo  X = Width*0.2883; Y = Height*0.467
+LineTo  X = Width*0.329; Y = Height*0.61
+LineTo  X = Width*0.329; Y = Height*0.39
+MoveTo  X = Width*0.3466; Y = Height*0.39
+LineTo  X = Width*0.3829; Y = Height*0.61
+LineTo  X = Width*0.4192; Y = Height*0.39
+MoveTo  X = Width*0.3587; Y = Height*0.4626
+LineTo  X = Width*0.4071; Y = Height*0.4626
+MoveTo  X = Width*(9.847/20); Y = Height*0.5738
+EllipticalArcTo  X = Width*(9.203/20); Y = Height*0.6085; A = Width*(9.591/20); B = Height*0.6034; C = 0 deg; D = Width/Height*0.5
+EllipticalArcTo  X = Width*0.4392; Y = Height*0.5486; A = Width*(8.879/20); B = Height*0.5865; C = 0 deg; D = Width/Height*0.5
+EllipticalArcTo  X = Width*0.4665; Y = Height*0.5; A = Width*0.4482; B = Height*0.5139; C = 0 deg; D = Width/Height*0.5
+EllipticalArcTo  X = Width*0.4938; Y = Height*0.4514; A = Width*0.4848; B = Height*0.4861; C = 0 deg; D = Width/Height*0.5
+EllipticalArcTo  X = Width*(9.457/20); Y = Height*0.3915; A = Width*(9.781/20); B = Height*0.4135; C = 0 deg; D = Width/Height*0.5
+EllipticalArcTo  X = Width*(8.813/20); Y = Height*0.4262; A = Width*(9.069/20); B = Height*0.3966; C = 0 deg; D = Width/Height*0.5
+MoveTo  X = Width*0.571; Y = Height*0.61
+LineTo  X = Width*0.5138; Y = Height*0.61
+LineTo  X = Width*0.5138; Y = Height*0.39
+LineTo  X = Width*0.571; Y = Height*0.39
+MoveTo  X = Width*0.5138; Y = Height*0.5044
+LineTo  X = Width*0.56; Y = Height*0.5044
+MoveTo  X = Width*0.5886; Y = Height*0.39
+LineTo  X = Width*0.5886; Y = Height*0.61
+LineTo  X = Width*0.6238; Y = Height*0.61
+EllipticalArcTo  X = Width*0.6524; Y = Height*0.5528; A = Width*0.644; B = Height*0.5932; C = 0 deg; D = Width/Height*0.5
+EllipticalArcTo  X = Width*0.6238; Y = Height*0.4956; A = Width*0.644; B = Height*0.5124; C = 0 deg; D = Width/Height*0.5
+LineTo  X = Width*0.5886; Y = Height*0.4956
+MoveTo  X = Width*0.6216; Y = Height*0.4956
+LineTo  X = Width*0.6524; Y = Height*0.39
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.77; Y = Height*0.62
+LineTo  X = Width*0.9202; Y = Height*0.7774
+MoveTo  X = Width*0.77; Y = Height*0.34
+LineTo  X = Width*0.9202; Y = Height*0.4974
+
+[Part Ink]
+
+[Shape]
+# fest in der Linienfarbe des Symbols (Pfeilspitzen, kurze Platte, Punkte)
+LineColor = Sheet.1!LineColor
+LineWeight = Sheet.1!LineWeight
+LinePattern = 1
+FillForegnd = Sheet.1!LineColor
+FillBkgnd = Sheet.1!LineColor
+FillPattern = 1
+FillForegndTrans = 0%
+ShdwPattern = 0
+LockTextEdit = 1
+
+[Geometry]
+MoveTo  X = Width*0.98; Y = Height*0.84
+LineTo  X = Width*(18.016/20); Y = Height*(8.1912/10)
+LineTo  X = Width*(18.5265/20); Y = Height*(7.2168/10)
+LineTo  X = Width*0.98; Y = Height*0.84
+
+[Geometry]
+MoveTo  X = Width*0.98; Y = Height*0.56
+LineTo  X = Width*(18.016/20); Y = Height*(5.3912/10)
+LineTo  X = Width*(18.5265/20); Y = Height*(4.4168/10)
+LineTo  X = Width*0.98; Y = Height*0.56

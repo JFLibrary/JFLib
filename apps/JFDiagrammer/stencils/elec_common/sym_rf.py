@@ -5,7 +5,7 @@
 
 import math
 
-from make_electrical import T, Sym, line, circle, path, arrowhead
+from make_electrical import T, Sym, Choice, line, circle, path, arrowhead
 
 SYMBOLS = []
 CAT = "Electrical;RF"
@@ -33,7 +33,9 @@ a0, a1 = 200, -60
 circ = [circle(10, 10, 6), line((0, 10), (4, 10)), line((16, 10), (20, 10)), line((10, 0), (10, 4)),
         path([("M",) + pt(10, 10, arc_r, a0), ("A",) + pt(10, 10, arc_r, 70) + pt(10, 10, arc_r, 135),
               ("A",) + pt(10, 10, arc_r, a1) + pt(10, 10, arc_r, 5)]),
-        arrowhead(pt(10, 10, arc_r, a1 - 4), pt(10, 10, arc_r, a1 + 30), 1.8, 1.4)]
+        arrowhead(pt(10, 10, arc_r, a1 - 4), pt(10, 10, arc_r, a1 + 30), 1.8, 1.4),
+        # (JD35) switchable: a second head at the start, the direction of circulation can be reversed
+        arrowhead(pt(10, 10, arc_r, a0 + 4), pt(10, 10, arc_r, a0 - 30), 1.8, 1.4, show="User.Switchable=1")]
 add(Sym(
     "Circulator", "circulator", 20, 20,
     T("Zirkulator", "Circulator", "Circulador", "Circolatore", "Circulateur"),
@@ -49,6 +51,14 @@ add(Sym(
       "circulateur, ferrite, haute fréquence, hyperfréquence, guide d'ondes, accès, CEI 60617-10"),
     [(0, 10, "L"), (20, 10, "R"), (10, 0, "D")],
     circ, text="top",
+    choices=[Choice("Switchable", T("Umschaltbar", "Switchable", "Conmutable", "Commutabile", "Commutable"),
+                    T("Umlaufrichtung umschaltbar (Bogenpfeil mit zwei Spitzen)", "Direction of circulation switchable (curved arrow with two heads)",
+                      "Sentido de circulación conmutable (flecha curva con dos puntas)",
+                      "Verso di circolazione commutabile (freccia curva a due punte)",
+                      "Sens de circulation commutable (flèche courbe à deux pointes)"),
+                    None, 0, T("Umschaltbar", "Switchable", "Conmutable", "Commutabile", "Commutable"))],
     comment="Zirkulator (IEC 60617-10, nicht reziproke Bauelemente): Kreis 12 mm, Tore links, rechts und unten, innen\n"
-            "der gebogene Pfeil der Umlaufrichtung (im Uhrzeigersinn: links -> rechts -> unten).  Visios „Zirkulator fest“.",
+            "der gebogene Pfeil der Umlaufrichtung (im Uhrzeigersinn: links -> rechts -> unten).  (JD35) Umschaltbar\n"
+            "(Ja/Nein im Kontextmenü) mit einer zweiten Spitze am Anfang des Bogens.  Visios „Zirkulator fest“ und\n"
+            "„Zirkulator umschaltb.“.  Unsicher: die Spitze der umschaltbaren Form (eigene Annahme).",
 ))

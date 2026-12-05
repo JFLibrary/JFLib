@@ -1,0 +1,243 @@
+# Erzeugt von stencils/make_electrical.py (JD30) -- nicht von Hand ändern.
+# Kopf, Tonkopf (IEC 60617-9, Wandler für Aufnahme und Wiedergabe): ein Ringkern (Kreis 10 mm, Mitte bei
+# 10/9 mm) mit dem Spalt unten zum Träger hin, die Zuleitung nach oben zum Anschluss.  Funktion im
+# Kontextmenü: Aufnahme (Pfeil zum Spalt), Wiedergabe (Pfeil vom Spalt), beides (Doppelpfeil), Löschen
+# (Kreuz); Stereo (Ja/Nein) mit zwei Strichen an der Zuleitung (zwei Kanäle).  Visios „Wandlerkopf“,
+# „Aufzeichnu…“, „Wiedergeben“, „Aufzeichnu… und Wiede…“, „Löschen“ und „Stereo“ in einem Master.
+# Unsicher: der Ringkern als Kopf und das Stereo-Kennzeichen (eigene Annahme).
+master: Head
+name.de: Tonkopf
+name.en: Head
+name.es: Cabezal
+name.it: Testina
+name.fr: Tête
+prompt.de: Kopf nach IEC 60617-9: ein Ringkern mit dem Spalt zum Träger hin; die Funktion (Aufnahme, Wiedergabe, beides, Löschen) als Pfeil bzw. Kreuz, wahlweise stereo. Varianten im Kontextmenü.
+prompt.en: Head to IEC 60617-9: a ring core with its gap towards the medium; the function (recording, reproducing, both, erasing) as an arrow or cross, optionally stereo. Variants in the context menu.
+prompt.es: Cabezal según IEC 60617-9: un núcleo anular con el entrehierro hacia el soporte; la función (grabación, reproducción, ambas, borrado) como flecha o cruz, opcionalmente estéreo. Variantes en el menú contextual.
+prompt.it: Testina secondo IEC 60617-9: un nucleo ad anello con il traferro verso il supporto; la funzione (registrazione, riproduzione, entrambe, cancellazione) come freccia o croce, a scelta stereo. Varianti nel menu contestuale.
+prompt.fr: Tête selon la CEI 60617-9 : un noyau annulaire avec l'entrefer vers le support ; la fonction (enregistrement, lecture, les deux, effacement) en flèche ou croix, au choix stéréo. Variantes dans le menu contextuel.
+keywords.de: Tonkopf, Magnetkopf, Wandlerkopf, Aufnahme, Wiedergabe, Löschkopf, Stereo, IEC 60617-9
+keywords.en: head, magnetic head, transducer head, recording, reproducing, playback, erasing head, stereo, IEC 60617-9
+keywords.es: cabezal, cabezal magnético, grabación, reproducción, borrado, estéreo, IEC 60617-9
+keywords.it: testina, testina magnetica, registrazione, riproduzione, cancellazione, stereo, IEC 60617-9
+keywords.fr: tête, tête magnétique, enregistrement, lecture, effacement, stéréo, CEI 60617-9
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 20 mm
+Width.us = 0.8 in
+Height = 20 mm
+Height.us = 0.8 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# Gruppe mit dem Teil Ink: ein Klick nimmt das ganze Symbol, die eigene Geometrie liegt hinter Ink
+SelectMode = 0
+DisplayMode = 1
+# die Beschriftung neben dem Symbol, aufrecht wie bei Visios Elektro-Shapes; die Breite mit
+# Spielraum für die fette Schrift mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Electrical;Telecom"
+Function:  Value = MAX(0,LOOKUP(Prop.Function,Prop.Function.Format))
+Stereo:  Value = IF(Prop.Stereo,1,0)
+
+[Property]
+Function:  Type = 1
+        Label.de = "Funktion"
+        Label.en = "Function"
+        Label.es = "Función"
+        Label.it = "Funzione"
+        Label.fr = "Fonction"
+        Prompt.de = "Allgemein, Aufnahme, Wiedergabe, Aufnahme und Wiedergabe oder Löschen"
+        Prompt.en = "General, recording, reproducing, recording and reproducing, or erasing"
+        Prompt.es = "General, grabación, reproducción, grabación y reproducción, o borrado"
+        Prompt.it = "Generale, registrazione, riproduzione, registrazione e riproduzione, o cancellazione"
+        Prompt.fr = "Général, enregistrement, lecture, enregistrement et lecture, ou effacement"
+        Format.de = "Allgemein;Aufnahme;Wiedergabe;Aufnahme und Wiedergabe;Löschen"
+        Format.en = "General;Recording;Reproducing;Recording and reproducing;Erasing"
+        Format.es = "General;Grabación;Reproducción;Grabación y reproducción;Borrado"
+        Format.it = "Generale;Registrazione;Riproduzione;Registrazione e riproduzione;Cancellazione"
+        Format.fr = "Général;Enregistrement;Lecture;Enregistrement et lecture;Effacement"
+        Value = INDEX(0,Prop.Function.Format)
+Stereo:  Type = 3
+        Label.de = "Stereo"
+        Label.en = "Stereo"
+        Label.es = "Estéreo"
+        Label.it = "Stereo"
+        Label.fr = "Stéréo"
+        Prompt.de = "Stereo: zwei Kanäle (zwei Striche an der Zuleitung)"
+        Prompt.en = "Stereo: two channels (two strokes on the lead)"
+        Prompt.es = "Estéreo: dos canales (dos trazos en el conductor)"
+        Prompt.it = "Stereo: due canali (due tratti sul conduttore)"
+        Prompt.fr = "Stéréo : deux canaux (deux traits sur le conducteur)"
+        Value = FALSE
+
+[Actions]
+Function:  Action = 0
+        Menu.de = "Funktion"
+        Menu.en = "Function"
+        Menu.es = "Función"
+        Menu.it = "Funzione"
+        Menu.fr = "Fonction"
+Function0:  Action = SETF(GETREF(Prop.Function),"INDEX(0,Prop.Function.Format)")
+        Checked = User.Function=0; FlyoutChild = TRUE
+        Menu.de = "Allgemein"
+        Menu.en = "General"
+        Menu.es = "General"
+        Menu.it = "Generale"
+        Menu.fr = "Général"
+Function1:  Action = SETF(GETREF(Prop.Function),"INDEX(1,Prop.Function.Format)")
+        Checked = User.Function=1; FlyoutChild = TRUE
+        Menu.de = "Aufnahme"
+        Menu.en = "Recording"
+        Menu.es = "Grabación"
+        Menu.it = "Registrazione"
+        Menu.fr = "Enregistrement"
+Function2:  Action = SETF(GETREF(Prop.Function),"INDEX(2,Prop.Function.Format)")
+        Checked = User.Function=2; FlyoutChild = TRUE
+        Menu.de = "Wiedergabe"
+        Menu.en = "Reproducing"
+        Menu.es = "Reproducción"
+        Menu.it = "Riproduzione"
+        Menu.fr = "Lecture"
+Function3:  Action = SETF(GETREF(Prop.Function),"INDEX(3,Prop.Function.Format)")
+        Checked = User.Function=3; FlyoutChild = TRUE
+        Menu.de = "Aufnahme und Wiedergabe"
+        Menu.en = "Recording and reproducing"
+        Menu.es = "Grabación y reproducción"
+        Menu.it = "Registrazione e riproduzione"
+        Menu.fr = "Enregistrement et lecture"
+Function4:  Action = SETF(GETREF(Prop.Function),"INDEX(4,Prop.Function.Format)")
+        Checked = User.Function=4; FlyoutChild = TRUE
+        Menu.de = "Löschen"
+        Menu.en = "Erasing"
+        Menu.es = "Borrado"
+        Menu.it = "Cancellazione"
+        Menu.fr = "Effacement"
+Stereo:  Action = SETF(GETREF(Prop.Stereo),NOT(Prop.Stereo))
+        Checked = User.Stereo=1
+        Menu.de = "Stereo"
+        Menu.en = "Stereo"
+        Menu.es = "Estéreo"
+        Menu.it = "Stereo"
+        Menu.fr = "Stéréo"
+
+[Controls]
+Row_1:  X = Width+1 mm+0.5*(ABS(SIN(Angle))*TxtHeight+ABS(COS(Angle))*TxtWidth); Y = Height*0.5
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.5434; Y = Height*0.2038
+EllipticalArcTo  X = Width*(14.981/20); Y = Height*0.4718; A = Width*(13.967/20); B = Height*0.2978; C = 0 deg; D = Width/Height
+EllipticalArcTo  X = Width*0.5; Y = Height*0.7; A = Width*0.6689; B = Height*0.6343; C = 0 deg; D = Width/Height
+EllipticalArcTo  X = Width*(5.019/20); Y = Height*0.4718; A = Width*0.3311; B = Height*0.6343; C = 0 deg; D = Width/Height
+EllipticalArcTo  X = Width*0.4566; Y = Height*0.2038; A = Width*(6.033/20); B = Height*0.2978; C = 0 deg; D = Width/Height
+MoveTo  X = Width*0.5; Y = Height
+LineTo  X = Width*0.5; Y = Height*0.7
+
+[Geometry]
+NoShow = NOT(User.Function=1)
+NoFill = TRUE
+MoveTo  X = Width*0.5; Y = Height*0.62
+LineTo  X = Width*0.5; Y = Height*0.323
+
+[Geometry]
+NoShow = NOT(User.Function=2)
+NoFill = TRUE
+MoveTo  X = Width*0.5; Y = Height*0.28
+LineTo  X = Width*0.5; Y = Height*0.567
+
+[Geometry]
+NoShow = NOT(User.Function=3)
+NoFill = TRUE
+MoveTo  X = Width*0.5; Y = Height*0.333
+LineTo  X = Width*0.5; Y = Height*0.567
+
+[Geometry]
+NoShow = NOT(User.Function=4)
+NoFill = TRUE
+MoveTo  X = Width*0.4; Y = Height*0.35
+LineTo  X = Width*0.6; Y = Height*0.55
+MoveTo  X = Width*0.4; Y = Height*0.55
+LineTo  X = Width*0.6; Y = Height*0.35
+
+[Geometry]
+NoShow = NOT(User.Stereo=1)
+NoFill = TRUE
+MoveTo  X = Width*0.44; Y = Height*0.78
+LineTo  X = Width*0.56; Y = Height*0.85
+MoveTo  X = Width*0.44; Y = Height*0.86
+LineTo  X = Width*0.56; Y = Height*0.93
+
+[Part Ink]
+
+[Shape]
+# fest in der Linienfarbe des Symbols (Pfeilspitzen, kurze Platte, Punkte)
+LineColor = Sheet.1!LineColor
+LineWeight = Sheet.1!LineWeight
+LinePattern = 1
+FillForegnd = Sheet.1!LineColor
+FillBkgnd = Sheet.1!LineColor
+FillPattern = 1
+FillForegndTrans = 0%
+ShdwPattern = 0
+LockTextEdit = 1
+
+[Geometry]
+NoShow = NOT(Sheet.1!User.Function=1)
+MoveTo  X = Width*0.5; Y = Height*0.26
+LineTo  X = Width*0.5275; Y = Height*0.33
+LineTo  X = Width*0.4725; Y = Height*0.33
+LineTo  X = Width*0.5; Y = Height*0.26
+
+[Geometry]
+NoShow = NOT(Sheet.1!User.Function=2)
+MoveTo  X = Width*0.5; Y = Height*0.63
+LineTo  X = Width*0.4725; Y = Height*0.56
+LineTo  X = Width*0.5275; Y = Height*0.56
+LineTo  X = Width*0.5; Y = Height*0.63
+
+[Geometry]
+NoShow = NOT(Sheet.1!User.Function=3)
+MoveTo  X = Width*0.5; Y = Height*0.63
+LineTo  X = Width*0.4725; Y = Height*0.56
+LineTo  X = Width*0.5275; Y = Height*0.56
+LineTo  X = Width*0.5; Y = Height*0.63
+
+[Geometry]
+NoShow = NOT(Sheet.1!User.Function=3)
+MoveTo  X = Width*0.5; Y = Height*0.27
+LineTo  X = Width*0.5275; Y = Height*0.34
+LineTo  X = Width*0.4725; Y = Height*0.34
+LineTo  X = Width*0.5; Y = Height*0.27
