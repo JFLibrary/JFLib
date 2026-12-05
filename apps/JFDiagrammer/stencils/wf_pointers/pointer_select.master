@@ -1,5 +1,7 @@
 # Erzeugt von stencils/make_wireframe.py (JD39) -- nicht von Hand ändern.
 # Auswählen: Mauszeiger 32 x 32 px, weiß mit dunklem Umriss.
+# Motiv: Pfeilzeiger.
+# Visio: „Auswählen“.
 master: Select pointer
 name.de: Auswählen
 name.en: Select

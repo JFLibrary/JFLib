@@ -8,4 +8,4 @@ name.es: Punteros y gestos
 name.it: Puntatori e gesti
 name.fr: Pointeurs et gestes
 category: wireframe
-masters: pointer_select, pointer_link, tap, swipe_left
+masters: pointer_select, pointer_move, pointer_busy, pointer_link, pointer_resize_v, pointer_resize_h, pointer_resize_d1, pointer_resize_d2, pointer_text, pointer_precision, pointer_background, pointer_unavailable, pointer_help, tap, double_tap, press_hold, scroll_vertical, scroll_horizontal, hold_drag, swipe_left, swipe_right, flick_down, flick_up, rotate, pinch, spread

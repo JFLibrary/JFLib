@@ -1,5 +1,7 @@
 # Erzeugt von stencils/make_wireframe.py (JD39) -- nicht von Hand ändern.
 # Wiedergabe: Symbol 32 x 32 px (6,4 mm, US 0,256 in), eigene Zeichnung im Raster 24.
+# Motiv: gefülltes Dreieck nach rechts.
+# Visio: „Wiedergabe“.
 master: Play
 name.de: Wiedergabe
 name.en: Play
@@ -12,10 +14,10 @@ prompt.es: Icono «Reproducir» para esquemas de página. La etiqueta de abajo q
 prompt.it: Icona «Riproduci» per wireframe. L'etichetta sotto resta vuota finché non si digita.
 prompt.fr: Icône « Lecture » pour les maquettes fonctionnelles. L'étiquette dessous reste vide jusqu'à la saisie.
 keywords.de: Wiedergabe, abspielen, Play, starten
-keywords.en: play, start, playback
-keywords.es: reproducir, iniciar, reproducción
-keywords.it: riproduci, avvia, play
-keywords.fr: lecture, lire, démarrer
+keywords.en: play, start, playback, media
+keywords.es: reproducir, iniciar, reproducción, multimedia
+keywords.it: riproduci, avvia, play, riproduzione
+keywords.fr: lecture, lire, démarrer, média
 svg: play.svg
 
 [Shape]

@@ -1,5 +1,7 @@
 # Erzeugt von stencils/make_wireframe.py (JD39) -- nicht von Hand ändern.
 # Tippen: Geste 64 x 64 px: die Hand und Marken für die Bewegung.
+# Motiv: Hand, ein Ring um die Fingerspitze.
+# Visio: „Tippen“.
 master: Tap
 name.de: Tippen
 name.en: Tap

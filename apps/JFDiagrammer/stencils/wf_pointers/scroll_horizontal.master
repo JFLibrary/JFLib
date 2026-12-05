@@ -1,0 +1,59 @@
+# Erzeugt von stencils/make_wireframe.py (JD39) -- nicht von Hand ändern.
+# Horizontal scrollen: Geste 64 x 64 px: die Hand und Marken für die Bewegung.
+# Motiv: Hand, waagrechter Pfeil mit zwei Spitzen über dem Finger.
+# Visio: „Horizontales Scrollen“.
+master: Horizontal scroll
+name.de: Horizontal scrollen
+name.en: Scroll horizontally
+name.es: Desplazamiento horizontal
+name.it: Scorrimento orizzontale
+name.fr: Défilement horizontal
+prompt.de: Touch-Geste „Horizontal scrollen“ für mobile Drahtmodelle.
+prompt.en: “Scroll horizontally” touch gesture for mobile wireframes.
+prompt.es: Gesto táctil «Desplazamiento horizontal» para esquemas móviles.
+prompt.it: Gesto touch «Scorrimento orizzontale» per wireframe mobili.
+prompt.fr: Geste tactile « Défilement horizontal » pour les maquettes mobiles.
+keywords.de: horizontal scrollen, blättern, Bildlauf, waagrecht, Geste, Touch
+keywords.en: scroll, horizontal, left and right, gesture, touch
+keywords.es: desplazar, horizontal, izquierda y derecha, gesto, táctil
+keywords.it: scorrere, orizzontale, sinistra e destra, gesto, touch
+keywords.fr: défiler, horizontal, gauche et droite, geste, tactile
+svg: scroll_horizontal.svg
+
+[Shape]
+Width = 12.8 mm
+Width.us = 0.512 in
+Height = 12.8 mm
+Height.us = 0.512 in
+LockAspect = 1
+LockThemeColors = 1
+LockThemeEffects = 1
+ShdwPattern = 0
+TxtWidth = Width*3
+TxtHeight = User.P*16
+TxtPinX = Width*0.5
+TxtPinY = 0
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight
+VerticalAlign = 0
+LeftMargin = 0
+RightMargin = 0
+TopMargin = 0
+BottomMargin = 0
+
+[User]
+# ein Pixel: alle Maße der Geometrie in Pixeln (1 px = 0,2 mm, US 0,008 in)
+P: Value = 0.2 mm
+   Value.us = 0.008 in
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Character]
+Row  Color = #404040; Size = 7 pt; Style = 0
+
+[Paragraph]
+Row  HorzAlign = 1; SpBefore = 0 pt; SpAfter = 0 pt

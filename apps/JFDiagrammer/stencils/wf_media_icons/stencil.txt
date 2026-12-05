@@ -8,4 +8,4 @@ name.es: Iconos web y multimedia
 name.it: Icone web e multimediali
 name.fr: Icônes web et multimédias
 category: wireframe
-masters: play, volume, camera
+masters: power, play, pause, stop_playback, rewind, fast_forward, previous_track, next_track, shuffle, volume, mute, video_clip, music, photo, album, crop, rotate_left, rotate_right, cd, phone_call, camera, webcam, microphone, headphones, speaker, full_screen
