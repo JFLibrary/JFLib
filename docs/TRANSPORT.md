@@ -455,9 +455,10 @@ ENet und GameNetworkingSockets es machen, keine eigene Methode.
   bis auf das letzte, also verrät schon ein Stück vor dem letzten, wie groß sie mindestens wird. Ausgehandelt wird
   nichts (das ACCEPT hat keinen Platz, und das Feld im CONNECT änderte den Handschlag); `max_unreliable` muss wie
   `max_message` auf beiden Seiten passen. Eine verworfene Nachricht merkt sich der Empfänger, aber begrenzt: die letzten
-  64, bis zum Zeitlimit von einer Sekunde oder bis ihr letztes mögliches Stück hinter das Fenster fällt. Solange fallen ihre
-  späteren Stücke weg, ohne sie neu anzufangen, und sie zählt einmal (`Stats::fragments_dropped`); ein Stück, das erst
-  danach kommt, kann sie neu anfangen und ein zweites Mal zählen lassen. Ein Stück mit einer anderen Anzahl als die
+  64, bis ihr letztes mögliches Stück hinter das Fenster fällt (auch über das Zeitlimit hinaus: Stücke können bei 60
+  Paketen je Sekunde noch 17 s später im Fenster kommen). Solange fallen ihre späteren Stücke weg, ohne sie neu
+  anzufangen, und sie zählt einmal (`Stats::fragments_dropped`); ein Stück, das erst kommt, wenn 64 neuere verworfen
+  sind, kann sie neu anfangen und ein zweites Mal zählen lassen. Ein Stück mit einer anderen Anzahl als die
   gemerkte bricht auch hier das Protokoll. Ein Stück einer Nachricht, deren erstes schon hinter dem Fenster liegt, fängt
   nichts an: Sie zählt sofort als verworfen.
 - **Über WebSocket:** Passen die Stücke einer Nachricht nicht einmal in eine leere Warteschlange (`WsOptions::max_unsent`
@@ -465,7 +466,18 @@ ENet und GameNetworkingSockets es machen, keine eigene Methode.
   denen über `max_unreliable()`; `Backlog` heißt nur noch, dass Wartendes im Weg ist und ein späterer Versuch passt.
   Vor `Connected` sagt `Client::send` `NotConnected` und prüft nichts davon (die Grenzen kommen mit der Verbindung).
   `max_unreliable()` sagt, was in eine leere passt. Vor der Prüfung geht beim Server, was der
-  Kern schon für die Verbindung hält (etwa ein ACCEPT aus `wait()`), in die Warteschlange.
+  Kern schon für die Verbindung hält (etwa ein ACCEPT aus `wait()`), in die Warteschlange. Läuft ein Paket des Servers
+  über die Raten oder die Nutzlast des Clients, beendet der Client die Verbindung (`RateLimit`, `Protocol`), wie der
+  Server es mit einem Client tut: Ein still verworfenes Paket hinterließe eine Lücke, die die Acks des Stroms als
+  geliefert zählen.
+- **Und die Raten des Empfängers:** Jedes Stück zählt gegen `packets_per_s` und `bytes_per_s` des Empfängers, und ein
+  dort verworfenes Stück verliert die Nachricht. Mit den Vorgaben des Servers (300 Pakete und 256 KiB je Sekunde, Stöße
+  von 2 s) sind 64 KiB 55 Stücke und rund 67 KB, also höchstens etwa vier je Sekunde (geprüft: eine je Sekunde kommt an,
+  acht je Sekunde verlieren Nachrichten). Über WebSocket beendet eine Nachricht über dem Stoß des Empfängers
+  (2 × `bytes_per_s`) die Verbindung. Wer große Nachrichten schickt, hebt die Raten des Empfängers mit an.
+- **Ältere Gegenüber:** FRAGMENT ist neu. Ein Gegenüber auf 0.2.2 verwirft die Stücke, also geht eine Nachricht über der
+  Nutzlast, die dort vorher `Size` bekam, jetzt verloren (beim Sender `Lost`). Eine neue VERSION hätte jedes DATA
+  geändert, und ausgehandelt wird nichts; Client und Server eines Spiels kommen aus derselben Version.
 - **Gefunden im Review (CodeRabbit, Copilot):** Die Stücke an einen Client mit sehr kleiner Nutzlast richteten sich nach dem Platz
   des zuverlässigen Teilkanals (mindestens 6 Bytes) und wurden verworfen; der Rest einer Nachricht, deren erstes Stück
   hinter das Fenster fiel, fing sie neu an und zählte sie zweimal; über WebSocket bekam eine Nachricht, die nie passen
@@ -476,7 +488,9 @@ ENet und GameNetworkingSockets es machen, keine eigene Methode.
   einem Sprung der Nummern mit einer neuen; `Backlog` kam vor `Size`. In der dritten: Eine Kopie oder ein veraltetes
   Stück mit anderer Anzahl verwarf das Empfangsfenster, ohne die Anzahl zu prüfen; über WebSocket sagte `send` vor
   `Connected` für eine Nachricht über der leeren Warteschlange `Backlog` statt `NotConnected`; der Grenztest in `wschan`
-  verwarf beim Wiederholen die Ereignisse des Servers. Jedes, was sich auf 64 Bit nachstellen lässt, hat
+  verwarf beim Wiederholen die Ereignisse des Servers. In der vierten (github-actions): Ein Client über WebSocket
+  verwarf Pakete über seinen Raten still, und der Server zählte sie als geliefert; die Erinnerung an eine verworfene
+  Nachricht endete schon mit dem Zeitlimit, und ein spätes Stück fing sie neu an. Jedes, was sich auf 64 Bit nachstellen lässt, hat
   eine Prüfung in `frag` oder `wschan`, die ohne die Behebung scheitert.
 - **Feindliche Gegenüber:** Ein Kopf, den kein ehrlicher Sender schreibt (Index ≥ Anzahl, Anzahl < 2, ein leeres Stück)
   oder eine Anzahl, die nicht zu den übrigen Stücken der Nachricht passt, bricht das Protokoll: getrennt
@@ -526,7 +540,7 @@ braucht rund 70 Pakete je Sekunde je Client, 300 lassen Luft für Stöße.
 | deflate | 173 | permessage-deflate (seit 2h): die Aushandlung als Zeichenketten (15 Angebote, die der Server nimmt, 14, die er ablehnt, 7 Kopfzeilen, die keine Liste sind; 9 Antworten, die der Client nimmt, 15, die er ablehnt; 1152 Paare von Einstellungen, bei denen beide Seiten dieselbe Einigung sehen), die Beispiele aus RFC 7692 7.2 (BFINAL, auch mit Daten danach im selben und im nächsten Rahmen, zwei Blöcke, leere Nachricht, zwei Rahmen, ein Ping dazwischen) in Stücken von 1, 3 und 1000 Bytes, RSV-Fehler (1002) und kaputte DEFLATE-Daten (1007), 64 Ströme mit je 40 Nachrichten über alle Fenster von 8 bis 15 Bits, Stufen und mit und ohne Kontextübernahme, die Grenzen (genau `max_message` entpackt, ein Byte darüber, 1 MiB Nullen in einem und in vier Rahmen, `max_frame`, `max_fragments`, `take_inflated`); auf Loopback netio gegen sich mit mehreren Einstellungen, ein Client von Hand (die Hellos aus RFC 7692 kommen komprimiert zurück, eine kaputte Kopfzeile bekommt 400, Bomben gegen `max_message` und `bytes_per_s`, Rahmen unter der Rate, die zusammen mehr als der Eimer wachsen, `threshold`), das Wachstum je Rahmen ohne Gutschrift, `next_charged` nach jedem Rahmen einer Lieferung und das Wachstum des Rahmens über `max_message`; 33 500 Nachrichten ohne Kontextübernahme (über das Umbasieren der Positionen des Encoders hinaus) und ein Server von Hand (Antworten, die der Client ablehnt, auch ein leeres Feld; RSV1 auf einem Ping und ohne Aushandlung); `Sec-WebSocket-Extensions` in `ClientConfig::headers` |
 | sim | 226 | der Kanal auf einem simulierten Netz mit virtueller Uhr (siehe unten) |
 | reliable | 45 | der zuverlässige Teilkanal auf demselben simulierten Netz (seit U10, siehe unten) |
-| frag | 150 | unzuverlässige Nachrichten in Stücken auf demselben simulierten Netz (seit U28a, siehe unten) |
+| frag | 153 | unzuverlässige Nachrichten in Stücken auf demselben simulierten Netz (seit U28a, siehe unten) |
 | udp | 23 | Kanal über UDP auf Loopback (IPv4, IPv6): 2000 Echos bis 1200 Bytes, alle geliefert, Grenzen der Nutzlast, 12 zuverlässige Nachrichten bis 100 KB hin und zurück, 40 unzuverlässige von 1201 Bytes bis 64 KiB in Stücken hin und zurück, Trennen, Stopp des Servers (`BYE_SHUTDOWN`), Clients ohne `poll` laufen ab, `max_connections`, fremde Protokoll-Id, der statische Schlüssel (der richtige verbindet und hat ein Echo, ein anderer endet mit `ServerKey`), niemand da (`ConnectTimeout`), die Berechtigungen (192.0.2.1 und 0.0.0.0:45678 abgelehnt) |
 | wschan | 25 | Kanal über WebSocket: 2000 Echos bis 8000 Bytes in Reihenfolge, 60 KB am Stück, 12 zuverlässige Nachrichten hin und zurück, Trennen; Nachrichten in Stücken an der Grenze der Warteschlangen (`NotConnected` vor `Connected`, `Size` statt `Backlog`, die größte passende hin und zurück); 12 UDP- und 12 WebSocket-Clients an einem Server mit je 200 Echos; falscher Pfad; Berechtigungen; der WebSocket-Typ von `netchan` gegen den Echo-Server von `netio` |
 | fuzz | 10 | 2,22 Mio. Fälle mit festem Seed (siehe unten) |

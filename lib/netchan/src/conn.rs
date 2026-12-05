@@ -86,9 +86,10 @@ pub struct Settings {
 /// what a connection counted
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct Stats {
-    /// DATA packets sent (keep-alives included)
+    /// packets sent with a number: DATA (keep-alives included), RELIABLE and every FRAGMENT piece
+    /// (a message in pieces counts each; delivered and lost count it once: not a ratio of these)
     pub sent: u64,
-    /// DATA packets taken in (duplicates and stale ones not counted)
+    /// packets taken in (duplicates and stale ones not counted), every piece too
     pub received: u64,
     /// sent packets an ack named, over a reliable transport also those a whole window passed
     /// without an answer (a message in pieces: once, when every piece is)

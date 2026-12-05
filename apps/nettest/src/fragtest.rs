@@ -552,6 +552,15 @@ fn hostile(c: &mut Ctx) {
     c.check(held == 500 && st.reassembly_bytes == 0 && st.fragments_dropped == 1 && r.gone.is_none(), || {
         format!("hostile: an incomplete message held {} bytes after 0.5 s, {} after 1.1 s, {} dropped", held, st.reassembly_bytes, st.fragments_dropped)
     });
+    // a late piece of it more than a second after the drop, still inside the receive window: it
+    // starts nothing, the message counts once (a review of #72: the memory of a dropped message ended
+    // with the timeout too)
+    r.wait(1_100_000);
+    r.piece(41, 1, 3, &[1u8; 500]);
+    let held = r.stats().reassembly_bytes;
+    r.wait(1_100_000);
+    let st = r.stats();
+    c.check(held == 0 && st.fragments_dropped == 1 && r.gone.is_none(), || format!("hostile: a late piece after the timeout: {} bytes held, {} dropped", held, st.fragments_dropped));
     // a message over max_unreliable: dropped whole, the connection stays
     let mut r = Rogue::new(ServerConfig { max_unreliable: 10_000, ..scfg });
     r.piece(60, 0, 2, &[2u8; 6000]);
@@ -644,8 +653,84 @@ fn hostile(c: &mut Ctx) {
     }
 }
 
+/// review of #70: messages in pieces against the defaults' rate limits (the server takes 300 packets
+/// and 256 KiB a second, bursts of 2 s): one of 64 KiB a second gets through; eight a second run past
+/// them, and a piece dropped there loses its message (the configs' docs and TRANSPORT.md say so)
+fn defaults(c: &mut Ctx) {
+    let Some((mut sim, ci, _)) = connect(71, CLEAR, server_cfg(), client_cfg()) else {
+        c.check(false, || String::from("defaults: no connection"));
+        return;
+    };
+    let big = sim.clients[ci].1.max_unreliable().min(64 * 1024);
+    let run = |sim: &mut Sim, per_s: u64, secs: u64| -> (usize, usize) {
+        let (mut sent, mut got) = (0, 0);
+        let end = sim.now + secs * 1_000_000;
+        let mut next = sim.now;
+        while sim.now < end + 2_000_000 {
+            if sim.now >= next && sim.now < end {
+                next += 1_000_000 / per_s;
+                sent += sim.clients[ci].1.send(&alloc::vec![9u8; big], sim.now).is_ok() as usize;
+                sim.flush();
+            }
+            sim.step(1000);
+            got += sim.server_events().iter().filter(|e| matches!(e, ServerEvent::Message { data, .. } if data.len() == big)).count();
+            let _ = sim.client_events(ci);
+        }
+        (sent, got)
+    };
+    let (s1, g1) = run(&mut sim, 1, 5);
+    let (s8, g8) = run(&mut sim, 8, 6);
+    c.check(big == 64 * 1024 && s1 == 5 && g1 == 5 && s8 == 48 && g8 < s8, || format!("defaults: 64 KiB once a second: {} of {} arrived; eight a second: {} of {} (fewer: the server's rate limits)", g1, s1, g8, s8));
+}
+
+/// review of #70: over a WebSocket the client ends a connection whose packets run past its limits
+/// (RateLimit), as the server does, instead of dropping pieces that the server's acks then count as
+/// delivered
+fn stream_rate(c: &mut Ctx) {
+    let scfg = ServerConfig { max_stream_payload: 1000, ..generous(server_cfg()) };
+    let mut server = ServerCore::new(scfg, [3u8; 32], 0);
+    let mut cl = ClientCore::new(ClientConfig { packets_per_s: 5, ..generous_client(client_cfg()) }, [97; 32], true);
+    let mut now = 1_000_000u64;
+    server.stream_open(7, Some(client_addr(0)), now);
+    cl.start(now);
+    let (mut sid, mut seq, mut delivered, mut got, mut gone) = (None, None, false, false, None);
+    for _ in 0..4000 {
+        now += 500;
+        while let Some(b) = cl.take_out() {
+            server.stream_message(7, &b, now);
+        }
+        while let Some(o) = server.take_out() {
+            if let Out::Send(Route::Stream(7), b) = o {
+                cl.packet(&b, now);
+            }
+        }
+        server.tick(now);
+        cl.tick(now);
+        while let Some(e) = server.poll_event() {
+            match e {
+                ServerEvent::Connected { id, .. } => sid = Some(id),
+                ServerEvent::Delivered { seq: s, .. } => delivered |= Some(s) == seq,
+                _ => {}
+            }
+        }
+        while let Some(e) = cl.poll_event() {
+            match e {
+                ClientEvent::Message { data, .. } => got |= data.len() == 20_000,
+                ClientEvent::Disconnected(r) => gone = Some(r),
+                _ => {}
+            }
+        }
+        if let (Some(id), None) = (sid, seq) {
+            seq = server.send(id, &body(1, 20_000), now).ok();
+        }
+    }
+    c.check(seq.is_some() && gone == Some(Reason::RateLimit) && !(delivered && !got), || format!("stream: 21 pieces to a client of 5 packets a second: it ended {:?}, the server saw Delivered {}, the client got the message {}", gone, delivered, got));
+}
+
 pub fn run(quick: bool) -> Ctx {
     let mut c = Ctx::new("frag", quick);
+    defaults(&mut c);
+    stream_rate(&mut c);
     let n = c.n(1500).max(200);
     exchange(&mut c, "clear", 1, CLEAR, n, 10_000, 55);
     let rough = Weather { loss: 0.2, dup: 0.1, reorder: 0.2, extra_us: 30_000, delay_us: 20_000, jitter_us: 5_000 };

@@ -2925,7 +2925,7 @@ Crates, die einer JF-App folgen:
   beim Empfänger, ein `Delivered` oder `Lost` je Nachricht unter der Nummer des ersten Stücks (endet die Verbindung vorher,
   keines von beiden); beim Empfänger höchstens
   16 Nachrichten im Bau, 4 × `max_unreliable` Bytes und 1 s, eine zu große ganz verworfen, kaputte Köpfe getrennt. DATA
-  blieb gleich (`netsum` unverändert). Geprüft in `nettest --test frag` (150 Prüfungen: ein Hauptbuch je Nachricht gegen
+  blieb gleich (`netsum` unverändert). Geprüft in `nettest --test frag` (153 Prüfungen: ein Hauptbuch je Nachricht gegen
   Verlust, Duplikate und Umordnung, ganze Nachrichten gegen (1 − p)^n, die Grenzen, Fluten erster Stücke, Speicher,
   Zeitlimit, kaputte Köpfe), über echte Sockets (`udp`: 40 Nachrichten bis 64 KiB hin und zurück) und im Fuzzing.
   Offen: eine Staukontrolle nach dem Netz (U28b, NewReno), NAT-Traversal (U28c, Rendezvous mit Weiterleitung), Android
