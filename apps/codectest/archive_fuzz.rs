@@ -118,25 +118,33 @@ fn rec_sets() -> Vec<Vec<Rec>> {
     sets
 }
 
-fn zip_seeds() -> Vec<Vec<u8>> {
+/// the seeds, and the names of writer seeds that could not be made (none expected)
+fn zip_seeds() -> (Vec<Vec<u8>>, Vec<String>) {
     let mut v = Vec::new();
+    let mut failed = Vec::new();
     for (i, s) in rec_sets().iter().enumerate() {
         let end = [End::Plain, End::Z64Marks, End::Z64Real][i % 3];
         v.push(build(s, end, (i % 2) * 5, if i % 4 == 1 { b"kommentar" } else { b"" }).z);
     }
-    let entries = vec![entry("a.txt", b"hallo hallo hallo"), entry("sub/", b""), entry("sub/x.xml", &text(2000))];
+    // (no "sub/" entry: the writer refuses empty name segments; "sub/x.xml" makes the folder)
+    let entries = vec![entry("a.txt", b"hallo hallo hallo"), entry("sub/x.xml", &text(2000))];
     for m in [Method::Stored, Method::Deflate(6)] {
-        if let Ok(z) = archive::write_with(&entries, Limits::default(), m) {
-            v.push(z);
-        }
-        if let Ok(z) = archive::write_zip64_from(&entries, Limits::default(), m, 0) {
-            v.push(z);
+        let made = [(format!("write_with {m:?}"), archive::write_with(&entries, Limits::default(), m)), (format!("write_zip64_from {m:?}"), archive::write_zip64_from(&entries, Limits::default(), m, 0))];
+        for (name, r) in made {
+            match r {
+                Ok(z) => v.push(z),
+                Err(e) => failed.push(format!("{name}: {e:?}")),
+            }
         }
     }
-    v.push(archive::write(&[], Limits::default()).unwrap_or_default());
-    v.push(sample_package().write(Limits::default(), Method::Deflate(6)).unwrap_or_default());
+    for (name, r) in [("an empty archive", archive::write(&[], Limits::default())), ("sample_package", sample_package().write(Limits::default(), Method::Deflate(6)).map_err(|_| archive::Error::Invalid))] {
+        match r {
+            Ok(z) => v.push(z),
+            Err(e) => failed.push(format!("{name}: {e:?}")),
+        }
+    }
     v.extend([LO_ODT.to_vec(), LO_XLSX.to_vec(), LO_DOCX.to_vec()]);
-    v
+    (v, failed)
 }
 
 // a record changed before the archive is built
@@ -161,10 +169,16 @@ fn change_rec(r: &mut Rng, x: &mut Rec) {
 fn zip_call(z: &[u8], rt_bad: &mut usize) -> bool {
     let ok = match archive::read(z, Limits::default()) {
         Ok(e) => {
-            if let Ok(w) = archive::write(&e, Limits::default()) {
-                if archive::read(&w, Limits::default()).ok().as_ref() != Some(&e) {
-                    *rt_bad += 1;
+            // what reads writes (stored: a dense DEFLATE archive may outgrow the limits, Limit)
+            // and reads back the same
+            match archive::write(&e, Limits::default()) {
+                Ok(w) => {
+                    if archive::read(&w, Limits::default()).ok().as_ref() != Some(&e) {
+                        *rt_bad += 1;
+                    }
                 }
+                Err(archive::Error::Limit) => {}
+                Err(_) => *rt_bad += 1,
             }
             true
         }
@@ -177,7 +191,8 @@ fn zip_call(z: &[u8], rt_bad: &mut usize) -> bool {
 
 fn zip(t: &mut H) {
     let n = 10_000 * fuzzkit::scale();
-    let seeds = zip_seeds();
+    let (seeds, failed) = zip_seeds();
+    t.check("zip/seeds", failed.is_empty(), format!("{} seeds, writer seeds that failed: {failed:?}", seeds.len()));
     fuzzkit::dump("zip", &seeds);
     let mut r = Rng::new(0x5A1F);
     let (mut bytes, mut fields, mut recs) = (Run::new("zip/bytes"), Run::new("zip/fields"), Run::new("zip/records"));
@@ -322,15 +337,18 @@ fn opc_call(z: &[u8], rt_bad: &mut usize) -> bool {
     for rules in [Rules::DEFAULT, Rules { exact_names: true, ..Rules::DEFAULT }, Rules { macros: true, ..Rules::DEFAULT }] {
         if let Ok(p) = Package::read(z, Limits::default(), rules) {
             ok |= opc_walk(&p);
-            if let Ok(w) = p.write(Limits::default(), Method::Stored) {
-                match Package::read(&w, Limits::default(), rules) {
+            match p.write(Limits::default(), Method::Stored) {
+                Ok(w) => match Package::read(&w, Limits::default(), rules) {
                     Ok(q) => {
                         if q.entries() != p.entries() {
                             *rt_bad += 1;
                         }
                     }
                     Err(_) => *rt_bad += 1,
-                }
+                },
+                // stored, a package read from dense DEFLATE parts may outgrow the limits
+                Err(opc::Error::Zip(archive::Error::Limit)) => {}
+                Err(_) => *rt_bad += 1,
             }
         }
     }
@@ -362,7 +380,23 @@ fn opc_packages() -> Vec<Vec<Entry>> {
 fn opc(t: &mut H) {
     let n = 6000 * fuzzkit::scale();
     let packages = opc_packages();
-    let zips: Vec<Vec<u8>> = packages.iter().filter_map(|e| archive::write_with(e, Limits::default(), Method::Stored).ok()).collect();
+    // every package made and packed, or the group stops here (an empty one would leave the
+    // mutations nothing to pick)
+    let names = ["sample_package", "the DOCX-like package", "LibreOffice's .docx", "LibreOffice's .xlsx"];
+    let mut zips: Vec<Vec<u8>> = Vec::new();
+    let mut bad: Vec<String> = Vec::new();
+    for (i, e) in packages.iter().enumerate() {
+        let name = names.get(i).copied().unwrap_or("a package");
+        match archive::write_with(e, Limits::default(), Method::Stored) {
+            Ok(z) if !e.is_empty() => zips.push(z),
+            Ok(_) => bad.push(format!("{name}: no items")),
+            Err(err) => bad.push(format!("{name}: {err:?}")),
+        }
+    }
+    t.check("opc/seeds", bad.is_empty(), format!("{} of {} packages made, failed: {bad:?}", zips.len(), packages.len()));
+    if !bad.is_empty() {
+        return;
+    }
     fuzzkit::dump("opc", &zips);
     let mut r = Rng::new(0x09C);
     let (mut parts, mut bytes) = (Run::new("opc/parts"), Run::new("opc/bytes"));
