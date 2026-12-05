@@ -1,0 +1,98 @@
+#!args --no-system-fonts
+# JFDiagrammer, JD36: the business process templates in Datei › Neu › Geschäft -- Auditdiagramm (VL-33),
+# Fehlerbaumanalyse (VL-34), ITIL-Diagramm (VL-35), Six Sigma and TQM-Diagramm (VL-36), Wertstromdiagramm
+# (VL-37); each sample opens with its stencil in front and its shapes; the audit mark and the form of a gate
+# are context menu lists (the starter set the mark "Hinweis" on "Zahlung freigeben")
+click tab:"Datei"
+expect button:"Neu" selected
+click button:"Geschäft"
+expect button:"Auditdiagramm" exists
+expect button:"Fehlerbaumanalyse" exists
+expect button:"ITIL-Diagramm" exists
+expect button:"Six Sigma" exists
+expect button:"TQM-Diagramm" exists
+expect button:"Wertstromdiagramm" exists
+click button:"Auditdiagramm"
+click button:"Beispiel: Rechnungsprüfung"
+click button:"Erstellen"
+expect tab:"Auditdiagramm-Shapes" selected
+expect listitem:"Rechnung erfassen" exists
+expect listitem:"Bestellung vorhanden?" exists
+expect listitem:"Zahlung freigeben" exists
+shot build/JFDiagrammer-bp-audit.png
+rclick listitem:"Zahlung freigeben"
+expect menuitem:"Prüfmarke" exists
+move menuitem:"Prüfmarke"
+expect menuitem:"Hinweis" checked
+expect menuitem:"Geprüft" unchecked
+click menuitem:"Geprüft"
+move 900,650
+rclick listitem:"Zahlung freigeben"
+move menuitem:"Prüfmarke"
+expect menuitem:"Geprüft" checked
+expect menuitem:"Hinweis" unchecked
+key esc
+key esc
+key ctrl+z
+# the fault tree: a gate's form
+click tab:"Datei"
+click button:"Geschäft"
+click button:"Fehlerbaumanalyse"
+click button:"Beispiel: Pumpe fördert nicht"
+click button:"Erstellen"
+expect tab:"Fehlerbaum-Shapes" selected
+expect listitem:"Pumpe fördert nicht" exists
+expect listitem:"Keine Energie" exists
+expect listitem:"G1" exists
+shot build/JFDiagrammer-bp-fault-tree.png
+rclick listitem:"G1"
+move menuitem:"Form"
+expect menuitem:"Fehlerbaum" checked
+click menuitem:"IEC 60617-12"
+move 900,650
+rclick listitem:"G1"
+move menuitem:"Form"
+expect menuitem:"IEC 60617-12" checked
+key esc
+key esc
+key ctrl+z
+# ITIL
+click tab:"Datei"
+click button:"Geschäft"
+click button:"ITIL-Diagramm"
+click button:"Beispiel: Störung bearbeiten"
+click button:"Erstellen"
+expect tab:"ITIL-Shapes" selected
+expect tab:"Arbeitsflussdiagramm-Shapes" exists
+expect listitem:"Servicedesk" exists
+expect listitem:"Änderungsantrag" exists
+shot build/JFDiagrammer-bp-itil.png
+# Six Sigma: the House of Quality is the starter chosen first
+click tab:"Datei"
+click button:"Geschäft"
+click button:"Six Sigma"
+expect button:"House of Quality" selected
+click button:"Erstellen"
+expect tab:"House of Quality-Shapes" selected
+expect tab:"Six Sigma-Flussdiagramm-Shapes" exists
+expect listitem:"Anforderung 1" exists
+expect listitem:"Merkmal 5" exists
+shot build/JFDiagrammer-bp-hoq.png
+# TQM
+click tab:"Datei"
+click button:"Geschäft"
+click button:"TQM-Diagramm"
+click button:"Beispiel: Wareneingang"
+click button:"Erstellen"
+expect tab:"TQM-Diagramm-Shapes" selected
+expect listitem:"Menge prüfen" exists
+# the value stream, A3
+click tab:"Datei"
+click button:"Geschäft"
+click button:"Wertstromdiagramm"
+click button:"Beispiel: Ist-Zustand"
+click button:"Erstellen"
+expect tab:"Wertstrom-Shapes" selected
+expect listitem:"Stanzen" exists
+expect listitem:"Produktionsplanung" exists
+shot build/JFDiagrammer-bp-value-stream.png

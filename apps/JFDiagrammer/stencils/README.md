@@ -921,6 +921,55 @@ Hand ändern); gemeinsame Abschnitte der Geräte in `sh_common/device.inc`.
   (`<ordner>-alle.png`, `-alle-kontrast.png`), Probeblatt `--write-jd34-probe DIR`, Visio-Gegenprobe
   `--write-jd34-gegenprobe DIR`.
 
+## Geschäftsprozess (JD36)
+
+Neun Schablonen der Kategorie `business` (FEATURES 4.5, P3): `audit` (SH-035 Auditdiagramm), `fault_tree` (SH-037
+Fehlerstrukturanalyse), `six_sigma_flow` (SH-040), `house_of_quality` (SH-042), `tqm` (SH-043), `value_stream`
+(SH-044 Wertstrom) und die Symbol-Schablonen `workflow_diagram` (SH-034 Arbeitsflussdiagramm), `itil` (SH-038) und
+`compliance` (SH-039, in Visio „Kompatibilität“). Die Master schreiben `make_audit.py`, `make_fault_tree.py`,
+`make_six_sigma.py`, `make_house_of_quality.py`, `make_tqm.py`, `make_value_stream.py` und `make_bp_symbols.py`
+(aus `<ordner>/symbols.txt`), gemeinsame Hilfen in `bp_common.py` (auf `plans_common.py`: Master mit je einem
+User-, Property- und Actions-Abschnitt, Teile, Typwahl und Schalter, die Rezepte unten); nach einer Änderung dort
+aufrufen und das Ergebnis committen, die `.master`-Dateien nicht von Hand ändern.
+
+- **Normsymbole** (F2): die Grundsymbole des Audits nach ISO 5807 in 36 x 24 mm wie das Standardflussdiagramm,
+  die Ereignisse und Gatter des Fehlerbaums nach IEC 61025, die Arbeitsablaufsymbole der TQM-Diagramme nach ASME,
+  die Wertstrom-Notation (Lean, de facto). Wo keine Norm ein Zeichen hat (Ablage, Disketten, Querverweis), steht
+  „eigene Darstellung“ im Kopfkommentar.
+- **Prüfmarke** (Audit): die Arbeitssymbole sind Gruppen wie BPMN (JD27): Body zeichnet die Normform im Design,
+  Ink die Marke oben rechts (✓ geprüft, ✗ Abweichung, ! Hinweis) in der Linienfarbe von Body, in Designs ohne
+  Shape-Linien in seiner Schriftfarbe. Die Marke ist Shape-Daten-Liste und Kontextmenü (`Prop.Mark`, Typwahl wie
+  JD27); „Markierter Vorgang“ und „Markiertes Dokument“ kommen mit ✓.
+- **Gatter** (Fehlerbaum): UND, ODER, Exklusiv-ODER und k-aus-n gibt es auch als Rechteck nach IEC 60617-12
+  (Kontextmenü „Form“, das Zeichen &, ≥1, =1, ≥k im Teil `Q`); k und n stehen in den Shape-Daten (`Prop.K`,
+  `Prop.N`). Die Kennung eines Gatters (G1) steht rechts daneben, beim Sperrgatter links (rechts klebt die
+  Bedingung). Ausgang oben, alle Eingänge unten in einem Punkt; die Vorlage verlegt die Verbindungen als Baum
+  (`RouteStyle 3`).
+- **House of Quality:** ein Mechanismus für alle Raster, der aus JD26 („Anzahl aus Shape-Daten“), kein neuer:
+  `Prop.Rows`, `Prop.Columns` (`User.N`, `User.M`), die Zellgröße folgt der Größe des Shapes (`User.C`, `User.R`,
+  mindestens 2 mm); jede Textzelle (Anforderung, Gewicht, Merkmal, Zielwert, Bedeutung) ist ein Teil, über der
+  Zahl `HideText`, Linien über der Zahl liegen auf dem Rand (ein Abschnitt für alle Linien). Das Dach zieht von
+  jeder Spaltengrenze eine Linie nach rechts und links oben bis zu seinen Kanten, gleich wie hoch es ist.
+  Bänder in einer hellen Tönung von Variantenfarbe 1, Linien und Schrift aus der Verbinder-Liste: in jedem Design
+  gleich. Die Teile der Komplett-Fassung: `Back`, `Roof`, `R1`…`R10`, `W1`…`W10`, `WH`, `C1`…`C10`, `T1`/`I1`…
+  `T10`/`I10`, `TH`, `IH`, `Lines`. Bewertung (● ○ △, Gewicht 9, 3, 1 in `User.Weight`) und Korrelation (++ + − −−)
+  sind kleine Shapes mit Typwahl, die in die Zellen und Rauten gelegt werden. Die Tabellen- und Listenmechanik
+  (JD10, JD19) trägt nicht: Zeilen einer Liste kennen keine Spalten, die Berichtstabelle entsteht per Code.
+- **Wertstrom:** Zahlen aus Shape-Daten als Felder (Bediener, Zykluszeit, Rüstzeit, Verfügbarkeit, Schichten,
+  Menge, Liegezeit, Bearbeitungszeit); der Schiebepfeil hat Streifen von etwa 2 mm, ihre Zahl folgt der Länge (bis
+  30, Löcher nach der Gerade-Ungerade-Regel). Farben mit Bedeutung als Variantenfarben: Bestand 3 (Ocker), Kaizen 4
+  (Ziegel), Kanban 2 (Petrol), Firmen und Lkw 7 (Schiefer).
+- **Symbole** (`make_bp_symbols.py`): Raster 64 x 48 wie die Arbeitsfluss-Symbole (JD27, `workflow_common/icon.inc`),
+  je Schablone ein Farbton: Arbeitsfluss `#4F7396`, ITIL `#6A6390`, Compliance `#A65A4A`. `copy:` übernimmt einen
+  Master einer anderen Schablone mit seinem NameU (die Abteilungen aus SH-009), `svg:` eine Zeichnung einer anderen
+  Schablone; in anderem Farbton schreibt der Generator sie als `<datei>.svg` mit `<desc>`-Vermerk in den Ordner.
+- **Kopien:** SH-040 sind die 14 Master des Standardflussdiagramms (`bp_common.Copy`, gleicher NameU); die
+  Seitenverweise im Audit und Verbinder und Seitenverweise im Arbeitsfluss ebenso.
+- Vorlagen: `templates/audit` (VL-33 mit dem EPK-Diagramm), `fault_tree` (VL-34), `itil` (VL-35), `six_sigma` und
+  `tqm` (VL-36), `value_stream` (VL-37, A3), geschrieben von `templates/make_bp_templates.py`.
+- Prüfen: `diagramiotest --check --only stencils/bp`; Ansicht `--write-jd36-overview DIR`, Probeblatt
+  `--write-jd36-probe DIR`, Visio-Gegenprobe `--write-jd36-gegenprobe DIR`; JFDiagrammer `bp_templates.uis`.
+
 ## Datengrafiken (JD19)
 
 Die verborgene Schablone `datagraphics` (Kategorie `extras`, in „Weitere Shapes“ nicht angeboten)
