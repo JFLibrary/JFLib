@@ -26,8 +26,8 @@
 // must agree on max_unreliable, as on max_message; there is no negotiation).  An honest sender cuts
 // equal pieces but the last, so a piece before the last that says the message will be over
 // max_message drops it at once.  The oldest message under way goes first when there is no room.  A
-// message dropped is remembered (the last GONE of them, until the timeout or until its last
-// possible piece fell behind the receive window): its later pieces are dropped without starting it
+// message dropped is remembered (the last GONE of them, until its last possible piece fell behind
+// the receive window): its later pieces are dropped without starting it
 // again, and it is counted once.  A piece whose message began behind the receive window (its first
 // piece never came, the window moved on) starts nothing either: the message is counted as dropped
 // and remembered at once.  A malformed head (index >= count, count < 2, an
@@ -184,8 +184,10 @@ impl Reassembly {
                 i += 1;
             }
         }
-        // (kept while a piece of it can still come: its last number not yet behind the window)
-        self.gone.retain(|&(_, last, at)| now.saturating_sub(at) < FRAG_TIMEOUT_US && (seq_newer(last, latest) || (latest.wrapping_sub(last) as usize) < WINDOW));
+        // (kept while a piece of it can still come: its last number not yet behind the window, also
+        // past the timeout; a review of #72 found a late piece starting the message again after a
+        // second, counted twice and pushing out one under way)
+        self.gone.retain(|&(_, last, _)| seq_newer(last, latest) || (latest.wrapping_sub(last) as usize) < WINDOW);
     }
 
     /// the piece of a FRAGMENT packet with sequence number `seq` (authentic, new to the receive
