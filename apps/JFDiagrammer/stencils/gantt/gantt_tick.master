@@ -63,7 +63,7 @@ JFD_GBodyH:  Value = 21 mm
 JFD_Off:  Value = MODULUS(User.JFD_TickDate-User.JFD_GE,7)>=User.JFD_GK
 
 [Field]
-Row  Value = DATETIME(User.JFD_TickDate); Unit = date; Type = 5; Format = "{{MMMM yyyy}}"
+Row  Value = DATETIME(User.JFD_TickDate); Unit = date; Type = 5; Format = "MMMM yyyy"
 
 [Character]
 Row  Size = 7 pt

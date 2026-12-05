@@ -139,8 +139,10 @@ G_COLS = [
     ("7", T("Ressourcen", "Resources", "Recursos", "Risorse", "Ressources"), 0),
 ]
 
-G_DATE_MASK = T("{{dd.MM.yy}}", "{{M/d/yy}}", "{{dd/MM/yy}}", "{{dd/MM/yy}}", "{{dd/MM/yy}}")
-G_SHORT_MASK = T("{{d.M.}}", "{{M/d}}", "{{d/M}}", "{{d/M}}", "{{d/M}}")
+# date pictures without braces: Visio 16 shows nothing for a picture in braces in a document whose language
+# it leaves unset (DocLangID 4096; measured, notes jd40-terminplan.md); the app formats them as dates too
+G_DATE_MASK = T("dd.MM.yy", "M/d/yy", "dd/MM/yy", "dd/MM/yy", "dd/MM/yy")
+G_SHORT_MASK = T("d.M.", "M/d", "d/M", "d/M", "d/M")
 G_DAY1 = T("Tag", "day", "día", "giorno", "jour")
 G_DAYS = T("Tage", "days", "días", "giorni", "jours")
 G_WEEK = T("KW", "W", "S", "S", "S")
@@ -281,7 +283,7 @@ def gantt_tick():
     out += "JFD_Off:  Value = MODULUS(User.JFD_TickDate-User.JFD_GE,7)>=User.JFD_GK\n\n"
     # a date field, not FORMAT(): Visio formats a field itself; FORMAT() with a date picture gives #VALUE! in a
     # document whose language Visio leaves unset (4096; measured in Visio 16, notes jd40-terminplan.md)
-    out += "[Field]\nRow  Value = DATETIME(User.JFD_TickDate); Unit = date; Type = 5; Format = \"{{MMMM yyyy}}\"\n\n"
+    out += "[Field]\nRow  Value = DATETIME(User.JFD_TickDate); Unit = date; Type = 5; Format = \"MMMM yyyy\"\n\n"
     out += "[Character]\nRow  Size = 7 pt\n\n[Paragraph]\nRow  HorzAlign = 1\n\n"
     out += "# der Strich am Anfang, im oberen Band bis unter die Zeilen\n[Geometry]\nNoFill = TRUE\n"
     out += path([("0", "0"), ("0", "Height")]) + "\n"
@@ -680,9 +682,9 @@ C_MONTHS = T("Januar;Februar;März;April;Mai;Juni;Juli;August;September;Oktober;
              "janvier;février;mars;avril;mai;juin;juillet;août;septembre;octobre;novembre;décembre")
 C_DAYS = T("Mo;Di;Mi;Do;Fr;Sa;So", "Mon;Tue;Wed;Thu;Fri;Sat;Sun", "lu;ma;mi;ju;vi;sá;do", "lu;ma;me;gi;ve;sa;do", "lu;ma;me;je;ve;sa;di")
 C_DAYS1 = T("M;D;M;D;F;S;S", "M;T;W;T;F;S;S", "L;M;X;J;V;S;D", "L;M;M;G;V;S;D", "L;M;M;J;V;S;D")
-C_TIME = T("{{H:mm}}", "{{h:mm tt}}", "{{H:mm}}", "{{H:mm}}", "{{H:mm}}")
-C_DATE = T("{{d.M.}}", "{{M/d}}", "{{d/M}}", "{{d/M}}", "{{d/M}}")
-C_LONG = T("{{dddd, d. MMMM yyyy}}", "{{dddd, MMMM d, yyyy}}", "{{dddd, d 'de' MMMM 'de' yyyy}}", "{{dddd d MMMM yyyy}}", "{{dddd d MMMM yyyy}}")
+C_TIME = T("H:mm", "h:mm tt", "H:mm", "H:mm", "H:mm")
+C_DATE = T("d.M.", "M/d", "d/M", "d/M", "d/M")
+C_LONG = T("dddd, d. MMMM yyyy", "dddd, MMMM d, yyyy", "dddd, d 'de' MMMM 'de' yyyy", "dddd d MMMM yyyy", "dddd d MMMM yyyy")
 C_WEEK = T("KW", "Week", "Semana", "Settimana", "Semaine")
 
 # the holidays the master holds (Germany, nationwide); the app writes those of its region
@@ -803,7 +805,7 @@ def c_month_props():
 
 
 def c_date_props(weeks):
-    out = "[Property]\nDate:  Type = 5; Format = \"{{dd.MM.yyyy}}\"\n" + cells5("Label", T("Datum", "Date", "Fecha", "Data", "Date"))
+    out = "[Property]\nDate:  Type = 5; Format = \"dd.MM.yyyy\"\n" + cells5("Label", T("Datum", "Date", "Fecha", "Data", "Date"))
     out += cells5("Prompt", T("Ein Tag in der ersten Woche des Blatts" if weeks else "Der Tag des Blatts", "A day in the sheet's first week" if weeks else "The sheet's day",
                               "Un día de la primera semana de la hoja" if weeks else "El día de la hoja", "Un giorno della prima settimana del foglio" if weeks else "Il giorno del foglio",
                               "Un jour de la première semaine de la feuille" if weeks else "Le jour de la feuille"))
@@ -1060,10 +1062,10 @@ def c_appointment():
     out += "[Property]\nSubject:  Type = 0\n" + cells5("Label", T("Betreff", "Subject", "Asunto", "Oggetto", "Objet"))
     out += cells5("Prompt", T("Worum es geht", "What it is about", "De qué se trata", "Di che cosa si tratta", "De quoi il s'agit"))
     out += cells5("Value", T("Besprechung", "Meeting", "Reunión", "Riunione", "Réunion"))
-    out += "Start:  Type = 5; Format = \"{{dd.MM.yyyy HH:mm}}\"\n" + cells5("Label", T("Beginn", "Start", "Inicio", "Inizio", "Début"))
+    out += "Start:  Type = 5; Format = \"dd.MM.yyyy HH:mm\"\n" + cells5("Label", T("Beginn", "Start", "Inicio", "Inizio", "Début"))
     out += cells5("Prompt", T("Tag und Uhrzeit des Beginns", "Day and time of the start", "Día y hora del inicio", "Giorno e ora dell'inizio", "Jour et heure du début"))
     out += f"        Value = DATETIME({D_JAN5}+10/24)\n"
-    out += "End:  Type = 5; Format = \"{{dd.MM.yyyy HH:mm}}\"\n" + cells5("Label", T("Ende", "End", "Fin", "Fine", "Fin"))
+    out += "End:  Type = 5; Format = \"dd.MM.yyyy HH:mm\"\n" + cells5("Label", T("Ende", "End", "Fin", "Fine", "Fin"))
     out += cells5("Prompt", T("Tag und Uhrzeit des Endes", "Day and time of the end", "Día y hora del fin", "Giorno e ora della fine", "Jour et heure de la fin"))
     out += f"        Value = DATETIME({D_JAN5}+11/24)\n"
     out += "Location:  Type = 0\n" + cells5("Label", T("Ort", "Location", "Lugar", "Luogo", "Lieu"))
@@ -1106,9 +1108,9 @@ def c_event():
     out += "[Property]\nSubject:  Type = 0\n" + cells5("Label", T("Betreff", "Subject", "Asunto", "Oggetto", "Objet"))
     out += cells5("Prompt", T("Worum es geht", "What it is about", "De qué se trata", "Di che cosa si tratta", "De quoi il s'agit"))
     out += cells5("Value", T("Messe", "Trade fair", "Feria", "Fiera", "Salon"))
-    out += "Start:  Type = 5; Format = \"{{dd.MM.yyyy}}\"\n" + cells5("Label", T("Erster Tag", "First day", "Primer día", "Primo giorno", "Premier jour"))
+    out += "Start:  Type = 5; Format = \"dd.MM.yyyy\"\n" + cells5("Label", T("Erster Tag", "First day", "Primer día", "Primo giorno", "Premier jour"))
     out += cells5("Prompt", T("Der erste Tag", "The first day", "El primer día", "Il primo giorno", "Le premier jour")) + f"        Value = DATETIME({D_JAN5})\n"
-    out += "End:  Type = 5; Format = \"{{dd.MM.yyyy}}\"\n" + cells5("Label", T("Letzter Tag", "Last day", "Último día", "Ultimo giorno", "Dernier jour"))
+    out += "End:  Type = 5; Format = \"dd.MM.yyyy\"\n" + cells5("Label", T("Letzter Tag", "Last day", "Último día", "Ultimo giorno", "Dernier jour"))
     out += cells5("Prompt", T("Der letzte Tag", "The last day", "El último día", "L'ultimo giorno", "Le dernier jour")) + f"        Value = DATETIME({D_JAN5 + 6})\n\n"
     out += "[Field]\nRow  Value = Prop.Subject; Type = 0; Format = \"@\"\n\n"
     out += "[Character]\nRow  Style = 1; Size = 7 pt; Color = THEMEGUARD(THEMEVAL(\"Light\"))\n\n[Paragraph]\nRow  HorzAlign = 0\n\n"
@@ -1179,7 +1181,7 @@ def c_icon(file, nu, names):
     out = head(nu, names, prompts, keys, f"{names['de']} (SH-264, JD40): eigene Zeichnung im JFNetworker-Stil ({file}.svg); calendar::attach setzt es auf einen Tag.")
     out += f"svg: {file}.svg\n\n[Shape]\n" + (length("Width", 8) + length("Height", 8) if mark else length("Width", 7) + length("Height", 7))
     out += "\n[User]\n" + len_row("U", 1) + ("JFD_CEntry:  Value = 4\n" if mark else "JFD_CEntry:  Value = 3\n") + "JFD_CSlot:  Value = 0\nJFD_CShown:  Value = TRUE\n\n"
-    out += "[Property]\nStart:  Type = 5; Format = \"{{dd.MM.yyyy}}\"\n" + cells5("Label", T("Datum", "Date", "Fecha", "Data", "Date"))
+    out += "[Property]\nStart:  Type = 5; Format = \"dd.MM.yyyy\"\n" + cells5("Label", T("Datum", "Date", "Fecha", "Data", "Date"))
     out += cells5("Prompt", T("Der Tag, auf dem das Symbol sitzt", "The day the symbol sits on", "El día en que está el símbolo", "Il giorno su cui si trova il simbolo", "Le jour où se trouve le symbole"))
     out += f"        Value = DATETIME({D_JAN5})\n"
     return out

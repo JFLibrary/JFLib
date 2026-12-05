@@ -32,7 +32,7 @@ JFD_CSlot:  Value = 0
 JFD_CShown:  Value = TRUE
 
 [Property]
-Start:  Type = 5; Format = "{{dd.MM.yyyy}}"
+Start:  Type = 5; Format = "dd.MM.yyyy"
         Label.de = "Datum"
         Label.en = "Date"
         Label.es = "Fecha"

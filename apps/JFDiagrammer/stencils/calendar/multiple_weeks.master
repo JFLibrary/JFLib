@@ -32,7 +32,7 @@ EndArrow = 0
 HideText = TRUE
 
 [Property]
-Date:  Type = 5; Format = "{{dd.MM.yyyy}}"
+Date:  Type = 5; Format = "dd.MM.yyyy"
         Label.de = "Datum"
         Label.en = "Date"
         Label.es = "Fecha"
@@ -76,22 +76,22 @@ JFD_CCellH:  Value = (Height-User.U*18)/User.JFD_CRows
 JFD_CHourFrom:  Value = 8
 JFD_CHourTo:  Value = 18
 JFD_CAllDay:  Value = Height
-JFD_CDateMask:  Value.de = "{{d.M.}}"
-        Value.en = "{{M/d}}"
-        Value.es = "{{d/M}}"
-        Value.it = "{{d/M}}"
-        Value.fr = "{{d/M}}"
+JFD_CDateMask:  Value.de = "d.M."
+        Value.en = "M/d"
+        Value.es = "d/M"
+        Value.it = "d/M"
+        Value.fr = "d/M"
 JFD_CToday:  Value = INT(NOW()/DATETIME(1))
 JFD_CDayNames:  Value.de = "Mo;Di;Mi;Do;Fr;Sa;So"
         Value.en = "Mon;Tue;Wed;Thu;Fri;Sat;Sun"
         Value.es = "lu;ma;mi;ju;vi;sá;do"
         Value.it = "lu;ma;me;gi;ve;sa;do"
         Value.fr = "lu;ma;me;je;ve;sa;di"
-JFD_CTimeMask:  Value.de = "{{H:mm}}"
-        Value.en = "{{h:mm tt}}"
-        Value.es = "{{H:mm}}"
-        Value.it = "{{H:mm}}"
-        Value.fr = "{{H:mm}}"
+JFD_CTimeMask:  Value.de = "H:mm"
+        Value.en = "h:mm tt"
+        Value.es = "H:mm"
+        Value.it = "H:mm"
+        Value.fr = "H:mm"
 JFD_CY:  Value = YEAR(User.JFD_CFirst)
 JFD_CM:  Value = MONTH(User.JFD_CFirst)
 JFD_CMonths:  Value.de = "Januar;Februar;März;April;Mai;Juni;Juli;August;September;Oktober;November;Dezember"

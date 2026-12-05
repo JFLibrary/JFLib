@@ -53,11 +53,11 @@ JFD_CShown:  Value = TRUE
 JFD_CHG:  Value = MAX(User.U*4.5,TEXTHEIGHT(TheText,Width))
 JFD_COff:  Value = 0 mm
     Value.us = 0 in
-JFD_CTimeMask:  Value.de = "{{H:mm}}"
-        Value.en = "{{h:mm tt}}"
-        Value.es = "{{H:mm}}"
-        Value.it = "{{H:mm}}"
-        Value.fr = "{{H:mm}}"
+JFD_CTimeMask:  Value.de = "H:mm"
+        Value.en = "h:mm tt"
+        Value.es = "H:mm"
+        Value.it = "H:mm"
+        Value.fr = "H:mm"
 
 [Property]
 Subject:  Type = 0
@@ -76,7 +76,7 @@ Subject:  Type = 0
         Value.es = "Reunión"
         Value.it = "Riunione"
         Value.fr = "Réunion"
-Start:  Type = 5; Format = "{{dd.MM.yyyy HH:mm}}"
+Start:  Type = 5; Format = "dd.MM.yyyy HH:mm"
         Label.de = "Beginn"
         Label.en = "Start"
         Label.es = "Inicio"
@@ -88,7 +88,7 @@ Start:  Type = 5; Format = "{{dd.MM.yyyy HH:mm}}"
         Prompt.it = "Giorno e ora dell'inizio"
         Prompt.fr = "Jour et heure du début"
         Value = DATETIME(46027+10/24)
-End:  Type = 5; Format = "{{dd.MM.yyyy HH:mm}}"
+End:  Type = 5; Format = "dd.MM.yyyy HH:mm"
         Label.de = "Ende"
         Label.en = "End"
         Label.es = "Fin"

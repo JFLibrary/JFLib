@@ -420,7 +420,7 @@ fn gantt_checks(h: &mut crate::H) {
     let first = doc.shape(chart).and_then(|x| x.children().find(|&c| diagram_core::structure::user_num(&doc, c, gantt::TICK_BAND) == Some(0.0)));
     let (pic, shown) = first.map(|c| (String::from(field::picture(&doc, SheetRef::Shape(c), 0)), field::shown(&doc, SheetRef::Shape(c), 0))).unwrap_or_default();
     let jan = format!("{} 2026", doc.fields.months[0]);
-    h.check(name, pic == "{{MMMM yyyy}}" && shown == jan, format!("the first month tick: {shown:?} in {pic:?}, want {jan:?}"));
+    h.check(name, pic == "MMMM yyyy" && shown == jan, format!("the first month tick: {shown:?} in {pic:?}, want {jan:?}"));
     // A two days longer (the duration, as the Shape Data window sets it): B and M move on
     let mut tx = doc.transaction("longer");
     let r = gantt::set_task(&mut tx, &mut eng, a.row, &gantt::TaskEdit { duration: Some(7.0), ..gantt::TaskEdit::default() });

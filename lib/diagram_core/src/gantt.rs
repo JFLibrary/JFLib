@@ -1134,8 +1134,8 @@ fn tick_picture(scale: Scale, band: u32, cid: u32) -> Option<String> {
     match (scale, band) {
         (Scale::Days, 1) => None,
         (Scale::Days, _) | (Scale::Weeks, 1) => Some(format!("Sheet.{cid}!User.JFD_GShortMask")),
-        (Scale::Months, 1) => Some(String::from("\"{{MMM}}\"")),
-        (Scale::Months, _) => Some(String::from("\"{{MMMM yyyy}}\"")),
+        (Scale::Months, 1) => Some(String::from("\"MMM\"")),
+        (Scale::Months, _) => Some(String::from("\"MMMM yyyy\"")),
         _ => None,
     }
 }
@@ -1143,7 +1143,8 @@ fn tick_picture(scale: Scale, band: u32, cid: u32) -> Option<String> {
 // a tick's text field (row 0): a date field in picture `pic` (a formula), else the text label.  A date
 // in a field, not FORMAT(): Visio formats a field itself, in its own language; FORMAT() with a date
 // picture gives #VALUE! in a document whose language Visio leaves unset (DocLangID 4096), and its
-// result kept in the file is in the language of whoever computed it last (measured in Visio 16)
+// result kept in the file is in the language of whoever computed it last (measured in Visio 16).
+// The pictures without braces: in such a document Visio shows nothing for one in braces
 fn tick_field(tx: &mut Transaction, s: ShapeRef, pic: Option<&str>) -> Result<(), EditError> {
     let sheet = SheetRef::Shape(s);
     let at = |cell| CellAddr::row(SecKey::one(crate::names::FIELD), RowKey::Index(0), cell);
