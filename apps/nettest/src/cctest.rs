@@ -1,0 +1,821 @@
+// cctest -- lib/netchan's congestion control (cc.rs, NewReno) on a simulated network with a
+// bottleneck: a rate, a drop-tail queue, a delay and random loss per direction, shared by netchan's
+// connections and TCP flows.  The independent reference is a TCP Reno of the textbook here (RFC
+// 5681 slow start and congestion avoidance, RFC 6582 NewReno fast recovery, RFC 6298 RTO with
+// go-back-N, a receiver with delayed acks every two segments or 40 ms), not netchan's code.
+//
+//   alone, netchan's reliable channel fills the link; on a slow link NewReno loses far less than
+//   the fixed pace of before; beside a TCP Reno flow each gets a fair share, two netchan flows too;
+//   a rate that halves and comes back; 1 % random loss: as much as TCP Reno gets there; a wide link
+//   stays within reliable_bytes_per_s and the server's limits; a game's traffic alone does not grow
+//   the window and arrives beside a bulk transfer; congestion() and congestion_limits_send
+
+use alloc::collections::{BTreeMap, BTreeSet, BinaryHeap, VecDeque};
+use alloc::format;
+use alloc::string::String;
+use alloc::vec;
+use alloc::vec::Vec;
+use core::cmp::{Ordering, Reverse};
+
+use netchan::endpoint::{ClientConfig, ClientCore, Out, Route, ServerConfig, ServerCore, ServerEvent, State};
+use netchan::Error;
+use plat::net::SocketAddr;
+
+use crate::sim::{client_addr, client_cfg, random32, server_cfg};
+use crate::{Ctx, Rng};
+
+/// IPv4 and UDP before a datagram on the wire
+const UDP_IP: usize = 28;
+/// a TCP segment's payload and its size on the wire, an ack's
+const MSS: u64 = 1460;
+const SEG_WIRE: usize = 1500;
+const ACK_WIRE: usize = 40;
+
+// ------------------------------------------------------------------ the network
+
+/// one direction of a bottleneck: packets wait in a drop-tail queue of `cap` bytes, leave at `rate`
+/// bytes a second, arrive `delay` µs later; `loss` drops at random after the queue
+struct Pipe {
+    rate: f64,
+    delay: u64,
+    cap: usize,
+    loss: f64,
+    busy: u64,
+    queue: VecDeque<(u64, usize)>,
+    queued: usize,
+    /// bytes that left the queue (the link's use)
+    carried: u64,
+    admitted: u64,
+    dropped: u64,
+}
+
+impl Pipe {
+    fn new(rate: f64, delay: u64, cap: usize) -> Pipe {
+        Pipe { rate, delay, cap, loss: 0.0, busy: 0, queue: VecDeque::new(), queued: 0, carried: 0, admitted: 0, dropped: 0 }
+    }
+
+    /// a packet of `size` bytes at `now` -> when it arrives (None: dropped)
+    fn admit(&mut self, now: u64, size: usize, rng: &mut Rng) -> Option<u64> {
+        while self.queue.front().is_some_and(|q| q.0 <= now) {
+            if let Some((_, n)) = self.queue.pop_front() {
+                self.queued -= n;
+            }
+        }
+        self.admitted += 1;
+        if self.queued + size > self.cap {
+            self.dropped += 1;
+            return None;
+        }
+        let start = now.max(self.busy);
+        let leaves = start + (size as f64 * 1e6 / self.rate) as u64;
+        self.busy = leaves;
+        self.queue.push_back((leaves, size));
+        self.queued += size;
+        self.carried += size as u64;
+        if rng.chance(self.loss) {
+            return None;
+        }
+        Some(leaves + self.delay)
+    }
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+enum Dest {
+    Server(usize),
+    Client(usize),
+    TcpRx(usize),
+    TcpTx(usize),
+}
+
+enum Load {
+    Bytes(Vec<u8>),
+    Num(u64),
+}
+
+struct Ev {
+    at: u64,
+    order: u64,
+    dest: Dest,
+    load: Load,
+}
+
+impl PartialEq for Ev {
+    fn eq(&self, o: &Ev) -> bool {
+        (self.at, self.order) == (o.at, o.order)
+    }
+}
+impl Eq for Ev {}
+impl PartialOrd for Ev {
+    fn partial_cmp(&self, o: &Ev) -> Option<Ordering> {
+        Some(self.cmp(o))
+    }
+}
+impl Ord for Ev {
+    fn cmp(&self, o: &Ev) -> Ordering {
+        (self.at, self.order).cmp(&(o.at, o.order))
+    }
+}
+
+// ------------------------------------------------------------------ TCP Reno, the reference
+
+/// one TCP flow with endless data: the sender (RFC 5681, 6582, 6298) and the receiver
+struct Tcp {
+    cwnd: f64,
+    ssthresh: f64,
+    una: u64,
+    nxt: u64,
+    dup: u32,
+    fr: bool,
+    recover: i64,
+    srtt: f64,
+    rttvar: f64,
+    rto: u64,
+    deadline: Option<u64>,
+    timed: Option<(u64, u64)>,
+    out: Vec<u64>,
+    rcv_nxt: u64,
+    ooo: BTreeSet<u64>,
+    unacked: u32,
+    ack_at: Option<u64>,
+    acks: Vec<u64>,
+}
+
+impl Tcp {
+    fn new() -> Tcp {
+        Tcp {
+            cwnd: 10.0,
+            ssthresh: 1e9,
+            una: 0,
+            nxt: 0,
+            dup: 0,
+            fr: false,
+            recover: -1,
+            srtt: 0.0,
+            rttvar: 0.0,
+            rto: 1_000_000,
+            deadline: None,
+            timed: None,
+            out: Vec::new(),
+            rcv_nxt: 0,
+            ooo: BTreeSet::new(),
+            unacked: 0,
+            ack_at: None,
+            acks: Vec::new(),
+        }
+    }
+
+    /// bytes the receiver has in order
+    fn delivered(&self) -> u64 {
+        self.rcv_nxt * MSS
+    }
+
+    fn send_more(&mut self, now: u64) {
+        while self.nxt - self.una < (self.cwnd.max(1.0)) as u64 {
+            if self.timed.is_none() {
+                self.timed = Some((self.nxt, now));
+            }
+            self.out.push(self.nxt);
+            self.nxt += 1;
+            if self.deadline.is_none() {
+                self.deadline = Some(now + self.rto);
+            }
+        }
+    }
+
+    fn retransmit(&mut self, seg: u64) {
+        self.out.push(seg);
+        // (Karn: no sample from a segment that went twice)
+        if self.timed.is_some_and(|t| t.0 >= seg) {
+            self.timed = None;
+        }
+    }
+
+    fn sample(&mut self, r: f64) {
+        if self.srtt == 0.0 {
+            self.srtt = r;
+            self.rttvar = r / 2.0;
+        } else {
+            self.rttvar = 0.75 * self.rttvar + 0.25 * (self.srtt - r).abs();
+            self.srtt = 0.875 * self.srtt + 0.125 * r;
+        }
+        self.rto = ((self.srtt + (4.0 * self.rttvar).max(1000.0)) as u64).max(200_000);
+    }
+
+    fn on_ack(&mut self, ack: u64, now: u64) {
+        if ack > self.una {
+            let acked = (ack - self.una) as f64;
+            if let Some((s, t)) = self.timed {
+                if ack > s {
+                    self.sample(now.saturating_sub(t) as f64);
+                    self.timed = None;
+                }
+            }
+            self.una = ack;
+            if self.nxt < self.una {
+                self.nxt = self.una;
+            }
+            if self.fr {
+                if ack as i64 > self.recover {
+                    self.fr = false;
+                    self.cwnd = self.ssthresh;
+                } else {
+                    // a partial ack: the next hole at once
+                    self.retransmit(ack);
+                    self.cwnd = (self.cwnd - acked + 1.0).max(1.0);
+                }
+            } else if self.cwnd < self.ssthresh {
+                self.cwnd += acked.min(2.0);
+            } else {
+                self.cwnd += acked / self.cwnd;
+            }
+            self.dup = 0;
+            self.deadline = (self.nxt > self.una).then_some(now + self.rto);
+        } else if ack == self.una && self.nxt > self.una {
+            self.dup += 1;
+            if self.dup == 3 && !self.fr && self.una as i64 > self.recover {
+                let flight = (self.nxt - self.una) as f64;
+                self.ssthresh = (flight / 2.0).max(2.0);
+                self.recover = self.nxt as i64 - 1;
+                self.retransmit(self.una);
+                self.cwnd = self.ssthresh + 3.0;
+                self.fr = true;
+            } else if self.fr {
+                self.cwnd += 1.0;
+            }
+        }
+        self.send_more(now);
+    }
+
+    fn on_seg(&mut self, seg: u64, now: u64) {
+        if seg == self.rcv_nxt {
+            self.rcv_nxt += 1;
+            let mut filled = false;
+            while self.ooo.remove(&self.rcv_nxt) {
+                self.rcv_nxt += 1;
+                filled = true;
+            }
+            self.unacked += 1;
+            if filled || self.unacked >= 2 {
+                self.ack_now();
+            } else if self.ack_at.is_none() {
+                self.ack_at = Some(now + 40_000);
+            }
+        } else {
+            if seg > self.rcv_nxt {
+                self.ooo.insert(seg);
+            }
+            self.ack_now();
+        }
+    }
+
+    fn ack_now(&mut self) {
+        self.acks.push(self.rcv_nxt);
+        self.unacked = 0;
+        self.ack_at = None;
+    }
+
+    fn tick(&mut self, now: u64) {
+        if self.ack_at.is_some_and(|t| now >= t) {
+            self.ack_now();
+        }
+        if self.deadline.is_some_and(|d| now >= d) {
+            let flight = (self.nxt - self.una) as f64;
+            self.ssthresh = (flight / 2.0).max(2.0);
+            self.cwnd = 1.0;
+            self.recover = self.nxt as i64 - 1;
+            self.fr = false;
+            self.dup = 0;
+            self.rto = (self.rto * 2).min(60_000_000);
+            self.timed = None;
+            // go back N
+            self.out.push(self.una);
+            self.nxt = self.una + 1;
+            self.deadline = Some(now + self.rto);
+        }
+    }
+}
+
+// ------------------------------------------------------------------ netchan and TCP on one bottleneck
+
+/// what one flow got: its cumulative bytes at every whole second
+#[derive(Default)]
+struct Flow {
+    total: u64,
+    at_s: Vec<u64>,
+}
+
+impl Flow {
+    /// bytes a second between second `a` and `b`
+    fn rate(&self, a: usize, b: usize) -> f64 {
+        let at = |s: usize| self.at_s.get(s).or(self.at_s.last()).copied().unwrap_or(0);
+        (at(b) - at(a)) as f64 / (b - a).max(1) as f64
+    }
+}
+
+/// a game's unreliable traffic of a client: what went, what came, how long it took
+#[derive(Default)]
+struct Game {
+    sent: u64,
+    got: u64,
+    delays: Vec<u64>,
+}
+
+struct Net {
+    now: u64,
+    t0: u64,
+    rng: Rng,
+    server: ServerCore,
+    clients: Vec<(SocketAddr, ClientCore)>,
+    ids: BTreeMap<u32, usize>,
+    tcp: Vec<Tcp>,
+    up: Pipe,
+    down: Pipe,
+    heap: BinaryHeap<Reverse<Ev>>,
+    order: u64,
+    /// per client: a bulk transfer on the reliable channel (its queue kept above this), its goodput
+    bulk: Vec<usize>,
+    flows: Vec<Flow>,
+    tcp_flows: Vec<Flow>,
+    game: Vec<Game>,
+    /// per client: a game's packets every this many µs (0: none) and their size
+    game_every: Vec<(u64, usize)>,
+    game_next: Vec<u64>,
+    step_n: u64,
+}
+
+impl Net {
+    fn new(seed: u64, rate: f64, delay: u64, cap: usize, scfg: ServerConfig) -> Net {
+        let now = 1_000_000_000;
+        let mut secret = [0u8; 32];
+        secret[..8].copy_from_slice(&seed.to_le_bytes());
+        Net {
+            now,
+            t0: now,
+            rng: Rng::new(seed),
+            server: ServerCore::new(scfg, secret, now),
+            clients: Vec::new(),
+            ids: BTreeMap::new(),
+            tcp: Vec::new(),
+            up: Pipe::new(rate, delay, cap),
+            // the way back: ten times as fast, a deep queue
+            down: Pipe::new(rate * 10.0, delay, 1 << 22),
+            heap: BinaryHeap::new(),
+            order: 0,
+            bulk: Vec::new(),
+            flows: Vec::new(),
+            tcp_flows: Vec::new(),
+            game: Vec::new(),
+            game_every: Vec::new(),
+            game_next: Vec::new(),
+            step_n: 0,
+        }
+    }
+
+    fn client(&mut self, cfg: ClientConfig, bulk: usize) -> usize {
+        let i = self.clients.len();
+        let mut c = ClientCore::new(cfg, random32(self.rng.next_u64()), false);
+        c.start(self.now);
+        self.clients.push((client_addr(i), c));
+        self.bulk.push(bulk);
+        self.flows.push(Flow::default());
+        self.game.push(Game::default());
+        self.game_every.push((0, 0));
+        self.game_next.push(0);
+        i
+    }
+
+    fn add_tcp(&mut self) {
+        self.tcp.push(Tcp::new());
+        self.tcp_flows.push(Flow::default());
+    }
+
+    fn push(&mut self, at: Option<u64>, dest: Dest, load: Load) {
+        if let Some(at) = at {
+            self.order += 1;
+            self.heap.push(Reverse(Ev { at, order: self.order, dest, load }));
+        }
+    }
+
+    fn flush_netchan(&mut self) {
+        while let Some(o) = self.server.take_out() {
+            if let Out::Send(Route::Udp(a), b) = o {
+                if let Some(i) = self.clients.iter().position(|c| c.0 == a) {
+                    let at = self.down.admit(self.now, b.len() + UDP_IP, &mut self.rng);
+                    self.push(at, Dest::Client(i), Load::Bytes(b));
+                }
+            }
+        }
+        for i in 0..self.clients.len() {
+            while let Some(b) = self.clients[i].1.take_out() {
+                let at = self.up.admit(self.now, b.len() + UDP_IP, &mut self.rng);
+                self.push(at, Dest::Server(i), Load::Bytes(b));
+            }
+        }
+    }
+
+    fn flush_tcp(&mut self) {
+        for i in 0..self.tcp.len() {
+            for seg in core::mem::take(&mut self.tcp[i].out) {
+                let at = self.up.admit(self.now, SEG_WIRE, &mut self.rng);
+                self.push(at, Dest::TcpRx(i), Load::Num(seg));
+            }
+            for ack in core::mem::take(&mut self.tcp[i].acks) {
+                let at = self.down.admit(self.now, ACK_WIRE, &mut self.rng);
+                self.push(at, Dest::TcpTx(i), Load::Num(ack));
+            }
+        }
+    }
+
+    fn flush(&mut self) {
+        // (who meets the queue first alternates)
+        if self.step_n % 2 == 0 {
+            self.flush_netchan();
+            self.flush_tcp();
+        } else {
+            self.flush_tcp();
+            self.flush_netchan();
+        }
+    }
+
+    /// the clock on by `dt`: what is due arrives, the endpoints tick, bulk queues are topped up
+    fn step(&mut self, dt: u64) {
+        self.now += dt;
+        self.step_n += 1;
+        let now = self.now;
+        while self.heap.peek().is_some_and(|e| e.0.at <= now) {
+            let Some(Reverse(e)) = self.heap.pop() else { break };
+            match (e.dest, e.load) {
+                (Dest::Server(i), Load::Bytes(b)) => {
+                    let from = self.clients[i].0;
+                    self.server.datagram(from, &b, now);
+                }
+                (Dest::Client(i), Load::Bytes(b)) => self.clients[i].1.packet(&b, now),
+                (Dest::TcpRx(i), Load::Num(s)) => self.tcp[i].on_seg(s, now),
+                (Dest::TcpTx(i), Load::Num(a)) => self.tcp[i].on_ack(a, now),
+                _ => {}
+            }
+        }
+        self.server.tick(now);
+        for c in self.clients.iter_mut() {
+            c.1.tick(now);
+        }
+        for t in self.tcp.iter_mut() {
+            t.tick(now);
+            t.send_more(now);
+        }
+        while let Some(e) = self.server.poll_event() {
+            match e {
+                ServerEvent::Connected { id, addr: Some(a), .. } => {
+                    if let Some(i) = self.clients.iter().position(|c| c.0 == a) {
+                        self.ids.insert(id, i);
+                    }
+                }
+                ServerEvent::Reliable { id, data } => {
+                    if let Some(&i) = self.ids.get(&id) {
+                        self.flows[i].total += data.len() as u64;
+                    }
+                }
+                ServerEvent::Message { id, data, .. } => {
+                    if let Some(&i) = self.ids.get(&id) {
+                        let sent = u64::from_le_bytes(data[..8].try_into().unwrap_or([0; 8]));
+                        self.game[i].got += 1;
+                        self.game[i].delays.push(now.saturating_sub(sent));
+                    }
+                }
+                _ => {}
+            }
+        }
+        for i in 0..self.clients.len() {
+            while self.clients[i].1.poll_event().is_some() {}
+            if self.clients[i].1.state() != State::Connected {
+                continue;
+            }
+            if self.bulk[i] > 0 && (self.clients[i].1.stats().reliable_queued as usize) < self.bulk[i] {
+                let _ = self.clients[i].1.send_reliable(&vec![0x42u8; 16 * 1024], now);
+            }
+            let (every, size) = self.game_every[i];
+            if every > 0 && now >= self.game_next[i] {
+                self.game_next[i] = now + every;
+                let mut m = vec![0u8; size.max(8)];
+                m[..8].copy_from_slice(&now.to_le_bytes());
+                if self.clients[i].1.send(&m, now).is_ok() {
+                    self.game[i].sent += 1;
+                }
+            }
+        }
+        self.flush();
+        // the flows' cumulative bytes at every whole second
+        let s = ((now - self.t0) / 1_000_000) as usize;
+        for f in self.flows.iter_mut() {
+            while f.at_s.len() <= s {
+                f.at_s.push(f.total);
+            }
+        }
+        for (k, f) in self.tcp_flows.iter_mut().enumerate() {
+            f.total = self.tcp[k].delivered();
+            while f.at_s.len() <= s {
+                f.at_s.push(f.total);
+            }
+        }
+    }
+
+    /// connect the clients (at most 10 s), then start the clock of the measurement
+    fn settle(&mut self) -> bool {
+        for _ in 0..40_000 {
+            self.step(250);
+            if self.clients.iter().all(|c| c.1.state() == State::Connected) {
+                break;
+            }
+        }
+        self.t0 = self.now;
+        for f in self.flows.iter_mut().chain(self.tcp_flows.iter_mut()) {
+            f.at_s.clear();
+        }
+        self.clients.iter().all(|c| c.1.state() == State::Connected)
+    }
+
+    fn run(&mut self, secs: u64, dt: u64) {
+        let end = self.t0 + secs * 1_000_000;
+        while self.now < end {
+            self.step(dt);
+        }
+    }
+}
+
+fn bulk_server() -> ServerConfig {
+    ServerConfig { packets_per_s: 1_000_000, bytes_per_s: 1 << 30, timeout_ms: 30_000, max_connections: 64, max_per_ip: 64, ..server_cfg() }
+}
+
+fn bulk_client() -> ClientConfig {
+    ClientConfig { packets_per_s: 1_000_000, bytes_per_s: 1 << 30, timeout_ms: 30_000, connect_ms: 30_000, reliable_bytes_per_s: 512 << 20, max_reliable_queued: 64 << 20, ..client_cfg() }
+}
+
+/// Jain's fairness index of some rates
+fn jain(r: &[f64]) -> f64 {
+    let s: f64 = r.iter().sum();
+    let q: f64 = r.iter().map(|x| x * x).sum();
+    if q == 0.0 { 0.0 } else { s * s / (r.len() as f64 * q) }
+}
+
+fn sqrt(x: f64) -> f64 {
+    if x <= 0.0 {
+        return 0.0;
+    }
+    let mut g = x.max(1.0);
+    for _ in 0..60 {
+        g = 0.5 * (g + x / g);
+    }
+    g
+}
+
+/// the share of a netchan datagram that is payload (a full RELIABLE packet of 1200 bytes)
+const PAYLOAD_SHARE: f64 = 1195.0 / (1229.0 + UDP_IP as f64);
+
+// ------------------------------------------------------------------ the checks
+
+/// alone on 1 MB/s, 40 ms, a queue of one BDP: the link full, the window near what it holds
+fn alone(c: &mut Ctx, secs: u64) {
+    let (rate, delay) = (1e6, 20_000);
+    let mut net = Net::new(1, rate, delay, 40_000, bulk_server());
+    net.client(bulk_client(), 1 << 20);
+    if !c.check(net.settle(), || String::from("alone: no connection")) {
+        return;
+    }
+    net.run(secs, 250);
+    let good = net.flows[0].rate(5, secs as usize);
+    let g = net.clients[0].1.congestion().unwrap_or_default();
+    let dropped = net.server.stats(1).map_or(0, |s| s.dropped);
+    c.check(good >= 0.85 * rate * PAYLOAD_SHARE, || format!("alone: {:.0} B/s of 1 MB/s ({:.0} with the headers)", good, good / PAYLOAD_SHARE));
+    // what the path holds: the round trip's bytes and the queue
+    let holds = rate * 0.04 + 40_000.0;
+    c.check(g.window as f64 >= 0.4 * holds && g.window as f64 <= 3.0 * holds, || format!("alone: a window of {} bytes, the path holds {:.0}", g.window, holds));
+    c.check(dropped == 0 && !g.slow_start && g.events > 0, || format!("alone: {} dropped by the server, slow start {}, {} events", dropped, g.slow_start, g.events));
+    crate::out(&format!(
+        "  cc alone: {:.0} kB/s of 1000 (payload), window {} B, {} losses answered, srtt {:.1} ms (min {:.1}), queue drops {} of {}\n",
+        good / 1e3,
+        g.window,
+        g.events,
+        g.srtt_ms,
+        g.min_rtt_ms,
+        net.up.dropped,
+        net.up.admitted
+    ));
+}
+
+/// 64 kB/s, below reliable_bytes_per_s: the fixed pace of before against NewReno
+fn slow_link(c: &mut Ctx, secs: u64) {
+    let mut out = Vec::new();
+    for cc in [false, true] {
+        let scfg = ServerConfig { congestion: cc, ..server_cfg() };
+        let ccfg = ClientConfig { congestion: cc, ..client_cfg() };
+        let mut net = Net::new(2, 64_000.0, 20_000, 12_000, scfg);
+        net.client(ccfg, 1 << 20);
+        if !c.check(net.settle(), || format!("slow link (congestion {}): no connection", cc)) {
+            return;
+        }
+        net.run(secs, 500);
+        // (over the whole run: the fixed pace delivers in bursts, when a chunk lost long ago comes)
+        let good = net.flows[0].rate(0, secs as usize);
+        let loss = net.up.dropped as f64 / net.up.admitted.max(1) as f64;
+        out.push((good, loss, net.clients[0].1.stats().resent));
+    }
+    let ((g0, l0, r0), (g1, l1, r1)) = (out[0], out[1]);
+    c.check(l1 < 0.1 && l1 * 4.0 < l0, || format!("slow link: NewReno lost {:.1} % at the queue, the fixed pace {:.1} %", l1 * 100.0, l0 * 100.0));
+    c.check(g1 >= 0.8 * 64_000.0 * PAYLOAD_SHARE && g1 >= g0, || format!("slow link: NewReno {:.0} B/s, the fixed pace {:.0} B/s of 64 000", g1, g0));
+    crate::out(&format!(
+        "  cc slow link (64 kB/s): fixed pace {:.1} kB/s, {:.1} % lost, {} chunks again; NewReno {:.1} kB/s, {:.1} % lost, {} chunks again\n",
+        g0 / 1e3,
+        l0 * 100.0,
+        r0,
+        g1 / 1e3,
+        l1 * 100.0,
+        r1
+    ));
+}
+
+/// netchan beside a TCP Reno flow, and two netchan flows: fair shares
+fn fairness(c: &mut Ctx, secs: u64) {
+    for (rate, delay, label) in [(1e6, 20_000u64, "1 MB/s, 40 ms"), (2e6, 40_000, "2 MB/s, 80 ms")] {
+        let bdp = (rate * 2.0 * delay as f64 / 1e6) as usize;
+        let mut net = Net::new(3, rate, delay, bdp, bulk_server());
+        net.client(bulk_client(), 1 << 20);
+        net.add_tcp();
+        if !c.check(net.settle(), || format!("fair {}: no connection", label)) {
+            return;
+        }
+        net.run(secs, 250);
+        let from = (secs / 3) as usize;
+        let (n, t) = (net.flows[0].rate(from, secs as usize), net.tcp_flows[0].rate(from, secs as usize));
+        // (netchan's payload against TCP's: both as bytes on the wire)
+        let (nw, tw) = (n / PAYLOAD_SHARE, t * SEG_WIRE as f64 / MSS as f64);
+        let ratio = nw / tw.max(1.0);
+        c.check((0.5..=2.0).contains(&ratio) && jain(&[nw, tw]) >= 0.9, || format!("fair {}: netchan {:.0} B/s, TCP Reno {:.0} B/s on the wire (ratio {:.2})", label, nw, tw, ratio));
+        c.check(nw + tw >= 0.8 * rate, || format!("fair {}: together {:.0} of {:.0} B/s", label, nw + tw, rate));
+        crate::out(&format!("  cc fair against TCP Reno, {}: netchan {:.0} kB/s, TCP {:.0} kB/s on the wire (ratio {:.2}, Jain {:.3})\n", label, nw / 1e3, tw / 1e3, ratio, jain(&[nw, tw])));
+    }
+    // two netchan flows, one starting later
+    let mut net = Net::new(4, 1e6, 20_000, 40_000, bulk_server());
+    net.client(bulk_client(), 1 << 20);
+    net.client(bulk_client(), 1 << 20);
+    if !c.check(net.settle(), || String::from("two flows: no connection")) {
+        return;
+    }
+    net.run(secs, 250);
+    let from = (secs / 3) as usize;
+    let (a, b) = (net.flows[0].rate(from, secs as usize), net.flows[1].rate(from, secs as usize));
+    c.check(jain(&[a, b]) >= 0.95, || format!("two netchan flows: {:.0} and {:.0} B/s (Jain {:.3})", a, b, jain(&[a, b])));
+    crate::out(&format!("  cc two netchan flows on 1 MB/s: {:.0} and {:.0} kB/s (Jain {:.3})\n", a / 1e3, b / 1e3, jain(&[a, b])));
+}
+
+/// the link's rate halves at a third and comes back at two thirds
+fn rate_change(c: &mut Ctx, secs: u64) {
+    let mut net = Net::new(5, 1e6, 20_000, 40_000, bulk_server());
+    net.client(bulk_client(), 1 << 20);
+    if !c.check(net.settle(), || String::from("rate change: no connection")) {
+        return;
+    }
+    let third = secs / 3;
+    net.run(third, 250);
+    net.up.rate = 0.5e6;
+    let (d0, a0) = (net.up.dropped, net.up.admitted);
+    net.run(2 * third, 250);
+    let (d1, a1) = (net.up.dropped, net.up.admitted);
+    net.up.rate = 1e6;
+    net.run(secs, 250);
+    let t = third as usize;
+    let (half, back) = (net.flows[0].rate(t + 3, 2 * t), net.flows[0].rate(2 * t + 3, secs as usize));
+    let loss = (d1 - d0) as f64 / (a1 - a0).max(1) as f64;
+    c.check(half >= 0.75 * 0.5e6 * PAYLOAD_SHARE && half <= 0.5e6, || format!("rate change: {:.0} B/s at 0.5 MB/s", half));
+    c.check(back >= 0.75 * 1e6 * PAYLOAD_SHARE, || format!("rate change: {:.0} B/s when 1 MB/s came back", back));
+    c.check(loss < 0.05, || format!("rate change: {:.1} % lost at the queue at half the rate", loss * 100.0));
+    crate::out(&format!("  cc rate 1 -> 0.5 -> 1 MB/s: {:.0} kB/s at half, {:.0} kB/s after, {:.2} % lost at half\n", half / 1e3, back / 1e3, loss * 100.0));
+}
+
+/// 1 % random loss on a link that loss limits: netchan as much as TCP Reno alone there (and both
+/// near Mathis' formula)
+fn random_loss(c: &mut Ctx, secs: u64) {
+    let (rate, delay, p) = (50e6, 20_000, 0.01);
+    let mut got = Vec::new();
+    for tcp in [false, true] {
+        let mut net = Net::new(6, rate, delay, 1 << 22, bulk_server());
+        net.up.loss = p;
+        if tcp {
+            net.add_tcp();
+        } else {
+            net.client(bulk_client(), 4 << 20);
+        }
+        if !c.check(net.settle(), || String::from("random loss: no connection")) {
+            return;
+        }
+        net.run(secs, 250);
+        let from = (secs / 4) as usize;
+        got.push(if tcp { net.tcp_flows[0].rate(from, secs as usize) * SEG_WIRE as f64 / MSS as f64 } else { net.flows[0].rate(from, secs as usize) / PAYLOAD_SHARE });
+    }
+    let (n, t) = (got[0], got[1]);
+    // Mathis et al.: MSS / RTT x sqrt(3 / 2b) / sqrt(p), b = 2 packets an ack
+    let mathis = |mss: f64| mss / 0.04 * sqrt(0.75) / sqrt(p);
+    c.check(n / t >= 0.5 && n / t <= 2.0, || format!("1 % loss: netchan {:.0} B/s, TCP Reno {:.0} B/s", n, t));
+    c.check(n >= 0.3 * mathis(1257.0) && n <= 3.0 * mathis(1257.0), || format!("1 % loss: netchan {:.0} B/s, Mathis {:.0}", n, mathis(1257.0)));
+    crate::out(&format!("  cc 1 % random loss, 40 ms: netchan {:.0} kB/s, TCP Reno {:.0} kB/s, Mathis {:.0} / {:.0} kB/s\n", n / 1e3, t / 1e3, mathis(1257.0) / 1e3, mathis(1500.0) / 1e3));
+}
+
+/// a wide link: the defaults' reliable_bytes_per_s and the server's limits hold
+fn wide_link(c: &mut Ctx, secs: u64) {
+    let mut net = Net::new(7, 100e6, 10_000, 1 << 22, server_cfg());
+    net.client(client_cfg(), 2 << 20);
+    if !c.check(net.settle(), || String::from("wide link: no connection")) {
+        return;
+    }
+    net.run(secs, 500);
+    let good = net.flows[0].rate(4, secs as usize);
+    let cap = 128.0 * 1024.0;
+    let dropped = net.server.stats(1).map_or(u64::MAX, |s| s.dropped);
+    c.check(good <= 1.05 * cap && good >= 0.9 * cap, || format!("wide link: {:.0} B/s against reliable_bytes_per_s {:.0}", good, cap));
+    c.check(dropped == 0, || format!("wide link: the server dropped {} packets (its limits)", dropped));
+    crate::out(&format!("  cc wide link (100 MB/s), the defaults: {:.1} kB/s (reliable_bytes_per_s 131.1), none dropped by the server: {}\n", good / 1e3, dropped == 0));
+}
+
+/// a game's traffic: alone it does not grow the window; beside a bulk transfer it arrives
+fn game(c: &mut Ctx, secs: u64) {
+    // alone: 60 packets of 200 bytes a second
+    let mut net = Net::new(8, 1e6, 20_000, 40_000, bulk_server());
+    let ci = net.client(bulk_client(), 0);
+    net.game_every[ci] = (16_667, 200);
+    if !c.check(net.settle(), || String::from("game: no connection")) {
+        return;
+    }
+    let w0 = net.clients[ci].1.congestion().map_or(0, |g| g.window);
+    net.run(secs, 500);
+    let g = net.clients[ci].1.congestion().unwrap_or_default();
+    let gm = &net.game[ci];
+    c.check(g.window == w0 && g.events == 0, || format!("game alone: the window went from {} to {} ({} events)", w0, g.window, g.events));
+    c.check(gm.got + 2 >= gm.sent && gm.sent >= 50 * secs, || format!("game alone: {} of {} arrived", gm.got, gm.sent));
+    // beside a bulk transfer of another client
+    let mut net = Net::new(9, 1e6, 20_000, 40_000, bulk_server());
+    let gi = net.client(bulk_client(), 0);
+    net.client(bulk_client(), 1 << 20);
+    net.game_every[gi] = (16_667, 200);
+    if !c.check(net.settle(), || String::from("game beside bulk: no connection")) {
+        return;
+    }
+    net.run(secs, 250);
+    let gm = &mut net.game[gi];
+    let loss = 1.0 - gm.got as f64 / gm.sent.max(1) as f64;
+    gm.delays.sort_unstable();
+    let p50 = gm.delays.get(gm.delays.len() / 2).copied().unwrap_or(0);
+    // (NewReno fills the queue: a game's packet waits behind it, at most 40 ms here)
+    c.check(loss < 0.05 && p50 <= 20_000 + 45_000, || format!("game beside bulk: {:.1} % lost, median {} µs one way", loss * 100.0, p50));
+    crate::out(&format!("  cc game traffic: alone the window stays at {} B; beside a bulk transfer {:.1} % lost, median {:.1} ms one way (20 ms + the queue)\n", w0, loss * 100.0, p50 as f64 / 1e3));
+}
+
+/// congestion() and congestion_limits_send
+fn api(c: &mut Ctx) {
+    let mut net = Net::new(10, 1e6, 20_000, 40_000, bulk_server());
+    let a = net.client(ClientConfig { congestion_limits_send: true, ..bulk_client() }, 0);
+    let b = net.client(ClientConfig { congestion: false, ..bulk_client() }, 0);
+    let d = net.client(bulk_client(), 0);
+    if !c.check(net.settle(), || String::from("api: no connection")) {
+        return;
+    }
+    let w = net.clients[a].1.congestion();
+    c.check(w.is_some_and(|g| g.window > 0 && g.in_flight == 0), || format!("api: congestion() {:?}", w));
+    c.check(net.clients[b].1.congestion().is_none(), || String::from("api: congestion() with congestion off"));
+    c.check(net.server.congestion(1).is_some(), || String::from("api: the server's congestion(id)"));
+    let mut stream = ClientCore::new(client_cfg(), [7; 32], true);
+    stream.start(0);
+    c.check(stream.congestion().is_none(), || String::from("api: congestion() over a stream"));
+    // a full window: Congested with the option, never without
+    let now = net.now;
+    let big = vec![1u8; 30_000];
+    let (mut refused_a, mut refused_d) = (None, 0);
+    for k in 0..10 {
+        match net.clients[a].1.send(&big, now) {
+            Err(Error::Congested) => {
+                refused_a.get_or_insert(k);
+            }
+            Err(e) => {
+                c.check(false, || format!("api: send: {}", e));
+            }
+            Ok(_) => {}
+        }
+        if net.clients[d].1.send(&big, now).is_err() {
+            refused_d += 1;
+        }
+    }
+    let full = net.clients[a].1.congestion().unwrap_or_default();
+    c.check(refused_a.is_some_and(|k| k >= 1) && refused_d == 0, || format!("api: Congested after {:?} sends (window {}, in flight {}); {} refused without the option", refused_a, full.window, full.in_flight, refused_d));
+}
+
+pub fn run(quick: bool) -> Ctx {
+    let mut c = Ctx::new("cc", quick);
+    let secs = if quick { 20 } else { 45 };
+    alone(&mut c, secs);
+    slow_link(&mut c, secs);
+    fairness(&mut c, if quick { 30 } else { 60 });
+    rate_change(&mut c, if quick { 30 } else { 60 });
+    random_loss(&mut c, secs);
+    wide_link(&mut c, if quick { 15 } else { 30 });
+    game(&mut c, if quick { 10 } else { 20 });
+    api(&mut c);
+    c
+}

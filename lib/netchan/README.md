@@ -17,6 +17,8 @@ without the standard library and without a line of `unsafe` code.
   once, over UDP in chunks that are sent again until they arrive.
 - **Large unreliable messages:** `send` takes up to 64 KiB; over one payload it goes in pieces that
   arrive whole or not at all, with bounded memory at the receiver.
+- **Congestion control** over UDP: NewReno as QUIC has it, with pacing, so the reliable channel
+  shares a link fairly with TCP; for the game's own packets it advises (`congestion()`).
 - **Limits:** the payload of a packet (1200 bytes over UDP, 64 KiB over a WebSocket), the largest
   unreliable message, packets and bytes a second per connection, connections per server and per
   address, handshake answers a second, the size, queue and pace of reliable messages, the
@@ -107,6 +109,29 @@ its own `max_unreliable` whole (both sides must agree; `Stats::fragments_dropped
 peer whose pieces break the format is disconnected. For game state that changes every tick, a
 snapshot that fits one packet is still the better choice: one lost packet then costs one
 snapshot, not a whole message of many.
+
+## Congestion control
+
+Over UDP every packet with a payload counts as in flight until it is acknowledged or declared lost
+(three newer packets acknowledged, or 9/8 of the round trip passed), and NewReno (RFC 9002) keeps a
+congestion window: slow start, half the window on a loss once per round trip, one datagram more per
+window after that. The reliable channel sends within the window, paced over the round trip, and
+resends a lost chunk at once; `reliable_bytes_per_s` stays its upper limit. Beside a TCP Reno flow
+on the same link each gets about half (the tests' simulated bottleneck, against a TCP of the
+textbook).
+
+`send` is not held back: a game's 60 packets a second do not grow the window, and random loss on a
+radio link would shrink it and drop inputs. The game reads it instead and sizes what it sends:
+
+```rust
+if let Some(c) = client.congestion() {
+    // c.window, c.in_flight, c.rate_bytes_per_s, c.srtt_ms, c.min_rtt_ms
+}
+```
+
+`congestion_limits_send: true` in the config makes `send` refuse a message that would go past the
+window (`Error::Congested`); `congestion: false` keeps the fixed pace of `reliable_bytes_per_s`
+alone, for a link that is known. Over a WebSocket TCP does all of it.
 
 ## Security over UDP
 

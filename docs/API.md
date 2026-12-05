@@ -129,7 +129,7 @@ Not listed here: `simd` (the SSE2 / AVX2 kernel layer, see `lib/simd/README.md`)
 - [geom](#geom) -- Deterministic modelling kernel: meshes from primitives, profiles and operations, with checks
   <br>[lib.rs](#geom-crate-root) · [src/build.rs](#geomsrcbuildrs) · [src/check.rs](#geomsrccheckrs) · [src/csg.rs](#geomsrccsgrs) · [src/exact.rs](#geomsrcexactrs) · [src/math.rs](#geomsrcmathrs) · [src/mesh.rs](#geomsrcmeshrs) · [src/normals.rs](#geomsrcnormalsrs) · [src/poly.rs](#geomsrcpolyrs) · [src/region.rs](#geomsrcregionrs)
 - [netchan](#netchan) -- Message channels for games: UDP with sequence numbers and acks, WebSocket, the browser's network
-  <br>[lib.rs](#netchan-crate-root) · [src/client.rs](#netchansrcclientrs) · [src/conn.rs](#netchansrcconnrs) · [src/endpoint.rs](#netchansrcendpointrs) · [src/frag.rs](#netchansrcfragrs) · [src/packet.rs](#netchansrcpacketrs) · [src/reliable.rs](#netchansrcreliablers) · [src/seal.rs](#netchansrcsealrs) · [src/server.rs](#netchansrcserverrs) · [src/ws.rs](#netchansrcwsrs)
+  <br>[lib.rs](#netchan-crate-root) · [src/cc.rs](#netchansrcccrs) · [src/client.rs](#netchansrcclientrs) · [src/conn.rs](#netchansrcconnrs) · [src/endpoint.rs](#netchansrcendpointrs) · [src/frag.rs](#netchansrcfragrs) · [src/packet.rs](#netchansrcpacketrs) · [src/reliable.rs](#netchansrcreliablers) · [src/seal.rs](#netchansrcsealrs) · [src/server.rs](#netchansrcserverrs) · [src/ws.rs](#netchansrcwsrs)
 - [sheet_io](#sheet_io) -- XLSX and CSV import: workbooks and delimited text as typed tables
   <br>[lib.rs](#sheet_io-crate-root) · [src/csv.rs](#sheet_iosrccsvrs) · [src/xlsx.rs](#sheet_iosrcxlsxrs) · [src/xlsx_write.rs](#sheet_iosrcxlsx_writers)
 - [img_jp2](#img_jp2) -- JPEG 2000 decoder
@@ -82084,7 +82084,8 @@ which packets arrived over either.  Beside the packets, a reliable, ordered chan
 packet, resent until acknowledged, sent at a fixed pace.  Unreliable messages over one payload go
 in pieces (frag.rs) and arrive whole or not at all.  Limits everywhere: payload sizes,
 packets and bytes a second per connection, connections per server and per address, handshake
-answers a second, the reliable channel's message size, queue and pace.
+answers a second, the reliable channel's message size, queue and pace.  Over UDP NewReno (cc.rs)
+counts what is in flight and paces the reliable channel to the network; send it only advises.
 
 Why a crate of its own and not netio: netio is not built for the browser and Android (plat had
 no sockets there), and the client side must run in the browser; the WebSocket client type
@@ -82123,6 +82124,87 @@ it at the same time; the transport has no game in it).
   - `Size` -- an empty payload, or one over the limit of the connection
   - `Backlog` -- more waits to be sent than the WebSocket's queue takes (WsOptions::max_unsent)
   - `NotConnected` -- not connected (yet, or any more)
+  - `Congested` -- the message would go past the congestion window (only with congestion_limits_send)
+
+### `netchan/src/cc.rs`
+
+Source: [`lib/netchan/src/cc.rs`](../lib/netchan/src/cc.rs)
+
+```text
+cc -- congestion control of a UDP connection (docs/TRANSPORT.md "Staukontrolle"), without I/O:
+NewReno as QUIC has it (RFC 9002 §7, Appendix B), with pacing (§7.7)
+
+  NewReno::new(mds, now)                 mds: the largest datagram (header, payload, tag)
+  cc.on_sent(bytes, now) -> limited      a packet counted in flight; whether the window was what
+                                         limited the sender then (only such packets grow it)
+  cc.on_acked(bytes, sent_at, limited)   an ack of a packet in flight
+  cc.on_lost(bytes) / congestion(sent_at, now) / persistent()   a packet declared lost, the
+                                         window's answer once per round trip, persistent congestion
+  cc.can_send(now, srtt_us, own)         the window has room (or `own`, the reliable channel's
+                                         bytes in flight, is under half of it) and the pacer a token
+  cc.state(srtt_us, min_rtt_us) -> Congestion   what the app may read (Conn::congestion)
+
+The window starts at min(10 x mds, max(14720, 2 x mds)) bytes and grows by every byte acked in slow
+start, by one datagram per window acked after it (congestion avoidance).  A loss ends slow start:
+the window halves, once per recovery period (only a packet sent after the period began halves it
+again), never below 2 x mds; persistent congestion (every packet over three probe timeouts lost)
+takes it to that minimum and slow start begins again.  The window grows only while it is what
+limits the sender (§7.8): a game's 60 packets a second leave it as it is.  The pacer spreads the
+window over the round trip at 1.25 x window / srtt (QUIC's N), bursts up to max(10 x mds, 25 ms of
+the rate): a caller that polls 60 times a second still reaches the rate; only the reliable
+channel's packets take its tokens (send goes at once).  Bytes in flight are those of packets with
+a payload (DATA, RELIABLE, FRAGMENT); empty DATA (keep-alives and acks) do not count, as QUIC's
+ack-only packets do not.  Unreliable packets take room from the reliable channel, but never more
+than half the window: an app that sends more than the window allows (it only advises send) does
+not starve the reliable channel, which then keeps to half of it.  conn.rs declares losses (3 packets acknowledged
+after one, or 9/8 of the round trip) and reports them here; the reliable channel sends what the
+window and the pacer allow, under its own reliable_bytes_per_s as before.
+```
+
+- **`struct Congestion`**
+  what the congestion control of a UDP connection says (Conn::congestion, Client::congestion)
+  - `window: u64` -- the congestion window: bytes that may be in flight
+  - `in_flight: u64` -- bytes in flight now (packets with a payload, neither acknowledged nor declared lost)
+  - `rate_bytes_per_s: u64` -- the pacing rate, 1.25 x window / smoothed round trip (0 before the first round trip)
+  - `srtt_ms: f32` -- the smoothed round-trip time (0 before the first)
+  - `min_rtt_ms: f32` -- the smallest round-trip time seen
+  - `slow_start: bool` -- whether the connection is in slow start (window below the threshold)
+  - `events: u64` -- losses the window answered (at most one per round trip)
+  - `lost: u64` -- packets declared lost (3 later ones acknowledged, or 9/8 of the round trip passed)
+
+- **`struct NewReno`**
+  NewReno with pacing (see the top of this file)
+
+**`impl NewReno`**
+
+- **`fn new(mds: usize, now: u64) -> NewReno`**
+  the control of a connection whose largest datagram has `mds` bytes
+- **`fn window(&self) -> u64`**
+  the window in bytes
+- **`fn in_flight(&self) -> u64`**
+  bytes in flight
+- **`fn full(&self, bytes: u64) -> bool`**
+  whether `bytes` more would go past the window (with nothing in flight never: a message larger
+  than the window still goes, alone)
+- **`fn can_send(&mut self, now: u64, srtt_us: f64, own: u64) -> bool`**
+  whether a reliable packet may go now: the window has room (it may go past it by this one
+  packet), or `own` (the reliable channel's bytes in flight) is under half of it; and the pacer
+  has a token
+- **`fn on_sent(&mut self, bytes: u64, paced: bool, now: u64, srtt_us: f64) -> bool`**
+  a packet of `bytes` counted in flight (`paced`: the reliable channel's, which takes the
+  pacer's tokens) -> whether the window was what limited the sender (slow start: half of it in
+  flight; after it: within a datagram of it)
+- **`fn on_acked(&mut self, bytes: u64, sent_at: u64, limited: bool)`**
+  a packet in flight was acknowledged: `sent_at` when it went, `limited` what on_sent said
+- **`fn on_lost(&mut self, bytes: u64)`**
+  a packet in flight was declared lost (its bytes leave the flight; congestion() answers)
+- **`fn congestion(&mut self, sent_at: u64, now: u64)`**
+  a loss of a packet sent at `sent_at`: the window halves, unless that packet belongs to the
+  current recovery period
+- **`fn persistent(&mut self)`**
+  persistent congestion: the smallest window, slow start up to the threshold again
+- **`fn state(&self, srtt_us: f64, min_rtt_us: f64) -> Congestion`**
+  what the app may read
 
 ### `netchan/src/client.rs`
 
@@ -82136,7 +82218,8 @@ client -- a game client's channel to its server (G7d)
   client.send(payload) -> Result<u16, Error>    the message's sequence number
   client.send_reliable(message) -> Result<(), Error>    the reliable channel (ClientEvent::Reliable
                                           on the other side); poll() sends what is due
-  client.state() / reliable() / max_payload() / max_unreliable() / stats() / rtt_ms() / disconnect()
+  client.state() / reliable() / max_payload() / max_unreliable() / congestion() / stats() / rtt_ms()
+  / disconnect()
 
 Nothing blocks.  UDP (Windows, Linux, Apple): a thread of its own reads the socket, keeps only
 the server's datagrams (a bounded queue) and wakes the UI (plat::wake); sends go out at once.
@@ -82180,6 +82263,10 @@ In the browser only Endpoint::WebSocket exists; on Android nothing yet (Unsuppor
   ClientConfig::max_unreliable (0 before Connected)
 - **`fn stats(&self) -> Stats`**
   the connection's counts
+- **`fn congestion(&self) -> Option<crate::Congestion>`**
+  the congestion control over UDP: window, bytes in flight, pacing rate (None before
+  Connected, over a WebSocket, or with ClientConfig::congestion off).  A game can size what it
+  sends by it; send refuses only with ClientConfig::congestion_limits_send (Error::Congested)
 - **`fn rtt_ms(&self) -> f32`**
   the smoothed round-trip time in ms (0 before the first ack)
 - **`fn disconnect(&mut self)`**
@@ -82209,6 +82296,9 @@ conn -- one connection's sequence numbers and acks, without I/O (docs/TRANSPORT.
   conn.on_fragment(seq, ack, bits, payload, now)     FRAGMENT packets (frag.rs) -> the first's
                                                      seq; what came (Event::Message once whole);
                                                      with_fragments(max), expire_fragments(now)
+  Conn::new(..).with_congestion(mds)                 UDP: NewReno (cc.rs) over the packets with a
+  conn.congestion() / window_full(bytes) / tick(now)   payload; the reliable channel sends within
+                                                     its window and pacing; tick: losses by time
 
 Every DATA packet has its own sequence number (u16, wrapping) and acknowledges the newest
 number received plus the 32 before it as bits.  Unreliable (UDP): packets may come late, twice
@@ -82233,6 +82323,13 @@ event under the number of its first piece, Delivered once every piece is, Lost w
 piece lost (and nothing after it), none for the other pieces' numbers.  Delivered says the peer
 has every piece; its reassembly may still have dropped the message for its limits (frag.rs,
 Stats::fragments_dropped on that side).
+Congestion control (UDP, with_congestion): every packet with a payload counts in flight (cc.rs)
+until an ack names it or it is declared lost.  Declared lost, for the window and the reliable
+channel only, is a packet three numbers behind the newest acknowledged one or sent 9/8 of the
+round trip before it (RFC 9002 §6.1); its reliable chunks go again at once (fast retransmit).  The
+app's Lost stays as it was (the acks 32 past): what the netcode sees does not change.  The round
+trip's smallest sample and the newest one join the smoothed one; the peer's ack delay stays in
+them (DATA has no field for it).
 ```
 
 ```rust
@@ -82245,6 +82342,8 @@ ACK_EVERY: u32 = 16
 ACK_EVERY_RELIABLE: u32 = 2
 /// (unreliable) the longest a RELIABLE packet waits for its ack (keepalive_due then holds)
 ACK_DELAY_US: u64 = 10_000
+/// (congestion control) a packet this many numbers behind the newest acknowledged one is lost
+LOSS_PACKETS: u16 = 3
 ```
 
 - **`struct Settings`**
@@ -82296,6 +82395,17 @@ MAX_UNRELIABLE: usize = 64 * 1024
 
 - **`fn new(token: u32, reliable: bool, set: Settings, now_us: u64) -> Conn`**
   a connection with the token both sides put into DATA (0 over a WebSocket)
+- **`fn with_congestion(mut self, mds: usize) -> Conn`**
+  congestion control (UDP): NewReno for datagrams of at most `mds` bytes (header, payload and
+  tag); the reliable channel then sends within its window and pacing (cc.rs)
+- **`fn congestion(&self) -> Option<Congestion>`**
+  what the congestion control says (None: a WebSocket, or without with_congestion)
+- **`fn window_full(&self, bytes: usize) -> bool`**
+  whether `bytes` more in flight would go past the congestion window (false without one, and
+  with nothing in flight)
+- **`fn tick(&mut self, now: u64)`**
+  what the clock does to a connection: messages under way that waited too long for a piece,
+  packets lost by time (congestion control)
 - **`fn with_fragments(mut self, max: usize) -> Conn`**
   unreliable messages of the peer up to `max` bytes put together from pieces (instead of
   MAX_UNRELIABLE; 0: none, every piece is dropped)
@@ -82389,13 +82499,14 @@ endpoint -- the server's and the client's protocol without I/O (docs/TRANSPORT.m
     .tick(now)                         keep-alives, timeouts, streams that never said CONNECT
     .send(conn, payload, now) -> seq   .disconnect(conn, now); over one payload (up to
                                        max_unreliable) in pieces, whole or not at all (frag.rs)
+    .congestion(conn)                  UDP: NewReno's window, flight and rate (cc.rs)
     .send_reliable(conn, message, now) the reliable channel: any size up to max_message, in
                                        order, resent until it arrives (reliable.rs)
     .take_out() -> Out (what to send where, streams to close)   .poll_event() -> ServerEvent
     .set_static_key(secret) / .public_key()   a long-lived X25519 key clients may pin
   ClientCore::new(ClientConfig, random [32], stream)
     .start(now) / .packet(bytes, now) / .tick(now) / .send(payload, now) / .disconnect(now)
-    .send_reliable(message, now) / .max_unreliable()
+    .send_reliable(message, now) / .max_unreliable() / .congestion()
     .transport_closed(code) / .take_out() -> bytes / .poll_event() -> ClientEvent
 
 Time and randomness are the caller's (microseconds; the server's secret, the client's 32 random
@@ -82438,6 +82549,11 @@ its encryption.
     connection)
   - `max_reliable_queued: usize` -- bytes of reliable messages queued for one client before send_reliable says Backlog
   - `reliable_bytes_per_s: u32` -- bytes a second of reliable chunks to one client (below what its bytes_per_s takes)
+  - `congestion: bool` -- UDP: congestion control (NewReno, cc.rs): the reliable channel sends within the window and
+    its pacing, under reliable_bytes_per_s; false: at reliable_bytes_per_s alone, as before U28b
+  - `congestion_limits_send: bool` -- UDP: send refuses a message that would go past the congestion window while something is in
+    flight (Error::Congested); false (the default): the window only advises (congestion()), send
+    never refuses
 
 - **`enum Route`**
   where a packet goes
@@ -82526,6 +82642,9 @@ its encryption.
 - **`fn max_unreliable(&self, id: u32) -> Option<usize>`**
   the largest unreliable message send takes for a connection (one payload, more in pieces up
   to max_unreliable)
+- **`fn congestion(&self, id: u32) -> Option<Congestion>`**
+  a UDP connection's congestion control: window, bytes in flight, pacing rate (None: no such
+  connection, a WebSocket, or ServerConfig::congestion off)
 - **`fn peer(&self, id: u32) -> Option<(Transport, Option<SocketAddr>)>`**
   a connection's transport and address
 - **`fn route(&self, id: u32) -> Option<Route>`**
@@ -82555,6 +82674,11 @@ its encryption.
     connection)
   - `max_reliable_queued: usize` -- bytes of reliable messages queued before send_reliable says Backlog
   - `reliable_bytes_per_s: u32` -- bytes a second of reliable chunks to the server (below its bytes_per_s)
+  - `congestion: bool` -- UDP: congestion control (NewReno, cc.rs): the reliable channel sends within the window and
+    its pacing, under reliable_bytes_per_s; false: at reliable_bytes_per_s alone, as before U28b
+  - `congestion_limits_send: bool` -- UDP: send refuses a message that would go past the congestion window while something is in
+    flight (Error::Congested); false (the default): the window only advises (congestion()), send
+    never refuses
 
 - **`enum State`**
   where a client stands
@@ -82608,6 +82732,9 @@ its encryption.
   where it stands
 - **`fn max_payload(&self) -> usize`**
   the largest payload the server takes (0 before Connected)
+- **`fn congestion(&self) -> Option<Congestion>`**
+  the congestion control over UDP: window, bytes in flight, pacing rate (None before Connected,
+  over a WebSocket, or with ClientConfig::congestion off)
 - **`fn max_unreliable(&self) -> usize`**
   the largest unreliable message send takes (one payload, more in pieces up to
   max_unreliable; 0 before Connected)
@@ -82910,6 +83037,9 @@ EARLY_MAX: usize = 512 * 1024
   bytes queued that the peer does not have yet
 - **`fn pending(&self) -> bool`**
   whether a chunk is waiting to go out (now or after a timeout)
+- **`fn probe_due(&self, now: u64, rto: u64) -> bool`**
+  whether a chunk in the window went `rto` µs ago (doubled per retry, as fill counts it) without
+  an ack: it may go as a probe even when the congestion window is full (QUIC's probe timeout)
 - **`fn fill(&mut self, now: u64, rto: u64, resend: bool, room: usize, out: &mut Vec<u8>) -> Vec<u16>`**
   append the records of the chunks that are due to `out`, at most `room` bytes of them ->
   their ids (empty: nothing due, or the bucket is empty).  `resend`: chunks whose packet
@@ -83030,7 +83160,8 @@ server -- a game server's channels (G7d): UDP and WebSocket clients in one table
   server.poll() -> Option<ServerEvent>   send(id, payload) -> seq   disconnect(id)
   server.send_reliable(id, message)      the reliable channel (ClientEvent::Reliable at the client)
   server.wait(ms)                        sleep until something arrives (a loop without a tick)
-  connections() / ids() / stats(id) / peer(id) / max_unreliable(id) / server_stats() / stop()
+  connections() / ids() / stats(id) / peer(id) / max_unreliable(id) / congestion(id) /
+  server_stats() / stop()
   set_static_key(secret) / public_key()  the key clients may pin (ClientConfig::server_key)
 
 Threads: one reads the UDP socket; each WebSocket has a reading one (netio's thread of the
@@ -83108,6 +83239,9 @@ LINK_UNSENT: usize = 1 << 20
 - **`fn max_unreliable(&self, id: u32) -> Option<usize>`**
   the largest unreliable message send takes for a client: one payload, more in pieces up to
   ServerConfig::max_unreliable
+- **`fn congestion(&self, id: u32) -> Option<crate::Congestion>`**
+  a UDP client's congestion control: window, bytes in flight, pacing rate (None over a
+  WebSocket or with ServerConfig::congestion off)
 - **`fn server_stats(&self) -> ServerStats`**
   what the server counted beyond its connections
 - **`fn stop(self)`**

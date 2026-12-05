@@ -5,7 +5,8 @@
 //   client.send(payload) -> Result<u16, Error>    the message's sequence number
 //   client.send_reliable(message) -> Result<(), Error>    the reliable channel (ClientEvent::Reliable
 //                                           on the other side); poll() sends what is due
-//   client.state() / reliable() / max_payload() / max_unreliable() / stats() / rtt_ms() / disconnect()
+//   client.state() / reliable() / max_payload() / max_unreliable() / congestion() / stats() / rtt_ms()
+//   / disconnect()
 //
 // Nothing blocks.  UDP (Windows, Linux, Apple): a thread of its own reads the socket, keeps only
 // the server's datagrams (a bounded queue) and wakes the UI (plat::wake); sends go out at once.
@@ -251,6 +252,13 @@ impl Client {
     /// the connection's counts
     pub fn stats(&self) -> Stats {
         self.core.stats()
+    }
+
+    /// the congestion control over UDP: window, bytes in flight, pacing rate (None before
+    /// Connected, over a WebSocket, or with ClientConfig::congestion off).  A game can size what it
+    /// sends by it; send refuses only with ClientConfig::congestion_limits_send (Error::Congested)
+    pub fn congestion(&self) -> Option<crate::Congestion> {
+        self.core.congestion()
     }
 
     /// the smoothed round-trip time in ms (0 before the first ack)

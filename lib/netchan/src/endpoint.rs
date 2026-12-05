@@ -7,13 +7,14 @@
 //     .tick(now)                         keep-alives, timeouts, streams that never said CONNECT
 //     .send(conn, payload, now) -> seq   .disconnect(conn, now); over one payload (up to
 //                                        max_unreliable) in pieces, whole or not at all (frag.rs)
+//     .congestion(conn)                  UDP: NewReno's window, flight and rate (cc.rs)
 //     .send_reliable(conn, message, now) the reliable channel: any size up to max_message, in
 //                                        order, resent until it arrives (reliable.rs)
 //     .take_out() -> Out (what to send where, streams to close)   .poll_event() -> ServerEvent
 //     .set_static_key(secret) / .public_key()   a long-lived X25519 key clients may pin
 //   ClientCore::new(ClientConfig, random [32], stream)
 //     .start(now) / .packet(bytes, now) / .tick(now) / .send(payload, now) / .disconnect(now)
-//     .send_reliable(message, now) / .max_unreliable()
+//     .send_reliable(message, now) / .max_unreliable() / .congestion()
 //     .transport_closed(code) / .take_out() -> bytes / .poll_event() -> ClientEvent
 //
 // Time and randomness are the caller's (microseconds; the server's secret, the client's 32 random
@@ -39,6 +40,7 @@ use plat::net::{IpAddr, SocketAddr};
 
 use crypto::x25519;
 
+use crate::cc::Congestion;
 use crate::conn::{Bucket, Conn, Event, Settings, Stats};
 use crate::frag::{FRAG_HEAD, MAX_PIECES};
 use crate::packet::{self, Packet, DATA_HEADER, DISCONNECT_HEADER, FLAG_STATIC_KEY, HANDSHAKE_SIZE, KIND_DATA, KIND_FRAGMENT, KIND_RELIABLE, MAX_UDP_PAYLOAD, TAG};
@@ -94,6 +96,13 @@ pub struct ServerConfig {
     pub max_reliable_queued: usize,
     /// bytes a second of reliable chunks to one client (below what its bytes_per_s takes)
     pub reliable_bytes_per_s: u32,
+    /// UDP: congestion control (NewReno, cc.rs): the reliable channel sends within the window and
+    /// its pacing, under reliable_bytes_per_s; false: at reliable_bytes_per_s alone, as before U28b
+    pub congestion: bool,
+    /// UDP: send refuses a message that would go past the congestion window while something is in
+    /// flight (Error::Congested); false (the default): the window only advises (congestion()), send
+    /// never refuses
+    pub congestion_limits_send: bool,
 }
 
 impl Default for ServerConfig {
@@ -114,6 +123,8 @@ impl Default for ServerConfig {
             max_message: 1 << 20,
             max_reliable_queued: 4 << 20,
             reliable_bytes_per_s: 128 * 1024,
+            congestion: true,
+            congestion_limits_send: false,
         }
     }
 }
@@ -510,8 +521,11 @@ impl ServerCore {
                 let at = accept.len() - 16;
                 let confirm = seal::confirm_tag(&keys.confirm, &accept[..at]);
                 accept[at..].copy_from_slice(&confirm);
-                let conn = Conn::new(token, false, self.settings(), now).with_keys(Keys::new(keys.s2c, keys.c2s)).with_reliable(self.limits()).with_fragments(self.cfg.max_unreliable);
                 let room = self.room(Route::Udp(from), client_max);
+                let mut conn = Conn::new(token, false, self.settings(), now).with_keys(Keys::new(keys.s2c, keys.c2s)).with_reliable(self.limits()).with_fragments(self.cfg.max_unreliable);
+                if self.cfg.congestion {
+                    conn = conn.with_congestion(DATA_HEADER + room + TAG);
+                }
                 self.peers.insert(id, Peer { conn, route: Route::Udp(from), nonce, addr: Some(from), client_key: key, accept: accept.clone(), room });
                 self.by_addr.insert(from, id);
                 self.stats.accepted += 1;
@@ -679,7 +693,7 @@ impl ServerCore {
                 self.remove(id, Some(packet::BYE_TIMEOUT), Reason::Timeout);
                 continue;
             }
-            p.conn.expire_fragments(now);
+            p.conn.tick(now);
             // reliable chunks that are due (a RELIABLE packet carries the acks, as a keep-alive)
             self.flush(id, now);
             let Some(p) = self.peers.get_mut(&id) else { continue };
@@ -705,9 +719,13 @@ impl ServerCore {
     /// not at all (Size: empty or over that; NotConnected: no such client)
     pub fn send(&mut self, id: u32, payload: &[u8], now: u64) -> Result<u16, Error> {
         let max_unreliable = self.cfg.max_unreliable;
+        let limits = self.cfg.congestion_limits_send;
         let p = self.peers.get_mut(&id).ok_or(Error::NotConnected)?;
         if payload.is_empty() || payload.len() > largest(p.room, max_unreliable) {
             return Err(Error::Size);
+        }
+        if limits && p.conn.window_full(sealed_len(payload.len(), p.room)) {
+            return Err(Error::Congested);
         }
         if payload.len() > p.room {
             let mut pieces = Vec::new();
@@ -787,6 +805,12 @@ impl ServerCore {
         self.peers.get(&id).map(|p| largest(p.room, self.cfg.max_unreliable))
     }
 
+    /// a UDP connection's congestion control: window, bytes in flight, pacing rate (None: no such
+    /// connection, a WebSocket, or ServerConfig::congestion off)
+    pub fn congestion(&self, id: u32) -> Option<Congestion> {
+        self.peers.get(&id).and_then(|p| p.conn.congestion())
+    }
+
     /// a connection's transport and address
     pub fn peer(&self, id: u32) -> Option<(Transport, Option<SocketAddr>)> {
         self.peers.get(&id).map(|p| (if matches!(p.route, Route::Udp(_)) { Transport::Udp } else { Transport::WebSocket }, p.addr))
@@ -806,6 +830,15 @@ impl ServerCore {
 impl Drop for ServerCore {
     fn drop(&mut self) {
         crypto::zeroize(&mut self.mac_key);
+    }
+}
+
+/// the bytes a message of `len` puts in flight over UDP with payloads of `room`: one DATA packet or
+/// its pieces, headers and tags included
+fn sealed_len(len: usize, room: usize) -> usize {
+    match crate::frag::pieces(len, room) {
+        Some(n) => len + n * (DATA_HEADER + FRAG_HEAD + TAG),
+        None => len + DATA_HEADER + TAG,
     }
 }
 
@@ -869,6 +902,13 @@ pub struct ClientConfig {
     pub max_reliable_queued: usize,
     /// bytes a second of reliable chunks to the server (below its bytes_per_s)
     pub reliable_bytes_per_s: u32,
+    /// UDP: congestion control (NewReno, cc.rs): the reliable channel sends within the window and
+    /// its pacing, under reliable_bytes_per_s; false: at reliable_bytes_per_s alone, as before U28b
+    pub congestion: bool,
+    /// UDP: send refuses a message that would go past the congestion window while something is in
+    /// flight (Error::Congested); false (the default): the window only advises (congestion()), send
+    /// never refuses
+    pub congestion_limits_send: bool,
 }
 
 impl Default for ClientConfig {
@@ -887,6 +927,8 @@ impl Default for ClientConfig {
             max_message: 1 << 20,
             max_reliable_queued: 4 << 20,
             reliable_bytes_per_s: 128 * 1024,
+            congestion: true,
+            congestion_limits_send: false,
         }
     }
 }
@@ -1035,6 +1077,10 @@ impl ClientCore {
                 let cap = if self.stream { usize::MAX } else { MAX_UDP_PAYLOAD };
                 let limits = reliable::Limits { max_message: self.cfg.max_message, max_queued: self.cfg.max_reliable_queued, bytes_per_s: self.cfg.reliable_bytes_per_s };
                 let mut conn = Conn::new(token, self.stream, set, now).with_reliable(limits).with_fragments(self.cfg.max_unreliable);
+                let max_send = (max_payload as usize).clamp(1, cap);
+                if self.cfg.congestion {
+                    conn = conn.with_congestion(DATA_HEADER + max_send + TAG);
+                }
                 if !self.stream {
                     match self.accept_keys(data, &key, &confirm) {
                         Some(k) => conn = conn.with_keys(k),
@@ -1045,7 +1091,7 @@ impl ClientCore {
                     }
                     crypto::zeroize(&mut self.eph);
                 }
-                self.phase = Phase::Connected { conn, max_send: (max_payload as usize).clamp(1, cap) };
+                self.phase = Phase::Connected { conn, max_send };
                 self.events.push_back(ClientEvent::Connected);
             }
             (Phase::Connecting { .. }, Packet::Deny { nonce: n, reason }) if n == nonce => {
@@ -1125,7 +1171,7 @@ impl ClientCore {
                     self.end(Reason::Timeout);
                     return;
                 }
-                conn.expire_fragments(now);
+                conn.tick(now);
                 // reliable chunks that are due (a RELIABLE packet carries the acks, as a keep-alive)
                 self.flush(now);
                 if let Phase::Connected { conn, .. } = &mut self.phase {
@@ -1147,9 +1193,13 @@ impl ClientCore {
     /// before Connected and after the end)
     pub fn send(&mut self, payload: &[u8], now: u64) -> Result<u16, Error> {
         let max_unreliable = self.cfg.max_unreliable;
+        let limits = self.cfg.congestion_limits_send;
         let Phase::Connected { conn, max_send } = &mut self.phase else { return Err(Error::NotConnected) };
         if payload.is_empty() || payload.len() > largest(*max_send, max_unreliable) {
             return Err(Error::Size);
+        }
+        if limits && conn.window_full(sealed_len(payload.len(), *max_send)) {
+            return Err(Error::Congested);
         }
         if payload.len() > *max_send {
             let mut pieces = Vec::new();
@@ -1242,6 +1292,15 @@ impl ClientCore {
         match &self.phase {
             Phase::Connected { max_send, .. } => *max_send,
             _ => 0,
+        }
+    }
+
+    /// the congestion control over UDP: window, bytes in flight, pacing rate (None before Connected,
+    /// over a WebSocket, or with ClientConfig::congestion off)
+    pub fn congestion(&self) -> Option<Congestion> {
+        match &self.phase {
+            Phase::Connected { conn, .. } => conn.congestion(),
+            _ => None,
         }
     }
 

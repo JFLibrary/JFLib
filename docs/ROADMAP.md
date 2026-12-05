@@ -2911,7 +2911,7 @@ Crates, die einer JF-App folgen:
   `tools/setup_check.py` (Windows oder Wine). Arabisch und Hebräisch stehen seit 2026-11-22 in
   der richtigen Reihenfolge (Abschnitt 5, RTL-Layout; gesehen mit `setup_check.py --shots` unter
   Wine). Offen: die Fragen der .deb (debconf) sind deutsch.
-- **P2** · *teilweise* (2026-12-05, U10, U28a) · `netchan` außer der Sicherheit: Neben den Paketen ein zuverlässiger,
+- **P2** · *teilweise* (2026-12-05, U10, U28a, U28b) · `netchan` außer der Sicherheit: Neben den Paketen ein zuverlässiger,
   geordneter Teilkanal über UDP und WebSocket ([`netchan/src/reliable.rs`](../lib/netchan/src/reliable.rs),
   [TRANSPORT.md](TRANSPORT.md) „Zuverlässige Nachrichten“): `send_reliable` nimmt Nachrichten bis 1 MiB, in Stücken von
   einer Nutzlast (die neue Paketart RELIABLE mit den Folgenummern und Acks von DATA), wiederholt nach `Lost` oder einer
@@ -2927,7 +2927,14 @@ Crates, die einer JF-App folgen:
   blieb gleich (`netsum` unverändert). Geprüft in `nettest --test frag` (137 Prüfungen: ein Hauptbuch je Nachricht gegen
   Verlust, Duplikate und Umordnung, ganze Nachrichten gegen (1 − p)^n, die Grenzen, Fluten erster Stücke, Speicher,
   Zeitlimit, kaputte Köpfe), über echte Sockets (`udp`: 40 Nachrichten bis 64 KiB hin und zurück) und im Fuzzing.
-  Offen: eine Staukontrolle nach dem Netz (U28b, NewReno), NAT-Traversal (U28c, Rendezvous mit Weiterleitung), Android
+  Seit U28b (2026-12-05) eine Staukontrolle über UDP ([`netchan/src/cc.rs`](../lib/netchan/src/cc.rs),
+  TRANSPORT.md „Staukontrolle“): NewReno wie RFC 9002 mit Pacing über alle Pakete mit Nutzlast, Verlust nach drei Paketen
+  oder 9/8 der Umlaufzeit (das `Lost` der App blieb), Fast Retransmit, der zuverlässige Teilkanal im Fenster und unter
+  `reliable_bytes_per_s`, mindestens mit der Hälfte des Fensters; `send` nur beratend (`congestion()`, auf Wunsch
+  `Error::Congested`). DATA blieb gleich (`netsum` unverändert). Geprüft in `nettest --test cc` (38 Prüfungen) an einem
+  simulierten Engpass gegen ein TCP Reno aus dem Lehrbuch: Leitung voll, auf 64 kB/s 2,7 % statt 56 % Verlust, neben TCP
+  Verhältnis 1,03 und 1,05, zwei Flüsse Jain 1,0, Wechsel der Rate, 1 % Verlust wie TCP, die Grenzen des Servers,
+  Spielverkehr. Offen: NAT-Traversal (U28c, Rendezvous mit Weiterleitung), Messungen zwischen echten Rechnern, Android
   (steht unter G7d Teil 2).
 - **P2** · *teilweise* (2026-11-22, U8) · `cas` (BackupCraft): Der Speicher ist eine Schnittstelle,
   `cas::Store` ([`cas/store.rs`](../lib/cas/store.rs)): Objekte nach Art und Name, wie S3, SFTP oder WebDAV sie

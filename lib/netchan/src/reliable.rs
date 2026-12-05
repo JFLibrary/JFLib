@@ -136,6 +136,13 @@ impl Sender {
         !self.queue.is_empty()
     }
 
+    /// whether a chunk in the window went `rto` µs ago (doubled per retry, as fill counts it) without
+    /// an ack: it may go as a probe even when the congestion window is full (QUIC's probe timeout)
+    pub fn probe_due(&self, now: u64, rto: u64) -> bool {
+        let Some(base) = self.queue.front().map(|c| c.id) else { return false };
+        self.queue.iter().take_while(|c| c.id.wrapping_sub(base) < WINDOW).any(|c| !c.acked && c.sent_at.is_some_and(|t| now.saturating_sub(t) >= rto.saturating_mul(1 << c.retries.min(6)).min(RTO_MAX_US)))
+    }
+
     /// append the records of the chunks that are due to `out`, at most `room` bytes of them ->
     /// their ids (empty: nothing due, or the bucket is empty).  `resend`: chunks whose packet
     /// went unacknowledged for `rto` µs go again (UDP; a WebSocket loses nothing)

@@ -5,7 +5,8 @@
 // parser (random and mutated packets, round trips of valid ones), the server's and the client's
 // protocol (random and mutated datagrams and stream messages; UDP clients after a real handshake,
 // so the sealed phase gets them too), one connection's acks and pieces of large messages (FRAGMENT,
-// random heads among them), sealed packets (every changed byte fails the tag, the genuine ones open
+// random heads among them; half of them with congestion control: its window never below two
+// datagrams, never more in flight than was sent), sealed packets (every changed byte fails the tag, the genuine ones open
 // to what was sent).  Nothing may panic; the decoder's
 // buffer and messages stay within their limits, the server within its caps.
 
@@ -428,6 +429,9 @@ pub fn run(quick: bool) -> Ctx {
     for _ in 0..n {
         let set = Settings { timeout_ms: 5000, keepalive_ms: 100, packets_per_s: 1000, bytes_per_s: 1 << 20 };
         let mut conn = Conn::new(1, rng.chance(0.3), set, 0).with_fragments(max_unreliable);
+        if rng.chance(0.5) {
+            conn = conn.with_congestion(200);
+        }
         let mut out = Vec::new();
         let mut now = 0u64;
         let mut decided = 0u64;
@@ -473,9 +477,12 @@ pub fn run(quick: bool) -> Ctx {
         if st.delivered + st.lost != decided {
             bad += 1;
         }
+        if conn.congestion().is_some_and(|g| g.window < 400 || g.in_flight > st.bytes_sent) {
+            bad += 1;
+        }
         cases += 1;
     }
-    c.check(bad == 0, || format!("conn: {} runs decided more than they sent or miscounted", bad));
+    c.check(bad == 0, || format!("conn: {} runs decided more than they sent, miscounted, or broke the congestion window", bad));
     c.check(over == 0, || format!("conn: the reassembly held more than 4 x max_unreliable {} times", over));
     crate::out(&format!("fuzz    {} cases (seed 0x6e657474)\n", cases));
     c
