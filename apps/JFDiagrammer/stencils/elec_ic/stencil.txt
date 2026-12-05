@@ -1,0 +1,14 @@
+# Erzeugt von stencils/make_electrical.py (JD30) -- nicht von Hand ändern.
+# Integrierte Schaltkreise (SH-065, JD35): Bausteine und digitale Funktionsblöcke nach IEC 60617-12,
+# in der DIN-EN-Fassung (F14), neu gezeichnet.  Geschrieben von make_electrical.py aus
+# elec_common/sym_ic.py, sym_ic2.py.
+stencil: Integrated Circuits
+file: elec_ic
+name.de: Integrierte Schaltkreise
+name.en: Integrated Circuits
+name.es: Circuitos integrados
+name.it: Circuiti integrati
+name.fr: Circuits intégrés
+category: engineering
+masters: counter_4
+quick: 1

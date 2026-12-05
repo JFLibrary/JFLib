@@ -1,0 +1,14 @@
+# Erzeugt von stencils/make_electrical.py (JD30) -- nicht von Hand ändern.
+# Leitungen und Übertragungswege (SH-075, JD35): Leiterarten als gerade Leitungen (Leitergruppe, geschirmt, verdrillt, Kabel, koaxial) nach IEC 60617-3,
+# in der DIN-EN-Fassung (F14), neu gezeichnet.  Geschrieben von make_electrical.py aus
+# elec_common/sym_paths.py, sym_paths2.py.
+stencil: Transmission Paths
+file: elec_paths
+name.de: Leitungen und Übertragungswege
+name.en: Transmission Paths
+name.es: Líneas y vías de transmisión
+name.it: Linee e vie di trasmissione
+name.fr: Lignes et voies de transmission
+category: engineering
+masters: conductor_group, screened_conductor
+quick: 2

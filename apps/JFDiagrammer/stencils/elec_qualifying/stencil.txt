@@ -1,0 +1,14 @@
+# Erzeugt von stencils/make_electrical.py (JD30) -- nicht von Hand ändern.
+# Kennzeichen und Schaltgruppen (SH-059, JD35): Kennzeichen für Schaltungen von Wicklungen, Phasen und Polarität nach IEC 60617-2 und -6,
+# in der DIN-EN-Fassung (F14), neu gezeichnet.  Geschrieben von make_electrical.py aus
+# elec_common/sym_qual.py, sym_qual2.py.
+stencil: Qualifying Symbols
+file: elec_qualifying
+name.de: Kennzeichen und Schaltgruppen
+name.en: Qualifying Symbols
+name.es: Símbolos distintivos
+name.it: Simboli distintivi
+name.fr: Symboles distinctifs
+category: engineering
+masters: star, delta, zigzag
+quick: 3

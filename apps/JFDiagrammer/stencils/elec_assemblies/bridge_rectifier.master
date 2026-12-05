@@ -1,0 +1,99 @@
+# Erzeugt von stencils/make_electrical.py (JD30) -- nicht von Hand ändern.
+# Gleichrichter in Brückenschaltung (IEC 60617-6, Umrichter): eine Raute 18 x 18 mm mit dem Diodenzeichen
+# in Durchlassrichtung nach rechts; Wechselstromanschlüsse oben und unten, Gleichstrom links (−) und
+# rechts (+).  Visios „Brückengleichrichter“.
+master: Bridge rectifier
+name.de: Brückengleichrichter
+name.en: Bridge rectifier
+name.es: Puente rectificador
+name.it: Ponte raddrizzatore
+name.fr: Pont redresseur
+prompt.de: Gleichrichter in Brückenschaltung nach IEC 60617-6: eine Raute mit der Diode; Wechselstrom oben und unten, Gleichstrom links (−) und rechts (+).
+prompt.en: Rectifier in bridge connection to IEC 60617-6: a diamond with the diode; AC at the top and bottom, DC on the left (−) and right (+).
+prompt.es: Rectificador en puente según IEC 60617-6: un rombo con el diodo; alterna arriba y abajo, continua a la izquierda (−) y a la derecha (+).
+prompt.it: Raddrizzatore a ponte secondo IEC 60617-6: un rombo con il diodo; alternata in alto e in basso, continua a sinistra (−) e a destra (+).
+prompt.fr: Redresseur en pont selon la CEI 60617-6 : un losange avec la diode ; alternatif en haut et en bas, continu à gauche (−) et à droite (+).
+keywords.de: Brückengleichrichter, Gleichrichter, Graetz-Brücke, Brückenschaltung, Gleichrichterbrücke, IEC 60617-6
+keywords.en: bridge rectifier, rectifier, Graetz bridge, full-wave, diode bridge, IEC 60617-6
+keywords.es: puente rectificador, rectificador, puente de Graetz, onda completa, IEC 60617-6
+keywords.it: ponte raddrizzatore, raddrizzatore, ponte di Graetz, onda intera, IEC 60617-6
+keywords.fr: pont redresseur, redresseur, pont de Graetz, double alternance, CEI 60617-6
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 20 mm
+Width.us = 0.8 in
+Height = 20 mm
+Height.us = 0.8 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# die Beschriftung neben dem Symbol, aufrecht wie bei Visios Elektro-Shapes; die Breite mit
+# Spielraum für die fette Schrift mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Electrical;Assembly"
+
+[Controls]
+Row_1:  X = Width*0.5; Y = Height+1 mm+0.5*(ABS(SIN(Angle))*TxtWidth+ABS(COS(Angle))*TxtHeight)
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = 0
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 0
+Row  X = 0; Y = Height*0.5; DirX = 0; DirY = 0
+Row  X = Width; Y = Height*0.5; DirX = 0; DirY = 0
+
+[Geometry]
+MoveTo  X = Width*0.5; Y = Height*0.95
+LineTo  X = Width*0.95; Y = Height*0.5
+LineTo  X = Width*0.5; Y = Height*0.05
+LineTo  X = Width*0.05; Y = Height*0.5
+LineTo  X = Width*0.5; Y = Height*0.95
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.37; Y = Height*0.35
+LineTo  X = Width*0.37; Y = Height*0.65
+LineTo  X = Width*0.63; Y = Height*0.5
+LineTo  X = Width*0.37; Y = Height*0.35
+MoveTo  X = Width*0.63; Y = Height*0.35
+LineTo  X = Width*0.63; Y = Height*0.65
+MoveTo  X = Width*0.05; Y = Height*0.5
+LineTo  X = Width*0.37; Y = Height*0.5
+MoveTo  X = Width*0.63; Y = Height*0.5
+LineTo  X = Width*0.95; Y = Height*0.5
+MoveTo  X = Width*0.5; Y = Height
+LineTo  X = Width*0.5; Y = Height*0.95
+MoveTo  X = Width*0.5; Y = 0
+LineTo  X = Width*0.5; Y = Height*0.05
+MoveTo  X = 0; Y = Height*0.5
+LineTo  X = Width*0.05; Y = Height*0.5
+MoveTo  X = Width*0.95; Y = Height*0.5
+LineTo  X = Width; Y = Height*0.5

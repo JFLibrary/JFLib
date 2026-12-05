@@ -1,0 +1,14 @@
+# Erzeugt von stencils/make_electrical.py (JD30) -- nicht von Hand ändern.
+# Transformatoren und Wicklungen (SH-072, JD35): Transformatoren, Wandler, Drosseln und Wicklungen nach IEC 60617-6,
+# in der DIN-EN-Fassung (F14), neu gezeichnet.  Geschrieben von make_electrical.py aus
+# elec_common/sym_trafo.py, sym_trafo2.py.
+stencil: Transformers and Windings
+file: elec_transformers
+name.de: Transformatoren und Wicklungen
+name.en: Transformers and Windings
+name.es: Transformadores y devanados
+name.it: Trasformatori e avvolgimenti
+name.fr: Transformateurs et enroulements
+category: engineering
+masters: transformer, transformer_circles
+quick: 2

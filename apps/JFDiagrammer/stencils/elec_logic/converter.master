@@ -1,0 +1,162 @@
+# Erzeugt von stencils/make_electrical.py (JD30) -- nicht von Hand ändern.
+# Umsetzer (IEC 60617-13): Rechteck 10 x 8 mm mit den Kennzeichen analog (∩) und digital (#) in
+# Signalrichtung; die Richtung im Kontextmenü.  Visios „Konverter“.
+master: Converter
+name.de: Umsetzer A/D, D/A
+name.en: Converter A/D, D/A
+name.es: Convertidor A/D, D/A
+name.it: Convertitore A/D, D/A
+name.fr: Convertisseur A/N, N/A
+prompt.de: Analog-Digital- oder Digital-Analog-Umsetzer nach IEC 60617-13: ein Kasten mit ∩/# bzw. #/∩. Varianten im Kontextmenü.
+prompt.en: Analogue-to-digital or digital-to-analogue converter to IEC 60617-13: a box with ∩/# or #/∩. Variants in the context menu.
+prompt.es: Convertidor analógico-digital o digital-analógico según IEC 60617-13: un rectángulo con ∩/# o #/∩. Variantes en el menú contextual.
+prompt.it: Convertitore analogico-digitale o digitale-analogico secondo IEC 60617-13: un rettangolo con ∩/# o #/∩. Varianti nel menu contestuale.
+prompt.fr: Convertisseur analogique-numérique ou numérique-analogique selon la CEI 60617-13 : un rectangle avec ∩/# ou #/∩. Variantes dans le menu contextuel.
+keywords.de: Umsetzer, Wandler, A/D, D/A, ADC, DAC, analog, digital, Konverter, IEC 60617-13
+keywords.en: converter, A/D, D/A, ADC, DAC, analogue, digital, IEC 60617-13
+keywords.es: convertidor, A/D, D/A, ADC, DAC, analógico, digital, IEC 60617-13
+keywords.it: convertitore, A/D, D/A, ADC, DAC, analogico, digitale, IEC 60617-13
+keywords.fr: convertisseur, A/N, N/A, CAN, CNA, analogique, numérique, CEI 60617-13
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 20 mm
+Width.us = 0.8 in
+Height = 10 mm
+Height.us = 0.4 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# die Beschriftung neben dem Symbol, aufrecht wie bei Visios Elektro-Shapes; die Breite mit
+# Spielraum für die fette Schrift mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Electrical;Logic"
+Type:  Value = MAX(0,LOOKUP(Prop.Type,Prop.Type.Format))
+
+[Property]
+Type:  Type = 1
+        Label.de = "Richtung"
+        Label.en = "Direction"
+        Label.es = "Sentido"
+        Label.it = "Direzione"
+        Label.fr = "Sens"
+        Prompt.de = "Analog nach digital oder digital nach analog"
+        Prompt.en = "Analogue to digital or digital to analogue"
+        Prompt.es = "De analógico a digital o de digital a analógico"
+        Prompt.it = "Da analogico a digitale o da digitale ad analogico"
+        Prompt.fr = "D'analogique en numérique ou de numérique en analogique"
+        Format.de = "Analog-Digital;Digital-Analog"
+        Format.en = "Analogue to digital;Digital to analogue"
+        Format.es = "Analógico-digital;Digital-analógico"
+        Format.it = "Analogico-digitale;Digitale-analogico"
+        Format.fr = "Analogique-numérique;Numérique-analogique"
+        Value = INDEX(0,Prop.Type.Format)
+
+[Actions]
+Type:  Action = 0
+        Menu.de = "Richtung"
+        Menu.en = "Direction"
+        Menu.es = "Sentido"
+        Menu.it = "Direzione"
+        Menu.fr = "Sens"
+Type0:  Action = SETF(GETREF(Prop.Type),"INDEX(0,Prop.Type.Format)")
+        Checked = User.Type=0; FlyoutChild = TRUE
+        Menu.de = "Analog-Digital"
+        Menu.en = "Analogue to digital"
+        Menu.es = "Analógico-digital"
+        Menu.it = "Analogico-digitale"
+        Menu.fr = "Analogique-numérique"
+Type1:  Action = SETF(GETREF(Prop.Type),"INDEX(1,Prop.Type.Format)")
+        Checked = User.Type=1; FlyoutChild = TRUE
+        Menu.de = "Digital-Analog"
+        Menu.en = "Digital to analogue"
+        Menu.es = "Digital-analógico"
+        Menu.it = "Digitale-analogico"
+        Menu.fr = "Numérique-analogique"
+
+[Controls]
+Row_1:  X = Width*0.5; Y = Height+1 mm+0.5*(ABS(SIN(Angle))*TxtWidth+ABS(COS(Angle))*TxtHeight)
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+
+[Geometry]
+MoveTo  X = Width*0.25; Y = Height*0.1
+LineTo  X = Width*0.75; Y = Height*0.1
+LineTo  X = Width*0.75; Y = Height*0.9
+LineTo  X = Width*0.25; Y = Height*0.9
+LineTo  X = Width*0.25; Y = Height*0.1
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*0.5
+LineTo  X = Width*0.25; Y = Height*0.5
+MoveTo  X = Width*0.75; Y = Height*0.5
+LineTo  X = Width; Y = Height*0.5
+
+[Geometry]
+NoShow = NOT(User.Type=0)
+NoFill = TRUE
+MoveTo  X = Width*0.3836; Y = Height*0.38
+LineTo  X = Width*0.3836; Y = Height*0.5
+EllipticalArcTo  X = Width*0.4172; Y = Height*0.5672; A = Width*0.3934; B = Height*0.5475; C = 0 deg; D = Width/Height*0.5
+EllipticalArcTo  X = Width*0.4508; Y = Height*0.5; A = Width*0.441; B = Height*0.5475; C = 0 deg; D = Width/Height*0.5
+LineTo  X = Width*0.4508; Y = Height*0.38
+MoveTo  X = Width*0.47; Y = Height*0.3704
+LineTo  X = Width*0.5228; Y = Height*0.6296
+MoveTo  X = Width*0.566; Y = Height*0.38
+LineTo  X = Width*0.5732; Y = Height*0.62
+MoveTo  X = Width*0.59; Y = Height*0.38
+LineTo  X = Width*0.5972; Y = Height*0.62
+MoveTo  X = Width*0.542; Y = Height*0.5408
+LineTo  X = Width*0.6164; Y = Height*0.5408
+MoveTo  X = Width*0.542; Y = Height*0.4592
+LineTo  X = Width*0.6164; Y = Height*0.4592
+
+[Geometry]
+NoShow = NOT(User.Type=1)
+NoFill = TRUE
+MoveTo  X = Width*0.4076; Y = Height*0.38
+LineTo  X = Width*0.4148; Y = Height*0.62
+MoveTo  X = Width*0.4316; Y = Height*0.38
+LineTo  X = Width*0.4388; Y = Height*0.62
+MoveTo  X = Width*0.3836; Y = Height*0.5408
+LineTo  X = Width*0.458; Y = Height*0.5408
+MoveTo  X = Width*0.3836; Y = Height*0.4592
+LineTo  X = Width*0.458; Y = Height*0.4592
+MoveTo  X = Width*0.4772; Y = Height*0.3704
+LineTo  X = Width*0.53; Y = Height*0.6296
+MoveTo  X = Width*0.5492; Y = Height*0.38
+LineTo  X = Width*0.5492; Y = Height*0.5
+EllipticalArcTo  X = Width*0.5828; Y = Height*0.5672; A = Width*0.559; B = Height*0.5475; C = 0 deg; D = Width/Height*0.5
+EllipticalArcTo  X = Width*0.6164; Y = Height*0.5; A = Width*0.6066; B = Height*0.5475; C = 0 deg; D = Width/Height*0.5
+LineTo  X = Width*0.6164; Y = Height*0.38

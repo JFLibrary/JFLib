@@ -1,0 +1,224 @@
+# Erzeugt von stencils/make_electrical.py (JD30) -- nicht von Hand ändern.
+# Transformator mit zwei Wicklungen in Kreisform (IEC 60617-6, Form 1, einpolig): zwei Kreise 9 mm, die
+# sich überschneiden; Oberspannung oben, Unterspannung unten.  Schaltgruppe im Kontextmenü (Stern, Dreieck,
+# Zickzack als Kennzeichen nach IEC 60617-6 in den Kreisen), voreingestellt Dy.  Visios „Transformator 2“
+# und „3-Phasen-Transformator“.
+master: Transformer (circles)
+name.de: Transformator (Kreise)
+name.en: Transformer (circles)
+name.es: Transformador (círculos)
+name.it: Trasformatore (cerchi)
+name.fr: Transformateur (cercles)
+prompt.de: Transformator in Kreisform nach IEC 60617-6 (einpolige Darstellung) mit der Schaltgruppe in den Kreisen (Stern, Dreieck, Zickzack). Varianten im Kontextmenü.
+prompt.en: Transformer in the circle form to IEC 60617-6 (single-line) with the vector group in the circles (star, delta, zigzag). Variants in the context menu.
+prompt.es: Transformador en forma de círculos según IEC 60617-6 (unifilar) con el grupo de conexión en los círculos (estrella, triángulo, zigzag). Variantes en el menú contextual.
+prompt.it: Trasformatore in forma di cerchi secondo IEC 60617-6 (unifilare) con il gruppo di collegamento nei cerchi (stella, triangolo, zigzag). Varianti nel menu contestuale.
+prompt.fr: Transformateur en forme de cercles selon la CEI 60617-6 (unifilaire) avec le couplage dans les cercles (étoile, triangle, zigzag). Variantes dans le menu contextuel.
+keywords.de: Transformator, Drehstromtransformator, Schaltgruppe, Stern, Dreieck, Zickzack, Dy, Yd, einpolig, IEC 60617-6
+keywords.en: transformer, three-phase transformer, vector group, star, delta, zigzag, Dy, Yd, single-line, IEC 60617-6
+keywords.es: transformador, trifásico, grupo de conexión, estrella, triángulo, zigzag, unifilar, IEC 60617-6
+keywords.it: trasformatore, trifase, gruppo vettoriale, stella, triangolo, zigzag, unifilare, IEC 60617-6
+keywords.fr: transformateur, triphasé, couplage, étoile, triangle, zigzag, unifilaire, CEI 60617-6
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 20 mm
+Width.us = 0.8 in
+Height = 20 mm
+Height.us = 0.8 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# die Beschriftung neben dem Symbol, aufrecht wie bei Visios Elektro-Shapes; die Breite mit
+# Spielraum für die fette Schrift mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Electrical;Transformer"
+Group:  Value = MAX(0,LOOKUP(Prop.Group,Prop.Group.Format))
+
+[Property]
+Group:  Type = 1
+        Label.de = "Schaltgruppe"
+        Label.en = "Vector group"
+        Label.es = "Grupo de conexión"
+        Label.it = "Gruppo vettoriale"
+        Label.fr = "Couplage"
+        Prompt.de = "Schaltung der Ober- und der Unterspannungswicklung"
+        Prompt.en = "Connection of the high- and the low-voltage winding"
+        Prompt.es = "Conexión del devanado de alta y de baja tensión"
+        Prompt.it = "Collegamento dell'avvolgimento di alta e di bassa tensione"
+        Prompt.fr = "Couplage de l'enroulement haute et basse tension"
+        Format.de = "Ohne Angabe;Yy;Yd;Dy;Dd;Yz"
+        Format.en = "Not stated;Yy;Yd;Dy;Dd;Yz"
+        Format.es = "Sin indicar;Yy;Yd;Dy;Dd;Yz"
+        Format.it = "Non indicato;Yy;Yd;Dy;Dd;Yz"
+        Format.fr = "Non indiqué;Yy;Yd;Dy;Dd;Yz"
+        Value = INDEX(3,Prop.Group.Format)
+
+[Actions]
+Group:  Action = 0
+        Menu.de = "Schaltgruppe"
+        Menu.en = "Vector group"
+        Menu.es = "Grupo de conexión"
+        Menu.it = "Gruppo vettoriale"
+        Menu.fr = "Couplage"
+Group0:  Action = SETF(GETREF(Prop.Group),"INDEX(0,Prop.Group.Format)")
+        Checked = User.Group=0; FlyoutChild = TRUE
+        Menu.de = "Ohne Angabe"
+        Menu.en = "Not stated"
+        Menu.es = "Sin indicar"
+        Menu.it = "Non indicato"
+        Menu.fr = "Non indiqué"
+Group1:  Action = SETF(GETREF(Prop.Group),"INDEX(1,Prop.Group.Format)")
+        Checked = User.Group=1; FlyoutChild = TRUE
+        Menu.de = "Yy"
+        Menu.en = "Yy"
+        Menu.es = "Yy"
+        Menu.it = "Yy"
+        Menu.fr = "Yy"
+Group2:  Action = SETF(GETREF(Prop.Group),"INDEX(2,Prop.Group.Format)")
+        Checked = User.Group=2; FlyoutChild = TRUE
+        Menu.de = "Yd"
+        Menu.en = "Yd"
+        Menu.es = "Yd"
+        Menu.it = "Yd"
+        Menu.fr = "Yd"
+Group3:  Action = SETF(GETREF(Prop.Group),"INDEX(3,Prop.Group.Format)")
+        Checked = User.Group=3; FlyoutChild = TRUE
+        Menu.de = "Dy"
+        Menu.en = "Dy"
+        Menu.es = "Dy"
+        Menu.it = "Dy"
+        Menu.fr = "Dy"
+Group4:  Action = SETF(GETREF(Prop.Group),"INDEX(4,Prop.Group.Format)")
+        Checked = User.Group=4; FlyoutChild = TRUE
+        Menu.de = "Dd"
+        Menu.en = "Dd"
+        Menu.es = "Dd"
+        Menu.it = "Dd"
+        Menu.fr = "Dd"
+Group5:  Action = SETF(GETREF(Prop.Group),"INDEX(5,Prop.Group.Format)")
+        Checked = User.Group=5; FlyoutChild = TRUE
+        Menu.de = "Yz"
+        Menu.en = "Yz"
+        Menu.es = "Yz"
+        Menu.it = "Yz"
+        Menu.fr = "Yz"
+
+[Controls]
+Row_1:  X = Width+1 mm+0.5*(ABS(SIN(Angle))*TxtHeight+ABS(COS(Angle))*TxtWidth); Y = Height*0.5
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+
+[Geometry]
+NoFill = TRUE
+Ellipse  X = Width*0.5; Y = Height*0.65; A = Width*0.725; B = Height*0.65; C = Width*0.5; D = Height*0.875
+Ellipse  X = Width*0.5; Y = Height*0.35; A = Width*0.725; B = Height*0.35; C = Width*0.5; D = Height*0.575
+MoveTo  X = Width*0.5; Y = Height
+LineTo  X = Width*0.5; Y = Height*0.875
+MoveTo  X = Width*0.5; Y = 0
+LineTo  X = Width*0.5; Y = Height*0.125
+
+[Geometry]
+NoShow = NOT(User.Group=1)
+NoFill = TRUE
+MoveTo  X = Width*0.5; Y = Height*0.705
+LineTo  X = Width*0.5; Y = Height*0.81
+MoveTo  X = Width*0.5; Y = Height*0.705
+LineTo  X = Width*0.409; Y = Height*0.6525
+MoveTo  X = Width*0.5; Y = Height*0.705
+LineTo  X = Width*0.591; Y = Height*0.6525
+MoveTo  X = Width*0.5; Y = Height*0.295
+LineTo  X = Width*0.5; Y = Height*0.4
+MoveTo  X = Width*0.5; Y = Height*0.295
+LineTo  X = Width*0.409; Y = Height*0.2425
+MoveTo  X = Width*0.5; Y = Height*0.295
+LineTo  X = Width*0.591; Y = Height*0.2425
+
+[Geometry]
+NoShow = NOT(User.Group=2)
+NoFill = TRUE
+MoveTo  X = Width*0.5; Y = Height*0.705
+LineTo  X = Width*0.5; Y = Height*0.81
+MoveTo  X = Width*0.5; Y = Height*0.705
+LineTo  X = Width*0.409; Y = Height*0.6525
+MoveTo  X = Width*0.5; Y = Height*0.705
+LineTo  X = Width*0.591; Y = Height*0.6525
+MoveTo  X = Width*0.5; Y = Height*0.4
+LineTo  X = Width*0.409; Y = Height*0.2425
+LineTo  X = Width*0.591; Y = Height*0.2425
+LineTo  X = Width*0.5; Y = Height*0.4
+
+[Geometry]
+NoShow = NOT(User.Group=3)
+NoFill = TRUE
+MoveTo  X = Width*0.5; Y = Height*0.81
+LineTo  X = Width*0.409; Y = Height*0.6525
+LineTo  X = Width*0.591; Y = Height*0.6525
+LineTo  X = Width*0.5; Y = Height*0.81
+MoveTo  X = Width*0.5; Y = Height*0.295
+LineTo  X = Width*0.5; Y = Height*0.4
+MoveTo  X = Width*0.5; Y = Height*0.295
+LineTo  X = Width*0.409; Y = Height*0.2425
+MoveTo  X = Width*0.5; Y = Height*0.295
+LineTo  X = Width*0.591; Y = Height*0.2425
+
+[Geometry]
+NoShow = NOT(User.Group=4)
+NoFill = TRUE
+MoveTo  X = Width*0.5; Y = Height*0.81
+LineTo  X = Width*0.409; Y = Height*0.6525
+LineTo  X = Width*0.591; Y = Height*0.6525
+LineTo  X = Width*0.5; Y = Height*0.81
+MoveTo  X = Width*0.5; Y = Height*0.4
+LineTo  X = Width*0.409; Y = Height*0.2425
+LineTo  X = Width*0.591; Y = Height*0.2425
+LineTo  X = Width*0.5; Y = Height*0.4
+
+[Geometry]
+NoShow = NOT(User.Group=5)
+NoFill = TRUE
+MoveTo  X = Width*0.5; Y = Height*0.705
+LineTo  X = Width*0.5; Y = Height*0.81
+MoveTo  X = Width*0.5; Y = Height*0.705
+LineTo  X = Width*0.409; Y = Height*0.6525
+MoveTo  X = Width*0.5; Y = Height*0.705
+LineTo  X = Width*0.591; Y = Height*0.6525
+MoveTo  X = Width*0.5; Y = Height*0.295
+LineTo  X = Width*0.5; Y = Height*0.3528
+LineTo  X = Width*0.4545; Y = Height*0.379
+MoveTo  X = Width*0.5; Y = Height*0.295
+LineTo  X = Width*0.45; Y = Height*0.2661
+LineTo  X = Width*0.45; Y = Height*0.2136
+MoveTo  X = Width*0.5; Y = Height*0.295
+LineTo  X = Width*0.55; Y = Height*0.2661
+LineTo  X = Width*0.5955; Y = Height*0.2924

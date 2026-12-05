@@ -1,0 +1,247 @@
+# Erzeugt von stencils/make_electrical.py (JD30) -- nicht von Hand ändern.
+# Drehende Maschine (IEC 60617-6, Grundsymbol mit Kennbuchstabe): Kreis 14 mm mit M oder G und darunter
+# der Stromart (Strich = Gleichstrom, ~, 3~); Anschlüsse oben, bei Drehstrom drei (U, V, W bei x 5, 10,
+# 15 mm), sonst und in einpoliger Darstellung (Kontextmenü) der mittlere, die äußeren Punkte liegen
+# dann auf ihm.  Art und Stromart im Kontextmenü, voreingestellt Motor 3~.  Visios
+# „Rotierende Maschine“.
+master: Machine
+name.de: Maschine (Motor, Generator)
+name.en: Machine (motor, generator)
+name.es: Máquina (motor, generador)
+name.it: Macchina (motore, generatore)
+name.fr: Machine (moteur, générateur)
+prompt.de: Drehende Maschine nach IEC 60617-6: ein Kreis mit M (Motor) oder G (Generator) und der Stromart; drehstrom mit drei Anschlüssen. Varianten im Kontextmenü.
+prompt.en: Rotating machine to IEC 60617-6: a circle with M (motor) or G (generator) and the kind of current; three-phase with three terminals. Variants in the context menu.
+prompt.es: Máquina rotativa según IEC 60617-6: un círculo con M (motor) o G (generador) y el tipo de corriente; trifásica con tres bornes. Variantes en el menú contextual.
+prompt.it: Macchina rotante secondo IEC 60617-6: un cerchio con M (motore) o G (generatore) e il tipo di corrente; trifase con tre morsetti. Varianti nel menu contestuale.
+prompt.fr: Machine tournante selon la CEI 60617-6 : un cercle avec M (moteur) ou G (générateur) et la nature du courant ; triphasée avec trois bornes. Variantes dans le menu contextuel.
+keywords.de: Motor, Generator, Maschine, rotierende Maschine, Drehstrommotor, Gleichstrommotor, M, G, IEC 60617-6
+keywords.en: motor, generator, machine, rotating machine, three-phase motor, DC motor, M, G, IEC 60617-6
+keywords.es: motor, generador, máquina rotativa, motor trifásico, motor de continua, M, G, IEC 60617-6
+keywords.it: motore, generatore, macchina rotante, motore trifase, motore in continua, M, G, IEC 60617-6
+keywords.fr: moteur, générateur, machine tournante, moteur triphasé, moteur à courant continu, M, G, CEI 60617-6
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 20 mm
+Width.us = 0.8 in
+Height = 20 mm
+Height.us = 0.8 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# die Beschriftung neben dem Symbol, aufrecht wie bei Visios Elektro-Shapes; die Breite mit
+# Spielraum für die fette Schrift mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Electrical;Machine"
+Kind:  Value = MAX(0,LOOKUP(Prop.Kind,Prop.Kind.Format))
+Current:  Value = MAX(0,LOOKUP(Prop.Current,Prop.Current.Format))
+Single:  Value = IF(Prop.Single,1,0)
+
+[Property]
+Kind:  Type = 1
+        Label.de = "Art"
+        Label.en = "Kind"
+        Label.es = "Tipo"
+        Label.it = "Tipo"
+        Label.fr = "Type"
+        Prompt.de = "Motor oder Generator"
+        Prompt.en = "Motor or generator"
+        Prompt.es = "Motor o generador"
+        Prompt.it = "Motore o generatore"
+        Prompt.fr = "Moteur ou générateur"
+        Format.de = "Motor;Generator"
+        Format.en = "Motor;Generator"
+        Format.es = "Motor;Generador"
+        Format.it = "Motore;Generatore"
+        Format.fr = "Moteur;Générateur"
+        Value = INDEX(0,Prop.Kind.Format)
+Current:  Type = 1
+        Label.de = "Stromart"
+        Label.en = "Current"
+        Label.es = "Corriente"
+        Label.it = "Corrente"
+        Label.fr = "Courant"
+        Prompt.de = "Gleichstrom, Wechselstrom oder Drehstrom"
+        Prompt.en = "Direct, alternating or three-phase current"
+        Prompt.es = "Corriente continua, alterna o trifásica"
+        Prompt.it = "Corrente continua, alternata o trifase"
+        Prompt.fr = "Courant continu, alternatif ou triphasé"
+        Format.de = "Gleichstrom;Wechselstrom;Drehstrom"
+        Format.en = "Direct current;Alternating current;Three-phase"
+        Format.es = "Continua;Alterna;Trifásica"
+        Format.it = "Continua;Alternata;Trifase"
+        Format.fr = "Continu;Alternatif;Triphasé"
+        Value = INDEX(2,Prop.Current.Format)
+Single:  Type = 3
+        Label.de = "Einpolig"
+        Label.en = "Single-line"
+        Label.es = "Unifilar"
+        Label.it = "Unifilare"
+        Label.fr = "Unifilaire"
+        Prompt.de = "Einpolige Darstellung: ein Anschluss auch bei Drehstrom"
+        Prompt.en = "Single-line representation: one terminal also for three-phase"
+        Prompt.es = "Representación unifilar: un borne también en trifásica"
+        Prompt.it = "Rappresentazione unifilare: un morsetto anche in trifase"
+        Prompt.fr = "Représentation unifilaire : une borne aussi en triphasé"
+        Value = FALSE
+
+[Actions]
+Kind:  Action = 0
+        Menu.de = "Art"
+        Menu.en = "Kind"
+        Menu.es = "Tipo"
+        Menu.it = "Tipo"
+        Menu.fr = "Type"
+Kind0:  Action = SETF(GETREF(Prop.Kind),"INDEX(0,Prop.Kind.Format)")
+        Checked = User.Kind=0; FlyoutChild = TRUE
+        Menu.de = "Motor"
+        Menu.en = "Motor"
+        Menu.es = "Motor"
+        Menu.it = "Motore"
+        Menu.fr = "Moteur"
+Kind1:  Action = SETF(GETREF(Prop.Kind),"INDEX(1,Prop.Kind.Format)")
+        Checked = User.Kind=1; FlyoutChild = TRUE
+        Menu.de = "Generator"
+        Menu.en = "Generator"
+        Menu.es = "Generador"
+        Menu.it = "Generatore"
+        Menu.fr = "Générateur"
+Current:  Action = 0
+        Menu.de = "Stromart"
+        Menu.en = "Current"
+        Menu.es = "Corriente"
+        Menu.it = "Corrente"
+        Menu.fr = "Courant"
+Current0:  Action = SETF(GETREF(Prop.Current),"INDEX(0,Prop.Current.Format)")
+        Checked = User.Current=0; FlyoutChild = TRUE
+        Menu.de = "Gleichstrom"
+        Menu.en = "Direct current"
+        Menu.es = "Continua"
+        Menu.it = "Continua"
+        Menu.fr = "Continu"
+Current1:  Action = SETF(GETREF(Prop.Current),"INDEX(1,Prop.Current.Format)")
+        Checked = User.Current=1; FlyoutChild = TRUE
+        Menu.de = "Wechselstrom"
+        Menu.en = "Alternating current"
+        Menu.es = "Alterna"
+        Menu.it = "Alternata"
+        Menu.fr = "Alternatif"
+Current2:  Action = SETF(GETREF(Prop.Current),"INDEX(2,Prop.Current.Format)")
+        Checked = User.Current=2; FlyoutChild = TRUE
+        Menu.de = "Drehstrom"
+        Menu.en = "Three-phase"
+        Menu.es = "Trifásica"
+        Menu.it = "Trifase"
+        Menu.fr = "Triphasé"
+Single:  Action = SETF(GETREF(Prop.Single),NOT(Prop.Single))
+        Checked = User.Single=1
+        Menu.de = "Einpolig"
+        Menu.en = "Single-line"
+        Menu.es = "Unifilar"
+        Menu.it = "Unifilare"
+        Menu.fr = "Unifilaire"
+
+[Controls]
+Row_1:  X = Width+1 mm+0.5*(ABS(SIN(Angle))*TxtHeight+ABS(COS(Angle))*TxtWidth); Y = Height*0.5
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = IF(AND(User.Current=2,User.Single=0),Width*0.25,Width*0.5); Y = Height; DirX = 0; DirY = -1
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = IF(AND(User.Current=2,User.Single=0),Width*0.75,Width*0.5); Y = Height; DirX = 0; DirY = -1
+
+[Geometry]
+Ellipse  X = Width*0.5; Y = Height*0.45; A = Width*0.85; B = Height*0.45; C = Width*0.5; D = Height*0.8
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.5; Y = Height
+LineTo  X = Width*0.5; Y = Height*0.8
+
+[Geometry]
+NoShow = NOT(AND(User.Current=2,User.Single=0))
+NoFill = TRUE
+MoveTo  X = Width*0.25; Y = Height
+LineTo  X = Width*0.25; Y = Height*0.6949
+MoveTo  X = Width*0.75; Y = Height
+LineTo  X = Width*0.75; Y = Height*0.6949
+
+[Geometry]
+NoShow = NOT(User.Kind=0)
+NoFill = TRUE
+MoveTo  X = Width*0.426; Y = Height*0.45
+LineTo  X = Width*0.426; Y = Height*0.65
+LineTo  X = Width*0.5; Y = Height*0.52
+LineTo  X = Width*0.574; Y = Height*0.65
+LineTo  X = Width*0.574; Y = Height*0.45
+
+[Geometry]
+NoShow = NOT(User.Kind=1)
+NoFill = TRUE
+MoveTo  X = Width*0.5519; Y = Height*0.62
+EllipticalArcTo  X = Width*0.4844; Y = Height*0.648; A = Width*0.523; B = Height*0.6455; C = 0 deg; D = Width/Height
+EllipticalArcTo  X = Width*0.44; Y = Height*0.59; A = Width*0.4524; B = Height*0.6266; C = 0 deg; D = Width/Height
+LineTo  X = Width*0.44; Y = Height*0.51
+EllipticalArcTo  X = Width*0.5; Y = Height*0.45; A = Width*0.4576; B = Height*0.4676; C = 0 deg; D = Width/Height
+EllipticalArcTo  X = Width*0.56; Y = Height*0.51; A = Width*0.5424; B = Height*0.4676; C = 0 deg; D = Width/Height
+LineTo  X = Width*0.56; Y = Height*0.542
+LineTo  X = Width*0.508; Y = Height*0.542
+
+[Geometry]
+NoShow = NOT(User.Current=0)
+NoFill = TRUE
+MoveTo  X = Width*0.38; Y = Height*0.3
+LineTo  X = Width*0.62; Y = Height*0.3
+
+[Geometry]
+NoShow = NOT(User.Current=1)
+NoFill = TRUE
+MoveTo  X = Width*0.455; Y = Height*0.3
+EllipticalArcTo  X = Width*0.4775; Y = Height*0.3225; A = Width*0.4616; B = Height*0.3159; C = 0 deg; D = Width/Height
+EllipticalArcTo  X = Width*0.5; Y = Height*0.3; A = Width*0.4934; B = Height*0.3159; C = 0 deg; D = Width/Height
+EllipticalArcTo  X = Width*0.5225; Y = Height*0.2775; A = Width*0.5066; B = Height*0.2841; C = 0 deg; D = Width/Height
+EllipticalArcTo  X = Width*0.545; Y = Height*0.3; A = Width*0.5384; B = Height*0.2841; C = 0 deg; D = Width/Height
+
+[Geometry]
+NoShow = NOT(User.Current=2)
+NoFill = TRUE
+MoveTo  X = Width*0.4104; Y = Height*0.3542
+EllipticalArcTo  X = Width*0.4533; Y = Height*0.3735; A = Width*0.4282; B = Height*0.3719; C = 0 deg; D = Width/Height
+EllipticalArcTo  X = Width*0.4786; Y = Height*0.3338; A = Width*0.4734; B = Height*0.3584; C = 0 deg; D = Width/Height
+EllipticalArcTo  X = Width*0.443; Y = Height*0.303; A = Width*0.4665; B = Height*0.3118; C = 0 deg; D = Width/Height
+EllipticalArcTo  X = Width*0.4816; Y = Height*0.2697; A = Width*0.4685; B = Height*0.2935; C = 0 deg; D = Width/Height
+EllipticalArcTo  X = Width*0.4542; Y = Height*0.2267; A = Width*0.4759; B = Height*0.243; C = 0 deg; D = Width/Height
+EllipticalArcTo  X = Width*0.4077; Y = Height*0.2475; A = Width*0.4271; B = Height*0.2284; C = 0 deg; D = Width/Height
+MoveTo  X = Width*0.506; Y = Height*0.3
+EllipticalArcTo  X = Width*0.5285; Y = Height*0.3225; A = Width*0.5126; B = Height*0.3159; C = 0 deg; D = Width/Height
+EllipticalArcTo  X = Width*0.551; Y = Height*0.3; A = Width*0.5444; B = Height*0.3159; C = 0 deg; D = Width/Height
+EllipticalArcTo  X = Width*0.5735; Y = Height*0.2775; A = Width*0.5576; B = Height*0.2841; C = 0 deg; D = Width/Height
+EllipticalArcTo  X = Width*0.596; Y = Height*0.3; A = Width*0.5894; B = Height*0.2841; C = 0 deg; D = Width/Height

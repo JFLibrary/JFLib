@@ -1,0 +1,21 @@
+# Erzeugt von templates/make_electrical_templates.py (JD35) -- nicht von Hand ändern.
+# Industriesteuerungen (VL-40, JD35): Stromlaufpläne von Steuerungen nach IEC 60617 in der DIN-EN-Fassung
+# (F14) mit den Schablonen Schalter und Relais, Maschinen, Transformatoren, Grundlegende Elemente, Stecker
+# und Klemmen, Kennzeichen, Leitungen; A4 bzw. Letter quer.  Quellformat: ../README.md
+template: Industrial Control Systems
+file: electrical_control
+name.de: Industriesteuerungen
+name.en: Industrial Control Systems
+name.es: Sistemas de control industrial
+name.it: Sistemi di controllo industriale
+name.fr: Systèmes de commande industriels
+description.de: Stromlaufpläne für Steuerungen mit Schaltern, Tastern, Relais, Schützen, Motoren und Transformatoren nach IEC 60617.
+description.en: Circuit diagrams for controls with switches, push-buttons, relays, contactors, motors and transformers to IEC 60617.
+description.es: Esquemas de mando con interruptores, pulsadores, relés, contactores, motores y transformadores según IEC 60617.
+description.it: Schemi di comando con interruttori, pulsanti, relè, contattori, motori e trasformatori secondo IEC 60617.
+description.fr: Schémas de commande avec interrupteurs, boutons-poussoirs, relais, contacteurs, moteurs et transformateurs selon la CEI 60617.
+category: engineering
+order: 102
+stencils: elec_switches, elec_rotating, elec_transformers, elec_basic, elec_connectors, elec_qualifying, elec_paths
+active: elec_switches
+starters: self_holding

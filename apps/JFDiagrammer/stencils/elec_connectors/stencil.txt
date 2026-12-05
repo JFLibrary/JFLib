@@ -1,0 +1,14 @@
+# Erzeugt von stencils/make_electrical.py (JD30) -- nicht von Hand ändern.
+# Stecker und Klemmen (SH-070, JD35): Klemmen, Steckverbinder, Buchsen und Steckdosen nach IEC 60617-3 und -11,
+# in der DIN-EN-Fassung (F14), neu gezeichnet.  Geschrieben von make_electrical.py aus
+# elec_common/sym_conn.py, sym_conn2.py.
+stencil: Terminals and Connectors
+file: elec_connectors
+name.de: Stecker und Klemmen
+name.en: Terminals and Connectors
+name.es: Terminales y conectores
+name.it: Morsetti e connettori
+name.fr: Bornes et connecteurs
+category: engineering
+masters: terminal, terminal_strip, plug_socket
+quick: 3

@@ -1,0 +1,14 @@
+# Erzeugt von stencils/make_electrical.py (JD30) -- nicht von Hand ändern.
+# Maschinen und mechanische Funktionen (SH-067, JD35): Drehende Maschinen, Kupplungen, Betätigungen und Wirkverbindungen nach IEC 60617-2 und -6,
+# in der DIN-EN-Fassung (F14), neu gezeichnet.  Geschrieben von make_electrical.py aus
+# elec_common/sym_rot.py, sym_rot2.py.
+stencil: Rotating Machines and Mechanical Functions
+file: elec_rotating
+name.de: Maschinen und mechanische Funktionen
+name.en: Machines and Mechanical Functions
+name.es: Máquinas y funciones mecánicas
+name.it: Macchine e funzioni meccaniche
+name.fr: Machines et fonctions mécaniques
+category: engineering
+masters: machine
+quick: 1

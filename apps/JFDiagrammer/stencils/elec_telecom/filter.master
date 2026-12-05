@@ -1,0 +1,173 @@
+# Erzeugt von stencils/make_electrical.py (JD30) -- nicht von Hand ändern.
+# Filter (IEC 60617-10): Rechteck 10 x 9 mm mit drei Wechselstromzeichen (oben hohe, unten tiefe
+# Frequenzen); Art im Kontextmenü: Tiefpass streicht das obere, Hochpass das untere, Bandpass beide
+# äußeren, Bandsperre das mittlere durch.
+master: Filter
+name.de: Filter
+name.en: Filter
+name.es: Filtro
+name.it: Filtro
+name.fr: Filtre
+prompt.de: Filter nach IEC 60617-10: ein Kasten mit drei Wechselstromzeichen für die Frequenzbänder; gesperrte Bänder durchgestrichen. Varianten im Kontextmenü.
+prompt.en: Filter to IEC 60617-10: a box with three AC signs for the frequency bands; bands that are stopped struck through. Variants in the context menu.
+prompt.es: Filtro según IEC 60617-10: un rectángulo con tres signos de alterna para las bandas de frecuencia; las bandas suprimidas tachadas. Variantes en el menú contextual.
+prompt.it: Filtro secondo IEC 60617-10: un rettangolo con tre segni di alternata per le bande di frequenza; le bande soppresse barrate. Varianti nel menu contestuale.
+prompt.fr: Filtre selon la CEI 60617-10 : un rectangle avec trois signes alternatifs pour les bandes de fréquence ; les bandes arrêtées barrées. Variantes dans le menu contextuel.
+keywords.de: Filter, Tiefpass, Hochpass, Bandpass, Bandsperre, Frequenz, IEC 60617-10
+keywords.en: filter, low-pass, high-pass, band-pass, band-stop, frequency, IEC 60617-10
+keywords.es: filtro, paso bajo, paso alto, paso banda, banda eliminada, frecuencia, IEC 60617-10
+keywords.it: filtro, passa-basso, passa-alto, passa-banda, elimina-banda, frequenza, IEC 60617-10
+keywords.fr: filtre, passe-bas, passe-haut, passe-bande, coupe-bande, fréquence, CEI 60617-10
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 20 mm
+Width.us = 0.8 in
+Height = 10 mm
+Height.us = 0.4 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# die Beschriftung neben dem Symbol, aufrecht wie bei Visios Elektro-Shapes; die Breite mit
+# Spielraum für die fette Schrift mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Electrical;Telecom"
+Type:  Value = MAX(0,LOOKUP(Prop.Type,Prop.Type.Format))
+
+[Property]
+Type:  Type = 1
+        Label.de = "Art"
+        Label.en = "Kind"
+        Label.es = "Tipo"
+        Label.it = "Tipo"
+        Label.fr = "Type"
+        Prompt.de = "Allgemein, Tiefpass, Hochpass, Bandpass oder Bandsperre"
+        Prompt.en = "General, low-pass, high-pass, band-pass or band-stop"
+        Prompt.es = "General, paso bajo, paso alto, paso banda o banda eliminada"
+        Prompt.it = "Generale, passa-basso, passa-alto, passa-banda o elimina-banda"
+        Prompt.fr = "Général, passe-bas, passe-haut, passe-bande ou coupe-bande"
+        Format.de = "Allgemein;Tiefpass;Hochpass;Bandpass;Bandsperre"
+        Format.en = "General;Low-pass;High-pass;Band-pass;Band-stop"
+        Format.es = "General;Paso bajo;Paso alto;Paso banda;Banda eliminada"
+        Format.it = "Generale;Passa-basso;Passa-alto;Passa-banda;Elimina-banda"
+        Format.fr = "Général;Passe-bas;Passe-haut;Passe-bande;Coupe-bande"
+        Value = INDEX(0,Prop.Type.Format)
+
+[Actions]
+Type:  Action = 0
+        Menu.de = "Art"
+        Menu.en = "Kind"
+        Menu.es = "Tipo"
+        Menu.it = "Tipo"
+        Menu.fr = "Type"
+Type0:  Action = SETF(GETREF(Prop.Type),"INDEX(0,Prop.Type.Format)")
+        Checked = User.Type=0; FlyoutChild = TRUE
+        Menu.de = "Allgemein"
+        Menu.en = "General"
+        Menu.es = "General"
+        Menu.it = "Generale"
+        Menu.fr = "Général"
+Type1:  Action = SETF(GETREF(Prop.Type),"INDEX(1,Prop.Type.Format)")
+        Checked = User.Type=1; FlyoutChild = TRUE
+        Menu.de = "Tiefpass"
+        Menu.en = "Low-pass"
+        Menu.es = "Paso bajo"
+        Menu.it = "Passa-basso"
+        Menu.fr = "Passe-bas"
+Type2:  Action = SETF(GETREF(Prop.Type),"INDEX(2,Prop.Type.Format)")
+        Checked = User.Type=2; FlyoutChild = TRUE
+        Menu.de = "Hochpass"
+        Menu.en = "High-pass"
+        Menu.es = "Paso alto"
+        Menu.it = "Passa-alto"
+        Menu.fr = "Passe-haut"
+Type3:  Action = SETF(GETREF(Prop.Type),"INDEX(3,Prop.Type.Format)")
+        Checked = User.Type=3; FlyoutChild = TRUE
+        Menu.de = "Bandpass"
+        Menu.en = "Band-pass"
+        Menu.es = "Paso banda"
+        Menu.it = "Passa-banda"
+        Menu.fr = "Passe-bande"
+Type4:  Action = SETF(GETREF(Prop.Type),"INDEX(4,Prop.Type.Format)")
+        Checked = User.Type=4; FlyoutChild = TRUE
+        Menu.de = "Bandsperre"
+        Menu.en = "Band-stop"
+        Menu.es = "Banda eliminada"
+        Menu.it = "Elimina-banda"
+        Menu.fr = "Coupe-bande"
+
+[Controls]
+Row_1:  X = Width*0.5; Y = Height+1 mm+0.5*(ABS(SIN(Angle))*TxtWidth+ABS(COS(Angle))*TxtHeight)
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+
+[Geometry]
+MoveTo  X = Width*0.25; Y = Height*0.05
+LineTo  X = Width*0.75; Y = Height*0.05
+LineTo  X = Width*0.75; Y = Height*0.95
+LineTo  X = Width*0.25; Y = Height*0.95
+LineTo  X = Width*0.25; Y = Height*0.05
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*0.5
+LineTo  X = Width*0.25; Y = Height*0.5
+MoveTo  X = Width*0.75; Y = Height*0.5
+LineTo  X = Width; Y = Height*0.5
+MoveTo  X = Width*0.39; Y = Height*0.76
+EllipticalArcTo  X = Width*0.5; Y = Height*0.76; A = Width*0.445; B = Height*0.87; C = 0 deg; D = Width/Height*0.5
+EllipticalArcTo  X = Width*0.61; Y = Height*0.76; A = Width*0.555; B = Height*0.65; C = 0 deg; D = Width/Height*0.5
+MoveTo  X = Width*0.39; Y = Height*0.5
+EllipticalArcTo  X = Width*0.5; Y = Height*0.5; A = Width*0.445; B = Height*0.61; C = 0 deg; D = Width/Height*0.5
+EllipticalArcTo  X = Width*0.61; Y = Height*0.5; A = Width*0.555; B = Height*0.39; C = 0 deg; D = Width/Height*0.5
+MoveTo  X = Width*0.39; Y = Height*0.24
+EllipticalArcTo  X = Width*0.5; Y = Height*0.24; A = Width*0.445; B = Height*0.35; C = 0 deg; D = Width/Height*0.5
+EllipticalArcTo  X = Width*0.61; Y = Height*0.24; A = Width*0.555; B = Height*0.13; C = 0 deg; D = Width/Height*0.5
+
+[Geometry]
+NoShow = NOT(OR(User.Type=1,User.Type=3))
+NoFill = TRUE
+MoveTo  X = Width*0.455; Y = Height*0.62
+LineTo  X = Width*0.545; Y = Height*0.9
+
+[Geometry]
+NoShow = NOT(OR(User.Type=2,User.Type=3))
+NoFill = TRUE
+MoveTo  X = Width*0.455; Y = Height*0.1
+LineTo  X = Width*0.545; Y = Height*0.38
+
+[Geometry]
+NoShow = NOT(User.Type=4)
+NoFill = TRUE
+MoveTo  X = Width*0.455; Y = Height*0.36
+LineTo  X = Width*0.545; Y = Height*0.64

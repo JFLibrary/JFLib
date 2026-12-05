@@ -1,0 +1,14 @@
+# Erzeugt von stencils/make_electrical.py (JD30) -- nicht von Hand ändern.
+# Schalter und Relais (SH-068, JD35): Kontakte, Schalter, Taster, Relais und Schutzgeräte nach IEC 60617-7,
+# in der DIN-EN-Fassung (F14), neu gezeichnet.  Geschrieben von make_electrical.py aus
+# elec_common/sym_switch.py, sym_switch2.py.
+stencil: Switches and Relays
+file: elec_switches
+name.de: Schalter und Relais
+name.en: Switches and Relays
+name.es: Interruptores y relés
+name.it: Interruttori e relè
+name.fr: Interrupteurs et relais
+category: engineering
+masters: make_contact, break_contact, changeover_contact, push_button, position_switch, circuit_breaker, relay_coil
+quick: 6

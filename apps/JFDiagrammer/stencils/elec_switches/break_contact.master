@@ -1,0 +1,78 @@
+# Erzeugt von stencils/make_electrical.py (JD30) -- nicht von Hand ändern.
+# Öffner (IEC 60617-7, Ruhekontakt): das feste Kontaktstück knickt nach links unter die Spitze des
+# beweglichen, in Ruhe geschlossen.  Visios „Unterbrecher“.
+master: Break contact
+name.de: Öffner
+name.en: Break contact
+name.es: Contacto de apertura
+name.it: Contatto di apertura
+name.fr: Contact à ouverture
+prompt.de: Öffner (Ruhekontakt) nach IEC 60617-7: in Ruhestellung geschlossen.
+prompt.en: Break contact (normally closed) to IEC 60617-7: closed at rest.
+prompt.es: Contacto de apertura (normalmente cerrado) según IEC 60617-7: cerrado en reposo.
+prompt.it: Contatto di apertura (normalmente chiuso) secondo IEC 60617-7: chiuso a riposo.
+prompt.fr: Contact à ouverture (normalement fermé) selon la CEI 60617-7 : fermé au repos.
+keywords.de: Öffner, Ruhekontakt, Kontakt, NC, Unterbrecher, Schalter, IEC 60617-7
+keywords.en: break contact, normally closed, NC, contact, switch, IEC 60617-7
+keywords.es: contacto de apertura, normalmente cerrado, NC, contacto, interruptor, IEC 60617-7
+keywords.it: contatto di apertura, normalmente chiuso, NC, contatto, interruttore, IEC 60617-7
+keywords.fr: contact à ouverture, normalement fermé, NF, contact, interrupteur, CEI 60617-7
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 10 mm
+Width.us = 0.4 in
+Height = 20 mm
+Height.us = 0.8 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# die Beschriftung neben dem Symbol, aufrecht wie bei Visios Elektro-Shapes; die Breite mit
+# Spielraum für die fette Schrift mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Electrical;Switch"
+
+[Controls]
+Row_1:  X = Width+1 mm+0.5*(ABS(SIN(Angle))*TxtHeight+ABS(COS(Angle))*TxtWidth); Y = Height*0.5
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.5; Y = 0
+LineTo  X = Width*0.5; Y = Height*0.3
+MoveTo  X = Width*0.5; Y = Height
+LineTo  X = Width*0.5; Y = Height*0.65
+LineTo  X = Width*0.08; Y = Height*0.65
+MoveTo  X = Width*0.5; Y = Height*0.3
+LineTo  X = Width*0.14; Y = Height*0.71

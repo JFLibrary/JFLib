@@ -1,0 +1,187 @@
+# Erzeugt von stencils/make_electrical.py (JD30) -- nicht von Hand ändern.
+# Relaisspule, Antrieb (IEC 60617-7): Rechteck 10 x 5 mm, Anschlüsse A1 oben, A2 unten.  Art im
+# Kontextmenü: abfallverzögert (volles Rechteck daneben), anzugverzögert (Rechteck mit Kreuz),
+# Wechselstromrelais (Sinuszeichen).  Visios „Relaisspule“.
+master: Relay coil
+name.de: Relaisspule
+name.en: Relay coil
+name.es: Bobina de relé
+name.it: Bobina di relè
+name.fr: Bobine de relais
+prompt.de: Spule eines Relais oder Schützes nach IEC 60617-7: ein Rechteck, Anschlüsse A1 oben, A2 unten; auch verzögert oder für Wechselstrom. Varianten im Kontextmenü.
+prompt.en: Coil of a relay or contactor to IEC 60617-7: a rectangle, terminals A1 at the top, A2 at the bottom; also delayed or for AC. Variants in the context menu.
+prompt.es: Bobina de relé o contactor según IEC 60617-7: un rectángulo, bornes A1 arriba y A2 abajo; también retardada o de corriente alterna. Variantes en el menú contextual.
+prompt.it: Bobina di relè o contattore secondo IEC 60617-7: un rettangolo, morsetti A1 in alto e A2 in basso; anche ritardata o in alternata. Varianti nel menu contestuale.
+prompt.fr: Bobine de relais ou de contacteur selon la CEI 60617-7 : un rectangle, bornes A1 en haut et A2 en bas ; aussi temporisée ou en alternatif. Variantes dans le menu contextuel.
+keywords.de: Relaisspule, Relais, Schütz, Spule, Antrieb, A1, A2, abfallverzögert, anzugverzögert, IEC 60617-7
+keywords.en: relay coil, relay, contactor, coil, operating device, A1, A2, slow-release, slow-operating, IEC 60617-7
+keywords.es: bobina de relé, relé, contactor, bobina, A1, A2, retardo, IEC 60617-7
+keywords.it: bobina di relè, relè, contattore, bobina, A1, A2, ritardo, IEC 60617-7
+keywords.fr: bobine de relais, relais, contacteur, bobine, A1, A2, temporisation, CEI 60617-7
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 20 mm
+Width.us = 0.8 in
+Height = 20 mm
+Height.us = 0.8 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# Gruppe mit dem Teil Ink: ein Klick nimmt das ganze Symbol, die eigene Geometrie liegt hinter Ink
+SelectMode = 0
+DisplayMode = 1
+# die Beschriftung neben dem Symbol, aufrecht wie bei Visios Elektro-Shapes; die Breite mit
+# Spielraum für die fette Schrift mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Electrical;Switch"
+Type:  Value = MAX(0,LOOKUP(Prop.Type,Prop.Type.Format))
+
+[Property]
+Type:  Type = 1
+        Label.de = "Art"
+        Label.en = "Kind"
+        Label.es = "Tipo"
+        Label.it = "Tipo"
+        Label.fr = "Type"
+        Prompt.de = "Allgemein, abfallverzögert, anzugverzögert oder Wechselstromrelais"
+        Prompt.en = "General, slow-release, slow-operating or AC relay"
+        Prompt.es = "General, retardo a la desconexión, retardo a la conexión o relé de alterna"
+        Prompt.it = "Generale, ritardato alla diseccitazione, ritardato all'eccitazione o relè in alternata"
+        Prompt.fr = "Générale, temporisée au repos, temporisée au travail ou relais alternatif"
+        Format.de = "Allgemein;Abfallverzögert;Anzugverzögert;Wechselstrom"
+        Format.en = "General;Slow-release;Slow-operating;AC relay"
+        Format.es = "General;Retardo a la desconexión;Retardo a la conexión;Corriente alterna"
+        Format.it = "Generale;Ritardato alla diseccitazione;Ritardato all'eccitazione;Corrente alternata"
+        Format.fr = "Générale;Temporisée au repos;Temporisée au travail;Alternatif"
+        Value = INDEX(0,Prop.Type.Format)
+
+[Actions]
+Type:  Action = 0
+        Menu.de = "Art"
+        Menu.en = "Kind"
+        Menu.es = "Tipo"
+        Menu.it = "Tipo"
+        Menu.fr = "Type"
+Type0:  Action = SETF(GETREF(Prop.Type),"INDEX(0,Prop.Type.Format)")
+        Checked = User.Type=0; FlyoutChild = TRUE
+        Menu.de = "Allgemein"
+        Menu.en = "General"
+        Menu.es = "General"
+        Menu.it = "Generale"
+        Menu.fr = "Générale"
+Type1:  Action = SETF(GETREF(Prop.Type),"INDEX(1,Prop.Type.Format)")
+        Checked = User.Type=1; FlyoutChild = TRUE
+        Menu.de = "Abfallverzögert"
+        Menu.en = "Slow-release"
+        Menu.es = "Retardo a la desconexión"
+        Menu.it = "Ritardato alla diseccitazione"
+        Menu.fr = "Temporisée au repos"
+Type2:  Action = SETF(GETREF(Prop.Type),"INDEX(2,Prop.Type.Format)")
+        Checked = User.Type=2; FlyoutChild = TRUE
+        Menu.de = "Anzugverzögert"
+        Menu.en = "Slow-operating"
+        Menu.es = "Retardo a la conexión"
+        Menu.it = "Ritardato all'eccitazione"
+        Menu.fr = "Temporisée au travail"
+Type3:  Action = SETF(GETREF(Prop.Type),"INDEX(3,Prop.Type.Format)")
+        Checked = User.Type=3; FlyoutChild = TRUE
+        Menu.de = "Wechselstrom"
+        Menu.en = "AC relay"
+        Menu.es = "Corriente alterna"
+        Menu.it = "Corrente alternata"
+        Menu.fr = "Alternatif"
+
+[Controls]
+Row_1:  X = Width+1 mm+0.5*(ABS(SIN(Angle))*TxtHeight+ABS(COS(Angle))*TxtWidth); Y = Height*0.5
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+
+[Geometry]
+MoveTo  X = Width*0.25; Y = Height*0.375
+LineTo  X = Width*0.75; Y = Height*0.375
+LineTo  X = Width*0.75; Y = Height*0.625
+LineTo  X = Width*0.25; Y = Height*0.625
+LineTo  X = Width*0.25; Y = Height*0.375
+
+[Geometry]
+NoShow = NOT(User.Type=2)
+MoveTo  X = Width*0.1; Y = Height*0.375
+LineTo  X = Width*0.25; Y = Height*0.375
+LineTo  X = Width*0.25; Y = Height*0.625
+LineTo  X = Width*0.1; Y = Height*0.625
+LineTo  X = Width*0.1; Y = Height*0.375
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.5; Y = Height
+LineTo  X = Width*0.5; Y = Height*0.625
+MoveTo  X = Width*0.5; Y = 0
+LineTo  X = Width*0.5; Y = Height*0.375
+
+[Geometry]
+NoShow = NOT(User.Type=2)
+NoFill = TRUE
+MoveTo  X = Width*0.1; Y = Height*0.375
+LineTo  X = Width*0.25; Y = Height*0.625
+MoveTo  X = Width*0.1; Y = Height*0.625
+LineTo  X = Width*0.25; Y = Height*0.375
+
+[Geometry]
+NoShow = NOT(User.Type=3)
+NoFill = TRUE
+MoveTo  X = Width*0.38; Y = Height*0.5
+EllipticalArcTo  X = Width*0.5; Y = Height*0.5; A = Width*0.44; B = Height*0.56; C = 0 deg; D = Width/Height
+EllipticalArcTo  X = Width*0.62; Y = Height*0.5; A = Width*0.56; B = Height*0.44; C = 0 deg; D = Width/Height
+
+[Part Ink]
+
+[Shape]
+# fest in der Linienfarbe des Symbols (Pfeilspitzen, kurze Platte, Punkte)
+LineColor = Sheet.1!LineColor
+LineWeight = Sheet.1!LineWeight
+LinePattern = 1
+FillForegnd = Sheet.1!LineColor
+FillBkgnd = Sheet.1!LineColor
+FillPattern = 1
+FillForegndTrans = 0%
+ShdwPattern = 0
+LockTextEdit = 1
+
+[Geometry]
+NoShow = NOT(Sheet.1!User.Type=1)
+MoveTo  X = Width*0.1; Y = Height*0.375
+LineTo  X = Width*0.25; Y = Height*0.375
+LineTo  X = Width*0.25; Y = Height*0.625
+LineTo  X = Width*0.1; Y = Height*0.625
+LineTo  X = Width*0.1; Y = Height*0.375

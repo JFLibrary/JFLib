@@ -1,0 +1,138 @@
+# Erzeugt von stencils/make_electrical.py (JD30) -- nicht von Hand ändern.
+# Positionsschalter (IEC 60617-7): Schließer oder Öffner (Kontextmenü) mit dem Kennzeichen der
+# Positionsbetätigung, einem kleinen Dreieck am Kontaktstück.  Visios „Grenzschalter“.
+master: Position switch
+name.de: Positionsschalter
+name.en: Position switch
+name.es: Interruptor de posición
+name.it: Interruttore di posizione
+name.fr: Interrupteur de position
+prompt.de: Positionsschalter (Endschalter) nach IEC 60617-7: Kontakt mit dem Kennzeichen der Positionsbetätigung; Schließer oder Öffner. Varianten im Kontextmenü.
+prompt.en: Position switch (limit switch) to IEC 60617-7: a contact with the qualifier of position operation; make or break contact. Variants in the context menu.
+prompt.es: Interruptor de posición (final de carrera) según IEC 60617-7: contacto con el símbolo de accionamiento por posición; cierre o apertura. Variantes en el menú contextual.
+prompt.it: Interruttore di posizione (finecorsa) secondo IEC 60617-7: contatto con il simbolo di azionamento per posizione; chiusura o apertura. Varianti nel menu contestuale.
+prompt.fr: Interrupteur de position (fin de course) selon la CEI 60617-7 : contact avec le symbole de commande par position ; fermeture ou ouverture. Variantes dans le menu contextuel.
+keywords.de: Positionsschalter, Endschalter, Grenzschalter, Grenztaster, Schließer, Öffner, IEC 60617-7
+keywords.en: position switch, limit switch, end switch, make contact, break contact, IEC 60617-7
+keywords.es: interruptor de posición, final de carrera, límite, cierre, apertura, IEC 60617-7
+keywords.it: interruttore di posizione, finecorsa, fine corsa, chiusura, apertura, IEC 60617-7
+keywords.fr: interrupteur de position, fin de course, contact de position, fermeture, ouverture, CEI 60617-7
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 10 mm
+Width.us = 0.4 in
+Height = 20 mm
+Height.us = 0.8 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# die Beschriftung neben dem Symbol, aufrecht wie bei Visios Elektro-Shapes; die Breite mit
+# Spielraum für die fette Schrift mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Electrical;Switch"
+Contact:  Value = MAX(0,LOOKUP(Prop.Contact,Prop.Contact.Format))
+
+[Property]
+Contact:  Type = 1
+        Label.de = "Kontakt"
+        Label.en = "Contact"
+        Label.es = "Contacto"
+        Label.it = "Contatto"
+        Label.fr = "Contact"
+        Prompt.de = "Schließer oder Öffner"
+        Prompt.en = "Make (normally open) or break (normally closed) contact"
+        Prompt.es = "Contacto de cierre (NA) o de apertura (NC)"
+        Prompt.it = "Contatto di chiusura (NA) o di apertura (NC)"
+        Prompt.fr = "Contact à fermeture (NO) ou à ouverture (NF)"
+        Format.de = "Schließer;Öffner"
+        Format.en = "Make contact;Break contact"
+        Format.es = "Cierre (NA);Apertura (NC)"
+        Format.it = "Chiusura (NA);Apertura (NC)"
+        Format.fr = "Fermeture (NO);Ouverture (NF)"
+        Value = INDEX(0,Prop.Contact.Format)
+
+[Actions]
+Contact:  Action = 0
+        Menu.de = "Kontakt"
+        Menu.en = "Contact"
+        Menu.es = "Contacto"
+        Menu.it = "Contatto"
+        Menu.fr = "Contact"
+Contact0:  Action = SETF(GETREF(Prop.Contact),"INDEX(0,Prop.Contact.Format)")
+        Checked = User.Contact=0; FlyoutChild = TRUE
+        Menu.de = "Schließer"
+        Menu.en = "Make contact"
+        Menu.es = "Cierre (NA)"
+        Menu.it = "Chiusura (NA)"
+        Menu.fr = "Fermeture (NO)"
+Contact1:  Action = SETF(GETREF(Prop.Contact),"INDEX(1,Prop.Contact.Format)")
+        Checked = User.Contact=1; FlyoutChild = TRUE
+        Menu.de = "Öffner"
+        Menu.en = "Break contact"
+        Menu.es = "Apertura (NC)"
+        Menu.it = "Apertura (NC)"
+        Menu.fr = "Ouverture (NF)"
+
+[Controls]
+Row_1:  X = Width+1 mm+0.5*(ABS(SIN(Angle))*TxtHeight+ABS(COS(Angle))*TxtWidth); Y = Height*0.5
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+
+[Geometry]
+NoShow = NOT(User.Contact=0)
+NoFill = TRUE
+MoveTo  X = Width*0.5; Y = 0
+LineTo  X = Width*0.5; Y = Height*0.3
+MoveTo  X = Width*0.5; Y = Height
+LineTo  X = Width*0.5; Y = Height*0.65
+MoveTo  X = Width*0.5; Y = Height*0.3
+LineTo  X = Width*0.14; Y = Height*0.71
+
+[Geometry]
+NoShow = NOT(User.Contact=1)
+NoFill = TRUE
+MoveTo  X = Width*0.5; Y = 0
+LineTo  X = Width*0.5; Y = Height*0.3
+MoveTo  X = Width*0.5; Y = Height
+LineTo  X = Width*0.5; Y = Height*0.65
+LineTo  X = Width*0.08; Y = Height*0.65
+MoveTo  X = Width*0.5; Y = Height*0.3
+LineTo  X = Width*0.14; Y = Height*0.71
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.3; Y = Height*0.53
+LineTo  X = Width*0.1; Y = Height*0.53
+LineTo  X = Width*0.2; Y = Height*0.435
+LineTo  X = Width*0.3; Y = Height*0.53

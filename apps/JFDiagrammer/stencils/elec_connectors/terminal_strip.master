@@ -1,0 +1,470 @@
+# Erzeugt von stencils/make_electrical.py (JD30) -- nicht von Hand ändern.
+# Klemmleiste (IEC 60617-3): Zellen 5 x 5 mm untereinander mit der Klemmennummer (1, 2 ...), je
+# Klemme ein Verbindungspunkt links und rechts auf dem 5-mm-Raster.  Zahl der Klemmen 2-12 im
+# Kontextmenü, die Höhe wächst mit (Vielfache von 10 mm); Punkte nicht gezeigter Klemmen liegen auf der
+# letzten.  Visios „Klemmbrett“.
+master: Terminal strip
+name.de: Klemmleiste
+name.en: Terminal strip
+name.es: Regleta de bornes
+name.it: Morsettiera
+name.fr: Bornier
+prompt.de: Klemmleiste nach IEC 60617-3: Klemmen mit ihren Nummern untereinander, Leitungen links und rechts; Zahl der Klemmen wählbar. Varianten im Kontextmenü.
+prompt.en: Terminal strip to IEC 60617-3: numbered terminals one below the other, wires on the left and right; number of terminals to choose. Variants in the context menu.
+prompt.es: Regleta de bornes según IEC 60617-3: bornes numerados uno debajo de otro, conductores a izquierda y derecha; número de bornes a elegir. Variantes en el menú contextual.
+prompt.it: Morsettiera secondo IEC 60617-3: morsetti numerati uno sotto l'altro, conduttori a sinistra e a destra; numero di morsetti a scelta. Varianti nel menu contestuale.
+prompt.fr: Bornier selon la CEI 60617-3 : bornes numérotées les unes sous les autres, conducteurs à gauche et à droite ; nombre de bornes au choix. Variantes dans le menu contextuel.
+keywords.de: Klemmleiste, Klemmenleiste, Klemmbrett, Reihenklemmen, X1, Klemmen, IEC 60617-3
+keywords.en: terminal strip, terminal block, terminal board, terminals, X1, IEC 60617-3
+keywords.es: regleta de bornes, bornero, bornes, X1, IEC 60617-3
+keywords.it: morsettiera, morsetti, blocco morsetti, X1, IEC 60617-3
+keywords.fr: bornier, réglette, borne, X1, CEI 60617-3
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 10 mm
+Width.us = 0.4 in
+Height = Width*INT((User.N+2)/2)
+LockHeight = 1
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# die Beschriftung neben dem Symbol, aufrecht wie bei Visios Elektro-Shapes; die Breite mit
+# Spielraum für die fette Schrift mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Electrical;Connector"
+Terminals:  Value = MAX(0,LOOKUP(Prop.Terminals,Prop.Terminals.Format))
+N:  Value = User.Terminals+2
+
+[Property]
+Terminals:  Type = 1
+        Label.de = "Klemmen"
+        Label.en = "Terminals"
+        Label.es = "Bornes"
+        Label.it = "Morsetti"
+        Label.fr = "Bornes"
+        Prompt.de = "Anzahl der Klemmen (die Leiste wächst mit)"
+        Prompt.en = "Number of terminals (the strip grows with it)"
+        Prompt.es = "Número de bornes (la regleta crece con ellos)"
+        Prompt.it = "Numero di morsetti (la morsettiera cresce con essi)"
+        Prompt.fr = "Nombre de bornes (le bornier grandit avec elles)"
+        Format.de = "2;3;4;5;6;7;8;9;10;11;12"
+        Format.en = "2;3;4;5;6;7;8;9;10;11;12"
+        Format.es = "2;3;4;5;6;7;8;9;10;11;12"
+        Format.it = "2;3;4;5;6;7;8;9;10;11;12"
+        Format.fr = "2;3;4;5;6;7;8;9;10;11;12"
+        Value = INDEX(0,Prop.Terminals.Format)
+
+[Actions]
+Terminals:  Action = 0
+        Menu.de = "Klemmen"
+        Menu.en = "Terminals"
+        Menu.es = "Bornes"
+        Menu.it = "Morsetti"
+        Menu.fr = "Bornes"
+Terminals0:  Action = SETF(GETREF(Prop.Terminals),"INDEX(0,Prop.Terminals.Format)")
+        Checked = User.Terminals=0; FlyoutChild = TRUE
+        Menu.de = "2"
+        Menu.en = "2"
+        Menu.es = "2"
+        Menu.it = "2"
+        Menu.fr = "2"
+Terminals1:  Action = SETF(GETREF(Prop.Terminals),"INDEX(1,Prop.Terminals.Format)")
+        Checked = User.Terminals=1; FlyoutChild = TRUE
+        Menu.de = "3"
+        Menu.en = "3"
+        Menu.es = "3"
+        Menu.it = "3"
+        Menu.fr = "3"
+Terminals2:  Action = SETF(GETREF(Prop.Terminals),"INDEX(2,Prop.Terminals.Format)")
+        Checked = User.Terminals=2; FlyoutChild = TRUE
+        Menu.de = "4"
+        Menu.en = "4"
+        Menu.es = "4"
+        Menu.it = "4"
+        Menu.fr = "4"
+Terminals3:  Action = SETF(GETREF(Prop.Terminals),"INDEX(3,Prop.Terminals.Format)")
+        Checked = User.Terminals=3; FlyoutChild = TRUE
+        Menu.de = "5"
+        Menu.en = "5"
+        Menu.es = "5"
+        Menu.it = "5"
+        Menu.fr = "5"
+Terminals4:  Action = SETF(GETREF(Prop.Terminals),"INDEX(4,Prop.Terminals.Format)")
+        Checked = User.Terminals=4; FlyoutChild = TRUE
+        Menu.de = "6"
+        Menu.en = "6"
+        Menu.es = "6"
+        Menu.it = "6"
+        Menu.fr = "6"
+Terminals5:  Action = SETF(GETREF(Prop.Terminals),"INDEX(5,Prop.Terminals.Format)")
+        Checked = User.Terminals=5; FlyoutChild = TRUE
+        Menu.de = "7"
+        Menu.en = "7"
+        Menu.es = "7"
+        Menu.it = "7"
+        Menu.fr = "7"
+Terminals6:  Action = SETF(GETREF(Prop.Terminals),"INDEX(6,Prop.Terminals.Format)")
+        Checked = User.Terminals=6; FlyoutChild = TRUE
+        Menu.de = "8"
+        Menu.en = "8"
+        Menu.es = "8"
+        Menu.it = "8"
+        Menu.fr = "8"
+Terminals7:  Action = SETF(GETREF(Prop.Terminals),"INDEX(7,Prop.Terminals.Format)")
+        Checked = User.Terminals=7; FlyoutChild = TRUE
+        Menu.de = "9"
+        Menu.en = "9"
+        Menu.es = "9"
+        Menu.it = "9"
+        Menu.fr = "9"
+Terminals8:  Action = SETF(GETREF(Prop.Terminals),"INDEX(8,Prop.Terminals.Format)")
+        Checked = User.Terminals=8; FlyoutChild = TRUE
+        Menu.de = "10"
+        Menu.en = "10"
+        Menu.es = "10"
+        Menu.it = "10"
+        Menu.fr = "10"
+Terminals9:  Action = SETF(GETREF(Prop.Terminals),"INDEX(9,Prop.Terminals.Format)")
+        Checked = User.Terminals=9; FlyoutChild = TRUE
+        Menu.de = "11"
+        Menu.en = "11"
+        Menu.es = "11"
+        Menu.it = "11"
+        Menu.fr = "11"
+Terminals10:  Action = SETF(GETREF(Prop.Terminals),"INDEX(10,Prop.Terminals.Format)")
+        Checked = User.Terminals=10; FlyoutChild = TRUE
+        Menu.de = "12"
+        Menu.en = "12"
+        Menu.es = "12"
+        Menu.it = "12"
+        Menu.fr = "12"
+
+[Controls]
+Row_1:  X = Width*0.5; Y = Height+1 mm+0.5*(ABS(SIN(Angle))*TxtWidth+ABS(COS(Angle))*TxtHeight)
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = 0; Y = Height-Width*0.5; DirX = 1; DirY = 0
+Row  X = Width; Y = Height-Width*0.5; DirX = -1; DirY = 0
+Row  X = 0; Y = Height-Width*1.0; DirX = 1; DirY = 0
+Row  X = Width; Y = Height-Width*1.0; DirX = -1; DirY = 0
+Row  X = 0; Y = Height-Width*0.5*MIN(3,User.N); DirX = 1; DirY = 0
+Row  X = Width; Y = Height-Width*0.5*MIN(3,User.N); DirX = -1; DirY = 0
+Row  X = 0; Y = Height-Width*0.5*MIN(4,User.N); DirX = 1; DirY = 0
+Row  X = Width; Y = Height-Width*0.5*MIN(4,User.N); DirX = -1; DirY = 0
+Row  X = 0; Y = Height-Width*0.5*MIN(5,User.N); DirX = 1; DirY = 0
+Row  X = Width; Y = Height-Width*0.5*MIN(5,User.N); DirX = -1; DirY = 0
+Row  X = 0; Y = Height-Width*0.5*MIN(6,User.N); DirX = 1; DirY = 0
+Row  X = Width; Y = Height-Width*0.5*MIN(6,User.N); DirX = -1; DirY = 0
+Row  X = 0; Y = Height-Width*0.5*MIN(7,User.N); DirX = 1; DirY = 0
+Row  X = Width; Y = Height-Width*0.5*MIN(7,User.N); DirX = -1; DirY = 0
+Row  X = 0; Y = Height-Width*0.5*MIN(8,User.N); DirX = 1; DirY = 0
+Row  X = Width; Y = Height-Width*0.5*MIN(8,User.N); DirX = -1; DirY = 0
+Row  X = 0; Y = Height-Width*0.5*MIN(9,User.N); DirX = 1; DirY = 0
+Row  X = Width; Y = Height-Width*0.5*MIN(9,User.N); DirX = -1; DirY = 0
+Row  X = 0; Y = Height-Width*0.5*MIN(10,User.N); DirX = 1; DirY = 0
+Row  X = Width; Y = Height-Width*0.5*MIN(10,User.N); DirX = -1; DirY = 0
+Row  X = 0; Y = Height-Width*0.5*MIN(11,User.N); DirX = 1; DirY = 0
+Row  X = Width; Y = Height-Width*0.5*MIN(11,User.N); DirX = -1; DirY = 0
+Row  X = 0; Y = Height-Width*0.5*MIN(12,User.N); DirX = 1; DirY = 0
+Row  X = Width; Y = Height-Width*0.5*MIN(12,User.N); DirX = -1; DirY = 0
+
+[Geometry]
+MoveTo  X = Width*0.25; Y = Height-Width*0.25
+LineTo  X = Width*0.75; Y = Height-Width*0.25
+LineTo  X = Width*0.75; Y = Height-Width*0.25-Width*0.5*User.N
+LineTo  X = Width*0.25; Y = Height-Width*0.25-Width*0.5*User.N
+LineTo  X = Width*0.25; Y = Height-Width*0.25
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = Height-Width*0.5
+LineTo  X = Width*0.25; Y = Height-Width*0.5
+MoveTo  X = Width*0.75; Y = Height-Width*0.5
+LineTo  X = Width; Y = Height-Width*0.5
+
+[Geometry]
+NoShow = NOT(User.N>1)
+NoFill = TRUE
+MoveTo  X = Width*0.25; Y = Height-Width*0.75
+LineTo  X = Width*0.75; Y = Height-Width*0.75
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.467; Y = Height-Width*0.4428
+LineTo  X = Width*0.5198; Y = Height-Width*0.39
+LineTo  X = Width*0.5198; Y = Height-Width*0.61
+MoveTo  X = 0; Y = Height-Width*1.0
+LineTo  X = Width*0.25; Y = Height-Width*1.0
+MoveTo  X = Width*0.75; Y = Height-Width*1.0
+LineTo  X = Width; Y = Height-Width*1.0
+
+[Geometry]
+NoShow = NOT(User.N>2)
+NoFill = TRUE
+MoveTo  X = Width*0.25; Y = Height-Width*1.25
+LineTo  X = Width*0.75; Y = Height-Width*1.25
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.4447; Y = Height-Width*0.9324
+EllipticalArcTo  X = Width*0.4917; Y = Height-Width*0.8906; A = Width*0.462; B = Height-Width*0.9045; C = 0 deg; D = 1
+EllipticalArcTo  X = Width*0.5487; Y = Height-Width*0.9172; A = Width*0.5242; B = Height-Width*0.8954; C = 0 deg; D = 1
+EllipticalArcTo  X = Width*0.5469; Y = Height-Width*0.98; A = Width*0.5572; B = Height-Width*0.9489; C = 0 deg; D = 1
+LineTo  X = Width*0.4428; Y = Height-Width*1.11
+LineTo  X = Width*0.5572; Y = Height-Width*1.11
+
+[Geometry]
+NoShow = NOT(User.N>=3)
+NoFill = TRUE
+MoveTo  X = 0; Y = Height-Width*0.5*MIN(3,User.N)
+LineTo  X = Width*0.25; Y = Height-Width*0.5*MIN(3,User.N)
+MoveTo  X = Width*0.75; Y = Height-Width*0.5*MIN(3,User.N)
+LineTo  X = Width; Y = Height-Width*0.5*MIN(3,User.N)
+
+[Geometry]
+NoShow = NOT(User.N>3)
+NoFill = TRUE
+MoveTo  X = Width*0.25; Y = Height-Width*1.75
+LineTo  X = Width*0.75; Y = Height-Width*1.75
+
+[Geometry]
+NoShow = NOT(User.N>=3)
+NoFill = TRUE
+MoveTo  X = Width*0.4521; Y = Height-Width*1.4205
+EllipticalArcTo  X = Width*0.5151; Y = Height-Width*1.3922; A = Width*0.4784; B = Height-Width*1.3946; C = 0 deg; D = 1
+EllipticalArcTo  X = Width*0.5522; Y = Height-Width*1.4505; A = Width*0.5445; B = Height-Width*1.4144; C = 0 deg; D = 1
+EllipticalArcTo  X = Width*0.5; Y = Height-Width*1.4956; A = Width*0.5345; B = Height-Width*1.4827; C = 0 deg; D = 1
+EllipticalArcTo  X = Width*0.5566; Y = Height-Width*1.5445; A = Width*0.5374; B = Height-Width*1.5095; C = 0 deg; D = 1
+EllipticalArcTo  X = Width*0.5164; Y = Height-Width*1.6076; A = Width*0.5482; B = Height-Width*1.5835; C = 0 deg; D = 1
+EllipticalArcTo  X = Width*0.4482; Y = Height-Width*1.577; A = Width*0.4766; B = Height-Width*1.605; C = 0 deg; D = 1
+
+[Geometry]
+NoShow = NOT(User.N>=4)
+NoFill = TRUE
+MoveTo  X = 0; Y = Height-Width*0.5*MIN(4,User.N)
+LineTo  X = Width*0.25; Y = Height-Width*0.5*MIN(4,User.N)
+MoveTo  X = Width*0.75; Y = Height-Width*0.5*MIN(4,User.N)
+LineTo  X = Width; Y = Height-Width*0.5*MIN(4,User.N)
+
+[Geometry]
+NoShow = NOT(User.N>4)
+NoFill = TRUE
+MoveTo  X = Width*0.25; Y = Height-Width*2.25
+LineTo  X = Width*0.75; Y = Height-Width*2.25
+
+[Geometry]
+NoShow = NOT(User.N>=4)
+NoFill = TRUE
+MoveTo  X = Width*0.5308; Y = Height-Width*2.11
+LineTo  X = Width*0.5308; Y = Height-Width*1.89
+LineTo  X = Width*0.4384; Y = Height-Width*2.044
+LineTo  X = Width*0.5616; Y = Height-Width*2.044
+
+[Geometry]
+NoShow = NOT(User.N>=5)
+NoFill = TRUE
+MoveTo  X = 0; Y = Height-Width*0.5*MIN(5,User.N)
+LineTo  X = Width*0.25; Y = Height-Width*0.5*MIN(5,User.N)
+MoveTo  X = Width*0.75; Y = Height-Width*0.5*MIN(5,User.N)
+LineTo  X = Width; Y = Height-Width*0.5*MIN(5,User.N)
+
+[Geometry]
+NoShow = NOT(User.N>5)
+NoFill = TRUE
+MoveTo  X = Width*0.25; Y = Height-Width*2.75
+LineTo  X = Width*0.75; Y = Height-Width*2.75
+
+[Geometry]
+NoShow = NOT(User.N>=5)
+NoFill = TRUE
+MoveTo  X = Width*0.544; Y = Height-Width*2.39
+LineTo  X = Width*0.456; Y = Height-Width*2.39
+LineTo  X = Width*0.4626; Y = Height-Width*2.4868
+EllipticalArcTo  X = Width*0.5528; Y = Height-Width*2.511; A = Width*0.5127; B = Height-Width*2.4802; C = 0 deg; D = 1
+EllipticalArcTo  X = Width*0.5286; Y = Height-Width*2.6012; A = Width*0.5594; B = Height-Width*2.5611; C = 0 deg; D = 1
+EllipticalArcTo  X = Width*0.4384; Y = Height-Width*2.577; A = Width*0.4785; B = Height-Width*2.6078; C = 0 deg; D = 1
+
+[Geometry]
+NoShow = NOT(User.N>=6)
+NoFill = TRUE
+MoveTo  X = 0; Y = Height-Width*0.5*MIN(6,User.N)
+LineTo  X = Width*0.25; Y = Height-Width*0.5*MIN(6,User.N)
+MoveTo  X = Width*0.75; Y = Height-Width*0.5*MIN(6,User.N)
+LineTo  X = Width; Y = Height-Width*0.5*MIN(6,User.N)
+
+[Geometry]
+NoShow = NOT(User.N>6)
+NoFill = TRUE
+MoveTo  X = Width*0.25; Y = Height-Width*3.25
+LineTo  X = Width*0.75; Y = Height-Width*3.25
+
+[Geometry]
+NoShow = NOT(User.N>=6)
+NoFill = TRUE
+Ellipse  X = Width*0.5; Y = Height-Width*3.0506; A = Width*0.5+Width*0.0572; B = Height-Width*3.0506; C = Width*0.5; D = Height-Width*3.0506+Width*0.0572
+MoveTo  X = Width*0.4428; Y = Height-Width*3.0506
+LineTo  X = Width*0.4428; Y = Height-Width*2.956
+EllipticalArcTo  X = Width*0.4808; Y = Height-Width*2.8991; A = Width*0.4532; B = Height-Width*2.9218; C = 0 deg; D = 1
+EllipticalArcTo  X = Width*0.548; Y = Height-Width*2.9124; A = Width*0.5164; B = Height-Width*2.8956; C = 0 deg; D = 1
+
+[Geometry]
+NoShow = NOT(User.N>=7)
+NoFill = TRUE
+MoveTo  X = 0; Y = Height-Width*0.5*MIN(7,User.N)
+LineTo  X = Width*0.25; Y = Height-Width*0.5*MIN(7,User.N)
+MoveTo  X = Width*0.75; Y = Height-Width*0.5*MIN(7,User.N)
+LineTo  X = Width; Y = Height-Width*0.5*MIN(7,User.N)
+
+[Geometry]
+NoShow = NOT(User.N>7)
+NoFill = TRUE
+MoveTo  X = Width*0.25; Y = Height-Width*3.75
+LineTo  X = Width*0.75; Y = Height-Width*3.75
+
+[Geometry]
+NoShow = NOT(User.N>=7)
+NoFill = TRUE
+MoveTo  X = Width*0.4428; Y = Height-Width*3.39
+LineTo  X = Width*0.5572; Y = Height-Width*3.39
+LineTo  X = Width*0.478; Y = Height-Width*3.61
+
+[Geometry]
+NoShow = NOT(User.N>=8)
+NoFill = TRUE
+MoveTo  X = 0; Y = Height-Width*0.5*MIN(8,User.N)
+LineTo  X = Width*0.25; Y = Height-Width*0.5*MIN(8,User.N)
+MoveTo  X = Width*0.75; Y = Height-Width*0.5*MIN(8,User.N)
+LineTo  X = Width; Y = Height-Width*0.5*MIN(8,User.N)
+
+[Geometry]
+NoShow = NOT(User.N>8)
+NoFill = TRUE
+MoveTo  X = Width*0.25; Y = Height-Width*4.25
+LineTo  X = Width*0.75; Y = Height-Width*4.25
+
+[Geometry]
+NoShow = NOT(User.N>=8)
+NoFill = TRUE
+Ellipse  X = Width*0.5; Y = Height-Width*3.9406; A = Width*0.5+Width*0.0506; B = Height-Width*3.9406; C = Width*0.5; D = Height-Width*3.9406+Width*0.0506
+Ellipse  X = Width*0.5; Y = Height-Width*4.0506; A = Width*0.5+Width*0.0594; B = Height-Width*4.0506; C = Width*0.5; D = Height-Width*4.0506+Width*0.0594
+
+[Geometry]
+NoShow = NOT(User.N>=9)
+NoFill = TRUE
+MoveTo  X = 0; Y = Height-Width*0.5*MIN(9,User.N)
+LineTo  X = Width*0.25; Y = Height-Width*0.5*MIN(9,User.N)
+MoveTo  X = Width*0.75; Y = Height-Width*0.5*MIN(9,User.N)
+LineTo  X = Width; Y = Height-Width*0.5*MIN(9,User.N)
+
+[Geometry]
+NoShow = NOT(User.N>9)
+NoFill = TRUE
+MoveTo  X = Width*0.25; Y = Height-Width*4.75
+LineTo  X = Width*0.75; Y = Height-Width*4.75
+
+[Geometry]
+NoShow = NOT(User.N>=9)
+NoFill = TRUE
+Ellipse  X = Width*0.5; Y = Height-Width*4.4494; A = Width*0.5+Width*0.0572; B = Height-Width*4.4494; C = Width*0.5; D = Height-Width*4.4494+Width*0.0572
+MoveTo  X = Width*0.5572; Y = Height-Width*4.4494
+LineTo  X = Width*0.5572; Y = Height-Width*4.544
+EllipticalArcTo  X = Width*0.5192; Y = Height-Width*4.6009; A = Width*0.5468; B = Height-Width*4.5782; C = 0 deg; D = 1
+EllipticalArcTo  X = Width*0.452; Y = Height-Width*4.5876; A = Width*0.4836; B = Height-Width*4.6044; C = 0 deg; D = 1
+
+[Geometry]
+NoShow = NOT(User.N>=10)
+NoFill = TRUE
+MoveTo  X = 0; Y = Height-Width*0.5*MIN(10,User.N)
+LineTo  X = Width*0.25; Y = Height-Width*0.5*MIN(10,User.N)
+MoveTo  X = Width*0.75; Y = Height-Width*0.5*MIN(10,User.N)
+LineTo  X = Width; Y = Height-Width*0.5*MIN(10,User.N)
+
+[Geometry]
+NoShow = NOT(User.N>10)
+NoFill = TRUE
+MoveTo  X = Width*0.25; Y = Height-Width*5.25
+LineTo  X = Width*0.75; Y = Height-Width*5.25
+
+[Geometry]
+NoShow = NOT(User.N>=10)
+NoFill = TRUE
+MoveTo  X = Width*0.4069; Y = Height-Width*4.9506
+LineTo  X = Width*0.4525; Y = Height-Width*4.905
+LineTo  X = Width*0.4525; Y = Height-Width*5.095
+MoveTo  X = Width*0.4981; Y = Height-Width*5.0456
+LineTo  X = Width*0.4981; Y = Height-Width*4.9544
+EllipticalArcTo  X = Width*0.5475; Y = Height-Width*4.905; A = Width*0.5126; B = Height-Width*4.9195; C = 0 deg; D = 1
+EllipticalArcTo  X = Width*0.5969; Y = Height-Width*4.9544; A = Width*0.5824; B = Height-Width*4.9195; C = 0 deg; D = 1
+LineTo  X = Width*0.5969; Y = Height-Width*5.0456
+EllipticalArcTo  X = Width*0.5475; Y = Height-Width*5.095; A = Width*0.5824; B = Height-Width*5.0805; C = 0 deg; D = 1
+EllipticalArcTo  X = Width*0.4981; Y = Height-Width*5.0456; A = Width*0.5126; B = Height-Width*5.0805; C = 0 deg; D = 1
+
+[Geometry]
+NoShow = NOT(User.N>=11)
+NoFill = TRUE
+MoveTo  X = 0; Y = Height-Width*0.5*MIN(11,User.N)
+LineTo  X = Width*0.25; Y = Height-Width*0.5*MIN(11,User.N)
+MoveTo  X = Width*0.75; Y = Height-Width*0.5*MIN(11,User.N)
+LineTo  X = Width; Y = Height-Width*0.5*MIN(11,User.N)
+
+[Geometry]
+NoShow = NOT(User.N>11)
+NoFill = TRUE
+MoveTo  X = Width*0.25; Y = Height-Width*5.75
+LineTo  X = Width*0.75; Y = Height-Width*5.75
+
+[Geometry]
+NoShow = NOT(User.N>=11)
+NoFill = TRUE
+MoveTo  X = Width*0.424; Y = Height-Width*5.4506
+LineTo  X = Width*0.4696; Y = Height-Width*5.405
+LineTo  X = Width*0.4696; Y = Height-Width*5.595
+MoveTo  X = Width*0.519; Y = Height-Width*5.4506
+LineTo  X = Width*0.5646; Y = Height-Width*5.405
+LineTo  X = Width*0.5646; Y = Height-Width*5.595
+
+[Geometry]
+NoShow = NOT(User.N>=12)
+NoFill = TRUE
+MoveTo  X = 0; Y = Height-Width*0.5*MIN(12,User.N)
+LineTo  X = Width*0.25; Y = Height-Width*0.5*MIN(12,User.N)
+MoveTo  X = Width*0.75; Y = Height-Width*0.5*MIN(12,User.N)
+LineTo  X = Width; Y = Height-Width*0.5*MIN(12,User.N)
+MoveTo  X = Width*0.4069; Y = Height-Width*5.9506
+LineTo  X = Width*0.4525; Y = Height-Width*5.905
+LineTo  X = Width*0.4525; Y = Height-Width*6.095
+MoveTo  X = Width*0.4998; Y = Height-Width*5.9416
+EllipticalArcTo  X = Width*0.5403; Y = Height-Width*5.9055; A = Width*0.5147; B = Height-Width*5.9175; C = 0 deg; D = 1
+EllipticalArcTo  X = Width*0.5895; Y = Height-Width*5.9285; A = Width*0.5684; B = Height-Width*5.9096; C = 0 deg; D = 1
+EllipticalArcTo  X = Width*0.588; Y = Height-Width*5.9827; A = Width*0.5969; B = Height-Width*5.9558; C = 0 deg; D = 1
+LineTo  X = Width*0.4981; Y = Height-Width*6.095
+LineTo  X = Width*0.5969; Y = Height-Width*6.095
