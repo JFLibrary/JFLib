@@ -1,0 +1,57 @@
+# Erzeugt von stencils/make_wireframe.py (JD39) -- nicht von Hand ändern.
+# Nach links wischen: Geste 64 x 64 px: die Hand und Marken für die Bewegung.
+master: Swipe left
+name.de: Nach links wischen
+name.en: Swipe left
+name.es: Deslizar a la izquierda
+name.it: Scorri a sinistra
+name.fr: Balayer vers la gauche
+prompt.de: Touch-Geste „Nach links wischen“ für mobile Drahtmodelle.
+prompt.en: “Swipe left” touch gesture for mobile wireframes.
+prompt.es: Gesto táctil «Deslizar a la izquierda» para esquemas móviles.
+prompt.it: Gesto touch «Scorri a sinistra» per wireframe mobili.
+prompt.fr: Geste tactile « Balayer vers la gauche » pour les maquettes mobiles.
+keywords.de: Wischen, links, Geste, Finger, blättern
+keywords.en: swipe, left, gesture, finger, page
+keywords.es: deslizar, izquierda, gesto, dedo
+keywords.it: scorrere, sinistra, gesto, dito
+keywords.fr: balayer, gauche, geste, doigt
+svg: swipe_left.svg
+
+[Shape]
+Width = 12.8 mm
+Width.us = 0.512 in
+Height = 12.8 mm
+Height.us = 0.512 in
+LockAspect = 1
+LockThemeColors = 1
+LockThemeEffects = 1
+ShdwPattern = 0
+TxtWidth = Width*3
+TxtHeight = User.P*16
+TxtPinX = Width*0.5
+TxtPinY = 0
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight
+VerticalAlign = 0
+LeftMargin = 0
+RightMargin = 0
+TopMargin = 0
+BottomMargin = 0
+
+[User]
+# ein Pixel: alle Maße der Geometrie in Pixeln (1 px = 0,2 mm, US 0,008 in)
+P: Value = 0.2 mm
+   Value.us = 0.008 in
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Character]
+Row  Color = #404040; Size = 7 pt; Style = 0
+
+[Paragraph]
+Row  HorzAlign = 1; SpBefore = 0 pt; SpAfter = 0 pt

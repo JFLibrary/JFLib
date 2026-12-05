@@ -1,0 +1,57 @@
+# Erzeugt von stencils/make_wireframe.py (JD39) -- nicht von Hand ändern.
+# Einkaufswagen: Symbol 32 x 32 px (6,4 mm, US 0,256 in), eigene Zeichnung im Raster 24.
+master: Shopping cart
+name.de: Einkaufswagen
+name.en: Shopping cart
+name.es: Carrito
+name.it: Carrello
+name.fr: Panier
+prompt.de: Symbol „Einkaufswagen“ für Drahtmodelle. Die Beschriftung darunter ist leer, bis Sie tippen.
+prompt.en: “Shopping cart” icon for wireframes. The label below stays empty until you type.
+prompt.es: Icono «Carrito» para esquemas de página. La etiqueta de abajo queda vacía hasta que escriba.
+prompt.it: Icona «Carrello» per wireframe. L'etichetta sotto resta vuota finché non si digita.
+prompt.fr: Icône « Panier » pour les maquettes fonctionnelles. L'étiquette dessous reste vide jusqu'à la saisie.
+keywords.de: Einkaufswagen, Warenkorb, Einkauf, Shop
+keywords.en: shopping cart, basket, purchase, shop
+keywords.es: carrito, cesta, compra, tienda
+keywords.it: carrello, acquisto, negozio
+keywords.fr: panier, chariot, achat, boutique
+svg: shopping_cart.svg
+
+[Shape]
+Width = 6.4 mm
+Width.us = 0.256 in
+Height = 6.4 mm
+Height.us = 0.256 in
+LockAspect = 1
+LockThemeColors = 1
+LockThemeEffects = 1
+ShdwPattern = 0
+TxtWidth = Width*3
+TxtHeight = User.P*16
+TxtPinX = Width*0.5
+TxtPinY = 0
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight
+VerticalAlign = 0
+LeftMargin = 0
+RightMargin = 0
+TopMargin = 0
+BottomMargin = 0
+
+[User]
+# ein Pixel: alle Maße der Geometrie in Pixeln (1 px = 0,2 mm, US 0,008 in)
+P: Value = 0.2 mm
+   Value.us = 0.008 in
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Character]
+Row  Color = #404040; Size = 7 pt; Style = 0
+
+[Paragraph]
+Row  HorzAlign = 1; SpBefore = 0 pt; SpAfter = 0 pt

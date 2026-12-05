@@ -1,0 +1,216 @@
+# Erzeugt von stencils/make_wireframe.py (JD39) -- nicht von Hand ändern.
+# Formularfeld 240 x 64 px: Bezeichnung (Teil Label) über dem Feld (40 px); Zustand und Platzhalter wie
+# beim Textfeld.  Visio: „Formulareingabe“ (SH-234, SH-240).
+master: Form field
+name.de: Formulareingabe
+name.en: Form field
+name.es: Campo de formulario
+name.it: Campo modulo
+name.fr: Champ de formulaire
+prompt.de: Formularfeld mit Bezeichnung darüber. Die Bezeichnung ändern Sie mit einem zweiten Klick.
+prompt.en: A form field with its label above. Click twice to change the label.
+prompt.es: Campo de formulario con su etiqueta encima. Haga clic dos veces para cambiar la etiqueta.
+prompt.it: Campo modulo con l'etichetta sopra. Fai clic due volte per cambiare l'etichetta.
+prompt.fr: Champ de formulaire avec son libellé au-dessus. Cliquez deux fois pour modifier le libellé.
+keywords.de: Formular, Formularfeld, Eingabe, Bezeichnung, Feld
+keywords.en: form, form field, input, label, field
+keywords.es: formulario, campo, entrada, etiqueta
+keywords.it: modulo, campo, input, etichetta
+keywords.fr: formulaire, champ, saisie, libellé
+text.de: Text eingeben
+text.en: Enter text
+text.es: Escriba texto
+text.it: Inserisci testo
+text.fr: Saisir du texte
+
+[Shape]
+Width = 48 mm
+Width.us = 1.92 in
+Height = 12.8 mm
+Height.us = 0.512 in
+LineColor = #595959
+LinePattern = 1
+FillForegnd = IF(User.F=2,RGB(242,242,242),RGB(255,255,255))
+FillBkgnd = IF(User.F=2,RGB(242,242,242),RGB(255,255,255))
+FillPattern = 1
+ShdwPattern = 0
+Rounding = 0
+LineCap = 0
+LockThemeColors = 1
+LockThemeEffects = 1
+LineWeight = IF(User.F=1,1.5 pt,0.75 pt)
+DisplayMode = 1
+TxtPinX = User.P*10
+TxtPinY = (Height-User.P*24)*0.5
+TxtWidth = Width-User.P*20
+TxtHeight = Height-User.P*24
+TxtLocPinX = 0
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = 0 deg
+VerticalAlign = 1
+LeftMargin = 0
+RightMargin = 0
+TopMargin = 0
+BottomMargin = 0
+
+[User]
+# ein Pixel: alle Maße der Geometrie in Pixeln (1 px = 0,2 mm, US 0,008 in)
+P:                  Value = 0.2 mm
+                    Value.us = 0.008 in
+# 0 normal, 1 Fokus, 2 deaktiviert
+F:                  Value = MAX(0,LOOKUP(Prop.Field,Prop.Field.Format))
+msvShapeCategories: Value = "Wireframe;Control"
+
+[Property]
+Field:  Type = 1
+       Label.de = "Zustand"
+       Label.en = "State"
+       Label.es = "Estado"
+       Label.it = "Stato"
+       Label.fr = "État"
+       Prompt.de = "Normal, mit Fokus oder deaktiviert"
+       Prompt.en = "Normal, focused or disabled"
+       Prompt.es = "Normal, con foco o desactivado"
+       Prompt.it = "Normale, con focus o disattivato"
+       Prompt.fr = "Normal, avec focus ou désactivé"
+       Format.de = "Normal;Fokus;Deaktiviert"
+       Format.en = "Normal;Focus;Disabled"
+       Format.es = "Normal;Foco;Desactivado"
+       Format.it = "Normale;Focus;Disattivato"
+       Format.fr = "Normal;Focus;Désactivé"
+       Value = INDEX(0,Prop.Field.Format)
+Placeholder:  Type = 3; Value = TRUE
+             Label.de = "Platzhalter"
+             Label.en = "Placeholder"
+             Label.es = "Marcador de posición"
+             Label.it = "Segnaposto"
+             Label.fr = "Espace réservé"
+             Prompt.de = "Grauer Platzhaltertext statt einer Eingabe"
+             Prompt.en = "Grey placeholder text instead of an entry"
+             Prompt.es = "Texto gris en lugar de una entrada"
+             Prompt.it = "Testo grigio al posto di un valore"
+             Prompt.fr = "Texte gris au lieu d'une saisie"
+
+[Actions]
+Field:  Action = 0
+        Menu.de = "Zustand"
+        Menu.en = "State"
+        Menu.es = "Estado"
+        Menu.it = "Stato"
+        Menu.fr = "État"
+Field0:  Action = SETF(GETREF(Prop.Field),"INDEX(0,Prop.Field.Format)")
+         Checked = User.F=0; FlyoutChild = TRUE
+         Menu.de = "Normal"
+         Menu.en = "Normal"
+         Menu.es = "Normal"
+         Menu.it = "Normale"
+         Menu.fr = "Normal"
+Field1:  Action = SETF(GETREF(Prop.Field),"INDEX(1,Prop.Field.Format)")
+         Checked = User.F=1; FlyoutChild = TRUE
+         Menu.de = "Fokus"
+         Menu.en = "Focus"
+         Menu.es = "Foco"
+         Menu.it = "Focus"
+         Menu.fr = "Focus"
+Field2:  Action = SETF(GETREF(Prop.Field),"INDEX(2,Prop.Field.Format)")
+         Checked = User.F=2; FlyoutChild = TRUE
+         Menu.de = "Deaktiviert"
+         Menu.en = "Disabled"
+         Menu.es = "Desactivado"
+         Menu.it = "Disattivato"
+         Menu.fr = "Désactivé"
+Placeholder:  Action = SETF(GETREF(Prop.Placeholder),NOT(Prop.Placeholder))
+              Checked = Prop.Placeholder
+              BeginGroup = TRUE
+              Menu.de = "Platzhalter"
+              Menu.en = "Placeholder"
+              Menu.es = "Marcador de posición"
+              Menu.it = "Segnaposto"
+              Menu.fr = "Espace réservé"
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = (Height-User.P*24)*0.5; DirX = -1; DirY = 0
+Row  X = 0; Y = (Height-User.P*24)*0.5; DirX = 1; DirY = 0
+
+[Character]
+Row  Color = IF(OR(Prop.Placeholder,User.F=2),RGB(166,166,166),RGB(64,64,64)); Size = 8 pt; Style = 0
+
+[Paragraph]
+Row  HorzAlign = 0; SpBefore = 0 pt; SpAfter = 0 pt
+
+[Geometry]
+NoLine = TRUE
+MoveTo  X = 0; Y = 0
+ArcTo  X = Width; Y = 0; A = MIN(User.P*1.3,(Width)*0.025)
+ArcTo  X = Width; Y = Height-User.P*24; A = -MIN(User.P*0.9,(Height-User.P*24)*0.05)
+ArcTo  X = 0; Y = Height-User.P*24; A = MIN(User.P*1.3,(Width)*0.025)
+ArcTo  X = 0; Y = 0; A = -MIN(User.P*0.9,(Height-User.P*24)*0.05)
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = -MIN(User.P*2.5,(Width)*0.08)*0.9; Y = 0
+ArcTo  X = Width+MIN(User.P*2.5,(Width)*0.08)*0.3; Y = 0; A = MIN(User.P*1.3,(Width)*0.025)
+MoveTo  X = Width; Y = -(MIN(User.P*2.5,(Height-User.P*24)*0.12)*0.2)
+ArcTo  X = Width; Y = Height-User.P*24+MIN(User.P*2.5,(Height-User.P*24)*0.12)*1; A = -MIN(User.P*0.9,(Height-User.P*24)*0.05)
+MoveTo  X = Width+MIN(User.P*2.5,(Width)*0.08)*0.7; Y = Height-User.P*24
+ArcTo  X = -MIN(User.P*2.5,(Width)*0.08)*0.1; Y = Height-User.P*24; A = MIN(User.P*1.3,(Width)*0.025)
+MoveTo  X = 0; Y = Height-User.P*24+MIN(User.P*2.5,(Height-User.P*24)*0.12)*0.1
+ArcTo  X = 0; Y = -(MIN(User.P*2.5,(Height-User.P*24)*0.12)*0.8); A = -MIN(User.P*0.9,(Height-User.P*24)*0.05)
+
+[Part Label]
+text.de: Bezeichnung
+text.en: Label
+text.es: Etiqueta
+text.it: Etichetta
+text.fr: Libellé
+
+[Shape]
+PinX = GUARD(Sheet.1!Width*0.5)
+PinY = GUARD(Sheet.1!Height-Sheet.1!User.P*10)
+Width = GUARD(Sheet.1!Width)
+Height = GUARD(Sheet.1!User.P*20)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+LineColor = #595959
+LineWeight = 0.75 pt
+LinePattern = 0
+FillForegnd = #FFFFFF
+FillBkgnd = #FFFFFF
+FillPattern = 0
+ShdwPattern = 0
+Rounding = 0
+LineCap = 0
+LockThemeColors = 1
+LockThemeEffects = 1
+TxtPinX = 0
+TxtPinY = Height*0.5
+TxtWidth = Width
+TxtHeight = Height
+TxtLocPinX = 0
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = 0 deg
+VerticalAlign = 1
+LeftMargin = 0
+RightMargin = 0
+TopMargin = 0
+BottomMargin = 0
+
+[User]
+# ein Pixel (vom Master)
+P: Value = Sheet.1!User.P
+
+[Character]
+Row  Color = #404040; Size = 8 pt; Style = 1
+
+[Paragraph]
+Row  HorzAlign = 0; SpBefore = 0 pt; SpAfter = 0 pt
+
+[Geometry]
+NoFill = TRUE
+NoLine = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0

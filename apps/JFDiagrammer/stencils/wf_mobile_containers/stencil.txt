@@ -1,0 +1,12 @@
+# Erzeugt von stencils/make_wireframe.py (JD39) -- nicht von Hand ändern.
+# SH-230 Mobile Karten und Container
+stencil: Wireframe mobile cards and containers
+file: wf_mobile_containers
+name.de: Mobile Karten und Container
+name.en: Mobile cards and containers
+name.es: Tarjetas y contenedores móviles
+name.it: Schede e contenitori mobili
+name.fr: Cartes et conteneurs mobiles
+category: software
+masters: mobile_screen, container, list_item_icon, card_image_text
+quick: 2

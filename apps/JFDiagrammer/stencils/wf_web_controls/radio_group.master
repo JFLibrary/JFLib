@@ -1,0 +1,654 @@
+# Erzeugt von stencils/make_wireframe.py (JD39) -- nicht von Hand ändern.
+# Optionsfeldgruppe: 2 bis 8 Optionen untereinander (je 160 x 28 px), eine gewählt (Kreis mit Punkt).
+# Anzahl und Wahl über Shape-Daten und Kontextmenü.  Visio: „Optionsfeldgruppe“ (SH-233, SH-239).
+master: Option button group
+name.de: Optionsfeldgruppe
+name.en: Option button group
+name.es: Grupo de botones de opción
+name.it: Gruppo di pulsanti di opzione
+name.fr: Groupe de cases d'option
+prompt.de: Optionsfelder untereinander, eines gewählt. Anzahl und Wahl stehen in den Shape-Daten und im Kontextmenü.
+prompt.en: Option buttons in a column, one of them chosen. Count and choice are in the shape data and the shortcut menu.
+prompt.es: Botones de opción en columna, uno elegido. Número y elección en los datos de forma y el menú contextual.
+prompt.it: Pulsanti di opzione in colonna, uno scelto. Numero e scelta nei dati forma e nel menu di scelta rapida.
+prompt.fr: Cases d'option en colonne, une choisie. Nombre et choix dans les données de forme et le menu contextuel.
+keywords.de: Optionsfeld, Radiobutton, Auswahl, Option, Gruppe
+keywords.en: option button, radio button, choice, option, group
+keywords.es: botón de opción, radio, elección, grupo
+keywords.it: pulsante di opzione, radio, scelta, gruppo
+keywords.fr: case d'option, bouton radio, choix, groupe
+
+[Shape]
+Width = 32 mm
+Width.us = 1.28 in
+LineColor = #595959
+LineWeight = 0.75 pt
+LinePattern = 0
+FillForegnd = #FFFFFF
+FillBkgnd = #FFFFFF
+FillPattern = 0
+ShdwPattern = 0
+Rounding = 0
+LineCap = 0
+LockThemeColors = 1
+LockThemeEffects = 1
+Height = SETATREF(User.IS,SETATREFEVAL((SETATREFEXPR()-User.E)/User.N))*User.N+User.E
+DisplayMode = 1
+LocPinY = Height
+PinY = 16.8 mm
+PinY.us = 0.672 in
+
+[User]
+# ein Pixel: alle Maße der Geometrie in Pixeln (1 px = 0,2 mm, US 0,008 in)
+P:                  Value = 0.2 mm
+                    Value.us = 0.008 in
+# die Zahl der Elemente (2 bis 8, Shape-Daten)
+N:                  Value = MIN(MAX(ROUND(Prop.Count,0),2),8)
+# das aktive Element
+A:                  Value = MIN(MAX(ROUND(Prop.Active,0),1),User.N)
+# die Größe eines Elements; Strecken ändert sie (SETATREF)
+IS:                 Value = 5.6 mm
+                    Value.us = 0.224 in
+# fester Rand vor den Elementen
+E0:                 Value = 0
+# feste Ränder zusammen
+E:                  Value = 0
+# die gezeichnete Größe eines Elements
+S1:                 Value = (Height-User.E)/User.N
+msvShapeCategories: Value = "Wireframe;Control"
+
+[Property]
+Count:  Type = 2; Format = "0"; Value = 3
+       Label.de = "Anzahl"
+       Label.en = "Count"
+       Label.es = "Número"
+       Label.it = "Numero"
+       Label.fr = "Nombre"
+       Prompt.de = "Zahl der Elemente (2 bis 8)"
+       Prompt.en = "Number of items (2 to 8)"
+       Prompt.es = "Número de elementos (de 2 a 8)"
+       Prompt.it = "Numero di elementi (da 2 a 8)"
+       Prompt.fr = "Nombre d'éléments (2 à 8)"
+Active:  Type = 2; Format = "0"; Value = 1
+        Label.de = "Aktiv"
+        Label.en = "Active"
+        Label.es = "Activo"
+        Label.it = "Attivo"
+        Label.fr = "Actif"
+        Prompt.de = "Nummer der gewählten Option"
+        Prompt.en = "Number of the chosen option"
+        Prompt.es = "Número de la opción elegida"
+        Prompt.it = "Numero dell'opzione scelta"
+        Prompt.fr = "Numéro de l'option choisie"
+
+[Actions]
+Active:  Action = 0
+         Menu.de = "Gewählte Option"
+         Menu.en = "Chosen option"
+         Menu.es = "Opción elegida"
+         Menu.it = "Opzione scelta"
+         Menu.fr = "Option choisie"
+Active1:  Action = SETF(GETREF(Prop.Active),1)
+          Checked = User.A=1; FlyoutChild = TRUE
+          Disabled = User.N<1
+          Menu.de = "1"
+          Menu.en = "1"
+          Menu.es = "1"
+          Menu.it = "1"
+          Menu.fr = "1"
+Active2:  Action = SETF(GETREF(Prop.Active),2)
+          Checked = User.A=2; FlyoutChild = TRUE
+          Disabled = User.N<2
+          Menu.de = "2"
+          Menu.en = "2"
+          Menu.es = "2"
+          Menu.it = "2"
+          Menu.fr = "2"
+Active3:  Action = SETF(GETREF(Prop.Active),3)
+          Checked = User.A=3; FlyoutChild = TRUE
+          Disabled = User.N<3
+          Menu.de = "3"
+          Menu.en = "3"
+          Menu.es = "3"
+          Menu.it = "3"
+          Menu.fr = "3"
+Active4:  Action = SETF(GETREF(Prop.Active),4)
+          Checked = User.A=4; FlyoutChild = TRUE
+          Disabled = User.N<4
+          Menu.de = "4"
+          Menu.en = "4"
+          Menu.es = "4"
+          Menu.it = "4"
+          Menu.fr = "4"
+Active5:  Action = SETF(GETREF(Prop.Active),5)
+          Checked = User.A=5; FlyoutChild = TRUE
+          Disabled = User.N<5
+          Menu.de = "5"
+          Menu.en = "5"
+          Menu.es = "5"
+          Menu.it = "5"
+          Menu.fr = "5"
+Active6:  Action = SETF(GETREF(Prop.Active),6)
+          Checked = User.A=6; FlyoutChild = TRUE
+          Disabled = User.N<6
+          Menu.de = "6"
+          Menu.en = "6"
+          Menu.es = "6"
+          Menu.it = "6"
+          Menu.fr = "6"
+Active7:  Action = SETF(GETREF(Prop.Active),7)
+          Checked = User.A=7; FlyoutChild = TRUE
+          Disabled = User.N<7
+          Menu.de = "7"
+          Menu.en = "7"
+          Menu.es = "7"
+          Menu.it = "7"
+          Menu.fr = "7"
+Active8:  Action = SETF(GETREF(Prop.Active),8)
+          Checked = User.A=8; FlyoutChild = TRUE
+          Disabled = User.N<8
+          Menu.de = "8"
+          Menu.en = "8"
+          Menu.es = "8"
+          Menu.it = "8"
+          Menu.fr = "8"
+
+[Character]
+Row  Color = #404040; Size = 8 pt; Style = 0
+
+[Geometry]
+NoFill = TRUE
+NoLine = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+[Part Item1]
+text.de: Option 1
+text.en: Option 1
+text.es: Opción 1
+text.it: Opzione 1
+text.fr: Option 1
+
+[Shape]
+PinX = GUARD(Sheet.1!Width*0.5)
+PinY = GUARD(Sheet.1!Height-Sheet.1!User.E0-Sheet.1!User.S1*(MIN(1,Sheet.1!User.N)-0.5))
+Width = GUARD(Sheet.1!Width)
+Height = GUARD(Sheet.1!User.S1)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+HideText = Sheet.1!User.N<1
+LineColor = #595959
+LineWeight = 0.75 pt
+LinePattern = 1
+FillForegnd = #595959
+FillBkgnd = #595959
+FillPattern = 1
+ShdwPattern = 0
+Rounding = 0
+LineCap = 0
+LockThemeColors = 1
+LockThemeEffects = 1
+TxtPinX = User.P*24
+TxtPinY = Height*0.5
+TxtWidth = Width-User.P*24
+TxtHeight = Height
+TxtLocPinX = 0
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = 0 deg
+VerticalAlign = 1
+LeftMargin = 0
+RightMargin = 0
+TopMargin = 0
+BottomMargin = 0
+
+[User]
+# ein Pixel (vom Master)
+P: Value = Sheet.1!User.P
+
+[Character]
+Row  Color = #404040; Size = 8 pt; Style = 0
+
+[Paragraph]
+Row  HorzAlign = 0; SpBefore = 0 pt; SpAfter = 0 pt
+
+# der Kreis
+[Geometry]
+NoFill = TRUE
+NoShow = Sheet.1!User.N<1
+Ellipse  X = User.P*8; Y = Height*0.5; A = User.P*8+User.P*8; B = Height*0.5; C = User.P*8; D = Height*0.5+User.P*8
+
+# der Punkt der gewählten Option
+[Geometry]
+NoLine = TRUE
+NoShow = OR(Sheet.1!User.N<1,NOT(Sheet.1!User.A=1))
+Ellipse  X = User.P*8; Y = Height*0.5; A = User.P*8+User.P*4; B = Height*0.5; C = User.P*8; D = Height*0.5+User.P*4
+
+[Part Item2]
+text.de: Option 2
+text.en: Option 2
+text.es: Opción 2
+text.it: Opzione 2
+text.fr: Option 2
+
+[Shape]
+PinX = GUARD(Sheet.1!Width*0.5)
+PinY = GUARD(Sheet.1!Height-Sheet.1!User.E0-Sheet.1!User.S1*(MIN(2,Sheet.1!User.N)-0.5))
+Width = GUARD(Sheet.1!Width)
+Height = GUARD(Sheet.1!User.S1)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+HideText = Sheet.1!User.N<2
+LineColor = #595959
+LineWeight = 0.75 pt
+LinePattern = 1
+FillForegnd = #595959
+FillBkgnd = #595959
+FillPattern = 1
+ShdwPattern = 0
+Rounding = 0
+LineCap = 0
+LockThemeColors = 1
+LockThemeEffects = 1
+TxtPinX = User.P*24
+TxtPinY = Height*0.5
+TxtWidth = Width-User.P*24
+TxtHeight = Height
+TxtLocPinX = 0
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = 0 deg
+VerticalAlign = 1
+LeftMargin = 0
+RightMargin = 0
+TopMargin = 0
+BottomMargin = 0
+
+[User]
+# ein Pixel (vom Master)
+P: Value = Sheet.1!User.P
+
+[Character]
+Row  Color = #404040; Size = 8 pt; Style = 0
+
+[Paragraph]
+Row  HorzAlign = 0; SpBefore = 0 pt; SpAfter = 0 pt
+
+# der Kreis
+[Geometry]
+NoFill = TRUE
+NoShow = Sheet.1!User.N<2
+Ellipse  X = User.P*8; Y = Height*0.5; A = User.P*8+User.P*8; B = Height*0.5; C = User.P*8; D = Height*0.5+User.P*8
+
+# der Punkt der gewählten Option
+[Geometry]
+NoLine = TRUE
+NoShow = OR(Sheet.1!User.N<2,NOT(Sheet.1!User.A=2))
+Ellipse  X = User.P*8; Y = Height*0.5; A = User.P*8+User.P*4; B = Height*0.5; C = User.P*8; D = Height*0.5+User.P*4
+
+[Part Item3]
+text.de: Option 3
+text.en: Option 3
+text.es: Opción 3
+text.it: Opzione 3
+text.fr: Option 3
+
+[Shape]
+PinX = GUARD(Sheet.1!Width*0.5)
+PinY = GUARD(Sheet.1!Height-Sheet.1!User.E0-Sheet.1!User.S1*(MIN(3,Sheet.1!User.N)-0.5))
+Width = GUARD(Sheet.1!Width)
+Height = GUARD(Sheet.1!User.S1)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+HideText = Sheet.1!User.N<3
+LineColor = #595959
+LineWeight = 0.75 pt
+LinePattern = 1
+FillForegnd = #595959
+FillBkgnd = #595959
+FillPattern = 1
+ShdwPattern = 0
+Rounding = 0
+LineCap = 0
+LockThemeColors = 1
+LockThemeEffects = 1
+TxtPinX = User.P*24
+TxtPinY = Height*0.5
+TxtWidth = Width-User.P*24
+TxtHeight = Height
+TxtLocPinX = 0
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = 0 deg
+VerticalAlign = 1
+LeftMargin = 0
+RightMargin = 0
+TopMargin = 0
+BottomMargin = 0
+
+[User]
+# ein Pixel (vom Master)
+P: Value = Sheet.1!User.P
+
+[Character]
+Row  Color = #404040; Size = 8 pt; Style = 0
+
+[Paragraph]
+Row  HorzAlign = 0; SpBefore = 0 pt; SpAfter = 0 pt
+
+# der Kreis
+[Geometry]
+NoFill = TRUE
+NoShow = Sheet.1!User.N<3
+Ellipse  X = User.P*8; Y = Height*0.5; A = User.P*8+User.P*8; B = Height*0.5; C = User.P*8; D = Height*0.5+User.P*8
+
+# der Punkt der gewählten Option
+[Geometry]
+NoLine = TRUE
+NoShow = OR(Sheet.1!User.N<3,NOT(Sheet.1!User.A=3))
+Ellipse  X = User.P*8; Y = Height*0.5; A = User.P*8+User.P*4; B = Height*0.5; C = User.P*8; D = Height*0.5+User.P*4
+
+[Part Item4]
+text.de: Option 4
+text.en: Option 4
+text.es: Opción 4
+text.it: Opzione 4
+text.fr: Option 4
+
+[Shape]
+PinX = GUARD(Sheet.1!Width*0.5)
+PinY = GUARD(Sheet.1!Height-Sheet.1!User.E0-Sheet.1!User.S1*(MIN(4,Sheet.1!User.N)-0.5))
+Width = GUARD(Sheet.1!Width)
+Height = GUARD(Sheet.1!User.S1)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+HideText = Sheet.1!User.N<4
+LineColor = #595959
+LineWeight = 0.75 pt
+LinePattern = 1
+FillForegnd = #595959
+FillBkgnd = #595959
+FillPattern = 1
+ShdwPattern = 0
+Rounding = 0
+LineCap = 0
+LockThemeColors = 1
+LockThemeEffects = 1
+TxtPinX = User.P*24
+TxtPinY = Height*0.5
+TxtWidth = Width-User.P*24
+TxtHeight = Height
+TxtLocPinX = 0
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = 0 deg
+VerticalAlign = 1
+LeftMargin = 0
+RightMargin = 0
+TopMargin = 0
+BottomMargin = 0
+
+[User]
+# ein Pixel (vom Master)
+P: Value = Sheet.1!User.P
+
+[Character]
+Row  Color = #404040; Size = 8 pt; Style = 0
+
+[Paragraph]
+Row  HorzAlign = 0; SpBefore = 0 pt; SpAfter = 0 pt
+
+# der Kreis
+[Geometry]
+NoFill = TRUE
+NoShow = Sheet.1!User.N<4
+Ellipse  X = User.P*8; Y = Height*0.5; A = User.P*8+User.P*8; B = Height*0.5; C = User.P*8; D = Height*0.5+User.P*8
+
+# der Punkt der gewählten Option
+[Geometry]
+NoLine = TRUE
+NoShow = OR(Sheet.1!User.N<4,NOT(Sheet.1!User.A=4))
+Ellipse  X = User.P*8; Y = Height*0.5; A = User.P*8+User.P*4; B = Height*0.5; C = User.P*8; D = Height*0.5+User.P*4
+
+[Part Item5]
+text.de: Option 5
+text.en: Option 5
+text.es: Opción 5
+text.it: Opzione 5
+text.fr: Option 5
+
+[Shape]
+PinX = GUARD(Sheet.1!Width*0.5)
+PinY = GUARD(Sheet.1!Height-Sheet.1!User.E0-Sheet.1!User.S1*(MIN(5,Sheet.1!User.N)-0.5))
+Width = GUARD(Sheet.1!Width)
+Height = GUARD(Sheet.1!User.S1)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+HideText = Sheet.1!User.N<5
+LineColor = #595959
+LineWeight = 0.75 pt
+LinePattern = 1
+FillForegnd = #595959
+FillBkgnd = #595959
+FillPattern = 1
+ShdwPattern = 0
+Rounding = 0
+LineCap = 0
+LockThemeColors = 1
+LockThemeEffects = 1
+TxtPinX = User.P*24
+TxtPinY = Height*0.5
+TxtWidth = Width-User.P*24
+TxtHeight = Height
+TxtLocPinX = 0
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = 0 deg
+VerticalAlign = 1
+LeftMargin = 0
+RightMargin = 0
+TopMargin = 0
+BottomMargin = 0
+
+[User]
+# ein Pixel (vom Master)
+P: Value = Sheet.1!User.P
+
+[Character]
+Row  Color = #404040; Size = 8 pt; Style = 0
+
+[Paragraph]
+Row  HorzAlign = 0; SpBefore = 0 pt; SpAfter = 0 pt
+
+# der Kreis
+[Geometry]
+NoFill = TRUE
+NoShow = Sheet.1!User.N<5
+Ellipse  X = User.P*8; Y = Height*0.5; A = User.P*8+User.P*8; B = Height*0.5; C = User.P*8; D = Height*0.5+User.P*8
+
+# der Punkt der gewählten Option
+[Geometry]
+NoLine = TRUE
+NoShow = OR(Sheet.1!User.N<5,NOT(Sheet.1!User.A=5))
+Ellipse  X = User.P*8; Y = Height*0.5; A = User.P*8+User.P*4; B = Height*0.5; C = User.P*8; D = Height*0.5+User.P*4
+
+[Part Item6]
+text.de: Option 6
+text.en: Option 6
+text.es: Opción 6
+text.it: Opzione 6
+text.fr: Option 6
+
+[Shape]
+PinX = GUARD(Sheet.1!Width*0.5)
+PinY = GUARD(Sheet.1!Height-Sheet.1!User.E0-Sheet.1!User.S1*(MIN(6,Sheet.1!User.N)-0.5))
+Width = GUARD(Sheet.1!Width)
+Height = GUARD(Sheet.1!User.S1)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+HideText = Sheet.1!User.N<6
+LineColor = #595959
+LineWeight = 0.75 pt
+LinePattern = 1
+FillForegnd = #595959
+FillBkgnd = #595959
+FillPattern = 1
+ShdwPattern = 0
+Rounding = 0
+LineCap = 0
+LockThemeColors = 1
+LockThemeEffects = 1
+TxtPinX = User.P*24
+TxtPinY = Height*0.5
+TxtWidth = Width-User.P*24
+TxtHeight = Height
+TxtLocPinX = 0
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = 0 deg
+VerticalAlign = 1
+LeftMargin = 0
+RightMargin = 0
+TopMargin = 0
+BottomMargin = 0
+
+[User]
+# ein Pixel (vom Master)
+P: Value = Sheet.1!User.P
+
+[Character]
+Row  Color = #404040; Size = 8 pt; Style = 0
+
+[Paragraph]
+Row  HorzAlign = 0; SpBefore = 0 pt; SpAfter = 0 pt
+
+# der Kreis
+[Geometry]
+NoFill = TRUE
+NoShow = Sheet.1!User.N<6
+Ellipse  X = User.P*8; Y = Height*0.5; A = User.P*8+User.P*8; B = Height*0.5; C = User.P*8; D = Height*0.5+User.P*8
+
+# der Punkt der gewählten Option
+[Geometry]
+NoLine = TRUE
+NoShow = OR(Sheet.1!User.N<6,NOT(Sheet.1!User.A=6))
+Ellipse  X = User.P*8; Y = Height*0.5; A = User.P*8+User.P*4; B = Height*0.5; C = User.P*8; D = Height*0.5+User.P*4
+
+[Part Item7]
+text.de: Option 7
+text.en: Option 7
+text.es: Opción 7
+text.it: Opzione 7
+text.fr: Option 7
+
+[Shape]
+PinX = GUARD(Sheet.1!Width*0.5)
+PinY = GUARD(Sheet.1!Height-Sheet.1!User.E0-Sheet.1!User.S1*(MIN(7,Sheet.1!User.N)-0.5))
+Width = GUARD(Sheet.1!Width)
+Height = GUARD(Sheet.1!User.S1)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+HideText = Sheet.1!User.N<7
+LineColor = #595959
+LineWeight = 0.75 pt
+LinePattern = 1
+FillForegnd = #595959
+FillBkgnd = #595959
+FillPattern = 1
+ShdwPattern = 0
+Rounding = 0
+LineCap = 0
+LockThemeColors = 1
+LockThemeEffects = 1
+TxtPinX = User.P*24
+TxtPinY = Height*0.5
+TxtWidth = Width-User.P*24
+TxtHeight = Height
+TxtLocPinX = 0
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = 0 deg
+VerticalAlign = 1
+LeftMargin = 0
+RightMargin = 0
+TopMargin = 0
+BottomMargin = 0
+
+[User]
+# ein Pixel (vom Master)
+P: Value = Sheet.1!User.P
+
+[Character]
+Row  Color = #404040; Size = 8 pt; Style = 0
+
+[Paragraph]
+Row  HorzAlign = 0; SpBefore = 0 pt; SpAfter = 0 pt
+
+# der Kreis
+[Geometry]
+NoFill = TRUE
+NoShow = Sheet.1!User.N<7
+Ellipse  X = User.P*8; Y = Height*0.5; A = User.P*8+User.P*8; B = Height*0.5; C = User.P*8; D = Height*0.5+User.P*8
+
+# der Punkt der gewählten Option
+[Geometry]
+NoLine = TRUE
+NoShow = OR(Sheet.1!User.N<7,NOT(Sheet.1!User.A=7))
+Ellipse  X = User.P*8; Y = Height*0.5; A = User.P*8+User.P*4; B = Height*0.5; C = User.P*8; D = Height*0.5+User.P*4
+
+[Part Item8]
+text.de: Option 8
+text.en: Option 8
+text.es: Opción 8
+text.it: Opzione 8
+text.fr: Option 8
+
+[Shape]
+PinX = GUARD(Sheet.1!Width*0.5)
+PinY = GUARD(Sheet.1!Height-Sheet.1!User.E0-Sheet.1!User.S1*(MIN(8,Sheet.1!User.N)-0.5))
+Width = GUARD(Sheet.1!Width)
+Height = GUARD(Sheet.1!User.S1)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+HideText = Sheet.1!User.N<8
+LineColor = #595959
+LineWeight = 0.75 pt
+LinePattern = 1
+FillForegnd = #595959
+FillBkgnd = #595959
+FillPattern = 1
+ShdwPattern = 0
+Rounding = 0
+LineCap = 0
+LockThemeColors = 1
+LockThemeEffects = 1
+TxtPinX = User.P*24
+TxtPinY = Height*0.5
+TxtWidth = Width-User.P*24
+TxtHeight = Height
+TxtLocPinX = 0
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = 0 deg
+VerticalAlign = 1
+LeftMargin = 0
+RightMargin = 0
+TopMargin = 0
+BottomMargin = 0
+
+[User]
+# ein Pixel (vom Master)
+P: Value = Sheet.1!User.P
+
+[Character]
+Row  Color = #404040; Size = 8 pt; Style = 0
+
+[Paragraph]
+Row  HorzAlign = 0; SpBefore = 0 pt; SpAfter = 0 pt
+
+# der Kreis
+[Geometry]
+NoFill = TRUE
+NoShow = Sheet.1!User.N<8
+Ellipse  X = User.P*8; Y = Height*0.5; A = User.P*8+User.P*8; B = Height*0.5; C = User.P*8; D = Height*0.5+User.P*8
+
+# der Punkt der gewählten Option
+[Geometry]
+NoLine = TRUE
+NoShow = OR(Sheet.1!User.N<8,NOT(Sheet.1!User.A=8))
+Ellipse  X = User.P*8; Y = Height*0.5; A = User.P*8+User.P*4; B = Height*0.5; C = User.P*8; D = Height*0.5+User.P*4

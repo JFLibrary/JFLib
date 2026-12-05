@@ -1,0 +1,140 @@
+# Erzeugt von stencils/make_wireframe.py (JD39) -- nicht von Hand ändern.
+# Schaltfläche 120 x 40 px; Darstellung über Shape-Daten und Kontextmenü (Standard, Primär: dunkel mit
+# weißer Schrift, Deaktiviert: blass).  Visio: „Schaltfläche“ (SH-233, SH-239).
+master: Button
+name.de: Schaltfläche
+name.en: Button
+name.es: Botón
+name.it: Pulsante
+name.fr: Bouton
+prompt.de: Schaltfläche für Drahtmodelle. Standard, primär oder deaktiviert wählen Sie im Kontextmenü.
+prompt.en: A button for wireframes. Choose default, primary or disabled from the shortcut menu.
+prompt.es: Botón para esquemas de página. Elija estándar, principal o desactivado en el menú contextual.
+prompt.it: Pulsante per wireframe. Scegli standard, primario o disattivato dal menu di scelta rapida.
+prompt.fr: Bouton pour maquettes fonctionnelles. Choisissez standard, principal ou désactivé dans le menu contextuel.
+keywords.de: Schaltfläche, Knopf, Button, Aktion, klicken
+keywords.en: button, push button, action, click
+keywords.es: botón, acción, hacer clic
+keywords.it: pulsante, bottone, azione, clic
+keywords.fr: bouton, action, cliquer
+text.de: Schaltfläche
+text.en: Button
+text.es: Botón
+text.it: Pulsante
+text.fr: Bouton
+
+[Shape]
+Width = 24 mm
+Width.us = 0.96 in
+Height = 8 mm
+Height.us = 0.32 in
+LineColor = IF(User.S=2,RGB(166,166,166),RGB(89,89,89))
+LineWeight = 0.75 pt
+LinePattern = 1
+FillForegnd = IF(User.S=1,RGB(89,89,89),IF(User.S=2,RGB(242,242,242),RGB(255,255,255)))
+FillBkgnd = IF(User.S=1,RGB(89,89,89),IF(User.S=2,RGB(242,242,242),RGB(255,255,255)))
+FillPattern = 1
+ShdwPattern = 0
+Rounding = 0
+LineCap = 0
+LockThemeColors = 1
+LockThemeEffects = 1
+TxtPinX = Width*0.5
+TxtPinY = Height*0.5
+TxtWidth = Width
+TxtHeight = Height
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = 0 deg
+VerticalAlign = 1
+LeftMargin = User.P*4
+RightMargin = User.P*4
+TopMargin = User.P*4
+BottomMargin = User.P*4
+
+[User]
+# ein Pixel: alle Maße der Geometrie in Pixeln (1 px = 0,2 mm, US 0,008 in)
+P:                  Value = 0.2 mm
+                    Value.us = 0.008 in
+# 0 Standard, 1 Primär, 2 Deaktiviert
+S:                  Value = MAX(0,LOOKUP(Prop.Look,Prop.Look.Format))
+msvShapeCategories: Value = "Wireframe;Control"
+
+[Property]
+Look:  Type = 1
+      Label.de = "Darstellung"
+      Label.en = "Appearance"
+      Label.es = "Apariencia"
+      Label.it = "Aspetto"
+      Label.fr = "Apparence"
+      Prompt.de = "Standard, primär (hervorgehoben) oder deaktiviert"
+      Prompt.en = "Default, primary (emphasised) or disabled"
+      Prompt.es = "Estándar, principal (resaltado) o desactivado"
+      Prompt.it = "Standard, primario (evidenziato) o disattivato"
+      Prompt.fr = "Standard, principal (mis en avant) ou désactivé"
+      Format.de = "Standard;Primär;Deaktiviert"
+      Format.en = "Default;Primary;Disabled"
+      Format.es = "Estándar;Principal;Desactivado"
+      Format.it = "Standard;Primario;Disattivato"
+      Format.fr = "Standard;Principal;Désactivé"
+      Value = INDEX(0,Prop.Look.Format)
+
+[Actions]
+Look:  Action = 0
+       Menu.de = "Darstellung"
+       Menu.en = "Appearance"
+       Menu.es = "Apariencia"
+       Menu.it = "Aspetto"
+       Menu.fr = "Apparence"
+Look0:  Action = SETF(GETREF(Prop.Look),"INDEX(0,Prop.Look.Format)")
+        Checked = User.S=0; FlyoutChild = TRUE
+        Menu.de = "Standard"
+        Menu.en = "Default"
+        Menu.es = "Estándar"
+        Menu.it = "Standard"
+        Menu.fr = "Standard"
+Look1:  Action = SETF(GETREF(Prop.Look),"INDEX(1,Prop.Look.Format)")
+        Checked = User.S=1; FlyoutChild = TRUE
+        Menu.de = "Primär"
+        Menu.en = "Primary"
+        Menu.es = "Principal"
+        Menu.it = "Primario"
+        Menu.fr = "Principal"
+Look2:  Action = SETF(GETREF(Prop.Look),"INDEX(2,Prop.Look.Format)")
+        Checked = User.S=2; FlyoutChild = TRUE
+        Menu.de = "Deaktiviert"
+        Menu.en = "Disabled"
+        Menu.es = "Desactivado"
+        Menu.it = "Disattivato"
+        Menu.fr = "Désactivé"
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Character]
+Row  Color = IF(User.S=1,RGB(255,255,255),IF(User.S=2,RGB(166,166,166),RGB(64,64,64))); Size = 8 pt; Style = IF(User.S=1,1,0)
+
+[Paragraph]
+Row  HorzAlign = 1; SpBefore = 0 pt; SpAfter = 0 pt
+
+[Geometry]
+NoLine = TRUE
+MoveTo  X = 0; Y = 0
+ArcTo  X = Width; Y = 0; A = MIN(User.P*1.3,(Width)*0.025)
+ArcTo  X = Width; Y = Height; A = -MIN(User.P*0.9,(Height)*0.05)
+ArcTo  X = 0; Y = Height; A = MIN(User.P*1.3,(Width)*0.025)
+ArcTo  X = 0; Y = 0; A = -MIN(User.P*0.9,(Height)*0.05)
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = -MIN(User.P*2.5,(Width)*0.08)*0.9; Y = 0
+ArcTo  X = Width+MIN(User.P*2.5,(Width)*0.08)*0.3; Y = 0; A = MIN(User.P*1.3,(Width)*0.025)
+MoveTo  X = Width; Y = -MIN(User.P*2.5,(Height)*0.12)*0.2
+ArcTo  X = Width; Y = Height+MIN(User.P*2.5,(Height)*0.12)*1; A = -MIN(User.P*0.9,(Height)*0.05)
+MoveTo  X = Width+MIN(User.P*2.5,(Width)*0.08)*0.7; Y = Height
+ArcTo  X = -MIN(User.P*2.5,(Width)*0.08)*0.1; Y = Height; A = MIN(User.P*1.3,(Width)*0.025)
+MoveTo  X = 0; Y = Height+MIN(User.P*2.5,(Height)*0.12)*0.1
+ArcTo  X = 0; Y = -MIN(User.P*2.5,(Height)*0.12)*0.8; A = -MIN(User.P*0.9,(Height)*0.05)

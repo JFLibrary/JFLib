@@ -1,0 +1,11 @@
+# Erzeugt von stencils/make_wireframe.py (JD39) -- nicht von Hand ändern.
+# SH-239 Websteuerelemente
+stencil: Wireframe web controls
+file: wf_web_controls
+name.de: Websteuerelemente
+name.en: Web controls
+name.es: Controles web
+name.it: Controlli web
+name.fr: Contrôles web
+category: software
+masters: button, checkbox, radio_group, toggle, slider, combo_box, search_bar

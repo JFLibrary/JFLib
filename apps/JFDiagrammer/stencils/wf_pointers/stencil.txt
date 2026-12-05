@@ -1,0 +1,11 @@
+# Erzeugt von stencils/make_wireframe.py (JD39) -- nicht von Hand ändern.
+# SH-229 Cursor und Gesten
+stencil: Wireframe pointers and gestures
+file: wf_pointers
+name.de: Zeiger und Gesten
+name.en: Pointers and gestures
+name.es: Punteros y gestos
+name.it: Puntatori e gesti
+name.fr: Pointeurs et gestes
+category: software
+masters: pointer_select, pointer_link, tap, swipe_left

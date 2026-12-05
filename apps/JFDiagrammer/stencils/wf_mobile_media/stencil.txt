@@ -1,0 +1,11 @@
+# Erzeugt von stencils/make_wireframe.py (JD39) -- nicht von Hand ändern.
+# SH-231 Mobile Medien
+stencil: Wireframe mobile media
+file: wf_mobile_media
+name.de: Mobile Medien
+name.en: Mobile media
+name.es: Multimedia móvil
+name.it: Contenuti multimediali mobili
+name.fr: Médias mobiles
+category: software
+masters: image, carousel, video_player, mobile_phone

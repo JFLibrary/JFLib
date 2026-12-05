@@ -1,0 +1,160 @@
+# Erzeugt von stencils/make_wireframe.py (JD39) -- nicht von Hand ändern.
+# Karussell 360 x 200 px: Bildplatzhalter, Pfeile links und rechts (Teil Nav), fünf Punkte (Teil Dots).
+# Visio: „Karussell“ (SH-231, SH-238).
+master: Carousel
+name.de: Karussell
+name.en: Carousel
+name.es: Carrusel
+name.it: Carosello
+name.fr: Carrousel
+prompt.de: Ein Bildkarussell mit Pfeilen und Punkten für die Bilder.
+prompt.en: An image carousel with arrows and dots for the images.
+prompt.es: Un carrusel de imágenes con flechas y puntos.
+prompt.it: Un carosello di immagini con frecce e punti.
+prompt.fr: Un carrousel d'images avec flèches et points.
+keywords.de: Karussell, Diashow, Slider, Bilder, Galerie
+keywords.en: carousel, slide show, slider, images, gallery
+keywords.es: carrusel, presentación, imágenes, galería
+keywords.it: carosello, presentazione, immagini, galleria
+keywords.fr: carrousel, diaporama, images, galerie
+
+[Shape]
+Width = 72 mm
+Width.us = 2.88 in
+Height = 40 mm
+Height.us = 1.6 in
+LineColor = #595959
+LineWeight = 0.75 pt
+LinePattern = 1
+FillForegnd = #D9D9D9
+FillBkgnd = #D9D9D9
+FillPattern = 1
+ShdwPattern = 0
+Rounding = 0
+LineCap = 0
+LockThemeColors = 1
+LockThemeEffects = 1
+DisplayMode = 1
+
+[User]
+# ein Pixel: alle Maße der Geometrie in Pixeln (1 px = 0,2 mm, US 0,008 in)
+P:                  Value = 0.2 mm
+                    Value.us = 0.008 in
+msvShapeCategories: Value = "Wireframe;Media"
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Character]
+Row  Color = #404040; Size = 8 pt; Style = 0
+
+[Geometry]
+NoLine = TRUE
+MoveTo  X = 0; Y = 0
+ArcTo  X = Width; Y = 0; A = -MIN(User.P*1.3,(Width)*0.025)
+ArcTo  X = Width; Y = Height; A = MIN(User.P*0.9,(Height)*0.05)
+ArcTo  X = 0; Y = Height; A = -MIN(User.P*1.3,(Width)*0.025)
+ArcTo  X = 0; Y = 0; A = MIN(User.P*0.9,(Height)*0.05)
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = -MIN(User.P*2.5,(Width)*0.08)*0.3; Y = 0
+ArcTo  X = Width+MIN(User.P*2.5,(Width)*0.08)*1; Y = 0; A = -MIN(User.P*1.3,(Width)*0.025)
+MoveTo  X = Width; Y = -MIN(User.P*2.5,(Height)*0.12)*0.8
+ArcTo  X = Width; Y = Height+MIN(User.P*2.5,(Height)*0.12)*0.1; A = MIN(User.P*0.9,(Height)*0.05)
+MoveTo  X = Width+MIN(User.P*2.5,(Width)*0.08)*0.1; Y = Height
+ArcTo  X = -MIN(User.P*2.5,(Width)*0.08)*0.9; Y = Height; A = -MIN(User.P*1.3,(Width)*0.025)
+MoveTo  X = 0; Y = Height+MIN(User.P*2.5,(Height)*0.12)*1
+ArcTo  X = 0; Y = -MIN(User.P*2.5,(Height)*0.12)*0.2; A = MIN(User.P*0.9,(Height)*0.05)
+
+# das Kreuz des Platzhalters
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = 0
+ArcTo  X = Width; Y = Height; A = MIN(User.P*0.6,SQRT((Width)^2+(Height)^2)*0.02)
+MoveTo  X = 0; Y = Height
+ArcTo  X = Width; Y = 0; A = -MIN(User.P*0.6,SQRT((Width)^2+(-Height)^2)*0.02)
+
+[Part Nav]
+
+[Shape]
+LineColor = #595959
+LineWeight = 0.75 pt
+LinePattern = 1
+FillForegnd = #FFFFFF
+FillBkgnd = #FFFFFF
+FillPattern = 1
+ShdwPattern = 0
+Rounding = 0
+LineCap = 0
+LockThemeColors = 1
+LockThemeEffects = 1
+
+[User]
+# ein Pixel (vom Master)
+P: Value = Sheet.1!User.P
+
+[Character]
+Row  Color = #404040; Size = 8 pt; Style = 0
+
+[Geometry]
+Ellipse  X = User.P*24; Y = Height*0.5; A = User.P*24+User.P*14; B = Height*0.5; C = User.P*24; D = Height*0.5+User.P*14
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = User.P*24+User.P*1.5+(User.P*5)*0.5; Y = Height*0.5+User.P*5
+LineTo  X = User.P*24+User.P*1.5-(User.P*5)*0.5; Y = Height*0.5
+LineTo  X = User.P*24+User.P*1.5+(User.P*5)*0.5; Y = Height*0.5-User.P*5
+
+[Geometry]
+Ellipse  X = Width-User.P*24; Y = Height*0.5; A = Width-User.P*24+User.P*14; B = Height*0.5; C = Width-User.P*24; D = Height*0.5+User.P*14
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width-User.P*24-User.P*1.5-(User.P*5)*0.5; Y = Height*0.5+User.P*5
+LineTo  X = Width-User.P*24-User.P*1.5+(User.P*5)*0.5; Y = Height*0.5
+LineTo  X = Width-User.P*24-User.P*1.5-(User.P*5)*0.5; Y = Height*0.5-User.P*5
+
+[Part Dots]
+
+[Shape]
+LineColor = #595959
+LineWeight = 0.75 pt
+LinePattern = 1
+FillForegnd = #595959
+FillBkgnd = #595959
+FillPattern = 1
+ShdwPattern = 0
+Rounding = 0
+LineCap = 0
+LockThemeColors = 1
+LockThemeEffects = 1
+
+[User]
+# ein Pixel (vom Master)
+P: Value = Sheet.1!User.P
+
+[Character]
+Row  Color = #404040; Size = 8 pt; Style = 0
+
+[Geometry]
+Ellipse  X = Width*0.5-User.P*28; Y = User.P*14; A = Width*0.5-User.P*28+User.P*4; B = User.P*14; C = Width*0.5-User.P*28; D = User.P*14+User.P*4
+
+[Geometry]
+NoFill = TRUE
+Ellipse  X = Width*0.5-User.P*14; Y = User.P*14; A = Width*0.5-User.P*14+User.P*4; B = User.P*14; C = Width*0.5-User.P*14; D = User.P*14+User.P*4
+
+[Geometry]
+NoFill = TRUE
+Ellipse  X = Width*0.5; Y = User.P*14; A = Width*0.5+User.P*4; B = User.P*14; C = Width*0.5; D = User.P*14+User.P*4
+
+[Geometry]
+NoFill = TRUE
+Ellipse  X = Width*0.5+User.P*14; Y = User.P*14; A = Width*0.5+User.P*14+User.P*4; B = User.P*14; C = Width*0.5+User.P*14; D = User.P*14+User.P*4
+
+[Geometry]
+NoFill = TRUE
+Ellipse  X = Width*0.5+User.P*28; Y = User.P*14; A = Width*0.5+User.P*28+User.P*4; B = User.P*14; C = Width*0.5+User.P*28; D = User.P*14+User.P*4

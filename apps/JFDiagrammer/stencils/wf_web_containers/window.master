@@ -1,0 +1,157 @@
+# Erzeugt von stencils/make_wireframe.py (JD39) -- nicht von Hand ändern.
+# Fenster 480 x 320 px: Titelleiste 32 px (Text = Titel, links), Minimieren, Maximieren, Schließen (Teil Ink).
+# Ein Container, der mitwächst.  Visio: „Fenster“ (SH-237).
+master: Wireframe window
+name.de: Fenster
+name.en: Window
+name.es: Ventana
+name.it: Finestra
+name.fr: Fenêtre
+prompt.de: Ein Fenster mit Titelleiste; was Sie darin ablegen, gehört dazu, und es wächst mit.
+prompt.en: A window with a title bar; what you drop into it belongs to it, and it grows with it.
+prompt.es: Una ventana con barra de título; lo que coloque dentro le pertenece y crece con ello.
+prompt.it: Una finestra con barra del titolo; ciò che vi rilasci ne fa parte e cresce con esso.
+prompt.fr: Une fenêtre avec barre de titre ; ce que vous y déposez lui appartient, et elle s'agrandit avec.
+keywords.de: Fenster, Titelleiste, Anwendung, Rahmen
+keywords.en: window, title bar, application, frame
+keywords.es: ventana, barra de título, aplicación
+keywords.it: finestra, barra del titolo, applicazione
+keywords.fr: fenêtre, barre de titre, application
+text.de: Fenstertitel
+text.en: Window title
+text.es: Título de la ventana
+text.it: Titolo finestra
+text.fr: Titre de la fenêtre
+
+[Shape]
+Width = 96 mm
+Width.us = 3.84 in
+Height = 64 mm
+Height.us = 2.56 in
+LineColor = #595959
+LineWeight = 0.75 pt
+LinePattern = 1
+FillForegnd = #FFFFFF
+FillBkgnd = #FFFFFF
+FillPattern = 1
+ShdwPattern = 0
+Rounding = 0
+LineCap = 0
+LockThemeColors = 1
+LockThemeEffects = 1
+DisplayMode = 1
+ObjType = 4
+TxtPinX = User.P*12
+TxtPinY = Height-User.P*16
+TxtWidth = Width-User.P*110
+TxtHeight = User.P*32
+TxtLocPinX = 0
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = 0 deg
+VerticalAlign = 1
+LeftMargin = 0
+RightMargin = 0
+TopMargin = 0
+BottomMargin = 0
+
+[User]
+# ein Pixel: alle Maße der Geometrie in Pixeln (1 px = 0,2 mm, US 0,008 in)
+P:                                Value = 0.2 mm
+                                  Value.us = 0.008 in
+msvStructureType:                 Value = "Container"
+msvShapeCategories:               Value = "Wireframe;Container"
+msvSDContainerMargin:             Value = User.P*8
+msvSDContainerResize:             Value = 1
+msvSDContainerLocked:             Value = FALSE
+msvSDContainerNoHighlight:        Value = FALSE
+msvSDContainerNoRibbon:           Value = FALSE
+msvSDContainerStyle:              Value = 1
+msvSDContainerStyleCount:         Value = 1
+msvSDHeadingStyle:                Value = 1
+msvSDHeadingStyleCount:           Value = 1
+msvSDContainerRequiredCategories: Value = ""
+msvSDContainerExcludedCategories: Value = "DoNotContain"
+JFD_HeadingEdge:                  Value = "Top"
+JFD_HeadingSize:                  Value = User.P*32
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Character]
+Row  Color = #404040; Size = 8 pt; Style = 1
+
+[Paragraph]
+Row  HorzAlign = 0; SpBefore = 0 pt; SpAfter = 0 pt
+
+[Geometry]
+NoLine = TRUE
+MoveTo  X = 0; Y = 0
+ArcTo  X = Width; Y = 0; A = -MIN(User.P*1.3,(Width)*0.025)
+ArcTo  X = Width; Y = Height; A = -MIN(User.P*0.9,(Height)*0.05)
+ArcTo  X = 0; Y = Height; A = MIN(User.P*1.3,(Width)*0.025)
+ArcTo  X = 0; Y = 0; A = MIN(User.P*0.9,(Height)*0.05)
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = -MIN(User.P*2.5,(Width)*0.08)*1; Y = 0
+ArcTo  X = Width+MIN(User.P*2.5,(Width)*0.08)*0.1; Y = 0; A = -MIN(User.P*1.3,(Width)*0.025)
+MoveTo  X = Width; Y = -MIN(User.P*2.5,(Height)*0.12)*0.2
+ArcTo  X = Width; Y = Height+MIN(User.P*2.5,(Height)*0.12)*0.7; A = -MIN(User.P*0.9,(Height)*0.05)
+MoveTo  X = Width+MIN(User.P*2.5,(Width)*0.08)*0.3; Y = Height
+ArcTo  X = -MIN(User.P*2.5,(Width)*0.08)*1; Y = Height; A = MIN(User.P*1.3,(Width)*0.025)
+MoveTo  X = 0; Y = Height+MIN(User.P*2.5,(Height)*0.12)*0.9
+ArcTo  X = 0; Y = -MIN(User.P*2.5,(Height)*0.12)*0.1; A = MIN(User.P*0.9,(Height)*0.05)
+
+# unter der Titelleiste
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = Height-User.P*32
+ArcTo  X = Width; Y = Height-User.P*32; A = MIN(User.P*0.8,SQRT((Width)^2+(Height-User.P*32-(Height-User.P*32))^2)*0.02)
+
+[Part Ink]
+
+[Shape]
+LineColor = #595959
+LineWeight = 1 pt
+LinePattern = 1
+FillForegnd = #FFFFFF
+FillBkgnd = #FFFFFF
+FillPattern = 0
+ShdwPattern = 0
+Rounding = 0
+LineCap = 0
+LockThemeColors = 1
+LockThemeEffects = 1
+
+[User]
+# ein Pixel (vom Master)
+P: Value = Sheet.1!User.P
+
+[Character]
+Row  Color = #404040; Size = 8 pt; Style = 0
+
+# minimieren
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width-User.P*90; Y = Height-User.P*16-User.P*4
+ArcTo  X = Width-User.P*78; Y = Height-User.P*16-User.P*4; A = MIN(User.P*0.6,SQRT((Width-User.P*78-(Width-User.P*90))^2+(Height-User.P*16-User.P*4-(Height-User.P*16-User.P*4))^2)*0.02)
+
+# maximieren
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width-User.P*62; Y = Height-User.P*16-User.P*5
+LineTo  X = Width-User.P*52; Y = Height-User.P*16-User.P*5
+LineTo  X = Width-User.P*52; Y = Height-User.P*16+User.P*5
+LineTo  X = Width-User.P*62; Y = Height-User.P*16+User.P*5
+LineTo  X = Width-User.P*62; Y = Height-User.P*16-User.P*5
+
+# schließen
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width-User.P*26; Y = Height-User.P*16-User.P*5
+ArcTo  X = Width-User.P*16; Y = Height-User.P*16+User.P*5; A = MIN(User.P*0.6,SQRT((Width-User.P*16-(Width-User.P*26))^2+(Height-User.P*16+User.P*5-(Height-User.P*16-User.P*5))^2)*0.02)
+MoveTo  X = Width-User.P*26; Y = Height-User.P*16+User.P*5
+ArcTo  X = Width-User.P*16; Y = Height-User.P*16-User.P*5; A = -MIN(User.P*0.6,SQRT((Width-User.P*16-(Width-User.P*26))^2+(Height-User.P*16-User.P*5-(Height-User.P*16+User.P*5))^2)*0.02)

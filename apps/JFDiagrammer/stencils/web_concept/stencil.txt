@@ -1,0 +1,12 @@
+# Erzeugt von stencils/make_wireframe.py (JD39) -- nicht von Hand ändern.
+# SH-261 Konzeptionelle Website-Shapes
+stencil: Conceptual web site
+file: web_concept
+name.de: Konzeptionelle Website
+name.en: Conceptual web site
+name.es: Sitio web conceptual
+name.it: Sito web concettuale
+name.fr: Site web conceptuel
+category: software
+masters: home_page, web_page, page_group, form_page, flow_one_way, flow_two_way
+quick: 4

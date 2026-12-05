@@ -1,0 +1,11 @@
+# Erzeugt von stencils/make_wireframe.py (JD39) -- nicht von Hand ändern.
+# SH-228 Allgemeine Symbole (Drahtmodell)
+stencil: Wireframe UI icons
+file: wf_icons
+name.de: UI-Symbole
+name.en: UI icons
+name.es: Iconos de interfaz
+name.it: Icone di interfaccia
+name.fr: Icônes d'interface
+category: software
+masters: back, search, configure, user, shopping_cart, share, home, email
