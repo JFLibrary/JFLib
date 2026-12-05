@@ -15,8 +15,8 @@ use crate::tab;
 /// the largest profile, encoded or unpredicted: 16 MiB, beyond every profile in use (the largest,
 /// device links and printer profiles with big tables, take a few MB). With libjxl's 256 MiB, 229
 /// bytes whose histogram codes each profile byte in no bits made the header allocate 256 MiB and
-/// decode for seconds (U25)
-const ICC_MAXSIZE: u64 = 1 << 24;
+/// decode for seconds (U25). img_jxl_enc refuses to write a profile past it (enew.rs).
+pub const ICC_MAXSIZE: u64 = 1 << 24;
 
 /// jx_icc: read the encoded profile and unpredict it into jx.icc
 pub fn jx_icc(jx: &mut Jx, br: &mut Jb) -> i32 {

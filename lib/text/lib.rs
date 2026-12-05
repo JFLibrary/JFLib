@@ -128,6 +128,17 @@ pub struct Text {
     rec: Option<record::GlyphRec>,
 }
 
+/// 24.8 fixed point to whole pixels, rounded up (in i64: a width saturated at i32::MAX, a line
+/// whose kerning ran past the end of i32, would overflow the + 255; U25 review)
+pub(crate) fn px_up(fx: i32) -> i32 {
+    ((i64::from(fx) + 255) >> 8) as i32
+}
+
+/// 24.8 fixed point to whole pixels, rounded to the nearest (in i64, as px_up)
+pub(crate) fn px_round(fx: i32) -> i32 {
+    ((i64::from(fx) + 128) >> 8) as i32
+}
+
 pub(crate) fn utf8_put(out: &mut Vec<u8>, cp: u32) {
     if cp < 0x80 {
         out.push(cp as u8);
@@ -232,11 +243,11 @@ impl Text {
 
     /// text_width: px, rounded up
     pub fn width(&mut self, s: &str) -> i32 {
-        (self.measure(s) + 255) >> 8
+        px_up(self.measure(s))
     }
 
     pub fn width_n(&mut self, s: &[u8], len: usize) -> i32 {
-        (self.measure_n(s, len) + 255) >> 8
+        px_up(self.measure_n(s, len))
     }
 
     /// text_draw(x, y = baseline, s) -> width px
@@ -253,7 +264,7 @@ impl Text {
         let pen = x.wrapping_add(dc.ox) << 8;
         self.run_y = y.wrapping_add(dc.oy);
         let w = self.run(s, pen, len, Some((dc, sf)), None);
-        (w + 255) >> 8
+        px_up(w)
     }
 
     // text_run: pen positions with kerning; draws when a target is given.  Stops at NUL,
@@ -448,7 +459,7 @@ impl Text {
     /// text_caret_x(s, index) -> x px (rounded) of the caret before byte index
     pub fn caret_x(&mut self, s: &[u8], index: usize) -> i32 {
         if self.shape_line(s,None) { return self.shaped_caret(index); }
-        (self.measure_n(s, index) + 128) >> 8
+        px_round(self.measure_n(s, index))
     }
 
     /// text_hit(s, len, x) -> byte index whose caret position is closest to x (len None:

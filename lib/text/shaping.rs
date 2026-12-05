@@ -138,7 +138,7 @@ impl Text {
             return alloc::vec![(a.min(b),a.max(b))];
         }
         let mut spans:Vec<_>=self.shaping.line.segments.iter().filter(|s|s.0<end && s.1>start)
-            .map(|s|((s.2+128)>>8,(s.3+128)>>8)).collect();
+            .map(|s|(crate::px_round(s.2),crate::px_round(s.3))).collect();
         spans.sort_unstable();
         let mut merged:Vec<(i32,i32)>=Vec::new();
         for (a,b) in spans {

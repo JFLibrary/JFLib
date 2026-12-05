@@ -92,6 +92,7 @@ pub fn run() -> i32 {
     let _quiet = fuzzkit::quiet();
     let scale = fuzzkit::scale();
     img_svg::register();
+    img_all::use_core_codecs(); // the PNG of image.svg's embedded image (as unit::run)
     let mut seeds: Vec<Vec<u8>> = FIXTURES.iter().map(|f| f.1.to_vec()).collect();
     seeds.push(b"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"20\" height=\"20\"><defs><linearGradient id=\"a\"><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"1\" stop-color=\"#00f8\"/></linearGradient><clipPath id=\"c\"><circle cx=\"10\" cy=\"10\" r=\"8\"/></clipPath></defs><g clip-path=\"url(#c)\" transform=\"rotate(30 10 10)\"><rect width=\"20\" height=\"20\" fill=\"url(#a)\" stroke=\"black\" stroke-dasharray=\"2 1\"/><path d=\"M2 2 C 5 0 15 0 18 2 A 8 4 0 0 1 2 18 Z\" fill-rule=\"evenodd\"/></g><use href=\"#u\" x=\"2\"/><symbol id=\"u\"><ellipse rx=\"3\" ry=\"2\"/></symbol></svg>".to_vec());
     seeds.push(b"<?xml version=\"1.0\"?><!DOCTYPE svg [<!ENTITY w \"40\">]><svg viewBox=\"0 0 &w; &w;\" style=\"fill:green\"><style>.k{opacity:.5;stroke:#123;stroke-width:2em}</style><polyline class=\"k\" points=\"0,0 10,20 20,0\"/><text x=\"2\" y=\"30\" font-size=\"8\">Hallo<tspan dx=\"1\">!</tspan></text></svg>".to_vec());

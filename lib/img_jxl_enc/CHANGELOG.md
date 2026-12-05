@@ -8,6 +8,10 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 
 ## [Unreleased]
 
+### Changed
+
+- The writer refuses an ICC profile past `img_jxl::icc::ICC_MAXSIZE` (16 MiB, the profile or its predicted stream) with `ERR_LIMIT` instead of writing a file the decoder refuses (U25)
+
 ## [0.2.2] - 2026-12-02
 
 No changes in this crate. It was released with the others because all of JFLib's crates move together.

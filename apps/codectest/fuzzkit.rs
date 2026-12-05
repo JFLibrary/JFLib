@@ -158,12 +158,14 @@ pub fn memory() -> (bool, String) {
     }
 }
 
-/// as memory(), for a run in a process whose earlier checks may have been larger: a failure only
-/// when the run itself raised the peak (`before`: peak_mib() at its start) past PEAK_MIB
+/// as memory(), for a run in a process whose earlier checks may have been larger (`before`:
+/// peak_mib() at the run's start): only what the run added to the peak counts against PEAK_MIB
 pub fn memory_since(before: Option<u64>) -> (bool, String) {
     match (before, peak_mib()) {
-        (Some(b), Some(m)) if m > b => (m < PEAK_MIB, format!("peak memory {m} MiB, {b} MiB before the run (at most {PEAK_MIB})")),
-        (Some(b), Some(_)) => (true, format!("peak memory {b} MiB before the run, not raised by it")),
+        (Some(b), Some(m)) => {
+            let grew = m.saturating_sub(b);
+            (grew < PEAK_MIB, format!("peak memory {m} MiB, {b} MiB before the run: {grew} MiB more (at most {PEAK_MIB})"))
+        }
         _ => memory(),
     }
 }
