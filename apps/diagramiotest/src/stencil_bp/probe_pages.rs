@@ -6,9 +6,9 @@ use alloc::string::String;
 use alloc::vec::Vec;
 
 use diagram_core::formula::Engine;
-use diagram_core::{Document, PageRef, ShapeRef, Text, Transaction};
+use diagram_core::{Document, PageRef, ShapeRef, SheetRef, Text, Transaction};
 
-use super::{at, connect, find, label, line, prop_num, run_action};
+use super::{at, connect, find, label, line, prop_num, run_action, MM};
 use crate::H;
 
 pub(crate) struct Ctx<'a, 'b> {
@@ -287,16 +287,267 @@ pub(crate) fn house_of_quality(c: &mut Ctx, p: PageRef) {
 
 // ---------------------------------------------------------------- checks
 
+fn num(doc: &Document, s: ShapeRef, sec: Option<(&str, u32)>, row: Option<&str>, n: &str) -> f64 {
+    let row = row.and_then(|r| crate::stencils::named(doc, r));
+    crate::stencils::cell(doc, SheetRef::Shape(s), sec, row, n).and_then(|c| c.value.num()).unwrap_or(f64::NAN)
+}
+
+fn user(doc: &Document, s: ShapeRef, n: &str) -> f64 {
+    num(doc, s, Some(("User", 0)), Some(n), "Value")
+}
+
+fn single(doc: &Document, s: ShapeRef, n: &str) -> f64 {
+    num(doc, s, None, None, n)
+}
+
+// a section without the cell NoShow is shown
+fn noshow(doc: &Document, s: ShapeRef, ix: u32) -> bool {
+    let v = num(doc, s, Some(("Geometry", ix)), None, "NoShow");
+    v.is_finite() && v != 0.0
+}
+
+fn shown_text(doc: &Document, s: ShapeRef) -> String {
+    diagram_core::field::plain(doc, s)
+}
+
+// a drawing with one instance of `nu` (folder) dropped in language `lang` at (100, 100) mm
+fn one(docs: &[(&'static str, Document)], folder: &str, nu: &str, lang: usize) -> Option<(Document, ShapeRef)> {
+    super::one(find(docs, folder)?, nu, lang)
+}
+
+fn edit(doc: &mut Document, s: ShapeRef, f: impl FnOnce(&mut Transaction, &mut Engine)) {
+    let mut tx = doc.transaction("edit");
+    let mut eng = Engine::new();
+    f(&mut tx, &mut eng);
+    super::recalc(&mut tx, &mut eng, s);
+    let _ = tx.commit();
+}
+
 pub(crate) fn checks(h: &mut H, docs: &[(&'static str, Document)]) {
-    let _ = (h, docs);
+    let de = diagram_core::instance::lang_index("de").unwrap_or(0);
+    let en = diagram_core::instance::lang_index("en").unwrap_or(1);
+    // House of Quality: 8 rows and 7 columns from the shape data; the cells follow the size, the texts
+    // above the counts are hidden, the roof's lattice lies in the roof
+    if let Some((mut doc, s)) = one(docs, "house_of_quality", "House of Quality", de) {
+        edit(&mut doc, s, |tx, eng| {
+            prop_num(tx, eng, s, "Rows", 8.0);
+            prop_num(tx, eng, s, "Columns", 7.0);
+        });
+        let parts = crate::stencil_business::children(&doc, s);
+        let hidden = |k: usize| parts.get(k).is_some_and(|&p| single(&doc, p, "HideText") != 0.0);
+        let (w, hh) = (single(&doc, s, "Width") / MM, single(&doc, s, "Height") / MM);
+        let (n, m, c, r) = (user(&doc, s, "N"), user(&doc, s, "M"), user(&doc, s, "C") / MM, user(&doc, s, "R") / MM);
+        // R1..R10 are parts 2..11, C1..C10 parts 23..32
+        let ok = n == 8.0 && m == 7.0 && (c - (w - 50.0) / 7.0).abs() < 1e-6
+            && (r - (hh - 16.0 - 28.0 - (w - 50.0) / 2.0) / 8.0).abs() < 1e-6
+            && !hidden(9) && hidden(10) && !hidden(29) && hidden(30) && parts.len() == 56;
+        h.check("stencils/bp/hoq/counts", ok, format!("N {n} M {m}, cell {c:.3} x {r:.3} mm in {w} x {hh} mm, R8 shown {}, R9 hidden {}, C7 shown {}, C8 hidden {}, {} parts",
+            !hidden(9), hidden(10), !hidden(29), hidden(30), parts.len()));
+    }
+    // the roof: Columns 3 puts the lines of the borders 3 .. 19 onto the roof's edges
+    if let Some((mut doc, s)) = one(docs, "house_of_quality", "Correlation roof", de) {
+        edit(&mut doc, s, |tx, eng| prop_num(tx, eng, s, "Columns", 3.0));
+        let roof = crate::stencil_business::children(&doc, s).first().copied();
+        let ok = roof.is_some_and(|p| {
+            let (cw, w) = (user(&doc, s, "C"), single(&doc, s, "Width"));
+            (cw * 3.0 - w).abs() < 1e-9 && !noshow(&doc, p, 0)
+        });
+        h.check("stencils/bp/hoq/roof", ok, format!("roof of 3 columns: cell {} of {}", user(&doc, s, "C") / MM, single(&doc, s, "Width") / MM));
+    }
+    // fields: the data box and the inventory show their shape data in the language dropped in
+    for (lang, want) in [(de, "ZZ = 39 s"), (en, "C/T = 39 s")] {
+        if let Some((mut doc, s)) = one(docs, "value_stream", "Data box", lang) {
+            edit(&mut doc, s, |tx, eng| prop_num(tx, eng, s, "CycleTime", 39.0));
+            let t = shown_text(&doc, s);
+            h.check("stencils/bp/fields/data_box", t.starts_with(want), format!("„{t}“, want „{want} …“"));
+        }
+    }
+    if let Some((mut doc, s)) = one(docs, "value_stream", "Inventory", de) {
+        edit(&mut doc, s, |tx, eng| prop_num(tx, eng, s, "Quantity", 1234.0));
+        let t = shown_text(&doc, s);
+        h.check("stencils/bp/fields/inventory", t == "1234 Stück", format!("„{t}“"));
+    }
+    // the timeline: the waiting time above, the processing time below, none shown at 0
+    if let Some((mut doc, s)) = one(docs, "value_stream", "Timeline segment", de) {
+        edit(&mut doc, s, |tx, eng| {
+            prop_num(tx, eng, s, "WaitTime", 2.5);
+            prop_num(tx, eng, s, "ProcessTime", 0.0);
+        });
+        let parts = crate::stencil_business::children(&doc, s);
+        let wait = parts.first().map(|&p| shown_text(&doc, p)).unwrap_or_default();
+        let work_hidden = parts.get(1).is_some_and(|&p| single(&doc, p, "HideText") != 0.0);
+        h.check("stencils/bp/fields/timeline", wait == "2.5 Tage" && work_hidden, format!("wait „{wait}“, work hidden {work_hidden}"));
+    }
+    // the push arrow: stripes of about 2 mm, their number from the length
+    if let Some((mut doc, s)) = one(docs, "value_stream", "Push arrow", de) {
+        edit(&mut doc, s, |tx, _| {
+            crate::stencil_structs::set_single(tx, SheetRef::Shape(s), "EndX", (single(tx.doc(), s, "BeginX") / MM + 64.0) * MM, Some(diagram_core::Unit::Millimeters));
+        });
+        let (k, st, len) = (user(&doc, s, "K"), user(&doc, s, "S") / MM, single(&doc, s, "Width") / MM);
+        let shown = (0..31).filter(|&ix| !noshow(&doc, s, ix)).count();
+        h.check("stencils/bp/push_arrow", k == 14.0 && (st - 1.9586).abs() < 1e-3 && shown == 15, format!("length {len} mm: {k} stripes of {st:.4} mm, {shown} sections shown"));
+    }
+    // the audit mark: dropped checked; the row "Exception" shows the cross only
+    if let Some((mut doc, s)) = one(docs, "audit", "Marked process", de) {
+        let before = crate::stencil_business::children(&doc, s).last().map(|&ink| (0..4).map(|ix| !noshow(&doc, ink, ix)).collect::<Vec<_>>());
+        edit(&mut doc, s, |tx, eng| {
+            run_action(tx, eng, s, "Mark2");
+        });
+        let after = crate::stencil_business::children(&doc, s).last().map(|&ink| (0..4).map(|ix| !noshow(&doc, ink, ix)).collect::<Vec<_>>());
+        let ok = before.as_deref() == Some(&[true, false, false, false][..]) && after.as_deref() == Some(&[false, true, false, false][..]);
+        h.check("stencils/bp/audit_mark", ok, format!("marks shown before {before:?}, after Mark2 {after:?}"));
+    }
+    // the voting gate: k/n from the shape data, ≥k in the IEC 60617-12 form
+    if let Some((mut doc, s)) = one(docs, "fault_tree", "Voting gate", de) {
+        edit(&mut doc, s, |tx, eng| {
+            prop_num(tx, eng, s, "K", 3.0);
+            prop_num(tx, eng, s, "N", 4.0);
+        });
+        let parts = crate::stencil_business::children(&doc, s);
+        let ratio = parts.get(1).map(|&p| shown_text(&doc, p)).unwrap_or_default();
+        edit(&mut doc, s, |tx, eng| {
+            run_action(tx, eng, s, "Form1");
+        });
+        let q = parts.last().map(|&p| shown_text(&doc, p)).unwrap_or_default();
+        let classic_hidden = parts.first().is_some_and(|&b| noshow(&doc, b, 0));
+        let box_shown = parts.first().is_some_and(|&b| !noshow(&doc, b, 1));
+        h.check("stencils/bp/voting_gate", ratio == "3/4" && q == "≥3" && classic_hidden && box_shown,
+            format!("ratio „{ratio}“, IEC „{q}“, classic hidden {classic_hidden}, box shown {box_shown}"));
+    }
+    // the magnetic tape: circle and tangent in one outline, the tangent leaves the circle at the right
+    if let Some((doc, s)) = one(docs, "audit", "Magnetic tape", de) {
+        let b = crate::stencil_business::children(&doc, s).first().copied().unwrap_or(s);
+        let xc = user(&doc, s, "XC") / MM;
+        h.check("stencils/bp/tape", (xc - 17.230679).abs() < 1e-4 && doc.geometry(SheetRef::Shape(b)).len() == 1,
+            format!("tangent leaves at {xc:.3} mm, {} sections", doc.geometry(SheetRef::Shape(b)).len()));
+    }
 }
 
 // ---------------------------------------------------------------- the Visio counter-check
 
-/// diagramiotest --write-jd36-gegenprobe DIR
+// every master of the nine stencils, a page per stencil (A3 at 1:1): the shapes in rows by the size each
+// instance really has
+fn all_shapes_doc(docs: &[(&'static str, Document)]) -> Option<(Document, bool)> {
+    let mut ok = true;
+    let mut doc = diagram_io::vsdx::new_document(diagram_core::DocKind::Drawing, diagram_io::vsdx::Measure::Metric);
+    let mut eng = Engine::new();
+    let mut pages = Vec::new();
+    for (k, (folder, src)) in docs.iter().enumerate() {
+        let title = String::from(diagram_core::instance::StencilTexts::of(src).name(0));
+        pages.push((super::add_page(&mut doc, k == 0, &title, 420.0, 297.0)?, title, *folder));
+    }
+    super::netlab(&mut doc);
+    for ((_, src), (page, title, folder)) in docs.iter().zip(pages) {
+        let mut tx = doc.transaction("Alle Shapes");
+        let _ = tx.rename_page(page, &title, folder);
+        let (mut x, mut y, mut row_h) = (10.0, 287.0, 0.0f64);
+        for m in src.masters() {
+            let Ok(local) = diagram_core::instance::import_master(&mut tx, src, m) else {
+                ok = false;
+                continue;
+            };
+            let Ok(s) = diagram_core::instance::place(&mut tx, page, local, 0.0, 0.0, 0) else {
+                ok = false;
+                continue;
+            };
+            super::recalc(&mut tx, &mut eng, s);
+            let bb = diagram_core::structure::shape_box(tx.doc(), s);
+            let (w, hh) = ((bb[2] - bb[0]) / MM, (bb[3] - bb[1]) / MM);
+            if x + w > 410.0 && x > 10.0 {
+                x = 10.0;
+                y -= row_h + 14.0;
+                row_h = 0.0;
+            }
+            let d = [(x - bb[0] / MM) * MM, (y - hh - bb[1] / MM) * MM];
+            let _ = diagram_core::ops::move_shapes(&mut tx, &mut eng, &[s], d);
+            super::recalc(&mut tx, &mut eng, s);
+            x += w + 10.0;
+            row_h = row_h.max(hh);
+        }
+        let _ = tx.commit();
+    }
+    Some((doc, ok))
+}
+
+/// diagramiotest --write-jd36-gegenprobe DIR: the files for the Visio counter-check of JD36 --
+/// schablonen/: the nine stencils, metric and US; vorlagen/: the six templates (both measures, blank and
+/// with their starters) and a drawing made in German from each starter; JD36-Probeblatt.vsdx;
+/// JD36-Alle-Shapes.vsdx (a page per stencil) and JD36-Alle-Shapes-Kontrast.vsdx; each with
+/// <name>-erwartet.tsv (the texts JFDiagrammer shows) and a PNG of every page
 pub(crate) fn gegenprobe(dir: &str) -> i32 {
-    let _ = dir;
-    let _: Vec<String> = Vec::new();
-    let _ = format!("");
-    1
+    use diagram_io::stencil;
+    use diagram_io::vsdx::{self, Measure};
+    let mut ok = true;
+    let _ = plat::fs::mkdir_private(&format!("{dir}/schablonen"));
+    let _ = plat::fs::mkdir_private(&format!("{dir}/vorlagen"));
+    for folder in super::FOLDERS {
+        for m in [Measure::Metric, Measure::Us] {
+            match stencil::build_vssx(&crate::templates::files_of("stencils", folder), m) {
+                Ok((b, bytes)) => ok &= plat::write_file(&format!("{dir}/schablonen/{}", b.vssx_name()), &bytes),
+                Err(e) => {
+                    crate::out(&format!("error: stencils/{folder}/{e}\n"));
+                    ok = false;
+                }
+            }
+        }
+    }
+    let save_all = |doc: &mut Document, name: &str| -> bool {
+        let mut ok = crate::stencil_business::save(doc, &format!("{dir}/{name}.vsdx"));
+        ok &= plat::write_file(&format!("{dir}/{name}-erwartet.tsv"), crate::stencil_plans::expected(doc).as_bytes());
+        let pages: Vec<PageRef> = doc.pages().collect();
+        for (k, &p) in pages.iter().enumerate() {
+            ok &= super::render_page(doc, p, &format!("{dir}/{name}-{}.png", k + 1), 110.0);
+        }
+        ok
+    };
+    const TEMPLATES: [&str; 6] = ["audit", "fault_tree", "itil", "six_sigma", "tqm", "value_stream"];
+    for m in [Measure::Metric, Measure::Us] {
+        let Ok(st) = crate::templates::stencils(m) else {
+            crate::out("error: the stencils do not build\n");
+            return 1;
+        };
+        for (folder, r) in crate::templates::build_all(m, &st) {
+            if !TEMPLATES.contains(&folder) {
+                continue;
+            }
+            let Ok(forms) = r else {
+                crate::out(&format!("error: templates/{folder}\n"));
+                ok = false;
+                continue;
+            };
+            for (b, bytes) in forms {
+                ok &= plat::write_file(&format!("{dir}/vorlagen/{}", b.vstx_name()), &bytes);
+                let (Some(starter), Measure::Metric) = (b.starter.as_ref(), m) else { continue };
+                let Ok(l) = vsdx::read(&bytes, &vsdx::Limits::VSDX) else {
+                    ok = false;
+                    continue;
+                };
+                let mut doc = l.doc;
+                diagram_io::template::to_drawing(&mut doc, 0);
+                ok &= save_all(&mut doc, &format!("JD36-{folder}-{starter}"));
+            }
+        }
+    }
+    match super::probe_doc() {
+        Some(mut doc) => ok &= save_all(&mut doc, "JD36-Probeblatt"),
+        None => ok = false,
+    }
+    let docs = super::all_built();
+    match all_shapes_doc(&docs) {
+        Some((mut doc, good)) => {
+            ok &= good;
+            ok &= save_all(&mut doc, "JD36-Alle-Shapes");
+            // the same in the design Kontrast (no shape lines, solid fills)
+            if let Some(d) = diagram_core::design::catalog::all().into_iter().find(|d| d.id == diagram_core::design::catalog::CONTRAST) {
+                let mut tx = doc.transaction("design");
+                let mut eng = Engine::new();
+                if diagram_core::design::apply::apply(&mut tx, &mut eng, d.id, &d.theme_xml(), diagram_core::design::apply::Scope::All, 0).is_ok() {
+                    let _ = tx.commit();
+                    ok &= save_all(&mut doc, "JD36-Alle-Shapes-Kontrast");
+                }
+            }
+        }
+        None => ok = false,
+    }
+    if ok { 0 } else { 1 }
 }
