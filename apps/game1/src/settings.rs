@@ -501,8 +501,5 @@ impl Game1 {
             self.sound.vol = self.opts.vol;
             self.sound.play(c, None);
         }
-        if cfg!(target_vendor = "apple") {
-            ui.text(TS_CAPTION | TX_SECONDARY | TX_WRAP, "Auf dem Mac gibt es noch keinen Klang.");
-        }
     }
 }
