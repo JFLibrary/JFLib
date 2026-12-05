@@ -553,6 +553,23 @@ commands! {
     TL_EXPAND = 0x2603, "Zeitachse erweitern...", JD_TL_EXPAND, 0;
     TL_SYNC = 0x2604, "Synchronisieren...|Zeitachse", JD_TL_SYNC, 0;
     TL_MARKER = 0x2605, "Datum und Beschreibung...", 0, 0;
+    // (JD40) Gantt-Diagramm-Tools › Gantt-Diagramm, Kalender-Tools › Kalender (schedule_ui.rs):
+    // 0x2740..0x275F
+    GANTT_OPTIONS = 0x2740, "Gantt-Optionen...", JD_GANTT_OPTIONS, 0;
+    GANTT_TASK_NEW = 0x2741, "Vorgang einfügen", JD_GANTT_TASK_NEW, 0;
+    GANTT_MILESTONE_NEW = 0x2742, "Meilenstein einfügen|Gantt", JD_GANTT_MILESTONE_NEW, 0;
+    GANTT_TASK_DELETE = 0x2743, "Vorgang löschen", JD_GANTT_TASK_DELETE, 0;
+    GANTT_INDENT = 0x2744, "Einzug vergrößern|Gantt", JD_INDENT_MORE, 0;
+    GANTT_OUTDENT = 0x2745, "Einzug verkleinern|Gantt", JD_INDENT_LESS, 0;
+    GANTT_LINK = 0x2746, "Vorgänge verknüpfen", JD_GANTT_LINK, 0;
+    GANTT_UNLINK = 0x2747, "Verknüpfung lösen", JD_GANTT_UNLINK, 0;
+    GANTT_TASK_EDIT = 0x2748, "Vorgang bearbeiten...", 0, 0;
+    GANTT_IMPORT = 0x2749, "Vorgänge importieren...", JD_GANTT_IMPORT, 0;
+    GANTT_EXPORT = 0x274A, "Vorgänge exportieren...", JD_GANTT_EXPORT, 0;
+    CAL_CONFIGURE = 0x2750, "Kalender konfigurieren...", JD_CAL_MONTH, 0;
+    CAL_APPOINTMENT_NEW = 0x2751, "Termin einfügen", JD_CAL_APPOINTMENT, 0;
+    CAL_IMPORT = 0x2752, "Termine importieren...", JD_CAL_IMPORT, 0;
+    CAL_ENTRY_EDIT = 0x2753, "Termin bearbeiten...", 0, 0;
     // (JD20 Kommentare) Überprüfen › Kommentare (comments_ui.rs)
     COMMENTS_PANE = 0x1E80, "Kommentarbereich", JD_COMMENTS, JD_COMMENTS_L;
     COMMENT_TAGS = 0x1E81, "Tags anzeigen", JD_SHOW_TAGS, 0;
@@ -1039,6 +1056,8 @@ pub(crate) fn enabled(id: u32) -> bool {
         || crate::orgchart_cmds::owns(id)
         // (JD33) the register Zeitachse
         || crate::timeline_ui::owns(id)
+        // (JD40) the registers Gantt-Diagramm and Kalender
+        || crate::schedule_ui::owns(id)
 }
 
 /// (JD7) the command exists and can run now (a selection, something to undo ...)
@@ -1078,6 +1097,8 @@ pub(crate) fn usable(app: &Diagrammer, id: u32) -> bool {
         && crate::orgchart_cmds::available(app, id)
         // (JD33) the register Zeitachse
         && crate::timeline_ui::available(app, id)
+        // (JD40) the registers Gantt-Diagramm and Kalender
+        && crate::schedule_ui::available(app, id)
         // (JD20 Kommentare)
         && crate::comments_ui::available(app, id)
         // (JD20 a11y) Alternativtext, QuickInfo, Barrierefreiheit überprüfen, Zurück / Vorwärts
@@ -1120,6 +1141,11 @@ pub(crate) fn run(app: &mut Diagrammer, ui: &mut Ui, id: u32) -> bool {
     // (JD33) the register Zeitachse
     if crate::timeline_ui::owns(id) {
         crate::timeline_ui::run(app, ui, id);
+        return true;
+    }
+    // (JD40) the registers Gantt-Diagramm and Kalender
+    if crate::schedule_ui::owns(id) {
+        crate::schedule_ui::run(app, ui, id);
         return true;
     }
     // (JD22) pages, formats, design parts, view, panes

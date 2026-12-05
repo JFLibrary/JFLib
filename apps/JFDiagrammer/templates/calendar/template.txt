@@ -1,0 +1,19 @@
+# Erzeugt von templates/make_schedule_templates.py (JD40) -- nicht von Hand ändern.
+template: Calendar
+file: calendar
+name.de: Kalender
+name.en: Calendar
+name.es: Calendario
+name.it: Calendario
+name.fr: Calendrier
+description.de: Monats-, Wochen-, Tages- und Jahresblätter mit Wochenenden und den Feiertagen der Region; Termine, mehrtägige Ereignisse und Symbole sitzen auf ihren Tagen, Kalender › Termine importieren liest iCalendar-Dateien.
+description.en: Month, week, day and year sheets with the weekends and the region's holidays; appointments, multi-day events and symbols sit on their days, Calendar › Import Appointments reads iCalendar files.
+description.es: Hojas de mes, semana, día y año con fines de semana y festivos de la región; citas, eventos de varios días y símbolos van a sus días, Calendario › Importar citas lee archivos iCalendar.
+description.it: Fogli mensili, settimanali, giornalieri e annuali con fine settimana e festività della regione; appuntamenti, eventi di più giorni e simboli stanno sui loro giorni, Calendario › Importa appuntamenti legge file iCalendar.
+description.fr: Feuilles de mois, de semaine, de jour et d'année avec les week-ends et les jours fériés de la région ; rendez-vous, événements sur plusieurs jours et symboles se placent sur leurs jours, Calendrier › Importer des rendez-vous lit les fichiers iCalendar.
+category: schedule
+order: 81
+stencils: calendar, callouts
+registers: calendar
+starters: month, week, year
+default: month

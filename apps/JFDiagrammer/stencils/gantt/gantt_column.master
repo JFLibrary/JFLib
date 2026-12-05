@@ -42,6 +42,9 @@ RightMargin = 1 mm
 TopMargin = 0 mm
 BottomMargin = 0 mm
 
+[User]
+JFD_GColumn:  Value = MAX(0,LOOKUP(Prop.Column,Prop.Column.Format))+6
+
 [Property]
 Column:  Type = 1
         Label.de = "Spalte"

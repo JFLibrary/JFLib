@@ -76,6 +76,8 @@ pub const LINK_MASTER: &str = "Gantt link";
 pub const TICK_MASTER: &str = "Gantt tick";
 /// the today line
 pub const TODAY_MASTER: &str = "Gantt today";
+/// the chart's structure at the last relink (signature)
+pub const SIG: &str = "JFD_GSig";
 /// a row's number (1 ..)
 pub const INDEX: &str = "JFD_GIndex";
 /// a row's outline level (0 ..)
@@ -424,7 +426,19 @@ fn set_single(tx: &mut Transaction, s: ShapeRef, cell: &str, f: &str) -> Result<
 
 fn set_prop(tx: &mut Transaction, s: ShapeRef, name: &str, f: &str) -> Result<(), EditError> {
     let a = tx.named("Property", name, "Value");
+    if has_formula(tx, s, &a, f) {
+        return Ok(());
+    }
     tx.force_formula(SheetRef::Shape(s), &a, f)
+}
+
+// whether the cell's own formula is `f` already (relink writes only what changed: an edit after
+// which nothing moved stays without new formulas)
+fn has_formula(tx: &Transaction, s: ShapeRef, a: &CellAddr, f: &str) -> bool {
+    match tx.doc().resolve(SheetRef::Shape(s), a).formula() {
+        crate::Formula::Expr(x) => tx.doc().str(x) == f,
+        _ => false,
+    }
 }
 
 fn set_prop_value(tx: &mut Transaction, s: ShapeRef, name: &str, v: Value, unit: Option<Unit>) -> Result<(), EditError> {
@@ -660,6 +674,81 @@ pub fn import(tx: &mut Transaction, eng: &mut Engine, chart: ShapeRef, specs: &[
     Ok(made)
 }
 
+/// loose task rows lying on the chart (a template's starter places them so) made its rows: in the
+/// order of their places from the top, each one's name (with its translations, the User.JFD_Tr...
+/// cells), plan, duration, progress, level and resources taken over, its predecessors from
+/// User.JFD_GPreds ("1;2": numbers among these rows); the loose shapes deleted, the scale laid
+/// out over the tasks (140 mm) -> the new rows
+pub fn adopt(tx: &mut Transaction, eng: &mut Engine, chart: ShapeRef, lang: usize) -> Result<Vec<ShapeRef>, EditError> {
+    let doc = tx.doc();
+    let f = ops::frame(doc, chart);
+    let mut loose: Vec<(f64, ShapeRef)> = doc
+        .top_shapes(chart.owner)
+        .filter(|&s| s != chart && is_task(doc, s))
+        .filter_map(|s| {
+            let p = ops::frame(doc, s).centre();
+            let l = f.local(p)?;
+            (l[0] >= 0.0 && l[0] <= f.w && l[1] <= f.h).then_some((p[1], s))
+        })
+        .collect();
+    loose.sort_by(|a, b| b.0.partial_cmp(&a.0).unwrap_or(core::cmp::Ordering::Equal));
+    let mut specs = Vec::new();
+    let mut tr: Vec<Vec<(String, String)>> = Vec::new();
+    for &(_, s) in &loose {
+        let kind = base_kind(doc, s);
+        let mut spec = TaskSpec {
+            name: prop_text(doc, s, "Name"),
+            kind,
+            start: user_num(doc, s, PLAN).unwrap_or(0.0),
+            duration: prop_num(doc, s, "Duration").unwrap_or(1.0),
+            complete: prop_num(doc, s, "Complete").unwrap_or(0.0),
+            level: user_num(doc, s, LEVEL).unwrap_or(0.0).max(0.0) as u32,
+            resources: prop_text(doc, s, "Resources"),
+            preds: Vec::new(),
+        };
+        if let Some(p) = user_text(doc, s, "JFD_GPreds") {
+            spec.preds = p.split([';', ',']).filter_map(|x| x.trim().parse::<usize>().ok()).filter(|&k| k >= 1).map(|k| k - 1).collect();
+        }
+        specs.push(spec);
+        // the translated cells (User.JFD_Tr1 ...) go along with the row
+        let mut cells = Vec::new();
+        let st = doc.strings();
+        if let (Some(u), Some(v)) = (st.get("User"), st.get("Value")) {
+            if let Some(sec) = doc.sheet(SheetRef::Shape(s)).and_then(|sh| sh.section(SecKey::one(u))) {
+                for row in sec.rows.iter() {
+                    if let RowKey::Named(n) = row.key {
+                        let name = doc.str(n);
+                        if name.starts_with("JFD_Tr") {
+                            if let Value::Text(t) = doc.resolve(SheetRef::Shape(s), &CellAddr::row(SecKey::one(u), RowKey::Named(n), v)).value() {
+                                cells.push((String::from(name), String::from(doc.str(t))));
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        tr.push(cells);
+    }
+    if specs.is_empty() {
+        return Ok(Vec::new());
+    }
+    let gone: Vec<ShapeRef> = loose.iter().map(|x| x.1).collect();
+    tx.delete_shapes(&gone)?;
+    let made = import(tx, eng, chart, &specs, lang)?;
+    // the scale over the tasks as their links put them, 140 mm wide
+    if let (Some((a, z)), Some(mut cfg)) = (span(tx.doc(), chart), config(tx.doc(), chart)) {
+        (cfg.start, cfg.end, cfg.major, cfg.minor, cfg.day_width) = suggest(a, z, 140.0 / 25.4);
+        configure(tx, eng, chart, &cfg)?;
+    }
+    for (r, cells) in made.iter().zip(tr) {
+        for (n, t) in cells {
+            let v = tx.intern(&t);
+            tx.set_user(SheetRef::Shape(*r), &n, Value::Text(v), Some(Unit::Str))?;
+        }
+    }
+    Ok(made)
+}
+
 /// Vorgang löschen: rows (and the links at them) deleted, the rest numbered anew
 pub fn delete_tasks(tx: &mut Transaction, eng: &mut Engine, chart: ShapeRef, gone: &[ShapeRef]) -> Result<(), EditError> {
     let doc = tx.doc();
@@ -862,9 +951,15 @@ pub fn relink(tx: &mut Transaction, eng: &mut Engine, chart: ShapeRef) -> Result
             }
         }
         let base = base_kind(tx.doc(), r);
+        let set_kind = |tx: &mut Transaction, k: TaskKind| -> Result<(), EditError> {
+            if user_num(tx.doc(), r, KIND) != Some(k.code()) {
+                set_num(tx, r, KIND, k.code(), None)?;
+            }
+            Ok(())
+        };
         if !kids.is_empty() {
             let list = |cell: &str| kids.iter().map(|id| format!("Sheet.{id}!{cell}")).collect::<Vec<_>>().join(",");
-            set_num(tx, r, KIND, TaskKind::Summary.code(), None)?;
+            set_kind(tx, TaskKind::Summary)?;
             set_prop(tx, r, "Start", &format!("GUARD(DATETIME(MIN({})))", list("User.JFD_GSn")))?;
             set_prop(tx, r, "Finish", &format!("GUARD(DATETIME(MAX({})))", list("User.JFD_GFn")))?;
             set_prop(tx, r, "Duration", &format!("GUARD({}-User.JFD_GS0)", formula_count("User.JFD_GFn")))?;
@@ -873,7 +968,7 @@ pub fn relink(tx: &mut Transaction, eng: &mut Engine, chart: ShapeRef) -> Result
             set_prop(tx, r, "Complete", &format!("GUARD(ROUND(({weighted})/MAX({total},1),0))"))?;
         } else {
             let was_summary = user_num(tx.doc(), r, KIND).map(TaskKind::of) == Some(TaskKind::Summary);
-            set_num(tx, r, KIND, base.code(), None)?;
+            set_kind(tx, base)?;
             if was_summary {
                 for p in ["Finish", "Duration", "Complete"] {
                     inherit_prop(tx, r, p)?;
@@ -891,7 +986,55 @@ pub fn relink(tx: &mut Transaction, eng: &mut Engine, chart: ShapeRef) -> Result
             }
         }
     }
+    let sig = signature(tx.doc(), chart);
+    if user_text(tx.doc(), chart, SIG).as_deref() != Some(sig.as_str()) {
+        let t = tx.intern(&sig);
+        tx.set_user(SheetRef::Shape(chart), SIG, Value::Text(t), Some(Unit::Str))?;
+    }
     follow(tx, eng, chart)
+}
+
+/// the chart's structure as text: the rows in their order (ID, level, kind of master), the links
+/// (from, to); relink keeps it in User.JFD_GSig, repair compares
+pub fn signature(doc: &Document, chart: ShapeRef) -> String {
+    let mut out = String::new();
+    for r in rows(doc, chart) {
+        let id = doc.shape(r).map_or(0, |s| s.id());
+        let l = user_num(doc, r, LEVEL).unwrap_or(0.0);
+        out.push_str(&format!("{id}:{l};"));
+    }
+    out.push('|');
+    for l in links(doc, chart) {
+        let (a, b) = (doc.shape(l.from).map_or(0, |s| s.id()), doc.shape(l.to).map_or(0, |s| s.id()));
+        out.push_str(&format!("{a}>{b};"));
+    }
+    out
+}
+
+/// after the user deleted rows or links of a chart, or glued links anew: the dangling links
+/// deleted, the rows numbered without gaps, the chart's height, and relink when the structure
+/// changed -> whether it changed
+pub fn repair(tx: &mut Transaction, eng: &mut Engine, chart: ShapeRef) -> Result<bool, EditError> {
+    if !is_chart(tx.doc(), chart) {
+        return Ok(false);
+    }
+    // links not glued to two rows of the chart go
+    let ok: Vec<ShapeRef> = links(tx.doc(), chart).into_iter().map(|l| l.shape).collect();
+    let dangling: Vec<ShapeRef> = tx.doc().shape(chart).map(|s| s.children().filter(|&c| is_link(tx.doc(), c) && !ok.contains(&c)).collect()).unwrap_or_default();
+    if !dangling.is_empty() {
+        tx.delete_shapes(&dangling)?;
+    }
+    let order = rows(tx.doc(), chart);
+    let numbered = order.iter().enumerate().all(|(i, &r)| user_num(tx.doc(), r, INDEX) == Some((i + 1) as f64)) && user_num(tx.doc(), chart, "JFD_GRows") == Some(order.len() as f64);
+    if !numbered {
+        renumber(tx, chart, &order)?;
+        normalize_levels(tx, &order)?;
+    }
+    if !numbered || user_text(tx.doc(), chart, SIG).as_deref() != Some(signature(tx.doc(), chart).as_str()) {
+        relink(tx, eng, chart)?;
+        return Ok(true);
+    }
+    Ok(false)
 }
 
 // the kind a row has without children: its master's (a summary master's rows are tasks)

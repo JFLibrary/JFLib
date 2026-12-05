@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="192" height="192"
+     fill="none" stroke="#2E343B" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round">
+  <title>Anniversary: a heart</title>
+  <path class="tint" d="M24 41C24 41 6.5 31 6.5 18C6.5 12.2 10.6 8 15.8 8C19.4 8 22.4 10 24 13.2C25.6 10 28.6 8 32.2 8C37.4 8 41.5 12.2 41.5 18C41.5 31 24 41 24 41Z" fill="#A65A4A" stroke="none"/>
+  <path class="ink" d="M24 41C24 41 6.5 31 6.5 18C6.5 12.2 10.6 8 15.8 8C19.4 8 22.4 10 24 13.2C25.6 10 28.6 8 32.2 8C37.4 8 41.5 12.2 41.5 18C41.5 31 24 41 24 41Z"/>
+  <path class="body" d="M11.5 18.5C11.5 15.5 13.3 13.2 16 12.8" stroke="#F7F8FA" stroke-width="2"/>
+</svg>

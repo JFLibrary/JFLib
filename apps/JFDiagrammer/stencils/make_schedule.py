@@ -204,6 +204,8 @@ def gantt_chart():
     out += "line_style: Connector\nfill_style: Normal\ntext_style: Normal\n\n[Shape]\n"
     out += "Width = GUARD(User.JFD_GX8+(User.JFD_GEnd-User.JFD_GStart)*User.JFD_GDayW)\n"
     out += "Height = GUARD(User.JFD_GHeadH+MAX(User.JFD_GRows,1)*User.JFD_GRowH)\n"
+    # the pin at the top left: new rows and a longer scale make the chart grow down and right
+    out += "LocPinX = 0 mm\nLocPinY = Height\n" + length("PinX", 0) + length("PinY", 19)
     out += "QuickStyleType = 3\nQuickStyleLineMatrix = 1\nBeginArrow = 0\nEndArrow = 0\nHideText = TRUE\n\n"
     out += "[User]\n" + len_row("U", 1)
     out += "JFD_GChart:  Value = 1\n"
@@ -555,6 +557,7 @@ def gantt_column():
     out += "QuickStyleType = 3\nQuickStyleLineMatrix = 1\nBeginArrow = 0\nEndArrow = 0\n"
     out += 'FillForegnd = THEMEGUARD(TINT(THEMEVAL("VariantColor1"),125))\nFillBkgnd = FillForegnd\n'
     out += "VerticalAlign = 1\nLeftMargin = 1 mm\nRightMargin = 1 mm\nTopMargin = 0 mm\nBottomMargin = 0 mm\n\n"
+    out += "[User]\nJFD_GColumn:  Value = MAX(0,LOOKUP(Prop.Column,Prop.Column.Format))+6\n\n"
     cols = {l: ";".join(t[l] for _, t, _ in G_COLS[5:]) for l in LANGS}
     out += "[Property]\nColumn:  Type = 1\n" + cells5("Label", T("Spalte", "Column", "Columna", "Colonna", "Colonne"))
     out += cells5("Prompt", T("Welche Spalte eingeblendet wird", "Which column is shown", "Qué columna se muestra", "Quale colonna viene mostrata", "Quelle colonne est affichée"))
@@ -1032,10 +1035,10 @@ def c_appointment():
     out += cells5("Value", T("Besprechung", "Meeting", "Reunión", "Riunione", "Réunion"))
     out += "Start:  Type = 5; Format = \"{{dd.MM.yyyy HH:mm}}\"\n" + cells5("Label", T("Beginn", "Start", "Inicio", "Inizio", "Début"))
     out += cells5("Prompt", T("Tag und Uhrzeit des Beginns", "Day and time of the start", "Día y hora del inicio", "Giorno e ora dell'inizio", "Jour et heure du début"))
-    out += f"        Value = DATETIME({D_JAN5 + 0.4166667})\n"
+    out += f"        Value = DATETIME({D_JAN5}+10/24)\n"
     out += "End:  Type = 5; Format = \"{{dd.MM.yyyy HH:mm}}\"\n" + cells5("Label", T("Ende", "End", "Fin", "Fine", "Fin"))
     out += cells5("Prompt", T("Tag und Uhrzeit des Endes", "Day and time of the end", "Día y hora del fin", "Giorno e ora della fine", "Jour et heure de la fin"))
-    out += f"        Value = DATETIME({D_JAN5 + 0.4583333})\n"
+    out += f"        Value = DATETIME({D_JAN5}+11/24)\n"
     out += "Location:  Type = 0\n" + cells5("Label", T("Ort", "Location", "Lugar", "Luogo", "Lieu"))
     out += cells5("Prompt", T("Wo der Termin stattfindet", "Where it takes place", "Dónde tiene lugar", "Dove si svolge", "Où il a lieu"))
     out += '        Value = ""\n\n'

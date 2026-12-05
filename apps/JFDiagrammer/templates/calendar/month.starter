@@ -1,0 +1,17 @@
+# Erzeugt von templates/make_schedule_templates.py (JD40) -- nicht von Hand ändern.
+starter: month
+name.de: Monat
+name.en: Month
+name.es: Mes
+name.it: Mese
+name.fr: Mois
+description.de: Ein Monatsblatt mit sechs Wochen.
+description.en: A month sheet of six weeks.
+description.es: Una hoja de mes de seis semanas.
+description.it: Un foglio mensile di sei settimane.
+description.fr: Une feuille de mois de six semaines.
+
+[Shapes]
+sheet:  Stencil = "calendar"; Master = "Month"; PinX = 118 mm; PinY = 110 mm; PinX.us = 4.366 in; PinY.us = 4.070 in
+tip:    Stencil = "callouts"; Master = "Tip"; Tip = TRUE; PinX = 252 mm; PinY = 60 mm; PinX.us = 9.324 in; PinY.us = 2.220 in
+        Text.de = "Tipp: Ziehen Sie Termine und Symbole auf einen Tag. Kalender › Kalender konfigurieren wählt Monat, Wochenbeginn und Feiertage. Diesen Hinweis können Sie löschen."; Text.en = "Tip: Drag appointments and symbols onto a day. Calendar › Configure Calendar chooses the month, the first day of the week and the holidays. You can delete this note."; Text.es = "Consejo: arrastre citas y símbolos a un día. Calendario › Configurar calendario elige el mes, el primer día de la semana y los festivos. Puede eliminar esta nota."; Text.it = "Suggerimento: trascinare appuntamenti e simboli su un giorno. Calendario › Configura calendario sceglie mese, primo giorno della settimana e festività. È possibile eliminare questa nota."; Text.fr = "Astuce : faites glisser rendez-vous et symboles sur un jour. Calendrier › Configurer le calendrier choisit le mois, le premier jour de la semaine et les jours fériés. Vous pouvez supprimer cette note."

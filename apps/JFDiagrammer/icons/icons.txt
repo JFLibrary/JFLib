@@ -346,3 +346,12 @@
 230 | st_master_edit | 16 | P2 | Master bearbeiten | Schablone bearbeiten | Raute mit Stift
 231 | st_icon_edit | 16 | P2 | Symbol bearbeiten | Schablone bearbeiten | kleines Bildraster mit Stift
 232 | st_save | 16 | P2 | Schablone speichern | Schablone bearbeiten | 2×2-Raster mit Diskette
+# (JD40) Gantt-Diagramm (schedule_ui.rs)
+240 | gantt_options | 16 | P3 | Gantt-Optionen | Gantt-Diagramm | Zeitskala über versetzten Balken, mit Zahnrad
+241 | gantt_task_new | 16 | P3 | Vorgang einfügen | Gantt-Diagramm | Zeitskala über versetzten Balken, der neue betont, mit kleinem Plus
+242 | gantt_milestone_new | 16 | P3 | Meilenstein einfügen | Gantt-Diagramm | Zeitskala über versetzten Balken, mit betonter Raute
+243 | gantt_task_delete | 16 | P3 | Vorgang löschen | Gantt-Diagramm | Zeitskala über versetzten Balken, mit Kreuz
+244 | gantt_link | 16 | P3 | Vorgänge verknüpfen | Gantt-Diagramm | zwei Balken, Winkelpfeil vom Ende des oberen zum Anfang des unteren
+245 | gantt_unlink | 16 | P3 | Verknüpfung lösen | Gantt-Diagramm | zwei Balken, Winkelpfeil mit Lücke
+246 | gantt_import | 16 | P3 | Vorgänge importieren | Gantt-Diagramm | Zeitskala über versetzten Balken, mit Pfeil hinein
+247 | gantt_export | 16 | P3 | Vorgänge exportieren | Gantt-Diagramm | Zeitskala über versetzten Balken, mit Pfeil hinaus

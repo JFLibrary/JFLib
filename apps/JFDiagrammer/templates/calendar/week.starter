@@ -1,0 +1,17 @@
+# Erzeugt von templates/make_schedule_templates.py (JD40) -- nicht von Hand ändern.
+starter: week
+name.de: Woche
+name.en: Week
+name.es: Semana
+name.it: Settimana
+name.fr: Semaine
+description.de: Ein Wochenblatt mit Stunden von 8 bis 18 Uhr.
+description.en: A week sheet with hours from 8 to 18.
+description.es: Una hoja semanal con horas de 8 a 18.
+description.it: Un foglio settimanale con ore dalle 8 alle 18.
+description.fr: Une feuille de semaine avec les heures de 8 à 18 h.
+
+[Shapes]
+sheet:  Stencil = "calendar"; Master = "Week"; PinX = 120 mm; PinY = 108 mm; PinX.us = 4.440 in; PinY.us = 3.996 in
+tip:    Stencil = "callouts"; Master = "Tip"; Tip = TRUE; PinX = 255 mm; PinY = 60 mm; PinX.us = 9.435 in; PinY.us = 2.220 in
+        Text.de = "Tipp: Ziehen Sie Termine und Symbole auf einen Tag. Kalender › Kalender konfigurieren wählt Monat, Wochenbeginn und Feiertage. Diesen Hinweis können Sie löschen."; Text.en = "Tip: Drag appointments and symbols onto a day. Calendar › Configure Calendar chooses the month, the first day of the week and the holidays. You can delete this note."; Text.es = "Consejo: arrastre citas y símbolos a un día. Calendario › Configurar calendario elige el mes, el primer día de la semana y los festivos. Puede eliminar esta nota."; Text.it = "Suggerimento: trascinare appuntamenti e simboli su un giorno. Calendario › Configura calendario sceglie mese, primo giorno della settimana e festività. È possibile eliminare questa nota."; Text.fr = "Astuce : faites glisser rendez-vous et symboles sur un jour. Calendrier › Configurer le calendrier choisit le mois, le premier jour de la semaine et les jours fériés. Vous pouvez supprimer cette note."

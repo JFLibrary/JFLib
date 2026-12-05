@@ -1,0 +1,46 @@
+# Erzeugt von stencils/make_schedule.py (JD40) -- nicht von Hand ändern.
+# Kreismarkierung (SH-264, JD40): eigene Zeichnung im JFNetworker-Stil (circle_mark.svg); calendar::attach setzt es auf einen Tag.
+master: Circle mark
+name.de: Kreismarkierung
+name.en: Circle mark
+name.es: Marca circular
+name.it: Segno a cerchio
+name.fr: Marque en cercle
+prompt.de: Hebt ein Datum hervor. Auf einen Tag eines Kalenderblatts gelegt, umrahmt es dessen Zahl.
+prompt.en: Highlights a date. Dropped onto a day of a calendar sheet it rings its number.
+prompt.es: Resalta una fecha. Colocada en un día de una hoja de calendario rodea su número.
+prompt.it: Evidenzia una data. Rilasciato su un giorno di un foglio di calendario ne cerchia il numero.
+prompt.fr: Met une date en évidence. Déposée sur un jour d'une feuille de calendrier, elle entoure son numéro.
+keywords.de: Kreismarkierung, Kalender, Symbol
+keywords.en: Circle mark, calendar, symbol
+keywords.es: Marca circular, calendario, símbolo
+keywords.it: Segno a cerchio, calendario, simbolo
+keywords.fr: Marque en cercle, calendrier, symbole
+svg: circle_mark.svg
+
+[Shape]
+Width = 8 mm
+Width.us = 0.32 in
+Height = 8 mm
+Height.us = 0.32 in
+
+[User]
+U:  Value = 1 mm
+    Value.us = 0.04 in
+JFD_CEntry:  Value = 4
+JFD_CSlot:  Value = 0
+JFD_CShown:  Value = TRUE
+
+[Property]
+Start:  Type = 5; Format = "{{dd.MM.yyyy}}"
+        Label.de = "Datum"
+        Label.en = "Date"
+        Label.es = "Fecha"
+        Label.it = "Data"
+        Label.fr = "Date"
+        Prompt.de = "Der Tag, auf dem das Symbol sitzt"
+        Prompt.en = "The day the symbol sits on"
+        Prompt.es = "El día en que está el símbolo"
+        Prompt.it = "Il giorno su cui si trova il simbolo"
+        Prompt.fr = "Le jour où se trouve le symbole"
+        Value = DATETIME(46027)

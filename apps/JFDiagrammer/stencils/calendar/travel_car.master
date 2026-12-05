@@ -1,0 +1,46 @@
+# Erzeugt von stencils/make_schedule.py (JD40) -- nicht von Hand ändern.
+# Reise – Auto (SH-264, JD40): eigene Zeichnung im JFNetworker-Stil (travel_car.svg); calendar::attach setzt es auf einen Tag.
+master: Travel by car
+name.de: Reise – Auto
+name.en: Travel by car
+name.es: Viaje en coche
+name.it: Viaggio in auto
+name.fr: Voyage en voiture
+prompt.de: Ein Symbol für einen Eintrag: Reise – Auto. Auf einen Tag eines Kalenderblatts gelegt, setzt es sich in dessen Ecke.
+prompt.en: A symbol for an entry: travel by car. Dropped onto a day of a calendar sheet it goes to its corner.
+prompt.es: Un símbolo para una entrada: viaje en coche. Colocado en un día de una hoja de calendario va a su esquina.
+prompt.it: Un simbolo per una voce: viaggio in auto. Rilasciato su un giorno di un foglio di calendario va nel suo angolo.
+prompt.fr: Un symbole pour une entrée : voyage en voiture. Déposé sur un jour d'une feuille de calendrier, il va dans son coin.
+keywords.de: Reise – Auto, Kalender, Symbol
+keywords.en: Travel by car, calendar, symbol
+keywords.es: Viaje en coche, calendario, símbolo
+keywords.it: Viaggio in auto, calendario, simbolo
+keywords.fr: Voyage en voiture, calendrier, symbole
+svg: travel_car.svg
+
+[Shape]
+Width = 7 mm
+Width.us = 0.28 in
+Height = 7 mm
+Height.us = 0.28 in
+
+[User]
+U:  Value = 1 mm
+    Value.us = 0.04 in
+JFD_CEntry:  Value = 3
+JFD_CSlot:  Value = 0
+JFD_CShown:  Value = TRUE
+
+[Property]
+Start:  Type = 5; Format = "{{dd.MM.yyyy}}"
+        Label.de = "Datum"
+        Label.en = "Date"
+        Label.es = "Fecha"
+        Label.it = "Data"
+        Label.fr = "Date"
+        Prompt.de = "Der Tag, auf dem das Symbol sitzt"
+        Prompt.en = "The day the symbol sits on"
+        Prompt.es = "El día en que está el símbolo"
+        Prompt.it = "Il giorno su cui si trova il simbolo"
+        Prompt.fr = "Le jour où se trouve le symbole"
+        Value = DATETIME(46027)

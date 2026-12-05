@@ -9,5 +9,5 @@ name.es: Formas de calendario
 name.it: Forme per calendari
 name.fr: Formes de calendrier
 category: schedule
-masters: month, week, appointment, multi_day_event, multiple_weeks, day, mini_month, year, clock, important, idea, travel_train, birthday, sun
+masters: month, week, appointment, multi_day_event, multiple_weeks, day, mini_month, year, clock, reminder, note, important, attention, meeting, pin, idea, travel_air, travel_train, travel_car, travel_ship, special_event, vacation, party, birthday, anniversary, sport, completion, milestone, start, circle_mark, square_mark, star_mark, tasks, moon_phases, sun, partly_cloudy, cloudy, rain, lightning, storm
 quick: 4

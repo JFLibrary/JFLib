@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="192" height="192"
+     fill="none" stroke="#2E343B" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round">
+  <title>Partly cloudy: the sun partly behind a cloud</title>
+  <circle class="tint" cx="19" cy="18" r="8" fill="#C9792B" stroke="none"/>
+  <circle class="ink" cx="19" cy="18" r="8"/>
+  <path class="tint" d="M29.5 18L33 18M26.42 25.42L28.9 27.9M19 28.5L19 32M11.58 25.42L9.1 27.9M8.5 18L5 18M11.58 10.58L9.1 8.1M19 7.5L19 4M26.42 10.58L28.9 8.1" stroke="#C9792B" stroke-width="2.5"/>
+  <path class="body" d="M20 38.5A5.5 5.5 0 1 1 20.5 27.52A8.5 8.5 0 0 1 37.26 25.5A6.5 6.5 0 1 1 37.5 38.5Z" fill="#F7F8FA" stroke="none"/>
+  <path class="ink" d="M20 38.5A5.5 5.5 0 1 1 20.5 27.52A8.5 8.5 0 0 1 37.26 25.5A6.5 6.5 0 1 1 37.5 38.5Z"/>
+</svg>

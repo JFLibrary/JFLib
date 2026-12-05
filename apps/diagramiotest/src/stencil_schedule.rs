@@ -297,3 +297,374 @@ pub fn previews(dir: &str) -> i32 {
     }
     if ok { 0 } else { 1 }
 }
+
+// ---------------------------------------------------------------- the checks
+
+//   stencils/schedule/<folder>/<measure>   gantt, calendar, pert in both measures: build, write ->
+//                       read the same, the masters (names in five languages, category schedule,
+//                       the hidden ones), every formula stable after a full recalculation
+//   stencils/schedule/gantt   rows from specs: dates on working days, links push the successors,
+//                       a summary over its children, a finish typed in Visio's way sets the
+//                       duration, indent, delete and repair, the scale's ticks, relink unchanged
+//   stencils/schedule/calendar   December 2026: the first day shown, the holidays (by formula, also
+//                       Easter), another region, an appointment on its day, hidden in another month,
+//                       an event over two weeks, the slots of a day
+//   stencils/schedule/pert   the network's formulas equal pert::schedule, a duration changed
+//   stencils/schedule/roundtrip   the probe drawing written and read back: charts, rows, links,
+//                       sheets, entries, nodes
+
+const MASTERS_GANTT: usize = 15;
+const MASTERS_CALENDAR: usize = 40;
+const MASTERS_PERT: usize = 9;
+
+fn num_of(doc: &Document, s: ShapeRef, name: &str) -> f64 {
+    diagram_core::structure::user_num(doc, s, name).unwrap_or(f64::NAN)
+}
+
+pub fn run(h: &mut crate::H) {
+    use diagram_core::instance::MasterTexts;
+    use diagram_io::stencil;
+    use diagram_io::vsdx::Measure;
+    for (folder, count) in [("gantt", MASTERS_GANTT), ("calendar", MASTERS_CALENDAR), ("pert", MASTERS_PERT)] {
+        for m in [Measure::Metric, Measure::Us] {
+            let tag = format!("stencils/schedule/{folder}/{}", if m == Measure::Us { "us" } else { "metric" });
+            if !h.on(&tag) {
+                continue;
+            }
+            let bytes = match stencil::build_vssx(&crate::templates::files_of("stencils", folder), m) {
+                Ok((_, b)) => b,
+                Err(e) => {
+                    h.check(&tag, false, format!("{e}"));
+                    continue;
+                }
+            };
+            let Some(mut doc) = crate::stencils::read_back(h, &format!("{tag}/roundtrip"), &bytes) else { continue };
+            let n = doc.masters().count();
+            let five = doc.masters().all(|mr| {
+                let t = MasterTexts::of(&doc, mr);
+                t.names.iter().chain(t.prompts.iter()).all(|x| !x.is_empty())
+            });
+            let st = diagram_core::instance::StencilTexts::of(&doc);
+            h.check(&format!("{tag}/masters"), n == count && five && st.category == "schedule", format!("{n} masters (want {count}), five languages {five}, category {}", st.category));
+            doc.fields.now = stencil::BUILD_CLOCK;
+            let (cells, written, bad) = crate::stencil_shapes::engine_state(&doc);
+            h.check(&format!("{tag}/engine"), bad.is_empty() && written == 0, format!("{cells} formula cells, {written} changed, kept {bad:?}"));
+        }
+    }
+    if h.on("stencils/schedule/gantt") {
+        gantt_checks(h);
+    }
+    if h.on("stencils/schedule/calendar") {
+        calendar_checks(h);
+    }
+    if h.on("stencils/schedule/pert") {
+        pert_checks(h);
+    }
+    if h.on("stencils/schedule/roundtrip") {
+        roundtrip(h);
+    }
+}
+
+// a drawing with a Gantt chart of `specs` (A3, the scale Monday 5 Jan .. 2 Mar 2026, weeks)
+fn chart_doc(specs: &[TaskSpec]) -> Option<(Document, PageRef, ShapeRef, Engine)> {
+    let gs = built("gantt")?;
+    let (mut doc, page) = sheet_doc(420.0, 297.0)?;
+    doc.fields.now = clock();
+    let mut eng = crate::stencil_software::metrics_engine();
+    let mut tx = doc.transaction("chart");
+    let chart = put(&mut tx, &gs, page, "Gantt chart", (20.0, 280.0), (0.0, 0.0), None, &none)?;
+    recalc_shape(&mut tx, &mut eng, chart);
+    let mut cfg = gantt::config(tx.doc(), chart)?;
+    cfg.start = d(2026, 1, 5);
+    cfg.end = d(2026, 3, 2);
+    cfg.major = diagram_core::timeline::Scale::Months;
+    cfg.minor = diagram_core::timeline::Scale::Weeks;
+    gantt::configure(&mut tx, &mut eng, chart, &cfg).ok()?;
+    gantt::import(&mut tx, &mut eng, chart, specs, 0).ok()?;
+    let _ = tx.commit();
+    Some((doc, page, chart, eng))
+}
+
+fn gantt_checks(h: &mut crate::H) {
+    let name = "stencils/schedule/gantt";
+    let t = |n: &str, start: f64, dur: f64, level: u32, preds: &[usize]| TaskSpec { level, preds: preds.to_vec(), ..TaskSpec::task(n, start, dur) };
+    let specs = alloc::vec![
+        TaskSpec { level: 0, ..TaskSpec::task("Projekt", d(2026, 1, 5), 1.0) },
+        // starts on a Saturday: moved onto Monday 12 January
+        t("A", d(2026, 1, 10), 5.0, 1, &[]),
+        t("B", d(2026, 1, 5), 3.0, 1, &[1]),
+        TaskSpec { level: 1, preds: alloc::vec![2], ..TaskSpec::milestone("M", d(2026, 1, 5)) },
+    ];
+    let Some((mut doc, _page, chart, mut eng)) = chart_doc(&specs) else {
+        h.check(name, false, String::from("no chart"));
+        return;
+    };
+    let w = gantt::Week::MON_FRI;
+    let ts = gantt::tasks(&doc, chart);
+    h.check(name, ts.len() == 4 && ts.iter().enumerate().all(|(i, x)| x.index as usize == i + 1), format!("four rows numbered: {:?}", ts.iter().map(|x| x.index).collect::<Vec<_>>()));
+    let a = &ts[1];
+    h.check(name, a.start == d(2026, 1, 12) && a.finish == d(2026, 1, 16) && a.duration == 5.0, format!("A from Monday 12 to Friday 16: {} .. {} ({} days)", a.start, a.finish, a.duration));
+    let b = &ts[2];
+    h.check(name, b.start == w.next_after(a.finish) && b.finish == d(2026, 1, 21), format!("B after A, three days: {} .. {}", b.start, b.finish));
+    let m = &ts[3];
+    h.check(name, m.kind == gantt::TaskKind::Milestone && m.start == d(2026, 1, 22) && m.finish == m.start, format!("the milestone after B: {}", m.start));
+    let s = &ts[0];
+    h.check(name, s.kind == gantt::TaskKind::Summary && s.start == a.start && s.finish == m.start && s.duration == w.working_days(a.start, m.start), format!("the summary over its children: {} .. {} ({})", s.start, s.finish, s.duration));
+    let links = gantt::links(&doc, chart);
+    h.check(name, links.len() == 2, format!("two links glued: {}", links.len()));
+    // the ticks: months Jan, Feb, Mar and the weeks from 5 January
+    let ticks = doc.shape(chart).map(|x| x.children().filter(|&c| diagram_core::structure::user_num(&doc, c, gantt::TICK_BAND).is_some()).count()).unwrap_or(0);
+    let want = gantt::periods(d(2026, 1, 5), d(2026, 3, 2), diagram_core::timeline::Scale::Months, 1).len() + gantt::periods(d(2026, 1, 5), d(2026, 3, 2), diagram_core::timeline::Scale::Weeks, 1).len();
+    h.check(name, ticks == want, format!("ticks {ticks} want {want}"));
+    // A two days longer (the duration, as the Shape Data window sets it): B and M move on
+    let mut tx = doc.transaction("longer");
+    let r = gantt::set_task(&mut tx, &mut eng, a.row, &gantt::TaskEdit { duration: Some(7.0), ..gantt::TaskEdit::default() });
+    let _ = tx.commit();
+    let ts2 = gantt::tasks(&doc, chart);
+    h.check(name, r.is_ok() && ts2[1].finish == d(2026, 1, 20) && ts2[2].start == d(2026, 1, 21) && ts2[3].start == d(2026, 1, 26), format!("A 7 days: B {} M {}", ts2[2].start, ts2[3].start));
+    // a finish typed into Prop.Finish (SETATREF): the duration follows
+    let mut tx = doc.transaction("finish");
+    let fa = tx.named("Property", "Finish", "Value");
+    let r = eng.user_set(&mut tx, SheetRef::Shape(a.row), &fa, diagram_core::formula::Input::Value(Value::Num(d(2026, 1, 23)), Some(Unit::Date)));
+    let _ = tx.commit();
+    let a3 = gantt::task(&doc, a.row);
+    h.check(name, r.is_ok() && a3.as_ref().is_some_and(|x| x.duration == 10.0 && x.finish == d(2026, 1, 23)), format!("finish typed: {:?}", a3.map(|x| (x.duration, x.finish))));
+    // relink again changes nothing
+    let sig = gantt::signature(&doc, chart);
+    let mut tx = doc.transaction("relink");
+    let r = gantt::repair(&mut tx, &mut eng, chart);
+    let _ = tx.commit();
+    h.check(name, r == Ok(false) && gantt::signature(&doc, chart) == sig, format!("repair without change: {r:?}"));
+    // outdent B: no longer under the summary (but M still is)
+    let mut tx = doc.transaction("level");
+    let r = gantt::set_level(&mut tx, &mut eng, b.row, 0);
+    let _ = tx.commit();
+    let s2 = gantt::task(&doc, s.row).map(|x| x.finish);
+    h.check(name, r.is_ok() && gantt::task(&doc, b.row).is_some_and(|x| x.level == 0), format!("B outdented, the summary ends {s2:?}"));
+    // the user deletes A's row: renumbered, its links gone, B starts on its plan
+    let mut tx = doc.transaction("delete");
+    let _ = tx.delete_shapes(&[a.row]);
+    let r = gantt::repair(&mut tx, &mut eng, chart);
+    let _ = tx.commit();
+    let ts4 = gantt::tasks(&doc, chart);
+    h.check(name, r == Ok(true) && ts4.len() == 3 && ts4.iter().enumerate().all(|(i, x)| x.index as usize == i + 1) && gantt::links(&doc, chart).len() == 1, format!("after a delete: {} rows, {} links", ts4.len(), gantt::links(&doc, chart).len()));
+    // a link that would close a circle is refused
+    let rows = gantt::rows(&doc, chart);
+    let mut tx = doc.transaction("circle");
+    let r = gantt::link(&mut tx, &mut eng, rows[2], rows[1]);
+    tx.rollback();
+    h.check(name, r.is_err(), String::from("a circle refused"));
+}
+
+fn calendar_checks(h: &mut crate::H) {
+    let name = "stencils/schedule/calendar";
+    let Some(cs) = built("calendar") else {
+        h.check(name, false, String::from("no stencil"));
+        return;
+    };
+    let Some((mut doc, page)) = sheet_doc(297.0, 210.0) else { return };
+    doc.fields.now = clock();
+    let mut eng = crate::stencil_software::metrics_engine();
+    let mut tx = doc.transaction("month");
+    let Some(month) = put(&mut tx, &cs, page, "Month", (110.0, 105.0), (0.0, 0.0), None, &none) else {
+        h.check(name, false, String::from("no month"));
+        return;
+    };
+    recalc_shape(&mut tx, &mut eng, month);
+    let _ = calendar::set_region(&mut tx, &mut eng, month, &calendar::region("de-DE", Some(1)));
+    let r = calendar::set_month(&mut tx, &mut eng, month, 2026, 12);
+    let _ = tx.commit();
+    h.check(name, r.is_ok() && num_of(&doc, month, "JFD_CFirst") == d(2026, 11, 30), format!("December 2026 from Monday 30 November: {}", num_of(&doc, month, "JFD_CFirst")));
+    let hol = |doc: &Document, day: f64| -> f64 {
+        doc.shape(month).map(|x| x.children().find(|&c| num_of(doc, c, "D") == day).map_or(f64::NAN, |c| num_of(doc, c, "Hol"))).unwrap_or(f64::NAN)
+    };
+    h.check(name, hol(&doc, d(2026, 12, 25)) == 8.0 && hol(&doc, d(2026, 12, 26)) == 9.0 && hol(&doc, d(2026, 12, 24)) == 0.0, String::from("25 and 26 December are holidays 8 and 9, the 24th none"));
+    h.check(name, num_of(&doc, month, "JFD_CEaster") == calendar::easter(2026), format!("Easter by formula: {}", num_of(&doc, month, "JFD_CEaster")));
+    // April 2027 in the US, weeks from Sunday: Good Friday is no US holiday
+    let mut tx = doc.transaction("us");
+    let _ = calendar::set_region(&mut tx, &mut eng, month, &calendar::region("en-US", None));
+    let _ = calendar::set_month(&mut tx, &mut eng, month, 2026, 11);
+    let _ = tx.commit();
+    h.check(name, num_of(&doc, month, "JFD_CFirst") == d(2026, 11, 1) && hol(&doc, d(2026, 11, 26)) > 0.0 && hol(&doc, d(2026, 11, 11)) > 0.0, format!("November 2026 in the US: first {} (Sunday), Thanksgiving and Veterans Day", num_of(&doc, month, "JFD_CFirst")));
+    let mut tx = doc.transaction("back");
+    let _ = calendar::set_region(&mut tx, &mut eng, month, &calendar::region("de-DE", Some(1)));
+    let _ = calendar::set_month(&mut tx, &mut eng, month, 2026, 12);
+    let _ = tx.commit();
+    // an appointment on 8 December, a second one, an event 11 .. 17 December
+    let mut tx = doc.transaction("entries");
+    let mut made = Vec::new();
+    for (nu, day) in [("Appointment", d(2026, 12, 8)), ("Appointment", d(2026, 12, 8)), ("Multi-day event", d(2026, 12, 11))] {
+        let Some(p) = calendar::point_of(tx.doc(), month, day, None) else { continue };
+        if let Some(e) = put(&mut tx, &cs, page, nu, (p[0] / MM, p[1] / MM), (0.0, 0.0), None, &none) {
+            recalc_shape(&mut tx, &mut eng, e);
+            if calendar::attach(&mut tx, &mut eng, e, month, p).is_ok() {
+                made.push(e);
+            }
+        }
+    }
+    if let Some(&ev) = made.get(2) {
+        let _ = calendar::set_entry_dates(&mut tx, &mut eng, ev, d(2026, 12, 11), d(2026, 12, 17));
+    }
+    let _ = tx.commit();
+    h.check(name, made.len() == 3 && made.iter().all(|&e| calendar::sheet_of(&doc, e) == Some(month)), format!("three entries set onto the sheet: {}", made.len()));
+    if made.len() == 3 {
+        let (a, b) = (made[0], made[1]);
+        let pa = diagram_core::ops::frame(&doc, a).centre();
+        let cell = calendar::point_of(&doc, month, d(2026, 12, 8), None).unwrap_or([0.0; 2]);
+        let cw = num_of(&doc, month, "JFD_CCellW");
+        h.check(name, (pa[0] - cell[0]).abs() < cw * 0.5 && num_of(&doc, a, "JFD_CShown") == 1.0, format!("the appointment in its day's column: {pa:?} cell {cell:?}"));
+        let pb = diagram_core::ops::frame(&doc, b).centre();
+        h.check(name, pb[1] < pa[1] - 1.0 * MM, format!("the second one below the first: {} < {}", pb[1], pa[1]));
+        // January 2027: the December entries hide
+        let mut tx = doc.transaction("jan");
+        let _ = calendar::set_month(&mut tx, &mut eng, month, 2027, 1);
+        let _ = tx.commit();
+        h.check(name, num_of(&doc, a, "JFD_CShown") == 0.0, String::from("in January the appointment hides"));
+        let mut tx = doc.transaction("dec");
+        let _ = calendar::set_month(&mut tx, &mut eng, month, 2026, 12);
+        let _ = tx.commit();
+        // the event: two segments (the weeks of 7 and 14 December)
+        let shown = (0..6).filter(|&r| {
+            let ev = made[2];
+            let st = doc.strings();
+            let (Some(g), Some(ns)) = (st.get("Geometry"), st.get("NoShow")) else { return false };
+            doc.resolve(SheetRef::Shape(ev), &CellAddr { section: Some(diagram_core::SecKey { name: g, index: r }), row: None, cell: ns }).num() == Some(0.0)
+        }).count();
+        h.check(name, shown == 2, format!("the event over two weeks: {shown} segments"));
+    }
+}
+
+fn pert_checks(h: &mut crate::H) {
+    let name = "stencils/schedule/pert";
+    let Some(ps) = built("pert") else {
+        h.check(name, false, String::from("no stencil"));
+        return;
+    };
+    let Some((mut doc, page)) = sheet_doc(297.0, 210.0) else { return };
+    let mut eng = crate::stencil_software::metrics_engine();
+    let mut tx = doc.transaction("net");
+    let durs = [3.0, 2.0, 5.0, 4.0];
+    let mut ns = Vec::new();
+    for (i, &du) in durs.iter().enumerate() {
+        let at = (40.0 + 70.0 * i as f64, if i == 1 { 60.0 } else { 140.0 });
+        if let Some(s) = put(&mut tx, &ps, page, "PERT 1", at, (0.0, 0.0), None, &none) {
+            recalc_shape(&mut tx, &mut eng, s);
+            set_prop_num(&mut tx, s, "Duration", du);
+            ns.push(s);
+        }
+    }
+    let edges = [(0usize, 1usize), (0, 2), (1, 3), (2, 3)];
+    for &(a, b) in &edges {
+        let (Some(&sa), Some(&sb)) = (ns.get(a), ns.get(b)) else { continue };
+        let pa = glue::connection_points(tx.doc(), sa).get(1).copied();
+        let pb = glue::connection_points(tx.doc(), sb).get(3).copied();
+        if let (Some(pa), Some(pb)) = (pa, pb) {
+            let _ = glue::new_connector(&mut tx, &mut eng, Owner::Page(page), (pa.at, Target::Point { shape: sa, row: pa.row }), (pb.at, Target::Point { shape: sb, row: pb.row }));
+        }
+    }
+    let r = pert::relink(&mut tx, &mut eng, Owner::Page(page));
+    let _ = tx.commit();
+    let want = pert::schedule(&durs, &edges).unwrap_or_default();
+    let got: Vec<Option<pert::Times>> = ns.iter().map(|&s| pert::times(&doc, s)).collect();
+    let same = got.len() == want.len() && got.iter().zip(&want).all(|(g, w)| g.as_ref() == Some(w));
+    h.check(name, r.is_ok() && same, format!("the network's formulas: {got:?}"));
+    h.check(name, ns.len() == 4 && num_of(&doc, ns[1], "JFD_PCrit") == 0.0 && num_of(&doc, ns[2], "JFD_PCrit") == 1.0, String::from("B has float, C is critical"));
+    // B 6 instead of 2: by the formulas alone, B becomes critical
+    let mut tx = doc.transaction("dur");
+    set_prop_num(&mut tx, ns[1], "Duration", 6.0);
+    let all: Vec<SheetRef> = tx.doc().all_shapes(Owner::Page(page)).map(SheetRef::Shape).collect();
+    let _ = eng.recalc(&mut tx, &all);
+    let _ = eng.recalc(&mut tx, &all);
+    let _ = tx.commit();
+    let want = pert::schedule(&[3.0, 6.0, 5.0, 4.0], &edges).unwrap_or_default();
+    let got: Vec<Option<pert::Times>> = ns.iter().map(|&s| pert::times(&doc, s)).collect();
+    h.check(name, got.iter().zip(&want).all(|(g, w)| g.as_ref() == Some(w)), format!("a longer B: {got:?}"));
+    // relink again writes nothing
+    let mut tx = doc.transaction("again");
+    let _ = pert::relink(&mut tx, &mut eng, Owner::Page(page));
+    let c = tx.commit();
+    let steps = c.map_or(0, |c| c.steps());
+    h.check(name, steps == 0, format!("relink again: {steps} steps"));
+}
+
+fn roundtrip(h: &mut crate::H) {
+    let name = "stencils/schedule/roundtrip";
+    let Some((doc, page)) = probe_doc() else {
+        h.check(name, false, String::from("no probe drawing"));
+        return;
+    };
+    let count = |d: &Document, p: PageRef| -> (usize, usize, usize, usize, usize, usize) {
+        let o = Owner::Page(p);
+        let charts: Vec<ShapeRef> = d.top_shapes(o).filter(|&s| gantt::is_chart(d, s)).collect();
+        let rows: usize = charts.iter().map(|&c| gantt::rows(d, c).len()).sum();
+        let links: usize = charts.iter().map(|&c| gantt::links(d, c).len()).sum();
+        let sheets: Vec<ShapeRef> = d.top_shapes(o).filter(|&s| calendar::sheet_kind(d, s).is_some()).collect();
+        let entries: usize = sheets.iter().map(|&s| calendar::entries(d, s).len()).sum();
+        (charts.len(), rows, links, sheets.len(), entries, pert::edges(d, o).len())
+    };
+    let before = count(&doc, page);
+    h.check(name, before == (1, 7, 6, 1, 12, 7), format!("charts, rows, links, sheets, entries, PERT links: {before:?}"));
+    match diagram_io::vsdx::write(&doc, &diagram_io::vsdx::WriteOptions::DEFAULT).ok().and_then(|b| diagram_io::vsdx::read(&b, &diagram_io::vsdx::Limits::VSDX).ok()) {
+        Some(back) => {
+            let back = back.doc;
+            let p = back.pages().next();
+            let after = p.map(|p| count(&back, p)).unwrap_or_default();
+            h.check(name, after == before, format!("read back: {after:?} want {before:?}"));
+        }
+        None => h.check(name, false, String::from("write/read failed")),
+    }
+}
+
+/// diagramiotest --write-jd40-gegenprobe DIR: the files of the Visio counter-check of JD40 -- the
+/// three stencils in both measures, the probe sheet and its copy in the design Kontrast
+pub fn gegenprobe(dir: &str) -> i32 {
+    use diagram_io::stencil;
+    use diagram_io::vsdx::Measure;
+    let mut ok = true;
+    for folder in ["gantt", "calendar", "pert"] {
+        for m in [Measure::Metric, Measure::Us] {
+            match stencil::build_vssx(&crate::templates::files_of("stencils", folder), m) {
+                Ok((_, bytes)) => {
+                    let path = format!("{dir}/{}", stencil::file_name(folder, m));
+                    let w = plat::write_file(&path, &bytes);
+                    out(&format!("{} {path}\n", if w { "wrote" } else { "error: cannot write" }));
+                    ok &= w;
+                }
+                Err(e) => {
+                    out(&format!("error: {e}\n"));
+                    ok = false;
+                }
+            }
+        }
+    }
+    let Some((doc, _)) = probe_doc() else { return 1 };
+    ok &= crate::stencil_business::save(&doc, &format!("{dir}/probeblatt-jd40.vsdx"));
+    if let Some(k) = in_design(&doc, catalog::CONTRAST) {
+        ok &= crate::stencil_business::save(&k, &format!("{dir}/probeblatt-jd40-kontrast.vsdx"));
+    }
+    if ok { 0 } else { 1 }
+}
+
+/// (temporary) the cells a full calculation of a stencil changes
+pub fn debug_changes(folder: &'static str) {
+    let Ok((_, bytes)) = diagram_io::stencil::build_vssx(&crate::templates::files_of("stencils", folder), diagram_io::vsdx::Measure::Metric) else { return };
+    let Ok(l) = diagram_io::vsdx::read(&bytes, &diagram_io::vsdx::Limits::VSDX) else { return };
+    let mut doc = l.doc;
+    doc.fields.now = diagram_io::stencil::BUILD_CLOCK;
+    let before = doc.clone();
+    let res = Engine::new().calculate(&doc);
+    let mut tx = doc.transaction("check");
+    let _ = res.write(&mut tx);
+    let _ = tx.commit();
+    for (sh, a, o) in &res.cells {
+        let x = before.resolve(*sh, a);
+        let y = doc.resolve(*sh, a);
+        if x.value() != y.value() || x.unit() != y.unit() {
+            let owner = match sh {
+                SheetRef::Shape(s) => format!("{:?}", s.owner),
+                _ => String::from("?"),
+            };
+            out(&format!("{owner} {} {:?} {:?} -> {:?} {:?} ({o:?})\n", doc.str(a.cell), x.value(), x.unit(), y.value(), y.unit()));
+        }
+    }
+}

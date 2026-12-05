@@ -87,7 +87,7 @@ Start:  Type = 5; Format = "{{dd.MM.yyyy HH:mm}}"
         Prompt.es = "Día y hora del inicio"
         Prompt.it = "Giorno e ora dell'inizio"
         Prompt.fr = "Jour et heure du début"
-        Value = DATETIME(46027.4166667)
+        Value = DATETIME(46027+10/24)
 End:  Type = 5; Format = "{{dd.MM.yyyy HH:mm}}"
         Label.de = "Ende"
         Label.en = "End"
@@ -99,7 +99,7 @@ End:  Type = 5; Format = "{{dd.MM.yyyy HH:mm}}"
         Prompt.es = "Día y hora del fin"
         Prompt.it = "Giorno e ora della fine"
         Prompt.fr = "Jour et heure de la fin"
-        Value = DATETIME(46027.4583333)
+        Value = DATETIME(46027+11/24)
 Location:  Type = 0
         Label.de = "Ort"
         Label.en = "Location"

@@ -373,6 +373,8 @@ const WIZARD_TEMPLATE: &str = "Organization Chart Wizard";
 pub(crate) fn create_from(app: &mut Diagrammer, ui: &mut Ui, mut doc: Document, dir: Option<&str>) {
     let windows = template::stencil_windows(&doc);
     template::to_drawing(&mut doc, stencils::lang());
+    // (JD40) the calendar sheets of a starter show this month in the app's region
+    crate::schedule_ui::from_template(&mut doc);
     let name = crate::edit_doc::next_name();
     // (JD16, DF-05) a drawing from a .vstm keeps its macro project: a .vsdm
     let format = Format { kind: DocKind::Drawing, macros: doc.macros };

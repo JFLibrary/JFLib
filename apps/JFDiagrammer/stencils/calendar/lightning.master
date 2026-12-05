@@ -1,0 +1,46 @@
+# Erzeugt von stencils/make_schedule.py (JD40) -- nicht von Hand ändern.
+# Blitz (SH-264, JD40): eigene Zeichnung im JFNetworker-Stil (lightning.svg); calendar::attach setzt es auf einen Tag.
+master: Lightning
+name.de: Blitz
+name.en: Lightning
+name.es: Rayo
+name.it: Fulmine
+name.fr: Éclair
+prompt.de: Ein Symbol für einen Eintrag: Blitz. Auf einen Tag eines Kalenderblatts gelegt, setzt es sich in dessen Ecke.
+prompt.en: A symbol for an entry: lightning. Dropped onto a day of a calendar sheet it goes to its corner.
+prompt.es: Un símbolo para una entrada: rayo. Colocado en un día de una hoja de calendario va a su esquina.
+prompt.it: Un simbolo per una voce: fulmine. Rilasciato su un giorno di un foglio di calendario va nel suo angolo.
+prompt.fr: Un symbole pour une entrée : éclair. Déposé sur un jour d'une feuille de calendrier, il va dans son coin.
+keywords.de: Blitz, Kalender, Symbol
+keywords.en: Lightning, calendar, symbol
+keywords.es: Rayo, calendario, símbolo
+keywords.it: Fulmine, calendario, simbolo
+keywords.fr: Éclair, calendrier, symbole
+svg: lightning.svg
+
+[Shape]
+Width = 7 mm
+Width.us = 0.28 in
+Height = 7 mm
+Height.us = 0.28 in
+
+[User]
+U:  Value = 1 mm
+    Value.us = 0.04 in
+JFD_CEntry:  Value = 3
+JFD_CSlot:  Value = 0
+JFD_CShown:  Value = TRUE
+
+[Property]
+Start:  Type = 5; Format = "{{dd.MM.yyyy}}"
+        Label.de = "Datum"
+        Label.en = "Date"
+        Label.es = "Fecha"
+        Label.it = "Data"
+        Label.fr = "Date"
+        Prompt.de = "Der Tag, auf dem das Symbol sitzt"
+        Prompt.en = "The day the symbol sits on"
+        Prompt.es = "El día en que está el símbolo"
+        Prompt.it = "Il giorno su cui si trova il simbolo"
+        Prompt.fr = "Le jour où se trouve le symbole"
+        Value = DATETIME(46027)

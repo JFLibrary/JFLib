@@ -1,0 +1,44 @@
+# Erzeugt von templates/make_schedule_templates.py (JD40) -- nicht von Hand ändern.
+starter: pert
+layout: schedule
+name.de: PERT-Diagramm
+name.en: PERT chart
+name.es: Diagrama PERT
+name.it: Diagramma PERT
+name.fr: Diagramme PERT
+description.de: Ein Netzplan mit fünf Vorgängen, Start und Ende; der kritische Weg ist rot.
+description.en: A network of five tasks, a start and an end; the critical path is red.
+description.es: Una red de cinco tareas, inicio y fin; la ruta crítica es roja.
+description.it: Un reticolo di cinque attività, inizio e fine; il percorso critico è rosso.
+description.fr: Un réseau de cinq tâches, un début et une fin ; le chemin critique est rouge.
+
+[Shapes]
+title:  Stencil = "gantt"; Master = "Gantt title"; PinX = 75 mm; PinY = 195 mm; PinX.us = 2.775 in; PinY.us = 7.215 in
+        Text.de = "Netzplan"; Text.en = "Network plan"; Text.es = "Diagrama de red"; Text.it = "Reticolo"; Text.fr = "Réseau"
+start:  Stencil = "pert"; Master = "PERT start"; PinX = 22 mm; PinY = 150 mm; PinX.us = 0.814 in; PinY.us = 5.550 in
+n1:     Stencil = "pert"; Master = "PERT 1"; PinX = 72 mm; PinY = 150 mm; PinX.us = 2.664 in; PinY.us = 5.550 in
+        Text.de = "Konzept"; Text.en = "Concept"; Text.es = "Concepto"; Text.it = "Concetto"; Text.fr = "Concept"
+        Prop.Nr = "1"; Prop.Duration = 8
+n2:     Stencil = "pert"; Master = "PERT 1"; PinX = 135 mm; PinY = 150 mm; PinX.us = 4.995 in; PinY.us = 5.550 in
+        Text.de = "Design"; Text.en = "Design"; Text.es = "Diseño"; Text.it = "Design"; Text.fr = "Conception graphique"
+        Prop.Nr = "2"; Prop.Duration = 6
+n3:     Stencil = "pert"; Master = "PERT 1"; PinX = 198 mm; PinY = 150 mm; PinX.us = 7.326 in; PinY.us = 5.550 in
+        Text.de = "Umsetzung"; Text.en = "Implementation"; Text.es = "Implementación"; Text.it = "Realizzazione"; Text.fr = "Réalisation"
+        Prop.Nr = "3"; Prop.Duration = 10
+n4:     Stencil = "pert"; Master = "PERT 1"; PinX = 135 mm; PinY = 55 mm; PinX.us = 4.995 in; PinY.us = 2.035 in
+        Text.de = "Schulung"; Text.en = "Training"; Text.es = "Formación"; Text.it = "Formazione"; Text.fr = "Formation"
+        Prop.Nr = "4"; Prop.Duration = 3
+n5:     Stencil = "pert"; Master = "PERT 1"; PinX = 198 mm; PinY = 100 mm; PinX.us = 7.326 in; PinY.us = 3.700 in
+        Text.de = "Test"; Text.en = "Test"; Text.es = "Prueba"; Text.it = "Test"; Text.fr = "Test"
+        Prop.Nr = "5"; Prop.Duration = 5
+end:    Stencil = "pert"; Master = "PERT end"; PinX = 262 mm; PinY = 100 mm; PinX.us = 9.694 in; PinY.us = 3.700 in
+c1:     From = "start"; To = "n1"
+c2:     From = "n1"; To = "n2"
+c3:     From = "n2"; To = "n3"
+c4:     From = "n2"; To = "n4"
+c5:     From = "n3"; To = "n5"
+c6:     From = "n4"; To = "end"
+c7:     From = "n5"; To = "end"
+legend: Stencil = "pert"; Master = "PERT legend 1"; PinX = 45 mm; PinY = 100 mm; PinX.us = 1.665 in; PinY.us = 3.700 in
+tip:    Stencil = "callouts"; Master = "Tip"; Tip = TRUE; PinX = 55 mm; PinY = 40 mm; PinX.us = 2.035 in; PinY.us = 1.480 in
+        Text.de = "Tipp: Verbinden Sie Knoten mit dem Verbinder; die App rechnet frühe und späte Lagen und Puffer. Diesen Hinweis können Sie löschen."; Text.en = "Tip: Link nodes with the connector; the app computes early and late dates and float. You can delete this note."; Text.es = "Consejo: una los nodos con el conector; la aplicación calcula fechas tempranas y tardías y holguras. Puede eliminar esta nota."; Text.it = "Suggerimento: collegare i nodi con il connettore; l'app calcola date al più presto e al più tardi e margini. È possibile eliminare questa nota."; Text.fr = "Astuce : reliez les nœuds avec le connecteur ; l'application calcule les dates au plus tôt et au plus tard et les marges. Vous pouvez supprimer cette note."

@@ -110,7 +110,7 @@ pub(crate) fn content(app: &mut Diagrammer, ui: &mut Ui, id: u32) {
 // ------------------------------------------------------------------ the context menus
 
 // i18n
-static SHAPE_MENU: [Mi; 31] = [
+static SHAPE_MENU: [Mi; 33] = [
     // (JD15, SP-12) the rows of the shape's Actions section first, as in Visio (cmds_actions.rs)
     Mi::List(crate::cmds_actions::ACTION_ROWS, crate::cmds_actions::ACTION_ROWS_MAX, ""),
     Mi::Cmd(CUT), Mi::Cmd(COPY), Mi::Cmd(PASTE), Mi::Sep,
@@ -129,6 +129,8 @@ static SHAPE_MENU: [Mi; 31] = [
     Mi::List(crate::orgchart_cmds::MENU_ROWS, crate::orgchart_cmds::MENU_ROWS_MAX, ""),
     // (JD33) a timeline's and a marker's commands (hidden for other shapes)
     Mi::Cmd(TL_CONFIGURE), Mi::Cmd(TL_MARKER), Mi::Cmd(TL_SYNC), Mi::Cmd(TL_EXPAND),
+    // (JD40) a Gantt row's and a calendar entry's dialog (hidden for other shapes)
+    Mi::Cmd(GANTT_TASK_EDIT), Mi::Cmd(CAL_ENTRY_EDIT),
     Mi::Sub("Anordnen", &[Mi::Cmd(BRING_FRONT), Mi::Cmd(BRING_FORWARD), Mi::Cmd(SEND_BACK), Mi::Cmd(SEND_BACKWARD)]),
     // (JD18) Verknüpfung mit Zeile aufheben (data_pane.rs)
     Mi::Sub("Daten", &[Mi::Cmd(PANE_DATA), Mi::Cmd(SHAPE_DATA_DEFINE), Mi::Sep, Mi::Cmd(DATA_UNLINK), Mi::Sep, Mi::Cmd(DG_EDIT_GRAPHIC), Mi::Cmd(PANE_DG_FIELDS)]),

@@ -141,11 +141,27 @@ pub fn schedule(durations: &[f64], edges: &[(usize, usize)]) -> Option<Vec<Times
 
 fn set_prop(tx: &mut Transaction, s: ShapeRef, name: &str, f: &str) -> Result<(), EditError> {
     let a = tx.named("Property", name, "Value");
+    if has_formula(tx, s, &a, f) {
+        return Ok(());
+    }
     tx.force_formula(SheetRef::Shape(s), &a, f)
+}
+
+// whether the cell's own formula is `f` already (relink writes only what changed: an edit after
+// which nothing moved stays without new formulas)
+fn has_formula(tx: &Transaction, s: ShapeRef, a: &CellAddr, f: &str) -> bool {
+    match tx.doc().resolve(SheetRef::Shape(s), a).formula() {
+        crate::Formula::Expr(x) => tx.doc().str(x) == f,
+        _ => false,
+    }
 }
 
 fn set_prop_num(tx: &mut Transaction, s: ShapeRef, name: &str, v: f64) -> Result<(), EditError> {
     let a = tx.named("Property", name, "Value");
+    let own = tx.doc().sheet(SheetRef::Shape(s)).is_some_and(|sh| matches!(sh.find(&a), crate::sheet::Local::Cell(c) if c.formula == crate::Formula::Absent));
+    if own && tx.doc().resolve(SheetRef::Shape(s), &a).num() == Some(v) {
+        return Ok(());
+    }
     tx.force_constant(SheetRef::Shape(s), &a, Value::Num(v), None)
 }
 

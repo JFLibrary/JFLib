@@ -317,6 +317,8 @@ fn set_value(app: &mut Diagrammer, ui: &mut Ui, shapes: &[SheetRef], name: &str,
         }
         // (JD33) a timeline's new dates: its ticks anew
         crate::timeline_ui::data_changed(tx, eng, shapes)?;
+        // (JD40) a calendar sheet's new month: its entries arranged anew
+        crate::schedule_ui::data_changed(tx, eng, shapes)?;
         Ok(())
     });
     ui.repass();

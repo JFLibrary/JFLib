@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="192" height="192"
+     fill="none" stroke="#2E343B" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round">
+  <title>Travel by car: the front of a car with windscreen, headlights and wheels</title>
+  <rect class="port" x="8.5" y="33" width="7" height="9" rx="1.8" fill="#4F555D" stroke="none"/>
+  <rect class="port" x="32.5" y="33" width="7" height="9" rx="1.8" fill="#4F555D" stroke="none"/>
+  <path class="tint" d="M16 8H32C33.6 8 34.7 9 35.1 10.5L37.4 19H39.5C40.9 19 42 20.1 42 21.5V33C42 34.1 41.1 35 40 35H8C6.9 35 6 34.1 6 33V21.5C6 20.1 7.1 19 8.5 19H10.6L12.9 10.5C13.3 9 14.4 8 16 8Z" fill="#A65A4A" stroke="none"/>
+  <path class="ink" d="M16 8H32C33.6 8 34.7 9 35.1 10.5L37.4 19H39.5C40.9 19 42 20.1 42 21.5V33C42 34.1 41.1 35 40 35H8C6.9 35 6 34.1 6 33V21.5C6 20.1 7.1 19 8.5 19H10.6L12.9 10.5C13.3 9 14.4 8 16 8Z"/>
+  <path class="screen" d="M16.6 11.5H31.4L33.6 19H14.4Z" fill="#CAD4DF" stroke="none"/>
+  <path class="ink" d="M16.6 11.5H31.4L33.6 19H14.4Z"/>
+  <circle class="body" cx="12" cy="25" r="2.8" fill="#F7F8FA" stroke="#2E343B" stroke-width="1"/>
+  <circle class="body" cx="36" cy="25" r="2.8" fill="#F7F8FA" stroke="#2E343B" stroke-width="1"/>
+  <rect class="port" x="18" y="23" width="12" height="4.5" rx="1" fill="#4F555D" stroke="none"/>
+</svg>

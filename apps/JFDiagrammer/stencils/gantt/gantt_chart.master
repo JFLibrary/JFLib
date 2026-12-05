@@ -23,6 +23,12 @@ text_style: Normal
 [Shape]
 Width = GUARD(User.JFD_GX8+(User.JFD_GEnd-User.JFD_GStart)*User.JFD_GDayW)
 Height = GUARD(User.JFD_GHeadH+MAX(User.JFD_GRows,1)*User.JFD_GRowH)
+LocPinX = 0 mm
+LocPinY = Height
+PinX = 0 mm
+PinX.us = 0 in
+PinY = 19 mm
+PinY.us = 0.76 in
 QuickStyleType = 3
 QuickStyleLineMatrix = 1
 BeginArrow = 0

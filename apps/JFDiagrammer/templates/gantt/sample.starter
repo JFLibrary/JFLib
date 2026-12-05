@@ -1,0 +1,41 @@
+# Erzeugt von templates/make_schedule_templates.py (JD40) -- nicht von Hand ändern.
+starter: sample
+layout: schedule
+name.de: Gantt-Diagramm
+name.en: Gantt chart
+name.es: Diagrama de Gantt
+name.it: Diagramma di Gantt
+name.fr: Diagramme de Gantt
+description.de: Ein Projekt mit Sammelvorgang, fünf verknüpften Vorgängen und einem Meilenstein, zum Abwandeln.
+description.en: A project with a summary task, five linked tasks and a milestone, to adapt.
+description.es: Un proyecto con una tarea de resumen, cinco tareas vinculadas y un hito, para adaptar.
+description.it: Un progetto con un'attività di riepilogo, cinque attività collegate e una milestone, da adattare.
+description.fr: Un projet avec une tâche récapitulative, cinq tâches liées et un jalon, à adapter.
+
+[Shapes]
+title:  Stencil = "gantt"; Master = "Gantt title"; PinX = 75 mm; PinY = 195 mm; PinX.us = 2.775 in; PinY.us = 7.215 in
+        Text.de = "Projektplan"; Text.en = "Project plan"; Text.es = "Plan del proyecto"; Text.it = "Piano di progetto"; Text.fr = "Plan de projet"
+chart:  Stencil = "gantt"; Master = "Gantt chart"; PinX = 15 mm; PinY = 185 mm; PinX.us = 0.555 in; PinY.us = 6.845 in
+row1:   Stencil = "gantt"; Master = "Gantt summary"; PinX = 45 mm; PinY = 169.5 mm; PinX.us = 1.665 in; PinY.us = 6.271 in
+        Prop.Name.de = "Neue Website"; Prop.Name.en = "New website"; Prop.Name.es = "Nuevo sitio web"; Prop.Name.it = "Nuovo sito web"; Prop.Name.fr = "Nouveau site web"
+        User.JFD_GPlan = 46027; User.JFD_GLevel = 0
+row2:   Stencil = "gantt"; Master = "Gantt task"; PinX = 45 mm; PinY = 162.5 mm; PinX.us = 1.665 in; PinY.us = 6.012 in
+        Prop.Name.de = "Konzept"; Prop.Name.en = "Concept"; Prop.Name.es = "Concepto"; Prop.Name.it = "Concetto"; Prop.Name.fr = "Concept"
+        User.JFD_GPlan = 46027; User.JFD_GLevel = 1; Prop.Duration = 8; Prop.Complete = 100
+row3:   Stencil = "gantt"; Master = "Gantt task"; PinX = 45 mm; PinY = 155.5 mm; PinX.us = 1.665 in; PinY.us = 5.753 in
+        Prop.Name.de = "Design"; Prop.Name.en = "Design"; Prop.Name.es = "Diseño"; Prop.Name.it = "Design"; Prop.Name.fr = "Conception graphique"
+        User.JFD_GPlan = 46027; User.JFD_GLevel = 1; Prop.Duration = 6; Prop.Complete = 60; User.JFD_GPreds = "2"
+row4:   Stencil = "gantt"; Master = "Gantt task"; PinX = 45 mm; PinY = 148.5 mm; PinX.us = 1.665 in; PinY.us = 5.494 in
+        Prop.Name.de = "Umsetzung"; Prop.Name.en = "Implementation"; Prop.Name.es = "Implementación"; Prop.Name.it = "Realizzazione"; Prop.Name.fr = "Réalisation"
+        User.JFD_GPlan = 46027; User.JFD_GLevel = 1; Prop.Duration = 10; Prop.Complete = 20; User.JFD_GPreds = "3"
+row5:   Stencil = "gantt"; Master = "Gantt task"; PinX = 45 mm; PinY = 141.5 mm; PinX.us = 1.665 in; PinY.us = 5.236 in
+        Prop.Name.de = "Schulung"; Prop.Name.en = "Training"; Prop.Name.es = "Formación"; Prop.Name.it = "Formazione"; Prop.Name.fr = "Formation"
+        User.JFD_GPlan = 46027; User.JFD_GLevel = 1; Prop.Duration = 3; Prop.Complete = 0; User.JFD_GPreds = "3"
+row6:   Stencil = "gantt"; Master = "Gantt task"; PinX = 45 mm; PinY = 134.5 mm; PinX.us = 1.665 in; PinY.us = 4.976 in
+        Prop.Name.de = "Test"; Prop.Name.en = "Test"; Prop.Name.es = "Prueba"; Prop.Name.it = "Test"; Prop.Name.fr = "Test"
+        User.JFD_GPlan = 46027; User.JFD_GLevel = 1; Prop.Duration = 5; Prop.Complete = 0; User.JFD_GPreds = "4"
+row7:   Stencil = "gantt"; Master = "Gantt milestone"; PinX = 45 mm; PinY = 127.5 mm; PinX.us = 1.665 in; PinY.us = 4.717 in
+        Prop.Name.de = "Livegang"; Prop.Name.en = "Go-live"; Prop.Name.es = "Puesta en marcha"; Prop.Name.it = "Messa in linea"; Prop.Name.fr = "Mise en ligne"
+        User.JFD_GPlan = 46027; User.JFD_GLevel = 1; User.JFD_GPreds = "5;6"
+tip:    Stencil = "callouts"; Master = "Tip"; Tip = TRUE; PinX = 150 mm; PinY = 45 mm; PinX.us = 5.550 in; PinY.us = 1.665 in
+        Text.de = "Tipp: Gantt-Diagramm › Vorgang einfügen fügt unter dem gewählten Vorgang an; Anfang, Ende und Dauer stehen in den Shape-Daten. Diesen Hinweis können Sie löschen."; Text.en = "Tip: Gantt Chart › Insert Task adds a task below the selected one; start, finish and duration are in the shape data. You can delete this note."; Text.es = "Consejo: Diagrama de Gantt › Insertar tarea añade una tarea debajo de la seleccionada; inicio, fin y duración están en los datos de forma. Puede eliminar esta nota."; Text.it = "Suggerimento: Diagramma di Gantt › Inserisci attività aggiunge un'attività sotto quella selezionata; inizio, fine e durata sono nei dati della forma. È possibile eliminare questa nota."; Text.fr = "Astuce : Diagramme de Gantt › Insérer une tâche ajoute une tâche sous celle sélectionnée ; début, fin et durée sont dans les données de forme. Vous pouvez supprimer cette note."

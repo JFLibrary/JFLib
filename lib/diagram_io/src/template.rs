@@ -46,7 +46,9 @@
 //    (glue::new_connector), cross-functional flowcharts (structure::cff::create); (JD28) a
 //    shape's shape data and User cells (`Prop.<Row>`, `User.<Row>`), and with `layout: orgchart`
 //    each organization chart of the page laid out under its root (orgchart::relayout, as
-//    Organigramm > Neu layouten does).  JFD_Default marks the form the catalogue chooses first.
+//    Organigramm > Neu layouten does); (JD40) with `layout: schedule` the timelines get their ticks
+//    and the markers on them their dates, the year sheets their months, the task rows on a Gantt
+//    chart become its rows (gantt::adopt), the PERT network its formulas.  JFD_Default marks the form the catalogue chooses first.
 // 4. The formula engine computes every formula of each form and the values are stored: no
 //    stale value goes into the file.
 // The same sources always give the same documents and the same bytes.
@@ -184,8 +186,9 @@ pub const JFD_RULE: &str = "JFD_Rule";
 pub const JFD_LAYER: &str = "JFD_Layer";
 
 /// the context registers a template may bring (VL-04): (JD28) "orgchart" the register
-/// Organigramm
-pub const REGISTERS: [&str; 2] = ["cff", "orgchart"];
+/// Organigramm; (JD40) "timeline", "gantt", "calendar" the registers Zeitachse, Gantt-Diagramm,
+/// Kalender
+pub const REGISTERS: [&str; 5] = ["cff", "orgchart", "timeline", "gantt", "calendar"];
 
 const CT_VALIDATION: &str = "application/vnd.ms-visio.validation+xml";
 const REL_VALIDATION: &str = "http://schemas.microsoft.com/visio/2010/relationships/validation";
@@ -777,6 +780,8 @@ struct Starter {
     shapes: Vec<ShapeSrc>,
     // (JD28) `layout: orgchart` (its line): the organization charts laid out after the shapes
     orgchart: Option<u32>,
+    // (JD40) `layout: schedule` (its line): timelines, year sheets, Gantt charts, PERT networks set up
+    schedule: Option<u32>,
 }
 
 // (JD28) a starter shape's shape data or User cell: "Prop.<Row>" / "User.<Row>" -> (VSDX
@@ -826,10 +831,11 @@ fn starter_of(file: &str, text: &str, m: Measure) -> Result<Starter, SourceError
     let es = stencil_src::resolve(file, &src.header, m)?;
     stencil::keys_known(file, &es, &["starter", "name", "description", "layout"])?;
     // (JD28) `layout: orgchart`: the organization charts of the page laid out after the shapes
-    let orgchart = match stencil::single(file, &es, "layout")? {
-        None => None,
-        Some(e) if e.value.trim() == "orgchart" => Some(e.line),
-        Some(e) => return Err(err(file, e.line, format!("layout: „{}“ gibt es nicht (bekannt: orgchart)", e.value.trim()))),
+    let (orgchart, schedule) = match stencil::single(file, &es, "layout")? {
+        None => (None, None),
+        Some(e) if e.value.trim() == "orgchart" => (Some(e.line), None),
+        Some(e) if e.value.trim() == "schedule" => (None, Some(e.line)),
+        Some(e) => return Err(err(file, e.line, format!("layout: „{}“ gibt es nicht (bekannt: orgchart, schedule)", e.value.trim()))),
     };
     let name = stencil::single(file, &es, "starter")?.map(|e| e.value.clone()).unwrap_or_default();
     if !stem_ok(&name) {
@@ -1013,7 +1019,7 @@ fn starter_of(file: &str, text: &str, m: Measure) -> Result<Starter, SourceError
             shapes.push(shape);
         }
     }
-    Ok(Starter { file: String::from(file), name, names, description, shapes, orgchart })
+    Ok(Starter { file: String::from(file), name, names, description, shapes, orgchart, schedule })
 }
 
 // ---------------------------------------------------------------- building
@@ -1403,7 +1409,50 @@ fn place_starter(doc: &mut Document, st: &Starter, lang: usize, stencils: &mut S
         let opts = orgchart::Opts::from_page(tx.doc(), page);
         orgchart::relayout(&mut tx, &mut eng, owner, &roots, &opts).map_err(|e| fail(file, line, "layout: orgchart", e))?;
     }
+    // (JD40) `layout: schedule`: as the app sets them up when they are dropped
+    if let Some(line) = st.schedule {
+        schedule(&mut tx, &mut eng, owner).map_err(|e| fail(file, line, "layout: schedule", e))?;
+    }
     let _ = tx.commit();
+    Ok(())
+}
+
+// (JD40) `layout: schedule`: the timelines' ticks (their dates as the file sets them) and the markers
+// on them set onto them at their places; the year sheets' twelve months; the task rows lying on a
+// Gantt chart made its rows; the PERT network's formulas
+fn schedule(tx: &mut diagram_core::Transaction, eng: &mut Engine, owner: Owner) -> Result<(), diagram_core::EditError> {
+    use diagram_core::{calendar, gantt, pert, timeline};
+    let tops: Vec<ShapeRef> = tx.doc().top_shapes(owner).collect();
+    for &s in &tops {
+        if timeline::is_timeline(tx.doc(), s) {
+            if let Some(c) = timeline::config(tx.doc(), s) {
+                timeline::configure(tx, eng, s, &c)?;
+            }
+        }
+    }
+    for &s in &tops {
+        let doc = tx.doc();
+        if timeline::kind(doc, s).is_some_and(|k| k.is_marker()) {
+            let pin = timeline::pin_of(doc, s);
+            let h = diagram_core::ops::frame(doc, s).h.abs();
+            if let Some(tl) = timeline::timeline_near(doc, owner, pin, 4.0 / 25.4 + h * 0.5, &[s]) {
+                timeline::attach(tx, eng, s, tl, pin)?;
+            }
+        }
+    }
+    for &s in &tops {
+        if calendar::sheet_kind(tx.doc(), s) == Some(calendar::Sheet::Year) {
+            calendar::layout_year(tx, eng, s, 0)?;
+        }
+    }
+    for &s in &tops {
+        if tx.doc().shape(s).is_some() && gantt::is_chart(tx.doc(), s) {
+            gantt::adopt(tx, eng, s, 0)?;
+        }
+    }
+    if !pert::nodes(tx.doc(), owner).is_empty() {
+        pert::relink(tx, eng, owner)?;
+    }
     Ok(())
 }
 
