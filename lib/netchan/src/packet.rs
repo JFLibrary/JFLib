@@ -16,6 +16,10 @@
 //                                 (reliable.rs: id u16, flags u8, len u16, bytes)
 //   FRAGMENT    both              as DATA; the payload: index u8, count u8, a piece of an
 //                                 unreliable message over one payload (frag.rs)
+//   PUNCH       peer -> peer      intro u64, flags u8, mac [16]          26 bytes (UDP only, not
+//                                 sealed: rendezvous.rs, the MAC under the intro's punch key)
+//   RELAYED     client <-> server as DATA; the payload: intro u64, a packet of a connection between
+//                                 two peers the server forwards (rendezvous.rs)
 //   DISCONNECT  both              token u32, seq u16, reason u8          8 bytes (UDP: + 16)
 //
 // Over UDP the handshake agrees on keys (RESPONSE: the client's ephemeral X25519 key; ACCEPT: the
@@ -60,6 +64,17 @@ pub const KIND_DISCONNECT: u8 = 7;
 pub const KIND_RELIABLE: u8 = 8;
 /// a piece of an unreliable message over one payload, with sequence number and acks as DATA
 pub const KIND_FRAGMENT: u8 = 9;
+/// a peer opens its NAT towards another one the rendezvous introduced (rendezvous.rs)
+pub const KIND_PUNCH: u8 = 10;
+/// a packet between two peers that the rendezvous server forwards, with sequence number and acks
+/// as DATA on the connection to the server
+pub const KIND_RELAYED: u8 = 11;
+/// the bytes of a PUNCH
+pub const PUNCH_SIZE: usize = 26;
+/// PUNCH flags: the sender is the intro's host
+pub const PUNCH_HOST: u8 = 1;
+/// PUNCH flags: an answer to a punch that came (not answered again)
+pub const PUNCH_ANSWER: u8 = 2;
 
 /// the bytes of a DATA packet before its payload
 pub const DATA_HEADER: usize = 13;
@@ -131,6 +146,12 @@ pub enum Packet<'a> {
     /// a piece of an unreliable message over one payload (frag.rs: index u8, count u8, bytes),
     /// numbered and acknowledged as DATA; over UDP `payload` is the ciphertext and its tag
     Fragment { token: u32, seq: u16, ack: u16, bits: u32, payload: &'a [u8] },
+    /// a peer's punch towards another one (rendezvous.rs): the intro's id, PUNCH_* flags and the
+    /// MAC under the intro's punch key
+    Punch { intro: u64, flags: u8, mac: [u8; 16] },
+    /// a packet between two peers that the server forwards (rendezvous.rs: intro u64, the packet),
+    /// numbered and acknowledged as DATA; over UDP `payload` is the ciphertext and its tag
+    Relayed { token: u32, seq: u16, ack: u16, bits: u32, payload: &'a [u8] },
     /// one side ends the connection (BYE_*) under the sequence number it took; over UDP `tag`
     /// holds the 16 bytes of the seal, over a WebSocket nothing
     Disconnect { token: u32, seq: u16, reason: u8, tag: &'a [u8] },
@@ -189,6 +210,10 @@ pub fn parse(b: &[u8]) -> Option<Packet<'_>> {
         KIND_FRAGMENT if n >= DATA_HEADER => {
             Some(Packet::Fragment { token: u32_at(b, 1), seq: u16_at(b, 5), ack: u16_at(b, 7), bits: u32_at(b, 9), payload: &b[DATA_HEADER..] })
         }
+        KIND_PUNCH if n == PUNCH_SIZE => Some(Packet::Punch { intro: u64_at(b, 1), flags: b[9], mac: arr(b, 10) }),
+        KIND_RELAYED if n >= DATA_HEADER => {
+            Some(Packet::Relayed { token: u32_at(b, 1), seq: u16_at(b, 5), ack: u16_at(b, 7), bits: u32_at(b, 9), payload: &b[DATA_HEADER..] })
+        }
         KIND_DISCONNECT if n == DISCONNECT_HEADER || n == DISCONNECT_HEADER + TAG => {
             Some(Packet::Disconnect { token: u32_at(b, 1), seq: u16_at(b, 5), reason: b[7], tag: &b[DISCONNECT_HEADER..] })
         }
@@ -237,11 +262,15 @@ impl Packet<'_> {
                 out.extend_from_slice(&nonce.to_le_bytes());
                 out.push(reason);
             }
-            Packet::Data { token, seq, ack, bits, payload } | Packet::Reliable { token, seq, ack, bits, payload } | Packet::Fragment { token, seq, ack, bits, payload } => {
+            Packet::Data { token, seq, ack, bits, payload }
+            | Packet::Reliable { token, seq, ack, bits, payload }
+            | Packet::Fragment { token, seq, ack, bits, payload }
+            | Packet::Relayed { token, seq, ack, bits, payload } => {
                 let kind = match self {
                     Packet::Data { .. } => KIND_DATA,
                     Packet::Reliable { .. } => KIND_RELIABLE,
-                    _ => KIND_FRAGMENT,
+                    Packet::Fragment { .. } => KIND_FRAGMENT,
+                    _ => KIND_RELAYED,
                 };
                 out.push(VERSION << 4 | kind);
                 out.extend_from_slice(&token.to_le_bytes());
@@ -249,6 +278,12 @@ impl Packet<'_> {
                 out.extend_from_slice(&ack.to_le_bytes());
                 out.extend_from_slice(&bits.to_le_bytes());
                 out.extend_from_slice(payload);
+            }
+            Packet::Punch { intro, flags, mac } => {
+                out.push(VERSION << 4 | KIND_PUNCH);
+                out.extend_from_slice(&intro.to_le_bytes());
+                out.push(flags);
+                out.extend_from_slice(&mac);
             }
             Packet::Disconnect { token, seq, reason, tag } => {
                 out.push(VERSION << 4 | KIND_DISCONNECT);
@@ -266,7 +301,7 @@ impl Packet<'_> {
     /// the packet as new bytes
     pub fn to_vec(&self, pad: bool) -> Vec<u8> {
         let mut v = Vec::with_capacity(match self {
-            Packet::Data { payload, .. } | Packet::Reliable { payload, .. } | Packet::Fragment { payload, .. } => DATA_HEADER + payload.len() + TAG,
+            Packet::Data { payload, .. } | Packet::Reliable { payload, .. } | Packet::Fragment { payload, .. } | Packet::Relayed { payload, .. } => DATA_HEADER + payload.len() + TAG,
             _ => HANDSHAKE_SIZE,
         });
         self.write(&mut v, pad);

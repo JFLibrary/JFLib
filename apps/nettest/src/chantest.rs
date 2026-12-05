@@ -1,8 +1,9 @@
 // chantest -- lib/netchan on real loopback sockets: the UDP channel and the channel over a
 // WebSocket, one server for both, echoes, acks, disconnects, timeouts, caps, the protocol id, the
 // app's permissions; the reliable channel there and back (large messages in chunks, in order);
-// unreliable messages over one payload there and back in pieces (UDP); netchan's own WebSocket
-// client type against netio's echo server
+// unreliable messages over one payload there and back in pieces (UDP); two Hosts introduced by a
+// Server as rendezvous, directly and relayed (U28c); netchan's own WebSocket client type against
+// netio's echo server
 
 use alloc::collections::VecDeque;
 use alloc::format;
@@ -207,6 +208,87 @@ fn frag_echo(c: &mut Ctx, name: &str, server: &mut Server, cl: &mut Client) {
     c.check(st.fragmented >= 40 && st.reassembled as usize == back.len(), || format!("{}: {} sent in pieces, {} put together", name, st.fragmented, st.reassembled));
 }
 
+/// two Hosts on loopback meet through a Server as rendezvous: directly, or relayed (punch_ms 0: no
+/// punch is waited for); a message each way and a reliable one
+fn host_meet(c: &mut Ctx, relayed: bool) {
+    use netchan::{Host, HostConfig, HostEvent};
+    let name = if relayed { "host relayed" } else { "host direct" };
+    let mut rv = Server::new(ServerConfig { relay_bytes_per_s: 1 << 20, ..scfg() });
+    let Ok(rv_addr) = rv.bind_udp(&lo4()) else {
+        c.check(false, || format!("{}: bind_udp", name));
+        return;
+    };
+    let hcfg = HostConfig { server: Some(scfg()), peer: ccfg(), punch_ms: if relayed { 0 } else { 3000 }, relay: true };
+    let (Ok(mut a), Ok(mut b)) = (Host::bind(&lo4(), hcfg), Host::bind(&lo4(), hcfg)) else {
+        c.check(false, || format!("{}: Host::bind", name));
+        return;
+    };
+    let (la, lb) = (a.connect(rv_addr, ccfg()), b.connect(rv_addr, ccfg()));
+    let (mut ea, mut eb): (Vec<HostEvent>, Vec<HostEvent>) = (Vec::new(), Vec::new());
+    let mut ids: Vec<(u32, Option<SocketAddr>)> = Vec::new();
+    let pump = |rv: &mut Server, a: &mut Host, b: &mut Host, ea: &mut Vec<HostEvent>, eb: &mut Vec<HostEvent>, ids: &mut Vec<(u32, Option<SocketAddr>)>| {
+        while let Some(e) = rv.poll() {
+            if let ServerEvent::Connected { id, addr, .. } = e {
+                ids.push((id, addr));
+            }
+        }
+        while let Some(e) = a.poll() {
+            ea.push(e);
+        }
+        while let Some(e) = b.poll() {
+            eb.push(e);
+        }
+        plat::sleep_ms(1);
+    };
+    let up = |ev: &[HostEvent], l: u32| ev.iter().any(|e| matches!(e, HostEvent::Link { link, event: ClientEvent::Connected } if *link == l));
+    let end = plat::time_us() + 5_000_000;
+    while plat::time_us() < end && !(up(&ea, la) && up(&eb, lb) && ids.len() >= 2) {
+        pump(&mut rv, &mut a, &mut b, &mut ea, &mut eb, &mut ids);
+    }
+    let (ra, rb) = (a.register(la), b.register(lb));
+    let id_of = |h: &Host| ids.iter().find(|(_, ad)| *ad == h.local_addr()).map(|x| x.0);
+    let (Some(ia), Some(ib)) = (id_of(&a), id_of(&b)) else {
+        c.check(false, || format!("{}: the hosts did not reach the rendezvous ({:?})", name, ids));
+        return;
+    };
+    // (the REGISTERs first, so the guest knows the host's key)
+    let end = plat::time_us() + 300_000;
+    while plat::time_us() < end {
+        pump(&mut rv, &mut a, &mut b, &mut ea, &mut eb, &mut ids);
+    }
+    let intro = rv.introduce(ia, ib);
+    let peer = |eb: &[HostEvent]| eb.iter().rev().find_map(|e| if let HostEvent::Peer { link, addr, .. } = e { Some((*link, *addr)) } else { None });
+    let end = plat::time_us() + 8_000_000;
+    while plat::time_us() < end && !(peer(&eb).is_some_and(|(l, _)| up(&eb, l)) && ea.iter().any(|e| matches!(e, HostEvent::Server(ServerEvent::Connected { .. })))) {
+        pump(&mut rv, &mut a, &mut b, &mut ea, &mut eb, &mut ids);
+    }
+    let Some((pl, addr)) = peer(&eb) else {
+        c.check(false, || format!("{}: no link to the peer (intro {:?}, register {:?} {:?})", name, intro, ra, rb));
+        return;
+    };
+    let sid = ea.iter().find_map(|e| if let HostEvent::Server(ServerEvent::Connected { id, .. }) = e { Some(*id) } else { None });
+    c.check(sid.is_some() && up(&eb, pl) && addr.is_some() != relayed, || format!("{}: met {}, link up {}, straight to {:?}", name, sid.is_some(), up(&eb, pl), addr));
+    let Some(sid) = sid else { return };
+    let (s1, s2) = (b.send(pl, b"to the host"), a.send_to_peer(sid, b"to the guest"));
+    let _ = a.core().server().map(|s| s.send_reliable(sid, &[3u8; 20_000], plat::time_us()));
+    a.flush();
+    let got = |ea: &[HostEvent], eb: &[HostEvent]| {
+        let x = ea.iter().any(|e| matches!(e, HostEvent::Server(ServerEvent::Message { data, .. }) if data == b"to the host"));
+        let y = eb.iter().any(|e| matches!(e, HostEvent::Link { link, event: ClientEvent::Message { data, .. } } if *link == pl && data == b"to the guest"));
+        let z = eb.iter().any(|e| matches!(e, HostEvent::Link { link, event: ClientEvent::Reliable(d) } if *link == pl && d.len() == 20_000));
+        x && y && z
+    };
+    let end = plat::time_us() + 5_000_000;
+    while plat::time_us() < end && !got(&ea, &eb) {
+        pump(&mut rv, &mut a, &mut b, &mut ea, &mut eb, &mut ids);
+    }
+    c.check(s1.is_ok() && s2.is_ok() && got(&ea, &eb), || format!("{}: a message each way and 20 000 bytes reliably (sent {:?} {:?})", name, s1, s2));
+    if relayed {
+        let st = rv.server_stats();
+        c.check(st.relayed > 0 && st.intros == 1, || format!("{}: the rendezvous forwarded {} packets", name, st.relayed));
+    }
+}
+
 pub fn run_udp(quick: bool) -> Ctx {
     let mut c = Ctx::new("udp", quick);
     let n = c.n(2000).max(100);
@@ -228,6 +310,8 @@ pub fn run_udp(quick: bool) -> Ctx {
         c.check(server.peer(id).is_some_and(|p| p.0 == Transport::Udp), || String::from("udp: the server's peer is UDP"));
         reliable_echo(&mut c, "udp", &mut server, &mut cl);
         frag_echo(&mut c, "udp", &mut server, &mut cl);
+        host_meet(&mut c, false);
+        host_meet(&mut c, true);
         cl.disconnect();
         let mut none: [Client; 0] = [];
         let ev = pump(&mut server, &mut none, &mut [], 1000, |_| false);

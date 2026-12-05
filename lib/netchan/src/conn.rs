@@ -60,7 +60,7 @@ use alloc::collections::BTreeMap;
 
 use crate::cc::{Congestion, NewReno};
 use crate::frag::{self, Reassembly, FRAG_HEAD};
-use crate::packet::{seq_newer, Packet, DATA_HEADER, DISCONNECT_HEADER, KIND_DATA, KIND_FRAGMENT, KIND_RELIABLE, TAG};
+use crate::packet::{seq_newer, Packet, DATA_HEADER, DISCONNECT_HEADER, KIND_DATA, KIND_FRAGMENT, KIND_RELAYED, KIND_RELIABLE, TAG};
 use crate::reliable::{self, Limits, Receiver, Sender};
 use crate::seal::{self, Keys};
 use crate::Error;
@@ -141,6 +141,8 @@ pub enum Event {
     Message { seq: u16, data: Vec<u8> },
     /// a message of the peer's reliable channel, whole and in order
     Reliable(Vec<u8>),
+    /// a control message of the peer's netchan on the reliable channel (rendezvous.rs)
+    Control(Vec<u8>),
     /// the peer has a packet this side sent
     Delivered(u16),
     /// the peer's acks passed this packet by
@@ -581,6 +583,7 @@ impl Conn {
         let p = match kind {
             KIND_RELIABLE => Packet::Reliable { token, seq, ack, bits, payload },
             KIND_FRAGMENT => Packet::Fragment { token, seq, ack, bits, payload },
+            KIND_RELAYED => Packet::Relayed { token, seq, ack, bits, payload },
             _ => Packet::Data { token, seq, ack, bits, payload },
         };
         p.write(out, false);
@@ -637,6 +640,12 @@ impl Conn {
         self.rel_tx.push(msg, chunk_max)
     }
 
+    /// queue a control message of netchan itself on the reliable channel (rendezvous.rs): in order
+    /// with the app's messages, taken by the peer's netchan (Event::Control)
+    pub fn send_control(&mut self, msg: &[u8], chunk_max: usize) -> Result<(), Error> {
+        self.rel_tx.push_control(msg, chunk_max)
+    }
+
     /// append a RELIABLE packet with the chunks that are due (new ones, and over UDP those whose
     /// packet was lost or went unacknowledged past the timeout), at most `room` bytes of
     /// payload -> its sequence number; None: nothing due now (or the rate of the channel spent)
@@ -684,10 +693,22 @@ impl Conn {
         if self.rel_rx.take(payload).is_err() {
             return false;
         }
-        while let Some(m) = self.rel_rx.message() {
-            self.events.push_back(Event::Reliable(m));
+        while let Some((control, m)) = self.rel_rx.message() {
+            self.events.push_back(if control { Event::Control(m) } else { Event::Reliable(m) });
         }
         true
+    }
+
+    /// append a RELAYED packet (rendezvous.rs: intro u64, then a packet between two peers), sealed
+    /// if the connection is -> its sequence number (Delivered / Lost name it as a keep-alive's)
+    pub fn write_relayed(&mut self, payload: &[u8], now: u64, out: &mut Vec<u8>) -> u16 {
+        self.write_packet(KIND_RELAYED, payload, None, now, out)
+    }
+
+    /// a RELAYED packet of the peer (its token checked, opened) into the receive window -> whether
+    /// it was new (the caller then forwards or takes its payload)
+    pub fn on_relayed(&mut self, seq: u16, ack: u16, bits: u32, payload_len: usize, now: u64) -> bool {
+        self.take_in(seq, ack, bits, payload_len, now)
     }
 
     /// a FRAGMENT packet of the peer (its token checked, opened) -> false when its head breaks the

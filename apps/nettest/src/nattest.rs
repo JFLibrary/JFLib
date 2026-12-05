@@ -1,0 +1,587 @@
+// nattest -- lib/netchan's NAT traversal (rendezvous.rs) on a simulated internet with NATs: a
+// rendezvous server (ServerCore) on a public address, two peers (HostCore) on private addresses
+// behind NATs of every kind.  The NATs are the reference, modelled after RFC 4787: mapping
+// endpoint-independent (full cone, restricted, port-restricted) or address-and-port-dependent
+// (symmetric); filtering endpoint-independent (full cone), address-dependent (restricted) or
+// address-and-port-dependent (port-restricted, symmetric); hairpinning on or off; a LAN behind one.
+//
+//   WHOAMI gives the NAT's mapping; for all 25 pairs of kinds (none, full, restricted, port-
+//   restricted, symmetric) the peers meet: directly where a NAT lets them, through the rendezvous
+//   where none can (symmetric against port-restricted or symmetric), and the expected one each
+//   time; messages and reliable messages both ways, the host's server pinned by its static key;
+//   behind one NAT through the LAN addresses, with and without hairpinning; hostile: punches with a
+//   wrong MAC, a replayed punch from someone in the middle with a key of his own (the pinned key
+//   refuses him, the guest falls back to the rendezvous), RELAYED of an intro that is not the
+//   sender's, a flood of relayed packets against relay_bytes_per_s, intros of clients that are gone
+
+use alloc::collections::{BTreeMap, BTreeSet};
+use alloc::format;
+use alloc::string::String;
+use alloc::vec::Vec;
+
+use netchan::endpoint::{ClientConfig, ClientEvent, Out, Route, ServerConfig, ServerCore, ServerEvent, State};
+use netchan::packet::{self, Packet};
+use netchan::rendezvous::{relay_intro, HostConfig, HostCore, HostEvent};
+use netchan::{Error, Reason};
+use plat::net::{IpAddr, SocketAddr};
+
+use crate::reltest::{body, number};
+use crate::{Ctx, Rng, PROTOCOL};
+
+/// how a NAT maps and filters
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Kind {
+    /// no NAT: the peer has a public address
+    None,
+    /// endpoint-independent mapping and filtering
+    Full,
+    /// endpoint-independent mapping, address-dependent filtering
+    Restricted,
+    /// endpoint-independent mapping, address-and-port-dependent filtering
+    PortRestricted,
+    /// address-and-port-dependent mapping and filtering
+    Symmetric,
+}
+
+const KINDS: [Kind; 5] = [Kind::None, Kind::Full, Kind::Restricted, Kind::PortRestricted, Kind::Symmetric];
+
+/// one NAT: a public IPv4 address, the private network behind it (10.k.0.0/16)
+struct Nat {
+    kind: Kind,
+    public: [u8; 4],
+    net: u8,
+    hairpin: bool,
+    // mapping key (private, destination if symmetric) -> public port
+    maps: BTreeMap<(SocketAddr, Option<SocketAddr>), u16>,
+    // public port -> the private address and whom it sent to
+    rev: BTreeMap<u16, (SocketAddr, BTreeSet<SocketAddr>)>,
+    next_port: u16,
+}
+
+impl Nat {
+    fn new(kind: Kind, k: u8, hairpin: bool) -> Nat {
+        Nat { kind, public: [203, 0, 113, k], net: k, hairpin, maps: BTreeMap::new(), rev: BTreeMap::new(), next_port: 40_000 + k as u16 * 100 }
+    }
+
+    fn inside(&self, a: &SocketAddr) -> bool {
+        matches!(a.ip, IpAddr::V4([10, n, _, _]) if n == self.net)
+    }
+
+    fn key(&self, from: SocketAddr, to: SocketAddr) -> (SocketAddr, Option<SocketAddr>) {
+        (from, (self.kind == Kind::Symmetric).then_some(to))
+    }
+
+    /// a packet from `from` inside to `to` outside -> the source it leaves with
+    fn out(&mut self, from: SocketAddr, to: SocketAddr) -> SocketAddr {
+        let key = self.key(from, to);
+        let port = match self.maps.get(&key) {
+            Some(&p) => p,
+            None => {
+                let p = self.next_port;
+                self.next_port += 1;
+                self.maps.insert(key, p);
+                self.rev.insert(p, (from, BTreeSet::new()));
+                p
+            }
+        };
+        if let Some(r) = self.rev.get_mut(&port) {
+            r.1.insert(to);
+        }
+        SocketAddr::new(IpAddr::V4(self.public), port)
+    }
+
+    /// the source this NAT gives `from` towards `to` now, if it has one
+    fn mapped(&self, from: SocketAddr, to: SocketAddr) -> Option<SocketAddr> {
+        self.maps.get(&self.key(from, to)).map(|&p| SocketAddr::new(IpAddr::V4(self.public), p))
+    }
+
+    /// a packet from `from` to the public port `port` -> the private address it goes to (None:
+    /// filtered, or no mapping)
+    fn inbound(&self, port: u16, from: SocketAddr) -> Option<SocketAddr> {
+        let (to, sent) = self.rev.get(&port)?;
+        let ok = match self.kind {
+            Kind::None | Kind::Full => true,
+            Kind::Restricted => sent.iter().any(|s| s.ip == from.ip),
+            Kind::PortRestricted | Kind::Symmetric => sent.contains(&from),
+        };
+        ok.then_some(*to)
+    }
+}
+
+/// who is at an address
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Node {
+    Rendezvous,
+    Peer(usize),
+    Mitm,
+}
+
+struct World {
+    now: u64,
+    rng: Rng,
+    server: ServerCore,
+    rv: SocketAddr,
+    peers: Vec<(SocketAddr, Option<usize>, HostCore)>,
+    nats: Vec<Nat>,
+    /// someone in the middle: an address and a server of his own (a key of his own)
+    mitm: Option<(SocketAddr, ServerCore)>,
+    q: Vec<(u64, u64, SocketAddr, SocketAddr, Vec<u8>)>,
+    order: u64,
+    /// every datagram a peer sent (to replay one)
+    tap: Vec<(SocketAddr, SocketAddr, Vec<u8>)>,
+    events: Vec<Vec<HostEvent>>,
+    server_events: Vec<ServerEvent>,
+}
+
+fn host_cfg(punch_ms: u32) -> HostConfig {
+    let scfg = ServerConfig { protocol: PROTOCOL, packets_per_s: 100_000, bytes_per_s: 1 << 28, timeout_ms: 10_000, ..ServerConfig::default() };
+    let peer = ClientConfig { protocol: PROTOCOL, packets_per_s: 100_000, bytes_per_s: 1 << 28, timeout_ms: 10_000, connect_ms: 4000, ..ClientConfig::default() };
+    HostConfig { server: Some(scfg), peer, punch_ms, relay: true }
+}
+
+fn rv_client() -> ClientConfig {
+    ClientConfig { protocol: PROTOCOL, packets_per_s: 100_000, bytes_per_s: 1 << 28, timeout_ms: 10_000, ..ClientConfig::default() }
+}
+
+fn rv_server(relay: u32) -> ServerConfig {
+    ServerConfig { protocol: PROTOCOL, packets_per_s: 100_000, bytes_per_s: 1 << 28, timeout_ms: 10_000, relay_bytes_per_s: relay, ..ServerConfig::default() }
+}
+
+impl World {
+    fn new(seed: u64, relay: u32) -> World {
+        let now = 1_000_000_000;
+        World {
+            now,
+            rng: Rng::new(seed),
+            server: ServerCore::new(rv_server(relay), [seed as u8; 32], now),
+            rv: SocketAddr::new(IpAddr::V4([198, 51, 100, 1]), 7000),
+            peers: Vec::new(),
+            nats: Vec::new(),
+            mitm: None,
+            q: Vec::new(),
+            order: 0,
+            tap: Vec::new(),
+            events: Vec::new(),
+            server_events: Vec::new(),
+        }
+    }
+
+    fn nat(&mut self, kind: Kind, hairpin: bool) -> Option<usize> {
+        if kind == Kind::None {
+            return None;
+        }
+        self.nats.push(Nat::new(kind, self.nats.len() as u8 + 1, hairpin));
+        Some(self.nats.len() - 1)
+    }
+
+    /// a peer behind `nat` (None: on a public address) -> its index
+    fn peer(&mut self, nat: Option<usize>, cfg: HostConfig) -> usize {
+        let i = self.peers.len();
+        let addr = match nat {
+            Some(n) => SocketAddr::new(IpAddr::V4([10, self.nats[n].net, 0, 10 + i as u8]), 5000),
+            None => SocketAddr::new(IpAddr::V4([192, 0, 2, 10 + i as u8]), 5000),
+        };
+        let mut secret = [0u8; 32];
+        secret[..8].copy_from_slice(&self.rng.next_u64().to_le_bytes());
+        self.peers.push((addr, nat, HostCore::new(cfg, secret, self.now)));
+        self.events.push(Vec::new());
+        i
+    }
+
+    fn node_at(&self, a: &SocketAddr) -> Option<Node> {
+        if *a == self.rv {
+            return Some(Node::Rendezvous);
+        }
+        if self.mitm.as_ref().is_some_and(|m| m.0 == *a) {
+            return Some(Node::Mitm);
+        }
+        self.peers.iter().position(|p| p.0 == *a).map(Node::Peer)
+    }
+
+    /// a datagram from `from` (a node's own address) to `to`: through the NATs on its way
+    fn send(&mut self, from: SocketAddr, to: SocketAddr, b: Vec<u8>) {
+        let src_nat = self.nats.iter().position(|n| n.inside(&from));
+        let mut src = from;
+        if let Some(n) = src_nat {
+            if self.nats[n].inside(&to) {
+                // on the same LAN: straight there
+                return self.queue(from, to, b);
+            }
+            if to.ip == IpAddr::V4(self.nats[n].public) && !self.nats[n].hairpin {
+                return;
+            }
+            src = self.nats[n].out(from, to);
+        }
+        // (a private address of another LAN is not reachable from the internet)
+        if matches!(to.ip, IpAddr::V4([10, ..])) {
+            return;
+        }
+        // the destination's NAT
+        let dst = match self.nats.iter().position(|n| to.ip == IpAddr::V4(n.public)) {
+            Some(n) => match self.nats[n].inbound(to.port, src) {
+                Some(p) => p,
+                None => return,
+            },
+            None => to,
+        };
+        self.queue(src, dst, b);
+    }
+
+    fn queue(&mut self, src: SocketAddr, dst: SocketAddr, b: Vec<u8>) {
+        self.order += 1;
+        self.q.push((self.now + 10_000, self.order, src, dst, b));
+    }
+
+    fn flush(&mut self) {
+        while let Some(o) = self.server.take_out() {
+            if let Out::Send(Route::Udp(a), b) = o {
+                let rv = self.rv;
+                self.send(rv, a, b);
+            }
+        }
+        for i in 0..self.peers.len() {
+            while let Some((to, b)) = self.peers[i].2.take_out() {
+                let from = self.peers[i].0;
+                self.tap.push((from, to, b.clone()));
+                self.send(from, to, b);
+            }
+        }
+        if let Some((a, mut s)) = self.mitm.take() {
+            while let Some(o) = s.take_out() {
+                if let Out::Send(Route::Udp(to), b) = o {
+                    self.send(a, to, b);
+                }
+            }
+            self.mitm = Some((a, s));
+        }
+    }
+
+    fn step(&mut self, dt: u64) {
+        self.now += dt;
+        let now = self.now;
+        let mut due = Vec::new();
+        let mut i = 0;
+        while i < self.q.len() {
+            if self.q[i].0 <= now {
+                due.push(self.q.swap_remove(i));
+            } else {
+                i += 1;
+            }
+        }
+        due.sort_by_key(|d| (d.0, d.1));
+        for (_, _, src, dst, b) in due {
+            match self.node_at(&dst) {
+                Some(Node::Rendezvous) => self.server.datagram(src, &b, now),
+                Some(Node::Peer(p)) => self.peers[p].2.datagram(src, &b, now),
+                Some(Node::Mitm) => {
+                    if let Some(m) = self.mitm.as_mut() {
+                        m.1.datagram(src, &b, now);
+                    }
+                }
+                None => {}
+            }
+        }
+        self.server.tick(now);
+        for p in self.peers.iter_mut() {
+            p.2.tick(now);
+        }
+        if let Some(m) = self.mitm.as_mut() {
+            m.1.tick(now);
+            while m.1.poll_event().is_some() {}
+        }
+        while let Some(e) = self.server.poll_event() {
+            self.server_events.push(e);
+        }
+        for (k, p) in self.peers.iter_mut().enumerate() {
+            while let Some(e) = p.2.poll_event() {
+                self.events[k].push(e);
+            }
+        }
+        self.flush();
+    }
+
+    fn run_until(&mut self, ms: u64, mut done: impl FnMut(&World) -> bool) -> bool {
+        for _ in 0..ms {
+            self.step(1000);
+            if done(self) {
+                return true;
+            }
+        }
+        false
+    }
+
+    /// the address the rendezvous sees peer `i` at (its NAT's mapping towards it)
+    fn seen_at(&self, i: usize) -> SocketAddr {
+        let (addr, nat, _) = &self.peers[i];
+        match nat {
+            Some(n) => self.nats[*n].mapped(*addr, self.rv).unwrap_or(*addr),
+            None => *addr,
+        }
+    }
+
+    /// the rendezvous's id of peer `i`
+    fn id_of(&self, i: usize) -> Option<u32> {
+        let at = self.seen_at(i);
+        self.server.ids().into_iter().find(|&id| self.server.peer(id).is_some_and(|p| p.1 == Some(at)))
+    }
+}
+
+/// what a meeting came to
+struct Met {
+    direct: bool,
+    seen_ok: bool,
+    messages: bool,
+    reliable: bool,
+    pinned: bool,
+}
+
+/// two peers behind `a` (the host) and `b` (the guest) meet through the rendezvous
+fn meet(seed: u64, a: Kind, b: Kind, same_nat: Option<bool>, relay: u32) -> Option<Met> {
+    let mut w = World::new(seed, relay);
+    let (na, nb) = match same_nat {
+        Some(hairpin) => {
+            let n = w.nat(a, hairpin);
+            (n, n)
+        }
+        None => (w.nat(a, false), w.nat(b, false)),
+    };
+    let h = w.peer(na, host_cfg(3000));
+    let g = w.peer(nb, host_cfg(3000));
+    let rv = w.rv;
+    let now = w.now;
+    let lh = w.peers[h].2.connect(rv, rv_client(), now);
+    let lg = w.peers[g].2.connect(rv, rv_client(), now);
+    w.flush();
+    let up = |w: &World, i: usize, l: u32| w.events[i].iter().any(|e| matches!(e, HostEvent::Link { link, event: ClientEvent::Connected } if *link == l));
+    if !w.run_until(3000, |w| up(w, h, lh) && up(w, g, lg)) {
+        return None;
+    }
+    // the rendezvous: who we are, the LAN address and the host's key
+    let now = w.now;
+    for (i, l) in [(h, lh), (g, lg)] {
+        let local = w.peers[i].0;
+        let _ = w.peers[i].2.register(l, &[local], now);
+        let _ = w.peers[i].2.whoami(l, now);
+    }
+    w.flush();
+    let seen = |w: &World, i: usize| w.events[i].iter().find_map(|e| if let HostEvent::Link { event: ClientEvent::Seen(a), .. } = e { Some(*a) } else { None });
+    w.run_until(1000, |w| seen(w, h).is_some() && seen(w, g).is_some());
+    let seen_ok = seen(&w, h) == Some(w.seen_at(h)) && seen(&w, g) == Some(w.seen_at(g));
+    let (ih, ig) = (w.id_of(h)?, w.id_of(g)?);
+    let now = w.now;
+    let intro = w.server.introduce(ih, ig, now).ok()?;
+    w.flush();
+    // the guest's link to the host, and the host's server takes it
+    // (the newest: a direct link that failed is followed by a relayed one)
+    let peer_link = |w: &World| w.events[g].iter().rev().find_map(|e| if let HostEvent::Peer { intro: i, link, addr } = e { (*i == intro).then_some((*link, *addr)) } else { None });
+    let ok = w.run_until(10_000, |w| {
+        let Some((pl, _)) = peer_link(w) else { return false };
+        up(w, g, pl) && w.events[h].iter().any(|e| matches!(e, HostEvent::Server(ServerEvent::Connected { .. })))
+    });
+    if !ok {
+        return None;
+    }
+    let (pl, addr) = peer_link(&w)?;
+    let sid = w.events[h].iter().find_map(|e| if let HostEvent::Server(ServerEvent::Connected { id, .. }) = e { Some(*id) } else { None })?;
+    // what the host's server sees: a real address, or the intro's relay address
+    let host_saw = w.peers[h].2.server().and_then(|s| s.peer(sid)).and_then(|p| p.1);
+    let direct = addr.is_some() && host_saw.is_some_and(|a| relay_intro(&a).is_none());
+    // messages both ways, and reliable ones
+    let now = w.now;
+    let mut sent_up = 0;
+    for k in 0..20u64 {
+        if w.peers[g].2.link(pl).is_some_and(|c| c.send(&body(k, 50 + k as usize * 40), now).is_ok()) {
+            sent_up += 1;
+        }
+        if let Some(s) = w.peers[h].2.server() {
+            let _ = s.send(sid, &body(100 + k, 30 + k as usize * 50), now);
+        }
+    }
+    if let Some(c) = w.peers[g].2.link(pl) {
+        let _ = c.send_reliable(&body(500, 5000), now);
+    }
+    if let Some(s) = w.peers[h].2.server() {
+        let _ = s.send_reliable(sid, &body(600, 7000), now);
+    }
+    w.flush();
+    w.run_until(2000, |_| false);
+    let (mut up_got, mut down_got, mut rel_up, mut rel_down) = (BTreeSet::new(), BTreeSet::new(), false, false);
+    for e in &w.events[h] {
+        match e {
+            HostEvent::Server(ServerEvent::Message { data, .. }) => {
+                up_got.insert(number(data));
+            }
+            HostEvent::Server(ServerEvent::Reliable { data, .. }) => rel_up |= number(data) == Some(500),
+            _ => {}
+        }
+    }
+    for e in &w.events[g] {
+        match e {
+            HostEvent::Link { link, event: ClientEvent::Message { data, .. } } if *link == pl => {
+                down_got.insert(number(data));
+            }
+            HostEvent::Link { link, event: ClientEvent::Reliable(data) } if *link == pl => rel_down |= number(data) == Some(600),
+            _ => {}
+        }
+    }
+    let messages = sent_up == 20 && up_got.len() == 20 && down_got.len() == 20 && !up_got.contains(&None) && !down_got.contains(&None);
+    // the guest pinned the host's key: its link is sealed with it (a server without it is refused)
+    let pinned = w.peers[g].2.link(pl).is_some_and(|c| c.state() == State::Connected) && w.peers[h].2.public_key().is_some();
+    Some(Met { direct, seen_ok, messages, reliable: rel_up && rel_down, pinned })
+}
+
+/// whether two NATs let their peers meet directly (RFC 4787's behaviours with answered punches)
+fn direct_expected(a: Kind, b: Kind) -> bool {
+    let hard = |k: Kind| matches!(k, Kind::PortRestricted | Kind::Symmetric);
+    !((a == Kind::Symmetric && hard(b)) || (b == Kind::Symmetric && hard(a)))
+}
+
+fn matrix(c: &mut Ctx) {
+    let mut table = String::new();
+    for (i, &a) in KINDS.iter().enumerate() {
+        for (j, &b) in KINDS.iter().enumerate() {
+            let m = meet(100 + (i * 5 + j) as u64, a, b, None, 1 << 20);
+            let want = direct_expected(a, b);
+            let ok = m.as_ref().is_some_and(|m| m.direct == want && m.seen_ok && m.messages && m.reliable && m.pinned);
+            c.check(ok, || match &m {
+                None => format!("nat {:?} -> {:?}: they did not meet", a, b),
+                Some(m) => format!("nat {:?} -> {:?}: direct {} (expected {}), seen {}, messages {}, reliable {}, pinned {}", a, b, m.direct, want, m.seen_ok, m.messages, m.reliable, m.pinned),
+            });
+            table.push(match &m {
+                Some(m) if m.direct => 'D',
+                Some(_) => 'R',
+                None => '-',
+            });
+        }
+        table.push(' ');
+    }
+    crate::out(&format!("  nat matrix (host rows none full restricted port-restricted symmetric, guest columns; D direct, R relayed): {}\n", table.trim_end()));
+}
+
+fn same_nat(c: &mut Ctx) {
+    for (kind, hairpin) in [(Kind::PortRestricted, false), (Kind::Symmetric, false), (Kind::Full, true)] {
+        let m = meet(300, kind, kind, Some(hairpin), 1 << 20);
+        c.check(m.as_ref().is_some_and(|m| m.direct && m.messages && m.reliable), || format!("nat: two peers behind one {:?} NAT (hairpin {}) did not meet directly over the LAN", kind, hairpin));
+    }
+}
+
+/// a world with host and guest connected to the rendezvous and introduced -> (world, host, guest,
+/// intro, the guest's link to the rendezvous)
+fn introduced(seed: u64, a: Kind, b: Kind, relay: u32, punch_ms: u32) -> Option<(World, usize, usize, u64, u32)> {
+    let mut w = World::new(seed, relay);
+    let (na, nb) = (w.nat(a, false), w.nat(b, false));
+    let h = w.peer(na, host_cfg(punch_ms));
+    let g = w.peer(nb, host_cfg(punch_ms));
+    let rv = w.rv;
+    let now = w.now;
+    let lh = w.peers[h].2.connect(rv, rv_client(), now);
+    let lg = w.peers[g].2.connect(rv, rv_client(), now);
+    w.flush();
+    w.run_until(2000, |_| false);
+    let now = w.now;
+    let _ = w.peers[h].2.register(lh, &[], now);
+    let _ = w.peers[g].2.register(lg, &[], now);
+    w.flush();
+    w.run_until(200, |_| false);
+    let (ih, ig) = (w.id_of(h)?, w.id_of(g)?);
+    let now = w.now;
+    let intro = w.server.introduce(ih, ig, now).ok()?;
+    w.flush();
+    Some((w, h, g, intro, lg))
+}
+
+fn hostile(c: &mut Ctx) {
+    // punches with a wrong MAC, from someone else: counted, nothing follows
+    if let Some((mut w, _h, g, intro, _)) = introduced(400, Kind::PortRestricted, Kind::Symmetric, 1 << 20, 3000) {
+        let evil = SocketAddr::new(IpAddr::V4([192, 0, 2, 99]), 666);
+        let now = w.now;
+        for f in [0u8, packet::PUNCH_HOST, packet::PUNCH_HOST | packet::PUNCH_ANSWER] {
+            let b = Packet::Punch { intro, flags: f, mac: [7; 16] }.to_vec(false);
+            w.peers[g].2.datagram(evil, &b, now);
+        }
+        let bad = w.peers[g].2.stats().bad_punches;
+        let led = w.events[g].iter().any(|e| matches!(e, HostEvent::Peer { addr: Some(a), .. } if *a == evil));
+        c.check(bad == 3 && !led, || format!("nat: 3 forged punches: {} counted, the guest went to the forger: {}", bad, led));
+    } else {
+        c.check(false, || String::from("nat: forged punches: no intro"));
+    }
+    // someone in the middle replays the host's punch from his own address and answers the guest's
+    // handshake with a server of his own: the pinned key refuses him, the guest falls back to the
+    // rendezvous and meets the host there
+    if let Some((mut w, h, g, intro, _)) = introduced(401, Kind::Full, Kind::Full, 1 << 20, 3000) {
+        let evil = SocketAddr::new(IpAddr::V4([192, 0, 2, 66]), 4444);
+        let mut ms = ServerCore::new(host_cfg(0).server.unwrap_or_default(), [66; 32], w.now);
+        ms.set_static_key([67; 32]);
+        w.mitm = Some((evil, ms));
+        // the host's first punch, replayed to the guest before it arrives (10 ms later)
+        let hp = |w: &World| w.tap.iter().find(|t| t.0 == w.peers[h].0 && matches!(packet::parse(&t.2), Some(Packet::Punch { .. }))).map(|t| t.2.clone());
+        w.run_until(200, |w| hp(w).is_some());
+        let real = hp(&w);
+        let ok_replay = real.is_some();
+        if let Some(b) = real {
+            let now = w.now;
+            w.peers[g].2.datagram(evil, &b, now);
+            w.flush();
+        }
+        let up = w.run_until(15_000, |w| w.events[h].iter().any(|e| matches!(e, HostEvent::Server(ServerEvent::Connected { .. }))));
+        let refused = w.events[g].iter().any(|e| matches!(e, HostEvent::Link { event: ClientEvent::Disconnected(Reason::ServerKey), .. }));
+        let relayed = w.events[g].iter().any(|e| matches!(e, HostEvent::Peer { intro: i, addr: None, .. } if *i == intro));
+        c.check(ok_replay && up && refused && relayed, || format!("nat: a replayed punch to someone in the middle: replayed {}, refused by the key {}, relayed after {}, met {}", ok_replay, refused, relayed, up));
+    } else {
+        c.check(false, || String::from("nat: middle: no intro"));
+    }
+    // RELAYED of an intro that is not the sender's: not forwarded
+    if let Some((mut w, _h, _g, intro, _)) = introduced(402, Kind::Symmetric, Kind::Symmetric, 1 << 20, 3000) {
+        let third = w.peer(None, host_cfg(3000));
+        let rv = w.rv;
+        let now = w.now;
+        let l3 = w.peers[third].2.connect(rv, rv_client(), now);
+        w.flush();
+        w.run_until(1500, |_| false);
+        let before = (w.server.server_stats().relayed, w.server.server_stats().relay_dropped);
+        let now = w.now;
+        let sent = w.peers[third].2.link(l3).map(|c| c.send_relayed(intro, &[9u8; 100], now));
+        w.flush();
+        w.run_until(200, |_| false);
+        let st = w.server.server_stats();
+        c.check(sent == Some(Ok(())) && st.relay_dropped == before.1 + 1, || format!("nat: RELAYED of another's intro: sent {:?}, dropped {} -> {}, relayed {} -> {}", sent, before.1, st.relay_dropped, before.0, st.relayed));
+        // intros of a client that is gone, of one with itself
+        let id3 = w.server.ids().into_iter().max().unwrap_or(0);
+        let now = w.now;
+        c.check(w.server.introduce(id3, 9999, now) == Err(Error::NotConnected) && w.server.introduce(id3, id3, now) == Err(Error::Unsupported), || String::from("nat: introduce with a client that is gone, or with itself"));
+    } else {
+        c.check(false, || String::from("nat: foreign relay: no intro"));
+    }
+    // a flood through the rendezvous against relay_bytes_per_s 4000: the rest dropped
+    if let Some((mut w, h, g, _intro, _)) = introduced(403, Kind::Symmetric, Kind::Symmetric, 4000, 3000) {
+        let met = w.run_until(10_000, |w| w.events[h].iter().any(|e| matches!(e, HostEvent::Server(ServerEvent::Connected { .. }))));
+        let pl = w.events[g].iter().rev().find_map(|e| if let HostEvent::Peer { link, .. } = e { Some(*link) } else { None });
+        let before = w.server.server_stats();
+        let got_before = w.events[h].iter().filter(|e| matches!(e, HostEvent::Server(ServerEvent::Message { data, .. }) if data.len() == 500)).count();
+        let t0 = w.now;
+        for _ in 0..3000 {
+            let now = w.now;
+            if let Some(c) = pl.and_then(|l| w.peers[g].2.link(l)) {
+                let _ = c.send(&[5u8; 500], now);
+            }
+            w.flush();
+            w.step(1000);
+        }
+        let st = w.server.server_stats();
+        let secs = (w.now - t0) as f64 / 1e6;
+        let got = w.events[h].iter().filter(|e| matches!(e, HostEvent::Server(ServerEvent::Message { data, .. }) if data.len() == 500)).count() - got_before;
+        // (each forwarded message: the intro and a sealed packet, 537 bytes; the bucket holds 2 s)
+        let most = ((secs + 2.0) * 4000.0 / 537.0) as usize + 1;
+        c.check(met && st.relay_dropped > before.relay_dropped && got <= most && got > 0, || format!("nat: a relayed flood at 4000 B/s: {} messages came through in {:.1} s (at most {}), {} dropped", got, secs, most, st.relay_dropped - before.relay_dropped));
+    } else {
+        c.check(false, || String::from("nat: flood: no intro"));
+    }
+}
+
+pub fn run(quick: bool) -> Ctx {
+    let mut c = Ctx::new("nat", quick);
+    matrix(&mut c);
+    same_nat(&mut c);
+    hostile(&mut c);
+    c
+}

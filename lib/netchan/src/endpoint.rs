@@ -8,6 +8,9 @@
 //     .send(conn, payload, now) -> seq   .disconnect(conn, now); over one payload (up to
 //                                        max_unreliable) in pieces, whole or not at all (frag.rs)
 //     .congestion(conn)                  UDP: NewReno's window, flight and rate (cc.rs)
+//     .introduce(host, guest, now) -> id the rendezvous (rendezvous.rs): two UDP clients get each
+//                                        other's addresses and punch; RELAYED packets between them
+//                                        are forwarded under relay_bytes_per_s; WHOAMI answered
 //     .send_reliable(conn, message, now) the reliable channel: any size up to max_message, in
 //                                        order, resent until it arrives (reliable.rs)
 //     .take_out() -> Out (what to send where, streams to close)   .poll_event() -> ServerEvent
@@ -15,6 +18,8 @@
 //   ClientCore::new(ClientConfig, random [32], stream)
 //     .start(now) / .packet(bytes, now) / .tick(now) / .send(payload, now) / .disconnect(now)
 //     .send_reliable(message, now) / .max_unreliable() / .congestion()
+//     .whoami(now) / .register(locals, key, now) / .send_control(control, now)   the rendezvous
+//     .send_relayed(intro, packet, now)  (rendezvous.rs; ClientEvent::Seen, Introduced, Relayed)
 //     .transport_closed(code) / .take_out() -> bytes / .poll_event() -> ClientEvent
 //
 // Time and randomness are the caller's (microseconds; the server's secret, the client's 32 random
@@ -43,8 +48,9 @@ use crypto::x25519;
 use crate::cc::Congestion;
 use crate::conn::{Bucket, Conn, Event, Settings, Stats};
 use crate::frag::{FRAG_HEAD, MAX_PIECES};
-use crate::packet::{self, Packet, DATA_HEADER, DISCONNECT_HEADER, FLAG_STATIC_KEY, HANDSHAKE_SIZE, KIND_DATA, KIND_FRAGMENT, KIND_RELIABLE, MAX_UDP_PAYLOAD, TAG};
+use crate::packet::{self, Packet, DATA_HEADER, DISCONNECT_HEADER, FLAG_STATIC_KEY, HANDSHAKE_SIZE, KIND_DATA, KIND_FRAGMENT, KIND_RELAYED, KIND_RELIABLE, MAX_UDP_PAYLOAD, TAG};
 use crate::reliable::{self, CHUNK_HEAD};
+use crate::rendezvous::{Control, Intro, MAX_LOCALS, RELAY_OVERHEAD};
 use crate::seal::{self, Generator, Handshake, Keys};
 use crate::{Error, Reason, Transport};
 
@@ -103,6 +109,9 @@ pub struct ServerConfig {
     /// flight (Error::Congested); false (the default): the window only advises (congestion()), send
     /// never refuses
     pub congestion_limits_send: bool,
+    /// the rendezvous: bytes a second it forwards between two clients it introduced (RELAYED, per
+    /// intro, beside the clients' own rate limits); 0: it forwards nothing
+    pub relay_bytes_per_s: u32,
 }
 
 impl Default for ServerConfig {
@@ -125,6 +134,7 @@ impl Default for ServerConfig {
             reliable_bytes_per_s: 128 * 1024,
             congestion: true,
             congestion_limits_send: false,
+            relay_bytes_per_s: 64 * 1024,
         }
     }
 }
@@ -179,6 +189,13 @@ pub struct ServerStats {
     pub bad: u64,
     /// handshakes over challenges_per_s, left without an answer
     pub throttled: u64,
+    /// RELAYED packets forwarded between introduced clients
+    pub relayed: u64,
+    /// RELAYED packets not forwarded: an intro that is not the sender's, over relay_bytes_per_s,
+    /// too large for the other's connection
+    pub relay_dropped: u64,
+    /// intros made (ServerCore::introduce)
+    pub intros: u64,
     /// RESPONSEs with another nonce or key from an address whose connection is still alive, left
     /// without an answer (a client that starts again gets in once its old connection was quiet for
     /// a second; someone on the path who saw a CHALLENGE ended the connection before)
@@ -197,7 +214,20 @@ struct Peer {
     accept: Vec<u8>,
     // the payload a packet to this peer may have: the server's limit, the client's if smaller
     room: usize,
+    // the rendezvous: the client's LAN addresses and static public key (REGISTER)
+    locals: Vec<SocketAddr>,
+    host_key: Option<[u8; 32]>,
 }
+
+/// two clients the rendezvous introduced, and the bytes a second it forwards between them
+struct Pair {
+    host: u32,
+    guest: u32,
+    bucket: Bucket,
+}
+
+/// the intros one client may be in at once (the oldest goes)
+const INTROS_PER_PEER: usize = 8;
 
 /// the server's static X25519 key; zeroed when dropped
 struct StaticKey {
@@ -231,6 +261,11 @@ pub struct ServerCore {
     answers: Bucket,
     prefixes: BTreeMap<[u8; 8], Bucket>,
     stats: ServerStats,
+    // the rendezvous: intros by id, the order they were made in, control messages to answer
+    pairs: BTreeMap<u64, Pair>,
+    intro_order: VecDeque<u64>,
+    intro_count: u64,
+    controls: VecDeque<(u32, Vec<u8>)>,
 }
 
 impl ServerCore {
@@ -260,6 +295,10 @@ impl ServerCore {
             answers: Bucket::new(cfg.challenges_per_s, now),
             prefixes: BTreeMap::new(),
             stats: ServerStats::default(),
+            pairs: BTreeMap::new(),
+            intro_order: VecDeque::new(),
+            intro_count: 0,
+            controls: VecDeque::new(),
         }
     }
 
@@ -382,13 +421,117 @@ impl ServerCore {
                 Event::Reliable(data) => ServerEvent::Reliable { id, data },
                 Event::Delivered(seq) => ServerEvent::Delivered { id, seq },
                 Event::Lost(seq) => ServerEvent::Lost { id, seq },
+                Event::Control(data) => {
+                    self.controls.push_back((id, data));
+                    continue;
+                }
             });
         }
+    }
+
+    // the control messages of the rendezvous that came: WHOAMI answered, REGISTER kept (a client of a
+    // later version may send others: ignored)
+    fn run_controls(&mut self, now: u64) {
+        while let Some((id, m)) = self.controls.pop_front() {
+            let Some(p) = self.peers.get_mut(&id) else { continue };
+            match Control::decode(&m) {
+                Some(Control::WhoAmI) => {
+                    if let Some(a) = p.addr {
+                        let chunk = p.room.saturating_sub(CHUNK_HEAD);
+                        let _ = p.conn.send_control(&Control::Seen(a).encode(), chunk);
+                        self.flush(id, now);
+                    }
+                }
+                Some(Control::Register { locals, key }) => {
+                    p.locals = locals.into_iter().take(MAX_LOCALS).collect();
+                    p.host_key = key;
+                }
+                _ => self.stats.bad += 1,
+            }
+        }
+    }
+
+    /// the rendezvous: introduce two UDP clients, `host` to accept the other's connection and
+    /// `guest` to make it (rendezvous.rs) -> the intro's id.  Both get an INTRO with the other's
+    /// address as this server sees it, its LAN addresses (REGISTER), a fresh punch key and the payload
+    /// a relayed connection has room for; the guest also the host's static public key.  RELAYED
+    /// packets of the intro are forwarded between them from now on (relay_bytes_per_s).
+    /// NotConnected: no such client; Unsupported: one is a WebSocket (it cannot punch)
+    pub fn introduce(&mut self, host: u32, guest: u32, now: u64) -> Result<u64, Error> {
+        let (Some(h), Some(g)) = (self.peers.get(&host), self.peers.get(&guest)) else { return Err(Error::NotConnected) };
+        let (Some(ha), Some(ga)) = (h.addr.filter(|_| matches!(h.route, Route::Udp(_))), g.addr.filter(|_| matches!(g.route, Route::Udp(_)))) else {
+            return Err(Error::Unsupported);
+        };
+        if host == guest {
+            return Err(Error::Unsupported);
+        }
+        let room = h.room.min(g.room).min(self.cfg.max_payload).saturating_sub(RELAY_OVERHEAD).min(u16::MAX as usize) as u16;
+        let (h_locals, g_locals, h_key) = (h.locals.clone(), g.locals.clone(), h.host_key);
+        // an id nobody can guess, from the cookies' key and a count
+        self.intro_count += 1;
+        let mut d = [0u8; 12];
+        d[..8].copy_from_slice(&self.intro_count.to_le_bytes());
+        d[8..].copy_from_slice(b"in01");
+        let hm = crypto::hmac::hmac_sha256(&self.mac_key, &d);
+        let id = u64::from_le_bytes([hm[0], hm[1], hm[2], hm[3], hm[4], hm[5], hm[6], hm[7]]);
+        let mut key = self.keygen.next_secret();
+        let to_host = Intro { id, host: true, key, room, peer_key: None, public: ga, locals: g_locals };
+        let to_guest = Intro { id, host: false, key, room, peer_key: h_key, public: ha, locals: h_locals };
+        crypto::zeroize(&mut key);
+        for (peer, intro) in [(host, to_host), (guest, to_guest)] {
+            if let Some(p) = self.peers.get_mut(&peer) {
+                let chunk = p.room.saturating_sub(CHUNK_HEAD);
+                p.conn.send_control(&Control::Intro(intro).encode(), chunk)?;
+            }
+            self.flush(peer, now);
+        }
+        // a client in too many intros: the oldest of its goes
+        for peer in [host, guest] {
+            while self.pairs.values().filter(|p| p.host == peer || p.guest == peer).count() >= INTROS_PER_PEER {
+                let Some(old) = self.intro_order.iter().copied().find(|i| self.pairs.get(i).is_some_and(|p| p.host == peer || p.guest == peer)) else { break };
+                self.pairs.remove(&old);
+                self.intro_order.retain(|&i| i != old);
+            }
+        }
+        self.pairs.insert(id, Pair { host, guest, bucket: Bucket::new(self.cfg.relay_bytes_per_s, now) });
+        self.intro_order.push_back(id);
+        self.stats.intros += 1;
+        Ok(id)
+    }
+
+    // a RELAYED packet's payload (intro u64, the packet) from client `from`: to the intro's other
+    // client, if the intro is the sender's and its rate allows
+    fn relay(&mut self, from: u32, payload: &[u8], now: u64) {
+        let fwd = (|| {
+            let intro = u64::from_le_bytes(payload.get(..8)?.try_into().ok()?);
+            let pair = self.pairs.get_mut(&intro)?;
+            let to = if pair.host == from { pair.guest } else if pair.guest == from { pair.host } else { return None };
+            (self.cfg.relay_bytes_per_s > 0 && pair.bucket.take(payload.len() as u64, now)).then_some(to)
+        })();
+        let Some(to) = fwd else {
+            self.stats.relay_dropped += 1;
+            return;
+        };
+        let Some(p) = self.peers.get_mut(&to) else {
+            self.stats.relay_dropped += 1;
+            return;
+        };
+        if payload.len() > p.room {
+            self.stats.relay_dropped += 1;
+            return;
+        }
+        let mut b = Vec::with_capacity(DATA_HEADER + payload.len() + TAG);
+        p.conn.write_relayed(payload, now, &mut b);
+        let route = p.route;
+        self.out.push_back(Out::Send(route, b));
+        self.stats.relayed += 1;
+        self.drain(to);
     }
 
     // a peer goes: its bye (UDP several times), its stream closed, the event
     fn remove(&mut self, id: u32, bye: Option<u8>, reason: Reason) {
         let Some(mut p) = self.peers.remove(&id) else { return };
+        self.pairs.retain(|_, q| q.host != id && q.guest != id);
         let mut b = Vec::new();
         if let Some(r) = bye {
             p.conn.write_disconnect(r, &mut b);
@@ -526,7 +669,8 @@ impl ServerCore {
                 if self.cfg.congestion {
                     conn = conn.with_congestion(DATA_HEADER + room + TAG);
                 }
-                self.peers.insert(id, Peer { conn, route: Route::Udp(from), nonce, addr: Some(from), client_key: key, accept: accept.clone(), room });
+                let (locals, host_key) = (Vec::new(), None);
+                self.peers.insert(id, Peer { conn, route: Route::Udp(from), nonce, addr: Some(from), client_key: key, accept: accept.clone(), room, locals, host_key });
                 self.by_addr.insert(from, id);
                 self.stats.accepted += 1;
                 self.out.push_back(Out::Send(Route::Udp(from), accept));
@@ -535,6 +679,7 @@ impl ServerCore {
             Packet::Data { token, seq, ack, bits, payload } => self.numbered(from, data, KIND_DATA, token, seq, ack, bits, payload.len(), now),
             Packet::Reliable { token, seq, ack, bits, payload } => self.numbered(from, data, KIND_RELIABLE, token, seq, ack, bits, payload.len(), now),
             Packet::Fragment { token, seq, ack, bits, payload } => self.numbered(from, data, KIND_FRAGMENT, token, seq, ack, bits, payload.len(), now),
+            Packet::Relayed { token, seq, ack, bits, payload } => self.numbered(from, data, KIND_RELAYED, token, seq, ack, bits, payload.len(), now),
             Packet::Disconnect { token, seq, reason, .. } => {
                 let Some(&id) = self.by_addr.get(&from) else { return };
                 let Some(peer) = self.peers.get_mut(&id).filter(|p| p.conn.token() == token) else {
@@ -571,9 +716,14 @@ impl ServerCore {
             return;
         }
         let Some(plain) = peer.conn.open(data, DATA_HEADER, seq) else { return };
+        let mut relayed = false;
         let ok = match kind {
             KIND_RELIABLE => peer.conn.on_reliable(seq, ack, bits, &plain, now),
             KIND_FRAGMENT => peer.conn.on_fragment(seq, ack, bits, &plain, now),
+            KIND_RELAYED => {
+                relayed = peer.conn.on_relayed(seq, ack, bits, plain.len(), now);
+                true
+            }
             _ => {
                 peer.conn.on_data(seq, ack, bits, &plain, now);
                 true
@@ -592,6 +742,10 @@ impl ServerCore {
         // (acks free room in the reliable window)
         self.flush(id, now);
         self.drain(id);
+        if relayed {
+            self.relay(id, &plain, now);
+        }
+        self.run_controls(now);
     }
 
     // a DATA, RELIABLE or FRAGMENT message (KIND_*) on a client's stream of `wire` bytes: too large,
@@ -620,6 +774,7 @@ impl ServerCore {
         }
         self.flush(id, now);
         self.drain(id);
+        self.run_controls(now);
     }
 
     /// a stream (WebSocket) opened; it must send CONNECT within handshake_ms
@@ -666,7 +821,7 @@ impl ServerCore {
         let id = self.new_id();
         let conn = Conn::new(0, true, self.settings(), now).with_reliable(self.limits()).with_fragments(self.cfg.max_unreliable);
         let room = self.room(Route::Stream(stream), client_max);
-        self.peers.insert(id, Peer { conn, route: Route::Stream(stream), nonce, addr, client_key: [0; 32], accept: Vec::new(), room });
+        self.peers.insert(id, Peer { conn, route: Route::Stream(stream), nonce, addr, client_key: [0; 32], accept: Vec::new(), room, locals: Vec::new(), host_key: None });
         self.by_stream.insert(stream, id);
         self.stats.accepted += 1;
         let max = self.cfg.max_stream_payload.min(u16::MAX as usize) as u16;
@@ -960,6 +1115,12 @@ pub enum ClientEvent {
     Lost(u16),
     /// the connection ended
     Disconnected(Reason),
+    /// the rendezvous: the address the server sees this client at (the answer to whoami)
+    Seen(SocketAddr),
+    /// the rendezvous introduced a peer (ServerCore::introduce; HostCore punches with it)
+    Introduced(Intro),
+    /// the rendezvous forwarded a packet of the intro's peer (HostCore takes it)
+    Relayed { intro: u64, data: Vec<u8> },
 }
 
 enum Phase {
@@ -1057,6 +1218,12 @@ impl ClientCore {
                 Event::Reliable(data) => ClientEvent::Reliable(data),
                 Event::Delivered(s) => ClientEvent::Delivered(s),
                 Event::Lost(s) => ClientEvent::Lost(s),
+                // (the rendezvous; a control message this version does not know is ignored)
+                Event::Control(m) => match Control::decode(&m) {
+                    Some(Control::Seen(a)) => ClientEvent::Seen(a),
+                    Some(Control::Intro(i)) => ClientEvent::Introduced(i),
+                    _ => continue,
+                },
             });
         }
     }
@@ -1104,6 +1271,7 @@ impl ClientCore {
             (Phase::Connected { conn, .. }, Packet::Data { token, seq, ack, bits, payload }) if token == conn.token() => self.numbered(data, KIND_DATA, seq, ack, bits, payload.len(), now),
             (Phase::Connected { conn, .. }, Packet::Reliable { token, seq, ack, bits, payload }) if token == conn.token() => self.numbered(data, KIND_RELIABLE, seq, ack, bits, payload.len(), now),
             (Phase::Connected { conn, .. }, Packet::Fragment { token, seq, ack, bits, payload }) if token == conn.token() => self.numbered(data, KIND_FRAGMENT, seq, ack, bits, payload.len(), now),
+            (Phase::Connected { conn, .. }, Packet::Relayed { token, seq, ack, bits, payload }) if token == conn.token() => self.numbered(data, KIND_RELAYED, seq, ack, bits, payload.len(), now),
             (Phase::Connected { conn, .. }, Packet::Disconnect { token, seq, reason, .. }) if token == conn.token() => {
                 if conn.open(data, DISCONNECT_HEADER, seq).is_some() {
                     self.end(Reason::Peer(reason));
@@ -1131,6 +1299,13 @@ impl ClientCore {
         let ok = match kind {
             KIND_RELIABLE => conn.on_reliable(seq, ack, bits, &plain, now),
             KIND_FRAGMENT => conn.on_fragment(seq, ack, bits, &plain, now),
+            KIND_RELAYED => {
+                if conn.on_relayed(seq, ack, bits, plain.len(), now) && plain.len() > 8 {
+                    let intro = u64::from_le_bytes([plain[0], plain[1], plain[2], plain[3], plain[4], plain[5], plain[6], plain[7]]);
+                    self.events.push_back(ClientEvent::Relayed { intro, data: plain[8..].to_vec() });
+                }
+                true
+            }
             _ => {
                 conn.on_data(seq, ack, bits, &plain, now);
                 true
@@ -1223,6 +1398,44 @@ impl ClientCore {
         let Phase::Connected { conn, max_send } = &mut self.phase else { return Err(Error::NotConnected) };
         conn.send_reliable(payload, max_send.saturating_sub(CHUNK_HEAD))?;
         self.flush(now);
+        self.drain();
+        Ok(())
+    }
+
+    /// the rendezvous: a control message to the server (rendezvous.rs), on the reliable channel in
+    /// order with the app's messages (NotConnected before Connected)
+    pub fn send_control(&mut self, c: &Control, now: u64) -> Result<(), Error> {
+        let Phase::Connected { conn, max_send } = &mut self.phase else { return Err(Error::NotConnected) };
+        conn.send_control(&c.encode(), max_send.saturating_sub(CHUNK_HEAD))?;
+        self.flush(now);
+        self.drain();
+        Ok(())
+    }
+
+    /// ask the server which address it sees this client at (ClientEvent::Seen; like STUN)
+    pub fn whoami(&mut self, now: u64) -> Result<(), Error> {
+        self.send_control(&Control::WhoAmI, now)
+    }
+
+    /// tell the rendezvous this client's LAN addresses (at most rendezvous::MAX_LOCALS) and the static
+    /// public key of the server it hosts peers with (the guests it is introduced to pin it)
+    pub fn register(&mut self, locals: &[SocketAddr], key: Option<[u8; 32]>, now: u64) -> Result<(), Error> {
+        self.send_control(&Control::Register { locals: locals.iter().take(MAX_LOCALS).copied().collect(), key }, now)
+    }
+
+    /// a packet for the peer of intro `intro` through the server (RELAYED; Size: it does not fit
+    /// a packet to the server with the intro's 8 bytes; NotConnected)
+    pub fn send_relayed(&mut self, intro: u64, packet: &[u8], now: u64) -> Result<(), Error> {
+        let Phase::Connected { conn, max_send } = &mut self.phase else { return Err(Error::NotConnected) };
+        if packet.is_empty() || packet.len() + 8 > *max_send {
+            return Err(Error::Size);
+        }
+        let mut payload = Vec::with_capacity(8 + packet.len());
+        payload.extend_from_slice(&intro.to_le_bytes());
+        payload.extend_from_slice(packet);
+        let mut b = Vec::with_capacity(DATA_HEADER + payload.len() + TAG);
+        conn.write_relayed(&payload, now, &mut b);
+        self.out.push_back(b);
         self.drain();
         Ok(())
     }

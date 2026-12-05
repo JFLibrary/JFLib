@@ -2911,7 +2911,7 @@ Crates, die einer JF-App folgen:
   `tools/setup_check.py` (Windows oder Wine). Arabisch und Hebräisch stehen seit 2026-11-22 in
   der richtigen Reihenfolge (Abschnitt 5, RTL-Layout; gesehen mit `setup_check.py --shots` unter
   Wine). Offen: die Fragen der .deb (debconf) sind deutsch.
-- **P2** · *teilweise* (2026-12-05, U10, U28a, U28b) · `netchan` außer der Sicherheit: Neben den Paketen ein zuverlässiger,
+- **P2** · *erledigt* (2026-12-05, U10, U28a, U28b, U28c) · `netchan` außer der Sicherheit: Neben den Paketen ein zuverlässiger,
   geordneter Teilkanal über UDP und WebSocket ([`netchan/src/reliable.rs`](../lib/netchan/src/reliable.rs),
   [TRANSPORT.md](TRANSPORT.md) „Zuverlässige Nachrichten“): `send_reliable` nimmt Nachrichten bis 1 MiB, in Stücken von
   einer Nutzlast (die neue Paketart RELIABLE mit den Folgenummern und Acks von DATA), wiederholt nach `Lost` oder einer
@@ -2934,8 +2934,17 @@ Crates, die einer JF-App folgen:
   `Error::Congested`). DATA blieb gleich (`netsum` unverändert). Geprüft in `nettest --test cc` (38 Prüfungen) an einem
   simulierten Engpass gegen ein TCP Reno aus dem Lehrbuch: Leitung voll, auf 64 kB/s 2,7 % statt 56 % Verlust, neben TCP
   Verhältnis 1,03 und 1,05, zwei Flüsse Jain 1,0, Wechsel der Rate, 1 % Verlust wie TCP, die Grenzen des Servers,
-  Spielverkehr. Offen: NAT-Traversal (U28c, Rendezvous mit Weiterleitung), Messungen zwischen echten Rechnern, Android
-  (steht unter G7d Teil 2).
+  Spielverkehr. Seit U28c (2026-12-05) NAT-Traversal ([`netchan/src/rendezvous.rs`](../lib/netchan/src/rendezvous.rs),
+  [`host.rs`](../lib/netchan/src/host.rs), TRANSPORT.md „NAT-Traversal“): `Host`, ein UDP-Socket, der annimmt und
+  verbindet; ein netchan-Server als Rendezvous (WHOAMI wie STUN, REGISTER, `introduce`), PUNCH mit MAC unter einem
+  Stanzschlüssel, beantwortet an die Absenderadresse, die Verbindung mit gepinntem Schlüssel des Gastgebers; ohne Erfolg
+  in 3 s oder nach einem Fehlschlag weitergeleitet über den Server (RELAYED, Ende zu Ende versiegelt, unter
+  `relay_bytes_per_s`). Geprüft in `nettest --test nat` (33 Prüfungen) in einem simulierten Internet mit NATs nach RFC
+  4787: alle 25 Paare aus fünf Arten wie erwartet (weitergeleitet nur symmetrisch gegen Port-Restricted oder
+  symmetrisch), dasselbe NAT über das LAN, gefälschte und wiederholte PUNCH, jemand in der Mitte, fremde Weiterleitung,
+  Fluten; dazu zwei echte `Host`s auf Loopback in `udp`. Gemeldet, nicht geändert: Der Gastgeber braucht mit
+  PERMISSIONS `net.connect` für seine Peers (`plat::policy`). Offen außerhalb dieses Pakets: Messungen zwischen echten
+  Rechnern und hinter echten NATs, Android (G7d Teil 2).
 - **P2** · *teilweise* (2026-11-22, U8) · `cas` (BackupCraft): Der Speicher ist eine Schnittstelle,
   `cas::Store` ([`cas/store.rs`](../lib/cas/store.rs)): Objekte nach Art und Name, wie S3, SFTP oder WebDAV sie
   halten (`get`, `get_range`, `put`, `delete`, `list`, `init`, `lock`). Ein `put` ist atomar und dauerhaft;
