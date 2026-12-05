@@ -43,7 +43,8 @@
 // event under the number of its first piece, Delivered once every piece is, Lost with the first
 // piece lost (and nothing after it), none for the other pieces' numbers.  Delivered says the peer
 // has every piece; its reassembly may still have dropped the message for its limits (frag.rs,
-// Stats::fragments_dropped on that side).
+// Stats::fragments_dropped on that side).  A connection that ends (Disconnected) ends what is still
+// open without an event of its own, a single packet as a message in pieces.
 // Congestion control (UDP, with_congestion): every packet with a payload counts in flight (cc.rs)
 // until an ack names it or it is declared lost.  Declared lost, for the window and the reliable
 // channel only, is a packet three numbers behind the newest acknowledged one or sent 9/8 of the

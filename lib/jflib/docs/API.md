@@ -82246,8 +82246,9 @@ In the browser only Endpoint::WebSocket exists; on Android nothing yet (Unsuppor
   timeouts)
 - **`fn send(&mut self, payload: &[u8]) -> Result<u16, Error>`**
   send a message -> its sequence number (Delivered / Lost name it later; over max_payload in
-  pieces up to ClientConfig::max_unreliable, whole or not at all: the first piece's number;
-  Backlog: the WebSocket has WsOptions::max_unsent bytes waiting, nothing was sent)
+  pieces up to max_unreliable(), whole or not at all: the first piece's number; Backlog: the
+  WebSocket has bytes waiting and the message does not fit beside them (it fits an empty
+  queue: send it again later), nothing was sent; Size: it would not fit even an empty one)
 - **`fn send_reliable(&mut self, payload: &[u8]) -> Result<(), Error>`**
   send a message on the reliable channel: any size up to ClientConfig::max_message, in
   order, over UDP sent again until the server has it (endpoint::ClientCore::send_reliable).
@@ -82322,7 +82323,8 @@ peer has.  FRAGMENT packets too, but the pieces of one message are one send: the
 event under the number of its first piece, Delivered once every piece is, Lost with the first
 piece lost (and nothing after it), none for the other pieces' numbers.  Delivered says the peer
 has every piece; its reassembly may still have dropped the message for its limits (frag.rs,
-Stats::fragments_dropped on that side).
+Stats::fragments_dropped on that side).  A connection that ends (Disconnected) ends what is still
+open without an event of its own, a single packet as a message in pieces.
 Congestion control (UDP, with_congestion): every packet with a payload counts in flight (cc.rs)
 until an ack names it or it is declared lost.  Declared lost, for the window and the reliable
 channel only, is a packet three numbers behind the newest acknowledged one or sent 9/8 of the
@@ -82617,7 +82619,8 @@ its encryption.
   send a message to a client -> its sequence number.  Over the payload of its transport (or
   the client's smaller max_payload) in pieces up to max_unreliable: the number is the first
   piece's, Delivered / Lost name it once for the whole message, the client gets it whole or
-  not at all (Size: empty or over that; NotConnected: no such client)
+  not at all; a connection that ends first ends it without either (Disconnected).  Size: empty
+  or over that; NotConnected: no such client
 - **`fn send_reliable(&mut self, id: u32, payload: &[u8], now: u64) -> Result<(), Error>`**
   send a message on a client's reliable channel: any size up to max_message, cut into
   chunks of a packet each, in order, over UDP sent again until the client has it; it goes
@@ -82638,7 +82641,8 @@ its encryption.
 - **`fn stats(&self, id: u32) -> Option<Stats>`**
   a connection's counts and round-trip time
 - **`fn max_payload(&self, id: u32) -> Option<usize>`**
-  the largest payload the server sends a connection (its limit, the client's if smaller)
+  the largest payload of a message the server sends a connection in one packet (its limit, the
+  client's if smaller)
 - **`fn max_unreliable(&self, id: u32) -> Option<usize>`**
   the largest unreliable message send takes for a connection (one payload, more in pieces up
   to max_unreliable)
@@ -82713,8 +82717,9 @@ its encryption.
 - **`fn send(&mut self, payload: &[u8], now: u64) -> Result<u16, Error>`**
   send a message -> its sequence number.  Over the server's payload in pieces up to
   max_unreliable: the number is the first piece's, Delivered / Lost name it once for the whole
-  message, the server gets it whole or not at all (Size: empty or over that; NotConnected
-  before Connected and after the end)
+  message, the server gets it whole or not at all; a connection that ends first ends it without
+  either (Disconnected).  Size: empty or over that; NotConnected before Connected and after the
+  end
 - **`fn send_reliable(&mut self, payload: &[u8], now: u64) -> Result<(), Error>`**
   send a message on the reliable channel: any size up to max_message, cut into chunks of
   a packet each, in order, over UDP sent again until the server has it; it goes out at
@@ -82754,6 +82759,8 @@ Stücken"), without I/O
   pieces(len, room) -> Option<count>        how many FRAGMENT packets a message takes (2 ..= MAX_PIECES)
   header(payload) -> Option<(index, count)>  a FRAGMENT payload's head, checked
   wire_len(len, room)                       its bytes on a stream (DATA or its pieces)
+  largest(room, max) / largest_within(budget, room)   the largest message send takes; the largest
+                                            whose bytes on a stream fit a queue of `budget`
   Reassembly::new(max_message)              the receiver's table of messages being put together
   reassembly.take(seq, payload, latest, now) -> Err(protocol) / Ok(Some((first, message))) / Ok(None)
   reassembly.expire(latest, now)            drops what waited too long
@@ -82773,8 +82780,11 @@ reserved for what `count` promises), a message over max_message dropped as a who
 must agree on max_unreliable, as on max_message; there is no negotiation).  An honest sender cuts
 equal pieces but the last, so a piece before the last that says the message will be over
 max_message drops it at once.  The oldest message under way goes first when there is no room.  A
-message dropped is remembered (the last GONE of them, until the timeout): its later pieces are
-dropped without starting it again, and it is counted once.  A malformed head (index >= count, count < 2, an
+message dropped is remembered (the last GONE of them, until the timeout or until its last
+possible piece fell behind the receive window): its later pieces are dropped without starting it
+again, and it is counted once.  A piece whose message began behind the receive window (its first
+piece never came, the window moved on) starts nothing either: the message is counted as dropped
+and remembered at once.  A malformed head (index >= count, count < 2, an
 empty piece) or a count that differs from the message's other pieces breaks the protocol: an
 honest sender never writes one, and the caller ends the connection.
 ```
@@ -82797,6 +82807,14 @@ FRAG_TIMEOUT_US: u64 = 1_000_000
 - **`fn wire_len(len: usize, room: usize) -> usize`**
   the bytes a message of `len` takes on a stream with payloads of `room` bytes: one DATA packet,
   or its FRAGMENT packets (the WebSocket's backlog counts them before they are written)
+
+- **`fn largest(room: usize, max: usize) -> usize`**
+  the largest unreliable message with payloads of `room` bytes and a limit of `max`: one payload at
+  least, above it at most MAX_PIECES pieces (saturating: no overflow for any room, also on 32 bits)
+
+- **`fn largest_within(budget: usize, room: usize) -> usize`**
+  the largest message whose bytes on a stream (wire_len) fit `budget`, with payloads of `room` (0:
+  none fits)
 
 - **`fn header(payload: &[u8]) -> Option<(u8, u8)>`**
   a FRAGMENT payload's index and count: None when the head is malformed (short, an empty piece,
@@ -83214,8 +83232,9 @@ LINK_UNSENT: usize = 1 << 20
   ends connections that timed out)
 - **`fn send(&mut self, id: u32, payload: &[u8]) -> Result<u16, Error>`**
   send a message to a client -> its sequence number (over a payload in pieces up to
-  ServerConfig::max_unreliable, the first piece's number; Backlog: a WebSocket client has
-  LINK_UNSENT bytes waiting)
+  max_unreliable(id), the first piece's number; Backlog: a WebSocket client has bytes waiting
+  and the message does not fit beside them in LINK_UNSENT, nothing was sent; Size: it would not
+  fit even an empty link)
 - **`fn send_reliable(&mut self, id: u32, payload: &[u8]) -> Result<(), Error>`**
   send a message on a client's reliable channel: any size up to ServerConfig::max_message,
   in order, over UDP sent again until the client has it (endpoint::ServerCore::send_reliable).
