@@ -218,6 +218,10 @@ pub(crate) struct S {
     accel_order: u32,
     /// rows of the Mi::List menus by base id (the app's STRLIST buffers)
     pub(crate) lists: Vec<(u32, Vec<String>)>,
+    /// the popup ids of the menus (Ui::menu_pid): one per array and salt, in the order they
+    /// were first needed; menu_next counts them
+    menu_ids: BTreeMap<(usize, usize, u32), u32>,
+    menu_next: u32,
     /// what an empty Mi::List says instead of its placeholder (by base id; "": the placeholder)
     pub(crate) list_empty: Vec<(u32, String)>,
     /// (JD27) the ML_* flags of the Mi::List rows by base id (menu_list_flags; menu_list
@@ -356,11 +360,9 @@ fn cat(dst: &mut String, src: &str, cap: usize) {
     dst.push_str(&src[..n]);
 }
 
-/// menu_pid(menu, salt) -> popup id of a menu (low byte 0: rows are id + 1 + index)
-fn menu_pid(menu: &'static [Mi], salt: u32) -> u32 {
-    let a = (menu.as_ptr() as usize as u64).wrapping_mul(0x9E37_79B9_7F4A_7C15);
-    let e = ((a >> 32) as u32) ^ salt.wrapping_mul(0x045D_9F3B);
-    (e & 0x0FFF_FF00) | 0xB000_0000
+// a menu's key in the table of popup ids: the static array (address and length) and the salt
+fn menu_key(menu: &'static [Mi], salt: u32) -> (usize, usize, u32) {
+    (menu.as_ptr() as usize, menu.len(), salt)
 }
 
 /// (JD27) list_sub_pid(base, k) -> popup id of the submenu of row k of the Mi::List with that
@@ -1545,7 +1547,7 @@ impl Ui {
                     ev
                 }
                 Mi::Sub(label, sub) | Mi::Menu(label, sub) => {
-                    let spid = menu_pid(sub, rid); // submenu popup id
+                    let spid = self.menu_pid(sub, rid); // submenu popup id
                     let sopen = self.pp_find(spid) >= 0;
                     let mf = if sopen { MIF_SUB | MIF_OPEN } else { MIF_SUB };
                     let ev = self.mitem(rid, label, 0, None, mf);
@@ -1719,9 +1721,36 @@ impl Ui {
         true
     }
 
+    // menu_pid(menu, salt) -> popup id of a menu (low byte 0: rows are id + 1 + index): one per
+    // array and salt, handed out in the order they are first needed, so distinct menus never
+    // share one.  It was a hash of the array's address to 20 bits: two submenus of one menu
+    // could get the same id in one build and not in another (both counted as open, the rows
+    // of the later one showed under the earlier row: Weitere Shapes › Allgemein without its
+    // stencils in one Linux build)
+    fn menu_pid(&mut self, menu: &'static [Mi], salt: u32) -> u32 {
+        let key = menu_key(menu, salt);
+        let s = &mut self.m.popup;
+        if let Some(&id) = s.menu_ids.get(&key) {
+            return id;
+        }
+        s.menu_next = (s.menu_next + 1) & 0x000F_FFFF;
+        if s.menu_next == 0 {
+            s.menu_next = 1; // a million menus later: the first ids again
+        }
+        let id = 0xB000_0000 | (s.menu_next << 8);
+        s.menu_ids.insert(key, id);
+        id
+    }
+
+    // menu_pid_known(menu, salt) -> the popup id menu_pid gave the menu (None: never asked, so
+    // never open)
+    fn menu_pid_known(&self, menu: &'static [Mi], salt: u32) -> Option<u32> {
+        self.m.popup.menu_ids.get(&menu_key(menu, salt)).copied()
+    }
+
     // .mf_open_sub(submenu, row id): open it as a child with the focus on its first row
     fn mf_open_sub(&mut self, sub: &'static [Mi], rid: u32) {
-        let pid = menu_pid(sub, rid);
+        let pid = self.menu_pid(sub, rid);
         self.popup_open(pid);
         self.pp_flag(pid, PPF_FOCUS);
     }
@@ -1773,12 +1802,12 @@ impl Ui {
             return -1;
         }
         let top = self.wp.popup.pp[0].id;
-        (0..n).find(|&i| menu_pid(Self::mb_menu(mb, i), base.wrapping_add(i as u32)) == top).map_or(-1, |i| i as i32)
+        (0..n).find(|&i| self.menu_pid_known(Self::mb_menu(mb, i), base.wrapping_add(i as u32)) == Some(top)).map_or(-1, |i| i as i32)
     }
 
     // mb_open(menubar, base, i, focus): open menu i of the bar (replacing every popup)
     fn mb_open(&mut self, mb: &'static [Mi], base: u32, i: usize, focus: bool) {
-        let pid = menu_pid(Self::mb_menu(mb, i), base.wrapping_add(i as u32));
+        let pid = self.menu_pid(Self::mb_menu(mb, i), base.wrapping_add(i as u32));
         // the focus to return to: the bar item in menu bar mode, else the previous one
         let w = &mut self.wp.popup;
         let mut ret = self.wp.ctx.focus;
@@ -2121,7 +2150,7 @@ impl Ui {
             let oi = open as usize;
             self.wp.ctx.last_rect = rects[oi];
             let menu = Self::mb_menu(mb, oi);
-            let pid = menu_pid(menu, base.wrapping_add(oi as u32));
+            let pid = self.menu_pid(menu, base.wrapping_add(oi as u32));
             self.menu_flyout(menu, pid, FL_BELOW);
             // Left / Right not used by the menu switch to the neighbour menu
             if self.wp.popup.pp_n == 1 && self.wp.popup.pp[0].id == pid {
@@ -2190,7 +2219,7 @@ impl Ui {
 
     // ctx_open(menu, x, y, focus): open `menu` as a runtime-drawn popup at (x, y) px
     fn ctx_open(&mut self, menu: &'static [Mi], x: i32, y: i32, focus: bool) {
-        let pid = menu_pid(menu, CTX_SALT);
+        let pid = self.menu_pid(menu, CTX_SALT);
         let w = &mut self.wp.popup;
         let mut ret = self.wp.ctx.focus;
         if w.pp_n != 0 {
@@ -2262,7 +2291,7 @@ impl Ui {
                 self.wp.popup.ctx_target = id;
             }
         }
-        if self.pp_find(menu_pid(menu, CTX_SALT)) < 0 || self.wp.popup.ctx_target != id {
+        if self.menu_pid_known(menu, CTX_SALT).is_none_or(|pid| self.pp_find(pid) < 0) || self.wp.popup.ctx_target != id {
             return 0;
         }
         EV_OPEN
