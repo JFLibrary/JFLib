@@ -1,0 +1,87 @@
+# Erzeugt von stencils/make_tqm.py (JD36) -- nicht von Hand ändern.
+# Systemdaten (SH-043): ein Kreis 14 mm mit zwei waagrechten Balken (Teil Ink), Text darunter.  Eigene Darstellung.
+master: System data
+name.de: Systemdaten
+name.en: System data
+name.es: Datos del sistema
+name.it: Dati di sistema
+name.fr: Données système
+prompt.de: Daten, die ein System liefert oder speichert, als Kreis mit zwei Balken.
+prompt.en: Data that a system supplies or stores, as a circle with two bars.
+prompt.es: Datos que un sistema suministra o guarda, como círculo con dos barras.
+prompt.it: Dati che un sistema fornisce o memorizza, come cerchio con due barre.
+prompt.fr: Données qu'un système fournit ou enregistre, en cercle avec deux barres.
+keywords.de: System, Daten, EDV, Kreis, Datenbestand, TQM
+keywords.en: system, data, IT, circle, records, TQM
+keywords.es: sistema, datos, informática, círculo, TQM
+keywords.it: sistema, dati, informatica, cerchio, TQM
+keywords.fr: système, données, informatique, cercle, TQM
+text.de: Systemdaten
+text.en: System data
+text.es: Datos
+text.it: Dati
+text.fr: Données
+line_style: Connector
+
+[Shape]
+Width = 14 mm
+Width.us = 0.56 in
+Height = 14 mm
+Height.us = 0.56 in
+TxtWidth = 30 mm
+TxtWidth.us = 1.25 in
+TxtHeight = 8 mm
+TxtHeight.us = 0.32 in
+TxtPinX = Width*0.5
+TxtPinY = 0 mm
+TxtPinY.us = 0 in
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight
+VerticalAlign = 0
+QuickStyleType = 3
+QuickStyleFontMatrix = 100
+QuickStyleFillMatrix = 100
+ObjType = 1
+QuickStyleLineMatrix = 100
+SelectMode = 0
+BeginArrow = 0
+EndArrow = 0
+
+[User]
+msvShapeCategories: Value = "TQM"
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Part Body]
+
+[Geometry]
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width*0.5+Width*0.5; B = Height*0.5; C = Width*0.5; D = Height*0.5+Height*0.5
+
+[Part Ink]
+
+[Shape]
+LineColor = IF(Sheet.2!LinePattern=0,Sheet.2!Char.Color,Sheet.2!LineColor)
+LineWeight = IF(Sheet.2!LinePattern=0,1 pt,Sheet.2!LineWeight)
+LinePattern = 1
+FillForegnd = LineColor
+FillBkgnd = LineColor
+FillPattern = 1
+FillForegndTrans = 0%
+
+[Geometry]
+MoveTo  X = Width*0.26; Y = Height*0.56
+LineTo  X = Width*0.74; Y = Height*0.56
+LineTo  X = Width*0.74; Y = Height*0.66
+LineTo  X = Width*0.26; Y = Height*0.66
+LineTo  X = Width*0.26; Y = Height*0.56
+
+[Geometry]
+MoveTo  X = Width*0.26; Y = Height*0.34
+LineTo  X = Width*0.74; Y = Height*0.34
+LineTo  X = Width*0.74; Y = Height*0.44
+LineTo  X = Width*0.26; Y = Height*0.44
+LineTo  X = Width*0.26; Y = Height*0.34

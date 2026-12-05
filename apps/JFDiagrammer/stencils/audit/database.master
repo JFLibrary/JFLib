@@ -1,0 +1,61 @@
+# Erzeugt von stencils/make_audit.py (JD36) -- nicht von Hand ändern.
+# Datenbank (SH-035): der Zylinder des Speichers mit direktem Zugriff nach ISO 5807, liegend.
+master: Database
+name.de: Datenbank
+name.en: Database
+name.es: Base de datos
+name.it: Database
+name.fr: Base de données
+prompt.de: Daten in einer Datenbank, direkter Zugriff (ISO 5807).
+prompt.en: Data in a database, direct access (ISO 5807).
+prompt.es: Datos en una base de datos, acceso directo (ISO 5807).
+prompt.it: Dati in un database, accesso diretto (ISO 5807).
+prompt.fr: Données dans une base, accès direct (ISO 5807).
+keywords.de: Datenbank, Speicher, Zylinder, Daten
+keywords.en: database, storage, cylinder, data
+keywords.es: base de datos, almacenamiento, cilindro
+keywords.it: database, archivio, cilindro
+keywords.fr: base de données, stockage, cylindre
+text.de: Datenbank
+text.en: Database
+text.es: Base de datos
+text.it: Database
+text.fr: Base de données
+
+[Shape]
+Width = 36 mm
+Width.us = 1.5 in
+Height = 24 mm
+Height.us = 1 in
+TxtWidth = Width*0.88
+TxtHeight = Height
+TxtPinX = Width*0.44
+TxtPinY = Height*0.5
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+ShapeSplit = 1
+ObjType = 1
+
+[User]
+msvShapeCategories: Value = "Flowchart"
+R: Value = Width*0.12
+Ratio: Value = User.R*2/Height
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Geometry]
+MoveTo  X = User.R; Y = 0
+LineTo  X = Width-User.R; Y = 0
+EllipticalArcTo  X = Width-User.R; Y = Height; A = Width; B = Height*0.5; C = 0 deg; D = User.Ratio
+LineTo  X = User.R; Y = Height
+EllipticalArcTo  X = User.R; Y = 0; A = 0; B = Height*0.5; C = 0 deg; D = User.Ratio
+
+# der Rand der Stirnfläche
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width-User.R; Y = Height
+EllipticalArcTo  X = Width-User.R; Y = 0; A = Width-User.R*2; B = Height*0.5; C = 0 deg; D = User.Ratio

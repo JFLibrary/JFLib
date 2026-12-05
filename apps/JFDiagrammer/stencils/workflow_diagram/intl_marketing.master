@@ -1,0 +1,26 @@
+# Erzeugt von stencils/make_bp_symbols.py (JD36) -- nicht von Hand ändern.
+# Auslandsmarketing (SH-034, JD36): eigene Grafik im Stil des Symbolsatzes (intl_marketing.svg)
+master: International marketing
+name.de: Auslandsmarketing
+name.en: International marketing
+name.es: Marketing internacional
+name.it: Marketing internazionale
+name.fr: Marketing international
+prompt.de: Marketing für Märkte im Ausland: Werbung und Kampagnen über Landesgrenzen hinweg.
+prompt.en: Marketing for markets abroad: advertising and campaigns across borders.
+prompt.es: Marketing para mercados extranjeros: publicidad y campañas más allá de las fronteras.
+prompt.it: Marketing per i mercati esteri: pubblicità e campagne oltre i confini.
+prompt.fr: Marketing pour les marchés étrangers : publicité et campagnes au-delà des frontières.
+keywords.de: Auslandsmarketing, Marketing, international, Ausland, Werbung, Kampagne, Export
+keywords.en: international marketing, marketing, global, abroad, advertising, campaign, export
+keywords.es: marketing internacional, marketing, global, extranjero, publicidad, campaña
+keywords.it: marketing internazionale, marketing, globale, estero, pubblicità, campagna
+keywords.fr: marketing international, marketing, mondial, étranger, publicité, campagne
+text.de: Auslandsmarketing
+text.en: International marketing
+text.es: Marketing internacional
+text.it: Marketing internazionale
+text.fr: Marketing international
+line_style: Connector
+svg: intl_marketing.svg
+include: ../workflow_common/icon.inc

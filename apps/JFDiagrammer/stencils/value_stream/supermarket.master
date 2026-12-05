@@ -1,0 +1,79 @@
+# Erzeugt von stencils/make_value_stream.py (JD36) -- nicht von Hand ändern.
+# Supermarkt (SH-044): ein Regal mit drei Fächern, nach links offen, in Dark des Designs.
+master: Supermarket
+name.de: Supermarkt
+name.en: Supermarket
+name.es: Supermercado
+name.it: Supermercato
+name.fr: Supermarché
+prompt.de: Ein kleiner Bestand mit festem Platz, aus dem der nächste Prozess entnimmt (Ziehen).
+prompt.en: A small stock with a fixed place from which the next process takes (pull).
+prompt.es: Un pequeño inventario con lugar fijo del que toma el proceso siguiente (pull).
+prompt.it: Una piccola scorta con posto fisso da cui preleva il processo successivo (pull).
+prompt.fr: Un petit stock à emplacement fixe dans lequel le processus suivant prélève (pull).
+keywords.de: Supermarkt, Pufferlager, Ziehen, Pull, Kanban, Wertstrom
+keywords.en: supermarket, buffer, pull, kanban, value stream
+keywords.es: supermercado, almacén, pull, kanban
+keywords.it: supermercato, buffer, pull, kanban
+keywords.fr: supermarché, tampon, pull, kanban
+text.de: Supermarkt
+text.en: Supermarket
+text.es: Supermercado
+text.it: Supermercato
+text.fr: Supermarché
+line_style: Connector
+
+[Shape]
+Width = 14 mm
+Width.us = 0.56 in
+Height = 14 mm
+Height.us = 0.56 in
+TxtWidth = 30 mm
+TxtWidth.us = 1.25 in
+TxtHeight = 8 mm
+TxtHeight.us = 0.32 in
+TxtPinX = Width*0.5
+TxtPinY = 0 mm
+TxtPinY.us = 0 in
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight
+VerticalAlign = 0
+QuickStyleType = 3
+QuickStyleFontMatrix = 100
+QuickStyleFillMatrix = 100
+QuickStyleLineMatrix = 100
+LinePattern = 0
+FillForegnd = THEMEGUARD(THEMEVAL("Dark"))
+FillBkgnd = FillForegnd
+FillPattern = 1
+ObjType = 1
+BeginArrow = 0
+EndArrow = 0
+
+[User]
+msvShapeCategories: Value = "ValueStream;Supermarket"
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = Height-1.2 mm
+LineTo  X = Width-1.2 mm; Y = Height-1.2 mm
+LineTo  X = Width-1.2 mm; Y = Height*0.6667+1.2 mm*0.5
+LineTo  X = 0; Y = Height*0.6667+1.2 mm*0.5
+LineTo  X = 0; Y = Height*0.6667-1.2 mm*0.5
+LineTo  X = Width-1.2 mm; Y = Height*0.6667-1.2 mm*0.5
+LineTo  X = Width-1.2 mm; Y = Height*0.3333+1.2 mm*0.5
+LineTo  X = 0; Y = Height*0.3333+1.2 mm*0.5
+LineTo  X = 0; Y = Height*0.3333-1.2 mm*0.5
+LineTo  X = Width-1.2 mm; Y = Height*0.3333-1.2 mm*0.5
+LineTo  X = Width-1.2 mm; Y = 1.2 mm
+LineTo  X = 0; Y = 1.2 mm
+LineTo  X = 0; Y = 0

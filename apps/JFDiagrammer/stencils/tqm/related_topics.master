@@ -1,0 +1,74 @@
+# Erzeugt von stencils/make_tqm.py (JD36) -- nicht von Hand ändern.
+# Verbundene Themen (SH-043): ein dickes Kreuz (Plus) als eine Fläche, Text darunter.  Eigene Darstellung.
+master: Related topics
+name.de: Verbundene Themen
+name.en: Related topics
+name.es: Temas relacionados
+name.it: Argomenti correlati
+name.fr: Sujets liés
+prompt.de: Ein Querbezug zu verwandten Themen, als dickes Kreuz.
+prompt.en: A cross-reference to related topics, as a thick cross.
+prompt.es: Una referencia cruzada a temas relacionados, como una cruz gruesa.
+prompt.it: Un riferimento ad argomenti correlati, come una croce spessa.
+prompt.fr: Un renvoi vers des sujets liés, en croix épaisse.
+keywords.de: Querbezug, Themen, verbunden, Kreuz, Plus, Verweis
+keywords.en: cross-reference, topics, related, cross, plus, link
+keywords.es: referencia, temas, relacionados, cruz, más
+keywords.it: riferimento, argomenti, correlati, croce, più
+keywords.fr: renvoi, sujets, liés, croix, plus
+text.de: Verbunden
+text.en: Related
+text.es: Relacionado
+text.it: Correlato
+text.fr: Lié
+line_style: Connector
+
+[Shape]
+Width = 14 mm
+Width.us = 0.56 in
+Height = 14 mm
+Height.us = 0.56 in
+TxtWidth = 30 mm
+TxtWidth.us = 1.25 in
+TxtHeight = 8 mm
+TxtHeight.us = 0.32 in
+TxtPinX = Width*0.5
+TxtPinY = 0 mm
+TxtPinY.us = 0 in
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight
+VerticalAlign = 0
+QuickStyleType = 3
+QuickStyleFontMatrix = 100
+QuickStyleFillMatrix = 100
+ObjType = 1
+QuickStyleLineMatrix = 100
+SelectMode = 0
+BeginArrow = 0
+EndArrow = 0
+
+[User]
+msvShapeCategories: Value = "TQM"
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Part Body]
+
+[Geometry]
+MoveTo  X = Width; Y = Height*0.33
+LineTo  X = Width; Y = Height*0.67
+LineTo  X = Width*0.67; Y = Height*0.67
+LineTo  X = Width*0.67; Y = Height
+LineTo  X = Width*0.33; Y = Height
+LineTo  X = Width*0.33; Y = Height*0.67
+LineTo  X = Width*0; Y = Height*0.67
+LineTo  X = Width*0; Y = Height*0.33
+LineTo  X = Width*0.33; Y = Height*0.33
+LineTo  X = Width*0.33; Y = Height*0
+LineTo  X = Width*0.67; Y = Height*0
+LineTo  X = Width*0.67; Y = Height*0.33
+LineTo  X = Width; Y = Height*0.33

@@ -1,0 +1,27 @@
+# Erzeugt von templates/make_bp_templates.py (JD36) -- nicht von Hand ändern.
+# Auditdiagramm (VL-33 mit dem EPK-Diagramm, JD36): A4 quer (US: Letter), Text 8 pt, die Auditdiagramm-Shapes vorn,
+# der Regelsatz des Standardflussdiagramms (die Symbole tragen die Kategorie Flowchart).
+template: Audit Diagram
+file: audit
+name.de: Auditdiagramm
+name.en: Audit Diagram
+name.es: Diagrama de auditoría
+name.it: Diagramma di revisione
+name.fr: Diagramme d'audit
+description.de: Prüfabläufe mit den Flussdiagramm-Symbolen nach ISO 5807, Prüfmarken, Prüf- und Vergleichszeichen, Titelblock und Notiz, mit Regeln zur Diagrammprüfung.
+description.en: Audit flows with the flowchart symbols of ISO 5807, audit marks, check and comparison markers, title block and note, with rules for checking the diagram.
+description.es: Flujos de auditoría con los símbolos ISO 5807, marcas de auditoría, comprobaciones, bloque de título y nota, con reglas de comprobación.
+description.it: Flussi di revisione con i simboli ISO 5807, segni di revisione, verifiche, riquadro del titolo e nota, con regole di verifica.
+description.fr: Flux d'audit avec les symboles ISO 5807, marques d'audit, contrôles, cartouche et note, avec des règles de vérification.
+category: business
+order: 76
+stencils: audit, connectors, callouts
+active: audit
+rules: rules.txt
+starters: sample
+
+[PageSheet]
+PrintPageOrientation = 2
+
+[Style Normal]
+Char.Size = 8 pt

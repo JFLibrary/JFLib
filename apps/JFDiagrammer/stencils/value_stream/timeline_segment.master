@@ -1,0 +1,130 @@
+# Erzeugt von stencils/make_value_stream.py (JD36) -- nicht von Hand ändern.
+# Zeitlinienabschnitt (SH-044): eine Stufenlinie (Verbinder-Liste), oben links die Liegezeit unter dem Bestand, unten
+# rechts die Bearbeitungszeit unter dem Prozess; die Zahlen als Felder in den Teilen Wait und Work.
+master: Timeline segment
+name.de: Zeitlinienabschnitt
+name.en: Timeline segment
+name.es: Segmento de línea de tiempo
+name.it: Segmento della linea temporale
+name.fr: Segment de ligne de temps
+prompt.de: Ein Stück der Zeitlinie unter dem Wertstrom: oben die Liegezeit (Tage), unten die Bearbeitungszeit (s), aus den Shape-Daten.
+prompt.en: A piece of the timeline under the value stream: waiting time above (days), processing time below (s), from the shape data.
+prompt.es: Un tramo de la línea de tiempo: arriba el tiempo de espera (días), abajo el de proceso (s), de los datos de la forma.
+prompt.it: Un tratto della linea temporale: sopra il tempo di attesa (giorni), sotto quello di lavorazione (s), dai dati.
+prompt.fr: Un tronçon de la ligne de temps : en haut le temps d'attente (jours), en bas le temps de traitement (s), des données.
+keywords.de: Zeitlinie, Durchlaufzeit, Liegezeit, Bearbeitungszeit, Wertstrom
+keywords.en: timeline, lead time, waiting time, processing time, value stream
+keywords.es: línea de tiempo, plazo, tiempo de espera
+keywords.it: linea temporale, attesa, lavorazione
+keywords.fr: ligne de temps, délai, attente, traitement
+line_style: Connector
+
+[Shape]
+Width = 64 mm
+Width.us = 2.5 in
+Height = 14 mm
+Height.us = 0.56 in
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFontMatrix = 100
+QuickStyleFillMatrix = 100
+BeginArrow = 0
+EndArrow = 0
+ObjType = 4
+SelectMode = 0
+HideText = TRUE
+
+[User]
+msvShapeCategories: Value = "ValueStream;Timeline"
+
+[Property]
+WaitTime: Type = 2
+          Label.de = "Liegezeit (Tage)"
+          Label.en = "Waiting time (days)"
+          Label.es = "Tiempo de espera (días)"
+          Label.it = "Tempo di attesa (giorni)"
+          Label.fr = "Temps d'attente (jours)"
+          Prompt.de = "Wie lange das Material im Bestand liegt"
+          Prompt.en = "How long the material waits in stock"
+          Prompt.es = "Cuánto espera el material"
+          Prompt.it = "Quanto attende il materiale"
+          Prompt.fr = "Combien de temps le matériel attend"
+          Format = "0.0"
+          Value = 0
+ProcessTime: Type = 2
+             Label.de = "Bearbeitungszeit (s)"
+             Label.en = "Processing time (s)"
+             Label.es = "Tiempo de proceso (s)"
+             Label.it = "Tempo di lavorazione (s)"
+             Label.fr = "Temps de traitement (s)"
+             Prompt.de = "Wertschöpfende Zeit des Prozesses"
+             Prompt.en = "Value-adding time of the process"
+             Prompt.es = "Tiempo que añade valor"
+             Prompt.it = "Tempo a valore aggiunto"
+             Prompt.fr = "Temps à valeur ajoutée"
+             Format = "0"
+             Value = 0
+
+[Connection]
+Row  X = 0; Y = Height*0.62; DirX = 1; DirY = 0
+Row  X = Width; Y = Height*0.62; DirX = -1; DirY = 0
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*0.62
+LineTo  X = Width*0.5; Y = Height*0.62
+LineTo  X = Width*0.5; Y = Height*0.38
+LineTo  X = Width; Y = Height*0.38
+LineTo  X = Width; Y = Height*0.62
+
+[Part Wait]
+text.de: {fld 0} Tage
+text.en: {fld 0} days
+text.es: {fld 0} días
+text.it: {fld 0} giorni
+text.fr: {fld 0} jours
+line_style: Connector
+
+[Shape]
+QuickStyleType = 3
+QuickStyleFontMatrix = 100
+QuickStyleFillMatrix = 100
+QuickStyleLineMatrix = 100
+BeginArrow = 0
+EndArrow = 0
+TxtPinX = Width*0.25
+TxtPinY = Height*0.81
+TxtWidth = Width*0.5
+TxtHeight = Height*0.38
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+
+[Field]
+Row  Value = Sheet.1!Prop.WaitTime; Format = "0.0"; Type = 2
+
+[Part Work]
+text.de: {fld 0} s
+text.en: {fld 0} s
+text.es: {fld 0} s
+text.it: {fld 0} s
+text.fr: {fld 0} s
+line_style: Connector
+
+[Shape]
+QuickStyleType = 3
+QuickStyleFontMatrix = 100
+QuickStyleFillMatrix = 100
+QuickStyleLineMatrix = 100
+BeginArrow = 0
+EndArrow = 0
+TxtPinX = Width*0.75
+TxtPinY = Height*0.19
+TxtWidth = Width*0.5
+TxtHeight = Height*0.38
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+HideText = Sheet.1!Prop.ProcessTime<=0
+
+[Field]
+Row  Value = Sheet.1!Prop.ProcessTime; Format = "0"; Type = 2

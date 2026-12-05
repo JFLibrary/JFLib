@@ -1,0 +1,27 @@
+# Erzeugt von templates/make_bp_templates.py (JD36) -- nicht von Hand ändern.
+# Fehlerbaumanalyse (VL-34, JD36): A4 quer (US: Letter), Text 8 pt, Verbinder als Baum (RouteStyle 3).
+template: Fault Tree Analysis
+file: fault_tree
+name.de: Fehlerbaumanalyse
+name.en: Fault Tree Analysis
+name.es: Análisis de árbol de fallos
+name.it: Analisi dell'albero dei guasti
+name.fr: Analyse par arbre de défaillance
+description.de: Fehlerbäume nach IEC 61025 mit Ereignissen und Logikgattern; die Verbindungen laufen als Baum von oben nach unten.
+description.en: Fault trees after IEC 61025 with events and logic gates; the links run as a tree from top to bottom.
+description.es: Árboles de fallos según IEC 61025 con eventos y puertas lógicas; los enlaces van como árbol de arriba abajo.
+description.it: Alberi dei guasti secondo IEC 61025 con eventi e porte logiche; i collegamenti scendono ad albero dall'alto.
+description.fr: Arbres de défaillance selon la CEI 61025 avec événements et portes logiques ; les liaisons descendent en arbre.
+category: business
+order: 77
+stencils: fault_tree, callouts
+active: fault_tree
+starters: sample
+
+[PageSheet]
+PrintPageOrientation = 2
+# Bäume von oben nach unten (Visios visLORouteOrgChartNS)
+RouteStyle = 3
+
+[Style Normal]
+Char.Size = 8 pt

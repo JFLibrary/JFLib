@@ -1,0 +1,55 @@
+# Erzeugt von stencils/make_value_stream.py (JD36) -- nicht von Hand ändern.
+# Produktionskanban (SH-044): eine Karte mit abgeschrägter Ecke in Petrol (Variantenfarbe 2).
+master: Production kanban
+name.de: Produktionskanban
+name.en: Production kanban
+name.es: Kanban de producción
+name.it: Kanban di produzione
+name.fr: Kanban de production
+prompt.de: Eine Karte, die die Fertigung einer Menge auslöst.
+prompt.en: A card that triggers the production of a quantity.
+prompt.es: Una tarjeta que lanza la producción de una cantidad.
+prompt.it: Una scheda che avvia la produzione di una quantità.
+prompt.fr: Une carte qui déclenche la production d'une quantité.
+keywords.de: Kanban, Produktion, Karte, Ziehen, Wertstrom
+keywords.en: kanban, production, card, pull, value stream
+keywords.es: kanban, producción, tarjeta
+keywords.it: kanban, produzione, scheda
+keywords.fr: kanban, production, carte
+text.de: Kanban
+text.en: Kanban
+text.es: Kanban
+text.it: Kanban
+text.fr: Kanban
+
+[Shape]
+Width = 24 mm
+Width.us = 0.96 in
+Height = 12 mm
+Height.us = 0.48 in
+QuickStyleFillColor = 101
+QuickStyleLineColor = 101
+ObjType = 1
+TxtWidth = Width*0.9
+TxtHeight = Height
+TxtPinX = Width*0.45
+TxtPinY = Height*0.5
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+
+[User]
+msvShapeCategories: Value = "ValueStream;Kanban"
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height*0.62
+LineTo  X = Width*0.84; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0

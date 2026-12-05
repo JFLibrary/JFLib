@@ -63,6 +63,13 @@
 //   diagramiotest --write-jd34-gegenprobe DIR   (JD34) the three stencils, the templates escape_plan,
 //                                         smart_home and net_docs, a drawing from each starter, the
 //                                         probe sheet and every master for the Visio counter-check
+//   diagramiotest --write-jd36-overview DIR   (JD36) <folder>-alle.png and -alle-kontrast.png of the
+//                                         business process stencils (stencil_bp.rs)
+//   diagramiotest --write-jd36-probe DIR   (JD36) probeblatt-jd36.vsdx and a PNG per page: shapes, an
+//                                         audit flow, a fault tree, a value stream, a House of Quality
+//   diagramiotest --write-jd36-gegenprobe DIR   (JD36) the business process stencils, their templates,
+//                                         a drawing from each starter, the probe sheet and every
+//                                         master for the Visio counter-check
 //   diagramiotest --write-jd22-pages-probe DIR   (JD22 pages) probeblatt-1.png and -2.png: the
 //                                         backgrounds and the borders of stencils/backgrounds on
 //                                         a background page, NetLab and Kontrast (pages_probe.rs)
@@ -185,6 +192,9 @@
 //             points, the fishbone's glue
 //             (JD27, stencil_process.rs) stencils/process: BPMN, EPK and the workflow symbols:
 //             every type row of the context menu, BPMN's Disabled rows, the language, Kontrast
+//             (JD36, stencil_bp.rs) stencils/bp: the business process stencils (audit, fault tree,
+//             Six Sigma, House of Quality, TQM, value stream, workflow, ITIL, compliance): both
+//             measures, every master dropped, every context menu row run, counts from shape data
 //             (JD32, stencil_aws.rs) stencils/aws: the AWS stencils, every icon against its SVG
 //             file drawn by img_svg, Kontrast, every master dropped, frames as containers, glue
 //   structures  (JD10, structures.rs) a container, a list, a cross-functional flowchart and a
@@ -303,6 +313,8 @@ mod stencil_aws;
 // (JD34) the architecture stencils: C4
 mod stencil_arch;
 mod stencil_building;
+// (JD36) the business process stencils of P3
+mod stencil_bp;
 mod stencil_business;
 // (JD30) the electrical stencils
 mod stencil_electrical;
@@ -467,6 +479,18 @@ fn run() -> i32 {
             ok &= stencil_overview::write(&dir, f);
         }
         return if ok { 0 } else { 1 };
+    }
+    if let Some(dir) = arg(&args, "--write-jd36-overview") {
+        // (JD36) <folder>-alle.png and -alle-kontrast.png of the business process stencils
+        return stencil_bp::overview(&dir);
+    }
+    if let Some(dir) = arg(&args, "--write-jd36-probe") {
+        // (JD36) probeblatt-jd36.vsdx and a PNG per page
+        return stencil_bp::probe(&dir);
+    }
+    if let Some(dir) = arg(&args, "--write-jd36-gegenprobe") {
+        // (JD36) the stencils, templates and drawings for the Visio counter-check
+        return stencil_bp::gegenprobe(&dir);
     }
     if let Some(dir) = arg(&args, "--write-jd34-overview") {
         // (JD34) <folder>-alle.png and -alle-kontrast.png of the building and network stencils
@@ -721,6 +745,10 @@ fn run() -> i32 {
         // (JD34) smart home, escape plans, network documentation
         if h.on("stencils/building") {
             stencil_building::run(&mut h);
+        }
+        // (JD36) audit, fault tree, Six Sigma, House of Quality, TQM, value stream, symbols
+        if h.on("stencils/bp") {
+            stencil_bp::run(&mut h);
         }
         // (JD28) the organization chart stencil and template
         if h.on("stencils/orgchart") {

@@ -1,0 +1,26 @@
+# Erzeugt von stencils/make_bp_symbols.py (JD36) -- nicht von Hand ändern.
+# Vertrieb/PR (SH-034, JD36): eigene Grafik im Stil des Symbolsatzes (sales_pr.svg)
+master: Sales/PR
+name.de: Vertrieb/PR
+name.en: Sales/PR
+name.es: Ventas/RR. PP.
+name.it: Vendite/PR
+name.fr: Ventes/RP
+prompt.de: Vertrieb und Öffentlichkeitsarbeit in einer Stelle: verkaufen und bekannt machen.
+prompt.en: Sales and public relations in one unit: selling and making known.
+prompt.es: Ventas y relaciones públicas en una sola unidad: vender y dar a conocer.
+prompt.it: Vendite e pubbliche relazioni in un'unica unità: vendere e far conoscere.
+prompt.fr: Ventes et relations publiques dans une même unité : vendre et faire connaître.
+keywords.de: Vertrieb, PR, Öffentlichkeitsarbeit, Verkauf, Presse, Werbung
+keywords.en: sales, PR, public relations, selling, press, promotion
+keywords.es: ventas, relaciones públicas, prensa, promoción
+keywords.it: vendite, PR, pubbliche relazioni, stampa, promozione
+keywords.fr: ventes, RP, relations publiques, presse, promotion
+text.de: Vertrieb/PR
+text.en: Sales/PR
+text.es: Ventas/RR. PP.
+text.it: Vendite/PR
+text.fr: Ventes/RP
+line_style: Connector
+svg: sales_pr.svg
+include: ../workflow_common/icon.inc

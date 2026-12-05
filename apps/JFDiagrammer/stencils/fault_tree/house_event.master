@@ -1,0 +1,78 @@
+# Erzeugt von stencils/make_fault_tree.py (JD36) -- nicht von Hand ändern.
+# Hausereignis (SH-037): ein Haus aus Fünfeck (IEC 61025), der Text darunter.
+master: House event
+name.de: Hausereignis
+name.en: House event
+name.es: Evento casa
+name.it: Evento casa
+name.fr: Événement maison
+prompt.de: Ein Ereignis, das im Betrieb normalerweise eintritt oder bewusst gesetzt wird (IEC 61025).
+prompt.en: An event that normally occurs in operation or is set on purpose (IEC 61025).
+prompt.es: Un evento que ocurre normalmente en funcionamiento o se fija a propósito (IEC 61025).
+prompt.it: Un evento che si verifica normalmente in esercizio o viene impostato di proposito (IEC 61025).
+prompt.fr: Un événement qui survient normalement en service ou qui est fixé volontairement (CEI 61025).
+keywords.de: Hausereignis, normal, Schalter, Fehlerbaum
+keywords.en: house event, normal, switch, fault tree
+keywords.es: evento casa, normal
+keywords.it: evento casa, normale
+keywords.fr: événement maison, normal
+text.de: Hausereignis
+text.en: House event
+text.es: Evento casa
+text.it: Evento casa
+text.fr: Événement maison
+line_style: Connector
+
+[Shape]
+Width = 14 mm
+Width.us = 0.55 in
+Height = 14 mm
+Height.us = 0.55 in
+TxtWidth = 30 mm
+TxtWidth.us = 1.25 in
+TxtHeight = 8 mm
+TxtHeight.us = 0.32 in
+TxtPinX = Width*0.5
+TxtPinY = 0 mm
+TxtPinY.us = 0 in
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight
+VerticalAlign = 0
+QuickStyleType = 3
+QuickStyleFontMatrix = 100
+QuickStyleFillMatrix = 100
+QuickStyleLineMatrix = 100
+ObjType = 1
+SelectMode = 0
+BeginArrow = 0
+EndArrow = 0
+
+[User]
+msvShapeCategories: Value = "FaultTree;Event"
+
+[Property]
+Probability: Type = 2
+             Label.de = "Wahrscheinlichkeit"
+             Label.en = "Probability"
+             Label.es = "Probabilidad"
+             Label.it = "Probabilità"
+             Label.fr = "Probabilité"
+             Prompt.de = "Eintrittswahrscheinlichkeit des Ereignisses"
+             Prompt.en = "Probability of the event"
+             Prompt.es = "Probabilidad del evento"
+             Prompt.it = "Probabilità dell'evento"
+             Prompt.fr = "Probabilité de l'événement"
+
+[Connection]
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+
+[Part Body]
+
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height*0.62
+LineTo  X = Width*0.5; Y = Height
+LineTo  X = 0; Y = Height*0.62
+LineTo  X = 0; Y = 0

@@ -1,0 +1,13 @@
+# Erzeugt von stencils/make_house_of_quality.py (JD36) -- nicht von Hand ändern.
+# House of Quality-Shapes (SH-042, JD36): das Qualitätshaus der QFD aus Rastern, deren Zeilen und Spalten in den
+# Shape-Daten stehen, dazu Bewertung, Korrelation und Wert (eigene Darstellung).
+stencil: House of Quality Shapes
+file: house_of_quality
+name.de: House of Quality-Shapes
+name.en: House of Quality shapes
+name.es: Formas de casa de la calidad
+name.it: Forme per la casa della qualità
+name.fr: Formes de maison de la qualité
+category: business
+masters: complete, rating, correlation, value, rows_columns, row_block, row_labels, row, column, matrix, column_block, column_labels, slanted_columns, roof
+quick: 4

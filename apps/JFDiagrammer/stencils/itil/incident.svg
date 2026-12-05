@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 48" width="256" height="192"
+     fill="none" stroke="#2E343B" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round">
+  <title>Incident: a warning triangle with a lightning bolt</title>
+  <path class="tint" d="M32 4L59 44H5Z" fill="#6A6390"/>
+  <path class="body" d="M34 15L25 31H31L28 40L39 25H33Z" fill="#F7F8FA"/>
+</svg>

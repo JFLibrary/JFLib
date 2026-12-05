@@ -1,0 +1,26 @@
+# Erzeugt von stencils/make_bp_symbols.py (JD36) -- nicht von Hand ändern.
+# Ausgabe (SH-039, JD36): eigene Grafik im Stil des Symbolsatzes (output.svg)
+master: Output
+name.de: Ausgabe
+name.en: Output
+name.es: Salida
+name.it: Output
+name.fr: Sortie
+prompt.de: Ein Dokument oder Ergebnis, das der Prozess erzeugt.
+prompt.en: A document or result the process produces.
+prompt.es: Un documento o resultado que produce el proceso.
+prompt.it: Un documento o risultato prodotto dal processo.
+prompt.fr: Un document ou résultat que produit le processus.
+keywords.de: Ausgabe, Dokument, Ergebnis, Bericht, Compliance
+keywords.en: output, document, result, report, compliance
+keywords.es: salida, documento, resultado
+keywords.it: output, documento, risultato
+keywords.fr: sortie, document, résultat
+text.de: Ausgabe
+text.en: Output
+text.es: Salida
+text.it: Output
+text.fr: Sortie
+line_style: Connector
+svg: output.svg
+include: ../workflow_common/icon.inc

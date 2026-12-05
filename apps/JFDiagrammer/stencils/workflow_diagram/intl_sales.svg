@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 48" width="256" height="192"
+     fill="none" stroke="#2E343B" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round">
+  <title>International sales: a price tag hanging from a globe</title>
+  <circle class="screen" cx="22" cy="20" r="16" fill="#CAD4DF"/>
+  <path class="port" d="M22 4V36M6 20A16 4 0 0 0 38 20M8.8 11A13.2 3 0 0 0 35.2 11M8.8 29A13.2 3 0 0 0 35.2 29" stroke="#4F555D" stroke-width="1"/>
+  <ellipse class="port" cx="22" cy="20" rx="7" ry="16" stroke="#4F555D" stroke-width="1"/>
+  <circle class="ink" cx="22" cy="20" r="16"/>
+  <g transform="translate(33 20) rotate(40)">
+    <path class="tint" d="M0 0L8 -8H26C27.1 -8 28 -7.1 28 -6V6C28 7.1 27.1 8 26 8H8Z" fill="#4F7396"/>
+    <circle class="body" cx="7.5" cy="0" r="2.2" fill="#F7F8FA"/>
+    <path class="body" d="M14 -3H23M14 3H20" stroke="#F7F8FA" stroke-width="2"/>
+  </g>
+  <path class="ink" d="M38.75 24.8C36.5 22.5 35.5 19 36 15"/>
+</svg>

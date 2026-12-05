@@ -1,0 +1,127 @@
+# Erzeugt von stencils/make_value_stream.py (JD36) -- nicht von Hand ändern.
+# Datenkasten (SH-044): vier Zeilen aus Feldern auf die Shape-Daten (CycleTime s, ChangeoverTime min, Uptime %, Shifts);
+# Umriss und Schrift aus der Verbinder-Liste, helle Tönung.
+master: Data box
+name.de: Datenkasten
+name.en: Data box
+name.es: Cuadro de datos
+name.it: Riquadro dati
+name.fr: Boîte de données
+prompt.de: Kennzahlen eines Prozesses: Zykluszeit, Rüstzeit, Verfügbarkeit und Schichten aus den Shape-Daten.
+prompt.en: Figures of a process: cycle time, changeover time, uptime and shifts from the shape data.
+prompt.es: Indicadores de un proceso: tiempo de ciclo, de preparación, disponibilidad y turnos de los datos de la forma.
+prompt.it: Indicatori di un processo: tempo ciclo, di setup, disponibilità e turni dai dati della forma.
+prompt.fr: Indicateurs d'un processus : temps de cycle, de changement, disponibilité et équipes des données.
+keywords.de: Datenkasten, Kennzahlen, Zykluszeit, Rüstzeit, Verfügbarkeit, Wertstrom
+keywords.en: data box, figures, cycle time, changeover, uptime, value stream
+keywords.es: cuadro de datos, tiempo de ciclo, preparación, disponibilidad
+keywords.it: riquadro dati, tempo ciclo, setup, disponibilità
+keywords.fr: boîte de données, temps de cycle, changement, disponibilité
+text.de: ZZ = {fld 0} s\nRZ = {fld 1} min\nVerfügb. = {fld 2} %\n{fld 3} Schichten
+text.en: C/T = {fld 0} s\nC/O = {fld 1} min\nUptime = {fld 2} %\n{fld 3} shifts
+text.es: TC = {fld 0} s\nTP = {fld 1} min\nDisp. = {fld 2} %\n{fld 3} turnos
+text.it: TC = {fld 0} s\nTS = {fld 1} min\nDisp. = {fld 2} %\n{fld 3} turni
+text.fr: TC = {fld 0} s\nTCh = {fld 1} min\nDispo. = {fld 2} %\n{fld 3} équipes
+line_style: Connector
+
+[Shape]
+Width = 36 mm
+Width.us = 1.4 in
+Height = 24 mm
+Height.us = 0.96 in
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFontMatrix = 100
+QuickStyleFillMatrix = 100
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+FillPattern = 1
+TxtWidth = Width*0.94
+TxtHeight = Height
+TxtPinX = Width*0.53
+TxtPinY = Height*0.5
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+ObjType = 4
+
+[User]
+msvShapeCategories: Value = "ValueStream;Data"
+
+[Property]
+CycleTime: Type = 2
+           Label.de = "Zykluszeit (s)"
+           Label.en = "Cycle time (s)"
+           Label.es = "Tiempo de ciclo (s)"
+           Label.it = "Tempo ciclo (s)"
+           Label.fr = "Temps de cycle (s)"
+           Prompt.de = "Zeit je Teil in Sekunden"
+           Prompt.en = "Time per part in seconds"
+           Prompt.es = "Tiempo por pieza en segundos"
+           Prompt.it = "Tempo per pezzo in secondi"
+           Prompt.fr = "Temps par pièce en secondes"
+           Format = "0"
+           Value = 0
+ChangeoverTime: Type = 2
+                Label.de = "Rüstzeit (min)"
+                Label.en = "Changeover time (min)"
+                Label.es = "Tiempo de preparación (min)"
+                Label.it = "Tempo di setup (min)"
+                Label.fr = "Temps de changement (min)"
+                Prompt.de = "Zeit für einen Wechsel in Minuten"
+                Prompt.en = "Time for a changeover in minutes"
+                Prompt.es = "Tiempo de un cambio en minutos"
+                Prompt.it = "Tempo di un cambio in minuti"
+                Prompt.fr = "Temps d'un changement en minutes"
+                Format = "0"
+                Value = 0
+Uptime: Type = 2
+        Label.de = "Verfügbarkeit (%)"
+        Label.en = "Uptime (%)"
+        Label.es = "Disponibilidad (%)"
+        Label.it = "Disponibilità (%)"
+        Label.fr = "Disponibilité (%)"
+        Prompt.de = "Anteil der Zeit, in der die Anlage läuft"
+        Prompt.en = "Share of the time the equipment runs"
+        Prompt.es = "Parte del tiempo que funciona el equipo"
+        Prompt.it = "Quota del tempo in cui l'impianto funziona"
+        Prompt.fr = "Part du temps où l'équipement fonctionne"
+        Format = "0"
+        Value = 0
+Shifts: Type = 2
+        Label.de = "Schichten"
+        Label.en = "Shifts"
+        Label.es = "Turnos"
+        Label.it = "Turni"
+        Label.fr = "Équipes"
+        Prompt.de = "Zahl der Schichten am Tag"
+        Prompt.en = "Number of shifts per day"
+        Prompt.es = "Número de turnos al día"
+        Prompt.it = "Numero di turni al giorno"
+        Prompt.fr = "Nombre d'équipes par jour"
+        Format = "0"
+        Value = 0
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Paragraph]
+Row  HorzAlign = 0
+
+[Field]
+Row  Value = Prop.CycleTime; Format = "0"; Type = 2
+Row  Value = Prop.ChangeoverTime; Format = "0"; Type = 2
+Row  Value = Prop.Uptime; Format = "0"; Type = 2
+Row  Value = Prop.Shifts; Format = "0"; Type = 2
+
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0

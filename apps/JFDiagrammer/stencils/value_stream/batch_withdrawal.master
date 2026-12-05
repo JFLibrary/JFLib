@@ -1,0 +1,73 @@
+# Erzeugt von stencils/make_value_stream.py (JD36) -- nicht von Hand ändern.
+# Entnahmekanban für Lose (SH-044, in Visio „Batchentnahme“): zwei Karten in Ocker hintereinander.
+master: Batch withdrawal kanban
+name.de: Entnahmekanban (Los)
+name.en: Batch withdrawal kanban
+name.es: Kanban de retirada por lotes
+name.it: Kanban di prelievo a lotti
+name.fr: Kanban de retrait par lots
+prompt.de: Entnahmekarten, die gesammelt ein Los holen.
+prompt.en: Withdrawal cards that fetch a batch when collected.
+prompt.es: Tarjetas de retirada que recogen un lote al juntarse.
+prompt.it: Schede di prelievo che prelevano un lotto quando raccolte.
+prompt.fr: Cartes de retrait qui retirent un lot une fois réunies.
+keywords.de: Kanban, Entnahme, Los, Batch, Wertstrom
+keywords.en: kanban, withdrawal, batch, lot, value stream
+keywords.es: kanban, retirada, lote
+keywords.it: kanban, prelievo, lotto
+keywords.fr: kanban, retrait, lot
+text.de: Los
+text.en: Batch
+text.es: Lote
+text.it: Lotto
+text.fr: Lot
+
+[Shape]
+Width = 27 mm
+Width.us = 1.08 in
+Height = 15 mm
+Height.us = 0.6 in
+QuickStyleFillColor = 102
+QuickStyleLineColor = 102
+ObjType = 1
+TxtWidth = (Width-User.D)*0.84
+TxtHeight = (Height-User.D)
+TxtPinX = (Width-User.D)*0.42
+TxtPinY = (Height-User.D)*0.5
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+
+[User]
+msvShapeCategories: Value = "ValueStream;Kanban"
+# der Versatz der Karte dahinter und die Fuge
+D: Value = 3 mm
+   Value.us = 0.12 in
+G: Value = 0.8 mm
+   Value.us = 0.03 in
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+# die Karte dahinter: der Streifen, der zu sehen ist
+[Geometry]
+MoveTo  X = (Width-User.D)+User.G; Y = User.D
+LineTo  X = Width; Y = User.D
+LineTo  X = Width; Y = User.D+(Height-User.D)*0.62
+LineTo  X = Width-(Width-User.D)*0.2; Y = Height
+LineTo  X = User.D; Y = Height
+LineTo  X = User.D; Y = (Height-User.D)+User.G
+LineTo  X = (Width-User.D)*0.8+User.G; Y = (Height-User.D)+User.G
+LineTo  X = (Width-User.D)+User.G; Y = (Height-User.D)*0.62+User.G
+LineTo  X = (Width-User.D)+User.G; Y = User.D
+
+# die Karte vorn
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = (Width-User.D); Y = 0
+LineTo  X = (Width-User.D); Y = (Height-User.D)*0.62
+LineTo  X = (Width-User.D)*0.8; Y = (Height-User.D)
+LineTo  X = 0; Y = (Height-User.D)
+LineTo  X = 0; Y = 0

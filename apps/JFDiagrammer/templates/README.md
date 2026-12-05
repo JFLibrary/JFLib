@@ -143,6 +143,11 @@ einem Startschaltplan, dessen Leitungen an den Anschlüssen kleben (die Lage der
 (JD34) `make_building_templates.py` schreibt die Vorlagen `escape_plan` (Flucht- und Rettungsplan, A3 1:100), `smart_home`
 (Gebäudeautomation) und `net_docs` (Netzwerk-Dokumentation) mit ihren Startdiagrammen.
 
+(JD36) `make_bp_templates.py` schreibt die Vorlagen der Geschäftsprozess-Schablonen: `audit` (Auditdiagramm, mit dem
+Regelsatz des Standardflussdiagramms), `fault_tree` (Fehlerbaumanalyse, `RouteStyle 3`: Verbindungen als Baum), `itil`,
+`six_sigma` (Startdiagramme House of Quality, vorgewählt, und DMAIC), `tqm` und `value_stream` (Wertstromdiagramm, A3 bzw.
+Tabloid) mit ihren Startdiagrammen.
+
 (JD31) Nach den Shapes kleben Wände, deren freies Ende auf einer anderen Wand liegt, dort an, und Türen und
 Fenster, die auf einer Wand liegen, rasten in sie ein, wie beim Ablegen in der App (`diagram_core::plan`;
 Beispiel: `floor_plan/sample.starter`, geschrieben von `make_plan_templates.py`).

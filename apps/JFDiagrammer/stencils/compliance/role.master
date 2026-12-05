@@ -1,0 +1,26 @@
+# Erzeugt von stencils/make_bp_symbols.py (JD36) -- nicht von Hand ändern.
+# Rolle (SH-039, JD36): eigene Grafik im Stil des Symbolsatzes (role.svg)
+master: Role
+name.de: Rolle
+name.en: Role
+name.es: Rol
+name.it: Ruolo
+name.fr: Rôle
+prompt.de: Eine Rolle mit Verantwortung im Kontrollprozess (Person mit Ausweis).
+prompt.en: A role with responsibility in the control process (person with a badge).
+prompt.es: Un rol con responsabilidad en el proceso de control (persona con credencial).
+prompt.it: Un ruolo con responsabilità nel processo di controllo (persona con badge).
+prompt.fr: Un rôle responsable dans le processus de contrôle (personne avec badge).
+keywords.de: Rolle, Verantwortung, Funktion, Ausweis, Compliance
+keywords.en: role, responsibility, function, badge, compliance
+keywords.es: rol, responsabilidad, función
+keywords.it: ruolo, responsabilità, funzione
+keywords.fr: rôle, responsabilité, fonction
+text.de: Rolle
+text.en: Role
+text.es: Rol
+text.it: Ruolo
+text.fr: Rôle
+line_style: Connector
+svg: role.svg
+include: ../workflow_common/icon.inc

@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 48" width="256" height="192"
+     fill="none" stroke="#2E343B" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round">
+  <title>Worker: a person at a desk working on a laptop</title>
+  <path class="tint" d="M15 38V30C15 23.5 22 20 32 20C42 20 49 23.5 49 30V38Z" fill="#A65A4A"/>
+  <circle class="body" cx="32" cy="10.5" r="7" fill="#F7F8FA"/>
+  <path class="ink" d="M9 42V45.5M55 42V45.5"/>
+  <rect class="shade" x="4" y="38" width="56" height="4" rx="1" fill="#DCDFE3"/>
+  <rect class="body" x="21" y="23" width="22" height="13.5" rx="1" fill="#F7F8FA"/>
+  <rect class="port" x="17.5" y="35.5" width="29" height="2.5" rx="1" fill="#4F555D"/>
+</svg>
