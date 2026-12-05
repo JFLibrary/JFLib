@@ -914,9 +914,12 @@ pub fn core_decode(data: &[u8], sf: &mut Surface, dec: &ImgDec, meta: &mut ImgMe
         return ERR_UNSUPPORTED;
     }
     if r == 0 {
-        // (a failed scan: the decoder reports the error)
-        if dims_check(meta.w, meta.h, dec) == ERR_LIMIT || mem_check(meta.w as u64 * meta.h as u64 * 4, dec) != 0 {
-            return ERR_LIMIT;
+        // (a failed scan: the decoder reports the error, and so it does ERR_DIMS: w * h * 4 of
+        // sizes out of range overflowed u64)
+        match dims_check(meta.w, meta.h, dec) {
+            ERR_LIMIT => return ERR_LIMIT,
+            0 if mem_check(meta.w as u64 * meta.h as u64 * 4, dec) != 0 => return ERR_LIMIT,
+            _ => {}
         }
     }
     if dec.cancelled() {

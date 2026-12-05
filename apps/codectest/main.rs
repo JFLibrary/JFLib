@@ -20,6 +20,9 @@
 //                                  writer) instead of the linked one (img_jxl_enc)
 //   --hostile [--only NAME]        crafted JPEG XL / JPEG XR inputs that must be refused quickly
 //                                  (hostile.rs; tests/hostile.uis); exit code 1 on a failure
+//   --fuzz [--only NAME]           (U25b) the image decoders fuzzed with a fixed seed (img_fuzz.rs;
+//                                  tests/fuzz.uis); exit code 1 on a failure
+//   --fuzz-file NAME FILE          one file through codec NAME as --fuzz runs it, with its time
 //   --archive [--only NAME]        lib/archive's ZIP reader / writer and archive::opc against
 //                                  crafted archives and packages (archive_checks.rs;
 //                                  tests/archive.uis), and the three readers fuzzed with a fixed
@@ -71,6 +74,7 @@ mod archive_checks;
 mod cfbkit;
 mod fuzzkit;
 mod hostile;
+mod img_fuzz;
 mod jxlref;
 mod ops_base;
 mod ops_bmp;
@@ -212,6 +216,13 @@ fn codectest() -> i32 {
     }
     if ct.args.flag("--hostile") {
         return hostile::run(ct.args.value("--only"));
+    }
+    if ct.args.flag("--fuzz") {
+        return img_fuzz::run(ct.args.value("--only"));
+    }
+    if let Some(name) = ct.args.value("--fuzz-file").map(alloc::string::String::from) {
+        let path = plat::args().into_iter().skip_while(|a| a.as_str() != "--fuzz-file").nth(2).unwrap_or_default();
+        return img_fuzz::file(&name, &path);
     }
     if let Some(path) = ct.args.value("--sheet-dump").map(alloc::string::String::from) {
         return sheet_checks::dump(&path);
