@@ -2523,18 +2523,37 @@ Sicherheit:
   versiegelten Pakete); `gametest --netsum` blieb `4118995e45c0c067`. Kosten: 94 µs Server-Zeit je ACCEPT, die Flut über
   UDP 199 statt 460 MB/s auf einem i7-1165G7. Die Fuzz-Ziele `packet` und `endpoint` für `tools/net_fuzz` gingen an die
   Sicherheits-Sitzung.
-- **P1** · *teilweise* (2026-11-27, Sicherheitsplan 2d) · Fuzzing der Datei-Parser. `tools/net_fuzz.py` und
-  `tools/cov_fuzz.py` decken zstd, LZ4, X.509, DNS, HTTP, TLS, die IP-Reassembly und `netpkt` ab, dazu inzwischen
-  DEFLATE, zlib, gzip und Brotli (`compress`: die einmaligen Decoder, die Stream-Decoder in Stücken gegen sie und die
-  Encoder in Rundreisen), `formats::json`, `formats::xml` (`Reader`, `Lenient`) und die Zeichensätze, seit
-  2026-11-28 auch JPEG 2000 und JBIG2 (`img_jp2`, `img_jbig2`). Es fehlen `archive` (ZIP, OPC), die übrigen
-  Bild-Decoder und die Schriften (bisher nur abgeschnittene und gekippte Kopien in den
-  Python-Prüfungen, [`tools/imgtest_common.py`](../tools/imgtest_common.py),
-  `tools/font_check.py --fuzz`), `doc_io` (RTF und HTML aus der Zwischenablage, die jedes andere
-  Programm füllen kann), `diagram_io`, `dxf`, `gltf`, `img_svg`, `spell` (`.aff`, `.dic`) und
-  `pdf::read` mit seinem Renderer (bisher nur Mutationen in `pdftest` und Läufe mit festem Seed:
-  Struktur, Filter, CMaps, Type-1-, CFF- und TrueType-Programme, CCITT, Funktionen). Mit
-  `panic = "abort"` beendet jeder Panic in einem Parser die ganze App.
+- **P1** · *teilweise* (2026-12-05, U25a) · Fuzzing der Datei-Parser. `tools/net_fuzz.py` und `tools/cov_fuzz.py` decken
+  zstd, LZ4, X.509, DNS, HTTP, TLS, die IP-Reassembly und `netpkt` ab, dazu inzwischen DEFLATE, zlib, gzip und Brotli
+  (`compress`: die einmaligen Decoder, die Stream-Decoder in Stücken gegen sie und die Encoder in Rundreisen),
+  `formats::json`, `formats::xml` (`Reader`, `Lenient`) und die Zeichensätze, seit 2026-11-28 auch JPEG 2000 und JBIG2
+  (`img_jp2`, `img_jbig2`). U25 fuzzt die übrigen Datei-Parser in fünf Teilen: jeder Parser bekommt in seiner Test-App
+  eine Gruppe mit festem Seed, die in der Suite läuft ([`apps/codectest/fuzzkit.rs`](../apps/codectest/fuzzkit.rs):
+  Mutationen auf Byte-Ebene und nach Format, die Zeit jedes Aufrufs unter 1 s, der Spitzenspeicher unter 1 GiB;
+  `JFLIB_FUZZ_SCALE=N` für längere Läufe, `JFLIB_FUZZ_TRACE=1` nennt jede Eingabe vor ihrem Aufruf,
+  `JFLIB_FUZZ_DUMP=DIR` schreibt die Seeds); gesucht wurde vorher mit libFuzzer (cargo-fuzz, abdeckungsgeführt, mit
+  Debug-Assertions und Überlaufprüfung, außerhalb des Repos; Seeds wie in den Apps und lokale Dateien). **U25a**
+  (archive, sheet_io, doc_io, base::ini): `codectest --archive --only fuzz` (ZIP: Bytes, Kopffelder nach ihrer Signatur,
+  Datensätze vor dem Bauen geändert, je 10 000; CFB aus diagramiotests `cfbkit.rs` und LibreOffices .doc/.xls in Bytes
+  und Feldern, je 8000; OPC: Teile als Text geändert und neu gepackt, 8000; was gelesen wird, schreibt sich und liest
+  sich gleich zurück), `codectest --sheet --only xlsx_fuzz` (4000) und `csv_fuzz` (6000), jfWord `--self-test-fuzz`,
+  auch Teil von `--self-test` (RTF und HTML der Zwischenablage, DOCX als Modell und als `DocxFile`, Literaturlisten,
+  Fragment, Quellenbibliothek: 10 600; was ein Leser liefert, geht durch alle Writer und zurück), coretest `ini` (6000,
+  mit den Zusagen von `ini.rs`: der geschriebene Text liest sich als dieselben Einträge, `get` nach `set`, die
+  Einstellungen im Schema). Seeds: die eigenen Writer, handgeschriebene Eingaben und Dateien von LibreOffice aus
+  synthetischem Text (`apps/codectest/fixtures/lo`, `apps/jfWord/fixtures/lo`). libFuzzer: 12 Ziele je 30 min (RTF und
+  HTML eine Stunde, ZIP nach dem Fix noch einmal 30 min), zusammen rund 7 CPU-Stunden und 48 Mio. Läufe (von 0,43 Mio.
+  bei HTML bis 11,8 Mio. bei der Quellenbibliothek). Gefunden und behoben: ein ZIP64-Locator nahe dem Ende von u64 ließ
+  `archive::read` beim Suchen des Endsatzes überlaufen (Panic mit Überlaufprüfung, wie im Debug-Build eines Nutzers der
+  Library; Test `codectest --archive` `zip64/locator_u64_end`, der ohne den Fix mit Überlaufprüfung abbricht). Alle
+  neuen Gruppen laufen auch mit Überlaufprüfung (`CARGO_PROFILE_DEV_OVERFLOW_CHECKS=true`) durch. Noch offen: U25b die
+  übrigen Bild-Decoder, U25c die Schriften und `img_svg` (dazu `fontconf` und der Cache von `fontdb`), U25d `pdf::read`
+  mit dem Renderer (bisher nur Mutationen in `pdftest`), U25e `diagram_io`, `dxf`, `gltf`, `spell` (`.aff`, `.dic`,
+  Silbentrennung). Für `cov_fuzz` der Sicherheits-Sitzung lohnen sich als Ziele: `archive::read`,
+  `archive::cfb::File::read` mit `stream`, `archive::opc::Package::read`, `sheet_io::xlsx::Workbook::open` mit `sheet`,
+  `sheet_io::csv::read`, `doc_io::clipboard_rtf_decode`, `clipboard_html_decode`, `decode_docx` und `DocxFile::open`,
+  `decode_bibliography`, `base::ini::Ini::parse`. Mit `panic = "abort"` beendet jeder Panic in einem Parser die ganze
+  App.
 - **P2** · *teilweise* (2026-11-21, U6) · `unsafe` außerhalb von `rt` und `simd` prüfen: `plat` hat rund 3000
   Stellen mit `unsafe`, `gpu` rund 300. Durchgesehen sind die Wege, auf denen Daten anderer Programme ankommen
   ([PLAT_INPUTS.md](PLAT_INPUTS.md): Zwischenablage und Drag and Drop unter Windows und Wayland, das Wayland- und das
