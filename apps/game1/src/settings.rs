@@ -27,7 +27,7 @@ use plat::{KC_ALT_LEFT, KC_ALT_RIGHT, KC_DOWN, KC_LEFT, KC_RIGHT, KC_UP, KC_CONT
 use ui::*;
 
 use super::{Game1, ID_BACK};
-use crate::scene::{Gfx, ShadowMode};
+use crate::scene::{Gfx, ShadowMode, SCALE_AUTO};
 use crate::sound::{Cue, Volumes};
 
 /// (the tabs' own ids follow it)
@@ -52,8 +52,8 @@ const ID_BIND: u32 = 1000;
 /// the shadows' names in the file and on the page
 const SHADOWS: [(ShadowMode, &str, &str); 4] =
     [(ShadowMode::Auto, "auto", "Automatisch (nach der Grafikkarte)"), (ShadowMode::Off, "off", "Aus"), (ShadowMode::Low, "low", "Niedrig"), (ShadowMode::High, "high", "Hoch")];
-/// the choices of the resolution (percent) and of the frame limit (0: none)
-const SCALES: [(u32, &str); 4] = [(100, "Voll (100 %)"), (75, "75 %"), (67, "67 %"), (50, "Halb (50 %)")];
+/// the choices of the resolution (percent; SCALE_AUTO: by the GPU) and of the frame limit (0: none)
+const SCALES: [(u32, &str); 5] = [(SCALE_AUTO, "Automatisch (nach der Grafikkarte)"), (100, "Voll (100 %)"), (75, "75 %"), (67, "67 %"), (50, "Halb (50 %)")];
 pub const LIMITS: [(u32, &str); 6] = [(0, "Ohne"), (240, "240 Bilder/s"), (144, "144 Bilder/s"), (120, "120 Bilder/s"), (60, "60 Bilder/s"), (30, "30 Bilder/s")];
 
 /// what the settings keep besides the input's (see the module header)

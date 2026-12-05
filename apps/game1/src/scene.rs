@@ -4,7 +4,8 @@
 // flashes, tracers, sparks and puffs, the trails of the Werfer's shells and their bursts as particles
 //
 //   Frame      what the game hands over each frame: the eye and view, the figures' poses, the viewmodel's state
-//   Gfx        what the settings choose of the picture: shadows, edges, resolution (applied at the next frame)
+//   Gfx        what the settings choose of the picture: shadows, edges, resolution (applied at the next frame); the
+//              automatic shadows and resolution by the GPU's class (render3d::Quality, Gfx::resolve -> Resolved)
 //   Fx         effects waiting for the next draw (particles are born on the CPU when the frame is drawn)
 //   View       the GpuContent: attach builds the renderer, the map's meshes and instances, the figure's parts and
 //              materials (a jacket per colour, one per team), the weapons, the shell, the emitters; draw syncs the
@@ -20,7 +21,8 @@ use game::{FirstPerson, Quat, Vec3};
 use game1_core::map::{Map, ModelData, PartData, MAT_RIM, PART_DRAW};
 use game1_core::rules::{WEAPONS, W_SPARK};
 use gpu::{ColorAttachment, CommandEncoder, Device, SubmitId};
-use render3d::{Antialias, Emitter, EmitterId, InstanceId, Material, MaterialDesc, MaterialId, MeshData, MeshId, ParticleBlend, ParticleShape, Renderer, RendererDesc, Scene, Shadows, Sun, Toon, Viewmodel};
+use render3d::{Antialias, Emitter, EmitterId, InstanceId, Material, MaterialDesc, MaterialId, MeshData, MeshId, ParticleBlend, ParticleShape, Quality, Renderer, RendererDesc, Scene, Shadows, Sun, Toon,
+               Viewmodel};
 
 use crate::look::{self, Group, GunView, Models, Pose, VmState, PALETTE, TEAM_JACKETS};
 use crate::shells::ShellView;
@@ -60,7 +62,8 @@ impl Default for Frame {
 /// the sun's shadows as the settings choose them
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ShadowMode {
-    /// by the device's level (Shadows::for_level)
+    /// by the GPU (render3d::Quality: 4 x 2048 on discrete GPUs on level Voll, 2 x 1024 on integrated ones, on Basis
+    /// and on the weakest)
     Auto,
     Off,
     /// 2 cascades of 1024 texels (Shadows::BASIS)
@@ -69,22 +72,49 @@ pub enum ShadowMode {
     High,
 }
 
+/// Gfx::scale: by the GPU (render3d::Quality: 75 % on the weakest, else 100 %)
+pub const SCALE_AUTO: u32 = 0;
+
 /// what the settings choose of the picture
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Gfx {
     pub shadows: ShadowMode,
     pub fxaa: bool,
-    /// the scene's width and height in percent of the window's (25 ..= 100; below 100 drawn smaller and stretched)
+    /// the scene's width and height in percent of the window's (25 ..= 100; below 100 drawn smaller and stretched;
+    /// SCALE_AUTO: by the GPU)
     pub scale: u32,
 }
 
 impl Default for Gfx {
     fn default() -> Self {
-        Gfx { shadows: ShadowMode::Auto, fxaa: true, scale: 100 }
+        Gfx { shadows: ShadowMode::Auto, fxaa: true, scale: SCALE_AUTO }
     }
 }
 
+/// what a Gfx comes to on a GPU: its automatic choices made (Gfx::resolve)
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Resolved {
+    pub shadows: Option<Shadows>,
+    pub fxaa: bool,
+    /// percent, 25 ..= 100
+    pub scale: u32,
+}
+
 impl Gfx {
+    /// the automatic shadows and resolution for a GPU of this quality; what the settings chose stays as it is
+    pub fn resolve(&self, q: &Quality) -> Resolved {
+        let shadows = match self.shadows {
+            ShadowMode::Auto => q.shadows,
+            ShadowMode::Off => None,
+            ShadowMode::Low => Some(Shadows::BASIS),
+            ShadowMode::High => Some(Shadows::DEFAULT),
+        };
+        let scale = if self.scale == SCALE_AUTO { (q.scale * 100.0 + 0.5) as u32 } else { self.scale };
+        Resolved { shadows, fxaa: self.fxaa, scale: scale.clamp(25, 100) }
+    }
+}
+
+impl Resolved {
     /// the scene's size in a window of w x h
     pub fn size(&self, w: u32, h: u32) -> (u32, u32) {
         let k = self.scale.clamp(25, 100);
@@ -235,9 +265,10 @@ struct Gpu {
     /// the time of the last frame
     time: f64,
     dev: Device,
-    /// what the scene is set to, its shadows by the device's level, the smaller image (made when first needed)
-    gfx: Gfx,
-    auto: Shadows,
+    /// what the scene is set to (None: nothing yet), the GPU's defaults (render3d::Quality), the smaller image (made
+    /// when first needed)
+    gfx: Option<Resolved>,
+    quality: Quality,
     up: Option<Upscale>,
 }
 
@@ -345,36 +376,40 @@ impl View {
         }
         // light, shadows, anti-aliasing
         s.set_sun(&Sun { direction: [0.45, 0.85, 0.30], color: [2.7, 2.5, 2.25], ambient: [0.30, 0.34, 0.42] });
-        let auto = Shadows::for_level(dev.level());
-        s.set_shadows(Some(&auto))?;
-        s.set_antialias(Antialias::Fxaa);
         s.set_particles(8192)?;
         let em = emitters(&mut s)?;
         let vm_jacket = jackets[0];
-        Ok(Gpu { r, s, parts, jackets, teams, map, figs: BTreeMap::new(), vm, vm_jacket, shell, shells: BTreeMap::new(), em, time: 0.0, dev: dev.clone(), gfx: Gfx::default(), auto, up: None })
+        // (the shadows and the edges come with the first frame: apply_gfx)
+        Ok(Gpu { r, s, parts, jackets, teams, map, figs: BTreeMap::new(), vm, vm_jacket, shell, shells: BTreeMap::new(), em, time: 0.0, dev: dev.clone(), gfx: None, quality: Quality::of(dev), up: None })
+    }
+
+    /// the GPU's defaults (None: not attached)
+    pub fn quality(&self) -> Option<Quality> {
+        self.gpu.as_ref().map(|g| g.quality)
+    }
+
+    /// what the settings come to on this GPU (not attached: as on a discrete one)
+    pub fn resolved(&self) -> Resolved {
+        self.gfx.resolve(&self.gpu.as_ref().map_or(Quality::for_class(render3d::GpuClass::High, gpu::Level::Voll), |g| g.quality))
     }
 
     /// what the settings choose into the scene; the smaller image of a window of w x h
     fn apply_gfx(&mut self, w: u32, h: u32) -> gpu::Result<()> {
+        let want = self.resolved();
         let Some(g) = self.gpu.as_mut() else { return Ok(()) };
-        if g.gfx != self.gfx {
-            g.s.set_shadows(match self.gfx.shadows {
-                ShadowMode::Auto => Some(&g.auto),
-                ShadowMode::Off => None,
-                ShadowMode::Low => Some(&Shadows::BASIS),
-                ShadowMode::High => Some(&Shadows::DEFAULT),
-            })?;
-            g.s.set_antialias(if self.gfx.fxaa { Antialias::Fxaa } else { Antialias::None });
-            g.gfx = self.gfx;
+        if g.gfx != Some(want) {
+            g.s.set_shadows(want.shadows.as_ref())?;
+            g.s.set_antialias(if want.fxaa { Antialias::Fxaa } else { Antialias::None });
+            g.gfx = Some(want);
         }
-        if self.gfx.scale >= 100 {
+        if want.scale >= 100 {
             g.up = None;
             return Ok(());
         }
         if g.up.is_none() {
             g.up = Some(Upscale::new(&g.dev)?);
         }
-        let (sw, sh) = self.gfx.size(w, h);
+        let (sw, sh) = want.size(w, h);
         match &mut g.up {
             Some(u) => u.image(&g.dev, sw, sh),
             None => Ok(()),
@@ -578,7 +613,7 @@ impl View {
         self.apply_gfx(w, h)?;
         self.switch_map()?;
         self.sync(aspect)?;
-        let (w, h) = self.gfx.size(w, h);
+        let (w, h) = self.resolved().size(w, h);
         let f = &self.frame;
         let mut fp = FirstPerson::new(f.eye);
         fp.yaw = f.yaw;
