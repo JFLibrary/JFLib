@@ -283,6 +283,9 @@ pub(crate) fn dialog(app: &mut Diagrammer, ui: &mut Ui) {
         app.reports.pick = list.first().map(|e| (e.name.clone(), e.src.clone()));
     }
     let pick = chosen(app, &list);
+    // the list beside its buttons is wider than NetLab's dialogs (520 DIP): the buttons
+    // reached past the dialog's edge
+    ui.next_dialog_max(W + 32);
     if !ui.dialog_begin(ID, t("Berichte"), &open) {
         return;
     }

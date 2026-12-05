@@ -87,6 +87,9 @@ Add entries with `python build_rs.py changelog "What changed" --type added|chang
 - **diagram_io:** (JD34) Template starters: a text keeps the marks of master texts ({cp N} starts the run of Character row N, {fld N} a field; a mark without its row is a build error); a new drawing from a template compares a shape's text with the master's texts as shown, so texts with marks take the chosen language too. Stencil SVG drawings: a link (`<a>`) is read as a group (its href does not matter)
 - **Tests:** (JD34) diagramiotest --only stencils/architecture (both stencils built, read back and recalculated in metric and US units, every master dropped in French, the C4 levels and the menu row Extern, boundaries that grow round their members with the name at the bottom, relationships, the Kubernetes icons' aspect and frames), --write-jd34a-probe and --write-jd34a-gegenprobe (the files for the check in Visio 16); JFDiagrammer architecture_templates.uis (both templates in Datei › Neu, Extern in the context menu)
 - **Tests:** (JD28 follow-up) diagram_core's unit tests `route_points::tests` (1265 of the 9158 ways measured in Visio 16, the known differences listed), diagramiotest group `pointroutes` (connectors at named and numbered points and at whole shapes with points in five routing styles, written and read back; `--write-point-routes DIR` writes the drawing and the expected ways for the Visio counter-check: 60 of 60 ways the same)
+- **ui:** `next_dialog_max(dip)`: the next `dialog_begin` may grow wider than the style's `SM_DLG_MAX` (still inside the window): a dialog whose content has a fixed width the style cannot hold no longer reaches past its edge
+- **ui:** `ribbon_small_split_button(id, menu_id, label, menu_label, icon, flags, menu_flags)`: a one-row split button whose action and chevron share one outline and hover look, with a hairline between them while either is pointed at; both parts focusable and named, Alt+Down or F4 opens the menu
+- **ui:** `DP_ASK` (a `DockPanel` flag) and `DockState::hide_asked`: the panel's hide button, its menu row Ausblenden and its floating window's close button leave it shown and report it once, so the app can ask first
 
 ### Changed
 
@@ -153,6 +156,14 @@ Add entries with `python build_rs.py changelog "What changed" --type added|chang
 - **diagram_core:** (after JD22, Visio check) Inner shadows as Visio 16 draws them (ShapeShdwType 3, and 0 on a page with ShdwType 3): over all the shape draws, its text too, what casts the shadow where it is not covered by itself moved against the offset, the blur softening that edge; magnification and oblique angle do not count (before: a simple shadow beside the shape). `render::SoftItem::inner` holds the offset; THEMEVAL reads a design's innerShdw (ShapeShdwType 3)
 - **diagram_core:** (after JD22, Visio check) A shape takes the line's gradient (LineGradientDir, LineGradientAngle, LineGradientEnabled, the LineGradient section) and the quick style cells of line and font from its fill style, as Visio 16 does (measured with a style that sets them all and one that sets none); they came from the line and the text style (`Category::of`, `Category::of_section`)
 - **diagram_view:** (after JD22, Visio check) Inner shadows (`SoftItem::inner`) on the screen, in PNG and JPEG, as a picture in PDF and as a filter in SVG (the shape's alpha less itself offset, feComposite out)
+- **ui:** A second `tooltip()` for the same widget in one pass replaces the first instead of drawing over it (a ribbon button names itself and the app adds its fuller text: a shorter text on top left the longer one showing at its sides)
+- **ui:** A ribbon group's dialog launcher is 4 DIP wider than the caption is high: its 16 DIP icon, set 4 DIP in, lost its right edge to the button's clip
+- **JFDiagrammer:** Überprüfen › Shape-Berichte: the dialog is as wide as its list and buttons (NetLab's dialogs stop at 520 DIP, the buttons reached past the edge)
+- **JFDiagrammer:** Kommentare in the register row is 24 DIP high and the row's divider goes on under it (the button covered the line)
+- **JFDiagrammer:** Datei › Info: 8 DIP between the rows of Eigenschaften (the text boxes touched)
+- **JFDiagrammer:** the ribbon's small controls and the icons of a row (F, K, U) have 1 DIP between them (the hover box of Verbinder met Zeigertool's); small split buttons (In den Vordergrund, Zeichentools, Schriftfarbe) are one control with one outline
+- **JFDiagrammer:** the dialog Text: the four font styles in two columns, Schriftfarbe and Hintergrundfarbe as drop-down buttons with the colour as a bar (a bare swatch read as an empty check box)
+- **JFDiagrammer:** the Shapes panel's hide button asks first (Shapes-Leiste ausblenden?) and names the way back: Ansicht › Anzeigen › Shapes-Leiste, a new check box beside Lineal and Seitenumbrüche
 
 ## [0.2.2] - 2026-12-02
 

@@ -259,6 +259,9 @@ pub(crate) struct W {
     /// (U3) tooltip rectangle of its last pass (px), the pass that drew it
     tip_rect: [i32; 4],
     tip_seen: u32,
+    /// the tooltip layer's records and bytes before the tooltip of pass tip_seen (a second
+    /// tooltip in that pass replaces it)
+    tip_mark: (usize, u32),
     /// (§6) the pointer it hangs below, its natural place (px, logical)
     tip_anchor: [i32; 4],
     tip_nat: [i32; 2],
@@ -2636,6 +2639,19 @@ impl Ui {
     // flyout colours, 4 DIP corners, caption text (max 300 DIP)
     fn tip_draw(&mut self, s: &str) {
         let (lr, ls) = (self.wp.ctx.last_rect, self.wp.ctx.last_state);
+        // one tooltip per pass: a later tooltip() of the widget replaces an earlier one (a
+        // ribbon button names itself, the app adds its fuller text: both were drawn, and a
+        // shorter text on top left the longer one showing at its sides)
+        let t = L_TIP as usize;
+        if self.wp.popup.tip_seen == self.frame {
+            let (n, len) = self.wp.popup.tip_mark;
+            let c = &mut self.wp.cmd;
+            if n <= c.layers[t].len() {
+                c.layers[t].truncate(n);
+                c.len[t] = len;
+            }
+        }
+        self.wp.popup.tip_mark = (self.wp.cmd.layers[t].len(), self.wp.cmd.len[t]);
         let prev = self.layer_set(L_TIP);
         let st = self.style;
         let mut sp = Sp { label: Some(s), ..Sp::default() };

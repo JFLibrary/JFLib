@@ -73,6 +73,10 @@ pub const DP_HIDDEN: u32 = 4;
 /// the group (panels that belong together, such as an app's developer tools;
 /// DockState::dock_group_to / float_group)
 pub const DP_GROUP: u32 = 8;
+/// its hide button, the menu row "Ausblenden" and the close button of its floating window do
+/// not hide it: DockState::hide_asked returns its id once, the app asks the user and calls
+/// DockState::hide (a panel the user would not find again, such as a drawing app's shapes)
+pub const DP_ASK: u32 = 16;
 /// floating windows of one dock area at most (fixed: each is a window, WIN_MAX)
 pub const DOCK_FLOAT_MAX: usize = 6;
 
@@ -269,6 +273,8 @@ pub struct DockState {
     hidden: Vec<Hidden>,
     /// a pending DockState::focus (not saved)
     focus_req: u32,
+    /// a DP_ASK panel the user asked to hide (not saved; hide_asked takes it)
+    ask: u32,
 }
 
 impl DockState {
@@ -581,6 +587,13 @@ impl DockState {
         let fl = self.floats.remove(f);
         let s = fl.home.min(DOCK_BOTTOM) as usize;
         self.put_tabs(s, fl.home_tag, usize::MAX, &fl.group.panels, fl.group.active);
+    }
+
+    /// The DP_ASK panel whose hide button (menu row, floating window's close button) the user
+    /// pressed, once: the dock left it shown; DockState::hide when the user confirms.
+    pub fn hide_asked(&mut self) -> Option<u32> {
+        let p = core::mem::take(&mut self.ask);
+        (p != 0).then_some(p)
     }
 
     // every panel of floating window `slot` hidden (its close button)
@@ -1042,14 +1055,20 @@ impl Ui {
         for k in 0..rt.wins.len() {
             let w = &mut rt.wins[k];
             if w.used && w.open.get() == 0 {
-                // the user closed the floating window: its panels are hidden
+                // the user closed the floating window: its panels are hidden, unless one of
+                // them asks first (DP_ASK: the window stays, the app asks)
                 w.used = false;
                 w.open.set(1);
-                st.hide_float(k as u8);
-                rt.changed = true;
+                let asks = st.floats.iter().find(|f| f.slot as usize == k).and_then(|f| f.group.panels.iter().copied().find(|&p| rt.flags(p) & DP_ASK != 0));
+                if let Some(p) = asks {
+                    st.ask = p;
+                } else {
+                    st.hide_float(k as u8);
+                    rt.changed = true;
+                }
             }
             if !st.floats.iter().any(|f| f.slot as usize == k) {
-                w.applied = [i32::MIN; 4]; // a later window in this slot gets its own placement
+                rt.wins[k].applied = [i32::MIN; 4]; // a later window in this slot gets its own placement
             }
         }
         // a drag whose widget went away
@@ -1927,6 +1946,7 @@ impl Ui {
     fn dk_apply(&mut self, rt: &mut Rt, st: &mut DockState, a: Act) {
         match a {
             Act::Activate(p) => st.activate(p),
+            Act::Hide(p) if rt.flags(p) & DP_ASK != 0 => st.ask = p,
             Act::Hide(p) => st.hide(p),
             Act::Collapse(s, on) => st.collapse(s, on),
             Act::Home(slot) => st.dock_home(slot),
