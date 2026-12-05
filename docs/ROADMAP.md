@@ -2548,7 +2548,7 @@ Sicherheit:
   Library; Test `codectest --archive` `zip64/locator_u64_end`, der ohne den Fix mit Überlaufprüfung abbricht). Alle
   neuen Gruppen laufen auch mit Überlaufprüfung (`CARGO_PROFILE_DEV_OVERFLOW_CHECKS=true`) durch. **U25b** (die
   Bild-Decoder): `codectest --fuzz` (`img_fuzz.rs`, in der Suite über `tests/fuzz.uis`; `--fuzz-file NAME DATEI [--maxpx
-  N]` für einen Fund): PNG, JPEG, BMP, GIF, TIFF, TGA, DDS, WebP, AVIF, HEIF, JPEG XL, JPEG XR, PDN und PSD, jede Datei
+  N] [--maxmem M]` für einen Fund): PNG, JPEG, BMP, GIF, TIFF, TGA, DDS, WebP, AVIF, HEIF, JPEG XL, JPEG XR, PDN und PSD, jede Datei
   durch die Decode-Funktion ihres Codecs (bis zu vier Frames, ICC, EXIF und XMP kopiert, gerade und vormultipliziert),
   `probe` und `img_core::io::decode_ex` unter 2^22 Pixeln und 256 MiB, dazu `exif` und die ICC-Leser; Seeds aus jedem
   Encoder in allen Optionen, die er kennt, aus `fixtures/` und handgebaute BMPs (OS/2, Bitfields, RLE8, RLE4, 1 Bit,
