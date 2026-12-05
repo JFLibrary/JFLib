@@ -73,6 +73,7 @@ fn report(h: &mut H, run: &Run) {
 
 pub fn run(h: &mut H) {
     let _quiet = fuzzkit::quiet();
+    let before = fuzzkit::peak_mib();
     let scale = fuzzkit::scale();
     if h.on("fuzz/vsdx") {
         let mut files: Vec<Vec<u8>> = ["vsdx", "vstx", "vssx", "vsdm", "vstm", "vssm"].iter().map(|e| crate::samples::file(e)).collect();
@@ -116,6 +117,6 @@ pub fn run(h: &mut H) {
         }
         report(h, &run);
     }
-    let (ok, what) = fuzzkit::memory();
+    let (ok, what) = fuzzkit::memory_since(before);
     h.check("fuzz/memory", ok, what);
 }

@@ -103,6 +103,7 @@ fn report(name: &str, run: &Run, fails: &mut i32) {
 
 pub fn run() -> i32 {
     let _quiet = fuzzkit::quiet();
+    let before = fuzzkit::peak_mib();
     let scale = fuzzkit::scale();
     let mut fails = 0;
     let mut pairs: Vec<(Vec<u8>, Vec<u8>)> = alloc::vec![
@@ -144,7 +145,7 @@ pub fn run() -> i32 {
         hrun.call(k, &d, hyph_call);
     }
     report("hyphen", &hrun, &mut fails);
-    let (ok, what) = fuzzkit::memory();
+    let (ok, what) = fuzzkit::memory_since(before);
     fails += !ok as i32;
     plat::write_stdout(format!("{} {what}\n", if ok { "ok  " } else { "FAIL" }).as_bytes());
     fails
