@@ -10,7 +10,7 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 
 ### Fixed
 
-- A codestream may announce an ICC profile of at most 16 MiB (was 256 MiB, libjxl's bound): 229 bytes whose histogram codes each profile byte in no bits made the header (probe already) allocate 256 MiB and decode for 3 to 4 s. Real profiles take a few MB at most. Found by fuzzing (U25)
+- A codestream may announce an ICC profile of at most 16 MiB (was 256 MiB, libjxl's bound): 229 bytes whose histogram codes each profile byte in no bits made the header (probe already) allocate 256 MiB and decode for 3 to 4 s. Real profiles take a few MB at most. Found by fuzzing (U25). The bound is public (`icc::ICC_MAXSIZE`), and img_jxl_enc's writer refuses a larger profile (`ERR_LIMIT`)
 
 ## [0.2.2] - 2026-12-02
 
