@@ -3,3 +3,4 @@
 matrix off                      # no UI: the shot / dump matrix does not apply
 rsonly archive.uis              # lib/archive's checks and fuzzing (archive_checks.rs): no assembly counterpart
 rsonly sheet.uis                # lib/sheet_io's checks and fuzzing (sheet_checks.rs): no assembly counterpart
+rsonly fuzz.uis                 # the image decoders fuzzed with a fixed seed (img_fuzz.rs): no assembly counterpart
