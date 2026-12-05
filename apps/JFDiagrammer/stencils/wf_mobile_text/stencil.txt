@@ -7,5 +7,5 @@ name.en: Mobile text and notes
 name.es: Texto y notas móviles
 name.it: Testo e note mobili
 name.fr: Texte et notes mobiles
-category: software
+category: wireframe
 masters: title, paragraph, text_field, form_input, text_link, logo, rating

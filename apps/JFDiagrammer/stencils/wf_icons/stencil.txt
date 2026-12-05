@@ -7,5 +7,5 @@ name.en: UI icons
 name.es: Iconos de interfaz
 name.it: Icone di interfaccia
 name.fr: Icônes d'interface
-category: software
+category: wireframe
 masters: back, search, configure, user, shopping_cart, share, home, email

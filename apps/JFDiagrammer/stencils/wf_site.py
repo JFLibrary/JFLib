@@ -149,3 +149,12 @@ def flow_two_way():
                          "flux de données, flèche, liaison, bidirectionnel"),
                        "Datenfluss in beide Richtungen: dynamischer Verbinder, gestrichelt, Pfeile an beiden Enden (Visio 13).\n"
                        "Visio: „2-Wege-Datenfluss“ (SH-261).", True)
+
+
+# ------------------------------------------------------------------------------- per folder
+
+def masters(folder):
+    """the masters this module gives the folder, in order"""
+    if folder == "web_concept":
+        return [home_page(), web_page(), page_group(), form_page(), flow_one_way(), flow_two_way()], {}
+    return [], {}

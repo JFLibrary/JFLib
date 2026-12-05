@@ -7,5 +7,5 @@ name.en: Web text and notes
 name.es: Texto y notas web
 name.it: Testo e note web
 name.fr: Texte et notes web
-category: software
+category: wireframe
 masters: title, paragraph, text_field, form_input, text_link, logo, rating

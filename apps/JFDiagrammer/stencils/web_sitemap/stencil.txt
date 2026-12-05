@@ -7,5 +7,5 @@ name.en: Site map
 name.es: Mapa del sitio
 name.it: Mappa del sito
 name.fr: Plan du site
-category: software
+category: website
 masters: html, bitmap, stylesheet, database, website, site_search

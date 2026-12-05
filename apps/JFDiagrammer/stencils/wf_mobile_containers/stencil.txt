@@ -7,6 +7,6 @@ name.en: Mobile cards and containers
 name.es: Tarjetas y contenedores móviles
 name.it: Schede e contenitori mobili
 name.fr: Cartes et conteneurs mobiles
-category: software
+category: wireframe
 masters: mobile_screen, container, list_item_icon, card_image_text
 quick: 2

@@ -5,8 +5,8 @@
 //
 //   diagramiotest --write-jd39-overview DIR   <folder>-alle.png and -alle-kontrast.png of the stencils
 //   diagramiotest --write-jd39-probe DIR      probeblatt-jd39.vsdx and a PNG per page: controls, containers
-//                       and media, icons with the website shapes and the two looks side by side, a web
-//                       wireframe, a mobile wireframe, a site map
+//                       and media, icons with the website shapes, a web wireframe, a mobile wireframe, a
+//                       site map
 //   diagramiotest --check --only stencils/wireframe   (run()): both measures build and read back, five
 //                       languages, the engine keeps every value, every master dropped in French
 
@@ -168,12 +168,6 @@ fn all_built() -> Vec<(&'static str, Document)> {
             Err(e) => out(&format!("error: {e}\n")),
         }
     }
-    // (probe only) the same masters in the clean look, while the look is being decided
-    if files_of("stencils", "wf_probe_clean")("stencil.txt").is_some() {
-        if let Ok(d) = built("wf_probe_clean") {
-            v.push(("wf_probe_clean", d));
-        }
-    }
     if let Ok(d) = crate::stencil_business::built("connectors") {
         v.push(("connectors", d));
     }
@@ -188,12 +182,12 @@ fn wp(o: (f64, f64), x: f64, y: f64) -> (f64, f64) {
 // ---------------------------------------------------------------- the probe sheet
 
 /// the probe drawing: 1 controls, text and navigation; 2 containers and media; 3 icons, website
-/// shapes and the two looks; 4 a web wireframe; 5 a mobile wireframe; 6 a site map
+/// shapes; 4 a web wireframe; 5 a mobile wireframe; 6 a site map
 fn probe_doc() -> Option<Document> {
     let docs = all_built();
     let st = crate::stencil_business::built("standard").ok()?;
     let mut doc = vsdx::new_document(DocKind::Drawing, Measure::Metric);
-    let names = ["Steuerelemente", "Container und Medien", "Symbole und Looks", "Web", "Mobil", "Websiteübersicht"];
+    let names = ["Steuerelemente", "Container und Medien", "Symbole", "Web", "Mobil", "Websiteübersicht"];
     let mut pages = Vec::new();
     for (k, n) in names.iter().enumerate() {
         pages.push(add_page(&mut doc, k == 0, n, 420.0, 297.0)?);
@@ -309,7 +303,7 @@ fn page_containers(tx: &mut Transaction, eng: &mut Engine, docs: &[(&str, Docume
 }
 
 fn page_icons(tx: &mut Transaction, eng: &mut Engine, docs: &[(&str, Document)], st: &Document, p: PageRef) {
-    label(tx, st, p, (210.0, 290.0), (400.0, 6.0), "JD39 Probeblatt 3: Symbole (eigene Zeichnungen), Website-Shapes und die zwei Looks");
+    label(tx, st, p, (210.0, 290.0), (400.0, 6.0), "JD39 Probeblatt 3: Symbole (eigene Zeichnungen) und Website-Shapes");
     let mut y = 270.0;
     for (folder, title) in [("wf_icons", "UI-Symbole (SH-228)"), ("wf_media_icons", "Mediensymbole (SH-235)"), ("wf_pointers", "Zeiger und Gesten (SH-229)"), ("web_sitemap", "Websiteübersicht (SH-262)")] {
         let Some(src) = find(docs, folder) else { continue };
@@ -338,25 +332,6 @@ fn page_icons(tx: &mut Transaction, eng: &mut Engine, docs: &[(&str, Document)],
             crate::stencil_software::link(tx, eng, c, p, "Two-way data flow", g, f, None);
         }
     }
-    // the two looks side by side
-    let (Some(sk), Some(cl)) = (find(docs, "wf_web_controls"), find(docs, "wf_probe_clean")) else { return };
-    label(tx, st, p, (110.0, 72.0), (200.0, 5.0), "Look „Handstrich“ (oben) und „klar“ (unten) – dieselben Master");
-    let cont = find(docs, "wf_mobile_containers");
-    let (Some(nav), Some(text)) = (find(docs, "wf_web_nav"), find(docs, "wf_web_text")) else { return };
-    for (y, suffix, clean) in [(60.0, "", false), (44.0, " (clean)", true)] {
-        // the source documents of the row: the clean copies all live in one probe stencil
-        let (s1, s2, s3) = if clean { (cl, cl, cl) } else { (sk, text, nav) };
-        at(tx, eng, s1, p, &format!("Button{suffix}"), (30.0, y), (0.0, 0.0), None);
-        at(tx, eng, s1, p, &format!("Check box{suffix}"), (70.0, y), (0.0, 0.0), None);
-        at(tx, eng, s2, p, &format!("Text field{suffix}"), (115.0, y), (0.0, 0.0), None);
-        at(tx, eng, s3, p, &format!("Tabs{suffix}"), (190.0, y), (0.0, 0.0), None);
-        at(tx, eng, s3, p, &format!("Horizontal navigation{suffix}"), (300.0, y), (0.0, 0.0), None);
-    }
-    if let Some(c) = cont {
-        label(tx, st, p, (336.0, 186.0), (110.0, 5.0), "Karte: Handstrich (links) und klar (rechts)");
-        at(tx, eng, c, p, "Image and text card", (300.0, 150.0), (0.0, 0.0), None);
-    }
-    at(tx, eng, cl, p, "Image and text card (clean)", (372.0, 150.0), (0.0, 0.0), None);
 }
 
 fn page_web(tx: &mut Transaction, eng: &mut Engine, docs: &[(&str, Document)], st: &Document, p: PageRef) {
@@ -538,7 +513,8 @@ pub fn run(h: &mut H) {
                 t.names.iter().chain(t.prompts.iter()).all(|x| !x.is_empty())
             });
             let st = StencilTexts::of(&doc);
-            h.check(&format!("{tag}/masters"), n > 0 && five && st.names.iter().all(|x| !x.is_empty()), format!("{n} masters, five languages {five}, category {}", st.category));
+            let want = if folder.starts_with("web_") { "website" } else { "wireframe" };
+            h.check(&format!("{tag}/masters"), n > 0 && five && st.category == want && st.names.iter().all(|x| !x.is_empty()), format!("{n} masters, five languages {five}, category {} (want {want})", st.category));
             let (cells, written, bad) = crate::stencil_shapes::engine_state(&doc);
             let bad: Vec<String> = bad.into_iter().filter(|b| !crate::stencil_plans::env_dependent(b)).collect();
             h.check(&format!("{tag}/engine"), bad.is_empty() && written == 0, format!("{cells} formula cells, {written} changed, kept {bad:?}"));

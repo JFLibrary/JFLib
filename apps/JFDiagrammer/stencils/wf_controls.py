@@ -740,3 +740,20 @@ def nav_bottom():
     four_points(m)
     category(m, "Wireframe;Navigation")
     return m
+
+
+# ------------------------------------------------------------------------------- per folder
+
+def masters(folder):
+    """the masters this module gives the folder, in order (mobile and web share their copies)"""
+    controls = lambda: [button(), checkbox(), radio_group(), toggle(), slider(), combo_box(), search_bar()]
+    texts = lambda: [title(), paragraph(), text_field(), form_input(), text_link(), logo(), rating()]
+    if folder == "wf_mobile_nav":
+        return [nav_top(), nav_bottom(), status_bar(), tabs(), pagination()], {}
+    if folder == "wf_web_nav":
+        return [nav_horizontal(), nav_vertical(), breadcrumb(), tabs(), pagination()], {}
+    if folder in ("wf_mobile_controls", "wf_web_controls"):
+        return controls(), {}
+    if folder in ("wf_mobile_text", "wf_web_text"):
+        return texts(), {}
+    return [], {}

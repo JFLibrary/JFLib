@@ -7,6 +7,6 @@ name.en: Web containers
 name.es: Contenedores web
 name.it: Contenitori web
 name.fr: Conteneurs web
-category: software
+category: wireframe
 masters: browser, container, window, dialog, footer, video_player
 quick: 2

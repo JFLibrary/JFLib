@@ -7,5 +7,5 @@ name.en: Mobile navigation
 name.es: Navegación móvil
 name.it: Navigazione mobile
 name.fr: Navigation mobile
-category: software
+category: wireframe
 masters: nav_top, nav_bottom, status_bar, tabs, pagination

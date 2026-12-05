@@ -165,8 +165,9 @@ impl fmt::Display for SourceError {
 }
 
 /// the categories of "Weitere Shapes" a stencil may name; (JD32) `aws`: the AWS architecture
-/// stencils, a submenu of Netzwerk in JFDiagrammer
-pub const CATEGORIES: [&str; 10] = ["general", "flowchart", "business", "engineering", "network", "maps", "software", "schedule", "extras", "aws"];
+/// stencils, a submenu of Netzwerk in JFDiagrammer; (JD39) `wireframe` and `website`: the wireframe
+/// and website stencils, submenus of Software und Datenbank
+pub const CATEGORIES: [&str; 12] = ["general", "flowchart", "business", "engineering", "network", "maps", "software", "schedule", "extras", "aws", "wireframe", "website"];
 
 // the version of the tool, part of every UniqueID: a change of what the tool writes gives every
 // master a new one

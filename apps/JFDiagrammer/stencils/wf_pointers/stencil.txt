@@ -7,5 +7,5 @@ name.en: Pointers and gestures
 name.es: Punteros y gestos
 name.it: Puntatori e gesti
 name.fr: Pointeurs et gestes
-category: software
+category: wireframe
 masters: pointer_select, pointer_link, tap, swipe_left

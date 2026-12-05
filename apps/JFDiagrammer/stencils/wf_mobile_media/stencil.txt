@@ -7,5 +7,5 @@ name.en: Mobile media
 name.es: Multimedia móvil
 name.it: Contenuti multimediali mobili
 name.fr: Médias mobiles
-category: software
+category: wireframe
 masters: image, carousel, video_player, mobile_phone

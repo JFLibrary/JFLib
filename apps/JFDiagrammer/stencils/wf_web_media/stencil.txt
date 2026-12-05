@@ -7,5 +7,5 @@ name.en: Web media
 name.es: Multimedia web
 name.it: Contenuti multimediali web
 name.fr: Médias web
-category: software
+category: wireframe
 masters: image, carousel, video_player

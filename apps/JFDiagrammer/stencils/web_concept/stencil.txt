@@ -7,6 +7,6 @@ name.en: Conceptual web site
 name.es: Sitio web conceptual
 name.it: Sito web concettuale
 name.fr: Site web conceptuel
-category: software
+category: website
 masters: home_page, web_page, page_group, form_page, flow_one_way, flow_two_way
 quick: 4

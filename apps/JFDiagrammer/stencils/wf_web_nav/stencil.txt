@@ -7,5 +7,5 @@ name.en: Web navigation
 name.es: Navegación web
 name.it: Navigazione web
 name.fr: Navigation web
-category: software
+category: wireframe
 masters: nav_horizontal, nav_vertical, breadcrumb, tabs, pagination
