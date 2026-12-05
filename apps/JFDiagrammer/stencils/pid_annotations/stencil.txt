@@ -8,6 +8,6 @@ name.en: Process Annotations
 name.es: Anotaciones de proceso
 name.it: Annotazioni di processo
 name.fr: Annotations de procédé
-category: engineering
+category: process
 masters: interface, valve_list, instrument_list, slope, line_label, note, text, equipment_list, line_list
 quick: 4

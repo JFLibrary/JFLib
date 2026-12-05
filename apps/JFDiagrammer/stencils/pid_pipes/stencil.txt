@@ -8,6 +8,6 @@ name.en: Pipelines
 name.es: Tuberías
 name.it: Tubazioni
 name.fr: Tuyauteries
-category: engineering
+category: process
 masters: major_pipeline, minor_pipeline
 quick: 2

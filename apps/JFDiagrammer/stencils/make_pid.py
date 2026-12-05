@@ -846,7 +846,7 @@ def main():
             write_master(folder, s)
         head = GEN + "".join(f"# {l}\n" for l in st["comment"].splitlines())
         head += f"stencil: {st['stencil']}\nfile: {folder}\n" + tr5("name", st["names"])
-        head += "category: engineering\n"
+        head += "category: process\n"
         head += "masters: " + ", ".join(s.file for s in syms) + "\n"
         head += f"quick: {min(st['quick'], len(syms))}\n"
         with open(os.path.join(d, "stencil.txt"), "w", encoding="utf-8", newline="\n") as f:

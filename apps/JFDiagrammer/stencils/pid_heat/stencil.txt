@@ -8,6 +8,6 @@ name.en: Equipment – Heat Exchangers
 name.es: Equipos – Intercambiadores de calor
 name.it: Apparecchiature – Scambiatori di calore
 name.fr: Équipements – Échangeurs de chaleur
-category: engineering
+category: process
 masters: heat_exchanger, shell_tube_exchanger, plate_exchanger, cooling_tower, kettle_reboiler, condenser, air_cooler, finned_tube_exchanger, double_pipe_exchanger, boiler, burner, fired_heater, tube_cleaning, refrigeration_unit, evaporator, vaporizer, oil_separator, exhaust_hood, autoclave
 quick: 4

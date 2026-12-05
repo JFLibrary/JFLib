@@ -4,7 +4,7 @@
 // only
 //
 //   stencils/pid/<folder>/<measure>   both measures build; write -> read is the same; names and
-//                       QuickInfos in five languages, the category engineering; the engine keeps
+//                       QuickInfos in five languages, the category process; the engine keeps
 //                       nothing
 //   stencils/pid/grid   every symbol's box a multiple of 10 mm (0.4 in), every connection point on
 //                       the 5 mm (0.2 in) grid of the box
@@ -184,7 +184,7 @@ pub fn run(h: &mut H) {
                 t.names.iter().chain(t.prompts.iter()).all(|x| !x.is_empty())
             });
             let st = diagram_core::instance::StencilTexts::of(&doc);
-            h.check(&format!("{tag}/masters"), n > 0 && five && st.category == "engineering" && st.names.iter().all(|x| !x.is_empty()), format!("{n} masters, five languages {five}, category {}", st.category));
+            h.check(&format!("{tag}/masters"), n > 0 && five && st.category == "process" && st.names.iter().all(|x| !x.is_empty()), format!("{n} masters, five languages {five}, category {}", st.category));
             let (cells, written, bad) = crate::stencil_shapes::engine_state(&doc);
             h.check(&format!("{tag}/engine"), bad.is_empty() && written == 0, format!("{cells} formula cells, {written} changed, kept {bad:?}"));
             grid(h, &doc, &format!("{tag}/grid"), if m == Measure::Us { 0.2 } else { 5.0 * MM });

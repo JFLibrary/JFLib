@@ -1,7 +1,17 @@
 #!args --no-system-fonts
 # JFDiagrammer, JD38: the templates of Verfahrenstechnik (VL-42) in Datei › Neu -- the category
 # Konstruktion shows R&I-Fließbild and Verfahrensfließbild; "Beispiel: R&I-Fließbild" opens with the
-# process stencils and the sample; the vessel's context menu offers its internals (Ohne checked)
+# process stencils and the sample; the vessel's context menu offers its internals (Ohne checked);
+# Weitere Shapes › Konstruktion › Verfahrenstechnik lists the eight stencils (read when one is opened)
+click button:"Weitere Shapes"
+click "Konstruktion"
+click "Verfahrenstechnik"
+expect menuitem:"Geräte – Behälter" exists
+expect menuitem:"Instrumente (EMSR)" exists
+expect menuitem:"Prozessanmerkungen" exists
+click "Rohrleitungen"
+expect tab:"Rohrleitungen" selected
+expect button:"Hauptleitung" exists
 click tab:"Datei"
 expect button:"Neu" selected
 click button:"Konstruktion"

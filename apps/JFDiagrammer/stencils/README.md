@@ -54,7 +54,7 @@ der App landen sie in `OUT_DIR`; zum Ansehen in Visio schreibt
 | `stencil` | ja | universeller Name der Schablone (NameU-artiger Schlüssel), z. B. `Basic Shapes` |
 | `file` | ja | Dateistamm der Ausgabe, z. B. `standard` → `jfd_standard_m.vssx`, `jfd_standard_u.vssx` |
 | `name.<sprache>` | ja, alle fünf | Titel in der Seitenleiste und im Menü „Weitere Shapes“ |
-| `category` | ja | Kategorie in „Weitere Shapes“: `general`, `flowchart`, `business`, `engineering`, `network`, `maps`, `software`, `schedule`, `extras`, (JD32) `aws` (Untermenü Netzwerk › AWS), (JD35) `electrical` (Untermenü Konstruktion › Elektrotechnik) |
+| `category` | ja | Kategorie in „Weitere Shapes“: `general`, `flowchart`, `business`, `engineering`, `network`, `maps`, `software`, `schedule`, `extras`, (JD32) `aws` (Untermenü Netzwerk › AWS), (JD35) `electrical` (Untermenü Konstruktion › Elektrotechnik), (JD38) `process` (Untermenü Konstruktion › Verfahrenstechnik) |
 | `masters` | ja | die Master-Dateien (ohne `.master`), durch Komma getrennt, in Anzeigereihenfolge |
 | `quick` | nein | Anzahl der ersten Master, die Schnell-Shapes sind (SH-G04, MS-04); Standard 0 |
 | `language` | nein | Sprache von `Name`, `Prompt` und `ShapeKeywords` in der Datei; Standard `de` |
@@ -1072,7 +1072,8 @@ Tönen einer Designfarbe.
   `--write-jd37-probe DIR`, Visio-Gegenprobe `--write-jd37-gegenprobe DIR`.
 ## Verfahrenstechnik (JD38)
 
-Acht Schablonen der Kategorie `engineering` (Weitere Shapes › Konstruktion; FEATURES 4.6, SH-085 bis SH-092):
+Acht Schablonen der Kategorie `process` (Weitere Shapes › Konstruktion › Verfahrenstechnik, gelesen bei Bedarf wie
+Elektrotechnik; FEATURES 4.6, SH-085 bis SH-092):
 `pid_vessels` „Geräte – Behälter“, `pid_pumps` „Geräte – Pumpen und Verdichter“, `pid_heat` „Geräte – Wärmeübertrager“,
 `pid_instruments` „Instrumente (EMSR)“, `pid_annotations` „Prozessanmerkungen“, `pid_pipes` „Rohrleitungen“, `pid_valves`
 „Armaturen und Rohrleitungsteile“, `pid_equipment` „Geräte – Maschinen und Fördertechnik“ (Visio: „Zubehör – Allgemein“, eine

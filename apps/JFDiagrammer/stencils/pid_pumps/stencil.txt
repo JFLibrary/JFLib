@@ -8,6 +8,6 @@ name.en: Equipment – Pumps and Compressors
 name.es: Equipos – Bombas y compresores
 name.it: Apparecchiature – Pompe e compressori
 name.fr: Équipements – Pompes et compresseurs
-category: engineering
+category: process
 masters: pump, compressor, fan, ejector, inline_pump, motor_turbine, spray_nozzle, fan_wheel
 quick: 4

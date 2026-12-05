@@ -8,6 +8,6 @@ name.en: Equipment – Vessels
 name.es: Equipos – Recipientes
 name.it: Apparecchiature – Recipienti
 name.fr: Équipements – Réservoirs
-category: engineering
+category: process
 masters: vessel, column, tank, sphere, reactor, autoclave, horizontal_vessel, clarifier, gas_holder, drum, gas_cylinder, bag, transport_container, column_tray, liquid_level, nozzle, manhole
 quick: 4
