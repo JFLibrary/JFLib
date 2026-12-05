@@ -83309,7 +83309,8 @@ rendezvous, hole punching between two of its clients, and its relaying when that
                                    a rendezvous, to a peer)
     .connect(addr, cfg, now) -> link   .register(via, locals, now)   .whoami(via, now)
     .datagram(from, bytes, now)   .tick(now)   .take_out() -> (addr, bytes)   .poll_event()
-    .link(id) / .server()          the cores, to send and read
+    .link(id) / .server()          the cores, to send and read; .pump(now) moves what they queued
+                                   to take_out
 
 The way (as ICE without its SDP, through netchan's own server):
 1. Both peers have a connection to the same netchan server over UDP, from the socket they will
@@ -83331,7 +83332,9 @@ The way (as ICE without its SDP, through netchan's own server):
    connects through the server, once.  Its packets go in RELAYED
    packets on its own connection to the server (sealed with those keys), the server checks that
    the intro is the sender's and forwards them on the other's connection, under relay_bytes_per_s
-   per intro and the clients' rate limits.  Inside is the peers' own connection, sealed end to end
+   per intro and the clients' rate limits.  A peer takes RELAYED packets of an intro only from the
+   rendezvous that made it, and the guest sends within the intro's room, whatever the host's
+   server takes.  Inside is the peers' own connection, sealed end to end
    under keys the server does not have; the host's ServerCore sees the guest at relay_addr(intro)
    (an address of 100::/64, the discard prefix: never a real one).
 
@@ -83342,6 +83345,12 @@ relayed.  Behind the same NAT the LAN addresses meet.  A punch proves that its s
 intro's key; a replayed one can only lead the guest to the wrong address, where the pinned key
 fails (Reason::ServerKey).  The host's socket sends punches to addresses that never wrote to it:
 with a PERMISSIONS file that needs net.connect for them (plat::policy; docs/TRANSPORT.md).
+
+One socket, many connections: a datagram goes to a link that has not ended, by its kind and token
+(CHALLENGE, ACCEPT and DENY to the newest link of the address, a packet with a token to the link
+with that token); CONNECT, RESPONSE and tokens of no link go to the host's server.  So a link made
+again to the same address works, and a peer that connects from the address of a link out reaches
+the server.
 ```
 
 ```rust
@@ -83444,6 +83453,9 @@ RELAYABLE_PAYLOAD: usize = 1200 - RELAY_OVERHEAD
   tell the rendezvous of link `via` this socket's LAN addresses and the server's public key
 - **`fn datagram(&mut self, from: SocketAddr, data: &[u8], now: u64)`**
   a datagram that came to the socket
+- **`fn pump(&mut self, now: u64)`**
+  move what the links and the server queued (sends through link() and server()) to take_out,
+  without ticking them
 - **`fn tick(&mut self, now: u64)`**
   keep-alives, timeouts, resends, punches, the fall back to relaying
 - **`fn take_out(&mut self) -> Option<(SocketAddr, Vec<u8>)>`**
@@ -83545,7 +83557,8 @@ rendezvous::HostCore on a socket
   host.register(link) / host.whoami(link)                  the rendezvous: LAN address and key,
                                                            the address the server sees
   host.poll() -> Option<HostEvent>                         every frame until None
-  host.send(link, payload) / host.send_to_peer(id, payload) / host.core() + host.flush()
+  host.send(link, payload) / host.send_to_peer(id, payload) / host.core() + host.flush() (flush
+                                                           sends what went to the cores too)
   host.local_addr()
 
 A game that lets its players meet without a server of its own between them: both run a Host,
@@ -83553,7 +83566,8 @@ connect it to the same rendezvous (a netchan Server, which introduces them), and
 HostEvent::Introduced came, punching and the connection go by themselves (rendezvous.rs): the
 host sees its guest as HostEvent::Server(ServerEvent::Connected), the guest gets
 HostEvent::Peer and then its link's Connected.  Nothing blocks; the reading thread keeps at
-most UDP_QUEUE datagrams and wakes the UI (plat::wake), as the client's does.
+most UDP_QUEUE datagrams of up to a packet's size (each core keeps to its own limit) and wakes the
+UI (plat::wake), as the client's does.
 ```
 
 - **`struct Host`**
@@ -83568,7 +83582,7 @@ most UDP_QUEUE datagrams and wakes the UI (plat::wake), as the client's does.
 - **`fn core(&mut self) -> &mut HostCore`**
   the protocol under it, to send and read (call flush() after what sends)
 - **`fn flush(&mut self)`**
-  send what the protocol has queued
+  send what the protocol has queued, also what went to a link or the server through core()
 - **`fn connect(&mut self, addr: SocketAddr, cfg: ClientConfig) -> u32`**
   a link to `addr`: a rendezvous, or any netchan server over UDP -> its id
 - **`fn register(&mut self, link: u32) -> Result<(), Error>`**

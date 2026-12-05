@@ -12,7 +12,10 @@
 //   behind one NAT through the LAN addresses, with and without hairpinning; hostile: punches with a
 //   wrong MAC, a replayed punch from someone in the middle with a key of his own (the pinned key
 //   refuses him, the guest falls back to the rendezvous), RELAYED of an intro that is not the
-//   sender's, a flood of relayed packets against relay_bytes_per_s, intros of clients that are gone
+//   sender's, a flood of relayed packets against relay_bytes_per_s, intros of clients that are gone;
+//   from the review of #74: RELAYED of an intro from another server (the same intro id), a link
+//   made again to an address whose first one ended, a peer that connects from the address of a link
+//   out, a rendezvous with a payload of 600 (the guest sends within the intro's room)
 
 use alloc::collections::{BTreeMap, BTreeSet};
 use alloc::format;
@@ -149,11 +152,16 @@ fn rv_server(relay: u32) -> ServerConfig {
 
 impl World {
     fn new(seed: u64, relay: u32) -> World {
+        World::with(seed, rv_server(relay))
+    }
+
+    /// a world whose rendezvous has this config
+    fn with(seed: u64, scfg: ServerConfig) -> World {
         let now = 1_000_000_000;
         World {
             now,
             rng: Rng::new(seed),
-            server: ServerCore::new(rv_server(relay), [seed as u8; 32], now),
+            server: ServerCore::new(scfg, [seed as u8; 32], now),
             rv: SocketAddr::new(IpAddr::V4([198, 51, 100, 1]), 7000),
             peers: Vec::new(),
             nats: Vec::new(),
@@ -468,7 +476,12 @@ fn same_nat(c: &mut Ctx) {
 /// a world with host and guest connected to the rendezvous and introduced -> (world, host, guest,
 /// intro, the guest's link to the rendezvous)
 fn introduced(seed: u64, a: Kind, b: Kind, relay: u32, punch_ms: u32) -> Option<(World, usize, usize, u64, u32)> {
-    let mut w = World::new(seed, relay);
+    introduced_in(World::new(seed, relay), a, b, punch_ms)
+}
+
+/// a host behind `a` and a guest behind `b` registered with the rendezvous of `w` and introduced ->
+/// the world, the host, the guest, the intro, the guest's link to the rendezvous
+fn introduced_in(mut w: World, a: Kind, b: Kind, punch_ms: u32) -> Option<(World, usize, usize, u64, u32)> {
     let (na, nb) = (w.nat(a, false), w.nat(b, false));
     let h = w.peer(na, host_cfg(punch_ms));
     let g = w.peer(nb, host_cfg(punch_ms));
@@ -490,18 +503,27 @@ fn introduced(seed: u64, a: Kind, b: Kind, relay: u32, punch_ms: u32) -> Option<
     Some((w, h, g, intro, lg))
 }
 
+fn link_up(w: &World, i: usize, l: u32) -> bool {
+    w.events[i].iter().any(|e| matches!(e, HostEvent::Link { link, event: ClientEvent::Connected } if *link == l))
+}
+
 fn hostile(c: &mut Ctx) {
-    // punches with a wrong MAC, from someone else: counted, nothing follows
+    // punches with a wrong MAC, from someone else: counted, nothing follows (once the guest has the
+    // intro, before a real punch came: a review of #74 found the punches reaching it before the
+    // INTRO, where any punch of an unknown intro is dropped, MAC or not)
     if let Some((mut w, _h, g, intro, _)) = introduced(400, Kind::PortRestricted, Kind::Symmetric, 1 << 20, 3000) {
+        let knows = w.run_until(500, |w| w.events[g].iter().any(|e| matches!(e, HostEvent::Introduced { intro: i, .. } if *i == intro)));
         let evil = SocketAddr::new(IpAddr::V4([192, 0, 2, 99]), 666);
+        let before = w.peers[g].2.stats().bad_punches;
         let now = w.now;
         for f in [0u8, packet::PUNCH_HOST, packet::PUNCH_HOST | packet::PUNCH_ANSWER] {
             let b = Packet::Punch { intro, flags: f, mac: [7; 16] }.to_vec(false);
             w.peers[g].2.datagram(evil, &b, now);
         }
-        let bad = w.peers[g].2.stats().bad_punches;
+        let bad = w.peers[g].2.stats().bad_punches - before;
+        w.step(1000);
         let led = w.events[g].iter().any(|e| matches!(e, HostEvent::Peer { addr: Some(a), .. } if *a == evil));
-        c.check(bad == 3 && !led, || format!("nat: 3 forged punches: {} counted, the guest went to the forger: {}", bad, led));
+        c.check(knows && bad == 3 && !led, || format!("nat: 3 forged punches after the intro (it came: {}): {} counted, the guest went to the forger: {}", knows, bad, led));
     } else {
         c.check(false, || String::from("nat: forged punches: no intro"));
     }
@@ -578,8 +600,109 @@ fn hostile(c: &mut Ctx) {
     }
 }
 
+/// the review of #74: the rendezvous that made an intro is the only one to bring its RELAYED; links
+/// to one address one after the other, and both ways between two hosts; the relayed guest's sends
+/// within the intro's room
+fn review74(c: &mut Ctx) {
+    // a second server with the rendezvous's secret makes an intro of the same id between the host and
+    // a third peer, and forwards that peer's RELAYED to the host: dropped there
+    if let Some((mut w, h, _g, intro, _)) = introduced(404, Kind::Symmetric, Kind::Symmetric, 1 << 20, 3000) {
+        let b_addr = SocketAddr::new(IpAddr::V4([192, 0, 2, 77]), 7000);
+        w.mitm = Some((b_addr, ServerCore::new(rv_server(1 << 20), [404u64 as u8; 32], w.now)));
+        let third = w.peer(None, host_cfg(3000));
+        let now = w.now;
+        let _ = w.peers[h].2.connect(b_addr, rv_client(), now);
+        let l3 = w.peers[third].2.connect(b_addr, rv_client(), now);
+        w.flush();
+        w.run_until(1500, |w| w.mitm.as_ref().is_some_and(|m| m.1.ids().len() >= 2));
+        let a3 = w.peers[third].0;
+        let ids = w.mitm.as_ref().map(|m| m.1.ids()).unwrap_or_default();
+        let id3 = ids.iter().copied().find(|&id| w.mitm.as_ref().is_some_and(|m| m.1.peer(id).is_some_and(|p| p.1 == Some(a3))));
+        let idh = ids.iter().copied().find(|&id| Some(id) != id3);
+        let now = w.now;
+        let same = match (idh, id3, w.mitm.as_mut()) {
+            (Some(x), Some(y), Some(m)) => m.1.introduce(x, y, now).ok() == Some(intro),
+            _ => false,
+        };
+        w.flush();
+        w.run_until(100, |_| false);
+        let before = w.peers[h].2.stats();
+        let now = w.now;
+        let sent = w.peers[third].2.link(l3).map(|l| l.send_relayed(intro, &[9u8; 100], now));
+        w.flush();
+        w.run_until(200, |_| false);
+        let st = w.peers[h].2.stats();
+        c.check(same && sent == Some(Ok(())) && st.relay_dropped == before.relay_dropped + 1 && st.relayed_in == before.relayed_in, || {
+            format!("nat: RELAYED of the intro from another server: same id {}, sent {:?}, dropped {} -> {}, taken {} -> {}", same, sent, before.relay_dropped, st.relay_dropped, before.relayed_in, st.relayed_in)
+        });
+    } else {
+        c.check(false, || String::from("nat: RELAYED from another server: no intro"));
+    }
+    // a link to the rendezvous ends; a new one to the same address connects (the replies went to the
+    // first link of the address, the ended one)
+    let mut w = World::new(405, 1 << 20);
+    let p = w.peer(None, host_cfg(3000));
+    let rv = w.rv;
+    let now = w.now;
+    let l1 = w.peers[p].2.connect(rv, rv_client(), now);
+    w.flush();
+    let first = w.run_until(1000, |w| link_up(w, p, l1));
+    if let Some(id) = w.id_of(p) {
+        w.server.disconnect(id, packet::BYE_NORMAL);
+    }
+    w.flush();
+    let ended = w.run_until(500, |w| w.events[p].iter().any(|e| matches!(e, HostEvent::Link { link, event: ClientEvent::Disconnected(_) } if *link == l1)));
+    let now = w.now;
+    let l2 = w.peers[p].2.connect(rv, rv_client(), now);
+    w.flush();
+    let second = w.run_until(2000, |w| link_up(w, p, l2));
+    c.check(first && ended && second, || format!("nat: a link again to the same address: first {}, ended {}, the second connected {}", first, ended, second));
+    // two hosts, a link each way between the same two sockets: the second host's CONNECT reaches the
+    // first one's server (not its link out), and messages go both ways on both
+    let mut w = World::new(406, 1 << 20);
+    let (p, q) = (w.peer(None, host_cfg(3000)), w.peer(None, host_cfg(3000)));
+    let (ap, aq) = (w.peers[p].0, w.peers[q].0);
+    let now = w.now;
+    let lpq = w.peers[p].2.connect(aq, rv_client(), now);
+    w.flush();
+    let out_up = w.run_until(1000, |w| link_up(w, p, lpq));
+    let now = w.now;
+    let lqp = w.peers[q].2.connect(ap, rv_client(), now);
+    w.flush();
+    let in_up = w.run_until(2000, |w| link_up(w, q, lqp));
+    let now = w.now;
+    let s1 = w.peers[p].2.link(lpq).map(|l| l.send(b"p to q", now));
+    let s2 = w.peers[q].2.link(lqp).map(|l| l.send(b"q to p", now));
+    w.flush();
+    let got = |w: &World, i: usize, m: &[u8]| w.events[i].iter().any(|e| matches!(e, HostEvent::Server(ServerEvent::Message { data, .. }) if data == m));
+    let both = w.run_until(500, |w| got(w, q, b"p to q") && got(w, p, b"q to p"));
+    c.check(out_up && in_up && s1.as_ref().is_some_and(|s| s.is_ok()) && s2.as_ref().is_some_and(|s| s.is_ok()) && both, || {
+        format!("nat: links both ways between two hosts: out {}, in {}, messages both ways {}", out_up, in_up, both)
+    });
+    // a rendezvous with a payload of 600: the intro's room is 563, and the relayed guest sends 1000
+    // bytes in pieces of it (it sent one packet of the host's 1163, which the rendezvous could not
+    // carry)
+    let w = World::with(407, ServerConfig { max_payload: 600, ..rv_server(1 << 20) });
+    if let Some((mut w, h, g, _intro, _)) = introduced_in(w, Kind::Symmetric, Kind::Symmetric, 3000) {
+        let peer = |w: &World| w.events[g].iter().rev().find_map(|e| if let HostEvent::Peer { link, addr: None, .. } = e { Some(*link) } else { None });
+        let met = w.run_until(10_000, |w| w.events[h].iter().any(|e| matches!(e, HostEvent::Server(ServerEvent::Connected { .. }))) && peer(w).is_some_and(|l| link_up(w, g, l)));
+        let pl = peer(&w);
+        let now = w.now;
+        let room = pl.and_then(|l| w.peers[g].2.link(l)).map(|c| c.max_payload());
+        let sent = pl.and_then(|l| w.peers[g].2.link(l)).map(|c| c.send(&[6u8; 1000], now));
+        w.flush();
+        let got = w.run_until(1000, |w| w.events[h].iter().any(|e| matches!(e, HostEvent::Server(ServerEvent::Message { data, .. }) if data.len() == 1000)));
+        c.check(met && room == Some(563) && sent.as_ref().is_some_and(|s| s.is_ok()) && got, || {
+            format!("nat: relayed through a rendezvous of 600: met {}, the guest sends {:?} a packet, 1000 bytes sent {:?}, arrived {}", met, room, sent, got)
+        });
+    } else {
+        c.check(false, || String::from("nat: rendezvous of 600: no intro"));
+    }
+}
+
 pub fn run(quick: bool) -> Ctx {
     let mut c = Ctx::new("nat", quick);
+    review74(&mut c);
     matrix(&mut c);
     same_nat(&mut c);
     hostile(&mut c);

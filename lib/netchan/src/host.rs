@@ -6,7 +6,8 @@
 //   host.register(link) / host.whoami(link)                  the rendezvous: LAN address and key,
 //                                                            the address the server sees
 //   host.poll() -> Option<HostEvent>                         every frame until None
-//   host.send(link, payload) / host.send_to_peer(id, payload) / host.core() + host.flush()
+//   host.send(link, payload) / host.send_to_peer(id, payload) / host.core() + host.flush() (flush
+//                                                            sends what went to the cores too)
 //   host.local_addr()
 //
 // A game that lets its players meet without a server of its own between them: both run a Host,
@@ -14,7 +15,8 @@
 // HostEvent::Introduced came, punching and the connection go by themselves (rendezvous.rs): the
 // host sees its guest as HostEvent::Server(ServerEvent::Connected), the guest gets
 // HostEvent::Peer and then its link's Connected.  Nothing blocks; the reading thread keeps at
-// most UDP_QUEUE datagrams and wakes the UI (plat::wake), as the client's does.
+// most UDP_QUEUE datagrams of up to a packet's size (each core keeps to its own limit) and wakes the
+// UI (plat::wake), as the client's does.
 
 use alloc::collections::VecDeque;
 use alloc::sync::Arc;
@@ -70,8 +72,9 @@ impl Host {
         let sock = Arc::new(UdpSocket::bind(addr)?);
         let inbox: Inbox = Arc::new(plat::sync::Mutex::new(VecDeque::new()));
         let stop = Arc::new(AtomicBool::new(false));
-        let payload = cfg.server.map_or(0, |s| s.max_payload).max(cfg.peer.max_payload).clamp(1, crate::packet::MAX_UDP_PAYLOAD);
-        let max = crate::packet::max_datagram(payload);
+        // (what any packet can be: a link connect() makes may take more than the configs here; a
+        // review of #74 found its replies dropped; each core keeps to its own limit)
+        let max = crate::packet::max_datagram(crate::packet::MAX_UDP_PAYLOAD);
         let (s, i, st) = (sock.clone(), inbox.clone(), stop.clone());
         if !crate::reap::spawn(128 * 1024, move || reader(s, i, st, max)) {
             return Err(Error::Net(plat::net::NetError::new(plat::net::NetErrorKind::Other, 0)));
@@ -90,8 +93,9 @@ impl Host {
         &mut self.core
     }
 
-    /// send what the protocol has queued
+    /// send what the protocol has queued, also what went to a link or the server through core()
     pub fn flush(&mut self) {
+        self.core.pump(now());
         while let Some((to, b)) = self.core.take_out() {
             let _ = self.sock.send_to(&b, &to);
         }
@@ -125,8 +129,6 @@ impl Host {
     pub fn send(&mut self, link: u32, payload: &[u8]) -> Result<u16, Error> {
         let t = now();
         let seq = self.core.link(link).ok_or(Error::NotConnected)?.send(payload, t)?;
-        // (a relayed link's packet goes out through its rendezvous on the next poll)
-        self.core.tick(t);
         self.flush();
         Ok(seq)
     }
@@ -135,7 +137,6 @@ impl Host {
     pub fn send_to_peer(&mut self, id: u32, payload: &[u8]) -> Result<u16, Error> {
         let t = now();
         let seq = self.core.server().ok_or(Error::NotConnected)?.send(id, payload, t)?;
-        self.core.tick(t);
         self.flush();
         Ok(seq)
     }

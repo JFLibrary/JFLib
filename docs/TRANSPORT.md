@@ -564,8 +564,12 @@ SDP und ohne fremde Server), kein STUN nach RFC 8489.
 
 - **Ein Socket für alles:** `Host` (ohne Ein- und Ausgabe `HostCore`) hat einen UDP-Socket mit einem `ServerCore` für
   Gegenüber, die kommen, und `ClientCore`s für Verbindungen, die gehen: zum Rendezvous und zu einem Peer. Weil es derselbe
-  Socket ist, gilt die Zuordnung des NAT, die das Rendezvous sieht, auch für den Peer. Ein Datagramm geht an die
-  Verbindung mit seiner Absenderadresse, ein PUNCH ans Stanzen, alles andere an den Server.
+  Socket ist, gilt die Zuordnung des NAT, die das Rendezvous sieht, auch für den Peer. Ein PUNCH geht ans Stanzen. Sonst
+  entscheiden Art und Token unter den Verbindungen der Absenderadresse, die nicht geendet haben: CHALLENGE, ACCEPT und
+  DENY an die neueste, ein Paket mit Token an die mit diesem Token; CONNECT, RESPONSE und fremde Token an den Server. So
+  verbindet eine neue Verbindung zur selben Adresse, und ein Peer, der von der Adresse einer ausgehenden Verbindung kommt,
+  erreicht den Server. `Host::flush` schickt auch, was über `core()` an eine Verbindung oder den Server ging
+  (`HostCore::pump`), und der Lese-Thread nimmt jedes Datagramm bis zur Größe eines Pakets.
 - **Kontrollnachrichten** laufen über die bestehende, versiegelte Verbindung zum Server, als zuverlässige Nachrichten mit
   dem neuen Flag 2 an jedem Stück. Sie sind geordnet, wiederholt und unter der Staukontrolle, die App sieht sie nicht.
   Eine Nachricht, deren Stücke beim Flag nicht übereinstimmen, bricht das Protokoll; eine unbekannte Art wird
@@ -592,7 +596,8 @@ SDP und ohne fremde Server), kein STUN nach RFC 8489.
   unter Schlüsseln, die der Server nicht hat. Der `ServerCore` des Gastgebers sieht den Gast unter `relay_addr(intro)`,
   einer Adresse aus 100::/64 (RFC 6666, nur zum Verwerfen): nie eine echte. RELAYED kostet 37 Bytes (Id, Kopf und Siegel
   der Verbindung zum Server); ein Host, der weiterleiten darf, begrenzt seine Nutzlast deshalb auf 1163 Bytes
-  (`RELAYABLE_PAYLOAD`).
+  (`RELAYABLE_PAYLOAD`). Der weitergeleitete Gast sendet höchstens den Raum aus dem INTRO, auch wenn der Server des
+  Gastgebers mehr nimmt. Ein Peer nimmt RELAYED einer Vorstellung nur vom Rendezvous an, das sie gemacht hat.
 - **Was ein NAT daraus macht** (RFC 4787, geprüft in `nettest --test nat`): Mit unabhängiger Zuordnung (Full Cone,
   Restricted, Port-Restricted) treffen sich die Peers immer direkt. Ein symmetrisches NAT trifft ein Full Cone oder
   Restricted über das beantwortete PUNCH, ein Port-Restricted oder ein zweites symmetrisches nur über den Server. Hinter
@@ -605,6 +610,13 @@ SDP und ohne fremde Server), kein STUN nach RFC 8489.
   `net.connect` nicht zu ([Antworten über UDP ohne `net.connect`](#antworten-über-udp-ohne-netconnect)); eine App mit
   PERMISSIONS, die Peers verbindet, braucht deshalb `net.connect` für sie (in der Regel `*:*`). Eine Regel „vom
   Rendezvous vorgestellte Adressen“ wäre Sache von `plat::policy` und ist nicht gebaut.
+- **Gefunden im Review (Copilot):** RELAYED einer Vorstellung kam auch über einen anderen Server an, der ihre Id kannte.
+  Ein Datagramm ging an die erste Verbindung seiner Adresse, auch an eine geendete, und das CONNECT eines Peers von der
+  Adresse einer ausgehenden Verbindung an diese. Hinter einem Rendezvous mit kleiner Nutzlast sandte der weitergeleitete
+  Gast größere Pakete, als es tragen konnte, und `send_relayed` verwarf sie. Der Lese-Thread von `Host` verwarf Antworten
+  auf eine Verbindung, deren `max_payload` größer war als die Configs des Hosts, und `flush` schickte nicht, was über
+  `core()` gesendet war. Der Test der gefälschten PUNCH schickte sie vor dem INTRO, wo jedes PUNCH ohne Prüfung der MAC
+  wegfällt. Jedes hat eine Prüfung in `nat` oder `udp`, die ohne die Behebung scheitert.
 
 ### Grenzen
 
@@ -648,8 +660,8 @@ braucht rund 70 Pakete je Sekunde je Client, 300 lassen Luft für Stöße.
 | reliable | 53 | der zuverlässige Teilkanal auf demselben simulierten Netz (seit U10, siehe unten) |
 | frag | 150 | unzuverlässige Nachrichten in Stücken auf demselben simulierten Netz (seit U28a, siehe unten) |
 | cc | 44 | die Staukontrolle an einem Engpass gegen ein TCP Reno (seit U28b, siehe unten) |
-| nat | 33 | NAT-Traversal in einem simulierten Internet mit NATs (seit U28c, siehe unten) |
-| udp | 28 | Kanal über UDP auf Loopback (IPv4, IPv6): 2000 Echos bis 1200 Bytes, alle geliefert, Grenzen der Nutzlast, 12 zuverlässige Nachrichten bis 100 KB hin und zurück, 40 unzuverlässige von 1201 Bytes bis 64 KiB in Stücken hin und zurück, zwei `Host`s, die sich über einen `Server` als Rendezvous treffen (direkt und weitergeleitet, je eine Nachricht hin und zurück und 20 000 Bytes zuverlässig), Trennen, Stopp des Servers (`BYE_SHUTDOWN`), Clients ohne `poll` laufen ab, `max_connections`, fremde Protokoll-Id, der statische Schlüssel (der richtige verbindet und hat ein Echo, ein anderer endet mit `ServerKey`), niemand da (`ConnectTimeout`), die Berechtigungen (192.0.2.1 und 0.0.0.0:45678 abgelehnt) |
+| nat | 37 | NAT-Traversal in einem simulierten Internet mit NATs (seit U28c, siehe unten) |
+| udp | 30 | Kanal über UDP auf Loopback (IPv4, IPv6): 2000 Echos bis 1200 Bytes, alle geliefert, Grenzen der Nutzlast, 12 zuverlässige Nachrichten bis 100 KB hin und zurück, 40 unzuverlässige von 1201 Bytes bis 64 KiB in Stücken hin und zurück, zwei `Host`s, die sich über einen `Server` als Rendezvous treffen (direkt und weitergeleitet, je eine Nachricht hin und zurück und 20 000 Bytes zuverlässig), ein `Host` mit kleinen Configs und einer Verbindung von 1400 Bytes (1000 Bytes kommen an, `core()` und `flush()` senden), Trennen, Stopp des Servers (`BYE_SHUTDOWN`), Clients ohne `poll` laufen ab, `max_connections`, fremde Protokoll-Id, der statische Schlüssel (der richtige verbindet und hat ein Echo, ein anderer endet mit `ServerKey`), niemand da (`ConnectTimeout`), die Berechtigungen (192.0.2.1 und 0.0.0.0:45678 abgelehnt) |
 | wschan | 25 | Kanal über WebSocket: 2000 Echos bis 8000 Bytes in Reihenfolge, 60 KB am Stück, 12 zuverlässige Nachrichten hin und zurück, Trennen; Nachrichten in Stücken an der Grenze der Warteschlangen (`NotConnected` vor `Connected`, `Size` statt `Backlog`, die größte passende hin und zurück); 12 UDP- und 12 WebSocket-Clients an einem Server mit je 200 Echos; falscher Pfad; Berechtigungen; der WebSocket-Typ von `netchan` gegen den Echo-Server von `netio` |
 | fuzz | 11 | 2,57 Mio. Fälle mit festem Seed (siehe unten) |
 
@@ -733,13 +745,16 @@ Adressen aus dem Internet nicht erreichbar. Geprüft:
 - Hinter einem NAT (Port-Restricted und symmetrisch ohne, Full Cone mit Hairpinning) treffen sich die Peers direkt über
   das LAN.
 - Feindlich:
-  - drei PUNCH mit falscher MAC: gezählt, der Gast folgt ihnen nicht;
+  - drei PUNCH mit falscher MAC, nachdem der Gast das INTRO hat: gezählt, der Gast folgt ihnen nicht;
   - jemand in der Mitte wiederholt das erste PUNCH des Gastgebers von seiner Adresse und beantwortet den Handschlag mit
     eigenem Schlüssel: der gepinnte Schlüssel lehnt ihn ab (`ServerKey`), der Gast geht über den Server und trifft den
     Gastgeber dort;
   - RELAYED zu einer fremden Vorstellung: nicht weitergeleitet;
   - Vorstellungen mit einem getrennten Client oder mit sich selbst;
-  - eine Flut über den Server gegen 4000 B/s: was durchkommt, bleibt in der Rate, der Rest wird verworfen.
+  - eine Flut über den Server gegen 4000 B/s: was durchkommt, bleibt in der Rate, der Rest wird verworfen;
+  - RELAYED einer Vorstellung über einen zweiten Server mit demselben Geheimnis (dieselbe Id): verworfen.
+- Eine Verbindung, die endet, und eine neue zur selben Adresse; zwei Hosts mit einer Verbindung in jede Richtung zwischen
+  denselben Sockets, Nachrichten auf beiden; ein Rendezvous mit 600 Bytes Nutzlast (der Gast sendet in Stücken von 563).
 
 Dazu in `udp` zwei echte `Host`s auf Loopback an einem `Server`, direkt und weitergeleitet (`punch_ms` 0). Ein echtes NAT
 lässt sich auf Loopback ohne Root-Rechte nicht dazwischen setzen; die Arten der NATs prüft die Simulation. Das Fuzzing

@@ -1160,6 +1160,8 @@ pub struct ClientCore {
     phase: Phase,
     out: VecDeque<Vec<u8>>,
     events: VecDeque<ClientEvent>,
+    // the largest payload this side sends, whatever the server takes (cap_send)
+    send_cap: usize,
 }
 
 impl ClientCore {
@@ -1179,7 +1181,24 @@ impl ClientCore {
             let e = crypto::hmac::hmac_sha256(&random, b"netchan v2 ephemeral");
             (e, x25519::public_key(&e))
         };
-        ClientCore { cfg, nonce, eph, eph_pub, stream, phase: Phase::Idle, out: VecDeque::new(), events: VecDeque::new() }
+        ClientCore { cfg, nonce, eph, eph_pub, stream, phase: Phase::Idle, out: VecDeque::new(), events: VecDeque::new(), send_cap: usize::MAX }
+    }
+
+    // (rendezvous.rs) send at most `max` bytes of payload a packet, also when the server takes more:
+    // a guest relayed through the rendezvous keeps to the intro's room
+    pub(crate) fn cap_send(&mut self, max: usize) {
+        self.send_cap = max.max(1);
+        if let Phase::Connected { max_send, .. } = &mut self.phase {
+            *max_send = (*max_send).min(self.send_cap);
+        }
+    }
+
+    // (rendezvous.rs) the token of the connection's packets (None before Connected)
+    pub(crate) fn token(&self) -> Option<u32> {
+        match &self.phase {
+            Phase::Connected { conn, .. } => Some(conn.token()),
+            _ => None,
+        }
     }
 
     fn response(&self, time: u32, mac: [u8; 16]) -> Vec<u8> {
@@ -1263,7 +1282,7 @@ impl ClientCore {
                 let cap = if self.stream { usize::MAX } else { MAX_UDP_PAYLOAD };
                 let limits = reliable::Limits { max_message: self.cfg.max_message, max_queued: self.cfg.max_reliable_queued, bytes_per_s: self.cfg.reliable_bytes_per_s };
                 let mut conn = Conn::new(token, self.stream, set, now).with_reliable(limits).with_fragments(self.cfg.max_unreliable);
-                let max_send = (max_payload as usize).clamp(1, cap);
+                let max_send = (max_payload as usize).clamp(1, cap).min(self.send_cap);
                 if self.cfg.congestion {
                     conn = conn.with_congestion(DATA_HEADER + max_send + TAG);
                 }

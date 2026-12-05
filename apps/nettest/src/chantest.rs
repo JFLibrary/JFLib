@@ -208,6 +208,66 @@ fn frag_echo(c: &mut Ctx, name: &str, server: &mut Server, cl: &mut Client) {
     c.check(st.fragmented >= 40 && st.reassembled as usize == back.len(), || format!("{}: {} sent in pieces, {} put together", name, st.fragmented, st.reassembled));
 }
 
+/// review of #74: a Host's reading thread takes what any of its links may get (a link of 1400 on a
+/// Host whose configs say 100: its replies were dropped), and flush() sends what went to a link
+/// through core() (it waited for the next poll)
+fn host_limits(c: &mut Ctx) {
+    use netchan::{Host, HostConfig, HostEvent};
+    let mut server = Server::new(ServerConfig { max_payload: 1400, ..scfg() });
+    let Ok(sa) = server.bind_udp(&lo4()) else {
+        c.check(false, || String::from("host limits: bind_udp"));
+        return;
+    };
+    let hcfg = HostConfig { server: None, peer: ClientConfig { max_payload: 100, ..ccfg() }, punch_ms: 3000, relay: false };
+    let Ok(mut h) = Host::bind(&lo4(), hcfg) else {
+        c.check(false, || String::from("host limits: Host::bind"));
+        return;
+    };
+    let l = h.connect(sa, ClientConfig { max_payload: 1400, ..ccfg() });
+    let mut ev: Vec<HostEvent> = Vec::new();
+    let mut sid = None;
+    let end = plat::time_us() + 3_000_000;
+    while plat::time_us() < end && !(sid.is_some() && ev.iter().any(|e| matches!(e, HostEvent::Link { link, event: ClientEvent::Connected } if *link == l))) {
+        while let Some(e) = server.poll() {
+            if let ServerEvent::Connected { id, .. } = e {
+                sid = Some(id);
+            }
+        }
+        while let Some(e) = h.poll() {
+            ev.push(e);
+        }
+        plat::sleep_ms(1);
+    }
+    let Some(sid) = sid else {
+        c.check(false, || String::from("host limits: not connected"));
+        return;
+    };
+    let sent = server.send(sid, &[7u8; 1000]);
+    let big = |ev: &[HostEvent]| ev.iter().any(|e| matches!(e, HostEvent::Link { link, event: ClientEvent::Message { data, .. } } if *link == l && data.len() == 1000));
+    let end = plat::time_us() + 2_000_000;
+    while plat::time_us() < end && !big(&ev) {
+        while server.poll().is_some() {}
+        while let Some(e) = h.poll() {
+            ev.push(e);
+        }
+        plat::sleep_ms(1);
+    }
+    c.check(sent.is_ok() && big(&ev), || format!("host limits: 1000 bytes to a link of 1400 on a Host of 100: sent {:?}, arrived {}", sent, big(&ev)));
+    // through core() and flush(), the host not polled after it
+    let t = plat::time_us();
+    let s = h.core().link(l).map(|k| k.send(b"through core", t));
+    h.flush();
+    let mut came = false;
+    let end = plat::time_us() + 1_000_000;
+    while plat::time_us() < end && !came {
+        while let Some(e) = server.poll() {
+            came |= matches!(&e, ServerEvent::Message { data, .. } if data == b"through core");
+        }
+        plat::sleep_ms(1);
+    }
+    c.check(s.as_ref().is_some_and(|s| s.is_ok()) && came, || format!("host limits: a send through core() and flush(): {:?}, the server got it {}", s, came));
+}
+
 /// two Hosts on loopback meet through a Server as rendezvous: directly, or relayed (punch_ms 0: no
 /// punch is waited for); a message each way and a reliable one
 fn host_meet(c: &mut Ctx, relayed: bool) {
@@ -312,6 +372,7 @@ pub fn run_udp(quick: bool) -> Ctx {
         frag_echo(&mut c, "udp", &mut server, &mut cl);
         host_meet(&mut c, false);
         host_meet(&mut c, true);
+        host_limits(&mut c);
         cl.disconnect();
         let mut none: [Client; 0] = [];
         let ev = pump(&mut server, &mut none, &mut [], 1000, |_| false);

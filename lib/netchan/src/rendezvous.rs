@@ -9,7 +9,8 @@
 //                                    a rendezvous, to a peer)
 //     .connect(addr, cfg, now) -> link   .register(via, locals, now)   .whoami(via, now)
 //     .datagram(from, bytes, now)   .tick(now)   .take_out() -> (addr, bytes)   .poll_event()
-//     .link(id) / .server()          the cores, to send and read
+//     .link(id) / .server()          the cores, to send and read; .pump(now) moves what they queued
+//                                    to take_out
 //
 // The way (as ICE without its SDP, through netchan's own server):
 // 1. Both peers have a connection to the same netchan server over UDP, from the socket they will
@@ -31,7 +32,9 @@
 //    connects through the server, once.  Its packets go in RELAYED
 //    packets on its own connection to the server (sealed with those keys), the server checks that
 //    the intro is the sender's and forwards them on the other's connection, under relay_bytes_per_s
-//    per intro and the clients' rate limits.  Inside is the peers' own connection, sealed end to end
+//    per intro and the clients' rate limits.  A peer takes RELAYED packets of an intro only from the
+//    rendezvous that made it, and the guest sends within the intro's room, whatever the host's
+//    server takes.  Inside is the peers' own connection, sealed end to end
 //    under keys the server does not have; the host's ServerCore sees the guest at relay_addr(intro)
 //    (an address of 100::/64, the discard prefix: never a real one).
 //
@@ -42,13 +45,19 @@
 // intro's key; a replayed one can only lead the guest to the wrong address, where the pinned key
 // fails (Reason::ServerKey).  The host's socket sends punches to addresses that never wrote to it:
 // with a PERMISSIONS file that needs net.connect for them (plat::policy; docs/TRANSPORT.md).
+//
+// One socket, many connections: a datagram goes to a link that has not ended, by its kind and token
+// (CHALLENGE, ACCEPT and DENY to the newest link of the address, a packet with a token to the link
+// with that token); CONNECT, RESPONSE and tokens of no link go to the host's server.  So a link made
+// again to the same address works, and a peer that connects from the address of a link out reaches
+// the server.
 
 use alloc::collections::{BTreeMap, VecDeque};
 use alloc::vec::Vec;
 
 use plat::net::{IpAddr, SocketAddr};
 
-use crate::endpoint::{ClientConfig, ClientCore, ClientEvent, Out, Route, ServerConfig, ServerCore, ServerEvent};
+use crate::endpoint::{ClientConfig, ClientCore, ClientEvent, Out, Route, ServerConfig, ServerCore, ServerEvent, State};
 use crate::packet::{self, Packet, DATA_HEADER, PUNCH_ANSWER, PUNCH_HOST, TAG};
 use crate::seal::Generator;
 
@@ -432,13 +441,17 @@ impl HostCore {
 
     /// a link to `addr` (a rendezvous, or any netchan server) -> its id; the handshake starts now
     pub fn connect(&mut self, addr: SocketAddr, cfg: ClientConfig, now: u64) -> u32 {
-        self.add_link(Target::Udp(addr), cfg, now)
+        self.add_link(Target::Udp(addr), cfg, None, now)
     }
 
-    fn add_link(&mut self, to: Target, cfg: ClientConfig, now: u64) -> u32 {
+    // `cap`: the largest payload the link sends
+    fn add_link(&mut self, to: Target, cfg: ClientConfig, cap: Option<usize>, now: u64) -> u32 {
         let id = self.next_link;
         self.next_link = self.next_link.wrapping_add(1).max(1);
         let mut core = ClientCore::new(cfg, self.seeds.next_secret(), false);
+        if let Some(c) = cap {
+            core.cap_send(c);
+        }
         core.start(now);
         self.links.insert(id, Link { core, to, connected: false });
         self.pump_link(id, now);
@@ -464,10 +477,29 @@ impl HostCore {
 
     /// a datagram that came to the socket
     pub fn datagram(&mut self, from: SocketAddr, data: &[u8], now: u64) {
-        if let Some(Packet::Punch { intro, flags, mac }) = packet::parse(data) {
+        let p = packet::parse(data);
+        if let Some(Packet::Punch { intro, flags, mac }) = p {
             return self.on_punch(from, intro, flags, mac, now);
         }
-        if let Some(id) = self.links.iter().find(|(_, l)| l.to == Target::Udp(from)).map(|(id, _)| *id) {
+        // a link of this address that has not ended (the newest first); what a server takes
+        // (CONNECT, RESPONSE) goes to the host's server, a packet with a token to the link with that
+        // token, else to the server (a review of #74: the first link of the address took all, also
+        // an ended one, and a peer's CONNECT from the address of a link out)
+        let live: Vec<u32> = self.links.iter().rev().filter(|(_, l)| l.to == Target::Udp(from) && !matches!(l.core.state(), State::Disconnected(_))).map(|(id, _)| *id).collect();
+        let token = match p {
+            Some(Packet::Data { token, .. } | Packet::Reliable { token, .. } | Packet::Fragment { token, .. } | Packet::Relayed { token, .. } | Packet::Disconnect { token, .. }) => Some(token),
+            _ => None,
+        };
+        let link = match p {
+            Some(Packet::Connect { .. } | Packet::Response { .. }) => None,
+            Some(Packet::Challenge { .. } | Packet::Accept { .. } | Packet::Deny { .. }) => live.first().copied(),
+            _ => match token {
+                Some(t) => live.iter().copied().find(|id| self.links.get(id).is_some_and(|l| l.core.token() == Some(t))),
+                None => live.first().copied(),
+            }
+            .or_else(|| if self.server.is_none() { live.first().copied() } else { None }),
+        };
+        if let Some(id) = link {
             if let Some(l) = self.links.get_mut(&id) {
                 l.core.packet(data, now);
             }
@@ -476,6 +508,16 @@ impl HostCore {
             s.datagram(from, data, now);
             self.pump_server(now);
         }
+    }
+
+    /// move what the links and the server queued (sends through link() and server()) to take_out,
+    /// without ticking them
+    pub fn pump(&mut self, now: u64) {
+        let ids: Vec<u32> = self.links.keys().copied().collect();
+        for id in ids {
+            self.pump_link(id, now);
+        }
+        self.pump_server(now);
     }
 
     /// keep-alives, timeouts, resends, punches, the fall back to relaying
@@ -587,14 +629,16 @@ impl HostCore {
         let mut cfg = self.cfg.peer;
         cfg.server_key = p.peer_key.or(cfg.server_key);
         cfg.max_payload = cfg.max_payload.min(p.room.max(1));
-        let to = match addr {
-            Some(a) => Target::Udp(a),
+        let (to, cap) = match addr {
+            Some(a) => (Target::Udp(a), None),
             None => {
                 p.relayed = true;
-                Target::Relay { via: p.via, intro }
+                // (what it sends, too: the host's server may take more than the rendezvous carries;
+                // a review of #74 found the guest's larger packets dropped by send_relayed)
+                (Target::Relay { via: p.via, intro }, Some(p.room.max(1)))
             }
         };
-        let link = self.add_link(to, cfg, now);
+        let link = self.add_link(to, cfg, cap, now);
         if let Some(p) = self.punches.get_mut(&intro) {
             p.link = Some(link);
         }
@@ -625,9 +669,11 @@ impl HostCore {
         self.punch_step(i.id, now);
     }
 
-    // a packet of the peer that came through the rendezvous
-    fn relayed_in(&mut self, intro: u64, data: &[u8], now: u64) {
-        let Some(p) = self.punches.get(&intro) else {
+    // a packet of the peer that came through the rendezvous on link `via`: only the intro's own
+    // rendezvous may bring it (a review of #74: another server that knew the intro could put packets
+    // into it)
+    fn relayed_in(&mut self, via: u32, intro: u64, data: &[u8], now: u64) {
+        let Some(p) = self.punches.get(&intro).filter(|p| p.via == via) else {
             self.stats.relay_dropped += 1;
             return;
         };
@@ -687,7 +733,7 @@ impl HostCore {
         for e in evs {
             match e {
                 ClientEvent::Introduced(i) => self.on_intro(id, i, now),
-                ClientEvent::Relayed { intro, data } => self.relayed_in(intro, &data, now),
+                ClientEvent::Relayed { intro, data } => self.relayed_in(id, intro, &data, now),
                 event => {
                     let ended = matches!(event, ClientEvent::Disconnected(_));
                     if matches!(event, ClientEvent::Connected) {
