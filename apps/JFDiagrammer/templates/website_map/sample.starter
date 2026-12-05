@@ -39,7 +39,7 @@ dl:      Stencil = "web_concept"; Master = "Site page"
         Text.de = "Downloads"; Text.en = "Downloads"; Text.es = "Descargas"
         Text.it = "Download"; Text.fr = "Téléchargements"
 catalog: Stencil = "web_sitemap"; Master = "Database"
-         PinX = 48.5 mm; PinY = 80 mm; PinX.us = 1.7963 in; PinY.us = 3.2381 in
+         PinX = 47.3 mm; PinY = 80 mm; PinX.us = 1.7519 in; PinY.us = 3.2381 in
         Text.de = "Katalog"; Text.en = "Catalogue"; Text.es = "Catálogo"
         Text.it = "Catalogo"; Text.fr = "Catalogue"
 customers: Stencil = "web_sitemap"; Master = "Database"

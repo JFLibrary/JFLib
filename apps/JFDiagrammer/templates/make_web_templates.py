@@ -259,7 +259,8 @@ def map_shapes():
     for key, x, text in (("faq", 98, T("FAQ", "FAQ", "Preguntas", "FAQ", "FAQ")), ("dl", 132, T("Downloads", "Downloads", "Descargas", "Download",
                                                                                                "Téléchargements"))):
         s += shape(key, C, "Site page", mm_in(x, 80), text)
-    s += shape("catalog", S, "Database", mm_in(48.5, 80), T("Katalog", "Catalogue", "Catálogo", "Catalogo", "Catalogue"))
+    # under the page group's bottom point (6 px left of its middle: the pages behind it stand out to the right)
+    s += shape("catalog", S, "Database", mm_in(47.3, 80), T("Katalog", "Catalogue", "Catálogo", "Catalogo", "Catalogue"))
     s += shape("customers", S, "Database", mm_in(248, 80), T("Kunden", "Customers", "Clientes", "Clienti", "Clients"))
     for key, a, b in (("l1", "home", "prod"), ("l2", "home", "svc"), ("l3", "home", "about"), ("l4", "home", "contact"), ("l5", "svc", "faq"),
                       ("l6", "svc", "dl")):
