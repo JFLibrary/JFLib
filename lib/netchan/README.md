@@ -174,8 +174,9 @@ static key pinned. Without a punch within three seconds, or if that connection f
 connects through the rendezvous: its packets are forwarded inside its own sealed connection to the
 server, and the peers' connection inside is sealed end to end. Simulated against every kind of NAT
 (RFC 4787), the pairs meet directly unless one is symmetric and the other port-restricted or
-symmetric; those are relayed. A host that sends punches needs `net.connect` for its peers when the
-app has a `PERMISSIONS` file.
+symmetric; those are relayed. Without `register` (the host's key) the guest connects only through
+the rendezvous: it could not pin the host on a direct link. A host that sends punches needs
+`net.connect` for its peers when the app has a `PERMISSIONS` file.
 
 ## Security over UDP
 

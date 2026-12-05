@@ -231,10 +231,14 @@ struct Pair {
     host: u32,
     guest: u32,
     bucket: Bucket,
+    // when it last forwarded a packet (0: never)
+    last: u64,
 }
 
-/// the intros one client may be in at once (the oldest goes)
+/// the intros one client may be in at once (the oldest idle one goes)
 const INTROS_PER_PEER: usize = 8;
+/// an intro that forwarded nothing for this long is idle: it may go for a new one (µs)
+pub const RELAY_IDLE_US: u64 = 5_000_000;
 
 /// the server's static X25519 key; zeroed when dropped
 struct StaticKey {
@@ -469,8 +473,11 @@ impl ServerCore {
     /// `guest` to make it (rendezvous.rs) -> the intro's id.  Both get an INTRO with the other's
     /// address as this server sees it, its LAN addresses (REGISTER), a fresh punch key and the payload
     /// a relayed connection has room for; the guest also the host's static public key.  RELAYED
-    /// packets of the intro are forwarded between them from now on (relay_bytes_per_s).
-    /// NotConnected: no such client; Unsupported: one is a WebSocket (it cannot punch)
+    /// packets of the intro are forwarded between them from now on (relay_bytes_per_s).  A client
+    /// is in at most 8 intros: a new one makes room by its oldest idle one (nothing forwarded for
+    /// RELAY_IDLE_US).  NotConnected: no such client; Unsupported: one is a WebSocket (it cannot
+    /// punch); Backlog: one of them is in 8 intros that all relay, or its reliable queue cannot take
+    /// the INTRO (nothing was sent to either)
     pub fn introduce(&mut self, host: u32, guest: u32, now: u64) -> Result<u64, Error> {
         let (Some(h), Some(g)) = (self.peers.get(&host), self.peers.get(&guest)) else { return Err(Error::NotConnected) };
         let (Some(ha), Some(ga)) = (h.addr.filter(|_| matches!(h.route, Route::Udp(_))), g.addr.filter(|_| matches!(g.route, Route::Udp(_)))) else {
@@ -481,6 +488,15 @@ impl ServerCore {
         }
         let room = h.send_room.min(g.send_room).min(self.cfg.max_payload).saturating_sub(RELAY_OVERHEAD).min(u16::MAX as usize) as u16;
         let (h_locals, g_locals, h_key) = (h.locals.clone(), g.locals.clone(), h.host_key);
+        // (a review of #74: an intro that relays a game is not pushed out by a new one; and both INTROs
+        // fit their queues before either goes, so no side gets one the other lacks)
+        let idle = |p: &Pair| p.last == 0 || now.saturating_sub(p.last) >= RELAY_IDLE_US;
+        for peer in [host, guest] {
+            let mine = |p: &&Pair| p.host == peer || p.guest == peer;
+            if self.pairs.values().filter(mine).count() >= INTROS_PER_PEER && !self.pairs.values().filter(mine).any(idle) {
+                return Err(Error::Backlog);
+            }
+        }
         // an id nobody can guess, from the cookies' key and a count
         self.intro_count += 1;
         let mut d = [0u8; 12];
@@ -489,25 +505,28 @@ impl ServerCore {
         let hm = crypto::hmac::hmac_sha256(&self.mac_key, &d);
         let id = u64::from_le_bytes([hm[0], hm[1], hm[2], hm[3], hm[4], hm[5], hm[6], hm[7]]);
         let mut key = self.keygen.next_secret();
-        let to_host = Intro { id, host: true, key, room, peer_key: None, public: ga, locals: g_locals };
-        let to_guest = Intro { id, host: false, key, room, peer_key: h_key, public: ha, locals: h_locals };
+        let to_host = Control::Intro(Intro { id, host: true, key, room, peer_key: None, public: ga, locals: g_locals }).encode();
+        let to_guest = Control::Intro(Intro { id, host: false, key, room, peer_key: h_key, public: ha, locals: h_locals }).encode();
         crypto::zeroize(&mut key);
-        for (peer, intro) in [(host, to_host), (guest, to_guest)] {
+        if [(host, &to_host), (guest, &to_guest)].iter().any(|(peer, m)| !self.peers.get(peer).is_some_and(|p| p.conn.reliable_fits(m.len()))) {
+            return Err(Error::Backlog);
+        }
+        for (peer, msg) in [(host, to_host), (guest, to_guest)] {
             if let Some(p) = self.peers.get_mut(&peer) {
                 let chunk = p.room.saturating_sub(CHUNK_HEAD);
-                p.conn.send_control(&Control::Intro(intro).encode(), chunk)?;
+                p.conn.send_control(&msg, chunk)?;
             }
             self.flush(peer, now);
         }
-        // a client in too many intros: the oldest of its goes
+        // a client in too many intros: its oldest idle one goes
         for peer in [host, guest] {
             while self.pairs.values().filter(|p| p.host == peer || p.guest == peer).count() >= INTROS_PER_PEER {
-                let Some(old) = self.intro_order.iter().copied().find(|i| self.pairs.get(i).is_some_and(|p| p.host == peer || p.guest == peer)) else { break };
+                let Some(old) = self.intro_order.iter().copied().find(|i| self.pairs.get(i).is_some_and(|p| (p.host == peer || p.guest == peer) && idle(p))) else { break };
                 self.pairs.remove(&old);
                 self.intro_order.retain(|&i| i != old);
             }
         }
-        self.pairs.insert(id, Pair { host, guest, bucket: Bucket::new(self.cfg.relay_bytes_per_s, now) });
+        self.pairs.insert(id, Pair { host, guest, bucket: Bucket::new(self.cfg.relay_bytes_per_s, now), last: 0 });
         self.intro_order.push_back(id);
         self.stats.intros += 1;
         Ok(id)
@@ -520,7 +539,11 @@ impl ServerCore {
             let intro = u64::from_le_bytes(payload.get(..8)?.try_into().ok()?);
             let pair = self.pairs.get_mut(&intro)?;
             let to = if pair.host == from { pair.guest } else if pair.guest == from { pair.host } else { return None };
-            (self.cfg.relay_bytes_per_s > 0 && pair.bucket.take(payload.len() as u64, now)).then_some(to)
+            let ok = self.cfg.relay_bytes_per_s > 0 && pair.bucket.take(payload.len() as u64, now);
+            if ok {
+                pair.last = now;
+            }
+            ok.then_some(to)
         })();
         let Some(to) = fwd else {
             self.stats.relay_dropped += 1;
@@ -547,6 +570,9 @@ impl ServerCore {
     fn remove(&mut self, id: u32, bye: Option<u8>, reason: Reason) {
         let Some(mut p) = self.peers.remove(&id) else { return };
         self.pairs.retain(|_, q| q.host != id && q.guest != id);
+        // (a review of #74: the ids of its intros stayed here, and the list grew for good)
+        let pairs = &self.pairs;
+        self.intro_order.retain(|i| pairs.contains_key(i));
         let mut b = Vec::new();
         if let Some(r) = bye {
             p.conn.write_disconnect(r, &mut b);
@@ -965,6 +991,11 @@ impl ServerCore {
         self.peers.keys().copied().collect()
     }
 
+    /// the intros this server keeps (each forwards RELAYED between its two clients)
+    pub fn intros(&self) -> usize {
+        self.intro_order.len()
+    }
+
     /// a connection's counts and round-trip time
     pub fn stats(&self, id: u32) -> Option<Stats> {
         self.peers.get(&id).map(|p| p.conn.stats())
@@ -1018,9 +1049,11 @@ fn sealed_len(len: usize, room: usize) -> usize {
         None => len.saturating_add(DATA_HEADER + TAG),
     }
 }
-/// an address's prefix: IPv4 /24, IPv6 /48 (what one site has)
+/// an address's prefix: IPv4 /24, IPv6 /48 (what one site has); a relayed guest's address
+/// (rendezvous::relay_addr, 100::/64) is a prefix of its own, not one shared by every relayed guest
 fn prefix(ip: &IpAddr) -> [u8; 8] {
     match ip {
+        IpAddr::V6(a) if a[0] == 1 && a[1..8].iter().all(|&x| x == 0) => [7, a[9], a[10], a[11], a[12], a[13], a[14], a[15]],
         IpAddr::V4(a) => [4, a[0], a[1], a[2], 0, 0, 0, 0],
         IpAddr::V6(a) => [6, a[0], a[1], a[2], a[3], a[4], a[5], 0],
     }

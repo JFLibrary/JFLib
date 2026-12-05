@@ -266,6 +266,17 @@ fn host_limits(c: &mut Ctx) {
         plat::sleep_ms(1);
     }
     c.check(s.as_ref().is_some_and(|s| s.is_ok()) && came, || format!("host limits: a send through core() and flush(): {:?}, the server got it {}", s, came));
+    // bound to 0.0.0.0: the LAN addresses are the interfaces' (up, not loopback, IPv4), at the port
+    let any = SocketAddr::new(IpAddr::V4([0, 0, 0, 0]), 0);
+    if let Ok(h0) = Host::bind(&any, hcfg) {
+        let port = h0.local_addr().map_or(0, |a| a.port);
+        let lan = h0.lan_addrs();
+        let has_v4 = plat::net::interfaces().iter().any(|i| i.up && !i.loopback && i.ipv4().is_some_and(|a| a != [0; 4]));
+        let fine = lan.iter().all(|a| a.port == port && matches!(a.ip, IpAddr::V4(b) if b != [0; 4] && b[0] != 127));
+        c.check(fine && (lan.is_empty() != has_v4) && lan.len() <= 4, || format!("host limits: the LAN addresses of a socket on 0.0.0.0: {:?} (an interface with IPv4: {})", lan, has_v4));
+    } else {
+        c.check(false, || String::from("host limits: bind 0.0.0.0"));
+    }
 }
 
 /// two Hosts on loopback meet through a Server as rendezvous: directly, or relayed (punch_ms 0: no

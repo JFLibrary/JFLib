@@ -43,8 +43,10 @@
 // restricted one through the answered punch; symmetric against port-restricted or symmetric is
 // relayed.  Behind the same NAT the LAN addresses meet.  A punch proves that its sender has the
 // intro's key; a replayed one can only lead the guest to the wrong address, where the pinned key
-// fails (Reason::ServerKey).  The host's socket sends punches to addresses that never wrote to it:
-// with a PERMISSIONS file that needs net.connect for them (plat::policy; docs/TRANSPORT.md).
+// fails (Reason::ServerKey).  A guest without the host's key (it did not REGISTER) therefore never
+// connects directly, only through the rendezvous.  The host's socket sends punches to addresses
+// that never wrote to it: with a PERMISSIONS file that needs net.connect for them (plat::policy;
+// docs/TRANSPORT.md).
 //
 // One socket, many connections: a datagram goes to a link that has not ended, by its kind and token
 // (CHALLENGE, ACCEPT and DENY to the newest link of the address, a packet with a token to the link
@@ -57,7 +59,7 @@ use alloc::vec::Vec;
 
 use plat::net::{IpAddr, SocketAddr};
 
-use crate::endpoint::{ClientConfig, ClientCore, ClientEvent, Out, Route, ServerConfig, ServerCore, ServerEvent, State};
+use crate::endpoint::{ClientConfig, ClientCore, ClientEvent, Out, Route, ServerConfig, ServerCore, ServerEvent, State, RELAY_IDLE_US};
 use crate::packet::{self, Packet, DATA_HEADER, PUNCH_ANSWER, PUNCH_HOST, TAG};
 use crate::seal::Generator;
 
@@ -289,7 +291,9 @@ pub struct HostConfig {
     /// take connections on the socket (peers the rendezvous introduces, and any client): the
     /// server's settings; None: links that go out only
     pub server: Option<ServerConfig>,
-    /// the links to peers (protocol, limits; server_key comes from the intro)
+    /// the links to peers (protocol, limits); its server_key is not used: a peer's pinned key is
+    /// the one in the intro (the host's REGISTER), and a guest without one connects only through
+    /// the rendezvous
     pub peer: ClientConfig,
     /// how long the guest punches before it connects through the rendezvous (ms)
     pub punch_ms: u32,
@@ -362,6 +366,8 @@ struct Punch {
     link: Option<u32>,
     done: bool,
     relayed: bool,
+    // when a packet of the intro last went through the rendezvous (0: never)
+    last_relay: u64,
 }
 
 /// one UDP socket's protocol (see the top of this file)
@@ -477,6 +483,11 @@ impl HostCore {
 
     /// a datagram that came to the socket
     pub fn datagram(&mut self, from: SocketAddr, data: &[u8], now: u64) {
+        // (100::/64 is the relayed guests' inside the host: one from the network is forged)
+        if relay_intro(&from).is_some() {
+            self.stats.relay_dropped += 1;
+            return;
+        }
         let p = packet::parse(data);
         if let Some(Packet::Punch { intro, flags, mac }) = p {
             return self.on_punch(from, intro, flags, mac, now);
@@ -627,7 +638,8 @@ impl HostCore {
         let Some(p) = self.punches.get_mut(&intro) else { return };
         p.done = true;
         let mut cfg = self.cfg.peer;
-        cfg.server_key = p.peer_key.or(cfg.server_key);
+        // (only the intro's key: HostConfig::peer may be the rendezvous's config with its key)
+        cfg.server_key = p.peer_key;
         cfg.max_payload = cfg.max_payload.min(p.room.max(1));
         let (to, cap) = match addr {
             Some(a) => (Target::Udp(a), None),
@@ -649,34 +661,54 @@ impl HostCore {
         if self.punches.contains_key(&i.id) {
             return;
         }
+        // room: the oldest intro that relays nothing goes; when all MAX_INTROS relay, the new one is
+        // not taken (a review of #74: a relayed guest's entry went after 64 later intros)
+        while self.order.len() >= MAX_INTROS {
+            let idle = self.order.iter().position(|o| self.punches.get(o).is_none_or(|p| p.last_relay == 0 || now.saturating_sub(p.last_relay) >= RELAY_IDLE_US));
+            let Some(k) = idle else {
+                self.stats.relay_dropped += 1;
+                return;
+            };
+            if let Some(old) = self.order.remove(k) {
+                self.punches.remove(&old);
+            }
+        }
         let mut cands: Vec<SocketAddr> = Vec::new();
         for a in i.locals.iter().chain(core::iter::once(&i.public)) {
             if !cands.contains(a) {
                 cands.push(*a);
             }
         }
+        // a guest without the host's key (it did not REGISTER) connects only through the rendezvous:
+        // a direct link could not pin the host, and a replayed punch would lead it to anyone
+        let (guest_unpinned, id, host) = (!i.host && i.peer_key.is_none(), i.id, i.host);
         self.punches.insert(
             i.id,
-            Punch { via, host: i.host, key: i.key, room: i.room as usize, peer_key: i.peer_key, cands, started: now, last: 0, last_answer: 0, seen: Vec::new(), link: None, done: false, relayed: false },
+            Punch { via, host: i.host, key: i.key, room: i.room as usize, peer_key: i.peer_key, cands, started: now, last: 0, last_answer: 0, seen: Vec::new(), link: None, done: false, relayed: false, last_relay: 0 },
         );
-        self.order.push_back(i.id);
-        while self.order.len() > MAX_INTROS {
-            if let Some(old) = self.order.pop_front() {
-                self.punches.remove(&old);
+        self.order.push_back(id);
+        self.events.push_back(HostEvent::Introduced { via, intro: id, host });
+        if guest_unpinned {
+            if self.cfg.relay {
+                self.start_guest(id, None, now);
+            } else if let Some(p) = self.punches.get_mut(&id) {
+                p.done = true;
             }
+            return;
         }
-        self.events.push_back(HostEvent::Introduced { via, intro: i.id, host: i.host });
-        self.punch_step(i.id, now);
+        self.punch_step(id, now);
     }
 
     // a packet of the peer that came through the rendezvous on link `via`: only the intro's own
     // rendezvous may bring it (a review of #74: another server that knew the intro could put packets
     // into it)
     fn relayed_in(&mut self, via: u32, intro: u64, data: &[u8], now: u64) {
-        let Some(p) = self.punches.get(&intro).filter(|p| p.via == via) else {
+        let Some(p) = self.punches.get_mut(&intro).filter(|p| p.via == via) else {
             self.stats.relay_dropped += 1;
             return;
         };
+        p.last_relay = now;
+        let p = &*p;
         self.stats.relayed_in += 1;
         if p.host {
             if let Some(s) = self.server.as_mut() {
@@ -695,6 +727,9 @@ impl HostCore {
 
     // a packet for the intro's peer through the rendezvous on link `via`
     fn relay_out(&mut self, via: u32, intro: u64, data: &[u8], now: u64) {
+        if let Some(p) = self.punches.get_mut(&intro) {
+            p.last_relay = now;
+        }
         let Some(l) = self.links.get_mut(&via) else {
             self.stats.relay_dropped += 1;
             return;

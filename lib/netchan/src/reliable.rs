@@ -121,6 +121,11 @@ impl Sender {
         self.push_as(msg, chunk_max, false)
     }
 
+    /// whether a message of `len` bytes would be queued now (not Size, not Backlog)
+    pub fn fits(&self, len: usize) -> bool {
+        len > 0 && len <= self.limits.max_message && self.queued.saturating_add(len) <= self.limits.max_queued
+    }
+
     /// queue a control message of the channel itself (the receiver's netchan takes it, not its app)
     pub fn push_control(&mut self, msg: &[u8], chunk_max: usize) -> Result<(), Error> {
         self.push_as(msg, chunk_max, true)

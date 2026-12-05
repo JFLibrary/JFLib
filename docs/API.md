@@ -82575,6 +82575,8 @@ MAX_UNRELIABLE: usize = 64 * 1024
 - **`fn send_control(&mut self, msg: &[u8], chunk_max: usize) -> Result<(), Error>`**
   queue a control message of netchan itself on the reliable channel (rendezvous.rs): in order
   with the app's messages, taken by the peer's netchan (Event::Control)
+- **`fn reliable_fits(&self, len: usize) -> bool`**
+  whether the reliable channel would queue a message of `len` bytes now
 - **`fn write_reliable(&mut self, now: u64, room: usize, out: &mut Vec<u8>) -> Option<u16>`**
   append a RELIABLE packet with the chunks that are due (new ones, and over UDP those whose
   packet was lost or went unacknowledged past the timeout), at most `room` bytes of
@@ -82737,6 +82739,11 @@ its encryption.
     a second; someone on the path who saw a CHALLENGE ended the connection before)
   - `unknown: u64` -- DATA from addresses without a connection
 
+```rust
+/// an intro that forwarded nothing for this long is idle: it may go for a new one (µs)
+RELAY_IDLE_US: u64 = 5_000_000
+```
+
 - **`struct ServerCore`**
   the server's protocol (see the top of this file)
 
@@ -82758,8 +82765,11 @@ its encryption.
   `guest` to make it (rendezvous.rs) -> the intro's id.  Both get an INTRO with the other's
   address as this server sees it, its LAN addresses (REGISTER), a fresh punch key and the payload
   a relayed connection has room for; the guest also the host's static public key.  RELAYED
-  packets of the intro are forwarded between them from now on (relay_bytes_per_s).
-  NotConnected: no such client; Unsupported: one is a WebSocket (it cannot punch)
+  packets of the intro are forwarded between them from now on (relay_bytes_per_s).  A client
+  is in at most 8 intros: a new one makes room by its oldest idle one (nothing forwarded for
+  RELAY_IDLE_US).  NotConnected: no such client; Unsupported: one is a WebSocket (it cannot
+  punch); Backlog: one of them is in 8 intros that all relay, or its reliable queue cannot take
+  the INTRO (nothing was sent to either)
 - **`fn datagram(&mut self, from: SocketAddr, data: &[u8], now: u64)`**
   a UDP datagram from `from`
 - **`fn stream_open(&mut self, stream: u32, addr: Option<SocketAddr>, now: u64)`**
@@ -82796,6 +82806,8 @@ its encryption.
   connections now
 - **`fn ids(&self) -> Vec<u32>`**
   the ids of the connections
+- **`fn intros(&self) -> usize`**
+  the intros this server keeps (each forwards RELAYED between its two clients)
 - **`fn stats(&self, id: u32) -> Option<Stats>`**
   a connection's counts and round-trip time
 - **`fn max_payload(&self, id: u32) -> Option<usize>`**
@@ -83261,6 +83273,8 @@ EARLY_MAX: usize = 512 * 1024
 - **`fn push(&mut self, msg: &[u8], chunk_max: usize) -> Result<(), Error>`**
   queue a message, cut into chunks of at most `chunk_max` bytes (Size: empty or over
   max_message; Backlog: more than max_queued would wait)
+- **`fn fits(&self, len: usize) -> bool`**
+  whether a message of `len` bytes would be queued now (not Size, not Backlog)
 - **`fn push_control(&mut self, msg: &[u8], chunk_max: usize) -> Result<(), Error>`**
   queue a control message of the channel itself (the receiver's netchan takes it, not its app)
 - **`fn queued(&self) -> usize`**
@@ -83343,8 +83357,10 @@ cone, restricted, port-restricted) always meet directly; a symmetric NAT meets a
 restricted one through the answered punch; symmetric against port-restricted or symmetric is
 relayed.  Behind the same NAT the LAN addresses meet.  A punch proves that its sender has the
 intro's key; a replayed one can only lead the guest to the wrong address, where the pinned key
-fails (Reason::ServerKey).  The host's socket sends punches to addresses that never wrote to it:
-with a PERMISSIONS file that needs net.connect for them (plat::policy; docs/TRANSPORT.md).
+fails (Reason::ServerKey).  A guest without the host's key (it did not REGISTER) therefore never
+connects directly, only through the rendezvous.  The host's socket sends punches to addresses
+that never wrote to it: with a PERMISSIONS file that needs net.connect for them (plat::policy;
+docs/TRANSPORT.md).
 
 One socket, many connections: a datagram goes to a link that has not ended, by its kind and token
 (CHALLENGE, ACCEPT and DENY to the newest link of the address, a packet with a token to the link
@@ -83406,7 +83422,9 @@ RELAYABLE_PAYLOAD: usize = 1200 - RELAY_OVERHEAD
   a host's settings
   - `server: Option<ServerConfig>` -- take connections on the socket (peers the rendezvous introduces, and any client): the
     server's settings; None: links that go out only
-  - `peer: ClientConfig` -- the links to peers (protocol, limits; server_key comes from the intro)
+  - `peer: ClientConfig` -- the links to peers (protocol, limits); its server_key is not used: a peer's pinned key is
+    the one in the intro (the host's REGISTER), and a guest without one connects only through
+    the rendezvous
   - `punch_ms: u32` -- how long the guest punches before it connects through the rendezvous (ms)
   - `relay: bool` -- connect through the rendezvous when punching fails (its relay_bytes_per_s must allow it);
     then the server's and the peers' payload is at most RELAYABLE_PAYLOAD
@@ -83585,9 +83603,13 @@ UI (plat::wake), as the client's does.
   send what the protocol has queued, also what went to a link or the server through core()
 - **`fn connect(&mut self, addr: SocketAddr, cfg: ClientConfig) -> u32`**
   a link to `addr`: a rendezvous, or any netchan server over UDP -> its id
+- **`fn lan_addrs(&self) -> Vec<SocketAddr>`**
+  this socket's addresses on the LAN: its own, or bound to 0.0.0.0 / :: the addresses of the
+  interfaces that are up (not loopback, not IPv6 link-local), of its family, at its port; at
+  most rendezvous::MAX_LOCALS
 - **`fn register(&mut self, link: u32) -> Result<(), Error>`**
-  tell the rendezvous of `link` this socket's address (as the LAN's address, unless it is
-  unspecified) and the static key of the host's server
+  tell the rendezvous of `link` this socket's LAN addresses (lan_addrs) and the static key of
+  the host's server
 - **`fn whoami(&mut self, link: u32) -> Result<(), Error>`**
   ask the server of `link` which address it sees (HostEvent::Link with ClientEvent::Seen)
 - **`fn send(&mut self, link: u32, payload: &[u8]) -> Result<u16, Error>`**

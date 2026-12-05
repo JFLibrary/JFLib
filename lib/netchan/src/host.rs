@@ -109,10 +109,37 @@ impl Host {
         id
     }
 
-    /// tell the rendezvous of `link` this socket's address (as the LAN's address, unless it is
-    /// unspecified) and the static key of the host's server
+    /// this socket's addresses on the LAN: its own, or bound to 0.0.0.0 / :: the addresses of the
+    /// interfaces that are up (not loopback, not IPv6 link-local), of its family, at its port; at
+    /// most rendezvous::MAX_LOCALS
+    pub fn lan_addrs(&self) -> Vec<SocketAddr> {
+        let Some(me) = self.local_addr() else { return Vec::new() };
+        if !unspecified(&me.ip) {
+            return alloc::vec![me];
+        }
+        // (a review of #74: bound to 0.0.0.0 a host told the rendezvous no LAN address, and two
+        // players behind one NAT without hairpinning were always relayed)
+        let v4 = matches!(me.ip, IpAddr::V4(_));
+        let mut out = Vec::new();
+        for i in plat::net::interfaces().into_iter().filter(|i| i.up && !i.loopback) {
+            for (ip, _) in i.addrs {
+                let ok = match ip {
+                    IpAddr::V4(_) => v4,
+                    IpAddr::V6(b) => !v4 && !(b[0] == 0xfe && b[1] & 0xc0 == 0x80),
+                };
+                let a = SocketAddr::new(ip, me.port);
+                if ok && !unspecified(&ip) && !out.contains(&a) && out.len() < crate::rendezvous::MAX_LOCALS {
+                    out.push(a);
+                }
+            }
+        }
+        out
+    }
+
+    /// tell the rendezvous of `link` this socket's LAN addresses (lan_addrs) and the static key of
+    /// the host's server
     pub fn register(&mut self, link: u32) -> Result<(), Error> {
-        let locals: Vec<SocketAddr> = self.local_addr().filter(|a| !unspecified(&a.ip)).into_iter().collect();
+        let locals = self.lan_addrs();
         self.core.register(link, &locals, now())?;
         self.flush();
         Ok(())

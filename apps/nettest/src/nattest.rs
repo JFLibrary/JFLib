@@ -22,7 +22,7 @@ use alloc::format;
 use alloc::string::String;
 use alloc::vec::Vec;
 
-use netchan::endpoint::{ClientConfig, ClientEvent, Out, Route, ServerConfig, ServerCore, ServerEvent, State};
+use netchan::endpoint::{ClientConfig, ClientCore, ClientEvent, Out, Route, ServerConfig, ServerCore, ServerEvent, State};
 use netchan::packet::{self, Packet};
 use netchan::rendezvous::{relay_intro, HostConfig, HostCore, HostEvent};
 use netchan::{Error, Reason};
@@ -632,7 +632,8 @@ fn review74(c: &mut Ctx) {
         w.flush();
         w.run_until(200, |_| false);
         let st = w.peers[h].2.stats();
-        c.check(same && sent == Some(Ok(())) && st.relay_dropped == before.relay_dropped + 1 && st.relayed_in == before.relayed_in, || {
+        // (more than one: the third peer, knowing no key of the host, also tries the relay through B)
+        c.check(same && sent == Some(Ok(())) && st.relay_dropped > before.relay_dropped && st.relayed_in == before.relayed_in, || {
             format!("nat: RELAYED of the intro from another server: same id {}, sent {:?}, dropped {} -> {}, taken {} -> {}", same, sent, before.relay_dropped, st.relay_dropped, before.relayed_in, st.relayed_in)
         });
     } else {
@@ -700,9 +701,187 @@ fn review74(c: &mut Ctx) {
     }
 }
 
+/// peers connected to the rendezvous of `w` (behind NATs of `kinds`, each its own; `register`: they
+/// REGISTER) -> their indexes and links to the rendezvous
+fn crowd(w: &mut World, kinds: &[(Kind, HostConfig)], register: bool) -> Vec<(usize, u32)> {
+    let mut out = Vec::new();
+    for &(k, cfg) in kinds {
+        let n = w.nat(k, false);
+        let i = w.peer(n, cfg);
+        let rv = w.rv;
+        let now = w.now;
+        let l = w.peers[i].2.connect(rv, rv_client(), now);
+        out.push((i, l));
+    }
+    w.flush();
+    w.run_until(2000, |_| false);
+    if register {
+        let now = w.now;
+        for &(i, l) in &out {
+            let _ = w.peers[i].2.register(l, &[], now);
+        }
+        w.flush();
+        w.run_until(200, |_| false);
+    }
+    out
+}
+
+/// the second part of the review of #74 (github-actions): intros that relay are not pushed out, the
+/// rendezvous forgets the intros of clients that left, both INTROs or none, a guest without the host's
+/// key goes through the rendezvous, relayed guests are prefixes of their own, a relay address from
+/// the network is forged
+fn review74b(c: &mut Ctx) {
+    let relayer = || HostConfig { punch_ms: 0, ..host_cfg(0) };
+    let passive = || HostConfig { relay: false, ..host_cfg(3000) };
+    let met = |w: &World, h: usize, n: usize| w.events[h].iter().filter(|e| matches!(e, HostEvent::Server(ServerEvent::Connected { .. }))).count() >= n;
+    let peer_link = |w: &World, g: usize| w.events[g].iter().rev().find_map(|e| if let HostEvent::Peer { link, .. } = e { Some(*link) } else { None });
+    let got = |w: &World, h: usize, m: &[u8]| w.events[h].iter().any(|e| matches!(e, HostEvent::Server(ServerEvent::Message { data, .. }) if data == m));
+    // (the guest's side too: its ACCEPT comes after the host counted it)
+    let guests_up = |w: &World, gs: &[usize]| gs.iter().all(|&g| peer_link(w, g).is_some_and(|l| link_up(w, g, l)));
+    // a host relaying eight guests: a ninth intro is refused (Backlog), the eight go on
+    let mut w = World::new(410, 1 << 20);
+    let mut kinds = alloc::vec![(Kind::Symmetric, relayer())];
+    kinds.extend((0..8).map(|_| (Kind::Symmetric, relayer())));
+    kinds.push((Kind::Symmetric, passive()));
+    let ps = crowd(&mut w, &kinds, true);
+    let ids: Vec<Option<u32>> = ps.iter().map(|&(i, _)| w.id_of(i)).collect();
+    let h = ps[0].0;
+    let mut intros_ok = true;
+    for k in 1..=8 {
+        let now = w.now;
+        intros_ok &= matches!((ids[0], ids[k]), (Some(a), Some(b)) if w.server.introduce(a, b, now).is_ok());
+    }
+    w.flush();
+    let gs: Vec<usize> = ps[1..=8].iter().map(|p| p.0).collect();
+    let all = w.run_until(15_000, |w| met(w, h, 8) && guests_up(w, &gs));
+    let now = w.now;
+    let ninth = match (ids[0], ids[9]) {
+        (Some(a), Some(b)) => w.server.introduce(a, b, now),
+        _ => Err(Error::NotConnected),
+    };
+    w.flush();
+    let g1 = ps[1].0;
+    let now = w.now;
+    let sent = peer_link(&w, g1).and_then(|l| w.peers[g1].2.link(l)).map(|c| c.send(b"guest 1 still", now).is_ok());
+    w.flush();
+    let still = w.run_until(1000, |w| got(w, h, b"guest 1 still"));
+    c.check(intros_ok && all && ninth == Err(Error::Backlog) && sent == Some(true) && still, || {
+        format!("nat: eight relayed guests: intros {}, met {}, a ninth intro {:?}, the first still relays {} ({:?})", intros_ok, all, ninth, still, sent)
+    });
+    // a host with one relayed guest and 64 later intros: its own entry for the relayed one stays
+    let mut w = World::new(411, 1 << 20);
+    let ps = crowd(&mut w, &[(Kind::Symmetric, relayer()), (Kind::Symmetric, relayer()), (Kind::Symmetric, passive())], true);
+    let (h, g1) = (ps[0].0, ps[1].0);
+    let (ih, ig, ix) = (w.id_of(h), w.id_of(g1), w.id_of(ps[2].0));
+    let now = w.now;
+    let first = matches!((ih, ig), (Some(a), Some(b)) if w.server.introduce(a, b, now).is_ok());
+    w.flush();
+    let one = w.run_until(10_000, |w| met(w, h, 1) && guests_up(w, &[g1]));
+    let mut later = 0;
+    for _ in 0..64 {
+        let now = w.now;
+        later += matches!((ih, ix), (Some(a), Some(b)) if w.server.introduce(a, b, now).is_ok()) as u32;
+    }
+    w.flush();
+    w.run_until(1500, |_| false);
+    let now = w.now;
+    let sent = peer_link(&w, g1).and_then(|l| w.peers[g1].2.link(l)).map(|c| c.send(b"after 64", now).is_ok());
+    w.flush();
+    let still = w.run_until(1000, |w| got(w, h, b"after 64"));
+    c.check(first && one && later == 64 && sent == Some(true) && still, || format!("nat: a relayed guest and 64 later intros: met {}, later intros {} of 64, it still relays {}", one, later, still));
+    // clients that leave take their intros with them
+    let mut w = World::new(412, 1 << 20);
+    let ps = crowd(&mut w, &[(Kind::None, host_cfg(3000)), (Kind::None, host_cfg(3000))], true);
+    let (ia, ib) = (w.id_of(ps[0].0), w.id_of(ps[1].0));
+    let mut made = 0;
+    for _ in 0..5 {
+        let now = w.now;
+        made += matches!((ia, ib), (Some(a), Some(b)) if w.server.introduce(a, b, now).is_ok()) as usize;
+    }
+    let kept = w.server.intros();
+    for id in [ia, ib].into_iter().flatten() {
+        w.server.disconnect(id, packet::BYE_NORMAL);
+    }
+    c.check(made == 5 && kept == 5 && w.server.intros() == 0, || format!("nat: intros of clients that left: {} made, {} kept, {} after they left", made, kept, w.server.intros()));
+    // a guest whose reliable queue is full: the intro is refused and the host gets no INTRO either
+    let mut w = World::new(413, 1 << 20);
+    let ps = crowd(&mut w, &[(Kind::None, host_cfg(3000)), (Kind::None, host_cfg(3000))], true);
+    let (h, ia, ib) = (ps[0].0, w.id_of(ps[0].0), w.id_of(ps[1].0));
+    let now = w.now;
+    let mut full = false;
+    if let Some(b) = ib {
+        for _ in 0..8 {
+            if w.server.send_reliable(b, &alloc::vec![0u8; 1 << 20], now) == Err(Error::Backlog) {
+                full = true;
+                break;
+            }
+        }
+    }
+    let r = match (ia, ib) {
+        (Some(a), Some(b)) => w.server.introduce(a, b, now),
+        _ => Err(Error::NotConnected),
+    };
+    w.flush();
+    w.run_until(500, |_| false);
+    let told = w.events[h].iter().any(|e| matches!(e, HostEvent::Introduced { .. }));
+    c.check(full && r == Err(Error::Backlog) && !told && w.server.intros() == 0, || format!("nat: an intro to a full queue: queue full {}, introduce {:?}, the host told anyway {}", full, r, told));
+    // a host that did not REGISTER its key: the guest goes through the rendezvous, though the NATs
+    // (full cone both) would let them meet directly
+    let mut w = World::new(414, 1 << 20);
+    let ps = crowd(&mut w, &[(Kind::Full, host_cfg(3000)), (Kind::Full, host_cfg(3000))], false);
+    let (h, g) = (ps[0].0, ps[1].0);
+    let (ia, ib) = (w.id_of(h), w.id_of(g));
+    let now = w.now;
+    let r = match (ia, ib) {
+        (Some(a), Some(b)) => w.server.introduce(a, b, now).is_ok(),
+        _ => false,
+    };
+    w.flush();
+    let up = w.run_until(10_000, |w| met(w, h, 1));
+    let direct = w.events[g].iter().any(|e| matches!(e, HostEvent::Peer { addr: Some(_), .. }));
+    let relayed = w.events[g].iter().any(|e| matches!(e, HostEvent::Peer { addr: None, .. }));
+    c.check(r && up && relayed && !direct, || format!("nat: no REGISTER of the host's key: met {}, relayed {}, direct {}", up, relayed, direct));
+    // relayed guests at a host's server: each its own prefix of the handshake budget (32 a second,
+    // a sixteenth for a prefix: twelve handshakes from 100::/64 at once went over it)
+    let scfg = ServerConfig { challenges_per_s: 32, ..host_cfg(0).server.unwrap_or_default() };
+    let mut s = ServerCore::new(scfg, [9; 32], 0);
+    let mut ok = 0;
+    for k in 0..12u64 {
+        let from = netchan::rendezvous::relay_addr(1000 + k);
+        let mut cl = ClientCore::new(rv_client(), [k as u8 + 1; 32], false);
+        cl.start(0);
+        for _ in 0..3 {
+            while let Some(b) = cl.take_out() {
+                s.datagram(from, &b, 0);
+            }
+            while let Some(o) = s.take_out() {
+                if let Out::Send(_, b) = o {
+                    cl.packet(&b, 0);
+                }
+            }
+        }
+        ok += (cl.state() == State::Connected) as u32;
+    }
+    c.check(ok == 12 && s.server_stats().throttled == 0, || format!("nat: twelve relayed guests at once: {} connected, {} throttled", ok, s.server_stats().throttled));
+    // a datagram from the network with a relay address as its source: dropped, the server never sees it
+    let mut hc = HostCore::new(host_cfg(3000), [8; 32], 0);
+    let mut cl = ClientCore::new(rv_client(), [3; 32], false);
+    cl.start(0);
+    let before = hc.stats().relay_dropped;
+    while let Some(b) = cl.take_out() {
+        hc.datagram(netchan::rendezvous::relay_addr(77), &b, 0);
+    }
+    let challenged = hc.server().map_or(0, |s| s.server_stats().challenges);
+    let answered = hc.take_out().is_some();
+    c.check(hc.stats().relay_dropped == before + 1 && challenged == 0 && !answered, || {
+        format!("nat: a relay address from the network: dropped {}, the server challenged it {} times, answered {}", hc.stats().relay_dropped - before, challenged, answered)
+    });
+}
+
 pub fn run(quick: bool) -> Ctx {
     let mut c = Ctx::new("nat", quick);
     review74(&mut c);
+    review74b(&mut c);
     matrix(&mut c);
     same_nat(&mut c);
     hostile(&mut c);

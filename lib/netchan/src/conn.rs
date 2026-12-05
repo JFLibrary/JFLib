@@ -719,6 +719,11 @@ impl Conn {
         self.rel_tx.push_control(msg, chunk_max)
     }
 
+    /// whether the reliable channel would queue a message of `len` bytes now
+    pub fn reliable_fits(&self, len: usize) -> bool {
+        self.rel_tx.fits(len)
+    }
+
     /// append a RELIABLE packet with the chunks that are due (new ones, and over UDP those whose
     /// packet was lost or went unacknowledged past the timeout), at most `room` bytes of
     /// payload -> its sequence number; None: nothing due now (or the rate of the channel spent)
