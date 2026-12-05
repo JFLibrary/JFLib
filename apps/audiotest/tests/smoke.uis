@@ -1,3 +1,4 @@
+#!only windows linux android wasm32
 # audiotest: the UI headless. Nothing is played here: the system sounds of ui.beep and of the
 # dialog only print "sound: NAME" in a headless run, and `expect sound` checks what was asked
 # for (the script language: docs/GUIDE.md section 12; the sounds: section 33).
