@@ -1,0 +1,83 @@
+#!args --no-system-fonts --now 2026-12-05
+# JFDiagrammer, JD40: calendars (SH-264, RK-07, AS-08 in part, UI-36) -- a month sheet dropped
+# from the stencil Kalender-Shapes shows this month (December 2026, from Monday, the holidays of
+# Germany) and opens Kalender konfigurieren; the context register Kalender shows while the page has
+# a sheet; an appointment dropped onto 8 December sits on that day, Termin bearbeiten changes its
+# subject and time; Termin einfügen puts one on today; in January both hide, back in December they
+# show again; an appointment moved onto another day takes that day
+focus #24577
+type "kalender"
+expect tab:"Kalender" missing
+drag button:"Monat" 640,400
+a11y expect announced "„Monat“ abgelegt"
+expect dialog:"Kalender konfigurieren" exists
+expect textbox:"2026" exists
+shot build/JFDiagrammer-calendar-1.png
+click button:"OK"
+expect dialog:"Kalender konfigurieren" missing
+expect tab:"Kalender" exists
+expect listitem:"Monat" rect 420 227 440 346
+# an appointment onto Tuesday 8 December (second week row, second column)
+drag button:"Termin" 515,347
+a11y expect announced "„Termin“ abgelegt"
+shot build/JFDiagrammer-calendar-2.png
+# it is selected after the drop: Termin bearbeiten shows its day, the new subject and time stay
+click tab:"Kalender"
+click button:"Termin bearbeiten..."
+expect dialog:"Termin bearbeiten" exists
+expect textbox:"8.12.2026 10:00" exists
+focus #2130116610
+key ctrl+a
+type "Zahnarzt"
+focus #2130116611
+key ctrl+a
+type "8.12.2026 14:30"
+focus #2130116612
+key ctrl+a
+type "8.12.2026 15:30"
+click button:"OK"
+expect dialog:"Termin bearbeiten" missing
+click button:"Termin bearbeiten..."
+expect textbox:"Zahnarzt" exists
+expect textbox:"8.12.2026 14:30" exists
+click button:"Abbrechen"
+# Termin einfügen: one on today (Saturday 5 December), its dialog open
+click button:"Termin einfügen"
+expect dialog:"Termin bearbeiten" exists
+expect textbox:"5.12.2026 09:00" exists
+click button:"OK"
+shot build/JFDiagrammer-calendar-3.png
+# January 2027: the sheet's month changes, the December entries hide
+click 700,650
+click 600,240
+click button:"Kalender konfigurieren..."
+expect dialog:"Kalender konfigurieren" exists
+click combo:"Dezember"
+click "Januar"
+focus #2130051075
+key ctrl+a
+type "2027"
+click button:"OK"
+expect dialog:"Kalender konfigurieren" missing
+shot build/JFDiagrammer-calendar-4.png
+click button:"Kalender konfigurieren..."
+expect combo:"Januar" exists
+expect textbox:"2027" exists
+click button:"Abbrechen"
+# one undo step: December again, the entries show
+key ctrl+z
+shot build/JFDiagrammer-calendar-5.png
+click 700,650
+click 600,240
+click button:"Kalender konfigurieren..."
+expect combo:"Dezember" exists
+click button:"Abbrechen"
+# the appointment of 8 December dragged onto Thursday 17 December: it takes that day, its time stays
+click 700,650
+drag 514,340 640,392
+shot build/JFDiagrammer-calendar-6.png
+click button:"Termin bearbeiten..."
+expect dialog:"Termin bearbeiten" exists
+expect textbox:"Zahnarzt" exists
+expect textbox:"17.12.2026 14:30" exists
+click button:"Abbrechen"

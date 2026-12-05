@@ -626,8 +626,11 @@ fn link(tx: &mut Transaction, eng: &mut Engine, e: ShapeRef, sheet: ShapeRef) ->
             set_f(tx, e, "JFD_CS0", "Prop.Start/DATETIME(1)")?;
             set_f(tx, e, "JFD_CIdx", &format!("INT(User.JFD_CS0)-{}", s("JFD_CFirst")))?;
             set_f(tx, e, "JFD_CShown", &format!("AND(User.JFD_CIdx>=0,User.JFD_CIdx<{})", s("JFD_CDays")))?;
-            set_f(tx, e, "JFD_CCol", &format!("MODULUS(User.JFD_CIdx,{})", s("JFD_CCols")))?;
-            set_f(tx, e, "JFD_CTop", &format!("IF({t},{a},{g}-INT(User.JFD_CIdx/{c})*{h})", t = s("JFD_CTimed"), a = s("JFD_CAllDay"), g = s("JFD_CGridTop"), c = s("JFD_CCols"), h = s("JFD_CCellH")))?;
+            // a hidden entry (another month) stays on the sheet's first or last day: far off, it
+            // would widen the drawing's extent
+            let idx = format!("MIN(MAX(User.JFD_CIdx,0),{}-1)", s("JFD_CDays"));
+            set_f(tx, e, "JFD_CCol", &format!("MODULUS({idx},{})", s("JFD_CCols")))?;
+            set_f(tx, e, "JFD_CTop", &format!("IF({t},{a},{g}-INT({idx}/{c})*{h})", t = s("JFD_CTimed"), a = s("JFD_CAllDay"), g = s("JFD_CGridTop"), c = s("JFD_CCols"), h = s("JFD_CCellH")))?;
             let left = format!("{}+User.JFD_CCol*{}", s("JFD_CGridX0"), s("JFD_CCellW"));
             match kind {
                 Entry::Appointment => {

@@ -1,0 +1,90 @@
+#!args --no-system-fonts --now 2026-12-07
+# JFDiagrammer, JD40: Gantt charts (SH-263, RK-12, AS-07 in part, UI-36) -- a Gantt chart dropped
+# from the stencil Gantt-Diagramm-Shapes gets five tasks and opens Gantt-Optionen; the context
+# register Gantt-Diagramm shows while the page has a chart; Vorgang bearbeiten renames a row and
+# makes it longer (its bar and the scale follow); Vorgänge verknüpfen links two rows (the second
+# starts after the first), Verknüpfung lösen takes it back; Vorgang einfügen puts a row below the
+# selected one; Einzug vergrößern makes the row above a summary task; Vorgang löschen numbers the
+# rest anew; one undo step each
+focus #24577
+type "gantt"
+expect tab:"Gantt-Diagramm" missing
+drag button:"Gantt-Diagramm" 300,180
+a11y expect announced "„Gantt-Diagramm“ abgelegt"
+expect dialog:"Gantt-Optionen" exists
+expect textbox:"30.11.2026" exists
+shot build/JFDiagrammer-gantt-1.png
+click button:"OK"
+expect dialog:"Gantt-Optionen" missing
+expect tab:"Gantt-Diagramm" exists
+expect listitem:"Gantt-Diagramm" rect 300 180 626 118
+# the row of Vorgang 2 (the chart is selected after the drop: a click selects its row)
+click 340,236
+click tab:"Gantt-Diagramm"
+click button:"Vorgang bearbeiten..."
+expect dialog:"Vorgang bearbeiten" exists
+expect textbox:"Vorgang 2" exists
+expect textbox:"18.12.2026" exists
+focus #2129985538
+key ctrl+a
+type "Konzept"
+focus #2129985541
+key ctrl+a
+type "8"
+click button:"OK"
+expect dialog:"Vorgang bearbeiten" missing
+shot build/JFDiagrammer-gantt-2.png
+click button:"Vorgang bearbeiten..."
+expect textbox:"Konzept" exists
+expect textbox:"23.12.2026" exists
+click button:"Abbrechen"
+# Konzept and Vorgang 3 linked: Vorgang 3 starts after Konzept, one undo step
+click 340,254 shift
+click button:"Vorgänge verknüpfen"
+shot build/JFDiagrammer-gantt-3.png
+# a row alone: the free page, the chart, its row
+click 700,600
+click 340,254
+wait 600
+click 340,254
+click button:"Vorgang bearbeiten..."
+expect textbox:"24.12.2026" exists
+click button:"Abbrechen"
+key ctrl+z
+click 700,600
+click 340,254
+wait 600
+click 340,254
+click button:"Vorgang bearbeiten..."
+expect textbox:"21.12.2026" exists
+click button:"Abbrechen"
+key ctrl+y
+# Vorgang einfügen below Konzept: Vorgang 6 as the third row, the chart a row higher
+click 700,600
+click 340,236
+wait 600
+click 340,236
+click button:"Vorgang einfügen"
+expect dialog:"Vorgang bearbeiten" exists
+expect textbox:"Vorgang 6" exists
+click button:"OK"
+expect listitem:"Gantt-Diagramm" rect 300 180 626 136
+# Vorgang 6 indented: Konzept above it becomes a summary task (its dates from its child)
+click button:"Einzug vergrößern"
+shot build/JFDiagrammer-gantt-4.png
+click 700,600
+click 340,236
+wait 600
+click 340,236
+click button:"Vorgang bearbeiten..."
+expect dialog:"Vorgang bearbeiten" exists
+expect textbox:"Konzept" exists
+click button:"Abbrechen"
+# the third row deleted: the chart a row lower again
+click 700,600
+click 340,254
+wait 600
+click 340,254
+click button:"Vorgang löschen"
+expect listitem:"Gantt-Diagramm" rect 300 180 626 118
+shot build/JFDiagrammer-gantt-5.png

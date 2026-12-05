@@ -328,6 +328,8 @@ def gantt_row(kind):
                "gantt::attach schreibt die Bezüge auf den Rahmen.")
     out += "line_style: Connector\nfill_style: Normal\ntext_style: Normal\n\n[Shape]\n"
     out += length("Width", 7 if kind == 1 else 30) + length("Height", 7)
+    # a click selects the row, never one of its cells (their texts come from the shape data)
+    out += "SelectMode = 0\n"
     out += "QuickStyleType = 3\nQuickStyleLineMatrix = 1\nBeginArrow = 0\nEndArrow = 0\nHideText = TRUE\n\n"
     out += "[User]\n" + len_row("U", 1)
     out += f"JFD_GIndex:  Value = 1\nJFD_GLevel:  Value = 0\nJFD_GKind:  Value = {kind}\n"

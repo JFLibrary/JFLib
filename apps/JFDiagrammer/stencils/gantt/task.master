@@ -25,6 +25,7 @@ Width = 30 mm
 Width.us = 1.2 in
 Height = 7 mm
 Height.us = 0.28 in
+SelectMode = 0
 QuickStyleType = 3
 QuickStyleLineMatrix = 1
 BeginArrow = 0
