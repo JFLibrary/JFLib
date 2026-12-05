@@ -95,10 +95,12 @@ WebSocket the same messages go in the same chunks and are never sent twice.
 A message over one payload (1200 bytes over UDP) goes in pieces when it is at most `max_unreliable`
 (64 KiB by default, in `ServerConfig` and `ClientConfig`; at most 255 pieces). Nothing changes for
 the caller: `send` returns one sequence number, the first piece's, and `Delivered` or `Lost` name it
-once for the whole message. `Delivered` comes when every piece was acknowledged (the receiver may
-still drop the message for its limits, below), `Lost` as soon as the sender counts any piece lost
-(the receiver may still have it all when only acks were lost), both under the first piece's number; a connection that ends first ends it without either. The other side gets the
-message as one `Message` under that number, whole or not at all: a lost piece drops the message, so
+once for the whole message. `Delivered` comes when every piece was acknowledged or, over a WebSocket
+only, a full window decided it delivered (as for one packet, above); the receiver may still drop the
+message for its limits (below). `Lost` comes as soon as the sender counts any piece lost (the
+receiver may still have it all when only acks were lost). Both come under the first piece's number;
+a connection that ends first ends the message without either. The other side gets the message as one
+`Message` under that number, whole or not at all: a lost piece drops the message, so
 with independent losses a message of n pieces arrives with the n-th power of the chance of one
 packet, as long as every piece comes within a second and the receiver's limits push none out (more
 than 16 messages waiting for pieces at once). At most 255 pieces: with small payloads that limits before `max_unreliable` does, and

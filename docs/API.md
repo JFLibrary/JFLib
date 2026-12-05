@@ -82327,8 +82327,9 @@ Lost come as events like those of keep-alives, and tell the reliable sender whic
 peer has.  FRAGMENT packets too, but the pieces of one message are one send: the message gets one
 event under the number of its first piece, Delivered once every piece is, Lost as soon as this
 side counts any piece lost (and nothing after it), none for the other pieces' numbers.  Delivered
-says every piece was acknowledged; the peer's reassembly may still have dropped the message for its
-limits (frag.rs, Stats::fragments_dropped on that side).  A connection that ends (Disconnected)
+says every piece was acknowledged, or over a reliable transport decided as delivered by a full
+window (below); the peer's reassembly may still have dropped the message for its limits (frag.rs,
+Stats::fragments_dropped on that side).  A connection that ends (Disconnected)
 ends what is still open without an event of its own, a single packet as a message in pieces.
 Delivered and Lost are this side's decision from the acks, not a receipt: a packet still open when
 its slot is written again (a whole WINDOW without an answer) is decided then, delivered over a

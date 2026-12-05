@@ -447,13 +447,14 @@ ENet und GameNetworkingSockets es machen, keine eigene Methode.
   dagegen. `max_unreliable` begrenzt die Nachrichten in Stücken.
 - **Eine Nachricht, ein Ereignis:** Die Stücke einer Nachricht werden in einem Zug geschrieben und haben deshalb
   aufeinanderfolgende Folgenummern; `send` gibt die des ersten zurück. Unter ihr kommen `Delivered` (wenn jedes Stück
-  bestätigt ist) oder `Lost` (sobald der Sender irgendeines der Stücke als verloren zählt, danach nichts mehr), genau
-  eins je Nachricht, immer unter der Nummer des ersten Stücks; die Nummern der übrigen Stücke nennt kein Ereignis.
+  als geliefert gilt) oder `Lost` (sobald der Sender irgendeines der Stücke als verloren zählt, danach nichts mehr),
+  genau eins je Nachricht, immer unter der Nummer des ersten Stücks; die Nummern der übrigen Stücke nennt kein Ereignis.
   Beides ist die Entscheidung des Senders über die Acks, keine Empfangsbestätigung der App: `Delivered` heißt, jedes
-  Stück ist bestätigt; die Grenzen des Gegenübers (unten) können die Nachricht trotzdem verworfen haben. `Lost` heißt,
-  die Acks zogen an einem Stück vorbei; gingen nur Acks verloren, hat der Empfänger die Nachricht trotzdem. Läuft das
-  Fenster von 1024 ohne Antwort voll, gilt wie für einzelne Pakete ein offenes Stück ohne Ack als entschieden: über UDP
-  als verloren, über WebSocket als geliefert (der Strom trägt es, solange die Verbindung hält). Endet die
+  Stück ist bestätigt oder, nur über WebSocket, mit vollem Fenster als geliefert entschieden (unten); die Grenzen des
+  Gegenübers (unten) können die Nachricht trotzdem verworfen haben. `Lost` heißt, die Acks zogen an einem Stück vorbei
+  oder, nur über UDP, das Fenster lief voll; gingen nur Acks verloren, hat der Empfänger die Nachricht trotzdem. Läuft
+  das Fenster von 1024 ohne Antwort voll, gilt wie für einzelne Pakete ein offenes Stück ohne Ack als entschieden: über
+  UDP als verloren, über WebSocket als geliefert (der Strom trägt es, solange die Verbindung hält). Endet die
   Verbindung vorher, endet die Nachricht ohne beides (`Disconnected`), wie ein einzelnes Paket, das noch offen war.
 - **Empfangen:** Der Empfänger erkennt die Nachricht an der Folgenummer des ersten Stücks (Folgenummer − Index) und
   braucht keine eigene Id; Duplikate hat das Empfangsfenster schon verworfen. Fehlt ein Stück, fehlt die Nachricht: Sie
