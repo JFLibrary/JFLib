@@ -1,4 +1,4 @@
-# External test suites -- Wycheproof, ACVP, x509-limbo, tlsfuzzer, TLS-Anvil, Pebble, Brotli's test data, http-state, DNS against dig and Unbound, DNSSEC and DANE against delv and OpenSSL, mDNS against Avahi, SSH against OpenSSH and ssh-audit, WebSocket against Node's ws, Python's websockets and the Autobahn|Testsuite, SerenityOS's images
+# External test suites -- Wycheproof, ACVP, x509-limbo, tlsfuzzer, TLS-Anvil, Pebble, Brotli's test data, http-state, DNS against dig and Unbound, DNSSEC and DANE against delv and OpenSSL, mDNS against Avahi, SSH against OpenSSH and ssh-audit, HTTP/2 against curl, Node, Python's hpack and h2spec, WebSocket against Node's ws, Python's websockets and the Autobahn|Testsuite, SerenityOS's images
 
 Four adversarial suites that found bugs in OpenSSL, Go, Java, BouncyCastle, GnuTLS, NSS and
 others, and NIST's conformance vectors (ACVP, which FIPS validations are tested with), run
@@ -24,6 +24,7 @@ python tools/dns_check.py             # netio::dns against dig: systemd-resolved
 python tools/dnssec_check.py          # DNSSEC against delv (zones of the internet; zones signed by BIND and ldns, also against Unbound), DANE against openssl s_client
 python tools/mdns_check.py            # netio::mdns against Avahi (getent through nss-mdns; avahi-browse, avahi-publish)
 python tools/ssh_check.py             # netio::ssh's client against OpenSSH's sshd, OpenSSH's ssh against netpkt::ssh's core, ssh-audit 3.9 (PyPI, 0.3 MB)
+python tools/h2_check.py              # netio's HTTP/2 against curl, Node's http2 (both ways), Python's hpack (PyPI, 0.1 MB), h2spec (Docker, 32 MB)
 python tools/ws_check.py --autobahn   # netio::ws (permessage-deflate on) against Node's ws, Python's websockets, the Autobahn|Testsuite 25.10.1 (Docker, 390 MB)
 python tools/jp2_check.py             # SerenityOS @ 835d22663feb: its JPEG 2000 test images (49 files, 1.4 MB): lib/img_jp2
 python tools/jbig2_check.py           # SerenityOS @ 835d22663feb: its JBIG2 test files (111 + 5 images, 2.4 MB): lib/img_jbig2
@@ -51,6 +52,7 @@ tlsfuzzer and TLS-Anvil talk to `coretest` over TCP (sections below).
 | DNSSEC and DANE against delv and OpenSSL (2026-11-29) | 42 of the internet, 864 of 108 signed zones | 867 | 0 | 39 known | 3 min |
 | mDNS against Avahi (2026-12-03) | 16 | 16 | 0 | 0 | 40 s |
 | SSH against OpenSSH 10.2 and ssh-audit (2026-12-03) | 181 | 181 | 0 | 0 | 5 min |
+| HTTP/2 against curl 8.18, Node 22, Python's hpack and h2spec (2026-12-05) | 25, h2spec 146 + 146 | 25, h2spec 146 + 145 | 0 | 1 known | 40 s |
 | WebSocket against Node's ws and Python's websockets (2026-12-03) | 34 pairs of settings, 68 checks | 68 | 0 | 0 | 3 s |
 | Autobahn\|Testsuite (2026-12-03): netio's server, netio's client | 517 + 517 | 510 + 510 (4 + 4 non-strict, 3 + 3 informational) | 0 | 0 | 13 + 8 min |
 
@@ -721,6 +723,39 @@ Found with it and on the way:
 - **netio's own transport.** netio::ssh was a second SSH implementation beside netpkt's core,
   with Ed25519 and curve25519 only. It now runs on the core, so there is one protocol to harden,
   fuzz (ssh_server, ssh_client, ssh_files) and check.
+
+## HTTP/2 against curl, Node, Python's hpack and h2spec
+
+`python tools/h2_check.py` runs netio's HTTP/2 (netpkt::h2 and netpkt::hpack under netio's client
+and server) against other implementations, without installing anything on the system: the
+servers are `coretest --h2-serve` on free ports of 127.0.0.1, plain and with TLS (a test CA).
+
+| Part | Cases |
+| --- | --- |
+| curl | curl 8.18 (nghttp2) against netio's server, h2c with prior knowledge and TLS with ALPN h2: the protocol curl used, 2 MB down, 1.5 MB up and back, a streamed answer of 1 MiB, HEAD with the length, and HTTP/1.1 on the same ports |
+| node | Node 22's http2 client against netio's server (the protocol, 2 MB down, 700 kB up and back, 50 streamed answers at once, 204), h2c and TLS; Node's http2 server against netio's client (`coretest --h2-client`: 3 MB down, 1 MB up and back), h2c and TLS (an Ed25519 certificate) |
+| hpack | 300 random header lists (values of any byte, long ones that evict, repeats the dynamic table takes): Python's hpack 4.2 encodes, netpkt::hpack decodes (`coretest --hpack-tool`), and the other way round, each through one table |
+| h2spec | h2spec (`summerwind/h2spec` in Docker) against netio's server over TLS with `-P /big` (so 6.9.2's negative window has a body to run on) and over h2c |
+
+Results (2026-12-05): 25 of 25 the same; h2spec 146 of 146 over TLS, 145 of 146 over h2c. The one
+h2c case is known: 3.5's invalid preface ("INVALID CONNECTION PREFACE" without a line end) reaches
+a plain port that speaks HTTP/1.1 as well, to which it is an unfinished request, so the
+connection ends after `read_ms` instead of with a GOAWAY; over TLS, where ALPN made the
+connection HTTP/2, the same case gets PROTOCOL_ERROR at once.
+
+Found with it and on the way:
+
+- **The encoder's two size updates.** When the peer's table went down and up again before the
+  next block, the encoder sent both updates (the smaller first, as RFC 7541 4.2 asks) but evicted
+  only down to the larger one, so its table and the peer's parted. coretest's 200-block round
+  trip found it; the encoder now evicts to each size it announces.
+- **PRIORITY that depends on itself.** Priorities are not acted on (RFC 9113 5.3.2), and the
+  core only checked the frame's length; h2spec 5.3.1 wants the stream error RFC 9113 still asks
+  for. It is a stream error now.
+- **curl sends no Connection header** over HTTP/1.1, so the check of which protocol curl used
+  asks curl itself (`%{http_version}`) instead of the test server's guess from that header.
+- **Quad9's and Unbound's DNS over HTTPS** (found in 2f) answer only HTTP/2; netio's DNS over
+  HTTPS now offers h2 first.
 
 ## WebSocket against Node's ws, Python's websockets and the Autobahn|Testsuite
 

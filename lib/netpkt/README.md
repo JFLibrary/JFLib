@@ -50,7 +50,8 @@ does the same inside the packet an ICMP error quotes.
 - **Transport and routing:** UDP, TCP with its options, RIP, OSPF version 2 with its LSAs, and
   BGP-4 with its capabilities and path attributes.
 - **Services:** DHCP, DNS, NTP, syslog, TFTP, FTP, HTTP/1.1 (a parser fed with bytes as they
-  arrive), SMTP, POP3, IMAP, Internet messages with the MIME a plain text needs, Telnet, SNMP
+  arrive), HTTP/2 (a connection's core for a client or a server, with HPACK, flow control and
+  limits against Rapid Reset, CONTINUATION and HPACK floods), SMTP, POP3, IMAP, Internet messages with the MIME a plain text needs, Telnet, SNMP
   versions 1, 2c and 3 with BER and a small built-in MIB, RADIUS and EAP.
 - **Secure protocols without I/O:** SSH-2 and TLS 1.3 as cores for a client or a server that take
   the bytes that arrived and give the bytes to send, with random bytes from a seed, so the same

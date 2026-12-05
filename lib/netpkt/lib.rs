@@ -103,6 +103,12 @@
 //   tls       TLS 1.3 without I/O: Core for a client or a server (push bytes, take_out bytes, read,
 //             send, take_events), TLS_CHACHA20_POLY1305_SHA256, X25519, Ed25519; the key schedule,
 //             the names of the protocol's numbers, dissect; uses crate crypto  (RFC 8446)
+//   hpack     HTTP/2's header compression: Decoder (limits on integers, Huffman padding, the
+//             table and the list's size), Encoder, Huffman, the static table   (RFC 7541)
+//   h2        HTTP/2 without I/O: Conn for a client or a server (push bytes, take_out bytes,
+//             take_events, request / respond / send / trailers / reset / goaway), flow control,
+//             check_fields; limits against Rapid Reset, MadeYouReset, CONTINUATION and frame
+//             floods                                                         (RFC 9113)
 //
 // Views (XxxView::parse) check lengths once and then read fields without copying; records
 // (XxxHdr, Arp, Icmp) write headers, usually with push_onto / push_v4 into a Pkt.  Multi-byte
@@ -157,6 +163,8 @@ pub mod cookie;
 pub mod psl;
 pub mod x509;
 pub mod tls;
+pub mod hpack;
+pub mod h2;
 
 pub use addr::{wildcard_match, IpAddr, Ipv4, Ipv6, Mac, Prefix4, Prefix6};
 pub use pkt::Pkt;

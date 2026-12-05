@@ -89,9 +89,9 @@ Not listed here: `simd` (the SSE2 / AVX2 kernel layer, see `lib/simd/README.md`)
 - [datastore](#datastore) -- an embedded journal database: JSON collections, transactions, snapshots, crash recovery, secondary indexes, encryption at rest
   <br>[lib.rs](#datastore-crate-root) · [index.rs](#datastoreindexrs) · [journal.rs](#datastorejournalrs)
 - [netio](#netio) -- HTTP/1.1 server and client, TLS 1.3 subset, X.509 of a private CA, SSH-2, DNS
-  <br>[lib.rs](#netio-crate-root) · [acme.rs](#netioacmers) · [client.rs](#netioclientrs) · [dane.rs](#netiodaners) · [dns/mod.rs](#netiodnsmodrs) · [dns/resolver.rs](#netiodnsresolverrs) · [dns/secure.rs](#netiodnssecurers) · [http.rs](#netiohttprs) · [mdns/mod.rs](#netiomdnsmodrs) · [mdns/engine.rs](#netiomdnsenginers) · [mdns/run.rs](#netiomdnsrunrs) · [ocsp.rs](#netioocsprs) · [pem.rs](#netiopemrs) · [proxy.rs](#netioproxyrs) · [roots.rs](#netiorootsrs) · [server.rs](#netioserverrs) · [smtp.rs](#netiosmtprs) · [ssh.rs](#netiosshrs) · [tls/mod.rs](#netiotlsmodrs) · [tls/conn.rs](#netiotlsconnrs) · [tls/keysched.rs](#netiotlskeyschedrs) · [tls/kx.rs](#netiotlskxrs) · [tls/record.rs](#netiotlsrecordrs) · [tls/session.rs](#netiotlssessionrs) · [tls/staple.rs](#netiotlsstaplers) · [trust.rs](#netiotrustrs) · [url.rs](#netiourlrs) · [ws.rs](#netiowsrs)
+  <br>[lib.rs](#netio-crate-root) · [acme.rs](#netioacmers) · [client.rs](#netioclientrs) · [dane.rs](#netiodaners) · [dns/mod.rs](#netiodnsmodrs) · [dns/resolver.rs](#netiodnsresolverrs) · [dns/secure.rs](#netiodnssecurers) · [h2.rs](#netioh2rs) · [http.rs](#netiohttprs) · [mdns/mod.rs](#netiomdnsmodrs) · [mdns/engine.rs](#netiomdnsenginers) · [mdns/run.rs](#netiomdnsrunrs) · [ocsp.rs](#netioocsprs) · [pem.rs](#netiopemrs) · [proxy.rs](#netioproxyrs) · [roots.rs](#netiorootsrs) · [server.rs](#netioserverrs) · [smtp.rs](#netiosmtprs) · [ssh.rs](#netiosshrs) · [tls/mod.rs](#netiotlsmodrs) · [tls/conn.rs](#netiotlsconnrs) · [tls/keysched.rs](#netiotlskeyschedrs) · [tls/kx.rs](#netiotlskxrs) · [tls/record.rs](#netiotlsrecordrs) · [tls/session.rs](#netiotlssessionrs) · [tls/staple.rs](#netiotlsstaplers) · [trust.rs](#netiotrustrs) · [url.rs](#netiourlrs) · [ws.rs](#netiowsrs)
 - [netpkt](#netpkt) -- network packets byte for byte: addresses, checksums, Ethernet to TCP codecs, DHCP, DNS, NTP, syslog, SNMP, SSH, TLS 1.3, EAP and IMAP without I/O, X.509, cookies, URI references, a dissector, pcapng
-  <br>[lib.rs](#netpkt-crate-root) · [addr.rs](#netpktaddrrs) · [arp.rs](#netpktarprs) · [checksum.rs](#netpktchecksumrs) · [decode.rs](#netpktdecoders) · [dhcp.rs](#netpktdhcprs) · [dns.rs](#netpktdnsrs) · [dnssec.rs](#netpktdnssecrs) · [eth.rs](#netpktethrs) · [icmp.rs](#netpkticmprs) · [ipv4.rs](#netpktipv4rs) · [ipv6.rs](#netpktipv6rs) · [ntp.rs](#netpktntprs) · [pcapng.rs](#netpktpcapngrs) · [pkt.rs](#netpktpktrs) · [syslog.rs](#netpktsyslogrs) · [tcp.rs](#netpkttcprs) · [udp.rs](#netpktudprs) · [http.rs](#netpkthttprs) · [stp.rs](#netpktstprs) · [rip.rs](#netpktriprs) · [nat.rs](#netpktnatrs) · [icmpv6.rs](#netpkticmpv6rs) · [ospf.rs](#netpktospfrs) · [addrsel.rs](#netpktaddrselrs) · [eapol.rs](#netpkteapolrs) · [bgp.rs](#netpktbgprs) · [tftp.rs](#netpkttftprs) · [ftp.rs](#netpktftprs) · [smtp.rs](#netpktsmtprs) · [pop3.rs](#netpktpop3rs) · [imf.rs](#netpktimfrs) · [ber.rs](#netpktberrs) · [snmp.rs](#netpktsnmprs) · [mib.rs](#netpktmibrs) · [telnet.rs](#netpkttelnetrs) · [radius.rs](#netpktradiusrs) · [uri.rs](#netpkturirs) · [ssh.rs](#netpktsshrs) · [snmpv3.rs](#netpktsnmpv3rs) · [eap.rs](#netpkteaprs) · [imap.rs](#netpktimaprs) · [cookie.rs](#netpktcookiers) · [psl.rs](#netpktpslrs) · [x509.rs](#netpktx509rs) · [tls.rs](#netpkttlsrs)
+  <br>[lib.rs](#netpkt-crate-root) · [addr.rs](#netpktaddrrs) · [arp.rs](#netpktarprs) · [checksum.rs](#netpktchecksumrs) · [decode.rs](#netpktdecoders) · [dhcp.rs](#netpktdhcprs) · [dns.rs](#netpktdnsrs) · [dnssec.rs](#netpktdnssecrs) · [eth.rs](#netpktethrs) · [icmp.rs](#netpkticmprs) · [ipv4.rs](#netpktipv4rs) · [ipv6.rs](#netpktipv6rs) · [ntp.rs](#netpktntprs) · [pcapng.rs](#netpktpcapngrs) · [pkt.rs](#netpktpktrs) · [syslog.rs](#netpktsyslogrs) · [tcp.rs](#netpkttcprs) · [udp.rs](#netpktudprs) · [http.rs](#netpkthttprs) · [stp.rs](#netpktstprs) · [rip.rs](#netpktriprs) · [nat.rs](#netpktnatrs) · [icmpv6.rs](#netpkticmpv6rs) · [ospf.rs](#netpktospfrs) · [addrsel.rs](#netpktaddrselrs) · [eapol.rs](#netpkteapolrs) · [bgp.rs](#netpktbgprs) · [tftp.rs](#netpkttftprs) · [ftp.rs](#netpktftprs) · [smtp.rs](#netpktsmtprs) · [pop3.rs](#netpktpop3rs) · [imf.rs](#netpktimfrs) · [ber.rs](#netpktberrs) · [snmp.rs](#netpktsnmprs) · [mib.rs](#netpktmibrs) · [telnet.rs](#netpkttelnetrs) · [radius.rs](#netpktradiusrs) · [uri.rs](#netpkturirs) · [ssh.rs](#netpktsshrs) · [snmpv3.rs](#netpktsnmpv3rs) · [eap.rs](#netpkteaprs) · [imap.rs](#netpktimaprs) · [cookie.rs](#netpktcookiers) · [psl.rs](#netpktpslrs) · [x509.rs](#netpktx509rs) · [tls.rs](#netpkttlsrs) · [hpack.rs](#netpkthpackrs) · [h2.rs](#netpkth2rs)
 - [eapm](#eapm) -- EAP-MD5 and EAP-PWD as peer and server state machines without I/O
   <br>[lib.rs](#eapm-crate-root)
 - [cas](#cas) -- content-addressed backup repositories: chunking, packs, signed encrypted snapshots, GC
@@ -47103,9 +47103,13 @@ netio -- network protocols on top of plat::net
              query_pairs
   http       Request, Response, Body (bytes or a stream sent chunked), Headers, status texts;
              the HTTP/1.1 wire format (bounded parsing, chunked transfer, keep-alive)
-  server     Server::start(addr, ServerConfig, handler): accept thread + worker pool
+  server     Server::start(addr, ServerConfig, handler): accept thread + worker pool; HTTP/2
+             when TLS agrees on h2 or a plain connection begins with its preface
   client     Client::request(...): blocking, timeouts, size limits; Content-Encoding decoded,
-             redirects, cookies (netpkt::cookie), a connection pool, proxies
+             redirects, cookies (netpkt::cookie), a connection pool, proxies; HTTP/2 when the
+             connector agrees on h2 (one connection an origin's requests share), h2c
+  h2         HTTP/2 over a Stream on netpkt::h2: the client's shared connection, the server's
+             loop
   proxy      HTTP proxies (absolute form, CONNECT tunnels), NO_PROXY, from the environment
   tls        TLS 1.3 servers and clients (ChaCha20-Poly1305, AES-GCM; X25519MLKEM768,
              X25519, P-256, P-384; Ed25519, ECDSA, RSA keys; SNI, ALPN, mutual auth;
@@ -47155,6 +47159,8 @@ Re-exports: `x509::der`
     after read gave Ok(0): whether the peer ended the stream in order.  TLS: only after its
     close_notify -- a TCP end without one may be an attacker cutting a body that runs to the
     end of the connection (HTTP without a length).  Plain streams: always
+  - `fn alpn(&self) -> Option<String>`
+    the protocol TLS agreed on (ALPN: "h2", "http/1.1"), None without TLS or without one
 
 ### `netio/acme.rs`
 
@@ -47474,7 +47480,7 @@ MAX_CHAIN: usize = 1 << 20
 Source: [`lib/netio/client.rs`](../lib/netio/client.rs)
 
 ```text
-client -- a blocking HTTP/1.1 client
+client -- a blocking HTTP/1.1 and HTTP/2 client
 
   Client::new().request("GET", &url, &headers, body) -> Result<Response, HttpError>
   client.fetch(method, &url, &headers, body) -> Fetched { url: the last one, response }
@@ -47490,6 +47496,12 @@ client -- a blocking HTTP/1.1 client
   plat::task's blocking pool: ui.spawn / block_on await it without blocking)
   client.download(&url, &headers, path, &ctl) -> future of the status: the body into the file
   (plat::AtomicFile: replaced only by a whole 2xx body), progress and cancel in ctl
+
+HTTP/2 (crate::h2) when the connector's TLS agreed on h2 (ALPN), or for http:// with h2c (prior
+knowledge, not through a proxy): with a pool, one connection an origin's requests share from
+any number of threads (the server's stream limit waits); a request the server refused or left
+out by GOAWAY, or one on a shared connection that ended before any answer, goes again on a new
+connection when its method is idempotent.  request_on stays HTTP/1.1.
 
 The fields: connect_ms, timeout_ms (any single read or write), deadline_ms (a whole request,
 its redirects included: see below; 0: none), max_body (the body as it came and after decoding),
@@ -47563,6 +47575,8 @@ that ends past the deadline, done or failed, is TimedOut).
   - `user_agent: String`
   - `redirects: u8` -- redirects followed at most (0: a 3xx answer comes back as it is)
   - `decode: bool` -- offer gzip and br and decode the body (see the module header)
+  - `h2c: bool` -- http:// over HTTP/2 with prior knowledge (RFC 9113 3.3), for servers known to speak it;
+    https goes over HTTP/2 whenever the connector agrees on h2 (ALPN)
 
 - **`struct Pool`**
   connections kept open between requests (Client::with_pool): per origin, proxy and TLS
@@ -47577,7 +47591,7 @@ that ends past the deadline, done or failed, is TimedOut).
   4 per host, 64 in all, 60 s
 - **`fn with_limits(per_host: usize, max_idle: usize, idle_ms: u32) -> Arc<Pool>`**
 - **`fn idle(&self) -> usize`**
-  the connections waiting now
+  the connections waiting now (HTTP/2 ones too)
 - **`fn clear(&self)`**
   close them all
 
@@ -48023,9 +48037,65 @@ encrypted name servers: DNS over TLS (RFC 7858) and over HTTPS (RFC 8484)
   sessions resumed
 - **`fn https(url: &str) -> Option<Server>`**
   DNS over HTTPS to an https URL ("https://dns.example/dns-query"), the system's CAs; None
-  when it is not one
+  when it is not one.  HTTP/2 when the server takes it (RFC 8484 5.2 recommends it; Quad9's
+  and Unbound's DNS over HTTPS speak nothing else), HTTP/1.1 otherwise
 - **`fn at(self, addrs: Vec<SocketAddr>) -> Server`**
   the same server at these addresses (DNS over HTTPS without a lookup of its host)
+
+### `netio/h2.rs`
+
+Source: [`lib/netio/h2.rs`](../lib/netio/h2.rs)
+
+```text
+h2 -- HTTP/2 over a Stream (RFC 9113), on netpkt::h2's core: the client's side, a connection
+that many requests share at once (client::Client and its Pool take it when TLS agreed on "h2",
+or for http:// with Client::h2c), and the server's side (netio::server, when TLS agreed on
+"h2" or a plain connection begins with the HTTP/2 preface)
+
+  H2Client::new(stream, timeout_ms)   open(fields, body, deadline) -> stream id;
+                       head(id, deadline) -> (status, headers); body(id, max, deadline, sink);
+                       finish(id); usable()  (the crate's client drives these)
+  serve(stream, peer, id, cfg, handler, stop, first)   a server connection's loop (the crate's)
+  request_fields(method, scheme, authority, target, headers) / headers_of(fields)
+
+The client: one thread at a time reads the socket (the others wait for it, within their
+deadline, and find their stream's data in its buffer); a stream's window opens as its body is
+read, so a server cannot fill memory faster than the program reads.  The server: handlers run
+one after another on the connection's worker thread, while every stream's frames are read
+(multiplexed input and output, but a slow handler holds the streams after it); the request
+bodies of a connection together are at most max_body (413 past it).
+```
+
+- **`fn request_fields(method: &str, scheme: &str, authority: &str, target: &str, h: &Headers) -> Vec<Field>`**
+  a request's fields: the pseudo-headers, then the headers in lowercase without those HTTP/2
+  does not carry; credentials never indexed (RFC 7541 7.1.3)
+
+- **`fn headers_of(fields: &[Field]) -> Option<Headers>`**
+  the regular fields as Headers (None: a value that is not UTF-8)
+
+- **`struct H2Client`**
+  an HTTP/2 connection a client's requests share
+
+**`impl H2Client`**
+
+- **`fn new(s: Box<dyn Stream>, timeout_ms: u32) -> Result<Arc<H2Client>, HttpError>`**
+  the connection's preface and SETTINGS go out over s; requests may follow at once
+- **`fn usable(&self) -> bool`**
+  another request may go over it now (it lives, the server's limit and GOAWAY let it)
+- **`fn open(&self, fields: &[Field], body: &[u8], deadline: Option<u64>) -> Result<u32, (HttpError, bool)>`**
+  a request on a new stream -> its id; Err with true: nothing of it reached the server
+  (its GOAWAY, the connection gone before): it may go again on a new connection
+- **`fn head(&self, id: u32, deadline: Option<u64>) -> Result<(u16, Headers), (HttpError, bool)>`**
+  the answer's head (1xx skipped); Err with true: the server did not take the stream
+  (REFUSED_STREAM, its GOAWAY): it may go again
+- **`fn body(&self, id: u32, max: u64, deadline: Option<u64>, sink: &mut dyn FnMut(&[u8]) -> bool) -> Result<u64, HttpError>`**
+  the body piece by piece to sink (false from it: stop) -> its length; past max: TooLarge
+- **`fn finish(&self, id: u32)`**
+  the request is done with: a stream not read to its end is reset (CANCEL)
+
+- **`fn serve(s: &dyn Stream, peer: SocketAddr, id: Option<String>, cfg: &ServerConfig, handler: &Handler, stop: &AtomicBool, first: &[u8])`**
+  one HTTP/2 connection of the server, its requests in turn through the handler; `first`: bytes
+  already read (a plain connection's preface)
 
 ### `netio/http.rs`
 
@@ -48777,8 +48847,9 @@ Re-exports: `plat::certs::{Reason, Refused}`
 Source: [`lib/netio/server.rs`](../lib/netio/server.rs)
 
 ```text
-server -- a blocking HTTP/1.1 server: one accept thread, a pool of worker threads, each
-worker serves one connection at a time (keep-alive, pipelined requests in order)
+server -- a blocking HTTP/1.1 and HTTP/2 server: one accept thread, a pool of worker threads,
+each worker serves one connection at a time (keep-alive, pipelined requests in order; HTTP/2
+when TLS agreed on h2 or a plain connection begins with its preface: crate::h2::serve)
 
   Server::start(&addr, ServerConfig, handler) -> NetResult<Server>
   Server::start_with(.., Some(wrap))   wrap turns an accepted TcpStream into the Stream HTTP
@@ -49753,6 +49824,8 @@ the user decide (trust on first use, like SSH host keys)
 
   presented_ca(&chain, name, now)  the CA at the end of a server's chain that issued the
                                    server certificate, valid now and for `name`
+  system_connector(extra) / system_connector_h2(extra)   https to public servers (h2: HTTP/2
+                                       offered first)
   connector(ServerTrust, identity, seen)   for Client::with_connector; a CA that is unknown
                                    (Ask) or not the pinned one ends the handshake with
                                    HttpError::Tls(UNTRUSTED) and lands in `seen`
@@ -49793,6 +49866,10 @@ UNTRUSTED: &str = "untrusted-ca"
 - **`fn system_connector(extra: Vec<Cert>) -> Connector`**
   https to public servers (the system's certificate authorities and `extra`); resumes the
   sessions of servers it reached before
+
+- **`fn system_connector_h2(extra: Vec<Cert>) -> Connector`**
+  as system_connector, offering HTTP/2 first (ALPN h2, http/1.1): a Client speaks HTTP/2 to a
+  server that takes it.  Not for wss:// (a WebSocket upgrade needs HTTP/1.1)
 
 - **`fn connector(trust: ServerTrust, identity: Option<Identity>, seen: Arc<Mutex<Option<Presented>>>) -> Connector`**
 
@@ -50275,6 +50352,12 @@ on every target (simulators, packet tools, tests).
   tls       TLS 1.3 without I/O: Core for a client or a server (push bytes, take_out bytes, read,
             send, take_events), TLS_CHACHA20_POLY1305_SHA256, X25519, Ed25519; the key schedule,
             the names of the protocol's numbers, dissect; uses crate crypto  (RFC 8446)
+  hpack     HTTP/2's header compression: Decoder (limits on integers, Huffman padding, the
+            table and the list's size), Encoder, Huffman, the static table   (RFC 7541)
+  h2        HTTP/2 without I/O: Conn for a client or a server (push bytes, take_out bytes,
+            take_events, request / respond / send / trailers / reset / goaway), flow control,
+            check_fields; limits against Rapid Reset, MadeYouReset, CONTINUATION and frame
+            floods                                                         (RFC 9113)
 
 Views (XxxView::parse) check lengths once and then read fields without copying; records
 (XxxHdr, Arp, Icmp) write headers, usually with push_onto / push_v4 into a Pkt.  Multi-byte
@@ -57795,6 +57878,279 @@ MAX_RECORD: usize = MAX_PLAIN + 256
 
 - **`fn dissect(b: &[u8]) -> Vec<Part>`**
   the parts of a segment's payload
+
+### `netpkt/hpack.rs`
+
+Source: [`lib/netpkt/hpack.rs`](../lib/netpkt/hpack.rs)
+
+```text
+hpack -- HPACK, the header compression of HTTP/2 (RFC 7541), without I/O
+
+  Field { name, value, never_index }   a header field as bytes (an HTTP/2 value need not be
+                       UTF-8); never_index: a literal that neither the table nor an intermediary
+                       may keep (7.1.3), as for a short secret an attacker could guess by size
+  Decoder::new(max_table, max_list)   decode(block) -> the fields of one header block;
+                       set_max_table(n) when the size this side announced changes
+                       (SETTINGS_HEADER_TABLE_SIZE): smaller, the next block must begin with an
+                       update within it; set_max_list(n)
+  Encoder::new()       encode(fields, out) appends one header block; set_max_table(n) when the
+                       peer's SETTINGS_HEADER_TABLE_SIZE changes (the next block begins with the
+                       update, the smallest value first when it went down and up again)
+  huffman_encode(bytes, out) / huffman_decode(bytes) / huffman_len(bytes)
+  STATIC               the static table (index 1 to 61)
+
+The decoder's limits: an integer of at most four bytes after its prefix (from 2^28 on an
+error), a string within the block, Huffman padding of at most 7 one bits and no EOS, an index
+into the tables, a table size update only at the start of a block and within what this side
+announced, and the decoded list's size (each field's name and value and 32, RFC 9113's
+SETTINGS_MAX_HEADER_LIST_SIZE): past it the block is still read to its end, so the dynamic
+table stays the peer's, and the fields are dropped (HpackError::ListSize, which HTTP/2 may answer
+with 431 instead of ending the connection).  Every other error leaves the table unknown: the
+connection must end (COMPRESSION_ERROR).
+```
+
+- **`struct Field`**
+  a header field: name and value as bytes
+  - `name: Vec<u8>`
+  - `value: Vec<u8>`
+  - `never_index: bool` -- a literal never indexed (RFC 7541 6.2.3): no table keeps it, an intermediary passes it on
+    so
+
+**`impl Field`**
+
+- **`fn new(name: &[u8], value: &[u8]) -> Field`**
+- **`fn secret(name: &[u8], value: &[u8]) -> Field`**
+  a field no table may keep (a password, a short cookie)
+- **`fn size(&self) -> usize`**
+  its size in a table and in a header list: name, value and 32 (4.1)
+
+- **`enum HpackError`**
+  why a header block could not be read
+  - `Truncated` -- the block ends inside a representation
+  - `Integer` -- an integer of more than five bytes after its prefix
+  - `Index` -- an index 0, or past both tables
+  - `Huffman` -- Huffman: padding of more than 7 bits or not of ones, or the EOS symbol
+  - `TableSize` -- a table size update past what was announced, after the first field, or missing after
+    the announced size went down
+  - `ListSize` -- the decoded list is larger than allowed; the block was read to its end, the table is the
+    peer's still
+
+```rust
+/// the size of a new dynamic table (SETTINGS_HEADER_TABLE_SIZE's default, RFC 9113 6.5.2)
+DEFAULT_TABLE: usize = 4096
+/// RFC 7541 Appendix A: the static table (index 1 to 61)
+STATIC: [(&str, &str); 61] = [ (":authority", ""), (":method", "GET"), (":method", "PO ...
+```
+
+- **`fn huffman_encode(data: &[u8], out: &mut Vec<u8>)`**
+  the bytes Huffman-coded (5.2): the codes, padded to a byte with ones
+
+- **`fn huffman_len(data: &[u8]) -> usize`**
+  the length of data Huffman-coded
+
+- **`fn huffman_decode(data: &[u8]) -> Option<Vec<u8>>`**
+  Huffman-coded bytes back -> None for padding of more than 7 bits or not of ones, or EOS
+
+- **`struct Decoder`**
+  the receiving side of HPACK: one per connection, fed every header block in order
+
+**`impl Decoder`**
+
+- **`fn new(max_table: usize, max_list: usize) -> Decoder`**
+  max_table: the size this side announced (DEFAULT_TABLE unless its SETTINGS say
+  otherwise); max_list: the largest header list it takes
+- **`fn set_max_table(&mut self, n: usize)`**
+  the size this side announces now (after the peer acknowledged the SETTINGS)
+- **`fn set_max_list(&mut self, n: usize)`**
+- **`fn table_size(&self) -> usize`**
+  the dynamic table's size in use (the peer's last update)
+- **`fn decode(&mut self, block: &[u8]) -> Result<Vec<Field>, HpackError>`**
+  the fields of one header block (the HEADERS frame's fragment and its CONTINUATIONs)
+
+- **`struct Encoder`**
+  the sending side of HPACK: one per connection, every header block encoded in order
+
+**`impl Encoder`**
+
+- **`fn new() -> Encoder`**
+  a table of DEFAULT_TABLE, what a peer allows until its SETTINGS say otherwise
+- **`fn set_max_table(&mut self, n: usize)`**
+  the peer's SETTINGS_HEADER_TABLE_SIZE: this side uses at most DEFAULT_TABLE of it
+- **`fn encode(&mut self, fields: &[Field], out: &mut Vec<u8>)`**
+  one header block for the fields, appended to out
+
+### `netpkt/h2.rs`
+
+Source: [`lib/netpkt/h2.rs`](../lib/netpkt/h2.rs)
+
+```text
+h2 -- HTTP/2 without I/O (RFC 9113): a connection's frames and state for a client or a server,
+flow control both ways, and HPACK (hpack.rs) for its header blocks
+
+  PREFACE, frame types (DATA ... CONTINUATION), flags, SETTINGS_*, error codes (NO_ERROR ...),
+  error_name(code), frame_name(type)
+  Config               what this side announces and takes: max_concurrent, initial_window,
+                       conn_window, max_frame, max_header_list, header_table, auto_window, and
+                       the budgets against floods (reset_budget, noise_budget)
+  Conn::client(cfg) / Conn::server(cfg)
+    push(bytes)        what the connection brought (any split); take_out() the bytes to send;
+                       take_events() what happened (Event); dead(): nothing more goes or comes
+    request(fields, end) -> stream   a client's request (None: no stream may open now: the
+                       peer's limit of streams, its GOAWAY, the ids used up); can_request()
+    respond(stream, fields, end), informational(stream, fields)   a server's answers
+    send(stream, data) (what the windows do not take waits), end(stream),
+    trailers(stream, fields), reset(stream, code), goaway(code), ping(data)
+    consumed(stream, n)  auto_window false: the windows open as the embedder takes the data
+    pending(stream), is_open(stream), active(), footprint()
+  check_fields(fields, Kind)   RFC 9113 8.2 and 8.3 on decoded fields (a request's, a
+                       response's, trailers): what makes a message malformed
+
+What a peer cannot do: send a frame past SETTINGS_MAX_FRAME_SIZE (FRAME_SIZE_ERROR), data past a
+window (FLOW_CONTROL_ERROR), a header block that does not decode (COMPRESSION_ERROR), open a
+stream with an id not above the last or of the wrong parity, push (it is off: PUSH_PROMISE is
+PROTOCOL_ERROR), interleave frames in a header block; a header block (HEADERS and its
+CONTINUATIONs, compressed) is at most max_header_list bytes and 64 frames (CONTINUATION flood),
+a decoded list past max_header_list is refused per stream (a server answers 431).  A message
+that breaks 8.2 / 8.3 (uppercase names, connection-specific fields, pseudo-header rules, CR LF NUL
+in values, content-length against the data) resets its stream (PROTOCOL_ERROR).  Past
+max_concurrent a new stream is refused (REFUSED_STREAM).  Two budgets end a connection that
+makes this side work for nothing (ENHANCE_YOUR_CALM): reset_budget counts streams the peer
+opened and reset (Rapid Reset, CVE-2023-44487) and streams this side reset for the peer's faults
+(MadeYouReset, CVE-2025-8671), refused ones too; noise_budget counts frames that carry no work
+(PING, SETTINGS, PRIORITY, empty DATA and CONTINUATION, unknown types).  A stream that ends
+normally and data that comes earn them back.  Without a clock: rates are the embedder's.
+```
+
+```rust
+/// what a client sends first (3.4)
+PREFACE: &[u8; 24] = b"PRI * HTTP/2.0\r\n\r\nSM\r\n\r\n"
+DATA: u8 = 0
+HEADERS: u8 = 1
+PRIORITY: u8 = 2
+RST_STREAM: u8 = 3
+SETTINGS: u8 = 4
+PUSH_PROMISE: u8 = 5
+PING: u8 = 6
+GOAWAY: u8 = 7
+WINDOW_UPDATE: u8 = 8
+CONTINUATION: u8 = 9
+END_STREAM: u8 = 0x1
+ACK: u8 = 0x1
+END_HEADERS: u8 = 0x4
+PADDED: u8 = 0x8
+PRIORITY_FLAG: u8 = 0x20
+SETTINGS_HEADER_TABLE_SIZE: u16 = 1
+SETTINGS_ENABLE_PUSH: u16 = 2
+SETTINGS_MAX_CONCURRENT_STREAMS: u16 = 3
+SETTINGS_INITIAL_WINDOW_SIZE: u16 = 4
+SETTINGS_MAX_FRAME_SIZE: u16 = 5
+SETTINGS_MAX_HEADER_LIST_SIZE: u16 = 6
+SETTINGS_ENABLE_CONNECT_PROTOCOL: u16 = 8
+NO_ERROR: u32 = 0
+PROTOCOL_ERROR: u32 = 1
+INTERNAL_ERROR: u32 = 2
+FLOW_CONTROL_ERROR: u32 = 3
+SETTINGS_TIMEOUT: u32 = 4
+STREAM_CLOSED: u32 = 5
+FRAME_SIZE_ERROR: u32 = 6
+REFUSED_STREAM: u32 = 7
+CANCEL: u32 = 8
+COMPRESSION_ERROR: u32 = 9
+CONNECT_ERROR: u32 = 0xa
+ENHANCE_YOUR_CALM: u32 = 0xb
+INADEQUATE_SECURITY: u32 = 0xc
+HTTP_1_1_REQUIRED: u32 = 0xd
+/// the largest window (6.9.1)
+MAX_WINDOW: i64 = (1 << 31) - 1
+/// a window and a frame size until SETTINGS say otherwise (6.5.2)
+DEFAULT_WINDOW: u32 = 65_535
+DEFAULT_FRAME: u32 = 16_384
+/// the largest SETTINGS_MAX_FRAME_SIZE
+MAX_FRAME_LIMIT: u32 = (1 << 24) - 1
+```
+
+- **`fn error_name(code: u32) -> &'static str`**
+
+- **`fn frame_name(t: u8) -> &'static str`**
+
+- **`struct Config`**
+  what this side announces and takes
+  - `max_concurrent: u32` -- streams the peer may have open at once (SETTINGS_MAX_CONCURRENT_STREAMS)
+  - `initial_window: u32` -- each stream's window for the peer's data (SETTINGS_INITIAL_WINDOW_SIZE, at least 65535)
+  - `conn_window: u32` -- the connection's window for the peer's data, all streams together (at least 65535): what
+    the embedder may hold unread
+  - `max_frame: u32` -- the largest frame this side takes (SETTINGS_MAX_FRAME_SIZE, 16384 to 2^24 - 1)
+  - `max_header_list: u32` -- the largest header list (SETTINGS_MAX_HEADER_LIST_SIZE: names, values and 32 each), and
+    the largest header block as it came (compressed)
+  - `header_table: u32` -- the HPACK table the peer may fill (SETTINGS_HEADER_TABLE_SIZE)
+  - `auto_window: bool` -- true: a window opens again as data comes (the embedder buffers what it is given); false:
+    only as the embedder says it took the data (consumed), so a peer cannot send faster than
+    it is read
+  - `reset_budget: u32` -- resets for nothing a connection may cost before it ends (ENHANCE_YOUR_CALM)
+  - `noise_budget: u32` -- frames without work a connection may send before it ends (ENHANCE_YOUR_CALM)
+
+- **`enum Kind`**
+  which message a header block is
+  - `Request`
+  - `Response`
+  - `Trailers`
+
+- **`enum Event`**
+  what happened on a connection
+  - `Headers { stream: u32, fields: Vec<Field>, end: bool }` -- a request's head (server) or a final response's (client); end: no body follows
+  - `Informational { stream: u32, fields: Vec<Field> }` -- a 1xx response's head (client)
+  - `Data { stream: u32, data: Vec<u8>, end: bool }`
+  - `Trailers { stream: u32, fields: Vec<Field> }`
+  - `Reset { stream: u32, code: u32, by_peer: bool }` -- the stream ended before its end: the peer reset it (by_peer), or this side did for a
+    fault of the peer's or the peer's GOAWAY left it out (REFUSED_STREAM: it may be sent again)
+  - `Closed { stream: u32 }` -- the stream is done both ways (or reset): what the embedder holds for it may go
+  - `GoAway { last: u32, code: u32, debug: Vec<u8> }` -- the peer's GOAWAY: no stream above last was or will be taken
+  - `Pong([u8; 8])` -- the answer to this side's PING
+  - `Failed { code: u32, why: String }` -- the connection ended for a fault of the peer's: the GOAWAY this side sent (code, why)
+
+- **`struct Conn`**
+  one HTTP/2 connection, either side
+
+- **`fn check_fields(fields: &[Field], kind: Kind) -> Option<&'static str>`**
+  RFC 9113 8.2 and 8.3: why the fields make a malformed message (None: they do not)
+
+**`impl Conn`**
+
+- **`fn client(cfg: Config) -> Conn`**
+- **`fn server(cfg: Config) -> Conn`**
+- **`fn take_out(&mut self) -> Vec<u8>`**
+- **`fn take_events(&mut self) -> Vec<Event>`**
+- **`fn dead(&self) -> bool`**
+  nothing more goes or comes (a GOAWAY with an error was sent or came)
+- **`fn active(&self) -> usize`**
+  streams open now
+- **`fn is_open(&self, stream: u32) -> bool`**
+- **`fn pending(&self, stream: u32) -> usize`**
+  data of a stream waiting for the windows
+- **`fn footprint(&self) -> usize`**
+  the bytes held: what came and was not a whole frame yet, what waits to go
+- **`fn can_request(&self) -> bool`**
+  a client may open a stream now (the peer's limit, its GOAWAY, the ids)
+- **`fn push(&mut self, data: &[u8])`**
+- **`fn consumed(&mut self, stream: u32, n: usize)`**
+  with auto_window false: the embedder took n bytes of a stream's data
+- **`fn request(&mut self, fields: &[Field], end: bool) -> Option<u32>`**
+  a client's request on a new stream -> its id (None: no stream may open now)
+- **`fn respond(&mut self, stream: u32, fields: &[Field], end: bool) -> bool`**
+  a server's final answer head on a stream (end: no body)
+- **`fn informational(&mut self, stream: u32, fields: &[Field]) -> bool`**
+  a server's 1xx head (103 Early Hints, 100 Continue)
+- **`fn send(&mut self, stream: u32, data: &[u8])`**
+  data on a stream (what the windows do not take waits)
+- **`fn end(&mut self, stream: u32)`**
+  the end of this side's message on a stream, after what waits
+- **`fn trailers(&mut self, stream: u32, fields: &[Field])`**
+  trailers, the end of this side's message, after what waits
+- **`fn reset(&mut self, stream: u32, code: u32)`**
+  a stream ended from this side (CANCEL, NO_ERROR after a whole answer, ...)
+- **`fn goaway(&mut self, code: u32)`**
+  GOAWAY: no stream above the peer's last is taken; NO_ERROR lets the open ones finish
+- **`fn ping(&mut self, data: [u8; 8])`**
 
 ## eapm
 

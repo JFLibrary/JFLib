@@ -1,0 +1,307 @@
+"""h2_check.py -- netio's HTTP/2 (netpkt::h2, netpkt::hpack) against other implementations (Linux).
+
+    python tools/h2_check.py [--no-docker] [--no-python]
+
+Needs build/linux/coretest (python build_rs.py app coretest --target linux), curl with HTTP/2
+(nghttp2) and Node (its http2 module).  h2spec runs in Docker (summerwind/h2spec, pulled on the
+first run; through `sg docker` while the user's docker group is not active in this session yet);
+Python's hpack comes from PyPI into build/py-h2 (pip install --target, on the first run).  Nothing
+else is installed, no setting changes: the servers run as this user on free ports of 127.0.0.1.
+
+  curl     curl's HTTP/2 against netio's server (coretest --h2-serve): h2c with prior knowledge
+           and TLS with ALPN h2 (2 MB down, 1.5 MB up and back, a streamed answer, HEAD), and
+           HTTP/1.1 on the same ports
+  node     Node's http2 client against netio's server, h2c and TLS (bodies both ways, 50 streamed
+           answers at once, 204), and Node's http2 server against netio's client (coretest
+           --h2-client: 3 MB down, 1 MB up and back), h2c and TLS
+  hpack    300 random header lists (values of any byte, long ones that evict, repeats the dynamic
+           table takes): Python's hpack encodes them and netio decodes (coretest --hpack-tool),
+           netio encodes them and Python's hpack decodes, each through one table
+  h2spec   the conformance suite against netio's server: over TLS (with -P /big, so 6.9.2's
+           negative window runs) every case must pass; h2c on the plain port too, but for 3.5's
+           invalid preface (the plain port speaks HTTP/1.1 as well, to which it is an unfinished
+           request: no GOAWAY before read_ms)
+"""
+import argparse
+import hashlib
+import json
+import os
+import random
+import shutil
+import socket
+import subprocess
+import sys
+import tempfile
+import time
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+CORETEST = ROOT / "build" / "linux" / "coretest"
+PY = ROOT / "build" / "py-h2"
+H2SPEC = "summerwind/h2spec:latest"
+
+
+class Tally:
+    def __init__(self):
+        self.ok, self.bad, self.known = 0, [], []
+
+    def check(self, cond, what, detail=""):
+        if cond:
+            self.ok += 1
+        else:
+            self.bad.append(what)
+            print(f"  FAIL {what}" + (f": {detail}" if detail else ""))
+        return cond
+
+
+def free_port():
+    with socket.socket() as s:
+        s.bind(("127.0.0.1", 0))
+        return s.getsockname()[1]
+
+
+def server(args):
+    """coretest in a server mode on a free port; another port when that one was taken meanwhile
+    (it says "ready" once it listens) -> (process, port) or (None, None)"""
+    for _ in range(3):
+        port = free_port()
+        p = subprocess.Popen([str(CORETEST)] + [a.replace("PORT", str(port)) for a in args], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
+        if p.stdout.readline().strip() == "ready":
+            return p, port
+        p.kill()
+        p.wait()
+    return None, None
+
+
+def run(args, data=None, timeout=60):
+    return subprocess.run(args, input=data, capture_output=True, timeout=timeout)
+
+
+def pattern(n):
+    return bytes(i % 251 for i in range(n))
+
+
+def curl_side(t, plain, tls, ca):
+    print("curl: curl's HTTP/2 against netio's server")
+    base = ["curl", "-s", "--max-time", "30"]
+    for name, url, flags in (("h2c", f"http://127.0.0.1:{plain}", ["--http2-prior-knowledge"]), ("TLS", f"https://localhost:{tls}", ["--http2", "--cacert", str(ca)])):
+        r = run(base + flags + ["-o", "/dev/null", "-w", "%{http_version}", url + "/proto"])
+        t.check(r.stdout == b"2", f"curl {name}: HTTP/2", r.stdout[:80] + r.stderr[-200:])
+        r = run(base + flags + ["-o", "/dev/null", "-w", "%{http_version} %{size_download}", url + "/big"])
+        t.check(r.stdout == b"2 2000000", f"curl {name}: 2 MB down", r.stdout)
+        up = pattern(1_500_000)
+        r = run(base + flags + ["--data-binary", "@-", "-H", "Content-Type: application/octet-stream", url + "/echo"], data=up)
+        t.check(r.stdout == up, f"curl {name}: 1.5 MB up and back", f"{len(r.stdout)} bytes")
+        r = run(base + flags + ["-o", "/dev/null", "-w", "%{http_version} %{size_download}", url + "/stream"])
+        t.check(r.stdout == b"2 1048576", f"curl {name}: a streamed answer", r.stdout)
+        r = run(base + flags + ["-I", url + "/big"])
+        t.check(b"HTTP/2 200" in r.stdout and b"content-length: 2000000" in r.stdout.lower(), f"curl {name}: HEAD", r.stdout[:200])
+        old = ["--http1.1"] + [f for f in flags if f not in ("--http2", "--http2-prior-knowledge")]
+        r = run(base + old + ["-o", "/dev/null", "-w", "%{http_version} %{size_download}", url + "/big"])
+        t.check(r.stdout == b"1.1 2000000", f"curl {name}: HTTP/1.1 on the same port", r.stdout[:80])
+
+
+NODE_CLIENT = r"""
+const http2 = require('http2'); const fs = require('fs');
+const [url, ca] = process.argv.slice(2);
+const s = http2.connect(url, ca ? { ca: fs.readFileSync(ca) } : {});
+function req(path, method, body) {
+  return new Promise((res, rej) => {
+    const r = s.request({ ':path': path, ':method': method || 'GET' });
+    const chunks = []; let status = 0;
+    r.on('response', h => { status = h[':status']; });
+    r.on('data', c => chunks.push(c));
+    r.on('end', () => res({ status, body: Buffer.concat(chunks) }));
+    r.on('error', rej);
+    r.end(body || undefined);
+  });
+}
+(async () => {
+  const out = {};
+  out.proto = (await req('/proto')).body.toString();
+  out.big = (await req('/big')).body.length;
+  const up = Buffer.alloc(700000); for (let i = 0; i < up.length; i++) up[i] = i % 251;
+  out.echo = Buffer.compare((await req('/echo', 'POST', up)).body, up) === 0;
+  const many = await Promise.all(Array.from({ length: 50 }, () => req('/stream')));
+  out.many = many.every(r => r.body.length === 1 << 20);
+  out.empty = (await req('/empty')).status;
+  console.log(JSON.stringify(out)); s.close();
+})().catch(e => { console.log(JSON.stringify({ error: String(e) })); process.exit(1); });
+"""
+
+NODE_SERVER = r"""
+const http2 = require('http2'); const fs = require('fs');
+const [port, dir] = process.argv.slice(2);
+const handler = (req, res) => {
+  if (req.url === '/big') return res.end(Buffer.alloc(3000000, 0x61));
+  if (req.url === '/echo') { const c = []; req.on('data', d => c.push(d)); req.on('end', () => res.end(Buffer.concat(c))); return; }
+  res.end('node');
+};
+const srv = dir ? http2.createSecureServer({ key: fs.readFileSync(dir + '/server.key'), cert: fs.readFileSync(dir + '/server.pem') }, handler) : http2.createServer(handler);
+srv.listen(Number(port), '127.0.0.1', () => console.log('ready'));
+"""
+
+
+def node_side(t, tmp, plain, tls, ca, pki):
+    print("node: Node's http2 against netio, both ways")
+    (tmp / "client.js").write_text(NODE_CLIENT)
+    (tmp / "server.js").write_text(NODE_SERVER)
+    for name, args in (("h2c", [f"http://127.0.0.1:{plain}"]), ("TLS", [f"https://localhost:{tls}", str(ca)])):
+        r = run(["node", str(tmp / "client.js")] + args, timeout=120)
+        try:
+            got = json.loads(r.stdout.decode().strip().splitlines()[-1])
+        except (ValueError, IndexError):
+            got = {"error": r.stderr.decode()[-300:]}
+        want = {"proto": "h2", "big": 2000000, "echo": True, "many": True, "empty": 204}
+        t.check(got == want, f"node client -> netio server ({name}): bodies both ways, 50 streams at once, 204", json.dumps(got))
+    for name, extra, scheme, host in (("h2c", [], "http", "127.0.0.1"), ("TLS", [str(pki)], "https", "localhost")):
+        port = free_port()
+        srv = subprocess.Popen(["node", str(tmp / "server.js"), str(port)] + extra, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+        try:
+            if not t.check(srv.stdout.readline().strip() == "ready", f"node server ({name}) up"):
+                continue
+            flags = ["--h2c"] if name == "h2c" else ["--ca", str(pki / "ca.pem")]
+            r = run([str(CORETEST), "--h2-client", f"{scheme}://{host}:{port}/big"] + flags)
+            want = f"200 3000000 {hashlib.sha256(b'a' * 3000000).hexdigest()} {'h2c' if name == 'h2c' else 'h2'}"
+            t.check(r.stdout.decode().strip() == want, f"netio client -> node server ({name}): 3 MB down", r.stdout.decode().strip())
+            r = run([str(CORETEST), "--h2-client", f"{scheme}://{host}:{port}/echo", "--post", "1000000"] + flags)
+            want = f"200 1000000 {hashlib.sha256(pattern(1000000)).hexdigest()}"
+            t.check(r.stdout.decode().startswith(want), f"netio client -> node server ({name}): 1 MB up and back", r.stdout.decode().strip())
+        finally:
+            srv.kill()
+            srv.wait()
+
+
+HPACK_SIDE = r"""
+import random, sys
+sys.path.insert(0, sys.argv[1])
+import hpack
+mode, n = sys.argv[2], int(sys.argv[3])
+rng = random.Random(1759)
+names = [b":method", b":path", b":authority", b"content-type", b"accept", b"cookie", b"user-agent", b"x-trace", b"x-a", b"x-b"]
+def value():
+    k = rng.random()
+    if k < 0.3:
+        return rng.choice([b"GET", b"/", b"text/html", b"gzip, deflate", b"same"])
+    size = rng.choice([1, 5, 30, 200, 1500, 5000])
+    return bytes(rng.choice([rng.randrange(0x20, 0x7f), rng.randrange(0x80, 0x100)]) for _ in range(size))
+lists = [[(rng.choice(names), value()) for _ in range(rng.randrange(1, 12))] for _ in range(n)]
+h = lambda b: b.hex()
+if mode == "lists":
+    for l in lists:
+        print("e " + ",".join(f"{h(a)}:{h(b)}" for a, b in l))
+elif mode == "blocks":
+    e = hpack.Encoder()
+    for l in lists:
+        print("d " + e.encode(l, huffman=True).hex())
+elif mode == "decode":
+    d = hpack.Decoder()
+    d.max_header_list_size = 1 << 20
+    bad = 0
+    for i, line in enumerate(open(sys.argv[4])):
+        got = [(bytes(a) if isinstance(a, (bytes, bytearray)) else a.encode(), bytes(b) if isinstance(b, (bytes, bytearray)) else b.encode()) for a, b in d.decode(bytes.fromhex(line.strip()), raw=True)]
+        bad += got != lists[i]
+    print(bad)
+elif mode == "expect":
+    for l in lists:
+        print("ok " + ",".join(f"{h(a)}:{h(b)}" for a, b in l))
+"""
+
+
+def hpack_side(t, tmp):
+    print("hpack: Python's hpack against netpkt::hpack, both ways")
+    if not (PY / "hpack").exists():
+        print("  (hpack, h2: installing from PyPI into build/py-h2)")
+        subprocess.run([sys.executable, "-m", "pip", "install", "-q", "--target", str(PY), "h2"], check=True)
+    side = tmp / "hpack_side.py"
+    side.write_text(HPACK_SIDE)
+    py = lambda *a: subprocess.run([sys.executable, "-I", str(side), str(PY)] + list(a), capture_output=True, text=True, timeout=120)
+    n = "300"
+    # Python encodes, netio decodes
+    blocks = tmp / "blocks.txt"
+    blocks.write_text(py("blocks", n).stdout)
+    got = run([str(CORETEST), "--hpack-tool", str(blocks)]).stdout.decode().splitlines()
+    want = py("expect", n).stdout.splitlines()
+    same = sum(a == b for a, b in zip(got, want))
+    t.check(len(want) == 300 and same == 300, "hpack: Python encodes 300 lists, netio decodes them", f"{same} of {len(want)} the same")
+    # netio encodes, Python decodes
+    lists = tmp / "lists.txt"
+    lists.write_text(py("lists", n).stdout)
+    out = tmp / "ours.txt"
+    out.write_text(run([str(CORETEST), "--hpack-tool", str(lists)]).stdout.decode())
+    r = py("decode", n, str(out))
+    t.check(r.stdout.strip() == "0", "hpack: netio encodes 300 lists, Python decodes them", (r.stdout + r.stderr)[-300:])
+
+
+def docker(args):
+    """docker, directly or through sg docker while the group is not active in this session"""
+    if subprocess.run(["docker", "info"], capture_output=True).returncode == 0:
+        return subprocess.run(["docker"] + args, capture_output=True, text=True, timeout=600)
+    return subprocess.run(["sg", "docker", "-c", " ".join(["docker"] + args)], capture_output=True, text=True, timeout=600)
+
+
+def h2spec_side(t, plain, tls):
+    print("h2spec: the conformance suite against netio's server")
+    if docker(["image", "inspect", H2SPEC]).returncode != 0:
+        print(f"  (h2spec: pulling {H2SPEC})")
+        docker(["pull", "-q", H2SPEC])
+    for name, args, known in (("TLS", ["-t", "-k", "-p", str(tls), "-P", "/big"], []), ("h2c", ["-p", str(plain), "-P", "/big"], ["Sends invalid connection preface"])):
+        r = docker(["run", "--rm", "--network", "host", H2SPEC, "-h", "127.0.0.1", "-o", "5"] + args)
+        summary = next((l for l in r.stdout.splitlines() if " tests, " in l), "no summary")
+        failed = sorted({l.split("×", 1)[1].split(":", 1)[-1].strip() for l in r.stdout.splitlines() if "×" in l})
+        print(f"  h2spec {name}: {summary}")
+        unknown = [f for f in failed if f not in known]
+        t.known += [f"h2spec {name}: {f}" for f in failed if f in known]
+        t.check(" tests, " in summary and not unknown, f"h2spec {name}: every case but the known ones", "; ".join(unknown) or summary)
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--no-docker", action="store_true")
+    ap.add_argument("--no-python", action="store_true")
+    a = ap.parse_args()
+    if not CORETEST.exists():
+        print(f"{CORETEST} is missing: python build_rs.py app coretest --target linux")
+        return 2
+    for tool in ("curl", "node"):
+        if not shutil.which(tool):
+            print(f"{tool} is missing")
+            return 2
+    if b"HTTP2" not in subprocess.run(["curl", "-V"], capture_output=True).stdout:
+        print("this curl has no HTTP/2 (nghttp2)")
+        return 2
+    print(subprocess.run(["curl", "-V"], capture_output=True, text=True).stdout.splitlines()[0])
+    print("node " + subprocess.run(["node", "--version"], capture_output=True, text=True).stdout.strip())
+    t = Tally()
+    tmp = Path(tempfile.mkdtemp(prefix="h2-check-"))
+    plain_srv = tls_srv = None
+    try:
+        (tmp / "tls").mkdir()
+        (tmp / "pki").mkdir()
+        if run([str(CORETEST), "--tls-pki", str(tmp / "pki")]).returncode != 0:
+            print("coretest --tls-pki failed")
+            return 2
+        plain_srv, plain = server(["--h2-serve", "PORT"])
+        tls_srv, tls = server(["--h2-serve", "PORT", "--tls", str(tmp / "tls")])
+        if not t.check(plain_srv is not None and tls_srv is not None, "netio's servers up"):
+            return 1
+        ca = tmp / "tls" / "ca.pem"
+        curl_side(t, plain, tls, ca)
+        node_side(t, tmp, plain, tls, ca, tmp / "pki")
+        if not a.no_python:
+            hpack_side(t, tmp)
+        if not a.no_docker:
+            h2spec_side(t, plain, tls)
+    finally:
+        for p in (plain_srv, tls_srv):
+            if p:
+                p.kill()
+                p.wait()
+        shutil.rmtree(tmp, ignore_errors=True)
+    total = t.ok + len(t.bad)
+    print(f"h2_check: {t.ok} of {total} the same" + (f"; known: {', '.join(t.known)}" if t.known else "") + (f"; different: {', '.join(t.bad)}" if t.bad else ""))
+    return 1 if t.bad else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

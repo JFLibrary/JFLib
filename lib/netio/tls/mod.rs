@@ -537,4 +537,8 @@ impl Stream for TlsStream {
         }
         self.inner.wait_readable(ms)
     }
+
+    fn alpn(&self) -> Option<String> {
+        TlsStream::alpn(self)
+    }
 }

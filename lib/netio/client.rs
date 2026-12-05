@@ -1,4 +1,4 @@
-// client -- a blocking HTTP/1.1 client
+// client -- a blocking HTTP/1.1 and HTTP/2 client
 //
 //   Client::new().request("GET", &url, &headers, body) -> Result<Response, HttpError>
 //   client.fetch(method, &url, &headers, body) -> Fetched { url: the last one, response }
@@ -14,6 +14,12 @@
 //   plat::task's blocking pool: ui.spawn / block_on await it without blocking)
 //   client.download(&url, &headers, path, &ctl) -> future of the status: the body into the file
 //   (plat::AtomicFile: replaced only by a whole 2xx body), progress and cancel in ctl
+//
+// HTTP/2 (crate::h2) when the connector's TLS agreed on h2 (ALPN), or for http:// with h2c (prior
+// knowledge, not through a proxy): with a pool, one connection an origin's requests share from
+// any number of threads (the server's stream limit waits); a request the server refused or left
+// out by GOAWAY, or one on a shared connection that ended before any answer, goes again on a new
+// connection when its method is idempotent.  request_on stays HTTP/1.1.
 //
 // The fields: connect_ms, timeout_ms (any single read or write), deadline_ms (a whole request,
 // its redirects included: see below; 0: none), max_body (the body as it came and after decoding),
@@ -63,6 +69,7 @@ use plat::net::{NetError, NetErrorKind, TcpStream};
 use plat::sync::Mutex;
 use plat::task::CancelToken;
 
+use crate::h2::{self, H2Client};
 use crate::http::{self, Body, Headers, ReadError, Reader, Response};
 use crate::proxy::{Endpoint, Proxy};
 use crate::url::Url;
@@ -161,6 +168,9 @@ pub struct Client {
     pub redirects: u8,
     /// offer gzip and br and decode the body (see the module header)
     pub decode: bool,
+    /// http:// over HTTP/2 with prior knowledge (RFC 9113 3.3), for servers known to speak it;
+    /// https goes over HTTP/2 whenever the connector agrees on h2 (ALPN)
+    pub h2c: bool,
     connector: Option<Connector>,
     proxy: Option<Proxy>,
     pool: Option<Arc<Pool>>,
@@ -399,11 +409,16 @@ impl Decoding {
 
 /// the body of an answer as a reader of it takes it: framed (chunked, Content-Length, to the
 /// end), decoded where the client asked for it, at most `max` bytes either way
+/// where a body's bytes come from: an HTTP/1.1 reader (its framing), or an HTTP/2 stream
+enum Src<'r, 's> {
+    H1 { rd: &'r mut Reader<'s>, until_close: bool },
+    H2(&'r mut dyn FnMut(u64, &mut dyn FnMut(&[u8]) -> bool) -> Result<u64, HttpError>),
+}
+
 struct Incoming<'r, 's> {
-    rd: &'r mut Reader<'s>,
+    src: Src<'r, 's>,
     /// the headers as they came (the framing)
     raw: &'r Headers,
-    until_close: bool,
     dec: Option<(Box<dyn Decode>, bool)>,
     /// no body at all (HEAD, 204, 304)
     none: bool,
@@ -412,6 +427,14 @@ struct Incoming<'r, 's> {
 }
 
 impl Incoming<'_, '_> {
+    /// the body as it came, piece by piece -> its length
+    fn raw_to(&mut self, max: u64, sink: &mut dyn FnMut(&[u8]) -> bool) -> Result<u64, HttpError> {
+        match &mut self.src {
+            Src::H1 { rd, until_close } => rd.body_to(self.raw, max, *until_close, sink).map_err(read_err),
+            Src::H2(f) => f(max, sink),
+        }
+    }
+
     /// the body piece by piece to `sink` (false from it: stop, Err(Bad)) -> its length (decoded)
     fn to(&mut self, max: u64, sink: &mut dyn FnMut(&[u8]) -> bool) -> Result<u64, HttpError> {
         if self.none {
@@ -419,13 +442,13 @@ impl Incoming<'_, '_> {
             return Ok(0);
         }
         let Some((dec, multi)) = self.dec.take() else {
-            let n = self.rd.body_to(self.raw, max, self.until_close, sink).map_err(read_err)?;
+            let n = self.raw_to(max, sink)?;
             self.done = true;
             return Ok(n);
         };
         let mut d = Decoding { dec, multi, buf: vec![0u8; 16 << 10], total: 0, max, ended: false, fail: None };
         let mut raw = 0u64;
-        let r = self.rd.body_to(self.raw, max, self.until_close, &mut |piece| match {
+        let r = self.raw_to(max, &mut |piece| match {
             raw += piece.len() as u64;
             d.feed(piece, sink)
         } {
@@ -438,7 +461,7 @@ impl Incoming<'_, '_> {
         if let Some(e) = d.fail.take() {
             return Err(e);
         }
-        r.map_err(read_err)?;
+        r?;
         // the body ended: the stream must have ended with it (all its output is written); an
         // empty body is empty, whatever its Content-Encoding says (servers send that for nothing)
         if raw > 0 && !d.ended && d.dec.finish().is_err() {
@@ -480,6 +503,9 @@ struct Idle {
 /// layer, at most `per_host` of them and `idle_ms` long
 pub struct Pool {
     idle: Mutex<Vec<Idle>>,
+    /// HTTP/2 connections, one an origin's requests share (with the TLS layer they were made
+    /// with, as Idle holds it)
+    shared: Mutex<Vec<(String, Arc<H2Client>, Option<Connector>)>>,
     pub per_host: usize,
     pub max_idle: usize,
     pub idle_ms: u32,
@@ -492,17 +518,37 @@ impl Pool {
     }
 
     pub fn with_limits(per_host: usize, max_idle: usize, idle_ms: u32) -> Arc<Pool> {
-        Arc::new(Pool { idle: Mutex::new(Vec::new()), per_host, max_idle, idle_ms })
+        Arc::new(Pool { idle: Mutex::new(Vec::new()), shared: Mutex::new(Vec::new()), per_host, max_idle, idle_ms })
     }
 
-    /// the connections waiting now
+    /// the connections waiting now (HTTP/2 ones too)
     pub fn idle(&self) -> usize {
-        self.idle.lock().len()
+        self.idle.lock().len() + self.shared.lock().len()
     }
 
     /// close them all
     pub fn clear(&self) {
         self.idle.lock().clear();
+        self.shared.lock().clear();
+    }
+
+    /// the HTTP/2 connection to share for the key, if one lives and takes another request
+    fn take_h2(&self, key: &str) -> Option<Arc<H2Client>> {
+        let mut v = self.shared.lock();
+        v.retain(|(_, c, _)| c.usable());
+        v.iter().find(|(k, _, _)| k == key).map(|(_, c, _)| c.clone())
+    }
+
+    fn put_h2(&self, key: String, c: Arc<H2Client>, tls: Option<Connector>) {
+        if self.max_idle == 0 {
+            return;
+        }
+        let mut v = self.shared.lock();
+        v.retain(|(k, c, _)| k != &key && c.usable());
+        if v.len() >= self.max_idle {
+            v.remove(0);
+        }
+        v.push((key, c, tls));
     }
 
     fn take(&self, key: &str) -> Option<(Box<dyn Stream>, Option<Endpoint>)> {
@@ -546,6 +592,7 @@ impl Client {
             user_agent: String::from("JFLib-netio"),
             redirects: 0,
             decode: true,
+            h2c: false,
             connector: None,
             proxy: None,
             pool: None,
@@ -734,9 +781,9 @@ impl Client {
     /// the proxy that gets it in absolute form; `keep`: ask for keep-alive.  -> the answer and
     /// whether the connection may carry another request, or the error and whether the
     /// connection ended before any answer (a kept one the server had closed: worth a retry)
-    fn on_stream(&self, s: &dyn Stream, req: &Hop, via: Option<&Endpoint>, keep: bool, deadline: Option<u64>, read: ReadFn) -> Result<(Response, bool), (HttpError, bool)> {
-        let b = Bounded::new(s, self.timeout_ms, deadline);
-        let s: &dyn Stream = &b;
+    // a request's headers as they go, whether its body is decoded, its target; `keep`: HTTP/1.1's
+    // Connection (None: HTTP/2, which has none)
+    fn prepare(&self, req: &Hop, via: Option<&Endpoint>, keep: Option<bool>) -> (Headers, bool, String) {
         let mut h = req.headers.clone();
         if h.get("host").is_none() {
             h.set("Host", &req.url.host_header());
@@ -744,7 +791,9 @@ impl Client {
         if h.get("user-agent").is_none() {
             h.set("User-Agent", &self.user_agent);
         }
-        h.set("Connection", if keep { "keep-alive" } else { "close" });
+        if let Some(keep) = keep {
+            h.set("Connection", if keep { "keep-alive" } else { "close" });
+        }
         let decode = self.decode && req.method != "HEAD" && h.get("accept-encoding").is_none() && h.get("range").is_none();
         if decode {
             h.set("Accept-Encoding", ACCEPT_ENCODING);
@@ -765,6 +814,39 @@ impl Client {
                 req.url.target.clone()
             }
         };
+        (h, decode, target)
+    }
+
+    // One request over an HTTP/2 connection and its answer: the head to `read`, which reads the
+    // body.  -> the answer, or the error and whether nothing of it reached the server (the
+    // stream refused, the GOAWAY: worth a retry on a new connection)
+    fn on_h2(&self, c: &H2Client, req: &Hop, deadline: Option<u64>, read: ReadFn) -> Result<Response, (HttpError, bool)> {
+        let (h, decode, target) = self.prepare(req, None, None);
+        let authority = String::from(h.get("host").unwrap_or(""));
+        let fields = h2::request_fields(req.method, &req.url.scheme, &authority, &target, &h);
+        let id = c.open(&fields, req.body, deadline)?;
+        let r = (|| {
+            let (status, raw) = c.head(id, deadline)?;
+            self.store_cookies(req.url, &raw);
+            let none = req.method == "HEAD" || status == 204 || status == 304;
+            let mut shown = raw.clone();
+            let dec = if decode && !none { decoder_of(&raw) } else { None };
+            if dec.is_some() {
+                shown.remove("content-encoding");
+                shown.remove("content-length");
+            }
+            let mut src = |max: u64, sink: &mut dyn FnMut(&[u8]) -> bool| c.body(id, max, deadline, sink);
+            let mut body = Incoming { src: Src::H2(&mut src), raw: &raw, dec, none, done: false };
+            read(status, &shown, &mut body).map_err(|e| (e, false))
+        })();
+        c.finish(id);
+        r
+    }
+
+    fn on_stream(&self, s: &dyn Stream, req: &Hop, via: Option<&Endpoint>, keep: bool, deadline: Option<u64>, read: ReadFn) -> Result<(Response, bool), (HttpError, bool)> {
+        let b = Bounded::new(s, self.timeout_ms, deadline);
+        let s: &dyn Stream = &b;
+        let (h, decode, target) = self.prepare(req, via, Some(keep));
         if !http::write_request(s, req.method, &target, &h, req.body) {
             return Err(b.write_failed());
         }
@@ -786,7 +868,7 @@ impl Client {
             shown.remove("content-encoding");
             shown.remove("content-length");
         }
-        let mut body = Incoming { rd: &mut rd, raw: &head.headers, until_close, dec, none, done: false };
+        let mut body = Incoming { src: Src::H1 { rd: &mut rd, until_close }, raw: &head.headers, dec, none, done: false };
         let r = read(head.status, &shown, &mut body).map_err(|e| (e, false))?;
         let done = body.done;
         let alive = !head.headers.has_token("connection", "close") && (head.minor >= 1 || head.headers.has_token("connection", "keep-alive"));
@@ -799,6 +881,16 @@ impl Client {
     fn hop(&self, req: &Hop, deadline: Option<u64>, read: ReadFn) -> Result<Response, HttpError> {
         let key = self.pool.as_ref().map(|_| self.pool_key(req.url));
         for attempt in 0..2 {
+            // an HTTP/2 connection to the origin that the pool shares
+            if let (Some(p), Some(k), 0) = (&self.pool, &key, attempt) {
+                if let Some(c) = p.take_h2(k) {
+                    match self.on_h2(&c, req, deadline, read) {
+                        Ok(r) => return Ok(r),
+                        Err((e, unanswered)) if !(unanswered && idempotent(req.method)) => return Err(e),
+                        Err(_) => continue,
+                    }
+                }
+            }
             let kept = match (&self.pool, &key) {
                 (Some(p), Some(k)) if attempt == 0 => p.take(k),
                 _ => None,
@@ -808,6 +900,18 @@ impl Client {
                 Some(c) => c,
                 None => self.open(req.url, deadline)?,
             };
+            // HTTP/2: TLS agreed on h2, or h2c for http:// (not through a proxy)
+            if via.is_none() && (s.alpn().as_deref() == Some("h2") || (self.h2c && !req.url.is_https())) {
+                let c = H2Client::new(s, self.timeout_ms)?;
+                if let (Some(p), Some(k)) = (&self.pool, &key) {
+                    p.put_h2(k.clone(), c.clone(), self.connector.clone());
+                }
+                match self.on_h2(&c, req, deadline, read) {
+                    Ok(r) => return Ok(r),
+                    Err((e, unanswered)) if attempt == 1 || !(unanswered && idempotent(req.method)) => return Err(e),
+                    Err(_) => continue,
+                }
+            }
             self.bound(&*s, deadline)?;
             match self.on_stream(&*s, req, via.as_ref(), key.is_some(), deadline, read) {
                 Ok((r, again)) => {

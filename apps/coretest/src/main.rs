@@ -72,6 +72,7 @@ mod tlscoret;
 mod snmpv3t;
 mod cmdtreet;
 mod httpmsgt;
+mod h2t;
 mod hashringt;
 mod lrut;
 mod stpt;
@@ -208,6 +209,7 @@ fn run() -> i32 {
         ("metrics", Some(metricst::run)),
         ("cmdtree", Some(cmdtreet::run)),
         ("httpmsg", Some(httpmsgt::run)),
+        ("h2", Some(h2t::run)),
         ("hashring", Some(hashringt::run)),
         ("lru", Some(lrut::run)),
         ("stp", Some(stpt::run)),
@@ -309,6 +311,19 @@ fn server_modes(args: &[String]) -> Option<i32> {
     if let Some(p) = port_arg(args, "--tls-core-get") {
         let Ok(p) = p else { return Some(2) };
         return Some(tlscoret::get(p));
+    }
+    #[cfg(not(target_os = "android"))]
+    if let Some(p) = port_arg(args, "--h2-serve") {
+        let Ok(p) = p else { return Some(2) };
+        return Some(h2t::serve(p));
+    }
+    #[cfg(not(target_os = "android"))]
+    if let Some(f) = plat::arg_value("--hpack-tool") {
+        return Some(h2t::hpack_tool(&f));
+    }
+    #[cfg(not(target_os = "android"))]
+    if let Some(u) = plat::arg_value("--h2-client") {
+        return Some(h2t::client(&u));
     }
     #[cfg(not(target_os = "android"))]
     if let Some(p) = port_arg(args, "--ssh-serve") {

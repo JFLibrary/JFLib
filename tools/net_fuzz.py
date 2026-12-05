@@ -47,6 +47,11 @@ build/net_fuzz and runs every target on its own thread for N seconds (default 60
   ssh_files                     OpenSSH key files (unencrypted ones decoded: a key read signs and
                                 verifies) and known_hosts files
   http_netio, http_netpkt       netio's request reader over a stream in pieces, netpkt's heads
+  hpack                         HPACK blocks: refused or read; what is read encodes and reads
+                                back the same; the table within its size
+  h2_server, h2_client          netpkt::h2's core fed a client's / a server's bytes (preface,
+                                SETTINGS, requests with bodies and trailers, answers): no panic,
+                                the footprint() it reports bounded after every step
   http_client                   netio's client on a response stream: status lines, interim
                                 answers, framing, Content-Encoding decoded, Set-Cookie into a jar
   url                           Url::parse (its text parses to the same URL), join, proxy URLs

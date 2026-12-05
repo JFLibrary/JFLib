@@ -1924,6 +1924,54 @@ pub fn targets(seed_dir: &str) -> Vec<(&'static str, Vec<Vec<u8>>, Fun)> {
             let _ = netpkt::http::parse_head(d, true);
             let _ = netpkt::http::parse_head(d, false);
         })),
+        // HPACK (RFC 7541): any block is refused or read; what is read encodes and reads back the
+        // same; the table stays within its size
+        ("hpack", hpack_seeds(), Box::new(|d: &[u8]| {
+            use netpkt::hpack::{Decoder, Encoder};
+            let mut dec = Decoder::new(4096, 1 << 16);
+            for part in d.split(|&b| b == 0xff).take(8) {
+                if let Ok(fields) = dec.decode(part) {
+                    let (mut e, mut back) = (Encoder::new(), Decoder::new(4096, 1 << 20));
+                    let mut block = Vec::new();
+                    e.encode(&fields, &mut block);
+                    assert_eq!(back.decode(&block).as_deref(), Ok(&fields[..]), "HPACK: what was read does not read back the same");
+                }
+                assert!(dec.table_size() <= 4096, "a dynamic table past its size");
+            }
+        })),
+        // netpkt::h2's core fed a peer's bytes: a server a client's (preface, SETTINGS, requests,
+        // data), a client a server's (answers to its two requests); it never panics and what it
+        // holds (footprint: its buffers, not every allocation) stays bounded after every step
+        ("h2_server", h2_seeds(true), Box::new(|d: &[u8]| {
+            use netpkt::h2::{Config, Conn, Event};
+            let mut s = Conn::server(Config::default());
+            for part in d.chunks(1500) {
+                s.push(part);
+                assert!(s.footprint() < 8 << 20, "the core holds {} bytes", s.footprint());
+                for e in s.take_events() {
+                    if let Event::Headers { stream, end: true, .. } = e {
+                        s.respond(stream, &[netpkt::hpack::Field::new(b":status", b"200")], false);
+                        s.send(stream, b"answer");
+                        s.end(stream);
+                    }
+                }
+                let _ = s.take_out();
+            }
+        })),
+        ("h2_client", h2_seeds(false), Box::new(|d: &[u8]| {
+            use netpkt::h2::{Config, Conn};
+            let mut c = Conn::client(Config::default());
+            for path in ["/a", "/b"] {
+                c.request(&h2_get(path), true);
+            }
+            let _ = c.take_out();
+            for part in d.chunks(1500) {
+                c.push(part);
+                assert!(c.footprint() < 8 << 20, "the core holds {} bytes", c.footprint());
+                let _ = c.take_events();
+                let _ = c.take_out();
+            }
+        })),
         ("tls_server", client_hellos(), Box::new(move |d: &[u8]| {
             let mut s = netio::tls::Conn::server(netio::tls::ServerConfig::new(id.clone()));
             let _ = s.feed(d);
@@ -2205,6 +2253,67 @@ fn mdns_seeds() -> Vec<Vec<u8>> {
 /// it (its seed, Config::default(), the server's key), only its peer restricts the key exchange:
 /// so the recorded signature and the keys derived from the exchange fit the replay, and the
 /// fuzzer starts from an encrypted session (checked here once)
+fn h2_get(path: &str) -> Vec<netpkt::hpack::Field> {
+    use netpkt::hpack::Field;
+    vec![Field::new(b":method", b"GET"), Field::new(b":scheme", b"https"), Field::new(b":authority", b"example.org"), Field::new(b":path", path.as_bytes())]
+}
+
+/// HPACK blocks: RFC 7541's examples, an encoder's blocks of many lists (0xff between blocks)
+fn hpack_seeds() -> Vec<Vec<u8>> {
+    use netpkt::hpack::{Encoder, Field};
+    let hex = |s: &str| (0..s.len()).step_by(2).map(|i| u8::from_str_radix(&s[i..i + 2], 16).unwrap_or(0)).collect::<Vec<u8>>();
+    let mut out = vec![hex("828684418cf1e3c2e5f23a6ba0ab90f4ff"), hex("488264025885aec3771a4b6196d07abe941054d444a8200595040b8166e082a62d1bff6e919d29ad171863c78f0b97c8e9ae82ae43d3")];
+    let mut e = Encoder::new();
+    let mut many = Vec::new();
+    for i in 0..6 {
+        let list = vec![Field::new(b":method", b"GET"), Field::new(b"x-n", format!("{}", i * 977).as_bytes()), Field::secret(b"authorization", b"Bearer t"), Field::new(b"big", &vec![b'q'; 300 * i])];
+        e.encode(&list, &mut many);
+        many.push(0xff);
+    }
+    out.push(many);
+    out
+}
+
+/// a client's bytes for a server (h2_server) or a server's for a client (h2_client), recorded
+/// against the endpoint the target makes: requests with bodies and trailers, answers with data
+fn h2_seeds(server: bool) -> Vec<Vec<u8>> {
+    use netpkt::h2::{Config, Conn, Event};
+    use netpkt::hpack::Field;
+    let (mut c, mut s) = (Conn::client(Config::default()), Conn::server(Config::default()));
+    let (mut to_s, mut to_c) = (Vec::new(), Vec::new());
+    // the target's client asks for /a and /b first, as the recording's does
+    for path in ["/a", "/b"] {
+        c.request(&h2_get(path), true);
+    }
+    let mut post = h2_get("/c");
+    post[0] = Field::new(b":method", b"POST");
+    if let Some(id) = c.request(&post, false) {
+        c.send(id, &vec![7u8; 40_000]);
+        c.trailers(id, &[Field::new(b"x-sum", b"1")]);
+    }
+    for _ in 0..20 {
+        let (a, b) = (c.take_out(), s.take_out());
+        if a.is_empty() && b.is_empty() {
+            break;
+        }
+        to_s.extend_from_slice(&a);
+        to_c.extend_from_slice(&b);
+        s.push(&a);
+        c.push(&b);
+        for e in s.take_events() {
+            if let Event::Headers { stream, .. } | Event::Trailers { stream, .. } = e {
+                if s.is_open(stream) {
+                    s.respond(stream, &[Field::new(b":status", b"200"), Field::new(b"content-type", b"text/plain")], false);
+                    s.send(stream, &vec![b'r'; 20_000]);
+                    s.trailers(stream, &[Field::new(b"x-done", b"yes")]);
+                }
+            }
+        }
+        let _ = c.take_events();
+    }
+    vec![if server { to_s } else { to_c }]
+}
+
 fn ssh_seeds(server: bool) -> Vec<Vec<u8>> {
     use netpkt::ssh::{Config, Core, Event, KeyPair};
     let replay_client = || Core::client(Config::default(), &[2u8; 32]);

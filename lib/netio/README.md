@@ -1,6 +1,6 @@
 # jflib-netio
 
-The network protocols of [JFLib](https://jflib.org): an HTTP/1.1 server and client, TLS 1.3 (and
+The network protocols of [JFLib](https://jflib.org): an HTTP/1.1 and HTTP/2 server and client, TLS 1.3 (and
 TLS 1.2 towards public servers), X.509 certificates, OCSP, certificates from ACME CAs such as
 Let's Encrypt, name lookups, an SSH client for running commands on another machine, and sending
 mail. It sits on the sockets of JFLib's platform layer
@@ -27,10 +27,24 @@ shuts the door on request smuggling. `Server::start_with` puts TLS (or any other
 the server, and the identity a client proved with its certificate reaches the handler as
 `Request::client_id`.
 
+HTTP/2 needs nothing of the handler: the server speaks it when TLS agrees on h2 (put "h2" first in
+the TLS configuration's ALPN list) and on a plain connection that begins with HTTP/2's preface
+(prior knowledge). netpkt's HTTP/2 core holds back what an HTTP/2 peer can try: frames past their
+size, data past a window, header blocks without end (the CONTINUATION flood), header lists that
+blow up (the HPACK bomb, answered 431), too many streams, and streams opened and reset for
+nothing (Rapid Reset, MadeYouReset); a connection that keeps the server busy without work ends
+with ENHANCE_YOUR_CALM. Handlers run one after another on the connection's worker, and the
+request bodies of a connection together stay within `max_body`. The server passes h2spec over TLS
+case for case.
+
 `Client` sends requests with a connect timeout, a timeout for every read and write and a limit on
 the answer's size. `get_to` hands a large body over piece by piece, `download` writes it into a
 file that is replaced only by a complete 2xx answer, with progress and cancellation, and
-`client::Session` keeps one connection alive for many requests.
+`client::Session` keeps one connection alive for many requests. Over a connector that offers h2
+(`trust::system_connector_h2`, or ALPN in one's own), the client speaks HTTP/2 wherever the server
+agrees: with a `Pool`, one connection carries all requests to an origin, from many threads at
+once, and a stream takes from the server only as much as the program reads. `Client::h2c` sends
+http:// requests over HTTP/2 to servers known to speak it.
 
 A body in gzip or br is asked for and decoded by default (zstd and deflate are decoded too, and
 `max_body` counts the decoded bytes, so a small bomb stays small). Everything else is switched on
@@ -230,7 +244,8 @@ TLSA, HTTPS, DNSKEY ...) with the same checks, EDNS(0) and the search list; NXDO
 a name without records of the type comes back without records. A `Resolver` keeps the name
 servers' answers as long as their TTL says and negative ones as their SOA says (a name under
 `.local` asked by mDNS is not cached: each lookup asks the link again). `Config::secure` takes servers for DNS over
-TLS (`Server::tls(addr, name)`) and over HTTPS (`Server::https(url)`, HTTP/1.1); with them no
+TLS (`Server::tls(addr, name)`) and over HTTPS (`Server::https(url)`, HTTP/2 where the server
+takes it, else HTTP/1.1); with them no
 plain server is asked, and queries are padded.
 
 DNSSEC validation is there to switch on: `Config::dnssec` (`Dnssec::root()` for the root zone's
