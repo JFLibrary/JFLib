@@ -110,6 +110,12 @@
 //                                         milestones, intervals, today, elapsed time and an example
 //                                         with an expanded timeline (stencil_timeline.rs);
 //                                         timeline-alle.png every master of the stencil
+//   diagramiotest --write-jd40-probe DIR   (JD40) probeblatt-jd40.png and .vsdx: a Gantt chart, a
+//                                         month with appointments, a PERT network
+//                                         (stencil_schedule.rs); gantt-, calendar-, pert-alle.png
+//   diagramiotest --write-jd40-gegenprobe DIR   (JD40) the schedule stencils (metric, US), the probe
+//                                         sheet and its copy in the design Kontrast for the Visio
+//                                         counter-check
 //   diagramiotest --write-jd33-gegenprobe DIR   (JD33) the timeline stencil (metric, US), the probe
 //                                         sheet and its copy in the design Kontrast for the
 //                                         Visio counter-check
@@ -349,6 +355,7 @@ mod stencil_process;
 mod stencil_network;
 mod stencil_orgchart;
 mod stencil_timeline;
+mod stencil_schedule;
 mod stencil_overview;
 mod stencil_plans;
 mod stencil_shapes;
@@ -470,6 +477,14 @@ fn run() -> i32 {
     if let Some(dir) = arg(&args, "--write-jd33-gegenprobe") {
         // (JD33) the stencil, the probe sheet and its Kontrast copy for the Visio counter-check
         return stencil_timeline::gegenprobe(&dir);
+    }
+    if let Some(dir) = arg(&args, "--write-jd40-gegenprobe") {
+        // (JD40) the schedule stencils, the probe sheet and its Kontrast copy for the Visio counter-check
+        return stencil_schedule::gegenprobe(&dir);
+    }
+    if let Some(dir) = arg(&args, "--write-jd40-probe") {
+        // (JD40) probeblatt-jd40.png and .vsdx: Gantt chart, month calendar, PERT network; every master
+        return stencil_schedule::previews(&dir);
     }
     if let Some(dir) = arg(&args, "--write-jd33-probe") {
         // (JD33) probeblatt-jd33.png and .vsdx: timelines, milestones, intervals; every master
@@ -830,6 +845,10 @@ fn run() -> i32 {
         // (JD33) the timeline stencil and diagram_core::timeline
         if h.under("stencils/timeline") {
             stencil_timeline::run(&mut h);
+        }
+        // (JD40) the schedule stencils and diagram_core::gantt, calendar, pert
+        if h.under("stencils/schedule") {
+            stencil_schedule::run(&mut h);
         }
         if h.on("templates") {
             templates::run(&mut h);

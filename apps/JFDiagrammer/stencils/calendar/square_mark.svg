@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="192" height="192"
+     fill="none" stroke="#2E343B" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round">
+  <title>Square mark: a red square drawn around a day</title>
+  <rect class="tint" x="4.5" y="4.5" width="39" height="39" rx="4" fill="none" stroke="#A65A4A" stroke-width="3"/>
+</svg>

@@ -1042,6 +1042,8 @@ pub(crate) fn apply(app: &mut Diagrammer, ui: &mut Ui, ev: SeEv) {
                 crate::orgchart_ui::moved(tx, eng, owner, &shapes, done)?;
                 // (JD33) a marker onto the timeline near it, a timeline's markers along
                 crate::timeline_ui::moved(tx, eng, &shapes, done)?;
+                // (JD40) a calendar entry onto the day under it
+                crate::schedule_ui::moved(tx, eng, &shapes, done)?;
                 Ok(c)
             });
             r.map(|c| hint = Some(if done { None } else { c }))

@@ -117,6 +117,11 @@ pub(crate) fn command(app: &mut Diagrammer, ui: &mut Ui, id: u32) -> bool {
 // the local time as days since 30 Dec 1899 and the zone's offset in days (JD18: a refresh's
 // time too)
 pub(crate) fn local_now() -> (f64, f64) {
+    // (JD40) scripts: --now 2026-12-07 fixes the clock at 10:00 that day (Gantt charts and calendars
+    // dropped then start there), the zone UTC
+    if let Some(d) = plat::arg_value("--now").and_then(|s| diagram_core::timeline::parse_date(&s)) {
+        return (diagram_core::formula::math::floor(d) + 10.0 / 24.0, 0.0);
+    }
     let ns = plat::unix_time_ns();
     let off = zone_offset(ns.div_euclid(1_000_000_000));
     let days = (ns as f64 / 1e9 + off) / 86_400.0 + 25_569.0;

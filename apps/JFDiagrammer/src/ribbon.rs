@@ -56,6 +56,10 @@ pub(crate) enum Reg {
     Org,
     /// (JD33) Zeitachsen-Tools › Zeitachse while the page shows a timeline
     Timeline,
+    /// (JD40) Gantt-Diagramm-Tools › Gantt-Diagramm while the page shows a Gantt chart
+    Gantt,
+    /// (JD40) Kalender-Tools › Kalender while the page shows a calendar sheet
+    Calendar,
 }
 
 // the registers' labels (German, translated where drawn)
@@ -76,6 +80,10 @@ const L_ORG_SET: &str = "Organigramm-Tools";
 const L_ORG: &str = "Organigramm|Register";
 const L_TL_SET: &str = "Zeitachsen-Tools";
 const L_TL: &str = "Zeitachse|Register";
+const L_GANTT_SET: &str = "Gantt-Diagramm-Tools";
+const L_GANTT: &str = "Gantt-Diagramm|Register";
+const L_CAL_SET: &str = "Kalender-Tools";
+const L_CAL: &str = "Kalender|Register";
 
 /// the registers shown now (the File register first)
 pub(crate) fn tabs(app: &Diagrammer) -> Vec<Reg> {
@@ -91,6 +99,13 @@ pub(crate) fn tabs(app: &Diagrammer) -> Vec<Reg> {
     // (JD33) a timeline on the page, or the template brought the register
     if crate::timeline_ui::has_register(app) {
         v.push(Reg::Timeline);
+    }
+    // (JD40) a Gantt chart or a calendar sheet on the page, or the template brought the register
+    if crate::schedule_ui::has_gantt(app) {
+        v.push(Reg::Gantt);
+    }
+    if crate::schedule_ui::has_calendar(app) {
+        v.push(Reg::Calendar);
     }
     match app.selection_kind() {
         SEL_CONTAINER => v.push(Reg::Container),
@@ -116,6 +131,8 @@ pub(crate) fn tab_descs(ui: &Ui, regs: &[Reg]) -> Vec<RibbonTab<'static>> {
             Reg::Cff => RibbonTab::new(t(L_CFF)),
             Reg::Org => RibbonTab::context(tc(L_ORG), t(L_ORG_SET), ui.color(T_INFO)),
             Reg::Timeline => RibbonTab::context(tc(L_TL), t(L_TL_SET), ui.color(T_OK)),
+            Reg::Gantt => RibbonTab::context(tc(L_GANTT), t(L_GANTT_SET), ui.color(T_OK)),
+            Reg::Calendar => RibbonTab::context(tc(L_CAL), t(L_CAL_SET), ui.color(T_OK)),
         })
         .collect()
 }
@@ -441,11 +458,29 @@ static TIMELINE: [Group; 3] = [
     Group("Marker", 0, &[Col::Small(&[Sm::Btn(TL_MARKER), Sm::Btn(TL_SYNC)])]),
 ];
 
+// (JD40) Gantt-Diagramm and Kalender as Visio's commands of its Gantt charts and calendars, own
+// icons and words (schedule_ui.rs)
+// i18n
+static GANTT: [Group; 5] = [
+    Group("Vorgänge", 0, &[Col::Small(&[Sm::Btn(GANTT_TASK_NEW), Sm::Btn(GANTT_MILESTONE_NEW), Sm::Btn(GANTT_TASK_DELETE)])]),
+    Group("Gliederung", 0, &[Col::Small(&[Sm::Btn(GANTT_INDENT), Sm::Btn(GANTT_OUTDENT)])]),
+    Group("Abhängigkeiten", 0, &[Col::Small(&[Sm::Btn(GANTT_LINK), Sm::Btn(GANTT_UNLINK)])]),
+    Group("Verwalten", 0, &[Col::Small(&[Sm::Btn(GANTT_OPTIONS), Sm::Btn(GANTT_TASK_EDIT)])]),
+    Group("Daten", 0, &[Col::Small(&[Sm::Btn(GANTT_IMPORT), Sm::Btn(GANTT_EXPORT)])]),
+];
+// i18n
+static CALENDAR: [Group; 2] = [
+    Group("Kalender", 0, &[Col::Small(&[Sm::Btn(CAL_CONFIGURE), Sm::Btn(CAL_IMPORT)])]),
+    Group("Termine", 0, &[Col::Small(&[Sm::Btn(CAL_APPOINTMENT_NEW), Sm::Btn(CAL_ENTRY_EDIT)])]),
+];
+
 fn groups(reg: Reg) -> &'static [Group] {
     match reg {
         Reg::Cff => &CFF,
         Reg::Org => &ORG,
         Reg::Timeline => &TIMELINE,
+        Reg::Gantt => &GANTT,
+        Reg::Calendar => &CALENDAR,
         Reg::Insert => &INSERT,
         Reg::Design => &DESIGN,
         Reg::Data => &DATA,
@@ -458,7 +493,7 @@ fn groups(reg: Reg) -> &'static [Group] {
 }
 
 // (JD8 rest) the registers with their own ribbon, in the row's order
-const RIBBONS: [Reg; 11] = [Reg::Start, Reg::Insert, Reg::Design, Reg::Data, Reg::Review, Reg::View, Reg::Cff, Reg::Org, Reg::Timeline, Reg::Container, Reg::Text];
+const RIBBONS: [Reg; 13] = [Reg::Start, Reg::Insert, Reg::Design, Reg::Data, Reg::Review, Reg::View, Reg::Cff, Reg::Org, Reg::Timeline, Reg::Gantt, Reg::Calendar, Reg::Container, Reg::Text];
 
 // the menu of the button whose command is `id`: its register, its popup id, its rows
 fn menu_of(id: u32) -> Option<(Reg, u32, &'static [It])> {

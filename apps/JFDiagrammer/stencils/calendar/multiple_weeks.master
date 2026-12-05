@@ -1,0 +1,2740 @@
+# Erzeugt von stencils/make_schedule.py (JD40) -- nicht von Hand ändern.
+# Mehrere Wochen (SH-264, JD40): eine Gruppe aus Kopf, Wochentagen und 42 Tagen; Daten, Wochenende, Feiertage und heute per Formel.
+master: Multiple weeks
+name.de: Mehrere Wochen
+name.en: Multiple weeks
+name.es: Varias semanas
+name.it: Più settimane
+name.fr: Plusieurs semaines
+prompt.de: Mehrere Wochen untereinander ab einem Datum (Shape-Daten: Datum, Wochen); Termine setzen sich auf ihren Tag.
+prompt.en: Several weeks one below the other from a date (shape data: date, weeks); appointments go to their day.
+prompt.es: Varias semanas una debajo de otra desde una fecha (datos de forma: fecha, semanas); las citas van a su día.
+prompt.it: Più settimane una sotto l'altra da una data (dati della forma: data, settimane); gli appuntamenti vanno al loro giorno.
+prompt.fr: Plusieurs semaines l'une sous l'autre à partir d'une date (données de forme : date, semaines) ; les rendez-vous vont à leur jour.
+keywords.de: Kalender, Termin, Monat, Woche, Tag, Jahr, Datum, Planung
+keywords.en: calendar, appointment, month, week, day, year, date, planning
+keywords.es: calendario, cita, mes, semana, día, año, fecha, planificación
+keywords.it: calendario, appuntamento, mese, settimana, giorno, anno, data, pianificazione
+keywords.fr: calendrier, rendez-vous, mois, semaine, jour, année, date, planification
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 175 mm
+Width.us = 7 in
+Height = 78 mm
+Height.us = 3.12 in
+QuickStyleType = 3
+QuickStyleLineMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+HideText = TRUE
+
+[Property]
+Date:  Type = 5; Format = "dd.MM.yyyy"
+        Label.de = "Datum"
+        Label.en = "Date"
+        Label.es = "Fecha"
+        Label.it = "Data"
+        Label.fr = "Date"
+        Prompt.de = "Ein Tag in der ersten Woche des Blatts"
+        Prompt.en = "A day in the sheet's first week"
+        Prompt.es = "Un día de la primera semana de la hoja"
+        Prompt.it = "Un giorno della prima settimana del foglio"
+        Prompt.fr = "Un jour de la première semaine de la feuille"
+        Value = DATETIME(46363)
+Weeks:  Type = 2; Format = "0"
+        Label.de = "Wochen"
+        Label.en = "Weeks"
+        Label.es = "Semanas"
+        Label.it = "Settimane"
+        Label.fr = "Semaines"
+        Prompt.de = "Wie viele Wochen (1 bis 6)"
+        Prompt.en = "How many weeks (1 to 6)"
+        Prompt.es = "Cuántas semanas (1 a 6)"
+        Prompt.it = "Quante settimane (da 1 a 6)"
+        Prompt.fr = "Combien de semaines (1 à 6)"
+        Value = 3
+
+[User]
+U:  Value = 1 mm
+    Value.us = 0.04 in
+JFD_CSheet:  Value = 3
+JFD_CWS:  Value = 1
+JFD_CWF:  Value = 1
+JFD_CWK:  Value = 5
+JFD_CFirst:  Value = INT(Prop.Date/DATETIME(1))-MODULUS(WEEKDAY(Prop.Date)-User.JFD_CWS+7,7)
+JFD_CCols:  Value = 7
+JFD_CRows:  Value = MAX(1,MIN(6,INT(Prop.Weeks)))
+JFD_CTimed:  Value = 0
+JFD_CDays:  Value = 7*User.JFD_CRows
+JFD_CGridX0:  Value = 0 mm
+JFD_CGridTop:  Value = Height-User.U*18
+JFD_CCellW:  Value = Width/7
+JFD_CCellH:  Value = (Height-User.U*18)/User.JFD_CRows
+JFD_CHourFrom:  Value = 8
+JFD_CHourTo:  Value = 18
+JFD_CAllDay:  Value = Height
+JFD_CDateMask:  Value.de = "d.M."
+        Value.en = "M/d"
+        Value.es = "d/M"
+        Value.it = "d/M"
+        Value.fr = "d/M"
+JFD_CToday:  Value = INT(NOW()/DATETIME(1))
+JFD_CDayNames:  Value.de = "Mo;Di;Mi;Do;Fr;Sa;So"
+        Value.en = "Mon;Tue;Wed;Thu;Fri;Sat;Sun"
+        Value.es = "lu;ma;mi;ju;vi;sá;do"
+        Value.it = "lu;ma;me;gi;ve;sa;do"
+        Value.fr = "lu;ma;me;je;ve;sa;di"
+JFD_CTimeMask:  Value.de = "H:mm"
+        Value.en = "h:mm tt"
+        Value.es = "H:mm"
+        Value.it = "H:mm"
+        Value.fr = "H:mm"
+JFD_CY:  Value = YEAR(User.JFD_CFirst)
+JFD_CM:  Value = MONTH(User.JFD_CFirst)
+JFD_CMonths:  Value.de = "Januar;Februar;März;April;Mai;Juni;Juli;August;September;Oktober;November;Dezember"
+        Value.en = "January;February;March;April;May;June;July;August;September;October;November;December"
+        Value.es = "enero;febrero;marzo;abril;mayo;junio;julio;agosto;septiembre;octubre;noviembre;diciembre"
+        Value.it = "gennaio;febbraio;marzo;aprile;maggio;giugno;luglio;agosto;settembre;ottobre;novembre;dicembre"
+        Value.fr = "janvier;février;mars;avril;mai;juin;juillet;août;septembre;octobre;novembre;décembre"
+# Ostersonntag des Jahres (gregorianisch, nach Meeus/Jones/Butcher)
+JFD_EA:  Value = MODULUS(User.JFD_CY,19)
+JFD_EB:  Value = INT(User.JFD_CY/100)
+JFD_EC:  Value = MODULUS(User.JFD_CY,100)
+JFD_EH:  Value = MODULUS(19*User.JFD_EA+User.JFD_EB-INT(User.JFD_EB/4)-INT((User.JFD_EB-INT((User.JFD_EB+8)/25)+1)/3)+15,30)
+JFD_EL:  Value = MODULUS(32+2*MODULUS(User.JFD_EB,4)+2*INT(User.JFD_EC/4)-User.JFD_EH-MODULUS(User.JFD_EC,4),7)
+JFD_EM:  Value = INT((User.JFD_EA+11*User.JFD_EH+22*User.JFD_EL)/451)
+JFD_CEaster:  Value = DATE(User.JFD_CY,INT((User.JFD_EH+User.JFD_EL-7*User.JFD_EM+114)/31),MODULUS(User.JFD_EH+User.JFD_EL-7*User.JFD_EM+114,31)+1)/DATETIME(1)
+# die Feiertage der Region (die App schreibt die ihres Gebietsschemas), ihre Namen
+JFD_CH1:  Value = DATE(User.JFD_CY,1,1)/DATETIME(1)
+JFD_CH2:  Value = User.JFD_CEaster-2
+JFD_CH3:  Value = User.JFD_CEaster+1
+JFD_CH4:  Value = DATE(User.JFD_CY,5,1)/DATETIME(1)
+JFD_CH5:  Value = User.JFD_CEaster+39
+JFD_CH6:  Value = User.JFD_CEaster+50
+JFD_CH7:  Value = DATE(User.JFD_CY,10,3)/DATETIME(1)
+JFD_CH8:  Value = DATE(User.JFD_CY,12,25)/DATETIME(1)
+JFD_CH9:  Value = DATE(User.JFD_CY,12,26)/DATETIME(1)
+JFD_CHCount:  Value = 9
+JFD_CHN:  Value = "Neujahr;Karfreitag;Ostermontag;Tag der Arbeit;Christi Himmelfahrt;Pfingstmontag;Tag der Deutschen Einheit;1. Weihnachtstag;2. Weihnachtstag"
+
+[Part Band]
+
+[Shape]
+FillForegnd = THEMEGUARD(TINT(THEMEVAL("VariantColor1"),125))
+FillBkgnd = FillForegnd
+
+[Geometry]
+NoLine = TRUE
+MoveTo  X = 0; Y = Height-Sheet.1!User.U*12
+LineTo  X = Width; Y = Height-Sheet.1!User.U*12
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = Height-Sheet.1!User.U*12
+
+[Part Title]
+text.de: {fld 0} – {fld 1} {fld 2}
+text.en: {fld 0} – {fld 1} {fld 2}
+text.es: {fld 0} – {fld 1} {fld 2}
+text.it: {fld 0} – {fld 1} {fld 2}
+text.fr: {fld 0} – {fld 1} {fld 2}
+style: Text Only
+
+[Shape]
+PinX = GUARD(Sheet.1!Width*0.5)
+PinY = GUARD(Sheet.1!Height-Sheet.1!User.U*12*0.5)
+Width = GUARD(Sheet.1!Width)
+Height = GUARD(Sheet.1!User.U*12)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+Angle = GUARD(0 deg)
+VerticalAlign = 1
+LeftMargin = 1 mm
+RightMargin = 1 mm
+TopMargin = 0 mm
+BottomMargin = 0 mm
+
+[Field]
+Row  Value = DATETIME(Sheet.1!User.JFD_CFirst); Unit = date; Type = 5; Format = Sheet.1!User.JFD_CDateMask
+Row  Value = DATETIME(Sheet.1!User.JFD_CFirst+Sheet.1!User.JFD_CDays-1); Unit = date; Type = 5; Format = Sheet.1!User.JFD_CDateMask
+Row  Value = YEAR(Sheet.1!User.JFD_CFirst+Sheet.1!User.JFD_CDays-1)&""; Type = 0; Format = "@"
+
+[Character]
+Row  Style = 1; Size = 14 pt
+
+[Paragraph]
+Row  HorzAlign = 0
+
+[Part Head1]
+text.de: {fld 0}
+text.en: {fld 0}
+text.es: {fld 0}
+text.it: {fld 0}
+text.fr: {fld 0}
+style: Text Only
+
+[Shape]
+PinX = GUARD(0+Sheet.1!User.JFD_CCellW*0.5)
+PinY = GUARD(Sheet.1!Height-Sheet.1!User.U*15)
+Width = GUARD(Sheet.1!User.JFD_CCellW)
+Height = GUARD(Sheet.1!User.U*6)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+Angle = GUARD(0 deg)
+VerticalAlign = 1
+LeftMargin = 0 mm
+RightMargin = 0 mm
+TopMargin = 0 mm
+BottomMargin = 0 mm
+
+[Field]
+Row  Value = INDEX(MODULUS(0+Sheet.1!User.JFD_CWS-1,7),Sheet.1!User.JFD_CDayNames); Type = 0; Format = "@"
+
+[Character]
+Row  Style = 1; Size = 8 pt
+
+[Paragraph]
+Row  HorzAlign = 1
+
+[Part Head2]
+text.de: {fld 0}
+text.en: {fld 0}
+text.es: {fld 0}
+text.it: {fld 0}
+text.fr: {fld 0}
+style: Text Only
+
+[Shape]
+PinX = GUARD(0+Sheet.1!User.JFD_CCellW*1.5)
+PinY = GUARD(Sheet.1!Height-Sheet.1!User.U*15)
+Width = GUARD(Sheet.1!User.JFD_CCellW)
+Height = GUARD(Sheet.1!User.U*6)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+Angle = GUARD(0 deg)
+VerticalAlign = 1
+LeftMargin = 0 mm
+RightMargin = 0 mm
+TopMargin = 0 mm
+BottomMargin = 0 mm
+
+[Field]
+Row  Value = INDEX(MODULUS(1+Sheet.1!User.JFD_CWS-1,7),Sheet.1!User.JFD_CDayNames); Type = 0; Format = "@"
+
+[Character]
+Row  Style = 1; Size = 8 pt
+
+[Paragraph]
+Row  HorzAlign = 1
+
+[Part Head3]
+text.de: {fld 0}
+text.en: {fld 0}
+text.es: {fld 0}
+text.it: {fld 0}
+text.fr: {fld 0}
+style: Text Only
+
+[Shape]
+PinX = GUARD(0+Sheet.1!User.JFD_CCellW*2.5)
+PinY = GUARD(Sheet.1!Height-Sheet.1!User.U*15)
+Width = GUARD(Sheet.1!User.JFD_CCellW)
+Height = GUARD(Sheet.1!User.U*6)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+Angle = GUARD(0 deg)
+VerticalAlign = 1
+LeftMargin = 0 mm
+RightMargin = 0 mm
+TopMargin = 0 mm
+BottomMargin = 0 mm
+
+[Field]
+Row  Value = INDEX(MODULUS(2+Sheet.1!User.JFD_CWS-1,7),Sheet.1!User.JFD_CDayNames); Type = 0; Format = "@"
+
+[Character]
+Row  Style = 1; Size = 8 pt
+
+[Paragraph]
+Row  HorzAlign = 1
+
+[Part Head4]
+text.de: {fld 0}
+text.en: {fld 0}
+text.es: {fld 0}
+text.it: {fld 0}
+text.fr: {fld 0}
+style: Text Only
+
+[Shape]
+PinX = GUARD(0+Sheet.1!User.JFD_CCellW*3.5)
+PinY = GUARD(Sheet.1!Height-Sheet.1!User.U*15)
+Width = GUARD(Sheet.1!User.JFD_CCellW)
+Height = GUARD(Sheet.1!User.U*6)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+Angle = GUARD(0 deg)
+VerticalAlign = 1
+LeftMargin = 0 mm
+RightMargin = 0 mm
+TopMargin = 0 mm
+BottomMargin = 0 mm
+
+[Field]
+Row  Value = INDEX(MODULUS(3+Sheet.1!User.JFD_CWS-1,7),Sheet.1!User.JFD_CDayNames); Type = 0; Format = "@"
+
+[Character]
+Row  Style = 1; Size = 8 pt
+
+[Paragraph]
+Row  HorzAlign = 1
+
+[Part Head5]
+text.de: {fld 0}
+text.en: {fld 0}
+text.es: {fld 0}
+text.it: {fld 0}
+text.fr: {fld 0}
+style: Text Only
+
+[Shape]
+PinX = GUARD(0+Sheet.1!User.JFD_CCellW*4.5)
+PinY = GUARD(Sheet.1!Height-Sheet.1!User.U*15)
+Width = GUARD(Sheet.1!User.JFD_CCellW)
+Height = GUARD(Sheet.1!User.U*6)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+Angle = GUARD(0 deg)
+VerticalAlign = 1
+LeftMargin = 0 mm
+RightMargin = 0 mm
+TopMargin = 0 mm
+BottomMargin = 0 mm
+
+[Field]
+Row  Value = INDEX(MODULUS(4+Sheet.1!User.JFD_CWS-1,7),Sheet.1!User.JFD_CDayNames); Type = 0; Format = "@"
+
+[Character]
+Row  Style = 1; Size = 8 pt
+
+[Paragraph]
+Row  HorzAlign = 1
+
+[Part Head6]
+text.de: {fld 0}
+text.en: {fld 0}
+text.es: {fld 0}
+text.it: {fld 0}
+text.fr: {fld 0}
+style: Text Only
+
+[Shape]
+PinX = GUARD(0+Sheet.1!User.JFD_CCellW*5.5)
+PinY = GUARD(Sheet.1!Height-Sheet.1!User.U*15)
+Width = GUARD(Sheet.1!User.JFD_CCellW)
+Height = GUARD(Sheet.1!User.U*6)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+Angle = GUARD(0 deg)
+VerticalAlign = 1
+LeftMargin = 0 mm
+RightMargin = 0 mm
+TopMargin = 0 mm
+BottomMargin = 0 mm
+
+[Field]
+Row  Value = INDEX(MODULUS(5+Sheet.1!User.JFD_CWS-1,7),Sheet.1!User.JFD_CDayNames); Type = 0; Format = "@"
+
+[Character]
+Row  Style = 1; Size = 8 pt
+
+[Paragraph]
+Row  HorzAlign = 1
+
+[Part Head7]
+text.de: {fld 0}
+text.en: {fld 0}
+text.es: {fld 0}
+text.it: {fld 0}
+text.fr: {fld 0}
+style: Text Only
+
+[Shape]
+PinX = GUARD(0+Sheet.1!User.JFD_CCellW*6.5)
+PinY = GUARD(Sheet.1!Height-Sheet.1!User.U*15)
+Width = GUARD(Sheet.1!User.JFD_CCellW)
+Height = GUARD(Sheet.1!User.U*6)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+Angle = GUARD(0 deg)
+VerticalAlign = 1
+LeftMargin = 0 mm
+RightMargin = 0 mm
+TopMargin = 0 mm
+BottomMargin = 0 mm
+
+[Field]
+Row  Value = INDEX(MODULUS(6+Sheet.1!User.JFD_CWS-1,7),Sheet.1!User.JFD_CDayNames); Type = 0; Format = "@"
+
+[Character]
+Row  Style = 1; Size = 8 pt
+
+[Paragraph]
+Row  HorzAlign = 1
+
+[Part Day1]
+text.de: {fld 0}\n{cp 1}{fld 1}
+text.en: {fld 0}\n{cp 1}{fld 1}
+text.es: {fld 0}\n{cp 1}{fld 1}
+text.it: {fld 0}\n{cp 1}{fld 1}
+text.fr: {fld 0}\n{cp 1}{fld 1}
+style: Text Only
+
+[Shape]
+PinX = GUARD(Sheet.1!User.JFD_CGridX0+Sheet.1!User.JFD_CCellW*0.5)
+PinY = GUARD(Sheet.1!User.JFD_CGridTop-Sheet.1!User.JFD_CCellH*0.5)
+Width = GUARD(Sheet.1!User.JFD_CCellW)
+Height = GUARD(Sheet.1!User.JFD_CCellH)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+Angle = GUARD(0 deg)
+FillForegnd = THEMEGUARD(IF(User.Today,TINT(THEMEVAL("VariantColor1"),110),TINT(THEMEVAL("VariantColor7"),150)))
+FillBkgnd = FillForegnd
+FillPattern = 1
+HideText = NOT(User.Shown)
+VerticalAlign = 0
+LeftMargin = 1 mm
+RightMargin = 1 mm
+TopMargin = 0.7 mm
+BottomMargin = 0 mm
+
+[User]
+D:  Value = Sheet.1!User.JFD_CFirst+0
+In:  Value = OR(Sheet.1!User.JFD_CSheet=3,MONTH(User.D)=Sheet.1!User.JFD_CM)
+Shown:  Value = 0<Sheet.1!User.JFD_CRows
+Off:  Value = MODULUS(WEEKDAY(User.D)-Sheet.1!User.JFD_CWF+7,7)>=Sheet.1!User.JFD_CWK
+Hol:  Value = (User.D=Sheet.1!User.JFD_CH1)*1+(User.D=Sheet.1!User.JFD_CH2)*2+(User.D=Sheet.1!User.JFD_CH3)*3+(User.D=Sheet.1!User.JFD_CH4)*4+(User.D=Sheet.1!User.JFD_CH5)*5+(User.D=Sheet.1!User.JFD_CH6)*6+(User.D=Sheet.1!User.JFD_CH7)*7+(User.D=Sheet.1!User.JFD_CH8)*8+(User.D=Sheet.1!User.JFD_CH9)*9
+Today:  Value = User.D=Sheet.1!User.JFD_CToday
+
+[Geometry]
+NoLine = TRUE
+NoShow = OR(NOT(User.Shown),NOT(User.In),AND(NOT(User.Today),NOT(User.Off),User.Hol=0))
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+[Field]
+Row  Value = IF(OR(DAY(User.D)=1,AND(Sheet.1!User.JFD_CSheet=3,User.D=Sheet.1!User.JFD_CFirst)),DAY(User.D)&". "&LEFT(INDEX(MONTH(User.D)-1,Sheet.1!User.JFD_CMonths),3),DAY(User.D)&""); Type = 0; Format = "@"
+Row  Value = INDEX(User.Hol-1,Sheet.1!User.JFD_CHN); Type = 0; Format = "@"
+
+[Character]
+Row  Style = IF(User.Today,1,0); Size = 9 pt; Color = THEMEGUARD(IF(OR(User.Hol>0,User.Off),THEMEVAL("VariantColor4"),THEMEVAL("Dark"))); ColorTrans = IF(User.In,0%,60%)
+Row  Style = 0; Size = 6 pt; Color = THEMEGUARD(THEMEVAL("VariantColor4"))
+
+[Paragraph]
+Row  HorzAlign = 0
+
+[Part Day2]
+text.de: {fld 0}\n{cp 1}{fld 1}
+text.en: {fld 0}\n{cp 1}{fld 1}
+text.es: {fld 0}\n{cp 1}{fld 1}
+text.it: {fld 0}\n{cp 1}{fld 1}
+text.fr: {fld 0}\n{cp 1}{fld 1}
+style: Text Only
+
+[Shape]
+PinX = GUARD(Sheet.1!User.JFD_CGridX0+Sheet.1!User.JFD_CCellW*1.5)
+PinY = GUARD(Sheet.1!User.JFD_CGridTop-Sheet.1!User.JFD_CCellH*0.5)
+Width = GUARD(Sheet.1!User.JFD_CCellW)
+Height = GUARD(Sheet.1!User.JFD_CCellH)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+Angle = GUARD(0 deg)
+FillForegnd = THEMEGUARD(IF(User.Today,TINT(THEMEVAL("VariantColor1"),110),TINT(THEMEVAL("VariantColor7"),150)))
+FillBkgnd = FillForegnd
+FillPattern = 1
+HideText = NOT(User.Shown)
+VerticalAlign = 0
+LeftMargin = 1 mm
+RightMargin = 1 mm
+TopMargin = 0.7 mm
+BottomMargin = 0 mm
+
+[User]
+D:  Value = Sheet.1!User.JFD_CFirst+1
+In:  Value = OR(Sheet.1!User.JFD_CSheet=3,MONTH(User.D)=Sheet.1!User.JFD_CM)
+Shown:  Value = 0<Sheet.1!User.JFD_CRows
+Off:  Value = MODULUS(WEEKDAY(User.D)-Sheet.1!User.JFD_CWF+7,7)>=Sheet.1!User.JFD_CWK
+Hol:  Value = (User.D=Sheet.1!User.JFD_CH1)*1+(User.D=Sheet.1!User.JFD_CH2)*2+(User.D=Sheet.1!User.JFD_CH3)*3+(User.D=Sheet.1!User.JFD_CH4)*4+(User.D=Sheet.1!User.JFD_CH5)*5+(User.D=Sheet.1!User.JFD_CH6)*6+(User.D=Sheet.1!User.JFD_CH7)*7+(User.D=Sheet.1!User.JFD_CH8)*8+(User.D=Sheet.1!User.JFD_CH9)*9
+Today:  Value = User.D=Sheet.1!User.JFD_CToday
+
+[Geometry]
+NoLine = TRUE
+NoShow = OR(NOT(User.Shown),NOT(User.In),AND(NOT(User.Today),NOT(User.Off),User.Hol=0))
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+[Field]
+Row  Value = IF(OR(DAY(User.D)=1,AND(Sheet.1!User.JFD_CSheet=3,User.D=Sheet.1!User.JFD_CFirst)),DAY(User.D)&". "&LEFT(INDEX(MONTH(User.D)-1,Sheet.1!User.JFD_CMonths),3),DAY(User.D)&""); Type = 0; Format = "@"
+Row  Value = INDEX(User.Hol-1,Sheet.1!User.JFD_CHN); Type = 0; Format = "@"
+
+[Character]
+Row  Style = IF(User.Today,1,0); Size = 9 pt; Color = THEMEGUARD(IF(OR(User.Hol>0,User.Off),THEMEVAL("VariantColor4"),THEMEVAL("Dark"))); ColorTrans = IF(User.In,0%,60%)
+Row  Style = 0; Size = 6 pt; Color = THEMEGUARD(THEMEVAL("VariantColor4"))
+
+[Paragraph]
+Row  HorzAlign = 0
+
+[Part Day3]
+text.de: {fld 0}\n{cp 1}{fld 1}
+text.en: {fld 0}\n{cp 1}{fld 1}
+text.es: {fld 0}\n{cp 1}{fld 1}
+text.it: {fld 0}\n{cp 1}{fld 1}
+text.fr: {fld 0}\n{cp 1}{fld 1}
+style: Text Only
+
+[Shape]
+PinX = GUARD(Sheet.1!User.JFD_CGridX0+Sheet.1!User.JFD_CCellW*2.5)
+PinY = GUARD(Sheet.1!User.JFD_CGridTop-Sheet.1!User.JFD_CCellH*0.5)
+Width = GUARD(Sheet.1!User.JFD_CCellW)
+Height = GUARD(Sheet.1!User.JFD_CCellH)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+Angle = GUARD(0 deg)
+FillForegnd = THEMEGUARD(IF(User.Today,TINT(THEMEVAL("VariantColor1"),110),TINT(THEMEVAL("VariantColor7"),150)))
+FillBkgnd = FillForegnd
+FillPattern = 1
+HideText = NOT(User.Shown)
+VerticalAlign = 0
+LeftMargin = 1 mm
+RightMargin = 1 mm
+TopMargin = 0.7 mm
+BottomMargin = 0 mm
+
+[User]
+D:  Value = Sheet.1!User.JFD_CFirst+2
+In:  Value = OR(Sheet.1!User.JFD_CSheet=3,MONTH(User.D)=Sheet.1!User.JFD_CM)
+Shown:  Value = 0<Sheet.1!User.JFD_CRows
+Off:  Value = MODULUS(WEEKDAY(User.D)-Sheet.1!User.JFD_CWF+7,7)>=Sheet.1!User.JFD_CWK
+Hol:  Value = (User.D=Sheet.1!User.JFD_CH1)*1+(User.D=Sheet.1!User.JFD_CH2)*2+(User.D=Sheet.1!User.JFD_CH3)*3+(User.D=Sheet.1!User.JFD_CH4)*4+(User.D=Sheet.1!User.JFD_CH5)*5+(User.D=Sheet.1!User.JFD_CH6)*6+(User.D=Sheet.1!User.JFD_CH7)*7+(User.D=Sheet.1!User.JFD_CH8)*8+(User.D=Sheet.1!User.JFD_CH9)*9
+Today:  Value = User.D=Sheet.1!User.JFD_CToday
+
+[Geometry]
+NoLine = TRUE
+NoShow = OR(NOT(User.Shown),NOT(User.In),AND(NOT(User.Today),NOT(User.Off),User.Hol=0))
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+[Field]
+Row  Value = IF(OR(DAY(User.D)=1,AND(Sheet.1!User.JFD_CSheet=3,User.D=Sheet.1!User.JFD_CFirst)),DAY(User.D)&". "&LEFT(INDEX(MONTH(User.D)-1,Sheet.1!User.JFD_CMonths),3),DAY(User.D)&""); Type = 0; Format = "@"
+Row  Value = INDEX(User.Hol-1,Sheet.1!User.JFD_CHN); Type = 0; Format = "@"
+
+[Character]
+Row  Style = IF(User.Today,1,0); Size = 9 pt; Color = THEMEGUARD(IF(OR(User.Hol>0,User.Off),THEMEVAL("VariantColor4"),THEMEVAL("Dark"))); ColorTrans = IF(User.In,0%,60%)
+Row  Style = 0; Size = 6 pt; Color = THEMEGUARD(THEMEVAL("VariantColor4"))
+
+[Paragraph]
+Row  HorzAlign = 0
+
+[Part Day4]
+text.de: {fld 0}\n{cp 1}{fld 1}
+text.en: {fld 0}\n{cp 1}{fld 1}
+text.es: {fld 0}\n{cp 1}{fld 1}
+text.it: {fld 0}\n{cp 1}{fld 1}
+text.fr: {fld 0}\n{cp 1}{fld 1}
+style: Text Only
+
+[Shape]
+PinX = GUARD(Sheet.1!User.JFD_CGridX0+Sheet.1!User.JFD_CCellW*3.5)
+PinY = GUARD(Sheet.1!User.JFD_CGridTop-Sheet.1!User.JFD_CCellH*0.5)
+Width = GUARD(Sheet.1!User.JFD_CCellW)
+Height = GUARD(Sheet.1!User.JFD_CCellH)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+Angle = GUARD(0 deg)
+FillForegnd = THEMEGUARD(IF(User.Today,TINT(THEMEVAL("VariantColor1"),110),TINT(THEMEVAL("VariantColor7"),150)))
+FillBkgnd = FillForegnd
+FillPattern = 1
+HideText = NOT(User.Shown)
+VerticalAlign = 0
+LeftMargin = 1 mm
+RightMargin = 1 mm
+TopMargin = 0.7 mm
+BottomMargin = 0 mm
+
+[User]
+D:  Value = Sheet.1!User.JFD_CFirst+3
+In:  Value = OR(Sheet.1!User.JFD_CSheet=3,MONTH(User.D)=Sheet.1!User.JFD_CM)
+Shown:  Value = 0<Sheet.1!User.JFD_CRows
+Off:  Value = MODULUS(WEEKDAY(User.D)-Sheet.1!User.JFD_CWF+7,7)>=Sheet.1!User.JFD_CWK
+Hol:  Value = (User.D=Sheet.1!User.JFD_CH1)*1+(User.D=Sheet.1!User.JFD_CH2)*2+(User.D=Sheet.1!User.JFD_CH3)*3+(User.D=Sheet.1!User.JFD_CH4)*4+(User.D=Sheet.1!User.JFD_CH5)*5+(User.D=Sheet.1!User.JFD_CH6)*6+(User.D=Sheet.1!User.JFD_CH7)*7+(User.D=Sheet.1!User.JFD_CH8)*8+(User.D=Sheet.1!User.JFD_CH9)*9
+Today:  Value = User.D=Sheet.1!User.JFD_CToday
+
+[Geometry]
+NoLine = TRUE
+NoShow = OR(NOT(User.Shown),NOT(User.In),AND(NOT(User.Today),NOT(User.Off),User.Hol=0))
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+[Field]
+Row  Value = IF(OR(DAY(User.D)=1,AND(Sheet.1!User.JFD_CSheet=3,User.D=Sheet.1!User.JFD_CFirst)),DAY(User.D)&". "&LEFT(INDEX(MONTH(User.D)-1,Sheet.1!User.JFD_CMonths),3),DAY(User.D)&""); Type = 0; Format = "@"
+Row  Value = INDEX(User.Hol-1,Sheet.1!User.JFD_CHN); Type = 0; Format = "@"
+
+[Character]
+Row  Style = IF(User.Today,1,0); Size = 9 pt; Color = THEMEGUARD(IF(OR(User.Hol>0,User.Off),THEMEVAL("VariantColor4"),THEMEVAL("Dark"))); ColorTrans = IF(User.In,0%,60%)
+Row  Style = 0; Size = 6 pt; Color = THEMEGUARD(THEMEVAL("VariantColor4"))
+
+[Paragraph]
+Row  HorzAlign = 0
+
+[Part Day5]
+text.de: {fld 0}\n{cp 1}{fld 1}
+text.en: {fld 0}\n{cp 1}{fld 1}
+text.es: {fld 0}\n{cp 1}{fld 1}
+text.it: {fld 0}\n{cp 1}{fld 1}
+text.fr: {fld 0}\n{cp 1}{fld 1}
+style: Text Only
+
+[Shape]
+PinX = GUARD(Sheet.1!User.JFD_CGridX0+Sheet.1!User.JFD_CCellW*4.5)
+PinY = GUARD(Sheet.1!User.JFD_CGridTop-Sheet.1!User.JFD_CCellH*0.5)
+Width = GUARD(Sheet.1!User.JFD_CCellW)
+Height = GUARD(Sheet.1!User.JFD_CCellH)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+Angle = GUARD(0 deg)
+FillForegnd = THEMEGUARD(IF(User.Today,TINT(THEMEVAL("VariantColor1"),110),TINT(THEMEVAL("VariantColor7"),150)))
+FillBkgnd = FillForegnd
+FillPattern = 1
+HideText = NOT(User.Shown)
+VerticalAlign = 0
+LeftMargin = 1 mm
+RightMargin = 1 mm
+TopMargin = 0.7 mm
+BottomMargin = 0 mm
+
+[User]
+D:  Value = Sheet.1!User.JFD_CFirst+4
+In:  Value = OR(Sheet.1!User.JFD_CSheet=3,MONTH(User.D)=Sheet.1!User.JFD_CM)
+Shown:  Value = 0<Sheet.1!User.JFD_CRows
+Off:  Value = MODULUS(WEEKDAY(User.D)-Sheet.1!User.JFD_CWF+7,7)>=Sheet.1!User.JFD_CWK
+Hol:  Value = (User.D=Sheet.1!User.JFD_CH1)*1+(User.D=Sheet.1!User.JFD_CH2)*2+(User.D=Sheet.1!User.JFD_CH3)*3+(User.D=Sheet.1!User.JFD_CH4)*4+(User.D=Sheet.1!User.JFD_CH5)*5+(User.D=Sheet.1!User.JFD_CH6)*6+(User.D=Sheet.1!User.JFD_CH7)*7+(User.D=Sheet.1!User.JFD_CH8)*8+(User.D=Sheet.1!User.JFD_CH9)*9
+Today:  Value = User.D=Sheet.1!User.JFD_CToday
+
+[Geometry]
+NoLine = TRUE
+NoShow = OR(NOT(User.Shown),NOT(User.In),AND(NOT(User.Today),NOT(User.Off),User.Hol=0))
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+[Field]
+Row  Value = IF(OR(DAY(User.D)=1,AND(Sheet.1!User.JFD_CSheet=3,User.D=Sheet.1!User.JFD_CFirst)),DAY(User.D)&". "&LEFT(INDEX(MONTH(User.D)-1,Sheet.1!User.JFD_CMonths),3),DAY(User.D)&""); Type = 0; Format = "@"
+Row  Value = INDEX(User.Hol-1,Sheet.1!User.JFD_CHN); Type = 0; Format = "@"
+
+[Character]
+Row  Style = IF(User.Today,1,0); Size = 9 pt; Color = THEMEGUARD(IF(OR(User.Hol>0,User.Off),THEMEVAL("VariantColor4"),THEMEVAL("Dark"))); ColorTrans = IF(User.In,0%,60%)
+Row  Style = 0; Size = 6 pt; Color = THEMEGUARD(THEMEVAL("VariantColor4"))
+
+[Paragraph]
+Row  HorzAlign = 0
+
+[Part Day6]
+text.de: {fld 0}\n{cp 1}{fld 1}
+text.en: {fld 0}\n{cp 1}{fld 1}
+text.es: {fld 0}\n{cp 1}{fld 1}
+text.it: {fld 0}\n{cp 1}{fld 1}
+text.fr: {fld 0}\n{cp 1}{fld 1}
+style: Text Only
+
+[Shape]
+PinX = GUARD(Sheet.1!User.JFD_CGridX0+Sheet.1!User.JFD_CCellW*5.5)
+PinY = GUARD(Sheet.1!User.JFD_CGridTop-Sheet.1!User.JFD_CCellH*0.5)
+Width = GUARD(Sheet.1!User.JFD_CCellW)
+Height = GUARD(Sheet.1!User.JFD_CCellH)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+Angle = GUARD(0 deg)
+FillForegnd = THEMEGUARD(IF(User.Today,TINT(THEMEVAL("VariantColor1"),110),TINT(THEMEVAL("VariantColor7"),150)))
+FillBkgnd = FillForegnd
+FillPattern = 1
+HideText = NOT(User.Shown)
+VerticalAlign = 0
+LeftMargin = 1 mm
+RightMargin = 1 mm
+TopMargin = 0.7 mm
+BottomMargin = 0 mm
+
+[User]
+D:  Value = Sheet.1!User.JFD_CFirst+5
+In:  Value = OR(Sheet.1!User.JFD_CSheet=3,MONTH(User.D)=Sheet.1!User.JFD_CM)
+Shown:  Value = 0<Sheet.1!User.JFD_CRows
+Off:  Value = MODULUS(WEEKDAY(User.D)-Sheet.1!User.JFD_CWF+7,7)>=Sheet.1!User.JFD_CWK
+Hol:  Value = (User.D=Sheet.1!User.JFD_CH1)*1+(User.D=Sheet.1!User.JFD_CH2)*2+(User.D=Sheet.1!User.JFD_CH3)*3+(User.D=Sheet.1!User.JFD_CH4)*4+(User.D=Sheet.1!User.JFD_CH5)*5+(User.D=Sheet.1!User.JFD_CH6)*6+(User.D=Sheet.1!User.JFD_CH7)*7+(User.D=Sheet.1!User.JFD_CH8)*8+(User.D=Sheet.1!User.JFD_CH9)*9
+Today:  Value = User.D=Sheet.1!User.JFD_CToday
+
+[Geometry]
+NoLine = TRUE
+NoShow = OR(NOT(User.Shown),NOT(User.In),AND(NOT(User.Today),NOT(User.Off),User.Hol=0))
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+[Field]
+Row  Value = IF(OR(DAY(User.D)=1,AND(Sheet.1!User.JFD_CSheet=3,User.D=Sheet.1!User.JFD_CFirst)),DAY(User.D)&". "&LEFT(INDEX(MONTH(User.D)-1,Sheet.1!User.JFD_CMonths),3),DAY(User.D)&""); Type = 0; Format = "@"
+Row  Value = INDEX(User.Hol-1,Sheet.1!User.JFD_CHN); Type = 0; Format = "@"
+
+[Character]
+Row  Style = IF(User.Today,1,0); Size = 9 pt; Color = THEMEGUARD(IF(OR(User.Hol>0,User.Off),THEMEVAL("VariantColor4"),THEMEVAL("Dark"))); ColorTrans = IF(User.In,0%,60%)
+Row  Style = 0; Size = 6 pt; Color = THEMEGUARD(THEMEVAL("VariantColor4"))
+
+[Paragraph]
+Row  HorzAlign = 0
+
+[Part Day7]
+text.de: {fld 0}\n{cp 1}{fld 1}
+text.en: {fld 0}\n{cp 1}{fld 1}
+text.es: {fld 0}\n{cp 1}{fld 1}
+text.it: {fld 0}\n{cp 1}{fld 1}
+text.fr: {fld 0}\n{cp 1}{fld 1}
+style: Text Only
+
+[Shape]
+PinX = GUARD(Sheet.1!User.JFD_CGridX0+Sheet.1!User.JFD_CCellW*6.5)
+PinY = GUARD(Sheet.1!User.JFD_CGridTop-Sheet.1!User.JFD_CCellH*0.5)
+Width = GUARD(Sheet.1!User.JFD_CCellW)
+Height = GUARD(Sheet.1!User.JFD_CCellH)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+Angle = GUARD(0 deg)
+FillForegnd = THEMEGUARD(IF(User.Today,TINT(THEMEVAL("VariantColor1"),110),TINT(THEMEVAL("VariantColor7"),150)))
+FillBkgnd = FillForegnd
+FillPattern = 1
+HideText = NOT(User.Shown)
+VerticalAlign = 0
+LeftMargin = 1 mm
+RightMargin = 1 mm
+TopMargin = 0.7 mm
+BottomMargin = 0 mm
+
+[User]
+D:  Value = Sheet.1!User.JFD_CFirst+6
+In:  Value = OR(Sheet.1!User.JFD_CSheet=3,MONTH(User.D)=Sheet.1!User.JFD_CM)
+Shown:  Value = 0<Sheet.1!User.JFD_CRows
+Off:  Value = MODULUS(WEEKDAY(User.D)-Sheet.1!User.JFD_CWF+7,7)>=Sheet.1!User.JFD_CWK
+Hol:  Value = (User.D=Sheet.1!User.JFD_CH1)*1+(User.D=Sheet.1!User.JFD_CH2)*2+(User.D=Sheet.1!User.JFD_CH3)*3+(User.D=Sheet.1!User.JFD_CH4)*4+(User.D=Sheet.1!User.JFD_CH5)*5+(User.D=Sheet.1!User.JFD_CH6)*6+(User.D=Sheet.1!User.JFD_CH7)*7+(User.D=Sheet.1!User.JFD_CH8)*8+(User.D=Sheet.1!User.JFD_CH9)*9
+Today:  Value = User.D=Sheet.1!User.JFD_CToday
+
+[Geometry]
+NoLine = TRUE
+NoShow = OR(NOT(User.Shown),NOT(User.In),AND(NOT(User.Today),NOT(User.Off),User.Hol=0))
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+[Field]
+Row  Value = IF(OR(DAY(User.D)=1,AND(Sheet.1!User.JFD_CSheet=3,User.D=Sheet.1!User.JFD_CFirst)),DAY(User.D)&". "&LEFT(INDEX(MONTH(User.D)-1,Sheet.1!User.JFD_CMonths),3),DAY(User.D)&""); Type = 0; Format = "@"
+Row  Value = INDEX(User.Hol-1,Sheet.1!User.JFD_CHN); Type = 0; Format = "@"
+
+[Character]
+Row  Style = IF(User.Today,1,0); Size = 9 pt; Color = THEMEGUARD(IF(OR(User.Hol>0,User.Off),THEMEVAL("VariantColor4"),THEMEVAL("Dark"))); ColorTrans = IF(User.In,0%,60%)
+Row  Style = 0; Size = 6 pt; Color = THEMEGUARD(THEMEVAL("VariantColor4"))
+
+[Paragraph]
+Row  HorzAlign = 0
+
+[Part Day8]
+text.de: {fld 0}\n{cp 1}{fld 1}
+text.en: {fld 0}\n{cp 1}{fld 1}
+text.es: {fld 0}\n{cp 1}{fld 1}
+text.it: {fld 0}\n{cp 1}{fld 1}
+text.fr: {fld 0}\n{cp 1}{fld 1}
+style: Text Only
+
+[Shape]
+PinX = GUARD(Sheet.1!User.JFD_CGridX0+Sheet.1!User.JFD_CCellW*0.5)
+PinY = GUARD(Sheet.1!User.JFD_CGridTop-Sheet.1!User.JFD_CCellH*1.5)
+Width = GUARD(Sheet.1!User.JFD_CCellW)
+Height = GUARD(Sheet.1!User.JFD_CCellH)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+Angle = GUARD(0 deg)
+FillForegnd = THEMEGUARD(IF(User.Today,TINT(THEMEVAL("VariantColor1"),110),TINT(THEMEVAL("VariantColor7"),150)))
+FillBkgnd = FillForegnd
+FillPattern = 1
+HideText = NOT(User.Shown)
+VerticalAlign = 0
+LeftMargin = 1 mm
+RightMargin = 1 mm
+TopMargin = 0.7 mm
+BottomMargin = 0 mm
+
+[User]
+D:  Value = Sheet.1!User.JFD_CFirst+7
+In:  Value = OR(Sheet.1!User.JFD_CSheet=3,MONTH(User.D)=Sheet.1!User.JFD_CM)
+Shown:  Value = 1<Sheet.1!User.JFD_CRows
+Off:  Value = MODULUS(WEEKDAY(User.D)-Sheet.1!User.JFD_CWF+7,7)>=Sheet.1!User.JFD_CWK
+Hol:  Value = (User.D=Sheet.1!User.JFD_CH1)*1+(User.D=Sheet.1!User.JFD_CH2)*2+(User.D=Sheet.1!User.JFD_CH3)*3+(User.D=Sheet.1!User.JFD_CH4)*4+(User.D=Sheet.1!User.JFD_CH5)*5+(User.D=Sheet.1!User.JFD_CH6)*6+(User.D=Sheet.1!User.JFD_CH7)*7+(User.D=Sheet.1!User.JFD_CH8)*8+(User.D=Sheet.1!User.JFD_CH9)*9
+Today:  Value = User.D=Sheet.1!User.JFD_CToday
+
+[Geometry]
+NoLine = TRUE
+NoShow = OR(NOT(User.Shown),NOT(User.In),AND(NOT(User.Today),NOT(User.Off),User.Hol=0))
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+[Field]
+Row  Value = IF(OR(DAY(User.D)=1,AND(Sheet.1!User.JFD_CSheet=3,User.D=Sheet.1!User.JFD_CFirst)),DAY(User.D)&". "&LEFT(INDEX(MONTH(User.D)-1,Sheet.1!User.JFD_CMonths),3),DAY(User.D)&""); Type = 0; Format = "@"
+Row  Value = INDEX(User.Hol-1,Sheet.1!User.JFD_CHN); Type = 0; Format = "@"
+
+[Character]
+Row  Style = IF(User.Today,1,0); Size = 9 pt; Color = THEMEGUARD(IF(OR(User.Hol>0,User.Off),THEMEVAL("VariantColor4"),THEMEVAL("Dark"))); ColorTrans = IF(User.In,0%,60%)
+Row  Style = 0; Size = 6 pt; Color = THEMEGUARD(THEMEVAL("VariantColor4"))
+
+[Paragraph]
+Row  HorzAlign = 0
+
+[Part Day9]
+text.de: {fld 0}\n{cp 1}{fld 1}
+text.en: {fld 0}\n{cp 1}{fld 1}
+text.es: {fld 0}\n{cp 1}{fld 1}
+text.it: {fld 0}\n{cp 1}{fld 1}
+text.fr: {fld 0}\n{cp 1}{fld 1}
+style: Text Only
+
+[Shape]
+PinX = GUARD(Sheet.1!User.JFD_CGridX0+Sheet.1!User.JFD_CCellW*1.5)
+PinY = GUARD(Sheet.1!User.JFD_CGridTop-Sheet.1!User.JFD_CCellH*1.5)
+Width = GUARD(Sheet.1!User.JFD_CCellW)
+Height = GUARD(Sheet.1!User.JFD_CCellH)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+Angle = GUARD(0 deg)
+FillForegnd = THEMEGUARD(IF(User.Today,TINT(THEMEVAL("VariantColor1"),110),TINT(THEMEVAL("VariantColor7"),150)))
+FillBkgnd = FillForegnd
+FillPattern = 1
+HideText = NOT(User.Shown)
+VerticalAlign = 0
+LeftMargin = 1 mm
+RightMargin = 1 mm
+TopMargin = 0.7 mm
+BottomMargin = 0 mm
+
+[User]
+D:  Value = Sheet.1!User.JFD_CFirst+8
+In:  Value = OR(Sheet.1!User.JFD_CSheet=3,MONTH(User.D)=Sheet.1!User.JFD_CM)
+Shown:  Value = 1<Sheet.1!User.JFD_CRows
+Off:  Value = MODULUS(WEEKDAY(User.D)-Sheet.1!User.JFD_CWF+7,7)>=Sheet.1!User.JFD_CWK
+Hol:  Value = (User.D=Sheet.1!User.JFD_CH1)*1+(User.D=Sheet.1!User.JFD_CH2)*2+(User.D=Sheet.1!User.JFD_CH3)*3+(User.D=Sheet.1!User.JFD_CH4)*4+(User.D=Sheet.1!User.JFD_CH5)*5+(User.D=Sheet.1!User.JFD_CH6)*6+(User.D=Sheet.1!User.JFD_CH7)*7+(User.D=Sheet.1!User.JFD_CH8)*8+(User.D=Sheet.1!User.JFD_CH9)*9
+Today:  Value = User.D=Sheet.1!User.JFD_CToday
+
+[Geometry]
+NoLine = TRUE
+NoShow = OR(NOT(User.Shown),NOT(User.In),AND(NOT(User.Today),NOT(User.Off),User.Hol=0))
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+[Field]
+Row  Value = IF(OR(DAY(User.D)=1,AND(Sheet.1!User.JFD_CSheet=3,User.D=Sheet.1!User.JFD_CFirst)),DAY(User.D)&". "&LEFT(INDEX(MONTH(User.D)-1,Sheet.1!User.JFD_CMonths),3),DAY(User.D)&""); Type = 0; Format = "@"
+Row  Value = INDEX(User.Hol-1,Sheet.1!User.JFD_CHN); Type = 0; Format = "@"
+
+[Character]
+Row  Style = IF(User.Today,1,0); Size = 9 pt; Color = THEMEGUARD(IF(OR(User.Hol>0,User.Off),THEMEVAL("VariantColor4"),THEMEVAL("Dark"))); ColorTrans = IF(User.In,0%,60%)
+Row  Style = 0; Size = 6 pt; Color = THEMEGUARD(THEMEVAL("VariantColor4"))
+
+[Paragraph]
+Row  HorzAlign = 0
+
+[Part Day10]
+text.de: {fld 0}\n{cp 1}{fld 1}
+text.en: {fld 0}\n{cp 1}{fld 1}
+text.es: {fld 0}\n{cp 1}{fld 1}
+text.it: {fld 0}\n{cp 1}{fld 1}
+text.fr: {fld 0}\n{cp 1}{fld 1}
+style: Text Only
+
+[Shape]
+PinX = GUARD(Sheet.1!User.JFD_CGridX0+Sheet.1!User.JFD_CCellW*2.5)
+PinY = GUARD(Sheet.1!User.JFD_CGridTop-Sheet.1!User.JFD_CCellH*1.5)
+Width = GUARD(Sheet.1!User.JFD_CCellW)
+Height = GUARD(Sheet.1!User.JFD_CCellH)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+Angle = GUARD(0 deg)
+FillForegnd = THEMEGUARD(IF(User.Today,TINT(THEMEVAL("VariantColor1"),110),TINT(THEMEVAL("VariantColor7"),150)))
+FillBkgnd = FillForegnd
+FillPattern = 1
+HideText = NOT(User.Shown)
+VerticalAlign = 0
+LeftMargin = 1 mm
+RightMargin = 1 mm
+TopMargin = 0.7 mm
+BottomMargin = 0 mm
+
+[User]
+D:  Value = Sheet.1!User.JFD_CFirst+9
+In:  Value = OR(Sheet.1!User.JFD_CSheet=3,MONTH(User.D)=Sheet.1!User.JFD_CM)
+Shown:  Value = 1<Sheet.1!User.JFD_CRows
+Off:  Value = MODULUS(WEEKDAY(User.D)-Sheet.1!User.JFD_CWF+7,7)>=Sheet.1!User.JFD_CWK
+Hol:  Value = (User.D=Sheet.1!User.JFD_CH1)*1+(User.D=Sheet.1!User.JFD_CH2)*2+(User.D=Sheet.1!User.JFD_CH3)*3+(User.D=Sheet.1!User.JFD_CH4)*4+(User.D=Sheet.1!User.JFD_CH5)*5+(User.D=Sheet.1!User.JFD_CH6)*6+(User.D=Sheet.1!User.JFD_CH7)*7+(User.D=Sheet.1!User.JFD_CH8)*8+(User.D=Sheet.1!User.JFD_CH9)*9
+Today:  Value = User.D=Sheet.1!User.JFD_CToday
+
+[Geometry]
+NoLine = TRUE
+NoShow = OR(NOT(User.Shown),NOT(User.In),AND(NOT(User.Today),NOT(User.Off),User.Hol=0))
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+[Field]
+Row  Value = IF(OR(DAY(User.D)=1,AND(Sheet.1!User.JFD_CSheet=3,User.D=Sheet.1!User.JFD_CFirst)),DAY(User.D)&". "&LEFT(INDEX(MONTH(User.D)-1,Sheet.1!User.JFD_CMonths),3),DAY(User.D)&""); Type = 0; Format = "@"
+Row  Value = INDEX(User.Hol-1,Sheet.1!User.JFD_CHN); Type = 0; Format = "@"
+
+[Character]
+Row  Style = IF(User.Today,1,0); Size = 9 pt; Color = THEMEGUARD(IF(OR(User.Hol>0,User.Off),THEMEVAL("VariantColor4"),THEMEVAL("Dark"))); ColorTrans = IF(User.In,0%,60%)
+Row  Style = 0; Size = 6 pt; Color = THEMEGUARD(THEMEVAL("VariantColor4"))
+
+[Paragraph]
+Row  HorzAlign = 0
+
+[Part Day11]
+text.de: {fld 0}\n{cp 1}{fld 1}
+text.en: {fld 0}\n{cp 1}{fld 1}
+text.es: {fld 0}\n{cp 1}{fld 1}
+text.it: {fld 0}\n{cp 1}{fld 1}
+text.fr: {fld 0}\n{cp 1}{fld 1}
+style: Text Only
+
+[Shape]
+PinX = GUARD(Sheet.1!User.JFD_CGridX0+Sheet.1!User.JFD_CCellW*3.5)
+PinY = GUARD(Sheet.1!User.JFD_CGridTop-Sheet.1!User.JFD_CCellH*1.5)
+Width = GUARD(Sheet.1!User.JFD_CCellW)
+Height = GUARD(Sheet.1!User.JFD_CCellH)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+Angle = GUARD(0 deg)
+FillForegnd = THEMEGUARD(IF(User.Today,TINT(THEMEVAL("VariantColor1"),110),TINT(THEMEVAL("VariantColor7"),150)))
+FillBkgnd = FillForegnd
+FillPattern = 1
+HideText = NOT(User.Shown)
+VerticalAlign = 0
+LeftMargin = 1 mm
+RightMargin = 1 mm
+TopMargin = 0.7 mm
+BottomMargin = 0 mm
+
+[User]
+D:  Value = Sheet.1!User.JFD_CFirst+10
+In:  Value = OR(Sheet.1!User.JFD_CSheet=3,MONTH(User.D)=Sheet.1!User.JFD_CM)
+Shown:  Value = 1<Sheet.1!User.JFD_CRows
+Off:  Value = MODULUS(WEEKDAY(User.D)-Sheet.1!User.JFD_CWF+7,7)>=Sheet.1!User.JFD_CWK
+Hol:  Value = (User.D=Sheet.1!User.JFD_CH1)*1+(User.D=Sheet.1!User.JFD_CH2)*2+(User.D=Sheet.1!User.JFD_CH3)*3+(User.D=Sheet.1!User.JFD_CH4)*4+(User.D=Sheet.1!User.JFD_CH5)*5+(User.D=Sheet.1!User.JFD_CH6)*6+(User.D=Sheet.1!User.JFD_CH7)*7+(User.D=Sheet.1!User.JFD_CH8)*8+(User.D=Sheet.1!User.JFD_CH9)*9
+Today:  Value = User.D=Sheet.1!User.JFD_CToday
+
+[Geometry]
+NoLine = TRUE
+NoShow = OR(NOT(User.Shown),NOT(User.In),AND(NOT(User.Today),NOT(User.Off),User.Hol=0))
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+[Field]
+Row  Value = IF(OR(DAY(User.D)=1,AND(Sheet.1!User.JFD_CSheet=3,User.D=Sheet.1!User.JFD_CFirst)),DAY(User.D)&". "&LEFT(INDEX(MONTH(User.D)-1,Sheet.1!User.JFD_CMonths),3),DAY(User.D)&""); Type = 0; Format = "@"
+Row  Value = INDEX(User.Hol-1,Sheet.1!User.JFD_CHN); Type = 0; Format = "@"
+
+[Character]
+Row  Style = IF(User.Today,1,0); Size = 9 pt; Color = THEMEGUARD(IF(OR(User.Hol>0,User.Off),THEMEVAL("VariantColor4"),THEMEVAL("Dark"))); ColorTrans = IF(User.In,0%,60%)
+Row  Style = 0; Size = 6 pt; Color = THEMEGUARD(THEMEVAL("VariantColor4"))
+
+[Paragraph]
+Row  HorzAlign = 0
+
+[Part Day12]
+text.de: {fld 0}\n{cp 1}{fld 1}
+text.en: {fld 0}\n{cp 1}{fld 1}
+text.es: {fld 0}\n{cp 1}{fld 1}
+text.it: {fld 0}\n{cp 1}{fld 1}
+text.fr: {fld 0}\n{cp 1}{fld 1}
+style: Text Only
+
+[Shape]
+PinX = GUARD(Sheet.1!User.JFD_CGridX0+Sheet.1!User.JFD_CCellW*4.5)
+PinY = GUARD(Sheet.1!User.JFD_CGridTop-Sheet.1!User.JFD_CCellH*1.5)
+Width = GUARD(Sheet.1!User.JFD_CCellW)
+Height = GUARD(Sheet.1!User.JFD_CCellH)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+Angle = GUARD(0 deg)
+FillForegnd = THEMEGUARD(IF(User.Today,TINT(THEMEVAL("VariantColor1"),110),TINT(THEMEVAL("VariantColor7"),150)))
+FillBkgnd = FillForegnd
+FillPattern = 1
+HideText = NOT(User.Shown)
+VerticalAlign = 0
+LeftMargin = 1 mm
+RightMargin = 1 mm
+TopMargin = 0.7 mm
+BottomMargin = 0 mm
+
+[User]
+D:  Value = Sheet.1!User.JFD_CFirst+11
+In:  Value = OR(Sheet.1!User.JFD_CSheet=3,MONTH(User.D)=Sheet.1!User.JFD_CM)
+Shown:  Value = 1<Sheet.1!User.JFD_CRows
+Off:  Value = MODULUS(WEEKDAY(User.D)-Sheet.1!User.JFD_CWF+7,7)>=Sheet.1!User.JFD_CWK
+Hol:  Value = (User.D=Sheet.1!User.JFD_CH1)*1+(User.D=Sheet.1!User.JFD_CH2)*2+(User.D=Sheet.1!User.JFD_CH3)*3+(User.D=Sheet.1!User.JFD_CH4)*4+(User.D=Sheet.1!User.JFD_CH5)*5+(User.D=Sheet.1!User.JFD_CH6)*6+(User.D=Sheet.1!User.JFD_CH7)*7+(User.D=Sheet.1!User.JFD_CH8)*8+(User.D=Sheet.1!User.JFD_CH9)*9
+Today:  Value = User.D=Sheet.1!User.JFD_CToday
+
+[Geometry]
+NoLine = TRUE
+NoShow = OR(NOT(User.Shown),NOT(User.In),AND(NOT(User.Today),NOT(User.Off),User.Hol=0))
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+[Field]
+Row  Value = IF(OR(DAY(User.D)=1,AND(Sheet.1!User.JFD_CSheet=3,User.D=Sheet.1!User.JFD_CFirst)),DAY(User.D)&". "&LEFT(INDEX(MONTH(User.D)-1,Sheet.1!User.JFD_CMonths),3),DAY(User.D)&""); Type = 0; Format = "@"
+Row  Value = INDEX(User.Hol-1,Sheet.1!User.JFD_CHN); Type = 0; Format = "@"
+
+[Character]
+Row  Style = IF(User.Today,1,0); Size = 9 pt; Color = THEMEGUARD(IF(OR(User.Hol>0,User.Off),THEMEVAL("VariantColor4"),THEMEVAL("Dark"))); ColorTrans = IF(User.In,0%,60%)
+Row  Style = 0; Size = 6 pt; Color = THEMEGUARD(THEMEVAL("VariantColor4"))
+
+[Paragraph]
+Row  HorzAlign = 0
+
+[Part Day13]
+text.de: {fld 0}\n{cp 1}{fld 1}
+text.en: {fld 0}\n{cp 1}{fld 1}
+text.es: {fld 0}\n{cp 1}{fld 1}
+text.it: {fld 0}\n{cp 1}{fld 1}
+text.fr: {fld 0}\n{cp 1}{fld 1}
+style: Text Only
+
+[Shape]
+PinX = GUARD(Sheet.1!User.JFD_CGridX0+Sheet.1!User.JFD_CCellW*5.5)
+PinY = GUARD(Sheet.1!User.JFD_CGridTop-Sheet.1!User.JFD_CCellH*1.5)
+Width = GUARD(Sheet.1!User.JFD_CCellW)
+Height = GUARD(Sheet.1!User.JFD_CCellH)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+Angle = GUARD(0 deg)
+FillForegnd = THEMEGUARD(IF(User.Today,TINT(THEMEVAL("VariantColor1"),110),TINT(THEMEVAL("VariantColor7"),150)))
+FillBkgnd = FillForegnd
+FillPattern = 1
+HideText = NOT(User.Shown)
+VerticalAlign = 0
+LeftMargin = 1 mm
+RightMargin = 1 mm
+TopMargin = 0.7 mm
+BottomMargin = 0 mm
+
+[User]
+D:  Value = Sheet.1!User.JFD_CFirst+12
+In:  Value = OR(Sheet.1!User.JFD_CSheet=3,MONTH(User.D)=Sheet.1!User.JFD_CM)
+Shown:  Value = 1<Sheet.1!User.JFD_CRows
+Off:  Value = MODULUS(WEEKDAY(User.D)-Sheet.1!User.JFD_CWF+7,7)>=Sheet.1!User.JFD_CWK
+Hol:  Value = (User.D=Sheet.1!User.JFD_CH1)*1+(User.D=Sheet.1!User.JFD_CH2)*2+(User.D=Sheet.1!User.JFD_CH3)*3+(User.D=Sheet.1!User.JFD_CH4)*4+(User.D=Sheet.1!User.JFD_CH5)*5+(User.D=Sheet.1!User.JFD_CH6)*6+(User.D=Sheet.1!User.JFD_CH7)*7+(User.D=Sheet.1!User.JFD_CH8)*8+(User.D=Sheet.1!User.JFD_CH9)*9
+Today:  Value = User.D=Sheet.1!User.JFD_CToday
+
+[Geometry]
+NoLine = TRUE
+NoShow = OR(NOT(User.Shown),NOT(User.In),AND(NOT(User.Today),NOT(User.Off),User.Hol=0))
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+[Field]
+Row  Value = IF(OR(DAY(User.D)=1,AND(Sheet.1!User.JFD_CSheet=3,User.D=Sheet.1!User.JFD_CFirst)),DAY(User.D)&". "&LEFT(INDEX(MONTH(User.D)-1,Sheet.1!User.JFD_CMonths),3),DAY(User.D)&""); Type = 0; Format = "@"
+Row  Value = INDEX(User.Hol-1,Sheet.1!User.JFD_CHN); Type = 0; Format = "@"
+
+[Character]
+Row  Style = IF(User.Today,1,0); Size = 9 pt; Color = THEMEGUARD(IF(OR(User.Hol>0,User.Off),THEMEVAL("VariantColor4"),THEMEVAL("Dark"))); ColorTrans = IF(User.In,0%,60%)
+Row  Style = 0; Size = 6 pt; Color = THEMEGUARD(THEMEVAL("VariantColor4"))
+
+[Paragraph]
+Row  HorzAlign = 0
+
+[Part Day14]
+text.de: {fld 0}\n{cp 1}{fld 1}
+text.en: {fld 0}\n{cp 1}{fld 1}
+text.es: {fld 0}\n{cp 1}{fld 1}
+text.it: {fld 0}\n{cp 1}{fld 1}
+text.fr: {fld 0}\n{cp 1}{fld 1}
+style: Text Only
+
+[Shape]
+PinX = GUARD(Sheet.1!User.JFD_CGridX0+Sheet.1!User.JFD_CCellW*6.5)
+PinY = GUARD(Sheet.1!User.JFD_CGridTop-Sheet.1!User.JFD_CCellH*1.5)
+Width = GUARD(Sheet.1!User.JFD_CCellW)
+Height = GUARD(Sheet.1!User.JFD_CCellH)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+Angle = GUARD(0 deg)
+FillForegnd = THEMEGUARD(IF(User.Today,TINT(THEMEVAL("VariantColor1"),110),TINT(THEMEVAL("VariantColor7"),150)))
+FillBkgnd = FillForegnd
+FillPattern = 1
+HideText = NOT(User.Shown)
+VerticalAlign = 0
+LeftMargin = 1 mm
+RightMargin = 1 mm
+TopMargin = 0.7 mm
+BottomMargin = 0 mm
+
+[User]
+D:  Value = Sheet.1!User.JFD_CFirst+13
+In:  Value = OR(Sheet.1!User.JFD_CSheet=3,MONTH(User.D)=Sheet.1!User.JFD_CM)
+Shown:  Value = 1<Sheet.1!User.JFD_CRows
+Off:  Value = MODULUS(WEEKDAY(User.D)-Sheet.1!User.JFD_CWF+7,7)>=Sheet.1!User.JFD_CWK
+Hol:  Value = (User.D=Sheet.1!User.JFD_CH1)*1+(User.D=Sheet.1!User.JFD_CH2)*2+(User.D=Sheet.1!User.JFD_CH3)*3+(User.D=Sheet.1!User.JFD_CH4)*4+(User.D=Sheet.1!User.JFD_CH5)*5+(User.D=Sheet.1!User.JFD_CH6)*6+(User.D=Sheet.1!User.JFD_CH7)*7+(User.D=Sheet.1!User.JFD_CH8)*8+(User.D=Sheet.1!User.JFD_CH9)*9
+Today:  Value = User.D=Sheet.1!User.JFD_CToday
+
+[Geometry]
+NoLine = TRUE
+NoShow = OR(NOT(User.Shown),NOT(User.In),AND(NOT(User.Today),NOT(User.Off),User.Hol=0))
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+[Field]
+Row  Value = IF(OR(DAY(User.D)=1,AND(Sheet.1!User.JFD_CSheet=3,User.D=Sheet.1!User.JFD_CFirst)),DAY(User.D)&". "&LEFT(INDEX(MONTH(User.D)-1,Sheet.1!User.JFD_CMonths),3),DAY(User.D)&""); Type = 0; Format = "@"
+Row  Value = INDEX(User.Hol-1,Sheet.1!User.JFD_CHN); Type = 0; Format = "@"
+
+[Character]
+Row  Style = IF(User.Today,1,0); Size = 9 pt; Color = THEMEGUARD(IF(OR(User.Hol>0,User.Off),THEMEVAL("VariantColor4"),THEMEVAL("Dark"))); ColorTrans = IF(User.In,0%,60%)
+Row  Style = 0; Size = 6 pt; Color = THEMEGUARD(THEMEVAL("VariantColor4"))
+
+[Paragraph]
+Row  HorzAlign = 0
+
+[Part Day15]
+text.de: {fld 0}\n{cp 1}{fld 1}
+text.en: {fld 0}\n{cp 1}{fld 1}
+text.es: {fld 0}\n{cp 1}{fld 1}
+text.it: {fld 0}\n{cp 1}{fld 1}
+text.fr: {fld 0}\n{cp 1}{fld 1}
+style: Text Only
+
+[Shape]
+PinX = GUARD(Sheet.1!User.JFD_CGridX0+Sheet.1!User.JFD_CCellW*0.5)
+PinY = GUARD(Sheet.1!User.JFD_CGridTop-Sheet.1!User.JFD_CCellH*2.5)
+Width = GUARD(Sheet.1!User.JFD_CCellW)
+Height = GUARD(Sheet.1!User.JFD_CCellH)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+Angle = GUARD(0 deg)
+FillForegnd = THEMEGUARD(IF(User.Today,TINT(THEMEVAL("VariantColor1"),110),TINT(THEMEVAL("VariantColor7"),150)))
+FillBkgnd = FillForegnd
+FillPattern = 1
+HideText = NOT(User.Shown)
+VerticalAlign = 0
+LeftMargin = 1 mm
+RightMargin = 1 mm
+TopMargin = 0.7 mm
+BottomMargin = 0 mm
+
+[User]
+D:  Value = Sheet.1!User.JFD_CFirst+14
+In:  Value = OR(Sheet.1!User.JFD_CSheet=3,MONTH(User.D)=Sheet.1!User.JFD_CM)
+Shown:  Value = 2<Sheet.1!User.JFD_CRows
+Off:  Value = MODULUS(WEEKDAY(User.D)-Sheet.1!User.JFD_CWF+7,7)>=Sheet.1!User.JFD_CWK
+Hol:  Value = (User.D=Sheet.1!User.JFD_CH1)*1+(User.D=Sheet.1!User.JFD_CH2)*2+(User.D=Sheet.1!User.JFD_CH3)*3+(User.D=Sheet.1!User.JFD_CH4)*4+(User.D=Sheet.1!User.JFD_CH5)*5+(User.D=Sheet.1!User.JFD_CH6)*6+(User.D=Sheet.1!User.JFD_CH7)*7+(User.D=Sheet.1!User.JFD_CH8)*8+(User.D=Sheet.1!User.JFD_CH9)*9
+Today:  Value = User.D=Sheet.1!User.JFD_CToday
+
+[Geometry]
+NoLine = TRUE
+NoShow = OR(NOT(User.Shown),NOT(User.In),AND(NOT(User.Today),NOT(User.Off),User.Hol=0))
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+[Field]
+Row  Value = IF(OR(DAY(User.D)=1,AND(Sheet.1!User.JFD_CSheet=3,User.D=Sheet.1!User.JFD_CFirst)),DAY(User.D)&". "&LEFT(INDEX(MONTH(User.D)-1,Sheet.1!User.JFD_CMonths),3),DAY(User.D)&""); Type = 0; Format = "@"
+Row  Value = INDEX(User.Hol-1,Sheet.1!User.JFD_CHN); Type = 0; Format = "@"
+
+[Character]
+Row  Style = IF(User.Today,1,0); Size = 9 pt; Color = THEMEGUARD(IF(OR(User.Hol>0,User.Off),THEMEVAL("VariantColor4"),THEMEVAL("Dark"))); ColorTrans = IF(User.In,0%,60%)
+Row  Style = 0; Size = 6 pt; Color = THEMEGUARD(THEMEVAL("VariantColor4"))
+
+[Paragraph]
+Row  HorzAlign = 0
+
+[Part Day16]
+text.de: {fld 0}\n{cp 1}{fld 1}
+text.en: {fld 0}\n{cp 1}{fld 1}
+text.es: {fld 0}\n{cp 1}{fld 1}
+text.it: {fld 0}\n{cp 1}{fld 1}
+text.fr: {fld 0}\n{cp 1}{fld 1}
+style: Text Only
+
+[Shape]
+PinX = GUARD(Sheet.1!User.JFD_CGridX0+Sheet.1!User.JFD_CCellW*1.5)
+PinY = GUARD(Sheet.1!User.JFD_CGridTop-Sheet.1!User.JFD_CCellH*2.5)
+Width = GUARD(Sheet.1!User.JFD_CCellW)
+Height = GUARD(Sheet.1!User.JFD_CCellH)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+Angle = GUARD(0 deg)
+FillForegnd = THEMEGUARD(IF(User.Today,TINT(THEMEVAL("VariantColor1"),110),TINT(THEMEVAL("VariantColor7"),150)))
+FillBkgnd = FillForegnd
+FillPattern = 1
+HideText = NOT(User.Shown)
+VerticalAlign = 0
+LeftMargin = 1 mm
+RightMargin = 1 mm
+TopMargin = 0.7 mm
+BottomMargin = 0 mm
+
+[User]
+D:  Value = Sheet.1!User.JFD_CFirst+15
+In:  Value = OR(Sheet.1!User.JFD_CSheet=3,MONTH(User.D)=Sheet.1!User.JFD_CM)
+Shown:  Value = 2<Sheet.1!User.JFD_CRows
+Off:  Value = MODULUS(WEEKDAY(User.D)-Sheet.1!User.JFD_CWF+7,7)>=Sheet.1!User.JFD_CWK
+Hol:  Value = (User.D=Sheet.1!User.JFD_CH1)*1+(User.D=Sheet.1!User.JFD_CH2)*2+(User.D=Sheet.1!User.JFD_CH3)*3+(User.D=Sheet.1!User.JFD_CH4)*4+(User.D=Sheet.1!User.JFD_CH5)*5+(User.D=Sheet.1!User.JFD_CH6)*6+(User.D=Sheet.1!User.JFD_CH7)*7+(User.D=Sheet.1!User.JFD_CH8)*8+(User.D=Sheet.1!User.JFD_CH9)*9
+Today:  Value = User.D=Sheet.1!User.JFD_CToday
+
+[Geometry]
+NoLine = TRUE
+NoShow = OR(NOT(User.Shown),NOT(User.In),AND(NOT(User.Today),NOT(User.Off),User.Hol=0))
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+[Field]
+Row  Value = IF(OR(DAY(User.D)=1,AND(Sheet.1!User.JFD_CSheet=3,User.D=Sheet.1!User.JFD_CFirst)),DAY(User.D)&". "&LEFT(INDEX(MONTH(User.D)-1,Sheet.1!User.JFD_CMonths),3),DAY(User.D)&""); Type = 0; Format = "@"
+Row  Value = INDEX(User.Hol-1,Sheet.1!User.JFD_CHN); Type = 0; Format = "@"
+
+[Character]
+Row  Style = IF(User.Today,1,0); Size = 9 pt; Color = THEMEGUARD(IF(OR(User.Hol>0,User.Off),THEMEVAL("VariantColor4"),THEMEVAL("Dark"))); ColorTrans = IF(User.In,0%,60%)
+Row  Style = 0; Size = 6 pt; Color = THEMEGUARD(THEMEVAL("VariantColor4"))
+
+[Paragraph]
+Row  HorzAlign = 0
+
+[Part Day17]
+text.de: {fld 0}\n{cp 1}{fld 1}
+text.en: {fld 0}\n{cp 1}{fld 1}
+text.es: {fld 0}\n{cp 1}{fld 1}
+text.it: {fld 0}\n{cp 1}{fld 1}
+text.fr: {fld 0}\n{cp 1}{fld 1}
+style: Text Only
+
+[Shape]
+PinX = GUARD(Sheet.1!User.JFD_CGridX0+Sheet.1!User.JFD_CCellW*2.5)
+PinY = GUARD(Sheet.1!User.JFD_CGridTop-Sheet.1!User.JFD_CCellH*2.5)
+Width = GUARD(Sheet.1!User.JFD_CCellW)
+Height = GUARD(Sheet.1!User.JFD_CCellH)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+Angle = GUARD(0 deg)
+FillForegnd = THEMEGUARD(IF(User.Today,TINT(THEMEVAL("VariantColor1"),110),TINT(THEMEVAL("VariantColor7"),150)))
+FillBkgnd = FillForegnd
+FillPattern = 1
+HideText = NOT(User.Shown)
+VerticalAlign = 0
+LeftMargin = 1 mm
+RightMargin = 1 mm
+TopMargin = 0.7 mm
+BottomMargin = 0 mm
+
+[User]
+D:  Value = Sheet.1!User.JFD_CFirst+16
+In:  Value = OR(Sheet.1!User.JFD_CSheet=3,MONTH(User.D)=Sheet.1!User.JFD_CM)
+Shown:  Value = 2<Sheet.1!User.JFD_CRows
+Off:  Value = MODULUS(WEEKDAY(User.D)-Sheet.1!User.JFD_CWF+7,7)>=Sheet.1!User.JFD_CWK
+Hol:  Value = (User.D=Sheet.1!User.JFD_CH1)*1+(User.D=Sheet.1!User.JFD_CH2)*2+(User.D=Sheet.1!User.JFD_CH3)*3+(User.D=Sheet.1!User.JFD_CH4)*4+(User.D=Sheet.1!User.JFD_CH5)*5+(User.D=Sheet.1!User.JFD_CH6)*6+(User.D=Sheet.1!User.JFD_CH7)*7+(User.D=Sheet.1!User.JFD_CH8)*8+(User.D=Sheet.1!User.JFD_CH9)*9
+Today:  Value = User.D=Sheet.1!User.JFD_CToday
+
+[Geometry]
+NoLine = TRUE
+NoShow = OR(NOT(User.Shown),NOT(User.In),AND(NOT(User.Today),NOT(User.Off),User.Hol=0))
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+[Field]
+Row  Value = IF(OR(DAY(User.D)=1,AND(Sheet.1!User.JFD_CSheet=3,User.D=Sheet.1!User.JFD_CFirst)),DAY(User.D)&". "&LEFT(INDEX(MONTH(User.D)-1,Sheet.1!User.JFD_CMonths),3),DAY(User.D)&""); Type = 0; Format = "@"
+Row  Value = INDEX(User.Hol-1,Sheet.1!User.JFD_CHN); Type = 0; Format = "@"
+
+[Character]
+Row  Style = IF(User.Today,1,0); Size = 9 pt; Color = THEMEGUARD(IF(OR(User.Hol>0,User.Off),THEMEVAL("VariantColor4"),THEMEVAL("Dark"))); ColorTrans = IF(User.In,0%,60%)
+Row  Style = 0; Size = 6 pt; Color = THEMEGUARD(THEMEVAL("VariantColor4"))
+
+[Paragraph]
+Row  HorzAlign = 0
+
+[Part Day18]
+text.de: {fld 0}\n{cp 1}{fld 1}
+text.en: {fld 0}\n{cp 1}{fld 1}
+text.es: {fld 0}\n{cp 1}{fld 1}
+text.it: {fld 0}\n{cp 1}{fld 1}
+text.fr: {fld 0}\n{cp 1}{fld 1}
+style: Text Only
+
+[Shape]
+PinX = GUARD(Sheet.1!User.JFD_CGridX0+Sheet.1!User.JFD_CCellW*3.5)
+PinY = GUARD(Sheet.1!User.JFD_CGridTop-Sheet.1!User.JFD_CCellH*2.5)
+Width = GUARD(Sheet.1!User.JFD_CCellW)
+Height = GUARD(Sheet.1!User.JFD_CCellH)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+Angle = GUARD(0 deg)
+FillForegnd = THEMEGUARD(IF(User.Today,TINT(THEMEVAL("VariantColor1"),110),TINT(THEMEVAL("VariantColor7"),150)))
+FillBkgnd = FillForegnd
+FillPattern = 1
+HideText = NOT(User.Shown)
+VerticalAlign = 0
+LeftMargin = 1 mm
+RightMargin = 1 mm
+TopMargin = 0.7 mm
+BottomMargin = 0 mm
+
+[User]
+D:  Value = Sheet.1!User.JFD_CFirst+17
+In:  Value = OR(Sheet.1!User.JFD_CSheet=3,MONTH(User.D)=Sheet.1!User.JFD_CM)
+Shown:  Value = 2<Sheet.1!User.JFD_CRows
+Off:  Value = MODULUS(WEEKDAY(User.D)-Sheet.1!User.JFD_CWF+7,7)>=Sheet.1!User.JFD_CWK
+Hol:  Value = (User.D=Sheet.1!User.JFD_CH1)*1+(User.D=Sheet.1!User.JFD_CH2)*2+(User.D=Sheet.1!User.JFD_CH3)*3+(User.D=Sheet.1!User.JFD_CH4)*4+(User.D=Sheet.1!User.JFD_CH5)*5+(User.D=Sheet.1!User.JFD_CH6)*6+(User.D=Sheet.1!User.JFD_CH7)*7+(User.D=Sheet.1!User.JFD_CH8)*8+(User.D=Sheet.1!User.JFD_CH9)*9
+Today:  Value = User.D=Sheet.1!User.JFD_CToday
+
+[Geometry]
+NoLine = TRUE
+NoShow = OR(NOT(User.Shown),NOT(User.In),AND(NOT(User.Today),NOT(User.Off),User.Hol=0))
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+[Field]
+Row  Value = IF(OR(DAY(User.D)=1,AND(Sheet.1!User.JFD_CSheet=3,User.D=Sheet.1!User.JFD_CFirst)),DAY(User.D)&". "&LEFT(INDEX(MONTH(User.D)-1,Sheet.1!User.JFD_CMonths),3),DAY(User.D)&""); Type = 0; Format = "@"
+Row  Value = INDEX(User.Hol-1,Sheet.1!User.JFD_CHN); Type = 0; Format = "@"
+
+[Character]
+Row  Style = IF(User.Today,1,0); Size = 9 pt; Color = THEMEGUARD(IF(OR(User.Hol>0,User.Off),THEMEVAL("VariantColor4"),THEMEVAL("Dark"))); ColorTrans = IF(User.In,0%,60%)
+Row  Style = 0; Size = 6 pt; Color = THEMEGUARD(THEMEVAL("VariantColor4"))
+
+[Paragraph]
+Row  HorzAlign = 0
+
+[Part Day19]
+text.de: {fld 0}\n{cp 1}{fld 1}
+text.en: {fld 0}\n{cp 1}{fld 1}
+text.es: {fld 0}\n{cp 1}{fld 1}
+text.it: {fld 0}\n{cp 1}{fld 1}
+text.fr: {fld 0}\n{cp 1}{fld 1}
+style: Text Only
+
+[Shape]
+PinX = GUARD(Sheet.1!User.JFD_CGridX0+Sheet.1!User.JFD_CCellW*4.5)
+PinY = GUARD(Sheet.1!User.JFD_CGridTop-Sheet.1!User.JFD_CCellH*2.5)
+Width = GUARD(Sheet.1!User.JFD_CCellW)
+Height = GUARD(Sheet.1!User.JFD_CCellH)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+Angle = GUARD(0 deg)
+FillForegnd = THEMEGUARD(IF(User.Today,TINT(THEMEVAL("VariantColor1"),110),TINT(THEMEVAL("VariantColor7"),150)))
+FillBkgnd = FillForegnd
+FillPattern = 1
+HideText = NOT(User.Shown)
+VerticalAlign = 0
+LeftMargin = 1 mm
+RightMargin = 1 mm
+TopMargin = 0.7 mm
+BottomMargin = 0 mm
+
+[User]
+D:  Value = Sheet.1!User.JFD_CFirst+18
+In:  Value = OR(Sheet.1!User.JFD_CSheet=3,MONTH(User.D)=Sheet.1!User.JFD_CM)
+Shown:  Value = 2<Sheet.1!User.JFD_CRows
+Off:  Value = MODULUS(WEEKDAY(User.D)-Sheet.1!User.JFD_CWF+7,7)>=Sheet.1!User.JFD_CWK
+Hol:  Value = (User.D=Sheet.1!User.JFD_CH1)*1+(User.D=Sheet.1!User.JFD_CH2)*2+(User.D=Sheet.1!User.JFD_CH3)*3+(User.D=Sheet.1!User.JFD_CH4)*4+(User.D=Sheet.1!User.JFD_CH5)*5+(User.D=Sheet.1!User.JFD_CH6)*6+(User.D=Sheet.1!User.JFD_CH7)*7+(User.D=Sheet.1!User.JFD_CH8)*8+(User.D=Sheet.1!User.JFD_CH9)*9
+Today:  Value = User.D=Sheet.1!User.JFD_CToday
+
+[Geometry]
+NoLine = TRUE
+NoShow = OR(NOT(User.Shown),NOT(User.In),AND(NOT(User.Today),NOT(User.Off),User.Hol=0))
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+[Field]
+Row  Value = IF(OR(DAY(User.D)=1,AND(Sheet.1!User.JFD_CSheet=3,User.D=Sheet.1!User.JFD_CFirst)),DAY(User.D)&". "&LEFT(INDEX(MONTH(User.D)-1,Sheet.1!User.JFD_CMonths),3),DAY(User.D)&""); Type = 0; Format = "@"
+Row  Value = INDEX(User.Hol-1,Sheet.1!User.JFD_CHN); Type = 0; Format = "@"
+
+[Character]
+Row  Style = IF(User.Today,1,0); Size = 9 pt; Color = THEMEGUARD(IF(OR(User.Hol>0,User.Off),THEMEVAL("VariantColor4"),THEMEVAL("Dark"))); ColorTrans = IF(User.In,0%,60%)
+Row  Style = 0; Size = 6 pt; Color = THEMEGUARD(THEMEVAL("VariantColor4"))
+
+[Paragraph]
+Row  HorzAlign = 0
+
+[Part Day20]
+text.de: {fld 0}\n{cp 1}{fld 1}
+text.en: {fld 0}\n{cp 1}{fld 1}
+text.es: {fld 0}\n{cp 1}{fld 1}
+text.it: {fld 0}\n{cp 1}{fld 1}
+text.fr: {fld 0}\n{cp 1}{fld 1}
+style: Text Only
+
+[Shape]
+PinX = GUARD(Sheet.1!User.JFD_CGridX0+Sheet.1!User.JFD_CCellW*5.5)
+PinY = GUARD(Sheet.1!User.JFD_CGridTop-Sheet.1!User.JFD_CCellH*2.5)
+Width = GUARD(Sheet.1!User.JFD_CCellW)
+Height = GUARD(Sheet.1!User.JFD_CCellH)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+Angle = GUARD(0 deg)
+FillForegnd = THEMEGUARD(IF(User.Today,TINT(THEMEVAL("VariantColor1"),110),TINT(THEMEVAL("VariantColor7"),150)))
+FillBkgnd = FillForegnd
+FillPattern = 1
+HideText = NOT(User.Shown)
+VerticalAlign = 0
+LeftMargin = 1 mm
+RightMargin = 1 mm
+TopMargin = 0.7 mm
+BottomMargin = 0 mm
+
+[User]
+D:  Value = Sheet.1!User.JFD_CFirst+19
+In:  Value = OR(Sheet.1!User.JFD_CSheet=3,MONTH(User.D)=Sheet.1!User.JFD_CM)
+Shown:  Value = 2<Sheet.1!User.JFD_CRows
+Off:  Value = MODULUS(WEEKDAY(User.D)-Sheet.1!User.JFD_CWF+7,7)>=Sheet.1!User.JFD_CWK
+Hol:  Value = (User.D=Sheet.1!User.JFD_CH1)*1+(User.D=Sheet.1!User.JFD_CH2)*2+(User.D=Sheet.1!User.JFD_CH3)*3+(User.D=Sheet.1!User.JFD_CH4)*4+(User.D=Sheet.1!User.JFD_CH5)*5+(User.D=Sheet.1!User.JFD_CH6)*6+(User.D=Sheet.1!User.JFD_CH7)*7+(User.D=Sheet.1!User.JFD_CH8)*8+(User.D=Sheet.1!User.JFD_CH9)*9
+Today:  Value = User.D=Sheet.1!User.JFD_CToday
+
+[Geometry]
+NoLine = TRUE
+NoShow = OR(NOT(User.Shown),NOT(User.In),AND(NOT(User.Today),NOT(User.Off),User.Hol=0))
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+[Field]
+Row  Value = IF(OR(DAY(User.D)=1,AND(Sheet.1!User.JFD_CSheet=3,User.D=Sheet.1!User.JFD_CFirst)),DAY(User.D)&". "&LEFT(INDEX(MONTH(User.D)-1,Sheet.1!User.JFD_CMonths),3),DAY(User.D)&""); Type = 0; Format = "@"
+Row  Value = INDEX(User.Hol-1,Sheet.1!User.JFD_CHN); Type = 0; Format = "@"
+
+[Character]
+Row  Style = IF(User.Today,1,0); Size = 9 pt; Color = THEMEGUARD(IF(OR(User.Hol>0,User.Off),THEMEVAL("VariantColor4"),THEMEVAL("Dark"))); ColorTrans = IF(User.In,0%,60%)
+Row  Style = 0; Size = 6 pt; Color = THEMEGUARD(THEMEVAL("VariantColor4"))
+
+[Paragraph]
+Row  HorzAlign = 0
+
+[Part Day21]
+text.de: {fld 0}\n{cp 1}{fld 1}
+text.en: {fld 0}\n{cp 1}{fld 1}
+text.es: {fld 0}\n{cp 1}{fld 1}
+text.it: {fld 0}\n{cp 1}{fld 1}
+text.fr: {fld 0}\n{cp 1}{fld 1}
+style: Text Only
+
+[Shape]
+PinX = GUARD(Sheet.1!User.JFD_CGridX0+Sheet.1!User.JFD_CCellW*6.5)
+PinY = GUARD(Sheet.1!User.JFD_CGridTop-Sheet.1!User.JFD_CCellH*2.5)
+Width = GUARD(Sheet.1!User.JFD_CCellW)
+Height = GUARD(Sheet.1!User.JFD_CCellH)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+Angle = GUARD(0 deg)
+FillForegnd = THEMEGUARD(IF(User.Today,TINT(THEMEVAL("VariantColor1"),110),TINT(THEMEVAL("VariantColor7"),150)))
+FillBkgnd = FillForegnd
+FillPattern = 1
+HideText = NOT(User.Shown)
+VerticalAlign = 0
+LeftMargin = 1 mm
+RightMargin = 1 mm
+TopMargin = 0.7 mm
+BottomMargin = 0 mm
+
+[User]
+D:  Value = Sheet.1!User.JFD_CFirst+20
+In:  Value = OR(Sheet.1!User.JFD_CSheet=3,MONTH(User.D)=Sheet.1!User.JFD_CM)
+Shown:  Value = 2<Sheet.1!User.JFD_CRows
+Off:  Value = MODULUS(WEEKDAY(User.D)-Sheet.1!User.JFD_CWF+7,7)>=Sheet.1!User.JFD_CWK
+Hol:  Value = (User.D=Sheet.1!User.JFD_CH1)*1+(User.D=Sheet.1!User.JFD_CH2)*2+(User.D=Sheet.1!User.JFD_CH3)*3+(User.D=Sheet.1!User.JFD_CH4)*4+(User.D=Sheet.1!User.JFD_CH5)*5+(User.D=Sheet.1!User.JFD_CH6)*6+(User.D=Sheet.1!User.JFD_CH7)*7+(User.D=Sheet.1!User.JFD_CH8)*8+(User.D=Sheet.1!User.JFD_CH9)*9
+Today:  Value = User.D=Sheet.1!User.JFD_CToday
+
+[Geometry]
+NoLine = TRUE
+NoShow = OR(NOT(User.Shown),NOT(User.In),AND(NOT(User.Today),NOT(User.Off),User.Hol=0))
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+[Field]
+Row  Value = IF(OR(DAY(User.D)=1,AND(Sheet.1!User.JFD_CSheet=3,User.D=Sheet.1!User.JFD_CFirst)),DAY(User.D)&". "&LEFT(INDEX(MONTH(User.D)-1,Sheet.1!User.JFD_CMonths),3),DAY(User.D)&""); Type = 0; Format = "@"
+Row  Value = INDEX(User.Hol-1,Sheet.1!User.JFD_CHN); Type = 0; Format = "@"
+
+[Character]
+Row  Style = IF(User.Today,1,0); Size = 9 pt; Color = THEMEGUARD(IF(OR(User.Hol>0,User.Off),THEMEVAL("VariantColor4"),THEMEVAL("Dark"))); ColorTrans = IF(User.In,0%,60%)
+Row  Style = 0; Size = 6 pt; Color = THEMEGUARD(THEMEVAL("VariantColor4"))
+
+[Paragraph]
+Row  HorzAlign = 0
+
+[Part Day22]
+text.de: {fld 0}\n{cp 1}{fld 1}
+text.en: {fld 0}\n{cp 1}{fld 1}
+text.es: {fld 0}\n{cp 1}{fld 1}
+text.it: {fld 0}\n{cp 1}{fld 1}
+text.fr: {fld 0}\n{cp 1}{fld 1}
+style: Text Only
+
+[Shape]
+PinX = GUARD(Sheet.1!User.JFD_CGridX0+Sheet.1!User.JFD_CCellW*0.5)
+PinY = GUARD(Sheet.1!User.JFD_CGridTop-Sheet.1!User.JFD_CCellH*3.5)
+Width = GUARD(Sheet.1!User.JFD_CCellW)
+Height = GUARD(Sheet.1!User.JFD_CCellH)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+Angle = GUARD(0 deg)
+FillForegnd = THEMEGUARD(IF(User.Today,TINT(THEMEVAL("VariantColor1"),110),TINT(THEMEVAL("VariantColor7"),150)))
+FillBkgnd = FillForegnd
+FillPattern = 1
+HideText = NOT(User.Shown)
+VerticalAlign = 0
+LeftMargin = 1 mm
+RightMargin = 1 mm
+TopMargin = 0.7 mm
+BottomMargin = 0 mm
+
+[User]
+D:  Value = Sheet.1!User.JFD_CFirst+21
+In:  Value = OR(Sheet.1!User.JFD_CSheet=3,MONTH(User.D)=Sheet.1!User.JFD_CM)
+Shown:  Value = 3<Sheet.1!User.JFD_CRows
+Off:  Value = MODULUS(WEEKDAY(User.D)-Sheet.1!User.JFD_CWF+7,7)>=Sheet.1!User.JFD_CWK
+Hol:  Value = (User.D=Sheet.1!User.JFD_CH1)*1+(User.D=Sheet.1!User.JFD_CH2)*2+(User.D=Sheet.1!User.JFD_CH3)*3+(User.D=Sheet.1!User.JFD_CH4)*4+(User.D=Sheet.1!User.JFD_CH5)*5+(User.D=Sheet.1!User.JFD_CH6)*6+(User.D=Sheet.1!User.JFD_CH7)*7+(User.D=Sheet.1!User.JFD_CH8)*8+(User.D=Sheet.1!User.JFD_CH9)*9
+Today:  Value = User.D=Sheet.1!User.JFD_CToday
+
+[Geometry]
+NoLine = TRUE
+NoShow = OR(NOT(User.Shown),NOT(User.In),AND(NOT(User.Today),NOT(User.Off),User.Hol=0))
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+[Field]
+Row  Value = IF(OR(DAY(User.D)=1,AND(Sheet.1!User.JFD_CSheet=3,User.D=Sheet.1!User.JFD_CFirst)),DAY(User.D)&". "&LEFT(INDEX(MONTH(User.D)-1,Sheet.1!User.JFD_CMonths),3),DAY(User.D)&""); Type = 0; Format = "@"
+Row  Value = INDEX(User.Hol-1,Sheet.1!User.JFD_CHN); Type = 0; Format = "@"
+
+[Character]
+Row  Style = IF(User.Today,1,0); Size = 9 pt; Color = THEMEGUARD(IF(OR(User.Hol>0,User.Off),THEMEVAL("VariantColor4"),THEMEVAL("Dark"))); ColorTrans = IF(User.In,0%,60%)
+Row  Style = 0; Size = 6 pt; Color = THEMEGUARD(THEMEVAL("VariantColor4"))
+
+[Paragraph]
+Row  HorzAlign = 0
+
+[Part Day23]
+text.de: {fld 0}\n{cp 1}{fld 1}
+text.en: {fld 0}\n{cp 1}{fld 1}
+text.es: {fld 0}\n{cp 1}{fld 1}
+text.it: {fld 0}\n{cp 1}{fld 1}
+text.fr: {fld 0}\n{cp 1}{fld 1}
+style: Text Only
+
+[Shape]
+PinX = GUARD(Sheet.1!User.JFD_CGridX0+Sheet.1!User.JFD_CCellW*1.5)
+PinY = GUARD(Sheet.1!User.JFD_CGridTop-Sheet.1!User.JFD_CCellH*3.5)
+Width = GUARD(Sheet.1!User.JFD_CCellW)
+Height = GUARD(Sheet.1!User.JFD_CCellH)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+Angle = GUARD(0 deg)
+FillForegnd = THEMEGUARD(IF(User.Today,TINT(THEMEVAL("VariantColor1"),110),TINT(THEMEVAL("VariantColor7"),150)))
+FillBkgnd = FillForegnd
+FillPattern = 1
+HideText = NOT(User.Shown)
+VerticalAlign = 0
+LeftMargin = 1 mm
+RightMargin = 1 mm
+TopMargin = 0.7 mm
+BottomMargin = 0 mm
+
+[User]
+D:  Value = Sheet.1!User.JFD_CFirst+22
+In:  Value = OR(Sheet.1!User.JFD_CSheet=3,MONTH(User.D)=Sheet.1!User.JFD_CM)
+Shown:  Value = 3<Sheet.1!User.JFD_CRows
+Off:  Value = MODULUS(WEEKDAY(User.D)-Sheet.1!User.JFD_CWF+7,7)>=Sheet.1!User.JFD_CWK
+Hol:  Value = (User.D=Sheet.1!User.JFD_CH1)*1+(User.D=Sheet.1!User.JFD_CH2)*2+(User.D=Sheet.1!User.JFD_CH3)*3+(User.D=Sheet.1!User.JFD_CH4)*4+(User.D=Sheet.1!User.JFD_CH5)*5+(User.D=Sheet.1!User.JFD_CH6)*6+(User.D=Sheet.1!User.JFD_CH7)*7+(User.D=Sheet.1!User.JFD_CH8)*8+(User.D=Sheet.1!User.JFD_CH9)*9
+Today:  Value = User.D=Sheet.1!User.JFD_CToday
+
+[Geometry]
+NoLine = TRUE
+NoShow = OR(NOT(User.Shown),NOT(User.In),AND(NOT(User.Today),NOT(User.Off),User.Hol=0))
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+[Field]
+Row  Value = IF(OR(DAY(User.D)=1,AND(Sheet.1!User.JFD_CSheet=3,User.D=Sheet.1!User.JFD_CFirst)),DAY(User.D)&". "&LEFT(INDEX(MONTH(User.D)-1,Sheet.1!User.JFD_CMonths),3),DAY(User.D)&""); Type = 0; Format = "@"
+Row  Value = INDEX(User.Hol-1,Sheet.1!User.JFD_CHN); Type = 0; Format = "@"
+
+[Character]
+Row  Style = IF(User.Today,1,0); Size = 9 pt; Color = THEMEGUARD(IF(OR(User.Hol>0,User.Off),THEMEVAL("VariantColor4"),THEMEVAL("Dark"))); ColorTrans = IF(User.In,0%,60%)
+Row  Style = 0; Size = 6 pt; Color = THEMEGUARD(THEMEVAL("VariantColor4"))
+
+[Paragraph]
+Row  HorzAlign = 0
+
+[Part Day24]
+text.de: {fld 0}\n{cp 1}{fld 1}
+text.en: {fld 0}\n{cp 1}{fld 1}
+text.es: {fld 0}\n{cp 1}{fld 1}
+text.it: {fld 0}\n{cp 1}{fld 1}
+text.fr: {fld 0}\n{cp 1}{fld 1}
+style: Text Only
+
+[Shape]
+PinX = GUARD(Sheet.1!User.JFD_CGridX0+Sheet.1!User.JFD_CCellW*2.5)
+PinY = GUARD(Sheet.1!User.JFD_CGridTop-Sheet.1!User.JFD_CCellH*3.5)
+Width = GUARD(Sheet.1!User.JFD_CCellW)
+Height = GUARD(Sheet.1!User.JFD_CCellH)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+Angle = GUARD(0 deg)
+FillForegnd = THEMEGUARD(IF(User.Today,TINT(THEMEVAL("VariantColor1"),110),TINT(THEMEVAL("VariantColor7"),150)))
+FillBkgnd = FillForegnd
+FillPattern = 1
+HideText = NOT(User.Shown)
+VerticalAlign = 0
+LeftMargin = 1 mm
+RightMargin = 1 mm
+TopMargin = 0.7 mm
+BottomMargin = 0 mm
+
+[User]
+D:  Value = Sheet.1!User.JFD_CFirst+23
+In:  Value = OR(Sheet.1!User.JFD_CSheet=3,MONTH(User.D)=Sheet.1!User.JFD_CM)
+Shown:  Value = 3<Sheet.1!User.JFD_CRows
+Off:  Value = MODULUS(WEEKDAY(User.D)-Sheet.1!User.JFD_CWF+7,7)>=Sheet.1!User.JFD_CWK
+Hol:  Value = (User.D=Sheet.1!User.JFD_CH1)*1+(User.D=Sheet.1!User.JFD_CH2)*2+(User.D=Sheet.1!User.JFD_CH3)*3+(User.D=Sheet.1!User.JFD_CH4)*4+(User.D=Sheet.1!User.JFD_CH5)*5+(User.D=Sheet.1!User.JFD_CH6)*6+(User.D=Sheet.1!User.JFD_CH7)*7+(User.D=Sheet.1!User.JFD_CH8)*8+(User.D=Sheet.1!User.JFD_CH9)*9
+Today:  Value = User.D=Sheet.1!User.JFD_CToday
+
+[Geometry]
+NoLine = TRUE
+NoShow = OR(NOT(User.Shown),NOT(User.In),AND(NOT(User.Today),NOT(User.Off),User.Hol=0))
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+[Field]
+Row  Value = IF(OR(DAY(User.D)=1,AND(Sheet.1!User.JFD_CSheet=3,User.D=Sheet.1!User.JFD_CFirst)),DAY(User.D)&". "&LEFT(INDEX(MONTH(User.D)-1,Sheet.1!User.JFD_CMonths),3),DAY(User.D)&""); Type = 0; Format = "@"
+Row  Value = INDEX(User.Hol-1,Sheet.1!User.JFD_CHN); Type = 0; Format = "@"
+
+[Character]
+Row  Style = IF(User.Today,1,0); Size = 9 pt; Color = THEMEGUARD(IF(OR(User.Hol>0,User.Off),THEMEVAL("VariantColor4"),THEMEVAL("Dark"))); ColorTrans = IF(User.In,0%,60%)
+Row  Style = 0; Size = 6 pt; Color = THEMEGUARD(THEMEVAL("VariantColor4"))
+
+[Paragraph]
+Row  HorzAlign = 0
+
+[Part Day25]
+text.de: {fld 0}\n{cp 1}{fld 1}
+text.en: {fld 0}\n{cp 1}{fld 1}
+text.es: {fld 0}\n{cp 1}{fld 1}
+text.it: {fld 0}\n{cp 1}{fld 1}
+text.fr: {fld 0}\n{cp 1}{fld 1}
+style: Text Only
+
+[Shape]
+PinX = GUARD(Sheet.1!User.JFD_CGridX0+Sheet.1!User.JFD_CCellW*3.5)
+PinY = GUARD(Sheet.1!User.JFD_CGridTop-Sheet.1!User.JFD_CCellH*3.5)
+Width = GUARD(Sheet.1!User.JFD_CCellW)
+Height = GUARD(Sheet.1!User.JFD_CCellH)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+Angle = GUARD(0 deg)
+FillForegnd = THEMEGUARD(IF(User.Today,TINT(THEMEVAL("VariantColor1"),110),TINT(THEMEVAL("VariantColor7"),150)))
+FillBkgnd = FillForegnd
+FillPattern = 1
+HideText = NOT(User.Shown)
+VerticalAlign = 0
+LeftMargin = 1 mm
+RightMargin = 1 mm
+TopMargin = 0.7 mm
+BottomMargin = 0 mm
+
+[User]
+D:  Value = Sheet.1!User.JFD_CFirst+24
+In:  Value = OR(Sheet.1!User.JFD_CSheet=3,MONTH(User.D)=Sheet.1!User.JFD_CM)
+Shown:  Value = 3<Sheet.1!User.JFD_CRows
+Off:  Value = MODULUS(WEEKDAY(User.D)-Sheet.1!User.JFD_CWF+7,7)>=Sheet.1!User.JFD_CWK
+Hol:  Value = (User.D=Sheet.1!User.JFD_CH1)*1+(User.D=Sheet.1!User.JFD_CH2)*2+(User.D=Sheet.1!User.JFD_CH3)*3+(User.D=Sheet.1!User.JFD_CH4)*4+(User.D=Sheet.1!User.JFD_CH5)*5+(User.D=Sheet.1!User.JFD_CH6)*6+(User.D=Sheet.1!User.JFD_CH7)*7+(User.D=Sheet.1!User.JFD_CH8)*8+(User.D=Sheet.1!User.JFD_CH9)*9
+Today:  Value = User.D=Sheet.1!User.JFD_CToday
+
+[Geometry]
+NoLine = TRUE
+NoShow = OR(NOT(User.Shown),NOT(User.In),AND(NOT(User.Today),NOT(User.Off),User.Hol=0))
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+[Field]
+Row  Value = IF(OR(DAY(User.D)=1,AND(Sheet.1!User.JFD_CSheet=3,User.D=Sheet.1!User.JFD_CFirst)),DAY(User.D)&". "&LEFT(INDEX(MONTH(User.D)-1,Sheet.1!User.JFD_CMonths),3),DAY(User.D)&""); Type = 0; Format = "@"
+Row  Value = INDEX(User.Hol-1,Sheet.1!User.JFD_CHN); Type = 0; Format = "@"
+
+[Character]
+Row  Style = IF(User.Today,1,0); Size = 9 pt; Color = THEMEGUARD(IF(OR(User.Hol>0,User.Off),THEMEVAL("VariantColor4"),THEMEVAL("Dark"))); ColorTrans = IF(User.In,0%,60%)
+Row  Style = 0; Size = 6 pt; Color = THEMEGUARD(THEMEVAL("VariantColor4"))
+
+[Paragraph]
+Row  HorzAlign = 0
+
+[Part Day26]
+text.de: {fld 0}\n{cp 1}{fld 1}
+text.en: {fld 0}\n{cp 1}{fld 1}
+text.es: {fld 0}\n{cp 1}{fld 1}
+text.it: {fld 0}\n{cp 1}{fld 1}
+text.fr: {fld 0}\n{cp 1}{fld 1}
+style: Text Only
+
+[Shape]
+PinX = GUARD(Sheet.1!User.JFD_CGridX0+Sheet.1!User.JFD_CCellW*4.5)
+PinY = GUARD(Sheet.1!User.JFD_CGridTop-Sheet.1!User.JFD_CCellH*3.5)
+Width = GUARD(Sheet.1!User.JFD_CCellW)
+Height = GUARD(Sheet.1!User.JFD_CCellH)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+Angle = GUARD(0 deg)
+FillForegnd = THEMEGUARD(IF(User.Today,TINT(THEMEVAL("VariantColor1"),110),TINT(THEMEVAL("VariantColor7"),150)))
+FillBkgnd = FillForegnd
+FillPattern = 1
+HideText = NOT(User.Shown)
+VerticalAlign = 0
+LeftMargin = 1 mm
+RightMargin = 1 mm
+TopMargin = 0.7 mm
+BottomMargin = 0 mm
+
+[User]
+D:  Value = Sheet.1!User.JFD_CFirst+25
+In:  Value = OR(Sheet.1!User.JFD_CSheet=3,MONTH(User.D)=Sheet.1!User.JFD_CM)
+Shown:  Value = 3<Sheet.1!User.JFD_CRows
+Off:  Value = MODULUS(WEEKDAY(User.D)-Sheet.1!User.JFD_CWF+7,7)>=Sheet.1!User.JFD_CWK
+Hol:  Value = (User.D=Sheet.1!User.JFD_CH1)*1+(User.D=Sheet.1!User.JFD_CH2)*2+(User.D=Sheet.1!User.JFD_CH3)*3+(User.D=Sheet.1!User.JFD_CH4)*4+(User.D=Sheet.1!User.JFD_CH5)*5+(User.D=Sheet.1!User.JFD_CH6)*6+(User.D=Sheet.1!User.JFD_CH7)*7+(User.D=Sheet.1!User.JFD_CH8)*8+(User.D=Sheet.1!User.JFD_CH9)*9
+Today:  Value = User.D=Sheet.1!User.JFD_CToday
+
+[Geometry]
+NoLine = TRUE
+NoShow = OR(NOT(User.Shown),NOT(User.In),AND(NOT(User.Today),NOT(User.Off),User.Hol=0))
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+[Field]
+Row  Value = IF(OR(DAY(User.D)=1,AND(Sheet.1!User.JFD_CSheet=3,User.D=Sheet.1!User.JFD_CFirst)),DAY(User.D)&". "&LEFT(INDEX(MONTH(User.D)-1,Sheet.1!User.JFD_CMonths),3),DAY(User.D)&""); Type = 0; Format = "@"
+Row  Value = INDEX(User.Hol-1,Sheet.1!User.JFD_CHN); Type = 0; Format = "@"
+
+[Character]
+Row  Style = IF(User.Today,1,0); Size = 9 pt; Color = THEMEGUARD(IF(OR(User.Hol>0,User.Off),THEMEVAL("VariantColor4"),THEMEVAL("Dark"))); ColorTrans = IF(User.In,0%,60%)
+Row  Style = 0; Size = 6 pt; Color = THEMEGUARD(THEMEVAL("VariantColor4"))
+
+[Paragraph]
+Row  HorzAlign = 0
+
+[Part Day27]
+text.de: {fld 0}\n{cp 1}{fld 1}
+text.en: {fld 0}\n{cp 1}{fld 1}
+text.es: {fld 0}\n{cp 1}{fld 1}
+text.it: {fld 0}\n{cp 1}{fld 1}
+text.fr: {fld 0}\n{cp 1}{fld 1}
+style: Text Only
+
+[Shape]
+PinX = GUARD(Sheet.1!User.JFD_CGridX0+Sheet.1!User.JFD_CCellW*5.5)
+PinY = GUARD(Sheet.1!User.JFD_CGridTop-Sheet.1!User.JFD_CCellH*3.5)
+Width = GUARD(Sheet.1!User.JFD_CCellW)
+Height = GUARD(Sheet.1!User.JFD_CCellH)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+Angle = GUARD(0 deg)
+FillForegnd = THEMEGUARD(IF(User.Today,TINT(THEMEVAL("VariantColor1"),110),TINT(THEMEVAL("VariantColor7"),150)))
+FillBkgnd = FillForegnd
+FillPattern = 1
+HideText = NOT(User.Shown)
+VerticalAlign = 0
+LeftMargin = 1 mm
+RightMargin = 1 mm
+TopMargin = 0.7 mm
+BottomMargin = 0 mm
+
+[User]
+D:  Value = Sheet.1!User.JFD_CFirst+26
+In:  Value = OR(Sheet.1!User.JFD_CSheet=3,MONTH(User.D)=Sheet.1!User.JFD_CM)
+Shown:  Value = 3<Sheet.1!User.JFD_CRows
+Off:  Value = MODULUS(WEEKDAY(User.D)-Sheet.1!User.JFD_CWF+7,7)>=Sheet.1!User.JFD_CWK
+Hol:  Value = (User.D=Sheet.1!User.JFD_CH1)*1+(User.D=Sheet.1!User.JFD_CH2)*2+(User.D=Sheet.1!User.JFD_CH3)*3+(User.D=Sheet.1!User.JFD_CH4)*4+(User.D=Sheet.1!User.JFD_CH5)*5+(User.D=Sheet.1!User.JFD_CH6)*6+(User.D=Sheet.1!User.JFD_CH7)*7+(User.D=Sheet.1!User.JFD_CH8)*8+(User.D=Sheet.1!User.JFD_CH9)*9
+Today:  Value = User.D=Sheet.1!User.JFD_CToday
+
+[Geometry]
+NoLine = TRUE
+NoShow = OR(NOT(User.Shown),NOT(User.In),AND(NOT(User.Today),NOT(User.Off),User.Hol=0))
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+[Field]
+Row  Value = IF(OR(DAY(User.D)=1,AND(Sheet.1!User.JFD_CSheet=3,User.D=Sheet.1!User.JFD_CFirst)),DAY(User.D)&". "&LEFT(INDEX(MONTH(User.D)-1,Sheet.1!User.JFD_CMonths),3),DAY(User.D)&""); Type = 0; Format = "@"
+Row  Value = INDEX(User.Hol-1,Sheet.1!User.JFD_CHN); Type = 0; Format = "@"
+
+[Character]
+Row  Style = IF(User.Today,1,0); Size = 9 pt; Color = THEMEGUARD(IF(OR(User.Hol>0,User.Off),THEMEVAL("VariantColor4"),THEMEVAL("Dark"))); ColorTrans = IF(User.In,0%,60%)
+Row  Style = 0; Size = 6 pt; Color = THEMEGUARD(THEMEVAL("VariantColor4"))
+
+[Paragraph]
+Row  HorzAlign = 0
+
+[Part Day28]
+text.de: {fld 0}\n{cp 1}{fld 1}
+text.en: {fld 0}\n{cp 1}{fld 1}
+text.es: {fld 0}\n{cp 1}{fld 1}
+text.it: {fld 0}\n{cp 1}{fld 1}
+text.fr: {fld 0}\n{cp 1}{fld 1}
+style: Text Only
+
+[Shape]
+PinX = GUARD(Sheet.1!User.JFD_CGridX0+Sheet.1!User.JFD_CCellW*6.5)
+PinY = GUARD(Sheet.1!User.JFD_CGridTop-Sheet.1!User.JFD_CCellH*3.5)
+Width = GUARD(Sheet.1!User.JFD_CCellW)
+Height = GUARD(Sheet.1!User.JFD_CCellH)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+Angle = GUARD(0 deg)
+FillForegnd = THEMEGUARD(IF(User.Today,TINT(THEMEVAL("VariantColor1"),110),TINT(THEMEVAL("VariantColor7"),150)))
+FillBkgnd = FillForegnd
+FillPattern = 1
+HideText = NOT(User.Shown)
+VerticalAlign = 0
+LeftMargin = 1 mm
+RightMargin = 1 mm
+TopMargin = 0.7 mm
+BottomMargin = 0 mm
+
+[User]
+D:  Value = Sheet.1!User.JFD_CFirst+27
+In:  Value = OR(Sheet.1!User.JFD_CSheet=3,MONTH(User.D)=Sheet.1!User.JFD_CM)
+Shown:  Value = 3<Sheet.1!User.JFD_CRows
+Off:  Value = MODULUS(WEEKDAY(User.D)-Sheet.1!User.JFD_CWF+7,7)>=Sheet.1!User.JFD_CWK
+Hol:  Value = (User.D=Sheet.1!User.JFD_CH1)*1+(User.D=Sheet.1!User.JFD_CH2)*2+(User.D=Sheet.1!User.JFD_CH3)*3+(User.D=Sheet.1!User.JFD_CH4)*4+(User.D=Sheet.1!User.JFD_CH5)*5+(User.D=Sheet.1!User.JFD_CH6)*6+(User.D=Sheet.1!User.JFD_CH7)*7+(User.D=Sheet.1!User.JFD_CH8)*8+(User.D=Sheet.1!User.JFD_CH9)*9
+Today:  Value = User.D=Sheet.1!User.JFD_CToday
+
+[Geometry]
+NoLine = TRUE
+NoShow = OR(NOT(User.Shown),NOT(User.In),AND(NOT(User.Today),NOT(User.Off),User.Hol=0))
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+[Field]
+Row  Value = IF(OR(DAY(User.D)=1,AND(Sheet.1!User.JFD_CSheet=3,User.D=Sheet.1!User.JFD_CFirst)),DAY(User.D)&". "&LEFT(INDEX(MONTH(User.D)-1,Sheet.1!User.JFD_CMonths),3),DAY(User.D)&""); Type = 0; Format = "@"
+Row  Value = INDEX(User.Hol-1,Sheet.1!User.JFD_CHN); Type = 0; Format = "@"
+
+[Character]
+Row  Style = IF(User.Today,1,0); Size = 9 pt; Color = THEMEGUARD(IF(OR(User.Hol>0,User.Off),THEMEVAL("VariantColor4"),THEMEVAL("Dark"))); ColorTrans = IF(User.In,0%,60%)
+Row  Style = 0; Size = 6 pt; Color = THEMEGUARD(THEMEVAL("VariantColor4"))
+
+[Paragraph]
+Row  HorzAlign = 0
+
+[Part Day29]
+text.de: {fld 0}\n{cp 1}{fld 1}
+text.en: {fld 0}\n{cp 1}{fld 1}
+text.es: {fld 0}\n{cp 1}{fld 1}
+text.it: {fld 0}\n{cp 1}{fld 1}
+text.fr: {fld 0}\n{cp 1}{fld 1}
+style: Text Only
+
+[Shape]
+PinX = GUARD(Sheet.1!User.JFD_CGridX0+Sheet.1!User.JFD_CCellW*0.5)
+PinY = GUARD(Sheet.1!User.JFD_CGridTop-Sheet.1!User.JFD_CCellH*4.5)
+Width = GUARD(Sheet.1!User.JFD_CCellW)
+Height = GUARD(Sheet.1!User.JFD_CCellH)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+Angle = GUARD(0 deg)
+FillForegnd = THEMEGUARD(IF(User.Today,TINT(THEMEVAL("VariantColor1"),110),TINT(THEMEVAL("VariantColor7"),150)))
+FillBkgnd = FillForegnd
+FillPattern = 1
+HideText = NOT(User.Shown)
+VerticalAlign = 0
+LeftMargin = 1 mm
+RightMargin = 1 mm
+TopMargin = 0.7 mm
+BottomMargin = 0 mm
+
+[User]
+D:  Value = Sheet.1!User.JFD_CFirst+28
+In:  Value = OR(Sheet.1!User.JFD_CSheet=3,MONTH(User.D)=Sheet.1!User.JFD_CM)
+Shown:  Value = 4<Sheet.1!User.JFD_CRows
+Off:  Value = MODULUS(WEEKDAY(User.D)-Sheet.1!User.JFD_CWF+7,7)>=Sheet.1!User.JFD_CWK
+Hol:  Value = (User.D=Sheet.1!User.JFD_CH1)*1+(User.D=Sheet.1!User.JFD_CH2)*2+(User.D=Sheet.1!User.JFD_CH3)*3+(User.D=Sheet.1!User.JFD_CH4)*4+(User.D=Sheet.1!User.JFD_CH5)*5+(User.D=Sheet.1!User.JFD_CH6)*6+(User.D=Sheet.1!User.JFD_CH7)*7+(User.D=Sheet.1!User.JFD_CH8)*8+(User.D=Sheet.1!User.JFD_CH9)*9
+Today:  Value = User.D=Sheet.1!User.JFD_CToday
+
+[Geometry]
+NoLine = TRUE
+NoShow = OR(NOT(User.Shown),NOT(User.In),AND(NOT(User.Today),NOT(User.Off),User.Hol=0))
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+[Field]
+Row  Value = IF(OR(DAY(User.D)=1,AND(Sheet.1!User.JFD_CSheet=3,User.D=Sheet.1!User.JFD_CFirst)),DAY(User.D)&". "&LEFT(INDEX(MONTH(User.D)-1,Sheet.1!User.JFD_CMonths),3),DAY(User.D)&""); Type = 0; Format = "@"
+Row  Value = INDEX(User.Hol-1,Sheet.1!User.JFD_CHN); Type = 0; Format = "@"
+
+[Character]
+Row  Style = IF(User.Today,1,0); Size = 9 pt; Color = THEMEGUARD(IF(OR(User.Hol>0,User.Off),THEMEVAL("VariantColor4"),THEMEVAL("Dark"))); ColorTrans = IF(User.In,0%,60%)
+Row  Style = 0; Size = 6 pt; Color = THEMEGUARD(THEMEVAL("VariantColor4"))
+
+[Paragraph]
+Row  HorzAlign = 0
+
+[Part Day30]
+text.de: {fld 0}\n{cp 1}{fld 1}
+text.en: {fld 0}\n{cp 1}{fld 1}
+text.es: {fld 0}\n{cp 1}{fld 1}
+text.it: {fld 0}\n{cp 1}{fld 1}
+text.fr: {fld 0}\n{cp 1}{fld 1}
+style: Text Only
+
+[Shape]
+PinX = GUARD(Sheet.1!User.JFD_CGridX0+Sheet.1!User.JFD_CCellW*1.5)
+PinY = GUARD(Sheet.1!User.JFD_CGridTop-Sheet.1!User.JFD_CCellH*4.5)
+Width = GUARD(Sheet.1!User.JFD_CCellW)
+Height = GUARD(Sheet.1!User.JFD_CCellH)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+Angle = GUARD(0 deg)
+FillForegnd = THEMEGUARD(IF(User.Today,TINT(THEMEVAL("VariantColor1"),110),TINT(THEMEVAL("VariantColor7"),150)))
+FillBkgnd = FillForegnd
+FillPattern = 1
+HideText = NOT(User.Shown)
+VerticalAlign = 0
+LeftMargin = 1 mm
+RightMargin = 1 mm
+TopMargin = 0.7 mm
+BottomMargin = 0 mm
+
+[User]
+D:  Value = Sheet.1!User.JFD_CFirst+29
+In:  Value = OR(Sheet.1!User.JFD_CSheet=3,MONTH(User.D)=Sheet.1!User.JFD_CM)
+Shown:  Value = 4<Sheet.1!User.JFD_CRows
+Off:  Value = MODULUS(WEEKDAY(User.D)-Sheet.1!User.JFD_CWF+7,7)>=Sheet.1!User.JFD_CWK
+Hol:  Value = (User.D=Sheet.1!User.JFD_CH1)*1+(User.D=Sheet.1!User.JFD_CH2)*2+(User.D=Sheet.1!User.JFD_CH3)*3+(User.D=Sheet.1!User.JFD_CH4)*4+(User.D=Sheet.1!User.JFD_CH5)*5+(User.D=Sheet.1!User.JFD_CH6)*6+(User.D=Sheet.1!User.JFD_CH7)*7+(User.D=Sheet.1!User.JFD_CH8)*8+(User.D=Sheet.1!User.JFD_CH9)*9
+Today:  Value = User.D=Sheet.1!User.JFD_CToday
+
+[Geometry]
+NoLine = TRUE
+NoShow = OR(NOT(User.Shown),NOT(User.In),AND(NOT(User.Today),NOT(User.Off),User.Hol=0))
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+[Field]
+Row  Value = IF(OR(DAY(User.D)=1,AND(Sheet.1!User.JFD_CSheet=3,User.D=Sheet.1!User.JFD_CFirst)),DAY(User.D)&". "&LEFT(INDEX(MONTH(User.D)-1,Sheet.1!User.JFD_CMonths),3),DAY(User.D)&""); Type = 0; Format = "@"
+Row  Value = INDEX(User.Hol-1,Sheet.1!User.JFD_CHN); Type = 0; Format = "@"
+
+[Character]
+Row  Style = IF(User.Today,1,0); Size = 9 pt; Color = THEMEGUARD(IF(OR(User.Hol>0,User.Off),THEMEVAL("VariantColor4"),THEMEVAL("Dark"))); ColorTrans = IF(User.In,0%,60%)
+Row  Style = 0; Size = 6 pt; Color = THEMEGUARD(THEMEVAL("VariantColor4"))
+
+[Paragraph]
+Row  HorzAlign = 0
+
+[Part Day31]
+text.de: {fld 0}\n{cp 1}{fld 1}
+text.en: {fld 0}\n{cp 1}{fld 1}
+text.es: {fld 0}\n{cp 1}{fld 1}
+text.it: {fld 0}\n{cp 1}{fld 1}
+text.fr: {fld 0}\n{cp 1}{fld 1}
+style: Text Only
+
+[Shape]
+PinX = GUARD(Sheet.1!User.JFD_CGridX0+Sheet.1!User.JFD_CCellW*2.5)
+PinY = GUARD(Sheet.1!User.JFD_CGridTop-Sheet.1!User.JFD_CCellH*4.5)
+Width = GUARD(Sheet.1!User.JFD_CCellW)
+Height = GUARD(Sheet.1!User.JFD_CCellH)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+Angle = GUARD(0 deg)
+FillForegnd = THEMEGUARD(IF(User.Today,TINT(THEMEVAL("VariantColor1"),110),TINT(THEMEVAL("VariantColor7"),150)))
+FillBkgnd = FillForegnd
+FillPattern = 1
+HideText = NOT(User.Shown)
+VerticalAlign = 0
+LeftMargin = 1 mm
+RightMargin = 1 mm
+TopMargin = 0.7 mm
+BottomMargin = 0 mm
+
+[User]
+D:  Value = Sheet.1!User.JFD_CFirst+30
+In:  Value = OR(Sheet.1!User.JFD_CSheet=3,MONTH(User.D)=Sheet.1!User.JFD_CM)
+Shown:  Value = 4<Sheet.1!User.JFD_CRows
+Off:  Value = MODULUS(WEEKDAY(User.D)-Sheet.1!User.JFD_CWF+7,7)>=Sheet.1!User.JFD_CWK
+Hol:  Value = (User.D=Sheet.1!User.JFD_CH1)*1+(User.D=Sheet.1!User.JFD_CH2)*2+(User.D=Sheet.1!User.JFD_CH3)*3+(User.D=Sheet.1!User.JFD_CH4)*4+(User.D=Sheet.1!User.JFD_CH5)*5+(User.D=Sheet.1!User.JFD_CH6)*6+(User.D=Sheet.1!User.JFD_CH7)*7+(User.D=Sheet.1!User.JFD_CH8)*8+(User.D=Sheet.1!User.JFD_CH9)*9
+Today:  Value = User.D=Sheet.1!User.JFD_CToday
+
+[Geometry]
+NoLine = TRUE
+NoShow = OR(NOT(User.Shown),NOT(User.In),AND(NOT(User.Today),NOT(User.Off),User.Hol=0))
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+[Field]
+Row  Value = IF(OR(DAY(User.D)=1,AND(Sheet.1!User.JFD_CSheet=3,User.D=Sheet.1!User.JFD_CFirst)),DAY(User.D)&". "&LEFT(INDEX(MONTH(User.D)-1,Sheet.1!User.JFD_CMonths),3),DAY(User.D)&""); Type = 0; Format = "@"
+Row  Value = INDEX(User.Hol-1,Sheet.1!User.JFD_CHN); Type = 0; Format = "@"
+
+[Character]
+Row  Style = IF(User.Today,1,0); Size = 9 pt; Color = THEMEGUARD(IF(OR(User.Hol>0,User.Off),THEMEVAL("VariantColor4"),THEMEVAL("Dark"))); ColorTrans = IF(User.In,0%,60%)
+Row  Style = 0; Size = 6 pt; Color = THEMEGUARD(THEMEVAL("VariantColor4"))
+
+[Paragraph]
+Row  HorzAlign = 0
+
+[Part Day32]
+text.de: {fld 0}\n{cp 1}{fld 1}
+text.en: {fld 0}\n{cp 1}{fld 1}
+text.es: {fld 0}\n{cp 1}{fld 1}
+text.it: {fld 0}\n{cp 1}{fld 1}
+text.fr: {fld 0}\n{cp 1}{fld 1}
+style: Text Only
+
+[Shape]
+PinX = GUARD(Sheet.1!User.JFD_CGridX0+Sheet.1!User.JFD_CCellW*3.5)
+PinY = GUARD(Sheet.1!User.JFD_CGridTop-Sheet.1!User.JFD_CCellH*4.5)
+Width = GUARD(Sheet.1!User.JFD_CCellW)
+Height = GUARD(Sheet.1!User.JFD_CCellH)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+Angle = GUARD(0 deg)
+FillForegnd = THEMEGUARD(IF(User.Today,TINT(THEMEVAL("VariantColor1"),110),TINT(THEMEVAL("VariantColor7"),150)))
+FillBkgnd = FillForegnd
+FillPattern = 1
+HideText = NOT(User.Shown)
+VerticalAlign = 0
+LeftMargin = 1 mm
+RightMargin = 1 mm
+TopMargin = 0.7 mm
+BottomMargin = 0 mm
+
+[User]
+D:  Value = Sheet.1!User.JFD_CFirst+31
+In:  Value = OR(Sheet.1!User.JFD_CSheet=3,MONTH(User.D)=Sheet.1!User.JFD_CM)
+Shown:  Value = 4<Sheet.1!User.JFD_CRows
+Off:  Value = MODULUS(WEEKDAY(User.D)-Sheet.1!User.JFD_CWF+7,7)>=Sheet.1!User.JFD_CWK
+Hol:  Value = (User.D=Sheet.1!User.JFD_CH1)*1+(User.D=Sheet.1!User.JFD_CH2)*2+(User.D=Sheet.1!User.JFD_CH3)*3+(User.D=Sheet.1!User.JFD_CH4)*4+(User.D=Sheet.1!User.JFD_CH5)*5+(User.D=Sheet.1!User.JFD_CH6)*6+(User.D=Sheet.1!User.JFD_CH7)*7+(User.D=Sheet.1!User.JFD_CH8)*8+(User.D=Sheet.1!User.JFD_CH9)*9
+Today:  Value = User.D=Sheet.1!User.JFD_CToday
+
+[Geometry]
+NoLine = TRUE
+NoShow = OR(NOT(User.Shown),NOT(User.In),AND(NOT(User.Today),NOT(User.Off),User.Hol=0))
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+[Field]
+Row  Value = IF(OR(DAY(User.D)=1,AND(Sheet.1!User.JFD_CSheet=3,User.D=Sheet.1!User.JFD_CFirst)),DAY(User.D)&". "&LEFT(INDEX(MONTH(User.D)-1,Sheet.1!User.JFD_CMonths),3),DAY(User.D)&""); Type = 0; Format = "@"
+Row  Value = INDEX(User.Hol-1,Sheet.1!User.JFD_CHN); Type = 0; Format = "@"
+
+[Character]
+Row  Style = IF(User.Today,1,0); Size = 9 pt; Color = THEMEGUARD(IF(OR(User.Hol>0,User.Off),THEMEVAL("VariantColor4"),THEMEVAL("Dark"))); ColorTrans = IF(User.In,0%,60%)
+Row  Style = 0; Size = 6 pt; Color = THEMEGUARD(THEMEVAL("VariantColor4"))
+
+[Paragraph]
+Row  HorzAlign = 0
+
+[Part Day33]
+text.de: {fld 0}\n{cp 1}{fld 1}
+text.en: {fld 0}\n{cp 1}{fld 1}
+text.es: {fld 0}\n{cp 1}{fld 1}
+text.it: {fld 0}\n{cp 1}{fld 1}
+text.fr: {fld 0}\n{cp 1}{fld 1}
+style: Text Only
+
+[Shape]
+PinX = GUARD(Sheet.1!User.JFD_CGridX0+Sheet.1!User.JFD_CCellW*4.5)
+PinY = GUARD(Sheet.1!User.JFD_CGridTop-Sheet.1!User.JFD_CCellH*4.5)
+Width = GUARD(Sheet.1!User.JFD_CCellW)
+Height = GUARD(Sheet.1!User.JFD_CCellH)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+Angle = GUARD(0 deg)
+FillForegnd = THEMEGUARD(IF(User.Today,TINT(THEMEVAL("VariantColor1"),110),TINT(THEMEVAL("VariantColor7"),150)))
+FillBkgnd = FillForegnd
+FillPattern = 1
+HideText = NOT(User.Shown)
+VerticalAlign = 0
+LeftMargin = 1 mm
+RightMargin = 1 mm
+TopMargin = 0.7 mm
+BottomMargin = 0 mm
+
+[User]
+D:  Value = Sheet.1!User.JFD_CFirst+32
+In:  Value = OR(Sheet.1!User.JFD_CSheet=3,MONTH(User.D)=Sheet.1!User.JFD_CM)
+Shown:  Value = 4<Sheet.1!User.JFD_CRows
+Off:  Value = MODULUS(WEEKDAY(User.D)-Sheet.1!User.JFD_CWF+7,7)>=Sheet.1!User.JFD_CWK
+Hol:  Value = (User.D=Sheet.1!User.JFD_CH1)*1+(User.D=Sheet.1!User.JFD_CH2)*2+(User.D=Sheet.1!User.JFD_CH3)*3+(User.D=Sheet.1!User.JFD_CH4)*4+(User.D=Sheet.1!User.JFD_CH5)*5+(User.D=Sheet.1!User.JFD_CH6)*6+(User.D=Sheet.1!User.JFD_CH7)*7+(User.D=Sheet.1!User.JFD_CH8)*8+(User.D=Sheet.1!User.JFD_CH9)*9
+Today:  Value = User.D=Sheet.1!User.JFD_CToday
+
+[Geometry]
+NoLine = TRUE
+NoShow = OR(NOT(User.Shown),NOT(User.In),AND(NOT(User.Today),NOT(User.Off),User.Hol=0))
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+[Field]
+Row  Value = IF(OR(DAY(User.D)=1,AND(Sheet.1!User.JFD_CSheet=3,User.D=Sheet.1!User.JFD_CFirst)),DAY(User.D)&". "&LEFT(INDEX(MONTH(User.D)-1,Sheet.1!User.JFD_CMonths),3),DAY(User.D)&""); Type = 0; Format = "@"
+Row  Value = INDEX(User.Hol-1,Sheet.1!User.JFD_CHN); Type = 0; Format = "@"
+
+[Character]
+Row  Style = IF(User.Today,1,0); Size = 9 pt; Color = THEMEGUARD(IF(OR(User.Hol>0,User.Off),THEMEVAL("VariantColor4"),THEMEVAL("Dark"))); ColorTrans = IF(User.In,0%,60%)
+Row  Style = 0; Size = 6 pt; Color = THEMEGUARD(THEMEVAL("VariantColor4"))
+
+[Paragraph]
+Row  HorzAlign = 0
+
+[Part Day34]
+text.de: {fld 0}\n{cp 1}{fld 1}
+text.en: {fld 0}\n{cp 1}{fld 1}
+text.es: {fld 0}\n{cp 1}{fld 1}
+text.it: {fld 0}\n{cp 1}{fld 1}
+text.fr: {fld 0}\n{cp 1}{fld 1}
+style: Text Only
+
+[Shape]
+PinX = GUARD(Sheet.1!User.JFD_CGridX0+Sheet.1!User.JFD_CCellW*5.5)
+PinY = GUARD(Sheet.1!User.JFD_CGridTop-Sheet.1!User.JFD_CCellH*4.5)
+Width = GUARD(Sheet.1!User.JFD_CCellW)
+Height = GUARD(Sheet.1!User.JFD_CCellH)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+Angle = GUARD(0 deg)
+FillForegnd = THEMEGUARD(IF(User.Today,TINT(THEMEVAL("VariantColor1"),110),TINT(THEMEVAL("VariantColor7"),150)))
+FillBkgnd = FillForegnd
+FillPattern = 1
+HideText = NOT(User.Shown)
+VerticalAlign = 0
+LeftMargin = 1 mm
+RightMargin = 1 mm
+TopMargin = 0.7 mm
+BottomMargin = 0 mm
+
+[User]
+D:  Value = Sheet.1!User.JFD_CFirst+33
+In:  Value = OR(Sheet.1!User.JFD_CSheet=3,MONTH(User.D)=Sheet.1!User.JFD_CM)
+Shown:  Value = 4<Sheet.1!User.JFD_CRows
+Off:  Value = MODULUS(WEEKDAY(User.D)-Sheet.1!User.JFD_CWF+7,7)>=Sheet.1!User.JFD_CWK
+Hol:  Value = (User.D=Sheet.1!User.JFD_CH1)*1+(User.D=Sheet.1!User.JFD_CH2)*2+(User.D=Sheet.1!User.JFD_CH3)*3+(User.D=Sheet.1!User.JFD_CH4)*4+(User.D=Sheet.1!User.JFD_CH5)*5+(User.D=Sheet.1!User.JFD_CH6)*6+(User.D=Sheet.1!User.JFD_CH7)*7+(User.D=Sheet.1!User.JFD_CH8)*8+(User.D=Sheet.1!User.JFD_CH9)*9
+Today:  Value = User.D=Sheet.1!User.JFD_CToday
+
+[Geometry]
+NoLine = TRUE
+NoShow = OR(NOT(User.Shown),NOT(User.In),AND(NOT(User.Today),NOT(User.Off),User.Hol=0))
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+[Field]
+Row  Value = IF(OR(DAY(User.D)=1,AND(Sheet.1!User.JFD_CSheet=3,User.D=Sheet.1!User.JFD_CFirst)),DAY(User.D)&". "&LEFT(INDEX(MONTH(User.D)-1,Sheet.1!User.JFD_CMonths),3),DAY(User.D)&""); Type = 0; Format = "@"
+Row  Value = INDEX(User.Hol-1,Sheet.1!User.JFD_CHN); Type = 0; Format = "@"
+
+[Character]
+Row  Style = IF(User.Today,1,0); Size = 9 pt; Color = THEMEGUARD(IF(OR(User.Hol>0,User.Off),THEMEVAL("VariantColor4"),THEMEVAL("Dark"))); ColorTrans = IF(User.In,0%,60%)
+Row  Style = 0; Size = 6 pt; Color = THEMEGUARD(THEMEVAL("VariantColor4"))
+
+[Paragraph]
+Row  HorzAlign = 0
+
+[Part Day35]
+text.de: {fld 0}\n{cp 1}{fld 1}
+text.en: {fld 0}\n{cp 1}{fld 1}
+text.es: {fld 0}\n{cp 1}{fld 1}
+text.it: {fld 0}\n{cp 1}{fld 1}
+text.fr: {fld 0}\n{cp 1}{fld 1}
+style: Text Only
+
+[Shape]
+PinX = GUARD(Sheet.1!User.JFD_CGridX0+Sheet.1!User.JFD_CCellW*6.5)
+PinY = GUARD(Sheet.1!User.JFD_CGridTop-Sheet.1!User.JFD_CCellH*4.5)
+Width = GUARD(Sheet.1!User.JFD_CCellW)
+Height = GUARD(Sheet.1!User.JFD_CCellH)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+Angle = GUARD(0 deg)
+FillForegnd = THEMEGUARD(IF(User.Today,TINT(THEMEVAL("VariantColor1"),110),TINT(THEMEVAL("VariantColor7"),150)))
+FillBkgnd = FillForegnd
+FillPattern = 1
+HideText = NOT(User.Shown)
+VerticalAlign = 0
+LeftMargin = 1 mm
+RightMargin = 1 mm
+TopMargin = 0.7 mm
+BottomMargin = 0 mm
+
+[User]
+D:  Value = Sheet.1!User.JFD_CFirst+34
+In:  Value = OR(Sheet.1!User.JFD_CSheet=3,MONTH(User.D)=Sheet.1!User.JFD_CM)
+Shown:  Value = 4<Sheet.1!User.JFD_CRows
+Off:  Value = MODULUS(WEEKDAY(User.D)-Sheet.1!User.JFD_CWF+7,7)>=Sheet.1!User.JFD_CWK
+Hol:  Value = (User.D=Sheet.1!User.JFD_CH1)*1+(User.D=Sheet.1!User.JFD_CH2)*2+(User.D=Sheet.1!User.JFD_CH3)*3+(User.D=Sheet.1!User.JFD_CH4)*4+(User.D=Sheet.1!User.JFD_CH5)*5+(User.D=Sheet.1!User.JFD_CH6)*6+(User.D=Sheet.1!User.JFD_CH7)*7+(User.D=Sheet.1!User.JFD_CH8)*8+(User.D=Sheet.1!User.JFD_CH9)*9
+Today:  Value = User.D=Sheet.1!User.JFD_CToday
+
+[Geometry]
+NoLine = TRUE
+NoShow = OR(NOT(User.Shown),NOT(User.In),AND(NOT(User.Today),NOT(User.Off),User.Hol=0))
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+[Field]
+Row  Value = IF(OR(DAY(User.D)=1,AND(Sheet.1!User.JFD_CSheet=3,User.D=Sheet.1!User.JFD_CFirst)),DAY(User.D)&". "&LEFT(INDEX(MONTH(User.D)-1,Sheet.1!User.JFD_CMonths),3),DAY(User.D)&""); Type = 0; Format = "@"
+Row  Value = INDEX(User.Hol-1,Sheet.1!User.JFD_CHN); Type = 0; Format = "@"
+
+[Character]
+Row  Style = IF(User.Today,1,0); Size = 9 pt; Color = THEMEGUARD(IF(OR(User.Hol>0,User.Off),THEMEVAL("VariantColor4"),THEMEVAL("Dark"))); ColorTrans = IF(User.In,0%,60%)
+Row  Style = 0; Size = 6 pt; Color = THEMEGUARD(THEMEVAL("VariantColor4"))
+
+[Paragraph]
+Row  HorzAlign = 0
+
+[Part Day36]
+text.de: {fld 0}\n{cp 1}{fld 1}
+text.en: {fld 0}\n{cp 1}{fld 1}
+text.es: {fld 0}\n{cp 1}{fld 1}
+text.it: {fld 0}\n{cp 1}{fld 1}
+text.fr: {fld 0}\n{cp 1}{fld 1}
+style: Text Only
+
+[Shape]
+PinX = GUARD(Sheet.1!User.JFD_CGridX0+Sheet.1!User.JFD_CCellW*0.5)
+PinY = GUARD(Sheet.1!User.JFD_CGridTop-Sheet.1!User.JFD_CCellH*5.5)
+Width = GUARD(Sheet.1!User.JFD_CCellW)
+Height = GUARD(Sheet.1!User.JFD_CCellH)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+Angle = GUARD(0 deg)
+FillForegnd = THEMEGUARD(IF(User.Today,TINT(THEMEVAL("VariantColor1"),110),TINT(THEMEVAL("VariantColor7"),150)))
+FillBkgnd = FillForegnd
+FillPattern = 1
+HideText = NOT(User.Shown)
+VerticalAlign = 0
+LeftMargin = 1 mm
+RightMargin = 1 mm
+TopMargin = 0.7 mm
+BottomMargin = 0 mm
+
+[User]
+D:  Value = Sheet.1!User.JFD_CFirst+35
+In:  Value = OR(Sheet.1!User.JFD_CSheet=3,MONTH(User.D)=Sheet.1!User.JFD_CM)
+Shown:  Value = 5<Sheet.1!User.JFD_CRows
+Off:  Value = MODULUS(WEEKDAY(User.D)-Sheet.1!User.JFD_CWF+7,7)>=Sheet.1!User.JFD_CWK
+Hol:  Value = (User.D=Sheet.1!User.JFD_CH1)*1+(User.D=Sheet.1!User.JFD_CH2)*2+(User.D=Sheet.1!User.JFD_CH3)*3+(User.D=Sheet.1!User.JFD_CH4)*4+(User.D=Sheet.1!User.JFD_CH5)*5+(User.D=Sheet.1!User.JFD_CH6)*6+(User.D=Sheet.1!User.JFD_CH7)*7+(User.D=Sheet.1!User.JFD_CH8)*8+(User.D=Sheet.1!User.JFD_CH9)*9
+Today:  Value = User.D=Sheet.1!User.JFD_CToday
+
+[Geometry]
+NoLine = TRUE
+NoShow = OR(NOT(User.Shown),NOT(User.In),AND(NOT(User.Today),NOT(User.Off),User.Hol=0))
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+[Field]
+Row  Value = IF(OR(DAY(User.D)=1,AND(Sheet.1!User.JFD_CSheet=3,User.D=Sheet.1!User.JFD_CFirst)),DAY(User.D)&". "&LEFT(INDEX(MONTH(User.D)-1,Sheet.1!User.JFD_CMonths),3),DAY(User.D)&""); Type = 0; Format = "@"
+Row  Value = INDEX(User.Hol-1,Sheet.1!User.JFD_CHN); Type = 0; Format = "@"
+
+[Character]
+Row  Style = IF(User.Today,1,0); Size = 9 pt; Color = THEMEGUARD(IF(OR(User.Hol>0,User.Off),THEMEVAL("VariantColor4"),THEMEVAL("Dark"))); ColorTrans = IF(User.In,0%,60%)
+Row  Style = 0; Size = 6 pt; Color = THEMEGUARD(THEMEVAL("VariantColor4"))
+
+[Paragraph]
+Row  HorzAlign = 0
+
+[Part Day37]
+text.de: {fld 0}\n{cp 1}{fld 1}
+text.en: {fld 0}\n{cp 1}{fld 1}
+text.es: {fld 0}\n{cp 1}{fld 1}
+text.it: {fld 0}\n{cp 1}{fld 1}
+text.fr: {fld 0}\n{cp 1}{fld 1}
+style: Text Only
+
+[Shape]
+PinX = GUARD(Sheet.1!User.JFD_CGridX0+Sheet.1!User.JFD_CCellW*1.5)
+PinY = GUARD(Sheet.1!User.JFD_CGridTop-Sheet.1!User.JFD_CCellH*5.5)
+Width = GUARD(Sheet.1!User.JFD_CCellW)
+Height = GUARD(Sheet.1!User.JFD_CCellH)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+Angle = GUARD(0 deg)
+FillForegnd = THEMEGUARD(IF(User.Today,TINT(THEMEVAL("VariantColor1"),110),TINT(THEMEVAL("VariantColor7"),150)))
+FillBkgnd = FillForegnd
+FillPattern = 1
+HideText = NOT(User.Shown)
+VerticalAlign = 0
+LeftMargin = 1 mm
+RightMargin = 1 mm
+TopMargin = 0.7 mm
+BottomMargin = 0 mm
+
+[User]
+D:  Value = Sheet.1!User.JFD_CFirst+36
+In:  Value = OR(Sheet.1!User.JFD_CSheet=3,MONTH(User.D)=Sheet.1!User.JFD_CM)
+Shown:  Value = 5<Sheet.1!User.JFD_CRows
+Off:  Value = MODULUS(WEEKDAY(User.D)-Sheet.1!User.JFD_CWF+7,7)>=Sheet.1!User.JFD_CWK
+Hol:  Value = (User.D=Sheet.1!User.JFD_CH1)*1+(User.D=Sheet.1!User.JFD_CH2)*2+(User.D=Sheet.1!User.JFD_CH3)*3+(User.D=Sheet.1!User.JFD_CH4)*4+(User.D=Sheet.1!User.JFD_CH5)*5+(User.D=Sheet.1!User.JFD_CH6)*6+(User.D=Sheet.1!User.JFD_CH7)*7+(User.D=Sheet.1!User.JFD_CH8)*8+(User.D=Sheet.1!User.JFD_CH9)*9
+Today:  Value = User.D=Sheet.1!User.JFD_CToday
+
+[Geometry]
+NoLine = TRUE
+NoShow = OR(NOT(User.Shown),NOT(User.In),AND(NOT(User.Today),NOT(User.Off),User.Hol=0))
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+[Field]
+Row  Value = IF(OR(DAY(User.D)=1,AND(Sheet.1!User.JFD_CSheet=3,User.D=Sheet.1!User.JFD_CFirst)),DAY(User.D)&". "&LEFT(INDEX(MONTH(User.D)-1,Sheet.1!User.JFD_CMonths),3),DAY(User.D)&""); Type = 0; Format = "@"
+Row  Value = INDEX(User.Hol-1,Sheet.1!User.JFD_CHN); Type = 0; Format = "@"
+
+[Character]
+Row  Style = IF(User.Today,1,0); Size = 9 pt; Color = THEMEGUARD(IF(OR(User.Hol>0,User.Off),THEMEVAL("VariantColor4"),THEMEVAL("Dark"))); ColorTrans = IF(User.In,0%,60%)
+Row  Style = 0; Size = 6 pt; Color = THEMEGUARD(THEMEVAL("VariantColor4"))
+
+[Paragraph]
+Row  HorzAlign = 0
+
+[Part Day38]
+text.de: {fld 0}\n{cp 1}{fld 1}
+text.en: {fld 0}\n{cp 1}{fld 1}
+text.es: {fld 0}\n{cp 1}{fld 1}
+text.it: {fld 0}\n{cp 1}{fld 1}
+text.fr: {fld 0}\n{cp 1}{fld 1}
+style: Text Only
+
+[Shape]
+PinX = GUARD(Sheet.1!User.JFD_CGridX0+Sheet.1!User.JFD_CCellW*2.5)
+PinY = GUARD(Sheet.1!User.JFD_CGridTop-Sheet.1!User.JFD_CCellH*5.5)
+Width = GUARD(Sheet.1!User.JFD_CCellW)
+Height = GUARD(Sheet.1!User.JFD_CCellH)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+Angle = GUARD(0 deg)
+FillForegnd = THEMEGUARD(IF(User.Today,TINT(THEMEVAL("VariantColor1"),110),TINT(THEMEVAL("VariantColor7"),150)))
+FillBkgnd = FillForegnd
+FillPattern = 1
+HideText = NOT(User.Shown)
+VerticalAlign = 0
+LeftMargin = 1 mm
+RightMargin = 1 mm
+TopMargin = 0.7 mm
+BottomMargin = 0 mm
+
+[User]
+D:  Value = Sheet.1!User.JFD_CFirst+37
+In:  Value = OR(Sheet.1!User.JFD_CSheet=3,MONTH(User.D)=Sheet.1!User.JFD_CM)
+Shown:  Value = 5<Sheet.1!User.JFD_CRows
+Off:  Value = MODULUS(WEEKDAY(User.D)-Sheet.1!User.JFD_CWF+7,7)>=Sheet.1!User.JFD_CWK
+Hol:  Value = (User.D=Sheet.1!User.JFD_CH1)*1+(User.D=Sheet.1!User.JFD_CH2)*2+(User.D=Sheet.1!User.JFD_CH3)*3+(User.D=Sheet.1!User.JFD_CH4)*4+(User.D=Sheet.1!User.JFD_CH5)*5+(User.D=Sheet.1!User.JFD_CH6)*6+(User.D=Sheet.1!User.JFD_CH7)*7+(User.D=Sheet.1!User.JFD_CH8)*8+(User.D=Sheet.1!User.JFD_CH9)*9
+Today:  Value = User.D=Sheet.1!User.JFD_CToday
+
+[Geometry]
+NoLine = TRUE
+NoShow = OR(NOT(User.Shown),NOT(User.In),AND(NOT(User.Today),NOT(User.Off),User.Hol=0))
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+[Field]
+Row  Value = IF(OR(DAY(User.D)=1,AND(Sheet.1!User.JFD_CSheet=3,User.D=Sheet.1!User.JFD_CFirst)),DAY(User.D)&". "&LEFT(INDEX(MONTH(User.D)-1,Sheet.1!User.JFD_CMonths),3),DAY(User.D)&""); Type = 0; Format = "@"
+Row  Value = INDEX(User.Hol-1,Sheet.1!User.JFD_CHN); Type = 0; Format = "@"
+
+[Character]
+Row  Style = IF(User.Today,1,0); Size = 9 pt; Color = THEMEGUARD(IF(OR(User.Hol>0,User.Off),THEMEVAL("VariantColor4"),THEMEVAL("Dark"))); ColorTrans = IF(User.In,0%,60%)
+Row  Style = 0; Size = 6 pt; Color = THEMEGUARD(THEMEVAL("VariantColor4"))
+
+[Paragraph]
+Row  HorzAlign = 0
+
+[Part Day39]
+text.de: {fld 0}\n{cp 1}{fld 1}
+text.en: {fld 0}\n{cp 1}{fld 1}
+text.es: {fld 0}\n{cp 1}{fld 1}
+text.it: {fld 0}\n{cp 1}{fld 1}
+text.fr: {fld 0}\n{cp 1}{fld 1}
+style: Text Only
+
+[Shape]
+PinX = GUARD(Sheet.1!User.JFD_CGridX0+Sheet.1!User.JFD_CCellW*3.5)
+PinY = GUARD(Sheet.1!User.JFD_CGridTop-Sheet.1!User.JFD_CCellH*5.5)
+Width = GUARD(Sheet.1!User.JFD_CCellW)
+Height = GUARD(Sheet.1!User.JFD_CCellH)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+Angle = GUARD(0 deg)
+FillForegnd = THEMEGUARD(IF(User.Today,TINT(THEMEVAL("VariantColor1"),110),TINT(THEMEVAL("VariantColor7"),150)))
+FillBkgnd = FillForegnd
+FillPattern = 1
+HideText = NOT(User.Shown)
+VerticalAlign = 0
+LeftMargin = 1 mm
+RightMargin = 1 mm
+TopMargin = 0.7 mm
+BottomMargin = 0 mm
+
+[User]
+D:  Value = Sheet.1!User.JFD_CFirst+38
+In:  Value = OR(Sheet.1!User.JFD_CSheet=3,MONTH(User.D)=Sheet.1!User.JFD_CM)
+Shown:  Value = 5<Sheet.1!User.JFD_CRows
+Off:  Value = MODULUS(WEEKDAY(User.D)-Sheet.1!User.JFD_CWF+7,7)>=Sheet.1!User.JFD_CWK
+Hol:  Value = (User.D=Sheet.1!User.JFD_CH1)*1+(User.D=Sheet.1!User.JFD_CH2)*2+(User.D=Sheet.1!User.JFD_CH3)*3+(User.D=Sheet.1!User.JFD_CH4)*4+(User.D=Sheet.1!User.JFD_CH5)*5+(User.D=Sheet.1!User.JFD_CH6)*6+(User.D=Sheet.1!User.JFD_CH7)*7+(User.D=Sheet.1!User.JFD_CH8)*8+(User.D=Sheet.1!User.JFD_CH9)*9
+Today:  Value = User.D=Sheet.1!User.JFD_CToday
+
+[Geometry]
+NoLine = TRUE
+NoShow = OR(NOT(User.Shown),NOT(User.In),AND(NOT(User.Today),NOT(User.Off),User.Hol=0))
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+[Field]
+Row  Value = IF(OR(DAY(User.D)=1,AND(Sheet.1!User.JFD_CSheet=3,User.D=Sheet.1!User.JFD_CFirst)),DAY(User.D)&". "&LEFT(INDEX(MONTH(User.D)-1,Sheet.1!User.JFD_CMonths),3),DAY(User.D)&""); Type = 0; Format = "@"
+Row  Value = INDEX(User.Hol-1,Sheet.1!User.JFD_CHN); Type = 0; Format = "@"
+
+[Character]
+Row  Style = IF(User.Today,1,0); Size = 9 pt; Color = THEMEGUARD(IF(OR(User.Hol>0,User.Off),THEMEVAL("VariantColor4"),THEMEVAL("Dark"))); ColorTrans = IF(User.In,0%,60%)
+Row  Style = 0; Size = 6 pt; Color = THEMEGUARD(THEMEVAL("VariantColor4"))
+
+[Paragraph]
+Row  HorzAlign = 0
+
+[Part Day40]
+text.de: {fld 0}\n{cp 1}{fld 1}
+text.en: {fld 0}\n{cp 1}{fld 1}
+text.es: {fld 0}\n{cp 1}{fld 1}
+text.it: {fld 0}\n{cp 1}{fld 1}
+text.fr: {fld 0}\n{cp 1}{fld 1}
+style: Text Only
+
+[Shape]
+PinX = GUARD(Sheet.1!User.JFD_CGridX0+Sheet.1!User.JFD_CCellW*4.5)
+PinY = GUARD(Sheet.1!User.JFD_CGridTop-Sheet.1!User.JFD_CCellH*5.5)
+Width = GUARD(Sheet.1!User.JFD_CCellW)
+Height = GUARD(Sheet.1!User.JFD_CCellH)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+Angle = GUARD(0 deg)
+FillForegnd = THEMEGUARD(IF(User.Today,TINT(THEMEVAL("VariantColor1"),110),TINT(THEMEVAL("VariantColor7"),150)))
+FillBkgnd = FillForegnd
+FillPattern = 1
+HideText = NOT(User.Shown)
+VerticalAlign = 0
+LeftMargin = 1 mm
+RightMargin = 1 mm
+TopMargin = 0.7 mm
+BottomMargin = 0 mm
+
+[User]
+D:  Value = Sheet.1!User.JFD_CFirst+39
+In:  Value = OR(Sheet.1!User.JFD_CSheet=3,MONTH(User.D)=Sheet.1!User.JFD_CM)
+Shown:  Value = 5<Sheet.1!User.JFD_CRows
+Off:  Value = MODULUS(WEEKDAY(User.D)-Sheet.1!User.JFD_CWF+7,7)>=Sheet.1!User.JFD_CWK
+Hol:  Value = (User.D=Sheet.1!User.JFD_CH1)*1+(User.D=Sheet.1!User.JFD_CH2)*2+(User.D=Sheet.1!User.JFD_CH3)*3+(User.D=Sheet.1!User.JFD_CH4)*4+(User.D=Sheet.1!User.JFD_CH5)*5+(User.D=Sheet.1!User.JFD_CH6)*6+(User.D=Sheet.1!User.JFD_CH7)*7+(User.D=Sheet.1!User.JFD_CH8)*8+(User.D=Sheet.1!User.JFD_CH9)*9
+Today:  Value = User.D=Sheet.1!User.JFD_CToday
+
+[Geometry]
+NoLine = TRUE
+NoShow = OR(NOT(User.Shown),NOT(User.In),AND(NOT(User.Today),NOT(User.Off),User.Hol=0))
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+[Field]
+Row  Value = IF(OR(DAY(User.D)=1,AND(Sheet.1!User.JFD_CSheet=3,User.D=Sheet.1!User.JFD_CFirst)),DAY(User.D)&". "&LEFT(INDEX(MONTH(User.D)-1,Sheet.1!User.JFD_CMonths),3),DAY(User.D)&""); Type = 0; Format = "@"
+Row  Value = INDEX(User.Hol-1,Sheet.1!User.JFD_CHN); Type = 0; Format = "@"
+
+[Character]
+Row  Style = IF(User.Today,1,0); Size = 9 pt; Color = THEMEGUARD(IF(OR(User.Hol>0,User.Off),THEMEVAL("VariantColor4"),THEMEVAL("Dark"))); ColorTrans = IF(User.In,0%,60%)
+Row  Style = 0; Size = 6 pt; Color = THEMEGUARD(THEMEVAL("VariantColor4"))
+
+[Paragraph]
+Row  HorzAlign = 0
+
+[Part Day41]
+text.de: {fld 0}\n{cp 1}{fld 1}
+text.en: {fld 0}\n{cp 1}{fld 1}
+text.es: {fld 0}\n{cp 1}{fld 1}
+text.it: {fld 0}\n{cp 1}{fld 1}
+text.fr: {fld 0}\n{cp 1}{fld 1}
+style: Text Only
+
+[Shape]
+PinX = GUARD(Sheet.1!User.JFD_CGridX0+Sheet.1!User.JFD_CCellW*5.5)
+PinY = GUARD(Sheet.1!User.JFD_CGridTop-Sheet.1!User.JFD_CCellH*5.5)
+Width = GUARD(Sheet.1!User.JFD_CCellW)
+Height = GUARD(Sheet.1!User.JFD_CCellH)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+Angle = GUARD(0 deg)
+FillForegnd = THEMEGUARD(IF(User.Today,TINT(THEMEVAL("VariantColor1"),110),TINT(THEMEVAL("VariantColor7"),150)))
+FillBkgnd = FillForegnd
+FillPattern = 1
+HideText = NOT(User.Shown)
+VerticalAlign = 0
+LeftMargin = 1 mm
+RightMargin = 1 mm
+TopMargin = 0.7 mm
+BottomMargin = 0 mm
+
+[User]
+D:  Value = Sheet.1!User.JFD_CFirst+40
+In:  Value = OR(Sheet.1!User.JFD_CSheet=3,MONTH(User.D)=Sheet.1!User.JFD_CM)
+Shown:  Value = 5<Sheet.1!User.JFD_CRows
+Off:  Value = MODULUS(WEEKDAY(User.D)-Sheet.1!User.JFD_CWF+7,7)>=Sheet.1!User.JFD_CWK
+Hol:  Value = (User.D=Sheet.1!User.JFD_CH1)*1+(User.D=Sheet.1!User.JFD_CH2)*2+(User.D=Sheet.1!User.JFD_CH3)*3+(User.D=Sheet.1!User.JFD_CH4)*4+(User.D=Sheet.1!User.JFD_CH5)*5+(User.D=Sheet.1!User.JFD_CH6)*6+(User.D=Sheet.1!User.JFD_CH7)*7+(User.D=Sheet.1!User.JFD_CH8)*8+(User.D=Sheet.1!User.JFD_CH9)*9
+Today:  Value = User.D=Sheet.1!User.JFD_CToday
+
+[Geometry]
+NoLine = TRUE
+NoShow = OR(NOT(User.Shown),NOT(User.In),AND(NOT(User.Today),NOT(User.Off),User.Hol=0))
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+[Field]
+Row  Value = IF(OR(DAY(User.D)=1,AND(Sheet.1!User.JFD_CSheet=3,User.D=Sheet.1!User.JFD_CFirst)),DAY(User.D)&". "&LEFT(INDEX(MONTH(User.D)-1,Sheet.1!User.JFD_CMonths),3),DAY(User.D)&""); Type = 0; Format = "@"
+Row  Value = INDEX(User.Hol-1,Sheet.1!User.JFD_CHN); Type = 0; Format = "@"
+
+[Character]
+Row  Style = IF(User.Today,1,0); Size = 9 pt; Color = THEMEGUARD(IF(OR(User.Hol>0,User.Off),THEMEVAL("VariantColor4"),THEMEVAL("Dark"))); ColorTrans = IF(User.In,0%,60%)
+Row  Style = 0; Size = 6 pt; Color = THEMEGUARD(THEMEVAL("VariantColor4"))
+
+[Paragraph]
+Row  HorzAlign = 0
+
+[Part Day42]
+text.de: {fld 0}\n{cp 1}{fld 1}
+text.en: {fld 0}\n{cp 1}{fld 1}
+text.es: {fld 0}\n{cp 1}{fld 1}
+text.it: {fld 0}\n{cp 1}{fld 1}
+text.fr: {fld 0}\n{cp 1}{fld 1}
+style: Text Only
+
+[Shape]
+PinX = GUARD(Sheet.1!User.JFD_CGridX0+Sheet.1!User.JFD_CCellW*6.5)
+PinY = GUARD(Sheet.1!User.JFD_CGridTop-Sheet.1!User.JFD_CCellH*5.5)
+Width = GUARD(Sheet.1!User.JFD_CCellW)
+Height = GUARD(Sheet.1!User.JFD_CCellH)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+Angle = GUARD(0 deg)
+FillForegnd = THEMEGUARD(IF(User.Today,TINT(THEMEVAL("VariantColor1"),110),TINT(THEMEVAL("VariantColor7"),150)))
+FillBkgnd = FillForegnd
+FillPattern = 1
+HideText = NOT(User.Shown)
+VerticalAlign = 0
+LeftMargin = 1 mm
+RightMargin = 1 mm
+TopMargin = 0.7 mm
+BottomMargin = 0 mm
+
+[User]
+D:  Value = Sheet.1!User.JFD_CFirst+41
+In:  Value = OR(Sheet.1!User.JFD_CSheet=3,MONTH(User.D)=Sheet.1!User.JFD_CM)
+Shown:  Value = 5<Sheet.1!User.JFD_CRows
+Off:  Value = MODULUS(WEEKDAY(User.D)-Sheet.1!User.JFD_CWF+7,7)>=Sheet.1!User.JFD_CWK
+Hol:  Value = (User.D=Sheet.1!User.JFD_CH1)*1+(User.D=Sheet.1!User.JFD_CH2)*2+(User.D=Sheet.1!User.JFD_CH3)*3+(User.D=Sheet.1!User.JFD_CH4)*4+(User.D=Sheet.1!User.JFD_CH5)*5+(User.D=Sheet.1!User.JFD_CH6)*6+(User.D=Sheet.1!User.JFD_CH7)*7+(User.D=Sheet.1!User.JFD_CH8)*8+(User.D=Sheet.1!User.JFD_CH9)*9
+Today:  Value = User.D=Sheet.1!User.JFD_CToday
+
+[Geometry]
+NoLine = TRUE
+NoShow = OR(NOT(User.Shown),NOT(User.In),AND(NOT(User.Today),NOT(User.Off),User.Hol=0))
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+[Field]
+Row  Value = IF(OR(DAY(User.D)=1,AND(Sheet.1!User.JFD_CSheet=3,User.D=Sheet.1!User.JFD_CFirst)),DAY(User.D)&". "&LEFT(INDEX(MONTH(User.D)-1,Sheet.1!User.JFD_CMonths),3),DAY(User.D)&""); Type = 0; Format = "@"
+Row  Value = INDEX(User.Hol-1,Sheet.1!User.JFD_CHN); Type = 0; Format = "@"
+
+[Character]
+Row  Style = IF(User.Today,1,0); Size = 9 pt; Color = THEMEGUARD(IF(OR(User.Hol>0,User.Off),THEMEVAL("VariantColor4"),THEMEVAL("Dark"))); ColorTrans = IF(User.In,0%,60%)
+Row  Style = 0; Size = 6 pt; Color = THEMEGUARD(THEMEVAL("VariantColor4"))
+
+[Paragraph]
+Row  HorzAlign = 0
+
+[Part Grid]
+line_style: Connector
+
+[Shape]
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 106
+BeginArrow = 0
+EndArrow = 0
+LineWeight = 0.5 pt
+LineColor = THEMEGUARD(TINT(THEMEVAL("VariantColor7"),110))
+LinePattern = 1
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = Sheet.1!User.JFD_CGridTop
+LineTo  X = Width; Y = Sheet.1!User.JFD_CGridTop
+
+[Geometry]
+NoFill = TRUE
+NoShow = 1>=Sheet.1!User.JFD_CRows
+MoveTo  X = 0; Y = Sheet.1!User.JFD_CGridTop-Sheet.1!User.JFD_CCellH*1
+LineTo  X = Width; Y = Sheet.1!User.JFD_CGridTop-Sheet.1!User.JFD_CCellH*1
+
+[Geometry]
+NoFill = TRUE
+NoShow = 2>=Sheet.1!User.JFD_CRows
+MoveTo  X = 0; Y = Sheet.1!User.JFD_CGridTop-Sheet.1!User.JFD_CCellH*2
+LineTo  X = Width; Y = Sheet.1!User.JFD_CGridTop-Sheet.1!User.JFD_CCellH*2
+
+[Geometry]
+NoFill = TRUE
+NoShow = 3>=Sheet.1!User.JFD_CRows
+MoveTo  X = 0; Y = Sheet.1!User.JFD_CGridTop-Sheet.1!User.JFD_CCellH*3
+LineTo  X = Width; Y = Sheet.1!User.JFD_CGridTop-Sheet.1!User.JFD_CCellH*3
+
+[Geometry]
+NoFill = TRUE
+NoShow = 4>=Sheet.1!User.JFD_CRows
+MoveTo  X = 0; Y = Sheet.1!User.JFD_CGridTop-Sheet.1!User.JFD_CCellH*4
+LineTo  X = Width; Y = Sheet.1!User.JFD_CGridTop-Sheet.1!User.JFD_CCellH*4
+
+[Geometry]
+NoFill = TRUE
+NoShow = 5>=Sheet.1!User.JFD_CRows
+MoveTo  X = 0; Y = Sheet.1!User.JFD_CGridTop-Sheet.1!User.JFD_CCellH*5
+LineTo  X = Width; Y = Sheet.1!User.JFD_CGridTop-Sheet.1!User.JFD_CCellH*5
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0+Sheet.1!User.JFD_CCellW*1; Y = Sheet.1!User.JFD_CGridTop
+LineTo  X = 0+Sheet.1!User.JFD_CCellW*1; Y = MAX(Sheet.1!User.JFD_CGridTop-Sheet.1!User.JFD_CCellH*Sheet.1!User.JFD_CRows,0)
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0+Sheet.1!User.JFD_CCellW*2; Y = Sheet.1!User.JFD_CGridTop
+LineTo  X = 0+Sheet.1!User.JFD_CCellW*2; Y = MAX(Sheet.1!User.JFD_CGridTop-Sheet.1!User.JFD_CCellH*Sheet.1!User.JFD_CRows,0)
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0+Sheet.1!User.JFD_CCellW*3; Y = Sheet.1!User.JFD_CGridTop
+LineTo  X = 0+Sheet.1!User.JFD_CCellW*3; Y = MAX(Sheet.1!User.JFD_CGridTop-Sheet.1!User.JFD_CCellH*Sheet.1!User.JFD_CRows,0)
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0+Sheet.1!User.JFD_CCellW*4; Y = Sheet.1!User.JFD_CGridTop
+LineTo  X = 0+Sheet.1!User.JFD_CCellW*4; Y = MAX(Sheet.1!User.JFD_CGridTop-Sheet.1!User.JFD_CCellH*Sheet.1!User.JFD_CRows,0)
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0+Sheet.1!User.JFD_CCellW*5; Y = Sheet.1!User.JFD_CGridTop
+LineTo  X = 0+Sheet.1!User.JFD_CCellW*5; Y = MAX(Sheet.1!User.JFD_CGridTop-Sheet.1!User.JFD_CCellH*Sheet.1!User.JFD_CRows,0)
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0+Sheet.1!User.JFD_CCellW*6; Y = Sheet.1!User.JFD_CGridTop
+LineTo  X = 0+Sheet.1!User.JFD_CCellW*6; Y = MAX(Sheet.1!User.JFD_CGridTop-Sheet.1!User.JFD_CCellH*Sheet.1!User.JFD_CRows,0)
+

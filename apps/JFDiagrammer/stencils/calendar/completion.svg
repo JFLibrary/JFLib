@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="192" height="192"
+     fill="none" stroke="#2E343B" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round">
+  <title>Completion: a check mark in a circle</title>
+  <circle class="tint" cx="24" cy="24" r="19" fill="#3E8A86" stroke="none"/>
+  <circle class="ink" cx="24" cy="24" r="19"/>
+  <path class="body" d="M14.5 24.5L21 31L33.5 17" stroke="#F7F8FA" stroke-width="3"/>
+</svg>

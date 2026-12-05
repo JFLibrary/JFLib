@@ -1,0 +1,64 @@
+# Erzeugt von stencils/make_schedule.py (JD40) -- nicht von Hand ändern.
+# Meilensteinsymbol (SH-263, JD40): ein loser Balken; auf ein Gantt-Diagramm gelegt, macht die App daraus eine Zeile.
+master: Milestone symbol
+name.de: Meilensteinsymbol
+name.en: Milestone symbol
+name.es: Símbolo de hito
+name.it: Simbolo di milestone
+name.fr: Symbole de jalon
+prompt.de: Eine Raute für einen Termin. Auf ein Gantt-Diagramm gelegt, wird sie dort ein Meilenstein an diesem Datum.
+prompt.en: A diamond for a date. Dropped onto a Gantt chart it becomes a milestone at that date.
+prompt.es: Un rombo para una fecha. Colocado en un diagrama de Gantt se convierte en un hito en esa fecha.
+prompt.it: Un rombo per una data. Rilasciato su un diagramma di Gantt diventa una milestone a quella data.
+prompt.fr: Un losange pour une date. Déposé sur un diagramme de Gantt, il y devient un jalon à cette date.
+keywords.de: Meilenstein, Raute, Termin, Gantt
+keywords.en: milestone, diamond, date, Gantt
+keywords.es: hito, rombo, fecha, Gantt
+keywords.it: milestone, rombo, data, Gantt
+keywords.fr: jalon, losange, date, Gantt
+
+[Shape]
+Width = 5 mm
+Width.us = 0.2 in
+Height = 5 mm
+Height.us = 0.2 in
+QuickStyleType = 3
+QuickStyleFillMatrix = 100
+QuickStyleFillColor = 102
+QuickStyleFontMatrix = 100
+FillForegnd = THEMEGUARD(THEMEVAL(QuickStyleFillColor))
+FillBkgnd = FillForegnd
+LinePattern = 0
+TxtPinX = Width+User.U*1
+TxtPinY = Height*0.5
+TxtWidth = User.U*30
+TxtHeight = User.U*5
+TxtLocPinX = 0
+TxtLocPinY = TxtHeight*0.5
+VerticalAlign = 1
+LeftMargin = 0 mm
+RightMargin = 0 mm
+TopMargin = 0 mm
+BottomMargin = 0 mm
+
+[User]
+U:  Value = 1 mm
+    Value.us = 0.04 in
+JFD_GBar:  Value = 1
+
+[Character]
+Row  Size = 8 pt; Color = THEMEGUARD(THEMEVAL("Dark"))
+
+[Paragraph]
+Row  HorzAlign = 0
+
+[Connection]
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+
+[Geometry]
+MoveTo  X = Width*0.5; Y = 0
+LineTo  X = Width; Y = Height*0.5
+LineTo  X = Width*0.5; Y = Height
+LineTo  X = 0; Y = Height*0.5
+LineTo  X = Width*0.5; Y = 0

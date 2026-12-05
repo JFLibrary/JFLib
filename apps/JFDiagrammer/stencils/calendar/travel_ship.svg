@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="192" height="192"
+     fill="none" stroke="#2E343B" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round">
+  <title>Travel by ship: a ship with a funnel on the waves</title>
+  <rect class="tint" x="27" y="8" width="6.5" height="10" fill="#A65A4A" stroke="none"/>
+  <rect class="ink" x="27" y="8" width="6.5" height="10"/>
+  <rect class="body" x="13" y="17" width="22" height="10" fill="#F7F8FA" stroke="none"/>
+  <rect class="ink" x="13" y="17" width="22" height="10"/>
+  <circle class="screen" cx="18" cy="22" r="1.8" fill="#CAD4DF" stroke="#2E343B" stroke-width="1"/>
+  <circle class="screen" cx="24" cy="22" r="1.8" fill="#CAD4DF" stroke="#2E343B" stroke-width="1"/>
+  <circle class="screen" cx="30" cy="22" r="1.8" fill="#CAD4DF" stroke="#2E343B" stroke-width="1"/>
+  <path class="tint" d="M4.5 27H43.5L38 37.5H10Z" fill="#4F7396" stroke="none"/>
+  <path class="ink" d="M4.5 27H43.5L38 37.5H10Z"/>
+  <path class="tint" d="M4 42C7 40 9 40 12 42S17 44 20 42S25 40 28 42S33 44 36 42S41 40 44 42" stroke="#4F7396" stroke-width="2.5"/>
+</svg>

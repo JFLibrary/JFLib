@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="192" height="192"
+     fill="none" stroke="#2E343B" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round">
+  <title>Birthday: a layered cake with three candles</title>
+  <rect class="body" x="8" y="29" width="32" height="13" fill="#F7F8FA" stroke="none"/>
+  <rect class="tint" x="11" y="20" width="26" height="9" fill="#A65A4A" stroke="none"/>
+  <path class="body" d="M8 33.5C11 31.5 13 35.5 16 33.5S21 31.5 24 33.5S29 35.5 32 33.5S37 31.5 40 33.5" stroke="#A65A4A" stroke-width="1.5"/>
+  <rect class="ink" x="8" y="29" width="32" height="13"/>
+  <rect class="ink" x="11" y="20" width="26" height="9"/>
+  <path class="ink" d="M6 42H42"/>
+  <path class="ink" d="M17 20V14M24 20V14M31 20V14"/>
+  <g class="tint" fill="#C9792B" stroke="none">
+    <path d="M17 13C15.6 11.6 16.2 9.6 17 8C17.8 9.6 18.4 11.6 17 13Z"/>
+    <path d="M24 13C22.6 11.6 23.2 9.6 24 8C24.8 9.6 25.4 11.6 24 13Z"/>
+    <path d="M31 13C29.6 11.6 30.2 9.6 31 8C31.8 9.6 32.4 11.6 31 13Z"/>
+  </g>
+</svg>

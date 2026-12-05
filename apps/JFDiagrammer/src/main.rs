@@ -137,6 +137,9 @@
 //   src/timeline_ui.rs (JD33) timelines (diagram_core::timeline): the register Zeitachsen-Tools ›
 //                     Zeitachse and its dialogs, markers dropped or moved onto a timeline, a dropped
 //                     timeline's dates and ticks
+//   src/schedule_ui.rs (JD40) Gantt charts, calendars, PERT networks (diagram_core::gantt, calendar,
+//                     pert): the registers Gantt-Diagramm and Kalender, their dialogs, task import and
+//                     export, iCalendar import, rows, entries and nodes kept up after drops and edits
 //   build.rs, build_steps.rs, stencils/   (JD9) the stencil sources and their build into .vssx
 //                     when the app is built (README there; build_rs.py's derived builds for the
 //                     browser and Android run build_steps.rs too); templates/ (JD13) the
@@ -268,6 +271,8 @@ mod orgchart_wizard;
 mod orgchart_wizard_build;
 // (JD33) timelines: the register Zeitachse, markers set onto timelines (diagram_core::timeline)
 mod timeline_ui;
+// (JD40) Gantt charts, calendars and PERT networks (diagram_core::gantt, calendar, pert)
+mod schedule_ui;
 // (JD22) the modules with commands of their own (owned_cmds.rs)
 mod backgrounds;
 mod format_more;
@@ -472,6 +477,8 @@ pub(crate) struct Diagrammer {
     pub org: orgchart_ui::OrgState,
     /// (JD33) the register Zeitachse and its dialogs (timeline_ui.rs)
     pub tl: timeline_ui::TlState,
+    /// (JD40) the registers Gantt-Diagramm and Kalender and their dialogs (schedule_ui.rs)
+    pub sched: schedule_ui::SchedState,
     /// (JD28) the organization chart assistant (orgchart_wizard.rs)
     pub owiz: orgchart_wizard::WizardState,
     /// (JD21 groups) the open group, the ungroup warning, Verhalten, Shape ändern's gallery
@@ -573,6 +580,7 @@ impl Diagrammer {
             addons: addons::Addons::default(),
             org: orgchart_ui::OrgState::default(),
             tl: timeline_ui::TlState::default(),
+            sched: schedule_ui::SchedState::default(),
             owiz: orgchart_wizard::WizardState::default(),
             groups: groups_cmds::GroupsState::default(),
             route: route_ui::RouteState::default(),
@@ -738,6 +746,8 @@ impl App for Diagrammer {
         jumps_ui::menu_states(self, ui);
         // (JD33) the timeline entries in a timeline's or marker's menu only
         timeline_ui::menu_states(self, ui);
+        // (JD40) Vorgang bearbeiten, Termin bearbeiten in a row's or an entry's menu only
+        schedule_ui::menu_states(self, ui);
         // (JD19) Bericht aktualisieren in a report table's menu only (DA-13)
         reports::menu_states(self, ui);
         ui.tooltips_set(self.opts.get(&options::TIPS) != 2);
@@ -796,6 +806,8 @@ impl App for Diagrammer {
         orgchart_wizard::dialog(self, ui);
         // (JD33) the register Zeitachse's dialogs, a dropped timeline's
         timeline_ui::dialogs(self, ui);
+        // (JD40) the Gantt and calendar dialogs, a dropped chart's or sheet's
+        schedule_ui::dialogs(self, ui);
         // (JD20 a11y) the check while its pane or the status bar shows it, Alternativtext,
         // Shape-QuickInfo; a link's drawing opened (its page, the place of Zurück / Vorwärts)
         a11y_check::frame(self, ui);

@@ -1,0 +1,18 @@
+# Erzeugt von templates/make_schedule_templates.py (JD40) -- nicht von Hand ändern.
+starter: year
+layout: schedule
+name.de: Jahr
+name.en: Year
+name.es: Año
+name.it: Anno
+name.fr: Année
+description.de: Eine Jahresübersicht aus zwölf kleinen Monaten.
+description.en: A year at a glance of twelve small months.
+description.es: Un resumen del año de doce meses pequeños.
+description.it: Una panoramica dell'anno di dodici piccoli mesi.
+description.fr: Une vue de l'année en douze petits mois.
+
+[Shapes]
+sheet:  Stencil = "calendar"; Master = "Year"; PinX = 118 mm; PinY = 105 mm; PinX.us = 4.366 in; PinY.us = 3.885 in
+tip:    Stencil = "callouts"; Master = "Tip"; Tip = TRUE; PinX = 255 mm; PinY = 30 mm; PinX.us = 9.435 in; PinY.us = 1.110 in
+        Text.de = "Tipp: Ziehen Sie Termine und Symbole auf einen Tag. Kalender › Kalender konfigurieren wählt Monat, Wochenbeginn und Feiertage. Diesen Hinweis können Sie löschen."; Text.en = "Tip: Drag appointments and symbols onto a day. Calendar › Configure Calendar chooses the month, the first day of the week and the holidays. You can delete this note."; Text.es = "Consejo: arrastre citas y símbolos a un día. Calendario › Configurar calendario elige el mes, el primer día de la semana y los festivos. Puede eliminar esta nota."; Text.it = "Suggerimento: trascinare appuntamenti e simboli su un giorno. Calendario › Configura calendario sceglie mese, primo giorno della settimana e festività. È possibile eliminare questa nota."; Text.fr = "Astuce : faites glisser rendez-vous et symboles sur un jour. Calendrier › Configurer le calendrier choisit le mois, le premier jour de la semaine et les jours fériés. Vous pouvez supprimer cette note."

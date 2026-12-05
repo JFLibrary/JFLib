@@ -34,6 +34,7 @@
 //                       .vtx template) into the same model: cells with formula and value,
 //                       sections, masters, pages, pictures as parts, fonts by name, document
 //                       properties, windows, the macro project; vdx::kind_of, vdx::sniff
+//   ics::read(text, utc_offset)   (JD40) the events of an iCalendar file for the calendar sheets
 //   header_footer::read(&doc) / write(tx, Some(&hf)) / expand(text, &fields)
 //                       (JD22, PR-04) the headers and footers of printed sheets: the
 //                       HeaderFooter element typed (texts with escape codes, margins, font,
@@ -81,6 +82,7 @@ pub mod comments;
 pub mod data;
 // (JD22) the headers and footers of printed sheets (HeaderFooter in document.xml)
 pub mod header_footer;
+pub mod ics;
 mod pack;
 pub mod props;
 // (JD19) shape report definitions: their XML, the document sheet's visPropRptN rows

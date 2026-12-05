@@ -2070,3 +2070,99 @@ Folgt	Follows	Sigue a	Segue	Suit
 Shapes-Leiste	Shapes Window	Ventana Formas	Finestra Forme	Fenêtre Formes
 Shapes-Leiste ausblenden?	Hide the Shapes window?	¿Ocultar la ventana Formas?	Nascondere la finestra Forme?	Masquer la fenêtre Formes ?
 Sie können sie über Ansicht › Shapes-Leiste wieder einblenden.	You can show it again with View › Shapes Window.	Puede volver a mostrarla con Vista › Ventana Formas.	Può mostrarla di nuovo con Visualizza › Finestra Forme.	Vous pouvez la réafficher avec Affichage › Fenêtre Formes.
+# (JD40) Gantt charts, calendars, PERT: the registers Gantt-Diagramm and Kalender, their dialogs, import and export (schedule_ui.rs, commands.rs, ribbon.rs)
+Gantt-Optionen...	Gantt Chart Options...	Opciones de diagrama de Gantt...	Opzioni diagramma di Gantt...	Options du diagramme de Gantt...
+Vorgang einfügen	Insert Task	Insertar tarea	Inserisci attività	Insérer une tâche
+Meilenstein einfügen|Gantt	Insert Milestone	Insertar hito	Inserisci milestone	Insérer un jalon
+Vorgang löschen	Delete Task	Eliminar tarea	Elimina attività	Supprimer la tâche
+Einzug vergrößern|Gantt	Indent	Aumentar sangría	Aumenta rientro	Augmenter le retrait
+Einzug verkleinern|Gantt	Outdent	Disminuir sangría	Riduci rientro	Diminuer le retrait
+Vorgänge verknüpfen	Link Tasks	Vincular tareas	Collega attività	Lier les tâches
+Verknüpfung lösen	Unlink Tasks	Desvincular tareas	Scollega attività	Délier les tâches
+Vorgang bearbeiten...	Edit Task...	Editar tarea...	Modifica attività...	Modifier la tâche...
+Vorgänge importieren...	Import Tasks...	Importar tareas...	Importa attività...	Importer des tâches...
+Vorgänge exportieren...	Export Tasks...	Exportar tareas...	Esporta attività...	Exporter les tâches...
+Kalender konfigurieren...	Configure Calendar...	Configurar calendario...	Configura calendario...	Configurer le calendrier...
+Termin einfügen	Insert Appointment	Insertar cita	Inserisci appuntamento	Insérer un rendez-vous
+Termine importieren...	Import Appointments...	Importar citas...	Importa appuntamenti...	Importer des rendez-vous...
+Termin bearbeiten...	Edit Appointment...	Editar cita...	Modifica appuntamento...	Modifier le rendez-vous...
+Gantt-Diagramm-Tools	Gantt Chart Tools	Herramientas de diagrama de Gantt	Strumenti diagramma di Gantt	Outils du diagramme de Gantt
+Gantt-Diagramm|Register	Gantt Chart	Diagrama de Gantt	Diagramma di Gantt	Diagramme de Gantt
+Kalender-Tools	Calendar Tools	Herramientas de calendario	Strumenti calendario	Outils de calendrier
+Kalender|Register	Calendar	Calendario	Calendario	Calendrier
+Gliederung	Outline	Esquema	Struttura	Plan
+Abhängigkeiten	Dependencies	Dependencias	Dipendenze	Dépendances
+Verwalten	Manage	Administrar	Gestisci	Gérer
+Kalender	Calendar	Calendario	Calendario	Calendrier
+Termine	Appointments	Citas	Appuntamenti	Rendez-vous
+Alle sieben Tage	All seven days	Los siete días	Tutti i sette giorni	Les sept jours
+Montag bis Freitag	Monday to Friday	De lunes a viernes	Da lunedì a venerdì	Du lundi au vendredi
+Montag bis Samstag	Monday to Saturday	De lunes a sábado	Da lunedì a sabato	Du lundi au samedi
+Sonntag bis Donnerstag	Sunday to Thursday	De domingo a jueves	Da domenica a giovedì	Du dimanche au jeudi
+Keine Feiertage	No holidays	Sin festivos	Nessuna festività	Aucun jour férié
+Schweiz	Switzerland	Suiza	Svizzera	Suisse
+USA	United States	Estados Unidos	Stati Uniti	États-Unis
+Österreich	Austria	Austria	Austria	Autriche
+April	April	abril	aprile	avril
+August	August	agosto	agosto	août
+Dezember	December	diciembre	dicembre	décembre
+Februar	February	febrero	febbraio	février
+Januar	January	enero	gennaio	janvier
+Juli	July	julio	luglio	juillet
+Juni	June	junio	giugno	juin
+Mai	May	mayo	maggio	mai
+März	March	marzo	marzo	mars
+November	November	noviembre	novembre	novembre
+Oktober	October	octubre	ottobre	octobre
+September	September	septiembre	settembre	septembre
+Die Vorgänge lassen sich so nicht verknüpfen (ein Kreis oder zwei Diagramme).	The tasks cannot be linked like this (a loop or two charts).	Las tareas no se pueden vincular así (un ciclo o dos diagramas).	Le attività non si possono collegare così (un ciclo o due diagrammi).	Les tâches ne peuvent pas être liées ainsi (une boucle ou deux diagrammes).
+Meilenstein	Milestone	Hito	Milestone	Jalon
+Vorgang {}	Task {}	Tarea {}	Attività {}	Tâche {}
+Sammelvorgang	Summary task	Tarea de resumen	Attività di riepilogo	Tâche récapitulative
+Gantt-Optionen	Gantt Chart Options	Opciones de diagrama de Gantt	Opzioni diagramma di Gantt	Options du diagramme de Gantt
+Anfang der Skala	Start of the scale	Inicio de la escala	Inizio della scala	Début de l'échelle
+Ende der Skala	End of the scale	Fin de la escala	Fine della scala	Fin de l'échelle
+Haupteinheit	Major unit	Unidad principal	Unità principale	Unité principale
+Untereinheit	Minor unit	Unidad secundaria	Unità secondaria	Unité secondaire
+Arbeitstage	Working days	Días laborables	Giorni lavorativi	Jours ouvrés
+Spalte Fortschritt anzeigen	Show the Complete column	Mostrar la columna Progreso	Mostra la colonna Avanzamento	Afficher la colonne Avancement
+Spalte Ressourcen anzeigen	Show the Resources column	Mostrar la columna Recursos	Mostra la colonna Risorse	Afficher la colonne Ressources
+Die Untereinheit darf nicht größer als die Haupteinheit sein.	The minor unit must not be larger than the major unit.	La unidad secundaria no puede ser mayor que la principal.	L'unità secondaria non può essere più grande di quella principale.	L'unité secondaire ne peut pas être plus grande que l'unité principale.
+Die Optionen lassen sich nicht setzen: {}	The options cannot be set: {}	No se pueden aplicar las opciones: {}	Impossibile impostare le opzioni: {}	Impossible d'appliquer les options : {}
+Vorgang bearbeiten	Edit Task	Editar tarea	Modifica attività	Modifier la tâche
+Ein Sammelvorgang nimmt Anfang, Ende und Fortschritt von den eingerückten Vorgängen darunter.	A summary task takes its start, finish and progress from the indented tasks below it.	Una tarea de resumen toma su inicio, fin y progreso de las tareas con sangría que tiene debajo.	Un'attività di riepilogo prende inizio, fine e avanzamento dalle attività rientrate sotto di essa.	Une tâche récapitulative prend son début, sa fin et son avancement des tâches en retrait au-dessous.
+Dauer (Arbeitstage)	Duration (working days)	Duración (días laborables)	Durata (giorni lavorativi)	Durée (jours ouvrés)
+Fortschritt (%)	Complete (%)	Progreso (%)	Avanzamento (%)	Avancement (%)
+Ressourcen	Resources	Recursos	Risorse	Ressources
+Ende und Dauer bitte als Datum und Zahl schreiben.	Please write the finish as a date and the duration as a number.	Escriba el fin como fecha y la duración como número.	Scrivere la fine come data e la durata come numero.	Veuillez écrire la fin sous forme de date et la durée sous forme de nombre.
+Kalender konfigurieren	Configure Calendar	Configurar calendario	Configura calendario	Configurer le calendrier
+Monat	Month	Mes	Mese	Mois
+Jahr	Year	Año	Anno	Année
+Erster Tag	First day	Primer día	Primo giorno	Premier jour
+Woche beginnt am	Week starts on	La semana empieza el	La settimana inizia di	La semaine commence le
+Feiertage	Holidays	Festivos	Festività	Jours fériés
+Das Jahr bitte als Zahl schreiben, etwa 2026.	Please write the year as a number, such as 2026.	Escriba el año como número, por ejemplo 2026.	Scrivere l'anno come numero, ad esempio 2026.	Veuillez écrire l'année sous forme de nombre, par exemple 2026.
+Termin bearbeiten	Edit Appointment	Editar cita	Modifica appuntamento	Modifier le rendez-vous
+Beginn	Start	Inicio	Inizio	Début
+Letzter Tag	Last day	Último día	Ultimo giorno	Dernier jour
+Ort	Location	Lugar	Luogo	Lieu
+csv;txt;xlsx=Vorgangslisten	csv;txt;xlsx=Task lists	csv;txt;xlsx=Listas de tareas	csv;txt;xlsx=Elenchi di attività	csv;txt;xlsx=Listes de tâches
+ics=iCalendar-Dateien	ics=iCalendar files	ics=Archivos iCalendar	ics=File iCalendar	ics=Fichiers iCalendar
+Fortschritt	Complete	Progreso	Avanzamento	Avancement
+Nr.	No.	N.º	N.	N°
+Vorgang	Task	Tarea	Attività	Tâche
+Vorgänger	Predecessors	Predecesoras	Predecessori	Prédécesseurs
+Es ist kein Gantt-Diagramm gewählt.	No Gantt chart is selected.	No hay ningún diagrama de Gantt seleccionado.	Nessun diagramma di Gantt selezionato.	Aucun diagramme de Gantt n'est sélectionné.
+{} Vorgänge exportiert.	{} tasks exported.	{} tareas exportadas.	{} attività esportate.	{} tâches exportées.
+Die Datei lässt sich nicht schreiben: {}	The file cannot be written: {}	No se puede escribir el archivo: {}	Impossibile scrivere il file: {}	Impossible d'écrire le fichier : {}
+Die Datei lässt sich nicht lesen: {}	The file cannot be read: {}	No se puede leer el archivo: {}	Impossibile leggere il file: {}	Impossible de lire le fichier : {}
+Die Datei enthält keine Vorgänge (Spalten: Nr., Vorgang, Anfang, Ende, Dauer …).	The file holds no tasks (columns: No., task, start, finish, duration …).	El archivo no contiene tareas (columnas: N.º, tarea, inicio, fin, duración…).	Il file non contiene attività (colonne: N., attività, inizio, fine, durata…).	Le fichier ne contient aucune tâche (colonnes : N°, tâche, début, fin, durée…).
+Vorgänge importieren	Import Tasks	Importar tareas	Importa attività	Importer des tâches
+{} Vorgänge importiert.	{} tasks imported.	{} tareas importadas.	{} attività importate.	{} tâches importées.
+Die Vorgänge lassen sich nicht importieren: {}	The tasks cannot be imported: {}	No se pueden importar las tareas: {}	Impossibile importare le attività: {}	Impossible d'importer les tâches : {}
+Es ist kein Kalenderblatt gewählt.	No calendar sheet is selected.	No hay ninguna hoja de calendario seleccionada.	Nessun foglio di calendario selezionato.	Aucune feuille de calendrier n'est sélectionnée.
+Die Datei ist kein iCalendar-Kalender (.ics).	The file is no iCalendar calendar (.ics).	El archivo no es un calendario iCalendar (.ics).	Il file non è un calendario iCalendar (.ics).	Le fichier n'est pas un calendrier iCalendar (.ics).
+Termine importieren	Import Appointments	Importar citas	Importa appuntamenti	Importer des rendez-vous
+{} Termine übernommen, {} außerhalb des gezeigten Zeitraums übergangen.	{} appointments added, {} outside the period shown left out.	{} citas añadidas, {} fuera del periodo mostrado omitidas.	{} appuntamenti aggiunti, {} fuori dal periodo mostrato tralasciati.	{} rendez-vous ajoutés, {} hors de la période affichée ignorés.
+{} Termine übernommen.	{} appointments added.	{} citas añadidas.	{} appuntamenti aggiunti.	{} rendez-vous ajoutés.
+Die Termine lassen sich nicht importieren: {}	The appointments cannot be imported: {}	No se pueden importar las citas: {}	Impossibile importare gli appuntamenti: {}	Impossible d'importer les rendez-vous : {}

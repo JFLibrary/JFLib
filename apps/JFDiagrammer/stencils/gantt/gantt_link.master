@@ -1,0 +1,53 @@
+# Erzeugt von stencils/make_schedule.py (JD40) -- nicht von Hand ändern.
+# Verknüpfung (SH-263, JD40): ein 1D-Shape mit aufrechtem Kasten; der Weg (rechts, runter, rechts; zu knapp: ein S) ist eine Formel, kein Verlegen.
+master: Gantt link
+name.de: Verknüpfung
+name.en: Link
+name.es: Vínculo
+name.it: Collegamento
+name.fr: Lien
+prompt.de: Eine Abhängigkeit zwischen zwei Vorgängen (Ende–Anfang): vom Ende eines Balkens zum Anfang eines anderen. Der nachfolgende Vorgang beginnt frühestens am Arbeitstag nach dem Ende des vorigen.
+prompt.en: A dependency between two tasks (finish to start): from the end of one bar to the start of another. The following task starts on the working day after the previous one ends at the earliest.
+prompt.es: Una dependencia entre dos tareas (fin a inicio): del final de una barra al inicio de otra. La tarea siguiente empieza como pronto el día laborable después de que termine la anterior.
+prompt.it: Una dipendenza tra due attività (fine-inizio): dalla fine di una barra all'inizio di un'altra. L'attività successiva inizia al più presto il giorno lavorativo dopo la fine della precedente.
+prompt.fr: Une dépendance entre deux tâches (fin à début) : de la fin d'une barre au début d'une autre. La tâche suivante commence au plus tôt le jour ouvré après la fin de la précédente.
+keywords.de: Verknüpfung, Abhängigkeit, Vorgänger, Nachfolger, Pfeil, Gantt
+keywords.en: link, dependency, predecessor, successor, arrow, Gantt
+keywords.es: vínculo, dependencia, predecesora, sucesora, flecha, Gantt
+keywords.it: collegamento, dipendenza, predecessore, successore, freccia, Gantt
+keywords.fr: lien, dépendance, prédécesseur, successeur, flèche, Gantt
+style: Connector
+
+[Shape]
+BeginX = 2.5 mm
+BeginX.us = 0.1 in
+BeginY = 9.5 mm
+BeginY.us = 0.38 in
+EndX = 17.5 mm
+EndX.us = 0.7 in
+EndY = 2.5 mm
+EndY.us = 0.1 in
+Width = GUARD(EndX-BeginX)
+Height = GUARD(EndY-BeginY)
+Angle = GUARD(0 deg)
+PinX = GUARD((BeginX+EndX)/2)
+PinY = GUARD((BeginY+EndY)/2)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+QuickStyleType = 3
+HideText = TRUE
+
+[User]
+G:  Value = 2 mm
+    Value.us = 0.08 in
+S:  Value = Width<User.G*2
+JFD_GLink:  Value = 1
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = User.G; Y = 0
+LineTo  X = User.G; Y = IF(User.S,Height*0.5,Height)
+LineTo  X = IF(User.S,Width-User.G,User.G); Y = IF(User.S,Height*0.5,Height)
+LineTo  X = IF(User.S,Width-User.G,User.G); Y = Height
+LineTo  X = Width; Y = Height

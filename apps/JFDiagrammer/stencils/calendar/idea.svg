@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="192" height="192"
+     fill="none" stroke="#2E343B" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round">
+  <title>Idea: a light bulb with rays</title>
+  <path class="tint" d="M24 9C17.4 9 13 13.8 13 19.5C13 23.5 15.2 26.4 17.4 28.6C18.6 29.8 19 31 19 32.5V34H29V32.5C29 31 29.4 29.8 30.6 28.6C32.8 26.4 35 23.5 35 19.5C35 13.8 30.6 9 24 9Z" fill="#C9792B" stroke="none"/>
+  <path class="ink" d="M24 9C17.4 9 13 13.8 13 19.5C13 23.5 15.2 26.4 17.4 28.6C18.6 29.8 19 31 19 32.5V34H29V32.5C29 31 29.4 29.8 30.6 28.6C32.8 26.4 35 23.5 35 19.5C35 13.8 30.6 9 24 9Z"/>
+  <rect class="shade" x="19" y="34" width="10" height="6" rx="1" fill="#DCDFE3"/>
+  <path class="ink" d="M19 37H29M21.5 43H26.5"/>
+  <path class="body" d="M24 26V20M21 18.5L24 21L27 18.5" stroke="#F7F8FA" stroke-width="1.5"/>
+  <path class="ink" d="M24 3V5.5M8 19.5H10.5M37.5 19.5H40M12.5 8L14.3 9.8M35.5 8L33.7 9.8"/>
+</svg>

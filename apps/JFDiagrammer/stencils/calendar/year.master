@@ -1,0 +1,87 @@
+# Erzeugt von stencils/make_schedule.py (JD40) -- nicht von Hand ändern.
+# Jahr (SH-264, JD40): Titel und Rahmen; die zwölf Monate (Master „Mini month“) legt die App hinein (calendar::layout_year).
+master: Year
+name.de: Jahr
+name.en: Year
+name.es: Año
+name.it: Anno
+name.fr: Année
+prompt.de: Eine Jahresübersicht: zwölf kleine Monate; die App legt sie beim Ablegen hinein (Jahr in den Shape-Daten).
+prompt.en: A year at a glance: twelve small months; the app lays them out when it is dropped (year in the shape data).
+prompt.es: Un resumen del año: doce meses pequeños; la aplicación los coloca al soltarlo (año en los datos de forma).
+prompt.it: Una panoramica dell'anno: dodici piccoli mesi; l'app li dispone al rilascio (anno nei dati della forma).
+prompt.fr: Une vue de l'année : douze petits mois ; l'application les dispose au dépôt (année dans les données de forme).
+keywords.de: Kalender, Termin, Monat, Woche, Tag, Jahr, Datum, Planung
+keywords.en: calendar, appointment, month, week, day, year, date, planning
+keywords.es: calendario, cita, mes, semana, día, año, fecha, planificación
+keywords.it: calendario, appuntamento, mese, settimana, giorno, anno, data, pianificazione
+keywords.fr: calendrier, rendez-vous, mois, semaine, jour, année, date, planification
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 208 mm
+Width.us = 8.32 in
+Height = 157 mm
+Height.us = 6.28 in
+QuickStyleType = 3
+QuickStyleLineMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+HideText = TRUE
+
+[Property]
+Year:  Type = 2; Format = "0"
+        Label.de = "Jahr"
+        Label.en = "Year"
+        Label.es = "Año"
+        Label.it = "Anno"
+        Label.fr = "Année"
+        Prompt.de = "Das Jahr der Übersicht"
+        Prompt.en = "The year shown"
+        Prompt.es = "El año mostrado"
+        Prompt.it = "L'anno mostrato"
+        Prompt.fr = "L'année affichée"
+        Value = 2026
+
+[User]
+U:  Value = 1 mm
+    Value.us = 0.04 in
+JFD_CSheet:  Value = 6
+JFD_CWS:  Value = 1
+JFD_CWF:  Value = 1
+JFD_CWK:  Value = 5
+JFD_CMonthMaster:  Value = USE("Mini month")
+
+[Part Title]
+text.de: {fld 0}
+text.en: {fld 0}
+text.es: {fld 0}
+text.it: {fld 0}
+text.fr: {fld 0}
+style: Text Only
+
+[Shape]
+PinX = GUARD(Sheet.1!Width*0.5)
+PinY = GUARD(Sheet.1!Height-Sheet.1!User.U*12*0.5)
+Width = GUARD(Sheet.1!Width)
+Height = GUARD(Sheet.1!User.U*12)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+Angle = GUARD(0 deg)
+VerticalAlign = 1
+LeftMargin = 1 mm
+RightMargin = 1 mm
+TopMargin = 0 mm
+BottomMargin = 0 mm
+
+[Field]
+Row  Value = Sheet.1!Prop.Year&""; Type = 0; Format = "@"
+
+[Character]
+Row  Style = 1; Size = 16 pt
+
+[Paragraph]
+Row  HorzAlign = 0
+

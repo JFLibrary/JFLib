@@ -1,0 +1,19 @@
+# Erzeugt von templates/make_schedule_templates.py (JD40) -- nicht von Hand ändern.
+template: Timeline
+file: timeline
+name.de: Zeitachse
+name.en: Timeline
+name.es: Escala de tiempo
+name.it: Sequenza temporale
+name.fr: Chronologie
+description.de: Zeitachsen als Balken, Linie oder Röhre mit Meilensteinen, Intervallen, der Heute-Markierung und erweiterten Ausschnitten; was man auf einer Zeitachse ablegt, setzt sich nach seinem Datum.
+description.en: Timelines as a bar, a line or a tube with milestones, intervals, the today marker and expanded parts; what is dropped onto a timeline goes to its date.
+description.es: Escalas de tiempo como barra, línea o tubo con hitos, intervalos, la marca de hoy y partes ampliadas; lo que se coloca en una escala de tiempo va a su fecha.
+description.it: Sequenze temporali come barra, linea o tubo con milestone, intervalli, l'indicatore di oggi e parti espanse; ciò che si rilascia su una sequenza va alla sua data.
+description.fr: Chronologies en barre, en ligne ou en tube avec jalons, intervalles, le repère d'aujourd'hui et des parties agrandies ; ce qui est déposé sur une chronologie va à sa date.
+category: schedule
+order: 80
+stencils: timeline, callouts
+registers: timeline
+starters: sample
+default: sample
