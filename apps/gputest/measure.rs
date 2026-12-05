@@ -184,6 +184,9 @@ pub fn parse(n: u32) -> core::result::Result<Config, String> {
 
 const CLEAR: [f32; 4] = [0.05, 0.06, 0.09, 1.0];
 
+/// how long the window loop waits for a swapchain image (minimised, no area) before it stops with a failure
+const NO_IMAGE_US: u64 = 10_000_000;
+
 /// the result of frame f from its slot (its submission has finished)
 fn collect(scene: &Scene, slot: usize, r: &mut Rec, mode: Mode) {
     r.ts = scene.gpu_ms(slot);
@@ -254,6 +257,8 @@ pub fn run(t: &mut T, g: &Gpu, c: &Config) -> Option<Report> {
             let mut depth: Option<Texture> = None;
             let mut last = plat::time_us();
             let mut f = 0;
+            let mut no_image: Option<u64> = None; // since when acquire has given no image
+            let mut stuck = false;
             while f < total {
                 if !pump_events() {
                     out("  window closed: stopped");
@@ -261,9 +266,20 @@ pub fn run(t: &mut T, g: &Gpu, c: &Config) -> Option<Report> {
                 }
                 let tw = plat::time_us();
                 let Some(fr) = t.res(sc.acquire(), "acquire")? else {
+                    // minimised or no area: wait for the window, but not without end (a test hung 600 s)
+                    let since = *no_image.get_or_insert(tw);
+                    if tw - since >= NO_IMAGE_US {
+                        let (ww, wh) = plat::win_size(w);
+                        t.fail(&format!("acquire: no image for {} s (window {ww}x{wh}, minimised {}): stopped after {f} of \
+                                         {total} frames", NO_IMAGE_US / 1_000_000,
+                                        plat::win_state(w) & plat::WST_MINIMIZED != 0));
+                        stuck = true;
+                        break;
+                    }
                     crate::t_window::pump(10);
                     continue;
                 };
+                no_image = None;
                 let slot = f % k;
                 if let Some((id, pf)) = ids[slot] {
                     t.res(dev.wait(id, 10_000_000_000), "wait")?; // done already: acquire waited for it
@@ -307,6 +323,9 @@ pub fn run(t: &mut T, g: &Gpu, c: &Config) -> Option<Report> {
             }
             recs.truncate(f);
             drop(sc);
+            if stuck {
+                return None;
+            }
             Some(s)
         })();
         plat::win_destroy(w);
