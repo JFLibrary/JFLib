@@ -224,14 +224,17 @@ fn keys(t: &mut T) {
     t.check("ed25519 other algorithm", !ssh::verify("rsa-sha2-256", &k.blob(), b"data", &sig));
     // RSA: the same random bytes give the same key; it signs and comes back from its file
     let mut r = rand_from(b"sshcore rsa");
-    let rk = KeyPair::rsa(1024, &mut r).expect("rsa");
+    let rk = KeyPair::rsa(2048, &mut r).expect("rsa");
     let mut r2 = rand_from(b"sshcore rsa");
-    let rk2 = KeyPair::rsa(1024, &mut r2).expect("rsa");
+    let rk2 = KeyPair::rsa(2048, &mut r2).expect("rsa");
     t.eq("the same bytes, the same key", rk.blob(), rk2.blob());
-    t.eq("RSA kinds and bits", (rk.key_type(), rk.alg(), rk.bits(), ssh::blob_bits(&rk.blob())), ("ssh-rsa", "rsa-sha2-256", 1024, 1024));
+    t.eq("RSA kinds and bits", (rk.key_type(), rk.alg(), rk.bits(), ssh::blob_bits(&rk.blob())), ("ssh-rsa", "rsa-sha2-256", 2048, 2048));
     let sig = rk.sign(b"data");
     t.check("RSA signature", ssh::verify("rsa-sha2-256", &rk.blob(), b"data", &sig));
     t.check("RSA other data", !ssh::verify("rsa-sha2-256", &rk.blob(), b"datb", &sig));
+    let mut r3 = rand_from(b"sshcore rsa small");
+    let small = KeyPair::rsa(1024, &mut r3).expect("rsa");
+    t.check("RSA keys under 2048 bits are refused", !ssh::verify("rsa-sha2-256", &small.blob(), b"data", &small.sign(b"data")));
     let (back, c) = KeyPair::parse_private(&rk.private_file("r1")).expect("RSA file");
     t.eq("RSA file", (back.blob() == rk.blob(), c.as_str()), (true, "r1"));
     t.check("RSA from the file signs", ssh::verify("rsa-sha2-256", &rk.blob(), b"x", &back.sign(b"x")));
@@ -265,7 +268,10 @@ fn pump(c: &mut Core, s: &mut Core, ce: &mut Vec<Event>, se: &mut Vec<Event>) {
 }
 
 fn cfg(ciphers: &[&str]) -> Config {
-    Config { ident: String::from("SSH-2.0-JFNetworker_1"), ciphers: names(ciphers), ..Config::default() }
+    let mut c = Config::default();
+    c.ident = String::from("SSH-2.0-JFNetworker_1");
+    c.ciphers = names(ciphers);
+    c
 }
 
 /// a client and a server through the key exchange (the client takes the key)
@@ -290,6 +296,210 @@ fn logged_in(ciphers: &[&str], key: KeyPair) -> (Core, Core) {
     (c, s)
 }
 
+/// a client (config ccfg) and a server through the key exchange and a password login
+fn pair_with(ccfg: Config, scfg: Config, key: KeyPair) -> (Core, Core) {
+    let mut c = Core::client(ccfg, &seed(1));
+    let mut s = Core::server(scfg, alloc::vec![key], &seed(2));
+    let (mut ce, mut se) = (Vec::new(), Vec::new());
+    pump(&mut c, &mut s, &mut ce, &mut se);
+    c.host_key_verdict(true);
+    pump(&mut c, &mut s, &mut ce, &mut se);
+    c.auth_password("admin", "x");
+    pump(&mut c, &mut s, &mut ce, &mut se);
+    s.auth_accept();
+    pump(&mut c, &mut s, &mut ce, &mut se);
+    (c, s)
+}
+
+/// a session the server took -> (client's id, server's id)
+fn session(c: &mut Core, s: &mut Core) -> (u32, u32) {
+    let (mut ce, mut se) = (Vec::new(), Vec::new());
+    let id = c.open_session();
+    pump(c, s, &mut ce, &mut se);
+    let sid = se.iter().find_map(|e| match e {
+        Event::ChannelOpen { channel, .. } => Some(*channel),
+        _ => None,
+    });
+    if let Some(x) = sid {
+        s.accept_channel(x);
+    }
+    pump(c, s, &mut ce, &mut se);
+    (id, sid.unwrap_or(u32::MAX))
+}
+
+/// key files of ssh-keygen (encrypted with aes256-ctr and aes256-cbc; ECDSA), known_hosts,
+/// direct-tcpip, signals, channels past MAX_CHANNELS, a new key exchange after rekey_bytes, the
+/// window opened only as the embedder takes the data, ext-info's server-sig-algs
+fn phase2g(t: &mut T) {
+    use netpkt::ssh::{known_host_name, HostStatus, KeyFileError, KnownHosts};
+    // ssh-keygen -t ed25519 -N "korrekt pferd" [-Z aes256-cbc] and -t ecdsa -b 256 (test vectors)
+    const CTR: &str = "-----BEGIN OPENSSH PRIVATE KEY-----\nb3BlbnNzaC1rZXktdjEAAAAACmFlczI1Ni1jdHIAAAAGYmNyeXB0AAAAGAAAABDcGWFw4p\nQH/p2N/KtYzPj1AAAAGAAAAAEAAAAzAAAAC3NzaC1lZDI1NTE5AAAAIBTA+H9jtEvMmliU\nfozQWrzeQHdWKBNPnQPbqxPbZJbIAAAAkDOKaD06zOxW2P4cEUhQU3YbofwI/h4glctxIl\nEHx1bR1WDqUYodhAC63ZtgzLMd/FvDh+gJOD8bdqeWiPo7oLGAefDyIG4tNnyyF6aDZduc\n79SGzKC00cElv91T846TPV6q9NO8bYEdvYUcfaC8pUGSMTA6Tmh2yBG//Pwapk/EdWEL1i\nCjzr7+QyzadMXAvg==\n-----END OPENSSH PRIVATE KEY-----\n";
+    const CTR_PUB: &str = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIBTA+H9jtEvMmliUfozQWrzeQHdWKBNPnQPbqxPbZJbI vector ctr";
+    const CBC: &str = "-----BEGIN OPENSSH PRIVATE KEY-----\nb3BlbnNzaC1rZXktdjEAAAAACmFlczI1Ni1jYmMAAAAGYmNyeXB0AAAAGAAAABCAtpPfxT\nAruq9/rqAef2DIAAAAGAAAAAEAAAAzAAAAC3NzaC1lZDI1NTE5AAAAIGG0AvOM5dz7H0qx\nmRq8sS1gIu9MnTr1SVD/XUrotiOlAAAAkBarFopvGAITBVMr+QyVJeWcYTLUDU70/n+tic\ntxR9WZS+uOKBcPppyNFJSVNDxcuIs/Bm+wEprqA78uZyNS9DHmPMBSh7hOb/8BzKHtTrdC\n9gCqZle0DRY7Ghe9/crhlLxpBhsoVOYJ70YF0ubIWmxmPZnznLvjfg3gDdjLx1kLZ48qkJ\nEdRV6QJdn5JwDpiQ==\n-----END OPENSSH PRIVATE KEY-----\n";
+    const CBC_PUB: &str = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIGG0AvOM5dz7H0qxmRq8sS1gIu9MnTr1SVD/XUrotiOl vector cbc";
+    const P256: &str = "-----BEGIN OPENSSH PRIVATE KEY-----\nb3BlbnNzaC1rZXktdjEAAAAABG5vbmUAAAAEbm9uZQAAAAAAAAABAAAAaAAAABNlY2RzYS\n1zaGEyLW5pc3RwMjU2AAAACG5pc3RwMjU2AAAAQQRpJr7bSniAqEgWCCLLYlhByY+Th7RW\nKUzY3cydv6ND5SdOiv1J7kQGRuuCASyijGB/Z4zLrtIilQuZ5DN29BD0AAAAqJdodzqXaH\nc6AAAAE2VjZHNhLXNoYTItbmlzdHAyNTYAAAAIbmlzdHAyNTYAAABBBGkmvttKeICoSBYI\nIstiWEHJj5OHtFYpTNjdzJ2/o0PlJ06K/UnuRAZG64IBLKKMYH9njMuu0iKVC5nkM3b0EP\nQAAAAgXQxK4vVo0Qoov5KY5uzcuITnnozZiC6JVShLnlvG6qYAAAALdmVjdG9yIHAyNTYB\nAgMEBQ==\n-----END OPENSSH PRIVATE KEY-----\n";
+    const P256_PUB: &str = "ecdsa-sha2-nistp256 AAAAE2VjZHNhLXNoYTItbmlzdHAyNTYAAAAIbmlzdHAyNTYAAABBBGkmvttKeICoSBYIIstiWEHJj5OHtFYpTNjdzJ2/o0PlJ06K/UnuRAZG64IBLKKMYH9njMuu0iKVC5nkM3b0EPQ= vector p256";
+    for (name, file, line) in [("aes256-ctr", CTR, CTR_PUB), ("aes256-cbc", CBC, CBC_PUB)] {
+        let k = KeyPair::parse_private_with(file, Some(b"korrekt pferd"));
+        let want = ssh::parse_public(line).map(|p| p.blob).unwrap_or_default();
+        t.check(&format!("ssh-keygen's key file, bcrypt and {}", name), k.as_ref().is_ok_and(|(k, c)| k.blob() == want && c.starts_with("vector")));
+        t.eq(&format!("{}: a wrong passphrase", name), KeyPair::parse_private_with(file, Some(b"falsch")).err(), Some(KeyFileError::Passphrase));
+        t.check(&format!("{}: not without a passphrase", name), KeyPair::parse_private(file).is_none());
+    }
+    let p = KeyPair::parse_private(P256);
+    let want = ssh::parse_public(P256_PUB).map(|p| p.blob).unwrap_or_default();
+    t.check("ssh-keygen's ECDSA P-256 key file", p.as_ref().is_some_and(|(k, _)| k.blob() == want && k.key_type() == "ecdsa-sha2-nistp256"));
+    t.check("ECDSA: its signature verifies, another's does not", p.as_ref().is_some_and(|(k, _)| ssh::verify("ecdsa-sha2-nistp256", &want, b"msg", &k.sign(b"msg")) && !ssh::verify("ecdsa-sha2-nistp256", &want, b"msh", &k.sign(b"msg"))));
+    let e384 = KeyPair::ecdsa(crypto::ecdsa::Curve::P384, &[0x33; 48]).expect("p384");
+    let file = e384.private_file_encrypted("x", b"pw", &[1u8; 16], 2, 7).unwrap_or_default();
+    t.check("ECDSA P-384: written encrypted, read back", KeyPair::parse_private_with(&file, Some(b"pw")).is_ok_and(|(k, _)| k.blob() == e384.blob()));
+    t.check("no key file with more bcrypt rounds than it reads back", e384.private_file_encrypted("x", b"pw", &[1u8; 16], ssh::MAX_BCRYPT_ROUNDS + 1, 7).is_none());
+    // a key file's count of keys and its padding: a file cut before the count, 0 keys, 2 keys,
+    // the padding damaged
+    let armor = |b: &[u8]| format!("-----BEGIN OPENSSH PRIVATE KEY-----\n{}\n-----END OPENSSH PRIVATE KEY-----\n", crypto::b64::encode(b));
+    let unarmor = |f: &str| crypto::b64::decode(&f.lines().filter(|l| !l.starts_with("-----")).map(str::trim).collect::<String>()).unwrap_or_default();
+    // (a comment that leaves padding: whole blocks of 8)
+    let ed = KeyPair::ed25519(&[4u8; 32]);
+    let file = (0..8).map(|n| ed.private_file(&"t".repeat(n))).find(|f| unarmor(f).last().is_some_and(|&v| (1..8).contains(&v))).unwrap_or_default();
+    let b = unarmor(&file);
+    t.check("key file: read as written", KeyPair::parse_private(&armor(&b)).is_some());
+    t.eq("key file: cut before the count of keys", KeyPair::parse_private_with(&armor(&b[..35]), None).err(), Some(KeyFileError::Malformed));
+    let with = |at: usize, v: u8| {
+        let mut x = b.clone();
+        if let Some(p) = x.get_mut(at) {
+            *p = v;
+        }
+        KeyPair::parse_private_with(&armor(&x), None).err()
+    };
+    t.eq("key file: 0 keys", with(38, 0), Some(KeyFileError::Malformed));
+    t.eq("key file: 2 keys", with(38, 2), Some(KeyFileError::Unsupported(String::from("more than one key"))));
+    let last = b.len() - 1;
+    t.eq("key file: its padding damaged", with(last, b[last].wrapping_add(1)), Some(KeyFileError::Malformed));
+    let mut r = rand_from(b"sshcore rsa");
+    let rk = KeyPair::rsa(2048, &mut r).expect("rsa");
+    let sig = rk.sign_with("rsa-sha2-512", b"x");
+    t.check("rsa-sha2-512: signs and verifies, not as rsa-sha2-256", ssh::verify("rsa-sha2-512", &rk.blob(), b"x", &sig) && !ssh::verify("rsa-sha2-256", &rk.blob(), b"x", &sig));
+    t.eq("RSA: the algorithms it signs with", rk.algs().to_vec(), alloc::vec!["rsa-sha2-512", "rsa-sha2-256"]);
+    // every MAC with AES-CTR: the plain HMACs and encrypt-then-MAC, 600 kB each way
+    for mac in ["hmac-sha2-256-etm@openssh.com", "hmac-sha2-512-etm@openssh.com", "hmac-sha2-256", "hmac-sha2-512"] {
+        let mut a = cfg(&["aes256-ctr"]);
+        a.macs = names(&[mac]);
+        let (mut c, mut s) = pair_with(a.clone(), a, host_ed());
+        let (id, sid) = session(&mut c, &mut s);
+        let (mut ce, mut se) = (Vec::new(), Vec::new());
+        c.send(id, &alloc::vec![3u8; 600_000]);
+        s.send(sid, &alloc::vec![4u8; 600_000]);
+        pump(&mut c, &mut s, &mut ce, &mut se);
+        let n = |v: &[Event]| v.iter().map(|e| if let Event::Data { data, .. } = e { data.len() } else { 0 }).sum::<usize>();
+        t.check(&format!("aes256-ctr with {}: agreed, 600 kB each way", mac), c.algos().mac_cs == mac && s.algos().mac_sc == mac && n(&se) == 600_000 && n(&ce) == 600_000);
+    }
+    // known_hosts: patterns, a negation, another port, a hashed line, a revoked key, bad lines
+    let (a, b) = (host_ed().blob(), user_ed().blob());
+    let line = |blob: &[u8]| format!("ssh-ed25519 {}", crypto::b64::encode(blob));
+    let hashed = KnownHosts::line("10.0.0.5", 22, &a, Some(&[1u8; 20]));
+    let text = format!("# a comment\n\nnot a line\n*.example.org,!evil.example.org {}\n[git.internal]:2222 {}\n{}\n@revoked * {} {}\nhost?.lan {}\n",
+        line(&a), line(&b), hashed, e384.key_type(), crypto::b64::encode(&e384.blob()), line(&a));
+    let kh = KnownHosts::parse(&text);
+    t.eq("known_hosts: the lines read (bad ones skipped)", kh.len(), 5);
+    t.eq("known_hosts: a pattern", kh.check("www.example.org", 22, &a), HostStatus::Known);
+    t.eq("known_hosts: a negated pattern", kh.check("evil.example.org", 22, &a), HostStatus::Unknown);
+    t.eq("known_hosts: another key of the type: changed", kh.check("WWW.Example.org", 22, &b), HostStatus::Changed);
+    t.eq("known_hosts: [host]:port", kh.check("git.internal", 2222, &b), HostStatus::Known);
+    t.eq("known_hosts: not on port 22", kh.check("git.internal", 22, &b), HostStatus::Unknown);
+    t.eq("known_hosts: a host a pattern names with another key of the type", kh.check("git.example.org", 22, &b), HostStatus::Changed);
+    t.eq("known_hosts: a hashed line (|1|salt|hash)", kh.check("10.0.0.5", 22, &a), HostStatus::Known);
+    t.eq("known_hosts: @revoked", kh.check("anything", 22, &e384.blob()), HostStatus::Revoked);
+    t.check("known_hosts: ? is one character", kh.check("host1.lan", 22, &a) == HostStatus::Known && kh.check("host12.lan", 22, &a) == HostStatus::Unknown);
+    t.check("known_hosts: names", known_host_name("Host.Example", 22) == "host.example" && known_host_name("::1", 2222) == "[::1]:2222");
+    // the core: ext-info, direct-tcpip, a signal, channels past MAX_CHANNELS
+    let (mut c, mut s) = logged_in(&["chacha20-poly1305@openssh.com"], host_ed());
+    t.eq("ext-info: the server's signature algorithms", c.server_sig_algs().join(","), String::from("ssh-ed25519,ecdsa-sha2-nistp256,ecdsa-sha2-nistp384,rsa-sha2-512,rsa-sha2-256"));
+    let (mut ce, mut se) = (Vec::new(), Vec::new());
+    let id = c.open_direct_tcpip("db.internal", 5432, "127.0.0.1", 40000);
+    pump(&mut c, &mut s, &mut ce, &mut se);
+    let sid = se.iter().find_map(|e| match e {
+        Event::ChannelOpen { channel, kind } if kind == "direct-tcpip" => Some(*channel),
+        _ => None,
+    });
+    t.check("direct-tcpip: the server learns the target", sid.is_some_and(|x| s.channel_target(x) == Some(("db.internal", 5432, "127.0.0.1", 40000))));
+    if let Some(x) = sid {
+        s.accept_channel(x);
+    }
+    pump(&mut c, &mut s, &mut ce, &mut se);
+    t.check("direct-tcpip: opened", ce.iter().any(|e| matches!(e, Event::ChannelOpened { channel } if *channel == id)));
+    c.request(id, &Request::Signal(String::from("INT")), false);
+    pump(&mut c, &mut s, &mut ce, &mut se);
+    t.check("a signal request", se.iter().any(|e| matches!(e, Event::ChannelRequest { request: Request::Signal(sig), .. } if sig == "INT")));
+    se.clear();
+    c.request(id, &Request::Signal(String::new()), false);
+    pump(&mut c, &mut s, &mut ce, &mut se);
+    t.check("a signal without its name: no event", !se.iter().any(|e| matches!(e, Event::ChannelRequest { request: Request::Signal(_), .. })));
+    for _ in 0..70 {
+        c.open_session();
+    }
+    ce.clear();
+    pump(&mut c, &mut s, &mut ce, &mut se);
+    let refused = ce.iter().filter(|e| matches!(e, Event::ChannelRefused { reason: 4, .. })).count();
+    t.eq("past 64 channels at once: the rest refused (resource shortage)", refused, 7);
+    // the limit is for the peer's channels: one the server opens now reaches the client, which
+    // has 64 of its own
+    ce.clear();
+    s.open_session();
+    pump(&mut c, &mut s, &mut ce, &mut se);
+    t.check("64 channels of its own: the peer's next one still comes", ce.iter().any(|e| matches!(e, Event::ChannelOpen { .. })));
+    // EXT_INFO before the keys (anyone on the path could send it): not taken
+    let mut early = Core::client(Config::default(), &seed(5));
+    let mut plain = Cipher::None;
+    let payload = W::msg(ssh::MSG_EXT_INFO).u32(1).str("server-sig-algs").str("ssh-rsa").0;
+    let pad = alloc::vec![0u8; plain.padding(payload.len())];
+    early.push(b"SSH-2.0-OpenSSH_10.2\r\n");
+    early.push(&plain.seal(0, &payload, &pad));
+    t.check("ext-info before the keys: not taken", early.server_sig_algs().is_empty());
+    // a new key exchange after rekey_bytes (64 KiB here)
+    let mut small = cfg(&["aes256-gcm@openssh.com"]);
+    small.rekey_bytes = 64 * 1024;
+    let (mut c, mut s) = pair_with(small, cfg(&["aes256-gcm@openssh.com"]), host_ed());
+    let (id, _) = session(&mut c, &mut s);
+    let (mut ce, mut se) = (Vec::new(), Vec::new());
+    for _ in 0..20 {
+        c.send(id, &[7u8; 16 * 1024]);
+        pump(&mut c, &mut s, &mut ce, &mut se);
+    }
+    let rekeyed = |v: &[Event]| v.iter().filter(|e| matches!(e, Event::Rekeyed)).count();
+    t.check(&format!("320 KiB with rekey_bytes 64 KiB: new keys ({} / {})", rekeyed(&ce), rekeyed(&se)), rekeyed(&ce) >= 3 && rekeyed(&se) >= 3);
+    let got: usize = se.iter().map(|e| if let Event::Data { data, .. } = e { data.len() } else { 0 }).sum();
+    t.eq("... and every byte arrived through them", got, 320 * 1024);
+    // rekey_bytes 0: no new keys by bytes (not one after every packet)
+    let mut off = cfg(&["aes256-gcm@openssh.com"]);
+    off.rekey_bytes = 0;
+    let (mut c, mut s) = pair_with(off.clone(), off, host_ed());
+    let (id, _) = session(&mut c, &mut s);
+    let (mut ce, mut se) = (Vec::new(), Vec::new());
+    for _ in 0..8 {
+        c.send(id, &[7u8; 16 * 1024]);
+        pump(&mut c, &mut s, &mut ce, &mut se);
+    }
+    t.eq("rekey_bytes 0: no new keys by bytes", (rekeyed(&ce), rekeyed(&se)), (0, 0));
+    // auto_window false: the window opens only as the embedder takes the data
+    let mut manual = cfg(&["chacha20-poly1305@openssh.com"]);
+    manual.auto_window = false;
+    let (mut c, mut s) = pair_with(manual, cfg(&["chacha20-poly1305@openssh.com"]), host_ed());
+    let (id, sid) = session(&mut c, &mut s);
+    let (mut ce, mut se) = (Vec::new(), Vec::new());
+    s.send(sid, &alloc::vec![1u8; 3 << 20]);
+    pump(&mut c, &mut s, &mut ce, &mut se);
+    let took = |v: &mut Vec<Event>| -> usize {
+        let n = v.iter().map(|e| if let Event::Data { data, .. } = e { data.len() } else { 0 }).sum();
+        v.clear();
+        n
+    };
+    let first = took(&mut ce);
+    t.check(&format!("auto_window off: no more than the window until it is taken ({} bytes, {} waiting)", first, s.channel_pending(sid)), first == 2 << 20 && s.channel_pending(sid) == 1 << 20);
+    c.consumed(id, first);
+    pump(&mut c, &mut s, &mut ce, &mut se);
+    t.eq("... the rest once the embedder took the data", took(&mut ce), 1 << 20);
+}
+
 fn memory(t: &mut T) {
     // the exchange, event by event, with the key's blob and the verdict
     let (mut c, mut s) = (Core::client(cfg(&["chacha20-poly1305@openssh.com"]), &seed(1)), Core::server(cfg(&["chacha20-poly1305@openssh.com"]), alloc::vec![host_ed()], &seed(2)));
@@ -297,7 +507,7 @@ fn memory(t: &mut T) {
     pump(&mut c, &mut s, &mut ce, &mut se);
     t.eq("the client's first events", ce.len(), 3);
     t.check("it hears the server's line", matches!(&ce[0], Event::PeerIdent(l) if l == "SSH-2.0-JFNetworker_1"));
-    t.check("the algorithms", matches!(&ce[1], Event::Algos(a) if a.enc_cs == "chacha20-poly1305@openssh.com" && a.kex == "curve25519-sha256" && a.host_key == "ssh-ed25519"));
+    t.check("the algorithms", matches!(&ce[1], Event::Algos(a) if a.enc_cs == "chacha20-poly1305@openssh.com" && a.kex == "mlkem768x25519-sha256" && a.host_key == "ssh-ed25519"));
     t.check("the host key waits", matches!(&ce[2], Event::HostKey { alg, blob } if alg == "ssh-ed25519" && *blob == host_ed().blob()));
     t.check("not encrypted yet", !c.encrypted());
     ce.clear();
@@ -326,9 +536,11 @@ fn memory(t: &mut T) {
 
     // every cipher, both kinds of host key, bytes one by one
     let mut r = rand_from(b"sshcore rsa");
-    let rk = KeyPair::rsa(1024, &mut r).expect("rsa");
-    for cipher in ["chacha20-poly1305@openssh.com", "aes128-ctr", "aes256-ctr"] {
-        for key in [host_ed(), rk.clone()] {
+    let rk = KeyPair::rsa(2048, &mut r).expect("rsa");
+    let e256 = KeyPair::ecdsa(crypto::ecdsa::Curve::P256, &[0x11; 32]).expect("p256");
+    let e384 = KeyPair::ecdsa(crypto::ecdsa::Curve::P384, &[0x22; 48]).expect("p384");
+    for cipher in ["chacha20-poly1305@openssh.com", "aes256-gcm@openssh.com", "aes128-gcm@openssh.com", "aes128-ctr", "aes256-ctr"] {
+        for key in [host_ed(), rk.clone(), e256.clone(), e384.clone()] {
             let name = format!("{} {}", cipher, key.key_type());
             let (mut c, mut s) = (Core::client(cfg(&[cipher]), &seed(3)), Core::server(cfg(&[cipher]), alloc::vec![key.clone()], &seed(4)));
             let (mut ce, mut se) = (Vec::new(), Vec::new());
@@ -352,8 +564,9 @@ fn memory(t: &mut T) {
                 se.extend(s.take_events());
             }
             t.check(&format!("{}: encrypted", name), c.encrypted() && s.encrypted());
-            t.check(&format!("{}: agreed", name), c.algos().enc_cs == cipher && s.algos().enc_sc == cipher && c.algos().host_key == key.alg());
-            t.check(&format!("{}: authenticates or no MAC", name), (cipher.starts_with("chacha") && c.algos().mac_cs.is_empty()) || (!cipher.starts_with("chacha") && c.algos().mac_cs == "hmac-sha2-256"));
+            t.check(&format!("{}: agreed", name), c.algos().enc_cs == cipher && s.algos().enc_sc == cipher && c.algos().host_key == key.algs()[0]);
+            let aead = cipher.starts_with("chacha") || cipher.contains("-gcm@");
+            t.check(&format!("{}: authenticates or no MAC (encrypt-then-MAC preferred)", name), (aead && c.algos().mac_cs.is_empty()) || (!aead && c.algos().mac_cs == "hmac-sha2-256-etm@openssh.com"));
             c.auth_none("admin");
             pump(&mut c, &mut s, &mut ce, &mut se);
             t.check(&format!("{}: a login reached the server", name), se.iter().any(|e| matches!(e, Event::AuthRequest { user, method: AuthMethod::None } if user == "admin")));
@@ -423,7 +636,7 @@ fn memory(t: &mut T) {
     se.clear();
     c.send(id, b"show version\n");
     s.send(0, b"R1#");
-    s.send_ext(0, 1, b"warn");
+    t.eq("send_ext: what went", s.send_ext(0, 1, b"warn"), 4);
     pump(&mut c, &mut s, &mut ce, &mut se);
     t.eq("data to the server", se.pop(), Some(Event::Data { channel: 0, ext: None, data: Vec::from(&b"show version\n"[..]) }));
     t.eq("data to the client", ce.first().cloned(), Some(Event::Data { channel: id, ext: None, data: Vec::from(&b"R1#"[..]) }));
@@ -604,7 +817,7 @@ fn dissector(t: &mut T) {
     let l = ls.iter().find(|l| l.proto == decode::Proto::Ssh).expect("SSH layer");
     t.eq("message name", field(l, "Message Code"), Some("SSH_MSG_KEXINIT (20)"));
     t.eq("its ciphers", field(l, "Ciphers client to server"), Some("chacha20-poly1305@openssh.com"));
-    t.eq("its key exchange", field(l, "KEX Algorithms"), Some("curve25519-sha256,curve25519-sha256@libssh.org,kex-strict-c-v00@openssh.com"));
+    t.eq("its key exchange", field(l, "KEX Algorithms"), Some("mlkem768x25519-sha256,curve25519-sha256,curve25519-sha256@libssh.org,kex-strict-c-v00@openssh.com,ext-info-c"));
     t.check("packet fields", field(l, "Packet Length").is_some() && field(l, "Padding Length").is_some() && field(l, "Padding").is_some());
     t.eq("KEXINIT summary", decode::info(&f).1, String::from("SSH_MSG_KEXINIT"));
     t.check("no problems", l.problems.is_empty());
@@ -624,12 +837,15 @@ fn dissector(t: &mut T) {
 
 /// runs a core over a socket until it is dead or the socket ends
 #[cfg(not(target_os = "android"))]
-fn drive(s: &TcpStream, core: &mut Core, on: &mut dyn FnMut(&mut Core, Event)) -> bool {
+/// the core on a socket until it ends; `on` gets each event and None once a round (what waits
+/// for the window may go then) -> whether the core ended (not the socket)
+fn drive(s: &TcpStream, core: &mut Core, on: &mut dyn FnMut(&mut Core, Option<Event>)) -> bool {
     let mut buf = alloc::vec![0u8; 65536];
     loop {
         for e in core.take_events() {
-            on(core, e);
+            on(core, Some(e));
         }
+        on(core, None);
         let out = core.take_out();
         if !out.is_empty() && s.write_all(&out).is_err() {
             return false;
@@ -647,11 +863,35 @@ fn drive(s: &TcpStream, core: &mut Core, on: &mut dyn FnMut(&mut Core, Event)) -
 /// the commands of the test server over the core (sshd.rs's); `logins` the keys it takes
 #[cfg(not(target_os = "android"))]
 pub fn serve_core(s: TcpStream, logins: &crate::sshd::Logins, ciphers: &[&str]) {
-    let mut core = Core::server(cfg(ciphers), alloc::vec![crate::sshd::host_key_pair()], &crypto::sha256(b"sshcore server"));
+    serve_core_keys(s, logins, ciphers, alloc::vec![crate::sshd::host_key_pair()]);
+}
+
+/// the host keys of every type the core takes (the RSA one made once, it takes a while)
+#[cfg(not(target_os = "android"))]
+pub fn all_host_keys() -> Vec<KeyPair> {
+    let mut r = rand_from(b"sshcore serve rsa host key");
+    let mut v = alloc::vec![crate::sshd::host_key_pair()];
+    v.extend(KeyPair::ecdsa(crypto::ecdsa::Curve::P256, &crypto::sha256(b"sshcore p256 host key")));
+    v.extend(KeyPair::ecdsa(crypto::ecdsa::Curve::P384, &crypto::sha384(b"sshcore p384 host key")));
+    v.extend(KeyPair::rsa(2048, &mut r));
+    v
+}
+
+#[cfg(not(target_os = "android"))]
+pub fn serve_core_keys(s: TcpStream, logins: &crate::sshd::Logins, ciphers: &[&str], keys: Vec<KeyPair>) {
+    let mut core = Core::server(cfg(ciphers), keys, &crypto::sha256(b"sshcore server"));
     let mut stdin: Vec<u8> = Vec::new();
     let mut cmd = String::new();
     let mut shell = false;
-    let mut on = |c: &mut Core, e: Event| match e {
+    // a finished command's stderr and end, as the window takes them
+    let mut tail: Option<(u32, crate::sshd::Tail)> = None;
+    let mut on = |c: &mut Core, e: Option<Event>| match e {
+        None => {
+            if tail.as_mut().is_some_and(|(id, t)| crate::sshd::send_tail(c, *id, t)) {
+                tail = None;
+            }
+        }
+        Some(e) => match e {
         Event::AuthRequest { user, method } => match method {
             AuthMethod::Password(p) if user == crate::sshd::USER && p == crate::sshd::PASSWORD => c.auth_accept(),
             AuthMethod::PublicKey { alg, blob, signed, valid } if user == crate::sshd::USER && logins.keys.contains(&blob) => {
@@ -700,14 +940,10 @@ pub fn serve_core(s: TcpStream, logins: &crate::sshd::Logins, ciphers: &[&str]) 
         Event::Eof { channel } => {
             let (out, err, code) = crate::sshd::run_command(&cmd, &stdin);
             c.send(channel, &out);
-            for part in err.chunks(1024) {
-                c.send_ext(channel, 1, part);
-            }
-            c.request(channel, &Request::ExitStatus(code), false);
-            c.eof(channel);
-            c.close(channel);
+            tail = Some((channel, crate::sshd::Tail { err, code }));
         }
         _ => {}
+        },
     };
     drive(&s, &mut core, &mut on);
 }
@@ -726,20 +962,20 @@ fn tcp(t: &mut T) {
     let mut core = Core::client(cfg(&["chacha20-poly1305@openssh.com"]), &seed(5));
     let (mut out, mut status, mut hk, mut chan) = (Vec::new(), None, None, 0u32);
     let u = user_ed();
-    let mut on = |c: &mut Core, e: Event| match e {
-        Event::HostKey { blob, .. } => {
+    let mut on = |c: &mut Core, e: Option<Event>| match e {
+        Some(Event::HostKey { blob, .. }) => {
             hk = Some(ssh::fingerprint(&blob));
             c.host_key_verdict(true);
         }
-        Event::AuthReady => c.auth_key(crate::sshd::USER, &u),
-        Event::AuthSuccess => chan = c.open_session(),
-        Event::ChannelOpened { channel } => {
+        Some(Event::AuthReady) => c.auth_key(crate::sshd::USER, &u),
+        Some(Event::AuthSuccess) => chan = c.open_session(),
+        Some(Event::ChannelOpened { channel }) => {
             c.request(channel, &Request::Exec(String::from("echo hallo netio")), true);
             c.eof(channel);
         }
-        Event::Data { data, .. } => out.extend_from_slice(&data),
-        Event::ChannelRequest { request: Request::ExitStatus(n), .. } => status = Some(n),
-        Event::Closed { .. } => c.disconnect(ssh::DISC_BY_APPLICATION, "fertig"),
+        Some(Event::Data { data, .. }) => out.extend_from_slice(&data),
+        Some(Event::ChannelRequest { request: Request::ExitStatus(n), .. }) => status = Some(n),
+        Some(Event::Closed { .. }) => c.disconnect(ssh::DISC_BY_APPLICATION, "fertig"),
         _ => {}
     };
     let ended = drive(&s, &mut core, &mut on);
@@ -748,6 +984,35 @@ fn tcp(t: &mut T) {
     t.eq("its command ran", out, Vec::from(&b"hallo netio\n"[..]));
     t.eq("with its exit status", status, Some(0));
     let _ = chan;
+
+    // direct-tcpip to a port past 65535 at netio's test server: refused, not cut down to a port
+    // that listens (P + 65536 would be P)
+    let listening = TcpListener::bind(&SocketAddr::new(IpAddr::LOCALHOST_V4, 0)).ok();
+    let lp = listening.as_ref().and_then(|l| l.local_addr().ok()).map_or(0, |a| a.port);
+    let port = crate::sshd::spawn(1, logins.clone());
+    match TcpStream::connect(&SocketAddr::new(IpAddr::LOCALHOST_V4, port), 3000) {
+        Ok(s) => {
+            s.set_read_timeout(Some(10_000));
+            let mut core = Core::client(cfg(&["chacha20-poly1305@openssh.com"]), &seed(6));
+            let mut opened = None;
+            let mut on = |c: &mut Core, e: Option<Event>| match e {
+                Some(Event::HostKey { .. }) => c.host_key_verdict(true),
+                Some(Event::AuthReady) => c.auth_key(crate::sshd::USER, &u),
+                Some(Event::AuthSuccess) => {
+                    c.open_direct_tcpip("127.0.0.1", lp as u32 + 65536, "127.0.0.1", 0);
+                }
+                Some(Event::ChannelOpened { .. }) | Some(Event::ChannelRefused { .. }) => {
+                    opened = Some(matches!(e, Some(Event::ChannelOpened { .. })));
+                    c.disconnect(ssh::DISC_BY_APPLICATION, "fertig");
+                }
+                _ => {}
+            };
+            drive(&s, &mut core, &mut on);
+            t.eq(&format!("direct-tcpip to port {} (past 65535): refused", lp as u32 + 65536), opened, Some(false));
+        }
+        Err(_) => t.check("netio's test server for the port", false),
+    }
+    drop(listening);
 
     // netio's client against the core as a server
     let Ok(l) = TcpListener::bind(&SocketAddr::new(IpAddr::LOCALHOST_V4, 0)) else {
@@ -771,6 +1036,12 @@ fn tcp(t: &mut T) {
             match c.exec("fail", b"", 1 << 16) {
                 Ok(x) => t.eq("exit code and stderr", (x.status, x.stderr), (Some(3), Vec::from(&b"boom\n"[..]))),
                 Err(e) => t.check(&format!("exec: {}", e), false),
+            }
+            // stderr after more stdout than the window takes: kept until it goes, the status after it
+            match c.exec("both 3000000", b"", 4 << 20) {
+                Ok(x) => t.check(&format!("the core server: 3 MB on stdout and on stderr, all of both ({}, {}, {:?})", x.stdout.len(), x.stderr.len(), x.status),
+                                 x.stdout.len() == 3_000_000 && x.stderr.len() == 3_000_000 && x.status == Some(0)),
+                Err(e) => t.check(&format!("exec both: {}", e), false),
             }
             c.close();
         }
@@ -799,6 +1070,7 @@ pub fn run(t: &mut T) {
     keys(t);
     memory(t);
     dissector(t);
+    phase2g(t);
     #[cfg(not(target_os = "android"))]
     tcp(t);
     #[cfg(target_os = "android")]
@@ -818,8 +1090,11 @@ pub fn serve(port: u16) -> i32 {
             }
         }
     }
+    let hosts = all_host_keys();
     if let Some(f) = plat::arg_value("--hostkey-out") {
-        plat::write_file(&f, format!("{}\n", crate::sshd::host_key_pair().public_line("coretest-host")).as_bytes());
+        // the Ed25519 key first (ssh_interop reads the first line), then the others
+        let lines: Vec<String> = hosts.iter().map(|k| k.public_line("coretest-host")).collect();
+        plat::write_file(&f, format!("{}\n", lines.join("\n")).as_bytes());
     }
     let logins = Arc::new(crate::sshd::Logins { keys });
     let Ok(l) = TcpListener::bind(&SocketAddr::new(IpAddr::LOCALHOST_V4, port)) else { return 1 };
@@ -827,9 +1102,10 @@ pub fn serve(port: u16) -> i32 {
     loop {
         let Ok(Some((s, _))) = l.accept_timeout(60_000) else { return 0 };
         let lg = logins.clone();
+        let hk = hosts.clone();
         let _ = plat::thread_spawn(256 * 1024, Box::new(move || {
             s.set_read_timeout(Some(30_000));
-            serve_core(s, &lg, &["chacha20-poly1305@openssh.com", "aes128-ctr", "aes256-ctr"]);
+            serve_core_keys(s, &lg, &["chacha20-poly1305@openssh.com", "aes256-gcm@openssh.com", "aes128-gcm@openssh.com", "aes128-ctr", "aes256-ctr"], hk);
         }));
     }
 }

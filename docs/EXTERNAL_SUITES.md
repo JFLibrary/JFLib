@@ -1,4 +1,4 @@
-# External test suites -- Wycheproof, ACVP, x509-limbo, tlsfuzzer, TLS-Anvil, Pebble, Brotli's test data, http-state, DNS against dig and Unbound, DNSSEC and DANE against delv and OpenSSL, mDNS against Avahi, WebSocket against Node's ws, Python's websockets and the Autobahn|Testsuite, SerenityOS's images
+# External test suites -- Wycheproof, ACVP, x509-limbo, tlsfuzzer, TLS-Anvil, Pebble, Brotli's test data, http-state, DNS against dig and Unbound, DNSSEC and DANE against delv and OpenSSL, mDNS against Avahi, SSH against OpenSSH and ssh-audit, WebSocket against Node's ws, Python's websockets and the Autobahn|Testsuite, SerenityOS's images
 
 Four adversarial suites that found bugs in OpenSSL, Go, Java, BouncyCastle, GnuTLS, NSS and
 others, and NIST's conformance vectors (ACVP, which FIPS validations are tested with), run
@@ -23,6 +23,7 @@ python tools/cookie_check.py          # abarth/http-state @ 155e45c6168e: 222 co
 python tools/dns_check.py             # netio::dns against dig: systemd-resolved, public DoT/DoH, a local Unbound
 python tools/dnssec_check.py          # DNSSEC against delv (zones of the internet; zones signed by BIND and ldns, also against Unbound), DANE against openssl s_client
 python tools/mdns_check.py            # netio::mdns against Avahi (getent through nss-mdns; avahi-browse, avahi-publish)
+python tools/ssh_check.py             # netio::ssh's client against OpenSSH's sshd, OpenSSH's ssh against netpkt::ssh's core, ssh-audit 3.9 (PyPI, 0.3 MB)
 python tools/ws_check.py --autobahn   # netio::ws (permessage-deflate on) against Node's ws, Python's websockets, the Autobahn|Testsuite 25.10.1 (Docker, 390 MB)
 python tools/jp2_check.py             # SerenityOS @ 835d22663feb: its JPEG 2000 test images (49 files, 1.4 MB): lib/img_jp2
 python tools/jbig2_check.py           # SerenityOS @ 835d22663feb: its JBIG2 test files (111 + 5 images, 2.4 MB): lib/img_jbig2
@@ -49,6 +50,7 @@ tlsfuzzer and TLS-Anvil talk to `coretest` over TCP (sections below).
 | DNS against dig and Unbound (2026-11-29) | 70 | 70 | 0 | 0 | 7 s |
 | DNSSEC and DANE against delv and OpenSSL (2026-11-29) | 42 of the internet, 864 of 108 signed zones | 867 | 0 | 39 known | 3 min |
 | mDNS against Avahi (2026-12-03) | 16 | 16 | 0 | 0 | 40 s |
+| SSH against OpenSSH 10.2 and ssh-audit (2026-12-03) | 181 | 181 | 0 | 0 | 5 min |
 | WebSocket against Node's ws and Python's websockets (2026-12-03) | 34 pairs of settings, 68 checks | 68 | 0 | 0 | 3 s |
 | Autobahn\|Testsuite (2026-12-03): netio's server, netio's client | 517 + 517 | 510 + 510 (4 + 4 non-strict, 3 + 3 informational) | 0 | 0 | 13 + 8 min |
 
@@ -683,6 +685,42 @@ coretest's `mdns` group checks that on the simulated link (the service withdrawn
 question and its delayed answer); on the real link it checks that a Browser that found the
 service sees it go after the goodbye (Lost), which shows the goodbye taken, not a waiting answer
 held back.
+
+## SSH against OpenSSH and ssh-audit
+
+`python tools/ssh_check.py` tests both sides of SSH against OpenSSH (here 10.2p1) without
+installing anything or changing a setting: `sshd` runs as the user on a free port of 127.0.0.1
+with its own configuration and host keys in a temporary folder.
+
+| Part | Cases |
+| --- | --- |
+| client | netio::ssh's client (`coretest --ssh-client`) against `sshd`: each key exchange (mlkem768x25519-sha256, curve25519-sha256 and its @libssh.org name) with each cipher (chacha20-poly1305, aes256-gcm, aes128-gcm, aes256-ctr, aes128-ctr) and host key algorithm (ssh-ed25519, ecdsa-sha2-nistp256 / 384, rsa-sha2-512 / 256), 75 runs; each MAC (hmac-sha2-256 / 512 and their -etm forms) with AES-CTR; the host keys checked against a known_hosts file that `ssh-keygen -H` hashed; logins with user keys of ssh-keygen of every type, two encrypted with a passphrase (bcrypt); each run: exec with output, 1 MiB of stdin, exit code and stderr, a terminal (TERM, `stty size`, a pts), a login shell, a signal, direct-tcpip to an echo server, a new key exchange; a wrong passphrase refused |
+| server | OpenSSH's `ssh` against netpkt::ssh's core (`coretest --ssh-core-serve`, host keys of every type): the same 75 combinations and the MACs, each a SHA-256 of 200 kB of stdin; user keys of every type (an RSA key signs with rsa-sha2-512, which the core names in server-sig-algs); `ssh -vvv` sees the fingerprint the library shows, uses the strict key exchange, no post-quantum warning |
+| audit | ssh-audit (`pip install --target build/ssh-audit`) against the core server: no algorithm it fails but the NIST curves |
+
+Result (2026-12-03): 181 of 181 the same. ssh-audit fails ecdsa-sha2-nistp256 and -nistp384 on
+principle ("suspected as being backdoored"; OpenSSH ships them, and the test server offers them
+because it has a key of every type) and warns about curve25519 without a post-quantum part, the
+2048-bit RSA test key, and hmac-sha2-256 / 512 in encrypt-and-MAC mode (kept for older peers; the
+-etm forms come first). Its notes about the DHEat flood and Terrapin with unpatched peers are the
+embedding server's to answer (connection limits; the core offers the strict key exchange).
+
+Found with it and on the way:
+
+- **Encrypt-and-MAC only.** ssh-audit's first run warned that the core had nothing but
+  hmac-sha2-256 over the plaintext. The core now speaks hmac-sha2-256-etm@openssh.com and
+  hmac-sha2-512-etm@openssh.com (the MAC over the ciphertext, checked before anything is
+  decrypted) and prefers them.
+- **The window opened as data came.** The core sent a window adjust as soon as data arrived,
+  whatever the program had read, so a server could fill a slow reader's memory. With
+  `Config::auto_window` false (netio's setting) the window opens only as the embedder takes the
+  data (`Core::consumed`).
+- **Exit status after the end.** OpenSSH sends a channel's EOF before its exit-status (or
+  exit-signal); a program that asks for the status at the end of the output finds none yet.
+  `Channel::wait_exit` waits for it.
+- **netio's own transport.** netio::ssh was a second SSH implementation beside netpkt's core,
+  with Ed25519 and curve25519 only. It now runs on the core, so there is one protocol to harden,
+  fuzz (ssh_server, ssh_client, ssh_files) and check.
 
 ## WebSocket against Node's ws, Python's websockets and the Autobahn|Testsuite
 

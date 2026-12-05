@@ -40,6 +40,12 @@ build/net_fuzz and runs every target on its own thread for N seconds (default 60
                                 message's own keys (the budget holds), the NSEC / NSEC3 / DS proofs
   mdns                          netio::mdns's engine (a responder with a service, a querier) on
                                 any datagram: what it sends parses, fits, unicast only to the asker
+  ssh_server, ssh_client        netpkt::ssh's core before a login: a server fed a client's bytes,
+                                a client fed a server's (curve25519 and mlkem768x25519 seeds);
+                                no panic, and the footprint() it reports (its buffers, not every
+                                allocation nor the peak) under 4 MiB after every step
+  ssh_files                     OpenSSH key files (unencrypted ones decoded: a key read signs and
+                                verifies) and known_hosts files
   http_netio, http_netpkt       netio's request reader over a stream in pieces, netpkt's heads
   http_client                   netio's client on a response stream: status lines, interim
                                 answers, framing, Content-Encoding decoded, Set-Cookie into a jar

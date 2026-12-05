@@ -19,6 +19,7 @@ on:
       - lib/x509/**
       - lib/netio/pem.rs
       - lib/netio/ssh.rs
+      - lib/netpkt/ssh.rs
       - tools/ct_check.py
       - tools/ct_check/**
       - .github/workflows/ct-check.yml
@@ -28,6 +29,7 @@ on:
       - lib/x509/**
       - lib/netio/pem.rs
       - lib/netio/ssh.rs
+      - lib/netpkt/ssh.rs
       - tools/ct_check.py
       - tools/ct_check/**
       - .github/workflows/ct-check.yml

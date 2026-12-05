@@ -81,7 +81,7 @@ Not listed here: `simd` (the SSE2 / AVX2 kernel layer, see `lib/simd/README.md`)
 - [datetime](#datetime) -- timestamps, civil dates, RFC 3339, IANA time zones with DST, cron schedules
   <br>[lib.rs](#datetime-crate-root) · [cron.rs](#datetimecronrs) · [tz.rs](#datetimetzrs)
 - [crypto](#crypto) -- hashes, MACs, KDFs, Argon2id, AEAD, X25519, Ed25519, sealed boxes (no randomness inside)
-  <br>[lib.rs](#crypto-crate-root) · [aead.rs](#cryptoaeadrs) · [aes.rs](#cryptoaesrs) · [argon2.rs](#cryptoargon2rs) · [b64.rs](#cryptob64rs) · [blake2b.rs](#cryptoblake2brs) · [blake3.rs](#cryptoblake3rs) · [bn.rs](#cryptobnrs) · [chacha.rs](#cryptochachars) · [ecdsa.rs](#cryptoecdsars) · [ed25519.rs](#cryptoed25519rs) · [ed448.rs](#cryptoed448rs) · [gcm.rs](#cryptogcmrs) · [hmac.rs](#cryptohmacrs) · [p256.rs](#cryptop256rs) · [p384.rs](#cryptop384rs) · [poly1305.rs](#cryptopoly1305rs) · [rsa.rs](#cryptorsars) · [sealbox.rs](#cryptosealboxrs) · [sha2.rs](#cryptosha2rs) · [sha3.rs](#cryptosha3rs) · [x25519.rs](#cryptox25519rs) · [sha1.rs](#cryptosha1rs) · [keywrap.rs](#cryptokeywraprs) · [cmac.rs](#cryptocmacrs) · [md5.rs](#cryptomd5rs) · [mlkem.rs](#cryptomlkemrs) · [eappwd.rs](#cryptoeappwdrs)
+  <br>[lib.rs](#crypto-crate-root) · [aead.rs](#cryptoaeadrs) · [aes.rs](#cryptoaesrs) · [argon2.rs](#cryptoargon2rs) · [b64.rs](#cryptob64rs) · [blake2b.rs](#cryptoblake2brs) · [blake3.rs](#cryptoblake3rs) · [blowfish.rs](#cryptoblowfishrs) · [bn.rs](#cryptobnrs) · [chacha.rs](#cryptochachars) · [ecdsa.rs](#cryptoecdsars) · [ed25519.rs](#cryptoed25519rs) · [ed448.rs](#cryptoed448rs) · [gcm.rs](#cryptogcmrs) · [hmac.rs](#cryptohmacrs) · [p256.rs](#cryptop256rs) · [p384.rs](#cryptop384rs) · [poly1305.rs](#cryptopoly1305rs) · [rsa.rs](#cryptorsars) · [sealbox.rs](#cryptosealboxrs) · [sha2.rs](#cryptosha2rs) · [sha3.rs](#cryptosha3rs) · [x25519.rs](#cryptox25519rs) · [sha1.rs](#cryptosha1rs) · [keywrap.rs](#cryptokeywraprs) · [cmac.rs](#cryptocmacrs) · [md5.rs](#cryptomd5rs) · [mlkem.rs](#cryptomlkemrs) · [eappwd.rs](#cryptoeappwdrs)
 - [x509](#x509) -- X.509 certificates: strict parsing, path validation with name constraints, a private Ed25519 CA's builder, the DER reader and writer (netio::x509 and netpkt::x509 are this crate)
   <br>[lib.rs](#x509-crate-root) · [cms.rs](#x509cmsrs) · [csr.rs](#x509csrrs) · [der.rs](#x509derrs) · [ip.rs](#x509iprs) · [key.rs](#x509keyrs) · [ocsp.rs](#x509ocsprs) · [pkcs12.rs](#x509pkcs12rs)
 - [compress](#compress) -- DEFLATE, zlib, gzip, Brotli, LZ4, Zstandard, CRC-32, Adler-32 and xxHash, codec ids
@@ -43774,6 +43774,8 @@ crypto -- the primitives BackupCraft (and anything else) builds on, in plain Rus
   eappwd    the sums of EAP-PWD on P-256: pwe, commit, shared, confirm, keys  (RFC 5931)
   mlkem     ML-KEM-512 / 768 / 1024: keygen from a 64-byte seed, encaps, decaps with implicit
             rejection, in constant time                                    (FIPS 203)
+  blowfish  Blowfish, bcrypt_pbkdf (OpenSSH's encrypted key files only; not constant time:
+            S-box lookups)                                    (Schneier 1993, OpenBSD 2013)
 
 No randomness here: callers pass random bytes in (plat::fill_random on Windows, Linux, Apple
 and Android; in the browser the page's crypto.getRandomValues), so everything is
@@ -44049,6 +44051,45 @@ merged by the number of finished chunks.  Portable code (no SIMD).
 
 - **`fn derive_key(context: &str, material: &[u8]) -> [u8; 32]`**
   a 32-byte key derived from key material for a context string
+
+### `crypto/blowfish.rs`
+
+Source: [`lib/crypto/blowfish.rs`](../lib/crypto/blowfish.rs)
+
+```text
+blowfish -- Blowfish (Schneier, 1993) and OpenBSD's bcrypt_pbkdf (2013): the key derivation of
+OpenSSH's encrypted private keys ("openssh-key-v1" with kdfname "bcrypt")
+
+  Blowfish::new(key) -> Option<Blowfish>      a key of 1 to 72 bytes (the cipher's own limit is
+                                              56; bcrypt takes 72, as OpenBSD's does)
+  bf.encrypt_block(&mut [u8; 8]) / decrypt_block   one block, its halves big-endian
+  bcrypt_pbkdf(password, salt, rounds, out) -> bool   OpenBSD's bcrypt_pbkdf, as ssh-keygen
+                                              uses it: false for an empty password or salt, no
+                                              rounds, or more than 1024 bytes of output
+
+Not constant time: Blowfish looks its S-boxes up by key- and data-dependent indices, so a
+process sharing the cache can learn about them.  Here it serves bcrypt_pbkdf on a passphrase
+typed on this machine (OpenSSH's key files); it is not meant for data that crosses a network.
+The initial P-array and S-boxes are the hexadecimal digits of pi's fraction.
+```
+
+- **`struct Blowfish`**
+  a Blowfish key schedule
+
+**`impl Blowfish`**
+
+- **`fn new(key: &[u8]) -> Option<Blowfish>`**
+  the schedule of a key of 1 to 72 bytes -> None for another length
+- **`fn encrypt_block(&self, block: &mut [u8; 8])`**
+  encrypts one block in place
+- **`fn decrypt_block(&self, block: &mut [u8; 8])`**
+  decrypts one block in place
+
+- **`fn bcrypt_pbkdf(password: &[u8], salt: &[u8], rounds: u32, out: &mut [u8]) -> bool`**
+  OpenBSD's bcrypt_pbkdf: `out` filled from the password and the salt with `rounds` rounds of
+  bcrypt_hash per 32-byte block, the blocks' bytes interleaved over `out` (not PBKDF2's order)
+  -> false (out untouched) for an empty password or salt, no rounds, an empty `out` or one
+  longer than 1024 bytes, or a salt over 1 MiB
 
 ### `crypto/bn.rs`
 
@@ -48850,107 +48891,71 @@ for a company's own); after STARTTLS nothing the server sent before the switch i
 Source: [`lib/netio/ssh.rs`](../lib/netio/ssh.rs)
 
 ```text
-ssh -- SSH-2 for running commands on a machine (RFC 4253 / 4252 / 4254)
+ssh -- an SSH-2 client on a socket, on netpkt::ssh's core (RFC 4251 to 4254, 8308, 8709, 8731,
+5656, 5647 as OpenSSH has it, draft-ietf-sshm-mlkem-hybrid-kex)
 
-  Client::connect(stream, HostKeyCheck) -> Client      version, key exchange, host key check
-  client.host_key()                                    type, blob, "SHA256:..." fingerprint
-  client.auth_password(user, pw) / auth_key(user, &Keypair)
+  Client::connect(stream, HostKeyCheck) / connect_with(stream, HostKeyCheck, &Config)
+                                        version, key exchange, host key check
+  client.host_key()                     type, blob, "SHA256:..." fingerprint
+  client.auth_password(user, pw) / auth_key(user, &Keypair) (Ed25519) /
+         auth_with(user, &KeyPair)      any key netpkt::ssh reads (Ed25519, ECDSA, RSA)
   client.exec(command, stdin, max_out) -> Exec { status, stdout, stderr }
-  client.set_time_limit(Some(ms))                       auth_* and exec end with TimedOut after
-                                                       ms in all (a server that keeps sending
-                                                       held them forever); None: no limit
-  Transport::accept(stream, &host_key)                 the server side of the transport
-                                                       (tests drive it with OpenSSH's client)
-  private_key(text) -> Keypair      an unencrypted Ed25519 key ("OPENSSH PRIVATE KEY")
+  client.session(pty, Run::Shell | Run::Exec(command)) -> Channel   an interactive shell or a
+                                        command whose input and output stream
+  client.forward(host, port) -> Channel   a TCP connection the server makes (direct-tcpip, ssh -L)
+  Channel: read / read_stderr / write / eof / resize / signal / wait_exit / wait_closed /
+           exit_status / close;
+           it is a netio::Stream too (HTTP through a tunnel; set_timeouts bounds its reads and
+           its writes' wait for the window and the socket); &self everywhere, threads may share
+           it
+  client.set_time_limit(Some(ms))       auth_*, exec, session and forward end with TimedOut
+                                        after ms in all; None: no limit
+  client.rekey(), client.close()
+  HostKeyCheck::Pinned("SHA256:...") / KnownHosts { hosts, host, port } / Any
+  key_file(text, passphrase) -> KeyPair   an OpenSSH key file of any type, encrypted (bcrypt)
+                                        or not
+  private_key(text) -> Keypair          an unencrypted Ed25519 key
   public_key_line(&Keypair, comment) -> "ssh-ed25519 AAAA... comment" (authorized_keys)
   fingerprint(blob) -> "SHA256:..." the way ssh-keygen -l shows it
 
-Algorithms: curve25519-sha256 (also @libssh.org) with OpenSSH's strict key exchange (against
-the Terrapin prefix truncation), ssh-ed25519 host and user keys, chacha20-poly1305@openssh.com.
-The host key is checked by the caller's rule: HostKeyCheck::Pinned(fingerprint) or Any (only
-to learn the fingerprint).  Not here: RSA / ECDSA keys, compression, port forwarding, PTYs,
-rekeying (a peer that starts a new key exchange ends the session; commands here are short).
-A peer that sends only messages to skip (ignore, debug, banners, global requests) while an
-answer is due ends the session after MAX_SKIPPED of them in a row; data past the window the
-client granted is a protocol error.
+The protocol is netpkt::ssh::Core's (key exchanges mlkem768x25519-sha256 and curve25519-sha256
+with OpenSSH's strict key exchange against Terrapin; host keys ssh-ed25519, ecdsa-sha2-nistp256
+/ 384, rsa-sha2-512 / 256; ciphers chacha20-poly1305@openssh.com, aes256-gcm / aes128-gcm
+@openssh.com, aes256-ctr / aes128-ctr with hmac-sha2-256-etm@openssh.com /
+hmac-sha2-512-etm@openssh.com / hmac-sha2-256 / hmac-sha2-512; a new key exchange after 1 GiB
+or an hour).  This file feeds it the socket: one thread at a time reads (the others wait for
+it, within their deadline, and find their data in their channel's buffer); what the core
+makes is queued in its order and a thread of the connection's own writes it, so a socket that
+takes nothing (or a little at a time) holds no caller past its deadline.  A channel's window opens only as its data is
+read (Config's auto_window is always off here), so a server cannot fill memory faster than the
+program reads; a dropped Channel's buffer goes once the server closed it too.  While an answer
+is due (a login, a channel opening, exec's command), a server that sends only messages to skip
+(ignore, debug, global requests) ends the session after MAX_SKIPPED of them in a row.  Not
+here: certificates, agent forwarding, X11, remote forwarding (ssh -R), compression,
+keyboard-interactive logins.
 ```
 
-```rust
-MSG_DISCONNECT: u8 = 1
-MSG_IGNORE: u8 = 2
-MSG_UNIMPLEMENTED: u8 = 3
-MSG_DEBUG: u8 = 4
-MSG_SERVICE_REQUEST: u8 = 5
-MSG_SERVICE_ACCEPT: u8 = 6
-MSG_EXT_INFO: u8 = 7
-MSG_KEXINIT: u8 = 20
-MSG_NEWKEYS: u8 = 21
-MSG_KEX_ECDH_INIT: u8 = 30
-MSG_KEX_ECDH_REPLY: u8 = 31
-MSG_USERAUTH_REQUEST: u8 = 50
-MSG_USERAUTH_FAILURE: u8 = 51
-MSG_USERAUTH_SUCCESS: u8 = 52
-MSG_USERAUTH_BANNER: u8 = 53
-MSG_USERAUTH_PK_OK: u8 = 60
-MSG_GLOBAL_REQUEST: u8 = 80
-MSG_REQUEST_FAILURE: u8 = 82
-MSG_CHANNEL_OPEN: u8 = 90
-MSG_CHANNEL_OPEN_CONFIRMATION: u8 = 91
-MSG_CHANNEL_OPEN_FAILURE: u8 = 92
-MSG_CHANNEL_WINDOW_ADJUST: u8 = 93
-MSG_CHANNEL_DATA: u8 = 94
-MSG_CHANNEL_EXTENDED_DATA: u8 = 95
-MSG_CHANNEL_EOF: u8 = 96
-MSG_CHANNEL_CLOSE: u8 = 97
-MSG_CHANNEL_REQUEST: u8 = 98
-MSG_CHANNEL_SUCCESS: u8 = 99
-MSG_CHANNEL_FAILURE: u8 = 100
-```
+Re-exports: `netpkt::ssh::{fingerprint, known_host_name, HostStatus, KeyFileError, KeyPair, KnownHosts, R, W}`
 
 - **`enum SshError`**
   - `Net(NetError)`
   - `Protocol(String)` -- the peer broke the protocol or offers nothing we speak
-  - `HostKey(String)` -- the host key is not the expected one (the fingerprint it showed)
+  - `HostKey(String)` -- the host key is not the expected one (the fingerprint it showed); for KnownHosts: a
+    different key of a type the file has for the host, or one marked @revoked
+  - `UnknownHost(HostKey)` -- KnownHosts: the file has no key of this type for the host (the key, to ask the user and
+    add it with KnownHosts::line)
   - `Auth` -- the user name / password / key was refused
   - `Disconnected(String)` -- the peer ended the session (its reason)
-
-- **`struct W(pub Vec<u8>)`**
-  an SSH message under construction
-
-**`impl W`**
-
-- **`fn msg(t: u8) -> W`**
-- **`fn u8(mut self, v: u8) -> W`**
-- **`fn u32(mut self, v: u32) -> W`**
-- **`fn bool(self, v: bool) -> W`**
-- **`fn bytes(mut self, v: &[u8]) -> W`**
-- **`fn str(self, v: &str) -> W`**
-- **`fn mpint(self, v: &[u8]) -> W`**
-  an unsigned big-endian integer as mpint
-- **`fn raw(mut self, v: &[u8]) -> W`**
-
-- **`struct R<'a>`**
-  reading an SSH message
-
-**`impl<'a> R<'a>`**
-
-- **`fn new(b: &'a [u8]) -> R<'a>`**
-- **`fn u8(&mut self) -> Option<u8>`**
-- **`fn u32(&mut self) -> Option<u32>`**
-- **`fn bool(&mut self) -> Option<bool>`**
-- **`fn bytes(&mut self) -> Option<&'a [u8]>`**
-- **`fn str(&mut self) -> Option<&'a str>`**
-- **`fn skip(&mut self, n: usize) -> Option<()>`**
-- **`fn rest(&self) -> &'a [u8]`**
-
-- **`fn fingerprint(blob: &[u8]) -> String`**
-  "SHA256:&lt;base64 without padding>" of a public key blob
 
 - **`fn public_key_line(k: &Keypair, comment: &str) -> String`**
   "ssh-ed25519 AAAA... comment"
 
 - **`fn private_key(text: &str) -> Option<Keypair>`**
-  an unencrypted Ed25519 key in OpenSSH's format ("-----BEGIN OPENSSH PRIVATE KEY-----")
+  an unencrypted Ed25519 key ("OPENSSH PRIVATE KEY"); key_file reads every type
+
+- **`fn key_file(text: &str, passphrase: Option<&str>) -> Result<KeyPair, KeyFileError>`**
+  an OpenSSH key file of any type netpkt::ssh reads, encrypted with a passphrase (bcrypt and
+  AES, as ssh-keygen writes them) or not
 
 - **`struct HostKey`**
   the host key a server showed
@@ -48960,47 +48965,115 @@ MSG_CHANNEL_FAILURE: u8 = 100
 
 - **`enum HostKeyCheck`**
   - `Pinned(String)` -- exactly this key ("SHA256:...")
+  - `KnownHosts { hosts: KnownHosts, host: String, port: u16 }` -- the lines of a known_hosts file for this host and port: Known goes on, Changed and Revoked
+    are SshError::HostKey, Unknown is SshError::UnknownHost
   - `Any` -- any key (to read its fingerprint for a decision)
 
-- **`struct Transport`**
-  the encrypted packet stream of one connection
-  - `session_id: Vec<u8>`
-  - `peer_version: String` -- the peer's version line
-
-**`impl Transport`**
-
-- **`fn send(&mut self, payload: &[u8]) -> Result<(), SshError>`**
-  one packet out
-- **`fn recv(&mut self) -> Result<Vec<u8>, SshError>`**
-  the next message that matters: ignore / debug / extension info are skipped, a disconnect
-  ends the session, a new key exchange is not supported
-- **`fn accept(s: Box<dyn Stream>, host: &Keypair) -> Result<Transport, SshError>`**
-  the server side: version, key exchange with this host key
-- **`fn disconnect(&mut self, reason: &str)`**
+- **`struct Config`**
+  the settings of a client (Config::default() and change what differs)
+  - `ssh: netpkt::ssh::Config` -- the core's settings: key exchanges, ciphers, host key algorithms in order of preference,
+    the bytes after which keys change (auto_window is turned off whatever it says: the window
+    opens as the program reads)
+  - `connect_ms: u32` -- how long connect waits for the key exchange (ms)
 
 - **`struct Exec`**
-  what a command did
+  what exec gives back
   - `status: Option<u32>` -- the exit code (None: it ended by a signal or the server did not say)
   - `stdout: Vec<u8>`
   - `stderr: Vec<u8>`
 
+- **`struct Pty`**
+  a terminal for a session (pty-req)
+  - `term: String` -- TERM ("xterm-256color")
+  - `cols: u32`
+  - `rows: u32`
+
+- **`enum Run`**
+  what a session runs
+  - `Shell` -- the user's login shell
+  - `Exec(String)` -- a command
+
 - **`struct Client`**
+  an SSH connection to a server
 
 **`impl Client`**
 
 - **`fn connect(s: Box<dyn Stream>, check: HostKeyCheck) -> Result<Client, SshError>`**
+- **`fn connect_with(s: Box<dyn Stream>, check: HostKeyCheck, cfg: &Config) -> Result<Client, SshError>`**
 - **`fn set_time_limit(&mut self, ms: Option<u32>)`**
-  Each following `auth_password`, `auth_key` and `exec` ends with `SshError::Net` (TimedOut)
-  when it takes longer than `ms` in all; `None` (the default): no limit.  The stream's read
-  timeout only limits each wait: a server that keeps sending (banners, endless output)
-  held these calls forever.  After a TimedOut the session is in an unknown state: close it.
+  Each following `auth_*`, `exec`, `session` and `forward` ends with `SshError::Net`
+  (TimedOut) when it takes longer than `ms` in all; `None` (the default): no limit.  The
+  stream's read timeout does not bound these calls (the socket is read in slices): a server
+  that keeps sending held them forever.  After a TimedOut the session is in an unknown
+  state: close it.
 - **`fn host_key(&self) -> &HostKey`**
+- **`fn server_ident(&self) -> String`**
+  the server's identification line ("SSH-2.0-OpenSSH_10.2")
+- **`fn algorithms(&self) -> netpkt::ssh::Algos`**
+  the algorithms the last key exchange agreed on
 - **`fn auth_password(&mut self, user: &str, password: &str) -> Result<(), SshError>`**
 - **`fn auth_key(&mut self, user: &str, key: &Keypair) -> Result<(), SshError>`**
+  a login with an Ed25519 key (auth_with takes every type)
+- **`fn auth_with(&mut self, user: &str, key: &KeyPair) -> Result<(), SshError>`**
+  a login with a key of any type (an RSA key signs with rsa-sha2-512 when the server
+  names it in server-sig-algs)
 - **`fn exec(&mut self, command: &str, stdin: &[u8], max_out: usize) -> Result<Exec, SshError>`**
   run a command, feed it `stdin`, collect at most `max_out` bytes of each output (the rest
   is read and dropped until the command ends: set_time_limit bounds a command that does not)
-- **`fn close(mut self)`**
+- **`fn session(&self, pty: Option<&Pty>, run: Run) -> Result<Channel, SshError>`**
+  a session: a terminal when `pty` is given (interactive programs), then the shell or a
+  command; its input and output stream through the Channel
+- **`fn forward(&self, host: &str, port: u16) -> Result<Channel, SshError>`**
+  a TCP connection from the server to host:port (direct-tcpip, as ssh -L): its bytes go
+  through the Channel
+- **`fn rekey(&self)`**
+  a new key exchange now.  They come by themselves after Config::ssh.rekey_bytes either way
+  (1 GiB by default; 0: not by bytes) and when a call finds the keys an hour old: the
+  time is looked at as the connection is used, so keys of one that rests may be older
+- **`fn close(self)`**
+
+- **`struct Channel`**
+  a channel of a Client: a session or a forwarded connection
+
+**`impl Channel`**
+
+- **`fn read(&self, buf: &mut [u8]) -> Result<usize, SshError>`**
+  the program's output (or the forwarded connection's bytes); Ok(0) at the end
+- **`fn read_timeout(&self, buf: &mut [u8], ms: Option<u32>) -> Result<usize, SshError>`**
+  within ms (None: until data or the end) -> Err TimedOut when nothing came
+- **`fn read_stderr(&self, buf: &mut [u8]) -> Result<usize, SshError>`**
+  the program's error output; Ok(0) at the end
+- **`fn write(&self, data: &[u8]) -> Result<(), SshError>`**
+  sends data.  Ok means taken, not delivered: the packets the core made of it at once (as far
+  as the server's window let it) reached the socket through the connection's writer thread,
+  and at most WRITE_QUEUE (256 KiB) still waits in the core for the window.  What waits
+  becomes packets as the window opens, and the writer thread writes them in their order
+  without this call waiting for them.  It blocks until then, at most set_timeouts' write
+  time (TimedOut: the data stays queued all the same).  After eof or shutdown: Err (Reset),
+  and a write waiting then gives up
+- **`fn eof(&self)`**
+  no more input from this side (the program sees the end of its input)
+- **`fn resize(&self, cols: u32, rows: u32)`**
+  the terminal's new size (window-change)
+- **`fn signal(&self, name: &str)`**
+  a signal for the program ("INT", "TERM", "KILL", ...: the name without SIG); OpenSSH's
+  server acts on it since 8.9
+- **`fn wait_exit(&self, ms: Option<u32>) -> Result<Option<u32>, SshError>`**
+  waits until the program ended (its exit status or signal came, or the channel closed) or
+  ms passed (None: no limit) -> the exit status (None: it ended by a signal, see
+  exit_signal, or the server did not say).  The status and the end of the output (a read's
+  Ok(0)) are separate: either may be seen first.
+- **`fn exit_status(&self) -> Option<u32>`**
+  the program's exit code once the server told it (None before, or after a signal)
+- **`fn exit_signal(&self) -> Option<String>`**
+  the signal that ended the program, once the server told it
+- **`fn wait_closed(&self, ms: Option<u32>) -> Result<(), SshError>`**
+  waits until both sides closed the channel (the server's close came), reading on after the
+  end of the output, or ms passed (None: no limit; TimedOut)
+- **`fn is_closed(&self) -> bool`**
+  whether both sides closed the channel
+- **`fn close(self)`**
+  closes the channel and waits (at most 5 s) for the server to close it too
 
 ### `netio/tls/mod.rs`
 
@@ -56167,7 +56240,8 @@ rules (http's default port, say) and no I/O; netio::url is the socket side's abs
 Source: [`lib/netpkt/ssh.rs`](../lib/netpkt/ssh.rs)
 
 ```text
-ssh -- SSH version 2 without I/O (RFC 4250 to 4254, RFC 8731, RFC 8332, RFC 8709): the codec and
+ssh -- SSH version 2 without I/O (RFC 4250 to 4254, 4344, 5647, 5656, 8308, 8332, 8709, 8731,
+draft-ietf-sshm-mlkem-hybrid-kex): the codec and
 a core for both sides of a connection: feed it the bytes that came, take the bytes to send and
 the events; no sockets, no clock.  Random bytes come from a seed the caller passes in, so a
 connection is the same byte for byte for the same seed
@@ -56177,19 +56251,29 @@ connection is the same byte for byte for the same seed
   DISC_*, reason_name(c)   the reason codes of SSH_MSG_DISCONNECT
   W, R                     writing and reading the wire types (byte, boolean, uint32, string,
                            mpint, name-list)
-  KeyPair                  Ed25519 or RSA: generate from the caller's random bytes, blob(),
-                           key_type() ("ssh-ed25519", "ssh-rsa"), alg() ("ssh-ed25519",
-                           "rsa-sha2-256"), sign(data), bits(), public_line(comment),
-                           private_file(comment) and parse_private(text) (OpenSSH's unencrypted
-                           "OPENSSH PRIVATE KEY" format)
-  verify(alg, blob, data, sig), fingerprint(blob) ("SHA256:..."), blob_type(blob), blob_bits(blob),
+  KeyPair                  Ed25519, ECDSA (P-256, P-384) or RSA: generate from the caller's
+                           random bytes, blob(), key_type() ("ssh-ed25519", "ecdsa-sha2-nistp256",
+                           "ssh-rsa"), alg() / algs() (RSA: rsa-sha2-512, rsa-sha2-256),
+                           sign(data) / sign_with(alg, data), bits(), public_line(comment),
+                           private_file(comment), private_file_encrypted(comment, passphrase,
+                           salt, rounds, check) and parse_private(text) / parse_private_with(text,
+                           passphrase) (OpenSSH's "OPENSSH PRIVATE KEY" format; encrypted with
+                           bcrypt_pbkdf and AES-CTR or -CBC as ssh-keygen writes it) -> KeyFileError
+  KnownHosts::parse(text) / check(host, port, blob) -> HostStatus (Known, Changed, Revoked,
+                           Unknown) / line(host, port, blob, salt): known_hosts with patterns,
+                           negations, [host]:port, hashed names (|1|...) and @revoked
+  verify(alg, blob, data, sig) (RSA keys under 2048 bits refused), fingerprint(blob) ("SHA256:..."),
+  blob_type(blob), blob_bits(blob),
   parse_public(line) -> PublicLine { key_type, blob, comment }  (authorized_keys, known_hosts)
   KexInit                  parse / to_payload; negotiate(client, server) -> Algos
-  exchange_hash(...), derive_key(k, h, letter, session_id, len)   RFC 4253 7.2, RFC 5656 4
-  Cipher                   one direction's protection: make(name, key, iv, mac), key_len(name),
-                           padding(n), seal(seq, payload, pad), open(seq, rx, head)
-  Config                   ident ("SSH-2.0-..."), ciphers, host key algorithms, the methods a
-                           failed login names
+  exchange_hash(...), derive_key(k, h, letter, session_id, len)   RFC 4253 7.2, RFC 5656 4;
+                           exchange_hash_enc / derive_key_enc with K encoded already (a string
+                           for mlkem768x25519-sha256)
+  Cipher                   one direction's protection: make(name, key, iv, mac) / make_mac(name,
+                           mac name, ..), key_len(name), mac_len(mac), padding(n), seal(seq,
+                           payload, pad), open(seq, rx, head)
+  Config                   ident ("SSH-2.0-..."), kex, ciphers, MACs, host key algorithms, the
+                           methods a failed login names, rekey_bytes, auto_window
   Core::client(cfg, seed) / Core::server(cfg, keys, seed)
     push(bytes)            what the connection brought; take_out() the bytes to send;
     take_events()          what happened (Event); dead(): nothing more will come or go
@@ -56197,12 +56281,19 @@ connection is the same byte for byte for the same seed
     auth_none / auth_password / auth_key(user, ..)   the client's logins (after Event::AuthReady)
     auth_accept / auth_reject / auth_pk_ok(alg, blob) / banner(text)   the server's answers to
                            Event::AuthRequest (they may come later: a RADIUS server may be asked)
-    open_session() -> id, accept_channel(id) / refuse_channel(id, reason, text),
-    request(id, Request, want_reply), reply(id, ok), send(id, bytes), send_ext(id, 1, bytes),
-    eof(id), close(id)     channels, with windows both ways (what the window does not take waits)
-    rekey()                a new key exchange, as either side may start one
+    open_session() -> id, open_direct_tcpip(host, port, from, from_port) -> id,
+    accept_channel(id) / refuse_channel(id, reason, text), channel_target(id) (a direct-tcpip
+    request's), request(id, Request, want_reply), reply(id, ok), send(id, bytes),
+    send_ext(id, 1, bytes) -> what went (it does not wait), eof(id), close(id), consumed(id, n)
+    (auto_window false: the window opens as the embedder takes the data)
+                           channels, with windows both ways (what the window does not take
+                           waits; data past ours, or before a channel is open, ends the
+                           connection); at most 64 the peer opens
+    rekey()                a new key exchange, as either side may start one (it starts by
+                           itself after rekey_bytes either way (0: not by bytes) or 2^31 packets)
     disconnect(reason, text)
-    algos() / session_id() / peer_ident() / authenticated() / encrypted() / footprint()
+    algos() / session_id() / peer_ident() / authenticated() / encrypted() / footprint() /
+    noise() (messages skipped in a row) / server_sig_algs()
   Event                    PeerIdent, Algos, HostKey, Encrypted, AuthReady, Banner, AuthSuccess,
                            AuthFailure, AuthRequest, ChannelOpen, ChannelOpened, ChannelRefused,
                            ChannelRequest, ChannelReply, Data, Eof, Closed, Debug, Unimplemented,
@@ -56211,11 +56302,15 @@ connection is the same byte for byte for the same seed
                            packets in the clear with their fields, or bytes that are no packet
                            in the clear (encrypted, or the rest of one)
 
-Algorithms: curve25519-sha256 (also under the name @libssh.org), host and user keys ssh-ed25519
-and rsa-sha2-256 (host keys; user keys too), ciphers chacha20-poly1305@openssh.com, aes128-ctr
-and aes256-ctr with hmac-sha2-256, compression none.  Not here: encrypted key files, the older
-ssh-rsa with SHA-1, port forwarding (a channel of another type is the embedder's to refuse),
-the extension negotiation of RFC 8308 (SSH_MSG_EXT_INFO is tolerated, none is sent).
+Algorithms: key exchange mlkem768x25519-sha256 (ML-KEM-768 with X25519, OpenSSH 10's default)
+and curve25519-sha256 (also under the name @libssh.org); host and user keys ssh-ed25519,
+ecdsa-sha2-nistp256 / -nistp384, rsa-sha2-512 and rsa-sha2-256; ciphers
+chacha20-poly1305@openssh.com, aes256-gcm@openssh.com, aes128-gcm@openssh.com, aes256-ctr and
+aes128-ctr with hmac-sha2-256-etm@openssh.com, hmac-sha2-512-etm@openssh.com (encrypt-then-MAC,
+preferred), hmac-sha2-256 or hmac-sha2-512; compression none.  RFC 8308: a client offers
+ext-info-c and reads the server's server-sig-algs (an RSA key logs in with rsa-sha2-512 when it
+is named), a server sends its server-sig-algs.  Not here: the older ssh-rsa with SHA-1, DSA,
+certificates, remote forwarding (a channel of another type is the embedder's to refuse).
 OpenSSH's strict key exchange (kex-strict-c/s-v00@openssh.com, against the Terrapin prefix
 truncation, CVE-2023-48795) is offered in the first KEXINIT and kept when the peer offers it
 too: the peer's KEXINIT must be its first packet, nothing but key exchange messages may come
@@ -56283,6 +56378,15 @@ DISC_NO_MORE_AUTH_METHODS: u32 = 14
 - **`fn reason_name(c: u32) -> &'static str`**
   the name of a disconnect reason (RFC 4250 4.2.2)
 
+- **`fn mac_len(mac: &str) -> usize`**
+  the length of a MAC's key and tag (32 for SHA-256, 64 for SHA-512)
+
+```rust
+/// the most bcrypt rounds a key file may ask for (ssh-keygen writes 16; private_file_encrypted
+/// writes no more, parse_private_with reads no more)
+MAX_BCRYPT_ROUNDS: u32 = 10_000
+```
+
 - **`struct W(pub Vec<u8>)`**
   a message under construction
 
@@ -56320,6 +56424,16 @@ DISC_NO_MORE_AUTH_METHODS: u32 = 14
   a key pair of a host or a user
   - `Ed25519(ed25519::Keypair)`
   - `Rsa(Box<rsa::PrivateKey>)`
+  - `Ecdsa { curve: Curve, secret: EcSecret, public: Vec<u8> }` -- ecdsa-sha2-nistp256 / -nistp384: the curve, the secret scalar, the public point 04 || x || y
+
+- **`struct EcSecret(Vec<u8>)`**
+  an ECDSA key's secret scalar (big-endian, the curve's size), wiped when dropped (KeyPair has no
+  Drop of its own, so its variants can still be taken apart)
+
+**`impl EcSecret`**
+
+- **`fn new(scalar: Vec<u8>) -> EcSecret`**
+- **`fn as_bytes(&self) -> &[u8]`**
 
 **`impl KeyPair`**
 
@@ -56327,21 +56441,41 @@ DISC_NO_MORE_AUTH_METHODS: u32 = 14
   a new Ed25519 key from 32 random bytes
 - **`fn rsa(bits: usize, rand: &mut dyn FnMut(&mut [u8])) -> Option<KeyPair>`**
   a new RSA key of `bits` bits (see rsa::PrivateKey::generate)
+- **`fn ecdsa(curve: Curve, random: &[u8]) -> Option<KeyPair>`**
+  a new ECDSA key from curve.bytes() random bytes (None: they are no scalar, draw again)
 - **`fn key_type(&self) -> &'static str`**
   the type of the key in blobs and files
 - **`fn alg(&self) -> &'static str`**
-  the algorithm it signs with
+  the algorithm it signs with by default (RSA: rsa-sha2-256)
+- **`fn algs(&self) -> &'static [&'static str]`**
+  every algorithm it can sign with, preferred first (RSA: rsa-sha2-512, rsa-sha2-256)
 - **`fn blob(&self) -> Vec<u8>`**
   the public key as the protocol carries it
 - **`fn bits(&self) -> u32`**
 - **`fn sign(&self, data: &[u8]) -> Vec<u8>`**
-  a signature as the protocol carries it
+  a signature as the protocol carries it, by the default algorithm
+- **`fn sign_with(&self, alg: &str, data: &[u8]) -> Vec<u8>`**
+  a signature by one of algs() (another: the default algorithm's)
 - **`fn public_line(&self, comment: &str) -> String`**
   "ssh-ed25519 AAAA... comment"
 - **`fn private_file(&self, comment: &str) -> String`**
   the key file in OpenSSH's format, unencrypted
+- **`fn private_file_encrypted(&self, comment: &str, passphrase: &[u8], salt: &[u8; 16], rounds: u32, check: u32) -> Option<String>`**
+  the key file in OpenSSH's format, encrypted as ssh-keygen does it: aes256-ctr with key
+  and IV from bcrypt_pbkdf(passphrase, salt, rounds) (ssh-keygen: 16 rounds, 16 random
+  bytes of salt; `check` random too) -> None for an empty passphrase, no rounds or more than
+  MAX_BCRYPT_ROUNDS (a file parse_private_with would refuse)
 - **`fn parse_private(text: &str) -> Option<(KeyPair, String)>`**
   a key from a file in OpenSSH's format, unencrypted -> the key and its comment
+- **`fn parse_private_with(text: &str, passphrase: Option<&[u8]>) -> Result<(KeyPair, String), KeyFileError>`**
+  a key from a file in OpenSSH's format, encrypted (bcrypt with aes128/192/256-ctr or -cbc,
+  as ssh-keygen writes them) or not -> the key and its comment
+
+- **`enum KeyFileError`**
+  why a key file could not be read
+  - `Malformed` -- not a key file of OpenSSH's format, or damaged
+  - `Passphrase` -- encrypted: no passphrase was given, or it is not the right one
+  - `Unsupported(String)` -- a cipher, KDF or key type not read here (its name)
 
 - **`fn fingerprint(blob: &[u8]) -> String`**
   "SHA256:&lt;base64 without padding>" of a public key blob
@@ -56366,6 +56500,35 @@ DISC_NO_MORE_AUTH_METHODS: u32 = 14
 
 - **`fn verify(alg: &str, blob: &[u8], data: &[u8], sig: &[u8]) -> bool`**
   a signature blob over `data` is good for the public key blob, by the algorithm `alg`
+
+- **`enum HostStatus`**
+  what a known_hosts file says about a host's key
+  - `Known` -- a line for this host has this key
+  - `Changed` -- lines for this host have keys of this type but not this one: the key changed, or someone
+    sits in between (OpenSSH: "REMOTE HOST IDENTIFICATION HAS CHANGED")
+  - `Revoked` -- the key is marked @revoked
+  - `Unknown` -- no line for this host has a key of this type
+
+- **`struct KnownHosts`**
+  the lines of a known_hosts file (the format of sshd(8), "SSH_KNOWN_HOSTS FILE FORMAT");
+  lines that cannot be read are skipped, as OpenSSH skips them
+
+- **`fn known_host_name(host: &str, port: u16) -> String`**
+  the name a host has in known_hosts: lower case, "[host]:port" for a port other than 22
+
+**`impl KnownHosts`**
+
+- **`fn parse(text: &str) -> KnownHosts`**
+  reads the text of a known_hosts file
+- **`fn len(&self) -> usize`**
+  how many lines it read
+- **`fn is_empty(&self) -> bool`**
+  no lines
+- **`fn check(&self, host: &str, port: u16, blob: &[u8]) -> HostStatus`**
+  what the file says about this key of host:port
+- **`fn line(host: &str, port: u16, blob: &[u8], salt: Option<&[u8; 20]>) -> String`**
+  a line for this key of host:port to add to the file: the name in the clear, or hashed
+  with this salt (20 random bytes) as ssh-keygen -H writes it
 
 - **`struct KexInit`**
   what a side offers in SSH_MSG_KEXINIT
@@ -56407,20 +56570,35 @@ DISC_NO_MORE_AUTH_METHODS: u32 = 14
   the exchange hash of curve25519-sha256 (RFC 8731, RFC 5656 4): `k` the shared secret as a
   big-endian number
 
+- **`fn exchange_hash_enc(v_c: &str, v_s: &str, i_c: &[u8], i_s: &[u8], k_s: &[u8], q_c: &[u8], q_s: &[u8], kenc: &[u8]) -> [u8; 32]`**
+  the exchange hash with the shared secret encoded already: an mpint for curve25519-sha256, a
+  string for mlkem768x25519-sha256
+
 - **`fn derive_key(k: &[u8], h: &[u8], letter: u8, sid: &[u8], len: usize) -> Vec<u8>`**
   HASH(K || H || letter || session_id), extended as RFC 4253 7.2 says to `len` bytes
+
+- **`fn derive_key_enc(kenc: &[u8], h: &[u8], letter: u8, sid: &[u8], len: usize) -> Vec<u8>`**
+  derive_key with the shared secret encoded already (exchange_hash_enc)
 
 - **`enum Cipher`**
   the protection of one direction of a connection: nothing before the first NEWKEYS, then a
   cipher with its keys
   - `None`
   - `ChaCha { main: [u8; 32], header: [u8; 32] }` -- chacha20-poly1305@openssh.com: the packet's key and the length's key
-  - `AesCtr { aes: Box<Aes>, ctr: [u8; 16], mac: [u8; 32] }` -- aes128-ctr or aes256-ctr with hmac-sha2-256
+  - `AesCtr { aes: Box<Aes>, ctr: [u8; 16], mac: Vec<u8>, sha512: bool, etm: bool }` -- aes128-ctr or aes256-ctr with an HMAC: SHA-256 or SHA-512 (sha512), over the plaintext or
+    encrypt-then-MAC over the ciphertext with the length in the clear (etm)
+  - `AesGcm { gcm: Box<AesGcm>, iv: [u8; 12] }` -- aes128-gcm@openssh.com / aes256-gcm@openssh.com (RFC 5647 as OpenSSH has it): the packet
+    length in the clear as the additional data, the nonce the IV's 4 fixed bytes and an
+    8-byte counter that goes up by one a packet
 
 **`impl Cipher`**
 
 - **`fn make(enc: &str, key: &[u8], iv: &[u8], mac: &[u8]) -> Cipher`**
-  from a cipher's name and the keys derive_key gave (key_len(enc), 16 and 32 bytes)
+  from a cipher's name and the keys derive_key gave (key_len(enc), 16 and 32 bytes), with
+  hmac-sha2-256 for a cipher that needs a MAC
+- **`fn make_mac(enc: &str, mac_name: &str, key: &[u8], iv: &[u8], mac: &[u8]) -> Cipher`**
+  the same with the MAC's name (hmac-sha2-256 / -512, their -etm@openssh.com forms; its key
+  mac_len(mac_name) bytes)
 - **`fn padding(&self, payload: usize) -> usize`**
   how many padding bytes a payload takes (RFC 4253 6: at least 4, whole blocks)
 - **`fn seal(&mut self, seq: u32, payload: &[u8], pad: &[u8]) -> Vec<u8>`**
@@ -56449,6 +56627,7 @@ DISC_NO_MORE_AUTH_METHODS: u32 = 14
   - `WindowChange { cols: u32, rows: u32 }`
   - `ExitStatus(u32)`
   - `ExitSignal(String)`
+  - `Signal(String)` -- a signal for the process ("INT", "TERM", ... without SIG; RFC 4254 6.9)
   - `Other(String)` -- any other request by its name
 
 - **`enum Event`**
@@ -56482,11 +56661,19 @@ DISC_NO_MORE_AUTH_METHODS: u32 = 14
   - `Server`
 
 - **`struct Config`**
-  the settings of a connection
+  the settings of a connection (Config::default() and change what differs)
   - `ident: String` -- the identification line without its line end ("SSH-2.0-...")
+  - `kex: Vec<String>` -- the key exchange methods in order of preference (mlkem768x25519-sha256, curve25519-sha256
+    and its @libssh.org name)
   - `ciphers: Vec<String>` -- in order of preference
+  - `macs: Vec<String>` -- the MACs of ciphers that need one (AES-CTR), in order of preference
   - `host_key_algs: Vec<String>` -- client: the host key algorithms it takes
   - `methods: String` -- server: what a failed login names ("publickey,password")
+  - `rekey_bytes: u64` -- a new key exchange after this many bytes either way (and after 2^31 packets); 0: none by
+    bytes (the packets' limit stays)
+  - `auto_window: bool` -- true: a channel's window opens again as data comes (the embedder buffers what it is
+    given); false: only as the embedder says it took the data (consumed), so a peer cannot
+    send faster than it is read
 
 - **`struct Core`**
   one side of an SSH connection
@@ -56513,6 +56700,12 @@ DISC_NO_MORE_AUTH_METHODS: u32 = 14
   the session's identifier: H of the first exchange
 - **`fn peer_ident(&self) -> &str`**
   the peer's identification line
+- **`fn noise(&self) -> u32`**
+  messages skipped in a row (ignore, debug, global requests, banners after the login,
+  ext-info): an embedder waiting for an answer may end a connection whose peer sends only
+  those
+- **`fn server_sig_algs(&self) -> &[String]`**
+  client: the signature algorithms the server named in server-sig-algs (RFC 8308)
 - **`fn footprint(&self) -> usize`**
   the bytes it holds (a simulator's memory budget)
 - **`fn disconnect(&mut self, reason: u32, text: &str)`**
@@ -56540,8 +56733,17 @@ DISC_NO_MORE_AUTH_METHODS: u32 = 14
 - **`fn auth_key(&mut self, user: &str, key: &KeyPair)`**
   client: a login with a key: first the question, the signature when the server would
   take it
+- **`fn consumed(&mut self, id: u32, n: usize)`**
+  with auto_window false: the embedder took n bytes of a channel's data, the peer may send
+  that much more (at most what it sent)
 - **`fn open_session(&mut self) -> u32`**
   client: asks for a session channel -> its id (Event::ChannelOpened or ChannelRefused)
+- **`fn open_direct_tcpip(&mut self, host: &str, port: u32, from_host: &str, from_port: u32) -> u32`**
+  client: asks for a TCP connection from the server to host:port (direct-tcpip, RFC 4254
+  7.2; from: the address the connection came from on this side) -> its id
+- **`fn channel_target(&self, id: u32) -> Option<(&str, u32, &str, u32)>`**
+  server: where a direct-tcpip channel the peer asked for wants to connect: (host, port,
+  from host, from port)
 - **`fn accept_channel(&mut self, id: u32)`**
   takes a channel the peer asked for
 - **`fn refuse_channel(&mut self, id: u32, reason: u32, text: &str)`**
@@ -56553,8 +56755,10 @@ DISC_NO_MORE_AUTH_METHODS: u32 = 14
   answers a request with want_reply
 - **`fn send(&mut self, id: u32, data: &[u8])`**
   data on a channel (what its window does not take waits)
-- **`fn send_ext(&mut self, id: u32, code: u32, data: &[u8])`**
-  stderr data on a channel; it goes when nothing waits
+- **`fn send_ext(&mut self, id: u32, code: u32, data: &[u8]) -> usize`**
+  stderr data on a channel, as much as the window and one packet take now -> the bytes that
+  went.  Unlike send's data, the rest does not wait: nothing goes while send's data waits
+  or the channel is not open (or ends); the embedder sends the rest later or drops it
 - **`fn eof(&mut self, id: u32)`**
   no more data from us on this channel
 - **`fn close(&mut self, id: u32)`**

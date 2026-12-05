@@ -12,6 +12,15 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 
 - `dns::Message::parse` reads an NSEC whose next name is compressed, as Multicast DNS allows (RFC 6762 18.14) and Apple's mDNSResponder sends it; every response of an Apple device that carried such an NSEC was refused as a whole
 - `dns::rdata_wire(&Rr)`: a record's data with its names in full (what mDNS compares, RFC 6762 8.2)
+- SSH (security plan 2g): the key exchange `mlkem768x25519-sha256` (ML-KEM-768 with X25519, OpenSSH 10's default, preferred), ECDSA host and user keys (`ecdsa-sha2-nistp256` / `-nistp384`, `KeyPair::ecdsa`), `rsa-sha2-512` (`KeyPair::algs`, `sign_with`), the ciphers `aes256-gcm@openssh.com` / `aes128-gcm@openssh.com`, the MACs `hmac-sha2-256-etm@openssh.com` / `hmac-sha2-512-etm@openssh.com` (encrypt-then-MAC, preferred) and `hmac-sha2-512`; RFC 8308's ext-info (a client reads `server-sig-algs`, an RSA key logs in with rsa-sha2-512 when named; a server sends it); a new key exchange after `Config::rekey_bytes` (1 GiB; 0: not by bytes) either way or 2^31 packets (RFC 4344); encrypted OpenSSH key files read (`KeyPair::parse_private_with(text, passphrase)`: bcrypt with aes128/192/256-ctr or -cbc, `KeyFileError`) and written (`private_file_encrypted`), with at most `MAX_BCRYPT_ROUNDS` (10000) either way; `KnownHosts` (patterns, negations, `[host]:port`, hashed names, `@revoked`; `check` -> `HostStatus`, `line`); `open_direct_tcpip` and `channel_target` (ssh -L), `Request::Signal`; `Config::auto_window` false with `consumed(id, n)`: a channel's window opens as the embedder takes the data; `noise()`, `server_sig_algs()`
+
+### Changed
+
+- SSH: `ssh::Config`, `Event`, `Request`, `AuthMethod` and `KeyPair` are `#[non_exhaustive]`; `Config` has the fields `kex`, `macs`, `rekey_bytes` and `auto_window` (build it from `Config::default()`); the default key exchange is mlkem768x25519-sha256, the default MAC hmac-sha2-256-etm@openssh.com; `Cipher::AesCtr` carries its MAC's hash and mode (`Cipher::make_mac`); `KeyPair::Ecdsa`'s scalar is an `EcSecret`, wiped when dropped (KeyPair has no Drop, so its variants can be taken apart); `Core::send_ext` returns the bytes that went (stderr data does not wait as `send`'s does)
+
+### Security
+
+- SSH: channel data past the window granted (or larger than our largest packet) ends the connection, a peer may have at most 64 channels of its own open at once (the rest refused, reason 4; ours do not count), `verify` refuses RSA keys under 2048 bits; a client takes server-sig-algs only from an EXT_INFO under keys and before the login (one before NEWKEYS could come from anyone on the path), a later one replacing the list; channel data before a channel is open ends the connection; a packet length is checked before the MAC or tag is added to it (no overflow on 32-bit targets); messages held during a key exchange count toward the next one as they go; a signal request without its name is refused; a key file's count of keys (missing, 0) and its padding (1, 2, 3 ... to whole blocks) are checked
 
 ## [0.2.2] - 2026-12-02
 
