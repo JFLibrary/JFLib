@@ -7,6 +7,10 @@ in German, Greek, CJK and Hebrew, nested lists, a table with merged cells, align
 link, a tab). No other content and no metadata (author and creator are empty). See also
 `apps/codectest/fixtures/lo`.
 
+The page is `source.html`; LibreOffice's own HTML takes the name `probe.html` in the last step,
+so the source is copied under that name first and the copy is overwritten at the end.
+
+    cp source.html probe.html
     soffice --headless --convert-to "html:XHTML Writer File:UTF8" probe.html -> probe.xhtml
     soffice --headless --convert-to odt probe.html                           -> probe.odt
     soffice --headless --convert-to "docx:MS Word 2007 XML" probe.odt        -> probe.docx
