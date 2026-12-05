@@ -5,10 +5,11 @@
 // the WebSocket (tests/browser.mjs starts it with these arguments)
 //
 //   game1 --client SERVER [--clients N] [--secs S] [--ws] [--room CODE] [--fire] [--leave] [--margin T] [--interp MS]
-//                         [--map ID] [--mode ffa|team]
+//                         [--map ID] [--mode ffa|team] [--difficulty easy|medium|hard]
 //       SERVER     host:port (UDP; --ws: ws://host:port/game1), ws://..., or /game1 (the page's own server)
 //       --clients  how many (2); the first makes a room (or joins --room), the others join it 150 ms apart
-//       --map, --mode   the first client's choice for the room it makes (without: the server's defaults)
+//       --map, --mode, --difficulty   the first client's choice for the room it makes (without any: the server's
+//                  defaults; one of them: the others are map 0, ffa, medium)
 //       --fire     the minds shoot (corrections then also count deaths and returns); without it they only walk
 //       --leave    at the end every client leaves with LEAVE (the server lets the figures go at once)
 //       --margin   the input margin the clock aims for (ticks; the server's 2 unless set), --interp the buffer of the
@@ -35,7 +36,7 @@ use game::net::link::NetLink;
 use game::net::RoomCode;
 use game1_core::movement::Mover;
 use game1_core::round::{Follow, MapSet, Setup};
-use game1_core::rules::{schema, GameEvent, EV_SETUP, MODE_KEYS, PROTOCOL, RATE, WS_PATH};
+use game1_core::rules::{schema, GameEvent, DIFF_KEYS, DIFF_MEDIUM, EV_SETUP, MODE_KEYS, PROTOCOL, RATE, WS_PATH};
 use game1_core::sim::Match;
 use netchan::{ClientConfig, Endpoint};
 
@@ -125,9 +126,9 @@ impl Run {
         let t0 = plat::time_us();
         let secs = num("--secs", 20);
         let maps = Arc::new(MapSet::all());
-        let choice = match (arg(args, "--map"), arg(args, "--mode")) {
-            (None, None) => None,
-            (map, mode) => {
+        let choice = match (arg(args, "--map"), arg(args, "--mode"), arg(args, "--difficulty")) {
+            (None, None, None) => None,
+            (map, mode, difficulty) => {
                 let map = match map {
                     Some(m) => m.parse::<u8>().ok().filter(|id| maps.get(*id).is_some()).ok_or_else(|| format!("{} ist keine Karte", m))?,
                     None => maps.first().0,
@@ -136,7 +137,11 @@ impl Run {
                     Some(m) => MODE_KEYS.iter().position(|k| k == m).ok_or_else(|| format!("{} ist keine Spielart (ffa, team)", m))? as u8,
                     None => 0,
                 };
-                Some(Setup { map, mode })
+                let difficulty = match difficulty {
+                    Some(d) => DIFF_KEYS.iter().position(|k| k == d).ok_or_else(|| format!("{} ist keine Schwierigkeit (easy, medium, hard)", d))? as u8,
+                    None => DIFF_MEDIUM,
+                };
+                Some(Setup { map, mode, difficulty })
             }
         };
         Ok(Run {
@@ -189,7 +194,7 @@ impl Run {
         for k in 0..self.clients {
             let Some(l) = self.links[k].as_mut() else { continue };
             let fw = &mut self.follows[k];
-            l.pump(&fw.map.world, now);
+            l.pump(fw.world(), now);
             fw.update(&l.game);
             if self.room.is_none() && l.game.phase() == Phase::Playing {
                 self.room = l.game.welcome().map(|w| w.room);
@@ -205,7 +210,7 @@ impl Run {
                 let t = l.game.tick();
                 let map = fw.at(t).clone();
                 let i = fw.input(t, self.d.input(&map, k, &l.game));
-                l.game.step(&map.world, i);
+                l.game.step(fw.world(), i);
             }
             l.flush();
             let p = &mut self.probes[k];

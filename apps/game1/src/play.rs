@@ -235,6 +235,8 @@ pub struct Play {
     time: f64,
     last_ns: u64,
     pub ticks: u64,
+    /// (--stats, stats.rs) the own shots predicted, the hits and kills the server reported
+    pub counts: [u64; 3],
     /// the yaw the server gave the figure when it came back (applied once a life: the round and the deaths)
     spawned: Option<(u32, i32)>,
     /// the practice mode's time not yet run (us)
@@ -244,20 +246,21 @@ pub struct Play {
 impl Play {
     /// the practice mode on `map` in free-for-all (see practice_with)
     pub fn practice(name: &str, bots: usize, map: Arc<Map>, seed: u64) -> Play {
-        Play::practice_with(name, bots, Setup { map: 0, mode: MODE_FFA }, Arc::new(MapSet::one(0, map)), seed)
+        Play::practice_with(name, bots, Setup::default(), Arc::new(MapSet::one(0, map)), seed)
     }
 
-    /// the practice mode: a server with `bots` bots in this process (its room plays the map and the mode chosen, from
-    /// the first tick), the player over a millisecond of network
+    /// the practice mode: a server with `bots` bots in this process (its room plays the map, the mode and the
+    /// difficulty chosen, from the first tick), the player over a millisecond of network
     pub fn practice_with(name: &str, bots: usize, setup: Setup, maps: Arc<MapSet>, seed: u64) -> Play {
-        let cfg = MatchConfig { bots, seed, mode: setup.mode, map: setup.map, ..MatchConfig::default() };
+        let cfg = MatchConfig { bots, seed, mode: setup.mode, map: setup.map, difficulty: setup.difficulty, ..MatchConfig::default() };
         let mut l = Local::with_maps(seed, ServerOptions::default(), cfg, maps.clone());
         l.add_client(name, false, LOCAL, 0);
         Play::with(Conn::Local(Box::new(l)), maps, None)
     }
 
     /// a server over the network: UDP (desktop) or a WebSocket ("ws://host:port/game1", in the browser "/game1"); with
-    /// no room code it makes one and sends `choice` (the creator's map and mode), else it joins and plays the room's
+    /// no room code it makes one and sends `choice` (the creator's map, mode and difficulty), else it joins and plays the
+    /// room's
     pub fn online(ep: netchan::Endpoint, name: &str, room: Option<RoomCode>, choice: Option<Setup>, maps: Arc<MapSet>) -> Result<Play, String> {
         let opts = game::net::client::ClientOptions { name: String::from(name), room, ..Default::default() };
         let nc = NetClient::new(opts, Mover::default(), schema(), game1_core::sim::Match::empty_baseline());
@@ -297,6 +300,7 @@ impl Play {
             time: 0.0,
             last_ns: 0,
             ticks: 0,
+            counts: [0; 3],
             spawned: None,
             carry_us: 0,
         }
@@ -409,7 +413,7 @@ impl Play {
                 }
             }
             Conn::Online(link) => {
-                link.pump(&self.follow.map.world, now_ns);
+                link.pump(self.follow.world(), now_ns);
                 self.follow.update(&link.game);
                 if let Some(s) = self.choice {
                     if link.game.send_event(EV_SETUP, &s.encode()) {
@@ -419,9 +423,9 @@ impl Play {
                 let n = link.game.advance(now_ns);
                 for _ in 0..n {
                     let t = link.game.tick();
-                    let map = self.follow.at(t).clone();
+                    self.follow.at(t);
                     let i = self.follow.input(t, make(input));
-                    let t = link.game.step(&map.world, i);
+                    let t = link.game.step(self.follow.world(), i);
                     self.ticks += 1;
                     self.last_tick = Some(t);
                     if let Some(s) = link.game.predicted() {
@@ -537,6 +541,7 @@ impl Play {
         self.ears.keep(|id| rem.iter().any(|r| r.id == id));
         // the shells: the others' at the render time, the own ones from the predicted shots on
         let alpha = self.client().alpha();
+        self.counts[0] += fired.len() as u64;
         for (t, s) in fired.iter().filter(|(_, s)| s.held() == W_LAUNCHER) {
             self.shells.shot(&map.world, Shell::launch(own_id, *t, mover.eye(s), angle_q(self.yaw), pitch_q(self.pitch)));
         }
@@ -567,6 +572,8 @@ impl Play {
                     }
                 }
                 Some(GameEvent::Hit { head, kill, .. }) => {
+                    self.counts[1] += 1;
+                    self.counts[2] += kill as u64;
                     self.hud.hit = 0.25;
                     self.hud.hit_head = head;
                     self.hud.hit_kill = kill;
