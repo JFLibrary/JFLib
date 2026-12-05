@@ -353,6 +353,44 @@ fn inline(h: &mut H, docs: &[(&str, Document)]) {
     let upright = (ang.abs() - 90.0).abs() < 1e-6 && (p2s[0].at[0] - p2s[1].at[0]).abs() < 1e-9;
     h.check("stencils/pid/inline", glued && on && still && upright, format!("glued {glued} ({g1:?} / {gn:?}), on the line {on}, others still {still}, rising valve at {ang:.1} deg, ends one above the other {upright}"));
     let _ = owner;
+    // every other inline master (the inline pump, the flow element, the angle valve ...) goes into a
+    // straight pipe: both halves glued to its first two points, the inlet on the pipe's line
+    let (Some(instr), Some(heat)) = (find(docs, "pid_instruments"), find(docs, "pid_heat")) else { return };
+    let mut bad: Vec<String> = Vec::new();
+    let mut n = 0;
+    for src in [pumps, valves, instr, heat] {
+        for m in src.masters() {
+            let nu = MasterTexts::of(src, m).name_u;
+            let Some(ms) = master_shape(src, m) else { continue };
+            if !autoconn::in_line(src, ms) {
+                continue;
+            }
+            n += 1;
+            let Some((mut doc, page)) = sheet_doc(300.0, 200.0) else { return };
+            let mut tx = doc.transaction("inline");
+            let mut eng = metrics_engine();
+            let (Some(a), Some(b)) = (put(&mut tx, pumps, page, "Pump", (40.0, 50.0), (0.0, 0.0), None, &none), put(&mut tx, pumps, page, "Pump", (200.0, 50.0), (0.0, 0.0), None, &none)) else { return };
+            recalc_shape(&mut tx, &mut eng, a);
+            recalc_shape(&mut tx, &mut eng, b);
+            let Some(p) = pipe(&mut tx, &mut eng, pipes, page, "Major pipeline", (a, 1), (b, 0)) else { return };
+            let got = drop_in(&mut tx, &mut eng, src, page, &nu, (120.0, 52.0), None);
+            let _ = tx.commit();
+            let Some((v, half)) = got else {
+                bad.push(format!("{nu}: not inserted"));
+                continue;
+            };
+            let pts = glue::connection_points(&doc, v);
+            let g1 = glue::glued(&doc, p);
+            let gn = glue::glued(&doc, half);
+            let glued = matches!(g1[1], Target::Point { shape, row } if shape == v && row == pts[0].row)
+                && matches!(gn[0], Target::Point { shape, row } if shape == v && row == pts[1].row);
+            let on = (pts[0].at[1] / MM - 50.0).abs() < 1e-6;
+            if !glued || !on {
+                bad.push(format!("{nu}: glued {glued}, inlet at {:.2} mm", pts[0].at[1] / MM));
+            }
+        }
+    }
+    h.check("stencils/pid/inline/all", bad.is_empty() && n >= 20, format!("{n} inline masters, {bad:?}"));
 }
 
 // an instrument's text is its letters over its number, from the shape data
@@ -731,4 +769,134 @@ fn variants_sheet(dir: &str, folder: &'static str) -> bool {
     }
     let _ = tx.commit();
     render_page(&mut doc, page, &format!("{dir}/{folder}-varianten.png"), 110.0)
+}
+
+// ---------------------------------------------------------------- the Visio counter-check
+
+/// diagramiotest --write-jd38-gegenprobe DIR: schablonen/ (the eight stencils, metric and US),
+/// vorlagen/ (pid and process_flow, both measures, blank and with their starters), a drawing made
+/// from each starter with a PNG, JD38-Probeblatt.vsdx, JD38-Alle-Shapes.vsdx (every master, a page
+/// per stencil, each page also as PNG) and JD38-Alle-Varianten.vsdx (every master once per context
+/// menu row, a page per stencil)
+pub fn gegenprobe(dir: &str) -> i32 {
+    let mut ok = true;
+    let _ = plat::fs::mkdir_private(&format!("{dir}/schablonen"));
+    for folder in FOLDERS {
+        for m in [Measure::Metric, Measure::Us] {
+            match stencil::build_vssx(&files_of("stencils", folder), m) {
+                Ok((b, bytes)) => ok &= plat::write_file(&format!("{dir}/schablonen/{}", b.vssx_name()), &bytes),
+                Err(e) => {
+                    out(&format!("error: stencils/{folder}/{e}\n"));
+                    ok = false;
+                }
+            }
+        }
+    }
+    let _ = plat::fs::mkdir_private(&format!("{dir}/vorlagen"));
+    for m in [Measure::Metric, Measure::Us] {
+        let Ok(st) = crate::templates::stencils(m) else {
+            out("error: the stencils do not build\n");
+            return 1;
+        };
+        for (folder, r) in crate::templates::build_all(m, &st) {
+            if folder != "pid" && folder != "process_flow" {
+                continue;
+            }
+            let Ok(forms) = r else {
+                out(&format!("error: templates/{folder}\n"));
+                ok = false;
+                continue;
+            };
+            for (b, bytes) in forms {
+                ok &= plat::write_file(&format!("{dir}/vorlagen/{}", b.vstx_name()), &bytes);
+                let (Some(starter), Measure::Metric) = (b.starter.as_ref(), m) else { continue };
+                let Ok(l) = diagram_io::vsdx::read(&bytes, &diagram_io::vsdx::Limits::VSDX) else {
+                    ok = false;
+                    continue;
+                };
+                let mut doc = l.doc;
+                diagram_io::template::to_drawing(&mut doc, 0);
+                let Some(page) = doc.pages().next() else { continue };
+                let name = format!("JD38-{folder}-{starter}");
+                ok &= crate::stencil_business::save(&doc, &format!("{dir}/{name}.vsdx"));
+                ok &= render_page(&mut doc, page, &format!("{dir}/{name}.png"), 110.0);
+            }
+        }
+    }
+    match probe_doc() {
+        Some((doc, _, _)) => ok &= crate::stencil_business::save(&doc, &format!("{dir}/JD38-Probeblatt.vsdx")),
+        None => ok = false,
+    }
+    let docs = all_built();
+    for (variants, name) in [(false, "JD38-Alle-Shapes"), (true, "JD38-Alle-Varianten")] {
+        let Some((mut doc, good)) = all_shapes_doc(&docs, variants) else { return 1 };
+        ok &= good;
+        ok &= crate::stencil_business::save(&doc, &format!("{dir}/{name}.vsdx"));
+        if !variants {
+            let pages: Vec<PageRef> = doc.pages().collect();
+            for (k, &p) in pages.iter().enumerate() {
+                if let Some((f, _)) = docs.get(k) {
+                    ok &= render_page(&mut doc, p, &format!("{dir}/{name}-{f}.png"), 150.0);
+                }
+            }
+        }
+    }
+    if ok { 0 } else { 1 }
+}
+
+// every shown master of the stencils, a page per stencil (594 x 420 mm), ten to a row 50 mm apart
+// with its German name as text (1-D: a line 40 mm long); with `variants` each master once more per
+// context menu row (run on it), the row's name as text
+fn all_shapes_doc(docs: &[(&str, Document)], variants: bool) -> Option<(Document, bool)> {
+    let mut ok = true;
+    let st = crate::stencil_business::built("standard").ok()?;
+    let (mut doc, first) = sheet_doc(594.0, 420.0)?;
+    let mut tx = doc.transaction("Alle Shapes");
+    let mut eng = metrics_engine();
+    let mut page = first;
+    for (k, (folder, src)) in docs.iter().enumerate() {
+        let title = String::from(diagram_core::instance::StencilTexts::of(src).name(0));
+        if k == 0 {
+            let _ = tx.rename_page(page, &title, folder);
+        } else {
+            match tx.add_page_like(first, &title, folder, false, None) {
+                Ok(p) => page = p,
+                Err(_) => {
+                    ok = false;
+                    continue;
+                }
+            }
+        }
+        let mut i = 0usize;
+        for m in src.masters().filter(|&m| !hidden(src, m)) {
+            let t = MasterTexts::of(src, m);
+            let Some(ms) = master_shape(src, m) else { continue };
+            let rows = if variants { action_rows(src, ms) } else { Vec::new() };
+            for k in 0..=rows.len() {
+                if variants && k == 0 && !rows.is_empty() {
+                    continue;
+                }
+                let (x, y) = (30.0 + 55.0 * (i % 10) as f64, 390.0 - 42.0 * (i / 10) as f64);
+                i += 1;
+                let local = instance::import_master(&mut tx, src, m);
+                let Ok(s) = local.and_then(|l| instance::place(&mut tx, page, l, x * MM, y * MM, 0)) else {
+                    ok = false;
+                    continue;
+                };
+                recalc_shape(&mut tx, &mut eng, s);
+                if glue::is_one_d(tx.doc(), s) {
+                    let _ = glue::glue(&mut tx, &mut eng, s, End::Begin, [(x - 20.0) * MM, y * MM], Target::None);
+                    let _ = glue::glue(&mut tx, &mut eng, s, End::End, [(x + 20.0) * MM, y * MM], Target::None);
+                    let _ = glue::update(&mut tx, &mut eng, &[s]);
+                }
+                if k > 0 {
+                    act(&mut tx, &mut eng, s, &rows[k - 1]);
+                }
+                let cap = if k > 0 { format!("{} {}", t.names[0], rows[k - 1]) } else { t.names[0].clone() };
+                put(&mut tx, &st, page, "Text box", (x, y - 18.0), (52.0, 5.0), Some(&cap), &crate::stencil_business::centred);
+            }
+        }
+    }
+    let _ = tx.commit();
+    Some((doc, ok))
 }

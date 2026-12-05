@@ -25,3 +25,21 @@ expect menuitem:"Ohne" checked
 expect menuitem:"Rührwerk" unchecked
 key esc
 key esc
+# the instrument LIC 101 typed over: the first line becomes its letters, the second its number
+click 677,387
+type "FIC\n7"
+click 1100,700
+expect listitem:"FIC" exists
+# a ball valve dragged onto the pipe from LV 101 to W 101 sits in it: the pipe split, nothing moved
+click tab:"Armaturen und Rohrleitungsteile"
+drag button:"Kugelhahn" 845,553
+wait 600
+expect listitem:"Kugelhahn" rect 832 544 26 12
+shot build/JFDiagrammer-pid-inline.png
+# the valve list lists the valves of the page (searched: Prozessanmerkungen is below the fold)
+focus #24577
+type "armaturenliste"
+drag button:"Armaturenliste" 700,250
+wait 600
+expect listitem:"Armaturenliste" rect 625 225 150 45
+shot build/JFDiagrammer-pid-list.png

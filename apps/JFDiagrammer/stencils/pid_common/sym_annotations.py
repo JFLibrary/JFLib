@@ -7,9 +7,9 @@ from make_pid import T, Sym, Choice, line, body
 
 SYMBOLS = []
 
-# a list: a frame and the line under its heading (the first text line); the text from the top
+# a list: a frame; its heading is the first text line; the text from the top
 # left, 8 pt; the app sets the text and the height (legend.rs, lists)
-LIST_DRAW = [line((0, 0), (60, 0), (60, 20), (0, 20), (0, 0)), line((0, "Height-5.6 mm"), (60, "Height-5.6 mm"))]
+LIST_DRAW = [line((0, 0), (60, 0), (60, 20), (0, 20), (0, 0))]
 LIST_TEXT = ["TxtHeight = Height", "TopMargin = 1.5 mm", "LeftMargin = 2 mm", "RightMargin = 2 mm", "VerticalAlign = 0"]
 CAT = "Process;Annotation"
 

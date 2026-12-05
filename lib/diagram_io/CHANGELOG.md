@@ -18,6 +18,7 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 - (JD31) Template starters: a shape's control handles (`Controls.<Row>.X`, `Controls.<Row>.Y`); walls, doors and windows of a starter are joined and docked as when they are dropped (`diagram_core::plan::docked`)
 - (JD34) Template starters: a text keeps the marks of master texts ({cp N} starts the run of Character row N, {fld N} a field; a mark without its row is a build error); a new drawing from a template compares a shape's text with the master's texts as shown, so texts with marks take the chosen language too. Stencil SVG drawings: a link (`<a>`) is read as a group (its href does not matter)
 - (JD34) Template starters: the shape data and User cells of a group's parts (`Sub.<n>.Prop.<Row>`, `Sub.<n>.User.<Row>`, n from 1 in the order of the master's parts; no languages; a part or row the master lacks is a build error with file and line); a connector master between two shapes (Stencil, Master, From, To) takes Actions rows and shape data
+- (JD38) Stencil sources: `line_pattern: tile | scaled` makes a master a custom line pattern (PatternFlags 49 or 113, as Visio's own patterns), for `LinePattern = USE("name")`
 
 ### Changed
 

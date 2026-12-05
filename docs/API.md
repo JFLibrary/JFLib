@@ -61533,7 +61533,13 @@ placeable shapes move away from a dropped one (PlowCode, PR-09)
                                     the shape to where it ended
   insert(tx, eng, owner, shape, connector, gap) -> Inserted   split, the shape lined up with
                                     the one before it, the shapes after it moved on as far as
-                                    the room needs
+                                    the room needs; an inline shape: insert_inline
+  in_line(doc, shape)               (JD38) User.JFD_InLine: a valve or fitting that sits in the
+                                    pipe it splits
+  insert_inline(tx, eng, owner, shape, connector) -> Inserted   (JD38) the shape turned along
+                                    the nearest piece of the way and moved onto it (the middle of
+                                    its first two connection points), the connector split there
+                                    and glued to those points; nothing else moves
   downstream(doc, owner, shape, stop) -> shapes   what follows a shape through connectors
   plow(tx, eng, owner, shapes, gap) -> moved   placeable shapes under the dropped ones move
                                     away (PlowCode / ShapePlowCode)
@@ -61617,6 +61623,20 @@ Angenommen (the user's check in Visio may correct it):
   without its text is made, `c` ends at `s`, the copy runs from `s` to where `c` ended (with
   that end's glue); both glue to `s` as a whole and route -> the copy.  Invalid: `c` is no
   splittable connector, `s` is 1-D or elsewhere
+
+- **`fn in_line(doc: &Document, s: ShapeRef) -> bool`**
+  (JD38) whether a shape sits in the line it splits instead of being lined up in a flow:
+  User.JFD_InLine (valves, fittings and inline instruments of the process engineering stencils)
+
+- **`fn insert_inline(tx: &mut Transaction, eng: &mut Engine, owner: Owner, s: ShapeRef, c: ShapeRef) -> Result<Inserted, EditError>`**
+  (JD38) put an inline shape `s` (in_line) into connector `c` where it was dropped: turned so that
+  a pipe arrives at its first connection point (the inlet, along its DirX/DirY; without one from
+  the inlet to the second, the outlet) along the nearest straight piece of the connector's way in
+  the direction Begin -> End, moved so that the middle of inlet and outlet (an angle valve: the
+  inlet) lies on that piece (where the shape's middle falls on it), the connector split there: `c` ends at the inlet, a copy
+  of it (without text) runs from the outlet to where `c` ended, both glued to the points (static
+  glue).  Nothing else moves.  A shape with fewer than two connection points is split in as
+  split() does -> the new connector and the moved shapes (`s`)
 
 - **`struct Inserted`**
   what insert did
@@ -72116,7 +72136,7 @@ How a stencil is built, in this order:
 2. A new stencil (vsdx::new_document: the own styles and the NetLab theme) gets the masters in
    one transaction: the Master attributes (Name and Prompt in the build language,
    IsCustomName(U), IconSize 1, AlignName 2, MatchByName 0, IconUpdate 1, PatternFlags 0 (1026
-   with `line_end: true`, JD29),
+   with `line_end: true`, JD29; with `line_pattern: tile` 49, `line_pattern: scaled` 113, JD38),
    Hidden 0 (1 with the header key `hidden: true`: a master the Shapes panel does not show,
    which code drops), MasterType 2, BaseID and UniqueID), the master page (PageWidth / PageHeight =
    the shape's size, scale 1:1 in mm or in, ShapeKeywords, the JFD_ User cells), the master
