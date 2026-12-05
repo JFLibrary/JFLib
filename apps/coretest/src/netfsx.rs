@@ -186,12 +186,13 @@ fn dav() -> i32 {
     let r = with(wrong).get(&k("obj.bin"));
     t.check(&format!("dav: a wrong password is refused ({:?})", r.as_ref().err()), matches!(r, Err(netfs::Error::Denied(_))));
     if class2 {
-        let tok = d.lock(&k("LOCK"), 60, "interop");
-        t.check("dav: a lock", tok.is_ok());
+        let l = d.lock(&k("LOCK"), 60, "interop");
+        t.check(&format!("dav: a lock, the time granted said ({:?})", l.as_ref().map(|l| l.timeout_s)), l.as_ref().is_ok_and(|l| l.timeout_s.is_some_and(|s| s > 0)));
         t.check("dav: a second lock is Locked", d.lock(&k("LOCK"), 60, "other") == Err(netfs::Error::Locked));
-        let tok = tok.unwrap_or_default();
-        t.check("dav: renewed", d.refresh(&k("LOCK"), &tok, 60) == Ok(true));
-        t.check("dav: given up", d.unlock(&k("LOCK"), &tok).is_ok() && d.refresh(&k("LOCK"), &tok, 60) == Ok(false));
+        let tok = l.map(|l| l.token).unwrap_or_default();
+        let r = d.refresh(&k("LOCK"), &tok, 60);
+        t.check(&format!("dav: renewed, the time granted said ({:?})", r), r.as_ref().is_ok_and(|l| l.as_ref().is_some_and(|l| l.timeout_s.is_some_and(|s| s > 0))));
+        t.check("dav: given up", d.unlock(&k("LOCK"), &tok).is_ok() && d.refresh(&k("LOCK"), &tok, 60) == Ok(None));
     }
     crate::cast::store(&mut t, "dav store", &|| Box::new(DavStore::new(mk(), &k("repo"))));
     if class2 {

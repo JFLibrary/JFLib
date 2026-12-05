@@ -88,22 +88,38 @@ fn files(t: &mut T, srv: &DavSrv) {
 fn locks(t: &mut T, srv: &DavSrv) {
     let d = dav(srv, PASSWORD, quick());
     let _ = d.mkcol("l");
-    let tok = d.lock("l/LOCK", 60, "coretest (process 1)");
-    t.check(&format!("dav lock: taken ({:?})", tok), tok.as_ref().is_ok_and(|t| t.starts_with("opaquelocktoken:")) && srv.locked("l/LOCK") && srv.file("l/LOCK").is_some());
+    let l = d.lock("l/LOCK", 60, "coretest (process 1)");
+    t.check(&format!("dav lock: taken ({:?})", l), l.as_ref().is_ok_and(|l| l.token.starts_with("opaquelocktoken:")) && srv.locked("l/LOCK") && srv.file("l/LOCK").is_some());
+    t.eq("dav lock: ... for the time asked, as its lockdiscovery says", l.as_ref().ok().and_then(|l| l.timeout_s), Some(60));
     t.eq("dav lock: a second one is Locked", d.lock("l/LOCK", 60, "other"), Err(Error::Locked));
-    let tok = tok.unwrap_or_default();
+    let tok = l.map(|l| l.token).unwrap_or_default();
     t.check("dav lock: the locked file refuses a write without the token", matches!(d.put("l/LOCK", b"x"), Err(Error::Locked)) && matches!(d.delete("l/LOCK"), Err(Error::Locked)));
-    t.eq("dav lock: renewed", d.refresh("l/LOCK", &tok, 60), Ok(true));
-    t.eq("dav lock: a token the server does not know", d.refresh("l/LOCK", "opaquelocktoken:nothing", 60), Ok(false));
+    t.eq("dav lock: renewed", d.refresh("l/LOCK", &tok, 60).map(|l| l.map(|l| l.timeout_s)), Ok(Some(Some(60))));
+    // a server that grants less than asked (RFC 4918 10.7; nginx's dav-ext keeps its own timeout)
+    srv.set_grant(Some(5));
+    t.eq("dav lock: a renewal granted for less: the time granted", d.refresh("l/LOCK", &tok, 60).map(|l| l.map(|l| l.timeout_s)), Ok(Some(Some(5))));
+    srv.set_discovery(false);
+    t.eq("dav lock: a renewal whose answer does not say: not known", d.refresh("l/LOCK", &tok, 60).map(|l| l.map(|l| l.timeout_s)), Ok(Some(None)));
+    srv.set_discovery(true);
+    t.eq("dav lock: a token the server does not know", d.refresh("l/LOCK", "opaquelocktoken:nothing", 60), Ok(None));
     t.check("dav lock: given up", d.unlock("l/LOCK", &tok).is_ok() && !srv.locked("l/LOCK"));
-    t.eq("dav lock: ... and not renewed any more", d.refresh("l/LOCK", &tok, 60), Ok(false));
-    let tok = d.lock("l/LOCK", 60, "again").unwrap_or_default();
+    t.eq("dav lock: ... and not renewed any more", d.refresh("l/LOCK", &tok, 60), Ok(None));
+    let l = d.lock("l/LOCK", 60, "granted");
+    t.eq("dav lock: a lock granted for less than asked: the time granted", l.as_ref().ok().and_then(|l| l.timeout_s), Some(5));
+    let _ = l.map(|l| d.unlock("l/LOCK", &l.token));
+    srv.set_discovery(false);
+    let l = d.lock("l/LOCK", 60, "quiet");
+    t.check(&format!("dav lock: a LOCK answer that does not say: taken, its time not known ({:?})", l), l.as_ref().is_ok_and(|l| l.timeout_s.is_none()));
+    let _ = l.map(|l| d.unlock("l/LOCK", &l.token));
+    srv.set_discovery(true);
+    srv.set_grant(None);
+    let tok = d.lock("l/LOCK", 60, "again").map(|l| l.token).unwrap_or_default();
     srv.forget_locks();
-    t.eq("dav lock: forgotten by the server: not renewed", d.refresh("l/LOCK", &tok, 60), Ok(false));
+    t.eq("dav lock: forgotten by the server: not renewed", d.refresh("l/LOCK", &tok, 60), Ok(None));
     // a timeout runs out by the server's clock
-    let tok = d.lock("l/LOCK", 60, "again").unwrap_or_default();
+    let tok = d.lock("l/LOCK", 60, "again").map(|l| l.token).unwrap_or_default();
     srv.set_clock(120);
-    t.check("dav lock: run out by the server's clock: taken by the next", d.refresh("l/LOCK", &tok, 60) == Ok(false) && d.lock("l/LOCK", 60, "next").is_ok());
+    t.check("dav lock: run out by the server's clock: taken by the next", d.refresh("l/LOCK", &tok, 60) == Ok(None) && d.lock("l/LOCK", 60, "next").is_ok());
     srv.set_clock(0);
     srv.forget_locks();
 }
@@ -150,4 +166,12 @@ fn faults(t: &mut T, srv: &DavSrv) {
     t.check("dav faults: the listing whole again", d.list("f").is_ok_and(|l| l.entries.len() == 2));
     srv.fault(Fault::MoveFail);
     t.check("dav faults: a MOVE that fails", none.move_to("f/p1", "f/p2", false).is_err() && srv.file("f/p1").is_some() && srv.file("f/p2").is_none());
+    // MOVE is not tried again: one the server carried out whose answer was lost would find its
+    // source gone (NotFound) or, not overwriting, its target there (Exists)
+    srv.fault(Fault::MoveDone);
+    let r = d.move_to("f/p1", "f/p2", false);
+    t.check(&format!("dav faults: a MOVE done whose answer is lost: the connection's error, not NotFound or Exists ({:?})", r), matches!(r, Err(Error::Http(_))) && srv.file("f/p1").is_none() && srv.file("f/p2").is_some());
+    srv.fault(Fault::MoveBusy);
+    let r = d.move_to("f/p2", "f/p1", false);
+    t.check(&format!("dav faults: a MOVE answered 503: not tried again ({:?})", r), matches!(r, Err(Error::Server { status: 503, .. })) && srv.file("f/p2").is_some() && srv.faults_used());
 }

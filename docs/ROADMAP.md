@@ -2980,9 +2980,18 @@ Crates, die einer JF-App folgen:
   Merge: ein gescheitertes MOVE von `repo.json` löschte die Temp-Datei und damit die letzte vollständige
   Konfiguration. Aus dem Review von U26a auch hier: ohne `Date` nimmt `DavStore` keine Sperre mit
   Sperrobjekten (und räumt `tmp/` nicht auf), Bereiche werden wie bei S3 geprüft, `LockKeeper::renew` fragt
-  zwischen seinen Schritten, ob die Auffrischung noch rechtzeitig kommt. Geprüft in `coretest --only netfs`
-  (113, mit einem WebDAV-Server des Tests, der seine
-  Antworten bricht) und `--only cas` (335: der ganze Ablauf mit Server-Sperre und mit Sperrobjekten, halb
+  zwischen seinen Schritten, ob die Auffrischung noch rechtzeitig kommt. Aus dem Review von U26b: ein Server
+  darf seine Sperre kürzer gewähren als erbeten (nginx-dav-ext: eine Minute); `Dav::lock` und `refresh` lesen
+  die gewährte Zeit aus `lockdiscovery`, `DavStore` frischt dann innerhalb dieser Zeit auf (verloren nach
+  drei Vierteln); ohne Angabe, oder bei einer kürzer gewährten Auffrischung, hält er keine Server-Sperre.
+  Ebenfalls aus dem Review: MOVE wird von netfs nicht wiederholt (nicht idempotent), `DavStore` wiederholt es
+  selbst, solange die Quelle da ist, und erkennt ein ausgeführtes MOVE mit verlorener Antwort; Ordner, die
+  da sind, aber MKCOL mit 403 ablehnen, gelten als da; `LOCK` wird vor dem LOCK als Datei geschrieben (keine
+  Lock-null-Ressource wie bei Apache mod_dav_fs, an der jede Liste scheiterte); Namen in `tmp/` tragen die
+  Zeit, damit von zwei Resten von `repo.json` der spätere gelesen wird.
+  Geprüft in `coretest --only netfs`
+  (121, mit einem WebDAV-Server des Tests, der seine
+  Antworten bricht) und `--only cas` (345: der ganze Ablauf mit Server-Sperre und mit Sperrobjekten, halb
   gespeicherte PUTs, das abgebrochene MOVE, gc bei kaputtem PROPFIND; jeder Schutz fiel entfernt durch), mit
   `netfs_interop.py` gegen `rclone serve webdav` (116; rclone beantwortet ein MKCOL auf einen vorhandenen
   Ordner mit 201 statt 405), BackupCraft `http_smoke.py` und `tools/bc_crash.py`. Offen: SFTP (U26c;

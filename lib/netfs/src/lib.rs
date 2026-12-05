@@ -178,7 +178,8 @@ fn unsatisfied(v: &str) -> Option<u64> {
 /// a range at or after the end (nothing), unless the length it names says the range starts
 /// inside.  Other statuses are the caller's (Err(response)).
 pub(crate) fn ranged(r: Response, off: u64, len: usize) -> core::result::Result<Result<Vec<u8>>, Response> {
-    let last = off.saturating_add(len as u64).saturating_sub(1);
+    // (as the callers ask for it: off + len - 1, up to u64::MAX)
+    let last = off.saturating_add((len as u64).saturating_sub(1));
     Ok(match r.status {
         206 => {
             let Some((start, end, total)) = content_range(r.headers.get("content-range")) else { return Ok(protocol("206 without a valid Content-Range")) };

@@ -1,12 +1,16 @@
 // casdavt -- cas::remote::DavStore against davsrv (part of the group cas): a repository's whole
 // life (cast::store) with the server's lock (class 2) and with lock objects (class 1), the
 // layout (tmp/ empty afterwards), the server's lock (kept out, renewed beyond its timeout,
-// given up, lost when the server forgets it), lock objects on a class 1 server; then faults
+// given up, lost when the server forgets it, renewed within a shorter time the server grants,
+// lost when a renewal is granted for less, not held when the server does not say), lock objects
+// on a class 1 server and not taken without Date; then faults
 // under a repository: a PUT the server stored by half is refused and nothing is there, a
 // replacement of repo.json cut off inside its MOVE (the old one removed, the new one not yet in
 // place) still opens with the new one from tmp/ and is not swept while repo.json is missing,
 // leftovers in tmp/ older than a day are swept by the next holder, a PROPFIND that breaks while
-// gc lists stops gc with nothing removed.
+// gc lists stops gc with nothing removed; then what some servers do (servers): lock-null
+// resources, MKCOL refused with 403, a MOVE done whose answer is lost or answered 503, two
+// leftovers of repo.json in one second.
 
 use alloc::boxed::Box;
 use alloc::format;
@@ -41,6 +45,60 @@ pub fn run(t: &mut T) {
     layout(t, &srv);
     locks(t, &srv);
     faults(t, &srv);
+    servers(t, &srv);
+}
+
+// what some servers do: lock-null resources (Apache mod_dav_fs), MKCOL refused with 403 on a
+// folder that is there, a MOVE carried out whose answer is lost or answered 503, two leftovers
+// of repo.json in the same second
+fn servers(t: &mut T, srv: &DavSrv) {
+    // a LOCK on a missing name makes a lock-null resource, which PROPFIND lists without size
+    // or time: the store makes LOCK a file first, so its listings go on while it holds the lock
+    srv.set_locknull(true);
+    let p = "repos/locknull";
+    let a = ds(srv, p);
+    let g = a.lock();
+    let l = a.list(Kind::Config);
+    t.check(&format!("dav servers: lock-null resources: listings go on while the lock is held ({:?})", l.as_ref().err()), g.is_ok() && srv.locked(&format!("{}/LOCK", p)) && l.is_ok() && a.list(Kind::Snapshot).is_ok());
+    t.check("dav servers: ... and writes too", a.put(Kind::Snapshot, "n1", b"1").is_ok() && a.list(Kind::Snapshot).is_ok_and(|l| l.len() == 1));
+    drop(g);
+    srv.set_locknull(false);
+    // folders that are there but refuse MKCOL with 403 (a share whose parent is read-only)
+    let p = "repos/denied/deep/er";
+    let _ = ds(srv, p).put(Kind::Snapshot, "d0", b"0");
+    srv.set_mkcol_denied(true);
+    let r = ds(srv, p).put(Kind::Snapshot, "d1", b"1");
+    srv.set_mkcol_denied(false);
+    t.check(&format!("dav servers: MKCOL refused with 403 on folders that are there: the put goes on ({:?})", r.as_ref().err()), r.is_ok() && srv.file(&format!("{}/snapshots/d1.snap", p)).is_some());
+    // a MOVE the server carried out whose answer was lost: the put is done (not tried again into
+    // a NotFound); a MOVE answered 503 with its source still there: tried again by the store
+    let p = "repos/moves";
+    let a = ds(srv, p);
+    srv.fault(Fault::MoveDone);
+    let r = a.put(Kind::Snapshot, "m1", b"done");
+    t.check(&format!("dav servers: a MOVE done whose answer is lost: the put is done ({:?})", r.as_ref().err()), r.is_ok() && srv.file(&format!("{}/snapshots/m1.snap", p)).as_deref() == Some(&b"done"[..]) && srv.files(&format!("{}/tmp", p)).is_empty());
+    srv.fault(Fault::MoveBusy);
+    let r = a.put(Kind::Snapshot, "m2", b"busy");
+    t.check(&format!("dav servers: a MOVE answered 503: tried again by the store ({:?})", r.as_ref().err()), r.is_ok() && srv.faults_used() && srv.file(&format!("{}/snapshots/m2.snap", p)).as_deref() == Some(&b"busy"[..]) && srv.files(&format!("{}/tmp", p)).is_empty());
+    // two versions of repo.json left in tmp/ within the same second of the server's clock: the
+    // later one is read back, never the older one (their names carry the time, rounds of 6)
+    let none = DavStore::new(dav(srv, PASSWORD, Retry::NONE), p);
+    let mut right = 0;
+    for round in 0..6u8 {
+        let _ = none.put(Kind::Config, "repo", b"base");
+        srv.fault(Fault::MoveFail);
+        let first = none.put(Kind::Config, "repo", &[b'a', round]);
+        srv.fault(Fault::MoveCrash);
+        let second = none.put(Kind::Config, "repo", &[b'b', round]);
+        let got = none.get(Kind::Config, "repo");
+        if first.is_err() && second.is_err() && got.ok().flatten().as_deref() == Some(&[b'b', round][..]) {
+            right += 1;
+        }
+        for f in srv.files(&format!("{}/tmp", p)) {
+            srv.remove(&f);
+        }
+    }
+    t.check(&format!("dav servers: two leftovers of repo.json in one second: the later one read back ({} of 6 rounds)", right), right == 6);
 }
 
 fn layout(t: &mut T, srv: &DavSrv) {
@@ -68,6 +126,32 @@ fn locks(t: &mut T, srv: &DavSrv) {
     t.check("dav lock: renewed beyond its timeout", srv.locked(&format!("{}/LOCK", p)) && a.put(Kind::Snapshot, "w1", b"1").is_ok());
     drop(g);
     t.check("dav lock: given up", !srv.locked(&format!("{}/LOCK", p)) && ds(srv, p).lock().is_ok());
+    // a server that grants 2 s although 30 minutes were asked (nginx's dav-ext keeps its own
+    // timeout): the holder renews within the 2 s, not every 5 minutes, and nobody else gets in
+    srv.set_grant(Some(2));
+    let a = ds(srv, p).with_lock_times(LockTimes::default());
+    let g = a.lock();
+    plat::sleep_ms(3500);
+    let second = ds(srv, p).lock();
+    t.check(&format!("dav lock: granted 2 s for 30 minutes asked: renewed within it, a second holder kept out after 3.5 s ({:?})", second.as_ref().err()), g.is_ok() && matches!(second, Err(CasError::InUse)));
+    t.check("dav lock: ... and the holder still writes", a.put(Kind::Snapshot, "g1", b"1").is_ok());
+    drop(second);
+    drop(g);
+    // a renewal granted for less than the lock counts on: given up before the server lets it go
+    srv.set_grant(None);
+    let a = ds(srv, p).with_lock_times(short());
+    let g = a.lock();
+    srv.set_grant(Some(1));
+    plat::sleep_ms(400);
+    t.check("dav lock: a renewal granted for less than lost_ms: lost, the next write is InUse", g.is_ok() && matches!(a.put(Kind::Snapshot, "g2", b"2"), Err(CasError::InUse)));
+    drop(g);
+    srv.set_grant(None);
+    // a server whose LOCK answer does not say for how long: no server lock (it might run out)
+    srv.set_discovery(false);
+    let g = ds(srv, p).lock();
+    srv.set_discovery(true);
+    t.check(&format!("dav lock: a LOCK answer that does not say for how long: not held ({:?})", g.as_ref().err()), matches!(g, Err(CasError::Io(_))) && !srv.locked(&format!("{}/LOCK", p)));
+    drop(g);
     // the server forgets it (a restart without its lock database): lost, every write InUse
     let a = ds(srv, p).with_lock_times(short());
     let g = a.lock();

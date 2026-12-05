@@ -7,14 +7,16 @@
 //   dav.get(path) -> Option<bytes>     dav.get_range(path, off, len)   dav.put(path, data)
 //   dav.mkcol(path) -> bool            false: there already (true: made, or a server that does
 //                                      not say)
-//   dav.move_to(from, to, overwrite)   Exists when not overwriting and `to` is there
+//   dav.move_to(from, to, overwrite)   Exists when not overwriting and `to` is there; not tried
+//                                      again (a MOVE done whose answer was lost would find its
+//                                      source gone); dav.retry() for a caller's own tries
 //   dav.delete(path) / delete_dir(path)   one that is not there is fine; a folder with all in it
 //   dav.list(dir) -> Listing           PROPFIND Depth 1: the members of a folder (name, folder or
 //                                      not, size, time, ETag) and the server's clock; NotFound
 //   dav.stat(path) -> Option<Entry>    PROPFIND Depth 0
-//   dav.lock(path, timeout_s, owner) -> token   an exclusive write lock (Depth 0); Locked while
-//                                      another holds one
-//   dav.refresh(path, token, timeout_s) -> bool  false: the server no longer has it
+//   dav.lock(path, timeout_s, owner) -> Lock   an exclusive write lock (Depth 0): its token and
+//                                      the time the server granted; Locked while another holds one
+//   dav.refresh(path, token, timeout_s) -> Option<Lock>  None: the server no longer has it
 //   dav.unlock(path, token)
 //
 // Paths are relative to the base ("data/ab/x.pack"), letters of any kind, encoded here; the
@@ -26,8 +28,13 @@
 // (a server that answers Depth 1 with deeper entries, or with entries elsewhere, is an error), a
 // file without its size or time, an entry or a property block with an error status, or XML that
 // does not parse are errors -- never a listing that only looks whole.  The server's clock is the
-// Date of the answer.  Transient failures are tried again (Retry); LOCK is the exception (a
-// second try after a first that the server did carry out would find its own lock in the way).
+// Date of the answer.  Transient failures are tried again (Retry); LOCK and MOVE are the
+// exceptions (a second try after a first that the server did carry out would find its own lock in
+// the way, or the source of the move gone and its target there).  On servers with RFC 2518
+// lock-null resources (Apache mod_dav_fs) a LOCK on a name that is not there makes a resource that
+// PROPFIND lists without size or time, which a listing refuses: lock a file that is there.
+// A server may grant a lock for less time than asked (RFC 4918 10.7; nginx's dav-ext keeps its
+// own timeout, a minute unless set): Lock::timeout_s is what its lockdiscovery says it granted.
 //
 // What WebDAV does not promise: a MOVE that overwrites removes the target first (RFC 4918
 // 9.9.3), so it is atomic only onto a name that is free; a PUT may write in place.  A store on
@@ -118,6 +125,19 @@ pub struct Listing {
     pub server_time: Option<i64>,
 }
 
+/// a lock the server granted
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Lock {
+    /// its token (opaquelocktoken:..., without the angle brackets)
+    pub token: String,
+    /// how long the server keeps it without a refresh, in seconds (u32::MAX: Infinite); None
+    /// when its answer does not say (a server may grant less than asked, RFC 4918 10.7)
+    pub timeout_s: Option<u32>,
+}
+
+/// what a LOCK answer may hold at most
+const LOCK_LIMITS: xml::Limits = xml::Limits { bytes: 1 << 20, nodes: 10_000, depth: 16 };
+
 /// what a PROPFIND answer may hold at most
 const PROPFIND_LIMITS: xml::Limits = xml::Limits { bytes: 64 << 20, nodes: 4_000_000, depth: 32 };
 
@@ -142,6 +162,11 @@ impl Dav {
         let base_path = netio::url::percent_decode(cfg.base.path(), false);
         let auth = (!cfg.user.is_empty()).then(|| format!("Basic {}", crypto::b64::encode(format!("{}:{}", cfg.user, cfg.password).as_bytes())));
         Dav { cfg, client, retry: Retry::default(), base_path, auth }
+    }
+
+    /// the tries of this client (for a caller that tries a MOVE again itself)
+    pub fn retry(&self) -> Retry {
+        self.retry
     }
 
     pub fn with_retry(mut self, r: Retry) -> Dav {
@@ -241,10 +266,12 @@ impl Dav {
         }
     }
 
-    /// move a file (onto a free name it is atomic; overwriting removes the target first)
+    /// Move a file (onto a free name it is atomic; overwriting removes the target first).  Not
+    /// tried again: after a MOVE the server carried out but whose answer was lost, a second try
+    /// would find the source gone (NotFound) or the target there (Exists).
     pub fn move_to(&self, from: &str, to: &str, overwrite: bool) -> Result<()> {
         let dest = format!("{}", self.url(to, false));
-        let r = self.send("MOVE", &self.url(from, false), &[("Destination", &dest), ("Overwrite", if overwrite { "T" } else { "F" })], &[])?;
+        let r = self.once("MOVE", &self.url(from, false), &[("Destination", &dest), ("Overwrite", if overwrite { "T" } else { "F" })], &[])?;
         match r.status {
             201 | 204 => Ok(()),
             412 => Err(Error::Exists),
@@ -314,9 +341,11 @@ impl Dav {
         }
     }
 
-    /// Take an exclusive write lock on a file (Depth 0; one that is not there is made, empty)
-    /// for `timeout_s` -> its token.  Locked while another holds one.  Not tried again.
-    pub fn lock(&self, path: &str, timeout_s: u32, owner: &str) -> Result<String> {
+    /// Take an exclusive write lock on a file (Depth 0; one that is not there is made, empty --
+    /// or, on servers with lock-null resources, made as one that listings refuse: lock a file that
+    /// is there) for `timeout_s` -> its token and the time the server granted (which may be less).
+    /// Locked while another holds one.  Not tried again.
+    pub fn lock(&self, path: &str, timeout_s: u32, owner: &str) -> Result<Lock> {
         let body = format!(
             "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<D:lockinfo xmlns:D=\"DAV:\"><D:lockscope><D:exclusive/></D:lockscope><D:locktype><D:write/></D:locktype><D:owner>{}</D:owner></D:lockinfo>",
             xml::escape(owner).unwrap_or_default()
@@ -329,21 +358,24 @@ impl Dav {
                 if t.is_empty() || t.bytes().any(|b| b <= b' ' || b == b'<' || b == b'>' || b == b'(' || b == b')') {
                     return protocol("LOCK without a valid Lock-Token");
                 }
-                Ok(String::from(t))
+                let token = String::from(t);
+                let timeout_s = granted(r.body_bytes(), &token);
+                Ok(Lock { token, timeout_s })
             }
             423 => Err(Error::Locked),
             _ => Err(fail(&r)),
         }
     }
 
-    /// renew a lock for `timeout_s` -> false when the server no longer has it
-    pub fn refresh(&self, path: &str, token: &str, timeout_s: u32) -> Result<bool> {
+    /// renew a lock for `timeout_s` -> the time the server granted now; None when it no longer
+    /// has the lock
+    pub fn refresh(&self, path: &str, token: &str, timeout_s: u32) -> Result<Option<Lock>> {
         let timeout = format!("Second-{}", timeout_s);
         let cond = format!("(<{}>)", token);
         let r = self.send("LOCK", &self.url(path, false), &[("Timeout", &timeout), ("If", &cond)], &[])?;
         match r.status {
-            200 | 201 => Ok(true),
-            404 | 409 | 412 | 423 => Ok(false),
+            200 | 201 => Ok(Some(Lock { token: String::from(token), timeout_s: granted(r.body_bytes(), token) })),
+            404 | 409 | 412 | 423 => Ok(None),
             _ => Err(fail(&r)),
         }
     }
@@ -427,6 +459,35 @@ impl Dav {
 
 fn child<'a>(n: &'a xml::Node, local: &str) -> Option<&'a xml::Node> {
     n.children.iter().find(|c| c.is("DAV:", local))
+}
+
+/// The time a LOCK answer's lockdiscovery says the server granted the lock `token` (the active
+/// lock with that token, or the only one); None when it does not say.
+fn granted(body: &[u8], token: &str) -> Option<u32> {
+    let root = xml::parse_with(core::str::from_utf8(body).ok()?, LOCK_LIMITS).ok()?;
+    let disc = if root.is("DAV:", "prop") { child(&root, "lockdiscovery")? } else { return None };
+    let active: Vec<&xml::Node> = disc.children.iter().filter(|c| c.is("DAV:", "activelock")).collect();
+    let ours = active.iter().find(|a| child(a, "locktoken").and_then(|t| child(t, "href")).is_some_and(|h| h.text.trim() == token));
+    let a = match ours {
+        Some(a) => *a,
+        None if active.len() == 1 => active[0],
+        None => return None,
+    };
+    timeout_value(&child(a, "timeout")?.text)
+}
+
+/// "Second-N" -> N (at most u32::MAX - 1), "Infinite" -> u32::MAX (RFC 4918 10.7; the first of a
+/// list)
+fn timeout_value(v: &str) -> Option<u32> {
+    let v = v.split(',').next()?.trim();
+    if v.eq_ignore_ascii_case("infinite") {
+        return Some(u32::MAX);
+    }
+    let digits = v.get(..7).filter(|p| p.eq_ignore_ascii_case("second-")).map(|_| &v[7..])?;
+    if digits.is_empty() || !digits.bytes().all(|b| b.is_ascii_digit()) {
+        return None;
+    }
+    Some(digits.parse::<u64>().map_or(u32::MAX - 1, |n| n.min(u64::from(u32::MAX - 1)) as u32))
 }
 
 /// "HTTP/1.1 2xx ..."

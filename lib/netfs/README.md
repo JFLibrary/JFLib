@@ -51,7 +51,8 @@ dav.move_to("Backups/notes.txt", "Backups/old.txt", false)?;   // Exists if old.
 
 It reads files whole or in ranges, writes, makes folders, moves with or without overwriting,
 deletes, lists a folder (PROPFIND with Depth 1) and takes, renews and gives up exclusive locks on
-servers with class 2.
+servers with class 2; `Lock::timeout_s` is the time the server says it granted, which may be less
+than asked (RFC 4918 10.7).
 
 ## What it checks
 
