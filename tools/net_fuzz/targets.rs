@@ -1803,6 +1803,50 @@ pub fn targets(seed_dir: &str) -> Vec<(&'static str, Vec<Vec<u8>>, Fun)> {
             }
             let _ = e.events();
         })),
+        // netpkt::ssh's core before a login, what an attacker reaches without a key: a server fed
+        // a client's bytes (identification, KEXINIT, the key exchange of curve25519 and
+        // mlkem768x25519) and a client fed a server's (its host key taken); it never panics and
+        // what it reports holding (footprint, with the bytes still to send; not the peak of its
+        // allocations) stays bounded after every step
+        ("ssh_server", ssh_seeds(true), Box::new(|d: &[u8]| {
+            use netpkt::ssh::{Config, Core, KeyPair};
+            let key = KeyPair::ed25519(&[9u8; 32]);
+            let mut s = Core::server(Config::default(), vec![key], &[1u8; 32]);
+            for part in d.chunks(997) {
+                s.push(part);
+                assert!(s.footprint() < 4 << 20, "the core holds {} bytes", s.footprint());
+                let _ = s.take_out();
+                let _ = s.take_events();
+            }
+        })),
+        ("ssh_client", ssh_seeds(false), Box::new(|d: &[u8]| {
+            use netpkt::ssh::{Config, Core, Event};
+            let mut c = Core::client(Config::default(), &[2u8; 32]);
+            for part in d.chunks(997) {
+                c.push(part);
+                assert!(c.footprint() < 4 << 20, "the core holds {} bytes", c.footprint());
+                let _ = c.take_out();
+                if c.take_events().iter().any(|e| matches!(e, Event::HostKey { .. })) {
+                    c.host_key_verdict(true);
+                    assert!(c.footprint() < 4 << 20, "the core holds {} bytes", c.footprint());
+                    let _ = c.take_out();
+                    let _ = c.take_events();
+                }
+            }
+        })),
+        // OpenSSH key files (unencrypted: an encrypted one asks bcrypt for up to 10000 rounds)
+        // and known_hosts files: refused or read, never a panic
+        ("ssh_files", ssh_file_seeds(), Box::new(|d: &[u8]| {
+            let text = String::from_utf8_lossy(d);
+            if let Ok((k, _)) = netpkt::ssh::KeyPair::parse_private_with(&text, None) {
+                // (RSA keys under 2048 bits are read but their signatures refused by design)
+                let small_rsa = k.key_type() == "ssh-rsa" && k.bits() < 2048;
+                assert!(small_rsa || netpkt::ssh::verify(k.alg(), &k.blob(), b"m", &k.sign(b"m")), "a key read from a file does not verify its own signature");
+            }
+            let kh = netpkt::ssh::KnownHosts::parse(&text);
+            let _ = kh.check("host.example", 22, d);
+            let _ = kh.check("10.0.0.1", 2222, &[0, 0, 0, 11, b's', b's', b'h', b'-', b'e', b'd', b'2', b'5', b'5', b'1', b'9']);
+        })),
         ("http_netio", http_seeds(), Box::new(|d: &[u8]| {
             let m = Mock(Mutex::new((d.to_vec(), 0)));
             let mut r = netio::http::Reader::new(&m);
@@ -2153,6 +2197,70 @@ fn mdns_seeds() -> Vec<Vec<u8>> {
         }
     }
     out
+}
+
+/// what one side of an SSH connection sends through the key exchange and the first encrypted
+/// messages (server: the client's bytes, client: the server's), with curve25519-sha256 and with
+/// mlkem768x25519-sha256.  The side the target replays into is made exactly as the target makes
+/// it (its seed, Config::default(), the server's key), only its peer restricts the key exchange:
+/// so the recorded signature and the keys derived from the exchange fit the replay, and the
+/// fuzzer starts from an encrypted session (checked here once)
+fn ssh_seeds(server: bool) -> Vec<Vec<u8>> {
+    use netpkt::ssh::{Config, Core, Event, KeyPair};
+    let replay_client = || Core::client(Config::default(), &[2u8; 32]);
+    let replay_server = || Core::server(Config::default(), vec![KeyPair::ed25519(&[9u8; 32])], &[1u8; 32]);
+    let mut out = Vec::new();
+    for kex in ["curve25519-sha256", "mlkem768x25519-sha256"] {
+        let mut peer = Config::default();
+        peer.kex = vec![String::from(kex)];
+        let (mut c, mut s) = if server {
+            (Core::client(peer, &[3u8; 32]), replay_server())
+        } else {
+            (replay_client(), Core::server(peer, vec![KeyPair::ed25519(&[9u8; 32])], &[4u8; 32]))
+        };
+        let (mut from_c, mut from_s) = (Vec::new(), Vec::new());
+        for _ in 0..6 {
+            let a = c.take_out();
+            let b = s.take_out();
+            from_c.extend_from_slice(&a);
+            from_s.extend_from_slice(&b);
+            s.push(&a);
+            c.push(&b);
+            if c.take_events().iter().any(|e| matches!(e, Event::HostKey { .. })) {
+                c.host_key_verdict(true);
+            }
+            let _ = s.take_events();
+        }
+        let seed = if server { from_c } else { from_s };
+        // the replay reaches the encrypted session (a seed that does not is no help to the fuzzer)
+        let mut events = Vec::new();
+        if server {
+            let mut r = replay_server();
+            r.push(&seed);
+            events = r.take_events();
+        } else {
+            let mut r = replay_client();
+            r.push(&seed);
+            if r.take_events().iter().any(|e| matches!(e, Event::HostKey { .. })) {
+                r.host_key_verdict(true);
+                events = r.take_events();
+            }
+        }
+        assert!(events.iter().any(|e| matches!(e, Event::Encrypted)), "an ssh seed ({kex}) does not replay into an encrypted session: {events:?}");
+        out.push(seed);
+    }
+    out
+}
+
+/// an Ed25519 and an ECDSA key file, an encrypted one (its header only matters here), known_hosts
+fn ssh_file_seeds() -> Vec<Vec<u8>> {
+    use netpkt::ssh::KeyPair;
+    let ed = KeyPair::ed25519(&[5u8; 32]);
+    let ec = KeyPair::ecdsa(crypto::ecdsa::Curve::P256, &[6u8; 32]).expect("p256");
+    let enc = ed.private_file_encrypted("x", b"pw", &[7u8; 16], 1, 3).unwrap_or_default();
+    let kh = format!("# x\n*.example,!bad.example {}\n[h]:2222 {}\n{}\n@revoked * {}\n", ed.public_line(""), ec.public_line(""),
+        netpkt::ssh::KnownHosts::line("10.0.0.1", 22, &ed.blob(), Some(&[1u8; 20])), ec.public_line(""));
+    vec![ed.private_file("a").into_bytes(), ec.private_file("b").into_bytes(), enc.into_bytes(), kh.into_bytes()]
 }
 
 /// a signed message: RFC 8080 6.1's MX with its RRSIG (Errata ID 4935) and its DNSKEY; an NXDOMAIN

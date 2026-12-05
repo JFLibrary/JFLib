@@ -131,9 +131,11 @@ DECLASSIFIED = [
     ("netio/pem.rs", r"match body\.as_mut\(\)", "the body's tag lives in its capacity, which grows by the characters' UTF-8 length: 1, ASCII by construction"),
     ("netio/pem.rs", r".", "PEM's layout (markers, line ends) is public; Base64 characters are none of them"),
     ("netio/ssh.rs", r".", "the OpenSSH key file's layout and fields other than the key are public"),
+    # netio::ssh's key files are read by netpkt::ssh's parser (the probe runs only that part of it)
+    ("netpkt/ssh.rs", r".", "the OpenSSH key file's layout and fields other than the key are public"),
 ]
 # own frames whose declassification holds only for errors raised inside std's text handling
-TEXT_FILES = ("crypto/b64.rs", "netio/pem.rs", "netio/ssh.rs")
+TEXT_FILES = ("crypto/b64.rs", "netio/pem.rs", "netio/ssh.rs", "netpkt/ssh.rs")
 # operations whose way may depend on the secret by design, from this fraction of it on
 # (a share of the first secret's trace: a parting of any secret before it is a difference), and
 # with a third entry only where the paths part there: in one of these functions (a frame at the

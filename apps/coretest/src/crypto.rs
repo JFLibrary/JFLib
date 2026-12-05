@@ -6,6 +6,8 @@
 // md5(): what RADIUS builds on -- MD5 (the test suite of RFC 1321 A.5, streaming in pieces) and
 // HMAC-MD5 (RFC 2104, the seven cases of RFC 2202)
 // ed448(): RFC 8032 7.4's Ed448 vectors (with a context too), strict decoding, S + L, contexts
+// blowfish(): Blowfish blocks (Eric Young's set, keys of 8 to 24 bytes, made with Python's
+// cryptography) and bcrypt_pbkdf (pyca/bcrypt's vectors, made with Python's bcrypt 5.0.0)
 
 use alloc::string::String;
 use alloc::vec::Vec;
@@ -40,6 +42,64 @@ pub fn run(t: &mut T) {
     md5(t);
     phase2a(t);
     ed448(t);
+    blowfish(t);
+}
+
+/// Blowfish blocks both ways and bcrypt_pbkdf (OpenSSH's key files)
+fn blowfish(t: &mut T) {
+    use crypto::blowfish::{bcrypt_pbkdf, Blowfish};
+    // (key, plaintext, ciphertext): Python's cryptography (OpenSSL's Blowfish)
+    let blocks = [
+        ("0000000000000000", "0000000000000000", "4ef997456198dd78"),
+        ("ffffffffffffffff", "ffffffffffffffff", "51866fd5b85ecb8a"),
+        ("3000000000000000", "1000000000000001", "7d856f9a613063f2"),
+        ("0123456789abcdef", "1111111111111111", "61f9c3802281b096"),
+        ("fedcba9876543210", "0123456789abcdef", "0aceab0fc6a0a28d"),
+        ("f0e1d2c3b4a5968778695a4b3c2d1e0f00112233445566", "fedcba9876543210", "80c7d7d45a5479ad"),
+        ("f0e1d2c3b4a5968778695a4b3c2d1e0f0011223344556677", "fedcba9876543210", "05044b62fa52d080"),
+    ];
+    let mut ok = true;
+    for (k, p, c) in blocks {
+        let Some(bf) = Blowfish::new(&h(k)) else {
+            ok = false;
+            continue;
+        };
+        let mut b = [0u8; 8];
+        b.copy_from_slice(&h(p));
+        bf.encrypt_block(&mut b);
+        ok &= hex(&b) == c;
+        bf.decrypt_block(&mut b);
+        ok &= hex(&b) == p;
+    }
+    t.check("blowfish: 7 blocks both ways (keys of 8 to 24 bytes)", ok);
+    t.check("blowfish: no empty key, none over 72 bytes", Blowfish::new(&[]).is_none() && Blowfish::new(&[1u8; 73]).is_none() && Blowfish::new(&[1u8; 72]).is_some());
+    // (password, salt, rounds, out): Python's bcrypt 5.0.0 (the vectors of pyca/bcrypt and more)
+    let kdf = [
+        ("70617373776f7264", "73616c74", 4, "5bbf0cc293587f1c3635555c27796598d47e579071bf427e9d8fbe842aba34d9"),
+        ("70617373776f7264", "00", 4, "c12b566235eee04c212598970a579a67"),
+        ("00", "73616c74", 4, "6051be18c2f4f82cbf0efee5471b4bb9"),
+        ("70617373776f726400", "73616c7400", 4, "7410e44cf4fa07bfaac8a928b1727fac001375e7bf7384370f48efd121743050"),
+        ("7061737300776f72", "7361006c", 4, "c2bffd9db38f6569efef4372f4de83c0"),
+        ("7061737300776f7264", "7361006c74", 4, "4ba4ac3925c0e8d7f0cdb6bb1684a56f"),
+        ("70617373776f7264", "73616c74", 8, "e1367ec5151a33faac4cc1c144cd23fa15d5548493ecc99b9b5d9c0d3b27bec76227ea66088b849b20ab7aa478010246e74bba51723fefa9f9474d6508845e8d"),
+        ("70617373776f7264", "73616c74", 42, "833cf0dcf56db65608e8f0dc0ce882bd"),
+        ("636f727265637420686f727365", "30313233343536373839616263646566", 16, "a1c2879278f7e16f30578823fd9fb40348ed786a6e23033da5c7a193b7732d71bfa8e1cd182c9aa0d87c3ef53911eb76"),
+        ("70617373706872617365", "010203", 2, "a9b78a816b3ca4"),
+    ];
+    let mut bad = Vec::new();
+    for (i, (pw, salt, rounds, want)) in kdf.iter().enumerate() {
+        let mut out = alloc::vec![0u8; want.len() / 2];
+        if !bcrypt_pbkdf(&h(pw), &h(salt), *rounds, &mut out) || hex(&out) != *want {
+            bad.push(i);
+        }
+    }
+    t.check(&alloc::format!("bcrypt_pbkdf: 10 vectors of Python's bcrypt (wrong: {:?})", bad), bad.is_empty());
+    let mut big = alloc::vec![0u8; 512];
+    let ok = bcrypt_pbkdf(b"x", b"y", 1, &mut big);
+    t.eq("bcrypt_pbkdf: 512 bytes, one round (its SHA-256)", (ok, hex(&crypto::sha256(&big))), (true, String::from("2dda17dbebac13937fb202c76b636c0a66476eab02787ddcbd08cb099d588c15")));
+    let mut o = [7u8; 16];
+    let refused = !bcrypt_pbkdf(b"", b"salt", 4, &mut o) && !bcrypt_pbkdf(b"pw", b"", 4, &mut o) && !bcrypt_pbkdf(b"pw", b"salt", 0, &mut o) && !bcrypt_pbkdf(b"pw", b"salt", 4, &mut []) && !bcrypt_pbkdf(b"pw", b"salt", 4, &mut [0u8; 1025]);
+    t.check("bcrypt_pbkdf: empty password or salt, no rounds, no or too much output refused (out untouched)", refused && o == [7u8; 16]);
 }
 
 /// SHA-224, SHA-3 and SHAKE, AES-192, P-384, ECDSA signing (RFC 6979), P1363 and DER, RSA-PSS

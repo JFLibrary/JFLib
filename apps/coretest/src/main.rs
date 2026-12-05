@@ -249,20 +249,33 @@ fn run() -> i32 {
 
 /// the servers and clients of other programs' tests (tools/tls_check.py, tools/ssh_interop.py ...;
 /// Android: without the SSH ones)
+/// the port after a mode's flag: None without the flag; Err (printed) when no port follows it
+fn port_arg(args: &[String], flag: &str) -> Option<Result<u16, ()>> {
+    if !args.iter().any(|a| a == flag) {
+        return None;
+    }
+    let v = plat::arg_value(flag).unwrap_or_default();
+    Some(v.parse().map_err(|_| plat::write_stderr(format!("{}: not a port: {:?}\n", flag, v).as_bytes())))
+}
+
 fn server_modes(args: &[String]) -> Option<i32> {
     if let Some(d) = plat::arg_value("--tls-pki") {
         return Some(tlst::write_pki(&d));
     }
-    if let Some(p) = plat::arg_value("--tls-serve").and_then(|p| p.parse().ok()) {
+    if let Some(p) = port_arg(args, "--tls-serve") {
+        let Ok(p) = p else { return Some(2) };
         return Some(tlst::serve(p, args.iter().any(|a| a == "--mtls")));
     }
-    if let Some(p) = plat::arg_value("--tls-echo").and_then(|p| p.parse().ok()) {
+    if let Some(p) = port_arg(args, "--tls-echo") {
+        let Ok(p) = p else { return Some(2) };
         return Some(tlst::echo(p));
     }
-    if let Some(p) = plat::arg_value("--tls-get").and_then(|p| p.parse().ok()) {
+    if let Some(p) = port_arg(args, "--tls-get") {
+        let Ok(p) = p else { return Some(2) };
         return Some(tlst::get(&plat::arg_value("--host").unwrap_or_else(|| String::from("localhost")), p, args.iter().any(|a| a == "--mtls")));
     }
-    if let Some(p) = plat::arg_value("--tls-anvil-client").and_then(|p| p.parse().ok()) {
+    if let Some(p) = port_arg(args, "--tls-anvil-client") {
+        let Ok(p) = p else { return Some(2) };
         return Some(tlst::anvil_client(p));
     }
     if plat::arg_value("--acme-pebble").is_some() {
@@ -289,19 +302,28 @@ fn server_modes(args: &[String]) -> Option<i32> {
     if let Some(d) = plat::arg_value("--tls-core-pki") {
         return Some(tlscoret::write_pki(&d));
     }
-    if let Some(p) = plat::arg_value("--tls-core-serve").and_then(|p| p.parse().ok()) {
+    if let Some(p) = port_arg(args, "--tls-core-serve") {
+        let Ok(p) = p else { return Some(2) };
         return Some(tlscoret::serve(p));
     }
-    if let Some(p) = plat::arg_value("--tls-core-get").and_then(|p| p.parse().ok()) {
+    if let Some(p) = port_arg(args, "--tls-core-get") {
+        let Ok(p) = p else { return Some(2) };
         return Some(tlscoret::get(p));
     }
     #[cfg(not(target_os = "android"))]
-    if let Some(p) = plat::arg_value("--ssh-serve").and_then(|p| p.parse().ok()) {
+    if let Some(p) = port_arg(args, "--ssh-serve") {
+        let Ok(p) = p else { return Some(2) };
         return Some(sshd::serve(p));
     }
     #[cfg(not(target_os = "android"))]
-    if let Some(p) = plat::arg_value("--ssh-core-serve").and_then(|p| p.parse().ok()) {
+    if let Some(p) = port_arg(args, "--ssh-core-serve") {
+        let Ok(p) = p else { return Some(2) };
         return Some(sshcoret::serve(p));
+    }
+    #[cfg(not(target_os = "android"))]
+    if let Some(p) = port_arg(args, "--ssh-client") {
+        let Ok(p) = p else { return Some(2) };
+        return Some(sshd::client_tool(p));
     }
     #[cfg(not(target_os = "android"))]
     if let Some(f) = plat::arg_value("--ssh-key") {

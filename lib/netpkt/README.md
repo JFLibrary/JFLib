@@ -54,7 +54,10 @@ does the same inside the packet an ICMP error quotes.
   versions 1, 2c and 3 with BER and a small built-in MIB, RADIUS and EAP.
 - **Secure protocols without I/O:** SSH-2 and TLS 1.3 as cores for a client or a server that take
   the bytes that arrived and give the bytes to send, with random bytes from a seed, so the same
-  seed gives the same connection; X.509 certificates through the crate `jflib-x509`, which netio uses as well.
+  seed gives the same connection. SSH speaks OpenSSH 10's post-quantum key exchange
+  mlkem768x25519-sha256, Ed25519, ECDSA and RSA (SHA-512) keys, ChaCha20-Poly1305, AES-GCM and
+  encrypt-then-MAC, reads and writes OpenSSH's encrypted key files and known_hosts, and forwards
+  TCP (direct-tcpip); X.509 certificates through the crate `jflib-x509`, which netio uses as well.
 - **For browsers and clients:** URI references with relative resolution (RFC 3986), the form
   encoding of HTML, and cookies with a jar (RFC 6265).
 

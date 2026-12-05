@@ -250,10 +250,18 @@ port 5353 with the system's responder (Avahi, mDNSResponder), so both can run. O
 `dns::resolve` answers `.local` names this way. The manifest's `net.mdns query` / `net.mdns
 announce` allow it; without `net.mdns query` such names go to the name servers as before.
 
-`ssh::Client` runs commands on another machine: it connects with curve25519-sha256 and the strict
-key exchange that closes the Terrapin attack, checks the host key against a pinned fingerprint,
-logs in with a password or an Ed25519 key, and `exec` returns the exit status, stdout and stderr.
-RSA and ECDSA keys, port forwarding and terminals are not part of it.
+`ssh::Client` works on another machine over SSH, on netpkt's SSH core: it connects with the
+post-quantum key exchange mlkem768x25519-sha256 (or curve25519-sha256) and the strict key
+exchange that closes the Terrapin attack, checks the host key against a pinned fingerprint or a
+known_hosts file (hashed names too), logs in with a password or a key of any type (Ed25519,
+ECDSA, RSA; OpenSSH's key files, encrypted with a passphrase or not), and `exec` returns the exit
+status, stdout and stderr. `session` gives an interactive shell or a streaming command with a
+terminal, `forward` a TCP connection through the server (as `ssh -L`) that is a `netio::Stream`,
+so HTTP or TLS can run through the tunnel. Keys change after 1 GiB, and after an hour when the
+connection is used. A channel holds at most its window from the server before the program reads
+(2 MiB at first); from then on the server may send only as much more as the program has read. A
+thread of the connection's own writes the socket, so a server that stops reading holds no call
+past its time limit. It is checked against OpenSSH 10.2 in both directions (tools/ssh_check.py).
 
 `smtp::send` delivers a message over STARTTLS, TLS or a plain connection (`Security::None`, to
 any server, such as a relay on port 25 inside a network), logs in with AUTH PLAIN or LOGIN only
