@@ -208,7 +208,7 @@ hclip_text_* / open_folder / open_url (ui-edit).
 - [Date and time input](#date-and-time-input): `time_box`, `weekday_toggles`, `date_picker`, `calendar`
 - [Values and colours](#values-and-colours): `cmd_track`, `decimal_sep`, `set_decimal_sep`, `fmt_f64`, `parse_f64`, `slider_f`, `track_slider`, `prop_slider`, `prop_slider_f`, `angle`, `pan`, `swatch`, `color_picker`, `color_picker_ex`, `color_wheel`, `color_menu`
 - [Windows](#windows): `window_title_height`, `window_begin`, `window_end`, `sync_hook_set`, `window_place`, `window_snap`, `window_rect`, `window_state`, `window_fullscreen`, `window_activate`, `window_destroy`, `window_current`, `window_modal`, `window_pw`
-- [Chrome: title bar, dialogs, info and status bars](#chrome-title-bar-dialogs-info-and-status-bars): `dialog_begin`, `dialog_buttons`, `dialog_end`, `infobar`, `statusbar_begin`, `statusbar_end`, `titlebar_begin`, `titlebar_begin_opt`, `titlebar_begin_overlay`, `titlebar_end`, `titlebar_open`
+- [Chrome: title bar, dialogs, info and status bars](#chrome-title-bar-dialogs-info-and-status-bars): `next_dialog_max`, `dialog_begin`, `dialog_buttons`, `dialog_end`, `infobar`, `statusbar_begin`, `statusbar_end`, `titlebar_begin`, `titlebar_begin_opt`, `titlebar_begin_overlay`, `titlebar_end`, `titlebar_open`
 - [File dialog](#file-dialog): `filedlg`, `filedlg_paths`
 - [Drawing commands](#drawing-commands): `cmd_layer`, `draw_color`, `draw_color_get`, `draw_rect`, `draw_rrect`, `draw_frame`, `cmd_rrect`, `cmd_panel_fx`, `draw_text`, `cmd_text`, `emit_text`, `draw_icon`, `draw_circle`, `draw_line`, `draw_image`, `draw_clip`, `draw_unclip`, `icon_hook`, `cmd_custom`, `cmd_shadow`
 - [Scripts and the widget dump](#scripts-and-the-widget-dump): `dump`
@@ -3191,6 +3191,10 @@ DP_HIDDEN: u32 = 4
 /// the group (panels that belong together, such as an app's developer tools;
 /// DockState::dock_group_to / float_group)
 DP_GROUP: u32 = 8
+/// its hide button, the menu row "Ausblenden" and the close button of its floating window do
+/// not hide it: DockState::hide_asked returns its id once, the app asks the user and calls
+/// DockState::hide (a panel the user would not find again, such as a drawing app's shapes)
+DP_ASK: u32 = 16
 /// floating windows of one dock area at most (fixed: each is a window, WIN_MAX)
 DOCK_FLOAT_MAX: usize = 6
 ```
@@ -3274,6 +3278,9 @@ DOCK_TAB_HOLD: u32 = 1
   float the whole group of the panel in a tool window (rect as for float; its pin button
   docks it back on its side) -> false when every floating window of the area is in use or
   the panel is hidden; a group that floats already only moves to rect
+- **`fn hide_asked(&mut self) -> Option<u32>`**
+  The DP_ASK panel whose hide button (menu row, floating window's close button) the user
+  pressed, once: the dock left it shown; DockState::hide when the user confirms.
 - **`fn collapse(&mut self, side: u8, on: bool)`**
   collapse a side to a rail of icon buttons, or expand it
 - **`fn collapsed(&self, side: u8) -> bool`**
@@ -4286,6 +4293,11 @@ close +3); status bar 0xFFFF7410 .. 0xFFFF7412; edge grips 0xFFFF7430..
 
 **`impl Ui`**
 
+- **`fn next_dialog_max(&mut self, dip: i32)`**
+  The next dialog_begin may grow to `dip` DIP wide instead of the style's SM_DLG_MAX
+  (still inside the window less SM_DLG_MARGIN): for a dialog whose content has a fixed
+  width the style's limit cannot hold (a list beside a column of buttons), which would
+  otherwise reach past the dialog's edge.  It applies to that one call, open or not.
 - **`fn dialog_begin(&mut self, id: u32, title: &str, open: &Shared<i32>) -> bool`**
   ui_dialog_begin(id, title, open) -> true if the dialog is open
 - **`fn dialog_buttons(&mut self, primary: Option<&str>, secondary: Option<&str>, close: Option<&str>) -> u32`**
@@ -11007,6 +11019,16 @@ no legacy counterpart. Uses normal focus, semantics, popups and style tokens.
   Returns primary EV_\* flags plus EV_OPEN while the dropdown popup is open.
   Tab reaches both parts; Enter/Space activate the focused part. Alt+Down or
   unbound F4 on the main part forwards to the existing dropdown keyboard path.
+- **`fn ribbon_small_split_button( &mut self, id: u32, menu_id: u32, label: &str, menu_label: &str, icon: u32, flags: u32, menu_flags: u32, ) -> u32`**
+  A small (one row) split action: the icon and label run `id`, the chevron at the end
+  opens `menu_id`'s popup.  Both parts share one outline and one hover look, with a
+  hairline between them while the pointer is over either part, so the row reads as one
+  control (two buttons side by side drew two outlines that did not meet).  Both parts
+  are focusable and named for semantics (`menu_label` names the chevron's part);
+  Alt+Down or F4 on either opens the popup.  `menu_flags`: ST_DISABLED disables the
+  chevron's part alone (a menu with nothing usable).  Size: next_size, else the menu
+  button's natural size.  Pair `menu_id` with a flyout; returns the main part's EV_\*
+  plus EV_OPEN while the popup is open.
 - **`fn ribbon_gallery_begin(&mut self, id: u32)`**
   Begin an inset horizontal gallery on an input-colored surface. The caller
   supplies its size and tiles; finish with `box_end`. The whole frame is painted
