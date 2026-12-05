@@ -64,8 +64,9 @@ pub(crate) fn page(app: &mut Diagrammer, ui: &mut Ui) {
     title(ui, t("Neu"));
     ui.box_begin(ID_PAGE, BOX_H, 24);
     categories(app, ui);
-    // (JD36) the column takes the room left: the tiles (BOX_WRAP) wrap at the window's edge; with its
-    // natural width a category of more than five templates ran off the window in one row
+    // the column takes the page's width beside the categories, so that the tiles wrap at the
+    // window's edge (a natural width would be one row of every tile: six network templates ran
+    // past the edge)
     ui.next_size(-1, 0);
     ui.box_begin(0, BOX_V, 8);
     // (JD15, UI-05) the search over every template, a drawing as a new one
