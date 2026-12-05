@@ -22,7 +22,8 @@
 //                                  (hostile.rs; tests/hostile.uis); exit code 1 on a failure
 //   --archive [--only NAME]        lib/archive's ZIP reader / writer and archive::opc against
 //                                  crafted archives and packages (archive_checks.rs;
-//                                  tests/archive.uis); exit code 1 on a failure
+//                                  tests/archive.uis), and the three readers fuzzed with a fixed
+//                                  seed (--only fuzz, archive_fuzz.rs); exit code 1 on a failure
 //   --jxlref                       JPEG XL fixtures decoded against libjxl's pixels (jxlref.rs;
 //                                  tests/jxlref.uis); exit code 1 on a failure
 //   --jp2 IN --to OUT, --jp2-mutate IN, --jp2-bench IN
@@ -30,8 +31,9 @@
 //   --jbig2 IN --to OUT, --jbig2-embedded IN [--globals G] --to OUT, --jbig2-mutate IN
 //                                  lib/img_jbig2 for tools/jbig2_check.py (ops_jbig2.rs)
 //   --sheet [--only NAME]          lib/sheet_io's XLSX and CSV readers against crafted
-//                                  workbooks and texts (sheet_checks.rs; tests/sheet.uis); exit
-//                                  code 1 on a failure
+//                                  workbooks and texts (sheet_checks.rs; tests/sheet.uis), and
+//                                  both fuzzed with a fixed seed (xlsx_fuzz, csv_fuzz:
+//                                  sheet_fuzz.rs); exit code 1 on a failure
 //   --sheet-dump FILE              (JD18) a real .xlsx / .csv (one Excel saved, say): sheets,
 //                                  names, each sheet's table with the type of every value; exit
 //                                  code 1 when it does not read
