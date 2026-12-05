@@ -113,9 +113,14 @@ def summary(rows, want):
     return "\n".join(lines)
 
 
+# a script named in a Beleg, after the name of another app or alone
+SCRIPT = re.compile(r"(?:\b([a-z0-9_]+) )?\b([A-Za-z0-9_]+\.uis)\b")
+
+
 def check(features_text, text, script_exists):
     """the findings and the summary block of STATUS.md `text` against FEATURES.md
-    `features_text`; script_exists(name) says whether tests/<name> exists"""
+    `features_text`; script_exists(app, name) says whether tests/<name> exists, or with an app
+    apps/<app>/tests/<name>"""
     want = wanted(features_text)
     rows, found = {}, []
     for n, _, row in table_rows(text):
@@ -138,9 +143,11 @@ def check(features_text, text, script_exists):
             found.append(f"STATUS.md:{n}: {rid}: {st} ohne Beleg")
         if st == "teilweise" and not row.get("Fehlt", "").strip(" –-"):
             found.append(f"STATUS.md:{n}: {rid}: teilweise, aber Fehlt ist leer")
-        for script in re.findall(r"([A-Za-z0-9_]+\.uis)", row.get("Beleg", "")):
-            if not script_exists(script):
-                found.append(f"STATUS.md:{n}: {rid}: tests/{script} gibt es nicht")
+        # the scripts a Beleg names: the app's own (tests/<name>) or another app's as „<app> <name>“
+        # (spelltest rich.uis); a short form as lang_en/fr.uis counts its last name alone
+        for app, script in SCRIPT.findall(row.get("Beleg", "")):
+            if not script_exists(app, script):
+                found.append(f"STATUS.md:{n}: {rid}: tests/{script} gibt es nicht" + (f" (auch nicht apps/{app}/tests/)" if app else ""))
     for rid, (prio, sec, name) in want.items():
         if rid not in rows and prio != "P3":
             found.append(f"STATUS.md: {rid} ({prio}, {sec} {name}) fehlt")
@@ -168,11 +175,14 @@ def selftest():
         ("P3 mit falscher Prio", head + p2 + "| SH-002 | Zwei | P2 | fehlt | – | – |\n", 1, lambda s: True),
         ("P2 fehlt in STATUS", head, 1, lambda s: True),
         ("unbekannte Zeile", head + p2 + "| SH-009 | Neun | P3 | fehlt | – | – |\n", 1, lambda s: True),
+        ("Skript gibt es nicht", head + "| SH-001 | Eins | P2 | fertig | weg.uis | – |\n", 1, lambda s: True),
+        ("Skript einer anderen App", head + "| SH-001 | Eins | P2 | fertig | da.uis; spelltest rich.uis | – |\n", 0, lambda s: True),
+        ("Kurzform zählt den letzten Namen", head + "| SH-001 | Eins | P2 | fertig | da/fr.uis | – |\n", 1, lambda s: True),
     ]
     bad = 0
     for name, status, n, test in cases:
         TITLES.clear()
-        found, block, _ = check(feats, status, lambda _: True)
+        found, block, _ = check(feats, status, lambda app, s: (app, s) in {("", "da.uis"), ("spelltest", "rich.uis")})
         ok = len(found) == n and test(block)
         bad += not ok
         print(f"{'ok  ' if ok else 'FEHL'} {name}" + ("" if ok else f": {found} / {block!r}"))
@@ -189,7 +199,9 @@ def main():
             print(f"{f.name} fehlt")
             return 2
     text = STATUS.read_text(encoding="utf-8")
-    found, block, want = check(FEATURES.read_text(encoding="utf-8"), text, lambda s: (HERE / "tests" / s).exists())
+    found, block, want = check(FEATURES.read_text(encoding="utf-8"), text, 
+                               lambda app, s: (HERE / "tests" / s).exists()
+                               or bool(app) and (HERE.parent / app / "tests" / s).exists())
     if BEGIN not in text or END not in text:
         found.append("STATUS.md: die Marken der Zusammenfassung fehlen")
     else:
