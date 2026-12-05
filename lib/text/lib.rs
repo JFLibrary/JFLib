@@ -215,20 +215,21 @@ impl Text {
         if font == self.font { self.units_fx(u) } else { cvt(u as f32 * self.gc_scale(font, self.size).0 * 256.0) }
     }
 
-    /// ceil(ascender px)
+    /// ceil(ascender px) (px_up: a small unitsPerEm and a large size saturate units_fx at
+    /// i32::MAX, where + 255 in i32 overflowed; U25 review)
     pub fn ascent(&self) -> i32 {
-        (self.units_fx(self.hdr(self.font).asc) + 255) >> 8
+        px_up(self.units_fx(self.hdr(self.font).asc))
     }
 
     /// ceil(descender px), positive
     pub fn descent(&self) -> i32 {
-        (self.units_fx(self.hdr(self.font).desc.wrapping_neg()) + 255) >> 8
+        px_up(self.units_fx(self.hdr(self.font).desc.wrapping_neg()))
     }
 
     /// round((asc - desc + gap) px)
     pub fn line_h(&self) -> i32 {
         let h = self.hdr(self.font);
-        (self.units_fx(h.asc - h.desc + h.gap) + 128) >> 8
+        px_round(self.units_fx(h.asc.saturating_sub(h.desc).saturating_add(h.gap)))
     }
 
     /// text_measure: advance of the run (24.8), up to NUL / newline

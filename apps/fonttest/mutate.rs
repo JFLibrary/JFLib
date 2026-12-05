@@ -269,6 +269,7 @@ impl crate::Ft {
         }
         plat::delete(&path);
         self.st_bidi_kern(&seeds[0]);
+        self.st_shape_carets(&seeds[0]);
         let (ok, what) = fuzzkit::memory();
         self.st_line(ok, &format!("selftest: mutated: {what}\n"));
     }
@@ -323,5 +324,54 @@ impl crate::Ft {
             self.t.unload(id as u32);
         }
         self.st_line(loaded == 2, &format!("selftest: bidi kerning past both ends of i32: drawn, measured and selected without a panic {widths:?}\n"));
+    }
+
+    /// (review) carets and line metrics at the ends of i32 (mini.ttf with unitsPerEm 16):
+    /// - a shaped line at 4M px, where every advance saturates: the kerned A and V put the pen at
+    ///   i32::MIN, the cluster of an emoji and its skin tone (both keep their advances, unlike a
+    ///   combining mark's) carries it to i32::MAX; the caret inside the cluster computed
+    ///   end - begin in i32 (shaping.rs) and wrapped to i32::MAX
+    /// - ascent, descent (hhea 16, -16) and line_h (16 + 16 + 0) at the sizes where units_fx is
+    ///   2^31 - 128, the largest f32 below 2^31: + 255 and + 128 in i32 passed i32::MAX (lib.rs)
+    fn st_shape_carets(&mut self, mini: &[u8]) {
+        let mut d = mini.to_vec();
+        let recs = tables(&d);
+        let find = |d: &[u8], tag: &[u8; 4]| recs.iter().find(|r| d.get(r.0..r.0 + 4) == Some(&tag[..])).map(|r| r.1);
+        let (Some(head), Some(hhea), Some(kern)) = (find(&d, b"head"), find(&d, b"hhea"), find(&d, b"kern")) else {
+            self.st_line(false, "selftest: carets at the ends of i32: mini.ttf has no head, hhea or kern table\n");
+            return;
+        };
+        d[head + 18..head + 20].copy_from_slice(&16u16.to_be_bytes());
+        d[hhea + 4..hhea + 6].copy_from_slice(&16i16.to_be_bytes());
+        d[hhea + 6..hhea + 8].copy_from_slice(&(-16i16).to_be_bytes());
+        d[hhea + 8..hhea + 10].copy_from_slice(&0i16.to_be_bytes());
+        let pairs = u16::from_be_bytes([d[kern + 10], d[kern + 11]]) as usize;
+        for i in 0..pairs {
+            let v = kern + 18 + 6 * i + 4;
+            d[v..v + 2].copy_from_slice(&0x8000u16.to_be_bytes());
+        }
+        let id = self.t.load_mem(&d, 0);
+        if id < 0 {
+            self.st_line(false, "selftest: carets at the ends of i32: the changed mini.ttf does not load\n");
+            return;
+        }
+        let f = id as u32;
+        // 16 units at 2^31 - 128 (24.8) over 16 units per em: units_fx 2^31 - 128 (exact in f32)
+        self.t.set_font(f, 0x7FFF_FF80);
+        let (asc, desc) = (self.t.ascent(), self.t.descent());
+        self.t.set_font(f, 0x3FFF_FFC0);
+        let lh = self.t.line_h();
+        self.t.set_font(f, 1 << 30);
+        let was = self.t.set_shaping(true);
+        let line = "AV\u{1F44D}\u{1F3FB}";
+        let carets: Vec<i32> = [2, 6, line.len()].iter().map(|&i| self.t.caret_x(line.as_bytes(), i)).collect();
+        self.t.set_shaping(was);
+        self.t.set_font(text::FONT_REG, 14 * 256);
+        self.t.unload(f);
+        let want = 1 << 23; // 2^31 - 128 over 256, rounded up and to the nearest
+        self.st_line(asc == want && desc == want && lh == want, &format!("selftest: metrics at units_fx 2^31 - 128: ascent {asc}, descent {desc}, line height {lh} (want {want})\n"));
+        // the caret inside the cluster lies between its ends
+        let inside = carets[0].min(carets[2]) < carets[1] && carets[1] < carets[0].max(carets[2]);
+        self.st_line(inside, &format!("selftest: shaped carets of a cluster from i32::MIN to i32::MAX: {carets:?}\n"));
     }
 }
