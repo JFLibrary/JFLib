@@ -131,10 +131,11 @@ pattern("PID pattern pneumatic", "pattern_pneumatic", 10,
         [line((0, Y), (10, Y)), line((4.1, Y - 1.3), (4.9, Y + 1.3)), line((5.1, Y - 1.3), (5.9, Y + 1.3))],
         T("Muster pneumatisch", "Pattern pneumatic", "Patrón neumático", "Motivo pneumatico", "Motif pneumatique"),
         "Linienmuster pneumatisches Signal (ISA 5.1): je 10 mm zwei Schrägstriche.")
-pattern("PID pattern electric", "pattern_electric", 4,
-        [line((0, Y), (2.5, Y))],
+pattern("PID pattern electric", "pattern_electric", 5,
+        [line((0, Y), (3, Y))],
         T("Muster elektrisch", "Pattern electric", "Patrón eléctrico", "Motivo elettrico", "Motif électrique"),
-        "Linienmuster elektrisches Signal (ISA 5.1): Striche 2,5 mm, Lücken 1,5 mm.")
+        "Linienmuster elektrisches Signal (ISA 5.1): Striche 3 mm, Lücken 2 mm (Visio zieht die Striche um die Linienenden\n"
+        "länger, die Lücke bleibt dort kürzer).")
 pattern("PID pattern data", "pattern_data", 6,
         [line((0, Y), (2.4, Y)), circle(3, Y, 0.6, kind="line"), line((3.6, Y), (6, Y))],
         T("Muster Daten", "Pattern data", "Patrón datos", "Motivo dati", "Motif données"),
