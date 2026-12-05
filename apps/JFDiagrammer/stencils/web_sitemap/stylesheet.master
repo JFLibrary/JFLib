@@ -1,5 +1,7 @@
 # Erzeugt von stencils/make_wireframe.py (JD39) -- nicht von Hand ändern.
 # Stylesheet: Inhaltsart einer Websiteübersicht 48 x 48 px, Name oder Adresse darunter.
+# Motiv: Blatt mit geschweiften Klammern.
+# Visio: „Stylesheet“.
 master: Style sheet
 name.de: Stylesheet
 name.en: Style sheet
@@ -13,9 +15,9 @@ prompt.it: «Foglio di stile» in una mappa del sito. Scrivi il nome o l'indiriz
 prompt.fr: « Feuille de style » dans un plan du site. Tapez le nom ou l'adresse dessous.
 keywords.de: Stylesheet, CSS, Stilvorlage, Gestaltung
 keywords.en: style sheet, CSS, styles, layout
-keywords.es: hoja de estilos, CSS, estilos
-keywords.it: foglio di stile, CSS, stili
-keywords.fr: feuille de style, CSS, styles
+keywords.es: hoja de estilos, CSS, estilos, diseño
+keywords.it: foglio di stile, CSS, stili, layout
+keywords.fr: feuille de style, CSS, styles, mise en forme
 svg: stylesheet.svg
 
 [Shape]

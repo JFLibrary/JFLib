@@ -1,5 +1,7 @@
 # Erzeugt von stencils/make_wireframe.py (JD39) -- nicht von Hand ändern.
 # HTML-Seite: Inhaltsart einer Websiteübersicht 48 x 48 px, Name oder Adresse darunter.
+# Motiv: Blatt mit spitzen Klammern und Schrägstrich.
+# Visio: „HTML“.
 master: HTML page
 name.de: HTML-Seite
 name.en: HTML page
@@ -13,9 +15,9 @@ prompt.it: «Pagina HTML» in una mappa del sito. Scrivi il nome o l'indirizzo s
 prompt.fr: « Page HTML » dans un plan du site. Tapez le nom ou l'adresse dessous.
 keywords.de: HTML, Webseite, Seite, Hypertext
 keywords.en: HTML, web page, page, hypertext
-keywords.es: HTML, página web, hipertexto
-keywords.it: HTML, pagina web, ipertesto
-keywords.fr: HTML, page web, hypertexte
+keywords.es: HTML, página web, página, hipertexto
+keywords.it: HTML, pagina web, pagina, ipertesto
+keywords.fr: HTML, page web, page, hypertexte
 svg: html.svg
 
 [Shape]

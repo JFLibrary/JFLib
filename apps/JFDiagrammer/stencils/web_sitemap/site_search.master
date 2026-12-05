@@ -1,5 +1,7 @@
 # Erzeugt von stencils/make_wireframe.py (JD39) -- nicht von Hand ändern.
 # Suche: Inhaltsart einer Websiteübersicht 48 x 48 px, Name oder Adresse darunter.
+# Motiv: Lupe.
+# Visio: „Suchen“.
 master: Search page
 name.de: Suche
 name.en: Search
@@ -13,9 +15,9 @@ prompt.it: «Ricerca» in una mappa del sito. Scrivi il nome o l'indirizzo sotto
 prompt.fr: « Recherche » dans un plan du site. Tapez le nom ou l'adresse dessous.
 keywords.de: Suche, Suchseite, Suchmaschine, finden
 keywords.en: search, search page, search engine, find
-keywords.es: búsqueda, buscador, encontrar
-keywords.it: ricerca, motore di ricerca, trovare
-keywords.fr: recherche, moteur de recherche, trouver
+keywords.es: búsqueda, página de búsqueda, buscador, encontrar
+keywords.it: ricerca, pagina di ricerca, motore di ricerca, trovare
+keywords.fr: recherche, page de recherche, moteur de recherche, trouver
 svg: site_search.svg
 
 [Shape]

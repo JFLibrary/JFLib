@@ -8,4 +8,4 @@ name.es: Mapa del sitio
 name.it: Mappa del sito
 name.fr: Plan du site
 category: website
-masters: html, bitmap, stylesheet, database, website, site_search
+masters: html, bitmap, vector_graphic, text_file, stylesheet, script_client, script_server, web_service, java, audio_file, video_file, multimedia, image_map, plug_in, xml_file, archive, program, generic_file, document_file, spreadsheet_file, presentation_file, project_file, diagram_file, publication_file, website, database, file, directory, host_server, ftp, email_link, newsgroup, telnet, unknown_protocol, site_search, rss_feed, start_page, sitemap_marker, off_page_reference, redirect, external_link, broken_link

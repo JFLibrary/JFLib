@@ -1,5 +1,7 @@
 # Erzeugt von stencils/make_wireframe.py (JD39) -- nicht von Hand ändern.
 # Rastergrafik: Inhaltsart einer Websiteübersicht 48 x 48 px, Name oder Adresse darunter.
+# Motiv: Blatt mit einem Bild (Berge und Sonne).
+# Visio: „Grafik (Bitmap)“.
 master: Bitmap graphic
 name.de: Rastergrafik
 name.en: Bitmap graphic

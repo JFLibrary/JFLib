@@ -863,7 +863,7 @@ Enter/Umschalt+Enter-Auswahl, SS-39 UIVisibility (die SP-12-Trennlinie BeginGrou
 | SH-257 | UML-Statuscomputer (`uml_state`, 9; Titel „UML-Zustandsautomat“) | P2 | fertig | dio stencils/software | – |
 | SH-258 | UML-Verteilung (`uml_deployment`, 18) | P2 | fertig | dio stencils/software | – |
 | SH-261 | Konzeptionelle Website-Shapes (`web_concept`, 14) | P3 | fertig | dio stencils/wireframe, wireframe_templates.uis | – (Start/Homepage, die zwei Seitenelemente und die zwei Siteübersichtsrahmen sind je ein Master mit Wahl im Kontextmenü) |
-| SH-262 | Websiteübersicht-Shapes (`web_sitemap`, 41) | P3 | fertig | dio stencils/wireframe, wireframe_templates.uis | – (eigene Zeichnungen; „Blaues Dreieck“ heißt Markierung) |
+| SH-262 | Websiteübersicht-Shapes (`web_sitemap`, 42) | P3 | fertig | dio stencils/wireframe, wireframe_templates.uis | – (eigene Zeichnungen; Visios vier farbige Markierungen, darunter „Blaues Dreieck“, sind ein Master mit Formwahl im Kontextmenü; ergänzt: Verzeichnis, Server, Weiterleitung, externer und fehlerhafter Link, unbekanntes Protokoll) |
 | SH-266 | Zeitachsen-Shapes | P2 | fertig | dit stencils/timeline; timeline.uis; core timeline::tests | – |
 | SH-267 | Anmerkungen (`annotations`, 39) | P2 | fertig | dio stencils/plans, dio stencils/plans/values/scale; in Visio 16 geprüft (JD31-Gegenprobe) | – |
 | SH-268 | Bemaßung - Technik (`dimensions`, 25) | P2 | fertig | dio stencils/plans/values/dimension, plans_walls.uis; in Visio 16 geprüft (JD31-Gegenprobe) | „Gewichtetes Trapping“ nicht gebaut (Bedeutung unklar, FEATURES 4.13) |
