@@ -1,0 +1,25 @@
+# Erzeugt von templates/make_bp_templates.py (JD36) -- nicht von Hand ändern.
+# ITIL-Diagramm (VL-35, JD36): A4 quer (US: Letter), Text 8 pt, ITIL-Shapes vorn, die Arbeitsflussdiagramm-Shapes dazu.
+template: ITIL Diagram
+file: itil
+name.de: ITIL-Diagramm
+name.en: ITIL Diagram
+name.es: Diagrama ITIL
+name.it: Diagramma ITIL
+name.fr: Diagramme ITIL
+description.de: Abläufe des IT-Service-Managements: Vorfälle, Anfragen, Änderungen, Servicedesk, CMDB und Lieferanten.
+description.en: IT service management flows: incidents, requests, changes, service desk, CMDB and suppliers.
+description.es: Flujos de gestión de servicios de TI: incidentes, solicitudes, cambios, centro de servicio, CMDB y proveedores.
+description.it: Flussi di gestione dei servizi IT: incidenti, richieste, modifiche, service desk, CMDB e fornitori.
+description.fr: Flux de gestion des services informatiques : incidents, demandes, changements, centre de services, CMDB et fournisseurs.
+category: business
+order: 78
+stencils: itil, workflow_diagram, connectors, callouts
+active: itil
+starters: sample
+
+[PageSheet]
+PrintPageOrientation = 2
+
+[Style Normal]
+Char.Size = 8 pt
