@@ -1,0 +1,11 @@
+# Erzeugt von stencils/make_wireframe.py (JD39) -- nicht von Hand ändern.
+# SH-238 Webmedien
+stencil: Wireframe web media
+file: wf_web_media
+name.de: Webmedien
+name.en: Web media
+name.es: Multimedia web
+name.it: Contenuti multimediali web
+name.fr: Médias web
+category: wireframe
+masters: image, carousel, video_player, icon_placeholder, image_round, banner, audio_player, map, webcam_feed, chart, video, background

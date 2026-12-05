@@ -1,0 +1,59 @@
+# Erzeugt von stencils/make_wireframe.py (JD39) -- nicht von Hand ändern.
+# Datenbank: Zylinder mit drei Lagen.
+# Symbol 32 x 32 px (6,4 mm, US 0,256 in), eigene Zeichnung im Raster 24.
+# Visio: „Datenbank“.
+master: Database icon
+name.de: Datenbank
+name.en: Database
+name.es: Base de datos
+name.it: Database
+name.fr: Base de données
+prompt.de: Symbol „Datenbank“ für Drahtmodelle. Die Beschriftung darunter ist leer, bis Sie tippen.
+prompt.en: “Database” icon for wireframes. The label below stays empty until you type.
+prompt.es: Icono «Base de datos» para esquemas de página. La etiqueta de abajo queda vacía hasta que escriba.
+prompt.it: Icona «Database» per wireframe. L'etichetta sotto resta vuota finché non si digita.
+prompt.fr: Icône « Base de données » pour les maquettes fonctionnelles. L'étiquette dessous reste vide jusqu'à la saisie.
+keywords.de: Datenbank, Daten, Speicher, Tabellen, SQL
+keywords.en: database, data, storage, tables, SQL
+keywords.es: base de datos, datos, almacenamiento, tablas, SQL
+keywords.it: database, dati, archivio, tabelle, SQL
+keywords.fr: base de données, données, stockage, tables, SQL
+svg: database_icon.svg
+
+[Shape]
+Width = 6.4 mm
+Width.us = 0.256 in
+Height = 6.4 mm
+Height.us = 0.256 in
+LockAspect = 1
+LockThemeColors = 1
+LockThemeEffects = 1
+ShdwPattern = 0
+TxtWidth = Width*3
+TxtHeight = User.P*16
+TxtPinX = Width*0.5
+TxtPinY = 0
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight
+VerticalAlign = 0
+LeftMargin = 0
+RightMargin = 0
+TopMargin = 0
+BottomMargin = 0
+
+[User]
+# ein Pixel: alle Maße der Geometrie in Pixeln (1 px = 0,2 mm, US 0,008 in)
+P: Value = 0.2 mm
+   Value.us = 0.008 in
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Character]
+Row  Color = #404040; Size = 7 pt; Style = 0
+
+[Paragraph]
+Row  HorzAlign = 1; SpBefore = 0 pt; SpAfter = 0 pt

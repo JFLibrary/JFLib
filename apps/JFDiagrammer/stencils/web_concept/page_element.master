@@ -1,0 +1,265 @@
+# Erzeugt von stencils/make_wireframe.py (JD39) -- nicht von Hand ändern.
+# Seitenelement 140 x 40 px: Kasten mit dem Zeichen der Art links (Prop.Kind, Kontextmenü), Name rechts daneben.
+# Visio: „Seitenelement“ (zwei Shapes, SH-261) in einem Master.
+master: Page element
+name.de: Seitenelement
+name.en: Page element
+name.es: Elemento de página
+name.it: Elemento di pagina
+name.fr: Élément de page
+prompt.de: Ein Element einer Seite: Text, Bild, Formular, Video, Navigation oder Liste; die Art wählen Sie im Kontextmenü.
+prompt.en: An element of a page: text, image, form, video, navigation or list; choose the kind from the shortcut menu.
+prompt.es: Un elemento de una página: texto, imagen, formulario, vídeo, navegación o lista; elija el tipo en el menú contextual.
+prompt.it: Un elemento di una pagina: testo, immagine, modulo, video, navigazione o elenco; scegli il tipo dal menu di scelta rapida.
+prompt.fr: Un élément d'une page : texte, image, formulaire, vidéo, navigation ou liste ; choisissez le type dans le menu contextuel.
+keywords.de: Seitenelement, Element, Baustein, Inhalt, Komponente
+keywords.en: page element, element, block, content, component
+keywords.es: elemento de página, bloque, contenido
+keywords.it: elemento di pagina, blocco, contenuto
+keywords.fr: élément de page, bloc, contenu
+text.de: Element
+text.en: Element
+text.es: Elemento
+text.it: Elemento
+text.fr: Élément
+
+[Shape]
+Width = 28 mm
+Width.us = 1.12 in
+Height = 8 mm
+Height.us = 0.32 in
+LineColor = #595959
+LineWeight = 0.75 pt
+LinePattern = 1
+FillForegnd = #F2F2F2
+FillBkgnd = #F2F2F2
+FillPattern = 1
+ShdwPattern = 0
+Rounding = 0
+LineCap = 0
+LockThemeColors = 1
+LockThemeEffects = 1
+ObjType = 1
+TxtPinX = User.P*36
+TxtPinY = Height*0.5
+TxtWidth = Width-User.P*42
+TxtHeight = Height
+TxtLocPinX = 0
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = 0 deg
+VerticalAlign = 1
+LeftMargin = 0
+RightMargin = 0
+TopMargin = 0
+BottomMargin = 0
+
+[User]
+# ein Pixel: alle Maße der Geometrie in Pixeln (1 px = 0,2 mm, US 0,008 in)
+P:                  Value = 0.2 mm
+                    Value.us = 0.008 in
+# die Art: 0 Text, 1 Bild, 2 Formular, 3 Video, 4 Navigation, 5 Liste
+K:                  Value = MAX(0,LOOKUP(Prop.Kind,Prop.Kind.Format))
+msvShapeCategories: Value = "Website;Element"
+
+[Property]
+Kind:  Type = 1
+      Label.de = "Art"
+      Label.en = "Kind"
+      Label.es = "Tipo"
+      Label.it = "Tipo"
+      Label.fr = "Type"
+      Prompt.de = "Was das Element zeigt"
+      Prompt.en = "What the element shows"
+      Prompt.es = "Lo que muestra el elemento"
+      Prompt.it = "Cosa mostra l'elemento"
+      Prompt.fr = "Ce que montre l'élément"
+      Format.de = "Text;Bild;Formular;Video;Navigation;Liste"
+      Format.en = "Text;Image;Form;Video;Navigation;List"
+      Format.es = "Texto;Imagen;Formulario;Vídeo;Navegación;Lista"
+      Format.it = "Testo;Immagine;Modulo;Video;Navigazione;Elenco"
+      Format.fr = "Texte;Image;Formulaire;Vidéo;Navigation;Liste"
+      Value = INDEX(0,Prop.Kind.Format)
+
+[Actions]
+Kind:  Action = 0
+       Menu.de = "Art"
+       Menu.en = "Kind"
+       Menu.es = "Tipo"
+       Menu.it = "Tipo"
+       Menu.fr = "Type"
+Kind0:  Action = SETF(GETREF(Prop.Kind),"INDEX(0,Prop.Kind.Format)")
+        Checked = User.K=0; FlyoutChild = TRUE
+        Menu.de = "Text"
+        Menu.en = "Text"
+        Menu.es = "Texto"
+        Menu.it = "Testo"
+        Menu.fr = "Texte"
+Kind1:  Action = SETF(GETREF(Prop.Kind),"INDEX(1,Prop.Kind.Format)")
+        Checked = User.K=1; FlyoutChild = TRUE
+        Menu.de = "Bild"
+        Menu.en = "Image"
+        Menu.es = "Imagen"
+        Menu.it = "Immagine"
+        Menu.fr = "Image"
+Kind2:  Action = SETF(GETREF(Prop.Kind),"INDEX(2,Prop.Kind.Format)")
+        Checked = User.K=2; FlyoutChild = TRUE
+        Menu.de = "Formular"
+        Menu.en = "Form"
+        Menu.es = "Formulario"
+        Menu.it = "Modulo"
+        Menu.fr = "Formulaire"
+Kind3:  Action = SETF(GETREF(Prop.Kind),"INDEX(3,Prop.Kind.Format)")
+        Checked = User.K=3; FlyoutChild = TRUE
+        Menu.de = "Video"
+        Menu.en = "Video"
+        Menu.es = "Vídeo"
+        Menu.it = "Video"
+        Menu.fr = "Vidéo"
+Kind4:  Action = SETF(GETREF(Prop.Kind),"INDEX(4,Prop.Kind.Format)")
+        Checked = User.K=4; FlyoutChild = TRUE
+        Menu.de = "Navigation"
+        Menu.en = "Navigation"
+        Menu.es = "Navegación"
+        Menu.it = "Navigazione"
+        Menu.fr = "Navigation"
+Kind5:  Action = SETF(GETREF(Prop.Kind),"INDEX(5,Prop.Kind.Format)")
+        Checked = User.K=5; FlyoutChild = TRUE
+        Menu.de = "Liste"
+        Menu.en = "List"
+        Menu.es = "Lista"
+        Menu.it = "Elenco"
+        Menu.fr = "Liste"
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Character]
+Row  Color = #404040; Size = 8 pt; Style = 0
+
+[Paragraph]
+Row  HorzAlign = 0; SpBefore = 0 pt; SpAfter = 0 pt
+
+[Geometry]
+NoLine = TRUE
+MoveTo  X = 0; Y = 0
+ArcTo  X = Width; Y = 0; A = -MIN(User.P*1.3,(Width)*0.025)
+ArcTo  X = Width; Y = Height; A = MIN(User.P*0.9,(Height)*0.05)
+ArcTo  X = 0; Y = Height; A = -MIN(User.P*1.3,(Width)*0.025)
+ArcTo  X = 0; Y = 0; A = MIN(User.P*0.9,(Height)*0.05)
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = -MIN(User.P*2.5,(Width)*0.08)*0.3; Y = 0
+ArcTo  X = Width+MIN(User.P*2.5,(Width)*0.08)*1; Y = 0; A = -MIN(User.P*1.3,(Width)*0.025)
+MoveTo  X = Width; Y = -MIN(User.P*2.5,(Height)*0.12)*0.8
+ArcTo  X = Width; Y = Height+MIN(User.P*2.5,(Height)*0.12)*0.1; A = MIN(User.P*0.9,(Height)*0.05)
+MoveTo  X = Width+MIN(User.P*2.5,(Width)*0.08)*0.1; Y = Height
+ArcTo  X = -MIN(User.P*2.5,(Width)*0.08)*0.9; Y = Height; A = -MIN(User.P*1.3,(Width)*0.025)
+MoveTo  X = 0; Y = Height+MIN(User.P*2.5,(Height)*0.12)*1
+ArcTo  X = 0; Y = -MIN(User.P*2.5,(Height)*0.12)*0.2; A = MIN(User.P*0.9,(Height)*0.05)
+
+# Text
+[Geometry]
+NoFill = TRUE
+NoShow = User.K<>0
+MoveTo  X = User.P*8; Y = Height*0.5+User.P*6
+ArcTo  X = User.P*28; Y = Height*0.5+User.P*6; A = MIN(User.P*0.6,SQRT((User.P*28-User.P*8)^2+(Height*0.5+User.P*6-(Height*0.5+User.P*6))^2)*0.02)
+MoveTo  X = User.P*8; Y = Height*0.5
+ArcTo  X = User.P*28; Y = Height*0.5; A = -MIN(User.P*0.6,SQRT((User.P*28-User.P*8)^2+(Height*0.5-Height*0.5)^2)*0.02)
+MoveTo  X = User.P*8; Y = Height*0.5-User.P*6
+ArcTo  X = User.P*20; Y = Height*0.5-User.P*6; A = MIN(User.P*0.6,SQRT((User.P*20-User.P*8)^2+(Height*0.5-User.P*6-(Height*0.5-User.P*6))^2)*0.02)
+
+[Geometry]
+NoFill = TRUE
+NoShow = User.K<>1
+MoveTo  X = User.P*8; Y = Height*0.5-User.P*7
+LineTo  X = User.P*28; Y = Height*0.5-User.P*7
+LineTo  X = User.P*28; Y = Height*0.5+User.P*7
+LineTo  X = User.P*8; Y = Height*0.5+User.P*7
+LineTo  X = User.P*8; Y = Height*0.5-User.P*7
+
+# Bild
+[Geometry]
+NoFill = TRUE
+NoShow = User.K<>1
+MoveTo  X = User.P*8; Y = Height*0.5-User.P*7
+ArcTo  X = User.P*28; Y = Height*0.5+User.P*7; A = MIN(User.P*0.6,SQRT((User.P*28-User.P*8)^2+(Height*0.5+User.P*7-(Height*0.5-User.P*7))^2)*0.02)
+MoveTo  X = User.P*8; Y = Height*0.5+User.P*7
+ArcTo  X = User.P*28; Y = Height*0.5-User.P*7; A = -MIN(User.P*0.6,SQRT((User.P*28-User.P*8)^2+(Height*0.5-User.P*7-(Height*0.5+User.P*7))^2)*0.02)
+
+[Geometry]
+NoFill = TRUE
+NoShow = User.K<>2
+MoveTo  X = User.P*8; Y = Height*0.5+User.P*3
+LineTo  X = User.P*28; Y = Height*0.5+User.P*3
+LineTo  X = User.P*28; Y = Height*0.5+User.P*8
+LineTo  X = User.P*8; Y = Height*0.5+User.P*8
+LineTo  X = User.P*8; Y = Height*0.5+User.P*3
+
+# Formular
+[Geometry]
+NoFill = TRUE
+NoShow = User.K<>2
+MoveTo  X = User.P*8; Y = Height*0.5-User.P*8
+LineTo  X = User.P*20; Y = Height*0.5-User.P*8
+LineTo  X = User.P*20; Y = Height*0.5-User.P*2
+LineTo  X = User.P*8; Y = Height*0.5-User.P*2
+LineTo  X = User.P*8; Y = Height*0.5-User.P*8
+
+[Geometry]
+NoFill = TRUE
+NoShow = User.K<>3
+MoveTo  X = User.P*8; Y = Height*0.5-User.P*7
+LineTo  X = User.P*28; Y = Height*0.5-User.P*7
+LineTo  X = User.P*28; Y = Height*0.5+User.P*7
+LineTo  X = User.P*8; Y = Height*0.5+User.P*7
+LineTo  X = User.P*8; Y = Height*0.5-User.P*7
+
+# Video
+[Geometry]
+NoFill = TRUE
+NoShow = User.K<>3
+MoveTo  X = User.P*15; Y = Height*0.5-User.P*4
+LineTo  X = User.P*23; Y = Height*0.5
+LineTo  X = User.P*15; Y = Height*0.5+User.P*4
+LineTo  X = User.P*15; Y = Height*0.5-User.P*4
+
+[Geometry]
+NoFill = TRUE
+NoShow = User.K<>4
+MoveTo  X = User.P*8; Y = Height*0.5+User.P*2
+LineTo  X = User.P*28; Y = Height*0.5+User.P*2
+LineTo  X = User.P*28; Y = Height*0.5+User.P*8
+LineTo  X = User.P*8; Y = Height*0.5+User.P*8
+LineTo  X = User.P*8; Y = Height*0.5+User.P*2
+
+# Navigation
+[Geometry]
+NoFill = TRUE
+NoShow = User.K<>4
+MoveTo  X = User.P*14; Y = Height*0.5+User.P*2
+ArcTo  X = User.P*14; Y = Height*0.5+User.P*8; A = MIN(User.P*0.6,SQRT((User.P*14-User.P*14)^2+(Height*0.5+User.P*8-(Height*0.5+User.P*2))^2)*0.02)
+MoveTo  X = User.P*21; Y = Height*0.5+User.P*2
+ArcTo  X = User.P*21; Y = Height*0.5+User.P*8; A = -MIN(User.P*0.6,SQRT((User.P*21-User.P*21)^2+(Height*0.5+User.P*8-(Height*0.5+User.P*2))^2)*0.02)
+MoveTo  X = User.P*8; Y = Height*0.5-User.P*5
+ArcTo  X = User.P*28; Y = Height*0.5-User.P*5; A = MIN(User.P*0.6,SQRT((User.P*28-User.P*8)^2+(Height*0.5-User.P*5-(Height*0.5-User.P*5))^2)*0.02)
+
+# Liste
+[Geometry]
+NoFill = TRUE
+NoShow = User.K<>5
+MoveTo  X = User.P*13; Y = Height*0.5+User.P*6
+ArcTo  X = User.P*28; Y = Height*0.5+User.P*6; A = MIN(User.P*0.6,SQRT((User.P*28-User.P*13)^2+(Height*0.5+User.P*6-(Height*0.5+User.P*6))^2)*0.02)
+MoveTo  X = User.P*13; Y = Height*0.5
+ArcTo  X = User.P*28; Y = Height*0.5; A = -MIN(User.P*0.6,SQRT((User.P*28-User.P*13)^2+(Height*0.5-Height*0.5)^2)*0.02)
+MoveTo  X = User.P*13; Y = Height*0.5-User.P*6
+ArcTo  X = User.P*28; Y = Height*0.5-User.P*6; A = MIN(User.P*0.6,SQRT((User.P*28-User.P*13)^2+(Height*0.5-User.P*6-(Height*0.5-User.P*6))^2)*0.02)
+MoveTo  X = User.P*8; Y = Height*0.5+User.P*6
+ArcTo  X = User.P*10; Y = Height*0.5+User.P*6; A = -MIN(User.P*0.6,SQRT((User.P*10-User.P*8)^2+(Height*0.5+User.P*6-(Height*0.5+User.P*6))^2)*0.02)
+MoveTo  X = User.P*8; Y = Height*0.5
+ArcTo  X = User.P*10; Y = Height*0.5; A = MIN(User.P*0.6,SQRT((User.P*10-User.P*8)^2+(Height*0.5-Height*0.5)^2)*0.02)
+MoveTo  X = User.P*8; Y = Height*0.5-User.P*6
+ArcTo  X = User.P*10; Y = Height*0.5-User.P*6; A = -MIN(User.P*0.6,SQRT((User.P*10-User.P*8)^2+(Height*0.5-User.P*6-(Height*0.5-User.P*6))^2)*0.02)

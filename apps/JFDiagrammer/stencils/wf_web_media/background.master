@@ -1,0 +1,58 @@
+# Erzeugt von stencils/make_wireframe.py (JD39) -- nicht von Hand ändern.
+# Hintergrund 360 x 640 px: blasse Fläche ohne Linie.  Visio: „Hintergrund“ (SH-231, SH-238).
+master: Background area
+name.de: Hintergrund
+name.en: Background
+name.es: Fondo
+name.it: Sfondo
+name.fr: Arrière-plan
+prompt.de: Eine blasse Fläche für den Hintergrund eines Bereichs; legen Sie sie nach hinten.
+prompt.en: A pale area for the background of a section; send it to the back.
+prompt.es: Un área pálida para el fondo de una sección; envíela al fondo.
+prompt.it: Un'area chiara per lo sfondo di una sezione; portala in secondo piano.
+prompt.fr: Une zone pâle pour l'arrière-plan d'une section ; mettez-la à l'arrière.
+keywords.de: Hintergrund, Fläche, Hintergrundfläche, Bereich
+keywords.en: background, area, backdrop, section
+keywords.es: fondo, área, sección
+keywords.it: sfondo, area, sezione
+keywords.fr: arrière-plan, fond, zone, section
+
+[Shape]
+Width = 72 mm
+Width.us = 2.88 in
+Height = 128 mm
+Height.us = 5.12 in
+LineColor = #595959
+LineWeight = 0.75 pt
+LinePattern = 0
+FillForegnd = #F2F2F2
+FillBkgnd = #F2F2F2
+FillPattern = 1
+ShdwPattern = 0
+Rounding = 0
+LineCap = 0
+LockThemeColors = 1
+LockThemeEffects = 1
+
+[User]
+# ein Pixel: alle Maße der Geometrie in Pixeln (1 px = 0,2 mm, US 0,008 in)
+P:                  Value = 0.2 mm
+                    Value.us = 0.008 in
+msvShapeCategories: Value = "Wireframe;Media"
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Character]
+Row  Color = #404040; Size = 8 pt; Style = 0
+
+[Geometry]
+NoLine = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0

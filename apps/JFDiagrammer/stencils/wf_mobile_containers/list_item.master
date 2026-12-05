@@ -1,0 +1,86 @@
+# Erzeugt von stencils/make_wireframe.py (JD39) -- nicht von Hand ändern.
+# Listenzeile 360 x 56 px: eine Zeile Text links (16 px Rand), Trennlinie unten.
+# Visio: „Listenelement“ (SH-230).
+master: List item
+name.de: Listeneintrag
+name.en: List item
+name.es: Elemento de lista
+name.it: Voce di elenco
+name.fr: Élément de liste
+prompt.de: Eine schlichte Listenzeile mit Text; stapeln Sie mehrere untereinander.
+prompt.en: A plain list row with text; stack several of them.
+prompt.es: Una fila de lista sencilla con texto; apile varias.
+prompt.it: Una semplice riga di elenco con testo; impilane diverse.
+prompt.fr: Une ligne de liste simple avec du texte ; empilez-en plusieurs.
+keywords.de: Liste, Listeneintrag, Zeile, Element, Eintrag
+keywords.en: list, list item, row, item, entry
+keywords.es: lista, elemento, fila, entrada
+keywords.it: elenco, voce, riga, elemento
+keywords.fr: liste, élément, ligne, entrée
+text.de: Listeneintrag
+text.en: List item
+text.es: Elemento de lista
+text.it: Voce di elenco
+text.fr: Élément de liste
+
+[Shape]
+Width = 72 mm
+Width.us = 2.88 in
+Height = 11.2 mm
+Height.us = 0.448 in
+LineColor = #595959
+LineWeight = 0.75 pt
+LinePattern = 1
+FillForegnd = #FFFFFF
+FillBkgnd = #FFFFFF
+FillPattern = 0
+ShdwPattern = 0
+Rounding = 0
+LineCap = 0
+LockThemeColors = 1
+LockThemeEffects = 1
+TxtPinX = User.P*16
+TxtPinY = Height*0.5
+TxtWidth = Width-User.P*32
+TxtHeight = Height
+TxtLocPinX = 0
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = 0 deg
+VerticalAlign = 1
+LeftMargin = 0
+RightMargin = 0
+TopMargin = 0
+BottomMargin = 0
+
+[User]
+# ein Pixel: alle Maße der Geometrie in Pixeln (1 px = 0,2 mm, US 0,008 in)
+P:                  Value = 0.2 mm
+                    Value.us = 0.008 in
+msvShapeCategories: Value = "Wireframe;List"
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Character]
+Row  Color = #404040; Size = 8 pt; Style = 0
+
+[Paragraph]
+Row  HorzAlign = 0; SpBefore = 0 pt; SpAfter = 0 pt
+
+[Geometry]
+NoFill = TRUE
+NoLine = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+# die Trennlinie
+[Geometry]
+NoFill = TRUE
+MoveTo  X = User.P*16; Y = 0
+ArcTo  X = Width-User.P*16; Y = 0; A = MIN(User.P*0.8,SQRT((Width-User.P*16-User.P*16)^2+(0)^2)*0.02)

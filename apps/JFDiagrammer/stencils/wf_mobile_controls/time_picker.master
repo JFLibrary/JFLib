@@ -1,0 +1,328 @@
+# Erzeugt von stencils/make_wireframe.py (JD39) -- nicht von Hand ändern.
+# Zeitauswahl 160 x 40 px mit Uhrsymbol; aufgeklappt (Prop.Open) zwei Räder darunter (Teile Wheel, Band,
+# Hours, Minutes).  Visio: „Zeitauswahl“ (SH-233, SH-239).
+master: Time picker
+name.de: Zeitauswahl
+name.en: Time picker
+name.es: Selector de hora
+name.it: Selettore ora
+name.fr: Sélecteur d'heure
+prompt.de: Ein Zeitfeld; aufgeklappt zeigt es Räder für Stunden und Minuten. Aufklappen im Kontextmenü.
+prompt.en: A time field; opened, it shows wheels for hours and minutes. Open it from the shortcut menu.
+prompt.es: Un campo de hora; abierto muestra ruedas de horas y minutos. Ábralo en el menú contextual.
+prompt.it: Un campo ora; aperto mostra le rotelle di ore e minuti. Aprilo dal menu di scelta rapida.
+prompt.fr: Un champ d'heure ; ouvert, il montre des roues pour les heures et les minutes. Ouvrez-le dans le menu contextuel.
+keywords.de: Uhrzeit, Zeit, Zeitauswahl, Uhr, Stunde
+keywords.en: time, time picker, clock, hour
+keywords.es: hora, selector, reloj
+keywords.it: ora, selettore, orologio
+keywords.fr: heure, sélecteur, horloge
+text.de: 14:30
+text.en: 2:30 pm
+text.es: 14:30
+text.it: 14:30
+text.fr: 14:30
+
+[Shape]
+Width = 32 mm
+Width.us = 1.28 in
+Height = 8 mm
+Height.us = 0.32 in
+LineColor = #595959
+LineWeight = 0.75 pt
+LinePattern = 1
+FillForegnd = #FFFFFF
+FillBkgnd = #FFFFFF
+FillPattern = 1
+ShdwPattern = 0
+Rounding = 0
+LineCap = 0
+LockThemeColors = 1
+LockThemeEffects = 1
+DisplayMode = 1
+TxtPinX = User.P*10
+TxtPinY = Height*0.5
+TxtWidth = Width-User.P*46
+TxtHeight = Height
+TxtLocPinX = 0
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = 0 deg
+VerticalAlign = 1
+LeftMargin = 0
+RightMargin = 0
+TopMargin = 0
+BottomMargin = 0
+
+[User]
+# ein Pixel: alle Maße der Geometrie in Pixeln (1 px = 0,2 mm, US 0,008 in)
+P:                  Value = 0.2 mm
+                    Value.us = 0.008 in
+msvShapeCategories: Value = "Wireframe;Control"
+
+[Property]
+Open:  Type = 3; Value = FALSE
+      Label.de = "Aufgeklappt"
+      Label.en = "Open"
+      Label.es = "Abierto"
+      Label.it = "Aperto"
+      Label.fr = "Ouvert"
+      Prompt.de = "Ob die Auswahl aufgeklappt ist"
+      Prompt.en = "Whether the picker is open"
+      Prompt.es = "Si el selector está abierto"
+      Prompt.it = "Se il selettore è aperto"
+      Prompt.fr = "Si le sélecteur est ouvert"
+
+[Actions]
+Open:  Action = SETF(GETREF(Prop.Open),NOT(Prop.Open))
+       Checked = Prop.Open
+       Menu.de = "Aufgeklappt"
+       Menu.en = "Open"
+       Menu.es = "Abierto"
+       Menu.it = "Aperto"
+       Menu.fr = "Ouvert"
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Character]
+Row  Color = #404040; Size = 8 pt; Style = 0
+
+[Paragraph]
+Row  HorzAlign = 0; SpBefore = 0 pt; SpAfter = 0 pt
+
+[Geometry]
+NoLine = TRUE
+MoveTo  X = 0; Y = 0
+ArcTo  X = Width; Y = 0; A = MIN(User.P*1.3,(Width)*0.025)
+ArcTo  X = Width; Y = Height; A = MIN(User.P*0.9,(Height)*0.05)
+ArcTo  X = 0; Y = Height; A = -MIN(User.P*1.3,(Width)*0.025)
+ArcTo  X = 0; Y = 0; A = -MIN(User.P*0.9,(Height)*0.05)
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = -MIN(User.P*2.5,(Width)*0.08)*0.2; Y = 0
+ArcTo  X = Width+MIN(User.P*2.5,(Width)*0.08)*0.8; Y = 0; A = MIN(User.P*1.3,(Width)*0.025)
+MoveTo  X = Width; Y = -MIN(User.P*2.5,(Height)*0.12)*0.9
+ArcTo  X = Width; Y = Height+MIN(User.P*2.5,(Height)*0.12)*0.2; A = MIN(User.P*0.9,(Height)*0.05)
+MoveTo  X = Width+MIN(User.P*2.5,(Width)*0.08)*0.8; Y = Height
+ArcTo  X = -MIN(User.P*2.5,(Width)*0.08)*0.3; Y = Height; A = -MIN(User.P*1.3,(Width)*0.025)
+MoveTo  X = 0; Y = Height+MIN(User.P*2.5,(Height)*0.12)*0.3
+ArcTo  X = 0; Y = -MIN(User.P*2.5,(Height)*0.12)*0.9; A = -MIN(User.P*0.9,(Height)*0.05)
+
+# das Uhrsymbol
+[Geometry]
+NoFill = TRUE
+Ellipse  X = Width-User.P*20; Y = Height*0.5; A = Width-User.P*20+User.P*8; B = Height*0.5; C = Width-User.P*20; D = Height*0.5+User.P*8
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width-User.P*20; Y = Height*0.5
+ArcTo  X = Width-User.P*20; Y = Height*0.5+User.P*5; A = MIN(User.P*0.6,SQRT((Width-User.P*20-(Width-User.P*20))^2+(Height*0.5+User.P*5-Height*0.5)^2)*0.02)
+MoveTo  X = Width-User.P*20; Y = Height*0.5
+ArcTo  X = Width-User.P*20+User.P*4; Y = Height*0.5; A = -MIN(User.P*0.6,SQRT((Width-User.P*20+User.P*4-(Width-User.P*20))^2+(Height*0.5-Height*0.5)^2)*0.02)
+
+[Part Wheel]
+
+[Shape]
+PinX = GUARD(Sheet.1!User.P*80.0)
+PinY = GUARD(-Sheet.1!User.P*64.0)
+Width = GUARD(Sheet.1!User.P*160)
+Height = GUARD(Sheet.1!User.P*120)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+LineColor = #595959
+LineWeight = 0.75 pt
+LinePattern = 1
+FillForegnd = #FFFFFF
+FillBkgnd = #FFFFFF
+FillPattern = 1
+ShdwPattern = 0
+Rounding = 0
+LineCap = 0
+LockThemeColors = 1
+LockThemeEffects = 1
+HideText = NOT(Sheet.1!Prop.Open)
+
+[User]
+# ein Pixel (vom Master)
+P: Value = Sheet.1!User.P
+
+[Character]
+Row  Color = #404040; Size = 8 pt; Style = 0
+
+[Geometry]
+NoLine = TRUE
+NoShow = NOT(Sheet.1!Prop.Open)
+MoveTo  X = 0; Y = 0
+ArcTo  X = Width; Y = 0; A = MIN(User.P*1.3,(Width)*0.025)
+ArcTo  X = Width; Y = Height; A = MIN(User.P*0.9,(Height)*0.05)
+ArcTo  X = 0; Y = Height; A = -MIN(User.P*1.3,(Width)*0.025)
+ArcTo  X = 0; Y = 0; A = -MIN(User.P*0.9,(Height)*0.05)
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(Sheet.1!Prop.Open)
+MoveTo  X = -MIN(User.P*2.5,(Width)*0.08)*0.2; Y = 0
+ArcTo  X = Width+MIN(User.P*2.5,(Width)*0.08)*0.8; Y = 0; A = MIN(User.P*1.3,(Width)*0.025)
+MoveTo  X = Width; Y = -MIN(User.P*2.5,(Height)*0.12)*0.9
+ArcTo  X = Width; Y = Height+MIN(User.P*2.5,(Height)*0.12)*0.2; A = MIN(User.P*0.9,(Height)*0.05)
+MoveTo  X = Width+MIN(User.P*2.5,(Width)*0.08)*0.8; Y = Height
+ArcTo  X = -MIN(User.P*2.5,(Width)*0.08)*0.3; Y = Height; A = -MIN(User.P*1.3,(Width)*0.025)
+MoveTo  X = 0; Y = Height+MIN(User.P*2.5,(Height)*0.12)*0.3
+ArcTo  X = 0; Y = -MIN(User.P*2.5,(Height)*0.12)*0.9; A = -MIN(User.P*0.9,(Height)*0.05)
+
+[Part Band]
+
+[Shape]
+PinX = GUARD(Sheet.1!User.P*80.0)
+PinY = GUARD(-Sheet.1!User.P*64.0)
+Width = GUARD(Sheet.1!User.P*144)
+Height = GUARD(Sheet.1!User.P*28)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+LineColor = #595959
+LineWeight = 0.75 pt
+LinePattern = 0
+FillForegnd = #F2F2F2
+FillBkgnd = #F2F2F2
+FillPattern = 1
+ShdwPattern = 0
+Rounding = 0
+LineCap = 0
+LockThemeColors = 1
+LockThemeEffects = 1
+
+[User]
+# ein Pixel (vom Master)
+P: Value = Sheet.1!User.P
+
+[Character]
+Row  Color = #404040; Size = 8 pt; Style = 0
+
+[Geometry]
+NoLine = TRUE
+NoShow = NOT(Sheet.1!Prop.Open)
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+[Part Hours]
+text.de: 13\n14\n15
+text.en: 1\n2\n3
+text.es: 13\n14\n15
+text.it: 13\n14\n15
+text.fr: 13\n14\n15
+
+[Shape]
+PinX = GUARD(Sheet.1!User.P*44)
+PinY = GUARD(-Sheet.1!User.P*64.0)
+Width = GUARD(Sheet.1!User.P*48)
+Height = GUARD(Sheet.1!User.P*104)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+LineColor = #595959
+LineWeight = 0.75 pt
+LinePattern = 0
+FillForegnd = #FFFFFF
+FillBkgnd = #FFFFFF
+FillPattern = 0
+ShdwPattern = 0
+Rounding = 0
+LineCap = 0
+LockThemeColors = 1
+LockThemeEffects = 1
+HideText = NOT(Sheet.1!Prop.Open)
+TxtPinX = Width*0.5
+TxtPinY = Height*0.5
+TxtWidth = Width
+TxtHeight = Height
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = 0 deg
+VerticalAlign = 1
+LeftMargin = 0
+RightMargin = 0
+TopMargin = 0
+BottomMargin = 0
+
+[User]
+# ein Pixel (vom Master)
+P: Value = Sheet.1!User.P
+
+[Character]
+Row  Color = #404040; Size = 9 pt; Style = 0
+
+[Paragraph]
+Row  HorzAlign = 1; SpLine = -230%; SpBefore = 0 pt; SpAfter = 0 pt
+
+[Geometry]
+NoFill = TRUE
+NoLine = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+[Part Minutes]
+text.de: 29\n30\n31
+text.en: 29\n30\n31
+text.es: 29\n30\n31
+text.it: 29\n30\n31
+text.fr: 29\n30\n31
+
+[Shape]
+PinX = GUARD(Sheet.1!User.P*116)
+PinY = GUARD(-Sheet.1!User.P*64.0)
+Width = GUARD(Sheet.1!User.P*48)
+Height = GUARD(Sheet.1!User.P*104)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+LineColor = #595959
+LineWeight = 0.75 pt
+LinePattern = 0
+FillForegnd = #FFFFFF
+FillBkgnd = #FFFFFF
+FillPattern = 0
+ShdwPattern = 0
+Rounding = 0
+LineCap = 0
+LockThemeColors = 1
+LockThemeEffects = 1
+HideText = NOT(Sheet.1!Prop.Open)
+TxtPinX = Width*0.5
+TxtPinY = Height*0.5
+TxtWidth = Width
+TxtHeight = Height
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = 0 deg
+VerticalAlign = 1
+LeftMargin = 0
+RightMargin = 0
+TopMargin = 0
+BottomMargin = 0
+
+[User]
+# ein Pixel (vom Master)
+P: Value = Sheet.1!User.P
+
+[Character]
+Row  Color = #404040; Size = 9 pt; Style = 0
+
+[Paragraph]
+Row  HorzAlign = 1; SpLine = -230%; SpBefore = 0 pt; SpAfter = 0 pt
+
+[Geometry]
+NoFill = TRUE
+NoLine = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0

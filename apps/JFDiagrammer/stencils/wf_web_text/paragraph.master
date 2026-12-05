@@ -1,0 +1,73 @@
+# Erzeugt von stencils/make_wireframe.py (JD39) -- nicht von Hand ändern.
+# Absatz 320 x 80 px, 8 pt, links oben.  Visio: „Absatztext“ (SH-234, SH-240).
+master: Paragraph
+name.de: Absatztext
+name.en: Paragraph
+name.es: Párrafo
+name.it: Paragrafo
+name.fr: Paragraphe
+prompt.de: Ein Absatz Fließtext als Platzhalter; überschreiben Sie ihn mit Ihrem Text.
+prompt.en: A paragraph of body text as a placeholder; type over it.
+prompt.es: Un párrafo de texto como marcador de posición; escriba encima.
+prompt.it: Un paragrafo di testo segnaposto; scrivici sopra.
+prompt.fr: Un paragraphe de texte d'espace réservé ; tapez par-dessus.
+keywords.de: Absatz, Text, Fließtext, Platzhalter
+keywords.en: paragraph, text, body text, placeholder
+keywords.es: párrafo, texto, marcador de posición
+keywords.it: paragrafo, testo, segnaposto
+keywords.fr: paragraphe, texte, espace réservé
+text.de: Hier steht ein Absatz. Er beschreibt kurz, worum es in diesem Bereich der Seite geht, und lädt zum Weiterlesen ein.
+text.en: This is a paragraph. It briefly says what this part of the page is about and invites the reader to read on.
+text.es: Aquí va un párrafo. Explica brevemente de qué trata esta parte de la página e invita a seguir leyendo.
+text.it: Qui c'è un paragrafo. Descrive brevemente di cosa tratta questa parte della pagina e invita a continuare a leggere.
+text.fr: Voici un paragraphe. Il décrit brièvement le sujet de cette partie de la page et invite à poursuivre la lecture.
+
+[Shape]
+Width = 64 mm
+Width.us = 2.56 in
+Height = 16 mm
+Height.us = 0.64 in
+LineColor = #595959
+LineWeight = 0.75 pt
+LinePattern = 0
+FillForegnd = #FFFFFF
+FillBkgnd = #FFFFFF
+FillPattern = 0
+ShdwPattern = 0
+Rounding = 0
+LineCap = 0
+LockThemeColors = 1
+LockThemeEffects = 1
+TxtPinX = 0
+TxtPinY = Height
+TxtWidth = Width
+TxtHeight = Height
+TxtLocPinX = 0
+TxtLocPinY = TxtHeight
+TxtAngle = 0 deg
+VerticalAlign = 0
+LeftMargin = 0
+RightMargin = 0
+TopMargin = 0
+BottomMargin = 0
+
+[User]
+# ein Pixel: alle Maße der Geometrie in Pixeln (1 px = 0,2 mm, US 0,008 in)
+P:                  Value = 0.2 mm
+                    Value.us = 0.008 in
+msvShapeCategories: Value = "Wireframe;Text"
+
+[Character]
+Row  Color = #404040; Size = 8 pt; Style = 0
+
+[Paragraph]
+Row  HorzAlign = 0; SpBefore = 0 pt; SpAfter = 0 pt
+
+[Geometry]
+NoFill = TRUE
+NoLine = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0

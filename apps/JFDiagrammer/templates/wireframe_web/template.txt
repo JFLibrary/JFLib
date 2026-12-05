@@ -1,0 +1,19 @@
+# Erzeugt von templates/make_web_templates.py (JD39) -- nicht von Hand ändern.
+# Web-Drahtmodell (JD39, VL-73): Seiten einer Website als Drahtmodell mit den Web-Schablonen, A4 bzw. Letter quer.
+# Startdiagramm: eine Kontaktseite im Browser.  Quellformat: ../README.md
+template: Web Wireframe
+file: wireframe_web
+name.de: Web-Drahtmodell
+name.en: Web wireframe
+name.es: Esquema de página web
+name.it: Wireframe web
+name.fr: Maquette web
+description.de: Seiten einer Website als Drahtmodell: Browser, Navigation, Steuerelemente, Text und Medien in Graustufen.
+description.en: Pages of a web site as a wireframe: browser, navigation, controls, text and media in greyscale.
+description.es: Páginas de un sitio web como esquema: explorador, navegación, controles, texto y multimedia en escala de grises.
+description.it: Pagine di un sito come wireframe: browser, navigazione, controlli, testo e media in scala di grigi.
+description.fr: Pages d'un site web en maquette : navigateur, navigation, contrôles, texte et médias en niveaux de gris.
+category: software
+order: 94
+stencils: wf_web_containers, wf_web_nav, wf_web_controls, wf_web_text, wf_web_media, wf_icons, wf_media_icons, wf_pointers
+starters: contact

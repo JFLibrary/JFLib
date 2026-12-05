@@ -1,0 +1,59 @@
+# Erzeugt von stencils/make_wireframe.py (JD39) -- nicht von Hand ändern.
+# Feed (RSS): Inhaltsart einer Websiteübersicht 48 x 48 px, Name oder Adresse darunter.
+# Motiv: Blatt mit den Feed-Wellen.
+# Visio: „RSS“.
+master: RSS feed
+name.de: Feed (RSS)
+name.en: Feed (RSS)
+name.es: Fuente (RSS)
+name.it: Feed (RSS)
+name.fr: Flux (RSS)
+prompt.de: „Feed (RSS)“ in einer Websiteübersicht. Schreiben Sie den Namen oder die Adresse darunter.
+prompt.en: “Feed (RSS)” in a site map. Type the name or the address below it.
+prompt.es: «Fuente (RSS)» en un mapa del sitio. Escriba el nombre o la dirección debajo.
+prompt.it: «Feed (RSS)» in una mappa del sito. Scrivi il nome o l'indirizzo sotto.
+prompt.fr: « Flux (RSS) » dans un plan du site. Tapez le nom ou l'adresse dessous.
+keywords.de: Feed, RSS, Atom, Abonnement, Neuigkeiten
+keywords.en: feed, RSS, Atom, subscription, news
+keywords.es: fuente, RSS, Atom, suscripción, noticias
+keywords.it: feed, RSS, Atom, abbonamento, notizie
+keywords.fr: flux, RSS, Atom, abonnement, actualités
+svg: rss_feed.svg
+
+[Shape]
+Width = 9.6 mm
+Width.us = 0.384 in
+Height = 9.6 mm
+Height.us = 0.384 in
+LockAspect = 1
+LockThemeColors = 1
+LockThemeEffects = 1
+ShdwPattern = 0
+TxtWidth = Width*3
+TxtHeight = User.P*16
+TxtPinX = Width*0.5
+TxtPinY = 0
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight
+VerticalAlign = 0
+LeftMargin = 0
+RightMargin = 0
+TopMargin = 0
+BottomMargin = 0
+
+[User]
+# ein Pixel: alle Maße der Geometrie in Pixeln (1 px = 0,2 mm, US 0,008 in)
+P: Value = 0.2 mm
+   Value.us = 0.008 in
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Character]
+Row  Color = #404040; Size = 7 pt; Style = 0
+
+[Paragraph]
+Row  HorzAlign = 1; SpBefore = 0 pt; SpAfter = 0 pt

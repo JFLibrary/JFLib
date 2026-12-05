@@ -1,0 +1,161 @@
+# Erzeugt von stencils/make_wireframe.py (JD39) -- nicht von Hand ändern.
+# Karte 320 x 200 px: blasse Fläche, Straßen (Teil Roads), Ortsmarke in der Mitte (Teil Pin).
+# Visio: „Karte“ (SH-231, SH-238).
+master: Map
+name.de: Karte
+name.en: Map
+name.es: Mapa
+name.it: Mappa
+name.fr: Carte
+prompt.de: Ein Kartenausschnitt mit Straßen und einer Ortsmarke.
+prompt.en: A map section with streets and a location pin.
+prompt.es: Un fragmento de mapa con calles y un marcador de ubicación.
+prompt.it: Un estratto di mappa con strade e un segnaposto.
+prompt.fr: Un extrait de carte avec des rues et un repère.
+keywords.de: Karte, Landkarte, Stadtplan, Ort, Standort, Navigation
+keywords.en: map, street map, location, place, navigation
+keywords.es: mapa, plano, ubicación, lugar, navegación
+keywords.it: mappa, cartina, posizione, luogo, navigazione
+keywords.fr: carte, plan, emplacement, lieu, navigation
+
+[Shape]
+Width = 64 mm
+Width.us = 2.56 in
+Height = 40 mm
+Height.us = 1.6 in
+LineColor = #595959
+LineWeight = 0.75 pt
+LinePattern = 1
+FillForegnd = #F2F2F2
+FillBkgnd = #F2F2F2
+FillPattern = 1
+ShdwPattern = 0
+Rounding = 0
+LineCap = 0
+LockThemeColors = 1
+LockThemeEffects = 1
+DisplayMode = 1
+
+[User]
+# ein Pixel: alle Maße der Geometrie in Pixeln (1 px = 0,2 mm, US 0,008 in)
+P:                  Value = 0.2 mm
+                    Value.us = 0.008 in
+msvShapeCategories: Value = "Wireframe;Media"
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Character]
+Row  Color = #404040; Size = 8 pt; Style = 0
+
+[Geometry]
+NoLine = TRUE
+MoveTo  X = 0; Y = 0
+ArcTo  X = Width; Y = 0; A = MIN(User.P*1.3,(Width)*0.025)
+ArcTo  X = Width; Y = Height; A = -MIN(User.P*0.9,(Height)*0.05)
+ArcTo  X = 0; Y = Height; A = MIN(User.P*1.3,(Width)*0.025)
+ArcTo  X = 0; Y = 0; A = -MIN(User.P*0.9,(Height)*0.05)
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = -MIN(User.P*2.5,(Width)*0.08)*0.9; Y = 0
+ArcTo  X = Width+MIN(User.P*2.5,(Width)*0.08)*0.3; Y = 0; A = MIN(User.P*1.3,(Width)*0.025)
+MoveTo  X = Width; Y = -MIN(User.P*2.5,(Height)*0.12)*0.2
+ArcTo  X = Width; Y = Height+MIN(User.P*2.5,(Height)*0.12)*1; A = -MIN(User.P*0.9,(Height)*0.05)
+MoveTo  X = Width+MIN(User.P*2.5,(Width)*0.08)*0.7; Y = Height
+ArcTo  X = -MIN(User.P*2.5,(Width)*0.08)*0.1; Y = Height; A = MIN(User.P*1.3,(Width)*0.025)
+MoveTo  X = 0; Y = Height+MIN(User.P*2.5,(Height)*0.12)*0.1
+ArcTo  X = 0; Y = -MIN(User.P*2.5,(Height)*0.12)*0.8; A = -MIN(User.P*0.9,(Height)*0.05)
+
+[Part Roads]
+
+[Shape]
+LineColor = #D9D9D9
+LineWeight = 4 pt
+LinePattern = 1
+FillForegnd = #FFFFFF
+FillBkgnd = #FFFFFF
+FillPattern = 0
+ShdwPattern = 0
+Rounding = 0
+LineCap = 0
+LockThemeColors = 1
+LockThemeEffects = 1
+
+[User]
+# ein Pixel (vom Master)
+P: Value = Sheet.1!User.P
+
+[Character]
+Row  Color = #404040; Size = 8 pt; Style = 0
+
+# die Straßen
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*0.62
+ArcTo  X = Width; Y = Height*0.48; A = MIN(User.P*0.6,SQRT((Width)^2+(Height*0.48-Height*0.62)^2)*0.02)
+MoveTo  X = Width*0.3; Y = 0
+ArcTo  X = Width*0.42; Y = Height; A = -MIN(User.P*0.6,SQRT((Width*0.42-Width*0.3)^2+(Height)^2)*0.02)
+MoveTo  X = Width*0.68; Y = 0
+ArcTo  X = Width*0.6; Y = Height*0.55; A = MIN(User.P*0.6,SQRT((Width*0.6-Width*0.68)^2+(Height*0.55)^2)*0.02)
+MoveTo  X = Width*0.6; Y = Height*0.55
+ArcTo  X = Width; Y = Height*0.85; A = -MIN(User.P*0.6,SQRT((Width-Width*0.6)^2+(Height*0.85-Height*0.55)^2)*0.02)
+
+[Part Pin]
+
+[Shape]
+LineColor = #595959
+LineWeight = 0.75 pt
+LinePattern = 1
+FillForegnd = #595959
+FillBkgnd = #595959
+FillPattern = 1
+ShdwPattern = 0
+Rounding = 0
+LineCap = 0
+LockThemeColors = 1
+LockThemeEffects = 1
+
+[User]
+# ein Pixel (vom Master)
+P: Value = Sheet.1!User.P
+
+[Character]
+Row  Color = #404040; Size = 8 pt; Style = 0
+
+# die Ortsmarke
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.5; Y = Height*0.5+User.P*10-User.P*20
+ArcTo  X = Width*0.5-User.P*9; Y = Height*0.5+User.P*10; A = -User.P*4
+ArcTo  X = Width*0.5+User.P*9; Y = Height*0.5+User.P*10; A = -User.P*9
+ArcTo  X = Width*0.5; Y = Height*0.5+User.P*10-User.P*20; A = -User.P*4
+
+[Part Hole]
+
+[Shape]
+LineColor = #595959
+LineWeight = 0.75 pt
+LinePattern = 0
+FillForegnd = #FFFFFF
+FillBkgnd = #FFFFFF
+FillPattern = 1
+ShdwPattern = 0
+Rounding = 0
+LineCap = 0
+LockThemeColors = 1
+LockThemeEffects = 1
+
+[User]
+# ein Pixel (vom Master)
+P: Value = Sheet.1!User.P
+
+[Character]
+Row  Color = #404040; Size = 8 pt; Style = 0
+
+[Geometry]
+NoLine = TRUE
+Ellipse  X = Width*0.5; Y = Height*0.5+User.P*10; A = Width*0.5+User.P*3.5; B = Height*0.5+User.P*10; C = Width*0.5; D = Height*0.5+User.P*10+User.P*3.5

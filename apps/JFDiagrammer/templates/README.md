@@ -148,6 +148,11 @@ Startdiagrammen.
 (JD34) `make_building_templates.py` schreibt die Vorlagen `escape_plan` (Flucht- und Rettungsplan, A3 1:100), `smart_home`
 (Gebäudeautomation) und `net_docs` (Netzwerk-Dokumentation) mit ihren Startdiagrammen.
 
+(JD39) `make_web_templates.py` schreibt die Vorlagen `wireframe_web` (Web-Drahtmodell) und `wireframe_mobile`
+(App-Drahtmodell, VL-73) sowie `website_map` (Websiteübersicht, Verbinder wie im Organigramm) und `website_concept`
+(Konzeptionelle Website, VL-74) mit ihren Startdiagrammen. Die Drahtmodell-Shapes messen in Pixeln (1 px = 0,2 mm, US
+0,008 in): Der Generator schreibt einen Platz im Rahmen einmal in Pixeln und rechnet beide Fassungen daraus; Shapes auf
+einem Bildschirm oder Browser werden mit `In` seine Mitglieder.
 (JD36) `make_bp_templates.py` schreibt die Vorlagen der Geschäftsprozess-Schablonen: `audit` (Auditdiagramm, mit dem
 Regelsatz des Standardflussdiagramms), `fault_tree` (Fehlerbaumanalyse, `RouteStyle 3`: Verbindungen als Baum), `itil`,
 `six_sigma` (Startdiagramme House of Quality, vorgewählt, und DMAIC), `tqm` und `value_stream` (Wertstromdiagramm, A3 bzw.

@@ -252,6 +252,10 @@ pub(crate) fn measure(app: &Diagrammer) -> Measure {
 /// one is opened or the search first looks for something (25 stencils of some 800 masters made
 /// start-up slow and the memory large)
 pub(crate) const AWS: &str = "aws";
+/// (JD39) the categories of the wireframe and website stencils: submenus of Software und Datenbank,
+/// read like the AWS stencils only when one is opened or the search first looks
+pub(crate) const WIREFRAME: &str = "wireframe";
+pub(crate) const WEBSITE: &str = "website";
 
 /// (JD35) the category of the electrical stencils (IEC 60617): the submenu Konstruktion ›
 /// Elektrotechnik, read when one is opened or the search first looks (15 stencils, some 400 masters)
@@ -261,13 +265,13 @@ pub(crate) const ELECTRICAL: &str = "electrical";
 /// Konstruktion › Verfahrenstechnik, read when one is opened or the search first looks (8 stencils)
 pub(crate) const PROCESS: &str = "process";
 
-// (JD32, JD35, JD38) the categories read only when needed
+// (JD32, JD35, JD38, JD39) the categories read only when needed (init leaves them to load_lazy)
 fn lazy(category: &str) -> bool {
-    category == AWS || category == ELECTRICAL || category == PROCESS
+    category == AWS || category == ELECTRICAL || category == PROCESS || category == WIREFRAME || category == WEBSITE
 }
 
 /// read the built-in stencils (the region's variant): the search looks into them, the panel
-/// shows them once opened; (JD32) the AWS stencils wait for load_lazy
+/// shows them once opened; (JD32) the AWS stencils wait for load_lazy, (JD39) so do the wireframes
 pub(crate) fn init(app: &mut Diagrammer) {
     for k in 0..BUILTIN.len() {
         if !lazy(BUILTIN[k].category) {
@@ -631,6 +635,9 @@ const ML_AWS: u32 = 0x7400;
 const ML_ELECTRICAL: u32 = 0x7440;
 /// (JD38) the rows of Konstruktion › Verfahrenstechnik (the stencils of category process)
 const ML_PROCESS: u32 = 0x7480;
+/// (JD39) the rows of Software und Datenbank › Drahtmodell and › Webdiagramm
+const ML_WIREFRAME: u32 = 0x74C0;
+const ML_WEBSITE: u32 = 0x7500;
 
 /// the categories of "Weitere Shapes" (FEATURES 4.1) by their key in stencil.txt, in the order
 /// of MORE_MENU's submenus (their labels are there)
@@ -646,7 +653,10 @@ pub(crate) static MORE_MENU: [Mi; 15] = [
     Mi::Sub("Konstruktion", &[Mi::List(ML_CATEGORY + 0xC0, ML_ROWS, "Folgt in einer späteren Version"), Mi::Sep, Mi::Sub("Elektrotechnik", &[Mi::List(ML_ELECTRICAL, ML_ROWS, "")]), Mi::Sub("Verfahrenstechnik", &[Mi::List(ML_PROCESS, ML_ROWS, "")])]),
     Mi::Sub("Netzwerk", &[Mi::List(ML_CATEGORY + 0x100, ML_ROWS, "Folgt in einer späteren Version"), Mi::Sep, Mi::Sub("AWS", &[Mi::List(ML_AWS, ML_ROWS, "")])]),
     Mi::Sub("Pläne und Grundrisse", &[Mi::List(ML_CATEGORY + 0x140, ML_ROWS, "Folgt in einer späteren Version")]),
-    Mi::Sub("Software und Datenbank", &[Mi::List(ML_CATEGORY + 0x180, ML_ROWS, "Folgt in einer späteren Version")]),
+    Mi::Sub(
+        "Software und Datenbank",
+        &[Mi::List(ML_CATEGORY + 0x180, ML_ROWS, "Folgt in einer späteren Version"), Mi::Sep, Mi::Sub("Drahtmodell", &[Mi::List(ML_WIREFRAME, ML_ROWS, "")]), Mi::Sub("Webdiagramm", &[Mi::List(ML_WEBSITE, ML_ROWS, "")])],
+    ),
     Mi::Sub("Terminplan", &[Mi::List(ML_CATEGORY + 0x1C0, ML_ROWS, "Folgt in einer späteren Version")]),
     Mi::Sub("Extras", &[Mi::List(ML_CATEGORY + 0x200, ML_ROWS, "Folgt in einer späteren Version")]),
     Mi::Sep,
@@ -710,6 +720,9 @@ pub(crate) fn menu_rows(app: &mut Diagrammer, ui: &mut Ui) {
     list_rows(app, ui, ML_ELECTRICAL, &of_key(ELECTRICAL));
     // (JD38) Konstruktion › Verfahrenstechnik
     list_rows(app, ui, ML_PROCESS, &of_key(PROCESS));
+    // (JD39) Software und Datenbank › Drahtmodell and › Webdiagramm
+    list_rows(app, ui, ML_WIREFRAME, &of_key(WIREFRAME));
+    list_rows(app, ui, ML_WEBSITE, &of_key(WEBSITE));
 }
 
 /// App::command for the rows of "Weitere Shapes" and of a tile's menu -> handled
@@ -749,6 +762,10 @@ pub(crate) fn command(app: &mut Diagrammer, ui: &mut Ui, id: u32) -> bool {
         Some(of_key(ELECTRICAL).get((id - ML_ELECTRICAL) as usize).copied())
     } else if (ML_PROCESS..ML_PROCESS + ML_ROWS as u32).contains(&id) {
         Some(of_key(PROCESS).get((id - ML_PROCESS) as usize).copied())
+    } else if (ML_WIREFRAME..ML_WIREFRAME + ML_ROWS as u32).contains(&id) {
+        Some(of_key(WIREFRAME).get((id - ML_WIREFRAME) as usize).copied())
+    } else if (ML_WEBSITE..ML_WEBSITE + ML_ROWS as u32).contains(&id) {
+        Some(of_key(WEBSITE).get((id - ML_WEBSITE) as usize).copied())
     } else {
         None
     };

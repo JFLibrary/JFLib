@@ -1,0 +1,119 @@
+# Erzeugt von stencils/make_wireframe.py (JD39) -- nicht von Hand ändern.
+# Listenzeile 360 x 56 px: runder Symbolplatz links (Teil Icon), zwei Zeilen Text, Pfeil rechts, Trennlinie
+# unten.  Visio: „Listenelement mit Symbol“ (SH-230).
+master: List item with icon
+name.de: Listeneintrag mit Symbol
+name.en: List item with icon
+name.es: Elemento de lista con icono
+name.it: Voce di elenco con icona
+name.fr: Élément de liste avec icône
+prompt.de: Eine Listenzeile mit Symbol, Titel und Untertitel; stapeln Sie mehrere untereinander.
+prompt.en: A list row with an icon, a title and a subtitle; stack several of them.
+prompt.es: Una fila de lista con icono, título y subtítulo; apile varias.
+prompt.it: Una riga di elenco con icona, titolo e sottotitolo; impilane diverse.
+prompt.fr: Une ligne de liste avec icône, titre et sous-titre ; empilez-en plusieurs.
+keywords.de: Liste, Listeneintrag, Zeile, Element, Symbol
+keywords.en: list, list item, row, item, icon
+keywords.es: lista, elemento, fila, icono
+keywords.it: elenco, voce, riga, icona
+keywords.fr: liste, élément, ligne, icône
+text.de: Listeneintrag\n{cp 1}Untertitel
+text.en: List item\n{cp 1}Subtitle
+text.es: Elemento de lista\n{cp 1}Subtítulo
+text.it: Voce di elenco\n{cp 1}Sottotitolo
+text.fr: Élément de liste\n{cp 1}Sous-titre
+
+[Shape]
+Width = 72 mm
+Width.us = 2.88 in
+Height = 11.2 mm
+Height.us = 0.448 in
+LineColor = #595959
+LineWeight = 0.75 pt
+LinePattern = 1
+FillForegnd = #FFFFFF
+FillBkgnd = #FFFFFF
+FillPattern = 0
+ShdwPattern = 0
+Rounding = 0
+LineCap = 0
+LockThemeColors = 1
+LockThemeEffects = 1
+DisplayMode = 1
+TxtPinX = User.P*72
+TxtPinY = Height*0.5
+TxtWidth = Width-User.P*108
+TxtHeight = Height
+TxtLocPinX = 0
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = 0 deg
+VerticalAlign = 1
+LeftMargin = 0
+RightMargin = 0
+TopMargin = 0
+BottomMargin = 0
+
+[User]
+# ein Pixel: alle Maße der Geometrie in Pixeln (1 px = 0,2 mm, US 0,008 in)
+P:                  Value = 0.2 mm
+                    Value.us = 0.008 in
+msvShapeCategories: Value = "Wireframe;List"
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Character]
+Row  Color = #404040; Size = 8 pt; Style = 1
+Row  Color = #A6A6A6; Size = 7 pt; Style = 0
+
+[Paragraph]
+Row  HorzAlign = 0; SpBefore = 0 pt; SpAfter = 0 pt
+
+[Geometry]
+NoFill = TRUE
+NoLine = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+# die Trennlinie
+[Geometry]
+NoFill = TRUE
+MoveTo  X = User.P*16; Y = 0
+ArcTo  X = Width-User.P*16; Y = 0; A = MIN(User.P*0.8,SQRT((Width-User.P*16-User.P*16)^2+(0)^2)*0.02)
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width-User.P*24-(User.P*5)*0.5; Y = Height*0.5+User.P*5
+LineTo  X = Width-User.P*24+(User.P*5)*0.5; Y = Height*0.5
+LineTo  X = Width-User.P*24-(User.P*5)*0.5; Y = Height*0.5-User.P*5
+
+[Part Icon]
+
+[Shape]
+LineColor = #595959
+LineWeight = 0.75 pt
+LinePattern = 1
+FillForegnd = #D9D9D9
+FillBkgnd = #D9D9D9
+FillPattern = 1
+ShdwPattern = 0
+Rounding = 0
+LineCap = 0
+LockThemeColors = 1
+LockThemeEffects = 1
+
+[User]
+# ein Pixel (vom Master)
+P: Value = Sheet.1!User.P
+
+[Character]
+Row  Color = #404040; Size = 8 pt; Style = 0
+
+[Geometry]
+Ellipse  X = User.P*36; Y = Height*0.5; A = User.P*36+User.P*20; B = Height*0.5; C = User.P*36; D = Height*0.5+User.P*20

@@ -1,0 +1,86 @@
+# Erzeugt von stencils/make_wireframe.py (JD39) -- nicht von Hand ändern.
+# Notiz 160 x 120 px: Zettel mit umgeknickter Ecke unten rechts.  Visio: „Notiz“ (SH-234, SH-240).
+master: Sticky note
+name.de: Notiz
+name.en: Sticky note
+name.es: Nota adhesiva
+name.it: Nota adesiva
+name.fr: Note adhésive
+prompt.de: Ein Notizzettel für Anmerkungen im Entwurf.
+prompt.en: A sticky note for remarks on the design.
+prompt.es: Una nota adhesiva para comentarios sobre el diseño.
+prompt.it: Una nota adesiva per osservazioni sul progetto.
+prompt.fr: Une note adhésive pour des remarques sur la maquette.
+keywords.de: Notiz, Anmerkung, Zettel, Kommentar, Hinweis
+keywords.en: note, sticky note, annotation, comment, remark
+keywords.es: nota, anotación, comentario
+keywords.it: nota, annotazione, commento
+keywords.fr: note, annotation, commentaire, remarque
+text.de: Notiz
+text.en: Note
+text.es: Nota
+text.it: Nota
+text.fr: Note
+
+[Shape]
+Width = 32 mm
+Width.us = 1.28 in
+Height = 24 mm
+Height.us = 0.96 in
+LineColor = #595959
+LineWeight = 0.75 pt
+LinePattern = 1
+FillForegnd = #D9D9D9
+FillBkgnd = #D9D9D9
+FillPattern = 1
+ShdwPattern = 0
+Rounding = 0
+LineCap = 0
+LockThemeColors = 1
+LockThemeEffects = 1
+TxtPinX = User.P*10
+TxtPinY = Height-User.P*10
+TxtWidth = Width-User.P*20
+TxtHeight = Height-User.P*30
+TxtLocPinX = 0
+TxtLocPinY = TxtHeight
+TxtAngle = 0 deg
+VerticalAlign = 0
+LeftMargin = 0
+RightMargin = 0
+TopMargin = 0
+BottomMargin = 0
+
+[User]
+# ein Pixel: alle Maße der Geometrie in Pixeln (1 px = 0,2 mm, US 0,008 in)
+P:                  Value = 0.2 mm
+                    Value.us = 0.008 in
+msvShapeCategories: Value = "Wireframe;Text"
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Character]
+Row  Color = #404040; Size = 8 pt; Style = 0
+
+[Paragraph]
+Row  HorzAlign = 0; SpBefore = 0 pt; SpAfter = 0 pt
+
+# der Zettel
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width-User.P*20; Y = 0
+LineTo  X = Width; Y = User.P*20
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+# die Ecke
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width-User.P*20; Y = 0
+LineTo  X = Width-User.P*20; Y = User.P*20
+LineTo  X = Width; Y = User.P*20

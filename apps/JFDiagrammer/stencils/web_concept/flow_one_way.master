@@ -1,0 +1,80 @@
+# Erzeugt von stencils/make_wireframe.py (JD39) -- nicht von Hand ändern.
+# Datenfluss in eine Richtung: dynamischer Verbinder, gestrichelt, Pfeil am Ende (Visio 13).
+# Visio: „1-Weg-Datenfluss“ (SH-261).
+master: One-way data flow
+name.de: Datenfluss in eine Richtung
+name.en: One-way data flow
+name.es: Flujo de datos unidireccional
+name.it: Flusso di dati unidirezionale
+name.fr: Flux de données unidirectionnel
+prompt.de: Daten fließen von einer Seite oder einem System zum anderen; kleben Sie die Enden an die Shapes.
+prompt.en: Data flows from one page or system to another; glue the ends to the shapes.
+prompt.es: Los datos fluyen de una página o sistema a otro; pegue los extremos a las formas.
+prompt.it: I dati fluiscono da una pagina o sistema a un altro; incolla le estremità alle forme.
+prompt.fr: Les données circulent d'une page ou d'un système à l'autre ; collez les extrémités aux formes.
+keywords.de: Datenfluss, Fluss, Pfeil, Verbindung, eine Richtung
+keywords.en: data flow, flow, arrow, connection, one way
+keywords.es: flujo de datos, flecha, conexión
+keywords.it: flusso di dati, freccia, collegamento
+keywords.fr: flux de données, flèche, liaison
+style: Connector
+
+[Shape]
+BeginX = 0 mm
+BeginY = 0 mm
+EndX = 40 mm
+EndX.us = 1.5 in
+EndY = 20 mm
+EndY.us = 0.75 in
+Width = GUARD(EndX-BeginX)
+Height = GUARD(EndY-BeginY)
+Angle = GUARD(0DA)
+ObjType = 2
+ShapeSplittable = 1
+GlueType = 2
+ShapeRouteStyle = 0
+ConLineRouteExt = 0
+ConFixedCode = 0
+NoAlignBox = TRUE
+DynFeedback = 2
+TxtWidth = 30 mm
+TxtWidth.us = 1.25 in
+TxtHeight = 8 mm
+TxtHeight.us = 0.3 in
+TxtPinX = Controls.TextPosition
+TxtPinY = Controls.TextPosition.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+QuickStyleType = 3
+LineColor = #595959
+LineWeight = 1 pt
+LinePattern = 2
+LockThemeColors = 1
+LockThemeEffects = 1
+EndArrow = 13
+BeginArrow = 0
+BeginArrowSize = 2
+EndArrowSize = 2
+
+[User]
+msvShapeCategories: Value = "Website;Flow"
+
+[Controls]
+TextPosition:  X = Width*0.5; Y = Height*0.5
+               XDyn = Controls.TextPosition; YDyn = Controls.TextPosition.Y
+               XCon = IF(OR(STRSAME(SHAPETEXT(TheText),""),HideText),5,0); YCon = 0; CanGlue = FALSE
+               Tip.de = "Text verschieben"
+               Tip.en = "Move the text"
+               Tip.es = "Mover el texto"
+               Tip.it = "Sposta il testo"
+               Tip.fr = "Déplacer le texte"
+
+[Character]
+Row  Color = #404040; Size = 7 pt; Style = 0
+
+[Geometry]
+NoFill = TRUE
+RelMoveTo  X = 0; Y = 0
+RelLineTo  X = 0.5; Y = 0
+RelLineTo  X = 0.5; Y = 1
+RelLineTo  X = 1; Y = 1

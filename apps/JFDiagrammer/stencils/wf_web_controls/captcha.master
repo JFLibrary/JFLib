@@ -1,0 +1,237 @@
+# Erzeugt von stencils/make_wireframe.py (JD39) -- nicht von Hand ändern.
+# Captcha 240 x 112 px: Bild mit verzerrten Zeichen (Teil Image), Neu-laden-Pfeil, Eingabefeld (Teil Field).
+# Kein Logo eines Dienstes.  Visio: „Captcha“ (SH-233, SH-239).
+master: Captcha
+name.de: Captcha
+name.en: Captcha
+name.es: Captcha
+name.it: Captcha
+name.fr: Captcha
+prompt.de: Ein Captcha: verzerrte Zeichen, neu laden und ein Feld für die Eingabe.
+prompt.en: A captcha: distorted characters, reload and a field to type them.
+prompt.es: Un captcha: caracteres distorsionados, recargar y un campo para escribirlos.
+prompt.it: Un captcha: caratteri distorti, ricarica e un campo per digitarli.
+prompt.fr: Un captcha : caractères déformés, recharger et un champ pour les saisir.
+keywords.de: Captcha, Sicherheit, Prüfung, Roboter, Zeichen
+keywords.en: captcha, security, check, robot, characters
+keywords.es: captcha, seguridad, robot, caracteres
+keywords.it: captcha, sicurezza, robot, caratteri
+keywords.fr: captcha, sécurité, robot, caractères
+
+[Shape]
+Width = 48 mm
+Width.us = 1.92 in
+Height = 22.4 mm
+Height.us = 0.896 in
+LineColor = #595959
+LineWeight = 0.75 pt
+LinePattern = 1
+FillForegnd = #F2F2F2
+FillBkgnd = #F2F2F2
+FillPattern = 1
+ShdwPattern = 0
+Rounding = 0
+LineCap = 0
+LockThemeColors = 1
+LockThemeEffects = 1
+DisplayMode = 1
+
+[User]
+# ein Pixel: alle Maße der Geometrie in Pixeln (1 px = 0,2 mm, US 0,008 in)
+P:                  Value = 0.2 mm
+                    Value.us = 0.008 in
+msvShapeCategories: Value = "Wireframe;Control"
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Character]
+Row  Color = #404040; Size = 8 pt; Style = 0
+
+[Geometry]
+NoLine = TRUE
+MoveTo  X = 0; Y = 0
+ArcTo  X = Width; Y = 0; A = -MIN(User.P*1.3,(Width)*0.025)
+ArcTo  X = Width; Y = Height; A = MIN(User.P*0.9,(Height)*0.05)
+ArcTo  X = 0; Y = Height; A = -MIN(User.P*1.3,(Width)*0.025)
+ArcTo  X = 0; Y = 0; A = MIN(User.P*0.9,(Height)*0.05)
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = -MIN(User.P*2.5,(Width)*0.08)*0.3; Y = 0
+ArcTo  X = Width+MIN(User.P*2.5,(Width)*0.08)*1; Y = 0; A = -MIN(User.P*1.3,(Width)*0.025)
+MoveTo  X = Width; Y = -MIN(User.P*2.5,(Height)*0.12)*0.8
+ArcTo  X = Width; Y = Height+MIN(User.P*2.5,(Height)*0.12)*0.1; A = MIN(User.P*0.9,(Height)*0.05)
+MoveTo  X = Width+MIN(User.P*2.5,(Width)*0.08)*0.1; Y = Height
+ArcTo  X = -MIN(User.P*2.5,(Width)*0.08)*0.9; Y = Height; A = -MIN(User.P*1.3,(Width)*0.025)
+MoveTo  X = 0; Y = Height+MIN(User.P*2.5,(Height)*0.12)*1
+ArcTo  X = 0; Y = -MIN(User.P*2.5,(Height)*0.12)*0.2; A = MIN(User.P*0.9,(Height)*0.05)
+
+# neu laden: drei Viertel eines Kreises
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width-User.P*28; Y = Height-User.P*32+User.P*8
+ArcTo  X = Width-User.P*28-User.P*8; Y = Height-User.P*32; A = User.P*2.3432
+ArcTo  X = Width-User.P*28; Y = Height-User.P*32-User.P*8; A = User.P*2.3432
+ArcTo  X = Width-User.P*28+User.P*8; Y = Height-User.P*32; A = User.P*2.3432
+
+# die Spitze
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width-User.P*28+User.P*4.5; Y = Height-User.P*32-User.P*1.5
+LineTo  X = Width-User.P*28+User.P*8; Y = Height-User.P*32+User.P*2.5
+LineTo  X = Width-User.P*28+User.P*11.5; Y = Height-User.P*32-User.P*1.5
+
+[Geometry]
+NoFill = TRUE
+NoLine = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+[Part Image]
+text.de: x7Kp2
+text.en: x7Kp2
+text.es: x7Kp2
+text.it: x7Kp2
+text.fr: x7Kp2
+
+[Shape]
+PinX = GUARD(Sheet.1!User.P*88)
+PinY = GUARD(Sheet.1!Height-Sheet.1!User.P*32)
+Width = GUARD(Sheet.1!User.P*160)
+Height = GUARD(Sheet.1!User.P*48)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+LineColor = #595959
+LineWeight = 0.75 pt
+LinePattern = 1
+FillForegnd = #D9D9D9
+FillBkgnd = #D9D9D9
+FillPattern = 1
+ShdwPattern = 0
+Rounding = 0
+LineCap = 0
+LockThemeColors = 1
+LockThemeEffects = 1
+TxtPinX = Width*0.5
+TxtPinY = Height*0.5
+TxtWidth = Width
+TxtHeight = Height
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = 0 deg
+VerticalAlign = 1
+LeftMargin = 0
+RightMargin = 0
+TopMargin = 0
+BottomMargin = 0
+
+[User]
+# ein Pixel (vom Master)
+P: Value = Sheet.1!User.P
+
+[Character]
+Row  Color = #404040; Size = 14 pt; Style = 3
+
+[Paragraph]
+Row  HorzAlign = 1; SpBefore = 0 pt; SpAfter = 0 pt
+
+[Geometry]
+NoLine = TRUE
+MoveTo  X = 0; Y = 0
+ArcTo  X = Width; Y = 0; A = MIN(User.P*1.3,(Width)*0.025)
+ArcTo  X = Width; Y = Height; A = MIN(User.P*0.9,(Height)*0.05)
+ArcTo  X = 0; Y = Height; A = -MIN(User.P*1.3,(Width)*0.025)
+ArcTo  X = 0; Y = 0; A = -MIN(User.P*0.9,(Height)*0.05)
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = -MIN(User.P*2.5,(Width)*0.08)*0.2; Y = 0
+ArcTo  X = Width+MIN(User.P*2.5,(Width)*0.08)*0.8; Y = 0; A = MIN(User.P*1.3,(Width)*0.025)
+MoveTo  X = Width; Y = -MIN(User.P*2.5,(Height)*0.12)*0.9
+ArcTo  X = Width; Y = Height+MIN(User.P*2.5,(Height)*0.12)*0.2; A = MIN(User.P*0.9,(Height)*0.05)
+MoveTo  X = Width+MIN(User.P*2.5,(Width)*0.08)*0.8; Y = Height
+ArcTo  X = -MIN(User.P*2.5,(Width)*0.08)*0.3; Y = Height; A = -MIN(User.P*1.3,(Width)*0.025)
+MoveTo  X = 0; Y = Height+MIN(User.P*2.5,(Height)*0.12)*0.3
+ArcTo  X = 0; Y = -MIN(User.P*2.5,(Height)*0.12)*0.9; A = -MIN(User.P*0.9,(Height)*0.05)
+
+# eine Störlinie
+[Geometry]
+NoFill = TRUE
+MoveTo  X = User.P*6; Y = Height*0.4
+ArcTo  X = Width*0.35; Y = Height*0.6; A = -User.P*6
+ArcTo  X = Width*0.7; Y = Height*0.35; A = User.P*6
+ArcTo  X = Width-User.P*6; Y = Height*0.65; A = -User.P*6
+
+[Part Field]
+text.de: Zeichen eingeben
+text.en: Type the characters
+text.es: Escriba los caracteres
+text.it: Digita i caratteri
+text.fr: Saisissez les caractères
+
+[Shape]
+PinX = GUARD(Sheet.1!Width*0.5)
+PinY = GUARD(Sheet.1!User.P*24)
+Width = GUARD(Sheet.1!Width-Sheet.1!User.P*16)
+Height = GUARD(Sheet.1!User.P*32)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+LineColor = #595959
+LineWeight = 0.75 pt
+LinePattern = 1
+FillForegnd = #FFFFFF
+FillBkgnd = #FFFFFF
+FillPattern = 1
+ShdwPattern = 0
+Rounding = 0
+LineCap = 0
+LockThemeColors = 1
+LockThemeEffects = 1
+TxtPinX = User.P*10
+TxtPinY = Height*0.5
+TxtWidth = Width-User.P*20
+TxtHeight = Height
+TxtLocPinX = 0
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = 0 deg
+VerticalAlign = 1
+LeftMargin = 0
+RightMargin = 0
+TopMargin = 0
+BottomMargin = 0
+
+[User]
+# ein Pixel (vom Master)
+P: Value = Sheet.1!User.P
+
+[Character]
+Row  Color = #A6A6A6; Size = 8 pt; Style = 0
+
+[Paragraph]
+Row  HorzAlign = 0; SpBefore = 0 pt; SpAfter = 0 pt
+
+[Geometry]
+NoLine = TRUE
+MoveTo  X = 0; Y = 0
+ArcTo  X = Width; Y = 0; A = MIN(User.P*1.3,(Width)*0.025)
+ArcTo  X = Width; Y = Height; A = -MIN(User.P*0.9,(Height)*0.05)
+ArcTo  X = 0; Y = Height; A = MIN(User.P*1.3,(Width)*0.025)
+ArcTo  X = 0; Y = 0; A = -MIN(User.P*0.9,(Height)*0.05)
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = -MIN(User.P*2.5,(Width)*0.08)*0.9; Y = 0
+ArcTo  X = Width+MIN(User.P*2.5,(Width)*0.08)*0.3; Y = 0; A = MIN(User.P*1.3,(Width)*0.025)
+MoveTo  X = Width; Y = -MIN(User.P*2.5,(Height)*0.12)*0.2
+ArcTo  X = Width; Y = Height+MIN(User.P*2.5,(Height)*0.12)*1; A = -MIN(User.P*0.9,(Height)*0.05)
+MoveTo  X = Width+MIN(User.P*2.5,(Width)*0.08)*0.7; Y = Height
+ArcTo  X = -MIN(User.P*2.5,(Width)*0.08)*0.1; Y = Height; A = MIN(User.P*1.3,(Width)*0.025)
+MoveTo  X = 0; Y = Height+MIN(User.P*2.5,(Height)*0.12)*0.1
+ArcTo  X = 0; Y = -MIN(User.P*2.5,(Height)*0.12)*0.8; A = -MIN(User.P*0.9,(Height)*0.05)

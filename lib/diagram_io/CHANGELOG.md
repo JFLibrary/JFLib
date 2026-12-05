@@ -10,6 +10,7 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 
 ### Added
 
+- (JD39) Stencil categories `wireframe` and `website` (`stencil::CATEGORIES`): JFDiagrammer's wireframe and website stencils, submenus of Software und Datenbank
 - (JD35) The stencil category `electrical` (`stencil::CATEGORIES`): JFDiagrammer's electrical stencils, a submenu of Konstruktion
 - (JD32) Stencil sources for foreign icons: `svg:` in a part's header (the part drawn from an SVG, a group of one subshape per format), `notice:` in stencil.txt (`stencil::Built::notice` and the document property Kommentare, `dc:description`), `stencil::Built::names` (the title in five languages), the category `aws` (JFDiagrammer's AWS architecture stencils). The SVG import takes `defs` and `clip-path` naming a clipPath of one rectangle that clips nothing (an editor's export), checked against the curves' true extent; a clip that would cut something off stays an error. The theme locks a shape sets (`LockThemeColors`, `LockThemeEffects` ... `LockVariation`) and its `ShdwPattern` also go onto the subshapes of its SVG drawing
 - (JD28) Template starters: shape data and User cells of a shape (`Prop.<Row>`, in five languages too, `User.<Row>`) and `layout: orgchart` (the charts laid out under their roots); the context register `orgchart` (`template::REGISTERS`); stencil fields with `Unit = date` and a fixed clock while a stencil builds (`stencil::BUILD_CLOCK`)

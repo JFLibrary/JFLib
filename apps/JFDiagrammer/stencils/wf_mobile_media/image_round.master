@@ -1,0 +1,61 @@
+# Erzeugt von stencils/make_wireframe.py (JD39) -- nicht von Hand ändern.
+# Rundes Bild 120 x 120 px: grauer Kreis mit Kreuz.  Visio: „Kreisförmiges Bild“ (SH-231, SH-238).
+master: Round image
+name.de: Rundes Bild
+name.en: Round image
+name.es: Imagen redonda
+name.it: Immagine rotonda
+name.fr: Image ronde
+prompt.de: Runder Bildplatzhalter, etwa für ein Profilbild.
+prompt.en: A round image placeholder, for a profile picture for example.
+prompt.es: Marcador de imagen redondo, por ejemplo para una foto de perfil.
+prompt.it: Segnaposto per immagine rotondo, ad esempio per una foto profilo.
+prompt.fr: Espace réservé d'image rond, par exemple pour une photo de profil.
+keywords.de: Bild, rund, Profilbild, Avatar, Foto
+keywords.en: image, round, profile picture, avatar, photo
+keywords.es: imagen, redonda, foto de perfil, avatar
+keywords.it: immagine, rotonda, foto profilo, avatar
+keywords.fr: image, ronde, photo de profil, avatar
+
+[Shape]
+Width = 24 mm
+Width.us = 0.96 in
+Height = 24 mm
+Height.us = 0.96 in
+LineColor = #595959
+LineWeight = 0.75 pt
+LinePattern = 1
+FillForegnd = #D9D9D9
+FillBkgnd = #D9D9D9
+FillPattern = 1
+ShdwPattern = 0
+Rounding = 0
+LineCap = 0
+LockThemeColors = 1
+LockThemeEffects = 1
+
+[User]
+# ein Pixel: alle Maße der Geometrie in Pixeln (1 px = 0,2 mm, US 0,008 in)
+P:                  Value = 0.2 mm
+                    Value.us = 0.008 in
+msvShapeCategories: Value = "Wireframe;Media"
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Character]
+Row  Color = #404040; Size = 8 pt; Style = 0
+
+[Geometry]
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width; B = Height*0.5; C = Width*0.5; D = Height
+
+# das Kreuz
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.14645; Y = Height*0.14645
+ArcTo  X = Width*0.85355; Y = Height*0.85355; A = MIN(User.P*0.6,SQRT((Width*0.85355-Width*0.14645)^2+(Height*0.85355-Height*0.14645)^2)*0.02)
+MoveTo  X = Width*0.14645; Y = Height*0.85355
+ArcTo  X = Width*0.85355; Y = Height*0.14645; A = -MIN(User.P*0.6,SQRT((Width*0.85355-Width*0.14645)^2+(Height*0.14645-Height*0.85355)^2)*0.02)

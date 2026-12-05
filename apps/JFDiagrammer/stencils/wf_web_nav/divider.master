@@ -1,0 +1,62 @@
+# Erzeugt von stencils/make_wireframe.py (JD39) -- nicht von Hand ändern.
+# Trennlinie 320 x 8 px (die Linie in der Mitte).  Visio: „Trennlinie (horizontal)“ (SH-232, SH-236).
+master: Divider
+name.de: Trennlinie
+name.en: Divider
+name.es: Divisor
+name.it: Divisore
+name.fr: Séparateur
+prompt.de: Eine waagrechte Linie zwischen Bereichen.
+prompt.en: A horizontal line between sections.
+prompt.es: Una línea horizontal entre secciones.
+prompt.it: Una linea orizzontale tra sezioni.
+prompt.fr: Une ligne horizontale entre des sections.
+keywords.de: Trennlinie, Linie, Trenner, waagrecht
+keywords.en: divider, line, separator, horizontal rule
+keywords.es: divisor, línea, separador
+keywords.it: divisore, linea, separatore
+keywords.fr: séparateur, ligne, filet
+
+[Shape]
+Width = 64 mm
+Width.us = 2.56 in
+Height = 1.6 mm
+Height.us = 0.064 in
+LineColor = #595959
+LineWeight = 0.75 pt
+LinePattern = 1
+FillForegnd = #FFFFFF
+FillBkgnd = #FFFFFF
+FillPattern = 0
+ShdwPattern = 0
+Rounding = 0
+LineCap = 0
+LockThemeColors = 1
+LockThemeEffects = 1
+
+[User]
+# ein Pixel: alle Maße der Geometrie in Pixeln (1 px = 0,2 mm, US 0,008 in)
+P:                  Value = 0.2 mm
+                    Value.us = 0.008 in
+msvShapeCategories: Value = "Wireframe;Navigation"
+
+[Connection]
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+
+[Character]
+Row  Color = #404040; Size = 8 pt; Style = 0
+
+[Geometry]
+NoFill = TRUE
+NoLine = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*0.5
+ArcTo  X = Width; Y = Height*0.5; A = MIN(User.P*0.8,SQRT((Width)^2+(Height*0.5-Height*0.5)^2)*0.02)

@@ -72244,8 +72244,9 @@ FILE_PREFIX: &str = "jfd_"
 /// the categories of "Weitere Shapes" a stencil may name; (JD32) `aws`: the AWS architecture
 /// stencils, a submenu of Netzwerk in JFDiagrammer; (JD35) `electrical`: the electrical stencils
 /// (IEC 60617), a submenu of Konstruktion; (JD38) `process`: the process engineering stencils
-/// (ISO 10628, ISA 5.1), the submenu Konstruktion › Verfahrenstechnik
-CATEGORIES: [&str; 12] = ["general", "flowchart", "business", "engineering", "netw ...
+/// (ISO 10628, ISA 5.1), the submenu Konstruktion › Verfahrenstechnik; (JD39) `wireframe` and
+/// `website`: the wireframe and website stencils, submenus of Software und Datenbank
+CATEGORIES: [&str; 14] = ["general", "flowchart", "business", "engineering", "netw ...
 /// (JD28) the clock NOW() and the document's dates (DOCCREATION() ...) read while a stencil is
 /// built: 1 January 2026, 00:00 (days since 30 December 1899), so that the same sources give the
 /// same bytes; an instance shows the app's clock once it is computed again (the drop)

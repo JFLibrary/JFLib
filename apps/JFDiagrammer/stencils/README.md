@@ -54,7 +54,7 @@ der App landen sie in `OUT_DIR`; zum Ansehen in Visio schreibt
 | `stencil` | ja | universeller Name der Schablone (NameU-artiger Schlüssel), z. B. `Basic Shapes` |
 | `file` | ja | Dateistamm der Ausgabe, z. B. `standard` → `jfd_standard_m.vssx`, `jfd_standard_u.vssx` |
 | `name.<sprache>` | ja, alle fünf | Titel in der Seitenleiste und im Menü „Weitere Shapes“ |
-| `category` | ja | Kategorie in „Weitere Shapes“: `general`, `flowchart`, `business`, `engineering`, `network`, `maps`, `software`, `schedule`, `extras`, (JD32) `aws` (Untermenü Netzwerk › AWS), (JD35) `electrical` (Untermenü Konstruktion › Elektrotechnik), (JD38) `process` (Untermenü Konstruktion › Verfahrenstechnik) |
+| `category` | ja | Kategorie in „Weitere Shapes“: `general`, `flowchart`, `business`, `engineering`, `network`, `maps`, `software`, `schedule`, `extras`, (JD32) `aws` (Untermenü Netzwerk › AWS), (JD35) `electrical` (Untermenü Konstruktion › Elektrotechnik), (JD38) `process` (Untermenü Konstruktion › Verfahrenstechnik), (JD39) `wireframe` und `website` (Untermenüs Software und Datenbank › Drahtmodell, › Webdiagramm) |
 | `masters` | ja | die Master-Dateien (ohne `.master`), durch Komma getrennt, in Anzeigereihenfolge |
 | `quick` | nein | Anzahl der ersten Master, die Schnell-Shapes sind (SH-G04, MS-04); Standard 0 |
 | `language` | nein | Sprache von `Name`, `Prompt` und `ShapeKeywords` in der Datei; Standard `de` |
@@ -966,6 +966,57 @@ Hand ändern); gemeinsame Abschnitte der Geräte in `sh_common/device.inc`.
   (`<ordner>-alle.png`, `-alle-kontrast.png`), Probeblatt `--write-jd34-probe DIR`, Visio-Gegenprobe
   `--write-jd34-gegenprobe DIR`.
 
+## Drahtmodelle und Websites (JD39)
+
+Fünfzehn Schablonen, geschrieben von `make_wireframe.py` aus den Modulen `wf_*.py` (nach einer Änderung dort aufrufen
+und das Ergebnis committen, die `.master`-, `.svg`- und `stencil.txt`-Dateien nicht von Hand ändern;
+`make_wireframe.py ORDNER …` schreibt nur diese Ordner). Kategorie `wireframe` (Software und Datenbank › Drahtmodell):
+`wf_icons` (SH-228), `wf_pointers` (SH-229), `wf_mobile_containers` (SH-230), `wf_mobile_media` (SH-231),
+`wf_mobile_nav` (SH-232), `wf_mobile_controls` (SH-233), `wf_mobile_text` (SH-234), `wf_media_icons` (SH-235),
+`wf_web_nav` (SH-236), `wf_web_containers` (SH-237), `wf_web_media` (SH-238), `wf_web_controls` (SH-239),
+`wf_web_text` (SH-240); Kategorie `website` (› Webdiagramm): `web_concept` (SH-261), `web_sitemap` (SH-262). Die App
+liest beide Kategorien erst, wenn eine Schablone geöffnet wird oder die Suche sucht (wie AWS).
+
+- **Look „Handstrich“** (vom Nutzer mit dem Probeblatt abgenommen, 2026-12-05): Kästen sind eine Fläche mit leicht
+  gebogenen Kanten und darüber vier Striche entlang derselben Bögen, die an manchen Ecken überstehen
+  (`wf_common.box`). Feste Graustufen (`INK`, `LINE`, `MID`, `SOFT`, `PALE`, `WHITE`, `DARK`), gegen Designs gesperrt
+  (`LockThemeColors`, `LockThemeEffects`, `ShdwPattern 0`): begründete Ausnahme von „keine festen Farben“, weil ein
+  Drahtmodell Struktur zeigt, kein Erscheinungsbild. Die Schrift kommt aus dem Design (NetLab: die NetLab-Schrift),
+  Größen fest je Textart (8 pt, Überschriften fett, Kleingedrucktes 7 pt, Titel 16 pt).
+- **Pixel:** 1 px = 0,2 mm (US 0,008 in); jedes Master und jedes Teil hat `User.P` = ein Pixel, die Geometrie rechnet in
+  Anteilen der Größe und Vielfachen von `User.P` (ein Kontrollkästchen bleibt 16 px, wenn seine Beschriftung wächst).
+  Ein Telefon mit 360 × 640 px ist 72 × 128 mm, ein Browser mit 1280 × 800 px passt auf A4 quer.
+- **Zustände** über Shape-Daten und Kontextmenü wie JD27 (Liste `Prop.<X>` mit `Format` in fünf Sprachen, Wert
+  `INDEX(k,Format)`, je Eintrag eine `[Actions]`-Zeile mit `FlyoutChild` und `Checked`; Schalter als Zeile mit
+  `SETF(…,NOT(…))`): Darstellung der Schaltfläche, Zustand von Kontrollkästchen und Feldern, Ein/Aus, Aufgeklappt,
+  geöffneter Abschnitt, Art des Seitenelements, Marke des Akkordeons.
+- **Leisten aus Teilen** (`wf_controls.bar`, Mechanik von JD26): Registerkarten, Menüs, Brotkrumen, Seitenzahlen,
+  Seitenpunkte, Assistent, Optionsfeld- und Kontrollkästchengruppen, Kategorien, Kontextmenü, Strukturliste.
+  `Prop.Count` sagt, wie viele Teile sichtbar sind (Teile darüber liegen auf dem letzten, ohne Linie und Text),
+  `Prop.Active` welches aktiv ist (Kontextmenü mit `Disabled` über der Anzahl). Waagrechte Leisten sind Anzahl ×
+  Elementbreite breit, `SETATREF` schickt ein Strecken in die Elementbreite, der gelbe Steuerpunkt rechts fügt Elemente
+  hinzu; senkrechte wachsen nach unten (Pin oben). Jedes Element ist ein Teil mit eigenem Text (zweiter Klick).
+- **Werte über Steuerpunkte:** Schieberegler, Bereichsregler, Statusanzeige, Bildlaufleiste schreiben ihren Wert per
+  `SETATREF(Prop.<X>,SETATREFEVAL(…))` (wie JD26s Stufendiagramm); angezeigte Zahlen sind Textfelder (`{fld 0}`).
+- **Rahmen und Container** (JD10): Telefon- und Tablet-Bildschirm, Telefon, Browser sind Container fester Größe
+  (`msvSDContainerResize 0`), Container, Fenster, Dialog, Gruppe und Siteübersichtsrahmen wachsen mit (1). Die Größe
+  der Bildschirme und des Browsers wählt das Kontextmenü (Bildschirmgröße › 320 × 480 … 1920 × 1080): die Zeilen
+  schreiben Breite und Höhe als Formel aus `User.P` (`SETF(GETREF(Width),"User.P*360")`, beide Maßsysteme gleich),
+  Querformat tauscht sie. Der Kopf des Browsers (76 px) ist die Kopfzeile des Containers, sein Text die Adresse.
+- **Spalten aus Text** (Kalender, Bildschirmtastatur): ein Text mit Tabulatoren, `DefaultTabStop` = Spaltenbreite; ein
+  Text darf nicht mit einem Tabulator beginnen (das Quellformat kürzt Werte an den Enden). Die Tastatur folgt ihrer
+  Größe (alles in Anteilen), das Tastenbild folgt der Sprache (QWERTZ, QWERTY, AZERTY).
+- **Symbole** (`wf_icons_ui.py`, `wf_icons_media.py`, `wf_icons_site.py`, Helfer `wf_icons.py`): eigene SVG-Zeichnungen
+  allgemein üblicher Motive im Raster 24 (Gesten 48), Striche 1,5 mit runden Enden, Zeiger weiß mit dunklem Umriss; keine
+  Firmen- oder Produktlogos. Größe 32 px (Gesten 64, Websiteübersicht 48), der Name darunter (leer bis zum Tippen; die
+  Websiteübersicht nennt Datei oder Adresse).
+- **Kopien:** Wo Visio dieselben Shapes in Mobil- und Web-Schablonen hat, schreibt dieselbe Funktion dieselbe Datei in
+  beide Ordner (gleicher NameU; die UniqueID vergibt das Bauwerkzeug je Schablone).
+- **Website-Flüsse:** dynamische Verbinder, gestrichelt, Pfeil 13 am Ende bzw. an beiden Enden.
+- Prüfen: `diagramiotest --check --only stencils/wireframe` (beide Fassungen, fünf Sprachen, Engine, jedes Master auf
+  Französisch abgelegt, Kopien gleich, jede Kontextmenüzeile ändert die Zeichnung, Leisten, Rahmen, Regler, Akkordeon,
+  Mitgliedschaft); Ansicht `diagramiotest --write-jd39-overview DIR`, Probeblatt `--write-jd39-probe DIR`,
+  Visio-Gegenprobe `--write-jd39-gegenprobe DIR`.
 ## Geschäftsprozess (JD36)
 
 Neun Schablonen der Kategorie `business` (FEATURES 4.5, P3): `audit` (SH-035 Auditdiagramm), `fault_tree` (SH-037

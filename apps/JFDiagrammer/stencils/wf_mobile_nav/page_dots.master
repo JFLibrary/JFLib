@@ -1,0 +1,528 @@
+# Erzeugt von stencils/make_wireframe.py (JD39) -- nicht von Hand ändern.
+# Seitenpunkte: 2 bis 9 Punkte zu 16 px, der aktuelle gefüllt.  Visio: „Paginierung1“ (SH-232, SH-236).
+master: Page dots
+name.de: Seitenpunkte
+name.en: Page dots
+name.es: Puntos de página
+name.it: Punti pagina
+name.fr: Points de page
+prompt.de: Punkte für die Seiten einer Folge, der aktuelle gefüllt. Anzahl und aktuelle Seite in den Shape-Daten und im Kontextmenü.
+prompt.en: Dots for the pages of a sequence, the current one filled. Count and current page are in the shape data and the shortcut menu.
+prompt.es: Puntos para las páginas de una secuencia, el actual relleno. Número y página actual en los datos de forma y el menú contextual.
+prompt.it: Punti per le pagine di una sequenza, quello corrente pieno. Numero e pagina corrente nei dati forma e nel menu di scelta rapida.
+prompt.fr: Points pour les pages d'une suite, l'actuel plein. Nombre et page actuelle dans les données de forme et le menu contextuel.
+keywords.de: Seitenpunkte, Punkte, Paginierung, Karussell, Seiten
+keywords.en: page dots, dots, pagination, carousel, pages
+keywords.es: puntos de página, paginación, carrusel
+keywords.it: punti pagina, paginazione, carosello
+keywords.fr: points de page, pagination, carrousel
+
+[Shape]
+Height = 3.2 mm
+Height.us = 0.128 in
+LineColor = #595959
+LineWeight = 0.75 pt
+LinePattern = 0
+FillForegnd = #FFFFFF
+FillBkgnd = #FFFFFF
+FillPattern = 0
+ShdwPattern = 0
+Rounding = 0
+LineCap = 0
+LockThemeColors = 1
+LockThemeEffects = 1
+Width = SETATREF(User.IS,SETATREFEVAL((SETATREFEXPR()-User.E)/User.N))*User.N+User.E
+DisplayMode = 1
+
+[User]
+# ein Pixel: alle Maße der Geometrie in Pixeln (1 px = 0,2 mm, US 0,008 in)
+P:                  Value = 0.2 mm
+                    Value.us = 0.008 in
+# die Zahl der Elemente (2 bis 9, Shape-Daten)
+N:                  Value = MIN(MAX(ROUND(Prop.Count,0),2),9)
+# das aktive Element
+A:                  Value = MIN(MAX(ROUND(Prop.Active,0),1),User.N)
+# die Größe eines Elements; Strecken ändert sie (SETATREF)
+IS:                 Value = 3.2 mm
+                    Value.us = 0.128 in
+# fester Rand vor den Elementen
+E0:                 Value = 0
+# feste Ränder zusammen
+E:                  Value = 0
+# die gezeichnete Größe eines Elements
+S1:                 Value = (Width-User.E)/User.N
+msvShapeCategories: Value = "Wireframe;Navigation"
+
+[Property]
+Count:  Type = 2; Format = "0"; Value = 5
+       Label.de = "Anzahl"
+       Label.en = "Count"
+       Label.es = "Número"
+       Label.it = "Numero"
+       Label.fr = "Nombre"
+       Prompt.de = "Zahl der Elemente (2 bis 9)"
+       Prompt.en = "Number of items (2 to 9)"
+       Prompt.es = "Número de elementos (de 2 a 9)"
+       Prompt.it = "Numero di elementi (da 2 a 9)"
+       Prompt.fr = "Nombre d'éléments (2 à 9)"
+Active:  Type = 2; Format = "0"; Value = 1
+        Label.de = "Aktiv"
+        Label.en = "Active"
+        Label.es = "Activo"
+        Label.it = "Attivo"
+        Label.fr = "Actif"
+        Prompt.de = "Nummer des aktiven Elements"
+        Prompt.en = "Number of the active item"
+        Prompt.es = "Número del elemento activo"
+        Prompt.it = "Numero dell'elemento attivo"
+        Prompt.fr = "Numéro de l'élément actif"
+
+[Actions]
+Active:  Action = 0
+         Menu.de = "Aktuelle Seite"
+         Menu.en = "Current page"
+         Menu.es = "Página actual"
+         Menu.it = "Pagina corrente"
+         Menu.fr = "Page actuelle"
+Active1:  Action = SETF(GETREF(Prop.Active),1)
+          Checked = User.A=1; FlyoutChild = TRUE
+          Disabled = User.N<1
+          Menu.de = "1"
+          Menu.en = "1"
+          Menu.es = "1"
+          Menu.it = "1"
+          Menu.fr = "1"
+Active2:  Action = SETF(GETREF(Prop.Active),2)
+          Checked = User.A=2; FlyoutChild = TRUE
+          Disabled = User.N<2
+          Menu.de = "2"
+          Menu.en = "2"
+          Menu.es = "2"
+          Menu.it = "2"
+          Menu.fr = "2"
+Active3:  Action = SETF(GETREF(Prop.Active),3)
+          Checked = User.A=3; FlyoutChild = TRUE
+          Disabled = User.N<3
+          Menu.de = "3"
+          Menu.en = "3"
+          Menu.es = "3"
+          Menu.it = "3"
+          Menu.fr = "3"
+Active4:  Action = SETF(GETREF(Prop.Active),4)
+          Checked = User.A=4; FlyoutChild = TRUE
+          Disabled = User.N<4
+          Menu.de = "4"
+          Menu.en = "4"
+          Menu.es = "4"
+          Menu.it = "4"
+          Menu.fr = "4"
+Active5:  Action = SETF(GETREF(Prop.Active),5)
+          Checked = User.A=5; FlyoutChild = TRUE
+          Disabled = User.N<5
+          Menu.de = "5"
+          Menu.en = "5"
+          Menu.es = "5"
+          Menu.it = "5"
+          Menu.fr = "5"
+Active6:  Action = SETF(GETREF(Prop.Active),6)
+          Checked = User.A=6; FlyoutChild = TRUE
+          Disabled = User.N<6
+          Menu.de = "6"
+          Menu.en = "6"
+          Menu.es = "6"
+          Menu.it = "6"
+          Menu.fr = "6"
+Active7:  Action = SETF(GETREF(Prop.Active),7)
+          Checked = User.A=7; FlyoutChild = TRUE
+          Disabled = User.N<7
+          Menu.de = "7"
+          Menu.en = "7"
+          Menu.es = "7"
+          Menu.it = "7"
+          Menu.fr = "7"
+Active8:  Action = SETF(GETREF(Prop.Active),8)
+          Checked = User.A=8; FlyoutChild = TRUE
+          Disabled = User.N<8
+          Menu.de = "8"
+          Menu.en = "8"
+          Menu.es = "8"
+          Menu.it = "8"
+          Menu.fr = "8"
+Active9:  Action = SETF(GETREF(Prop.Active),9)
+          Checked = User.A=9; FlyoutChild = TRUE
+          Disabled = User.N<9
+          Menu.de = "9"
+          Menu.en = "9"
+          Menu.es = "9"
+          Menu.it = "9"
+          Menu.fr = "9"
+
+[Controls]
+Count:  X = SETATREF(Prop.Count,SETATREFEVAL(MIN(MAX(ROUND((SETATREFEXPR()-User.E)/User.IS,0),2),9)))*User.IS+User.E; Y = Height
+        XDyn = Controls.Count; YDyn = Controls.Count.Y
+        XCon = 0; YCon = 1; CanGlue = FALSE
+        Tip.de = "Elemente hinzufügen oder entfernen"
+        Tip.en = "Add or remove items"
+        Tip.es = "Agregar o quitar elementos"
+        Tip.it = "Aggiungi o togli elementi"
+        Tip.fr = "Ajouter ou supprimer des éléments"
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Character]
+Row  Color = #404040; Size = 8 pt; Style = 0
+
+[Geometry]
+NoFill = TRUE
+NoLine = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+[Part Item1]
+
+[Shape]
+PinX = GUARD(Sheet.1!User.E0+Sheet.1!User.S1*(MIN(1,Sheet.1!User.N)-0.5))
+PinY = GUARD(Sheet.1!Height*0.5)
+Width = GUARD(Sheet.1!User.S1)
+Height = GUARD(Sheet.1!Height)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+HideText = Sheet.1!User.N<1
+LineColor = #595959
+LineWeight = 0.75 pt
+LinePattern = 1
+FillForegnd = #595959
+FillBkgnd = #595959
+FillPattern = 1
+ShdwPattern = 0
+Rounding = 0
+LineCap = 0
+LockThemeColors = 1
+LockThemeEffects = 1
+
+[User]
+# ein Pixel (vom Master)
+P: Value = Sheet.1!User.P
+
+[Character]
+Row  Color = #404040; Size = 8 pt; Style = 0
+
+[Geometry]
+NoFill = TRUE
+NoShow = OR(Sheet.1!User.N<1,Sheet.1!User.A=1)
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width*0.5+User.P*4; B = Height*0.5; C = Width*0.5; D = Height*0.5+User.P*4
+
+[Geometry]
+NoShow = OR(Sheet.1!User.N<1,NOT(Sheet.1!User.A=1))
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width*0.5+User.P*4; B = Height*0.5; C = Width*0.5; D = Height*0.5+User.P*4
+
+[Part Item2]
+
+[Shape]
+PinX = GUARD(Sheet.1!User.E0+Sheet.1!User.S1*(MIN(2,Sheet.1!User.N)-0.5))
+PinY = GUARD(Sheet.1!Height*0.5)
+Width = GUARD(Sheet.1!User.S1)
+Height = GUARD(Sheet.1!Height)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+HideText = Sheet.1!User.N<2
+LineColor = #595959
+LineWeight = 0.75 pt
+LinePattern = 1
+FillForegnd = #595959
+FillBkgnd = #595959
+FillPattern = 1
+ShdwPattern = 0
+Rounding = 0
+LineCap = 0
+LockThemeColors = 1
+LockThemeEffects = 1
+
+[User]
+# ein Pixel (vom Master)
+P: Value = Sheet.1!User.P
+
+[Character]
+Row  Color = #404040; Size = 8 pt; Style = 0
+
+[Geometry]
+NoFill = TRUE
+NoShow = OR(Sheet.1!User.N<2,Sheet.1!User.A=2)
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width*0.5+User.P*4; B = Height*0.5; C = Width*0.5; D = Height*0.5+User.P*4
+
+[Geometry]
+NoShow = OR(Sheet.1!User.N<2,NOT(Sheet.1!User.A=2))
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width*0.5+User.P*4; B = Height*0.5; C = Width*0.5; D = Height*0.5+User.P*4
+
+[Part Item3]
+
+[Shape]
+PinX = GUARD(Sheet.1!User.E0+Sheet.1!User.S1*(MIN(3,Sheet.1!User.N)-0.5))
+PinY = GUARD(Sheet.1!Height*0.5)
+Width = GUARD(Sheet.1!User.S1)
+Height = GUARD(Sheet.1!Height)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+HideText = Sheet.1!User.N<3
+LineColor = #595959
+LineWeight = 0.75 pt
+LinePattern = 1
+FillForegnd = #595959
+FillBkgnd = #595959
+FillPattern = 1
+ShdwPattern = 0
+Rounding = 0
+LineCap = 0
+LockThemeColors = 1
+LockThemeEffects = 1
+
+[User]
+# ein Pixel (vom Master)
+P: Value = Sheet.1!User.P
+
+[Character]
+Row  Color = #404040; Size = 8 pt; Style = 0
+
+[Geometry]
+NoFill = TRUE
+NoShow = OR(Sheet.1!User.N<3,Sheet.1!User.A=3)
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width*0.5+User.P*4; B = Height*0.5; C = Width*0.5; D = Height*0.5+User.P*4
+
+[Geometry]
+NoShow = OR(Sheet.1!User.N<3,NOT(Sheet.1!User.A=3))
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width*0.5+User.P*4; B = Height*0.5; C = Width*0.5; D = Height*0.5+User.P*4
+
+[Part Item4]
+
+[Shape]
+PinX = GUARD(Sheet.1!User.E0+Sheet.1!User.S1*(MIN(4,Sheet.1!User.N)-0.5))
+PinY = GUARD(Sheet.1!Height*0.5)
+Width = GUARD(Sheet.1!User.S1)
+Height = GUARD(Sheet.1!Height)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+HideText = Sheet.1!User.N<4
+LineColor = #595959
+LineWeight = 0.75 pt
+LinePattern = 1
+FillForegnd = #595959
+FillBkgnd = #595959
+FillPattern = 1
+ShdwPattern = 0
+Rounding = 0
+LineCap = 0
+LockThemeColors = 1
+LockThemeEffects = 1
+
+[User]
+# ein Pixel (vom Master)
+P: Value = Sheet.1!User.P
+
+[Character]
+Row  Color = #404040; Size = 8 pt; Style = 0
+
+[Geometry]
+NoFill = TRUE
+NoShow = OR(Sheet.1!User.N<4,Sheet.1!User.A=4)
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width*0.5+User.P*4; B = Height*0.5; C = Width*0.5; D = Height*0.5+User.P*4
+
+[Geometry]
+NoShow = OR(Sheet.1!User.N<4,NOT(Sheet.1!User.A=4))
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width*0.5+User.P*4; B = Height*0.5; C = Width*0.5; D = Height*0.5+User.P*4
+
+[Part Item5]
+
+[Shape]
+PinX = GUARD(Sheet.1!User.E0+Sheet.1!User.S1*(MIN(5,Sheet.1!User.N)-0.5))
+PinY = GUARD(Sheet.1!Height*0.5)
+Width = GUARD(Sheet.1!User.S1)
+Height = GUARD(Sheet.1!Height)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+HideText = Sheet.1!User.N<5
+LineColor = #595959
+LineWeight = 0.75 pt
+LinePattern = 1
+FillForegnd = #595959
+FillBkgnd = #595959
+FillPattern = 1
+ShdwPattern = 0
+Rounding = 0
+LineCap = 0
+LockThemeColors = 1
+LockThemeEffects = 1
+
+[User]
+# ein Pixel (vom Master)
+P: Value = Sheet.1!User.P
+
+[Character]
+Row  Color = #404040; Size = 8 pt; Style = 0
+
+[Geometry]
+NoFill = TRUE
+NoShow = OR(Sheet.1!User.N<5,Sheet.1!User.A=5)
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width*0.5+User.P*4; B = Height*0.5; C = Width*0.5; D = Height*0.5+User.P*4
+
+[Geometry]
+NoShow = OR(Sheet.1!User.N<5,NOT(Sheet.1!User.A=5))
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width*0.5+User.P*4; B = Height*0.5; C = Width*0.5; D = Height*0.5+User.P*4
+
+[Part Item6]
+
+[Shape]
+PinX = GUARD(Sheet.1!User.E0+Sheet.1!User.S1*(MIN(6,Sheet.1!User.N)-0.5))
+PinY = GUARD(Sheet.1!Height*0.5)
+Width = GUARD(Sheet.1!User.S1)
+Height = GUARD(Sheet.1!Height)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+HideText = Sheet.1!User.N<6
+LineColor = #595959
+LineWeight = 0.75 pt
+LinePattern = 1
+FillForegnd = #595959
+FillBkgnd = #595959
+FillPattern = 1
+ShdwPattern = 0
+Rounding = 0
+LineCap = 0
+LockThemeColors = 1
+LockThemeEffects = 1
+
+[User]
+# ein Pixel (vom Master)
+P: Value = Sheet.1!User.P
+
+[Character]
+Row  Color = #404040; Size = 8 pt; Style = 0
+
+[Geometry]
+NoFill = TRUE
+NoShow = OR(Sheet.1!User.N<6,Sheet.1!User.A=6)
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width*0.5+User.P*4; B = Height*0.5; C = Width*0.5; D = Height*0.5+User.P*4
+
+[Geometry]
+NoShow = OR(Sheet.1!User.N<6,NOT(Sheet.1!User.A=6))
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width*0.5+User.P*4; B = Height*0.5; C = Width*0.5; D = Height*0.5+User.P*4
+
+[Part Item7]
+
+[Shape]
+PinX = GUARD(Sheet.1!User.E0+Sheet.1!User.S1*(MIN(7,Sheet.1!User.N)-0.5))
+PinY = GUARD(Sheet.1!Height*0.5)
+Width = GUARD(Sheet.1!User.S1)
+Height = GUARD(Sheet.1!Height)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+HideText = Sheet.1!User.N<7
+LineColor = #595959
+LineWeight = 0.75 pt
+LinePattern = 1
+FillForegnd = #595959
+FillBkgnd = #595959
+FillPattern = 1
+ShdwPattern = 0
+Rounding = 0
+LineCap = 0
+LockThemeColors = 1
+LockThemeEffects = 1
+
+[User]
+# ein Pixel (vom Master)
+P: Value = Sheet.1!User.P
+
+[Character]
+Row  Color = #404040; Size = 8 pt; Style = 0
+
+[Geometry]
+NoFill = TRUE
+NoShow = OR(Sheet.1!User.N<7,Sheet.1!User.A=7)
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width*0.5+User.P*4; B = Height*0.5; C = Width*0.5; D = Height*0.5+User.P*4
+
+[Geometry]
+NoShow = OR(Sheet.1!User.N<7,NOT(Sheet.1!User.A=7))
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width*0.5+User.P*4; B = Height*0.5; C = Width*0.5; D = Height*0.5+User.P*4
+
+[Part Item8]
+
+[Shape]
+PinX = GUARD(Sheet.1!User.E0+Sheet.1!User.S1*(MIN(8,Sheet.1!User.N)-0.5))
+PinY = GUARD(Sheet.1!Height*0.5)
+Width = GUARD(Sheet.1!User.S1)
+Height = GUARD(Sheet.1!Height)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+HideText = Sheet.1!User.N<8
+LineColor = #595959
+LineWeight = 0.75 pt
+LinePattern = 1
+FillForegnd = #595959
+FillBkgnd = #595959
+FillPattern = 1
+ShdwPattern = 0
+Rounding = 0
+LineCap = 0
+LockThemeColors = 1
+LockThemeEffects = 1
+
+[User]
+# ein Pixel (vom Master)
+P: Value = Sheet.1!User.P
+
+[Character]
+Row  Color = #404040; Size = 8 pt; Style = 0
+
+[Geometry]
+NoFill = TRUE
+NoShow = OR(Sheet.1!User.N<8,Sheet.1!User.A=8)
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width*0.5+User.P*4; B = Height*0.5; C = Width*0.5; D = Height*0.5+User.P*4
+
+[Geometry]
+NoShow = OR(Sheet.1!User.N<8,NOT(Sheet.1!User.A=8))
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width*0.5+User.P*4; B = Height*0.5; C = Width*0.5; D = Height*0.5+User.P*4
+
+[Part Item9]
+
+[Shape]
+PinX = GUARD(Sheet.1!User.E0+Sheet.1!User.S1*(MIN(9,Sheet.1!User.N)-0.5))
+PinY = GUARD(Sheet.1!Height*0.5)
+Width = GUARD(Sheet.1!User.S1)
+Height = GUARD(Sheet.1!Height)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+HideText = Sheet.1!User.N<9
+LineColor = #595959
+LineWeight = 0.75 pt
+LinePattern = 1
+FillForegnd = #595959
+FillBkgnd = #595959
+FillPattern = 1
+ShdwPattern = 0
+Rounding = 0
+LineCap = 0
+LockThemeColors = 1
+LockThemeEffects = 1
+
+[User]
+# ein Pixel (vom Master)
+P: Value = Sheet.1!User.P
+
+[Character]
+Row  Color = #404040; Size = 8 pt; Style = 0
+
+[Geometry]
+NoFill = TRUE
+NoShow = OR(Sheet.1!User.N<9,Sheet.1!User.A=9)
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width*0.5+User.P*4; B = Height*0.5; C = Width*0.5; D = Height*0.5+User.P*4
+
+[Geometry]
+NoShow = OR(Sheet.1!User.N<9,NOT(Sheet.1!User.A=9))
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width*0.5+User.P*4; B = Height*0.5; C = Width*0.5; D = Height*0.5+User.P*4

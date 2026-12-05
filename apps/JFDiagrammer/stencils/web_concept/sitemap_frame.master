@@ -1,0 +1,134 @@
+# Erzeugt von stencils/make_wireframe.py (JD39) -- nicht von Hand ändern.
+# Siteübersichtsrahmen 800 x 560 px (klein) oder 1200 x 840 px (groß, Kontextmenü), Titelband 32 px oben.  Ein
+# Container, der mitwächst.  Visio: „Kleiner Siteübersichtsrahmen“, „Großer Siteübersichtsrahmen“ (SH-261) in einem Master.
+master: Site map frame
+name.de: Siteübersichtsrahmen
+name.en: Site map frame
+name.es: Marco del mapa del sitio
+name.it: Cornice della mappa del sito
+name.fr: Cadre du plan du site
+prompt.de: Ein Rahmen mit Titel für eine Websiteübersicht; was Sie hineinlegen, gehört dazu, und er wächst mit. Klein oder groß im Kontextmenü.
+prompt.en: A frame with a title for a site map; what you drop into it belongs to it, and it grows with it. Small or large in the shortcut menu.
+prompt.es: Un marco con título para un mapa del sitio; lo que coloque dentro le pertenece y crece con ello. Pequeño o grande en el menú contextual.
+prompt.it: Una cornice con titolo per una mappa del sito; ciò che vi rilasci ne fa parte e cresce con esso. Piccola o grande nel menu di scelta rapida.
+prompt.fr: Un cadre avec titre pour un plan du site ; ce que vous y déposez lui appartient, et il s'agrandit avec. Petit ou grand dans le menu contextuel.
+keywords.de: Rahmen, Websiteübersicht, Sitemap, Titel, Bereich
+keywords.en: frame, site map, sitemap, title, area
+keywords.es: marco, mapa del sitio, título
+keywords.it: cornice, mappa del sito, titolo
+keywords.fr: cadre, plan du site, titre
+text.de: Websiteübersicht
+text.en: Site map
+text.es: Mapa del sitio
+text.it: Mappa del sito
+text.fr: Plan du site
+
+[Shape]
+Width = 160 mm
+Width.us = 6.4 in
+Height = 112 mm
+Height.us = 4.48 in
+LineColor = #595959
+LineWeight = 0.75 pt
+LinePattern = 1
+FillForegnd = #FFFFFF
+FillBkgnd = #FFFFFF
+FillPattern = 1
+ShdwPattern = 0
+Rounding = 0
+LineCap = 0
+LockThemeColors = 1
+LockThemeEffects = 1
+DisplayMode = 1
+ObjType = 4
+TxtPinX = User.P*12
+TxtPinY = Height-User.P*16
+TxtWidth = Width-User.P*24
+TxtHeight = User.P*32
+TxtLocPinX = 0
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = 0 deg
+VerticalAlign = 1
+LeftMargin = 0
+RightMargin = 0
+TopMargin = 0
+BottomMargin = 0
+
+[User]
+# ein Pixel: alle Maße der Geometrie in Pixeln (1 px = 0,2 mm, US 0,008 in)
+P:                                Value = 0.2 mm
+                                  Value.us = 0.008 in
+msvStructureType:                 Value = "Container"
+msvShapeCategories:               Value = "Website;Frame"
+msvSDContainerMargin:             Value = User.P*16
+msvSDContainerResize:             Value = 1
+msvSDContainerLocked:             Value = FALSE
+msvSDContainerNoHighlight:        Value = FALSE
+msvSDContainerNoRibbon:           Value = FALSE
+msvSDContainerStyle:              Value = 1
+msvSDContainerStyleCount:         Value = 1
+msvSDHeadingStyle:                Value = 1
+msvSDHeadingStyleCount:           Value = 1
+msvSDContainerRequiredCategories: Value = ""
+msvSDContainerExcludedCategories: Value = "DoNotContain"
+JFD_HeadingEdge:                  Value = "Top"
+JFD_HeadingSize:                  Value = User.P*32
+
+[Actions]
+Size:  Action = 0
+         Menu.de = "Größe"
+         Menu.en = "Size"
+         Menu.es = "Tamaño"
+         Menu.it = "Dimensione"
+         Menu.fr = "Taille"
+Size0:  Action = SETF(GETREF(Width),"User.P*800")+SETF(GETREF(Height),"User.P*560")
+        Checked = AND(ABS(Width/User.P-800)<0.5,ABS(Height/User.P-560)<0.5); FlyoutChild = TRUE
+        Menu.de = "Klein"
+        Menu.en = "Small"
+        Menu.es = "Pequeño"
+        Menu.it = "Piccolo"
+        Menu.fr = "Petit"
+Size1:  Action = SETF(GETREF(Width),"User.P*1200")+SETF(GETREF(Height),"User.P*840")
+        Checked = AND(ABS(Width/User.P-1200)<0.5,ABS(Height/User.P-840)<0.5); FlyoutChild = TRUE
+        Menu.de = "Groß"
+        Menu.en = "Large"
+        Menu.es = "Grande"
+        Menu.it = "Grande"
+        Menu.fr = "Grand"
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Character]
+Row  Color = #404040; Size = 10 pt; Style = 1
+
+[Paragraph]
+Row  HorzAlign = 0; SpBefore = 0 pt; SpAfter = 0 pt
+
+[Geometry]
+NoLine = TRUE
+MoveTo  X = 0; Y = 0
+ArcTo  X = Width; Y = 0; A = -MIN(User.P*1.3,(Width)*0.025)
+ArcTo  X = Width; Y = Height; A = MIN(User.P*0.9,(Height)*0.05)
+ArcTo  X = 0; Y = Height; A = -MIN(User.P*1.3,(Width)*0.025)
+ArcTo  X = 0; Y = 0; A = MIN(User.P*0.9,(Height)*0.05)
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = -MIN(User.P*2.5,(Width)*0.08)*0.3; Y = 0
+ArcTo  X = Width+MIN(User.P*2.5,(Width)*0.08)*1; Y = 0; A = -MIN(User.P*1.3,(Width)*0.025)
+MoveTo  X = Width; Y = -MIN(User.P*2.5,(Height)*0.12)*0.8
+ArcTo  X = Width; Y = Height+MIN(User.P*2.5,(Height)*0.12)*0.1; A = MIN(User.P*0.9,(Height)*0.05)
+MoveTo  X = Width+MIN(User.P*2.5,(Width)*0.08)*0.1; Y = Height
+ArcTo  X = -MIN(User.P*2.5,(Width)*0.08)*0.9; Y = Height; A = -MIN(User.P*1.3,(Width)*0.025)
+MoveTo  X = 0; Y = Height+MIN(User.P*2.5,(Height)*0.12)*1
+ArcTo  X = 0; Y = -MIN(User.P*2.5,(Height)*0.12)*0.2; A = MIN(User.P*0.9,(Height)*0.05)
+
+# unter dem Titelband
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = Height-User.P*32
+ArcTo  X = Width; Y = Height-User.P*32; A = MIN(User.P*0.8,SQRT((Width)^2+(Height-User.P*32-(Height-User.P*32))^2)*0.02)

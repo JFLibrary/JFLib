@@ -1,0 +1,73 @@
+# Erzeugt von stencils/make_wireframe.py (JD39) -- nicht von Hand ändern.
+# Aufzählung 240 x 72 px, drei Zeilen mit Punkt.  Visio: „Aufzählung“ (SH-234, SH-240).
+master: Bulleted list
+name.de: Aufzählung
+name.en: Bulleted list
+name.es: Lista con viñetas
+name.it: Elenco puntato
+name.fr: Liste à puces
+prompt.de: Eine Aufzählung mit Punkten; jede Zeile ist ein Punkt.
+prompt.en: A list with bullets; every line is an item.
+prompt.es: Una lista con viñetas; cada línea es un elemento.
+prompt.it: Un elenco puntato; ogni riga è una voce.
+prompt.fr: Une liste à puces ; chaque ligne est un élément.
+keywords.de: Aufzählung, Liste, Punkte, Stichpunkte
+keywords.en: bulleted list, list, bullets, items
+keywords.es: lista, viñetas, puntos
+keywords.it: elenco, punti, voci
+keywords.fr: liste, puces, éléments
+text.de: •  Erster Punkt\n•  Zweiter Punkt\n•  Dritter Punkt
+text.en: •  First item\n•  Second item\n•  Third item
+text.es: •  Primer punto\n•  Segundo punto\n•  Tercer punto
+text.it: •  Primo punto\n•  Secondo punto\n•  Terzo punto
+text.fr: •  Premier point\n•  Deuxième point\n•  Troisième point
+
+[Shape]
+Width = 48 mm
+Width.us = 1.92 in
+Height = 14.4 mm
+Height.us = 0.576 in
+LineColor = #595959
+LineWeight = 0.75 pt
+LinePattern = 0
+FillForegnd = #FFFFFF
+FillBkgnd = #FFFFFF
+FillPattern = 0
+ShdwPattern = 0
+Rounding = 0
+LineCap = 0
+LockThemeColors = 1
+LockThemeEffects = 1
+TxtPinX = 0
+TxtPinY = Height
+TxtWidth = Width
+TxtHeight = Height
+TxtLocPinX = 0
+TxtLocPinY = TxtHeight
+TxtAngle = 0 deg
+VerticalAlign = 0
+LeftMargin = 0
+RightMargin = 0
+TopMargin = 0
+BottomMargin = 0
+
+[User]
+# ein Pixel: alle Maße der Geometrie in Pixeln (1 px = 0,2 mm, US 0,008 in)
+P:                  Value = 0.2 mm
+                    Value.us = 0.008 in
+msvShapeCategories: Value = "Wireframe;Text"
+
+[Character]
+Row  Color = #404040; Size = 8 pt; Style = 0
+
+[Paragraph]
+Row  HorzAlign = 0; SpLine = -140%; SpBefore = 0 pt; SpAfter = 0 pt
+
+[Geometry]
+NoFill = TRUE
+NoLine = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0

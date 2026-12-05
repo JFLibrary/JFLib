@@ -1,0 +1,23 @@
+# Erzeugt von templates/make_web_templates.py (JD39) -- nicht von Hand ändern.
+# Websiteübersicht (JD39, VL-74): die Seiten und Inhalte einer Website als Baum, A4 bzw. Letter quer, Verbinder wie im
+# Organigramm (RouteStyle 3).  Startdiagramm: eine Firmenwebsite.  Quellformat: ../README.md
+template: Web Site Map
+file: website_map
+name.de: Websiteübersicht
+name.en: Web site map
+name.es: Mapa del sitio web
+name.it: Mappa del sito web
+name.fr: Plan du site web
+description.de: Die Seiten und Inhalte einer Website als Baum: Seiten, Dateien, Datenbanken und Dienste.
+description.en: The pages and contents of a web site as a tree: pages, files, databases and services.
+description.es: Las páginas y contenidos de un sitio web como árbol: páginas, archivos, bases de datos y servicios.
+description.it: Le pagine e i contenuti di un sito web come albero: pagine, file, database e servizi.
+description.fr: Les pages et contenus d'un site web en arbre : pages, fichiers, bases de données et services.
+category: software
+order: 96
+stencils: web_sitemap, web_concept, connectors
+active: web_concept
+starters: sample
+
+[PageSheet]
+RouteStyle = 3
