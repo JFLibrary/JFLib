@@ -1,11 +1,11 @@
 # Erzeugt von stencils/make_schedule.py (JD40) -- nicht von Hand ändern.
 # Legende (SH-263, JD40): vier Muster mit Text, eine Gruppe.
 master: Gantt legend
-name.de: Legende
-name.en: Legend
-name.es: Leyenda
-name.it: Legenda
-name.fr: Légende
+name.de: Gantt-Legende
+name.en: Gantt legend
+name.es: Leyenda de Gantt
+name.it: Legenda Gantt
+name.fr: Légende Gantt
 prompt.de: Erklärt die Balken: Vorgang, Fortschritt, Sammelvorgang, Meilenstein.
 prompt.en: Explains the bars: task, progress, summary task, milestone.
 prompt.es: Explica las barras: tarea, progreso, tarea de resumen, hito.

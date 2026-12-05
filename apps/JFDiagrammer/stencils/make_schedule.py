@@ -582,7 +582,7 @@ def gantt_column():
 
 
 def gantt_legend():
-    names = T("Legende", "Legend", "Leyenda", "Legenda", "Légende")
+    names = T("Gantt-Legende", "Gantt legend", "Leyenda de Gantt", "Legenda Gantt", "Légende Gantt")
     prompts = T("Erklärt die Balken: Vorgang, Fortschritt, Sammelvorgang, Meilenstein.", "Explains the bars: task, progress, summary task, milestone.",
                 "Explica las barras: tarea, progreso, tarea de resumen, hito.", "Spiega le barre: attività, avanzamento, riepilogo, milestone.",
                 "Explique les barres : tâche, avancement, tâche récapitulative, jalon.")
@@ -1256,7 +1256,7 @@ def p_node(layout, legend):
     h = rows * rh
     nu = (f"PERT {layout}" if not legend else f"PERT legend {layout}")
     names = T(f"PERT {layout}", f"PERT {layout}", f"PERT {layout}", f"PERT {layout}", f"PERT {layout}") if not legend else \
-        T(f"Legende {layout}", f"Legend {layout}", f"Leyenda {layout}", f"Legenda {layout}", f"Légende {layout}")
+        T(f"PERT-Legende {layout}", f"PERT legend {layout}", f"Leyenda PERT {layout}", f"Legenda PERT {layout}", f"Légende PERT {layout}")
     if legend:
         prompts = T(f"Erklärt die Felder der Knoten PERT {layout}.", f"Explains the fields of the PERT {layout} nodes.", f"Explica los campos de los nodos PERT {layout}.",
                     f"Spiega i campi dei nodi PERT {layout}.", f"Explique les champs des nœuds PERT {layout}.")

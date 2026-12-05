@@ -1,11 +1,11 @@
 # Erzeugt von stencils/make_schedule.py (JD40) -- nicht von Hand ändern.
-# Legende 2 (SH-265, JD40): Vorgangsknoten nach der Netzplantechnik; pert::relink schreibt die Formeln der Vor- und Rückwärtsrechnung.
+# PERT-Legende 2 (SH-265, JD40): Vorgangsknoten nach der Netzplantechnik; pert::relink schreibt die Formeln der Vor- und Rückwärtsrechnung.
 master: PERT legend 2
-name.de: Legende 2
-name.en: Legend 2
-name.es: Leyenda 2
-name.it: Legenda 2
-name.fr: Légende 2
+name.de: PERT-Legende 2
+name.en: PERT legend 2
+name.es: Leyenda PERT 2
+name.it: Legenda PERT 2
+name.fr: Légende PERT 2
 prompt.de: Erklärt die Felder der Knoten PERT 2.
 prompt.en: Explains the fields of the PERT 2 nodes.
 prompt.es: Explica los campos de los nodos PERT 2.
