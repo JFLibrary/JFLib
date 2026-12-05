@@ -119,12 +119,12 @@ LineTo  X = Width*0.48; Y = Height*0.675
 MoveTo  X = Width*0.53; Y = Height*0.325
 LineTo  X = Width*0.53; Y = Height*0.675
 MoveTo  X = Width*0.53; Y = Height*0.675
-LineTo  X = Width*0.5787; Y = Height*0.675
-EllipticalArcTo  X = Width*0.5787; Y = Height*0.5; A = Width*0.6225; B = Height*0.5875; C = 0 deg; D = Width/Height*0.5
+LineTo  X = Width*(11.575/20); Y = Height*0.675
+EllipticalArcTo  X = Width*(11.575/20); Y = Height*0.5; A = Width*0.6225; B = Height*0.5875; C = 0 deg; D = Width/Height*0.5
 LineTo  X = Width*0.53; Y = Height*0.5
 MoveTo  X = Width*0.53; Y = Height*0.5
-LineTo  X = Width*0.5862; Y = Height*0.5
-EllipticalArcTo  X = Width*0.5862; Y = Height*0.325; A = Width*0.63; B = Height*0.4125; C = 0 deg; D = Width/Height*0.5
+LineTo  X = Width*(11.725/20); Y = Height*0.5
+EllipticalArcTo  X = Width*(11.725/20); Y = Height*0.325; A = Width*0.63; B = Height*0.4125; C = 0 deg; D = Width/Height*0.5
 LineTo  X = Width*0.53; Y = Height*0.325
 
 [Geometry]
@@ -136,15 +136,15 @@ LineTo  X = Width*0.43; Y = Height*0.675
 MoveTo  X = Width*0.57; Y = Height*0.325
 LineTo  X = Width*0.57; Y = Height*0.675
 MoveTo  X = Width*0.57; Y = Height*0.675
-LineTo  X = Width*0.6188; Y = Height*0.675
-EllipticalArcTo  X = Width*0.6188; Y = Height*0.5; A = Width*0.6625; B = Height*0.5875; C = 0 deg; D = Width/Height*0.5
+LineTo  X = Width*(12.375/20); Y = Height*0.675
+EllipticalArcTo  X = Width*(12.375/20); Y = Height*0.5; A = Width*0.6625; B = Height*0.5875; C = 0 deg; D = Width/Height*0.5
 LineTo  X = Width*0.57; Y = Height*0.5
 MoveTo  X = Width*0.57; Y = Height*0.5
-LineTo  X = Width*0.6262; Y = Height*0.5
-EllipticalArcTo  X = Width*0.6262; Y = Height*0.325; A = Width*0.67; B = Height*0.4125; C = 0 deg; D = Width/Height*0.5
+LineTo  X = Width*(12.525/20); Y = Height*0.5
+EllipticalArcTo  X = Width*(12.525/20); Y = Height*0.325; A = Width*0.67; B = Height*0.4125; C = 0 deg; D = Width/Height*0.5
 LineTo  X = Width*0.57; Y = Height*0.325
 MoveTo  X = Width*0.38; Y = Height*0.05
-LineTo  X = Width*0.5776; Y = Height*0.7912
+LineTo  X = Width*(11.5529/20); Y = Height*(7.9118/10)
 
 [Part Ink]
 
@@ -163,6 +163,6 @@ LockTextEdit = 1
 [Geometry]
 NoShow = NOT(Sheet.1!User.Variable=1)
 MoveTo  X = Width*0.62; Y = Height*0.95
-LineTo  X = Width*0.5421; Y = Height*0.8065
-LineTo  X = Width*0.6038; Y = Height*0.7406
+LineTo  X = Width*(10.8412/20); Y = Height*(8.0647/10)
+LineTo  X = Width*(12.0765/20); Y = Height*(7.4059/10)
 LineTo  X = Width*0.62; Y = Height*0.95

@@ -247,6 +247,15 @@ MENU_HINT = T(" Varianten im Kontextmenü.", " Variants in the context menu.", "
 TEXT_TIP = T("Beschriftung verschieben", "Move the label", "Mover la etiqueta", "Sposta l'etichetta", "Déplacer l'étiquette")
 
 
+def share(v, of):
+    """v/of as the master files write it: a decimal when four places are exact, else the fraction
+    (JD35: 25 mm of a 30 mm box is 25/30, so a terminal stays exactly on the grid)"""
+    f = v / of
+    if abs(round(f, 4) - f) < 1e-12:
+        return n(f)
+    return f"({n(v)}/{n(of)})"
+
+
 def fx(s, x):
     if isinstance(x, str):
         return x  # (JD35) a formula, as it stands
@@ -255,7 +264,7 @@ def fx(s, x):
         return "0"
     if abs(f - 1) < 1e-9:
         return "Width"
-    return f"Width*{n(f)}"
+    return f"Width*{share(x, s.w)}"
 
 
 def fy(s, y):
@@ -266,7 +275,7 @@ def fy(s, y):
         return "0"
     if abs(f - 1) < 1e-9:
         return "Height"
-    return f"Height*{n(f)}"
+    return f"Height*{share(y, s.h)}"
 
 
 def rlen(s, r):
@@ -636,6 +645,9 @@ for folder, nameu, names, modules, quick, sh, what in P3:
     })
 
 
+BROKEN = []  # (JD35) modules that did not load: main() ends with exit code 1
+
+
 def symbols_of(st):
     """the symbols of a stencil's modules in order, wire and junction last; (mod, sym) pairs.  A
     module that is missing or does not load is left out with a message (while several people
@@ -650,8 +662,9 @@ def symbols_of(st):
         try:
             m = importlib.import_module(mod)
         except Exception as e:  # noqa: BLE001 -- report and go on
-            print(f"{st['folder']}: Modul {mod} laedt nicht: {e!r}")
+            print(f"FEHLER {st['folder']}: Modul {mod} laedt nicht: {e!r}")
             ok = False
+            BROKEN.append(mod)
             continue
         out.extend((mod, x) for x in m.SYMBOLS)
     out.sort(key=lambda p: p[1].kind in ("wire", "junction"))
@@ -670,6 +683,10 @@ def main():
         if not syms:
             # (JD35) no table yet: no folder (a stencil without masters does not build)
             print(f"{folder}: noch keine Symbole, keine Schablone")
+            continue
+        if only and not only & set(st["modules"]):
+            # (JD35) only the stencils of the modules named: several people draw at once, a run for
+            # one table must not rewrite another stencil while its table is half done
             continue
         os.makedirs(d, exist_ok=True)
         seen = set()
@@ -701,3 +718,6 @@ def main():
 
 if __name__ == "__main__":
     main()
+    if BROKEN:
+        print(f"FEHLER: {len(BROKEN)} Modul(e) laden nicht: {', '.join(BROKEN)}")
+        sys.exit(1)

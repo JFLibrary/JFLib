@@ -77,8 +77,8 @@ LineTo  X = 0; Y = Height*0.1
 NoFill = TRUE
 MoveTo  X = Width*0.75; Y = Height*0.5
 LineTo  X = Width; Y = Height*0.5
-MoveTo  X = Width*0.2389; Y = Height*0.605
-EllipticalArcTo  X = Width*0.1883; Y = Height*0.6469; A = Width*0.2172; B = Height*0.6431; C = 0 deg; D = Width/Height*0.5
+MoveTo  X = Width*(4.779/20); Y = Height*0.605
+EllipticalArcTo  X = Width*(3.767/20); Y = Height*0.6469; A = Width*0.2172; B = Height*0.6431; C = 0 deg; D = Width/Height*0.5
 EllipticalArcTo  X = Width*0.155; Y = Height*0.56; A = Width*0.1643; B = Height*0.6148; C = 0 deg; D = Width/Height*0.5
 LineTo  X = Width*0.155; Y = Height*0.44
 EllipticalArcTo  X = Width*0.2; Y = Height*0.35; A = Width*0.1682; B = Height*0.3764; C = 0 deg; D = Width/Height*0.5

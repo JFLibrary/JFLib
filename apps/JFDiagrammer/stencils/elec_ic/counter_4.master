@@ -73,96 +73,96 @@ Row  X = Width; Y = Height*0.375; DirX = -1; DirY = 0
 Row  X = Width; Y = Height*0.25; DirX = -1; DirY = 0
 
 [Geometry]
-MoveTo  X = Width*0.1667; Y = Height*0.0625
-LineTo  X = Width*0.8333; Y = Height*0.0625
-LineTo  X = Width*0.8333; Y = Height*0.9375
-LineTo  X = Width*0.1667; Y = Height*0.9375
-LineTo  X = Width*0.1667; Y = Height*0.0625
+MoveTo  X = Width*(5/30); Y = Height*0.0625
+LineTo  X = Width*(25/30); Y = Height*0.0625
+LineTo  X = Width*(25/30); Y = Height*0.9375
+LineTo  X = Width*(5/30); Y = Height*0.9375
+LineTo  X = Width*(5/30); Y = Height*0.0625
 
 [Geometry]
 NoFill = TRUE
-MoveTo  X = Width*0.4216; Y = Height*0.8745
-EllipticalArcTo  X = Width*0.3901; Y = Height*0.8843; A = Width*0.408; B = Height*0.8834; C = 0 deg; D = Width/Height*1.3333
-EllipticalArcTo  X = Width*0.3693; Y = Height*0.864; A = Width*0.3751; B = Height*0.8768; C = 0 deg; D = Width/Height*1.3333
-LineTo  X = Width*0.3693; Y = Height*0.836
-EllipticalArcTo  X = Width*0.3901; Y = Height*0.8157; A = Width*0.3751; B = Height*0.8232; C = 0 deg; D = Width/Height*1.3333
-EllipticalArcTo  X = Width*0.4216; Y = Height*0.8255; A = Width*0.408; B = Height*0.8166; C = 0 deg; D = Width/Height*1.3333
+MoveTo  X = Width*(12.647/30); Y = Height*0.8745
+EllipticalArcTo  X = Width*0.3901; Y = Height*(35.371/40); A = Width*(12.241/30); B = Height*0.8834; C = 0 deg; D = Width/Height*1.3333
+EllipticalArcTo  X = Width*(11.08/30); Y = Height*0.864; A = Width*(11.254/30); B = Height*(35.071/40); C = 0 deg; D = Width/Height*1.3333
+LineTo  X = Width*(11.08/30); Y = Height*0.836
+EllipticalArcTo  X = Width*0.3901; Y = Height*(32.629/40); A = Width*(11.254/30); B = Height*(32.929/40); C = 0 deg; D = Width/Height*1.3333
+EllipticalArcTo  X = Width*(12.647/30); Y = Height*0.8255; A = Width*(12.241/30); B = Height*0.8166; C = 0 deg; D = Width/Height*1.3333
 MoveTo  X = Width*0.4384; Y = Height*0.885
 LineTo  X = Width*0.4944; Y = Height*0.885
 MoveTo  X = Width*0.4664; Y = Height*0.885
 LineTo  X = Width*0.4664; Y = Height*0.815
-MoveTo  X = Width*0.5093; Y = Height*0.815
-LineTo  X = Width*0.5093; Y = Height*0.885
+MoveTo  X = Width*(15.28/30); Y = Height*0.815
+LineTo  X = Width*(15.28/30); Y = Height*0.885
 LineTo  X = Width*0.5392; Y = Height*0.885
-EllipticalArcTo  X = Width*0.5635; Y = Height*0.8668; A = Width*0.5564; B = Height*0.8797; C = 0 deg; D = Width/Height*1.3333
-EllipticalArcTo  X = Width*0.5392; Y = Height*0.8486; A = Width*0.5564; B = Height*0.8539; C = 0 deg; D = Width/Height*1.3333
-LineTo  X = Width*0.5093; Y = Height*0.8486
-MoveTo  X = Width*0.5373; Y = Height*0.8486
-LineTo  X = Width*0.5635; Y = Height*0.815
+EllipticalArcTo  X = Width*(16.904/30); Y = Height*0.8668; A = Width*(16.691/30); B = Height*(35.187/40); C = 0 deg; D = Width/Height*1.3333
+EllipticalArcTo  X = Width*0.5392; Y = Height*0.8486; A = Width*(16.691/30); B = Height*(34.157/40); C = 0 deg; D = Width/Height*1.3333
+LineTo  X = Width*(15.28/30); Y = Height*0.8486
+MoveTo  X = Width*(16.12/30); Y = Height*0.8486
+LineTo  X = Width*(16.904/30); Y = Height*0.815
 MoveTo  X = Width*0.6176; Y = Height*0.815
 LineTo  X = Width*0.6176; Y = Height*0.885
 LineTo  X = Width*0.5784; Y = Height*0.836
-LineTo  X = Width*0.6307; Y = Height*0.836
+LineTo  X = Width*(18.92/30); Y = Height*0.836
 MoveTo  X = 0; Y = Height*0.75
-LineTo  X = Width*0.1667; Y = Height*0.75
+LineTo  X = Width*(5/30); Y = Height*0.75
 MoveTo  X = 0; Y = Height*0.5
-LineTo  X = Width*0.1667; Y = Height*0.5
-MoveTo  X = Width*0.1667; Y = Height*0.53
-LineTo  X = Width*0.2187; Y = Height*0.5
-LineTo  X = Width*0.1667; Y = Height*0.47
-MoveTo  X = Width*0.2544; Y = Height*0.7692
-EllipticalArcTo  X = Width*0.2296; Y = Height*0.777; A = Width*0.2438; B = Height*0.7762; C = 0 deg; D = Width/Height*1.3333
-EllipticalArcTo  X = Width*0.2133; Y = Height*0.761; A = Width*0.2179; B = Height*0.7711; C = 0 deg; D = Width/Height*1.3333
-LineTo  X = Width*0.2133; Y = Height*0.739
-EllipticalArcTo  X = Width*0.2296; Y = Height*0.723; A = Width*0.2179; B = Height*0.7289; C = 0 deg; D = Width/Height*1.3333
-EllipticalArcTo  X = Width*0.2544; Y = Height*0.7308; A = Width*0.2438; B = Height*0.7238; C = 0 deg; D = Width/Height*1.3333
+LineTo  X = Width*(5/30); Y = Height*0.5
+MoveTo  X = Width*(5/30); Y = Height*0.53
+LineTo  X = Width*(6.56/30); Y = Height*0.5
+LineTo  X = Width*(5/30); Y = Height*0.47
+MoveTo  X = Width*0.2544; Y = Height*(30.77/40)
+EllipticalArcTo  X = Width*(6.889/30); Y = Height*(31.078/40); A = Width*(7.313/30); B = Height*(31.05/40); C = 0 deg; D = Width/Height*1.3333
+EllipticalArcTo  X = Width*(6.4/30); Y = Height*0.761; A = Width*(6.536/30); B = Height*(30.842/40); C = 0 deg; D = Width/Height*1.3333
+LineTo  X = Width*(6.4/30); Y = Height*0.739
+EllipticalArcTo  X = Width*(6.889/30); Y = Height*(28.922/40); A = Width*(6.536/30); B = Height*(29.158/40); C = 0 deg; D = Width/Height*1.3333
+EllipticalArcTo  X = Width*0.2544; Y = Height*(29.23/40); A = Width*(7.313/30); B = Height*(28.95/40); C = 0 deg; D = Width/Height*1.3333
 MoveTo  X = Width*0.2676; Y = Height*0.7775
 LineTo  X = Width*0.3116; Y = Height*0.7775
 MoveTo  X = Width*0.2896; Y = Height*0.7775
 LineTo  X = Width*0.2896; Y = Height*0.7225
-MoveTo  X = Width*0.3233; Y = Height*0.7588
-LineTo  X = Width*0.3615; Y = Height*0.7588
-MoveTo  X = Width*0.3233; Y = Height*0.7412
-LineTo  X = Width*0.3615; Y = Height*0.7412
+MoveTo  X = Width*(9.7/30); Y = Height*0.7588
+LineTo  X = Width*(10.844/30); Y = Height*0.7588
+MoveTo  X = Width*(9.7/30); Y = Height*0.7412
+LineTo  X = Width*(10.844/30); Y = Height*0.7412
 MoveTo  X = Width*0.3732; Y = Height*0.7368
 LineTo  X = Width*0.3732; Y = Height*0.7632
-EllipticalArcTo  X = Width*0.3923; Y = Height*0.7775; A = Width*0.3788; B = Height*0.7733; C = 0 deg; D = Width/Height*1.3333
-EllipticalArcTo  X = Width*0.4113; Y = Height*0.7632; A = Width*0.4057; B = Height*0.7733; C = 0 deg; D = Width/Height*1.3333
-LineTo  X = Width*0.4113; Y = Height*0.7368
-EllipticalArcTo  X = Width*0.3923; Y = Height*0.7225; A = Width*0.4057; B = Height*0.7267; C = 0 deg; D = Width/Height*1.3333
+EllipticalArcTo  X = Width*(11.768/30); Y = Height*0.7775; A = Width*0.3788; B = Height*0.7733; C = 0 deg; D = Width/Height*1.3333
+EllipticalArcTo  X = Width*(12.34/30); Y = Height*0.7632; A = Width*(12.172/30); B = Height*0.7733; C = 0 deg; D = Width/Height*1.3333
+LineTo  X = Width*(12.34/30); Y = Height*0.7368
+EllipticalArcTo  X = Width*(11.768/30); Y = Height*0.7225; A = Width*(12.172/30); B = Height*0.7267; C = 0 deg; D = Width/Height*1.3333
 EllipticalArcTo  X = Width*0.3732; Y = Height*0.7368; A = Width*0.3788; B = Height*0.7267; C = 0 deg; D = Width/Height*1.3333
-MoveTo  X = Width*0.2733; Y = Height*0.5
+MoveTo  X = Width*(8.2/30); Y = Height*0.5
 LineTo  X = Width*0.3144; Y = Height*0.5
-MoveTo  X = Width*0.2939; Y = Height*0.4846
-LineTo  X = Width*0.2939; Y = Height*0.5154
-MoveTo  X = Width*0.8333; Y = Height*0.625
+MoveTo  X = Width*(8.816/30); Y = Height*0.4846
+LineTo  X = Width*(8.816/30); Y = Height*0.5154
+MoveTo  X = Width*(25/30); Y = Height*0.625
 LineTo  X = Width; Y = Height*0.625
-MoveTo  X = Width*0.7485; Y = Height*0.6118
-LineTo  X = Width*0.7485; Y = Height*0.6382
-EllipticalArcTo  X = Width*0.7676; Y = Height*0.6525; A = Width*0.7541; B = Height*0.6483; C = 0 deg; D = Width/Height*1.3333
-EllipticalArcTo  X = Width*0.7867; Y = Height*0.6382; A = Width*0.7811; B = Height*0.6483; C = 0 deg; D = Width/Height*1.3333
-LineTo  X = Width*0.7867; Y = Height*0.6118
-EllipticalArcTo  X = Width*0.7676; Y = Height*0.5975; A = Width*0.7811; B = Height*0.6017; C = 0 deg; D = Width/Height*1.3333
-EllipticalArcTo  X = Width*0.7485; Y = Height*0.6118; A = Width*0.7541; B = Height*0.6017; C = 0 deg; D = Width/Height*1.3333
-MoveTo  X = Width*0.8333; Y = Height*0.5
+MoveTo  X = Width*(22.456/30); Y = Height*0.6118
+LineTo  X = Width*(22.456/30); Y = Height*0.6382
+EllipticalArcTo  X = Width*0.7676; Y = Height*0.6525; A = Width*(22.624/30); B = Height*0.6483; C = 0 deg; D = Width/Height*1.3333
+EllipticalArcTo  X = Width*(23.6/30); Y = Height*0.6382; A = Width*(23.432/30); B = Height*0.6483; C = 0 deg; D = Width/Height*1.3333
+LineTo  X = Width*(23.6/30); Y = Height*0.6118
+EllipticalArcTo  X = Width*0.7676; Y = Height*0.5975; A = Width*(23.432/30); B = Height*0.6017; C = 0 deg; D = Width/Height*1.3333
+EllipticalArcTo  X = Width*(22.456/30); Y = Height*0.6118; A = Width*(22.624/30); B = Height*0.6017; C = 0 deg; D = Width/Height*1.3333
+MoveTo  X = Width*(25/30); Y = Height*0.5
 LineTo  X = Width; Y = Height*0.5
 MoveTo  X = Width*0.7632; Y = Height*0.5143
 LineTo  X = Width*0.7808; Y = Height*0.5275
 LineTo  X = Width*0.7808; Y = Height*0.4725
-MoveTo  X = Width*0.8333; Y = Height*0.375
+MoveTo  X = Width*(25/30); Y = Height*0.375
 LineTo  X = Width; Y = Height*0.375
-MoveTo  X = Width*0.7492; Y = Height*0.3919
-EllipticalArcTo  X = Width*0.7648; Y = Height*0.4024; A = Width*0.7549; B = Height*0.3989; C = 0 deg; D = Width/Height*1.3333
-EllipticalArcTo  X = Width*0.7838; Y = Height*0.3957; A = Width*0.7757; B = Height*0.4012; C = 0 deg; D = Width/Height*1.3333
-EllipticalArcTo  X = Width*0.7832; Y = Height*0.38; A = Width*0.7867; B = Height*0.3878; C = 0 deg; D = Width/Height*1.3333
-LineTo  X = Width*0.7485; Y = Height*0.3475
-LineTo  X = Width*0.7867; Y = Height*0.3475
-MoveTo  X = Width*0.8333; Y = Height*0.25
+MoveTo  X = Width*(22.475/30); Y = Height*0.3919
+EllipticalArcTo  X = Width*(22.945/30); Y = Height*(16.094/40); A = Width*(22.648/30); B = Height*(15.955/40); C = 0 deg; D = Width/Height*1.3333
+EllipticalArcTo  X = Width*(23.515/30); Y = Height*0.3957; A = Width*(23.27/30); B = Height*(16.046/40); C = 0 deg; D = Width/Height*1.3333
+EllipticalArcTo  X = Width*(23.497/30); Y = Height*0.38; A = Width*(23.6/30); B = Height*(15.511/40); C = 0 deg; D = Width/Height*1.3333
+LineTo  X = Width*(22.456/30); Y = Height*0.3475
+LineTo  X = Width*(23.6/30); Y = Height*0.3475
+MoveTo  X = Width*(25/30); Y = Height*0.25
 LineTo  X = Width; Y = Height*0.25
-MoveTo  X = Width*0.7516; Y = Height*0.2699
-EllipticalArcTo  X = Width*0.7726; Y = Height*0.2769; A = Width*0.7604; B = Height*0.2763; C = 0 deg; D = Width/Height*1.3333
-EllipticalArcTo  X = Width*0.785; Y = Height*0.2624; A = Width*0.7824; B = Height*0.2714; C = 0 deg; D = Width/Height*1.3333
-EllipticalArcTo  X = Width*0.7676; Y = Height*0.2511; A = Width*0.7791; B = Height*0.2543; C = 0 deg; D = Width/Height*1.3333
-EllipticalArcTo  X = Width*0.7865; Y = Height*0.2389; A = Width*0.7801; B = Height*0.2476; C = 0 deg; D = Width/Height*1.3333
-EllipticalArcTo  X = Width*0.7731; Y = Height*0.2231; A = Width*0.7837; B = Height*0.2291; C = 0 deg; D = Width/Height*1.3333
-EllipticalArcTo  X = Width*0.7503; Y = Height*0.2308; A = Width*0.7598; B = Height*0.2237; C = 0 deg; D = Width/Height*1.3333
+MoveTo  X = Width*(22.549/30); Y = Height*(10.795/40)
+EllipticalArcTo  X = Width*(23.179/30); Y = Height*(11.078/40); A = Width*0.7604; B = Height*(11.054/40); C = 0 deg; D = Width/Height*1.3333
+EllipticalArcTo  X = Width*0.785; Y = Height*(10.495/40); A = Width*(23.473/30); B = Height*0.2714; C = 0 deg; D = Width/Height*1.3333
+EllipticalArcTo  X = Width*0.7676; Y = Height*0.2511; A = Width*0.7791; B = Height*(10.173/40); C = 0 deg; D = Width/Height*1.3333
+EllipticalArcTo  X = Width*(23.594/30); Y = Height*(9.555/40); A = Width*(23.402/30); B = Height*(9.905/40); C = 0 deg; D = Width/Height*1.3333
+EllipticalArcTo  X = Width*(23.192/30); Y = Height*0.2231; A = Width*(23.51/30); B = Height*(9.165/40); C = 0 deg; D = Width/Height*1.3333
+EllipticalArcTo  X = Width*(22.51/30); Y = Height*(9.23/40); A = Width*0.7598; B = Height*(8.95/40); C = 0 deg; D = Width/Height*1.3333

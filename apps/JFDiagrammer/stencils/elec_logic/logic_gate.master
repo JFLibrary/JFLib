@@ -289,13 +289,13 @@ NoShow = NOT(OR(User.Type=0,User.Type=3))
 NoFill = TRUE
 MoveTo  X = Width*0.5435; Y = Height-Width*0.36
 LineTo  X = Width*0.4679; Y = Height-Width*0.2601
-EllipticalArcTo  X = Width*0.4625; Y = Height-Width*0.2274; A = Width*0.4599; B = Height-Width*0.2447; C = 0 deg; D = 1
-EllipticalArcTo  X = Width*0.4917; Y = Height-Width*0.2117; A = Width*0.4745; B = Height-Width*0.2149; C = 0 deg; D = 1
-EllipticalArcTo  X = Width*0.516; Y = Height-Width*0.2344; A = Width*0.5075; B = Height-Width*0.2192; C = 0 deg; D = 1
-EllipticalArcTo  X = Width*0.5022; Y = Height-Width*0.2647; A = Width*0.514; B = Height-Width*0.2518; C = 0 deg; D = 1
+EllipticalArcTo  X = Width*(9.249/20); Y = Height-Width*0.2274; A = Width*0.4599; B = Height-Width*0.2447; C = 0 deg; D = 1
+EllipticalArcTo  X = Width*0.4917; Y = Height-Width*0.2117; A = Width*(9.491/20); B = Height-Width*0.2149; C = 0 deg; D = 1
+EllipticalArcTo  X = Width*(10.319/20); Y = Height-Width*0.2344; A = Width*0.5075; B = Height-Width*0.2192; C = 0 deg; D = 1
+EllipticalArcTo  X = Width*(10.045/20); Y = Height-Width*0.2647; A = Width*(10.279/20); B = Height-Width*0.2518; C = 0 deg; D = 1
 LineTo  X = Width*0.461; Y = Height-Width*0.3105
 EllipticalArcTo  X = Width*0.473; Y = Height-Width*0.3556; A = Width*0.4576; B = Height-Width*0.3356; C = 0 deg; D = 1
-EllipticalArcTo  X = Width*0.5181; Y = Height-Width*0.3435; A = Width*0.498; B = Height-Width*0.3589; C = 0 deg; D = 1
+EllipticalArcTo  X = Width*0.5181; Y = Height-Width*0.3435; A = Width*(9.961/20); B = Height-Width*0.3589; C = 0 deg; D = 1
 LineTo  X = Width*0.5495; Y = Height-Width*0.303
 
 [Geometry]

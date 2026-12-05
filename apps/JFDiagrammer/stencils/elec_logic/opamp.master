@@ -69,29 +69,29 @@ Row  X = 0; Y = Height*0.25; DirX = 1; DirY = 0
 Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
 
 [Geometry]
-MoveTo  X = Width*0.1667; Y = Height*0.05
-LineTo  X = Width*0.8333; Y = Height*0.05
-LineTo  X = Width*0.8333; Y = Height*0.95
-LineTo  X = Width*0.1667; Y = Height*0.95
-LineTo  X = Width*0.1667; Y = Height*0.05
+MoveTo  X = Width*(5/30); Y = Height*0.05
+LineTo  X = Width*(25/30); Y = Height*0.05
+LineTo  X = Width*(25/30); Y = Height*0.95
+LineTo  X = Width*(5/30); Y = Height*0.95
+LineTo  X = Width*(5/30); Y = Height*0.05
 
 [Geometry]
 NoFill = TRUE
 MoveTo  X = 0; Y = Height*0.75
-LineTo  X = Width*0.1667; Y = Height*0.75
+LineTo  X = Width*(5/30); Y = Height*0.75
 MoveTo  X = 0; Y = Height*0.25
-LineTo  X = Width*0.1667; Y = Height*0.25
-MoveTo  X = Width*0.8333; Y = Height*0.5
+LineTo  X = Width*(5/30); Y = Height*0.25
+MoveTo  X = Width*(25/30); Y = Height*0.5
 LineTo  X = Width; Y = Height*0.5
-MoveTo  X = Width*0.4503; Y = Height*0.6
-LineTo  X = Width*0.5203; Y = Height*0.675
-LineTo  X = Width*0.4503; Y = Height*0.75
-LineTo  X = Width*0.4503; Y = Height*0.6
-Ellipse  X = Width*0.5563; Y = Height*0.675; A = Width*0.5763; B = Height*0.675; C = Width*0.5563; D = Height*0.705
-Ellipse  X = Width*0.5963; Y = Height*0.675; A = Width*0.6163; B = Height*0.675; C = Width*0.5963; D = Height*0.705
+MoveTo  X = Width*(13.51/30); Y = Height*0.6
+LineTo  X = Width*(15.61/30); Y = Height*0.675
+LineTo  X = Width*(13.51/30); Y = Height*0.75
+LineTo  X = Width*(13.51/30); Y = Height*0.6
+Ellipse  X = Width*(16.69/30); Y = Height*0.675; A = Width*(17.29/30); B = Height*0.675; C = Width*(16.69/30); D = Height*0.705
+Ellipse  X = Width*(17.89/30); Y = Height*0.675; A = Width*(18.49/30); B = Height*0.675; C = Width*(17.89/30); D = Height*0.705
 MoveTo  X = Width*0.2234; Y = Height*0.75
-LineTo  X = Width*0.2633; Y = Height*0.75
-MoveTo  X = Width*0.2191; Y = Height*0.25
+LineTo  X = Width*(7.898/30); Y = Height*0.75
+MoveTo  X = Width*(6.572/30); Y = Height*0.25
 LineTo  X = Width*0.2676; Y = Height*0.25
-MoveTo  X = Width*0.2433; Y = Height*0.2136
-LineTo  X = Width*0.2433; Y = Height*0.2864
+MoveTo  X = Width*(7.3/30); Y = Height*0.2136
+LineTo  X = Width*(7.3/30); Y = Height*0.2864

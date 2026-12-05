@@ -82,8 +82,8 @@ MoveTo  X = Width*0.8; Y = Height*0.5
 LineTo  X = Width; Y = Height*0.5
 MoveTo  X = Width*0.5; Y = 0
 LineTo  X = Width*0.5; Y = Height*0.2
-MoveTo  X = Width*0.3308; Y = Height*0.4385
-EllipticalArcTo  X = Width*0.5615; Y = Height*0.6691; A = Width*0.3727; B = Height*0.6273; C = 0 deg; D = Width/Height
+MoveTo  X = Width*(6.617/20); Y = Height*(8.769/20)
+EllipticalArcTo  X = Width*(11.231/20); Y = Height*(13.383/20); A = Width*0.3727; B = Height*0.6273; C = 0 deg; D = Width/Height
 EllipticalArcTo  X = Width*0.59; Y = Height*0.3441; A = Width*0.6793; B = Height*0.5157; C = 0 deg; D = Width/Height
 
 [Part Ink]
@@ -102,6 +102,6 @@ LockTextEdit = 1
 
 [Geometry]
 MoveTo  X = Width*0.5789; Y = Height*0.3382
-LineTo  X = Width*0.6686; Y = Height*0.374
-LineTo  X = Width*0.6209; Y = Height*0.4252
+LineTo  X = Width*(13.3719/20); Y = Height*(7.4796/20)
+LineTo  X = Width*(12.4171/20); Y = Height*(8.5035/20)
 LineTo  X = Width*0.5789; Y = Height*0.3382

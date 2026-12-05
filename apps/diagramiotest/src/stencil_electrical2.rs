@@ -10,6 +10,8 @@
 //   stencils/electrical/line1d   a group of conductors laid between two points: its length, the
 //                       marks in its middle, both ends glued to two terminals
 //
+//   diagramiotest --write-jd35-overview DIR   <folder>-alle.png and -alle-kontrast.png of every
+//                       electrical stencil (stencil_overview), to look at while drawing
 //   diagramiotest --write-jd35-probe DIR   probeblatt-jd35.png (and .vsdx): symbols of every P3 group
 //                       with their variants; control points as yellow diamonds, connection points as
 //                       blue dots; -zeileN.png enlarged, -kontur.png and -kontrast.png; and the three
@@ -103,6 +105,15 @@ fn line1d(h: &mut H, docs: &[(&str, Document)]) {
     let g = glue::glued(&doc, l);
     let both = matches!(g[0], Target::Point { shape, row: 1 } if shape == a) && matches!(g[1], Target::Point { shape, row: 0 } if shape == b);
     h.check("stencils/electrical/line1d", g1 && g2 && both && w == 40.0 && px == 80.0, format!("length {w} mm, middle at {px} mm, glued {g:?}"));
+}
+
+/// diagramiotest --write-jd35-overview DIR
+pub fn overview(dir: &str) -> i32 {
+    let mut ok = true;
+    for f in crate::stencil_electrical::present() {
+        ok &= crate::stencil_overview::write(dir, f);
+    }
+    if ok { 0 } else { 1 }
 }
 
 // ---------------------------------------------------------------- the probe sheet

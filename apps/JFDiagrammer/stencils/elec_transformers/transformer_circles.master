@@ -154,15 +154,15 @@ NoFill = TRUE
 MoveTo  X = Width*0.5; Y = Height*0.705
 LineTo  X = Width*0.5; Y = Height*0.81
 MoveTo  X = Width*0.5; Y = Height*0.705
-LineTo  X = Width*0.409; Y = Height*0.6525
+LineTo  X = Width*(8.181/20); Y = Height*0.6525
 MoveTo  X = Width*0.5; Y = Height*0.705
-LineTo  X = Width*0.591; Y = Height*0.6525
+LineTo  X = Width*(11.819/20); Y = Height*0.6525
 MoveTo  X = Width*0.5; Y = Height*0.295
 LineTo  X = Width*0.5; Y = Height*0.4
 MoveTo  X = Width*0.5; Y = Height*0.295
-LineTo  X = Width*0.409; Y = Height*0.2425
+LineTo  X = Width*(8.181/20); Y = Height*0.2425
 MoveTo  X = Width*0.5; Y = Height*0.295
-LineTo  X = Width*0.591; Y = Height*0.2425
+LineTo  X = Width*(11.819/20); Y = Height*0.2425
 
 [Geometry]
 NoShow = NOT(User.Group=2)
@@ -170,38 +170,38 @@ NoFill = TRUE
 MoveTo  X = Width*0.5; Y = Height*0.705
 LineTo  X = Width*0.5; Y = Height*0.81
 MoveTo  X = Width*0.5; Y = Height*0.705
-LineTo  X = Width*0.409; Y = Height*0.6525
+LineTo  X = Width*(8.181/20); Y = Height*0.6525
 MoveTo  X = Width*0.5; Y = Height*0.705
-LineTo  X = Width*0.591; Y = Height*0.6525
+LineTo  X = Width*(11.819/20); Y = Height*0.6525
 MoveTo  X = Width*0.5; Y = Height*0.4
-LineTo  X = Width*0.409; Y = Height*0.2425
-LineTo  X = Width*0.591; Y = Height*0.2425
+LineTo  X = Width*(8.181/20); Y = Height*0.2425
+LineTo  X = Width*(11.819/20); Y = Height*0.2425
 LineTo  X = Width*0.5; Y = Height*0.4
 
 [Geometry]
 NoShow = NOT(User.Group=3)
 NoFill = TRUE
 MoveTo  X = Width*0.5; Y = Height*0.81
-LineTo  X = Width*0.409; Y = Height*0.6525
-LineTo  X = Width*0.591; Y = Height*0.6525
+LineTo  X = Width*(8.181/20); Y = Height*0.6525
+LineTo  X = Width*(11.819/20); Y = Height*0.6525
 LineTo  X = Width*0.5; Y = Height*0.81
 MoveTo  X = Width*0.5; Y = Height*0.295
 LineTo  X = Width*0.5; Y = Height*0.4
 MoveTo  X = Width*0.5; Y = Height*0.295
-LineTo  X = Width*0.409; Y = Height*0.2425
+LineTo  X = Width*(8.181/20); Y = Height*0.2425
 MoveTo  X = Width*0.5; Y = Height*0.295
-LineTo  X = Width*0.591; Y = Height*0.2425
+LineTo  X = Width*(11.819/20); Y = Height*0.2425
 
 [Geometry]
 NoShow = NOT(User.Group=4)
 NoFill = TRUE
 MoveTo  X = Width*0.5; Y = Height*0.81
-LineTo  X = Width*0.409; Y = Height*0.6525
-LineTo  X = Width*0.591; Y = Height*0.6525
+LineTo  X = Width*(8.181/20); Y = Height*0.6525
+LineTo  X = Width*(11.819/20); Y = Height*0.6525
 LineTo  X = Width*0.5; Y = Height*0.81
 MoveTo  X = Width*0.5; Y = Height*0.4
-LineTo  X = Width*0.409; Y = Height*0.2425
-LineTo  X = Width*0.591; Y = Height*0.2425
+LineTo  X = Width*(8.181/20); Y = Height*0.2425
+LineTo  X = Width*(11.819/20); Y = Height*0.2425
 LineTo  X = Width*0.5; Y = Height*0.4
 
 [Geometry]
@@ -210,12 +210,12 @@ NoFill = TRUE
 MoveTo  X = Width*0.5; Y = Height*0.705
 LineTo  X = Width*0.5; Y = Height*0.81
 MoveTo  X = Width*0.5; Y = Height*0.705
-LineTo  X = Width*0.409; Y = Height*0.6525
+LineTo  X = Width*(8.181/20); Y = Height*0.6525
 MoveTo  X = Width*0.5; Y = Height*0.705
-LineTo  X = Width*0.591; Y = Height*0.6525
+LineTo  X = Width*(11.819/20); Y = Height*0.6525
 MoveTo  X = Width*0.5; Y = Height*0.295
-LineTo  X = Width*0.5; Y = Height*0.3528
-LineTo  X = Width*0.4545; Y = Height*0.379
+LineTo  X = Width*0.5; Y = Height*(7.055/20)
+LineTo  X = Width*(9.091/20); Y = Height*0.379
 MoveTo  X = Width*0.5; Y = Height*0.295
 LineTo  X = Width*0.45; Y = Height*0.2661
 LineTo  X = Width*0.45; Y = Height*0.2136
