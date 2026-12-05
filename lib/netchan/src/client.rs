@@ -203,15 +203,17 @@ impl Client {
     }
 
     /// send a message -> its sequence number (Delivered / Lost name it later; over max_payload in
-    /// pieces up to max_unreliable(), whole or not at all: the first piece's number; Backlog: the
-    /// WebSocket has bytes waiting and the message does not fit beside them (it fits an empty
-    /// queue: send it again later), nothing was sent; Size: it would not fit even an empty one)
+    /// pieces up to max_unreliable(), whole or not at all: the first piece's number).  Size: empty,
+    /// or over max_unreliable() (ClientConfig::max_unreliable, 255 pieces, over a WebSocket what an
+    /// empty queue takes): it can never go.  Backlog: the WebSocket has bytes waiting and the message
+    /// does not fit beside them, nothing was sent; it fits an empty queue, send it again later
     pub fn send(&mut self, payload: &[u8]) -> Result<u16, Error> {
         if let Io::Ws { ws, max_unsent, .. } = &self.io {
-            let wire = crate::frag::wire_len(payload.len(), self.core.max_payload());
-            if wire > *max_unsent {
+            // (Size before Backlog: a message that can never go is not one to send again later)
+            if self.core.state() == State::Connected && (payload.is_empty() || payload.len() > self.max_unreliable()) {
                 return Err(Error::Size);
             }
+            let wire = crate::frag::wire_len(payload.len(), self.core.max_payload());
             if ws.unsent() + wire > *max_unsent {
                 return Err(Error::Backlog);
             }

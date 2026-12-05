@@ -364,6 +364,10 @@ fn small_client(c: &mut Ctx) {
     c.check(netchan::frag::largest(usize::MAX / 2, usize::MAX) == usize::MAX && netchan::frag::largest(1200, 0) == 1200, || String::from("frag::largest: saturating, not wrapping"));
     let w = netchan::frag::largest_within(1 << 20, 8192);
     c.check(netchan::frag::wire_len(w, 8192) <= 1 << 20 && netchan::frag::wire_len(w + 1, 8192) > 1 << 20, || format!("frag::largest_within: {}", w));
+    // (a budget above what 255 pieces carry: wire_len is not monotonic there, the answer stays within
+    // the pieces; 67 987 came back, whose pieces take 68 595 bytes)
+    let w = netchan::frag::largest_within(68_000, 256);
+    c.check(w <= netchan::frag::largest(256, usize::MAX) && netchan::frag::wire_len(w, 256) <= 68_000, || format!("frag::largest_within(68 000, 256): {} ({} on the stream)", w, netchan::frag::wire_len(w, 256)));
 }
 
 /// pieces over a stream (WebSocket): in order, each Delivered once, never Lost
@@ -579,6 +583,22 @@ fn hostile(c: &mut Ctx) {
     r.wait(1_100_000);
     let st = r.stats();
     c.check(held == 0 && st.fragments_dropped == 1 && r.gone.is_none(), || format!("hostile: pieces of a message begun behind the window: {} bytes held, {} dropped", held, st.fragments_dropped));
+    // second review of #70: a count that differs from a dropped message's breaks the protocol too
+    let mut r = Rogue::new(ServerConfig { max_unreliable: 10, ..scfg });
+    r.piece(60, 0, 3, &[6u8; 6]);
+    let kept = r.gone.is_none();
+    r.piece(61, 1, 4, &[6u8; 6]);
+    c.check(kept && r.gone == Some(Reason::Protocol), || format!("hostile: a count that differs from a dropped message's: {:?}", r.gone));
+    // the numbers jump past the window twice and wrap: an old part of a message must not join a new
+    // one with the same first number (AAA + DDD EEE was handed out once)
+    let mut r = Rogue::new(scfg);
+    r.piece(0, 0, 3, b"AAA");
+    r.data(30_000);
+    r.data(60_000);
+    r.piece(0, 0, 3, b"CCC");
+    r.piece(1, 1, 3, b"DDD");
+    r.piece(2, 2, 3, b"EEE");
+    c.check(r.messages == [(0, b"CCCDDDEEE".to_vec())] && r.gone.is_none(), || format!("hostile: after the numbers wrapped: {:?}", r.messages.iter().map(|m| String::from_utf8_lossy(&m.1).into_owned()).collect::<Vec<_>>()));
     // malformed heads and differing counts break the protocol
     let bad: [(&str, &[(u16, &[u8])]); 6] = [
         ("count 1", &[(1, &[0, 1, 9])]),

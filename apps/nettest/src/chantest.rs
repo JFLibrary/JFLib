@@ -476,7 +476,14 @@ fn ws_limits(c: &mut Ctx) {
     c.check(over_c == Err(Error::Size) && over_s == Err(Error::Size), || format!("ws limits: one byte over what an empty queue takes: client {:?}, server {:?}", over_c, over_s));
     // the largest that fits: through, whole, both ways (the pump's echo of the client's 4 MB cannot
     // fit the server's link: Size, dropped; the server's event is what counts)
-    let (a, b) = (cls[0].send(&alloc::vec![3u8; cmax]), server.send(id, &alloc::vec![4u8; smax]));
+    // (the server's needs all of LINK_UNSENT: a keep-alive still waiting there is Backlog, sent again)
+    let a = cls[0].send(&alloc::vec![3u8; cmax]);
+    let mut b = server.send(id, &alloc::vec![4u8; smax]);
+    let end = plat::time_us() + 5_000_000;
+    while b == Err(Error::Backlog) && plat::time_us() < end {
+        pump(&mut server, &mut cls, &mut seen, 5, |_| false);
+        b = server.send(id, &alloc::vec![4u8; smax]);
+    }
     let mut up = false;
     let end = plat::time_us() + 20_000_000;
     while plat::time_us() < end && !(up && seen[0].msgs.iter().any(|m| m.1.len() == smax)) && seen[0].end.is_none() {
