@@ -40,9 +40,9 @@
 // RELIABLE packets take numbers and acks from the same sequence as DATA; their Delivered and
 // Lost come as events like those of keep-alives, and tell the reliable sender which chunks the
 // peer has.  FRAGMENT packets too, but the pieces of one message are one send: the message gets one
-// event under the number of its first piece, Delivered once every piece is, Lost with the first
-// piece lost (and nothing after it), none for the other pieces' numbers.  Delivered says the peer
-// has every piece; its reassembly may still have dropped the message for its limits (frag.rs,
+// event under the number of its first piece, Delivered once every piece is, Lost as soon as any
+// piece is lost (and nothing after it), none for the other pieces' numbers.  Delivered says every
+// piece was acknowledged; the peer's reassembly may still have dropped the message for its limits (frag.rs,
 // Stats::fragments_dropped on that side).  A connection that ends (Disconnected) ends what is still
 // open without an event of its own, a single packet as a message in pieces.
 // Congestion control (UDP, with_congestion): every packet with a payload counts in flight (cc.rs)
@@ -100,7 +100,7 @@ pub struct Stats {
     pub received: u64,
     /// sent packets an ack named (a message in pieces: once, when every piece is)
     pub delivered: u64,
-    /// sent packets the acks passed by (a message in pieces: once, with its first piece lost)
+    /// sent packets the acks passed by (a message in pieces: once, as soon as any piece is lost)
     pub lost: u64,
     /// packets that came a second time
     pub duplicates: u64,
@@ -731,6 +731,9 @@ impl Conn {
                     }
                 }
                 self.latest = seq;
+                // (pieces under way whose first number the window passed go now, before a new message
+                // with the same first number can meet them after the numbers wrapped)
+                self.frag_rx.expire(self.latest, now);
             } else {
                 let age = self.latest.wrapping_sub(seq) as usize;
                 if age >= WINDOW {

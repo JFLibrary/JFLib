@@ -62,8 +62,9 @@ while let Some(event) = server.poll() {
 ## Reliable messages
 
 `send` puts a message into one packet, or into pieces when it is larger (below): it may arrive late
-or not at all, never twice, and the `Delivered` and `Lost` of its sequence number tell the netcode
-which. For what must arrive (the
+or not at all, never twice. The `Delivered` and `Lost` of its sequence number are the sender's
+decision from the acks (the packets were acknowledged, or the acks passed them by), not a receipt of
+what the other app took; a connection that ends first ends a send without either. For what must arrive (the
 map, the full state when a player joins, chat, events), `send_reliable(message)` on the client
 and `send_reliable(id, message)` on the server take messages of any size up to `max_message`
 (1 MiB). The other side gets each one exactly once, whole and in the order it was sent, as
@@ -91,10 +92,13 @@ WebSocket the same messages go in the same chunks and are never sent twice.
 A message over one payload (1200 bytes over UDP) goes in pieces when it is at most `max_unreliable`
 (64 KiB by default, in `ServerConfig` and `ClientConfig`; at most 255 pieces). Nothing changes for
 the caller: `send` returns one sequence number, the first piece's, and `Delivered` or `Lost` name it
-once for the whole message. `Delivered` comes when every piece arrived, `Lost` with the first piece
-that was lost. The other side gets the message as one `Message` under that number, whole or not at
-all: a lost piece drops the message, so a message of n pieces arrives with the n-th power of the
-chance of one packet.
+once for the whole message. `Delivered` comes when every piece was acknowledged (the receiver may
+still drop the message for its limits, below), `Lost` as soon as any piece was lost, both under the
+first piece's number; a connection that ends first ends it without either. The other side gets the
+message as one `Message` under that number, whole or not at all: a lost piece drops the message, so
+with independent losses a message of n pieces arrives with the n-th power of the chance of one
+packet. At most 255 pieces: with small payloads that limits before `max_unreliable` does, and
+`max_unreliable()` tells the actual limit.
 
 ```rust
 let seq = client.send(&big_state)?;          // 20 KB: 17 pieces over UDP
@@ -104,9 +108,10 @@ client.max_unreliable();                     // what send takes: 65536
 The pieces are a packet kind of their own (FRAGMENT) with the sequence numbers, acks and seal of
 the others; a message of one payload still goes as one DATA packet, byte for byte as before. The
 receiver holds at most 16 messages under way per connection and 4 × `max_unreliable` bytes of
-pieces, drops a message whose last piece did not come within a second, and drops a message over
-its own `max_unreliable` whole (both sides must agree; `Stats::fragments_dropped` counts them). A
-peer whose pieces break the format is disconnected. For game state that changes every tick, a
+pieces, drops a message that is not whole within a second, and drops a message in pieces over its
+own `max_unreliable` whole (both sides must agree; a message of one payload goes as DATA and is not
+checked against it; `Stats::fragments_dropped` counts them, once while the receiver remembers the
+message: the last 64, for up to a second). A peer whose pieces break the format is disconnected. For game state that changes every tick, a
 snapshot that fits one packet is still the better choice: one lost packet then costs one
 snapshot, not a whole message of many.
 

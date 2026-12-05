@@ -371,15 +371,17 @@ impl Server {
     }
 
     /// send a message to a client -> its sequence number (over a payload in pieces up to
-    /// max_unreliable(id), the first piece's number; Backlog: a WebSocket client has bytes waiting
-    /// and the message does not fit beside them in LINK_UNSENT, nothing was sent; Size: it would not
-    /// fit even an empty link)
+    /// max_unreliable(id), the first piece's number).  Size: empty, or over max_unreliable(id)
+    /// (ServerConfig::max_unreliable, 255 pieces, for a WebSocket client what an empty link takes):
+    /// it can never go.  Backlog: a WebSocket client has bytes waiting and the message does not fit
+    /// beside them in LINK_UNSENT, nothing was sent; it fits an empty link, send it again later
     pub fn send(&mut self, id: u32, payload: &[u8]) -> Result<u16, Error> {
         if let Some(Route::Stream(s)) = self.core.route(id) {
-            let wire = crate::frag::wire_len(payload.len(), self.core.max_payload(id).unwrap_or(0));
-            if wire > LINK_UNSENT {
+            // (Size before Backlog: a message that can never go is not one to send again later)
+            if payload.is_empty() || payload.len() > self.max_unreliable(id).unwrap_or(0) {
                 return Err(Error::Size);
             }
+            let wire = crate::frag::wire_len(payload.len(), self.core.max_payload(id).unwrap_or(0));
             // what the core holds for the link goes first (an ACCEPT that wait() made, say), so the
             // check below sees it
             self.flush();

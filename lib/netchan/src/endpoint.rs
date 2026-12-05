@@ -70,9 +70,11 @@ pub struct ServerConfig {
     pub max_payload: usize,
     /// the largest payload of a message over a WebSocket, both ways
     pub max_stream_payload: usize,
-    /// the largest unreliable message, both ways: send cuts one over a payload into pieces
-    /// (FRAGMENT, at most frag::MAX_PIECES), and a client's larger one is dropped whole (0 or at
-    /// most a payload: no pieces).  Both sides must agree, there is no negotiation
+    /// the largest unreliable message in pieces, both ways: send cuts one over a payload into at
+    /// most frag::MAX_PIECES pieces (FRAGMENT; max_unreliable(id) is the actual limit), and a
+    /// client's larger one in pieces is dropped whole.  A message of one payload goes as DATA
+    /// whatever this says, and is not checked against it (0 or at most a payload: no pieces).  Both
+    /// sides must agree, there is no negotiation
     pub max_unreliable: usize,
     /// nothing received for this long ends a connection
     pub timeout_ms: u32,
@@ -726,10 +728,11 @@ impl ServerCore {
     }
 
     /// send a message to a client -> its sequence number.  Over the payload of its transport (or
-    /// the client's smaller max_payload) in pieces up to max_unreliable: the number is the first
-    /// piece's, Delivered / Lost name it once for the whole message, the client gets it whole or
-    /// not at all; a connection that ends first ends it without either (Disconnected).  Size: empty
-    /// or over that; NotConnected: no such client
+    /// the client's smaller max_payload) in pieces up to max_unreliable(id) (max_unreliable, at
+    /// most 255 pieces): the number is the first piece's, Delivered (every piece acknowledged) or
+    /// Lost (any piece lost) name it once for the whole message, the client gets it whole or not at
+    /// all; a connection that ends first ends it without either (Disconnected).  Size: empty or over
+    /// that; NotConnected: no such client
     pub fn send(&mut self, id: u32, payload: &[u8], now: u64) -> Result<u16, Error> {
         let max_unreliable = self.cfg.max_unreliable;
         let limits = self.cfg.congestion_limits_send;
@@ -881,9 +884,11 @@ pub struct ClientConfig {
     /// the largest payload this side takes from the server (UDP at most MAX_UDP_PAYLOAD); the
     /// handshake tells the server, which sends no more
     pub max_payload: usize,
-    /// the largest unreliable message, both ways: send cuts one over a payload into pieces
-    /// (FRAGMENT), and the server's larger one is dropped whole (0 or at most a payload: no
-    /// pieces).  Both sides must agree, there is no negotiation
+    /// the largest unreliable message in pieces, both ways: send cuts one over a payload into at
+    /// most frag::MAX_PIECES pieces (FRAGMENT; max_unreliable() is the actual limit), and the
+    /// server's larger one in pieces is dropped whole.  A message of one payload goes as DATA
+    /// whatever this says, and is not checked against it (0 or at most a payload: no pieces).  Both
+    /// sides must agree, there is no negotiation
     pub max_unreliable: usize,
     /// nothing received for this long ends the connection
     pub timeout_ms: u32,
@@ -1195,7 +1200,8 @@ impl ClientCore {
     }
 
     /// send a message -> its sequence number.  Over the server's payload in pieces up to
-    /// max_unreliable: the number is the first piece's, Delivered / Lost name it once for the whole
+    /// max_unreliable() (max_unreliable, at most 255 pieces): the number is the first piece's,
+    /// Delivered (every piece acknowledged) or Lost (any piece lost) name it once for the whole
     /// message, the server gets it whole or not at all; a connection that ends first ends it without
     /// either (Disconnected).  Size: empty or over that; NotConnected before Connected and after the
     /// end

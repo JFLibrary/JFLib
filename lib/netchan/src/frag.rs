@@ -75,7 +75,8 @@ pub fn largest(room: usize, max: usize) -> usize {
 /// the largest message whose bytes on a stream (wire_len) fit `budget`, with payloads of `room` (0:
 /// none fits)
 pub fn largest_within(budget: usize, room: usize) -> usize {
-    let (mut lo, mut hi) = (0usize, budget);
+    // (only up to what MAX_PIECES carry: above it wire_len counts one DATA packet, not monotonic)
+    let (mut lo, mut hi) = (0usize, budget.min(largest(room, usize::MAX)));
     while lo < hi {
         let mid = lo + (hi - lo).div_ceil(2);
         if wire_len(mid, room) <= budget {
@@ -176,7 +177,11 @@ impl Reassembly {
         let data = &payload[FRAG_HEAD..];
         let first = seq.wrapping_sub(index as u16);
         self.expire(latest, now);
-        if self.gone.iter().any(|&(f, _, _)| f == first) {
+        if let Some(&(_, last, _)) = self.gone.iter().find(|g| g.0 == first) {
+            // (the count must still agree with the message's other pieces)
+            if last != first.wrapping_add(count as u16 - 1) {
+                return Err(());
+            }
             return Ok(None);
         }
         // its first piece behind the window: it can never be whole (expire took any part of it)
@@ -184,8 +189,10 @@ impl Reassembly {
             self.forget(first, count, now);
             return Ok(None);
         }
-        // a piece before the last: the message has at least count - 1 pieces of its size
-        let least = if index + 1 < count { (count as usize - 1) * data.len() + 1 } else { data.len() };
+        // a piece before the last: the message has at least count - 1 pieces of its size (in u64: no
+        // overflow on 32 bits)
+        let least = if index + 1 < count { (count as u64 - 1) * data.len() as u64 + 1 } else { data.len() as u64 };
+        let max = self.max_message as u64;
         let at = self.partial.iter().position(|p| p.first == first);
         match at {
             Some(i) => {
@@ -197,12 +204,12 @@ impl Reassembly {
                     // (the window drops copies before they get here)
                     return Ok(None);
                 }
-                if p.size + data.len() > self.max_message || least > self.max_message {
+                if p.size + data.len() > self.max_message || least > max {
                     self.remove(i, now);
                     return Ok(None);
                 }
             }
-            None if least > self.max_message => {
+            None if least > max => {
                 self.forget(first, count, now);
                 return Ok(None);
             }
