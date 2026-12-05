@@ -733,7 +733,13 @@ Pegel am eigenen Ohr, einer an einem Ort der Welt, die Reichweite.
   dass die stumme Stimme nicht endet: Dann beginnt nichts, und nichts klingt später auf einmal.
 - **Browser**: Vor der ersten Geste gibt es keinen Ton-Kontext; `web/audio.js` legt ihn beim ersten Klang an und weckt ihn bei
   jeder Geste. Geprüft: `tests/sound_web.mjs`.
-- **macOS**: `plat::audio` hat dort keine Ausgabe, Spiel 1 ist auf dem Mac stumm (die Seite „Ton“ sagt es).
+- **macOS** (seit Welle 4): `plat::audio` spielt dort über Core Audios Ausgabe-Einheit (AUHAL auf dem Standardgerät,
+  [GUIDE.md, Abschnitt 33](GUIDE.md#33-sound-streams-short-sounds-the-systems-sounds)), Spiel 1 klingt auf dem Mac wie
+  anderswo. Geprüft ohne einen hörbaren Ton: `audiotest --test silent` (nur Nullen, jede Lautstärke 0) auf dem Mac mini gegen
+  seinen eingebauten Lautsprecher (24 von 24: das Gerät holt 47 045 Bilder/s bei 48 kHz in Puffern von 1920, 43 ms Latenz, das
+  Ende, Pause, Stopp, ein Gerätewechsel, der Mischer schließt nach 2 s Stille und öffnet wieder) und im iOS-Simulator (23 von 23,
+  RemoteIO mit der Audio-Sitzung); die Gruppe `sound` (über `MixTest`, ohne Gerät) auf dem Mac 389 von 389. Gehört hat den Klang
+  auf dem Mac niemand.
 - **Ein Lauf mit `--script` oder `--mute` spielt nie** etwas über die Lautsprecher.
 
 ### Einstellungen
@@ -747,15 +753,21 @@ Pegel am eigenen Ohr, einer an einem Ort der Welt, die Reichweite.
   lassen sich darum nicht belegen; Esc gehört ohnehin dem Lock). Doppelt Belegtes steht oben mit beiden
   Namen und trägt „!“; nichts wird von selbst weggenommen. Ein Knopf setzt alles auf den Standard. Gamepads: nicht in dieser
   Welle; was sie belegen, bleibt.
-- **Grafik**: Schatten (automatisch nach der Stufe des Geräts, aus, niedrig: 2 × 1024, hoch: 4 × 2048), Auflösung der 3D-Ansicht
-  (100, 75, 67, 50 %; die Szene in ein kleineres Bild und bilinear über das Fenster, [`upscale.rs`](../apps/game1/src/upscale.rs);
-  HUD und Menüs bleiben scharf), Bildrate begrenzen (240, 144, 120, 60, 30; `Pace`: die Ansicht wird nur neu gezeichnet, wenn
-  ihr Bild fällig ist, auch wenn die Maus das Fenster öfter weckt), FXAA; darunter, wie viele Bilder gerade gezeichnet werden.
-  `lib/` blieb unverändert: Ein Begrenzer in `lib/game` und eine Auflösung in `render3d` gibt es nicht, beides steht in Spiel 1.
+- **Grafik**: Schatten (automatisch nach der Grafikkarte, aus, niedrig: 2 × 1024, hoch: 4 × 2048), Auflösung der 3D-Ansicht
+  (automatisch nach der Grafikkarte, 100, 75, 67, 50 %; die Szene in ein kleineres Bild und bilinear über das Fenster,
+  [`upscale.rs`](../apps/game1/src/upscale.rs); HUD und Menüs bleiben scharf), Bildrate begrenzen (240, 144, 120, 60, 30;
+  `Pace`: die Ansicht wird nur neu gezeichnet, wenn ihr Bild fällig ist, auch wenn die Maus das Fenster öfter weckt), FXAA;
+  darunter, wie viele Bilder gerade gezeichnet werden. **„Automatisch“** (seit Welle 4 die Vorgabe für beides) fragt
+  `render3d::Quality` nach der Klasse der GPU ([RENDER3D.md](RENDER3D.md#qualität-nach-der-gpu-g7h)): diskrete GPUs 4 × 2048 bei
+  100 %, die übrigen integrierten (Iris Xe, Apple M2) 2 × 1024 bei 100 %, Intels HD und UHD Graphics 2 × 1024 bei 75 %, im
+  Browser (Stufe Basis) nie mehr als 2 × 1024. `Gfx::resolve` macht daraus, was die Szene bekommt; was der Spieler wählt,
+  bleibt. Ein Begrenzer in `lib/game` und das Strecken eines kleineren Bildes in `render3d` gibt es weiter nicht, beides steht
+  in Spiel 1; die Vorgabe der Auflösung kommt aus `render3d`.
 - **Ton**: gesamt, Effekte, Menü, je 0–100 %; die Verstärkung ist das Quadrat, 0 ist stumm (es beginnt keine Stimme). Beim
   Loslassen eines Reglers klingt eine Probe.
 - **Gespeichert** in `config://settings.ini`: Belegung und Maus mit `Input::store` (lib/game), der Rest im Abschnitt `game1`
-  (`name`, `server`, `fov`, `shadows`, `fxaa`, `scale`, `fps`, `volume`, `volume_effects`, `volume_menu`), geschrieben mit jeder
+  (`name`, `server`, `fov`, `shadows`, `fxaa`, `scale` — `0` ist „automatisch“, seit Welle 4 die Vorgabe; eine ältere Datei mit
+  `scale=100` behält 100 %, eine ältere Version liest `0` als 100 % —, `fps`, `volume`, `volume_effects`, `volume_menu`), geschrieben mit jeder
   neuen Taste, beim Verlassen des Menüs und beim Schließen des Fensters. Ein Lauf mit `--script` nimmt `mem://` und liest und
   schreibt die Einstellungen der Person nie.
 
@@ -841,7 +853,7 @@ Fenster und stumm: Der Pegel wird in der Seite gemessen) und `node apps/game1/te
 | `lagcomp` | ein Client schießt auf einen anderen, der mit 9 m/s hin und her läuft, und zielt dorthin, wo er ihn sieht: Umlauf 50, 100, 150, 200, 250 ms, mit und ohne Lag-Ausgleich |
 | `sound` | ohne Gerät, über `plat::audio::MixTest` (den Mischer der Lautsprecher): jeder Klang in seiner Länge, nicht still, lautester Wert 1, beginnt und endet bei 0 ohne Knack, kein Versatz, feste Prüfsumme aller Proben; je zwei klingen verschieden (40 Scheiben von 10 ms in 20 Bändern, Abstand mindestens 0,45; das engste Paar 0,53); 16 Figuren um den Hörer, auch alle innerhalb von 6 m: unter 0,95, höchstens 24 + 8 Stimmen, ohne die Grenze wäre es mehr als 1; von links lauter links, rechts das Spiegelbild, fern leiser; acht Kugeln ein Einschlag; stumm (gesamt, Effekte, Menü, ohne Ausgabe) sind Nullen und keine Stimme; ein Mischer, der ablehnt, und einer, der steht; ein Client, dessen Server ihm ständig widerspricht, während er schießt (315 Schüsse, 105 Korrekturen): jeder Schuss einmal; Schritte nach Tempo; die vier Waffen im Üben: je ein Wechsel, ein Schuss der richtigen Waffe, Einschläge, beim Werfer eine Explosion, und unter Bots hat jedes Mündungsfeuer und jede Explosion des Bildes genau ihren Klang am selben Ort |
 | `menu` | die Liste der Tasten ist die der `ActionMap`, jede Aktion hat einen deutschen Namen, eine neue erscheint von selbst; neu belegen, verschieben, ablehnen, leeren, doppelt belegt, zurücksetzen; die Einstellungen durch ihre Datei und zurück (auch Karte, Spielart und Schwierigkeit, jede Schwierigkeit unter ihrem Wort), Unsinn gibt die Vorgaben; die Begrenzung der Bildrate (30 bis 240 auf 0,1 genau, kein Nachholen); jedes Zeichen der Texte des Spiels ist in den Schriften der App |
-| `render` | ohne GPU: jede Ecke jeder der vier Waffen durch ihre Linse auf neun Formaten von 9:21 bis 32:9, in Ruhe, mit Rückstoß, gesenkt und wippend – ganz rechts unter dem Fadenkreuz, ein Quadrat von 0,15 Bildschirmhöhen um es frei, in Ruhe links von der Munitionsanzeige; der Rückstoß hebt die Mündung; eine weggesteckte Waffe liegt auf jedem Format unter dem Fenster; die eigene Leuchtspur beginnt auf dem Bild an der Mündung (Sichtfeld 70–120°). Mit GPU das Bild offscreen aus fester Kamera: dasselbe Bild zweimal gleich, Himmel oben, der Hof unten bunt, sechs Figuren ändern die Mitte, jede Waffe nur im Viertel unten rechts und nicht um das Fadenkreuz (16:9, 4:3, 21:9, schmal), Partikel, ein Geschoss, seine Spur und eine Explosion zeigen sich, die vier Waffen sehen in der Hand verschieden aus (kein Bezugsbild); jede Wahl der Seite Grafik ändert das Bild wie erwartet und zurück auf dieselben Pixel; in schmalen Fenstern die Munitionsanzeige über der Waffe; eine Figur des roten Teams ist röter als eine des blauen (die Jacke wechselt an denselben Instanzen); eine andere Karte ändert das Bild, die erste wieder gibt ihre Pixel |
+| `render` | ohne GPU: **„Automatisch“** (Welle 4): jede Klasse auf beiden Stufen (High auf Voll 4 × 2048 bei 100 %, auf Basis 2 × 1024; Medium 2 × 1024 bei 100 %; Low und Software 2 × 1024 bei 75 %), was der Spieler wählt, bleibt (auch nur eines von beiden), die GPUs der Messungen mit ihren Namen (RTX und T500 das volle Bild, HD 610 und UHD 615 2 × 1024 bei 75 %), `scale=0` durch die Datei, eine ältere mit 100 behält 100; jede Ecke jeder der vier Waffen durch ihre Linse auf neun Formaten von 9:21 bis 32:9, in Ruhe, mit Rückstoß, gesenkt und wippend – ganz rechts unter dem Fadenkreuz, ein Quadrat von 0,15 Bildschirmhöhen um es frei, in Ruhe links von der Munitionsanzeige; der Rückstoß hebt die Mündung; eine weggesteckte Waffe liegt auf jedem Format unter dem Fenster; die eigene Leuchtspur beginnt auf dem Bild an der Mündung (Sichtfeld 70–120°). Mit GPU das Bild offscreen aus fester Kamera: dasselbe Bild zweimal gleich, Himmel oben, der Hof unten bunt, sechs Figuren ändern die Mitte, jede Waffe nur im Viertel unten rechts und nicht um das Fadenkreuz (16:9, 4:3, 21:9, schmal), Partikel, ein Geschoss, seine Spur und eine Explosion zeigen sich, die vier Waffen sehen in der Hand verschieden aus (kein Bezugsbild); jede Wahl der Seite Grafik ändert das Bild wie erwartet und zurück auf dieselben Pixel, „Automatisch“ gibt dieselben Pixel wie dieselbe Wahl von Hand (die Klasse der GPU des Tests); in schmalen Fenstern die Munitionsanzeige über der Waffe; eine Figur des roten Teams ist röter als eine des blauen (die Jacke wechselt an denselben Instanzen); eine andere Karte ändert das Bild, die erste wieder gibt ihre Pixel |
 
 Ergebnisse des Blockierens (Welle 3, 2026-12-04; Windows, dieselben Zahlen unter Linux in WSL und in Node): **Vorhersage** an einer
 stehenden Figur, 12 s auf klarer Leitung, 466 Ticks in Berührung: 1432 erste Vorhersagen verglichen, 0 verschieden, 0
@@ -1178,6 +1190,54 @@ Gassen 5,4 von 9,9), FXAA nur 0,3 ms. Die CPU ist nirgends der Engpass (ein Bild
   Überdeckung, gemessen mit `--bench-maps`.
 - **FXAA** kostet auf der HD 610 in 1080p 2,9 ms, auf der Iris Xe und der T500 0,3: auf der schwächsten Stufe aus.
 
+### Schwache GPUs (Welle 4)
+
+2026-12-05. Vom Nutzer angenommen (der Vorschlag oben): **„Schatten automatisch“ nach der Art der GPU** (integrierte bekommen
+2 × 1024 statt 4 × 2048) **und 75 % als Vorgabe auf den schwächsten**, in `render3d`, damit spätere Spiele es auch haben:
+`render3d::Quality` ([RENDER3D.md](RENDER3D.md#qualität-nach-der-gpu-g7h)) sortiert eine GPU nach Art, Hersteller und Namen in
+eine Klasse; Spiel 1 nimmt deren Schatten und Auflösung für „Automatisch“ (seit dieser Welle auch die Vorgabe der Auflösung,
+[Einstellungen](#einstellungen)). Gemessen wie in Welle 3: Release-Builds von `eb0ebda4` (Windows und Linux hier gebaut, die
+Linux-Fassung in WSL und auf die Rechner kopiert; der M2 selbst gebaut, `ee593906`, dasselbe Bild), `game1 --bench` (zwei Läufe)
+und `--bench-maps` offscreen in 1920 × 1080; dazu ein echtes Fenster je Fall wie in Welle 3 (`game1 --agent --stats --mute
+--size 1920x1080` im unsichtbaren Compositor, das Üben, 50 s; die Zeile von `--stats` nennt seit dieser Welle die Klasse und
+das Bild, das die Ansicht wirklich bekam).
+
+| Rechner | GPU | Klasse | „Automatisch“ | bis Welle 3 |
+| --- | --- | --- | --- | --- |
+| Windows (Ryzen 5 3600) | RTX 2070 SUPER | `High` | 4 × 2048, 100 % | dasselbe |
+| ThinkPad | NVIDIA T500 | `High` | 4 × 2048, 100 % | dasselbe |
+| ThinkPad | Iris Xe („Intel(R) Iris(R) Xe Graphics (TGL GT2)“) | `Medium` | 2 × 1024, 100 % | 4 × 2048, 100 % |
+| Mac mini | Apple M2 | `Medium` | 2 × 1024, 100 % | 4 × 2048, 100 % |
+| Fedora | HD 610 („Intel(R) HD Graphics 610 (KBL GT1)“) | `Low` | 2 × 1024, 75 % | 4 × 2048, 100 % |
+| Surface Go 3 | UHD 615 | `Low` (nach dem Namen, den Intels Treiber unter Windows nennt) | 2 × 1024, 75 % | 4 × 2048, 100 % |
+| WSL | llvmpipe | `Software` | 2 × 1024, 75 % | 4 × 2048, 100 % |
+
+**Vorher und nachher** (vorher: die Vorgaben bis Welle 3, also 4 × 2048 bei 100 %, auf jedem Gerät der Stufe Voll; „GPU“ p50
+der Zeitstempel der Szene, „Bild“ p50 eines Bildes für sich, gewartet; der M2 hat keine Zeitstempel):
+
+| | HD 610 | Iris Xe | T500 | M2 | RTX 2070 SUPER |
+| --- | --- | --- | --- | --- | --- |
+| Werft, GPU vorher → nachher | 18,59–18,72 → **9,16–9,17 ms** | 8,69–8,88 (Welle 3: 6,76–6,84) → **4,34–4,59** | 2,30 → 2,29–2,30 (gleich) | – | 0,62 → 0,62 (gleich) |
+| Werft, Bild vorher → nachher | 20,4–20,6 → **11,70–11,75 ms** | 9,5 → 5,1–5,3 | 2,58 → 2,62 | 2,88 → 2,46–2,47 | 0,89 → (gleich) |
+| Gassen, GPU vorher → nachher | 27,84 → **13,57 ms** | 12,22 → 5,04 | 3,32 (gleich) | Bild 3,08 → 2,63 | 0,83 (gleich) |
+| Steinbruch, GPU vorher → nachher | 22,55 → **10,62 ms** | 10,75 → 3,90 | 2,88 (gleich) | Bild 3,18 → 2,62 | 0,76 (gleich) |
+| Fenster 1080p, Werft | 47,7–50,0 → **59,9–60,0 Bilder/s** (Abstand p50 16,6–16,7, p99 19,9–22,9 ms) | 60,0 → 59,9–60,0 in den ersten 30 s, dann 54,8 und 49,9 (Last anderer Prozesse, unten) | – | – | – |
+| Fenster 1080p, Gassen | 36,2–43,7 → **58,8–59,8 Bilder/s** (p50 16,6–16,8, p99 24,0–29,3 ms) | – | – | – | – |
+
+- **Die HD 610 erreicht jetzt in 1080p rund 60 Bilder/s mit den Vorgaben**, auf der Werft und auf Gassen, der teuersten Karte;
+  offscreen braucht der Steinbruch 10,6 ms GPU, auch er bleibt unter 16,7. Die Zahlen „vorher“ sind dieselben wie in Welle 3
+  (18,54–18,62 ms), die Zahlen „nachher“ dieselben wie dort mit „Schatten niedrig, 75 %“ von Hand (9,2 ms, im Fenster
+  59,8–60,1 und 58,1–59,4): Die automatische Wahl ist genau diese.
+- **Die UHD 615 ist nicht gemessen**: Das Surface Go 3 antwortete am 2026-12-05 auf Ping, aber nicht auf SSH (Port 22, Zeitüberschreitung),
+  und Fenster dort hätten auf dem Bildschirm des Nutzers gelegen. Sie bekommt dieselbe Wahl wie die HD 610 (dieselbe Generation
+  9.5, doppelt so viele Ausführungseinheiten, aber 5 W); ob sie damit 60 erreicht, sagt erst eine Messung.
+- **Die Iris Xe** bleibt bei 60 und braucht jetzt die Hälfte der GPU-Zeit (die Schatten waren mehr als die Hälfte). Auf dem ThinkPad
+  liefen während dieser Messungen andere Prozesse mit voller Last (Last 7 bis 9 auf 8 Threads): Der erste Lauf maß 24,9 ms für das
+  volle Bild, der zweite 8,7 ms, Welle 3 6,8 ms; im Fenster fiel die Bildrate in den letzten 20 s auf 50 bis 55. Die Werte der Iris Xe
+  sind darum nur ein Hinweis, die von Welle 3 für das volle Bild die verlässlicheren.
+- **Der M2** zeichnet mit 2 × 1024 auf allen Karten 0,4 bis 0,6 ms schneller (er hatte es nicht nötig, [Frage](#fragen-an-den-nutzer));
+  der Mac war dabei von einem anderen Bau belegt (Last 4 bis 10). **T500 und RTX 2070 SUPER** bleiben beim vollen Bild.
+
 ### Der Browser im echten Fenster gegen den Server (Welle 3)
 
 2026-12-04 auf dem Windows-Rechner (Ryzen 5 3600, RTX 2070 SUPER, Bildschirme mit 165 Hz), Release-Builds von `6f2e239b`:
@@ -1349,8 +1409,9 @@ Lautstärke sind da: Welle 1); dazu aus Teil 1:
 
 - die Messungen auf der Iris Xe, der HD 610 und dem Mac: **gemessen in Welle 3** (2026-12-04, [Messwerte](#auf-anderen-rechnern-welle-3)):
   die Iris Xe hält 60 Bilder/s in 1080p (offscreen 142–144, im Fenster 60), die HD 610 schafft mit den Vorgaben 36–50, mit
-  „Schatten niedrig“ und 75 % rund 60; offen sind die Vorschläge dort (Schatten nach der Art der GPU, 75 % auf schwachen GPUs)
-  und die UHD 615;
+  „Schatten niedrig“ und 75 % rund 60; die Vorschläge dort (Schatten nach der Art der GPU, 75 % auf schwachen GPUs) sind seit
+  Welle 4 **gebaut** (`render3d::Quality`, [Schwache GPUs](#schwache-gpus-welle-4)): die HD 610 hält mit den Vorgaben rund 60;
+  offen ist die UHD 615 (nicht erreichbar);
 - Figuren, die einander blockieren: **gebaut** (Welle 3, 2026-12-04, [Bewegung](#figuren-blockieren-einander)); das
   Glätten der Korrekturen kam mit G7e Teil 2;
 - Bots, die Rampen und Treppen gezielt nehmen, und eine Schwierigkeit: **gebaut** (Welle 3, 2026-12-04, [Bots](#bots));
@@ -1371,7 +1432,8 @@ Lautstärke sind da: Welle 1); dazu aus Teil 1:
   [Klang](#klang), [Einstellungen](#einstellungen)).
 
 **Aus Welle 1b offen**: die Pegel und der Charakter der Klänge nach dem Ohr des Nutzers; Varianten je Schuss (heute klingt jeder
-Schuss einer Waffe gleich); Klang auf dem Mac (`plat::audio`); Gamepads in den Menüs; Vollbild als Einstellung.
+Schuss einer Waffe gleich); Gamepads in den Menüs; Vollbild als Einstellung. Klang auf dem Mac: **gebaut** in Welle 4
+(`plat::audio` über Core Audio, [Klang](#klang)).
 
 **Nach dem ersten Anspielen (der Nutzer, 2026-12-03), gebaut mit Welle 1a** (`rules::BOT_ON_PLAYER_TENTHS`; Bots untereinander machen
 den ganzen Schaden, wie vorgeschlagen; offen ist nur das Ja des Nutzers dazu):
@@ -1431,9 +1493,13 @@ die Wahl der Karte und der Spielart kann als zuverlässiges Ereignis des Clients
   in 60 ms geglättet). Die Vorhersage könnte die anderen um ihre Geschwindigkeit bis zum vorhergesagten Tick weiterrechnen:
   der Fehler würde kleiner, die Zahl der Korrekturen nicht (jede Abweichung im Bit ist eine). Erst nach dem Spielen von
   Hand entscheiden?
-- **Schwache GPUs** (Welle 3, [Vorschläge](#auf-anderen-rechnern-welle-3)): „Schatten automatisch“ auf integrierten GPUs
-  „niedrig“ statt „hoch“, und 75 % als Vorgabe auf den schwächsten? In Spiel 1 oder in `render3d` (`Shadows::for_level`,
-  eine Änderung in `lib/`)?
+- **Schwache GPUs** (Welle 3): angenommen und in Welle 4 gebaut, in `render3d` ([Schwache GPUs](#schwache-gpus-welle-4)). Dazu
+  offen: **Der Apple M2** zählt als integriert (Metal meldet geteilten Speicher) und bekommt damit 2 × 1024, obwohl er das volle
+  Bild in 1080p in 2,9 ms zeichnet: so lassen, oder Apple Silicon wie eine diskrete GPU (eine Zeile in `GpuClass::of`)?
+  **Software** (llvmpipe, der Ersatzadapter des Browsers) bekommt wie die schwächsten 2 × 1024 bei 75 %; ohne Schatten und
+  50 % wäre dort mehr zu holen, spielbar ist es so oder so kaum. **FXAA** (2,9 ms auf der HD 610) bleibt überall an; auf `Low`
+  aus? **Ältere `settings.ini`** mit `scale=100` (jede, die schon einmal geschrieben wurde) behalten 100 %: einmal auf
+  „Automatisch“ stellen, oder eine Version in der Datei, die 100 einmal als „automatisch“ liest?
 - **`setPointerCapture` in `web/loader.js`** (Welle 3, [Was nicht getestet ist](#was-nicht-getestet-ist)): die Seite so ändern,
   dass ein angefragter, noch nicht gewährter Lock den Druck nicht verschluckt (eine Änderung in `web/`)?
 - **Die Schwierigkeit** (Welle 3): Leicht und Schwer sind Startwerte ([Tabelle](#schwierigkeit)). Passen sie nach dem
