@@ -663,6 +663,7 @@ version = "0.2.2"
 dependencies = [
  "jflib-agent-core",
  "jflib-agent-io",
+ "jflib-anim",
  "jflib-archive",
  "jflib-base",
  "jflib-cas",
@@ -751,6 +752,14 @@ dependencies = [
  "jflib-agent-core",
  "jflib-plat",
  "jflib-rt",
+]
+
+[[package]]
+name = "jflib-anim"
+version = "0.2.2"
+dependencies = [
+ "jflib-gltf",
+ "jflib-physics",
 ]
 
 [[package]]
