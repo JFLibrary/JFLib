@@ -21,9 +21,11 @@
 //   --hostile [--only NAME]        crafted JPEG XL / JPEG XR inputs that must be refused quickly
 //                                  (hostile.rs; tests/hostile.uis); exit code 1 on a failure
 //   --fuzz [--only NAME]           (U25b) the image decoders fuzzed with a fixed seed (img_fuzz.rs;
-//                                  tests/fuzz.uis); exit code 1 on a failure
+//                                  tests/fuzz.uis); exit code 1 on a failure, also when no target
+//                                  starts with NAME
 //   --fuzz-file NAME FILE [--maxpx N]  one file through codec NAME as --fuzz runs it, with its
-//                                  time (N: another pixel budget, 0 the library's default)
+//                                  time (N: another pixel budget, 0 the library's default); wins
+//                                  over --fuzz
 //   --archive [--only NAME]        lib/archive's ZIP reader / writer and archive::opc against
 //                                  crafted archives and packages (archive_checks.rs;
 //                                  tests/archive.uis), and the three readers fuzzed with a fixed
@@ -218,12 +220,13 @@ fn codectest() -> i32 {
     if ct.args.flag("--hostile") {
         return hostile::run(ct.args.value("--only"));
     }
-    if ct.args.flag("--fuzz") {
-        return img_fuzz::run(ct.args.value("--only"));
-    }
+    // --fuzz-file first: its operands may be anything, "--fuzz" too, and it wins over --fuzz
     if let Some(name) = ct.args.value("--fuzz-file").map(alloc::string::String::from) {
         let path = plat::args().into_iter().skip_while(|a| a.as_str() != "--fuzz-file").nth(2).unwrap_or_default();
         return img_fuzz::file(&name, &path, ct.args.value("--maxpx").and_then(|v| v.parse().ok()));
+    }
+    if ct.args.flag("--fuzz") {
+        return img_fuzz::run(ct.args.value("--only"));
     }
     if let Some(path) = ct.args.value("--sheet-dump").map(alloc::string::String::from) {
         return sheet_checks::dump(&path);

@@ -315,10 +315,12 @@ pub fn run(only: Option<&str>) -> i32 {
     let meta = ImgMeta { icc, exif: exif_blob(), xmp: b"<x:xmpmeta xmlns:x=\"adobe:ns:meta/\"><rdf:RDF/></x:xmpmeta>".to_vec(), orient: 1, ..ImgMeta::default() };
     let scale = fuzzkit::scale();
     let codecs = codecs();
+    let mut chosen = 0;
     for (k, (name, c, fmt)) in codecs.iter().enumerate() {
         if !t.on(name) {
             continue;
         }
+        chosen += 1;
         let mut seeds = encoded(c, *fmt, &meta);
         seeds.extend(fixtures(name));
         fuzzkit::dump(name, &seeds);
@@ -346,6 +348,7 @@ pub fn run(only: Option<&str>) -> i32 {
         if !t.on(name) {
             continue;
         }
+        chosen += 1;
         let mut r = Rng::new(0xE1F);
         let mut run = Run::new(name);
         for i in 0..rounds(name) * scale {
@@ -354,6 +357,10 @@ pub fn run(only: Option<&str>) -> i32 {
             run.call(i, &d, f);
         }
         t.check(name, run.worst_us < QUICK_US, run.line());
+    }
+    if chosen == 0 {
+        let all: Vec<&str> = codecs.iter().map(|c| c.0).chain(["exif", "icc"]).collect();
+        t.check("only", false, format!("no target starts with {:?} (the targets: {})", t.only.as_deref().unwrap_or(""), all.join(" ")));
     }
     let (ok, what) = fuzzkit::memory();
     t.check("memory", ok, what);
