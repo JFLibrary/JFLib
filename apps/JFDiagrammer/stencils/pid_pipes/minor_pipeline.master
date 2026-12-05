@@ -1,0 +1,164 @@
+# Erzeugt von stencils/make_pid.py (JD38) -- nicht von Hand ändern.
+# Nebenleitung (ISO 10628-2): dynamischer Verbinder in der Linienbreite des Designs; Fließrichtung
+# als Linienende (Kontextmenü), voreingestellt am Ende.  Deckt Visios Nebenleitung, Nebenleitung R
+# und Nebenleitung L ab.
+master: Minor pipeline
+name.de: Nebenleitung
+name.en: Minor pipeline
+name.es: Tubería secundaria
+name.it: Tubazione secondaria
+name.fr: Tuyauterie secondaire
+prompt.de: Nebenleitung nach ISO 10628: eine schmale Rohrleitung als Verbinder; kleben Sie die Enden an die Stutzen, Armaturen setzen sich hinein. Varianten im Kontextmenü.
+prompt.en: Minor pipeline to ISO 10628: a narrow pipe as a connector; glue its ends to the nozzles, valves sit in it. Variants in the context menu.
+prompt.es: Tubería secundaria según ISO 10628: una tubería estrecha como conector; pegue sus extremos a las tubuladuras, las válvulas se insertan en ella. Variantes en el menú contextual.
+prompt.it: Tubazione secondaria secondo ISO 10628: un tubo sottile come connettore; incollane le estremità ai bocchelli, le valvole vi si inseriscono. Varianti nel menu contestuale.
+prompt.fr: Tuyauterie secondaire selon l'ISO 10628 : un tuyau fin comme connecteur ; collez ses extrémités aux piquages, les robinets s'y insèrent. Variantes dans le menu contextuel.
+keywords.de: Nebenleitung, Rohrleitung, Leitung, Rohr, Nebenfluss, Fließrichtung, ISO 10628
+keywords.en: minor pipeline, pipeline, pipe, line, secondary flow, flow direction, ISO 10628
+keywords.es: tubería secundaria, tubería, tubo, línea, flujo secundario, sentido del flujo, ISO 10628
+keywords.it: tubazione secondaria, tubazione, tubo, linea, flusso secondario, direzione del flusso, ISO 10628
+keywords.fr: tuyauterie secondaire, tuyauterie, tuyau, ligne, flux secondaire, sens d'écoulement, ISO 10628
+style: Connector
+
+[Shape]
+BeginX = 0 mm
+BeginY = 0 mm
+EndX = 40 mm
+EndX.us = 1.6 in
+EndY = 20 mm
+EndY.us = 0.8 in
+Width = GUARD(EndX-BeginX)
+Height = GUARD(EndY-BeginY)
+Angle = GUARD(0DA)
+ObjType = 2
+GlueType = 2
+ShapeRouteStyle = 0
+ConLineRouteExt = 1
+ConFixedCode = 0
+NoAlignBox = TRUE
+DynFeedback = 2
+# wie die Symbole: Linie 2 der Verbinder-Liste in der Variantenfarbe; die Fließrichtung als
+# Linienende (gefülltes Dreieck, ISO 10628) aus den Shape-Daten
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFontMatrix = 1
+TxtWidth = 30 mm
+TxtWidth.us = 1.2 in
+TxtHeight = 6 mm
+TxtHeight.us = 0.24 in
+TxtPinX = Controls.TextPosition
+TxtPinY = Controls.TextPosition.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+# Ventile und Armaturen teilen die Leitung, auf die sie fallen
+ShapeSplittable = 1
+BeginArrow = IF(User.Flow=2,4,0)
+EndArrow = IF(User.Flow=1,4,0)
+BeginArrowSize = 2
+EndArrowSize = 2
+
+[User]
+msvShapeCategories:  Value = "Process;Pipe"
+Flow:  Value = MAX(0,LOOKUP(Prop.Flow,Prop.Flow.Format))
+
+[Property]
+Description:  Type = 0
+        Label.de = "Beschreibung"
+        Label.en = "Description"
+        Label.es = "Descripción"
+        Label.it = "Descrizione"
+        Label.fr = "Description"
+        Prompt.de = "Was die Leitung führt"
+        Prompt.en = "What the line carries"
+        Prompt.es = "Lo que lleva la línea"
+        Prompt.it = "Cosa trasporta la linea"
+        Prompt.fr = "Ce que la ligne transporte"
+        Value = ""
+LineSize:  Type = 0
+        Label.de = "Nennweite"
+        Label.en = "Line size"
+        Label.es = "Diámetro nominal"
+        Label.it = "Diametro nominale"
+        Label.fr = "Diamètre nominal"
+        Prompt.de = "Nennweite der Leitung (DN)"
+        Prompt.en = "The line's nominal size (DN)"
+        Prompt.es = "Diámetro nominal de la línea (DN)"
+        Prompt.it = "Diametro nominale della linea (DN)"
+        Prompt.fr = "Diamètre nominal de la ligne (DN)"
+        Value = ""
+Material:  Type = 0
+        Label.de = "Werkstoff"
+        Label.en = "Material"
+        Label.es = "Material"
+        Label.it = "Materiale"
+        Label.fr = "Matériau"
+        Prompt.de = "Werkstoff der Leitung"
+        Prompt.en = "The line's material"
+        Prompt.es = "Material de la línea"
+        Prompt.it = "Materiale della linea"
+        Prompt.fr = "Matériau de la ligne"
+        Value = ""
+Flow:  Type = 1
+        Label.de = "Fließrichtung"
+        Label.en = "Flow direction"
+        Label.es = "Sentido del flujo"
+        Label.it = "Direzione del flusso"
+        Label.fr = "Sens d'écoulement"
+        Prompt.de = "Der Pfeil der Fließrichtung: ohne, am Ende oder am Anfang der Leitung"
+        Prompt.en = "The flow arrow: none, at the end or at the start of the line"
+        Prompt.es = "La flecha del flujo: ninguna, al final o al principio de la línea"
+        Prompt.it = "La freccia del flusso: nessuna, alla fine o all'inizio della linea"
+        Prompt.fr = "La flèche d'écoulement : aucune, à la fin ou au début de la ligne"
+        Format.de = "Ohne Pfeil;Pfeil am Ende;Pfeil am Anfang"
+        Format.en = "No arrow;Arrow at the end;Arrow at the start"
+        Format.es = "Sin flecha;Flecha al final;Flecha al principio"
+        Format.it = "Senza freccia;Freccia alla fine;Freccia all'inizio"
+        Format.fr = "Sans flèche;Flèche à la fin;Flèche au début"
+        Value = INDEX(1,Prop.Flow.Format)
+
+[Actions]
+Flow:  Action = 0
+        Menu.de = "Fließrichtung"
+        Menu.en = "Flow direction"
+        Menu.es = "Sentido del flujo"
+        Menu.it = "Direzione del flusso"
+        Menu.fr = "Sens d'écoulement"
+Flow0:  Action = SETF(GETREF(Prop.Flow),"INDEX(0,Prop.Flow.Format)")
+        Checked = User.Flow=0; FlyoutChild = TRUE
+        Menu.de = "Ohne Pfeil"
+        Menu.en = "No arrow"
+        Menu.es = "Sin flecha"
+        Menu.it = "Senza freccia"
+        Menu.fr = "Sans flèche"
+Flow1:  Action = SETF(GETREF(Prop.Flow),"INDEX(1,Prop.Flow.Format)")
+        Checked = User.Flow=1; FlyoutChild = TRUE
+        Menu.de = "Pfeil am Ende"
+        Menu.en = "Arrow at the end"
+        Menu.es = "Flecha al final"
+        Menu.it = "Freccia alla fine"
+        Menu.fr = "Flèche à la fin"
+Flow2:  Action = SETF(GETREF(Prop.Flow),"INDEX(2,Prop.Flow.Format)")
+        Checked = User.Flow=2; FlyoutChild = TRUE
+        Menu.de = "Pfeil am Anfang"
+        Menu.en = "Arrow at the start"
+        Menu.es = "Flecha al principio"
+        Menu.it = "Freccia all'inizio"
+        Menu.fr = "Flèche au début"
+
+[Geometry]
+NoFill = TRUE
+RelMoveTo  X = 0; Y = 0
+RelLineTo  X = 0.5; Y = 0
+RelLineTo  X = 0.5; Y = 1
+RelLineTo  X = 1; Y = 1
+
+[Controls]
+TextPosition:  X = Width*0.5; Y = Height*0.5
+        XDyn = Controls.TextPosition; YDyn = Controls.TextPosition.Y
+        XCon = IF(OR(STRSAME(SHAPETEXT(TheText),""),HideText),5,0); YCon = 0; CanGlue = FALSE
+        Tip.de = "Text verschieben"
+        Tip.en = "Move the text"
+        Tip.es = "Mover el texto"
+        Tip.it = "Sposta il testo"
+        Tip.fr = "Déplacer le texte"

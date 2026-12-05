@@ -1,0 +1,177 @@
+# Erzeugt von stencils/make_pid.py (JD38) -- nicht von Hand ändern.
+# Rührwerk (ISO 10628-2): Motor (Kreis Ø 8 mm mit M) oben, Welle, Rührorgan unten; Blatt-, Propeller- oder
+# Ankerrührer im Kontextmenü.  Ohne Verbindungspunkte: es liegt im Behälter.  Visio: Mischer, Versch.
+# Mischer, Flüssigkeitsmischer.
+master: Agitator
+name.de: Rührwerk
+name.en: Agitator
+name.es: Agitador
+name.it: Agitatore
+name.fr: Agitateur
+prompt.de: Rührwerk mit Motor nach ISO 10628: Motor, Welle und Rührorgan (Blatt, Propeller, Anker im Kontextmenü); in einen Behälter setzen. Varianten im Kontextmenü.
+prompt.en: Agitator with motor to ISO 10628: motor, shaft and impeller (paddle, propeller, anchor in the context menu); put it into a vessel. Variants in the context menu.
+prompt.es: Agitador con motor según ISO 10628: motor, eje y rodete (paletas, hélice, ancla en el menú contextual); colóquelo en un recipiente. Variantes en el menú contextual.
+prompt.it: Agitatore con motore secondo ISO 10628: motore, albero e girante (pale, elica, ancora nel menu contestuale); mettetelo in un recipiente. Varianti nel menu contestuale.
+prompt.fr: Agitateur avec moteur selon l'ISO 10628 : moteur, arbre et mobile (pales, hélice, ancre dans le menu contextuel) ; placez-le dans une cuve. Variantes dans le menu contextuel.
+keywords.de: Rührwerk, Rührer, Mischer, Rührorgan, Propeller, Anker, Motor, ISO 10628
+keywords.en: agitator, stirrer, mixer, impeller, propeller, anchor, motor, ISO 10628
+keywords.es: agitador, mezclador, rodete, hélice, ancla, motor, ISO 10628
+keywords.it: agitatore, miscelatore, girante, elica, ancora, motore, ISO 10628
+keywords.fr: agitateur, mélangeur, mobile, hélice, ancre, moteur, ISO 10628
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 20 mm
+Width.us = 0.8 in
+Height = 30 mm
+Height.us = 1.2 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+# Gruppe mit den Teilen Cover/Ink: ein Klick nimmt das ganze Symbol, die eigene Geometrie liegt dahinter
+SelectMode = 0
+DisplayMode = 1
+# die Beschriftung neben dem Symbol, aufrecht; die Breite mit Spielraum für die fette Schrift
+# mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Process;Equipment;Machine"
+Impeller:  Value = MAX(0,LOOKUP(Prop.Impeller,Prop.Impeller.Format))
+
+[Property]
+Impeller:  Type = 1
+        Label.de = "Rührorgan"
+        Label.en = "Impeller"
+        Label.es = "Rodete"
+        Label.it = "Girante"
+        Label.fr = "Mobile"
+        Prompt.de = "Die Form des Rührorgans"
+        Prompt.en = "The form of the impeller"
+        Prompt.es = "La forma del rodete"
+        Prompt.it = "La forma della girante"
+        Prompt.fr = "La forme du mobile"
+        Format.de = "Blattrührer;Propellerrührer;Ankerrührer"
+        Format.en = "Paddle;Propeller;Anchor"
+        Format.es = "Paletas;Hélice;Ancla"
+        Format.it = "Pale;Elica;Ancora"
+        Format.fr = "Pales;Hélice;Ancre"
+        Value = INDEX(0,Prop.Impeller.Format)
+
+[Actions]
+Impeller:  Action = 0
+        Menu.de = "Rührorgan"
+        Menu.en = "Impeller"
+        Menu.es = "Rodete"
+        Menu.it = "Girante"
+        Menu.fr = "Mobile"
+Impeller0:  Action = SETF(GETREF(Prop.Impeller),"INDEX(0,Prop.Impeller.Format)")
+        Checked = User.Impeller=0; FlyoutChild = TRUE
+        Menu.de = "Blattrührer"
+        Menu.en = "Paddle"
+        Menu.es = "Paletas"
+        Menu.it = "Pale"
+        Menu.fr = "Pales"
+Impeller1:  Action = SETF(GETREF(Prop.Impeller),"INDEX(1,Prop.Impeller.Format)")
+        Checked = User.Impeller=1; FlyoutChild = TRUE
+        Menu.de = "Propellerrührer"
+        Menu.en = "Propeller"
+        Menu.es = "Hélice"
+        Menu.it = "Elica"
+        Menu.fr = "Hélice"
+Impeller2:  Action = SETF(GETREF(Prop.Impeller),"INDEX(2,Prop.Impeller.Format)")
+        Checked = User.Impeller=2; FlyoutChild = TRUE
+        Menu.de = "Ankerrührer"
+        Menu.en = "Anchor"
+        Menu.es = "Ancla"
+        Menu.it = "Ancora"
+        Menu.fr = "Ancre"
+
+[Controls]
+Row_1:  X = Width+1 mm+0.5*(ABS(SIN(Angle))*TxtHeight+ABS(COS(Angle))*TxtWidth); Y = Height*0.5
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Geometry]
+Ellipse  X = Width*0.5; Y = Height*(13/15); A = Width*0.7; B = Height*(13/15); C = Width*0.5; D = Height
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.4607; Y = Height*0.83
+LineTo  X = Width*0.4607; Y = Height*0.9033
+LineTo  X = Width*0.5; Y = Height*0.8614
+LineTo  X = Width*0.5393; Y = Height*0.9033
+LineTo  X = Width*0.5393; Y = Height*0.83
+MoveTo  X = Width*0.5; Y = Height*(11/15)
+LineTo  X = Width*0.5; Y = Height*(1/6)
+
+[Geometry]
+NoShow = NOT(User.Impeller=0)
+NoFill = TRUE
+MoveTo  X = Width*0.15; Y = Height*(1/6)
+LineTo  X = Width*0.85; Y = Height*(1/6)
+MoveTo  X = Width*0.15; Y = Height*0.1
+LineTo  X = Width*0.15; Y = Height*(7/30)
+MoveTo  X = Width*0.85; Y = Height*0.1
+LineTo  X = Width*0.85; Y = Height*(7/30)
+
+[Geometry]
+NoShow = NOT(User.Impeller=2)
+NoFill = TRUE
+MoveTo  X = Width*0.15; Y = Height*0.4
+LineTo  X = Width*0.15; Y = Height*(1/15)
+LineTo  X = Width*0.85; Y = Height*(1/15)
+LineTo  X = Width*0.85; Y = Height*0.4
+MoveTo  X = Width*0.5; Y = Height*(1/6)
+LineTo  X = Width*0.5; Y = Height*(1/15)
+
+[Part Ink]
+
+[Shape]
+# fest in der Linienfarbe des Symbols (Pfeilspitzen, Punkte, volle Flächen der Norm)
+LineColor = Sheet.1!LineColor
+LineWeight = Sheet.1!LineWeight
+LinePattern = 1
+FillForegnd = Sheet.1!LineColor
+FillBkgnd = Sheet.1!LineColor
+FillPattern = 1
+FillForegndTrans = 0%
+ShdwPattern = 0
+LockTextEdit = 1
+
+[Geometry]
+NoShow = NOT(Sheet.1!User.Impeller=1)
+MoveTo  X = Width*0.5; Y = Height*(1/6)
+LineTo  X = Width*0.2; Y = Height*0.25
+LineTo  X = Width*0.2; Y = Height*(1/12)
+LineTo  X = Width*0.5; Y = Height*(1/6)
+
+[Geometry]
+NoShow = NOT(Sheet.1!User.Impeller=1)
+MoveTo  X = Width*0.5; Y = Height*(1/6)
+LineTo  X = Width*0.8; Y = Height*0.25
+LineTo  X = Width*0.8; Y = Height*(1/12)
+LineTo  X = Width*0.5; Y = Height*(1/6)

@@ -1,0 +1,132 @@
+# Erzeugt von templates/make_pid_templates.py (JD38) -- nicht von Hand ändern.
+# Startdiagramm „Beispiel: Destillation“ (VL-42, Verfahrensfließbild): Zulauf über P 1 und den Vorwärmer
+# W 1 in die Kolonne K 1; oben über den Kondensator W 2 in den Behälter B 1, von dort mit P 2 als Destillat
+# hinaus; unten der Sumpf.  Ohne Messstellen und Armaturen (das Grundfließbild nach ISO 10628-1 kennt sie
+# nicht).
+starter: sample
+name.de: Beispiel: Destillation
+name.en: Sample: Distillation
+name.es: Ejemplo: destilación
+name.it: Esempio: distillazione
+name.fr: Exemple : distillation
+description.de: Zulauf über Pumpe und Vorwärmer in eine Kolonne, Kondensator, Rücklaufbehälter und Destillatpumpe; zum Abwandeln.
+description.en: Feed through a pump and a preheater into a column, condenser, reflux drum and distillate pump; to adapt.
+description.es: Alimentación por bomba y precalentador a una columna, condensador, depósito de reflujo y bomba de destilado; para adaptar.
+description.it: Alimentazione tramite pompa e preriscaldatore in una colonna, condensatore, serbatoio di riflusso e pompa del distillato; da adattare.
+description.fr: Alimentation par pompe et préchauffeur vers une colonne, condenseur, ballon de reflux et pompe de distillat ; à adapter.
+
+[Shapes]
+title: Stencil = "standard"; Master = "Text box"
+       PinX = 140 mm; PinX.us = 5.6 in; PinY = 192 mm; PinY.us = 7.68 in
+       Width = 250 mm; Width.us = 10 in; Height = 10 mm; Height.us = 0.4 in
+       Text.de = "Verfahrensfließbild"
+       Text.en = "Process flow diagram"
+       Text.es = "Diagrama de flujo de proceso"
+       Text.it = "Schema di flusso di processo"
+       Text.fr = "Schéma de procédé"
+feed: Stencil = "pid_annotations"; Master = "Interface"
+      PinX = 35 mm; PinX.us = 1.4 in; PinY = 100 mm; PinY.us = 4 in
+      Text.de = "Zulauf"
+      Text.en = "Feed"
+      Text.es = "Alimentación"
+      Text.it = "Alimentazione"
+      Text.fr = "Alimentation"
+p1: Stencil = "pid_pumps"; Master = "Pump"
+    PinX = 70 mm; PinX.us = 2.8 in; PinY = 100 mm; PinY.us = 4 in
+    Text.de = "P 1"
+    Text.en = "P 1"
+    Text.es = "P 1"
+    Text.it = "P 1"
+    Text.fr = "P 1"
+w1: Stencil = "pid_heat"; Master = "Heat exchanger"
+    PinX = 105 mm; PinX.us = 4.2 in; PinY = 100 mm; PinY.us = 4 in
+    Text.de = "W 1"
+    Text.en = "W 1"
+    Text.es = "W 1"
+    Text.it = "W 1"
+    Text.fr = "W 1"
+k1: Stencil = "pid_vessels"; Master = "Column"
+    PinX = 150 mm; PinX.us = 6 in; PinY = 100 mm; PinY.us = 4 in
+    Text.de = "K 1"
+    Text.en = "K 1"
+    Text.es = "K 1"
+    Text.it = "K 1"
+    Text.fr = "K 1"
+w2: Stencil = "pid_heat"; Master = "Heat exchanger"
+    PinX = 190 mm; PinX.us = 7.6 in; PinY = 160 mm; PinY.us = 6.4 in
+    Text.de = "W 2"
+    Text.en = "W 2"
+    Text.es = "W 2"
+    Text.it = "W 2"
+    Text.fr = "W 2"
+b1: Stencil = "pid_vessels"; Master = "Vessel"
+    PinX = 230 mm; PinX.us = 9.2 in; PinY = 140 mm; PinY.us = 5.6 in
+    Actions = "Inside0"
+    Text.de = "B 1"
+    Text.en = "B 1"
+    Text.es = "B 1"
+    Text.it = "B 1"
+    Text.fr = "B 1"
+p2: Stencil = "pid_pumps"; Master = "Pump"
+    PinX = 230 mm; PinX.us = 9.2 in; PinY = 90 mm; PinY.us = 3.6 in
+    Text.de = "P 2"
+    Text.en = "P 2"
+    Text.es = "P 2"
+    Text.it = "P 2"
+    Text.fr = "P 2"
+dist: Stencil = "pid_annotations"; Master = "Interface"
+      PinX = 255 mm; PinX.us = 10.2 in; PinY = 60 mm; PinY.us = 2.4 in
+      Actions = "Direction1"
+      Text.de = "Destillat"
+      Text.en = "Distillate"
+      Text.es = "Destilado"
+      Text.it = "Distillato"
+      Text.fr = "Distillat"
+bot: Stencil = "pid_annotations"; Master = "Interface"
+     PinX = 175 mm; PinX.us = 7 in; PinY = 40 mm; PinY.us = 1.6 in
+     Actions = "Direction1"
+     Text.de = "Sumpf"
+     Text.en = "Bottoms"
+     Text.es = "Fondo"
+     Text.it = "Fondo"
+     Text.fr = "Résidu"
+l1: Stencil = "pid_pipes"; Master = "Major pipeline"
+    BeginX = 50 mm; BeginX.us = 2 in; BeginY = 100 mm; BeginY.us = 4 in
+    EndX = 60 mm; EndX.us = 2.4 in; EndY = 100 mm; EndY.us = 4 in
+    BeginOn = "feed"; BeginPoint = 2; EndOn = "p1"; EndPoint = 1
+l2: Stencil = "pid_pipes"; Master = "Major pipeline"
+    BeginX = 80 mm; BeginX.us = 3.2 in; BeginY = 100 mm; BeginY.us = 4 in
+    EndX = 95 mm; EndX.us = 3.8 in; EndY = 100 mm; EndY.us = 4 in
+    BeginOn = "p1"; BeginPoint = 2; EndOn = "w1"; EndPoint = 1
+l3: Stencil = "pid_pipes"; Master = "Major pipeline"
+    BeginX = 115 mm; BeginX.us = 4.6 in; BeginY = 100 mm; BeginY.us = 4 in
+    EndX = 140 mm; EndX.us = 5.6 in; EndY = 100 mm; EndY.us = 4 in
+    BeginOn = "w1"; BeginPoint = 2; EndOn = "k1"; EndPoint = 7
+l4: Stencil = "pid_pipes"; Master = "Major pipeline"
+    BeginX = 150 mm; BeginX.us = 6 in; BeginY = 130 mm; BeginY.us = 5.2 in
+    EndX = 180 mm; EndX.us = 7.2 in; EndY = 160 mm; EndY.us = 6.4 in
+    BeginOn = "k1"; BeginPoint = 1; EndOn = "w2"; EndPoint = 1
+l5: Stencil = "pid_pipes"; Master = "Major pipeline"
+    BeginX = 200 mm; BeginX.us = 8 in; BeginY = 160 mm; BeginY.us = 6.4 in
+    EndX = 220 mm; EndX.us = 8.8 in; EndY = 150 mm; EndY.us = 6 in
+    BeginOn = "w2"; BeginPoint = 2; EndOn = "b1"; EndPoint = 7
+l6: Stencil = "pid_pipes"; Master = "Major pipeline"
+    BeginX = 230 mm; BeginX.us = 9.2 in; BeginY = 120 mm; BeginY.us = 4.8 in
+    EndX = 220 mm; EndX.us = 8.8 in; EndY = 90 mm; EndY.us = 3.6 in
+    BeginOn = "b1"; BeginPoint = 2; EndOn = "p2"; EndPoint = 1
+l7: Stencil = "pid_pipes"; Master = "Major pipeline"
+    BeginX = 240 mm; BeginX.us = 9.6 in; BeginY = 90 mm; BeginY.us = 3.6 in
+    EndX = 240 mm; EndX.us = 9.6 in; EndY = 60 mm; EndY.us = 2.4 in
+    BeginOn = "p2"; BeginPoint = 2; EndOn = "dist"; EndPoint = 1
+l8: Stencil = "pid_pipes"; Master = "Major pipeline"
+    BeginX = 150 mm; BeginX.us = 6 in; BeginY = 70 mm; BeginY.us = 2.8 in
+    EndX = 160 mm; EndX.us = 6.4 in; EndY = 40 mm; EndY.us = 1.6 in
+    BeginOn = "k1"; BeginPoint = 2; EndOn = "bot"; EndPoint = 1
+tip: Stencil = "callouts"; Master = "Tip"; Tip = TRUE
+     PinX = 60 mm; PinX.us = 2.4 in; PinY = 40 mm; PinY.us = 1.6 in
+     Width = 90 mm; Width.us = 3.6 in; Height = 26 mm; Height.us = 1.04 in
+     Text.de = "Tipp: Leitungen kleben an den Stutzen; ziehen Sie ein Gerät, die Leitungen folgen. Diesen Hinweis können Sie löschen."
+     Text.en = "Tip: Pipes glue to the nozzles; drag a piece of equipment and the pipes follow. You can delete this note."
+     Text.es = "Consejo: las tuberías se pegan a las tubuladuras; arrastre un equipo y las tuberías lo siguen. Puede borrar esta nota."
+     Text.it = "Suggerimento: le tubazioni si incollano ai bocchelli; trascinate un'apparecchiatura e le tubazioni la seguono. Potete eliminare questa nota."
+     Text.fr = "Astuce : les tuyauteries se collent aux piquages ; déplacez un équipement et elles suivent. Vous pouvez supprimer cette note."

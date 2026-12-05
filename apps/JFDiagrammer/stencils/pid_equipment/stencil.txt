@@ -1,0 +1,13 @@
+# Erzeugt von stencils/make_pid.py (JD38) -- nicht von Hand ändern.
+# Zubehör – Allgemein (SH-092, JD38): Maschinen und Fördertechnik nach ISO 10628-2, neu gezeichnet.
+# Geschrieben von make_pid.py aus pid_common/sym_equipment*.py.
+stencil: Equipment - General
+file: pid_equipment
+name.de: Geräte – Maschinen und Fördertechnik
+name.en: Equipment – Machines and Conveyors
+name.es: Equipos – Máquinas y transportadores
+name.it: Apparecchiature – Macchine e trasportatori
+name.fr: Équipements – Machines et convoyeurs
+category: engineering
+masters: agitator, cyclone, centrifuge, belt_conveyor, motor
+quick: 4

@@ -1,0 +1,165 @@
+# Erzeugt von stencils/make_pid.py (JD38) -- nicht von Hand ändern.
+# EMSR-Stelle (IEC 62424, PCE request): Oval 20 x 10 mm, Linie in der Mitte für die Leitwarte; Text =
+# Felder aus Prop.Letters über Prop.Number.
+master: PCE request
+name.de: EMSR-Stelle (IEC 62424)
+name.en: PCE request (IEC 62424)
+name.es: Solicitud PCE (IEC 62424)
+name.it: Richiesta PCE (IEC 62424)
+name.fr: Demande PCE (CEI 62424)
+prompt.de: Anforderung an die Prozessleittechnik nach IEC 62424: ein Oval mit Kennbuchstaben und Nummer aus den Shape-Daten; Linie für die Leitwarte. Varianten im Kontextmenü.
+prompt.en: Process control engineering request to IEC 62424: an oval with letters and number from the shape data; a line for the control room. Variants in the context menu.
+prompt.es: Solicitud de control de procesos según IEC 62424: un óvalo con letras y número de los datos de forma; una línea para la sala de control. Variantes en el menú contextual.
+prompt.it: Richiesta di controllo di processo secondo IEC 62424: un ovale con lettere e numero dai dati della forma; una linea per la sala controllo. Varianti nel menu contestuale.
+prompt.fr: Demande de contrôle-commande selon la CEI 62424 : un ovale avec lettres et numéro issus des données de forme ; une ligne pour la salle de commande. Variantes dans le menu contextuel.
+keywords.de: EMSR, PLT-Stelle, PCE, Anforderung, Prozessleittechnik, Kennbuchstaben, IEC 62424
+keywords.en: PCE request, process control, measuring point, tag, IEC 62424
+keywords.es: solicitud PCE, control de procesos, punto de medida, IEC 62424
+keywords.it: richiesta PCE, controllo di processo, punto di misura, IEC 62424
+keywords.fr: demande PCE, contrôle-commande, point de mesure, CEI 62424
+text.de: {fld 0}\n{fld 1}
+text.en: {fld 0}\n{fld 1}
+text.es: {fld 0}\n{fld 1}
+text.it: {fld 0}\n{fld 1}
+text.fr: {fld 0}\n{fld 1}
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 20 mm
+Width.us = 0.8 in
+Height = 10 mm
+Height.us = 0.4 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# der Text im Symbol: Kennbuchstaben über der Nummer, aufrecht
+TxtWidth = Width*0.9
+TxtHeight = Height*0.8
+TxtPinX = Width*0.5
+TxtPinY = Height*0.5
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+LeftMargin = 0 pt
+RightMargin = 0 pt
+TopMargin = 0 pt
+BottomMargin = 0 pt
+VerticalAlign = 1
+
+[User]
+msvShapeCategories:  Value = "Process"
+Place:  Value = MAX(0,LOOKUP(Prop.Place,Prop.Place.Format))
+
+[Property]
+Letters:  Type = 0
+        Label.de = "Kennbuchstaben"
+        Label.en = "Identification letters"
+        Label.es = "Letras de identificación"
+        Label.it = "Lettere di identificazione"
+        Label.fr = "Lettres d'identification"
+        Prompt.de = "Messgröße und Funktion nach ISA 5.1 bzw. IEC 62424, z. B. TIC"
+        Prompt.en = "Measured variable and function to ISA 5.1 or IEC 62424, e.g. TIC"
+        Prompt.es = "Variable medida y función según ISA 5.1 o IEC 62424, p. ej. TIC"
+        Prompt.it = "Grandezza misurata e funzione secondo ISA 5.1 o IEC 62424, ad es. TIC"
+        Prompt.fr = "Grandeur mesurée et fonction selon l'ISA 5.1 ou la CEI 62424, p. ex. TIC"
+        Value = "TIC"
+Number:  Type = 0
+        Label.de = "Nummer"
+        Label.en = "Loop number"
+        Label.es = "Número"
+        Label.it = "Numero"
+        Label.fr = "Numéro"
+        Prompt.de = "Nummer der Messstelle (des Regelkreises)"
+        Prompt.en = "The number of the measuring point (loop)"
+        Prompt.es = "Número del punto de medida (lazo)"
+        Prompt.it = "Numero del punto di misura (anello)"
+        Prompt.fr = "Numéro du point de mesure (boucle)"
+        Value = "101"
+Description:  Type = 0
+        Label.de = "Beschreibung"
+        Label.en = "Description"
+        Label.es = "Descripción"
+        Label.it = "Descrizione"
+        Label.fr = "Description"
+        Prompt.de = "Was die Messstelle misst oder regelt"
+        Prompt.en = "What the measuring point measures or controls"
+        Prompt.es = "Lo que mide o regula el punto de medida"
+        Prompt.it = "Cosa misura o regola il punto di misura"
+        Prompt.fr = "Ce que le point de mesure mesure ou régule"
+        Value = ""
+Place:  Type = 1
+        Label.de = "Ort"
+        Label.en = "Location"
+        Label.es = "Ubicación"
+        Label.it = "Posizione"
+        Label.fr = "Emplacement"
+        Prompt.de = "Örtlich (ohne Linie) oder in der Leitwarte (Linie), nach IEC 62424"
+        Prompt.en = "Local (no line) or in the control room (line), to IEC 62424"
+        Prompt.es = "Local (sin línea) o en la sala de control (línea), según IEC 62424"
+        Prompt.it = "Locale (senza linea) o in sala controllo (linea), secondo IEC 62424"
+        Prompt.fr = "Local (sans ligne) ou en salle de commande (ligne), selon la CEI 62424"
+        Format.de = "Örtlich;Leitwarte"
+        Format.en = "Local;Control room"
+        Format.es = "Local;Sala de control"
+        Format.it = "Locale;Sala controllo"
+        Format.fr = "Local;Salle de commande"
+        Value = INDEX(1,Prop.Place.Format)
+
+[Actions]
+Place:  Action = 0
+        Menu.de = "Ort"
+        Menu.en = "Location"
+        Menu.es = "Ubicación"
+        Menu.it = "Posizione"
+        Menu.fr = "Emplacement"
+Place0:  Action = SETF(GETREF(Prop.Place),"INDEX(0,Prop.Place.Format)")
+        Checked = User.Place=0; FlyoutChild = TRUE
+        Menu.de = "Örtlich"
+        Menu.en = "Local"
+        Menu.es = "Local"
+        Menu.it = "Locale"
+        Menu.fr = "Local"
+Place1:  Action = SETF(GETREF(Prop.Place),"INDEX(1,Prop.Place.Format)")
+        Checked = User.Place=1; FlyoutChild = TRUE
+        Menu.de = "Leitwarte"
+        Menu.en = "Control room"
+        Menu.es = "Sala de control"
+        Menu.it = "Sala controllo"
+        Menu.fr = "Salle de commande"
+
+[Field]
+Row  Value = Prop.Letters; Type = 0; Format = "@"
+Row  Value = Prop.Number; Type = 0; Format = "@"
+
+[Character]
+Row  Size = 7 pt
+
+[Paragraph]
+Row  HorzAlign = 1
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Geometry]
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width; B = Height*0.5; C = Width*0.5; D = Height
+
+[Geometry]
+NoShow = NOT(User.Place=1)
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*0.5
+LineTo  X = Width; Y = Height*0.5

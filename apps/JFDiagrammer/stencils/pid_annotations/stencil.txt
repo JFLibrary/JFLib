@@ -1,0 +1,13 @@
+# Erzeugt von stencils/make_pid.py (JD38) -- nicht von Hand ändern.
+# Prozessanmerkungen (SH-089, JD38): Übergabestellen, Beschriftungen und Listen für Fließbilder.
+# Geschrieben von make_pid.py aus pid_common/sym_annotations*.py.
+stencil: Process Annotations
+file: pid_annotations
+name.de: Prozessanmerkungen
+name.en: Process Annotations
+name.es: Anotaciones de proceso
+name.it: Annotazioni di processo
+name.fr: Annotations de procédé
+category: engineering
+masters: interface, valve_list, instrument_list
+quick: 3

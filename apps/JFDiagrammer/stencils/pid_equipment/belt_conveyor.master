@@ -1,0 +1,107 @@
+# Erzeugt von stencils/make_pid.py (JD38) -- nicht von Hand ändern.
+# Bandförderer (ISO 10628-2): zwei Trommeln Ø 8 mm, das Band als obere und untere Tangente.  Visio: Förderband.
+master: Belt conveyor
+name.de: Bandförderer
+name.en: Belt conveyor
+name.es: Cinta transportadora
+name.it: Nastro trasportatore
+name.fr: Convoyeur à bande
+prompt.de: Bandförderer nach ISO 10628: das Band um zwei Trommeln; Aufgabe links, Abwurf rechts.
+prompt.en: Belt conveyor to ISO 10628: the belt round two pulleys; loading left, discharge right.
+prompt.es: Cinta transportadora según ISO 10628: la cinta alrededor de dos tambores; carga a la izquierda, descarga a la derecha.
+prompt.it: Nastro trasportatore secondo ISO 10628: il nastro attorno a due tamburi; carico a sinistra, scarico a destra.
+prompt.fr: Convoyeur à bande selon l'ISO 10628 : la bande autour de deux tambours ; chargement à gauche, déchargement à droite.
+keywords.de: Bandförderer, Förderband, Band, Fördertechnik, ISO 10628
+keywords.en: belt conveyor, conveyor belt, conveyor, ISO 10628
+keywords.es: cinta transportadora, transportador, ISO 10628
+keywords.it: nastro trasportatore, trasportatore, ISO 10628
+keywords.fr: convoyeur à bande, transporteur, ISO 10628
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 40 mm
+Width.us = 1.6 in
+Height = 10 mm
+Height.us = 0.4 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# Gruppe mit den Teilen Cover/Ink: ein Klick nimmt das ganze Symbol, die eigene Geometrie liegt dahinter
+SelectMode = 0
+DisplayMode = 1
+# die Beschriftung neben dem Symbol, aufrecht; die Breite mit Spielraum für die fette Schrift
+# mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Process;Equipment;Machine"
+
+[Controls]
+Row_1:  X = Width*0.5; Y = -1 mm-0.5*(ABS(SIN(Angle))*TxtWidth+ABS(COS(Angle))*TxtHeight)
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = Width*0.125; Y = Height; DirX = 0; DirY = -1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+
+[Geometry]
+NoFill = TRUE
+Ellipse  X = Width*0.125; Y = Height*0.5; A = Width*0.225; B = Height*0.5; C = Width*0.125; D = Height*0.9
+Ellipse  X = Width*0.875; Y = Height*0.5; A = Width*0.975; B = Height*0.5; C = Width*0.875; D = Height*0.9
+MoveTo  X = Width*0.125; Y = Height*0.9
+LineTo  X = Width*0.875; Y = Height*0.9
+MoveTo  X = Width*0.125; Y = Height*0.1
+LineTo  X = Width*0.875; Y = Height*0.1
+
+[Part Ink]
+
+[Shape]
+# fest in der Linienfarbe des Symbols (Pfeilspitzen, Punkte, volle Flächen der Norm)
+LineColor = Sheet.1!LineColor
+LineWeight = Sheet.1!LineWeight
+LinePattern = 1
+FillForegnd = Sheet.1!LineColor
+FillBkgnd = Sheet.1!LineColor
+FillPattern = 1
+FillForegndTrans = 0%
+ShdwPattern = 0
+LockTextEdit = 1
+
+[Geometry]
+MoveTo  X = Width*0.125; Y = Height*0.58
+LineTo  X = Width*0.145; Y = Height*0.5
+LineTo  X = Width*0.125; Y = Height*0.42
+LineTo  X = Width*0.105; Y = Height*0.5
+LineTo  X = Width*0.125; Y = Height*0.58
+
+[Geometry]
+MoveTo  X = Width*0.875; Y = Height*0.58
+LineTo  X = Width*0.895; Y = Height*0.5
+LineTo  X = Width*0.875; Y = Height*0.42
+LineTo  X = Width*0.855; Y = Height*0.5
+LineTo  X = Width*0.875; Y = Height*0.58

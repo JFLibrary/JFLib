@@ -1,0 +1,14 @@
+# Erzeugt von stencils/make_pid.py (JD38) -- nicht von Hand ändern.
+# Ventile und Armaturen (SH-091, JD38): Armaturen, Rohrverbindungen und Rohrleitungsteile nach
+# ISO 10628-2 und ISA 5.1, neu gezeichnet; sie setzen sich in die Leitung, auf die sie fallen.
+# Geschrieben von make_pid.py aus pid_common/sym_valves*.py.
+stencil: Valves and Fittings
+file: pid_valves
+name.de: Armaturen und Rohrleitungsteile
+name.en: Valves and Fittings
+name.es: Válvulas y accesorios
+name.it: Valvole e raccordi
+name.fr: Robinetterie et accessoires
+category: engineering
+masters: valve, gate_valve, globe_valve, ball_valve, check_valve, control_valve, safety_valve, three_way_valve, butterfly_valve, flanged_joint, reducer
+quick: 6

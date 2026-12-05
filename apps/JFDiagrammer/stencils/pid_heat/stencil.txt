@@ -1,0 +1,13 @@
+# Erzeugt von stencils/make_pid.py (JD38) -- nicht von Hand ändern.
+# Geräte – Wärmeübertrager (SH-087, JD38): Wärmeübertrager, Kessel, Kühltürme und Verdampfer nach
+# ISO 10628-2, neu gezeichnet.  Geschrieben von make_pid.py aus pid_common/sym_heat*.py.
+stencil: Equipment - Heat Exchangers
+file: pid_heat
+name.de: Geräte – Wärmeübertrager
+name.en: Equipment – Heat Exchangers
+name.es: Equipos – Intercambiadores de calor
+name.it: Apparecchiature – Scambiatori di calore
+name.fr: Équipements – Échangeurs de chaleur
+category: engineering
+masters: heat_exchanger, shell_tube_exchanger, plate_exchanger, cooling_tower
+quick: 4

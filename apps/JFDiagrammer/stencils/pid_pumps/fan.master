@@ -1,0 +1,100 @@
+# Erzeugt von stencils/make_pid.py (JD38) -- nicht von Hand ändern.
+# Ventilator (ISO 10628-2): Kreis Ø 20 mm mit zwei Flügeln, die sich in der Mitte treffen (Deutung).
+# Visio: Ventilator 1/2 (wählbar), Axiallüfter, Fliehkraftlüfter.
+master: Fan
+name.de: Ventilator
+name.en: Fan
+name.es: Ventilador
+name.it: Ventilatore
+name.fr: Ventilateur
+prompt.de: Ventilator nach ISO 10628: ein Kreis mit dem Flügelrad; Eintritt links, Austritt rechts.
+prompt.en: Fan to ISO 10628: a circle with the impeller; inlet left, outlet right.
+prompt.es: Ventilador según ISO 10628: un círculo con el rodete; entrada a la izquierda, salida a la derecha.
+prompt.it: Ventilatore secondo ISO 10628: un cerchio con la girante; ingresso a sinistra, uscita a destra.
+prompt.fr: Ventilateur selon l'ISO 10628 : un cercle avec la roue ; entrée à gauche, sortie à droite.
+keywords.de: Ventilator, Lüfter, Gebläse, Axiallüfter, Radiallüfter, ISO 10628
+keywords.en: fan, blower, axial fan, centrifugal fan, ISO 10628
+keywords.es: ventilador, soplante, ventilador axial, ventilador centrífugo, ISO 10628
+keywords.it: ventilatore, soffiante, ventilatore assiale, ventilatore centrifugo, ISO 10628
+keywords.fr: ventilateur, soufflante, ventilateur axial, ventilateur centrifuge, ISO 10628
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 20 mm
+Width.us = 0.8 in
+Height = 20 mm
+Height.us = 0.8 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# Gruppe mit den Teilen Cover/Ink: ein Klick nimmt das ganze Symbol, die eigene Geometrie liegt dahinter
+SelectMode = 0
+DisplayMode = 1
+# die Beschriftung neben dem Symbol, aufrecht; die Breite mit Spielraum für die fette Schrift
+# mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Process;Equipment;Pump"
+
+[Controls]
+Row_1:  X = Width*0.5; Y = -1 mm-0.5*(ABS(SIN(Angle))*TxtWidth+ABS(COS(Angle))*TxtHeight)
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+
+[Geometry]
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width; B = Height*0.5; C = Width*0.5; D = Height
+
+[Part Ink]
+
+[Shape]
+# fest in der Linienfarbe des Symbols (Pfeilspitzen, Punkte, volle Flächen der Norm)
+LineColor = Sheet.1!LineColor
+LineWeight = Sheet.1!LineWeight
+LinePattern = 1
+FillForegnd = Sheet.1!LineColor
+FillBkgnd = Sheet.1!LineColor
+FillPattern = 1
+FillForegndTrans = 0%
+ShdwPattern = 0
+LockTextEdit = 1
+
+[Geometry]
+MoveTo  X = Width*0.5; Y = Height*0.5
+LineTo  X = Width*0.3; Y = Height*0.8
+LineTo  X = Width*0.7; Y = Height*0.8
+LineTo  X = Width*0.5; Y = Height*0.5
+
+[Geometry]
+MoveTo  X = Width*0.5; Y = Height*0.5
+LineTo  X = Width*0.3; Y = Height*0.2
+LineTo  X = Width*0.7; Y = Height*0.2
+LineTo  X = Width*0.5; Y = Height*0.5

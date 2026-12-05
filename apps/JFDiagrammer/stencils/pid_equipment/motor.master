@@ -1,0 +1,80 @@
+# Erzeugt von stencils/make_pid.py (JD38) -- nicht von Hand ändern.
+# Motor (ISO 10628-2): Kreis Ø 10 mm mit M; vier Verbindungspunkte für die Welle.  Visio: Elektromotor.
+master: Motor
+name.de: Motor
+name.en: Motor
+name.es: Motor
+name.it: Motore
+name.fr: Moteur
+prompt.de: Antriebsmotor nach ISO 10628: ein Kreis mit M; die Welle klebt an der Maschine.
+prompt.en: Drive motor to ISO 10628: a circle with M; the shaft glues to the machine.
+prompt.es: Motor de accionamiento según ISO 10628: un círculo con M; el eje se pega a la máquina.
+prompt.it: Motore di azionamento secondo ISO 10628: un cerchio con M; l'albero si incolla alla macchina.
+prompt.fr: Moteur d'entraînement selon l'ISO 10628 : un cercle avec M ; l'arbre se colle à la machine.
+keywords.de: Motor, Elektromotor, Antrieb, M, ISO 10628
+keywords.en: motor, electric motor, drive, M, ISO 10628
+keywords.es: motor, motor eléctrico, accionamiento, ISO 10628
+keywords.it: motore, motore elettrico, azionamento, ISO 10628
+keywords.fr: moteur, moteur électrique, entraînement, ISO 10628
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 10 mm
+Width.us = 0.4 in
+Height = 10 mm
+Height.us = 0.4 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# die Beschriftung neben dem Symbol, aufrecht; die Breite mit Spielraum für die fette Schrift
+# mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Process;Equipment;Machine"
+
+[Controls]
+Row_1:  X = Width*0.5; Y = Height+1 mm+0.5*(ABS(SIN(Angle))*TxtWidth+ABS(COS(Angle))*TxtHeight)
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+
+[Geometry]
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width; B = Height*0.5; C = Width*0.5; D = Height
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.4; Y = Height*0.36
+LineTo  X = Width*0.4; Y = Height*0.64
+LineTo  X = Width*0.5; Y = Height*0.48
+LineTo  X = Width*0.6; Y = Height*0.64
+LineTo  X = Width*0.6; Y = Height*0.36

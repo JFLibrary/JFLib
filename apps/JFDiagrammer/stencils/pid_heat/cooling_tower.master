@@ -1,0 +1,84 @@
+# Erzeugt von stencils/make_pid.py (JD38) -- nicht von Hand ändern.
+# Kühlturm (ISO 10628-2): eingeschnürter Umriss 30 x 40 mm mit der Wasserlinie unten (Deutung).
+# Visio: Kühlturm 1/2, Kühlturm.
+master: Cooling tower
+name.de: Kühlturm
+name.en: Cooling tower
+name.es: Torre de refrigeración
+name.it: Torre di raffreddamento
+name.fr: Tour de refroidissement
+prompt.de: Kühlturm nach ISO 10628: der eingeschnürte Turm; Wasser oben herein, unten heraus.
+prompt.en: Cooling tower to ISO 10628: the waisted tower; water in at the top, out at the bottom.
+prompt.es: Torre de refrigeración según ISO 10628: la torre estrechada; agua por arriba, salida por abajo.
+prompt.it: Torre di raffreddamento secondo ISO 10628: la torre strozzata; acqua in alto, uscita in basso.
+prompt.fr: Tour de refroidissement selon l'ISO 10628 : la tour étranglée ; eau en haut, sortie en bas.
+keywords.de: Kühlturm, Rückkühlwerk, Nasskühlturm, Kühlwasser, ISO 10628
+keywords.en: cooling tower, wet cooling tower, cooling water, ISO 10628
+keywords.es: torre de refrigeración, agua de refrigeración, ISO 10628
+keywords.it: torre di raffreddamento, acqua di raffreddamento, ISO 10628
+keywords.fr: tour de refroidissement, aéroréfrigérant, eau de refroidissement, ISO 10628
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 30 mm
+Width.us = 1.2 in
+Height = 40 mm
+Height.us = 1.6 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# die Beschriftung neben dem Symbol, aufrecht; die Breite mit Spielraum für die fette Schrift
+# mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Process;Equipment;Heat exchanger"
+
+[Controls]
+Row_1:  X = Width*(31/30); Y = Height*1.05
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = Width*(1/3); Y = Height*0.625; DirX = 1; DirY = 0
+Row  X = Width*(2/3); Y = Height*0.625; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width*(2/3); Y = Height*0.625
+LineTo  X = Width*(5/6); Y = Height
+LineTo  X = Width*(1/6); Y = Height
+LineTo  X = Width*(1/3); Y = Height*0.625
+LineTo  X = 0; Y = 0
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*(1/6); Y = Height*0.2
+LineTo  X = Width*(5/6); Y = Height*0.2

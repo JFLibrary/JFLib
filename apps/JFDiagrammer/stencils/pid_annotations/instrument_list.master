@@ -1,0 +1,70 @@
+# Erzeugt von stencils/make_pid.py (JD38) -- nicht von Hand ändern.
+# Messstellenliste: ein Textfeld, das die App aus den Shapes der Seite füllt (User.JFD_List = "Instrument";
+# Zeile je Shape: Kennzeichen, Name des Masters).  Visio zeigt den zuletzt geschriebenen Text.
+master: Instrument list
+name.de: Messstellenliste
+name.en: Instrument list
+name.es: Lista de instrumentos
+name.it: Elenco strumenti
+name.fr: Liste des instruments
+prompt.de: Liste aller Messstellen der Seite mit Kennzeichen und Bezeichnung; JFDiagrammer füllt sie beim Ablegen und Ändern.
+prompt.en: A list of all instruments on the page with tag and name; JFDiagrammer fills it when shapes are dropped or changed.
+prompt.es: Lista de todos los instrumentos de la página con etiqueta y nombre; JFDiagrammer la rellena.
+prompt.it: Elenco di tutti gli strumenti della pagina con sigla e nome; JFDiagrammer lo compila.
+prompt.fr: Liste de tous les instruments de la page avec repère et nom ; JFDiagrammer la remplit.
+keywords.de: Messstellenliste, Liste, Stückliste, Bericht, Messstellen
+keywords.en: Instrument list, list, bill of materials, report, instruments
+keywords.es: Lista de instrumentos, lista, informe, instrumentos
+keywords.it: Elenco strumenti, elenco, distinta, strumenti
+keywords.fr: Liste des instruments, liste, nomenclature, instruments
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 60 mm
+Width.us = 2.4 in
+Height = 20 mm
+Height.us = 0.8 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+# der Text im Symbol: Kennbuchstaben über der Nummer, aufrecht
+TxtWidth = Width*0.9
+TxtHeight = Height*0.8
+TxtPinX = Width*0.5
+TxtPinY = Height*0.5
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+LeftMargin = 0 pt
+RightMargin = 0 pt
+TopMargin = 0 pt
+BottomMargin = 0 pt
+VerticalAlign = 1
+
+[User]
+msvShapeCategories:  Value = "Process;Annotation"
+JFD_List:  Value = "Instrument"
+
+[Character]
+Row  Size = 8 pt
+
+[Paragraph]
+Row  HorzAlign = 1
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = Height
+LineTo  X = Width; Y = Height
+MoveTo  X = 0; Y = Height*0.7
+LineTo  X = Width; Y = Height*0.7

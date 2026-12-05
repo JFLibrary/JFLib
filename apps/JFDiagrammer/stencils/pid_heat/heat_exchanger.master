@@ -1,0 +1,83 @@
+# Erzeugt von stencils/make_pid.py (JD38) -- nicht von Hand ändern.
+# Wärmeübertrager allgemein (ISO 10628-2): Kreis Ø 20 mm mit Zickzack-Rohrschlange von links nach rechts
+# (Deutung).  Visio: Wärmetauscher 1/2.
+master: Heat exchanger
+name.de: Wärmeübertrager
+name.en: Heat exchanger
+name.es: Intercambiador de calor
+name.it: Scambiatore di calore
+name.fr: Échangeur de chaleur
+prompt.de: Wärmeübertrager allgemein nach ISO 10628: ein Kreis, durch den die Rohrschlange läuft; ein Strom links und rechts, der andere oben und unten.
+prompt.en: Heat exchanger, general, to ISO 10628: a circle with the coil running through it; one stream left and right, the other top and bottom.
+prompt.es: Intercambiador de calor general según ISO 10628: un círculo atravesado por el serpentín; un flujo a izquierda y derecha, el otro arriba y abajo.
+prompt.it: Scambiatore di calore generico secondo ISO 10628: un cerchio attraversato dalla serpentina; un flusso a sinistra e a destra, l'altro in alto e in basso.
+prompt.fr: Échangeur de chaleur général selon l'ISO 10628 : un cercle traversé par le serpentin ; un fluide à gauche et à droite, l'autre en haut et en bas.
+keywords.de: Wärmeübertrager, Wärmetauscher, Kühler, Erhitzer, Rohrschlange, ISO 10628
+keywords.en: heat exchanger, cooler, heater, coil, ISO 10628
+keywords.es: intercambiador de calor, enfriador, calentador, serpentín, ISO 10628
+keywords.it: scambiatore di calore, refrigerante, riscaldatore, serpentina, ISO 10628
+keywords.fr: échangeur de chaleur, refroidisseur, réchauffeur, serpentin, ISO 10628
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 20 mm
+Width.us = 0.8 in
+Height = 20 mm
+Height.us = 0.8 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# die Beschriftung neben dem Symbol, aufrecht; die Breite mit Spielraum für die fette Schrift
+# mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Process;Equipment;Heat exchanger"
+
+[Controls]
+Row_1:  X = Width*1.2; Y = Height*1.1
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+
+[Geometry]
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width; B = Height*0.5; C = Width*0.5; D = Height
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*0.5
+LineTo  X = Width*0.2; Y = Height*0.5
+LineTo  X = Width*0.325; Y = Height*0.75
+LineTo  X = Width*0.5; Y = Height*0.25
+LineTo  X = Width*0.675; Y = Height*0.75
+LineTo  X = Width*0.8; Y = Height*0.5
+LineTo  X = Width; Y = Height*0.5

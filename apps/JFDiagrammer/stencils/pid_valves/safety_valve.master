@@ -1,0 +1,96 @@
+# Erzeugt von stencils/make_pid.py (JD38) -- nicht von Hand ändern.
+# Sicherheitsventil, Eckform (ISO 10628-2): Eintritt unten (Punkt 1), Austritt rechts (Punkt 2), darüber
+# die Feder als Zickzack.  Visio: Überdruckventil, Druck (Eckventil).
+master: Safety valve
+name.de: Sicherheitsventil
+name.en: Safety valve
+name.es: Válvula de seguridad
+name.it: Valvola di sicurezza
+name.fr: Soupape de sûreté
+prompt.de: Sicherheitsventil in Eckform nach ISO 10628: Eintritt von unten, Austritt zur Seite, die Feder oben; setzt sich in die Leitung.
+prompt.en: Safety valve, angle form, to ISO 10628: inlet from below, outlet to the side, the spring on top; sits in the pipe.
+prompt.es: Válvula de seguridad en ángulo según ISO 10628: entrada por abajo, salida lateral, el muelle arriba; se inserta en la tubería.
+prompt.it: Valvola di sicurezza ad angolo secondo ISO 10628: ingresso dal basso, uscita laterale, la molla in alto; si inserisce nella tubazione.
+prompt.fr: Soupape de sûreté d'équerre selon l'ISO 10628 : entrée par le bas, sortie latérale, le ressort en haut ; s'insère dans la tuyauterie.
+keywords.de: Sicherheitsventil, Überdruckventil, Druckentlastung, Eckventil, Feder, ISO 10628
+keywords.en: safety valve, relief valve, pressure relief, angle valve, spring, ISO 10628
+keywords.es: válvula de seguridad, válvula de alivio, sobrepresión, válvula en ángulo, muelle, ISO 10628
+keywords.it: valvola di sicurezza, valvola di sfioro, sovrapressione, valvola ad angolo, molla, ISO 10628
+keywords.fr: soupape de sûreté, soupape de décharge, surpression, vanne d'équerre, ressort, ISO 10628
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 10 mm
+Width.us = 0.4 in
+Height = 20 mm
+Height.us = 0.8 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# setzt sich in die Rohrleitung, auf die es fällt (Visios Verbinder teilen; diagram_core::autoconn)
+ShapeSplit = 1
+# die Beschriftung neben dem Symbol, aufrecht; die Breite mit Spielraum für die fette Schrift
+# mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Process;Valve"
+JFD_InLine:  Value = TRUE
+
+[Controls]
+Row_1:  X = -1 mm-0.5*(ABS(SIN(Angle))*TxtHeight+ABS(COS(Angle))*TxtWidth); Y = Height*0.5
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.25; DirX = -1; DirY = 0
+
+[Geometry]
+MoveTo  X = Width*0.25; Y = 0
+LineTo  X = Width*0.75; Y = 0
+LineTo  X = Width*0.5; Y = Height*0.25
+LineTo  X = Width*0.25; Y = 0
+
+[Geometry]
+MoveTo  X = Width; Y = Height*0.125
+LineTo  X = Width*0.5; Y = Height*0.25
+LineTo  X = Width; Y = Height*0.375
+LineTo  X = Width; Y = Height*0.125
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.5; Y = Height*0.25
+LineTo  X = Width*0.5; Y = Height*0.4
+LineTo  X = Width*0.7; Y = Height*0.4375
+LineTo  X = Width*0.3; Y = Height*0.5125
+LineTo  X = Width*0.7; Y = Height*0.5875
+LineTo  X = Width*0.3; Y = Height*0.6625
+LineTo  X = Width*0.7; Y = Height*0.7375
+LineTo  X = Width*0.3; Y = Height*0.8125
+LineTo  X = Width*0.5; Y = Height*0.85
+LineTo  X = Width*0.5; Y = Height*0.9

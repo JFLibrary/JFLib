@@ -1,0 +1,87 @@
+# Erzeugt von stencils/make_pid.py (JD38) -- nicht von Hand ändern.
+# Absperrschieber (ISO 10628-2): Durchgangsform mit senkrechtem Strich durch die Mitte (Deutung).
+master: Gate valve
+name.de: Absperrschieber
+name.en: Gate valve
+name.es: Válvula de compuerta
+name.it: Saracinesca
+name.fr: Robinet-vanne
+prompt.de: Absperrschieber nach ISO 10628: die Durchgangsform mit dem senkrechten Strich des Keils; setzt sich in die Leitung.
+prompt.en: Gate valve to ISO 10628: the straight-through form with the upright stroke of the wedge; sits in the pipe.
+prompt.es: Válvula de compuerta según ISO 10628: la forma de paso recto con el trazo vertical de la cuña; se inserta en la tubería.
+prompt.it: Saracinesca secondo ISO 10628: la forma a passaggio diritto con il tratto verticale del cuneo; si inserisce nella tubazione.
+prompt.fr: Robinet-vanne selon l'ISO 10628 : la forme droite avec le trait vertical de l'opercule ; s'insère dans la tuyauterie.
+keywords.de: Schieber, Absperrschieber, Keilschieber, Plattenschieber, Armatur, ISO 10628
+keywords.en: gate valve, slide valve, wedge gate, knife gate, valve, ISO 10628
+keywords.es: válvula de compuerta, compuerta, cuña, válvula, ISO 10628
+keywords.it: saracinesca, valvola a saracinesca, cuneo, valvola, ISO 10628
+keywords.fr: robinet-vanne, vanne à opercule, vanne à guillotine, robinet, ISO 10628
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 10 mm
+Width.us = 0.4 in
+Height = 10 mm
+Height.us = 0.4 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# setzt sich in die Rohrleitung, auf die es fällt (Visios Verbinder teilen; diagram_core::autoconn)
+ShapeSplit = 1
+# die Beschriftung neben dem Symbol, aufrecht; die Breite mit Spielraum für die fette Schrift
+# mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Process;Valve"
+JFD_InLine:  Value = TRUE
+
+[Controls]
+Row_1:  X = Width*0.5; Y = Height+1 mm+0.5*(ABS(SIN(Angle))*TxtWidth+ABS(COS(Angle))*TxtHeight)
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+
+[Geometry]
+MoveTo  X = 0; Y = Height*0.25
+LineTo  X = Width*0.5; Y = Height*0.5
+LineTo  X = 0; Y = Height*0.75
+LineTo  X = 0; Y = Height*0.25
+
+[Geometry]
+MoveTo  X = Width; Y = Height*0.25
+LineTo  X = Width*0.5; Y = Height*0.5
+LineTo  X = Width; Y = Height*0.75
+LineTo  X = Width; Y = Height*0.25
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.5; Y = Height*0.25
+LineTo  X = Width*0.5; Y = Height*0.75

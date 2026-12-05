@@ -1,0 +1,13 @@
+# Erzeugt von stencils/make_pid.py (JD38) -- nicht von Hand ändern.
+# Geräte – Pumpen (SH-086, JD38): Pumpen, Verdichter, Ventilatoren und Turbinen nach ISO 10628-2,
+# neu gezeichnet.  Geschrieben von make_pid.py aus pid_common/sym_pumps*.py.
+stencil: Equipment - Pumps
+file: pid_pumps
+name.de: Geräte – Pumpen und Verdichter
+name.en: Equipment – Pumps and Compressors
+name.es: Equipos – Bombas y compresores
+name.it: Apparecchiature – Pompe e compressori
+name.fr: Équipements – Pompes et compresseurs
+category: engineering
+masters: pump, compressor, fan, ejector
+quick: 4

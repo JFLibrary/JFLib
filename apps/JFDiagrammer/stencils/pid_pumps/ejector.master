@@ -1,0 +1,85 @@
+# Erzeugt von stencils/make_pid.py (JD38) -- nicht von Hand ändern.
+# Strahlpumpe (ISO 10628-2): Düse und Diffusor als Umriss 30 x 10 mm, Saugstutzen unten bei 10 mm
+# (Deutung).  Visio: Ejektor/Injektor.
+master: Ejector
+name.de: Strahlpumpe
+name.en: Ejector
+name.es: Eyector
+name.it: Eiettore
+name.fr: Éjecteur
+prompt.de: Strahlpumpe (Ejektor, Injektor) nach ISO 10628: Treibstrom links, Saugstutzen unten, Austritt rechts.
+prompt.en: Ejector (injector) to ISO 10628: motive flow left, suction below, outlet right.
+prompt.es: Eyector (inyector) según ISO 10628: flujo motriz a la izquierda, aspiración abajo, salida a la derecha.
+prompt.it: Eiettore (iniettore) secondo ISO 10628: flusso motore a sinistra, aspirazione in basso, uscita a destra.
+prompt.fr: Éjecteur (injecteur) selon l'ISO 10628 : fluide moteur à gauche, aspiration en bas, sortie à droite.
+keywords.de: Strahlpumpe, Ejektor, Injektor, Dampfstrahlpumpe, Strahlsauger, ISO 10628
+keywords.en: ejector, injector, jet pump, eductor, ISO 10628
+keywords.es: eyector, inyector, bomba de chorro, ISO 10628
+keywords.it: eiettore, iniettore, pompa a getto, ISO 10628
+keywords.fr: éjecteur, injecteur, pompe à jet, ISO 10628
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 30 mm
+Width.us = 1.2 in
+Height = 10 mm
+Height.us = 0.4 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# die Beschriftung neben dem Symbol, aufrecht; die Breite mit Spielraum für die fette Schrift
+# mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Process;Equipment;Pump"
+
+[Controls]
+Row_1:  X = Width*0.5; Y = Height+1 mm+0.5*(ABS(SIN(Angle))*TxtWidth+ABS(COS(Angle))*TxtHeight)
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*(1/3); Y = 0; DirX = 0; DirY = 1
+
+[Geometry]
+MoveTo  X = 0; Y = Height*0.25
+LineTo  X = Width*(1/3); Y = Height*0.4
+LineTo  X = Width*0.5; Y = Height*0.4
+LineTo  X = Width; Y = Height*0.1
+LineTo  X = Width; Y = Height*0.9
+LineTo  X = Width*0.5; Y = Height*0.6
+LineTo  X = Width*(1/3); Y = Height*0.6
+LineTo  X = 0; Y = Height*0.75
+LineTo  X = 0; Y = Height*0.25
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*(1/3); Y = Height*0.4
+LineTo  X = Width*(1/3); Y = 0

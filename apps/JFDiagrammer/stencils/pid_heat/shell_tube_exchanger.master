@@ -1,0 +1,102 @@
+# Erzeugt von stencils/make_pid.py (JD38) -- nicht von Hand ändern.
+# Rohrbündel-Wärmeübertrager (ISO 10628-2): Mantel 30 x 15 mm zwischen zwei Hauben, zwei Rohre;
+# Mantelstutzen oben links und unten rechts (Deutung).  Visio: Röhren-WA, Rohrbündel 1/2.
+master: Shell and tube heat exchanger
+name.de: Rohrbündel-Wärmeübertrager
+name.en: Shell and tube heat exchanger
+name.es: Intercambiador de carcasa y tubos
+name.it: Scambiatore a fascio tubiero
+name.fr: Échangeur à faisceau tubulaire
+prompt.de: Rohrbündel-Wärmeübertrager nach ISO 10628: Mantel mit Rohrböden und Rohren; Rohrseite links und rechts, Mantelseite oben und unten.
+prompt.en: Shell and tube heat exchanger to ISO 10628: shell with tube sheets and tubes; tube side left and right, shell side top and bottom.
+prompt.es: Intercambiador de carcasa y tubos según ISO 10628: carcasa con placas tubulares y tubos; lado de tubos a izquierda y derecha, lado de carcasa arriba y abajo.
+prompt.it: Scambiatore a fascio tubiero secondo ISO 10628: mantello con piastre tubiere e tubi; lato tubi a sinistra e a destra, lato mantello in alto e in basso.
+prompt.fr: Échangeur à faisceau tubulaire selon l'ISO 10628 : calandre avec plaques tubulaires et tubes ; côté tubes à gauche et à droite, côté calandre en haut et en bas.
+keywords.de: Rohrbündel, Rohrbündelwärmeübertrager, Mantel, Rohre, Röhrenwärmetauscher, ISO 10628
+keywords.en: shell and tube, tube bundle, shell, tubes, heat exchanger, ISO 10628
+keywords.es: carcasa y tubos, haz tubular, intercambiador, ISO 10628
+keywords.it: fascio tubiero, mantello, tubi, scambiatore, ISO 10628
+keywords.fr: faisceau tubulaire, calandre, tubes, échangeur, ISO 10628
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 40 mm
+Width.us = 1.6 in
+Height = 20 mm
+Height.us = 0.8 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# die Beschriftung neben dem Symbol, aufrecht; die Breite mit Spielraum für die fette Schrift
+# mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Process;Equipment;Heat exchanger"
+
+[Controls]
+Row_1:  X = Width*0.5; Y = Height+1 mm+0.5*(ABS(SIN(Angle))*TxtWidth+ABS(COS(Angle))*TxtHeight)
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.25; Y = Height; DirX = 0; DirY = -1
+Row  X = Width*0.75; Y = 0; DirX = 0; DirY = 1
+
+[Geometry]
+MoveTo  X = Width*0.125; Y = Height*0.125
+LineTo  X = Width*0.875; Y = Height*0.125
+LineTo  X = Width*0.875; Y = Height*0.875
+LineTo  X = Width*0.125; Y = Height*0.875
+LineTo  X = Width*0.125; Y = Height*0.125
+
+[Geometry]
+MoveTo  X = 0; Y = Height*0.25
+LineTo  X = Width*0.125; Y = Height*0.25
+LineTo  X = Width*0.125; Y = Height*0.75
+LineTo  X = 0; Y = Height*0.75
+LineTo  X = 0; Y = Height*0.25
+
+[Geometry]
+MoveTo  X = Width*0.875; Y = Height*0.25
+LineTo  X = Width; Y = Height*0.25
+LineTo  X = Width; Y = Height*0.75
+LineTo  X = Width*0.875; Y = Height*0.75
+LineTo  X = Width*0.875; Y = Height*0.25
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.125; Y = Height*0.375
+LineTo  X = Width*0.875; Y = Height*0.375
+MoveTo  X = Width*0.125; Y = Height*0.625
+LineTo  X = Width*0.875; Y = Height*0.625
+MoveTo  X = Width*0.25; Y = Height*0.875
+LineTo  X = Width*0.25; Y = Height
+MoveTo  X = Width*0.75; Y = Height*0.125
+LineTo  X = Width*0.75; Y = 0

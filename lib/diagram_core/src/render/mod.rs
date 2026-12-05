@@ -1147,7 +1147,8 @@ impl<'d, 'm> Builder<'d, 'm> {
                 d.iter().map(|v| v * unit).collect()
             }
             None => {
-                if pattern > 23 {
+                // (JD38) a pattern master that USE() names is drawn (custom_pattern)
+                if pattern > 23 && self.custom_pattern(sheet).is_none() {
                     self.note(Note::CustomLinePattern);
                 }
                 Vec::new()
@@ -1189,7 +1190,11 @@ impl<'d, 'm> Builder<'d, 'm> {
                 ends.push((a.clone(), tip, dir));
             }
         }
-        self.push_stroke(r, Role::Shape, line, st.clone());
+        match self.custom_pattern(sheet) {
+            // (JD38) the line drawn by a pattern master (ISA signal lines)
+            Some(p) => self.tiles(r, &line, &p, &st),
+            None => self.push_stroke(r, Role::Shape, line, st.clone()),
+        }
         for (a, tip, dir) in ends {
             let at = Xform { a: dir[0], b: dir[1], c: -dir[1], d: dir[0], e: tip[0], f: tip[1] };
             if !a.fill.is_empty() {
@@ -1199,6 +1204,65 @@ impl<'d, 'm> Builder<'d, 'm> {
                 let s = Stroke { dash: Vec::new(), join: Join::Miter, ..st.clone() };
                 self.push_stroke(r, Role::Arrow, a.stroke.map(&at), s);
             }
+        }
+    }
+
+    /// (JD38) a line pattern drawn by a master: LinePattern naming it with USE("name") (Visio keeps
+    /// the formula and writes the pattern's index as the value; the master's PatternFlags say a
+    /// line pattern).  The master's geometry is one tile: x from 0 to its Width along the line, y
+    /// across it with its LocPinY on the line -> (fill, lines, the tile's length) with the line on
+    /// y = 0
+    fn custom_pattern(&self, sheet: SheetRef) -> Option<(Path, Path, f64)> {
+        let sym = self.sym("LinePattern")?;
+        let r = self.doc.resolve(sheet, &CellAddr::single(sym));
+        let name = match r.formula() {
+            crate::cell::Formula::Expr(f) if self.doc.str(f).trim_start().get(..4).is_some_and(|h| h.eq_ignore_ascii_case("USE(")) => crate::structure::master_name(self.doc.str(f)),
+            _ => return None,
+        };
+        let m = self.doc.master_by_name_u(&name)?;
+        let slot = self.doc.master(m)?.master_shape()?;
+        let ms = SheetRef::Shape(ShapeRef { owner: crate::document::Owner::Master(m), slot });
+        let w = self.num_sym(ms, names::WIDTH).filter(|v| *v > 1e-6)?;
+        let h = self.num_sym(ms, names::HEIGHT).unwrap_or(0.0);
+        let ly = self.num(ms, "LocPinY").unwrap_or(h * 0.5);
+        let Outline { fill, line, .. } = self.outlines(ms, w, h);
+        let at = Xform { a: 1.0, b: 0.0, c: 0.0, d: 1.0, e: 0.0, f: -ly };
+        Some((fill.map(&at), line.map(&at), w))
+    }
+
+    /// (JD38) the tiles of a line pattern along `line`: on every straight piece of the way (curves
+    /// cut into 16) as many whole tiles as fit best, stretched along the line to fill the piece, so
+    /// a mark never hangs over a corner; lines and fills in the line's colour and weight
+    fn tiles(&mut self, r: ShapeRef, line: &Path, p: &(Path, Path, f64), st: &Stroke) {
+        let (fill, stroke, w) = p;
+        let mut f_out = Path::default();
+        let mut s_out = Path::default();
+        for sub in &line.subs {
+            let mut pts: Vec<[f64; 2]> = Vec::new();
+            sub.flatten(16, &mut pts);
+            for seg in pts.windows(2) {
+                let (a, b) = (seg[0], seg[1]);
+                let len = dist(a, b);
+                if !(len > 1e-9) {
+                    continue;
+                }
+                let u = [(b[0] - a[0]) / len, (b[1] - a[1]) / len];
+                let n = ((len / w + 0.5) as usize).max(1);
+                let step = len / n as f64;
+                let k = step / w;
+                for i in 0..n {
+                    let o = [a[0] + u[0] * step * i as f64, a[1] + u[1] * step * i as f64];
+                    let at = Xform { a: u[0] * k, b: u[1] * k, c: -u[1], d: u[0], e: o[0], f: o[1] };
+                    f_out.subs.extend(fill.map(&at).subs);
+                    s_out.subs.extend(stroke.map(&at).subs);
+                }
+            }
+        }
+        if !f_out.is_empty() {
+            self.push_fill(r, Role::Shape, f_out, Paint::Solid(st.color));
+        }
+        if !s_out.is_empty() {
+            self.push_stroke(r, Role::Shape, s_out, Stroke { dash: Vec::new(), ..st.clone() });
         }
     }
 

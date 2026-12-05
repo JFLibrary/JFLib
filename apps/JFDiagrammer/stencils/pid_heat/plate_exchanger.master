@@ -1,0 +1,89 @@
+# Erzeugt von stencils/make_pid.py (JD38) -- nicht von Hand ändern.
+# Plattenwärmeübertrager (ISO 10628-2): Kasten 20 x 30 mm mit fünf Platten (Deutung).  Visio: Platten-WA.
+master: Plate heat exchanger
+name.de: Plattenwärmeübertrager
+name.en: Plate heat exchanger
+name.es: Intercambiador de placas
+name.it: Scambiatore a piastre
+name.fr: Échangeur à plaques
+prompt.de: Plattenwärmeübertrager nach ISO 10628: ein Kasten mit den Platten; vier Stutzen an den Ecken.
+prompt.en: Plate heat exchanger to ISO 10628: a box with the plates; four nozzles at the corners.
+prompt.es: Intercambiador de placas según ISO 10628: una caja con las placas; cuatro tubuladuras en las esquinas.
+prompt.it: Scambiatore a piastre secondo ISO 10628: una scatola con le piastre; quattro bocchelli agli angoli.
+prompt.fr: Échangeur à plaques selon l'ISO 10628 : un boîtier avec les plaques ; quatre piquages aux coins.
+keywords.de: Plattenwärmeübertrager, Plattenwärmetauscher, Platten, ISO 10628
+keywords.en: plate heat exchanger, plate exchanger, plates, ISO 10628
+keywords.es: intercambiador de placas, placas, ISO 10628
+keywords.it: scambiatore a piastre, piastre, ISO 10628
+keywords.fr: échangeur à plaques, plaques, ISO 10628
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 20 mm
+Width.us = 0.8 in
+Height = 30 mm
+Height.us = 1.2 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# die Beschriftung neben dem Symbol, aufrecht; die Breite mit Spielraum für die fette Schrift
+# mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Process;Equipment;Heat exchanger"
+
+[Controls]
+Row_1:  X = Width*1.3; Y = Height*1.1
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = 0; Y = Height*(5/6); DirX = 1; DirY = 0
+Row  X = Width; Y = Height*(5/6); DirX = -1; DirY = 0
+Row  X = 0; Y = Height*(1/6); DirX = 1; DirY = 0
+Row  X = Width; Y = Height*(1/6); DirX = -1; DirY = 0
+
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.2; Y = Height*(1/15)
+LineTo  X = Width*0.2; Y = Height*(14/15)
+MoveTo  X = Width*0.35; Y = Height*(1/15)
+LineTo  X = Width*0.35; Y = Height*(14/15)
+MoveTo  X = Width*0.5; Y = Height*(1/15)
+LineTo  X = Width*0.5; Y = Height*(14/15)
+MoveTo  X = Width*0.65; Y = Height*(1/15)
+LineTo  X = Width*0.65; Y = Height*(14/15)
+MoveTo  X = Width*0.8; Y = Height*(1/15)
+LineTo  X = Width*0.8; Y = Height*(14/15)

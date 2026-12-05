@@ -38,6 +38,8 @@
 //                                         the probe sheet and every master for the Visio counter-check
 //   diagramiotest --write-jd29-probe DIR   (JD29) probeblatt-jd29.png and .vsdx: the software
 //                                         and database stencils (stencil_software.rs)
+//   diagramiotest --write-jd38-probe DIR   (JD38) probeblatt-jd38.png and .vsdx: the process
+//                                         engineering stencils and a small P&ID (stencil_pid.rs)
 //   diagramiotest --write-jd30-probe DIR   (JD30) probeblatt-jd30.png and .vsdx: the electrical
 //                                         stencils and a small circuit (stencil_electrical.rs)
 //   diagramiotest --write-jd30-gegenprobe DIR   (JD30) the electrical stencils, the template
@@ -302,6 +304,8 @@ mod stencil_building;
 mod stencil_business;
 // (JD30) the electrical stencils
 mod stencil_electrical;
+// (JD38) the process engineering stencils
+mod stencil_pid;
 mod stencil_process;
 mod stencil_network;
 mod stencil_orgchart;
@@ -498,6 +502,10 @@ fn run() -> i32 {
         // (JD32) the AWS stencils, the template and drawings for the Visio counter-check
         return stencil_aws::gegenprobe(&dir);
     }
+    if let Some(dir) = arg(&args, "--write-jd38-probe") {
+        // (JD38) probeblatt-jd38.png and .vsdx: the process engineering stencils
+        return stencil_pid::previews(&dir);
+    }
     if let Some(dir) = arg(&args, "--write-jd30-probe") {
         // (JD30) probeblatt-jd30.png and .vsdx: the electrical stencils
         return stencil_electrical::previews(&dir);
@@ -683,6 +691,10 @@ fn run() -> i32 {
         // (JD29) the software and database stencils
         if h.on("stencils/software") {
             stencil_software::run(&mut h);
+        }
+        // (JD38) the process engineering stencils
+        if h.on("stencils/pid") {
+            stencil_pid::run(&mut h);
         }
         // (JD30) the electrical stencils
         if h.on("stencils/electrical") {
