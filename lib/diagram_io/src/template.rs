@@ -766,6 +766,9 @@ struct ShapeSrc {
     actions: Vec<String>,
     // (JD28) shape data and User cells (Prop.<Row>, User.<Row>), set after the drop
     data: Vec<Cell0>,
+    // (JD37) control points glued to a connection point of a shape in an earlier row:
+    // (row name of the control, row index of the target, point from 0, line)
+    ctl_glue: Vec<(String, usize, u32, u32)>,
 }
 
 struct Starter {
@@ -796,6 +799,20 @@ fn data_cell_of(name: &str) -> Option<(Option<usize>, &'static str, &str, &'stat
         return Some((Some(k), sec, row, cell));
     }
     data_cell_plain(name).map(|(s, r, c)| (None, s, r, c))
+}
+
+// (JD37) a control point glued to a connection point of a shape in an earlier row (a perspective
+// block's vanishing point on the vanishing point shape): "Controls.<Row>.On" (that row's name) ->
+// (Row, true), "Controls.<Row>.Point" (the point, from 1; without it 1) -> (Row, false)
+fn control_glue_of(name: &str) -> Option<(&str, bool)> {
+    let r = name.strip_prefix("Controls.")?;
+    let (row, on) = match (r.strip_suffix(".On"), r.strip_suffix(".Point")) {
+        (Some(x), _) => (x, true),
+        (_, Some(x)) => (x, false),
+        _ => return None,
+    };
+    let ok = !row.is_empty() && !row.starts_with(|c: char| c.is_ascii_digit()) && row.chars().all(|c| c.is_ascii_alphanumeric() || c == '_');
+    ok.then_some((row, on))
 }
 
 fn data_cell_plain(name: &str) -> Option<(&'static str, &str, &'static str)> {
@@ -851,11 +868,11 @@ fn starter_of(file: &str, text: &str, m: Measure) -> Result<Starter, SourceError
                     text_names.push(e.name.as_str());
                 }
             }
-            let cells = cells_of(file, &row.cells, m, &|n| SHAPE_CELLS.contains(&n) || data_cell_of(n).is_some(), "[Shapes]", &text_names)?;
+            let cells = cells_of(file, &row.cells, m, &|n| SHAPE_CELLS.contains(&n) || data_cell_of(n).is_some() || control_glue_of(n).is_some(), "[Shapes]", &text_names)?;
             let get = |n: &str| cell(&cells, n);
             // the cells a kind of row takes; `data`: also Prop.<Row> and User.<Row>
             let only = |allowed: &[&str], data: bool, what: &str| -> Result<(), SourceError> {
-                match cells.iter().find(|c| !allowed.contains(&c.name.as_str()) && !(data && data_cell_of(&c.name).is_some())) {
+                match cells.iter().find(|c| !allowed.contains(&c.name.as_str()) && !(data && (data_cell_of(&c.name).is_some() || control_glue_of(&c.name).is_some()))) {
                     Some(c) => Err(err(file, c.line, format!("{}: {} gibt es bei {what} nicht", row.head, c.name))),
                     None => Ok(()),
                 }
@@ -891,12 +908,12 @@ fn starter_of(file: &str, text: &str, m: Measure) -> Result<Starter, SourceError
                 if let Some(c) = data.iter().find(|c| matches!(c.val, CellVal::Plain(Value0::Color(_)))) {
                     return Err(err(file, c.line, format!("{}: eine Zahl, TRUE/FALSE oder ein Text", c.name)));
                 }
-                let s = ShapeSrc { line: row.line, kind, pin: [0.0; 2], size: [None, None], angle: None, text, tip: false, ends: None, glued: [None, None], list: None, link, member_of: None, actions, data };
+                let s = ShapeSrc { line: row.line, kind, pin: [0.0; 2], size: [None, None], angle: None, text, tip: false, ends: None, glued: [None, None], list: None, link, member_of: None, actions, data, ctl_glue: Vec::new() };
                 (true, s)
             } else if get("From").is_some() || get("To").is_some() {
                 only(&["From", "To", "Text"], false, "einem Verbinder (From, To)")?;
                 let (from, to) = (row_of("From")?, row_of("To")?);
-                let s = ShapeSrc { line: row.line, kind: ShapeKind0::Connector { from, to }, pin: [0.0; 2], size: [None, None], angle: None, text, tip: false, ends: None, glued: [None, None], list: None, link: None, member_of: None, actions: Vec::new(), data: Vec::new() };
+                let s = ShapeSrc { line: row.line, kind: ShapeKind0::Connector { from, to }, pin: [0.0; 2], size: [None, None], angle: None, text, tip: false, ends: None, glued: [None, None], list: None, link: None, member_of: None, actions: Vec::new(), data: Vec::new(), ctl_glue: Vec::new() };
                 (true, s)
             } else if let Some(c) = get("Cff") {
                 only(&["Cff", "PinX", "PinY", "Lanes", "Phases", "Text"], false, "einem funktionsübergreifenden Flussdiagramm (Cff)")?;
@@ -907,7 +924,7 @@ fn starter_of(file: &str, text: &str, m: Measure) -> Result<Starter, SourceError
                 };
                 let lanes = get("Lanes").map_or(Ok(2), |c| count(file, c, MAX_LANES))?.max(1);
                 let phases = get("Phases").map_or(Ok(1), |c| count(file, c, MAX_LANES))?;
-                let s = ShapeSrc { line: row.line, kind: ShapeKind0::Cff { horizontal, lanes, phases }, pin: pin(&cells)?, size: [None, None], angle: None, text, tip: false, ends: None, glued: [None, None], list: None, link: None, member_of: None, actions: Vec::new(), data: Vec::new() };
+                let s = ShapeSrc { line: row.line, kind: ShapeKind0::Cff { horizontal, lanes, phases }, pin: pin(&cells)?, size: [None, None], angle: None, text, tip: false, ends: None, glued: [None, None], list: None, link: None, member_of: None, actions: Vec::new(), data: Vec::new(), ctl_glue: Vec::new() };
                 (false, s)
             } else {
                 only(
@@ -1006,7 +1023,36 @@ fn starter_of(file: &str, text: &str, m: Measure) -> Result<Starter, SourceError
                         return Err(err(file, c.line, format!("{}: eine Zahl, TRUE/FALSE oder ein Text", c.name)));
                     }
                 }
-                let s = ShapeSrc { line: row.line, kind, pin, size: [size_of("Width")?, size_of("Height")?], angle, text, tip, ends, glued, list, link: None, member_of, actions, data };
+                // (JD37) control points glued: Controls.<Row>.On = "row" [, Controls.<Row>.Point = n]
+                let mut ctl_glue = Vec::new();
+                for c in &cells {
+                    let Some((ctl, on)) = control_glue_of(&c.name) else { continue };
+                    let on_name = format!("Controls.{ctl}.On");
+                    if !on {
+                        if get(&on_name).is_none() {
+                            return Err(err(file, c.line, format!("{}: {} braucht {on_name}", row.head, c.name)));
+                        }
+                        continue;
+                    }
+                    let target = string(file, c)?;
+                    let i = match heads.iter().position(|(h, _)| *h == target) {
+                        Some(i) if !heads[i].1 => i,
+                        Some(_) => return Err(err(file, c.line, format!("{on_name}: {target} ist ein Verbinder"))),
+                        None => return Err(err(file, c.line, format!("{on_name}: es gibt keine Zeile {target} davor"))),
+                    };
+                    let point = match get(&format!("Controls.{ctl}.Point")) {
+                        None => 0,
+                        Some(p) => {
+                            let n = count(file, p, 10_000)?;
+                            if n == 0 {
+                                return Err(err(file, p.line, format!("Controls.{ctl}.Point zählt ab 1")));
+                            }
+                            n as u32 - 1
+                        }
+                    };
+                    ctl_glue.push((String::from(ctl), i, point, c.line));
+                }
+                let s = ShapeSrc { line: row.line, kind, pin, size: [size_of("Width")?, size_of("Height")?], angle, text, tip, ends, glued, list, link: None, member_of, actions, data, ctl_glue };
                 (false, s)
             };
             heads.push((row.head.clone(), kind));
@@ -1327,6 +1373,20 @@ fn place_starter(doc: &mut Document, st: &Starter, lang: usize, stencils: &mut S
                     let at = at.ok_or_else(|| err(file, gline, format!("das Ziel hat keinen Verbindungspunkt {}", point + 1)))?;
                     let end = if k == 0 { glue::End::Begin } else { glue::End::End };
                     glue::glue(&mut tx, &mut eng, shape, end, at, Target::Point { shape: target, row: point }).map_err(|e| fail(file, gline, "das Kleben", e))?;
+                }
+                // (JD37) control points glued to connection points (a perspective block's vanishing
+                // point on the vanishing point shape), as the app glues a dragged control point
+                for (ctl, row, point, gline) in &s.ctl_glue {
+                    let Some(&target) = made.get(*row) else { return Err(err(file, *gline, "die Zeile fehlt")) };
+                    let sk = SecKey::one(tx.intern("Control"));
+                    let rk = RowKey::Named(tx.intern(ctl));
+                    if !tx.doc().rows(SheetRef::Shape(shape), sk).iter().any(|r| r.key == rk) {
+                        return Err(err(file, *gline, format!("Controls.{ctl}.On: {master} hat keinen Steuerpunkt {ctl}")));
+                    }
+                    let at = glue::connection_points(tx.doc(), target).into_iter().find(|p| p.row == *point).map(|p| p.at);
+                    let at = at.ok_or_else(|| err(file, *gline, format!("das Ziel hat keinen Verbindungspunkt {}", point + 1)))?;
+                    diagram_core::pointglue::glue_control(&mut tx, &mut eng, shape, rk, at, Target::Point { shape: target, row: *point })
+                        .map_err(|e| fail(file, *gline, "das Kleben des Steuerpunkts", e))?;
                 }
                 // (JD29) into its list, the list laid out
                 if let Some((row, lline)) = s.list {

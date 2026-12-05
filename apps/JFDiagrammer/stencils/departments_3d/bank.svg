@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 48" width="256" height="192"
+     fill="none" stroke="#2E343B" stroke-width="1" stroke-linejoin="round" stroke-linecap="round">
+  <title>Bank, 3-D: a building with columns and a pediment</title>
+  <polygon class="top" points="6,36 56,36 62,30 12,30" fill="#D8E1EA"/>
+  <polygon class="side" points="56,36 62,30 62,36 56,42" fill="#6C8EB1"/>
+  <rect class="front" x="6" y="36" width="50" height="6" fill="#ACBFD3"/>
+  <rect class="deep" x="12" y="17" width="42" height="16" fill="#415D7A" stroke="none"/>
+  <polygon class="top" points="10.5,19 15.5,19 17.5,17 12.5,17" fill="#D8E1EA"/>
+  <polygon class="side" points="15.5,19 17.5,17 17.5,34 15.5,36" fill="#6C8EB1"/>
+  <rect class="front" x="10.5" y="19" width="5" height="17" fill="#ACBFD3"/>
+  <polygon class="top" points="19.5,19 24.5,19 26.5,17 21.5,17" fill="#D8E1EA"/>
+  <polygon class="side" points="24.5,19 26.5,17 26.5,34 24.5,36" fill="#6C8EB1"/>
+  <rect class="front" x="19.5" y="19" width="5" height="17" fill="#ACBFD3"/>
+  <polygon class="top" points="28.5,19 33.5,19 35.5,17 30.5,17" fill="#D8E1EA"/>
+  <polygon class="side" points="33.5,19 35.5,17 35.5,34 33.5,36" fill="#6C8EB1"/>
+  <rect class="front" x="28.5" y="19" width="5" height="17" fill="#ACBFD3"/>
+  <polygon class="top" points="37.5,19 42.5,19 44.5,17 39.5,17" fill="#D8E1EA"/>
+  <polygon class="side" points="42.5,19 44.5,17 44.5,34 42.5,36" fill="#6C8EB1"/>
+  <rect class="front" x="37.5" y="19" width="5" height="17" fill="#ACBFD3"/>
+  <polygon class="top" points="46.5,19 51.5,19 53.5,17 48.5,17" fill="#D8E1EA"/>
+  <polygon class="side" points="51.5,19 53.5,17 53.5,34 51.5,36" fill="#6C8EB1"/>
+  <rect class="front" x="46.5" y="19" width="5" height="17" fill="#ACBFD3"/>
+  <polygon class="top" points="8,15 54,15 60,9 14,9" fill="#D8E1EA"/>
+  <polygon class="side" points="54,15 60,9 60,13.5 54,19.5" fill="#6C8EB1"/>
+  <rect class="front" x="8" y="15" width="46" height="4.5" fill="#ACBFD3"/>
+  <polygon class="top" points="8,15 31,8.5 37,2.5 14,9" fill="#D8E1EA"/>
+  <polygon class="top" points="31,8.5 54,15 60,9 37,2.5" fill="#D8E1EA"/>
+  <polygon class="front" points="8,15 31,8.5 54,15" fill="#ACBFD3"/>
+  <circle class="screen" cx="31" cy="12" r="1.6" fill="#ECF0F5" stroke="none"/>
+</svg>

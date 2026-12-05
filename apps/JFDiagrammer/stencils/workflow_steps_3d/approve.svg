@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 48" width="256" height="192"
+     fill="none" stroke="#2E343B" stroke-width="1" stroke-linejoin="round" stroke-linecap="round">
+  <title>Approve, 3-D: a document with a seal and a tick</title>
+  <polygon class="top" points="10,8 33,8 40,15 44,11 37,4 14,4" fill="#D8E1EA"/>
+  <polygon class="side" points="40,15 44,11 44,40 40,44" fill="#6C8EB1"/>
+  <polygon class="screen" points="10,8 33,8 40,15 40,44 10,44" fill="#ECF0F5"/>
+  <polygon class="front" points="33,8 33,15 40,15" fill="#ACBFD3" stroke-width="0.75"/>
+  <polyline class="deep" points="14,20 32,20" stroke="#415D7A" stroke-width="1"/>
+  <polyline class="deep" points="14,24.5 34,24.5" stroke="#415D7A" stroke-width="1"/>
+  <polyline class="deep" points="14,29 28,29" stroke="#415D7A" stroke-width="1"/>
+  <circle class="deep" cx="44.4" cy="32.6" r="9" fill="#415D7A"/>
+  <circle class="ok" cx="42" cy="35" r="9" fill="#3C9A5F"/>
+  <polyline class="screen" points="37.6,35.2 41,38.6 46.6,31.6" stroke="#ECF0F5" stroke-width="2.2"/>
+</svg>

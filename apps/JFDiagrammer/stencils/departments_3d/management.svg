@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 48" width="256" height="192"
+     fill="none" stroke="#2E343B" stroke-width="1" stroke-linejoin="round" stroke-linecap="round">
+  <title>Management, 3-D: a manager with a tie behind a desk</title>
+  <path class="front" d="M15 40V31A16 11.1 0 0 1 47 31V40Z" fill="#ACBFD3"/>
+  <path class="side" d="M38.2 21.09A16 11.1 0 0 1 47 31V40H38.2Z" fill="#6C8EB1" stroke="none"/>
+  <path class="ink" d="M15 40V31A16 11.1 0 0 1 47 31V40Z"/>
+  <circle class="front" cx="31" cy="10.7" r="7.2" fill="#ACBFD3"/>
+  <path class="side" d="M33.02 3.79A7.2 7.2 0 0 1 33.02 17.61A9.58 9.58 0 0 0 33.02 3.79Z" fill="#6C8EB1" stroke="none"/>
+  <circle class="ink" cx="31" cy="10.7" r="7.2"/>
+  <polygon class="screen" points="26.8,20.9 35.2,20.9 31,28.5" fill="#ECF0F5" stroke-width="0.75"/>
+  <polygon class="deep" points="29.7,21.6 32.3,21.6 31.7,23.8 33,31.5 31,34 29,31.5 30.3,23.8" fill="#415D7A" stroke-width="0.75"/>
+  <polygon class="top" points="4,37 52,37 58,31 10,31" fill="#D8E1EA"/>
+  <polygon class="side" points="52,37 58,31 58,38 52,44" fill="#6C8EB1"/>
+  <rect class="front" x="4" y="37" width="48" height="7" fill="#ACBFD3"/>
+  <rect class="deep" x="8" y="39.5" width="12" height="1.4" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="36" y="39.5" width="12" height="1.4" fill="#415D7A" stroke="none"/>
+</svg>

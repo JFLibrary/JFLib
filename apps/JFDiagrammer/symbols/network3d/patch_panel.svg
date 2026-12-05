@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 48" width="256" height="192"
+     fill="none" stroke="#2E343B" stroke-width="1" stroke-linejoin="round" stroke-linecap="round">
+  <title>Patch panel, 3-D: a 1U panel with two rows of jacks under label strips</title>
+  <polygon class="top" points="4,24 54,24 60,18 10,18" fill="#D8E1EA"/>
+  <polygon class="side" points="54,24 60,18 60,30 54,36" fill="#6C8EB1"/>
+  <rect class="front" x="4" y="24" width="50" height="12" fill="#ACBFD3"/>
+  <polyline class="deep" points="6.8,24 6.8,36" stroke="#415D7A" stroke-width="0.75"/>
+  <polyline class="deep" points="51.2,24 51.2,36" stroke="#415D7A" stroke-width="0.75"/>
+  <rect class="screen" x="9.5" y="25.2" width="19.2" height="1.3" fill="#ECF0F5" stroke="none"/>
+  <rect class="screen" x="30" y="25.2" width="19.2" height="1.3" fill="#ECF0F5" stroke="none"/>
+  <rect class="deep" x="9.5" y="27" width="2.4" height="2.4" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="12.9" y="27" width="2.4" height="2.4" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="16.3" y="27" width="2.4" height="2.4" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="19.7" y="27" width="2.4" height="2.4" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="23.1" y="27" width="2.4" height="2.4" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="26.5" y="27" width="2.4" height="2.4" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="30" y="27" width="2.4" height="2.4" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="33.4" y="27" width="2.4" height="2.4" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="36.8" y="27" width="2.4" height="2.4" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="40.2" y="27" width="2.4" height="2.4" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="43.6" y="27" width="2.4" height="2.4" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="47" y="27" width="2.4" height="2.4" fill="#415D7A" stroke="none"/>
+  <rect class="screen" x="9.5" y="30.2" width="19.2" height="1.3" fill="#ECF0F5" stroke="none"/>
+  <rect class="screen" x="30" y="30.2" width="19.2" height="1.3" fill="#ECF0F5" stroke="none"/>
+  <rect class="deep" x="9.5" y="32" width="2.4" height="2.4" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="12.9" y="32" width="2.4" height="2.4" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="16.3" y="32" width="2.4" height="2.4" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="19.7" y="32" width="2.4" height="2.4" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="23.1" y="32" width="2.4" height="2.4" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="26.5" y="32" width="2.4" height="2.4" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="30" y="32" width="2.4" height="2.4" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="33.4" y="32" width="2.4" height="2.4" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="36.8" y="32" width="2.4" height="2.4" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="40.2" y="32" width="2.4" height="2.4" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="43.6" y="32" width="2.4" height="2.4" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="47" y="32" width="2.4" height="2.4" fill="#415D7A" stroke="none"/>
+</svg>

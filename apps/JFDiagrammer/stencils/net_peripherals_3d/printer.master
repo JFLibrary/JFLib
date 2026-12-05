@@ -1,0 +1,38 @@
+# Erzeugt von stencils/make_3d.py (JD37) -- nicht von Hand ändern.
+# Drucker 3D (SH-152, JD37): Daten und Texte wie net_peripherals/printer, Grafik ../../symbols/network3d/printer.svg
+master: Printer 3-D
+name.de: Drucker
+name.en: Printer
+name.es: Impresora
+name.it: Stampante
+name.fr: Imprimante
+prompt.de: Drucker: Netzwerkdrucker.
+prompt.en: Printer: network printer.
+prompt.es: Impresora: impresora de red.
+prompt.it: Stampante: stampante di rete.
+prompt.fr: Imprimante : imprimante réseau.
+keywords.de: Drucker, Peripherie, Büro
+keywords.en: Printer, peripheral, office
+keywords.es: Impresora, periférico, oficina
+keywords.it: Stampante, periferica, ufficio
+keywords.fr: Imprimante, périphérique, bureau
+line_style: Connector
+svg: ../../symbols/network3d/printer.svg
+include: ../net_common/symbol.inc, ../net_common/asset.inc, ../net_common/network.inc, ../icon3d_common/tones.inc
+
+[Shape]
+QuickStyleFillColor = 106
+
+[Property]
+ShapeType: Type = 0; Invisible = TRUE; Label = "ShapeType"
+    Value.de = Peripherie
+    Value.en = Peripheral
+    Value.es = Periférico
+    Value.it = Periferica
+    Value.fr = Périphérique
+SubShapeType: Type = 0; Invisible = TRUE; Label = "SubShapeType"
+    Value.de = Drucker
+    Value.en = Printer
+    Value.es = Impresora
+    Value.it = Stampante
+    Value.fr = Imprimante

@@ -134,11 +134,16 @@ werden der Reihe nach angelegt, spätere liegen oben.
 | `Prop.<Zeile>` | (JD28) der Wert der Shape-Daten `<Zeile>` eines Master-Shapes (`Prop.Name = "Dr. Anna Berger"`): ein Text oder eine Zahl; mit Sprachendungen in allen fünf Sprachen (`Prop.Title.de = "Leitung"` …), dann steht der Text der Bausprache im Shape und alle fünf in seinem `User.JFD_TrN` (`Property.Title.Value\|de\|en\|es\|it\|fr`), aus dem `to_drawing` die Sprache nimmt. Eine Zeile, die der Master nicht hat, ist ein Baufehler. Beispiel: `orgchart/sample.starter` (die Karten zeigen Name und Titel über Textfelder) |
 | `User.<Zeile>` | (JD28) eine User-Zelle des Shapes als Konstante (Zahl, `TRUE`/`FALSE`, Text), angelegt, wenn der Master sie nicht hat (`User.JFD_OrgLayout = 4`: die Untergebenen dieser Karte untereinander) |
 | `Controls.<Zeile>.X`, `.Y` | (JD31) die Lage eines Steuerpunkts, den der Master hat, als Länge (`Controls.Line.Y = -700 mm`: der Abstand einer Maßlinie) |
+| `Controls.<Zeile>.On`, `.Point` | (JD37) der Steuerpunkt klebt an Verbindungspunkt `.Point` (ab 1, ohne ihn 1) des Shapes der Zeile `.On` davor, wie das Kleben eines gezogenen Steuerpunkts in der App (`pointglue::glue_control`, `LOC(PNT(…))`): der Fluchtpunkt eines perspektivischen Blocks am Fluchtpunkt-Shape (`block_perspective/sample.starter`). Ein Steuerpunkt, den der Master nicht hat, ist ein Baufehler |
 | `Sub.<n>.Prop.<Zeile>`, `Sub.<n>.User.<Zeile>` | (JD34) wie `Prop.<Zeile>` und `User.<Zeile>`, aber am n-ten Untershape (ab 1, die Teile des Masters in der Reihenfolge seiner Datei): die Belegung eines Ports im Patchfeld (`Sub.2.Prop.Target = "1.01"`). Ohne Sprachendungen; ein Teil oder eine Zeile, die der Master nicht hat, ist ein Baufehler. Beispiel: `net_docs/sample.starter` |
 
 (JD35) `make_electrical_templates.py` schreibt die Fassungen von VL-40 außer den Grundlagen: `electrical_circuits`
 (Schaltkreise und Logik), `electrical_control` (Industriesteuerungen), `electrical_systems` (Elektrische Systeme), je mit
 einem Startschaltplan, dessen Leitungen an den Anschlüssen kleben (die Lage der Anschlüsse rechnet das Skript aus).
+
+(JD37) `make_3d_templates.py` schreibt die 3D-Vorlagen `block_perspective` (Blockdiagramm mit Perspektive), `block_3d`
+(3D-Blockdiagramm), `workflow_3d` (Arbeitsflussdiagramm 3D) und `network_detailed_3d` (Detailliertes Netzwerk 3D) mit ihren
+Startdiagrammen.
 
 (JD34) `make_building_templates.py` schreibt die Vorlagen `escape_plan` (Flucht- und Rettungsplan, A3 1:100), `smart_home`
 (Gebäudeautomation) und `net_docs` (Netzwerk-Dokumentation) mit ihren Startdiagrammen.

@@ -1,0 +1,30 @@
+# Erzeugt von stencils/make_3d.py (JD37) -- nicht von Hand ändern.
+# Geschäftsführung 3D (SH-024, JD37): eigene Grafik ceo.svg
+master: Chief executive 3-D
+name.de: Geschäftsführung
+name.en: Chief executive
+name.es: Dirección general
+name.it: Direzione generale
+name.fr: Direction générale
+prompt.de: Die Geschäftsführung, eine Person in Anzug und Krawatte am Schreibtisch.
+prompt.en: The chief executive, a person in suit and tie at a desk.
+prompt.es: La dirección general, una persona con traje y corbata en su escritorio.
+prompt.it: La direzione generale, una persona in giacca e cravatta alla scrivania.
+prompt.fr: La direction générale, une personne en costume-cravate à son bureau.
+keywords.de: Geschäftsführung, Geschäftsführer, Vorstand, Leitung, Chef, Schreibtisch
+keywords.en: chief executive, CEO, managing director, management, boss, desk
+keywords.es: dirección general, director general, gerente, dirección, jefe, escritorio
+keywords.it: direzione generale, amministratore delegato, direttore generale, direzione, capo, scrivania
+keywords.fr: direction générale, directeur général, PDG, direction, patron, bureau
+text.de: Geschäftsführung
+text.en: Chief executive
+text.es: Dirección general
+text.it: Direzione generale
+text.fr: Direction générale
+line_style: Connector
+svg: ceo.svg
+include: ../workflow_common/icon.inc, ../icon3d_common/tones.inc
+
+[Shape]
+QuickStyleFillColor = 101
+

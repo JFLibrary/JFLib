@@ -258,6 +258,8 @@ pub(crate) fn row_cells(model: &str) -> &'static [&'static str] {
         "Scratch" => &["X", "Y", "A", "B", "C", "D"],
         // (JD15) Unit is the tool's own: the unit of Value (its U attribute), the unit the field shows
         "Field" => &["Value", "Format", "Type", "Calendar", "ObjectKind", "UICat", "UICod", "UIFmt", "Unit"],
+        // (JD37) the builder's own (README: Farben der Grafik aus Formeln)
+        "SvgColors" => &["Color", "Value"],
         _ => &[],
     }
 }
@@ -342,8 +344,52 @@ struct MasterInfo {
     sections: Vec<Sec0>,
     // (JD26) the subshapes ([Part NAME]): the master is a group
     parts: Vec<PartInfo>,
+    // (JD37) [SvgColors]: colours of the drawings written as formulas
+    tones: Vec<Tone>,
     // the content for the UniqueID
     canon: String,
+}
+
+// (JD37) a colour of an `svg:` drawing ([SvgColors] row): where the drawing fills or strokes in it,
+// the cell gets this value instead (a formula: tones of the shape's fill, README)
+#[derive(Clone, Debug)]
+struct Tone {
+    // #RRGGBB, upper case
+    color: String,
+    value: Value0,
+    line: u32,
+    file: Option<String>,
+}
+
+// (JD37) the [SvgColors] sections taken out of the master's sections: they are no ShapeSheet section
+fn tones_of(file: &str, sections: &mut Vec<Sec0>) -> Result<Vec<Tone>, SourceError> {
+    let mut out: Vec<Tone> = Vec::new();
+    let mut k = 0;
+    while k < sections.len() {
+        if sections[k].model != "SvgColors" {
+            k += 1;
+            continue;
+        }
+        let s = sections.remove(k);
+        for r in s.rows {
+            let at = |c: &Cell0| c.file.clone().unwrap_or_else(|| String::from(file));
+            let (Some(c), Some(v)) = (r.cells.iter().find(|c| c.name == "Color"), r.cells.iter().find(|c| c.name == "Value")) else {
+                return Err(err(file, r.line, "[SvgColors]: jede Zeile braucht Color = #RRGGBB und Value = eine Formel oder Farbe"));
+            };
+            let CellVal::Plain(Value0::Color(hex)) = &c.val else {
+                return Err(err(&at(c), c.line, "[SvgColors]: Color ist eine Farbe #RRGGBB"));
+            };
+            let value = match &v.val {
+                CellVal::Plain(x @ (Value0::Formula(_) | Value0::Color(_))) => x.clone(),
+                _ => return Err(err(&at(v), v.line, "[SvgColors]: Value ist eine Formel oder eine Farbe #RRGGBB")),
+            };
+            if out.iter().any(|t| t.color == *hex) {
+                return Err(err(&at(c), c.line, format!("[SvgColors]: die Farbe {hex} steht doppelt")));
+            }
+            out.push(Tone { color: hex.clone(), value, line: v.line, file: v.file.clone() });
+        }
+    }
+    Ok(out)
 }
 
 // (JD26) a subshape of a group master ([Part NAME], README: Gruppen aus Teilen)
@@ -587,7 +633,8 @@ fn master_info(file: &str, text: &str, m: Measure, files: &dyn Fn(&str) -> Optio
             Some((art, e.line))
         }
     };
-    let (shape, sections) = sections_of(file, src.sections.iter().filter(|s| s.part == 0), m, true, &mut canon)?;
+    let (shape, mut sections) = sections_of(file, src.sections.iter().filter(|s| s.part == 0), m, true, &mut canon)?;
+    let tones = tones_of(file, &mut sections)?;
     canon_cells(&mut canon, &shape);
     // (JD26) the parts: subshapes with their own header lines (text, styles) and sections
     let mut parts = Vec::new();
@@ -647,7 +694,12 @@ fn master_info(file: &str, text: &str, m: Measure, files: &dyn Fn(&str) -> Optio
             return Err(err(file, p.line, "[Part] und svg: zusammen gibt es nicht: ein Master ist eine Gruppe aus Teilen oder aus einer Grafik"));
         }
     }
-    Ok(MasterInfo { file: String::from(file), line, name_u, names, prompts, keywords, text, styles, svg, hidden, line_end, scale, width, height, one_d, shape, sections, parts, canon })
+    if let Some(t) = tones.first() {
+        if svg.is_none() && parts.iter().all(|p| p.svg.is_none()) {
+            return Err(err(t.file.as_deref().unwrap_or(file), t.line, "[SvgColors] ohne svg: (die Farben gelten den Grafiken des Masters)"));
+        }
+    }
+    Ok(MasterInfo { file: String::from(file), line, name_u, names, prompts, keywords, text, styles, svg, hidden, line_end, scale, width, height, one_d, shape, sections, parts, tones, canon })
 }
 
 // the sections of the master shape or of one part: the single cells of [Shape] and the other
@@ -1077,6 +1129,8 @@ fn emit_master(tx: &mut Transaction, st: &StencilInfo, mi: &MasterInfo, ix: usiz
     };
     tx.set_shape_styles(shape, refs).map_err(|e| sink.fail(line, "die Formatvorlagen", e))?;
     let sheet = SheetRef::Shape(shape);
+    // (JD37) the master shape's ID: Sheet.1! in [SvgColors]
+    let mid = tx.doc().shape(shape).map_or(0, |s| s.id());
     // (JD26) the parts first, empty, so that every formula can name them (Sheet.2! ...)
     let mut subs: Vec<ShapeRef> = Vec::with_capacity(mi.parts.len());
     for p in &mi.parts {
@@ -1185,7 +1239,7 @@ fn emit_master(tx: &mut Transaction, st: &StencilInfo, mi: &MasterInfo, ix: usiz
             let lw = formula::math::sqrt((pw / art.vb[2]) * (ph / art.vb[3])) / mi.scale;
             if art.layers.len() == 1 {
                 let own: Vec<&str> = p.shape.iter().map(|c| c.name.as_str()).collect();
-                emit_layer(tx, &mut sink, ss, &art.layers[0], lw, &own, *svg_line)?;
+                emit_layer(tx, &mut sink, ss, &art.layers[0], lw, &own, *svg_line, &mi.tones, mid)?;
             } else {
                 let normal = style_id(tx, file, &None, *svg_line)?;
                 let sub_refs = StyleRefs { line: Some(normal), fill: Some(normal), text: Some(normal) };
@@ -1210,7 +1264,7 @@ fn emit_master(tx: &mut Transaction, st: &StencilInfo, mi: &MasterInfo, ix: usiz
                         sink.formula(tx, ls, &a, &f, *svg_line)?;
                     }
                     theme_locks(tx, &mut sink, ls, &p.shape)?;
-                    emit_layer(tx, &mut sink, ls, layer, lw, &[], *svg_line)?;
+                    emit_layer(tx, &mut sink, ls, layer, lw, &[], *svg_line, &mi.tones, mid)?;
                 }
             }
         }
@@ -1242,7 +1296,7 @@ fn emit_master(tx: &mut Transaction, st: &StencilInfo, mi: &MasterInfo, ix: usiz
         let lw = formula::math::sqrt((w / art.vb[2]) * (h / art.vb[3])) / mi.scale;
         if layers.len() == 1 {
             let own: Vec<&str> = mi.shape.iter().map(|c| c.name.as_str()).collect();
-            emit_layer(tx, &mut sink, sheet, &layers[0], lw, &own, *svg_line)?;
+            emit_layer(tx, &mut sink, sheet, &layers[0], lw, &own, *svg_line, &mi.tones, mid)?;
         } else {
             let gid = tx.doc().shape(shape).map_or(0, |s| s.id());
             // (JD27) the subshapes carry the drawing's own colours and take the style Normal: a
@@ -1266,7 +1320,7 @@ fn emit_master(tx: &mut Transaction, st: &StencilInfo, mi: &MasterInfo, ix: usiz
                     sink.formula(tx, ss, &a, &f, *svg_line)?;
                 }
                 theme_locks(tx, &mut sink, ss, &mi.shape)?;
-                emit_layer(tx, &mut sink, ss, layer, lw, &[], *svg_line)?;
+                emit_layer(tx, &mut sink, ss, layer, lw, &[], *svg_line, &mi.tones, mid)?;
             }
         }
     }
@@ -1416,13 +1470,34 @@ fn whole_character_row(tx: &mut Transaction, sink: &mut Sink, sheet: SheetRef, (
     Ok(())
 }
 
-// one SVG format: its line and fill cells (unless the master sets them itself) and its sections
-fn emit_layer(tx: &mut Transaction, sink: &mut Sink, sheet: SheetRef, layer: &Layer, lw: f64, own: &[&str], line: u32) -> Result<(), SourceError> {
+// one SVG format: its line and fill cells (unless the master sets them itself) and its sections.
+// (JD37) A colour named in [SvgColors] (`tones`) is written as its value there; Sheet.1! in it is the
+// master shape (`master`: its ID), as in the formulas of a group of parts
+#[allow(clippy::too_many_arguments)]
+fn emit_layer(tx: &mut Transaction, sink: &mut Sink, sheet: SheetRef, layer: &Layer, lw: f64, own: &[&str], line: u32, tones: &[Tone], master: u32) -> Result<(), SourceError> {
     let f = &layer.fmt;
     let mut cells: Vec<(&str, Value0)> = Vec::new();
+    // the tone of a colour: its value with the real ID of Sheet.1 (a group of parts: the sink
+    // translates its logical numbers itself), the line and file it comes from
+    let tone = |c: &str| -> Result<Option<(Value0, u32, Option<String>)>, SourceError> {
+        let Some(t) = tones.iter().find(|t| t.color.eq_ignore_ascii_case(c)) else { return Ok(None) };
+        let v = match &t.value {
+            Value0::Formula(x) if sink.ids.is_empty() => {
+                Value0::Formula(sheet_ids(x, &[master]).map_err(|m| err(t.file.as_deref().unwrap_or(sink.file), t.line, format!("{m} in „{x}“")))?)
+            }
+            v => v.clone(),
+        };
+        Ok(Some((v, t.line, t.file.clone())))
+    };
+    let mut toned: Vec<(&str, Value0, u32, Option<String>)> = Vec::new();
     if let Some(c) = &f.fill {
-        cells.push(("FillForegnd", Value0::Color(c.clone())));
-        cells.push(("FillBkgnd", Value0::Color(c.clone())));
+        if let Some((v, l, file)) = tone(c)? {
+            toned.push(("FillForegnd", v.clone(), l, file.clone()));
+            toned.push(("FillBkgnd", v, l, file));
+        } else {
+            cells.push(("FillForegnd", Value0::Color(c.clone())));
+            cells.push(("FillBkgnd", Value0::Color(c.clone())));
+        }
         cells.push(("FillPattern", Value0::Num(1.0, None)));
         if f.fill_alpha < 1.0 {
             cells.push(("FillForegndTrans", Value0::Num(1.0 - f.fill_alpha, Some(Unit::Percent))));
@@ -1430,7 +1505,11 @@ fn emit_layer(tx: &mut Transaction, sink: &mut Sink, sheet: SheetRef, layer: &La
         }
     }
     if let Some(c) = &f.stroke {
-        cells.push(("LineColor", Value0::Color(c.clone())));
+        if let Some((v, l, file)) = tone(c)? {
+            toned.push(("LineColor", v, l, file));
+        } else {
+            cells.push(("LineColor", Value0::Color(c.clone())));
+        }
         cells.push(("LinePattern", Value0::Num(1.0, None)));
         cells.push(("LineWeight", Value0::Num(f.width * lw, Some(Unit::Points))));
         if f.stroke_alpha < 1.0 {
@@ -1446,6 +1525,13 @@ fn emit_layer(tx: &mut Transaction, sink: &mut Sink, sheet: SheetRef, layer: &La
         }
         let a = single_addr(tx, name);
         sink.put(tx, sheet, &a, &Cell0 { name: String::from(name), line, val: CellVal::Plain(v), file: None }, None)?;
+    }
+    for (name, v, l, file) in toned {
+        if own.contains(&name) {
+            continue;
+        }
+        let a = single_addr(tx, name);
+        sink.put(tx, sheet, &a, &Cell0 { name: String::from(name), line: l, val: CellVal::Plain(v), file }, None)?;
     }
     let xy = |p: [f64; 2]| (format!("Width*{}", frac(p[0])), format!("Height*{}", frac(p[1])));
     // (JD13) consecutive sub-paths with the same NoFill / NoLine share one Geometry section, each

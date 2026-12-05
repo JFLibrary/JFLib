@@ -1,0 +1,38 @@
+# Erzeugt von stencils/make_3d.py (JD37) -- nicht von Hand ändern.
+# ATM-/Fast-Gigabit-Switch 3D (SH-157, JD37): Daten und Texte wie net_symbols/atm_fast_switch, Grafik ../../symbols/network3d/atm_fast_switch.svg
+master: ATM/FastGB Etherswitch 3-D
+name.de: ATM-/Fast-Gigabit-Switch
+name.en: ATM/Fast Gigabit switch
+name.es: Conmutador ATM/Fast Gigabit
+name.it: Switch ATM/Fast Gigabit
+name.fr: Commutateur ATM/Fast Gigabit
+prompt.de: ATM-/Fast-Gigabit-Switch: Switch für ATM und schnelles Ethernet.
+prompt.en: ATM/Fast Gigabit switch: switch for ATM and fast Ethernet.
+prompt.es: Conmutador ATM/Fast Gigabit: conmutador para ATM y Ethernet rápido.
+prompt.it: Switch ATM/Fast Gigabit: switch per ATM ed Ethernet veloce.
+prompt.fr: Commutateur ATM/Fast Gigabit : commutateur pour ATM et Ethernet rapide.
+keywords.de: ATM-/Fast-Gigabit-Switch, Netzwerk
+keywords.en: ATM/Fast Gigabit switch, network
+keywords.es: Conmutador ATM/Fast Gigabit, red
+keywords.it: Switch ATM/Fast Gigabit, rete
+keywords.fr: Commutateur ATM/Fast Gigabit, réseau
+line_style: Connector
+svg: ../../symbols/network3d/atm_fast_switch.svg
+include: ../net_common/symbol.inc, ../net_common/asset.inc, ../net_common/network.inc, ../icon3d_common/tones.inc
+
+[Shape]
+QuickStyleFillColor = 100
+
+[Property]
+ShapeType: Type = 0; Invisible = TRUE; Label = "ShapeType"
+    Value.de = Netzwerk
+    Value.en = Network
+    Value.es = Red
+    Value.it = Rete
+    Value.fr = Réseau
+SubShapeType: Type = 0; Invisible = TRUE; Label = "SubShapeType"
+    Value.de = ATM-/Fast-Gigabit-Switch
+    Value.en = ATM/Fast Gigabit switch
+    Value.es = Conmutador ATM/Fast Gigabit
+    Value.it = Switch ATM/Fast Gigabit
+    Value.fr = Commutateur ATM/Fast Gigabit

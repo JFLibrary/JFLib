@@ -1,0 +1,23 @@
+# Erzeugt von templates/make_3d_templates.py (JD37) -- nicht von Hand ändern.
+# 3D-Blockdiagramm (VL-12, JD37): 3D-Blöcke (SH-001), dazu Blöcke, Pfeile und Grundformen; A4 bzw. Letter quer.
+# Quellformat: ../README.md
+template: 3-D Block Diagram
+file: block_3d
+name.de: 3D-Blockdiagramm
+name.en: 3-D Block Diagram
+name.es: Diagrama de bloques 3D
+name.it: Diagramma a blocchi 3D
+name.fr: Diagramme de blocs 3D
+description.de: Blöcke, Balken und Pfeile mit Tiefe für plakative Übersichten; Tiefe und Richtung am Steuerpunkt.
+description.en: Blocks, bars and arrows with depth for striking overviews; depth and direction at the control handle.
+description.es: Bloques, barras y flechas con profundidad para vistas generales llamativas; profundidad y dirección en el controlador.
+description.it: Blocchi, barre e frecce con profondità per panoramiche d'impatto; profondità e direzione dalla maniglia.
+description.fr: Blocs, barres et flèches en relief pour des vues d'ensemble frappantes ; profondeur et direction à la poignée.
+category: general
+order: 27
+stencils: blocks_3d, blocks, arrows, standard
+active: blocks_3d
+starters: sample
+
+[PageSheet]
+PrintPageOrientation = 2

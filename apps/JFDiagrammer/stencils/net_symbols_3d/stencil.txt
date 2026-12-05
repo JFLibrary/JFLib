@@ -1,0 +1,12 @@
+# Erzeugt von stencils/make_3d.py (JD37) -- nicht von Hand ändern.
+# Netzwerksymbole 3D (SH-157, JD37): 3D-Symbole in Tönen der Füllung, Tabelle symbols3d.txt.
+stencil: Network Symbols 3-D
+file: net_symbols_3d
+name.de: Netzwerksymbole 3D
+name.en: Network symbols 3-D
+name.es: Símbolos de red 3D
+name.it: Simboli di rete 3D
+name.fr: Symboles réseau 3D
+category: network
+masters: communications_server, terminal_server, host, key, lock_key, workgroup_switch, atm_switch, atm_fast_switch, isdn_switch, atm_router, router, probe, fddi_concentrator, hub_100baset, small_hub, gateway, wan, dsu_csu, bridge, relational_database, lock, key_server, certificate_server, dynamic_connector
+quick: 4

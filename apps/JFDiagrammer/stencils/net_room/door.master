@@ -1,0 +1,52 @@
+# Netzwerkraumelemente (SH-155, JD37): ein einfaches Raumteil für Netzwerk-Raumpläne, nicht maßstäblich.
+# Nur Umrisse in der Linie der Verbinder-Liste (Connector, Schnellformat 3, Linie 2 in Variantenfarbe 1):
+# sichtbar in jedem Design, auch ohne Shape-Linien (Kontrast); keine Füllung, der Raum darunter bleibt sichtbar.
+master: Door
+name.de: Tür
+name.en: Door
+name.es: Puerta
+name.it: Porta
+name.fr: Porte
+prompt.de: Tür mit Aufschlag: das Türblatt und der Bogen, den es beim Öffnen beschreibt.
+prompt.en: Door with its swing: the leaf and the arc it sweeps when it opens.
+prompt.es: Puerta con su barrido: la hoja y el arco que describe al abrirse.
+prompt.it: Porta con apertura: l'anta e l'arco che descrive aprendosi.
+prompt.fr: Porte avec son débattement : le vantail et l'arc qu'il décrit en s'ouvrant.
+keywords.de: Tür, Zugang, Aufschlag, Raum, Grundriss
+keywords.en: door, entrance, swing, room, floor plan
+keywords.es: puerta, acceso, barrido, sala, plano
+keywords.it: porta, accesso, apertura, stanza, pianta
+keywords.fr: porte, accès, débattement, pièce, plan
+style: Connector
+
+[Shape]
+Width = 20 mm
+Width.us = 0.75 in
+Height = 20 mm
+Height.us = 0.75 in
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+BeginArrow = 0
+EndArrow = 0
+Rounding = 0 mm
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+# das Türblatt an der linken Kante, der Aufschlag als Viertelbogen, die Öffnung unten
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width*0.08; Y = 0
+LineTo  X = Width*0.08; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+[Geometry]
+NoFill = TRUE
+MoveTo           X = Width*0.08; Y = Height
+EllipticalArcTo  X = Width; Y = 0; A = Width*0.08+Width*0.92*0.7071; B = Height*0.7071; C = 0 deg; D = Width*0.92/Height

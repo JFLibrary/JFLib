@@ -1,0 +1,30 @@
+# Erzeugt von stencils/make_3d.py (JD37) -- nicht von Hand ändern.
+# Präsentation 3D (SH-026, JD37): eigene Grafik presentation.svg
+master: Presentation step 3-D
+name.de: Präsentation
+name.en: Presentation
+name.es: Presentación
+name.it: Presentazione
+name.fr: Présentation
+prompt.de: Eine Präsentation, bei der jemand ein Schaubild an der Tafel erläutert.
+prompt.en: A presentation in which someone explains a chart on a board.
+prompt.es: Una presentación en la que alguien explica un gráfico en una pizarra.
+prompt.it: Una presentazione in cui qualcuno illustra un grafico su una lavagna.
+prompt.fr: Une présentation où quelqu'un explique un graphique au tableau.
+keywords.de: Präsentation, Vortrag, Tafel, Schaubild, Diagramm, vorstellen
+keywords.en: presentation, talk, board, chart, diagram, present
+keywords.es: presentación, exposición, pizarra, gráfico, diagrama, presentar
+keywords.it: presentazione, relazione, lavagna, grafico, diagramma, presentare
+keywords.fr: présentation, exposé, tableau, graphique, diagramme, présenter
+text.de: Präsentation
+text.en: Presentation
+text.es: Presentación
+text.it: Presentazione
+text.fr: Présentation
+line_style: Connector
+svg: presentation.svg
+include: ../workflow_common/icon.inc, ../icon3d_common/tones.inc
+
+[Shape]
+QuickStyleFillColor = 102
+

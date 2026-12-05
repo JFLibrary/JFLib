@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 48" width="256" height="192"
+     fill="none" stroke="#2E343B" stroke-width="1" stroke-linejoin="round" stroke-linecap="round">
+  <title>CRT monitor, 3-D: a tube housing behind a thick bezel with a rounded screen</title>
+  <polygon class="top" points="11,12 43,12 50,4 30,4" fill="#D8E1EA"/>
+  <polygon class="side" points="43,12 50,4 50,17 43,35" fill="#6C8EB1"/>
+  <polygon class="top" points="13,41 33,41 40,34 20,34" fill="#D8E1EA"/>
+  <polygon class="side" points="33,41 40,34 40,37 33,44" fill="#6C8EB1"/>
+  <rect class="front" x="13" y="41" width="20" height="3" fill="#ACBFD3"/>
+  <polygon class="top" points="5,14 41,14 45,10 9,10" fill="#D8E1EA"/>
+  <polygon class="side" points="41,14 45,10 45,37 41,41" fill="#6C8EB1"/>
+  <rect class="front" x="5" y="14" width="36" height="27" fill="#ACBFD3"/>
+  <rect class="screen" x="8.5" y="17" width="29" height="20.5" rx="3.5" fill="#ECF0F5"/>
+  <path class="side" d="M11.8 28A6.5 6.5 0 0 1 17 20.4" stroke="#6C8EB1" stroke-width="1"/>
+  <rect class="deep" x="27" y="38.8" width="2.2" height="1.2" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="30.5" y="38.8" width="2.2" height="1.2" fill="#415D7A" stroke="none"/>
+  <circle class="ok" cx="36" cy="39.4" r="0.8" fill="#3C9A5F" stroke="none"/>
+</svg>

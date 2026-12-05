@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 48" width="256" height="192"
+     fill="none" stroke="#2E343B" stroke-width="1" stroke-linejoin="round" stroke-linecap="round">
+  <title>Workgroup switch, 3-D: a small desktop box on feet with one row of ports and the switch mark</title>
+  <rect class="deep" x="11" y="34" width="6" height="3" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="39" y="34" width="6" height="3" fill="#415D7A" stroke="none"/>
+  <polygon class="top" points="7,22 49,22 57,14 15,14" fill="#D8E1EA"/>
+  <polygon class="side" points="49,22 57,14 57,27 49,35" fill="#6C8EB1"/>
+  <rect class="front" x="7" y="22" width="42" height="13" fill="#ACBFD3"/>
+  <rect class="deep" x="10" y="24.5" width="10" height="8" rx="0.8" fill="#415D7A" stroke="none"/>
+  <polyline class="screen" points="11.7,26.98 18.3,26.98" stroke="#ECF0F5" stroke-width="0.9"/>
+  <polyline class="screen" points="16.6,25.68 18.3,26.98 16.6,28.28" stroke="#ECF0F5" stroke-width="0.9"/>
+  <polyline class="screen" points="18.3,30.02 11.7,30.02" stroke="#ECF0F5" stroke-width="0.9"/>
+  <polyline class="screen" points="13.4,28.72 11.7,30.02 13.4,31.32" stroke="#ECF0F5" stroke-width="0.9"/>
+  <rect class="deep" x="23" y="25.5" width="2.4" height="3" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="26.2" y="25.5" width="2.4" height="3" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="29.4" y="25.5" width="2.4" height="3" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="32.6" y="25.5" width="2.4" height="3" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="35.8" y="25.5" width="2.4" height="3" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="39" y="25.5" width="2.4" height="3" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="42.2" y="25.5" width="2.4" height="3" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="45.4" y="25.5" width="2.4" height="3" fill="#415D7A" stroke="none"/>
+  <circle class="ok" cx="24.2" cy="31" r="0.85" fill="#3C9A5F" stroke="none"/>
+  <circle class="ok" cx="27.4" cy="31" r="0.85" fill="#3C9A5F" stroke="none"/>
+</svg>

@@ -1,0 +1,12 @@
+# Erzeugt von stencils/make_3d.py (JD37) -- nicht von Hand ändern.
+# Computer und Monitore 3D (SH-141, JD37): 3D-Symbole in Tönen der Füllung, Tabelle symbols3d.txt.
+stencil: Computers and Monitors 3-D
+file: net_computers_3d
+name.de: Computer und Monitore 3D
+name.en: Computers and monitors 3-D
+name.es: Equipos y monitores 3D
+name.it: Computer e monitor 3D
+name.fr: Ordinateurs et moniteurs 3D
+category: network
+masters: pc, terminal, tablet, laptop, pda, monitor_crt, monitor_lcd, all_in_one, all_in_one_slim, dynamic_connector
+quick: 4

@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 48" width="256" height="192"
+     fill="none" stroke="#2E343B" stroke-width="1" stroke-linejoin="round" stroke-linecap="round">
+  <title>Worksheet, 3-D: a sheet with a grid of rows and columns</title>
+  <polygon class="top" points="10,9 50,9 55,4 15,4" fill="#D8E1EA"/>
+  <polygon class="side" points="50,9 55,4 55,37 50,42" fill="#6C8EB1"/>
+  <rect class="screen" x="10" y="9" width="40" height="33" fill="#ECF0F5"/>
+  <rect class="side" x="10" y="9" width="40" height="5.5" fill="#6C8EB1" stroke="none"/>
+  <rect class="top" x="10" y="14.5" width="7" height="27.5" fill="#D8E1EA" stroke="none"/>
+  <polyline class="ink" points="10,14.5 50,14.5" stroke-width="0.75"/>
+  <polyline class="ink" points="10,20 50,20" stroke-width="0.75"/>
+  <polyline class="ink" points="10,25.5 50,25.5" stroke-width="0.75"/>
+  <polyline class="ink" points="10,31 50,31" stroke-width="0.75"/>
+  <polyline class="ink" points="10,36.5 50,36.5" stroke-width="0.75"/>
+  <polyline class="ink" points="17,9 17,42" stroke-width="0.75"/>
+  <polyline class="ink" points="28,9 28,42" stroke-width="0.75"/>
+  <polyline class="ink" points="39,9 39,42" stroke-width="0.75"/>
+  <rect class="ink" x="10" y="9" width="40" height="33" fill="none"/>
+</svg>

@@ -70,6 +70,13 @@
 //   diagramiotest --write-jd36-gegenprobe DIR   (JD36) the business process stencils, their templates,
 //                                         a drawing from each starter, the probe sheet and every
 //                                         master for the Visio counter-check
+//   diagramiotest --write-jd37-overview DIR   (JD37) <folder>-alle.png and -alle-kontrast.png of the
+//                                         3-D and perspective stencils (stencil_3d.rs)
+//   diagramiotest --write-jd37-probe DIR   (JD37) probeblatt-jd37.vsdx and a PNG per page: 3-D blocks,
+//                                         perspective blocks on a vanishing point, 3-D symbols
+//   diagramiotest --write-jd37-gegenprobe DIR   (JD37) the 3-D stencils, the 3-D templates and
+//                                         Detailliertes Netzwerk, a drawing from each starter, the probe
+//                                         sheet and every master (NetLab, Kontrast) for the Visio check
 //   diagramiotest --write-jd22-pages-probe DIR   (JD22 pages) probeblatt-1.png and -2.png: the
 //                                         backgrounds and the borders of stencils/backgrounds on
 //                                         a background page, NetLab and Kontrast (pages_probe.rs)
@@ -309,6 +316,7 @@ mod samples;
 mod shapeops;
 // (JD21) groups, boundary members, Shape ändern
 mod groups;
+mod stencil_3d;
 mod stencil_aws;
 // (JD34) the architecture stencils: C4
 mod stencil_arch;
@@ -499,6 +507,18 @@ fn run() -> i32 {
     if let Some(dir) = arg(&args, "--write-jd34-gegenprobe") {
         // (JD34) the stencils, templates and drawings for the Visio counter-check
         return stencil_building::gegenprobe(&dir);
+    }
+    if let Some(dir) = arg(&args, "--write-jd37-overview") {
+        // (JD37) <folder>-alle.png and -alle-kontrast.png of the 3-D and perspective stencils
+        return stencil_3d::overview(&dir);
+    }
+    if let Some(dir) = arg(&args, "--write-jd37-gegenprobe") {
+        // (JD37) the 3-D stencils, templates and drawings for the Visio counter-check
+        return stencil_3d::gegenprobe(&dir);
+    }
+    if let Some(dir) = arg(&args, "--write-jd37-probe") {
+        // (JD37) probeblatt-jd37.vsdx and a PNG per page
+        return stencil_3d::probe(&dir);
     }
     if let Some(dir) = arg(&args, "--write-jd34-probe") {
         // (JD34) probeblatt-jd34.vsdx and a PNG per page
@@ -741,6 +761,10 @@ fn run() -> i32 {
         // (JD31) the plan stencils: walls, doors and windows, furniture, dimensions, title blocks
         if h.on("stencils/plans") {
             stencil_plans::run(&mut h);
+        }
+        // (JD37) the 3-D and perspective stencils
+        if h.on("stencils/3d") {
+            stencil_3d::run(&mut h);
         }
         // (JD34) smart home, escape plans, network documentation
         if h.on("stencils/building") {

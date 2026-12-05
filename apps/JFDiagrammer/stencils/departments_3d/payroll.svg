@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 48" width="256" height="192"
+     fill="none" stroke="#2E343B" stroke-width="1" stroke-linejoin="round" stroke-linecap="round">
+  <title>Payroll, 3-D: a pay envelope with a banknote and a stack of coins</title>
+  <polygon class="top" points="16,7 42,7 44,5 18,5" fill="#D8E1EA"/>
+  <polygon class="side" points="42,7 44,5 44,18 42,20" fill="#6C8EB1"/>
+  <rect class="top" x="16" y="7" width="26" height="13" fill="#D8E1EA"/>
+  <circle class="deep" cx="29" cy="12" r="2.8" fill="#415D7A" stroke="none"/>
+  <polygon class="top" points="7,16 45,16 48,13 10,13" fill="#D8E1EA"/>
+  <polygon class="side" points="45,16 48,13 48,39 45,42" fill="#6C8EB1"/>
+  <rect class="screen" x="7" y="16" width="38" height="26" fill="#ECF0F5"/>
+  <polyline class="ink" points="7,16 26,29 45,16" stroke-width="0.75"/>
+  <path class="front" d="M41.62 33.48L41.62 43.48A7.55 2.88 -13.28 0 0 56.38 40.52L56.38 30.52A7.55 2.88 -13.28 0 0 41.62 33.48Z" fill="#ACBFD3"/>
+  <path class="side" d="M52.99 33.69A7.55 2.88 -13.28 0 0 56.38 30.52L56.38 40.52A7.55 2.88 -13.28 0 1 52.99 43.69Z" fill="#6C8EB1" stroke="none"/>
+  <path class="ink" d="M41.62 33.48L41.62 43.48A7.55 2.88 -13.28 0 0 56.38 40.52L56.38 30.52A7.55 2.88 -13.28 0 0 41.62 33.48Z"/>
+  <path class="ink" d="M41.62 36.78A7.55 2.88 -13.28 0 0 56.38 33.82" stroke-width="0.75"/>
+  <path class="ink" d="M41.62 40.08A7.55 2.88 -13.28 0 0 56.38 37.12" stroke-width="0.75"/>
+  <ellipse class="top" cx="49" cy="32" rx="7.55" ry="2.88" transform="rotate(-13.28 49 32)" fill="#D8E1EA"/>
+  <ellipse class="top" cx="49" cy="32" rx="5.03" ry="1.92" transform="rotate(-13.28 49 32)" fill="#D8E1EA" stroke-width="0.75"/>
+</svg>

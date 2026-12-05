@@ -1,0 +1,38 @@
+# Erzeugt von stencils/make_3d.py (JD37) -- nicht von Hand ändern.
+# Externes Laufwerk 3D (SH-152, JD37): Daten und Texte wie net_peripherals/external_drive, Grafik ../../symbols/network3d/external_drive.svg
+master: External media drive 3-D
+name.de: Externes Laufwerk
+name.en: External media drive
+name.es: Unidad de medios externa
+name.it: Unità multimediale esterna
+name.fr: Lecteur multimédia externe
+prompt.de: Externes Laufwerk: Laufwerk für optische Medien.
+prompt.en: External media drive: drive for optical media.
+prompt.es: Unidad de medios externa: unidad para medios ópticos.
+prompt.it: Unità multimediale esterna: unità per supporti ottici.
+prompt.fr: Lecteur multimédia externe : lecteur de supports optiques.
+keywords.de: Externes Laufwerk, Peripherie, Büro
+keywords.en: External media drive, peripheral, office
+keywords.es: Unidad de medios externa, periférico, oficina
+keywords.it: Unità multimediale esterna, periferica, ufficio
+keywords.fr: Lecteur multimédia externe, périphérique, bureau
+line_style: Connector
+svg: ../../symbols/network3d/external_drive.svg
+include: ../net_common/symbol.inc, ../net_common/asset.inc, ../icon3d_common/tones.inc
+
+[Shape]
+QuickStyleFillColor = 106
+
+[Property]
+ShapeType: Type = 0; Invisible = TRUE; Label = "ShapeType"
+    Value.de = Peripherie
+    Value.en = Peripheral
+    Value.es = Periférico
+    Value.it = Periferica
+    Value.fr = Périphérique
+SubShapeType: Type = 0; Invisible = TRUE; Label = "SubShapeType"
+    Value.de = Externes Laufwerk
+    Value.en = External media drive
+    Value.es = Unidad de medios externa
+    Value.it = Unità multimediale esterna
+    Value.fr = Lecteur multimédia externe

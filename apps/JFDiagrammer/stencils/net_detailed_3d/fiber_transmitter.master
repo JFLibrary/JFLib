@@ -1,0 +1,25 @@
+# Erzeugt von stencils/make_3d.py (JD37) -- nicht von Hand ändern.
+# Glasfaser-Sender 3D (SH-143, JD37): eigene Grafik ../../symbols/network3d/fiber_transmitter.svg
+master: Fiber optic transmitter 3-D
+name.de: Glasfaser-Sender
+name.en: Fibre optic transmitter
+name.es: Transmisor de fibra óptica
+name.it: Trasmettitore in fibra ottica
+name.fr: Émetteur à fibre optique
+prompt.de: Glasfaser-Sender: wandelt elektrische Signale in Licht und speist es in eine Glasfaser ein.
+prompt.en: Fibre optic transmitter: turns electrical signals into light and sends it into an optical fibre.
+prompt.es: Transmisor de fibra óptica: convierte señales eléctricas en luz y la envía por una fibra óptica.
+prompt.it: Trasmettitore in fibra ottica: converte i segnali elettrici in luce e la invia in una fibra ottica.
+prompt.fr: Émetteur à fibre optique : convertit des signaux électriques en lumière et l'injecte dans une fibre optique.
+keywords.de: Glasfaser-Sender, Glasfaser, Sender, Lichtwellenleiter, Laser, optisch, Netzwerk
+keywords.en: Fibre optic transmitter, fibre optic, transmitter, optical fibre, laser, optical, network
+keywords.es: Transmisor de fibra óptica, fibra óptica, transmisor, láser, óptico, red
+keywords.it: Trasmettitore in fibra ottica, fibra ottica, trasmettitore, laser, ottico, rete
+keywords.fr: Émetteur à fibre optique, fibre optique, émetteur, laser, optique, réseau
+line_style: Connector
+svg: ../../symbols/network3d/fiber_transmitter.svg
+include: ../net_common/symbol.inc, ../net_common/asset.inc, ../net_common/network.inc, ../icon3d_common/tones.inc
+
+[Shape]
+QuickStyleFillColor = 101
+

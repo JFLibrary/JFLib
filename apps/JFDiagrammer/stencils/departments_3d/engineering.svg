@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 48" width="256" height="192"
+     fill="none" stroke="#2E343B" stroke-width="1" stroke-linejoin="round" stroke-linecap="round">
+  <title>Engineering, 3-D: a set square with a compass</title>
+  <polygon class="top" points="8,12 38,42 42,38 12,8" fill="#D8E1EA"/>
+  <polygon class="front" points="8,42 8,12 38,42" fill="#ACBFD3"/>
+  <polygon class="screen" points="12.5,37.5 12.5,23.5 26.5,37.5" fill="#ECF0F5" stroke-width="0.75"/>
+  <polyline class="deep" points="8,37.5 10,37.5" stroke="#415D7A" stroke-width="0.75"/>
+  <polyline class="deep" points="8,33 10,33" stroke="#415D7A" stroke-width="0.75"/>
+  <polyline class="deep" points="8,28.5 10,28.5" stroke="#415D7A" stroke-width="0.75"/>
+  <polyline class="deep" points="8,24 10,24" stroke="#415D7A" stroke-width="0.75"/>
+  <polyline class="deep" points="8,19.5 10,19.5" stroke="#415D7A" stroke-width="0.75"/>
+  <polygon class="deep" points="45.73,7.74 39.41,42.38 40.59,42.62 48.27,8.26" fill="#415D7A" stroke="none"/>
+  <polygon class="screen" points="53.6,39.6 55.4,39.2 55.6,43.5" fill="#ECF0F5" stroke-width="0.75"/>
+  <polygon class="deep" points="45.73,8.3 53.72,40.18 55.28,39.82 48.27,7.7" fill="#415D7A" stroke="none"/>
+  <rect class="side" x="45.8" y="2.5" width="2.4" height="4.5" fill="#6C8EB1" stroke-width="0.75"/>
+  <circle class="front" cx="47" cy="8" r="2.4" fill="#ACBFD3"/>
+</svg>

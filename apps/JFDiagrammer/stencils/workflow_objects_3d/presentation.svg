@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 48" width="256" height="192"
+     fill="none" stroke="#2E343B" stroke-width="1" stroke-linejoin="round" stroke-linecap="round">
+  <title>Presentation, 3-D: a board on an easel with a bar chart</title>
+  <polygon class="deep" points="30,34 33,34 33,44 30,44" fill="#415D7A"/>
+  <polygon class="top" points="7,6 53,6 57,2 11,2" fill="#D8E1EA"/>
+  <polygon class="side" points="53,6 57,2 57,30 53,34" fill="#6C8EB1"/>
+  <rect class="front" x="7" y="6" width="46" height="28" fill="#ACBFD3"/>
+  <rect class="screen" x="9.5" y="8.5" width="41" height="23" fill="#ECF0F5"/>
+  <polyline class="deep" points="14,28.5 46,28.5" stroke="#415D7A" stroke-width="0.9"/>
+  <polygon class="top" points="16,21.5 22,21.5 24,19.5 18,19.5" fill="#D8E1EA"/>
+  <polygon class="deep" points="22,21.5 24,19.5 24,26.5 22,28.5" fill="#415D7A"/>
+  <rect class="side" x="16" y="21.5" width="6" height="7" fill="#6C8EB1"/>
+  <polygon class="top" points="25,16.5 31,16.5 33,14.5 27,14.5" fill="#D8E1EA"/>
+  <polygon class="deep" points="31,16.5 33,14.5 33,26.5 31,28.5" fill="#415D7A"/>
+  <rect class="side" x="25" y="16.5" width="6" height="12" fill="#6C8EB1"/>
+  <polygon class="top" points="34,11.5 40,11.5 42,9.5 36,9.5" fill="#D8E1EA"/>
+  <polygon class="deep" points="40,11.5 42,9.5 42,26.5 40,28.5" fill="#415D7A"/>
+  <rect class="side" x="34" y="11.5" width="6" height="17" fill="#6C8EB1"/>
+  <polygon class="side" points="18,34 21.5,34 16,46 12.5,46" fill="#6C8EB1"/>
+  <polygon class="side" points="39,34 42.5,34 48,46 44.5,46" fill="#6C8EB1"/>
+</svg>

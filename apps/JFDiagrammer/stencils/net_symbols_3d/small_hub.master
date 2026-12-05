@@ -1,0 +1,38 @@
+# Erzeugt von stencils/make_3d.py (JD37) -- nicht von Hand ändern.
+# Kleiner Hub 3D (SH-157, JD37): Daten und Texte wie net_symbols/small_hub, Grafik ../../symbols/network3d/hub_small.svg
+master: Small hub 3-D
+name.de: Kleiner Hub
+name.en: Small hub
+name.es: Concentrador pequeño
+name.it: Hub piccolo
+name.fr: Petit concentrateur
+prompt.de: Kleiner Hub: Hub mit wenigen Anschlüssen.
+prompt.en: Small hub: hub with a few ports.
+prompt.es: Concentrador pequeño: concentrador con pocos puertos.
+prompt.it: Hub piccolo: hub con poche porte.
+prompt.fr: Petit concentrateur : concentrateur à quelques ports.
+keywords.de: Kleiner Hub, Netzwerk
+keywords.en: Small hub, network
+keywords.es: Concentrador pequeño, red
+keywords.it: Hub piccolo, rete
+keywords.fr: Petit concentrateur, réseau
+line_style: Connector
+svg: ../../symbols/network3d/hub_small.svg
+include: ../net_common/symbol.inc, ../net_common/asset.inc, ../net_common/network.inc, ../icon3d_common/tones.inc
+
+[Shape]
+QuickStyleFillColor = 100
+
+[Property]
+ShapeType: Type = 0; Invisible = TRUE; Label = "ShapeType"
+    Value.de = Netzwerk
+    Value.en = Network
+    Value.es = Red
+    Value.it = Rete
+    Value.fr = Réseau
+SubShapeType: Type = 0; Invisible = TRUE; Label = "SubShapeType"
+    Value.de = Kleiner Hub
+    Value.en = Small hub
+    Value.es = Concentrador pequeño
+    Value.it = Hub piccolo
+    Value.fr = Petit concentrateur

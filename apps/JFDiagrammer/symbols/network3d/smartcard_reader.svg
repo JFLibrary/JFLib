@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 48" width="256" height="192"
+     fill="none" stroke="#2E343B" stroke-width="1" stroke-linejoin="round" stroke-linecap="round">
+  <title>Smart card reader, 3-D: a reader with a card half inserted, the chip showing</title>
+  <polygon class="top" points="8,28 50,28 60,18 18,18" fill="#D8E1EA"/>
+  <polygon class="side" points="50,28 60,18 60,31 50,41" fill="#6C8EB1"/>
+  <rect class="front" x="8" y="28" width="42" height="13" fill="#ACBFD3"/>
+  <polygon class="deep" points="16.8,23.6 44.8,23.6 46.4,22 18.4,22" fill="#415D7A" stroke="none"/>
+  <polygon class="top" points="20,6 44,6 45.6,4.4 21.6,4.4" fill="#D8E1EA"/>
+  <polygon class="side" points="44,6 45.6,4.4 45.6,21.4 44,23" fill="#6C8EB1"/>
+  <rect class="deep" x="20" y="6" width="24" height="17" fill="#415D7A"/>
+  <rect class="screen" x="23.5" y="9.5" width="6" height="4.6" fill="#ECF0F5" stroke-width="0.75"/>
+  <polyline class="deep" points="26.5,9.5 26.5,14.1" stroke="#415D7A" stroke-width="0.75"/>
+  <polyline class="deep" points="23.5,11.8 29.5,11.8" stroke="#415D7A" stroke-width="0.75"/>
+  <polyline class="screen" points="23.5,18.5 37,18.5" stroke="#ECF0F5" stroke-width="1"/>
+  <circle class="ok" cx="43" cy="32" r="0.85" fill="#3C9A5F" stroke="none"/>
+  <circle class="ok" cx="46" cy="32" r="0.85" fill="#3C9A5F" stroke="none"/>
+  <polyline class="deep" points="11,37 34,37" stroke="#415D7A" stroke-width="0.9"/>
+</svg>

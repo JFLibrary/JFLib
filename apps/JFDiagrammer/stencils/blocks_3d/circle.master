@@ -1,0 +1,109 @@
+# Erzeugt von stencils/make_blocks3d.py (JD37) -- nicht von Hand ändern.
+# Kreis (SH-001, JD37): Zylinderscheibe; zwischen vorderer und hinterer Ellipse die Hülle aus den Tangenten.
+master: Circle
+name.de: Kreis
+name.en: Circle
+name.es: Círculo
+name.it: Cerchio
+name.fr: Cercle
+prompt.de: Runde Scheibe mit Tiefe. Tiefe und Richtung ändern Sie mit dem gelben Steuerpunkt.
+prompt.en: Round disc with depth. Drag the yellow control handle to change the depth and its direction.
+prompt.es: Disco redondo con profundidad. Arrastre el controlador amarillo para cambiar la profundidad y su dirección.
+prompt.it: Disco rotondo con profondità. Trascina la maniglia gialla per cambiare la profondità e la sua direzione.
+prompt.fr: Disque rond avec profondeur. Faites glisser la poignée jaune pour modifier la profondeur et sa direction.
+keywords.de: Kreis, Scheibe, Zylinder, 3D, Tiefe, rund
+keywords.en: circle, disc, cylinder, 3-D, depth, round
+keywords.es: círculo, disco, cilindro, 3D, profundidad
+keywords.it: cerchio, disco, cilindro, 3D, profondità
+keywords.fr: cercle, disque, cylindre, 3D, profondeur
+
+[Shape]
+Width = 30 mm
+Width.us = 1.25 in
+Height = 30 mm
+Height.us = 1.25 in
+TxtPinX = User.OX+User.FW*0.5
+TxtPinY = User.OY+User.FH*0.5
+TxtWidth = User.FW
+TxtHeight = User.FH
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+
+[User]
+# die Tiefe als Vektor (Richtung und Länge) aus dem Steuerpunkt in der Mitte der hinteren Fläche,
+# begrenzt auf 60 % der Breite und Höhe; der Rest des Kastens ist die Vorderseite (FW x FH ab OX, OY)
+DX:  Value = MIN(MAX((Controls.Depth-Width*0.5)*2,-Width*0.6),Width*0.6)
+DY:  Value = MIN(MAX((Controls.Depth.Y-Height*0.5)*2,-Height*0.6),Height*0.6)
+OX:  Value = MAX(0,-User.DX)
+OY:  Value = MAX(0,-User.DY)
+FW:  Value = Width-ABS(User.DX)
+FH:  Value = Height-ABS(User.DY)
+# die Ellipse der Vorderseite (Mitte CX, CY, Halbachsen RX, RY), die hintere um den Tiefenvektor versetzt
+CX:  Value = User.OX+User.FW*0.5
+CY:  Value = User.OY+User.FH*0.5
+RX:  Value = User.FW*0.5
+RY:  Value = User.FH*0.5
+BX:  Value = User.CX+User.DX
+BY:  Value = User.CY+User.DY
+BR:  Value = User.RX
+# auf dem Kreis gerechnet (y mal RX/RY): Abstand und Richtung der Mitten, Winkel der Tangentenpunkte
+Q:   Value = User.RX/MAX(User.RY,0.0001)
+DU:  Value = User.BX-User.CX
+DV:  Value = (User.BY-User.CY)*User.Q
+DD:  Value = SQRT(User.DU^2+User.DV^2)
+TH:  Value = ATAN2(User.DV,User.DU)
+AL:  Value = ACOS(MIN(MAX((User.RX-User.BR)/MAX(User.DD,0.0001),-1),1))
+HIDE: Value = User.DD<=ABS(User.RX-User.BR)+0.0001
+T1X: Value = User.CX+User.RX*COS(User.TH+User.AL)
+T1Y: Value = User.CY+User.RX*SIN(User.TH+User.AL)/User.Q
+T2X: Value = User.CX+User.RX*COS(User.TH-User.AL)
+T2Y: Value = User.CY+User.RX*SIN(User.TH-User.AL)/User.Q
+U1X: Value = User.BX+User.BR*COS(User.TH+User.AL)
+U1Y: Value = User.BY+User.BR*SIN(User.TH+User.AL)/User.Q
+U2X: Value = User.BX+User.BR*COS(User.TH-User.AL)
+U2Y: Value = User.BY+User.BR*SIN(User.TH-User.AL)/User.Q
+
+[Controls]
+Depth:  X = Width*0.5+3 mm; Y = Height*0.5+3 mm
+        X.us = Width*0.5+0.125 in
+        Y.us = Height*0.5+0.125 in
+        XDyn = Width*0.5; YDyn = Height*0.5
+        XCon = 3; YCon = 3; CanGlue = FALSE
+        Tip.de = "Tiefe und Richtung ändern"
+        Tip.en = "Change the depth and its direction"
+        Tip.es = "Cambiar la profundidad y su dirección"
+        Tip.it = "Cambia la profondità e la sua direzione"
+        Tip.fr = "Modifier la profondeur et sa direction"
+
+[Connection]
+Row  X = User.OX+User.FW*0.5; Y = User.OY; DirX = 0; DirY = 1
+Row  X = User.OX+User.FW; Y = User.OY+User.FH*0.5; DirX = -1; DirY = 0
+Row  X = User.OX+User.FW*0.5; Y = User.OY+User.FH; DirX = 0; DirY = -1
+Row  X = User.OX; Y = User.OY+User.FH*0.5; DirX = 1; DirY = 0
+
+[Part Side]
+
+[Shape]
+FillForegnd = GUARD(SHADE(Sheet.1!FillForegnd,35))
+FillBkgnd = GUARD(SHADE(Sheet.1!FillForegnd,35))
+Rounding = 0 mm
+
+# die Hülle als eine Fläche: Tangente, der ferne Bogen der hinteren Ellipse, Tangente, zurück durch die
+# Vorderseite (die sie verdeckt); ein Abschnitt, weil Visio Abschnitte nach der Gerade-Ungerade-Regel füllt
+[Geometry]
+NoShow = Sheet.1!User.HIDE
+MoveTo  X = Sheet.1!User.T1X; Y = Sheet.1!User.T1Y
+LineTo  X = Sheet.1!User.U1X; Y = Sheet.1!User.U1Y
+EllipticalArcTo  X = Sheet.1!User.U2X; Y = Sheet.1!User.U2Y; A = Sheet.1!User.BX+Sheet.1!User.BR*COS(Sheet.1!User.TH); B = Sheet.1!User.BY+Sheet.1!User.BR*SIN(Sheet.1!User.TH)/Sheet.1!User.Q; C = 0 deg; D = Sheet.1!User.Q
+LineTo  X = Sheet.1!User.T2X; Y = Sheet.1!User.T2Y
+LineTo  X = Sheet.1!User.T1X; Y = Sheet.1!User.T1Y
+
+[Part Front]
+
+[Shape]
+FillForegnd = Sheet.1!FillForegnd
+FillBkgnd = Sheet.1!FillBkgnd
+Rounding = 0 mm
+
+[Geometry]
+Ellipse  X = Sheet.1!User.CX; Y = Sheet.1!User.CY; A = Sheet.1!User.CX+Sheet.1!User.RX; B = Sheet.1!User.CY; C = Sheet.1!User.CX; D = Sheet.1!User.CY+Sheet.1!User.RY

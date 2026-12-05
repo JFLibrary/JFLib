@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 48" width="256" height="192"
+     fill="none" stroke="#2E343B" stroke-width="1" stroke-linejoin="round" stroke-linecap="round">
+  <title>Sales, 3-D: a price tag on a string</title>
+  <polygon class="top" points="19,15 52,15 56,11 23,11" fill="#D8E1EA"/>
+  <polygon class="side" points="52,15 52,39 56,35 56,11" fill="#6C8EB1"/>
+  <polygon class="front" points="8,27 19,15 52,15 52,39 19,39" fill="#ACBFD3"/>
+  <circle class="screen" cx="17" cy="27" r="2.4" fill="#ECF0F5"/>
+  <path class="ink" d="M16 25.5C11 21 13 13 6 8.5" stroke-width="1.1"/>
+  <rect class="deep" x="26" y="21" width="21" height="2.2" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="26" y="26" width="21" height="2.2" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="26" y="31" width="13" height="2.2" fill="#415D7A" stroke="none"/>
+</svg>

@@ -1,0 +1,141 @@
+# Erzeugt von stencils/make_blocks3d.py (JD37) -- nicht von Hand ändern.
+# Horizontaler Balken (SH-001, JD37): flacher, langer Quader.
+master: Horizontal bar
+name.de: Horizontaler Balken
+name.en: Horizontal bar
+name.es: Barra horizontal
+name.it: Barra orizzontale
+name.fr: Barre horizontale
+prompt.de: Waagrechter Balken mit Tiefe. Tiefe und Richtung ändern Sie mit dem gelben Steuerpunkt.
+prompt.en: Horizontal bar with depth. Drag the yellow control handle to change the depth and its direction.
+prompt.es: Barra horizontal con profundidad. Arrastre el controlador amarillo para cambiar la profundidad y su dirección.
+prompt.it: Barra orizzontale con profondità. Trascina la maniglia gialla per cambiare la profondità e la sua direzione.
+prompt.fr: Barre horizontale avec profondeur. Faites glisser la poignée jaune pour modifier la profondeur et sa direction.
+keywords.de: Balken, waagrecht, 3D, Tiefe, Leiste
+keywords.en: bar, horizontal, 3-D, depth, strip
+keywords.es: barra, horizontal, 3D, profundidad, franja
+keywords.it: barra, orizzontale, 3D, profondità, striscia
+keywords.fr: barre, horizontale, 3D, profondeur, bande
+
+[Shape]
+Width = 60 mm
+Width.us = 2.5 in
+Height = 15 mm
+Height.us = 0.625 in
+TxtPinX = User.OX+User.FW*0.5
+TxtPinY = User.OY+User.FH*0.5
+TxtWidth = User.FW
+TxtHeight = User.FH
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+
+[User]
+# die Tiefe als Vektor (Richtung und Länge) aus dem Steuerpunkt in der Mitte der hinteren Fläche,
+# begrenzt auf 60 % der Breite und Höhe; der Rest des Kastens ist die Vorderseite (FW x FH ab OX, OY)
+DX:  Value = MIN(MAX((Controls.Depth-Width*0.5)*2,-Width*0.6),Width*0.6)
+DY:  Value = MIN(MAX((Controls.Depth.Y-Height*0.5)*2,-Height*0.6),Height*0.6)
+OX:  Value = MAX(0,-User.DX)
+OY:  Value = MAX(0,-User.DY)
+FW:  Value = Width-ABS(User.DX)
+FH:  Value = Height-ABS(User.DY)
+P0X: Value = User.OX
+P0Y: Value = User.OY
+P1X: Value = User.OX+User.FW
+P1Y: Value = User.OY
+P2X: Value = User.OX+User.FW
+P2Y: Value = User.OY+User.FH
+P3X: Value = User.OX
+P3Y: Value = User.OY+User.FH
+
+[Controls]
+Depth:  X = Width*0.5+3 mm; Y = Height*0.5+3 mm
+        X.us = Width*0.5+0.125 in
+        Y.us = Height*0.5+0.125 in
+        XDyn = Width*0.5; YDyn = Height*0.5
+        XCon = 3; YCon = 3; CanGlue = FALSE
+        Tip.de = "Tiefe und Richtung ändern"
+        Tip.en = "Change the depth and its direction"
+        Tip.es = "Cambiar la profundidad y su dirección"
+        Tip.it = "Cambia la profondità e la sua direzione"
+        Tip.fr = "Modifier la profondeur et sa direction"
+
+[Connection]
+Row  X = User.OX+User.FW*0.5; Y = User.OY; DirX = 0; DirY = 1
+Row  X = User.OX+User.FW; Y = User.OY+User.FH*0.5; DirX = -1; DirY = 0
+Row  X = User.OX+User.FW*0.5; Y = User.OY+User.FH; DirX = 0; DirY = -1
+Row  X = User.OX; Y = User.OY+User.FH*0.5; DirX = 1; DirY = 0
+
+[Part Face1]
+
+[Shape]
+FillForegnd = GUARD(SHADE(Sheet.1!FillForegnd,45))
+FillBkgnd = GUARD(SHADE(Sheet.1!FillForegnd,45))
+Rounding = 0 mm
+
+[Geometry]
+NoShow = -Sheet.1!User.DY*Sheet.1!User.FW<=0
+MoveTo  X = Sheet.1!User.P0X; Y = Sheet.1!User.P0Y
+LineTo  X = Sheet.1!User.P1X; Y = Sheet.1!User.P1Y
+LineTo  X = Sheet.1!User.P1X+Sheet.1!User.DX; Y = Sheet.1!User.P1Y+Sheet.1!User.DY
+LineTo  X = Sheet.1!User.P0X+Sheet.1!User.DX; Y = Sheet.1!User.P0Y+Sheet.1!User.DY
+LineTo  X = Sheet.1!User.P0X; Y = Sheet.1!User.P0Y
+
+[Part Face2]
+
+[Shape]
+FillForegnd = GUARD(SHADE(Sheet.1!FillForegnd,30))
+FillBkgnd = GUARD(SHADE(Sheet.1!FillForegnd,30))
+Rounding = 0 mm
+
+[Geometry]
+NoShow = Sheet.1!User.DX*Sheet.1!User.FH<=0
+MoveTo  X = Sheet.1!User.P1X; Y = Sheet.1!User.P1Y
+LineTo  X = Sheet.1!User.P2X; Y = Sheet.1!User.P2Y
+LineTo  X = Sheet.1!User.P2X+Sheet.1!User.DX; Y = Sheet.1!User.P2Y+Sheet.1!User.DY
+LineTo  X = Sheet.1!User.P1X+Sheet.1!User.DX; Y = Sheet.1!User.P1Y+Sheet.1!User.DY
+LineTo  X = Sheet.1!User.P1X; Y = Sheet.1!User.P1Y
+
+[Part Face3]
+
+[Shape]
+FillForegnd = GUARD(TINT(Sheet.1!FillForegnd,40))
+FillBkgnd = GUARD(TINT(Sheet.1!FillForegnd,40))
+Rounding = 0 mm
+
+[Geometry]
+NoShow = Sheet.1!User.DY*Sheet.1!User.FW<=0
+MoveTo  X = Sheet.1!User.P2X; Y = Sheet.1!User.P2Y
+LineTo  X = Sheet.1!User.P3X; Y = Sheet.1!User.P3Y
+LineTo  X = Sheet.1!User.P3X+Sheet.1!User.DX; Y = Sheet.1!User.P3Y+Sheet.1!User.DY
+LineTo  X = Sheet.1!User.P2X+Sheet.1!User.DX; Y = Sheet.1!User.P2Y+Sheet.1!User.DY
+LineTo  X = Sheet.1!User.P2X; Y = Sheet.1!User.P2Y
+
+[Part Face4]
+
+[Shape]
+FillForegnd = GUARD(TINT(Sheet.1!FillForegnd,15))
+FillBkgnd = GUARD(TINT(Sheet.1!FillForegnd,15))
+Rounding = 0 mm
+
+[Geometry]
+NoShow = -Sheet.1!User.DX*Sheet.1!User.FH<=0
+MoveTo  X = Sheet.1!User.P3X; Y = Sheet.1!User.P3Y
+LineTo  X = Sheet.1!User.P0X; Y = Sheet.1!User.P0Y
+LineTo  X = Sheet.1!User.P0X+Sheet.1!User.DX; Y = Sheet.1!User.P0Y+Sheet.1!User.DY
+LineTo  X = Sheet.1!User.P3X+Sheet.1!User.DX; Y = Sheet.1!User.P3Y+Sheet.1!User.DY
+LineTo  X = Sheet.1!User.P3X; Y = Sheet.1!User.P3Y
+
+[Part Front]
+
+[Shape]
+FillForegnd = Sheet.1!FillForegnd
+FillBkgnd = Sheet.1!FillBkgnd
+Rounding = 0 mm
+
+[Geometry]
+MoveTo  X = Sheet.1!User.P0X; Y = Sheet.1!User.P0Y
+LineTo  X = Sheet.1!User.P1X; Y = Sheet.1!User.P1Y
+LineTo  X = Sheet.1!User.P2X; Y = Sheet.1!User.P2Y
+LineTo  X = Sheet.1!User.P3X; Y = Sheet.1!User.P3Y
+LineTo  X = Sheet.1!User.P0X; Y = Sheet.1!User.P0Y
+

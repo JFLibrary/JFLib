@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 48" width="256" height="192"
+     fill="none" stroke="#2E343B" stroke-width="1" stroke-linejoin="round" stroke-linecap="round">
+  <title>ATM / fast Ethernet switch, 3-D: a 2U box with the ATM mark and a double arrow, RJ45 ports and fibre cages</title>
+  <polygon class="top" points="4,17 53,17 61,9 12,9" fill="#D8E1EA"/>
+  <polygon class="side" points="53,17 61,9 61,30 53,38" fill="#6C8EB1"/>
+  <rect class="front" x="4" y="17" width="49" height="21" fill="#ACBFD3"/>
+  <polyline class="deep" points="6.8,17 6.8,38" stroke="#415D7A" stroke-width="0.75"/>
+  <polyline class="deep" points="50.2,17 50.2,38" stroke="#415D7A" stroke-width="0.75"/>
+  <rect class="deep" x="9" y="19.5" width="11" height="12.5" rx="0.8" fill="#415D7A" stroke="none"/>
+  <rect class="screen" x="10.7" y="21.2" width="2" height="2" fill="#ECF0F5" stroke="none"/>
+  <rect class="screen" x="13.6" y="21.2" width="2" height="2" fill="#ECF0F5" stroke="none"/>
+  <rect class="screen" x="16.5" y="21.2" width="2" height="2" fill="#ECF0F5" stroke="none"/>
+  <polyline class="screen" points="10.7,27.6 18.3,27.6" stroke="#ECF0F5" stroke-width="0.9"/>
+  <polyline class="screen" points="13.4,25.6 15.4,27.6 13.4,29.6" stroke="#ECF0F5" stroke-width="0.9"/>
+  <polyline class="screen" points="16.3,25.6 18.3,27.6 16.3,29.6" stroke="#ECF0F5" stroke-width="0.9"/>
+  <rect class="deep" x="22.5" y="19.8" width="1.6" height="2.4" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="24.6" y="19.8" width="1.6" height="2.4" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="26.7" y="19.8" width="1.6" height="2.4" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="28.8" y="19.8" width="1.6" height="2.4" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="30.9" y="19.8" width="1.6" height="2.4" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="33" y="19.8" width="1.6" height="2.4" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="36.3" y="19.8" width="1.6" height="2.4" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="38.4" y="19.8" width="1.6" height="2.4" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="40.5" y="19.8" width="1.6" height="2.4" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="42.6" y="19.8" width="1.6" height="2.4" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="44.7" y="19.8" width="1.6" height="2.4" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="46.8" y="19.8" width="1.6" height="2.4" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="22.5" y="23.2" width="1.6" height="2.4" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="24.6" y="23.2" width="1.6" height="2.4" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="26.7" y="23.2" width="1.6" height="2.4" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="28.8" y="23.2" width="1.6" height="2.4" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="30.9" y="23.2" width="1.6" height="2.4" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="33" y="23.2" width="1.6" height="2.4" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="36.3" y="23.2" width="1.6" height="2.4" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="38.4" y="23.2" width="1.6" height="2.4" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="40.5" y="23.2" width="1.6" height="2.4" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="42.6" y="23.2" width="1.6" height="2.4" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="44.7" y="23.2" width="1.6" height="2.4" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="46.8" y="23.2" width="1.6" height="2.4" fill="#415D7A" stroke="none"/>
+  <rect class="screen" x="22.5" y="27.6" width="3.4" height="3.4" fill="#ECF0F5" stroke="none"/>
+  <rect class="deep" x="23.2" y="28.6" width="2" height="1.4" fill="#415D7A" stroke="none"/>
+  <rect class="screen" x="26.8" y="27.6" width="3.4" height="3.4" fill="#ECF0F5" stroke="none"/>
+  <rect class="deep" x="27.5" y="28.6" width="2" height="1.4" fill="#415D7A" stroke="none"/>
+  <rect class="screen" x="31.1" y="27.6" width="3.4" height="3.4" fill="#ECF0F5" stroke="none"/>
+  <rect class="deep" x="31.8" y="28.6" width="2" height="1.4" fill="#415D7A" stroke="none"/>
+  <rect class="screen" x="35.4" y="27.6" width="3.4" height="3.4" fill="#ECF0F5" stroke="none"/>
+  <rect class="deep" x="36.1" y="28.6" width="2" height="1.4" fill="#415D7A" stroke="none"/>
+  <rect class="screen" x="39.7" y="27.6" width="3.4" height="3.4" fill="#ECF0F5" stroke="none"/>
+  <rect class="deep" x="40.4" y="28.6" width="2" height="1.4" fill="#415D7A" stroke="none"/>
+  <rect class="screen" x="44" y="27.6" width="3.4" height="3.4" fill="#ECF0F5" stroke="none"/>
+  <rect class="deep" x="44.7" y="28.6" width="2" height="1.4" fill="#415D7A" stroke="none"/>
+  <circle class="ok" cx="11.5" cy="34.6" r="0.85" fill="#3C9A5F" stroke="none"/>
+  <circle class="ok" cx="14.2" cy="34.6" r="0.85" fill="#3C9A5F" stroke="none"/>
+  <polyline class="deep" points="37.5,34 47.5,34" stroke="#415D7A" stroke-width="0.9"/>
+  <polyline class="deep" points="37.5,36 47.5,36" stroke="#415D7A" stroke-width="0.9"/>
+</svg>

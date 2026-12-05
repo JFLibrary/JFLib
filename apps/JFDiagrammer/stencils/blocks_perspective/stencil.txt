@@ -1,0 +1,12 @@
+# Erzeugt von stencils/make_blocks3d.py (JD37) -- nicht von Hand ändern.
+# Perspektivische Blöcke (SH-005, JD37): Körper in Zentralperspektive; ihr Fluchtpunkt klebt am Fluchtpunkt-Shape, das alle steuert.
+stencil: Perspective Blocks
+file: blocks_perspective
+name.de: Perspektivische Blöcke
+name.en: Perspective Blocks
+name.es: Bloques en perspectiva
+name.it: Blocchi prospettici
+name.fr: Blocs en perspective
+category: general
+masters: block, circle, arrow_left, arrow_right, arrow_up, arrow_down, double_arrow_left_right, double_arrow_up_down, hole, flat_block, arrow_1d_up_down, arrow_1d_left_right, elbow_1, elbow_2, elbow_3, elbow_4, wireframe_1, wireframe_2, vanishing_point
+quick: 4

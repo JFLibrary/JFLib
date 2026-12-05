@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 48" width="256" height="192"
+     fill="none" stroke="#2E343B" stroke-width="1" stroke-linejoin="round" stroke-linecap="round">
+  <title>Headquarters, 3-D: a tall main building with a flag between two wings</title>
+  <polygon class="top" points="5,25 20,25 27,18 12,18" fill="#D8E1EA"/>
+  <polygon class="side" points="20,25 27,18 27,35 20,42" fill="#6C8EB1"/>
+  <rect class="front" x="5" y="25" width="15" height="17" fill="#ACBFD3"/>
+  <rect class="deep" x="7.5" y="28" width="3.5" height="3" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="7.5" y="34" width="3.5" height="3" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="13.5" y="28" width="3.5" height="3" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="13.5" y="34" width="3.5" height="3" fill="#415D7A" stroke="none"/>
+  <polygon class="top" points="20,14 39,14 46,7 27,7" fill="#D8E1EA"/>
+  <polygon class="side" points="39,14 46,7 46,35 39,42" fill="#6C8EB1"/>
+  <rect class="front" x="20" y="14" width="19" height="28" fill="#ACBFD3"/>
+  <rect class="deep" x="22.5" y="17" width="3" height="3" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="22.5" y="22" width="3" height="3" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="22.5" y="27" width="3" height="3" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="27.5" y="17" width="3" height="3" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="27.5" y="22" width="3" height="3" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="27.5" y="27" width="3" height="3" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="32.5" y="17" width="3" height="3" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="32.5" y="22" width="3" height="3" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="32.5" y="27" width="3" height="3" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="26.5" y="34" width="6" height="8" fill="#415D7A" stroke="none"/>
+  <polygon class="top" points="39,25 54,25 61,18 46,18" fill="#D8E1EA"/>
+  <polygon class="side" points="54,25 61,18 61,35 54,42" fill="#6C8EB1"/>
+  <rect class="front" x="39" y="25" width="15" height="17" fill="#ACBFD3"/>
+  <rect class="deep" x="41.5" y="28" width="3.5" height="3" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="41.5" y="34" width="3.5" height="3" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="47.5" y="28" width="3.5" height="3" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="47.5" y="34" width="3.5" height="3" fill="#415D7A" stroke="none"/>
+  <polyline class="ink" points="33,10.5 33,2.5" stroke-width="1"/>
+  <polygon class="side" points="33,2.8 41,3.6 39.6,5.4 41,7.4 33,7" fill="#6C8EB1" stroke-width="0.75"/>
+</svg>
