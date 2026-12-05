@@ -60,9 +60,18 @@ pub(crate) fn frame(app: &mut Diagrammer, ui: &mut Ui) {
     // (JD20, UI-33) Kommentare at the right end of the register row
     ui.next_size(-1, 0);
     ui.box_begin(ID_TAB_ROW, BOX_H | BOX_XCENTER, 0);
+    let row = ui.last_rect();
     ui.next_size(-1, 0);
     let ev = ui.ribbon_tabs(ID_TABS, &mut sel, &descs);
+    let tabs = ui.last_rect();
     crate::comments_ui::tab_row_button(app, ui);
+    // the register row's divider goes on under Kommentare (the registers draw it under
+    // themselves only, the button left a gap in the line): the style's strip, no register open
+    let end = tabs[0] + tabs[2];
+    let mut sp = Sp::default();
+    sp.place([end, tabs[1], (row[0] + row[2] - end).max(0), tabs[3]]);
+    let st = ui.style;
+    st.ribbon_tabs_strip(ui, &sp);
     ui.box_end();
     app.reg = regs.get(sel.max(1) as usize).copied().unwrap_or(ribbon::Reg::Start);
     if ev & EV_OPEN != 0 {
@@ -90,6 +99,7 @@ pub(crate) fn frame(app: &mut Diagrammer, ui: &mut Ui) {
     if ui.dock_end(&mut app.panes) {
         app.save_layout();
     }
+    panes::ask_hide(app, ui);
     panes::status(app, ui);
     ui.box_end();
 }

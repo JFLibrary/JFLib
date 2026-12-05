@@ -341,7 +341,8 @@ pub(crate) fn props_page(app: &mut Diagrammer, ui: &mut Ui) {
     let before = p.clone();
     ui.text(TS_TITLE, t("Eigenschaften"));
     ui.spacer(6);
-    // a row per field: its name, the text box
+    // a row per field: its name, the text box; 8 DIP between the rows (the boxes touched)
+    ui.box_begin(0, BOX_V, 8);
     for (k, (label, get)) in FIELDS.iter().enumerate() {
         ui.box_begin(0, BOX_H | BOX_XCENTER, 8);
         ui.next_size(140, 0);
@@ -350,6 +351,7 @@ pub(crate) fn props_page(app: &mut Diagrammer, ui: &mut Ui) {
         ui.textbox(ID_PROPS + k as u32, Some(t(label)), get(&mut p), 1024);
         ui.box_end();
     }
+    ui.box_end();
     ui.spacer(6);
     let dates = [(t("Erstellt"), &p.created), (t("Geändert"), &p.modified), (t("Zuletzt gedruckt"), &p.last_printed)];
     for (label, v) in dates {

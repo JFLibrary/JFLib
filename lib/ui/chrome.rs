@@ -118,6 +118,8 @@ pub(crate) struct W {
     dlg_id: u32,
     dlg_phase: u32,
     dlg_layer: u32,
+    /// next_dialog_max: the next dialog's widest width in DIP (0: the style's SM_DLG_MAX)
+    dlg_wide: i32,
     dlg_dis: u32,
     /// the dialog opened in this pass (ui.dialog_sound, sound.rs)
     pub(crate) dlg_fresh: bool,
@@ -147,10 +149,19 @@ fn dlg_part(id: u32, k: u32) -> u32 {
 impl Ui {
     // ------------------------------------------------------------------ content dialog
 
+    /// The next dialog_begin may grow to `dip` DIP wide instead of the style's SM_DLG_MAX
+    /// (still inside the window less SM_DLG_MARGIN): for a dialog whose content has a fixed
+    /// width the style's limit cannot hold (a list beside a column of buttons), which would
+    /// otherwise reach past the dialog's edge.  It applies to that one call, open or not.
+    pub fn next_dialog_max(&mut self, dip: i32) {
+        self.wp.chrome.dlg_wide = dip;
+    }
+
     /// ui_dialog_begin(id, title, open) -> true if the dialog is open
     #[cfg_attr(jfgui_dev, track_caller)]
     pub fn dialog_begin(&mut self, id: u32, title: &str, open: &Shared<i32>) -> bool {
         let _src = self.src_scope();
+        let wide = core::mem::take(&mut self.wp.chrome.dlg_wide);
         if self.wp.chrome.dlg_active {
             self.wp.chrome.dlg_nest += 1; // a dialog inside a dialog is not supported
             return false;
@@ -208,7 +219,7 @@ impl Ui {
         if dw < min {
             dw = min;
         }
-        let max = self.dp(st.metric(SM_DLG_MAX));
+        let max = self.dp(st.metric(SM_DLG_MAX).max(wide));
         if dw > max {
             dw = max;
         }

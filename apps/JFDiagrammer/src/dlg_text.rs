@@ -170,6 +170,9 @@ fn palette_color(app: &Diagrammer, i: u32) -> u32 {
         .unwrap_or_else(|| diagram_core::render::style::PALETTE.get(i as usize).copied().unwrap_or(0))
 }
 
+// a column of the font styles' check boxes
+const CHECK_W: i32 = 140;
+
 fn label(ui: &mut Ui, s: &str) {
     ui.next_size(170, 0);
     ui.text(TS_BODY, s);
@@ -188,7 +191,16 @@ fn number(ui: &mut Ui, id: u32, name: &str, v: &mut f64, rf: &RangeF, unit: &str
 fn color_row(app: &mut Diagrammer, ui: &mut Ui, id: u32, name: &str, rgb: u32) -> Option<(String, u32)> {
     ui.box_begin(0, BOX_H | BOX_XCENTER, 8);
     label(ui, name);
-    let ev = ui.swatch(id, 0xFF00_0000 | rgb, false);
+    // a drop-down button with the colour as a bar in it (a bare 16 DIP swatch read as an
+    // empty check box under the font styles, black in the dark theme)
+    ui.next_size(100, 0);
+    ui.next_flags(ST_MENU | ST_ICON_ONLY);
+    let ev = ui.button(id, name);
+    let r = ui.last_rect();
+    let (m, arrow) = (ui.dp(6), ui.dp(26));
+    let stroke = ui.color(T_CTRL_STROKE);
+    let (rad, hair) = (ui.dp(2), ui.hair());
+    ui.cmd_rrect(r[0] + m, r[1] + m, (r[2] - m - arrow).max(1), (r[3] - 2 * m).max(1), rad, hair, 0xFF00_0000 | rgb, stroke, stroke);
     ui.tooltip(name);
     if ev & EV_ACT != 0 {
         ui.popup_open(id + 1);
@@ -244,14 +256,20 @@ pub(crate) fn dialog(app: &mut Diagrammer, ui: &mut Ui) {
             ui.combobox(ID + 10, &mut v.font, &names);
             ui.box_end();
             number(ui, ID + 11, t("Schriftgrad"), &mut v.size, &RangeF::new(1.0, 1638.0, 1.0, 1, RG_FREE), "pt");
+            // the four styles in two columns (Kursiv over Durchgestrichen: each row's second box
+            // sat where its first label ended)
             ui.box_begin(0, BOX_H | BOX_XCENTER, 8);
             label(ui, t("Schriftschnitt"));
+            ui.next_size(CHECK_W, 0);
             ui.checkbox(ID + 12, crate::commands::label(crate::commands::BOLD), &mut v.bold);
+            ui.next_size(CHECK_W, 0);
             ui.checkbox(ID + 13, crate::commands::label(crate::commands::ITALIC), &mut v.italic);
             ui.box_end();
             ui.box_begin(0, BOX_H | BOX_XCENTER, 8);
             label(ui, "");
+            ui.next_size(CHECK_W, 0);
             ui.checkbox(ID + 14, crate::commands::label(crate::commands::UNDERLINE), &mut v.underline);
+            ui.next_size(CHECK_W, 0);
             ui.checkbox(ID + 15, crate::commands::label(crate::commands::STRIKE), &mut v.strike);
             ui.box_end();
             if let Some((f, c)) = color_row(app, ui, ID_COLOR, crate::commands::label(crate::commands::FONT_COLOR), v.color) {

@@ -56,11 +56,13 @@ const ID_PAGES_ALL: u32 = 0x5A00;
 const ID_PANE: u32 = 0x5000;
 const ID_STATUS: u32 = 0x5800;
 const SIDEBAR_W: i32 = 240;
+const ID_HIDE_ASK: u32 = 0x5F10_0000;
 
 /// the panels (titles in the current language)
 pub(crate) fn panels() -> [DockPanel<'static>; 13] {
     [
-        DockPanel::new(P_SHAPES, t("Shapes"), JD_STENCIL_MENU).at(DOCK_LEFT, 0),
+        // its hide button asks first (DP_ASK, ask_hide)
+        DockPanel::new(P_SHAPES, t("Shapes"), JD_STENCIL_MENU).at(DOCK_LEFT, 0).flags(DP_ASK),
         DockPanel { flags: DP_HIDDEN, ..DockPanel::new(P_FORMAT, crate::tc("Shape formatieren|Bereich"), JD_FILL).at(DOCK_RIGHT, 0) },
         DockPanel { flags: DP_HIDDEN, ..DockPanel::new(P_SIZEPOS, t("Größe und Position"), JD_POSITION).at(DOCK_RIGHT, 0) },
         DockPanel { flags: DP_HIDDEN, ..DockPanel::new(P_DATA, t("Shape-Daten"), JD_SHAPE_DATA).at(DOCK_RIGHT, 0) },
@@ -404,4 +406,30 @@ fn status_cmd(ui: &mut Ui, wid: u32, id: u32) {
         ui.cmd_run(id, 0);
     }
     ui.tooltip(&commands::tip(ui, id));
+}
+
+/// (UI) the Shapes panel's hide button asks first (DP_ASK): a panel closed by accident was hard
+/// to find again; the question names the place that shows it (Ansicht › Shapes-Leiste)
+pub(crate) fn ask_hide(app: &mut Diagrammer, ui: &mut Ui) {
+    if let Some(p) = app.panes.hide_asked() {
+        app.shell.hide_ask = p;
+        app.shell.hide_dlg.set(1);
+        ui.repass();
+    }
+    let dlg = app.shell.hide_dlg.clone();
+    if !ui.dialog_begin(ID_HIDE_ASK, t("Shapes-Leiste ausblenden?"), &dlg) {
+        return;
+    }
+    ui.next_size(360, 0);
+    ui.text(TS_BODY | TX_WRAP, t("Sie können sie über Ansicht › Shapes-Leiste wieder einblenden."));
+    let r = ui.dialog_buttons(Some(t("Ausblenden")), None, Some(t("Abbrechen")));
+    ui.dialog_end();
+    if r == DLG_PRIMARY {
+        app.panes.hide(app.shell.hide_ask);
+        app.save_layout();
+    }
+    if r != DLG_NONE {
+        app.shell.hide_dlg.set(0);
+        ui.repass();
+    }
 }

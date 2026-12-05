@@ -346,7 +346,7 @@ static VIEW: [Group; 5] = [
     Group("Ansichten", 0, &[Col::Big(PRESENTATION)]),
     // (JD22 view) the launcher: Lineal und Gitternetz (RA-04)
     Group("Anzeigen", RULER_GRID, &[
-        Col::Small(&[Sm::Check(RULER), Sm::Check(PAGE_BREAKS)]),
+        Col::Small(&[Sm::Check(RULER), Sm::Check(PAGE_BREAKS), Sm::Check(SHAPES_BAR)]),
         Col::Small(&[Sm::Check(GRID), Sm::Check(GUIDES)]),
         Col::BigMenu(TASK_PANES, &PANES_MENU),
     ]),
@@ -393,6 +393,10 @@ const ID_RIBBON: u32 = 200;
 const ID_GROUP: u32 = 1000;
 const CONTENT_H: i32 = 66; // the netlab ribbon's control height (three 22 DIP rows)
 const SMALL_H: i32 = 22;
+// 1 DIP between the small controls of a column and the icons of a row (they touched: the hover
+// box of Verbinder met Zeigertool's, F met K); a row is SMALL_H - GAP high, three still fill
+// CONTENT_H
+const GAP: i32 = 1;
 const ROW_W: i32 = 24; // an icon toggle of a row
 const FONT_W: i32 = 132; // the font box
 const FONT_W_COMPACT: i32 = 96;
@@ -550,6 +554,11 @@ fn large_icon(id: u32) -> u32 {
     commands::def(id).map_or(0, |d| if d.large != 0 { d.large } else { d.icon })
 }
 
+// a row of `n` icon toggles with the gaps between them
+fn row_width(n: usize) -> i32 {
+    n as i32 * ROW_W + n.saturating_sub(1) as i32 * GAP
+}
+
 impl Col {
     // the column's width in DIP in the current language; compact: small buttons show their
     // icons only (a narrow window, before groups fold into a menu)
@@ -571,7 +580,7 @@ impl Col {
             Col::Small(items) if compact && items.iter().all(|s| matches!(s, Sm::Btn(_) | Sm::Menu(..) | Sm::Split(..) | Sm::Row(_))) => items.iter().fold(0, |w, s| {
                 w.max(match s {
                     Sm::Btn(_) => ICON_W,
-                    Sm::Row(ids) => ids.len() as i32 * ROW_W,
+                    Sm::Row(ids) => row_width(ids.len()),
                     _ => ICON_W + 16,
                 })
             }),
@@ -584,7 +593,7 @@ impl Col {
                         let w = ui.text.width(commands::label(*id));
                         ui.px2dip(w) + 30
                     }
-                    Sm::Row(ids) => ids.len() as i32 * ROW_W,
+                    Sm::Row(ids) => row_width(ids.len()),
                 })
             }),
             Col::Gallery(id, n, _) => gallery_tiles(*id, *n, compact) as i32 * (TILE_W + 2) + 18,
@@ -606,7 +615,7 @@ pub(crate) fn draw(app: &mut Diagrammer, ui: &mut Ui, reg: Reg) {
         .enumerate()
         .map(|(i, g)| {
             let label = t(g.0);
-            let launcher = if g.1 != 0 { 20 } else { 0 };
+            let launcher = if g.1 != 0 { 24 } else { 0 }; // the launcher (caption + 4 DIP) and the gap before it
             let min = ui.ribbon_button_width(label, 0, 0) + launcher;
             let width = sum(&widths[i]).max(min);
             RibbonGroup::new(ID_GROUP + rno * 100 + i as u32 * 10, label, width, sum(&narrow[i]).max(min))
@@ -670,7 +679,7 @@ fn column(app: &mut Diagrammer, ui: &mut Ui, col: &Col, width: i32, tiles: u32, 
         }
         Col::Small(items) => {
             ui.next_size(width, CONTENT_H);
-            ui.box_begin(0, BOX_V | BOX_FIXED, 0);
+            ui.box_begin(0, BOX_V | BOX_FIXED, GAP);
             for s in *items {
                 small(app, ui, s, compact);
             }
@@ -709,8 +718,8 @@ fn column(app: &mut Diagrammer, ui: &mut Ui, col: &Col, width: i32, tiles: u32, 
         }
         Col::Fonts => {
             ui.next_size(width, CONTENT_H);
-            ui.box_begin(0, BOX_V | BOX_FIXED, 0);
-            ui.next_size(-1, SMALL_H + 2);
+            ui.box_begin(0, BOX_V | BOX_FIXED, GAP);
+            ui.next_size(-1, SMALL_H);
             ui.box_begin(0, BOX_H | BOX_FIXED, 2);
             // (JD11) the fonts of the design first, the size
             crate::format_menus::font_boxes(app, ui, if compact { FONT_W_COMPACT } else { FONT_W }, SIZE_W, SMALL_H);
@@ -727,7 +736,7 @@ fn small(app: &mut Diagrammer, ui: &mut Ui, s: &Sm, compact: bool) {
     let only = if compact { ST_ICON_ONLY } else { ST_ALIGN_START };
     match s {
         Sm::Btn(id) => {
-            ui.next_size(-1, SMALL_H);
+            ui.next_size(-1, SMALL_H - GAP);
             let ev = ui.ribbon_button(*id, commands::label(*id), icon(*id), only | cflags(app, *id));
             // (JD11) a double click keeps Format übertragen on
             if ev & EV_DOUBLE != 0 && *id == FORMAT_PAINTER {
@@ -739,35 +748,29 @@ fn small(app: &mut Diagrammer, ui: &mut Ui, s: &Sm, compact: bool) {
             ui.tooltip(&commands::tip(ui, *id));
         }
         Sm::Menu(id, items) => {
-            ui.next_size(-1, SMALL_H);
+            ui.next_size(-1, SMALL_H - GAP);
             ui.ribbon_menu_button(*id, commands::label(*id), icon(*id), only | mflags(app, *id, items));
             ui.tooltip(&commands::tip(ui, *id));
             menu(app, ui, *id, items);
         }
         Sm::Split(id, items) => {
-            // a small split button: the action and an arrow beside it
-            ui.next_size(-1, SMALL_H);
-            ui.box_begin(0, BOX_H | BOX_FIXED, 0);
+            // a small split button: the action and the chevron of its menu, one outline
             let label = commands::label(*id);
-            ui.next_size(-1, SMALL_H);
             // (JD8 rest) Zeichentools shows the drawing tool it repeats (cmds_draw.rs)
             let ic = if *id == DRAW_TOOLS { crate::cmds_draw::split_icon(app) } else { icon(*id) };
-            if ui.ribbon_button(*id, label, ic, only | cflags(app, *id)) & EV_ACT != 0 {
+            let more = alloc::format!("{}: {}", label, t("Weitere Optionen"));
+            ui.next_size(-1, SMALL_H - GAP);
+            let menu_off = mflags(app, *id, items) & ST_DISABLED;
+            if ui.ribbon_small_split_button(*id, *id | SPLIT, label, &more, ic, only | cflags(app, *id), menu_off) & EV_ACT != 0 {
                 ui.cmd_run(*id, 0);
             }
             let tip = if *id == DRAW_TOOLS { crate::cmds_draw::split_tip(app, ui) } else { commands::tip(ui, *id) };
             ui.tooltip(&tip);
-            ui.next_size(16, SMALL_H);
-            let more = alloc::format!("{}: {}", label, t("Weitere Optionen"));
-            ui.next_flags(ST_SUBTLE | ST_COMPACT | ST_ICON_ONLY | (mflags(app, *id, items) & ST_DISABLED));
-            ui.dropdown_button(*id | SPLIT, &more);
-            ui.keytip(2, &more);
-            ui.box_end();
             menu(app, ui, *id | SPLIT, items);
         }
         Sm::Check(id) => {
             let mut v = commands::checked(app, *id) as i32;
-            ui.next_size(-1, SMALL_H);
+            ui.next_size(-1, SMALL_H - GAP);
             ui.next_flags(if commands::usable(app, *id) { 0 } else { ST_DISABLED });
             if ui.checkbox(*id, commands::label(*id), &mut v) & EV_ACT != 0 {
                 ui.cmd_run(*id, 0);
@@ -776,10 +779,10 @@ fn small(app: &mut Diagrammer, ui: &mut Ui, s: &Sm, compact: bool) {
             ui.keytip(2, commands::label(*id));
         }
         Sm::Row(ids) => {
-            ui.next_size(-1, SMALL_H);
-            ui.box_begin(0, BOX_H | BOX_FIXED, 0);
+            ui.next_size(-1, SMALL_H - GAP);
+            ui.box_begin(0, BOX_H | BOX_FIXED, GAP);
             for id in *ids {
-                ui.next_size(ROW_W, SMALL_H);
+                ui.next_size(ROW_W, SMALL_H - GAP);
                 if ui.ribbon_button(*id, commands::label(*id), icon(*id), ST_ICON_ONLY | cflags(app, *id)) & EV_ACT != 0 {
                     ui.cmd_run(*id, 0);
                 }
