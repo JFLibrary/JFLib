@@ -113,7 +113,7 @@ receiver holds at most 16 messages under way per connection and 4 × `max_unreli
 pieces, drops a message that is not whole within a second, and drops a message in pieces over its
 own `max_unreliable` whole (both sides must agree; a message of one payload goes as DATA and is not
 checked against it; `Stats::fragments_dropped` counts them, once while the receiver remembers the
-message: the last 64, for up to a second). A peer whose pieces break the format is disconnected. For game state that changes every tick, a
+message: the last 64, for up to a second). A peer whose pieces break the format is disconnected, also for a copy whose count differs from its message's. For game state that changes every tick, a
 snapshot that fits one packet is still the better choice: one lost packet then costs one
 snapshot, not a whole message of many.
 
