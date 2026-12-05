@@ -10,6 +10,14 @@
 //
 // Playwright through tools/tests/playwright.mjs (PLAYWRIGHT_MODULE, PLAYWRIGHT_BROWSERS_PATH as there); exit code 1
 // when a check fails.  The server listens on 127.0.0.1 only.
+//
+// Against a server on another computer (the real network, part 2's wave 4):
+//   node apps/game1/tests/browser.mjs [BUILD_DIR] --prepare=DIR    a copy of the web build whose loader takes the
+//                                                                  client's arguments from the page's address
+//                                                                  (?args=...); the server serves it: --web DIR
+//   node apps/game1/tests/browser.mjs --server=http://HOST:PORT/ [--engine=...] [--secs=60] [--clients=2] [--fire]
+//        [--room=CODE] [--map=ID] [--mode=ffa|team] [--difficulty=...]    the browsers headless against that server
+// The pages never get the pointer lock (requestPointerLock does nothing there).
 import {spawn} from 'node:child_process';
 import {cpSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
@@ -23,24 +31,40 @@ const secs=Number(options.secs || 12);
 const clients=Number(options.clients || 2);
 const exe=join(build, process.platform==='win32' ? 'win/game1-server.exe' : process.platform==='darwin' ? 'mac/game1-server' : 'linux/game1-server');
 const web=join(build,'web','game1');
-if(!existsSync(exe)) throw new Error(`no ${exe}: python build_rs.py app game1-server`);
-if(!existsSync(join(web,'loader.js'))) throw new Error(`no ${web}: python build_rs.py app game1 --target web`);
+const remote=options.server;
+if(!remote && !existsSync(exe)) throw new Error(`no ${exe}: python build_rs.py app game1-server`);
+if(!remote && !existsSync(join(web,'loader.js'))) throw new Error(`no ${web}: python build_rs.py app game1 --target web`);
+if(options.prepare) {
+  // the copy for a server elsewhere: the arguments come from the address
+  const out=resolve(options.prepare);
+  cpSync(web,out,{recursive:true});
+  const src=readFileSync(join(out,'loader.js'),'utf8');
+  const patched=src.replace('const args=[];',"const args=(new URLSearchParams(location.search).get('args')||'').split(' ').filter(a=>a);");
+  if(patched===src) throw new Error('the loader has no "const args=[];" any more');
+  writeFileSync(join(out,'loader.js'),patched);
+  console.log(`prepared ${out}`);
+  process.exit(0);
+}
 const playwright=loadPlaywright();
 
-// the copy whose loader passes the client's arguments
-const dir=mkdtempSync(join(tmpdir(),'game1-browser-'));
-cpSync(web,dir,{recursive:true});
-const loader=join(dir,'loader.js');
-const src=readFileSync(loader,'utf8');
-const args=['--client','/game1','--clients',String(clients),'--secs',String(secs),'--leave',...(options.fire?['--fire']:[])];
-const patched=src.replace('const args=[];',`const args=${JSON.stringify(args)};`);
-if(patched===src) throw new Error('the loader has no "const args=[];" any more: tests/browser.mjs needs another way to pass the arguments');
-writeFileSync(loader,patched);
-
-// the server (no bots unless --fire: without shooting a correction is the network's)
-const server=spawn(exe,['--port','0','--log','--web',dir,'--bots',options.fire?'2':'0','--secs',String(engines.length*(secs+60))],{stdio:['ignore','pipe','pipe']});
+const pass=k=>options[k]?['--'+k,options[k]]:[];
+const args=['--client','/game1','--clients',String(clients),'--secs',String(secs),'--leave',...(options.fire?['--fire']:[]),...pass('room'),...pass('map'),...pass('mode'),...pass('difficulty')];
+let dir=null;
+let server=null;
 let serverOut='';
-const base=await new Promise((done,fail)=>{
+if(!remote) {
+  // the copy whose loader passes the client's arguments
+  dir=mkdtempSync(join(tmpdir(),'game1-browser-'));
+  cpSync(web,dir,{recursive:true});
+  const loader=join(dir,'loader.js');
+  const src=readFileSync(loader,'utf8');
+  const patched=src.replace('const args=[];',`const args=${JSON.stringify(args)};`);
+  if(patched===src) throw new Error('the loader has no "const args=[];" any more: tests/browser.mjs needs another way to pass the arguments');
+  writeFileSync(loader,patched);
+  // the server (no bots unless --fire: without shooting a correction is the network's)
+  server=spawn(exe,['--port','0','--log','--web',dir,'--bots',options.fire?'2':'0','--secs',String(engines.length*(secs+60))],{stdio:['ignore','pipe','pipe']});
+}
+const base=remote ? remote : await new Promise((done,fail)=>{
   const timer=setTimeout(()=>fail(new Error(`the server did not start: ${serverOut}`)),20000);
   server.stdout.on('data',d=>{
     serverOut+=d;
@@ -66,9 +90,10 @@ try {
         else if(m.type()==='error' || options.verbose) console.log(`[${engine}] console: ${t}`);
       });
       page.on('pageerror',e=>console.log(`[${engine}] page error: ${e.message}`));
+      await page.addInitScript(()=>{Element.prototype.requestPointerLock=function(){return Promise.resolve();};});
       if(options.verbose) page.on('requestfailed',r=>console.log(`[${engine}] request failed: ${r.url()} ${r.failure()?.errorText}`));
       if(options.verbose) page.on('response',r=>{if(r.status()>=400)console.log(`[${engine}] ${r.status()} ${r.url()}`);});
-      await page.goto(base);
+      await page.goto(remote ? `${base}?args=${encodeURIComponent(args.join(' '))}` : base);
       const timeout=new Promise(r=>setTimeout(()=>r('timeout'),(secs+90)*1000));
       if(await Promise.race([finished,timeout])==='timeout') {failures++;console.log(`[${engine}] FAIL: no report within ${secs+90} s`);}
       const end=lines.find(l=>l.startsWith('game1 clients:'));
@@ -80,11 +105,13 @@ try {
     } finally {await browser.close();}
   }
 } finally {
-  server.kill();
-  await new Promise(r=>{const t=setTimeout(r,3000);server.on('exit',()=>{clearTimeout(t);r();});});
-  const tail=serverOut.split('\n').filter(l=>l.trim()).slice(-24).join('\n');
-  if(tail) console.log(tail);
-  rmSync(dir,{recursive:true,force:true});
+  if(server) {
+    server.kill();
+    await new Promise(r=>{const t=setTimeout(r,3000);server.on('exit',()=>{clearTimeout(t);r();});});
+    const tail=serverOut.split('\n').filter(l=>l.trim()).slice(-24).join('\n');
+    if(tail) console.log(tail);
+  }
+  if(dir) rmSync(dir,{recursive:true,force:true});
 }
 console.log(failures ? `FAIL: ${failures}` : 'game1 browser: all passed');
 process.exit(failures ? 1 : 0);
