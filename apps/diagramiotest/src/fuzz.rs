@@ -85,12 +85,15 @@ pub fn run(h: &mut H) {
             }
         }
         fuzzkit::dump("vsdx", &files);
-        let items: Vec<Vec<Entry>> = files.iter().filter_map(|f| archive::read(f, archive::Limits::default()).ok()).collect();
+        let items: Vec<Vec<Entry>> = files.iter().filter_map(|f| archive::read(f, archive::Limits::default()).ok()).filter(|e| !e.is_empty()).collect();
         let controls = files.iter().filter(|f| vsdx_call(f)).count();
         h.check("fuzz/vsdx/controls", controls + 1 >= files.len(), format!("{controls} of {} unchanged files read", files.len()));
         let mut r = Rng::new(0xD1A6);
         let mut run = Run::new("fuzz/vsdx");
-        for k in 0..2000 * scale {
+        // no package read: a failure, and nothing for the mutations to pick from
+        let rounds = if items.is_empty() { 0 } else { 2000 * scale };
+        h.check("fuzz/vsdx/seeds", !items.is_empty(), format!("{} of {} files read as packages", items.len(), files.len()));
+        for k in 0..rounds {
             let mut e = items[k % items.len()].clone();
             let pages: Vec<usize> = (0..e.len()).filter(|&i| e[i].name.contains("pages/page") || e[i].name.ends_with("document.xml") || e[i].name.contains("masters/master")).collect();
             for _ in 0..1 + r.below(2) {
