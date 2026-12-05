@@ -548,6 +548,7 @@ STENCILS = [
                    "Elementi di base (elettrici)", "Éléments de base (électriques)"),
         "modules": ["sym_basic", "sym_basic2", "sym_basic3"],
         "quick": 6,
+        "category": "electrical",
         "comment": "Grundlegende Elemente (SH-061, JD30): Grundbauteile für Stromlaufpläne nach IEC 60617 in der\n"
                    "DIN-EN-Fassung (F14), neu gezeichnet; dazu Leitung und Verbindungsstelle.  Geschrieben von\n"
                    "make_electrical.py aus elec_common/sym_basic*.py.",
@@ -555,12 +556,16 @@ STENCILS = [
     {
         "folder": "elec_semi",
         "stencil": "Semiconductors",
-        "names": T("Halbleiter", "Semiconductors", "Semiconductores", "Semiconduttori", "Semi-conducteurs"),
-        "modules": ["sym_semi", "sym_semi2"],
+        # (JD35) with the electron tubes of Visio's older form (SH-064): "Halbleiter und Röhren"
+        "names": T("Halbleiter und Röhren", "Semiconductors and Tubes", "Semiconductores y válvulas", "Semiconduttori e valvole",
+                   "Semi-conducteurs et tubes"),
+        "modules": ["sym_semi", "sym_semi2", "sym_tubes"],
         "quick": 6,
-        "comment": "Halbleiter (SH-063, JD30): Dioden, Transistoren und Thyristoren nach IEC 60617-5 in der\n"
-                   "DIN-EN-Fassung (F14), neu gezeichnet.  Geschrieben von make_electrical.py aus\n"
-                   "elec_common/sym_semi*.py.",
+        "category": "electrical",
+        "comment": "Halbleiter und Röhren (SH-063, JD30; SH-064, JD35): Dioden, Transistoren und Thyristoren nach\n"
+                   "IEC 60617-5 in der DIN-EN-Fassung (F14), neu gezeichnet, dazu die Elektronenröhren aus Visios\n"
+                   "älterer Fassung (SH-064).  Geschrieben von make_electrical.py aus elec_common/sym_semi*.py und\n"
+                   "sym_tubes.py.",
     },
 ]
 
@@ -640,6 +645,7 @@ for folder, nameu, names, modules, quick, sh, what in P3:
         "names": names,
         "modules": modules,
         "quick": quick,
+        "category": "electrical",
         "comment": f"{names['de']} ({sh}, JD35): {what},\nin der DIN-EN-Fassung (F14), neu gezeichnet.  Geschrieben von make_electrical.py aus\n"
                    f"elec_common/{', '.join(m + '.py' for m in modules)}.",
     })

@@ -1,0 +1,64 @@
+#!args --no-system-fonts
+# JFDiagrammer, JD35: the P3 electrical stencils and the forms of VL-40 -- Weitere Shapes ›
+# Konstruktion › Elektrotechnik lists the electrical stencils (read when one is opened, not at
+# start-up); Schalter und Relais opens and the make contact is dropped; Datei › Neu › Konstruktion
+# offers Schaltkreise und Logik, Industriesteuerungen and Elektrische Systeme; the sample of
+# Schaltkreise und Logik opens with its stencils and its circuit; the gate's context menu offers its
+# kind (UND checked) and its inputs (2 checked); choosing 4 checks that row, undo brings 2 back
+click button:"Weitere Shapes"
+click "Konstruktion"
+click "Elektrotechnik"
+expect menuitem:"Analoge und digitale Logik" exists
+expect menuitem:"Halbleiter und Röhren" exists
+expect menuitem:"Transformatoren und Wicklungen" exists
+click "Schalter und Relais"
+expect tab:"Schalter und Relais" selected
+expect button:"Schließer" exists
+drag button:"Schließer" 560,300
+wait 600
+expect listitem:"Schließer" exists
+shot build/JFDiagrammer-electrical-p3-drop.png
+# the forms of VL-40
+click tab:"Datei"
+expect button:"Neu" selected
+click button:"Konstruktion"
+expect button:"Industriesteuerungen" exists
+expect button:"Elektrische Systeme" exists
+click button:"Schaltkreise und Logik"
+expect button:"Beispiel: Torschaltung mit Kippglied" exists
+click button:"Beispiel: Torschaltung mit Kippglied"
+click button:"Erstellen"
+# the drawing with the dropped contact asks first
+click button:"Nicht speichern"
+expect tab:"Start" selected
+expect tab:"Analoge und digitale Logik" selected
+expect tab:"Integrierte Schaltkreise" exists
+expect listitem:"D1" exists
+expect listitem:"D2" exists
+shot build/JFDiagrammer-electrical-p3-sample.png
+# the gate's kind and inputs in its context menu
+rclick listitem:"D1"
+expect menuitem:"Art" exists
+move menuitem:"Art"
+expect menuitem:"UND" checked
+expect menuitem:"ODER" unchecked
+key esc
+key esc
+rclick listitem:"D1"
+move menuitem:"Eingänge"
+expect menuitem:"2" checked
+expect menuitem:"4" unchecked
+click menuitem:"4"
+move 900,650
+rclick listitem:"D1"
+move menuitem:"Eingänge"
+expect menuitem:"4" checked
+expect menuitem:"2" unchecked
+key esc
+key esc
+key ctrl+z
+rclick listitem:"D1"
+move menuitem:"Eingänge"
+expect menuitem:"2" checked
+key esc
+key esc

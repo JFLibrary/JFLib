@@ -136,6 +136,10 @@ werden der Reihe nach angelegt, spätere liegen oben.
 | `Controls.<Zeile>.X`, `.Y` | (JD31) die Lage eines Steuerpunkts, den der Master hat, als Länge (`Controls.Line.Y = -700 mm`: der Abstand einer Maßlinie) |
 | `Sub.<n>.Prop.<Zeile>`, `Sub.<n>.User.<Zeile>` | (JD34) wie `Prop.<Zeile>` und `User.<Zeile>`, aber am n-ten Untershape (ab 1, die Teile des Masters in der Reihenfolge seiner Datei): die Belegung eines Ports im Patchfeld (`Sub.2.Prop.Target = "1.01"`). Ohne Sprachendungen; ein Teil oder eine Zeile, die der Master nicht hat, ist ein Baufehler. Beispiel: `net_docs/sample.starter` |
 
+(JD35) `make_electrical_templates.py` schreibt die Fassungen von VL-40 außer den Grundlagen: `electrical_circuits`
+(Schaltkreise und Logik), `electrical_control` (Industriesteuerungen), `electrical_systems` (Elektrische Systeme), je mit
+einem Startschaltplan, dessen Leitungen an den Anschlüssen kleben (die Lage der Anschlüsse rechnet das Skript aus).
+
 (JD34) `make_building_templates.py` schreibt die Vorlagen `escape_plan` (Flucht- und Rettungsplan, A3 1:100), `smart_home`
 (Gebäudeautomation) und `net_docs` (Netzwerk-Dokumentation) mit ihren Startdiagrammen.
 

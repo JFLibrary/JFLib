@@ -12,6 +12,7 @@
 //
 //   diagramiotest --write-jd35-overview DIR   <folder>-alle.png and -alle-kontrast.png of every
 //                       electrical stencil (stencil_overview), to look at while drawing
+//   diagramiotest --write-jd35-gegenprobe DIR   the files of the Visio counter-check
 //   diagramiotest --write-jd35-probe DIR   probeblatt-jd35.png (and .vsdx): symbols of every P3 group
 //                       with their variants; control points as yellow diamonds, connection points as
 //                       blue dots; -zeileN.png enlarged, -kontur.png and -kontrast.png; and the three
@@ -114,6 +115,22 @@ pub fn overview(dir: &str) -> i32 {
         ok &= crate::stencil_overview::write(dir, f);
     }
     if ok { 0 } else { 1 }
+}
+
+/// diagramiotest --write-jd35-gegenprobe DIR: every electrical stencil (metric and US), the four forms
+/// of VL-40 with drawings from their starters, JD30's and JD35's probe sheets, every master on a page
+/// per stencil (NetLab and Kontrast)
+pub fn gegenprobe(dir: &str) -> i32 {
+    let mut status = crate::stencil_electrical::gegenprobe_with(dir, "JD35", &["electrical", "electrical_circuits", "electrical_control", "electrical_systems"]);
+    match probe_doc() {
+        Some((doc, _, _)) => {
+            if !crate::stencil_business::save(&doc, &format!("{dir}/JD35-Probeblatt.vsdx")) {
+                status = 1;
+            }
+        }
+        None => status = 1,
+    }
+    status
 }
 
 // ---------------------------------------------------------------- the probe sheet

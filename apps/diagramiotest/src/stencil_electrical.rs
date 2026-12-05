@@ -187,7 +187,7 @@ pub fn run(h: &mut H) {
                 t.names.iter().chain(t.prompts.iter()).all(|x| !x.is_empty())
             });
             let st = diagram_core::instance::StencilTexts::of(&doc);
-            h.check(&format!("{tag}/masters"), n > 0 && five && st.category == "engineering" && st.names.iter().all(|x| !x.is_empty()), format!("{n} masters, five languages {five}, category {}", st.category));
+            h.check(&format!("{tag}/masters"), n > 0 && five && st.category == "electrical" && st.names.iter().all(|x| !x.is_empty()), format!("{n} masters, five languages {five}, category {}", st.category));
             let (cells, written, bad) = crate::stencil_shapes::engine_state(&doc);
             h.check(&format!("{tag}/engine"), bad.is_empty() && written == 0, format!("{cells} formula cells, {written} changed, kept {bad:?}"));
             grid(h, &doc, &format!("{tag}/grid"), if m == Measure::Us { 0.2 } else { 5.0 * MM });
@@ -552,6 +552,12 @@ pub fn previews(dir: &str) -> i32 {
 /// from the starter with a PNG, JD30-Probeblatt.vsdx, JD30-Alle-Shapes.vsdx (every master, a page per stencil) and the same
 /// in the design Kontrast, each page also as PNG
 pub fn gegenprobe(dir: &str) -> i32 {
+    gegenprobe_with(dir, "JD30", &["electrical"])
+}
+
+/// (JD35) the counter-check files of the electrical stencils with the given templates; drawings and
+/// the all-shapes files named <tag>-…
+pub(crate) fn gegenprobe_with(dir: &str, tag: &str, templates: &[&str]) -> i32 {
     let mut ok = true;
     let _ = plat::fs::mkdir_private(&format!("{dir}/schablonen"));
     for folder in present() {
@@ -574,11 +580,11 @@ pub fn gegenprobe(dir: &str) -> i32 {
             return 1;
         };
         for (folder, r) in crate::templates::build_all(m, &st) {
-            if folder != "electrical" {
+            if !templates.contains(&folder) {
                 continue;
             }
             let Ok(forms) = r else {
-                out("error: templates/electrical\n");
+                out(&format!("error: templates/{folder}\n"));
                 ok = false;
                 continue;
             };
@@ -592,7 +598,7 @@ pub fn gegenprobe(dir: &str) -> i32 {
                 let mut doc = l.doc;
                 diagram_io::template::to_drawing(&mut doc, 0);
                 let Some(page) = doc.pages().next() else { continue };
-                let name = format!("JD30-{folder}-{starter}");
+                let name = format!("{tag}-{folder}-{starter}");
                 ok &= crate::stencil_business::save(&doc, &format!("{dir}/{name}.vsdx"));
                 ok &= render_page(&mut doc, page, &format!("{dir}/{name}.png"), 110.0);
             }
@@ -603,7 +609,7 @@ pub fn gegenprobe(dir: &str) -> i32 {
         None => ok = false,
     }
     let docs = all_built();
-    for (design, name) in [(None, "JD30-Alle-Shapes"), (Some(catalog::CONTRAST), "JD30-Alle-Shapes-Kontrast")] {
+    for (design, name) in [(None, format!("{tag}-Alle-Shapes")), (Some(catalog::CONTRAST), format!("{tag}-Alle-Shapes-Kontrast"))] {
         let Some((mut doc, good)) = all_shapes_doc(&docs, design) else { return 1 };
         ok &= good;
         ok &= crate::stencil_business::save(&doc, &format!("{dir}/{name}.vsdx"));

@@ -54,7 +54,7 @@ der App landen sie in `OUT_DIR`; zum Ansehen in Visio schreibt
 | `stencil` | ja | universeller Name der Schablone (NameU-artiger Schlüssel), z. B. `Basic Shapes` |
 | `file` | ja | Dateistamm der Ausgabe, z. B. `standard` → `jfd_standard_m.vssx`, `jfd_standard_u.vssx` |
 | `name.<sprache>` | ja, alle fünf | Titel in der Seitenleiste und im Menü „Weitere Shapes“ |
-| `category` | ja | Kategorie in „Weitere Shapes“: `general`, `flowchart`, `business`, `engineering`, `network`, `maps`, `software`, `schedule`, `extras`, (JD32) `aws` (Untermenü Netzwerk › AWS) |
+| `category` | ja | Kategorie in „Weitere Shapes“: `general`, `flowchart`, `business`, `engineering`, `network`, `maps`, `software`, `schedule`, `extras`, (JD32) `aws` (Untermenü Netzwerk › AWS), (JD35) `electrical` (Untermenü Konstruktion › Elektrotechnik) |
 | `masters` | ja | die Master-Dateien (ohne `.master`), durch Komma getrennt, in Anzeigereihenfolge |
 | `quick` | nein | Anzahl der ersten Master, die Schnell-Shapes sind (SH-G04, MS-04); Standard 0 |
 | `language` | nein | Sprache von `Name`, `Prompt` und `ShapeKeywords` in der Datei; Standard `de` |
@@ -693,6 +693,46 @@ von Hand ändern; `make_electrical.py MODUL` schreibt nur die Master eines Modul
 - Prüfen: `diagramiotest --check --only stencils/electrical` (Raster, Ablegen, jede Kontextmenü-Zeile, wandernde
   Anschlüsse, aufrechter Text, Leitung); Probeblatt `diagramiotest --write-jd30-probe DIR`, Visio-Gegenprobe
   `diagramiotest --write-jd30-gegenprobe DIR` (Schablonen, Probeblatt, alle Master in NetLab und Kontrast).
+
+## Elektrotechnik P3 (JD35)
+
+Die übrigen Elektro-Schablonen aus FEATURES 4.6, Kategorie `electrical` (Weitere Shapes › Konstruktion ›
+Elektrotechnik; gelesen erst, wenn eine aufgeht oder die Suche zum ersten Mal sucht, wie AWS): `elec_logic` Analoge und
+digitale Logik (SH-057), `elec_assemblies` Baugruppen (SH-058), `elec_qualifying` Kennzeichen und Schaltgruppen
+(SH-059), `elec_ic` Integrierte Schaltkreise (SH-065), `elec_maps` Kraftwerke und Stationen (SH-066), `elec_rotating`
+Maschinen und mechanische Funktionen (SH-067), `elec_switches` Schalter und Relais (SH-068), `elec_connectors` Stecker
+und Klemmen (SH-070), `elec_telecom` Vermittlung und Peripherie (SH-071), `elec_transformers` Transformatoren und
+Wicklungen (SH-072), `elec_rf` Hochfrequenz und Wellenleiter (SH-073), `elec_maintenance` Wartungssymbole (SH-074),
+`elec_paths` Leitungen und Übertragungswege (SH-075). JD30s zwei Schablonen ziehen in dieselbe Kategorie um; die
+Halbleiter heißen „Halbleiter und Röhren“ und tragen die Elektronenröhren aus Visios älterer Fassung (SH-064).
+Visios Fassungen „– Visio 2013“ (SH-060, SH-062, SH-069, SH-076) sind Doppelungen und entfallen.
+
+Alles wie bei JD30 (`make_electrical.py`, Tabellen `elec_common/sym_<x>.py` und `sym_<x>2.py`, IEC 60617 in der
+DIN-EN-Fassung, Raster, Look, Beschriftung, Varianten), dazu:
+
+- **Nur IEC-Formen (F14):** wo Visio eine Form nach IEEE 315, IEEE 91 oder ANSI hat (Kurvenform-Gatter, US-Steckdosen,
+  die Wartungssymbole), steht die IEC-Entsprechung da; ohne IEC-Entsprechung fehlt das Symbol (vom Nutzer am
+  2026-12-05 so entschieden; die Liste steht im Kopf der jeweiligen Tabelle und in STATUS.md). Bildzeichen ohne Norm
+  (D-Sub, Kaltgerätestecker, Chip in Draufsicht) sind schlichte eigene Darstellungen.
+- **Kennzeichen als Linien:** `elec_common/strokes.py` ist eine kleine Strichschrift (Großbuchstaben, Ziffern, einige
+  Kleinbuchstaben, & ≥ = Σ ∫ ∞ # ∩ ~ ▷ …); `text(s, x, y, h)` gibt die Zeichen als Linien des Symbols. So bleibt der Text
+  des Shapes die Bezeichnung (D1, K1), wie bei JD30.
+- **Symbole, die mit einer Wahl wachsen** (Eingänge eines Gatters, Klemmen einer Leiste, Anschlüsse eines Bausteins):
+  `Sym(height="Formel")`, die Höhe ist eine Formel aus `User`-Zellen (`LockHeight`); die Geometrie steht dann in
+  Längen, als Anteile der festen Breite (`blocks.yb`, `yt`, `top`), damit sie auch in der US-Fassung stimmt.
+  Anschlüsse, die die Wahl nicht zeigt, liegen auf dem letzten gezeigten. Anteile, die vier Dezimalstellen nicht
+  genau treffen, schreibt der Generator als Bruch (`Height*(25/30)`), damit die Anschlüsse genau im Raster liegen.
+- **Gerade Leitungen** (`elec_paths`): 1D-Master mit eigener Geometrie (`kind="line1d"`, kein dynamischer Verbinder),
+  die Enden kleben an Anschlüssen; die Kennzeichen (Leiterzahl, Schirm, Kabel) sitzen in der Mitte und behalten ihre
+  Größe (Längen in Anteilen der Dicke, `Height`).
+- **Kontakte** stehen senkrecht (Anschlüsse oben und unten) wie in Stromlaufplänen in aufgelöster Darstellung, die
+  Betätigung links über die gestrichelte Wirkverbindung (IEC 60617-2).
+- Vorlagen: `templates/make_electrical_templates.py` schreibt `electrical_circuits` (Schaltkreise und Logik),
+  `electrical_control` (Industriesteuerungen) und `electrical_systems` (Elektrische Systeme) mit je einem
+  Startschaltplan; `templates/electrical` öffnet zusätzlich Schalter und Relais, Kennzeichen und Leitungen.
+- Prüfen: `diagramiotest --check --only stencils/electrical` (dazu `grow/gate`, `grow/strip`, `line1d`); beim
+  Zeichnen `diagramiotest --write-jd35-overview DIR`; Probeblatt `--write-jd35-probe DIR`, Visio-Gegenprobe
+  `--write-jd35-gegenprobe DIR`.
 
 ## Pläne und Grundrisse (JD31)
 
