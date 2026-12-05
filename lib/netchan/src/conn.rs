@@ -40,11 +40,15 @@
 // RELIABLE packets take numbers and acks from the same sequence as DATA; their Delivered and
 // Lost come as events like those of keep-alives, and tell the reliable sender which chunks the
 // peer has.  FRAGMENT packets too, but the pieces of one message are one send: the message gets one
-// event under the number of its first piece, Delivered once every piece is, Lost as soon as any
-// piece is lost (and nothing after it), none for the other pieces' numbers.  Delivered says every
-// piece was acknowledged; the peer's reassembly may still have dropped the message for its limits (frag.rs,
-// Stats::fragments_dropped on that side).  A connection that ends (Disconnected) ends what is still
-// open without an event of its own, a single packet as a message in pieces.
+// event under the number of its first piece, Delivered once every piece is, Lost as soon as this
+// side counts any piece lost (and nothing after it), none for the other pieces' numbers.  Delivered
+// says every piece was acknowledged; the peer's reassembly may still have dropped the message for its
+// limits (frag.rs, Stats::fragments_dropped on that side).  A connection that ends (Disconnected)
+// ends what is still open without an event of its own, a single packet as a message in pieces.
+// Delivered and Lost are this side's decision from the acks, not a receipt: a packet still open when
+// its slot is written again (a whole WINDOW without an answer) is decided then, delivered over a
+// reliable transport (the stream carries it unless the connection ends), lost over UDP; and over UDP
+// Lost can name a packet that arrived but whose acks were lost.
 // Congestion control (UDP, with_congestion): every packet with a payload counts in flight (cc.rs)
 // until an ack names it or it is declared lost.  Declared lost, for the window and the reliable
 // channel only, is a packet three numbers behind the newest acknowledged one or sent 9/8 of the
@@ -98,9 +102,11 @@ pub struct Stats {
     pub sent: u64,
     /// DATA packets taken in (duplicates and stale ones not counted)
     pub received: u64,
-    /// sent packets an ack named (a message in pieces: once, when every piece is)
+    /// sent packets an ack named, over a reliable transport also those a whole window passed
+    /// without an answer (a message in pieces: once, when every piece is)
     pub delivered: u64,
-    /// sent packets the acks passed by (a message in pieces: once, as soon as any piece is lost)
+    /// sent packets the acks passed by, over UDP also those a whole window passed without an answer
+    /// (a message in pieces: once, as soon as any piece is counted lost)
     pub lost: u64,
     /// packets that came a second time
     pub duplicates: u64,
@@ -144,9 +150,11 @@ pub enum Event {
     Reliable(Vec<u8>),
     /// a control message of the peer's netchan on the reliable channel (rendezvous.rs)
     Control(Vec<u8>),
-    /// the peer has a packet this side sent
+    /// the peer has a packet this side sent: an ack named it (over a reliable transport also: a
+    /// whole window went without an answer)
     Delivered(u16),
-    /// the peer's acks passed this packet by
+    /// this side counts a packet lost: the peer's acks passed it by, or over UDP a whole window went
+    /// without an answer (it may still have arrived)
     Lost(u16),
 }
 
@@ -714,7 +722,8 @@ impl Conn {
 
     /// a FRAGMENT packet of the peer (its token checked, opened) -> false when its head breaks the
     /// protocol (malformed, a count that differs from the message's other pieces, also in a copy
-    /// the receive window drops): the caller ends the connection.  The message comes as
+    /// the receive window drops while the message is still known: under way, or remembered as
+    /// dropped; a message already handed out is not remembered): the caller ends the connection.  The message comes as
     /// Event::Message under its first piece's number once every piece is there
     pub fn on_fragment(&mut self, seq: u16, ack: u16, bits: u32, payload: &[u8], now: u64) -> bool {
         if frag::header(payload).is_none() {

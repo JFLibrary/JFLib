@@ -82251,7 +82251,9 @@ In the browser only Endpoint::WebSocket exists; on Android nothing yet (Unsuppor
   pieces up to max_unreliable(), whole or not at all: the first piece's number).  Size: empty,
   or over max_unreliable() (ClientConfig::max_unreliable, 255 pieces, over a WebSocket what an
   empty queue takes): it can never go.  Backlog: the WebSocket has bytes waiting and the message
-  does not fit beside them, nothing was sent; it fits an empty queue, send it again later
+  does not fit beside them, nothing was sent; it fits an empty queue, send it again later.
+  NotConnected before Connected (nothing else checked: the limits come with the connection)
+  and after the end
 - **`fn send_reliable(&mut self, payload: &[u8]) -> Result<(), Error>`**
   send a message on the reliable channel: any size up to ClientConfig::max_message, in
   order, over UDP sent again until the server has it (endpoint::ClientCore::send_reliable).
@@ -82323,11 +82325,15 @@ receive window above then drops a replayed packet as a duplicate or stale: only 
 RELIABLE packets take numbers and acks from the same sequence as DATA; their Delivered and
 Lost come as events like those of keep-alives, and tell the reliable sender which chunks the
 peer has.  FRAGMENT packets too, but the pieces of one message are one send: the message gets one
-event under the number of its first piece, Delivered once every piece is, Lost as soon as any
-piece is lost (and nothing after it), none for the other pieces' numbers.  Delivered says every
-piece was acknowledged; the peer's reassembly may still have dropped the message for its limits (frag.rs,
-Stats::fragments_dropped on that side).  A connection that ends (Disconnected) ends what is still
-open without an event of its own, a single packet as a message in pieces.
+event under the number of its first piece, Delivered once every piece is, Lost as soon as this
+side counts any piece lost (and nothing after it), none for the other pieces' numbers.  Delivered
+says every piece was acknowledged; the peer's reassembly may still have dropped the message for its
+limits (frag.rs, Stats::fragments_dropped on that side).  A connection that ends (Disconnected)
+ends what is still open without an event of its own, a single packet as a message in pieces.
+Delivered and Lost are this side's decision from the acks, not a receipt: a packet still open when
+its slot is written again (a whole WINDOW without an answer) is decided then, delivered over a
+reliable transport (the stream carries it unless the connection ends), lost over UDP; and over UDP
+Lost can name a packet that arrived but whose acks were lost.
 Congestion control (UDP, with_congestion): every packet with a payload counts in flight (cc.rs)
 until an ack names it or it is declared lost.  Declared lost, for the window and the reliable
 channel only, is a packet three numbers behind the newest acknowledged one or sent 9/8 of the
@@ -82362,8 +82368,10 @@ LOSS_PACKETS: u16 = 3
   what a connection counted
   - `sent: u64` -- DATA packets sent (keep-alives included)
   - `received: u64` -- DATA packets taken in (duplicates and stale ones not counted)
-  - `delivered: u64` -- sent packets an ack named (a message in pieces: once, when every piece is)
-  - `lost: u64` -- sent packets the acks passed by (a message in pieces: once, as soon as any piece is lost)
+  - `delivered: u64` -- sent packets an ack named, over a reliable transport also those a whole window passed
+    without an answer (a message in pieces: once, when every piece is)
+  - `lost: u64` -- sent packets the acks passed by, over UDP also those a whole window passed without an answer
+    (a message in pieces: once, as soon as any piece is counted lost)
   - `duplicates: u64` -- packets that came a second time
   - `stale: u64` -- packets older than the window
   - `dropped: u64` -- packets dropped for the rate limits or their size
@@ -82386,8 +82394,10 @@ LOSS_PACKETS: u16 = 3
   - `Message { seq: u16, data: Vec<u8> }` -- a message of the peer with its sequence number
   - `Reliable(Vec<u8>)` -- a message of the peer's reliable channel, whole and in order
   - `Control(Vec<u8>)` -- a control message of the peer's netchan on the reliable channel (rendezvous.rs)
-  - `Delivered(u16)` -- the peer has a packet this side sent
-  - `Lost(u16)` -- the peer's acks passed this packet by
+  - `Delivered(u16)` -- the peer has a packet this side sent: an ack named it (over a reliable transport also: a
+    whole window went without an answer)
+  - `Lost(u16)` -- this side counts a packet lost: the peer's acks passed it by, or over UDP a whole window went
+    without an answer (it may still have arrived)
 
 ```rust
 /// the unreliable messages of the reassembly's default (max_unreliable of the configs)
@@ -82476,7 +82486,8 @@ MAX_UNRELIABLE: usize = 64 * 1024
 - **`fn on_fragment(&mut self, seq: u16, ack: u16, bits: u32, payload: &[u8], now: u64) -> bool`**
   a FRAGMENT packet of the peer (its token checked, opened) -> false when its head breaks the
   protocol (malformed, a count that differs from the message's other pieces, also in a copy
-  the receive window drops): the caller ends the connection.  The message comes as
+  the receive window drops while the message is still known: under way, or remembered as
+  dropped; a message already handed out is not remembered): the caller ends the connection.  The message comes as
   Event::Message under its first piece's number once every piece is there
 - **`fn expire_fragments(&mut self, now: u64)`**
   drop the peer's messages under way that waited too long for a piece (frag::FRAG_TIMEOUT_US)
@@ -82594,8 +82605,10 @@ its encryption.
   - `Connected { id: u32, transport: Transport, addr: Option<SocketAddr> }` -- a client came (`addr`: its address, if the transport knows it)
   - `Message { id: u32, seq: u16, data: Vec<u8> }` -- a message of a client
   - `Reliable { id: u32, data: Vec<u8> }` -- a message of a client's reliable channel, whole and in order
-  - `Delivered { id: u32, seq: u16 }` -- a client has a packet the server sent
-  - `Lost { id: u32, seq: u16 }` -- a packet the server sent did not reach the client (UDP)
+  - `Delivered { id: u32, seq: u16 }` -- a client has a packet the server sent: an ack named it (over a WebSocket also: a whole
+    window went without an answer)
+  - `Lost { id: u32, seq: u16 }` -- the server counts a packet it sent lost (UDP): the client's acks passed it by, or a whole
+    window went without an answer (it may still have arrived)
   - `Disconnected { id: u32, reason: Reason }` -- a client is gone
 
 - **`struct ServerStats`**
@@ -82651,10 +82664,12 @@ its encryption.
 - **`fn send(&mut self, id: u32, payload: &[u8], now: u64) -> Result<u16, Error>`**
   send a message to a client -> its sequence number.  Over the payload of its transport (or
   the client's smaller max_payload) in pieces up to max_unreliable(id) (max_unreliable, at
-  most 255 pieces): the number is the first piece's, Delivered (every piece acknowledged) or
-  Lost (any piece lost) name it once for the whole message, the client gets it whole or not at
-  all; a connection that ends first ends it without either (Disconnected).  Size: empty or over
-  that; NotConnected: no such client
+  most 255 pieces): the number is the first piece's, Delivered (every piece acknowledged; over
+  a WebSocket also when a whole window of packets went without an answer) or Lost (this side
+  counts a piece lost: the acks passed it by, or over UDP a whole window went without an answer;
+  the client may still have it) name it once for the whole message, the client gets it whole or
+  not at all; a connection that ends first ends it without either (Disconnected).  Size: empty
+  or over that; NotConnected: no such client
 - **`fn send_reliable(&mut self, id: u32, payload: &[u8], now: u64) -> Result<(), Error>`**
   send a message on a client's reliable channel: any size up to max_message, cut into
   chunks of a packet each, in order, over UDP sent again until the client has it; it goes
@@ -82731,8 +82746,10 @@ its encryption.
   - `Connected` -- the server took the connection
   - `Message { seq: u16, data: Vec<u8> }` -- a message of the server
   - `Reliable(Vec<u8>)` -- a message of the server's reliable channel, whole and in order
-  - `Delivered(u16)` -- the server has a packet this side sent
-  - `Lost(u16)` -- a packet this side sent did not reach the server (UDP)
+  - `Delivered(u16)` -- the server has a packet this side sent: an ack named it (over a WebSocket also: a whole
+    window went without an answer)
+  - `Lost(u16)` -- this side counts a packet it sent lost (UDP): the server's acks passed it by, or a whole
+    window went without an answer (it may still have arrived)
   - `Disconnected(Reason)` -- the connection ended
   - `Seen(SocketAddr)` -- the rendezvous: the address the server sees this client at (the answer to whoami)
   - `Introduced(Intro)` -- the rendezvous introduced a peer (ServerCore::introduce; HostCore punches with it)
@@ -82756,7 +82773,9 @@ its encryption.
 - **`fn send(&mut self, payload: &[u8], now: u64) -> Result<u16, Error>`**
   send a message -> its sequence number.  Over the server's payload in pieces up to
   max_unreliable() (max_unreliable, at most 255 pieces): the number is the first piece's,
-  Delivered (every piece acknowledged) or Lost (any piece lost) name it once for the whole
+  Delivered (every piece acknowledged; over a WebSocket also when a whole window of packets went
+  without an answer) or Lost (this side counts a piece lost: the acks passed it by, or over UDP a
+  whole window went without an answer; the server may still have it) name it once for the whole
   message, the server gets it whole or not at all; a connection that ends first ends it without
   either (Disconnected).  Size: empty or over that; NotConnected before Connected and after the
   end
