@@ -15,8 +15,10 @@
 //        changed
 //   exif icc   the metadata readers on the blobs the decoders copy
 //
-// codectest --fuzz-file NAME FILE [--maxpx N] runs one file through codec NAME as the group does
-// (with another pixel budget; 0: the library's default) and prints how long it took. JFLIB_FUZZ_SCALE=N runs N times the inputs;
+// codectest --fuzz-file NAME FILE [--maxpx N] [--maxmem M] runs one file through codec NAME as the
+// group does (with another pixel budget, 0: the library's default; another scratch budget in
+// bytes, 0: none) and prints how long it took. The group "args" checks that its operands are
+// taken out of the arguments before any option is looked at. JFLIB_FUZZ_SCALE=N runs N times the inputs;
 // JFLIB_FUZZ_TRACE=1 names each input before it runs (fuzzkit.rs). (build_rs.py test codectest
 // runs it through tests/fuzz.uis; --script is ignored)
 
@@ -58,10 +60,12 @@ impl H {
 
 /// the pixel budget of the decodes (--fuzz-file --maxpx N changes it; 0: the library's default)
 static MAXPX: AtomicU64 = AtomicU64::new(1 << 22);
+/// the codecs' scratch budget (ImgDec::maxmem), apart from the pixel budget
+static MAXMEM: AtomicU64 = AtomicU64::new(256 << 20);
 
 fn dec(frame: u32, flags: u32) -> ImgDec<'static> {
-    let maxpx = MAXPX.load(Ordering::Relaxed);
-    ImgDec { flags: flags | IMGD_ICC | IMGD_EXIF | IMGD_XMP, frame, hint: 0, maxpx, maxmem: if maxpx == 1 << 22 { 256 << 20 } else { 0 }, cancel: None }
+    let (maxpx, maxmem) = (MAXPX.load(Ordering::Relaxed), MAXMEM.load(Ordering::Relaxed));
+    ImgDec { flags: flags | IMGD_ICC | IMGD_EXIF | IMGD_XMP, frame, hint: 0, maxpx, maxmem, cancel: None }
 }
 
 /// one input through everything a codec offers -> it decoded
@@ -318,6 +322,10 @@ pub fn run(only: Option<&str>) -> i32 {
     let scale = fuzzkit::scale();
     let codecs = codecs();
     let mut chosen = 0;
+    if t.on("args") {
+        chosen += 1;
+        args_check(&mut t);
+    }
     for (k, (name, c, fmt)) in codecs.iter().enumerate() {
         if !t.on(name) {
             continue;
@@ -363,13 +371,26 @@ pub fn run(only: Option<&str>) -> i32 {
         t.check(name, run.worst_us < QUICK_US, run.line());
     }
     if chosen == 0 {
-        let all: Vec<&str> = codecs.iter().map(|c| c.0).chain(["exif", "icc"]).collect();
+        let all: Vec<&str> = ["args"].into_iter().chain(codecs.iter().map(|c| c.0)).chain(["exif", "icc"]).collect();
         t.check("only", false, format!("no target starts with {:?} (the targets: {})", t.only.as_deref().unwrap_or(""), all.join(" ")));
     }
     let (ok, what) = fuzzkit::memory();
     t.check("memory", ok, what);
     plat::write_stdout(format!("fuzz: {} ok, {} failed\n", t.ok, t.failed).as_bytes());
     if t.failed == 0 { 0 } else { 1 }
+}
+
+/// (review) --fuzz-file's operands are no options: "codectest --fuzz-file png --limits" ran the
+/// limits suite, since every mode before --fuzz-file saw "--limits" as a flag
+fn args_check(t: &mut H) {
+    let mut argv: Vec<String> = ["codectest", "--fuzz-file", "png", "--limits", "--maxpx", "5"].iter().map(|s| String::from(*s)).collect();
+    let got = take_file_args(&mut argv);
+    let rest = base::Args(argv);
+    let ok = got == Some((String::from("png"), String::from("--limits"))) && !rest.flag("--limits") && !rest.flag("--fuzz-file") && rest.value("--maxpx") == Some("5");
+    t.check("args/fuzz_file", ok, format!("{got:?}, then --limits {}, --maxpx {:?}", rest.flag("--limits"), rest.value("--maxpx")));
+    let mut short: Vec<String> = ["codectest", "--fuzz-file"].iter().map(|s| String::from(*s)).collect();
+    let got = take_file_args(&mut short);
+    t.check("args/fuzz_file_short", got == Some((String::new(), String::new())) && short.len() == 1, format!("{got:?}, {} left", short.len()));
 }
 
 fn fixtures(name: &str) -> Vec<Vec<u8>> {
@@ -390,10 +411,23 @@ fn icc_seeds() -> Vec<Vec<u8>> {
 }
 
 /// --fuzz-file NAME FILE: one file through codec NAME (or exif, icc) as the group runs it
-pub fn file(name: &str, path: &str, maxpx: Option<u64>) -> i32 {
+/// takes "--fuzz-file NAME FILE" out of the program's arguments -> (NAME, FILE; "" when it is
+/// missing): the two operands are no options, whatever they say
+pub fn take_file_args(argv: &mut Vec<String>) -> Option<(String, String)> {
+    let i = argv.iter().position(|a| a == "--fuzz-file")?;
+    let mut taken = argv.drain(i..(i + 3).min(argv.len())).skip(1);
+    let name = taken.next().unwrap_or_default();
+    let path = taken.next().unwrap_or_default();
+    Some((name, path))
+}
+
+pub fn file(name: &str, path: &str, maxpx: Option<u64>, maxmem: Option<u64>) -> i32 {
     let _quiet = fuzzkit::quiet();
     if let Some(m) = maxpx {
         MAXPX.store(m, Ordering::Relaxed);
+    }
+    if let Some(m) = maxmem {
+        MAXMEM.store(m, Ordering::Relaxed);
     }
     let Some(d) = plat::read_file(path) else {
         plat::write_stderr(format!("fuzz-file: cannot read {path}\n").as_bytes());
