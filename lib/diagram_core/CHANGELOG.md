@@ -73,6 +73,7 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 - (JD33) A text field's format picture computed by a formula is stored with U='STR' (Visio 16 reads the stored value until it computes the cell again; without the mark it showed dates as numbers). A point a Value cell holds (`PNT(x,y)`, User, Scratch.A) stays a point when another formula reads it, also as stored: PNTY of it read x
 - (after JD22, Visio check) Inner shadows as Visio 16 draws them (ShapeShdwType 3, and 0 on a page with ShdwType 3): over all the shape draws, its text too, what casts the shadow where it is not covered by itself moved against the offset, the blur softening that edge; magnification and oblique angle do not count (before: a simple shadow beside the shape). `render::SoftItem::inner` holds the offset; THEMEVAL reads a design's innerShdw (ShapeShdwType 3)
 - (after JD22, Visio check) A shape takes the line's gradient (LineGradientDir, LineGradientAngle, LineGradientEnabled, the LineGradient section) and the quick style cells of line and font from its fill style, as Visio 16 does (measured with a style that sets them all and one that sets none); they came from the line and the text style (`Category::of`, `Category::of_section`)
+- (JD40) TEXTWIDTH and TEXTHEIGHT measure a text field in its Format as computed in the same run (a picture given by a formula was read as last stored)
 
 ## [0.2.2] - 2026-12-02
 
