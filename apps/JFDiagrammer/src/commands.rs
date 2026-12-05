@@ -215,6 +215,9 @@ commands! {
     PANE_SIZEPOS = 0x1412, "Größe und Position", 0, 0;
     PANE_DATA = 0x1413, "Shape-Daten", JD_SHAPE_DATA, 0;
     PANE_PANZOOM = 0x1414, "Verschieben und Zoomen", 0, 0;
+    // Ansicht › Anzeigen: the Shapes panel as a check box beside Lineal (a panel closed by
+    // accident is found again; Visio has it only in Aufgabenbereiche)
+    SHAPES_BAR = 0x1415, "Shapes-Leiste", 0, 0;
     // pages
     PAGE_NEXT = 0x1420, "Nächste Seite", 0, 0;
     PAGE_PREV = 0x1421, "Vorherige Seite", 0, 0;
@@ -594,6 +597,7 @@ static HANDLERS: &[(u32, Handler)] = &[
     (ZOOM_OUT, |a, _| a.zoom_step(-1)),
     (FORMAT_PANE, |a, _| a.panes.show(crate::panes::P_FORMAT)),
     (PANE_SHAPES, |a, _| a.panes.toggle(crate::panes::P_SHAPES)),
+    (SHAPES_BAR, |a, _| a.panes.toggle(crate::panes::P_SHAPES)),
     (PANE_FORMAT, |a, _| a.panes.toggle(crate::panes::P_FORMAT)),
     (PANE_SIZEPOS, |a, _| a.panes.toggle(crate::panes::P_SIZEPOS)),
     (PANE_DATA, |a, _| a.panes.toggle(crate::panes::P_DATA)),
@@ -933,6 +937,7 @@ static CHECKED: &[(u32, fn(&Diagrammer) -> bool)] = &[
     (SELECT_AREA, |a| !a.se.lasso),
     (GRID, |a| a.view_grid),
     (PANE_SHAPES, |a| a.panes.visible(crate::panes::P_SHAPES)),
+    (SHAPES_BAR, |a| a.panes.visible(crate::panes::P_SHAPES)),
     (PANE_FORMAT, |a| a.panes.visible(crate::panes::P_FORMAT)),
     (PANE_SIZEPOS, |a| a.panes.visible(crate::panes::P_SIZEPOS)),
     (PANE_DATA, |a| a.panes.visible(crate::panes::P_DATA)),
