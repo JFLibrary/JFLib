@@ -72155,7 +72155,7 @@ How a stencil is built, in this order:
 2. A new stencil (vsdx::new_document: the own styles and the NetLab theme) gets the masters in
    one transaction: the Master attributes (Name and Prompt in the build language,
    IsCustomName(U), IconSize 1, AlignName 2, MatchByName 0, IconUpdate 1, PatternFlags 0 (1026
-   with `line_end: true`, JD29; with `line_pattern: tile` 49, `line_pattern: scaled` 113, JD38),
+   with `line_end: true`, JD29; with `line_pattern: tile` 81, `line_pattern: over_line` 113, JD38),
    Hidden 0 (1 with the header key `hidden: true`: a master the Shapes panel does not show,
    which code drops), MasterType 2, BaseID and UniqueID), the master page (PageWidth / PageHeight =
    the shape's size, scale 1:1 in mm or in, ShapeKeywords, the JFD_ User cells), the master
