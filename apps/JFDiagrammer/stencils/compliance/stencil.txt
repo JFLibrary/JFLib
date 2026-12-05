@@ -9,4 +9,4 @@ name.es: Formas de cumplimiento
 name.it: Forme di conformità
 name.fr: Formes de conformité
 category: business
-masters: risk, control, input, output, assertion, role
+masters: risk, control, input, output, assertion, worker, role

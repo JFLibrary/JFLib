@@ -8,4 +8,4 @@ name.es: Formas de ITIL
 name.it: Forme ITIL
 name.fr: Formes ITIL
 category: business
-masters: incident, service_request, person, service_desk, committee, department, change_request, cmdb, knowledge_base, supplier
+masters: incident, service_request, person, service_desk, committee, department, change_request, agreement, cmdb, knowledge_base, supplier

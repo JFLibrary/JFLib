@@ -71,6 +71,26 @@ name: Verteilung | Distribution | Distribución | Distribuzione | Distribution
 prompt: Eine Verteilstelle, die Waren oder Post an mehrere Stellen weitergibt. | A distribution point that passes goods or mail on to several places. | Un punto de distribución que reparte mercancías o correo a varios lugares. | Un punto di distribuzione che smista merci o posta verso più destinazioni. | Un point de distribution qui répartit marchandises ou courrier vers plusieurs destinataires.
 keywords: Verteilung, Verteilstelle, Auslieferung, Post, Waren | distribution, dispatch, delivery, mail, goods | distribución, reparto, entrega, correo | distribuzione, smistamento, consegna, posta | distribution, répartition, livraison, courrier
 
+[intl_marketing] International marketing
+name: Auslandsmarketing | International marketing | Marketing internacional | Marketing internazionale | Marketing international
+prompt: Marketing für Märkte im Ausland: Werbung und Kampagnen über Landesgrenzen hinweg. | Marketing for markets abroad: advertising and campaigns across borders. | Marketing para mercados extranjeros: publicidad y campañas más allá de las fronteras. | Marketing per i mercati esteri: pubblicità e campagne oltre i confini. | Marketing pour les marchés étrangers : publicité et campagnes au-delà des frontières.
+keywords: Auslandsmarketing, Marketing, international, Ausland, Werbung, Kampagne, Export | international marketing, marketing, global, abroad, advertising, campaign, export | marketing internacional, marketing, global, extranjero, publicidad, campaña | marketing internazionale, marketing, globale, estero, pubblicità, campagna | marketing international, marketing, mondial, étranger, publicité, campagne
+
+[intl_sales] International sales
+name: Auslandsvertrieb | International sales | Ventas internacionales | Vendite internazionali | Ventes internationales
+prompt: Der Verkauf an Kunden im Ausland, etwa Export und Auslandsniederlassungen. | Sales to customers abroad, such as export and foreign branches. | Las ventas a clientes en el extranjero, como la exportación y las filiales. | Le vendite a clienti all'estero, come l'esportazione e le filiali. | Les ventes aux clients à l'étranger, comme l'exportation et les filiales.
+keywords: Auslandsvertrieb, Vertrieb, Verkauf, Export, international, Ausland | international sales, sales, selling, export, global, abroad | ventas internacionales, ventas, exportación, global, extranjero | vendite internazionali, vendite, esportazione, globale, estero | ventes internationales, ventes, exportation, mondial, étranger
+
+[publishing] Publishing
+name: Veröffentlichung | Publishing | Publicación | Pubblicazione | Publication
+prompt: Eine Stelle, die Zeitschriften, Broschüren oder andere Schriften herausgibt. | A unit that publishes magazines, brochures or other printed matter. | Una unidad que publica revistas, folletos u otros impresos. | Un'unità che pubblica riviste, opuscoli o altri stampati. | Une unité qui publie des magazines, des brochures ou d'autres imprimés.
+keywords: Veröffentlichung, Verlag, Zeitschrift, Heft, Broschüre, Publikation | publishing, publication, magazine, issue, brochure, press | publicación, editorial, revista, folleto, edición | pubblicazione, editoria, rivista, opuscolo, edizione | publication, édition, magazine, revue, brochure
+
+[sales_pr] Sales/PR
+name: Vertrieb/PR | Sales/PR | Ventas/RR. PP. | Vendite/PR | Ventes/RP
+prompt: Vertrieb und Öffentlichkeitsarbeit in einer Stelle: verkaufen und bekannt machen. | Sales and public relations in one unit: selling and making known. | Ventas y relaciones públicas en una sola unidad: vender y dar a conocer. | Vendite e pubbliche relazioni in un'unica unità: vendere e far conoscere. | Ventes et relations publiques dans une même unité : vendre et faire connaître.
+keywords: Vertrieb, PR, Öffentlichkeitsarbeit, Verkauf, Presse, Werbung | sales, PR, public relations, selling, press, promotion | ventas, relaciones públicas, prensa, promoción | vendite, PR, pubbliche relazioni, stampa, promozione | ventes, RP, relations publiques, presse, promotion
+
 [mail_room_1] Mail room
 copy: ../departments/mail_room
 

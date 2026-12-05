@@ -39,6 +39,11 @@ name: Änderungsantrag | Change request | Solicitud de cambio | Richiesta di mod
 prompt: Ein Antrag, eine Komponente oder einen Dienst zu ändern (RFC). | A request to change a component or a service (RFC). | Una solicitud para cambiar un componente o servicio (RFC). | Una richiesta di modificare un componente o un servizio (RFC). | Une demande de modification d'un composant ou d'un service (RFC).
 keywords: Änderung, Änderungsantrag, RFC, Change, ITIL | change, change request, RFC, modification, ITIL | cambio, solicitud, RFC, ITIL | modifica, richiesta, RFC, ITIL | changement, demande, RFC, ITIL
 
+[agreement] Agreement
+name: Vereinbarung | Agreement | Acuerdo | Accordo | Accord
+prompt: Eine Vereinbarung über einen Dienst, etwa ein Service-Level-Agreement (SLA) mit zugesagten Werten. | An agreement about a service, such as a service level agreement (SLA) with committed targets. | Un acuerdo sobre un servicio, como un acuerdo de nivel de servicio (SLA) con objetivos comprometidos. | Un accordo su un servizio, come un accordo sul livello di servizio (SLA) con obiettivi concordati. | Un accord sur un service, par exemple un accord de niveau de service (SLA) avec des objectifs convenus.
+keywords: Vereinbarung, SLA, Service-Level, Servicevereinbarung, Vertrag, ITIL | agreement, SLA, service level, contract, commitment, ITIL | acuerdo, SLA, nivel de servicio, contrato, ITIL | accordo, SLA, livello di servizio, contratto, ITIL | accord, SLA, niveau de service, contrat, ITIL
+
 [cmdb] Configuration management database
 name: Konfigurationsdatenbank | Configuration management database | Base de datos de configuración | Database di configurazione | Base de données de configuration
 prompt: Die Datenbank der Konfigurationselemente und ihrer Beziehungen (CMDB). | The database of configuration items and their relations (CMDB). | La base de datos de los elementos de configuración y sus relaciones (CMDB). | Il database degli elementi di configurazione e delle loro relazioni (CMDB). | La base des éléments de configuration et de leurs relations (CMDB).
