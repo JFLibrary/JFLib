@@ -203,16 +203,18 @@ impl Client {
     }
 
     /// send a message -> its sequence number (Delivered / Lost name it later; over max_payload in
-    /// pieces up to ClientConfig::max_unreliable, whole or not at all: the first piece's number;
-    /// Backlog: the WebSocket has WsOptions::max_unsent bytes waiting, nothing was sent)
+    /// pieces up to max_unreliable(), whole or not at all: the first piece's number; Backlog: the
+    /// WebSocket has bytes waiting and the message does not fit beside them (it fits an empty
+    /// queue: send it again later), nothing was sent; Size: it would not fit even an empty one)
     pub fn send(&mut self, payload: &[u8]) -> Result<u16, Error> {
-        let backlog = match &self.io {
-            Io::Ws { ws, max_unsent, .. } => ws.unsent() + crate::frag::wire_len(payload.len(), self.core.max_payload()) > *max_unsent,
-            #[cfg(any(windows, target_os = "linux", target_vendor = "apple"))]
-            Io::Udp(_) => false,
-        };
-        if backlog {
-            return Err(Error::Backlog);
+        if let Io::Ws { ws, max_unsent, .. } = &self.io {
+            let wire = crate::frag::wire_len(payload.len(), self.core.max_payload());
+            if wire > *max_unsent {
+                return Err(Error::Size);
+            }
+            if ws.unsent() + wire > *max_unsent {
+                return Err(Error::Backlog);
+            }
         }
         let seq = self.core.send(payload, now())?;
         self.flush();
@@ -246,7 +248,12 @@ impl Client {
     /// the largest unreliable message send takes: one payload, more in pieces up to
     /// ClientConfig::max_unreliable (0 before Connected)
     pub fn max_unreliable(&self) -> usize {
-        self.core.max_unreliable()
+        match &self.io {
+            // (over a WebSocket also what an empty queue takes: WsOptions::max_unsent)
+            Io::Ws { max_unsent, .. } => self.core.max_unreliable().min(crate::frag::largest_within(*max_unsent, self.core.max_payload())),
+            #[cfg(any(windows, target_os = "linux", target_vendor = "apple"))]
+            Io::Udp(_) => self.core.max_unreliable(),
+        }
     }
 
     /// the connection's counts

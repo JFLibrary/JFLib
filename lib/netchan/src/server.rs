@@ -372,12 +372,19 @@ impl Server {
     }
 
     /// send a message to a client -> its sequence number (over a payload in pieces up to
-    /// ServerConfig::max_unreliable, the first piece's number; Backlog: a WebSocket client has
-    /// LINK_UNSENT bytes waiting)
+    /// max_unreliable(id), the first piece's number; Backlog: a WebSocket client has bytes waiting
+    /// and the message does not fit beside them in LINK_UNSENT, nothing was sent; Size: it would not
+    /// fit even an empty link)
     pub fn send(&mut self, id: u32, payload: &[u8]) -> Result<u16, Error> {
         if let Some(Route::Stream(s)) = self.core.route(id) {
-            let link = self.sh.links.lock().get(&s).cloned();
             let wire = crate::frag::wire_len(payload.len(), self.core.max_payload(id).unwrap_or(0));
+            if wire > LINK_UNSENT {
+                return Err(Error::Size);
+            }
+            // what the core holds for the link goes first (an ACCEPT that wait() made, say), so the
+            // check below sees it
+            self.flush();
+            let link = self.sh.links.lock().get(&s).cloned();
             if link.is_some_and(|l| l.unsent() + wire > LINK_UNSENT) {
                 return Err(Error::Backlog);
             }
@@ -445,7 +452,12 @@ impl Server {
     /// the largest unreliable message send takes for a client: one payload, more in pieces up to
     /// ServerConfig::max_unreliable
     pub fn max_unreliable(&self, id: u32) -> Option<usize> {
-        self.core.max_unreliable(id)
+        let most = self.core.max_unreliable(id)?;
+        Some(match self.core.route(id) {
+            // (a WebSocket client: also what an empty link takes, LINK_UNSENT)
+            Some(Route::Stream(_)) => most.min(crate::frag::largest_within(LINK_UNSENT, self.core.max_payload(id).unwrap_or(0))),
+            _ => most,
+        })
     }
 
     /// a UDP client's congestion control: window, bytes in flight, pacing rate (None over a

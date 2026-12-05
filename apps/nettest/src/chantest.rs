@@ -12,7 +12,7 @@ use alloc::sync::Arc;
 use alloc::vec::Vec;
 
 use netchan::endpoint::{ClientConfig, ClientEvent, ServerConfig, ServerEvent};
-use netchan::{packet, Client, Endpoint, Error, Reason, Server, Transport, WebSocket, WsMessage, WsState};
+use netchan::{packet, server, Client, Endpoint, Error, Reason, Server, Transport, WebSocket, WsMessage, WsState};
 use plat::net::{IpAddr, NetErrorKind, SocketAddr};
 use plat::sync::Mutex;
 
@@ -443,6 +443,51 @@ fn ws_backlog(c: &mut Ctx) {
     drop(server);
 }
 
+/// review of #70: a message in pieces that could never fit the WebSocket's queue is Size, not
+/// Backlog (waiting would not help), and max_unreliable() says what fits an empty one; the largest
+/// that fits goes through, both ways
+fn ws_limits(c: &mut Ctx) {
+    let big = 8 << 20;
+    let mut server = Server::new(ServerConfig { max_stream_payload: 32 * 1024, max_unreliable: big, ..scfg() });
+    let Ok(wa) = server.listen_ws(&lo4(), "/chan") else {
+        c.check(false, || String::from("ws limits: listen_ws"));
+        return;
+    };
+    let cfg = ClientConfig { max_payload: 32 * 1024, max_unreliable: big, ..ccfg() };
+    let Ok(cl) = Client::connect(Endpoint::WebSocket(format!("ws://{}/chan", wa)), cfg) else {
+        c.check(false, || String::from("ws limits: connect"));
+        return;
+    };
+    let mut cls = [cl];
+    let mut seen = [Seen::default()];
+    let ev = pump(&mut server, &mut cls, &mut seen, 3000, |s| s[0].connected || s[0].end.is_some());
+    let Some(id) = ev.iter().find_map(|e| if let ServerEvent::Connected { id, .. } = e { Some(*id) } else { None }) else {
+        c.check(false, || String::from("ws limits: not connected"));
+        return;
+    };
+    let cmax = cls[0].max_unreliable();
+    let smax = server.max_unreliable(id).unwrap_or(0);
+    // (WsOptions::max_unsent 4 MiB and LINK_UNSENT 1 MiB, with 15 bytes of head per piece of 32 KiB)
+    let fits = |len: usize, budget: usize| netchan::frag::wire_len(len, 32 * 1024) <= budget;
+    c.check(fits(cmax, 4 << 20) && !fits(cmax + 1, 4 << 20) && cmax < big, || format!("ws limits: the client's max_unreliable {}", cmax));
+    c.check(fits(smax, server::LINK_UNSENT) && !fits(smax + 1, server::LINK_UNSENT), || format!("ws limits: the server's max_unreliable {}", smax));
+    let over_c = cls[0].send(&alloc::vec![1u8; cmax + 1]);
+    let over_s = server.send(id, &alloc::vec![2u8; smax + 1]);
+    c.check(over_c == Err(Error::Size) && over_s == Err(Error::Size), || format!("ws limits: one byte over what an empty queue takes: client {:?}, server {:?}", over_c, over_s));
+    // the largest that fits: through, whole, both ways (the pump's echo of the client's 4 MB cannot
+    // fit the server's link: Size, dropped; the server's event is what counts)
+    let (a, b) = (cls[0].send(&alloc::vec![3u8; cmax]), server.send(id, &alloc::vec![4u8; smax]));
+    let mut up = false;
+    let end = plat::time_us() + 20_000_000;
+    while plat::time_us() < end && !(up && seen[0].msgs.iter().any(|m| m.1.len() == smax)) && seen[0].end.is_none() {
+        for e in pump(&mut server, &mut cls, &mut seen, 50, |_| false) {
+            up |= matches!(&e, ServerEvent::Message { data, .. } if data.len() == cmax && data.iter().all(|&x| x == 3));
+        }
+    }
+    let whole = up && seen[0].msgs.iter().any(|m| m.1.len() == smax && m.1.iter().all(|&x| x == 4));
+    c.check(a.is_ok() && b.is_ok() && whole && seen[0].end.is_none(), || format!("ws limits: the largest that fit: sent {:?} {:?}, back whole {}, ended {:?}", a, b, whole, seen[0].end));
+}
+
 pub fn run_ws(quick: bool) -> Ctx {
     let mut c = Ctx::new("wschan", quick);
     let n = c.n(2000).max(100);
@@ -466,6 +511,7 @@ pub fn run_ws(quick: bool) -> Ctx {
         let ev = pump(&mut server, &mut none, &mut [], 1000, |_| false);
         c.check(ev.iter().any(|e| matches!(e, ServerEvent::Disconnected { reason: Reason::Peer(packet::BYE_NORMAL), .. })), || format!("ws: the server saw the disconnect: {:?}", ev));
     }
+    ws_limits(&mut c);
     // UDP and WebSocket clients together on one server
     let k = if quick { 4 } else { 12 };
     let mut cls: Vec<Client> = Vec::new();
