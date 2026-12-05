@@ -7,8 +7,8 @@
 // Gebaut mit modeltool (apps/game1/tools/content.py backt daraus werft.g1m):
 //   modeltool apps/game1/content/werft.jfs --out build/game1-content/werft
 // Namen der Teile (apps/game1/src/bake.rs): "@spawn GRAD TEAM" ein Startplatz (Blick GRAD links von -Z, TEAM rot oder
-// blau), "@weg" ein Wegpunkt der Bots; "#rand" Randlicht (Requisiten), "#deko" ohne Kollision, "#unsichtbar" nur
-// Kollision.  Meter, Y oben, der Boden bei y = 0.
+// blau), "@weg" ein Wegpunkt der Bots, "@weg ORT" einer auf dem hohen Ort ORT (die Bots gehen gezielt hinauf); "#rand"
+// Randlicht (Requisiten), "#deko" ohne Kollision, "#unsichtbar" nur Kollision.  Meter, Y oben, der Boden bei y = 0.
 
 model.name("Werft")
 model.material("asphalt", {color: "#5d6473", roughness: 0.9})
@@ -119,12 +119,12 @@ for s in rot {
 }
 
 // Wegpunkte der Bots: ein Ring am Rand, ein innerer Ring, die Plattform, der Steg mit seinen Treppen und der Gang
-// darunter, durch jeden Container
+// darunter, durch jeden Container; die hohen Orte (Plattform, Steg) mit ihrem Namen
 let wege = [[-22, 0, -14], [-22, 0, 0], [-22, 0, 14], [-10, 0, 17], [0, 0, 17], [10, 0, 17], [22, 0, 14], [22, 0, 0], [22, 0, -14],
             [10, 0, -17.5], [0, 0, -17.5], [-10, 0, -17.5],
             [-9, 0, -1], [9, 0, -1], [-6, 0, 10], [6, 0, 10], [-5, 0, -10], [5, 0, -10], [0, 0, 11], [0, 0, -11],
-            [0, ph, 2.5], [0, ph, -2.5], [-3.5, ph, 0], [3.5, ph, 0],
-            [-13.5, 0, sz], [13.5, 0, sz], [-8.5, sh, sz], [8.5, sh, sz], [0, sh, sz],
+            [0, ph, 2.5, "Plattform"], [0, ph, -2.5, "Plattform"], [-3.5, ph, 0, "Plattform"], [3.5, ph, 0, "Plattform"],
+            [-13.5, 0, sz], [13.5, 0, sz], [-7.6, sh, sz, "Steg"], [7.6, sh, sz, "Steg"], [0, sh, sz, "Steg"],
             [-17, 0, -10], [19, 0, 8], [-14, 0, 2], [14, 0, 6],
             [-6, 0, sz], [0, 0, sz], [6, 0, sz],
             [-19.5, 0, -6], [-14, 0.12, -6], [-8.5, 0, -6],
@@ -132,7 +132,9 @@ let wege = [[-22, 0, -14], [-22, 0, 0], [-22, 0, 14], [-10, 0, 17], [0, 0, 17], 
             [17, 0, -11], [17, 0.12, -6.5], [13.5, 0, -5],
             [-17, 0, 15], [-17, 0.12, 10.5], [-13.5, 0, 9]]
 for w in wege {
-  model.add(mk.move(w[0], w[1], w[2]), "markierung", "@weg")
+  let name = "@weg"
+  if w.len() > 3 { name = "@weg ${w[3]}" }
+  model.add(mk.move(w[0], w[1], w[2]), "markierung", name)
 }
 
 // Blickpunkte für die Bilder (game1 --map-pictures): "@bild GRAD NICKEN", das Auge in der Mitte des Markers

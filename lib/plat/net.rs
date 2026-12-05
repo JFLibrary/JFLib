@@ -878,6 +878,15 @@ mod sys {
         // SAFETY: b is readable for the given length.
         cnt(unsafe { send(s, b.as_ptr(), b.len().min(i32::MAX as usize) as i32, 0) })
     }
+    /// the most send_now hands to Winsock at once.  A non-blocking send there takes all of b
+    /// whenever the socket has room, however much: a write of 24 MiB went into the kernel in
+    /// one call (a copy of all of it), the next write then waited until the peer had read nearly
+    /// all of that -- past its timeout, although the peer kept reading.  In parts the socket holds
+    /// its own buffer and a part more, so a wait for room lasts as long as the peer needs for
+    /// about a part (on loopback with a reader of 50 MB/s some 20 ms, whole sends 200 ms and more
+    /// already at 16 MiB).  How much is in flight is still the socket's choice (its send buffer,
+    /// tuned to the connection), so a part only costs a call more per 256 KiB
+    const SEND_PART: usize = 256 << 10;
     /// a send that takes only what the socket takes now (WSAEWOULDBLOCK: nothing).  Winsock has no
     /// MSG_DONTWAIT, so the socket is non-blocking (FIONBIO) for the call's time; the caller holds
     /// the stream's SendGate, so no other send sees that mode or ends it.  A recv already
@@ -885,10 +894,11 @@ mod sys {
     /// begins meanwhile may find nothing and say WSAEWOULDBLOCK, which TcpStream::read waits out.
     /// Not SO_SNDTIMEO: a send it ends leaves the socket in an undefined state, says nothing of
     /// the part sent and limits the whole send, not each wait for room.  Not an overlapped send
-    /// cancelled at the timeout either: how much of it went is unknown then as well
+    /// cancelled at the timeout either: how much of it went is unknown then as well.  At most
+    /// SEND_PART of b: see there
     pub fn send_now(s: Raw, b: &[u8]) -> NetResult<usize> {
         set_nonblocking(s, true)?;
-        let r = send_from(s, b);
+        let r = send_from(s, &b[..b.len().min(SEND_PART)]);
         // (cannot fail for a socket without WSAEventSelect; if it did, reads and the writes with a
         // timeout would still wait as they should, only one without would say WSAEWOULDBLOCK)
         let _ = set_nonblocking(s, false);

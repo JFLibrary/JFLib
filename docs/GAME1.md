@@ -22,11 +22,12 @@ und Ton.
 | Regeln: alle Zahlen | [`rules.rs`](../apps/game1/crates/game1_core/rules.rs) |
 | Karte und Modelle (`.g1m`), die Physik-Welt der Karte | [`map.rs`](../apps/game1/crates/game1_core/map.rs) |
 | Bewegung und Waffen hinter `Movement` | [`movement.rs`](../apps/game1/crates/game1_core/movement.rs) |
+| Die Figuren als Kapseln einer Physik-Welt: sie blockieren einander; ein freier Platz neben einem besetzten Startplatz | [`crowd.rs`](../apps/game1/crates/game1_core/crowd.rs) |
 | Die vier Waffen einer Figur, das Muster des Streuers | [`guns.rs`](../apps/game1/crates/game1_core/guns.rs) |
 | Geschosse und Explosionen | [`shell.rs`](../apps/game1/crates/game1_core/shell.rs), im Bild [`shells.rs`](../apps/game1/src/shells.rs) |
 | Der Raum (`RoomSim`): Treffer, Tod, Rückkehr, Teams, Runden | [`sim.rs`](../apps/game1/crates/game1_core/sim.rs) |
 | Der Zustand des Raums als Entität, die Wahl des Erstellers, die Karten eines Raums, was ein Client davon nachführt | [`round.rs`](../apps/game1/crates/game1_core/round.rs) |
-| Bots auf dem Server | [`bot.rs`](../apps/game1/crates/game1_core/bot.rs) |
+| Bots: ihr Verstand und ihre Schwierigkeit, ihre Wege über die Karte | [`bot.rs`](../apps/game1/crates/game1_core/bot.rs), [`nav.rs`](../apps/game1/crates/game1_core/nav.rs) |
 | Der Server auf echten Sockets | [`host.rs`](../apps/game1/crates/game1_core/host.rs), [`apps/game1-server`](../apps/game1-server/README.md) |
 | Der Client: Verbindung, Vorhersage, Effekte, HUD-Zustand | [`play.rs`](../apps/game1/src/play.rs), [`local.rs`](../apps/game1/src/local.rs) |
 | Das Bild: Look C, Figuren, Waffe, Partikel | [`scene.rs`](../apps/game1/src/scene.rs), [`look.rs`](../apps/game1/src/look.rs) |
@@ -35,7 +36,7 @@ und Ton.
 | Die kleinere 3D-Ansicht, gestreckt | [`upscale.rs`](../apps/game1/src/upscale.rs), [`upscale.wgsl`](../apps/game1/src/upscale.wgsl), [`tools/shaders.py`](../apps/game1/tools/shaders.py) |
 | Karten, Figur, Waffen und Geschoss in JFScript, gebacken | [`content/`](../apps/game1/content/werft.jfs), [`bake.rs`](../apps/game1/src/bake.rs), [`tools/content.py`](../apps/game1/tools/content.py) |
 | Bilder der Waffen zur Wahl (`--pictures`), der Karten (`--map-pictures`) | [`pictures.rs`](../apps/game1/src/pictures.rs) |
-| Tests und Messungen | [`t_map.rs`](../apps/game1/src/t_map.rs), [`t_move.rs`](../apps/game1/src/t_move.rs), [`t_match.rs`](../apps/game1/src/t_match.rs), [`t_round.rs`](../apps/game1/src/t_round.rs), [`t_net.rs`](../apps/game1/src/t_net.rs), [`t_sound.rs`](../apps/game1/src/t_sound.rs), [`t_menu.rs`](../apps/game1/src/t_menu.rs), [`t_render.rs`](../apps/game1/src/t_render.rs), [`bench.rs`](../apps/game1/src/bench.rs), [`loopback.rs`](../apps/game1/src/loopback.rs) |
+| Tests und Messungen | [`t_map.rs`](../apps/game1/src/t_map.rs), [`t_move.rs`](../apps/game1/src/t_move.rs), [`t_block.rs`](../apps/game1/src/t_block.rs), [`t_match.rs`](../apps/game1/src/t_match.rs), [`t_round.rs`](../apps/game1/src/t_round.rs), [`t_net.rs`](../apps/game1/src/t_net.rs), [`t_sound.rs`](../apps/game1/src/t_sound.rs), [`t_menu.rs`](../apps/game1/src/t_menu.rs), [`t_render.rs`](../apps/game1/src/t_render.rs), [`bench.rs`](../apps/game1/src/bench.rs), [`loopback.rs`](../apps/game1/src/loopback.rs) |
 
 ## Spielen
 
@@ -43,6 +44,7 @@ und Ton.
 python build_rs.py run game1                        # Fenster: „Üben gegen Bots“ oder einem Server beitreten
 build/win/game1-server.exe --bots 4                 # Server auf 127.0.0.1:27960, Räume mit vier Bots
 build/win/game1-server.exe --bots 6 --mode team --map 0   # Räume ohne Wahl ihres Erstellers: Team auf der Werft
+build/win/game1-server.exe --bots 6 --difficulty hard     # ... und Bots auf Schwer (easy, medium, hard)
 build/win/game1-server.exe --bind 0.0.0.0 --web build/web/game1   # im LAN, dazu die Browser-Ausgabe auf http://…:27960/
 build/linux/game1-server --bind 192.0.2.10 --port 47320 --log     # mit Zählern je Spieler alle 10 s (Messungen)
 build/win/game1.exe --client 192.0.2.10:47320 --clients 3 --secs 60   # Clients ohne Fenster: Umlauf, Schwankung, Verlust, Korrekturen
@@ -51,16 +53,19 @@ build/win/game1.exe --pictures ORDNER               # die Waffen, ein Geschoss, 
 build/win/game1.exe --map-pictures ORDNER          # jede Karte im Look des Spiels als PNG (ohne Fenster; ORDNER/werft/ …)
 build/win/game1.exe --bench-maps                   # Dreiecke und Zeit eines Bildes je Karte
 build/win/game1.exe --mute                          # das Fenster ohne Klang
+build/win/game1.exe --stats                         # das Fenster misst in einem Raum: alle 10 s eine Zeile (Umlauf, Bilder, Korrekturen)
 build/win/game1.exe --sounds ORDNER                 # jeder Klang als WAV, dazu ein Gefecht und liste.txt (zum Anhören)
 ```
 
 Im Startmenü: Name, Server (Adresse:Port; im Browser spielt man auf dem Server, von dem die Seite kam), Raumcode, Karte
-(die Namen aus `map::MAPS`: neue Karten stehen von selbst darin) und Spielart („Jeder gegen jeden“, „Team (Rot gegen
-Blau)“). „Raum erstellen“ macht einen Raum mit Karte und Spielart, sein Code steht oben links und im Pausenmenü; „Raum
-beitreten“ nimmt den Code (auch als Link: `#CODE`, `?room=CODE`) und spielt Karte und Spielart des Raums; „Üben gegen
-Bots“ spielt die gewählten. Die Wahl steht in `settings.ini` (`map`, `mode`), sobald sie sich ändert. Ein Raum, dessen
-Ersteller nichts wählt, spielt die Vorgaben des Servers (`--map ID`, `--mode ffa|team`; ohne: Karte 0, jeder gegen
-jeden; eine unbekannte Karte oder Spielart beendet den Server mit Code 2, `--help` nennt sie). Steuerung: ein Klick in die Ansicht fängt den Zeiger (der Klick schießt nicht), WASD
+(die Namen aus `map::MAPS`: neue Karten stehen von selbst darin), Spielart („Jeder gegen jeden“, „Team (Rot gegen
+Blau)“) und daneben die Bots („Leicht“, „Mittel“, „Schwer“: [Schwierigkeit](#schwierigkeit)). „Raum erstellen“ macht
+einen Raum mit Karte, Spielart und Schwierigkeit, sein Code steht oben links und im Pausenmenü (mit dem, was der Raum
+spielt: „Werft · Team (Rot gegen Blau) · Bots: Schwer“); „Raum beitreten“ nimmt den Code (auch als Link: `#CODE`,
+`?room=CODE`) und spielt, was der Raum spielt; „Üben gegen Bots“ spielt die gewählten. Die Wahl steht in `settings.ini`
+(`map`, `mode`, `difficulty`), sobald sie sich ändert. Ein Raum, dessen Ersteller nichts wählt, spielt die Vorgaben des
+Servers (`--map ID`, `--mode ffa|team`, `--difficulty easy|medium|hard`; ohne: Karte 0, jeder gegen jeden, Mittel; eine
+unbekannte Karte, Spielart oder Schwierigkeit beendet den Server mit Code 2, `--help` nennt sie). Steuerung: ein Klick in die Ansicht fängt den Zeiger (der Klick schießt nicht), WASD
 nach der Lage der Tasten, die Maus schaut, linke Taste schießt, 1 bis 4 oder das Mausrad wechseln die Waffe, die rechte
 Taste hält den Zoom des Präzisionsgewehrs, R lädt nach, Leertaste springt (gehalten bei jeder
 Landung), Strg oder C duckt, Umschalt geht leise, Tab hält die Punktetafel (am Ende einer Runde ist sie offen), Esc
@@ -96,14 +101,16 @@ bauen daraus dasselbe Dreiecksnetz der Kollision aus denselben `f32` (Prüfsumme
   umsonst, die Rückmeldeschleife für KI wie für Menschen. Eine eigene Anbindung in Spiel 1 hätte modeltools 900
   Zeilen Host-Funktionen verdoppelt.
 - **Was eine Karte mehr braucht als ein Modell, steht in den Namen der Teile**: `@spawn 90 rot` (ein Startplatz, Blick
-  90° links von −Z, das dritte Wort das Team: `rot`, `blau` oder keins), `@weg` (Wegpunkt der Bots), `@bild 90 -10`
+  90° links von −Z, das dritte Wort das Team: `rot`, `blau` oder keins), `@weg` (Wegpunkt der Bots; `@weg Steg`: einer
+  auf dem hohen Ort „Steg“, [Bots](#bots)), `@bild 90 -10`
   (ein Blickpunkt für die Bilder: Blick und Nicken in Grad, das Auge in der Mitte des Markers), `@muendung` (die
   Mündung der Waffe); `#deko` (gezeichnet, ohne Kollision), `#unsichtbar` (Kollision, nicht gezeichnet: die Sperren
   über den Mauern), `#rand` (Randlicht wie Figuren und Requisiten). So braucht modeltool keine Änderung.
-- **Das Format `.g1m`** (Materialien, Teile mit Positionen, Normalen, Indizes, Marker, Verbindungen der Wegpunkte)
-  liest der Server ohne glTF (kein JSON, keine Bilddecoder im statischen Server). Die Verbindungen der Wegpunkte
-  rechnet das Backen einmal mit `lib/physics` (eine Kugel von 0,3 m kommt in 1 m Höhe durch, der Boden entlang der
-  Linie ist da und springt nirgends um mehr als 0,45 m).
+- **Das Format `.g1m`** (Materialien, Teile mit Positionen, Normalen, Indizes, Marker, Verbindungen der Wegpunkte mit
+  ihrer Art; Version 2 seit Welle 3, Version 1 hatte keine Art) liest der Server ohne glTF (kein JSON, keine
+  Bilddecoder im statischen Server). Die Verbindungen der Wegpunkte rechnet das Backen einmal mit `lib/physics` (eine
+  Kugel von 0,3 m kommt in 1 m Höhe durch, der Boden entlang der Linie ist da und springt nirgends um mehr als 0,45 m)
+  und seit Welle 3 mit der Bewegung selbst ([Wege](#wege)).
 - **Neu bauen gibt dieselben Bytes**: `python apps/game1/tools/content.py --check` baut jedes Skript neu und
   vergleicht Byte für Byte (geprüft: gleich). Das ist kein Test von `build_rs.py test game1`, weil der modeltool und
   JFScript braucht; die Tests prüfen die eingecheckten Dateien (Rücklesen Byte für Byte, Prüfsumme der Kollision,
@@ -115,11 +122,11 @@ bauen daraus dasselbe Dreiecksnetz der Kollision aus denselben `f32` (Prüfsumme
 ändert sich nie und kommt nie an eine andere Karte; die erste ist die Vorgabe). Seit Teil 2, Welle 2a drei, für 2 bis 16
 Figuren, jeder gegen jeden und zwei Teams:
 
-| Id | Karte | Innen, Rand | Wofür | Dreiecke gezeichnet / Kollision | Startplätze | Wegpunkte (Verbindungen) |
+| Id | Karte | Innen, Rand | Wofür | Dreiecke gezeichnet / Kollision | Startplätze | Wegpunkte (Verbindungen, [Wege](#wege)) |
 | --- | --- | --- | --- | ---: | --- | --- |
-| 0 | Werft | 56 × 40 m, Mauern 4,5 m | ein offener Hof mit Deckung, Plattform und Steg: alles ein wenig | 2288 / 1960 | 7 rot, 7 blau | 48 (161) |
-| 1 | Gassen | 52 × 40 m, Fassaden 8 m | nah und hoch: Ecken, Türen, Durchgänge, Dächer (Streuer, Werfer um die Ecke) | 4306 / 2930 | 7 rot, 7 blau | 74 (196) |
-| 2 | Steinbruch | 80 × 40 m, Felswände 10 m | offen und weit: lange Linien, Deckung in Abständen (Präzisionsgewehr) | 2916 / 2328 | 7 rot, 7 blau | 67 (243) |
+| 0 | Werft | 56 × 40 m, Mauern 4,5 m | ein offener Hof mit Deckung, Plattform und Steg: alles ein wenig | 2288 / 1960 | 7 rot, 7 blau | 48 (164) |
+| 1 | Gassen | 52 × 40 m, Fassaden 8 m | nah und hoch: Ecken, Türen, Durchgänge, Dächer (Streuer, Werfer um die Ecke) | 4306 / 2930 | 7 rot, 7 blau | 76 (196) |
+| 2 | Steinbruch | 80 × 40 m, Felswände 10 m | offen und weit: lange Linien, Deckung in Abständen (Präzisionsgewehr) | 2916 / 2328 | 7 rot, 7 blau | 67 (255) |
 
 **Teams**: Rot hat seine Startplätze auf der einen Seite, Blau auf der anderen, je sieben; jeder Startplatz gilt
 auch für jeder gegen jeden (die Spielart und ihre Wahl der Startplätze baut Welle 2b). Gassen und Steinbruch sind
@@ -241,6 +248,61 @@ stimmt sie von Hand):
 | Stufen, Rampen | 0,4 m, 45° | |
 | Sprung gehalten | springt bei jeder Landung | Bunny-Hopping |
 
+### Figuren blockieren einander
+
+Teil 2, Welle 3 (2026-12-04). Lebende Figuren laufen nicht mehr durcheinander, auf dem Server, im Üben und in der Vorhersage
+des Clients. `lib/` blieb unverändert: `lib/physics` kennt Figuren als Körper einer Welt (`Filter::excluding`,
+`capsule_iso`), und der Netcode gibt `Movement::step` die Welt, die der Client ihm reicht.
+
+- **Die Form ist die Kapsel der Bewegung** (0,4 m Radius, 1,8 m, geduckt 1,2 m). [`crowd.rs`](../apps/game1/crates/game1_core/crowd.rs)
+  (`Crowd`) hält einen Klon der Welt der Karte (das Netz ist geteilt) und je Figur zwei Kapseln, stehend und geduckt; die
+  ihres Zustands liegt in der Ebene der Figuren (`LAYER_FIG`), die andere in keiner. Der Controller behandelt eine Kapsel
+  wie jeden Körper: Er hält 5 mm (seine Haut) davor an und gleitet an ihr entlang, auch in einer Ecke aus Wand und Figur
+  (die Ebenen von Quake 3); auf eine Figur steigt keiner (1,2 m sind mehr als eine Stufe von 0,4 m), und unter einer Figur
+  steht keiner auf. Niemand schiebt einen anderen: Wer steht, bleibt stehen.
+- **Kein Stehen auf Köpfen.** Wer auf einem Kopf landet (die Kapsel einer Figur innerhalb der Bodenprobe des Controllers
+  unter den Füßen, kein Boden der Karte so nah), rutscht herunter: Seine Eingabe bekommt die Richtung weg von der Achse
+  der anderen, mit voller Geschwindigkeit; sein eigenes Lenken behält nur, was nicht zur Achse führt, springen kann er
+  nicht (`Mover::on_head`). Gemessen: 5 bis 19 Ticks auf dem Kopf, nach 19 bis 27 Ticks am Boden, auch wer zur Achse
+  drückt und den Sprung hält. Gründe: Gestapelt käme man höher, als die Karten gebaut sind (auf den Gassen zwei Figuren
+  auf einem Dach und ein Sprung: 3,2 + 3,6 + 1,2 = 8 m, die Höhe der Fassaden); und die Vorhersage auf einer laufenden
+  Figur wäre jeden Tick falsch. Ohne die Regel lief im Test eine Figur über zwei hinweg, die einen Gang versperrten.
+- **Teamkameraden blockieren auch.** Schüsse gehen durch sie hindurch (sie nehmen keinen Schaden), Körper nicht: Zwei
+  Figuren in einer stehen auch im Team nicht gut, und dieselbe Bewegung in beiden Spielarten sagt der Client ohne Wissen
+  über Teams voraus. Der Preis: Ein Teamkamerad in einer Tür hält auf ([Frage](#fragen-an-den-nutzer)).
+- **Tote blockieren nicht** (ihre Kapseln liegen in keiner Ebene).
+- **Die Reihenfolge**: Der Raum stellt zu den Bewegungen jede Figur in die Welt, wie sie steht; dann bewegt sich jede nach
+  Id, ohne ihre eigene Kapsel (`Mover::step_among`), und steht danach dort, wo ihr Schritt endete. Die vor ihr sind also
+  am Ende ihres Ticks, die nach ihr an seinem Anfang. Eine feste Regel, auf jedem Ziel dieselbe. Gegen den Anfang des
+  Ticks für alle (die andere Möglichkeit) schließt jede von zweien, die aufeinander zulaufen, die Lücke bis zum Anfang der
+  anderen: Danach stecken sie ineinander, und der Controller drückt sie im nächsten Tick auseinander. Einmal gebaut und
+  gemessen: zwei, die aufeinander zulaufen, 8 cm ineinander (danach 3 cm auseinander), 16 Bots je Karte bis 12 cm. Nach
+  Id endet kein Tick mit zweien ineinander; der Vorrang der kleineren Id gilt nur in dem einen Tick, in dem sich zwei
+  treffen (einige Zentimeter).
+- **Die Rundung**: Wer an einer Kapsel vorbeigleitet, bleibt längs seiner Bewegung 5 mm davor, quer dazu manchmal weniger
+  als einen Millimeter; die Rundung auf das Raster (bis 0,85 mm) ließe ihn dann darin stecken, und die andere drückte
+  sich im nächsten Tick heraus, auch eine stehende, deren Client das nicht vorhersagt. Darum geht eine Figur, die nach
+  der Rundung in einer anderen steckt, um die Tiefe und 1 mm heraus (nicht in die Karte). Wer niemanden berührt, bleibt,
+  wie er ist; zwei, die einander berühren und stehen, wandern nicht.
+- **Startplätze**: Steht auf dem gewählten Startplatz eine lebende Figur (näher als 0,1 m an der stehenden Kapsel), kommt
+  die neue daneben (`crowd::free_spot`): auf Ringen von 1, 2 und 3 m in acht Richtungen (seitlich, dann hinten, dann
+  vorn, nach dem Blick des Platzes) der erste Platz, der 0,1 m Abstand hält, den eine stehende Kapsel vom Startplatz aus
+  erreicht, ohne die Karte zu berühren, und unter dem höchstens eine Stufe tiefer Boden ist. Bei 16 Figuren und 14
+  Startplätzen (jeder gegen jeden) oder acht in einem Team mit sieben kommen zwei daneben (vorher standen sie ineinander).
+- **Die Vorhersage**: Der Client rechnet seine Figur unter den anderen, wie sein neuester Schnappschuss sie hat
+  (`Follow::world`: die Karte und deren Kapseln, seine eigene nicht; ihr Stand nach jenem Tick ist der, mit dem der
+  nächste Tick des Servers beginnt). Eine Figur, die steht, ist genau dort, wo der Server sie hat: Laufen und Gleiten an
+  ihr kostet keine Korrektur. Eine, die läuft, ist bis zum Tick der Vorhersage weitergelaufen (Umlauf und Marge, bei
+  9 m/s bis rund einen Meter): Wer sie berührt oder dicht an ihr vorbeiläuft, wird korrigiert, geglättet in 60 ms.
+  Gemessen ([Tests](#tests)): an einer stehenden 0 Korrekturen, zwei, die aufeinander zulaufen, rund 300 je Minute und
+  Client, solange sie es tun. Zum Beginn einer Runde setzt der Server alle neu: Bis ein Schnappschuss der neuen Runde
+  kommt, rechnet der Client ohne die anderen (ihre alten Plätze wären Figuren, die dort nicht mehr stehen).
+- **Treffer und Lag-Ausgleich bleiben**: Schüsse, Kugeln und Geschosse fragen die Welt der Karte und die Kapseln des
+  Lag-Ausgleichs, nie die Welt der Figuren.
+- `MatchConfig::block` und `Follow::block` aus: wie vor Welle 3 (die Bezugsmessung der Tests).
+- **Kosten**: ein Tick eines Raums mit 16 Bots (Entwicklungs-Build, mit dem, was der Test je Tick dazu misst) 152 bis
+  192 µs gegen 130 bis 163 µs ohne Blockieren, rund ein Fünftel mehr.
+
 ## Waffen und Raum
 
 Startwerte ([`rules.rs`](../apps/game1/crates/game1_core/rules.rs), `GUNS`; der Nutzer stimmt sie von Hand). Jede Figur hat
@@ -256,7 +318,7 @@ alle vier von Anfang an, der Vorrat hat kein Ende, Gegenstände gibt es nicht:
 | Wert | Start |
 | --- | --- |
 | Leben | 100 (gezählt in Zehnteln: 1000) |
-| Treffer eines Bots auf einen Spieler | ein Zehntel: `BOT_ON_PLAYER_TENTHS = 1` (10 wäre der ganze Schaden); Bots untereinander und Spieler machen den ganzen |
+| Treffer eines Bots auf einen Spieler | nach der [Schwierigkeit](#schwierigkeit): Leicht und Mittel ein Zehntel, Schwer zwei (`BOT_ON_PLAYER_TENTHS = [1, 1, 2]`; 10 wäre der ganze Schaden); Bots untereinander und Spieler machen den ganzen |
 | Wechsel der Waffe | 0,4 s (24 Ticks), bis die neue schießen kann |
 | Explosion | bis 60 direkt daneben, linear auf 0 bei 3 m von der Kapsel, nur mit Sichtlinie; auf den Schützen selbst die Hälfte |
 | Rückkehr nach dem Tod | 2 s, am Startplatz mit dem größten Abstand zu den Lebenden, mit der Waffe in der Hand, die sie hatte |
@@ -308,7 +370,8 @@ kommt ohne Ereignis an.
 ### Ein Tick
 
 Ein Tick des Raums (`sim::Match`, ein `RoomSim`): Wer an der Reihe ist, kommt zurück; jeder Bot denkt (aus dem Stand
-am Anfang des Ticks); jede Figur bewegt sich mit ihrer Eingabe (nach Id); die Trefferzonen nach dem Tick werden
+am Anfang des Ticks); jede Figur bewegt sich mit ihrer Eingabe (nach Id, unter den anderen, wo sie gerade sind:
+[Figuren blockieren einander](#figuren-blockieren-einander)); die Trefferzonen nach dem Tick werden
 gemerkt, stehende und geduckte Kapseln getrennt (`HitHistory` kennt nur eine Form); dann jeder Schuss des Ticks (Flag
 im Zustand) nach Id: die anderen auf die Sichtzeit des Schützen zurückgestellt, ein Strahl (der Streuer: acht) gegen Karte
 und Kapseln, der nächste Treffer zählt; der Werfer schickt ein Geschoss los. Dann fliegt jedes Geschoss, das schon unterwegs
@@ -323,14 +386,16 @@ die kommen und gehen (mit Namen). Täter = Opfer heißt: von der eigenen Explosi
 standen Treffer, Kopftreffer und der Täter als Zähler im Feld der Figur (zwei
 Ereignisse zwischen zwei Schnappschüssen fielen zusammen). **Namen** sind Entitäten einer zweiten Art (16 Felder, 60
 Bytes UTF-8, Id 512 + Figur): Sie ändern sich nie und kosten nach dem ersten Schnappschuss nichts. Die Bots haben
-ausgedachte Namen („Bot Kiesel“, „Bot Pfeffer“, …). Das Protokoll von netchan ist Version 3 (`rules::PROTOCOL`).
+ausgedachte Namen („Bot Kiesel“, „Bot Pfeffer“, …). Das Protokoll von netchan ist Version 5 (`rules::PROTOCOL`; 4 seit den
+Runden, 5 seit der Schwierigkeit der Bots).
 
-**Bots** (`bot::Brain`, auf dem Server): wandern zwischen den Wegpunkten (nie zurück, wenn es einen anderen Nachbarn
-gibt), bemerken eine Figur in Sicht (Strahl durch die Karte) und im Blickfeld (±69°) bis 60 m, reagieren nach 14 bis
+**Bots** (`bot::Brain`, auf dem Server; die Zahlen dieses Absatzes und des nächsten sind die von Mittel, der Vorgabe:
+[Bots](#bots)): gehen ihre [Wege](#wege) zu einem Ziel, auch gezielt Treppen und Rampen hinauf, bemerken eine Figur in
+Sicht (Strahl durch die Karte) und im Blickfeld (±69°) bis 60 m, reagieren nach 14 bis
 24 Ticks (233–400 ms), drehen mit höchstens 7 rad/s auf sie zu, mit einem Zielfehler von anfangs bis zu ±5,7° (Nicken
 die Hälfte), der je Tick auf 94 % schrumpft, dazu ±0,23° Zittern; sie schießen, wenn sie innerhalb von 1,4° zielen,
 weichen seitlich aus, halten Abstand, springen manchmal, laden in ruhigen Momenten nach, und wer festhängt
-(0,75 s kaum bewegt), springt und nimmt einen anderen Wegpunkt. Ihr Zufall kommt aus ihrem Seed: Ein Spiel mit Bots ist
+(0,75 s kaum bewegt), springt und sucht seinen Weg neu. Ihr Zufall kommt aus ihrem Seed: Ein Spiel mit Bots ist
 auf jedem Ziel dasselbe. Der Server füllt jeden Raum mit `--bots N`, ein Spieler nimmt den Platz eines Bots, der Bot
 kommt zurück, wenn der Spieler geht.
 
@@ -380,7 +445,8 @@ dem Schützen, dessen eigene Hälfte ihn sonst träfe.
 **Startplätze.** Im Team einer seines Teams (`@spawn 90 rot`, `@spawn 90 blau`; `map::Spawn::side`), der mit dem größten
 Abstand zu den lebenden Gegnern, wo es geht nicht dort, wo ein Teamkamerad steht (2 m); hat die Karte keinen für das
 Team, alle. Jeder gegen jeden wie bisher: alle, der weiteste von jeder lebenden Figur. Zum Beginn einer Runde werden die
-Figuren nach ihrer Id gesetzt; die noch nicht gesetzten zählen dabei nicht. Jede der drei Karten hat je sieben Startplätze
+Figuren nach ihrer Id gesetzt; die noch nicht gesetzten zählen dabei nicht. Steht auf dem Platz schon eine lebende Figur,
+kommt die neue daneben (seit Welle 3, [Figuren blockieren einander](#figuren-blockieren-einander)). Jede der drei Karten hat je sieben Startplätze
 für Rot und Blau ([Karte](#karte)); die Gruppe `map` lässt auf jeder acht Bots im Team spielen, und jede Rückkehr liegt
 auf einem Platz des eigenen Teams.
 
@@ -394,10 +460,10 @@ Abschüsse und der Bestwert. Am Ende einer Runde „Rot gewinnt die Runde!“, �
 
 ### Der Raum als Entität
 
-Der Zustand des Raums ist eine vierte Art replizierter Entität (`round::Room`, Id 1000, 13 Felder): Spielart, Karte,
+Der Zustand des Raums ist eine vierte Art replizierter Entität (`round::Room`, Id 1000, 14 Felder): Spielart, Karte,
 Phase (Einrichten, Runde, Ende), Nummer und Beginn der Runde, Ende der Phase, Stillstand von / bis, die Punkte von Rot
-und Blau, der Sieger der letzten Runde (eine Figur oder ein Team, 0 unentschieden), Karte und Spielart der nächsten
-Runde, die Grenze. Ein Nachzügler kennt mit seinem ersten Schnappschuss alles; ein verlorenes Paket verliert nichts, das
+und Blau, der Sieger der letzten Runde (eine Figur oder ein Team, 0 unentschieden), Karte, Spielart und Schwierigkeit der
+nächsten Runde (ein Feld), die Grenze, seit Welle 3 die [Schwierigkeit](#schwierigkeit) der Bots. Ein Nachzügler kennt mit seinem ersten Schnappschuss alles; ein verlorenes Paket verliert nichts, das
 nächste Delta trägt es. Sie kostet im vollen Stand 16 Bytes, danach nur, wenn sich etwas ändert (im Team die Punkte bei
 jedem Abschuss). Das Team einer Figur steht in den Bits 24–25 von `F_INFO` (jeder gegen jeden: 0, dort ändert sich
 nichts). **Kein zuverlässiges Ereignis „Runde vorbei“**: Phase und Sieger stehen im Zustand, ein Ereignis käme mit
@@ -426,13 +492,153 @@ ersten; das kann ihn eine Korrektur kosten.
 ### Die Wahl beim Erstellen
 
 `lib/game` macht einen Raum aus einem HELLO ohne Code über eine `RoomFactory`, die nur den Code bekommt. Der Client des
-Erstellers schickt seine Wahl deshalb als zuverlässiges Ereignis (`EV_SETUP`: Karte und Spielart, zwei Bytes), sobald er
+Erstellers schickt seine Wahl deshalb als zuverlässiges Ereignis (`EV_SETUP`: Karte, Spielart und Schwierigkeit der Bots,
+drei Bytes; seit Protokoll 5, zwei Bytes werden abgelehnt), sobald er
 im Raum ist. Ein Raum des Servers beginnt in der Phase **Einrichten** (`MatchConfig::setup`, 2 s, alle stehen still):
 Angenommen wird nur die erste Wahl seines Erstellers (des ersten Spielers), nur in dieser Phase, nur mit einer Karte des
-Servers und einer Spielart des Spiels; Runde 1 beginnt 0,5 s danach mit ihr. Alles andere wird abgelehnt und gezählt
+Servers und einer Spielart und Schwierigkeit des Spiels; Runde 1 beginnt 0,5 s danach mit ihr (jeder Bot nimmt dann die
+Werte der Schwierigkeit). Alles andere wird abgelehnt und gezählt
 (`MatchStats::refused`), der Raum behält seine. Ohne Wahl beginnt Runde 1 nach 2 s mit den Vorgaben des Servers. Die
 Wahl kommt einen Umlauf nach dem Erstellen; der Ersteller sieht dafür rund 0,5 s „Raum wird eingerichtet …“. Beim
 Üben gibt es diese Phase nicht: Der Raum im selben Prozess beginnt mit der gewählten Karte und Spielart.
+
+## Bots
+
+Welle 3 (2026-12-04). Der Verstand ist [`bot.rs`](../apps/game1/crates/game1_core/bot.rs), die Wege
+[`nav.rs`](../apps/game1/crates/game1_core/nav.rs), ihr Backen [`bake.rs`](../apps/game1/src/bake.rs); was ein Bot im Kampf
+tut, steht oben ([Ein Tick](#ein-tick)). Alle Zahlen sind Startwerte; `lib/` blieb unverändert.
+
+### Wege
+
+Jede Karte hat Wegpunkte (`@weg`, wo die Füße stehen); die auf hohem Boden tragen den Namen ihres Ortes (`@weg Steg`;
+jeder Wegpunkt 1 m oder mehr über dem tiefsten muss einen haben, prüft die Gruppe `map`). Das Backen verbindet zwei
+Wegpunkte, wenn eine Figur geradeaus vom einen zum anderen kommt, und gibt der Verbindung eine Art:
+
+| Art | Richtung | woran das Backen sie erkennt |
+| --- | --- | --- |
+| eben (`LINK_WALK`) | beide | die Enden weniger als 0,3 m verschieden hoch |
+| Treppe (`LINK_STAIRS`) | beide | der Boden, alle 5 cm abgetastet, steigt mindestens dreimal um 8 cm oder mehr und fällt nie so |
+| Rampe (`LINK_RAMP`) | beide | steigt ohne solche Stufen |
+| hinunter (`LINK_DROP`) | nur hinab | über eine Kante zu einem Punkt 0,6 bis 4,5 m tiefer und bis 9 m weit, den keine andere Verbindung erreicht; oder eine Verbindung, deren Weg nur hinab gelingt |
+
+**Geprüft mit der Bewegung selbst**: Jede Verbindung muss `movement::Mover` so laufen, wie ein Bot läuft (geradeaus auf
+den anderen Punkt), vom Punkt und von jeder Stelle 0,9 m um ihn, an der eine Figur stehen kann, in höchstens 4 s, in
+beiden Richtungen (hinunter: nur hinab). Bis Welle 2 genügten eine Kugel entlang der Linie und Bodenproben
+alle 0,5 m; so lag im Steinbruch eine Verbindung über der Ecke eines Blocks, die keine Probe traf, an der eine Figur
+aber hängen bleibt. **Sprünge** sind keine Verbindung: Der Sprung (1,2 m) bringt an keinen hohen Ort der drei Karten
+zuverlässig; ein Bot springt, wenn er festhängt, und manchmal im Kampf.
+
+Für Welle 3 bekamen die Wegpunkte ihre Namen, und vier lagen so, dass eine Figur dort nicht steht oder die Treppe nicht
+geht: Die Enden des Stegs liegen jetzt auf dem Deck (x ±7,6, vorher auf der obersten Stufe, 0,2 m darüber), der Fuß der
+Treppe am Dachhaus 0,8 m weiter vom Haus (die Linie streifte die oberste Stufe: die Treppe war keine Verbindung), auf
+jedem Platzhaus ist ein Punkt am Kopf seiner Treppe neu, und im Steinbruch liegt ein Punkt neben statt auf der Flanke
+einer Schuttrampe (er hatte keine Verbindung mehr).
+
+| Karte | Wegpunkte | Verbindungen (eben, Treppe, Rampe, hinunter) | hohe Orte (Wegpunkte; hinauf über) |
+| --- | ---: | --- | --- |
+| Werft | 48 | 164 (151, 3, 4, 6) | Plattform (4; 4 Rampen), Steg (3; 3 Treppen) |
+| Gassen | 76 | 196 (174, 12, 0, 10) | Dachhaus West und Ost (je 2; je 1 Treppe), Brücke West und Ost (je 1; über die Dächer), Platzhaus Süd und Nord (je 5; je 5 Treppen) |
+| Steinbruch | 67 | 255 (197, 2, 22, 34) | Felsrücken West und Ost (je 2; je 8 Rampen), Terrasse Nord und Süd (je 7; je 1 Treppe, 3 Rampen) |
+
+„Hinauf über“ zählt die Verbindungen, die von unten auf den Ort steigen (jede Richtung einzeln). Die Bilder
+(`game1 --map-pictures`: `wege`, `spuren_allein`, `spuren_kampf`) zeigen den Graphen von oben: eben weiß, Treppe gelb,
+Rampe orange, hinunter magenta, die Wegpunkte hoher Orte cyan, die Spuren der Bots blau am Boden und rot oben.
+
+**Wie ein Bot geht** (`Brain::think`, aus dem Stand am Anfang des Ticks): Er hat ein Ziel und geht den kürzesten Weg
+dorthin (Dijkstra über die Verbindungen, ihre Länge in Metern, hinunter die Länge am Boden; gefragt, sobald er einen
+Wegpunkt erreicht: 1,2 m am Boden, 1 m in der Höhe). Ein neues Ziel ist in `Skill::high` von 100 Fällen ein hoher Ort
+(ein Ort zufällig, dann einer seiner Wegpunkte), sonst irgendein Wegpunkt. Auf einem hohen Ort bleibt er `Skill::hold`
+Ticks und bis zu ebenso lange stehen und schaut sich um (auf Wegpunkte, die er von dort sieht). Eine halbe Sekunde,
+nachdem er einen Gegner aus den Augen verlor, sucht er seinen Weg vom nächsten Wegpunkt in Sicht neu (ein Kampf lässt ihn
+irgendwo stehen) und geht dorthin, wo er ihn zuletzt sah (`Skill::chase`; nicht, wenn der Gegner fiel oder geschützt
+ist). Ist er im Kampf verwundet (unter 40 Punkten, einmal je Leben) oder lädt er nach und steht der Gegner 5 m oder
+weiter weg, geht er zum nächsten Wegpunkt (dem Weg nach, bis 16 m), von dem aus man den Gegner nicht sieht, zielt dabei
+weiter und wartet dort (`Skill::cover`; höchstens 3 s, beim Nachladen bis es vorbei ist). Nachladen im Kampf ist selten:
+Ein Bot nimmt bei leerem Magazin eine andere Waffe. Hängt er fest (0,75 s kaum bewegt, obwohl er gehen wollte), springt er und sucht den nächsten Wegpunkt
+in Sicht neu, gleich ein zweites Mal: einen Nachbarn seines nächsten Punkts. Auf einer Karte ohne Wegpunkte geht er zur
+Mitte. Den Werfer schießt ein Bot nicht, wenn die Karte in Blickrichtung näher als 4,5 m ist; seit Welle 3 prüft er das
+auch von dort, wo sein Auge nach dem Schritt des Ticks ist (vom Steg streifte die Sicht sonst dessen Geländer: ein Bot
+schoss den Werfer 2,9 m vor die Karte).
+
+**Derselbe Verstand überall**: Die Bots rechnet der Server; die Clients ohne Fenster (`--client`, Gruppe `netsim`) spielen
+ihre eigene Figur mit demselben Verstand aus dem, was sie sehen (Mittel), und sagen sie damit voraus. Alles ist + − × ÷,
+Wurzeln, die Winkel aus `physics::math`, Strahlen von `lib/physics` und Vergleiche in der Reihenfolge der Wegpunkte, der
+Zufall kommt aus dem Seed: Auf jedem Ziel gehen die Bots dieselben Wege (die Summen `match` und `net`, [Prüfsummen](#prüfsummen)).
+
+### Schwierigkeit
+
+Drei Stufen (`rules::DIFF_*`, `bot::Skill::of`), gewählt im Startmenü („Bots“), in `settings.ini` (`difficulty = easy |
+medium | hard`), auf dem Server mit `--difficulty` für Räume ohne Wahl ihres Erstellers und von `game1 --client …
+--difficulty`. **Mittel ist die Vorgabe und spielt wie die Bots bisher**: Reaktion, Zielen, Drehen, Kegel, Sicht,
+Blickfeld, Waffen und das Zehntel sind dieselben, und auf einer Karte ohne Wegpunkte kämpft ein Bot auf Mittel Bit für Bit
+wie vorher (die Gruppe `match` prüft das Duell unten gegen seine drei Prüfsummen vom Stand vor Welle 3). Neu ist für
+Mittel nur, wie er geht: gezielt auf hohe Orte und einem verlorenen Gegner nach. Leicht und Schwer sind Startwerte (eine
+[Frage an den Nutzer](#fragen-an-den-nutzer)).
+
+| | Leicht | Mittel (die Bots bisher) | Schwer |
+| --- | --- | --- | --- |
+| reagiert nach | 24–40 Ticks (400–667 ms) | 14–24 (233–400 ms) | 9–15 (150–250 ms) |
+| Zielfehler anfangs, schrumpft je Tick auf | ±9,2°, 96 % | ±5,7°, 94 % | ±4,0°, 91 % |
+| Zittern | ±0,46° | ±0,23° | ±0,17° |
+| dreht höchstens | 4,5 rad/s | 7 rad/s | 10 rad/s |
+| schießt innerhalb von | 2,0° | 1,4° | 1,1° |
+| sieht bis, Blickfeld | 45 m, ±57° | 60 m, ±69° | 70 m, ±80° |
+| Waffen (von 20 Gegnern gemocht: Funkenwerfer, Streuer, Werfer, Präzisionsgewehr) | 12, 4, 2, 2 | 7, 5, 4, 4 | keine: stets die beste für den Abstand |
+| neue Ziele auf hohen Orten (von 100) | 15 | 35 | 50 |
+| hält einen hohen Ort | 1–2 s | 2–4 s | 3–6 s |
+| geht einem verlorenen Gegner nach | nein | ja | ja |
+| geht in Deckung (verwundet, zum Nachladen) | nein | nein | ja |
+| Treffer auf einen Spieler (`BOT_ON_PLAYER_TENTHS`) | ein Zehntel | ein Zehntel | zwei Zehntel |
+
+Bots untereinander machen auf jeder Stufe den ganzen Schaden. Weniger als ein Zehntel geht nicht, solange das Leben in
+Zehnteln zählt: Leicht trifft seltener, nicht schwächer.
+
+**Die Wahl im Raum**: Die Schwierigkeit gehört zur Wahl des Erstellers (`EV_SETUP`, drittes Byte) und zum Raum
+(`Room::difficulty`, das 14. Feld der Entität, und in `Room::next`): Runde 1 beginnt mit ihr, jeder Bot nimmt ihre Werte
+(`Brain::set_skill`), ein Bot, der später kommt, auch; der Schaden eines Bots auf einen Spieler folgt ihr. Die Clients
+rechnen die Bots des Servers nicht; sie lesen die Schwierigkeit für das Pausenmenü und „Raum wird eingerichtet …“, ein
+Nachzügler mit seinem ersten Schnappschuss. Darum Protokoll 5.
+
+### Gemessen
+
+2026-12-04, Windows, Gruppen `map` und `match` (dieselben Zahlen auf jedem Ziel; die Prüfungen dazu unter [Tests](#tests)).
+
+**Ein Bot allein**, von einem Startplatz jedes Teams zu jedem hohen Ort geschickt (zum ersten Wegpunkt des Ortes):
+
+| Karte | Ort: von Rot, von Blau (hinauf über) |
+| --- | --- |
+| Werft | Plattform 3,6 s, 3,8 s (Rampe); Steg 1,8 s, 2,0 s (Treppe) |
+| Gassen | Dachhaus West 5,2 s, 7,2 s; Dachhaus Ost 7,2 s, 5,2 s; Brücke West 6,2 s, 6,1 s; Brücke Ost 6,1 s, 6,2 s; Platzhaus Süd 5,1 s, 5,0 s; Platzhaus Nord 5,0 s, 5,1 s (jeweils Treppe) |
+| Steinbruch | Felsrücken West 4,6 s, 7,4 s; Felsrücken Ost 7,4 s, 4,6 s (Rampe); Terrasse Nord 4,3 s, 7,0 s; Terrasse Süd 7,0 s, 4,3 s (Treppe) |
+
+**Acht Bots eine Minute**, jeder allein in einem Raum (ihre Wege ohne Kampf) und alle in einem Raum, der kämpft: wann der
+erste auf einem Ort stand und wie oft einer hinaufkam; wie sie stiegen (zwischen zwei erreichten Wegpunkten); wie oft
+einer festhing (0,75 s je Mal):
+
+| Karte | jeder allein | im Kampf |
+| --- | --- | --- |
+| Werft | Plattform 14,1 s (24-mal), Steg 2,0 s (20); 20 Treppen, 24 Rampen hinauf, 0 ohne Verbindung; 25-mal hinunter; 6-mal fest, nie zweimal hintereinander | Plattform 34,8 s (2), Steg 2,0 s (10); 9 Treppen, 3 Rampen, 1 ohne Verbindung; 4-mal hinunter; 1-mal fest |
+| Gassen | Dachhaus West 19,4 s (16), Ost 37,7 s (11), Brücke West 6,1 s (5), Ost 30,9 s (5), Platzhaus Süd 5,0 s (35), Nord 12,2 s (30); 46 Treppen, 0 ohne Verbindung; 36-mal hinunter; 3-mal fest | Dachhaus West 8,3 s (8), Ost 1,3 s (9), Brücke West 31,3 s (2), Ost nie, Platzhaus Süd 7,6 s (3), Nord 2,8 s (3); 18 Treppen; 7-mal hinunter; 2-mal fest |
+| Steinbruch | Felsrücken West 7,4 s (12), Ost 22,5 s (11), Terrasse Nord 32,1 s (13), Süd 4,3 s (11); 19 Treppen, 28 Rampen, 0 ohne Verbindung; 35-mal hinunter; 7-mal fest | Felsrücken West 9,4 s (1), Ost 16,6 s (1), Terrasse Nord 22,2 s (2), Süd nie; 4 Rampen; 2-mal hinunter; nie fest |
+
+Im Kampf kommen sie seltener hinauf: Acht Bots beenden einander in einer Minute 62- bis 72-mal, ein Leben dauert rund
+7 s, und wer zurückkommt, beginnt ein neues Ziel. Nie hing ein Bot zweimal hintereinander fest; keiner stand in der Karte
+oder ohne Boden unter sich.
+
+**Die Schwierigkeit**, je eine Minute, das Mittel aus drei Seeds: ein Bot gegen einen Spieler, der 16 m vor ihm seitlich hin
+und her läuft (alle 0,75 s die Richtung, er schießt nie), auf der Ebene ohne Wegpunkte; drei Bots und ein Spieler, der auf
+der Werft im Freien steht (die Bots kämpfen auch gegeneinander):
+
+| | Leicht | Mittel | Schwer |
+| --- | ---: | ---: | ---: |
+| Duell: Treffer je Minute (von den Schüssen) | 74 (78 %) | 99 (92 %) | 95 (93 %) |
+| Duell: Schaden am Spieler je Minute, Abschüsse | 253 Punkte, 2,0 | 329, 2,7 | 575, 5,0 |
+| Werft: Treffer am Spieler je Minute, Schaden, Abschüsse | 37, 115 Punkte, 0,33 | 80, 225, 1,67 | 90, 457, 4,33 |
+| Werft: in Deckung (in drei Minuten, drei Bots) | – | – | 46-mal, 125 s |
+
+Schwer trifft im Duell nicht öfter als Mittel, aber genauer (es schießt seltener: stets die beste Waffe für den Abstand) und
+mit doppeltem Schaden; auf der Werft findet es den Spieler früher (es sieht weiter und dreht schneller), auch wenn es ein
+Viertel seiner Zeit in Deckung verbringt.
 
 ## Client
 
@@ -567,8 +773,9 @@ Rechner mitbenutzt; „GPU“ ist die Zeit der Szene aus ihren Zeitstempeln, ohn
 | Auflösung 50 % | 0,42 ms | 0,78 ms |
 | Schatten aus, ohne FXAA, 50 % | 0,15 ms | 0,46 ms |
 
-Auf der RTX 2070 SUPER kosten in 1080p die Schatten am meisten, die Auflösung wenig; auf schwachen GPUs (Iris Xe, HD 610), für
-die diese Wahl da ist, ist nichts gemessen. Ein Lauf unter Last davor streute bis zum Doppelten. Die Begrenzung der Bildrate
+Auf der RTX 2070 SUPER kosten in 1080p die Schatten am meisten, die Auflösung wenig; auf der Iris Xe, der HD 610, der T500
+und dem M2, für die diese Wahl vor allem da ist, steht es seit Welle 3 unter [Messwerte](#auf-anderen-rechnern-welle-3).
+Ein Lauf unter Last davor streute bis zum Doppelten. Die Begrenzung der Bildrate
 lief in der Schleife eines Browsers ohne Fenster (Chromium 158 mit der GPU): ohne 161–165 Bilder/s, mit 30 sind es 30, mit 60
 59 bis 60; im echten Fenster unter Windows ist sie nur durch die Gruppe `menu` geprüft.
 
@@ -610,27 +817,52 @@ liegen außerhalb des Repositorys. In einem Fenster schmaler als 4:3 steht die M
 
 ## Tests
 
-`python build_rs.py test game1` führt `tests/check.uis` (`--check`: neun Gruppen), `tests/loopback.uis` (echte Sockets
-auf 127.0.0.1), `tests/rounds.uis` (Karte und Spielart im Startmenü nur mit der Tastatur, aus der Datei zurückgelesen,
-das Üben im Team, seine Punktetafel, das Ende einer Runde mit `cmd 3`), `tests/shot.uis` (das Fenster ohne Bildschirm:
+`python build_rs.py test game1` führt `tests/check.uis` (`--check`: zehn Gruppen), `tests/loopback.uis` (echte Sockets
+auf 127.0.0.1), `tests/rounds.uis` (Karte, Spielart und Bots im Startmenü nur mit der Tastatur, aus der Datei
+zurückgelesen, das Üben im Team auf Schwer, seine Punktetafel, das Ende einer Runde mit `cmd 3`, das Pausenmenü nennt, was
+der Raum spielt), `tests/shot.uis` (das Fenster ohne Bildschirm:
 Startmenü, Üben, gehen, schießen, Pause, zurück) und
 `tests/settings.uis` (die Einstellungen: Tasten neu belegen mit Taste, Maustaste und Mausrad, abbrechen, leeren, doppelt belegt,
-zurücksetzen, Grafik und Ton, jedes Mal aus der Datei zurückgelesen; nur mit der Tastatur; ein Fenster von 480 × 320) aus;
+zurücksetzen, Grafik und Ton, jedes Mal aus der Datei zurückgelesen; nur mit der Tastatur; ein Fenster von 480 × 320) und
+`tests/start.uis` (Name, Server und Raumcode lassen sich tippen, ein Code, der keiner ist, sagt es; seit Welle 3) aus;
 `python build_rs.py test game1-server` dessen `--check` (16 Bots eine Minute; ein Client über UDP macht einen Raum,
-wählt Team und sieht Runde 1 im Team). Von Hand: `node apps/game1/tests/sound_web.mjs` (der Klang in Chromium ohne
-Fenster und stumm: Der Pegel wird in der Seite gemessen).
+wählt Team und Schwer und sieht Runde 1 im Team auf Schwer). Von Hand: `node apps/game1/tests/sound_web.mjs` (der Klang in Chromium ohne
+Fenster und stumm: Der Pegel wird in der Seite gemessen) und `node apps/game1/tests/browser_window.mjs` (Chrome, Firefox und
+`game1` in echten Fenstern gegen `game1-server --web`, Minuten lang: [Messwerte](#der-browser-im-echten-fenster-gegen-den-server-welle-3)).
 
 | Gruppe | Prüft |
 | --- | --- |
-| `map` | Figur, Waffen und Geschoss Byte für Byte zurück, ihre Teile, jede Waffe in der rechten Hand mit der Mündung vorn; die Liste der Karten (die erste die Werft mit Id 0, jede Id einmal, jede lädt). **Jede Karte von `map::MAPS`**: Byte für Byte zurück, etwas Gezeichnetes und etwas zum Anstoßen, nur Marker bekannter Art (`spawn`, `weg`, `bild`); jeder Startplatz frei (stehende Kapsel), auf dem Boden, je 4 m auseinander, ein Wegpunkt in Sicht in 15 m; die Teams: je mindestens sechs, jeder näher an der Mitte der eigenen als der anderen, fair (der mittlere Abstand zum nächsten Startplatz des Gegners für beide Teams gleich auf 5 %, nie näher als 18 m); jeder Wegpunkt auf dem Boden mit einem Nachbarn, der Graph zusammenhängend; **geschlossen**: von jedem Startplatz und Wegpunkt treffen Strahlen in 24 Richtungen in 0,5, 1,5, 2,5 und 3,5 m über den Füßen die Karte; Prüfsumme des Kollisionsnetzes gegen den festen Wert ihrer Id; 20 000 Strahlen als Prüfsumme (aus ihrem eigenen Kasten); 1500 kaputte Dateien (abgeschnitten, gekippte Bits, Zufall) ohne Panik; **8 Bots 30 s** (`sim::Match` mit den Vorgaben): mindestens 7 kommen 6 m von einem Startplatz weg, mindestens 30 Schüsse und 2 Abschüsse, alle halbe Sekunde keiner in der Karte und keiner ohne Boden unter sich, keiner fällt hinaus, zweimal gleich; **8 Bots 30 s im Team**: jede Platzierung (auch die erste) auf einem Platz des eigenen Teams, beide Teams kommen vor, Abschüsse und keiner eines Teamkameraden, keiner in der Karte oder ohne Boden |
-| `move` | 20 000 Zustände durch die Felder und zurück; 16 zufällige Figuren über 1200 Ticks zweimal gleich, und ab den Feldern der Mitte weitergerechnet wieder gleich (was ein Client nach einem Abgleich tut); im Hof und über dem Boden; laufen 9 und gehen 5 m/s (10⁻²); ein Sprung landet nach 38–45 Ticks; ducken senkt das Auge um 0,6 m; eine tote Figur steht, schießt und wechselt nicht. Die Waffen: 20 000 gepackte Stände zurück, der Rest der Flags bleibt; jede schießt genau in ihrem Takt, lädt nach dem letzten Schuss nach und schießt genau einen Tick danach; R lädt nach; der Wechsel dauert 24 Ticks, gibt ein Nachladen auf und verkürzt kein Abklingen; 120 000 Ticks zufälliger Knöpfe gegen ein **Buch in absoluten Ticks** (eine zweite Schreibweise der Regeln): jeder Schuss, jede Patrone, jede Waffe in der Hand gleich; das Muster des Streuers über alle 256 Zähler: im Kegel, verteilt, jeder Schuss anders |
-| `match` | 16 Bots eine Minute: sie schießen, treffen, beenden einander und kommen zurück, Tode = Abschüsse + Stürze (die Zähler jeder Figur gegen die Abschüsse seit dem Beginn ihrer Runde), keiner steckt in der Karte, Leben in 0–100, mindestens 8 weit weg von ihrem Start, zweimal gleich; ein Spieler in einem vollen Raum nimmt den Platz eines Bots, der beim Gehen zurückkommt; die Bots benutzen alle vier Waffen nach dem Abstand, wechseln bei leerem Magazin, schießen den Werfer nie gegen etwas Nahes; ein Schuss von Hand: 18 Schaden am Körper, 36 am Kopf, die Zähler, raus nach genug Treffern, Rückkehr nach genau 120 Ticks mit Leben, Magazinen, Waffe und Schutz; **jede Waffe von Spieler und Bot auf Spieler und Bot**: ein Bot nimmt einem Spieler genau ein Zehntel (18, 9 je Kugel, 70, 70 Zehntel), alle anderen das Ganze, die Kugeln des Streuers gegen eine zweite Rechnung an der Kapsel; die eigene Explosion halb; **Geschosse gegen Referenzen ohne `lib/physics`**: 300 Flüge durch die Karte gegen Kugelverfolgung über alle 1472 Dreiecke (auch mit 250 m/s), 4000 gegen drei bewegte Kapseln gegen 2000 kleine Schritte; 4000 **Explosionen gegen die Formel** mit Sichtlinien über alle Dreiecke; Lag-Ausgleich im Raum: ein Schuss dorthin, wo das Ziel vor 10 Ticks war, trifft mit dieser Sicht und ohne nicht |
-| `round` | Welle 2b, gegen Referenzen in [`t_round.rs`](../apps/game1/src/t_round.rs): die Entität des Raums hin und zurück, der Zeitplan an seinen Kanten (auch über den Umlauf von u32), die zwei Bytes der Wahl, die neutrale Eingabe; jeder gegen jeden endet eine Runde mit dem 20. Abschuss (gezählt aus den Ereignissen), im Team mit dem 40. des Teams, und bei abgelaufener Zeit in beiden (unentschieden, wer vorn liegt); das eigene Ende zählt für niemanden; im Ende einer Runde tut ein Schuss nichts, ab dem Stillstand ist jede Eingabe die neutrale (gegen `Mover::step` mit ihr; die Ansicht dreht sich), kein Schuss; die nächste Runde: Punkte 0, Leben und Magazine voll, jeder an einem Startplatz, auch die Toten; die Teams in 600 Schritten aus Beitritten und Abgängen mit sieben Bots: ins kleinere Team, in einem vollen Raum macht ein Bot des Teams mit weniger Spielern Platz, immer gleich groß; kein Schaden unter Teamkameraden mit jeder Waffe, auch mit allen acht Kugeln und einer Explosion zwischen Teamkamerad und Gegner, Schüsse und Geschosse gehen durch den Teamkameraden und treffen den Gegner dahinter, der Schaden am anderen Team wie jeder gegen jeden, keine Treffermarke, die eigene Explosion halb; 16 Bots im Team eine Minute: kein Ziel eines Bots ist ein Teamkamerad (je Bot und Tick), kein Schuss geht nur auf einen; die Startplätze des Teams, der weiteste von den Gegnern gegen eine eigene Schleife und nicht der eines Teamkameraden, auf einer Karte ohne die des Teams alle; die Wahl: nur vom Ersteller, nur beim Einrichten, einmal, eine unbekannte Karte oder Spielart abgelehnt, ohne Wahl die Vorgaben, Runde 1 auf der gewählten Karte mit verteilten Teams; **über die simulierte Leitung** (klar, 4 Clients, einer über WebSocket): der Ersteller wählt eine gespiegelte, 1 m höhere Werft und Team (ein zweiter Lauf: die Gassen), drei Beginne einer Runde (die Wahl, der Weg der Abschussgrenze, die Zeit) – jede erste Vorhersage außerhalb der 30 Ticks nach einem Beginn gleich der des Servers, je Client genau eine Korrektur je Beginn (die Platzierung), keine im Ende einer Runde; ein Nachzügler (typisches Wetter) kennt Spielart, Karte, Phase, Zeitplan, Punkte, Sieger und sein Team; das Üben im Team: HUD, Punktetafel nach Teams, beide Jacken im Bild, das Ende mit dem Sieger; die Größe der Schnappschüsse mit 16 Figuren gegen dieselbe Partie ohne Entität des Raums und Teambits, eine Sitzung unter 1200 Bytes |
-| `netsim` | Clients mit dem Verstand der Bots über die simulierte Leitung, Referenz ist der Server selbst: klar 4 Clients (einer über WebSocket) – jede erste Vorhersage gleich dem Zustand des Servers, keine Korrektur; typisch 10 s – beschränkt, und bei jeder Korrektur bewegt sich die gezeichnete Figur nicht (Glätten); danach klar – wieder jede Vorhersage exakt; ein Client verlässt den Raum – seine Figur ist 21 ms nach dem LEAVE beim Server weg, die anderen lesen es genau einmal; mit Schießen (4 Bots auf dem Server, 4 Clients) – alle spielen, keine fehlende Basis, kein kaputter Schnappschuss, keiner über 1200 Bytes, Abschüsse; jeder Abschuss seit dem Beitritt kommt bei jedem Client genau einmal und in Reihenfolge an, mit seiner Waffe, jeder Treffer bei seinem Schützen (gegen das Buch des Raums). **Alle Waffen auf klarer Leitung**: 4 Clients schießen dauernd, wechseln und laden zufällig nach, Geschosse fliegen (Treffer tun nicht weh) – jede erste Vorhersage gleich dem Server, keine Korrektur, jedes Geschoss des Servers Feld für Feld, wie sein Client es vorhersagte. Im Üben ohne Bild: Taste 3, ein Schuss, das eigene Geschoss ist im selben Bild da, springt nie, ein Mündungsfeuer, eine Explosion am Ort des Servers; das Mausrad; der Zoom |
+| `map` | Figur, Waffen und Geschoss Byte für Byte zurück, ihre Teile, jede Waffe in der rechten Hand mit der Mündung vorn; die Liste der Karten (die erste die Werft mit Id 0, jede Id einmal, jede lädt). **Jede Karte von `map::MAPS`**: Byte für Byte zurück, etwas Gezeichnetes und etwas zum Anstoßen, nur Marker bekannter Art (`spawn`, `weg`, `bild`); jeder Startplatz frei (stehende Kapsel), auf dem Boden, je 4 m auseinander, ein Wegpunkt in Sicht in 15 m; die Teams: je mindestens sechs, jeder näher an der Mitte der eigenen als der anderen, fair (der mittlere Abstand zum nächsten Startplatz des Gegners für beide Teams gleich auf 5 %, nie näher als 18 m); **die Wege** (Welle 3): an jedem Wegpunkt kann eine Figur stehen (Kapsel frei, Boden höchstens eine Stufe darunter), jeder hat eine Verbindung hinaus, jeder erreicht jeden und wird von jedem erreicht (hinunter geht nur eine Richtung), jede Verbindung steigt wie ihre Art (eben unter 0,3 m und zurück eben, Treppe und Rampe zurück dieselbe Art, hinunter mindestens 0,6 m), jeder Wegpunkt 1 m über dem tiefsten trägt den Namen seines Ortes, jeder hohe Ort (mit den Orten, die ebene Verbindungen anschließen) hat einen Weg hinauf über Treppe oder Rampe; **geschlossen**: von jedem Startplatz und Wegpunkt treffen Strahlen in 24 Richtungen in 0,5, 1,5, 2,5 und 3,5 m über den Füßen die Karte; Prüfsumme des Kollisionsnetzes gegen den festen Wert ihrer Id; 20 000 Strahlen als Prüfsumme (aus ihrem eigenen Kasten); 1500 kaputte Dateien (abgeschnitten, gekippte Bits, Zufall) ohne Panik; **8 Bots 30 s** (`sim::Match` mit den Vorgaben): mindestens 7 kommen 6 m von einem Startplatz weg, mindestens 30 Schüsse und 2 Abschüsse, alle halbe Sekunde keiner in der Karte und keiner ohne Boden unter sich, keiner fällt hinaus, zweimal gleich; **8 Bots 30 s im Team**: jede Platzierung (auch die erste) auf einem Platz des eigenen Teams, beide Teams kommen vor, Abschüsse und keiner eines Teamkameraden, keiner in der Karte oder ohne Boden; **die hohen Orte** (Welle 3): ein Bot allein, von einem Startplatz jedes Teams zu jedem Ort geschickt, ist binnen 30 s oben, und jeder Anstieg seines Wegs ist eine Verbindung „Treppe“ oder „Rampe“; acht Bots je allein eine Minute: jeder Ort wird erreicht, höchstens jeder zehnte Anstieg ohne Verbindung (gemessen: keiner); acht Bots, die kämpfen, eine Minute: höchstens jeder vierte; beide: keiner hängt mehr als 4-mal hintereinander fest (je 0,75 s), keiner in der Karte oder ohne Boden, zweimal gleich |
+| `move` | 20 000 Zustände durch die Felder und zurück; 16 zufällige Figuren über 1200 Ticks, die einander blockieren (nach Id, wie der Raum), zweimal gleich, und ab den Feldern der Mitte mit einer neu gebauten Welt der Figuren weitergerechnet wieder gleich (was ein Client nach einem Abgleich tut); im Hof und über dem Boden, nie ineinander; laufen 9 und gehen 5 m/s (10⁻²); ein Sprung landet nach 38–45 Ticks; ducken senkt das Auge um 0,6 m; eine tote Figur steht, schießt und wechselt nicht. Die Waffen: 20 000 gepackte Stände zurück, der Rest der Flags bleibt; jede schießt genau in ihrem Takt, lädt nach dem letzten Schuss nach und schießt genau einen Tick danach; R lädt nach; der Wechsel dauert 24 Ticks, gibt ein Nachladen auf und verkürzt kein Abklingen; 120 000 Ticks zufälliger Knöpfe gegen ein **Buch in absoluten Ticks** (eine zweite Schreibweise der Regeln): jeder Schuss, jede Patrone, jede Waffe in der Hand gleich; das Muster des Streuers über alle 256 Zähler: im Kegel, verteilt, jeder Schuss anders |
+| `block` | Welle 3, [`t_block.rs`](../apps/game1/src/t_block.rs), auf einem flachen Testfeld (40 × 40 m, ein Gang von 1,8 m zwischen Wänden) und den drei Karten: wer auf eine stehende Figur zuläuft, hält 4,7 mm davor an, die andere bleibt, wo sie ist; zwei, die aufeinander zulaufen, halten an und bleiben dort (30 Ticks dieselben Plätze: kein Zittern); 0,3 m neben der Achse gleitet man herum und läuft weiter; aus 16 Richtungen mit 0, 0,25 und 0,5 m Versatz nie ineinander, jedes Mal berührt; sieben Schulter an Schulter, aus 12 Richtungen angelaufen: nie in einer, keine geschoben; ein Gang, den zwei versperren: 3 s Laufen, Ausweichen und Springen kommen nicht durch; **auf einen Kopf fallen gelassen** (auf und neben der Achse, stehend und geduckt, zur Achse drückend mit gehaltenem Sprung oder ohne Eingabe): nie ineinander, nie ein Sprung vom Kopf, nach höchstens 40 Ticks am Boden; **Startplätze** auf jeder Karte mit 16 Bots, jeder gegen jeden und Team, beim Erstellen und zum Beginn einer Runde: jeder 0,1 m von den anderen, auf dem Boden, nicht in der Karte, vier von 32 daneben; **16 Bots zwei Minuten je Karte**: nie zwei ineinander (mehr als 2 mm), keiner in der Karte, Abschüsse, zweimal gleich, die 2-s-Fenster, in denen ein lebender Bot sich weniger als 1 m bewegte, mit und ohne Blockieren; **die Vorhersage** über die simulierte Leitung: ein Client, der immer wieder auf eine stehende Figur zuläuft und an ihr entlanggleitet, ohne eine Korrektur und mit jeder ersten Vorhersage gleich der des Servers; zwei, die aufeinander zulaufen (klar und typisch): Korrekturen gezählt, mit ihrem Fehler, jede geglättet, ohne Blockieren keine |
+| `match` | 16 Bots eine Minute: sie schießen, treffen, beenden einander und kommen zurück, Tode = Abschüsse + Stürze (die Zähler jeder Figur gegen die Abschüsse seit dem Beginn ihrer Runde), keiner steckt in der Karte, Leben in 0–100, mindestens 8 weit weg von ihrem Start, zweimal gleich; ein Spieler in einem vollen Raum nimmt den Platz eines Bots, der beim Gehen zurückkommt; die Bots benutzen alle vier Waffen nach dem Abstand, wechseln bei leerem Magazin, schießen den Werfer nie gegen etwas Nahes; ein Schuss von Hand: 18 Schaden am Körper, 36 am Kopf, die Zähler, raus nach genug Treffern, Rückkehr nach genau 120 Ticks mit Leben, Magazinen, Waffe und Schutz; **jede Waffe von Spieler und Bot auf Spieler und Bot**: ein Bot nimmt einem Spieler genau ein Zehntel (18, 9 je Kugel, 70, 70 Zehntel), alle anderen das Ganze, die Kugeln des Streuers gegen eine zweite Rechnung an der Kapsel; die eigene Explosion halb; **Geschosse gegen Referenzen ohne `lib/physics`**: 300 Flüge durch die Karte gegen Kugelverfolgung über alle 1472 Dreiecke (auch mit 250 m/s), 4000 gegen drei bewegte Kapseln gegen 2000 kleine Schritte; 4000 **Explosionen gegen die Formel** mit Sichtlinien über alle Dreiecke; Lag-Ausgleich im Raum: ein Schuss dorthin, wo das Ziel vor 10 Ticks war, trifft mit dieser Sicht und ohne nicht; **die Schwierigkeit** (Welle 3): Mittel hat die Zahlen der Bots bisher und ihr Zehntel und ist überall die Vorgabe; das Duell auf einer Ebene ohne Wegpunkte (ein Bot gegen einen Spieler, der seitlich läuft, eine Minute, drei Seeds) gibt mit Mittel Bit für Bit die Prüfsummen der Bots vor Welle 3; Leicht < Mittel < Schwer im Anteil der Treffer, im Schaden und in den Abschüssen, und auf der Werft (drei Bots, ein Spieler im Freien) in Treffern, Schaden und Abschüssen; Deckung nimmt nur Schwer (gezählt auf der Werft); der Treffer eines Bots auf einen Spieler je Stufe (18 und 70 Zehntel, auf Schwer 36 und 140), auf einen Bot und von Spieler zu Spieler der ganze |
+| `round` | Welle 2b, gegen Referenzen in [`t_round.rs`](../apps/game1/src/t_round.rs): die Entität des Raums hin und zurück, der Zeitplan an seinen Kanten (auch über den Umlauf von u32), die drei Bytes der Wahl (eins, zwei wie bis Protokoll 4, eine unbekannte Spielart oder Schwierigkeit, vier: abgelehnt), die neutrale Eingabe; jeder gegen jeden endet eine Runde mit dem 20. Abschuss (gezählt aus den Ereignissen), im Team mit dem 40. des Teams, und bei abgelaufener Zeit in beiden (unentschieden, wer vorn liegt); das eigene Ende zählt für niemanden; im Ende einer Runde tut ein Schuss nichts, ab dem Stillstand ist jede Eingabe die neutrale (gegen `Mover::step` mit ihr; die Ansicht dreht sich), kein Schuss; die nächste Runde: Punkte 0, Leben und Magazine voll, jeder an einem Startplatz, auch die Toten; die Teams in 600 Schritten aus Beitritten und Abgängen mit sieben Bots: ins kleinere Team, in einem vollen Raum macht ein Bot des Teams mit weniger Spielern Platz, immer gleich groß; kein Schaden unter Teamkameraden mit jeder Waffe, auch mit allen acht Kugeln und einer Explosion zwischen Teamkamerad und Gegner, Schüsse und Geschosse gehen durch den Teamkameraden und treffen den Gegner dahinter, der Schaden am anderen Team wie jeder gegen jeden, keine Treffermarke, die eigene Explosion halb; 16 Bots im Team eine Minute: kein Ziel eines Bots ist ein Teamkamerad (je Bot und Tick), kein Schuss geht nur auf einen; die Startplätze des Teams, der weiteste von den Gegnern gegen eine eigene Schleife und nicht der eines Teamkameraden, auf einer Karte ohne die des Teams alle; die Wahl: nur vom Ersteller, nur beim Einrichten, einmal, eine unbekannte Karte, Spielart oder Schwierigkeit abgelehnt, ohne Wahl die Vorgaben (auch die Schwierigkeit des Servers), Runde 1 auf der gewählten Karte mit verteilten Teams und der gewählten Schwierigkeit (jeder Bot hat ihre Werte); **über die simulierte Leitung** (klar, 4 Clients, einer über WebSocket): der Ersteller wählt eine gespiegelte, 1 m höhere Werft, Team und Schwer (ein zweiter Lauf: die Gassen), jeder Client kennt danach die Schwierigkeit, drei Beginne einer Runde (die Wahl, der Weg der Abschussgrenze, die Zeit) – jede erste Vorhersage außerhalb der 30 Ticks nach einem Beginn gleich der des Servers, je Client genau eine Korrektur je Beginn (die Platzierung), keine im Ende einer Runde (seit Welle 3: außer neben einer anderen Figur, getrennt gezählt); ein Nachzügler (typisches Wetter) kennt Spielart, Karte, Phase, Zeitplan, Punkte, Sieger, Schwierigkeit und sein Team; das Üben im Team: HUD, Punktetafel nach Teams, beide Jacken im Bild, das Ende mit dem Sieger; die Größe der Schnappschüsse mit 16 Figuren gegen dieselbe Partie ohne Entität des Raums und Teambits, eine Sitzung unter 1200 Bytes |
+| `netsim` | Clients mit dem Verstand der Bots über die simulierte Leitung, Referenz ist der Server selbst: klar 4 Clients (einer über WebSocket) – jede erste Vorhersage gleich dem Zustand des Servers, keine Korrektur (seit Welle 3: außer neben einer anderen Figur, `t_net::near_other`: näher als 1 m in den 15 Ticks davor; solche werden getrennt gezählt); typisch 10 s – beschränkt, und bei jeder Korrektur bewegt sich die gezeichnete Figur nicht (Glätten); danach klar – wieder jede Vorhersage exakt; ein Client verlässt den Raum – seine Figur ist 21 ms nach dem LEAVE beim Server weg, die anderen lesen es genau einmal; mit Schießen (4 Bots auf dem Server, 4 Clients) – alle spielen, keine fehlende Basis, kein kaputter Schnappschuss, keiner über 1200 Bytes, Abschüsse; jeder Abschuss seit dem Beitritt kommt bei jedem Client genau einmal und in Reihenfolge an, mit seiner Waffe, jeder Treffer bei seinem Schützen (gegen das Buch des Raums). **Alle Waffen auf klarer Leitung**: 4 Clients schießen dauernd, wechseln und laden zufällig nach, Geschosse fliegen (Treffer tun nicht weh) – jede erste Vorhersage gleich dem Server, keine Korrektur, jedes Geschoss des Servers Feld für Feld, wie sein Client es vorhersagte. Im Üben ohne Bild: Taste 3, ein Schuss, das eigene Geschoss ist im selben Bild da, springt nie, ein Mündungsfeuer, eine Explosion am Ort des Servers; das Mausrad; der Zoom |
 | `lagcomp` | ein Client schießt auf einen anderen, der mit 9 m/s hin und her läuft, und zielt dorthin, wo er ihn sieht: Umlauf 50, 100, 150, 200, 250 ms, mit und ohne Lag-Ausgleich |
 | `sound` | ohne Gerät, über `plat::audio::MixTest` (den Mischer der Lautsprecher): jeder Klang in seiner Länge, nicht still, lautester Wert 1, beginnt und endet bei 0 ohne Knack, kein Versatz, feste Prüfsumme aller Proben; je zwei klingen verschieden (40 Scheiben von 10 ms in 20 Bändern, Abstand mindestens 0,45; das engste Paar 0,53); 16 Figuren um den Hörer, auch alle innerhalb von 6 m: unter 0,95, höchstens 24 + 8 Stimmen, ohne die Grenze wäre es mehr als 1; von links lauter links, rechts das Spiegelbild, fern leiser; acht Kugeln ein Einschlag; stumm (gesamt, Effekte, Menü, ohne Ausgabe) sind Nullen und keine Stimme; ein Mischer, der ablehnt, und einer, der steht; ein Client, dessen Server ihm ständig widerspricht, während er schießt (315 Schüsse, 105 Korrekturen): jeder Schuss einmal; Schritte nach Tempo; die vier Waffen im Üben: je ein Wechsel, ein Schuss der richtigen Waffe, Einschläge, beim Werfer eine Explosion, und unter Bots hat jedes Mündungsfeuer und jede Explosion des Bildes genau ihren Klang am selben Ort |
-| `menu` | die Liste der Tasten ist die der `ActionMap`, jede Aktion hat einen deutschen Namen, eine neue erscheint von selbst; neu belegen, verschieben, ablehnen, leeren, doppelt belegt, zurücksetzen; die Einstellungen durch ihre Datei und zurück (auch Karte und Spielart), Unsinn gibt die Vorgaben; die Begrenzung der Bildrate (30 bis 240 auf 0,1 genau, kein Nachholen); jedes Zeichen der Texte des Spiels ist in den Schriften der App |
+| `menu` | die Liste der Tasten ist die der `ActionMap`, jede Aktion hat einen deutschen Namen, eine neue erscheint von selbst; neu belegen, verschieben, ablehnen, leeren, doppelt belegt, zurücksetzen; die Einstellungen durch ihre Datei und zurück (auch Karte, Spielart und Schwierigkeit, jede Schwierigkeit unter ihrem Wort), Unsinn gibt die Vorgaben; die Begrenzung der Bildrate (30 bis 240 auf 0,1 genau, kein Nachholen); jedes Zeichen der Texte des Spiels ist in den Schriften der App |
 | `render` | ohne GPU: jede Ecke jeder der vier Waffen durch ihre Linse auf neun Formaten von 9:21 bis 32:9, in Ruhe, mit Rückstoß, gesenkt und wippend – ganz rechts unter dem Fadenkreuz, ein Quadrat von 0,15 Bildschirmhöhen um es frei, in Ruhe links von der Munitionsanzeige; der Rückstoß hebt die Mündung; eine weggesteckte Waffe liegt auf jedem Format unter dem Fenster; die eigene Leuchtspur beginnt auf dem Bild an der Mündung (Sichtfeld 70–120°). Mit GPU das Bild offscreen aus fester Kamera: dasselbe Bild zweimal gleich, Himmel oben, der Hof unten bunt, sechs Figuren ändern die Mitte, jede Waffe nur im Viertel unten rechts und nicht um das Fadenkreuz (16:9, 4:3, 21:9, schmal), Partikel, ein Geschoss, seine Spur und eine Explosion zeigen sich, die vier Waffen sehen in der Hand verschieden aus (kein Bezugsbild); jede Wahl der Seite Grafik ändert das Bild wie erwartet und zurück auf dieselben Pixel; in schmalen Fenstern die Munitionsanzeige über der Waffe; eine Figur des roten Teams ist röter als eine des blauen (die Jacke wechselt an denselben Instanzen); eine andere Karte ändert das Bild, die erste wieder gibt ihre Pixel |
+
+Ergebnisse des Blockierens (Welle 3, 2026-12-04; Windows, dieselben Zahlen unter Linux in WSL und in Node): **Vorhersage** an einer
+stehenden Figur, 12 s auf klarer Leitung, 466 Ticks in Berührung: 1432 erste Vorhersagen verglichen, 0 verschieden, 0
+Korrekturen. Zwei Clients, die 12 s lang immer wieder aufeinander zulaufen: klar 316 von 1432 ersten Vorhersagen
+verschieden, 119 Korrekturen (298 je Minute und Client; Fehler im Mittel 60 mm, höchstens 301 mm), 92 Ticks in
+Berührung; typisch 317 von 1430, 90 Korrekturen (225 je Minute), 71 mm im Mittel, höchstens 300 mm; jede geglättet (das
+gezeichnete Bild bewegte sich dabei nicht), keine sprang. Dieselben Läufe ohne Blockieren (Raum und Vorhersage): 0
+verschieden, 0 Korrekturen. Die Gruppen `netsim` und `round` zählten nach dem Blockieren dieselben Vorhersagen wie davor:
+klar 1423 verglichen, 0 verschieden, 0 Korrekturen (keine neben einer anderen Figur); typisch 10 s 11 Korrekturen (16,5
+je Minute und Client, größter Fehler 3 mm), wie vorher; mit Schießen, typisch 15 s, 11 Korrekturen (vorher 16, eine
+andere Partie); alle Waffen klar 2863, 0, 0; die Runden über die Leitung 5381 verglichen, auf der Werft 0 verschieden,
+auf den Gassen 1 (neben einer anderen Figur: zwei laufen 30 Ticks nach dem Beginn einer Runde mit 69 mm Abstand
+aneinander vorbei, der Client sah die andere noch dort, wo sie war) und dazu eine Korrektur, sonst je Client genau eine je
+Beginn. **Bots** (16, zwei Minuten je Karte, Seed 11; 2-s-Fenster, in denen ein lebender Bot sich weniger als 1 m bewegte,
+von 944): Werft 37 (ohne Blockieren 38), Gassen 23 (21), Steinbruch 28 (36); in keinem davon berührte er eine andere Figur
+am Ende des Fensters. Sie hängen also nicht aneinander fest; wer festhängt, springt und nimmt einen anderen Wegpunkt wie
+bisher. Abschüsse 306, 276, 323 (ohne 309, 291, 319); die kleinste Lücke zwischen zwei Figuren 0,2 mm. **Drei Brüche**
+(gebaut, gesehen, zurückgenommen): die Kapseln in keiner Ebene (kein Blockieren) – 21 der 33 Prüfungen von `block` und die
+Prüfung „nie ineinander“ von `move` schlagen an; ohne die Regel für Köpfe – 13 (die Figur steht 85 Ticks auf dem Kopf,
+springt von ihm, und im versperrten Gang läuft sie über die beiden hinweg); ohne das Herausgehen nach der Rundung – 2 (die
+zwei im Gang werden geschoben, an der stehenden Figur 12 erste Vorhersagen verschieden und 2 Korrekturen).
 
 Ergebnisse der Karten (Welle 2a, 2026-12-03, Windows): Die drei Karten bestehen alle Prüfungen der Gruppe `map` (850). Der
 nächste Startplatz des Gegners liegt im Mittel 31,63 m (Werft), 41,88 m (Gassen) und 67,98 m (Steinbruch) entfernt, für Rot
@@ -679,6 +911,18 @@ strenger ist (der Bot des Teams mit weniger Spielern, der Startplatz eines Teamk
 Client: die zweite Karte liegt dafür 1 m höher), und der Schaden an Teamkameraden in einer Explosion erst, seit ihn nur
 noch eine Stelle verhindert (`hurt`).
 
+Ergebnisse der Wege und der Schwierigkeit (Welle 3, 2026-12-04, Windows): die Zahlen unter [Bots](#gemessen); `--check`
+57 609 von 57 609. 8 Bots 30 s: Werft 235 Schüsse und 31 Abschüsse, Gassen 191 und 30, Steinbruch 244 und 35 (vorher 256 und
+38, 157 und 24, 189 und 37); 16 Bots eine Minute: 986 Schüsse (722, 114, 104, 46), 162 Abschüsse (99, 37, 12, 14), Treffer im
+Mittel auf 7,7 m mit dem Streuer, 11,0 m mit dem Funkenwerfer, 17,5 m mit dem Präzisionsgewehr. Das Duell mit Mittel gab
+Bit für Bit die drei Prüfsummen der Bots vor Welle 3 (`da01e1d237fc685c`, `ce52ada4ae1dd72e`, `605c4d4034b70dc4`).
+**Die neue Prüfung „ein Bot allein kommt über Treppe oder Rampe auf jeden hohen Ort“ wurde gegen einen Bruch gestellt**
+(nicht eingecheckt): Ein Bot läuft geradeaus auf sein Ziel, statt den Weg entlang (`Nav::next` übergangen): 31
+Prüfungen der Gruppe `map` schlagen an; ein Bot allein kommt nicht auf die Plattform, auf den Steg nur mit einem Anstieg
+ohne Verbindung (er hing fest und sprang), auf Dachhäuser und Brücken der Gassen nicht oder springend; acht allein
+erreichen die Plattform nie und steigen 26-mal ohne Verbindung. Dazu „Mittel kämpft wie bisher“: Ein Seitenschritt, der
+um 1 % später wechselt (0,81 statt 0,8 s), ändert alle drei Prüfsummen des Duells. Beide Brüche sind wieder heraus.
+
 Ergebnisse nach G7e Teil 2 (auf Windows, Linux, macOS und in Node dieselben Zahlen): Klar: 1423 erste Vorhersagen
 verglichen, 0 verschieden, 0 Korrekturen. Typisch 10 s: 9 Korrekturen (13,5 je Minute und Client), größter Fehler 4 mm, alle
 geglättet, die gezeichnete Figur bewegte sich dabei um 0,0 m; danach wieder jede Vorhersage exakt. Verlassen: 21 ms. Mit
@@ -702,7 +946,7 @@ nicht mehr (90 ms, 81 cm). Eine Frage an den Nutzer (unten).
 ## Prüfsummen
 
 `game1 --sums` faltet: `map` (das Kollisionsnetz), `rays` (20 000 Strahlen), `move` (16 zufällige Figuren über 1200
-Ticks), `match` (16 Bots eine Minute: jeder Zustand jedes Ticks, wie er im Schnappschuss steht), `net` (eine Sitzung
+Ticks, die einander blockieren), `match` (16 Bots eine Minute: jeder Zustand jedes Ticks, wie er im Schnappschuss steht), `net` (eine Sitzung
 über die simulierte Leitung: 4 Bots auf dem Server, 3 Clients, einer über WebSocket, raues Wetter, dann klar; jede
 erste Vorhersage jedes Clients, jeder Zustand des Servers, die Zähler der Clients am Ende); alle fünf auf der Werft. Seit
 Welle 2a folgt für jede weitere Karte eine Zeile mit ihren `map` und `rays` (`game1 sums map 1 (Gassen): map=… rays=…`);
@@ -710,18 +954,45 @@ die fünf Schlüssel der ersten Zeile blieben.
 
 | Ziel | Build | map | rays | move | match | net |
 | --- | --- | --- | --- | --- | --- | --- |
-| Windows x86-64 (Ryzen 5 3600), Rust 1.100 | Entwicklung | `2eead625e3b8f4d5` | `8e9fd596fc6aed37` | `eb96b2bbd70b92ad` | `34196c76851c90fb` | `e643c6c3e4bdd389` |
+| Windows x86-64 (Ryzen 5 3600), Rust 1.100 | Entwicklung | `2eead625e3b8f4d5` | `8e9fd596fc6aed37` | `dda3bec67d2539ce` | `7e391d771ddd2eaf` | `00f4db8c6eb25df6` |
 | Linux x86-64 (glibc) in WSL Ubuntu 24.04 | Entwicklung | gleich | gleich | gleich | gleich | gleich |
-| macOS ARM64 (Mac mini M2) | | nicht gemessen | nicht gemessen | nicht gemessen | nicht gemessen | nicht gemessen |
+| macOS ARM64 (Mac mini M2), Rust 1.98.1 | Entwicklung (Welle 3 zusammengeführt, 2026-12-04; Welle 2 auch als Release) | gleich | gleich | gleich | gleich | gleich |
+| Linux x86-64 (glibc), Fedora 44, Pentium G4560T, Rust 1.98.1 | Release (`f062f200`: Welle 2, 2026-12-04) | gleich | gleich | gleich wie Welle 2, Welle 3 nicht gemessen | gleich wie Welle 2, Welle 3 nicht gemessen | gleich wie Welle 2, Welle 3 nicht gemessen |
 | WebAssembly in Node 22.17: einfach, SIMD, Threads (`tests/web.mjs`) | Entwicklung | gleich (alle drei) | gleich | gleich | gleich | gleich |
 
-| Karte | map | rays | Linux (WSL) | Node (drei Bündel) |
-| --- | --- | --- | --- | --- |
-| 1 Gassen | `6b51877ce2864666` | `e4c60f1bc88dde64` | gleich | gleich (alle drei) |
-| 2 Steinbruch | `3b4d2d091dd93b03` | `a9e860b28eeb356a` | gleich | gleich (alle drei) |
+| Karte | map | rays | Linux (WSL) | Node (drei Bündel) | macOS (M2), Fedora |
+| --- | --- | --- | --- | --- | --- |
+| 1 Gassen | `6b51877ce2864666` | `e4c60f1bc88dde64` | gleich | gleich (alle drei) | gleich |
+| 2 Steinbruch | `3b4d2d091dd93b03` | `a9e860b28eeb356a` | gleich | gleich (alle drei) | gleich |
 
-Die Summen der Partie: 1062 Schüsse, 834 Treffer, 171 Abschüsse; die Sitzung faltet 6927 Werte (seit G7e Teil 2 auch jedes
+Die Summen der Partie: 1004 Schüsse, 747 Treffer, 162 Abschüsse; die Sitzung faltet 6938 Werte (seit G7e Teil 2 auch jedes
 Ereignis, das ein Client bekam).
+
+**Welle 3 (2026-12-04) änderte drei Summen**, aus zwei Gründen: Die Figuren blockieren einander (`move`, `match`, `net`), und
+die Bots gehen Wege und haben eine Schwierigkeit (`match`, `net`). `map` und `rays` blieben (Karte und Strahlen kennen keine
+Figuren, Wegpunkte sind Marker und keine Teile), auch die Zeilen der Gassen und des Steinbruchs. Jede Ursache für sich ist
+auf ihrem eigenen Zweig gemessen; alle Werte gleich unter Windows, Linux (WSL) und in Node (drei Bündel):
+
+| Summe | vorher (Welle 2) | nur Blockieren | nur die Bots | jetzt (beides) |
+| --- | --- | --- | --- | --- |
+| `move` | `eb96b2bbd70b92ad` | `dda3bec67d2539ce` | `eb96b2bbd70b92ad` | `dda3bec67d2539ce` |
+| `match` | `34196c76851c90fb` | `cd462d0316e0d8c1` | `408c3c06524b1340` | `7e391d771ddd2eaf` |
+| `net` | `e643c6c3e4bdd389` | `2e9db83e87190775` | `e17356354c388262` | `00f4db8c6eb25df6` |
+
+- `move`: Die 16 zufälligen Figuren bewegen sich nach Id, jede unter den anderen (sie blockieren einander), und die zwei,
+  die mehr sind als Startplätze, beginnen daneben statt in einer anderen.
+- `match`: eine andere Partie. Die Bots blockieren einander, zwei der 16 beginnen neben einem besetzten Startplatz, und sie
+  gehen andere Wege (Ziele, kürzeste Wege, Halten hoher Orte, einem Gegner nach; der Werfer prüft auch vom Auge nach dem
+  Schritt); dazu in jedem Schnappschuss das 14. Feld der Entität des Raums (die Schwierigkeit). Schüsse, Treffer und
+  Abschüsse: Welle 2 1062 / 834 / 171, nur Blockieren 1014 / 808 / 170, nur die Bots 986 / 741 / 162, beides 1004 / 747 / 162.
+- `net`: dasselbe über die Leitung (4 Bots, 3 Clients): Server und Vorhersage blockieren, die Bots des Servers und die
+  Clients mit dem Verstand der Bots gehen ihre Wege, die Entität des Raums hat 14 Felder, Protokoll 5. Gefaltet: 6927,
+  6927, 6928 und 6938 Werte.
+
+Die Bots ohne das 14. Feld (die Entität des Raums mit ihren 13 Feldern von Welle 2) gaben `match` `56666dd5c38b3700` und
+`net` `8a504612e36bc834`, dieselbe Partie (986 / 741 / 162): Das 14. Feld ändert nur, was gefaltet wird. Den Kampf allein
+prüft das Duell der Gruppe `match` (oben; ohne Blockieren, wie die Bots vorher): Mit Mittel gibt es Bit für Bit die Summen
+vom Stand vor Welle 3.
 
 **Welle 2 (2026-12-03) änderte alle fünf Summen**: die neue Werft (Welle 2a) alle fünf, weil alle fünf auf ihr spielen;
 Teams und Runden (Welle 2b) dazu `match` und `net`:
@@ -758,14 +1029,16 @@ und in Node (drei Bündel).
 
 | Ziel | `--check` | Skripte |
 | --- | --- | --- |
-| Windows x86-64 | `check.uis` bestanden (56 142 von 56 142 mit Welle 2: drei Karten, die Gruppe `round`; die vier Waffen: 54 136; Teil 1: 20 240) | `check`, `loopback`, `rounds`, `settings`, `shot` bestanden; `game1-server --check` bestanden (sein Client wählt Team) |
-| Linux x86-64 (WSL) | `check.uis` bestanden (das Bild über llvmpipe) | `check`, `loopback`, `rounds`, `settings`, `shot` bestanden; der Server statisch ohne libc, `--check` bestanden |
-| macOS ARM64 (M2) | mit Welle 2 nicht gemessen (G7e Teil 2: 20 248 von 20 248) | nicht gemessen |
-| Node (drei Bündel) | `--test map,move,match,round,netsim,lagcomp`: 53 880 von 53 880 (alle drei, mit Welle 2; die vier Waffen: 52 541) | – |
+| Windows x86-64 | `check.uis` bestanden (57 645 von 57 645 mit Welle 3: die Gruppe `block`, die Wege, die Schwierigkeit; Welle 2: 56 142; die vier Waffen: 54 136; Teil 1: 20 240) | `check`, `loopback`, `rounds`, `settings`, `shot` bestanden, `start` seit Welle 3; `game1-server --check` bestanden (sein Client wählt Team und Schwer) |
+| Linux x86-64 (WSL) | `check.uis` bestanden (das Bild über llvmpipe) | `check`, `loopback`, `rounds`, `settings`, `shot` bestanden, `start` seit Welle 3; der Server statisch ohne libc, `--check` bestanden |
+| macOS ARM64 (M2) | `--test map,move,block,match,round,netsim,lagcomp`: 55 379 von 55 379 (Welle 3; G7e Teil 2: 20 248 von 20 248) | nicht gemessen |
+| Node (drei Bündel) | `--test map,move,block,match,round,netsim,lagcomp`: 55 379 von 55 379 (alle drei, mit Welle 3; Welle 2: 53 880; die vier Waffen: 52 541) | – |
 | Chrome 157, Firefox 153 (headless) | `tests/browser.mjs` mit Welle 2 nicht gemessen (G7e Teil 2: bestanden) | – |
 
 Ein echtes Fenster lief einmal (Windows, `gpu on` ohne Aktivierung, das Skript startet das Üben, geht, schießt,
-pausiert): die Ansicht über die Swapchain, 13 dargestellte Bilder zurückgelesen, keins anders als der Framebuffer.
+pausiert): die Ansicht über die Swapchain, 13 dargestellte Bilder zurückgelesen, keins anders als der Framebuffer. Seit
+Welle 3 liefen echte Fenster in ihrer eigenen Schleife unter Windows (gegen den Server), Linux (Iris Xe, HD 610) und macOS
+(M2) und in Chrome und Firefox ([Messwerte](#messwerte)).
 
 ## Messwerte
 
@@ -811,8 +1084,8 @@ Partie: weniger Abschüsse, also mehr Figuren, die sich bewegen, und mehr Wechse
 | Steinbruch | 2916 | 2328 | 0,76 ms | 1,03 ms |
 
 Jede bleibt unter 6000 gezeichneten Dreiecken (die Grenze für schwache GPUs wie HD 610 und UHD 615); Gassen kostet auf der
-RTX 2070 SUPER ein Drittel mehr GPU-Zeit als die Werft (mehr Wände im Bild). Auf der HD 610 und der UHD 615 ist nichts
-gemessen.
+RTX 2070 SUPER ein Drittel mehr GPU-Zeit als die Werft (mehr Wände im Bild). Die HD 610, die Iris Xe, die T500 und der M2
+stehen [unten](#auf-anderen-rechnern-welle-3); die UHD 615 ist nicht gemessen.
 **Teams und Runden** (2026-12-03, Gruppe `round`; die Bytes hängen nicht am Rechner): 16 Bots eine Minute, ein Schnappschuss alle 2
 Ticks, nur die Entitäten, gegen den vorigen; „vorher“ ist dieselbe Partie ohne die Entität des Raums und ohne das Team im
 Feld der Figur, also das, was die Schnappschüsse vor den Runden trugen:
@@ -828,7 +1101,119 @@ Eine Sitzung mit 12 Bots und 4 Clients (typisches Wetter, sie schießen, 10 s): 
 und 816 (Team), im Mittel 207 und 217. Die Entität des Raums kostet im vollen Stand 16 Bytes und danach fast
 nichts; das Team im Feld der Figur kostet nur im vollen Stand (es ändert sich nicht).
 
-Die Messungen auf der Iris Xe, der HD 610 und dem Mac kommen mit Teil 2.
+### Auf anderen Rechnern (Welle 3)
+
+2026-12-04, **Release-Builds** auf jedem Rechner selbst gebaut, Code von `f062f200` (das Spiel und alles Gezeichnete);
+`game1 --bench` und `--bench-maps` offscreen in 1920 × 1080, die Szene von oben (16 Figuren, Schüsse, acht Geschosse,
+Explosionen). Die Teile der GPU-Zeit, die zwei Fälle „Schatten niedrig, 75 %“ / „Schatten aus, 75 %“ und `--bench-maps`
+mit „Schatten niedrig, 75 %“ kamen mit `d96e3a10` dazu, das nur die Messung erweitert (die Zahlen davor und danach
+gleich). Jede Zelle ist die Spanne über die Läufe (HD 610: sechs, Iris Xe: drei, T500: zwei, M2: fünf); „GPU“ ist p50 der
+Zeitstempel der Szene (ohne den Durchgang, der ein kleineres Bild streckt), „Bild“ p50 eines Bildes für sich (CPU und GPU
+nacheinander, gewartet). Die Geräte meldeten alle Stufe **Voll**, „Schatten automatisch“ ist dort also „hoch“ (4 × 2048).
+
+| | Intel HD 610 | Intel Iris Xe | NVIDIA T500 | Apple M2 |
+| --- | --- | --- | --- | --- |
+| Rechner | Fedora 44 KDE, Pentium G4560T, Mesa (Vulkan 1.4.354) | ThinkPad P14s, Kubuntu 26.04, i7-1165G7, Mesa 26.0.8 | derselbe ThinkPad (`jfgui_GPU_ADAPTER=NVIDIA`) | Mac mini, macOS 27.2, Metal |
+| Bild, 16 Figuren: GPU / Bild | 18,54–18,62 / 20,38–20,62 ms | 6,76–6,84 / 8,00–8,09 ms | 2,18 / 2,94–2,98 ms | – (Metal ohne Zeitstempel) / 2,82–2,90 ms |
+| zwei Bilder in Arbeit | 53–54 Bilder/s | 142–144 | 429–432 | 501–520 |
+| GPU: Schatten (Tiefe) · Hauptdurchgang · danach (FXAA, Partikel) | 3,3 · 10,7 · 4,5 ms | 3,9–4,0 · 2,2 · 0,6 | 1,1 · 0,5 · 0,5 | – |
+| Schatten niedrig / aus | 14,6 / 10,8–10,9 ms | 4,0 / 3,8–4,0 | 1,2 / 0,9 | |
+| ohne FXAA | 15,8 ms | 6,5 | 1,9 | |
+| Auflösung 75 / 67 / 50 % | 12,8 / 11,2–11,3 / 8,4 ms | 5,8 / 5,5 / 5,0 | 1,8 / 1,8 / 1,6 | |
+| Schatten niedrig, 75 % (Bild) | 9,2 (11,7–11,9) ms | 3,9–4,0 (5,3–5,4) | 0,8 (1,6) | (2,2–5,0) |
+| Schatten aus, 75 % (Bild) | 6,7 (9,1–9,2) ms | 3,5 (4,9–5,0) | 0,6 (1,3) | (2,0–4,1) |
+| Werft · Gassen · Steinbruch, GPU | 18,5–18,7 · 27,8–27,9 · 22,5–22,6 ms | 6,8–6,9 · 9,9 · 8,3 | 2,2 · 3,1 · 2,8 | Bild 2,9 · 3,0–3,1 · 3,2–3,3 |
+| dasselbe mit Schatten niedrig, 75 % | 9,1 · 13,5–13,6 · 10,6 ms | 3,8–3,9 · 4,0 · 3,9 | 0,8 · 1,1–1,2 · 1,0 | Bild 2,2 · 2,3–2,4 · 2,3–2,4 |
+| Gassen: Schatten · Hauptdurchgang | 4,5 · 19,0 ms | 5,4 · 3,8 | 1,6 · 0,9 | – |
+| ein Raum mit 16 Bots, ein Tick p50 (Mittel) | 127–129 µs (132–134) | 64 (66) | 64 (66) | 62–65 (64–70) |
+| 16 Clients, `NetServer::step` p50 | 168–171 µs | 80–81 | 81–82 | 80–82 |
+
+Auf dem M2 gibt es keine Zeitstempel der GPU (0 je Bild), nur gewartete Bilder; die Fälle der Seite „Grafik“ lagen dort je
+Lauf entweder bei 2,1–2,9 ms oder bei 4,3–6,0 ms (der Takt der GPU, wenn auf jedes Bild gewartet wird), sie taugen nicht zum
+Vergleich. Die Bytes sind auf jedem Rechner dieselben (eine Simulation): je Client hinauf 3,63 KB/s (5,31 mit IPv4 und UDP),
+herunter 6,04 KB/s (6,88), Schnappschüsse bis 750 Bytes (mit den Karten und Runden von Welle 2; vorher 733).
+
+**In einem echten Fenster** (`game1 --agent --stats --mute`, das Üben auf der Werft mit sieben Bots, niemand spielt: ohne
+den Lock steht das Pausenmenü über dem laufenden Spiel; das Fenster in seiner eigenen Schleife, gefahren über seinen
+Agenten-Zugang; je 30–45 s, die Zeilen von `--stats` alle 10 s; Code von `6f2e239b`, auf dem M2 von `d96e3a10`):
+
+| Rechner, Fenster | Bilder/s | Abstand p50 / p99 / größter |
+| --- | ---: | --- |
+| Iris Xe, 1920 × 1080, Wayland eines unsichtbaren `mutter --headless` (virtueller Monitor 60 Hz) | 60,0 | 16,7 / 18,1–19,9 / 20,5–26,7 ms |
+| HD 610, 1920 × 1080, unsichtbares `kwin_wayland --virtual` (60 Hz), Werft, Vorgaben | 47,7–50,0 | 19,0–20,5 / 29,4–31,5 / 37–44 ms |
+| HD 610, dasselbe mit Schatten niedrig, 75 % | 59,8–60,1 | 16,6–16,7 / 22,1–26,3 / 33–43 ms |
+| HD 610, Gassen, Vorgaben | 36,2–43,7 | 22,5–26,1 / 30,8–40,1 / 39–51 ms |
+| HD 610, Gassen, Schatten niedrig, 75 % | 58,1–59,4 | 16,7–16,9 / 24,6–28,8 / 33–38 ms |
+| M2, 1280 × 720 (macOS, über `tools/apple.py gui`; die GPU-Ausgabe der UI ist dort aus, die Ansicht wird zurückgelesen) | 183,9–185,7 | 5,4 / 5,8–6,7 / 6,0–13,4 ms |
+
+Mit `jfgui_GPU_PRESENT=mailbox` blieb die Iris Xe bei 60 (die UI zeichnet nach dem Rückruf des Compositors). Was nicht
+taugt: über X11 (Xwayland) im selben `mutter --headless` kamen 10 Bilder/s, ein Fenster eines Skripts (`gpu on fast`, KDE
+unter Fedora) 3–4: Beides sagt etwas über den Weg, nicht über das Spiel. Ein Fenster auf dem eigenen Bildschirm des
+ThinkPads lief nicht (dort arbeitet der Nutzer).
+
+**Gegen die Ziele.** „Mindestens 60 Bilder/s in 1080p auf der Iris Xe“ (GAME.md) **hält**: offscreen 142–144 Bilder/s auf
+der Werft, auf Gassen (der teuersten Karte) ein Bild in 11,1 ms; im Fenster 1080p durchgehend 60. Die Grenze von 6000
+gezeichneten Dreiecken für HD 610 und UHD 615 hält jede Karte (2288, 4306, 2916). Für die HD 610 nennt GAME.md keine
+Bildrate; mit den Vorgaben schafft sie in 1080p 47–50 Bilder/s auf der Werft und 36–44 auf Gassen, mit „Schatten
+niedrig“ und 75 % auf allen drei Karten rund 60. Der M2 und die T500 liegen weit darüber.
+
+**Wohin die Zeit geht** (HD 610, Werft, 1080p, 18,6 ms GPU und rund 2 ms CPU und Warten): der Hauptdurchgang 10,7 ms, die
+Tiefendurchgänge der vier Kaskaden 3,3 ms, danach FXAA und Partikel 4,5 ms (FXAA allein 2,9). „Schatten aus“ spart 7,8 ms,
+mehr als die Tiefendurchgänge: der Rest ist das Lesen der Schattenkarten im Hauptdurchgang. 75 % sparen 5,9 ms GPU, das
+Strecken kostet rund 0,8 ms (der Abstand von Bild zu GPU wächst von 1,9 auf 2,7 ms). Auf Gassen ist der Hauptdurchgang
+19,0 ms: viele Wände und Fassaden (Füllrate). Auf der Iris Xe sind die Schatten mehr als die Hälfte (3,9 von 6,8 ms, auf
+Gassen 5,4 von 9,9), FXAA nur 0,3 ms. Die CPU ist nirgends der Engpass (ein Bild ohne GPU-Zeit 1–2 ms, der Server unter
+1 % eines Kerns, auch auf dem Pentium).
+
+**Vorschläge** (nicht gebaut, keine Änderung am Bild in dieser Welle):
+
+- **„Schatten automatisch“ nach der Art der GPU, nicht nur nach der Stufe des Geräts**: Die HD 610 und die Iris Xe melden
+  Stufe Voll und bekommen damit 4 × 2048, das Teuerste. Auf integrierten GPUs „niedrig“ (2 × 1024) spart auf der Iris Xe
+  2,8 ms (40 %), auf der HD 610 4,1 ms. Das ginge in Spiel 1 (`ShadowMode::Auto` wählt heute `Shadows::for_level`) oder in
+  `render3d` für alle (`for_level` mit der Art des Adapters); das Zweite ist eine Änderung in `lib/`.
+- **Auflösung 75 % als Vorgabe auf schwachen GPUs** (oder eine, die sich nach der gemessenen Bildzeit richtet): Auf der HD
+  610 macht erst „Schatten niedrig, 75 %“ jede Karte in 1080p flüssig.
+- **Gassen** ist auf der HD 610 die teuerste Karte (Hauptdurchgang 19 ms gegen 10,7 auf der Werft); soll sie dort mit den
+  Vorgaben 60 erreichen, lohnt ein Blick auf die nur gezeichneten Teile (Fensterkästen, dunkle Innenflächen) und die
+  Überdeckung, gemessen mit `--bench-maps`.
+- **FXAA** kostet auf der HD 610 in 1080p 2,9 ms, auf der Iris Xe und der T500 0,3: auf der schwächsten Stufe aus.
+
+### Der Browser im echten Fenster gegen den Server (Welle 3)
+
+2026-12-04 auf dem Windows-Rechner (Ryzen 5 3600, RTX 2070 SUPER, Bildschirme mit 165 Hz), Release-Builds von `6f2e239b`:
+`game1-server --web --bots 16 --log` auf 127.0.0.1 (volle Räume: ein Spieler nimmt den Platz eines Bots), dazu als Clients
+das installierte **Chrome 158** und das installierte **Firefox 161** (über WebDriver BiDi) in echten Fenstern von 960 × 1000
+und **`game1` für Windows** in seiner eigenen Schleife in einem Fenster von 960 × 540, alle mit `--stats`, ohne Ton
+([`tests/browser_window.mjs`](../apps/game1/tests/browser_window.mjs), von Hand, nicht in der Suite). Chrome erstellt den Raum
+mit Karte und Spielart über das Startmenü, Firefox und der Desktop treten mit dem Code bei. Beide Browser zeichnen über
+WebGPU (Stufe Basis, die Seite mit `?agent=1&gpu=1`; das Bild im Fenster zeigt Karte, Figuren, HUD und Pausenmenü), keiner
+ist über `crossOriginIsolated` (der Server schickt die Köpfe dafür nicht, also das Bündel ohne Threads). Der Rechner war
+dabei zu 100 % ausgelastet (andere Sitzungen bauten und testeten).
+
+Runde 1, **Team auf Gassen** (16 Figuren, 2,5 min, eine Runde bis 40 Abschüsse und der Beginn der nächsten bei allen drei):
+
+| Client | Bilder/s (Seite: rAF) | Bilder/s der Ansicht, Abstand p50 / p99 | Umlauf | Schnappschüsse | verglichen, Korrekturen |
+| --- | --- | --- | --- | --- | --- |
+| Chrome 158, WebSocket | 162–165 (rAF p99 6,3–6,4 ms) | 101–155, 6,1–6,5 / 15–43 ms (ein Bild aufzeichnen 0,8 ms CPU) | 9–21 ms | 30/s, im Mittel 117–133 Bytes | 4571, 6 (4 über 1 m: Tod, Beginn der Runde) |
+| Firefox 161, WebSocket | 154–163 (rAF p99 12–24 ms) | 54–140, 6,0–8,0 / 23–161 ms (1,3–1,8 ms CPU) | 14–24 ms (einmal 80) | 30/s, 115–126 Bytes | 4225, 3 (2 über 1 m) |
+| `game1` Windows, UDP | – | 93–193, 5,1–5,9 / 6,8–51 ms | 3–13 ms | 30/s, 113–120 Bytes | 3600, 6 (3 über 1 m) |
+
+Keiner bekam einen kaputten oder einen Schnappschuss ohne Basis; der größte Schnappschuss des Servers hatte 949 Bytes (Grenze
+1200). Runde 2, **jeder gegen jeden auf der Werft** (ein neuer Raum), fiel in eine Zeit, in der der Rechner überlastet war:
+Die Schleife des Servers stand bis 1,4 s, der Umlauf lag bei 0,2–4 s, Firefox zeichnete minutenlang unter 1 Bild/s; diese
+Zahlen sagen nichts über das Spiel. Die Runde endete (20 Abschüsse) und die nächste begann auch dort bei allen.
+
+**Pointer-Lock und Schießen**: Der Lock eines echten Fensters gehört dem System und kommt nur mit dem Fokus; das Skript nimmt
+keinem Fenster den Fokus (und hält in den Seiten den Lock zurück: ohne `--lock=idle` immer, denn in den zwei Vorläufen
+unten hielt der Lock die Maus des Nutzers 22 und 34 s fest), die Browser standen
+darum im Pausenmenü, während die Runde um sie lief. Gesehen wurde der Lock trotzdem: Das Fenster des Desktop-Clients bekam
+mitten in Runde 1 den Fokus (mit Eingaben dazu: von Hand), sein Lock griff sofort, und er spielte – 57 Schüsse, 11 Treffer,
+2 Abschüsse, die Bilder dabei gleichmäßiger (Abstand p99 7 ms). In zwei kurzen Vorläufen griff der Lock auch in beiden
+Browsern, sobald ihr Fenster den Fokus hatte: Chrome nach einem Klick in die Ansicht (danach 78 Schüsse über Playwrights
+Maus, gezählt vom Client), Firefox schon beim Beitreten ohne Klick (sein Fenster hatte den Fokus vom Start). Dabei warf
+Chrome bei jedem Druck in die Ansicht, solange der Lock angefragt, aber nicht gewährt war, aus `web/loader.js`
+„Failed to execute 'setPointerCapture' on 'Element': InvalidStateError“ (elf Mal in sechs Sekunden): Der Druck geht dann nicht
+ans Programm (siehe [Was nicht getestet ist](#was-nicht-getestet-ist)).
 
 ## Entscheidungen
 
@@ -866,6 +1251,22 @@ Die Messungen auf der Iris Xe, der HD 610 und dem Mac kommen mit Teil 2.
   sie, die eigene trifft halb ([oben](#spielarten-und-runden)).
 - **Die Wahl als Ereignis des Clients** (Welle 2b): `lib/game` gibt der `RoomFactory` nur den Code; der Raum wartet darum
   kurz in der Phase „Einrichten“. Ohne Änderung in `lib/`.
+- **Figuren als Kapseln in der Welt des Controllers** (Welle 3): Anhalten, Gleiten, Ecken aus Wand und Figur, Stufen und
+  Aufstehen macht der Controller, wie er es an der Karte macht; Spiel 1 gibt ihm eine Welt mit den anderen
+  ([oben](#figuren-blockieren-einander)). Gegenweg: ein eigener Schritt danach, der Figuren in der Ebene auseinanderschiebt;
+  der müsste jede Verschiebung noch einmal gegen die Karte prüfen und kennt keine Ecken.
+- **Nach Id gegen die anderen, wo sie gerade sind** (Welle 3), statt alle gegen den Anfang des Ticks: kein Tick endet mit
+  zweien ineinander (gegen den Anfang des Ticks gemessen: bis 8 cm bei zweien, bis 12 cm unter 16 Bots).
+- **Kein Stehen auf Köpfen** (Welle 3): Man rutscht herunter und kann nicht von einem Kopf springen; Stapeln reichte über
+  die Mauern der Karten.
+- **Die Wege gebacken und mit der Bewegung geprüft** (Welle 3): Art und Richtung jeder Verbindung stehen in der `.g1m`
+  (Version 2), Client und Server rechnen nur noch kürzeste Wege. Gegenweg: Verbindungen beim Laden rechnen (jeder Start
+  kostete Strahlen und Läufe der Bewegung) oder die Wege aus dem Dreiecksnetz (ein Navigationsnetz: viel mehr Code als die
+  Marker der Karten, die es schon gab).
+- **Mittel ist die Schwierigkeit von heute** (Welle 3): Wer nichts wählt, spielt gegen die Bots, die der Nutzer angespielt
+  hat, nur mit Wegen; nachgewiesen Bit für Bit am Duell. Leicht und Schwer sind Startwerte.
+- **Die Schwierigkeit im Raum** (Welle 3): ein Byte der Wahl und ein Feld der Entität des Raums statt eines Ereignisses;
+  ein Nachzügler kennt sie sofort. Die Clients brauchen sie nur für die Anzeige.
 - **Keine Änderung in `lib/`**: Alles, was Spiel 1 brauchte, gaben `lib/game` (Netcode, Eingabe, Kameras),
   `lib/physics` (Controller), `render3d` (Look, Waffe, Partikel) und `lib/game_render3d` (Kamera, Transformation) schon
   her.
@@ -881,8 +1282,12 @@ Die Messungen auf der Iris Xe, der HD 610 und dem Mac kommen mit Teil 2.
 - **Teams auf den Karten**: Auf jeder Karte spielen in der Gruppe `map` acht Bots eine halbe Minute im Team (jede Rückkehr
   auf einem Platz des eigenen Teams, kein Abschuss eines Teamkameraden); von Hand gespielt hat Teams niemand, fair ist nur
   die Geometrie (gespiegelt oder gedreht), nicht das Spiel.
-- **Die Bots auf den neuen Karten** folgen den Wegpunkten wie bisher, auch über Treppen, Brücken und Dächer der Gassen;
-  wer festhängt, springt. Sie nehmen keine Deckung und gehen nicht gezielt auf die Terrassen; das ist Welle 3.
+- **Die Bots von Hand** (Welle 3): Niemand hat gegen die drei Schwierigkeiten gespielt; geprüft sind die Wege und die
+  Stufen nur in der Simulation (Gruppen `map`, `match`, die Bilder `wege`, `spuren_*`). Ob Leicht leicht genug, Schwer zu
+  schwer, das Halten hoher Orte zu lang ist und ob die Bots zu oft von Kanten springen, sagt das Spielen. Kein Bot duckt
+  sich, Deckung sucht nur Schwer (verwundet oder zum Nachladen), keiner springt gezielt (es gibt keine Sprünge als
+  Verbindung); im Team spielt jeder Bot für sich (keine gemeinsamen Ziele). Ob ein Bot in Deckung wirklich nicht zu sehen
+  ist, prüft nur seine Wahl des Punkts (ein Strahl vom Auge über dem Wegpunkt), nicht der Kampf danach.
 - **Teams und Runden von Hand** (Welle 2b): Niemand hat sie gespielt. Grenzen, Zeiten, Farben und die Namen über den
   Figuren sind Startwerte; geprüft ist alles nur ohne Fenster (Gruppe `round`, `rounds.uis`, die Bilder für den Nutzer).
 - **Die Wahl über ein echtes Netz**: nur über 127.0.0.1 (`game1-server --check`) und die simulierte Leitung. Über rund 400 ms
@@ -891,8 +1296,16 @@ Die Messungen auf der Iris Xe, der HD 610 und dem Mac kommen mit Teil 2.
   `round`); zum Steinbruch und zwischen Gassen und Steinbruch nicht eigens.
 - **Ein Nachzügler in einen Raum auf einer anderen Karte als der ersten**: Er rechnet bis zu seinem ersten Schnappschuss auf
   der ersten; die mögliche Korrektur beim Beitritt ist nicht gemessen.
-- **Teams im Browser** nicht gespielt (gebaut); macOS mit Teams nicht gemessen.
+- **Teams im Browser** liefen in Welle 3 eine Runde mit (Rot und Blau, Namen über den Figuren, der Sieger); von Hand gespielt
+  nicht. macOS mit Teams nicht gemessen.
+- **Die Bildrate in einem echten Fenster auf dem eigenen Bildschirm** der Iris Xe und der HD 610: gemessen ist sie in
+  unsichtbaren Compositors auf derselben GPU (`mutter --headless`, `kwin_wayland --virtual`, 60 Hz); auf dem Bildschirm des
+  ThinkPads arbeitet der Nutzer, auf dem von Fedora lief kein Fenster in eigener Schleife. Die UHD 615 (Surface Go 3) nicht.
 
+- **Das Blockieren von Hand** (Welle 3): Niemand hat es gespielt. Wie sich das Anhalten an einer Figur, das Rutschen von
+  einem Kopf, ein Teamkamerad in einer Tür und die Korrekturen an einer laufenden Figur anfühlen (im Mittel 6 bis 7 cm,
+  bis 30 cm, geglättet), sagt das Spielen. Geprüft sind ein Testfeld, die drei Karten mit Bots und die simulierte
+  Leitung; ein echtes Netz, macOS und der Browser selbst (nur die Prüfsummen und die Gruppen in Node) nicht.
 - **Die vier Waffen von Hand**: Niemand hat sie gespielt. Alle Werte sind Startwerte; ob der Streuer nah genug ist, der
   Werfer zu langsam, der Zoom zu stark, das Zehntel zu wenig, sagt das Spielen. Das eigene Geschoss, der Wechsel und der Zoom
   liefen nur ohne Fenster (Skript, Bilder, Gruppe `netsim`), der Browser nur in Node.
@@ -909,10 +1322,20 @@ Die Messungen auf der Iris Xe, der HD 610 und dem Mac kommen mit Teil 2.
   0,6 s gehaltener Taste standen weiter 20 / 20 Patronen da. Behoben: Die Seite fängt den Zeiger nur, wenn er nicht schon
   gefangen ist. Geprüft mit Playwrights eigener Maus ohne Fenster (`tests/sound_web.mjs`, `tools/tests/web_input.mjs`),
   nicht mit einer echten.
-- **Der Browser als Client gegen den Server** (G7e Teil 2): Chrome und Firefox headless spielten ohne Fenster gegen
-  `game1-server --web` (`tests/browser.mjs`, oben); das Fenster mit dem Bild im Browser gegen den Server noch nicht. Bis
-  dahin: gebaut, die Prüfsummen in Node; im Browser selbst gespielt hat ihn
-  niemand.
+- **Der Browser als Client gegen den Server**: seit Welle 3 im echten Fenster, Chrome 158 und Firefox 161 neben `game1` für
+  Windows im selben Raum, mit dem Bild über WebGPU, Runden in beiden Spielarten ([Messwerte](#der-browser-im-echten-fenster-gegen-den-server-welle-3)).
+  Offen: **Pointer-Lock und Schießen im Browserfenster über eine ganze Runde** (gesehen nur in zwei kurzen Vorläufen, sobald
+  das Fenster den Fokus hatte; ein Test, der dafür den Fokus nimmt, nimmt dem Nutzer die Maus: das ist das Spielen von Hand);
+  eine Runde, während der Rechner nicht von anderen Sitzungen ausgelastet ist (die zweite Hälfte des Laufs war überlastet);
+  ein Browser auf einem anderen Rechner als der Server; Safari.
+- **Chrome und `setPointerCapture`** (gesehen in einem Vorlauf, nicht behoben: `web/loader.js` ist die gemeinsame Seite):
+  Fragt das Spiel den Lock an und gewährt ihn der Browser nicht sofort (das Fenster ohne Fokus, oder der Lock noch
+  unterwegs), wirft `canvas.onpointerdown` bei jedem Druck in die Ansicht „InvalidStateError“ aus `setPointerCapture`, bevor
+  der Druck ans Programm geht: Die Prüfung `!document.pointerLockElement` sieht einen angefragten Lock nicht. Mit dem Fokus
+  griff der Lock gleich und es kam nicht vor.
+- **Text im Startmenü** ging bis Welle 3 gar nicht (die drei Kästen hatten keinen Platz für ein Zeichen, `6f2e239b`): Einem
+  Raum per Code beitreten oder einen anderen Server nennen konnte man vorher weder im Fenster noch im Browser. Geprüft ist es
+  jetzt in `tests/start.uis` und durch die Clients der Messung, die so beitraten; von Hand nicht.
 - **Ein echtes Netz zwischen Rechnern** (G7e Teil 2): der Server auf dem Mac mini (WLAN), Clients auf dem Windows-Rechner,
   UDP und WebSocket, mit und ohne Bots: über UDP keine Korrektur ohne Schießen, jede Vorhersage exakt (NETCODE.md, „Echtes
   Netz“). Fedora als Server war nicht erreichbar.
@@ -924,12 +1347,17 @@ Die Messungen auf der Iris Xe, der HD 610 und dem Mac kommen mit Teil 2.
 Aus GAME.md (G7h): zwei weitere Karten, Teams und Runden (die Waffen, der Klang und die Menüs für Tasten, Grafik und
 Lautstärke sind da: Welle 1); dazu aus Teil 1:
 
-- die Messungen auf der Iris Xe, der HD 610 und dem Mac;
-- Figuren, die einander blockieren (heute laufen sie durcheinander); das Glätten der Korrekturen kam mit G7e Teil 2;
-- Bots, die Rampen und Treppen gezielt nehmen (heute folgen sie den Wegpunkten, wer festhängt, springt), und eine
-  Schwierigkeit;
+- die Messungen auf der Iris Xe, der HD 610 und dem Mac: **gemessen in Welle 3** (2026-12-04, [Messwerte](#auf-anderen-rechnern-welle-3)):
+  die Iris Xe hält 60 Bilder/s in 1080p (offscreen 142–144, im Fenster 60), die HD 610 schafft mit den Vorgaben 36–50, mit
+  „Schatten niedrig“ und 75 % rund 60; offen sind die Vorschläge dort (Schatten nach der Art der GPU, 75 % auf schwachen GPUs)
+  und die UHD 615;
+- Figuren, die einander blockieren: **gebaut** (Welle 3, 2026-12-04, [Bewegung](#figuren-blockieren-einander)); das
+  Glätten der Korrekturen kam mit G7e Teil 2;
+- Bots, die Rampen und Treppen gezielt nehmen, und eine Schwierigkeit: **gebaut** (Welle 3, 2026-12-04, [Bots](#bots));
 - der Browser im echten Fenster gegen `game1-server --web`, gemischt mit Desktop-Spielern (Bedingung für „fertig“; ohne
-  Fenster lief er mit G7e Teil 2);
+  Fenster lief er mit G7e Teil 2): **gelaufen in Welle 3** (Chrome, Firefox und `game1` für Windows in einem Raum, Runden in
+  beiden Spielarten, [Messwerte](#der-browser-im-echten-fenster-gegen-den-server-welle-3)); offen sind Lock und Schießen im
+  Browserfenster über eine Runde (das Spielen von Hand, Welle „Ende“) und der Fund in `web/loader.js` (`setPointerCapture`);
 - der Server auf einem eigenen Rechner (nur mit einem Ja des Nutzers).
 
 **Entschieden am 2026-12-03 (der Nutzer):**
@@ -951,7 +1379,8 @@ den ganzen Schaden, wie vorgeschlagen; offen ist nur das Ja des Nutzers dazu):
 - **Gegner machen nur ein Zehntel des Schadens**: Gegen die Bots war man in Teil 1 nach 1 bis 10 Sekunden raus. Ein Treffer eines
   Bots zählt also 1,8 statt 18 am Körper und 3,6 statt 36 am Kopf; das Leben zählt dafür in Zehnteln
   ([oben](#waffen-und-raum)). Der Faktor ist die eine Zahl in `rules.rs`, damit er sich leicht ändern lässt,
-  und wird später ein Teil der Schwierigkeit der Bots. Für Bots untereinander gilt er nicht, sonst
+  und ist seit Welle 3 ein Teil der [Schwierigkeit](#schwierigkeit) der Bots (Mittel und Leicht ein Zehntel, Schwer zwei).
+  Für Bots untereinander gilt er nicht, sonst
   beendeten sie einander kaum noch. Treffer von Spielern bleiben, wie sie sind.
 
 **Aufteilung** (Vorschlag, jede Welle beginnt mit einem Ja des Nutzers; Opus 5.5 auf xhigh, höchstens drei auf einmal):
@@ -960,7 +1389,7 @@ den ganzen Schaden, wie vorgeschlagen; offen ist nur das Ja des Nutzers dazu):
 | --- | --- | --- |
 | 1 | **gebaut** (2026-12-03). a) Waffen: die drei neuen, Geschosse als dritte Art von Entität, Wechsel im vorhergesagten Zustand (Patronen je Waffe in einem Feld mehr, 15 der 16 Felder einer Figur), Bots, die sie benutzen; ein Zehntel Schaden von Bots (oben). b) Klang aus `lib/game`s Raumklang, Menüs für Tasten, Grafik und Lautstärke, die drei kleinen Funde aus [ROADMAP.md](ROADMAP.md) | das Ja |
 | 2 | **gebaut** (2026-12-03). a) Karten: die Werft mit Booleschen Schnitten neu, zwei weitere, je mit Bildern zur Wahl vor dem Backen ([Karte](#karte)). b) Teams und Runden, die Wahl von Karte und Spielart beim Erstellen eines Raums ([Spielarten und Runden](#spielarten-und-runden)) | Welle 1 und das Anspielen |
-| 3 | Figuren, die einander blockieren; Bots mit Schwierigkeit, die Rampen und Treppen nehmen; Messungen auf Iris Xe, HD 610 und dem Mac; der Browser im echten Fenster gegen den Server | Welle 2 |
+| 3 | **gebaut** (2026-12-04). a) Figuren, die einander blockieren ([Bewegung](#figuren-blockieren-einander)). b) Bots mit Wegen über Treppen und Rampen zu den hohen Orten und drei Schwierigkeiten ([Bots](#bots), [Schwierigkeit](#schwierigkeit)). c) Messungen auf Iris Xe, HD 610, T500 und dem M2, der Browser im echten Fenster gegen den Server ([Messwerte](#auf-anderen-rechnern-welle-3)); Lock und Schießen im Browserfenster bleiben ein Test von Hand | Welle 2 |
 | Ende | die Runde des Nutzers mit Mitspielern, Browser und Desktop gemischt | Welle 3 |
 
 `lib/` soll dabei unverändert bleiben: Die Karte geht bei jedem Aufruf an `NetClient`, also kann ein Raum sie wechseln;
@@ -994,6 +1423,32 @@ die Wahl der Karte und der Spielart kann als zuverlässiges Ereignis des Clients
 - **Ausgleich**: Ein Bot wechselt das Team, wenn eines zwei Figuren vorn liegt; Spieler wechseln nie. Ein Spieler kommt ins
   Team mit weniger Figuren (Bots mitgezählt), bei Gleichstand ins Team mit weniger Spielern. So lassen?
 - **Ein Klang zum Ende einer Runde** (heute keiner; die Klänge sind am Ohr des Nutzers noch offen).
+- **Blockieren** (Welle 3): Teamkameraden blockieren einander wie Gegner. Oder sollen sie durcheinander gehen (wie in Team
+  Fortress 2), damit keiner eine Tür versperrt? Von einem Kopf rutscht man herunter; oder soll man darauf stehen dürfen
+  (Räuberleiter wie in Counter-Strike; dann brauchen die Karten höhere Sperren)? Startwerte: der Abstand neben einem
+  besetzten Startplatz (Ringe von 1, 2, 3 m, 0,1 m Lücke) und das Abrutschen mit voller Laufgeschwindigkeit.
+- **Korrekturen an laufenden Figuren**: Wer eine laufende Figur berührt, wird korrigiert (im Mittel 6 bis 7 cm, bis 30 cm,
+  in 60 ms geglättet). Die Vorhersage könnte die anderen um ihre Geschwindigkeit bis zum vorhergesagten Tick weiterrechnen:
+  der Fehler würde kleiner, die Zahl der Korrekturen nicht (jede Abweichung im Bit ist eine). Erst nach dem Spielen von
+  Hand entscheiden?
+- **Schwache GPUs** (Welle 3, [Vorschläge](#auf-anderen-rechnern-welle-3)): „Schatten automatisch“ auf integrierten GPUs
+  „niedrig“ statt „hoch“, und 75 % als Vorgabe auf den schwächsten? In Spiel 1 oder in `render3d` (`Shadows::for_level`,
+  eine Änderung in `lib/`)?
+- **`setPointerCapture` in `web/loader.js`** (Welle 3, [Was nicht getestet ist](#was-nicht-getestet-ist)): die Seite so ändern,
+  dass ein angefragter, noch nicht gewährter Lock den Druck nicht verschluckt (eine Änderung in `web/`)?
+- **Die Schwierigkeit** (Welle 3): Leicht und Schwer sind Startwerte ([Tabelle](#schwierigkeit)). Passen sie nach dem
+  Spielen? Soll Schwer zwei Zehntel machen (doppelt so viel wie heute) oder eines wie Mittel und nur besser treffen?
+- **Leicht schwächer als ein Zehntel**: Das ginge nur mit Leben in Hundertsteln (eine Änderung an Leben, Schaden und HUD);
+  heute trifft Leicht nur seltener. Gewünscht?
+- **Mittel geht jetzt anders**: Reaktion, Zielen, Waffen und Schaden sind die von heute, aber ein Bot auf Mittel geht in 35
+  von 100 Zielen auf einen hohen Ort, hält ihn 2 bis 4 s und geht einem Gegner nach, den er aus den Augen verlor. Bleibt
+  das für die Vorgabe, oder soll Mittel seltener hinauf und nicht nachgehen?
+- **Herunterspringen**: Bots nehmen Verbindungen „hinunter“ (von der Plattform, von Kanten der Terrassen, vom Felsrücken,
+  vom Absatz der Treppe am Dachhaus). Ist das gewollt, oder sollen sie nur Treppen und Rampen gehen?
+- **Die Namen der hohen Orte** (Plattform, Steg, Dachhaus, Brücke, Platzhaus, Felsrücken, Terrasse mit West, Ost, Nord und
+  Süd): nur für Tests und Bilder; sollen sie auch im Spiel stehen (etwa in der Abschussliste)?
+- **Deckung auch für Mittel?** Heute geht nur Schwer in Deckung (unter 40 Punkten einmal je Leben, und zum Nachladen);
+  Mittel tut es nicht, damit es kämpft wie bisher.
 
 ## Name
 

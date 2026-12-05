@@ -12,6 +12,7 @@
 //   leave(k)            client k leaves: LEAVE, then the end of its link
 //   tick_log            when set, the server's movement state of every figure per tick (the tests' reference)
 //   at_correction       how far a client's drawn figure moved at each correction it smoothed (the tests' check)
+//   corrected_at        every correction of a client: which, and the tick of the snapshot it came with
 //
 // The clients' events (the kill feed, the hit marker) stay in their NetClients for take_event (Play), unless `got` is
 // set: then every millisecond takes them into it (the tests).
@@ -70,8 +71,12 @@ pub struct Local {
     /// how far a client's drawn figure moved at each correction it smoothed (m), and the corrections it snapped
     pub at_correction: Vec<f64>,
     pub snapped: u64,
+    /// every correction: the client's index and the tick of the snapshot that brought it
+    pub corrected_at: Vec<(usize, u32)>,
     /// when Some, every client's events in the order they came (index = client)
     pub got: Option<Vec<Vec<game::net::NetEvent>>>,
+    /// the rooms' MatchConfig::block: the clients predict among the others when it is on
+    block: bool,
     clock: game::FixedTick,
     sev: Vec<ServerEvent>,
     cev: Vec<ClientEvent>,
@@ -102,7 +107,9 @@ impl Local {
             tick_us: None,
             at_correction: Vec::new(),
             snapped: 0,
+            corrected_at: Vec::new(),
             got: None,
+            block: room.block,
             clock: game::FixedTick::new(RATE).with_max_steps(64),
             sev: Vec::new(),
             cev: Vec::new(),
@@ -117,7 +124,9 @@ impl Local {
     pub fn add_client(&mut self, name: &str, ws: bool, weather: Weather, after_ms: u64) -> usize {
         let opts = ClientOptions { name: String::from(name), room: None, ..ClientOptions::default() };
         let client = NetClient::new(opts, Mover::default(), schema(), Match::empty_baseline());
-        let follow = Follow::new(self.maps.clone());
+        let mut follow = Follow::new(self.maps.clone());
+        // (a room that does not block: neither does the prediction)
+        follow.block = self.block;
         self.clients.push(LocalClient { client, follow, choice: None, peer: usize::MAX, ws, name: String::from(name), started: false, start_us: self.net.now_us + after_ms * 1000, weather, leaving: false });
         self.clients.len() - 1
     }
@@ -212,12 +221,15 @@ impl Local {
             }
             let peer = self.clients[k].peer;
             self.net.link_events(peer, Which::Main, &mut self.cev);
-            let map = self.clients[k].follow.map.clone();
             for e in &self.cev {
-                let c = &mut self.clients[k].client;
+                let lc = &mut self.clients[k];
+                let c = &mut lc.client;
                 let (b, m0, s0) = (c.drawn(), c.predictor().stats().mismatches, c.smoother().snaps);
-                c.on_event(&map.world, e, now_ns);
+                c.on_event(lc.follow.world(), e, now_ns);
                 if c.predictor().stats().mismatches > m0 {
+                    if let Some(s) = c.newest() {
+                        self.corrected_at.push((k, s.tick));
+                    }
                     if c.smoother().snaps > s0 {
                         self.snapped += 1;
                     } else if let (Some(b), Some(a)) = (b, c.drawn()) {
@@ -237,9 +249,9 @@ impl Local {
             }
             for _ in 0..c.client.advance(now_ns) {
                 let t = c.client.tick();
-                let map = c.follow.at(t).clone();
+                c.follow.at(t);
                 let i = c.follow.input(t, input(k, &c.client));
-                let t = c.client.step(&map.world, i);
+                let t = c.client.step(c.follow.world(), i);
                 stepped.push((k, t));
             }
             if let Some(got) = &mut self.got {

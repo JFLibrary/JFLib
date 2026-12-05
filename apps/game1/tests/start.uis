@@ -1,0 +1,23 @@
+# game1's start menu takes text: a name, the server's address, a room code or a link with one (until 2026-12-04 none of
+# the three boxes took a character: lib/ui's textbox holds what its capacity says, and game1 gave 0, so nobody could
+# join a room by its code or name another server).  A code that is none says so instead of joining.  A script's run
+# never sounds and never touches the person's settings (mem://).
+expect text:"Ein schneller Cartoon-Shooter, auch im Team." exists
+expect #110 text "Spieler"
+click #110
+key end
+type " Zwei"
+expect #110 text "Spieler Zwei"
+click #111
+type "192.0.2.10:47320"
+expect #111 text "192.0.2.10:47320"
+click #112
+type "http://192.0.2.10:27960/?room=K7QX3M"
+expect #112 text "http://192.0.2.10:27960/?room=K7QX3M"
+key ctrl+a
+type "K7Q"
+expect #112 text "K7Q"
+click "Raum beitreten"
+expect text:"Der Raumcode hat sechs Zeichen (ohne 0, O, 1, I, L)." exists
+expect text:"Ein schneller Cartoon-Shooter, auch im Team." exists
+expect_nowarn
