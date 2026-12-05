@@ -511,6 +511,18 @@ anfassen:
   Bots am Spieler, Klang im Programm berechnet, Einstellungen für Tasten, Grafik und Ton, die drei kleinen Funde. `lib/`
   unverändert bis auf eine Zeile im Browser-Host (`web/loader.js`): Mit gefangenem Zeiger kam kein Druck einer Maustaste
   an. Niemand hat die Welle bisher von Hand gespielt.
+- Wellen 2 bis 4 von Teil 2 fertig am 03., 04. und 05.12.2026 ([GAME1.md](GAME1.md#für-teil-2), Aufteilung): drei Karten,
+  Teams und Runden; Figuren, die einander blockieren, Bots mit Wegen und drei Schwierigkeiten, Messungen auf Iris Xe,
+  HD 610, T500 und M2; Gamepads und Vollbild, „Automatisch“ für die Grafik nach der Klasse der GPU (`render3d::Quality`),
+  Klang auf macOS und iOS, das echte Netz mit Fedora als Server, bewegte Plattformen und `World::set_shape` in
+  `lib/physics`. Der Nutzer hat game1 am 05.12.2026 gespielt: technisch geht alles, die Waffen sind noch nicht perfekt.
+- Vom Nutzer entschieden am 05.12.2026: Welle 4 ist die letzte technische Welle von Spiel 1, keine tiefere Arbeit an
+  den Einzelheiten. Danach **Spiel 2** („Stil 1“): kein Shooter, eine deutsche Altstadt 1880–1930 im Cartoon- und
+  Bauklotz-Stil, aber deutlich detaillierter (Kirche, Fachwerk, Schlösser, Fahrzeuge der Zeit, Laternen), Gebäude
+  betreten, Dinge benutzen, mit NPCs reden, Autos fahren, eine Straßenbahn, Geld und ein Weg, es zu verdienen, zwei
+  bis drei kleine Zwischensequenzen; die Waffen bleiben ohne größere Bedeutung. **Spiel 3** wird das erste sehr
+  realistische. Gehen beide auf, bleiben ihre zwei Stile als Stile in Engine und Bibliothek. Der Inhalt von Spiel 2
+  wird vor dem Plan abgestimmt.
 
 ### Phase 2: Bewegung und große Welten
 
