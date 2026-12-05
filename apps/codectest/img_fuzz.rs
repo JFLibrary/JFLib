@@ -8,14 +8,15 @@
 //        seeds: the library's encoders on small synthetic images in every option they honour
 //        (lossless and lossy, qualities, chroma, bit depths, interlace, RLE, mipmaps, DDS formats,
 //        TIFF compressions, ICC / EXIF / XMP embedded), fixtures/ (png, jxl, pdn) and hand-made
-//        files for what no encoder writes; mutated in bytes, in place (the sizes of boxes, chunks
+//        files for what no encoder writes (BMP: OS/2, bitfields, RLE8, RLE4, 1 bit, V5 with alpha;
+//        TGA: colour-mapped, RLE, grey, 16 bit; PSD: raw and RLE, grey, RGB, CMYK, 16 bit); mutated in bytes, in place (the sizes of boxes, chunks
 //        and segments stay right) and by format: a PNG chunk changed with its CRC right, the
 //        image data of a PNG inflated, changed and deflated again; a TIFF directory entry
 //        changed
 //   exif icc   the metadata readers on the blobs the decoders copy
 //
-// codectest --fuzz-file NAME FILE runs one file through codec NAME as the group does and prints
-// how long it took (to look at a finding). JFLIB_FUZZ_SCALE=N runs N times the inputs;
+// codectest --fuzz-file NAME FILE [--maxpx N] runs one file through codec NAME as the group does
+// (with another pixel budget; 0: the library's default) and prints how long it took. JFLIB_FUZZ_SCALE=N runs N times the inputs;
 // JFLIB_FUZZ_TRACE=1 names each input before it runs (fuzzkit.rs). (build_rs.py test codectest
 // runs it through tests/fuzz.uis; --script is ignored)
 
@@ -23,6 +24,7 @@ use alloc::format;
 use alloc::string::String;
 use alloc::vec;
 use alloc::vec::Vec;
+use core::sync::atomic::{AtomicU64, Ordering};
 
 use gfx::{Surface, FMT_ARGB};
 use img_core::checksum::crc32;
@@ -54,8 +56,12 @@ impl H {
     }
 }
 
+/// the pixel budget of the decodes (--fuzz-file --maxpx N changes it; 0: the library's default)
+static MAXPX: AtomicU64 = AtomicU64::new(1 << 22);
+
 fn dec(frame: u32, flags: u32) -> ImgDec<'static> {
-    ImgDec { flags: flags | IMGD_ICC | IMGD_EXIF | IMGD_XMP, frame, hint: 0, maxpx: 1 << 22, maxmem: 256 << 20, cancel: None }
+    let maxpx = MAXPX.load(Ordering::Relaxed);
+    ImgDec { flags: flags | IMGD_ICC | IMGD_EXIF | IMGD_XMP, frame, hint: 0, maxpx, maxmem: if maxpx == 1 << 22 { 256 << 20 } else { 0 }, cancel: None }
 }
 
 /// one input through everything a codec offers -> it decoded
@@ -360,6 +366,8 @@ fn fixtures(name: &str) -> Vec<Vec<u8>> {
         "png" => vec![include_bytes!("fixtures/a1_rgba.png").to_vec(), include_bytes!("fixtures/a6_photo.png").to_vec()],
         "jxl" => vec![include_bytes!("fixtures/jxl/e40x24_420_epf1.jxl").to_vec(), include_bytes!("fixtures/jxl/e101x37_420_epf2.jxl").to_vec()],
         "pdn" => vec![include_bytes!("fixtures/pdn/b_basic.pdn").to_vec(), include_bytes!("fixtures/pdn/c_layers.pdn").to_vec()],
+        "bmp" => bmp_hand(),
+        "tga" => tga_hand(),
         "psd" => vec![psd(8, 6, 3, 8, 3, false), psd(9, 5, 4, 8, 3, true), psd(7, 7, 1, 8, 1, true), psd(5, 4, 3, 16, 3, false), psd(16, 3, 4, 16, 3, true), psd(4, 4, 4, 8, 4, false), psd(10, 3, 1, 1, 0, false)],
         _ => Vec::new(),
     }
@@ -371,8 +379,11 @@ fn icc_seeds() -> Vec<Vec<u8>> {
 }
 
 /// --fuzz-file NAME FILE: one file through codec NAME (or exif, icc) as the group runs it
-pub fn file(name: &str, path: &str) -> i32 {
+pub fn file(name: &str, path: &str, maxpx: Option<u64>) -> i32 {
     let _quiet = fuzzkit::quiet();
+    if let Some(m) = maxpx {
+        MAXPX.store(m, Ordering::Relaxed);
+    }
     let Some(d) = plat::read_file(path) else {
         plat::write_stderr(format!("fuzz-file: cannot read {path}\n").as_bytes());
         return 2;
@@ -452,4 +463,95 @@ fn psd(w: u32, h: u32, ch: u16, depth: u16, mode: u16, rle: bool) -> Vec<u8> {
         }
     }
     v
+}
+
+/// a BMP: header of `hsz` bytes (12: OS/2 1.x), palette (0x00RRGGBB), masks after a 40-byte
+/// header for BI_BITFIELDS (in the header from V4 on), then the pixel data as given
+fn bmp(hsz: u32, w: i32, h: i32, bpp: u16, comp: u32, palette: &[u32], masks: &[u32], data: &[u8]) -> Vec<u8> {
+    let entry = if hsz == 12 { 3 } else { 4 };
+    let extra = if hsz == 40 && comp == 3 { 4 * masks.len() as u32 } else { 0 };
+    let off = 14 + hsz + extra + entry * palette.len() as u32;
+    let mut d = b"BM".to_vec();
+    d.extend_from_slice(&(off + data.len() as u32).to_le_bytes());
+    d.extend_from_slice(&[0; 4]);
+    d.extend_from_slice(&off.to_le_bytes());
+    let mut hd = vec![0u8; hsz as usize];
+    hd[0..4].copy_from_slice(&hsz.to_le_bytes());
+    if hsz == 12 {
+        hd[4..6].copy_from_slice(&(w as u16).to_le_bytes());
+        hd[6..8].copy_from_slice(&(h as u16).to_le_bytes());
+        hd[8..10].copy_from_slice(&1u16.to_le_bytes());
+        hd[10..12].copy_from_slice(&bpp.to_le_bytes());
+    } else {
+        hd[4..8].copy_from_slice(&w.to_le_bytes());
+        hd[8..12].copy_from_slice(&h.to_le_bytes());
+        hd[12..14].copy_from_slice(&1u16.to_le_bytes());
+        hd[14..16].copy_from_slice(&bpp.to_le_bytes());
+        hd[16..20].copy_from_slice(&comp.to_le_bytes());
+        hd[20..24].copy_from_slice(&(data.len() as u32).to_le_bytes());
+        hd[32..36].copy_from_slice(&(palette.len() as u32).to_le_bytes());
+        for (i, m) in masks.iter().enumerate().filter(|_| hsz >= 56) {
+            hd[40 + 4 * i..44 + 4 * i].copy_from_slice(&m.to_le_bytes());
+        }
+    }
+    d.extend_from_slice(&hd);
+    if extra > 0 {
+        for m in masks {
+            d.extend_from_slice(&m.to_le_bytes());
+        }
+    }
+    for p in palette {
+        d.extend_from_slice(&p.to_le_bytes()[..entry as usize]);
+    }
+    d.extend_from_slice(data);
+    d
+}
+
+fn bmp_hand() -> Vec<Vec<u8>> {
+    let pal = [0x000000, 0xFF0000, 0x00FF00, 0x0000FF];
+    vec![
+        // OS/2 1.x, 24 bit, 3 x 2 (rows padded to 4 bytes)
+        bmp(12, 3, 2, 24, 0, &[], &[], &[1, 2, 3, 4, 5, 6, 7, 8, 9, 0, 0, 0, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0, 0, 0]),
+        // BI_BITFIELDS 565, top-down
+        bmp(40, 2, -2, 16, 3, &[], &[0xF800, 0x07E0, 0x001F], &[0x1F, 0xF8, 0xE0, 0x07, 0xFF, 0xFF, 0, 0]),
+        // BI_RLE8: runs, end of line, an absolute run, a delta, end of bitmap
+        bmp(40, 4, 3, 8, 1, &pal, &[], &[2, 1, 2, 3, 0, 0, 0, 4, 0, 1, 2, 3, 0, 0, 0, 2, 1, 0, 1, 2, 0, 1]),
+        // BI_RLE4
+        bmp(40, 4, 2, 4, 2, &pal, &[], &[4, 0x12, 0, 0, 0, 4, 0x30, 0x12, 0, 1]),
+        // 1 bit
+        bmp(40, 9, 2, 1, 0, &pal[..2], &[], &[0b1010_1010, 0b1000_0000, 0, 0, 0b0101_0101, 0, 0, 0]),
+        // V5 with an alpha mask
+        bmp(124, 2, 1, 32, 3, &[], &[0x00FF_0000, 0x0000_FF00, 0x0000_00FF, 0xFF00_0000], &[1, 2, 3, 0x80, 4, 5, 6, 0x40]),
+    ]
+}
+
+/// a TGA: image type, colour map (24-bit entries), w x h at `bpp`, descriptor, data as given
+fn tga(ty: u8, cmap: &[[u8; 3]], w: u16, h: u16, bpp: u8, desc: u8, data: &[u8]) -> Vec<u8> {
+    let mut d = vec![0u8, !cmap.is_empty() as u8, ty, 0, 0];
+    d.extend_from_slice(&(cmap.len() as u16).to_le_bytes());
+    d.push(if cmap.is_empty() { 0 } else { 24 });
+    d.extend_from_slice(&[0, 0, 0, 0]);
+    d.extend_from_slice(&w.to_le_bytes());
+    d.extend_from_slice(&h.to_le_bytes());
+    d.push(bpp);
+    d.push(desc);
+    for c in cmap {
+        d.extend_from_slice(c);
+    }
+    d.extend_from_slice(data);
+    d
+}
+
+fn tga_hand() -> Vec<Vec<u8>> {
+    let cmap = [[0, 0, 0], [255, 0, 0], [0, 255, 0], [0, 0, 255]];
+    vec![
+        tga(1, &cmap, 3, 2, 8, 0x20, &[0, 1, 2, 3, 2, 1]),
+        // RLE colour-mapped: a run of 3, then 3 raw
+        tga(9, &cmap, 3, 2, 8, 0, &[0x82, 1, 0x02, 3, 2, 0]),
+        tga(3, &[], 4, 2, 8, 0x20, &[0, 64, 128, 255, 255, 128, 64, 0]),
+        // RLE grey across a row end
+        tga(11, &[], 4, 2, 8, 0, &[0x85, 200, 0x01, 10, 20]),
+        // 16-bit truecolour with one alpha bit
+        tga(2, &[], 2, 1, 16, 0x01, &[0x1F, 0x80, 0xE0, 0x03]),
+    ]
 }
