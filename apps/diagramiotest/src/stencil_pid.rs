@@ -657,3 +657,73 @@ pub fn previews(dir: &str) -> i32 {
     }
     if ok { 0 } else { 1 }
 }
+
+// ---------------------------------------------------------------- overviews while drawing
+
+/// diagramiotest --write-jd38-overview DIR [FOLDER]: for every JD38 stencil (or the one named)
+/// DIR/<folder>-alle.png, -alle-kontrast.png (stencil_overview.rs) and <folder>-varianten.png: each
+/// master in a row, first as dropped, then once per context menu row run on a fresh instance (its
+/// row name under it).  With JFD_SOURCES_DIR the tables as they are on disk (templates::files_of)
+pub fn overview(dir: &str, only: Option<&str>) -> i32 {
+    let mut ok = true;
+    for f in FOLDERS {
+        if only.is_some_and(|o| o != f) {
+            continue;
+        }
+        ok &= crate::stencil_overview::write(dir, f);
+        ok &= variants_sheet(dir, f);
+    }
+    if ok { 0 } else { 1 }
+}
+
+fn variants_sheet(dir: &str, folder: &'static str) -> bool {
+    let Ok(src) = built(folder) else {
+        out(&format!("error: stencils/{folder} does not build\n"));
+        return false;
+    };
+    let Ok(st) = crate::stencil_business::built("standard") else { return false };
+    let masters: Vec<MasterRef> = src.masters().filter(|&m| !hidden(&src, m)).collect();
+    // the rows of each master: none (as dropped) and every menu row
+    let mut plan: Vec<(String, Vec<String>, f64, f64)> = Vec::new();
+    for &m in &masters {
+        let nu = MasterTexts::of(&src, m).name_u;
+        let Some(ms) = master_shape(&src, m) else { continue };
+        let (w, h) = (num(&src, ms, "Width") / MM, num(&src, ms, "Height") / MM);
+        let rows = action_rows(&src, ms);
+        plan.push((nu, rows, w, h));
+    }
+    let cols = plan.iter().map(|p| p.1.len() + 1).max().unwrap_or(1);
+    let cw = plan.iter().map(|p| if p.3 == 0.0 && p.2 == 0.0 { 40.0 } else { p.2 }).fold(20.0f64, f64::max) + 18.0;
+    let pw = 60.0 + cw * cols as f64;
+    let rh: Vec<f64> = plan.iter().map(|p| p.3.max(10.0) + 22.0).collect();
+    let ph = 20.0 + rh.iter().sum::<f64>();
+    let Some((mut doc, page)) = sheet_doc(pw, ph) else { return false };
+    let mut tx = doc.transaction("variants");
+    let mut eng = metrics_engine();
+    let mut y = ph - 14.0;
+    for ((nu, rows, w, h), dy) in plan.iter().zip(&rh) {
+        let base = y - dy + 16.0;
+        put(&mut tx, &st, page, "Text box", (28.0, base + h * 0.5), (52.0, 6.0), Some(nu), &none);
+        for k in 0..=rows.len() {
+            let x = 60.0 + cw * (k as f64 + 0.5);
+            let one_d = *w == 0.0 && *h == 0.0;
+            let Some(s) = put(&mut tx, &src, page, nu, (x, base + h * 0.5), (0.0, 0.0), None, &none) else { continue };
+            recalc_shape(&mut tx, &mut eng, s);
+            if one_d {
+                let _ = glue::glue(&mut tx, &mut eng, s, End::Begin, [(x - 18.0) * MM, (base + 5.0) * MM], Target::None);
+                let _ = glue::glue(&mut tx, &mut eng, s, End::End, [(x + 18.0) * MM, (base + 5.0) * MM], Target::None);
+                let _ = glue::update(&mut tx, &mut eng, &[s]);
+            }
+            let cap = if k == 0 {
+                String::from("(abgelegt)")
+            } else {
+                act(&mut tx, &mut eng, s, &rows[k - 1]);
+                rows[k - 1].clone()
+            };
+            put(&mut tx, &st, page, "Text box", (x, base - 9.0), (cw - 2.0, 5.0), Some(&cap), &crate::stencil_business::centred);
+        }
+        y -= dy;
+    }
+    let _ = tx.commit();
+    render_page(&mut doc, page, &format!("{dir}/{folder}-varianten.png"), 110.0)
+}

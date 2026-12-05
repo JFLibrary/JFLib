@@ -60,6 +60,17 @@ pub(crate) fn files_of(kind: &'static str, folder: &'static str) -> impl Fn(&str
         } else {
             (kind, folder, name)
         };
+        // (JD38) JFD_SOURCES_DIR=<apps/JFDiagrammer>: the files as they are on disk now, so that
+        // tables drawn while the program runs are checked and shown without a new build (several
+        // people drawing at once share one built diagramiotest); else the copies built in
+        if let Some(dir) = plat::getenv("JFD_SOURCES_DIR") {
+            if let Some(b) = plat::read_file(&format!("{dir}/{k}/{f}/{n}")) {
+                return String::from_utf8(b).ok();
+            }
+            if plat::fs::read_dir(&format!("{dir}/{k}/{f}")).is_some() {
+                return None;
+            }
+        }
         SOURCES.iter().find(|s| s.0 == k && s.1 == f && s.2 == n).map(|s| String::from(s.3))
     }
 }

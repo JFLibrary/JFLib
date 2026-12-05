@@ -38,6 +38,9 @@
 //                                         the probe sheet and every master for the Visio counter-check
 //   diagramiotest --write-jd29-probe DIR   (JD29) probeblatt-jd29.png and .vsdx: the software
 //                                         and database stencils (stencil_software.rs)
+//   diagramiotest --write-jd38-overview DIR [--folder F]   (JD38) every master of the process
+//                                         stencils, all and in every variant (stencil_pid.rs);
+//                                         JFD_SOURCES_DIR=apps/JFDiagrammer reads the tables from disk
 //   diagramiotest --write-jd38-probe DIR   (JD38) probeblatt-jd38.png and .vsdx: the process
 //                                         engineering stencils and a small P&ID (stencil_pid.rs)
 //   diagramiotest --write-jd30-probe DIR   (JD30) probeblatt-jd30.png and .vsdx: the electrical
@@ -501,6 +504,10 @@ fn run() -> i32 {
     if let Some(dir) = arg(&args, "--write-jd32-gegenprobe") {
         // (JD32) the AWS stencils, the template and drawings for the Visio counter-check
         return stencil_aws::gegenprobe(&dir);
+    }
+    if let Some(dir) = arg(&args, "--write-jd38-overview") {
+        // (JD38) <folder>-alle.png, -alle-kontrast.png, -varianten.png of the process stencils
+        return stencil_pid::overview(&dir, arg(&args, "--folder").as_deref());
     }
     if let Some(dir) = arg(&args, "--write-jd38-probe") {
         // (JD38) probeblatt-jd38.png and .vsdx: the process engineering stencils

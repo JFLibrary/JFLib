@@ -701,7 +701,7 @@ STENCILS = [
         "stencil": "Equipment - Vessels",
         "names": T("Geräte – Behälter", "Equipment – Vessels", "Equipos – Recipientes", "Apparecchiature – Recipienti",
                    "Équipements – Réservoirs"),
-        "modules": ["sym_vessels"],
+        "modules": ["sym_vessels", "sym_vessels2"],
         "quick": 4,
         "comment": "Geräte – Behälter (SH-085, JD38): Behälter, Tanks und Kolonnen nach ISO 10628-2, neu gezeichnet.\n"
                    "Geschrieben von make_pid.py aus pid_common/sym_vessels*.py.",
@@ -711,7 +711,7 @@ STENCILS = [
         "stencil": "Equipment - Pumps",
         "names": T("Geräte – Pumpen und Verdichter", "Equipment – Pumps and Compressors", "Equipos – Bombas y compresores",
                    "Apparecchiature – Pompe e compressori", "Équipements – Pompes et compresseurs"),
-        "modules": ["sym_pumps"],
+        "modules": ["sym_pumps", "sym_pumps2"],
         "quick": 4,
         "comment": "Geräte – Pumpen (SH-086, JD38): Pumpen, Verdichter, Ventilatoren und Turbinen nach ISO 10628-2,\n"
                    "neu gezeichnet.  Geschrieben von make_pid.py aus pid_common/sym_pumps*.py.",
@@ -721,7 +721,7 @@ STENCILS = [
         "stencil": "Equipment - Heat Exchangers",
         "names": T("Geräte – Wärmeübertrager", "Equipment – Heat Exchangers", "Equipos – Intercambiadores de calor",
                    "Apparecchiature – Scambiatori di calore", "Équipements – Échangeurs de chaleur"),
-        "modules": ["sym_heat"],
+        "modules": ["sym_heat", "sym_heat2"],
         "quick": 4,
         "comment": "Geräte – Wärmeübertrager (SH-087, JD38): Wärmeübertrager, Kessel, Kühltürme und Verdampfer nach\n"
                    "ISO 10628-2, neu gezeichnet.  Geschrieben von make_pid.py aus pid_common/sym_heat*.py.",
@@ -730,7 +730,7 @@ STENCILS = [
         "folder": "pid_instruments",
         "stencil": "Instruments",
         "names": T("Instrumente (EMSR)", "Instruments", "Instrumentos", "Strumenti", "Instruments"),
-        "modules": ["sym_instruments"],
+        "modules": ["sym_instruments", "sym_instruments2"],
         "quick": 4,
         "comment": "Instrumente (SH-088, JD38): Messstellen und Wirkungslinien nach ISA 5.1 und IEC 62424, neu\n"
                    "gezeichnet; Kennbuchstaben und Nummer aus den Shape-Daten.  Geschrieben von make_pid.py aus\n"
@@ -741,7 +741,7 @@ STENCILS = [
         "stencil": "Process Annotations",
         "names": T("Prozessanmerkungen", "Process Annotations", "Anotaciones de proceso", "Annotazioni di processo",
                    "Annotations de procédé"),
-        "modules": ["sym_annotations"],
+        "modules": ["sym_annotations", "sym_annotations2"],
         "quick": 4,
         "comment": "Prozessanmerkungen (SH-089, JD38): Übergabestellen, Beschriftungen und Listen für Fließbilder.\n"
                    "Geschrieben von make_pid.py aus pid_common/sym_annotations*.py.",
@@ -760,7 +760,7 @@ STENCILS = [
         "stencil": "Valves and Fittings",
         "names": T("Armaturen und Rohrleitungsteile", "Valves and Fittings", "Válvulas y accesorios", "Valvole e raccordi",
                    "Robinetterie et accessoires"),
-        "modules": ["sym_valves"],
+        "modules": ["sym_valves", "sym_valves2", "sym_valves3"],
         "quick": 6,
         "comment": "Ventile und Armaturen (SH-091, JD38): Armaturen, Rohrverbindungen und Rohrleitungsteile nach\n"
                    "ISO 10628-2 und ISA 5.1, neu gezeichnet; sie setzen sich in die Leitung, auf die sie fallen.\n"
@@ -771,7 +771,7 @@ STENCILS = [
         "stencil": "Equipment - General",
         "names": T("Geräte – Maschinen und Fördertechnik", "Equipment – Machines and Conveyors", "Equipos – Máquinas y transportadores",
                    "Apparecchiature – Macchine e trasportatori", "Équipements – Machines et convoyeurs"),
-        "modules": ["sym_equipment"],
+        "modules": ["sym_equipment", "sym_equipment2"],
         "quick": 4,
         "comment": "Zubehör – Allgemein (SH-092, JD38): Maschinen und Fördertechnik nach ISO 10628-2, neu gezeichnet.\n"
                    "Geschrieben von make_pid.py aus pid_common/sym_equipment*.py.",
