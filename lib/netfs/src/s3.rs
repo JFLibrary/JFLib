@@ -19,10 +19,12 @@
 // and LIST since December 2020 (a listing after a PUT or a DELETE that returned shows it).
 //
 // Answers are checked: a GET body must have its length (Content-Length or chunked, never "up
-// to the end of the connection"), a 206 must carry the Content-Range asked for, a 200 to a
-// ranged GET (a server that ignores Range) is cut here; a listing's every key must start with
-// the prefix (and hold no delimiter beyond it), IsTruncated must be there, a truncated page must
-// name a continuation token that no page before named -- anything else is Error::Protocol,
+// to the end of the connection"), a 206 must carry the Content-Range asked for (shorter only
+// where the object's length it names ends), a 416 that names a length must name one the range
+// starts after, a 200 to a ranged GET (a server that ignores Range) is cut here; a listing's
+// every key must start with the prefix (and hold no delimiter beyond it), IsTruncated must be
+// there, a KeyCount must match the entries, a truncated page must name a continuation token
+// that no page before named -- anything else is Error::Protocol,
 // never a listing that only looks whole.  404 is NotFound for objects, but NoSuchBucket is an
 // error (a bucket that is gone is not an empty one).
 //
@@ -385,6 +387,10 @@ fn parse_list(body: &[u8]) -> Result<Page> {
         Some("false") => false,
         _ => return protocol("listing: no IsTruncated"),
     };
+    let key_count = match child(&root, "KeyCount") {
+        None => None,
+        Some(n) => Some(n.text.trim().parse::<usize>().map_err(|_| Error::Protocol(String::from("listing: KeyCount is no number")))?),
+    };
     let mut page = Page { objects: Vec::new(), prefixes: Vec::new(), truncated, next: child(&root, "NextContinuationToken").map(|n| n.text.clone()) };
     for n in &root.children {
         match n.name.local.as_str() {
@@ -400,6 +406,14 @@ fn parse_list(body: &[u8]) -> Result<Page> {
                 page.prefixes.push(p);
             }
             _ => {}
+        }
+    }
+    // a page that names more entries than it holds lost some on the way (KeyCount counts keys
+    // and common prefixes, as S3 does; a server that counts the keys alone is taken too)
+    if let Some(k) = key_count {
+        let (o, p) = (page.objects.len(), page.prefixes.len());
+        if k != o + p && !(p > 0 && k == o) {
+            return Err(Error::Protocol(format!("listing: KeyCount {} but {} keys and {} common prefixes", k, o, p)));
         }
     }
     Ok(page)

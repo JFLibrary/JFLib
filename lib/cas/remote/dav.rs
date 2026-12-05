@@ -110,9 +110,6 @@ impl Inner {
         }
     }
 
-    fn now(t: Option<i64>) -> i64 {
-        t.unwrap_or_else(|| plat::unix_time_ns().div_euclid(1_000_000_000))
-    }
 }
 
 /// the lock objects in PREFIX/locks/
@@ -127,7 +124,15 @@ impl LockRoom for Objects {
                 out.push((String::from(n), e.modified));
             }
         }
-        Ok((out, Inner::now(t)))
+        // the lock objects' times are the server's: without its clock (Date) they cannot be
+        // aged (the local clock against them would take a fresh lock for stale); no lock
+        // objects, nothing to age (a locks/ folder not made yet)
+        let now = match t {
+            Some(t) => t,
+            None if out.is_empty() => 0,
+            None => return Err(CasError::Io(format!("{}: the listing of the locks came without the server's time (Date)", self.0.location))),
+        };
+        Ok((out, now))
     }
 
     fn write(&self, name: &str, body: &[u8]) -> CasResult<()> {
@@ -149,7 +154,8 @@ struct ServerLock {
 }
 
 impl LockKeeper for ServerLock {
-    fn renew(&self, token: &str) -> CasResult<bool> {
+    // (one step: the state asks whether it came in time)
+    fn renew(&self, token: &str, _in_time: &dyn Fn() -> bool) -> CasResult<bool> {
         let i = &self.inner;
         i.dav.refresh(&i.at("LOCK"), token, self.timeout_s).map_err(|e| i.err("cannot renew the lock of", e))
     }
@@ -218,8 +224,8 @@ impl DavStore {
         if !matches!(i.dav.stat(&i.at("repo.json")), Ok(Some(e)) if !e.dir) {
             return;
         }
-        let Ok((files, t)) = i.files(&i.at("tmp")) else { return };
-        let now = Inner::now(t);
+        // (without the server's clock nothing is old enough to go)
+        let Ok((files, Some(now))) = i.files(&i.at("tmp")) else { return };
         for e in files.iter().filter(|e| !e.dir && now.saturating_sub(e.modified) >= TMP_STALE_S) {
             let _ = i.dav.delete(&e.path);
         }
@@ -256,7 +262,7 @@ impl Store for DavStore {
             // (LOCK makes the file LOCK, not its folder)
             i.folder(i.prefix.trim_end_matches('/'))?;
             let timeout_s = u32::try_from(self.times.stale_s).unwrap_or(u32::MAX).max(1);
-            let started = plat::time_us();
+            let started = self.lock.now();
             let token = match i.dav.lock(&i.at("LOCK"), timeout_s, &lock::owner()) {
                 Ok(t) => t,
                 Err(netfs::Error::Locked) => return Err(CasError::InUse),
