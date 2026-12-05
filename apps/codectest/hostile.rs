@@ -15,7 +15,9 @@
 //   jxr_index        a 16384 x 16384 image with an index table and no tile data (86 bytes)
 //   jxl_icc          (U25, found by fuzzing) 229 bytes announcing an ICC profile far over 16 MiB
 //                    whose histogram codes each byte in no bits (it took 4 s and 256 MiB);
-//                    the writer refuses a profile past that bound (ERR_LIMIT)
+//                    the writer refuses a profile past that bound (ERR_LIMIT); a profile whose
+//                    lutAtoB has 16 inputs of 255 grid points is written (its CLUT's size
+//                    overflowed in the writer's ICC prediction)
 //   jxl_rt, jxr_rt   controls: the encoders' files decode (exactly when lossless)
 //   jp2_box64        a JP2 box whose 64-bit size wraps the next box to the start (28 bytes)
 //   jp2_ppm          PPM and PPT segments of length 2 (no Zppm / Zppt)
@@ -600,6 +602,26 @@ pub fn run(only: Option<&str>) -> i32 {
             let ok = if refused { e == ERR_LIMIT } else { e == 0 && jxl_dec(&out, 0).0 == 0 };
             t.check(name, ok, format!("a profile of {len} bytes: result {e}, {} bytes", out.len()));
         }
+        // (review) a profile's lutAtoB with 16 inputs of 255 grid points each: the size of its
+        // CLUT overflowed usize in the writer's ICC prediction (eicc.rs, a panic where overflow
+        // checks are on); the profile is written and read back
+        let mut p = profile(512);
+        p[128..132].copy_from_slice(&1u32.to_be_bytes()); // one tag
+        p[132..136].copy_from_slice(b"A2B0");
+        p[136..140].copy_from_slice(&144u32.to_be_bytes());
+        p[140..144].copy_from_slice(&(512u32 - 144).to_be_bytes());
+        p[144..148].copy_from_slice(b"mAB ");
+        p[152] = 16; // inputs
+        p[153] = 3; // outputs
+        p[168..172].copy_from_slice(&32u32.to_be_bytes()); // the CLUT at 144 + 32
+        p[176..192].fill(255); // grid points per input
+        p[192] = 1; // one byte per entry
+        let m = ImgMeta { icc: p, ..ImgMeta::default() };
+        let opt = ImgOpt { quality: 100, flags: IOF_LOSSLESS | IOF_EMBED_ICC, meta: Some(&m), ..ImgOpt::from_bytes(&[]) };
+        let mut out = Vec::new();
+        let e = img_jxl::enc::encode(&src, &opt, &mut out);
+        let r = if e == 0 { jxl_dec(&out, 0).0 } else { e };
+        t.check("jxl_icc/write_clut_grid", r == 0, format!("16 inputs of 255 grid points: result {r}, {} bytes", out.len()));
     }
     if t.on("jxl_rt") {
         for (name, few, flags) in [
