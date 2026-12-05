@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 48" width="256" height="192"
+     fill="none" stroke="#2E343B" stroke-width="1" stroke-linejoin="round" stroke-linecap="round">
+  <title>Mail room, 3-D: a pigeonhole cabinet with letters and an envelope</title>
+  <polygon class="top" points="5,11 45,11 53,3 13,3" fill="#D8E1EA"/>
+  <polygon class="side" points="45,11 53,3 53,34 45,42" fill="#6C8EB1"/>
+  <rect class="front" x="5" y="11" width="40" height="31" fill="#ACBFD3"/>
+  <rect class="deep" x="7.5" y="13.5" width="10.6" height="7.6" fill="#415D7A" stroke="none"/>
+  <rect class="screen" x="9" y="15.9" width="7.6" height="5.2" fill="#ECF0F5" stroke="none"/>
+  <rect class="deep" x="19.7" y="13.5" width="10.6" height="7.6" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="31.9" y="13.5" width="10.6" height="7.6" fill="#415D7A" stroke="none"/>
+  <rect class="screen" x="33.4" y="15.9" width="7.6" height="5.2" fill="#ECF0F5" stroke="none"/>
+  <rect class="deep" x="7.5" y="22.7" width="10.6" height="7.6" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="19.7" y="22.7" width="10.6" height="7.6" fill="#415D7A" stroke="none"/>
+  <rect class="screen" x="21.2" y="25.1" width="7.6" height="5.2" fill="#ECF0F5" stroke="none"/>
+  <rect class="deep" x="31.9" y="22.7" width="10.6" height="7.6" fill="#415D7A" stroke="none"/>
+  <rect class="screen" x="33.4" y="25.1" width="7.6" height="5.2" fill="#ECF0F5" stroke="none"/>
+  <rect class="deep" x="7.5" y="31.9" width="10.6" height="7.6" fill="#415D7A" stroke="none"/>
+  <rect class="screen" x="9" y="34.3" width="7.6" height="5.2" fill="#ECF0F5" stroke="none"/>
+  <rect class="deep" x="19.7" y="31.9" width="10.6" height="7.6" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="31.9" y="31.9" width="10.6" height="7.6" fill="#415D7A" stroke="none"/>
+  <polygon class="top" points="33,29 58,29 60,27 35,27" fill="#D8E1EA"/>
+  <polygon class="side" points="58,29 60,27 60,42 58,44" fill="#6C8EB1"/>
+  <rect class="screen" x="33" y="29" width="25" height="15" fill="#ECF0F5"/>
+  <polyline class="ink" points="33,29 45.5,37 58,29" stroke-width="0.75"/>
+</svg>

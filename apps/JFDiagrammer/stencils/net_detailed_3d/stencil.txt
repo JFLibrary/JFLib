@@ -1,0 +1,12 @@
+# Erzeugt von stencils/make_3d.py (JD37) -- nicht von Hand ändern.
+# Detailliertes Netzwerkdiagramm 3D (SH-143, JD37): 3D-Symbole in Tönen der Füllung, Tabelle symbols3d.txt.
+stencil: Detailed Network Diagram 3-D
+file: net_detailed_3d
+name.de: Detailliertes Netzwerkdiagramm 3D
+name.en: Detailed network diagram 3-D
+name.es: Diagrama de red detallado 3D
+name.it: Diagramma di rete dettagliato 3D
+name.fr: Diagramme réseau détaillé 3D
+category: network
+masters: ab_switch, repeater, diagnostic, smartcard_reader, patch_panel, radio_tower, biometric_reader, external_hdd, web_service, satellite_dish, satellite, pbx, data, external_drive, fiber_transmitter, dynamic_connector
+quick: 4

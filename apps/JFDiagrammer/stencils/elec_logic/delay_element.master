@@ -1,0 +1,106 @@
+# Erzeugt von stencils/make_electrical.py (JD30) -- nicht von Hand ändern.
+# Verzögerungsglied (IEC 60617-12): Rechteck 20 x 8 mm, innen das Kennzeichen der Verzögerung: ein Strich
+# mit t1 (Verzögerung der ansteigenden Flanke) links und t2 (der abfallenden) rechts.  Eingang links,
+# Ausgang rechts auf halber Höhe.  Visios „Verzögerungsglied“ (Kennzeichen unsicher, Handprüfung).
+master: Delay element
+name.de: Verzögerungsglied
+name.en: Delay element
+name.es: Elemento de retardo
+name.it: Elemento di ritardo
+name.fr: Élément de retard
+prompt.de: Verzögerungsglied nach IEC 60617-12: ein Kasten mit den Verzögerungen t1 (Anstieg) und t2 (Abfall).
+prompt.en: Delay element to IEC 60617-12: a box with the delays t1 (rising) and t2 (falling).
+prompt.es: Elemento de retardo según IEC 60617-12: un rectángulo con los retardos t1 (subida) y t2 (bajada).
+prompt.it: Elemento di ritardo secondo IEC 60617-12: un rettangolo con i ritardi t1 (salita) e t2 (discesa).
+prompt.fr: Élément de retard selon la CEI 60617-12 : un rectangle avec les retards t1 (montée) et t2 (descente).
+keywords.de: Verzögerung, Verzögerungsglied, Laufzeit, Zeitglied, Totzeit, Delay, IEC 60617-12
+keywords.en: delay, delay element, delay line, timing element, dead time, IEC 60617-12
+keywords.es: retardo, elemento de retardo, línea de retardo, temporizador, IEC 60617-12
+keywords.it: ritardo, elemento di ritardo, linea di ritardo, temporizzatore, IEC 60617-12
+keywords.fr: retard, élément de retard, ligne à retard, temporisation, CEI 60617-12
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 30 mm
+Width.us = 1.2 in
+Height = 10 mm
+Height.us = 0.4 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# die Beschriftung neben dem Symbol, aufrecht wie bei Visios Elektro-Shapes; die Breite mit
+# Spielraum für die fette Schrift mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Electrical;Logic"
+
+[Controls]
+Row_1:  X = Width*0.5; Y = Height+1 mm+0.5*(ABS(SIN(Angle))*TxtWidth+ABS(COS(Angle))*TxtHeight)
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+
+[Geometry]
+MoveTo  X = Width*(5/30); Y = Height*0.1
+LineTo  X = Width*(25/30); Y = Height*0.1
+LineTo  X = Width*(25/30); Y = Height*0.9
+LineTo  X = Width*(5/30); Y = Height*0.9
+LineTo  X = Width*(5/30); Y = Height*0.1
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*0.5
+LineTo  X = Width*(5/30); Y = Height*0.5
+MoveTo  X = Width*(25/30); Y = Height*0.5
+LineTo  X = Width; Y = Height*0.5
+MoveTo  X = Width*0.42; Y = Height*0.5
+LineTo  X = Width*0.58; Y = Height*0.5
+MoveTo  X = Width*(10.072/30); Y = Height*0.5768
+LineTo  X = Width*(10.072/30); Y = Height*0.4088
+EllipticalArcTo  X = Width*(10.216/30); Y = Height*0.3839; A = Width*(10.111/30); B = Height*0.3944; C = 0 deg; D = Width/Height*0.3333
+EllipticalArcTo  X = Width*(10.504/30); Y = Height*0.3839; A = Width*(10.36/30); B = Height*0.38; C = 0 deg; D = Width/Height*0.3333
+MoveTo  X = Width*(9.784/30); Y = Height*0.5144
+LineTo  X = Width*(10.504/30); Y = Height*0.5144
+MoveTo  X = Width*(11.032/30); Y = Height*0.5624
+LineTo  X = Width*(11.608/30); Y = Height*0.62
+LineTo  X = Width*(11.608/30); Y = Height*0.38
+MoveTo  X = Width*(18.488/30); Y = Height*0.5768
+LineTo  X = Width*(18.488/30); Y = Height*0.4088
+EllipticalArcTo  X = Width*(18.632/30); Y = Height*0.3839; A = Width*(18.527/30); B = Height*0.3944; C = 0 deg; D = Width/Height*0.3333
+EllipticalArcTo  X = Width*(18.92/30); Y = Height*0.3839; A = Width*(18.776/30); B = Height*0.38; C = 0 deg; D = Width/Height*0.3333
+MoveTo  X = Width*(18.2/30); Y = Height*0.5144
+LineTo  X = Width*(18.92/30); Y = Height*0.5144
+MoveTo  X = Width*(19.421/30); Y = Height*0.5738
+EllipticalArcTo  X = Width*(19.934/30); Y = Height*0.6193; A = Width*(19.609/30); B = Height*0.6042; C = 0 deg; D = Width/Height*0.3333
+EllipticalArcTo  X = Width*(20.555/30); Y = Height*0.5904; A = Width*(20.288/30); B = Height*0.6142; C = 0 deg; D = Width/Height*0.3333
+EllipticalArcTo  X = Width*0.6845; Y = Height*0.5218; A = Width*(20.648/30); B = Height*0.5558; C = 0 deg; D = Width/Height*0.3333
+LineTo  X = Width*(19.4/30); Y = Height*0.38
+LineTo  X = Width*(20.648/30); Y = Height*0.38

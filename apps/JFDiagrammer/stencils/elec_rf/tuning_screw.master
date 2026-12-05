@@ -1,0 +1,103 @@
+# Erzeugt von stencils/make_electrical.py (JD30) -- nicht von Hand ändern.
+# Verstellbarer Abstimmstift: der Übertragungsweg durch die Mitte des Kastens 20 x 10 mm, von oben ragt ein
+# Stift (Strich mit Kopf, 2,8 mm lang) bis 0,8 mm an den Weg, schräg durch ihn der Pfeil der
+# Einstellbarkeit (IEC 60617-2).  Visios „Versch. Tauchtrim…“.  Unsicher: die Form (eigene Zusammensetzung).
+master: Tuning screw
+name.de: Abstimmstift, verstellbar
+name.en: Tuning screw, adjustable
+name.es: Tornillo de sintonía ajustable
+name.it: Vite di sintonia regolabile
+name.fr: Vis d'accord réglable
+prompt.de: Verstellbarer Abstimmstift in einem Wellenleiter: ein Stift, der von oben in den Übertragungsweg ragt, mit dem Pfeil der Einstellbarkeit (IEC 60617-2).
+prompt.en: Adjustable tuning screw in a waveguide: a post reaching into the transmission path from above, with the arrow of adjustability (IEC 60617-2).
+prompt.es: Tornillo de sintonía ajustable en una guía de onda: un vástago que penetra desde arriba en la vía de transmisión, con la flecha de ajuste (IEC 60617-2).
+prompt.it: Vite di sintonia regolabile in una guida d'onda: un perno che penetra dall'alto nella via di trasmissione, con la freccia di regolazione (IEC 60617-2).
+prompt.fr: Vis d'accord réglable dans un guide d'ondes : une tige qui pénètre par le haut dans la voie de transmission, avec la flèche de réglage (CEI 60617-2).
+keywords.de: Abstimmstift, Abstimmschraube, Tauchtrimmer, Abstimmung, Wellenleiter, verstellbar, Hochfrequenz
+keywords.en: tuning screw, tuning post, plunger, tuning, waveguide, adjustable, microwave
+keywords.es: tornillo de sintonía, sintonización, guía de onda, ajustable, microondas
+keywords.it: vite di sintonia, sintonizzazione, guida d'onda, regolabile, microonde
+keywords.fr: vis d'accord, accord, guide d'ondes, réglable, hyperfréquence
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 20 mm
+Width.us = 0.8 in
+Height = 10 mm
+Height.us = 0.4 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# Gruppe mit dem Teil Ink: ein Klick nimmt das ganze Symbol, die eigene Geometrie liegt hinter Ink
+SelectMode = 0
+DisplayMode = 1
+# die Beschriftung neben dem Symbol, aufrecht wie bei Visios Elektro-Shapes; die Breite mit
+# Spielraum für die fette Schrift mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Electrical;RF"
+
+[Controls]
+Row_1:  X = Width*0.5; Y = Height+1 mm+0.5*(ABS(SIN(Angle))*TxtWidth+ABS(COS(Angle))*TxtHeight)
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*0.5
+LineTo  X = Width; Y = Height*0.5
+MoveTo  X = Width*0.5; Y = Height*0.86
+LineTo  X = Width*0.5; Y = Height*0.58
+MoveTo  X = Width*0.44; Y = Height*0.86
+LineTo  X = Width*0.56; Y = Height*0.86
+MoveTo  X = Width*0.36; Y = Height*0.56
+LineTo  X = Width*(11.741/20); Y = Height*0.8946
+
+[Part Ink]
+
+[Shape]
+# fest in der Linienfarbe des Symbols (Pfeilspitzen, kurze Platte, Punkte)
+LineColor = Sheet.1!LineColor
+LineWeight = Sheet.1!LineWeight
+LinePattern = 1
+FillForegnd = Sheet.1!LineColor
+FillBkgnd = Sheet.1!LineColor
+FillPattern = 1
+FillForegndTrans = 0%
+ShdwPattern = 0
+LockTextEdit = 1
+
+[Geometry]
+MoveTo  X = Width*0.645; Y = Height*0.98
+LineTo  X = Width*(11.256/20); Y = Height*(9.3339/10)
+LineTo  X = Width*(11.9678/20); Y = Height*(8.3678/10)
+LineTo  X = Width*0.645; Y = Height*0.98

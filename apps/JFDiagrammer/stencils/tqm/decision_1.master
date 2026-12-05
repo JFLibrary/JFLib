@@ -1,0 +1,53 @@
+# Erzeugt von stencils/make_tqm.py (JD36) -- nicht von Hand ändern.
+# Entscheidung 1 (SH-043): eine Raute 36 x 24 mm, die Verbindungspunkte an den Ecken.
+master: Decision 1
+name.de: Entscheidung 1
+name.en: Decision 1
+name.es: Decisión 1
+name.it: Decisione 1
+name.fr: Décision 1
+prompt.de: Eine Verzweigung nach einer Frage oder Bedingung, als Raute.
+prompt.en: A branch after a question or condition, as a diamond.
+prompt.es: Una bifurcación tras una pregunta o condición, como rombo.
+prompt.it: Una diramazione dopo una domanda o condizione, come rombo.
+prompt.fr: Un embranchement après une question ou condition, en losange.
+keywords.de: Entscheidung, Raute, Verzweigung, Frage, Bedingung, Ja, Nein
+keywords.en: decision, diamond, branch, question, condition, yes, no
+keywords.es: decisión, rombo, bifurcación, pregunta, condición
+keywords.it: decisione, rombo, diramazione, domanda, condizione
+keywords.fr: décision, losange, embranchement, question, condition
+text.de: Entscheidung
+text.en: Decision
+text.es: Decisión
+text.it: Decisione
+text.fr: Décision
+
+[Shape]
+Width = 36 mm
+Width.us = 1.5 in
+Height = 24 mm
+Height.us = 1 in
+TxtWidth = Width*0.75
+TxtHeight = Height*0.75
+TxtPinX = Width*0.5
+TxtPinY = Height*0.5
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+ShapeSplit = 1
+ObjType = 1
+
+[User]
+msvShapeCategories: Value = "Flowchart;Decision"
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Geometry]
+MoveTo  X = Width*0.5; Y = 0
+LineTo  X = Width; Y = Height*0.5
+LineTo  X = Width*0.5; Y = Height
+LineTo  X = 0; Y = Height*0.5
+LineTo  X = Width*0.5; Y = 0

@@ -1,0 +1,70 @@
+# Erzeugt von stencils/make_electrical.py (JD30) -- nicht von Hand ändern.
+# Klemme, Anschlussstelle (IEC 60617-3): ein Kreis 2,4 mm mitten im Kasten 10 x 10 mm, ein
+# Verbindungspunkt in der Mitte; getönt wie die Körper der übrigen Symbole.  Die Beschriftung rechts oben,
+# frei von einer Leitung durch die Klemme.  Visios „Schaltkreisanschluss“.
+master: Terminal
+name.de: Klemme
+name.en: Terminal
+name.es: Borne
+name.it: Morsetto
+name.fr: Borne
+prompt.de: Anschlussstelle (Klemme) nach IEC 60617-3: ein kleiner Kreis; Leitungen kleben in seiner Mitte.
+prompt.en: Terminal to IEC 60617-3: a small circle; wires glue in its middle.
+prompt.es: Borne según IEC 60617-3: un círculo pequeño; los conductores se pegan en su centro.
+prompt.it: Morsetto secondo IEC 60617-3: un piccolo cerchio; i conduttori si incollano al suo centro.
+prompt.fr: Borne selon la CEI 60617-3 : un petit cercle ; les conducteurs se collent en son centre.
+keywords.de: Klemme, Anschluss, Anschlussstelle, Anschlusspunkt, Klemmstelle, IEC 60617-3
+keywords.en: terminal, connection point, binding post, clamp, IEC 60617-3
+keywords.es: borne, terminal, punto de conexión, IEC 60617-3
+keywords.it: morsetto, terminale, punto di connessione, IEC 60617-3
+keywords.fr: borne, point de connexion, serre-fil, CEI 60617-3
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 10 mm
+Width.us = 0.4 in
+Height = 10 mm
+Height.us = 0.4 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+# die Beschriftung neben dem Symbol, aufrecht wie bei Visios Elektro-Shapes; die Breite mit
+# Spielraum für die fette Schrift mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Electrical;Connector"
+
+[Controls]
+Row_1:  X = Width+1 mm+0.5*(ABS(SIN(Angle))*TxtHeight+ABS(COS(Angle))*TxtWidth); Y = Height*0.5+0.6 mm+0.5*(ABS(SIN(Angle))*TxtWidth+ABS(COS(Angle))*TxtHeight)
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = Width*0.5; Y = Height*0.5; DirX = 0; DirY = 0
+
+[Geometry]
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width*0.62; B = Height*0.5; C = Width*0.5; D = Height*0.62

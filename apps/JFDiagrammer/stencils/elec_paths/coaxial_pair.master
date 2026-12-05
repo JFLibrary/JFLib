@@ -1,0 +1,130 @@
+# Erzeugt von stencils/make_electrical.py (JD30) -- nicht von Hand ändern.
+# Koaxialleitung, Koaxialpaar (IEC 60617-3): die Linie (Innenleiter) durch einen Kreis 4 mm, der Außenleiter
+# als Tangente unten am Kreis, 4,5 mm nach beiden Seiten (voreingestellt) oder nur nach rechts
+# (Kontextmenü).
+master: Coaxial pair
+name.de: Koaxialleitung
+name.en: Coaxial pair
+name.es: Par coaxial
+name.it: Coppia coassiale
+name.fr: Paire coaxiale
+prompt.de: Koaxialleitung nach IEC 60617-3: der Innenleiter durch den Kreis des Außenleiters, der Außenleiter als Tangente. Varianten im Kontextmenü.
+prompt.en: Coaxial pair to IEC 60617-3: the inner conductor through the circle of the outer conductor, the outer conductor as a tangent. Variants in the context menu.
+prompt.es: Par coaxial según IEC 60617-3: el conductor interior a través del círculo del exterior, el exterior como tangente. Variantes en el menú contextual.
+prompt.it: Coppia coassiale secondo IEC 60617-3: il conduttore interno attraverso il cerchio dell'esterno, l'esterno come tangente. Varianti nel menu contestuale.
+prompt.fr: Paire coaxiale selon la CEI 60617-3 : le conducteur intérieur à travers le cercle du conducteur extérieur, celui-ci en tangente. Variantes dans le menu contextuel.
+keywords.de: Koaxialleitung, Koaxialkabel, Koax, Außenleiter, Innenleiter, HF-Leitung, IEC 60617-3
+keywords.en: coaxial pair, coaxial cable, coax, outer conductor, inner conductor, RF line, IEC 60617-3
+keywords.es: par coaxial, cable coaxial, coaxial, conductor exterior, línea RF, IEC 60617-3
+keywords.it: coppia coassiale, cavo coassiale, coassiale, conduttore esterno, linea RF, IEC 60617-3
+keywords.fr: paire coaxiale, câble coaxial, coaxial, conducteur extérieur, ligne HF, CEI 60617-3
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+# eine gerade Leitung (1D) zwischen den Enden, kein Verbinder: die Kennzeichen sitzen in ihrer Mitte
+BeginX = 0 mm
+BeginY = 3 mm
+BeginY.us = 0.12 in
+EndX = 20 mm
+EndX.us = 0.8 in
+EndY = 3 mm
+EndY.us = 0.12 in
+Height = 6 mm
+Height.us = 0.24 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+# die Beschriftung neben dem Symbol, aufrecht wie bei Visios Elektro-Shapes; die Breite mit
+# Spielraum für die fette Schrift mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Electrical;Conductor"
+Outer:  Value = MAX(0,LOOKUP(Prop.Outer,Prop.Outer.Format))
+
+[Property]
+Outer:  Type = 1
+        Label.de = "Außenleiter"
+        Label.en = "Outer conductor"
+        Label.es = "Conductor exterior"
+        Label.it = "Conduttore esterno"
+        Label.fr = "Conducteur extérieur"
+        Prompt.de = "Tangente des Außenleiters nach einer Seite oder nach beiden"
+        Prompt.en = "The outer conductor's tangent to one side or to both"
+        Prompt.es = "La tangente del conductor exterior hacia un lado o hacia ambos"
+        Prompt.it = "La tangente del conduttore esterno verso un lato o entrambi"
+        Prompt.fr = "La tangente du conducteur extérieur d'un côté ou des deux"
+        Format.de = "Einseitig;Beidseitig"
+        Format.en = "One side;Both sides"
+        Format.es = "Un lado;Ambos lados"
+        Format.it = "Un lato;Entrambi i lati"
+        Format.fr = "Un côté;Deux côtés"
+        Value = INDEX(1,Prop.Outer.Format)
+
+[Actions]
+Outer:  Action = 0
+        Menu.de = "Außenleiter"
+        Menu.en = "Outer conductor"
+        Menu.es = "Conductor exterior"
+        Menu.it = "Conduttore esterno"
+        Menu.fr = "Conducteur extérieur"
+Outer0:  Action = SETF(GETREF(Prop.Outer),"INDEX(0,Prop.Outer.Format)")
+        Checked = User.Outer=0; FlyoutChild = TRUE
+        Menu.de = "Einseitig"
+        Menu.en = "One side"
+        Menu.es = "Un lado"
+        Menu.it = "Un lato"
+        Menu.fr = "Un côté"
+Outer1:  Action = SETF(GETREF(Prop.Outer),"INDEX(1,Prop.Outer.Format)")
+        Checked = User.Outer=1; FlyoutChild = TRUE
+        Menu.de = "Beidseitig"
+        Menu.en = "Both sides"
+        Menu.es = "Ambos lados"
+        Menu.it = "Entrambi i lati"
+        Menu.fr = "Deux côtés"
+
+[Controls]
+Row_1:  X = Width*0.5; Y = Height+1 mm+0.5*(ABS(SIN(Angle))*TxtWidth+ABS(COS(Angle))*TxtHeight)
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*0.5
+LineTo  X = Width; Y = Height*0.5
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width*0.5+Height*0.3333; B = Height*0.5; C = Width*0.5; D = Height*0.5+Height*0.3333
+
+[Geometry]
+NoShow = NOT(User.Outer=0)
+NoFill = TRUE
+MoveTo  X = Width*0.5; Y = Height*(1/6)
+LineTo  X = Width*0.5+Height*0.75; Y = Height*(1/6)
+
+[Geometry]
+NoShow = NOT(User.Outer=1)
+NoFill = TRUE
+MoveTo  X = Width*0.5+Height*-0.75; Y = Height*(1/6)
+LineTo  X = Width*0.5+Height*0.75; Y = Height*(1/6)

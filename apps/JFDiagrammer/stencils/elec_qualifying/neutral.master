@@ -1,0 +1,122 @@
+# Erzeugt von stencils/make_electrical.py (JD30) -- nicht von Hand ändern.
+# Neutralleiter (IEC 60617-2): der Buchstabe N in Strichschrift 4,6 mm; im Kontextmenü der Mittelleiter
+# M (Gleichstrom-Dreileiternetz).  Visios „Nullleitersymbol“.
+master: Neutral
+name.de: Neutralleiter (N)
+name.en: Neutral (N)
+name.es: Neutro (N)
+name.it: Neutro (N)
+name.fr: Neutre (N)
+prompt.de: Kennzeichen Neutralleiter N oder Mittelleiter M nach IEC 60617-2. Varianten im Kontextmenü.
+prompt.en: Qualifier neutral conductor N or mid-wire M to IEC 60617-2. Variants in the context menu.
+prompt.es: Símbolo de conductor neutro N o conductor medio M según IEC 60617-2. Variantes en el menú contextual.
+prompt.it: Simbolo di conduttore neutro N o conduttore mediano M secondo IEC 60617-2. Varianti nel menu contestuale.
+prompt.fr: Symbole de conducteur neutre N ou conducteur médian M selon la CEI 60617-2. Variantes dans le menu contextuel.
+keywords.de: Neutralleiter, Nullleiter, N, Mittelleiter, M, Sternpunktleiter, IEC 60617-2
+keywords.en: neutral, neutral conductor, N, mid-wire, M, middle conductor, IEC 60617-2
+keywords.es: neutro, conductor neutro, N, conductor medio, M, IEC 60617-2
+keywords.it: neutro, conduttore neutro, N, conduttore mediano, M, IEC 60617-2
+keywords.fr: neutre, conducteur neutre, N, conducteur médian, M, CEI 60617-2
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 10 mm
+Width.us = 0.4 in
+Height = 10 mm
+Height.us = 0.4 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+# die Beschriftung neben dem Symbol, aufrecht wie bei Visios Elektro-Shapes; die Breite mit
+# Spielraum für die fette Schrift mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Electrical;Qualifier"
+Conductor:  Value = MAX(0,LOOKUP(Prop.Conductor,Prop.Conductor.Format))
+
+[Property]
+Conductor:  Type = 1
+        Label.de = "Leiter"
+        Label.en = "Conductor"
+        Label.es = "Conductor"
+        Label.it = "Conduttore"
+        Label.fr = "Conducteur"
+        Prompt.de = "Neutralleiter (N) oder Mittelleiter (M)"
+        Prompt.en = "Neutral (N) or mid-wire (M)"
+        Prompt.es = "Neutro (N) o conductor medio (M)"
+        Prompt.it = "Neutro (N) o conduttore mediano (M)"
+        Prompt.fr = "Neutre (N) ou conducteur médian (M)"
+        Format.de = "Neutralleiter (N);Mittelleiter (M)"
+        Format.en = "Neutral (N);Mid-wire (M)"
+        Format.es = "Neutro (N);Conductor medio (M)"
+        Format.it = "Neutro (N);Conduttore mediano (M)"
+        Format.fr = "Neutre (N);Conducteur médian (M)"
+        Value = INDEX(0,Prop.Conductor.Format)
+
+[Actions]
+Conductor:  Action = 0
+        Menu.de = "Leiter"
+        Menu.en = "Conductor"
+        Menu.es = "Conductor"
+        Menu.it = "Conduttore"
+        Menu.fr = "Conducteur"
+Conductor0:  Action = SETF(GETREF(Prop.Conductor),"INDEX(0,Prop.Conductor.Format)")
+        Checked = User.Conductor=0; FlyoutChild = TRUE
+        Menu.de = "Neutralleiter (N)"
+        Menu.en = "Neutral (N)"
+        Menu.es = "Neutro (N)"
+        Menu.it = "Neutro (N)"
+        Menu.fr = "Neutre (N)"
+Conductor1:  Action = SETF(GETREF(Prop.Conductor),"INDEX(1,Prop.Conductor.Format)")
+        Checked = User.Conductor=1; FlyoutChild = TRUE
+        Menu.de = "Mittelleiter (M)"
+        Menu.en = "Mid-wire (M)"
+        Menu.es = "Conductor medio (M)"
+        Menu.it = "Conduttore mediano (M)"
+        Menu.fr = "Conducteur médian (M)"
+
+[Controls]
+Row_1:  X = Width+1 mm+0.5*(ABS(SIN(Angle))*TxtHeight+ABS(COS(Angle))*TxtWidth); Y = Height*0.5
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Geometry]
+NoShow = NOT(User.Conductor=0)
+NoFill = TRUE
+MoveTo  X = Width*0.362; Y = Height*0.27
+LineTo  X = Width*0.362; Y = Height*0.73
+LineTo  X = Width*0.638; Y = Height*0.27
+LineTo  X = Width*0.638; Y = Height*0.73
+
+[Geometry]
+NoShow = NOT(User.Conductor=1)
+NoFill = TRUE
+MoveTo  X = Width*0.3298; Y = Height*0.27
+LineTo  X = Width*0.3298; Y = Height*0.73
+LineTo  X = Width*0.5; Y = Height*0.431
+LineTo  X = Width*0.6702; Y = Height*0.73
+LineTo  X = Width*0.6702; Y = Height*0.27

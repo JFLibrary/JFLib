@@ -1,0 +1,127 @@
+# Erzeugt von stencils/make_electrical.py (JD30) -- nicht von Hand ändern.
+# Kennzeichen analog (∩) und digital (#) nach IEC 60617-12/-13, 5 mm hoch in einem Kasten 10 x 10 mm,
+# ohne Anschlüsse, zum Setzen in einen Baustein oder an einen Anschluss.  Art im Kontextmenü.  Visios
+# „Analogsymbol“ und „Digitalsymbol“ in einem Master.
+master: Analogue/digital qualifier
+name.de: Kennzeichen analog/digital
+name.en: Analogue/digital qualifier
+name.es: Símbolo analógico/digital
+name.it: Simbolo analogico/digitale
+name.fr: Symbole analogique/numérique
+prompt.de: Kennzeichen nach IEC 60617-12/-13 zum Setzen in Bausteine: ∩ für analoge, # für digitale Signale. Varianten im Kontextmenü.
+prompt.en: Qualifier to IEC 60617-12/-13 to set into blocks: ∩ for analogue, # for digital signals. Variants in the context menu.
+prompt.es: Símbolo según IEC 60617-12/-13 para colocar en bloques: ∩ para señales analógicas, # para digitales. Variantes en el menú contextual.
+prompt.it: Simbolo secondo IEC 60617-12/-13 da inserire nei blocchi: ∩ per segnali analogici, # per digitali. Varianti nel menu contestuale.
+prompt.fr: Symbole selon la CEI 60617-12/-13 à placer dans les blocs : ∩ pour les signaux analogiques, # pour les numériques. Variantes dans le menu contextuel.
+keywords.de: Kennzeichen, analog, digital, Analogsymbol, Digitalsymbol, Signalart, IEC 60617-13
+keywords.en: qualifier, analogue, digital, analogue symbol, digital symbol, signal kind, IEC 60617-13
+keywords.es: símbolo, analógico, digital, tipo de señal, IEC 60617-13
+keywords.it: simbolo, analogico, digitale, tipo di segnale, IEC 60617-13
+keywords.fr: symbole, analogique, numérique, type de signal, CEI 60617-13
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 10 mm
+Width.us = 0.4 in
+Height = 10 mm
+Height.us = 0.4 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+# die Beschriftung neben dem Symbol, aufrecht wie bei Visios Elektro-Shapes; die Breite mit
+# Spielraum für die fette Schrift mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Electrical;Logic"
+Kind:  Value = MAX(0,LOOKUP(Prop.Kind,Prop.Kind.Format))
+
+[Property]
+Kind:  Type = 1
+        Label.de = "Art"
+        Label.en = "Kind"
+        Label.es = "Tipo"
+        Label.it = "Tipo"
+        Label.fr = "Type"
+        Prompt.de = "Analoges oder digitales Signal"
+        Prompt.en = "Analogue or digital signal"
+        Prompt.es = "Señal analógica o digital"
+        Prompt.it = "Segnale analogico o digitale"
+        Prompt.fr = "Signal analogique ou numérique"
+        Format.de = "Analog;Digital"
+        Format.en = "Analogue;Digital"
+        Format.es = "Analógico;Digital"
+        Format.it = "Analogico;Digitale"
+        Format.fr = "Analogique;Numérique"
+        Value = INDEX(0,Prop.Kind.Format)
+
+[Actions]
+Kind:  Action = 0
+        Menu.de = "Art"
+        Menu.en = "Kind"
+        Menu.es = "Tipo"
+        Menu.it = "Tipo"
+        Menu.fr = "Type"
+Kind0:  Action = SETF(GETREF(Prop.Kind),"INDEX(0,Prop.Kind.Format)")
+        Checked = User.Kind=0; FlyoutChild = TRUE
+        Menu.de = "Analog"
+        Menu.en = "Analogue"
+        Menu.es = "Analógico"
+        Menu.it = "Analogico"
+        Menu.fr = "Analogique"
+Kind1:  Action = SETF(GETREF(Prop.Kind),"INDEX(1,Prop.Kind.Format)")
+        Checked = User.Kind=1; FlyoutChild = TRUE
+        Menu.de = "Digital"
+        Menu.en = "Digital"
+        Menu.es = "Digital"
+        Menu.it = "Digitale"
+        Menu.fr = "Numérique"
+
+[Controls]
+Row_1:  X = Width*0.5; Y = Height+1 mm+0.5*(ABS(SIN(Angle))*TxtWidth+ABS(COS(Angle))*TxtHeight)
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Geometry]
+NoShow = NOT(User.Kind=0)
+NoFill = TRUE
+MoveTo  X = Width*0.36; Y = Height*0.3
+LineTo  X = Width*0.36; Y = Height*0.55
+EllipticalArcTo  X = Width*0.5; Y = Height*0.69; A = Width*0.401; B = Height*0.649; C = 0 deg; D = Width/Height
+EllipticalArcTo  X = Width*0.64; Y = Height*0.55; A = Width*0.599; B = Height*0.649; C = 0 deg; D = Width/Height
+LineTo  X = Width*0.64; Y = Height*0.3
+
+[Geometry]
+NoShow = NOT(User.Kind=1)
+NoFill = TRUE
+MoveTo  X = Width*0.445; Y = Height*0.25
+LineTo  X = Width*0.475; Y = Height*0.75
+MoveTo  X = Width*0.545; Y = Height*0.25
+LineTo  X = Width*0.575; Y = Height*0.75
+MoveTo  X = Width*0.345; Y = Height*0.585
+LineTo  X = Width*0.655; Y = Height*0.585
+MoveTo  X = Width*0.345; Y = Height*0.415
+LineTo  X = Width*0.655; Y = Height*0.415

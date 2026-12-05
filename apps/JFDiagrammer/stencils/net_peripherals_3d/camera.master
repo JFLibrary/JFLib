@@ -1,0 +1,38 @@
+# Erzeugt von stencils/make_3d.py (JD37) -- nicht von Hand ändern.
+# Digitalkamera 3D (SH-152, JD37): Daten und Texte wie net_peripherals/camera, Grafik ../../symbols/network3d/camera.svg
+master: Digital camera 3-D
+name.de: Digitalkamera
+name.en: Digital camera
+name.es: Cámara digital
+name.it: Fotocamera digitale
+name.fr: Appareil photo numérique
+prompt.de: Digitalkamera: Fotokamera.
+prompt.en: Digital camera: still camera.
+prompt.es: Cámara digital: cámara de fotos.
+prompt.it: Fotocamera digitale: fotocamera.
+prompt.fr: Appareil photo numérique : appareil photo.
+keywords.de: Digitalkamera, Peripherie, Büro
+keywords.en: Digital camera, peripheral, office
+keywords.es: Cámara digital, periférico, oficina
+keywords.it: Fotocamera digitale, periferica, ufficio
+keywords.fr: Appareil photo numérique, périphérique, bureau
+line_style: Connector
+svg: ../../symbols/network3d/camera.svg
+include: ../net_common/symbol.inc, ../net_common/asset.inc, ../icon3d_common/tones.inc
+
+[Shape]
+QuickStyleFillColor = 106
+
+[Property]
+ShapeType: Type = 0; Invisible = TRUE; Label = "ShapeType"
+    Value.de = Peripherie
+    Value.en = Peripheral
+    Value.es = Periférico
+    Value.it = Periferica
+    Value.fr = Périphérique
+SubShapeType: Type = 0; Invisible = TRUE; Label = "SubShapeType"
+    Value.de = Digitalkamera
+    Value.en = Digital camera
+    Value.es = Cámara digital
+    Value.it = Fotocamera digitale
+    Value.fr = Appareil photo numérique

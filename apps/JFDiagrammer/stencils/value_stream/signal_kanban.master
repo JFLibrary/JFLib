@@ -1,0 +1,53 @@
+# Erzeugt von stencils/make_value_stream.py (JD36) -- nicht von Hand ändern.
+# Signalkanban (SH-044): ein Dreieck mit der Spitze nach unten in Ziegelrot (Variantenfarbe 4), der Text darin.
+master: Signal kanban
+name.de: Signalkanban
+name.en: Signal kanban
+name.es: Kanban de señal
+name.it: Kanban di segnale
+name.fr: Kanban signal
+prompt.de: Ein Signal, das ein Los auslöst, wenn der Bestand den Meldepunkt erreicht.
+prompt.en: A signal that triggers a batch when the stock reaches the reorder point.
+prompt.es: Una señal que lanza un lote cuando el inventario llega al punto de pedido.
+prompt.it: Un segnale che avvia un lotto quando la scorta raggiunge il punto di riordino.
+prompt.fr: Un signal qui déclenche un lot quand le stock atteint le point de commande.
+keywords.de: Signalkanban, Dreieck, Meldepunkt, Los, Wertstrom
+keywords.en: signal kanban, triangle, reorder point, batch, value stream
+keywords.es: kanban de señal, triángulo, punto de pedido
+keywords.it: kanban di segnale, triangolo, punto di riordino
+keywords.fr: kanban signal, triangle, point de commande
+text.de: Signal
+text.en: Signal
+text.es: Señal
+text.it: Segnale
+text.fr: Signal
+
+[Shape]
+Width = 22 mm
+Width.us = 0.88 in
+Height = 15 mm
+Height.us = 0.6 in
+QuickStyleFillColor = 103
+QuickStyleLineColor = 103
+ObjType = 1
+TxtWidth = Width*0.8
+TxtHeight = Height*0.5
+TxtPinX = Width*0.5
+TxtPinY = Height*0.75
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+
+[User]
+msvShapeCategories: Value = "ValueStream;Kanban"
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width*0.75; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = Width*0.25; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Geometry]
+MoveTo  X = 0; Y = Height
+LineTo  X = Width; Y = Height
+LineTo  X = Width*0.5; Y = 0
+LineTo  X = 0; Y = Height

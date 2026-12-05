@@ -1,0 +1,26 @@
+# Erzeugt von stencils/make_bp_symbols.py (JD36) -- nicht von Hand ändern.
+# Konfigurationsdatenbank (SH-038, JD36): eigene Grafik im Stil des Symbolsatzes (cmdb.svg)
+master: Configuration management database
+name.de: Konfigurationsdatenbank
+name.en: Configuration management database
+name.es: Base de datos de configuración
+name.it: Database di configurazione
+name.fr: Base de données de configuration
+prompt.de: Die Datenbank der Konfigurationselemente und ihrer Beziehungen (CMDB).
+prompt.en: The database of configuration items and their relations (CMDB).
+prompt.es: La base de datos de los elementos de configuración y sus relaciones (CMDB).
+prompt.it: Il database degli elementi di configurazione e delle loro relazioni (CMDB).
+prompt.fr: La base des éléments de configuration et de leurs relations (CMDB).
+keywords.de: CMDB, Konfiguration, Datenbank, Konfigurationselement, ITIL
+keywords.en: CMDB, configuration, database, configuration item, ITIL
+keywords.es: CMDB, configuración, base de datos, ITIL
+keywords.it: CMDB, configurazione, database, ITIL
+keywords.fr: CMDB, configuration, base de données, ITIL
+text.de: Konfigurationsdatenbank
+text.en: Configuration management database
+text.es: Base de datos de configuración
+text.it: Database di configurazione
+text.fr: Base de données de configuration
+line_style: Connector
+svg: cmdb.svg
+include: ../workflow_common/icon.inc

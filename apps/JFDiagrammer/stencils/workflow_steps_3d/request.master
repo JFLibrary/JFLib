@@ -1,0 +1,30 @@
+# Erzeugt von stencils/make_3d.py (JD37) -- nicht von Hand ändern.
+# Anfrage 3D (SH-026, JD37): Daten und Texte wie workflow_steps/request, Grafik request.svg
+master: Request 3-D
+name.de: Anfrage
+name.en: Request
+name.es: Solicitud
+name.it: Richiesta
+name.fr: Demande
+prompt.de: Jemand fragt an oder bittet um etwas.
+prompt.en: Someone asks a question or requests something.
+prompt.es: Alguien hace una consulta o pide algo.
+prompt.it: Qualcuno fa una domanda o chiede qualcosa.
+prompt.fr: Quelqu'un pose une question ou demande quelque chose.
+keywords.de: Anfrage, Anforderung, Frage, bitten, Sprechblase
+keywords.en: request, inquiry, question, ask, speech bubble
+keywords.es: solicitud, consulta, pregunta, pedir, bocadillo
+keywords.it: richiesta, domanda, chiedere, fumetto
+keywords.fr: demande, requête, question, demander, bulle
+text.de: Anfrage
+text.en: Request
+text.es: Solicitud
+text.it: Richiesta
+text.fr: Demande
+line_style: Connector
+svg: request.svg
+include: ../workflow_common/icon.inc, ../icon3d_common/tones.inc
+
+[Shape]
+QuickStyleFillColor = 102
+

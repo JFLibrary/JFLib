@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 48" width="256" height="192"
+     fill="none" stroke="#2E343B" stroke-width="1" stroke-linejoin="round" stroke-linecap="round">
+  <title>Person, 3-D: a bust with shading</title>
+  <path class="front" d="M18 46V36A14 10 0 0 1 46 36V46Z" fill="#ACBFD3"/>
+  <path class="side" d="M38 27.6A14 10 0 0 1 46 36V46H38Z" fill="#6C8EB1" stroke="none"/>
+  <path class="ink" d="M18 46V36A14 10 0 0 1 46 36V46Z"/>
+  <circle class="front" cx="32" cy="16" r="9" fill="#ACBFD3"/>
+  <path class="side" d="M34.5 7.4A9 9 0 0 1 34.5 24.6A12 12 0 0 0 34.5 7.4Z" fill="#6C8EB1" stroke="none"/>
+  <circle class="ink" cx="32" cy="16" r="9" fill="none"/>
+</svg>

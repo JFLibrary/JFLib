@@ -1,0 +1,61 @@
+# ITIL-Shapes (SH-038): die Master der Schablone, in der Reihenfolge der Seitenleiste.
+# Format: siehe make_bp_symbols.py (und ../workflow_diagram/symbols.txt).
+
+[incident] Incident
+name: Vorfall | Incident | Incidente | Incidente | Incident
+prompt: Eine Störung eines IT-Dienstes, die gemeldet wird. | A disruption of an IT service that is reported. | Una interrupción de un servicio de TI que se notifica. | Un'interruzione di un servizio IT che viene segnalata. | Une perturbation d'un service informatique qui est signalée.
+keywords: Vorfall, Störung, Incident, Meldung, Ticket, ITIL | incident, disruption, outage, report, ticket, ITIL | incidente, interrupción, avería, ticket, ITIL | incidente, interruzione, guasto, ticket, ITIL | incident, panne, perturbation, ticket, ITIL
+
+[service_request] Service request
+name: Serviceanfrage | Service request | Solicitud de servicio | Richiesta di servizio | Demande de service
+prompt: Eine Anfrage nach einer Standardleistung, etwa Zugang oder Gerät. | A request for a standard service, such as access or a device. | Una solicitud de un servicio estándar, como un acceso o un equipo. | Una richiesta di un servizio standard, come un accesso o un dispositivo. | Une demande de prestation standard, par exemple un accès ou un appareil.
+keywords: Serviceanfrage, Anfrage, Bestellung, Dienstanforderung, ITIL | service request, request, order, fulfilment, ITIL | solicitud, petición, servicio, ITIL | richiesta, servizio, ordine, ITIL | demande, service, requête, ITIL
+
+[person] Person
+svg: ../workflow_objects/person.svg
+name: Person | Person | Persona | Persona | Personne
+prompt: Ein Anwender oder eine beteiligte Person. | A user or a person involved. | Un usuario o una persona implicada. | Un utente o una persona coinvolta. | Un utilisateur ou une personne impliquée.
+keywords: Person, Anwender, Benutzer, Mitarbeiter | person, user, employee, end user | persona, usuario, empleado | persona, utente, dipendente | personne, utilisateur, employé
+
+[service_desk] Service desk
+svg: ../departments/customer_service.svg
+name: Servicedesk | Service desk | Centro de servicio | Service desk | Centre de services
+prompt: Die zentrale Anlaufstelle für Anwender: nimmt Vorfälle und Anfragen an. | The single point of contact for users: takes incidents and requests. | El punto único de contacto: recibe incidentes y solicitudes. | Il punto di contatto unico: riceve incidenti e richieste. | Le point de contact unique : reçoit incidents et demandes.
+keywords: Servicedesk, Helpdesk, Kundendienst, Anlaufstelle, ITIL | service desk, help desk, support, contact, ITIL | centro de servicio, soporte, ayuda, ITIL | service desk, help desk, assistenza, ITIL | centre de services, support, assistance, ITIL
+
+[committee] Committee
+name: Gremium | Committee | Comité | Comitato | Comité
+prompt: Ein Gremium, etwa der Änderungsbeirat (CAB), das über Änderungen entscheidet. | A committee, such as the change advisory board (CAB), that decides on changes. | Un comité, como el de cambios (CAB), que decide sobre los cambios. | Un comitato, come il CAB, che decide sulle modifiche. | Un comité, par exemple le CAB, qui décide des changements.
+keywords: Gremium, Änderungsbeirat, CAB, Ausschuss, Entscheidung, ITIL | committee, change advisory board, CAB, board, decision, ITIL | comité, CAB, decisión, ITIL | comitato, CAB, decisione, ITIL | comité, CAB, décision, ITIL
+
+[department] Department
+svg: ../departments/department.svg
+name: Abteilung | Department | Departamento | Reparto | Service
+prompt: Eine Abteilung oder ein Team, das einen Dienst erbringt. | A department or team that provides a service. | Un departamento o equipo que presta un servicio. | Un reparto o team che fornisce un servizio. | Un service ou une équipe qui fournit une prestation.
+keywords: Abteilung, Team, Gruppe, Organisation | department, team, group, organization | departamento, equipo, grupo | reparto, team, gruppo | service, équipe, groupe
+
+[change_request] Change request
+name: Änderungsantrag | Change request | Solicitud de cambio | Richiesta di modifica | Demande de changement
+prompt: Ein Antrag, eine Komponente oder einen Dienst zu ändern (RFC). | A request to change a component or a service (RFC). | Una solicitud para cambiar un componente o servicio (RFC). | Una richiesta di modificare un componente o un servizio (RFC). | Une demande de modification d'un composant ou d'un service (RFC).
+keywords: Änderung, Änderungsantrag, RFC, Change, ITIL | change, change request, RFC, modification, ITIL | cambio, solicitud, RFC, ITIL | modifica, richiesta, RFC, ITIL | changement, demande, RFC, ITIL
+
+[agreement] Agreement
+name: Vereinbarung | Agreement | Acuerdo | Accordo | Accord
+prompt: Eine Vereinbarung über einen Dienst, etwa ein Service-Level-Agreement (SLA) mit zugesagten Werten. | An agreement about a service, such as a service level agreement (SLA) with committed targets. | Un acuerdo sobre un servicio, como un acuerdo de nivel de servicio (SLA) con objetivos comprometidos. | Un accordo su un servizio, come un accordo sul livello di servizio (SLA) con obiettivi concordati. | Un accord sur un service, par exemple un accord de niveau de service (SLA) avec des objectifs convenus.
+keywords: Vereinbarung, SLA, Service-Level, Servicevereinbarung, Vertrag, ITIL | agreement, SLA, service level, contract, commitment, ITIL | acuerdo, SLA, nivel de servicio, contrato, ITIL | accordo, SLA, livello di servizio, contratto, ITIL | accord, SLA, niveau de service, contrat, ITIL
+
+[cmdb] Configuration management database
+name: Konfigurationsdatenbank | Configuration management database | Base de datos de configuración | Database di configurazione | Base de données de configuration
+prompt: Die Datenbank der Konfigurationselemente und ihrer Beziehungen (CMDB). | The database of configuration items and their relations (CMDB). | La base de datos de los elementos de configuración y sus relaciones (CMDB). | Il database degli elementi di configurazione e delle loro relazioni (CMDB). | La base des éléments de configuration et de leurs relations (CMDB).
+keywords: CMDB, Konfiguration, Datenbank, Konfigurationselement, ITIL | CMDB, configuration, database, configuration item, ITIL | CMDB, configuración, base de datos, ITIL | CMDB, configurazione, database, ITIL | CMDB, configuration, base de données, ITIL
+
+[knowledge_base] Knowledge base
+name: Wissensdatenbank | Knowledge base | Base de conocimientos | Knowledge base | Base de connaissances
+prompt: Gesammeltes Wissen: Lösungen, bekannte Fehler und Anleitungen. | Collected knowledge: solutions, known errors and instructions. | Conocimiento reunido: soluciones, errores conocidos e instrucciones. | Conoscenza raccolta: soluzioni, errori noti e istruzioni. | Savoir rassemblé : solutions, erreurs connues et instructions.
+keywords: Wissen, Wissensdatenbank, bekannte Fehler, Lösung, ITIL | knowledge, knowledge base, known error, solution, ITIL | conocimiento, base, error conocido, solución, ITIL | conoscenza, errore noto, soluzione, ITIL | connaissances, erreur connue, solution, ITIL
+
+[supplier] Supplier
+svg: ../departments/suppliers.svg
+name: Lieferant | Supplier | Proveedor | Fornitore | Fournisseur
+prompt: Ein externer Lieferant, der Leistungen für den Dienst erbringt. | An external supplier that provides parts of the service. | Un proveedor externo que presta parte del servicio. | Un fornitore esterno che fornisce parti del servizio. | Un fournisseur externe qui assure une partie du service.
+keywords: Lieferant, extern, Dienstleister, Vertrag, ITIL | supplier, external, vendor, contract, ITIL | proveedor, externo, contrato, ITIL | fornitore, esterno, contratto, ITIL | fournisseur, externe, contrat, ITIL

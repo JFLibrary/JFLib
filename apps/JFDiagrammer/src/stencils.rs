@@ -257,9 +257,13 @@ pub(crate) const AWS: &str = "aws";
 pub(crate) const WIREFRAME: &str = "wireframe";
 pub(crate) const WEBSITE: &str = "website";
 
-// the categories init leaves to load_lazy
+/// (JD35) the category of the electrical stencils (IEC 60617): the submenu Konstruktion ›
+/// Elektrotechnik, read when one is opened or the search first looks (15 stencils, some 400 masters)
+pub(crate) const ELECTRICAL: &str = "electrical";
+
+// (JD32, JD35, JD39) the categories read only when needed (init leaves them to load_lazy)
 fn lazy(category: &str) -> bool {
-    category == AWS || category == WIREFRAME || category == WEBSITE
+    category == AWS || category == ELECTRICAL || category == WIREFRAME || category == WEBSITE
 }
 
 /// read the built-in stencils (the region's variant): the search looks into them, the panel
@@ -623,9 +627,11 @@ const ML_CATEGORY: u32 = 0x7140; // + 0x40 per category
 const ML_ROWS: u16 = 48;
 /// (JD32) the rows of Netzwerk › AWS (the stencils of category AWS)
 const ML_AWS: u32 = 0x7400;
+/// (JD35) the rows of Konstruktion › Elektrotechnik (the stencils of category electrical)
+const ML_ELECTRICAL: u32 = 0x7440;
 /// (JD39) the rows of Software und Datenbank › Drahtmodell and › Webdiagramm
-const ML_WIREFRAME: u32 = 0x7440;
-const ML_WEBSITE: u32 = 0x7480;
+const ML_WIREFRAME: u32 = 0x7480;
+const ML_WEBSITE: u32 = 0x74C0;
 
 /// the categories of "Weitere Shapes" (FEATURES 4.1) by their key in stencil.txt, in the order
 /// of MORE_MENU's submenus (their labels are there)
@@ -638,7 +644,7 @@ pub(crate) static MORE_MENU: [Mi; 15] = [
     Mi::Sub("Allgemein", &[Mi::List(ML_CATEGORY, ML_ROWS, "Folgt in einer späteren Version")]),
     Mi::Sub("Flussdiagramm", &[Mi::List(ML_CATEGORY + 0x40, ML_ROWS, "Folgt in einer späteren Version")]),
     Mi::Sub("Geschäft", &[Mi::List(ML_CATEGORY + 0x80, ML_ROWS, "Folgt in einer späteren Version")]),
-    Mi::Sub("Konstruktion", &[Mi::List(ML_CATEGORY + 0xC0, ML_ROWS, "Folgt in einer späteren Version")]),
+    Mi::Sub("Konstruktion", &[Mi::List(ML_CATEGORY + 0xC0, ML_ROWS, "Folgt in einer späteren Version"), Mi::Sep, Mi::Sub("Elektrotechnik", &[Mi::List(ML_ELECTRICAL, ML_ROWS, "")])]),
     Mi::Sub("Netzwerk", &[Mi::List(ML_CATEGORY + 0x100, ML_ROWS, "Folgt in einer späteren Version"), Mi::Sep, Mi::Sub("AWS", &[Mi::List(ML_AWS, ML_ROWS, "")])]),
     Mi::Sub("Pläne und Grundrisse", &[Mi::List(ML_CATEGORY + 0x140, ML_ROWS, "Folgt in einer späteren Version")]),
     Mi::Sub(
@@ -704,6 +710,8 @@ pub(crate) fn menu_rows(app: &mut Diagrammer, ui: &mut Ui) {
     }
     // (JD32) Netzwerk › AWS: the stencils of category AWS
     list_rows(app, ui, ML_AWS, &of_key(AWS));
+    // (JD35) Konstruktion › Elektrotechnik
+    list_rows(app, ui, ML_ELECTRICAL, &of_key(ELECTRICAL));
     // (JD39) Software und Datenbank › Drahtmodell and › Webdiagramm
     list_rows(app, ui, ML_WIREFRAME, &of_key(WIREFRAME));
     list_rows(app, ui, ML_WEBSITE, &of_key(WEBSITE));
@@ -742,6 +750,8 @@ pub(crate) fn command(app: &mut Diagrammer, ui: &mut Ui, id: u32) -> bool {
         Some(of_category(c).get(((id - ML_CATEGORY) % 0x40) as usize).copied())
     } else if (ML_AWS..ML_AWS + ML_ROWS as u32).contains(&id) {
         Some(of_key(AWS).get((id - ML_AWS) as usize).copied())
+    } else if (ML_ELECTRICAL..ML_ELECTRICAL + ML_ROWS as u32).contains(&id) {
+        Some(of_key(ELECTRICAL).get((id - ML_ELECTRICAL) as usize).copied())
     } else if (ML_WIREFRAME..ML_WIREFRAME + ML_ROWS as u32).contains(&id) {
         Some(of_key(WIREFRAME).get((id - ML_WIREFRAME) as usize).copied())
     } else if (ML_WEBSITE..ML_WEBSITE + ML_ROWS as u32).contains(&id) {

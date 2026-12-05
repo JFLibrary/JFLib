@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 48" width="256" height="192"
+     fill="none" stroke="#2E343B" stroke-width="1" stroke-linejoin="round" stroke-linecap="round">
+  <title>PC, 3-D: a monitor on its stand beside a small tower</title>
+  <polygon class="top" points="44,15 55,15 60,10 49,10" fill="#D8E1EA"/>
+  <polygon class="side" points="55,15 60,10 60,37 55,42" fill="#6C8EB1"/>
+  <rect class="front" x="44" y="15" width="11" height="27" fill="#ACBFD3"/>
+  <rect class="deep" x="46" y="18" width="7" height="2" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="46" y="22" width="7" height="2" fill="#415D7A" stroke="none"/>
+  <circle class="ok" cx="51.5" cy="38.5" r="0.8" fill="#3C9A5F" stroke="none"/>
+  <polygon class="side" points="16,38 30,38 35,33 21,33" fill="#6C8EB1"/>
+  <polygon class="deep" points="30,38 35,33 35,36 30,41" fill="#415D7A"/>
+  <rect class="side" x="16" y="38" width="14" height="3" fill="#6C8EB1"/>
+  <rect class="side" x="20.5" y="30" width="5" height="8" fill="#6C8EB1"/>
+  <polygon class="top" points="5,8 41,8 45,4 9,4" fill="#D8E1EA"/>
+  <polygon class="side" points="41,8 45,4 45,27 41,31" fill="#6C8EB1"/>
+  <rect class="front" x="5" y="8" width="36" height="23" fill="#ACBFD3"/>
+  <rect class="screen" x="8" y="11" width="30" height="17" fill="#ECF0F5"/>
+</svg>

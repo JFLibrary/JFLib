@@ -1,0 +1,191 @@
+# Erzeugt von stencils/make_electrical.py (JD30) -- nicht von Hand ändern.
+# Umrichter (IEC 60617-6): Quadrat 16 x 16 mm mit der Diagonale von links unten nach rechts oben, Eingang
+# links, Ausgang rechts.  Art im Kontextmenü: allgemein (nur die Diagonale), Wechselrichter (= oben links,
+# ~ unten rechts), Gleichstromumrichter (= und =), Frequenzumrichter (f1 und f2).  Visios „Konverter“ und
+# „Zerhacker“ (ein Zerhacker ist ein Wechselrichter oder Gleichstromsteller).  Unsicher: f1/f2 für den
+# Frequenzumrichter (IEC 60617-10 kennt sie beim Frequenzumsetzer).
+master: Converter
+name.de: Umrichter
+name.en: Converter
+name.es: Convertidor
+name.it: Convertitore
+name.fr: Convertisseur
+prompt.de: Umrichter nach IEC 60617-6: ein Quadrat mit Diagonale; als Wechselrichter, Gleichstromumrichter (Zerhacker) oder Frequenzumrichter mit den Kennzeichen von Ein- und Ausgang. Varianten im Kontextmenü.
+prompt.en: Converter to IEC 60617-6: a square with a diagonal; as an inverter, DC converter (chopper) or frequency converter with the marks of input and output. Variants in the context menu.
+prompt.es: Convertidor según IEC 60617-6: un cuadrado con diagonal; como inversor, convertidor CC/CC (troceador) o convertidor de frecuencia con las marcas de entrada y salida. Variantes en el menú contextual.
+prompt.it: Convertitore secondo IEC 60617-6: un quadrato con diagonale; come invertitore, convertitore CC/CC (chopper) o convertitore di frequenza con i segni di ingresso e uscita. Varianti nel menu contestuale.
+prompt.fr: Convertisseur selon la CEI 60617-6 : un carré avec diagonale ; en onduleur, convertisseur continu-continu (hacheur) ou convertisseur de fréquence avec les signes d'entrée et de sortie. Variantes dans le menu contextuel.
+keywords.de: Umrichter, Umformer, Konverter, Wechselrichter, Zerhacker, Gleichstromsteller, Frequenzumrichter, IEC 60617-6
+keywords.en: converter, inverter, chopper, DC converter, DC/DC, frequency converter, power converter, IEC 60617-6
+keywords.es: convertidor, inversor, troceador, convertidor CC/CC, convertidor de frecuencia, convertidor de potencia, IEC 60617-6
+keywords.it: convertitore, invertitore, inverter, chopper, convertitore CC/CC, convertitore di frequenza, IEC 60617-6
+keywords.fr: convertisseur, onduleur, hacheur, convertisseur continu-continu, convertisseur de fréquence, CEI 60617-6
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 20 mm
+Width.us = 0.8 in
+Height = 20 mm
+Height.us = 0.8 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# die Beschriftung neben dem Symbol, aufrecht wie bei Visios Elektro-Shapes; die Breite mit
+# Spielraum für die fette Schrift mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Electrical;Assembly"
+Kind:  Value = MAX(0,LOOKUP(Prop.Kind,Prop.Kind.Format))
+
+[Property]
+Kind:  Type = 1
+        Label.de = "Art"
+        Label.en = "Kind"
+        Label.es = "Tipo"
+        Label.it = "Tipo"
+        Label.fr = "Type"
+        Prompt.de = "Allgemein, Wechselrichter, Gleichstromumrichter (Zerhacker) oder Frequenzumrichter"
+        Prompt.en = "General, inverter, DC converter (chopper) or frequency converter"
+        Prompt.es = "General, inversor, convertidor CC/CC (troceador) o convertidor de frecuencia"
+        Prompt.it = "Generale, invertitore, convertitore CC/CC (chopper) o convertitore di frequenza"
+        Prompt.fr = "Général, onduleur, convertisseur continu-continu (hacheur) ou convertisseur de fréquence"
+        Format.de = "Allgemein;Wechselrichter;Gleichstromumrichter;Frequenzumrichter"
+        Format.en = "General;Inverter;DC converter;Frequency converter"
+        Format.es = "General;Inversor;Convertidor CC/CC;Convertidor de frecuencia"
+        Format.it = "Generale;Invertitore;Convertitore CC/CC;Convertitore di frequenza"
+        Format.fr = "Général;Onduleur;Convertisseur continu-continu;Convertisseur de fréquence"
+        Value = INDEX(0,Prop.Kind.Format)
+
+[Actions]
+Kind:  Action = 0
+        Menu.de = "Art"
+        Menu.en = "Kind"
+        Menu.es = "Tipo"
+        Menu.it = "Tipo"
+        Menu.fr = "Type"
+Kind0:  Action = SETF(GETREF(Prop.Kind),"INDEX(0,Prop.Kind.Format)")
+        Checked = User.Kind=0; FlyoutChild = TRUE
+        Menu.de = "Allgemein"
+        Menu.en = "General"
+        Menu.es = "General"
+        Menu.it = "Generale"
+        Menu.fr = "Général"
+Kind1:  Action = SETF(GETREF(Prop.Kind),"INDEX(1,Prop.Kind.Format)")
+        Checked = User.Kind=1; FlyoutChild = TRUE
+        Menu.de = "Wechselrichter"
+        Menu.en = "Inverter"
+        Menu.es = "Inversor"
+        Menu.it = "Invertitore"
+        Menu.fr = "Onduleur"
+Kind2:  Action = SETF(GETREF(Prop.Kind),"INDEX(2,Prop.Kind.Format)")
+        Checked = User.Kind=2; FlyoutChild = TRUE
+        Menu.de = "Gleichstromumrichter"
+        Menu.en = "DC converter"
+        Menu.es = "Convertidor CC/CC"
+        Menu.it = "Convertitore CC/CC"
+        Menu.fr = "Convertisseur continu-continu"
+Kind3:  Action = SETF(GETREF(Prop.Kind),"INDEX(3,Prop.Kind.Format)")
+        Checked = User.Kind=3; FlyoutChild = TRUE
+        Menu.de = "Frequenzumrichter"
+        Menu.en = "Frequency converter"
+        Menu.es = "Convertidor de frecuencia"
+        Menu.it = "Convertitore di frequenza"
+        Menu.fr = "Convertisseur de fréquence"
+
+[Controls]
+Row_1:  X = Width*0.5; Y = Height+1 mm+0.5*(ABS(SIN(Angle))*TxtWidth+ABS(COS(Angle))*TxtHeight)
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+
+[Geometry]
+MoveTo  X = Width*0.1; Y = Height*0.1
+LineTo  X = Width*0.9; Y = Height*0.1
+LineTo  X = Width*0.9; Y = Height*0.9
+LineTo  X = Width*0.1; Y = Height*0.9
+LineTo  X = Width*0.1; Y = Height*0.1
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.1; Y = Height*0.1
+LineTo  X = Width*0.9; Y = Height*0.9
+MoveTo  X = 0; Y = Height*0.5
+LineTo  X = Width*0.1; Y = Height*0.5
+MoveTo  X = Width*0.9; Y = Height*0.5
+LineTo  X = Width; Y = Height*0.5
+
+[Geometry]
+NoShow = NOT(OR(User.Kind=1,User.Kind=2))
+NoFill = TRUE
+MoveTo  X = Width*0.21; Y = Height*0.71
+LineTo  X = Width*0.44; Y = Height*0.71
+MoveTo  X = Width*0.21; Y = Height*0.63
+LineTo  X = Width*0.44; Y = Height*0.63
+
+[Geometry]
+NoShow = NOT(User.Kind=1)
+NoFill = TRUE
+MoveTo  X = Width*0.555; Y = Height*0.33
+EllipticalArcTo  X = Width*0.675; Y = Height*0.33; A = Width*0.615; B = Height*0.395; C = 0 deg; D = Width/Height
+EllipticalArcTo  X = Width*0.795; Y = Height*0.33; A = Width*0.735; B = Height*0.265; C = 0 deg; D = Width/Height
+
+[Geometry]
+NoShow = NOT(User.Kind=2)
+NoFill = TRUE
+MoveTo  X = Width*0.56; Y = Height*0.37
+LineTo  X = Width*0.79; Y = Height*0.37
+MoveTo  X = Width*0.56; Y = Height*0.29
+LineTo  X = Width*0.79; Y = Height*0.29
+
+[Geometry]
+NoShow = NOT(User.Kind=3)
+NoFill = TRUE
+MoveTo  X = Width*0.2772; Y = Height*0.59
+LineTo  X = Width*0.2772; Y = Height*0.718
+EllipticalArcTo  X = Width*0.295; Y = Height*0.7412; A = Width*(5.643/20); B = Height*0.7326; C = 0 deg; D = Width/Height
+EllipticalArcTo  X = Width*0.322; Y = Height*0.73; A = Width*0.3104; B = Height*(14.803/20); C = 0 deg; D = Width/Height
+MoveTo  X = Width*0.258; Y = Height*0.6796
+LineTo  X = Width*0.3092; Y = Height*0.6796
+MoveTo  X = Width*0.3445; Y = Height*0.646
+LineTo  X = Width*0.3685; Y = Height*0.67
+LineTo  X = Width*0.3685; Y = Height*0.57
+MoveTo  X = Width*0.6272; Y = Height*0.25
+LineTo  X = Width*0.6272; Y = Height*0.378
+EllipticalArcTo  X = Width*0.645; Y = Height*0.4012; A = Width*(12.643/20); B = Height*0.3926; C = 0 deg; D = Width/Height
+EllipticalArcTo  X = Width*0.672; Y = Height*0.39; A = Width*0.6604; B = Height*(8.003/20); C = 0 deg; D = Width/Height
+MoveTo  X = Width*0.608; Y = Height*0.3396
+LineTo  X = Width*0.6592; Y = Height*0.3396
+MoveTo  X = Width*0.6934; Y = Height*(6.215/20)
+EllipticalArcTo  X = Width*(14.295/20); Y = Height*(6.595/20); A = Width*0.7012; B = Height*0.3234; C = 0 deg; D = Width/Height
+EllipticalArcTo  X = Width*(14.813/20); Y = Height*(6.353/20); A = Width*0.7295; B = Height*(6.551/20); C = 0 deg; D = Width/Height
+EllipticalArcTo  X = Width*0.7398; Y = Height*0.2891; A = Width*0.7445; B = Height*(6.065/20); C = 0 deg; D = Width/Height
+LineTo  X = Width*0.6925; Y = Height*0.23
+LineTo  X = Width*0.7445; Y = Height*0.23

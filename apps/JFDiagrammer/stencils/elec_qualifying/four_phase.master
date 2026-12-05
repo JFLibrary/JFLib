@@ -1,0 +1,70 @@
+# Erzeugt von stencils/make_electrical.py (JD30) -- nicht von Hand ändern.
+# Vierphasenwicklung mit herausgeführtem Mittelpunkt (IEC 60617-6): ein Kreuz aus zwei Strichen 8,4 mm.
+# Visios „4-Phasen“.
+master: Four-phase connection
+name.de: Vierphasenschaltung
+name.en: Four-phase connection
+name.es: Conexión tetrafásica
+name.it: Collegamento tetrafase
+name.fr: Couplage tétraphasé
+prompt.de: Kennzeichen Vierphasenwicklung nach IEC 60617-6: ein Kreuz aus vier Strichen mit gemeinsamem Mittelpunkt.
+prompt.en: Qualifier four-phase winding to IEC 60617-6: a cross of four strokes with a common centre.
+prompt.es: Símbolo de devanado tetrafásico según IEC 60617-6: una cruz de cuatro trazos con centro común.
+prompt.it: Simbolo di avvolgimento tetrafase secondo IEC 60617-6: una croce di quattro tratti con centro comune.
+prompt.fr: Symbole d'enroulement tétraphasé selon la CEI 60617-6 : une croix de quatre traits à centre commun.
+keywords.de: Vierphasen, vierphasig, Vierphasenwicklung, Kreuz, Mittelpunkt, Schaltgruppe, IEC 60617-6
+keywords.en: four-phase, four-phase winding, cross, centre point, neutral, vector group, IEC 60617-6
+keywords.es: tetrafásico, devanado tetrafásico, cruz, punto central, grupo de conexión, IEC 60617-6
+keywords.it: tetrafase, avvolgimento tetrafase, croce, centro, gruppo vettoriale, IEC 60617-6
+keywords.fr: tétraphasé, enroulement tétraphasé, croix, point milieu, couplage, CEI 60617-6
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 10 mm
+Width.us = 0.4 in
+Height = 10 mm
+Height.us = 0.4 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+# die Beschriftung neben dem Symbol, aufrecht wie bei Visios Elektro-Shapes; die Breite mit
+# Spielraum für die fette Schrift mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Electrical;Qualifier"
+
+[Controls]
+Row_1:  X = Width+1 mm+0.5*(ABS(SIN(Angle))*TxtHeight+ABS(COS(Angle))*TxtWidth); Y = Height*0.5
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.08; Y = Height*0.5
+LineTo  X = Width*0.92; Y = Height*0.5
+MoveTo  X = Width*0.5; Y = Height*0.08
+LineTo  X = Width*0.5; Y = Height*0.92

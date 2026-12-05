@@ -114,7 +114,7 @@ NoShow = NOT(User.Variable=0)
 NoFill = TRUE
 MoveTo  X = Width*0.37; Y = Height*0.325
 LineTo  X = Width*0.5275; Y = Height*0.325
-LineTo  X = Width*0.4487; Y = Height*0.675
+LineTo  X = Width*(8.975/20); Y = Height*0.675
 LineTo  X = Width*0.37; Y = Height*0.325
 MoveTo  X = Width*0.5975; Y = Height*0.675
 LineTo  X = Width*0.5975; Y = Height*0.385
@@ -127,7 +127,7 @@ NoShow = NOT(User.Variable=1)
 NoFill = TRUE
 MoveTo  X = Width*0.315; Y = Height*0.325
 LineTo  X = Width*0.4725; Y = Height*0.325
-LineTo  X = Width*0.3937; Y = Height*0.675
+LineTo  X = Width*(7.875/20); Y = Height*0.675
 LineTo  X = Width*0.315; Y = Height*0.325
 MoveTo  X = Width*0.615; Y = Height*0.675
 LineTo  X = Width*0.615; Y = Height*0.385
@@ -135,7 +135,7 @@ EllipticalArcTo  X = Width*0.645; Y = Height*0.325; A = Width*0.624; B = Height*
 MoveTo  X = Width*0.585; Y = Height*0.565
 LineTo  X = Width*0.65; Y = Height*0.565
 MoveTo  X = Width*0.4375; Y = Height*0.05
-LineTo  X = Width*0.6052; Y = Height*0.7862
+LineTo  X = Width*(12.1038/20); Y = Height*(7.862/10)
 
 [Part Ink]
 
@@ -154,6 +154,6 @@ LockTextEdit = 1
 [Geometry]
 NoShow = NOT(Sheet.1!User.Variable=1)
 MoveTo  X = Width*0.6425; Y = Height*0.95
-LineTo  X = Width*0.5692; Y = Height*0.797
-LineTo  X = Width*0.6329; Y = Height*0.739
+LineTo  X = Width*(11.3839/20); Y = Height*(7.9702/10)
+LineTo  X = Width*(12.6579/20); Y = Height*(7.3898/10)
 LineTo  X = Width*0.6425; Y = Height*0.95

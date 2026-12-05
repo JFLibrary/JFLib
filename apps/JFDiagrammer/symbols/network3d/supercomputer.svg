@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 48" width="256" height="192"
+     fill="none" stroke="#2E343B" stroke-width="1" stroke-linejoin="round" stroke-linecap="round">
+  <title>Supercomputer, 3-D: a row of four tall cabinets</title>
+  <polygon class="top" points="5,14 15.5,14 22.5,7 12,7" fill="#D8E1EA"/>
+  <polygon class="side" points="15.5,14 22.5,7 22.5,37 15.5,44" fill="#6C8EB1"/>
+  <rect class="front" x="5" y="14" width="10.5" height="30" fill="#ACBFD3"/>
+  <rect class="deep" x="5.5" y="14.5" width="9.5" height="2.5" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="7" y="20" width="6.5" height="1.3" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="7" y="23" width="6.5" height="1.3" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="7" y="26" width="6.5" height="1.3" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="7" y="29" width="6.5" height="1.3" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="7" y="32" width="6.5" height="1.3" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="7" y="35" width="6.5" height="1.3" fill="#415D7A" stroke="none"/>
+  <circle class="ok" cx="12.5" cy="40.5" r="0.85" fill="#3C9A5F" stroke="none"/>
+  <polygon class="top" points="17,14 27.5,14 34.5,7 24,7" fill="#D8E1EA"/>
+  <polygon class="side" points="27.5,14 34.5,7 34.5,37 27.5,44" fill="#6C8EB1"/>
+  <rect class="front" x="17" y="14" width="10.5" height="30" fill="#ACBFD3"/>
+  <rect class="deep" x="17.5" y="14.5" width="9.5" height="2.5" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="19" y="20" width="6.5" height="1.3" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="19" y="23" width="6.5" height="1.3" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="19" y="26" width="6.5" height="1.3" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="19" y="29" width="6.5" height="1.3" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="19" y="32" width="6.5" height="1.3" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="19" y="35" width="6.5" height="1.3" fill="#415D7A" stroke="none"/>
+  <circle class="ok" cx="24.5" cy="40.5" r="0.85" fill="#3C9A5F" stroke="none"/>
+  <polygon class="top" points="29,14 39.5,14 46.5,7 36,7" fill="#D8E1EA"/>
+  <polygon class="side" points="39.5,14 46.5,7 46.5,37 39.5,44" fill="#6C8EB1"/>
+  <rect class="front" x="29" y="14" width="10.5" height="30" fill="#ACBFD3"/>
+  <rect class="deep" x="29.5" y="14.5" width="9.5" height="2.5" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="31" y="20" width="6.5" height="1.3" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="31" y="23" width="6.5" height="1.3" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="31" y="26" width="6.5" height="1.3" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="31" y="29" width="6.5" height="1.3" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="31" y="32" width="6.5" height="1.3" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="31" y="35" width="6.5" height="1.3" fill="#415D7A" stroke="none"/>
+  <circle class="ok" cx="36.5" cy="40.5" r="0.85" fill="#3C9A5F" stroke="none"/>
+  <polygon class="top" points="41,14 51.5,14 58.5,7 48,7" fill="#D8E1EA"/>
+  <polygon class="side" points="51.5,14 58.5,7 58.5,37 51.5,44" fill="#6C8EB1"/>
+  <rect class="front" x="41" y="14" width="10.5" height="30" fill="#ACBFD3"/>
+  <rect class="deep" x="41.5" y="14.5" width="9.5" height="2.5" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="43" y="20" width="6.5" height="1.3" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="43" y="23" width="6.5" height="1.3" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="43" y="26" width="6.5" height="1.3" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="43" y="29" width="6.5" height="1.3" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="43" y="32" width="6.5" height="1.3" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="43" y="35" width="6.5" height="1.3" fill="#415D7A" stroke="none"/>
+  <circle class="ok" cx="48.5" cy="40.5" r="0.85" fill="#3C9A5F" stroke="none"/>
+</svg>

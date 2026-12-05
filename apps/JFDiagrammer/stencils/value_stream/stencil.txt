@@ -1,0 +1,13 @@
+# Erzeugt von stencils/make_value_stream.py (JD36) -- nicht von Hand ändern.
+# Wertstrom-Shapes (SH-044, JD36): die Symbole der Wertstromanalyse (Lean, de facto, F2) in eigener Zeichnung,
+# Zahlen aus Shape-Daten als Felder.
+stencil: Value Stream Map Shapes
+file: value_stream
+name.de: Wertstrom-Shapes
+name.en: Value stream map shapes
+name.es: Formas de mapa de flujo de valor
+name.it: Forme per mappe del flusso del valore
+name.fr: Formes de cartographie de la chaîne de valeur
+category: business
+masters: process, data_box, inventory, customer_supplier, push_arrow, shipment_arrow, truck, production_control, manual_information, electronic_information, production_kanban, withdrawal_kanban, batch_kanban, batch_withdrawal, signal_kanban, kanban_post, supermarket, load_leveling_box, fifo_lane, pull_arrow_1, pull_arrow_2, pull_arrow_3, pull_arrow_4, physical_pull, sequenced_pull_ball, load_leveling, kaizen_burst, timeline_segment, timeline_total
+quick: 6

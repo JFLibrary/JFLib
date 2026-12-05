@@ -1,0 +1,37 @@
+# Compliance-Shapes (SH-039): die Master der Schablone, in der Reihenfolge der Seitenleiste.
+# Format: siehe make_bp_symbols.py (und ../workflow_diagram/symbols.txt).
+
+[risk] Risk
+name: Risiko | Risk | Riesgo | Rischio | Risque
+prompt: Ein Risiko im Prozess, das noch nicht abgesichert ist (offenes Schloss). | A risk in the process that is not yet covered (open padlock). | Un riesgo del proceso aún no cubierto (candado abierto). | Un rischio del processo non ancora coperto (lucchetto aperto). | Un risque du processus pas encore couvert (cadenas ouvert).
+keywords: Risiko, Gefahr, offen, Schloss, Compliance | risk, hazard, open, padlock, compliance | riesgo, peligro, candado, cumplimiento | rischio, pericolo, lucchetto, conformità | risque, danger, cadenas, conformité
+
+[control] Control
+name: Kontrolle | Control | Control | Controllo | Contrôle
+prompt: Eine Kontrolle, die ein Risiko absichert (geschlossenes Schloss). | A control that covers a risk (closed padlock). | Un control que cubre un riesgo (candado cerrado). | Un controllo che copre un rischio (lucchetto chiuso). | Un contrôle qui couvre un risque (cadenas fermé).
+keywords: Kontrolle, Absicherung, Maßnahme, Schloss, IKS, Compliance | control, safeguard, measure, padlock, internal control, compliance | control, salvaguarda, candado, cumplimiento | controllo, salvaguardia, lucchetto, conformità | contrôle, mesure, cadenas, conformité
+
+[input] Input
+name: Eingabe | Input | Entrada | Input | Entrée
+prompt: Ein Dokument oder Datenbestand, der in den Prozess eingeht. | A document or data that goes into the process. | Un documento o datos que entran en el proceso. | Un documento o dati che entrano nel processo. | Un document ou des données qui entrent dans le processus.
+keywords: Eingabe, Dokument, Daten, Eingang, Compliance | input, document, data, incoming, compliance | entrada, documento, datos | input, documento, dati | entrée, document, données
+
+[output] Output
+name: Ausgabe | Output | Salida | Output | Sortie
+prompt: Ein Dokument oder Ergebnis, das der Prozess erzeugt. | A document or result the process produces. | Un documento o resultado que produce el proceso. | Un documento o risultato prodotto dal processo. | Un document ou résultat que produit le processus.
+keywords: Ausgabe, Dokument, Ergebnis, Bericht, Compliance | output, document, result, report, compliance | salida, documento, resultado | output, documento, risultato | sortie, document, résultat
+
+[assertion] Assertion
+name: Aussage | Assertion | Aserción | Asserzione | Assertion
+prompt: Eine Prüfaussage, die Verantwortliche bestätigen, etwa Vollständigkeit oder Richtigkeit. | An assertion that those responsible confirm, such as completeness or accuracy. | Una aserción que confirman los responsables, como integridad o exactitud. | Un'asserzione confermata dai responsabili, come completezza o accuratezza. | Une assertion que confirment les responsables, comme l'exhaustivité ou l'exactitude.
+keywords: Aussage, Prüfaussage, Bestätigung, Vollständigkeit, Richtigkeit, Compliance | assertion, confirmation, completeness, accuracy, compliance | aserción, confirmación, integridad, exactitud | asserzione, conferma, completezza, accuratezza | assertion, confirmation, exhaustivité, exactitude
+
+[worker] Worker
+name: Bearbeiter | Worker | Trabajador | Addetto | Opérateur
+prompt: Eine Person, die einen Arbeitsschritt im Kontrollprozess ausführt (Person am Schreibtisch). | A person who carries out a work step in the control process (person at a desk). | Una persona que realiza un paso de trabajo en el proceso de control (persona en un escritorio). | Una persona che svolge una fase di lavoro nel processo di controllo (persona alla scrivania). | Une personne qui exécute une étape de travail dans le processus de contrôle (personne à un bureau).
+keywords: Bearbeiter, Mitarbeiter, Sachbearbeiter, Arbeit, Ausführung, Compliance | worker, employee, clerk, work, execution, compliance | trabajador, empleado, trabajo, ejecución, cumplimiento | addetto, dipendente, operatore, lavoro, conformità | opérateur, employé, travail, exécution, conformité
+
+[role] Role
+name: Rolle | Role | Rol | Ruolo | Rôle
+prompt: Eine Rolle mit Verantwortung im Kontrollprozess (Person mit Ausweis). | A role with responsibility in the control process (person with a badge). | Un rol con responsabilidad en el proceso de control (persona con credencial). | Un ruolo con responsabilità nel processo di controllo (persona con badge). | Un rôle responsable dans le processus de contrôle (personne avec badge).
+keywords: Rolle, Verantwortung, Funktion, Ausweis, Compliance | role, responsibility, function, badge, compliance | rol, responsabilidad, función | ruolo, responsabilità, funzione | rôle, responsabilité, fonction

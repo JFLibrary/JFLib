@@ -1,0 +1,372 @@
+# Erzeugt von stencils/make_electrical.py (JD30) -- nicht von Hand ändern.
+# Funkstelle (Systematik von IEC 60617-10/-11): Kreis 8 mm, darin das Kennzeichen der Art (Kontextmenü), eigene
+# schlichte Zeichnung aus der Antenne (Stiel mit zwei Armen, IEC 60617-10) und einfachen Bildern: ortsfest
+# Form 1 (Antenne im Kreis), Form 2 (Antenne als Mast auf einem kleinen Kreis), tragbar (Gerät mit
+# Antenne), beweglich (Fahrzeug mit Rädern), Peilfunkstelle (Rahmenantenne), Funkleitstelle (Doppelring),
+# Endstelle (ein Richtstrahler), Relaisfunkstelle (zwei Richtstrahler Rücken an Rücken), Teilnehmerstelle
+# (Haus mit Antenne), passiver Umsetzer (Spiegel), Raumfunkstelle (Satellit), Erdfunkstelle (Parabolspiegel
+# zum Himmel).  Ein Master für Visios Funkstation 1/2, tragbare und mobile Funkstation, Funkpeilung,
+# Funkleitstation, Endstation, Funkrelaisstation, Teilnehmerstation, passives Relais, Raumstation und
+# Erdfunkstation.  Unsicher: alle Innenkennzeichen (eigene Zeichnung, Normform nicht zur Hand).
+master: Radio station
+name.de: Funkstelle
+name.en: Radio station
+name.es: Estación de radio
+name.it: Stazione radio
+name.fr: Station radioélectrique
+prompt.de: Funkstelle für Lage- und Netzpläne nach der Systematik von IEC 60617-10/-11: ein Kreis, innen das Kennzeichen der Art (ortsfest, tragbar, beweglich, Peil-, Leit-, End-, Relais-, Teilnehmer-, Raum- oder Erdfunkstelle). Varianten im Kontextmenü.
+prompt.en: Radio station for site and network plans after the system of IEC 60617-10/-11: a circle, inside the mark of the kind (fixed, portable, mobile, direction-finding, control, terminal, relay, subscriber, space or earth station). Variants in the context menu.
+prompt.es: Estación de radio para planos de situación y de red según el sistema de IEC 60617-10/-11: un círculo con la marca del tipo (fija, portátil, móvil, radiogoniométrica, de control, terminal, repetidora, de abonado, espacial o terrena). Variantes en el menú contextual.
+prompt.it: Stazione radio per planimetrie e schemi di rete secondo il sistema di IEC 60617-10/-11: un cerchio con il segno del tipo (fissa, portatile, mobile, radiogoniometrica, di controllo, terminale, ripetitrice, d'utente, spaziale o terrena). Varianti nel menu contestuale.
+prompt.fr: Station radioélectrique pour plans de situation et de réseau selon le système de la CEI 60617-10/-11 : un cercle avec la marque du type (fixe, portable, mobile, radiogoniométrique, de contrôle, terminale, relais, d'abonné, spatiale ou terrienne). Variantes dans le menu contextuel.
+keywords.de: Funkstelle, Funkstation, Sender, Relaisfunkstelle, Richtfunk, Erdfunkstelle, Satellit, IEC 60617-11
+keywords.en: radio station, transmitter, relay station, radio link, earth station, satellite, space station, IEC 60617-11
+keywords.es: estación de radio, emisora, repetidora, radioenlace, estación terrena, satélite, IEC 60617-11
+keywords.it: stazione radio, trasmettitore, ripetitore, ponte radio, stazione terrena, satellite, IEC 60617-11
+keywords.fr: station radioélectrique, émetteur, relais, faisceau hertzien, station terrienne, satellite, CEI 60617-11
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 10 mm
+Width.us = 0.4 in
+Height = 10 mm
+Height.us = 0.4 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# Gruppe mit dem Teil Ink: ein Klick nimmt das ganze Symbol, die eigene Geometrie liegt hinter Ink
+SelectMode = 0
+DisplayMode = 1
+# die Beschriftung neben dem Symbol, aufrecht wie bei Visios Elektro-Shapes; die Breite mit
+# Spielraum für die fette Schrift mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Electrical;Map"
+Kind:  Value = MAX(0,LOOKUP(Prop.Kind,Prop.Kind.Format))
+
+[Property]
+Kind:  Type = 1
+        Label.de = "Art"
+        Label.en = "Kind"
+        Label.es = "Tipo"
+        Label.it = "Tipo"
+        Label.fr = "Type"
+        Prompt.de = "Die Art der Funkstelle"
+        Prompt.en = "The kind of radio station"
+        Prompt.es = "El tipo de estación de radio"
+        Prompt.it = "Il tipo di stazione radio"
+        Prompt.fr = "Le type de station radioélectrique"
+        Format.de = "Ortsfest, Form 1;Ortsfest, Form 2 (Mast);Tragbar;Beweglich (Fahrzeug);Peilfunkstelle;Funkleitstelle;Endstelle;Relaisfunkstelle;Teilnehmerstelle;Passiver Umsetzer;Raumfunkstelle;Erdfunkstelle"
+        Format.en = "Fixed, form 1;Fixed, form 2 (mast);Portable;Mobile (vehicle);Direction-finding station;Control station;Terminal station;Relay station;Subscriber station;Passive relay;Space station;Earth station"
+        Format.es = "Fija, forma 1;Fija, forma 2 (mástil);Portátil;Móvil (vehículo);Estación radiogoniométrica;Estación de control;Estación terminal;Estación repetidora;Estación de abonado;Repetidor pasivo;Estación espacial;Estación terrena"
+        Format.it = "Fissa, forma 1;Fissa, forma 2 (traliccio);Portatile;Mobile (veicolo);Stazione radiogoniometrica;Stazione di controllo;Stazione terminale;Stazione ripetitrice;Stazione d'utente;Ripetitore passivo;Stazione spaziale;Stazione terrena"
+        Format.fr = "Fixe, forme 1;Fixe, forme 2 (mât);Portable;Mobile (véhicule);Station radiogoniométrique;Station de contrôle;Station terminale;Station relais;Station d'abonné;Relais passif;Station spatiale;Station terrienne"
+        Value = INDEX(0,Prop.Kind.Format)
+
+[Actions]
+Kind:  Action = 0
+        Menu.de = "Art"
+        Menu.en = "Kind"
+        Menu.es = "Tipo"
+        Menu.it = "Tipo"
+        Menu.fr = "Type"
+Kind0:  Action = SETF(GETREF(Prop.Kind),"INDEX(0,Prop.Kind.Format)")
+        Checked = User.Kind=0; FlyoutChild = TRUE
+        Menu.de = "Ortsfest, Form 1"
+        Menu.en = "Fixed, form 1"
+        Menu.es = "Fija, forma 1"
+        Menu.it = "Fissa, forma 1"
+        Menu.fr = "Fixe, forme 1"
+Kind1:  Action = SETF(GETREF(Prop.Kind),"INDEX(1,Prop.Kind.Format)")
+        Checked = User.Kind=1; FlyoutChild = TRUE
+        Menu.de = "Ortsfest, Form 2 (Mast)"
+        Menu.en = "Fixed, form 2 (mast)"
+        Menu.es = "Fija, forma 2 (mástil)"
+        Menu.it = "Fissa, forma 2 (traliccio)"
+        Menu.fr = "Fixe, forme 2 (mât)"
+Kind2:  Action = SETF(GETREF(Prop.Kind),"INDEX(2,Prop.Kind.Format)")
+        Checked = User.Kind=2; FlyoutChild = TRUE
+        Menu.de = "Tragbar"
+        Menu.en = "Portable"
+        Menu.es = "Portátil"
+        Menu.it = "Portatile"
+        Menu.fr = "Portable"
+Kind3:  Action = SETF(GETREF(Prop.Kind),"INDEX(3,Prop.Kind.Format)")
+        Checked = User.Kind=3; FlyoutChild = TRUE
+        Menu.de = "Beweglich (Fahrzeug)"
+        Menu.en = "Mobile (vehicle)"
+        Menu.es = "Móvil (vehículo)"
+        Menu.it = "Mobile (veicolo)"
+        Menu.fr = "Mobile (véhicule)"
+Kind4:  Action = SETF(GETREF(Prop.Kind),"INDEX(4,Prop.Kind.Format)")
+        Checked = User.Kind=4; FlyoutChild = TRUE
+        Menu.de = "Peilfunkstelle"
+        Menu.en = "Direction-finding station"
+        Menu.es = "Estación radiogoniométrica"
+        Menu.it = "Stazione radiogoniometrica"
+        Menu.fr = "Station radiogoniométrique"
+Kind5:  Action = SETF(GETREF(Prop.Kind),"INDEX(5,Prop.Kind.Format)")
+        Checked = User.Kind=5; FlyoutChild = TRUE
+        Menu.de = "Funkleitstelle"
+        Menu.en = "Control station"
+        Menu.es = "Estación de control"
+        Menu.it = "Stazione di controllo"
+        Menu.fr = "Station de contrôle"
+Kind6:  Action = SETF(GETREF(Prop.Kind),"INDEX(6,Prop.Kind.Format)")
+        Checked = User.Kind=6; FlyoutChild = TRUE
+        Menu.de = "Endstelle"
+        Menu.en = "Terminal station"
+        Menu.es = "Estación terminal"
+        Menu.it = "Stazione terminale"
+        Menu.fr = "Station terminale"
+Kind7:  Action = SETF(GETREF(Prop.Kind),"INDEX(7,Prop.Kind.Format)")
+        Checked = User.Kind=7; FlyoutChild = TRUE
+        Menu.de = "Relaisfunkstelle"
+        Menu.en = "Relay station"
+        Menu.es = "Estación repetidora"
+        Menu.it = "Stazione ripetitrice"
+        Menu.fr = "Station relais"
+Kind8:  Action = SETF(GETREF(Prop.Kind),"INDEX(8,Prop.Kind.Format)")
+        Checked = User.Kind=8; FlyoutChild = TRUE
+        Menu.de = "Teilnehmerstelle"
+        Menu.en = "Subscriber station"
+        Menu.es = "Estación de abonado"
+        Menu.it = "Stazione d'utente"
+        Menu.fr = "Station d'abonné"
+Kind9:  Action = SETF(GETREF(Prop.Kind),"INDEX(9,Prop.Kind.Format)")
+        Checked = User.Kind=9; FlyoutChild = TRUE
+        Menu.de = "Passiver Umsetzer"
+        Menu.en = "Passive relay"
+        Menu.es = "Repetidor pasivo"
+        Menu.it = "Ripetitore passivo"
+        Menu.fr = "Relais passif"
+Kind10:  Action = SETF(GETREF(Prop.Kind),"INDEX(10,Prop.Kind.Format)")
+        Checked = User.Kind=10; FlyoutChild = TRUE
+        Menu.de = "Raumfunkstelle"
+        Menu.en = "Space station"
+        Menu.es = "Estación espacial"
+        Menu.it = "Stazione spaziale"
+        Menu.fr = "Station spatiale"
+Kind11:  Action = SETF(GETREF(Prop.Kind),"INDEX(11,Prop.Kind.Format)")
+        Checked = User.Kind=11; FlyoutChild = TRUE
+        Menu.de = "Erdfunkstelle"
+        Menu.en = "Earth station"
+        Menu.es = "Estación terrena"
+        Menu.it = "Stazione terrena"
+        Menu.fr = "Station terrienne"
+
+[Controls]
+Row_1:  X = Width+1 mm+0.5*(ABS(SIN(Angle))*TxtHeight+ABS(COS(Angle))*TxtWidth); Y = Height*0.5
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Geometry]
+NoShow = NOT(User.Kind<>1)
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width*0.9; B = Height*0.5; C = Width*0.5; D = Height*0.9
+
+[Geometry]
+NoShow = NOT(User.Kind=1)
+Ellipse  X = Width*0.5; Y = Height*0.3; A = Width*0.72; B = Height*0.3; C = Width*0.5; D = Height*0.52
+
+[Geometry]
+NoShow = NOT(User.Kind=0)
+NoFill = TRUE
+MoveTo  X = Width*0.5; Y = Height*0.2
+LineTo  X = Width*0.5; Y = Height*0.76
+MoveTo  X = Width*0.36; Y = Height*0.76
+LineTo  X = Width*0.5; Y = Height*0.54
+LineTo  X = Width*0.64; Y = Height*0.76
+
+[Geometry]
+NoShow = NOT(User.Kind=1)
+NoFill = TRUE
+MoveTo  X = Width*0.5; Y = Height*0.52
+LineTo  X = Width*0.5; Y = Height*0.94
+MoveTo  X = Width*0.36; Y = Height*0.94
+LineTo  X = Width*0.5; Y = Height*0.72
+LineTo  X = Width*0.64; Y = Height*0.94
+
+[Geometry]
+NoShow = NOT(User.Kind=2)
+NoFill = TRUE
+MoveTo  X = Width*0.37; Y = Height*0.2
+LineTo  X = Width*0.63; Y = Height*0.2
+LineTo  X = Width*0.63; Y = Height*0.48
+LineTo  X = Width*0.37; Y = Height*0.48
+LineTo  X = Width*0.37; Y = Height*0.2
+MoveTo  X = Width*0.5; Y = Height*0.48
+LineTo  X = Width*0.5; Y = Height*0.78
+MoveTo  X = Width*0.36; Y = Height*0.78
+LineTo  X = Width*0.5; Y = Height*0.56
+LineTo  X = Width*0.64; Y = Height*0.78
+
+[Geometry]
+NoShow = NOT(User.Kind=3)
+NoFill = TRUE
+MoveTo  X = Width*0.26; Y = Height*0.28
+LineTo  X = Width*0.74; Y = Height*0.28
+LineTo  X = Width*0.74; Y = Height*0.44
+LineTo  X = Width*0.26; Y = Height*0.44
+LineTo  X = Width*0.26; Y = Height*0.28
+Ellipse  X = Width*0.36; Y = Height*0.225; A = Width*0.415; B = Height*0.225; C = Width*0.36; D = Height*0.28
+Ellipse  X = Width*0.64; Y = Height*0.225; A = Width*0.695; B = Height*0.225; C = Width*0.64; D = Height*0.28
+MoveTo  X = Width*0.5; Y = Height*0.44
+LineTo  X = Width*0.5; Y = Height*0.76
+MoveTo  X = Width*0.36; Y = Height*0.76
+LineTo  X = Width*0.5; Y = Height*0.54
+LineTo  X = Width*0.64; Y = Height*0.76
+
+[Geometry]
+NoShow = NOT(User.Kind=4)
+NoFill = TRUE
+MoveTo  X = Width*0.5; Y = Height*0.2
+LineTo  X = Width*0.5; Y = Height*0.46
+MoveTo  X = Width*0.36; Y = Height*0.46
+LineTo  X = Width*0.64; Y = Height*0.46
+LineTo  X = Width*0.64; Y = Height*0.74
+LineTo  X = Width*0.36; Y = Height*0.74
+LineTo  X = Width*0.36; Y = Height*0.46
+
+[Geometry]
+NoShow = NOT(User.Kind=5)
+NoFill = TRUE
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width*0.83; B = Height*0.5; C = Width*0.5; D = Height*0.83
+MoveTo  X = Width*0.5; Y = Height*0.24
+LineTo  X = Width*0.5; Y = Height*0.72
+MoveTo  X = Width*0.36; Y = Height*0.72
+LineTo  X = Width*0.5; Y = Height*0.5
+LineTo  X = Width*0.64; Y = Height*0.72
+
+[Geometry]
+NoShow = NOT(User.Kind=6)
+NoFill = TRUE
+MoveTo  X = Width*0.5; Y = Height*0.2
+LineTo  X = Width*0.5; Y = Height*0.6
+MoveTo  X = Width*0.5714; Y = Height*0.7532
+EllipticalArcTo  X = Width*0.5; Y = Height*0.6; A = Width*0.5187; B = Height*0.6845; C = 0 deg; D = Width/Height
+EllipticalArcTo  X = Width*0.5714; Y = Height*0.4468; A = Width*0.5187; B = Height*0.5155; C = 0 deg; D = Width/Height
+
+[Geometry]
+NoShow = NOT(User.Kind=7)
+NoFill = TRUE
+MoveTo  X = Width*0.5; Y = Height*0.2
+LineTo  X = Width*0.5; Y = Height*0.6
+MoveTo  X = Width*0.45; Y = Height*0.6
+LineTo  X = Width*0.55; Y = Height*0.6
+MoveTo  X = Width*0.6214; Y = Height*0.7532
+EllipticalArcTo  X = Width*0.55; Y = Height*0.6; A = Width*0.5687; B = Height*0.6845; C = 0 deg; D = Width/Height
+EllipticalArcTo  X = Width*0.6214; Y = Height*0.4468; A = Width*0.5687; B = Height*0.5155; C = 0 deg; D = Width/Height
+MoveTo  X = Width*0.3786; Y = Height*0.4468
+EllipticalArcTo  X = Width*0.45; Y = Height*0.6; A = Width*0.4313; B = Height*0.5155; C = 0 deg; D = Width/Height
+EllipticalArcTo  X = Width*0.3786; Y = Height*0.7532; A = Width*0.4313; B = Height*0.6845; C = 0 deg; D = Width/Height
+
+[Geometry]
+NoShow = NOT(User.Kind=8)
+NoFill = TRUE
+MoveTo  X = Width*0.34; Y = Height*0.2
+LineTo  X = Width*0.66; Y = Height*0.2
+LineTo  X = Width*0.66; Y = Height*0.42
+LineTo  X = Width*0.5; Y = Height*0.54
+LineTo  X = Width*0.34; Y = Height*0.42
+LineTo  X = Width*0.34; Y = Height*0.2
+MoveTo  X = Width*0.5; Y = Height*0.54
+LineTo  X = Width*0.5; Y = Height*0.8
+MoveTo  X = Width*0.36; Y = Height*0.8
+LineTo  X = Width*0.5; Y = Height*0.58
+LineTo  X = Width*0.64; Y = Height*0.8
+
+[Geometry]
+NoShow = NOT(User.Kind=9)
+NoFill = TRUE
+MoveTo  X = Width*0.16; Y = Height*0.5
+LineTo  X = Width*0.5; Y = Height*0.5
+LineTo  X = Width*0.5; Y = Height*0.16
+
+[Geometry]
+NoShow = NOT(User.Kind=10)
+NoFill = TRUE
+MoveTo  X = Width*0.42; Y = Height*0.42
+LineTo  X = Width*0.58; Y = Height*0.42
+LineTo  X = Width*0.58; Y = Height*0.58
+LineTo  X = Width*0.42; Y = Height*0.58
+LineTo  X = Width*0.42; Y = Height*0.42
+MoveTo  X = Width*0.18; Y = Height*0.45
+LineTo  X = Width*0.38; Y = Height*0.45
+LineTo  X = Width*0.38; Y = Height*0.55
+LineTo  X = Width*0.18; Y = Height*0.55
+LineTo  X = Width*0.18; Y = Height*0.45
+MoveTo  X = Width*0.62; Y = Height*0.45
+LineTo  X = Width*0.82; Y = Height*0.45
+LineTo  X = Width*0.82; Y = Height*0.55
+LineTo  X = Width*0.62; Y = Height*0.55
+LineTo  X = Width*0.62; Y = Height*0.45
+MoveTo  X = Width*0.38; Y = Height*0.5
+LineTo  X = Width*0.42; Y = Height*0.5
+MoveTo  X = Width*0.58; Y = Height*0.5
+LineTo  X = Width*0.62; Y = Height*0.5
+
+[Geometry]
+NoShow = NOT(User.Kind=11)
+NoFill = TRUE
+MoveTo  X = Width*0.34; Y = Height*0.22
+LineTo  X = Width*0.58; Y = Height*0.22
+MoveTo  X = Width*0.46; Y = Height*0.22
+LineTo  X = Width*0.46; Y = Height*0.44
+MoveTo  X = Width*0.4022; Y = Height*0.5989
+EllipticalArcTo  X = Width*0.46; Y = Height*0.44; A = Width*0.4135; B = Height*0.513; C = 0 deg; D = Width/Height
+EllipticalArcTo  X = Width*0.6189; Y = Height*0.3822; A = Width*0.533; B = Height*0.3935; C = 0 deg; D = Width/Height
+MoveTo  X = Width*0.46; Y = Height*0.44
+LineTo  X = Width*0.573; Y = Height*0.553
+
+[Part Ink]
+
+[Shape]
+# fest in der Linienfarbe des Symbols (Pfeilspitzen, kurze Platte, Punkte)
+LineColor = Sheet.1!LineColor
+LineWeight = Sheet.1!LineWeight
+LinePattern = 1
+FillForegnd = Sheet.1!LineColor
+FillBkgnd = Sheet.1!LineColor
+FillPattern = 1
+FillForegndTrans = 0%
+ShdwPattern = 0
+LockTextEdit = 1
+
+[Geometry]
+NoShow = NOT(Sheet.1!User.Kind=9)
+MoveTo  X = Width*0.34; Y = Height*0.66
+LineTo  X = Width*0.66; Y = Height*0.34
+LineTo  X = Width*0.702; Y = Height*0.382
+LineTo  X = Width*0.382; Y = Height*0.702
+LineTo  X = Width*0.34; Y = Height*0.66

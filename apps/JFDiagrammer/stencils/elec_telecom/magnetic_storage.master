@@ -1,0 +1,359 @@
+# Erzeugt von stencils/make_electrical.py (JD30) -- nicht von Hand ändern.
+# Magnetspeicher: eigene Darstellung als Bildzeichen (IEC 60617-9 zeichnet Aufnahme und Wiedergabe mit dem
+# Kopf; der Träger hier schlicht), Kasten 20 x 10 mm, ohne Anschlüsse.  Träger im Kontextmenü: Platte (flache
+# Ellipse 16 x 6,4 mm mit Mittelloch), Band oder Film (zwei Spulen 6,4 mm, das Band unten tangential),
+# Trommel (liegender Zylinder 11 x 6 mm).  Visios „Magnetplatte“, „Magnetban… Film“, „Magnettro…“ und
+# „Magnetisch“ (magnetische Speicherung).
+master: Magnetic storage
+name.de: Magnetspeicher
+name.en: Magnetic storage
+name.es: Almacenamiento magnético
+name.it: Memoria magnetica
+name.fr: Mémoire magnétique
+prompt.de: Magnetischer Speicher als Bildzeichen: Platte, Band oder Film, Trommel; zusammen mit einem Tonkopf für Aufnahme und Wiedergabe. Varianten im Kontextmenü.
+prompt.en: Magnetic storage medium as a pictorial symbol: disc, tape or film, drum; together with a head for recording and reproducing. Variants in the context menu.
+prompt.es: Medio de almacenamiento magnético como pictograma: disco, cinta o película, tambor; junto con un cabezal de grabación y reproducción. Variantes en el menú contextual.
+prompt.it: Supporto di memoria magnetica come pittogramma: disco, nastro o pellicola, tamburo; insieme a una testina di registrazione e riproduzione. Varianti nel menu contestuale.
+prompt.fr: Support de mémoire magnétique en pictogramme : disque, bande ou film, tambour ; avec une tête d'enregistrement et de lecture. Variantes dans le menu contextuel.
+keywords.de: Magnetspeicher, Plattenspeicher, Magnetplatte, Magnetband, Film, Trommelspeicher, Speicher, Aufzeichnung
+keywords.en: magnetic storage, disc storage, magnetic disc, magnetic tape, film, drum storage, storage, recording
+keywords.es: almacenamiento magnético, disco magnético, cinta magnética, película, tambor magnético, grabación
+keywords.it: memoria magnetica, disco magnetico, nastro magnetico, pellicola, tamburo magnetico, registrazione
+keywords.fr: mémoire magnétique, disque magnétique, bande magnétique, film, tambour magnétique, enregistrement
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 20 mm
+Width.us = 0.8 in
+Height = 10 mm
+Height.us = 0.4 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+# die Beschriftung neben dem Symbol, aufrecht wie bei Visios Elektro-Shapes; die Breite mit
+# Spielraum für die fette Schrift mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Electrical;Telecom"
+Medium:  Value = MAX(0,LOOKUP(Prop.Medium,Prop.Medium.Format))
+
+[Property]
+Medium:  Type = 1
+        Label.de = "Träger"
+        Label.en = "Medium"
+        Label.es = "Soporte"
+        Label.it = "Supporto"
+        Label.fr = "Support"
+        Prompt.de = "Platte, Band oder Film, Trommel"
+        Prompt.en = "Disc, tape or film, drum"
+        Prompt.es = "Disco, cinta o película, tambor"
+        Prompt.it = "Disco, nastro o pellicola, tamburo"
+        Prompt.fr = "Disque, bande ou film, tambour"
+        Format.de = "Platte;Band oder Film;Trommel"
+        Format.en = "Disc;Tape or film;Drum"
+        Format.es = "Disco;Cinta o película;Tambor"
+        Format.it = "Disco;Nastro o pellicola;Tamburo"
+        Format.fr = "Disque;Bande ou film;Tambour"
+        Value = INDEX(0,Prop.Medium.Format)
+
+[Actions]
+Medium:  Action = 0
+        Menu.de = "Träger"
+        Menu.en = "Medium"
+        Menu.es = "Soporte"
+        Menu.it = "Supporto"
+        Menu.fr = "Support"
+Medium0:  Action = SETF(GETREF(Prop.Medium),"INDEX(0,Prop.Medium.Format)")
+        Checked = User.Medium=0; FlyoutChild = TRUE
+        Menu.de = "Platte"
+        Menu.en = "Disc"
+        Menu.es = "Disco"
+        Menu.it = "Disco"
+        Menu.fr = "Disque"
+Medium1:  Action = SETF(GETREF(Prop.Medium),"INDEX(1,Prop.Medium.Format)")
+        Checked = User.Medium=1; FlyoutChild = TRUE
+        Menu.de = "Band oder Film"
+        Menu.en = "Tape or film"
+        Menu.es = "Cinta o película"
+        Menu.it = "Nastro o pellicola"
+        Menu.fr = "Bande ou film"
+Medium2:  Action = SETF(GETREF(Prop.Medium),"INDEX(2,Prop.Medium.Format)")
+        Checked = User.Medium=2; FlyoutChild = TRUE
+        Menu.de = "Trommel"
+        Menu.en = "Drum"
+        Menu.es = "Tambor"
+        Menu.it = "Tamburo"
+        Menu.fr = "Tambour"
+
+[Controls]
+Row_1:  X = Width*0.5; Y = Height+1 mm+0.5*(ABS(SIN(Angle))*TxtWidth+ABS(COS(Angle))*TxtHeight)
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Geometry]
+NoShow = NOT(User.Medium=0)
+MoveTo  X = Width*0.9; Y = Height*0.5
+LineTo  X = Width*0.8923; Y = Height*0.5624
+LineTo  X = Width*(17.391/20); Y = Height*0.6225
+LineTo  X = Width*0.8326; Y = Height*0.6778
+LineTo  X = Width*(15.657/20); Y = Height*0.7263
+LineTo  X = Width*(14.445/20); Y = Height*0.7661
+LineTo  X = Width*(13.061/20); Y = Height*0.7956
+LineTo  X = Width*(11.561/20); Y = Height*0.8139
+LineTo  X = Width*0.5; Y = Height*0.82
+LineTo  X = Width*(8.439/20); Y = Height*0.8139
+LineTo  X = Width*(6.939/20); Y = Height*0.7956
+LineTo  X = Width*(5.555/20); Y = Height*0.7661
+LineTo  X = Width*(4.343/20); Y = Height*0.7263
+LineTo  X = Width*0.1674; Y = Height*0.6778
+LineTo  X = Width*(2.609/20); Y = Height*0.6225
+LineTo  X = Width*0.1077; Y = Height*0.5624
+LineTo  X = Width*0.1; Y = Height*0.5
+LineTo  X = Width*0.1077; Y = Height*0.4376
+LineTo  X = Width*(2.609/20); Y = Height*0.3775
+LineTo  X = Width*0.1674; Y = Height*0.3222
+LineTo  X = Width*(4.343/20); Y = Height*0.2737
+LineTo  X = Width*(5.555/20); Y = Height*0.2339
+LineTo  X = Width*(6.939/20); Y = Height*0.2044
+LineTo  X = Width*(8.439/20); Y = Height*0.1861
+LineTo  X = Width*0.5; Y = Height*0.18
+LineTo  X = Width*(11.561/20); Y = Height*0.1861
+LineTo  X = Width*(13.061/20); Y = Height*0.2044
+LineTo  X = Width*(14.445/20); Y = Height*0.2339
+LineTo  X = Width*(15.657/20); Y = Height*0.2737
+LineTo  X = Width*0.8326; Y = Height*0.3222
+LineTo  X = Width*(17.391/20); Y = Height*0.3775
+LineTo  X = Width*0.8923; Y = Height*0.4376
+LineTo  X = Width*0.9; Y = Height*0.5
+
+[Geometry]
+NoShow = NOT(User.Medium=1)
+MoveTo  X = Width*0.41; Y = Height*0.56
+LineTo  X = Width*(8.151/20); Y = Height*0.6156
+LineTo  X = Width*(8.007/20); Y = Height*0.6694
+LineTo  X = Width*(7.771/20); Y = Height*0.72
+LineTo  X = Width*(7.451/20); Y = Height*0.7657
+LineTo  X = Width*(7.057/20); Y = Height*0.8051
+LineTo  X = Width*0.33; Y = Height*0.8371
+LineTo  X = Width*0.3047; Y = Height*0.8607
+LineTo  X = Width*0.2778; Y = Height*0.8751
+LineTo  X = Width*0.25; Y = Height*0.88
+LineTo  X = Width*0.2222; Y = Height*0.8751
+LineTo  X = Width*0.1953; Y = Height*0.8607
+LineTo  X = Width*0.17; Y = Height*0.8371
+LineTo  X = Width*(2.943/20); Y = Height*0.8051
+LineTo  X = Width*(2.549/20); Y = Height*0.7657
+LineTo  X = Width*(2.229/20); Y = Height*0.72
+LineTo  X = Width*(1.993/20); Y = Height*0.6694
+LineTo  X = Width*(1.849/20); Y = Height*0.6156
+LineTo  X = Width*0.09; Y = Height*0.56
+LineTo  X = Width*(1.849/20); Y = Height*0.5044
+LineTo  X = Width*(1.993/20); Y = Height*0.4506
+LineTo  X = Width*(2.229/20); Y = Height*0.4
+LineTo  X = Width*(2.549/20); Y = Height*0.3543
+LineTo  X = Width*(2.943/20); Y = Height*0.3149
+LineTo  X = Width*0.17; Y = Height*0.2829
+LineTo  X = Width*0.1953; Y = Height*0.2593
+LineTo  X = Width*0.2222; Y = Height*0.2449
+LineTo  X = Width*0.25; Y = Height*0.24
+LineTo  X = Width*0.2778; Y = Height*0.2449
+LineTo  X = Width*0.3047; Y = Height*0.2593
+LineTo  X = Width*0.33; Y = Height*0.2829
+LineTo  X = Width*(7.057/20); Y = Height*0.3149
+LineTo  X = Width*(7.451/20); Y = Height*0.3543
+LineTo  X = Width*(7.771/20); Y = Height*0.4
+LineTo  X = Width*(8.007/20); Y = Height*0.4506
+LineTo  X = Width*(8.151/20); Y = Height*0.5044
+LineTo  X = Width*0.41; Y = Height*0.56
+
+[Geometry]
+NoShow = NOT(User.Medium=1)
+MoveTo  X = Width*0.91; Y = Height*0.56
+LineTo  X = Width*(18.151/20); Y = Height*0.6156
+LineTo  X = Width*(18.007/20); Y = Height*0.6694
+LineTo  X = Width*(17.771/20); Y = Height*0.72
+LineTo  X = Width*(17.451/20); Y = Height*0.7657
+LineTo  X = Width*(17.057/20); Y = Height*0.8051
+LineTo  X = Width*0.83; Y = Height*0.8371
+LineTo  X = Width*0.8047; Y = Height*0.8607
+LineTo  X = Width*0.7778; Y = Height*0.8751
+LineTo  X = Width*0.75; Y = Height*0.88
+LineTo  X = Width*0.7222; Y = Height*0.8751
+LineTo  X = Width*0.6953; Y = Height*0.8607
+LineTo  X = Width*0.67; Y = Height*0.8371
+LineTo  X = Width*(12.943/20); Y = Height*0.8051
+LineTo  X = Width*(12.549/20); Y = Height*0.7657
+LineTo  X = Width*(12.229/20); Y = Height*0.72
+LineTo  X = Width*(11.993/20); Y = Height*0.6694
+LineTo  X = Width*(11.849/20); Y = Height*0.6156
+LineTo  X = Width*0.59; Y = Height*0.56
+LineTo  X = Width*(11.849/20); Y = Height*0.5044
+LineTo  X = Width*(11.993/20); Y = Height*0.4506
+LineTo  X = Width*(12.229/20); Y = Height*0.4
+LineTo  X = Width*(12.549/20); Y = Height*0.3543
+LineTo  X = Width*(12.943/20); Y = Height*0.3149
+LineTo  X = Width*0.67; Y = Height*0.2829
+LineTo  X = Width*0.6953; Y = Height*0.2593
+LineTo  X = Width*0.7222; Y = Height*0.2449
+LineTo  X = Width*0.75; Y = Height*0.24
+LineTo  X = Width*0.7778; Y = Height*0.2449
+LineTo  X = Width*0.8047; Y = Height*0.2593
+LineTo  X = Width*0.83; Y = Height*0.2829
+LineTo  X = Width*(17.057/20); Y = Height*0.3149
+LineTo  X = Width*(17.451/20); Y = Height*0.3543
+LineTo  X = Width*(17.771/20); Y = Height*0.4
+LineTo  X = Width*(18.007/20); Y = Height*0.4506
+LineTo  X = Width*(18.151/20); Y = Height*0.5044
+LineTo  X = Width*0.91; Y = Height*0.56
+
+[Geometry]
+NoShow = NOT(User.Medium=2)
+MoveTo  X = Width*0.3; Y = Height*0.2
+LineTo  X = Width*0.7; Y = Height*0.2
+LineTo  X = Width*0.7156; Y = Height*0.2058
+LineTo  X = Width*0.7306; Y = Height*0.2228
+LineTo  X = Width*(14.889/20); Y = Height*0.2506
+LineTo  X = Width*(15.131/20); Y = Height*0.2879
+LineTo  X = Width*0.7665; Y = Height*0.3333
+LineTo  X = Width*0.7739; Y = Height*0.3852
+LineTo  X = Width*(15.569/20); Y = Height*0.4415
+LineTo  X = Width*0.78; Y = Height*0.5
+LineTo  X = Width*(15.569/20); Y = Height*0.5585
+LineTo  X = Width*0.7739; Y = Height*0.6148
+LineTo  X = Width*0.7665; Y = Height*0.6667
+LineTo  X = Width*(15.131/20); Y = Height*0.7121
+LineTo  X = Width*(14.889/20); Y = Height*0.7494
+LineTo  X = Width*0.7306; Y = Height*0.7772
+LineTo  X = Width*0.7156; Y = Height*0.7942
+LineTo  X = Width*0.7; Y = Height*0.8
+LineTo  X = Width*0.3; Y = Height*0.8
+LineTo  X = Width*0.2844; Y = Height*0.7942
+LineTo  X = Width*0.2694; Y = Height*0.7772
+LineTo  X = Width*(5.111/20); Y = Height*0.7494
+LineTo  X = Width*(4.869/20); Y = Height*0.7121
+LineTo  X = Width*0.2335; Y = Height*0.6667
+LineTo  X = Width*0.2261; Y = Height*0.6148
+LineTo  X = Width*(4.431/20); Y = Height*0.5585
+LineTo  X = Width*0.22; Y = Height*0.5
+LineTo  X = Width*(4.431/20); Y = Height*0.4415
+LineTo  X = Width*0.2261; Y = Height*0.3852
+LineTo  X = Width*0.2335; Y = Height*0.3333
+LineTo  X = Width*(4.869/20); Y = Height*0.2879
+LineTo  X = Width*(5.111/20); Y = Height*0.2506
+LineTo  X = Width*0.2694; Y = Height*0.2228
+LineTo  X = Width*0.2844; Y = Height*0.2058
+LineTo  X = Width*0.3; Y = Height*0.2
+
+[Geometry]
+NoShow = NOT(User.Medium=0)
+NoFill = TRUE
+MoveTo  X = Width*0.58; Y = Height*0.5
+LineTo  X = Width*(11.545/20); Y = Height*0.5166
+LineTo  X = Width*0.5693; Y = Height*0.532
+LineTo  X = Width*(11.131/20); Y = Height*0.5453
+LineTo  X = Width*0.54; Y = Height*0.5554
+LineTo  X = Width*0.5207; Y = Height*0.5618
+LineTo  X = Width*0.5; Y = Height*0.564
+LineTo  X = Width*0.4793; Y = Height*0.5618
+LineTo  X = Width*0.46; Y = Height*0.5554
+LineTo  X = Width*(8.869/20); Y = Height*0.5453
+LineTo  X = Width*0.4307; Y = Height*0.532
+LineTo  X = Width*(8.455/20); Y = Height*0.5166
+LineTo  X = Width*0.42; Y = Height*0.5
+LineTo  X = Width*(8.455/20); Y = Height*0.4834
+LineTo  X = Width*0.4307; Y = Height*0.468
+LineTo  X = Width*(8.869/20); Y = Height*0.4547
+LineTo  X = Width*0.46; Y = Height*0.4446
+LineTo  X = Width*0.4793; Y = Height*0.4382
+LineTo  X = Width*0.5; Y = Height*0.436
+LineTo  X = Width*0.5207; Y = Height*0.4382
+LineTo  X = Width*0.54; Y = Height*0.4446
+LineTo  X = Width*(11.131/20); Y = Height*0.4547
+LineTo  X = Width*0.5693; Y = Height*0.468
+LineTo  X = Width*(11.545/20); Y = Height*0.4834
+LineTo  X = Width*0.58; Y = Height*0.5
+
+[Geometry]
+NoShow = NOT(User.Medium=1)
+NoFill = TRUE
+MoveTo  X = Width*0.29; Y = Height*0.56
+LineTo  X = Width*(5.739/20); Y = Height*0.5906
+LineTo  X = Width*0.2783; Y = Height*0.6166
+LineTo  X = Width*0.2653; Y = Height*0.6339
+LineTo  X = Width*0.25; Y = Height*0.64
+LineTo  X = Width*0.2347; Y = Height*0.6339
+LineTo  X = Width*0.2217; Y = Height*0.6166
+LineTo  X = Width*(4.261/20); Y = Height*0.5906
+LineTo  X = Width*0.21; Y = Height*0.56
+LineTo  X = Width*(4.261/20); Y = Height*0.5294
+LineTo  X = Width*0.2217; Y = Height*0.5034
+LineTo  X = Width*0.2347; Y = Height*0.4861
+LineTo  X = Width*0.25; Y = Height*0.48
+LineTo  X = Width*0.2653; Y = Height*0.4861
+LineTo  X = Width*0.2783; Y = Height*0.5034
+LineTo  X = Width*(5.739/20); Y = Height*0.5294
+LineTo  X = Width*0.29; Y = Height*0.56
+MoveTo  X = Width*0.79; Y = Height*0.56
+LineTo  X = Width*(15.739/20); Y = Height*0.5906
+LineTo  X = Width*0.7783; Y = Height*0.6166
+LineTo  X = Width*0.7653; Y = Height*0.6339
+LineTo  X = Width*0.75; Y = Height*0.64
+LineTo  X = Width*0.7347; Y = Height*0.6339
+LineTo  X = Width*0.7217; Y = Height*0.6166
+LineTo  X = Width*(14.261/20); Y = Height*0.5906
+LineTo  X = Width*0.71; Y = Height*0.56
+LineTo  X = Width*(14.261/20); Y = Height*0.5294
+LineTo  X = Width*0.7217; Y = Height*0.5034
+LineTo  X = Width*0.7347; Y = Height*0.4861
+LineTo  X = Width*0.75; Y = Height*0.48
+LineTo  X = Width*0.7653; Y = Height*0.4861
+LineTo  X = Width*0.7783; Y = Height*0.5034
+LineTo  X = Width*(15.739/20); Y = Height*0.5294
+LineTo  X = Width*0.79; Y = Height*0.56
+MoveTo  X = Width*0.25; Y = Height*0.24
+LineTo  X = Width*0.75; Y = Height*0.24
+
+[Geometry]
+NoShow = NOT(User.Medium=2)
+NoFill = TRUE
+MoveTo  X = Width*0.3; Y = Height*0.2
+LineTo  X = Width*0.3156; Y = Height*0.2058
+LineTo  X = Width*0.3306; Y = Height*0.2228
+LineTo  X = Width*(6.889/20); Y = Height*0.2506
+LineTo  X = Width*(7.131/20); Y = Height*0.2879
+LineTo  X = Width*0.3665; Y = Height*0.3333
+LineTo  X = Width*0.3739; Y = Height*0.3852
+LineTo  X = Width*(7.569/20); Y = Height*0.4415
+LineTo  X = Width*0.38; Y = Height*0.5
+LineTo  X = Width*(7.569/20); Y = Height*0.5585
+LineTo  X = Width*0.3739; Y = Height*0.6148
+LineTo  X = Width*0.3665; Y = Height*0.6667
+LineTo  X = Width*(7.131/20); Y = Height*0.7121
+LineTo  X = Width*(6.889/20); Y = Height*0.7494
+LineTo  X = Width*0.3306; Y = Height*0.7772
+LineTo  X = Width*0.3156; Y = Height*0.7942
+LineTo  X = Width*0.3; Y = Height*0.8

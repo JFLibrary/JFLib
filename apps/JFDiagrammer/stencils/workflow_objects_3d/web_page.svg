@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 48" width="256" height="192"
+     fill="none" stroke="#2E343B" stroke-width="1" stroke-linejoin="round" stroke-linecap="round">
+  <title>Web page, 3-D: a browser window with a picture and text</title>
+  <polygon class="top" points="7,9 54,9 59,4 12,4" fill="#D8E1EA"/>
+  <polygon class="side" points="54,9 59,4 59,38 54,43" fill="#6C8EB1"/>
+  <rect class="screen" x="7" y="9" width="47" height="34" fill="#ECF0F5"/>
+  <rect class="deep" x="7" y="9" width="47" height="6" fill="#415D7A" stroke="none"/>
+  <circle class="screen" cx="10.2" cy="12" r="0.95" fill="#ECF0F5" stroke="none"/>
+  <circle class="screen" cx="13.2" cy="12" r="0.95" fill="#ECF0F5" stroke="none"/>
+  <circle class="screen" cx="16.2" cy="12" r="0.95" fill="#ECF0F5" stroke="none"/>
+  <rect class="screen" x="20" y="10.5" width="31" height="3" rx="1.5" fill="#ECF0F5" stroke="none"/>
+  <rect class="front" x="11" y="19" width="16" height="12" fill="#ACBFD3" stroke-width="0.75"/>
+  <polygon class="side" points="12.5,29.5 17,23.5 20,27 22,25 25.5,29.5" fill="#6C8EB1" stroke="none"/>
+  <polyline class="deep" points="31,20.5 50,20.5" stroke="#415D7A" stroke-width="1"/>
+  <polyline class="deep" points="31,24 50,24" stroke="#415D7A" stroke-width="1"/>
+  <polyline class="deep" points="31,27.5 50,27.5" stroke="#415D7A" stroke-width="1"/>
+  <polyline class="deep" points="11,35 50,35" stroke="#415D7A" stroke-width="1"/>
+  <polyline class="deep" points="11,38.5 50,38.5" stroke="#415D7A" stroke-width="1"/>
+  <rect class="ink" x="7" y="9" width="47" height="34" fill="none"/>
+</svg>

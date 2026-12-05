@@ -1,0 +1,30 @@
+# Erzeugt von stencils/make_3d.py (JD37) -- nicht von Hand ändern.
+# Leitung Öffentlichkeitsarbeit 3D (SH-024, JD37): eigene Grafik pr_lead.svg
+master: Head of public relations 3-D
+name.de: Leitung Öffentlichkeitsarbeit
+name.en: Head of public relations
+name.es: Dirección de relaciones públicas
+name.it: Direzione relazioni pubbliche
+name.fr: Direction des relations publiques
+prompt.de: Die Leitung der Öffentlichkeitsarbeit, eine Person im Anzug mit Megafon.
+prompt.en: The head of public relations, a person in a suit with a megaphone.
+prompt.es: La dirección de relaciones públicas, una persona con traje y un megáfono.
+prompt.it: La direzione relazioni pubbliche, una persona in giacca con un megafono.
+prompt.fr: La direction des relations publiques, une personne en costume avec un mégaphone.
+keywords.de: Öffentlichkeitsarbeit, PR, Pressesprecher, Kommunikation, Leitung, Megafon
+keywords.en: public relations, PR, press officer, communications, head, megaphone
+keywords.es: relaciones públicas, RR. PP., portavoz, comunicación, dirección, megáfono
+keywords.it: relazioni pubbliche, PR, portavoce, comunicazione, direzione, megafono
+keywords.fr: relations publiques, RP, porte-parole, communication, direction, mégaphone
+text.de: Leitung Öffentlichkeitsarbeit
+text.en: Head of public relations
+text.es: Dirección de relaciones públicas
+text.it: Direzione relazioni pubbliche
+text.fr: Direction des relations publiques
+line_style: Connector
+svg: pr_lead.svg
+include: ../workflow_common/icon.inc, ../icon3d_common/tones.inc
+
+[Shape]
+QuickStyleFillColor = 101
+

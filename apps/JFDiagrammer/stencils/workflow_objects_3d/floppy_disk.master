@@ -1,0 +1,30 @@
+# Erzeugt von stencils/make_3d.py (JD37) -- nicht von Hand ändern.
+# Diskette 3D (SH-024, JD37): eigene Grafik floppy_disk.svg
+master: Floppy disk 3-D
+name.de: Diskette
+name.en: Floppy disk
+name.es: Disquete
+name.it: Dischetto
+name.fr: Disquette
+prompt.de: Eine Diskette, ein Datenträger zum Speichern oder Weitergeben von Dateien.
+prompt.en: A floppy disk, a storage medium for saving or passing on files.
+prompt.es: Un disquete, un soporte para guardar o pasar archivos.
+prompt.it: Un dischetto, un supporto per salvare o passare file.
+prompt.fr: Une disquette, un support pour enregistrer ou transmettre des fichiers.
+keywords.de: Diskette, Floppy, Datenträger, Speichern, Datei
+keywords.en: floppy disk, diskette, floppy, storage medium, save, file
+keywords.es: disquete, disco flexible, soporte de datos, guardar, archivo
+keywords.it: dischetto, floppy disk, supporto dati, salvare, file
+keywords.fr: disquette, disque souple, support de données, enregistrer, fichier
+text.de: Diskette
+text.en: Floppy disk
+text.es: Disquete
+text.it: Dischetto
+text.fr: Disquette
+line_style: Connector
+svg: floppy_disk.svg
+include: ../workflow_common/icon.inc, ../icon3d_common/tones.inc
+
+[Shape]
+QuickStyleFillColor = 101
+

@@ -1,0 +1,659 @@
+# Erzeugt von stencils/make_electrical.py (JD30) -- nicht von Hand ändern.
+# D-Sub-Steckverbinder, eigene Darstellung (keine Norm zeichnet ihn): Vorderansicht als getöntes Trapez,
+# die Kontakte in zwei Reihen (versetzt), beim Stecker voll (Teil Ink), bei der Buchse offen.  Kasten
+# 30 x 10 mm, Verbindungspunkte links und rechts in der Mitte.  Polzahl 9/15/25/37 (das Trapez wächst mit)
+# und Teil im Kontextmenü.  Visios „Sub D - groß“ und „Kleiner D-Verbinder“.
+master: D-sub connector
+name.de: D-Sub-Steckverbinder
+name.en: D-sub connector
+name.es: Conector D-sub
+name.it: Connettore D-sub
+name.fr: Connecteur D-sub
+prompt.de: D-Sub-Steckverbinder in Vorderansicht (eigene Darstellung): das Trapez mit den Kontakten in zwei Reihen; Polzahl und Stecker oder Buchse wählbar. Varianten im Kontextmenü.
+prompt.en: D-sub connector seen from the front (own pictogram): the trapezoid with the contacts in two rows; number of pins and plug or socket to choose. Variants in the context menu.
+prompt.es: Conector D-sub visto de frente (pictograma propio): el trapecio con los contactos en dos filas; número de contactos y macho o hembra a elegir. Variantes en el menú contextual.
+prompt.it: Connettore D-sub visto di fronte (pittogramma proprio): il trapezio con i contatti in due file; numero di poli e maschio o femmina a scelta. Varianti nel menu contestuale.
+prompt.fr: Connecteur D-sub vu de face (pictogramme propre) : le trapèze avec les contacts sur deux rangées ; nombre de broches et mâle ou femelle au choix. Variantes dans le menu contextuel.
+keywords.de: D-Sub, Sub-D, DE-9, DB-25, seriell, RS-232, Stecker, Buchse
+keywords.en: D-sub, DE-9, DB-9, DB-25, DC-37, serial, RS-232, connector
+keywords.es: D-sub, DE-9, DB-25, serie, RS-232, conector, macho, hembra
+keywords.it: D-sub, DE-9, DB-25, seriale, RS-232, connettore, maschio, femmina
+keywords.fr: D-sub, DE-9, DB-25, série, RS-232, connecteur, mâle, femelle
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 30 mm
+Width.us = 1.2 in
+Height = 10 mm
+Height.us = 0.4 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# Gruppe mit dem Teil Ink: ein Klick nimmt das ganze Symbol, die eigene Geometrie liegt hinter Ink
+SelectMode = 0
+DisplayMode = 1
+# die Beschriftung neben dem Symbol, aufrecht wie bei Visios Elektro-Shapes; die Breite mit
+# Spielraum für die fette Schrift mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Electrical;Connector"
+Pins:  Value = MAX(0,LOOKUP(Prop.Pins,Prop.Pins.Format))
+Part:  Value = MAX(0,LOOKUP(Prop.Part,Prop.Part.Format))
+
+[Property]
+Pins:  Type = 1
+        Label.de = "Pole"
+        Label.en = "Pins"
+        Label.es = "Contactos"
+        Label.it = "Poli"
+        Label.fr = "Broches"
+        Prompt.de = "Polzahl: 9 (klein) bis 37 (groß)"
+        Prompt.en = "Number of pins: 9 (small) to 37 (large)"
+        Prompt.es = "Número de contactos: 9 (pequeño) a 37 (grande)"
+        Prompt.it = "Numero di poli: 9 (piccolo) fino a 37 (grande)"
+        Prompt.fr = "Nombre de broches : 9 (petit) à 37 (grand)"
+        Format.de = "9;15;25;37"
+        Format.en = "9;15;25;37"
+        Format.es = "9;15;25;37"
+        Format.it = "9;15;25;37"
+        Format.fr = "9;15;25;37"
+        Value = INDEX(0,Prop.Pins.Format)
+Part:  Type = 1
+        Label.de = "Teil"
+        Label.en = "Part"
+        Label.es = "Parte"
+        Label.it = "Parte"
+        Label.fr = "Partie"
+        Prompt.de = "Stecker (Stifte voll) oder Buchse (Kontakte offen)"
+        Prompt.en = "Plug (solid pins) or socket (open contacts)"
+        Prompt.es = "Macho (contactos llenos) o hembra (contactos abiertos)"
+        Prompt.it = "Maschio (contatti pieni) o femmina (contatti aperti)"
+        Prompt.fr = "Mâle (broches pleines) ou femelle (contacts ouverts)"
+        Format.de = "Stecker;Buchse"
+        Format.en = "Plug;Socket"
+        Format.es = "Clavija;Base"
+        Format.it = "Spina;Presa"
+        Format.fr = "Fiche;Socle"
+        Value = INDEX(0,Prop.Part.Format)
+
+[Actions]
+Pins:  Action = 0
+        Menu.de = "Pole"
+        Menu.en = "Pins"
+        Menu.es = "Contactos"
+        Menu.it = "Poli"
+        Menu.fr = "Broches"
+Pins0:  Action = SETF(GETREF(Prop.Pins),"INDEX(0,Prop.Pins.Format)")
+        Checked = User.Pins=0; FlyoutChild = TRUE
+        Menu.de = "9"
+        Menu.en = "9"
+        Menu.es = "9"
+        Menu.it = "9"
+        Menu.fr = "9"
+Pins1:  Action = SETF(GETREF(Prop.Pins),"INDEX(1,Prop.Pins.Format)")
+        Checked = User.Pins=1; FlyoutChild = TRUE
+        Menu.de = "15"
+        Menu.en = "15"
+        Menu.es = "15"
+        Menu.it = "15"
+        Menu.fr = "15"
+Pins2:  Action = SETF(GETREF(Prop.Pins),"INDEX(2,Prop.Pins.Format)")
+        Checked = User.Pins=2; FlyoutChild = TRUE
+        Menu.de = "25"
+        Menu.en = "25"
+        Menu.es = "25"
+        Menu.it = "25"
+        Menu.fr = "25"
+Pins3:  Action = SETF(GETREF(Prop.Pins),"INDEX(3,Prop.Pins.Format)")
+        Checked = User.Pins=3; FlyoutChild = TRUE
+        Menu.de = "37"
+        Menu.en = "37"
+        Menu.es = "37"
+        Menu.it = "37"
+        Menu.fr = "37"
+Part:  Action = 0
+        Menu.de = "Teil"
+        Menu.en = "Part"
+        Menu.es = "Parte"
+        Menu.it = "Parte"
+        Menu.fr = "Partie"
+Part0:  Action = SETF(GETREF(Prop.Part),"INDEX(0,Prop.Part.Format)")
+        Checked = User.Part=0; FlyoutChild = TRUE
+        Menu.de = "Stecker"
+        Menu.en = "Plug"
+        Menu.es = "Clavija"
+        Menu.it = "Spina"
+        Menu.fr = "Fiche"
+Part1:  Action = SETF(GETREF(Prop.Part),"INDEX(1,Prop.Part.Format)")
+        Checked = User.Part=1; FlyoutChild = TRUE
+        Menu.de = "Buchse"
+        Menu.en = "Socket"
+        Menu.es = "Base"
+        Menu.it = "Presa"
+        Menu.fr = "Socle"
+
+[Controls]
+Row_1:  X = Width*0.5; Y = Height+1 mm+0.5*(ABS(SIN(Angle))*TxtWidth+ABS(COS(Angle))*TxtHeight)
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+
+[Geometry]
+NoShow = NOT(User.Pins=0)
+MoveTo  X = Width*0.2; Y = Height*0.86
+LineTo  X = Width*0.8; Y = Height*0.86
+LineTo  X = Width*0.74; Y = Height*0.14
+LineTo  X = Width*0.26; Y = Height*0.14
+LineTo  X = Width*0.2; Y = Height*0.86
+
+[Geometry]
+NoShow = NOT(User.Pins=1)
+MoveTo  X = Width*0.11; Y = Height*0.86
+LineTo  X = Width*0.89; Y = Height*0.86
+LineTo  X = Width*0.83; Y = Height*0.14
+LineTo  X = Width*0.17; Y = Height*0.14
+LineTo  X = Width*0.11; Y = Height*0.86
+
+[Geometry]
+NoShow = NOT(User.Pins=2)
+MoveTo  X = Width*(1.9/30); Y = Height*0.86
+LineTo  X = Width*(28.1/30); Y = Height*0.86
+LineTo  X = Width*(26.3/30); Y = Height*0.14
+LineTo  X = Width*(3.7/30); Y = Height*0.14
+LineTo  X = Width*(1.9/30); Y = Height*0.86
+
+[Geometry]
+NoShow = NOT(User.Pins=3)
+MoveTo  X = Width*(1.15/30); Y = Height*0.86
+LineTo  X = Width*(28.85/30); Y = Height*0.86
+LineTo  X = Width*(27.05/30); Y = Height*0.14
+LineTo  X = Width*(2.95/30); Y = Height*0.14
+LineTo  X = Width*(1.15/30); Y = Height*0.86
+
+[Geometry]
+NoShow = NOT(AND(User.Pins=0,User.Part=1))
+NoFill = TRUE
+Ellipse  X = Width*(8.6/30); Y = Height*0.63; A = Width*(9.05/30); B = Height*0.63; C = Width*(8.6/30); D = Height*0.675
+Ellipse  X = Width*(11.8/30); Y = Height*0.63; A = Width*(12.25/30); B = Height*0.63; C = Width*(11.8/30); D = Height*0.675
+Ellipse  X = Width*0.5; Y = Height*0.63; A = Width*0.515; B = Height*0.63; C = Width*0.5; D = Height*0.675
+Ellipse  X = Width*(18.2/30); Y = Height*0.63; A = Width*(18.65/30); B = Height*0.63; C = Width*(18.2/30); D = Height*0.675
+Ellipse  X = Width*(21.4/30); Y = Height*0.63; A = Width*(21.85/30); B = Height*0.63; C = Width*(21.4/30); D = Height*0.675
+Ellipse  X = Width*0.34; Y = Height*0.37; A = Width*0.355; B = Height*0.37; C = Width*0.34; D = Height*0.415
+Ellipse  X = Width*(13.4/30); Y = Height*0.37; A = Width*(13.85/30); B = Height*0.37; C = Width*(13.4/30); D = Height*0.415
+Ellipse  X = Width*(16.6/30); Y = Height*0.37; A = Width*(17.05/30); B = Height*0.37; C = Width*(16.6/30); D = Height*0.415
+Ellipse  X = Width*0.66; Y = Height*0.37; A = Width*0.675; B = Height*0.37; C = Width*0.66; D = Height*0.415
+
+[Geometry]
+NoShow = NOT(AND(User.Pins=1,User.Part=1))
+NoFill = TRUE
+Ellipse  X = Width*(5.9/30); Y = Height*0.63; A = Width*(6.35/30); B = Height*0.63; C = Width*(5.9/30); D = Height*0.675
+Ellipse  X = Width*(8.5/30); Y = Height*0.63; A = Width*(8.95/30); B = Height*0.63; C = Width*(8.5/30); D = Height*0.675
+Ellipse  X = Width*0.37; Y = Height*0.63; A = Width*0.385; B = Height*0.63; C = Width*0.37; D = Height*0.675
+Ellipse  X = Width*(13.7/30); Y = Height*0.63; A = Width*(14.15/30); B = Height*0.63; C = Width*(13.7/30); D = Height*0.675
+Ellipse  X = Width*(16.3/30); Y = Height*0.63; A = Width*(16.75/30); B = Height*0.63; C = Width*(16.3/30); D = Height*0.675
+Ellipse  X = Width*0.63; Y = Height*0.63; A = Width*0.645; B = Height*0.63; C = Width*0.63; D = Height*0.675
+Ellipse  X = Width*(21.5/30); Y = Height*0.63; A = Width*(21.95/30); B = Height*0.63; C = Width*(21.5/30); D = Height*0.675
+Ellipse  X = Width*(24.1/30); Y = Height*0.63; A = Width*(24.55/30); B = Height*0.63; C = Width*(24.1/30); D = Height*0.675
+Ellipse  X = Width*0.24; Y = Height*0.37; A = Width*0.255; B = Height*0.37; C = Width*0.24; D = Height*0.415
+Ellipse  X = Width*(9.8/30); Y = Height*0.37; A = Width*(10.25/30); B = Height*0.37; C = Width*(9.8/30); D = Height*0.415
+Ellipse  X = Width*(12.4/30); Y = Height*0.37; A = Width*(12.85/30); B = Height*0.37; C = Width*(12.4/30); D = Height*0.415
+Ellipse  X = Width*0.5; Y = Height*0.37; A = Width*0.515; B = Height*0.37; C = Width*0.5; D = Height*0.415
+Ellipse  X = Width*(17.6/30); Y = Height*0.37; A = Width*(18.05/30); B = Height*0.37; C = Width*(17.6/30); D = Height*0.415
+Ellipse  X = Width*(20.2/30); Y = Height*0.37; A = Width*(20.65/30); B = Height*0.37; C = Width*(20.2/30); D = Height*0.415
+Ellipse  X = Width*0.76; Y = Height*0.37; A = Width*0.775; B = Height*0.37; C = Width*0.76; D = Height*0.415
+
+[Geometry]
+NoShow = NOT(AND(User.Pins=2,User.Part=1))
+NoFill = TRUE
+Ellipse  X = Width*0.15; Y = Height*0.63; A = Width*0.165; B = Height*0.63; C = Width*0.15; D = Height*0.675
+Ellipse  X = Width*(6.25/30); Y = Height*0.63; A = Width*(6.7/30); B = Height*0.63; C = Width*(6.25/30); D = Height*0.675
+Ellipse  X = Width*(8/30); Y = Height*0.63; A = Width*(8.45/30); B = Height*0.63; C = Width*(8/30); D = Height*0.675
+Ellipse  X = Width*0.325; Y = Height*0.63; A = Width*0.34; B = Height*0.63; C = Width*0.325; D = Height*0.675
+Ellipse  X = Width*(11.5/30); Y = Height*0.63; A = Width*(11.95/30); B = Height*0.63; C = Width*(11.5/30); D = Height*0.675
+Ellipse  X = Width*(13.25/30); Y = Height*0.63; A = Width*(13.7/30); B = Height*0.63; C = Width*(13.25/30); D = Height*0.675
+Ellipse  X = Width*0.5; Y = Height*0.63; A = Width*0.515; B = Height*0.63; C = Width*0.5; D = Height*0.675
+Ellipse  X = Width*(16.75/30); Y = Height*0.63; A = Width*(17.2/30); B = Height*0.63; C = Width*(16.75/30); D = Height*0.675
+Ellipse  X = Width*(18.5/30); Y = Height*0.63; A = Width*(18.95/30); B = Height*0.63; C = Width*(18.5/30); D = Height*0.675
+Ellipse  X = Width*0.675; Y = Height*0.63; A = Width*0.69; B = Height*0.63; C = Width*0.675; D = Height*0.675
+Ellipse  X = Width*(22/30); Y = Height*0.63; A = Width*(22.45/30); B = Height*0.63; C = Width*(22/30); D = Height*0.675
+Ellipse  X = Width*(23.75/30); Y = Height*0.63; A = Width*(24.2/30); B = Height*0.63; C = Width*(23.75/30); D = Height*0.675
+Ellipse  X = Width*0.85; Y = Height*0.63; A = Width*0.865; B = Height*0.63; C = Width*0.85; D = Height*0.675
+Ellipse  X = Width*(5.375/30); Y = Height*0.37; A = Width*(5.825/30); B = Height*0.37; C = Width*(5.375/30); D = Height*0.415
+Ellipse  X = Width*0.2375; Y = Height*0.37; A = Width*0.2525; B = Height*0.37; C = Width*0.2375; D = Height*0.415
+Ellipse  X = Width*(8.875/30); Y = Height*0.37; A = Width*(9.325/30); B = Height*0.37; C = Width*(8.875/30); D = Height*0.415
+Ellipse  X = Width*(10.625/30); Y = Height*0.37; A = Width*(11.075/30); B = Height*0.37; C = Width*(10.625/30); D = Height*0.415
+Ellipse  X = Width*0.4125; Y = Height*0.37; A = Width*0.4275; B = Height*0.37; C = Width*0.4125; D = Height*0.415
+Ellipse  X = Width*(14.125/30); Y = Height*0.37; A = Width*(14.575/30); B = Height*0.37; C = Width*(14.125/30); D = Height*0.415
+Ellipse  X = Width*(15.875/30); Y = Height*0.37; A = Width*(16.325/30); B = Height*0.37; C = Width*(15.875/30); D = Height*0.415
+Ellipse  X = Width*0.5875; Y = Height*0.37; A = Width*0.6025; B = Height*0.37; C = Width*0.5875; D = Height*0.415
+Ellipse  X = Width*(19.375/30); Y = Height*0.37; A = Width*(19.825/30); B = Height*0.37; C = Width*(19.375/30); D = Height*0.415
+Ellipse  X = Width*(21.125/30); Y = Height*0.37; A = Width*(21.575/30); B = Height*0.37; C = Width*(21.125/30); D = Height*0.415
+Ellipse  X = Width*0.7625; Y = Height*0.37; A = Width*0.7775; B = Height*0.37; C = Width*0.7625; D = Height*0.415
+Ellipse  X = Width*(24.625/30); Y = Height*0.37; A = Width*(25.075/30); B = Height*0.37; C = Width*(24.625/30); D = Height*0.415
+
+[Geometry]
+NoShow = NOT(AND(User.Pins=3,User.Part=1))
+NoFill = TRUE
+Ellipse  X = Width*0.125; Y = Height*0.63; A = Width*0.14; B = Height*0.63; C = Width*0.125; D = Height*0.675
+Ellipse  X = Width*(5/30); Y = Height*0.63; A = Width*(5.45/30); B = Height*0.63; C = Width*(5/30); D = Height*0.675
+Ellipse  X = Width*(6.25/30); Y = Height*0.63; A = Width*(6.7/30); B = Height*0.63; C = Width*(6.25/30); D = Height*0.675
+Ellipse  X = Width*0.25; Y = Height*0.63; A = Width*0.265; B = Height*0.63; C = Width*0.25; D = Height*0.675
+Ellipse  X = Width*(8.75/30); Y = Height*0.63; A = Width*(9.2/30); B = Height*0.63; C = Width*(8.75/30); D = Height*0.675
+Ellipse  X = Width*(10/30); Y = Height*0.63; A = Width*(10.45/30); B = Height*0.63; C = Width*(10/30); D = Height*0.675
+Ellipse  X = Width*0.375; Y = Height*0.63; A = Width*0.39; B = Height*0.63; C = Width*0.375; D = Height*0.675
+Ellipse  X = Width*(12.5/30); Y = Height*0.63; A = Width*(12.95/30); B = Height*0.63; C = Width*(12.5/30); D = Height*0.675
+Ellipse  X = Width*(13.75/30); Y = Height*0.63; A = Width*(14.2/30); B = Height*0.63; C = Width*(13.75/30); D = Height*0.675
+Ellipse  X = Width*0.5; Y = Height*0.63; A = Width*0.515; B = Height*0.63; C = Width*0.5; D = Height*0.675
+Ellipse  X = Width*(16.25/30); Y = Height*0.63; A = Width*(16.7/30); B = Height*0.63; C = Width*(16.25/30); D = Height*0.675
+Ellipse  X = Width*(17.5/30); Y = Height*0.63; A = Width*(17.95/30); B = Height*0.63; C = Width*(17.5/30); D = Height*0.675
+Ellipse  X = Width*0.625; Y = Height*0.63; A = Width*0.64; B = Height*0.63; C = Width*0.625; D = Height*0.675
+Ellipse  X = Width*(20/30); Y = Height*0.63; A = Width*(20.45/30); B = Height*0.63; C = Width*(20/30); D = Height*0.675
+Ellipse  X = Width*(21.25/30); Y = Height*0.63; A = Width*(21.7/30); B = Height*0.63; C = Width*(21.25/30); D = Height*0.675
+Ellipse  X = Width*0.75; Y = Height*0.63; A = Width*0.765; B = Height*0.63; C = Width*0.75; D = Height*0.675
+Ellipse  X = Width*(23.75/30); Y = Height*0.63; A = Width*(24.2/30); B = Height*0.63; C = Width*(23.75/30); D = Height*0.675
+Ellipse  X = Width*(25/30); Y = Height*0.63; A = Width*(25.45/30); B = Height*0.63; C = Width*(25/30); D = Height*0.675
+Ellipse  X = Width*0.875; Y = Height*0.63; A = Width*0.89; B = Height*0.63; C = Width*0.875; D = Height*0.675
+Ellipse  X = Width*(4.375/30); Y = Height*0.37; A = Width*(4.825/30); B = Height*0.37; C = Width*(4.375/30); D = Height*0.415
+Ellipse  X = Width*0.1875; Y = Height*0.37; A = Width*0.2025; B = Height*0.37; C = Width*0.1875; D = Height*0.415
+Ellipse  X = Width*(6.875/30); Y = Height*0.37; A = Width*(7.325/30); B = Height*0.37; C = Width*(6.875/30); D = Height*0.415
+Ellipse  X = Width*(8.125/30); Y = Height*0.37; A = Width*(8.575/30); B = Height*0.37; C = Width*(8.125/30); D = Height*0.415
+Ellipse  X = Width*0.3125; Y = Height*0.37; A = Width*0.3275; B = Height*0.37; C = Width*0.3125; D = Height*0.415
+Ellipse  X = Width*(10.625/30); Y = Height*0.37; A = Width*(11.075/30); B = Height*0.37; C = Width*(10.625/30); D = Height*0.415
+Ellipse  X = Width*(11.875/30); Y = Height*0.37; A = Width*(12.325/30); B = Height*0.37; C = Width*(11.875/30); D = Height*0.415
+Ellipse  X = Width*0.4375; Y = Height*0.37; A = Width*0.4525; B = Height*0.37; C = Width*0.4375; D = Height*0.415
+Ellipse  X = Width*(14.375/30); Y = Height*0.37; A = Width*(14.825/30); B = Height*0.37; C = Width*(14.375/30); D = Height*0.415
+Ellipse  X = Width*(15.625/30); Y = Height*0.37; A = Width*(16.075/30); B = Height*0.37; C = Width*(15.625/30); D = Height*0.415
+Ellipse  X = Width*0.5625; Y = Height*0.37; A = Width*0.5775; B = Height*0.37; C = Width*0.5625; D = Height*0.415
+Ellipse  X = Width*(18.125/30); Y = Height*0.37; A = Width*(18.575/30); B = Height*0.37; C = Width*(18.125/30); D = Height*0.415
+Ellipse  X = Width*(19.375/30); Y = Height*0.37; A = Width*(19.825/30); B = Height*0.37; C = Width*(19.375/30); D = Height*0.415
+Ellipse  X = Width*0.6875; Y = Height*0.37; A = Width*0.7025; B = Height*0.37; C = Width*0.6875; D = Height*0.415
+Ellipse  X = Width*(21.875/30); Y = Height*0.37; A = Width*(22.325/30); B = Height*0.37; C = Width*(21.875/30); D = Height*0.415
+Ellipse  X = Width*(23.125/30); Y = Height*0.37; A = Width*(23.575/30); B = Height*0.37; C = Width*(23.125/30); D = Height*0.415
+Ellipse  X = Width*0.8125; Y = Height*0.37; A = Width*0.8275; B = Height*0.37; C = Width*0.8125; D = Height*0.415
+Ellipse  X = Width*(25.625/30); Y = Height*0.37; A = Width*(26.075/30); B = Height*0.37; C = Width*(25.625/30); D = Height*0.415
+
+[Part Ink]
+
+[Shape]
+# fest in der Linienfarbe des Symbols (Pfeilspitzen, kurze Platte, Punkte)
+LineColor = Sheet.1!LineColor
+LineWeight = Sheet.1!LineWeight
+LinePattern = 1
+FillForegnd = Sheet.1!LineColor
+FillBkgnd = Sheet.1!LineColor
+FillPattern = 1
+FillForegndTrans = 0%
+ShdwPattern = 0
+LockTextEdit = 1
+
+[Geometry]
+NoShow = NOT(AND(Sheet.1!User.Pins=0,Sheet.1!User.Part=0))
+Ellipse  X = Width*(8.6/30); Y = Height*0.63; A = Width*(9.05/30); B = Height*0.63; C = Width*(8.6/30); D = Height*0.675
+
+[Geometry]
+NoShow = NOT(AND(Sheet.1!User.Pins=0,Sheet.1!User.Part=0))
+Ellipse  X = Width*(11.8/30); Y = Height*0.63; A = Width*(12.25/30); B = Height*0.63; C = Width*(11.8/30); D = Height*0.675
+
+[Geometry]
+NoShow = NOT(AND(Sheet.1!User.Pins=0,Sheet.1!User.Part=0))
+Ellipse  X = Width*0.5; Y = Height*0.63; A = Width*0.515; B = Height*0.63; C = Width*0.5; D = Height*0.675
+
+[Geometry]
+NoShow = NOT(AND(Sheet.1!User.Pins=0,Sheet.1!User.Part=0))
+Ellipse  X = Width*(18.2/30); Y = Height*0.63; A = Width*(18.65/30); B = Height*0.63; C = Width*(18.2/30); D = Height*0.675
+
+[Geometry]
+NoShow = NOT(AND(Sheet.1!User.Pins=0,Sheet.1!User.Part=0))
+Ellipse  X = Width*(21.4/30); Y = Height*0.63; A = Width*(21.85/30); B = Height*0.63; C = Width*(21.4/30); D = Height*0.675
+
+[Geometry]
+NoShow = NOT(AND(Sheet.1!User.Pins=0,Sheet.1!User.Part=0))
+Ellipse  X = Width*0.34; Y = Height*0.37; A = Width*0.355; B = Height*0.37; C = Width*0.34; D = Height*0.415
+
+[Geometry]
+NoShow = NOT(AND(Sheet.1!User.Pins=0,Sheet.1!User.Part=0))
+Ellipse  X = Width*(13.4/30); Y = Height*0.37; A = Width*(13.85/30); B = Height*0.37; C = Width*(13.4/30); D = Height*0.415
+
+[Geometry]
+NoShow = NOT(AND(Sheet.1!User.Pins=0,Sheet.1!User.Part=0))
+Ellipse  X = Width*(16.6/30); Y = Height*0.37; A = Width*(17.05/30); B = Height*0.37; C = Width*(16.6/30); D = Height*0.415
+
+[Geometry]
+NoShow = NOT(AND(Sheet.1!User.Pins=0,Sheet.1!User.Part=0))
+Ellipse  X = Width*0.66; Y = Height*0.37; A = Width*0.675; B = Height*0.37; C = Width*0.66; D = Height*0.415
+
+[Geometry]
+NoShow = NOT(AND(Sheet.1!User.Pins=1,Sheet.1!User.Part=0))
+Ellipse  X = Width*(5.9/30); Y = Height*0.63; A = Width*(6.35/30); B = Height*0.63; C = Width*(5.9/30); D = Height*0.675
+
+[Geometry]
+NoShow = NOT(AND(Sheet.1!User.Pins=1,Sheet.1!User.Part=0))
+Ellipse  X = Width*(8.5/30); Y = Height*0.63; A = Width*(8.95/30); B = Height*0.63; C = Width*(8.5/30); D = Height*0.675
+
+[Geometry]
+NoShow = NOT(AND(Sheet.1!User.Pins=1,Sheet.1!User.Part=0))
+Ellipse  X = Width*0.37; Y = Height*0.63; A = Width*0.385; B = Height*0.63; C = Width*0.37; D = Height*0.675
+
+[Geometry]
+NoShow = NOT(AND(Sheet.1!User.Pins=1,Sheet.1!User.Part=0))
+Ellipse  X = Width*(13.7/30); Y = Height*0.63; A = Width*(14.15/30); B = Height*0.63; C = Width*(13.7/30); D = Height*0.675
+
+[Geometry]
+NoShow = NOT(AND(Sheet.1!User.Pins=1,Sheet.1!User.Part=0))
+Ellipse  X = Width*(16.3/30); Y = Height*0.63; A = Width*(16.75/30); B = Height*0.63; C = Width*(16.3/30); D = Height*0.675
+
+[Geometry]
+NoShow = NOT(AND(Sheet.1!User.Pins=1,Sheet.1!User.Part=0))
+Ellipse  X = Width*0.63; Y = Height*0.63; A = Width*0.645; B = Height*0.63; C = Width*0.63; D = Height*0.675
+
+[Geometry]
+NoShow = NOT(AND(Sheet.1!User.Pins=1,Sheet.1!User.Part=0))
+Ellipse  X = Width*(21.5/30); Y = Height*0.63; A = Width*(21.95/30); B = Height*0.63; C = Width*(21.5/30); D = Height*0.675
+
+[Geometry]
+NoShow = NOT(AND(Sheet.1!User.Pins=1,Sheet.1!User.Part=0))
+Ellipse  X = Width*(24.1/30); Y = Height*0.63; A = Width*(24.55/30); B = Height*0.63; C = Width*(24.1/30); D = Height*0.675
+
+[Geometry]
+NoShow = NOT(AND(Sheet.1!User.Pins=1,Sheet.1!User.Part=0))
+Ellipse  X = Width*0.24; Y = Height*0.37; A = Width*0.255; B = Height*0.37; C = Width*0.24; D = Height*0.415
+
+[Geometry]
+NoShow = NOT(AND(Sheet.1!User.Pins=1,Sheet.1!User.Part=0))
+Ellipse  X = Width*(9.8/30); Y = Height*0.37; A = Width*(10.25/30); B = Height*0.37; C = Width*(9.8/30); D = Height*0.415
+
+[Geometry]
+NoShow = NOT(AND(Sheet.1!User.Pins=1,Sheet.1!User.Part=0))
+Ellipse  X = Width*(12.4/30); Y = Height*0.37; A = Width*(12.85/30); B = Height*0.37; C = Width*(12.4/30); D = Height*0.415
+
+[Geometry]
+NoShow = NOT(AND(Sheet.1!User.Pins=1,Sheet.1!User.Part=0))
+Ellipse  X = Width*0.5; Y = Height*0.37; A = Width*0.515; B = Height*0.37; C = Width*0.5; D = Height*0.415
+
+[Geometry]
+NoShow = NOT(AND(Sheet.1!User.Pins=1,Sheet.1!User.Part=0))
+Ellipse  X = Width*(17.6/30); Y = Height*0.37; A = Width*(18.05/30); B = Height*0.37; C = Width*(17.6/30); D = Height*0.415
+
+[Geometry]
+NoShow = NOT(AND(Sheet.1!User.Pins=1,Sheet.1!User.Part=0))
+Ellipse  X = Width*(20.2/30); Y = Height*0.37; A = Width*(20.65/30); B = Height*0.37; C = Width*(20.2/30); D = Height*0.415
+
+[Geometry]
+NoShow = NOT(AND(Sheet.1!User.Pins=1,Sheet.1!User.Part=0))
+Ellipse  X = Width*0.76; Y = Height*0.37; A = Width*0.775; B = Height*0.37; C = Width*0.76; D = Height*0.415
+
+[Geometry]
+NoShow = NOT(AND(Sheet.1!User.Pins=2,Sheet.1!User.Part=0))
+Ellipse  X = Width*0.15; Y = Height*0.63; A = Width*0.165; B = Height*0.63; C = Width*0.15; D = Height*0.675
+
+[Geometry]
+NoShow = NOT(AND(Sheet.1!User.Pins=2,Sheet.1!User.Part=0))
+Ellipse  X = Width*(6.25/30); Y = Height*0.63; A = Width*(6.7/30); B = Height*0.63; C = Width*(6.25/30); D = Height*0.675
+
+[Geometry]
+NoShow = NOT(AND(Sheet.1!User.Pins=2,Sheet.1!User.Part=0))
+Ellipse  X = Width*(8/30); Y = Height*0.63; A = Width*(8.45/30); B = Height*0.63; C = Width*(8/30); D = Height*0.675
+
+[Geometry]
+NoShow = NOT(AND(Sheet.1!User.Pins=2,Sheet.1!User.Part=0))
+Ellipse  X = Width*0.325; Y = Height*0.63; A = Width*0.34; B = Height*0.63; C = Width*0.325; D = Height*0.675
+
+[Geometry]
+NoShow = NOT(AND(Sheet.1!User.Pins=2,Sheet.1!User.Part=0))
+Ellipse  X = Width*(11.5/30); Y = Height*0.63; A = Width*(11.95/30); B = Height*0.63; C = Width*(11.5/30); D = Height*0.675
+
+[Geometry]
+NoShow = NOT(AND(Sheet.1!User.Pins=2,Sheet.1!User.Part=0))
+Ellipse  X = Width*(13.25/30); Y = Height*0.63; A = Width*(13.7/30); B = Height*0.63; C = Width*(13.25/30); D = Height*0.675
+
+[Geometry]
+NoShow = NOT(AND(Sheet.1!User.Pins=2,Sheet.1!User.Part=0))
+Ellipse  X = Width*0.5; Y = Height*0.63; A = Width*0.515; B = Height*0.63; C = Width*0.5; D = Height*0.675
+
+[Geometry]
+NoShow = NOT(AND(Sheet.1!User.Pins=2,Sheet.1!User.Part=0))
+Ellipse  X = Width*(16.75/30); Y = Height*0.63; A = Width*(17.2/30); B = Height*0.63; C = Width*(16.75/30); D = Height*0.675
+
+[Geometry]
+NoShow = NOT(AND(Sheet.1!User.Pins=2,Sheet.1!User.Part=0))
+Ellipse  X = Width*(18.5/30); Y = Height*0.63; A = Width*(18.95/30); B = Height*0.63; C = Width*(18.5/30); D = Height*0.675
+
+[Geometry]
+NoShow = NOT(AND(Sheet.1!User.Pins=2,Sheet.1!User.Part=0))
+Ellipse  X = Width*0.675; Y = Height*0.63; A = Width*0.69; B = Height*0.63; C = Width*0.675; D = Height*0.675
+
+[Geometry]
+NoShow = NOT(AND(Sheet.1!User.Pins=2,Sheet.1!User.Part=0))
+Ellipse  X = Width*(22/30); Y = Height*0.63; A = Width*(22.45/30); B = Height*0.63; C = Width*(22/30); D = Height*0.675
+
+[Geometry]
+NoShow = NOT(AND(Sheet.1!User.Pins=2,Sheet.1!User.Part=0))
+Ellipse  X = Width*(23.75/30); Y = Height*0.63; A = Width*(24.2/30); B = Height*0.63; C = Width*(23.75/30); D = Height*0.675
+
+[Geometry]
+NoShow = NOT(AND(Sheet.1!User.Pins=2,Sheet.1!User.Part=0))
+Ellipse  X = Width*0.85; Y = Height*0.63; A = Width*0.865; B = Height*0.63; C = Width*0.85; D = Height*0.675
+
+[Geometry]
+NoShow = NOT(AND(Sheet.1!User.Pins=2,Sheet.1!User.Part=0))
+Ellipse  X = Width*(5.375/30); Y = Height*0.37; A = Width*(5.825/30); B = Height*0.37; C = Width*(5.375/30); D = Height*0.415
+
+[Geometry]
+NoShow = NOT(AND(Sheet.1!User.Pins=2,Sheet.1!User.Part=0))
+Ellipse  X = Width*0.2375; Y = Height*0.37; A = Width*0.2525; B = Height*0.37; C = Width*0.2375; D = Height*0.415
+
+[Geometry]
+NoShow = NOT(AND(Sheet.1!User.Pins=2,Sheet.1!User.Part=0))
+Ellipse  X = Width*(8.875/30); Y = Height*0.37; A = Width*(9.325/30); B = Height*0.37; C = Width*(8.875/30); D = Height*0.415
+
+[Geometry]
+NoShow = NOT(AND(Sheet.1!User.Pins=2,Sheet.1!User.Part=0))
+Ellipse  X = Width*(10.625/30); Y = Height*0.37; A = Width*(11.075/30); B = Height*0.37; C = Width*(10.625/30); D = Height*0.415
+
+[Geometry]
+NoShow = NOT(AND(Sheet.1!User.Pins=2,Sheet.1!User.Part=0))
+Ellipse  X = Width*0.4125; Y = Height*0.37; A = Width*0.4275; B = Height*0.37; C = Width*0.4125; D = Height*0.415
+
+[Geometry]
+NoShow = NOT(AND(Sheet.1!User.Pins=2,Sheet.1!User.Part=0))
+Ellipse  X = Width*(14.125/30); Y = Height*0.37; A = Width*(14.575/30); B = Height*0.37; C = Width*(14.125/30); D = Height*0.415
+
+[Geometry]
+NoShow = NOT(AND(Sheet.1!User.Pins=2,Sheet.1!User.Part=0))
+Ellipse  X = Width*(15.875/30); Y = Height*0.37; A = Width*(16.325/30); B = Height*0.37; C = Width*(15.875/30); D = Height*0.415
+
+[Geometry]
+NoShow = NOT(AND(Sheet.1!User.Pins=2,Sheet.1!User.Part=0))
+Ellipse  X = Width*0.5875; Y = Height*0.37; A = Width*0.6025; B = Height*0.37; C = Width*0.5875; D = Height*0.415
+
+[Geometry]
+NoShow = NOT(AND(Sheet.1!User.Pins=2,Sheet.1!User.Part=0))
+Ellipse  X = Width*(19.375/30); Y = Height*0.37; A = Width*(19.825/30); B = Height*0.37; C = Width*(19.375/30); D = Height*0.415
+
+[Geometry]
+NoShow = NOT(AND(Sheet.1!User.Pins=2,Sheet.1!User.Part=0))
+Ellipse  X = Width*(21.125/30); Y = Height*0.37; A = Width*(21.575/30); B = Height*0.37; C = Width*(21.125/30); D = Height*0.415
+
+[Geometry]
+NoShow = NOT(AND(Sheet.1!User.Pins=2,Sheet.1!User.Part=0))
+Ellipse  X = Width*0.7625; Y = Height*0.37; A = Width*0.7775; B = Height*0.37; C = Width*0.7625; D = Height*0.415
+
+[Geometry]
+NoShow = NOT(AND(Sheet.1!User.Pins=2,Sheet.1!User.Part=0))
+Ellipse  X = Width*(24.625/30); Y = Height*0.37; A = Width*(25.075/30); B = Height*0.37; C = Width*(24.625/30); D = Height*0.415
+
+[Geometry]
+NoShow = NOT(AND(Sheet.1!User.Pins=3,Sheet.1!User.Part=0))
+Ellipse  X = Width*0.125; Y = Height*0.63; A = Width*0.14; B = Height*0.63; C = Width*0.125; D = Height*0.675
+
+[Geometry]
+NoShow = NOT(AND(Sheet.1!User.Pins=3,Sheet.1!User.Part=0))
+Ellipse  X = Width*(5/30); Y = Height*0.63; A = Width*(5.45/30); B = Height*0.63; C = Width*(5/30); D = Height*0.675
+
+[Geometry]
+NoShow = NOT(AND(Sheet.1!User.Pins=3,Sheet.1!User.Part=0))
+Ellipse  X = Width*(6.25/30); Y = Height*0.63; A = Width*(6.7/30); B = Height*0.63; C = Width*(6.25/30); D = Height*0.675
+
+[Geometry]
+NoShow = NOT(AND(Sheet.1!User.Pins=3,Sheet.1!User.Part=0))
+Ellipse  X = Width*0.25; Y = Height*0.63; A = Width*0.265; B = Height*0.63; C = Width*0.25; D = Height*0.675
+
+[Geometry]
+NoShow = NOT(AND(Sheet.1!User.Pins=3,Sheet.1!User.Part=0))
+Ellipse  X = Width*(8.75/30); Y = Height*0.63; A = Width*(9.2/30); B = Height*0.63; C = Width*(8.75/30); D = Height*0.675
+
+[Geometry]
+NoShow = NOT(AND(Sheet.1!User.Pins=3,Sheet.1!User.Part=0))
+Ellipse  X = Width*(10/30); Y = Height*0.63; A = Width*(10.45/30); B = Height*0.63; C = Width*(10/30); D = Height*0.675
+
+[Geometry]
+NoShow = NOT(AND(Sheet.1!User.Pins=3,Sheet.1!User.Part=0))
+Ellipse  X = Width*0.375; Y = Height*0.63; A = Width*0.39; B = Height*0.63; C = Width*0.375; D = Height*0.675
+
+[Geometry]
+NoShow = NOT(AND(Sheet.1!User.Pins=3,Sheet.1!User.Part=0))
+Ellipse  X = Width*(12.5/30); Y = Height*0.63; A = Width*(12.95/30); B = Height*0.63; C = Width*(12.5/30); D = Height*0.675
+
+[Geometry]
+NoShow = NOT(AND(Sheet.1!User.Pins=3,Sheet.1!User.Part=0))
+Ellipse  X = Width*(13.75/30); Y = Height*0.63; A = Width*(14.2/30); B = Height*0.63; C = Width*(13.75/30); D = Height*0.675
+
+[Geometry]
+NoShow = NOT(AND(Sheet.1!User.Pins=3,Sheet.1!User.Part=0))
+Ellipse  X = Width*0.5; Y = Height*0.63; A = Width*0.515; B = Height*0.63; C = Width*0.5; D = Height*0.675
+
+[Geometry]
+NoShow = NOT(AND(Sheet.1!User.Pins=3,Sheet.1!User.Part=0))
+Ellipse  X = Width*(16.25/30); Y = Height*0.63; A = Width*(16.7/30); B = Height*0.63; C = Width*(16.25/30); D = Height*0.675
+
+[Geometry]
+NoShow = NOT(AND(Sheet.1!User.Pins=3,Sheet.1!User.Part=0))
+Ellipse  X = Width*(17.5/30); Y = Height*0.63; A = Width*(17.95/30); B = Height*0.63; C = Width*(17.5/30); D = Height*0.675
+
+[Geometry]
+NoShow = NOT(AND(Sheet.1!User.Pins=3,Sheet.1!User.Part=0))
+Ellipse  X = Width*0.625; Y = Height*0.63; A = Width*0.64; B = Height*0.63; C = Width*0.625; D = Height*0.675
+
+[Geometry]
+NoShow = NOT(AND(Sheet.1!User.Pins=3,Sheet.1!User.Part=0))
+Ellipse  X = Width*(20/30); Y = Height*0.63; A = Width*(20.45/30); B = Height*0.63; C = Width*(20/30); D = Height*0.675
+
+[Geometry]
+NoShow = NOT(AND(Sheet.1!User.Pins=3,Sheet.1!User.Part=0))
+Ellipse  X = Width*(21.25/30); Y = Height*0.63; A = Width*(21.7/30); B = Height*0.63; C = Width*(21.25/30); D = Height*0.675
+
+[Geometry]
+NoShow = NOT(AND(Sheet.1!User.Pins=3,Sheet.1!User.Part=0))
+Ellipse  X = Width*0.75; Y = Height*0.63; A = Width*0.765; B = Height*0.63; C = Width*0.75; D = Height*0.675
+
+[Geometry]
+NoShow = NOT(AND(Sheet.1!User.Pins=3,Sheet.1!User.Part=0))
+Ellipse  X = Width*(23.75/30); Y = Height*0.63; A = Width*(24.2/30); B = Height*0.63; C = Width*(23.75/30); D = Height*0.675
+
+[Geometry]
+NoShow = NOT(AND(Sheet.1!User.Pins=3,Sheet.1!User.Part=0))
+Ellipse  X = Width*(25/30); Y = Height*0.63; A = Width*(25.45/30); B = Height*0.63; C = Width*(25/30); D = Height*0.675
+
+[Geometry]
+NoShow = NOT(AND(Sheet.1!User.Pins=3,Sheet.1!User.Part=0))
+Ellipse  X = Width*0.875; Y = Height*0.63; A = Width*0.89; B = Height*0.63; C = Width*0.875; D = Height*0.675
+
+[Geometry]
+NoShow = NOT(AND(Sheet.1!User.Pins=3,Sheet.1!User.Part=0))
+Ellipse  X = Width*(4.375/30); Y = Height*0.37; A = Width*(4.825/30); B = Height*0.37; C = Width*(4.375/30); D = Height*0.415
+
+[Geometry]
+NoShow = NOT(AND(Sheet.1!User.Pins=3,Sheet.1!User.Part=0))
+Ellipse  X = Width*0.1875; Y = Height*0.37; A = Width*0.2025; B = Height*0.37; C = Width*0.1875; D = Height*0.415
+
+[Geometry]
+NoShow = NOT(AND(Sheet.1!User.Pins=3,Sheet.1!User.Part=0))
+Ellipse  X = Width*(6.875/30); Y = Height*0.37; A = Width*(7.325/30); B = Height*0.37; C = Width*(6.875/30); D = Height*0.415
+
+[Geometry]
+NoShow = NOT(AND(Sheet.1!User.Pins=3,Sheet.1!User.Part=0))
+Ellipse  X = Width*(8.125/30); Y = Height*0.37; A = Width*(8.575/30); B = Height*0.37; C = Width*(8.125/30); D = Height*0.415
+
+[Geometry]
+NoShow = NOT(AND(Sheet.1!User.Pins=3,Sheet.1!User.Part=0))
+Ellipse  X = Width*0.3125; Y = Height*0.37; A = Width*0.3275; B = Height*0.37; C = Width*0.3125; D = Height*0.415
+
+[Geometry]
+NoShow = NOT(AND(Sheet.1!User.Pins=3,Sheet.1!User.Part=0))
+Ellipse  X = Width*(10.625/30); Y = Height*0.37; A = Width*(11.075/30); B = Height*0.37; C = Width*(10.625/30); D = Height*0.415
+
+[Geometry]
+NoShow = NOT(AND(Sheet.1!User.Pins=3,Sheet.1!User.Part=0))
+Ellipse  X = Width*(11.875/30); Y = Height*0.37; A = Width*(12.325/30); B = Height*0.37; C = Width*(11.875/30); D = Height*0.415
+
+[Geometry]
+NoShow = NOT(AND(Sheet.1!User.Pins=3,Sheet.1!User.Part=0))
+Ellipse  X = Width*0.4375; Y = Height*0.37; A = Width*0.4525; B = Height*0.37; C = Width*0.4375; D = Height*0.415
+
+[Geometry]
+NoShow = NOT(AND(Sheet.1!User.Pins=3,Sheet.1!User.Part=0))
+Ellipse  X = Width*(14.375/30); Y = Height*0.37; A = Width*(14.825/30); B = Height*0.37; C = Width*(14.375/30); D = Height*0.415
+
+[Geometry]
+NoShow = NOT(AND(Sheet.1!User.Pins=3,Sheet.1!User.Part=0))
+Ellipse  X = Width*(15.625/30); Y = Height*0.37; A = Width*(16.075/30); B = Height*0.37; C = Width*(15.625/30); D = Height*0.415
+
+[Geometry]
+NoShow = NOT(AND(Sheet.1!User.Pins=3,Sheet.1!User.Part=0))
+Ellipse  X = Width*0.5625; Y = Height*0.37; A = Width*0.5775; B = Height*0.37; C = Width*0.5625; D = Height*0.415
+
+[Geometry]
+NoShow = NOT(AND(Sheet.1!User.Pins=3,Sheet.1!User.Part=0))
+Ellipse  X = Width*(18.125/30); Y = Height*0.37; A = Width*(18.575/30); B = Height*0.37; C = Width*(18.125/30); D = Height*0.415
+
+[Geometry]
+NoShow = NOT(AND(Sheet.1!User.Pins=3,Sheet.1!User.Part=0))
+Ellipse  X = Width*(19.375/30); Y = Height*0.37; A = Width*(19.825/30); B = Height*0.37; C = Width*(19.375/30); D = Height*0.415
+
+[Geometry]
+NoShow = NOT(AND(Sheet.1!User.Pins=3,Sheet.1!User.Part=0))
+Ellipse  X = Width*0.6875; Y = Height*0.37; A = Width*0.7025; B = Height*0.37; C = Width*0.6875; D = Height*0.415
+
+[Geometry]
+NoShow = NOT(AND(Sheet.1!User.Pins=3,Sheet.1!User.Part=0))
+Ellipse  X = Width*(21.875/30); Y = Height*0.37; A = Width*(22.325/30); B = Height*0.37; C = Width*(21.875/30); D = Height*0.415
+
+[Geometry]
+NoShow = NOT(AND(Sheet.1!User.Pins=3,Sheet.1!User.Part=0))
+Ellipse  X = Width*(23.125/30); Y = Height*0.37; A = Width*(23.575/30); B = Height*0.37; C = Width*(23.125/30); D = Height*0.415
+
+[Geometry]
+NoShow = NOT(AND(Sheet.1!User.Pins=3,Sheet.1!User.Part=0))
+Ellipse  X = Width*0.8125; Y = Height*0.37; A = Width*0.8275; B = Height*0.37; C = Width*0.8125; D = Height*0.415
+
+[Geometry]
+NoShow = NOT(AND(Sheet.1!User.Pins=3,Sheet.1!User.Part=0))
+Ellipse  X = Width*(25.625/30); Y = Height*0.37; A = Width*(26.075/30); B = Height*0.37; C = Width*(25.625/30); D = Height*0.415

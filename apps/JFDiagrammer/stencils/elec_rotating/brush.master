@@ -1,0 +1,85 @@
+# Erzeugt von stencils/make_electrical.py (JD30) -- nicht von Hand ändern.
+# Bürste auf Schleifring (IEC 60617-6, Maschinenelemente): die Bürste als Rechteck 2,4 x 4 mm auf dem
+# Schleifring (ein Strich 8 mm), Anschluss oben zur Bürste, unten vom Ring zum Läufer.  Visios „Bürste“.
+# Unsicher: die Form (eigene Annahme nach IEC 60617-6).
+master: Brush on slip-ring
+name.de: Bürste auf Schleifring
+name.en: Brush on slip-ring
+name.es: Escobilla sobre anillo
+name.it: Spazzola su anello
+name.fr: Balai sur bague
+prompt.de: Bürste auf einem Schleifring nach IEC 60617-6: die Bürste oben, der Schleifring als Strich darunter, Anschluss zum Läufer unten.
+prompt.en: Brush on a slip-ring to IEC 60617-6: the brush at the top, the slip-ring as a bar below it, the terminal to the rotor at the bottom.
+prompt.es: Escobilla sobre un anillo rozante según IEC 60617-6: la escobilla arriba, el anillo como una barra debajo, el borne al rotor abajo.
+prompt.it: Spazzola su un anello collettore secondo IEC 60617-6: la spazzola in alto, l'anello come barra sotto, il morsetto verso il rotore in basso.
+prompt.fr: Balai sur une bague collectrice selon la CEI 60617-6 : le balai en haut, la bague en trait dessous, la borne vers le rotor en bas.
+keywords.de: Bürste, Schleifring, Kohlebürste, Läufer, Schleifringläufer, IEC 60617-6
+keywords.en: brush, slip-ring, carbon brush, rotor, slip-ring rotor, IEC 60617-6
+keywords.es: escobilla, anillo rozante, escobilla de carbón, rotor, IEC 60617-6
+keywords.it: spazzola, anello collettore, spazzola di carbone, rotore, IEC 60617-6
+keywords.fr: balai, bague collectrice, balai de charbon, rotor, CEI 60617-6
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 10 mm
+Width.us = 0.4 in
+Height = 20 mm
+Height.us = 0.8 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# die Beschriftung neben dem Symbol, aufrecht wie bei Visios Elektro-Shapes; die Breite mit
+# Spielraum für die fette Schrift mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Electrical;Machine"
+
+[Controls]
+Row_1:  X = Width+1 mm+0.5*(ABS(SIN(Angle))*TxtHeight+ABS(COS(Angle))*TxtWidth); Y = Height*0.5
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+
+[Geometry]
+MoveTo  X = Width*0.38; Y = Height*0.48
+LineTo  X = Width*0.62; Y = Height*0.48
+LineTo  X = Width*0.62; Y = Height*0.68
+LineTo  X = Width*0.38; Y = Height*0.68
+LineTo  X = Width*0.38; Y = Height*0.48
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.5; Y = Height
+LineTo  X = Width*0.5; Y = Height*0.68
+MoveTo  X = Width*0.1; Y = Height*0.48
+LineTo  X = Width*0.9; Y = Height*0.48
+MoveTo  X = Width*0.5; Y = Height*0.48
+LineTo  X = Width*0.5; Y = 0

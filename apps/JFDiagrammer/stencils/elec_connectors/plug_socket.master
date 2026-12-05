@@ -1,0 +1,157 @@
+# Erzeugt von stencils/make_electrical.py (JD30) -- nicht von Hand ändern.
+# Steckverbindung (IEC 60617-3): Buchse als Halbkreis 5 mm, offen nach rechts, der Stecker als volles
+# Rechteck (Teil Ink) darin.  Teil im Kontextmenü: Steckverbindung, nur Buchse, nur Stecker.  Visios
+# „St./Bu.-Kontakt“, „Buchse/Stecker mit 2 Leitern“ als Stichworte.
+master: Plug and socket
+name.de: Steckverbindung
+name.en: Plug and socket
+name.es: Clavija y base
+name.it: Spina e presa
+name.fr: Fiche et socle
+prompt.de: Steckverbindung nach IEC 60617-3: die Buchse als Bogen, der Stecker als volles Rechteck; auch einzeln. Varianten im Kontextmenü.
+prompt.en: Plug and socket to IEC 60617-3: the socket as an arc, the plug as a solid rectangle; also on its own. Variants in the context menu.
+prompt.es: Clavija y base según IEC 60617-3: la base como un arco, la clavija como un rectángulo lleno; también por separado. Variantes en el menú contextual.
+prompt.it: Spina e presa secondo IEC 60617-3: la presa come un arco, la spina come un rettangolo pieno; anche separate. Varianti nel menu contestuale.
+prompt.fr: Fiche et socle selon la CEI 60617-3 : le socle en arc, la fiche en rectangle plein ; aussi séparément. Variantes dans le menu contextuel.
+keywords.de: Steckverbindung, Stecker, Buchse, Steckdose, Kupplung, Kontakt, IEC 60617-3
+keywords.en: plug and socket, plug, socket, connector, jack, contact, IEC 60617-3
+keywords.es: clavija, base, conector, enchufe, contacto, IEC 60617-3
+keywords.it: spina, presa, connettore, contatto, IEC 60617-3
+keywords.fr: fiche, socle, prise, connecteur, contact, CEI 60617-3
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 20 mm
+Width.us = 0.8 in
+Height = 10 mm
+Height.us = 0.4 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# Gruppe mit dem Teil Ink: ein Klick nimmt das ganze Symbol, die eigene Geometrie liegt hinter Ink
+SelectMode = 0
+DisplayMode = 1
+# die Beschriftung neben dem Symbol, aufrecht wie bei Visios Elektro-Shapes; die Breite mit
+# Spielraum für die fette Schrift mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Electrical;Connector"
+Part:  Value = MAX(0,LOOKUP(Prop.Part,Prop.Part.Format))
+
+[Property]
+Part:  Type = 1
+        Label.de = "Teil"
+        Label.en = "Part"
+        Label.es = "Parte"
+        Label.it = "Parte"
+        Label.fr = "Partie"
+        Prompt.de = "Steckverbindung, nur die Buchse oder nur der Stecker"
+        Prompt.en = "Plug and socket, the socket only or the plug only"
+        Prompt.es = "Clavija y base, solo la base o solo la clavija"
+        Prompt.it = "Spina e presa, solo la presa o solo la spina"
+        Prompt.fr = "Fiche et socle, le socle seul ou la fiche seule"
+        Format.de = "Steckverbindung;Buchse;Stecker"
+        Format.en = "Plug and socket;Socket;Plug"
+        Format.es = "Clavija y base;Base;Clavija"
+        Format.it = "Spina e presa;Presa;Spina"
+        Format.fr = "Fiche et socle;Socle;Fiche"
+        Value = INDEX(0,Prop.Part.Format)
+
+[Actions]
+Part:  Action = 0
+        Menu.de = "Teil"
+        Menu.en = "Part"
+        Menu.es = "Parte"
+        Menu.it = "Parte"
+        Menu.fr = "Partie"
+Part0:  Action = SETF(GETREF(Prop.Part),"INDEX(0,Prop.Part.Format)")
+        Checked = User.Part=0; FlyoutChild = TRUE
+        Menu.de = "Steckverbindung"
+        Menu.en = "Plug and socket"
+        Menu.es = "Clavija y base"
+        Menu.it = "Spina e presa"
+        Menu.fr = "Fiche et socle"
+Part1:  Action = SETF(GETREF(Prop.Part),"INDEX(1,Prop.Part.Format)")
+        Checked = User.Part=1; FlyoutChild = TRUE
+        Menu.de = "Buchse"
+        Menu.en = "Socket"
+        Menu.es = "Base"
+        Menu.it = "Presa"
+        Menu.fr = "Socle"
+Part2:  Action = SETF(GETREF(Prop.Part),"INDEX(2,Prop.Part.Format)")
+        Checked = User.Part=2; FlyoutChild = TRUE
+        Menu.de = "Stecker"
+        Menu.en = "Plug"
+        Menu.es = "Clavija"
+        Menu.it = "Spina"
+        Menu.fr = "Fiche"
+
+[Controls]
+Row_1:  X = Width*0.5; Y = Height+1 mm+0.5*(ABS(SIN(Angle))*TxtWidth+ABS(COS(Angle))*TxtHeight)
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+
+[Geometry]
+NoShow = NOT(User.Part<>2)
+NoFill = TRUE
+MoveTo  X = Width*0.475; Y = Height*0.75
+EllipticalArcTo  X = Width*0.475; Y = Height*0.25; A = Width*0.35; B = Height*0.5; C = 0 deg; D = Width/Height*0.5
+MoveTo  X = 0; Y = Height*0.5
+LineTo  X = Width*0.35; Y = Height*0.5
+
+[Geometry]
+NoShow = NOT(User.Part<>1)
+NoFill = TRUE
+MoveTo  X = Width*0.6; Y = Height*0.5
+LineTo  X = Width; Y = Height*0.5
+
+[Part Ink]
+
+[Shape]
+# fest in der Linienfarbe des Symbols (Pfeilspitzen, kurze Platte, Punkte)
+LineColor = Sheet.1!LineColor
+LineWeight = Sheet.1!LineWeight
+LinePattern = 1
+FillForegnd = Sheet.1!LineColor
+FillBkgnd = Sheet.1!LineColor
+FillPattern = 1
+FillForegndTrans = 0%
+ShdwPattern = 0
+LockTextEdit = 1
+
+[Geometry]
+NoShow = NOT(Sheet.1!User.Part<>1)
+MoveTo  X = Width*0.43; Y = Height*0.44
+LineTo  X = Width*0.6; Y = Height*0.44
+LineTo  X = Width*0.6; Y = Height*0.56
+LineTo  X = Width*0.43; Y = Height*0.56
+LineTo  X = Width*0.43; Y = Height*0.44

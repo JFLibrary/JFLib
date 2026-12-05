@@ -1,0 +1,38 @@
+# Erzeugt von stencils/make_3d.py (JD37) -- nicht von Hand ändern.
+# PC 3D (SH-141, JD37): Daten und Texte wie net_computers/pc, Grafik ../../symbols/network3d/pc.svg
+master: PC 3-D
+name.de: PC
+name.en: PC
+name.es: PC
+name.it: PC
+name.fr: PC
+prompt.de: PC: Arbeitsplatzrechner mit Bildschirm.
+prompt.en: PC: desktop computer with a monitor.
+prompt.es: PC: ordenador de sobremesa con monitor.
+prompt.it: PC: computer desktop con monitor.
+prompt.fr: PC : ordinateur de bureau avec écran.
+keywords.de: PC, Computer, Arbeitsplatz
+keywords.en: PC, computer, workstation
+keywords.es: PC, equipo, puesto de trabajo
+keywords.it: PC, computer, postazione
+keywords.fr: PC, ordinateur, poste de travail
+line_style: Connector
+svg: ../../symbols/network3d/pc.svg
+include: ../net_common/symbol.inc, ../net_common/asset.inc, ../net_common/network.inc, ../net_common/computer.inc, ../icon3d_common/tones.inc
+
+[Shape]
+QuickStyleFillColor = 106
+
+[Property]
+ShapeType: Type = 0; Invisible = TRUE; Label = "ShapeType"
+    Value.de = Computer
+    Value.en = Computer
+    Value.es = Equipo
+    Value.it = Computer
+    Value.fr = Ordinateur
+SubShapeType: Type = 0; Invisible = TRUE; Label = "SubShapeType"
+    Value.de = PC
+    Value.en = PC
+    Value.es = PC
+    Value.it = PC
+    Value.fr = PC

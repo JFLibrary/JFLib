@@ -1,0 +1,48 @@
+# Erzeugt von stencils/make_value_stream.py (JD36) -- nicht von Hand ändern.
+# Ziehpfeil 1 (SH-044): eine gerade gestrichelte Linie mit Spitze (Verbinder-Liste): Material wird geholt.
+master: Pull arrow 1
+name.de: Ziehpfeil 1
+name.en: Pull arrow 1
+name.es: Flecha de arrastre 1
+name.it: Freccia di prelievo 1
+name.fr: Flèche de tirage 1
+prompt.de: Material, das der nächste Prozess abholt (Ziehen); die Enden ziehen.
+prompt.en: Material the next process fetches (pull); drag the ends.
+prompt.es: Material que el proceso siguiente recoge (pull); arrastre los extremos.
+prompt.it: Materiale che il processo successivo preleva (pull); trascina le estremità.
+prompt.fr: Matériel que le processus suivant vient chercher (pull) ; faites glisser les extrémités.
+keywords.de: Ziehpfeil, Pull, Ziehen, Kanban, Wertstrom
+keywords.en: pull arrow, pull, kanban, material flow, value stream
+keywords.es: flecha, pull, kanban
+keywords.it: freccia, pull, kanban
+keywords.fr: flèche, pull, kanban
+style: Connector
+
+[Shape]
+BeginX = 0 mm
+BeginX.us = 0 in
+BeginY = 6 mm
+BeginY.us = 0.24 in
+EndX = 40 mm
+EndX.us = 1.6 in
+EndY = 6 mm
+EndY.us = 0.24 in
+Height = 12 mm
+Height.us = 0.48 in
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFontMatrix = 100
+QuickStyleFillMatrix = 100
+BeginArrow = 0
+EndArrow = 13
+ObjType = 4
+LinePattern = 2
+
+[User]
+msvShapeCategories: Value = "ValueStream;Pull"
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*0.5
+LineTo  X = Width; Y = Height*0.5

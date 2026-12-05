@@ -1,0 +1,38 @@
+# Erzeugt von stencils/make_3d.py (JD37) -- nicht von Hand ändern.
+# Schlüssel 3D (SH-157, JD37): Daten und Texte wie net_symbols/key, Grafik ../../symbols/network3d/key.svg
+master: Key 3-D
+name.de: Schlüssel
+name.en: Key
+name.es: Llave
+name.it: Chiave
+name.fr: Clé
+prompt.de: Schlüssel: Schlüssel, etwa für Verschlüsselung.
+prompt.en: Key: key, for example for encryption.
+prompt.es: Llave: llave, por ejemplo para el cifrado.
+prompt.it: Chiave: chiave, ad esempio per la crittografia.
+prompt.fr: Clé : clé, par exemple pour le chiffrement.
+keywords.de: Schlüssel, Sicherheit
+keywords.en: Key, security
+keywords.es: Llave, seguridad
+keywords.it: Chiave, sicurezza
+keywords.fr: Clé, sécurité
+line_style: Connector
+svg: ../../symbols/network3d/key.svg
+include: ../net_common/symbol.inc, ../icon3d_common/tones.inc
+
+[Shape]
+QuickStyleFillColor = 103
+
+[Property]
+ShapeType: Type = 0; Invisible = TRUE; Label = "ShapeType"
+    Value.de = Sicherheit
+    Value.en = Security
+    Value.es = Seguridad
+    Value.it = Sicurezza
+    Value.fr = Sécurité
+SubShapeType: Type = 0; Invisible = TRUE; Label = "SubShapeType"
+    Value.de = Schlüssel
+    Value.en = Key
+    Value.es = Llave
+    Value.it = Chiave
+    Value.fr = Clé

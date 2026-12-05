@@ -1,0 +1,54 @@
+# Erzeugt von stencils/make_audit.py (JD36) -- nicht von Hand ändern.
+# Querverweis (SH-035): ein Fünfeck als Pfeil nach rechts, die Nummer darin (eigene Darstellung).
+master: Cross-reference
+name.de: Querverweis
+name.en: Cross-reference
+name.es: Referencia cruzada
+name.it: Riferimento incrociato
+name.fr: Renvoi
+prompt.de: Ein Verweis auf ein anderes Prüfungsdokument oder Arbeitspapier; die Nummer steht im Pfeil.
+prompt.en: A reference to another audit document or working paper; the number goes into the arrow.
+prompt.es: Una referencia a otro documento de auditoría o papel de trabajo; el número va en la flecha.
+prompt.it: Un rimando a un altro documento di revisione o carta di lavoro; il numero va nella freccia.
+prompt.fr: Un renvoi vers un autre document d'audit ou papier de travail ; le numéro figure dans la flèche.
+keywords.de: Verweis, Querverweis, Referenz, Arbeitspapier, Pfeil
+keywords.en: reference, cross-reference, working paper, arrow
+keywords.es: referencia, papel de trabajo, flecha
+keywords.it: riferimento, carta di lavoro, freccia
+keywords.fr: renvoi, référence, papier de travail, flèche
+text.de: A-1
+text.en: A-1
+text.es: A-1
+text.it: A-1
+text.fr: A-1
+
+[Shape]
+Width = 20 mm
+Width.us = 0.8 in
+Height = 10 mm
+Height.us = 0.4 in
+TxtWidth = Width*0.8
+TxtHeight = Height
+TxtPinX = Width*0.4
+TxtPinY = Height*0.5
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+ShapeSplit = 1
+ObjType = 1
+
+[User]
+msvShapeCategories: Value = "Flowchart"
+
+[Connection]
+Row  X = Width*0.4; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.4; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width*0.7; Y = 0
+LineTo  X = Width; Y = Height*0.5
+LineTo  X = Width*0.7; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0

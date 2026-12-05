@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 48" width="256" height="192"
+     fill="none" stroke="#2E343B" stroke-width="1" stroke-linejoin="round" stroke-linecap="round">
+  <title>Network tester, 3-D: a handheld with a trace on its screen, keys and a test cable</title>
+  <polygon class="top" points="49,11 56,11 59,8 52,8" fill="#D8E1EA"/>
+  <polygon class="side" points="56,11 59,8 59,13 56,16" fill="#6C8EB1"/>
+  <rect class="front" x="49" y="11" width="7" height="5" fill="#ACBFD3"/>
+  <rect class="deep" x="50.4" y="12.4" width="4.2" height="2.2" fill="#415D7A" stroke="none"/>
+  <path class="ink" d="M38.5 31C46 31 44 15 49 13.8" stroke-width="1.5"/>
+  <polygon class="top" points="13,9 36,9 41,4 18,4" fill="#D8E1EA"/>
+  <polygon class="side" points="36,9 41,4 41,39 36,44" fill="#6C8EB1"/>
+  <rect class="front" x="13" y="9" width="23" height="35" fill="#ACBFD3"/>
+  <rect class="screen" x="16" y="12" width="17" height="11" fill="#ECF0F5"/>
+  <polyline class="deep" points="17.5,18.5 19.5,18.5 21,14.5 23.5,21.5 26,15.5 28,18.5 31.5,18.5" stroke="#415D7A" stroke-width="1"/>
+  <rect class="deep" x="16.5" y="26" width="4.2" height="2.4" rx="0.5" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="22.1" y="26" width="4.2" height="2.4" rx="0.5" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="27.7" y="26" width="4.2" height="2.4" rx="0.5" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="16.5" y="29.8" width="4.2" height="2.4" rx="0.5" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="22.1" y="29.8" width="4.2" height="2.4" rx="0.5" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="27.7" y="29.8" width="4.2" height="2.4" rx="0.5" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="16.5" y="33.6" width="4.2" height="2.4" rx="0.5" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="22.1" y="33.6" width="4.2" height="2.4" rx="0.5" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="27.7" y="33.6" width="4.2" height="2.4" rx="0.5" fill="#415D7A" stroke="none"/>
+  <circle class="deep" cx="24.5" cy="39.6" r="2" fill="#415D7A" stroke="none"/>
+  <circle class="ok" cx="18" cy="39.6" r="0.85" fill="#3C9A5F" stroke="none"/>
+</svg>

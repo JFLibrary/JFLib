@@ -1,0 +1,14 @@
+# Erzeugt von stencils/make_electrical.py (JD30) -- nicht von Hand ändern.
+# Analoge und digitale Logik (SH-057, JD35): Verknüpfungsglieder, Kippglieder und analoge Rechenglieder nach IEC 60617-12 und -13,
+# in der DIN-EN-Fassung (F14), neu gezeichnet.  Geschrieben von make_electrical.py aus
+# elec_common/sym_logic.py, sym_logic2.py.
+stencil: Analog and Digital Logic
+file: elec_logic
+name.de: Analoge und digitale Logik
+name.en: Analog and Digital Logic
+name.es: Lógica analógica y digital
+name.it: Logica analogica e digitale
+name.fr: Logique analogique et numérique
+category: electrical
+masters: logic_gate, inverter, buffer, flip_flop, opamp, opamp_triangle, converter, clock, negation, io_port, signal_waveform, function_generator, amplifier_element, ad_qualifier, coefficient_scaler, delay_element, three_step_element, integrator, summer, multiplier
+quick: 6

@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 48" width="256" height="192"
+     fill="none" stroke="#2E343B" stroke-width="1" stroke-linejoin="round" stroke-linecap="round">
+  <title>Video camera, 3-D: a camcorder with lens barrel, handle and folded screen</title>
+  <polygon class="top" points="8,22 38,22 48,12 18,12" fill="#D8E1EA"/>
+  <polygon class="side" points="38,22 48,12 48,27 38,37" fill="#6C8EB1"/>
+  <rect class="front" x="8" y="22" width="30" height="15" fill="#ACBFD3"/>
+  <rect class="side" x="15" y="14.5" width="2" height="4.5" fill="#6C8EB1"/>
+  <rect class="side" x="35" y="14.5" width="2" height="4.5" fill="#6C8EB1"/>
+  <polygon class="top" points="14,12 38,12 42,8 18,8" fill="#D8E1EA"/>
+  <polygon class="side" points="38,12 42,8 42,10.5 38,14.5" fill="#6C8EB1"/>
+  <rect class="front" x="14" y="12" width="24" height="2.5" fill="#ACBFD3"/>
+  <polygon class="top" points="38,24 48,24 56,16 46,16" fill="#D8E1EA"/>
+  <polygon class="side" points="48,24 56,16 56,27 48,35" fill="#6C8EB1"/>
+  <rect class="front" x="38" y="24" width="10" height="11" fill="#ACBFD3"/>
+  <polyline class="deep" points="42.5,24 42.5,35" stroke="#415D7A" stroke-width="0.9"/>
+  <polyline class="deep" points="42.5,24 50.5,16" stroke="#415D7A" stroke-width="0.9"/>
+  <polygon class="deep" points="55.6,21.9 55.56,22.51 55.42,23.19 55.21,23.93 54.91,24.7 54.55,25.5 54.12,26.3 53.63,27.07 53.11,27.81 52.56,28.49 52,29.1 51.44,29.62 50.89,30.04 50.37,30.34 49.88,30.53 49.45,30.59 49.09,30.53 48.79,30.34 48.58,30.04 48.44,29.62 48.4,29.1 48.44,28.49 48.58,27.81 48.79,27.07 49.09,26.3 49.45,25.5 49.88,24.7 50.37,23.93 50.89,23.19 51.44,22.51 52,21.9 52.56,21.38 53.11,20.96 53.63,20.66 54.12,20.47 54.55,20.41 54.91,20.47 55.21,20.66 55.42,20.96 55.56,21.38" fill="#415D7A"/>
+  <polygon class="side" points="53.7,23.8 53.68,24.09 53.62,24.41 53.51,24.76 53.38,25.12 53.2,25.5 53,25.88 52.77,26.24 52.53,26.59 52.27,26.91 52,27.2 51.73,27.45 51.47,27.64 51.23,27.79 51,27.87 50.8,27.9 50.62,27.87 50.49,27.79 50.38,27.64 50.32,27.45 50.3,27.2 50.32,26.91 50.38,26.59 50.49,26.24 50.62,25.88 50.8,25.5 51,25.12 51.23,24.76 51.47,24.41 51.73,24.09 52,23.8 52.27,23.55 52.53,23.36 52.77,23.21 53,23.13 53.2,23.1 53.38,23.13 53.51,23.21 53.62,23.36 53.68,23.55" fill="#6C8EB1" stroke="none"/>
+  <rect class="deep" x="10.5" y="24.5" width="12.5" height="10" rx="0.8" fill="#415D7A" stroke="none"/>
+  <rect class="screen" x="12" y="26" width="9.5" height="7" fill="#ECF0F5" stroke="none"/>
+  <polyline class="deep" points="26,30 33,30" stroke="#415D7A" stroke-width="0.9"/>
+  <polyline class="deep" points="26,32.5 31,32.5" stroke="#415D7A" stroke-width="0.9"/>
+  <circle class="ok" cx="34.5" cy="26.5" r="0.9" fill="#3C9A5F" stroke="none"/>
+</svg>

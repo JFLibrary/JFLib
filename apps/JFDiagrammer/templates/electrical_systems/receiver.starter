@@ -1,0 +1,113 @@
+# Erzeugt von templates/make_electrical_templates.py (JD35) -- nicht von Hand ändern.
+# Startdiagramm „Beispiel: Empfänger mit Netzteil“ der Vorlage Elektrische Systeme (VL-40, JD35): oben die
+# Signalkette (Antenne, Bandpass, Verstärker, Lautsprecher), unten das Netzteil (Netzklemmen, Transformator,
+# Brückengleichrichter, Glättungskondensator, Erde).
+starter: receiver
+name.de: Beispiel: Empfänger mit Netzteil
+name.en: Sample: receiver with power supply
+name.es: Ejemplo: receptor con fuente de alimentación
+name.it: Esempio: ricevitore con alimentatore
+name.fr: Exemple : récepteur avec alimentation
+description.de: Übersichtsschaltplan: Antenne, Bandpass, Verstärker und Lautsprecher, gespeist von Transformator und Brückengleichrichter.
+description.en: Overview diagram: antenna, band-pass, amplifier and loudspeaker, fed by a transformer and a bridge rectifier.
+description.es: Esquema de conjunto: antena, paso banda, amplificador y altavoz, alimentados por transformador y puente rectificador.
+description.it: Schema d'insieme: antenna, passa-banda, amplificatore e altoparlante, alimentati da trasformatore e ponte raddrizzatore.
+description.fr: Schéma d'ensemble : antenne, passe-bande, amplificateur et haut-parleur, alimentés par transformateur et pont redresseur.
+
+[Shapes]
+title:  Stencil = "standard"; Master = "Text box"
+        PinX = 135 mm; PinY = 185 mm; Width = 200 mm; Height = 12 mm
+        PinX.us = 5.4 in; PinY.us = 7.4 in; Width.us = 8 in; Height.us = 0.48 in
+        Text.de = "Empfänger mit Netzteil"; Text.en = "Receiver with power supply"; Text.es = "Receptor con fuente de alimentación"; Text.it = "Ricevitore con alimentatore"; Text.fr = "Récepteur avec alimentation"
+w1:     Stencil = "elec_basic"; Master = "Antenna"
+        PinX = 40 mm; PinY = 140 mm
+        PinX.us = 1.6 in; PinY.us = 5.6 in
+        Text.de = "W1"; Text.en = "W1"; Text.es = "W1"; Text.it = "W1"; Text.fr = "W1"
+z1:     Stencil = "elec_telecom"; Master = "Filter"
+        PinX = 75 mm; PinY = 120 mm
+        PinX.us = 3 in; PinY.us = 4.8 in
+        Text.de = "Z1"; Text.en = "Z1"; Text.es = "Z1"; Text.it = "Z1"; Text.fr = "Z1"
+        Actions = "Type3"
+a1:     Stencil = "elec_assemblies"; Master = "Amplifier"
+        PinX = 110 mm; PinY = 120 mm
+        PinX.us = 4.4 in; PinY.us = 4.8 in
+        Text.de = "A1"; Text.en = "A1"; Text.es = "A1"; Text.it = "A1"; Text.fr = "A1"
+b1:     Stencil = "elec_basic"; Master = "Loudspeaker"
+        PinX = 150 mm; PinY = 120 mm
+        PinX.us = 6 in; PinY.us = 4.8 in
+        Text.de = "B1"; Text.en = "B1"; Text.es = "B1"; Text.it = "B1"; Text.fr = "B1"
+wire1:  Stencil = "elec_basic"; Master = "Wire"
+        BeginX = 40 mm; BeginY = 130 mm; EndX = 65 mm; EndY = 120 mm
+        BeginX.us = 1.6 in; BeginY.us = 5.2 in; EndX.us = 2.6 in; EndY.us = 4.8 in
+        BeginOn = "w1"; BeginPoint = 1; EndOn = "z1"; EndPoint = 1
+wire2:  Stencil = "elec_basic"; Master = "Wire"
+        BeginX = 85 mm; BeginY = 120 mm; EndX = 100 mm; EndY = 120 mm
+        BeginX.us = 3.4 in; BeginY.us = 4.8 in; EndX.us = 4 in; EndY.us = 4.8 in
+        BeginOn = "z1"; BeginPoint = 2; EndOn = "a1"; EndPoint = 1
+wire3:  Stencil = "elec_basic"; Master = "Wire"
+        BeginX = 120 mm; BeginY = 120 mm; EndX = 140 mm; EndY = 120 mm
+        BeginX.us = 4.8 in; BeginY.us = 4.8 in; EndX.us = 5.6 in; EndY.us = 4.8 in
+        BeginOn = "a1"; BeginPoint = 2; EndOn = "b1"; EndPoint = 1
+x1:     Stencil = "elec_connectors"; Master = "Terminal"
+        PinX = 40 mm; PinY = 70 mm
+        PinX.us = 1.6 in; PinY.us = 2.8 in
+        Text.de = "L"; Text.en = "L"; Text.es = "L"; Text.it = "L"; Text.fr = "L"
+x2:     Stencil = "elec_connectors"; Master = "Terminal"
+        PinX = 40 mm; PinY = 50 mm
+        PinX.us = 1.6 in; PinY.us = 2 in
+        Text.de = "N"; Text.en = "N"; Text.es = "N"; Text.it = "N"; Text.fr = "N"
+t1:     Stencil = "elec_transformers"; Master = "Transformer"
+        PinX = 70 mm; PinY = 60 mm
+        PinX.us = 2.8 in; PinY.us = 2.4 in
+        Text.de = "T1\n230/12 V"; Text.en = "T1\n230/12 V"; Text.es = "T1\n230/12 V"; Text.it = "T1\n230/12 V"; Text.fr = "T1\n230/12 V"
+v1:     Stencil = "elec_assemblies"; Master = "Bridge rectifier"
+        PinX = 105 mm; PinY = 60 mm
+        PinX.us = 4.2 in; PinY.us = 2.4 in
+        Text.de = "V1"; Text.en = "V1"; Text.es = "V1"; Text.it = "V1"; Text.fr = "V1"
+c1:     Stencil = "elec_basic"; Master = "Capacitor"
+        PinX = 140 mm; PinY = 60 mm; Angle = 90 deg
+        PinX.us = 5.6 in; PinY.us = 2.4 in
+        Text.de = "C1\n1000 µF"; Text.en = "C1\n1000 µF"; Text.es = "C1\n1000 µF"; Text.it = "C1\n1000 µF"; Text.fr = "C1\n1000 µF"
+        Actions = "Type1"
+j1:     Stencil = "elec_basic"; Master = "Junction"
+        PinX = 95 mm; PinY = 35 mm
+        PinX.us = 3.8 in; PinY.us = 1.4 in
+e1:     Stencil = "elec_basic"; Master = "Ground"
+        PinX = 95 mm; PinY = 20 mm
+        PinX.us = 3.8 in; PinY.us = 0.8 in
+wire4:  Stencil = "elec_basic"; Master = "Wire"
+        BeginX = 40 mm; BeginY = 70 mm; EndX = 60 mm; EndY = 70 mm
+        BeginX.us = 1.6 in; BeginY.us = 2.8 in; EndX.us = 2.4 in; EndY.us = 2.8 in
+        BeginOn = "x1"; BeginPoint = 1; EndOn = "t1"; EndPoint = 1
+wire5:  Stencil = "elec_basic"; Master = "Wire"
+        BeginX = 40 mm; BeginY = 50 mm; EndX = 60 mm; EndY = 50 mm
+        BeginX.us = 1.6 in; BeginY.us = 2 in; EndX.us = 2.4 in; EndY.us = 2 in
+        BeginOn = "x2"; BeginPoint = 1; EndOn = "t1"; EndPoint = 2
+wire6:  Stencil = "elec_basic"; Master = "Wire"
+        BeginX = 80 mm; BeginY = 70 mm; EndX = 105 mm; EndY = 70 mm
+        BeginX.us = 3.2 in; BeginY.us = 2.8 in; EndX.us = 4.2 in; EndY.us = 2.8 in
+        BeginOn = "t1"; BeginPoint = 3; EndOn = "v1"; EndPoint = 1
+wire7:  Stencil = "elec_basic"; Master = "Wire"
+        BeginX = 80 mm; BeginY = 50 mm; EndX = 105 mm; EndY = 50 mm
+        BeginX.us = 3.2 in; BeginY.us = 2 in; EndX.us = 4.2 in; EndY.us = 2 in
+        BeginOn = "t1"; BeginPoint = 4; EndOn = "v1"; EndPoint = 2
+wire8:  Stencil = "elec_basic"; Master = "Wire"
+        BeginX = 115 mm; BeginY = 60 mm; EndX = 140 mm; EndY = 70 mm
+        BeginX.us = 4.6 in; BeginY.us = 2.4 in; EndX.us = 5.6 in; EndY.us = 2.8 in
+        BeginOn = "v1"; BeginPoint = 4; EndOn = "c1"; EndPoint = 2
+wire9:  Stencil = "elec_basic"; Master = "Wire"
+        BeginX = 95 mm; BeginY = 60 mm; EndX = 95 mm; EndY = 35 mm
+        BeginX.us = 3.8 in; BeginY.us = 2.4 in; EndX.us = 3.8 in; EndY.us = 1.4 in
+        BeginOn = "v1"; BeginPoint = 3; EndOn = "j1"; EndPoint = 1
+wire10: Stencil = "elec_basic"; Master = "Wire"
+        BeginX = 140 mm; BeginY = 50 mm; EndX = 95 mm; EndY = 35 mm
+        BeginX.us = 5.6 in; BeginY.us = 2 in; EndX.us = 3.8 in; EndY.us = 1.4 in
+        BeginOn = "c1"; BeginPoint = 1; EndOn = "j1"; EndPoint = 1
+wire11: Stencil = "elec_basic"; Master = "Wire"
+        BeginX = 95 mm; BeginY = 35 mm; EndX = 95 mm; EndY = 25 mm
+        BeginX.us = 3.8 in; BeginY.us = 1.4 in; EndX.us = 3.8 in; EndY.us = 1 in
+        BeginOn = "j1"; BeginPoint = 1; EndOn = "e1"; EndPoint = 1
+tip:    Stencil = "callouts"; Master = "Tip"; Tip = TRUE
+        PinX = 225 mm; PinY = 60 mm; Width = 90 mm; Height = 34 mm
+        PinX.us = 9 in; PinY.us = 2.4 in; Width.us = 3.6 in; Height.us = 1.36 in
+        Text.de = "Tipp: Ziehen Sie Symbole aus den Schablonen links auf die Seite und verbinden Sie die Anschlüsse mit der Leitung. Varianten finden Sie im Kontextmenü. Diesen Hinweis können Sie löschen."; Text.en = "Tip: Drag symbols from the stencils on the left onto the page and connect their terminals with the wire. Variants are in the context menu. You can delete this note."; Text.es = "Consejo: arrastre símbolos desde las colecciones de formas de la izquierda a la página y conecte sus terminales con el conductor. Las variantes están en el menú contextual. Puede eliminar esta nota."; Text.it = "Suggerimento: trascinare i simboli dalle raccolte di forme a sinistra sulla pagina e collegarne i terminali con il conduttore. Le varianti sono nel menu contestuale. È possibile eliminare questa nota."; Text.fr = "Conseil : faites glisser des symboles depuis les gabarits de gauche sur la page et reliez leurs bornes avec le conducteur. Les variantes se trouvent dans le menu contextuel. Vous pouvez supprimer cette note."

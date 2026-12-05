@@ -1,0 +1,169 @@
+# Erzeugt von stencils/make_house_of_quality.py (JD36) -- nicht von Hand ändern.
+# Korrelation (SH-042): ++ stark positiv, + positiv, − negativ, −− stark negativ, schwarz (Dark des Designs).
+master: Correlation
+name.de: Korrelation
+name.en: Correlation
+name.es: Correlación
+name.it: Correlazione
+name.fr: Corrélation
+prompt.de: Wechselwirkung zweier Merkmale im Dach: stark positiv, positiv, negativ, stark negativ; im Kontextmenü wählen.
+prompt.en: Interaction of two features in the roof: strong positive, positive, negative, strong negative; choose in the context menu.
+prompt.es: Interacción de dos características en el tejado: muy positiva, positiva, negativa, muy negativa; elija en el menú contextual.
+prompt.it: Interazione di due caratteristiche nel tetto: molto positiva, positiva, negativa, molto negativa; scegli nel menu contestuale.
+prompt.fr: Interaction de deux caractéristiques dans le toit : très positive, positive, négative, très négative ; choisissez dans le menu.
+keywords.de: Korrelation, Dach, positiv, negativ, Wechselwirkung, QFD
+keywords.en: correlation, roof, positive, negative, interaction, QFD
+keywords.es: correlación, tejado, positiva, negativa
+keywords.it: correlazione, tetto, positiva, negativa
+keywords.fr: corrélation, toit, positive, négative
+
+[Shape]
+Width = 6 mm
+Width.us = 0.24 in
+Height = 6 mm
+Height.us = 0.24 in
+LockAspect = 1
+LinePattern = 0
+FillForegnd = THEMEGUARD(THEMEVAL("Dark"))
+FillBkgnd = FillForegnd
+FillPattern = 1
+ObjType = 4
+
+[User]
+Correlation: Value = MAX(0,LOOKUP(Prop.Correlation,Prop.Correlation.Format))
+# der Wert (2, 1, −1, −2)
+Value: Value = IF(User.Correlation=0,2,IF(User.Correlation=1,1,IF(User.Correlation=2,-1,-2)))
+
+[Property]
+Correlation: Type = 1
+             Label.de = "Korrelation"
+             Label.en = "Correlation"
+             Label.es = "Correlación"
+             Label.it = "Correlazione"
+             Label.fr = "Corrélation"
+             Prompt.de = "Art der Wechselwirkung"
+             Prompt.en = "Kind of interaction"
+             Prompt.es = "Tipo de interacción"
+             Prompt.it = "Tipo di interazione"
+             Prompt.fr = "Type d'interaction"
+             Format.de = "Stark positiv;Positiv;Negativ;Stark negativ"
+             Format.en = "Strong positive;Positive;Negative;Strong negative"
+             Format.es = "Muy positiva;Positiva;Negativa;Muy negativa"
+             Format.it = "Molto positiva;Positiva;Negativa;Molto negativa"
+             Format.fr = "Très positive;Positive;Négative;Très négative"
+             Value = INDEX(1,Prop.Correlation.Format)
+
+[Actions]
+Correlation: Action = 0
+             Menu.de = "Korrelation"
+             Menu.en = "Correlation"
+             Menu.es = "Correlación"
+             Menu.it = "Correlazione"
+             Menu.fr = "Corrélation"
+Correlation0: Action = SETF(GETREF(Prop.Correlation),"INDEX(0,Prop.Correlation.Format)")
+              Checked = User.Correlation=0; FlyoutChild = TRUE
+              Menu.de = "Stark positiv"
+              Menu.en = "Strong positive"
+              Menu.es = "Muy positiva"
+              Menu.it = "Molto positiva"
+              Menu.fr = "Très positive"
+Correlation1: Action = SETF(GETREF(Prop.Correlation),"INDEX(1,Prop.Correlation.Format)")
+              Checked = User.Correlation=1; FlyoutChild = TRUE
+              Menu.de = "Positiv"
+              Menu.en = "Positive"
+              Menu.es = "Positiva"
+              Menu.it = "Positiva"
+              Menu.fr = "Positive"
+Correlation2: Action = SETF(GETREF(Prop.Correlation),"INDEX(2,Prop.Correlation.Format)")
+              Checked = User.Correlation=2; FlyoutChild = TRUE
+              Menu.de = "Negativ"
+              Menu.en = "Negative"
+              Menu.es = "Negativa"
+              Menu.it = "Negativa"
+              Menu.fr = "Négative"
+Correlation3: Action = SETF(GETREF(Prop.Correlation),"INDEX(3,Prop.Correlation.Format)")
+              Checked = User.Correlation=3; FlyoutChild = TRUE
+              Menu.de = "Stark negativ"
+              Menu.en = "Strong negative"
+              Menu.es = "Muy negativa"
+              Menu.it = "Molto negativa"
+              Menu.fr = "Très négative"
+
+[Connection]
+Row  X = Width*0.5; Y = Height*0.5; DirX = 0; DirY = 0
+
+# ++
+[Geometry]
+NoShow = User.Correlation<>0
+MoveTo  X = Width*0.52; Y = Height*0.44
+LineTo  X = Width*0.52; Y = Height*0.56
+LineTo  X = Width*0.33; Y = Height*0.56
+LineTo  X = Width*0.33; Y = Height*0.75
+LineTo  X = Width*0.21; Y = Height*0.75
+LineTo  X = Width*0.21; Y = Height*0.56
+LineTo  X = Width*0.02; Y = Height*0.56
+LineTo  X = Width*0.02; Y = Height*0.44
+LineTo  X = Width*0.21; Y = Height*0.44
+LineTo  X = Width*0.21; Y = Height*0.25
+LineTo  X = Width*0.33; Y = Height*0.25
+LineTo  X = Width*0.33; Y = Height*0.44
+LineTo  X = Width*0.52; Y = Height*0.44
+
+[Geometry]
+NoShow = User.Correlation<>0
+MoveTo  X = Width*0.98; Y = Height*0.44
+LineTo  X = Width*0.98; Y = Height*0.56
+LineTo  X = Width*0.79; Y = Height*0.56
+LineTo  X = Width*0.79; Y = Height*0.75
+LineTo  X = Width*0.67; Y = Height*0.75
+LineTo  X = Width*0.67; Y = Height*0.56
+LineTo  X = Width*0.48; Y = Height*0.56
+LineTo  X = Width*0.48; Y = Height*0.44
+LineTo  X = Width*0.67; Y = Height*0.44
+LineTo  X = Width*0.67; Y = Height*0.25
+LineTo  X = Width*0.79; Y = Height*0.25
+LineTo  X = Width*0.79; Y = Height*0.44
+LineTo  X = Width*0.98; Y = Height*0.44
+
+# +
+[Geometry]
+NoShow = User.Correlation<>1
+MoveTo  X = Width*0.9; Y = Height*0.404
+LineTo  X = Width*0.9; Y = Height*0.596
+LineTo  X = Width*0.596; Y = Height*0.596
+LineTo  X = Width*0.596; Y = Height*0.9
+LineTo  X = Width*0.404; Y = Height*0.9
+LineTo  X = Width*0.404; Y = Height*0.596
+LineTo  X = Width*0.1; Y = Height*0.596
+LineTo  X = Width*0.1; Y = Height*0.404
+LineTo  X = Width*0.404; Y = Height*0.404
+LineTo  X = Width*0.404; Y = Height*0.1
+LineTo  X = Width*0.596; Y = Height*0.1
+LineTo  X = Width*0.596; Y = Height*0.404
+LineTo  X = Width*0.9; Y = Height*0.404
+
+# −
+[Geometry]
+NoShow = User.Correlation<>2
+MoveTo  X = Width*0.1; Y = Height*0.44
+LineTo  X = Width*0.9; Y = Height*0.44
+LineTo  X = Width*0.9; Y = Height*0.56
+LineTo  X = Width*0.1; Y = Height*0.56
+LineTo  X = Width*0.1; Y = Height*0.44
+
+# −−
+[Geometry]
+NoShow = User.Correlation<>3
+MoveTo  X = Width*0.05; Y = Height*0.44
+LineTo  X = Width*0.49; Y = Height*0.44
+LineTo  X = Width*0.49; Y = Height*0.56
+LineTo  X = Width*0.05; Y = Height*0.56
+LineTo  X = Width*0.05; Y = Height*0.44
+
+[Geometry]
+NoShow = User.Correlation<>3
+MoveTo  X = Width*0.51; Y = Height*0.44
+LineTo  X = Width*0.95; Y = Height*0.44
+LineTo  X = Width*0.95; Y = Height*0.56
+LineTo  X = Width*0.51; Y = Height*0.56
+LineTo  X = Width*0.51; Y = Height*0.44

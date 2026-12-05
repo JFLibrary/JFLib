@@ -1,0 +1,12 @@
+# Erzeugt von stencils/make_3d.py (JD37) -- nicht von Hand ändern.
+# Arbeitsfluss-Objekte 3D (SH-024, JD37): 3D-Symbole in Tönen der Füllung, Tabelle symbols3d.txt.
+stencil: Workflow Objects 3-D
+file: workflow_objects_3d
+name.de: Arbeitsfluss-Objekte 3D
+name.en: Workflow objects 3-D
+name.es: Objetos de flujo de trabajo 3D
+name.it: Oggetti del flusso di lavoro 3D
+name.fr: Objets de flux de travail 3D
+category: flowchart
+masters: person, customer, user, product, document, competitor, document_stack, folder_closed, folder_open, mail, presentation, worksheet, web_page, box, person_bust, carton, cd_rom, ceo, cfo, pr_lead, coo, data_cassette, floppy_disk, spreadsheet, usb_stick, supplier, dynamic_connector
+quick: 4

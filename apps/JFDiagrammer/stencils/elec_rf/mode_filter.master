@@ -1,0 +1,157 @@
+# Erzeugt von stencils/make_electrical.py (JD30) -- nicht von Hand ändern.
+# Wellentypfilter: ein Rechteck 12 x 8 mm auf dem Übertragungsweg (waagrecht 20 x 10 mm) mit dem Wellentyp
+# TEmn; als Sperre (Kontextmenü) schräg durchgestrichen.  Visios „Modusfilter“ und „Modusfilter 2“.
+# Unsicher: die Form (eigene Annahme, Wellentyp als Kennzeichen im Rechteck).
+master: Mode filter
+name.de: Wellentypfilter
+name.en: Mode filter
+name.es: Filtro de modos
+name.it: Filtro di modo
+name.fr: Filtre de mode
+prompt.de: Wellentypfilter: lässt einen Wellentyp (TEmn) durch oder unterdrückt ihn (durchgestrichen). Varianten im Kontextmenü.
+prompt.en: Mode filter: passes a mode (TEmn) or suppresses it (struck through). Variants in the context menu.
+prompt.es: Filtro de modos: deja pasar un modo (TEmn) o lo suprime (tachado). Variantes en el menú contextual.
+prompt.it: Filtro di modo: lascia passare un modo (TEmn) o lo sopprime (barrato). Varianti nel menu contestuale.
+prompt.fr: Filtre de mode : laisse passer un mode (TEmn) ou le supprime (barré). Variantes dans le menu contextuel.
+keywords.de: Wellentypfilter, Modenfilter, Wellentyp, Mode, Modensperre, TE, TM, Wellenleiter
+keywords.en: mode filter, mode suppressor, mode, TE, TM, waveguide, microwave
+keywords.es: filtro de modos, supresor de modos, modo, TE, TM, guía de onda
+keywords.it: filtro di modo, soppressore di modo, modo, TE, TM, guida d'onda
+keywords.fr: filtre de mode, suppresseur de mode, mode, TE, TM, guide d'ondes
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 20 mm
+Width.us = 0.8 in
+Height = 10 mm
+Height.us = 0.4 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# die Beschriftung neben dem Symbol, aufrecht wie bei Visios Elektro-Shapes; die Breite mit
+# Spielraum für die fette Schrift mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Electrical;RF"
+Type:  Value = MAX(0,LOOKUP(Prop.Type,Prop.Type.Format))
+
+[Property]
+Type:  Type = 1
+        Label.de = "Art"
+        Label.en = "Kind"
+        Label.es = "Tipo"
+        Label.it = "Tipo"
+        Label.fr = "Type"
+        Prompt.de = "Wellentyp durchlassen (Filter) oder unterdrücken (Sperre)"
+        Prompt.en = "Pass the mode (filter) or suppress it (suppressor)"
+        Prompt.es = "Dejar pasar el modo (filtro) o suprimirlo (supresor)"
+        Prompt.it = "Lasciar passare il modo (filtro) o sopprimerlo (soppressore)"
+        Prompt.fr = "Laisser passer le mode (filtre) ou le supprimer (suppresseur)"
+        Format.de = "Filter (durchlassen);Sperre (unterdrücken)"
+        Format.en = "Filter (pass);Suppressor"
+        Format.es = "Filtro (pasa);Supresor"
+        Format.it = "Filtro (passa);Soppressore"
+        Format.fr = "Filtre (passe);Suppresseur"
+        Value = INDEX(0,Prop.Type.Format)
+
+[Actions]
+Type:  Action = 0
+        Menu.de = "Art"
+        Menu.en = "Kind"
+        Menu.es = "Tipo"
+        Menu.it = "Tipo"
+        Menu.fr = "Type"
+Type0:  Action = SETF(GETREF(Prop.Type),"INDEX(0,Prop.Type.Format)")
+        Checked = User.Type=0; FlyoutChild = TRUE
+        Menu.de = "Filter (durchlassen)"
+        Menu.en = "Filter (pass)"
+        Menu.es = "Filtro (pasa)"
+        Menu.it = "Filtro (passa)"
+        Menu.fr = "Filtre (passe)"
+Type1:  Action = SETF(GETREF(Prop.Type),"INDEX(1,Prop.Type.Format)")
+        Checked = User.Type=1; FlyoutChild = TRUE
+        Menu.de = "Sperre (unterdrücken)"
+        Menu.en = "Suppressor"
+        Menu.es = "Supresor"
+        Menu.it = "Soppressore"
+        Menu.fr = "Suppresseur"
+
+[Controls]
+Row_1:  X = Width*0.5; Y = Height+1 mm+0.5*(ABS(SIN(Angle))*TxtWidth+ABS(COS(Angle))*TxtHeight)
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+
+[Geometry]
+MoveTo  X = Width*0.2; Y = Height*0.1
+LineTo  X = Width*0.8; Y = Height*0.1
+LineTo  X = Width*0.8; Y = Height*0.9
+LineTo  X = Width*0.2; Y = Height*0.9
+LineTo  X = Width*0.2; Y = Height*0.1
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*0.5
+LineTo  X = Width*0.2; Y = Height*0.5
+MoveTo  X = Width*0.8; Y = Height*0.5
+LineTo  X = Width; Y = Height*0.5
+MoveTo  X = Width*0.3304; Y = Height*0.7
+LineTo  X = Width*0.4144; Y = Height*0.7
+MoveTo  X = Width*0.3724; Y = Height*0.7
+LineTo  X = Width*0.3724; Y = Height*0.42
+MoveTo  X = Width*0.5096; Y = Height*0.7
+LineTo  X = Width*0.4368; Y = Height*0.7
+LineTo  X = Width*0.4368; Y = Height*0.42
+LineTo  X = Width*0.5096; Y = Height*0.42
+MoveTo  X = Width*0.4368; Y = Height*0.5656
+LineTo  X = Width*0.4956; Y = Height*0.5656
+MoveTo  X = Width*0.53; Y = Height*0.345
+LineTo  X = Width*0.53; Y = Height*0.4514
+MoveTo  X = Width*0.53; Y = Height*0.4191
+EllipticalArcTo  X = Width*(10.923/20); Y = Height*0.4514; A = Width*(10.695/20); B = Height*0.4419; C = 0 deg; D = Width/Height*0.5
+EllipticalArcTo  X = Width*0.5623; Y = Height*0.4191; A = Width*(11.151/20); B = Height*0.4419; C = 0 deg; D = Width/Height*0.5
+LineTo  X = Width*0.5623; Y = Height*0.345
+MoveTo  X = Width*0.5623; Y = Height*0.4191
+EllipticalArcTo  X = Width*(11.569/20); Y = Height*0.4514; A = Width*(11.341/20); B = Height*0.4419; C = 0 deg; D = Width/Height*0.5
+EllipticalArcTo  X = Width*0.5946; Y = Height*0.4191; A = Width*(11.797/20); B = Height*0.4419; C = 0 deg; D = Width/Height*0.5
+LineTo  X = Width*0.5946; Y = Height*0.345
+MoveTo  X = Width*0.6098; Y = Height*0.345
+LineTo  X = Width*0.6098; Y = Height*0.4514
+MoveTo  X = Width*0.6098; Y = Height*0.4077
+EllipticalArcTo  X = Width*(12.633/20); Y = Height*0.4514; A = Width*0.6162; B = Height*0.4386; C = 0 deg; D = Width/Height*0.5
+EllipticalArcTo  X = Width*0.6535; Y = Height*0.4077; A = Width*0.6471; B = Height*0.4386; C = 0 deg; D = Width/Height*0.5
+LineTo  X = Width*0.6535; Y = Height*0.345
+
+[Geometry]
+NoShow = NOT(User.Type=1)
+NoFill = TRUE
+MoveTo  X = Width*0.31; Y = Height*0.22
+LineTo  X = Width*0.69; Y = Height*0.78

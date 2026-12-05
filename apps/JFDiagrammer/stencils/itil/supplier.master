@@ -1,0 +1,26 @@
+# Erzeugt von stencils/make_bp_symbols.py (JD36) -- nicht von Hand ändern.
+# Lieferant (SH-038, JD36): eigene Grafik im Stil des Symbolsatzes (supplier.svg)
+master: Supplier
+name.de: Lieferant
+name.en: Supplier
+name.es: Proveedor
+name.it: Fornitore
+name.fr: Fournisseur
+prompt.de: Ein externer Lieferant, der Leistungen für den Dienst erbringt.
+prompt.en: An external supplier that provides parts of the service.
+prompt.es: Un proveedor externo que presta parte del servicio.
+prompt.it: Un fornitore esterno che fornisce parti del servizio.
+prompt.fr: Un fournisseur externe qui assure une partie du service.
+keywords.de: Lieferant, extern, Dienstleister, Vertrag, ITIL
+keywords.en: supplier, external, vendor, contract, ITIL
+keywords.es: proveedor, externo, contrato, ITIL
+keywords.it: fornitore, esterno, contratto, ITIL
+keywords.fr: fournisseur, externe, contrat, ITIL
+text.de: Lieferant
+text.en: Supplier
+text.es: Proveedor
+text.it: Fornitore
+text.fr: Fournisseur
+line_style: Connector
+svg: supplier.svg
+include: ../workflow_common/icon.inc

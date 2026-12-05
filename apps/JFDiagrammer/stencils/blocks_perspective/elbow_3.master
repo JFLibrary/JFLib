@@ -1,0 +1,209 @@
+# Erzeugt von stencils/make_blocks3d.py (JD37) -- nicht von Hand ändern.
+# 90-Grad 3 (SH-005, JD37): L-förmiges Winkelstück in Zentralperspektive, Ausrichtung 3 von 4.
+master: 90 degree 3
+name.de: 90-Grad 3
+name.en: 90 degree 3
+name.es: 90 grados 3
+name.it: 90 gradi 3
+name.fr: 90 degrés 3
+prompt.de: Winkelstück in Zentralperspektive. Den Fluchtpunkt und die Tiefe ändern Sie mit den gelben Steuerpunkten; an ein Fluchtpunkt-Shape geklebt, folgt er ihm.
+prompt.en: Elbow in one-point perspective. Drag the yellow control handles to change the vanishing point and the depth; glued to a vanishing point shape, it follows that shape.
+prompt.es: Codo en perspectiva central. Arrastre los controladores amarillos para cambiar el punto de fuga y la profundidad; pegado a una forma de punto de fuga, la sigue.
+prompt.it: Angolare in prospettiva centrale. Trascina le maniglie gialle per cambiare il punto di fuga e la profondità; incollato a una forma punto di fuga, la segue.
+prompt.fr: Coude en perspective centrale. Faites glisser les poignées jaunes pour modifier le point de fuite et la profondeur ; collé à une forme point de fuite, il la suit.
+keywords.de: Winkel, Ecke, 90 Grad, Perspektive, Fluchtpunkt, 3D, Tiefe
+keywords.en: elbow, corner, 90 degrees, perspective, vanishing point, 3-D, depth
+keywords.es: codo, esquina, 90 grados, perspectiva, punto de fuga, 3D, profundidad
+keywords.it: angolare, angolo, 90 gradi, prospettiva, punto di fuga, 3D, profondità
+keywords.fr: coude, angle, 90 degrés, perspective, point de fuite, 3D, profondeur
+
+[Shape]
+Width = 35 mm
+Width.us = 1.5 in
+Height = 35 mm
+Height.us = 1.5 in
+TxtPinX = Width*0.5
+TxtPinY = Height*0.5
+TxtWidth = Width
+TxtHeight = Height
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+
+[User]
+# der Fluchtpunkt (Steuerpunkt, klebt an einem Fluchtpunkt-Shape) und die Tiefe als Anteil der Strecke
+# bis zu ihm (Prop.Depth in %); jeder hintere Punkt liegt auf der Linie zum Fluchtpunkt
+VX:  Value = Controls.VanishingPoint
+VY:  Value = Controls.VanishingPoint.Y
+K:   Value = MIN(MAX(Prop.Depth,2),95)/100
+S:   Value = 1-User.K
+P0X: Value = Width
+P0Y: Value = Height
+B0X: Value = User.VX+User.S*(User.P0X-User.VX)
+B0Y: Value = User.VY+User.S*(User.P0Y-User.VY)
+P1X: Value = 0
+P1Y: Value = Height
+B1X: Value = User.VX+User.S*(User.P1X-User.VX)
+B1Y: Value = User.VY+User.S*(User.P1Y-User.VY)
+P2X: Value = 0
+P2Y: Value = Height*0.6
+B2X: Value = User.VX+User.S*(User.P2X-User.VX)
+B2Y: Value = User.VY+User.S*(User.P2Y-User.VY)
+P3X: Value = Width*0.6
+P3Y: Value = Height*0.6
+B3X: Value = User.VX+User.S*(User.P3X-User.VX)
+B3Y: Value = User.VY+User.S*(User.P3Y-User.VY)
+P4X: Value = Width*0.6
+P4Y: Value = 0
+B4X: Value = User.VX+User.S*(User.P4X-User.VX)
+B4Y: Value = User.VY+User.S*(User.P4Y-User.VY)
+P5X: Value = Width
+P5Y: Value = 0
+B5X: Value = User.VX+User.S*(User.P5X-User.VX)
+B5Y: Value = User.VY+User.S*(User.P5Y-User.VY)
+
+[Property]
+Depth:  Type = 2; Format = "0"; Value = 20
+        Label.de = Tiefe in %
+        Label.en = Depth in %
+        Label.es = Profundidad en %
+        Label.it = Profondità in %
+        Label.fr = Profondeur en %
+        Prompt.de = Anteil der Strecke bis zum Fluchtpunkt (2 bis 95)
+        Prompt.en = Share of the distance to the vanishing point (2 to 95)
+        Prompt.es = Parte de la distancia hasta el punto de fuga (2 a 95)
+        Prompt.it = Quota della distanza dal punto di fuga (da 2 a 95)
+        Prompt.fr = Part de la distance jusqu'au point de fuite (2 à 95)
+
+[Controls]
+VanishingPoint:  X = Width*0.5+35 mm; Y = Height+45 mm
+        X.us = Width*0.5+1.375 in
+        Y.us = Height+1.75 in
+        XDyn = Width*0.5; YDyn = Height*0.5
+        XCon = 2; YCon = 2; CanGlue = TRUE
+        Tip.de = "Fluchtpunkt verschieben; an ein Fluchtpunkt-Shape kleben, damit viele Blöcke ihm folgen"
+        Tip.en = "Move the vanishing point; glue it to a vanishing point shape so that many blocks follow it"
+        Tip.es = "Mover el punto de fuga; péguelo a una forma de punto de fuga para que muchos bloques lo sigan"
+        Tip.it = "Sposta il punto di fuga; incollalo a una forma punto di fuga perché molti blocchi lo seguano"
+        Tip.fr = "Déplacer le point de fuite ; collez-le à une forme point de fuite pour que de nombreux blocs le suivent"
+Depth:  X = Width*0.5+SETATREF(Prop.Depth,SETATREFEVAL(IF(AND(ABS(User.VX-Width*0.5)>=ABS(User.VY-Height*0.5),ABS(User.VX-Width*0.5)>0.001),MIN(MAX(ROUND((SETATREFEXPR()-Width*0.5)/(User.VX-Width*0.5)*100,0),2),95),Prop.Depth)))/100*(User.VX-Width*0.5)
+        Y = Height*0.5+SETATREF(Prop.Depth,SETATREFEVAL(IF(AND(ABS(User.VY-Height*0.5)>ABS(User.VX-Width*0.5),ABS(User.VY-Height*0.5)>0.001),MIN(MAX(ROUND((SETATREFEXPR()-Height*0.5)/(User.VY-Height*0.5)*100,0),2),95),Prop.Depth)))/100*(User.VY-Height*0.5)
+        XDyn = Width*0.5; YDyn = Height*0.5
+        XCon = 0; YCon = 0; CanGlue = FALSE
+        Tip.de = "Tiefe ändern"
+        Tip.en = "Change the depth"
+        Tip.es = "Cambiar la profundidad"
+        Tip.it = "Cambia la profondità"
+        Tip.fr = "Modifier la profondeur"
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Part Face1]
+
+[Shape]
+FillForegnd = GUARD(TINT(Sheet.1!FillForegnd,40))
+FillBkgnd = GUARD(TINT(Sheet.1!FillForegnd,40))
+Rounding = 0 mm
+
+[Geometry]
+NoShow = (Sheet.1!User.VY-Sheet.1!User.P0Y)*Sheet.1!Width<=0
+MoveTo  X = Sheet.1!User.P0X; Y = Sheet.1!User.P0Y
+LineTo  X = Sheet.1!User.P1X; Y = Sheet.1!User.P1Y
+LineTo  X = Sheet.1!User.B1X; Y = Sheet.1!User.B1Y
+LineTo  X = Sheet.1!User.B0X; Y = Sheet.1!User.B0Y
+LineTo  X = Sheet.1!User.P0X; Y = Sheet.1!User.P0Y
+
+[Part Face2]
+
+[Shape]
+FillForegnd = GUARD(TINT(Sheet.1!FillForegnd,15))
+FillBkgnd = GUARD(TINT(Sheet.1!FillForegnd,15))
+Rounding = 0 mm
+
+[Geometry]
+NoShow = -(Sheet.1!User.VX-Sheet.1!User.P1X)*0.4*Sheet.1!Height<=0
+MoveTo  X = Sheet.1!User.P1X; Y = Sheet.1!User.P1Y
+LineTo  X = Sheet.1!User.P2X; Y = Sheet.1!User.P2Y
+LineTo  X = Sheet.1!User.B2X; Y = Sheet.1!User.B2Y
+LineTo  X = Sheet.1!User.B1X; Y = Sheet.1!User.B1Y
+LineTo  X = Sheet.1!User.P1X; Y = Sheet.1!User.P1Y
+
+[Part Face3]
+
+[Shape]
+FillForegnd = GUARD(SHADE(Sheet.1!FillForegnd,45))
+FillBkgnd = GUARD(SHADE(Sheet.1!FillForegnd,45))
+Rounding = 0 mm
+
+[Geometry]
+NoShow = -(Sheet.1!User.VY-Sheet.1!User.P2Y)*0.6*Sheet.1!Width<=0
+MoveTo  X = Sheet.1!User.P2X; Y = Sheet.1!User.P2Y
+LineTo  X = Sheet.1!User.P3X; Y = Sheet.1!User.P3Y
+LineTo  X = Sheet.1!User.B3X; Y = Sheet.1!User.B3Y
+LineTo  X = Sheet.1!User.B2X; Y = Sheet.1!User.B2Y
+LineTo  X = Sheet.1!User.P2X; Y = Sheet.1!User.P2Y
+
+[Part Face4]
+
+[Shape]
+FillForegnd = GUARD(TINT(Sheet.1!FillForegnd,15))
+FillBkgnd = GUARD(TINT(Sheet.1!FillForegnd,15))
+Rounding = 0 mm
+
+[Geometry]
+NoShow = -(Sheet.1!User.VX-Sheet.1!User.P3X)*0.6*Sheet.1!Height<=0
+MoveTo  X = Sheet.1!User.P3X; Y = Sheet.1!User.P3Y
+LineTo  X = Sheet.1!User.P4X; Y = Sheet.1!User.P4Y
+LineTo  X = Sheet.1!User.B4X; Y = Sheet.1!User.B4Y
+LineTo  X = Sheet.1!User.B3X; Y = Sheet.1!User.B3Y
+LineTo  X = Sheet.1!User.P3X; Y = Sheet.1!User.P3Y
+
+[Part Face5]
+
+[Shape]
+FillForegnd = GUARD(SHADE(Sheet.1!FillForegnd,45))
+FillBkgnd = GUARD(SHADE(Sheet.1!FillForegnd,45))
+Rounding = 0 mm
+
+[Geometry]
+NoShow = -(Sheet.1!User.VY-Sheet.1!User.P4Y)*0.4*Sheet.1!Width<=0
+MoveTo  X = Sheet.1!User.P4X; Y = Sheet.1!User.P4Y
+LineTo  X = Sheet.1!User.P5X; Y = Sheet.1!User.P5Y
+LineTo  X = Sheet.1!User.B5X; Y = Sheet.1!User.B5Y
+LineTo  X = Sheet.1!User.B4X; Y = Sheet.1!User.B4Y
+LineTo  X = Sheet.1!User.P4X; Y = Sheet.1!User.P4Y
+
+[Part Face6]
+
+[Shape]
+FillForegnd = GUARD(SHADE(Sheet.1!FillForegnd,30))
+FillBkgnd = GUARD(SHADE(Sheet.1!FillForegnd,30))
+Rounding = 0 mm
+
+[Geometry]
+NoShow = (Sheet.1!User.VX-Sheet.1!User.P5X)*Sheet.1!Height<=0
+MoveTo  X = Sheet.1!User.P5X; Y = Sheet.1!User.P5Y
+LineTo  X = Sheet.1!User.P0X; Y = Sheet.1!User.P0Y
+LineTo  X = Sheet.1!User.B0X; Y = Sheet.1!User.B0Y
+LineTo  X = Sheet.1!User.B5X; Y = Sheet.1!User.B5Y
+LineTo  X = Sheet.1!User.P5X; Y = Sheet.1!User.P5Y
+
+[Part Front]
+
+[Shape]
+FillForegnd = Sheet.1!FillForegnd
+FillBkgnd = Sheet.1!FillBkgnd
+Rounding = 0 mm
+
+[Geometry]
+MoveTo  X = Sheet.1!User.P0X; Y = Sheet.1!User.P0Y
+LineTo  X = Sheet.1!User.P1X; Y = Sheet.1!User.P1Y
+LineTo  X = Sheet.1!User.P2X; Y = Sheet.1!User.P2Y
+LineTo  X = Sheet.1!User.P3X; Y = Sheet.1!User.P3Y
+LineTo  X = Sheet.1!User.P4X; Y = Sheet.1!User.P4Y
+LineTo  X = Sheet.1!User.P5X; Y = Sheet.1!User.P5Y
+LineTo  X = Sheet.1!User.P0X; Y = Sheet.1!User.P0Y
+

@@ -1,0 +1,416 @@
+# Erzeugt von stencils/make_electrical.py (JD30) -- nicht von Hand ändern.
+# Multiplexer (IEC 60617-12): Rechteck 20 mm breit, oben MUX; links die Auswahleingänge mit ihrer
+# Wertigkeit 0, 1, 2 und der Klammer G0/1, G0/3 bzw. G0/7 (G-Abhängigkeit), darunter nach einer freien Zeile
+# die Dateneingänge 0 ... n-1, der Ausgang rechts in der Mitte.  Dateneingänge 2/4/8 im Kontextmenü: 30, 50
+# bzw. 70 mm hoch; Punkte nicht gezeigter Eingänge liegen auf dem letzten ihrer Gruppe.  Visios „MUX 2“,
+# „MUX 4“ und „MUX 8“ in einem Master.
+master: Multiplexer
+name.de: Multiplexer
+name.en: Multiplexer
+name.es: Multiplexor
+name.it: Multiplexer
+name.fr: Multiplexeur
+prompt.de: Multiplexer nach IEC 60617-12: MUX mit den Auswahleingängen (G-Abhängigkeit) und 2, 4 oder 8 Dateneingängen. Varianten im Kontextmenü.
+prompt.en: Multiplexer to IEC 60617-12: MUX with the select inputs (G dependency) and 2, 4 or 8 data inputs. Variants in the context menu.
+prompt.es: Multiplexor según IEC 60617-12: MUX con las entradas de selección (dependencia G) y 2, 4 u 8 entradas de datos. Variantes en el menú contextual.
+prompt.it: Multiplexer secondo IEC 60617-12: MUX con gli ingressi di selezione (dipendenza G) e 2, 4 o 8 ingressi dati. Varianti nel menu contestuale.
+prompt.fr: Multiplexeur selon la CEI 60617-12 : MUX avec les entrées de sélection (dépendance G) et 2, 4 ou 8 entrées de données. Variantes dans le menu contextuel.
+keywords.de: Multiplexer, MUX, Datenselektor, Auswahl, Umschalter, G-Abhängigkeit, IEC 60617-12
+keywords.en: multiplexer, MUX, data selector, select, G dependency, IEC 60617-12
+keywords.es: multiplexor, MUX, selector de datos, selección, dependencia G, IEC 60617-12
+keywords.it: multiplexer, MUX, selettore di dati, selezione, dipendenza G, IEC 60617-12
+keywords.fr: multiplexeur, MUX, sélecteur de données, sélection, dépendance G, CEI 60617-12
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 30 mm
+Width.us = 1.2 in
+Height = Width+Width*(20/30)*User.Inputs
+LockHeight = 1
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# die Beschriftung neben dem Symbol, aufrecht wie bei Visios Elektro-Shapes; die Breite mit
+# Spielraum für die fette Schrift mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Electrical;Logic;IC"
+Inputs:  Value = MAX(0,LOOKUP(Prop.Inputs,Prop.Inputs.Format))
+S:  Value = User.Inputs+1
+D:  Value = IF(User.Inputs=0,2,IF(User.Inputs=1,4,8))
+
+[Property]
+Inputs:  Type = 1
+        Label.de = "Dateneingänge"
+        Label.en = "Data inputs"
+        Label.es = "Entradas de datos"
+        Label.it = "Ingressi dati"
+        Label.fr = "Entrées de données"
+        Prompt.de = "Anzahl der Dateneingänge (der Baustein wächst mit)"
+        Prompt.en = "Number of data inputs (the block grows with it)"
+        Prompt.es = "Número de entradas de datos (el bloque crece con ellas)"
+        Prompt.it = "Numero di ingressi dati (il blocco cresce con essi)"
+        Prompt.fr = "Nombre d'entrées de données (le bloc grandit avec elles)"
+        Format.de = "2;4;8"
+        Format.en = "2;4;8"
+        Format.es = "2;4;8"
+        Format.it = "2;4;8"
+        Format.fr = "2;4;8"
+        Value = INDEX(0,Prop.Inputs.Format)
+
+[Actions]
+Inputs:  Action = 0
+        Menu.de = "Dateneingänge"
+        Menu.en = "Data inputs"
+        Menu.es = "Entradas de datos"
+        Menu.it = "Ingressi dati"
+        Menu.fr = "Entrées de données"
+Inputs0:  Action = SETF(GETREF(Prop.Inputs),"INDEX(0,Prop.Inputs.Format)")
+        Checked = User.Inputs=0; FlyoutChild = TRUE
+        Menu.de = "2"
+        Menu.en = "2"
+        Menu.es = "2"
+        Menu.it = "2"
+        Menu.fr = "2"
+Inputs1:  Action = SETF(GETREF(Prop.Inputs),"INDEX(1,Prop.Inputs.Format)")
+        Checked = User.Inputs=1; FlyoutChild = TRUE
+        Menu.de = "4"
+        Menu.en = "4"
+        Menu.es = "4"
+        Menu.it = "4"
+        Menu.fr = "4"
+Inputs2:  Action = SETF(GETREF(Prop.Inputs),"INDEX(2,Prop.Inputs.Format)")
+        Checked = User.Inputs=2; FlyoutChild = TRUE
+        Menu.de = "8"
+        Menu.en = "8"
+        Menu.es = "8"
+        Menu.it = "8"
+        Menu.fr = "8"
+
+[Controls]
+Row_1:  X = Width*0.5; Y = Height+1 mm+0.5*(ABS(SIN(Angle))*TxtWidth+ABS(COS(Angle))*TxtHeight)
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = 0; Y = Height-Width*(5/30)*(1+MIN(1,User.S)); DirX = 1; DirY = 0
+Row  X = 0; Y = Height-Width*(5/30)*(1+MIN(2,User.S)); DirX = 1; DirY = 0
+Row  X = 0; Y = Height-Width*(5/30)*(1+MIN(3,User.S)); DirX = 1; DirY = 0
+Row  X = 0; Y = Height-Width*(5/30)*(3+User.S+MIN(0,User.D-1)); DirX = 1; DirY = 0
+Row  X = 0; Y = Height-Width*(5/30)*(3+User.S+MIN(1,User.D-1)); DirX = 1; DirY = 0
+Row  X = 0; Y = Height-Width*(5/30)*(3+User.S+MIN(2,User.D-1)); DirX = 1; DirY = 0
+Row  X = 0; Y = Height-Width*(5/30)*(3+User.S+MIN(3,User.D-1)); DirX = 1; DirY = 0
+Row  X = 0; Y = Height-Width*(5/30)*(3+User.S+MIN(4,User.D-1)); DirX = 1; DirY = 0
+Row  X = 0; Y = Height-Width*(5/30)*(3+User.S+MIN(5,User.D-1)); DirX = 1; DirY = 0
+Row  X = 0; Y = Height-Width*(5/30)*(3+User.S+MIN(6,User.D-1)); DirX = 1; DirY = 0
+Row  X = 0; Y = Height-Width*(5/30)*(3+User.S+MIN(7,User.D-1)); DirX = 1; DirY = 0
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+
+[Geometry]
+MoveTo  X = Width*(5/30); Y = Width*(2.5/30)
+LineTo  X = Width*(25/30); Y = Width*(2.5/30)
+LineTo  X = Width*(25/30); Y = Height-Width*(2.5/30)
+LineTo  X = Width*(5/30); Y = Height-Width*(2.5/30)
+LineTo  X = Width*(5/30); Y = Width*(2.5/30)
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*(11.836/30); Y = Height-Width*(7.4/30)
+LineTo  X = Width*(11.836/30); Y = Height-Width*(4.6/30)
+LineTo  X = Width*(12.872/30); Y = Height-Width*0.214
+LineTo  X = Width*0.4636; Y = Height-Width*(4.6/30)
+LineTo  X = Width*0.4636; Y = Height-Width*(7.4/30)
+MoveTo  X = Width*(14.356/30); Y = Height-Width*(4.6/30)
+LineTo  X = Width*(14.356/30); Y = Height-Width*(6.56/30)
+EllipticalArcTo  X = Width*(15.196/30); Y = Height-Width*(7.4/30); A = Width*(14.602/30); B = Height-Width*(7.154/30); C = 0 deg; D = 1
+EllipticalArcTo  X = Width*(16.036/30); Y = Height-Width*(6.56/30); A = Width*(15.79/30); B = Height-Width*(7.154/30); C = 0 deg; D = 1
+LineTo  X = Width*(16.036/30); Y = Height-Width*(4.6/30)
+MoveTo  X = Width*(16.484/30); Y = Height-Width*(7.4/30)
+LineTo  X = Width*(18.164/30); Y = Height-Width*(4.6/30)
+MoveTo  X = Width*(16.484/30); Y = Height-Width*(4.6/30)
+LineTo  X = Width*(18.164/30); Y = Height-Width*(7.4/30)
+
+[Geometry]
+NoShow = NOT(User.Inputs=0)
+NoFill = TRUE
+MoveTo  X = Width*(6.4/30); Y = Height-Width*(10.528/30)
+LineTo  X = Width*(6.4/30); Y = Height-Width*(9.472/30)
+EllipticalArcTo  X = Width*0.2324; Y = Height-Width*(8.9/30); A = Width*(6.568/30); B = Height-Width*(9.068/30); C = 0 deg; D = 1
+EllipticalArcTo  X = Width*(7.544/30); Y = Height-Width*(9.472/30); A = Width*(7.376/30); B = Height-Width*(9.068/30); C = 0 deg; D = 1
+LineTo  X = Width*(7.544/30); Y = Height-Width*(10.528/30)
+EllipticalArcTo  X = Width*0.2324; Y = Height-Width*0.37; A = Width*(7.376/30); B = Height-Width*0.3644; C = 0 deg; D = 1
+EllipticalArcTo  X = Width*(6.4/30); Y = Height-Width*(10.528/30); A = Width*(6.568/30); B = Height-Width*0.3644; C = 0 deg; D = 1
+MoveTo  X = Width*(10.432/30); Y = Height-Width*(9.23/30)
+EllipticalArcTo  X = Width*(9.689/30); Y = Height-Width*0.2974; A = Width*0.3371; B = Height-Width*(8.95/30); C = 0 deg; D = 1
+EllipticalArcTo  X = Width*(9.2/30); Y = Height-Width*(9.56/30); A = Width*0.3112; B = Height-Width*(9.158/30); C = 0 deg; D = 1
+LineTo  X = Width*(9.2/30); Y = Height-Width*0.348
+EllipticalArcTo  X = Width*(9.86/30); Y = Height-Width*0.37; A = Width*0.3131; B = Height-Width*(10.907/30); C = 0 deg; D = 1
+EllipticalArcTo  X = Width*(10.52/30); Y = Height-Width*0.348; A = Width*(10.327/30); B = Height-Width*(10.907/30); C = 0 deg; D = 1
+LineTo  X = Width*(10.52/30); Y = Height-Width*(10.088/30)
+LineTo  X = Width*0.3316; Y = Height-Width*(10.088/30)
+MoveTo  X = Width*0.3624; Y = Height-Width*(10.528/30)
+LineTo  X = Width*0.3624; Y = Height-Width*(9.472/30)
+EllipticalArcTo  X = Width*(11.444/30); Y = Height-Width*(8.9/30); A = Width*0.368; B = Height-Width*(9.068/30); C = 0 deg; D = 1
+EllipticalArcTo  X = Width*(12.016/30); Y = Height-Width*(9.472/30); A = Width*(11.848/30); B = Height-Width*(9.068/30); C = 0 deg; D = 1
+LineTo  X = Width*(12.016/30); Y = Height-Width*(10.528/30)
+EllipticalArcTo  X = Width*(11.444/30); Y = Height-Width*0.37; A = Width*(11.848/30); B = Height-Width*0.3644; C = 0 deg; D = 1
+EllipticalArcTo  X = Width*0.3624; Y = Height-Width*(10.528/30); A = Width*0.368; B = Height-Width*0.3644; C = 0 deg; D = 1
+MoveTo  X = Width*(12.368/30); Y = Height-Width*(11.188/30)
+LineTo  X = Width*(13.336/30); Y = Height-Width*(8.812/30)
+MoveTo  X = Width*(13.732/30); Y = Height-Width*(9.428/30)
+LineTo  X = Width*(14.26/30); Y = Height-Width*(8.9/30)
+LineTo  X = Width*(14.26/30); Y = Height-Width*0.37
+MoveTo  X = Width*(6.4/30); Y = Height-Width*(20.528/30)
+LineTo  X = Width*(6.4/30); Y = Height-Width*(19.472/30)
+EllipticalArcTo  X = Width*0.2324; Y = Height-Width*0.63; A = Width*(6.568/30); B = Height-Width*0.6356; C = 0 deg; D = 1
+EllipticalArcTo  X = Width*(7.544/30); Y = Height-Width*(19.472/30); A = Width*(7.376/30); B = Height-Width*0.6356; C = 0 deg; D = 1
+LineTo  X = Width*(7.544/30); Y = Height-Width*(20.528/30)
+EllipticalArcTo  X = Width*0.2324; Y = Height-Width*(21.1/30); A = Width*(7.376/30); B = Height-Width*(20.932/30); C = 0 deg; D = 1
+EllipticalArcTo  X = Width*(6.4/30); Y = Height-Width*(20.528/30); A = Width*(6.568/30); B = Height-Width*(20.932/30); C = 0 deg; D = 1
+MoveTo  X = Width*0.2148; Y = Height-Width*(24.428/30)
+LineTo  X = Width*0.2324; Y = Height-Width*(23.9/30)
+LineTo  X = Width*0.2324; Y = Height-Width*0.87
+
+[Geometry]
+NoShow = NOT(User.Inputs=1)
+NoFill = TRUE
+MoveTo  X = Width*(6.4/30); Y = Height-Width*(10.528/30)
+LineTo  X = Width*(6.4/30); Y = Height-Width*(9.472/30)
+EllipticalArcTo  X = Width*0.2324; Y = Height-Width*(8.9/30); A = Width*(6.568/30); B = Height-Width*(9.068/30); C = 0 deg; D = 1
+EllipticalArcTo  X = Width*(7.544/30); Y = Height-Width*(9.472/30); A = Width*(7.376/30); B = Height-Width*(9.068/30); C = 0 deg; D = 1
+LineTo  X = Width*(7.544/30); Y = Height-Width*(10.528/30)
+EllipticalArcTo  X = Width*0.2324; Y = Height-Width*0.37; A = Width*(7.376/30); B = Height-Width*0.3644; C = 0 deg; D = 1
+EllipticalArcTo  X = Width*(6.4/30); Y = Height-Width*(10.528/30); A = Width*(6.568/30); B = Height-Width*0.3644; C = 0 deg; D = 1
+MoveTo  X = Width*0.2148; Y = Height-Width*(14.428/30)
+LineTo  X = Width*0.2324; Y = Height-Width*(13.9/30)
+LineTo  X = Width*0.2324; Y = Height-Width*(16.1/30)
+MoveTo  X = Width*0.28; Y = Height-Width*(8.8/30)
+LineTo  X = Width*(9.2/30); Y = Height-Width*(8.8/30)
+LineTo  X = Width*(9.2/30); Y = Height-Width*0.54
+LineTo  X = Width*0.28; Y = Height-Width*0.54
+MoveTo  X = Width*(9.2/30); Y = Height-Width*(12.5/30)
+LineTo  X = Width*(10/30); Y = Height-Width*(12.5/30)
+MoveTo  X = Width*0.3944; Y = Height-Width*0.391
+EllipticalArcTo  X = Width*(11.089/30); Y = Height-Width*(11.422/30); A = Width*(11.513/30); B = Height-Width*(11.45/30); C = 0 deg; D = 1
+EllipticalArcTo  X = Width*(10.6/30); Y = Height-Width*0.402; A = Width*(10.736/30); B = Height-Width*0.3886; C = 0 deg; D = 1
+LineTo  X = Width*(10.6/30); Y = Height-Width*(12.94/30)
+EllipticalArcTo  X = Width*(11.26/30); Y = Height-Width*(13.6/30); A = Width*(10.793/30); B = Height-Width*0.4469; C = 0 deg; D = 1
+EllipticalArcTo  X = Width*(11.92/30); Y = Height-Width*(12.94/30); A = Width*0.3909; B = Height-Width*0.4469; C = 0 deg; D = 1
+LineTo  X = Width*(11.92/30); Y = Height-Width*0.4196
+LineTo  X = Width*(11.348/30); Y = Height-Width*0.4196
+MoveTo  X = Width*(12.272/30); Y = Height-Width*(13.028/30)
+LineTo  X = Width*(12.272/30); Y = Height-Width*(11.972/30)
+EllipticalArcTo  X = Width*(12.844/30); Y = Height-Width*0.38; A = Width*(12.44/30); B = Height-Width*0.3856; C = 0 deg; D = 1
+EllipticalArcTo  X = Width*0.4472; Y = Height-Width*(11.972/30); A = Width*0.4416; B = Height-Width*0.3856; C = 0 deg; D = 1
+LineTo  X = Width*0.4472; Y = Height-Width*(13.028/30)
+EllipticalArcTo  X = Width*(12.844/30); Y = Height-Width*(13.6/30); A = Width*0.4416; B = Height-Width*(13.432/30); C = 0 deg; D = 1
+EllipticalArcTo  X = Width*(12.272/30); Y = Height-Width*(13.028/30); A = Width*(12.44/30); B = Height-Width*(13.432/30); C = 0 deg; D = 1
+MoveTo  X = Width*(13.768/30); Y = Height-Width*(13.688/30)
+LineTo  X = Width*0.4912; Y = Height-Width*(11.312/30)
+MoveTo  X = Width*(15.181/30); Y = Height-Width*(11.705/30)
+EllipticalArcTo  X = Width*(15.811/30); Y = Height-Width*(11.422/30); A = Width*0.5148; B = Height-Width*(11.446/30); C = 0 deg; D = 1
+EllipticalArcTo  X = Width*0.5394; Y = Height-Width*(12.005/30); A = Width*(16.105/30); B = Height-Width*(11.644/30); C = 0 deg; D = 1
+EllipticalArcTo  X = Width*0.522; Y = Height-Width*0.4152; A = Width*0.5335; B = Height-Width*0.4109; C = 0 deg; D = 1
+EllipticalArcTo  X = Width*(16.226/30); Y = Height-Width*0.4315; A = Width*(16.034/30); B = Height-Width*(12.595/30); C = 0 deg; D = 1
+EllipticalArcTo  X = Width*(15.824/30); Y = Height-Width*(13.576/30); A = Width*(16.142/30); B = Height-Width*0.4445; C = 0 deg; D = 1
+EllipticalArcTo  X = Width*(15.142/30); Y = Height-Width*(13.27/30); A = Width*0.5142; B = Height-Width*(13.55/30); C = 0 deg; D = 1
+MoveTo  X = Width*(6.4/30); Y = Height-Width*(25.528/30)
+LineTo  X = Width*(6.4/30); Y = Height-Width*(24.472/30)
+EllipticalArcTo  X = Width*0.2324; Y = Height-Width*(23.9/30); A = Width*(6.568/30); B = Height-Width*(24.068/30); C = 0 deg; D = 1
+EllipticalArcTo  X = Width*(7.544/30); Y = Height-Width*(24.472/30); A = Width*(7.376/30); B = Height-Width*(24.068/30); C = 0 deg; D = 1
+LineTo  X = Width*(7.544/30); Y = Height-Width*(25.528/30)
+EllipticalArcTo  X = Width*0.2324; Y = Height-Width*0.87; A = Width*(7.376/30); B = Height-Width*0.8644; C = 0 deg; D = 1
+EllipticalArcTo  X = Width*(6.4/30); Y = Height-Width*(25.528/30); A = Width*(6.568/30); B = Height-Width*0.8644; C = 0 deg; D = 1
+MoveTo  X = Width*0.2148; Y = Height-Width*(29.428/30)
+LineTo  X = Width*0.2324; Y = Height-Width*(28.9/30)
+LineTo  X = Width*0.2324; Y = Height-Width*(31.1/30)
+MoveTo  X = Width*(6.419/30); Y = Height-Width*(34.324/30)
+EllipticalArcTo  X = Width*(6.889/30); Y = Height-Width*1.1302; A = Width*(6.592/30); B = Height-Width*(34.045/30); C = 0 deg; D = 1
+EllipticalArcTo  X = Width*(7.459/30); Y = Height-Width*(34.172/30); A = Width*(7.214/30); B = Height-Width*1.1318; C = 0 deg; D = 1
+EllipticalArcTo  X = Width*(7.441/30); Y = Height-Width*1.16; A = Width*(7.544/30); B = Height-Width*(34.489/30); C = 0 deg; D = 1
+LineTo  X = Width*(6.4/30); Y = Height-Width*(36.1/30)
+LineTo  X = Width*(7.544/30); Y = Height-Width*(36.1/30)
+MoveTo  X = Width*(6.493/30); Y = Height-Width*(39.205/30)
+EllipticalArcTo  X = Width*(7.123/30); Y = Height-Width*1.2974; A = Width*0.2252; B = Height-Width*1.2982; C = 0 deg; D = 1
+EllipticalArcTo  X = Width*0.2498; Y = Height-Width*(39.505/30); A = Width*(7.417/30); B = Height-Width*1.3048; C = 0 deg; D = 1
+EllipticalArcTo  X = Width*0.2324; Y = Height-Width*(39.956/30); A = Width*0.2439; B = Height-Width*(39.827/30); C = 0 deg; D = 1
+EllipticalArcTo  X = Width*(7.538/30); Y = Height-Width*(40.445/30); A = Width*(7.346/30); B = Height-Width*1.3365; C = 0 deg; D = 1
+EllipticalArcTo  X = Width*(7.136/30); Y = Height-Width*1.3692; A = Width*(7.454/30); B = Height-Width*(40.835/30); C = 0 deg; D = 1
+EllipticalArcTo  X = Width*(6.454/30); Y = Height-Width*1.359; A = Width*0.2246; B = Height-Width*(41.05/30); C = 0 deg; D = 1
+
+[Geometry]
+NoShow = NOT(User.Inputs=2)
+NoFill = TRUE
+MoveTo  X = Width*(6.4/30); Y = Height-Width*(10.528/30)
+LineTo  X = Width*(6.4/30); Y = Height-Width*(9.472/30)
+EllipticalArcTo  X = Width*0.2324; Y = Height-Width*(8.9/30); A = Width*(6.568/30); B = Height-Width*(9.068/30); C = 0 deg; D = 1
+EllipticalArcTo  X = Width*(7.544/30); Y = Height-Width*(9.472/30); A = Width*(7.376/30); B = Height-Width*(9.068/30); C = 0 deg; D = 1
+LineTo  X = Width*(7.544/30); Y = Height-Width*(10.528/30)
+EllipticalArcTo  X = Width*0.2324; Y = Height-Width*0.37; A = Width*(7.376/30); B = Height-Width*0.3644; C = 0 deg; D = 1
+EllipticalArcTo  X = Width*(6.4/30); Y = Height-Width*(10.528/30); A = Width*(6.568/30); B = Height-Width*0.3644; C = 0 deg; D = 1
+MoveTo  X = Width*0.2148; Y = Height-Width*(14.428/30)
+LineTo  X = Width*0.2324; Y = Height-Width*(13.9/30)
+LineTo  X = Width*0.2324; Y = Height-Width*(16.1/30)
+MoveTo  X = Width*(6.419/30); Y = Height-Width*(19.324/30)
+EllipticalArcTo  X = Width*(6.889/30); Y = Height-Width*0.6302; A = Width*(6.592/30); B = Height-Width*(19.045/30); C = 0 deg; D = 1
+EllipticalArcTo  X = Width*(7.459/30); Y = Height-Width*(19.172/30); A = Width*(7.214/30); B = Height-Width*0.6318; C = 0 deg; D = 1
+EllipticalArcTo  X = Width*(7.441/30); Y = Height-Width*0.66; A = Width*(7.544/30); B = Height-Width*(19.489/30); C = 0 deg; D = 1
+LineTo  X = Width*(6.4/30); Y = Height-Width*(21.1/30)
+LineTo  X = Width*(7.544/30); Y = Height-Width*(21.1/30)
+MoveTo  X = Width*0.28; Y = Height-Width*(8.8/30)
+LineTo  X = Width*(9.2/30); Y = Height-Width*(8.8/30)
+LineTo  X = Width*(9.2/30); Y = Height-Width*(21.2/30)
+LineTo  X = Width*0.28; Y = Height-Width*(21.2/30)
+MoveTo  X = Width*(9.2/30); Y = Height-Width*0.5
+LineTo  X = Width*(10/30); Y = Height-Width*0.5
+MoveTo  X = Width*0.3944; Y = Height-Width*(14.23/30)
+EllipticalArcTo  X = Width*(11.089/30); Y = Height-Width*(13.922/30); A = Width*(11.513/30); B = Height-Width*0.465; C = 0 deg; D = 1
+EllipticalArcTo  X = Width*(10.6/30); Y = Height-Width*(14.56/30); A = Width*(10.736/30); B = Height-Width*(14.158/30); C = 0 deg; D = 1
+LineTo  X = Width*(10.6/30); Y = Height-Width*(15.44/30)
+EllipticalArcTo  X = Width*(11.26/30); Y = Height-Width*(16.1/30); A = Width*(10.793/30); B = Height-Width*(15.907/30); C = 0 deg; D = 1
+EllipticalArcTo  X = Width*(11.92/30); Y = Height-Width*(15.44/30); A = Width*0.3909; B = Height-Width*(15.907/30); C = 0 deg; D = 1
+LineTo  X = Width*(11.92/30); Y = Height-Width*(15.088/30)
+LineTo  X = Width*(11.348/30); Y = Height-Width*(15.088/30)
+MoveTo  X = Width*(12.272/30); Y = Height-Width*0.5176
+LineTo  X = Width*(12.272/30); Y = Height-Width*0.4824
+EllipticalArcTo  X = Width*(12.844/30); Y = Height-Width*(13.9/30); A = Width*(12.44/30); B = Height-Width*(14.068/30); C = 0 deg; D = 1
+EllipticalArcTo  X = Width*0.4472; Y = Height-Width*0.4824; A = Width*0.4416; B = Height-Width*(14.068/30); C = 0 deg; D = 1
+LineTo  X = Width*0.4472; Y = Height-Width*0.5176
+EllipticalArcTo  X = Width*(12.844/30); Y = Height-Width*(16.1/30); A = Width*0.4416; B = Height-Width*(15.932/30); C = 0 deg; D = 1
+EllipticalArcTo  X = Width*(12.272/30); Y = Height-Width*0.5176; A = Width*(12.44/30); B = Height-Width*(15.932/30); C = 0 deg; D = 1
+MoveTo  X = Width*(13.768/30); Y = Height-Width*0.5396
+LineTo  X = Width*0.4912; Y = Height-Width*0.4604
+MoveTo  X = Width*(15.088/30); Y = Height-Width*(13.9/30)
+LineTo  X = Width*(16.232/30); Y = Height-Width*(13.9/30)
+LineTo  X = Width*(15.44/30); Y = Height-Width*(16.1/30)
+MoveTo  X = Width*(6.4/30); Y = Height-Width*1.0176
+LineTo  X = Width*(6.4/30); Y = Height-Width*0.9824
+EllipticalArcTo  X = Width*0.2324; Y = Height-Width*(28.9/30); A = Width*(6.568/30); B = Height-Width*(29.068/30); C = 0 deg; D = 1
+EllipticalArcTo  X = Width*(7.544/30); Y = Height-Width*0.9824; A = Width*(7.376/30); B = Height-Width*(29.068/30); C = 0 deg; D = 1
+LineTo  X = Width*(7.544/30); Y = Height-Width*1.0176
+EllipticalArcTo  X = Width*0.2324; Y = Height-Width*(31.1/30); A = Width*(7.376/30); B = Height-Width*(30.932/30); C = 0 deg; D = 1
+EllipticalArcTo  X = Width*(6.4/30); Y = Height-Width*1.0176; A = Width*(6.568/30); B = Height-Width*(30.932/30); C = 0 deg; D = 1
+MoveTo  X = Width*0.2148; Y = Height-Width*1.1476
+LineTo  X = Width*0.2324; Y = Height-Width*1.13
+LineTo  X = Width*0.2324; Y = Height-Width*(36.1/30)
+MoveTo  X = Width*(6.419/30); Y = Height-Width*1.3108
+EllipticalArcTo  X = Width*(6.889/30); Y = Height-Width*(38.906/30); A = Width*(6.592/30); B = Height-Width*1.3015; C = 0 deg; D = 1
+EllipticalArcTo  X = Width*(7.459/30); Y = Height-Width*(39.172/30); A = Width*(7.214/30); B = Height-Width*(38.954/30); C = 0 deg; D = 1
+EllipticalArcTo  X = Width*(7.441/30); Y = Height-Width*(39.8/30); A = Width*(7.544/30); B = Height-Width*1.3163; C = 0 deg; D = 1
+LineTo  X = Width*(6.4/30); Y = Height-Width*1.37
+LineTo  X = Width*(7.544/30); Y = Height-Width*1.37
+MoveTo  X = Width*(6.493/30); Y = Height-Width*1.4735
+EllipticalArcTo  X = Width*(7.123/30); Y = Height-Width*(43.922/30); A = Width*0.2252; B = Height-Width*(43.946/30); C = 0 deg; D = 1
+EllipticalArcTo  X = Width*0.2498; Y = Height-Width*1.4835; A = Width*(7.417/30); B = Height-Width*(44.144/30); C = 0 deg; D = 1
+EllipticalArcTo  X = Width*0.2324; Y = Height-Width*(44.956/30); A = Width*0.2439; B = Height-Width*(44.827/30); C = 0 deg; D = 1
+EllipticalArcTo  X = Width*(7.538/30); Y = Height-Width*(45.445/30); A = Width*(7.346/30); B = Height-Width*(45.095/30); C = 0 deg; D = 1
+EllipticalArcTo  X = Width*(7.136/30); Y = Height-Width*(46.076/30); A = Width*(7.454/30); B = Height-Width*(45.835/30); C = 0 deg; D = 1
+EllipticalArcTo  X = Width*(6.454/30); Y = Height-Width*(45.77/30); A = Width*0.2246; B = Height-Width*1.535; C = 0 deg; D = 1
+MoveTo  X = Width*(7.324/30); Y = Height-Width*(51.1/30)
+LineTo  X = Width*(7.324/30); Y = Height-Width*1.63
+LineTo  X = Width*(6.4/30); Y = Height-Width*(50.44/30)
+LineTo  X = Width*0.2544; Y = Height-Width*(50.44/30)
+MoveTo  X = Width*(7.456/30); Y = Height-Width*(53.9/30)
+LineTo  X = Width*0.2192; Y = Height-Width*(53.9/30)
+LineTo  X = Width*0.2214; Y = Height-Width*(54.868/30)
+EllipticalArcTo  X = Width*(7.544/30); Y = Height-Width*1.837; A = Width*0.2381; B = Height-Width*(54.802/30); C = 0 deg; D = 1
+EllipticalArcTo  X = Width*0.2434; Y = Height-Width*(56.012/30); A = Width*(7.61/30); B = Height-Width*1.8537; C = 0 deg; D = 1
+EllipticalArcTo  X = Width*(6.4/30); Y = Height-Width*1.859; A = Width*0.2267; B = Height-Width*(56.078/30); C = 0 deg; D = 1
+Ellipse  X = Width*0.2324; Y = Height-Width*(60.506/30); A = Width*0.2324+Width*0.0191; B = Height-Width*(60.506/30); C = Width*0.2324; D = Height-Width*(60.506/30)+Width*0.0191
+MoveTo  X = Width*(6.4/30); Y = Height-Width*(60.506/30)
+LineTo  X = Width*(6.4/30); Y = Height-Width*(59.56/30)
+EllipticalArcTo  X = Width*0.226; Y = Height-Width*(58.991/30); A = Width*0.2168; B = Height-Width*(59.218/30); C = 0 deg; D = 1
+EllipticalArcTo  X = Width*0.2484; Y = Height-Width*1.9708; A = Width*(7.136/30); B = Height-Width*1.9652; C = 0 deg; D = 1
+MoveTo  X = Width*(6.4/30); Y = Height-Width*2.13
+LineTo  X = Width*(7.544/30); Y = Height-Width*2.13
+LineTo  X = Width*(6.752/30); Y = Height-Width*(66.1/30)
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = Height-Width*(5/30)*(1+MIN(1,User.S))
+LineTo  X = Width*(5/30); Y = Height-Width*(5/30)*(1+MIN(1,User.S))
+
+[Geometry]
+NoShow = NOT(User.S>1)
+NoFill = TRUE
+MoveTo  X = 0; Y = Height-Width*(5/30)*(1+MIN(2,User.S))
+LineTo  X = Width*(5/30); Y = Height-Width*(5/30)*(1+MIN(2,User.S))
+
+[Geometry]
+NoShow = NOT(User.S>2)
+NoFill = TRUE
+MoveTo  X = 0; Y = Height-Width*(5/30)*(1+MIN(3,User.S))
+LineTo  X = Width*(5/30); Y = Height-Width*(5/30)*(1+MIN(3,User.S))
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = Height-Width*(5/30)*(3+User.S+MIN(0,User.D-1))
+LineTo  X = Width*(5/30); Y = Height-Width*(5/30)*(3+User.S+MIN(0,User.D-1))
+MoveTo  X = 0; Y = Height-Width*(5/30)*(3+User.S+MIN(1,User.D-1))
+LineTo  X = Width*(5/30); Y = Height-Width*(5/30)*(3+User.S+MIN(1,User.D-1))
+
+[Geometry]
+NoShow = NOT(User.D>2)
+NoFill = TRUE
+MoveTo  X = 0; Y = Height-Width*(5/30)*(3+User.S+MIN(2,User.D-1))
+LineTo  X = Width*(5/30); Y = Height-Width*(5/30)*(3+User.S+MIN(2,User.D-1))
+
+[Geometry]
+NoShow = NOT(User.D>3)
+NoFill = TRUE
+MoveTo  X = 0; Y = Height-Width*(5/30)*(3+User.S+MIN(3,User.D-1))
+LineTo  X = Width*(5/30); Y = Height-Width*(5/30)*(3+User.S+MIN(3,User.D-1))
+
+[Geometry]
+NoShow = NOT(User.D>4)
+NoFill = TRUE
+MoveTo  X = 0; Y = Height-Width*(5/30)*(3+User.S+MIN(4,User.D-1))
+LineTo  X = Width*(5/30); Y = Height-Width*(5/30)*(3+User.S+MIN(4,User.D-1))
+
+[Geometry]
+NoShow = NOT(User.D>5)
+NoFill = TRUE
+MoveTo  X = 0; Y = Height-Width*(5/30)*(3+User.S+MIN(5,User.D-1))
+LineTo  X = Width*(5/30); Y = Height-Width*(5/30)*(3+User.S+MIN(5,User.D-1))
+
+[Geometry]
+NoShow = NOT(User.D>6)
+NoFill = TRUE
+MoveTo  X = 0; Y = Height-Width*(5/30)*(3+User.S+MIN(6,User.D-1))
+LineTo  X = Width*(5/30); Y = Height-Width*(5/30)*(3+User.S+MIN(6,User.D-1))
+
+[Geometry]
+NoShow = NOT(User.D>7)
+NoFill = TRUE
+MoveTo  X = 0; Y = Height-Width*(5/30)*(3+User.S+MIN(7,User.D-1))
+LineTo  X = Width*(5/30); Y = Height-Width*(5/30)*(3+User.S+MIN(7,User.D-1))
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*(25/30); Y = Height*0.5
+LineTo  X = Width; Y = Height*0.5

@@ -1,6 +1,6 @@
 # JFDiagrammer – Stand der Features
 
-Stand 2026-12-04, Etappe JD15 (PLAN.md › „JD15: Bestandsaufnahme und P1-Abnahme“), mit JD16 bis JD22, JD26 bis JD33 und JD34 (C4, Kubernetes, Gebäude und Netz). Diese Datei hält für
+Stand 2026-12-05, Etappe JD15 (PLAN.md › „JD15: Bestandsaufnahme und P1-Abnahme“), mit JD16 bis JD22, JD26 bis JD33, JD34 (C4, Kubernetes, Gebäude und Netz) und den ersten P3-Zeilen (JD35 Elektrotechnik, JD36 Geschäftsprozess, JD37 3D und Perspektive). Diese Datei hält für
 jede P1- und P2-Zeile aus [FEATURES.md](FEATURES.md) fest, wie weit sie in JFDiagrammer ist. Geprüft wurde
 in der laufenden App (Skripte unter `tests/`, Screenshots), nicht nur im Code; die Schablonen aus
 FEATURES 4.2 stehen mit einer Zeile je Schablone da.
@@ -28,7 +28,8 @@ Leseschlüssel:
   Makro-Teile, Dokumenteigenschaften, Fensterzustand), JD17 (binäre Schablonen), JD18 (Datenquellen und
   Verknüpfung), JD19 (Datengrafiken und Berichte), JD20 (Kommentare, Prüfen und Sprache), JD22 (Seiten, Format und Ansicht), JD26 (Geschäftsgrafiken),
   JD27 (Prozessnotationen), JD28 (Organigramm), JD29 (Software und Datenbank), JD30 (Elektrotechnik), JD31
-  (Pläne, Bemaßung, Titelblöcke), JD32 (AWS-Architektur), JD33 (Zeitachse) und aus JD34 C4, Kubernetes sowie Gebäude und Netz (SH-E05, SH-E08, SH-E13) sind eingetragen.
+  (Pläne, Bemaßung, Titelblöcke), JD32 (AWS-Architektur), JD33 (Zeitachse) und aus JD34 C4, Kubernetes sowie Gebäude und Netz (SH-E05, SH-E08, SH-E13) sind eingetragen; P3-Zeilen (erlaubt, nicht Pflicht) aus JD36 (Geschäftsprozess: SH-034 bis SH-044, VL-34 bis VL-37) und JD37 (3D und Perspektive: SH-001, SH-005, SH-010, SH-024, SH-026, SH-141,
+  SH-143, SH-148, SH-152, SH-154, SH-155, SH-157, SH-159).
 
 ## Zusammenfassung
 
@@ -71,16 +72,16 @@ Leseschlüssel:
 | 3.16 Tastenkürzel | 9 | 6 | 0 | 1 | 1 | 1 | 0 | 0 | 0 |
 | 3.17 Sprachen und Regionen | 7 | 1 | 0 | 2 | 0 | 1 | 0 | 0 | 0 |
 | 4.0 Regeln für alle Schablonen | 4 | 2 | 0 | 1 | 0 | 1 | 0 | 0 | 0 |
-| 4.2 Übersicht aller Schablonen | 16 | 0 | 0 | 62 | 1 | 2 | 15 | 0 | 0 |
+| 4.2 Übersicht aller Schablonen | 16 | 0 | 0 | 62 | 1 | 2 | 51 | 0 | 4 |
 | 4.14 Vorschläge für eigene Kategorien | 0 | 0 | 0 | 6 | 0 | 0 | 0 | 0 | 0 |
 | 5.1 Vorlagen-Infrastruktur | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| 5.2 Vorlagen nach Kategorie | 6 | 1 | 0 | 9 | 4 | 0 | 2 | 0 | 0 |
+| 5.2 Vorlagen nach Kategorie | 7 | 0 | 0 | 13 | 0 | 0 | 6 | 0 | 0 |
 | 5.3 Assistenten und Generatoren | 0 | 0 | 0 | 5 | 1 | 1 | 0 | 0 | 0 |
-| **zusammen** | **200** | **80** | **1** | **174** | **43** | **40** | **17** | **0** | **0** |
+| **zusammen** | **201** | **79** | **1** | **178** | **39** | **40** | **57** | **0** | **4** |
 
-P2-Zeilen, die schon fertig sind (174): DF-04, DF-05, DF-07, DF-11, DF-12, DF-20, DF-21, EX-16, IM-05, IM-08, IM-10, PG-08, PG-09, PG-10, PG-12, PG-13, PG-14, LY-05, MS-07, SP-13, SP-15, SP-16, FM-04, FM-09, TX-07, CN-06, CN-08, CN-09, CN-10, CN-14, ST-03, ST-08, ST-09, DA-05, DA-08, DA-11, DA-13, HL-02, HL-03, HL-04, TH-05, TH-06, SS-08, SS-11, SS-21, SS-22, SS-26, SS-31, SS-33, SS-36, FX-10, FX-11, FX-12, UI-14, UI-17, UI-33, RS-17, RS-28, RW-07, RW-08, RW-09, RD-02, RD-03, RD-04, RD-05, RD-07, RD-09, RD-10, RU-01, RU-03, RU-04, RU-05, RU-06, RA-01, RA-04, RA-09, ZF-11, ZF-16, ZF-17, ZF-19, ZF-20, ZF-21, AB-07, AB-09, AB-10, AB-12, SB-03, PR-04, KB-18, LG-05, LG-09, SH-G06, SH-003, SH-004, SH-007, SH-009, SH-015, SH-023, SH-025, SH-031, SH-032, SH-033, SH-036, SH-041, SH-049, SH-061, SH-063, SH-095, SH-097, SH-098, SH-099, SH-100, SH-101, SH-102, SH-103, SH-104, SH-105, SH-106, SH-107, SH-108, SH-109, SH-110, SH-111, SH-112, SH-113, SH-114, SH-115, SH-116, SH-118, SH-119, SH-120, SH-121, SH-171, SH-192, SH-213, SH-222, SH-223, SH-224, SH-225, SH-226, SH-227, SH-251, SH-252, SH-253, SH-254, SH-255, SH-256, SH-257, SH-258, SH-266, SH-267, SH-268, SH-274, SH-276, SH-E01, SH-E02, SH-E03, SH-E05, SH-E08, SH-E13, VL-22, VL-30, VL-32, VL-38, VL-54, VL-60, VL-61, VL-70, VL-71, AS-03, AS-04, AS-05, AS-11, AS-20.
+P2-Zeilen, die schon fertig sind (178): DF-04, DF-05, DF-07, DF-11, DF-12, DF-20, DF-21, EX-16, IM-05, IM-08, IM-10, PG-08, PG-09, PG-10, PG-12, PG-13, PG-14, LY-05, MS-07, SP-13, SP-15, SP-16, FM-04, FM-09, TX-07, CN-06, CN-08, CN-09, CN-10, CN-14, ST-03, ST-08, ST-09, DA-05, DA-08, DA-11, DA-13, HL-02, HL-03, HL-04, TH-05, TH-06, SS-08, SS-11, SS-21, SS-22, SS-26, SS-31, SS-33, SS-36, FX-10, FX-11, FX-12, UI-14, UI-17, UI-33, RS-17, RS-28, RW-07, RW-08, RW-09, RD-02, RD-03, RD-04, RD-05, RD-07, RD-09, RD-10, RU-01, RU-03, RU-04, RU-05, RU-06, RA-01, RA-04, RA-09, ZF-11, ZF-16, ZF-17, ZF-19, ZF-20, ZF-21, AB-07, AB-09, AB-10, AB-12, SB-03, PR-04, KB-18, LG-05, LG-09, SH-G06, SH-003, SH-004, SH-007, SH-009, SH-015, SH-023, SH-025, SH-031, SH-032, SH-033, SH-036, SH-041, SH-049, SH-061, SH-063, SH-095, SH-097, SH-098, SH-099, SH-100, SH-101, SH-102, SH-103, SH-104, SH-105, SH-106, SH-107, SH-108, SH-109, SH-110, SH-111, SH-112, SH-113, SH-114, SH-115, SH-116, SH-118, SH-119, SH-120, SH-121, SH-171, SH-192, SH-213, SH-222, SH-223, SH-224, SH-225, SH-226, SH-227, SH-251, SH-252, SH-253, SH-254, SH-255, SH-256, SH-257, SH-258, SH-266, SH-267, SH-268, SH-274, SH-276, SH-E01, SH-E02, SH-E03, SH-E05, SH-E08, SH-E13, VL-12, VL-22, VL-23, VL-30, VL-32, VL-33, VL-38, VL-40, VL-54, VL-60, VL-61, VL-70, VL-71, AS-03, AS-04, AS-05, AS-11, AS-20.
 
-P3-Zeilen, die schon fertig sind (17): SH-228, SH-229, SH-230, SH-231, SH-232, SH-233, SH-234, SH-235, SH-236, SH-237, SH-238, SH-239, SH-240, SH-261, SH-262, VL-73, VL-74.
+P3-Zeilen, die schon fertig sind (57): SH-001, SH-005, SH-010, SH-024, SH-026, SH-034, SH-035, SH-037, SH-038, SH-039, SH-040, SH-042, SH-043, SH-044, SH-057, SH-058, SH-059, SH-064, SH-065, SH-066, SH-067, SH-068, SH-070, SH-071, SH-072, SH-073, SH-074, SH-075, SH-141, SH-143, SH-148, SH-152, SH-154, SH-155, SH-157, SH-159, SH-228, SH-229, SH-230, SH-231, SH-232, SH-233, SH-234, SH-235, SH-236, SH-237, SH-238, SH-239, SH-240, SH-261, SH-262, VL-34, VL-35, VL-36, VL-37, VL-73, VL-74.
 <!-- summary:end -->
 
 ## Offene Entscheidungen des Nutzers
@@ -775,27 +776,59 @@ Enter/Umschalt+Enter-Auswahl, SS-39 UIVisibility (die SP-12-Trennlinie BeginGrou
 
 | ID | Feature | Prio | Stand | Beleg | Fehlt |
 |---|---|---|---|---|---|
+| SH-001 | 3D-Block-Shapes (`blocks_3d`, 19; Titel „3D-Blöcke“) | P3 | fertig | dit stencils/3d (oblique), templates_3d.uis; in Visio 16 geprüft (JD37-Gegenprobe) | – (Tiefe und Richtung an einem Steuerpunkt) |
 | SH-002 | Blöcke (`blocks`, 37) | P1 | fertig | dio stencils/shapes | – |
 | SH-003 | Dekorative Shapes (`decorative`, 17) | P2 | fertig | dio stencils/business | – |
 | SH-004 | Diagramm- und Mathematik-Shapes (`charting`, 10) | P2 | fertig | dio stencils/business/values, business_charts.uis | – („Mehrzeilig“ heißt „Linienzug“, Visios Name als Stichwort) |
+| SH-005 | Perspektivische Blöcke (`blocks_perspective`, 19) | P3 | fertig | dit stencils/3d (perspective), templates_3d.uis; in Visio 16 geprüft (JD37-Gegenprobe) | – (Fluchtpunkt-Shape, an das die Blöcke kleben; Tiefe in den Shape-Daten) |
 | SH-006 | Standard-Shapes (`standard`, 50) | P1 | fertig | stencils.uis, dio stencils | – (+ Pfeil, Textfeld) |
 | SH-007 | Venn-Diagramm-Shapes (`venn`, 12) | P2 | fertig | dio stencils/business/parts | – |
 | SH-009 | Abteilung (`departments`, 43) | P2 | fertig | dio stencils/process, process_templates.uis | – |
+| SH-010 | Abteilung - 3D (`departments_3d`, 43; Titel „Abteilungen 3D“) | P3 | fertig | dit stencils/3d (tones, shape-data), templates_3d.uis; in Visio 16 geprüft (JD37-Gegenprobe) | – |
 | SH-015 | BPMN-Grundelemente (`bpmn`, 16; Typwahl im Kontextmenü) | P2 | fertig | dio stencils/process/types, actions_flyout.uis, process_templates.uis | – |
 | SH-016 | Funktionsübergreifendes Flussdiagramm (`cff`, 4 + 3 verborgen) | P1 | fertig | structures_cff.uis, dio stencil_structs | – |
 | SH-019 | Pfeil-Shapes (`arrows`, 20) | P1 | fertig | dio stencils/shapes | – |
 | SH-021 | Standardflussdiagramm ISO 5807 (`flowchart`, 14) | P1 | fertig | dio stencils/shapes/flowchart, templates.uis | – |
 | SH-023 | Arbeitsfluss-Objekte (`workflow_objects`, 25) | P2 | fertig | dio stencils/process | – |
+| SH-024 | Workflowobjekte - 3D (`workflow_objects_3d`, 27; Titel „Arbeitsfluss-Objekte 3D“) | P3 | fertig | dit stencils/3d (tones, shape-data); in Visio 16 geprüft (JD37-Gegenprobe) | – |
 | SH-025 | Arbeitsfluss-Schritte (`workflow_steps`, 22) | P2 | fertig | dio stencils/process, process_templates.uis | – |
+| SH-026 | Workflowschritte - 3D (`workflow_steps_3d`, 15; Titel „Arbeitsfluss-Schritte 3D“) | P3 | fertig | dit stencils/3d (tones, shape-data); in Visio 16 geprüft (JD37-Gegenprobe) | – |
 | SH-030 | Marketingdiagramme (`marketing`, 30) | P2 | teilweise | dio stencils/business/counts, business_charts.uis | Werte als Text: Marktanteil, Marktanalyse und Unterteilter 3D-Balken zeigen ihre Shape-Daten nicht als Textfeld (Teile schreiben noch keine `{fld N}`) |
 | SH-031 | Matrixdiagramm-Shapes (`matrix`, 15) | P2 | fertig | dio stencils/business | – |
 | SH-032 | Pyramiden-Shapes (`pyramid`, 11) | P2 | fertig | dio stencils/business/counts, business_charts.uis | – |
 | SH-033 | Zyklusdiagramm-Shapes (`cycle`, 20) | P2 | fertig | dio stencils/business/counts | – |
+| SH-034 | Arbeitsflussdiagramm-Shapes (`workflow_diagram`, 42; Abteilungen als Kopien aus SH-009) | P3 | fertig | dio stencils/bp, bp_templates.uis (ITIL-Vorlage) | – |
+| SH-035 | Auditdiagramm-Shapes (`audit`, 33; ISO 5807, Prüfmarke im Kontextmenü) | P3 | fertig | dio stencils/bp, dio templates | – |
 | SH-036 | EPK-Elemente (`epc`, 14; Verknüpfung im Kontextmenü) | P2 | fertig | dio stencils/process/types, process_templates.uis | – |
+| SH-037 | Fehlerstrukturanalyse-Shapes (`fault_tree`, 14; IEC 61025, Gatter auch nach IEC 60617-12) | P3 | fertig | dio stencils/bp, dio templates | – |
+| SH-038 | ITIL-Shapes (`itil`, 11) | P3 | fertig | dio stencils/bp, dio templates, bp_templates.uis | – |
+| SH-039 | Compliance-Shapes (`compliance`, 7; Visio: „Kompatibilitäts-Shapes“) | P3 | fertig | dio stencils/bp | – |
+| SH-040 | Six Sigma-Flussdiagramm-Shapes (`six_sigma_flow`, 14 Kopien des Standardflussdiagramms) | P3 | fertig | dio stencils/bp, dio templates | – |
 | SH-041 | Ursache/Wirkung-Diagramme (`cause_effect`, 12) | P2 | fertig | dio stencils/business/fishbone, business_templates.uis | – |
+| SH-042 | House of Quality-Shapes (`house_of_quality`, 14; Zeilen und Spalten aus Shape-Daten) | P3 | fertig | dio stencils/bp, dio templates | – |
+| SH-043 | TQM-Diagramm-Shapes (`tqm`, 52; ASME-Arbeitsablaufsymbole, Raster und Kräftediagramm aus Shape-Daten) | P3 | fertig | dio stencils/bp, dio templates, bp_templates.uis | – |
+| SH-044 | Wertstrom-Shapes (`value_stream`, 29; Zahlen aus Shape-Daten als Felder) | P3 | fertig | dio stencils/bp, dio templates, bp_templates.uis | – |
 | SH-049 | Karten – Organigramm-Shapes (`orgchart`, 15) | P2 | fertig | dio stencils/orgchart, orgchart_drop.uis, orgchart_markers.uis, orgchart_templates.uis; Aussehen, Kleben, Fotos und Ablegen aller 15 in Visio 16 geprüft (Gegenproben 2026-12-02 und 2026-12-03: Kopfzeile der Mitarbeitenden, Randfarben in NetLab, Kontur, Kontrast) | – |
+| SH-057 | Analoge und digitale Logik (`elec_logic`, 20 nach IEC 60617-12/-13: Verknüpfungsglied mit Typ und 2–8 Eingängen, Kippglieder, Rechenglieder, Operationsverstärker; Visios Kurvenform-Gatter (IEEE 91) als IEC-Kasten; „Positionaler Servo“ entfällt, keine IEC-Entsprechung) | P3 | fertig | dio stencils/electrical, electrical_p3.uis | – |
+| SH-058 | Baugruppen (Elektro) (`elec_assemblies`, 9 nach IEC 60617-6/-7/-10: Verstärker mit Umgehung, Zweiwegverstärker, Gleich-, Wechsel- und Umrichter, Modulator, Phasenschieber, Heizelement, Näherungssensor; Gyrometer, Positionsanzeiger und -geber, Desynn, Feuerlöschkontakte entfallen (Nutzer 2026-12-05, keine IEC-Entsprechung), ebenso NLT-Verstärker, Gleichrichtergruppe, Netznieders…; Magnetverstärker = Transduktor in `elec_transformers`) | P3 | fertig | dio stencils/electrical, electrical_p3.uis | – |
+| SH-059 | Kennzeichen und Schaltgruppen (`elec_qualifying`, 14 nach IEC 60617-2/-6, Dreieck- und Sechsphasenformen als Varianten; „Spezieller Verbinder“ entfällt, keine IEC-Entsprechung) | P3 | fertig | dio stencils/electrical, electrical_p3.uis | – |
+| SH-060 | Beschriftungssymbole - Visio 2013 | P3 | fehlt | – | entfällt: ältere Fassung von SH-059, Doppelung (`elec_qualifying`), JD35 |
 | SH-061 | Grundlegende Elemente (Elektro) (`elec_basic`, 56 nach IEC 60617 und Leitung, Verbindungsstelle; Varianten im Kontextmenü) | P2 | fertig | dio stencils/electrical, electrical_templates.uis | – |
-| SH-063 | Halbleiter (`elec_semi`, 30 nach IEC 60617-5; Typ, Kanal, Gate und Gehäuse im Kontextmenü) | P2 | fertig | dio stencils/electrical, electrical_templates.uis | – |
+| SH-062 | Grundlegende Elemente - Visio 2013 | P3 | fehlt | – | entfällt: ältere Fassung von SH-061, Doppelung (`elec_basic`), JD35 |
+| SH-063 | Halbleiter und Röhren (`elec_semi`, 30 nach IEC 60617-5 und (JD35) 4 Röhren aus SH-064; Typ, Kanal, Gate und Gehäuse im Kontextmenü) | P2 | fertig | dio stencils/electrical, electrical_templates.uis | – |
+| SH-064 | Halbleiter und Elektronenröhren - Visio 2013 (in `elec_semi` „Halbleiter und Röhren“: die gemeinsamen Symbole von SH-063, dazu Röhrendiode, Triode, Tetrode, Pentode nach IEC 60617-5; Visios MOSFET/IGFET N/P sind die MOSFET N-/P-Kanal) | P3 | fertig | dio stencils/electrical, electrical_p3.uis, electrical_templates.uis | – |
+| SH-065 | Integrierte Schaltkreise (`elec_ic`, 15 nach IEC 60617-12: Baustein mit 2–12 Anschlüssen je Seite statt Visios Stapelteilen, Multiplexer, Decoder, Zähler/Teiler, Register, Umsetzer, Treiber, Monoflop …) | P3 | fertig | dio stencils/electrical, electrical_p3.uis | – |
+| SH-066 | Kraftwerke und Stationen (`elec_maps`, 4 nach IEC 60617-11 mit Arten: Kraftwerk 13 Energiearten, Umspannwerk, Funkstelle 12 Arten, Fernmeldestelle; „Antriebsmaschine“ entfällt, keine IEC-Entsprechung) | P3 | fertig | dio stencils/electrical, electrical_p3.uis | – |
+| SH-067 | Maschinen und mechanische Funktionen (`elec_rotating`, 16 nach IEC 60617-6/-2; „Synchro“ entfällt, IEC 60617-6 hat keinen Drehmelder) | P3 | fertig | dio stencils/electrical, electrical_p3.uis | – |
+| SH-068 | Schalter und Relais (`elec_switches`, 20 nach IEC 60617-7, Kontakte senkrecht; Betätigung, Kontaktart, Verzögerung, Stellungen im Kontextmenü; Quecksilber-, Trägheitsschalter, Kurzschließer, Freiauslösung entfallen, keine sichere IEC-Entsprechung) | P3 | fertig | dio stencils/electrical, electrical_p3.uis, electrical_templates.uis | – |
+| SH-069 | Schalter und Relais - Visio 2013 | P3 | fehlt | – | entfällt: ältere Fassung von SH-068, Doppelung (`elec_switches`), JD35 |
+| SH-070 | Stecker und Klemmen (`elec_connectors`, 12 nach IEC 60617-3/-11: Klemmleiste 2–12, mehrpolige, Klinken-, Koaxial-Steckverbindung, Steckdose statt Visios US-Steckdosen, D-Sub und Kaltgerätestecker als eigene Bildzeichen; Mittelleiterkontakt entfällt) | P3 | fertig | dio stencils/electrical, electrical_p3.uis | – |
+| SH-071 | Vermittlung und Peripherie (`elec_telecom`, 16 nach IEC 60617-9/-10) | P3 | fertig | dio stencils/electrical, electrical_p3.uis | – |
+| SH-072 | Transformatoren und Wicklungen (`elec_transformers`, 10 nach IEC 60617-6, Kreis- und Wicklungsform als Variante; koaxiale Drossel, Außenspule entfallen, Linearkoppler = Transformator ohne Kern) | P3 | fertig | dio stencils/electrical, electrical_p3.uis | – |
+| SH-073 | Hochfrequenz und Wellenleiter (`elec_rf`, 18 nach IEC 60617-10, die zehn Stoßstellen als ein Master; Amplitudenregler mit Feldpolarisation (IEEE 315) und Rubinlaser entfallen) | P3 | fertig | dio stencils/electrical, electrical_p3.uis | – |
+| SH-074 | Wartungssymbole (`elec_maintenance`, 7: die IEC-60617-Entsprechungen der IEEE-315-Formen, waagrecht in Signalrichtung: Signalgenerator, Relaiskontakt, Relaisspule, Schalter, Verbundschalter, Verstärker, Wirkrichtungspfeil; Lineares Element, Signalcode, Referenzsignal, Relaiserregung, Geberimpuls, Testsignal, Rückkopplung entfallen, Nutzer 2026-12-05) | P3 | fertig | dio stencils/electrical, electrical_p3.uis | – |
+| SH-075 | Leitungen und Übertragungswege (`elec_paths`, 10 gerade Leitungen nach IEC 60617-3/-11, kein Visio-Material: Leitergruppe, geschirmt, verdrillt, Kabel, koaxial, flexibel, Sammelschiene, Leiterkennzeichnung, Phasenvertauschung) | P3 | fertig | dio stencils/electrical, electrical_p3.uis | – |
+| SH-076 | Übertragungspfade - Visio 2013 | P3 | fehlt | – | entfällt: ältere Fassung von SH-075, Doppelung (`elec_paths`), JD35 |
 | SH-095 | AWS Allgemein (`aws_general`, 49: allgemeine Ressourcen, AWS Marketplace, Kategoriesymbol Multi-Cloud) | P2 | fertig | dio stencils/aws, aws.uis | – |
 | SH-096 | AWS AR VR | P2 | fehlt | – | entfällt: das offizielle AWS-Paket (2026-07-31) hat keine Kategorie AR/VR mehr (Amazon Sumerian eingestellt), JD32 |
 | SH-097 | AWS Compute (`aws_compute`, 39; die Container-Dienste in `aws_containers`, 19) | P2 | fertig | dio stencils/aws, aws.uis | – |
@@ -824,14 +857,22 @@ Enter/Umschalt+Enter-Auswahl, SS-39 UIVisibility (die SP-12-Trennlinie BeginGrou
 | SH-120 | AWS-Spieltechnologie (`aws_games`, 4) | P2 | fertig | dio stencils/aws, aws.uis | – |
 | SH-121 | AWS-Unternehmensanwendungen (`aws_business`, 18) | P2 | fertig | dio stencils/aws, aws.uis | – |
 | SH-140 | Computer und Monitore (`net_computers`, 11) | P1 | fertig | dio stencils/network | – |
+| SH-141 | Computer und Monitore - 3D (`net_computers_3d`, 10) | P3 | fertig | dit stencils/3d (tones, shape-data); in Visio 16 geprüft (JD37-Gegenprobe) | – (zwei eigene All-in-One-PCs statt Visios iMac-Formen) |
 | SH-142 | Detailliertes Netzwerkdiagramm (`net_detailed`, 15) | P1 | fertig | dio stencils/network | – |
+| SH-143 | Detailliertes Netzwerkdiagramm - 3D (`net_detailed_3d`, 16) | P3 | fertig | dit stencils/3d (tones, shape-data); in Visio 16 geprüft (JD37-Gegenprobe) | – |
 | SH-145 | Freistehende Gestelle (`rack_freestanding`, 9; Titel „Freistehende Geräte“) | P1 | fertig | dio stencils/network | – |
 | SH-146 | Gestellmontierte Geräte (`rack_equipment`, 19) | P1 | fertig | network_rack.uis, network_rack_dimension.uis; dit stencils/network (rack, rack_equipment/*/dimension); Bemaßung in Visio 16 geprüft (JD31-Gegenprobe, Rack 1:20) | – |
 | SH-147 | Gestellmontierte Server (`rack_servers`, 17) | P1 | fertig | dio stencils/network | – |
+| SH-148 | Gestellmontierte Server - 3D (`rack_servers_3d`, 17) | P3 | fertig | dit stencils/3d (tones, shape-data); in Visio 16 geprüft (JD37-Gegenprobe) | – (3D-Bilder liegender Einschübe mit den Shape-Daten der Server; Rack-Einrasten haben nur die 2D-Einschübe) |
 | SH-151 | Netzwerk und Peripheriegeräte (`net_peripherals`, 31) | P1 | fertig | network_devices.uis, dio stencils/network | – |
+| SH-152 | Netzwerk und Peripheriegeräte - 3D (`net_peripherals_3d`, 31; nicht im Material: als 3D-Fassung von SH-151 gebaut) | P3 | fertig | dit stencils/3d (tones, shape-data), network_3d.uis; in Visio 16 geprüft (JD37-Gegenprobe) | – (Ethernet, Ringnetz, Wählverbindung als Kopien der 2D-Master; die Legende aus SH-151 zählt die 3D-Geräte mit) |
 | SH-153 | Netzwerkadressen (`net_locations`, 8; Titel „Netzwerkstandorte“) | P1 | fertig | dio stencils/network | – |
+| SH-154 | Netzwerkadressen - 3D (`net_locations_3d`, 8; Titel „Netzwerkstandorte 3D“) | P3 | fertig | dit stencils/3d (tones, shape-data); in Visio 16 geprüft (JD37-Gegenprobe) | – |
+| SH-155 | Netzwerkraumelemente (`net_room`, 4) | P3 | fertig | dit stencils/3d, network_3d.uis; in Visio 16 geprüft (JD37-Gegenprobe) | – („Tabelle“ heißt Tisch, Visios Name als Stichwort) |
 | SH-156 | Netzwerksymbole (`net_symbols`, 24) | P1 | fertig | dio stencils/network | – |
+| SH-157 | Netzwerksymbole - 3D (`net_symbols_3d`, 24) | P3 | fertig | dit stencils/3d (tones, shape-data); in Visio 16 geprüft (JD37-Gegenprobe) | – |
 | SH-158 | Server (`net_servers`, 17) | P1 | fertig | dio stencils/network | – |
+| SH-159 | Server - 3D (`net_servers_3d`, 17) | P3 | fertig | dit stencils/3d (tones, shape-data), network_3d.uis; in Visio 16 geprüft (JD37-Gegenprobe) | – |
 | SH-171 | Büromöbel (`office_furniture`, 29) | P2 | fertig | dio stencils/plans (drop auf 1:50); in Visio 16 geprüft (JD31-Gegenprobe) | – (eigene Zeichnung; Stuhlzahl der Konferenztische in Prop.Chairs, Modultische in Prop.Tables) |
 | SH-192 | Möbel (`furniture`, 34) | P2 | fertig | dio stencils/plans (drop auf 1:50); in Visio 16 geprüft (JD31-Gegenprobe) | – (eigene Zeichnung; „Wohnzimmerschrank/Sessel“ als zwei Master) |
 | SH-213 | Wände, Türen und Fenster (`walls`, 15) | P2 | fertig | dio stencils/plans/dock, dio stencils/plans/join, plans_walls.uis; in Visio 16 geprüft (JD31-Gegenprobe) | – |
@@ -900,18 +941,22 @@ Enter/Umschalt+Enter-Auswahl, SS-39 UIVisibility (die SP-12-Trennlinie BeginGrou
 |---|---|---|---|---|---|
 | VL-10 | Leere Zeichnung | P1 | fertig | templates.uis | – |
 | VL-11 | Standarddiagramm | P1 | fertig | templates.uis, dio templates | – |
-| VL-12 | Blockdiagramm, Blockdiagramm mit Perspektive, 3D-Blockdiagramm | P2 | teilweise | business_templates.uis, dio templates/starter/glue | mit Perspektive und 3D brauchen Perspektivische Blöcke (SH-005) und 3D-Block-Shapes (SH-001), beide P3 |
+| VL-12 | Blockdiagramm, Blockdiagramm mit Perspektive, 3D-Blockdiagramm | P2 | fertig | business_templates.uis, templates_3d.uis, dio templates/starter/glue, dit stencils/3d; in Visio 16 geprüft (JD37-Gegenprobe) | – (mit Perspektive: die Blöcke kleben im Startdiagramm am Fluchtpunkt) |
 | VL-20 | Standardflussdiagramm | P1 | fertig | templates.uis, dio templates | – |
 | VL-21 | Funktionsübergreifendes Flussdiagramm | P1 | fertig | templates.uis, structures_cff.uis | – |
 | VL-22 | BPMN-Diagramm | P2 | fertig | process_templates.uis, dio templates (Regelsatz BPMN, Startdiagramm mit Actions) | – |
-| VL-23 | Arbeitsflussdiagramm (2D/3D) | P2 | teilweise | process_templates.uis, dio templates | die 3D-Fassung braucht die 3D-Schablonen SH-010, SH-024, SH-026 (P3) |
+| VL-23 | Arbeitsflussdiagramm (2D/3D) | P2 | fertig | process_templates.uis, templates_3d.uis, dio templates; in Visio 16 geprüft (JD37-Gegenprobe) | – (3D als eigene Vorlage „Arbeitsflussdiagramm 3D“) |
 | VL-30 | Organigramm, Organigramm-Assistent | P2 | fertig | orgchart_templates.uis, dio stencils/orgchart/template, dio templates | – |
 | VL-32 | Ursache-Wirkung-Diagramm (Ishikawa) | P2 | fertig | business_templates.uis, dio templates/starter/glue | – |
-| VL-33 | Auditdiagramm, EPK-Diagramm | P2 | teilweise | process_templates.uis, dio templates (Regelsatz EPK) | das Auditdiagramm braucht die Auditdiagramm-Shapes SH-035 (P3) |
+| VL-33 | Auditdiagramm, EPK-Diagramm | P2 | fertig | process_templates.uis, bp_templates.uis, dio templates (Regelsatz EPK; Auditdiagramm mit dem Regelsatz Flussdiagramm, JD36) | – |
+| VL-34 | Fehlerstrukturanalyse | P3 | fertig | dio templates (Startdiagramm, Verbinder als Baum), bp_templates.uis | – |
+| VL-35 | ITIL-Diagramm | P3 | fertig | dio templates, bp_templates.uis | – |
+| VL-36 | Six Sigma, House of Quality, TQM | P3 | fertig | dio templates (Six Sigma mit House of Quality und DMAIC, TQM-Diagramm), bp_templates.uis | – |
+| VL-37 | Wertstromdiagramm | P3 | fertig | dio templates (A3), bp_templates.uis | – |
 | VL-38 | Diagramme und Grafiken, Marketingdiagramme | P2 | fertig | business_charts.uis, dio templates | – |
-| VL-40 | Grundlagen Elektrotechnik, Schaltkreise und Logik, Industriesteuerungen, Elektrische Systeme | P2 | teilweise | electrical_templates.uis, dio templates | Schaltkreise und Logik, Industriesteuerungen, Elektrische Systeme (brauchen die übrigen Elektro-Schablonen, P3) |
+| VL-40 | Grundlagen Elektrotechnik, Schaltkreise und Logik, Industriesteuerungen, Elektrische Systeme (`electrical`, (JD35) `electrical_circuits`, `electrical_control`, `electrical_systems`, je mit Startschaltplan) | P2 | fertig | electrical_templates.uis, electrical_p3.uis, dio templates, dio stencils/electrical | – |
 | VL-50 | Standardnetzwerk (2D/3D) | P1 | fertig | network_templates.uis, network_devices.uis, dio templates | – (3D-Form braucht P3-Schablonen) |
-| VL-51 | Detailliertes Netzwerk (2D/3D) | P1 | teilweise | network_templates.uis, dio templates, reports.uis (Netzwerkgeräte, Netzwerkausstattung mitgeliefert) | Raumelemente (SH-155) und 3D sind P3 |
+| VL-51 | Detailliertes Netzwerk (2D/3D) | P1 | fertig | network_templates.uis, network_3d.uis, dio templates, reports.uis (Netzwerkgeräte, Netzwerkausstattung mitgeliefert); in Visio 16 geprüft (JD37-Gegenprobe) | – (3D als eigene Vorlage „Detailliertes Netzwerk 3D“; die Raumelemente in beiden) |
 | VL-52 | Rack-Diagramm | P1 | fertig | network_templates.uis, network_rack.uis | – (Startdiagramm nur mit leerem Gestell) |
 | VL-54 | AWS-Architektur (Startdiagramm „Beispiel: Webanwendung“) | P2 | fertig | aws.uis, dio templates | – |
 | VL-60 | Grundriss, Hausplan, Büroplan (`floor_plan`, `home_plan`, `office_plan`) | P2 | fertig | dio templates; in Visio 16 geprüft (JD31-Gegenprobe) | – (Bad/Küche SH-165 ist P3) |

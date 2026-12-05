@@ -1,0 +1,67 @@
+# Erzeugt von stencils/make_fault_tree.py (JD36) -- nicht von Hand ändern.
+# Verbindung (SH-037): ein dynamischer Verbinder ohne Spitzen; die Vorlage verlegt ihn als Baum von oben nach unten.
+master: Fault tree link
+name.de: Verbindung
+name.en: Link
+name.es: Enlace
+name.it: Collegamento
+name.fr: Liaison
+prompt.de: Verbindet ein Gatter mit seinen Eingangsereignissen; die Enden kleben an den Verbindungspunkten.
+prompt.en: Joins a gate to its input events; the ends glue to the connection points.
+prompt.es: Une una puerta con sus eventos de entrada; los extremos se pegan a los puntos de conexión.
+prompt.it: Collega una porta ai suoi eventi di ingresso; le estremità si incollano ai punti di connessione.
+prompt.fr: Relie une porte à ses événements d'entrée ; les extrémités se collent aux points de connexion.
+keywords.de: Verbindung, Linie, Verbinder, Fehlerbaum
+keywords.en: link, line, connector, fault tree
+keywords.es: enlace, línea, conector
+keywords.it: collegamento, linea, connettore
+keywords.fr: liaison, ligne, connecteur
+style: Connector
+
+[Shape]
+BeginX = 0 mm
+BeginX.us = 0 in
+BeginY = 20 mm
+BeginY.us = 0.75 in
+EndX = 20 mm
+EndX.us = 0.75 in
+EndY = 0 mm
+EndY.us = 0 in
+Width = GUARD(EndX-BeginX)
+Height = GUARD(EndY-BeginY)
+Angle = GUARD(0DA)
+ObjType = 2
+GlueType = 2
+ShapeRouteStyle = 0
+ConLineRouteExt = 0
+ConFixedCode = 0
+NoAlignBox = TRUE
+DynFeedback = 2
+QuickStyleType = 3
+BeginArrow = 0
+EndArrow = 0
+TxtWidth = 30 mm
+TxtWidth.us = 1.25 in
+TxtHeight = 8 mm
+TxtHeight.us = 0.3 in
+TxtPinX = Controls.TextPosition
+TxtPinY = Controls.TextPosition.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+
+[Geometry]
+NoFill = TRUE
+RelMoveTo  X = 0; Y = 0
+RelLineTo  X = 0; Y = 0.5
+RelLineTo  X = 1; Y = 0.5
+RelLineTo  X = 1; Y = 1
+
+[Controls]
+TextPosition: X = Width*0.5; Y = Height*0.5
+              XDyn = Controls.TextPosition; YDyn = Controls.TextPosition.Y
+              XCon = IF(OR(STRSAME(SHAPETEXT(TheText),""),HideText),5,0); YCon = 0; CanGlue = FALSE
+              Tip.de = "Text verschieben"
+              Tip.en = "Move the text"
+              Tip.es = "Mover el texto"
+              Tip.it = "Sposta il testo"
+              Tip.fr = "Déplacer le texte"

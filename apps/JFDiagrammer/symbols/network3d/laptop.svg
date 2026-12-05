@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 48" width="256" height="192"
+     fill="none" stroke="#2E343B" stroke-width="1" stroke-linejoin="round" stroke-linecap="round">
+  <title>Laptop, 3-D: the open lid with its screen behind the keyboard</title>
+  <polygon class="top" points="8,34 46,34 58,22 20,22" fill="#D8E1EA"/>
+  <polygon class="front" points="8,34 46,34 46,38 8,38" fill="#ACBFD3"/>
+  <polygon class="side" points="46,34 58,22 58,26 46,38" fill="#6C8EB1"/>
+  <polygon class="deep" points="15,32 41,32 49,24 23,24" fill="#415D7A" stroke="none"/>
+  <polygon class="side" points="23.5,33.3 34.5,33.3 35.5,32.3 24.5,32.3" fill="#6C8EB1" stroke="none"/>
+  <polygon class="top" points="20,4 58,4 60,2 22,2" fill="#D8E1EA"/>
+  <polygon class="side" points="58,4 60,2 60,20 58,22" fill="#6C8EB1"/>
+  <rect class="front" x="20" y="4" width="38" height="18" fill="#ACBFD3"/>
+  <rect class="screen" x="22.5" y="6.5" width="33" height="13" fill="#ECF0F5"/>
+</svg>

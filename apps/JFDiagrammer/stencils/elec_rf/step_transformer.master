@@ -1,0 +1,142 @@
+# Erzeugt von stencils/make_electrical.py (JD30) -- nicht von Hand ändern.
+# Stufentransformator, Übergang im Wellenleiter: waagrecht 20 x 10 mm, zwischen den Anschlüssen ein Körper, der
+# von 3 mm links in drei Stufen auf 7 mm rechts wächst, oder stetig als Trapez (Taper, Kontextmenü).
+# Visios „Stufentransf.“.  Unsicher: die Form (eigene Annahme).
+master: Step transformer
+name.de: Stufentransformator
+name.en: Step transformer
+name.es: Transformador escalonado
+name.it: Trasformatore a gradini
+name.fr: Transformateur à gradins
+prompt.de: Impedanztransformator in einem Wellenleiter: der Querschnitt wächst in Stufen oder stetig (Taper) von einem Tor zum anderen. Varianten im Kontextmenü.
+prompt.en: Impedance transformer in a waveguide: the cross-section grows in steps or continuously (taper) from one port to the other. Variants in the context menu.
+prompt.es: Transformador de impedancia en una guía de onda: la sección crece por escalones o de forma continua (taper) de un puerto al otro. Variantes en el menú contextual.
+prompt.it: Trasformatore di impedenza in una guida d'onda: la sezione cresce a gradini o con continuità (taper) da una porta all'altra. Varianti nel menu contestuale.
+prompt.fr: Transformateur d'impédance dans un guide d'ondes : la section croît par gradins ou de façon continue (taper) d'un accès à l'autre. Variantes dans le menu contextuel.
+keywords.de: Stufentransformator, Impedanztransformator, Übergang, Taper, Anpassung, Wellenleiter, Hochfrequenz
+keywords.en: step transformer, impedance transformer, transition, taper, matching, waveguide, microwave
+keywords.es: transformador escalonado, transformador de impedancia, transición, taper, adaptación, guía de onda
+keywords.it: trasformatore a gradini, trasformatore di impedenza, transizione, taper, adattamento, guida d'onda
+keywords.fr: transformateur à gradins, transformateur d'impédance, transition, taper, adaptation, guide d'ondes
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 20 mm
+Width.us = 0.8 in
+Height = 10 mm
+Height.us = 0.4 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# die Beschriftung neben dem Symbol, aufrecht wie bei Visios Elektro-Shapes; die Breite mit
+# Spielraum für die fette Schrift mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Electrical;RF"
+Form:  Value = MAX(0,LOOKUP(Prop.Form,Prop.Form.Format))
+
+[Property]
+Form:  Type = 1
+        Label.de = "Form"
+        Label.en = "Form"
+        Label.es = "Forma"
+        Label.it = "Forma"
+        Label.fr = "Forme"
+        Prompt.de = "Querschnitt in Stufen oder stetig (Taper)"
+        Prompt.en = "Cross-section in steps or continuous (taper)"
+        Prompt.es = "Sección por escalones o continua (taper)"
+        Prompt.it = "Sezione a gradini o continua (taper)"
+        Prompt.fr = "Section par gradins ou continue (taper)"
+        Format.de = "Gestuft;Stetig (Taper)"
+        Format.en = "Stepped;Tapered"
+        Format.es = "Escalonado;Continuo (taper)"
+        Format.it = "A gradini;Continuo (taper)"
+        Format.fr = "À gradins;Progressif (taper)"
+        Value = INDEX(0,Prop.Form.Format)
+
+[Actions]
+Form:  Action = 0
+        Menu.de = "Form"
+        Menu.en = "Form"
+        Menu.es = "Forma"
+        Menu.it = "Forma"
+        Menu.fr = "Forme"
+Form0:  Action = SETF(GETREF(Prop.Form),"INDEX(0,Prop.Form.Format)")
+        Checked = User.Form=0; FlyoutChild = TRUE
+        Menu.de = "Gestuft"
+        Menu.en = "Stepped"
+        Menu.es = "Escalonado"
+        Menu.it = "A gradini"
+        Menu.fr = "À gradins"
+Form1:  Action = SETF(GETREF(Prop.Form),"INDEX(1,Prop.Form.Format)")
+        Checked = User.Form=1; FlyoutChild = TRUE
+        Menu.de = "Stetig (Taper)"
+        Menu.en = "Tapered"
+        Menu.es = "Continuo (taper)"
+        Menu.it = "Continuo (taper)"
+        Menu.fr = "Progressif (taper)"
+
+[Controls]
+Row_1:  X = Width*0.5; Y = Height+1 mm+0.5*(ABS(SIN(Angle))*TxtWidth+ABS(COS(Angle))*TxtHeight)
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+
+[Geometry]
+NoShow = NOT(User.Form=0)
+MoveTo  X = Width*0.2; Y = Height*0.35
+LineTo  X = Width*0.4; Y = Height*0.35
+LineTo  X = Width*0.4; Y = Height*0.25
+LineTo  X = Width*0.6; Y = Height*0.25
+LineTo  X = Width*0.6; Y = Height*0.15
+LineTo  X = Width*0.8; Y = Height*0.15
+LineTo  X = Width*0.8; Y = Height*0.85
+LineTo  X = Width*0.6; Y = Height*0.85
+LineTo  X = Width*0.6; Y = Height*0.75
+LineTo  X = Width*0.4; Y = Height*0.75
+LineTo  X = Width*0.4; Y = Height*0.65
+LineTo  X = Width*0.2; Y = Height*0.65
+LineTo  X = Width*0.2; Y = Height*0.35
+
+[Geometry]
+NoShow = NOT(User.Form=1)
+MoveTo  X = Width*0.2; Y = Height*0.35
+LineTo  X = Width*0.8; Y = Height*0.15
+LineTo  X = Width*0.8; Y = Height*0.85
+LineTo  X = Width*0.2; Y = Height*0.65
+LineTo  X = Width*0.2; Y = Height*0.35
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*0.5
+LineTo  X = Width*0.2; Y = Height*0.5
+MoveTo  X = Width*0.8; Y = Height*0.5
+LineTo  X = Width; Y = Height*0.5

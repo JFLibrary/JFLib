@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 48" width="256" height="192"
+     fill="none" stroke="#2E343B" stroke-width="1" stroke-linejoin="round" stroke-linecap="round">
+  <title>Presentation, 3-D: a person beside a board with a line chart</title>
+  <polygon class="deep" points="19.5,32 22,32 22,44 19.5,44" fill="#415D7A"/>
+  <polygon class="top" points="3,6 39,6 42,3 6,3" fill="#D8E1EA"/>
+  <polygon class="side" points="39,6 42,3 42,29 39,32" fill="#6C8EB1"/>
+  <rect class="front" x="3" y="6" width="36" height="26" fill="#ACBFD3"/>
+  <rect class="screen" x="5.5" y="8.5" width="31" height="21" fill="#ECF0F5"/>
+  <polyline class="ink" points="8.5,11 8.5,27 34,27" stroke-width="0.75"/>
+  <polyline class="deep" points="10.5,24.5 16.5,19 22,22 30.5,12.5" stroke="#415D7A" stroke-width="1.6"/>
+  <polygon class="side" points="11,32 14.5,32 9.5,46 6,46" fill="#6C8EB1"/>
+  <polygon class="side" points="28,32 31.5,32 36.5,46 33,46" fill="#6C8EB1"/>
+  <polyline class="ink" points="41,30 32.5,17" stroke-width="1.2"/>
+  <path class="front" d="M39.92 46V38.8A10.08 7.2 0 0 1 60.08 38.8V46Z" fill="#ACBFD3"/>
+  <path class="side" d="M54.32 32.29A10.08 7.2 0 0 1 60.08 38.8V46H54.32Z" fill="#6C8EB1" stroke="none"/>
+  <path class="ink" d="M39.92 46V38.8A10.08 7.2 0 0 1 60.08 38.8V46Z"/>
+  <circle class="front" cx="50" cy="24.4" r="6.48" fill="#ACBFD3"/>
+  <path class="side" d="M51.8 18.18A6.48 6.48 0 0 1 51.8 30.62A8.64 8.64 0 0 0 51.8 18.18Z" fill="#6C8EB1" stroke="none"/>
+  <circle class="ink" cx="50" cy="24.4" r="6.48" fill="none"/>
+</svg>

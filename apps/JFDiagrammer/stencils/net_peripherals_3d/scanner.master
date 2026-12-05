@@ -1,0 +1,38 @@
+# Erzeugt von stencils/make_3d.py (JD37) -- nicht von Hand ändern.
+# Scanner 3D (SH-152, JD37): Daten und Texte wie net_peripherals/scanner, Grafik ../../symbols/network3d/scanner.svg
+master: Scanner 3-D
+name.de: Scanner
+name.en: Scanner
+name.es: Escáner
+name.it: Scanner
+name.fr: Scanner
+prompt.de: Scanner: Flachbettscanner.
+prompt.en: Scanner: flatbed scanner.
+prompt.es: Escáner: escáner plano.
+prompt.it: Scanner: scanner piano.
+prompt.fr: Scanner : scanner à plat.
+keywords.de: Scanner, Peripherie, Büro
+keywords.en: Scanner, peripheral, office
+keywords.es: Escáner, periférico, oficina
+keywords.it: Scanner, periferica, ufficio
+keywords.fr: Scanner, périphérique, bureau
+line_style: Connector
+svg: ../../symbols/network3d/scanner.svg
+include: ../net_common/symbol.inc, ../net_common/asset.inc, ../net_common/network.inc, ../icon3d_common/tones.inc
+
+[Shape]
+QuickStyleFillColor = 106
+
+[Property]
+ShapeType: Type = 0; Invisible = TRUE; Label = "ShapeType"
+    Value.de = Peripherie
+    Value.en = Peripheral
+    Value.es = Periférico
+    Value.it = Periferica
+    Value.fr = Périphérique
+SubShapeType: Type = 0; Invisible = TRUE; Label = "SubShapeType"
+    Value.de = Scanner
+    Value.en = Scanner
+    Value.es = Escáner
+    Value.it = Scanner
+    Value.fr = Scanner

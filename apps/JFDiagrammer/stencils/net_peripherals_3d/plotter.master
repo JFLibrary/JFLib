@@ -1,0 +1,38 @@
+# Erzeugt von stencils/make_3d.py (JD37) -- nicht von Hand ändern.
+# Plotter 3D (SH-152, JD37): Daten und Texte wie net_peripherals/plotter, Grafik ../../symbols/network3d/plotter.svg
+master: Plotter 3-D
+name.de: Plotter
+name.en: Plotter
+name.es: Trazador
+name.it: Plotter
+name.fr: Traceur
+prompt.de: Plotter: Großformatdrucker.
+prompt.en: Plotter: wide-format printer.
+prompt.es: Trazador: impresora de gran formato.
+prompt.it: Plotter: stampante di grande formato.
+prompt.fr: Traceur : imprimante grand format.
+keywords.de: Plotter, Peripherie, Büro
+keywords.en: Plotter, peripheral, office
+keywords.es: Trazador, periférico, oficina
+keywords.it: Plotter, periferica, ufficio
+keywords.fr: Traceur, périphérique, bureau
+line_style: Connector
+svg: ../../symbols/network3d/plotter.svg
+include: ../net_common/symbol.inc, ../net_common/asset.inc, ../net_common/network.inc, ../icon3d_common/tones.inc
+
+[Shape]
+QuickStyleFillColor = 106
+
+[Property]
+ShapeType: Type = 0; Invisible = TRUE; Label = "ShapeType"
+    Value.de = Peripherie
+    Value.en = Peripheral
+    Value.es = Periférico
+    Value.it = Periferica
+    Value.fr = Périphérique
+SubShapeType: Type = 0; Invisible = TRUE; Label = "SubShapeType"
+    Value.de = Plotter
+    Value.en = Plotter
+    Value.es = Trazador
+    Value.it = Plotter
+    Value.fr = Traceur

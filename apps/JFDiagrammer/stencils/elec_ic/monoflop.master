@@ -1,0 +1,148 @@
+# Erzeugt von stencils/make_electrical.py (JD30) -- nicht von Hand ändern.
+# Monostabiles Kippglied (IEC 60617-12): Rechteck 20 x 15 mm mit dem Kennzeichen Impuls, nicht
+# nachtriggerbar mit 1 davor; Eingänge links: Trigger (flankengesteuert, Dreieck) bei 15, R bei 5 mm;
+# Ausgänge rechts bei 15 und 5 mm (unten negiert).  Nachtriggerbar im Kontextmenü.  Visios „Monoflop“.
+master: Monostable
+name.de: Monoflop
+name.en: Monostable
+name.es: Monoestable
+name.it: Monostabile
+name.fr: Monostable
+prompt.de: Monostabiles Kippglied nach IEC 60617-12: ein Kasten mit dem Impuls, nicht nachtriggerbar mit 1 davor; Trigger, R, Q und Q negiert. Varianten im Kontextmenü.
+prompt.en: Monostable element to IEC 60617-12: a box with the pulse, non-retriggerable with a 1 before it; trigger, R, Q and Q negated. Variants in the context menu.
+prompt.es: Elemento monoestable según IEC 60617-12: un rectángulo con el impulso, no redisparable con un 1 delante; disparo, R, Q y Q negada. Variantes en el menú contextual.
+prompt.it: Elemento monostabile secondo IEC 60617-12: un rettangolo con l'impulso, non riattivabile con un 1 davanti; trigger, R, Q e Q negata. Varianti nel menu contestuale.
+prompt.fr: Élément monostable selon la CEI 60617-12 : un rectangle avec l'impulsion, non redéclenchable avec un 1 devant ; déclenchement, R, Q et Q inversée. Variantes dans le menu contextuel.
+keywords.de: Monoflop, monostabil, Kippglied, Univibrator, Zeitglied, Impuls, IEC 60617-12
+keywords.en: monostable, monoflop, one-shot, multivibrator, timer, pulse, IEC 60617-12
+keywords.es: monoestable, multivibrador, temporizador, impulso, IEC 60617-12
+keywords.it: monostabile, multivibratore, temporizzatore, impulso, IEC 60617-12
+keywords.fr: monostable, multivibrateur, temporisateur, impulsion, CEI 60617-12
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 30 mm
+Width.us = 1.2 in
+Height = 20 mm
+Height.us = 0.8 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# die Beschriftung neben dem Symbol, aufrecht wie bei Visios Elektro-Shapes; die Breite mit
+# Spielraum für die fette Schrift mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Electrical;Logic;IC"
+Retriggerable:  Value = IF(Prop.Retriggerable,1,0)
+
+[Property]
+Retriggerable:  Type = 3
+        Label.de = "Nachtriggerbar"
+        Label.en = "Retriggerable"
+        Label.es = "Redisparable"
+        Label.it = "Riattivabile"
+        Label.fr = "Redéclenchable"
+        Prompt.de = "Nachtriggerbar (ohne die 1 im Kennzeichen)"
+        Prompt.en = "Retriggerable (without the 1 in the qualifier)"
+        Prompt.es = "Redisparable (sin el 1 en el símbolo)"
+        Prompt.it = "Riattivabile (senza l'1 nel simbolo)"
+        Prompt.fr = "Redéclenchable (sans le 1 dans le symbole)"
+        Value = FALSE
+
+[Actions]
+Retriggerable:  Action = SETF(GETREF(Prop.Retriggerable),NOT(Prop.Retriggerable))
+        Checked = User.Retriggerable=1
+        Menu.de = "Nachtriggerbar"
+        Menu.en = "Retriggerable"
+        Menu.es = "Redisparable"
+        Menu.it = "Riattivabile"
+        Menu.fr = "Redéclenchable"
+
+[Controls]
+Row_1:  X = Width*0.5; Y = Height+1 mm+0.5*(ABS(SIN(Angle))*TxtWidth+ABS(COS(Angle))*TxtHeight)
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = 0; Y = Height*0.75; DirX = 1; DirY = 0
+Row  X = 0; Y = Height*0.25; DirX = 1; DirY = 0
+Row  X = Width; Y = Height*0.75; DirX = -1; DirY = 0
+Row  X = Width; Y = Height*0.25; DirX = -1; DirY = 0
+
+[Geometry]
+MoveTo  X = Width*(5/30); Y = Height*0.125
+LineTo  X = Width*(25/30); Y = Height*0.125
+LineTo  X = Width*(25/30); Y = Height*0.875
+LineTo  X = Width*(5/30); Y = Height*0.875
+LineTo  X = Width*(5/30); Y = Height*0.125
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*0.75
+LineTo  X = Width*(5/30); Y = Height*0.75
+MoveTo  X = 0; Y = Height*0.25
+LineTo  X = Width*(5/30); Y = Height*0.25
+MoveTo  X = Width*(5/30); Y = Height*0.81
+LineTo  X = Width*(6.56/30); Y = Height*0.75
+LineTo  X = Width*(5/30); Y = Height*0.69
+MoveTo  X = Width*(25/30); Y = Height*0.75
+LineTo  X = Width; Y = Height*0.75
+Ellipse  X = Width*0.86; Y = Height*0.25; A = Width*(26.6/30); B = Height*0.25; C = Width*0.86; D = Height*0.29
+MoveTo  X = Width*(26.6/30); Y = Height*0.25
+LineTo  X = Width; Y = Height*0.25
+MoveTo  X = Width*(6.4/30); Y = Height*0.195
+LineTo  X = Width*(6.4/30); Y = Height*0.305
+LineTo  X = Width*0.2368; Y = Height*0.305
+EllipticalArcTo  X = Width*(7.676/30); Y = Height*0.2764; A = Width*(7.508/30); B = Height*0.2966; C = 0 deg; D = Width/Height*0.6667
+EllipticalArcTo  X = Width*0.2368; Y = Height*0.2478; A = Width*(7.508/30); B = Height*0.2562; C = 0 deg; D = Width/Height*0.6667
+LineTo  X = Width*(6.4/30); Y = Height*0.2478
+MoveTo  X = Width*(7.06/30); Y = Height*0.2478
+LineTo  X = Width*(7.676/30); Y = Height*0.195
+
+[Geometry]
+NoShow = NOT(NOT(User.Retriggerable=1))
+NoFill = TRUE
+MoveTo  X = Width*(11.75/30); Y = Height*0.539
+LineTo  X = Width*(12.47/30); Y = Height*0.575
+LineTo  X = Width*(12.47/30); Y = Height*0.425
+MoveTo  X = Width*0.46; Y = Height*0.43
+LineTo  X = Width*(14.8/30); Y = Height*0.43
+LineTo  X = Width*(14.8/30); Y = Height*0.57
+LineTo  X = Width*(17.6/30); Y = Height*0.57
+LineTo  X = Width*(17.6/30); Y = Height*0.43
+LineTo  X = Width*0.62; Y = Height*0.43
+
+[Geometry]
+NoShow = NOT(User.Retriggerable=1)
+NoFill = TRUE
+MoveTo  X = Width*0.42; Y = Height*0.43
+LineTo  X = Width*(13.6/30); Y = Height*0.43
+LineTo  X = Width*(13.6/30); Y = Height*0.57
+LineTo  X = Width*(16.4/30); Y = Height*0.57
+LineTo  X = Width*(16.4/30); Y = Height*0.43
+LineTo  X = Width*0.58; Y = Height*0.43

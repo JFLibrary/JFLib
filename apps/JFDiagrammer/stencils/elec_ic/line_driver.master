@@ -1,0 +1,227 @@
+# Erzeugt von stencils/make_electrical.py (JD30) -- nicht von Hand ändern.
+# Leitungstreiber (IEC 60617-12): Rechteck 20 x 15 mm mit 1 und dem Kennzeichen verstärkter Ausgang (Dreieck)
+# am Ausgang; Eingang links in der Mitte.  Im Kontextmenü: Gegentaktausgänge (bei 15 und 5 mm, der untere
+# negiert) und Tri-State (Dreieck nach unten am Ausgang, Eingang EN bei 15 mm); Punkte nicht gezeigter
+# Anschlüsse liegen in der Mitte.  Visios „Treiber“.
+master: Line driver
+name.de: Leitungstreiber
+name.en: Line driver
+name.es: Excitador de línea
+name.it: Driver di linea
+name.fr: Amplificateur de ligne
+prompt.de: Leitungstreiber nach IEC 60617-12: Puffer mit verstärktem Ausgang (Dreieck), wahlweise mit Gegentaktausgängen und Tri-State-Ausgang mit EN. Varianten im Kontextmenü.
+prompt.en: Line driver to IEC 60617-12: buffer with an amplified output (triangle), optionally with complementary outputs and a 3-state output with EN. Variants in the context menu.
+prompt.es: Excitador de línea según IEC 60617-12: búfer con salida amplificada (triángulo), opcionalmente con salidas complementarias y salida triestado con EN. Variantes en el menú contextual.
+prompt.it: Driver di linea secondo IEC 60617-12: buffer con uscita amplificata (triangolo), a scelta con uscite complementari e uscita tri-state con EN. Varianti nel menu contestuale.
+prompt.fr: Amplificateur de ligne selon la CEI 60617-12 : tampon à sortie amplifiée (triangle), au choix à sorties complémentaires et sortie trois états avec EN. Variantes dans le menu contextuel.
+keywords.de: Leitungstreiber, Treiber, Bustreiber, Puffer, Tri-State, Gegentakt, RS-422, IEC 60617-12
+keywords.en: line driver, driver, bus driver, buffer, 3-state, tri-state, differential, IEC 60617-12
+keywords.es: excitador de línea, excitador, búfer, triestado, diferencial, IEC 60617-12
+keywords.it: driver di linea, driver, buffer, tri-state, differenziale, IEC 60617-12
+keywords.fr: amplificateur de ligne, pilote de bus, tampon, trois états, différentiel, CEI 60617-12
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 30 mm
+Width.us = 1.2 in
+Height = 20 mm
+Height.us = 0.8 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# die Beschriftung neben dem Symbol, aufrecht wie bei Visios Elektro-Shapes; die Breite mit
+# Spielraum für die fette Schrift mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Electrical;Logic;IC"
+Outputs:  Value = MAX(0,LOOKUP(Prop.Outputs,Prop.Outputs.Format))
+ThreeState:  Value = IF(Prop.ThreeState,1,0)
+
+[Property]
+Outputs:  Type = 1
+        Label.de = "Ausgänge"
+        Label.en = "Outputs"
+        Label.es = "Salidas"
+        Label.it = "Uscite"
+        Label.fr = "Sorties"
+        Prompt.de = "Ein Ausgang oder zwei Gegentaktausgänge (der untere negiert)"
+        Prompt.en = "One output or two complementary outputs (the lower one negated)"
+        Prompt.es = "Una salida o dos salidas complementarias (la inferior negada)"
+        Prompt.it = "Un'uscita o due uscite complementari (quella inferiore negata)"
+        Prompt.fr = "Une sortie ou deux sorties complémentaires (l'inférieure inversée)"
+        Format.de = "Einfach;Gegentakt"
+        Format.en = "Single;Complementary"
+        Format.es = "Simple;Complementarias"
+        Format.it = "Singola;Complementari"
+        Format.fr = "Simple;Complémentaires"
+        Value = INDEX(0,Prop.Outputs.Format)
+ThreeState:  Type = 3
+        Label.de = "Tri-State"
+        Label.en = "3-state"
+        Label.es = "Triestado"
+        Label.it = "Tri-state"
+        Label.fr = "Trois états"
+        Prompt.de = "Tri-State-Ausgang mit Freigabeeingang EN"
+        Prompt.en = "3-state output with the enable input EN"
+        Prompt.es = "Salida triestado con entrada de habilitación EN"
+        Prompt.it = "Uscita tri-state con ingresso di abilitazione EN"
+        Prompt.fr = "Sortie trois états avec l'entrée de validation EN"
+        Value = FALSE
+
+[Actions]
+Outputs:  Action = 0
+        Menu.de = "Ausgänge"
+        Menu.en = "Outputs"
+        Menu.es = "Salidas"
+        Menu.it = "Uscite"
+        Menu.fr = "Sorties"
+Outputs0:  Action = SETF(GETREF(Prop.Outputs),"INDEX(0,Prop.Outputs.Format)")
+        Checked = User.Outputs=0; FlyoutChild = TRUE
+        Menu.de = "Einfach"
+        Menu.en = "Single"
+        Menu.es = "Simple"
+        Menu.it = "Singola"
+        Menu.fr = "Simple"
+Outputs1:  Action = SETF(GETREF(Prop.Outputs),"INDEX(1,Prop.Outputs.Format)")
+        Checked = User.Outputs=1; FlyoutChild = TRUE
+        Menu.de = "Gegentakt"
+        Menu.en = "Complementary"
+        Menu.es = "Complementarias"
+        Menu.it = "Complementari"
+        Menu.fr = "Complémentaires"
+ThreeState:  Action = SETF(GETREF(Prop.ThreeState),NOT(Prop.ThreeState))
+        Checked = User.ThreeState=1
+        Menu.de = "Tri-State-Ausgang"
+        Menu.en = "3-state output"
+        Menu.es = "Salida triestado"
+        Menu.it = "Uscita tri-state"
+        Menu.fr = "Sortie trois états"
+
+[Controls]
+Row_1:  X = Width*0.5; Y = Height+1 mm+0.5*(ABS(SIN(Angle))*TxtWidth+ABS(COS(Angle))*TxtHeight)
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+Row  X = 0; Y = IF(User.ThreeState=1,Height*0.75,Height*0.5); DirX = 1; DirY = 0
+Row  X = Width; Y = IF(User.Outputs=1,Height*0.75,Height*0.5); DirX = -1; DirY = 0
+Row  X = Width; Y = IF(User.Outputs=1,Height*0.25,Height*0.5); DirX = -1; DirY = 0
+
+[Geometry]
+MoveTo  X = Width*(5/30); Y = Height*0.125
+LineTo  X = Width*(25/30); Y = Height*0.125
+LineTo  X = Width*(25/30); Y = Height*0.875
+LineTo  X = Width*(5/30); Y = Height*0.875
+LineTo  X = Width*(5/30); Y = Height*0.125
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*0.5
+LineTo  X = Width*(5/30); Y = Height*0.5
+
+[Geometry]
+NoShow = NOT(User.ThreeState=1)
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*0.75
+LineTo  X = Width*(5/30); Y = Height*0.75
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*(10.55/30); Y = Height*0.539
+LineTo  X = Width*(11.27/30); Y = Height*0.575
+LineTo  X = Width*(11.27/30); Y = Height*0.425
+
+[Geometry]
+NoShow = NOT(User.ThreeState=1)
+NoFill = TRUE
+MoveTo  X = Width*(7.544/30); Y = Height*0.805
+LineTo  X = Width*(6.4/30); Y = Height*0.805
+LineTo  X = Width*(6.4/30); Y = Height*0.695
+LineTo  X = Width*(7.544/30); Y = Height*0.695
+MoveTo  X = Width*(6.4/30); Y = Height*0.7522
+LineTo  X = Width*(7.324/30); Y = Height*0.7522
+MoveTo  X = Width*0.2632; Y = Height*0.695
+LineTo  X = Width*0.2632; Y = Height*0.805
+LineTo  X = Width*0.3072; Y = Height*0.695
+LineTo  X = Width*0.3072; Y = Height*0.805
+
+[Geometry]
+NoShow = NOT(User.Outputs=0)
+NoFill = TRUE
+MoveTo  X = Width*(25/30); Y = Height*0.5
+LineTo  X = Width; Y = Height*0.5
+
+[Geometry]
+NoShow = NOT(User.Outputs=1)
+NoFill = TRUE
+MoveTo  X = Width*(25/30); Y = Height*0.75
+LineTo  X = Width; Y = Height*0.75
+Ellipse  X = Width*0.86; Y = Height*0.25; A = Width*(26.6/30); B = Height*0.25; C = Width*0.86; D = Height*0.29
+MoveTo  X = Width*(26.6/30); Y = Height*0.25
+LineTo  X = Width; Y = Height*0.25
+
+[Geometry]
+NoShow = NOT(User.Outputs=0)
+NoFill = TRUE
+MoveTo  X = Width*(21.5/30); Y = Height*0.45
+LineTo  X = Width*(22.9/30); Y = Height*0.5
+LineTo  X = Width*(21.5/30); Y = Height*0.55
+LineTo  X = Width*(21.5/30); Y = Height*0.45
+
+[Geometry]
+NoShow = NOT(User.Outputs=1)
+NoFill = TRUE
+MoveTo  X = Width*(21.5/30); Y = Height*0.7
+LineTo  X = Width*(22.9/30); Y = Height*0.75
+LineTo  X = Width*(21.5/30); Y = Height*0.8
+LineTo  X = Width*(21.5/30); Y = Height*0.7
+MoveTo  X = Width*(21.5/30); Y = Height*0.2
+LineTo  X = Width*(22.9/30); Y = Height*0.25
+LineTo  X = Width*(21.5/30); Y = Height*0.3
+LineTo  X = Width*(21.5/30); Y = Height*0.2
+
+[Geometry]
+NoShow = NOT(AND(User.Outputs=0,User.ThreeState=1))
+NoFill = TRUE
+MoveTo  X = Width*(18.2/30); Y = Height*0.5375
+LineTo  X = Width*0.66; Y = Height*0.5375
+LineTo  X = Width*(19/30); Y = Height*0.4625
+LineTo  X = Width*(18.2/30); Y = Height*0.5375
+
+[Geometry]
+NoShow = NOT(AND(User.Outputs=1,User.ThreeState=1))
+NoFill = TRUE
+MoveTo  X = Width*(18.2/30); Y = Height*0.7875
+LineTo  X = Width*0.66; Y = Height*0.7875
+LineTo  X = Width*(19/30); Y = Height*0.7125
+LineTo  X = Width*(18.2/30); Y = Height*0.7875
+MoveTo  X = Width*(18.2/30); Y = Height*0.2875
+LineTo  X = Width*0.66; Y = Height*0.2875
+LineTo  X = Width*(19/30); Y = Height*0.2125
+LineTo  X = Width*(18.2/30); Y = Height*0.2875

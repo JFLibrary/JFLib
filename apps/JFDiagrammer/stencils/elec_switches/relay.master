@@ -1,0 +1,283 @@
+# Erzeugt von stencils/make_electrical.py (JD30) -- nicht von Hand ändern.
+# Relais in zusammenhängender Darstellung (IEC 60617-7, Spule 07-15-01 mit Kontakt): Spule 10 x 5 mm
+# links (A1 oben, A2 unten bei x 10), der Kontakt rechts bei x 25, die gestrichelte Wirkverbindung
+# vom Spulenrand zum Kontaktstück.  Kontakt (Schließer, Öffner, Wechsler; beim Wechsler wandern die
+# Punkte 3 und 5 auf x 20 und 30) und Spulenart (wie Relaisspule) im Kontextmenü.  Visios „Relais“.
+master: Relay
+name.de: Relais (Spule mit Kontakt)
+name.en: Relay (coil with contact)
+name.es: Relé (bobina con contacto)
+name.it: Relè (bobina con contatto)
+name.fr: Relais (bobine avec contact)
+prompt.de: Relais nach IEC 60617-7 in zusammenhängender Darstellung: die Spule links, ein Kontakt rechts, verbunden durch die Wirkverbindung. Varianten im Kontextmenü.
+prompt.en: Relay to IEC 60617-7 in attached representation: the coil on the left, a contact on the right, joined by the mechanical link. Variants in the context menu.
+prompt.es: Relé según IEC 60617-7 en representación agrupada: la bobina a la izquierda, un contacto a la derecha, unidos por el enlace mecánico. Variantes en el menú contextual.
+prompt.it: Relè secondo IEC 60617-7 in rappresentazione raggruppata: la bobina a sinistra, un contatto a destra, uniti dal collegamento meccanico. Varianti nel menu contestuale.
+prompt.fr: Relais selon la CEI 60617-7 en représentation assemblée : la bobine à gauche, un contact à droite, reliés par la liaison mécanique. Variantes dans le menu contextuel.
+keywords.de: Relais, Spule, Kontakt, Wirkverbindung, Schließer, Öffner, Wechsler, IEC 60617-7
+keywords.en: relay, coil, contact, mechanical link, make contact, break contact, change-over, IEC 60617-7
+keywords.es: relé, bobina, contacto, enlace mecánico, cierre, apertura, conmutado, IEC 60617-7
+keywords.it: relè, bobina, contatto, collegamento meccanico, chiusura, apertura, scambio, IEC 60617-7
+keywords.fr: relais, bobine, contact, liaison mécanique, fermeture, ouverture, inverseur, CEI 60617-7
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 30 mm
+Width.us = 1.2 in
+Height = 20 mm
+Height.us = 0.8 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# Gruppe mit dem Teil Ink: ein Klick nimmt das ganze Symbol, die eigene Geometrie liegt hinter Ink
+SelectMode = 0
+DisplayMode = 1
+# die Beschriftung neben dem Symbol, aufrecht wie bei Visios Elektro-Shapes; die Breite mit
+# Spielraum für die fette Schrift mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Electrical;Switch"
+Contact:  Value = MAX(0,LOOKUP(Prop.Contact,Prop.Contact.Format))
+Coil:  Value = MAX(0,LOOKUP(Prop.Coil,Prop.Coil.Format))
+
+[Property]
+Contact:  Type = 1
+        Label.de = "Kontakt"
+        Label.en = "Contact"
+        Label.es = "Contacto"
+        Label.it = "Contatto"
+        Label.fr = "Contact"
+        Prompt.de = "Schließer, Öffner oder Wechsler"
+        Prompt.en = "Make, break or change-over contact"
+        Prompt.es = "Contacto de cierre, de apertura o conmutado"
+        Prompt.it = "Contatto di chiusura, di apertura o di scambio"
+        Prompt.fr = "Contact à fermeture, à ouverture ou inverseur"
+        Format.de = "Schließer;Öffner;Wechsler"
+        Format.en = "Make contact;Break contact;Change-over contact"
+        Format.es = "Cierre (NA);Apertura (NC);Conmutado"
+        Format.it = "Chiusura (NA);Apertura (NC);Scambio"
+        Format.fr = "Fermeture (NO);Ouverture (NF);Inverseur"
+        Value = INDEX(0,Prop.Contact.Format)
+Coil:  Type = 1
+        Label.de = "Spule"
+        Label.en = "Coil"
+        Label.es = "Bobina"
+        Label.it = "Bobina"
+        Label.fr = "Bobine"
+        Prompt.de = "Allgemein, abfallverzögert, anzugverzögert oder Wechselstromrelais"
+        Prompt.en = "General, slow-release, slow-operating or AC relay"
+        Prompt.es = "General, retardo a la desconexión, retardo a la conexión o relé de alterna"
+        Prompt.it = "Generale, ritardato alla diseccitazione, ritardato all'eccitazione o relè in alternata"
+        Prompt.fr = "Générale, temporisée au repos, temporisée au travail ou relais alternatif"
+        Format.de = "Allgemein;Abfallverzögert;Anzugverzögert;Wechselstrom"
+        Format.en = "General;Slow-release;Slow-operating;AC relay"
+        Format.es = "General;Retardo a la desconexión;Retardo a la conexión;Corriente alterna"
+        Format.it = "Generale;Ritardato alla diseccitazione;Ritardato all'eccitazione;Corrente alternata"
+        Format.fr = "Générale;Temporisée au repos;Temporisée au travail;Alternatif"
+        Value = INDEX(0,Prop.Coil.Format)
+
+[Actions]
+Contact:  Action = 0
+        Menu.de = "Kontakt"
+        Menu.en = "Contact"
+        Menu.es = "Contacto"
+        Menu.it = "Contatto"
+        Menu.fr = "Contact"
+Contact0:  Action = SETF(GETREF(Prop.Contact),"INDEX(0,Prop.Contact.Format)")
+        Checked = User.Contact=0; FlyoutChild = TRUE
+        Menu.de = "Schließer"
+        Menu.en = "Make contact"
+        Menu.es = "Cierre (NA)"
+        Menu.it = "Chiusura (NA)"
+        Menu.fr = "Fermeture (NO)"
+Contact1:  Action = SETF(GETREF(Prop.Contact),"INDEX(1,Prop.Contact.Format)")
+        Checked = User.Contact=1; FlyoutChild = TRUE
+        Menu.de = "Öffner"
+        Menu.en = "Break contact"
+        Menu.es = "Apertura (NC)"
+        Menu.it = "Apertura (NC)"
+        Menu.fr = "Ouverture (NF)"
+Contact2:  Action = SETF(GETREF(Prop.Contact),"INDEX(2,Prop.Contact.Format)")
+        Checked = User.Contact=2; FlyoutChild = TRUE
+        Menu.de = "Wechsler"
+        Menu.en = "Change-over contact"
+        Menu.es = "Conmutado"
+        Menu.it = "Scambio"
+        Menu.fr = "Inverseur"
+Coil:  Action = 0
+        Menu.de = "Spule"
+        Menu.en = "Coil"
+        Menu.es = "Bobina"
+        Menu.it = "Bobina"
+        Menu.fr = "Bobine"
+Coil0:  Action = SETF(GETREF(Prop.Coil),"INDEX(0,Prop.Coil.Format)")
+        Checked = User.Coil=0; FlyoutChild = TRUE
+        Menu.de = "Allgemein"
+        Menu.en = "General"
+        Menu.es = "General"
+        Menu.it = "Generale"
+        Menu.fr = "Générale"
+Coil1:  Action = SETF(GETREF(Prop.Coil),"INDEX(1,Prop.Coil.Format)")
+        Checked = User.Coil=1; FlyoutChild = TRUE
+        Menu.de = "Abfallverzögert"
+        Menu.en = "Slow-release"
+        Menu.es = "Retardo a la desconexión"
+        Menu.it = "Ritardato alla diseccitazione"
+        Menu.fr = "Temporisée au repos"
+Coil2:  Action = SETF(GETREF(Prop.Coil),"INDEX(2,Prop.Coil.Format)")
+        Checked = User.Coil=2; FlyoutChild = TRUE
+        Menu.de = "Anzugverzögert"
+        Menu.en = "Slow-operating"
+        Menu.es = "Retardo a la conexión"
+        Menu.it = "Ritardato all'eccitazione"
+        Menu.fr = "Temporisée au travail"
+Coil3:  Action = SETF(GETREF(Prop.Coil),"INDEX(3,Prop.Coil.Format)")
+        Checked = User.Coil=3; FlyoutChild = TRUE
+        Menu.de = "Wechselstrom"
+        Menu.en = "AC relay"
+        Menu.es = "Corriente alterna"
+        Menu.it = "Corrente alternata"
+        Menu.fr = "Alternatif"
+
+[Controls]
+Row_1:  X = Width+1 mm+0.5*(ABS(SIN(Angle))*TxtHeight+ABS(COS(Angle))*TxtWidth); Y = Height*0.5
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = Width*(10/30); Y = Height; DirX = 0; DirY = -1
+Row  X = Width*(10/30); Y = 0; DirX = 0; DirY = 1
+Row  X = IF(User.Contact=2,Width*(20/30),Width*(25/30)); Y = Height; DirX = 0; DirY = -1
+Row  X = Width*(25/30); Y = 0; DirX = 0; DirY = 1
+Row  X = IF(User.Contact=2,Width,Width*(25/30)); Y = Height; DirX = 0; DirY = -1
+
+[Geometry]
+MoveTo  X = Width*(5/30); Y = Height*0.375
+LineTo  X = Width*0.5; Y = Height*0.375
+LineTo  X = Width*0.5; Y = Height*0.625
+LineTo  X = Width*(5/30); Y = Height*0.625
+LineTo  X = Width*(5/30); Y = Height*0.375
+
+[Geometry]
+NoShow = NOT(User.Coil=2)
+MoveTo  X = Width*(2/30); Y = Height*0.375
+LineTo  X = Width*(5/30); Y = Height*0.375
+LineTo  X = Width*(5/30); Y = Height*0.625
+LineTo  X = Width*(2/30); Y = Height*0.625
+LineTo  X = Width*(2/30); Y = Height*0.375
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*(10/30); Y = Height
+LineTo  X = Width*(10/30); Y = Height*0.625
+MoveTo  X = Width*(10/30); Y = 0
+LineTo  X = Width*(10/30); Y = Height*0.375
+
+[Geometry]
+NoShow = NOT(User.Coil=2)
+NoFill = TRUE
+MoveTo  X = Width*(2/30); Y = Height*0.375
+LineTo  X = Width*(5/30); Y = Height*0.625
+MoveTo  X = Width*(2/30); Y = Height*0.625
+LineTo  X = Width*(5/30); Y = Height*0.375
+
+[Geometry]
+NoShow = NOT(User.Coil=3)
+NoFill = TRUE
+MoveTo  X = Width*(7.6/30); Y = Height*0.5
+EllipticalArcTo  X = Width*(10/30); Y = Height*0.5; A = Width*(8.8/30); B = Height*0.56; C = 0 deg; D = Width/Height*0.6667
+EllipticalArcTo  X = Width*(12.4/30); Y = Height*0.5; A = Width*(11.2/30); B = Height*0.44; C = 0 deg; D = Width/Height*0.6667
+
+[Geometry]
+NoShow = NOT(User.Contact=0)
+NoFill = TRUE
+MoveTo  X = Width*(25/30); Y = 0
+LineTo  X = Width*(25/30); Y = Height*0.3
+MoveTo  X = Width*(25/30); Y = Height
+LineTo  X = Width*(25/30); Y = Height*0.65
+MoveTo  X = Width*(25/30); Y = Height*0.3
+LineTo  X = Width*(21.4/30); Y = Height*0.71
+
+[Geometry]
+NoShow = NOT(User.Contact=1)
+NoFill = TRUE
+MoveTo  X = Width*(25/30); Y = 0
+LineTo  X = Width*(25/30); Y = Height*0.3
+MoveTo  X = Width*(25/30); Y = Height
+LineTo  X = Width*(25/30); Y = Height*0.65
+LineTo  X = Width*(20.8/30); Y = Height*0.65
+MoveTo  X = Width*(25/30); Y = Height*0.3
+LineTo  X = Width*(21.4/30); Y = Height*0.71
+
+[Geometry]
+NoShow = NOT(User.Contact=2)
+NoFill = TRUE
+MoveTo  X = Width*(25/30); Y = 0
+LineTo  X = Width*(25/30); Y = Height*0.3
+MoveTo  X = Width*(25/30); Y = Height*0.3
+LineTo  X = Width*(21.4/30); Y = Height*0.71
+MoveTo  X = Width*(20/30); Y = Height
+LineTo  X = Width*(20/30); Y = Height*0.65
+LineTo  X = Width*(22.6/30); Y = Height*0.65
+MoveTo  X = Width; Y = Height
+LineTo  X = Width; Y = Height*0.65
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.5; Y = Height*0.505
+LineTo  X = Width*(16/30); Y = Height*0.505
+MoveTo  X = Width*(16.7/30); Y = Height*0.505
+LineTo  X = Width*0.59; Y = Height*0.505
+MoveTo  X = Width*(18.4/30); Y = Height*0.505
+LineTo  X = Width*(19.4/30); Y = Height*0.505
+MoveTo  X = Width*0.67; Y = Height*0.505
+LineTo  X = Width*(21.1/30); Y = Height*0.505
+MoveTo  X = Width*(21.8/30); Y = Height*0.505
+LineTo  X = Width*0.76; Y = Height*0.505
+
+[Part Ink]
+
+[Shape]
+# fest in der Linienfarbe des Symbols (Pfeilspitzen, kurze Platte, Punkte)
+LineColor = Sheet.1!LineColor
+LineWeight = Sheet.1!LineWeight
+LinePattern = 1
+FillForegnd = Sheet.1!LineColor
+FillBkgnd = Sheet.1!LineColor
+FillPattern = 1
+FillForegndTrans = 0%
+ShdwPattern = 0
+LockTextEdit = 1
+
+[Geometry]
+NoShow = NOT(Sheet.1!User.Coil=1)
+MoveTo  X = Width*(2/30); Y = Height*0.375
+LineTo  X = Width*(5/30); Y = Height*0.375
+LineTo  X = Width*(5/30); Y = Height*0.625
+LineTo  X = Width*(2/30); Y = Height*0.625
+LineTo  X = Width*(2/30); Y = Height*0.375

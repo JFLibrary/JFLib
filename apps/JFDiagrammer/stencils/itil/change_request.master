@@ -1,0 +1,26 @@
+# Erzeugt von stencils/make_bp_symbols.py (JD36) -- nicht von Hand ändern.
+# Änderungsantrag (SH-038, JD36): eigene Grafik im Stil des Symbolsatzes (change_request.svg)
+master: Change request
+name.de: Änderungsantrag
+name.en: Change request
+name.es: Solicitud de cambio
+name.it: Richiesta di modifica
+name.fr: Demande de changement
+prompt.de: Ein Antrag, eine Komponente oder einen Dienst zu ändern (RFC).
+prompt.en: A request to change a component or a service (RFC).
+prompt.es: Una solicitud para cambiar un componente o servicio (RFC).
+prompt.it: Una richiesta di modificare un componente o un servizio (RFC).
+prompt.fr: Une demande de modification d'un composant ou d'un service (RFC).
+keywords.de: Änderung, Änderungsantrag, RFC, Change, ITIL
+keywords.en: change, change request, RFC, modification, ITIL
+keywords.es: cambio, solicitud, RFC, ITIL
+keywords.it: modifica, richiesta, RFC, ITIL
+keywords.fr: changement, demande, RFC, ITIL
+text.de: Änderungsantrag
+text.en: Change request
+text.es: Solicitud de cambio
+text.it: Richiesta di modifica
+text.fr: Demande de changement
+line_style: Connector
+svg: change_request.svg
+include: ../workflow_common/icon.inc

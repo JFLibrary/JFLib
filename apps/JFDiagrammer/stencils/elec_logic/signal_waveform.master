@@ -1,0 +1,251 @@
+# Erzeugt von stencils/make_electrical.py (JD30) -- nicht von Hand ändern.
+# Signalverlauf: eigene Darstellung (keine Norm hat ein Symbol), eine Kurve 28 x 6 mm im Kasten 30 x 10 mm,
+# ohne Anschlüsse, zum Anlegen an eine Leitung.  Form im Kontextmenü: Rechteck, Sinus, Impulse, Dreieck,
+# Sägezahn.  Visios „Signalwelle“.
+master: Signal waveform
+name.de: Signalverlauf
+name.en: Signal waveform
+name.es: Forma de onda
+name.it: Forma d'onda
+name.fr: Forme d'onde
+prompt.de: Verlauf eines Signals zum Beschriften von Leitungen: Rechteck, Sinus, Impulse, Dreieck oder Sägezahn. Varianten im Kontextmenü.
+prompt.en: Waveform of a signal to annotate lines: square, sine, pulses, triangle or sawtooth. Variants in the context menu.
+prompt.es: Forma de una señal para anotar líneas: cuadrada, senoidal, impulsos, triangular o diente de sierra. Variantes en el menú contextual.
+prompt.it: Forma di un segnale per annotare le linee: quadra, sinusoidale, impulsi, triangolare o a dente di sega. Varianti nel menu contestuale.
+prompt.fr: Forme d'un signal pour annoter les lignes : carré, sinus, impulsions, triangle ou dent de scie. Variantes dans le menu contextuel.
+keywords.de: Signal, Signalverlauf, Kurvenform, Rechteck, Sinus, Impuls, Dreieck, Sägezahn
+keywords.en: signal, waveform, wave, square wave, sine, pulse, triangle, sawtooth
+keywords.es: señal, forma de onda, onda cuadrada, senoidal, impulso, triangular, diente de sierra
+keywords.it: segnale, forma d'onda, onda quadra, sinusoide, impulso, triangolare, dente di sega
+keywords.fr: signal, forme d'onde, signal carré, sinus, impulsion, triangle, dent de scie
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 30 mm
+Width.us = 1.2 in
+Height = 10 mm
+Height.us = 0.4 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+# die Beschriftung neben dem Symbol, aufrecht wie bei Visios Elektro-Shapes; die Breite mit
+# Spielraum für die fette Schrift mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Electrical;Logic"
+Form:  Value = MAX(0,LOOKUP(Prop.Form,Prop.Form.Format))
+
+[Property]
+Form:  Type = 1
+        Label.de = "Form"
+        Label.en = "Shape"
+        Label.es = "Forma"
+        Label.it = "Forma"
+        Label.fr = "Forme"
+        Prompt.de = "Kurvenform des Signals"
+        Prompt.en = "Shape of the signal"
+        Prompt.es = "Forma de la señal"
+        Prompt.it = "Forma del segnale"
+        Prompt.fr = "Forme du signal"
+        Format.de = "Rechteck;Sinus;Impulse;Dreieck;Sägezahn"
+        Format.en = "Square;Sine;Pulses;Triangle;Sawtooth"
+        Format.es = "Cuadrada;Senoidal;Impulsos;Triangular;Diente de sierra"
+        Format.it = "Quadra;Sinusoidale;Impulsi;Triangolare;Dente di sega"
+        Format.fr = "Carré;Sinus;Impulsions;Triangle;Dent de scie"
+        Value = INDEX(0,Prop.Form.Format)
+
+[Actions]
+Form:  Action = 0
+        Menu.de = "Form"
+        Menu.en = "Shape"
+        Menu.es = "Forma"
+        Menu.it = "Forma"
+        Menu.fr = "Forme"
+Form0:  Action = SETF(GETREF(Prop.Form),"INDEX(0,Prop.Form.Format)")
+        Checked = User.Form=0; FlyoutChild = TRUE
+        Menu.de = "Rechteck"
+        Menu.en = "Square"
+        Menu.es = "Cuadrada"
+        Menu.it = "Quadra"
+        Menu.fr = "Carré"
+Form1:  Action = SETF(GETREF(Prop.Form),"INDEX(1,Prop.Form.Format)")
+        Checked = User.Form=1; FlyoutChild = TRUE
+        Menu.de = "Sinus"
+        Menu.en = "Sine"
+        Menu.es = "Senoidal"
+        Menu.it = "Sinusoidale"
+        Menu.fr = "Sinus"
+Form2:  Action = SETF(GETREF(Prop.Form),"INDEX(2,Prop.Form.Format)")
+        Checked = User.Form=2; FlyoutChild = TRUE
+        Menu.de = "Impulse"
+        Menu.en = "Pulses"
+        Menu.es = "Impulsos"
+        Menu.it = "Impulsi"
+        Menu.fr = "Impulsions"
+Form3:  Action = SETF(GETREF(Prop.Form),"INDEX(3,Prop.Form.Format)")
+        Checked = User.Form=3; FlyoutChild = TRUE
+        Menu.de = "Dreieck"
+        Menu.en = "Triangle"
+        Menu.es = "Triangular"
+        Menu.it = "Triangolare"
+        Menu.fr = "Triangle"
+Form4:  Action = SETF(GETREF(Prop.Form),"INDEX(4,Prop.Form.Format)")
+        Checked = User.Form=4; FlyoutChild = TRUE
+        Menu.de = "Sägezahn"
+        Menu.en = "Sawtooth"
+        Menu.es = "Diente de sierra"
+        Menu.it = "Dente di sega"
+        Menu.fr = "Dent de scie"
+
+[Controls]
+Row_1:  X = Width*0.5; Y = Height+1 mm+0.5*(ABS(SIN(Angle))*TxtWidth+ABS(COS(Angle))*TxtHeight)
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Geometry]
+NoShow = NOT(User.Form=0)
+NoFill = TRUE
+MoveTo  X = Width*(1/30); Y = Height*0.2
+LineTo  X = Width*0.1; Y = Height*0.2
+LineTo  X = Width*0.1; Y = Height*0.8
+LineTo  X = Width*(7/30); Y = Height*0.8
+LineTo  X = Width*(7/30); Y = Height*0.2
+LineTo  X = Width*(11/30); Y = Height*0.2
+LineTo  X = Width*(11/30); Y = Height*0.8
+LineTo  X = Width*0.5; Y = Height*0.8
+LineTo  X = Width*0.5; Y = Height*0.2
+LineTo  X = Width*(19/30); Y = Height*0.2
+LineTo  X = Width*(19/30); Y = Height*0.8
+LineTo  X = Width*(23/30); Y = Height*0.8
+LineTo  X = Width*(23/30); Y = Height*0.2
+LineTo  X = Width*0.9; Y = Height*0.2
+LineTo  X = Width*0.9; Y = Height*0.8
+LineTo  X = Width*(29/30); Y = Height*0.8
+
+[Geometry]
+NoShow = NOT(User.Form=1)
+NoFill = TRUE
+MoveTo  X = Width*(1/30); Y = Height*0.5
+LineTo  X = Width*0.05; Y = Height*0.5831
+LineTo  X = Width*(2/30); Y = Height*0.6596
+LineTo  X = Width*(2.5/30); Y = Height*0.7237
+LineTo  X = Width*0.1; Y = Height*0.7703
+LineTo  X = Width*(3.5/30); Y = Height*0.7958
+LineTo  X = Width*(4/30); Y = Height*0.7981
+LineTo  X = Width*0.15; Y = Height*0.7772
+LineTo  X = Width*(5/30); Y = Height*0.7345
+LineTo  X = Width*(5.5/30); Y = Height*0.6736
+LineTo  X = Width*0.2; Y = Height*0.5991
+LineTo  X = Width*(6.5/30); Y = Height*0.5168
+LineTo  X = Width*(7/30); Y = Height*0.4332
+LineTo  X = Width*0.25; Y = Height*0.3549
+LineTo  X = Width*(8/30); Y = Height*0.2879
+LineTo  X = Width*(8.5/30); Y = Height*0.2374
+LineTo  X = Width*0.3; Y = Height*0.2075
+LineTo  X = Width*(9.5/30); Y = Height*0.2005
+LineTo  X = Width*(10/30); Y = Height*0.2168
+LineTo  X = Width*0.35; Y = Height*0.2553
+LineTo  X = Width*(11/30); Y = Height*0.313
+LineTo  X = Width*(11.5/30); Y = Height*0.3852
+LineTo  X = Width*0.4; Y = Height*0.4664
+LineTo  X = Width*(12.5/30); Y = Height*0.5503
+LineTo  X = Width*(13/30); Y = Height*0.6302
+LineTo  X = Width*0.45; Y = Height*0.6999
+LineTo  X = Width*(14/30); Y = Height*0.754
+LineTo  X = Width*(14.5/30); Y = Height*0.7883
+LineTo  X = Width*0.5; Y = Height*0.8
+LineTo  X = Width*(15.5/30); Y = Height*0.7883
+LineTo  X = Width*(16/30); Y = Height*0.754
+LineTo  X = Width*0.55; Y = Height*0.6999
+LineTo  X = Width*(17/30); Y = Height*0.6302
+LineTo  X = Width*(17.5/30); Y = Height*0.5503
+LineTo  X = Width*0.6; Y = Height*0.4664
+LineTo  X = Width*(18.5/30); Y = Height*0.3852
+LineTo  X = Width*(19/30); Y = Height*0.313
+LineTo  X = Width*0.65; Y = Height*0.2553
+LineTo  X = Width*(20/30); Y = Height*0.2168
+LineTo  X = Width*(20.5/30); Y = Height*0.2005
+LineTo  X = Width*0.7; Y = Height*0.2075
+LineTo  X = Width*(21.5/30); Y = Height*0.2374
+LineTo  X = Width*(22/30); Y = Height*0.2879
+LineTo  X = Width*0.75; Y = Height*0.3549
+LineTo  X = Width*(23/30); Y = Height*0.4332
+LineTo  X = Width*(23.5/30); Y = Height*0.5168
+LineTo  X = Width*0.8; Y = Height*0.5991
+LineTo  X = Width*(24.5/30); Y = Height*0.6736
+LineTo  X = Width*(25/30); Y = Height*0.7345
+LineTo  X = Width*0.85; Y = Height*0.7772
+LineTo  X = Width*(26/30); Y = Height*0.7981
+LineTo  X = Width*(26.5/30); Y = Height*0.7958
+LineTo  X = Width*0.9; Y = Height*0.7703
+LineTo  X = Width*(27.5/30); Y = Height*0.7237
+LineTo  X = Width*(28/30); Y = Height*0.6596
+LineTo  X = Width*0.95; Y = Height*0.5831
+LineTo  X = Width*(29/30); Y = Height*0.5
+
+[Geometry]
+NoShow = NOT(User.Form=2)
+NoFill = TRUE
+MoveTo  X = Width*(1/30); Y = Height*0.2
+LineTo  X = Width*(4/30); Y = Height*0.2
+LineTo  X = Width*(4/30); Y = Height*0.8
+LineTo  X = Width*(5.5/30); Y = Height*0.8
+LineTo  X = Width*(5.5/30); Y = Height*0.2
+LineTo  X = Width*(11/30); Y = Height*0.2
+LineTo  X = Width*(11/30); Y = Height*0.8
+LineTo  X = Width*(12.5/30); Y = Height*0.8
+LineTo  X = Width*(12.5/30); Y = Height*0.2
+LineTo  X = Width*0.6; Y = Height*0.2
+LineTo  X = Width*0.6; Y = Height*0.8
+LineTo  X = Width*0.65; Y = Height*0.8
+LineTo  X = Width*0.65; Y = Height*0.2
+LineTo  X = Width*(25/30); Y = Height*0.2
+LineTo  X = Width*(25/30); Y = Height*0.8
+LineTo  X = Width*(26.5/30); Y = Height*0.8
+LineTo  X = Width*(26.5/30); Y = Height*0.2
+LineTo  X = Width*(29/30); Y = Height*0.2
+
+[Geometry]
+NoShow = NOT(User.Form=3)
+NoFill = TRUE
+MoveTo  X = Width*(1/30); Y = Height*0.2
+LineTo  X = Width*(8/30); Y = Height*0.8
+LineTo  X = Width*0.5; Y = Height*0.2
+LineTo  X = Width*(22/30); Y = Height*0.8
+LineTo  X = Width*(29/30); Y = Height*0.2
+
+[Geometry]
+NoShow = NOT(User.Form=4)
+NoFill = TRUE
+MoveTo  X = Width*(1/30); Y = Height*0.2
+LineTo  X = Width*(8/30); Y = Height*0.8
+LineTo  X = Width*(8/30); Y = Height*0.2
+LineTo  X = Width*0.5; Y = Height*0.8
+LineTo  X = Width*0.5; Y = Height*0.2
+LineTo  X = Width*(22/30); Y = Height*0.8
+LineTo  X = Width*(22/30); Y = Height*0.2
+LineTo  X = Width*(29/30); Y = Height*0.8

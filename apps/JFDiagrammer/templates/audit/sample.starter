@@ -1,0 +1,133 @@
+# Erzeugt von templates/make_bp_templates.py (JD36) -- nicht von Hand ändern.
+# Startdiagramm „Beispiel: Rechnungsprüfung“ (VL-33, Auditdiagramm): Eingangsrechnungen von der Erfassung bis zur
+# Ablage, mit Prüfmarken (geprüft, Hinweis), einem Prüfschritt und einem Abgleich; die Flüsse sind dynamische Verbinder.
+starter: sample
+name.de: Beispiel: Rechnungsprüfung
+name.en: Sample: Invoice audit
+name.es: Ejemplo: revisión de facturas
+name.it: Esempio: verifica delle fatture
+name.fr: Exemple : contrôle des factures
+description.de: Ein kleiner Prüfablauf mit Prüfmarken, Abgleich, Ablage, Titelblock und Notiz, zum Abwandeln.
+description.en: A small audit flow with audit marks, comparison, filing, title block and note, to adapt.
+description.es: Un pequeño flujo de auditoría con marcas, comparación, archivo, bloque de título y nota, para adaptar.
+description.it: Un piccolo flusso di revisione con segni, confronto, archiviazione, riquadro del titolo e nota, da adattare.
+description.fr: Un petit flux d'audit avec marques, comparaison, classement, cartouche et note, à adapter.
+
+[Shapes]
+ev: Stencil = "audit"; Master = "Event"
+    PinX = 40 mm; PinX.us = 1.417 in; PinY = 170 mm; PinY.us = 6.024 in
+    Text.de = "Rechnung geht ein"
+    Text.en = "Invoice arrives"
+    Text.es = "Llega la factura"
+    Text.it = "Arriva la fattura"
+    Text.fr = "Facture reçue"
+s1: Stencil = "audit"; Master = "Marked document"
+    PinX = 40 mm; PinX.us = 1.417 in; PinY = 135 mm; PinY.us = 4.783 in
+    Text.de = "Rechnung erfassen"
+    Text.en = "Record invoice"
+    Text.es = "Registrar factura"
+    Text.it = "Registrare la fattura"
+    Text.fr = "Saisir la facture"
+d1: Stencil = "audit"; Master = "Decision"
+    PinX = 40 mm; PinX.us = 1.417 in; PinY = 95 mm; PinY.us = 3.366 in
+    Text.de = "Bestellung vorhanden?"
+    Text.en = "Purchase order?"
+    Text.es = "¿Hay pedido?"
+    Text.it = "Ordine presente?"
+    Text.fr = "Commande existante ?"
+s2: Stencil = "audit"; Master = "Marked process"
+    PinX = 100 mm; PinX.us = 3.543 in; PinY = 95 mm; PinY.us = 3.366 in
+    Text.de = "Mit Bestellung abgleichen"
+    Text.en = "Match with order"
+    Text.es = "Cotejar con el pedido"
+    Text.it = "Confrontare con l'ordine"
+    Text.fr = "Rapprocher de la commande"
+cmp: Stencil = "audit"; Master = "Comparison 1"
+     PinX = 130 mm; PinX.us = 4.606 in; PinY = 128 mm; PinY.us = 4.535 in
+     Text.de = "Abgleich"
+     Text.en = "Match"
+     Text.es = "Cotejo"
+     Text.it = "Confronto"
+     Text.fr = "Rapprochement"
+s3: Stencil = "audit"; Master = "Process"
+    PinX = 160 mm; PinX.us = 5.669 in; PinY = 95 mm; PinY.us = 3.366 in
+    Text.de = "Zahlung freigeben"
+    Text.en = "Approve payment"
+    Text.es = "Autorizar pago"
+    Text.it = "Autorizzare il pagamento"
+    Text.fr = "Autoriser le paiement"
+    Actions = "Mark3"
+db: Stencil = "audit"; Master = "Database"
+    PinX = 160 mm; PinX.us = 5.669 in; PinY = 55 mm; PinY.us = 1.949 in
+    Text.de = "ERP"
+    Text.en = "ERP"
+    Text.es = "ERP"
+    Text.it = "ERP"
+    Text.fr = "ERP"
+f: Stencil = "audit"; Master = "File"
+   PinX = 220 mm; PinX.us = 7.795 in; PinY = 95 mm; PinY.us = 3.366 in
+   Text.de = "Ablage"
+   Text.en = "File"
+   Text.es = "Archivo"
+   Text.it = "Archivio"
+   Text.fr = "Classement"
+ck: Stencil = "audit"; Master = "Audit check 1"
+    PinX = 40 mm; PinX.us = 1.417 in; PinY = 55 mm; PinY.us = 1.949 in
+    Text.de = "Klärung"
+    Text.en = "Clarify"
+    Text.es = "Aclarar"
+    Text.it = "Chiarire"
+    Text.fr = "Clarifier"
+xr: Stencil = "audit"; Master = "Cross-reference"
+    PinX = 90 mm; PinX.us = 3.189 in; PinY = 55 mm; PinY.us = 1.949 in
+    Text.de = "B-12"
+    Text.en = "B-12"
+    Text.es = "B-12"
+    Text.it = "B-12"
+    Text.fr = "B-12"
+end: Stencil = "audit"; Master = "Terminator"
+     PinX = 220 mm; PinX.us = 7.795 in; PinY = 55 mm; PinY.us = 1.949 in
+     Text.de = "Ende"
+     Text.en = "End"
+     Text.es = "Fin"
+     Text.it = "Fine"
+     Text.fr = "Fin"
+tb: Stencil = "audit"; Master = "Title block"
+    PinX = 245 mm; PinX.us = 8.681 in; PinY = 183 mm; PinY.us = 6.484 in
+    Width = 80 mm; Width.us = 2.835 in; Height = 30 mm; Height.us = 1.063 in
+note: Stencil = "audit"; Master = "Note"
+      PinX = 250 mm; PinX.us = 8.858 in; PinY = 138 mm; PinY.us = 4.89 in
+      Width = 60 mm; Width.us = 2.126 in; Height = 26 mm; Height.us = 0.921 in
+      Text.de = "Stichprobe: jede zehnte Rechnung über 5 000 €"
+      Text.en = "Sample: every tenth invoice above 5,000 €"
+      Text.es = "Muestra: una de cada diez facturas de más de 5000 €"
+      Text.it = "Campione: una fattura su dieci oltre 5.000 €"
+      Text.fr = "Échantillon : une facture sur dix au-delà de 5 000 €"
+c1: From = "ev"; To = "s1"
+c2: From = "s1"; To = "d1"
+c3: From = "d1"; To = "s2"
+    Text.de = "ja"
+    Text.en = "yes"
+    Text.es = "sí"
+    Text.it = "sì"
+    Text.fr = "oui"
+c4: From = "d1"; To = "ck"
+    Text.de = "nein"
+    Text.en = "no"
+    Text.es = "no"
+    Text.it = "no"
+    Text.fr = "non"
+c5: From = "s2"; To = "s3"
+c6: From = "s3"; To = "f"
+c7: From = "s3"; To = "db"
+c8: From = "f"; To = "end"
+c9: From = "s2"; To = "cmp"
+c10: From = "ck"; To = "xr"
+tip: Stencil = "callouts"; Master = "Tip"; Tip = TRUE
+     PinX = 150 mm; PinX.us = 5.315 in; PinY = 22 mm; PinY.us = 0.78 in
+     Width = 110 mm; Width.us = 3.898 in; Height = 14 mm; Height.us = 0.496 in
+     Text.de = "Tipp: Die Prüfmarke eines Shapes wählen Sie per Rechtsklick › Prüfmarke. Diesen Hinweis können Sie löschen."
+     Text.en = "Tip: Choose a shape's audit mark with a right-click › Audit mark. You can delete this note."
+     Text.es = "Consejo: elija la marca de auditoría con clic derecho › Marca de auditoría. Puede borrar esta nota."
+     Text.it = "Suggerimento: scegli il segno con il tasto destro › Segno di revisione. Puoi eliminare questa nota."
+     Text.fr = "Astuce : choisissez la marque d'audit par clic droit › Marque d'audit. Vous pouvez supprimer cette note."

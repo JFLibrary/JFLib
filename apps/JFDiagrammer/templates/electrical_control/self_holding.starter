@@ -1,0 +1,125 @@
+# Erzeugt von templates/make_electrical_templates.py (JD35) -- nicht von Hand ändern.
+# Startdiagramm „Beispiel: Selbsthaltung“ der Vorlage Industriesteuerungen (VL-40, JD35): links der
+# Hauptstromkreis einpolig (Leistungsschalter, Schütz, Motor, verbunden mit Leitergruppen zu 3 Leitern),
+# rechts der Steuerstromkreis (Sicherung, Aus- und Ein-Taster, Selbsthaltekontakt, Schützspule).
+starter: self_holding
+name.de: Beispiel: Selbsthaltung
+name.en: Sample: latching circuit
+name.es: Ejemplo: circuito de autorretención
+name.it: Esempio: circuito di autoritenuta
+name.fr: Exemple : circuit d'auto-maintien
+description.de: Ein Schütz hält sich über seinen Schließer selbst und schaltet einen Drehstrommotor; Steuer- und Hauptstromkreis.
+description.en: A contactor holds itself in through its make contact and switches a three-phase motor; control and main circuit.
+description.es: Un contactor se autorretiene con su contacto de cierre y conmuta un motor trifásico; circuito de mando y principal.
+description.it: Un contattore si autoritiene con il suo contatto di chiusura e commuta un motore trifase; circuito di comando e principale.
+description.fr: Un contacteur s'auto-maintient par son contact à fermeture et commute un moteur triphasé ; circuit de commande et principal.
+
+[Shapes]
+title:  Stencil = "standard"; Master = "Text box"
+        PinX = 135 mm; PinY = 195 mm; Width = 200 mm; Height = 12 mm
+        PinX.us = 5.4 in; PinY.us = 7.8 in; Width.us = 8 in; Height.us = 0.48 in
+        Text.de = "Selbsthaltung eines Schützes"; Text.en = "Latching of a contactor"; Text.es = "Autorretención de un contactor"; Text.it = "Autoritenuta di un contattore"; Text.fr = "Auto-maintien d'un contacteur"
+x3:     Stencil = "elec_connectors"; Master = "Terminal"
+        PinX = 50 mm; PinY = 180 mm
+        PinX.us = 2 in; PinY.us = 7.2 in
+        Text.de = "L1 L2 L3"; Text.en = "L1 L2 L3"; Text.es = "L1 L2 L3"; Text.it = "L1 L2 L3"; Text.fr = "L1 L2 L3"
+q1:     Stencil = "elec_switches"; Master = "Circuit-breaker"
+        PinX = 50 mm; PinY = 155 mm
+        PinX.us = 2 in; PinY.us = 6.2 in
+        Text.de = "Q1"; Text.en = "Q1"; Text.es = "Q1"; Text.it = "Q1"; Text.fr = "Q1"
+k1m:    Stencil = "elec_switches"; Master = "Make contact"
+        PinX = 50 mm; PinY = 120 mm
+        PinX.us = 2 in; PinY.us = 4.8 in
+        Text.de = "K1"; Text.en = "K1"; Text.es = "K1"; Text.it = "K1"; Text.fr = "K1"
+m1:     Stencil = "elec_rotating"; Master = "Machine"
+        PinX = 50 mm; PinY = 80 mm
+        PinX.us = 2 in; PinY.us = 3.2 in
+        Text.de = "M1"; Text.en = "M1"; Text.es = "M1"; Text.it = "M1"; Text.fr = "M1"
+        Actions = "Single"
+wire1:  Stencil = "elec_paths"; Master = "Group of conductors"
+        BeginX = 50 mm; BeginY = 180 mm; EndX = 50 mm; EndY = 165 mm
+        BeginX.us = 2 in; BeginY.us = 7.2 in; EndX.us = 2 in; EndY.us = 6.6 in
+        BeginOn = "x3"; BeginPoint = 1; EndOn = "q1"; EndPoint = 1
+wire2:  Stencil = "elec_paths"; Master = "Group of conductors"
+        BeginX = 50 mm; BeginY = 145 mm; EndX = 50 mm; EndY = 130 mm
+        BeginX.us = 2 in; BeginY.us = 5.8 in; EndX.us = 2 in; EndY.us = 5.2 in
+        BeginOn = "q1"; BeginPoint = 2; EndOn = "k1m"; EndPoint = 1
+wire3:  Stencil = "elec_paths"; Master = "Group of conductors"
+        BeginX = 50 mm; BeginY = 110 mm; EndX = 50 mm; EndY = 90 mm
+        BeginX.us = 2 in; BeginY.us = 4.4 in; EndX.us = 2 in; EndY.us = 3.6 in
+        BeginOn = "k1m"; BeginPoint = 2; EndOn = "m1"; EndPoint = 2
+x1:     Stencil = "elec_connectors"; Master = "Terminal"
+        PinX = 130 mm; PinY = 180 mm
+        PinX.us = 5.2 in; PinY.us = 7.2 in
+        Text.de = "L"; Text.en = "L"; Text.es = "L"; Text.it = "L"; Text.fr = "L"
+f1:     Stencil = "elec_basic"; Master = "Fuse"
+        PinX = 130 mm; PinY = 160 mm; Angle = 90 deg
+        PinX.us = 5.2 in; PinY.us = 6.4 in
+        Text.de = "F1"; Text.en = "F1"; Text.es = "F1"; Text.it = "F1"; Text.fr = "F1"
+s1:     Stencil = "elec_switches"; Master = "Push-button"
+        PinX = 125 mm; PinY = 135 mm
+        PinX.us = 5 in; PinY.us = 5.4 in
+        Text.de = "S1"; Text.en = "S1"; Text.es = "S1"; Text.it = "S1"; Text.fr = "S1"
+        Actions = "Contact1"
+j1:     Stencil = "elec_basic"; Master = "Junction"
+        PinX = 130 mm; PinY = 120 mm
+        PinX.us = 5.2 in; PinY.us = 4.8 in
+s2:     Stencil = "elec_switches"; Master = "Push-button"
+        PinX = 125 mm; PinY = 105 mm
+        PinX.us = 5 in; PinY.us = 4.2 in
+        Text.de = "S2"; Text.en = "S2"; Text.es = "S2"; Text.it = "S2"; Text.fr = "S2"
+k1:     Stencil = "elec_switches"; Master = "Make contact"
+        PinX = 155 mm; PinY = 105 mm
+        PinX.us = 6.2 in; PinY.us = 4.2 in
+        Text.de = "K1"; Text.en = "K1"; Text.es = "K1"; Text.it = "K1"; Text.fr = "K1"
+j2:     Stencil = "elec_basic"; Master = "Junction"
+        PinX = 130 mm; PinY = 90 mm
+        PinX.us = 5.2 in; PinY.us = 3.6 in
+k1c:    Stencil = "elec_switches"; Master = "Relay coil"
+        PinX = 130 mm; PinY = 70 mm
+        PinX.us = 5.2 in; PinY.us = 2.8 in
+        Text.de = "K1"; Text.en = "K1"; Text.es = "K1"; Text.it = "K1"; Text.fr = "K1"
+x2:     Stencil = "elec_connectors"; Master = "Terminal"
+        PinX = 130 mm; PinY = 45 mm
+        PinX.us = 5.2 in; PinY.us = 1.8 in
+        Text.de = "N"; Text.en = "N"; Text.es = "N"; Text.it = "N"; Text.fr = "N"
+wire4:  Stencil = "elec_basic"; Master = "Wire"
+        BeginX = 130 mm; BeginY = 180 mm; EndX = 130 mm; EndY = 170 mm
+        BeginX.us = 5.2 in; BeginY.us = 7.2 in; EndX.us = 5.2 in; EndY.us = 6.8 in
+        BeginOn = "x1"; BeginPoint = 1; EndOn = "f1"; EndPoint = 2
+wire5:  Stencil = "elec_basic"; Master = "Wire"
+        BeginX = 130 mm; BeginY = 150 mm; EndX = 130 mm; EndY = 145 mm
+        BeginX.us = 5.2 in; BeginY.us = 6 in; EndX.us = 5.2 in; EndY.us = 5.8 in
+        BeginOn = "f1"; BeginPoint = 1; EndOn = "s1"; EndPoint = 1
+wire6:  Stencil = "elec_basic"; Master = "Wire"
+        BeginX = 130 mm; BeginY = 125 mm; EndX = 130 mm; EndY = 120 mm
+        BeginX.us = 5.2 in; BeginY.us = 5 in; EndX.us = 5.2 in; EndY.us = 4.8 in
+        BeginOn = "s1"; BeginPoint = 2; EndOn = "j1"; EndPoint = 1
+wire7:  Stencil = "elec_basic"; Master = "Wire"
+        BeginX = 130 mm; BeginY = 120 mm; EndX = 130 mm; EndY = 115 mm
+        BeginX.us = 5.2 in; BeginY.us = 4.8 in; EndX.us = 5.2 in; EndY.us = 4.6 in
+        BeginOn = "j1"; BeginPoint = 1; EndOn = "s2"; EndPoint = 1
+wire8:  Stencil = "elec_basic"; Master = "Wire"
+        BeginX = 130 mm; BeginY = 120 mm; EndX = 155 mm; EndY = 115 mm
+        BeginX.us = 5.2 in; BeginY.us = 4.8 in; EndX.us = 6.2 in; EndY.us = 4.6 in
+        BeginOn = "j1"; BeginPoint = 1; EndOn = "k1"; EndPoint = 1
+wire9:  Stencil = "elec_basic"; Master = "Wire"
+        BeginX = 130 mm; BeginY = 95 mm; EndX = 130 mm; EndY = 90 mm
+        BeginX.us = 5.2 in; BeginY.us = 3.8 in; EndX.us = 5.2 in; EndY.us = 3.6 in
+        BeginOn = "s2"; BeginPoint = 2; EndOn = "j2"; EndPoint = 1
+wire10: Stencil = "elec_basic"; Master = "Wire"
+        BeginX = 155 mm; BeginY = 95 mm; EndX = 130 mm; EndY = 90 mm
+        BeginX.us = 6.2 in; BeginY.us = 3.8 in; EndX.us = 5.2 in; EndY.us = 3.6 in
+        BeginOn = "k1"; BeginPoint = 2; EndOn = "j2"; EndPoint = 1
+wire11: Stencil = "elec_basic"; Master = "Wire"
+        BeginX = 130 mm; BeginY = 90 mm; EndX = 130 mm; EndY = 80 mm
+        BeginX.us = 5.2 in; BeginY.us = 3.6 in; EndX.us = 5.2 in; EndY.us = 3.2 in
+        BeginOn = "j2"; BeginPoint = 1; EndOn = "k1c"; EndPoint = 1
+wire12: Stencil = "elec_basic"; Master = "Wire"
+        BeginX = 130 mm; BeginY = 60 mm; EndX = 130 mm; EndY = 45 mm
+        BeginX.us = 5.2 in; BeginY.us = 2.4 in; EndX.us = 5.2 in; EndY.us = 1.8 in
+        BeginOn = "k1c"; BeginPoint = 2; EndOn = "x2"; EndPoint = 1
+tip:    Stencil = "callouts"; Master = "Tip"; Tip = TRUE
+        PinX = 225 mm; PinY = 60 mm; Width = 90 mm; Height = 34 mm
+        PinX.us = 9 in; PinY.us = 2.4 in; Width.us = 3.6 in; Height.us = 1.36 in
+        Text.de = "Tipp: Ziehen Sie Symbole aus den Schablonen links auf die Seite und verbinden Sie die Anschlüsse mit der Leitung. Varianten finden Sie im Kontextmenü. Diesen Hinweis können Sie löschen."; Text.en = "Tip: Drag symbols from the stencils on the left onto the page and connect their terminals with the wire. Variants are in the context menu. You can delete this note."; Text.es = "Consejo: arrastre símbolos desde las colecciones de formas de la izquierda a la página y conecte sus terminales con el conductor. Las variantes están en el menú contextual. Puede eliminar esta nota."; Text.it = "Suggerimento: trascinare i simboli dalle raccolte di forme a sinistra sulla pagina e collegarne i terminali con il conduttore. Le varianti sono nel menu contestuale. È possibile eliminare questa nota."; Text.fr = "Conseil : faites glisser des symboles depuis les gabarits de gauche sur la page et reliez leurs bornes avec le conducteur. Les variantes se trouvent dans le menu contextuel. Vous pouvez supprimer cette note."

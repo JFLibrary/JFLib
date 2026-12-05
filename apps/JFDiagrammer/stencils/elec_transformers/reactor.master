@@ -1,0 +1,137 @@
+# Erzeugt von stencils/make_electrical.py (JD30) -- nicht von Hand ändern.
+# Drosselspule (IEC 60617-6): Kasten 10 x 20 mm, Anschlüsse oben und unten.  Kreisform (einpolig): die
+# Leitung von oben in einen Dreiviertelkreis (Radius 3,5 mm), der über links und unten nach rechts läuft,
+# von dort zur Mitte und weiter nach unten.  Wicklungsform: Wicklung (vier Halbkreise 3 mm) mit dem Kern
+# als Strich daneben.  Darstellung im Kontextmenü.  Visios „Drossel“.  Unsicher: die genaue Kreisform.
+master: Reactor
+name.de: Drosselspule
+name.en: Reactor
+name.es: Reactancia
+name.it: Reattore
+name.fr: Réactance
+prompt.de: Drosselspule nach IEC 60617-6: in Kreisform (einpolig) der Dreiviertelkreis an der Leitung, in Wicklungsform die Wicklung mit Kern. Varianten im Kontextmenü.
+prompt.en: Reactor to IEC 60617-6: in the circle form (single-line) the three-quarter circle on the line, in the winding form the winding with its core. Variants in the context menu.
+prompt.es: Reactancia según IEC 60617-6: en forma de círculo (unifilar) el círculo de tres cuartos en la línea, en forma de devanado el devanado con su núcleo. Variantes en el menú contextual.
+prompt.it: Reattore secondo IEC 60617-6: in forma a cerchio (unifilare) il cerchio di tre quarti sulla linea, in forma ad avvolgimento l'avvolgimento con il nucleo. Varianti nel menu contestuale.
+prompt.fr: Réactance selon la CEI 60617-6 : en forme à cercle (unifilaire) le cercle aux trois quarts sur la ligne, en forme à enroulement l'enroulement avec son noyau. Variantes dans le menu contextuel.
+keywords.de: Drosselspule, Drossel, Kurzschlussstrombegrenzung, Glättungsdrossel, Induktivität, IEC 60617-6
+keywords.en: reactor, choke, current-limiting reactor, smoothing reactor, inductance, IEC 60617-6
+keywords.es: reactancia, bobina de choque, reactancia limitadora, inductancia, IEC 60617-6
+keywords.it: reattore, induttore, bobina di arresto, reattanza limitatrice, IEC 60617-6
+keywords.fr: réactance, bobine d'inductance, self de lissage, inductance, CEI 60617-6
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 10 mm
+Width.us = 0.4 in
+Height = 20 mm
+Height.us = 0.8 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# die Beschriftung neben dem Symbol, aufrecht wie bei Visios Elektro-Shapes; die Breite mit
+# Spielraum für die fette Schrift mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Electrical;Transformer"
+Form:  Value = MAX(0,LOOKUP(Prop.Form,Prop.Form.Format))
+
+[Property]
+Form:  Type = 1
+        Label.de = "Darstellung"
+        Label.en = "Form"
+        Label.es = "Representación"
+        Label.it = "Rappresentazione"
+        Label.fr = "Représentation"
+        Prompt.de = "Kreisform (Form 1, einpolig) oder Wicklungsform (Form 2)"
+        Prompt.en = "Circle form (form 1, single-line) or winding form (form 2)"
+        Prompt.es = "Forma de círculos (forma 1, unifilar) o de devanados (forma 2)"
+        Prompt.it = "Forma a cerchi (forma 1, unifilare) o ad avvolgimenti (forma 2)"
+        Prompt.fr = "Forme à cercles (forme 1, unifilaire) ou à enroulements (forme 2)"
+        Format.de = "Kreisform;Wicklungsform"
+        Format.en = "Circles;Windings"
+        Format.es = "Círculos;Devanados"
+        Format.it = "Cerchi;Avvolgimenti"
+        Format.fr = "Cercles;Enroulements"
+        Value = INDEX(0,Prop.Form.Format)
+
+[Actions]
+Form:  Action = 0
+        Menu.de = "Darstellung"
+        Menu.en = "Form"
+        Menu.es = "Representación"
+        Menu.it = "Rappresentazione"
+        Menu.fr = "Représentation"
+Form0:  Action = SETF(GETREF(Prop.Form),"INDEX(0,Prop.Form.Format)")
+        Checked = User.Form=0; FlyoutChild = TRUE
+        Menu.de = "Kreisform"
+        Menu.en = "Circles"
+        Menu.es = "Círculos"
+        Menu.it = "Cerchi"
+        Menu.fr = "Cercles"
+Form1:  Action = SETF(GETREF(Prop.Form),"INDEX(1,Prop.Form.Format)")
+        Checked = User.Form=1; FlyoutChild = TRUE
+        Menu.de = "Wicklungsform"
+        Menu.en = "Windings"
+        Menu.es = "Devanados"
+        Menu.it = "Avvolgimenti"
+        Menu.fr = "Enroulements"
+
+[Controls]
+Row_1:  X = Width+1 mm+0.5*(ABS(SIN(Angle))*TxtHeight+ABS(COS(Angle))*TxtWidth); Y = Height*0.5
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+
+[Geometry]
+NoShow = NOT(User.Form=0)
+NoFill = TRUE
+MoveTo  X = Width*0.5; Y = Height
+LineTo  X = Width*0.5; Y = Height*0.675
+EllipticalArcTo  X = Width*0.5; Y = Height*0.325; A = Width*0.15; B = Height*0.5; C = 0 deg; D = Width/Height*2
+EllipticalArcTo  X = Width*0.85; Y = Height*0.5; A = Width*0.7475; B = Height*(7.525/20); C = 0 deg; D = Width/Height*2
+LineTo  X = Width*0.5; Y = Height*0.5
+LineTo  X = Width*0.5; Y = 0
+
+[Geometry]
+NoShow = NOT(User.Form=1)
+NoFill = TRUE
+MoveTo  X = Width*0.5; Y = Height
+LineTo  X = Width*0.5; Y = Height*0.8
+MoveTo  X = Width*0.5; Y = Height*0.2
+EllipticalArcTo  X = Width*0.5; Y = Height*0.35; A = Width*0.65; B = Height*0.275; C = 0 deg; D = Width/Height*2
+EllipticalArcTo  X = Width*0.5; Y = Height*0.5; A = Width*0.65; B = Height*0.425; C = 0 deg; D = Width/Height*2
+EllipticalArcTo  X = Width*0.5; Y = Height*0.65; A = Width*0.65; B = Height*0.575; C = 0 deg; D = Width/Height*2
+EllipticalArcTo  X = Width*0.5; Y = Height*0.8; A = Width*0.65; B = Height*0.725; C = 0 deg; D = Width/Height*2
+MoveTo  X = Width*0.5; Y = Height*0.2
+LineTo  X = Width*0.5; Y = 0
+MoveTo  X = Width*0.83; Y = Height*0.2
+LineTo  X = Width*0.83; Y = Height*0.8

@@ -1,0 +1,186 @@
+# Erzeugt von stencils/make_electrical.py (JD30) -- nicht von Hand ändern.
+# Stelltransformator, Regeltransformator (IEC 60617-6): der Transformator mit zwei Wicklungen und dem Pfeil
+# der Einstellbarkeit (IEC 60617-2) schräg durch.  Kasten 20 x 20 mm, Kreisform (zwei Kreise 9 mm) oder
+# Wicklungsform (aufrecht, Kern als zwei Striche) im Kontextmenü.  Visios „Regeltransformator“ (zwei
+# Formen) und „1-Phasen-Induktionsspannungsregler“ (IEC 60617-6 zeichnet den Induktionsregler als stufenlos
+# einstellbaren Transformator).
+master: Variable transformer
+name.de: Stelltransformator
+name.en: Variable transformer
+name.es: Transformador regulable
+name.it: Trasformatore regolabile
+name.fr: Transformateur réglable
+prompt.de: Stelltransformator (Regeltransformator) nach IEC 60617-6: Transformator mit dem Pfeil der Einstellbarkeit; Kreis- oder Wicklungsform. Varianten im Kontextmenü.
+prompt.en: Variable (regulating) transformer to IEC 60617-6: a transformer with the arrow of variability; circle or winding form. Variants in the context menu.
+prompt.es: Transformador regulable según IEC 60617-6: transformador con la flecha de variabilidad; forma de círculos o de devanados. Variantes en el menú contextual.
+prompt.it: Trasformatore regolabile secondo IEC 60617-6: trasformatore con la freccia di regolazione; forma a cerchi o ad avvolgimenti. Varianti nel menu contestuale.
+prompt.fr: Transformateur réglable selon la CEI 60617-6 : transformateur avec la flèche de variabilité ; forme à cercles ou à enroulements. Variantes dans le menu contextuel.
+keywords.de: Stelltransformator, Regeltransformator, Stufenschalter, Induktionsregler, einstellbar, IEC 60617-6
+keywords.en: variable transformer, regulating transformer, tap changer, induction regulator, adjustable, IEC 60617-6
+keywords.es: transformador regulable, regulador, cambiador de tomas, regulador de inducción, IEC 60617-6
+keywords.it: trasformatore regolabile, variatore, commutatore di prese, regolatore a induzione, IEC 60617-6
+keywords.fr: transformateur réglable, transformateur variable, régleur en charge, régulateur à induction, CEI 60617-6
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 20 mm
+Width.us = 0.8 in
+Height = 20 mm
+Height.us = 0.8 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# Gruppe mit dem Teil Ink: ein Klick nimmt das ganze Symbol, die eigene Geometrie liegt hinter Ink
+SelectMode = 0
+DisplayMode = 1
+# die Beschriftung neben dem Symbol, aufrecht wie bei Visios Elektro-Shapes; die Breite mit
+# Spielraum für die fette Schrift mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Electrical;Transformer"
+Form:  Value = MAX(0,LOOKUP(Prop.Form,Prop.Form.Format))
+
+[Property]
+Form:  Type = 1
+        Label.de = "Darstellung"
+        Label.en = "Form"
+        Label.es = "Representación"
+        Label.it = "Rappresentazione"
+        Label.fr = "Représentation"
+        Prompt.de = "Kreisform (Form 1, einpolig) oder Wicklungsform (Form 2)"
+        Prompt.en = "Circle form (form 1, single-line) or winding form (form 2)"
+        Prompt.es = "Forma de círculos (forma 1, unifilar) o de devanados (forma 2)"
+        Prompt.it = "Forma a cerchi (forma 1, unifilare) o ad avvolgimenti (forma 2)"
+        Prompt.fr = "Forme à cercles (forme 1, unifilaire) ou à enroulements (forme 2)"
+        Format.de = "Kreisform;Wicklungsform"
+        Format.en = "Circles;Windings"
+        Format.es = "Círculos;Devanados"
+        Format.it = "Cerchi;Avvolgimenti"
+        Format.fr = "Cercles;Enroulements"
+        Value = INDEX(0,Prop.Form.Format)
+
+[Actions]
+Form:  Action = 0
+        Menu.de = "Darstellung"
+        Menu.en = "Form"
+        Menu.es = "Representación"
+        Menu.it = "Rappresentazione"
+        Menu.fr = "Représentation"
+Form0:  Action = SETF(GETREF(Prop.Form),"INDEX(0,Prop.Form.Format)")
+        Checked = User.Form=0; FlyoutChild = TRUE
+        Menu.de = "Kreisform"
+        Menu.en = "Circles"
+        Menu.es = "Círculos"
+        Menu.it = "Cerchi"
+        Menu.fr = "Cercles"
+Form1:  Action = SETF(GETREF(Prop.Form),"INDEX(1,Prop.Form.Format)")
+        Checked = User.Form=1; FlyoutChild = TRUE
+        Menu.de = "Wicklungsform"
+        Menu.en = "Windings"
+        Menu.es = "Devanados"
+        Menu.it = "Avvolgimenti"
+        Menu.fr = "Enroulements"
+
+[Controls]
+Row_1:  X = Width+1 mm+0.5*(ABS(SIN(Angle))*TxtHeight+ABS(COS(Angle))*TxtWidth); Y = Height*0.5
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = IF(User.Form=0,Width*0.5,Width*0.25); Y = Height; DirX = 0; DirY = -1
+Row  X = IF(User.Form=0,Width*0.5,Width*0.75); Y = Height; DirX = 0; DirY = -1
+Row  X = IF(User.Form=0,Width*0.5,Width*0.25); Y = 0; DirX = 0; DirY = 1
+Row  X = IF(User.Form=0,Width*0.5,Width*0.75); Y = 0; DirX = 0; DirY = 1
+
+[Geometry]
+NoShow = NOT(User.Form=0)
+NoFill = TRUE
+Ellipse  X = Width*0.5; Y = Height*0.65; A = Width*0.725; B = Height*0.65; C = Width*0.5; D = Height*0.875
+Ellipse  X = Width*0.5; Y = Height*0.35; A = Width*0.725; B = Height*0.35; C = Width*0.5; D = Height*0.575
+MoveTo  X = Width*0.5; Y = Height
+LineTo  X = Width*0.5; Y = Height*0.875
+MoveTo  X = Width*0.5; Y = 0
+LineTo  X = Width*0.5; Y = Height*0.125
+MoveTo  X = Width*0.225; Y = Height*0.125
+LineTo  X = Width*(14.4355/20); Y = Height*(16.0485/20)
+
+[Geometry]
+NoShow = NOT(User.Form=1)
+NoFill = TRUE
+MoveTo  X = Width*0.25; Y = Height
+LineTo  X = Width*0.25; Y = Height*0.7
+MoveTo  X = Width*0.75; Y = Height
+LineTo  X = Width*0.75; Y = Height*0.7
+MoveTo  X = Width*0.25; Y = Height*0.7
+EllipticalArcTo  X = Width*0.375; Y = Height*0.7; A = Width*0.3125; B = Height*0.6375; C = 0 deg; D = Width/Height
+EllipticalArcTo  X = Width*0.5; Y = Height*0.7; A = Width*0.4375; B = Height*0.6375; C = 0 deg; D = Width/Height
+EllipticalArcTo  X = Width*0.625; Y = Height*0.7; A = Width*0.5625; B = Height*0.6375; C = 0 deg; D = Width/Height
+EllipticalArcTo  X = Width*0.75; Y = Height*0.7; A = Width*0.6875; B = Height*0.6375; C = 0 deg; D = Width/Height
+MoveTo  X = Width*0.2; Y = Height*0.535
+LineTo  X = Width*0.8; Y = Height*0.535
+MoveTo  X = Width*0.2; Y = Height*0.465
+LineTo  X = Width*0.8; Y = Height*0.465
+MoveTo  X = Width*0.25; Y = Height*0.3
+EllipticalArcTo  X = Width*0.375; Y = Height*0.3; A = Width*0.3125; B = Height*0.3625; C = 0 deg; D = Width/Height
+EllipticalArcTo  X = Width*0.5; Y = Height*0.3; A = Width*0.4375; B = Height*0.3625; C = 0 deg; D = Width/Height
+EllipticalArcTo  X = Width*0.625; Y = Height*0.3; A = Width*0.5625; B = Height*0.3625; C = 0 deg; D = Width/Height
+EllipticalArcTo  X = Width*0.75; Y = Height*0.3; A = Width*0.6875; B = Height*0.3625; C = 0 deg; D = Width/Height
+MoveTo  X = Width*0.25; Y = 0
+LineTo  X = Width*0.25; Y = Height*0.3
+MoveTo  X = Width*0.75; Y = 0
+LineTo  X = Width*0.75; Y = Height*0.3
+MoveTo  X = Width*0.15; Y = Height*0.125
+LineTo  X = Width*(15.7718/20); Y = Height*(16.1841/20)
+
+[Part Ink]
+
+[Shape]
+# fest in der Linienfarbe des Symbols (Pfeilspitzen, kurze Platte, Punkte)
+LineColor = Sheet.1!LineColor
+LineWeight = Sheet.1!LineWeight
+LinePattern = 1
+FillForegnd = Sheet.1!LineColor
+FillBkgnd = Sheet.1!LineColor
+FillPattern = 1
+FillForegndTrans = 0%
+ShdwPattern = 0
+LockTextEdit = 1
+
+[Geometry]
+NoShow = NOT(Sheet.1!User.Form=0)
+MoveTo  X = Width*0.775; Y = Height*0.875
+LineTo  X = Width*(13.7528/20); Y = Height*(16.3011/20)
+LineTo  X = Width*(14.8818/20); Y = Height*(15.4732/20)
+LineTo  X = Width*0.775; Y = Height*0.875
+
+[Geometry]
+NoShow = NOT(Sheet.1!User.Form=1)
+MoveTo  X = Width*0.85; Y = Height*0.875
+LineTo  X = Width*(15.1236/20); Y = Height*(16.5155/20)
+LineTo  X = Width*(16.1471/20); Y = Height*(15.5603/20)
+LineTo  X = Width*0.85; Y = Height*0.875

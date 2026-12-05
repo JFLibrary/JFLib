@@ -1,0 +1,242 @@
+# Erzeugt von stencils/make_electrical.py (JD30) -- nicht von Hand ändern.
+# Register (IEC 60617-12, gemeinsamer Steuerblock): oben der Steuerblock 20 x 10 mm mit R (Rücksetzen) und
+# C1 (Takt, flankengesteuert), seine unteren Ecken um 1,5 mm eingezogen; darunter die Speicherglieder je 5 mm
+# hoch, das erste mit 1D (die weiteren gleich, ohne Beschriftung), Eingänge links, Ausgänge rechts.  Bits im
+# Kontextmenü: 4 (40 mm hoch) oder 8 (60 mm); Punkte nicht gezeigter Glieder liegen auf dem letzten.  Visios
+# „4-Bit-Register“ und „8-Bit-Register“ in einem Master (Form des Steuerblocks: Handprüfung).
+master: Register
+name.de: Register
+name.en: Register
+name.es: Registro
+name.it: Registro
+name.fr: Registre
+prompt.de: Register aus D-Kippgliedern nach IEC 60617-12: der gemeinsame Steuerblock mit R und C1, darunter 4 oder 8 Speicherglieder. Varianten im Kontextmenü.
+prompt.en: Register of D flip-flops to IEC 60617-12: the common control block with R and C1, below it 4 or 8 storage elements. Variants in the context menu.
+prompt.es: Registro de biestables D según IEC 60617-12: el bloque de control común con R y C1, debajo 4 u 8 elementos de memoria. Variantes en el menú contextual.
+prompt.it: Registro di flip-flop D secondo IEC 60617-12: il blocco di controllo comune con R e C1, sotto 4 o 8 elementi di memoria. Varianti nel menu contestuale.
+prompt.fr: Registre de bascules D selon la CEI 60617-12 : le bloc de commande commun avec R et C1, en dessous 4 ou 8 éléments de mémoire. Variantes dans le menu contextuel.
+keywords.de: Register, Speicherregister, Latch, D-Kippglied, Steuerblock, 4 Bit, 8 Bit, IEC 60617-12
+keywords.en: register, storage register, latch, D flip-flop, control block, 4 bit, 8 bit, IEC 60617-12
+keywords.es: registro, registro de almacenamiento, biestable D, bloque de control, 4 bits, 8 bits, IEC 60617-12
+keywords.it: registro, registro di memoria, flip-flop D, blocco di controllo, 4 bit, 8 bit, IEC 60617-12
+keywords.fr: registre, registre de mémoire, bascule D, bloc de commande, 4 bits, 8 bits, CEI 60617-12
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 30 mm
+Width.us = 1.2 in
+Height = Width*(40/30)+Width*(20/30)*User.Bits
+LockHeight = 1
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# die Beschriftung neben dem Symbol, aufrecht wie bei Visios Elektro-Shapes; die Breite mit
+# Spielraum für die fette Schrift mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Electrical;Logic;IC"
+Bits:  Value = MAX(0,LOOKUP(Prop.Bits,Prop.Bits.Format))
+N:  Value = 4+4*User.Bits
+
+[Property]
+Bits:  Type = 1
+        Label.de = "Bits"
+        Label.en = "Bits"
+        Label.es = "Bits"
+        Label.it = "Bit"
+        Label.fr = "Bits"
+        Prompt.de = "Breite in Bit (der Baustein wächst mit)"
+        Prompt.en = "Width in bits (the block grows with it)"
+        Prompt.es = "Anchura en bits (el bloque crece con ella)"
+        Prompt.it = "Larghezza in bit (il blocco cresce con essa)"
+        Prompt.fr = "Largeur en bits (le bloc grandit avec elle)"
+        Format.de = "4;8"
+        Format.en = "4;8"
+        Format.es = "4;8"
+        Format.it = "4;8"
+        Format.fr = "4;8"
+        Value = INDEX(0,Prop.Bits.Format)
+
+[Actions]
+Bits:  Action = 0
+        Menu.de = "Bits"
+        Menu.en = "Bits"
+        Menu.es = "Bits"
+        Menu.it = "Bit"
+        Menu.fr = "Bits"
+Bits0:  Action = SETF(GETREF(Prop.Bits),"INDEX(0,Prop.Bits.Format)")
+        Checked = User.Bits=0; FlyoutChild = TRUE
+        Menu.de = "4"
+        Menu.en = "4"
+        Menu.es = "4"
+        Menu.it = "4"
+        Menu.fr = "4"
+Bits1:  Action = SETF(GETREF(Prop.Bits),"INDEX(1,Prop.Bits.Format)")
+        Checked = User.Bits=1; FlyoutChild = TRUE
+        Menu.de = "8"
+        Menu.en = "8"
+        Menu.es = "8"
+        Menu.it = "8"
+        Menu.fr = "8"
+
+[Controls]
+Row_1:  X = Width*0.5; Y = Height+1 mm+0.5*(ABS(SIN(Angle))*TxtWidth+ABS(COS(Angle))*TxtHeight)
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = 0; Y = Height-Width*(5/30); DirX = 1; DirY = 0
+Row  X = 0; Y = Height-Width*(10/30); DirX = 1; DirY = 0
+Row  X = 0; Y = Height-Width*(5/30)*(3+MIN(0,User.N-1)); DirX = 1; DirY = 0
+Row  X = 0; Y = Height-Width*(5/30)*(3+MIN(1,User.N-1)); DirX = 1; DirY = 0
+Row  X = 0; Y = Height-Width*(5/30)*(3+MIN(2,User.N-1)); DirX = 1; DirY = 0
+Row  X = 0; Y = Height-Width*(5/30)*(3+MIN(3,User.N-1)); DirX = 1; DirY = 0
+Row  X = 0; Y = Height-Width*(5/30)*(3+MIN(4,User.N-1)); DirX = 1; DirY = 0
+Row  X = 0; Y = Height-Width*(5/30)*(3+MIN(5,User.N-1)); DirX = 1; DirY = 0
+Row  X = 0; Y = Height-Width*(5/30)*(3+MIN(6,User.N-1)); DirX = 1; DirY = 0
+Row  X = 0; Y = Height-Width*(5/30)*(3+MIN(7,User.N-1)); DirX = 1; DirY = 0
+Row  X = Width; Y = Height-Width*(5/30)*(3+MIN(0,User.N-1)); DirX = -1; DirY = 0
+Row  X = Width; Y = Height-Width*(5/30)*(3+MIN(1,User.N-1)); DirX = -1; DirY = 0
+Row  X = Width; Y = Height-Width*(5/30)*(3+MIN(2,User.N-1)); DirX = -1; DirY = 0
+Row  X = Width; Y = Height-Width*(5/30)*(3+MIN(3,User.N-1)); DirX = -1; DirY = 0
+Row  X = Width; Y = Height-Width*(5/30)*(3+MIN(4,User.N-1)); DirX = -1; DirY = 0
+Row  X = Width; Y = Height-Width*(5/30)*(3+MIN(5,User.N-1)); DirX = -1; DirY = 0
+Row  X = Width; Y = Height-Width*(5/30)*(3+MIN(6,User.N-1)); DirX = -1; DirY = 0
+Row  X = Width; Y = Height-Width*(5/30)*(3+MIN(7,User.N-1)); DirX = -1; DirY = 0
+
+[Geometry]
+MoveTo  X = Width*(5/30); Y = Height-Width*(2.5/30)
+LineTo  X = Width*(25/30); Y = Height-Width*(2.5/30)
+LineTo  X = Width*(25/30); Y = Height-Width*(12.5/30)
+LineTo  X = Width*(23.5/30); Y = Height-Width*(12.5/30)
+LineTo  X = Width*(23.5/30); Y = Height-Width*(12.5/30)-Width*(5/30)*User.N
+LineTo  X = Width*(6.5/30); Y = Height-Width*(12.5/30)-Width*(5/30)*User.N
+LineTo  X = Width*(6.5/30); Y = Height-Width*(12.5/30)
+LineTo  X = Width*(5/30); Y = Height-Width*(12.5/30)
+LineTo  X = Width*(5/30); Y = Height-Width*(2.5/30)
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*(6.5/30); Y = Height-Width*(12.5/30)
+LineTo  X = Width*(23.5/30); Y = Height-Width*(12.5/30)
+MoveTo  X = 0; Y = Height-Width*(5/30)
+LineTo  X = Width*(5/30); Y = Height-Width*(5/30)
+MoveTo  X = 0; Y = Height-Width*(10/30)
+LineTo  X = Width*(5/30); Y = Height-Width*(10/30)
+MoveTo  X = Width*(5/30); Y = Height-Width*(8.8/30)
+LineTo  X = Width*(6.56/30); Y = Height-Width*(10/30)
+LineTo  X = Width*(5/30); Y = Height-Width*(11.2/30)
+MoveTo  X = Width*(6.4/30); Y = Height-Width*(6.1/30)
+LineTo  X = Width*(6.4/30); Y = Height-Width*0.13
+LineTo  X = Width*0.2368; Y = Height-Width*0.13
+EllipticalArcTo  X = Width*(7.676/30); Y = Height-Width*(4.472/30); A = Width*(7.508/30); B = Height-Width*0.1356; C = 0 deg; D = 1
+EllipticalArcTo  X = Width*0.2368; Y = Height-Width*(5.044/30); A = Width*(7.508/30); B = Height-Width*(4.876/30); C = 0 deg; D = 1
+LineTo  X = Width*(6.4/30); Y = Height-Width*(5.044/30)
+MoveTo  X = Width*(7.06/30); Y = Height-Width*(5.044/30)
+LineTo  X = Width*(7.676/30); Y = Height-Width*(6.1/30)
+MoveTo  X = Width*0.2944; Y = Height-Width*(9.23/30)
+EllipticalArcTo  X = Width*(8.089/30); Y = Height-Width*0.2974; A = Width*(8.513/30); B = Height-Width*(8.95/30); C = 0 deg; D = 1
+EllipticalArcTo  X = Width*(7.6/30); Y = Height-Width*(9.56/30); A = Width*(7.736/30); B = Height-Width*(9.158/30); C = 0 deg; D = 1
+LineTo  X = Width*(7.6/30); Y = Height-Width*0.348
+EllipticalArcTo  X = Width*(8.089/30); Y = Height-Width*(11.078/30); A = Width*(7.736/30); B = Height-Width*0.3614; C = 0 deg; D = 1
+EllipticalArcTo  X = Width*0.2944; Y = Height-Width*0.359; A = Width*(8.513/30); B = Height-Width*(11.05/30); C = 0 deg; D = 1
+MoveTo  X = Width*(9.272/30); Y = Height-Width*(9.428/30)
+LineTo  X = Width*(9.8/30); Y = Height-Width*(8.9/30)
+LineTo  X = Width*(9.8/30); Y = Height-Width*0.37
+MoveTo  X = Width*0.2648; Y = Height-Width*(14.428/30)
+LineTo  X = Width*0.2824; Y = Height-Width*(13.9/30)
+LineTo  X = Width*0.2824; Y = Height-Width*(16.1/30)
+MoveTo  X = Width*0.3; Y = Height-Width*(16.1/30)
+LineTo  X = Width*0.3; Y = Height-Width*(13.9/30)
+LineTo  X = Width*0.322; Y = Height-Width*(13.9/30)
+EllipticalArcTo  X = Width*0.344; Y = Height-Width*(14.56/30); A = Width*(10.127/30); B = Height-Width*(14.093/30); C = 0 deg; D = 1
+LineTo  X = Width*0.344; Y = Height-Width*(15.44/30)
+EllipticalArcTo  X = Width*0.322; Y = Height-Width*(16.1/30); A = Width*(10.127/30); B = Height-Width*(15.907/30); C = 0 deg; D = 1
+LineTo  X = Width*0.3; Y = Height-Width*(16.1/30)
+MoveTo  X = 0; Y = Height-Width*0.5
+LineTo  X = Width*(6.5/30); Y = Height-Width*0.5
+MoveTo  X = Width*(23.5/30); Y = Height-Width*0.5
+LineTo  X = Width; Y = Height-Width*0.5
+MoveTo  X = 0; Y = Height-Width*(20/30)
+LineTo  X = Width*(6.5/30); Y = Height-Width*(20/30)
+MoveTo  X = Width*(23.5/30); Y = Height-Width*(20/30)
+LineTo  X = Width; Y = Height-Width*(20/30)
+MoveTo  X = Width*(6.5/30); Y = Height-Width*(17.5/30)
+LineTo  X = Width*(23.5/30); Y = Height-Width*(17.5/30)
+MoveTo  X = 0; Y = Height-Width*(25/30)
+LineTo  X = Width*(6.5/30); Y = Height-Width*(25/30)
+MoveTo  X = Width*(23.5/30); Y = Height-Width*(25/30)
+LineTo  X = Width; Y = Height-Width*(25/30)
+MoveTo  X = Width*(6.5/30); Y = Height-Width*0.75
+LineTo  X = Width*(23.5/30); Y = Height-Width*0.75
+MoveTo  X = 0; Y = Height-Width*1
+LineTo  X = Width*(6.5/30); Y = Height-Width*1
+MoveTo  X = Width*(23.5/30); Y = Height-Width*1
+LineTo  X = Width; Y = Height-Width*1
+MoveTo  X = Width*(6.5/30); Y = Height-Width*(27.5/30)
+LineTo  X = Width*(23.5/30); Y = Height-Width*(27.5/30)
+
+[Geometry]
+NoShow = NOT(User.N>4)
+NoFill = TRUE
+MoveTo  X = 0; Y = Height-Width*(35/30)
+LineTo  X = Width*(6.5/30); Y = Height-Width*(35/30)
+MoveTo  X = Width*(23.5/30); Y = Height-Width*(35/30)
+LineTo  X = Width; Y = Height-Width*(35/30)
+MoveTo  X = Width*(6.5/30); Y = Height-Width*(32.5/30)
+LineTo  X = Width*(23.5/30); Y = Height-Width*(32.5/30)
+
+[Geometry]
+NoShow = NOT(User.N>5)
+NoFill = TRUE
+MoveTo  X = 0; Y = Height-Width*(40/30)
+LineTo  X = Width*(6.5/30); Y = Height-Width*(40/30)
+MoveTo  X = Width*(23.5/30); Y = Height-Width*(40/30)
+LineTo  X = Width; Y = Height-Width*(40/30)
+MoveTo  X = Width*(6.5/30); Y = Height-Width*1.25
+LineTo  X = Width*(23.5/30); Y = Height-Width*1.25
+
+[Geometry]
+NoShow = NOT(User.N>6)
+NoFill = TRUE
+MoveTo  X = 0; Y = Height-Width*1.5
+LineTo  X = Width*(6.5/30); Y = Height-Width*1.5
+MoveTo  X = Width*(23.5/30); Y = Height-Width*1.5
+LineTo  X = Width; Y = Height-Width*1.5
+MoveTo  X = Width*(6.5/30); Y = Height-Width*(42.5/30)
+LineTo  X = Width*(23.5/30); Y = Height-Width*(42.5/30)
+
+[Geometry]
+NoShow = NOT(User.N>7)
+NoFill = TRUE
+MoveTo  X = 0; Y = Height-Width*(50/30)
+LineTo  X = Width*(6.5/30); Y = Height-Width*(50/30)
+MoveTo  X = Width*(23.5/30); Y = Height-Width*(50/30)
+LineTo  X = Width; Y = Height-Width*(50/30)
+MoveTo  X = Width*(6.5/30); Y = Height-Width*(47.5/30)
+LineTo  X = Width*(23.5/30); Y = Height-Width*(47.5/30)
