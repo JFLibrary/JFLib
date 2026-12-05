@@ -531,15 +531,15 @@ impl Conn {
     }
 
     /// a FRAGMENT packet of the peer (its token checked, opened) -> false when its head breaks the
-    /// protocol (malformed, a count that differs from the message's other pieces): the caller ends
-    /// the connection.  The message comes as Event::Message under its first piece's number once
-    /// every piece is there
+    /// protocol (malformed, a count that differs from the message's other pieces, also in a copy
+    /// the receive window drops): the caller ends the connection.  The message comes as
+    /// Event::Message under its first piece's number once every piece is there
     pub fn on_fragment(&mut self, seq: u16, ack: u16, bits: u32, payload: &[u8], now: u64) -> bool {
         if frag::header(payload).is_none() {
             return false;
         }
         if !self.take_in(seq, ack, bits, payload.len(), now) {
-            return true;
+            return self.frag_rx.check_copy(seq, payload, self.latest, now).is_ok();
         }
         match self.frag_rx.take(seq, payload, self.latest, now) {
             Err(()) => false,

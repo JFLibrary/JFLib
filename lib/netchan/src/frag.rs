@@ -8,6 +8,7 @@
 //                                             whose bytes on a stream fit a queue of `budget`
 //   Reassembly::new(max_message)              the receiver's table of messages being put together
 //   reassembly.take(seq, payload, latest, now) -> Err(protocol) / Ok(Some((first, message))) / Ok(None)
+//   reassembly.check_copy(seq, payload, latest, now) -> Err(protocol)   a piece the window dropped
 //   reassembly.expire(latest, now)            drops what waited too long
 //
 // A message over one payload goes as 2 to MAX_PIECES FRAGMENT packets, written in one go by
@@ -31,7 +32,9 @@
 // piece never came, the window moved on) starts nothing either: the message is counted as dropped
 // and remembered at once.  A malformed head (index >= count, count < 2, an
 // empty piece) or a count that differs from the message's other pieces breaks the protocol: an
-// honest sender never writes one, and the caller ends the connection.
+// honest sender never writes one, and the caller ends the connection.  A copy or a stale piece that
+// the receive window drops is held to the same count while this side still knows its message (under
+// way, or remembered as dropped); a message already handed out is not remembered.
 
 use alloc::vec::Vec;
 
@@ -152,6 +155,23 @@ impl Reassembly {
         self.gone.push((first, first.wrapping_add(count as u16 - 1), now));
     }
 
+    // whether a piece's count agrees with what this side knows of its message (under way, or
+    // remembered as dropped)
+    fn agrees(&self, first: u16, count: u8) -> bool {
+        let last = first.wrapping_add(count as u16 - 1);
+        self.gone.iter().filter(|g| g.0 == first).all(|g| g.1 == last) && self.partial.iter().filter(|p| p.first == first).all(|p| p.count == count)
+    }
+
+    /// a FRAGMENT piece that the receive window dropped as a copy or as stale (its head already
+    /// checked) -> Err when its count differs from what this side still knows of its message: the
+    /// same protocol break as for a new piece.  Nothing is stored
+    #[allow(clippy::result_unit_err)]
+    pub fn check_copy(&mut self, seq: u16, payload: &[u8], latest: u16, now: u64) -> Result<(), ()> {
+        let (index, count) = header(payload).ok_or(())?;
+        self.expire(latest, now);
+        if self.agrees(seq.wrapping_sub(index as u16), count) { Ok(()) } else { Err(()) }
+    }
+
     /// drop the messages that waited FRAG_TIMEOUT_US, and those whose first number fell behind the
     /// receive window (`latest`: the newest number received)
     pub fn expire(&mut self, latest: u16, now: u64) {
@@ -177,11 +197,11 @@ impl Reassembly {
         let data = &payload[FRAG_HEAD..];
         let first = seq.wrapping_sub(index as u16);
         self.expire(latest, now);
-        if let Some(&(_, last, _)) = self.gone.iter().find(|g| g.0 == first) {
-            // (the count must still agree with the message's other pieces)
-            if last != first.wrapping_add(count as u16 - 1) {
-                return Err(());
-            }
+        // (the count must agree with the message's other pieces, also of one dropped)
+        if !self.agrees(first, count) {
+            return Err(());
+        }
+        if self.gone.iter().any(|g| g.0 == first) {
             return Ok(None);
         }
         // its first piece behind the window: it can never be whole (expire took any part of it)
@@ -197,9 +217,6 @@ impl Reassembly {
         match at {
             Some(i) => {
                 let p = &self.partial[i];
-                if p.count != count {
-                    return Err(());
-                }
                 if p.pieces.iter().any(|(k, _)| *k == index) {
                     // (the window drops copies before they get here)
                     return Ok(None);

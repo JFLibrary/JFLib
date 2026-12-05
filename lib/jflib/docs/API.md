@@ -82353,9 +82353,9 @@ MAX_UNRELIABLE: usize = 64 * 1024
   the protocol (malformed, a message over max_message): the caller ends the connection
 - **`fn on_fragment(&mut self, seq: u16, ack: u16, bits: u32, payload: &[u8], now: u64) -> bool`**
   a FRAGMENT packet of the peer (its token checked, opened) -> false when its head breaks the
-  protocol (malformed, a count that differs from the message's other pieces): the caller ends
-  the connection.  The message comes as Event::Message under its first piece's number once
-  every piece is there
+  protocol (malformed, a count that differs from the message's other pieces, also in a copy
+  the receive window drops): the caller ends the connection.  The message comes as
+  Event::Message under its first piece's number once every piece is there
 - **`fn expire_fragments(&mut self, now: u64)`**
   drop the peer's messages under way that waited too long for a piece (frag::FRAG_TIMEOUT_US)
 - **`fn take_event(&mut self) -> Option<Event>`**
@@ -82643,6 +82643,7 @@ Stücken"), without I/O
                                             whose bytes on a stream fit a queue of `budget`
   Reassembly::new(max_message)              the receiver's table of messages being put together
   reassembly.take(seq, payload, latest, now) -> Err(protocol) / Ok(Some((first, message))) / Ok(None)
+  reassembly.check_copy(seq, payload, latest, now) -> Err(protocol)   a piece the window dropped
   reassembly.expire(latest, now)            drops what waited too long
 
 A message over one payload goes as 2 to MAX_PIECES FRAGMENT packets, written in one go by
@@ -82666,7 +82667,9 @@ again, and it is counted once.  A piece whose message began behind the receive w
 piece never came, the window moved on) starts nothing either: the message is counted as dropped
 and remembered at once.  A malformed head (index >= count, count < 2, an
 empty piece) or a count that differs from the message's other pieces breaks the protocol: an
-honest sender never writes one, and the caller ends the connection.
+honest sender never writes one, and the caller ends the connection.  A copy or a stale piece that
+the receive window drops is held to the same count while this side still knows its message (under
+way, or remembered as dropped); a message already handed out is not remembered.
 ```
 
 ```rust
@@ -82714,6 +82717,10 @@ FRAG_TIMEOUT_US: u64 = 1_000_000
   bytes of pieces held now
 - **`fn under_way(&self) -> usize`**
   messages under way now
+- **`fn check_copy(&mut self, seq: u16, payload: &[u8], latest: u16, now: u64) -> Result<(), ()>`**
+  a FRAGMENT piece that the receive window dropped as a copy or as stale (its head already
+  checked) -> Err when its count differs from what this side still knows of its message: the
+  same protocol break as for a new piece.  Nothing is stored
 - **`fn expire(&mut self, latest: u16, now: u64)`**
   drop the messages that waited FRAG_TIMEOUT_US, and those whose first number fell behind the
   receive window (`latest`: the newest number received)
