@@ -1925,11 +1925,19 @@ pub fn targets(seed_dir: &str) -> Vec<(&'static str, Vec<Vec<u8>>, Fun)> {
             let _ = netpkt::http::parse_head(d, false);
         })),
         // HPACK (RFC 7541): any block is refused or read; what is read encodes and reads back the
-        // same; the table stays within its size
+        // same; the table stays within its size.  The input: blocks, each after its length in
+        // two bytes (big-endian), so any byte may stand in a block
         ("hpack", hpack_seeds(), Box::new(|d: &[u8]| {
             use netpkt::hpack::{Decoder, Encoder};
             let mut dec = Decoder::new(4096, 1 << 16);
-            for part in d.split(|&b| b == 0xff).take(8) {
+            let mut rest = d;
+            let mut parts = Vec::new();
+            while rest.len() >= 2 && parts.len() < 8 {
+                let n = (((rest[0] as usize) << 8) | rest[1] as usize).min(rest.len() - 2);
+                parts.push(&rest[2..2 + n]);
+                rest = &rest[2 + n..];
+            }
+            for part in parts {
                 if let Ok(fields) = dec.decode(part) {
                     let (mut e, mut back) = (Encoder::new(), Decoder::new(4096, 1 << 20));
                     let mut block = Vec::new();
@@ -1961,9 +1969,7 @@ pub fn targets(seed_dir: &str) -> Vec<(&'static str, Vec<Vec<u8>>, Fun)> {
         ("h2_client", h2_seeds(false), Box::new(|d: &[u8]| {
             use netpkt::h2::{Config, Conn};
             let mut c = Conn::client(Config::default());
-            for path in ["/a", "/b"] {
-                c.request(&h2_get(path), true);
-            }
+            h2_requests(&mut c);
             let _ = c.take_out();
             for part in d.chunks(1500) {
                 c.push(part);
@@ -2361,41 +2367,43 @@ fn mdns_seeds() -> Vec<Vec<u8>> {
     out
 }
 
-/// what one side of an SSH connection sends through the key exchange and the first encrypted
-/// messages (server: the client's bytes, client: the server's), with curve25519-sha256 and with
-/// mlkem768x25519-sha256.  The side the target replays into is made exactly as the target makes
-/// it (its seed, Config::default(), the server's key), only its peer restricts the key exchange:
-/// so the recorded signature and the keys derived from the exchange fit the replay, and the
-/// fuzzer starts from an encrypted session (checked here once)
+/// a GET of path, for the HTTP/2 seeds and targets
 fn h2_get(path: &str) -> Vec<netpkt::hpack::Field> {
     use netpkt::hpack::Field;
     vec![Field::new(b":method", b"GET"), Field::new(b":scheme", b"https"), Field::new(b":authority", b"example.org"), Field::new(b":path", path.as_bytes())]
 }
 
-/// HPACK blocks: RFC 7541's examples, an encoder's blocks of many lists (0xff between blocks)
+/// HPACK blocks, each after its length in two bytes: RFC 7541's examples, an encoder's blocks of
+/// many lists
 fn hpack_seeds() -> Vec<Vec<u8>> {
     use netpkt::hpack::{Encoder, Field};
     let hex = |s: &str| (0..s.len()).step_by(2).map(|i| u8::from_str_radix(&s[i..i + 2], 16).unwrap_or(0)).collect::<Vec<u8>>();
-    let mut out = vec![hex("828684418cf1e3c2e5f23a6ba0ab90f4ff"), hex("488264025885aec3771a4b6196d07abe941054d444a8200595040b8166e082a62d1bff6e919d29ad171863c78f0b97c8e9ae82ae43d3")];
+    let framed = |blocks: &[Vec<u8>]| {
+        let mut out = Vec::new();
+        for b in blocks {
+            out.extend_from_slice(&(b.len() as u16).to_be_bytes());
+            out.extend_from_slice(b);
+        }
+        out
+    };
+    let rfc = [hex("828684418cf1e3c2e5f23a6ba0ab90f4ff"), hex("488264025885aec3771a4b6196d07abe941054d444a8200595040b8166e082a62d1bff6e919d29ad171863c78f0b97c8e9ae82ae43d3")];
+    let mut out: Vec<Vec<u8>> = rfc.iter().map(|b| framed(core::slice::from_ref(b))).collect();
     let mut e = Encoder::new();
     let mut many = Vec::new();
     for i in 0..6 {
         let list = vec![Field::new(b":method", b"GET"), Field::new(b"x-n", format!("{}", i * 977).as_bytes()), Field::secret(b"authorization", b"Bearer t"), Field::new(b"big", &vec![b'q'; 300 * i])];
-        e.encode(&list, &mut many);
-        many.push(0xff);
+        let mut block = Vec::new();
+        e.encode(&list, &mut block);
+        many.push(block);
     }
-    out.push(many);
+    out.push(framed(&many));
     out
 }
 
-/// a client's bytes for a server (h2_server) or a server's for a client (h2_client), recorded
-/// against the endpoint the target makes: requests with bodies and trailers, answers with data
-fn h2_seeds(server: bool) -> Vec<Vec<u8>> {
-    use netpkt::h2::{Config, Conn, Event};
+/// the requests of the h2_client target and of its recording: GETs of /a and /b, a POST of /c
+/// with a body of 40 000 bytes and trailers (streams 1, 3, 5)
+fn h2_requests(c: &mut netpkt::h2::Conn) {
     use netpkt::hpack::Field;
-    let (mut c, mut s) = (Conn::client(Config::default()), Conn::server(Config::default()));
-    let (mut to_s, mut to_c) = (Vec::new(), Vec::new());
-    // the target's client asks for /a and /b first, as the recording's does
     for path in ["/a", "/b"] {
         c.request(&h2_get(path), true);
     }
@@ -2405,6 +2413,17 @@ fn h2_seeds(server: bool) -> Vec<Vec<u8>> {
         c.send(id, &vec![7u8; 40_000]);
         c.trailers(id, &[Field::new(b"x-sum", b"1")]);
     }
+}
+
+/// a client's bytes for a server (h2_server) or a server's for a client (h2_client), recorded
+/// against the endpoint the target makes: requests with bodies and trailers, answers with data
+fn h2_seeds(server: bool) -> Vec<Vec<u8>> {
+    use netpkt::h2::{Config, Conn, Event};
+    use netpkt::hpack::Field;
+    let (mut c, mut s) = (Conn::client(Config::default()), Conn::server(Config::default()));
+    let (mut to_s, mut to_c) = (Vec::new(), Vec::new());
+    // the target's client makes the same requests as the recording's
+    h2_requests(&mut c);
     for _ in 0..20 {
         let (a, b) = (c.take_out(), s.take_out());
         if a.is_empty() && b.is_empty() {
@@ -2428,6 +2447,12 @@ fn h2_seeds(server: bool) -> Vec<Vec<u8>> {
     vec![if server { to_s } else { to_c }]
 }
 
+/// what one side of an SSH connection sends through the key exchange and the first encrypted
+/// messages (server: the client's bytes, client: the server's), with curve25519-sha256 and with
+/// mlkem768x25519-sha256.  The side the target replays into is made exactly as the target makes
+/// it (its seed, Config::default(), the server's key), only its peer restricts the key exchange:
+/// so the recorded signature and the keys derived from the exchange fit the replay, and the
+/// fuzzer starts from an encrypted session (checked here once)
 fn ssh_seeds(server: bool) -> Vec<Vec<u8>> {
     use netpkt::ssh::{Config, Core, Event, KeyPair};
     let replay_client = || Core::client(Config::default(), &[2u8; 32]);

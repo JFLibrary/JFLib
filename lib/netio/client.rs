@@ -54,7 +54,10 @@
 // every read waits for bytes only until the deadline (a TLS record that arrives in pieces too);
 // a request is written in pieces of 16 KiB, each with the time left as its timeout -- a server
 // that takes a piece byte by byte can still keep that piece's write going past the deadline; a
-// write that runs out of time is TimedOut. Outside the deadline: the name lookup (the resolver's
+// write that runs out of time is TimedOut (over HTTP/2 a piece gets timeout_ms, since one cut
+// short would break the shared connection for its other requests: the writing request stops
+// between pieces at its deadline, and waiting requests are never held by its write). Outside
+// the deadline: the name lookup (the resolver's
 // own timeouts) and the TLS handshake (the connector's: the socket's timeouts are set once, to
 // the time left when it begins, and each of its reads and writes may take that long; a handshake
 // that ends past the deadline, done or failed, is TimedOut).
@@ -564,7 +567,8 @@ impl Pool {
         v.push((key, c, tls));
     }
 
-    /// the HTTP/2 connection to share for the key, if one lives and takes another request
+    /// the HTTP/2 connection to share for the key, if one lives (one at the server's limit of
+    /// streams too: its open waits for a stream to end); dead ones and those a GOAWAY closed go
     fn take_h2(&self, key: &str) -> Option<Arc<H2Client>> {
         let mut v = self.shared.lock();
         v.retain(|(_, c, _)| c.usable());

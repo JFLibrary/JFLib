@@ -197,11 +197,12 @@ elif mode == "blocks":
 elif mode == "decode":
     d = hpack.Decoder()
     d.max_header_list_size = 1 << 20
-    bad = 0
+    bad = read = 0
     for i, line in enumerate(open(sys.argv[4])):
         got = [(bytes(a) if isinstance(a, (bytes, bytearray)) else a.encode(), bytes(b) if isinstance(b, (bytes, bytearray)) else b.encode()) for a, b in d.decode(bytes.fromhex(line.strip()), raw=True)]
         bad += got != lists[i]
-    print(bad)
+        read += 1
+    print(read, bad)
 elif mode == "expect":
     for l in lists:
         print("ok " + ",".join(f"{h(a)}:{h(b)}" for a, b in l))
@@ -230,7 +231,8 @@ def hpack_side(t, tmp):
     out = tmp / "ours.txt"
     out.write_text(run([str(CORETEST), "--hpack-tool", str(lists)]).stdout.decode())
     r = py("decode", n, str(out))
-    t.check(r.stdout.strip() == "0", "hpack: netio encodes 300 lists, Python decodes them", (r.stdout + r.stderr)[-300:])
+    # all 300 blocks read (none missing, the decoder through without an error), none different
+    t.check(r.returncode == 0 and r.stdout.split() == [n, "0"], "hpack: netio encodes 300 lists, Python decodes them", (r.stdout + r.stderr)[-300:])
 
 
 def docker(args):
