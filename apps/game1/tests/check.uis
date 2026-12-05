@@ -7,6 +7,7 @@
 # teams, the creator's choice, a map switch and round changes over the simulated network), netsim (prediction over the
 # simulated network: exact on a clean link, bounded in typical weather, a match with shooting), lagcomp (hits at
 # round trips of 50 to 250 ms), sound (every cue, the player through the mixer without a device: nothing can be heard), menu (the
-# keys, the settings' file, the frame limit, the texts' characters) and render (the scene offscreen, SKIP without a GPU);
+# keys, the settings' file, the frame limit, the texts' characters), pad (game pads: their defaults, a settings file from
+# before them, playing with a pad in the practice, the menus' steps) and render (the scene offscreen, SKIP without a GPU);
 # exit code 1 when a check fails.
 # The checksums of --sums are compared across the targets by hand (docs/GAME1.md, "Prüfsummen").

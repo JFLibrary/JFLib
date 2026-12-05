@@ -1409,7 +1409,7 @@ pub fn run() -> i32 {
         return 2;
     };
     let mut t = T { fails: 0, validate, inst: None };
-    let list: [(&str, fn(&mut T)); 29] = [("shaders", shaders), ("pixels", pixels), ("visibility", visibility), ("changes", changes), ("many", many),
+    let list: [(&str, fn(&mut T)); 30] = [("shaders", shaders), ("pixels", pixels), ("visibility", visibility), ("changes", changes), ("many", many),
                                           ("levels", levels), ("coords", coords), ("frames", frames), ("errors", errors), ("textures", crate::tex::textures),
                                           ("mirror", crate::tex::mirror), ("gltf", crate::gltftest::gltf), ("pbr", crate::pbr::pbr),
                                           ("shadows", crate::shadowtest::shadows), ("lights", crate::lighttest::lights), ("env", crate::envtest::env),
@@ -1417,7 +1417,7 @@ pub fn run() -> i32 {
                                           ("srgb", crate::srgbtest::srgb), ("sides", crate::g7ftest::sides), ("blend", crate::g7ftest::blend),
                                           ("remove", crate::g7ftest::remove), ("ortho", crate::g7f2test::ortho), ("toon", crate::g7f2test::toon),
                                           ("outline", crate::g7f2test::outline), ("fxaa", crate::g7f2test::fxaa), ("viewmodel", crate::g7f2test::viewmodel),
-                                          ("particles", crate::g7f2test::particles)];
+                                          ("particles", crate::g7f2test::particles), ("quality", crate::qualitytest::quality)];
     // --test A,B,...: those tests in the list's order; --except A,B,...: not those (for `all`: the suite runs the
     // validation in parts side by side, the rest of `all` in one, so a new test is in it by itself)
     let names: Vec<&str> = test.split(',').collect();
