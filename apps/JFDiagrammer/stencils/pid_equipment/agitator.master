@@ -1,7 +1,7 @@
 # Erzeugt von stencils/make_pid.py (JD38) -- nicht von Hand ändern.
 # Rührwerk (ISO 10628-2): Motor (Kreis Ø 8 mm mit M) oben, Welle, Rührorgan unten; Blatt-, Propeller- oder
-# Ankerrührer im Kontextmenü.  Ohne Verbindungspunkte: es liegt im Behälter.  Visio: Mischer, Versch.
-# Mischer, Flüssigkeitsmischer.
+# Ankerrührer im Kontextmenü.  Ohne Verbindungspunkte: es liegt im Behälter.  Visio: Flüssigkeitsmischer
+# (Mischer, Versch. Mischer, Bandmischer, Doppelmischer und Kneter deckt der Master Mischer).
 master: Agitator
 name.de: Rührwerk
 name.en: Agitator

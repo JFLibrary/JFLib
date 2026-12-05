@@ -13,9 +13,9 @@ prompt.it: Motore di azionamento secondo ISO 10628: un cerchio con M; l'albero s
 prompt.fr: Moteur d'entraînement selon l'ISO 10628 : un cercle avec M ; l'arbre se colle à la machine.
 keywords.de: Motor, Elektromotor, Antrieb, M, ISO 10628
 keywords.en: motor, electric motor, drive, M, ISO 10628
-keywords.es: motor, motor eléctrico, accionamiento, ISO 10628
-keywords.it: motore, motore elettrico, azionamento, ISO 10628
-keywords.fr: moteur, moteur électrique, entraînement, ISO 10628
+keywords.es: motor, motor eléctrico, accionamiento, M, ISO 10628
+keywords.it: motore, motore elettrico, azionamento, M, ISO 10628
+keywords.fr: moteur, moteur électrique, entraînement, M, ISO 10628
 line_style: Connector
 fill_style: Normal
 text_style: Normal

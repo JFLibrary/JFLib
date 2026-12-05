@@ -9,5 +9,5 @@ name.es: Equipos – Máquinas y transportadores
 name.it: Apparecchiature – Macchine e trasportatori
 name.fr: Équipements – Machines et convoyeurs
 category: engineering
-masters: agitator, cyclone, centrifuge, belt_conveyor, motor
+masters: agitator, cyclone, centrifuge, belt_conveyor, motor, crusher, mill, mixer, filter, rotary_drum_filter, screen, magnetic_separator, briquetting_press, spray_tower, dryer, scraper_conveyor, screw_conveyor, bucket_elevator, bucket_wheel, skip_hoist, overhead_conveyor, boom_loader, crane, road_tanker, rail_tank_car
 quick: 4

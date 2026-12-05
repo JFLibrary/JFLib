@@ -1,0 +1,159 @@
+# Erzeugt von stencils/make_pid.py (JD38) -- nicht von Hand ändern.
+# Brikettierpresse (ISO 10628-2, Walzenpresse): Aufgabetrichter oben, zwei Walzen Ø 13 mm mit Formmulden
+# (Punkte), darunter zwei Briketts (Deutung); Kasten 30 x 30 mm, Aufgabe oben, Austrag unten.
+# Visio: Brikettiermaschine.
+master: Briquetting press
+name.de: Brikettierpresse
+name.en: Briquetting press
+name.es: Prensa briquetadora
+name.it: Bricchettatrice
+name.fr: Presse à briquettes
+prompt.de: Brikettierpresse (Walzenpresse) nach ISO 10628: zwei Walzen mit Formmulden unter dem Aufgabetrichter; Aufgabe oben, die Briketts unten.
+prompt.en: Briquetting press (roller press) to ISO 10628: two rolls with pockets below the feed hopper; feed at the top, the briquettes at the bottom.
+prompt.es: Prensa briquetadora (de rodillos) según ISO 10628: dos rodillos con cavidades bajo la tolva; alimentación arriba, las briquetas abajo.
+prompt.it: Bricchettatrice (pressa a rulli) secondo ISO 10628: due rulli con cavità sotto la tramoggia; alimentazione in alto, i bricchetti in basso.
+prompt.fr: Presse à briquettes (presse à rouleaux) selon l'ISO 10628 : deux rouleaux à alvéoles sous la trémie ; alimentation en haut, les briquettes en bas.
+keywords.de: Brikettierpresse, Brikettiermaschine, Walzenpresse, Kompaktieren, Briketts, ISO 10628
+keywords.en: briquetting press, briquetting machine, roller press, compaction, briquettes, ISO 10628
+keywords.es: prensa briquetadora, prensa de rodillos, compactación, briquetas, ISO 10628
+keywords.it: bricchettatrice, pressa a rulli, compattazione, bricchetti, ISO 10628
+keywords.fr: presse à briquettes, presse à rouleaux, compactage, briquettes, ISO 10628
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 30 mm
+Width.us = 1.2 in
+Height = 30 mm
+Height.us = 1.2 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# Gruppe mit den Teilen Cover/Ink: ein Klick nimmt das ganze Symbol, die eigene Geometrie liegt dahinter
+SelectMode = 0
+DisplayMode = 1
+# die Beschriftung neben dem Symbol, aufrecht; die Breite mit Spielraum für die fette Schrift
+# mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Process;Equipment;Machine"
+
+[Controls]
+Row_1:  X = Width+1 mm+0.5*(ABS(SIN(Angle))*TxtHeight+ABS(COS(Angle))*TxtWidth); Y = Height*0.5
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+
+[Geometry]
+MoveTo  X = Width*0.2; Y = Height
+LineTo  X = Width*0.8; Y = Height
+LineTo  X = Width*0.6; Y = Height*(23/30)
+LineTo  X = Width*0.4; Y = Height*(23/30)
+LineTo  X = Width*0.2; Y = Height
+
+[Geometry]
+Ellipse  X = Width*(17/60); Y = Height*(8/15); A = Width*0.5; B = Height*(8/15); C = Width*(17/60); D = Height*0.75
+
+[Geometry]
+Ellipse  X = Width*(43/60); Y = Height*(8/15); A = Width*(14/15); B = Height*(8/15); C = Width*(43/60); D = Height*0.75
+
+[Part Ink]
+
+[Shape]
+# fest in der Linienfarbe des Symbols (Pfeilspitzen, Punkte, volle Flächen der Norm)
+LineColor = Sheet.1!LineColor
+LineWeight = Sheet.1!LineWeight
+LinePattern = 1
+FillForegnd = Sheet.1!LineColor
+FillBkgnd = Sheet.1!LineColor
+FillPattern = 1
+FillForegndTrans = 0%
+ShdwPattern = 0
+LockTextEdit = 1
+
+[Geometry]
+Ellipse  X = Width*0.4567; Y = Height*(8/15); A = Width*0.48; B = Height*(8/15); C = Width*0.4567; D = Height*0.5567
+
+[Geometry]
+Ellipse  X = Width*0.4059; Y = Height*0.6559; A = Width*0.4292; B = Height*0.6559; C = Width*0.4059; D = Height*0.6792
+
+[Geometry]
+Ellipse  X = Width*(17/60); Y = Height*0.7067; A = Width*0.3067; B = Height*0.7067; C = Width*(17/60); D = Height*0.73
+
+[Geometry]
+Ellipse  X = Width*0.1608; Y = Height*0.6559; A = Width*0.1841; B = Height*0.6559; C = Width*0.1608; D = Height*0.6792
+
+[Geometry]
+Ellipse  X = Width*0.11; Y = Height*(8/15); A = Width*(2/15); B = Height*(8/15); C = Width*0.11; D = Height*0.5567
+
+[Geometry]
+Ellipse  X = Width*0.1608; Y = Height*0.4108; A = Width*0.1841; B = Height*0.4108; C = Width*0.1608; D = Height*0.4341
+
+[Geometry]
+Ellipse  X = Width*(17/60); Y = Height*0.36; A = Width*0.3067; B = Height*0.36; C = Width*(17/60); D = Height*(23/60)
+
+[Geometry]
+Ellipse  X = Width*0.4059; Y = Height*0.4108; A = Width*0.4292; B = Height*0.4108; C = Width*0.4059; D = Height*0.4341
+
+[Geometry]
+Ellipse  X = Width*0.89; Y = Height*(8/15); A = Width*0.9133; B = Height*(8/15); C = Width*0.89; D = Height*0.5567
+
+[Geometry]
+Ellipse  X = Width*0.8392; Y = Height*0.6559; A = Width*0.8626; B = Height*0.6559; C = Width*0.8392; D = Height*0.6792
+
+[Geometry]
+Ellipse  X = Width*(43/60); Y = Height*0.7067; A = Width*0.74; B = Height*0.7067; C = Width*(43/60); D = Height*0.73
+
+[Geometry]
+Ellipse  X = Width*0.5941; Y = Height*0.6559; A = Width*0.6174; B = Height*0.6559; C = Width*0.5941; D = Height*0.6792
+
+[Geometry]
+Ellipse  X = Width*0.5433; Y = Height*(8/15); A = Width*(17/30); B = Height*(8/15); C = Width*0.5433; D = Height*0.5567
+
+[Geometry]
+Ellipse  X = Width*0.5941; Y = Height*0.4108; A = Width*0.6174; B = Height*0.4108; C = Width*0.5941; D = Height*0.4341
+
+[Geometry]
+Ellipse  X = Width*(43/60); Y = Height*0.36; A = Width*0.74; B = Height*0.36; C = Width*(43/60); D = Height*(23/60)
+
+[Geometry]
+Ellipse  X = Width*0.8392; Y = Height*0.4108; A = Width*0.8626; B = Height*0.4108; C = Width*0.8392; D = Height*0.4341
+
+[Geometry]
+Ellipse  X = Width*(17/60); Y = Height*(8/15); A = Width*0.31; B = Height*(8/15); C = Width*(17/60); D = Height*0.56
+
+[Geometry]
+Ellipse  X = Width*(43/60); Y = Height*(8/15); A = Width*0.7433; B = Height*(8/15); C = Width*(43/60); D = Height*0.56
+
+[Geometry]
+Ellipse  X = Width*0.5; Y = Height*0.2067; A = Width*0.56; B = Height*0.2067; C = Width*0.5; D = Height*0.2433
+
+[Geometry]
+Ellipse  X = Width*0.5; Y = Height*0.0867; A = Width*0.56; B = Height*0.0867; C = Width*0.5; D = Height*0.1233

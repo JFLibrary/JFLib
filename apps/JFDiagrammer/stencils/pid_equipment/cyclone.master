@@ -14,9 +14,9 @@ prompt.it: Ciclone (separatore centrifugo) secondo ISO 10628: cilindro con cono;
 prompt.fr: Cyclone (séparateur centrifuge) selon l'ISO 10628 : cylindre avec cône ; entrée latérale, gaz en haut, solides en bas.
 keywords.de: Zyklon, Fliehkraftabscheider, Abscheider, Entstauber, ISO 10628
 keywords.en: cyclone, centrifugal separator, separator, dust collector, ISO 10628
-keywords.es: ciclón, separador centrífugo, separador, ISO 10628
-keywords.it: ciclone, separatore centrifugo, ISO 10628
-keywords.fr: cyclone, séparateur centrifuge, dépoussiéreur, ISO 10628
+keywords.es: ciclón, separador centrífugo, separador, colector de polvo, ISO 10628
+keywords.it: ciclone, separatore centrifugo, separatore, depolveratore, ISO 10628
+keywords.fr: cyclone, séparateur centrifuge, séparateur, dépoussiéreur, ISO 10628
 line_style: Connector
 fill_style: Normal
 text_style: Normal

@@ -12,10 +12,10 @@ prompt.es: Cinta transportadora según ISO 10628: la cinta alrededor de dos tamb
 prompt.it: Nastro trasportatore secondo ISO 10628: il nastro attorno a due tamburi; carico a sinistra, scarico a destra.
 prompt.fr: Convoyeur à bande selon l'ISO 10628 : la bande autour de deux tambours ; chargement à gauche, déchargement à droite.
 keywords.de: Bandförderer, Förderband, Band, Fördertechnik, ISO 10628
-keywords.en: belt conveyor, conveyor belt, conveyor, ISO 10628
-keywords.es: cinta transportadora, transportador, ISO 10628
-keywords.it: nastro trasportatore, trasportatore, ISO 10628
-keywords.fr: convoyeur à bande, transporteur, ISO 10628
+keywords.en: belt conveyor, conveyor belt, conveyor, belt, ISO 10628
+keywords.es: cinta transportadora, transportador de banda, transportador, banda, ISO 10628
+keywords.it: nastro trasportatore, trasportatore a nastro, trasportatore, nastro, ISO 10628
+keywords.fr: convoyeur à bande, bande transporteuse, transporteur, tapis, ISO 10628
 line_style: Connector
 fill_style: Normal
 text_style: Normal

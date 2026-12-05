@@ -3,7 +3,7 @@
 # first part (probe sheet): mixers, separators, centrifuges, conveyors and motors after ISO 10628-2,
 # drawn anew.
 
-from make_pid import T, Sym, Choice, line, body, circle, rect, ink, letters
+from make_pid import T, Sym, Choice, line, body, circle, rect, ink, letters, zigzag
 
 SYMBOLS = []
 CAT = "Process;Equipment;Machine"
@@ -43,8 +43,8 @@ add(Sym(
      line((3, 12), (3, 2), (17, 2), (17, 12), show="User.Impeller=2"), line((10, 5), (10, 2), show="User.Impeller=2")],
     text="right", choices=[IMP], objtype=0,
     comment="Rührwerk (ISO 10628-2): Motor (Kreis Ø 8 mm mit M) oben, Welle, Rührorgan unten; Blatt-, Propeller- oder\n"
-            "Ankerrührer im Kontextmenü.  Ohne Verbindungspunkte: es liegt im Behälter.  Visio: Mischer, Versch.\n"
-            "Mischer, Flüssigkeitsmischer.",
+            "Ankerrührer im Kontextmenü.  Ohne Verbindungspunkte: es liegt im Behälter.  Visio: Flüssigkeitsmischer\n"
+            "(Mischer, Versch. Mischer, Bandmischer, Doppelmischer und Kneter deckt der Master Mischer).",
 ))
 
 add(Sym(
@@ -57,8 +57,9 @@ add(Sym(
       "Cyclone (séparateur centrifuge) selon l'ISO 10628 : cylindre avec cône ; entrée latérale, gaz en haut, solides en bas."),
     T("Zyklon, Fliehkraftabscheider, Abscheider, Entstauber, ISO 10628",
       "cyclone, centrifugal separator, separator, dust collector, ISO 10628",
-      "ciclón, separador centrífugo, separador, ISO 10628", "ciclone, separatore centrifugo, ISO 10628",
-      "cyclone, séparateur centrifuge, dépoussiéreur, ISO 10628"),
+      "ciclón, separador centrífugo, separador, colector de polvo, ISO 10628",
+      "ciclone, separatore centrifugo, separatore, depolveratore, ISO 10628",
+      "cyclone, séparateur centrifuge, séparateur, dépoussiéreur, ISO 10628"),
     [(0, 35, "L"), (10, 40, "U"), (10, 0, "D")],
     [body((0, 40), (0, 25), (8, 3), (12, 3), (20, 25), (20, 40), (13, 40), (13, 33), (7, 33), (7, 40)),
      line((10, 3), (10, 0)), line((7, 40), (13, 40))],
@@ -67,23 +68,36 @@ add(Sym(
             "Visio: Zyklon 1/2.",
 ))
 
+ZKIND = Choice(
+    "Kind", T("Bauart", "Kind", "Tipo", "Tipo", "Type"),
+    T("Die Bauart der Zentrifuge", "The kind of centrifuge", "El tipo de centrífuga", "Il tipo di centrifuga", "Le type de centrifugeuse"),
+    [T("Trommelzentrifuge", "Basket centrifuge", "Centrífuga de cesta", "Centrifuga a cesto", "Centrifugeuse à panier"),
+     T("Dekanter", "Decanter centrifuge", "Decantador centrífugo", "Decanter centrifugo", "Décanteur centrifuge")],
+    0,
+)
 add(Sym(
     "Centrifuge", "centrifuge", 30, 20,
     T("Zentrifuge", "Centrifuge", "Centrífuga", "Centrifuga", "Centrifugeuse"),
-    T("Zentrifuge nach ISO 10628: die Trommel um die senkrechte Achse; Zulauf oben, Abläufe an den Seiten.",
-      "Centrifuge to ISO 10628: the drum round the upright axis; feed at the top, outlets at the sides.",
-      "Centrífuga según ISO 10628: el tambor alrededor del eje vertical; alimentación arriba, salidas a los lados.",
-      "Centrifuga secondo ISO 10628: il tamburo attorno all'asse verticale; alimentazione in alto, uscite ai lati.",
-      "Centrifugeuse selon l'ISO 10628 : le tambour autour de l'axe vertical ; alimentation en haut, sorties sur les côtés."),
-    T("Zentrifuge, Schleuder, Separator, Dekanter, Trommel, ISO 10628",
-      "centrifuge, separator, decanter, drum, ISO 10628",
+    T("Zentrifuge nach ISO 10628: die Trommel um die senkrechte Achse (oder der liegende Dekanter, Kontextmenü); Zulauf oben, Abläufe an den Seiten.",
+      "Centrifuge to ISO 10628: the drum round the upright axis (or the horizontal decanter, context menu); feed at the top, outlets at the sides.",
+      "Centrífuga según ISO 10628: el tambor alrededor del eje vertical (o el decantador horizontal, menú contextual); alimentación arriba, salidas a los lados.",
+      "Centrifuga secondo ISO 10628: il tamburo attorno all'asse verticale (o il decanter orizzontale, menu contestuale); alimentazione in alto, uscite ai lati.",
+      "Centrifugeuse selon l'ISO 10628 : le tambour autour de l'axe vertical (ou le décanteur horizontal, menu contextuel) ; alimentation en haut, sorties sur les côtés."),
+    T("Zentrifuge, Schleuder, Separator, Dekanter, Trommel, Schälzentrifuge, ISO 10628",
+      "centrifuge, separator, decanter, drum, basket centrifuge, ISO 10628",
       "centrífuga, separador, decantador, tambor, ISO 10628", "centrifuga, separatore, decanter, tamburo, ISO 10628",
       "centrifugeuse, séparateur, décanteur, tambour, ISO 10628"),
     [(15, 20, "U"), (0, 5, "L"), (30, 5, "R")],
-    [body((0, 0), (30, 0), (30, 15), (0, 15)), line((5, 3), (25, 3), (22, 12), (8, 12), (5, 3)), line((15, 15), (15, 20)),
-     line((15, 12), (15, 1))],
-    text=(36, 22),
+    [body((0, 0), (30, 0), (30, 15), (0, 15)),
+     line((5, 3), (25, 3), (22, 12), (8, 12), (5, 3), show="User.Kind=0"), line((15, 15), (15, 20)),
+     line((15, 12), (15, 1), show="User.Kind=0"),
+     # decanter: the lying bowl, cylinder and cone, with the screw on its axis (Deutung)
+     line((3, 3.5), (20, 3.5), (27, 6), (27, 9), (20, 11.5), (3, 11.5), (3, 3.5), show="User.Kind=1"),
+     line((1, 7.5), (29, 7.5), show="User.Kind=1"), zigzag(4, 20, 7.5, 4, 3, show="User.Kind=1"),
+     line((15, 15), (15, 11.5), show="User.Kind=1")],
+    text=(36, 22), choices=[ZKIND],
     comment="Zentrifuge (ISO 10628-2): Gehäuse 30 x 15 mm mit der Trommel als Trapez und der Achse (Deutung).\n"
+            "Dekanter im Kontextmenü: liegende Trommel aus Zylinder und Kegel mit der Schnecke (Deutung).\n"
             "Visio: Zentrifuge 1/2.",
 ))
 
@@ -96,9 +110,10 @@ add(Sym(
       "Nastro trasportatore secondo ISO 10628: il nastro attorno a due tamburi; carico a sinistra, scarico a destra.",
       "Convoyeur à bande selon l'ISO 10628 : la bande autour de deux tambours ; chargement à gauche, déchargement à droite."),
     T("Bandförderer, Förderband, Band, Fördertechnik, ISO 10628",
-      "belt conveyor, conveyor belt, conveyor, ISO 10628",
-      "cinta transportadora, transportador, ISO 10628", "nastro trasportatore, trasportatore, ISO 10628",
-      "convoyeur à bande, transporteur, ISO 10628"),
+      "belt conveyor, conveyor belt, conveyor, belt, ISO 10628",
+      "cinta transportadora, transportador de banda, transportador, banda, ISO 10628",
+      "nastro trasportatore, trasportatore a nastro, trasportatore, nastro, ISO 10628",
+      "convoyeur à bande, bande transporteuse, transporteur, tapis, ISO 10628"),
     [(5, 10, "U"), (40, 5, "R")],
     [circle(5, 5, 4, kind="line"), circle(35, 5, 4, kind="line"), line((5, 9), (35, 9)), line((5, 1), (35, 1)),
      ink((5, 5.8), (5.8, 5), (5, 4.2), (4.2, 5)), ink((35, 5.8), (35.8, 5), (35, 4.2), (34.2, 5))],
@@ -115,8 +130,8 @@ add(Sym(
       "Motore di azionamento secondo ISO 10628: un cerchio con M; l'albero si incolla alla macchina.",
       "Moteur d'entraînement selon l'ISO 10628 : un cercle avec M ; l'arbre se colle à la machine."),
     T("Motor, Elektromotor, Antrieb, M, ISO 10628", "motor, electric motor, drive, M, ISO 10628",
-      "motor, motor eléctrico, accionamiento, ISO 10628", "motore, motore elettrico, azionamento, ISO 10628",
-      "moteur, moteur électrique, entraînement, ISO 10628"),
+      "motor, motor eléctrico, accionamiento, M, ISO 10628", "motore, motore elettrico, azionamento, M, ISO 10628",
+      "moteur, moteur électrique, entraînement, M, ISO 10628"),
     [(10, 5, "R"), (0, 5, "L"), (5, 0, "D"), (5, 10, "U")],
     [circle(5, 5, 5), letters("M", 5, 3.6, 2.8)],
     text="top",

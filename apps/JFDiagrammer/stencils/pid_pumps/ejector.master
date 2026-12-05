@@ -14,9 +14,9 @@ prompt.it: Eiettore (iniettore) secondo ISO 10628: flusso motore a sinistra, asp
 prompt.fr: Éjecteur (injecteur) selon l'ISO 10628 : fluide moteur à gauche, aspiration en bas, sortie à droite.
 keywords.de: Strahlpumpe, Ejektor, Injektor, Dampfstrahlpumpe, Strahlsauger, ISO 10628
 keywords.en: ejector, injector, jet pump, eductor, ISO 10628
-keywords.es: eyector, inyector, bomba de chorro, ISO 10628
-keywords.it: eiettore, iniettore, pompa a getto, ISO 10628
-keywords.fr: éjecteur, injecteur, pompe à jet, ISO 10628
+keywords.es: eyector, inyector, bomba de chorro, eyector de vapor, ISO 10628
+keywords.it: eiettore, iniettore, pompa a getto, eiettore a vapore, ISO 10628
+keywords.fr: éjecteur, injecteur, pompe à jet, éjecteur à vapeur, ISO 10628
 line_style: Connector
 fill_style: Normal
 text_style: Normal
