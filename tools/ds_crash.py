@@ -50,7 +50,11 @@ def main():
     env = dict(os.environ, WINEDEBUG="-all")
     try:
         for r in range(a.rounds):
-            child = subprocess.Popen(cmd + ["--ds-crash-child", "db", str(a.seed)] + extra + ["--snap", str(a.snap)], cwd=tmp, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, env=env)
+            # the child's stderr goes to a file: shown when it ends by itself (a panic), not
+            # read otherwise (Wine writes there when it is killed)
+            err = tmp / "child.err"
+            ef = open(err, "wb")
+            child = subprocess.Popen(cmd + ["--ds-crash-child", "db", str(a.seed)] + extra + ["--snap", str(a.snap)], cwd=tmp, stdout=subprocess.PIPE, stderr=ef, env=env)
             seen = {"last": last, "error": None}
 
             def read():
@@ -64,9 +68,15 @@ def main():
             reader = threading.Thread(target=read)
             reader.start()
             time.sleep(slow + rnd.uniform(0.05, 1.5))
+            # it runs until it is killed: one that ended before is a failure, not a kill
+            early = child.poll()
             child.kill()
             child.wait()
             reader.join()
+            ef.close()
+            if early is not None and not seen["error"]:
+                tail = err.read_bytes().decode(errors="replace").strip().splitlines()[-5:]
+                seen["error"] = f"it ended by itself with {early} before the kill: " + (" / ".join(tail) or "nothing on stderr")
             if seen["error"]:
                 print(f"round {r + 1}: the child failed: {seen['error']}")
                 ok = False

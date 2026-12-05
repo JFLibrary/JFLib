@@ -65,6 +65,7 @@ mod dsbench;
 mod dstool;
 mod store;
 mod store2;
+mod store3;
 mod tlst;
 mod tlsweb;
 mod systrust;

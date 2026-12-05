@@ -52,10 +52,22 @@ pub fn bench() -> i32 {
     let a: Vec<String> = plat::args().into_iter().skip_while(|a| a != "--ds-bench").skip(1).collect();
     let Some(dir) = a.first() else { return 2 };
     let n: u64 = plat::arg_value("--records").and_then(|s| s.parse().ok()).unwrap_or(1_000_000);
+    if n == 0 {
+        say("ds-bench: --records needs a number above 0\n");
+        return 2;
+    }
+    // a store that fails is no measurement
+    let fail = |what: &str, e: StoreError| {
+        say(&format!("ds-bench: {what}: {e}\n"));
+        1
+    };
     let o = Options { durable: false, ..Options::default() };
     if a.iter().any(|x| x == "--load") {
         let t0 = plat::time_us();
-        let Ok(s) = Store::open_with(dir, o) else { return 1 };
+        let s = match Store::open_with(dir, o) {
+            Ok(s) => s,
+            Err(e) => return fail("open", e),
+        };
         for b in 0..n.div_ceil(1000) {
             let r = s.write(|_, tx| {
                 for i in b * 1000..((b + 1) * 1000).min(n) {
@@ -63,19 +75,25 @@ pub fn bench() -> i32 {
                 }
                 Ok::<(), StoreError>(())
             });
-            if r.is_err() {
-                return 1;
+            if let Err(e) = r {
+                return fail("write", e);
             }
         }
-        let _ = s.add_index("u", "owner", Index::field("owner"));
-        let _ = s.compact();
+        if let Err(e) = s.add_index("u", "owner", Index::field("owner")).and_then(|_| s.compact()) {
+            return fail("index and checkpoint", e);
+        }
         say(&format!("ds-bench load: {n} records in {:.0} ms, {:.0} MB on disk, memory {}\n", ms(t0), disk(dir), memory()));
         return 0;
     }
     let t0 = plat::time_us();
-    let Ok(s) = Store::open_with(dir, o) else { return 1 };
+    let s = match Store::open_with(dir, o) {
+        Ok(s) => s,
+        Err(e) => return fail("open", e),
+    };
     let opened = ms(t0);
-    let _ = s.add_index("u", "owner", Index::field("owner"));
+    if let Err(e) = s.add_index("u", "owner", Index::field("owner")) {
+        return fail("add_index", e);
+    }
     let ready = ms(t0);
     let mut x = 0x2545_f491_4f6c_dd1du64;
     let mut next = |m: u64| {
@@ -93,12 +111,17 @@ pub fn bench() -> i32 {
     let t2 = plat::time_us();
     let mut found = 0;
     for _ in 0..200 {
-        found += s.find("u", "owner", &Key::from(next(1000))).map_or(0, |r| r.len());
+        match s.find("u", "owner", &Key::from(next(1000))) {
+            Ok(r) => found += r.len(),
+            Err(e) => return fail("find", e),
+        }
     }
     let find = ms(t2) / 200.0;
     let t3 = plat::time_us();
     for _ in 0..1000 {
-        let _ = s.range("u", "owner", Key::from(next(1000)).., Order::Desc, 20);
+        if let Err(e) = s.range("u", "owner", Key::from(next(1000)).., Order::Desc, 20) {
+            return fail("range", e);
+        }
     }
     let range = ms(t3) * 1000.0 / 1000.0;
     let t4 = plat::time_us();

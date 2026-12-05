@@ -130,7 +130,7 @@ fn decode_snapshot(b: &[u8]) -> Option<(u64, Data)> {
 
 /// the limits of a transaction's payload
 pub(crate) fn frame_limits() -> Limits {
-    Limits { bytes: MAX_FRAME, depth: 34, values: 4_000_000, string_bytes: 8 << 20, members: 400_000 }
+    Limits { bytes: MAX_FRAME, depth: 34, values: crate::FRAME_VALUES, string_bytes: 8 << 20, members: crate::FRAME_RECS }
 }
 
 /// a transaction's payload -> its changes (coll, id, Some(value) | None), None when it is not one

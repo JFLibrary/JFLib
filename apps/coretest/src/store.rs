@@ -21,6 +21,18 @@ pub(crate) fn tmp(name: &str) -> String {
     plat::fs::join(&plat::temp_dir().unwrap_or_else(|| String::from(".")), &format!("coretest-{}-{}", name, plat::random_u64() % 1_000_000_000))
 }
 
+/// a store a check goes on with: one that does not open is a failed check, and its folder goes
+pub(crate) fn opened(t: &mut T, dir: &str, r: Result<Store, StoreError>) -> Option<Store> {
+    match r {
+        Ok(s) => Some(s),
+        Err(e) => {
+            t.check(&format!("open {dir} ({e})"), false);
+            rm(dir);
+            None
+        }
+    }
+}
+
 pub(crate) fn rm(dir: &str) {
     if let Some(list) = plat::fs::read_dir(dir) {
         for e in list {
@@ -127,7 +139,7 @@ fn basics(t: &mut T) {
 fn torn(t: &mut T) {
     let dir = tmp("store-torn");
     {
-        let Ok(s) = Store::open_with(&dir, opts()) else { return };
+        let Some(s) = opened(t, &dir, Store::open_with(&dir, opts())) else { return };
         for i in 0..5 {
             let _ = s.put("c", &format!("{}", i), rec(i));
         }
@@ -162,7 +174,7 @@ fn torn(t: &mut T) {
     // behind the cut made it a damaged frame with more data behind it)
     let dir = tmp("store-torn-magic");
     {
-        let Ok(s) = Store::open_with(&dir, opts()) else { return };
+        let Some(s) = opened(t, &dir, Store::open_with(&dir, opts())) else { return };
         for i in 0..4 {
             let _ = s.put("c", &format!("{}", i), rec(i));
         }
@@ -197,7 +209,7 @@ fn torn(t: &mut T) {
 fn damage(t: &mut T) {
     let dir = tmp("store-damage");
     {
-        let Ok(s) = Store::open_with(&dir, opts()) else { return };
+        let Some(s) = opened(t, &dir, Store::open_with(&dir, opts())) else { return };
         for i in 0..6 {
             let _ = s.put("c", &format!("{}", i), rec(i));
         }
@@ -331,29 +343,43 @@ fn index(t: &mut T) {
     // indexes are stored: an Index::field is there after an open, an Index::by once added
     // again with its version (no new build); a checkpoint keeps them
     drop(s);
-    let Ok(s) = Store::open_with(&dir, opts()) else { return };
+    let Some(s) = opened(t, &dir, Store::open_with(&dir, opts())) else { return };
     t.check("index: a field index after an open", s.find("users", "owner", &Key::from(2u64)).is_ok_and(|r| ids_of(&r) == ["ada", "g"]) && s.find_one("users", "email", &Key::from("bob@x")).is_ok_and(|r| r.is_some_and(|(id, _)| id == "ada")));
     t.check("index: ... unique still", matches!(s.put("users", "h", user("H", "g@x", 5, &[])), Err(StoreError::Conflict(_))));
     t.check("index: an Index::by not added is no index", matches!(s.find("ops", "started", &Key::from(1_000u64)), Err(StoreError::NoIndex(_))) && !s.index_names("ops").contains(&String::from("started")));
     let by = || Index::by(|_, v| v.get("started").and_then(Key::of).into_iter().collect());
-    t.check("index: added again, the same answers", s.add_index("users", "owner", Index::field("owner.id")).is_ok() && s.add_index("ops", "started", by()).is_ok() && s.range("ops", "started", ..Key::from(1_300u64), Order::Desc, 3).is_ok_and(|r| ids_of(&r) == ["op29", "op28", "op27"]));
+    // the stored one taken again: its function is not called for a single record
+    let calls = alloc::sync::Arc::new(core::sync::atomic::AtomicUsize::new(0));
+    let c2 = calls.clone();
+    let counted = Index::by(move |_, v| {
+        c2.fetch_add(1, core::sync::atomic::Ordering::Relaxed);
+        v.get("started").and_then(Key::of).into_iter().collect()
+    });
+    t.check("index: added again, the same answers", s.add_index("users", "owner", Index::field("owner.id")).is_ok() && s.add_index("ops", "started", counted).is_ok() && s.range("ops", "started", ..Key::from(1_300u64), Order::Desc, 3).is_ok_and(|r| ids_of(&r) == ["op29", "op28", "op27"]));
+    t.eq("index: ... without a new build", calls.load(core::sync::atomic::Ordering::Relaxed), 0);
     let _ = s.put("ops", "op30", Value::object([("started", Value::u64(5_000)), ("ok", Value::Bool(true))]));
     t.check("index: through a checkpoint", s.compact().is_ok() && s.find("ops", "started", &Key::from(5_000u64)).is_ok_and(|r| ids_of(&r) == ["op30"]) && s.count_key("ops", "ok", &Key::from(true)).is_ok_and(|n| n == 21));
     drop(s);
     // an Index::by not added while its collection changed goes at the checkpoint and is built
     // anew when it is added; another version builds it anew too
-    let Ok(s) = Store::open_with(&dir, opts()) else { return };
+    let Some(s) = opened(t, &dir, Store::open_with(&dir, opts())) else { return };
     let _ = s.put("ops", "op31", Value::object([("started", Value::u64(6_000))]));
     let _ = s.compact();
     t.check("index: an Index::by that missed changes is built anew", s.add_index("ops", "started", by()).is_ok() && s.find("ops", "started", &Key::from(6_000u64)).is_ok_and(|r| ids_of(&r) == ["op31"]));
     let ten = Index::by(|_, v| v.get("started").and_then(|x| x.as_u64()).map(|n| Key::from(n / 10)).into_iter().collect()).version("2");
     t.check("index: another version is built anew", s.add_index("ops", "started", ten).is_ok() && s.find("ops", "started", &Key::from(600u64)).is_ok_and(|r| ids_of(&r) == ["op31"]));
-    t.check("index: drop", s.drop_index("users", "owner") && !s.drop_index("users", "owner") && matches!(s.find("users", "owner", &Key::from(2u64)), Err(StoreError::NoIndex(_))));
-    // (a drop is durable with the next checkpoint)
-    let _ = s.compact();
+    // another definition under a name that fails (Conflict) leaves the one before in place
+    t.check("index: a failed replacement", matches!(s.add_index("users", "email", Index::field("owner.id").unique()), Err(StoreError::Conflict(_))));
+    t.check("index: ... keeps the index before", s.find_one("users", "email", &Key::from("bob@x")).is_ok_and(|r| r.is_some_and(|(id, _)| id == "ada")) && matches!(s.put("users", "h2", user("H", "bob@x", 5, &[])), Err(StoreError::Conflict(_))));
+    t.check("index: drop", s.drop_index("users", "owner").is_ok_and(|b| b) && s.drop_index("users", "owner").is_ok_and(|b| !b) && matches!(s.find("users", "owner", &Key::from(2u64)), Err(StoreError::NoIndex(_))));
+    // a drop is durable when it returns: a crash (no checkpoint) does not bring back a unique
+    // index over a transaction it would have refused
+    let _ = s.add_index("users", "name_u", Index::field("name").unique());
+    t.check("index: a unique index dropped", s.drop_index("users", "name_u").is_ok_and(|b| b) && s.put("users", "twin", user("Ada", "twin@x", 9, &[])).is_ok());
     drop(s);
-    let Ok(s) = Store::open_with(&dir, opts()) else { return };
+    let Some(s) = opened(t, &dir, Store::open_with(&dir, opts())) else { return };
     t.check("index: a field index dropped stays dropped", matches!(s.find("users", "owner", &Key::from(2u64)), Err(StoreError::NoIndex(_))) && s.find_one("users", "email", &Key::from("bob@x")).is_ok_and(|r| r.is_some()));
+    t.check("index: ... also after a crash right after the drop", !s.index_names("users").contains(&String::from("name_u")) && s.get("users", "twin").is_some() && s.check().is_ok());
     drop(s);
     rm(&dir);
 }
@@ -363,7 +389,7 @@ fn index(t: &mut T) {
 fn index_model(t: &mut T) {
     let dir = tmp("store-index-model");
     let o = Options { snapshot_bytes: 6 << 10, cache_bytes: 0, ..opts() };
-    let Ok(mut s) = Store::open_with(&dir, o) else { return };
+    let Some(mut s) = opened(t, &dir, Store::open_with(&dir, o)) else { return };
     let _ = s.add_index("r", "owner", Index::field("owner"));
     let _ = s.add_index("r", "tags", Index::field("tags"));
     let _ = s.add_index("r", "code", Index::field("code").unique());
@@ -503,13 +529,14 @@ fn sealed(t: &mut T) {
     let _ = plat::write_file(&wal_of(&dir), &plain);
     t.check("sealed: a frame in the clear is refused", matches!(Store::open_encrypted(&dir, Options { repair: true, ..opts() }, &key), Err(StoreError::Key(_))));
     let _ = plat::write_file(&wal_of(&dir), b"");
-    // the generation in a meta page's header is bound to it: changed, the slot does not count,
-    // and the one before (seq 0) does not go with the log after seq 21
+    // the generation in a meta page's header is bound to it: changed (to one above the other
+    // slot's), the slot does not count, and with an empty log the other one would be a silent
+    // rollback
     let data = plat::fs::join(&dir, "data.jfs");
     let db = plat::read_file(&data).unwrap_or_default();
     let mut moved = db.clone();
     if moved.len() > 4096 + 28 {
-        moved[4096 + 20] ^= 1;
+        moved[4096 + 27] ^= 0x40;
     }
     let _ = plat::write_file(&data, &moved);
     t.check("sealed: a meta page with another generation in its header is damaged", matches!(Store::open_encrypted(&dir, opts(), &key), Err(StoreError::Corrupt(_))));
@@ -521,7 +548,7 @@ fn sealed(t: &mut T) {
 fn rekey(t: &mut T) {
     let dir = tmp("store-rekey");
     {
-        let Ok(s) = Store::open_with(&dir, opts()) else { return };
+        let Some(s) = opened(t, &dir, Store::open_with(&dir, opts())) else { return };
         for i in 0..10 {
             let _ = s.put("secrets", &format!("s{}", i), secret_rec(i));
         }
@@ -529,20 +556,20 @@ fn rekey(t: &mut T) {
     let (k1, k2) = ([1u8; 32], [2u8; 32]);
     t.check("rekey: a store in the clear does not open with a key", matches!(Store::open_encrypted(&dir, opts(), &k1), Err(StoreError::Key(_))));
     {
-        let Ok(s) = Store::open_with(&dir, opts()) else { return };
+        let Some(s) = opened(t, &dir, Store::open_with(&dir, opts())) else { return };
         t.check("rekey: encrypt", s.rekey(Some(&k1)).is_ok() && s.encrypted() && s.put("secrets", "after", secret_rec(50)).is_ok());
     }
     t.check("rekey: no file in the clear left", !holds(&dir, b"Geheimnis"));
     t.check("rekey: the key opens it", Store::open_encrypted(&dir, opts(), &k1).is_ok_and(|s| s.count("secrets") == 11));
     t.check("rekey: in the clear no more", matches!(Store::open_with(&dir, opts()), Err(StoreError::Key(_))));
     {
-        let Ok(s) = Store::open_encrypted(&dir, opts(), &k1) else { return };
+        let Some(s) = opened(t, &dir, Store::open_encrypted(&dir, opts(), &k1)) else { return };
         t.check("rekey: another key", s.rekey(Some(&k2)).is_ok() && s.put("secrets", "after2", secret_rec(51)).is_ok());
     }
     t.check("rekey: the old key opens nothing", matches!(Store::open_encrypted(&dir, opts(), &k1), Err(StoreError::Key(_))));
     t.check("rekey: the new key opens all", Store::open_encrypted(&dir, opts(), &k2).is_ok_and(|s| s.count("secrets") == 12 && s.get("secrets", "s4") == Some(secret_rec(4))));
     {
-        let Ok(s) = Store::open_encrypted(&dir, opts(), &k2) else { return };
+        let Some(s) = opened(t, &dir, Store::open_encrypted(&dir, opts(), &k2)) else { return };
         t.check("rekey: decrypt", s.rekey(None).is_ok() && !s.encrypted());
     }
     t.check("rekey: in the clear again", Store::open_with(&dir, opts()).is_ok_and(|s| s.count("secrets") == 12) && holds(&dir, b"Geheimnis"));
@@ -556,7 +583,7 @@ fn rekey_no_log(t: &mut T) {
     let dir = tmp("store-rekey-nolog");
     let k = [3u8; 32];
     let block = {
-        let Ok(s) = Store::open_with(&dir, opts()) else { return };
+        let Some(s) = opened(t, &dir, Store::open_with(&dir, opts())) else { return };
         for i in 0..3 {
             let _ = s.put("secrets", &format!("s{}", i), secret_rec(i));
         }

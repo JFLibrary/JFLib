@@ -219,6 +219,15 @@ pub(crate) enum Spec {
     By(String),
 }
 
+impl Spec {
+    /// the path or the version
+    pub(crate) fn text(&self) -> &str {
+        match self {
+            Spec::Field(s) | Spec::By(s) => s,
+        }
+    }
+}
+
 /// what an index takes from a record: Index::field or Index::by, maybe unique
 pub struct Index {
     keys: KeyFn,
@@ -228,8 +237,8 @@ pub struct Index {
 
 impl Index {
     /// the value at a path of members, '.' between them ("owner" or "owner.id"); an array
-    /// there gives a key for each element that is one (Key::of).  The store keeps the path and
-    /// keeps the index up to date from every open on
+    /// there gives a key for each element that is one (Key::of).  The store keeps the path (at
+    /// most 1000 bytes) and keeps the index up to date from every open on
     pub fn field(path: &str) -> Index {
         let parts: Vec<String> = path.split('.').map(String::from).collect();
         Index {
@@ -254,13 +263,17 @@ impl Index {
     /// keys computed from a record (its id and value): a member name with a '.', several
     /// fields together (as one Key::Str), a fraction scaled to an integer.  The keys of a
     /// record are kept with it, so they are removed exactly when it changes.  The index is
-    /// stored with its version (Index::version): give it a new one when the function changes
+    /// stored with its version (Index::version): give it a new one when the function changes.
+    /// The store cannot keep the function: after an open the index does nothing until add_index
+    /// adds it again (find gives NoIndex, a unique one refuses nothing -- add it before the first
+    /// write; a key two records came to share meanwhile makes that add_index a Conflict)
     pub fn by(f: impl Fn(&str, &Value) -> Vec<Key> + Send + Sync + 'static) -> Index {
         Index { keys: Box::new(f), unique: false, spec: Spec::By(String::new()) }
     }
 
-    /// the version of an Index::by: add_index takes a stored index of the same name again only
-    /// under the same version (and builds it anew under another).  No effect on Index::field
+    /// the version of an Index::by (at most 1000 bytes): add_index takes a stored index of the
+    /// same name again only under the same version (and builds it anew under another).  No
+    /// effect on Index::field
     pub fn version(mut self, v: &str) -> Index {
         if let Spec::By(s) = &mut self.spec {
             *s = String::from(v);

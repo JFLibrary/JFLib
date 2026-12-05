@@ -20,14 +20,17 @@
 // A transaction (begin .. commit or abort) writes only pages the meta page before it does not
 // use: free ones or ones past the end.  A page it releases that the meta page before uses is
 // free once its own meta page is durable (until then a torn meta page falls back to the one
-// before, which needs it); a page it wrote itself is free again at once.  commit writes the
-// free list, syncs, writes the meta page into the other slot and syncs again; abort gives back
-// the pages the transaction wrote.  Every page read from the disk is checked against the
-// pointer to it and its form (btree::valid) before it is used or cached.
+// before, which needs it) and stays in the file until the next commit (a repair may still take
+// the meta page before); a page it wrote itself is free again at once.  commit writes the free
+// list, syncs, writes the meta page into the other slot and syncs again; abort gives back the
+// pages the transaction wrote.  A meta page that could not be written or synced may still be on
+// the disk: the pager is broken then and the store takes no more writes until it is opened
+// again.  Every page read from the disk is checked against the pointer to it and its form
+// (btree::valid) before it is used or cached.
 
 use alloc::collections::{BTreeMap, BTreeSet};
 use alloc::format;
-use alloc::string::String;
+use alloc::string::{String, ToString};
 use alloc::sync::Arc;
 use alloc::vec;
 use alloc::vec::Vec;
@@ -94,8 +97,9 @@ pub(crate) struct Meta {
 pub(crate) enum Found {
     /// no file or an empty one
     New,
-    /// the newest valid meta page; whether the other slot holds one that does not check out
-    /// and claims to be newer (damage, or a crash while it was written)
+    /// the newest valid meta page; whether the other slot holds bytes that do not check out
+    /// and claim to be newer or say nothing readable about their generation (damage, or a crash
+    /// while it was written); an empty slot is no such thing
     Meta(Meta, bool),
     /// bytes but no valid meta page; the size of the file
     Damaged(u64),
@@ -103,6 +107,19 @@ pub(crate) enum Found {
 
 fn damaged(what: String) -> StoreError {
     StoreError::Corrupt(what)
+}
+
+/// the generation the bytes of a meta slot that does not check out claim (u64::MAX: none can be
+/// read)
+fn claimed_generation(b: &[u8]) -> u64 {
+    let at = if b.starts_with(META_SEALED) {
+        20
+    } else if b.starts_with(META_PLAIN) {
+        4 + 8
+    } else {
+        return u64::MAX;
+    };
+    b.get(at..at + 8).map_or(u64::MAX, |g| u64::from_le_bytes([g[0], g[1], g[2], g[3], g[4], g[5], g[6], g[7]]))
 }
 
 fn page_check(page: u32, content: &[u8]) -> [u8; 16] {
@@ -290,6 +307,8 @@ pub(crate) struct Pager {
     /// the slot of the newest meta page
     slot: u32,
     durable: bool,
+    /// a meta page could not be written or synced: it may be on the disk all the same
+    pub broken: bool,
 }
 
 impl Pager {
@@ -307,6 +326,7 @@ impl Pager {
             generation: 0,
             slot: 1,
             durable,
+            broken: false,
         }
     }
 
@@ -320,7 +340,8 @@ impl Pager {
         }
         let mut best: Option<(Meta, u32)> = None;
         let mut key_err = None;
-        // the generation a damaged slot claims (unchecked)
+        // the generation a slot that does not check out claims (unchecked; u64::MAX when it
+        // says nothing readable: a damaged magic, another key)
         let mut claims: Option<u64> = None;
         for slot in 0..2u32 {
             let b = pg.read_raw(slot)?;
@@ -328,12 +349,15 @@ impl Pager {
                 Ok(Some(m)) if best.is_none_or(|(o, _)| m.generation > o.generation) => best = Some((m, slot)),
                 Ok(Some(_)) => {}
                 Ok(None) => {
-                    let at = if b.starts_with(META_SEALED) { 20 } else { 4 + 8 };
-                    if b.starts_with(META_PLAIN) || b.starts_with(META_SEALED) {
-                        claims = Some(b.get(at..at + 8).map_or(u64::MAX, |g| u64::from_le_bytes([g[0], g[1], g[2], g[3], g[4], g[5], g[6], g[7]])));
+                    // an empty slot (a new file's second one) claims nothing
+                    if b.iter().any(|&x| x != 0) {
+                        claims = claims.max(Some(claimed_generation(&b)));
                     }
                 }
-                Err(e) => key_err = Some(e),
+                Err(e) => {
+                    claims = Some(u64::MAX);
+                    key_err = Some(e);
+                }
             }
         }
         match (best, key_err) {
@@ -476,6 +500,14 @@ impl Pager {
 
     /// make the file a new, empty store: generation 1, seq 0, no trees
     pub fn create(&mut self) -> StoreResult<()> {
+        self.blank()?;
+        self.write_meta(&Meta { generation: 1, seq: 0, pages: 2, catalog: None, free: None })
+    }
+
+    /// empty the file and leave both meta slots empty: it holds no store until the first commit
+    /// (the conversion of a store of 0.2 writes into it so; one cut off leaves no meta page that
+    /// could pass for a converted store)
+    pub fn blank(&mut self) -> StoreResult<()> {
         if !self.f()?.set_len(0) {
             return Err(self.io("truncate"));
         }
@@ -487,8 +519,30 @@ impl Pager {
         self.cache.clear();
         self.generation = 0;
         self.slot = 1;
-        self.write_raw(1, &[0u8; PAGE])?;
-        self.write_meta(&Meta { generation: 1, seq: 0, pages: 2, catalog: None, free: None })
+        self.write_raw(0, &[0u8; PAGE])?;
+        self.write_raw(1, &[0u8; PAGE])
+    }
+
+    /// forget the checked pages in memory: the next reads come from the disk (Store::check)
+    pub fn drop_cache(&mut self) {
+        self.cache.clear();
+    }
+
+    /// what is wrong with the meta slots on the disk now (an empty slot is fine)
+    pub fn check_meta(&self) -> Vec<String> {
+        let mut out = Vec::new();
+        for slot in 0..2u32 {
+            match self.read_raw(slot) {
+                Ok(b) => match self.parse_meta(&b) {
+                    Ok(Some(_)) => {}
+                    Ok(None) if b.iter().all(|&x| x == 0) => {}
+                    Ok(None) => out.push(format!("{}: meta slot {} does not check out", self.path, slot)),
+                    Err(e) => out.push(format!("{}: meta slot {}: {}", self.path, slot, e)),
+                },
+                Err(e) => out.push(e.to_string()),
+            }
+        }
+        out
     }
 
     /// take the state of a meta page found by open: its length and free list (`lenient`: a free
@@ -632,16 +686,19 @@ impl Pager {
                 ids.push(pages);
                 pages = pages.checked_add(1).ok_or(StoreError::TooLarge)?;
             }
-            let mut after = self.free.clone();
+            let mut now = self.free.clone();
             for &id in &ids {
-                after.remove(id);
+                now.remove(id);
             }
+            // free pages at the end go: those free before this transaction only.  The ones it
+            // releases are the meta page before's, which a repair takes when this one is
+            // damaged later, so they stay in the file until the next commit
+            while let Some(s) = now.cut_tail(pages) {
+                pages = s;
+            }
+            let mut after = now;
             for &id in self.released.iter().chain(old_chain) {
                 after.insert(id);
-            }
-            // free pages at the end go
-            while let Some(s) = after.cut_tail(pages) {
-                pages = s;
             }
             let need = after.m.len().div_ceil(RUNS_PER_PAGE);
             if need <= k {
@@ -664,7 +721,12 @@ impl Pager {
             next = Some(self.write(ids[j], &c)?);
         }
         self.sync()?;
-        self.write_meta(&Meta { generation: self.generation + 1, seq, pages, catalog, free: next })?;
+        if let Err(e) = self.write_meta(&Meta { generation: self.generation + 1, seq, pages, catalog, free: next }) {
+            // written in part, or written and not synced: the disk may hold it all the same,
+            // and the pages it uses must stay as they are
+            self.broken = true;
+            return Err(e);
+        }
         // durable: the pages released are free now, the end of the file goes
         let before = self.pages.max(ids.iter().map(|i| i + 1).max().unwrap_or(0));
         self.free = after;

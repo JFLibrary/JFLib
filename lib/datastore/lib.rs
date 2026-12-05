@@ -23,8 +23,8 @@
 //              its tree and count, an index -> its tree and definition), a tree per collection
 //              (id -> the record's JSON) and one per index (index.rs) -- and the free list
 //   wal.log    a frame per transaction since the last checkpoint: its records' JSON
-// A transaction is one frame, written and fsynced before it becomes visible; its changes also
-// go into the overlay (per collection: id -> JSON or deleted, the count's change, the indexes'
+// A transaction is one frame, written and fsynced (unless Options::durable is off) before it
+// becomes visible; its changes also go into the overlay (per collection: id -> JSON or deleted, the count's change, the indexes'
 // entries).  When the log outgrows Options::snapshot_bytes, a checkpoint writes the overlay into
 // the trees by copy-on-write -- new pages only, the meta page last, into the other slot -- and
 // empties the log.  Opening reads the meta page and replays the frames after its seq.  A torn
@@ -32,9 +32,11 @@
 // behind it stops the open with StoreError::Corrupt unless Options::repair is set (then the log
 // is cut there).  A store opened with the wrong key, or one of the other kind, is
 // StoreError::Key, never repaired.  A page that does not match the check its pointer keeps is
-// damage: the readers of Store leave it out, Store::damage names it and every later commit is
-// refused, until an open with repair saves what can be read (legacy.rs converts the snapshots
-// and logs of a store of 0.2 at its first open).
+// damage: the readers of Store leave it out (Store::scan and the View stop with Corrupt
+// instead), Store::damage names it and every later commit of this Store is refused; an open
+// with repair saves what can be read, an open without it starts with no damage known until a
+// read finds it again (legacy.rs converts the snapshots and logs of a store of 0.2 at its first
+// open).
 #![no_std]
 #![forbid(unsafe_code)]
 
@@ -71,16 +73,36 @@ use wal::{Scan, MAX_FRAME, WAL_MAGIC};
 
 const DATA_FILE: &str = "data.jfs";
 const NEW_FILE: &str = "data.new";
+/// a page file without a valid meta page, kept by an open with repair
+const BAD_FILE: &str = "data.bad";
 const WAL_FILE: &str = "wal.log";
 /// the longest name of a collection or an index
 const MAX_NAME: usize = 255;
 /// the longest id
 const MAX_ID: usize = 1000;
+/// the longest path of an Index::field or version of an Index::by
+const MAX_SPEC: usize = 1000;
 /// records taken at once when a tree is built or copied
 const CHUNK_RECS: usize = 4096;
-/// records a scan reads at once (its callback runs between, without the lock)
+/// records a scan reads at once (its callback runs between, without the lock), and their JSON's
+/// bytes at most (256 records of some MiB each would be held at once otherwise)
 const SCAN_CHUNK: usize = 256;
+const SCAN_BYTES: usize = 4 << 20;
 const CHUNK_BYTES: usize = 8 << 20;
+
+/// a frame's JSON as the open reads it (legacy::frame_limits): records in a transaction (after
+/// the last change of each), values in all
+pub(crate) const FRAME_RECS: usize = 400_000;
+pub(crate) const FRAME_VALUES: usize = 4_000_000;
+
+/// the values of a JSON value as the parser counts them (each one, containers too)
+fn json_values(v: &Value) -> usize {
+    1 + match v {
+        Value::Array(a) => a.iter().map(json_values).sum(),
+        Value::Object(o) => o.iter().map(|(_, x)| json_values(x)).sum(),
+        _ => 0,
+    }
+}
 
 /// the limits of one stored record
 pub fn record_limits() -> Limits {
@@ -97,8 +119,9 @@ pub enum StoreError {
     /// damage: a log frame with intact data behind it (open with repair to cut the log there),
     /// a page or meta page that does not check out (open with repair to save what can be read)
     Corrupt(String),
-    /// a record or transaction over the size limits, an id over 1000 bytes, a name of a
-    /// collection or index over 255, an index key that makes an entry over 1 KiB
+    /// a record or transaction over the size limits (a transaction: 64 MiB, 400 000 records,
+    /// 4 000 000 JSON values), an id over 1000 bytes, a name of a collection or index over 255,
+    /// the path or version of an index over 1000, an index key that makes an entry over 1 KiB
     TooLarge,
     /// a transaction or a new index that would give two records the key of a unique index
     Conflict(String),
@@ -135,7 +158,10 @@ pub struct Options {
     /// beyond this; the changes since the last one are held in memory
     pub snapshot_bytes: u64,
     /// cut a damaged log at the damage instead of refusing to open, and save what can be read of
-    /// a damaged page file
+    /// a damaged page file (damaged pages and the records on them are lost).  A page file with
+    /// no valid meta page at all is kept as data.bad (an older one is replaced) and the store
+    /// starts again from the log: after a checkpoint that is the transactions since it only.
+    /// Keep a copy of the folder before a repair
     pub repair: bool,
     /// fsync every transaction and checkpoint (off only for tests and bulk imports)
     pub durable: bool,
@@ -360,10 +386,32 @@ struct State {
     drops: Vec<(Vec<u8>, Option<Ptr>)>,
     /// the first damage a read found (commits are refused from then on)
     damage: Option<String>,
+    /// a write whose outcome on the disk is unknown (a meta page not synced, the log not emptied
+    /// durably, the page file not opened again after a rename): no more writes until an open
+    failed: Option<String>,
     durable: bool,
 }
 
 impl State {
+    /// whether the store takes writes: not after damage or a write that may have half happened
+    fn ready(&self) -> StoreResult<()> {
+        if let Some(f) = &self.failed {
+            return Err(StoreError::Io(format!("{} (open the store again)", f)));
+        }
+        match &self.damage {
+            Some(d) => Err(refused(d)),
+            None => Ok(()),
+        }
+    }
+
+    /// after a transaction of the pager failed: a meta page that may be on the disk anyway
+    /// keeps the pages it uses, so nothing may be written before the store is opened again
+    fn failed_commit(&mut self, e: &StoreError) {
+        if self.pager.broken {
+            self.failed.get_or_insert_with(|| format!("a meta page of {} may be written only in part: {}", DATA_FILE, e));
+        }
+    }
+
     /// remember damage a read found
     fn note<T>(&mut self, r: StoreResult<T>) -> StoreResult<T> {
         if let Err(e @ (StoreError::Corrupt(_) | StoreError::Io(_))) = &r {
@@ -394,18 +442,22 @@ impl State {
         self.colls.get(coll).map_or(0, |c| c.len() as usize)
     }
 
-    /// the next records of a collection from `from` on, at most SCAN_CHUNK
-    fn scan_chunk(&mut self, coll: &str, from: Bound<&str>) -> StoreResult<Vec<(String, Value)>> {
+    /// the next records of a collection from `from` on: at most SCAN_CHUNK of them and about
+    /// SCAN_BYTES of JSON (one at least) -> them, and whether more may follow
+    fn scan_chunk(&mut self, coll: &str, from: Bound<&str>) -> StoreResult<(Vec<(String, Value)>, bool)> {
         let State { pager, colls, .. } = self;
         let mut out = Vec::new();
+        let (mut bytes, mut full) = (0usize, false);
         let r = match colls.get(coll) {
             Some(c) => c.walk(pager, from, Bound::Unbounded, &mut Walk { rev: false, values: true, lost: None }, &mut |id, t| {
                 out.push((String::from(id), parse(t)?));
-                Ok(out.len() < SCAN_CHUNK)
+                bytes += id.len() + t.len();
+                full = out.len() >= SCAN_CHUNK || bytes >= SCAN_BYTES;
+                Ok(!full)
             }),
             None => Ok(()),
         };
-        self.note(r).map(|_| out)
+        self.note(r).map(|_| (out, full))
     }
 
     fn ids(&mut self, coll: &str) -> StoreResult<Vec<String>> {
@@ -488,16 +540,34 @@ impl State {
     }
 
     /// what a transaction does to each record (the last change of one wins), checked: the
-    /// limits and (`unique`) the unique indexes
-    fn plan(&mut self, ops: Vec<(String, String, Option<Value>)>, unique: bool) -> StoreResult<Vec<Rec>> {
+    /// limits and (`unique`) the unique indexes.  `lenient` (the replay of an open with repair):
+    /// what a damaged page hides counts as not there, the damage is remembered, and the
+    /// tolerant rewrite after the replay counts and indexes the records anew
+    fn plan(&mut self, ops: Vec<(String, String, Option<Value>)>, unique: bool, lenient: bool) -> StoreResult<Vec<Rec>> {
         let mut last: BTreeMap<(String, String), Option<Value>> = BTreeMap::new();
         for (c, i, v) in ops {
             last.insert((c, i), v);
         }
-        let State { pager, colls, .. } = self;
+        if last.len() > FRAME_RECS {
+            return Err(StoreError::TooLarge);
+        }
+        let State { pager, colls, damage, .. } = self;
+        let mut seen = |r: StoreResult<()>| match r {
+            Err(e) if lenient => {
+                damage.get_or_insert_with(|| e.to_string());
+                Ok(())
+            }
+            r => r,
+        };
         let mut recs = Vec::with_capacity(last.len());
+        // the values of the frame's JSON: the array, and per record its array and three strings
+        let mut values = 1usize;
         for ((coll, id), v) in last {
             if coll.len() > MAX_NAME || id.len() > MAX_ID {
+                return Err(StoreError::TooLarge);
+            }
+            values += 4 + v.as_ref().map_or(0, json_values);
+            if values > FRAME_VALUES {
                 return Err(StoreError::TooLarge);
             }
             let text = match &v {
@@ -506,10 +576,19 @@ impl State {
             };
             let (mut existed, mut keys) = (false, Vec::new());
             if let Some(c) = colls.get(&coll) {
-                existed = c.has(pager, &id)?;
+                match c.has(pager, &id) {
+                    Ok(e) => existed = e,
+                    Err(e) => seen(Err(e))?,
+                }
                 for (name, ix) in &c.idx {
                     let Some(def) = &ix.def else { continue };
-                    let old = ix.keys_now(pager, &id)?;
+                    let old = match ix.keys_now(pager, &id) {
+                        Ok(o) => o,
+                        Err(e) => {
+                            seen(Err(e))?;
+                            Vec::new()
+                        }
+                    };
                     let new = v.as_ref().map_or_else(Vec::new, |v| def.encs(&id, v));
                     if index::split(&new).iter().any(|e| 1 + e.len() + id.len() > MAX_KEY) {
                         return Err(StoreError::TooLarge);
@@ -545,12 +624,14 @@ impl State {
 
     /// write the overlay into the trees, a meta page, and empty the log
     fn checkpoint(&mut self) -> StoreResult<()> {
+        self.ready()?;
         if self.busy() {
             self.pager.begin();
             match self.checkpoint_write() {
                 Ok((catalog, done)) => self.take(catalog, done),
                 Err(e) => {
                     self.pager.abort();
+                    self.failed_commit(&e);
                     if let StoreError::Corrupt(_) = e {
                         self.damage.get_or_insert_with(|| e.to_string());
                     }
@@ -558,8 +639,22 @@ impl State {
                 }
             }
         }
-        self.empty_log();
-        Ok(())
+        self.empty_log()
+    }
+
+    /// a checkpoint, and a meta page even when nothing changed
+    fn settle(&mut self) -> StoreResult<()> {
+        if self.busy() {
+            return self.checkpoint();
+        }
+        self.ready()?;
+        self.pager.begin();
+        if let Err(e) = self.pager.commit(self.seq, self.catalog) {
+            self.pager.abort();
+            self.failed_commit(&e);
+            return Err(e);
+        }
+        self.empty_log()
     }
 
     fn checkpoint_write(&mut self) -> StoreResult<(Option<Ptr>, Vec<Done>)> {
@@ -636,60 +731,91 @@ impl State {
     }
 
     /// empty the log (after a meta page with its seq): durably, before a frame goes at its start
-    fn empty_log(&mut self) {
-        if self.wal_len > 0 && self.wal.set_len(0) {
-            if self.durable {
-                self.wal.sync();
+    fn empty_log(&mut self) -> StoreResult<()> {
+        if self.wal_len == 0 {
+            return Ok(());
+        }
+        if !self.wal.set_len(0) {
+            // as it was: the next frames go after the old ones, which the open skips
+            return Err(io("cannot empty", &self.wal_path));
+        }
+        self.wal_len = 0;
+        if self.durable && !self.wal.sync() {
+            // after a crash the old frames could come back behind the new ones
+            let e = io("cannot sync", &self.wal_path);
+            self.failed.get_or_insert_with(|| e.to_string());
+            return Err(e);
+        }
+        Ok(())
+    }
+
+    /// remove an index from the catalog in a commit of its own, its pages freed: durable before
+    /// any transaction that it no longer checks (the log keeps no drops)
+    fn drop_index(&mut self, coll: &str, name: &str) -> StoreResult<bool> {
+        if !self.colls.get(coll).is_some_and(|c| c.idx.contains_key(name)) {
+            return Ok(false);
+        }
+        self.checkpoint()?;
+        // (the checkpoint may have dropped an Index::by that missed changes)
+        let Some(root) = self.colls.get(coll).and_then(|c| c.idx.get(name)).map(|ix| ix.root) else { return Ok(true) };
+        self.pager.begin();
+        let r = btree::free_tree(&mut self.pager, root).and_then(|_| {
+            let cat = btree::apply(&mut self.pager, self.catalog, &[(idx_key(coll, name), None)])?;
+            self.pager.commit(self.seq, cat)?;
+            Ok(cat)
+        });
+        match r {
+            Ok(cat) => {
+                self.catalog = cat;
+                if let Some(c) = self.colls.get_mut(coll) {
+                    c.idx.remove(name);
+                }
+                self.colls.retain(|_, c| c.len() > 0 || !c.idx.is_empty() || !c.over.is_empty());
+                Ok(true)
             }
-            self.wal_len = 0;
+            Err(e) => {
+                self.pager.abort();
+                self.failed_commit(&e);
+                Err(e)
+            }
         }
     }
 
-    fn drop_index(&mut self, coll: &str, name: &str) -> bool {
-        match self.colls.get_mut(coll).and_then(|c| c.idx.remove(name)) {
-            Some(ix) => {
-                self.drops.push((idx_key(coll, name), ix.root));
-                true
-            }
-            None => false,
-        }
-    }
-
-    /// a stored Index::by is added again: its keys for the records changed since the checkpoint
+    /// a stored Index::by is added again: its keys for the records changed since the checkpoint,
+    /// worked out and checked on a copy of its changes; it is taken only when all went well
     fn attach(&mut self, coll: &str, name: &str, def: Index) -> StoreResult<()> {
         let State { pager, colls, drops, .. } = self;
         let Some(c) = colls.get_mut(coll) else { return Err(no_index(coll, name)) };
+        let Some(ix) = c.idx.get(name) else { return Err(no_index(coll, name)) };
         let mut changes = Vec::new();
-        if let Some(ix) = c.idx.get(name) {
-            for (id, t) in &c.over {
-                let old = ix.keys_now(pager, id)?;
-                let new = match t {
-                    Some(t) => def.encs(id, &parse(t)?),
-                    None => Vec::new(),
-                };
-                if index::split(&new).iter().any(|e| 1 + e.len() + id.len() > MAX_KEY) {
-                    return Err(StoreError::TooLarge);
-                }
-                changes.push((id.clone(), old, new));
+        for (id, t) in &c.over {
+            let old = ix.keys_now(pager, id)?;
+            let new = match t {
+                Some(t) => def.encs(id, &parse(t)?),
+                None => Vec::new(),
+            };
+            if index::split(&new).iter().any(|e| 1 + e.len() + id.len() > MAX_KEY) {
+                return Err(StoreError::TooLarge);
             }
+            changes.push((id.clone(), old, new));
         }
-        let Some(ix) = c.idx.get_mut(name) else { return Err(no_index(coll, name)) };
+        let mut next = IdxState { def: None, spec: ix.spec.clone(), unique: ix.unique, root: ix.root, fwd: ix.fwd.clone(), rev: ix.rev.clone() };
         let mine: Vec<(String, Vec<u8>)> = changes.iter().map(|(id, _, new)| (id.clone(), new.clone())).collect();
         for (id, old, new) in changes {
-            ix.set(&id, &old, new);
+            next.set(&id, &old, new);
         }
-        ix.def = Some(def);
-        if ix.unique {
+        if next.unique {
             for (id, new) in &mine {
                 for e in index::split(new) {
                     let mut other = None;
-                    ix.holders(pager, e, &mut |h| {
+                    next.holders(pager, e, &mut |h| {
                         if h != id {
                             other = Some(String::from(h));
                         }
                         other.is_none()
                     })?;
                     if let Some(o) = other {
+                        // the stored index does not hold for the records: it goes
                         let why = conflict(coll, name, e, &o, id);
                         if let Some(ix) = c.idx.remove(name) {
                             drops.push((idx_key(coll, name), ix.root));
@@ -699,14 +825,22 @@ impl State {
                 }
             }
         }
+        next.def = Some(def);
+        c.idx.insert(String::from(name), next);
         Ok(())
     }
 
-    /// build an index from the records (the overlay is empty: a checkpoint ran) and store it
+    /// build an index from the records (the overlay is empty: a checkpoint ran) and store it in
+    /// place of one of the name: in one commit, so a build that fails (Conflict) leaves the one
+    /// before as it was
     fn build(&mut self, coll: &str, name: &str, def: Index) -> StoreResult<()> {
         self.pager.begin();
         let src = self.colls.get(coll).and_then(|c| c.root);
+        let before = self.colls.get(coll).and_then(|c| c.idx.get(name)).map(|ix| ix.root);
         let r = build_tree(&mut self.pager, src, &def, &format!("{}.{}", coll, name)).and_then(|root| {
+            if let Some(old) = before {
+                btree::free_tree(&mut self.pager, old)?;
+            }
             let cat = btree::apply(&mut self.pager, self.catalog, &[(idx_key(coll, name), Some(index::cat_value(&def.spec, def.unique, root)))])?;
             self.pager.commit(self.seq, cat)?;
             Ok((root, cat))
@@ -719,6 +853,7 @@ impl State {
             }
             Err(e) => {
                 self.pager.abort();
+                self.failed_commit(&e);
                 Err(e)
             }
         }
@@ -964,7 +1099,12 @@ fn rewrite(st: &mut State, dir: &str, opts: &Options, keys: Option<Keys>, tolera
         return Err(io("cannot rename", &new_path));
     }
     plat::fs::sync_dir(dir);
-    np.reopen(&data_path)?;
+    if let Err(e) = np.reopen(&data_path) {
+        // data.jfs is the new file (maybe under a new key), the state here the old one's: a
+        // frame written now could not be read with it
+        st.failed.get_or_insert_with(|| format!("{} was written anew and cannot be opened again: {}", DATA_FILE, e));
+        return Err(e);
+    }
     st.pager = np;
     for c in st.colls.values_mut() {
         c.over.clear();
@@ -974,15 +1114,20 @@ fn rewrite(st: &mut State, dir: &str, opts: &Options, keys: Option<Keys>, tolera
         }
     }
     st.take(catalog, done);
-    st.empty_log();
+    st.empty_log().map_err(|e| StoreError::Io(format!("{} is written anew (under the new key, for rekey), but {} still holds the transactions before it: {}", DATA_FILE, WAL_FILE, e)))?;
+    if !tolerant && !legacy::remove(dir) {
+        // a snapshot of 0.2 that an open could not remove: rekey must not leave it readable
+        return Err(io("cannot remove the files of a store of 0.2 in", dir));
+    }
     lost.dedup();
     Ok(lost)
 }
 
-/// the catalog -> the collections and their indexes
-fn load_catalog(pg: &mut Pager, root: Option<Ptr>) -> StoreResult<BTreeMap<String, Coll>> {
+/// the catalog -> the collections and their indexes (`lost`: the entries that can be read, what
+/// could not be read goes there)
+fn load_catalog(pg: &mut Pager, root: Option<Ptr>, lost: Option<&mut Vec<String>>) -> StoreResult<BTreeMap<String, Coll>> {
     let mut entries = Vec::new();
-    btree::scan(pg, root, Bound::Unbounded, Bound::Unbounded, &mut Walk { rev: false, values: true, lost: None }, &mut |k: &[u8], v: &[u8]| {
+    btree::scan(pg, root, Bound::Unbounded, Bound::Unbounded, &mut Walk { rev: false, values: true, lost }, &mut |k: &[u8], v: &[u8]| {
         entries.push((k.to_vec(), v.to_vec()));
         Ok(true)
     })?;
@@ -1010,11 +1155,13 @@ fn load_catalog(pg: &mut Pager, root: Option<Ptr>) -> StoreResult<BTreeMap<Strin
 }
 
 /// convert a store of 0.2 in dir into the page file -> the seq and catalog of its meta page and
-/// what the old open found
+/// what the old open found.  The file has no meta page until the converted trees are durable
+/// (Pager::blank): a conversion cut off before is done again at the next open, and the old files
+/// go only after it
 fn migrate(dir: &str, pager: &mut Pager, opts: &Options) -> StoreResult<(u64, Option<Ptr>, Recovery)> {
     let (data, seq, mut rec) = legacy::load(dir, opts, pager.keys.as_ref())?;
     rec.migrated = true;
-    pager.create()?;
+    pager.blank()?;
     pager.begin();
     let r = (|| {
         let mut cat = Vec::new();
@@ -1042,8 +1189,7 @@ fn migrate(dir: &str, pager: &mut Pager, opts: &Options) -> StoreResult<(u64, Op
     })();
     match r {
         Ok(catalog) => {
-            plat::fs::sync_dir(dir);
-            legacy::remove(dir);
+            remove_legacy(dir, opts);
             Ok((seq, catalog, rec))
         }
         Err(e) => {
@@ -1053,11 +1199,19 @@ fn migrate(dir: &str, pager: &mut Pager, opts: &Options) -> StoreResult<(u64, Op
     }
 }
 
-/// go through a collection in chunks: next(from) reads the records from `from` on
-fn scan_with(from: Bound<&str>, mut f: impl FnMut(&str, &Value) -> bool, mut next: impl FnMut(Bound<&str>) -> StoreResult<Vec<(String, Value)>>) -> StoreResult<()> {
-    let mut part = next(from)?;
+/// remove the files of 0.2 once data.jfs is converted -- only after its name is durable in the
+/// folder (else a crash could leave neither); the next open tries again
+fn remove_legacy(dir: &str, opts: &Options) {
+    if plat::fs::sync_dir(dir) || !opts.durable {
+        legacy::remove(dir);
+    }
+}
+
+/// go through a collection in chunks: next(from) reads the records from `from` on (and whether
+/// more may follow)
+fn scan_with(from: Bound<&str>, mut f: impl FnMut(&str, &Value) -> bool, mut next: impl FnMut(Bound<&str>) -> StoreResult<(Vec<(String, Value)>, bool)>) -> StoreResult<()> {
+    let (mut part, mut more) = next(from)?;
     loop {
-        let more = part.len() >= SCAN_CHUNK;
         for (id, v) in &part {
             if !f(id, v) {
                 return Ok(());
@@ -1067,7 +1221,7 @@ fn scan_with(from: Bound<&str>, mut f: impl FnMut(&str, &Value) -> bool, mut nex
         if !more {
             return Ok(());
         }
-        part = next(Bound::Excluded(last))?;
+        (part, more) = next(Bound::Excluded(last))?;
     }
 }
 
@@ -1158,23 +1312,36 @@ impl Store {
         }
         let lock = plat::FileLock::acquire(&join(dir, "LOCK")).ok_or(StoreError::Locked)?;
         let names: Vec<String> = plat::fs::read_dir(dir).ok_or_else(|| io("cannot list", dir))?.into_iter().map(|e| e.name).collect();
+        let (data_path, wal_path) = (join(dir, DATA_FILE), join(dir, WAL_FILE));
         if names.iter().any(|n| n == NEW_FILE) {
-            // a vacuum or rekey that did not finish: data.jfs is whole
-            plat::delete(&join(dir, NEW_FILE));
+            let new_path = join(dir, NEW_FILE);
+            if names.iter().any(|n| n == DATA_FILE) {
+                // a vacuum or rekey that did not finish: data.jfs is whole
+                plat::delete(&new_path);
+            } else {
+                // its rename did not finish where a rename deletes the target first (Android's
+                // documents): data.new was whole (synced and closed) before data.jfs went
+                if !plat::rename(&new_path, &data_path) {
+                    return Err(io("cannot rename", &new_path));
+                }
+                plat::fs::sync_dir(dir);
+            }
         }
         let legacy = names.iter().any(|n| legacy::is_legacy(n));
-        let (data_path, wal_path) = (join(dir, DATA_FILE), join(dir, WAL_FILE));
         let had_wal = names.iter().any(|n| n == WAL_FILE);
         let wal_bytes = if had_wal { plat::read_file(&wal_path).ok_or_else(|| io("cannot read", &wal_path))? } else { Vec::new() };
         let (mut pager, found) = Pager::open(&data_path, keys, opts.cache_bytes, opts.durable)?;
         let mut rec = Recovery::default();
         let mut suspect = false;
+        // the first frame must follow the meta page's seq, unless the store starts again from
+        // the log (after a checkpoint that is any seq)
+        let mut strict = true;
         let (seq, catalog) = match found {
             Found::Meta(m, newer_damaged) => {
                 suspect = newer_damaged;
                 if legacy {
                     // converted, and a crash took the removal of the old files
-                    legacy::remove(dir);
+                    remove_legacy(dir, &opts);
                 }
                 if let Some(why) = pager.load(&m, opts.repair)? {
                     rec.repaired = Some(why);
@@ -1190,9 +1357,22 @@ impl Store {
                 if !opts.repair {
                     return Err(StoreError::Corrupt(format!("{} has no valid meta page (open with repair to start again from the log)", DATA_FILE)));
                 }
-                rec.repaired = Some(format!("{} had no valid meta page: the store starts again from the log", DATA_FILE));
+                // no meta page checks the key: the log must take it before anything changes
+                if let Some(why) = wal::key_check(&wal_bytes, pager.keys.as_ref()) {
+                    return Err(StoreError::Key(why));
+                }
+                // the old file stays beside: its pages may hold more than the log
+                let bad_path = join(dir, BAD_FILE);
+                pager.close();
+                let moved = plat::rename(&data_path, &bad_path);
+                pager.reopen(&data_path)?;
+                if !moved {
+                    return Err(io("cannot rename", &data_path));
+                }
+                rec.repaired = Some(format!("{} had no valid meta page: it is kept as {}, the store starts again from the log", DATA_FILE, BAD_FILE));
                 pager.create()?;
                 plat::fs::sync_dir(dir);
+                strict = false;
                 (0, None)
             }
             _ => {
@@ -1202,11 +1382,13 @@ impl Store {
                 (0, None)
             }
         };
-        let colls = load_catalog(&mut pager, catalog)?;
+        // (with repair: the entries that can be read; the tolerant rewrite below keeps those)
+        let mut cat_lost = Vec::new();
+        let colls = load_catalog(&mut pager, catalog, opts.repair.then_some(&mut cat_lost))?;
         // the frames after the meta page's seq
         let mut last = seq;
         let mut payloads = Vec::new();
-        let scan = wal::frames(&wal_bytes, seq, pager.keys.as_ref(), true, &mut last, &mut payloads, &|p| legacy::parse_ops(p).is_some());
+        let scan = wal::frames(&wal_bytes, seq, pager.keys.as_ref(), strict, &mut last, &mut payloads, &|p| legacy::parse_ops(p).is_some());
         match scan {
             Scan::Clean => {}
             Scan::Key(why) => return Err(StoreError::Key(why)),
@@ -1234,16 +1416,22 @@ impl Store {
         if !had_wal {
             plat::fs::sync_dir(dir);
         }
-        let mut st = State { pager, catalog, colls, seq, wal, wal_path, wal_len, drops: Vec::new(), damage: None, durable: opts.durable };
+        let mut st = State { pager, catalog, colls, seq, wal, wal_path, wal_len, drops: Vec::new(), damage: None, failed: None, durable: opts.durable };
         rec.snapshot_seq = seq;
         for (s, p) in payloads {
-            let recs = st.plan(legacy::parse_ops(&p).unwrap_or_default(), false)?;
+            let recs = st.plan(legacy::parse_ops(&p).unwrap_or_default(), false, opts.repair)?;
             st.apply(recs);
             st.seq = s;
             rec.frames_replayed += 1;
         }
         if opts.repair {
-            let found = st.verify();
+            let mut found = st.verify();
+            // what the catalog and the replay could not read (verify finds most of it again)
+            for d in cat_lost.into_iter().chain(st.damage.take()) {
+                if !found.contains(&d) {
+                    found.push(d);
+                }
+            }
             if !found.is_empty() {
                 let keys = st.pager.keys.clone();
                 let lost = rewrite(&mut st, dir, &opts, keys, true)?;
@@ -1252,6 +1440,10 @@ impl Store {
                     why.push_str(&format!("; left out: {}", lost.join("; ")));
                 }
                 rec.repaired = Some(why);
+            } else if rec.repaired.is_some() {
+                // what the repair settled on is made durable: a meta page with the seq of the
+                // log replayed (a store started again from the log), over a damaged slot
+                st.settle()?;
             }
         }
         Ok(Store { dir: String::from(dir), opts, st: Mutex::new(st), _lock: lock, recovery: rec })
@@ -1267,7 +1459,9 @@ impl Store {
         &self.recovery
     }
 
-    /// the damage a read found since the open (None: none); commits are refused from then on
+    /// the damage a read found since this open (None: none); this Store refuses commits from
+    /// then on.  It is not stored: an open without repair starts with none known again, and a
+    /// commit that reads no damaged page goes through
     pub fn damage(&self) -> Option<String> {
         self.st.lock().damage.clone()
     }
@@ -1331,9 +1525,11 @@ impl Store {
     }
 
     /// the records of a collection from `from` on, ordered by id, without holding them all;
-    /// f(id, value) -> go on.  It reads a few hundred at a time and calls f without the lock in
-    /// between (f may use the store; a record a commit adds or changes meanwhile may or may not
-    /// be seen, each comes at most once)
+    /// f(id, value) -> go on.  It reads a few hundred at a time (a few MiB at most) and calls f
+    /// without the lock in between (f may use the store; a record a commit adds or changes
+    /// meanwhile may or may not be seen, each comes at most once).  Unlike list and filter it
+    /// does not leave out a damaged page: it stops with Corrupt there, after f saw the records
+    /// before it
     pub fn scan(&self, coll: &str, from: Bound<&str>, f: impl FnMut(&str, &Value) -> bool) -> StoreResult<()> {
         scan_with(from, f, |from| self.st.lock().scan_chunk(coll, from))
     }
@@ -1385,9 +1581,7 @@ impl Store {
     }
 
     fn commit(&self, st: &mut State, tx: Tx) -> StoreResult<u64> {
-        if let Some(d) = &st.damage {
-            return Err(refused(d));
-        }
+        st.ready()?;
         let ops = tx
             .ops
             .into_iter()
@@ -1397,7 +1591,7 @@ impl Store {
             })
             .collect();
         // the limits and the unique indexes, before anything is written
-        let recs = st.plan(ops, true);
+        let recs = st.plan(ops, true, false);
         let recs = st.note(recs)?;
         let plain = payload(&recs)?;
         let seq = st.seq + 1;
@@ -1432,9 +1626,7 @@ impl Store {
     /// write a checkpoint now: the changes into the page file, the log emptied
     pub fn compact(&self) -> StoreResult<()> {
         let mut st = self.st.lock();
-        if let Some(d) = &st.damage {
-            return Err(refused(d));
-        }
+        st.ready()?;
         st.checkpoint()
     }
 
@@ -1442,18 +1634,18 @@ impl Store {
     /// a crash in between leaves the old one)
     pub fn vacuum(&self) -> StoreResult<()> {
         let mut st = self.st.lock();
-        if let Some(d) = &st.damage {
-            return Err(refused(d));
-        }
+        st.ready()?;
         let keys = st.pager.keys.clone();
         rewrite(&mut st, &self.dir, &self.opts, keys, false).map(|_| ())
     }
 
-    /// read every page and check it, the order of every tree and the counts -> Corrupt with
-    /// what is wrong (then also damage())
+    /// read every page from the disk (not from the cache) and check it, the meta slots, the
+    /// order of every tree and the counts -> Corrupt with what is wrong (then also damage())
     pub fn check(&self) -> StoreResult<()> {
         let mut st = self.st.lock();
-        let found = st.verify();
+        st.pager.drop_cache();
+        let mut found = st.pager.check_meta();
+        found.extend(st.verify());
         match found.first() {
             None => Ok(()),
             Some(first) => {
@@ -1470,9 +1662,7 @@ impl Store {
     /// are gone
     pub fn rekey(&self, key: Option<&[u8; 32]>) -> StoreResult<()> {
         let mut st = self.st.lock();
-        if let Some(d) = &st.damage {
-            return Err(refused(d));
-        }
+        st.ready()?;
         rewrite(&mut st, &self.dir, &self.opts, key.map(Keys::derive), false).map(|_| ())
     }
 
@@ -1490,8 +1680,9 @@ impl Store {
         }
         let mut guard = self.st.lock();
         let st = &mut *guard;
-        if let Some(d) = &st.damage {
-            return Err(refused(d));
+        st.ready()?;
+        if def.spec.text().len() > MAX_SPEC {
+            return Err(StoreError::TooLarge);
         }
         let same = st.colls.get_mut(coll).and_then(|c| c.idx.get_mut(name)).map(|ix| (ix.spec == def.spec && ix.unique == def.unique, ix));
         match same {
@@ -1500,18 +1691,20 @@ impl Store {
                 return Ok(());
             }
             Some((true, _)) => return st.attach(coll, name, def),
-            Some((false, _)) => {
-                st.drop_index(coll, name);
-            }
-            None => {}
+            // another definition: built anew in place of this one (which stays when it fails)
+            Some((false, _)) | None => {}
         }
         st.checkpoint()?;
         st.build(coll, name, def)
     }
 
-    /// remove an index -> whether there was one (its pages are freed by the next checkpoint)
-    pub fn drop_index(&self, coll: &str, name: &str) -> bool {
-        self.st.lock().drop_index(coll, name)
+    /// remove an index -> whether there was one.  It is durable when this returns (a commit of
+    /// its own, after a checkpoint): a crash cannot bring it back over transactions it would
+    /// have refused
+    pub fn drop_index(&self, coll: &str, name: &str) -> StoreResult<bool> {
+        let mut st = self.st.lock();
+        st.ready()?;
+        st.drop_index(coll, name)
     }
 
     /// the names of a collection's indexes (an Index::by not added since the open is not there)

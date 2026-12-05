@@ -2961,8 +2961,21 @@ Crates, die einer JF-App folgen:
   nennt sie, Commits werden abgelehnt, bis ein Öffnen mit `repair` den lesbaren Rest rettet. Eine beschädigte
   neueste Meta-Seite gilt nur dann als Absturz beim Schreiben, wenn das WAL lückenlos an die vorige anschließt,
   sonst `Corrupt` (ein stilles Zurückfallen auf die vorige fand der erste Testlauf). Ein Speicher von 0.2 wird
-  beim ersten Öffnen umgewandelt. Grenzen: ids bis 1000 Bytes, Namen bis 255, Indexschlüssel mit id bis 1 KiB.
-  Geprüft in `coretest --only datastore` (149, auch unter Wine; ein Zufallsmodell gegen eine `BTreeMap` mit
+  beim ersten Öffnen umgewandelt. Grenzen: ids bis 1000 Bytes, Namen bis 255, Pfad oder Version eines Index bis
+  1000, Indexschlüssel mit id bis 1 KiB, eine Transaktion bis 400 000 Datensätze und 4 Mio. JSON-Werte. Nach der
+  Review (CodeRabbit) behoben, je mit einem Test, der ohne den Fix fehlschlägt: eine abgebrochene Umwandlung
+  hinterließ eine leere Meta-Seite, und das nächste Öffnen löschte die Dateien von 0.2; eine gewachsene
+  Rahmenlänge galt als zerrissenes Ende und schnitt den letzten bestätigten Rahmen ab; eine Reparatur ohne
+  gültige Meta-Seite leerte die Seitendatei (jetzt `data.bad`), schnitt ein Log nach einem Checkpoint bei 0 ab
+  und prüfte einen anderen Schlüssel erst, nachdem sie Dateien geändert hatte; ein Checkpoint, der die Datei
+  kürzt, schnitt die Seiten des vorigen ab; eine neueste Meta-Seite mit beschädigter Magic oder fremder
+  Schlüssel-ID wurde still übergangen; `drop_index` galt erst ab dem nächsten Checkpoint (ein Absturz brachte
+  einen eindeutigen Index über ein Duplikat zurück); ein ersetzter Index war nach einem `Conflict` weg; die
+  Wiedergabe einer Reparatur brach an einer beschädigten Seite ab; ein beschädigter Katalog ließ sich nicht
+  reparieren; `check()` las aus dem Cache. Ein Meta-Write ohne Sync, ein nicht dauerhaft geleertes Log oder eine
+  nach dem Umbenennen nicht wieder geöffnete Seitendatei sperren jetzt weitere Writes bis zum nächsten Öffnen
+  (ohne Fehlerinjektion in `plat` nicht testbar).
+  Geprüft in `coretest --only datastore` (199, unter Wine 197: zwei Checks schreiben in eine offene Datei; ein Zufallsmodell gegen eine `BTreeMap` mit
   Teilen, Zusammenlegen, Überlaufseiten, kleinen Checkpoints und Wiederöffnen, im Klartext und versiegelt;
   20 000 Datensätze und einer zu 3 MiB; Meta-Slots, beschädigte und alte Seiten, Umwandlung, `vacuum`; das
   Index-Zufallsmodell über Wiederöffnen), mit `tools/ds_crash.py` (430 Kills unter Linux, im Klartext und

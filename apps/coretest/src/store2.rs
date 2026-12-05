@@ -14,7 +14,7 @@ use alloc::vec::Vec;
 use agent_core::json::Value;
 use datastore::{Index, Key, Options, Order, Store, StoreError};
 
-use crate::store::{holds, opts, raw_frame, rec, rm, secret_rec, tmp};
+use crate::store::{holds, opened, opts, raw_frame, rec, rm, secret_rec, tmp};
 use crate::T;
 
 pub fn run(t: &mut T) {
@@ -29,6 +29,7 @@ pub fn run(t: &mut T) {
     vacuum(t);
     limits(t);
     view(t);
+    crate::store3::run(t);
 }
 
 struct Rng(u64);
@@ -172,7 +173,7 @@ fn model(t: &mut T, key: Option<[u8; 32]>) {
 fn many(t: &mut T) {
     let dir = tmp("store-many");
     let o = Options { snapshot_bytes: 256 << 10, cache_bytes: 1 << 20, ..opts() };
-    let Ok(s) = Store::open_with(&dir, o) else { return };
+    let Some(s) = opened(t, &dir, Store::open_with(&dir, o)) else { return };
     let mut ok = true;
     for b in 0..40u64 {
         ok &= s
@@ -193,7 +194,7 @@ fn many(t: &mut T) {
     });
     t.eq("pages: a scan from an id", five, (10_001..10_006).map(|n| format!("r{:06}", n)).collect::<Vec<_>>());
     drop(s);
-    let Ok(s) = Store::open_with(&dir, o) else { return };
+    let Some(s) = opened(t, &dir, Store::open_with(&dir, o)) else { return };
     t.check("pages: reopened at once", s.count("r") == 20_000 && s.recovery().frames_replayed < 40 && s.check().is_ok());
     for b in 0..38u64 {
         let _ = s.write(|_, tx| {
@@ -210,13 +211,13 @@ fn many(t: &mut T) {
     let huge = Value::object([("blob", Value::string("0123456789abcdef".repeat(3 << 16)))]);
     t.check("pages: a record of 3 MiB", s.put("big", "one", huge.clone()).is_ok() && s.get("big", "one").as_ref() == Some(&huge) && s.compact().is_ok() && s.get("big", "one").as_ref() == Some(&huge));
     drop(s);
-    let Ok(s) = Store::open_with(&dir, o) else { return };
+    let Some(s) = opened(t, &dir, Store::open_with(&dir, o)) else { return };
     t.check("pages: ... after a reopen", s.get("big", "one").as_ref() == Some(&huge) && s.delete("big", "one").is_ok() && s.compact().is_ok() && s.count("big") == 0 && s.check().is_ok());
     drop(s);
     rm(&dir);
 }
 
-fn data_of(dir: &str) -> String {
+pub(crate) fn data_of(dir: &str) -> String {
     plat::fs::join(dir, "data.jfs")
 }
 
@@ -227,7 +228,7 @@ fn meta(t: &mut T) {
     let wal = plat::fs::join(&dir, "wal.log");
     // (the files are read with the store closed: Windows lets no one read a file it holds open)
     {
-        let Ok(s) = Store::open_with(&dir, opts()) else { return };
+        let Some(s) = opened(t, &dir, Store::open_with(&dir, opts())) else { return };
         for i in 0..10 {
             let _ = s.put("c", &format!("{i}"), rec(i));
         }
@@ -290,7 +291,7 @@ fn page_with(path: &str, needle: &[u8]) -> Option<usize> {
 fn damaged(t: &mut T) {
     let dir = tmp("store-damaged");
     {
-        let Ok(s) = Store::open_with(&dir, opts()) else { return };
+        let Some(s) = opened(t, &dir, Store::open_with(&dir, opts())) else { return };
         let _ = s.write(|_, tx| {
             for i in 0..300u64 {
                 tx.put("m", &format!("r{:03}", i), Value::object([("n", Value::u64(i)), ("pad", Value::string("y".repeat(150)))]));
@@ -330,7 +331,7 @@ fn old_pages(t: &mut T) {
     let dir = tmp("store-oldpages");
     let path = data_of(&dir);
     {
-        let Ok(s) = Store::open_with(&dir, opts()) else { return };
+        let Some(s) = opened(t, &dir, Store::open_with(&dir, opts())) else { return };
         let _ = s.write(|_, tx| {
             for i in 0..500u64 {
                 tx.put("m", &format!("r{:03}", i), rec(i));
@@ -341,7 +342,7 @@ fn old_pages(t: &mut T) {
     }
     let a = plat::read_file(&path).unwrap_or_default();
     {
-        let Ok(s) = Store::open_with(&dir, opts()) else { return };
+        let Some(s) = opened(t, &dir, Store::open_with(&dir, opts())) else { return };
         // twice: the second checkpoint writes into the pages the first one left
         for round in 1..=2u64 {
             let _ = s.write(|_, tx| {
@@ -393,7 +394,7 @@ fn old_snapshot(seq: u64, colls: &[(&str, Vec<(String, Value)>)]) -> Vec<u8> {
     out
 }
 
-fn files_of(dir: &str) -> Vec<String> {
+pub(crate) fn files_of(dir: &str) -> Vec<String> {
     let mut f: Vec<String> = plat::fs::read_dir(dir).unwrap_or_default().into_iter().map(|e| e.name).collect();
     f.sort();
     f
@@ -463,7 +464,7 @@ fn legacy_sealed(t: &mut T) {
 /// vacuum writes the page file anew without its free pages; a data.new left by a crash goes
 fn vacuum(t: &mut T) {
     let dir = tmp("store-vacuum");
-    let Ok(s) = Store::open_with(&dir, opts()) else { return };
+    let Some(s) = opened(t, &dir, Store::open_with(&dir, opts())) else { return };
     let _ = s.write(|_, tx| {
         for i in 0..3000u64 {
             tx.put("m", &format!("r{:04}", i), Value::object([("n", Value::u64(i)), ("pad", Value::string("z".repeat(250)))]));
@@ -494,7 +495,7 @@ fn vacuum(t: &mut T) {
 /// ids up to 1000 bytes, names up to 255, index entries up to 1 KiB
 fn limits(t: &mut T) {
     let dir = tmp("store-limits");
-    let Ok(s) = Store::open_with(&dir, opts()) else { return };
+    let Some(s) = opened(t, &dir, Store::open_with(&dir, opts())) else { return };
     t.check("limits: an id of 1000 bytes", s.put("c", &"i".repeat(1000), rec(1)).is_ok() && s.get("c", &"i".repeat(1000)) == Some(rec(1)));
     t.check("limits: an id of 1001 bytes is too large", matches!(s.put("c", &"i".repeat(1001), rec(1)), Err(StoreError::TooLarge)));
     t.check("limits: a collection name of 256 bytes is too large", matches!(s.put(&"c".repeat(256), "a", rec(1)), Err(StoreError::TooLarge)) && matches!(s.add_index("c", &"n".repeat(256), Index::field("x")), Err(StoreError::TooLarge)));
@@ -509,7 +510,7 @@ fn limits(t: &mut T) {
 /// a transaction sees the records as they are before it, through its indexes too
 fn view(t: &mut T) {
     let dir = tmp("store-view");
-    let Ok(s) = Store::open_with(&dir, opts()) else { return };
+    let Some(s) = opened(t, &dir, Store::open_with(&dir, opts())) else { return };
     let _ = s.put("c", "a", rec(1));
     let _ = s.put("c", "b", rec(2));
     let _ = s.add_index("c", "n", Index::field("n").unique());
@@ -523,13 +524,14 @@ fn view(t: &mut T) {
         seen.push(view.find_one("c", "n", &Key::from(2u64))?.is_some_and(|(id, _)| id == "b"));
         seen.push(view.range("c", "n", .., Order::Desc, 1)?.first().is_some_and(|(id, _)| id == "b"));
         seen.push(view.list("c")?.len() == 2);
-        // a scan whose callback reads through the view too
-        let mut inner = true;
+        // a scan whose callback reads through the view too; it sees a and b, not c
+        let (mut inner, mut visited) = (true, Vec::new());
         view.scan("c", core::ops::Bound::Unbounded, |id, _| {
             inner &= view.get("c", id).is_ok_and(|v| v.is_some());
+            visited.push(String::from(id));
             true
         })?;
-        seen.push(inner);
+        seen.push(inner && visited == ["a", "b"]);
         Ok::<(), StoreError>(())
     });
     t.check("view: the records before the transaction", r.is_ok() && seen.iter().all(|&x| x) && s.get("c", "a").is_none() && s.get("c", "c") == Some(rec(3)));

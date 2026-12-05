@@ -330,7 +330,10 @@ fn serve() -> i32 {
         return 0;
     }
     Ops::interrupt_stale(&db);
-    interrupt_sessions(&db);
+    // a damaged page found here would refuse every later write: stop before serving
+    if let Err(e) = interrupt_sessions(&db).and_then(|_| db.damage().map_or(Ok(()), |d| Err(datastore::StoreError::Corrupt(d)))) {
+        return fail(&format!("{} (Datenbank {}; mit --repair wird gerettet, was sich lesen lässt)", e, plat::fs::join(&data, "db")));
+    }
     let ctx = Arc::new(Ctx {
         data: data.clone(),
         db,
@@ -410,11 +413,11 @@ fn agent_of(ctx: &Ctx, cert: &netio::x509::Cert) -> Option<String> {
 }
 
 /// sessions (and their jobs) that were running when the server stopped
-fn interrupt_sessions(db: &Store) {
+fn interrupt_sessions(db: &Store) -> Result<(), datastore::StoreError> {
     use bc_proto::model::{Session, SessionStatus};
     let t = util::now();
     let mut jobs = alloc::collections::BTreeSet::new();
-    let _ = db.write(|view, tx| {
+    db.write(|view, tx| {
         // (through the sessions without holding them all)
         view.scan(ctx::C_SESSIONS, core::ops::Bound::Unbounded, |id, v| {
             if let Some(mut s) = Session::from_json(v) {
@@ -435,7 +438,8 @@ fn interrupt_sessions(db: &Store) {
             }
         }
         Ok::<(), datastore::StoreError>(())
-    });
+    })
+    .map(|_| ())
 }
 
 /// the scheduler: due jobs start, expired tokens and old operations go (every 15 s)

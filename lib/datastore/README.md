@@ -3,8 +3,8 @@
 A small embedded database for programs built on [JFLib](https://jflib.org): collections of JSON
 records in a page file on the disk, made durable by a write-ahead log, so that a crash or a power
 cut never loses a transaction that was confirmed and never leaves half of one behind. The records
-may be more than fits in memory, and opening reads a page and the end of the log, not the whole
-store. Secondary indexes find records by a field and are stored with them, and the files can be
+may be more than fits in memory, and opening reads the meta page, the catalog of collections and
+indexes, the list of free pages and the log since the last checkpoint, not the records. Secondary indexes find records by a field and are stored with them, and the files can be
 encrypted. It is meant for one server or service process that keeps its users, jobs or settings in
 a folder of its own, without an external database. It is plain Rust, without the standard library
 and without a line of `unsafe` code.
@@ -37,9 +37,11 @@ let admins = store.filter("users", |_, v| v.get("admin").and_then(Value::as_bool
 
 `get`, `list`, `ids`, `count`, `filter` and `scan` read, `update` changes one record in place, and
 every transaction gets a sequence number. `scan` goes through a collection from an id on without
-holding it all; `list` and `filter` collect what they return. The `View` of a transaction reads the
-same way, its reads return `StoreResult` for the closure's `?`, and it sees the records as they
-were before the transaction. The store can be shared between threads; a lock file keeps a second
+holding it all; `list` and `filter` collect what they return. The `View` of a transaction reads
+with `get`, `contains`, `ids`, `list`, `scan`, `find`, `find_one`, `range` and `count_key`, which
+return `StoreResult` for the closure's `?`, and `count`, which returns the number; it has no
+`filter` (`scan` goes through the records). It sees the records as they were before the
+transaction. The store can be shared between threads; a lock file keeps a second
 process out (`StoreError::Locked`).
 
 ## Indexes
@@ -67,11 +69,15 @@ An `Index::field` is described by its path, so the store keeps it from every ope
 right after an open, and `add_index` with the same definition has nothing to do. An `Index::by` is
 code: the store keeps its version (`Index::by(f).version("2")`), and `add_index` with the same
 version takes the stored index again without building it; give it a new version when the function
-changes. A stored `Index::by` that is not added while its collection changes is dropped at the next
+changes. Until it is added again after an open, the store does not know the function: the index
+answers `StoreError::NoIndex` and a unique one refuses nothing, so add it before the first write.
+A stored `Index::by` that is not added while its collection changes is dropped at the next
 checkpoint and built anew by the next `add_index`. A new index is built in pieces, so its
-collection need not fit in memory. `find`, `find_one`, `range` and `count_key` read through them;
-an index that was not added is `StoreError::NoIndex`. `drop_index` is durable with the next
-checkpoint. An index key and the id together are at most 1 KiB.
+collection need not fit in memory, and `add_index` with another definition under a name builds the
+new one before it replaces the old one (a `Conflict` leaves the old one in place). `find`,
+`find_one`, `range` and `count_key` read through them. `drop_index` is durable when it returns.
+An index key and the id together are at most 1 KiB, the path of an `Index::field` and the version
+of an `Index::by` 1000 bytes.
 
 ## Encryption
 
@@ -97,14 +103,19 @@ A store sealed with another key, an encrypted store opened without one and a sto
 opened with one are all `StoreError::Key`, which `Options::repair` never cuts away. Every change
 of a sealed file is found: a frame of the log, a page, also a page put back from an earlier state,
 a line moved to another journal or month. What encryption cannot find is someone who can write the
-folder putting back the whole page file together with its log, cutting off the end of the log, or
-removing lines of a journal.
+folder putting back an earlier state as a whole: the page file together with its log, or the meta
+page of the checkpoint before in place of the newest (with an empty log the store opens at that
+checkpoint, as long as its pages were not used again); nor cutting off the end of the log or
+removing lines of a journal. Protection against such a rollback is planned (a chain of the meta
+pages and frames, anchored outside the folder).
 
 `rekey(Some(&key))` encrypts a store that was in the clear or gives it another key, and
 `rekey(None)` decrypts it. It writes the page file anew under the new key (as `data.new`, renamed
 onto `data.jfs`) and empties the log. A crash before the rename leaves the store under the old key,
-one after it under the new key. The old file is replaced, not wiped: on an SSD nothing promises
-that its blocks are gone. `Journal::rekey(dir, from, to)` rewrites the journals file by file and is run again with
+one after it under the new key. Where a rename deletes the target first (Android's documents,
+`content://`), a crash between the two leaves only `data.new`, which is whole by then: the next
+open renames it. The old file is replaced, not wiped: on an SSD nothing promises that its blocks
+are gone. `Journal::rekey(dir, from, to)` rewrites the journals file by file and is run again with
 the same keys after an interruption.
 
 For logs that only grow, such as an audit trail or the log of a session, `Journal` appends JSON
@@ -115,7 +126,8 @@ skip.
 ## What happens on disk
 
 The folder holds `LOCK`, `data.jfs` and `wal.log`. Each transaction is one frame of the log,
-protected by a BLAKE3 checksum and written and synced before it becomes visible; its changes are
+protected by a BLAKE3 checksum and written and synced before it becomes visible (not synced with
+`Options::durable` off, for tests and bulk imports); its changes are
 also kept in memory. When the log has grown past a size (16 MiB unless `Options` says otherwise),
 a checkpoint writes them into the page file and empties the log.
 
@@ -125,20 +137,28 @@ only, syncs, and then writes a meta page into the other of two slots and syncs a
 before it stay whole until the new ones are durable. Every pointer to a page holds the page's
 check (in the clear xxHash64, twice, which finds damage and pages from another time but not a
 deliberate change; the tag of a sealed page, which finds that too): a damaged page, and one put
-back from an earlier state, are found when they are read. Opening reads the newest meta page and replays the frames
-after it, so it takes as long whatever the size of the store.
+back from an earlier state, are found when they are read. Opening reads the newest meta page, the
+catalog and the free list and replays the frames after the meta page, so its time grows with the
+number of collections and indexes and with the log (bounded by the checkpoint size), not with the
+records.
 
 A frame torn by a crash at the very end of the log is cut off; other damage in the log stops the
 open with `StoreError::Corrupt`, unless `Options::repair` allows cutting the log at the damage. A
-damaged newest meta page is taken for a crash while it was written only when the log goes on from
-the one before; otherwise it is `Corrupt` too (repair takes the one before). A damaged page found
-while reading is left out by `get`, `list`, `filter` and `ids`, `damage()` names it, and every
-later commit is refused until an open with `Options::repair` saves what can be read; `check()`
-reads every page, `vacuum()` writes the page file anew without its free pages, and `recovery()`
-reports what was found and repaired.
+damaged newest meta page (or one whose generation cannot be read) is taken for a crash while it
+was written only when the log goes on from the one before; otherwise it is `Corrupt` too (repair
+takes the one before, whose pages stay in the file until the next checkpoint). A damaged page found
+while reading is left out by `get`, `list`, `filter` and `ids` (`scan` stops with `Corrupt`),
+`damage()` names it, and this `Store` refuses every later commit; an open with `Options::repair`
+saves what can be read, while an open without it knows of no damage until a read finds it again.
+A page file without any valid meta page is kept as `data.bad` by a repair, and the store starts
+again from the log, which after a checkpoint holds only the transactions since: keep a copy of the
+folder before repairing. `check()` reads every page and both meta slots from the disk, `vacuum()`
+writes the page file anew without its free pages, and `recovery()` reports what was found and
+repaired.
 
-A record may be up to 16 MiB of JSON, a transaction up to 64 MiB, an id up to 1000 bytes, the name
-of a collection or an index up to 255. The pages kept in memory are bounded by
+A record may be up to 16 MiB of JSON, a transaction up to 64 MiB, 400 000 records and 4 000 000
+JSON values (what an open reads in one frame), an id up to 1000 bytes, the name of a collection or
+an index up to 255. The pages kept in memory are bounded by
 `Options::cache_bytes` (32 MiB), the changes since the last checkpoint by the size of the log.
 
 An encrypted store seals each page and the payload of each frame; a frame's checksum stays outside
@@ -146,7 +166,10 @@ the seal, so a torn frame is still found and cut without the key. The meta pages
 it tells a wrong key from damage.
 
 A store of 0.2 (snapshots `snap-*.bcs` and logs `wal-*.log`) is converted at its first open, which
-holds its records in memory once. Older versions of the library cannot open it afterwards.
+holds its records in memory once; the old files go only once the converted page file is durable
+(a conversion cut off is done again). Version 0.2 does not read `data.jfs`: it would open the
+converted folder as an empty store and write a log of its own there, which the next open of 0.3
+removes as a leftover. Go back to 0.2 only with a copy of the folder made before the conversion.
 
 ## Platforms
 

@@ -119,10 +119,7 @@ pub fn crash_child() -> i32 {
         }
         let step = match k {
             k if k % 499 == 0 => s.vacuum(),
-            k if k % 307 == 0 => {
-                s.drop_index("m", "tag");
-                s.add_index("m", "tag", Index::field("tag"))
-            }
+            k if k % 307 == 0 => s.drop_index("m", "tag").and_then(|_| s.add_index("m", "tag", Index::field("tag"))),
             k if key && k % 701 == 0 => s.rekey(Some(&KEY)),
             k if k % 97 == 0 => s.compact(),
             _ => Ok(()),
@@ -164,6 +161,16 @@ pub fn crash_verify() -> i32 {
         }
     }
     let mut bad = Vec::new();
+    // the child added n and uid before its first transaction and never drops them: they must
+    // be there before indexes() could build them anew (tag may be gone between drop and add)
+    if seq > 0 {
+        let names = s.index_names("m");
+        for n in ["n", "uid"] {
+            if !names.iter().any(|x| x == n) {
+                bad.push(format!("index {n} lost"));
+            }
+        }
+    }
     if let Err(e) = indexes(&s) {
         bad.push(format!("indexes: {e}"));
     }
@@ -187,7 +194,7 @@ pub fn crash_verify() -> i32 {
             bad.push(format!("index tag, key {tag}"));
         }
     }
-    for id in m.keys().step_by(97) {
+    for id in m.keys() {
         if s.find_one("m", "uid", &Key::from(id.as_str())).ok().flatten().map(|(i, _)| i).as_ref() != Some(id) {
             bad.push(format!("index uid, key {id}"));
         }

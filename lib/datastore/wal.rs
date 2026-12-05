@@ -13,7 +13,7 @@ use alloc::string::String;
 use alloc::vec::Vec;
 
 use crate::seal::{Keys, WAL_SEALED};
-use crate::{StoreError, StoreResult, ENCRYPTED, NOT_ENCRYPTED};
+use crate::{StoreError, StoreResult, ENCRYPTED, NOT_ENCRYPTED, OTHER_KEY};
 
 pub(crate) const WAL_MAGIC: &[u8; 4] = b"BCW1";
 const FRAME_HEAD: usize = 16; // magic, len, seq
@@ -89,8 +89,9 @@ pub(crate) fn frames(bytes: &[u8], after: u64, keys: Option<&Keys>, strict: bool
         let payload = &rest[FRAME_HEAD..FRAME_HEAD + len];
         let want = digest16(&[&rest[4..16], payload]);
         if !crypto::ct_eq(&want, &rest[FRAME_HEAD + len..total]) {
-            // damaged: torn when it is the last thing in the file
-            return if rest.len() == total || find_frame(&rest[total..]).is_none() {
+            // damaged: torn when no whole frame follows -- looked for from just after its magic,
+            // since a damaged length may point past the start of the next one
+            return if find_frame(&rest[4..]).is_none() {
                 Scan::Torn(i as u64)
             } else {
                 Scan::Damaged(i as u64, format!("checksum of frame {} at {}", seq, i))
@@ -143,6 +144,24 @@ fn find_frame(b: &[u8]) -> Option<usize> {
         from = at + 1;
     }
     None
+}
+
+/// whether the frames of a log can be read with `keys` at all, for an open that has no meta
+/// page to check the key against -> why not (a frame of the other kind, or a sealed one that
+/// does not authenticate: another key).  A log without a whole frame says nothing
+pub(crate) fn key_check(bytes: &[u8], keys: Option<&Keys>) -> Option<String> {
+    let rest = &bytes[find_frame(bytes)?..];
+    let len = u32::from_le_bytes([rest[4], rest[5], rest[6], rest[7]]) as usize;
+    let seq = u64::from_le_bytes([rest[8], rest[9], rest[10], rest[11], rest[12], rest[13], rest[14], rest[15]]);
+    match (keys, &rest[..4] == WAL_SEALED) {
+        (None, false) => None,
+        (None, true) => Some(String::from(ENCRYPTED)),
+        (Some(_), false) => Some(String::from(NOT_ENCRYPTED)),
+        (Some(k), true) => match k.open_frame(seq, &rest[FRAME_HEAD..FRAME_HEAD + len]) {
+            Some(_) => None,
+            None => Some(String::from(OTHER_KEY)),
+        },
+    }
 }
 
 /// cut a log file at an offset, durably
