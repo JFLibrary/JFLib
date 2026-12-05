@@ -1,0 +1,114 @@
+// dsbench -- lib/datastore with many records (U27):
+//
+//   coretest --ds-bench DIR --load [--records N]   fill DIR with N records (1 000 000) and an index
+//   coretest --ds-bench DIR [--records N]          open it until the first query can run (an index
+//                                                  of 0.2 is built again after every open), random
+//                                                  gets, finds and ranges through the index, a
+//                                                  filter over all, the size on disk, the memory
+//
+// Run the two in separate processes: the memory of the second is the one of opening and
+// querying.  Only API that 0.2 has too, so the same file measures the store before U27.
+
+use alloc::format;
+use alloc::string::String;
+use alloc::vec::Vec;
+
+use agent_core::json::Value;
+use datastore::{Index, Key, Options, Order, Store, StoreError};
+
+fn say(s: &str) {
+    plat::write_stdout(s.as_bytes());
+}
+
+fn rec(i: u64) -> Value {
+    Value::object([
+        ("owner", Value::u64(i % 1000)),
+        ("name", Value::string(format!("user number {i} with a name"))),
+        ("created", Value::u64(1_700_000_000 + i)),
+        ("tags", Value::Array(alloc::vec![Value::string("a"), Value::string(if i % 2 == 0 { "even" } else { "odd" })])),
+    ])
+}
+
+fn ms(t0: u64) -> f64 {
+    (plat::time_us() - t0) as f64 / 1000.0
+}
+
+/// VmHWM and VmRSS in MB (Linux)
+fn memory() -> String {
+    let status = plat::read_file("/proc/self/status").unwrap_or_default();
+    let text = String::from_utf8_lossy(&status);
+    let kb = |k: &str| text.lines().find(|l| l.starts_with(k)).and_then(|l| l.split_whitespace().nth(1)).and_then(|n| n.parse::<f64>().ok());
+    match (kb("VmHWM:"), kb("VmRSS:")) {
+        (Some(h), Some(r)) => format!("peak {:.0} MB, now {:.0} MB", h / 1024.0, r / 1024.0),
+        _ => String::from("-"),
+    }
+}
+
+fn disk(dir: &str) -> f64 {
+    plat::fs::read_dir(dir).unwrap_or_default().iter().map(|e| plat::fs::stat(&plat::fs::join(dir, &e.name)).map_or(0, |m| m.size)).sum::<u64>() as f64 / 1e6
+}
+
+pub fn bench() -> i32 {
+    let a: Vec<String> = plat::args().into_iter().skip_while(|a| a != "--ds-bench").skip(1).collect();
+    let Some(dir) = a.first() else { return 2 };
+    let n: u64 = plat::arg_value("--records").and_then(|s| s.parse().ok()).unwrap_or(1_000_000);
+    let o = Options { durable: false, ..Options::default() };
+    if a.iter().any(|x| x == "--load") {
+        let t0 = plat::time_us();
+        let Ok(s) = Store::open_with(dir, o) else { return 1 };
+        for b in 0..n.div_ceil(1000) {
+            let r = s.write(|_, tx| {
+                for i in b * 1000..((b + 1) * 1000).min(n) {
+                    tx.put("u", &format!("u{:08}", i), rec(i));
+                }
+                Ok::<(), StoreError>(())
+            });
+            if r.is_err() {
+                return 1;
+            }
+        }
+        let _ = s.add_index("u", "owner", Index::field("owner"));
+        let _ = s.compact();
+        say(&format!("ds-bench load: {n} records in {:.0} ms, {:.0} MB on disk, memory {}\n", ms(t0), disk(dir), memory()));
+        return 0;
+    }
+    let t0 = plat::time_us();
+    let Ok(s) = Store::open_with(dir, o) else { return 1 };
+    let opened = ms(t0);
+    let _ = s.add_index("u", "owner", Index::field("owner"));
+    let ready = ms(t0);
+    let mut x = 0x2545_f491_4f6c_dd1du64;
+    let mut next = |m: u64| {
+        x ^= x << 13;
+        x ^= x >> 7;
+        x ^= x << 17;
+        x % m
+    };
+    let t1 = plat::time_us();
+    let mut hits = 0;
+    for _ in 0..10_000 {
+        hits += s.get("u", &format!("u{:08}", next(n))).is_some() as u32;
+    }
+    let get = ms(t1) * 1000.0 / 10_000.0;
+    let t2 = plat::time_us();
+    let mut found = 0;
+    for _ in 0..200 {
+        found += s.find("u", "owner", &Key::from(next(1000))).map_or(0, |r| r.len());
+    }
+    let find = ms(t2) / 200.0;
+    let t3 = plat::time_us();
+    for _ in 0..1000 {
+        let _ = s.range("u", "owner", Key::from(next(1000)).., Order::Desc, 20);
+    }
+    let range = ms(t3) * 1000.0 / 1000.0;
+    let t4 = plat::time_us();
+    let matched = s.filter("u", |_, v| v.get("owner").and_then(Value::as_u64) == Some(7)).len();
+    let filter = ms(t4);
+    say(&format!(
+        "ds-bench query: {n} records: open {opened:.0} ms, ready to query {ready:.0} ms; get {get:.1} us ({hits} of 10000); find {find:.2} ms ({} records each); range of 20 {range:.0} us; filter over all {filter:.0} ms ({matched}); {:.0} MB on disk; memory {}\n",
+        found / 200,
+        disk(dir),
+        memory()
+    ));
+    0
+}

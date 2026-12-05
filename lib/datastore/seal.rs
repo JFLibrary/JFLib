@@ -11,9 +11,14 @@
 //              torn frames without the key)
 //   journal    a line "~" + base64url(nonce:24 | sealed(the JSON line)), AAD the journal's
 //              name and month
-// The key id and the AEAD find another key and every change of a sealed object.  What they
-// cannot find: files removed or put back as a whole (an older snapshot, the end of a log cut
-// off, lines of a journal deleted) by someone who can write the folder.
+//   page       of data.jfs (page.rs): nonce:24 | sealed(content) | tag:16, AAD "JFP1" | page; the
+//              tag is the check the pointer to the page keeps
+//   meta page  "JFE1" | key id:16 | generation:u64 | nonce:24 | sealed(body) (page.rs), the 28
+//              bytes before the nonce as AAD
+//   snapshot   "BCE1" ... (above): only read, when a store of 0.2 is converted (legacy.rs)
+// The key id and the AEAD find another key and every change of a sealed object, the checks in
+// the pointers also a page put back from before.  What they cannot find: the whole page file and
+// log put back together, or the end of the log cut off, by someone who can write the folder.
 
 use alloc::string::String;
 use alloc::vec::Vec;
@@ -28,16 +33,19 @@ pub(crate) const OVERHEAD: usize = NONCE + 16;
 const SNAP_HEAD: usize = 4 + 16 + 8;
 
 /// the keys of a store or journal
+#[derive(Clone)]
 pub(crate) struct Keys {
     snap: [u8; 32],
     wal: [u8; 32],
     journal: [u8; 32],
+    page: [u8; 32],
+    meta: [u8; 32],
     pub id: [u8; 16],
 }
 
 impl Drop for Keys {
     fn drop(&mut self) {
-        for k in [&mut self.snap, &mut self.wal, &mut self.journal] {
+        for k in [&mut self.snap, &mut self.wal, &mut self.journal, &mut self.page, &mut self.meta] {
             crypto::zeroize(k);
         }
     }
@@ -57,19 +65,61 @@ impl Keys {
         let full = d("jflib datastore 1 key id");
         let mut id = [0u8; 16];
         id.copy_from_slice(&full[..16]);
-        Keys { snap: d("jflib datastore 1 snapshot"), wal: d("jflib datastore 1 log"), journal: d("jflib datastore 1 journal"), id }
+        Keys {
+            snap: d("jflib datastore 1 snapshot"),
+            wal: d("jflib datastore 1 log"),
+            journal: d("jflib datastore 1 journal"),
+            page: d("jflib datastore 2 page"),
+            meta: d("jflib datastore 2 meta"),
+            id,
+        }
     }
 
-    pub fn seal_snapshot(&self, seq: u64, plain: &[u8]) -> Vec<u8> {
-        let mut out = Vec::with_capacity(SNAP_HEAD + OVERHEAD + plain.len());
-        out.extend_from_slice(SNAP_SEALED);
-        out.extend_from_slice(&self.id);
-        out.extend_from_slice(&seq.to_le_bytes());
+    fn page_aad(page: u32) -> [u8; 8] {
+        let mut aad = [0u8; 8];
+        aad[..4].copy_from_slice(b"JFP1");
+        aad[4..].copy_from_slice(&page.to_le_bytes());
+        aad
+    }
+
+    /// a page of data.jfs: content (CONTENT bytes) -> the bytes on the disk (PAGE) and the tag
+    pub fn seal_page(&self, page: u32, content: &[u8]) -> (Vec<u8>, [u8; 16]) {
         let nonce: [u8; NONCE] = plat::random_bytes();
-        let sealed = aead::x_seal(&self.snap, &nonce, &out[..SNAP_HEAD], plain);
+        let mut out = Vec::with_capacity(NONCE + content.len() + 16);
         out.extend_from_slice(&nonce);
-        out.extend_from_slice(&sealed);
+        out.extend_from_slice(content);
+        let tag = aead::x_seal_in_place(&self.page, &nonce, &Keys::page_aad(page), &mut out[NONCE..]);
+        out.extend_from_slice(&tag);
+        (out, tag)
+    }
+
+    /// the content of a sealed page whose tag must be `tag` (the pointer's check)
+    pub fn open_page(&self, page: u32, b: &[u8], tag: &[u8; 16]) -> Option<Vec<u8>> {
+        let end = b.len().checked_sub(16)?;
+        if end < NONCE || !crypto::ct_eq(&b[end..], tag) {
+            return None;
+        }
+        let mut nonce = [0u8; NONCE];
+        nonce.copy_from_slice(&b[..NONCE]);
+        let mut buf = b[NONCE..end].to_vec();
+        aead::x_open_in_place(&self.page, &nonce, &Keys::page_aad(page), &mut buf, tag).then_some(buf)
+    }
+
+    /// the body of a meta page -> nonce | sealed body, `head` (magic, key id, generation) as AAD
+    pub fn seal_meta(&self, head: &[u8], body: &[u8]) -> Vec<u8> {
+        let nonce: [u8; NONCE] = plat::random_bytes();
+        let mut out = Vec::from(&nonce[..]);
+        out.extend_from_slice(&aead::x_seal(&self.meta, &nonce, head, body));
         out
+    }
+
+    pub fn open_meta(&self, head: &[u8], b: &[u8]) -> Option<Vec<u8>> {
+        if b.len() < OVERHEAD {
+            return None;
+        }
+        let mut nonce = [0u8; NONCE];
+        nonce.copy_from_slice(&b[..NONCE]);
+        aead::x_open(&self.meta, &nonce, head, &b[NONCE..])
     }
 
     /// a sealed snapshot -> (the seq of its header, the plain "BCS1" bytes)

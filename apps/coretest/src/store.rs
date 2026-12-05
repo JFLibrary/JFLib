@@ -1,10 +1,12 @@
-// store -- lib/datastore: records survive reopening, snapshots and compaction, a log cut at
+// store -- lib/datastore: records survive reopening, checkpoints and compaction, a log cut at
 // every byte of its last frame opens with the complete transactions, damage in the middle is
 // refused (or cut with repair), journals append and read back.  Indexes: fields, arrays, keys
-// of a function, unique ones refusing what breaks them, ranges, and a random model against
-// filter.  Encryption: nothing in the clear on disk, the wrong key and the other kind refused,
-// torn, changed and planted frames, rekey from the clear, to another key and back; sealed
-// journals and their rekey
+// of a function, unique ones refusing what breaks them, ranges, stored across opens and
+// checkpoints, and a random model against filter.  Encryption: nothing in the clear on disk, the
+// wrong key and the other kind refused, torn, changed and planted frames, rekey from the clear,
+// to another key and back; sealed journals and their rekey.  The page file (store2.rs): a
+// random model with splits, joins, overflow pages and reopens, meta slots, damaged and old
+// pages, the conversion of stores of 0.2, vacuum and the limits
 
 use alloc::format;
 use alloc::string::String;
@@ -15,11 +17,11 @@ use datastore::{Index, Journal, Key, Options, Order, Store, StoreError};
 
 use crate::T;
 
-fn tmp(name: &str) -> String {
+pub(crate) fn tmp(name: &str) -> String {
     plat::fs::join(&plat::temp_dir().unwrap_or_else(|| String::from(".")), &format!("coretest-{}-{}", name, plat::random_u64() % 1_000_000_000))
 }
 
-fn rm(dir: &str) {
+pub(crate) fn rm(dir: &str) {
     if let Some(list) = plat::fs::read_dir(dir) {
         for e in list {
             let p = plat::fs::join(dir, &e.name);
@@ -33,19 +35,17 @@ fn rm(dir: &str) {
     plat::delete(dir);
 }
 
-fn rec(n: u64) -> Value {
+pub(crate) fn rec(n: u64) -> Value {
     Value::object([("n", Value::u64(n)), ("name", Value::string(format!("job {}", n)))])
 }
 
-fn opts() -> Options {
+pub(crate) fn opts() -> Options {
     Options { durable: false, ..Options::default() }
 }
 
-/// the newest log file of a store directory
+/// the log file of a store directory
 fn wal_of(dir: &str) -> String {
-    let mut w: Vec<String> = plat::fs::read_dir(dir).unwrap_or_default().into_iter().map(|e| e.name).filter(|n| n.starts_with("wal-")).collect();
-    w.sort();
-    plat::fs::join(dir, w.last().map_or("", |s| s.as_str()))
+    plat::fs::join(dir, "wal.log")
 }
 
 pub fn run(t: &mut T) {
@@ -58,6 +58,7 @@ pub fn run(t: &mut T) {
     sealed(t);
     rekey(t);
     journal_sealed(t);
+    crate::store2::run(t);
 }
 
 fn basics(t: &mut T) {
@@ -71,8 +72,8 @@ fn basics(t: &mut T) {
             let _ = s.put("jobs", &format!("j{:03}", i), rec(i));
         }
         let _ = s.delete("jobs", "j007");
-        let r = s.write(|data, tx| {
-            let n = data.get("jobs").map_or(0, |c| c.len());
+        let r = s.write(|view, tx| {
+            let n = view.count("jobs");
             tx.put("meta", "count", Value::u64(n as u64));
             tx.put("jobs", "j100", rec(100));
             Ok::<(), StoreError>(())
@@ -94,30 +95,30 @@ fn basics(t: &mut T) {
         t.eq("update data", s.get("jobs", "j001").and_then(|v| v.get("name").and_then(|x| x.as_str()).map(String::from)), Some(String::from("renamed")));
         t.eq("replayed frames", s.recovery().frames_replayed, 53);
         t.check("compact", s.compact().is_ok());
-        // again, nothing written between: the log it starts is the one open (Windows refused
-        // to open it a second time)
+        // again, nothing written between (Windows refused to open the log a second time)
         t.check("compact twice", s.compact().is_ok());
         let _ = s.put("jobs", "after", rec(1));
     }
     let s = Store::open_with(&dir, opts());
     if let Ok(s) = s {
-        t.eq("after snapshot count", s.count("jobs"), 51);
-        t.eq("snapshot seq", s.recovery().snapshot_seq, 53);
-        t.eq("replayed after snapshot", s.recovery().frames_replayed, 1);
-        let files = plat::fs::read_dir(&dir).unwrap_or_default().len();
-        t.check("old logs removed", files <= 4); // LOCK, snapshot, one log (+ an old snapshot)
+        t.eq("after checkpoint count", s.count("jobs"), 51);
+        t.eq("checkpoint seq", s.recovery().snapshot_seq, 53);
+        t.eq("replayed after checkpoint", s.recovery().frames_replayed, 1);
+        let mut files: Vec<String> = plat::fs::read_dir(&dir).unwrap_or_default().into_iter().map(|e| e.name).collect();
+        files.sort();
+        t.eq("the files of a store", files, alloc::vec![String::from("LOCK"), String::from("data.jfs"), String::from("wal.log")]);
     } else {
-        t.check("open after snapshot", false);
+        t.check("open after checkpoint", false);
     }
-    // automatic snapshots on a small threshold
+    // automatic checkpoints on a small threshold
     let dir2 = tmp("store-auto");
-    if let Ok(s) = Store::open_with(&dir2, Options { snapshot_bytes: 4096, durable: false, repair: false }) {
+    if let Ok(s) = Store::open_with(&dir2, Options { snapshot_bytes: 4096, ..opts() }) {
         for i in 0..400 {
             let _ = s.put("x", &format!("{}", i), rec(i));
         }
         drop(s);
         let s = Store::open_with(&dir2, opts());
-        t.check("auto snapshots", s.as_ref().is_ok_and(|s| s.count("x") == 400 && s.recovery().snapshot_seq > 0));
+        t.check("auto checkpoints", s.as_ref().is_ok_and(|s| s.count("x") == 400 && s.recovery().snapshot_seq > 0 && s.recovery().frames_replayed < 400));
     }
     rm(&dir);
     rm(&dir2);
@@ -209,7 +210,7 @@ fn damage(t: &mut T) {
     b[at] ^= 0x20;
     let _ = plat::write_file(&wal, &b);
     t.check("damage refused", matches!(Store::open_with(&dir, opts()), Err(StoreError::Corrupt(_))));
-    let r = Store::open_with(&dir, Options { repair: true, durable: false, snapshot_bytes: 16 << 20 });
+    let r = Store::open_with(&dir, Options { repair: true, ..opts() });
     t.check("repair", r.as_ref().is_ok_and(|s| s.count("c") == 2 && s.recovery().repaired.is_some()));
     drop(r);
     t.check("repaired store opens", Store::open_with(&dir, opts()).is_ok_and(|s| s.count("c") == 2));
@@ -327,20 +328,42 @@ fn index(t: &mut T) {
     let n = |text: &str| agent_core::json::parse(text.as_bytes()).ok().and_then(|v| Key::of(&v));
     t.check("index: Key::of", n("18446744073709551615") == Some(Key::Int(u64::MAX as i128)) && n("-9223372036854775808") == Some(Key::Int(i64::MIN as i128)) && n("1e2") == Some(Key::Int(100)) && n("1.5").is_none() && n("null").is_none() && n("\"x\"") == Some(Key::from("x")));
     t.check("index: the kinds in order", Key::from(true) < Key::from(0i64) && Key::from(i64::MAX) < Key::from(""));
-    // indexes are not stored: after an open they are added again
+    // indexes are stored: an Index::field is there after an open, an Index::by once added
+    // again with its version (no new build); a checkpoint keeps them
     drop(s);
     let Ok(s) = Store::open_with(&dir, opts()) else { return };
-    t.check("index: none after an open", matches!(s.find("users", "email", &Key::from("ada@x")), Err(StoreError::NoIndex(_))));
-    t.check("index: added again, the same answers", s.add_index("users", "owner", Index::field("owner.id")).is_ok() && s.find("users", "owner", &Key::from(2u64)).is_ok_and(|r| ids_of(&r) == ["ada", "g"]));
-    t.check("index: drop", s.drop_index("users", "owner") && !s.drop_index("users", "owner"));
+    t.check("index: a field index after an open", s.find("users", "owner", &Key::from(2u64)).is_ok_and(|r| ids_of(&r) == ["ada", "g"]) && s.find_one("users", "email", &Key::from("bob@x")).is_ok_and(|r| r.is_some_and(|(id, _)| id == "ada")));
+    t.check("index: ... unique still", matches!(s.put("users", "h", user("H", "g@x", 5, &[])), Err(StoreError::Conflict(_))));
+    t.check("index: an Index::by not added is no index", matches!(s.find("ops", "started", &Key::from(1_000u64)), Err(StoreError::NoIndex(_))) && !s.index_names("ops").contains(&String::from("started")));
+    let by = || Index::by(|_, v| v.get("started").and_then(Key::of).into_iter().collect());
+    t.check("index: added again, the same answers", s.add_index("users", "owner", Index::field("owner.id")).is_ok() && s.add_index("ops", "started", by()).is_ok() && s.range("ops", "started", ..Key::from(1_300u64), Order::Desc, 3).is_ok_and(|r| ids_of(&r) == ["op29", "op28", "op27"]));
+    let _ = s.put("ops", "op30", Value::object([("started", Value::u64(5_000)), ("ok", Value::Bool(true))]));
+    t.check("index: through a checkpoint", s.compact().is_ok() && s.find("ops", "started", &Key::from(5_000u64)).is_ok_and(|r| ids_of(&r) == ["op30"]) && s.count_key("ops", "ok", &Key::from(true)).is_ok_and(|n| n == 21));
+    drop(s);
+    // an Index::by not added while its collection changed goes at the checkpoint and is built
+    // anew when it is added; another version builds it anew too
+    let Ok(s) = Store::open_with(&dir, opts()) else { return };
+    let _ = s.put("ops", "op31", Value::object([("started", Value::u64(6_000))]));
+    let _ = s.compact();
+    t.check("index: an Index::by that missed changes is built anew", s.add_index("ops", "started", by()).is_ok() && s.find("ops", "started", &Key::from(6_000u64)).is_ok_and(|r| ids_of(&r) == ["op31"]));
+    let ten = Index::by(|_, v| v.get("started").and_then(|x| x.as_u64()).map(|n| Key::from(n / 10)).into_iter().collect()).version("2");
+    t.check("index: another version is built anew", s.add_index("ops", "started", ten).is_ok() && s.find("ops", "started", &Key::from(600u64)).is_ok_and(|r| ids_of(&r) == ["op31"]));
+    t.check("index: drop", s.drop_index("users", "owner") && !s.drop_index("users", "owner") && matches!(s.find("users", "owner", &Key::from(2u64)), Err(StoreError::NoIndex(_))));
+    // (a drop is durable with the next checkpoint)
+    let _ = s.compact();
+    drop(s);
+    let Ok(s) = Store::open_with(&dir, opts()) else { return };
+    t.check("index: a field index dropped stays dropped", matches!(s.find("users", "owner", &Key::from(2u64)), Err(StoreError::NoIndex(_))) && s.find_one("users", "email", &Key::from("bob@x")).is_ok_and(|r| r.is_some()));
     drop(s);
     rm(&dir);
 }
 
-/// random puts, updates and deletes; after each round every key's find equals filter
+/// random puts, updates and deletes; after each round every key's find equals filter.  Small
+/// checkpoints and a reopen every ten rounds: the stored indexes go on from the page file
 fn index_model(t: &mut T) {
     let dir = tmp("store-index-model");
-    let Ok(s) = Store::open_with(&dir, opts()) else { return };
+    let o = Options { snapshot_bytes: 6 << 10, cache_bytes: 0, ..opts() };
+    let Ok(mut s) = Store::open_with(&dir, o) else { return };
     let _ = s.add_index("r", "owner", Index::field("owner"));
     let _ = s.add_index("r", "tags", Index::field("tags"));
     let _ = s.add_index("r", "code", Index::field("code").unique());
@@ -383,7 +406,19 @@ fn index_model(t: &mut T) {
         };
         ok &= (0..12).all(|k| check("owner", k)) && (0..6).all(|k| check("tags", k)) && (0..400).all(|k| check("code", k) && s.count_key("r", "code", &Key::from(k)).is_ok_and(|n| n <= 1));
         rounds = round + 1;
+        if round % 10 == 9 {
+            drop(s);
+            match Store::open_with(&dir, o) {
+                Ok(again) => s = again,
+                Err(e) => {
+                    t.check(&format!("index: reopen in the model ({e})"), false);
+                    rm(&dir);
+                    return;
+                }
+            }
+        }
     }
+    ok &= s.check().is_ok();
     t.check(&format!("index: {rounds} rounds of random changes, every find as filter ({conflicts} unique conflicts refused)"), ok && conflicts > 0);
     drop(s);
     rm(&dir);
@@ -392,7 +427,7 @@ fn index_model(t: &mut T) {
 // ------------------------------------------------------------------ encryption at rest
 
 /// whether any file below dir holds `needle`
-fn holds(dir: &str, needle: &[u8]) -> bool {
+pub(crate) fn holds(dir: &str, needle: &[u8]) -> bool {
     plat::fs::read_dir(dir).unwrap_or_default().into_iter().any(|e| {
         let p = plat::fs::join(dir, &e.name);
         if e.kind == plat::fs::FileKind::Dir {
@@ -403,12 +438,12 @@ fn holds(dir: &str, needle: &[u8]) -> bool {
     })
 }
 
-fn secret_rec(n: u64) -> Value {
+pub(crate) fn secret_rec(n: u64) -> Value {
     Value::object([("n", Value::u64(n)), ("secret", Value::string(format!("Geheimnis-{}", n)))])
 }
 
 /// a log frame as lib/datastore writes it (magic, length, seq, payload, BLAKE3 digest)
-fn raw_frame(magic: &[u8; 4], seq: u64, payload: &[u8]) -> Vec<u8> {
+pub(crate) fn raw_frame(magic: &[u8; 4], seq: u64, payload: &[u8]) -> Vec<u8> {
     let mut f = Vec::from(&magic[..]);
     f.extend_from_slice(&(payload.len() as u32).to_le_bytes());
     f.extend_from_slice(&seq.to_le_bytes());
@@ -432,7 +467,7 @@ fn sealed(t: &mut T) {
         }
         let _ = s.delete("secrets", "s03");
     }
-    t.check("sealed: a snapshot names the key from the start", plat::fs::read_dir(&dir).unwrap_or_default().iter().any(|e| e.name == "snap-0000000000000000.bcs"));
+    t.check("sealed: a meta page names the key from the start", plat::read_file(&plat::fs::join(&dir, "data.jfs")).is_some_and(|b| b.starts_with(b"JFE1")));
     t.check("sealed: nothing of the records in the files", !holds(&dir, b"Geheimnis") && !holds(&dir, b"secrets") && !holds(&dir, b"s07"));
     t.check("sealed: in the clear it does not open", matches!(Store::open_with(&dir, opts()), Err(StoreError::Key(_))));
     t.check("sealed: another key does not open it", matches!(Store::open_encrypted(&dir, opts(), &[8u8; 32]), Err(StoreError::Key(_))));
@@ -443,7 +478,7 @@ fn sealed(t: &mut T) {
         let Ok(s) = s else { return };
         t.check("sealed: compact", s.compact().is_ok() && s.put("secrets", "late", secret_rec(99)).is_ok());
     }
-    t.check("sealed: after a snapshot", Store::open_encrypted(&dir, opts(), &key).is_ok_and(|s| s.count("secrets") == 20 && s.recovery().snapshot_seq == 21 && s.recovery().frames_replayed == 1));
+    t.check("sealed: after a checkpoint", Store::open_encrypted(&dir, opts(), &key).is_ok_and(|s| s.count("secrets") == 20 && s.recovery().snapshot_seq == 21 && s.recovery().frames_replayed == 1));
     t.check("sealed: still nothing in the clear", !holds(&dir, b"Geheimnis"));
     // a torn sealed frame at every byte: opens with the transactions before it
     let wal = wal_of(&dir);
@@ -468,16 +503,17 @@ fn sealed(t: &mut T) {
     let _ = plat::write_file(&wal_of(&dir), &plain);
     t.check("sealed: a frame in the clear is refused", matches!(Store::open_encrypted(&dir, Options { repair: true, ..opts() }, &key), Err(StoreError::Key(_))));
     let _ = plat::write_file(&wal_of(&dir), b"");
-    // the seq in a snapshot's header is bound to it
-    let snap = plat::fs::join(&dir, "snap-0000000000000015.bcs");
-    let sb = plat::read_file(&snap).unwrap_or_default();
-    let mut moved = sb.clone();
-    if moved.len() > 28 {
-        moved[20] ^= 1;
+    // the generation in a meta page's header is bound to it: changed, the slot does not count,
+    // and the one before (seq 0) does not go with the log after seq 21
+    let data = plat::fs::join(&dir, "data.jfs");
+    let db = plat::read_file(&data).unwrap_or_default();
+    let mut moved = db.clone();
+    if moved.len() > 4096 + 28 {
+        moved[4096 + 20] ^= 1;
     }
-    let _ = plat::write_file(&snap, &moved);
-    t.check("sealed: a snapshot with another seq in its header is damaged", matches!(Store::open_encrypted(&dir, opts(), &key), Err(StoreError::Corrupt(_))));
-    let _ = plat::write_file(&snap, &sb);
+    let _ = plat::write_file(&data, &moved);
+    t.check("sealed: a meta page with another generation in its header is damaged", matches!(Store::open_encrypted(&dir, opts(), &key), Err(StoreError::Corrupt(_))));
+    let _ = plat::write_file(&data, &db);
     t.check("sealed: and opens again", Store::open_encrypted(&dir, opts(), &key).is_ok_and(|s| s.count("secrets") == 19));
     rm(&dir);
 }
@@ -514,9 +550,8 @@ fn rekey(t: &mut T) {
     rekey_no_log(t);
 }
 
-/// rekey whose new log cannot start (here a folder has its name): the snapshot under the new
-/// key was written, but the store kept sealing with the old one, so its next open failed under
-/// either key
+/// rekey whose new page file cannot be written (here a folder has its name): an error, the
+/// store keeps its key and writes on, and opens under it with everything
 fn rekey_no_log(t: &mut T) {
     let dir = tmp("store-rekey-nolog");
     let k = [3u8; 32];
@@ -525,20 +560,20 @@ fn rekey_no_log(t: &mut T) {
         for i in 0..3 {
             let _ = s.put("secrets", &format!("s{}", i), secret_rec(i));
         }
-        // where the log after the new snapshot would start
-        let block = plat::fs::join(&dir, &format!("wal-{:016x}.log", s.seq() + 1));
+        let block = plat::fs::join(&dir, "data.new");
         let _ = plat::fs::mkdir_private(&block);
-        t.check("rekey without a new log: an error", s.rekey(Some(&k)).is_err());
-        t.check("rekey without a new log: still writes", s.put("secrets", "after", secret_rec(9)).is_ok());
+        t.check("rekey without a new page file: an error", s.rekey(Some(&k)).is_err() && !s.encrypted());
+        t.check("rekey without a new page file: still writes", s.put("secrets", "after", secret_rec(9)).is_ok());
         block
     };
     plat::delete(&block);
-    let again = Store::open_encrypted(&dir, opts(), &k);
+    let again = Store::open_with(&dir, opts());
     let why = match &again {
         Ok(s) => format!("{} records", s.count("secrets")),
         Err(e) => format!("{e:?}"),
     };
-    t.check(&format!("rekey without a new log: the new key opens everything ({why})"), again.is_ok_and(|s| s.count("secrets") == 4 && s.get("secrets", "after") == Some(secret_rec(9))));
+    t.check(&format!("rekey without a new page file: the old key opens everything ({why})"), again.is_ok_and(|s| s.count("secrets") == 4 && s.get("secrets", "after") == Some(secret_rec(9))));
+    t.check("rekey without a new page file: the new key opens nothing", matches!(Store::open_encrypted(&dir, opts(), &k), Err(StoreError::Key(_))));
     rm(&dir);
 }
 

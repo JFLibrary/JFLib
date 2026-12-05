@@ -414,8 +414,9 @@ fn interrupt_sessions(db: &Store) {
     use bc_proto::model::{Session, SessionStatus};
     let t = util::now();
     let mut jobs = alloc::collections::BTreeSet::new();
-    let _ = db.write(|data, tx| {
-        for (id, v) in data.get(ctx::C_SESSIONS).into_iter().flatten() {
+    let _ = db.write(|view, tx| {
+        // (through the sessions without holding them all)
+        view.scan(ctx::C_SESSIONS, core::ops::Bound::Unbounded, |id, v| {
             if let Some(mut s) = Session::from_json(v) {
                 if s.status == SessionStatus::Running {
                     s.status = SessionStatus::Failed;
@@ -425,12 +426,12 @@ fn interrupt_sessions(db: &Store) {
                     tx.put(ctx::C_SESSIONS, id, s.to_json());
                 }
             }
-        }
-        for (id, v) in data.get(C_JOBS).into_iter().flatten() {
-            if jobs.contains(id) || bc_proto::j::str_of(v, "last_status") == "running" {
-                let mut v = v.clone();
+            true
+        })?;
+        for (id, mut v) in view.list(C_JOBS)? {
+            if jobs.contains(&id) || bc_proto::j::str_of(&v, "last_status") == "running" {
                 v.insert("last_status", bc_proto::j::Value::string("failed"));
-                tx.put(C_JOBS, id, v);
+                tx.put(C_JOBS, &id, v);
             }
         }
         Ok::<(), datastore::StoreError>(())

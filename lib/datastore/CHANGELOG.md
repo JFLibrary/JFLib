@@ -8,6 +8,18 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 
 ## [Unreleased]
 
+### Added
+
+- The page file (U27a; lib/datastore/page.rs, btree.rs): the records live in B+ trees of 4 KiB pages in data.jfs instead of in memory, so a store may be larger than memory, and opening reads a meta page and the log since the last checkpoint instead of every record. A checkpoint writes the pages it changes to free places (copy-on-write) and then a meta page into the other of two slots; every pointer keeps the check of its page (xxHash64 twice in the clear, against damage and pages from another time; the tag of a sealed page), so a damaged page and one put back from an earlier state are found when they are read. New: Store::scan(coll, from, f) goes through a collection without holding it, vacuum() writes the page file anew without its free pages, check() reads and checks every page, damage() names damage a read found (commits are refused from then on; an open with Options::repair saves what can be read), pages() counts the pages and the free ones, Options::cache_bytes (32 MiB) bounds the pages in memory, Recovery::migrated
+- Stored indexes: each index is a tree in the page file that the checkpoints change with the records, so it matches them after any crash. An Index::field is kept in the catalog with its path and kept up to date from every open on, without add_index (again with the same definition: nothing to do); an Index::by keeps its version (Index::by(f).version("2")): add_index with the same version takes it again without a new build, another version builds it anew, and one not added while its collection changed is dropped at the next checkpoint. A new index is built in pieces, so its collection need not fit in memory
+- View: the closure of Store::write reads through it -- get, contains, count, ids, list, scan, find, find_one, range, count_key, each StoreResult for the closure's ? -- and sees the records as they are before the transaction
+
+### Changed
+
+- Store::write's closure gets &View instead of &Data (the whole map in memory); the type Data is gone (breaking)
+- The files of a store are data.jfs (the page file) and wal.log. A store of 0.2 (snap-*.bcs, wal-*.log) is converted at its first open, which holds its records in memory once; older versions of the library cannot open it afterwards. compact() writes a checkpoint, Options::snapshot_bytes is the checkpoint threshold, Recovery::snapshot_seq the seq of the checkpoint an open started from; rekey writes the page file anew under the new key (data.new, renamed onto data.jfs) and empties the log. StoreError::Corrupt also stands for a damaged page or meta page (its text says "damaged store"); a damaged newest meta page counts as a crash while it was written only when the log goes on from the one before, otherwise the open is Corrupt (repair takes the one before)
+- Limits: an id is at most 1000 bytes, the name of a collection or an index 255, an index key with its id 1 KiB (StoreError::TooLarge); count_key counts the entries of its key
+
 ## [0.2.2] - 2026-12-02
 
 ### Added

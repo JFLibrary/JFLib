@@ -2931,23 +2931,53 @@ Crates, die einer JF-App folgen:
   dazu ein Speicher, der Fehler macht), mit BackupCraft `http_smoke.py` und `tools/bc_crash.py`. Offen: Speicher
   für S3, SFTP und WebDAV in der Bibliothek; weiterhin ein Halter je Repository (mehrere Prozesse, die zugleich
   sichern, bräuchten geteilte Sperren und einen Index, der nachgeladen wird).
-- **P2** · *teilweise* (2026-11-22, U9) · `datastore`: Indizes und Verschlüsselung auf der Platte sind da.
-  Indizes ([`datastore/index.rs`](../lib/datastore/index.rs)) liegen im RAM neben den Daten, jeder Commit hält sie
-  aktuell: auf einem Feld (`Index::field("owner.id")`, ein Array gibt je Element einen Schlüssel) oder einer
-  Funktion des Datensatzes (`Index::by`), auf Wunsch eindeutig (`unique()`: eine Transaktion, die das bräche, wird
-  vor dem Schreiben abgelehnt, `StoreError::Conflict`); `find`, `find_one`, `range` in beide Richtungen mit
-  Grenze, `count_key`. Schlüssel sind Strings, Wahrheitswerte und ganze Zahlen, genau. Verschlüsselung
-  ([`datastore/seal.rs`](../lib/datastore/seal.rs)): `Store::open_encrypted` und `Journal::open_encrypted` mit einem
-  32-Byte-Schlüssel versiegeln Snapshots, jeden Rahmen des Logs und jede Zeile eines Journals
-  (XChaCha20-Poly1305); eine Schlüssel-ID im Snapshot unterscheidet einen falschen Schlüssel von Schaden
-  (`StoreError::Key`, nie „repariert“). `rekey` verschlüsselt einen Speicher, wechselt den Schlüssel oder
-  entschlüsselt, über einen Snapshot und ohne Zwischenzustand; `Journal::rekey` schreibt die Monate neu und ist
-  nach einer Unterbrechung wiederholbar. Behoben: Unter Windows schlug ein zweites `compact()` ohne Transaktion
-  dazwischen fehl (das Log wurde ein zweites Mal geöffnet). Geprüft in `coretest --only datastore` (95, auch unter
-  Wine; ein Zufallsmodell gegen `filter`), mit BackupCraft `http_smoke.py` und `tools/bc_crash.py`. Offen: weiter
-  alles im RAM und als JSON; Indizes werden nicht gespeichert (nach jedem Öffnen neu angelegt); Löschen und
-  Zurückspielen ganzer Dateien durch jemanden, der den Ordner schreiben kann, findet die Verschlüsselung nicht;
-  nicht auf Android und im Web.
+- **P2** · *teilweise* (2026-11-22, U9; 2026-12-05, U27a) · `datastore`: Indizes und Verschlüsselung (U9), die
+  Datensätze in einer Seitendatei auf der Platte statt im RAM (U27a). Indizes ([`datastore/index.rs`](../lib/datastore/index.rs)):
+  jeder Commit hält sie aktuell, auf einem Feld (`Index::field("owner.id")`, ein Array gibt je Element einen
+  Schlüssel) oder einer Funktion des Datensatzes (`Index::by`), auf Wunsch eindeutig (`unique()`: eine
+  Transaktion, die das bräche, wird vor dem Schreiben abgelehnt, `StoreError::Conflict`); `find`, `find_one`,
+  `range` in beide Richtungen mit Grenze, `count_key`. Schlüssel sind Strings, Wahrheitswerte und ganze Zahlen,
+  genau. Verschlüsselung ([`datastore/seal.rs`](../lib/datastore/seal.rs)): `Store::open_encrypted` und
+  `Journal::open_encrypted` mit einem 32-Byte-Schlüssel versiegeln jede Seite, jeden Rahmen des Logs und jede
+  Zeile eines Journals (XChaCha20-Poly1305); eine Schlüssel-ID in der Meta-Seite unterscheidet einen falschen
+  Schlüssel von Schaden (`StoreError::Key`, nie „repariert“). `rekey` verschlüsselt einen Speicher, wechselt den
+  Schlüssel oder entschlüsselt, ohne Zwischenzustand; `Journal::rekey` schreibt die Monate neu und ist nach einer
+  Unterbrechung wiederholbar. Behoben (U9): Unter Windows schlug ein zweites `compact()` ohne Transaktion
+  dazwischen fehl (das Log wurde ein zweites Mal geöffnet).
+
+  Auf der Platte (U27a): Die Datensätze liegen in B+-Bäumen aus Seiten zu 4 KiB in `data.jfs`
+  ([`datastore/page.rs`](../lib/datastore/page.rs), [`btree.rs`](../lib/datastore/btree.rs)), das WAL davor bleibt
+  (ein fsync je Commit, Rahmen wie bisher). Ein Checkpoint schreibt die geänderten Seiten per Copy-on-Write an
+  freie Stellen, synct und schreibt dann die Meta-Seite in den anderen von zwei Slots; jeder Zeiger trägt die
+  Prüfsumme seiner Seite (im Klartext zweimal xxHash64: gegen Schaden und Seiten aus anderer Zeit, nicht gegen
+  Absicht; versiegelt das AEAD-Tag), so fallen eine beschädigte und eine aus früherem Stand zurückgelegte Seite
+  beim Lesen auf (BLAKE3 kostete 20 µs je Seite: `crypto::blake3` ist portabler Code ohne SIMD, 194 MB/s).
+  Öffnen liest die Meta-Seite und das WAL seit dem letzten Checkpoint, nicht mehr jeden Datensatz. Kodierung: JSON in Seiten und WAL (nach Abwägung gegen eine Binärkodierung). Indizes sind
+  Bäume derselben Datei, die Checkpoints mit den Datensätzen ändern, und passen nach jedem Absturz zu ihnen;
+  `Index::field` steht mit dem Pfad im Katalog und wird ab jedem Öffnen ohne `add_index` gepflegt, `Index::by` mit
+  einer Version (`Index::version`); ein neuer Index wird in Stücken gebaut. Die Closure von `write` liest über
+  eine `View` statt `&Data` (bricht die API); neu sind `scan` (in Stücken, ohne die Sperre dazwischen),
+  `vacuum`, `check`, `damage` und `Options::cache_bytes`. Eine beschädigte Seite lassen die Leser aus, `damage()`
+  nennt sie, Commits werden abgelehnt, bis ein Öffnen mit `repair` den lesbaren Rest rettet. Eine beschädigte
+  neueste Meta-Seite gilt nur dann als Absturz beim Schreiben, wenn das WAL lückenlos an die vorige anschließt,
+  sonst `Corrupt` (ein stilles Zurückfallen auf die vorige fand der erste Testlauf). Ein Speicher von 0.2 wird
+  beim ersten Öffnen umgewandelt. Grenzen: ids bis 1000 Bytes, Namen bis 255, Indexschlüssel mit id bis 1 KiB.
+  Geprüft in `coretest --only datastore` (149, auch unter Wine; ein Zufallsmodell gegen eine `BTreeMap` mit
+  Teilen, Zusammenlegen, Überlaufseiten, kleinen Checkpoints und Wiederöffnen, im Klartext und versiegelt;
+  20 000 Datensätze und einer zu 3 MiB; Meta-Slots, beschädigte und alte Seiten, Umwandlung, `vacuum`; das
+  Index-Zufallsmodell über Wiederöffnen), mit `tools/ds_crash.py` (430 Kills unter Linux, im Klartext und
+  versiegelt, mit Checkpoint-Schwellen von 64 und 8 KiB, 25 unter Wine: nie eine bestätigte Transaktion verloren)
+  und mit BackupCraft `http_smoke.py` und `tools/bc_crash.py`. Gemessen mit `coretest --ds-bench` (1 Mio. Datensätze zu
+  etwa 150 Bytes mit einem Index, Release-Builds, auf einer Maschine unter der Last anderer Builds, daher
+  Spannen): Laden 19–35 s (0.2: 42–64 s); Öffnen, bis die erste Abfrage gehen kann, 0 ms (0.2: 3,6–19 s, mit dem
+  neu angelegten Index); Speicher beim Abfragen 69 MB (0.2: 1006 MB); `get` 13–15 µs (0.2: 3–6 µs), `find` mit
+  1000 Treffern 7,5–8,6 ms (0.2: 2,2–9,6 ms), `range` von 20 40 µs (0.2: 40–55 µs), `filter` über alles
+  1,3–1,5 s (0.2: 0,12–0,26 s: jeder Datensatz wird aus JSON gelesen). Passt alles in den Cache (100 000
+  Datensätze), ist `get` 6 µs (0.2: 3 µs) und `find` gleich schnell.
+  Offen: Wer den Ordner schreiben kann, kann die ganze Seitendatei samt WAL zurücklegen oder das Ende des WAL
+  abschneiden, ohne dass es auffällt (U27b: Kette über WAL und Meta-Seiten, Anker außerhalb des Ordners,
+  verkettete Journale); nicht im Web (U27c: OPFS in `plat`; auf Android ist `datastore` seit AN3 da); Lesen
+  und Schreiben teilen eine Sperre (`filter` und `list` halten Commits auf).
 - **P3** · *teilweise* · `doc_*` (jfWord): DOCX nur im eigenen Profil vollständig, andere
   Dateien nur als Textstücke; kein ODT, XLSX oder PPTX; RTF und HTML nur für die Zwischenablage.
 - **P3** · *teilweise* · `eapm`: nur EAP-MD5 und EAP-PWD (für den Simulator). WPA-Enterprise

@@ -1,20 +1,21 @@
 # jflib-datastore
 
 A small embedded database for programs built on [JFLib](https://jflib.org): collections of JSON
-records, kept in memory and made durable by a write-ahead log and snapshots, so that a crash or a
-power cut never loses a transaction that was confirmed and never leaves half of one behind.
-Secondary indexes find records by a field, and the files can be encrypted. It
-is meant for one server or service process that keeps its users, jobs or settings in a folder of
-its own, without an external database. It is plain Rust, without the standard library and
-without a line of `unsafe` code.
+records in a page file on the disk, made durable by a write-ahead log, so that a crash or a power
+cut never loses a transaction that was confirmed and never leaves half of one behind. The records
+may be more than fits in memory, and opening reads a page and the end of the log, not the whole
+store. Secondary indexes find records by a field and are stored with them, and the files can be
+encrypted. It is meant for one server or service process that keeps its users, jobs or settings in
+a folder of its own, without an external database. It is plain Rust, without the standard library
+and without a line of `unsafe` code.
 
 ## How it is used
 
 A `Store` lives in a folder. Each collection maps an id to a JSON value
 (`formats::json::Value` of [`jflib-formats`](https://crates.io/crates/jflib-formats)),
 and reads return copies of the values, so nothing is held across a call. Changes run as
-transactions: the closure of `write` sees the current data and records puts and deletes, which
-then become durable and visible together, or not at all when it returns an error.
+transactions: the closure of `write` reads the records through a `View` and records puts and
+deletes, which then become durable and visible together, or not at all when it returns an error.
 
 ```rust
 use jflib::formats::json::Value;
@@ -23,8 +24,8 @@ use jflib::datastore::{Store, StoreError};
 let store = Store::open("data://db")?;                      // one process at a time
 store.put("users", "ada", Value::object([("name", Value::string("Ada")), ("admin", Value::Bool(true))]))?;
 
-store.write(|data, tx| {                                    // both changes or none
-    if !data.get("users").is_some_and(|users| users.contains_key("bob")) {
+store.write(|view, tx| {                                    // both changes or none
+    if !view.contains("users", "bob")? {
         tx.put("users", "bob", Value::object([("name", Value::string("Bob"))]));
     }
     tx.delete("sessions", "expired");
@@ -34,9 +35,12 @@ store.write(|data, tx| {                                    // both changes or n
 let admins = store.filter("users", |_, v| v.get("admin").and_then(Value::as_bool) == Some(true));
 ```
 
-`get`, `list`, `ids`, `count` and `filter` read, `update` changes one record in place, and every
-transaction gets a sequence number. The store can be shared between threads; a lock file keeps a
-second process out (`StoreError::Locked`).
+`get`, `list`, `ids`, `count`, `filter` and `scan` read, `update` changes one record in place, and
+every transaction gets a sequence number. `scan` goes through a collection from an id on without
+holding it all; `list` and `filter` collect what they return. The `View` of a transaction reads the
+same way, its reads return `StoreResult` for the closure's `?`, and it sees the records as they
+were before the transaction. The store can be shared between threads; a lock file keeps a second
+process out (`StoreError::Locked`).
 
 ## Indexes
 
@@ -58,16 +62,22 @@ let newest = store.range("ops", "started", .., Order::Desc, 50)?;    // the 50 n
 let today = store.range("ops", "started", Key::from(midnight).., Order::Asc, usize::MAX)?;
 ```
 
-Indexes live in memory beside the data and every commit keeps them up to date. They are not
-stored: a program adds them after each open, and they are built from the records then, in one
-pass. `find`, `find_one`, `range` and `count_key` read through them; an index that was not added
-is `StoreError::NoIndex`.
+Indexes are stored in the page file beside the records, and every commit keeps them up to date.
+An `Index::field` is described by its path, so the store keeps it from every open on: `find` works
+right after an open, and `add_index` with the same definition has nothing to do. An `Index::by` is
+code: the store keeps its version (`Index::by(f).version("2")`), and `add_index` with the same
+version takes the stored index again without building it; give it a new version when the function
+changes. A stored `Index::by` that is not added while its collection changes is dropped at the next
+checkpoint and built anew by the next `add_index`. A new index is built in pieces, so its
+collection need not fit in memory. `find`, `find_one`, `range` and `count_key` read through them;
+an index that was not added is `StoreError::NoIndex`. `drop_index` is durable with the next
+checkpoint. An index key and the id together are at most 1 KiB.
 
 ## Encryption
 
-`Store::open_encrypted(dir, options, &key)` opens or creates a store whose snapshots and log
-frames are sealed with a 32-byte key (XChaCha20-Poly1305), and `Journal::open_encrypted` does the
-same for each line of a journal. The key should come from the system's secret store, which
+`Store::open_encrypted(dir, options, &key)` opens or creates a store whose pages and log frames are
+sealed with a 32-byte key (XChaCha20-Poly1305), and `Journal::open_encrypted` does the same for
+each line of a journal. The key should come from the system's secret store, which
 JFLib's platform layer reaches with `plat::secret::secret_get` and `plat::secret::secret_set`
 (an app names `secrets` in its permission manifest for that).
 
@@ -85,15 +95,16 @@ let store = Store::open_encrypted("data://db", Options::default(), &key)?;
 
 A store sealed with another key, an encrypted store opened without one and a store in the clear
 opened with one are all `StoreError::Key`, which `Options::repair` never cuts away. Every change
-of a sealed file is found: a frame of the log, a snapshot, a line moved to another journal or
-month. What encryption cannot find is someone who can write the folder removing or putting back
-whole files: an older snapshot, the end of a log, lines of a journal.
+of a sealed file is found: a frame of the log, a page, also a page put back from an earlier state,
+a line moved to another journal or month. What encryption cannot find is someone who can write the
+folder putting back the whole page file together with its log, cutting off the end of the log, or
+removing lines of a journal.
 
 `rekey(Some(&key))` encrypts a store that was in the clear or gives it another key, and
-`rekey(None)` decrypts it. It writes a snapshot under the new key, starts a new log and removes
-every file under the old key. A crash in between leaves the new snapshot, which the new key
-opens. The old files are removed, not wiped: on an SSD nothing promises that their blocks are
-gone. `Journal::rekey(dir, from, to)` rewrites the journals file by file and is run again with
+`rekey(None)` decrypts it. It writes the page file anew under the new key (as `data.new`, renamed
+onto `data.jfs`) and empties the log. A crash before the rename leaves the store under the old key,
+one after it under the new key. The old file is replaced, not wiped: on an SSD nothing promises
+that its blocks are gone. `Journal::rekey(dir, from, to)` rewrites the journals file by file and is run again with
 the same keys after an interruption.
 
 For logs that only grow, such as an audit trail or the log of a session, `Journal` appends JSON
@@ -103,23 +114,45 @@ skip.
 
 ## What happens on disk
 
-Each transaction is one frame of the write-ahead log, protected by a BLAKE3 checksum and written
-and synced before it becomes visible. When the log has grown past a size (16 MiB unless
-`Options` says otherwise), the store writes a snapshot of all collections and starts a new log.
-Opening loads the newest snapshot and replays the frames after it. A frame torn by a crash at the
-very end of the log is cut off; other damage, in the log or in the newest snapshot, stops the
-open with `StoreError::Corrupt`, unless `Options::repair` allows cutting the log at the damage or
-falling back to an older snapshot. `recovery()` reports what was found and repaired. A record
-may be up to 16 MiB of JSON, a transaction up to 64 MiB.
+The folder holds `LOCK`, `data.jfs` and `wal.log`. Each transaction is one frame of the log,
+protected by a BLAKE3 checksum and written and synced before it becomes visible; its changes are
+also kept in memory. When the log has grown past a size (16 MiB unless `Options` says otherwise),
+a checkpoint writes them into the page file and empties the log.
 
-An encrypted store seals the snapshot and the payload of each frame; a frame's checksum stays
-outside the seal, so a torn frame is still found and cut without the key. A new encrypted store
-writes a snapshot at once: its key id tells a wrong key from damage.
+The page file holds B+ trees in pages of 4 KiB: one per collection (an id to the record's JSON),
+one per index, and a catalog of them. A checkpoint writes the pages it changes to free places
+only, syncs, and then writes a meta page into the other of two slots and syncs again, so the trees
+before it stay whole until the new ones are durable. Every pointer to a page holds the page's
+check (in the clear xxHash64, twice, which finds damage and pages from another time but not a
+deliberate change; the tag of a sealed page, which finds that too): a damaged page, and one put
+back from an earlier state, are found when they are read. Opening reads the newest meta page and replays the frames
+after it, so it takes as long whatever the size of the store.
+
+A frame torn by a crash at the very end of the log is cut off; other damage in the log stops the
+open with `StoreError::Corrupt`, unless `Options::repair` allows cutting the log at the damage. A
+damaged newest meta page is taken for a crash while it was written only when the log goes on from
+the one before; otherwise it is `Corrupt` too (repair takes the one before). A damaged page found
+while reading is left out by `get`, `list`, `filter` and `ids`, `damage()` names it, and every
+later commit is refused until an open with `Options::repair` saves what can be read; `check()`
+reads every page, `vacuum()` writes the page file anew without its free pages, and `recovery()`
+reports what was found and repaired.
+
+A record may be up to 16 MiB of JSON, a transaction up to 64 MiB, an id up to 1000 bytes, the name
+of a collection or an index up to 255. The pages kept in memory are bounded by
+`Options::cache_bytes` (32 MiB), the changes since the last checkpoint by the size of the log.
+
+An encrypted store seals each page and the payload of each frame; a frame's checksum stays outside
+the seal, so a torn frame is still found and cut without the key. The meta pages carry the key's id:
+it tells a wrong key from damage.
+
+A store of 0.2 (snapshots `snap-*.bcs` and logs `wal-*.log`) is converted at its first open, which
+holds its records in memory once. Older versions of the library cannot open it afterwards.
 
 ## Platforms
 
 The store needs the file system of JFLib's platform layer, so it is there on Windows, Linux,
-macOS, iOS and Android. In the browser `jflib` leaves it out. Folder names may be paths of
+macOS, iOS and Android. In the browser `jflib` leaves it out for now: the files of the platform
+layer live in the worker's memory there. Folder names may be paths of
 the operating system or the names with a scheme that the platform layer knows, such as `data://`.
 
 ## How to get it

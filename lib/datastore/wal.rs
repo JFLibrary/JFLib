@@ -1,0 +1,155 @@
+// wal -- the frames of the write-ahead log (wal.log; in a store of 0.2 also wal-<seq>.log)
+//
+//   frame   "BCW1" len:u32 seq:u64 payload BLAKE3(len ‖ seq ‖ payload)[..16]; the payload is a
+//           JSON array of ["put", coll, id, value] / ["del", coll, id]; encrypted: "BCW2" and
+//           the payload sealed (seal.rs)
+//
+// frames() reads a log file: a torn frame at the very end (a crash during a write) is Torn, a
+// damaged frame with a whole valid frame behind it is Damaged, a frame of the other kind (sealed
+// without a key, plain with one) is Key.
+
+use alloc::format;
+use alloc::string::String;
+use alloc::vec::Vec;
+
+use crate::seal::{Keys, WAL_SEALED};
+use crate::{StoreError, StoreResult, ENCRYPTED, NOT_ENCRYPTED};
+
+pub(crate) const WAL_MAGIC: &[u8; 4] = b"BCW1";
+const FRAME_HEAD: usize = 16; // magic, len, seq
+const FRAME_TAIL: usize = 16;
+/// one transaction's payload at most
+pub(crate) const MAX_FRAME: usize = 64 << 20;
+
+pub(crate) fn digest16(parts: &[&[u8]]) -> [u8; 16] {
+    let mut h = crypto::Blake3::new();
+    for p in parts {
+        h.update(p);
+    }
+    let d = h.finalize();
+    let mut out = [0u8; 16];
+    out.copy_from_slice(&d[..16]);
+    out
+}
+
+pub(crate) fn frame(magic: &[u8; 4], seq: u64, payload: &[u8]) -> Vec<u8> {
+    let mut out = Vec::with_capacity(FRAME_HEAD + payload.len() + FRAME_TAIL);
+    out.extend_from_slice(magic);
+    out.extend_from_slice(&(payload.len() as u32).to_le_bytes());
+    out.extend_from_slice(&seq.to_le_bytes());
+    out.extend_from_slice(payload);
+    let d = digest16(&[&out[4..16], payload]);
+    out.extend_from_slice(&d);
+    out
+}
+
+/// the result of reading one log file
+pub(crate) enum Scan {
+    /// every frame valid
+    Clean,
+    /// valid up to this offset, then an incomplete or damaged last frame
+    Torn(u64),
+    /// valid up to this offset, damaged frame with more data behind it
+    Damaged(u64, String),
+    /// a frame of the other kind (sealed without a key, plain with one): never repaired
+    Key(String),
+}
+
+/// the magic of a frame, plain or sealed
+fn frame_magic(b: &[u8]) -> bool {
+    b == WAL_MAGIC || b == WAL_SEALED
+}
+
+/// read the frames of a log file: the plain payloads of those with seq > after go to `out`
+/// (`readable` says whether one can be applied).  `last` is the seq before them: a frame after
+/// `after` must follow it, the first one too when `strict` (else a store without a snapshot
+/// starts anywhere)
+pub(crate) fn frames(bytes: &[u8], after: u64, keys: Option<&Keys>, strict: bool, last: &mut u64, out: &mut Vec<(u64, Vec<u8>)>, readable: &dyn Fn(&[u8]) -> bool) -> Scan {
+    let mut i = 0usize;
+    while i < bytes.len() {
+        let rest = &bytes[i..];
+        if rest.len() < FRAME_HEAD + FRAME_TAIL || !frame_magic(&rest[..4]) {
+            // an incomplete header, or garbage: torn when nothing valid can follow
+            return if rest.len() < FRAME_HEAD + FRAME_TAIL || find_frame(rest).is_none() {
+                Scan::Torn(i as u64)
+            } else {
+                Scan::Damaged(i as u64, format!("bad frame header at {}", i))
+            };
+        }
+        let len = u32::from_le_bytes([rest[4], rest[5], rest[6], rest[7]]) as usize;
+        let seq = u64::from_le_bytes([rest[8], rest[9], rest[10], rest[11], rest[12], rest[13], rest[14], rest[15]]);
+        let total = FRAME_HEAD + len + FRAME_TAIL;
+        if len > MAX_FRAME || rest.len() < total {
+            return if len <= MAX_FRAME && find_frame(&rest[4..]).is_none() {
+                Scan::Torn(i as u64)
+            } else {
+                Scan::Damaged(i as u64, format!("frame length {} at {}", len, i))
+            };
+        }
+        let payload = &rest[FRAME_HEAD..FRAME_HEAD + len];
+        let want = digest16(&[&rest[4..16], payload]);
+        if !crypto::ct_eq(&want, &rest[FRAME_HEAD + len..total]) {
+            // damaged: torn when it is the last thing in the file
+            return if rest.len() == total || find_frame(&rest[total..]).is_none() {
+                Scan::Torn(i as u64)
+            } else {
+                Scan::Damaged(i as u64, format!("checksum of frame {} at {}", seq, i))
+            };
+        }
+        if seq > after {
+            if seq != last.saturating_add(1) && (strict || *last != 0) {
+                return Scan::Damaged(i as u64, format!("sequence gap {} -> {}", last, seq));
+            }
+            let sealed = &rest[..4] == WAL_SEALED;
+            let plain = match (keys, sealed) {
+                (None, false) => payload.to_vec(),
+                (Some(k), true) => match k.open_frame(seq, payload) {
+                    Some(p) => p,
+                    // its checksum holds: changed, not torn
+                    None => return Scan::Damaged(i as u64, format!("frame {} does not authenticate", seq)),
+                },
+                (None, true) => return Scan::Key(String::from(ENCRYPTED)),
+                (Some(_), false) => return Scan::Key(String::from(NOT_ENCRYPTED)),
+            };
+            if !readable(&plain) {
+                return Scan::Damaged(i as u64, format!("unreadable frame {}", seq));
+            }
+            out.push((seq, plain));
+        }
+        *last = (*last).max(seq);
+        i += total;
+    }
+    Scan::Clean
+}
+
+/// the offset of a whole valid frame in the bytes (its magic, length and checksum): only that
+/// makes a damaged frame one with more behind it.  A bare "BCW1" was enough, and the payload of
+/// a torn last frame holding those bytes made the store refuse to open instead of cutting it
+fn find_frame(b: &[u8]) -> Option<usize> {
+    let mut from = 0;
+    while let Some(k) = b[from..].windows(4).position(frame_magic) {
+        let at = from + k;
+        let rest = &b[at..];
+        if rest.len() >= FRAME_HEAD + FRAME_TAIL {
+            let len = u32::from_le_bytes([rest[4], rest[5], rest[6], rest[7]]) as usize;
+            let total = FRAME_HEAD + len + FRAME_TAIL;
+            if len <= MAX_FRAME && rest.len() >= total {
+                let want = digest16(&[&rest[4..16], &rest[FRAME_HEAD..FRAME_HEAD + len]]);
+                if crypto::ct_eq(&want, &rest[FRAME_HEAD + len..total]) {
+                    return Some(at);
+                }
+            }
+        }
+        from = at + 1;
+    }
+    None
+}
+
+/// cut a log file at an offset, durably
+pub(crate) fn cut(path: &str, at: u64) -> StoreResult<()> {
+    let f = plat::File::open(path, plat::FO_RW).ok_or_else(|| StoreError::Io(format!("cannot open {}", path)))?;
+    if !f.set_len(at) || !f.sync() {
+        return Err(StoreError::Io(format!("cannot truncate {}", path)));
+    }
+    Ok(())
+}

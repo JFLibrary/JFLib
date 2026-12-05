@@ -137,8 +137,8 @@ fn deliver(p: &Plan) -> Result<String, String> {
 
 /// change the meta/notify record (created when missing)
 fn meta(ctx: &Ctx, f: impl FnOnce(&mut Value)) {
-    let _ = ctx.db.write(|data, tx| {
-        let mut v = data.get(C_META).and_then(|c| c.get("notify")).cloned().unwrap_or_else(|| j::obj([("last_at", Value::i64(0))]));
+    let _ = ctx.db.write(|view, tx| {
+        let mut v = view.get(C_META, "notify")?.unwrap_or_else(|| j::obj([("last_at", Value::i64(0))]));
         f(&mut v);
         tx.put(C_META, "notify", v);
         Ok::<(), datastore::StoreError>(())

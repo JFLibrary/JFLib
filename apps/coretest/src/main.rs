@@ -19,6 +19,10 @@
 //   python build_rs.py app coretest
 //   build/win/coretest.exe [--only NAME] [--bench] [--vectors FILE]  (FILE: tools/crypto_check.py,
 //                                     tools/wycheproof_check.py, tools/limbo_check.py)
+//   build/linux/coretest --ds-crash-child DIR SEED / --ds-crash-verify DIR SEED LAST   (dstool.rs,
+//                                     driven by tools/ds_crash.py)
+//   build/linux/coretest --ds-bench DIR [--load] [--records N]   lib/datastore with many records
+//                                     (dsbench.rs)
 //   (build_rs.py test runs it through tests/all.uis; --script is ignored)
 //   Android (docs/ANDROID.md, AN0): a program without a UI, python tools/android_console.py coretest;
 //   the groups and parts that need what plat lacks there so far (processes: ssh) say "not on
@@ -57,7 +61,10 @@ mod platx;
 mod rngt;
 #[cfg(not(target_os = "android"))]
 mod sshd;
+mod dsbench;
+mod dstool;
 mod store;
+mod store2;
 mod tlst;
 mod tlsweb;
 mod systrust;
@@ -170,6 +177,15 @@ fn run() -> i32 {
         let Some(op) = plat::arg_value("--encoding") else { return 2 };
         let rest: alloc::vec::Vec<String> = args.iter().skip_while(|a| a.as_str() != "--encoding").skip(2).cloned().collect();
         return charsett::cli(&op, &rest);
+    }
+    if args.iter().any(|a| a == "--ds-crash-child") {
+        return dstool::crash_child();
+    }
+    if args.iter().any(|a| a == "--ds-crash-verify") {
+        return dstool::crash_verify();
+    }
+    if args.iter().any(|a| a == "--ds-bench") {
+        return dsbench::bench();
     }
     if let Some(code) = server_modes(&args) {
         return code;
