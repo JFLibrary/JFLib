@@ -1,0 +1,126 @@
+# Erzeugt von stencils/make_pid.py (JD38) -- nicht von Hand ändern.
+# Kessel (ISO 10628-2, Deutung): Feuerraum 30 x 26 mm mit der Flamme (Teil Ink) und zwei Rohren hinauf zur
+# Dampftrommel 20 x 8 mm.  Visio: Boiler.
+master: Boiler
+name.de: Kessel
+name.en: Boiler
+name.es: Caldera
+name.it: Caldaia
+name.fr: Chaudière
+prompt.de: Dampfkessel nach ISO 10628: Feuerraum mit Brenner und Rohren, darüber die Dampftrommel; Speisewasser links, Brennstoff unten, Abgas rechts, Dampf oben.
+prompt.en: Steam boiler to ISO 10628: furnace with burner and tubes, the steam drum above; feed water left, fuel at the bottom, flue gas right, steam at the top.
+prompt.es: Caldera de vapor según ISO 10628: hogar con quemador y tubos, encima el calderín; agua de alimentación a la izquierda, combustible abajo, humos a la derecha, vapor arriba.
+prompt.it: Caldaia a vapore secondo ISO 10628: focolare con bruciatore e tubi, sopra il corpo cilindrico; acqua di alimento a sinistra, combustibile in basso, fumi a destra, vapore in alto.
+prompt.fr: Chaudière à vapeur selon l'ISO 10628 : foyer avec brûleur et tubes, le ballon au-dessus ; eau d'alimentation à gauche, combustible en bas, fumées à droite, vapeur en haut.
+keywords.de: Kessel, Dampfkessel, Boiler, Dampferzeuger, Dampftrommel, Wasserrohrkessel, ISO 10628
+keywords.en: boiler, steam boiler, steam generator, steam drum, water-tube boiler, ISO 10628
+keywords.es: caldera, caldera de vapor, generador de vapor, calderín, ISO 10628
+keywords.it: caldaia, caldaia a vapore, generatore di vapore, corpo cilindrico, ISO 10628
+keywords.fr: chaudière, chaudière à vapeur, générateur de vapeur, ballon, ISO 10628
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 30 mm
+Width.us = 1.2 in
+Height = 40 mm
+Height.us = 1.6 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# Gruppe mit den Teilen Cover/Ink: ein Klick nimmt das ganze Symbol, die eigene Geometrie liegt dahinter
+SelectMode = 0
+DisplayMode = 1
+# die Beschriftung neben dem Symbol, aufrecht; die Breite mit Spielraum für die fette Schrift
+# mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Process;Equipment;Heat exchanger"
+
+[Controls]
+Row_1:  X = Width*1.2; Y = Height*1.075
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = 0; Y = Height*0.875; DirX = 1; DirY = 0
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.375; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height*0.65
+LineTo  X = 0; Y = Height*0.65
+LineTo  X = 0; Y = 0
+
+[Geometry]
+MoveTo  X = Width*0.3; Y = Height*0.75
+LineTo  X = Width*0.7; Y = Height*0.75
+EllipticalArcTo  X = Width*0.7; Y = Height*0.95; A = Width*(5/6); B = Height*0.85; C = 0 deg; D = Width/Height*(4/3)
+LineTo  X = Width*0.3; Y = Height*0.95
+EllipticalArcTo  X = Width*0.3; Y = Height*0.75; A = Width*(1/6); B = Height*0.85; C = 0 deg; D = Width/Height*(4/3)
+LineTo  X = Width*0.3; Y = Height*0.75
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*(1/3); Y = Height*0.75
+LineTo  X = Width*(1/3); Y = Height*0.3
+LineTo  X = Width*(2/3); Y = Height*0.3
+LineTo  X = Width*(2/3); Y = Height*0.75
+MoveTo  X = 0; Y = Height*0.875
+LineTo  X = Width*0.1709; Y = Height*0.875
+MoveTo  X = Width*0.5; Y = Height*0.95
+LineTo  X = Width*0.5; Y = Height
+MoveTo  X = Width*0.5; Y = 0
+LineTo  X = Width*0.5; Y = Height*0.05
+
+[Part Ink]
+
+[Shape]
+# fest in der Linienfarbe des Symbols (Pfeilspitzen, Punkte, volle Flächen der Norm)
+LineColor = Sheet.1!LineColor
+LineWeight = Sheet.1!LineWeight
+LinePattern = 1
+FillForegnd = Sheet.1!LineColor
+FillBkgnd = Sheet.1!LineColor
+FillPattern = 1
+FillForegndTrans = 0%
+ShdwPattern = 0
+LockTextEdit = 1
+
+[Geometry]
+MoveTo  X = Width*0.5; Y = Height*0.25
+EllipticalArcTo  X = Width*0.4; Y = Height*0.125; A = Width*0.4294; B = Height*0.1968; C = 0 deg; D = Width/Height*(4/3)
+EllipticalArcTo  X = Width*0.6; Y = Height*0.125; A = Width*0.5; B = Height*0.05; C = 0 deg; D = Width/Height*(4/3)
+EllipticalArcTo  X = Width*0.5; Y = Height*0.25; A = Width*0.5706; B = Height*0.1968; C = 0 deg; D = Width/Height*(4/3)
+MoveTo  X = Width*0.5; Y = Height*0.18
+EllipticalArcTo  X = Width*0.46; Y = Height*0.12; A = Width*0.4714; B = Height*0.1532; C = 0 deg; D = Width/Height*(4/3)
+EllipticalArcTo  X = Width*0.54; Y = Height*0.12; A = Width*0.5; B = Height*0.09; C = 0 deg; D = Width/Height*(4/3)
+EllipticalArcTo  X = Width*0.5; Y = Height*0.18; A = Width*0.5286; B = Height*0.1532; C = 0 deg; D = Width/Height*(4/3)
+LineTo  X = Width*0.5; Y = Height*0.18

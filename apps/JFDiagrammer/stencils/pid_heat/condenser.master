@@ -1,0 +1,105 @@
+# Erzeugt von stencils/make_pid.py (JD38) -- nicht von Hand ändern.
+# Kondensator (ISO 10628-2, Deutung): liegender Mantel 40 x 20 mm mit gewölbten Böden, das Kühlrohr als
+# Zickzack von Ende zu Ende, darunter der Kondensatsammler 10 x 5 mm.  Kasten 40 x 30 mm.  Visio:
+# Kondensator.
+master: Condenser
+name.de: Kondensator
+name.en: Condenser
+name.es: Condensador
+name.it: Condensatore
+name.fr: Condenseur
+prompt.de: Kondensator nach ISO 10628: liegender Mantel mit Kühlrohr und Kondensatsammler; Dampf oben, Kühlwasser an den Enden, Kondensat unten.
+prompt.en: Condenser to ISO 10628: horizontal shell with cooling tubes and a hotwell; vapour at the top, cooling water at the ends, condensate at the bottom.
+prompt.es: Condensador según ISO 10628: carcasa horizontal con tubos de refrigeración y colector de condensado; vapor arriba, agua de refrigeración en los extremos, condensado abajo.
+prompt.it: Condensatore secondo ISO 10628: mantello orizzontale con tubi di raffreddamento e pozzo caldo; vapore in alto, acqua di raffreddamento alle estremità, condensa in basso.
+prompt.fr: Condenseur selon l'ISO 10628 : calandre horizontale avec tubes de refroidissement et puits de condensat ; vapeur en haut, eau de refroidissement aux extrémités, condensat en bas.
+keywords.de: Kondensator, Verflüssiger, Oberflächenkondensator, Kondensat, Kühlwasser, ISO 10628
+keywords.en: condenser, surface condenser, hotwell, condensate, cooling water, ISO 10628
+keywords.es: condensador, condensador de superficie, condensado, agua de refrigeración, ISO 10628
+keywords.it: condensatore, condensatore a superficie, condensa, acqua di raffreddamento, ISO 10628
+keywords.fr: condenseur, condenseur à surface, condensat, eau de refroidissement, ISO 10628
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 40 mm
+Width.us = 1.6 in
+Height = 30 mm
+Height.us = 1.2 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# die Beschriftung neben dem Symbol, aufrecht; die Breite mit Spielraum für die fette Schrift
+# mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Process;Equipment;Heat exchanger"
+
+[Controls]
+Row_1:  X = Width*1.15; Y = Height*1.1
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+
+[Geometry]
+MoveTo  X = Width*0.125; Y = Height*(1/6)
+LineTo  X = Width*0.875; Y = Height*(1/6)
+EllipticalArcTo  X = Width*0.875; Y = Height*(5/6); A = Width; B = Height*0.5; C = 0 deg; D = Width/Height*0.375
+LineTo  X = Width*0.125; Y = Height*(5/6)
+EllipticalArcTo  X = Width*0.125; Y = Height*(1/6); A = 0; B = Height*0.5; C = 0 deg; D = Width/Height*0.375
+LineTo  X = Width*0.125; Y = Height*(1/6)
+
+[Geometry]
+MoveTo  X = Width*0.375; Y = 0
+LineTo  X = Width*0.625; Y = 0
+LineTo  X = Width*0.625; Y = Height*(1/6)
+LineTo  X = Width*0.375; Y = Height*(1/6)
+LineTo  X = Width*0.375; Y = 0
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*0.5
+LineTo  X = Width*0.15; Y = Height*0.5
+MoveTo  X = Width*0.15; Y = Height*0.5
+LineTo  X = Width*0.1938; Y = Height*(19/30)
+LineTo  X = Width*(9/32); Y = Height*(11/30)
+LineTo  X = Width*0.3688; Y = Height*(19/30)
+LineTo  X = Width*0.4562; Y = Height*(11/30)
+LineTo  X = Width*0.5437; Y = Height*(19/30)
+LineTo  X = Width*0.6312; Y = Height*(11/30)
+LineTo  X = Width*(23/32); Y = Height*(19/30)
+LineTo  X = Width*0.8063; Y = Height*(11/30)
+LineTo  X = Width*0.85; Y = Height*0.5
+MoveTo  X = Width*0.85; Y = Height*0.5
+LineTo  X = Width; Y = Height*0.5
+MoveTo  X = Width*0.5; Y = Height*(5/6)
+LineTo  X = Width*0.5; Y = Height

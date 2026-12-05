@@ -1,0 +1,177 @@
+# Erzeugt von stencils/make_pid.py (JD38) -- nicht von Hand ändern.
+# Autoklav (ISO 10628-2, Deutung): Druckbehälter 20 x 38 mm, unten gewölbt, oben ein gewölbter Deckel auf
+# dem verschraubten Flanschpaar (Band mit Trennfuge und Schrauben); Rührwerk mit Motor (Kreis Ø 8 mm mit M)
+# und Blattrührer, abschaltbar.  Kasten 20 x 50 mm.  Visio: Autoklav (auch in Geräte – Wärmeübertrager,
+# dort als Kopie mit gleichem NameU).
+master: Autoclave
+name.de: Autoklav
+name.en: Autoclave
+name.es: Autoclave
+name.it: Autoclave
+name.fr: Autoclave
+prompt.de: Autoklav nach ISO 10628: Druckbehälter mit verschraubtem Deckel und Rührwerk; das Rührwerk im Kontextmenü. Varianten im Kontextmenü.
+prompt.en: Autoclave to ISO 10628: pressure vessel with a bolted lid and an agitator; the agitator in the context menu. Variants in the context menu.
+prompt.es: Autoclave según ISO 10628: recipiente a presión con tapa atornillada y agitador; el agitador en el menú contextual. Variantes en el menú contextual.
+prompt.it: Autoclave secondo ISO 10628: recipiente a pressione con coperchio imbullonato e agitatore; l'agitatore nel menu contestuale. Varianti nel menu contestuale.
+prompt.fr: Autoclave selon l'ISO 10628 : appareil à pression à couvercle boulonné et agitateur ; l'agitateur dans le menu contextuel. Variantes dans le menu contextuel.
+keywords.de: Autoklav, Druckbehälter, Rührautoklav, Deckel, Flansch, Rührwerk, ISO 10628
+keywords.en: autoclave, pressure vessel, stirred autoclave, lid, flange, agitator, ISO 10628
+keywords.es: autoclave, recipiente a presión, tapa, brida, agitador, ISO 10628
+keywords.it: autoclave, recipiente a pressione, coperchio, flangia, agitatore, ISO 10628
+keywords.fr: autoclave, appareil à pression, couvercle, bride, agitateur, ISO 10628
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 20 mm
+Width.us = 0.8 in
+Height = 50 mm
+Height.us = 2 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# die Beschriftung neben dem Symbol, aufrecht; die Breite mit Spielraum für die fette Schrift
+# mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Process;Equipment;Heat exchanger"
+Agitator:  Value = MAX(0,LOOKUP(Prop.Agitator,Prop.Agitator.Format))
+
+[Property]
+Agitator:  Type = 1
+        Label.de = "Rührwerk"
+        Label.en = "Agitator"
+        Label.es = "Agitador"
+        Label.it = "Agitatore"
+        Label.fr = "Agitateur"
+        Prompt.de = "Mit oder ohne Rührwerk"
+        Prompt.en = "With or without an agitator"
+        Prompt.es = "Con o sin agitador"
+        Prompt.it = "Con o senza agitatore"
+        Prompt.fr = "Avec ou sans agitateur"
+        Format.de = "Mit Rührwerk;Ohne Rührwerk"
+        Format.en = "With agitator;Without agitator"
+        Format.es = "Con agitador;Sin agitador"
+        Format.it = "Con agitatore;Senza agitatore"
+        Format.fr = "Avec agitateur;Sans agitateur"
+        Value = INDEX(0,Prop.Agitator.Format)
+
+[Actions]
+Agitator:  Action = 0
+        Menu.de = "Rührwerk"
+        Menu.en = "Agitator"
+        Menu.es = "Agitador"
+        Menu.it = "Agitatore"
+        Menu.fr = "Agitateur"
+Agitator0:  Action = SETF(GETREF(Prop.Agitator),"INDEX(0,Prop.Agitator.Format)")
+        Checked = User.Agitator=0; FlyoutChild = TRUE
+        Menu.de = "Mit Rührwerk"
+        Menu.en = "With agitator"
+        Menu.es = "Con agitador"
+        Menu.it = "Con agitatore"
+        Menu.fr = "Avec agitateur"
+Agitator1:  Action = SETF(GETREF(Prop.Agitator),"INDEX(1,Prop.Agitator.Format)")
+        Checked = User.Agitator=1; FlyoutChild = TRUE
+        Menu.de = "Ohne Rührwerk"
+        Menu.en = "Without agitator"
+        Menu.es = "Sin agitador"
+        Menu.it = "Senza agitatore"
+        Menu.fr = "Sans agitateur"
+
+[Controls]
+Row_1:  X = Width*1.35; Y = Height*1.06
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = Width*0.25; Y = Height*0.8; DirX = 0; DirY = -1
+Row  X = Width*0.75; Y = Height*0.8; DirX = 0; DirY = -1
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = 0; Y = Height*0.2; DirX = 1; DirY = 0
+Row  X = Width; Y = Height*0.2; DirX = -1; DirY = 0
+Row  X = 0; Y = Height*0.4; DirX = 1; DirY = 0
+Row  X = Width; Y = Height*0.4; DirX = -1; DirY = 0
+
+[Geometry]
+MoveTo  X = 0; Y = Height*0.6
+LineTo  X = 0; Y = Height*0.1
+EllipticalArcTo  X = Width; Y = Height*0.1; A = Width*0.5; B = 0; C = 0 deg; D = Width/Height*5
+LineTo  X = Width; Y = Height*0.6
+LineTo  X = 0; Y = Height*0.6
+
+[Geometry]
+MoveTo  X = 0; Y = Height*0.6
+LineTo  X = Width; Y = Height*0.6
+LineTo  X = Width; Y = Height*0.66
+LineTo  X = 0; Y = Height*0.66
+LineTo  X = 0; Y = Height*0.6
+
+[Geometry]
+MoveTo  X = 0; Y = Height*0.66
+EllipticalArcTo  X = Width; Y = Height*0.66; A = Width*0.5; B = Height*0.76; C = 0 deg; D = Width/Height*5
+LineTo  X = 0; Y = Height*0.66
+
+[Geometry]
+NoShow = NOT(User.Agitator=0)
+Ellipse  X = Width*0.5; Y = Height*0.9; A = Width*0.7; B = Height*0.9; C = Width*0.5; D = Height*0.98
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*0.63
+LineTo  X = Width; Y = Height*0.63
+MoveTo  X = Width*0.15; Y = Height*0.6
+LineTo  X = Width*0.15; Y = Height*0.66
+MoveTo  X = Width*0.35; Y = Height*0.6
+LineTo  X = Width*0.35; Y = Height*0.66
+MoveTo  X = Width*0.65; Y = Height*0.6
+LineTo  X = Width*0.65; Y = Height*0.66
+MoveTo  X = Width*0.85; Y = Height*0.6
+LineTo  X = Width*0.85; Y = Height*0.66
+
+[Geometry]
+NoShow = NOT(User.Agitator=0)
+NoFill = TRUE
+MoveTo  X = Width*0.4607; Y = Height*0.878
+LineTo  X = Width*0.4607; Y = Height*0.922
+LineTo  X = Width*0.5; Y = Height*0.8969
+LineTo  X = Width*0.5393; Y = Height*0.922
+LineTo  X = Width*0.5393; Y = Height*0.878
+MoveTo  X = Width*0.5; Y = Height*0.82
+LineTo  X = Width*0.5; Y = Height*0.2
+MoveTo  X = Width*0.2; Y = Height*0.2
+LineTo  X = Width*0.8; Y = Height*0.2
+MoveTo  X = Width*0.2; Y = Height*0.16
+LineTo  X = Width*0.2; Y = Height*0.24
+MoveTo  X = Width*0.8; Y = Height*0.16
+LineTo  X = Width*0.8; Y = Height*0.24
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.25; Y = Height*0.7466
+LineTo  X = Width*0.25; Y = Height*0.8
+MoveTo  X = Width*0.75; Y = Height*0.7466
+LineTo  X = Width*0.75; Y = Height*0.8

@@ -76,8 +76,8 @@ add(Sym(
       "réservoir, appareil à pression, réacteur, cuve agitée, autoclave, ISO 10628"),
     sides(20, 40), vessel_draw, text="inside", choices=[INSIDE],
     comment="Behälter, stehend mit gewölbten Böden (ISO 10628-2): 20 x 40 mm, Böden 5 mm hoch.  Einbauten im\n"
-            "Kontextmenü: Rührwerk, Füllkörper (Bett mit Kreuz), Heizmantel.  Visio: Behälter, Autoklav,\n"
-            "Behälter m. Flüss.kontakt, Reaktionsbehälter.",
+            "Kontextmenü: Rührwerk, Füllkörper (Bett mit Kreuz), Heizmantel.  Visio: Behälter, Behälter m.\n"
+            "Flüss.kontakt (Füllkörper); Autoklav und Reaktionsbehälter sind eigene Master (sym_vessels2.py).",
 ))
 
 TRAYS = Choice(
@@ -105,15 +105,15 @@ add(Sym(
       "Columna según ISO 10628 con platos o relleno (menú contextual); tubuladuras arriba, abajo y cada 10 mm a los lados.",
       "Colonna secondo ISO 10628 con piatti o riempimento (menu contestuale); bocchelli in alto, in basso e ogni 10 mm ai lati.",
       "Colonne selon l'ISO 10628 avec plateaux ou garnissage (menu contextuel) ; piquages en haut, en bas et tous les 10 mm sur les côtés."),
-    T("Kolonne, Bodenkolonne, Füllkörperkolonne, Destillation, Rektifikation, Spalte, ISO 10628",
+    T("Kolonne, Bodenkolonne, Etagenkolonne, Füllkörperkolonne, Destillation, Rektifikation, Spalte, ISO 10628",
       "column, tray column, packed column, distillation, tower, ISO 10628",
       "columna, columna de platos, columna de relleno, destilación, torre, ISO 10628",
       "colonna, colonna a piatti, colonna a riempimento, distillazione, torre, ISO 10628",
       "colonne, colonne à plateaux, colonne à garnissage, distillation, tour, ISO 10628"),
     sides(20, 60), col_draw, text=(27, 64), choices=[TRAYS],
     comment="Kolonne (ISO 10628-2): 20 x 60 mm, Böden alle 5 mm (durchgezogen oder gestrichelt) oder zwei\n"
-            "Füllkörperbetten.  Visio: Spalte (Fehlübersetzung von Column), Etagenkolonne, Kolonnenboden\n"
-            "(gestr.)/(mass.) als Varianten.",
+            "Füllkörperbetten.  Visio: Spalte (Fehlübersetzung von Column), Etagenkolonne (Böden); die\n"
+            "Kolonnenböden (gestr.)/(mass.) auch als eigener Master Kolonnenboden zum Einsetzen.",
 ))
 
 ROOF = Choice(

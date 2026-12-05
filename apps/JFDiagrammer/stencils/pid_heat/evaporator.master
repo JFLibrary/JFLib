@@ -1,0 +1,96 @@
+# Erzeugt von stencils/make_pid.py (JD38) -- nicht von Hand ändern.
+# Verdampfer (ISO 10628-2, Deutung): stehender Behälter 20 x 40 mm mit gewölbten Böden, darin das
+# Heizrohrbündel (drei Rohre zwischen Rohrböden bei 8 und 22 mm); die Beschriftung im Brüdenraum.
+# Visio: Verdampfer.
+master: Evaporator
+name.de: Verdampfer
+name.en: Evaporator
+name.es: Evaporador
+name.it: Evaporatore
+name.fr: Évaporateur
+prompt.de: Verdampfer nach ISO 10628: stehender Behälter mit dem Heizrohrbündel zwischen zwei Rohrböden; Brüden oben, Konzentrat unten, Heizmittel an den Seiten.
+prompt.en: Evaporator to ISO 10628: standing vessel with the heating tube bundle between two tube sheets; vapour at the top, concentrate at the bottom, heating medium on the sides.
+prompt.es: Evaporador según ISO 10628: recipiente vertical con el haz calefactor entre dos placas tubulares; vapor arriba, concentrado abajo, fluido calefactor a los lados.
+prompt.it: Evaporatore secondo ISO 10628: recipiente verticale con il fascio riscaldante tra due piastre tubiere; vapore in alto, concentrato in basso, fluido riscaldante ai lati.
+prompt.fr: Évaporateur selon l'ISO 10628 : réservoir vertical avec le faisceau chauffant entre deux plaques tubulaires ; buées en haut, concentré en bas, fluide chauffant sur les côtés.
+keywords.de: Verdampfer, Eindampfer, Umlaufverdampfer, Robert-Verdampfer, Heizrohrbündel, Brüden, ISO 10628
+keywords.en: evaporator, calandria, natural circulation evaporator, short tube evaporator, vapour, ISO 10628
+keywords.es: evaporador, calandria, evaporador de circulación natural, concentrador, ISO 10628
+keywords.it: evaporatore, calandria, evaporatore a circolazione naturale, concentratore, ISO 10628
+keywords.fr: évaporateur, calandre, évaporateur à circulation naturelle, concentrateur, ISO 10628
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 20 mm
+Width.us = 0.8 in
+Height = 40 mm
+Height.us = 1.6 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# die Beschriftung neben dem Symbol, aufrecht; die Breite mit Spielraum für die fette Schrift
+# mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Process;Equipment;Heat exchanger"
+
+[Controls]
+Row_1:  X = Width*0.5; Y = Height*0.75
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = 0; Y = Height*0.25; DirX = 1; DirY = 0
+Row  X = Width; Y = Height*0.25; DirX = -1; DirY = 0
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = 0; Y = Height*0.75; DirX = 1; DirY = 0
+Row  X = Width; Y = Height*0.75; DirX = -1; DirY = 0
+
+[Geometry]
+MoveTo  X = 0; Y = Height*0.125
+LineTo  X = 0; Y = Height*0.875
+EllipticalArcTo  X = Width; Y = Height*0.875; A = Width*0.5; B = Height; C = 0 deg; D = Width/Height*4
+LineTo  X = Width; Y = Height*0.125
+EllipticalArcTo  X = 0; Y = Height*0.125; A = Width*0.5; B = 0; C = 0 deg; D = Width/Height*4
+LineTo  X = 0; Y = Height*0.125
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*0.2
+LineTo  X = Width; Y = Height*0.2
+MoveTo  X = 0; Y = Height*0.55
+LineTo  X = Width; Y = Height*0.55
+MoveTo  X = Width*0.25; Y = Height*0.2
+LineTo  X = Width*0.25; Y = Height*0.55
+MoveTo  X = Width*0.5; Y = Height*0.2
+LineTo  X = Width*0.5; Y = Height*0.55
+MoveTo  X = Width*0.75; Y = Height*0.2
+LineTo  X = Width*0.75; Y = Height*0.55

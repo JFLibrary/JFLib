@@ -1,7 +1,7 @@
 # Erzeugt von stencils/make_pid.py (JD38) -- nicht von Hand ändern.
 # Kolonne (ISO 10628-2): 20 x 60 mm, Böden alle 5 mm (durchgezogen oder gestrichelt) oder zwei
-# Füllkörperbetten.  Visio: Spalte (Fehlübersetzung von Column), Etagenkolonne, Kolonnenboden
-# (gestr.)/(mass.) als Varianten.
+# Füllkörperbetten.  Visio: Spalte (Fehlübersetzung von Column), Etagenkolonne (Böden); die
+# Kolonnenböden (gestr.)/(mass.) auch als eigener Master Kolonnenboden zum Einsetzen.
 master: Column
 name.de: Kolonne
 name.en: Column
@@ -13,7 +13,7 @@ prompt.en: Column to ISO 10628 with trays or packing (context menu); nozzles top
 prompt.es: Columna según ISO 10628 con platos o relleno (menú contextual); tubuladuras arriba, abajo y cada 10 mm a los lados. Variantes en el menú contextual.
 prompt.it: Colonna secondo ISO 10628 con piatti o riempimento (menu contestuale); bocchelli in alto, in basso e ogni 10 mm ai lati. Varianti nel menu contestuale.
 prompt.fr: Colonne selon l'ISO 10628 avec plateaux ou garnissage (menu contextuel) ; piquages en haut, en bas et tous les 10 mm sur les côtés. Variantes dans le menu contextuel.
-keywords.de: Kolonne, Bodenkolonne, Füllkörperkolonne, Destillation, Rektifikation, Spalte, ISO 10628
+keywords.de: Kolonne, Bodenkolonne, Etagenkolonne, Füllkörperkolonne, Destillation, Rektifikation, Spalte, ISO 10628
 keywords.en: column, tray column, packed column, distillation, tower, ISO 10628
 keywords.es: columna, columna de platos, columna de relleno, destilación, torre, ISO 10628
 keywords.it: colonna, colonna a piatti, colonna a riempimento, distillazione, torre, ISO 10628

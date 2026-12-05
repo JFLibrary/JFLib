@@ -1,0 +1,114 @@
+# Erzeugt von stencils/make_pid.py (JD38) -- nicht von Hand ändern.
+# Stutzen (ISO 10628-2, Deutung): Rohrstück 10 x 3 mm, links am Behälter, der Verbindungspunkt am freien
+# Ende; mit Flansch ein Flanschblatt 1,5 x 7 mm am Ende.  Visio: Zweigarmatur, Geflanschter Zugang.
+master: Nozzle
+name.de: Stutzen
+name.en: Nozzle
+name.es: Tubuladura
+name.it: Bocchello
+name.fr: Piquage
+prompt.de: Stutzen nach ISO 10628: ein kurzes Rohrstück am Behälter, glatt oder mit Flansch; die Leitung klebt am freien Ende. Varianten im Kontextmenü.
+prompt.en: Nozzle to ISO 10628: a short piece of pipe on the vessel, plain or flanged; the pipe glues to its free end. Variants in the context menu.
+prompt.es: Tubuladura según ISO 10628: un tramo corto de tubo en el recipiente, liso o con brida; la tubería se pega al extremo libre. Variantes en el menú contextual.
+prompt.it: Bocchello secondo ISO 10628: un breve tratto di tubo sul recipiente, liscio o flangiato; la tubazione si incolla all'estremità libera. Varianti nel menu contestuale.
+prompt.fr: Piquage selon l'ISO 10628 : un court tronçon de tuyau sur le réservoir, lisse ou à bride ; la tuyauterie se colle à l'extrémité libre. Variantes dans le menu contextuel.
+keywords.de: Stutzen, Flanschstutzen, Zweigarmatur, Geflanschter Zugang, Anschluss, ISO 10628
+keywords.en: nozzle, flanged nozzle, branch, connection, outlet, ISO 10628
+keywords.es: tubuladura, tubuladura con brida, conexión, boca, ISO 10628
+keywords.it: bocchello, bocchello flangiato, attacco, tronchetto, ISO 10628
+keywords.fr: piquage, tubulure, piquage à bride, raccord, ISO 10628
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 10 mm
+Width.us = 0.4 in
+Height = 10 mm
+Height.us = 0.4 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+# die Beschriftung neben dem Symbol, aufrecht; die Breite mit Spielraum für die fette Schrift
+# mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Process;Equipment;Vessel"
+Flange:  Value = IF(Prop.Flange,1,0)
+
+[Property]
+Flange:  Type = 3
+        Label.de = "Flansch"
+        Label.en = "Flange"
+        Label.es = "Brida"
+        Label.it = "Flangia"
+        Label.fr = "Bride"
+        Prompt.de = "Glatter Stutzen oder Flanschstutzen"
+        Prompt.en = "Plain or flanged nozzle"
+        Prompt.es = "Tubuladura lisa o con brida"
+        Prompt.it = "Bocchello liscio o flangiato"
+        Prompt.fr = "Piquage lisse ou à bride"
+        Value = FALSE
+
+[Actions]
+Flange:  Action = SETF(GETREF(Prop.Flange),NOT(Prop.Flange))
+        Checked = User.Flange=1
+        Menu.de = "Mit Flansch"
+        Menu.en = "Flanged"
+        Menu.es = "Con brida"
+        Menu.it = "Flangiato"
+        Menu.fr = "À bride"
+
+[Controls]
+Row_1:  X = Width*0.5; Y = Height+1 mm+0.5*(ABS(SIN(Angle))*TxtWidth+ABS(COS(Angle))*TxtHeight)
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+
+[Geometry]
+NoShow = NOT(User.Flange=0)
+MoveTo  X = 0; Y = Height*0.35
+LineTo  X = Width; Y = Height*0.35
+LineTo  X = Width; Y = Height*0.65
+LineTo  X = 0; Y = Height*0.65
+LineTo  X = 0; Y = Height*0.35
+
+[Geometry]
+NoShow = NOT(User.Flange=1)
+MoveTo  X = 0; Y = Height*0.35
+LineTo  X = Width*0.85; Y = Height*0.35
+LineTo  X = Width*0.85; Y = Height*0.65
+LineTo  X = 0; Y = Height*0.65
+LineTo  X = 0; Y = Height*0.35
+
+[Geometry]
+NoShow = NOT(User.Flange=1)
+MoveTo  X = Width*0.85; Y = Height*0.15
+LineTo  X = Width; Y = Height*0.15
+LineTo  X = Width; Y = Height*0.85
+LineTo  X = Width*0.85; Y = Height*0.85
+LineTo  X = Width*0.85; Y = Height*0.15

@@ -1,22 +1,25 @@
 # Erzeugt von stencils/make_pid.py (JD38) -- nicht von Hand ändern.
-# Kühlturm (ISO 10628-2): eingeschnürter Umriss 30 x 40 mm mit der Wasserlinie unten (Deutung).
-# Visio: Kühlturm 1/2, Kühlturm.
+# Kühlturm (ISO 10628-2): eingeschnürter Umriss 30 x 40 mm mit der Wasserlinie unten (Deutung).  Varianten
+# (Deutung): Ventilator oben (saugend): Zelle 30 x 30 mm mit Rieseleinbauten (Kreuz) und Kamin 15 mm mit
+# dem Ventilator (Kreis Ø 8 mm, zwei Flügel); Ventilator unten (drückend): Zelle 30 x 35 mm, der Ventilator
+# unten, Austritt 10 mm oben.  Die Wasserstutzen wandern auf die Zellenwand.  Visio: Kühlturm (Naturzug),
+# Kühlturm 1, Kühlturm 2.
 master: Cooling tower
 name.de: Kühlturm
 name.en: Cooling tower
 name.es: Torre de refrigeración
 name.it: Torre di raffreddamento
 name.fr: Tour de refroidissement
-prompt.de: Kühlturm nach ISO 10628: der eingeschnürte Turm; Wasser oben herein, unten heraus.
-prompt.en: Cooling tower to ISO 10628: the waisted tower; water in at the top, out at the bottom.
-prompt.es: Torre de refrigeración según ISO 10628: la torre estrechada; agua por arriba, salida por abajo.
-prompt.it: Torre di raffreddamento secondo ISO 10628: la torre strozzata; acqua in alto, uscita in basso.
-prompt.fr: Tour de refroidissement selon l'ISO 10628 : la tour étranglée ; eau en haut, sortie en bas.
-keywords.de: Kühlturm, Rückkühlwerk, Nasskühlturm, Kühlwasser, ISO 10628
-keywords.en: cooling tower, wet cooling tower, cooling water, ISO 10628
-keywords.es: torre de refrigeración, agua de refrigeración, ISO 10628
-keywords.it: torre di raffreddamento, acqua di raffreddamento, ISO 10628
-keywords.fr: tour de refroidissement, aéroréfrigérant, eau de refroidissement, ISO 10628
+prompt.de: Kühlturm nach ISO 10628: der eingeschnürte Naturzugturm oder ein Zellenkühler mit Ventilator oben oder unten; Wasser oben herein, unten heraus. Varianten im Kontextmenü.
+prompt.en: Cooling tower to ISO 10628: the waisted natural draft tower or a mechanical draft cell with the fan at the top or bottom; water in at the top, out at the bottom. Variants in the context menu.
+prompt.es: Torre de refrigeración según ISO 10628: la torre de tiro natural estrechada o una celda de tiro mecánico con ventilador arriba o abajo; agua por arriba, salida por abajo. Variantes en el menú contextual.
+prompt.it: Torre di raffreddamento secondo ISO 10628: la torre a tiraggio naturale strozzata o una cella a tiraggio meccanico con ventilatore in alto o in basso; acqua in alto, uscita in basso. Varianti nel menu contestuale.
+prompt.fr: Tour de refroidissement selon l'ISO 10628 : la tour à tirage naturel étranglée ou une cellule à tirage mécanique avec ventilateur en haut ou en bas ; eau en haut, sortie en bas. Variantes dans le menu contextuel.
+keywords.de: Kühlturm, Rückkühlwerk, Nasskühlturm, Naturzug, Zellenkühler, Kühlwasser, ISO 10628
+keywords.en: cooling tower, wet cooling tower, natural draft, induced draft, forced draft, cooling water, ISO 10628
+keywords.es: torre de refrigeración, tiro natural, tiro inducido, tiro forzado, agua de refrigeración, ISO 10628
+keywords.it: torre di raffreddamento, tiraggio naturale, tiraggio indotto, tiraggio forzato, acqua di raffreddamento, ISO 10628
+keywords.fr: tour de refroidissement, aéroréfrigérant, tirage naturel, tirage induit, tirage forcé, ISO 10628
 line_style: Connector
 fill_style: Normal
 text_style: Normal
@@ -39,6 +42,9 @@ EndArrow = 0
 FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
 FillBkgnd = FillForegnd
 ObjType = 1
+# Gruppe mit den Teilen Cover/Ink: ein Klick nimmt das ganze Symbol, die eigene Geometrie liegt dahinter
+SelectMode = 0
+DisplayMode = 1
 # die Beschriftung neben dem Symbol, aufrecht; die Breite mit Spielraum für die fette Schrift
 # mancher Designs
 TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
@@ -51,6 +57,55 @@ TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
 
 [User]
 msvShapeCategories:  Value = "Process;Equipment;Heat exchanger"
+Kind:  Value = MAX(0,LOOKUP(Prop.Kind,Prop.Kind.Format))
+
+[Property]
+Kind:  Type = 1
+        Label.de = "Bauart"
+        Label.en = "Kind"
+        Label.es = "Tipo"
+        Label.it = "Tipo"
+        Label.fr = "Type"
+        Prompt.de = "Naturzug (eingeschnürter Turm), Ventilator oben (saugend) oder Ventilator unten (drückend)"
+        Prompt.en = "Natural draft (waisted tower), fan at the top (induced draft) or fan at the bottom (forced draft)"
+        Prompt.es = "Tiro natural (torre estrechada), ventilador arriba (tiro inducido) o ventilador abajo (tiro forzado)"
+        Prompt.it = "Tiraggio naturale (torre strozzata), ventilatore in alto (tiraggio indotto) o in basso (tiraggio forzato)"
+        Prompt.fr = "Tirage naturel (tour étranglée), ventilateur en haut (tirage induit) ou en bas (tirage forcé)"
+        Format.de = "Naturzug;Ventilator oben;Ventilator unten"
+        Format.en = "Natural draft;Induced draft;Forced draft"
+        Format.es = "Tiro natural;Tiro inducido;Tiro forzado"
+        Format.it = "Tiraggio naturale;Tiraggio indotto;Tiraggio forzato"
+        Format.fr = "Tirage naturel;Tirage induit;Tirage forcé"
+        Value = INDEX(0,Prop.Kind.Format)
+
+[Actions]
+Kind:  Action = 0
+        Menu.de = "Bauart"
+        Menu.en = "Kind"
+        Menu.es = "Tipo"
+        Menu.it = "Tipo"
+        Menu.fr = "Type"
+Kind0:  Action = SETF(GETREF(Prop.Kind),"INDEX(0,Prop.Kind.Format)")
+        Checked = User.Kind=0; FlyoutChild = TRUE
+        Menu.de = "Naturzug"
+        Menu.en = "Natural draft"
+        Menu.es = "Tiro natural"
+        Menu.it = "Tiraggio naturale"
+        Menu.fr = "Tirage naturel"
+Kind1:  Action = SETF(GETREF(Prop.Kind),"INDEX(1,Prop.Kind.Format)")
+        Checked = User.Kind=1; FlyoutChild = TRUE
+        Menu.de = "Ventilator oben"
+        Menu.en = "Induced draft"
+        Menu.es = "Tiro inducido"
+        Menu.it = "Tiraggio indotto"
+        Menu.fr = "Tirage induit"
+Kind2:  Action = SETF(GETREF(Prop.Kind),"INDEX(2,Prop.Kind.Format)")
+        Checked = User.Kind=2; FlyoutChild = TRUE
+        Menu.de = "Ventilator unten"
+        Menu.en = "Forced draft"
+        Menu.es = "Tiro forzado"
+        Menu.it = "Tiraggio forzato"
+        Menu.fr = "Tirage forcé"
 
 [Controls]
 Row_1:  X = Width*(31/30); Y = Height*1.05
@@ -64,12 +119,13 @@ Row_1:  X = Width*(31/30); Y = Height*1.05
         Tip.fr = "Déplacer l'étiquette"
 
 [Connection]
-Row  X = Width*(1/3); Y = Height*0.625; DirX = 1; DirY = 0
-Row  X = Width*(2/3); Y = Height*0.625; DirX = -1; DirY = 0
+Row  X = IF(User.Kind=0,Width*(1/3),0); Y = Height*0.625; DirX = 1; DirY = 0
+Row  X = IF(User.Kind=0,Width*(2/3),Width); Y = Height*0.625; DirX = -1; DirY = 0
 Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
 Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
 
 [Geometry]
+NoShow = NOT(User.Kind=0)
 MoveTo  X = 0; Y = 0
 LineTo  X = Width; Y = 0
 LineTo  X = Width*(2/3); Y = Height*0.625
@@ -79,6 +135,128 @@ LineTo  X = Width*(1/3); Y = Height*0.625
 LineTo  X = 0; Y = 0
 
 [Geometry]
+NoShow = NOT(User.Kind=1)
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height*0.75
+LineTo  X = 0; Y = Height*0.75
+LineTo  X = 0; Y = 0
+
+[Geometry]
+NoShow = NOT(User.Kind=1)
+MoveTo  X = Width*0.25; Y = Height*0.75
+LineTo  X = Width*0.75; Y = Height*0.75
+LineTo  X = Width*0.75; Y = Height
+LineTo  X = Width*0.25; Y = Height
+LineTo  X = Width*0.25; Y = Height*0.75
+
+[Geometry]
+NoShow = NOT(User.Kind=2)
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height*0.875
+LineTo  X = 0; Y = Height*0.875
+LineTo  X = 0; Y = 0
+
+[Geometry]
+NoShow = NOT(User.Kind=2)
+MoveTo  X = Width*(1/3); Y = Height*0.875
+LineTo  X = Width*(2/3); Y = Height*0.875
+LineTo  X = Width*(2/3); Y = Height
+LineTo  X = Width*(1/3); Y = Height
+LineTo  X = Width*(1/3); Y = Height*0.875
+
+[Geometry]
+NoShow = NOT(User.Kind=0)
 NoFill = TRUE
 MoveTo  X = Width*(1/6); Y = Height*0.2
 LineTo  X = Width*(5/6); Y = Height*0.2
+
+[Geometry]
+NoShow = NOT(User.Kind=1)
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*0.25
+LineTo  X = Width; Y = Height*0.25
+MoveTo  X = 0; Y = Height*0.5
+LineTo  X = Width; Y = Height*0.5
+MoveTo  X = 0; Y = Height*0.25
+LineTo  X = Width; Y = Height*0.5
+MoveTo  X = 0; Y = Height*0.5
+LineTo  X = Width; Y = Height*0.25
+MoveTo  X = 0; Y = Height*0.1
+LineTo  X = Width; Y = Height*0.1
+
+[Geometry]
+NoShow = NOT(User.Kind=2)
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*0.375
+LineTo  X = Width; Y = Height*0.375
+MoveTo  X = 0; Y = Height*0.625
+LineTo  X = Width; Y = Height*0.625
+MoveTo  X = 0; Y = Height*0.375
+LineTo  X = Width; Y = Height*0.625
+MoveTo  X = 0; Y = Height*0.625
+LineTo  X = Width; Y = Height*0.375
+
+[Part Cover]
+
+[Shape]
+# getönt und umrandet wie das Symbol, über dessen eigener Geometrie (Flächen, die andere überdecken)
+LineColor = Sheet.1!LineColor
+LineWeight = Sheet.1!LineWeight
+LinePattern = Sheet.1!LinePattern
+FillForegnd = Sheet.1!FillForegnd
+FillBkgnd = Sheet.1!FillForegnd
+FillPattern = Sheet.1!FillPattern
+ShdwPattern = 0
+LockTextEdit = 1
+
+[Geometry]
+NoShow = NOT(Sheet.1!User.Kind=1)
+Ellipse  X = Width*0.5; Y = Height*0.875; A = Width*(19/30); B = Height*0.875; C = Width*0.5; D = Height*0.975
+
+[Geometry]
+NoShow = NOT(Sheet.1!User.Kind=2)
+Ellipse  X = Width*0.5; Y = Height*0.175; A = Width*(19/30); B = Height*0.175; C = Width*0.5; D = Height*0.275
+
+[Part Ink]
+
+[Shape]
+# fest in der Linienfarbe des Symbols (Pfeilspitzen, Punkte, volle Flächen der Norm)
+LineColor = Sheet.1!LineColor
+LineWeight = Sheet.1!LineWeight
+LinePattern = 1
+FillForegnd = Sheet.1!LineColor
+FillBkgnd = Sheet.1!LineColor
+FillPattern = 1
+FillForegndTrans = 0%
+ShdwPattern = 0
+LockTextEdit = 1
+
+[Geometry]
+NoShow = NOT(Sheet.1!User.Kind=1)
+MoveTo  X = Width*0.5; Y = Height*0.875
+LineTo  X = Width*0.4467; Y = Height*0.935
+LineTo  X = Width*0.5533; Y = Height*0.935
+LineTo  X = Width*0.5; Y = Height*0.875
+
+[Geometry]
+NoShow = NOT(Sheet.1!User.Kind=1)
+MoveTo  X = Width*0.5; Y = Height*0.875
+LineTo  X = Width*0.4467; Y = Height*0.815
+LineTo  X = Width*0.5533; Y = Height*0.815
+LineTo  X = Width*0.5; Y = Height*0.875
+
+[Geometry]
+NoShow = NOT(Sheet.1!User.Kind=2)
+MoveTo  X = Width*0.5; Y = Height*0.175
+LineTo  X = Width*0.4467; Y = Height*0.235
+LineTo  X = Width*0.5533; Y = Height*0.235
+LineTo  X = Width*0.5; Y = Height*0.175
+
+[Geometry]
+NoShow = NOT(Sheet.1!User.Kind=2)
+MoveTo  X = Width*0.5; Y = Height*0.175
+LineTo  X = Width*0.4467; Y = Height*0.115
+LineTo  X = Width*0.5533; Y = Height*0.115
+LineTo  X = Width*0.5; Y = Height*0.175
