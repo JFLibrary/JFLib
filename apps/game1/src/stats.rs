@@ -6,7 +6,8 @@
 // the CPU time of recording them, read-backs, frames held back, its device).  Nothing of it reaches the game.
 //
 //   game1 stats: KIND room CODE PHASE, lock L, round R map M mode X phase P (red B blue B), rtt R ms, view F/s (gap p50
-//   p99 max ms), gpu view F/s (draw us, reads R, held H, level, output O, apart A, W x H[, error]), snapshots N (mean B
+//   p99 max ms), gpu view F/s (draw us, reads R, held H, level, output O, apart A, W x H, GPU class C: shadows N x S, P %
+//   [, error]), snapshots N (mean B
 //   bytes; bad, no base, stale), predictions compared C, corrections K (error max E m; smoothed S, snapped P), shots S
 //   hits H kills K, health H
 
@@ -69,9 +70,10 @@ impl Stats {
             Conn::Online(_) => "UDP",
         };
         let vi = ui.gpu_view_info(0, view);
+        let picture = crate::scene::picture().map_or(String::new(), |(class, r)| format!(", GPU class {:?}: {}", class, r.text()));
         let gv = match &vi {
             Some(i) => format!(
-                "{:.1}/s ({} us a frame, reads {}, held {}, level {:?}, output {}, apart {}, {} x {}{})",
+                "{:.1}/s ({} us a frame, reads {}, held {}, level {:?}, output {}, apart {}, {} x {}{}{})",
                 i.frames.saturating_sub(v0) as f64 / secs,
                 i.draw_us / i.frames.max(1),
                 i.reads,
@@ -81,6 +83,7 @@ impl Stats {
                 i.apart,
                 i.size.0,
                 i.size.1,
+                picture,
                 i.error.as_ref().map_or(String::new(), |e| format!(", error {}", e))
             ),
             None => String::from("-"),

@@ -15,8 +15,17 @@
 //                   media.name), corked while paused, its latency as the server reports it and
 //                   as the stream does, gone after close; a system sound from a scratch theme
 //                   (WAV) and the generated tone without one; no server: SKIP
+//   --test silent   the real output with silence only (every sample 0, every volume 0: never
+//                   audible, for machines with a speaker in the room such as the Mac mini): how
+//                   often and how much the device pulls (about the stream's rate in frames a
+//                   second, timed), latency, the device's name; a fill stream's end (Ended, the
+//                   device stops asking); a push stream written as the ring takes it, finish ->
+//                   Ended no sooner than real time allows; pause / start / stop (the device stands
+//                   still while paused); a device change (Windows, Linux, macOS, iOS); play()'s
+//                   mixer closes after 2 s of silence and the next play() opens it again
 //
-// The tones are quiet (-26 dBFS) and short; they are audible on the speakers.
+// The tones of play, sounds and pulse are quiet (-26 dBFS) and short; they are audible on the
+// speakers.  silent plays nothing that can be heard.
 
 use alloc::format;
 use alloc::string::String;
@@ -60,8 +69,9 @@ pub fn run(name: &str) -> i32 {
         "play" => t_play(&mut t),
         "sounds" => t_sounds(&mut t),
         "pulse" => t_pulse(&mut t),
+        "silent" => t_silent(&mut t),
         _ => {
-            plat::write_stderr(b"usage: audiotest --test play|sounds|pulse\n");
+            plat::write_stderr(b"usage: audiotest --test play|sounds|pulse|silent\n");
             return 2;
         }
     }
@@ -280,6 +290,168 @@ fn t_play(t: &mut T) {
             t.check(b > 0.002 && b > 8.0 * b_off, "play: the 777 Hz fill tone at 44.1 kHz reached the device (loopback)");
         }
     }
+}
+
+/// --test silent (see the module header): nothing but zeros reaches the device, every volume is 0
+fn t_silent(t: &mut T) {
+    use alloc::sync::Arc;
+    use core::sync::atomic::{AtomicU64, Ordering};
+    if !audio::available() {
+        t.skip("silent: no output device / sound service here");
+        return;
+    }
+    // 1. a fill stream of zeros: how often and how much the device pulls, timed
+    let (pulled, calls) = (Arc::new(AtomicU64::new(0)), Arc::new(AtomicU64::new(0)));
+    let (p, c) = (pulled.clone(), calls.clone());
+    let cfg = Config { rate: 48_000, channels: 2, latency_ms: 40, name: "audiotest silent" };
+    let f = Stream::open_fill(&cfg, move |buf: &mut [f32]| {
+        // (the buffer comes zeroed: it stays so)
+        p.fetch_add((buf.len() / 2) as u64, Ordering::Relaxed);
+        c.fetch_add(1, Ordering::Relaxed);
+        true
+    });
+    let f = match f {
+        Ok(f) => f,
+        Err(e) => {
+            t.check(false, &format!("silent: open a fill stream ({e})"));
+            return;
+        }
+    };
+    f.set_volume(0.0);
+    let running = wait_for(3000, || pulled.load(Ordering::Relaxed) > 0);
+    t.check(running && f.state() == State::Playing, &format!("silent: the device asks for frames ({:?})", f.state()));
+    let (t0, p0, c0, r0) = (plat::time_us(), pulled.load(Ordering::Relaxed), calls.load(Ordering::Relaxed), f.renders());
+    plat::sleep_ms(1500);
+    let (t1, p1, c1, r1) = (plat::time_us(), pulled.load(Ordering::Relaxed), calls.load(Ordering::Relaxed), f.renders());
+    let secs = (t1 - t0) as f64 / 1e6;
+    let rate = (p1 - p0) as f64 / secs;
+    let per_call = (p1 - p0) as f64 / (c1 - c0).max(1) as f64;
+    t.info(&format!("pulled {} frames in {:.3} s: {rate:.0} frames/s, {} calls ({:.1}/s, {per_call:.0} frames each), renders {}, latency {:.1} ms, device \"{}\"",
+                    p1 - p0, secs, c1 - c0, (c1 - c0) as f64 / secs, r1 - r0, f.latency_ms(), f.device()));
+    t.check((rate - 48_000.0).abs() < 4800.0, &format!("silent: the device pulls the stream's rate ({rate:.0} of 48000 frames a second)"));
+    t.check(c1 - c0 >= 10 && r1 - r0 >= c1 - c0, &format!("silent: {} calls of the fill, {} renders in 1.5 s", c1 - c0, r1 - r0));
+    t.check(f.latency_ms() > 0.5 && f.latency_ms() < 250.0, &format!("silent: latency {:.1} ms", f.latency_ms()));
+    if cfg!(any(windows, target_os = "macos")) {
+        t.check(!f.device().is_empty(), &format!("silent: the device has a name (\"{}\")", f.device()));
+    }
+    drop(f);
+
+    // 2. a fill stream's end: Ended, then the device stops asking
+    let mut left = 14_400usize;
+    let f = Stream::open_fill(&cfg, move |buf: &mut [f32]| {
+        left = left.saturating_sub(buf.len() / 2);
+        left > 0
+    });
+    match f {
+        Ok(f) => {
+            f.set_volume(0.0);
+            let ended = wait_for(3000, || f.state() == State::Ended);
+            t.check(ended && f.played() >= 14_400, &format!("silent: a fill stream that returns false ends ({:?}, {} frames played)", f.state(), f.played()));
+            plat::sleep_ms(100);
+            let r0 = f.renders();
+            plat::sleep_ms(400);
+            t.check(f.renders() == r0, &format!("silent: after the end the device asks no more ({} renders in 400 ms)", f.renders() - r0));
+            // start() plays again (the fill ends again at once)
+            f.start();
+            let again = wait_for(3000, || f.renders() > r0 && f.state() == State::Ended);
+            t.check(again, &format!("silent: start() after the end asks again and ends again ({:?}, {} renders)", f.state(), f.renders() - r0));
+        }
+        Err(e) => t.check(false, &format!("silent: open a fill stream that ends ({e})")),
+    }
+
+    // 3. a push stream: 600 ms of zeros written as the ring takes them; finish -> Ended, not sooner than real time
+    let pcfg = Config { rate: 48_000, channels: 2, latency_ms: 60, name: "audiotest silent push" };
+    match Stream::open(&pcfg) {
+        Ok(mut s) => {
+            s.set_volume(0.0);
+            let zeros = alloc::vec![0.0f32; 28_800 * 2];
+            let (mut pos, start) = (0usize, plat::time_us());
+            let mut lat = 0.0f32;
+            while pos < 28_800 && plat::time_us() - start < 5_000_000 {
+                pos += s.write(&zeros[pos * 2..]);
+                lat = lat.max(s.latency_ms());
+                plat::sleep_ms(4);
+            }
+            s.finish();
+            let ended = wait_for(3000, || s.state() == State::Ended);
+            let ms = (plat::time_us() - start) as f32 / 1000.0;
+            t.check(pos == 28_800 && ended, &format!("silent: 600 ms of zeros written as the ring took them, then Ended ({pos} frames, {:?})", s.state()));
+            t.check(s.played() >= 28_800 && s.played() < 28_800 + 9600, &format!("silent: {} frames played", s.played()));
+            t.check(ms > 600.0 - lat - 30.0 && ms < 2500.0, &format!("silent: the end came after {ms:.0} ms (600 ms of frames, latency up to {lat:.1} ms)"));
+            t.check(s.underruns() <= 2, &format!("silent: {} underruns", s.underruns()));
+        }
+        Err(e) => t.check(false, &format!("silent: open a push stream ({e})")),
+    }
+
+    // 4. pause: the position and the device stand still; start goes on; stop empties the ring
+    match Stream::open(&pcfg) {
+        Ok(mut s) => {
+            s.set_volume(0.0);
+            let zeros = alloc::vec![0.0f32; 48_000 * 2];
+            let feed = |s: &mut Stream, ms: u32| {
+                let end = plat::time_us() + ms as u64 * 1000;
+                while plat::time_us() < end {
+                    s.write(&zeros[..s.writable() * 2]);
+                    plat::sleep_ms(4);
+                }
+            };
+            feed(&mut s, 200);
+            s.pause();
+            plat::sleep_ms(100);
+            let (p0, r0) = (s.played(), s.renders());
+            plat::sleep_ms(300);
+            t.check(s.state() == State::Paused && s.played() == p0 && s.queued() > 0, &format!("silent: paused, the position stays ({p0} -> {}), the ring keeps {} frames", s.played(), s.queued()));
+            t.check(s.renders() == r0, &format!("silent: paused, the device asks nothing ({} renders)", s.renders() - r0));
+            s.start();
+            feed(&mut s, 200);
+            t.check(s.played() > p0 + 2400 && s.renders() > r0, &format!("silent: started again, it goes on ({} frames)", s.played()));
+            s.stop();
+            let flushed = wait_for(500, || s.queued() == 0);
+            t.check(flushed && s.state() == State::Stopped, &format!("silent: stop() empties the ring ({} queued, {:?})", s.queued(), s.state()));
+            s.start();
+            let before = s.played();
+            feed(&mut s, 150);
+            t.check(s.played() > before, "silent: start() after stop() plays again");
+        }
+        Err(e) => t.check(false, &format!("silent: open a stream to pause ({e})")),
+    }
+
+    // 5. a device change while playing: the stream plays on to its end
+    if cfg!(any(windows, target_os = "linux", target_vendor = "apple")) {
+        match Stream::open(&pcfg) {
+            Ok(mut s) => {
+                s.set_volume(0.0);
+                let zeros = alloc::vec![0.0f32; 86_400 * 2];
+                let (mut pos, start, mut changed) = (0usize, plat::time_us(), false);
+                while pos < 86_400 && plat::time_us() - start < 8_000_000 {
+                    pos += s.write(&zeros[pos * 2..]);
+                    if !changed && pos > 9600 {
+                        s.test_device_change();
+                        changed = true;
+                    }
+                    plat::sleep_ms(4);
+                }
+                s.finish();
+                let ended = wait_for(4000, || s.state() == State::Ended);
+                t.check(ended && s.device_changes() == 1, &format!("silent: after a device change the stream plays on to its end ({:?}, {} change(s))", s.state(), s.device_changes()));
+                t.check(s.played() >= 86_400, &format!("silent: every frame was played ({} of 86400)", s.played()));
+            }
+            Err(e) => t.check(false, &format!("silent: open a stream for the device change ({e})")),
+        }
+    }
+
+    // 6. play()'s mixer: a silent sound; after 2 s of silence it closes, the next sound opens it again
+    let Ok(hush) = Sound::new(48_000, 1, alloc::vec![0.0f32; 7200]) else { return };
+    let play = |t: &mut T, what: &str| match audio::play_gains(&hush, 0.0, 0.0) {
+        Ok(v) => t.check(wait_for(2000, || !v.playing()), &format!("silent: {what}: a silent voice plays to its end")),
+        Err(e) => t.check(false, &format!("silent: {what}: play() ({e})")),
+    };
+    play(t, "the mixer");
+    t.check(matches!(audio::mixer_state(), Some(State::Playing)), &format!("silent: the mixer plays ({:?})", audio::mixer_state()));
+    let closed = wait_for(4000, || audio::mixer_state() == Some(State::Ended));
+    t.check(closed, &format!("silent: the mixer closes after 2 s of silence ({:?})", audio::mixer_state()));
+    play(t, "the mixer again");
+    t.check(matches!(audio::mixer_state(), Some(State::Playing)), &format!("silent: and opens again ({:?})", audio::mixer_state()));
 }
 
 #[cfg(not(target_os = "linux"))]
