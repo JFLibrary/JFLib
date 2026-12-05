@@ -1,0 +1,572 @@
+# Erzeugt von stencils/make_schedule.py (JD40) -- nicht von Hand ändern.
+# Sammelvorgang (SH-263, JD40): eine Zeile des Gantt-Diagramms, eine Gruppe aus Zellen und Balken; gantt::attach schreibt die Bezüge auf den Rahmen.
+master: Gantt summary
+name.de: Sammelvorgang
+name.en: Summary task
+name.es: Tarea de resumen
+name.it: Attività di riepilogo
+name.fr: Tâche récapitulative
+prompt.de: Ein Sammelvorgang: fasst die eingerückten Vorgänge darunter zusammen, Anfang, Ende und Fortschritt folgen ihnen.
+prompt.en: A summary task: sums up the indented tasks below it; its start, finish and progress follow them.
+prompt.es: Una tarea de resumen: resume las tareas sangradas debajo; su inicio, fin y progreso las siguen.
+prompt.it: Un'attività di riepilogo: riassume le attività rientrate sotto di essa; inizio, fine e avanzamento le seguono.
+prompt.fr: Une tâche récapitulative : résume les tâches en retrait au-dessous ; son début, sa fin et son avancement les suivent.
+keywords.de: Sammelvorgang, Phase, Gliederung, Gantt, Zusammenfassung
+keywords.en: summary task, phase, outline, Gantt, summary
+keywords.es: resumen, fase, esquema, Gantt, tarea resumen
+keywords.it: riepilogo, fase, struttura, Gantt, sommario
+keywords.fr: récapitulatif, phase, plan, Gantt, synthèse
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 30 mm
+Width.us = 1.2 in
+Height = 7 mm
+Height.us = 0.28 in
+QuickStyleType = 3
+QuickStyleLineMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+HideText = TRUE
+
+[User]
+U:  Value = 1 mm
+    Value.us = 0.04 in
+JFD_GIndex:  Value = 1
+JFD_GLevel:  Value = 0
+JFD_GKind:  Value = 2
+JFD_GPlan:  Value = 46027
+JFD_GStart:  Value = 46027
+JFD_GEnd:  Value = 46032
+JFD_GDayW:  Value = 6 mm
+    Value.us = 0.24 in
+JFD_GE:  Value = 2
+JFD_GK:  Value = 5
+JFD_GRowH:  Value = 7 mm
+    Value.us = 0.28 in
+JFD_GW1:  Value = 0 mm
+    Value.us = 0 in
+JFD_GW2:  Value = 0 mm
+    Value.us = 0 in
+JFD_GW3:  Value = 0 mm
+    Value.us = 0 in
+JFD_GW4:  Value = 0 mm
+    Value.us = 0 in
+JFD_GW5:  Value = 0 mm
+    Value.us = 0 in
+JFD_GW6:  Value = 0 mm
+    Value.us = 0 in
+JFD_GW7:  Value = 0 mm
+    Value.us = 0 in
+JFD_GX1:  Value = 0 mm
+    Value.us = 0 in
+JFD_GX2:  Value = 0 mm
+    Value.us = 0 in
+JFD_GX3:  Value = 0 mm
+    Value.us = 0 in
+JFD_GX4:  Value = 0 mm
+    Value.us = 0 in
+JFD_GX5:  Value = 0 mm
+    Value.us = 0 in
+JFD_GX6:  Value = 0 mm
+    Value.us = 0 in
+JFD_GX7:  Value = 0 mm
+    Value.us = 0 in
+JFD_GX8:  Value = 0 mm
+    Value.us = 0 in
+JFD_GDateMask:  Value.de = "{{dd.MM.yy}}"
+        Value.en = "{{M/d/yy}}"
+        Value.es = "{{dd/MM/yy}}"
+        Value.it = "{{dd/MM/yy}}"
+        Value.fr = "{{dd/MM/yy}}"
+JFD_GDay1:  Value.de = "Tag"
+        Value.en = "day"
+        Value.es = "día"
+        Value.it = "giorno"
+        Value.fr = "jour"
+JFD_GDays:  Value.de = "Tage"
+        Value.en = "days"
+        Value.es = "días"
+        Value.it = "giorni"
+        Value.fr = "jours"
+# Anfang und Ende als Zahl, die Arbeitstage bis vor den Anfang, der erste Arbeitstag nach dem Ende
+JFD_GSn:  Value = INT(Prop.Start/DATETIME(1))
+JFD_GFn:  Value = INT(Prop.Finish/DATETIME(1))
+JFD_GS0:  Value = User.JFD_GK*INT((User.JFD_GSn-1-User.JFD_GE)/7)+MIN(MODULUS(User.JFD_GSn-1-User.JFD_GE,7)+1,User.JFD_GK)
+JFD_GDn:  Value = MAX(INT(Prop.Duration),1)
+JFD_GNext:  Value = User.JFD_GE+7*INT((User.JFD_GK*INT((User.JFD_GFn-User.JFD_GE)/7)+MIN(MODULUS(User.JFD_GFn-User.JFD_GE,7)+1,User.JFD_GK)+1-1)/User.JFD_GK)+MODULUS(User.JFD_GK*INT((User.JFD_GFn-User.JFD_GE)/7)+MIN(MODULUS(User.JFD_GFn-User.JFD_GE,7)+1,User.JFD_GK)+1-1,User.JFD_GK)
+# die Lage des Balkens (ungekürzt, dann auf die Skala gekürzt)
+XS:  Value = User.JFD_GX8+(User.JFD_GSn-User.JFD_GStart)*User.JFD_GDayW
+XF:  Value = User.JFD_GX8+(User.JFD_GFn+1-User.JFD_GStart)*User.JFD_GDayW
+B0:  Value = MIN(MAX(User.XS,User.JFD_GX8),Width)
+B1:  Value = MIN(MAX(User.XF,User.JFD_GX8),Width)
+XP:  Value = MIN(MAX(User.XS+(User.XF-User.XS)*MAX(MIN(Prop.Complete,100),0)/100,User.JFD_GX8),Width)
+Bar:  Value = IF(User.JFD_GKind=1,AND(User.XS>=User.JFD_GX8,User.XS<=Width),User.B1>User.B0)
+R:  Value = Height*0.3
+
+[Property]
+Name:  Type = 0
+        Label.de = "Name"
+        Label.en = "Name"
+        Label.es = "Nombre"
+        Label.it = "Nome"
+        Label.fr = "Nom"
+        Prompt.de = "Der Name des Vorgangs"
+        Prompt.en = "The task's name"
+        Prompt.es = "El nombre de la tarea"
+        Prompt.it = "Il nome dell'attività"
+        Prompt.fr = "Le nom de la tâche"
+        Value.de = "Sammelvorgang"
+        Value.en = "Summary task"
+        Value.es = "Tarea de resumen"
+        Value.it = "Attività di riepilogo"
+        Value.fr = "Tâche récapitulative"
+Start:  Type = 5; Format = User.JFD_GDateMask
+        Label.de = "Anfang"
+        Label.en = "Start"
+        Label.es = "Inicio"
+        Label.it = "Inizio"
+        Label.fr = "Début"
+        Prompt.de = "Der erste Arbeitstag (frühestens nach den Vorgängern)"
+        Prompt.en = "The first working day (not before the predecessors end)"
+        Prompt.es = "El primer día laborable (no antes de que terminen las predecesoras)"
+        Prompt.it = "Il primo giorno lavorativo (non prima della fine delle predecessore)"
+        Prompt.fr = "Le premier jour ouvré (pas avant la fin des prédécesseurs)"
+        Value = DATETIME(SETATREF(User.JFD_GPlan))
+Finish:  Type = 5; Format = User.JFD_GDateMask
+        Label.de = "Ende"
+        Label.en = "Finish"
+        Label.es = "Fin"
+        Label.it = "Fine"
+        Label.fr = "Fin"
+        Prompt.de = "Der letzte Arbeitstag"
+        Prompt.en = "The last working day"
+        Prompt.es = "El último día laborable"
+        Prompt.it = "L'ultimo giorno lavorativo"
+        Prompt.fr = "Le dernier jour ouvré"
+        Value = DATETIME(User.JFD_GE+7*INT((User.JFD_GS0+User.JFD_GDn-1)/User.JFD_GK)+MODULUS(User.JFD_GS0+User.JFD_GDn-1,User.JFD_GK)+0*SETATREF(Prop.Duration,SETATREFEVAL(MAX(User.JFD_GK*INT((INT(SETATREFEXPR()/DATETIME(1))-User.JFD_GE)/7)+MIN(MODULUS(INT(SETATREFEXPR()/DATETIME(1))-User.JFD_GE,7)+1,User.JFD_GK)-User.JFD_GS0,1))))
+Duration:  Type = 2; Format = "0"
+        Label.de = "Dauer"
+        Label.en = "Duration"
+        Label.es = "Duración"
+        Label.it = "Durata"
+        Label.fr = "Durée"
+        Prompt.de = "Die Dauer in Arbeitstagen"
+        Prompt.en = "The duration in working days"
+        Prompt.es = "La duración en días laborables"
+        Prompt.it = "La durata in giorni lavorativi"
+        Prompt.fr = "La durée en jours ouvrés"
+        Value = 5
+Complete:  Type = 2; Format = "0"
+        Label.de = "Fortschritt (%)"
+        Label.en = "Complete (%)"
+        Label.es = "Progreso (%)"
+        Label.it = "Avanzamento (%)"
+        Label.fr = "Avancement (%)"
+        Prompt.de = "Wie viel erledigt ist, in Prozent"
+        Prompt.en = "How much is done, in percent"
+        Prompt.es = "Cuánto está hecho, en porcentaje"
+        Prompt.it = "Quanto è fatto, in percentuale"
+        Prompt.fr = "Ce qui est fait, en pourcentage"
+        Value = 0
+Resources:  Type = 0
+        Label.de = "Ressourcen"
+        Label.en = "Resources"
+        Label.es = "Recursos"
+        Label.it = "Risorse"
+        Label.fr = "Ressources"
+        Prompt.de = "Wer oder was daran arbeitet"
+        Prompt.en = "Who or what works on it"
+        Prompt.es = "Quién o qué trabaja en ella"
+        Prompt.it = "Chi o cosa ci lavora"
+        Prompt.fr = "Qui ou quoi y travaille"
+        Value = ""
+
+# Anfang und Ende des Balkens: dort kleben die Verknüpfungen
+[Connection]
+Row  X = User.B0; Y = Height*0.5; DirX = 1; DirY = 0
+Row  X = User.B1; Y = Height*0.5; DirX = -1; DirY = 0
+
+# die Linien der Zeile: unten und zwischen den Spalten
+[Part Rules]
+line_style: Connector
+
+[Shape]
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 106
+BeginArrow = 0
+EndArrow = 0
+LineWeight = 0.5 pt
+LineColor = THEMEGUARD(TINT(THEMEVAL("VariantColor7"),110))
+LinePattern = 1
+
+[Geometry]
+NoFill = TRUE
+NoShow = Sheet.1!User.JFD_GX8<=0
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+
+[Geometry]
+NoFill = TRUE
+NoShow = Sheet.1!User.JFD_GW2<=0
+MoveTo  X = Sheet.1!User.JFD_GX2; Y = 0
+LineTo  X = Sheet.1!User.JFD_GX2; Y = Height
+
+[Geometry]
+NoFill = TRUE
+NoShow = Sheet.1!User.JFD_GW3<=0
+MoveTo  X = Sheet.1!User.JFD_GX3; Y = 0
+LineTo  X = Sheet.1!User.JFD_GX3; Y = Height
+
+[Geometry]
+NoFill = TRUE
+NoShow = Sheet.1!User.JFD_GW4<=0
+MoveTo  X = Sheet.1!User.JFD_GX4; Y = 0
+LineTo  X = Sheet.1!User.JFD_GX4; Y = Height
+
+[Geometry]
+NoFill = TRUE
+NoShow = Sheet.1!User.JFD_GW5<=0
+MoveTo  X = Sheet.1!User.JFD_GX5; Y = 0
+LineTo  X = Sheet.1!User.JFD_GX5; Y = Height
+
+[Geometry]
+NoFill = TRUE
+NoShow = Sheet.1!User.JFD_GW6<=0
+MoveTo  X = Sheet.1!User.JFD_GX6; Y = 0
+LineTo  X = Sheet.1!User.JFD_GX6; Y = Height
+
+[Geometry]
+NoFill = TRUE
+NoShow = Sheet.1!User.JFD_GW7<=0
+MoveTo  X = Sheet.1!User.JFD_GX7; Y = 0
+LineTo  X = Sheet.1!User.JFD_GX7; Y = Height
+
+[Geometry]
+NoFill = TRUE
+NoShow = Sheet.1!User.JFD_GX8<=0
+MoveTo  X = Sheet.1!User.JFD_GX8; Y = 0
+LineTo  X = Sheet.1!User.JFD_GX8; Y = Height
+
+[Part Cell1]
+text.de: {fld 0}
+text.en: {fld 0}
+text.es: {fld 0}
+text.it: {fld 0}
+text.fr: {fld 0}
+style: Text Only
+
+[Shape]
+PinX = GUARD(Sheet.1!User.JFD_GX1+Sheet.1!User.JFD_GW1*0.5)
+PinY = GUARD(Sheet.1!Height*0.5)
+Width = GUARD(MAX(Sheet.1!User.JFD_GW1,Sheet.1!User.U*0.1))
+Height = GUARD(Sheet.1!Height)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+Angle = GUARD(0 deg)
+HideText = Sheet.1!User.JFD_GW1<=0
+VerticalAlign = 1
+LeftMargin = 0.5 mm
+RightMargin = 0.5 mm
+TopMargin = 0 mm
+BottomMargin = 0 mm
+
+[Field]
+Row  Value = Sheet.1!User.JFD_GIndex; Type = 2; Format = "0"
+
+[Character]
+Row  Style = IF(Sheet.1!User.JFD_GKind=2,1,0); Size = 8 pt
+
+[Paragraph]
+Row  HorzAlign = 1
+
+[Part Cell2]
+text.de: {fld 0}
+text.en: {fld 0}
+text.es: {fld 0}
+text.it: {fld 0}
+text.fr: {fld 0}
+style: Text Only
+
+[Shape]
+PinX = GUARD(Sheet.1!User.JFD_GX2+Sheet.1!User.JFD_GW2*0.5)
+PinY = GUARD(Sheet.1!Height*0.5)
+Width = GUARD(MAX(Sheet.1!User.JFD_GW2,Sheet.1!User.U*0.1))
+Height = GUARD(Sheet.1!Height)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+Angle = GUARD(0 deg)
+HideText = Sheet.1!User.JFD_GW2<=0
+VerticalAlign = 1
+LeftMargin = Sheet.1!User.U+Sheet.1!User.JFD_GLevel*Sheet.1!User.U*3
+RightMargin = 0.5 mm
+TopMargin = 0 mm
+BottomMargin = 0 mm
+
+[Field]
+Row  Value = Sheet.1!Prop.Name; Type = 0; Format = "@"
+
+[Character]
+Row  Style = IF(Sheet.1!User.JFD_GKind=2,1,0); Size = 8 pt
+
+[Paragraph]
+Row  HorzAlign = 0
+
+[Part Cell3]
+text.de: {fld 0}
+text.en: {fld 0}
+text.es: {fld 0}
+text.it: {fld 0}
+text.fr: {fld 0}
+style: Text Only
+
+[Shape]
+PinX = GUARD(Sheet.1!User.JFD_GX3+Sheet.1!User.JFD_GW3*0.5)
+PinY = GUARD(Sheet.1!Height*0.5)
+Width = GUARD(MAX(Sheet.1!User.JFD_GW3,Sheet.1!User.U*0.1))
+Height = GUARD(Sheet.1!Height)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+Angle = GUARD(0 deg)
+HideText = Sheet.1!User.JFD_GW3<=0
+VerticalAlign = 1
+LeftMargin = 0.5 mm
+RightMargin = 0.5 mm
+TopMargin = 0 mm
+BottomMargin = 0 mm
+
+[Field]
+Row  Value = Sheet.1!Prop.Start; Unit = date; Type = 5; Format = Sheet.1!User.JFD_GDateMask
+
+[Character]
+Row  Style = IF(Sheet.1!User.JFD_GKind=2,1,0); Size = 8 pt
+
+[Paragraph]
+Row  HorzAlign = 1
+
+[Part Cell4]
+text.de: {fld 0}
+text.en: {fld 0}
+text.es: {fld 0}
+text.it: {fld 0}
+text.fr: {fld 0}
+style: Text Only
+
+[Shape]
+PinX = GUARD(Sheet.1!User.JFD_GX4+Sheet.1!User.JFD_GW4*0.5)
+PinY = GUARD(Sheet.1!Height*0.5)
+Width = GUARD(MAX(Sheet.1!User.JFD_GW4,Sheet.1!User.U*0.1))
+Height = GUARD(Sheet.1!Height)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+Angle = GUARD(0 deg)
+HideText = Sheet.1!User.JFD_GW4<=0
+VerticalAlign = 1
+LeftMargin = 0.5 mm
+RightMargin = 0.5 mm
+TopMargin = 0 mm
+BottomMargin = 0 mm
+
+[Field]
+Row  Value = Sheet.1!Prop.Finish; Unit = date; Type = 5; Format = Sheet.1!User.JFD_GDateMask
+
+[Character]
+Row  Style = IF(Sheet.1!User.JFD_GKind=2,1,0); Size = 8 pt
+
+[Paragraph]
+Row  HorzAlign = 1
+
+[Part Cell5]
+text.de: {fld 0}
+text.en: {fld 0}
+text.es: {fld 0}
+text.it: {fld 0}
+text.fr: {fld 0}
+style: Text Only
+
+[Shape]
+PinX = GUARD(Sheet.1!User.JFD_GX5+Sheet.1!User.JFD_GW5*0.5)
+PinY = GUARD(Sheet.1!Height*0.5)
+Width = GUARD(MAX(Sheet.1!User.JFD_GW5,Sheet.1!User.U*0.1))
+Height = GUARD(Sheet.1!Height)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+Angle = GUARD(0 deg)
+HideText = Sheet.1!User.JFD_GW5<=0
+VerticalAlign = 1
+LeftMargin = 0.5 mm
+RightMargin = 0.5 mm
+TopMargin = 0 mm
+BottomMargin = 0 mm
+
+[Field]
+Row  Value = Sheet.1!Prop.Duration&" "&IF(Sheet.1!Prop.Duration=1,Sheet.1!User.JFD_GDay1,Sheet.1!User.JFD_GDays); Type = 0; Format = "@"
+
+[Character]
+Row  Style = IF(Sheet.1!User.JFD_GKind=2,1,0); Size = 8 pt
+
+[Paragraph]
+Row  HorzAlign = 1
+
+[Part Cell6]
+text.de: {fld 0}
+text.en: {fld 0}
+text.es: {fld 0}
+text.it: {fld 0}
+text.fr: {fld 0}
+style: Text Only
+
+[Shape]
+PinX = GUARD(Sheet.1!User.JFD_GX6+Sheet.1!User.JFD_GW6*0.5)
+PinY = GUARD(Sheet.1!Height*0.5)
+Width = GUARD(MAX(Sheet.1!User.JFD_GW6,Sheet.1!User.U*0.1))
+Height = GUARD(Sheet.1!Height)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+Angle = GUARD(0 deg)
+HideText = Sheet.1!User.JFD_GW6<=0
+VerticalAlign = 1
+LeftMargin = 0.5 mm
+RightMargin = 0.5 mm
+TopMargin = 0 mm
+BottomMargin = 0 mm
+
+[Field]
+Row  Value = ROUND(Sheet.1!Prop.Complete,0)&" %"; Type = 0; Format = "@"
+
+[Character]
+Row  Style = IF(Sheet.1!User.JFD_GKind=2,1,0); Size = 8 pt
+
+[Paragraph]
+Row  HorzAlign = 1
+
+[Part Cell7]
+text.de: {fld 0}
+text.en: {fld 0}
+text.es: {fld 0}
+text.it: {fld 0}
+text.fr: {fld 0}
+style: Text Only
+
+[Shape]
+PinX = GUARD(Sheet.1!User.JFD_GX7+Sheet.1!User.JFD_GW7*0.5)
+PinY = GUARD(Sheet.1!Height*0.5)
+Width = GUARD(MAX(Sheet.1!User.JFD_GW7,Sheet.1!User.U*0.1))
+Height = GUARD(Sheet.1!Height)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+Angle = GUARD(0 deg)
+HideText = Sheet.1!User.JFD_GW7<=0
+VerticalAlign = 1
+LeftMargin = 0.5 mm
+RightMargin = 0.5 mm
+TopMargin = 0 mm
+BottomMargin = 0 mm
+
+[Field]
+Row  Value = Sheet.1!Prop.Resources; Type = 0; Format = "@"
+
+[Character]
+Row  Style = IF(Sheet.1!User.JFD_GKind=2,1,0); Size = 8 pt
+
+[Paragraph]
+Row  HorzAlign = 0
+
+# der Balken: Vorgang (Variantenfarbe 1), Sammelvorgang (Schiefer, Enden nach unten), Meilenstein (Raute, Ocker)
+[Part Bar]
+
+[Shape]
+QuickStyleFillColor = IF(Sheet.1!User.JFD_GKind=1,102,IF(Sheet.1!User.JFD_GKind=2,106,100))
+FillForegnd = THEMEGUARD(THEMEVAL(QuickStyleFillColor))
+FillBkgnd = FillForegnd
+
+[Geometry]
+NoLine = TRUE
+NoShow = OR(Sheet.1!User.JFD_GKind<>0,NOT(Sheet.1!User.Bar))
+MoveTo  X = Sheet.1!User.B0; Y = Height*0.25
+LineTo  X = Sheet.1!User.B1; Y = Height*0.25
+LineTo  X = Sheet.1!User.B1; Y = Height*0.75
+LineTo  X = Sheet.1!User.B0; Y = Height*0.75
+LineTo  X = Sheet.1!User.B0; Y = Height*0.25
+
+[Geometry]
+NoLine = TRUE
+NoShow = OR(Sheet.1!User.JFD_GKind<>2,NOT(Sheet.1!User.Bar))
+MoveTo  X = Sheet.1!User.B0; Y = Height*0.3
+LineTo  X = Sheet.1!User.B0; Y = Height*0.7
+LineTo  X = Sheet.1!User.B1; Y = Height*0.7
+LineTo  X = Sheet.1!User.B1; Y = Height*0.3
+LineTo  X = Sheet.1!User.B1-MIN(Height*0.2,(Sheet.1!User.B1-Sheet.1!User.B0)*0.5); Y = Height*0.48
+LineTo  X = Sheet.1!User.B0+MIN(Height*0.2,(Sheet.1!User.B1-Sheet.1!User.B0)*0.5); Y = Height*0.48
+LineTo  X = Sheet.1!User.B0; Y = Height*0.3
+
+[Geometry]
+NoLine = TRUE
+NoShow = OR(Sheet.1!User.JFD_GKind<>1,NOT(Sheet.1!User.Bar))
+MoveTo  X = Sheet.1!User.XS; Y = Height*0.5-Sheet.1!User.R
+LineTo  X = Sheet.1!User.XS+Sheet.1!User.R; Y = Height*0.5
+LineTo  X = Sheet.1!User.XS; Y = Height*0.5+Sheet.1!User.R
+LineTo  X = Sheet.1!User.XS-Sheet.1!User.R; Y = Height*0.5
+LineTo  X = Sheet.1!User.XS; Y = Height*0.5-Sheet.1!User.R
+
+# der Fortschritt: ein dunkleres Band im Balken
+[Part Progress]
+
+[Shape]
+QuickStyleFillColor = IF(Sheet.1!User.JFD_GKind=2,106,100)
+FillForegnd = THEMEGUARD(SHADE(THEMEVAL(QuickStyleFillColor),45))
+FillBkgnd = FillForegnd
+
+[Geometry]
+NoLine = TRUE
+NoShow = OR(Sheet.1!User.JFD_GKind<>0,NOT(Sheet.1!User.Bar),Sheet.1!User.XP<=Sheet.1!User.B0)
+MoveTo  X = Sheet.1!User.B0; Y = Height*0.4
+LineTo  X = Sheet.1!User.XP; Y = Height*0.4
+LineTo  X = Sheet.1!User.XP; Y = Height*0.6
+LineTo  X = Sheet.1!User.B0; Y = Height*0.6
+LineTo  X = Sheet.1!User.B0; Y = Height*0.4
+
+[Geometry]
+NoLine = TRUE
+NoShow = OR(Sheet.1!User.JFD_GKind<>2,NOT(Sheet.1!User.Bar),Sheet.1!User.XP<=Sheet.1!User.B0)
+MoveTo  X = Sheet.1!User.B0; Y = Height*0.56
+LineTo  X = Sheet.1!User.XP; Y = Height*0.56
+LineTo  X = Sheet.1!User.XP; Y = Height*0.66
+LineTo  X = Sheet.1!User.B0; Y = Height*0.66
+LineTo  X = Sheet.1!User.B0; Y = Height*0.56
+
+# rechts neben dem Balken: die Ressourcen, beim Meilenstein sein Datum
+[Part Label]
+text.de: {fld 0}
+text.en: {fld 0}
+text.es: {fld 0}
+text.it: {fld 0}
+text.fr: {fld 0}
+style: Text Only
+
+[Shape]
+PinX = GUARD(IF(Sheet.1!User.JFD_GKind=1,Sheet.1!User.XS+Sheet.1!User.R,Sheet.1!User.B1)+Sheet.1!User.U*22.5)
+PinY = GUARD(Sheet.1!Height*0.5)
+Width = GUARD(Sheet.1!User.U*40)
+Height = GUARD(Sheet.1!Height)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+Angle = GUARD(0 deg)
+HideText = OR(NOT(Sheet.1!User.Bar),AND(Sheet.1!User.JFD_GKind<>1,LEN(Sheet.1!Prop.Resources)=0))
+VerticalAlign = 1
+LeftMargin = 0 mm
+RightMargin = 0 mm
+TopMargin = 0 mm
+BottomMargin = 0 mm
+
+[Field]
+Row  Value = IF(Sheet.1!User.JFD_GKind=1,FORMAT(Sheet.1!User.JFD_GSn,Sheet.1!User.JFD_GDateMask),Sheet.1!Prop.Resources); Type = 0; Format = "@"
+
+[Character]
+Row  Size = 7 pt
+
+[Paragraph]
+Row  HorzAlign = 0

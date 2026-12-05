@@ -1,0 +1,364 @@
+# Erzeugt von stencils/make_schedule.py (JD40) -- nicht von Hand ändern.
+# Legende 2 (SH-265, JD40): Vorgangsknoten nach der Netzplantechnik; pert::relink schreibt die Formeln der Vor- und Rückwärtsrechnung.
+master: PERT legend 2
+name.de: Legende 2
+name.en: Legend 2
+name.es: Leyenda 2
+name.it: Legenda 2
+name.fr: Légende 2
+prompt.de: Erklärt die Felder der Knoten PERT 2.
+prompt.en: Explains the fields of the PERT 2 nodes.
+prompt.es: Explica los campos de los nodos PERT 2.
+prompt.it: Spiega i campi dei nodi PERT 2.
+prompt.fr: Explique les champs des nœuds PERT 2.
+keywords.de: Legende, PERT, Netzplan, Erklärung
+keywords.en: legend, PERT, network, key
+keywords.es: leyenda, PERT, red, explicación
+keywords.it: legenda, PERT, reticolo, spiegazione
+keywords.fr: légende, PERT, réseau, explication
+text.de: Vorgang
+text.en: Task
+text.es: Tarea
+text.it: Attività
+text.fr: Tâche
+
+[Shape]
+Width = 54 mm
+Width.us = 2.16 in
+Height = 32 mm
+Height.us = 1.28 in
+QuickStyleLineColor = IF(User.JFD_PCrit,103,100)
+QuickStyleFillColor = IF(User.JFD_PCrit,103,100)
+LineWeight = IF(User.JFD_PCrit,2 pt,1 pt)
+TxtPinX = Width*0.5+User.U*5
+TxtPinY = Height-User.U*0-User.U*4
+TxtWidth = Width-User.U*10
+TxtHeight = User.U*8
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+VerticalAlign = 1
+LeftMargin = 1 mm
+RightMargin = 1 mm
+TopMargin = 0 mm
+BottomMargin = 0 mm
+
+[User]
+U:  Value = 1 mm
+    Value.us = 0.04 in
+JFD_PNode:  Value = 0
+JFD_PCrit:  Value = FALSE
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = Height-User.U*8
+LineTo  X = Width; Y = Height-User.U*8
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = Height-User.U*16
+LineTo  X = Width; Y = Height-User.U*16
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = Height-User.U*24
+LineTo  X = Width; Y = Height-User.U*24
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.333333; Y = Height-User.U*8
+LineTo  X = Width*0.333333; Y = Height-User.U*16
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.666667; Y = Height-User.U*8
+LineTo  X = Width*0.666667; Y = Height-User.U*16
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.5; Y = Height-User.U*16
+LineTo  X = Width*0.5; Y = Height-User.U*24
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.5; Y = Height-User.U*24
+LineTo  X = Width*0.5; Y = Height-User.U*32
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = User.U*10; Y = Height-User.U*0
+LineTo  X = User.U*10; Y = Height-User.U*8
+
+[Part Box]
+fill_style: Normal
+line_style: Normal
+
+[Shape]
+QuickStyleFillColor = IF(Sheet.1!User.JFD_PCrit,103,100)
+
+[Geometry]
+NoLine = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+[Part FNr]
+text.de: Nr.
+text.en: No.
+text.es: N.º
+text.it: N.
+text.fr: N°
+style: Text Only
+
+[Shape]
+PinX = GUARD(Sheet.1!User.U*5)
+PinY = GUARD(Sheet.1!Height-Sheet.1!User.U*4)
+Width = GUARD(Sheet.1!User.U*10)
+Height = GUARD(Sheet.1!User.U*8)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+Angle = GUARD(0 deg)
+VerticalAlign = 1
+LeftMargin = 0 mm
+RightMargin = 0 mm
+TopMargin = 0 mm
+BottomMargin = 0 mm
+
+[Character]
+Row  Style = 0; Size = 7 pt
+
+[Paragraph]
+Row  HorzAlign = 1
+
+[Part FDuration]
+text.de: D
+text.en: DUR
+text.es: D
+text.it: D
+text.fr: D
+style: Text Only
+
+[Shape]
+PinX = GUARD(Sheet.1!Width*0.166667)
+PinY = GUARD(Sheet.1!Height-Sheet.1!User.U*12)
+Width = GUARD(Sheet.1!Width/3)
+Height = GUARD(Sheet.1!User.U*8)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+Angle = GUARD(0 deg)
+VerticalAlign = 1
+LeftMargin = 0 mm
+RightMargin = 0 mm
+TopMargin = 0 mm
+BottomMargin = 0 mm
+
+[Character]
+Row  Style = 0; Size = 7 pt
+
+[Paragraph]
+Row  HorzAlign = 1
+
+[Part FTF]
+text.de: GP
+text.en: TF
+text.es: HT
+text.it: MT
+text.fr: MT
+style: Text Only
+
+[Shape]
+PinX = GUARD(Sheet.1!Width*0.5)
+PinY = GUARD(Sheet.1!Height-Sheet.1!User.U*12)
+Width = GUARD(Sheet.1!Width/3)
+Height = GUARD(Sheet.1!User.U*8)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+Angle = GUARD(0 deg)
+VerticalAlign = 1
+LeftMargin = 0 mm
+RightMargin = 0 mm
+TopMargin = 0 mm
+BottomMargin = 0 mm
+
+[Character]
+Row  Style = 0; Size = 7 pt
+
+[Paragraph]
+Row  HorzAlign = 1
+
+[Part FFF]
+text.de: FP
+text.en: FF
+text.es: HL
+text.it: ML
+text.fr: ML
+style: Text Only
+
+[Shape]
+PinX = GUARD(Sheet.1!Width*0.833333)
+PinY = GUARD(Sheet.1!Height-Sheet.1!User.U*12)
+Width = GUARD(Sheet.1!Width/3)
+Height = GUARD(Sheet.1!User.U*8)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+Angle = GUARD(0 deg)
+VerticalAlign = 1
+LeftMargin = 0 mm
+RightMargin = 0 mm
+TopMargin = 0 mm
+BottomMargin = 0 mm
+
+[Character]
+Row  Style = 0; Size = 7 pt
+
+[Paragraph]
+Row  HorzAlign = 1
+
+[Part FES]
+text.de: FAZ
+text.en: ES
+text.es: IC
+text.it: IP
+text.fr: DTO
+style: Text Only
+
+[Shape]
+PinX = GUARD(Sheet.1!Width*0.25)
+PinY = GUARD(Sheet.1!Height-Sheet.1!User.U*20)
+Width = GUARD(Sheet.1!Width/2)
+Height = GUARD(Sheet.1!User.U*8)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+Angle = GUARD(0 deg)
+VerticalAlign = 1
+LeftMargin = 0 mm
+RightMargin = 0 mm
+TopMargin = 0 mm
+BottomMargin = 0 mm
+
+[Character]
+Row  Style = 0; Size = 7 pt
+
+[Paragraph]
+Row  HorzAlign = 1
+
+[Part FEF]
+text.de: FEZ
+text.en: EF
+text.es: FC
+text.it: FP
+text.fr: FTO
+style: Text Only
+
+[Shape]
+PinX = GUARD(Sheet.1!Width*0.75)
+PinY = GUARD(Sheet.1!Height-Sheet.1!User.U*20)
+Width = GUARD(Sheet.1!Width/2)
+Height = GUARD(Sheet.1!User.U*8)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+Angle = GUARD(0 deg)
+VerticalAlign = 1
+LeftMargin = 0 mm
+RightMargin = 0 mm
+TopMargin = 0 mm
+BottomMargin = 0 mm
+
+[Character]
+Row  Style = 0; Size = 7 pt
+
+[Paragraph]
+Row  HorzAlign = 1
+
+[Part FLS]
+text.de: SAZ
+text.en: LS
+text.es: IL
+text.it: IT
+text.fr: DTA
+style: Text Only
+
+[Shape]
+PinX = GUARD(Sheet.1!Width*0.25)
+PinY = GUARD(Sheet.1!Height-Sheet.1!User.U*28)
+Width = GUARD(Sheet.1!Width/2)
+Height = GUARD(Sheet.1!User.U*8)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+Angle = GUARD(0 deg)
+VerticalAlign = 1
+LeftMargin = 0 mm
+RightMargin = 0 mm
+TopMargin = 0 mm
+BottomMargin = 0 mm
+
+[Character]
+Row  Style = 0; Size = 7 pt
+
+[Paragraph]
+Row  HorzAlign = 1
+
+[Part FLF]
+text.de: SEZ
+text.en: LF
+text.es: FL
+text.it: FT
+text.fr: FTA
+style: Text Only
+
+[Shape]
+PinX = GUARD(Sheet.1!Width*0.75)
+PinY = GUARD(Sheet.1!Height-Sheet.1!User.U*28)
+Width = GUARD(Sheet.1!Width/2)
+Height = GUARD(Sheet.1!User.U*8)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+Angle = GUARD(0 deg)
+VerticalAlign = 1
+LeftMargin = 0 mm
+RightMargin = 0 mm
+TopMargin = 0 mm
+BottomMargin = 0 mm
+
+[Character]
+Row  Style = 0; Size = 7 pt
+
+[Paragraph]
+Row  HorzAlign = 1
+
+[Part Key]
+text.de: FAZ: Frühester Anfang\nD: Dauer\nFEZ: Frühestes Ende\nSAZ: Spätester Anfang\nGP: Gesamtpuffer\nSEZ: Spätestes Ende\nFP: Freier Puffer
+text.en: ES: Early start\nDUR: Duration\nEF: Early finish\nLS: Late start\nTF: Total float\nLF: Late finish\nFF: Free float
+text.es: IC: Inicio más cercano\nD: Duración\nFC: Fin más cercano\nIL: Inicio más lejano\nHT: Holgura total\nFL: Fin más lejano\nHL: Holgura libre
+text.it: IP: Inizio al più presto\nD: Durata\nFP: Fine al più presto\nIT: Inizio al più tardi\nMT: Margine totale\nFT: Fine al più tardi\nML: Margine libero
+text.fr: DTO: Début au plus tôt\nD: Durée\nFTO: Fin au plus tôt\nDTA: Début au plus tard\nMT: Marge totale\nFTA: Fin au plus tard\nML: Marge libre
+style: Text Only
+
+[Shape]
+PinX = GUARD(Sheet.1!Width+Sheet.1!User.U*22)
+PinY = GUARD(Sheet.1!Height*0.5)
+Width = GUARD(Sheet.1!User.U*40)
+Height = GUARD(Sheet.1!Height)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+Angle = GUARD(0 deg)
+VerticalAlign = 1
+LeftMargin = 0 mm
+RightMargin = 0 mm
+TopMargin = 0 mm
+BottomMargin = 0 mm
+
+[Character]
+Row  Size = 7 pt
+
+[Paragraph]
+Row  HorzAlign = 0

@@ -1,0 +1,429 @@
+# Erzeugt von stencils/make_schedule.py (JD40) -- nicht von Hand ändern.
+# PERT 1 (SH-265, JD40): Vorgangsknoten nach der Netzplantechnik; pert::relink schreibt die Formeln der Vor- und Rückwärtsrechnung.
+master: PERT 1
+name.de: PERT 1
+name.en: PERT 1
+name.es: PERT 1
+name.it: PERT 1
+name.fr: PERT 1
+prompt.de: Ein Vorgangsknoten des Netzplans: Dauer, früheste und späteste Lage, Puffer. Mit Verbindern verknüpft, rechnet die App Vor- und Rückwärtsrechnung; der kritische Weg ist rot.
+prompt.en: A task node of the network: duration, early and late dates, float. Linked with connectors, the app computes the forward and backward pass; the critical path is red.
+prompt.es: Un nodo de tarea de la red: duración, fechas más cercanas y más lejanas, holgura. Unidos con conectores, la aplicación calcula hacia delante y hacia atrás; la ruta crítica es roja.
+prompt.it: Un nodo attività del reticolo: durata, date al più presto e al più tardi, margine. Collegati con connettori, l'app calcola in avanti e all'indietro; il percorso critico è rosso.
+prompt.fr: Un nœud de tâche du réseau : durée, dates au plus tôt et au plus tard, marge. Reliés par des connecteurs, l'application calcule en avant et en arrière ; le chemin critique est rouge.
+keywords.de: PERT, Netzplan, Vorgangsknoten, kritischer Weg, Puffer, CPM
+keywords.en: PERT, network, activity node, critical path, float, CPM
+keywords.es: PERT, red, nodo, ruta crítica, holgura, CPM
+keywords.it: PERT, reticolo, nodo, percorso critico, margine, CPM
+keywords.fr: PERT, réseau, nœud, chemin critique, marge, CPM
+text.de: Vorgang
+text.en: Task
+text.es: Tarea
+text.it: Attività
+text.fr: Tâche
+
+[Shape]
+Width = 54 mm
+Width.us = 2.16 in
+Height = 27 mm
+Height.us = 1.08 in
+QuickStyleLineColor = IF(User.JFD_PCrit,103,100)
+QuickStyleFillColor = IF(User.JFD_PCrit,103,100)
+LineWeight = IF(User.JFD_PCrit,2 pt,1 pt)
+TxtPinX = Width*0.5+User.U*5
+TxtPinY = Height-User.U*9-User.U*4.5
+TxtWidth = Width-User.U*10
+TxtHeight = User.U*9
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+VerticalAlign = 1
+LeftMargin = 1 mm
+RightMargin = 1 mm
+TopMargin = 0 mm
+BottomMargin = 0 mm
+
+[User]
+U:  Value = 1 mm
+    Value.us = 0.04 in
+JFD_PNode:  Value = 1
+JFD_PCrit:  Value = Prop.TF<=0
+
+[Property]
+Nr:  Type = 0
+        Label.de = "Nummer"
+        Label.en = "Number"
+        Label.es = "Número"
+        Label.it = "Numero"
+        Label.fr = "Numéro"
+        Prompt.de = "Die Nummer des Vorgangs"
+        Prompt.en = "The task's number"
+        Prompt.es = "El número de la tarea"
+        Prompt.it = "Il numero dell'attività"
+        Prompt.fr = "Le numéro de la tâche"
+        Value = "1"
+Duration:  Type = 2; Format = "0"
+        Label.de = "Dauer"
+        Label.en = "Duration"
+        Label.es = "Duración"
+        Label.it = "Durata"
+        Label.fr = "Durée"
+        Prompt.de = "Die Dauer in Zeiteinheiten (Tagen)"
+        Prompt.en = "The duration in time units (days)"
+        Prompt.es = "La duración en unidades de tiempo (días)"
+        Prompt.it = "La durata in unità di tempo (giorni)"
+        Prompt.fr = "La durée en unités de temps (jours)"
+        Value = 5
+ES:  Type = 2; Format = "0"
+        Label.de = "Frühester Anfang"
+        Label.en = "Early start"
+        Label.es = "Inicio más cercano"
+        Label.it = "Inizio al più presto"
+        Label.fr = "Début au plus tôt"
+        Prompt.de = "Von der App berechnet"
+        Prompt.en = "Computed by the app"
+        Prompt.es = "Calculado por la aplicación"
+        Prompt.it = "Calcolato dall'app"
+        Prompt.fr = "Calculé par l'application"
+        Value = 0
+EF:  Type = 2; Format = "0"
+        Label.de = "Frühestes Ende"
+        Label.en = "Early finish"
+        Label.es = "Fin más cercano"
+        Label.it = "Fine al più presto"
+        Label.fr = "Fin au plus tôt"
+        Prompt.de = "Von der App berechnet"
+        Prompt.en = "Computed by the app"
+        Prompt.es = "Calculado por la aplicación"
+        Prompt.it = "Calcolato dall'app"
+        Prompt.fr = "Calculé par l'application"
+        Value = GUARD(Prop.ES+Prop.Duration)
+LS:  Type = 2; Format = "0"
+        Label.de = "Spätester Anfang"
+        Label.en = "Late start"
+        Label.es = "Inicio más lejano"
+        Label.it = "Inizio al più tardi"
+        Label.fr = "Début au plus tard"
+        Prompt.de = "Von der App berechnet"
+        Prompt.en = "Computed by the app"
+        Prompt.es = "Calculado por la aplicación"
+        Prompt.it = "Calcolato dall'app"
+        Prompt.fr = "Calculé par l'application"
+        Value = GUARD(Prop.LF-Prop.Duration)
+LF:  Type = 2; Format = "0"
+        Label.de = "Spätestes Ende"
+        Label.en = "Late finish"
+        Label.es = "Fin más lejano"
+        Label.it = "Fine al più tardi"
+        Label.fr = "Fin au plus tard"
+        Prompt.de = "Von der App berechnet"
+        Prompt.en = "Computed by the app"
+        Prompt.es = "Calculado por la aplicación"
+        Prompt.it = "Calcolato dall'app"
+        Prompt.fr = "Calculé par l'application"
+        Value = GUARD(Prop.EF)
+TF:  Type = 2; Format = "0"
+        Label.de = "Gesamtpuffer"
+        Label.en = "Total float"
+        Label.es = "Holgura total"
+        Label.it = "Margine totale"
+        Label.fr = "Marge totale"
+        Prompt.de = "Von der App berechnet"
+        Prompt.en = "Computed by the app"
+        Prompt.es = "Calculado por la aplicación"
+        Prompt.it = "Calcolato dall'app"
+        Prompt.fr = "Calculé par l'application"
+        Value = GUARD(Prop.LS-Prop.ES)
+FF:  Type = 2; Format = "0"
+        Label.de = "Freier Puffer"
+        Label.en = "Free float"
+        Label.es = "Holgura libre"
+        Label.it = "Margine libero"
+        Label.fr = "Marge libre"
+        Prompt.de = "Von der App berechnet"
+        Prompt.en = "Computed by the app"
+        Prompt.es = "Calculado por la aplicación"
+        Prompt.it = "Calcolato dall'app"
+        Prompt.fr = "Calculé par l'application"
+        Value = GUARD(0)
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = Height-User.U*9
+LineTo  X = Width; Y = Height-User.U*9
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = Height-User.U*18
+LineTo  X = Width; Y = Height-User.U*18
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.333333; Y = Height-User.U*0
+LineTo  X = Width*0.333333; Y = Height-User.U*9
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.666667; Y = Height-User.U*0
+LineTo  X = Width*0.666667; Y = Height-User.U*9
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.333333; Y = Height-User.U*18
+LineTo  X = Width*0.333333; Y = Height-User.U*27
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.666667; Y = Height-User.U*18
+LineTo  X = Width*0.666667; Y = Height-User.U*27
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = User.U*10; Y = Height-User.U*9
+LineTo  X = User.U*10; Y = Height-User.U*18
+
+[Part Box]
+fill_style: Normal
+line_style: Normal
+
+[Shape]
+QuickStyleFillColor = IF(Sheet.1!User.JFD_PCrit,103,100)
+
+[Geometry]
+NoLine = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+[Part FES]
+text.de: {fld 0}
+text.en: {fld 0}
+text.es: {fld 0}
+text.it: {fld 0}
+text.fr: {fld 0}
+style: Text Only
+
+[Shape]
+PinX = GUARD(Sheet.1!Width*0.166667)
+PinY = GUARD(Sheet.1!Height-Sheet.1!User.U*4.5)
+Width = GUARD(Sheet.1!Width/3)
+Height = GUARD(Sheet.1!User.U*9)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+Angle = GUARD(0 deg)
+VerticalAlign = 1
+LeftMargin = 0 mm
+RightMargin = 0 mm
+TopMargin = 0 mm
+BottomMargin = 0 mm
+
+[Field]
+Row  Value = Sheet.1!Prop.ES; Type = 2; Format = "0"
+
+[Character]
+Row  Style = 1; Size = 8 pt
+
+[Paragraph]
+Row  HorzAlign = 1
+
+[Part FDuration]
+text.de: {fld 0}
+text.en: {fld 0}
+text.es: {fld 0}
+text.it: {fld 0}
+text.fr: {fld 0}
+style: Text Only
+
+[Shape]
+PinX = GUARD(Sheet.1!Width*0.5)
+PinY = GUARD(Sheet.1!Height-Sheet.1!User.U*4.5)
+Width = GUARD(Sheet.1!Width/3)
+Height = GUARD(Sheet.1!User.U*9)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+Angle = GUARD(0 deg)
+VerticalAlign = 1
+LeftMargin = 0 mm
+RightMargin = 0 mm
+TopMargin = 0 mm
+BottomMargin = 0 mm
+
+[Field]
+Row  Value = Sheet.1!Prop.Duration; Type = 2; Format = "0"
+
+[Character]
+Row  Style = 0; Size = 8 pt
+
+[Paragraph]
+Row  HorzAlign = 1
+
+[Part FEF]
+text.de: {fld 0}
+text.en: {fld 0}
+text.es: {fld 0}
+text.it: {fld 0}
+text.fr: {fld 0}
+style: Text Only
+
+[Shape]
+PinX = GUARD(Sheet.1!Width*0.833333)
+PinY = GUARD(Sheet.1!Height-Sheet.1!User.U*4.5)
+Width = GUARD(Sheet.1!Width/3)
+Height = GUARD(Sheet.1!User.U*9)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+Angle = GUARD(0 deg)
+VerticalAlign = 1
+LeftMargin = 0 mm
+RightMargin = 0 mm
+TopMargin = 0 mm
+BottomMargin = 0 mm
+
+[Field]
+Row  Value = Sheet.1!Prop.EF; Type = 2; Format = "0"
+
+[Character]
+Row  Style = 1; Size = 8 pt
+
+[Paragraph]
+Row  HorzAlign = 1
+
+[Part FNr]
+text.de: {fld 0}
+text.en: {fld 0}
+text.es: {fld 0}
+text.it: {fld 0}
+text.fr: {fld 0}
+style: Text Only
+
+[Shape]
+PinX = GUARD(Sheet.1!User.U*5)
+PinY = GUARD(Sheet.1!Height-Sheet.1!User.U*13.5)
+Width = GUARD(Sheet.1!User.U*10)
+Height = GUARD(Sheet.1!User.U*9)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+Angle = GUARD(0 deg)
+VerticalAlign = 1
+LeftMargin = 0 mm
+RightMargin = 0 mm
+TopMargin = 0 mm
+BottomMargin = 0 mm
+
+[Field]
+Row  Value = Sheet.1!Prop.Nr; Type = 0; Format = "@"
+
+[Character]
+Row  Style = 0; Size = 8 pt
+
+[Paragraph]
+Row  HorzAlign = 1
+
+[Part FLS]
+text.de: {fld 0}
+text.en: {fld 0}
+text.es: {fld 0}
+text.it: {fld 0}
+text.fr: {fld 0}
+style: Text Only
+
+[Shape]
+PinX = GUARD(Sheet.1!Width*0.166667)
+PinY = GUARD(Sheet.1!Height-Sheet.1!User.U*22.5)
+Width = GUARD(Sheet.1!Width/3)
+Height = GUARD(Sheet.1!User.U*9)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+Angle = GUARD(0 deg)
+VerticalAlign = 1
+LeftMargin = 0 mm
+RightMargin = 0 mm
+TopMargin = 0 mm
+BottomMargin = 0 mm
+
+[Field]
+Row  Value = Sheet.1!Prop.LS; Type = 2; Format = "0"
+
+[Character]
+Row  Style = 0; Size = 8 pt
+
+[Paragraph]
+Row  HorzAlign = 1
+
+[Part FTF]
+text.de: {fld 0}
+text.en: {fld 0}
+text.es: {fld 0}
+text.it: {fld 0}
+text.fr: {fld 0}
+style: Text Only
+
+[Shape]
+PinX = GUARD(Sheet.1!Width*0.5)
+PinY = GUARD(Sheet.1!Height-Sheet.1!User.U*22.5)
+Width = GUARD(Sheet.1!Width/3)
+Height = GUARD(Sheet.1!User.U*9)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+Angle = GUARD(0 deg)
+VerticalAlign = 1
+LeftMargin = 0 mm
+RightMargin = 0 mm
+TopMargin = 0 mm
+BottomMargin = 0 mm
+
+[Field]
+Row  Value = Sheet.1!Prop.TF; Type = 2; Format = "0"
+
+[Character]
+Row  Style = 0; Size = 8 pt
+
+[Paragraph]
+Row  HorzAlign = 1
+
+[Part FLF]
+text.de: {fld 0}
+text.en: {fld 0}
+text.es: {fld 0}
+text.it: {fld 0}
+text.fr: {fld 0}
+style: Text Only
+
+[Shape]
+PinX = GUARD(Sheet.1!Width*0.833333)
+PinY = GUARD(Sheet.1!Height-Sheet.1!User.U*22.5)
+Width = GUARD(Sheet.1!Width/3)
+Height = GUARD(Sheet.1!User.U*9)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+Angle = GUARD(0 deg)
+VerticalAlign = 1
+LeftMargin = 0 mm
+RightMargin = 0 mm
+TopMargin = 0 mm
+BottomMargin = 0 mm
+
+[Field]
+Row  Value = Sheet.1!Prop.LF; Type = 2; Format = "0"
+
+[Character]
+Row  Style = 0; Size = 8 pt
+
+[Paragraph]
+Row  HorzAlign = 1
+

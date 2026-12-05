@@ -1,0 +1,41 @@
+# Erzeugt von stencils/make_schedule.py (JD40) -- nicht von Hand ändern.
+# Titel (SH-265, JD40): ein Textfeld in 14 pt fett.
+master: PERT title
+name.de: Titel
+name.en: Title
+name.es: Título
+name.it: Titolo
+name.fr: Titre
+prompt.de: Der Titel des Terminplans, fett.
+prompt.en: The schedule's title, bold.
+prompt.es: El título del plan, en negrita.
+prompt.it: Il titolo del piano, in grassetto.
+prompt.fr: Le titre du planning, en gras.
+keywords.de: Titel, Überschrift, Projekt, Gantt
+keywords.en: title, heading, project, Gantt
+keywords.es: título, encabezado, proyecto, Gantt
+keywords.it: titolo, intestazione, progetto, Gantt
+keywords.fr: titre, en-tête, projet, Gantt
+text.de: Netzplan
+text.en: Network plan
+text.es: Plan del proyecto
+text.it: Piano di progetto
+text.fr: Plan de projet
+style: Text Only
+
+[Shape]
+Width = 100 mm
+Width.us = 4 in
+Height = 10 mm
+Height.us = 0.4 in
+VerticalAlign = 1
+LeftMargin = 0 mm
+RightMargin = 0 mm
+TopMargin = 0 mm
+BottomMargin = 0 mm
+
+[Character]
+Row  Style = 1; Size = 14 pt
+
+[Paragraph]
+Row  HorzAlign = 0

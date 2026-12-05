@@ -1,0 +1,13 @@
+# Erzeugt von stencils/make_schedule.py (JD40) -- nicht von Hand ändern.
+# Kalender-Shapes (SH-264, JD40): Monat, mehrere Wochen, Woche, Tag, kleiner Monat, Jahr, Termin, mehrtägiges Ereignis und
+# Symbole für Einträge (eigene Zeichnungen, calendar/*.svg).  Schnell-Shapes: Monat, Woche, Termin, mehrtägiges Ereignis.
+stencil: Calendar Shapes
+file: calendar
+name.de: Kalender-Shapes
+name.en: Calendar Shapes
+name.es: Formas de calendario
+name.it: Forme per calendari
+name.fr: Formes de calendrier
+category: schedule
+masters: month, week, appointment, multi_day_event, multiple_weeks, day, mini_month, year, clock, important, idea, travel_train, birthday, sun
+quick: 4

@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="192" height="192"
+     fill="none" stroke="#2E343B" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round">
+  <title>Clock: a round dial with two hands at ten past ten</title>
+  <circle class="body" cx="24" cy="25" r="18" fill="#F7F8FA" stroke="none"/>
+  <circle class="tint" cx="24" cy="25" r="18" fill="none" stroke="#4F7396" stroke-width="3"/>
+  <path class="ink" d="M24 11V13M24 37V39M10 25H12M36 25H38" stroke-width="1.5"/>
+  <path class="ink" d="M24 25L17.5 20.5M24 25L31 17" stroke-width="2"/>
+  <circle class="ink" cx="24" cy="25" r="1.4" fill="#2E343B" stroke="none"/>
+</svg>

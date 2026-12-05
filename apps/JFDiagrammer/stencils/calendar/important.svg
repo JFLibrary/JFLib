@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="192" height="192"
+     fill="none" stroke="#2E343B" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round">
+  <title>Important: a flag on a pole</title>
+  <path class="tint" d="M14 8H38L33 15.5L38 23H14Z" fill="#A65A4A" stroke="none"/>
+  <path class="ink" d="M14 8H38L33 15.5L38 23H14"/>
+  <path class="ink" d="M13 5V44" stroke-width="2.5"/>
+  <path class="ink" d="M8 44H19"/>
+</svg>

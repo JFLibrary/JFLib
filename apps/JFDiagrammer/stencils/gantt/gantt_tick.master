@@ -1,0 +1,93 @@
+# Erzeugt von stencils/make_schedule.py (JD40) -- nicht von Hand ändern.
+# Skalenfeld (SH-263, JD40): ein Abschnitt eines Bands der Skala; die App legt es in das Gantt-Diagramm und
+# schreibt seine Daten und die Bezüge auf den Rahmen (diagram_core::gantt::relayout_scale).  Der Strich links reicht
+# im oberen Band durch die Zeilen; im unteren Band mit Tagen färbt es arbeitsfreie Tage in den Zeilen.
+master: Gantt tick
+name.de: Skalenfeld
+name.en: Scale cell
+name.es: Celda de escala
+name.it: Cella della scala
+name.fr: Case d'échelle
+prompt.de: Ein Abschnitt der Zeitskala eines Gantt-Diagramms (Monat, Woche, Tag ...).
+prompt.en: A period of a Gantt chart's time scale (month, week, day ...).
+prompt.es: Un periodo de la escala de tiempo de un diagrama de Gantt (mes, semana, día...).
+prompt.it: Un periodo della scala temporale di un diagramma di Gantt (mese, settimana, giorno...).
+prompt.fr: Une période de l'échelle de temps d'un diagramme de Gantt (mois, semaine, jour...).
+text.de: {fld 0}
+text.en: {fld 0}
+text.es: {fld 0}
+text.it: {fld 0}
+text.fr: {fld 0}
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+hidden: true
+
+[Shape]
+Width = 30 mm
+Width.us = 1.2 in
+Height = 6 mm
+Height.us = 0.24 in
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 106
+QuickStyleFontMatrix = 100
+BeginArrow = 0
+EndArrow = 0
+LineWeight = 0.5 pt
+LineColor = THEMEGUARD(TINT(THEMEVAL("VariantColor7"),110))
+LinePattern = 1
+FillForegnd = THEMEGUARD(TINT(THEMEVAL("VariantColor7"),150))
+FillBkgnd = FillForegnd
+HideText = TEXTWIDTH(TheText)>Width+User.U*0.5
+VerticalAlign = 1
+LeftMargin = 0 mm
+RightMargin = 0 mm
+TopMargin = 0 mm
+BottomMargin = 0 mm
+
+[User]
+U:  Value = 1 mm
+    Value.us = 0.04 in
+JFD_TickDate:  Value = 46023
+JFD_TickEnd:  Value = 46054
+# 0 oberes Band (Strich durch die Zeilen), 1 unteres Band; 1: arbeitsfreie Tage färben
+JFD_TickBand:  Value = 0
+JFD_TickShade:  Value = 0
+JFD_TickLabel:  Value = FORMAT(User.JFD_TickDate,"{{MMMM yyyy}}")
+JFD_GE:  Value = 2
+JFD_GK:  Value = 5
+JFD_GBodyH:  Value = 21 mm
+    Value.us = 0.84 in
+JFD_Off:  Value = MODULUS(User.JFD_TickDate-User.JFD_GE,7)>=User.JFD_GK
+
+[Field]
+Row  Value = User.JFD_TickLabel; Type = 0; Format = "@"
+
+[Character]
+Row  Size = 7 pt
+
+[Paragraph]
+Row  HorzAlign = 1
+
+# der Strich am Anfang, im oberen Band bis unter die Zeilen
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = 0; Y = Height
+
+[Geometry]
+NoFill = TRUE
+NoShow = User.JFD_TickBand<>0
+MoveTo  X = 0; Y = 0
+LineTo  X = 0; Y = -User.JFD_GBodyH
+
+# arbeitsfreier Tag: Fläche über die Zeilen
+[Geometry]
+NoLine = TRUE
+NoShow = OR(User.JFD_TickShade=0,NOT(User.JFD_Off))
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = -User.JFD_GBodyH
+LineTo  X = 0; Y = -User.JFD_GBodyH
+LineTo  X = 0; Y = 0

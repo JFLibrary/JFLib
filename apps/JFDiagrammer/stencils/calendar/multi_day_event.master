@@ -1,0 +1,174 @@
+# Erzeugt von stencils/make_schedule.py (JD40) -- nicht von Hand ändern.
+# Mehrtägiges Ereignis (SH-264, JD40): sechs Abschnitte, je Woche einer; calendar::attach legt das Shape über das Raster des Blatts, die Abschnitte folgen den Daten per Formel.
+master: Multi-day event
+name.de: Mehrtägiges Ereignis
+name.en: Multi-day event
+name.es: Evento de varios días
+name.it: Evento di più giorni
+name.fr: Événement sur plusieurs jours
+prompt.de: Ein Balken über mehrere Tage (Urlaub, Messe, Reise). Auf ein Kalenderblatt gelegt, reicht er von seinem ersten bis zum letzten Tag, auch über Wochengrenzen.
+prompt.en: A bar over several days (holiday, fair, trip). Dropped onto a calendar sheet it reaches from its first to its last day, across weeks too.
+prompt.es: Una barra de varios días (vacaciones, feria, viaje). Colocada en una hoja de calendario va de su primer a su último día, también entre semanas.
+prompt.it: Una barra su più giorni (ferie, fiera, viaggio). Rilasciata su un foglio di calendario va dal suo primo all'ultimo giorno, anche oltre la settimana.
+prompt.fr: Une barre sur plusieurs jours (congés, salon, voyage). Déposée sur une feuille de calendrier, elle va de son premier à son dernier jour, même d'une semaine à l'autre.
+keywords.de: Ereignis, mehrtägig, Urlaub, Messe, Reise, Kalender
+keywords.en: event, multi-day, holiday, fair, trip, calendar
+keywords.es: evento, varios días, vacaciones, feria, viaje, calendario
+keywords.it: evento, più giorni, ferie, fiera, viaggio, calendario
+keywords.fr: événement, plusieurs jours, congés, salon, voyage, calendrier
+text.de: {fld 0}
+text.en: {fld 0}
+text.es: {fld 0}
+text.it: {fld 0}
+text.fr: {fld 0}
+
+[Shape]
+Width = 60 mm
+Width.us = 2.4 in
+Height = 5 mm
+Height.us = 0.2 in
+QuickStyleType = 3
+QuickStyleFillMatrix = 100
+QuickStyleFontMatrix = 100
+QuickStyleFillColor = 101
+FillForegnd = THEMEGUARD(THEMEVAL(QuickStyleFillColor))
+FillBkgnd = FillForegnd
+LinePattern = 0
+TxtPinX = (User.X0+User.X1)*0.5
+TxtPinY = User.Y-User.H*0.5
+TxtWidth = MAX(User.X1-User.X0,User.U*2)
+TxtHeight = User.H
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+HideText = User.X1<=User.X0
+VerticalAlign = 1
+LeftMargin = 0.7 mm
+RightMargin = 0.7 mm
+TopMargin = 0 mm
+BottomMargin = 0 mm
+
+[User]
+U:  Value = 1 mm
+    Value.us = 0.04 in
+JFD_CEntry:  Value = 2
+JFD_CSlot:  Value = 0
+# das Raster, auf dem es liegt (calendar::attach schreibt die Bezüge auf das Blatt), lose: eine Zeile
+JFD_CFirst:  Value = INT(Prop.Start/DATETIME(1))
+JFD_CCols:  Value = 7
+JFD_CRows:  Value = 1
+JFD_CTimed:  Value = 0
+JFD_CGridX0:  Value = 0 mm
+    Value.us = 0 in
+JFD_CGridTop:  Value = Height
+JFD_CCellW:  Value = Width/7
+JFD_CCellH:  Value = Height
+JFD_CAllDay:  Value = Height
+JFD_SI:  Value = INT(Prop.Start/DATETIME(1))-User.JFD_CFirst
+JFD_EI:  Value = INT(Prop.End/DATETIME(1))-User.JFD_CFirst
+H:  Value = 4 mm
+    Value.us = 0.16 in
+# der erste sichtbare Abschnitt (für den Text)
+R0:  Value = MIN(MAX(INT(MAX(User.JFD_SI,0)/User.JFD_CCols),0),User.JFD_CRows-1)
+X0:  Value = User.JFD_CGridX0+(MAX(User.JFD_SI,User.R0*User.JFD_CCols)-User.R0*User.JFD_CCols)*User.JFD_CCellW+User.U*0.5
+X1:  Value = User.JFD_CGridX0+(MIN(User.JFD_EI,User.R0*User.JFD_CCols+User.JFD_CCols-1)-User.R0*User.JFD_CCols+1)*User.JFD_CCellW-User.U*0.5
+Y:  Value = IF(User.JFD_CTimed,User.JFD_CAllDay-User.U*0.5,User.JFD_CGridTop-User.R0*User.JFD_CCellH-User.U*5)-User.JFD_CSlot*(User.H+User.U*0.5)
+
+[Property]
+Subject:  Type = 0
+        Label.de = "Betreff"
+        Label.en = "Subject"
+        Label.es = "Asunto"
+        Label.it = "Oggetto"
+        Label.fr = "Objet"
+        Prompt.de = "Worum es geht"
+        Prompt.en = "What it is about"
+        Prompt.es = "De qué se trata"
+        Prompt.it = "Di che cosa si tratta"
+        Prompt.fr = "De quoi il s'agit"
+        Value.de = "Messe"
+        Value.en = "Trade fair"
+        Value.es = "Feria"
+        Value.it = "Fiera"
+        Value.fr = "Salon"
+Start:  Type = 5; Format = "{{dd.MM.yyyy}}"
+        Label.de = "Erster Tag"
+        Label.en = "First day"
+        Label.es = "Primer día"
+        Label.it = "Primo giorno"
+        Label.fr = "Premier jour"
+        Prompt.de = "Der erste Tag"
+        Prompt.en = "The first day"
+        Prompt.es = "El primer día"
+        Prompt.it = "Il primo giorno"
+        Prompt.fr = "Le premier jour"
+        Value = DATETIME(46027)
+End:  Type = 5; Format = "{{dd.MM.yyyy}}"
+        Label.de = "Letzter Tag"
+        Label.en = "Last day"
+        Label.es = "Último día"
+        Label.it = "Ultimo giorno"
+        Label.fr = "Dernier jour"
+        Prompt.de = "Der letzte Tag"
+        Prompt.en = "The last day"
+        Prompt.es = "El último día"
+        Prompt.it = "L'ultimo giorno"
+        Prompt.fr = "Le dernier jour"
+        Value = DATETIME(46033)
+
+[Field]
+Row  Value = Prop.Subject; Type = 0; Format = "@"
+
+[Character]
+Row  Style = 1; Size = 7 pt; Color = THEMEGUARD(THEMEVAL("Light"))
+
+[Paragraph]
+Row  HorzAlign = 0
+
+[Geometry]
+NoShow = OR(0>=User.JFD_CRows,MIN(User.JFD_EI,0*User.JFD_CCols+User.JFD_CCols-1)<MAX(User.JFD_SI,0*User.JFD_CCols))
+MoveTo  X = User.JFD_CGridX0+(MAX(User.JFD_SI,0*User.JFD_CCols)-0*User.JFD_CCols)*User.JFD_CCellW+User.U*0.5; Y = IF(User.JFD_CTimed,User.JFD_CAllDay-User.U*0.5,User.JFD_CGridTop-User.JFD_CCellH*0-User.U*5)-User.JFD_CSlot*(User.H+User.U*0.5)-User.H
+LineTo  X = User.JFD_CGridX0+(MIN(User.JFD_EI,0*User.JFD_CCols+User.JFD_CCols-1)-0*User.JFD_CCols+1)*User.JFD_CCellW-User.U*0.5; Y = IF(User.JFD_CTimed,User.JFD_CAllDay-User.U*0.5,User.JFD_CGridTop-User.JFD_CCellH*0-User.U*5)-User.JFD_CSlot*(User.H+User.U*0.5)-User.H
+LineTo  X = User.JFD_CGridX0+(MIN(User.JFD_EI,0*User.JFD_CCols+User.JFD_CCols-1)-0*User.JFD_CCols+1)*User.JFD_CCellW-User.U*0.5; Y = IF(User.JFD_CTimed,User.JFD_CAllDay-User.U*0.5,User.JFD_CGridTop-User.JFD_CCellH*0-User.U*5)-User.JFD_CSlot*(User.H+User.U*0.5)
+LineTo  X = User.JFD_CGridX0+(MAX(User.JFD_SI,0*User.JFD_CCols)-0*User.JFD_CCols)*User.JFD_CCellW+User.U*0.5; Y = IF(User.JFD_CTimed,User.JFD_CAllDay-User.U*0.5,User.JFD_CGridTop-User.JFD_CCellH*0-User.U*5)-User.JFD_CSlot*(User.H+User.U*0.5)
+LineTo  X = User.JFD_CGridX0+(MAX(User.JFD_SI,0*User.JFD_CCols)-0*User.JFD_CCols)*User.JFD_CCellW+User.U*0.5; Y = IF(User.JFD_CTimed,User.JFD_CAllDay-User.U*0.5,User.JFD_CGridTop-User.JFD_CCellH*0-User.U*5)-User.JFD_CSlot*(User.H+User.U*0.5)-User.H
+
+[Geometry]
+NoShow = OR(1>=User.JFD_CRows,MIN(User.JFD_EI,1*User.JFD_CCols+User.JFD_CCols-1)<MAX(User.JFD_SI,1*User.JFD_CCols))
+MoveTo  X = User.JFD_CGridX0+(MAX(User.JFD_SI,1*User.JFD_CCols)-1*User.JFD_CCols)*User.JFD_CCellW+User.U*0.5; Y = IF(User.JFD_CTimed,User.JFD_CAllDay-User.U*0.5,User.JFD_CGridTop-User.JFD_CCellH*1-User.U*5)-User.JFD_CSlot*(User.H+User.U*0.5)-User.H
+LineTo  X = User.JFD_CGridX0+(MIN(User.JFD_EI,1*User.JFD_CCols+User.JFD_CCols-1)-1*User.JFD_CCols+1)*User.JFD_CCellW-User.U*0.5; Y = IF(User.JFD_CTimed,User.JFD_CAllDay-User.U*0.5,User.JFD_CGridTop-User.JFD_CCellH*1-User.U*5)-User.JFD_CSlot*(User.H+User.U*0.5)-User.H
+LineTo  X = User.JFD_CGridX0+(MIN(User.JFD_EI,1*User.JFD_CCols+User.JFD_CCols-1)-1*User.JFD_CCols+1)*User.JFD_CCellW-User.U*0.5; Y = IF(User.JFD_CTimed,User.JFD_CAllDay-User.U*0.5,User.JFD_CGridTop-User.JFD_CCellH*1-User.U*5)-User.JFD_CSlot*(User.H+User.U*0.5)
+LineTo  X = User.JFD_CGridX0+(MAX(User.JFD_SI,1*User.JFD_CCols)-1*User.JFD_CCols)*User.JFD_CCellW+User.U*0.5; Y = IF(User.JFD_CTimed,User.JFD_CAllDay-User.U*0.5,User.JFD_CGridTop-User.JFD_CCellH*1-User.U*5)-User.JFD_CSlot*(User.H+User.U*0.5)
+LineTo  X = User.JFD_CGridX0+(MAX(User.JFD_SI,1*User.JFD_CCols)-1*User.JFD_CCols)*User.JFD_CCellW+User.U*0.5; Y = IF(User.JFD_CTimed,User.JFD_CAllDay-User.U*0.5,User.JFD_CGridTop-User.JFD_CCellH*1-User.U*5)-User.JFD_CSlot*(User.H+User.U*0.5)-User.H
+
+[Geometry]
+NoShow = OR(2>=User.JFD_CRows,MIN(User.JFD_EI,2*User.JFD_CCols+User.JFD_CCols-1)<MAX(User.JFD_SI,2*User.JFD_CCols))
+MoveTo  X = User.JFD_CGridX0+(MAX(User.JFD_SI,2*User.JFD_CCols)-2*User.JFD_CCols)*User.JFD_CCellW+User.U*0.5; Y = IF(User.JFD_CTimed,User.JFD_CAllDay-User.U*0.5,User.JFD_CGridTop-User.JFD_CCellH*2-User.U*5)-User.JFD_CSlot*(User.H+User.U*0.5)-User.H
+LineTo  X = User.JFD_CGridX0+(MIN(User.JFD_EI,2*User.JFD_CCols+User.JFD_CCols-1)-2*User.JFD_CCols+1)*User.JFD_CCellW-User.U*0.5; Y = IF(User.JFD_CTimed,User.JFD_CAllDay-User.U*0.5,User.JFD_CGridTop-User.JFD_CCellH*2-User.U*5)-User.JFD_CSlot*(User.H+User.U*0.5)-User.H
+LineTo  X = User.JFD_CGridX0+(MIN(User.JFD_EI,2*User.JFD_CCols+User.JFD_CCols-1)-2*User.JFD_CCols+1)*User.JFD_CCellW-User.U*0.5; Y = IF(User.JFD_CTimed,User.JFD_CAllDay-User.U*0.5,User.JFD_CGridTop-User.JFD_CCellH*2-User.U*5)-User.JFD_CSlot*(User.H+User.U*0.5)
+LineTo  X = User.JFD_CGridX0+(MAX(User.JFD_SI,2*User.JFD_CCols)-2*User.JFD_CCols)*User.JFD_CCellW+User.U*0.5; Y = IF(User.JFD_CTimed,User.JFD_CAllDay-User.U*0.5,User.JFD_CGridTop-User.JFD_CCellH*2-User.U*5)-User.JFD_CSlot*(User.H+User.U*0.5)
+LineTo  X = User.JFD_CGridX0+(MAX(User.JFD_SI,2*User.JFD_CCols)-2*User.JFD_CCols)*User.JFD_CCellW+User.U*0.5; Y = IF(User.JFD_CTimed,User.JFD_CAllDay-User.U*0.5,User.JFD_CGridTop-User.JFD_CCellH*2-User.U*5)-User.JFD_CSlot*(User.H+User.U*0.5)-User.H
+
+[Geometry]
+NoShow = OR(3>=User.JFD_CRows,MIN(User.JFD_EI,3*User.JFD_CCols+User.JFD_CCols-1)<MAX(User.JFD_SI,3*User.JFD_CCols))
+MoveTo  X = User.JFD_CGridX0+(MAX(User.JFD_SI,3*User.JFD_CCols)-3*User.JFD_CCols)*User.JFD_CCellW+User.U*0.5; Y = IF(User.JFD_CTimed,User.JFD_CAllDay-User.U*0.5,User.JFD_CGridTop-User.JFD_CCellH*3-User.U*5)-User.JFD_CSlot*(User.H+User.U*0.5)-User.H
+LineTo  X = User.JFD_CGridX0+(MIN(User.JFD_EI,3*User.JFD_CCols+User.JFD_CCols-1)-3*User.JFD_CCols+1)*User.JFD_CCellW-User.U*0.5; Y = IF(User.JFD_CTimed,User.JFD_CAllDay-User.U*0.5,User.JFD_CGridTop-User.JFD_CCellH*3-User.U*5)-User.JFD_CSlot*(User.H+User.U*0.5)-User.H
+LineTo  X = User.JFD_CGridX0+(MIN(User.JFD_EI,3*User.JFD_CCols+User.JFD_CCols-1)-3*User.JFD_CCols+1)*User.JFD_CCellW-User.U*0.5; Y = IF(User.JFD_CTimed,User.JFD_CAllDay-User.U*0.5,User.JFD_CGridTop-User.JFD_CCellH*3-User.U*5)-User.JFD_CSlot*(User.H+User.U*0.5)
+LineTo  X = User.JFD_CGridX0+(MAX(User.JFD_SI,3*User.JFD_CCols)-3*User.JFD_CCols)*User.JFD_CCellW+User.U*0.5; Y = IF(User.JFD_CTimed,User.JFD_CAllDay-User.U*0.5,User.JFD_CGridTop-User.JFD_CCellH*3-User.U*5)-User.JFD_CSlot*(User.H+User.U*0.5)
+LineTo  X = User.JFD_CGridX0+(MAX(User.JFD_SI,3*User.JFD_CCols)-3*User.JFD_CCols)*User.JFD_CCellW+User.U*0.5; Y = IF(User.JFD_CTimed,User.JFD_CAllDay-User.U*0.5,User.JFD_CGridTop-User.JFD_CCellH*3-User.U*5)-User.JFD_CSlot*(User.H+User.U*0.5)-User.H
+
+[Geometry]
+NoShow = OR(4>=User.JFD_CRows,MIN(User.JFD_EI,4*User.JFD_CCols+User.JFD_CCols-1)<MAX(User.JFD_SI,4*User.JFD_CCols))
+MoveTo  X = User.JFD_CGridX0+(MAX(User.JFD_SI,4*User.JFD_CCols)-4*User.JFD_CCols)*User.JFD_CCellW+User.U*0.5; Y = IF(User.JFD_CTimed,User.JFD_CAllDay-User.U*0.5,User.JFD_CGridTop-User.JFD_CCellH*4-User.U*5)-User.JFD_CSlot*(User.H+User.U*0.5)-User.H
+LineTo  X = User.JFD_CGridX0+(MIN(User.JFD_EI,4*User.JFD_CCols+User.JFD_CCols-1)-4*User.JFD_CCols+1)*User.JFD_CCellW-User.U*0.5; Y = IF(User.JFD_CTimed,User.JFD_CAllDay-User.U*0.5,User.JFD_CGridTop-User.JFD_CCellH*4-User.U*5)-User.JFD_CSlot*(User.H+User.U*0.5)-User.H
+LineTo  X = User.JFD_CGridX0+(MIN(User.JFD_EI,4*User.JFD_CCols+User.JFD_CCols-1)-4*User.JFD_CCols+1)*User.JFD_CCellW-User.U*0.5; Y = IF(User.JFD_CTimed,User.JFD_CAllDay-User.U*0.5,User.JFD_CGridTop-User.JFD_CCellH*4-User.U*5)-User.JFD_CSlot*(User.H+User.U*0.5)
+LineTo  X = User.JFD_CGridX0+(MAX(User.JFD_SI,4*User.JFD_CCols)-4*User.JFD_CCols)*User.JFD_CCellW+User.U*0.5; Y = IF(User.JFD_CTimed,User.JFD_CAllDay-User.U*0.5,User.JFD_CGridTop-User.JFD_CCellH*4-User.U*5)-User.JFD_CSlot*(User.H+User.U*0.5)
+LineTo  X = User.JFD_CGridX0+(MAX(User.JFD_SI,4*User.JFD_CCols)-4*User.JFD_CCols)*User.JFD_CCellW+User.U*0.5; Y = IF(User.JFD_CTimed,User.JFD_CAllDay-User.U*0.5,User.JFD_CGridTop-User.JFD_CCellH*4-User.U*5)-User.JFD_CSlot*(User.H+User.U*0.5)-User.H
+
+[Geometry]
+NoShow = OR(5>=User.JFD_CRows,MIN(User.JFD_EI,5*User.JFD_CCols+User.JFD_CCols-1)<MAX(User.JFD_SI,5*User.JFD_CCols))
+MoveTo  X = User.JFD_CGridX0+(MAX(User.JFD_SI,5*User.JFD_CCols)-5*User.JFD_CCols)*User.JFD_CCellW+User.U*0.5; Y = IF(User.JFD_CTimed,User.JFD_CAllDay-User.U*0.5,User.JFD_CGridTop-User.JFD_CCellH*5-User.U*5)-User.JFD_CSlot*(User.H+User.U*0.5)-User.H
+LineTo  X = User.JFD_CGridX0+(MIN(User.JFD_EI,5*User.JFD_CCols+User.JFD_CCols-1)-5*User.JFD_CCols+1)*User.JFD_CCellW-User.U*0.5; Y = IF(User.JFD_CTimed,User.JFD_CAllDay-User.U*0.5,User.JFD_CGridTop-User.JFD_CCellH*5-User.U*5)-User.JFD_CSlot*(User.H+User.U*0.5)-User.H
+LineTo  X = User.JFD_CGridX0+(MIN(User.JFD_EI,5*User.JFD_CCols+User.JFD_CCols-1)-5*User.JFD_CCols+1)*User.JFD_CCellW-User.U*0.5; Y = IF(User.JFD_CTimed,User.JFD_CAllDay-User.U*0.5,User.JFD_CGridTop-User.JFD_CCellH*5-User.U*5)-User.JFD_CSlot*(User.H+User.U*0.5)
+LineTo  X = User.JFD_CGridX0+(MAX(User.JFD_SI,5*User.JFD_CCols)-5*User.JFD_CCols)*User.JFD_CCellW+User.U*0.5; Y = IF(User.JFD_CTimed,User.JFD_CAllDay-User.U*0.5,User.JFD_CGridTop-User.JFD_CCellH*5-User.U*5)-User.JFD_CSlot*(User.H+User.U*0.5)
+LineTo  X = User.JFD_CGridX0+(MAX(User.JFD_SI,5*User.JFD_CCols)-5*User.JFD_CCols)*User.JFD_CCellW+User.U*0.5; Y = IF(User.JFD_CTimed,User.JFD_CAllDay-User.U*0.5,User.JFD_CGridTop-User.JFD_CCellH*5-User.U*5)-User.JFD_CSlot*(User.H+User.U*0.5)-User.H
+
