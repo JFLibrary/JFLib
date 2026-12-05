@@ -63,6 +63,9 @@
 //                    overhead; its lists apart, the world's depth halved, refusals
 //        particles   (G7f part 2) records, the sorted list against the CPU's motion, the image against the particles laid on
 //                    the CPU, the ring's end, a lost frame, a new origin, streaks, refusals
+//        quality     (G7h) render3d::Quality and GpuClass: the measured GPUs by the names their backends give, every class on
+//                    both levels (never more than Shadows::for_level), every adapter of this machine and its devices
+//                    (qualitytest.rs; the browser: the same table and its own adapter, web.rs)
 //        all         all of the above
 //        window      a real window (one, briefly; not in `all`): the presented image = the offscreen image, and (G5e2)
 //                    the float image encoded on the CPU: the shader encodes sRGB for the swapchain's 8-bit format
@@ -111,6 +114,7 @@ mod g7f2test;
 mod gltftest;
 #[cfg(not(target_arch = "wasm32"))]
 mod pbr;
+mod qualitytest;
 #[cfg(not(target_arch = "wasm32"))]
 mod envtest;
 #[cfg(not(target_arch = "wasm32"))]

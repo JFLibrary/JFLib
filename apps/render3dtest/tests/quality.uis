@@ -1,0 +1,4 @@
+#!args --test quality
+# (G7h) render3d::Quality and GpuClass: the GPUs of the measurements by the names their backends give (Vulkan, Mesa,
+# Metal, the browser) and their classes, every class on both levels (never more shadows than Shadows::for_level, which
+# stays), every adapter this machine has (llvmpipe in WSL: Software) and its devices on their level and on Basis

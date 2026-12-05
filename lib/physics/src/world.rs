@@ -9,6 +9,11 @@
 // Results never depend on the shape of the tree: a first hit is the smallest (t, body, triangle), lists
 // are sorted by body and triangle (rays by t first).  So a client that holds only some of the server's
 // bodies gets the same answer from them, as long as the bodies have the same ids.
+//
+// A body the game moves tick by tick (a platform, a lift; set_moving) also knows where it was when the tick
+// began: the character controller carries a figure that stood on it and pushes one it meets (character.rs).
+// Queries see every body where it is now.  set_shape changes a body's shape in place; the world refuses no
+// shape and no place, so a shape that grows into another body overlaps it (docs/PHYSICS.md).
 
 use crate::gjk::CAST_SKIN;
 use crate::math::{Aabb, Iso, Vec3, max};
@@ -54,6 +59,8 @@ pub struct Body {
     leaf: u32,
     /// its tree: STILL_MESHES, STILL or MOVING
     tree: u8,
+    /// where it was when the tick began, when it moves in this tick (set_moving)
+    from: Option<Iso>,
 }
 
 const STILL_MESHES: u8 = 0;
@@ -64,6 +71,12 @@ impl Body {
     /// has the body been moved since it was added (it is in the tree of the moving bodies)
     pub fn is_moving(&self) -> bool {
         self.tree == MOVING
+    }
+
+    /// where the body was when the tick began, when the game moves it in this tick ([`World::set_moving`]); None
+    /// for a body that stands still or was put somewhere ([`World::set_iso`])
+    pub fn moved_from(&self) -> Option<Iso> {
+        self.from
     }
 }
 
@@ -91,7 +104,7 @@ impl Filter {
     }
 
     #[inline]
-    fn sees(&self, id: BodyId, layers: u32) -> bool {
+    pub(crate) fn sees(&self, id: BodyId, layers: u32) -> bool {
         layers & self.mask != 0 && self.exclude != Some(id)
     }
 }
@@ -118,6 +131,8 @@ pub struct World {
     trees: [DynamicTree; 3],
     margin: f64,
     count: usize,
+    /// the slots of the bodies that move in this tick (set_moving), ascending
+    moving: Vec<u32>,
 }
 
 impl Default for World {
@@ -128,7 +143,7 @@ impl Default for World {
 
 /// (t, body, triangle) ordering of first hits
 #[inline]
-fn earlier(t: f64, id: BodyId, tri: u32, bt: f64, bid: BodyId, btri: u32) -> bool {
+pub(crate) fn earlier(t: f64, id: BodyId, tri: u32, bt: f64, bid: BodyId, btri: u32) -> bool {
     t < bt || (t == bt && (id < bid || (id == bid && tri < btri)))
 }
 
@@ -140,7 +155,7 @@ impl World {
 
     /// an empty world with this margin around a moving body's box (a body that has never moved has none)
     pub fn with_margin(margin: f64) -> World {
-        World { slots: Vec::new(), free: Vec::new(), trees: [DynamicTree::new(), DynamicTree::new(), DynamicTree::new()], margin: max(margin, 0.0), count: 0 }
+        World { slots: Vec::new(), free: Vec::new(), trees: [DynamicTree::new(), DynamicTree::new(), DynamicTree::new()], margin: max(margin, 0.0), count: 0, moving: Vec::new() }
     }
 
     /// add a body in layer 1
@@ -161,7 +176,7 @@ impl World {
         let tree = if shape.is_convex() { STILL } else { STILL_MESHES };
         let leaf = self.trees[tree as usize].insert(aabb, index);
         let slot = &mut self.slots[index as usize];
-        slot.body = Some(Body { shape, iso, layers, user: 0, leaf, tree });
+        slot.body = Some(Body { shape, iso, layers, user: 0, leaf, tree, from: None });
         self.count += 1;
         BodyId { index, generation: slot.generation }
     }
@@ -191,6 +206,9 @@ impl World {
         let body = s.body.take()?;
         s.generation = s.generation.wrapping_add(1);
         self.trees[body.tree as usize].remove(body.leaf);
+        if body.from.is_some() {
+            self.stop(id.index);
+        }
         self.free.push(id.index);
         self.count -= 1;
         Some(body)
@@ -201,7 +219,8 @@ impl World {
         self.slot(id)
     }
 
-    /// move a body -> false when the id is dead.  The first move takes it to the tree of the moving bodies.
+    /// move a body -> false when the id is dead.  The first move takes it to the tree of the moving bodies.  It is
+    /// put there, not moved through the tick: a motion of [`World::set_moving`] ends.
     pub fn set_iso(&mut self, id: BodyId, iso: Iso) -> bool {
         let margin = self.margin;
         let index = id.index;
@@ -209,6 +228,12 @@ impl World {
             return false;
         };
         b.iso = iso;
+        if b.from.take().is_some() {
+            self.stop(index);
+        }
+        let Some(b) = self.slot_mut(id) else {
+            return false;
+        };
         let tight = b.shape.aabb(&iso);
         let (leaf, tree) = (b.leaf, b.tree);
         if tree != MOVING {
@@ -220,6 +245,77 @@ impl World {
             }
         } else if !self.trees[MOVING as usize].aabb(leaf).contains(&tight) {
             self.trees[MOVING as usize].update(leaf, tight.expanded(margin));
+        }
+        true
+    }
+
+    /// a body the game moves itself, tick by tick (a platform, a lift, a tram, a door): it was at `from` when this tick
+    /// began and is at `to` now -> false when the id is dead.  Queries see it at `to`.  A
+    /// [`crate::CharacterController`] that stood on it at `from` is carried to where the body takes it (and turned
+    /// with it), one it meets on its way is pushed ahead of it ([`crate::StepEvents`]).  Set it for every tick the
+    /// body moves (a prediction that steps a tick again sets that tick's `from` and `to` again); `from == to`,
+    /// [`World::set_iso`] and [`World::remove`] end the motion.
+    pub fn set_moving(&mut self, id: BodyId, from: Iso, to: Iso) -> bool {
+        if !self.set_iso(id, to) {
+            return false;
+        }
+        if from != to {
+            if let Some(b) = self.slot_mut(id) {
+                b.from = Some(from);
+            }
+            if let Err(at) = self.moving.binary_search(&id.index) {
+                self.moving.insert(at, id.index);
+            }
+        }
+        true
+    }
+
+    /// the slot no longer moves in this tick
+    fn stop(&mut self, index: u32) {
+        if let Ok(at) = self.moving.binary_search(&index) {
+            self.moving.remove(at);
+        }
+    }
+
+    /// the bodies that move in this tick (set_moving), by id: id, body, where it was when the tick began
+    pub(crate) fn moving_bodies(&self) -> impl Iterator<Item = (BodyId, &Body, Iso)> + '_ {
+        self.moving.iter().filter_map(|&i| self.at(i)).filter_map(|(id, b)| b.from.map(|f| (id, b, f)))
+    }
+
+    /// whether a body moves in this tick
+    pub(crate) fn has_moving(&self) -> bool {
+        !self.moving.is_empty()
+    }
+
+    /// change a body's shape in place -> false when the id is dead.  Its id, placement, layers, user value and a
+    /// motion of this tick stay.  The world refuses no shape, as [`World::set_iso`] refuses no place: a shape that
+    /// grows into another body overlaps it, and the queries treat that as any overlap (a cast from there reports a
+    /// hit only when it goes deeper, [`World::overlap`] and [`World::contacts`] report it, a
+    /// [`crate::CharacterController`] next to it is pushed out at its next step).  To grow only where there is
+    /// room, ask [`World::overlap`] with the new shape first (a figure's capsule: the controller stands up only
+    /// with room).  A body that never moved keeps an exact box, in the tree of its kind (mesh or convex); a moving
+    /// body's box grows when the shape needs more.
+    pub fn set_shape(&mut self, id: BodyId, shape: Shape) -> bool {
+        let margin = self.margin;
+        let index = id.index;
+        let Some(b) = self.slot_mut(id) else {
+            return false;
+        };
+        let aabb = shape.aabb(&b.iso);
+        let kind = if shape.is_convex() { STILL } else { STILL_MESHES };
+        b.shape = shape;
+        let (leaf, tree) = (b.leaf, b.tree);
+        if tree == MOVING {
+            if !self.trees[MOVING as usize].aabb(leaf).contains(&aabb) {
+                self.trees[MOVING as usize].update(leaf, aabb.expanded(margin));
+            }
+        } else {
+            self.trees[tree as usize].remove(leaf);
+            let nl = self.trees[kind as usize].insert(aabb, index);
+            if let Some(b) = self.slot_mut(id) {
+                b.leaf = nl;
+                b.tree = kind;
+            }
         }
         true
     }
