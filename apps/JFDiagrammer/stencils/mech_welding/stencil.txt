@@ -1,0 +1,13 @@
+# Erzeugt von stencils/make_mech.py (JD41) -- nicht von Hand ändern.
+# Schweißsymbole (SH-084, JD41): Schweißangaben nach ISO 2553 (System A) mit Pfeil-, Bezugs- und
+# Kennlinie, Nahtsymbole und Zusatzzeichen.  Geschrieben von make_mech.py aus mech_common/sym_weld*.py.
+stencil: Welding Symbols
+file: mech_welding
+name.de: Schweißsymbole
+name.en: Welding Symbols
+name.es: Símbolos de soldadura
+name.it: Simboli di saldatura
+name.fr: Symboles de soudage
+category: mechanical
+masters: welding_symbol, fillet_weld, v_weld, field_weld
+quick: 4

@@ -45,6 +45,13 @@
 //                                         process_flow, the probe sheet, every master and every variant
 //   diagramiotest --write-jd38-probe DIR   (JD38) probeblatt-jd38.png and .vsdx: the process
 //                                         engineering stencils and a small P&ID (stencil_pid.rs)
+//   diagramiotest --write-jd41-overview DIR [--folder F]   (JD41) every master of the mechanical
+//                                         stencils, all and in every variant (stencil_mech.rs)
+//   diagramiotest --write-jd41-gegenprobe DIR   (JD41) the mechanical stencils, the templates
+//                                         mech_parts and fluid_power, the probe sheet, every master and
+//                                         every variant for the Visio counter-check
+//   diagramiotest --write-jd41-probe DIR   (JD41) probeblatt-jd41.png and .vsdx: the mechanical
+//                                         engineering stencils, a pneumatic circuit and a part drawing
 //   diagramiotest --write-jd30-probe DIR   (JD30) probeblatt-jd30.png and .vsdx: the electrical
 //                                         stencils and a small circuit (stencil_electrical.rs)
 //   diagramiotest --write-jd35-overview DIR   (JD35) <folder>-alle.png of every electrical stencil
@@ -351,6 +358,8 @@ mod stencil_electrical;
 mod stencil_electrical2;
 // (JD38) the process engineering stencils
 mod stencil_pid;
+// (JD41) the mechanical engineering stencils
+mod stencil_mech;
 mod stencil_process;
 mod stencil_network;
 mod stencil_orgchart;
@@ -604,6 +613,18 @@ fn run() -> i32 {
         // (JD38) probeblatt-jd38.png and .vsdx: the process engineering stencils
         return stencil_pid::previews(&dir);
     }
+    if let Some(dir) = arg(&args, "--write-jd41-overview") {
+        // (JD41) <folder>-alle.png, -alle-kontrast.png, -varianten.png of the mechanical stencils
+        return stencil_mech::overview(&dir, arg(&args, "--folder").as_deref());
+    }
+    if let Some(dir) = arg(&args, "--write-jd41-gegenprobe") {
+        // (JD41) the files of the Visio counter-check of the mechanical stencils
+        return stencil_mech::gegenprobe(&dir);
+    }
+    if let Some(dir) = arg(&args, "--write-jd41-probe") {
+        // (JD41) probeblatt-jd41.png and .vsdx: the mechanical engineering stencils
+        return stencil_mech::previews(&dir);
+    }
     if let Some(dir) = arg(&args, "--write-jd30-probe") {
         // (JD30) probeblatt-jd30.png and .vsdx: the electrical stencils
         return stencil_electrical::previews(&dir);
@@ -805,6 +826,10 @@ fn run() -> i32 {
         // (JD38) the process engineering stencils
         if h.on("stencils/pid") {
             stencil_pid::run(&mut h);
+        }
+        // (JD41) the mechanical engineering stencils
+        if h.on("stencils/mech") {
+            stencil_mech::run(&mut h);
         }
         // (JD30) the electrical stencils
         if h.on("stencils/electrical") {

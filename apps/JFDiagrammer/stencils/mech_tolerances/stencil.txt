@@ -1,0 +1,14 @@
+# Erzeugt von stencils/make_mech.py (JD41) -- nicht von Hand ändern.
+# Form- und Lagetoleranzen (SH-078, JD41; Visio: Geometrische Bemaßungen und Toleranzen):
+# Toleranzrahmen (ISO 1101), Bezüge (ISO 5459), Oberflächenangaben (ISO 1302) und Maßzeichen.
+# Geschrieben von make_mech.py aus mech_common/sym_gdt*.py.
+stencil: Geometric Dimensioning and Tolerancing
+file: mech_tolerances
+name.de: Form- und Lagetoleranzen
+name.en: Geometrical Tolerancing
+name.es: Tolerancias geométricas
+name.it: Tolleranze geometriche
+name.fr: Tolérancement géométrique
+category: mechanical
+masters: tolerance_frame, datum_feature, surface_texture
+quick: 3

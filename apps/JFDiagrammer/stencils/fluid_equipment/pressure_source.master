@@ -1,0 +1,148 @@
+# Erzeugt von stencils/make_mech.py (JD41) -- nicht von Hand ändern.
+# Druckquelle (ISO 1219-1): Kreis Ø 8 mm, Energiedreieck 4 mm, hohl = pneumatisch, voll = hydraulisch.
+# Visio: Energiequelle 1 / 2.
+master: Pressure source
+name.de: Druckquelle
+name.en: Pressure source
+name.es: Fuente de presión
+name.it: Fonte di pressione
+name.fr: Source de pression
+prompt.de: Druckquelle nach ISO 1219-1: Kreis mit Energiedreieck, hohl für Druckluft, voll für Hydraulik (Kontextmenü); der Anschluss oben. Varianten im Kontextmenü.
+prompt.en: Pressure source to ISO 1219-1: circle with the energy triangle, hollow for compressed air, solid for hydraulics (context menu); the port at the top. Variants in the context menu.
+prompt.es: Fuente de presión según ISO 1219-1: círculo con el triángulo de energía, hueco para aire comprimido, lleno para hidráulica (menú contextual); la conexión arriba. Variantes en el menú contextual.
+prompt.it: Fonte di pressione secondo ISO 1219-1: cerchio con il triangolo dell'energia, vuoto per aria compressa, pieno per oleodinamica (menu contestuale); la connessione in alto. Varianti nel menu contestuale.
+prompt.fr: Source de pression selon l'ISO 1219-1 : cercle avec le triangle d'énergie, creux pour l'air comprimé, plein pour l'hydraulique (menu contextuel) ; l'orifice en haut. Variantes dans le menu contextuel.
+keywords.de: Druckquelle, Druckluftquelle, Energiequelle, Druckluftversorgung, Hydraulikquelle, ISO 1219
+keywords.en: pressure source, compressed air supply, energy source, air supply, hydraulic source, ISO 1219
+keywords.es: fuente de presión, alimentación de aire comprimido, fuente de energía, ISO 1219
+keywords.it: fonte di pressione, alimentazione aria compressa, fonte di energia, ISO 1219
+keywords.fr: source de pression, alimentation en air comprimé, source d'énergie, ISO 1219
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 10 mm
+Width.us = 0.4 in
+Height = 10 mm
+Height.us = 0.4 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# Gruppe mit den Teilen Cover/Ink: ein Klick nimmt das ganze Symbol, die eigene Geometrie liegt dahinter
+SelectMode = 0
+DisplayMode = 1
+# die Beschriftung neben dem Symbol, aufrecht; die Breite mit Spielraum für die fette Schrift
+# mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Fluid;Source"
+Medium:  Value = MAX(0,LOOKUP(Prop.Medium,Prop.Medium.Format))
+
+[Property]
+Medium:  Type = 1
+        Label.de = "Medium"
+        Label.en = "Medium"
+        Label.es = "Fluido"
+        Label.it = "Fluido"
+        Label.fr = "Fluide"
+        Prompt.de = "Hydraulisch (volles Dreieck) oder pneumatisch (hohles Dreieck), ISO 1219-1"
+        Prompt.en = "Hydraulic (solid triangle) or pneumatic (hollow triangle), ISO 1219-1"
+        Prompt.es = "Hidráulico (triángulo lleno) o neumático (triángulo hueco), ISO 1219-1"
+        Prompt.it = "Idraulico (triangolo pieno) o pneumatico (triangolo vuoto), ISO 1219-1"
+        Prompt.fr = "Hydraulique (triangle plein) ou pneumatique (triangle creux), ISO 1219-1"
+        Format.de = "Pneumatisch;Hydraulisch"
+        Format.en = "Pneumatic;Hydraulic"
+        Format.es = "Neumático;Hidráulico"
+        Format.it = "Pneumatico;Idraulico"
+        Format.fr = "Pneumatique;Hydraulique"
+        Value = INDEX(0,Prop.Medium.Format)
+
+[Actions]
+Medium:  Action = 0
+        Menu.de = "Medium"
+        Menu.en = "Medium"
+        Menu.es = "Fluido"
+        Menu.it = "Fluido"
+        Menu.fr = "Fluide"
+Medium0:  Action = SETF(GETREF(Prop.Medium),"INDEX(0,Prop.Medium.Format)")
+        Checked = User.Medium=0; FlyoutChild = TRUE
+        Menu.de = "Pneumatisch"
+        Menu.en = "Pneumatic"
+        Menu.es = "Neumático"
+        Menu.it = "Pneumatico"
+        Menu.fr = "Pneumatique"
+Medium1:  Action = SETF(GETREF(Prop.Medium),"INDEX(1,Prop.Medium.Format)")
+        Checked = User.Medium=1; FlyoutChild = TRUE
+        Menu.de = "Hydraulisch"
+        Menu.en = "Hydraulic"
+        Menu.es = "Hidráulico"
+        Menu.it = "Idraulico"
+        Menu.fr = "Hydraulique"
+
+[Controls]
+Row_1:  X = Width+1 mm+0.5*(ABS(SIN(Angle))*TxtHeight+ABS(COS(Angle))*TxtWidth); Y = Height*0.5
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+
+[Geometry]
+Ellipse  X = Width*0.5; Y = Height*0.4; A = Width*0.9; B = Height*0.4; C = Width*0.5; D = Height*0.8
+
+[Geometry]
+NoShow = NOT(User.Medium=0)
+MoveTo  X = Width*0.3; Y = Height*0.2545
+LineTo  X = Width*0.7; Y = Height*0.2545
+LineTo  X = Width*0.5; Y = Height*0.6009
+LineTo  X = Width*0.3; Y = Height*0.2545
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.5; Y = Height*0.8
+LineTo  X = Width*0.5; Y = Height
+
+[Part Ink]
+
+[Shape]
+# fest in der Linienfarbe des Symbols (Pfeilspitzen, Punkte, volle Flächen der Norm)
+LineColor = Sheet.1!LineColor
+LineWeight = Sheet.1!LineWeight
+LinePattern = 1
+FillForegnd = Sheet.1!LineColor
+FillBkgnd = Sheet.1!LineColor
+FillPattern = 1
+FillForegndTrans = 0%
+ShdwPattern = 0
+LockTextEdit = 1
+
+[Geometry]
+NoShow = NOT(Sheet.1!User.Medium=1)
+MoveTo  X = Width*0.3; Y = Height*0.2545
+LineTo  X = Width*0.7; Y = Height*0.2545
+LineTo  X = Width*0.5; Y = Height*0.6009
+LineTo  X = Width*0.3; Y = Height*0.2545

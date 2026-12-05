@@ -1,0 +1,312 @@
+# Erzeugt von stencils/make_mech.py (JD41) -- nicht von Hand ändern.
+# Schraubendruckfeder (ISO 2162-1): Ansicht = je Windung die sichtbare Schräge vom unteren zum oberen Umriss,
+# vereinfacht = Zickzack auf der Achse; bis 20 Windungen (die übrigen fallen ans Ende).  Visio: Schraubenf…
+master: Compression spring
+name.de: Schraubendruckfeder
+name.en: Compression spring
+name.es: Resorte de compresión
+name.it: Molla di compressione
+name.fr: Ressort de compression
+prompt.de: Zylindrische Schraubendruckfeder nach ISO 2162-1 in Ansicht oder vereinfacht, maßstäblich aus Außendurchmesser, Länge und Windungszahl.
+prompt.en: Cylindrical helical compression spring to ISO 2162-1 in view or simplified, to scale from outside diameter, length and number of coils.
+prompt.es: Resorte helicoidal de compresión según ISO 2162-1 en vista o simplificado, a escala según diámetro exterior, longitud y número de espiras.
+prompt.it: Molla elicoidale di compressione secondo ISO 2162-1 in vista o semplificata, in scala da diametro esterno, lunghezza e numero di spire.
+prompt.fr: Ressort hélicoïdal de compression selon l'ISO 2162-1 en vue ou simplifié, à l'échelle selon diamètre extérieur, longueur et nombre de spires.
+keywords.de: Druckfeder, Schraubenfeder, Feder, Spiralfeder, ISO 2162, DIN 2095
+keywords.en: compression spring, helical spring, coil spring, spring, ISO 2162
+keywords.es: resorte de compresión, resorte helicoidal, muelle, ISO 2162
+keywords.it: molla di compressione, molla elicoidale, molla, ISO 2162
+keywords.fr: ressort de compression, ressort hélicoïdal, ressort, ISO 2162
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = GUARD(User.L)
+Height = GUARD(User.DA)
+LockWidth = 1
+LockHeight = 1
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+SelectMode = 0
+DisplayMode = 1
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories: Value = "Mechanical;Part"
+# 0 Ansicht, 1 vereinfacht
+V: Value = MAX(0,LOOKUP(Prop.View,Prop.View.Format))
+# Länge L0
+L: Value = Prop.Length*1 mm
+# Außendurchmesser
+DA: Value = Prop.Outer*1 mm
+# Windungen (1 bis 20)
+N: Value = MAX(1,MIN(20,INT(Prop.Coils)))
+# Steigung
+PT: Value = User.L/User.N
+
+[Property]
+Length: Type = 2
+        Label.de = "Länge L0 (mm)"
+        Label.en = "Length L0 (mm)"
+        Label.es = "Longitud L0 (mm)"
+        Label.it = "Lunghezza L0 (mm)"
+        Label.fr = "Longueur L0 (mm)"
+        Prompt.de = "Ungespannte Länge"
+        Prompt.en = "Free length"
+        Prompt.es = "Longitud libre"
+        Prompt.it = "Lunghezza libera"
+        Prompt.fr = "Longueur libre"
+        Value = 50
+Outer: Type = 2
+       Label.de = "Außendurchmesser (mm)"
+       Label.en = "Outside diameter (mm)"
+       Label.es = "Diámetro exterior (mm)"
+       Label.it = "Diametro esterno (mm)"
+       Label.fr = "Diamètre extérieur (mm)"
+       Prompt.de = "Außendurchmesser der Feder"
+       Prompt.en = "Outside diameter of the spring"
+       Prompt.es = "Diámetro exterior del resorte"
+       Prompt.it = "Diametro esterno della molla"
+       Prompt.fr = "Diamètre extérieur du ressort"
+       Value = 16
+Coils: Type = 2
+       Label.de = "Windungen"
+       Label.en = "Coils"
+       Label.es = "Espiras"
+       Label.it = "Spire"
+       Label.fr = "Spires"
+       Prompt.de = "Zahl der Windungen (1 bis 20)"
+       Prompt.en = "Number of coils (1 to 20)"
+       Prompt.es = "Número de espiras (1 a 20)"
+       Prompt.it = "Numero di spire (da 1 a 20)"
+       Prompt.fr = "Nombre de spires (1 à 20)"
+       Value = 8
+View: Type = 1
+      Label.de = "Darstellung"
+      Label.en = "Representation"
+      Label.es = "Representación"
+      Label.it = "Rappresentazione"
+      Label.fr = "Représentation"
+      Prompt.de = "Schnitt mit Ringen und Wälzkörper, oder vereinfacht nach ISO 8826-1 (Kreuz)"
+      Prompt.en = "Section with rings and rolling element, or simplified to ISO 8826-1 (cross)"
+      Prompt.es = "Sección con anillos y elemento rodante, o simplificada según ISO 8826-1 (cruz)"
+      Prompt.it = "Sezione con anelli e corpo volvente, o semplificata secondo ISO 8826-1 (croce)"
+      Prompt.fr = "Coupe avec bagues et élément roulant, ou simplifiée selon l'ISO 8826-1 (croix)"
+      Format.de = "Ansicht;Vereinfacht"
+      Format.en = "View;Simplified"
+      Format.es = "Vista;Simplificada"
+      Format.it = "Vista;Semplificata"
+      Format.fr = "Vue;Simplifiée"
+      Value = INDEX(0,Prop.View.Format)
+
+[Actions]
+View: Action = 0
+      Menu.de = "Darstellung"
+      Menu.en = "Representation"
+      Menu.es = "Representación"
+      Menu.it = "Rappresentazione"
+      Menu.fr = "Représentation"
+View0: Action = SETF(GETREF(Prop.View),"INDEX(0,Prop.View.Format)")
+       Checked = User.V=0; FlyoutChild = TRUE
+       Menu.de = "Ansicht"
+       Menu.en = "View"
+       Menu.es = "Vista"
+       Menu.it = "Vista"
+       Menu.fr = "Vue"
+View1: Action = SETF(GETREF(Prop.View),"INDEX(1,Prop.View.Format)")
+       Checked = User.V=1; FlyoutChild = TRUE
+       Menu.de = "Vereinfacht"
+       Menu.en = "Simplified"
+       Menu.es = "Simplificada"
+       Menu.it = "Semplificata"
+       Menu.fr = "Simplifiée"
+
+[Controls]
+Row_1: X = Width*0.5; Y = Height+1 mm+0.5*(ABS(SIN(Angle))*TxtWidth+ABS(COS(Angle))*TxtHeight)
+       XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+       XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0); YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+       Tip.de = "Beschriftung verschieben"
+       Tip.en = "Move the label"
+       Tip.es = "Mover la etiqueta"
+       Tip.it = "Sposta l'etichetta"
+       Tip.fr = "Déplacer l'étiquette"
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(User.V=0)
+MoveTo  X = 0 mm; Y = 0 mm
+LineTo  X = 0 mm; Y = Height
+MoveTo  X = Width; Y = 0 mm
+LineTo  X = Width; Y = Height
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(User.V=0)
+MoveTo  X = MIN(0,User.N)*User.PT; Y = 0 mm
+LineTo  X = MIN(0+0.5,User.N)*User.PT; Y = Height
+MoveTo  X = MIN(1,User.N)*User.PT; Y = 0 mm
+LineTo  X = MIN(1+0.5,User.N)*User.PT; Y = Height
+MoveTo  X = MIN(2,User.N)*User.PT; Y = 0 mm
+LineTo  X = MIN(2+0.5,User.N)*User.PT; Y = Height
+MoveTo  X = MIN(3,User.N)*User.PT; Y = 0 mm
+LineTo  X = MIN(3+0.5,User.N)*User.PT; Y = Height
+MoveTo  X = MIN(4,User.N)*User.PT; Y = 0 mm
+LineTo  X = MIN(4+0.5,User.N)*User.PT; Y = Height
+MoveTo  X = MIN(5,User.N)*User.PT; Y = 0 mm
+LineTo  X = MIN(5+0.5,User.N)*User.PT; Y = Height
+MoveTo  X = MIN(6,User.N)*User.PT; Y = 0 mm
+LineTo  X = MIN(6+0.5,User.N)*User.PT; Y = Height
+MoveTo  X = MIN(7,User.N)*User.PT; Y = 0 mm
+LineTo  X = MIN(7+0.5,User.N)*User.PT; Y = Height
+MoveTo  X = MIN(8,User.N)*User.PT; Y = 0 mm
+LineTo  X = MIN(8+0.5,User.N)*User.PT; Y = Height
+MoveTo  X = MIN(9,User.N)*User.PT; Y = 0 mm
+LineTo  X = MIN(9+0.5,User.N)*User.PT; Y = Height
+MoveTo  X = MIN(10,User.N)*User.PT; Y = 0 mm
+LineTo  X = MIN(10+0.5,User.N)*User.PT; Y = Height
+MoveTo  X = MIN(11,User.N)*User.PT; Y = 0 mm
+LineTo  X = MIN(11+0.5,User.N)*User.PT; Y = Height
+MoveTo  X = MIN(12,User.N)*User.PT; Y = 0 mm
+LineTo  X = MIN(12+0.5,User.N)*User.PT; Y = Height
+MoveTo  X = MIN(13,User.N)*User.PT; Y = 0 mm
+LineTo  X = MIN(13+0.5,User.N)*User.PT; Y = Height
+MoveTo  X = MIN(14,User.N)*User.PT; Y = 0 mm
+LineTo  X = MIN(14+0.5,User.N)*User.PT; Y = Height
+MoveTo  X = MIN(15,User.N)*User.PT; Y = 0 mm
+LineTo  X = MIN(15+0.5,User.N)*User.PT; Y = Height
+MoveTo  X = MIN(16,User.N)*User.PT; Y = 0 mm
+LineTo  X = MIN(16+0.5,User.N)*User.PT; Y = Height
+MoveTo  X = MIN(17,User.N)*User.PT; Y = 0 mm
+LineTo  X = MIN(17+0.5,User.N)*User.PT; Y = Height
+MoveTo  X = MIN(18,User.N)*User.PT; Y = 0 mm
+LineTo  X = MIN(18+0.5,User.N)*User.PT; Y = Height
+MoveTo  X = MIN(19,User.N)*User.PT; Y = 0 mm
+LineTo  X = MIN(19+0.5,User.N)*User.PT; Y = Height
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(User.V=1)
+MoveTo  X = 0 mm; Y = Height*0.5
+LineTo  X = MIN(0+0.25,User.N)*User.PT; Y = IF(0<User.N,Height,Height*0.5)
+LineTo  X = MIN(0+0.75,User.N)*User.PT; Y = IF(0<User.N,0,Height*0.5)
+LineTo  X = MIN(1+0.25,User.N)*User.PT; Y = IF(1<User.N,Height,Height*0.5)
+LineTo  X = MIN(1+0.75,User.N)*User.PT; Y = IF(1<User.N,0,Height*0.5)
+LineTo  X = MIN(2+0.25,User.N)*User.PT; Y = IF(2<User.N,Height,Height*0.5)
+LineTo  X = MIN(2+0.75,User.N)*User.PT; Y = IF(2<User.N,0,Height*0.5)
+LineTo  X = MIN(3+0.25,User.N)*User.PT; Y = IF(3<User.N,Height,Height*0.5)
+LineTo  X = MIN(3+0.75,User.N)*User.PT; Y = IF(3<User.N,0,Height*0.5)
+LineTo  X = MIN(4+0.25,User.N)*User.PT; Y = IF(4<User.N,Height,Height*0.5)
+LineTo  X = MIN(4+0.75,User.N)*User.PT; Y = IF(4<User.N,0,Height*0.5)
+LineTo  X = MIN(5+0.25,User.N)*User.PT; Y = IF(5<User.N,Height,Height*0.5)
+LineTo  X = MIN(5+0.75,User.N)*User.PT; Y = IF(5<User.N,0,Height*0.5)
+LineTo  X = MIN(6+0.25,User.N)*User.PT; Y = IF(6<User.N,Height,Height*0.5)
+LineTo  X = MIN(6+0.75,User.N)*User.PT; Y = IF(6<User.N,0,Height*0.5)
+LineTo  X = MIN(7+0.25,User.N)*User.PT; Y = IF(7<User.N,Height,Height*0.5)
+LineTo  X = MIN(7+0.75,User.N)*User.PT; Y = IF(7<User.N,0,Height*0.5)
+LineTo  X = MIN(8+0.25,User.N)*User.PT; Y = IF(8<User.N,Height,Height*0.5)
+LineTo  X = MIN(8+0.75,User.N)*User.PT; Y = IF(8<User.N,0,Height*0.5)
+LineTo  X = MIN(9+0.25,User.N)*User.PT; Y = IF(9<User.N,Height,Height*0.5)
+LineTo  X = MIN(9+0.75,User.N)*User.PT; Y = IF(9<User.N,0,Height*0.5)
+LineTo  X = MIN(10+0.25,User.N)*User.PT; Y = IF(10<User.N,Height,Height*0.5)
+LineTo  X = MIN(10+0.75,User.N)*User.PT; Y = IF(10<User.N,0,Height*0.5)
+LineTo  X = MIN(11+0.25,User.N)*User.PT; Y = IF(11<User.N,Height,Height*0.5)
+LineTo  X = MIN(11+0.75,User.N)*User.PT; Y = IF(11<User.N,0,Height*0.5)
+LineTo  X = MIN(12+0.25,User.N)*User.PT; Y = IF(12<User.N,Height,Height*0.5)
+LineTo  X = MIN(12+0.75,User.N)*User.PT; Y = IF(12<User.N,0,Height*0.5)
+LineTo  X = MIN(13+0.25,User.N)*User.PT; Y = IF(13<User.N,Height,Height*0.5)
+LineTo  X = MIN(13+0.75,User.N)*User.PT; Y = IF(13<User.N,0,Height*0.5)
+LineTo  X = MIN(14+0.25,User.N)*User.PT; Y = IF(14<User.N,Height,Height*0.5)
+LineTo  X = MIN(14+0.75,User.N)*User.PT; Y = IF(14<User.N,0,Height*0.5)
+LineTo  X = MIN(15+0.25,User.N)*User.PT; Y = IF(15<User.N,Height,Height*0.5)
+LineTo  X = MIN(15+0.75,User.N)*User.PT; Y = IF(15<User.N,0,Height*0.5)
+LineTo  X = MIN(16+0.25,User.N)*User.PT; Y = IF(16<User.N,Height,Height*0.5)
+LineTo  X = MIN(16+0.75,User.N)*User.PT; Y = IF(16<User.N,0,Height*0.5)
+LineTo  X = MIN(17+0.25,User.N)*User.PT; Y = IF(17<User.N,Height,Height*0.5)
+LineTo  X = MIN(17+0.75,User.N)*User.PT; Y = IF(17<User.N,0,Height*0.5)
+LineTo  X = MIN(18+0.25,User.N)*User.PT; Y = IF(18<User.N,Height,Height*0.5)
+LineTo  X = MIN(18+0.75,User.N)*User.PT; Y = IF(18<User.N,0,Height*0.5)
+LineTo  X = MIN(19+0.25,User.N)*User.PT; Y = IF(19<User.N,Height,Height*0.5)
+LineTo  X = MIN(19+0.75,User.N)*User.PT; Y = IF(19<User.N,0,Height*0.5)
+LineTo  X = Width; Y = Height*0.5
+
+[Part Thin]
+# dünne Linien (ISO 128: Gewindegrund, ISO 6410) in halber Linienbreite
+[Shape]
+LineColor = Sheet.1!LineColor
+LineWeight = Sheet.1!LineWeight*0.5
+LinePattern = 1
+ShdwPattern = 0
+LockTextEdit = 1
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(Sheet.1!User.V=0)
+MoveTo  X = MIN(0+0.5,Sheet.1!User.N)*Sheet.1!User.PT; Y = Sheet.1!Height
+LineTo  X = MIN(0+1,Sheet.1!User.N)*Sheet.1!User.PT; Y = 0 mm
+MoveTo  X = MIN(1+0.5,Sheet.1!User.N)*Sheet.1!User.PT; Y = Sheet.1!Height
+LineTo  X = MIN(1+1,Sheet.1!User.N)*Sheet.1!User.PT; Y = 0 mm
+MoveTo  X = MIN(2+0.5,Sheet.1!User.N)*Sheet.1!User.PT; Y = Sheet.1!Height
+LineTo  X = MIN(2+1,Sheet.1!User.N)*Sheet.1!User.PT; Y = 0 mm
+MoveTo  X = MIN(3+0.5,Sheet.1!User.N)*Sheet.1!User.PT; Y = Sheet.1!Height
+LineTo  X = MIN(3+1,Sheet.1!User.N)*Sheet.1!User.PT; Y = 0 mm
+MoveTo  X = MIN(4+0.5,Sheet.1!User.N)*Sheet.1!User.PT; Y = Sheet.1!Height
+LineTo  X = MIN(4+1,Sheet.1!User.N)*Sheet.1!User.PT; Y = 0 mm
+MoveTo  X = MIN(5+0.5,Sheet.1!User.N)*Sheet.1!User.PT; Y = Sheet.1!Height
+LineTo  X = MIN(5+1,Sheet.1!User.N)*Sheet.1!User.PT; Y = 0 mm
+MoveTo  X = MIN(6+0.5,Sheet.1!User.N)*Sheet.1!User.PT; Y = Sheet.1!Height
+LineTo  X = MIN(6+1,Sheet.1!User.N)*Sheet.1!User.PT; Y = 0 mm
+MoveTo  X = MIN(7+0.5,Sheet.1!User.N)*Sheet.1!User.PT; Y = Sheet.1!Height
+LineTo  X = MIN(7+1,Sheet.1!User.N)*Sheet.1!User.PT; Y = 0 mm
+MoveTo  X = MIN(8+0.5,Sheet.1!User.N)*Sheet.1!User.PT; Y = Sheet.1!Height
+LineTo  X = MIN(8+1,Sheet.1!User.N)*Sheet.1!User.PT; Y = 0 mm
+MoveTo  X = MIN(9+0.5,Sheet.1!User.N)*Sheet.1!User.PT; Y = Sheet.1!Height
+LineTo  X = MIN(9+1,Sheet.1!User.N)*Sheet.1!User.PT; Y = 0 mm
+MoveTo  X = MIN(10+0.5,Sheet.1!User.N)*Sheet.1!User.PT; Y = Sheet.1!Height
+LineTo  X = MIN(10+1,Sheet.1!User.N)*Sheet.1!User.PT; Y = 0 mm
+MoveTo  X = MIN(11+0.5,Sheet.1!User.N)*Sheet.1!User.PT; Y = Sheet.1!Height
+LineTo  X = MIN(11+1,Sheet.1!User.N)*Sheet.1!User.PT; Y = 0 mm
+MoveTo  X = MIN(12+0.5,Sheet.1!User.N)*Sheet.1!User.PT; Y = Sheet.1!Height
+LineTo  X = MIN(12+1,Sheet.1!User.N)*Sheet.1!User.PT; Y = 0 mm
+MoveTo  X = MIN(13+0.5,Sheet.1!User.N)*Sheet.1!User.PT; Y = Sheet.1!Height
+LineTo  X = MIN(13+1,Sheet.1!User.N)*Sheet.1!User.PT; Y = 0 mm
+MoveTo  X = MIN(14+0.5,Sheet.1!User.N)*Sheet.1!User.PT; Y = Sheet.1!Height
+LineTo  X = MIN(14+1,Sheet.1!User.N)*Sheet.1!User.PT; Y = 0 mm
+MoveTo  X = MIN(15+0.5,Sheet.1!User.N)*Sheet.1!User.PT; Y = Sheet.1!Height
+LineTo  X = MIN(15+1,Sheet.1!User.N)*Sheet.1!User.PT; Y = 0 mm
+MoveTo  X = MIN(16+0.5,Sheet.1!User.N)*Sheet.1!User.PT; Y = Sheet.1!Height
+LineTo  X = MIN(16+1,Sheet.1!User.N)*Sheet.1!User.PT; Y = 0 mm
+MoveTo  X = MIN(17+0.5,Sheet.1!User.N)*Sheet.1!User.PT; Y = Sheet.1!Height
+LineTo  X = MIN(17+1,Sheet.1!User.N)*Sheet.1!User.PT; Y = 0 mm
+MoveTo  X = MIN(18+0.5,Sheet.1!User.N)*Sheet.1!User.PT; Y = Sheet.1!Height
+LineTo  X = MIN(18+1,Sheet.1!User.N)*Sheet.1!User.PT; Y = 0 mm
+MoveTo  X = MIN(19+0.5,Sheet.1!User.N)*Sheet.1!User.PT; Y = Sheet.1!Height
+LineTo  X = MIN(19+1,Sheet.1!User.N)*Sheet.1!User.PT; Y = 0 mm
+
+[Part Axis]
+# Mittellinien strichpunktiert (ISO 128), dünn
+[Shape]
+LineColor = Sheet.1!LineColor
+LineWeight = Sheet.1!LineWeight*0.5
+LinePattern = 4
+ShdwPattern = 0
+LockTextEdit = 1
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = -2 mm; Y = Sheet.1!Height*0.5
+LineTo  X = Sheet.1!Width+2 mm; Y = Sheet.1!Height*0.5

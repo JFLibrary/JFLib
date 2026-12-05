@@ -168,8 +168,10 @@ impl fmt::Display for SourceError {
 /// stencils, a submenu of Netzwerk in JFDiagrammer; (JD35) `electrical`: the electrical stencils
 /// (IEC 60617), a submenu of Konstruktion; (JD38) `process`: the process engineering stencils
 /// (ISO 10628, ISA 5.1), the submenu Konstruktion › Verfahrenstechnik; (JD39) `wireframe` and
-/// `website`: the wireframe and website stencils, submenus of Software und Datenbank
-pub const CATEGORIES: [&str; 14] = ["general", "flowchart", "business", "engineering", "network", "maps", "software", "schedule", "extras", "aws", "electrical", "process", "wireframe", "website"];
+/// `website`: the wireframe and website stencils, submenus of Software und Datenbank; (JD41)
+/// `mechanical`: the mechanical engineering stencils (fluid power after ISO 1219-1, standard parts,
+/// geometrical tolerances, welding symbols), the submenu Konstruktion › Maschinenbau
+pub const CATEGORIES: [&str; 15] = ["general", "flowchart", "business", "engineering", "network", "maps", "software", "schedule", "extras", "aws", "electrical", "process", "wireframe", "website", "mechanical"];
 
 // the version of the tool, part of every UniqueID: a change of what the tool writes gives every
 // master a new one

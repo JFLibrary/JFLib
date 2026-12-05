@@ -1,0 +1,99 @@
+# Erzeugt von stencils/make_mech.py (JD41) -- nicht von Hand ändern.
+# Feldeinsatz 4 Anschlüsse gekreuzt (ISO 1219-1): 1→2 und 4→3 über Kreuz.  Visio: 4 Anschl. gekreuzt.
+master: Insert 4 ports crossed
+name.de: Feldeinsatz 4 Anschl. gekreuzt
+name.en: Insert 4 ports crossed
+name.es: Inserto 4 conexiones cruzadas
+name.it: Inserto 4 connessioni incrociate
+name.fr: Insert 4 orifices croisés
+prompt.de: Feldeinsatz für vier Anschlüsse nach ISO 1219-1: zwei sich kreuzende Strömungswege (1→2, 4→3); legen Sie ihn auf ein Schaltfeld.
+prompt.en: Position insert for four ports to ISO 1219-1: two crossing flow paths (1→2, 4→3); put it on a switching position.
+prompt.es: Inserto para cuatro conexiones según ISO 1219-1: dos vías de flujo cruzadas (1→2, 4→3); colóquelo en una casilla.
+prompt.it: Inserto per quattro connessioni secondo ISO 1219-1: due vie di flusso incrociate (1→2, 4→3); mettilo su una casella.
+prompt.fr: Insert pour quatre orifices selon l'ISO 1219-1 : deux voies croisées (1→2, 4→3) ; posez-le sur une case.
+keywords.de: Feldeinsatz, Strömungsweg, gekreuzt, Baukasten, ISO 1219
+keywords.en: position insert, flow path, crossed, kit, ISO 1219
+keywords.es: inserto, vía de flujo, cruzada, kit, ISO 1219
+keywords.it: inserto, via di flusso, incrociata, kit, ISO 1219
+keywords.fr: insert, voie, croisée, kit, ISO 1219
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 20 mm
+Width.us = 0.8 in
+Height = 20 mm
+Height.us = 0.8 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# Gruppe mit den Teilen Cover/Ink: ein Klick nimmt das ganze Symbol, die eigene Geometrie liegt dahinter
+SelectMode = 0
+DisplayMode = 1
+# die Beschriftung neben dem Symbol, aufrecht; die Breite mit Spielraum für die fette Schrift
+# mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Fluid;Valve"
+
+[Controls]
+Row_1:  X = Width*0.5; Y = Height+1 mm+0.5*(ABS(SIN(Angle))*TxtWidth+ABS(COS(Angle))*TxtHeight)
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.25; Y = 0
+LineTo  X = Width*0.7008; Y = Height*0.9016
+MoveTo  X = Width*0.25; Y = Height
+LineTo  X = Width*0.7008; Y = Height*0.0984
+
+[Part Ink]
+
+[Shape]
+# fest in der Linienfarbe des Symbols (Pfeilspitzen, Punkte, volle Flächen der Norm)
+LineColor = Sheet.1!LineColor
+LineWeight = Sheet.1!LineWeight
+LinePattern = 1
+FillForegnd = Sheet.1!LineColor
+FillBkgnd = Sheet.1!LineColor
+FillPattern = 1
+FillForegndTrans = 0%
+ShdwPattern = 0
+LockTextEdit = 1
+
+[Geometry]
+MoveTo  X = Width*0.75; Y = Height
+LineTo  X = Width*0.6471; Y = Height*0.9061
+LineTo  X = Width*0.7366; Y = Height*0.8614
+LineTo  X = Width*0.75; Y = Height
+
+[Geometry]
+MoveTo  X = Width*0.75; Y = 0
+LineTo  X = Width*0.7366; Y = Height*0.1386
+LineTo  X = Width*0.6471; Y = Height*0.0939
+LineTo  X = Width*0.75; Y = 0

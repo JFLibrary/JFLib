@@ -1,0 +1,558 @@
+# Erzeugt von stencils/make_mech.py (JD41) -- nicht von Hand ändern.
+# Schweißangabe (ISO 2553, System A): Bezugslinie 40 mm bei y 10, Kennlinie gestrichelt 1,5 mm darunter (nicht bei
+# beidseitig), Pfeillinie vom linken Ende zum gelben Punkt; Symbol in der Mitte, Maß links (Feld), Länge rechts
+# (Feld), Gabel mit Prozess rechts, wenn einer eingetragen ist; Ringsum-Kreis und Fähnchen am Knick.
+# Visio: Pfeil, Pfeil mit Krümmung, Zusätzlicher Pfeil (mit den Nahtsymbolen kombiniert).
+master: Welding symbol
+name.de: Schweißangabe
+name.en: Welding symbol
+name.es: Símbolo de soldadura
+name.it: Simbolo di saldatura
+name.fr: Symbole de soudage
+prompt.de: Schweißangabe nach ISO 2553 (System A): Pfeil-, Bezugs- und Kennlinie mit Nahtsymbol, Maßen und Prozess aus den Shape-Daten.
+prompt.en: Welding symbol to ISO 2553 (system A): arrow line, reference and identification line with weld symbol, dimensions and process from the shape data.
+prompt.es: Símbolo de soldadura según ISO 2553 (sistema A): línea de flecha, de referencia y de identificación con símbolo, cotas y proceso de los datos de forma.
+prompt.it: Simbolo di saldatura secondo ISO 2553 (sistema A): linea di freccia, di riferimento e di identificazione con simbolo, quote e processo dai dati forma.
+prompt.fr: Symbole de soudage selon l'ISO 2553 (système A) : ligne de flèche, de référence et d'identification avec symbole, cotes et procédé tirés des données.
+keywords.de: Schweißangabe, Schweißsymbol, Schweißnaht, Kehlnaht, V-Naht, Bezugslinie, ISO 2553
+keywords.en: welding symbol, weld symbol, weld, fillet weld, butt weld, reference line, ISO 2553
+keywords.es: símbolo de soldadura, soldadura, cordón, línea de referencia, ISO 2553
+keywords.it: simbolo di saldatura, saldatura, cordone, linea di riferimento, ISO 2553
+keywords.fr: symbole de soudage, soudure, cordon, ligne de référence, ISO 2553
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = GUARD(40*User.U)
+Height = GUARD(20*User.U)
+LockWidth = 1
+LockHeight = 1
+FillForegnd = LineColor
+FillPattern = 1
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+LinePattern = 1
+ShdwPattern = 0
+SelectMode = 0
+DisplayMode = 1
+
+[User]
+msvShapeCategories: Value = "Mechanical;Annotation"
+# ein Papiermillimeter (US 0,04 in) im Maßstab der Seite
+U: Value = 1 mm*ThePage!DrawingScale/ThePage!PageScale
+   Value.us = 0.04 in*ThePage!DrawingScale/ThePage!PageScale
+# Nahtart
+K: Value = MAX(0,LOOKUP(Prop.WeldType,Prop.WeldType.Format))
+# 0 Pfeilseite, 1 Gegenseite, 2 beidseitig
+S: Value = MAX(0,LOOKUP(Prop.Side,Prop.Side.Format))
+Ax: Value = Controls.Arrow
+Ay: Value = Controls.Arrow.Y
+# Länge der Pfeillinie
+Al: Value = MAX(SQRT(User.Ax^2+(User.Ay-10*User.U)^2),0.001*User.U)
+# die Gabel nur mit Prozess
+Tail: Value = LEN(Prop.Process)>0
+
+[Property]
+WeldType: Type = 1
+          Label.de = "Nahtart"
+          Label.en = "Weld type"
+          Label.es = "Tipo de soldadura"
+          Label.it = "Tipo di saldatura"
+          Label.fr = "Type de soudure"
+          Prompt.de = "Das Grundsymbol der Naht nach ISO 2553"
+          Prompt.en = "The elementary symbol of the weld to ISO 2553"
+          Prompt.es = "El símbolo elemental de la soldadura según ISO 2553"
+          Prompt.it = "Il simbolo elementare della saldatura secondo ISO 2553"
+          Prompt.fr = "Le symbole élémentaire de la soudure selon l'ISO 2553"
+          Format.de = "Kehlnaht;I-Naht;V-Naht;HV-Naht;Punktnaht"
+          Format.en = "Fillet weld;Square butt weld;Single-V butt weld;Single-bevel butt weld;Spot weld"
+          Format.es = "Soldadura en ángulo;Soldadura a tope recta;Soldadura en V;Soldadura en 1/2 V;Soldadura por puntos"
+          Format.it = "Saldatura d'angolo;Saldatura testa a testa a I;Saldatura a V;Saldatura a 1/2 V;Saldatura a punti"
+          Format.fr = "Soudure d'angle;Soudure bord à bord;Soudure en V;Soudure en demi-V;Soudure par points"
+          Value = INDEX(0,Prop.WeldType.Format)
+Side: Type = 1
+      Label.de = "Lage"
+      Label.en = "Side"
+      Label.es = "Lado"
+      Label.it = "Lato"
+      Label.fr = "Côté"
+      Prompt.de = "Pfeilseite: Symbol an der Volllinie; Gegenseite: an der Strichlinie; beidseitig: symmetrisch ohne Strichlinie"
+      Prompt.en = "Arrow side: symbol at the solid line; other side: at the dashed line; both: symmetric, no dashed line"
+      Prompt.es = "Lado de la flecha: símbolo en la línea continua; opuesto: en la discontinua; ambos: simétrica, sin línea discontinua"
+      Prompt.it = "Lato freccia: simbolo sulla linea continua; opposto: sulla tratteggiata; entrambi: simmetrica, senza tratteggiata"
+      Prompt.fr = "Côté flèche : symbole sur le trait continu ; autre côté : sur le trait interrompu ; les deux : symétrique, sans trait interrompu"
+      Format.de = "Pfeilseite;Gegenseite;Beidseitig"
+      Format.en = "Arrow side;Other side;Both sides"
+      Format.es = "Lado de la flecha;Lado opuesto;Ambos lados"
+      Format.it = "Lato freccia;Lato opposto;Entrambi i lati"
+      Format.fr = "Côté flèche;Autre côté;Des deux côtés"
+      Value = INDEX(0,Prop.Side.Format)
+Size: Type = 0
+      Label.de = "Nahtmaß"
+      Label.en = "Weld size"
+      Label.es = "Dimensión"
+      Label.it = "Dimensione"
+      Label.fr = "Dimension"
+      Prompt.de = "Maß vor dem Symbol, etwa a5 (Nahtdicke)"
+      Prompt.en = "Size before the symbol, e.g. a5 (throat)"
+      Prompt.es = "Dimensión antes del símbolo, p. ej. a5"
+      Prompt.it = "Dimensione prima del simbolo, ad es. a5"
+      Prompt.fr = "Dimension avant le symbole, par ex. a5"
+      Value = "a5"
+Length: Type = 0
+        Label.de = "Nahtlänge"
+        Label.en = "Weld length"
+        Label.es = "Longitud"
+        Label.it = "Lunghezza"
+        Label.fr = "Longueur"
+        Prompt.de = "Angabe hinter dem Symbol, etwa 100 oder 3×50 (100)"
+        Prompt.en = "Text after the symbol, e.g. 100 or 3×50 (100)"
+        Prompt.es = "Texto tras el símbolo, p. ej. 100 o 3×50 (100)"
+        Prompt.it = "Testo dopo il simbolo, ad es. 100 o 3×50 (100)"
+        Prompt.fr = "Texte après le symbole, par ex. 100 ou 3×50 (100)"
+        Value = ""
+Process: Type = 0
+         Label.de = "Prozess"
+         Label.en = "Process"
+         Label.es = "Proceso"
+         Label.it = "Processo"
+         Label.fr = "Procédé"
+         Prompt.de = "Kennzahl des Schweißprozesses nach ISO 4063, etwa 135 (leer: keine Gabel)"
+         Prompt.en = "Welding process number to ISO 4063, e.g. 135 (empty: no tail)"
+         Prompt.es = "Número del proceso según ISO 4063, p. ej. 135 (vacío: sin horquilla)"
+         Prompt.it = "Numero del processo secondo ISO 4063, ad es. 135 (vuoto: nessuna forcella)"
+         Prompt.fr = "Numéro du procédé selon l'ISO 4063, par ex. 135 (vide : pas de queue)"
+         Value = ""
+AllAround: Type = 3
+           Label.de = "Ringsum"
+           Label.en = "All around"
+           Label.es = "Todo alrededor"
+           Label.it = "Tutto attorno"
+           Label.fr = "Tout autour"
+           Prompt.de = "Ja: die Naht läuft rings um das Teil (Kreis am Knick)"
+           Prompt.en = "Yes: the weld runs all around (circle at the junction)"
+           Prompt.es = "Sí: la soldadura rodea la pieza"
+           Prompt.it = "Sì: la saldatura gira tutto attorno"
+           Prompt.fr = "Oui : la soudure fait le tour"
+           Value = FALSE
+Field: Type = 3
+       Label.de = "Baustellennaht"
+       Label.en = "Field weld"
+       Label.es = "Soldadura en obra"
+       Label.it = "Saldatura in cantiere"
+       Label.fr = "Soudure sur chantier"
+       Prompt.de = "Ja: auf der Baustelle zu schweißen (Fähnchen)"
+       Prompt.en = "Yes: welded on site (flag)"
+       Prompt.es = "Sí: se suelda en obra (bandera)"
+       Prompt.it = "Sì: da saldare in cantiere (bandierina)"
+       Prompt.fr = "Oui : soudée sur chantier (drapeau)"
+       Value = FALSE
+
+[Actions]
+WeldType: Action = 0
+          Menu.de = "Nahtart"
+          Menu.en = "Weld type"
+          Menu.es = "Tipo de soldadura"
+          Menu.it = "Tipo di saldatura"
+          Menu.fr = "Type de soudure"
+WeldType0: Action = SETF(GETREF(Prop.WeldType),"INDEX(0,Prop.WeldType.Format)")
+           Checked = User.K=0; FlyoutChild = TRUE
+           Menu.de = "Kehlnaht"
+           Menu.en = "Fillet weld"
+           Menu.es = "Soldadura en ángulo"
+           Menu.it = "Saldatura d'angolo"
+           Menu.fr = "Soudure d'angle"
+WeldType1: Action = SETF(GETREF(Prop.WeldType),"INDEX(1,Prop.WeldType.Format)")
+           Checked = User.K=1; FlyoutChild = TRUE
+           Menu.de = "I-Naht"
+           Menu.en = "Square butt weld"
+           Menu.es = "Soldadura a tope recta"
+           Menu.it = "Saldatura testa a testa a I"
+           Menu.fr = "Soudure bord à bord"
+WeldType2: Action = SETF(GETREF(Prop.WeldType),"INDEX(2,Prop.WeldType.Format)")
+           Checked = User.K=2; FlyoutChild = TRUE
+           Menu.de = "V-Naht"
+           Menu.en = "Single-V butt weld"
+           Menu.es = "Soldadura en V"
+           Menu.it = "Saldatura a V"
+           Menu.fr = "Soudure en V"
+WeldType3: Action = SETF(GETREF(Prop.WeldType),"INDEX(3,Prop.WeldType.Format)")
+           Checked = User.K=3; FlyoutChild = TRUE
+           Menu.de = "HV-Naht"
+           Menu.en = "Single-bevel butt weld"
+           Menu.es = "Soldadura en 1/2 V"
+           Menu.it = "Saldatura a 1/2 V"
+           Menu.fr = "Soudure en demi-V"
+WeldType4: Action = SETF(GETREF(Prop.WeldType),"INDEX(4,Prop.WeldType.Format)")
+           Checked = User.K=4; FlyoutChild = TRUE
+           Menu.de = "Punktnaht"
+           Menu.en = "Spot weld"
+           Menu.es = "Soldadura por puntos"
+           Menu.it = "Saldatura a punti"
+           Menu.fr = "Soudure par points"
+Side: Action = 0
+      Menu.de = "Lage"
+      Menu.en = "Side"
+      Menu.es = "Lado"
+      Menu.it = "Lato"
+      Menu.fr = "Côté"
+Side0: Action = SETF(GETREF(Prop.Side),"INDEX(0,Prop.Side.Format)")
+       Checked = User.S=0; FlyoutChild = TRUE
+       Menu.de = "Pfeilseite"
+       Menu.en = "Arrow side"
+       Menu.es = "Lado de la flecha"
+       Menu.it = "Lato freccia"
+       Menu.fr = "Côté flèche"
+Side1: Action = SETF(GETREF(Prop.Side),"INDEX(1,Prop.Side.Format)")
+       Checked = User.S=1; FlyoutChild = TRUE
+       Menu.de = "Gegenseite"
+       Menu.en = "Other side"
+       Menu.es = "Lado opuesto"
+       Menu.it = "Lato opposto"
+       Menu.fr = "Autre côté"
+Side2: Action = SETF(GETREF(Prop.Side),"INDEX(2,Prop.Side.Format)")
+       Checked = User.S=2; FlyoutChild = TRUE
+       Menu.de = "Beidseitig"
+       Menu.en = "Both sides"
+       Menu.es = "Ambos lados"
+       Menu.it = "Entrambi i lati"
+       Menu.fr = "Des deux côtés"
+AllAround: Action = SETF(GETREF(Prop.AllAround),NOT(Prop.AllAround))
+           Checked = Prop.AllAround
+           Menu.de = "Ringsum"
+           Menu.en = "All around"
+           Menu.es = "Todo alrededor"
+           Menu.it = "Tutto attorno"
+           Menu.fr = "Tout autour"
+Field: Action = SETF(GETREF(Prop.Field),NOT(Prop.Field))
+       Checked = Prop.Field
+       Menu.de = "Baustellennaht"
+       Menu.en = "Field weld"
+       Menu.es = "Soldadura en obra"
+       Menu.it = "Saldatura in cantiere"
+       Menu.fr = "Soudure sur chantier"
+
+[Controls]
+Arrow: X = -10*User.U; Y = -6*User.U
+       XDyn = Controls.Arrow; YDyn = Controls.Arrow.Y
+       XCon = 0; YCon = 0; CanGlue = FALSE
+       Tip.de = "Pfeil an den Stoß ziehen"
+       Tip.en = "Drag the arrow to the joint"
+       Tip.es = "Arrastre la flecha a la unión"
+       Tip.it = "Trascina la freccia al giunto"
+       Tip.fr = "Faites glisser la flèche sur le joint"
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = 10*User.U
+LineTo  X = 40*User.U; Y = 10*User.U
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(User.S<2)
+MoveTo  X = 0; Y = 8.5*User.U
+LineTo  X = 2*User.U; Y = 8.5*User.U
+MoveTo  X = 3.1667*User.U; Y = 8.5*User.U
+LineTo  X = 5.1667*User.U; Y = 8.5*User.U
+MoveTo  X = 6.3333*User.U; Y = 8.5*User.U
+LineTo  X = 8.3333*User.U; Y = 8.5*User.U
+MoveTo  X = 9.5*User.U; Y = 8.5*User.U
+LineTo  X = 11.5*User.U; Y = 8.5*User.U
+MoveTo  X = 12.6667*User.U; Y = 8.5*User.U
+LineTo  X = 14.6667*User.U; Y = 8.5*User.U
+MoveTo  X = 15.8333*User.U; Y = 8.5*User.U
+LineTo  X = 17.8333*User.U; Y = 8.5*User.U
+MoveTo  X = 19*User.U; Y = 8.5*User.U
+LineTo  X = 21*User.U; Y = 8.5*User.U
+MoveTo  X = 22.1667*User.U; Y = 8.5*User.U
+LineTo  X = 24.1667*User.U; Y = 8.5*User.U
+MoveTo  X = 25.3333*User.U; Y = 8.5*User.U
+LineTo  X = 27.3333*User.U; Y = 8.5*User.U
+MoveTo  X = 28.5*User.U; Y = 8.5*User.U
+LineTo  X = 30.5*User.U; Y = 8.5*User.U
+MoveTo  X = 31.6667*User.U; Y = 8.5*User.U
+LineTo  X = 33.6667*User.U; Y = 8.5*User.U
+MoveTo  X = 34.8333*User.U; Y = 8.5*User.U
+LineTo  X = 36.8333*User.U; Y = 8.5*User.U
+MoveTo  X = 38*User.U; Y = 8.5*User.U
+LineTo  X = 40*User.U; Y = 8.5*User.U
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = 10*User.U
+LineTo  X = User.Ax; Y = User.Ay
+
+[Geometry]
+NoLine = TRUE
+MoveTo  X = User.Ax; Y = User.Ay
+LineTo  X = User.Ax-(User.Ax/User.Al)*3*User.U-((User.Ay-10*User.U)/User.Al)*0.9*User.U; Y = User.Ay-((User.Ay-10*User.U)/User.Al)*3*User.U+(User.Ax/User.Al)*0.9*User.U
+LineTo  X = User.Ax-(User.Ax/User.Al)*3*User.U+((User.Ay-10*User.U)/User.Al)*0.9*User.U; Y = User.Ay-((User.Ay-10*User.U)/User.Al)*3*User.U-(User.Ax/User.Al)*0.9*User.U
+LineTo  X = User.Ax; Y = User.Ay
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(AND(User.K=0,OR(User.S=0,User.S=2)))
+MoveTo  X = 17.8*User.U; Y = 10*User.U
+LineTo  X = 17.8*User.U; Y = 14.4*User.U
+LineTo  X = 22.2*User.U; Y = 10*User.U
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(AND(User.K=0,User.S=1))
+MoveTo  X = 17.8*User.U; Y = 8.5*User.U
+LineTo  X = 17.8*User.U; Y = 4.1*User.U
+LineTo  X = 22.2*User.U; Y = 8.5*User.U
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(AND(User.K=0,User.S=2))
+MoveTo  X = 17.8*User.U; Y = 10*User.U
+LineTo  X = 17.8*User.U; Y = 5.6*User.U
+LineTo  X = 22.2*User.U; Y = 10*User.U
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(AND(User.K=1,OR(User.S=0,User.S=2)))
+MoveTo  X = 18.8*User.U; Y = 10*User.U
+LineTo  X = 18.8*User.U; Y = 14*User.U
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(AND(User.K=1,OR(User.S=0,User.S=2)))
+MoveTo  X = 21.2*User.U; Y = 10*User.U
+LineTo  X = 21.2*User.U; Y = 14*User.U
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(AND(User.K=1,User.S=1))
+MoveTo  X = 18.8*User.U; Y = 8.5*User.U
+LineTo  X = 18.8*User.U; Y = 4.5*User.U
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(AND(User.K=1,User.S=1))
+MoveTo  X = 21.2*User.U; Y = 8.5*User.U
+LineTo  X = 21.2*User.U; Y = 4.5*User.U
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(AND(User.K=1,User.S=2))
+MoveTo  X = 18.8*User.U; Y = 10*User.U
+LineTo  X = 18.8*User.U; Y = 6*User.U
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(AND(User.K=1,User.S=2))
+MoveTo  X = 21.2*User.U; Y = 10*User.U
+LineTo  X = 21.2*User.U; Y = 6*User.U
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(AND(User.K=2,OR(User.S=0,User.S=2)))
+MoveTo  X = 17.4*User.U; Y = 14.4*User.U
+LineTo  X = 20*User.U; Y = 10*User.U
+LineTo  X = 22.6*User.U; Y = 14.4*User.U
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(AND(User.K=2,User.S=1))
+MoveTo  X = 17.4*User.U; Y = 4.1*User.U
+LineTo  X = 20*User.U; Y = 8.5*User.U
+LineTo  X = 22.6*User.U; Y = 4.1*User.U
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(AND(User.K=2,User.S=2))
+MoveTo  X = 17.4*User.U; Y = 5.6*User.U
+LineTo  X = 20*User.U; Y = 10*User.U
+LineTo  X = 22.6*User.U; Y = 5.6*User.U
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(AND(User.K=3,OR(User.S=0,User.S=2)))
+MoveTo  X = 18.6*User.U; Y = 14.4*User.U
+LineTo  X = 18.6*User.U; Y = 10*User.U
+LineTo  X = 21.8*User.U; Y = 14.4*User.U
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(AND(User.K=3,User.S=1))
+MoveTo  X = 18.6*User.U; Y = 4.1*User.U
+LineTo  X = 18.6*User.U; Y = 8.5*User.U
+LineTo  X = 21.8*User.U; Y = 4.1*User.U
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(AND(User.K=3,User.S=2))
+MoveTo  X = 18.6*User.U; Y = 5.6*User.U
+LineTo  X = 18.6*User.U; Y = 10*User.U
+LineTo  X = 21.8*User.U; Y = 5.6*User.U
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(User.K=4)
+Ellipse  X = 20*User.U; Y = 10*User.U; A = 20*User.U+2.2*User.U; B = 10*User.U; C = 20*User.U; D = 10*User.U+2.2*User.U
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(User.Tail)
+MoveTo  X = 40*User.U; Y = 10*User.U
+LineTo  X = 43*User.U; Y = 13*User.U
+MoveTo  X = 40*User.U; Y = 10*User.U
+LineTo  X = 43*User.U; Y = 7*User.U
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(Prop.AllAround)
+Ellipse  X = 0; Y = 10*User.U; A = 0+1.5*User.U; B = 10*User.U; C = 0; D = 10*User.U+1.5*User.U
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(Prop.Field)
+MoveTo  X = 0; Y = 10*User.U
+LineTo  X = 0; Y = 17*User.U
+
+[Geometry]
+NoLine = TRUE
+NoShow = NOT(Prop.Field)
+MoveTo  X = 0; Y = 17*User.U
+LineTo  X = 4*User.U; Y = 15.75*User.U
+LineTo  X = 0; Y = 14.5*User.U
+LineTo  X = 0; Y = 17*User.U
+
+[Part Size]
+# das Nahtmaß links vom Symbol
+text.de: {fld 0}
+text.en: {fld 0}
+text.es: {fld 0}
+text.it: {fld 0}
+text.fr: {fld 0}
+
+[Shape]
+PinX = GUARD(16.6*Sheet.1!User.U-Sheet.1!User.U*6)
+PinY = GUARD(IF(Sheet.1!User.S=1,5.3*Sheet.1!User.U,12.6*Sheet.1!User.U))
+Width = GUARD(12*Sheet.1!User.U)
+Height = GUARD(4.5*Sheet.1!User.U)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+LineColor = Sheet.1!LineColor
+FillForegnd = Sheet.1!FillForegnd
+ShdwPattern = 0
+LockTextEdit = 1
+QuickStyleFontMatrix = 1
+VerticalAlign = 1
+LeftMargin = 0 pt
+RightMargin = 0 pt
+TopMargin = 0 pt
+BottomMargin = 0 pt
+
+[Character]
+Row  Size = 10 pt
+
+[Paragraph]
+Row  HorzAlign = 2
+
+[Field]
+Row  Value = Sheet.1!Prop.Size; Format = "@"; Type = 0
+
+[Geometry]
+NoFill = TRUE
+NoLine = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+[Part Length]
+# die Nahtlänge rechts vom Symbol
+text.de: {fld 0}
+text.en: {fld 0}
+text.es: {fld 0}
+text.it: {fld 0}
+text.fr: {fld 0}
+
+[Shape]
+PinX = GUARD(23.4*Sheet.1!User.U+Sheet.1!User.U*7)
+PinY = GUARD(IF(Sheet.1!User.S=1,5.3*Sheet.1!User.U,12.6*Sheet.1!User.U))
+Width = GUARD(14*Sheet.1!User.U)
+Height = GUARD(4.5*Sheet.1!User.U)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+LineColor = Sheet.1!LineColor
+FillForegnd = Sheet.1!FillForegnd
+ShdwPattern = 0
+LockTextEdit = 1
+QuickStyleFontMatrix = 1
+VerticalAlign = 1
+LeftMargin = 0 pt
+RightMargin = 0 pt
+TopMargin = 0 pt
+BottomMargin = 0 pt
+
+[Character]
+Row  Size = 10 pt
+
+[Paragraph]
+Row  HorzAlign = 0
+
+[Field]
+Row  Value = Sheet.1!Prop.Length; Format = "@"; Type = 0
+
+[Geometry]
+NoFill = TRUE
+NoLine = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+[Part Process]
+# der Prozess hinter der Gabel
+text.de: {fld 0}
+text.en: {fld 0}
+text.es: {fld 0}
+text.it: {fld 0}
+text.fr: {fld 0}
+
+[Shape]
+PinX = GUARD(50*Sheet.1!User.U)
+PinY = GUARD(10.0*Sheet.1!User.U)
+Width = GUARD(14*Sheet.1!User.U)
+Height = GUARD(4.5*Sheet.1!User.U)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+LineColor = Sheet.1!LineColor
+FillForegnd = Sheet.1!FillForegnd
+ShdwPattern = 0
+LockTextEdit = 1
+QuickStyleFontMatrix = 1
+VerticalAlign = 1
+LeftMargin = 0 pt
+RightMargin = 0 pt
+TopMargin = 0 pt
+BottomMargin = 0 pt
+
+[Character]
+Row  Size = 10 pt
+
+[Paragraph]
+Row  HorzAlign = 0
+
+[Field]
+Row  Value = Sheet.1!Prop.Process; Format = "@"; Type = 0
+
+[Geometry]
+NoFill = TRUE
+NoLine = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0

@@ -1,0 +1,14 @@
+# Erzeugt von stencils/make_mech.py (JD41) -- nicht von Hand ändern.
+# Federn und Lager (SH-077, JD41): Wälzlager (ISO 8826), Federn (ISO 2162), Zahnrad (ISO 2203) und
+# Formelemente an Wellen und Bohrungen (ISO 128, ISO 6410, ISO 6411), maßstäblich aus den Shape-Daten.
+# Geschrieben von make_mech.py aus mech_common/sym_springs*.py.
+stencil: Springs and Bearings
+file: mech_springs
+name.de: Federn und Lager
+name.en: Springs and Bearings
+name.es: Resortes y rodamientos
+name.it: Molle e cuscinetti
+name.fr: Ressorts et roulements
+category: mechanical
+masters: ball_bearing, compression_spring, spur_gear, tapped_hole_top
+quick: 4

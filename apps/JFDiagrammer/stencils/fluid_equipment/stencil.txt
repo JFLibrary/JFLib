@@ -1,0 +1,14 @@
+# Erzeugt von stencils/make_mech.py (JD41) -- nicht von Hand ändern.
+# Fluidtechnik – Geräte (SH-079, JD41; Visio: Pneumatik/Hydraulik - Geräte): Druckquellen, Pumpen,
+# Motoren, Zylinder, Behälter, Aufbereitung und Messgeräte nach ISO 1219-1, neu gezeichnet.
+# Geschrieben von make_mech.py aus mech_common/sym_fluid_equipment*.py.
+stencil: Fluid Power - Equipment
+file: fluid_equipment
+name.de: Fluidtechnik – Geräte
+name.en: Fluid Power – Equipment
+name.es: Neumática e hidráulica – Equipos
+name.it: Oleodinamica e pneumatica – Apparecchi
+name.fr: Hydraulique et pneumatique – Appareils
+category: mechanical
+masters: pressure_source, service_unit, cylinder_double, cylinder_single, pump_motor, filter, silencer, pressure_gauge, tank
+quick: 4

@@ -1,0 +1,122 @@
+# Erzeugt von stencils/make_mech.py (JD41) -- nicht von Hand ändern.
+# Rückschlagventil (ISO 1219-1): Sitz als 90°-Winkel, Kugel 4,4 mm; federbelastet im Kontextmenü.
+# Visio: Rückschlag.
+master: Non-return valve
+name.de: Rückschlagventil
+name.en: Non-return valve
+name.es: Válvula antirretorno
+name.it: Valvola di non ritorno
+name.fr: Clapet anti-retour
+prompt.de: Rückschlagventil nach ISO 1219-1: Kugel und Sitz, freier Durchfluss von links nach rechts; setzt sich in die Leitung, auf die es fällt. Varianten im Kontextmenü.
+prompt.en: Non-return valve to ISO 1219-1: ball and seat, free flow from left to right; sits in the line it is dropped on. Variants in the context menu.
+prompt.es: Válvula antirretorno según ISO 1219-1: bola y asiento, paso libre de izquierda a derecha; se inserta en la línea sobre la que cae. Variantes en el menú contextual.
+prompt.it: Valvola di non ritorno secondo ISO 1219-1: sfera e sede, flusso libero da sinistra a destra; si inserisce nella linea su cui cade. Varianti nel menu contestuale.
+prompt.fr: Clapet anti-retour selon l'ISO 1219-1 : bille et siège, passage libre de gauche à droite ; s'insère dans la ligne où il est déposé. Variantes dans le menu contextuel.
+keywords.de: Rückschlagventil, Sperrventil, Kugel, Sitz, Ventil, Pneumatik, Hydraulik, ISO 1219
+keywords.en: non-return valve, check valve, ball, seat, valve, pneumatics, hydraulics, ISO 1219
+keywords.es: válvula antirretorno, válvula de retención, bola, asiento, neumática, hidráulica, ISO 1219
+keywords.it: valvola di non ritorno, valvola di ritegno, sfera, sede, pneumatica, oleodinamica, ISO 1219
+keywords.fr: clapet anti-retour, clapet de non-retour, bille, siège, pneumatique, hydraulique, ISO 1219
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 20 mm
+Width.us = 0.8 in
+Height = 10 mm
+Height.us = 0.4 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# setzt sich in die Rohrleitung, auf die es fällt (Visios Verbinder teilen; diagram_core::autoconn)
+ShapeSplit = 1
+# die Beschriftung neben dem Symbol, aufrecht; die Breite mit Spielraum für die fette Schrift
+# mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Fluid;Valve"
+JFD_InLine:  Value = TRUE
+Spring:  Value = IF(Prop.Spring,1,0)
+
+[Property]
+Spring:  Type = 3
+        Label.de = "Federbelastet"
+        Label.en = "Spring-loaded"
+        Label.es = "Con resorte"
+        Label.it = "Con molla"
+        Label.fr = "À ressort"
+        Prompt.de = "Ja: eine Feder drückt die Kugel auf den Sitz"
+        Prompt.en = "Yes: a spring presses the ball onto its seat"
+        Prompt.es = "Sí: un resorte presiona la bola contra su asiento"
+        Prompt.it = "Sì: una molla preme la sfera sulla sede"
+        Prompt.fr = "Oui : un ressort presse la bille sur son siège"
+        Value = FALSE
+
+[Actions]
+Spring:  Action = SETF(GETREF(Prop.Spring),NOT(Prop.Spring))
+        Checked = User.Spring=1
+        Menu.de = "Federbelastet"
+        Menu.en = "Spring-loaded"
+        Menu.es = "Con resorte"
+        Menu.it = "Con molla"
+        Menu.fr = "À ressort"
+
+[Controls]
+Row_1:  X = Width*0.5; Y = Height+1 mm+0.5*(ABS(SIN(Angle))*TxtWidth+ABS(COS(Angle))*TxtHeight)
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*0.5
+LineTo  X = Width*0.3444; Y = Height*0.5
+MoveTo  X = Width*0.5194; Y = Height*0.85
+LineTo  X = Width*0.3444; Y = Height*0.5
+LineTo  X = Width*0.5194; Y = Height*0.15
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width*0.61; B = Height*0.5; C = Width*0.5; D = Height*0.72
+
+[Geometry]
+NoShow = NOT(User.Spring=1)
+NoFill = TRUE
+MoveTo  X = Width*0.61; Y = Height*0.5
+LineTo  X = Width*0.6381; Y = Height*0.66
+LineTo  X = Width*0.6944; Y = Height*0.34
+LineTo  X = Width*0.7506; Y = Height*0.66
+LineTo  X = Width*0.8069; Y = Height*0.34
+LineTo  X = Width*0.835; Y = Height*0.5
+MoveTo  X = Width*0.835; Y = Height*0.5
+LineTo  X = Width; Y = Height*0.5
+
+[Geometry]
+NoShow = NOT(User.Spring=0)
+NoFill = TRUE
+MoveTo  X = Width*0.61; Y = Height*0.5
+LineTo  X = Width; Y = Height*0.5

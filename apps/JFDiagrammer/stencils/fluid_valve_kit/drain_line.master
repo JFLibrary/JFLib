@@ -1,0 +1,126 @@
+# Erzeugt von stencils/make_mech.py (JD41) -- nicht von Hand ändern.
+# Leckleitung (ISO 1219-1): dynamischer Verbinder mit dem Linienmuster „Fluid pattern drain“ (Striche 2 mm,
+# Lücken 1,5 mm).  Visio: keine eigene Zeile.
+master: Drain line
+name.de: Leckleitung
+name.en: Drain line
+name.es: Línea de drenaje
+name.it: Linea di drenaggio
+name.fr: Conduite de fuite
+prompt.de: Leck-, Entlastungs- oder Spülleitung nach ISO 1219-1: ein kurz gestrichelter Verbinder. Varianten im Kontextmenü.
+prompt.en: Drain, bleed or flushing line to ISO 1219-1: a connector with short dashes. Variants in the context menu.
+prompt.es: Línea de drenaje, purga o lavado según ISO 1219-1: un conector con trazos cortos. Variantes en el menú contextual.
+prompt.it: Linea di drenaggio, sfiato o lavaggio secondo ISO 1219-1: un connettore a tratti corti. Varianti nel menu contestuale.
+prompt.fr: Conduite de fuite, de purge ou de rinçage selon l'ISO 1219-1 : un connecteur à tirets courts. Variantes dans le menu contextuel.
+keywords.de: Leckleitung, Leckölleitung, Entlastung, Spülleitung, gestrichelt, ISO 1219
+keywords.en: drain line, leakage line, bleed line, flushing line, dashed, ISO 1219
+keywords.es: línea de drenaje, fugas, purga, lavado, discontinua, ISO 1219
+keywords.it: linea di drenaggio, trafilamento, sfiato, lavaggio, tratteggiata, ISO 1219
+keywords.fr: conduite de fuite, drain, purge, rinçage, en tirets, ISO 1219
+style: Connector
+
+[Shape]
+BeginX = 0 mm
+BeginY = 0 mm
+EndX = 40 mm
+EndX.us = 1.6 in
+EndY = 20 mm
+EndY.us = 0.8 in
+Width = GUARD(EndX-BeginX)
+Height = GUARD(EndY-BeginY)
+Angle = GUARD(0DA)
+ObjType = 2
+GlueType = 2
+ShapeRouteStyle = 0
+ConLineRouteExt = 1
+ConFixedCode = 0
+NoAlignBox = TRUE
+DynFeedback = 2
+# wie die Symbole: Linie 2 der Verbinder-Liste in der Variantenfarbe; die Fließrichtung als
+# Linienende (gefülltes Dreieck, ISO 10628) aus den Shape-Daten
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFontMatrix = 1
+TxtWidth = 30 mm
+TxtWidth.us = 1.2 in
+TxtHeight = 6 mm
+TxtHeight.us = 0.24 in
+TxtPinX = Controls.TextPosition
+TxtPinY = Controls.TextPosition.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+LinePattern = USE("Fluid pattern drain")
+BeginArrow = IF(User.Flow=2,4,0)
+EndArrow = IF(User.Flow=1,4,0)
+BeginArrowSize = 2
+EndArrowSize = 2
+
+[User]
+msvShapeCategories:  Value = "Fluid;Line"
+Flow:  Value = MAX(0,LOOKUP(Prop.Flow,Prop.Flow.Format))
+
+[Property]
+Flow:  Type = 1
+        Label.de = "Strömungsrichtung"
+        Label.en = "Flow direction"
+        Label.es = "Sentido del flujo"
+        Label.it = "Direzione del flusso"
+        Label.fr = "Sens d'écoulement"
+        Prompt.de = "Ein Pfeil der Strömungsrichtung: ohne, am Ende oder am Anfang der Leitung"
+        Prompt.en = "A flow arrow: none, at the end or at the start of the line"
+        Prompt.es = "Una flecha del flujo: ninguna, al final o al principio de la línea"
+        Prompt.it = "Una freccia del flusso: nessuna, alla fine o all'inizio della linea"
+        Prompt.fr = "Une flèche d'écoulement : aucune, à la fin ou au début de la ligne"
+        Format.de = "Ohne Pfeil;Pfeil am Ende;Pfeil am Anfang"
+        Format.en = "No arrow;Arrow at the end;Arrow at the start"
+        Format.es = "Sin flecha;Flecha al final;Flecha al principio"
+        Format.it = "Senza freccia;Freccia alla fine;Freccia all'inizio"
+        Format.fr = "Sans flèche;Flèche à la fin;Flèche au début"
+        Value = INDEX(0,Prop.Flow.Format)
+
+[Actions]
+Flow:  Action = 0
+        Menu.de = "Strömungsrichtung"
+        Menu.en = "Flow direction"
+        Menu.es = "Sentido del flujo"
+        Menu.it = "Direzione del flusso"
+        Menu.fr = "Sens d'écoulement"
+Flow0:  Action = SETF(GETREF(Prop.Flow),"INDEX(0,Prop.Flow.Format)")
+        Checked = User.Flow=0; FlyoutChild = TRUE
+        Menu.de = "Ohne Pfeil"
+        Menu.en = "No arrow"
+        Menu.es = "Sin flecha"
+        Menu.it = "Senza freccia"
+        Menu.fr = "Sans flèche"
+Flow1:  Action = SETF(GETREF(Prop.Flow),"INDEX(1,Prop.Flow.Format)")
+        Checked = User.Flow=1; FlyoutChild = TRUE
+        Menu.de = "Pfeil am Ende"
+        Menu.en = "Arrow at the end"
+        Menu.es = "Flecha al final"
+        Menu.it = "Freccia alla fine"
+        Menu.fr = "Flèche à la fin"
+Flow2:  Action = SETF(GETREF(Prop.Flow),"INDEX(2,Prop.Flow.Format)")
+        Checked = User.Flow=2; FlyoutChild = TRUE
+        Menu.de = "Pfeil am Anfang"
+        Menu.en = "Arrow at the start"
+        Menu.es = "Flecha al principio"
+        Menu.it = "Freccia all'inizio"
+        Menu.fr = "Flèche au début"
+
+[Geometry]
+NoFill = TRUE
+RelMoveTo  X = 0; Y = 0
+RelLineTo  X = 0.5; Y = 0
+RelLineTo  X = 0.5; Y = 1
+RelLineTo  X = 1; Y = 1
+
+[Controls]
+TextPosition:  X = Width*0.5; Y = Height*0.5
+        XDyn = Controls.TextPosition; YDyn = Controls.TextPosition.Y
+        XCon = IF(OR(STRSAME(SHAPETEXT(TheText),""),HideText),5,0); YCon = 0; CanGlue = FALSE
+        Tip.de = "Text verschieben"
+        Tip.en = "Move the text"
+        Tip.es = "Mover el texto"
+        Tip.it = "Sposta il testo"
+        Tip.fr = "Déplacer le texte"

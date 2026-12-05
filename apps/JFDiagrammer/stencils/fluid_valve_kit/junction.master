@@ -1,0 +1,87 @@
+# Erzeugt von stencils/make_mech.py (JD41) -- nicht von Hand ändern.
+# Leitungsverbindung (ISO 1219-1): voller Punkt Ø 2 mm in der Linienfarbe, ein Verbindungspunkt in der Mitte.
+# Visio: Verbindung…, Verbind./Kreuzung.
+master: Junction
+name.de: Leitungsverbindung
+name.en: Line junction
+name.es: Unión de líneas
+name.it: Giunzione di linee
+name.fr: Jonction de conduites
+prompt.de: Verbindungsstelle von Leitungen nach ISO 1219-1: ein voller Punkt; kleben Sie die Leitungen an seine Mitte.
+prompt.en: Junction of lines to ISO 1219-1: a solid dot; glue the lines to its centre.
+prompt.es: Unión de líneas según ISO 1219-1: un punto lleno; pegue las líneas a su centro.
+prompt.it: Giunzione di linee secondo ISO 1219-1: un punto pieno; incolla le linee al suo centro.
+prompt.fr: Jonction de conduites selon l'ISO 1219-1 : un point plein ; collez les conduites à son centre.
+keywords.de: Verbindungsstelle, Abzweig, Knoten, Punkt, Leitung, ISO 1219
+keywords.en: junction, branch, node, dot, line, ISO 1219
+keywords.es: unión, derivación, nodo, punto, ISO 1219
+keywords.it: giunzione, derivazione, nodo, punto, ISO 1219
+keywords.fr: jonction, dérivation, nœud, point, ISO 1219
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 10 mm
+Width.us = 0.4 in
+Height = 10 mm
+Height.us = 0.4 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# Gruppe mit den Teilen Cover/Ink: ein Klick nimmt das ganze Symbol, die eigene Geometrie liegt dahinter
+SelectMode = 0
+DisplayMode = 1
+# die Beschriftung neben dem Symbol, aufrecht; die Breite mit Spielraum für die fette Schrift
+# mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Fluid;Line"
+
+[Controls]
+Row_1:  X = Width+1 mm+0.5*(ABS(SIN(Angle))*TxtHeight+ABS(COS(Angle))*TxtWidth); Y = Height*0.5
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = Width*0.5; Y = Height*0.5; DirX = 0; DirY = 0
+
+[Part Ink]
+
+[Shape]
+# fest in der Linienfarbe des Symbols (Pfeilspitzen, Punkte, volle Flächen der Norm)
+LineColor = Sheet.1!LineColor
+LineWeight = Sheet.1!LineWeight
+LinePattern = 1
+FillForegnd = Sheet.1!LineColor
+FillBkgnd = Sheet.1!LineColor
+FillPattern = 1
+FillForegndTrans = 0%
+ShdwPattern = 0
+LockTextEdit = 1
+
+[Geometry]
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width*0.6; B = Height*0.5; C = Width*0.5; D = Height*0.6

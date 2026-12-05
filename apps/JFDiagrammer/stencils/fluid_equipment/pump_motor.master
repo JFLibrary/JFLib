@@ -1,0 +1,285 @@
+# Erzeugt von stencils/make_mech.py (JD41) -- nicht von Hand ändern.
+# Pumpe oder Motor (ISO 1219-1): Kreis Ø 20 mm, Energiedreieck am Rand (Pumpe nach außen, Motor nach innen),
+# Antriebswelle als Doppellinie nach links, Anschlüsse oben und unten.  Visio: Pumpe/Mo… (einfach), Pumpe/Motor 1 / 2,
+# Luftkompre… (Pumpe pneumatisch).
+master: Pump or motor
+name.de: Pumpe oder Motor
+name.en: Pump or motor
+name.es: Bomba o motor
+name.it: Pompa o motore
+name.fr: Pompe ou moteur
+prompt.de: Pumpe oder Motor nach ISO 1219-1 mit Antriebswelle: Art, Medium, Verstellbarkeit und Stromrichtungen im Kontextmenü. Varianten im Kontextmenü.
+prompt.en: Pump or motor to ISO 1219-1 with drive shaft: kind, medium, variable displacement and flow directions in the context menu. Variants in the context menu.
+prompt.es: Bomba o motor según ISO 1219-1 con eje: tipo, fluido, cilindrada variable y sentidos de flujo en el menú contextual. Variantes en el menú contextual.
+prompt.it: Pompa o motore secondo ISO 1219-1 con albero: tipo, fluido, cilindrata variabile e direzioni di flusso nel menu contestuale. Varianti nel menu contestuale.
+prompt.fr: Pompe ou moteur selon l'ISO 1219-1 avec arbre : type, fluide, cylindrée variable et sens de débit dans le menu contextuel. Variantes dans le menu contextuel.
+keywords.de: Pumpe, Hydropumpe, Motor, Hydromotor, Druckluftmotor, Verdichter, Konstantpumpe, Verstellpumpe, ISO 1219
+keywords.en: pump, hydraulic pump, motor, hydraulic motor, air motor, compressor, fixed pump, variable pump, ISO 1219
+keywords.es: bomba, bomba hidráulica, motor, motor hidráulico, motor neumático, compresor, ISO 1219
+keywords.it: pompa, pompa idraulica, motore, motore idraulico, motore pneumatico, compressore, ISO 1219
+keywords.fr: pompe, pompe hydraulique, moteur, moteur hydraulique, moteur pneumatique, compresseur, ISO 1219
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 30 mm
+Width.us = 1.2 in
+Height = 20 mm
+Height.us = 0.8 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# Gruppe mit den Teilen Cover/Ink: ein Klick nimmt das ganze Symbol, die eigene Geometrie liegt dahinter
+SelectMode = 0
+DisplayMode = 1
+# die Beschriftung neben dem Symbol, aufrecht; die Breite mit Spielraum für die fette Schrift
+# mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Fluid;Pump"
+Kind:  Value = MAX(0,LOOKUP(Prop.Kind,Prop.Kind.Format))
+Medium:  Value = MAX(0,LOOKUP(Prop.Medium,Prop.Medium.Format))
+Variable:  Value = IF(Prop.Variable,1,0)
+BothWays:  Value = IF(Prop.BothWays,1,0)
+
+[Property]
+Kind:  Type = 1
+        Label.de = "Art"
+        Label.en = "Kind"
+        Label.es = "Tipo"
+        Label.it = "Tipo"
+        Label.fr = "Type"
+        Prompt.de = "Pumpe (Dreieck zeigt nach außen) oder Motor (Dreieck zeigt nach innen)"
+        Prompt.en = "Pump (the triangle points out) or motor (the triangle points in)"
+        Prompt.es = "Bomba (el triángulo apunta hacia fuera) o motor (apunta hacia dentro)"
+        Prompt.it = "Pompa (il triangolo punta verso l'esterno) o motore (verso l'interno)"
+        Prompt.fr = "Pompe (le triangle pointe vers l'extérieur) ou moteur (vers l'intérieur)"
+        Format.de = "Pumpe;Motor"
+        Format.en = "Pump;Motor"
+        Format.es = "Bomba;Motor"
+        Format.it = "Pompa;Motore"
+        Format.fr = "Pompe;Moteur"
+        Value = INDEX(0,Prop.Kind.Format)
+Medium:  Type = 1
+        Label.de = "Medium"
+        Label.en = "Medium"
+        Label.es = "Fluido"
+        Label.it = "Fluido"
+        Label.fr = "Fluide"
+        Prompt.de = "Hydraulisch (volles Dreieck) oder pneumatisch (hohles Dreieck), ISO 1219-1"
+        Prompt.en = "Hydraulic (solid triangle) or pneumatic (hollow triangle), ISO 1219-1"
+        Prompt.es = "Hidráulico (triángulo lleno) o neumático (triángulo hueco), ISO 1219-1"
+        Prompt.it = "Idraulico (triangolo pieno) o pneumatico (triangolo vuoto), ISO 1219-1"
+        Prompt.fr = "Hydraulique (triangle plein) ou pneumatique (triangle creux), ISO 1219-1"
+        Format.de = "Pneumatisch;Hydraulisch"
+        Format.en = "Pneumatic;Hydraulic"
+        Format.es = "Neumático;Hidráulico"
+        Format.it = "Pneumatico;Idraulico"
+        Format.fr = "Pneumatique;Hydraulique"
+        Value = INDEX(1,Prop.Medium.Format)
+Variable:  Type = 3
+        Label.de = "Verstellbar"
+        Label.en = "Variable"
+        Label.es = "Variable"
+        Label.it = "Variabile"
+        Label.fr = "Variable"
+        Prompt.de = "Ja: verstellbares Verdrängungsvolumen (Pfeil quer)"
+        Prompt.en = "Yes: variable displacement (an arrow across)"
+        Prompt.es = "Sí: cilindrada variable (flecha transversal)"
+        Prompt.it = "Sì: cilindrata variabile (freccia trasversale)"
+        Prompt.fr = "Oui : cylindrée variable (flèche transversale)"
+        Value = FALSE
+BothWays:  Type = 3
+        Label.de = "Zwei Stromrichtungen"
+        Label.en = "Two flow directions"
+        Label.es = "Dos sentidos de flujo"
+        Label.it = "Due direzioni di flusso"
+        Label.fr = "Deux sens de débit"
+        Prompt.de = "Ja: Förderung in beide Richtungen (zwei Dreiecke)"
+        Prompt.en = "Yes: delivery in both directions (two triangles)"
+        Prompt.es = "Sí: caudal en ambos sentidos (dos triángulos)"
+        Prompt.it = "Sì: mandata nei due sensi (due triangoli)"
+        Prompt.fr = "Oui : débit dans les deux sens (deux triangles)"
+        Value = FALSE
+
+[Actions]
+Kind:  Action = 0
+        Menu.de = "Art"
+        Menu.en = "Kind"
+        Menu.es = "Tipo"
+        Menu.it = "Tipo"
+        Menu.fr = "Type"
+Kind0:  Action = SETF(GETREF(Prop.Kind),"INDEX(0,Prop.Kind.Format)")
+        Checked = User.Kind=0; FlyoutChild = TRUE
+        Menu.de = "Pumpe"
+        Menu.en = "Pump"
+        Menu.es = "Bomba"
+        Menu.it = "Pompa"
+        Menu.fr = "Pompe"
+Kind1:  Action = SETF(GETREF(Prop.Kind),"INDEX(1,Prop.Kind.Format)")
+        Checked = User.Kind=1; FlyoutChild = TRUE
+        Menu.de = "Motor"
+        Menu.en = "Motor"
+        Menu.es = "Motor"
+        Menu.it = "Motore"
+        Menu.fr = "Moteur"
+Medium:  Action = 0
+        Menu.de = "Medium"
+        Menu.en = "Medium"
+        Menu.es = "Fluido"
+        Menu.it = "Fluido"
+        Menu.fr = "Fluide"
+Medium0:  Action = SETF(GETREF(Prop.Medium),"INDEX(0,Prop.Medium.Format)")
+        Checked = User.Medium=0; FlyoutChild = TRUE
+        Menu.de = "Pneumatisch"
+        Menu.en = "Pneumatic"
+        Menu.es = "Neumático"
+        Menu.it = "Pneumatico"
+        Menu.fr = "Pneumatique"
+Medium1:  Action = SETF(GETREF(Prop.Medium),"INDEX(1,Prop.Medium.Format)")
+        Checked = User.Medium=1; FlyoutChild = TRUE
+        Menu.de = "Hydraulisch"
+        Menu.en = "Hydraulic"
+        Menu.es = "Hidráulico"
+        Menu.it = "Idraulico"
+        Menu.fr = "Hydraulique"
+Variable:  Action = SETF(GETREF(Prop.Variable),NOT(Prop.Variable))
+        Checked = User.Variable=1
+        Menu.de = "Verstellbar"
+        Menu.en = "Variable"
+        Menu.es = "Variable"
+        Menu.it = "Variabile"
+        Menu.fr = "Variable"
+BothWays:  Action = SETF(GETREF(Prop.BothWays),NOT(Prop.BothWays))
+        Checked = User.BothWays=1
+        Menu.de = "Zwei Stromrichtungen"
+        Menu.en = "Two flow directions"
+        Menu.es = "Dos sentidos de flujo"
+        Menu.it = "Due direzioni di flusso"
+        Menu.fr = "Deux sens de débit"
+
+[Controls]
+Row_1:  X = Width+1 mm+0.5*(ABS(SIN(Angle))*TxtHeight+ABS(COS(Angle))*TxtWidth); Y = Height*0.5
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = Width*(2/3); Y = 0; DirX = 0; DirY = 1
+Row  X = Width*(2/3); Y = Height; DirX = 0; DirY = -1
+
+[Geometry]
+Ellipse  X = Width*(2/3); Y = Height*0.5; A = Width; B = Height*0.5; C = Width*(2/3); D = Height
+
+[Geometry]
+NoShow = NOT(AND(User.Kind=0,User.Medium=0))
+MoveTo  X = Width*(2/3); Y = Height
+LineTo  X = Width*0.58; Y = Height*0.77
+LineTo  X = Width*0.7533; Y = Height*0.77
+LineTo  X = Width*(2/3); Y = Height
+
+[Geometry]
+NoShow = NOT(AND(User.Kind=1,User.Medium=0))
+MoveTo  X = Width*(2/3); Y = Height*0.74
+LineTo  X = Width*0.7533; Y = Height*0.97
+LineTo  X = Width*0.58; Y = Height*0.97
+LineTo  X = Width*(2/3); Y = Height*0.74
+
+[Geometry]
+NoShow = NOT(AND(AND(User.Kind=0,User.BothWays=1),User.Medium=0))
+MoveTo  X = Width*(2/3); Y = 0
+LineTo  X = Width*0.7533; Y = Height*0.23
+LineTo  X = Width*0.58; Y = Height*0.23
+LineTo  X = Width*(2/3); Y = 0
+
+[Geometry]
+NoShow = NOT(AND(AND(User.Kind=1,User.BothWays=1),User.Medium=0))
+MoveTo  X = Width*(2/3); Y = Height*0.26
+LineTo  X = Width*0.58; Y = Height*0.03
+LineTo  X = Width*0.7533; Y = Height*0.03
+LineTo  X = Width*(2/3); Y = Height*0.26
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*0.46
+LineTo  X = Width*(1/3); Y = Height*0.46
+MoveTo  X = 0; Y = Height*0.54
+LineTo  X = Width*(1/3); Y = Height*0.54
+
+[Geometry]
+NoShow = NOT(User.Variable=1)
+NoFill = TRUE
+MoveTo  X = Width*0.4; Y = Height*0.1
+LineTo  X = Width*0.8981; Y = Height*0.8472
+
+[Part Ink]
+
+[Shape]
+# fest in der Linienfarbe des Symbols (Pfeilspitzen, Punkte, volle Flächen der Norm)
+LineColor = Sheet.1!LineColor
+LineWeight = Sheet.1!LineWeight
+LinePattern = 1
+FillForegnd = Sheet.1!LineColor
+FillBkgnd = Sheet.1!LineColor
+FillPattern = 1
+FillForegndTrans = 0%
+ShdwPattern = 0
+LockTextEdit = 1
+
+[Geometry]
+NoShow = NOT(AND(Sheet.1!User.Kind=0,Sheet.1!User.Medium=1))
+MoveTo  X = Width*(2/3); Y = Height
+LineTo  X = Width*0.58; Y = Height*0.77
+LineTo  X = Width*0.7533; Y = Height*0.77
+LineTo  X = Width*(2/3); Y = Height
+
+[Geometry]
+NoShow = NOT(AND(Sheet.1!User.Kind=1,Sheet.1!User.Medium=1))
+MoveTo  X = Width*(2/3); Y = Height*0.74
+LineTo  X = Width*0.7533; Y = Height*0.97
+LineTo  X = Width*0.58; Y = Height*0.97
+LineTo  X = Width*(2/3); Y = Height*0.74
+
+[Geometry]
+NoShow = NOT(AND(AND(Sheet.1!User.Kind=0,Sheet.1!User.BothWays=1),Sheet.1!User.Medium=1))
+MoveTo  X = Width*(2/3); Y = 0
+LineTo  X = Width*0.7533; Y = Height*0.23
+LineTo  X = Width*0.58; Y = Height*0.23
+LineTo  X = Width*(2/3); Y = 0
+
+[Geometry]
+NoShow = NOT(AND(AND(Sheet.1!User.Kind=1,Sheet.1!User.BothWays=1),Sheet.1!User.Medium=1))
+MoveTo  X = Width*(2/3); Y = Height*0.26
+LineTo  X = Width*0.58; Y = Height*0.03
+LineTo  X = Width*0.7533; Y = Height*0.03
+LineTo  X = Width*(2/3); Y = Height*0.26
+
+[Geometry]
+NoShow = NOT(Sheet.1!User.Variable=1)
+MoveTo  X = Width*0.95; Y = Height*0.925
+LineTo  X = Width*0.8651; Y = Height*0.8684
+LineTo  X = Width*0.9123; Y = Height*0.7977
+LineTo  X = Width*0.95; Y = Height*0.925

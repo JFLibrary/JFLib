@@ -1,0 +1,378 @@
+# Erzeugt von stencils/make_mech.py (JD41) -- nicht von Hand ändern.
+# Wartungseinheit (ISO 1219-1, ausführliche Darstellung, Deutung der Anordnung): Filter mit Wasserabscheider
+# und Handablass, Druckregelventil mit Feder (einstellbar) und Steuerleitung vom Ausgang, Manometer, Öler
+# (Kontextmenü); strichpunktierte Baugruppengrenze.  Visio: keine eigene Zeile (Filter, Trockner/Öler).
+master: Service unit
+name.de: Wartungseinheit
+name.en: Service unit
+name.es: Unidad de mantenimiento
+name.it: Gruppo trattamento aria
+name.fr: Unité de conditionnement
+prompt.de: Wartungseinheit nach ISO 1219-1: Filter mit Wasserabscheider, Druckregelventil mit Manometer, auf Wunsch Öler; setzt sich in die Leitung. Varianten im Kontextmenü.
+prompt.en: Service unit to ISO 1219-1: filter with water separator, pressure regulator with gauge, a lubricator if chosen; sits in the line. Variants in the context menu.
+prompt.es: Unidad de mantenimiento según ISO 1219-1: filtro con separador de agua, regulador de presión con manómetro y, si se desea, lubricador; se inserta en la línea. Variantes en el menú contextual.
+prompt.it: Gruppo trattamento aria secondo ISO 1219-1: filtro con separatore d'acqua, regolatore di pressione con manometro, a scelta lubrificatore; si inserisce nella linea. Varianti nel menu contestuale.
+prompt.fr: Unité de conditionnement selon l'ISO 1219-1 : filtre avec séparateur d'eau, régulateur de pression avec manomètre, lubrificateur au choix ; s'insère dans la ligne. Variantes dans le menu contextuel.
+keywords.de: Wartungseinheit, Aufbereitung, Filterregler, Filter, Druckregler, Öler, Druckluftaufbereitung, ISO 1219
+keywords.en: service unit, air preparation, filter regulator, FRL, filter, regulator, lubricator, ISO 1219
+keywords.es: unidad de mantenimiento, tratamiento de aire, filtro regulador, lubricador, ISO 1219
+keywords.it: gruppo trattamento aria, filtro regolatore, FRL, lubrificatore, ISO 1219
+keywords.fr: unité de conditionnement, traitement de l'air, filtre-régulateur, FRL, lubrificateur, ISO 1219
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 70 mm
+Width.us = 2.8 in
+Height = 30 mm
+Height.us = 1.2 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# setzt sich in die Rohrleitung, auf die es fällt (Visios Verbinder teilen; diagram_core::autoconn)
+ShapeSplit = 1
+# Gruppe mit den Teilen Cover/Ink: ein Klick nimmt das ganze Symbol, die eigene Geometrie liegt dahinter
+SelectMode = 0
+DisplayMode = 1
+# die Beschriftung neben dem Symbol, aufrecht; die Breite mit Spielraum für die fette Schrift
+# mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Fluid;Conditioning"
+JFD_InLine:  Value = TRUE
+Lubricator:  Value = IF(Prop.Lubricator,1,0)
+
+[Property]
+Lubricator:  Type = 3
+        Label.de = "Öler"
+        Label.en = "Lubricator"
+        Label.es = "Lubricador"
+        Label.it = "Lubrificatore"
+        Label.fr = "Lubrificateur"
+        Prompt.de = "Ja: die Wartungseinheit hat einen Öler"
+        Prompt.en = "Yes: the service unit has a lubricator"
+        Prompt.es = "Sí: la unidad de mantenimiento tiene lubricador"
+        Prompt.it = "Sì: il gruppo trattamento aria ha un lubrificatore"
+        Prompt.fr = "Oui : l'unité de conditionnement a un lubrificateur"
+        Value = FALSE
+
+[Actions]
+Lubricator:  Action = SETF(GETREF(Prop.Lubricator),NOT(Prop.Lubricator))
+        Checked = User.Lubricator=1
+        Menu.de = "Mit Öler"
+        Menu.en = "With lubricator"
+        Menu.es = "Con lubricador"
+        Menu.it = "Con lubrificatore"
+        Menu.fr = "Avec lubrificateur"
+
+[Controls]
+Row_1:  X = Width*0.5; Y = Height+1 mm+0.5*(ABS(SIN(Angle))*TxtWidth+ABS(COS(Angle))*TxtHeight)
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+
+[Geometry]
+MoveTo  X = Width*0.1; Y = Height*0.5
+LineTo  X = Width*(13/70); Y = Height*0.7
+LineTo  X = Width*(19/70); Y = Height*0.5
+LineTo  X = Width*(13/70); Y = Height*0.3
+LineTo  X = Width*0.1; Y = Height*0.5
+
+[Geometry]
+MoveTo  X = Width*(13/70); Y = Height*0.15
+LineTo  X = Width*0.2071; Y = Height*(7/30)
+LineTo  X = Width*0.1643; Y = Height*(7/30)
+LineTo  X = Width*(13/70); Y = Height*0.15
+
+[Geometry]
+MoveTo  X = Width*(5/14); Y = Height*(7/30)
+LineTo  X = Width*(9/14); Y = Height*(7/30)
+LineTo  X = Width*(9/14); Y = Height*(23/30)
+LineTo  X = Width*(5/14); Y = Height*(23/30)
+LineTo  X = Width*(5/14); Y = Height*(7/30)
+
+[Geometry]
+Ellipse  X = Width*(19/28); Y = Height*0.8; A = Width*0.7214; B = Height*0.8; C = Width*(19/28); D = Height*0.9
+
+[Geometry]
+NoShow = NOT(User.Lubricator=1)
+MoveTo  X = Width*(51/70); Y = Height*0.5
+LineTo  X = Width*(57/70); Y = Height*0.7
+LineTo  X = Width*0.9; Y = Height*0.5
+LineTo  X = Width*(57/70); Y = Height*0.3
+LineTo  X = Width*(51/70); Y = Height*0.5
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*0.5
+LineTo  X = Width*0.1; Y = Height*0.5
+MoveTo  X = Width*(19/70); Y = Height*0.5
+LineTo  X = Width*(5/14); Y = Height*0.5
+
+[Geometry]
+NoShow = NOT(User.Lubricator=1)
+NoFill = TRUE
+MoveTo  X = Width*(9/14); Y = Height*0.5
+LineTo  X = Width*(51/70); Y = Height*0.5
+
+[Geometry]
+NoShow = NOT(User.Lubricator=0)
+NoFill = TRUE
+MoveTo  X = Width*(9/14); Y = Height*0.5
+LineTo  X = Width; Y = Height*0.5
+
+[Geometry]
+NoShow = NOT(User.Lubricator=1)
+NoFill = TRUE
+MoveTo  X = Width*0.9; Y = Height*0.5
+LineTo  X = Width; Y = Height*0.5
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*(13/70); Y = Height*0.3
+LineTo  X = Width*(13/70); Y = Height*(1/3)
+MoveTo  X = Width*(13/70); Y = Height*0.3611
+LineTo  X = Width*(13/70); Y = Height*0.3944
+MoveTo  X = Width*(13/70); Y = Height*0.4222
+LineTo  X = Width*(13/70); Y = Height*0.4556
+MoveTo  X = Width*(13/70); Y = Height*(29/60)
+LineTo  X = Width*(13/70); Y = Height*(31/60)
+MoveTo  X = Width*(13/70); Y = Height*0.5444
+LineTo  X = Width*(13/70); Y = Height*0.5778
+MoveTo  X = Width*(13/70); Y = Height*0.6056
+LineTo  X = Width*(13/70); Y = Height*0.6389
+MoveTo  X = Width*(13/70); Y = Height*(2/3)
+LineTo  X = Width*(13/70); Y = Height*0.7
+MoveTo  X = Width*0.1214; Y = Height*0.4
+LineTo  X = Width*0.25; Y = Height*0.4
+MoveTo  X = Width*(13/70); Y = Height*0.3
+LineTo  X = Width*(13/70); Y = Height*(7/30)
+MoveTo  X = Width*(5/14); Y = Height*0.5
+LineTo  X = Width*0.6114; Y = Height*0.5
+MoveTo  X = Width*0.5; Y = Height*(23/30)
+LineTo  X = Width*0.5; Y = Height*0.7867
+MoveTo  X = Width*0.5; Y = Height*0.7867
+LineTo  X = Width*0.4771; Y = Height*0.8133
+LineTo  X = Width*0.5229; Y = Height*0.84
+LineTo  X = Width*0.4771; Y = Height*(13/15)
+LineTo  X = Width*0.5229; Y = Height*0.8933
+LineTo  X = Width*0.5; Y = Height*0.92
+MoveTo  X = Width*(31/70); Y = Height*0.75
+LineTo  X = Width*0.5393; Y = Height*0.9221
+MoveTo  X = Width*(41/70); Y = Height*0.5
+LineTo  X = Width*(41/70); Y = Height*0.46
+MoveTo  X = Width*(41/70); Y = Height*0.42
+LineTo  X = Width*(41/70); Y = Height*0.38
+MoveTo  X = Width*(41/70); Y = Height*0.34
+LineTo  X = Width*(41/70); Y = Height*0.3
+MoveTo  X = Width*(41/70); Y = Height*0.3
+LineTo  X = Width*0.5686; Y = Height*0.3
+MoveTo  X = Width*0.5514; Y = Height*0.3
+LineTo  X = Width*0.5343; Y = Height*0.3
+MoveTo  X = Width*0.5171; Y = Height*0.3
+LineTo  X = Width*0.5; Y = Height*0.3
+MoveTo  X = Width*0.5; Y = Height*0.3
+LineTo  X = Width*0.5; Y = Height*(7/30)
+MoveTo  X = Width*(19/28); Y = Height*0.5
+LineTo  X = Width*(19/28); Y = Height*0.7
+MoveTo  X = Width*0.6514; Y = Height*0.7367
+LineTo  X = Width*0.6835; Y = Height*0.8115
+
+[Geometry]
+NoShow = NOT(User.Lubricator=1)
+NoFill = TRUE
+MoveTo  X = Width*(57/70); Y = Height*(1/3)
+LineTo  X = Width*(57/70); Y = Height*(2/3)
+MoveTo  X = Width*0.7929; Y = Height*0.6067
+LineTo  X = Width*(57/70); Y = Height*(2/3)
+LineTo  X = Width*0.8357; Y = Height*0.6067
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*(3/70); Y = Height*(1/15)
+LineTo  X = Width*0.0869; Y = Height*(1/15)
+MoveTo  X = Width*0.1015; Y = Height*(1/15)
+LineTo  X = Width*0.1074; Y = Height*(1/15)
+MoveTo  X = Width*0.1221; Y = Height*(1/15)
+LineTo  X = Width*0.1661; Y = Height*(1/15)
+MoveTo  X = Width*0.1808; Y = Height*(1/15)
+LineTo  X = Width*0.1866; Y = Height*(1/15)
+MoveTo  X = Width*0.2013; Y = Height*(1/15)
+LineTo  X = Width*0.2453; Y = Height*(1/15)
+MoveTo  X = Width*0.26; Y = Height*(1/15)
+LineTo  X = Width*0.2658; Y = Height*(1/15)
+MoveTo  X = Width*0.2805; Y = Height*(1/15)
+LineTo  X = Width*0.3245; Y = Height*(1/15)
+MoveTo  X = Width*0.3392; Y = Height*(1/15)
+LineTo  X = Width*0.3451; Y = Height*(1/15)
+MoveTo  X = Width*0.3597; Y = Height*(1/15)
+LineTo  X = Width*0.4038; Y = Height*(1/15)
+MoveTo  X = Width*0.4184; Y = Height*(1/15)
+LineTo  X = Width*0.4243; Y = Height*(1/15)
+MoveTo  X = Width*0.439; Y = Height*(1/15)
+LineTo  X = Width*0.483; Y = Height*(1/15)
+MoveTo  X = Width*0.4976; Y = Height*(1/15)
+LineTo  X = Width*0.5035; Y = Height*(1/15)
+MoveTo  X = Width*0.5182; Y = Height*(1/15)
+LineTo  X = Width*0.5622; Y = Height*(1/15)
+MoveTo  X = Width*0.5769; Y = Height*(1/15)
+LineTo  X = Width*0.5827; Y = Height*(1/15)
+MoveTo  X = Width*0.5974; Y = Height*(1/15)
+LineTo  X = Width*0.6414; Y = Height*(1/15)
+MoveTo  X = Width*0.6561; Y = Height*(1/15)
+LineTo  X = Width*0.662; Y = Height*(1/15)
+MoveTo  X = Width*0.6766; Y = Height*(1/15)
+LineTo  X = Width*0.7206; Y = Height*(1/15)
+MoveTo  X = Width*0.7353; Y = Height*(1/15)
+LineTo  X = Width*0.7412; Y = Height*(1/15)
+MoveTo  X = Width*0.7558; Y = Height*(1/15)
+LineTo  X = Width*0.7999; Y = Height*(1/15)
+MoveTo  X = Width*0.8145; Y = Height*(1/15)
+LineTo  X = Width*0.8204; Y = Height*(1/15)
+MoveTo  X = Width*0.8351; Y = Height*(1/15)
+LineTo  X = Width*0.8791; Y = Height*(1/15)
+MoveTo  X = Width*0.8937; Y = Height*(1/15)
+LineTo  X = Width*0.8996; Y = Height*(1/15)
+MoveTo  X = Width*(32/35); Y = Height*(1/15)
+LineTo  X = Width*0.9583; Y = Height*(1/15)
+MoveTo  X = Width*(67/70); Y = Height*(1/15)
+LineTo  X = Width*(67/70); Y = Height*0.1801
+MoveTo  X = Width*(67/70); Y = Height*0.2179
+LineTo  X = Width*(67/70); Y = Height*0.233
+MoveTo  X = Width*(67/70); Y = Height*(13/48)
+LineTo  X = Width*(67/70); Y = Height*0.3843
+MoveTo  X = Width*(67/70); Y = Height*0.4221
+LineTo  X = Width*(67/70); Y = Height*0.4372
+MoveTo  X = Width*(67/70); Y = Height*0.475
+LineTo  X = Width*(67/70); Y = Height*0.5884
+MoveTo  X = Width*(67/70); Y = Height*0.6262
+LineTo  X = Width*(67/70); Y = Height*0.6414
+MoveTo  X = Width*(67/70); Y = Height*0.6792
+LineTo  X = Width*(67/70); Y = Height*0.7926
+MoveTo  X = Width*(67/70); Y = Height*0.8304
+LineTo  X = Width*(67/70); Y = Height*0.8455
+MoveTo  X = Width*(67/70); Y = Height*(53/60)
+LineTo  X = Width*(67/70); Y = Height*0.9968
+MoveTo  X = Width*(67/70); Y = Height*(59/60)
+LineTo  X = Width*0.9131; Y = Height*(59/60)
+MoveTo  X = Width*0.8985; Y = Height*(59/60)
+LineTo  X = Width*0.8926; Y = Height*(59/60)
+MoveTo  X = Width*0.8779; Y = Height*(59/60)
+LineTo  X = Width*0.8339; Y = Height*(59/60)
+MoveTo  X = Width*0.8192; Y = Height*(59/60)
+LineTo  X = Width*0.8134; Y = Height*(59/60)
+MoveTo  X = Width*0.7987; Y = Height*(59/60)
+LineTo  X = Width*0.7547; Y = Height*(59/60)
+MoveTo  X = Width*0.74; Y = Height*(59/60)
+LineTo  X = Width*0.7342; Y = Height*(59/60)
+MoveTo  X = Width*0.7195; Y = Height*(59/60)
+LineTo  X = Width*0.6755; Y = Height*(59/60)
+MoveTo  X = Width*0.6608; Y = Height*(59/60)
+LineTo  X = Width*0.6549; Y = Height*(59/60)
+MoveTo  X = Width*0.6403; Y = Height*(59/60)
+LineTo  X = Width*0.5962; Y = Height*(59/60)
+MoveTo  X = Width*0.5816; Y = Height*(59/60)
+LineTo  X = Width*0.5757; Y = Height*(59/60)
+MoveTo  X = Width*0.561; Y = Height*(59/60)
+LineTo  X = Width*0.517; Y = Height*(59/60)
+MoveTo  X = Width*0.5024; Y = Height*(59/60)
+LineTo  X = Width*0.4965; Y = Height*(59/60)
+MoveTo  X = Width*0.4818; Y = Height*(59/60)
+LineTo  X = Width*0.4378; Y = Height*(59/60)
+MoveTo  X = Width*0.4231; Y = Height*(59/60)
+LineTo  X = Width*0.4173; Y = Height*(59/60)
+MoveTo  X = Width*0.4026; Y = Height*(59/60)
+LineTo  X = Width*0.3586; Y = Height*(59/60)
+MoveTo  X = Width*0.3439; Y = Height*(59/60)
+LineTo  X = Width*0.338; Y = Height*(59/60)
+MoveTo  X = Width*0.3234; Y = Height*(59/60)
+LineTo  X = Width*0.2794; Y = Height*(59/60)
+MoveTo  X = Width*0.2647; Y = Height*(59/60)
+LineTo  X = Width*0.2588; Y = Height*(59/60)
+MoveTo  X = Width*0.2442; Y = Height*(59/60)
+LineTo  X = Width*0.2001; Y = Height*(59/60)
+MoveTo  X = Width*0.1855; Y = Height*(59/60)
+LineTo  X = Width*0.1796; Y = Height*(59/60)
+MoveTo  X = Width*0.1649; Y = Height*(59/60)
+LineTo  X = Width*0.1209; Y = Height*(59/60)
+MoveTo  X = Width*0.1063; Y = Height*(59/60)
+LineTo  X = Width*0.1004; Y = Height*(59/60)
+MoveTo  X = Width*(3/35); Y = Height*(59/60)
+LineTo  X = Width*0.0417; Y = Height*(59/60)
+MoveTo  X = Width*(3/70); Y = Height*(59/60)
+LineTo  X = Width*(3/70); Y = Height*0.8699
+MoveTo  X = Width*(3/70); Y = Height*0.8321
+LineTo  X = Width*(3/70); Y = Height*0.817
+MoveTo  X = Width*(3/70); Y = Height*0.7792
+LineTo  X = Width*(3/70); Y = Height*0.6657
+MoveTo  X = Width*(3/70); Y = Height*0.6279
+LineTo  X = Width*(3/70); Y = Height*0.6128
+MoveTo  X = Width*(3/70); Y = Height*0.575
+LineTo  X = Width*(3/70); Y = Height*0.4616
+MoveTo  X = Width*(3/70); Y = Height*0.4238
+LineTo  X = Width*(3/70); Y = Height*0.4086
+MoveTo  X = Width*(3/70); Y = Height*0.3708
+LineTo  X = Width*(3/70); Y = Height*0.2574
+MoveTo  X = Width*(3/70); Y = Height*0.2196
+LineTo  X = Width*(3/70); Y = Height*0.2045
+MoveTo  X = Width*(3/70); Y = Height*(1/6)
+LineTo  X = Width*(3/70); Y = Height*0.0532
+
+[Part Ink]
+
+[Shape]
+# fest in der Linienfarbe des Symbols (Pfeilspitzen, Punkte, volle Flächen der Norm)
+LineColor = Sheet.1!LineColor
+LineWeight = Sheet.1!LineWeight
+LinePattern = 1
+FillForegnd = Sheet.1!LineColor
+FillBkgnd = Sheet.1!LineColor
+FillPattern = 1
+FillForegndTrans = 0%
+ShdwPattern = 0
+LockTextEdit = 1
+
+[Geometry]
+MoveTo  X = Width*(9/14); Y = Height*0.5
+LineTo  X = Width*0.6057; Y = Height*(8/15)
+LineTo  X = Width*0.6057; Y = Height*(7/15)
+LineTo  X = Width*(9/14); Y = Height*0.5
+
+[Geometry]
+MoveTo  X = Width*0.5643; Y = Height*(29/30)
+LineTo  X = Width*0.5261; Y = Height*0.9405
+LineTo  X = Width*0.5435; Y = Height*0.8875
+LineTo  X = Width*0.5643; Y = Height*(29/30)
+
+[Geometry]
+MoveTo  X = Width*0.7057; Y = Height*0.8633
+LineTo  X = Width*0.6693; Y = Height*0.8256
+LineTo  X = Width*0.6896; Y = Height*0.7785
+LineTo  X = Width*0.7057; Y = Height*0.8633

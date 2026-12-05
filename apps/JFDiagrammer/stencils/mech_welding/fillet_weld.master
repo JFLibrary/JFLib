@@ -1,0 +1,49 @@
+# Erzeugt von stencils/make_mech.py (JD41) -- nicht von Hand ändern.
+# Kehlnaht (ISO 2553): Dreieck 4,4 mm.  Visio: Aussparung (Fehlübersetzung).
+master: Fillet weld
+name.de: Kehlnaht
+name.en: Fillet weld
+name.es: Soldadura en ángulo
+name.it: Saldatura d'angolo
+name.fr: Soudure d'angle
+prompt.de: Grundsymbol Kehlnaht nach ISO 2553: ein rechtwinkliges Dreieck; setzen Sie es mit der Unterkante auf eine Bezugslinie.
+prompt.en: Elementary symbol fillet weld to ISO 2553: a right triangle; put its lower edge on a reference line.
+prompt.es: Símbolo elemental soldadura en ángulo según ISO 2553: un triángulo rectángulo; ponga su borde inferior sobre una línea de referencia.
+prompt.it: Simbolo elementare saldatura d'angolo secondo ISO 2553: un triangolo rettangolo; posa il bordo inferiore su una linea di riferimento.
+prompt.fr: Symbole élémentaire soudure d'angle selon l'ISO 2553 : un triangle rectangle ; posez son bord inférieur sur une ligne de référence.
+keywords.de: Kehlnaht, Nahtsymbol, Schweißsymbol, ISO 2553
+keywords.en: fillet weld, weld symbol, welding symbol, ISO 2553
+keywords.es: soldadura en ángulo, símbolo, ISO 2553
+keywords.it: saldatura d'angolo, simbolo, ISO 2553
+keywords.fr: soudure d'angle, symbole, ISO 2553
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = GUARD(8*User.U)
+Height = GUARD(6*User.U)
+LockWidth = 1
+LockHeight = 1
+FillForegnd = LineColor
+FillPattern = 1
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+LinePattern = 1
+ShdwPattern = 0
+
+[User]
+msvShapeCategories: Value = "Mechanical;Annotation"
+# ein Papiermillimeter (US 0,04 in) im Maßstab der Seite
+U: Value = 1 mm*ThePage!DrawingScale/ThePage!PageScale
+   Value.us = 0.04 in*ThePage!DrawingScale/ThePage!PageScale
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 1.8*User.U; Y = 0
+LineTo  X = 1.8*User.U; Y = 4.4*User.U
+LineTo  X = 6.2*User.U; Y = 0
