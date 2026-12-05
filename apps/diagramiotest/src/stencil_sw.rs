@@ -3,7 +3,8 @@
 // memory objects, enterprise application, Windows-like dialogs, controls and toolbars, icons and
 // cursors); own sources only, written by JFDiagrammer/stencils/make_software.py
 //
-//   diagramiotest --write-jd42-overview DIR   <folder>-alle.png and -alle-kontrast.png of the stencils
+//   diagramiotest --write-jd42-overview DIR [--folder F]   <folder>-alle.png and -alle-kontrast.png of the
+//                       stencils; JFD_SOURCES_DIR=apps/JFDiagrammer reads the sources from disk
 //   diagramiotest --write-jd42-probe DIR      probeblatt-jd42.vsdx and a PNG per page: data flow (Yourdon
 //                       and Gane-Sarson side by side), a Windows-like screen, the icons, structure chart,
 //                       COM, memory and an enterprise application
@@ -45,10 +46,13 @@ pub(crate) fn built(folder: &'static str) -> Result<Document, String> {
     stencil::build(&files_of("stencils", folder), Measure::Metric).map(|b| b.doc).map_err(|e| format!("stencils/{folder}/{e}"))
 }
 
-/// diagramiotest --write-jd42-overview DIR
-pub fn overview(dir: &str) -> i32 {
+/// diagramiotest --write-jd42-overview DIR [--folder F]
+pub fn overview(dir: &str, only: Option<&str>) -> i32 {
     let mut ok = true;
     for f in FOLDERS {
+        if only.is_some_and(|o| o != f) {
+            continue;
+        }
         ok &= crate::stencil_overview::write(dir, f);
     }
     if ok { 0 } else { 1 }

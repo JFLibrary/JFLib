@@ -11,7 +11,8 @@
 # (JD42)".  Shared with JD39 (make_wireframe.py): wf_common.py (masters, shape data, menus, pixels),
 # the drawings of wf_icons_ui.py and wf_icons_media.py, the bars of wf_controls.py.
 #
-# Each module (sw_icons, sw_dfd, sw_ui, sw_parts) has masters(folder): the masters it gives a folder
+# Each module (sw_icons, sw_dfd, sw_ui, sw_struct, sw_com, sw_memory, sw_enterprise; helpers in sw_parts)
+# has masters(folder): the masters it gives a folder
 # and their SVG files.  A folder takes the masters of the modules CONTRIB names, in that order.
 
 import importlib
@@ -50,16 +51,16 @@ HEADS = {
 # folder: the modules that give it masters, in order
 CONTRIB = {
     "sw_symbols": ["sw_icons"],
-    "sw_com_ole": ["sw_parts"],
+    "sw_com_ole": ["sw_com"],
     "sw_cursors": ["sw_icons"],
     "sw_dfd": ["sw_dfd"],
     "sw_dialogs": ["sw_ui"],
     "sw_gane_sarson": ["sw_dfd"],
-    "sw_memory": ["sw_parts"],
-    "sw_structure": ["sw_parts"],
+    "sw_memory": ["sw_memory"],
+    "sw_structure": ["sw_struct"],
     "sw_controls": ["sw_ui"],
     "sw_toolbars": ["sw_ui", "sw_icons"],
-    "sw_enterprise": ["sw_parts"],
+    "sw_enterprise": ["sw_enterprise"],
     "sw_media": ["sw_icons"],
 }
 
