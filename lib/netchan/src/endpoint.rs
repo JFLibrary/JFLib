@@ -40,7 +40,7 @@ use plat::net::{IpAddr, SocketAddr};
 use crypto::x25519;
 
 use crate::conn::{Bucket, Conn, Event, Settings, Stats};
-use crate::frag::{FRAG_HEAD, MAX_PIECES};
+use crate::frag::largest;
 use crate::packet::{self, Packet, DATA_HEADER, DISCONNECT_HEADER, FLAG_STATIC_KEY, HANDSHAKE_SIZE, KIND_DATA, KIND_FRAGMENT, KIND_RELIABLE, MAX_UDP_PAYLOAD, TAG};
 use crate::reliable::{self, CHUNK_HEAD};
 use crate::seal::{self, Generator, Handshake, Keys};
@@ -184,8 +184,11 @@ struct Peer {
     // UDP: the client's key and the ACCEPT, sent again when its RESPONSE comes again
     client_key: [u8; 32],
     accept: Vec<u8>,
-    // the payload a packet to this peer may have: the server's limit, the client's if smaller
+    // the payload a packet to this peer may have: the server's limit, the client's if smaller (at
+    // least a reliable chunk's head and a byte)
     room: usize,
+    // the payload of its DATA and FRAGMENT packets: the server's limit, the client's as it gave it
+    send_room: usize,
 }
 
 /// the server's static X25519 key; zeroed when dropped
@@ -283,6 +286,13 @@ impl ServerCore {
     fn room(&self, route: Route, client: u32) -> usize {
         let own = if matches!(route, Route::Udp(_)) { self.cfg.max_payload } else { self.cfg.max_stream_payload };
         if client == 0 { own } else { own.min((client as usize).max(CHUNK_HEAD + 1)) }
+    }
+
+    // the payload of the unreliable packets to a peer on this route: the server's limit, the client's
+    // exactly as it gave it (a reliable chunk needs more: room)
+    fn send_room(&self, route: Route, client: u32) -> usize {
+        let own = if matches!(route, Route::Udp(_)) { self.cfg.max_payload } else { self.cfg.max_stream_payload };
+        if client == 0 { own } else { own.min(client as usize).max(1) }
     }
 
     // how long a connection must have been quiet before a new handshake from its address replaces it
@@ -512,7 +522,8 @@ impl ServerCore {
                 accept[at..].copy_from_slice(&confirm);
                 let conn = Conn::new(token, false, self.settings(), now).with_keys(Keys::new(keys.s2c, keys.c2s)).with_reliable(self.limits()).with_fragments(self.cfg.max_unreliable);
                 let room = self.room(Route::Udp(from), client_max);
-                self.peers.insert(id, Peer { conn, route: Route::Udp(from), nonce, addr: Some(from), client_key: key, accept: accept.clone(), room });
+                let send_room = self.send_room(Route::Udp(from), client_max);
+                self.peers.insert(id, Peer { conn, route: Route::Udp(from), nonce, addr: Some(from), client_key: key, accept: accept.clone(), room, send_room });
                 self.by_addr.insert(from, id);
                 self.stats.accepted += 1;
                 self.out.push_back(Out::Send(Route::Udp(from), accept));
@@ -652,7 +663,8 @@ impl ServerCore {
         let id = self.new_id();
         let conn = Conn::new(0, true, self.settings(), now).with_reliable(self.limits()).with_fragments(self.cfg.max_unreliable);
         let room = self.room(Route::Stream(stream), client_max);
-        self.peers.insert(id, Peer { conn, route: Route::Stream(stream), nonce, addr, client_key: [0; 32], accept: Vec::new(), room });
+        let send_room = self.send_room(Route::Stream(stream), client_max);
+        self.peers.insert(id, Peer { conn, route: Route::Stream(stream), nonce, addr, client_key: [0; 32], accept: Vec::new(), room, send_room });
         self.by_stream.insert(stream, id);
         self.stats.accepted += 1;
         let max = self.cfg.max_stream_payload.min(u16::MAX as usize) as u16;
@@ -702,16 +714,17 @@ impl ServerCore {
     /// send a message to a client -> its sequence number.  Over the payload of its transport (or
     /// the client's smaller max_payload) in pieces up to max_unreliable: the number is the first
     /// piece's, Delivered / Lost name it once for the whole message, the client gets it whole or
-    /// not at all (Size: empty or over that; NotConnected: no such client)
+    /// not at all; a connection that ends first ends it without either (Disconnected).  Size: empty
+    /// or over that; NotConnected: no such client
     pub fn send(&mut self, id: u32, payload: &[u8], now: u64) -> Result<u16, Error> {
         let max_unreliable = self.cfg.max_unreliable;
         let p = self.peers.get_mut(&id).ok_or(Error::NotConnected)?;
-        if payload.is_empty() || payload.len() > largest(p.room, max_unreliable) {
+        if payload.is_empty() || payload.len() > largest(p.send_room, max_unreliable) {
             return Err(Error::Size);
         }
-        if payload.len() > p.room {
+        if payload.len() > p.send_room {
             let mut pieces = Vec::new();
-            let seq = p.conn.write_fragments(payload, p.room, now, &mut pieces).ok_or(Error::Size)?;
+            let seq = p.conn.write_fragments(payload, p.send_room, now, &mut pieces).ok_or(Error::Size)?;
             let route = p.route;
             self.out.extend(pieces.into_iter().map(|b| Out::Send(route, b)));
             self.drain(id);
@@ -776,15 +789,16 @@ impl ServerCore {
         self.peers.get(&id).map(|p| p.conn.stats())
     }
 
-    /// the largest payload the server sends a connection (its limit, the client's if smaller)
+    /// the largest payload of a message the server sends a connection in one packet (its limit, the
+    /// client's if smaller)
     pub fn max_payload(&self, id: u32) -> Option<usize> {
-        self.peers.get(&id).map(|p| p.room)
+        self.peers.get(&id).map(|p| p.send_room)
     }
 
     /// the largest unreliable message send takes for a connection (one payload, more in pieces up
     /// to max_unreliable)
     pub fn max_unreliable(&self, id: u32) -> Option<usize> {
-        self.peers.get(&id).map(|p| largest(p.room, self.cfg.max_unreliable))
+        self.peers.get(&id).map(|p| largest(p.send_room, self.cfg.max_unreliable))
     }
 
     /// a connection's transport and address
@@ -807,12 +821,6 @@ impl Drop for ServerCore {
     fn drop(&mut self) {
         crypto::zeroize(&mut self.mac_key);
     }
-}
-
-/// the largest unreliable message with payloads of `room` bytes and a limit of `max` (one payload
-/// at least; above it at most frag::MAX_PIECES pieces)
-fn largest(room: usize, max: usize) -> usize {
-    room.max(max.min(MAX_PIECES * room.saturating_sub(FRAG_HEAD)))
 }
 
 /// an address's prefix: IPv4 /24, IPv6 /48 (what one site has)
@@ -1143,8 +1151,9 @@ impl ClientCore {
 
     /// send a message -> its sequence number.  Over the server's payload in pieces up to
     /// max_unreliable: the number is the first piece's, Delivered / Lost name it once for the whole
-    /// message, the server gets it whole or not at all (Size: empty or over that; NotConnected
-    /// before Connected and after the end)
+    /// message, the server gets it whole or not at all; a connection that ends first ends it without
+    /// either (Disconnected).  Size: empty or over that; NotConnected before Connected and after the
+    /// end
     pub fn send(&mut self, payload: &[u8], now: u64) -> Result<u16, Error> {
         let max_unreliable = self.cfg.max_unreliable;
         let Phase::Connected { conn, max_send } = &mut self.phase else { return Err(Error::NotConnected) };

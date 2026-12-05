@@ -4,6 +4,8 @@
 //   pieces(len, room) -> Option<count>        how many FRAGMENT packets a message takes (2 ..= MAX_PIECES)
 //   header(payload) -> Option<(index, count)>  a FRAGMENT payload's head, checked
 //   wire_len(len, room)                       its bytes on a stream (DATA or its pieces)
+//   largest(room, max) / largest_within(budget, room)   the largest message send takes; the largest
+//                                             whose bytes on a stream fit a queue of `budget`
 //   Reassembly::new(max_message)              the receiver's table of messages being put together
 //   reassembly.take(seq, payload, latest, now) -> Err(protocol) / Ok(Some((first, message))) / Ok(None)
 //   reassembly.expire(latest, now)            drops what waited too long
@@ -23,14 +25,18 @@
 // must agree on max_unreliable, as on max_message; there is no negotiation).  An honest sender cuts
 // equal pieces but the last, so a piece before the last that says the message will be over
 // max_message drops it at once.  The oldest message under way goes first when there is no room.  A
-// message dropped is remembered (the last GONE of them, until the timeout): its later pieces are
-// dropped without starting it again, and it is counted once.  A malformed head (index >= count, count < 2, an
+// message dropped is remembered (the last GONE of them, until the timeout or until its last
+// possible piece fell behind the receive window): its later pieces are dropped without starting it
+// again, and it is counted once.  A piece whose message began behind the receive window (its first
+// piece never came, the window moved on) starts nothing either: the message is counted as dropped
+// and remembered at once.  A malformed head (index >= count, count < 2, an
 // empty piece) or a count that differs from the message's other pieces breaks the protocol: an
 // honest sender never writes one, and the caller ends the connection.
 
 use alloc::vec::Vec;
 
 use crate::conn::WINDOW;
+use crate::packet::seq_newer;
 
 /// the bytes before a piece: index u8, count u8
 pub const FRAG_HEAD: usize = 2;
@@ -55,9 +61,30 @@ pub fn pieces(len: usize, room: usize) -> Option<usize> {
 /// or its FRAGMENT packets (the WebSocket's backlog counts them before they are written)
 pub fn wire_len(len: usize, room: usize) -> usize {
     match pieces(len, room) {
-        Some(n) => len + n * (crate::packet::DATA_HEADER + FRAG_HEAD),
-        None => len + crate::packet::DATA_HEADER,
+        Some(n) => len.saturating_add(n * (crate::packet::DATA_HEADER + FRAG_HEAD)),
+        None => len.saturating_add(crate::packet::DATA_HEADER),
     }
+}
+
+/// the largest unreliable message with payloads of `room` bytes and a limit of `max`: one payload at
+/// least, above it at most MAX_PIECES pieces (saturating: no overflow for any room, also on 32 bits)
+pub fn largest(room: usize, max: usize) -> usize {
+    room.max(max.min(MAX_PIECES.saturating_mul(room.saturating_sub(FRAG_HEAD))))
+}
+
+/// the largest message whose bytes on a stream (wire_len) fit `budget`, with payloads of `room` (0:
+/// none fits)
+pub fn largest_within(budget: usize, room: usize) -> usize {
+    let (mut lo, mut hi) = (0usize, budget);
+    while lo < hi {
+        let mid = lo + (hi - lo).div_ceil(2);
+        if wire_len(mid, room) <= budget {
+            lo = mid;
+        } else {
+            hi = mid - 1;
+        }
+    }
+    lo
 }
 
 /// a FRAGMENT payload's index and count: None when the head is malformed (short, an empty piece,
@@ -84,8 +111,8 @@ pub struct Reassembly {
     max_bytes: usize,
     partial: Vec<Partial>,
     bytes: usize,
-    // messages dropped lately: their first number and when
-    gone: Vec<(u16, u64)>,
+    // messages dropped lately: their first number, the number of their last piece, when
+    gone: Vec<(u16, u16, u64)>,
     /// messages put together
     pub completed: u64,
     /// messages dropped: incomplete past the timeout or the window, pushed out for room, over
@@ -112,16 +139,16 @@ impl Reassembly {
     fn remove(&mut self, i: usize, now: u64) {
         let p = self.partial.swap_remove(i);
         self.bytes -= p.size;
-        self.forget(p.first, now);
+        self.forget(p.first, p.count, now);
     }
 
     // a message dropped: counted once, its later pieces recognised
-    fn forget(&mut self, first: u16, now: u64) {
+    fn forget(&mut self, first: u16, count: u8, now: u64) {
         self.dropped += 1;
         if self.gone.len() >= GONE {
             self.gone.remove(0);
         }
-        self.gone.push((first, now));
+        self.gone.push((first, first.wrapping_add(count as u16 - 1), now));
     }
 
     /// drop the messages that waited FRAG_TIMEOUT_US, and those whose first number fell behind the
@@ -136,7 +163,8 @@ impl Reassembly {
                 i += 1;
             }
         }
-        self.gone.retain(|&(first, at)| now.saturating_sub(at) < FRAG_TIMEOUT_US && (latest.wrapping_sub(first) as usize) < WINDOW);
+        // (kept while a piece of it can still come: its last number not yet behind the window)
+        self.gone.retain(|&(_, last, at)| now.saturating_sub(at) < FRAG_TIMEOUT_US && (seq_newer(last, latest) || (latest.wrapping_sub(last) as usize) < WINDOW));
     }
 
     /// the piece of a FRAGMENT packet with sequence number `seq` (authentic, new to the receive
@@ -148,7 +176,12 @@ impl Reassembly {
         let data = &payload[FRAG_HEAD..];
         let first = seq.wrapping_sub(index as u16);
         self.expire(latest, now);
-        if self.gone.iter().any(|&(f, _)| f == first) {
+        if self.gone.iter().any(|&(f, _, _)| f == first) {
+            return Ok(None);
+        }
+        // its first piece behind the window: it can never be whole (expire took any part of it)
+        if latest.wrapping_sub(first) as usize >= WINDOW {
+            self.forget(first, count, now);
             return Ok(None);
         }
         // a piece before the last: the message has at least count - 1 pieces of its size
@@ -170,7 +203,7 @@ impl Reassembly {
                 }
             }
             None if least > self.max_message => {
-                self.forget(first, now);
+                self.forget(first, count, now);
                 return Ok(None);
             }
             None => {}

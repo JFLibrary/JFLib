@@ -49,8 +49,9 @@ struct Book {
     sent: BTreeMap<u16, u64>,
     /// the numbers of the other pieces (no event may name them)
     others: BTreeSet<u16>,
-    /// each message's pieces (1: DATA)
+    /// each message's pieces (1: DATA) and its length as sent
     pieces: BTreeMap<u64, usize>,
+    lens: BTreeMap<u64, usize>,
     arrived: BTreeSet<u64>,
     delivered: BTreeSet<u64>,
     lost: BTreeSet<u64>,
@@ -61,7 +62,8 @@ struct Book {
 }
 
 impl Book {
-    fn on_send(&mut self, seq: u16, id: u64, pieces: usize) {
+    fn on_send(&mut self, seq: u16, id: u64, pieces: usize, len: usize) {
+        self.lens.insert(id, len);
         // (a number comes again after 65536 packets: what went out 49152 numbers ago is forgotten)
         for k in 0..pieces as u16 {
             let far = seq.wrapping_add(16384).wrapping_add(k);
@@ -76,8 +78,9 @@ impl Book {
     }
 
     fn on_arrive(&mut self, seq: u16, data: &[u8]) {
+        // (the bytes as sent: its number and the length it went with, not the length it claims)
         match number(data) {
-            Some(id) if self.sent.get(&seq) == Some(&id) => {
+            Some(id) if self.sent.get(&seq) == Some(&id) && self.lens.get(&id).is_some_and(|&l| body(id, l) == data) => {
                 if !self.arrived.insert(id) {
                     self.bad += 1;
                 }
@@ -138,13 +141,13 @@ fn exchange(c: &mut Ctx, name: &str, seed: u64, w: Weather, n: usize, every_us: 
             t_next += every_us;
             let len = size(&mut rng);
             match sim.clients[ci].1.send(&body(next_up, len), sim.now) {
-                Ok(seq) => up.on_send(seq, next_up, pieces_of(len.max(12), room)),
+                Ok(seq) => up.on_send(seq, next_up, pieces_of(len.max(12), room), len),
                 Err(_) => refused += 1,
             }
             next_up += 1;
             let len = size(&mut rng);
             match sim.server.send(sid, &body(next_down, len), sim.now) {
-                Ok(seq) => down.on_send(seq, next_down, pieces_of(len.max(12), room)),
+                Ok(seq) => down.on_send(seq, next_down, pieces_of(len.max(12), room), len),
                 Err(_) => refused += 1,
             }
             next_down += 1;
@@ -272,13 +275,14 @@ fn borders(c: &mut Ctx) {
             }
             for e in sim.client_events(ci) {
                 match e {
-                    ClientEvent::Delivered(s) | ClientEvent::Lost(s) if Ok(s) == seq => decided.push(s),
+                    ClientEvent::Delivered(s) if Ok(s) == seq => decided.push(true),
+                    ClientEvent::Lost(s) if Ok(s) == seq => decided.push(false),
                     _ => {}
                 }
             }
         }
         c.check(got.as_ref().is_some_and(|(s, d)| Ok(*s) == seq && *d == msg), || format!("borders: {} bytes did not arrive whole under the number of send", len));
-        c.check(decided.len() == 1, || format!("borders: {} bytes decided {} times", len, decided.len()));
+        c.check(decided == [true], || format!("borders: {} bytes decided {:?} (Delivered once expected, nothing lost)", len, decided));
     }
     let now = sim.now;
     c.check(sim.clients[ci].1.send(&body(9, big + 1), now) == Err(Error::Size), || String::from("borders: more than 255 pieces is Size"));
@@ -329,6 +333,39 @@ fn mismatch(c: &mut Ctx) {
     c.check(st.fragments_dropped == 1 && st.reassembly_bytes == 0, || format!("mismatch: {} dropped, {} bytes held", st.fragments_dropped, st.reassembly_bytes));
 }
 
+/// review of #70: the pieces go in the client's max_payload as it gave it (a reliable chunk needs
+/// more, and its room once let pieces of 6 bytes go to a client of 3); the capacity saturates
+fn small_client(c: &mut Ctx) {
+    let Some((mut sim, ci, sid)) = connect(94, CLEAR, generous(server_cfg()), ClientConfig { max_payload: 3, ..generous_client(client_cfg()) }) else {
+        c.check(false, || String::from("small client: no connection"));
+        return;
+    };
+    let now = sim.now;
+    let sent = sim.server.send(sid, &[9u8; 7], now);
+    let mut got = Vec::new();
+    for _ in 0..500 {
+        sim.step(1000);
+        for e in sim.client_events(ci) {
+            if let ClientEvent::Message { data, .. } = e {
+                got.push(data);
+            }
+        }
+    }
+    let dropped = sim.clients[ci].1.stats().dropped;
+    c.check(sim.server.max_payload(sid) == Some(3) && sent.is_ok() && got == [alloc::vec![9u8; 7]] && dropped == 0, || {
+        format!("small client: max_payload {:?}, 7 bytes {:?}, came {:?}, {} dropped (pieces of one byte each)", sim.server.max_payload(sid), sent, got, dropped)
+    });
+    let Some((mut sim, _ci, sid)) = connect(95, CLEAR, generous(server_cfg()), ClientConfig { max_payload: 2, ..generous_client(client_cfg()) }) else {
+        c.check(false, || String::from("small client: no second connection"));
+        return;
+    };
+    let now = sim.now;
+    c.check(sim.server.send(sid, &[9u8; 3], now) == Err(Error::Size) && sim.server.send(sid, &[9u8; 2], now).is_ok(), || String::from("small client: a payload of 2 has no room for pieces"));
+    c.check(netchan::frag::largest(usize::MAX / 2, usize::MAX) == usize::MAX && netchan::frag::largest(1200, 0) == 1200, || String::from("frag::largest: saturating, not wrapping"));
+    let w = netchan::frag::largest_within(1 << 20, 8192);
+    c.check(netchan::frag::wire_len(w, 8192) <= 1 << 20 && netchan::frag::wire_len(w + 1, 8192) > 1 << 20, || format!("frag::largest_within: {}", w));
+}
+
 /// pieces over a stream (WebSocket): in order, each Delivered once, never Lost
 fn stream(c: &mut Ctx, n: usize) {
     let scfg = ServerConfig { max_stream_payload: 8192, ..generous(server_cfg()) };
@@ -363,25 +400,26 @@ fn stream(c: &mut Ctx, n: usize) {
             }
         }
         while let Some(e) = cl.poll_event() {
-            if let ClientEvent::Message { data, .. } = e {
-                got.push(number(&data).unwrap_or(u64::MAX));
+            if let ClientEvent::Message { seq, data } = e {
+                got.push((seq, data));
             }
         }
         if let Some(id) = sid {
             if step % 8 == 0 && sent.len() < n {
                 let len = 1 + rng.below(60_000);
                 if let Ok(seq) = server.send(id, &body(sent.len() as u64, len), now) {
-                    sent.push(seq);
+                    sent.push((seq, len));
                 }
             }
         }
-        if got.len() == n && step % 1000 == 0 && sent.iter().all(|s| decided.contains_key(s)) {
+        if got.len() == n && step % 1000 == 0 && sent.iter().all(|s| decided.contains_key(&s.0)) {
             break;
         }
     }
-    let in_order = got.iter().enumerate().all(|(i, &k)| k == i as u64);
-    c.check(got.len() == n && in_order, || format!("stream: {} of {} messages, in order {}", got.len(), n, in_order));
-    c.check(lost == 0 && sent.iter().all(|s| decided.get(s) == Some(&1)), || format!("stream: {} lost, {} sends not Delivered once", lost, sent.iter().filter(|s| decided.get(s) != Some(&1)).count()));
+    // each in order, under the number send gave it, with the bytes it went with
+    let in_order = got.len() == sent.len() && got.iter().zip(sent.iter()).enumerate().all(|(i, ((gs, d), (ss, len)))| gs == ss && *d == body(i as u64, *len));
+    c.check(got.len() == n && in_order, || format!("stream: {} of {} messages, in order and unchanged {}", got.len(), n, in_order));
+    c.check(lost == 0 && sent.iter().all(|s| decided.get(&s.0) == Some(&1)), || format!("stream: {} lost, {} sends not Delivered once", lost, sent.iter().filter(|s| decided.get(&s.0) != Some(&1)).count()));
     c.check(max_packet <= 8192 + packet::DATA_HEADER, || format!("stream: a packet of {} bytes over max_stream_payload 8192", max_packet));
 }
 
@@ -412,6 +450,14 @@ impl Rogue {
     fn raw(&mut self, seq: u16, payload: &[u8]) {
         self.now += 10;
         let b = Packet::Fragment { token: 0, seq, ack: 0xffff, bits: 0, payload }.to_vec(false);
+        self.server.stream_message(9, &b, self.now);
+        self.take();
+    }
+
+    /// an empty DATA packet (it moves the receive window)
+    fn data(&mut self, seq: u16) {
+        self.now += 10;
+        let b = Packet::Data { token: 0, seq, ack: 0xffff, bits: 0, payload: &[] }.to_vec(false);
         self.server.stream_message(9, &b, self.now);
         self.take();
     }
@@ -513,6 +559,26 @@ fn hostile(c: &mut Ctx) {
     r.piece(60, 0, 2, &[2u8; 10]);
     r.piece(61, 1, 2, &[2u8; 10]);
     c.check(r.messages.is_empty() && r.stats().fragments_dropped == 1 && r.stats().reassembly_bytes == 0 && r.gone.is_none(), || String::from("hostile: max_unreliable 0 drops every piece (the message counted once)"));
+    // review of #70: a message whose first piece fell behind the window while later ones are still in
+    // it: counted once, nothing started again (pieces 1 and 2 come after DATA 1024)
+    let mut r = Rogue::new(scfg);
+    r.piece(0, 0, 3, &[4u8; 300]);
+    r.data(1024);
+    r.piece(1, 1, 3, &[4u8; 300]);
+    r.piece(2, 2, 3, &[4u8; 300]);
+    let held = r.stats().reassembly_bytes;
+    r.wait(1_100_000);
+    let st = r.stats();
+    c.check(held == 0 && st.fragments_dropped == 1 && r.gone.is_none(), || format!("hostile: the rest of a message past the window: {} bytes held, {} dropped", held, st.fragments_dropped));
+    // its first piece never came and the window moved past it: the later ones start nothing
+    let mut r = Rogue::new(scfg);
+    r.data(1124);
+    r.piece(101, 1, 3, &[5u8; 300]);
+    r.piece(102, 2, 3, &[5u8; 300]);
+    let held = r.stats().reassembly_bytes;
+    r.wait(1_100_000);
+    let st = r.stats();
+    c.check(held == 0 && st.fragments_dropped == 1 && r.gone.is_none(), || format!("hostile: pieces of a message begun behind the window: {} bytes held, {} dropped", held, st.fragments_dropped));
     // malformed heads and differing counts break the protocol
     let bad: [(&str, &[(u16, &[u8])]); 6] = [
         ("count 1", &[(1, &[0, 1, 9])]),
@@ -544,6 +610,7 @@ pub fn run(quick: bool) -> Ctx {
     exchange(&mut c, "duplicates", 31, Weather { dup: 0.5, ..CLEAR }, n, 10_000, 20);
     borders(&mut c);
     mismatch(&mut c);
+    small_client(&mut c);
     let ns = c.n(400).max(60);
     stream(&mut c, ns);
     hostile(&mut c);
