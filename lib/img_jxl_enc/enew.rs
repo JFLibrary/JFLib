@@ -73,8 +73,10 @@ pub fn encode_px(px: &Px, o: &Opts) -> Result<Vec<u8>, i32> {
         return Err(ERR_DIMS);
     }
     // a profile the decoder refuses (img_jxl::icc::ICC_MAXSIZE, the profile and its predicted
-    // stream) is not written
-    if let (_, _, Some(p), _) = colour_of(px, o.icc) {
+    // stream) is not written; one the lossy writer leaves out (sRGB-like, evdct.rs) counts not
+    if let (_, _, Some(p), _) = colour_of(px, o.icc)
+        && (o.lossless() || !crate::eicc::icc_srgb_like(p))
+    {
         let max = img_jxl::icc::ICC_MAXSIZE;
         if p.len() as u64 > max || crate::eicc::predict_icc(p).len() as u64 > max {
             return Err(ERR_LIMIT);
