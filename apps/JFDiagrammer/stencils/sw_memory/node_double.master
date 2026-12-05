@@ -1,0 +1,136 @@
+# Erzeugt von stencils/make_software.py (JD42) -- nicht von Hand ändern.
+# Knoten 35 x 10 mm: Zeigerfeld links und rechts je 7,5 mm, Punkt in der Linienfarbe, 1 mm Fuge zum
+# Datenfeld (Teile).  Visio: „Knoten dopp. verk. Liste“.
+master: Doubly linked list node
+name.de: Knoten doppelt verkettet
+name.en: Doubly linked node
+name.es: Nodo doblemente enlazado
+name.it: Nodo a doppio collegamento
+name.fr: Nœud doublement chaîné
+prompt.de: Knoten einer verketteten Liste: die Daten und je ein Zeiger auf den vorigen und den nächsten Knoten.
+prompt.en: Node of a linked list: the data and a pointer each to the previous and the next node.
+prompt.es: Nodo de una lista enlazada: los datos y un puntero al nodo anterior y otro al siguiente.
+prompt.it: Nodo di una lista collegata: i dati e un puntatore al nodo precedente e uno al successivo.
+prompt.fr: Nœud d'une liste chaînée : les données et un pointeur vers le nœud précédent et un vers le suivant.
+keywords.de: Knoten, Liste, verkettet, Zeiger, Datenstruktur
+keywords.en: node, list, linked, pointer, data structure
+keywords.es: nodo, lista, enlazada, puntero
+keywords.it: nodo, lista, collegata, puntatore
+keywords.fr: nœud, liste, chaînée, pointeur
+
+[Shape]
+Width = 35 mm
+Width.us = 1.4 in
+Height = 10 mm
+Height.us = 0.4 in
+DisplayMode = 1
+LockTextEdit = 1
+ObjType = 1
+
+[User]
+# die Breite eines Zeigerfelds
+Z:                  Value = 7.5 mm
+                    Value.us = 0.3 in
+msvShapeCategories: Value = "Memory;Node"
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Part Data]
+text.de: Daten
+text.en: Data
+text.es: Datos
+text.it: Dati
+text.fr: Données
+
+[Shape]
+PinX = GUARD((Sheet.1!User.Z+Sheet.1!Width-Sheet.1!User.Z)*0.5)
+PinY = GUARD(Sheet.1!Height*0.5)
+Width = GUARD(Sheet.1!Width-Sheet.1!User.Z*2-2 mm)
+Height = GUARD(Sheet.1!Height)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+[Part Next]
+
+[Shape]
+PinX = GUARD(Sheet.1!Width-Sheet.1!User.Z*0.5)
+PinY = GUARD(Sheet.1!Height*0.5)
+Width = GUARD(Sheet.1!User.Z)
+Height = GUARD(Sheet.1!Height)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+LockTextEdit = 1
+
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+# der Punkt des Zeigers (Linienfarbe, in Kontrast die Schrift)
+[Part NextDot]
+
+[Shape]
+PinX = GUARD(Sheet.1!Width-Sheet.1!User.Z*0.5)
+PinY = GUARD(Sheet.1!Height*0.5)
+Width = GUARD(2 mm)
+Height = GUARD(2 mm)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+FillForegnd = GUARD(IF(Sheet.1!LinePattern=0,Sheet.1!Char.Color,Sheet.1!LineColor))
+FillBkgnd = FillForegnd
+LinePattern = 0
+LockTextEdit = 1
+
+[Geometry]
+NoLine = TRUE
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width*0.5+Width*0.5; B = Height*0.5; C = Width*0.5; D = Height*0.5+Height*0.5
+
+[Part Prev]
+
+[Shape]
+PinX = GUARD(Sheet.1!User.Z*0.5)
+PinY = GUARD(Sheet.1!Height*0.5)
+Width = GUARD(Sheet.1!User.Z)
+Height = GUARD(Sheet.1!Height)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+LockTextEdit = 1
+
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+# der Punkt des Zeigers (Linienfarbe, in Kontrast die Schrift)
+[Part PrevDot]
+
+[Shape]
+PinX = GUARD(Sheet.1!User.Z*0.5)
+PinY = GUARD(Sheet.1!Height*0.5)
+Width = GUARD(2 mm)
+Height = GUARD(2 mm)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+FillForegnd = GUARD(IF(Sheet.1!LinePattern=0,Sheet.1!Char.Color,Sheet.1!LineColor))
+FillBkgnd = FillForegnd
+LinePattern = 0
+LockTextEdit = 1
+
+[Geometry]
+NoLine = TRUE
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width*0.5+Width*0.5; B = Height*0.5; C = Width*0.5; D = Height*0.5+Height*0.5

@@ -1,0 +1,11 @@
+# Erzeugt von stencils/make_software.py (JD42) -- nicht von Hand ändern.
+# SH-247 Speicherobjekte
+stencil: Memory objects
+file: sw_memory
+name.de: Speicherobjekte
+name.en: Memory objects
+name.es: Objetos de memoria
+name.it: Oggetti di memoria
+name.fr: Objets mémoire
+category: sw
+masters: stack, array, node_single, node_double, pointer_line

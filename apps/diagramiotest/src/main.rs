@@ -77,6 +77,11 @@
 //   diagramiotest --write-jd39-gegenprobe DIR   (JD39) the fifteen stencils, the four templates, a drawing
 //                                         from each starter, the probe sheet and every master for the
 //                                         Visio counter-check
+//   diagramiotest --write-jd42-overview DIR   (JD42) <folder>-alle.png and -alle-kontrast.png of the
+//                                         software stencils (stencil_sw.rs)
+//   diagramiotest --write-jd42-probe DIR   (JD42) probeblatt-jd42.vsdx and a PNG per page: data flow,
+//                                         a Windows-like screen, icons, structure chart, COM, memory,
+//                                         enterprise application
 //   diagramiotest --write-jd36-overview DIR   (JD36) <folder>-alle.png and -alle-kontrast.png of the
 //                                         business process stencils (stencil_bp.rs)
 //   diagramiotest --write-jd36-probe DIR   (JD36) probeblatt-jd36.vsdx and a PNG per page: shapes, an
@@ -342,6 +347,8 @@ mod stencil_aws;
 mod stencil_arch;
 mod stencil_building;
 mod stencil_wireframe;
+// (JD42) the software stencils: data flow, structure chart, COM, memory, Windows-like screens
+mod stencil_sw;
 // (JD36) the business process stencils of P3
 mod stencil_bp;
 mod stencil_business;
@@ -551,6 +558,14 @@ fn run() -> i32 {
     if let Some(dir) = arg(&args, "--write-jd39-probe") {
         // (JD39) probeblatt-jd39.vsdx and a PNG per page
         return stencil_wireframe::probe(&dir);
+    }
+    if let Some(dir) = arg(&args, "--write-jd42-overview") {
+        // (JD42) <folder>-alle.png and -alle-kontrast.png of the software stencils
+        return stencil_sw::overview(&dir);
+    }
+    if let Some(dir) = arg(&args, "--write-jd42-probe") {
+        // (JD42) probeblatt-jd42.vsdx and a PNG per page
+        return stencil_sw::probe(&dir);
     }
     if let Some(dir) = arg(&args, "--write-jd37-overview") {
         // (JD37) <folder>-alle.png and -alle-kontrast.png of the 3-D and perspective stencils

@@ -1,0 +1,11 @@
+# Erzeugt von stencils/make_software.py (JD42) -- nicht von Hand ändern.
+# SH-248 Sprachebenen-Shapes (Structure Chart nach Yourdon/Constantine)
+stencil: Structure chart
+file: sw_structure
+name.de: Strukturdiagramm
+name.en: Structure chart
+name.es: Diagrama de estructura
+name.it: Diagramma di struttura
+name.fr: Diagramme de structure
+category: sw
+masters: module, library_module, sc_cloud, call, conditional_call, iteration, data_couple, control_couple

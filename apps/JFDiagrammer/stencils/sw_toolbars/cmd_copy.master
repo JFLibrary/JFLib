@@ -1,0 +1,52 @@
+# Erzeugt von stencils/make_software.py (JD42) -- nicht von Hand ändern.
+# Kopieren: zwei Blätter hintereinander (JD39 copy).
+# Symbol 4.8 x 4.8 mm (US 0.192 in), Zeichnung im Raster 24 in der Variantenfarbe (sw_common/icon.inc), 24 px wie die Befehle einer Symbolleiste.
+# Visio: „Kopieren“.
+master: Copy command
+name.de: Kopieren
+name.en: Copy
+name.es: Copiar
+name.it: Copia
+name.fr: Copier
+prompt.de: Befehlssymbol „Kopieren“ für Symbolleisten in Oberflächenentwürfen, in der Farbe des Designs.
+prompt.en: “Copy” command icon for toolbars in screen mock-ups, in the theme's colour.
+prompt.es: Icono de comando «Copiar» para barras de herramientas en maquetas de pantalla, en el color del tema.
+prompt.it: Icona di comando «Copia» per barre degli strumenti nelle bozze di schermate, nel colore del tema.
+prompt.fr: Icône de commande « Copier » pour barres d'outils dans les maquettes d'écran, dans la couleur du thème.
+keywords.de: Kopieren, Kopie, duplizieren, Zwischenablage, Seiten
+keywords.en: copy, duplicate, clipboard, pages
+keywords.es: copiar, copia, duplicar, portapapeles
+keywords.it: copia, duplicare, appunti, pagine
+keywords.fr: copier, copie, dupliquer, presse-papiers
+include: ../sw_common/icon.inc
+svg: cmd_copy.svg
+
+[Shape]
+Width = 4.8 mm
+Width.us = 0.192 in
+Height = 4.8 mm
+Height.us = 0.192 in
+TxtHeight = 5 mm
+TxtHeight.us = 0.2 in
+TxtPinX = Width*0.5
+TxtPinY = 0
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight
+VerticalAlign = 0
+LeftMargin = 0
+RightMargin = 0
+TopMargin = 0
+BottomMargin = 0
+TxtWidth = Width*4
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Character]
+Row  Size = 7 pt
+
+[Paragraph]
+Row  HorzAlign = 1; SpBefore = 0 pt; SpAfter = 0 pt

@@ -71,7 +71,7 @@ pub fn overview(dir: &str) -> i32 {
 // ---------------------------------------------------------------- helpers
 
 // a page of w x h mm at 1:1, named
-fn add_page(doc: &mut Document, first: bool, name: &str, w: f64, h: f64) -> Option<PageRef> {
+pub(crate) fn add_page(doc: &mut Document, first: bool, name: &str, w: f64, h: f64) -> Option<PageRef> {
     let page = if first {
         doc.pages().next()?
     } else {
@@ -89,7 +89,7 @@ fn add_page(doc: &mut Document, first: bool, name: &str, w: f64, h: f64) -> Opti
     Some(page)
 }
 
-fn recalc(tx: &mut Transaction, eng: &mut Engine, s: ShapeRef) {
+pub(crate) fn recalc(tx: &mut Transaction, eng: &mut Engine, s: ShapeRef) {
     let mut sheets = Vec::new();
     let mut stack = alloc::vec![s];
     while let Some(c) = stack.pop() {
@@ -102,7 +102,7 @@ fn recalc(tx: &mut Transaction, eng: &mut Engine, s: ShapeRef) {
 }
 
 // an instance of `nu` with its pin at p (mm), w x h mm (0: the master's), the text t (None: the master's)
-fn at(tx: &mut Transaction, eng: &mut Engine, src: &Document, page: PageRef, nu: &str, p: (f64, f64), size: (f64, f64), text: Option<&str>) -> Option<ShapeRef> {
+pub(crate) fn at(tx: &mut Transaction, eng: &mut Engine, src: &Document, page: PageRef, nu: &str, p: (f64, f64), size: (f64, f64), text: Option<&str>) -> Option<ShapeRef> {
     let s = put(tx, src, page, nu, p, size, text, &none);
     if s.is_none() {
         out(&format!("error: no master {nu}\n"));
@@ -112,27 +112,27 @@ fn at(tx: &mut Transaction, eng: &mut Engine, src: &Document, page: PageRef, nu:
     Some(s)
 }
 
-fn prop_num(tx: &mut Transaction, eng: &mut Engine, s: ShapeRef, row: &str, v: f64) {
+pub(crate) fn prop_num(tx: &mut Transaction, eng: &mut Engine, s: ShapeRef, row: &str, v: f64) {
     let a = CellAddr::row(SecKey::one(tx.intern("Property")), RowKey::Named(tx.intern(row)), tx.intern("Value"));
     let _ = tx.set_constant(SheetRef::Shape(s), &a, Value::Num(v), None);
     recalc(tx, eng, s);
 }
 
-fn run_action(tx: &mut Transaction, eng: &mut Engine, s: ShapeRef, row: &str) {
+pub(crate) fn run_action(tx: &mut Transaction, eng: &mut Engine, s: ShapeRef, row: &str) {
     let a = CellAddr::row(SecKey::one(tx.intern("Actions")), RowKey::Named(tx.intern(row)), tx.intern("Action"));
     let _ = eng.run_action(tx, SheetRef::Shape(s), &a);
     recalc(tx, eng, s);
 }
 
 // the text of part k of a group
-fn part_text(tx: &mut Transaction, s: ShapeRef, k: usize, t: &str) {
+pub(crate) fn part_text(tx: &mut Transaction, s: ShapeRef, k: usize, t: &str) {
     if let Some(&c) = crate::stencil_business::children(tx.doc(), s).get(k) {
         let _ = tx.set_text(c, Some(Text::plain(t)));
     }
 }
 
 // a connector of master `nu` from connection point ra of a to rb of b, glued and routed
-fn connect(tx: &mut Transaction, eng: &mut Engine, src: &Document, page: PageRef, nu: &str, a: (ShapeRef, u32), b: (ShapeRef, u32), text: Option<&str>) -> Option<ShapeRef> {
+pub(crate) fn connect(tx: &mut Transaction, eng: &mut Engine, src: &Document, page: PageRef, nu: &str, a: (ShapeRef, u32), b: (ShapeRef, u32), text: Option<&str>) -> Option<ShapeRef> {
     let pt = |tx: &Transaction, s: ShapeRef, row: u32| glue::connection_points(tx.doc(), s).into_iter().find(|c| c.row == row).map(|c| c.at);
     let (pa, pb) = (pt(tx, a.0, a.1)?, pt(tx, b.0, b.1)?);
     let w = put(tx, src, page, nu, ((pa[0] + pb[0]) * 0.5 / MM, (pa[1] + pb[1]) * 0.5 / MM), (0.0, 0.0), text, &none)?;
@@ -144,12 +144,12 @@ fn connect(tx: &mut Transaction, eng: &mut Engine, src: &Document, page: PageRef
     Some(w)
 }
 
-fn label(tx: &mut Transaction, st: &Document, page: PageRef, p: (f64, f64), size: (f64, f64), t: &str) -> Option<ShapeRef> {
+pub(crate) fn label(tx: &mut Transaction, st: &Document, page: PageRef, p: (f64, f64), size: (f64, f64), t: &str) -> Option<ShapeRef> {
     put(tx, st, page, "Text box", p, size, Some(t), &none)
 }
 
 // the design NetLab on every page (the wireframe greys are fixed; the font is the design's)
-fn netlab(doc: &mut Document) {
+pub(crate) fn netlab(doc: &mut Document) {
     use diagram_core::design::apply::{self as design_apply, Scope};
     use diagram_core::design::catalog;
     let Some(d) = catalog::all().into_iter().find(|d| d.id == catalog::NETLAB) else { return };
@@ -160,7 +160,7 @@ fn netlab(doc: &mut Document) {
     }
 }
 
-fn find<'d>(docs: &'d [(&str, Document)], f: &str) -> Option<&'d Document> {
+pub(crate) fn find<'d>(docs: &'d [(&str, Document)], f: &str) -> Option<&'d Document> {
     docs.iter().find(|(n, _)| *n == f).map(|(_, d)| d)
 }
 
@@ -473,7 +473,7 @@ fn page_sitemap(tx: &mut Transaction, eng: &mut Engine, docs: &[(&str, Document)
 }
 
 // the page as PNG at `dpi`
-fn render_page(doc: &mut Document, page: PageRef, path: &str, dpi: f64) -> bool {
+pub(crate) fn render_page(doc: &mut Document, page: PageRef, path: &str, dpi: f64) -> bool {
     {
         let mut tx = doc.transaction("recalc");
         let sheets: Vec<SheetRef> = tx.doc().all_shapes(Owner::Page(page)).map(SheetRef::Shape).collect();

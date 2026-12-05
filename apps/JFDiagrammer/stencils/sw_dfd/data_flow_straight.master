@@ -1,0 +1,34 @@
+# Erzeugt von stencils/make_software.py (JD42) -- nicht von Hand ändern.
+# Datenfluss gerade: dynamischer Verbinder, gerade (ShapeRouteStyle 2), Pfeil 13.  Visio: „Mitte an Mitte 2“.
+master: DFD straight data flow
+name.de: Datenfluss gerade
+name.en: Straight data flow
+name.es: Flujo de datos recto
+name.it: Flusso di dati diritto
+name.fr: Flux de données droit
+prompt.de: Datenfluss als gerade Linie mit Pfeil; der Text ist der Name der Daten.
+prompt.en: Data flow as a straight line with an arrow; the text is the name of the data.
+prompt.es: Flujo de datos como línea recta con flecha; el texto es el nombre de los datos.
+prompt.it: Flusso di dati come linea diritta con freccia; il testo è il nome dei dati.
+prompt.fr: Flux de données en ligne droite avec flèche ; le texte est le nom des données.
+keywords.de: Datenfluss, Fluss, Pfeil, Verbinder, DFD
+keywords.en: data flow, flow, arrow, connector, DFD
+keywords.es: flujo de datos, flecha, conector, DFD
+keywords.it: flusso di dati, freccia, connettore, DFD
+keywords.fr: flux de données, flèche, connecteur, DFD
+text.de: Daten
+text.en: Data
+text.es: Datos
+text.it: Dati
+text.fr: Données
+style: Connector
+include: ../sw_common/flow.inc
+
+[Shape]
+BeginArrow = 0
+EndArrow = 13
+LinePattern = 1
+ShapeRouteStyle = 2
+
+[User]
+msvShapeCategories: Value = "DFD;Flow"

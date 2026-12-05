@@ -1,0 +1,115 @@
+# Erzeugt von stencils/make_software.py (JD42) -- nicht von Hand ändern.
+# Mehrfachprozess: zwei Kreise, der hintere 3 mm nach rechts oben versetzt (Teile Back und Front, damit
+# Visio die Überdeckung nicht ausspart).  Visio: „Mehrfachverarbeitung“ (doppelter Kreis).
+master: DFD multiple process
+name.de: Mehrfachprozess
+name.en: Multiple process
+name.es: Proceso múltiple
+name.it: Processo multiplo
+name.fr: Processus multiple
+prompt.de: Mehrfachprozess: mehrere gleiche Prozesse, ein Kreis vor einem zweiten; Nummer und Name aus den Shape-Daten. Tippen Sie zwei Zeilen, Nummer und Name, oder eine für den Namen allein.
+prompt.en: Multiple process: several alike processes, one circle in front of another; number and name from the shape data. Type two lines, number and name, or one for the name alone.
+prompt.es: Proceso múltiple: varios procesos iguales, un círculo delante de otro; número y nombre de los datos de forma. Escriba dos líneas, número y nombre, o una sola para el nombre.
+prompt.it: Processo multiplo: più processi uguali, un cerchio davanti a un altro; numero e nome dai dati della forma. Digita due righe, numero e nome, oppure una per il solo nome.
+prompt.fr: Processus multiple : plusieurs processus identiques, un cercle devant un autre ; numéro et nom issus des données de forme. Tapez deux lignes, numéro et nom, ou une seule pour le nom.
+keywords.de: Mehrfachprozess, mehrfach, Instanzen, Kreis, DFD
+keywords.en: multiple process, multiple instances, circle, DFD
+keywords.es: proceso múltiple, instancias, DFD
+keywords.it: processo multiplo, istanze, DFD
+keywords.fr: processus multiple, instances, DFD
+text.de: {fld 0}\n{fld 1}
+text.en: {fld 0}\n{fld 1}
+text.es: {fld 0}\n{fld 1}
+text.it: {fld 0}\n{fld 1}
+text.fr: {fld 0}\n{fld 1}
+
+[Shape]
+Width = 30 mm
+Width.us = 1.25 in
+Height = 30 mm
+Height.us = 1.25 in
+TxtPinX = Width*0.45
+TxtPinY = Height*0.45
+TxtWidth = Width*0.7
+TxtHeight = Height*0.6
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+LeftMargin = 1 mm
+RightMargin = 1 mm
+TopMargin = 1 mm
+BottomMargin = 1 mm
+VerticalAlign = 1
+ObjType = 1
+
+[User]
+# die Shape-Daten, die der Text als Felder zeigt (die App schreibt Getipptes zurück)
+JFD_TextProps:      Value = "Number;Name"
+msvShapeCategories: Value = "DFD;Process"
+
+[Property]
+Number:  Type = 0
+        Label.de = "Nummer"
+        Label.en = "Number"
+        Label.es = "Número"
+        Label.it = "Numero"
+        Label.fr = "Numéro"
+        Prompt.de = "Die Nummer des Prozesses (Ebene und Stelle, z. B. 1.2)"
+        Prompt.en = "The number of the process (level and place, e.g. 1.2)"
+        Prompt.es = "El número del proceso (nivel y posición, p. ej. 1.2)"
+        Prompt.it = "Il numero del processo (livello e posizione, ad es. 1.2)"
+        Prompt.fr = "Le numéro du processus (niveau et rang, p. ex. 1.2)"
+        Value = "1"
+Name:  Type = 0
+      Label.de = "Name"
+      Label.en = "Name"
+      Label.es = "Nombre"
+      Label.it = "Nome"
+      Label.fr = "Nom"
+      Prompt.de = "Was der Prozess tut, Verb und Objekt (z. B. Bestellung prüfen)"
+      Prompt.en = "What the process does, verb and object (e.g. Check order)"
+      Prompt.es = "Lo que hace el proceso, verbo y objeto (p. ej. Comprobar pedido)"
+      Prompt.it = "Cosa fa il processo, verbo e oggetto (ad es. Verifica ordine)"
+      Prompt.fr = "Ce que fait le processus, verbe et objet (p. ex. Vérifier la commande)"
+      Value.de = "Prozess"
+      Value.en = "Process"
+      Value.es = "Proceso"
+      Value.it = "Processo"
+      Value.fr = "Processus"
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Field]
+Row  Value = Prop.Number; Format = "@"; Type = 0
+Row  Value = Prop.Name; Format = "@"; Type = 0
+
+[Part Back]
+
+[Shape]
+PinX = GUARD(Sheet.1!Width*0.55)
+PinY = GUARD(Sheet.1!Height*0.55)
+Width = GUARD(Sheet.1!Width*0.9)
+Height = GUARD(Sheet.1!Height*0.9)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+LockTextEdit = 1
+
+[Geometry]
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width*0.5+Width*0.5; B = Height*0.5; C = Width*0.5; D = Height*0.5+Height*0.5
+
+[Part Front]
+
+[Shape]
+PinX = GUARD(Sheet.1!Width*0.45)
+PinY = GUARD(Sheet.1!Height*0.45)
+Width = GUARD(Sheet.1!Width*0.9)
+Height = GUARD(Sheet.1!Height*0.9)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+LockTextEdit = 1
+
+[Geometry]
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width*0.5+Width*0.5; B = Height*0.5; C = Width*0.5; D = Height*0.5+Height*0.5

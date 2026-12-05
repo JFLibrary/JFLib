@@ -1,0 +1,771 @@
+# Erzeugt von stencils/make_software.py (JD42) -- nicht von Hand ändern.
+# Registerkarten: 2 bis 8 Karten zu 90 px, 28 px hoch; die aktive in der Farbe der Fläche und 3 px höher, die
+# übrigen grau; die Grundlinie außer unter der aktiven.  Mechanik wie JD39 (wf_controls.bar).  Visio: „Registerkarten“.
+master: Tab bar
+name.de: Registerkarten
+name.en: Tab bar
+name.es: Barra de pestañas
+name.it: Barra delle schede
+name.fr: Barre d'onglets
+prompt.de: Registerkarten wie in Windows-Dialogen; die aktive steht vorn. Anzahl und aktive Karte in den Shape-Daten und im Kontextmenü.
+prompt.en: Tabs as in Windows dialogs; the active one is in front. Count and active tab in the shape data and the shortcut menu.
+prompt.es: Pestañas como en los diálogos de Windows; la activa está delante. Número y pestaña activa en los datos de forma y el menú contextual.
+prompt.it: Schede come nelle finestre di Windows; quella attiva è davanti. Numero e scheda attiva nei dati forma e nel menu di scelta rapida.
+prompt.fr: Onglets comme dans les boîtes de dialogue Windows ; l'actif est devant. Nombre et onglet actif dans les données de forme et le menu contextuel.
+keywords.de: Registerkarten, Reiter, Tabs, Register, Dialog, Windows
+keywords.en: tabs, tab bar, tab strip, dialog, Windows
+keywords.es: pestañas, fichas, diálogo, Windows
+keywords.it: schede, tab, finestra di dialogo, Windows
+keywords.fr: onglets, barre d'onglets, boîte de dialogue, Windows
+
+[Shape]
+Height = 5.6 mm
+Height.us = 0.224 in
+LineColor = #595959
+LineWeight = 0.75 pt
+LinePattern = 0
+FillForegnd = #F0F0F0
+FillBkgnd = #F0F0F0
+FillPattern = 0
+ShdwPattern = 0
+Rounding = 0
+LineCap = 0
+LockThemeColors = 1
+LockThemeEffects = 1
+Width = SETATREF(User.IS,SETATREFEVAL((SETATREFEXPR()-User.E)/User.N))*User.N+User.E
+DisplayMode = 1
+
+[User]
+# ein Pixel: alle Maße der Geometrie in Pixeln (1 px = 0,2 mm, US 0,008 in)
+P:                  Value = 0.2 mm
+                    Value.us = 0.008 in
+# die Zahl der Elemente (2 bis 8, Shape-Daten)
+N:                  Value = MIN(MAX(ROUND(Prop.Count,0),2),8)
+# das aktive Element
+A:                  Value = MIN(MAX(ROUND(Prop.Active,0),1),User.N)
+# die Größe eines Elements; Strecken ändert sie (SETATREF)
+IS:                 Value = 18 mm
+                    Value.us = 0.72 in
+# fester Rand vor den Elementen
+E0:                 Value = 0
+# feste Ränder zusammen
+E:                  Value = 0
+# die gezeichnete Größe eines Elements
+S1:                 Value = (Width-User.E)/User.N
+msvShapeCategories: Value = "Software;Bar"
+
+[Property]
+Count:  Type = 2; Format = "0"; Value = 3
+       Label.de = "Anzahl"
+       Label.en = "Count"
+       Label.es = "Número"
+       Label.it = "Numero"
+       Label.fr = "Nombre"
+       Prompt.de = "Zahl der Elemente (2 bis 8)"
+       Prompt.en = "Number of items (2 to 8)"
+       Prompt.es = "Número de elementos (de 2 a 8)"
+       Prompt.it = "Numero di elementi (da 2 a 8)"
+       Prompt.fr = "Nombre d'éléments (2 à 8)"
+Active:  Type = 2; Format = "0"; Value = 1
+        Label.de = "Aktiv"
+        Label.en = "Active"
+        Label.es = "Activo"
+        Label.it = "Attivo"
+        Label.fr = "Actif"
+        Prompt.de = "Nummer des aktiven Elements"
+        Prompt.en = "Number of the active item"
+        Prompt.es = "Número del elemento activo"
+        Prompt.it = "Numero dell'elemento attivo"
+        Prompt.fr = "Numéro de l'élément actif"
+
+[Actions]
+Active:  Action = 0
+         Menu.de = "Aktive Registerkarte"
+         Menu.en = "Active tab"
+         Menu.es = "Pestaña activa"
+         Menu.it = "Scheda attiva"
+         Menu.fr = "Onglet actif"
+Active1:  Action = SETF(GETREF(Prop.Active),1)
+          Checked = User.A=1; FlyoutChild = TRUE
+          Disabled = User.N<1
+          Menu.de = "1"
+          Menu.en = "1"
+          Menu.es = "1"
+          Menu.it = "1"
+          Menu.fr = "1"
+Active2:  Action = SETF(GETREF(Prop.Active),2)
+          Checked = User.A=2; FlyoutChild = TRUE
+          Disabled = User.N<2
+          Menu.de = "2"
+          Menu.en = "2"
+          Menu.es = "2"
+          Menu.it = "2"
+          Menu.fr = "2"
+Active3:  Action = SETF(GETREF(Prop.Active),3)
+          Checked = User.A=3; FlyoutChild = TRUE
+          Disabled = User.N<3
+          Menu.de = "3"
+          Menu.en = "3"
+          Menu.es = "3"
+          Menu.it = "3"
+          Menu.fr = "3"
+Active4:  Action = SETF(GETREF(Prop.Active),4)
+          Checked = User.A=4; FlyoutChild = TRUE
+          Disabled = User.N<4
+          Menu.de = "4"
+          Menu.en = "4"
+          Menu.es = "4"
+          Menu.it = "4"
+          Menu.fr = "4"
+Active5:  Action = SETF(GETREF(Prop.Active),5)
+          Checked = User.A=5; FlyoutChild = TRUE
+          Disabled = User.N<5
+          Menu.de = "5"
+          Menu.en = "5"
+          Menu.es = "5"
+          Menu.it = "5"
+          Menu.fr = "5"
+Active6:  Action = SETF(GETREF(Prop.Active),6)
+          Checked = User.A=6; FlyoutChild = TRUE
+          Disabled = User.N<6
+          Menu.de = "6"
+          Menu.en = "6"
+          Menu.es = "6"
+          Menu.it = "6"
+          Menu.fr = "6"
+Active7:  Action = SETF(GETREF(Prop.Active),7)
+          Checked = User.A=7; FlyoutChild = TRUE
+          Disabled = User.N<7
+          Menu.de = "7"
+          Menu.en = "7"
+          Menu.es = "7"
+          Menu.it = "7"
+          Menu.fr = "7"
+Active8:  Action = SETF(GETREF(Prop.Active),8)
+          Checked = User.A=8; FlyoutChild = TRUE
+          Disabled = User.N<8
+          Menu.de = "8"
+          Menu.en = "8"
+          Menu.es = "8"
+          Menu.it = "8"
+          Menu.fr = "8"
+
+[Controls]
+Count:  X = SETATREF(Prop.Count,SETATREFEVAL(MIN(MAX(ROUND((SETATREFEXPR()-User.E)/User.IS,0),2),8)))*User.IS+User.E; Y = Height
+        XDyn = Controls.Count; YDyn = Controls.Count.Y
+        XCon = 0; YCon = 1; CanGlue = FALSE
+        Tip.de = "Elemente hinzufügen oder entfernen"
+        Tip.en = "Add or remove items"
+        Tip.es = "Agregar o quitar elementos"
+        Tip.it = "Aggiungi o togli elementi"
+        Tip.fr = "Ajouter ou supprimer des éléments"
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Character]
+Row  Color = #404040; Size = 8 pt; Style = 0
+
+[Geometry]
+NoFill = TRUE
+NoLine = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+[Part Item1]
+text.de: Allgemein
+text.en: General
+text.es: General
+text.it: Generale
+text.fr: Général
+
+[Shape]
+PinX = GUARD(Sheet.1!User.E0+Sheet.1!User.S1*(MIN(1,Sheet.1!User.N)-0.5))
+PinY = GUARD(Sheet.1!Height*0.5)
+Width = GUARD(Sheet.1!User.S1)
+Height = GUARD(Sheet.1!Height)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+HideText = Sheet.1!User.N<1
+LineColor = #595959
+LineWeight = 0.75 pt
+LinePattern = 1
+FillForegnd = IF(Sheet.1!User.A=1,RGB(240,240,240),RGB(227,227,227))
+FillPattern = 1
+ShdwPattern = 0
+Rounding = 0
+LineCap = 0
+LockThemeColors = 1
+LockThemeEffects = 1
+FillBkgnd = FillForegnd
+TxtPinX = Width*0.5
+TxtPinY = IF(Sheet.1!User.A=1,Height*0.5,Height*0.5-User.P*1.5)
+TxtWidth = Width
+TxtHeight = Height
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = 0 deg
+VerticalAlign = 1
+LeftMargin = User.P*2
+RightMargin = User.P*2
+TopMargin = User.P*2
+BottomMargin = User.P*2
+
+[User]
+# ein Pixel (vom Master)
+P: Value = Sheet.1!User.P
+
+[Character]
+Row  Color = #404040; Size = 8 pt; Style = 0
+
+[Paragraph]
+Row  HorzAlign = 1; SpBefore = 0 pt; SpAfter = 0 pt
+
+# die Karte, unten offen
+[Geometry]
+NoShow = Sheet.1!User.N<1
+MoveTo  X = 0; Y = 0
+LineTo  X = 0; Y = IF(Sheet.1!User.A=1,Height,Height-User.P*3)
+LineTo  X = Width; Y = IF(Sheet.1!User.A=1,Height,Height-User.P*3)
+LineTo  X = Width; Y = 0
+
+# ihre Fläche
+[Geometry]
+NoLine = TRUE
+NoShow = Sheet.1!User.N<1
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = IF(Sheet.1!User.A=1,Height,Height-User.P*3)
+LineTo  X = 0; Y = IF(Sheet.1!User.A=1,Height,Height-User.P*3)
+LineTo  X = 0; Y = 0
+
+# die Grundlinie
+[Geometry]
+NoFill = TRUE
+NoShow = OR(Sheet.1!User.N<1,Sheet.1!User.A=1)
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+
+[Part Item2]
+text.de: Ansicht
+text.en: View
+text.es: Vista
+text.it: Visualizza
+text.fr: Affichage
+
+[Shape]
+PinX = GUARD(Sheet.1!User.E0+Sheet.1!User.S1*(MIN(2,Sheet.1!User.N)-0.5))
+PinY = GUARD(Sheet.1!Height*0.5)
+Width = GUARD(Sheet.1!User.S1)
+Height = GUARD(Sheet.1!Height)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+HideText = Sheet.1!User.N<2
+LineColor = #595959
+LineWeight = 0.75 pt
+LinePattern = 1
+FillForegnd = IF(Sheet.1!User.A=2,RGB(240,240,240),RGB(227,227,227))
+FillPattern = 1
+ShdwPattern = 0
+Rounding = 0
+LineCap = 0
+LockThemeColors = 1
+LockThemeEffects = 1
+FillBkgnd = FillForegnd
+TxtPinX = Width*0.5
+TxtPinY = IF(Sheet.1!User.A=2,Height*0.5,Height*0.5-User.P*1.5)
+TxtWidth = Width
+TxtHeight = Height
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = 0 deg
+VerticalAlign = 1
+LeftMargin = User.P*2
+RightMargin = User.P*2
+TopMargin = User.P*2
+BottomMargin = User.P*2
+
+[User]
+# ein Pixel (vom Master)
+P: Value = Sheet.1!User.P
+
+[Character]
+Row  Color = #404040; Size = 8 pt; Style = 0
+
+[Paragraph]
+Row  HorzAlign = 1; SpBefore = 0 pt; SpAfter = 0 pt
+
+# die Karte, unten offen
+[Geometry]
+NoShow = Sheet.1!User.N<2
+MoveTo  X = 0; Y = 0
+LineTo  X = 0; Y = IF(Sheet.1!User.A=2,Height,Height-User.P*3)
+LineTo  X = Width; Y = IF(Sheet.1!User.A=2,Height,Height-User.P*3)
+LineTo  X = Width; Y = 0
+
+# ihre Fläche
+[Geometry]
+NoLine = TRUE
+NoShow = Sheet.1!User.N<2
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = IF(Sheet.1!User.A=2,Height,Height-User.P*3)
+LineTo  X = 0; Y = IF(Sheet.1!User.A=2,Height,Height-User.P*3)
+LineTo  X = 0; Y = 0
+
+# die Grundlinie
+[Geometry]
+NoFill = TRUE
+NoShow = OR(Sheet.1!User.N<2,Sheet.1!User.A=2)
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+
+[Part Item3]
+text.de: Speichern
+text.en: Save
+text.es: Guardar
+text.it: Salva
+text.fr: Enregistrement
+
+[Shape]
+PinX = GUARD(Sheet.1!User.E0+Sheet.1!User.S1*(MIN(3,Sheet.1!User.N)-0.5))
+PinY = GUARD(Sheet.1!Height*0.5)
+Width = GUARD(Sheet.1!User.S1)
+Height = GUARD(Sheet.1!Height)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+HideText = Sheet.1!User.N<3
+LineColor = #595959
+LineWeight = 0.75 pt
+LinePattern = 1
+FillForegnd = IF(Sheet.1!User.A=3,RGB(240,240,240),RGB(227,227,227))
+FillPattern = 1
+ShdwPattern = 0
+Rounding = 0
+LineCap = 0
+LockThemeColors = 1
+LockThemeEffects = 1
+FillBkgnd = FillForegnd
+TxtPinX = Width*0.5
+TxtPinY = IF(Sheet.1!User.A=3,Height*0.5,Height*0.5-User.P*1.5)
+TxtWidth = Width
+TxtHeight = Height
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = 0 deg
+VerticalAlign = 1
+LeftMargin = User.P*2
+RightMargin = User.P*2
+TopMargin = User.P*2
+BottomMargin = User.P*2
+
+[User]
+# ein Pixel (vom Master)
+P: Value = Sheet.1!User.P
+
+[Character]
+Row  Color = #404040; Size = 8 pt; Style = 0
+
+[Paragraph]
+Row  HorzAlign = 1; SpBefore = 0 pt; SpAfter = 0 pt
+
+# die Karte, unten offen
+[Geometry]
+NoShow = Sheet.1!User.N<3
+MoveTo  X = 0; Y = 0
+LineTo  X = 0; Y = IF(Sheet.1!User.A=3,Height,Height-User.P*3)
+LineTo  X = Width; Y = IF(Sheet.1!User.A=3,Height,Height-User.P*3)
+LineTo  X = Width; Y = 0
+
+# ihre Fläche
+[Geometry]
+NoLine = TRUE
+NoShow = Sheet.1!User.N<3
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = IF(Sheet.1!User.A=3,Height,Height-User.P*3)
+LineTo  X = 0; Y = IF(Sheet.1!User.A=3,Height,Height-User.P*3)
+LineTo  X = 0; Y = 0
+
+# die Grundlinie
+[Geometry]
+NoFill = TRUE
+NoShow = OR(Sheet.1!User.N<3,Sheet.1!User.A=3)
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+
+[Part Item4]
+text.de: Erweitert
+text.en: Advanced
+text.es: Avanzado
+text.it: Avanzate
+text.fr: Avancé
+
+[Shape]
+PinX = GUARD(Sheet.1!User.E0+Sheet.1!User.S1*(MIN(4,Sheet.1!User.N)-0.5))
+PinY = GUARD(Sheet.1!Height*0.5)
+Width = GUARD(Sheet.1!User.S1)
+Height = GUARD(Sheet.1!Height)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+HideText = Sheet.1!User.N<4
+LineColor = #595959
+LineWeight = 0.75 pt
+LinePattern = 1
+FillForegnd = IF(Sheet.1!User.A=4,RGB(240,240,240),RGB(227,227,227))
+FillPattern = 1
+ShdwPattern = 0
+Rounding = 0
+LineCap = 0
+LockThemeColors = 1
+LockThemeEffects = 1
+FillBkgnd = FillForegnd
+TxtPinX = Width*0.5
+TxtPinY = IF(Sheet.1!User.A=4,Height*0.5,Height*0.5-User.P*1.5)
+TxtWidth = Width
+TxtHeight = Height
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = 0 deg
+VerticalAlign = 1
+LeftMargin = User.P*2
+RightMargin = User.P*2
+TopMargin = User.P*2
+BottomMargin = User.P*2
+
+[User]
+# ein Pixel (vom Master)
+P: Value = Sheet.1!User.P
+
+[Character]
+Row  Color = #404040; Size = 8 pt; Style = 0
+
+[Paragraph]
+Row  HorzAlign = 1; SpBefore = 0 pt; SpAfter = 0 pt
+
+# die Karte, unten offen
+[Geometry]
+NoShow = Sheet.1!User.N<4
+MoveTo  X = 0; Y = 0
+LineTo  X = 0; Y = IF(Sheet.1!User.A=4,Height,Height-User.P*3)
+LineTo  X = Width; Y = IF(Sheet.1!User.A=4,Height,Height-User.P*3)
+LineTo  X = Width; Y = 0
+
+# ihre Fläche
+[Geometry]
+NoLine = TRUE
+NoShow = Sheet.1!User.N<4
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = IF(Sheet.1!User.A=4,Height,Height-User.P*3)
+LineTo  X = 0; Y = IF(Sheet.1!User.A=4,Height,Height-User.P*3)
+LineTo  X = 0; Y = 0
+
+# die Grundlinie
+[Geometry]
+NoFill = TRUE
+NoShow = OR(Sheet.1!User.N<4,Sheet.1!User.A=4)
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+
+[Part Item5]
+text.de: Sicherheit
+text.en: Security
+text.es: Seguridad
+text.it: Sicurezza
+text.fr: Sécurité
+
+[Shape]
+PinX = GUARD(Sheet.1!User.E0+Sheet.1!User.S1*(MIN(5,Sheet.1!User.N)-0.5))
+PinY = GUARD(Sheet.1!Height*0.5)
+Width = GUARD(Sheet.1!User.S1)
+Height = GUARD(Sheet.1!Height)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+HideText = Sheet.1!User.N<5
+LineColor = #595959
+LineWeight = 0.75 pt
+LinePattern = 1
+FillForegnd = IF(Sheet.1!User.A=5,RGB(240,240,240),RGB(227,227,227))
+FillPattern = 1
+ShdwPattern = 0
+Rounding = 0
+LineCap = 0
+LockThemeColors = 1
+LockThemeEffects = 1
+FillBkgnd = FillForegnd
+TxtPinX = Width*0.5
+TxtPinY = IF(Sheet.1!User.A=5,Height*0.5,Height*0.5-User.P*1.5)
+TxtWidth = Width
+TxtHeight = Height
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = 0 deg
+VerticalAlign = 1
+LeftMargin = User.P*2
+RightMargin = User.P*2
+TopMargin = User.P*2
+BottomMargin = User.P*2
+
+[User]
+# ein Pixel (vom Master)
+P: Value = Sheet.1!User.P
+
+[Character]
+Row  Color = #404040; Size = 8 pt; Style = 0
+
+[Paragraph]
+Row  HorzAlign = 1; SpBefore = 0 pt; SpAfter = 0 pt
+
+# die Karte, unten offen
+[Geometry]
+NoShow = Sheet.1!User.N<5
+MoveTo  X = 0; Y = 0
+LineTo  X = 0; Y = IF(Sheet.1!User.A=5,Height,Height-User.P*3)
+LineTo  X = Width; Y = IF(Sheet.1!User.A=5,Height,Height-User.P*3)
+LineTo  X = Width; Y = 0
+
+# ihre Fläche
+[Geometry]
+NoLine = TRUE
+NoShow = Sheet.1!User.N<5
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = IF(Sheet.1!User.A=5,Height,Height-User.P*3)
+LineTo  X = 0; Y = IF(Sheet.1!User.A=5,Height,Height-User.P*3)
+LineTo  X = 0; Y = 0
+
+# die Grundlinie
+[Geometry]
+NoFill = TRUE
+NoShow = OR(Sheet.1!User.N<5,Sheet.1!User.A=5)
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+
+[Part Item6]
+text.de: Sprache
+text.en: Language
+text.es: Idioma
+text.it: Lingua
+text.fr: Langue
+
+[Shape]
+PinX = GUARD(Sheet.1!User.E0+Sheet.1!User.S1*(MIN(6,Sheet.1!User.N)-0.5))
+PinY = GUARD(Sheet.1!Height*0.5)
+Width = GUARD(Sheet.1!User.S1)
+Height = GUARD(Sheet.1!Height)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+HideText = Sheet.1!User.N<6
+LineColor = #595959
+LineWeight = 0.75 pt
+LinePattern = 1
+FillForegnd = IF(Sheet.1!User.A=6,RGB(240,240,240),RGB(227,227,227))
+FillPattern = 1
+ShdwPattern = 0
+Rounding = 0
+LineCap = 0
+LockThemeColors = 1
+LockThemeEffects = 1
+FillBkgnd = FillForegnd
+TxtPinX = Width*0.5
+TxtPinY = IF(Sheet.1!User.A=6,Height*0.5,Height*0.5-User.P*1.5)
+TxtWidth = Width
+TxtHeight = Height
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = 0 deg
+VerticalAlign = 1
+LeftMargin = User.P*2
+RightMargin = User.P*2
+TopMargin = User.P*2
+BottomMargin = User.P*2
+
+[User]
+# ein Pixel (vom Master)
+P: Value = Sheet.1!User.P
+
+[Character]
+Row  Color = #404040; Size = 8 pt; Style = 0
+
+[Paragraph]
+Row  HorzAlign = 1; SpBefore = 0 pt; SpAfter = 0 pt
+
+# die Karte, unten offen
+[Geometry]
+NoShow = Sheet.1!User.N<6
+MoveTo  X = 0; Y = 0
+LineTo  X = 0; Y = IF(Sheet.1!User.A=6,Height,Height-User.P*3)
+LineTo  X = Width; Y = IF(Sheet.1!User.A=6,Height,Height-User.P*3)
+LineTo  X = Width; Y = 0
+
+# ihre Fläche
+[Geometry]
+NoLine = TRUE
+NoShow = Sheet.1!User.N<6
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = IF(Sheet.1!User.A=6,Height,Height-User.P*3)
+LineTo  X = 0; Y = IF(Sheet.1!User.A=6,Height,Height-User.P*3)
+LineTo  X = 0; Y = 0
+
+# die Grundlinie
+[Geometry]
+NoFill = TRUE
+NoShow = OR(Sheet.1!User.N<6,Sheet.1!User.A=6)
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+
+[Part Item7]
+text.de: Drucken
+text.en: Print
+text.es: Imprimir
+text.it: Stampa
+text.fr: Impression
+
+[Shape]
+PinX = GUARD(Sheet.1!User.E0+Sheet.1!User.S1*(MIN(7,Sheet.1!User.N)-0.5))
+PinY = GUARD(Sheet.1!Height*0.5)
+Width = GUARD(Sheet.1!User.S1)
+Height = GUARD(Sheet.1!Height)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+HideText = Sheet.1!User.N<7
+LineColor = #595959
+LineWeight = 0.75 pt
+LinePattern = 1
+FillForegnd = IF(Sheet.1!User.A=7,RGB(240,240,240),RGB(227,227,227))
+FillPattern = 1
+ShdwPattern = 0
+Rounding = 0
+LineCap = 0
+LockThemeColors = 1
+LockThemeEffects = 1
+FillBkgnd = FillForegnd
+TxtPinX = Width*0.5
+TxtPinY = IF(Sheet.1!User.A=7,Height*0.5,Height*0.5-User.P*1.5)
+TxtWidth = Width
+TxtHeight = Height
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = 0 deg
+VerticalAlign = 1
+LeftMargin = User.P*2
+RightMargin = User.P*2
+TopMargin = User.P*2
+BottomMargin = User.P*2
+
+[User]
+# ein Pixel (vom Master)
+P: Value = Sheet.1!User.P
+
+[Character]
+Row  Color = #404040; Size = 8 pt; Style = 0
+
+[Paragraph]
+Row  HorzAlign = 1; SpBefore = 0 pt; SpAfter = 0 pt
+
+# die Karte, unten offen
+[Geometry]
+NoShow = Sheet.1!User.N<7
+MoveTo  X = 0; Y = 0
+LineTo  X = 0; Y = IF(Sheet.1!User.A=7,Height,Height-User.P*3)
+LineTo  X = Width; Y = IF(Sheet.1!User.A=7,Height,Height-User.P*3)
+LineTo  X = Width; Y = 0
+
+# ihre Fläche
+[Geometry]
+NoLine = TRUE
+NoShow = Sheet.1!User.N<7
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = IF(Sheet.1!User.A=7,Height,Height-User.P*3)
+LineTo  X = 0; Y = IF(Sheet.1!User.A=7,Height,Height-User.P*3)
+LineTo  X = 0; Y = 0
+
+# die Grundlinie
+[Geometry]
+NoFill = TRUE
+NoShow = OR(Sheet.1!User.N<7,Sheet.1!User.A=7)
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+
+[Part Item8]
+text.de: Info
+text.en: About
+text.es: Acerca de
+text.it: Informazioni
+text.fr: À propos
+
+[Shape]
+PinX = GUARD(Sheet.1!User.E0+Sheet.1!User.S1*(MIN(8,Sheet.1!User.N)-0.5))
+PinY = GUARD(Sheet.1!Height*0.5)
+Width = GUARD(Sheet.1!User.S1)
+Height = GUARD(Sheet.1!Height)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+HideText = Sheet.1!User.N<8
+LineColor = #595959
+LineWeight = 0.75 pt
+LinePattern = 1
+FillForegnd = IF(Sheet.1!User.A=8,RGB(240,240,240),RGB(227,227,227))
+FillPattern = 1
+ShdwPattern = 0
+Rounding = 0
+LineCap = 0
+LockThemeColors = 1
+LockThemeEffects = 1
+FillBkgnd = FillForegnd
+TxtPinX = Width*0.5
+TxtPinY = IF(Sheet.1!User.A=8,Height*0.5,Height*0.5-User.P*1.5)
+TxtWidth = Width
+TxtHeight = Height
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = 0 deg
+VerticalAlign = 1
+LeftMargin = User.P*2
+RightMargin = User.P*2
+TopMargin = User.P*2
+BottomMargin = User.P*2
+
+[User]
+# ein Pixel (vom Master)
+P: Value = Sheet.1!User.P
+
+[Character]
+Row  Color = #404040; Size = 8 pt; Style = 0
+
+[Paragraph]
+Row  HorzAlign = 1; SpBefore = 0 pt; SpAfter = 0 pt
+
+# die Karte, unten offen
+[Geometry]
+NoShow = Sheet.1!User.N<8
+MoveTo  X = 0; Y = 0
+LineTo  X = 0; Y = IF(Sheet.1!User.A=8,Height,Height-User.P*3)
+LineTo  X = Width; Y = IF(Sheet.1!User.A=8,Height,Height-User.P*3)
+LineTo  X = Width; Y = 0
+
+# ihre Fläche
+[Geometry]
+NoLine = TRUE
+NoShow = Sheet.1!User.N<8
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = IF(Sheet.1!User.A=8,Height,Height-User.P*3)
+LineTo  X = 0; Y = IF(Sheet.1!User.A=8,Height,Height-User.P*3)
+LineTo  X = 0; Y = 0
+
+# die Grundlinie
+[Geometry]
+NoFill = TRUE
+NoShow = OR(Sheet.1!User.N<8,Sheet.1!User.A=8)
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0

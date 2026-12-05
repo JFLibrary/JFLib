@@ -1,0 +1,52 @@
+# Erzeugt von stencils/make_software.py (JD42) -- nicht von Hand ändern.
+# Lauter: Lautsprecher mit zwei Schallbögen (JD39 volume).
+# Symbol 10 x 10 mm (US 0.4 in), Zeichnung im Raster 24 in der Variantenfarbe (sw_common/icon.inc).
+# Visio: „Lauter“.
+master: Volume up symbol
+name.de: Lauter
+name.en: Volume up
+name.es: Subir volumen
+name.it: Alza volume
+name.fr: Plus fort
+prompt.de: Symbol „Lauter“ für Oberflächen und Softwarebilder, in der Farbe des Designs. Die Beschriftung darunter ist leer, bis Sie tippen.
+prompt.en: “Volume up” icon for user interfaces and software diagrams, in the theme's colour. The label below stays empty until you type.
+prompt.es: Icono «Subir volumen» para interfaces y diagramas de software, en el color del tema. La etiqueta de abajo queda vacía hasta que escriba.
+prompt.it: Icona «Alza volume» per interfacce e diagrammi software, nel colore del tema. L'etichetta sotto resta vuota finché non si digita.
+prompt.fr: Icône « Plus fort » pour interfaces et schémas logiciels, dans la couleur du thème. L'étiquette dessous reste vide jusqu'à la saisie.
+keywords.de: Lautstärke, Ton, Lautsprecher, Audio
+keywords.en: volume, sound, speaker, audio
+keywords.es: volumen, sonido, altavoz, audio
+keywords.it: volume, audio, altoparlante, suono
+keywords.fr: volume, son, haut-parleur, audio
+include: ../sw_common/icon.inc
+svg: volume_up.svg
+
+[Shape]
+Width = 10 mm
+Width.us = 0.4 in
+Height = 10 mm
+Height.us = 0.4 in
+TxtWidth = Width*3
+TxtHeight = 5 mm
+TxtHeight.us = 0.2 in
+TxtPinX = Width*0.5
+TxtPinY = 0
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight
+VerticalAlign = 0
+LeftMargin = 0
+RightMargin = 0
+TopMargin = 0
+BottomMargin = 0
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Character]
+Row  Size = 7 pt
+
+[Paragraph]
+Row  HorzAlign = 1; SpBefore = 0 pt; SpAfter = 0 pt

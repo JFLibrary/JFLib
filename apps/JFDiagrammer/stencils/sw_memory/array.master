@@ -1,0 +1,768 @@
+# Erzeugt von stencils/make_software.py (JD42) -- nicht von Hand ändern.
+# Array: 1 bis 16 Zellen zu 40 x 40 px (8 mm), Teile mit eigenem Text (Vorgabe der Index), 2 px Fuge; Mechanik der
+# Leisten aus JD39 (wf_controls.bar).  Visio: „Array“.
+master: Array
+name.de: Array
+name.en: Array
+name.es: Matriz
+name.it: Array
+name.fr: Tableau
+prompt.de: Array: Zellen nebeneinander; Anzahl in den Shape-Daten, der gelbe Punkt rechts fügt Zellen hinzu, Werte per zweitem Klick.
+prompt.en: Array: cells side by side; count in the shape data, the yellow handle on the right adds cells, values with a second click.
+prompt.es: Matriz: celdas una al lado de otra; número en los datos de forma, el controlador amarillo añade celdas, valores con un segundo clic.
+prompt.it: Array: celle affiancate; numero nei dati forma, la maniglia gialla a destra aggiunge celle, valori con un secondo clic.
+prompt.fr: Tableau : cellules côte à côte ; nombre dans les données de forme, la poignée jaune à droite ajoute des cellules, valeurs par un second clic.
+keywords.de: Array, Feld, Vektor, Zellen, Speicher, Datenstruktur
+keywords.en: array, vector, cells, memory, data structure
+keywords.es: matriz, vector, celdas, memoria
+keywords.it: array, vettore, celle, memoria
+keywords.fr: tableau, vecteur, cellules, mémoire
+
+[Shape]
+Height = 8 mm
+Height.us = 0.32 in
+Width = SETATREF(User.IS,SETATREFEVAL((SETATREFEXPR()-User.E)/User.N))*User.N+User.E
+DisplayMode = 1
+
+[User]
+# ein Pixel: alle Maße der Geometrie in Pixeln (1 px = 0,2 mm, US 0,008 in)
+P:                  Value = 0.2 mm
+                    Value.us = 0.008 in
+# die Zahl der Elemente (1 bis 16, Shape-Daten)
+N:                  Value = MIN(MAX(ROUND(Prop.Count,0),1),16)
+# die Größe eines Elements; Strecken ändert sie (SETATREF)
+IS:                 Value = 8 mm
+                    Value.us = 0.32 in
+# fester Rand vor den Elementen
+E0:                 Value = 0
+# feste Ränder zusammen
+E:                  Value = 0
+# die gezeichnete Größe eines Elements
+S1:                 Value = (Width-User.E)/User.N
+msvShapeCategories: Value = "Memory;Array"
+
+[Property]
+Count:  Type = 2; Format = "0"; Value = 8
+       Label.de = "Anzahl"
+       Label.en = "Count"
+       Label.es = "Número"
+       Label.it = "Numero"
+       Label.fr = "Nombre"
+       Prompt.de = "Zahl der Elemente (1 bis 16)"
+       Prompt.en = "Number of items (1 to 16)"
+       Prompt.es = "Número de elementos (de 1 a 16)"
+       Prompt.it = "Numero di elementi (da 1 a 16)"
+       Prompt.fr = "Nombre d'éléments (1 à 16)"
+
+[Controls]
+Count:  X = SETATREF(Prop.Count,SETATREFEVAL(MIN(MAX(ROUND((SETATREFEXPR()-User.E)/User.IS,0),1),16)))*User.IS+User.E; Y = Height
+        XDyn = Controls.Count; YDyn = Controls.Count.Y
+        XCon = 0; YCon = 1; CanGlue = FALSE
+        Tip.de = "Elemente hinzufügen oder entfernen"
+        Tip.en = "Add or remove items"
+        Tip.es = "Agregar o quitar elementos"
+        Tip.it = "Aggiungi o togli elementi"
+        Tip.fr = "Ajouter ou supprimer des éléments"
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Geometry]
+NoFill = TRUE
+NoLine = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+[Part Item1]
+text.de: 0
+text.en: 0
+text.es: 0
+text.it: 0
+text.fr: 0
+
+[Shape]
+PinX = GUARD(Sheet.1!User.E0+Sheet.1!User.S1*(MIN(1,Sheet.1!User.N)-0.5))
+PinY = GUARD(Sheet.1!Height*0.5)
+Width = GUARD(Sheet.1!User.S1)
+Height = GUARD(Sheet.1!Height)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+HideText = Sheet.1!User.N<1
+TxtPinX = Width*0.5
+TxtPinY = Height*0.5
+TxtWidth = Width
+TxtHeight = Height
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = 0 deg
+VerticalAlign = 1
+LeftMargin = 0
+RightMargin = 0
+TopMargin = 0
+BottomMargin = 0
+
+[User]
+# ein Pixel (vom Master)
+P: Value = Sheet.1!User.P
+
+[Paragraph]
+Row  HorzAlign = 1; SpBefore = 0 pt; SpAfter = 0 pt
+
+[Geometry]
+NoShow = Sheet.1!User.N<1
+MoveTo  X = User.P; Y = 0
+LineTo  X = Width-User.P; Y = 0
+LineTo  X = Width-User.P; Y = Height
+LineTo  X = User.P; Y = Height
+LineTo  X = User.P; Y = 0
+
+[Part Item2]
+text.de: 1
+text.en: 1
+text.es: 1
+text.it: 1
+text.fr: 1
+
+[Shape]
+PinX = GUARD(Sheet.1!User.E0+Sheet.1!User.S1*(MIN(2,Sheet.1!User.N)-0.5))
+PinY = GUARD(Sheet.1!Height*0.5)
+Width = GUARD(Sheet.1!User.S1)
+Height = GUARD(Sheet.1!Height)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+HideText = Sheet.1!User.N<2
+TxtPinX = Width*0.5
+TxtPinY = Height*0.5
+TxtWidth = Width
+TxtHeight = Height
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = 0 deg
+VerticalAlign = 1
+LeftMargin = 0
+RightMargin = 0
+TopMargin = 0
+BottomMargin = 0
+
+[User]
+# ein Pixel (vom Master)
+P: Value = Sheet.1!User.P
+
+[Paragraph]
+Row  HorzAlign = 1; SpBefore = 0 pt; SpAfter = 0 pt
+
+[Geometry]
+NoShow = Sheet.1!User.N<2
+MoveTo  X = User.P; Y = 0
+LineTo  X = Width-User.P; Y = 0
+LineTo  X = Width-User.P; Y = Height
+LineTo  X = User.P; Y = Height
+LineTo  X = User.P; Y = 0
+
+[Part Item3]
+text.de: 2
+text.en: 2
+text.es: 2
+text.it: 2
+text.fr: 2
+
+[Shape]
+PinX = GUARD(Sheet.1!User.E0+Sheet.1!User.S1*(MIN(3,Sheet.1!User.N)-0.5))
+PinY = GUARD(Sheet.1!Height*0.5)
+Width = GUARD(Sheet.1!User.S1)
+Height = GUARD(Sheet.1!Height)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+HideText = Sheet.1!User.N<3
+TxtPinX = Width*0.5
+TxtPinY = Height*0.5
+TxtWidth = Width
+TxtHeight = Height
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = 0 deg
+VerticalAlign = 1
+LeftMargin = 0
+RightMargin = 0
+TopMargin = 0
+BottomMargin = 0
+
+[User]
+# ein Pixel (vom Master)
+P: Value = Sheet.1!User.P
+
+[Paragraph]
+Row  HorzAlign = 1; SpBefore = 0 pt; SpAfter = 0 pt
+
+[Geometry]
+NoShow = Sheet.1!User.N<3
+MoveTo  X = User.P; Y = 0
+LineTo  X = Width-User.P; Y = 0
+LineTo  X = Width-User.P; Y = Height
+LineTo  X = User.P; Y = Height
+LineTo  X = User.P; Y = 0
+
+[Part Item4]
+text.de: 3
+text.en: 3
+text.es: 3
+text.it: 3
+text.fr: 3
+
+[Shape]
+PinX = GUARD(Sheet.1!User.E0+Sheet.1!User.S1*(MIN(4,Sheet.1!User.N)-0.5))
+PinY = GUARD(Sheet.1!Height*0.5)
+Width = GUARD(Sheet.1!User.S1)
+Height = GUARD(Sheet.1!Height)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+HideText = Sheet.1!User.N<4
+TxtPinX = Width*0.5
+TxtPinY = Height*0.5
+TxtWidth = Width
+TxtHeight = Height
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = 0 deg
+VerticalAlign = 1
+LeftMargin = 0
+RightMargin = 0
+TopMargin = 0
+BottomMargin = 0
+
+[User]
+# ein Pixel (vom Master)
+P: Value = Sheet.1!User.P
+
+[Paragraph]
+Row  HorzAlign = 1; SpBefore = 0 pt; SpAfter = 0 pt
+
+[Geometry]
+NoShow = Sheet.1!User.N<4
+MoveTo  X = User.P; Y = 0
+LineTo  X = Width-User.P; Y = 0
+LineTo  X = Width-User.P; Y = Height
+LineTo  X = User.P; Y = Height
+LineTo  X = User.P; Y = 0
+
+[Part Item5]
+text.de: 4
+text.en: 4
+text.es: 4
+text.it: 4
+text.fr: 4
+
+[Shape]
+PinX = GUARD(Sheet.1!User.E0+Sheet.1!User.S1*(MIN(5,Sheet.1!User.N)-0.5))
+PinY = GUARD(Sheet.1!Height*0.5)
+Width = GUARD(Sheet.1!User.S1)
+Height = GUARD(Sheet.1!Height)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+HideText = Sheet.1!User.N<5
+TxtPinX = Width*0.5
+TxtPinY = Height*0.5
+TxtWidth = Width
+TxtHeight = Height
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = 0 deg
+VerticalAlign = 1
+LeftMargin = 0
+RightMargin = 0
+TopMargin = 0
+BottomMargin = 0
+
+[User]
+# ein Pixel (vom Master)
+P: Value = Sheet.1!User.P
+
+[Paragraph]
+Row  HorzAlign = 1; SpBefore = 0 pt; SpAfter = 0 pt
+
+[Geometry]
+NoShow = Sheet.1!User.N<5
+MoveTo  X = User.P; Y = 0
+LineTo  X = Width-User.P; Y = 0
+LineTo  X = Width-User.P; Y = Height
+LineTo  X = User.P; Y = Height
+LineTo  X = User.P; Y = 0
+
+[Part Item6]
+text.de: 5
+text.en: 5
+text.es: 5
+text.it: 5
+text.fr: 5
+
+[Shape]
+PinX = GUARD(Sheet.1!User.E0+Sheet.1!User.S1*(MIN(6,Sheet.1!User.N)-0.5))
+PinY = GUARD(Sheet.1!Height*0.5)
+Width = GUARD(Sheet.1!User.S1)
+Height = GUARD(Sheet.1!Height)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+HideText = Sheet.1!User.N<6
+TxtPinX = Width*0.5
+TxtPinY = Height*0.5
+TxtWidth = Width
+TxtHeight = Height
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = 0 deg
+VerticalAlign = 1
+LeftMargin = 0
+RightMargin = 0
+TopMargin = 0
+BottomMargin = 0
+
+[User]
+# ein Pixel (vom Master)
+P: Value = Sheet.1!User.P
+
+[Paragraph]
+Row  HorzAlign = 1; SpBefore = 0 pt; SpAfter = 0 pt
+
+[Geometry]
+NoShow = Sheet.1!User.N<6
+MoveTo  X = User.P; Y = 0
+LineTo  X = Width-User.P; Y = 0
+LineTo  X = Width-User.P; Y = Height
+LineTo  X = User.P; Y = Height
+LineTo  X = User.P; Y = 0
+
+[Part Item7]
+text.de: 6
+text.en: 6
+text.es: 6
+text.it: 6
+text.fr: 6
+
+[Shape]
+PinX = GUARD(Sheet.1!User.E0+Sheet.1!User.S1*(MIN(7,Sheet.1!User.N)-0.5))
+PinY = GUARD(Sheet.1!Height*0.5)
+Width = GUARD(Sheet.1!User.S1)
+Height = GUARD(Sheet.1!Height)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+HideText = Sheet.1!User.N<7
+TxtPinX = Width*0.5
+TxtPinY = Height*0.5
+TxtWidth = Width
+TxtHeight = Height
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = 0 deg
+VerticalAlign = 1
+LeftMargin = 0
+RightMargin = 0
+TopMargin = 0
+BottomMargin = 0
+
+[User]
+# ein Pixel (vom Master)
+P: Value = Sheet.1!User.P
+
+[Paragraph]
+Row  HorzAlign = 1; SpBefore = 0 pt; SpAfter = 0 pt
+
+[Geometry]
+NoShow = Sheet.1!User.N<7
+MoveTo  X = User.P; Y = 0
+LineTo  X = Width-User.P; Y = 0
+LineTo  X = Width-User.P; Y = Height
+LineTo  X = User.P; Y = Height
+LineTo  X = User.P; Y = 0
+
+[Part Item8]
+text.de: 7
+text.en: 7
+text.es: 7
+text.it: 7
+text.fr: 7
+
+[Shape]
+PinX = GUARD(Sheet.1!User.E0+Sheet.1!User.S1*(MIN(8,Sheet.1!User.N)-0.5))
+PinY = GUARD(Sheet.1!Height*0.5)
+Width = GUARD(Sheet.1!User.S1)
+Height = GUARD(Sheet.1!Height)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+HideText = Sheet.1!User.N<8
+TxtPinX = Width*0.5
+TxtPinY = Height*0.5
+TxtWidth = Width
+TxtHeight = Height
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = 0 deg
+VerticalAlign = 1
+LeftMargin = 0
+RightMargin = 0
+TopMargin = 0
+BottomMargin = 0
+
+[User]
+# ein Pixel (vom Master)
+P: Value = Sheet.1!User.P
+
+[Paragraph]
+Row  HorzAlign = 1; SpBefore = 0 pt; SpAfter = 0 pt
+
+[Geometry]
+NoShow = Sheet.1!User.N<8
+MoveTo  X = User.P; Y = 0
+LineTo  X = Width-User.P; Y = 0
+LineTo  X = Width-User.P; Y = Height
+LineTo  X = User.P; Y = Height
+LineTo  X = User.P; Y = 0
+
+[Part Item9]
+text.de: 8
+text.en: 8
+text.es: 8
+text.it: 8
+text.fr: 8
+
+[Shape]
+PinX = GUARD(Sheet.1!User.E0+Sheet.1!User.S1*(MIN(9,Sheet.1!User.N)-0.5))
+PinY = GUARD(Sheet.1!Height*0.5)
+Width = GUARD(Sheet.1!User.S1)
+Height = GUARD(Sheet.1!Height)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+HideText = Sheet.1!User.N<9
+TxtPinX = Width*0.5
+TxtPinY = Height*0.5
+TxtWidth = Width
+TxtHeight = Height
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = 0 deg
+VerticalAlign = 1
+LeftMargin = 0
+RightMargin = 0
+TopMargin = 0
+BottomMargin = 0
+
+[User]
+# ein Pixel (vom Master)
+P: Value = Sheet.1!User.P
+
+[Paragraph]
+Row  HorzAlign = 1; SpBefore = 0 pt; SpAfter = 0 pt
+
+[Geometry]
+NoShow = Sheet.1!User.N<9
+MoveTo  X = User.P; Y = 0
+LineTo  X = Width-User.P; Y = 0
+LineTo  X = Width-User.P; Y = Height
+LineTo  X = User.P; Y = Height
+LineTo  X = User.P; Y = 0
+
+[Part Item10]
+text.de: 9
+text.en: 9
+text.es: 9
+text.it: 9
+text.fr: 9
+
+[Shape]
+PinX = GUARD(Sheet.1!User.E0+Sheet.1!User.S1*(MIN(10,Sheet.1!User.N)-0.5))
+PinY = GUARD(Sheet.1!Height*0.5)
+Width = GUARD(Sheet.1!User.S1)
+Height = GUARD(Sheet.1!Height)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+HideText = Sheet.1!User.N<10
+TxtPinX = Width*0.5
+TxtPinY = Height*0.5
+TxtWidth = Width
+TxtHeight = Height
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = 0 deg
+VerticalAlign = 1
+LeftMargin = 0
+RightMargin = 0
+TopMargin = 0
+BottomMargin = 0
+
+[User]
+# ein Pixel (vom Master)
+P: Value = Sheet.1!User.P
+
+[Paragraph]
+Row  HorzAlign = 1; SpBefore = 0 pt; SpAfter = 0 pt
+
+[Geometry]
+NoShow = Sheet.1!User.N<10
+MoveTo  X = User.P; Y = 0
+LineTo  X = Width-User.P; Y = 0
+LineTo  X = Width-User.P; Y = Height
+LineTo  X = User.P; Y = Height
+LineTo  X = User.P; Y = 0
+
+[Part Item11]
+text.de: 10
+text.en: 10
+text.es: 10
+text.it: 10
+text.fr: 10
+
+[Shape]
+PinX = GUARD(Sheet.1!User.E0+Sheet.1!User.S1*(MIN(11,Sheet.1!User.N)-0.5))
+PinY = GUARD(Sheet.1!Height*0.5)
+Width = GUARD(Sheet.1!User.S1)
+Height = GUARD(Sheet.1!Height)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+HideText = Sheet.1!User.N<11
+TxtPinX = Width*0.5
+TxtPinY = Height*0.5
+TxtWidth = Width
+TxtHeight = Height
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = 0 deg
+VerticalAlign = 1
+LeftMargin = 0
+RightMargin = 0
+TopMargin = 0
+BottomMargin = 0
+
+[User]
+# ein Pixel (vom Master)
+P: Value = Sheet.1!User.P
+
+[Paragraph]
+Row  HorzAlign = 1; SpBefore = 0 pt; SpAfter = 0 pt
+
+[Geometry]
+NoShow = Sheet.1!User.N<11
+MoveTo  X = User.P; Y = 0
+LineTo  X = Width-User.P; Y = 0
+LineTo  X = Width-User.P; Y = Height
+LineTo  X = User.P; Y = Height
+LineTo  X = User.P; Y = 0
+
+[Part Item12]
+text.de: 11
+text.en: 11
+text.es: 11
+text.it: 11
+text.fr: 11
+
+[Shape]
+PinX = GUARD(Sheet.1!User.E0+Sheet.1!User.S1*(MIN(12,Sheet.1!User.N)-0.5))
+PinY = GUARD(Sheet.1!Height*0.5)
+Width = GUARD(Sheet.1!User.S1)
+Height = GUARD(Sheet.1!Height)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+HideText = Sheet.1!User.N<12
+TxtPinX = Width*0.5
+TxtPinY = Height*0.5
+TxtWidth = Width
+TxtHeight = Height
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = 0 deg
+VerticalAlign = 1
+LeftMargin = 0
+RightMargin = 0
+TopMargin = 0
+BottomMargin = 0
+
+[User]
+# ein Pixel (vom Master)
+P: Value = Sheet.1!User.P
+
+[Paragraph]
+Row  HorzAlign = 1; SpBefore = 0 pt; SpAfter = 0 pt
+
+[Geometry]
+NoShow = Sheet.1!User.N<12
+MoveTo  X = User.P; Y = 0
+LineTo  X = Width-User.P; Y = 0
+LineTo  X = Width-User.P; Y = Height
+LineTo  X = User.P; Y = Height
+LineTo  X = User.P; Y = 0
+
+[Part Item13]
+text.de: 12
+text.en: 12
+text.es: 12
+text.it: 12
+text.fr: 12
+
+[Shape]
+PinX = GUARD(Sheet.1!User.E0+Sheet.1!User.S1*(MIN(13,Sheet.1!User.N)-0.5))
+PinY = GUARD(Sheet.1!Height*0.5)
+Width = GUARD(Sheet.1!User.S1)
+Height = GUARD(Sheet.1!Height)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+HideText = Sheet.1!User.N<13
+TxtPinX = Width*0.5
+TxtPinY = Height*0.5
+TxtWidth = Width
+TxtHeight = Height
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = 0 deg
+VerticalAlign = 1
+LeftMargin = 0
+RightMargin = 0
+TopMargin = 0
+BottomMargin = 0
+
+[User]
+# ein Pixel (vom Master)
+P: Value = Sheet.1!User.P
+
+[Paragraph]
+Row  HorzAlign = 1; SpBefore = 0 pt; SpAfter = 0 pt
+
+[Geometry]
+NoShow = Sheet.1!User.N<13
+MoveTo  X = User.P; Y = 0
+LineTo  X = Width-User.P; Y = 0
+LineTo  X = Width-User.P; Y = Height
+LineTo  X = User.P; Y = Height
+LineTo  X = User.P; Y = 0
+
+[Part Item14]
+text.de: 13
+text.en: 13
+text.es: 13
+text.it: 13
+text.fr: 13
+
+[Shape]
+PinX = GUARD(Sheet.1!User.E0+Sheet.1!User.S1*(MIN(14,Sheet.1!User.N)-0.5))
+PinY = GUARD(Sheet.1!Height*0.5)
+Width = GUARD(Sheet.1!User.S1)
+Height = GUARD(Sheet.1!Height)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+HideText = Sheet.1!User.N<14
+TxtPinX = Width*0.5
+TxtPinY = Height*0.5
+TxtWidth = Width
+TxtHeight = Height
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = 0 deg
+VerticalAlign = 1
+LeftMargin = 0
+RightMargin = 0
+TopMargin = 0
+BottomMargin = 0
+
+[User]
+# ein Pixel (vom Master)
+P: Value = Sheet.1!User.P
+
+[Paragraph]
+Row  HorzAlign = 1; SpBefore = 0 pt; SpAfter = 0 pt
+
+[Geometry]
+NoShow = Sheet.1!User.N<14
+MoveTo  X = User.P; Y = 0
+LineTo  X = Width-User.P; Y = 0
+LineTo  X = Width-User.P; Y = Height
+LineTo  X = User.P; Y = Height
+LineTo  X = User.P; Y = 0
+
+[Part Item15]
+text.de: 14
+text.en: 14
+text.es: 14
+text.it: 14
+text.fr: 14
+
+[Shape]
+PinX = GUARD(Sheet.1!User.E0+Sheet.1!User.S1*(MIN(15,Sheet.1!User.N)-0.5))
+PinY = GUARD(Sheet.1!Height*0.5)
+Width = GUARD(Sheet.1!User.S1)
+Height = GUARD(Sheet.1!Height)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+HideText = Sheet.1!User.N<15
+TxtPinX = Width*0.5
+TxtPinY = Height*0.5
+TxtWidth = Width
+TxtHeight = Height
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = 0 deg
+VerticalAlign = 1
+LeftMargin = 0
+RightMargin = 0
+TopMargin = 0
+BottomMargin = 0
+
+[User]
+# ein Pixel (vom Master)
+P: Value = Sheet.1!User.P
+
+[Paragraph]
+Row  HorzAlign = 1; SpBefore = 0 pt; SpAfter = 0 pt
+
+[Geometry]
+NoShow = Sheet.1!User.N<15
+MoveTo  X = User.P; Y = 0
+LineTo  X = Width-User.P; Y = 0
+LineTo  X = Width-User.P; Y = Height
+LineTo  X = User.P; Y = Height
+LineTo  X = User.P; Y = 0
+
+[Part Item16]
+text.de: 15
+text.en: 15
+text.es: 15
+text.it: 15
+text.fr: 15
+
+[Shape]
+PinX = GUARD(Sheet.1!User.E0+Sheet.1!User.S1*(MIN(16,Sheet.1!User.N)-0.5))
+PinY = GUARD(Sheet.1!Height*0.5)
+Width = GUARD(Sheet.1!User.S1)
+Height = GUARD(Sheet.1!Height)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+HideText = Sheet.1!User.N<16
+TxtPinX = Width*0.5
+TxtPinY = Height*0.5
+TxtWidth = Width
+TxtHeight = Height
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = 0 deg
+VerticalAlign = 1
+LeftMargin = 0
+RightMargin = 0
+TopMargin = 0
+BottomMargin = 0
+
+[User]
+# ein Pixel (vom Master)
+P: Value = Sheet.1!User.P
+
+[Paragraph]
+Row  HorzAlign = 1; SpBefore = 0 pt; SpAfter = 0 pt
+
+[Geometry]
+NoShow = Sheet.1!User.N<16
+MoveTo  X = User.P; Y = 0
+LineTo  X = Width-User.P; Y = 0
+LineTo  X = Width-User.P; Y = Height
+LineTo  X = User.P; Y = Height
+LineTo  X = User.P; Y = 0

@@ -1,0 +1,59 @@
+# Erzeugt von stencils/make_software.py (JD42) -- nicht von Hand ändern.
+# QuickInfo: Pfeilzeiger mit einem Hinweiskästchen rechts unten (zwei Textzeilen), eigene Zeichnung.
+# 64 x 32 px (Raster 48 x 24), weiß mit dunklem Umriss.
+# Visio: „QuickInfo“.
+master: Cursor screen tip
+name.de: QuickInfo
+name.en: ScreenTip
+name.es: Información en pantalla
+name.it: Descrizione comando
+name.fr: Info-bulle
+prompt.de: Mauszeiger „QuickInfo“ für Bildschirmentwürfe im Windows-Stil, 32 px wie die Steuerelemente.
+prompt.en: “ScreenTip” mouse pointer for Windows-style screen mock-ups, 32 px like the controls.
+prompt.es: Puntero «Información en pantalla» para maquetas de pantalla de estilo Windows, 32 px como los controles.
+prompt.it: Puntatore «Descrizione comando» per bozze di schermate in stile Windows, 32 px come i controlli.
+prompt.fr: Pointeur « Info-bulle » pour maquettes d'écran de style Windows, 32 px comme les contrôles.
+keywords.de: Mauszeiger, QuickInfo, Tooltip, Hinweis, Pfeil
+keywords.en: mouse pointer, screen tip, tooltip, hint, arrow
+keywords.es: puntero, información en pantalla, sugerencia, flecha
+keywords.it: puntatore, descrizione comando, suggerimento, freccia
+keywords.fr: pointeur, info-bulle, astuce, flèche
+svg: cursor_quickinfo.svg
+
+[Shape]
+LockAspect = 1
+LockThemeColors = 1
+LockThemeEffects = 1
+ShdwPattern = 0
+TxtHeight = User.P*16
+TxtPinX = Width*0.5
+TxtPinY = 0
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight
+VerticalAlign = 0
+LeftMargin = 0
+RightMargin = 0
+TopMargin = 0
+BottomMargin = 0
+Width = 12.8 mm
+Width.us = 0.512 in
+Height = 6.4 mm
+Height.us = 0.256 in
+TxtWidth = Width*1.5
+
+[User]
+# ein Pixel: alle Maße der Geometrie in Pixeln (1 px = 0,2 mm, US 0,008 in)
+P: Value = 0.2 mm
+   Value.us = 0.008 in
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Character]
+Row  Color = #404040; Size = 7 pt; Style = 0
+
+[Paragraph]
+Row  HorzAlign = 1; SpBefore = 0 pt; SpAfter = 0 pt

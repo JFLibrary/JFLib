@@ -1,0 +1,52 @@
+# Erzeugt von stencils/make_software.py (JD42) -- nicht von Hand ändern.
+# Vorlauf: zwei gefüllte Dreiecke nach rechts (JD39 fast_forward).
+# Symbol 10 x 10 mm (US 0.4 in), Zeichnung im Raster 24 in der Variantenfarbe (sw_common/icon.inc).
+# Visio: „Vorlauf“.
+master: Fast forward symbol
+name.de: Vorlauf
+name.en: Fast forward
+name.es: Avance rápido
+name.it: Avanti veloce
+name.fr: Avance rapide
+prompt.de: Symbol „Vorlauf“ für Oberflächen und Softwarebilder, in der Farbe des Designs. Die Beschriftung darunter ist leer, bis Sie tippen.
+prompt.en: “Fast forward” icon for user interfaces and software diagrams, in the theme's colour. The label below stays empty until you type.
+prompt.es: Icono «Avance rápido» para interfaces y diagramas de software, en el color del tema. La etiqueta de abajo queda vacía hasta que escriba.
+prompt.it: Icona «Avanti veloce» per interfacce e diagrammi software, nel colore del tema. L'etichetta sotto resta vuota finché non si digita.
+prompt.fr: Icône « Avance rapide » pour interfaces et schémas logiciels, dans la couleur du thème. L'étiquette dessous reste vide jusqu'à la saisie.
+keywords.de: Schnellvorlauf, vorspulen, schnell vor, spulen
+keywords.en: fast forward, skip ahead, forward, wind
+keywords.es: avance rápido, adelantar, avanzar, rápido
+keywords.it: avanti veloce, avanzamento rapido, avanti, veloce
+keywords.fr: avance rapide, avancer, défilement rapide, avance
+include: ../sw_common/icon.inc
+svg: fast_forward.svg
+
+[Shape]
+Width = 10 mm
+Width.us = 0.4 in
+Height = 10 mm
+Height.us = 0.4 in
+TxtWidth = Width*3
+TxtHeight = 5 mm
+TxtHeight.us = 0.2 in
+TxtPinX = Width*0.5
+TxtPinY = 0
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight
+VerticalAlign = 0
+LeftMargin = 0
+RightMargin = 0
+TopMargin = 0
+BottomMargin = 0
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Character]
+Row  Size = 7 pt
+
+[Paragraph]
+Row  HorzAlign = 1; SpBefore = 0 pt; SpAfter = 0 pt

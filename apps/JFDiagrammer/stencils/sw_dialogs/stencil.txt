@@ -1,0 +1,11 @@
+# Erzeugt von stencils/make_software.py (JD42) -- nicht von Hand ändern.
+# SH-245 Dialoge
+stencil: Dialogs
+file: sw_dialogs
+name.de: Dialoge
+name.en: Dialogs
+name.es: Cuadros de diálogo
+name.it: Finestre di dialogo
+name.fr: Boîtes de dialogue
+category: sw
+masters: dialog_form, app_form, status_bar, tab_bar, error_icon, warning_icon, information_icon, question_icon

@@ -1,0 +1,453 @@
+# Erzeugt von stencils/make_software.py (JD42) -- nicht von Hand ändern.
+# Statusleiste: 1 bis 6 Felder zu 120 px, 24 px hoch, jedes vertieft (Rand oben und links dunkler), Text links;
+# Mechanik der Leisten aus JD39 (wf_controls.bar).  Visio: „Statusleiste“ (vier Fassungen: hier Felder über die Anzahl).
+master: Status bar
+name.de: Statusleiste
+name.en: Status bar
+name.es: Barra de estado
+name.it: Barra di stato
+name.fr: Barre d'état
+prompt.de: Eine Statusleiste mit Feldern; die Anzahl steht in den Shape-Daten, der gelbe Punkt rechts fügt Felder hinzu.
+prompt.en: A status bar with panes; the count is in the shape data, the yellow handle on the right adds panes.
+prompt.es: Una barra de estado con paneles; el número está en los datos de forma, el controlador amarillo de la derecha añade paneles.
+prompt.it: Una barra di stato con riquadri; il numero è nei dati forma, la maniglia gialla a destra aggiunge riquadri.
+prompt.fr: Une barre d'état avec des volets ; le nombre est dans les données de forme, la poignée jaune à droite ajoute des volets.
+keywords.de: Statusleiste, Status, Leiste, Fenster, Windows
+keywords.en: status bar, status, bar, window, Windows
+keywords.es: barra de estado, estado, Windows
+keywords.it: barra di stato, stato, Windows
+keywords.fr: barre d'état, état, Windows
+
+[Shape]
+Height = 4.8 mm
+Height.us = 0.192 in
+LineColor = #595959
+LineWeight = 0.75 pt
+LinePattern = 1
+FillForegnd = #F0F0F0
+FillBkgnd = #F0F0F0
+FillPattern = 1
+ShdwPattern = 0
+Rounding = 0
+LineCap = 0
+LockThemeColors = 1
+LockThemeEffects = 1
+Width = SETATREF(User.IS,SETATREFEVAL((SETATREFEXPR()-User.E)/User.N))*User.N+User.E
+DisplayMode = 1
+
+[User]
+# ein Pixel: alle Maße der Geometrie in Pixeln (1 px = 0,2 mm, US 0,008 in)
+P:                  Value = 0.2 mm
+                    Value.us = 0.008 in
+# die Zahl der Elemente (1 bis 6, Shape-Daten)
+N:                  Value = MIN(MAX(ROUND(Prop.Count,0),1),6)
+# die Größe eines Elements; Strecken ändert sie (SETATREF)
+IS:                 Value = 24 mm
+                    Value.us = 0.96 in
+# fester Rand vor den Elementen
+E0:                 Value = 0
+# feste Ränder zusammen
+E:                  Value = 0
+# die gezeichnete Größe eines Elements
+S1:                 Value = (Width-User.E)/User.N
+msvShapeCategories: Value = "Software;Bar"
+
+[Property]
+Count:  Type = 2; Format = "0"; Value = 3
+       Label.de = "Anzahl"
+       Label.en = "Count"
+       Label.es = "Número"
+       Label.it = "Numero"
+       Label.fr = "Nombre"
+       Prompt.de = "Zahl der Elemente (1 bis 6)"
+       Prompt.en = "Number of items (1 to 6)"
+       Prompt.es = "Número de elementos (de 1 a 6)"
+       Prompt.it = "Numero di elementi (da 1 a 6)"
+       Prompt.fr = "Nombre d'éléments (1 à 6)"
+
+[Controls]
+Count:  X = SETATREF(Prop.Count,SETATREFEVAL(MIN(MAX(ROUND((SETATREFEXPR()-User.E)/User.IS,0),1),6)))*User.IS+User.E; Y = Height
+        XDyn = Controls.Count; YDyn = Controls.Count.Y
+        XCon = 0; YCon = 1; CanGlue = FALSE
+        Tip.de = "Elemente hinzufügen oder entfernen"
+        Tip.en = "Add or remove items"
+        Tip.es = "Agregar o quitar elementos"
+        Tip.it = "Aggiungi o togli elementi"
+        Tip.fr = "Ajouter ou supprimer des éléments"
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Character]
+Row  Color = #404040; Size = 8 pt; Style = 0
+
+[Geometry]
+NoLine = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+# die Linie oben
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = Height
+LineTo  X = Width; Y = Height
+
+[Part Item1]
+text.de: Bereit
+text.en: Ready
+text.es: Listo
+text.it: Pronto
+text.fr: Prêt
+
+[Shape]
+PinX = GUARD(Sheet.1!User.E0+Sheet.1!User.S1*(MIN(1,Sheet.1!User.N)-0.5))
+PinY = GUARD(Sheet.1!Height*0.5)
+Width = GUARD(Sheet.1!User.S1)
+Height = GUARD(Sheet.1!Height)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+HideText = Sheet.1!User.N<1
+LineColor = #8C8C8C
+LineWeight = 0.75 pt
+LinePattern = 1
+FillForegnd = #F0F0F0
+FillBkgnd = #F0F0F0
+FillPattern = 0
+ShdwPattern = 0
+Rounding = 0
+LineCap = 0
+LockThemeColors = 1
+LockThemeEffects = 1
+TxtPinX = User.P*6
+TxtPinY = Height*0.5
+TxtWidth = Width-User.P*10
+TxtHeight = Height
+TxtLocPinX = 0
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = 0 deg
+VerticalAlign = 1
+LeftMargin = 0
+RightMargin = 0
+TopMargin = 0
+BottomMargin = 0
+
+[User]
+# ein Pixel (vom Master)
+P: Value = Sheet.1!User.P
+
+[Character]
+Row  Color = #404040; Size = 8 pt; Style = 0
+
+[Paragraph]
+Row  HorzAlign = 0; SpBefore = 0 pt; SpAfter = 0 pt
+
+# das vertiefte Feld
+[Geometry]
+NoFill = TRUE
+NoShow = Sheet.1!User.N<1
+MoveTo  X = User.P*2; Y = User.P*3
+LineTo  X = Width-User.P*2; Y = User.P*3
+LineTo  X = Width-User.P*2; Y = Height-User.P*3
+LineTo  X = User.P*2; Y = Height-User.P*3
+LineTo  X = User.P*2; Y = User.P*3
+
+[Part Item2]
+text.de: Zeile 1
+text.en: Line 1
+text.es: Línea 1
+text.it: Riga 1
+text.fr: Ligne 1
+
+[Shape]
+PinX = GUARD(Sheet.1!User.E0+Sheet.1!User.S1*(MIN(2,Sheet.1!User.N)-0.5))
+PinY = GUARD(Sheet.1!Height*0.5)
+Width = GUARD(Sheet.1!User.S1)
+Height = GUARD(Sheet.1!Height)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+HideText = Sheet.1!User.N<2
+LineColor = #8C8C8C
+LineWeight = 0.75 pt
+LinePattern = 1
+FillForegnd = #F0F0F0
+FillBkgnd = #F0F0F0
+FillPattern = 0
+ShdwPattern = 0
+Rounding = 0
+LineCap = 0
+LockThemeColors = 1
+LockThemeEffects = 1
+TxtPinX = User.P*6
+TxtPinY = Height*0.5
+TxtWidth = Width-User.P*10
+TxtHeight = Height
+TxtLocPinX = 0
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = 0 deg
+VerticalAlign = 1
+LeftMargin = 0
+RightMargin = 0
+TopMargin = 0
+BottomMargin = 0
+
+[User]
+# ein Pixel (vom Master)
+P: Value = Sheet.1!User.P
+
+[Character]
+Row  Color = #404040; Size = 8 pt; Style = 0
+
+[Paragraph]
+Row  HorzAlign = 0; SpBefore = 0 pt; SpAfter = 0 pt
+
+# das vertiefte Feld
+[Geometry]
+NoFill = TRUE
+NoShow = Sheet.1!User.N<2
+MoveTo  X = User.P*2; Y = User.P*3
+LineTo  X = Width-User.P*2; Y = User.P*3
+LineTo  X = Width-User.P*2; Y = Height-User.P*3
+LineTo  X = User.P*2; Y = Height-User.P*3
+LineTo  X = User.P*2; Y = User.P*3
+
+[Part Item3]
+text.de: 100 %
+text.en: 100%
+text.es: 100 %
+text.it: 100%
+text.fr: 100 %
+
+[Shape]
+PinX = GUARD(Sheet.1!User.E0+Sheet.1!User.S1*(MIN(3,Sheet.1!User.N)-0.5))
+PinY = GUARD(Sheet.1!Height*0.5)
+Width = GUARD(Sheet.1!User.S1)
+Height = GUARD(Sheet.1!Height)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+HideText = Sheet.1!User.N<3
+LineColor = #8C8C8C
+LineWeight = 0.75 pt
+LinePattern = 1
+FillForegnd = #F0F0F0
+FillBkgnd = #F0F0F0
+FillPattern = 0
+ShdwPattern = 0
+Rounding = 0
+LineCap = 0
+LockThemeColors = 1
+LockThemeEffects = 1
+TxtPinX = User.P*6
+TxtPinY = Height*0.5
+TxtWidth = Width-User.P*10
+TxtHeight = Height
+TxtLocPinX = 0
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = 0 deg
+VerticalAlign = 1
+LeftMargin = 0
+RightMargin = 0
+TopMargin = 0
+BottomMargin = 0
+
+[User]
+# ein Pixel (vom Master)
+P: Value = Sheet.1!User.P
+
+[Character]
+Row  Color = #404040; Size = 8 pt; Style = 0
+
+[Paragraph]
+Row  HorzAlign = 0; SpBefore = 0 pt; SpAfter = 0 pt
+
+# das vertiefte Feld
+[Geometry]
+NoFill = TRUE
+NoShow = Sheet.1!User.N<3
+MoveTo  X = User.P*2; Y = User.P*3
+LineTo  X = Width-User.P*2; Y = User.P*3
+LineTo  X = Width-User.P*2; Y = Height-User.P*3
+LineTo  X = User.P*2; Y = Height-User.P*3
+LineTo  X = User.P*2; Y = User.P*3
+
+[Part Item4]
+text.de: DE
+text.en: EN
+text.es: ES
+text.it: IT
+text.fr: FR
+
+[Shape]
+PinX = GUARD(Sheet.1!User.E0+Sheet.1!User.S1*(MIN(4,Sheet.1!User.N)-0.5))
+PinY = GUARD(Sheet.1!Height*0.5)
+Width = GUARD(Sheet.1!User.S1)
+Height = GUARD(Sheet.1!Height)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+HideText = Sheet.1!User.N<4
+LineColor = #8C8C8C
+LineWeight = 0.75 pt
+LinePattern = 1
+FillForegnd = #F0F0F0
+FillBkgnd = #F0F0F0
+FillPattern = 0
+ShdwPattern = 0
+Rounding = 0
+LineCap = 0
+LockThemeColors = 1
+LockThemeEffects = 1
+TxtPinX = User.P*6
+TxtPinY = Height*0.5
+TxtWidth = Width-User.P*10
+TxtHeight = Height
+TxtLocPinX = 0
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = 0 deg
+VerticalAlign = 1
+LeftMargin = 0
+RightMargin = 0
+TopMargin = 0
+BottomMargin = 0
+
+[User]
+# ein Pixel (vom Master)
+P: Value = Sheet.1!User.P
+
+[Character]
+Row  Color = #404040; Size = 8 pt; Style = 0
+
+[Paragraph]
+Row  HorzAlign = 0; SpBefore = 0 pt; SpAfter = 0 pt
+
+# das vertiefte Feld
+[Geometry]
+NoFill = TRUE
+NoShow = Sheet.1!User.N<4
+MoveTo  X = User.P*2; Y = User.P*3
+LineTo  X = Width-User.P*2; Y = User.P*3
+LineTo  X = Width-User.P*2; Y = Height-User.P*3
+LineTo  X = User.P*2; Y = Height-User.P*3
+LineTo  X = User.P*2; Y = User.P*3
+
+[Part Item5]
+text.de: Feld 5
+text.en: Field 5
+text.es: Campo 5
+text.it: Campo 5
+text.fr: Champ 5
+
+[Shape]
+PinX = GUARD(Sheet.1!User.E0+Sheet.1!User.S1*(MIN(5,Sheet.1!User.N)-0.5))
+PinY = GUARD(Sheet.1!Height*0.5)
+Width = GUARD(Sheet.1!User.S1)
+Height = GUARD(Sheet.1!Height)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+HideText = Sheet.1!User.N<5
+LineColor = #8C8C8C
+LineWeight = 0.75 pt
+LinePattern = 1
+FillForegnd = #F0F0F0
+FillBkgnd = #F0F0F0
+FillPattern = 0
+ShdwPattern = 0
+Rounding = 0
+LineCap = 0
+LockThemeColors = 1
+LockThemeEffects = 1
+TxtPinX = User.P*6
+TxtPinY = Height*0.5
+TxtWidth = Width-User.P*10
+TxtHeight = Height
+TxtLocPinX = 0
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = 0 deg
+VerticalAlign = 1
+LeftMargin = 0
+RightMargin = 0
+TopMargin = 0
+BottomMargin = 0
+
+[User]
+# ein Pixel (vom Master)
+P: Value = Sheet.1!User.P
+
+[Character]
+Row  Color = #404040; Size = 8 pt; Style = 0
+
+[Paragraph]
+Row  HorzAlign = 0; SpBefore = 0 pt; SpAfter = 0 pt
+
+# das vertiefte Feld
+[Geometry]
+NoFill = TRUE
+NoShow = Sheet.1!User.N<5
+MoveTo  X = User.P*2; Y = User.P*3
+LineTo  X = Width-User.P*2; Y = User.P*3
+LineTo  X = Width-User.P*2; Y = Height-User.P*3
+LineTo  X = User.P*2; Y = Height-User.P*3
+LineTo  X = User.P*2; Y = User.P*3
+
+[Part Item6]
+text.de: Feld 6
+text.en: Field 6
+text.es: Campo 6
+text.it: Campo 6
+text.fr: Champ 6
+
+[Shape]
+PinX = GUARD(Sheet.1!User.E0+Sheet.1!User.S1*(MIN(6,Sheet.1!User.N)-0.5))
+PinY = GUARD(Sheet.1!Height*0.5)
+Width = GUARD(Sheet.1!User.S1)
+Height = GUARD(Sheet.1!Height)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+HideText = Sheet.1!User.N<6
+LineColor = #8C8C8C
+LineWeight = 0.75 pt
+LinePattern = 1
+FillForegnd = #F0F0F0
+FillBkgnd = #F0F0F0
+FillPattern = 0
+ShdwPattern = 0
+Rounding = 0
+LineCap = 0
+LockThemeColors = 1
+LockThemeEffects = 1
+TxtPinX = User.P*6
+TxtPinY = Height*0.5
+TxtWidth = Width-User.P*10
+TxtHeight = Height
+TxtLocPinX = 0
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = 0 deg
+VerticalAlign = 1
+LeftMargin = 0
+RightMargin = 0
+TopMargin = 0
+BottomMargin = 0
+
+[User]
+# ein Pixel (vom Master)
+P: Value = Sheet.1!User.P
+
+[Character]
+Row  Color = #404040; Size = 8 pt; Style = 0
+
+[Paragraph]
+Row  HorzAlign = 0; SpBefore = 0 pt; SpAfter = 0 pt
+
+# das vertiefte Feld
+[Geometry]
+NoFill = TRUE
+NoShow = Sheet.1!User.N<6
+MoveTo  X = User.P*2; Y = User.P*3
+LineTo  X = Width-User.P*2; Y = User.P*3
+LineTo  X = Width-User.P*2; Y = Height-User.P*3
+LineTo  X = User.P*2; Y = Height-User.P*3
+LineTo  X = User.P*2; Y = User.P*3

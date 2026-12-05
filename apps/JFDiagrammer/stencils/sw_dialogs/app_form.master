@@ -1,0 +1,208 @@
+# Erzeugt von stencils/make_software.py (JD42) -- nicht von Hand ändern.
+# Anwendungsfenster 640 x 400 px: Titelleiste 30 px mit Minimieren, Maximieren, Schließen, Fläche weiß.
+# Ein Container (JD10), der mitwächst: was Sie darin ablegen, gehört dazu.  Titelleiste in der Akzentfarbe
+# (Variantenfarbe des Designs), Fläche und Rand fest (gegen Designs gesperrt).
+# Visio: „Anwendungsformular“.
+master: Application form
+name.de: Anwendungsfenster
+name.en: Application form
+name.es: Formulario de aplicación
+name.it: Modulo dell'applicazione
+name.fr: Formulaire d'application
+prompt.de: Ein Anwendungsfenster mit Titelleiste, Minimieren, Maximieren und Schließen; es nimmt Menü, Symbolleiste und Steuerelemente auf.
+prompt.en: An application window with a title bar, minimize, maximize and close; it takes menus, toolbars and controls.
+prompt.es: Una ventana de aplicación con barra de título, minimizar, maximizar y cerrar; admite menús, barras y controles.
+prompt.it: Una finestra dell'applicazione con barra del titolo, riduci, ingrandisci e chiudi; accoglie menu, barre e controlli.
+prompt.fr: Une fenêtre d'application avec barre de titre, réduire, agrandir et fermer ; elle reçoit menus, barres d'outils et contrôles.
+keywords.de: Anwendungsfenster, Fenster, Programm, Windows, Titelleiste
+keywords.en: application window, window, program, Windows, title bar
+keywords.es: ventana de aplicación, programa, Windows
+keywords.it: finestra dell'applicazione, programma, Windows
+keywords.fr: fenêtre d'application, programme, Windows
+text.de: Anwendung
+text.en: Application
+text.es: Aplicación
+text.it: Applicazione
+text.fr: Application
+
+[Shape]
+Width = 128 mm
+Width.us = 5.12 in
+Height = 80 mm
+Height.us = 3.2 in
+LineColor = #595959
+LineWeight = 0.75 pt
+LinePattern = 0
+FillForegnd = #F0F0F0
+FillBkgnd = #F0F0F0
+FillPattern = 0
+ShdwPattern = 0
+Rounding = 0
+LineCap = 0
+LockThemeColors = 1
+LockThemeEffects = 1
+ObjType = 4
+DisplayMode = 2
+TxtPinX = User.P*10
+TxtPinY = Height-User.P*15
+TxtWidth = Width-User.P*110
+TxtHeight = User.P*30
+TxtLocPinX = 0
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = 0 deg
+VerticalAlign = 1
+LeftMargin = 0
+RightMargin = 0
+TopMargin = 0
+BottomMargin = 0
+
+[User]
+# ein Pixel: alle Maße der Geometrie in Pixeln (1 px = 0,2 mm, US 0,008 in)
+P:                                Value = 0.2 mm
+                                  Value.us = 0.008 in
+msvStructureType:                 Value = "Container"
+msvShapeCategories:               Value = "Software;Container"
+msvSDContainerMargin:             Value = User.P*10
+msvSDContainerResize:             Value = 1
+msvSDContainerLocked:             Value = FALSE
+msvSDContainerNoHighlight:        Value = FALSE
+msvSDContainerNoRibbon:           Value = FALSE
+msvSDContainerStyle:              Value = 1
+msvSDContainerStyleCount:         Value = 1
+msvSDHeadingStyle:                Value = 1
+msvSDHeadingStyleCount:           Value = 1
+msvSDContainerRequiredCategories: Value = ""
+msvSDContainerExcludedCategories: Value = "DoNotContain"
+JFD_HeadingEdge:                  Value = "Top"
+JFD_HeadingSize:                  Value = User.P*30
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Character]
+Row  Color = #FFFFFF; Size = 8 pt; Style = 1
+
+[Paragraph]
+Row  HorzAlign = 0; SpBefore = 0 pt; SpAfter = 0 pt
+
+# der Kasten (unsichtbar)
+[Geometry]
+NoFill = TRUE
+NoLine = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+# die Fläche des Fensters und sein Rand
+[Part Face]
+
+[Shape]
+LineColor = #595959
+LineWeight = 0.75 pt
+LinePattern = 1
+FillForegnd = #FFFFFF
+FillBkgnd = #FFFFFF
+FillPattern = 1
+ShdwPattern = 0
+Rounding = 0
+LineCap = 0
+LockThemeColors = 1
+LockThemeEffects = 1
+LockTextEdit = 1
+
+[User]
+# ein Pixel (vom Master)
+P: Value = Sheet.1!User.P
+
+[Character]
+Row  Color = #404040; Size = 8 pt; Style = 0
+
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+# die Titelleiste in der Akzentfarbe
+[Part TitleBar]
+
+[Shape]
+PinX = GUARD(Sheet.1!Width*0.5)
+PinY = GUARD(Sheet.1!Height-Sheet.1!User.P*15)
+Width = GUARD(Sheet.1!Width)
+Height = GUARD(Sheet.1!User.P*30)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+QuickStyleFillColor = 100
+QuickStyleLineColor = 100
+FillForegnd = THEMEGUARD(THEMEVAL(QuickStyleFillColor,RGB(31,95,168)))
+FillBkgnd = FillForegnd
+FillPattern = 1
+LineColor = FillForegnd
+LinePattern = 1
+LineWeight = 0.75 pt
+ShdwPattern = 0
+Rounding = 0
+LockTextEdit = 1
+
+[User]
+# ein Pixel (vom Master)
+P: Value = Sheet.1!User.P
+
+[Character]
+Row  Color = #FFFFFF; Size = 8 pt; Style = 1
+
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+# die Knöpfe der Titelleiste (weiß)
+[Part Caption]
+
+[Shape]
+LineColor = #FFFFFF
+LineWeight = 1 pt
+LinePattern = 1
+FillForegnd = #FFFFFF
+FillBkgnd = #FFFFFF
+FillPattern = 0
+ShdwPattern = 0
+Rounding = 0
+LineCap = 0
+LockThemeColors = 1
+LockThemeEffects = 1
+
+[User]
+# ein Pixel (vom Master)
+P: Value = Sheet.1!User.P
+
+[Character]
+Row  Color = #404040; Size = 8 pt; Style = 0
+
+# maximieren
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width-User.P*53; Y = Height-User.P*15-User.P*5
+LineTo  X = Width-User.P*43; Y = Height-User.P*15-User.P*5
+LineTo  X = Width-User.P*43; Y = Height-User.P*15+User.P*5
+LineTo  X = Width-User.P*53; Y = Height-User.P*15+User.P*5
+LineTo  X = Width-User.P*53; Y = Height-User.P*15-User.P*5
+
+# schließen, minimieren
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width-User.P*23; Y = Height-User.P*15-User.P*5
+LineTo  X = Width-User.P*13; Y = Height-User.P*15+User.P*5
+MoveTo  X = Width-User.P*23; Y = Height-User.P*15+User.P*5
+LineTo  X = Width-User.P*13; Y = Height-User.P*15-User.P*5
+MoveTo  X = Width-User.P*83; Y = Height-User.P*15-User.P*4
+LineTo  X = Width-User.P*73; Y = Height-User.P*15-User.P*4

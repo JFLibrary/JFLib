@@ -1,0 +1,59 @@
+# Erzeugt von stencils/make_software.py (JD42) -- nicht von Hand ändern.
+# Diagonal skalieren 1: Doppelpfeil von links oben nach rechts unten (Zeichnung aus JD39 pointer_resize_d1).
+# Mauszeiger 32 x 32 px, weiß mit dunklem Umriss, gegen Designs gesperrt wie JD39s Zeiger.
+# Visio: „Diagonal skalieren 1“.
+master: Cursor diagonal resize 1
+name.de: Diagonal skalieren 1
+name.en: Diagonal resize 1
+name.es: Cambiar tamaño diagonal 1
+name.it: Ridimensionamento diagonale 1
+name.fr: Redimensionnement diagonal 1
+prompt.de: Mauszeiger „Diagonal skalieren 1“ für Bildschirmentwürfe im Windows-Stil, 32 px wie die Steuerelemente.
+prompt.en: “Diagonal resize 1” mouse pointer for Windows-style screen mock-ups, 32 px like the controls.
+prompt.es: Puntero «Cambiar tamaño diagonal 1» para maquetas de pantalla de estilo Windows, 32 px como los controles.
+prompt.it: Puntatore «Ridimensionamento diagonale 1» per bozze di schermate in stile Windows, 32 px come i controlli.
+prompt.fr: Pointeur « Redimensionnement diagonal 1 » pour maquettes d'écran de style Windows, 32 px comme les contrôles.
+keywords.de: Mauszeiger, diagonal skalieren, Größe ändern, Doppelpfeil, links oben, rechts unten
+keywords.en: mouse pointer, diagonal resize, resize, double arrow, top left, bottom right
+keywords.es: puntero, cambiar tamaño diagonal, flecha doble, arriba a la izquierda, abajo a la derecha
+keywords.it: puntatore, ridimensionamento diagonale, freccia doppia, in alto a sinistra, in basso a destra
+keywords.fr: pointeur, redimensionnement diagonal, double flèche, en haut à gauche, en bas à droite
+svg: cursor_resize_d1.svg
+
+[Shape]
+Width = 6.4 mm
+Width.us = 0.256 in
+Height = 6.4 mm
+Height.us = 0.256 in
+LockAspect = 1
+LockThemeColors = 1
+LockThemeEffects = 1
+ShdwPattern = 0
+TxtWidth = Width*3
+TxtHeight = User.P*16
+TxtPinX = Width*0.5
+TxtPinY = 0
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight
+VerticalAlign = 0
+LeftMargin = 0
+RightMargin = 0
+TopMargin = 0
+BottomMargin = 0
+
+[User]
+# ein Pixel: alle Maße der Geometrie in Pixeln (1 px = 0,2 mm, US 0,008 in)
+P: Value = 0.2 mm
+   Value.us = 0.008 in
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Character]
+Row  Color = #404040; Size = 7 pt; Style = 0
+
+[Paragraph]
+Row  HorzAlign = 1; SpBefore = 0 pt; SpAfter = 0 pt

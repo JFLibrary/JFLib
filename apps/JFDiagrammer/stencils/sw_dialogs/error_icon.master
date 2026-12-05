@@ -1,0 +1,87 @@
+# Erzeugt von stencils/make_software.py (JD42) -- nicht von Hand ändern.
+# Fehlersymbol: 32 x 32 px, feste Farbe (Bedeutung: Fehler rot, Warnung gelb), Zeichen weiß bzw. dunkel (Teil Mark).
+# Visio: „Fehlersymbol“.
+master: Error icon
+name.de: Fehlersymbol
+name.en: Error icon
+name.es: Icono de error
+name.it: Icona di errore
+name.fr: Icône d'erreur
+prompt.de: „Fehlersymbol“ für Meldungen in Dialogentwürfen.
+prompt.en: “Error icon” for messages in dialog mock-ups.
+prompt.es: «Icono de error» para mensajes en maquetas de diálogos.
+prompt.it: «Icona di errore» per i messaggi nelle bozze di finestre di dialogo.
+prompt.fr: « Icône d'erreur » pour les messages dans les maquettes de boîtes de dialogue.
+keywords.de: Fehler, Fehlersymbol, Meldung, Kreuz, Stopp
+keywords.en: error, error icon, message, cross, stop
+keywords.es: error, icono de error, mensaje, cruz
+keywords.it: errore, icona di errore, messaggio, croce
+keywords.fr: erreur, icône d'erreur, message, croix
+
+[Shape]
+Width = 6.4 mm
+Width.us = 0.256 in
+Height = 6.4 mm
+Height.us = 0.256 in
+LineColor = #B03A2E
+LineWeight = 0.75 pt
+LinePattern = 1
+FillForegnd = #B03A2E
+FillBkgnd = #B03A2E
+FillPattern = 1
+ShdwPattern = 0
+Rounding = 0
+LineCap = 0
+LockThemeColors = 1
+LockThemeEffects = 1
+LockAspect = 1
+DisplayMode = 1
+
+[User]
+# ein Pixel: alle Maße der Geometrie in Pixeln (1 px = 0,2 mm, US 0,008 in)
+P:                  Value = 0.2 mm
+                    Value.us = 0.008 in
+msvShapeCategories: Value = "Software;Icon"
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Character]
+Row  Color = #404040; Size = 8 pt; Style = 0
+
+# der Kreis
+[Geometry]
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width*0.5+Width*0.5; B = Height*0.5; C = Width*0.5; D = Height*0.5+Height*0.5
+
+[Part Mark]
+
+[Shape]
+LineColor = #FFFFFF
+LineWeight = 2.25 pt
+LinePattern = 1
+FillForegnd = #FFFFFF
+FillBkgnd = #FFFFFF
+FillPattern = 1
+ShdwPattern = 0
+Rounding = 0
+LockThemeColors = 1
+LockThemeEffects = 1
+LineCap = 1
+
+[User]
+# ein Pixel (vom Master)
+P: Value = Sheet.1!User.P
+
+[Character]
+Row  Color = #404040; Size = 8 pt; Style = 0
+
+# das Kreuz
+[Geometry]
+NoFill = TRUE
+MoveTo  X = User.P*10; Y = User.P*10
+LineTo  X = User.P*22; Y = User.P*22
+MoveTo  X = User.P*10; Y = User.P*22
+LineTo  X = User.P*22; Y = User.P*10

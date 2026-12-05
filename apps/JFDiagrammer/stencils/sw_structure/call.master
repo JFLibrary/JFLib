@@ -1,0 +1,28 @@
+# Erzeugt von stencils/make_software.py (JD42) -- nicht von Hand ändern.
+# Aufruf: dynamischer Verbinder (rechte Winkel), Pfeil 13 am aufgerufenen Modul.  Visio: „Aufruf“.
+master: Call
+name.de: Aufruf
+name.en: Call
+name.es: Llamada
+name.it: Chiamata
+name.fr: Appel
+prompt.de: Aufruf: ein Pfeil vom aufrufenden zum aufgerufenen Modul. Kleben Sie die Enden an die Module.
+prompt.en: Call: an arrow from the calling to the called module. Glue the ends to the modules.
+prompt.es: Llamada: una flecha del módulo que llama al módulo llamado. Pegue los extremos a los módulos.
+prompt.it: Chiamata: una freccia dal modulo chiamante al modulo chiamato. Incolla le estremità ai moduli.
+prompt.fr: Appel : une flèche du module appelant au module appelé. Collez les extrémités aux modules.
+keywords.de: Aufruf, Pfeil, Modul, Strukturdiagramm, Verbinder
+keywords.en: call, arrow, module, structure chart, connector
+keywords.es: llamada, flecha, módulo
+keywords.it: chiamata, freccia, modulo
+keywords.fr: appel, flèche, module
+style: Connector
+include: ../sw_common/flow.inc
+
+[Shape]
+BeginArrow = 0
+EndArrow = 13
+LinePattern = 1
+
+[User]
+msvShapeCategories: Value = "StructureChart;Call"

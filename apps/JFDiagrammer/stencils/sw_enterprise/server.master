@@ -1,0 +1,31 @@
+# Erzeugt von stencils/make_software.py (JD42) -- nicht von Hand ändern.
+# Server: das gemeinsame Netzwerksymbol symbols/network/server_tower.svg (JD13); Größe und Text wie die Netzwerksymbole (net_common/symbol.inc).
+# Visio: „Server“.
+master: Application server
+name.de: Server
+name.en: Server
+name.es: Servidor
+name.it: Server
+name.fr: Serveur
+prompt.de: „Server“ in einem Architekturbild einer Anwendung; der Name steht darunter.
+prompt.en: “Server” in an architecture picture of an application; the name is below.
+prompt.es: «Servidor» en un esquema de arquitectura de una aplicación; el nombre está debajo.
+prompt.it: «Server» in uno schema dell'architettura di un'applicazione; il nome è sotto.
+prompt.fr: « Serveur » dans un schéma d'architecture d'une application ; le nom est dessous.
+keywords.de: Server, Anwendungsserver, Rechner, Dienst
+keywords.en: server, application server, computer, service
+keywords.es: servidor, aplicación, equipo
+keywords.it: server, applicazione, computer
+keywords.fr: serveur, application, ordinateur
+text.de: Server
+text.en: Server
+text.es: Servidor
+text.it: Server
+text.fr: Serveur
+include: ../net_common/symbol.inc
+svg: ../../symbols/network/server_tower.svg
+
+[Shape]
+
+[User]
+msvShapeCategories: Value = "Enterprise;Computer"
