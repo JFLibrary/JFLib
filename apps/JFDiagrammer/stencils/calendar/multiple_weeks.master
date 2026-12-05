@@ -135,11 +135,11 @@ LineTo  X = 0; Y = Height
 LineTo  X = 0; Y = Height-Sheet.1!User.U*12
 
 [Part Title]
-text.de: {fld 0}
-text.en: {fld 0}
-text.es: {fld 0}
-text.it: {fld 0}
-text.fr: {fld 0}
+text.de: {fld 0} – {fld 1} {fld 2}
+text.en: {fld 0} – {fld 1} {fld 2}
+text.es: {fld 0} – {fld 1} {fld 2}
+text.it: {fld 0} – {fld 1} {fld 2}
+text.fr: {fld 0} – {fld 1} {fld 2}
 style: Text Only
 
 [Shape]
@@ -157,7 +157,9 @@ TopMargin = 0 mm
 BottomMargin = 0 mm
 
 [Field]
-Row  Value = FORMAT(Sheet.1!User.JFD_CFirst,Sheet.1!User.JFD_CDateMask)&" – "&FORMAT(Sheet.1!User.JFD_CFirst+Sheet.1!User.JFD_CDays-1,Sheet.1!User.JFD_CDateMask)&" "&YEAR(Sheet.1!User.JFD_CFirst+Sheet.1!User.JFD_CDays-1); Type = 0; Format = "@"
+Row  Value = DATETIME(Sheet.1!User.JFD_CFirst); Unit = date; Type = 5; Format = Sheet.1!User.JFD_CDateMask
+Row  Value = DATETIME(Sheet.1!User.JFD_CFirst+Sheet.1!User.JFD_CDays-1); Unit = date; Type = 5; Format = Sheet.1!User.JFD_CDateMask
+Row  Value = YEAR(Sheet.1!User.JFD_CFirst+Sheet.1!User.JFD_CDays-1)&""; Type = 0; Format = "@"
 
 [Character]
 Row  Style = 1; Size = 14 pt

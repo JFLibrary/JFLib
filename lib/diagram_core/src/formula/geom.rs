@@ -338,7 +338,14 @@ pub(crate) fn shape_text(ev: &mut Ev, i: u32) -> Result<String, CellError> {
                         Val::Str(s) | Val::Font(s) => crate::field::Shown::Text(s),
                         _ => crate::field::Shown::Nothing,
                     };
-                    t.push_str(&crate::field::format(&shown, crate::field::picture(doc, sheet, *ix), &doc.fields));
+                    // (JD40) the format as computed in this run too (a dependency): a picture given by
+                    // a formula (a date field's mask) is not yet stored when the text is measured
+                    let fa = CellAddr::row(SecKey::one(crate::names::FIELD), RowKey::Index(*ix), crate::names::FORMAT);
+                    let pic = match cell_value(doc, ev.run, sheet, &fa).plain() {
+                        Val::Str(p) => String::from(&**p),
+                        _ => String::from(crate::field::picture(doc, sheet, *ix)),
+                    };
+                    t.push_str(&crate::field::format(&shown, &pic, &doc.fields));
                 }
                 crate::shape::TextItem::Other(x) => {
                     if let Some(c) = crate::field::cached(doc.str(*x)) {

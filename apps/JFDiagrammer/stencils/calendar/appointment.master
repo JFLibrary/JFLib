@@ -114,7 +114,7 @@ Location:  Type = 0
         Value = ""
 
 [Field]
-Row  Value = FORMAT(Prop.Start,User.JFD_CTimeMask); Type = 0; Format = "@"
+Row  Value = DATETIME(Prop.Start); Unit = date; Type = 5; Format = User.JFD_CTimeMask
 Row  Value = Prop.Subject; Type = 0; Format = "@"
 
 [Character]

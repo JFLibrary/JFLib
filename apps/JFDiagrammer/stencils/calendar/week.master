@@ -133,11 +133,11 @@ LineTo  X = 0; Y = Height
 LineTo  X = 0; Y = Height-Sheet.1!User.U*12
 
 [Part Title]
-text.de: {fld 0}
-text.en: {fld 0}
-text.es: {fld 0}
-text.it: {fld 0}
-text.fr: {fld 0}
+text.de: {fld 0}: {fld 1} – {fld 2} {fld 3}
+text.en: {fld 0}: {fld 1} – {fld 2} {fld 3}
+text.es: {fld 0}: {fld 1} – {fld 2} {fld 3}
+text.it: {fld 0}: {fld 1} – {fld 2} {fld 3}
+text.fr: {fld 0}: {fld 1} – {fld 2} {fld 3}
 style: Text Only
 
 [Shape]
@@ -155,7 +155,10 @@ TopMargin = 0 mm
 BottomMargin = 0 mm
 
 [Field]
-Row  Value = Sheet.1!User.JFD_CWeek&" "&(INT((DAYOFYEAR(Sheet.1!User.JFD_CFirst+3-MODULUS(WEEKDAY(Sheet.1!User.JFD_CFirst)-1,7))-1)/7)+1)&": "&FORMAT(Sheet.1!User.JFD_CFirst,Sheet.1!User.JFD_CDateMask)&" – "&FORMAT(Sheet.1!User.JFD_CFirst+6,Sheet.1!User.JFD_CDateMask)&" "&YEAR(Sheet.1!User.JFD_CFirst+6); Type = 0; Format = "@"
+Row  Value = Sheet.1!User.JFD_CWeek&" "&(INT((DAYOFYEAR(Sheet.1!User.JFD_CFirst+3-MODULUS(WEEKDAY(Sheet.1!User.JFD_CFirst)-1,7))-1)/7)+1); Type = 0; Format = "@"
+Row  Value = DATETIME(Sheet.1!User.JFD_CFirst); Unit = date; Type = 5; Format = Sheet.1!User.JFD_CDateMask
+Row  Value = DATETIME(Sheet.1!User.JFD_CFirst+6); Unit = date; Type = 5; Format = Sheet.1!User.JFD_CDateMask
+Row  Value = YEAR(Sheet.1!User.JFD_CFirst+6)&""; Type = 0; Format = "@"
 
 [Character]
 Row  Style = 1; Size = 14 pt
@@ -164,11 +167,11 @@ Row  Style = 1; Size = 14 pt
 Row  HorzAlign = 0
 
 [Part Head1]
-text.de: {fld 0}\n{cp 1}{fld 1}
-text.en: {fld 0}\n{cp 1}{fld 1}
-text.es: {fld 0}\n{cp 1}{fld 1}
-text.it: {fld 0}\n{cp 1}{fld 1}
-text.fr: {fld 0}\n{cp 1}{fld 1}
+text.de: {fld 0} {fld 1}\n{cp 1}{fld 2}
+text.en: {fld 0} {fld 1}\n{cp 1}{fld 2}
+text.es: {fld 0} {fld 1}\n{cp 1}{fld 2}
+text.it: {fld 0} {fld 1}\n{cp 1}{fld 2}
+text.fr: {fld 0} {fld 1}\n{cp 1}{fld 2}
 style: Text Only
 
 [Shape]
@@ -204,7 +207,8 @@ LineTo  X = 0; Y = Height
 LineTo  X = 0; Y = 0
 
 [Field]
-Row  Value = INDEX(MODULUS(WEEKDAY(User.D)-1,7),Sheet.1!User.JFD_CDayNames)&" "&FORMAT(User.D,Sheet.1!User.JFD_CDateMask); Type = 0; Format = "@"
+Row  Value = INDEX(MODULUS(WEEKDAY(User.D)-1,7),Sheet.1!User.JFD_CDayNames); Type = 0; Format = "@"
+Row  Value = DATETIME(User.D); Unit = date; Type = 5; Format = Sheet.1!User.JFD_CDateMask
 Row  Value = INDEX(User.Hol-1,Sheet.1!User.JFD_CHN); Type = 0; Format = "@"
 
 [Character]
@@ -215,11 +219,11 @@ Row  Style = 0; Size = 6 pt; Color = THEMEGUARD(THEMEVAL("VariantColor4"))
 Row  HorzAlign = 1
 
 [Part Head2]
-text.de: {fld 0}\n{cp 1}{fld 1}
-text.en: {fld 0}\n{cp 1}{fld 1}
-text.es: {fld 0}\n{cp 1}{fld 1}
-text.it: {fld 0}\n{cp 1}{fld 1}
-text.fr: {fld 0}\n{cp 1}{fld 1}
+text.de: {fld 0} {fld 1}\n{cp 1}{fld 2}
+text.en: {fld 0} {fld 1}\n{cp 1}{fld 2}
+text.es: {fld 0} {fld 1}\n{cp 1}{fld 2}
+text.it: {fld 0} {fld 1}\n{cp 1}{fld 2}
+text.fr: {fld 0} {fld 1}\n{cp 1}{fld 2}
 style: Text Only
 
 [Shape]
@@ -255,7 +259,8 @@ LineTo  X = 0; Y = Height
 LineTo  X = 0; Y = 0
 
 [Field]
-Row  Value = INDEX(MODULUS(WEEKDAY(User.D)-1,7),Sheet.1!User.JFD_CDayNames)&" "&FORMAT(User.D,Sheet.1!User.JFD_CDateMask); Type = 0; Format = "@"
+Row  Value = INDEX(MODULUS(WEEKDAY(User.D)-1,7),Sheet.1!User.JFD_CDayNames); Type = 0; Format = "@"
+Row  Value = DATETIME(User.D); Unit = date; Type = 5; Format = Sheet.1!User.JFD_CDateMask
 Row  Value = INDEX(User.Hol-1,Sheet.1!User.JFD_CHN); Type = 0; Format = "@"
 
 [Character]
@@ -266,11 +271,11 @@ Row  Style = 0; Size = 6 pt; Color = THEMEGUARD(THEMEVAL("VariantColor4"))
 Row  HorzAlign = 1
 
 [Part Head3]
-text.de: {fld 0}\n{cp 1}{fld 1}
-text.en: {fld 0}\n{cp 1}{fld 1}
-text.es: {fld 0}\n{cp 1}{fld 1}
-text.it: {fld 0}\n{cp 1}{fld 1}
-text.fr: {fld 0}\n{cp 1}{fld 1}
+text.de: {fld 0} {fld 1}\n{cp 1}{fld 2}
+text.en: {fld 0} {fld 1}\n{cp 1}{fld 2}
+text.es: {fld 0} {fld 1}\n{cp 1}{fld 2}
+text.it: {fld 0} {fld 1}\n{cp 1}{fld 2}
+text.fr: {fld 0} {fld 1}\n{cp 1}{fld 2}
 style: Text Only
 
 [Shape]
@@ -306,7 +311,8 @@ LineTo  X = 0; Y = Height
 LineTo  X = 0; Y = 0
 
 [Field]
-Row  Value = INDEX(MODULUS(WEEKDAY(User.D)-1,7),Sheet.1!User.JFD_CDayNames)&" "&FORMAT(User.D,Sheet.1!User.JFD_CDateMask); Type = 0; Format = "@"
+Row  Value = INDEX(MODULUS(WEEKDAY(User.D)-1,7),Sheet.1!User.JFD_CDayNames); Type = 0; Format = "@"
+Row  Value = DATETIME(User.D); Unit = date; Type = 5; Format = Sheet.1!User.JFD_CDateMask
 Row  Value = INDEX(User.Hol-1,Sheet.1!User.JFD_CHN); Type = 0; Format = "@"
 
 [Character]
@@ -317,11 +323,11 @@ Row  Style = 0; Size = 6 pt; Color = THEMEGUARD(THEMEVAL("VariantColor4"))
 Row  HorzAlign = 1
 
 [Part Head4]
-text.de: {fld 0}\n{cp 1}{fld 1}
-text.en: {fld 0}\n{cp 1}{fld 1}
-text.es: {fld 0}\n{cp 1}{fld 1}
-text.it: {fld 0}\n{cp 1}{fld 1}
-text.fr: {fld 0}\n{cp 1}{fld 1}
+text.de: {fld 0} {fld 1}\n{cp 1}{fld 2}
+text.en: {fld 0} {fld 1}\n{cp 1}{fld 2}
+text.es: {fld 0} {fld 1}\n{cp 1}{fld 2}
+text.it: {fld 0} {fld 1}\n{cp 1}{fld 2}
+text.fr: {fld 0} {fld 1}\n{cp 1}{fld 2}
 style: Text Only
 
 [Shape]
@@ -357,7 +363,8 @@ LineTo  X = 0; Y = Height
 LineTo  X = 0; Y = 0
 
 [Field]
-Row  Value = INDEX(MODULUS(WEEKDAY(User.D)-1,7),Sheet.1!User.JFD_CDayNames)&" "&FORMAT(User.D,Sheet.1!User.JFD_CDateMask); Type = 0; Format = "@"
+Row  Value = INDEX(MODULUS(WEEKDAY(User.D)-1,7),Sheet.1!User.JFD_CDayNames); Type = 0; Format = "@"
+Row  Value = DATETIME(User.D); Unit = date; Type = 5; Format = Sheet.1!User.JFD_CDateMask
 Row  Value = INDEX(User.Hol-1,Sheet.1!User.JFD_CHN); Type = 0; Format = "@"
 
 [Character]
@@ -368,11 +375,11 @@ Row  Style = 0; Size = 6 pt; Color = THEMEGUARD(THEMEVAL("VariantColor4"))
 Row  HorzAlign = 1
 
 [Part Head5]
-text.de: {fld 0}\n{cp 1}{fld 1}
-text.en: {fld 0}\n{cp 1}{fld 1}
-text.es: {fld 0}\n{cp 1}{fld 1}
-text.it: {fld 0}\n{cp 1}{fld 1}
-text.fr: {fld 0}\n{cp 1}{fld 1}
+text.de: {fld 0} {fld 1}\n{cp 1}{fld 2}
+text.en: {fld 0} {fld 1}\n{cp 1}{fld 2}
+text.es: {fld 0} {fld 1}\n{cp 1}{fld 2}
+text.it: {fld 0} {fld 1}\n{cp 1}{fld 2}
+text.fr: {fld 0} {fld 1}\n{cp 1}{fld 2}
 style: Text Only
 
 [Shape]
@@ -408,7 +415,8 @@ LineTo  X = 0; Y = Height
 LineTo  X = 0; Y = 0
 
 [Field]
-Row  Value = INDEX(MODULUS(WEEKDAY(User.D)-1,7),Sheet.1!User.JFD_CDayNames)&" "&FORMAT(User.D,Sheet.1!User.JFD_CDateMask); Type = 0; Format = "@"
+Row  Value = INDEX(MODULUS(WEEKDAY(User.D)-1,7),Sheet.1!User.JFD_CDayNames); Type = 0; Format = "@"
+Row  Value = DATETIME(User.D); Unit = date; Type = 5; Format = Sheet.1!User.JFD_CDateMask
 Row  Value = INDEX(User.Hol-1,Sheet.1!User.JFD_CHN); Type = 0; Format = "@"
 
 [Character]
@@ -419,11 +427,11 @@ Row  Style = 0; Size = 6 pt; Color = THEMEGUARD(THEMEVAL("VariantColor4"))
 Row  HorzAlign = 1
 
 [Part Head6]
-text.de: {fld 0}\n{cp 1}{fld 1}
-text.en: {fld 0}\n{cp 1}{fld 1}
-text.es: {fld 0}\n{cp 1}{fld 1}
-text.it: {fld 0}\n{cp 1}{fld 1}
-text.fr: {fld 0}\n{cp 1}{fld 1}
+text.de: {fld 0} {fld 1}\n{cp 1}{fld 2}
+text.en: {fld 0} {fld 1}\n{cp 1}{fld 2}
+text.es: {fld 0} {fld 1}\n{cp 1}{fld 2}
+text.it: {fld 0} {fld 1}\n{cp 1}{fld 2}
+text.fr: {fld 0} {fld 1}\n{cp 1}{fld 2}
 style: Text Only
 
 [Shape]
@@ -459,7 +467,8 @@ LineTo  X = 0; Y = Height
 LineTo  X = 0; Y = 0
 
 [Field]
-Row  Value = INDEX(MODULUS(WEEKDAY(User.D)-1,7),Sheet.1!User.JFD_CDayNames)&" "&FORMAT(User.D,Sheet.1!User.JFD_CDateMask); Type = 0; Format = "@"
+Row  Value = INDEX(MODULUS(WEEKDAY(User.D)-1,7),Sheet.1!User.JFD_CDayNames); Type = 0; Format = "@"
+Row  Value = DATETIME(User.D); Unit = date; Type = 5; Format = Sheet.1!User.JFD_CDateMask
 Row  Value = INDEX(User.Hol-1,Sheet.1!User.JFD_CHN); Type = 0; Format = "@"
 
 [Character]
@@ -470,11 +479,11 @@ Row  Style = 0; Size = 6 pt; Color = THEMEGUARD(THEMEVAL("VariantColor4"))
 Row  HorzAlign = 1
 
 [Part Head7]
-text.de: {fld 0}\n{cp 1}{fld 1}
-text.en: {fld 0}\n{cp 1}{fld 1}
-text.es: {fld 0}\n{cp 1}{fld 1}
-text.it: {fld 0}\n{cp 1}{fld 1}
-text.fr: {fld 0}\n{cp 1}{fld 1}
+text.de: {fld 0} {fld 1}\n{cp 1}{fld 2}
+text.en: {fld 0} {fld 1}\n{cp 1}{fld 2}
+text.es: {fld 0} {fld 1}\n{cp 1}{fld 2}
+text.it: {fld 0} {fld 1}\n{cp 1}{fld 2}
+text.fr: {fld 0} {fld 1}\n{cp 1}{fld 2}
 style: Text Only
 
 [Shape]
@@ -510,7 +519,8 @@ LineTo  X = 0; Y = Height
 LineTo  X = 0; Y = 0
 
 [Field]
-Row  Value = INDEX(MODULUS(WEEKDAY(User.D)-1,7),Sheet.1!User.JFD_CDayNames)&" "&FORMAT(User.D,Sheet.1!User.JFD_CDateMask); Type = 0; Format = "@"
+Row  Value = INDEX(MODULUS(WEEKDAY(User.D)-1,7),Sheet.1!User.JFD_CDayNames); Type = 0; Format = "@"
+Row  Value = DATETIME(User.D); Unit = date; Type = 5; Format = Sheet.1!User.JFD_CDateMask
 Row  Value = INDEX(User.Hol-1,Sheet.1!User.JFD_CHN); Type = 0; Format = "@"
 
 [Character]
@@ -544,7 +554,7 @@ TopMargin = 0 mm
 BottomMargin = 0 mm
 
 [Field]
-Row  Value = FORMAT((Sheet.1!User.JFD_CHourFrom+0)/24,Sheet.1!User.JFD_CTimeMask); Type = 0; Format = "@"
+Row  Value = DATETIME((Sheet.1!User.JFD_CHourFrom+0)/24); Unit = date; Type = 5; Format = Sheet.1!User.JFD_CTimeMask
 
 [Character]
 Row  Size = 7 pt
@@ -576,7 +586,7 @@ TopMargin = 0 mm
 BottomMargin = 0 mm
 
 [Field]
-Row  Value = FORMAT((Sheet.1!User.JFD_CHourFrom+1)/24,Sheet.1!User.JFD_CTimeMask); Type = 0; Format = "@"
+Row  Value = DATETIME((Sheet.1!User.JFD_CHourFrom+1)/24); Unit = date; Type = 5; Format = Sheet.1!User.JFD_CTimeMask
 
 [Character]
 Row  Size = 7 pt
@@ -608,7 +618,7 @@ TopMargin = 0 mm
 BottomMargin = 0 mm
 
 [Field]
-Row  Value = FORMAT((Sheet.1!User.JFD_CHourFrom+2)/24,Sheet.1!User.JFD_CTimeMask); Type = 0; Format = "@"
+Row  Value = DATETIME((Sheet.1!User.JFD_CHourFrom+2)/24); Unit = date; Type = 5; Format = Sheet.1!User.JFD_CTimeMask
 
 [Character]
 Row  Size = 7 pt
@@ -640,7 +650,7 @@ TopMargin = 0 mm
 BottomMargin = 0 mm
 
 [Field]
-Row  Value = FORMAT((Sheet.1!User.JFD_CHourFrom+3)/24,Sheet.1!User.JFD_CTimeMask); Type = 0; Format = "@"
+Row  Value = DATETIME((Sheet.1!User.JFD_CHourFrom+3)/24); Unit = date; Type = 5; Format = Sheet.1!User.JFD_CTimeMask
 
 [Character]
 Row  Size = 7 pt
@@ -672,7 +682,7 @@ TopMargin = 0 mm
 BottomMargin = 0 mm
 
 [Field]
-Row  Value = FORMAT((Sheet.1!User.JFD_CHourFrom+4)/24,Sheet.1!User.JFD_CTimeMask); Type = 0; Format = "@"
+Row  Value = DATETIME((Sheet.1!User.JFD_CHourFrom+4)/24); Unit = date; Type = 5; Format = Sheet.1!User.JFD_CTimeMask
 
 [Character]
 Row  Size = 7 pt
@@ -704,7 +714,7 @@ TopMargin = 0 mm
 BottomMargin = 0 mm
 
 [Field]
-Row  Value = FORMAT((Sheet.1!User.JFD_CHourFrom+5)/24,Sheet.1!User.JFD_CTimeMask); Type = 0; Format = "@"
+Row  Value = DATETIME((Sheet.1!User.JFD_CHourFrom+5)/24); Unit = date; Type = 5; Format = Sheet.1!User.JFD_CTimeMask
 
 [Character]
 Row  Size = 7 pt
@@ -736,7 +746,7 @@ TopMargin = 0 mm
 BottomMargin = 0 mm
 
 [Field]
-Row  Value = FORMAT((Sheet.1!User.JFD_CHourFrom+6)/24,Sheet.1!User.JFD_CTimeMask); Type = 0; Format = "@"
+Row  Value = DATETIME((Sheet.1!User.JFD_CHourFrom+6)/24); Unit = date; Type = 5; Format = Sheet.1!User.JFD_CTimeMask
 
 [Character]
 Row  Size = 7 pt
@@ -768,7 +778,7 @@ TopMargin = 0 mm
 BottomMargin = 0 mm
 
 [Field]
-Row  Value = FORMAT((Sheet.1!User.JFD_CHourFrom+7)/24,Sheet.1!User.JFD_CTimeMask); Type = 0; Format = "@"
+Row  Value = DATETIME((Sheet.1!User.JFD_CHourFrom+7)/24); Unit = date; Type = 5; Format = Sheet.1!User.JFD_CTimeMask
 
 [Character]
 Row  Size = 7 pt
@@ -800,7 +810,7 @@ TopMargin = 0 mm
 BottomMargin = 0 mm
 
 [Field]
-Row  Value = FORMAT((Sheet.1!User.JFD_CHourFrom+8)/24,Sheet.1!User.JFD_CTimeMask); Type = 0; Format = "@"
+Row  Value = DATETIME((Sheet.1!User.JFD_CHourFrom+8)/24); Unit = date; Type = 5; Format = Sheet.1!User.JFD_CTimeMask
 
 [Character]
 Row  Size = 7 pt
@@ -832,7 +842,7 @@ TopMargin = 0 mm
 BottomMargin = 0 mm
 
 [Field]
-Row  Value = FORMAT((Sheet.1!User.JFD_CHourFrom+9)/24,Sheet.1!User.JFD_CTimeMask); Type = 0; Format = "@"
+Row  Value = DATETIME((Sheet.1!User.JFD_CHourFrom+9)/24); Unit = date; Type = 5; Format = Sheet.1!User.JFD_CTimeMask
 
 [Character]
 Row  Size = 7 pt

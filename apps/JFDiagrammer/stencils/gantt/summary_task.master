@@ -539,7 +539,7 @@ LineTo  X = Sheet.1!User.XP; Y = Height*0.66
 LineTo  X = Sheet.1!User.B0; Y = Height*0.66
 LineTo  X = Sheet.1!User.B0; Y = Height*0.56
 
-# rechts neben dem Balken: die Ressourcen, beim Meilenstein sein Datum
+# rechts neben dem Balken: die Ressourcen
 [Part Label]
 text.de: {fld 0}
 text.en: {fld 0}
@@ -549,14 +549,14 @@ text.fr: {fld 0}
 style: Text Only
 
 [Shape]
-PinX = GUARD(IF(Sheet.1!User.JFD_GKind=1,Sheet.1!User.XS+Sheet.1!User.R,Sheet.1!User.B1)+Sheet.1!User.U*22.5)
+PinX = GUARD(Sheet.1!User.B1+Sheet.1!User.U*22.5)
 PinY = GUARD(Sheet.1!Height*0.5)
 Width = GUARD(Sheet.1!User.U*40)
 Height = GUARD(Sheet.1!Height)
 LocPinX = GUARD(Width*0.5)
 LocPinY = GUARD(Height*0.5)
 Angle = GUARD(0 deg)
-HideText = OR(NOT(Sheet.1!User.Bar),AND(Sheet.1!User.JFD_GKind<>1,LEN(Sheet.1!Prop.Resources)=0))
+HideText = OR(NOT(Sheet.1!User.Bar),Sheet.1!User.JFD_GKind=1,LEN(Sheet.1!Prop.Resources)=0)
 VerticalAlign = 1
 LeftMargin = 0 mm
 RightMargin = 0 mm
@@ -564,7 +564,40 @@ TopMargin = 0 mm
 BottomMargin = 0 mm
 
 [Field]
-Row  Value = IF(Sheet.1!User.JFD_GKind=1,FORMAT(Sheet.1!User.JFD_GSn,Sheet.1!User.JFD_GDateMask),Sheet.1!Prop.Resources); Type = 0; Format = "@"
+Row  Value = Sheet.1!Prop.Resources; Type = 0; Format = "@"
+
+[Character]
+Row  Size = 7 pt
+
+[Paragraph]
+Row  HorzAlign = 0
+
+# beim Meilenstein sein Datum (ein Datumsfeld, siehe Skalenfeld)
+[Part Date]
+text.de: {fld 0}
+text.en: {fld 0}
+text.es: {fld 0}
+text.it: {fld 0}
+text.fr: {fld 0}
+style: Text Only
+
+[Shape]
+PinX = GUARD(Sheet.1!User.XS+Sheet.1!User.R+Sheet.1!User.U*22.5)
+PinY = GUARD(Sheet.1!Height*0.5)
+Width = GUARD(Sheet.1!User.U*40)
+Height = GUARD(Sheet.1!Height)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+Angle = GUARD(0 deg)
+HideText = OR(NOT(Sheet.1!User.Bar),Sheet.1!User.JFD_GKind<>1)
+VerticalAlign = 1
+LeftMargin = 0 mm
+RightMargin = 0 mm
+TopMargin = 0 mm
+BottomMargin = 0 mm
+
+[Field]
+Row  Value = DATETIME(Sheet.1!User.JFD_GSn); Unit = date; Type = 5; Format = Sheet.1!User.JFD_GDateMask
 
 [Character]
 Row  Size = 7 pt

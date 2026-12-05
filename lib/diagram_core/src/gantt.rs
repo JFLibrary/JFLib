@@ -1112,41 +1112,56 @@ pub fn periods(start: f64, end: f64, scale: Scale, first: u32) -> Vec<(f64, f64)
     out
 }
 
-// the label of a tick of `scale` in band `band` (a formula; the chart is Sheet.cid)
+// the label of a tick of `scale` in band `band` as text (a formula; the chart is Sheet.cid); "" for
+// a tick that shows its date (tick_picture)
 fn label_formula(scale: Scale, band: u32, cid: u32) -> String {
     let d = "User.JFD_TickDate";
+    if tick_picture(scale, band, cid).is_some() {
+        return String::from("\"\"");
+    }
     match (scale, band) {
-        (Scale::Days, 1) => format!("DAY({d})&\"\""),
-        (Scale::Days, _) => format!("FORMAT({d},Sheet.{cid}!User.JFD_GShortMask)"),
-        (Scale::Weeks, 1) => format!("FORMAT({d},Sheet.{cid}!User.JFD_GShortMask)"),
+        (Scale::Days, _) => format!("DAY({d})&\"\""),
         (Scale::Weeks, _) => format!("Sheet.{cid}!User.JFD_GWeek&\" \"&(INT((DAYOFYEAR({d}+3-MODULUS(WEEKDAY({d})-1,7))-1)/7)+1)"),
-        (Scale::Months, 1) => format!("FORMAT({d},\"{{{{MMM}}}}\")"),
-        (Scale::Months, _) => format!("FORMAT({d},\"{{{{MMMM yyyy}}}}\")"),
         (Scale::Quarters, 1) => format!("\"Q\"&INT((MONTH({d})-1)/3+1)"),
         (Scale::Quarters, _) => format!("\"Q\"&INT((MONTH({d})-1)/3+1)&\" \"&YEAR({d})"),
         _ => format!("YEAR({d})&\"\""),
     }
 }
 
-// the date picture of a tick that shows a month's name (None: the label is text)
-fn month_picture(scale: Scale, band: u32) -> Option<&'static str> {
+// the date picture of a tick that shows its date (a formula of the chart's short picture or a constant
+// in quotes); None: the label is text (label_formula)
+fn tick_picture(scale: Scale, band: u32, cid: u32) -> Option<String> {
     match (scale, band) {
-        (Scale::Months, 1) => Some("{{MMM}}"),
-        (Scale::Months, _) => Some("{{MMMM yyyy}}"),
+        (Scale::Days, 1) => None,
+        (Scale::Days, _) | (Scale::Weeks, 1) => Some(format!("Sheet.{cid}!User.JFD_GShortMask")),
+        (Scale::Months, 1) => Some(String::from("\"{{MMM}}\"")),
+        (Scale::Months, _) => Some(String::from("\"{{MMMM yyyy}}\"")),
         _ => None,
     }
 }
 
-// a tick's text field (row 0) made a date field with picture `pic`: Visio formats the names of
-// months in its own language when it shows the field (a FORMAT() result is a text kept in the file,
-// in the language of whoever computed it last: measured in Visio 16, the timeline's ticks do the same)
-fn month_field(tx: &mut Transaction, s: ShapeRef, pic: &str) -> Result<(), EditError> {
+// a tick's text field (row 0): a date field in picture `pic` (a formula), else the text label.  A date
+// in a field, not FORMAT(): Visio formats a field itself, in its own language; FORMAT() with a date
+// picture gives #VALUE! in a document whose language Visio leaves unset (DocLangID 4096), and its
+// result kept in the file is in the language of whoever computed it last (measured in Visio 16)
+fn tick_field(tx: &mut Transaction, s: ShapeRef, pic: Option<&str>) -> Result<(), EditError> {
     let sheet = SheetRef::Shape(s);
     let at = |cell| CellAddr::row(SecKey::one(crate::names::FIELD), RowKey::Index(0), cell);
-    tx.set_constant(sheet, &at(crate::names::VALUE), Value::Num(0.0), Some(Unit::Date))?;
-    tx.set_formula(sheet, &at(crate::names::VALUE), "DATETIME(User.JFD_TickDate)")?;
-    tx.set_string(sheet, &at(crate::names::FORMAT), pic)?;
-    tx.set_constant(sheet, &at(crate::names::TYPE), Value::Num(5.0), None)
+    match pic {
+        Some(pic) => {
+            tx.set_constant(sheet, &at(crate::names::VALUE), Value::Num(0.0), Some(Unit::Date))?;
+            tx.set_formula(sheet, &at(crate::names::VALUE), "DATETIME(User.JFD_TickDate)")?;
+            tx.set_formula(sheet, &at(crate::names::FORMAT), pic)?;
+            tx.set_constant(sheet, &at(crate::names::TYPE), Value::Num(5.0), None)
+        }
+        None => {
+            let empty = Value::Text(tx.intern(""));
+            tx.set_constant(sheet, &at(crate::names::VALUE), empty, Some(Unit::Str))?;
+            tx.set_formula(sheet, &at(crate::names::VALUE), "User.JFD_TickLabel")?;
+            tx.set_string(sheet, &at(crate::names::FORMAT), "@")?;
+            tx.set_constant(sheet, &at(crate::names::TYPE), Value::Num(0.0), None)
+        }
+    }
 }
 
 /// the ticks of the scale laid out anew: the old ones deleted, one per period of the upper and the
@@ -1181,9 +1196,7 @@ pub fn relayout_scale(tx: &mut Transaction, eng: &mut Engine, chart: ShapeRef) -
         set_num(tx, s, TICK_BAND, f64::from(band), None)?;
         set_num(tx, s, "JFD_TickShade", if band == 1 && scale == Scale::Days { 1.0 } else { 0.0 }, None)?;
         set_f(tx, s, "JFD_TickLabel", &label_formula(scale, band, cid))?;
-        if let Some(pic) = month_picture(scale, band) {
-            month_field(tx, s, pic)?;
-        }
+        tick_field(tx, s, tick_picture(scale, band, cid).as_deref())?;
         set_f(tx, s, "JFD_GE", &c("User.JFD_GE"))?;
         set_f(tx, s, "JFD_GK", &c("User.JFD_GK"))?;
         let top = if band == 0 { "0.5" } else { "1" };

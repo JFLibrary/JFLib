@@ -274,11 +274,14 @@ def gantt_tick():
     out += f"JFD_TickDate:  Value = {D_JAN1}\nJFD_TickEnd:  Value = {D_JAN1 + 31}\n"
     out += "# 0 oberes Band (Strich durch die Zeilen), 1 unteres Band; 1: arbeitsfreie Tage färben\n"
     out += "JFD_TickBand:  Value = 0\nJFD_TickShade:  Value = 0\n"
-    out += 'JFD_TickLabel:  Value = FORMAT(User.JFD_TickDate,"{{MMMM yyyy}}")\n'
+    out += "# die Beschriftung als Text (Wochen-, Quartals- und Jahresnummern); Daten zeigt das Datumsfeld\n"
+    out += 'JFD_TickLabel:  Value = ""\n'
     out += "JFD_GE:  Value = 2\nJFD_GK:  Value = 5\n"
     out += len_row("JFD_GBodyH", 21)
     out += "JFD_Off:  Value = MODULUS(User.JFD_TickDate-User.JFD_GE,7)>=User.JFD_GK\n\n"
-    out += "[Field]\nRow  Value = User.JFD_TickLabel; Type = 0; Format = \"@\"\n\n"
+    # a date field, not FORMAT(): Visio formats a field itself; FORMAT() with a date picture gives #VALUE! in a
+    # document whose language Visio leaves unset (4096; measured in Visio 16, notes jd40-terminplan.md)
+    out += "[Field]\nRow  Value = DATETIME(User.JFD_TickDate); Unit = date; Type = 5; Format = \"{{MMMM yyyy}}\"\n\n"
     out += "[Character]\nRow  Size = 7 pt\n\n[Paragraph]\nRow  HorzAlign = 1\n\n"
     out += "# der Strich am Anfang, im oberen Band bis unter die Zeilen\n[Geometry]\nNoFill = TRUE\n"
     out += path([("0", "0"), ("0", "Height")]) + "\n"
@@ -447,11 +450,17 @@ def gantt_row(kind):
     out += path([("Sheet.1!User.B0", f"{h}*0.4"), ("Sheet.1!User.XP", f"{h}*0.4"), ("Sheet.1!User.XP", f"{h}*0.6"), ("Sheet.1!User.B0", f"{h}*0.6"), ("Sheet.1!User.B0", f"{h}*0.4")]) + "\n"
     out += "[Geometry]\nNoLine = TRUE\nNoShow = OR(Sheet.1!User.JFD_GKind<>2,NOT(Sheet.1!User.Bar),Sheet.1!User.XP<=Sheet.1!User.B0)\n"
     out += path([("Sheet.1!User.B0", f"{h}*0.56"), ("Sheet.1!User.XP", f"{h}*0.56"), ("Sheet.1!User.XP", f"{h}*0.66"), ("Sheet.1!User.B0", f"{h}*0.66"), ("Sheet.1!User.B0", f"{h}*0.56")]) + "\n"
-    # the label right of the bar: the resources, at a milestone its date
-    out += "# rechts neben dem Balken: die Ressourcen, beim Meilenstein sein Datum\n[Part Label]\n" + fld_text() + "style: Text Only\n\n[Shape]\n"
-    out += text_box_shape("IF(Sheet.1!User.JFD_GKind=1,Sheet.1!User.XS+Sheet.1!User.R,Sheet.1!User.B1)+Sheet.1!User.U*22.5", "Sheet.1!Height*0.5", "Sheet.1!User.U*40", "Sheet.1!Height",
-                          hide="OR(NOT(Sheet.1!User.Bar),AND(Sheet.1!User.JFD_GKind<>1,LEN(Sheet.1!Prop.Resources)=0))")
-    out += "\n[Field]\nRow  Value = IF(Sheet.1!User.JFD_GKind=1,FORMAT(Sheet.1!User.JFD_GSn,Sheet.1!User.JFD_GDateMask),Sheet.1!Prop.Resources); Type = 0; Format = \"@\"\n\n"
+    # the label right of the bar: the resources
+    out += "# rechts neben dem Balken: die Ressourcen\n[Part Label]\n" + fld_text() + "style: Text Only\n\n[Shape]\n"
+    out += text_box_shape("Sheet.1!User.B1+Sheet.1!User.U*22.5", "Sheet.1!Height*0.5", "Sheet.1!User.U*40", "Sheet.1!Height",
+                          hide="OR(NOT(Sheet.1!User.Bar),Sheet.1!User.JFD_GKind=1,LEN(Sheet.1!Prop.Resources)=0)")
+    out += "\n[Field]\nRow  Value = Sheet.1!Prop.Resources; Type = 0; Format = \"@\"\n\n"
+    out += "[Character]\nRow  Size = 7 pt\n\n[Paragraph]\nRow  HorzAlign = 0\n\n"
+    # at a milestone its date: a date field (see gantt_tick)
+    out += "# beim Meilenstein sein Datum (ein Datumsfeld, siehe Skalenfeld)\n[Part Date]\n" + fld_text() + "style: Text Only\n\n[Shape]\n"
+    out += text_box_shape("Sheet.1!User.XS+Sheet.1!User.R+Sheet.1!User.U*22.5", "Sheet.1!Height*0.5", "Sheet.1!User.U*40", "Sheet.1!Height",
+                          hide="OR(NOT(Sheet.1!User.Bar),Sheet.1!User.JFD_GKind<>1)")
+    out += "\n[Field]\nRow  Value = DATETIME(Sheet.1!User.JFD_GSn); Unit = date; Type = 5; Format = Sheet.1!User.JFD_GDateMask\n\n"
     out += "[Character]\nRow  Size = 7 pt\n\n[Paragraph]\nRow  HorzAlign = 0\n"
     return out
 
@@ -806,10 +815,21 @@ def c_date_props(weeks):
     return out + "\n"
 
 
-def c_title_part(field, size, height_cell):
-    out = "[Part Title]\n" + fld_text() + "style: Text Only\n\n[Shape]\n"
+def date_field(value, picture):
+    """a field row showing a date in a picture: Visio formats a field itself, FORMAT() with a date picture gives
+    #VALUE! in a document whose language Visio leaves unset (4096; measured in Visio 16)"""
+    return f"Row  Value = DATETIME({value}); Unit = date; Type = 5; Format = {picture}\n"
+
+
+def text_field(value):
+    return f"Row  Value = {value}; Type = 0; Format = \"@\"\n"
+
+
+def c_title_part(fields, size, height_cell, text="{fld 0}"):
+    """the title of a sheet: `fields` the field rows, `text` the text with their marks"""
+    out = "[Part Title]\n" + "".join(f"text.{l}: {text}\n" for l in LANGS) + "style: Text Only\n\n[Shape]\n"
     out += text_box_shape("Sheet.1!Width*0.5", f"Sheet.1!Height-{height_cell}*0.5", "Sheet.1!Width", height_cell, margins=("1 mm", "1 mm", "0 mm", "0 mm"))
-    out += f"\n[Field]\nRow  Value = {field}; Type = 0; Format = \"@\"\n\n"
+    out += "\n[Field]\n" + "".join(fields) + "\n"
     out += f"[Character]\nRow  Style = 1; Size = {size} pt\n\n[Paragraph]\nRow  HorzAlign = 0\n\n"
     return out
 
@@ -909,14 +929,16 @@ def c_month_like(key):
     out += lang_row("JFD_CMonths", "Value", C_MONTHS)
     out += easter_rows() + holiday_rows() + "\n"
     if weeks:
-        title_field = "FORMAT(Sheet.1!User.JFD_CFirst,Sheet.1!User.JFD_CDateMask)&\" – \"&FORMAT(Sheet.1!User.JFD_CFirst+Sheet.1!User.JFD_CDays-1,Sheet.1!User.JFD_CDateMask)&\" \"&YEAR(Sheet.1!User.JFD_CFirst+Sheet.1!User.JFD_CDays-1)"
+        head_fields = ([date_field("Sheet.1!User.JFD_CFirst", "Sheet.1!User.JFD_CDateMask"),
+                  date_field("Sheet.1!User.JFD_CFirst+Sheet.1!User.JFD_CDays-1", "Sheet.1!User.JFD_CDateMask"),
+                  text_field("YEAR(Sheet.1!User.JFD_CFirst+Sheet.1!User.JFD_CDays-1)&\"\"")], "{fld 0} – {fld 1} {fld 2}")
         out = out.replace("JFD_CToday:  Value", lang_row("JFD_CDateMask", "Value", C_DATE) + "JFD_CToday:  Value", 1)
     else:
-        title_field = "Sheet.1!Prop.Month&\" \"&Sheet.1!Prop.Year"
+        head_fields = ([text_field("Sheet.1!Prop.Month&\" \"&Sheet.1!Prop.Year")], "{fld 0}")
     # the title band
     out += "[Part Band]\n\n[Shape]\n" + 'FillForegnd = THEMEGUARD(TINT(THEMEVAL("VariantColor1"),125))\nFillBkgnd = FillForegnd\n\n'
     out += "[Geometry]\nNoLine = TRUE\n" + path([("0", f"Height-Sheet.1!User.U*{title}"), ("Width", f"Height-Sheet.1!User.U*{title}"), ("Width", "Height"), ("0", "Height"), ("0", f"Height-Sheet.1!User.U*{title}")]) + "\n"
-    out += c_title_part(title_field, 8 if mini else 14, f"Sheet.1!User.U*{title}")
+    out += c_title_part(head_fields[0], 8 if mini else 14, f"Sheet.1!User.U*{title}", head_fields[1])
     out += c_weekday_heads("Head", "0", "Sheet.1!User.JFD_CCellW", f"Sheet.1!Height-Sheet.1!User.U*{title + headh * 0.5:g}", f"Sheet.1!User.U*{headh}",
                            6 if mini else 8)
     out += c_day_cells(mini)
@@ -956,14 +978,17 @@ def c_timed(key):
     out += "[Geometry]\nNoLine = TRUE\n" + path([("0", f"Height-Sheet.1!User.U*{title}"), ("Width", f"Height-Sheet.1!User.U*{title}"), ("Width", "Height"), ("0", "Height"), ("0", f"Height-Sheet.1!User.U*{title}")]) + "\n"
     if week:
         iso = "INT((DAYOFYEAR(Sheet.1!User.JFD_CFirst+3-MODULUS(WEEKDAY(Sheet.1!User.JFD_CFirst)-1,7))-1)/7)+1"
-        title_field = f"Sheet.1!User.JFD_CWeek&\" \"&({iso})&\": \"&FORMAT(Sheet.1!User.JFD_CFirst,Sheet.1!User.JFD_CDateMask)&\" – \"&FORMAT(Sheet.1!User.JFD_CFirst+6,Sheet.1!User.JFD_CDateMask)&\" \"&YEAR(Sheet.1!User.JFD_CFirst+6)"
+        head_fields = ([text_field(f"Sheet.1!User.JFD_CWeek&\" \"&({iso})"),
+                        date_field("Sheet.1!User.JFD_CFirst", "Sheet.1!User.JFD_CDateMask"),
+                        date_field("Sheet.1!User.JFD_CFirst+6", "Sheet.1!User.JFD_CDateMask"),
+                        text_field("YEAR(Sheet.1!User.JFD_CFirst+6)&\"\"")], "{fld 0}: {fld 1} – {fld 2} {fld 3}")
     else:
-        title_field = "FORMAT(Sheet.1!User.JFD_CFirst,Sheet.1!User.JFD_CLongMask)"
-    out += c_title_part(title_field, 14 if week else 12, f"Sheet.1!User.U*{title}")
+        head_fields = ([date_field("Sheet.1!User.JFD_CFirst", "Sheet.1!User.JFD_CLongMask")], "{fld 0}")
+    out += c_title_part(head_fields[0], 14 if week else 12, f"Sheet.1!User.U*{title}", head_fields[1])
     # the day heads: weekday and date; weekend and holiday tinted
     for c in range(cols):
         out += f"[Part Head{c + 1}]\n"
-        out += "".join(f"text.{l}: {{fld 0}}\\n{{cp 1}}{{fld 1}}\n" for l in LANGS)
+        out += "".join(f"text.{l}: {{fld 0}} {{fld 1}}\\n{{cp 1}}{{fld 2}}\n" for l in LANGS)
         out += "style: Text Only\n\n[Shape]\n"
         out += text_box_shape(f"Sheet.1!User.JFD_CGridX0+Sheet.1!User.JFD_CCellW*{c + 0.5:g}", f"Sheet.1!Height-Sheet.1!User.U*{title + headh * 0.5:g}",
                               "Sheet.1!User.JFD_CCellW", f"Sheet.1!User.U*{headh}")
@@ -973,8 +998,8 @@ def c_timed(key):
         out += f"Hol:  Value = {holiday_of('User.D')}\nToday:  Value = User.D=Sheet.1!User.JFD_CToday\n\n"
         out += "[Geometry]\nNoLine = TRUE\nNoShow = AND(NOT(User.Today),NOT(User.Off),User.Hol=0)\n"
         out += path([("0", "0"), ("Width", "0"), ("Width", "Height"), ("0", "Height"), ("0", "0")]) + "\n"
-        out += "[Field]\nRow  Value = INDEX(MODULUS(WEEKDAY(User.D)-1,7),Sheet.1!User.JFD_CDayNames)&\" \"&FORMAT(User.D,Sheet.1!User.JFD_CDateMask); Type = 0; Format = \"@\"\n"
-        out += "Row  Value = INDEX(User.Hol-1,Sheet.1!User.JFD_CHN); Type = 0; Format = \"@\"\n\n"
+        out += "[Field]\n" + text_field("INDEX(MODULUS(WEEKDAY(User.D)-1,7),Sheet.1!User.JFD_CDayNames)")
+        out += date_field("User.D", "Sheet.1!User.JFD_CDateMask") + text_field("INDEX(User.Hol-1,Sheet.1!User.JFD_CHN)") + "\n"
         ink = 'THEMEGUARD(IF(OR(User.Hol>0,User.Off),THEMEVAL("VariantColor4"),THEMEVAL("Dark")))'
         out += f"[Character]\nRow  Style = 1; Size = 8 pt; Color = {ink}\nRow  Style = 0; Size = 6 pt; Color = THEMEGUARD(THEMEVAL(\"VariantColor4\"))\n\n[Paragraph]\nRow  HorzAlign = 1\n\n"
     # the hours
@@ -982,7 +1007,7 @@ def c_timed(key):
         out += f"[Part Hour{h + 1}]\n" + fld_text() + "style: Text Only\n\n[Shape]\n"
         out += text_box_shape("Sheet.1!User.U*6", f"Sheet.1!User.JFD_CGridTop-Sheet.1!User.JFD_CCellH*{h}-Sheet.1!User.U*2", "Sheet.1!User.U*11", "Sheet.1!User.U*4",
                               hide=f"Sheet.1!User.JFD_CHourFrom+{h}>=Sheet.1!User.JFD_CHourTo", align_v=0)
-        out += f"\n[Field]\nRow  Value = FORMAT((Sheet.1!User.JFD_CHourFrom+{h})/24,Sheet.1!User.JFD_CTimeMask); Type = 0; Format = \"@\"\n\n"
+        out += "\n[Field]\n" + date_field(f"(Sheet.1!User.JFD_CHourFrom+{h})/24", "Sheet.1!User.JFD_CTimeMask") + "\n"
         out += "[Character]\nRow  Size = 7 pt\n\n[Paragraph]\nRow  HorzAlign = 1\n\n"
     # the rules
     out += "[Part Grid]\nline_style: Connector\n\n[Shape]\n" + RULE_SHAPE + "\n"
@@ -1008,7 +1033,7 @@ def c_year():
     out += cells5("Prompt", T("Das Jahr der Übersicht", "The year shown", "El año mostrado", "L'anno mostrato", "L'année affichée")) + "        Value = 2026\n\n"
     out += "[User]\n" + len_row("U", 1) + "JFD_CSheet:  Value = 6\nJFD_CWS:  Value = 1\nJFD_CWF:  Value = 1\nJFD_CWK:  Value = 5\n"
     out += 'JFD_CMonthMaster:  Value = USE("Mini month")\n\n'
-    out += c_title_part("Sheet.1!Prop.Year&\"\"", 16, "Sheet.1!User.U*12")
+    out += c_title_part([text_field("Sheet.1!Prop.Year&\"\"")], 16, "Sheet.1!User.U*12")
     return out
 
 
@@ -1044,7 +1069,7 @@ def c_appointment():
     out += "Location:  Type = 0\n" + cells5("Label", T("Ort", "Location", "Lugar", "Luogo", "Lieu"))
     out += cells5("Prompt", T("Wo der Termin stattfindet", "Where it takes place", "Dónde tiene lugar", "Dove si svolge", "Où il a lieu"))
     out += '        Value = ""\n\n'
-    out += "[Field]\nRow  Value = FORMAT(Prop.Start,User.JFD_CTimeMask); Type = 0; Format = \"@\"\nRow  Value = Prop.Subject; Type = 0; Format = \"@\"\n\n"
+    out += "[Field]\n" + date_field("Prop.Start", "User.JFD_CTimeMask") + text_field("Prop.Subject") + "\n"
     out += "[Character]\nRow  Style = 1; Size = 7 pt\nRow  Style = 0; Size = 7 pt\n\n[Paragraph]\nRow  HorzAlign = 0\n\n"
     out += "[Geometry]\nNoShow = NOT(User.JFD_CShown)\n" + path([("0", "0"), ("Width", "0"), ("Width", "Height"), ("0", "Height"), ("0", "0")])
     return out
