@@ -513,8 +513,9 @@ beratend, Durchsetzen als Option.
 - **Verlust:** Für die Staukontrolle und den zuverlässigen Teilkanal gilt ein Paket als verloren, wenn ein drei Nummern
   neueres bestätigt ist oder es 9/8 der Umlaufzeit vor dem neuesten bestätigten ging (RFC 9002 §6.1); seine Stücke gehen
   sofort wieder (Fast Retransmit, vorher erst nach 32 Paketen oder der Zeitgrenze). Das `Lost` der App bleibt, wie es war
-  (die Acks 32 weiter): Für den Netcode ändert sich nichts. Ein überfälliges Stück geht als Probe auch bei vollem Fenster
-  (wie die Probe-Zeitgrenze von QUIC).
+  (die Acks 32 weiter): Für den Netcode ändert sich nichts. Ist bei vollem Fenster das Ack eines Stücks überfällig,
+  gehen höchstens zwei Pakete als Proben daran vorbei (die Probe-Zeitgrenze von QUIC, RFC 9002 §6.2.4), dann keine bis
+  zur nächsten Zeitgrenze, die sich verdoppelt, solange kein Ack kommt.
 - **Umlaufzeit:** wie bisher geglättet, dazu die kleinste und die neueste Messung. Die Ack-Verzögerung des Gegenübers
   steckt darin (DATA hat kein Feld für sie, und das Format bleibt).
 - **Pacing:** Der zuverlässige Teilkanal verteilt das Fenster über die Umlaufzeit, mit 1,25 × Fenster / Umlaufzeit (das N
@@ -524,6 +525,14 @@ beratend, Durchsetzen als Option.
   aber immer die Hälfte des Fensters: Eine App, die mehr unzuverlässig schickt, als das Fenster erlaubt (`send` berät nur),
   hungert ihn nicht aus. Im ersten Entwurf stand er im Sturm (50 % Verlust) still, weil 600 Pakete je Sekunde des Tests das
   geschrumpfte Fenster allein füllten und nur noch Proben durchkamen.
+- **Gefunden im Review (Copilot):** Bei vollem Fenster ging jedes überfällige Stück als Probe, also ein ganzes Fenster
+  in einem Stoß. Anhaltender Stau griff nie: Der Test verlangte, dass das neueste bestätigte Paket vor dem ersten
+  verlorenen ging, und es ging immer danach. Jetzt zählen alle Verluste seit dem letzten Blick (auch die, an denen die
+  Acks vorbeizogen), und zwischen zweien darf kein bestätigtes Paket liegen. Beides hat eine Prüfung in `cc`, die ohne
+  die Behebung scheitert. Die Behebung der Proben zeigte eine Lücke im TCP Reno des Tests: Es setzte seine Zeitgrenze bei
+  jedem teilweisen Ack neu statt nur beim ersten (RFC 6582 3.2) und reparierte nach einem Schwall von Verlusten 20 s lang
+  ein Loch je Umlauf; netchans Stöße hatten das verdeckt. Mit der Regel des RFC liegt netchan neben TCP auf sieben
+  Leitungen von 0,5 bis 3 MB/s zwischen 0,91 und 1,42 (mit den alten Proben bei 3 MB/s 2,7).
 - **Was die App sieht:** `congestion()` am Client und `congestion(id)` am Server: Fenster, Bytes unterwegs, die Rate des
   Pacings, Umlaufzeit und kleinste Umlaufzeit, Slow Start, Zahl der beantworteten Verluste und der verlorenen Pakete. Ein
   Spiel kann daran die Größe oder Rate seiner Schnappschüsse ausrichten. `congestion_limits_send` (Vorgabe aus) lässt
@@ -578,7 +587,7 @@ braucht rund 70 Pakete je Sekunde je Client, 300 lassen Luft für Stöße.
 | sim | 226 | der Kanal auf einem simulierten Netz mit virtueller Uhr (siehe unten) |
 | reliable | 53 | der zuverlässige Teilkanal auf demselben simulierten Netz (seit U10, siehe unten) |
 | frag | 150 | unzuverlässige Nachrichten in Stücken auf demselben simulierten Netz (seit U28a, siehe unten) |
-| cc | 38 | die Staukontrolle an einem Engpass gegen ein TCP Reno (seit U28b, siehe unten) |
+| cc | 44 | die Staukontrolle an einem Engpass gegen ein TCP Reno (seit U28b, siehe unten) |
 | udp | 23 | Kanal über UDP auf Loopback (IPv4, IPv6): 2000 Echos bis 1200 Bytes, alle geliefert, Grenzen der Nutzlast, 12 zuverlässige Nachrichten bis 100 KB hin und zurück, 40 unzuverlässige von 1201 Bytes bis 64 KiB in Stücken hin und zurück, Trennen, Stopp des Servers (`BYE_SHUTDOWN`), Clients ohne `poll` laufen ab, `max_connections`, fremde Protokoll-Id, der statische Schlüssel (der richtige verbindet und hat ein Echo, ein anderer endet mit `ServerKey`), niemand da (`ConnectTimeout`), die Berechtigungen (192.0.2.1 und 0.0.0.0:45678 abgelehnt) |
 | wschan | 25 | Kanal über WebSocket: 2000 Echos bis 8000 Bytes in Reihenfolge, 60 KB am Stück, 12 zuverlässige Nachrichten hin und zurück, Trennen; Nachrichten in Stücken an der Grenze der Warteschlangen (`NotConnected` vor `Connected`, `Size` statt `Backlog`, die größte passende hin und zurück); 12 UDP- und 12 WebSocket-Clients an einem Server mit je 200 Echos; falscher Pfad; Berechtigungen; der WebSocket-Typ von `netchan` gegen den Echo-Server von `netio` |
 | fuzz | 10 | 2,22 Mio. Fälle mit festem Seed (siehe unten) |
@@ -626,24 +635,27 @@ Speicher).
 Die Staukontrolle (`cc`, seit U28b): ein eigenes Netz mit einem Engpass je Richtung (Rate, Warteschlange mit Drop-Tail,
 Laufzeit, zufälliger Verlust hinter der Warteschlange; 28 Bytes IP und UDP je Datagramm), auf dem netchans Kerne und
 TCP-Flüsse sich die Leitung teilen. Die unabhängige Referenz ist ein TCP Reno aus dem Lehrbuch im Test: Slow Start und
-Congestion Avoidance nach RFC 5681, Fast Recovery nach RFC 6582, Zeitgrenze nach RFC 6298 mit Go-back-N, ein Empfänger,
+Congestion Avoidance nach RFC 5681, Fast Recovery nach RFC 6582 (die Zeitgrenze nur beim ersten teilweisen Ack neu,
+3.2), Zeitgrenze nach RFC 6298 mit Go-back-N, ein Empfänger,
 der jedes zweite Segment oder nach 40 ms bestätigt. Gemessen (je 45 bis 60 s simuliert):
 
 | Fall | Ergebnis |
 | --- | --- |
 | allein, 1 MB/s, 40 ms, Puffer 1 BDP | 946 kB/s Nutzlast (die Leitung voll), Fenster um 65 KB, keine Pakete vom Server verworfen |
 | 64 kB/s mit den Vorgaben | festes Tempo: 56 % an der Warteschlange verloren, 56 kB/s; NewReno: 2,7 %, 60 kB/s |
-| neben TCP Reno, 1 MB/s / 40 ms und 2 MB/s / 80 ms | Verhältnis 1,03 und 1,05 auf der Leitung (Jain 1,000 und 0,999) |
-| zwei netchan-Flüsse, 1 MB/s | 470 und 477 kB/s (Jain 1,000) |
+| neben TCP Reno, 1 MB/s / 40 ms, 2 MB/s / 80 ms, 3 MB/s / 80 ms | Verhältnis 1,13, 0,74 und 1,14 auf der Leitung (Jain 0,996, 0,978 und 0,996) |
+| zwei netchan-Flüsse, 1 MB/s | 496 und 451 kB/s (Jain 0,998) |
 | Rate 1 → 0,5 → 1 MB/s | 475 kB/s bei der Hälfte (0,3 % Verlust), 945 kB/s danach |
-| 1 % zufälliger Verlust, 40 ms | netchan 378 kB/s, TCP Reno allein 405 kB/s (die Formel von Mathis: 272 bis 325) |
+| 1 % zufälliger Verlust, 40 ms | netchan 378 kB/s, TCP Reno allein 392 kB/s (die Formel von Mathis: 272 bis 325) |
 | 100 MB/s mit den Vorgaben | 130 kB/s (`reliable_bytes_per_s` 131), nichts vom Server verworfen |
 | Spielverkehr (60 Pakete je s) | allein bleibt das Fenster bei 12 290; neben einer großen Übertragung 0,3 % verloren, im Median 41 ms in eine Richtung (20 ms und die Warteschlange) |
 
 Geprüft wird: die Leitung zu mindestens 85 % voll, auf der langsamen Leitung unter 10 % Verlust und einem Viertel des
 festen Tempos, Verhältnisse zu TCP in [0,5; 2] und Jain ≥ 0,9, zwei Flüsse Jain ≥ 0,95, nach jedem Wechsel der Rate 75 %
 davon, bei 1 % Verlust höchstens Faktor 2 zu TCP Reno, `reliable_bytes_per_s` auf breiter Leitung gehalten, dazu
-`congestion()`, `congestion: false` und `congestion_limits_send`. NewReno füllt den Puffer des Engpasses, also warten
+`congestion()`, `congestion: false` und `congestion_limits_send`; an einer Verbindung von Hand höchstens zwei Proben je
+Zeitgrenze, anhaltender Stau nach einer Sekunde ohne Ack (das kleinste Fenster) und keiner, wenn dazwischen ein Ack kam.
+NewReno füllt den Puffer des Engpasses, also warten
 Spielpakete neben einer großen Übertragung so lange wie die Warteschlange (hier 40 ms); ein BBR-artiges Verfahren hielte
 sie kürzer, war aber gegen TCP schwer fair zu halten (Entscheidung vom 05.12.2026).
 

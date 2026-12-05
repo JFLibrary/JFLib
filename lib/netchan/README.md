@@ -125,7 +125,8 @@ Over UDP every packet with a payload counts as in flight until it is acknowledge
 (three newer packets acknowledged, or 9/8 of the round trip passed), and NewReno (RFC 9002) keeps a
 congestion window: slow start, half the window on a loss once per round trip, one datagram more per
 window after that. The reliable channel sends within the window, paced over the round trip, and
-resends a lost chunk at once; `reliable_bytes_per_s` stays its upper limit. Beside a TCP Reno flow
+resends a lost chunk at once; with the window full and an ack overdue, at most two packets go past it
+as probes per timeout; `reliable_bytes_per_s` stays its upper limit. Beside a TCP Reno flow
 on the same link each gets about half (the tests' simulated bottleneck, against a TCP of the
 textbook).
 

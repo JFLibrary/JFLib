@@ -2932,9 +2932,10 @@ Crates, die einer JF-App folgen:
   TRANSPORT.md „Staukontrolle“): NewReno wie RFC 9002 mit Pacing über alle Pakete mit Nutzlast, Verlust nach drei Paketen
   oder 9/8 der Umlaufzeit (das `Lost` der App blieb), Fast Retransmit, der zuverlässige Teilkanal im Fenster und unter
   `reliable_bytes_per_s`, mindestens mit der Hälfte des Fensters; `send` nur beratend (`congestion()`, auf Wunsch
-  `Error::Congested`). DATA blieb gleich (`netsum` unverändert). Geprüft in `nettest --test cc` (38 Prüfungen) an einem
+  `Error::Congested`); bei vollem Fenster höchstens zwei Proben je Zeitgrenze, anhaltender Stau nach RFC 9002 §7.6.
+  DATA blieb gleich (`netsum` unverändert). Geprüft in `nettest --test cc` (44 Prüfungen) an einem
   simulierten Engpass gegen ein TCP Reno aus dem Lehrbuch: Leitung voll, auf 64 kB/s 2,7 % statt 56 % Verlust, neben TCP
-  Verhältnis 1,03 und 1,05, zwei Flüsse Jain 1,0, Wechsel der Rate, 1 % Verlust wie TCP, die Grenzen des Servers,
+  Verhältnis 1,13, 0,74 und 1,14 auf drei Leitungen, zwei Flüsse Jain 1,0, Wechsel der Rate, 1 % Verlust wie TCP, die Grenzen des Servers,
   Spielverkehr. Offen: NAT-Traversal (U28c, Rendezvous mit Weiterleitung), Messungen zwischen echten Rechnern, Android
   (steht unter G7d Teil 2).
 - **P2** · *teilweise* (2026-11-22, U8) · `cas` (BackupCraft): Der Speicher ist eine Schnittstelle,

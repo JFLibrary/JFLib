@@ -42,7 +42,7 @@ pub const EARLY_MAX: usize = 512 * 1024;
 const RTO_FIRST_US: u64 = 250_000;
 /// the timeout's bounds (µs)
 const RTO_MIN_US: u64 = 50_000;
-const RTO_MAX_US: u64 = 1_000_000;
+pub(crate) const RTO_MAX_US: u64 = 1_000_000;
 /// the least the variation counts for (µs): a link without jitter would else time out at the
 /// round-trip time itself
 const RTO_VAR_MIN_US: f64 = 10_000.0;
