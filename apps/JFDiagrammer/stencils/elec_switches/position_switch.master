@@ -1,22 +1,24 @@
 # Erzeugt von stencils/make_electrical.py (JD30) -- nicht von Hand ändern.
-# Positionsschalter (IEC 60617-7): Schließer oder Öffner (Kontextmenü) mit dem Kennzeichen der
-# Positionsbetätigung, einem kleinen Dreieck am Kontaktstück.  Visios „Grenzschalter“.
+# Positionsschalter (IEC 60617-7): Schließer, Öffner oder Wechsler (Kontextmenü) mit dem Kennzeichen
+# der Positionsbetätigung, einem kleinen Dreieck am Kontaktstück.  Beim Wechsler liegt der erste
+# Verbindungspunkt am Öffner (x 0), der dritte am Schließer (x 10); sonst liegt der dritte auf dem
+# ersten.  Visios „Grenzschalter“, „Grenzschalter n/a“ und „Grenzschalter offen/geschlossen“.
 master: Position switch
 name.de: Positionsschalter
 name.en: Position switch
 name.es: Interruptor de posición
 name.it: Interruttore di posizione
 name.fr: Interrupteur de position
-prompt.de: Positionsschalter (Endschalter) nach IEC 60617-7: Kontakt mit dem Kennzeichen der Positionsbetätigung; Schließer oder Öffner. Varianten im Kontextmenü.
-prompt.en: Position switch (limit switch) to IEC 60617-7: a contact with the qualifier of position operation; make or break contact. Variants in the context menu.
-prompt.es: Interruptor de posición (final de carrera) según IEC 60617-7: contacto con el símbolo de accionamiento por posición; cierre o apertura. Variantes en el menú contextual.
-prompt.it: Interruttore di posizione (finecorsa) secondo IEC 60617-7: contatto con il simbolo di azionamento per posizione; chiusura o apertura. Varianti nel menu contestuale.
-prompt.fr: Interrupteur de position (fin de course) selon la CEI 60617-7 : contact avec le symbole de commande par position ; fermeture ou ouverture. Variantes dans le menu contextuel.
-keywords.de: Positionsschalter, Endschalter, Grenzschalter, Grenztaster, Schließer, Öffner, IEC 60617-7
-keywords.en: position switch, limit switch, end switch, make contact, break contact, IEC 60617-7
-keywords.es: interruptor de posición, final de carrera, límite, cierre, apertura, IEC 60617-7
-keywords.it: interruttore di posizione, finecorsa, fine corsa, chiusura, apertura, IEC 60617-7
-keywords.fr: interrupteur de position, fin de course, contact de position, fermeture, ouverture, CEI 60617-7
+prompt.de: Positionsschalter (Endschalter) nach IEC 60617-7: Kontakt mit dem Kennzeichen der Positionsbetätigung; Schließer, Öffner oder Wechsler. Varianten im Kontextmenü.
+prompt.en: Position switch (limit switch) to IEC 60617-7: a contact with the qualifier of position operation; make, break or change-over contact. Variants in the context menu.
+prompt.es: Interruptor de posición (final de carrera) según IEC 60617-7: contacto con el símbolo de accionamiento por posición; cierre, apertura o conmutado. Variantes en el menú contextual.
+prompt.it: Interruttore di posizione (finecorsa) secondo IEC 60617-7: contatto con il simbolo di azionamento per posizione; chiusura, apertura o scambio. Varianti nel menu contestuale.
+prompt.fr: Interrupteur de position (fin de course) selon la CEI 60617-7 : contact avec le symbole de commande par position ; fermeture, ouverture ou inverseur. Variantes dans le menu contextuel.
+keywords.de: Positionsschalter, Endschalter, Grenzschalter, Grenztaster, Schließer, Öffner, Wechsler, IEC 60617-7
+keywords.en: position switch, limit switch, end switch, make contact, break contact, change-over, IEC 60617-7
+keywords.es: interruptor de posición, final de carrera, límite, cierre, apertura, conmutado, IEC 60617-7
+keywords.it: interruttore di posizione, finecorsa, fine corsa, chiusura, apertura, scambio, IEC 60617-7
+keywords.fr: interrupteur de position, fin de course, contact de position, fermeture, ouverture, inverseur, CEI 60617-7
 line_style: Connector
 fill_style: Normal
 text_style: Normal
@@ -60,16 +62,16 @@ Contact:  Type = 1
         Label.es = "Contacto"
         Label.it = "Contatto"
         Label.fr = "Contact"
-        Prompt.de = "Schließer oder Öffner"
-        Prompt.en = "Make (normally open) or break (normally closed) contact"
-        Prompt.es = "Contacto de cierre (NA) o de apertura (NC)"
-        Prompt.it = "Contatto di chiusura (NA) o di apertura (NC)"
-        Prompt.fr = "Contact à fermeture (NO) ou à ouverture (NF)"
-        Format.de = "Schließer;Öffner"
-        Format.en = "Make contact;Break contact"
-        Format.es = "Cierre (NA);Apertura (NC)"
-        Format.it = "Chiusura (NA);Apertura (NC)"
-        Format.fr = "Fermeture (NO);Ouverture (NF)"
+        Prompt.de = "Schließer, Öffner oder Wechsler"
+        Prompt.en = "Make, break or change-over contact"
+        Prompt.es = "Contacto de cierre, de apertura o conmutado"
+        Prompt.it = "Contatto di chiusura, di apertura o di scambio"
+        Prompt.fr = "Contact à fermeture, à ouverture ou inverseur"
+        Format.de = "Schließer;Öffner;Wechsler"
+        Format.en = "Make contact;Break contact;Change-over contact"
+        Format.es = "Cierre (NA);Apertura (NC);Conmutado"
+        Format.it = "Chiusura (NA);Apertura (NC);Scambio"
+        Format.fr = "Fermeture (NO);Ouverture (NF);Inverseur"
         Value = INDEX(0,Prop.Contact.Format)
 
 [Actions]
@@ -93,6 +95,13 @@ Contact1:  Action = SETF(GETREF(Prop.Contact),"INDEX(1,Prop.Contact.Format)")
         Menu.es = "Apertura (NC)"
         Menu.it = "Apertura (NC)"
         Menu.fr = "Ouverture (NF)"
+Contact2:  Action = SETF(GETREF(Prop.Contact),"INDEX(2,Prop.Contact.Format)")
+        Checked = User.Contact=2; FlyoutChild = TRUE
+        Menu.de = "Wechsler"
+        Menu.en = "Change-over contact"
+        Menu.es = "Conmutado"
+        Menu.it = "Scambio"
+        Menu.fr = "Inverseur"
 
 [Controls]
 Row_1:  X = Width+1 mm+0.5*(ABS(SIN(Angle))*TxtHeight+ABS(COS(Angle))*TxtWidth); Y = Height*0.5
@@ -106,8 +115,9 @@ Row_1:  X = Width+1 mm+0.5*(ABS(SIN(Angle))*TxtHeight+ABS(COS(Angle))*TxtWidth);
         Tip.fr = "Déplacer l'étiquette"
 
 [Connection]
-Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = IF(User.Contact=2,0,Width*0.5); Y = Height; DirX = 0; DirY = -1
 Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = IF(User.Contact=2,Width,Width*0.5); Y = Height; DirX = 0; DirY = -1
 
 [Geometry]
 NoShow = NOT(User.Contact=0)
@@ -129,6 +139,19 @@ LineTo  X = Width*0.5; Y = Height*0.65
 LineTo  X = Width*0.08; Y = Height*0.65
 MoveTo  X = Width*0.5; Y = Height*0.3
 LineTo  X = Width*0.14; Y = Height*0.71
+
+[Geometry]
+NoShow = NOT(User.Contact=2)
+NoFill = TRUE
+MoveTo  X = Width*0.5; Y = 0
+LineTo  X = Width*0.5; Y = Height*0.3
+MoveTo  X = Width*0.5; Y = Height*0.3
+LineTo  X = Width*0.14; Y = Height*0.71
+MoveTo  X = 0; Y = Height
+LineTo  X = 0; Y = Height*0.65
+LineTo  X = Width*0.26; Y = Height*0.65
+MoveTo  X = Width; Y = Height
+LineTo  X = Width; Y = Height*0.65
 
 [Geometry]
 NoFill = TRUE

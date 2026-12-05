@@ -9,6 +9,6 @@ name.en: Machines and Mechanical Functions
 name.es: Máquinas y funciones mecánicas
 name.it: Macchine e funzioni meccaniche
 name.fr: Machines et fonctions mécaniques
-category: engineering
-masters: machine
-quick: 1
+category: electrical
+masters: machine, machine_connection, machine_winding, brush, permanent_magnet, actuator, delayed_action, automatic_return, detent, latching_device, blocking_device, mechanical_interlock, coupling, brake, gearing, rotation
+quick: 6

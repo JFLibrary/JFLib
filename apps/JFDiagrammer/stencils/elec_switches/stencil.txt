@@ -9,6 +9,6 @@ name.en: Switches and Relays
 name.es: Interruptores y relés
 name.it: Interruttori e relè
 name.fr: Interrupteurs et relais
-category: engineering
-masters: make_contact, break_contact, changeover_contact, push_button, position_switch, circuit_breaker, relay_coil
+category: electrical
+masters: make_contact, break_contact, changeover_contact, push_button, position_switch, circuit_breaker, relay_coil, relay, contactor, disconnector, fuse, signal_lamp, manual_switch, two_pole_switch, push_button_two, emergency_stop, multi_position_switch, sensor_switch, protective_switch, release
 quick: 6

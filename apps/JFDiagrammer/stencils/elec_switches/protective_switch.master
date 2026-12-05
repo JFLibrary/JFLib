@@ -1,0 +1,266 @@
+# Erzeugt von stencils/make_electrical.py (JD30) -- nicht von Hand ändern.
+# Schutzschalter (IEC 60617-7, Leistungsschalter mit Auslösern aus IEC 60617-2): Leistungsschalter bei
+# x 15, die Wirkverbindung nach links zu einem oder zwei Kästchen 4 x 4 mm der Auslöser: I> magnetisch
+# (Überstrom), Stufe thermisch (Überlast, Bimetall), IΔ Fehlerstrom, U< Unterspannung.  Auslöser im
+# Kontextmenü; thermisch und magnetisch ist der Motorschutz- bzw. Leitungsschutzschalter.  Visios
+# „Auslösungsschalter“; Motorschutz- und Fehlerstrom-Schutzschalter ohne Visio-Vorbild.
+master: Protective switch
+name.de: Schutzschalter mit Auslöser
+name.en: Protective switch with release
+name.es: Interruptor de protección con disparador
+name.it: Interruttore di protezione con sganciatore
+name.fr: Disjoncteur avec déclencheur
+prompt.de: Leistungsschalter mit Auslösern nach IEC 60617-7: Motorschutz- und Leitungsschutzschalter, Fehlerstrom-Schutzschalter, Unterspannungsauslösung. Varianten im Kontextmenü.
+prompt.en: Circuit-breaker with releases to IEC 60617-7: motor protection and miniature circuit-breakers, residual current devices, undervoltage release. Variants in the context menu.
+prompt.es: Interruptor automático con disparadores según IEC 60617-7: guardamotor, magnetotérmico, diferencial, disparo por mínima tensión. Variantes en el menú contextual.
+prompt.it: Interruttore automatico con sganciatori secondo IEC 60617-7: salvamotore, magnetotermico, differenziale, sgancio di minima tensione. Varianti nel menu contestuale.
+prompt.fr: Disjoncteur avec déclencheurs selon la CEI 60617-7 : disjoncteur-moteur, disjoncteur divisionnaire, différentiel, déclencheur à manque de tension. Variantes dans le menu contextuel.
+keywords.de: Motorschutzschalter, Leitungsschutzschalter, LS-Schalter, FI-Schalter, Fehlerstrom-Schutzschalter, RCD, Auslöser, IEC 60617-7
+keywords.en: motor protection switch, motor circuit-breaker, MCB, RCD, residual current device, RCBO, release, IEC 60617-7
+keywords.es: guardamotor, magnetotérmico, diferencial, interruptor diferencial, disparador, IEC 60617-7
+keywords.it: salvamotore, magnetotermico, differenziale, interruttore differenziale, sganciatore, IEC 60617-7
+keywords.fr: disjoncteur-moteur, disjoncteur divisionnaire, différentiel, interrupteur différentiel, déclencheur, CEI 60617-7
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 20 mm
+Width.us = 0.8 in
+Height = 20 mm
+Height.us = 0.8 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# die Beschriftung neben dem Symbol, aufrecht wie bei Visios Elektro-Shapes; die Breite mit
+# Spielraum für die fette Schrift mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Electrical;Switch"
+Release:  Value = MAX(0,LOOKUP(Prop.Release,Prop.Release.Format))
+
+[Property]
+Release:  Type = 1
+        Label.de = "Auslöser"
+        Label.en = "Release"
+        Label.es = "Disparador"
+        Label.it = "Sganciatore"
+        Label.fr = "Déclencheur"
+        Prompt.de = "Die Auslöser des Schalters (IEC 60617-2)"
+        Prompt.en = "The releases of the switch (IEC 60617-2)"
+        Prompt.es = "Los disparadores del interruptor (IEC 60617-2)"
+        Prompt.it = "Gli sganciatori dell'interruttore (IEC 60617-2)"
+        Prompt.fr = "Les déclencheurs du disjoncteur (CEI 60617-2)"
+        Format.de = "Thermisch und magnetisch (Motorschutz, LS);Magnetisch (Überstrom);Thermisch (Überlast);Fehlerstrom (FI);Fehlerstrom und Überstrom (FI/LS);Unterspannung"
+        Format.en = "Thermal and magnetic (motor protection, MCB);Magnetic (overcurrent);Thermal (overload);Residual current (RCD);Residual current and overcurrent (RCBO);Undervoltage"
+        Format.es = "Térmico y magnético (guardamotor, PIA);Magnético (sobreintensidad);Térmico (sobrecarga);Corriente diferencial;Diferencial y sobreintensidad;Mínima tensión"
+        Format.it = "Termico e magnetico (salvamotore, MCB);Magnetico (sovracorrente);Termico (sovraccarico);Corrente differenziale;Differenziale e sovracorrente;Minima tensione"
+        Format.fr = "Thermique et magnétique (disjoncteur-moteur);Magnétique (surintensité);Thermique (surcharge);Courant différentiel;Différentiel et surintensité;Manque de tension"
+        Value = INDEX(0,Prop.Release.Format)
+
+[Actions]
+Release:  Action = 0
+        Menu.de = "Auslöser"
+        Menu.en = "Release"
+        Menu.es = "Disparador"
+        Menu.it = "Sganciatore"
+        Menu.fr = "Déclencheur"
+Release0:  Action = SETF(GETREF(Prop.Release),"INDEX(0,Prop.Release.Format)")
+        Checked = User.Release=0; FlyoutChild = TRUE
+        Menu.de = "Thermisch und magnetisch (Motorschutz, LS)"
+        Menu.en = "Thermal and magnetic (motor protection, MCB)"
+        Menu.es = "Térmico y magnético (guardamotor, PIA)"
+        Menu.it = "Termico e magnetico (salvamotore, MCB)"
+        Menu.fr = "Thermique et magnétique (disjoncteur-moteur)"
+Release1:  Action = SETF(GETREF(Prop.Release),"INDEX(1,Prop.Release.Format)")
+        Checked = User.Release=1; FlyoutChild = TRUE
+        Menu.de = "Magnetisch (Überstrom)"
+        Menu.en = "Magnetic (overcurrent)"
+        Menu.es = "Magnético (sobreintensidad)"
+        Menu.it = "Magnetico (sovracorrente)"
+        Menu.fr = "Magnétique (surintensité)"
+Release2:  Action = SETF(GETREF(Prop.Release),"INDEX(2,Prop.Release.Format)")
+        Checked = User.Release=2; FlyoutChild = TRUE
+        Menu.de = "Thermisch (Überlast)"
+        Menu.en = "Thermal (overload)"
+        Menu.es = "Térmico (sobrecarga)"
+        Menu.it = "Termico (sovraccarico)"
+        Menu.fr = "Thermique (surcharge)"
+Release3:  Action = SETF(GETREF(Prop.Release),"INDEX(3,Prop.Release.Format)")
+        Checked = User.Release=3; FlyoutChild = TRUE
+        Menu.de = "Fehlerstrom (FI)"
+        Menu.en = "Residual current (RCD)"
+        Menu.es = "Corriente diferencial"
+        Menu.it = "Corrente differenziale"
+        Menu.fr = "Courant différentiel"
+Release4:  Action = SETF(GETREF(Prop.Release),"INDEX(4,Prop.Release.Format)")
+        Checked = User.Release=4; FlyoutChild = TRUE
+        Menu.de = "Fehlerstrom und Überstrom (FI/LS)"
+        Menu.en = "Residual current and overcurrent (RCBO)"
+        Menu.es = "Diferencial y sobreintensidad"
+        Menu.it = "Differenziale e sovracorrente"
+        Menu.fr = "Différentiel et surintensité"
+Release5:  Action = SETF(GETREF(Prop.Release),"INDEX(5,Prop.Release.Format)")
+        Checked = User.Release=5; FlyoutChild = TRUE
+        Menu.de = "Unterspannung"
+        Menu.en = "Undervoltage"
+        Menu.es = "Mínima tensión"
+        Menu.it = "Minima tensione"
+        Menu.fr = "Manque de tension"
+
+[Controls]
+Row_1:  X = Width+1 mm+0.5*(ABS(SIN(Angle))*TxtHeight+ABS(COS(Angle))*TxtWidth); Y = Height*0.5
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = Width*0.75; Y = Height; DirX = 0; DirY = -1
+Row  X = Width*0.75; Y = 0; DirX = 0; DirY = 1
+
+[Geometry]
+MoveTo  X = Width*0.3; Y = Height*0.405
+LineTo  X = Width*0.5; Y = Height*0.405
+LineTo  X = Width*0.5; Y = Height*0.605
+LineTo  X = Width*0.3; Y = Height*0.605
+LineTo  X = Width*0.3; Y = Height*0.405
+
+[Geometry]
+NoShow = NOT(OR(User.Release=0,User.Release=4))
+MoveTo  X = Width*0.05; Y = Height*0.405
+LineTo  X = Width*0.25; Y = Height*0.405
+LineTo  X = Width*0.25; Y = Height*0.605
+LineTo  X = Width*0.05; Y = Height*0.605
+LineTo  X = Width*0.05; Y = Height*0.405
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.75; Y = 0
+LineTo  X = Width*0.75; Y = Height*0.3
+MoveTo  X = Width*0.75; Y = Height
+LineTo  X = Width*0.75; Y = Height*0.65
+MoveTo  X = Width*0.75; Y = Height*0.3
+LineTo  X = Width*0.57; Y = Height*0.71
+MoveTo  X = Width*0.7; Y = Height*0.7
+LineTo  X = Width*0.8; Y = Height*0.6
+MoveTo  X = Width*0.7; Y = Height*0.6
+LineTo  X = Width*0.8; Y = Height*0.7
+MoveTo  X = Width*0.66; Y = Height*0.505
+LineTo  X = Width*0.61; Y = Height*0.505
+MoveTo  X = Width*0.575; Y = Height*0.505
+LineTo  X = Width*0.525; Y = Height*0.505
+
+[Geometry]
+NoShow = NOT(User.Release=0)
+NoFill = TRUE
+MoveTo  X = Width*0.3604; Y = Height*0.445
+LineTo  X = Width*0.3604; Y = Height*0.565
+MoveTo  X = Width*0.3448; Y = Height*0.565
+LineTo  X = Width*0.376; Y = Height*0.565
+MoveTo  X = Width*0.3448; Y = Height*0.445
+LineTo  X = Width*0.376; Y = Height*0.445
+MoveTo  X = Width*0.3952; Y = Height*0.5482
+LineTo  X = Width*0.4552; Y = Height*0.505
+LineTo  X = Width*0.3952; Y = Height*0.4618
+MoveTo  X = Width*0.1; Y = Height*0.465
+LineTo  X = Width*0.15; Y = Height*0.465
+LineTo  X = Width*0.15; Y = Height*0.545
+LineTo  X = Width*0.2; Y = Height*0.545
+
+[Geometry]
+NoShow = NOT(User.Release=1)
+NoFill = TRUE
+MoveTo  X = Width*0.3604; Y = Height*0.445
+LineTo  X = Width*0.3604; Y = Height*0.565
+MoveTo  X = Width*0.3448; Y = Height*0.565
+LineTo  X = Width*0.376; Y = Height*0.565
+MoveTo  X = Width*0.3448; Y = Height*0.445
+LineTo  X = Width*0.376; Y = Height*0.445
+MoveTo  X = Width*0.3952; Y = Height*0.5482
+LineTo  X = Width*0.4552; Y = Height*0.505
+LineTo  X = Width*0.3952; Y = Height*0.4618
+
+[Geometry]
+NoShow = NOT(User.Release=2)
+NoFill = TRUE
+MoveTo  X = Width*0.35; Y = Height*0.465
+LineTo  X = Width*0.4; Y = Height*0.465
+LineTo  X = Width*0.4; Y = Height*0.545
+LineTo  X = Width*0.45; Y = Height*0.545
+
+[Geometry]
+NoShow = NOT(User.Release=3)
+NoFill = TRUE
+MoveTo  X = Width*(7.095/20); Y = Height*0.4498
+LineTo  X = Width*(7.095/20); Y = Height*0.5602
+MoveTo  X = Width*0.3404; Y = Height*0.5602
+LineTo  X = Width*0.3691; Y = Height*0.5602
+MoveTo  X = Width*0.3404; Y = Height*0.4498
+LineTo  X = Width*0.3691; Y = Height*0.4498
+MoveTo  X = Width*(7.735/20); Y = Height*0.4498
+LineTo  X = Width*0.4232; Y = Height*0.5602
+LineTo  X = Width*0.4596; Y = Height*0.4498
+LineTo  X = Width*(7.735/20); Y = Height*0.4498
+
+[Geometry]
+NoShow = NOT(User.Release=4)
+NoFill = TRUE
+MoveTo  X = Width*0.3604; Y = Height*0.445
+LineTo  X = Width*0.3604; Y = Height*0.565
+MoveTo  X = Width*0.3448; Y = Height*0.565
+LineTo  X = Width*0.376; Y = Height*0.565
+MoveTo  X = Width*0.3448; Y = Height*0.445
+LineTo  X = Width*0.376; Y = Height*0.445
+MoveTo  X = Width*0.3952; Y = Height*0.5482
+LineTo  X = Width*0.4552; Y = Height*0.505
+LineTo  X = Width*0.3952; Y = Height*0.4618
+MoveTo  X = Width*(2.095/20); Y = Height*0.4498
+LineTo  X = Width*(2.095/20); Y = Height*0.5602
+MoveTo  X = Width*0.0904; Y = Height*0.5602
+LineTo  X = Width*0.1191; Y = Height*0.5602
+MoveTo  X = Width*0.0904; Y = Height*0.4498
+LineTo  X = Width*0.1191; Y = Height*0.4498
+MoveTo  X = Width*(2.735/20); Y = Height*0.4498
+LineTo  X = Width*0.1732; Y = Height*0.5602
+LineTo  X = Width*0.2096; Y = Height*0.4498
+LineTo  X = Width*(2.735/20); Y = Height*0.4498
+
+[Geometry]
+NoShow = NOT(User.Release=5)
+NoFill = TRUE
+MoveTo  X = Width*(6.609/20); Y = Height*0.5602
+LineTo  X = Width*(6.609/20); Y = Height*0.4829
+EllipticalArcTo  X = Width*(7.271/20); Y = Height*0.4498; A = Width*(6.803/20); B = Height*0.4595; C = 0 deg; D = Width/Height
+EllipticalArcTo  X = Width*0.3967; Y = Height*0.4829; A = Width*0.387; B = Height*0.4595; C = 0 deg; D = Width/Height
+LineTo  X = Width*0.3967; Y = Height*0.5602
+MoveTo  X = Width*(9.391/20); Y = Height*(10.895/20)
+LineTo  X = Width*(8.287/20); Y = Height*0.505
+LineTo  X = Width*(9.391/20); Y = Height*(9.305/20)
+
+[Geometry]
+NoShow = NOT(OR(User.Release=0,User.Release=4))
+NoFill = TRUE
+MoveTo  X = Width*0.25; Y = Height*0.505
+LineTo  X = Width*0.3; Y = Height*0.505

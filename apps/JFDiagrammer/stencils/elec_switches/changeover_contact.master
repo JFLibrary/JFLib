@@ -1,22 +1,23 @@
 # Erzeugt von stencils/make_electrical.py (JD30) -- nicht von Hand ändern.
 # Wechsler (IEC 60617-7): gemeinsamer Anschluss unten, das bewegliche Kontaktstück liegt am Öffner
-# links oben (Anschluss bei x 0), der Schließer rechts oben (x 10).  Visios „Wechslerkontakt“.
+# links oben (Anschluss bei x 0), der Schließer rechts oben (x 10).  Verzögerung im Kontextmenü wie beim
+# Schließer.  Visios „Wechslerkontakt“.
 master: Change-over contact
 name.de: Wechsler
 name.en: Change-over contact
 name.es: Contacto conmutado
 name.it: Contatto di scambio
 name.fr: Contact inverseur
-prompt.de: Wechsler nach IEC 60617-7: ein beweglicher Kontakt zwischen Öffner (links) und Schließer (rechts).
-prompt.en: Change-over contact to IEC 60617-7: one moving contact between the break side (left) and the make side (right).
-prompt.es: Contacto conmutado según IEC 60617-7: un contacto móvil entre el lado de apertura (izquierda) y el de cierre (derecha).
-prompt.it: Contatto di scambio secondo IEC 60617-7: un contatto mobile tra il lato di apertura (sinistra) e quello di chiusura (destra).
-prompt.fr: Contact inverseur selon la CEI 60617-7 : un contact mobile entre le côté ouverture (gauche) et le côté fermeture (droite).
-keywords.de: Wechsler, Umschalter, Wechselkontakt, SPDT, Kontakt, IEC 60617-7
-keywords.en: change-over contact, changeover, SPDT, two-way contact, contact, IEC 60617-7
-keywords.es: contacto conmutado, conmutador, SPDT, contacto, IEC 60617-7
-keywords.it: contatto di scambio, deviatore, SPDT, contatto, IEC 60617-7
-keywords.fr: contact inverseur, inverseur, SPDT, contact, CEI 60617-7
+prompt.de: Wechsler nach IEC 60617-7: ein beweglicher Kontakt zwischen Öffner (links) und Schließer (rechts); auch verzögert. Varianten im Kontextmenü.
+prompt.en: Change-over contact to IEC 60617-7: one moving contact between the break side (left) and the make side (right); also delayed. Variants in the context menu.
+prompt.es: Contacto conmutado según IEC 60617-7: un contacto móvil entre el lado de apertura (izquierda) y el de cierre (derecha); también retardado. Variantes en el menú contextual.
+prompt.it: Contatto di scambio secondo IEC 60617-7: un contatto mobile tra il lato di apertura (sinistra) e quello di chiusura (destra); anche ritardato. Varianti nel menu contestuale.
+prompt.fr: Contact inverseur selon la CEI 60617-7 : un contact mobile entre le côté ouverture (gauche) et le côté fermeture (droite) ; aussi temporisé. Variantes dans le menu contextuel.
+keywords.de: Wechsler, Umschalter, Wechselkontakt, SPDT, Kontakt, verzögert, IEC 60617-7
+keywords.en: change-over contact, changeover, SPDT, two-way contact, contact, delayed, IEC 60617-7
+keywords.es: contacto conmutado, conmutador, SPDT, contacto, retardado, IEC 60617-7
+keywords.it: contatto di scambio, deviatore, SPDT, contatto, ritardato, IEC 60617-7
+keywords.fr: contact inverseur, inverseur, SPDT, contact, temporisé, CEI 60617-7
 line_style: Connector
 fill_style: Normal
 text_style: Normal
@@ -51,6 +52,55 @@ TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
 
 [User]
 msvShapeCategories:  Value = "Electrical;Switch"
+Delay:  Value = MAX(0,LOOKUP(Prop.Delay,Prop.Delay.Format))
+
+[Property]
+Delay:  Type = 1
+        Label.de = "Verzögerung"
+        Label.en = "Delay"
+        Label.es = "Retardo"
+        Label.it = "Ritardo"
+        Label.fr = "Temporisation"
+        Prompt.de = "Ohne, beim Anzug (Schließen) oder beim Abfall (Öffnen) verzögert"
+        Prompt.en = "None, delayed on operating (closing) or on release (opening)"
+        Prompt.es = "Sin retardo, retardado a la conexión o a la desconexión"
+        Prompt.it = "Senza, ritardato all'eccitazione o alla diseccitazione"
+        Prompt.fr = "Sans, temporisé au travail ou au repos"
+        Format.de = "Unverzögert;Anzugverzögert;Abfallverzögert"
+        Format.en = "Not delayed;Delayed on operating;Delayed on release"
+        Format.es = "Sin retardo;Retardo a la conexión;Retardo a la desconexión"
+        Format.it = "Non ritardato;Ritardato all'eccitazione;Ritardato alla diseccitazione"
+        Format.fr = "Non temporisé;Temporisé au travail;Temporisé au repos"
+        Value = INDEX(0,Prop.Delay.Format)
+
+[Actions]
+Delay:  Action = 0
+        Menu.de = "Verzögerung"
+        Menu.en = "Delay"
+        Menu.es = "Retardo"
+        Menu.it = "Ritardo"
+        Menu.fr = "Temporisation"
+Delay0:  Action = SETF(GETREF(Prop.Delay),"INDEX(0,Prop.Delay.Format)")
+        Checked = User.Delay=0; FlyoutChild = TRUE
+        Menu.de = "Unverzögert"
+        Menu.en = "Not delayed"
+        Menu.es = "Sin retardo"
+        Menu.it = "Non ritardato"
+        Menu.fr = "Non temporisé"
+Delay1:  Action = SETF(GETREF(Prop.Delay),"INDEX(1,Prop.Delay.Format)")
+        Checked = User.Delay=1; FlyoutChild = TRUE
+        Menu.de = "Anzugverzögert"
+        Menu.en = "Delayed on operating"
+        Menu.es = "Retardo a la conexión"
+        Menu.it = "Ritardato all'eccitazione"
+        Menu.fr = "Temporisé au travail"
+Delay2:  Action = SETF(GETREF(Prop.Delay),"INDEX(2,Prop.Delay.Format)")
+        Checked = User.Delay=2; FlyoutChild = TRUE
+        Menu.de = "Abfallverzögert"
+        Menu.en = "Delayed on release"
+        Menu.es = "Retardo a la desconexión"
+        Menu.it = "Ritardato alla diseccitazione"
+        Menu.fr = "Temporisé au repos"
 
 [Controls]
 Row_1:  X = Width+1 mm+0.5*(ABS(SIN(Angle))*TxtHeight+ABS(COS(Angle))*TxtWidth); Y = Height*0.5
@@ -79,3 +129,19 @@ LineTo  X = 0; Y = Height*0.65
 LineTo  X = Width*0.26; Y = Height*0.65
 MoveTo  X = Width; Y = Height
 LineTo  X = Width; Y = Height*0.65
+
+[Geometry]
+NoShow = NOT(User.Delay=1)
+NoFill = TRUE
+MoveTo  X = Width*0.16; Y = Height*0.595
+EllipticalArcTo  X = Width*0.16; Y = Height*0.415; A = Width*0.04; B = Height*0.505; C = 0 deg; D = Width/Height*2
+MoveTo  X = Width*0.04; Y = Height*0.505
+LineTo  X = Width*0.32; Y = Height*0.505
+
+[Geometry]
+NoShow = NOT(User.Delay=2)
+NoFill = TRUE
+MoveTo  X = Width*0.04; Y = Height*0.595
+EllipticalArcTo  X = Width*0.04; Y = Height*0.415; A = Width*0.16; B = Height*0.505; C = 0 deg; D = Width/Height*2
+MoveTo  X = Width*0.16; Y = Height*0.505
+LineTo  X = Width*0.32; Y = Height*0.505

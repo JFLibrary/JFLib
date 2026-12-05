@@ -85,6 +85,55 @@ CONTACT = Choice("Contact", T("Kontakt", "Contact", "Contacto", "Contatto", "Con
 V2 = [(5, 20, "U"), (5, 0, "D")]
 V2W = [(15, 20, "U"), (15, 0, "D")]
 
+# (JD35) make, break or change-over contact (the change-over with three terminals)
+CONTACT3 = Choice("Contact", T("Kontakt", "Contact", "Contacto", "Contatto", "Contact"),
+                  T("Schließer, Öffner oder Wechsler", "Make, break or change-over contact",
+                    "Contacto de cierre, de apertura o conmutado", "Contatto di chiusura, di apertura o di scambio",
+                    "Contact à fermeture, à ouverture ou inverseur"),
+                  [T("Schließer", "Make contact", "Cierre (NA)", "Chiusura (NA)", "Fermeture (NO)"),
+                   T("Öffner", "Break contact", "Apertura (NC)", "Apertura (NC)", "Ouverture (NF)"),
+                   T("Wechsler", "Change-over contact", "Conmutado", "Scambio", "Inverseur")])
+
+
+def changeover(cx, show=None):
+    """change-over contact (Wechsler): common terminal at the bottom, the break side at cx-5 (its fixed
+    contact bent under the blade's tip), the make side at cx+5"""
+    return [line((cx, 0), (cx, PIV), show=show), blade(cx, show),
+            line((cx - 5, 20), (cx - 5, FIX), (round(cx - 2.4, 3), FIX), show=show), line((cx + 5, 20), (cx + 5, FIX), show=show)]
+
+
+def wx(v, w):
+    """x = v mm of a box w wide as a formula (for points that move with a variant)"""
+    from make_electrical import share
+    return "0" if abs(v) < 1e-9 else ("Width" if abs(v - w) < 1e-9 else f"Width*{share(v, w)}")
+
+
+def co_pins(cx, w, cond="User.Contact=2"):
+    """the top terminals of a contact at cx that becomes a change-over under `cond`: break side, make
+    side (both on cx otherwise)"""
+    return [("raw", f"IF({cond},{wx(cx - 5, w)},{wx(cx, w)})", "Height", "0", "-1"),
+            ("raw", f"IF({cond},{wx(cx + 5, w)},{wx(cx, w)})", "Height", "0", "-1")]
+
+
+DELAY = Choice("Delay", T("Verzögerung", "Delay", "Retardo", "Ritardo", "Temporisation"),
+               T("Ohne, beim Anzug (Schließen) oder beim Abfall (Öffnen) verzögert", "None, delayed on operating (closing) or on release (opening)",
+                 "Sin retardo, retardado a la conexión o a la desconexión", "Senza, ritardato all'eccitazione o alla diseccitazione",
+                 "Sans, temporisé au travail ou au repos"),
+               [T("Unverzögert", "Not delayed", "Sin retardo", "Non ritardato", "Non temporisé"),
+                T("Anzugverzögert", "Delayed on operating", "Retardo a la conexión", "Ritardato all'eccitazione", "Temporisé au travail"),
+                T("Abfallverzögert", "Delayed on release", "Retardo a la desconexión", "Ritardato alla diseccitazione", "Temporisé au repos")])
+
+
+def delay_marks(cx):
+    """delayed (IEC 60617-7): the "parachute" on the blade; like a canopy its bulge faces away from the
+    motion it brakes: operating (the blade moves to the right) -> "(", release -> ")"; the blade moves the
+    same way in make, break and change-over contacts, so the mark is the same"""
+    a, b = round(cx - 3.4, 3), round(cx - 4.6, 3)
+    return [path([("M", a, 11.9), ("A", a, 8.3, b, 10.1)], show="User.Delay=1"),
+            line((b, 10.1), blade_mid(cx), show="User.Delay=1"),
+            path([("M", b, 11.9), ("A", b, 8.3, a, 10.1)], show="User.Delay=2"),
+            line((a, 10.1), blade_mid(cx), show="User.Delay=2")]
+
 # ---------------------------------------------------------------- make contact (07-02-01)
 add(Sym(
     "Make contact", "make_contact", 10, 20,
@@ -100,21 +149,9 @@ add(Sym(
       "contatto di chiusura, normalmente aperto, NA, contatto, interruttore, ritardato, IEC 60617-7",
       "contact à fermeture, normalement ouvert, NO, contact, interrupteur, temporisé, CEI 60617-7"),
     V2,
-    [make(5),
-     # delayed (IEC 60617-7): the "parachute" on the blade; like a canopy its bulge faces away from
-     # the motion it brakes: closing (to the right) -> "(", opening (to the left) -> ")"
-     path([("M", 1.6, 11.9), ("A", 1.6, 8.3, 0.4, 10.1)], show="User.Delay=1"),
-     line((0.4, 10.1), blade_mid(5), show="User.Delay=1"),
-     path([("M", 0.4, 11.9), ("A", 0.4, 8.3, 1.6, 10.1)], show="User.Delay=2"),
-     line((1.6, 10.1), blade_mid(5), show="User.Delay=2")],
+    [make(5), delay_marks(5)],
     text="right",
-    choices=[Choice("Delay", T("Verzögerung", "Delay", "Retardo", "Ritardo", "Temporisation"),
-                    T("Ohne, beim Anzug (Schließen) oder beim Abfall (Öffnen) verzögert", "None, delayed on operating (closing) or on release (opening)",
-                      "Sin retardo, retardado a la conexión o a la desconexión", "Senza, ritardato all'eccitazione o alla diseccitazione",
-                      "Sans, temporisé au travail ou au repos"),
-                    [T("Unverzögert", "Not delayed", "Sin retardo", "Non ritardato", "Non temporisé"),
-                     T("Anzugverzögert", "Delayed on operating", "Retardo a la conexión", "Ritardato all'eccitazione", "Temporisé au travail"),
-                     T("Abfallverzögert", "Delayed on release", "Retardo a la desconexión", "Ritardato alla diseccitazione", "Temporisé au repos")])],
+    choices=[DELAY],
     comment="Schließer (IEC 60617-7 Kontakt, Arbeitskontakt): Anschlüsse oben und unten, das bewegliche Kontaktstück\n"
             "schräg nach links oben, in Ruhe offen.  Verzögerung im Kontextmenü: der Bogen des Verzögerungsglieds\n"
             "(IEC 60617-7, „Fallschirm“) am Kontaktstück; die Wölbung zeigt wie ein Schirm gegen die gebremste\n"
@@ -125,40 +162,43 @@ add(Sym(
 add(Sym(
     "Break contact", "break_contact", 10, 20,
     T("Öffner", "Break contact", "Contacto de apertura", "Contatto di apertura", "Contact à ouverture"),
-    T("Öffner (Ruhekontakt) nach IEC 60617-7: in Ruhestellung geschlossen.",
-      "Break contact (normally closed) to IEC 60617-7: closed at rest.",
-      "Contacto de apertura (normalmente cerrado) según IEC 60617-7: cerrado en reposo.",
-      "Contatto di apertura (normalmente chiuso) secondo IEC 60617-7: chiuso a riposo.",
-      "Contact à ouverture (normalement fermé) selon la CEI 60617-7 : fermé au repos."),
-    T("Öffner, Ruhekontakt, Kontakt, NC, Unterbrecher, Schalter, IEC 60617-7",
-      "break contact, normally closed, NC, contact, switch, IEC 60617-7",
-      "contacto de apertura, normalmente cerrado, NC, contacto, interruptor, IEC 60617-7",
-      "contatto di apertura, normalmente chiuso, NC, contatto, interruttore, IEC 60617-7",
-      "contact à ouverture, normalement fermé, NF, contact, interrupteur, CEI 60617-7"),
-    V2, [brk(5)], text="right",
+    T("Öffner (Ruhekontakt) nach IEC 60617-7: in Ruhestellung geschlossen; auch anzug- oder abfallverzögert.",
+      "Break contact (normally closed) to IEC 60617-7: closed at rest; also delayed on operating or on release.",
+      "Contacto de apertura (normalmente cerrado) según IEC 60617-7: cerrado en reposo; también con retardo a la conexión o a la desconexión.",
+      "Contatto di apertura (normalmente chiuso) secondo IEC 60617-7: chiuso a riposo; anche ritardato all'eccitazione o alla diseccitazione.",
+      "Contact à ouverture (normalement fermé) selon la CEI 60617-7 : fermé au repos ; aussi temporisé au travail ou au repos."),
+    T("Öffner, Ruhekontakt, Kontakt, NC, Unterbrecher, Schalter, verzögert, IEC 60617-7",
+      "break contact, normally closed, NC, contact, switch, delayed, IEC 60617-7",
+      "contacto de apertura, normalmente cerrado, NC, contacto, interruptor, retardado, IEC 60617-7",
+      "contatto di apertura, normalmente chiuso, NC, contatto, interruttore, ritardato, IEC 60617-7",
+      "contact à ouverture, normalement fermé, NF, contact, interrupteur, temporisé, CEI 60617-7"),
+    V2, [brk(5), delay_marks(5)], text="right", choices=[DELAY],
     comment="Öffner (IEC 60617-7, Ruhekontakt): das feste Kontaktstück knickt nach links unter die Spitze des\n"
-            "beweglichen, in Ruhe geschlossen.  Visios „Unterbrecher“.",
+            "beweglichen, in Ruhe geschlossen.  Verzögerung im Kontextmenü wie beim Schließer (das Kontaktstück\n"
+            "bewegt sich beim Betätigen ebenfalls nach rechts).  Visios „Unterbrecher“ und „Verzögerte\n"
+            "Unterbrechung 1/2“.",
 ))
 
 # ---------------------------------------------------------------- change-over contact (07-02-04)
 add(Sym(
     "Change-over contact", "changeover_contact", 10, 20,
     T("Wechsler", "Change-over contact", "Contacto conmutado", "Contatto di scambio", "Contact inverseur"),
-    T("Wechsler nach IEC 60617-7: ein beweglicher Kontakt zwischen Öffner (links) und Schließer (rechts).",
-      "Change-over contact to IEC 60617-7: one moving contact between the break side (left) and the make side (right).",
-      "Contacto conmutado según IEC 60617-7: un contacto móvil entre el lado de apertura (izquierda) y el de cierre (derecha).",
-      "Contatto di scambio secondo IEC 60617-7: un contatto mobile tra il lato di apertura (sinistra) e quello di chiusura (destra).",
-      "Contact inverseur selon la CEI 60617-7 : un contact mobile entre le côté ouverture (gauche) et le côté fermeture (droite)."),
-    T("Wechsler, Umschalter, Wechselkontakt, SPDT, Kontakt, IEC 60617-7",
-      "change-over contact, changeover, SPDT, two-way contact, contact, IEC 60617-7",
-      "contacto conmutado, conmutador, SPDT, contacto, IEC 60617-7",
-      "contatto di scambio, deviatore, SPDT, contatto, IEC 60617-7",
-      "contact inverseur, inverseur, SPDT, contact, CEI 60617-7"),
+    T("Wechsler nach IEC 60617-7: ein beweglicher Kontakt zwischen Öffner (links) und Schließer (rechts); auch verzögert.",
+      "Change-over contact to IEC 60617-7: one moving contact between the break side (left) and the make side (right); also delayed.",
+      "Contacto conmutado según IEC 60617-7: un contacto móvil entre el lado de apertura (izquierda) y el de cierre (derecha); también retardado.",
+      "Contatto di scambio secondo IEC 60617-7: un contatto mobile tra il lato di apertura (sinistra) e quello di chiusura (destra); anche ritardato.",
+      "Contact inverseur selon la CEI 60617-7 : un contact mobile entre le côté ouverture (gauche) et le côté fermeture (droite) ; aussi temporisé."),
+    T("Wechsler, Umschalter, Wechselkontakt, SPDT, Kontakt, verzögert, IEC 60617-7",
+      "change-over contact, changeover, SPDT, two-way contact, contact, delayed, IEC 60617-7",
+      "contacto conmutado, conmutador, SPDT, contacto, retardado, IEC 60617-7",
+      "contatto di scambio, deviatore, SPDT, contatto, ritardato, IEC 60617-7",
+      "contact inverseur, inverseur, SPDT, contact, temporisé, CEI 60617-7"),
     [(5, 0, "D"), (0, 20, "U"), (10, 20, "U")],
-    [line((5, 0), (5, PIV)), blade(5), line((0, 20), (0, FIX), (2.6, FIX)), line((10, 20), (10, FIX))],
-    text="right",
+    [line((5, 0), (5, PIV)), blade(5), line((0, 20), (0, FIX), (2.6, FIX)), line((10, 20), (10, FIX)), delay_marks(5)],
+    text="right", choices=[DELAY],
     comment="Wechsler (IEC 60617-7): gemeinsamer Anschluss unten, das bewegliche Kontaktstück liegt am Öffner\n"
-            "links oben (Anschluss bei x 0), der Schließer rechts oben (x 10).  Visios „Wechslerkontakt“.",
+            "links oben (Anschluss bei x 0), der Schließer rechts oben (x 10).  Verzögerung im Kontextmenü wie beim\n"
+            "Schließer.  Visios „Wechslerkontakt“.",
 ))
 
 # ---------------------------------------------------------------- push-button (07-07-02 with 02-13-05)
@@ -188,23 +228,27 @@ add(Sym(
 add(Sym(
     "Position switch", "position_switch", 10, 20,
     T("Positionsschalter", "Position switch", "Interruptor de posición", "Interruttore di posizione", "Interrupteur de position"),
-    T("Positionsschalter (Endschalter) nach IEC 60617-7: Kontakt mit dem Kennzeichen der Positionsbetätigung; Schließer oder Öffner.",
-      "Position switch (limit switch) to IEC 60617-7: a contact with the qualifier of position operation; make or break contact.",
-      "Interruptor de posición (final de carrera) según IEC 60617-7: contacto con el símbolo de accionamiento por posición; cierre o apertura.",
-      "Interruttore di posizione (finecorsa) secondo IEC 60617-7: contatto con il simbolo di azionamento per posizione; chiusura o apertura.",
-      "Interrupteur de position (fin de course) selon la CEI 60617-7 : contact avec le symbole de commande par position ; fermeture ou ouverture."),
-    T("Positionsschalter, Endschalter, Grenzschalter, Grenztaster, Schließer, Öffner, IEC 60617-7",
-      "position switch, limit switch, end switch, make contact, break contact, IEC 60617-7",
-      "interruptor de posición, final de carrera, límite, cierre, apertura, IEC 60617-7",
-      "interruttore di posizione, finecorsa, fine corsa, chiusura, apertura, IEC 60617-7",
-      "interrupteur de position, fin de course, contact de position, fermeture, ouverture, CEI 60617-7"),
-    V2,
-    [make(5, show="User.Contact=0"), brk(5, show="User.Contact=1"),
+    T("Positionsschalter (Endschalter) nach IEC 60617-7: Kontakt mit dem Kennzeichen der Positionsbetätigung; Schließer, Öffner oder Wechsler.",
+      "Position switch (limit switch) to IEC 60617-7: a contact with the qualifier of position operation; make, break or change-over contact.",
+      "Interruptor de posición (final de carrera) según IEC 60617-7: contacto con el símbolo de accionamiento por posición; cierre, apertura o conmutado.",
+      "Interruttore di posizione (finecorsa) secondo IEC 60617-7: contatto con il simbolo di azionamento per posizione; chiusura, apertura o scambio.",
+      "Interrupteur de position (fin de course) selon la CEI 60617-7 : contact avec le symbole de commande par position ; fermeture, ouverture ou inverseur."),
+    T("Positionsschalter, Endschalter, Grenzschalter, Grenztaster, Schließer, Öffner, Wechsler, IEC 60617-7",
+      "position switch, limit switch, end switch, make contact, break contact, change-over, IEC 60617-7",
+      "interruptor de posición, final de carrera, límite, cierre, apertura, conmutado, IEC 60617-7",
+      "interruttore di posizione, finecorsa, fine corsa, chiusura, apertura, scambio, IEC 60617-7",
+      "interrupteur de position, fin de course, contact de position, fermeture, ouverture, inverseur, CEI 60617-7"),
+    # (JD35) the first two points as before (top, bottom); the change-over moves the top one to its break
+    # side (x 0) and puts the third on its make side (x 10), else the third lies on the top one
+    [co_pins(5, 10)[0], (5, 0, "D"), co_pins(5, 10)[1]],
+    [make(5, show="User.Contact=0"), brk(5, show="User.Contact=1"), changeover(5, show="User.Contact=2"),
      line((blade_mid(5)[0] - 0.2, blade_mid(5)[1] + 0.5), (blade_mid(5)[0] - 2.2, blade_mid(5)[1] + 0.5),
           (blade_mid(5)[0] - 1.2, blade_mid(5)[1] - 1.4), (blade_mid(5)[0] - 0.2, blade_mid(5)[1] + 0.5))],
-    text="right", choices=[CONTACT],
-    comment="Positionsschalter (IEC 60617-7): Schließer oder Öffner (Kontextmenü) mit dem Kennzeichen der\n"
-            "Positionsbetätigung, einem kleinen Dreieck am Kontaktstück.  Visios „Grenzschalter“.",
+    text="right", choices=[CONTACT3],
+    comment="Positionsschalter (IEC 60617-7): Schließer, Öffner oder Wechsler (Kontextmenü) mit dem Kennzeichen\n"
+            "der Positionsbetätigung, einem kleinen Dreieck am Kontaktstück.  Beim Wechsler liegt der erste\n"
+            "Verbindungspunkt am Öffner (x 0), der dritte am Schließer (x 10); sonst liegt der dritte auf dem\n"
+            "ersten.  Visios „Grenzschalter“, „Grenzschalter n/a“ und „Grenzschalter offen/geschlossen“.",
 ))
 
 # ---------------------------------------------------------------- circuit-breaker (07-13-05)

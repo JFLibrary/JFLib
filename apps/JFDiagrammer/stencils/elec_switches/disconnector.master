@@ -1,0 +1,136 @@
+# Erzeugt von stencils/make_electrical.py (JD30) -- nicht von Hand ändern.
+# Trennschalter (IEC 60617-7): Schließer mit dem Kennzeichen Trennerfunktion, einem Querstrich 2,8 mm am
+# Ende des festen Kontakts.  Art im Kontextmenü: Lasttrennschalter (dazu der Kreis der
+# Lasttrennerfunktion im festen Kontakt).  Visios „Trennschalter“, „Isolator“ und „Sicherheitsschalter“
+# (der amerikanische safety switch ist ein Lasttrennschalter).  Unsicher: Lage des Kreises.
+master: Disconnector
+name.de: Trennschalter
+name.en: Disconnector
+name.es: Seccionador
+name.it: Sezionatore
+name.fr: Sectionneur
+prompt.de: Trennschalter (Trenner) nach IEC 60617-7: Schließer mit dem Querstrich der Trennerfunktion; auch Lasttrennschalter. Varianten im Kontextmenü.
+prompt.en: Disconnector (isolator) to IEC 60617-7: a make contact with the bar of the disconnector function; also switch-disconnector. Variants in the context menu.
+prompt.es: Seccionador según IEC 60617-7: contacto de cierre con la barra de la función de seccionador; también interruptor-seccionador. Variantes en el menú contextual.
+prompt.it: Sezionatore secondo IEC 60617-7: contatto di chiusura con la barra della funzione di sezionatore; anche interruttore di manovra-sezionatore. Varianti nel menu contestuale.
+prompt.fr: Sectionneur selon la CEI 60617-7 : contact à fermeture avec la barre de la fonction sectionneur ; aussi interrupteur-sectionneur. Variantes dans le menu contextuel.
+keywords.de: Trennschalter, Trenner, Lasttrennschalter, Isolator, Freischalten, Sicherheitsschalter, IEC 60617-7
+keywords.en: disconnector, isolator, switch-disconnector, load-break switch, isolating switch, safety switch, IEC 60617-7
+keywords.es: seccionador, interruptor-seccionador, aislador, seccionamiento, interruptor de seguridad, IEC 60617-7
+keywords.it: sezionatore, interruttore di manovra-sezionatore, isolatore, sezionamento, interruttore di sicurezza, IEC 60617-7
+keywords.fr: sectionneur, interrupteur-sectionneur, isolateur, sectionnement, interrupteur de sécurité, CEI 60617-7
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 10 mm
+Width.us = 0.4 in
+Height = 20 mm
+Height.us = 0.8 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# die Beschriftung neben dem Symbol, aufrecht wie bei Visios Elektro-Shapes; die Breite mit
+# Spielraum für die fette Schrift mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Electrical;Switch"
+Type:  Value = MAX(0,LOOKUP(Prop.Type,Prop.Type.Format))
+
+[Property]
+Type:  Type = 1
+        Label.de = "Art"
+        Label.en = "Kind"
+        Label.es = "Tipo"
+        Label.it = "Tipo"
+        Label.fr = "Type"
+        Prompt.de = "Trennschalter oder Lasttrennschalter"
+        Prompt.en = "Disconnector or switch-disconnector"
+        Prompt.es = "Seccionador o interruptor-seccionador"
+        Prompt.it = "Sezionatore o interruttore di manovra-sezionatore"
+        Prompt.fr = "Sectionneur ou interrupteur-sectionneur"
+        Format.de = "Trennschalter;Lasttrennschalter"
+        Format.en = "Disconnector;Switch-disconnector"
+        Format.es = "Seccionador;Interruptor-seccionador"
+        Format.it = "Sezionatore;Interruttore di manovra-sezionatore"
+        Format.fr = "Sectionneur;Interrupteur-sectionneur"
+        Value = INDEX(0,Prop.Type.Format)
+
+[Actions]
+Type:  Action = 0
+        Menu.de = "Art"
+        Menu.en = "Kind"
+        Menu.es = "Tipo"
+        Menu.it = "Tipo"
+        Menu.fr = "Type"
+Type0:  Action = SETF(GETREF(Prop.Type),"INDEX(0,Prop.Type.Format)")
+        Checked = User.Type=0; FlyoutChild = TRUE
+        Menu.de = "Trennschalter"
+        Menu.en = "Disconnector"
+        Menu.es = "Seccionador"
+        Menu.it = "Sezionatore"
+        Menu.fr = "Sectionneur"
+Type1:  Action = SETF(GETREF(Prop.Type),"INDEX(1,Prop.Type.Format)")
+        Checked = User.Type=1; FlyoutChild = TRUE
+        Menu.de = "Lasttrennschalter"
+        Menu.en = "Switch-disconnector"
+        Menu.es = "Interruptor-seccionador"
+        Menu.it = "Interruttore di manovra-sezionatore"
+        Menu.fr = "Interrupteur-sectionneur"
+
+[Controls]
+Row_1:  X = Width+1 mm+0.5*(ABS(SIN(Angle))*TxtHeight+ABS(COS(Angle))*TxtWidth); Y = Height*0.5
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.5; Y = 0
+LineTo  X = Width*0.5; Y = Height*0.3
+MoveTo  X = Width*0.5; Y = Height*0.3
+LineTo  X = Width*0.14; Y = Height*0.71
+MoveTo  X = Width*0.36; Y = Height*0.65
+LineTo  X = Width*0.64; Y = Height*0.65
+
+[Geometry]
+NoShow = NOT(User.Type=0)
+NoFill = TRUE
+MoveTo  X = Width*0.5; Y = Height
+LineTo  X = Width*0.5; Y = Height*0.65
+
+[Geometry]
+NoShow = NOT(User.Type=1)
+NoFill = TRUE
+MoveTo  X = Width*0.5; Y = Height
+LineTo  X = Width*0.5; Y = Height*0.78
+Ellipse  X = Width*0.5; Y = Height*0.735; A = Width*0.59; B = Height*0.735; C = Width*0.5; D = Height*0.78
+MoveTo  X = Width*0.5; Y = Height*0.69
+LineTo  X = Width*0.5; Y = Height*0.65
