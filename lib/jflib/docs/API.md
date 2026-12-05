@@ -82291,6 +82291,9 @@ window and the pacer allow, under its own reliable_bytes_per_s as before.
   whether a reliable packet may go now: the window has room (it may go past it by this one
   packet), or `own` (the reliable channel's bytes in flight) is under half of it; and the pacer
   has a token
+- **`fn window_open(&self, own: u64) -> bool`**
+  whether the window has room for the reliable channel (its own bytes in flight `own`), the
+  pacer aside
 - **`fn on_sent(&mut self, bytes: u64, paced: bool, now: u64, srtt_us: f64) -> bool`**
   a packet of `bytes` counted in flight (`paced`: the reliable channel's, which takes the
   pacer's tokens) -> whether the window was what limited the sender (slow start: half of it in
@@ -83215,6 +83218,10 @@ EARLY_MAX: usize = 512 * 1024
   the packet `seq` carried these chunks
 - **`fn delivered(&mut self, seq: u16)`**
   the peer has packet `seq`: its chunks are done
+- **`fn mark_lost(&mut self, seq: u16)`**
+  packet `seq` is declared lost early (congestion control: 3 newer acknowledged, or 9/8 of the
+  round trip): its chunks are due again, but the packet stays remembered, so an ack that
+  comes after all still marks them done (a review of #72: they went again, and again after it)
 - **`fn lost(&mut self, seq: u16)`**
   packet `seq` did not reach the peer: its chunks are due again (UDP)
 

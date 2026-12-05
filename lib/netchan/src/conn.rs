@@ -534,7 +534,8 @@ impl Conn {
                 first = first.min(self.sent_time[k]);
                 last = last.max(self.sent_time[k]);
                 self.lost_now.push((s, self.sent_time[k]));
-                self.rel_tx.lost(s);
+                // (its chunks go again; a late ack of the packet still marks them done)
+                self.rel_tx.mark_lost(s);
             }
             s = s.wrapping_add(1);
         }
@@ -723,7 +724,9 @@ impl Conn {
         let mut probe = false;
         if let Some(cc) = self.cc.as_mut() {
             if !cc.can_send(now, srtt, own) {
-                if !self.rel_tx.probe_due(now, rto) {
+                // (only a full window lets probes past: a pacer in debt waits for its tokens; a review
+                // of #72 found probes going past the pacer with room in the window)
+                if cc.window_open(own) || !self.rel_tx.probe_due(now, rto) {
                     return None;
                 }
                 if self.probes >= PROBES {
