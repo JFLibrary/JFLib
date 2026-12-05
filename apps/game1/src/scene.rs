@@ -120,6 +120,22 @@ impl Resolved {
         let k = self.scale.clamp(25, 100);
         ((w * k).div_ceil(100).max(1), (h * k).div_ceil(100).max(1))
     }
+
+    /// "shadows 2 x 1024, 75 %" (the measurements' lines)
+    pub fn text(&self) -> alloc::string::String {
+        match self.shadows {
+            Some(s) => alloc::format!("shadows {} x {}, {} %", s.cascades, s.size, self.scale),
+            None => alloc::format!("shadows off, {} %", self.scale),
+        }
+    }
+}
+
+/// what a view last set its scene to, with its GPU's class (--stats names it: stats.rs)
+static PICTURE: rt::sync::SpinLock<Option<(render3d::GpuClass, Resolved)>> = rt::sync::SpinLock::new(None);
+
+/// the GPU's class and the picture a view last set (None: no view drew yet)
+pub fn picture() -> Option<(render3d::GpuClass, Resolved)> {
+    *PICTURE.lock()
 }
 
 /// an effect for the next draw (of a shot one MuzzleOwn or Muzzle, of a burst one Burst)
@@ -401,6 +417,7 @@ impl View {
             g.s.set_shadows(want.shadows.as_ref())?;
             g.s.set_antialias(if want.fxaa { Antialias::Fxaa } else { Antialias::None });
             g.gfx = Some(want);
+            *PICTURE.lock() = Some((g.quality.class, want));
         }
         if want.scale >= 100 {
             g.up = None;

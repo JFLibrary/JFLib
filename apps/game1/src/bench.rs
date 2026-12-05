@@ -1,15 +1,18 @@
 // bench -- game 1's measurements (`game1 --bench`, release build; docs/GAME1.md, "Messwerte")
 //
-//   frame      the client's scene offscreen at 1920 x 1080 with 16 figures walking, turning, shooting (muzzle flashes,
+//   frame      the client's scene offscreen at 1920 x 1080 (the full picture: shadows high, FXAA, 100 %, as on every GPU
+//              before the automatic choice; the line before it names that choice) with 16 figures walking, turning, shooting (muzzle flashes,
 //              tracers, impacts), eight shells in flight and bursts, the weapon in front of the camera: the time of a frame waited for (CPU and GPU one
 //              after the other), the frames a second with two in flight, the GPU's time from its timestamps
-//   graphics   the same scene with each choice of the settings' page "Grafik": shadows, edges, resolution
+//   graphics   the same scene with each choice of the settings' page "Grafik": shadows, edges, resolution, and the
+//              defaults (what "automatic" chose on this GPU by its class, render3d::Quality)
 //   server     a room with 16 bots and nobody connected: the time of a tick (bots thinking, moving, shooting); and a
 //              server with 16 clients over the simulated network (typical weather): the time of NetServer::step
 //              (with the snapshots of every second tick)
 //   bandwidth  per client of that session: up and down, payload with netchan's header and with IPv4 and UDP
-//   maps       (`--bench-maps`) the frame's scene on every map: triangles drawn and collided, the time of a frame; the
-//              same with the shadows low at 75 % (what a weak GPU could take)
+//   maps       (`--bench-maps`) the frame's scene on every map: triangles drawn and collided, the time of a frame with
+//              the full picture (shadows high, 100 %); the same with the shadows low at 75 % (what the weakest GPUs take
+//              by default) and, where the GPU's class chooses neither, with the defaults
 //   parts      (with frame and maps) where the GPU's time goes, p50 of each part on its own (render3d's timestamps):
 //              uploads and culling, the sun's cascades (culling and depth passes), the main pass, what follows it
 //              (the occlusion test's second phase, particles, FXAA)
@@ -75,12 +78,7 @@ const FULL: Gfx = Gfx { shadows: ShadowMode::High, fxaa: true, scale: 100 };
 /// what "automatic" comes to on the view's GPU: its class, shadows and resolution
 fn auto_text(v: &View) -> alloc::string::String {
     let Some(q) = v.quality() else { return alloc::string::String::from("not attached") };
-    let r = Gfx::default().resolve(&q);
-    let shadows = match r.shadows {
-        None => alloc::string::String::from("off"),
-        Some(s) => format!("{} x {}", s.cascades, s.size),
-    };
-    format!("class {:?}, shadows {}, {} %", q.class, shadows, r.scale)
+    format!("class {:?}, {}", q.class, Gfx::default().resolve(&q).text())
 }
 
 /// the weapon in hand in a frame of the measurement: another every second
