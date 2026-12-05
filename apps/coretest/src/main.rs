@@ -12,6 +12,7 @@
 // The group cookie checks netpkt::cookie (cookiet.rs), the group tlscore netpkt::tls and netpkt::x509
 // against netio::tls (tlscoret.rs).
 // The group pattern checks base::pattern: wildcards and regular expressions (patternt.rs).
+// The group ini fuzzes base::ini and base::settings with a fixed seed (inifuzz.rs, U25).
 // JFScript's checks (script, its VM, standard library, language services, modules) are its program
 // scripttest (https://github.com/JFLibrary/JFScript).
 // Console program; exit code 1 when a check fails.
@@ -52,6 +53,7 @@ mod httpclientt;
 mod charsett;
 mod jmapt;
 mod xmlt;
+mod inifuzz;
 mod lz;
 mod lzs;
 mod metricst;
@@ -210,6 +212,7 @@ fn run() -> i32 {
         ("jmap", Some(jmapt::run)),
         ("charsets", Some(charsett::run)),
         ("xml", Some(xmlt::run)),
+        ("ini", Some(inifuzz::run)),
         ("dhcp", Some(dhcpt::run)),
         ("dnsmsg", Some(dnsmsgt::run)),
         ("dnsres", Some(dnsrt::run)),
@@ -299,6 +302,9 @@ fn server_modes(args: &[String]) -> Option<i32> {
     if let Some(p) = port_arg(args, "--s3-serve") {
         let Ok(p) = p else { return Some(2) };
         return Some(netfsx::serve(p));
+    }
+    if args.iter().any(|a| a == "--lock-nothread") {
+        return Some(casremt::nothread());
     }
     if let Some(k) = plat::arg_value("--netfs-against") {
         return Some(netfsx::against(&k));

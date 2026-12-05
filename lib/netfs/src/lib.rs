@@ -161,26 +161,38 @@ pub(crate) fn body_of(r: Response) -> Result<Vec<u8>> {
     }
 }
 
-/// "bytes START-END/TOTAL" -> (START, END)
-pub(crate) fn content_range(v: Option<&str>) -> Option<(u64, u64)> {
+/// "bytes START-END/TOTAL" -> (START, END, TOTAL; None for "*", a length the server does not
+/// know); END must lie before TOTAL
+pub(crate) fn content_range(v: Option<&str>) -> Option<(u64, u64, Option<u64>)> {
     let v = v?.trim().strip_prefix("bytes ")?;
-    let (range, _total) = v.split_once('/')?;
+    let (range, total) = v.split_once('/')?;
     let (s, e) = range.split_once('-')?;
     let (s, e) = (s.trim().parse::<u64>().ok()?, e.trim().parse::<u64>().ok()?);
-    (s <= e).then_some((s, e))
+    let total = match total.trim() {
+        "*" => None,
+        t => Some(t.parse::<u64>().ok()?),
+    };
+    (s <= e && total.is_none_or(|n| e < n)).then_some((s, e, total))
+}
+
+/// the Content-Range of a 416, "bytes */TOTAL" -> TOTAL
+fn unsatisfied(v: &str) -> Option<u64> {
+    v.trim().strip_prefix("bytes */")?.trim().parse::<u64>().ok()
 }
 
 /// The answer of a ranged GET as the range asked for (`len` bytes from `off`, fewer only where
-/// the object ends): a 206 must carry exactly that range, a 200 (a server that ignores Range) is
-/// the whole object and cut here, a 416 is a range at or after the end (nothing).  Other
-/// statuses are the caller's (Err(Ok(response))).
+/// the object ends): a 206 must carry exactly that range, shorter only where the object's length
+/// it names ends; a 200 (a server that ignores Range) is the whole object and cut here; a 416 is
+/// a range at or after the end (nothing), unless the length it names says the range starts
+/// inside.  Other statuses are the caller's (Err(response)).
 pub(crate) fn ranged(r: Response, off: u64, len: usize) -> core::result::Result<Result<Vec<u8>>, Response> {
     let last = off.saturating_add(len as u64).saturating_sub(1);
     Ok(match r.status {
         206 => {
-            let Some((start, end)) = content_range(r.headers.get("content-range")) else { return Ok(protocol("206 without a valid Content-Range")) };
+            let Some((start, end, total)) = content_range(r.headers.get("content-range")) else { return Ok(protocol("206 without a valid Content-Range")) };
             body_of(r).and_then(|body| {
-                if start != off || end > last || body.len() as u64 != end - start + 1 {
+                let whole = end == last || (end < last && total == Some(end + 1));
+                if start != off || end > last || !whole || body.len() as u64 != end - start + 1 {
                     return protocol("the range answered is not the one asked for");
                 }
                 Ok(body)
@@ -191,7 +203,13 @@ pub(crate) fn ranged(r: Response, off: u64, len: usize) -> core::result::Result<
             let e = s.saturating_add(len).min(body.len());
             Vec::from(&body[s..e])
         }),
-        416 => Ok(Vec::new()),
+        416 => match r.headers.get("content-range") {
+            None => Ok(Vec::new()),
+            Some(v) => match unsatisfied(v) {
+                Some(n) if off >= n => Ok(Vec::new()),
+                _ => protocol("a 416 whose Content-Range does not put the range after the end"),
+            },
+        },
         _ => return Err(r),
     })
 }

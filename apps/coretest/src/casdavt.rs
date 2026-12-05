@@ -88,6 +88,20 @@ fn locks(t: &mut T, srv: &DavSrv) {
     t.check("dav lock: a class 1 server: lock objects", g.is_ok() && srv.files(&format!("{}/locks", p)).len() == 1 && matches!(ds(srv, p).lock(), Err(CasError::InUse)));
     drop(g);
     srv.set_class2(true);
+    // answers without Date: lock objects cannot be aged by the server's clock -- a server two
+    // hours behind, whose fresh lock object the local clock would take for stale
+    let other = format!("{}/locks/00aa11bb.lock", p);
+    srv.set_clock(-7200);
+    srv.set_file(&other, b"{}");
+    srv.set_date(false);
+    let g = ds(srv, p).with_lock(DavLock::Objects).lock();
+    srv.set_date(true);
+    t.check(&format!("dav lock: answers without the server's time (Date): no lock by objects ({:?})", g.as_ref().err()), matches!(g, Err(CasError::Io(_))));
+    t.check("dav lock: ... and the other holder's lock object left alone", srv.file(&other).is_some() && srv.files(&format!("{}/locks", p)).len() == 1);
+    drop(g);
+    srv.remove(&other);
+    srv.set_clock(0);
+    t.check("dav lock: with Date again, lock objects are taken", ds(srv, p).with_lock(DavLock::Objects).lock().is_ok());
 }
 
 fn faults(t: &mut T, srv: &DavSrv) {

@@ -110,6 +110,8 @@ struct Shared {
     /// hrefs as absolute URLs (else paths)
     abs_href: AtomicBool,
     port: Mutex<u16>,
+    /// answers without Date
+    no_date: AtomicBool,
 }
 
 /// the server; stopped when dropped
@@ -139,6 +141,7 @@ impl DavSrv {
             requests: AtomicU32::new(0),
             abs_href: AtomicBool::new(false),
             port: Mutex::new(port),
+            no_date: AtomicBool::new(false),
         });
         let s2 = st.clone();
         plat::thread_spawn(64 * 1024, Box::new(move || {
@@ -180,6 +183,11 @@ impl DavSrv {
 
     pub fn set_abs_href(&self, on: bool) {
         self.st.abs_href.store(on, Ordering::SeqCst);
+    }
+
+    /// answers with or without the Date header
+    pub fn set_date(&self, on: bool) {
+        self.st.no_date.store(!on, Ordering::SeqCst);
     }
 
     pub fn set_clock(&self, ahead_s: i64) {
@@ -261,7 +269,11 @@ fn fault_for(st: &Shared, op: Op, ranged: bool) -> Option<Fault> {
 }
 
 fn write(s: &TcpStream, st: &Shared, status: u16, headers: &[(&str, String)], body: &[u8], head_only: bool) -> bool {
-    let mut out = format!("HTTP/1.1 {} {}\r\nDate: {}\r\nServer: coretest-dav\r\n", status, netio::http::reason(status), netpkt::http::http_date(now(st)));
+    let mut out = format!("HTTP/1.1 {} {}\r\n", status, netio::http::reason(status));
+    if !st.no_date.load(Ordering::SeqCst) {
+        out.push_str(&format!("Date: {}\r\n", netpkt::http::http_date(now(st))));
+    }
+    out.push_str("Server: coretest-dav\r\n");
     if !headers.iter().any(|(n, _)| n.eq_ignore_ascii_case("content-length")) {
         out.push_str(&format!("Content-Length: {}\r\n", body.len()));
     }

@@ -5,8 +5,9 @@
 // its clock (RequestTimeTooSkewed beyond 15 minutes); GET with Range, HEAD, PUT, DELETE,
 // ListObjectsV2 with pages, a delimiter and continuation tokens.  It runs on raw TCP, so the
 // faults can break an answer anywhere: a body cut short, an answer without length, a PUT left
-// without an answer, 503 SlowDown, a range ignored or wrong, listings cut short, looping,
-// broken or outside their prefix.  Its clock can be put forward and objects can be aged or
+// without an answer, 503 SlowDown, a range ignored, wrong or short, a 416 for a range inside the
+// object, listings cut short, looping, broken, outside their prefix, with a KeyCount that counts
+// a lost entry or without Date.  Its clock can be put forward and objects can be aged or
 // removed behind the client's back (a lock that goes stale or is lost).
 
 use alloc::boxed::Box;
@@ -40,6 +41,10 @@ pub enum Fault {
     IgnoreRange,
     /// a ranged GET: 206 for a range one byte later
     WrongRange,
+    /// a ranged GET: 206 with the first half of the range only (Content-Range and length say so)
+    ShortRange,
+    /// a ranged GET: 416 with the object's length, although the range starts inside it
+    Bad416,
     /// a listing page: IsTruncated true without NextContinuationToken
     NoToken,
     /// a listing page: the token it was asked with as the next one
@@ -50,6 +55,8 @@ pub enum Fault {
     Outside,
     /// a listing: no IsTruncated
     NoTruncated,
+    /// a listing page: its last entry left out, KeyCount still counting it
+    ShortCount,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -66,8 +73,8 @@ impl Fault {
             Fault::CutGet | Fault::NoLength => op == Op::Get,
             Fault::DropPut => op == Op::Put,
             Fault::SlowDown | Fault::Down => true,
-            Fault::IgnoreRange | Fault::WrongRange => op == Op::Get && ranged,
-            Fault::NoToken | Fault::SameToken | Fault::CutXml | Fault::Outside | Fault::NoTruncated => op == Op::List,
+            Fault::IgnoreRange | Fault::WrongRange | Fault::ShortRange | Fault::Bad416 => op == Op::Get && ranged,
+            Fault::NoToken | Fault::SameToken | Fault::CutXml | Fault::Outside | Fault::NoTruncated | Fault::ShortCount => op == Op::List,
         }
     }
 }
@@ -92,6 +99,8 @@ struct Shared {
     stop: AtomicBool,
     requests: AtomicU32,
     lists: AtomicU32,
+    /// listings answered without Date
+    list_no_date: AtomicBool,
 }
 
 /// the server; stopped when dropped
@@ -126,6 +135,7 @@ impl S3Srv {
             stop: AtomicBool::new(false),
             requests: AtomicU32::new(0),
             lists: AtomicU32::new(0),
+            list_no_date: AtomicBool::new(false),
         });
         let s2 = st.clone();
         plat::thread_spawn(64 * 1024, Box::new(move || {
@@ -169,6 +179,11 @@ impl S3Srv {
 
     pub fn now(&self) -> i64 {
         now(&self.st)
+    }
+
+    /// listings answered without the Date header (the other answers keep it)
+    pub fn set_list_date(&self, on: bool) {
+        self.st.list_no_date.store(!on, Ordering::SeqCst);
     }
 
     pub fn set_page(&self, n: u32) {
@@ -232,7 +247,15 @@ fn fault_for(st: &Shared, op: Op, ranged: bool) -> Option<Fault> {
 }
 
 fn write(s: &TcpStream, st: &Shared, status: u16, headers: &[(&str, String)], body: &[u8], head_only: bool) -> bool {
-    let mut out = format!("HTTP/1.1 {} {}\r\nDate: {}\r\nServer: coretest-s3\r\n", status, netio::http::reason(status), netpkt::http::http_date(now(st)));
+    write_dated(s, st, status, headers, body, head_only, true)
+}
+
+fn write_dated(s: &TcpStream, st: &Shared, status: u16, headers: &[(&str, String)], body: &[u8], head_only: bool, date: bool) -> bool {
+    let mut out = format!("HTTP/1.1 {} {}\r\n", status, netio::http::reason(status));
+    if date {
+        out.push_str(&format!("Date: {}\r\n", netpkt::http::http_date(now(st))));
+    }
+    out.push_str("Server: coretest-s3\r\n");
     if !headers.iter().any(|(n, _)| n.eq_ignore_ascii_case("content-length")) {
         out.push_str(&format!("Content-Length: {}\r\n", body.len()));
     }
@@ -377,12 +400,13 @@ fn answer(st: &Shared, s: &TcpStream, method: &str, target: &str, h: &Headers, b
             if let (Some(r), "GET", true) = (range, method, fault != Some(Fault::IgnoreRange)) {
                 let Some((a, b)) = r.strip_prefix("bytes=").and_then(|x| x.split_once('-')) else { return error(s, st, 400, "InvalidRange", r, false) };
                 let (Ok(a), Ok(b)) = (a.parse::<u64>(), b.parse::<u64>()) else { return error(s, st, 400, "InvalidRange", r, false) };
-                if a >= data.len() as u64 {
+                if a >= data.len() as u64 || fault == Some(Fault::Bad416) {
                     return write(s, st, 416, &[("Content-Range", format!("bytes */{}", data.len()))], &xml_error("InvalidRange", "The requested range is not satisfiable"), false);
                 }
                 let shift = if fault == Some(Fault::WrongRange) { 1 } else { 0 };
                 let a = (a + shift).min(data.len() as u64 - 1) as usize;
                 let b = (b as usize).min(data.len() - 1).max(a);
+                let b = if fault == Some(Fault::ShortRange) { a + (b - a) / 2 } else { b };
                 let mut hs = Vec::from(common);
                 hs.push(("Content-Range", format!("bytes {}-{}/{}", a, b, data.len())));
                 if fault == Some(Fault::CutGet) {
@@ -471,7 +495,15 @@ fn list(st: &Shared, s: &TcpStream, bucket: &str, q: &[(String, String)], fault:
         entries.push(entry);
     }
     drop(objs);
-    let mut x = format!("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<ListBucketResult xmlns=\"http://s3.amazonaws.com/doc/2006-03-01/\"><Name>{}</Name><Prefix>{}</Prefix><KeyCount>{}</KeyCount><MaxKeys>{}</MaxKeys>", esc(bucket), esc(prefix), entries.len(), max);
+    // (KeyCount as S3 counts: keys and common prefixes; the extra key of Outside counted too)
+    let count = entries.len() + usize::from(fault == Some(Fault::Outside));
+    let count = if fault == Some(Fault::ShortCount) {
+        entries.pop();
+        count.max(1)
+    } else {
+        count
+    };
+    let mut x = format!("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<ListBucketResult xmlns=\"http://s3.amazonaws.com/doc/2006-03-01/\"><Name>{}</Name><Prefix>{}</Prefix><KeyCount>{}</KeyCount><MaxKeys>{}</MaxKeys>", esc(bucket), esc(prefix), count, max);
     if let Some(d) = delim {
         x.push_str(&format!("<Delimiter>{}</Delimiter>", esc(d)));
     }
@@ -499,7 +531,7 @@ fn list(st: &Shared, s: &TcpStream, bucket: &str, q: &[(String, String)], fault:
     let next = match fault {
         Some(Fault::NoToken) => None,
         Some(Fault::SameToken) => token.clone().or_else(|| Some(String::from("00"))),
-        _ if more => entries.last().map(|(k, _)| crypto::hex(k.as_bytes())),
+        _ if more => entries.last().map(|(k, _)| crypto::hex(k.as_bytes())).or_else(|| Some(String::from("00"))),
         _ => None,
     };
     if fault == Some(Fault::SameToken) && !more {
@@ -514,5 +546,6 @@ fn list(st: &Shared, s: &TcpStream, bucket: &str, q: &[(String, String)], fault:
     if fault == Some(Fault::CutXml) {
         b.truncate(b.len() / 2);
     }
-    write(s, st, 200, &[("Content-Type", String::from("application/xml"))], &b, false)
+    let date = !st.list_no_date.load(Ordering::SeqCst);
+    write_dated(s, st, 200, &[("Content-Type", String::from("application/xml"))], &b, false, date)
 }

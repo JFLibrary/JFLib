@@ -13,6 +13,7 @@
 //                        state.check() before every write of the store
 //   LockTimes            stale_s (30 min), refresh_ms (5 min), check_ms (10 min),
 //                        lost_ms (25 min)
+//   Stamp, Clock         the holder's time (LockState::with_clock: another clock, for tests)
 //
 // Taking it by lock objects: list them -- one of another holder that is fresh (written less
 // than stale_s ago by the server's clock) means InUse; write our own (a random name); list
@@ -31,15 +32,21 @@
 // lock nor keeps out a stale one.  A server's own lock (WebDAV) has its timeout instead.
 //
 // Losing it: the holder finds its lock gone when it renews it (a lock object removed by hand or
-// by a holder that found it stale, a WebDAV lock the server let go), or no renewal succeeded
-// for lost_ms (the process slept, the network was gone) -- lost_ms is shorter than stale_s and
-// than a server lock's timeout, so it gives up before anyone else may take over.  From then on
-// every write of the store is InUse.  A write that comes after check_ms without a renewal
-// renews first itself (a process that was suspended finds out before it writes, not at the
-// thread's next turn).  What remains: a process frozen between that check and its write for
-// longer than stale_s - check_ms, or a store that keeps a write back that long.  Lock objects
-// are JSON: host, pid, created (the local clock, for people), exclusive (true; room for shared
-// locks of several writers later).
+// by a holder that found it stale, another holder's fresh lock object beside ours, a WebDAV lock
+// the server let go), or no renewal succeeded for lost_ms (the process slept, the network was
+// gone) -- lost_ms is shorter than stale_s and than a server lock's timeout, so it gives up
+// before anyone else may take over.  A renewal looks at the time again between its steps (lock
+// objects: after the listing) and after them: one that ends after lost_ms counts for nothing
+// (somebody may have taken the stale lock while it was on its way) and the lock is lost.  From
+// then on every write of the store is InUse.  A write that comes after check_ms without a
+// renewal renews first itself (a process that was suspended finds out before it writes, not at
+// the thread's next turn).  The time since the last renewal is the larger of the monotonic
+// clock's and the wall clock's (Stamp): the monotonic clock stands still while the machine
+// sleeps (Linux, Apple), the wall clock goes on but may be set back; a wall clock set forward
+// only makes the holder renew sooner or give up.  What remains: a process frozen between that
+// check and its write for longer than stale_s - check_ms, or a store that keeps a write back
+// that long.  Lock objects are JSON: host, pid, created (the local clock, for people),
+// exclusive (true; room for shared locks of several writers later).
 
 use alloc::boxed::Box;
 use alloc::string::String;
@@ -66,9 +73,11 @@ pub trait LockRoom: Send + Sync {
 
 /// How a lock that is held is kept: renewed while it is held, given up at the end.
 pub trait LockKeeper: Send + Sync {
-    /// renew the lock `token` -> Ok(true) it is still ours, Ok(false) it is gone (or another's);
-    /// an error: the server could not be asked (the lock stays held until lost_ms)
-    fn renew(&self, token: &str) -> CasResult<bool>;
+    /// Renew the lock `token` -> Ok(true) it is still ours, Ok(false) it is gone (or another's);
+    /// an error: the server could not be asked (the lock stays held until lost_ms).  A keeper
+    /// of several steps asks `in_time` between them and gives Ok(false) when it says no (the
+    /// renewal came too late to count); the state asks it again after renew.
+    fn renew(&self, token: &str, in_time: &dyn Fn() -> bool) -> CasResult<bool>;
     /// give it up (as far as the server can be reached)
     fn release(&self, token: &str);
 }
@@ -93,13 +102,42 @@ impl Default for LockTimes {
     }
 }
 
+/// A moment on two clocks: the monotonic one (never goes back, but stands still while the
+/// machine sleeps on Linux and Apple) and the wall clock (goes on while it sleeps, but may be
+/// set back or forward).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Stamp {
+    /// plat::time_us
+    pub mono_us: u64,
+    /// plat::unix_time_ns
+    pub wall_ns: i64,
+}
+
+impl Stamp {
+    /// this moment on both clocks
+    pub fn now() -> Stamp {
+        Stamp { mono_us: plat::time_us(), wall_ns: plat::unix_time_ns() }
+    }
+
+    /// Microseconds from `earlier` to this one: the larger of the two clocks' differences (a
+    /// sleep of the machine counts, a wall clock set back takes nothing away).
+    pub fn since(self, earlier: Stamp) -> u64 {
+        let mono = self.mono_us.saturating_sub(earlier.mono_us);
+        let wall = (self.wall_ns.saturating_sub(earlier.wall_ns).max(0) / 1000) as u64;
+        mono.max(wall)
+    }
+}
+
+/// where a LockState reads the time (Stamp::now)
+pub type Clock = fn() -> Stamp;
+
 struct St {
     /// the token (a lock object's name, a server's lock token) while it is held
     held: Option<String>,
     keeper: Option<Arc<dyn LockKeeper>>,
     lost: bool,
-    /// plat::time_us when the last renewal that succeeded began
-    last_ok: u64,
+    /// when the last renewal that succeeded began
+    last_ok: Stamp,
     stop: bool,
     times: LockTimes,
 }
@@ -111,17 +149,28 @@ pub struct LockState {
     cv: Condvar,
     /// one renewal at a time (the thread's and a write's)
     renewing: Mutex<()>,
+    clock: Clock,
 }
 
 impl Default for LockState {
     fn default() -> Self {
-        LockState { st: Mutex::new(St { held: None, keeper: None, lost: false, last_ok: 0, stop: false, times: LockTimes::default() }), cv: Condvar::new(), renewing: Mutex::new(()) }
+        LockState { st: Mutex::new(St { held: None, keeper: None, lost: false, last_ok: Stamp::default(), stop: false, times: LockTimes::default() }), cv: Condvar::new(), renewing: Mutex::new(()), clock: Stamp::now }
     }
 }
 
 impl LockState {
     pub fn new() -> Arc<LockState> {
         Arc::new(LockState::default())
+    }
+
+    /// a state that reads the time from `clock` (tests: a machine that sleeps, a slow server)
+    pub fn with_clock(clock: Clock) -> Arc<LockState> {
+        Arc::new(LockState { clock, ..LockState::default() })
+    }
+
+    /// the time on this state's clock (what hold's `started` is measured on)
+    pub fn now(&self) -> Stamp {
+        (self.clock)()
     }
 
     /// whether the lock is held and not lost
@@ -139,7 +188,7 @@ impl LockState {
     /// renewal, a renewal first.  A store that never took the lock writes freely (a new
     /// repository's place before Repo takes it, tools).
     pub fn check(&self) -> CasResult<()> {
-        let (since, check_ms) = {
+        let (last_ok, check_ms) = {
             let st = self.st.lock();
             if st.held.is_none() {
                 return Ok(());
@@ -147,9 +196,9 @@ impl LockState {
             if st.lost {
                 return Err(CasError::InUse);
             }
-            (plat::time_us().saturating_sub(st.last_ok), st.times.check_ms)
+            (st.last_ok, st.times.check_ms)
         };
-        if since >= check_ms as u64 * 1000 {
+        if (self.clock)().since(last_ok) >= check_ms as u64 * 1000 {
             self.refresh()?;
         }
         Ok(())
@@ -180,11 +229,15 @@ impl LockState {
                 (Some(t), Some(k)) => (t.clone(), k.clone(), st.last_ok, st.times),
             }
         };
-        let started = plat::time_us();
-        if started.saturating_sub(last_ok) >= times.lost_ms as u64 * 1000 {
+        let lost_us = times.lost_ms as u64 * 1000;
+        let started = (self.clock)();
+        if started.since(last_ok) >= lost_us {
             return Err(self.set_lost());
         }
-        if !keeper.renew(&token)? {
+        // asked by the keeper between its steps and here after them: a renewal that ends after
+        // lost_ms counts for nothing (the lock may have gone stale and been taken meanwhile)
+        let in_time = || (self.clock)().since(last_ok) < lost_us;
+        if !keeper.renew(&token, &in_time)? || !in_time() {
             return Err(self.set_lost());
         }
         let mut st = self.st.lock();
@@ -245,16 +298,24 @@ fn lock_body() -> Vec<u8> {
     json::stringify(&v).map(String::into_bytes).unwrap_or_default()
 }
 
-/// lock objects as a LockKeeper: renewed by writing the object again once it is seen listed
+/// lock objects as a LockKeeper: renewed by writing the object again once it is seen listed,
+/// alone among the fresh ones
 struct Objects {
     room: Arc<dyn LockRoom>,
     body: Vec<u8>,
+    stale_s: i64,
 }
 
 impl LockKeeper for Objects {
-    fn renew(&self, token: &str) -> CasResult<bool> {
-        let (locks, _) = self.room.locks()?;
-        if !locks.iter().any(|(n, _)| n == token) {
+    fn renew(&self, token: &str, in_time: &dyn Fn() -> bool) -> CasResult<bool> {
+        let (locks, now) = self.room.locks()?;
+        // (a listing that ended too late: ours may have gone stale and been taken meanwhile;
+        // written again it might keep out the one that took over)
+        if !in_time() || !locks.iter().any(|(n, _)| n == token) {
+            return Ok(false);
+        }
+        // another holder's fresh lock object: it found ours stale and took the repository
+        if locks.iter().any(|(n, t)| n != token && now.saturating_sub(*t) < self.stale_s) {
             return Ok(false);
         }
         self.room.write(token, &self.body)?;
@@ -279,7 +340,7 @@ pub fn acquire(state: &Arc<LockState>, room: Arc<dyn LockRoom>, times: LockTimes
     }
     let name = crypto::hex(&plat::random_bytes::<16>());
     let body = lock_body();
-    let started = plat::time_us();
+    let started = (state.clock)();
     room.write(&name, &body)?;
     let (locks, now) = match room.locks() {
         Ok(l) => l,
@@ -301,18 +362,18 @@ pub fn acquire(state: &Arc<LockState>, room: Arc<dyn LockRoom>, times: LockTimes
         let _ = room.remove(n);
     }
     // (held meanwhile by another thread of this store: start gives ours up again)
-    let keeper: Arc<dyn LockKeeper> = Arc::new(Objects { room, body });
+    let keeper: Arc<dyn LockKeeper> = Arc::new(Objects { room, body, stale_s: times.stale_s });
     start(state, keeper, name, started, times)
 }
 
-/// Hold a lock taken another way (a WebDAV LOCK and its token, taken at `started`, plat::time_us):
-/// renewed, checked and lost as lock objects are.  InUse when `state` holds one already (the
-/// keeper gives the new one up).
-pub fn hold(state: &Arc<LockState>, keeper: Arc<dyn LockKeeper>, token: String, started: u64, times: LockTimes) -> CasResult<StoreLock> {
+/// Hold a lock taken another way (a WebDAV LOCK and its token, asked for at `started`,
+/// `state.now()`): renewed, checked and lost as lock objects are.  InUse when `state` holds one
+/// already (the keeper gives the new one up).
+pub fn hold(state: &Arc<LockState>, keeper: Arc<dyn LockKeeper>, token: String, started: Stamp, times: LockTimes) -> CasResult<StoreLock> {
     start(state, keeper, token, started, times)
 }
 
-fn start(state: &Arc<LockState>, keeper: Arc<dyn LockKeeper>, token: String, started: u64, times: LockTimes) -> CasResult<StoreLock> {
+fn start(state: &Arc<LockState>, keeper: Arc<dyn LockKeeper>, token: String, started: Stamp, times: LockTimes) -> CasResult<StoreLock> {
     {
         let mut st = state.st.lock();
         if st.held.is_some() {
@@ -320,11 +381,21 @@ fn start(state: &Arc<LockState>, keeper: Arc<dyn LockKeeper>, token: String, sta
             keeper.release(&token);
             return Err(CasError::InUse);
         }
-        *st = St { held: Some(token), keeper: Some(keeper), lost: false, last_ok: started, stop: false, times };
+        *st = St { held: Some(token.clone()), keeper: Some(keeper.clone()), lost: false, last_ok: started, stop: false, times };
     }
     let s = state.clone();
-    let thread = plat::thread_spawn(64 * 1024, Box::new(move || refresher(&s)));
-    Ok(Box::new(Holder { state: state.clone(), thread: Mutex::new(thread) }))
+    let Some(thread) = plat::thread_spawn(64 * 1024, Box::new(move || refresher(&s))) else {
+        // without the thread the lock would go stale while the guard lives: not taken
+        {
+            let mut st = state.st.lock();
+            st.held = None;
+            st.keeper = None;
+            st.lost = false;
+        }
+        keeper.release(&token);
+        return Err(CasError::Io(String::from("cannot start the thread that keeps the lock fresh")));
+    };
+    Ok(Box::new(Holder { state: state.clone(), thread: Mutex::new(Some(thread)) }))
 }
 
 // the holder's thread: renew every refresh_ms (a quarter of that after a failure) until the

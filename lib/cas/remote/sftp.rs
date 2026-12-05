@@ -129,7 +129,10 @@ impl LockRoom for Objects {
         let mut out = Vec::new();
         for e in i.entries("locks")?.iter().filter(|e| e.attrs.is_file()) {
             if let Some(n) = e.name.strip_suffix(".lock").filter(|n| lock::lock_name_ok(n)) {
-                out.push((String::from(n), e.attrs.mtime().unwrap_or(0)));
+                // (a lock object without its time cannot be aged: taken for 1970 it would look
+                // stale and another holder's lock would be passed over)
+                let t = e.attrs.mtime().ok_or_else(|| CasError::Io(format!("{}: the lock object {} is listed without its time", i.location, e.name)))?;
+                out.push((String::from(n), t));
             }
         }
         Ok((out, i.clock()?))

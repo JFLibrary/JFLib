@@ -1,8 +1,8 @@
 // cassftpt -- cas::remote::SftpStore against sftpsrv (part of the group cas): a repository's
 // whole life (cast::store) on a server with posix-rename and fsync and on one without either,
 // the layout (tmp/ empty, the lock objects gone), the lock by lock objects with the server's
-// clock (a probe file's time; a server two hours behind the local clock), a lock object removed
-// behind the holder's back; then faults under a repository: a backup through connections that
+// clock (a probe file's time; a server two hours behind the local clock), no lock from lock
+// objects listed without their times, a lock object removed behind the holder's back; then faults under a repository: a backup through connections that
 // close at a READ and a READDIR (new sessions), a file stored by half (refused, nothing there,
 // its temporary file gone), a replacement of repo.json on a server without posix-rename cut off
 // between the removal of the old one and the rename (the new one read from tmp/), leftovers of
@@ -85,6 +85,16 @@ fn locks(t: &mut T, srv: &SftpSrv) {
     let g = ss(srv, p).lock();
     t.check("sftp lock: ... its stale one is passed over and removed", g.is_ok() && srv.file(&other).is_none());
     drop(g);
+    // a listing whose names come without their times: a fresh lock object would look written
+    // in 1970 and be passed over -- no lock without the times
+    srv.set_file(&other, b"{}");
+    srv.sticky(Fault::NoDirTimes);
+    let g = ss(srv, p).lock();
+    srv.clear();
+    t.check(&format!("sftp lock: lock objects listed without their times: no lock ({:?})", g.as_ref().err()), matches!(g, Err(CasError::Io(_))));
+    t.check("sftp lock: ... and the other holder's lock object left alone", srv.file(&other).is_some() && srv.files(&format!("{}/locks", p)).len() == 1);
+    drop(g);
+    srv.remove(&other);
     srv.set_clock(0);
 }
 

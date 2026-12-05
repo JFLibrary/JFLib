@@ -74,9 +74,11 @@ asked for again. `sftp::proto` is the protocol without I/O for both sides, for t
 
 Nothing a server answers is taken on trust beyond what can be checked. A body must come with its
 length, so a connection that drops in the middle is an error and never a shorter object. A ranged
-read must return the range asked for; a server that ignores `Range` is handled by cutting the
-whole object. A listing is read page by page, and every page must hold only keys below the
-prefix, say whether more follow and name a continuation token no page before named: a listing
+read must return the range asked for, shorter only where the object ends by the length the
+server names, and a 416 that names a length must name one the range starts after; a server that
+ignores `Range` is handled by cutting the whole object. A listing is read page by page, and
+every page must hold only keys below the prefix, as many entries as its `KeyCount` says, say
+whether more follow and name a continuation token no page before named: a listing
 that is cut short, loops or does not parse is an error, never a part of the objects that looks
 like all of them. A missing bucket is an error, not an empty one. A PROPFIND answer must list only
 entries directly in the folder asked for, give every file its size and time and carry no error

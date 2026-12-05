@@ -5,8 +5,8 @@
 // netfs::sftp::proto itself; the independent server is OpenSSH's.  Faults: the connection
 // closes at a READ or a READDIR, READs answer half of what was asked (legal, the client asks
 // again), a WRITE fails or is stored by half, an answer carries another id, a packet longer
-// than allowed, DATA longer than asked, a RENAME that closes the connection unanswered.  Its
-// clock can be put forward and files aged.
+// than allowed, DATA longer than asked, a RENAME that closes the connection unanswered, names of
+// a READDIR without their times.  Its clock can be put forward and files aged.
 
 use alloc::boxed::Box;
 use alloc::collections::BTreeMap;
@@ -41,6 +41,8 @@ pub enum Fault {
     LongData,
     /// a RENAME (the protocol's): the connection closes, nothing renamed
     DropRename,
+    /// a READDIR: names without their times (STAT still tells them)
+    NoDirTimes,
 }
 
 struct Node {
@@ -389,7 +391,13 @@ fn answer(st: &Shared, handles: &mut BTreeMap<Vec<u8>, Open>, next: &mut u32, re
                     } else {
                         // three at a time, so a listing takes several answers
                         let n = entries.len().min(3);
-                        Reply::Name(entries.drain(..n).collect())
+                        let mut names: Vec<Name> = entries.drain(..n).collect();
+                        if fault_for(st, &[Fault::NoDirTimes]).is_some() {
+                            for nm in &mut names {
+                                nm.attrs.times = None;
+                            }
+                        }
+                        Reply::Name(names)
                     }
                 }
                 _ => status(codes::FAILURE),
