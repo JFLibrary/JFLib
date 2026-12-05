@@ -15,9 +15,12 @@ without the standard library and without a line of `unsafe` code.
   own WebSocket (`plat::net::WebSocket` through the page's host) or netio's on the desktop.
 - **Reliable messages** on both, beside the packets: any size up to 1 MiB, in order and exactly
   once, over UDP in chunks that are sent again until they arrive.
-- **Limits:** the payload of a message (1200 bytes over UDP, 64 KiB over a WebSocket), packets and
-  bytes a second per connection, connections per server and per address, handshake answers a
-  second, the size, queue and pace of reliable messages.
+- **Large unreliable messages:** `send` takes up to 64 KiB; over one payload it goes in pieces that
+  arrive whole or not at all, with bounded memory at the receiver.
+- **Limits:** the payload of a packet (1200 bytes over UDP, 64 KiB over a WebSocket), the largest
+  unreliable message, packets and bytes a second per connection, connections per server and per
+  address, handshake answers a second, the size, queue and pace of reliable messages, the
+  receiver's memory for pieces.
 
 ## How it is used
 
@@ -56,8 +59,9 @@ while let Some(event) = server.poll() {
 
 ## Reliable messages
 
-`send` puts one message into one packet: it may arrive late, twice or not at all, and the
-`Delivered` and `Lost` of its sequence number tell the netcode which. For what must arrive (the
+`send` puts a message into one packet, or into pieces when it is larger (below): it may arrive late
+or not at all, never twice, and the `Delivered` and `Lost` of its sequence number tell the netcode
+which. For what must arrive (the
 map, the full state when a player joins, chat, events), `send_reliable(message)` on the client
 and `send_reliable(id, message)` on the server take messages of any size up to `max_message`
 (1 MiB). The other side gets each one exactly once, whole and in the order it was sent, as
@@ -79,6 +83,30 @@ default, so 1 MiB takes about six seconds. `send_reliable` refuses a message ove
 (`Error::Size`) and one that would make more than `max_reliable_queued` (4 MiB) wait
 (`Error::Backlog`). A peer that breaks the protocol of this channel is disconnected. Over a
 WebSocket the same messages go in the same chunks and are never sent twice.
+
+## Large unreliable messages
+
+A message over one payload (1200 bytes over UDP) goes in pieces when it is at most `max_unreliable`
+(64 KiB by default, in `ServerConfig` and `ClientConfig`; at most 255 pieces). Nothing changes for
+the caller: `send` returns one sequence number, the first piece's, and `Delivered` or `Lost` name it
+once for the whole message. `Delivered` comes when every piece arrived, `Lost` with the first piece
+that was lost. The other side gets the message as one `Message` under that number, whole or not at
+all: a lost piece drops the message, so a message of n pieces arrives with the n-th power of the
+chance of one packet.
+
+```rust
+let seq = client.send(&big_state)?;          // 20 KB: 17 pieces over UDP
+client.max_unreliable();                     // what send takes: 65536
+```
+
+The pieces are a packet kind of their own (FRAGMENT) with the sequence numbers, acks and seal of
+the others; a message of one payload still goes as one DATA packet, byte for byte as before. The
+receiver holds at most 16 messages under way per connection and 4 × `max_unreliable` bytes of
+pieces, drops a message whose last piece did not come within a second, and drops a message over
+its own `max_unreliable` whole (both sides must agree; `Stats::fragments_dropped` counts them). A
+peer whose pieces break the format is disconnected. For game state that changes every tick, a
+snapshot that fits one packet is still the better choice: one lost packet then costs one
+snapshot, not a whole message of many.
 
 ## Security over UDP
 

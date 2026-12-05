@@ -1,0 +1,207 @@
+// frag -- unreliable messages over one payload (docs/TRANSPORT.md "Unzuverlässige Nachrichten in
+// Stücken"), without I/O
+//
+//   pieces(len, room) -> Option<count>        how many FRAGMENT packets a message takes (2 ..= MAX_PIECES)
+//   header(payload) -> Option<(index, count)>  a FRAGMENT payload's head, checked
+//   wire_len(len, room)                       its bytes on a stream (DATA or its pieces)
+//   Reassembly::new(max_message)              the receiver's table of messages being put together
+//   reassembly.take(seq, payload, latest, now) -> Err(protocol) / Ok(Some((first, message))) / Ok(None)
+//   reassembly.expire(latest, now)            drops what waited too long
+//
+// A message over one payload goes as 2 to MAX_PIECES FRAGMENT packets, written in one go by
+// Conn::write_fragments, so they carry consecutive sequence numbers.  Each payload starts with
+// index u8 and count u8, then a piece of `room - FRAG_HEAD` bytes (the last one shorter).  The
+// receiver knows a message by the sequence number of its first piece, seq - index, and needs no id
+// of its own; the receive window of conn.rs has already dropped duplicates, so every (message,
+// index) comes at most once.  A message is handed out whole or not at all: a piece that is lost
+// leaves it incomplete, and it goes after FRAG_TIMEOUT_US, once its first number falls behind the
+// window, or when newer ones need its room.
+//
+// Limits per connection (a hostile peer floods within the rate limits and no more): at most SLOTS
+// messages under way, at most 4 x max_message bytes held (counted as the pieces come: nothing is
+// reserved for what `count` promises), a message over max_message dropped as a whole (both sides
+// must agree on max_unreliable, as on max_message; there is no negotiation).  An honest sender cuts
+// equal pieces but the last, so a piece before the last that says the message will be over
+// max_message drops it at once.  The oldest message under way goes first when there is no room.  A
+// message dropped is remembered (the last GONE of them, until the timeout): its later pieces are
+// dropped without starting it again, and it is counted once.  A malformed head (index >= count, count < 2, an
+// empty piece) or a count that differs from the message's other pieces breaks the protocol: an
+// honest sender never writes one, and the caller ends the connection.
+
+use alloc::vec::Vec;
+
+use crate::conn::WINDOW;
+
+/// the bytes before a piece: index u8, count u8
+pub const FRAG_HEAD: usize = 2;
+/// the most pieces a message has
+pub const MAX_PIECES: usize = 255;
+/// messages under way per connection
+pub const SLOTS: usize = 16;
+/// how long the receiver waits for a message's last piece (µs)
+pub const FRAG_TIMEOUT_US: u64 = 1_000_000;
+/// the messages dropped whose later pieces are recognised
+const GONE: usize = 64;
+
+/// the number of FRAGMENT packets a message of `len` bytes takes with payloads of `room` bytes
+/// (None: it fits one packet, or it needs more than MAX_PIECES)
+pub fn pieces(len: usize, room: usize) -> Option<usize> {
+    let piece = room.checked_sub(FRAG_HEAD).filter(|&p| p > 0)?;
+    let n = len.div_ceil(piece);
+    (len > room && (2..=MAX_PIECES).contains(&n)).then_some(n)
+}
+
+/// the bytes a message of `len` takes on a stream with payloads of `room` bytes: one DATA packet,
+/// or its FRAGMENT packets (the WebSocket's backlog counts them before they are written)
+pub fn wire_len(len: usize, room: usize) -> usize {
+    match pieces(len, room) {
+        Some(n) => len + n * (crate::packet::DATA_HEADER + FRAG_HEAD),
+        None => len + crate::packet::DATA_HEADER,
+    }
+}
+
+/// a FRAGMENT payload's index and count: None when the head is malformed (short, an empty piece,
+/// count < 2, index >= count)
+pub fn header(payload: &[u8]) -> Option<(u8, u8)> {
+    if payload.len() <= FRAG_HEAD {
+        return None;
+    }
+    let (index, count) = (payload[0], payload[1]);
+    (count >= 2 && index < count).then_some((index, count))
+}
+
+struct Partial {
+    first: u16,
+    count: u8,
+    started: u64,
+    size: usize,
+    pieces: Vec<(u8, Vec<u8>)>,
+}
+
+/// the receiver's messages under way (see the top of this file)
+pub struct Reassembly {
+    max_message: usize,
+    max_bytes: usize,
+    partial: Vec<Partial>,
+    bytes: usize,
+    // messages dropped lately: their first number and when
+    gone: Vec<(u16, u64)>,
+    /// messages put together
+    pub completed: u64,
+    /// messages dropped: incomplete past the timeout or the window, pushed out for room, over
+    /// max_message
+    pub dropped: u64,
+}
+
+impl Reassembly {
+    /// a table for messages of at most `max_message` bytes (0: every piece is dropped)
+    pub fn new(max_message: usize) -> Reassembly {
+        Reassembly { max_message, max_bytes: max_message.saturating_mul(4), partial: Vec::new(), bytes: 0, gone: Vec::new(), completed: 0, dropped: 0 }
+    }
+
+    /// bytes of pieces held now
+    pub fn bytes(&self) -> usize {
+        self.bytes
+    }
+
+    /// messages under way now
+    pub fn under_way(&self) -> usize {
+        self.partial.len()
+    }
+
+    fn remove(&mut self, i: usize, now: u64) {
+        let p = self.partial.swap_remove(i);
+        self.bytes -= p.size;
+        self.forget(p.first, now);
+    }
+
+    // a message dropped: counted once, its later pieces recognised
+    fn forget(&mut self, first: u16, now: u64) {
+        self.dropped += 1;
+        if self.gone.len() >= GONE {
+            self.gone.remove(0);
+        }
+        self.gone.push((first, now));
+    }
+
+    /// drop the messages that waited FRAG_TIMEOUT_US, and those whose first number fell behind the
+    /// receive window (`latest`: the newest number received)
+    pub fn expire(&mut self, latest: u16, now: u64) {
+        let mut i = 0;
+        while i < self.partial.len() {
+            let p = &self.partial[i];
+            if now.saturating_sub(p.started) >= FRAG_TIMEOUT_US || latest.wrapping_sub(p.first) as usize >= WINDOW {
+                self.remove(i, now);
+            } else {
+                i += 1;
+            }
+        }
+        self.gone.retain(|&(first, at)| now.saturating_sub(at) < FRAG_TIMEOUT_US && (latest.wrapping_sub(first) as usize) < WINDOW);
+    }
+
+    /// the piece of a FRAGMENT packet with sequence number `seq` (authentic, new to the receive
+    /// window; `latest` the newest number received) -> Err when it breaks the protocol, the whole
+    /// message (with the number of its first piece) when this was its last missing piece
+    #[allow(clippy::result_unit_err)]
+    pub fn take(&mut self, seq: u16, payload: &[u8], latest: u16, now: u64) -> Result<Option<(u16, Vec<u8>)>, ()> {
+        let (index, count) = header(payload).ok_or(())?;
+        let data = &payload[FRAG_HEAD..];
+        let first = seq.wrapping_sub(index as u16);
+        self.expire(latest, now);
+        if self.gone.iter().any(|&(f, _)| f == first) {
+            return Ok(None);
+        }
+        // a piece before the last: the message has at least count - 1 pieces of its size
+        let least = if index + 1 < count { (count as usize - 1) * data.len() + 1 } else { data.len() };
+        let at = self.partial.iter().position(|p| p.first == first);
+        match at {
+            Some(i) => {
+                let p = &self.partial[i];
+                if p.count != count {
+                    return Err(());
+                }
+                if p.pieces.iter().any(|(k, _)| *k == index) {
+                    // (the window drops copies before they get here)
+                    return Ok(None);
+                }
+                if p.size + data.len() > self.max_message || least > self.max_message {
+                    self.remove(i, now);
+                    return Ok(None);
+                }
+            }
+            None if least > self.max_message => {
+                self.forget(first, now);
+                return Ok(None);
+            }
+            None => {}
+        }
+        // room: the oldest other messages go (max_bytes >= max_message: the message itself fits)
+        while self.bytes + data.len() > self.max_bytes || (at.is_none() && self.partial.len() >= SLOTS) {
+            let Some(old) = self.partial.iter().enumerate().filter(|(_, p)| p.first != first).min_by_key(|(_, p)| p.started).map(|(i, _)| i) else { break };
+            self.remove(old, now);
+        }
+        let i = match self.partial.iter().position(|p| p.first == first) {
+            Some(i) => i,
+            None => {
+                self.partial.push(Partial { first, count, started: now, size: 0, pieces: Vec::new() });
+                self.partial.len() - 1
+            }
+        };
+        let p = &mut self.partial[i];
+        p.size += data.len();
+        p.pieces.push((index, Vec::from(data)));
+        self.bytes += data.len();
+        if p.pieces.len() < count as usize {
+            return Ok(None);
+        }
+        let mut p = self.partial.swap_remove(i);
+        self.bytes -= p.size;
+        p.pieces.sort_unstable_by_key(|(k, _)| *k);
+        let mut msg = Vec::with_capacity(p.size);
+        for (_, b) in &p.pieces {
+            msg.extend_from_slice(b);
+        }
+        self.completed += 1;
+        Ok(Some((first, msg)))
+    }
+}

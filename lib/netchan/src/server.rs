@@ -9,7 +9,7 @@
 //   server.poll() -> Option<ServerEvent>   send(id, payload) -> seq   disconnect(id)
 //   server.send_reliable(id, message)      the reliable channel (ClientEvent::Reliable at the client)
 //   server.wait(ms)                        sleep until something arrives (a loop without a tick)
-//   connections() / ids() / stats(id) / peer(id) / server_stats() / stop()
+//   connections() / ids() / stats(id) / peer(id) / max_unreliable(id) / server_stats() / stop()
 //   set_static_key(secret) / public_key()  the key clients may pin (ClientConfig::server_key)
 //
 // Threads: one reads the UDP socket; each WebSocket has a reading one (netio's thread of the
@@ -369,12 +369,14 @@ impl Server {
         self.core.poll_event()
     }
 
-    /// send a message to a client -> its sequence number (Backlog: a WebSocket client has
+    /// send a message to a client -> its sequence number (over a payload in pieces up to
+    /// ServerConfig::max_unreliable, the first piece's number; Backlog: a WebSocket client has
     /// LINK_UNSENT bytes waiting)
     pub fn send(&mut self, id: u32, payload: &[u8]) -> Result<u16, Error> {
         if let Some(Route::Stream(s)) = self.core.route(id) {
             let link = self.sh.links.lock().get(&s).cloned();
-            if link.is_some_and(|l| l.unsent() + payload.len() + DATA_HEADER > LINK_UNSENT) {
+            let wire = crate::frag::wire_len(payload.len(), self.core.max_payload(id).unwrap_or(0));
+            if link.is_some_and(|l| l.unsent() + wire > LINK_UNSENT) {
                 return Err(Error::Backlog);
             }
         }
@@ -428,6 +430,12 @@ impl Server {
     /// a connection's transport and address
     pub fn peer(&self, id: u32) -> Option<(Transport, Option<SocketAddr>)> {
         self.core.peer(id)
+    }
+
+    /// the largest unreliable message send takes for a client: one payload, more in pieces up to
+    /// ServerConfig::max_unreliable
+    pub fn max_unreliable(&self, id: u32) -> Option<usize> {
+        self.core.max_unreliable(id)
     }
 
     /// what the server counted beyond its connections

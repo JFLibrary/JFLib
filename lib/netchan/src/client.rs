@@ -5,7 +5,7 @@
 //   client.send(payload) -> Result<u16, Error>    the message's sequence number
 //   client.send_reliable(message) -> Result<(), Error>    the reliable channel (ClientEvent::Reliable
 //                                           on the other side); poll() sends what is due
-//   client.state() / reliable() / max_payload() / stats() / rtt_ms() / disconnect()
+//   client.state() / reliable() / max_payload() / max_unreliable() / stats() / rtt_ms() / disconnect()
 //
 // Nothing blocks.  UDP (Windows, Linux, Apple): a thread of its own reads the socket, keeps only
 // the server's datagrams (a bounded queue) and wakes the UI (plat::wake); sends go out at once.
@@ -201,11 +201,12 @@ impl Client {
         self.core.poll_event()
     }
 
-    /// send a message -> its sequence number (Delivered / Lost name it later; Backlog: the
-    /// WebSocket has WsOptions::max_unsent bytes waiting, nothing was sent)
+    /// send a message -> its sequence number (Delivered / Lost name it later; over max_payload in
+    /// pieces up to ClientConfig::max_unreliable, whole or not at all: the first piece's number;
+    /// Backlog: the WebSocket has WsOptions::max_unsent bytes waiting, nothing was sent)
     pub fn send(&mut self, payload: &[u8]) -> Result<u16, Error> {
         let backlog = match &self.io {
-            Io::Ws { ws, max_unsent, .. } => ws.unsent() + payload.len() + DATA_HEADER > *max_unsent,
+            Io::Ws { ws, max_unsent, .. } => ws.unsent() + crate::frag::wire_len(payload.len(), self.core.max_payload()) > *max_unsent,
             #[cfg(any(windows, target_os = "linux", target_vendor = "apple"))]
             Io::Udp(_) => false,
         };
@@ -239,6 +240,12 @@ impl Client {
     /// the largest payload the server takes (0 before Connected)
     pub fn max_payload(&self) -> usize {
         self.core.max_payload()
+    }
+
+    /// the largest unreliable message send takes: one payload, more in pieces up to
+    /// ClientConfig::max_unreliable (0 before Connected)
+    pub fn max_unreliable(&self) -> usize {
+        self.core.max_unreliable()
     }
 
     /// the connection's counts

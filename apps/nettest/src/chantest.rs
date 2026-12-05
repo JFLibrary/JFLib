@@ -1,7 +1,8 @@
 // chantest -- lib/netchan on real loopback sockets: the UDP channel and the channel over a
 // WebSocket, one server for both, echoes, acks, disconnects, timeouts, caps, the protocol id, the
 // app's permissions; the reliable channel there and back (large messages in chunks, in order);
-// netchan's own WebSocket client type against netio's echo server
+// unreliable messages over one payload there and back in pieces (UDP); netchan's own WebSocket
+// client type against netio's echo server
 
 use alloc::collections::VecDeque;
 use alloc::format;
@@ -180,6 +181,32 @@ fn reliable_echo(c: &mut Ctx, name: &str, server: &mut Server, cl: &mut Client) 
     c.check(back == msgs, || format!("{}: reliable: {} of {} messages ({} bytes) back whole and in order", name, back.len(), msgs.len(), bytes));
 }
 
+/// unreliable messages over one payload (in pieces, FRAGMENT), echoed by the server: each back whole
+/// and unchanged, under the number of its first piece's send at the server's side
+fn frag_echo(c: &mut Ctx, name: &str, server: &mut Server, cl: &mut Client) {
+    let sizes = [1201usize, 5000, 30_000, netchan::conn::MAX_UNRELIABLE];
+    let msgs: Vec<Vec<u8>> = (0..40).map(|i| (0..sizes[i % 4]).map(|k| (k * 11 + i * 3) as u8).collect()).collect();
+    let mut seen = [Seen::default()];
+    for m in &msgs {
+        if let Err(e) = cl.send(m) {
+            c.check(false, || format!("{}: send of {} bytes: {}", name, m.len(), e));
+            return;
+        }
+        pump(server, core::slice::from_mut(cl), &mut seen, 5, |_| false);
+    }
+    pump(server, core::slice::from_mut(cl), &mut seen, 5000, |s| s[0].msgs.len() >= 40);
+    let back: Vec<&Vec<u8>> = seen[0].msgs.iter().map(|m| &m.1).collect();
+    let mut once = true;
+    for m in &msgs {
+        once &= back.iter().filter(|b| **b == m).count() <= 1;
+    }
+    let known = back.iter().all(|b| msgs.contains(b));
+    // (loopback drops when the machine is busy, and a message is lost with any of its pieces)
+    c.check(known && once && back.len() >= 36, || format!("{}: {} of 40 messages in pieces came back (each unchanged {}, once {})", name, back.len(), known, once));
+    let st = cl.stats();
+    c.check(st.fragmented >= 40 && st.reassembled as usize == back.len(), || format!("{}: {} sent in pieces, {} put together", name, st.fragmented, st.reassembled));
+}
+
 pub fn run_udp(quick: bool) -> Ctx {
     let mut c = Ctx::new("udp", quick);
     let n = c.n(2000).max(100);
@@ -193,12 +220,14 @@ pub fn run_udp(quick: bool) -> Ctx {
     };
     if let Some(mut cl) = echo_run(&mut c, "udp", &mut server, Endpoint::Udp(addr), n, 1200) {
         c.check(!cl.reliable() && cl.max_payload() == 1200, || format!("udp: reliable {}, max_payload {}", cl.reliable(), cl.max_payload()));
-        c.check(cl.send(&[0u8; 1201]) == Err(Error::Size) && cl.send(&[]) == Err(Error::Size), || String::from("udp: payloads over 1200 bytes and empty ones are refused"));
+        let over = alloc::vec![0u8; netchan::conn::MAX_UNRELIABLE + 1];
+        c.check(cl.send(&over) == Err(Error::Size) && cl.send(&[]) == Err(Error::Size) && cl.max_unreliable() == netchan::conn::MAX_UNRELIABLE, || String::from("udp: messages over max_unreliable and empty ones are refused"));
         // (measured, not timed: pump sleeps a timer tick between rounds, the tail has keep-alives only)
         c.check(cl.rtt_ms() > 0.0 && cl.rtt_ms() < 250.0, || format!("udp: rtt {} ms on loopback", cl.rtt_ms()));
         let id = server.ids().first().copied().unwrap_or(0);
         c.check(server.peer(id).is_some_and(|p| p.0 == Transport::Udp), || String::from("udp: the server's peer is UDP"));
         reliable_echo(&mut c, "udp", &mut server, &mut cl);
+        frag_echo(&mut c, "udp", &mut server, &mut cl);
         cl.disconnect();
         let mut none: [Client; 0] = [];
         let ev = pump(&mut server, &mut none, &mut [], 1000, |_| false);

@@ -218,8 +218,8 @@ Schnappschüssen fielen zusammen, ein Name oder ein Text passte nicht hinein).
   255 Bytes und den Tick, in dem es geschah.
 - **Grenzen**: Ein Client, der 512 Ereignisse nicht bestätigt, wird getrennt (`ServerStats::event_overflow`): Er ist weg oder
   kaputt, und genau einmal ginge sonst nicht. Ein Client verweigert `send_event`, wenn 512 warten.
-- **Warum in `game::net` und nicht in `netchan`**: Netchan stückelt nicht und hat keine Zuverlässigkeit über UDP
-  (Entscheidung vom 18.11.2026: ein schlanker Kanal); ein zuverlässiger Teilkanal dort bräuchte eigene Pakete, eigene Timer
+- **Warum in `game::net` und nicht in `netchan`**: Netchan stückelte nicht und hatte keine Zuverlässigkeit über UDP
+  (Entscheidung vom 18.11.2026: ein schlanker Kanal; den zuverlässigen Teilkanal hat es seit U10, Stücke seit U28a); ein zuverlässiger Teilkanal dort bräuchte eigene Pakete, eigene Timer
   für Wiederholungen und Acks je Nachricht. Der Netcode schickt ohnehin in jedem Tick ein INPUT und alle zwei Ticks einen
   Schnappschuss, und er bestätigt schon, was er dekodierte: Die Ereignisse fahren umsonst mit, ihr Platz zählt im Budget
   des Schnappschusses, sie tragen den Tick der Simulation, und die Prüfsummen der Sitzungen umfassen sie. Ein anderes Spiel
@@ -287,7 +287,8 @@ leer (mit 50 ms in 0,04 % der Runden); sie bleibt.
 - **Was der Client hat**, merkt sich der Server je Client genau (die letzten 32 gesendeten Stände, je mit „vollständig“ und
   „bestätigt“); der Client hält die letzten 64 dekodierten. Ein Delta gegen etwas, das der Client nicht mehr hat, zählt er
   (`no_base`); in allen Tests kam es nicht vor.
-- **Das Budget**: netchan stückelt nicht (Entscheidung vom 18.11.2026), also muss ein Schnappschuss in 1200 Bytes passen
+- **Das Budget**: netchan stückelte nicht (Entscheidung vom 18.11.2026; seit U28a kann es, aber ein verlorenes Stück
+  verwirft die ganze Nachricht), also muss ein Schnappschuss in 1200 Bytes passen
   (`ServerOptions::budget`, `client.max_payload()`). Die Änderungen werden geordnet: die eigene Figur, Entfernungen, dann nach
   einer Priorität, die je Schnappschuss aufaddiert wird, bis die Entität gesendet ist (`RoomSim::priority`: in der Arena
   Figuren 64, Requisiten näher als 20 m 16, bis 50 m 4, sonst 1). `select` nimmt gierig, was passt, misst danach genau und
