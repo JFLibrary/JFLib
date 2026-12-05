@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 48" width="256" height="192"
+     fill="none" stroke="#2E343B" stroke-width="1" stroke-linejoin="round" stroke-linecap="round">
+  <title>Padlock, 3-D: a closed shackle standing in a body with a keyhole</title>
+  <polygon class="top" points="17,22 43,22 50,15 24,15" fill="#D8E1EA"/>
+  <polygon class="side" points="43,22 50,15 50,36 43,43" fill="#6C8EB1"/>
+  <rect class="front" x="17" y="22" width="26" height="21" fill="#ACBFD3"/>
+  <path class="side" d="M25.5 18.5V12.7A8 8 0 0 1 41.5 12.7V18.5H38.5V12.7A5 5 0 0 0 28.5 12.7V18.5Z" fill="#6C8EB1" transform="translate(1.8 -1.8)"/>
+  <path class="top" d="M25.5 18.5V12.7A8 8 0 0 1 41.5 12.7V18.5H38.5V12.7A5 5 0 0 0 28.5 12.7V18.5Z" fill="#D8E1EA"/>
+  <path class="deep" d="M28.5 33.1A2.73 2.73 0 1 1 31.5 33.1L32.18 37.92H27.82Z" fill="#415D7A" stroke="none"/>
+</svg>

@@ -1,0 +1,62 @@
+# Erzeugt von stencils/make_tqm.py (JD36) -- nicht von Hand ändern.
+# Arbeitsfluss 1 (SH-043): eine gerade Linie mit der Pfeilspitze des Designs (Verbinder-Liste, Variantenfarbe 1,
+# auch in Designs ohne Shape-Linien) und einem gefüllten Kreis in der Mitte in Linienfarbe.  Der Kasten ist 4 mm
+# dick und liegt auf der Linie; die Linie ist der letzte Pfad (die Spitze sitzt am Ende des letzten Pfads).
+master: Workflow 1
+name.de: Arbeitsfluss 1
+name.en: Workflow 1
+name.es: Flujo de trabajo 1
+name.it: Flusso di lavoro 1
+name.fr: Flux de travail 1
+prompt.de: Eine Linie des Arbeitsflusses mit Pfeil und einer Marke in der Mitte; die Enden ziehen.
+prompt.en: A work flow line with an arrow and a mark in the middle; drag the ends.
+prompt.es: Una línea de flujo de trabajo con flecha y una marca en el centro; arrastre los extremos.
+prompt.it: Una linea del flusso di lavoro con freccia e un segno al centro; trascina le estremità.
+prompt.fr: Une ligne de flux de travail avec flèche et une marque au milieu ; faites glisser les extrémités.
+keywords.de: Arbeitsfluss, Linie, Pfeil, Fluss, Marke, Verbindung
+keywords.en: workflow, line, arrow, flow, mark, link
+keywords.es: flujo de trabajo, línea, flecha, flujo, marca
+keywords.it: flusso di lavoro, linea, freccia, flusso, segno
+keywords.fr: flux de travail, ligne, flèche, flux, marque
+style: Connector
+
+[Shape]
+BeginX = 0 mm
+BeginX.us = 0 in
+BeginY = 2.5 mm
+BeginY.us = 0.1 in
+EndX = 40 mm
+EndX.us = 1.6 in
+EndY = 2.5 mm
+EndY.us = 0.1 in
+Height = 4 mm
+Height.us = 0.16 in
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFontMatrix = 100
+QuickStyleFillMatrix = 100
+BeginArrow = 0
+EndArrow = THEMEVAL("ConnectorEnd",13)
+ObjType = 4
+GlueType = 2
+TxtWidth = 30 mm
+TxtWidth.us = 1.2 in
+TxtHeight = 8 mm
+TxtHeight.us = 0.32 in
+FillForegnd = LineColor
+FillBkgnd = FillForegnd
+FillPattern = 1
+TxtPinX = Width*0.5
+TxtPinY = Height*0.5+4 mm
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+
+# die Marke
+[Geometry]
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width*0.5+Height*0.32; B = Height*0.5; C = Width*0.5; D = Height*0.5+Height*0.32
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*0.5
+LineTo  X = Width; Y = Height*0.5

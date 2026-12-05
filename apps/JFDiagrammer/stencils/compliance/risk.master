@@ -1,0 +1,26 @@
+# Erzeugt von stencils/make_bp_symbols.py (JD36) -- nicht von Hand ändern.
+# Risiko (SH-039, JD36): eigene Grafik im Stil des Symbolsatzes (risk.svg)
+master: Risk
+name.de: Risiko
+name.en: Risk
+name.es: Riesgo
+name.it: Rischio
+name.fr: Risque
+prompt.de: Ein Risiko im Prozess, das noch nicht abgesichert ist (offenes Schloss).
+prompt.en: A risk in the process that is not yet covered (open padlock).
+prompt.es: Un riesgo del proceso aún no cubierto (candado abierto).
+prompt.it: Un rischio del processo non ancora coperto (lucchetto aperto).
+prompt.fr: Un risque du processus pas encore couvert (cadenas ouvert).
+keywords.de: Risiko, Gefahr, offen, Schloss, Compliance
+keywords.en: risk, hazard, open, padlock, compliance
+keywords.es: riesgo, peligro, candado, cumplimiento
+keywords.it: rischio, pericolo, lucchetto, conformità
+keywords.fr: risque, danger, cadenas, conformité
+text.de: Risiko
+text.en: Risk
+text.es: Riesgo
+text.it: Rischio
+text.fr: Risque
+line_style: Connector
+svg: risk.svg
+include: ../workflow_common/icon.inc

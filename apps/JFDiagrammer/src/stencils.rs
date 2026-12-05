@@ -253,11 +253,20 @@ pub(crate) fn measure(app: &Diagrammer) -> Measure {
 /// start-up slow and the memory large)
 pub(crate) const AWS: &str = "aws";
 
+/// (JD35) the category of the electrical stencils (IEC 60617): the submenu Konstruktion ›
+/// Elektrotechnik, read when one is opened or the search first looks (15 stencils, some 400 masters)
+pub(crate) const ELECTRICAL: &str = "electrical";
+
+// (JD32, JD35) the categories read only when needed
+fn lazy(category: &str) -> bool {
+    category == AWS || category == ELECTRICAL
+}
+
 /// read the built-in stencils (the region's variant): the search looks into them, the panel
 /// shows them once opened; (JD32) the AWS stencils wait for load_lazy
 pub(crate) fn init(app: &mut Diagrammer) {
     for k in 0..BUILTIN.len() {
-        if BUILTIN[k].category != AWS {
+        if !lazy(BUILTIN[k].category) {
             load_builtin(app, k);
         }
     }
@@ -266,7 +275,7 @@ pub(crate) fn init(app: &mut Diagrammer) {
 /// (JD32) read the built-in stencils init leaves out (the search looks into every stencil)
 fn load_lazy(app: &mut Diagrammer) {
     for k in 0..BUILTIN.len() {
-        if BUILTIN[k].category == AWS && app.stencils.find(&Origin::Builtin(k)).is_none() {
+        if lazy(BUILTIN[k].category) && app.stencils.find(&Origin::Builtin(k)).is_none() {
             load_builtin(app, k);
         }
     }
@@ -614,6 +623,8 @@ const ML_CATEGORY: u32 = 0x7140; // + 0x40 per category
 const ML_ROWS: u16 = 48;
 /// (JD32) the rows of Netzwerk › AWS (the stencils of category AWS)
 const ML_AWS: u32 = 0x7400;
+/// (JD35) the rows of Konstruktion › Elektrotechnik (the stencils of category electrical)
+const ML_ELECTRICAL: u32 = 0x7440;
 
 /// the categories of "Weitere Shapes" (FEATURES 4.1) by their key in stencil.txt, in the order
 /// of MORE_MENU's submenus (their labels are there)
@@ -626,7 +637,7 @@ pub(crate) static MORE_MENU: [Mi; 15] = [
     Mi::Sub("Allgemein", &[Mi::List(ML_CATEGORY, ML_ROWS, "Folgt in einer späteren Version")]),
     Mi::Sub("Flussdiagramm", &[Mi::List(ML_CATEGORY + 0x40, ML_ROWS, "Folgt in einer späteren Version")]),
     Mi::Sub("Geschäft", &[Mi::List(ML_CATEGORY + 0x80, ML_ROWS, "Folgt in einer späteren Version")]),
-    Mi::Sub("Konstruktion", &[Mi::List(ML_CATEGORY + 0xC0, ML_ROWS, "Folgt in einer späteren Version")]),
+    Mi::Sub("Konstruktion", &[Mi::List(ML_CATEGORY + 0xC0, ML_ROWS, "Folgt in einer späteren Version"), Mi::Sep, Mi::Sub("Elektrotechnik", &[Mi::List(ML_ELECTRICAL, ML_ROWS, "")])]),
     Mi::Sub("Netzwerk", &[Mi::List(ML_CATEGORY + 0x100, ML_ROWS, "Folgt in einer späteren Version"), Mi::Sep, Mi::Sub("AWS", &[Mi::List(ML_AWS, ML_ROWS, "")])]),
     Mi::Sub("Pläne und Grundrisse", &[Mi::List(ML_CATEGORY + 0x140, ML_ROWS, "Folgt in einer späteren Version")]),
     Mi::Sub("Software und Datenbank", &[Mi::List(ML_CATEGORY + 0x180, ML_ROWS, "Folgt in einer späteren Version")]),
@@ -689,6 +700,8 @@ pub(crate) fn menu_rows(app: &mut Diagrammer, ui: &mut Ui) {
     }
     // (JD32) Netzwerk › AWS: the stencils of category AWS
     list_rows(app, ui, ML_AWS, &of_key(AWS));
+    // (JD35) Konstruktion › Elektrotechnik
+    list_rows(app, ui, ML_ELECTRICAL, &of_key(ELECTRICAL));
 }
 
 /// App::command for the rows of "Weitere Shapes" and of a tile's menu -> handled
@@ -724,6 +737,8 @@ pub(crate) fn command(app: &mut Diagrammer, ui: &mut Ui, id: u32) -> bool {
         Some(of_category(c).get(((id - ML_CATEGORY) % 0x40) as usize).copied())
     } else if (ML_AWS..ML_AWS + ML_ROWS as u32).contains(&id) {
         Some(of_key(AWS).get((id - ML_AWS) as usize).copied())
+    } else if (ML_ELECTRICAL..ML_ELECTRICAL + ML_ROWS as u32).contains(&id) {
+        Some(of_key(ELECTRICAL).get((id - ML_ELECTRICAL) as usize).copied())
     } else {
         None
     };

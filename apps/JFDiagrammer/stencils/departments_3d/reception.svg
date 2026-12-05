@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 48" width="256" height="192"
+     fill="none" stroke="#2E343B" stroke-width="1" stroke-linejoin="round" stroke-linecap="round">
+  <title>Reception, 3-D: a counter with a service bell</title>
+  <polygon class="top" points="6,34 50,34 59,25 15,25" fill="#D8E1EA"/>
+  <polygon class="side" points="50,34 59,25 59,34 50,43" fill="#6C8EB1"/>
+  <rect class="front" x="6" y="34" width="44" height="9" fill="#ACBFD3"/>
+  <rect class="front" x="9" y="36.5" width="38" height="4.5" fill="#ACBFD3" stroke-width="0.75"/>
+  <path class="front" d="M16.52 30.5L16.52 32.3A14.3 5.46 -13.28 0 0 44.48 26.7L44.48 24.9A14.3 5.46 -13.28 0 0 16.52 30.5Z" fill="#ACBFD3"/>
+  <path class="side" d="M34.24 32.34A14.3 5.46 -13.28 0 0 44.48 24.9L44.48 26.7A14.3 5.46 -13.28 0 1 34.24 34.14Z" fill="#6C8EB1" stroke="none"/>
+  <path class="ink" d="M16.52 30.5L16.52 32.3A14.3 5.46 -13.28 0 0 44.48 26.7L44.48 24.9A14.3 5.46 -13.28 0 0 16.52 30.5Z"/>
+  <ellipse class="top" cx="30.5" cy="27.7" rx="14.3" ry="5.46" transform="rotate(-13.28 30.5 27.7)" fill="#D8E1EA"/>
+  <path class="front" d="M18.76 30.05A11.97 11 -11.31 0 1 42.24 25.35A12.01 4.59 -13.28 0 1 18.76 30.05Z" fill="#ACBFD3"/>
+  <path class="side" d="M34.11 17.07A11.97 11 -11.31 0 1 42.24 25.35A12.01 4.59 -13.28 0 1 36.84 30.38Q33.61 23.73 34.11 17.07Z" fill="#6C8EB1" stroke="none"/>
+  <path class="ink" d="M18.76 30.05A11.97 11 -11.31 0 1 42.24 25.35A12.01 4.59 -13.28 0 1 18.76 30.05Z"/>
+  <path class="screen" d="M22.4 25.28A8.62 7.92 -11.31 0 1 25.52 21.38" stroke="#ECF0F5" stroke-width="1.5"/>
+  <rect class="side" x="27.34" y="14.11" width="2" height="3.2" fill="#6C8EB1" stroke-width="0.75"/>
+  <path class="front" d="M25.44 13.29L25.44 14.89A2.97 1.14 -13.28 0 0 31.25 13.73L31.25 12.13A2.97 1.14 -13.28 0 0 25.44 13.29Z" fill="#ACBFD3"/>
+  <ellipse class="top" cx="28.34" cy="12.71" rx="2.97" ry="1.14" transform="rotate(-13.28 28.34 12.71)" fill="#D8E1EA"/>
+</svg>

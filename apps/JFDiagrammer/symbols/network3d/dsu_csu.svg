@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 48" width="256" height="192"
+     fill="none" stroke="#2E343B" stroke-width="1" stroke-linejoin="round" stroke-linecap="round">
+  <title>DSU/CSU, 3-D: a flat line terminator with a line out of each side, lights and ports</title>
+  <rect class="deep" x="13" y="33" width="5" height="2.4" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="42" y="33" width="5" height="2.4" fill="#415D7A" stroke="none"/>
+  <polyline class="ink" points="3,29.5 10,29.5" stroke-width="1.5"/>
+  <polygon class="top" points="10,25 50,25 57,18 17,18" fill="#D8E1EA"/>
+  <polygon class="side" points="50,25 57,18 57,27 50,34" fill="#6C8EB1"/>
+  <rect class="front" x="10" y="25" width="40" height="9" fill="#ACBFD3"/>
+  <rect class="screen" x="13" y="27.3" width="9" height="4.2" fill="#ECF0F5" stroke-width="0.75"/>
+  <circle class="ok" cx="26" cy="29.4" r="0.85" fill="#3C9A5F" stroke="none"/>
+  <circle class="ok" cx="28.8" cy="29.4" r="0.85" fill="#3C9A5F" stroke="none"/>
+  <circle class="ok" cx="31.6" cy="29.4" r="0.85" fill="#3C9A5F" stroke="none"/>
+  <rect class="deep" x="39" y="27.8" width="2.8" height="3.2" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="43.4" y="27.8" width="2.8" height="3.2" fill="#415D7A" stroke="none"/>
+  <polyline class="ink" points="53.5,26 61,26" stroke-width="1.5"/>
+</svg>

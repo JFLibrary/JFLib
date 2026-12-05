@@ -1,0 +1,12 @@
+# Erzeugt von stencils/make_3d.py (JD37) -- nicht von Hand ändern.
+# Server 3D (SH-159, JD37): 3D-Symbole in Tönen der Füllung, Tabelle symbols3d.txt.
+stencil: Servers 3-D
+file: net_servers_3d
+name.de: Server 3D
+name.en: Servers 3-D
+name.es: Servidores 3D
+name.it: Server 3D
+name.fr: Serveurs 3D
+category: network
+masters: server, server_web, server_file, server_application, server_ecommerce, server_mobile, server_ftp, server_cms, server_directory, server_print, server_email, server_management, server_realtime, server_database, server_proxy, server_streaming, dynamic_connector
+quick: 4

@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 48" width="256" height="192"
+     fill="none" stroke="#2E343B" stroke-width="1" stroke-linejoin="round" stroke-linecap="round">
+  <title>External media drive, 3-D: a flat box with a disc in its slot</title>
+  <polygon class="top" points="6,28 52,28 62,18 16,18" fill="#D8E1EA"/>
+  <polygon class="side" points="52,28 62,18 62,29 52,39" fill="#6C8EB1"/>
+  <rect class="front" x="6" y="28" width="46" height="11" fill="#ACBFD3"/>
+  <path class="screen" d="M24.83 23A10 10 0 1 1 43.17 23Z" fill="#ECF0F5"/>
+  <circle class="top" cx="34" cy="19" r="3.6" fill="#D8E1EA" stroke-width="0.75"/>
+  <circle class="deep" cx="34" cy="19" r="1.3" fill="#415D7A" stroke="none"/>
+  <polygon class="deep" points="25.3,23.7 50.3,23.7 51.7,22.3 26.7,22.3" fill="#415D7A" stroke="none"/>
+  <rect class="screen" x="10" y="31.2" width="28" height="4" fill="#ECF0F5" stroke-width="0.75"/>
+  <rect class="deep" x="41.5" y="32.2" width="5" height="2" fill="#415D7A" stroke="none"/>
+  <circle class="ok" cx="49" cy="33.2" r="0.9" fill="#3C9A5F" stroke="none"/>
+</svg>

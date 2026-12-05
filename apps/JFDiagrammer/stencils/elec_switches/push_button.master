@@ -1,0 +1,151 @@
+# Erzeugt von stencils/make_electrical.py (JD30) -- nicht von Hand ändern.
+# Taster (IEC 60617-7, Drucktaster mit selbsttätigem Rückgang): Kontakt rechts (Anschlüsse bei x 15), die
+# Wirkverbindung gestrichelt vom Kontaktstück nach links zur Betätigung durch Drücken (IEC 60617-2, eckige
+# Klammer).  Schließer oder Öffner im Kontextmenü.  Visios „Tastschalter“.
+master: Push-button
+name.de: Taster
+name.en: Push-button
+name.es: Pulsador
+name.it: Pulsante
+name.fr: Bouton-poussoir
+prompt.de: Taster nach IEC 60617-7: handbetätigt durch Drücken, mit selbsttätigem Rückgang; Schließer oder Öffner. Varianten im Kontextmenü.
+prompt.en: Push-button to IEC 60617-7: manually operated by pushing, returning by itself; make or break contact. Variants in the context menu.
+prompt.es: Pulsador según IEC 60617-7: accionado a mano por presión, con retorno automático; contacto de cierre o de apertura. Variantes en el menú contextual.
+prompt.it: Pulsante secondo IEC 60617-7: azionato a mano per pressione, con ritorno automatico; contatto di chiusura o di apertura. Varianti nel menu contestuale.
+prompt.fr: Bouton-poussoir selon la CEI 60617-7 : commandé à la main par poussée, à rappel automatique ; contact à fermeture ou à ouverture. Variantes dans le menu contextuel.
+keywords.de: Taster, Drucktaster, Tastschalter, Drücken, Schließer, Öffner, Handbetätigung, Ein, Aus, IEC 60617-7
+keywords.en: push-button, push button switch, pushing, make contact, break contact, manual, start, stop, IEC 60617-7
+keywords.es: pulsador, botón, presión, contacto de cierre, contacto de apertura, manual, marcha, paro, IEC 60617-7
+keywords.it: pulsante, pulsantiera, pressione, contatto di chiusura, contatto di apertura, manuale, marcia, arresto, IEC 60617-7
+keywords.fr: bouton-poussoir, poussoir, poussée, contact à fermeture, contact à ouverture, manuel, marche, arrêt, CEI 60617-7
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 20 mm
+Width.us = 0.8 in
+Height = 20 mm
+Height.us = 0.8 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# die Beschriftung neben dem Symbol, aufrecht wie bei Visios Elektro-Shapes; die Breite mit
+# Spielraum für die fette Schrift mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Electrical;Switch"
+Contact:  Value = MAX(0,LOOKUP(Prop.Contact,Prop.Contact.Format))
+
+[Property]
+Contact:  Type = 1
+        Label.de = "Kontakt"
+        Label.en = "Contact"
+        Label.es = "Contacto"
+        Label.it = "Contatto"
+        Label.fr = "Contact"
+        Prompt.de = "Schließer oder Öffner"
+        Prompt.en = "Make (normally open) or break (normally closed) contact"
+        Prompt.es = "Contacto de cierre (NA) o de apertura (NC)"
+        Prompt.it = "Contatto di chiusura (NA) o di apertura (NC)"
+        Prompt.fr = "Contact à fermeture (NO) ou à ouverture (NF)"
+        Format.de = "Schließer;Öffner"
+        Format.en = "Make contact;Break contact"
+        Format.es = "Cierre (NA);Apertura (NC)"
+        Format.it = "Chiusura (NA);Apertura (NC)"
+        Format.fr = "Fermeture (NO);Ouverture (NF)"
+        Value = INDEX(0,Prop.Contact.Format)
+
+[Actions]
+Contact:  Action = 0
+        Menu.de = "Kontakt"
+        Menu.en = "Contact"
+        Menu.es = "Contacto"
+        Menu.it = "Contatto"
+        Menu.fr = "Contact"
+Contact0:  Action = SETF(GETREF(Prop.Contact),"INDEX(0,Prop.Contact.Format)")
+        Checked = User.Contact=0; FlyoutChild = TRUE
+        Menu.de = "Schließer"
+        Menu.en = "Make contact"
+        Menu.es = "Cierre (NA)"
+        Menu.it = "Chiusura (NA)"
+        Menu.fr = "Fermeture (NO)"
+Contact1:  Action = SETF(GETREF(Prop.Contact),"INDEX(1,Prop.Contact.Format)")
+        Checked = User.Contact=1; FlyoutChild = TRUE
+        Menu.de = "Öffner"
+        Menu.en = "Break contact"
+        Menu.es = "Apertura (NC)"
+        Menu.it = "Apertura (NC)"
+        Menu.fr = "Ouverture (NF)"
+
+[Controls]
+Row_1:  X = Width+1 mm+0.5*(ABS(SIN(Angle))*TxtHeight+ABS(COS(Angle))*TxtWidth); Y = Height*0.5
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = Width*0.75; Y = Height; DirX = 0; DirY = -1
+Row  X = Width*0.75; Y = 0; DirX = 0; DirY = 1
+
+[Geometry]
+NoShow = NOT(User.Contact=0)
+NoFill = TRUE
+MoveTo  X = Width*0.75; Y = 0
+LineTo  X = Width*0.75; Y = Height*0.3
+MoveTo  X = Width*0.75; Y = Height
+LineTo  X = Width*0.75; Y = Height*0.65
+MoveTo  X = Width*0.75; Y = Height*0.3
+LineTo  X = Width*0.57; Y = Height*0.71
+
+[Geometry]
+NoShow = NOT(User.Contact=1)
+NoFill = TRUE
+MoveTo  X = Width*0.75; Y = 0
+LineTo  X = Width*0.75; Y = Height*0.3
+MoveTo  X = Width*0.75; Y = Height
+LineTo  X = Width*0.75; Y = Height*0.65
+LineTo  X = Width*0.54; Y = Height*0.65
+MoveTo  X = Width*0.75; Y = Height*0.3
+LineTo  X = Width*0.57; Y = Height*0.71
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.66; Y = Height*0.505
+LineTo  X = Width*0.61; Y = Height*0.505
+MoveTo  X = Width*0.575; Y = Height*0.505
+LineTo  X = Width*0.525; Y = Height*0.505
+MoveTo  X = Width*0.49; Y = Height*0.505
+LineTo  X = Width*0.44; Y = Height*0.505
+MoveTo  X = Width*0.405; Y = Height*0.505
+LineTo  X = Width*0.355; Y = Height*0.505
+MoveTo  X = Width*0.32; Y = Height*0.505
+LineTo  X = Width*0.27; Y = Height*0.505
+MoveTo  X = Width*0.235; Y = Height*0.505
+LineTo  X = Width*0.22; Y = Height*0.505
+MoveTo  X = Width*0.22; Y = Height*0.605
+LineTo  X = Width*0.15; Y = Height*0.605
+LineTo  X = Width*0.15; Y = Height*0.405
+LineTo  X = Width*0.22; Y = Height*0.405

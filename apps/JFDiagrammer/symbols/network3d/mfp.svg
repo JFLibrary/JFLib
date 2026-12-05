@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 48" width="256" height="192"
+     fill="none" stroke="#2E343B" stroke-width="1" stroke-linejoin="round" stroke-linecap="round">
+  <title>Multifunction device, 3-D: printer, scanner and copier in one box</title>
+  <polygon class="top" points="6,20 50,20 60,10 16,10" fill="#D8E1EA"/>
+  <polygon class="side" points="50,20 60,10 60,34 50,44" fill="#6C8EB1"/>
+  <rect class="front" x="6" y="20" width="44" height="24" fill="#ACBFD3"/>
+  <polygon class="top" points="7,17 49,17 57,9 15,9" fill="#D8E1EA"/>
+  <polygon class="side" points="49,17 57,9 57,12 49,20" fill="#6C8EB1"/>
+  <rect class="front" x="7" y="17" width="42" height="3" fill="#ACBFD3"/>
+  <polygon class="screen" points="10.5,15.5 31.5,15.5 36.5,10.5 15.5,10.5" fill="#ECF0F5" stroke-width="0.75"/>
+  <rect class="deep" x="9.5" y="24" width="26" height="2.4" fill="#415D7A" stroke="none"/>
+  <rect class="screen" x="12" y="25" width="21" height="3.5" fill="#ECF0F5" stroke-width="0.75"/>
+  <rect class="screen" x="39" y="23" width="8" height="4" fill="#ECF0F5" stroke-width="0.75"/>
+  <circle class="ok" cx="43" cy="30" r="0.9" fill="#3C9A5F" stroke="none"/>
+  <polyline class="ink" points="6,33 50,33" stroke-width="0.75"/>
+  <rect class="deep" x="21" y="37.5" width="14" height="1.8" fill="#415D7A" stroke="none"/>
+</svg>

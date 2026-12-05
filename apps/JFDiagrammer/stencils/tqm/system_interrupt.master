@@ -1,0 +1,83 @@
+# Erzeugt von stencils/make_tqm.py (JD36) -- nicht von Hand ändern.
+# Systemunterbrechung (SH-043): ein Kreis 14 mm mit einem Blitz (Teil Ink), Text darunter.  Eigene Darstellung.
+master: System interrupt
+name.de: Systemunterbrechung
+name.en: System interrupt
+name.es: Interrupción del sistema
+name.it: Interruzione di sistema
+name.fr: Interruption système
+prompt.de: Eine Unterbrechung oder ein Ereignis, das ein System auslöst, als Kreis mit Blitz.
+prompt.en: An interrupt or event raised by a system, as a circle with a lightning bolt.
+prompt.es: Una interrupción o evento que provoca un sistema, como círculo con un rayo.
+prompt.it: Un'interruzione o un evento generato da un sistema, come cerchio con un fulmine.
+prompt.fr: Une interruption ou un événement déclenché par un système, en cercle avec un éclair.
+keywords.de: System, Unterbrechung, Störung, Ereignis, Blitz, Kreis
+keywords.en: system, interrupt, fault, event, lightning, circle
+keywords.es: sistema, interrupción, fallo, evento, rayo
+keywords.it: sistema, interruzione, guasto, evento, fulmine
+keywords.fr: système, interruption, panne, événement, éclair
+text.de: Unterbrechung
+text.en: Interrupt
+text.es: Interrupción
+text.it: Interruzione
+text.fr: Interruption
+line_style: Connector
+
+[Shape]
+Width = 14 mm
+Width.us = 0.56 in
+Height = 14 mm
+Height.us = 0.56 in
+TxtWidth = 30 mm
+TxtWidth.us = 1.25 in
+TxtHeight = 8 mm
+TxtHeight.us = 0.32 in
+TxtPinX = Width*0.5
+TxtPinY = 0 mm
+TxtPinY.us = 0 in
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight
+VerticalAlign = 0
+QuickStyleType = 3
+QuickStyleFontMatrix = 100
+QuickStyleFillMatrix = 100
+ObjType = 1
+QuickStyleLineMatrix = 100
+SelectMode = 0
+BeginArrow = 0
+EndArrow = 0
+
+[User]
+msvShapeCategories: Value = "TQM"
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Part Body]
+
+[Geometry]
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width*0.5+Width*0.5; B = Height*0.5; C = Width*0.5; D = Height*0.5+Height*0.5
+
+[Part Ink]
+
+[Shape]
+LineColor = IF(Sheet.2!LinePattern=0,Sheet.2!Char.Color,Sheet.2!LineColor)
+LineWeight = IF(Sheet.2!LinePattern=0,1 pt,Sheet.2!LineWeight)
+LinePattern = 1
+FillForegnd = LineColor
+FillBkgnd = LineColor
+FillPattern = 1
+FillForegndTrans = 0%
+
+[Geometry]
+MoveTo  X = Width*0.56; Y = Height*0.88
+LineTo  X = Width*0.32; Y = Height*0.5
+LineTo  X = Width*0.48; Y = Height*0.5
+LineTo  X = Width*0.4; Y = Height*0.12
+LineTo  X = Width*0.7; Y = Height*0.56
+LineTo  X = Width*0.54; Y = Height*0.56
+LineTo  X = Width*0.7; Y = Height*0.88
+LineTo  X = Width*0.56; Y = Height*0.88

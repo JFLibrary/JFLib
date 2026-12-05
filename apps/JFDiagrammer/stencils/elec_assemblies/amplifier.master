@@ -1,0 +1,145 @@
+# Erzeugt von stencils/make_electrical.py (JD30) -- nicht von Hand ändern.
+# Verstärker (IEC 60617-10, Übertragungstechnik): Dreieck 10 x 8,4 mm, die Spitze in Signalrichtung;
+# einstellbar (Kontextmenü) mit dem Pfeil schräg durch; mit Umgehung (Kontextmenü, JD35) läuft eine
+# Leitung vom Eingang unter dem Dreieck zum Ausgang.  Visios „Verstärker“, „A. veränd. Verstärker“,
+# „1-Weg-Repeater“ (der Verstärker ist der Ein-Weg-Verstärker) und „Verstärker mit Umgehung“.  Unsicher:
+# die Umgehung (in IEC 60617-10 aus Verstärker und Leitung zusammengesetzt, kein eigenes Zeichen).
+master: Amplifier
+name.de: Verstärker
+name.en: Amplifier
+name.es: Amplificador
+name.it: Amplificatore
+name.fr: Amplificateur
+prompt.de: Verstärker (Ein-Weg-Verstärker) nach IEC 60617-10: ein Dreieck, die Spitze in Signalrichtung; auch einstellbar oder mit Umgehung. Varianten im Kontextmenü.
+prompt.en: Amplifier (one-way repeater) to IEC 60617-10: a triangle, its point in the direction of the signal; also variable or with a bypass. Variants in the context menu.
+prompt.es: Amplificador (repetidor unidireccional) según IEC 60617-10: un triángulo con la punta en el sentido de la señal; también ajustable o con derivación. Variantes en el menú contextual.
+prompt.it: Amplificatore (ripetitore unidirezionale) secondo IEC 60617-10: un triangolo con la punta nel verso del segnale; anche regolabile o con bypass. Varianti nel menu contestuale.
+prompt.fr: Amplificateur (répéteur unidirectionnel) selon la CEI 60617-10 : un triangle, la pointe dans le sens du signal ; aussi réglable ou avec dérivation. Variantes dans le menu contextuel.
+keywords.de: Verstärker, Repeater, Ein-Weg-Verstärker, Dreieck, einstellbar, Umgehung, IEC 60617-10
+keywords.en: amplifier, repeater, one-way repeater, triangle, variable gain, bypass, IEC 60617-10
+keywords.es: amplificador, repetidor, repetidor unidireccional, triángulo, ganancia ajustable, derivación, IEC 60617-10
+keywords.it: amplificatore, ripetitore, ripetitore unidirezionale, triangolo, guadagno regolabile, bypass, IEC 60617-10
+keywords.fr: amplificateur, répéteur, répéteur unidirectionnel, triangle, gain réglable, dérivation, CEI 60617-10
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 20 mm
+Width.us = 0.8 in
+Height = 10 mm
+Height.us = 0.4 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# die Beschriftung neben dem Symbol, aufrecht wie bei Visios Elektro-Shapes; die Breite mit
+# Spielraum für die fette Schrift mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Electrical;Assembly"
+Variable:  Value = IF(Prop.Variable,1,0)
+Bypass:  Value = IF(Prop.Bypass,1,0)
+
+[Property]
+Variable:  Type = 3
+        Label.de = "Einstellbar"
+        Label.en = "Variable"
+        Label.es = "Ajustable"
+        Label.it = "Regolabile"
+        Label.fr = "Réglable"
+        Prompt.de = "Verstärkung einstellbar (Pfeil schräg durch)"
+        Prompt.en = "Adjustable gain (an arrow across)"
+        Prompt.es = "Ganancia ajustable (flecha oblicua)"
+        Prompt.it = "Guadagno regolabile (freccia obliqua)"
+        Prompt.fr = "Gain réglable (flèche oblique)"
+        Value = FALSE
+Bypass:  Type = 3
+        Label.de = "Umgehung"
+        Label.en = "Bypass"
+        Label.es = "Derivación"
+        Label.it = "Bypass"
+        Label.fr = "Dérivation"
+        Prompt.de = "Mit Umgehungsweg (Leitung um den Verstärker herum)"
+        Prompt.en = "With a bypass path (a line around the amplifier)"
+        Prompt.es = "Con vía de derivación (una línea alrededor del amplificador)"
+        Prompt.it = "Con percorso di bypass (una linea intorno all'amplificatore)"
+        Prompt.fr = "Avec voie de dérivation (une ligne autour de l'amplificateur)"
+        Value = FALSE
+
+[Actions]
+Variable:  Action = SETF(GETREF(Prop.Variable),NOT(Prop.Variable))
+        Checked = User.Variable=1
+        Menu.de = "Einstellbar"
+        Menu.en = "Variable"
+        Menu.es = "Ajustable"
+        Menu.it = "Regolabile"
+        Menu.fr = "Réglable"
+Bypass:  Action = SETF(GETREF(Prop.Bypass),NOT(Prop.Bypass))
+        Checked = User.Bypass=1
+        Menu.de = "Umgehung"
+        Menu.en = "Bypass"
+        Menu.es = "Derivación"
+        Menu.it = "Bypass"
+        Menu.fr = "Dérivation"
+
+[Controls]
+Row_1:  X = Width*0.5; Y = Height+1 mm+0.5*(ABS(SIN(Angle))*TxtWidth+ABS(COS(Angle))*TxtHeight)
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+
+[Geometry]
+MoveTo  X = Width*0.25; Y = Height*0.08
+LineTo  X = Width*0.75; Y = Height*0.5
+LineTo  X = Width*0.25; Y = Height*0.92
+LineTo  X = Width*0.25; Y = Height*0.08
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*0.5
+LineTo  X = Width*0.25; Y = Height*0.5
+MoveTo  X = Width*0.75; Y = Height*0.5
+LineTo  X = Width; Y = Height*0.5
+
+[Geometry]
+NoShow = NOT(User.Variable=1)
+NoFill = TRUE
+MoveTo  X = Width*0.225; Y = Height*0.06
+LineTo  X = Width*0.68; Y = Height*0.94
+MoveTo  X = Width*0.61; Y = Height*0.96
+LineTo  X = Width*0.68; Y = Height*0.94
+LineTo  X = Width*0.67; Y = Height*0.8
+
+[Geometry]
+NoShow = NOT(User.Bypass=1)
+NoFill = TRUE
+MoveTo  X = Width*0.125; Y = Height*0.5
+LineTo  X = Width*0.125; Y = 0
+LineTo  X = Width*0.875; Y = 0
+LineTo  X = Width*0.875; Y = Height*0.5

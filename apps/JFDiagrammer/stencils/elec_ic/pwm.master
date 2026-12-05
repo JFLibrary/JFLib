@@ -1,0 +1,101 @@
+# Erzeugt von stencils/make_electrical.py (JD30) -- nicht von Hand ändern.
+# Pulsweitenmodulator: eigene Darstellung im Blockstil (IEC 60617 hat kein eigenes Symbol): Rechteck
+# 20 x 15 mm mit vier Impulsen gleicher Periode und wachsender Breite; Eingang links, Ausgang rechts auf
+# halber Höhe.  Visios „Impulsbreitenmodulator“.
+master: Pulse-width modulator
+name.de: Pulsweitenmodulator
+name.en: Pulse-width modulator
+name.es: Modulador de ancho de pulso
+name.it: Modulatore di larghezza d'impulso
+name.fr: Modulateur de largeur d'impulsion
+prompt.de: Pulsweitenmodulator als Baustein: das Eingangssignal bestimmt die Breite der Impulse am Ausgang.
+prompt.en: Pulse-width modulator as a block: the input sets the width of the pulses at the output.
+prompt.es: Modulador de ancho de pulso como bloque: la entrada fija el ancho de los impulsos en la salida.
+prompt.it: Modulatore di larghezza d'impulso come blocco: l'ingresso fissa la larghezza degli impulsi in uscita.
+prompt.fr: Modulateur de largeur d'impulsion en bloc : l'entrée fixe la largeur des impulsions en sortie.
+keywords.de: Pulsweitenmodulator, PWM, Pulsbreite, Tastverhältnis, Modulator, Impuls
+keywords.en: pulse-width modulator, PWM, pulse width, duty cycle, modulator, pulse
+keywords.es: modulador de ancho de pulso, PWM, ciclo de trabajo, modulador, impulso
+keywords.it: modulatore di larghezza d'impulso, PWM, duty cycle, modulatore, impulso
+keywords.fr: modulateur de largeur d'impulsion, MLI, PWM, rapport cyclique, modulateur, impulsion
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 30 mm
+Width.us = 1.2 in
+Height = 20 mm
+Height.us = 0.8 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# die Beschriftung neben dem Symbol, aufrecht wie bei Visios Elektro-Shapes; die Breite mit
+# Spielraum für die fette Schrift mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Electrical;Logic;IC"
+
+[Controls]
+Row_1:  X = Width*0.5; Y = Height+1 mm+0.5*(ABS(SIN(Angle))*TxtWidth+ABS(COS(Angle))*TxtHeight)
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+
+[Geometry]
+MoveTo  X = Width*(5/30); Y = Height*0.125
+LineTo  X = Width*(25/30); Y = Height*0.125
+LineTo  X = Width*(25/30); Y = Height*0.875
+LineTo  X = Width*(5/30); Y = Height*0.875
+LineTo  X = Width*(5/30); Y = Height*0.125
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*0.5
+LineTo  X = Width*(5/30); Y = Height*0.5
+MoveTo  X = Width*(25/30); Y = Height*0.5
+LineTo  X = Width; Y = Height*0.5
+MoveTo  X = Width*(6.5/30); Y = Height*0.325
+LineTo  X = Width*(7/30); Y = Height*0.325
+LineTo  X = Width*(7/30); Y = Height*0.675
+LineTo  X = Width*0.26; Y = Height*0.675
+LineTo  X = Width*0.26; Y = Height*0.325
+LineTo  X = Width*(11/30); Y = Height*0.325
+LineTo  X = Width*(11/30); Y = Height*0.675
+LineTo  X = Width*0.42; Y = Height*0.675
+LineTo  X = Width*0.42; Y = Height*0.325
+LineTo  X = Width*0.5; Y = Height*0.325
+LineTo  X = Width*0.5; Y = Height*0.675
+LineTo  X = Width*0.58; Y = Height*0.675
+LineTo  X = Width*0.58; Y = Height*0.325
+LineTo  X = Width*(19/30); Y = Height*0.325
+LineTo  X = Width*(19/30); Y = Height*0.675
+LineTo  X = Width*0.74; Y = Height*0.675
+LineTo  X = Width*0.74; Y = Height*0.325
+LineTo  X = Width*(23.5/30); Y = Height*0.325

@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 48" width="256" height="192"
+     fill="none" stroke="#2E343B" stroke-width="1" stroke-linejoin="round" stroke-linecap="round">
+  <title>Head of finance, 3-D: a person in suit with a rising bar chart</title>
+  <path class="side" d="M7.1 46V37.5A11.9 8.5 0 0 1 30.9 37.5V46Z" fill="#6C8EB1"/>
+  <path class="deep" d="M24.1 29.82A11.9 8.5 0 0 1 30.9 37.5V46H24.1Z" fill="#415D7A" stroke="none"/>
+  <path class="ink" d="M7.1 46V37.5A11.9 8.5 0 0 1 30.9 37.5V46Z"/>
+  <polygon class="screen" points="15.09,29.47 22.91,29.47 19,41.75" fill="#ECF0F5" stroke-width="0.75"/>
+  <polyline class="deep" points="19,41.75 19,46" stroke="#415D7A" stroke-width="0.75"/>
+  <polygon class="deep" points="17.89,29.43 20.11,29.43 19.51,31.04 20.27,37.5 19,39.88 17.73,37.5 18.49,31.04" fill="#415D7A" stroke="none"/>
+  <circle class="front" cx="19" cy="20.5" r="7.65" fill="#ACBFD3"/>
+  <path class="side" d="M21.12 13.15A7.65 7.65 0 0 1 21.12 27.85A10.2 10.2 0 0 0 21.12 13.15Z" fill="#6C8EB1" stroke="none"/>
+  <circle class="ink" cx="19" cy="20.5" r="7.65" fill="none"/>
+  <polygon class="top" points="34,32 41,32 44.5,28.5 37.5,28.5" fill="#D8E1EA"/>
+  <polygon class="side" points="41,32 44.5,28.5 44.5,41.5 41,45" fill="#6C8EB1"/>
+  <rect class="front" x="34" y="32" width="7" height="13" fill="#ACBFD3"/>
+  <polygon class="top" points="42.5,25 49.5,25 53,21.5 46,21.5" fill="#D8E1EA"/>
+  <polygon class="side" points="49.5,25 53,21.5 53,41.5 49.5,45" fill="#6C8EB1"/>
+  <rect class="front" x="42.5" y="25" width="7" height="20" fill="#ACBFD3"/>
+  <polygon class="top" points="51,17 58,17 61.5,13.5 54.5,13.5" fill="#D8E1EA"/>
+  <polygon class="side" points="58,17 61.5,13.5 61.5,41.5 58,45" fill="#6C8EB1"/>
+  <rect class="front" x="51" y="17" width="7" height="28" fill="#ACBFD3"/>
+</svg>

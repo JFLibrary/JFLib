@@ -147,7 +147,7 @@ LineTo  X = Width; Y = Height*0.5
 NoShow = NOT(User.Type=1)
 NoFill = TRUE
 MoveTo  X = Width*0.275; Y = Height*0.05
-LineTo  X = Width*0.6614; Y = Height*0.8227
+LineTo  X = Width*(13.2272/20); Y = Height*(8.2272/10)
 
 [Geometry]
 NoShow = NOT(User.Type=2)
@@ -180,8 +180,8 @@ LockTextEdit = 1
 [Geometry]
 NoShow = NOT(Sheet.1!User.Type=1)
 MoveTo  X = Width*0.725; Y = Height*0.95
-LineTo  X = Width*0.6295; Y = Height*0.8581
-LineTo  X = Width*0.679; Y = Height*0.7591
+LineTo  X = Width*(12.5908/20); Y = Height*(8.5808/10)
+LineTo  X = Width*(13.5808/20); Y = Height*(7.5908/10)
 LineTo  X = Width*0.725; Y = Height*0.95
 
 [Geometry]

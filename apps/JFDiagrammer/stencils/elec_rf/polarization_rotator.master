@@ -1,0 +1,112 @@
+# Erzeugt von stencils/make_electrical.py (JD30) -- nicht von Hand ändern.
+# Polarisationsdreher: ein Rechteck 10 x 7 mm auf dem Übertragungsweg, waagrecht 20 x 10 mm, darin ein
+# Bogenpfeil (Radius 2,3 mm) um einen schrägen Strich (die gedrehte Polarisationsebene).  Visios „Polaris.
+# Drehfeld“.  Unsicher: die Form (eigene Annahme).
+master: Polarization rotator
+name.de: Polarisationsdreher
+name.en: Polarization rotator
+name.es: Rotador de polarización
+name.it: Rotatore di polarizzazione
+name.fr: Rotateur de polarisation
+prompt.de: Polarisationsdreher: ein Rechteck auf dem Übertragungsweg mit dem Bogenpfeil der Drehung der Polarisationsebene.
+prompt.en: Polarization rotator: a rectangle on the transmission path with the curved arrow of the rotation of the plane of polarization.
+prompt.es: Rotador de polarización: un rectángulo sobre la vía de transmisión con la flecha curva del giro del plano de polarización.
+prompt.it: Rotatore di polarizzazione: un rettangolo sulla via di trasmissione con la freccia curva della rotazione del piano di polarizzazione.
+prompt.fr: Rotateur de polarisation : un rectangle sur la voie de transmission avec la flèche courbe de la rotation du plan de polarisation.
+keywords.de: Polarisationsdreher, Polarisation, Faraday-Dreher, Drehfeld, Ferrit, Wellenleiter
+keywords.en: polarization rotator, polarization, Faraday rotator, field rotation, ferrite, waveguide
+keywords.es: rotador de polarización, polarización, rotador de Faraday, ferrita, guía de onda
+keywords.it: rotatore di polarizzazione, polarizzazione, rotatore di Faraday, ferrite, guida d'onda
+keywords.fr: rotateur de polarisation, polarisation, rotateur de Faraday, ferrite, guide d'ondes
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 20 mm
+Width.us = 0.8 in
+Height = 10 mm
+Height.us = 0.4 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# Gruppe mit dem Teil Ink: ein Klick nimmt das ganze Symbol, die eigene Geometrie liegt hinter Ink
+SelectMode = 0
+DisplayMode = 1
+# die Beschriftung neben dem Symbol, aufrecht wie bei Visios Elektro-Shapes; die Breite mit
+# Spielraum für die fette Schrift mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Electrical;RF"
+
+[Controls]
+Row_1:  X = Width*0.5; Y = Height+1 mm+0.5*(ABS(SIN(Angle))*TxtWidth+ABS(COS(Angle))*TxtHeight)
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+
+[Geometry]
+MoveTo  X = Width*0.25; Y = Height*0.15
+LineTo  X = Width*0.75; Y = Height*0.15
+LineTo  X = Width*0.75; Y = Height*0.85
+LineTo  X = Width*0.25; Y = Height*0.85
+LineTo  X = Width*0.25; Y = Height*0.15
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*0.5
+LineTo  X = Width*0.25; Y = Height*0.5
+MoveTo  X = Width*0.75; Y = Height*0.5
+LineTo  X = Width; Y = Height*0.5
+MoveTo  X = Width*0.5575; Y = Height*0.3008
+EllipticalArcTo  X = Width*(12.055/20); Y = Height*0.6032; A = Width*(12.203/20); B = Height*0.434; C = 0 deg; D = Width/Height*0.5
+EllipticalArcTo  X = Width*(9.089/20); Y = Height*0.7112; A = Width*(10.787/20); B = Height*0.7161; C = 0 deg; D = Width/Height*0.5
+EllipticalArcTo  X = Width*(7.839/20); Y = Height*0.4213; A = Width*0.3944; B = Height*0.5911; C = 0 deg; D = Width/Height*0.5
+MoveTo  X = Width*0.42; Y = Height*0.34
+LineTo  X = Width*0.58; Y = Height*0.66
+
+[Part Ink]
+
+[Shape]
+# fest in der Linienfarbe des Symbols (Pfeilspitzen, kurze Platte, Punkte)
+LineColor = Sheet.1!LineColor
+LineWeight = Sheet.1!LineWeight
+LinePattern = 1
+FillForegnd = Sheet.1!LineColor
+FillBkgnd = Sheet.1!LineColor
+FillPattern = 1
+FillForegndTrans = 0%
+ShdwPattern = 0
+LockTextEdit = 1
+
+[Geometry]
+MoveTo  X = Width*(7.969/20); Y = Height*0.392
+LineTo  X = Width*(8.1887/20); Y = Height*(5.5205/10)
+LineTo  X = Width*(7.0243/20); Y = Height*(5.2305/10)
+LineTo  X = Width*(7.969/20); Y = Height*0.392

@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 48" width="256" height="192"
+     fill="none" stroke="#2E343B" stroke-width="1" stroke-linejoin="round" stroke-linecap="round">
+  <title>Write, 3-D: a pencil writing on a sheet</title>
+  <polygon class="screen" points="3,44 38,44 52,30 17,30" fill="#ECF0F5"/>
+  <polygon class="top" points="3,44 38,44 38,45.4 3,45.4" fill="#D8E1EA" stroke-width="0.75"/>
+  <polygon class="side" points="38,44 52,30 52,31.4 38,45.4" fill="#6C8EB1" stroke-width="0.75"/>
+  <path class="deep" d="M9 40C11 36.5 13 36.5 13.5 39.5S16.5 42 18 38S21 35.5 21.5 38.5" stroke="#415D7A" stroke-width="1.2"/>
+  <polygon class="top" points="48.92,9.9 27.89,30.62 29.57,32.33 50.6,11.61" fill="#D8E1EA" stroke="none"/>
+  <polygon class="front" points="50.6,11.61 29.57,32.33 31.25,34.04 52.29,13.32" fill="#ACBFD3" stroke="none"/>
+  <polygon class="side" points="52.29,13.32 31.25,34.04 32.94,35.75 53.97,15.03" fill="#6C8EB1" stroke="none"/>
+  <polygon class="screen" points="51.41,7.44 48.92,9.9 53.97,15.03 56.46,12.57" fill="#ECF0F5" stroke-width="0.75"/>
+  <polygon class="side" points="54.97,3.94 51.41,7.44 56.46,12.57 60.03,9.06" fill="#6C8EB1" stroke-width="0.75"/>
+  <polygon class="top" points="27.89,30.62 32.94,35.75 24,39.5" fill="#D8E1EA" stroke="none"/>
+  <polygon class="deep" points="25.21,36.74 26.78,38.33 24,39.5" fill="#415D7A" stroke="none"/>
+  <polyline class="ink" points="50.6,11.61 29.57,32.33" stroke-width="0.6"/>
+  <polyline class="ink" points="52.29,13.32 31.25,34.04" stroke-width="0.6"/>
+  <polyline class="ink" points="51.41,7.44 56.46,12.57" stroke-width="0.75"/>
+  <polyline class="ink" points="48.92,9.9 53.97,15.03" stroke-width="0.75"/>
+  <polyline class="ink" points="27.89,30.62 32.94,35.75" stroke-width="0.75"/>
+  <path class="ink" d="M54.97 3.94L27.89 30.62L24 39.5L32.94 35.75L60.03 9.06Z"/>
+</svg>

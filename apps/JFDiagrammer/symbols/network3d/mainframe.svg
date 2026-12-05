@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 48" width="256" height="192"
+     fill="none" stroke="#2E343B" stroke-width="1" stroke-linejoin="round" stroke-linecap="round">
+  <title>Mainframe, 3-D: a wide cabinet in three panels with the console in the middle</title>
+  <polygon class="top" points="5,12 51,12 60,3 14,3" fill="#D8E1EA"/>
+  <polygon class="side" points="51,12 60,3 60,35 51,44" fill="#6C8EB1"/>
+  <rect class="front" x="5" y="12" width="46" height="32" fill="#ACBFD3"/>
+  <rect class="deep" x="5.5" y="12.5" width="45" height="3" fill="#415D7A" stroke="none"/>
+  <polyline class="ink" points="19.5,15.5 19.5,44" stroke-width="0.75"/>
+  <polyline class="ink" points="36.5,15.5 36.5,44" stroke-width="0.75"/>
+  <polyline class="deep" points="8,23 17,23" stroke="#415D7A" stroke-width="0.9"/>
+  <polyline class="deep" points="8,26 17,26" stroke="#415D7A" stroke-width="0.9"/>
+  <polyline class="deep" points="8,29 17,29" stroke="#415D7A" stroke-width="0.9"/>
+  <polyline class="deep" points="8,32 17,32" stroke="#415D7A" stroke-width="0.9"/>
+  <polyline class="deep" points="8,35 17,35" stroke="#415D7A" stroke-width="0.9"/>
+  <polyline class="deep" points="8,38 17,38" stroke="#415D7A" stroke-width="0.9"/>
+  <circle class="ok" cx="9" cy="19" r="0.85" fill="#3C9A5F" stroke="none"/>
+  <polyline class="deep" points="39.5,23 48.5,23" stroke="#415D7A" stroke-width="0.9"/>
+  <polyline class="deep" points="39.5,26 48.5,26" stroke="#415D7A" stroke-width="0.9"/>
+  <polyline class="deep" points="39.5,29 48.5,29" stroke="#415D7A" stroke-width="0.9"/>
+  <polyline class="deep" points="39.5,32 48.5,32" stroke="#415D7A" stroke-width="0.9"/>
+  <polyline class="deep" points="39.5,35 48.5,35" stroke="#415D7A" stroke-width="0.9"/>
+  <polyline class="deep" points="39.5,38 48.5,38" stroke="#415D7A" stroke-width="0.9"/>
+  <circle class="ok" cx="40.5" cy="19" r="0.85" fill="#3C9A5F" stroke="none"/>
+  <rect class="screen" x="22.5" y="18" width="11" height="7" fill="#ECF0F5" stroke-width="0.75"/>
+  <rect class="deep" x="22.5" y="28" width="2.2" height="1.8" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="25.4" y="28" width="2.2" height="1.8" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="28.3" y="28" width="2.2" height="1.8" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="31.2" y="28" width="2.2" height="1.8" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="22.5" y="30.8" width="2.2" height="1.8" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="25.4" y="30.8" width="2.2" height="1.8" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="28.3" y="30.8" width="2.2" height="1.8" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="31.2" y="30.8" width="2.2" height="1.8" fill="#415D7A" stroke="none"/>
+  <polyline class="deep" points="22.5,36 33.5,36" stroke="#415D7A" stroke-width="0.9"/>
+  <polyline class="deep" points="22.5,38.6 33.5,38.6" stroke="#415D7A" stroke-width="0.9"/>
+  <polyline class="deep" points="22.5,41.2 33.5,41.2" stroke="#415D7A" stroke-width="0.9"/>
+</svg>

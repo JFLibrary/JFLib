@@ -1,0 +1,160 @@
+# Erzeugt von stencils/make_tqm.py (JD36) -- nicht von Hand ändern.
+# Auswählbarer Prozess (SH-043): ein Prozess 36 x 24 mm, dessen Form das Kontextmenü „Form“ (Shape-Daten, Typwahl
+# wie JD27) wählt: Rechteck, abgerundet, Raute, Ellipse oder Sechseck; je Form ein Geometrieabschnitt, die übrigen
+# NoShow.  Der Textblock wird bei Raute, Ellipse und Sechseck schmaler.  Eigene Darstellung.
+master: Selectable process
+name.de: Auswählbarer Prozess
+name.en: Selectable process
+name.es: Proceso seleccionable
+name.it: Processo selezionabile
+name.fr: Processus sélectionnable
+prompt.de: Ein Prozess, dessen Form Sie im Kontextmenü „Form“ wählen: Rechteck, abgerundet, Raute, Ellipse oder Sechseck.
+prompt.en: A process whose form you choose in the context menu “Form”: rectangle, rounded, diamond, ellipse or hexagon.
+prompt.es: Un proceso cuya forma elige en el menú contextual «Forma»: rectángulo, redondeado, rombo, elipse o hexágono.
+prompt.it: Un processo di cui scegli la forma nel menu contestuale «Forma»: rettangolo, arrotondato, rombo, ellisse o esagono.
+prompt.fr: Un processus dont vous choisissez la forme dans le menu contextuel « Forme » : rectangle, arrondi, losange, ellipse ou hexagone.
+keywords.de: Prozess, Form, wählbar, Rechteck, Raute, Ellipse, Sechseck
+keywords.en: process, form, selectable, rectangle, diamond, ellipse, hexagon
+keywords.es: proceso, forma, seleccionable, rectángulo, rombo, elipse
+keywords.it: processo, forma, selezionabile, rettangolo, rombo, ellisse
+keywords.fr: processus, forme, sélectionnable, rectangle, losange, ellipse
+text.de: Prozess
+text.en: Process
+text.es: Proceso
+text.it: Processo
+text.fr: Processus
+
+[Shape]
+Width = 36 mm
+Width.us = 1.5 in
+Height = 24 mm
+Height.us = 1 in
+TxtPinX = Width*0.5
+TxtPinY = Height*0.5
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+ShapeSplit = 1
+ObjType = 1
+TxtWidth = IF(User.Form>=2,Width*0.75,Width)
+TxtHeight = IF(User.Form=2,Height*0.75,Height)
+
+[User]
+msvShapeCategories: Value = "Flowchart"
+# der Radius der Ecken der abgerundeten Form
+R: Value = MIN(Width,Height)*0.25
+Form: Value = MAX(0,LOOKUP(Prop.Form,Prop.Form.Format))
+
+[Property]
+Form: Type = 1
+      Label.de = "Form"
+      Label.en = "Form"
+      Label.es = "Forma"
+      Label.it = "Forma"
+      Label.fr = "Forme"
+      Prompt.de = "Die Form des Prozesses"
+      Prompt.en = "The form of the process"
+      Prompt.es = "La forma del proceso"
+      Prompt.it = "La forma del processo"
+      Prompt.fr = "La forme du processus"
+      Format.de = "Rechteck;Abgerundet;Raute;Ellipse;Sechseck"
+      Format.en = "Rectangle;Rounded;Diamond;Ellipse;Hexagon"
+      Format.es = "Rectángulo;Redondeado;Rombo;Elipse;Hexágono"
+      Format.it = "Rettangolo;Arrotondato;Rombo;Ellisse;Esagono"
+      Format.fr = "Rectangle;Arrondi;Losange;Ellipse;Hexagone"
+      Value = INDEX(0,Prop.Form.Format)
+
+[Actions]
+Form: Action = 0
+      Menu.de = "Form"
+      Menu.en = "Form"
+      Menu.es = "Forma"
+      Menu.it = "Forma"
+      Menu.fr = "Forme"
+Form0: Action = SETF(GETREF(Prop.Form),"INDEX(0,Prop.Form.Format)")
+       Checked = User.Form=0; FlyoutChild = TRUE
+       Menu.de = "Rechteck"
+       Menu.en = "Rectangle"
+       Menu.es = "Rectángulo"
+       Menu.it = "Rettangolo"
+       Menu.fr = "Rectangle"
+Form1: Action = SETF(GETREF(Prop.Form),"INDEX(1,Prop.Form.Format)")
+       Checked = User.Form=1; FlyoutChild = TRUE
+       Menu.de = "Abgerundet"
+       Menu.en = "Rounded"
+       Menu.es = "Redondeado"
+       Menu.it = "Arrotondato"
+       Menu.fr = "Arrondi"
+Form2: Action = SETF(GETREF(Prop.Form),"INDEX(2,Prop.Form.Format)")
+       Checked = User.Form=2; FlyoutChild = TRUE
+       Menu.de = "Raute"
+       Menu.en = "Diamond"
+       Menu.es = "Rombo"
+       Menu.it = "Rombo"
+       Menu.fr = "Losange"
+Form3: Action = SETF(GETREF(Prop.Form),"INDEX(3,Prop.Form.Format)")
+       Checked = User.Form=3; FlyoutChild = TRUE
+       Menu.de = "Ellipse"
+       Menu.en = "Ellipse"
+       Menu.es = "Elipse"
+       Menu.it = "Ellisse"
+       Menu.fr = "Ellipse"
+Form4: Action = SETF(GETREF(Prop.Form),"INDEX(4,Prop.Form.Format)")
+       Checked = User.Form=4; FlyoutChild = TRUE
+       Menu.de = "Sechseck"
+       Menu.en = "Hexagon"
+       Menu.es = "Hexágono"
+       Menu.it = "Esagono"
+       Menu.fr = "Hexagone"
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+# Rechteck
+[Geometry]
+NoShow = User.Form<>0
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+# Abgerundet
+[Geometry]
+NoShow = User.Form<>1
+MoveTo  X = User.R; Y = 0
+LineTo  X = Width-User.R; Y = 0
+ArcTo  X = Width; Y = User.R; A = User.R*0.29289
+LineTo  X = Width; Y = Height-User.R
+ArcTo  X = Width-User.R; Y = Height; A = User.R*0.29289
+LineTo  X = User.R; Y = Height
+ArcTo  X = 0; Y = Height-User.R; A = User.R*0.29289
+LineTo  X = 0; Y = User.R
+ArcTo  X = User.R; Y = 0; A = User.R*0.29289
+
+# Raute
+[Geometry]
+NoShow = User.Form<>2
+MoveTo  X = Width*0.5; Y = 0
+LineTo  X = Width; Y = Height*0.5
+LineTo  X = Width*0.5; Y = Height
+LineTo  X = 0; Y = Height*0.5
+LineTo  X = Width*0.5; Y = 0
+
+# Ellipse
+[Geometry]
+NoShow = User.Form<>3
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width*0.5+Width*0.5; B = Height*0.5; C = Width*0.5; D = Height*0.5+Height*0.5
+
+# Sechseck
+[Geometry]
+NoShow = User.Form<>4
+MoveTo  X = Width*0.15; Y = 0
+LineTo  X = Width*0.85; Y = 0
+LineTo  X = Width; Y = Height*0.5
+LineTo  X = Width*0.85; Y = Height
+LineTo  X = Width*0.15; Y = Height
+LineTo  X = 0; Y = Height*0.5
+LineTo  X = Width*0.15; Y = 0

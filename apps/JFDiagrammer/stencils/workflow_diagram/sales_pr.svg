@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 48" width="256" height="192"
+     fill="none" stroke="#2E343B" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round">
+  <title>Sales and public relations: a price tag behind a megaphone that calls out to the upper right</title>
+  <g transform="translate(4 6) rotate(35)">
+    <path class="body" d="M0 0L9 -9H28C29.1 -9 30 -8.1 30 -7V7C30 8.1 29.1 9 28 9H9Z" fill="#F7F8FA"/>
+    <circle class="ink" cx="8" cy="0" r="2.3"/>
+    <path class="port" d="M15 -3.5H25M15 3.5H22" stroke="#4F555D" stroke-width="1.5"/>
+  </g>
+  <path class="ink" d="M10.55 10.6C7.5 9.5 5 7 4 3"/>
+  <g transform="translate(30 34) rotate(-25)">
+    <g class="body" fill="#F7F8FA"><path d="M4.5 4L3.5 12H8.5L10 4Z"/><rect x="-5" y="-4.5" width="6" height="9" rx="2"/></g>
+    <path class="tint" d="M0 -4C8 -5 13 -8 17 -12.5V12.5C13 8 8 5 0 4Z" fill="#4F7396"/>
+    <ellipse class="body" cx="17" cy="0" rx="2.75" ry="12.5" fill="#F7F8FA"/>
+    <path class="ink" d="M24.2 -6A11 11 0 0 1 24.2 6M28.1 -9.2A16 16 0 0 1 28.1 9.2" stroke-width="2"/>
+  </g>
+</svg>

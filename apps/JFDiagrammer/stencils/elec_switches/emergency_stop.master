@@ -1,0 +1,97 @@
+# Erzeugt von stencils/make_electrical.py (JD30) -- nicht von Hand ändern.
+# Not-Halt (IEC 60617-7 mit IEC 60617-2): Öffner bei x 15, Wirkverbindung zum Pilzdruckknopf (ein
+# Halbkreis, die flache Seite zur Verbindung) und die Rastung (eine Kerbe quer zur Verbindung).
+# Unsicher: die Zeichnung der Rastung.
+master: Emergency stop
+name.de: Not-Halt (Pilztaster)
+name.en: Emergency stop (mushroom head)
+name.es: Parada de emergencia (seta)
+name.it: Arresto di emergenza (a fungo)
+name.fr: Arrêt d'urgence (coup de poing)
+prompt.de: Not-Halt-Taster nach IEC 60617-7: Öffner, betätigt durch einen Pilzdruckknopf, mit Rastung.
+prompt.en: Emergency stop to IEC 60617-7: a break contact operated by a mushroom-head push-button, with detent.
+prompt.es: Parada de emergencia según IEC 60617-7: contacto de apertura accionado por un pulsador de seta, con retención.
+prompt.it: Arresto di emergenza secondo IEC 60617-7: contatto di apertura azionato da un pulsante a fungo, con ritenuta.
+prompt.fr: Arrêt d'urgence selon la CEI 60617-7 : contact à ouverture commandé par un bouton coup de poing, à accrochage.
+keywords.de: Not-Halt, Not-Aus, Pilztaster, Pilzdruckknopf, Öffner, Rastung, Sicherheit, IEC 60617-7
+keywords.en: emergency stop, e-stop, mushroom head, emergency switch, break contact, detent, safety, IEC 60617-7
+keywords.es: parada de emergencia, seta, pulsador de seta, apertura, retención, seguridad, IEC 60617-7
+keywords.it: arresto di emergenza, fungo, pulsante a fungo, apertura, ritenuta, sicurezza, IEC 60617-7
+keywords.fr: arrêt d'urgence, coup de poing, bouton champignon, ouverture, accrochage, sécurité, CEI 60617-7
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 20 mm
+Width.us = 0.8 in
+Height = 20 mm
+Height.us = 0.8 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# die Beschriftung neben dem Symbol, aufrecht wie bei Visios Elektro-Shapes; die Breite mit
+# Spielraum für die fette Schrift mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Electrical;Switch"
+
+[Controls]
+Row_1:  X = Width+1 mm+0.5*(ABS(SIN(Angle))*TxtHeight+ABS(COS(Angle))*TxtWidth); Y = Height*0.5
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = Width*0.75; Y = Height; DirX = 0; DirY = -1
+Row  X = Width*0.75; Y = 0; DirX = 0; DirY = 1
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.75; Y = 0
+LineTo  X = Width*0.75; Y = Height*0.3
+MoveTo  X = Width*0.75; Y = Height
+LineTo  X = Width*0.75; Y = Height*0.65
+LineTo  X = Width*0.54; Y = Height*0.65
+MoveTo  X = Width*0.75; Y = Height*0.3
+LineTo  X = Width*0.57; Y = Height*0.71
+MoveTo  X = Width*0.66; Y = Height*0.505
+LineTo  X = Width*0.61; Y = Height*0.505
+MoveTo  X = Width*0.575; Y = Height*0.505
+LineTo  X = Width*0.525; Y = Height*0.505
+MoveTo  X = Width*0.49; Y = Height*0.505
+LineTo  X = Width*0.44; Y = Height*0.505
+MoveTo  X = Width*0.405; Y = Height*0.505
+LineTo  X = Width*0.355; Y = Height*0.505
+MoveTo  X = Width*0.32; Y = Height*0.505
+LineTo  X = Width*0.27; Y = Height*0.505
+MoveTo  X = Width*0.235; Y = Height*0.505
+LineTo  X = Width*0.22; Y = Height*0.505
+MoveTo  X = Width*0.22; Y = Height*0.605
+EllipticalArcTo  X = Width*0.22; Y = Height*0.405; A = Width*0.12; B = Height*0.505; C = 0 deg; D = Width/Height
+LineTo  X = Width*0.22; Y = Height*0.605
+MoveTo  X = Width*0.375; Y = Height*0.57
+LineTo  X = Width*0.425; Y = Height*0.455
+LineTo  X = Width*0.475; Y = Height*0.57

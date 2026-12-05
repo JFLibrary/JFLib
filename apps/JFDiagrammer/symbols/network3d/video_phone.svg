@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 48" width="256" height="192"
+     fill="none" stroke="#2E343B" stroke-width="1" stroke-linejoin="round" stroke-linecap="round">
+  <title>Video phone, 3-D: a desk unit with a screen showing a caller and its handset</title>
+  <polygon class="top" points="15,16 53,16 61,8 23,8" fill="#D8E1EA"/>
+  <polygon class="side" points="53,16 61,8 61,34 53,42" fill="#6C8EB1"/>
+  <rect class="front" x="15" y="16" width="38" height="26" fill="#ACBFD3"/>
+  <rect class="screen" x="23.5" y="19.5" width="26" height="15.5" fill="#ECF0F5"/>
+  <circle class="deep" cx="36.5" cy="24.8" r="2.7" fill="#415D7A" stroke="none"/>
+  <path class="deep" d="M30.5 35V33.2A6 4.6 0 0 1 42.5 33.2V35Z" fill="#415D7A" stroke="none"/>
+  <circle class="deep" cx="36.5" cy="17.8" r="0.6" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="38" y="37.3" width="2.6" height="1.8" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="41.6" y="37.3" width="2.6" height="1.8" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="45.2" y="37.3" width="2.6" height="1.8" fill="#415D7A" stroke="none"/>
+  <circle class="ok" cx="26" cy="38.2" r="0.9" fill="#3C9A5F" stroke="none"/>
+  <polygon class="top" points="6,14 16,14 19,11 9,11" fill="#D8E1EA"/>
+  <polygon class="side" points="16,14 19,11 19,40 16,43" fill="#6C8EB1"/>
+  <rect class="front" x="6" y="14" width="10" height="29" fill="#ACBFD3"/>
+  <circle class="deep" cx="8.8" cy="17.5" r="0.6" fill="#415D7A" stroke="none"/>
+  <circle class="deep" cx="8.8" cy="39.5" r="0.6" fill="#415D7A" stroke="none"/>
+  <circle class="deep" cx="11" cy="17.5" r="0.6" fill="#415D7A" stroke="none"/>
+  <circle class="deep" cx="11" cy="39.5" r="0.6" fill="#415D7A" stroke="none"/>
+  <circle class="deep" cx="13.2" cy="17.5" r="0.6" fill="#415D7A" stroke="none"/>
+  <circle class="deep" cx="13.2" cy="39.5" r="0.6" fill="#415D7A" stroke="none"/>
+</svg>

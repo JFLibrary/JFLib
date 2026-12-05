@@ -1,0 +1,146 @@
+# Erzeugt von stencils/make_electrical.py (JD30) -- nicht von Hand ändern.
+# Leitung mit Verstärker (IEC 60617-10, Verstärker): waagrecht 30 x 10 mm, die Leitung von links nach rechts,
+# in der Mitte das Verstärkerdreieck 10 x 8 mm in Signalrichtung; Zweirichtungsverstärker (Kontextmenü) als
+# Rechteck 10 x 8 mm mit zwei Dreiecken gegeneinander.  Visios „Schaltkreis m. Verstärker“.  Unsicher:
+# die Form des Zweirichtungsverstärkers.
+master: Line with amplifier
+name.de: Leitung mit Verstärker
+name.en: Line with amplifier
+name.es: Línea con amplificador
+name.it: Linea con amplificatore
+name.fr: Ligne avec amplificateur
+prompt.de: Übertragungsleitung mit Verstärker nach IEC 60617-10: das Dreieck in Signalrichtung auf der Leitung, oder ein Zweirichtungsverstärker (zwei Dreiecke gegeneinander). Varianten im Kontextmenü.
+prompt.en: Transmission line with amplifier to IEC 60617-10: the triangle on the line in the direction of the signal, or a two-way repeater (two opposed triangles). Variants in the context menu.
+prompt.es: Línea de transmisión con amplificador según IEC 60617-10: el triángulo sobre la línea en el sentido de la señal, o un repetidor bidireccional (dos triángulos opuestos). Variantes en el menú contextual.
+prompt.it: Linea di trasmissione con amplificatore secondo IEC 60617-10: il triangolo sulla linea nel verso del segnale, o un ripetitore bidirezionale (due triangoli opposti). Varianti nel menu contestuale.
+prompt.fr: Ligne de transmission avec amplificateur selon la CEI 60617-10 : le triangle sur la ligne dans le sens du signal, ou un répéteur bidirectionnel (deux triangles opposés). Variantes dans le menu contextuel.
+keywords.de: Leitungsverstärker, Verstärker, Zwischenverstärker, Zweidrahtverstärker, Übertragung, Leitung, IEC 60617-10
+keywords.en: line amplifier, amplifier, repeater, two-way repeater, transmission, line, IEC 60617-10
+keywords.es: amplificador de línea, amplificador, repetidor, repetidor bidireccional, transmisión, IEC 60617-10
+keywords.it: amplificatore di linea, amplificatore, ripetitore, ripetitore bidirezionale, trasmissione, IEC 60617-10
+keywords.fr: amplificateur de ligne, amplificateur, répéteur, répéteur bidirectionnel, transmission, CEI 60617-10
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 30 mm
+Width.us = 1.2 in
+Height = 10 mm
+Height.us = 0.4 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# die Beschriftung neben dem Symbol, aufrecht wie bei Visios Elektro-Shapes; die Breite mit
+# Spielraum für die fette Schrift mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Electrical;Telecom"
+Direction:  Value = MAX(0,LOOKUP(Prop.Direction,Prop.Direction.Format))
+
+[Property]
+Direction:  Type = 1
+        Label.de = "Richtung"
+        Label.en = "Direction"
+        Label.es = "Sentido"
+        Label.it = "Verso"
+        Label.fr = "Sens"
+        Prompt.de = "Verstärkung in einer Richtung oder in beiden (Zweirichtungsverstärker)"
+        Prompt.en = "Amplification in one direction or in both (two-way repeater)"
+        Prompt.es = "Amplificación en un sentido o en ambos (repetidor bidireccional)"
+        Prompt.it = "Amplificazione in un verso o in entrambi (ripetitore bidirezionale)"
+        Prompt.fr = "Amplification dans un sens ou dans les deux (répéteur bidirectionnel)"
+        Format.de = "Eine Richtung;Zwei Richtungen"
+        Format.en = "One way;Two way"
+        Format.es = "Un sentido;Dos sentidos"
+        Format.it = "Un verso;Due versi"
+        Format.fr = "Un sens;Deux sens"
+        Value = INDEX(0,Prop.Direction.Format)
+
+[Actions]
+Direction:  Action = 0
+        Menu.de = "Richtung"
+        Menu.en = "Direction"
+        Menu.es = "Sentido"
+        Menu.it = "Verso"
+        Menu.fr = "Sens"
+Direction0:  Action = SETF(GETREF(Prop.Direction),"INDEX(0,Prop.Direction.Format)")
+        Checked = User.Direction=0; FlyoutChild = TRUE
+        Menu.de = "Eine Richtung"
+        Menu.en = "One way"
+        Menu.es = "Un sentido"
+        Menu.it = "Un verso"
+        Menu.fr = "Un sens"
+Direction1:  Action = SETF(GETREF(Prop.Direction),"INDEX(1,Prop.Direction.Format)")
+        Checked = User.Direction=1; FlyoutChild = TRUE
+        Menu.de = "Zwei Richtungen"
+        Menu.en = "Two way"
+        Menu.es = "Dos sentidos"
+        Menu.it = "Due versi"
+        Menu.fr = "Deux sens"
+
+[Controls]
+Row_1:  X = Width*0.5; Y = Height+1 mm+0.5*(ABS(SIN(Angle))*TxtWidth+ABS(COS(Angle))*TxtHeight)
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+
+[Geometry]
+NoShow = NOT(User.Direction=0)
+MoveTo  X = Width*(10/30); Y = Height*0.1
+LineTo  X = Width*(20/30); Y = Height*0.5
+LineTo  X = Width*(10/30); Y = Height*0.9
+LineTo  X = Width*(10/30); Y = Height*0.1
+
+[Geometry]
+NoShow = NOT(User.Direction=1)
+MoveTo  X = Width*(10/30); Y = Height*0.1
+LineTo  X = Width*(20/30); Y = Height*0.1
+LineTo  X = Width*(20/30); Y = Height*0.9
+LineTo  X = Width*(10/30); Y = Height*0.9
+LineTo  X = Width*(10/30); Y = Height*0.1
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*0.5
+LineTo  X = Width*(10/30); Y = Height*0.5
+MoveTo  X = Width*(20/30); Y = Height*0.5
+LineTo  X = Width; Y = Height*0.5
+
+[Geometry]
+NoShow = NOT(User.Direction=1)
+NoFill = TRUE
+MoveTo  X = Width*0.4; Y = Height*0.58
+LineTo  X = Width*0.6; Y = Height*0.7
+LineTo  X = Width*0.4; Y = Height*0.82
+LineTo  X = Width*0.4; Y = Height*0.58
+MoveTo  X = Width*0.6; Y = Height*0.18
+LineTo  X = Width*0.4; Y = Height*0.3
+LineTo  X = Width*0.6; Y = Height*0.42
+LineTo  X = Width*0.6; Y = Height*0.18

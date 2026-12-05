@@ -1,0 +1,98 @@
+# Erzeugt von stencils/make_value_stream.py (JD36) -- nicht von Hand ändern.
+# Belastungsausgleich (SH-044): ein Kasten mit Kreis, Kreuz, Kreis, Kreuz (OXOX; Teil Ink in der Linienfarbe).
+master: Load leveling
+name.de: Belastungsausgleich
+name.en: Load leveling
+name.es: Nivelación de carga
+name.it: Livellamento del carico
+name.fr: Lissage de charge
+prompt.de: Das Glätten von Menge und Sorte über die Zeit (OXOX).
+prompt.en: Smoothing volume and mix over time (OXOX).
+prompt.es: Suavizar volumen y tipo en el tiempo (OXOX).
+prompt.it: Livellare volume e mix nel tempo (OXOX).
+prompt.fr: Lisser volume et mix dans le temps (OXOX).
+keywords.de: Belastungsausgleich, Nivellierung, Heijunka, OXOX, Wertstrom
+keywords.en: load leveling, leveling, heijunka, OXOX, value stream
+keywords.es: nivelación, heijunka, OXOX
+keywords.it: livellamento, heijunka, OXOX
+keywords.fr: lissage, heijunka, OXOX
+
+[Shape]
+Width = 24 mm
+Width.us = 0.96 in
+Height = 10 mm
+Height.us = 0.4 in
+ObjType = 1
+SelectMode = 0
+HideText = TRUE
+
+[User]
+msvShapeCategories: Value = "ValueStream;Leveling"
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Part Body]
+
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+[Part Ink]
+
+[Shape]
+LineColor = IF(Sheet.2!LinePattern=0,Sheet.2!Char.Color,Sheet.2!LineColor)
+LineWeight = IF(Sheet.2!LinePattern=0,1 pt,Sheet.2!LineWeight)
+LinePattern = 1
+FillForegnd = LineColor
+FillBkgnd = LineColor
+FillPattern = 1
+FillForegndTrans = 0%
+
+[Geometry]
+Ellipse  X = Width*0.125; Y = Height*0.5; A = Width*0.125+Height*0.26; B = Height*0.5; C = Width*0.125; D = Height*0.5+Height*0.26
+
+[Geometry]
+Ellipse  X = Width*0.125; Y = Height*0.5; A = Width*0.125+Height*0.17; B = Height*0.5; C = Width*0.125; D = Height*0.5+Height*0.17
+
+[Geometry]
+MoveTo  X = Width*0.375-Height*0.26+Height*0.52*0.90305; Y = Height*0.24+Height*0.52*0.80406
+LineTo  X = Width*0.375-Height*0.26+Height*0.52*0.80406; Y = Height*0.24+Height*0.52*0.90305
+LineTo  X = Width*0.375-Height*0.26+Height*0.52*0.5; Y = Height*0.24+Height*0.52*0.59899
+LineTo  X = Width*0.375-Height*0.26+Height*0.52*0.19594; Y = Height*0.24+Height*0.52*0.90305
+LineTo  X = Width*0.375-Height*0.26+Height*0.52*0.09695; Y = Height*0.24+Height*0.52*0.80406
+LineTo  X = Width*0.375-Height*0.26+Height*0.52*0.40101; Y = Height*0.24+Height*0.52*0.5
+LineTo  X = Width*0.375-Height*0.26+Height*0.52*0.09695; Y = Height*0.24+Height*0.52*0.19594
+LineTo  X = Width*0.375-Height*0.26+Height*0.52*0.19594; Y = Height*0.24+Height*0.52*0.09695
+LineTo  X = Width*0.375-Height*0.26+Height*0.52*0.5; Y = Height*0.24+Height*0.52*0.40101
+LineTo  X = Width*0.375-Height*0.26+Height*0.52*0.80406; Y = Height*0.24+Height*0.52*0.09695
+LineTo  X = Width*0.375-Height*0.26+Height*0.52*0.90305; Y = Height*0.24+Height*0.52*0.19594
+LineTo  X = Width*0.375-Height*0.26+Height*0.52*0.59899; Y = Height*0.24+Height*0.52*0.5
+LineTo  X = Width*0.375-Height*0.26+Height*0.52*0.90305; Y = Height*0.24+Height*0.52*0.80406
+
+[Geometry]
+Ellipse  X = Width*0.625; Y = Height*0.5; A = Width*0.625+Height*0.26; B = Height*0.5; C = Width*0.625; D = Height*0.5+Height*0.26
+
+[Geometry]
+Ellipse  X = Width*0.625; Y = Height*0.5; A = Width*0.625+Height*0.17; B = Height*0.5; C = Width*0.625; D = Height*0.5+Height*0.17
+
+[Geometry]
+MoveTo  X = Width*0.875-Height*0.26+Height*0.52*0.90305; Y = Height*0.24+Height*0.52*0.80406
+LineTo  X = Width*0.875-Height*0.26+Height*0.52*0.80406; Y = Height*0.24+Height*0.52*0.90305
+LineTo  X = Width*0.875-Height*0.26+Height*0.52*0.5; Y = Height*0.24+Height*0.52*0.59899
+LineTo  X = Width*0.875-Height*0.26+Height*0.52*0.19594; Y = Height*0.24+Height*0.52*0.90305
+LineTo  X = Width*0.875-Height*0.26+Height*0.52*0.09695; Y = Height*0.24+Height*0.52*0.80406
+LineTo  X = Width*0.875-Height*0.26+Height*0.52*0.40101; Y = Height*0.24+Height*0.52*0.5
+LineTo  X = Width*0.875-Height*0.26+Height*0.52*0.09695; Y = Height*0.24+Height*0.52*0.19594
+LineTo  X = Width*0.875-Height*0.26+Height*0.52*0.19594; Y = Height*0.24+Height*0.52*0.09695
+LineTo  X = Width*0.875-Height*0.26+Height*0.52*0.5; Y = Height*0.24+Height*0.52*0.40101
+LineTo  X = Width*0.875-Height*0.26+Height*0.52*0.80406; Y = Height*0.24+Height*0.52*0.09695
+LineTo  X = Width*0.875-Height*0.26+Height*0.52*0.90305; Y = Height*0.24+Height*0.52*0.19594
+LineTo  X = Width*0.875-Height*0.26+Height*0.52*0.59899; Y = Height*0.24+Height*0.52*0.5
+LineTo  X = Width*0.875-Height*0.26+Height*0.52*0.90305; Y = Height*0.24+Height*0.52*0.80406

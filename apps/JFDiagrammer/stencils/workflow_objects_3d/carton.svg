@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 48" width="256" height="192"
+     fill="none" stroke="#2E343B" stroke-width="1" stroke-linejoin="round" stroke-linecap="round">
+  <title>Carton, 3-D: an open cardboard box with its flaps folded out</title>
+  <polygon class="front" points="22,12 52,12 55,4 25,4" fill="#ACBFD3"/>
+  <polygon class="deep" points="10,24 40,24 52,12 22,12" fill="#415D7A"/>
+  <polygon class="side" points="10,24 22,12 22,17 13.5,24" fill="#6C8EB1" stroke="none"/>
+  <polygon class="top" points="10,24 22,12 14,9 3,20" fill="#D8E1EA"/>
+  <polygon class="side" points="40,24 52,12 52,32 40,44" fill="#6C8EB1"/>
+  <rect class="front" x="10" y="24" width="30" height="20" fill="#ACBFD3"/>
+  <polygon class="top" points="40,24 52,12 60,17 48,29" fill="#D8E1EA"/>
+  <polygon class="top" points="10,24 40,24 35,31 5,31" fill="#D8E1EA"/>
+  <polyline class="deep" points="14,36 24,36" stroke="#415D7A" stroke-width="1.2"/>
+</svg>

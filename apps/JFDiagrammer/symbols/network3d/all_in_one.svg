@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 48" width="256" height="192"
+     fill="none" stroke="#2E343B" stroke-width="1" stroke-linejoin="round" stroke-linecap="round">
+  <title>All-in-one PC, 3-D: a thick screen body that holds the computer, on a pedestal</title>
+  <polygon class="side" points="14,41 38,41 45,34 21,34" fill="#6C8EB1"/>
+  <polygon class="deep" points="38,41 45,34 45,37 38,44" fill="#415D7A"/>
+  <rect class="side" x="14" y="41" width="24" height="3" fill="#6C8EB1"/>
+  <rect class="side" x="22.5" y="35.5" width="7" height="5.5" fill="#6C8EB1"/>
+  <polygon class="top" points="6,12 46,12 56,2 16,2" fill="#D8E1EA"/>
+  <polygon class="side" points="46,12 56,2 56,26 46,36" fill="#6C8EB1"/>
+  <rect class="front" x="6" y="12" width="40" height="24" fill="#ACBFD3"/>
+  <rect class="screen" x="9.5" y="15.5" width="33" height="17" fill="#ECF0F5"/>
+  <circle class="deep" cx="26" cy="13.8" r="0.6" fill="#415D7A" stroke="none"/>
+  <circle class="ok" cx="40.5" cy="34.2" r="0.85" fill="#3C9A5F" stroke="none"/>
+  <polygon class="deep" points="48.5,13 51,10.5 51,12.1 48.5,14.6" fill="#415D7A" stroke="none"/>
+  <polygon class="deep" points="48.5,16.2 51,13.7 51,15.3 48.5,17.8" fill="#415D7A" stroke="none"/>
+  <polygon class="deep" points="48.5,19.4 51,16.9 51,18.5 48.5,21" fill="#415D7A" stroke="none"/>
+  <polygon class="deep" points="48.5,25 54,19.5 54,20.5 48.5,26" fill="#415D7A" stroke="none"/>
+</svg>

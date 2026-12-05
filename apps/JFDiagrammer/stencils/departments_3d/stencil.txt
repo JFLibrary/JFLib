@@ -1,0 +1,12 @@
+# Erzeugt von stencils/make_3d.py (JD37) -- nicht von Hand ändern.
+# Abteilungen 3D (SH-010, JD37): 3D-Symbole in Tönen der Füllung, Tabelle symbols3d.txt.
+stencil: Departments 3-D
+file: departments_3d
+name.de: Abteilungen 3D
+name.en: Departments 3-D
+name.es: Departamentos 3D
+name.it: Reparti 3D
+name.fr: Services 3D
+category: flowchart
+masters: accounting, accounts_payable, accounts_receivable, audit, bank, executive_board, cafeteria, print_shop, customer_service, data_center, design, engineering, facilities, finance, headquarters, human_resources, it_services, international, inventory, legal, mail_room, management, manufacturing, marketing, fleet, operations, packaging, payroll, public_relations, purchasing, quality_assurance, receiving, reception, research_development, sales, security, shipping, branch_office, suppliers, telecommunications, treasury, warehouse, dynamic_connector
+quick: 4

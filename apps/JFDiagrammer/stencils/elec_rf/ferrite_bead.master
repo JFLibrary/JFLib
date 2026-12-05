@@ -1,0 +1,81 @@
+# Erzeugt von stencils/make_electrical.py (JD30) -- nicht von Hand ändern.
+# Ferritperle (IEC 60617-6, Ferritkern auf einem Leiter): der Leiter waagrecht durch den Kasten 20 x 10 mm,
+# in der Mitte ein schräger Körper 6,4 x 2,2 mm (65 Grad), durch den er läuft.  Visios „Ferritperlen…“.
+# Unsicher: die Form (eigene Annahme).
+master: Ferrite bead
+name.de: Ferritperle
+name.en: Ferrite bead
+name.es: Perla de ferrita
+name.it: Perla di ferrite
+name.fr: Perle de ferrite
+prompt.de: Ferritperle auf einem Leiter: ein kleiner schräger Körper, durch den der Leiter läuft; dämpft Hochfrequenz.
+prompt.en: Ferrite bead on a conductor: a small oblique body the conductor passes through; damps high frequency.
+prompt.es: Perla de ferrita sobre un conductor: un pequeño cuerpo oblicuo atravesado por el conductor; amortigua la alta frecuencia.
+prompt.it: Perla di ferrite su un conduttore: un piccolo corpo obliquo attraversato dal conduttore; smorza l'alta frequenza.
+prompt.fr: Perle de ferrite sur un conducteur : un petit corps oblique traversé par le conducteur ; amortit la haute fréquence.
+keywords.de: Ferritperle, Ferrit, Ferritkern, Entstörung, Drossel, EMV, Hochfrequenz
+keywords.en: ferrite bead, ferrite, ferrite core, suppression, choke, EMC, high frequency
+keywords.es: perla de ferrita, ferrita, supresión, choque, CEM, alta frecuencia
+keywords.it: perla di ferrite, ferrite, soppressione, impedenza, EMC, alta frequenza
+keywords.fr: perle de ferrite, ferrite, antiparasitage, self, CEM, haute fréquence
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 20 mm
+Width.us = 0.8 in
+Height = 10 mm
+Height.us = 0.4 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# die Beschriftung neben dem Symbol, aufrecht wie bei Visios Elektro-Shapes; die Breite mit
+# Spielraum für die fette Schrift mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Electrical;RF"
+
+[Controls]
+Row_1:  X = Width*0.5; Y = Height+1 mm+0.5*(ABS(SIN(Angle))*TxtWidth+ABS(COS(Angle))*TxtHeight)
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+
+[Geometry]
+MoveTo  X = Width*(9.645/20); Y = Height*0.1635
+LineTo  X = Width*(12.349/20); Y = Height*0.7435
+LineTo  X = Width*(10.355/20); Y = Height*0.8365
+LineTo  X = Width*(7.651/20); Y = Height*0.2565
+LineTo  X = Width*(9.645/20); Y = Height*0.1635
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*0.5
+LineTo  X = Width; Y = Height*0.5

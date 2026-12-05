@@ -1,0 +1,30 @@
+# Erzeugt von stencils/make_3d.py (JD37) -- nicht von Hand ändern.
+# Lagerbestand 3D (SH-010, JD37): Daten und Texte wie departments/inventory, Grafik inventory.svg
+master: Inventory 3-D
+name.de: Lagerbestand
+name.en: Inventory
+name.es: Inventario
+name.it: Inventario
+name.fr: Gestion des stocks
+prompt.de: Der Lagerbestand: welche Waren vorrätig sind und wie viele.
+prompt.en: Inventory: which goods are in stock and how many.
+prompt.es: Inventario: qué mercancías hay en existencia y cuántas.
+prompt.it: Inventario: quali merci sono a magazzino e in che quantità.
+prompt.fr: Gestion des stocks : quelles marchandises sont en stock et en quelle quantité.
+keywords.de: Lagerbestand, Inventar, Vorrat, Bestand, Regal, Inventur
+keywords.en: inventory, stock, stock levels, stocktaking, shelf
+keywords.es: inventario, existencias, stock, almacén, estantería
+keywords.it: inventario, scorte, giacenze, magazzino, scaffale
+keywords.fr: stocks, inventaire, réserves, magasin, étagère
+text.de: Lagerbestand
+text.en: Inventory
+text.es: Inventario
+text.it: Inventario
+text.fr: Gestion des stocks
+line_style: Connector
+svg: inventory.svg
+include: ../workflow_common/icon.inc, ../icon3d_common/tones.inc
+
+[Shape]
+QuickStyleFillColor = 100
+

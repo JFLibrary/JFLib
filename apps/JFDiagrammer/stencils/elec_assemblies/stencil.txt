@@ -1,0 +1,14 @@
+# Erzeugt von stencils/make_electrical.py (JD30) -- nicht von Hand ändern.
+# Baugruppen (Elektro) (SH-058, JD35): Funktionsblöcke der Nachrichten- und Messtechnik (Verstärker, Gleichrichter, Umformer) nach IEC 60617,
+# in der DIN-EN-Fassung (F14), neu gezeichnet.  Geschrieben von make_electrical.py aus
+# elec_common/sym_assy.py, sym_assy2.py.
+stencil: Assemblies
+file: elec_assemblies
+name.de: Baugruppen (Elektro)
+name.en: Assemblies (Electrical)
+name.es: Conjuntos (eléctricos)
+name.it: Gruppi funzionali (elettrici)
+name.fr: Ensembles fonctionnels (électriques)
+category: electrical
+masters: amplifier, bridge_rectifier, rectifier, converter, two_way_amplifier, modulator, phase_shifter, heating_element, proximity_sensor
+quick: 6

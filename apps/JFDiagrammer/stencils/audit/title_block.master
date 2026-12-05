@@ -1,0 +1,135 @@
+# Erzeugt von stencils/make_audit.py (JD36) -- nicht von Hand ändern.
+# Titelblock (SH-035): vier Zeilen als Teile mit Fugen (Designs ohne Shape-Linien): Titel (fett), Prüfer und
+# Datum zum Ausfüllen, Blatt als Feld (Seitenzahl/Seitenanzahl).  Ein zweiter Klick wählt eine Zeile.
+master: Title block
+name.de: Titelblock
+name.en: Title block
+name.es: Bloque de título
+name.it: Riquadro del titolo
+name.fr: Cartouche
+prompt.de: Kopf eines Prüfablaufs: Titel, Prüfer, Datum und Blatt; die Felder füllen Sie per Klick in die Zeile.
+prompt.en: Head of an audit flow: title, auditor, date and sheet; click a row to fill it in.
+prompt.es: Cabecera de un flujo de auditoría: título, auditor, fecha y hoja; haga clic en una fila para rellenarla.
+prompt.it: Intestazione di un flusso di revisione: titolo, revisore, data e foglio; fai clic su una riga per compilarla.
+prompt.fr: En-tête d'un flux d'audit : titre, auditeur, date et feuille ; cliquez sur une ligne pour la remplir.
+keywords.de: Titelblock, Kopf, Prüfer, Datum, Blatt, Titel
+keywords.en: title block, header, auditor, date, sheet, title
+keywords.es: bloque de título, auditor, fecha, hoja
+keywords.it: riquadro, revisore, data, foglio
+keywords.fr: cartouche, auditeur, date, feuille
+
+[Shape]
+Width = 70 mm
+Width.us = 2.75 in
+Height = 30 mm
+Height.us = 1.2 in
+ObjType = 4
+DisplayMode = 1
+
+[User]
+# die Fuge zwischen den Zeilen
+G: Value = 0.8 mm
+   Value.us = 0.03 in
+
+[Part Title]
+text.de: Titel
+text.en: Title
+text.es: Título
+text.it: Titolo
+text.fr: Titre
+
+[Shape]
+TxtPinX = Width*0.5
+TxtPinY = (Height*0.6+Sheet.1!User.G*0.5+Height)*0.5
+TxtWidth = Width-2 mm
+TxtHeight = Height-(Height*0.6+Sheet.1!User.G*0.5)
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+
+[Character]
+Row  Style = 1; Size = 11 pt
+
+[Geometry]
+MoveTo  X = 0; Y = Height*0.6+Sheet.1!User.G*0.5
+LineTo  X = Width; Y = Height*0.6+Sheet.1!User.G*0.5
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = Height*0.6+Sheet.1!User.G*0.5
+
+[Part Auditor]
+text.de: Prüfer:
+text.en: Auditor:
+text.es: Auditor:
+text.it: Revisore:
+text.fr: Auditeur :
+
+[Shape]
+TxtPinX = Width*0.5
+TxtPinY = (Height*0.4+Sheet.1!User.G*0.5+Height*0.6-Sheet.1!User.G*0.5)*0.5
+TxtWidth = Width-2 mm
+TxtHeight = Height*0.6-Sheet.1!User.G*0.5-(Height*0.4+Sheet.1!User.G*0.5)
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+
+[Paragraph]
+Row  HorzAlign = 0
+
+[Geometry]
+MoveTo  X = 0; Y = Height*0.4+Sheet.1!User.G*0.5
+LineTo  X = Width; Y = Height*0.4+Sheet.1!User.G*0.5
+LineTo  X = Width; Y = Height*0.6-Sheet.1!User.G*0.5
+LineTo  X = 0; Y = Height*0.6-Sheet.1!User.G*0.5
+LineTo  X = 0; Y = Height*0.4+Sheet.1!User.G*0.5
+
+[Part Date]
+text.de: Datum:
+text.en: Date:
+text.es: Fecha:
+text.it: Data:
+text.fr: Date :
+
+[Shape]
+TxtPinX = Width*0.5
+TxtPinY = (Height*0.2+Sheet.1!User.G*0.5+Height*0.4-Sheet.1!User.G*0.5)*0.5
+TxtWidth = Width-2 mm
+TxtHeight = Height*0.4-Sheet.1!User.G*0.5-(Height*0.2+Sheet.1!User.G*0.5)
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+
+[Paragraph]
+Row  HorzAlign = 0
+
+[Geometry]
+MoveTo  X = 0; Y = Height*0.2+Sheet.1!User.G*0.5
+LineTo  X = Width; Y = Height*0.2+Sheet.1!User.G*0.5
+LineTo  X = Width; Y = Height*0.4-Sheet.1!User.G*0.5
+LineTo  X = 0; Y = Height*0.4-Sheet.1!User.G*0.5
+LineTo  X = 0; Y = Height*0.2+Sheet.1!User.G*0.5
+
+[Part Sheet]
+text.de: Blatt: {fld 0}
+text.en: Sheet: {fld 0}
+text.es: Hoja: {fld 0}
+text.it: Foglio: {fld 0}
+text.fr: Feuille : {fld 0}
+
+[Shape]
+TxtPinX = Width*0.5
+TxtPinY = (0+Height*0.2-Sheet.1!User.G*0.5)*0.5
+TxtWidth = Width-2 mm
+TxtHeight = Height*0.2-Sheet.1!User.G*0.5-(0)
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+
+[Paragraph]
+Row  HorzAlign = 0
+
+[Field]
+Row  Value = PAGENUMBER()&"/"&PAGECOUNT(); Format = "@"; Type = 0
+
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height*0.2-Sheet.1!User.G*0.5
+LineTo  X = 0; Y = Height*0.2-Sheet.1!User.G*0.5
+LineTo  X = 0; Y = 0

@@ -1,0 +1,73 @@
+# Erzeugt von stencils/make_fault_tree.py (JD36) -- nicht von Hand ändern.
+# Basisereignis (SH-037): ein Kreis (IEC 61025), der Text darunter.
+master: Basic event
+name.de: Basisereignis
+name.en: Basic event
+name.es: Evento básico
+name.it: Evento base
+name.fr: Événement de base
+prompt.de: Ein Ereignis, das nicht weiter zerlegt wird, etwa ein Bauteilausfall (IEC 61025).
+prompt.en: An event that is not developed further, such as a component failure (IEC 61025).
+prompt.es: Un evento que no se desarrolla más, como el fallo de un componente (IEC 61025).
+prompt.it: Un evento che non viene sviluppato oltre, come il guasto di un componente (IEC 61025).
+prompt.fr: Un événement qui n'est pas développé davantage, comme la défaillance d'un composant (CEI 61025).
+keywords.de: Basisereignis, Grundereignis, Ausfall, Kreis, Fehlerbaum
+keywords.en: basic event, primary event, failure, circle, fault tree
+keywords.es: evento básico, fallo, círculo
+keywords.it: evento base, guasto, cerchio
+keywords.fr: événement de base, défaillance, cercle
+text.de: Basisereignis
+text.en: Basic event
+text.es: Evento básico
+text.it: Evento base
+text.fr: Événement de base
+line_style: Connector
+
+[Shape]
+Width = 14 mm
+Width.us = 0.55 in
+Height = 14 mm
+Height.us = 0.55 in
+TxtWidth = 30 mm
+TxtWidth.us = 1.25 in
+TxtHeight = 8 mm
+TxtHeight.us = 0.32 in
+TxtPinX = Width*0.5
+TxtPinY = 0 mm
+TxtPinY.us = 0 in
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight
+VerticalAlign = 0
+QuickStyleType = 3
+QuickStyleFontMatrix = 100
+QuickStyleFillMatrix = 100
+QuickStyleLineMatrix = 100
+ObjType = 1
+SelectMode = 0
+BeginArrow = 0
+EndArrow = 0
+
+[User]
+msvShapeCategories: Value = "FaultTree;Event"
+
+[Property]
+Probability: Type = 2
+             Label.de = "Wahrscheinlichkeit"
+             Label.en = "Probability"
+             Label.es = "Probabilidad"
+             Label.it = "Probabilità"
+             Label.fr = "Probabilité"
+             Prompt.de = "Eintrittswahrscheinlichkeit des Ereignisses"
+             Prompt.en = "Probability of the event"
+             Prompt.es = "Probabilidad del evento"
+             Prompt.it = "Probabilità dell'evento"
+             Prompt.fr = "Probabilité de l'événement"
+
+[Connection]
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+
+[Part Body]
+
+[Geometry]
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width*0.5+Width*0.5; B = Height*0.5; C = Width*0.5; D = Height*0.5+Height*0.5

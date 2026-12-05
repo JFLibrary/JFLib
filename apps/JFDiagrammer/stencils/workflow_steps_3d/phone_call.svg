@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 48" width="256" height="192"
+     fill="none" stroke="#2E343B" stroke-width="1" stroke-linejoin="round" stroke-linecap="round">
+  <title>Phone call, 3-D: a desk telephone with its handset</title>
+  <polygon class="top" points="12,26 48,26 58,16 22,16" fill="#D8E1EA"/>
+  <polygon class="side" points="48,26 58,16 58,30 48,40" fill="#6C8EB1"/>
+  <rect class="front" x="12" y="26" width="36" height="14" fill="#ACBFD3"/>
+  <rect class="deep" x="30" y="29" width="14" height="8" fill="#415D7A" stroke="none"/>
+  <rect class="screen" x="31" y="29.8" width="3.2" height="2.6" fill="#ECF0F5" stroke="none"/>
+  <rect class="screen" x="35.5" y="29.8" width="3.2" height="2.6" fill="#ECF0F5" stroke="none"/>
+  <rect class="screen" x="40" y="29.8" width="3.2" height="2.6" fill="#ECF0F5" stroke="none"/>
+  <rect class="screen" x="31" y="33.7" width="3.2" height="2.6" fill="#ECF0F5" stroke="none"/>
+  <rect class="screen" x="35.5" y="33.7" width="3.2" height="2.6" fill="#ECF0F5" stroke="none"/>
+  <rect class="screen" x="40" y="33.7" width="3.2" height="2.6" fill="#ECF0F5" stroke="none"/>
+  <path class="side" d="M15 22C15 14 20 12 23 12H39C42 12 47 14 47 22H40C40 18 38 17.5 36 17.5H26C24 17.5 22 18 22 22Z" fill="#6C8EB1"/>
+  <rect class="deep" x="15" y="22" width="7" height="3.5" rx="0.8" fill="#415D7A"/>
+  <rect class="deep" x="40" y="22" width="7" height="3.5" rx="0.8" fill="#415D7A"/>
+</svg>

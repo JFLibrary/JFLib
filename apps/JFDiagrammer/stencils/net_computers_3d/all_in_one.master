@@ -1,0 +1,25 @@
+# Erzeugt von stencils/make_3d.py (JD37) -- nicht von Hand ändern.
+# All-in-One-PC 3D (SH-141, JD37): eigene Grafik ../../symbols/network3d/all_in_one.svg
+master: All-in-one PC 3-D
+name.de: All-in-One-PC
+name.en: All-in-one PC
+name.es: PC todo en uno
+name.it: PC all-in-one
+name.fr: PC tout-en-un
+prompt.de: All-in-One-PC: Rechner und Bildschirm in einem Gehäuse auf einem Standfuß.
+prompt.en: All-in-one PC: computer and screen in one case on a stand.
+prompt.es: PC todo en uno: equipo y pantalla en una sola carcasa sobre un pie.
+prompt.it: PC all-in-one: computer e schermo in un unico involucro su un piede.
+prompt.fr: PC tout-en-un : ordinateur et écran dans un seul boîtier sur un pied.
+keywords.de: All-in-One-PC, All-in-One, Computer, Bildschirm, Arbeitsplatz, Desktop
+keywords.en: all-in-one PC, all-in-one, computer, monitor, workstation, desktop
+keywords.es: PC todo en uno, todo en uno, equipo, monitor, puesto de trabajo, sobremesa
+keywords.it: PC all-in-one, all-in-one, computer, monitor, postazione, desktop
+keywords.fr: PC tout-en-un, tout-en-un, ordinateur, écran, poste de travail, bureau
+line_style: Connector
+svg: ../../symbols/network3d/all_in_one.svg
+include: ../net_common/symbol.inc, ../net_common/asset.inc, ../net_common/network.inc, ../net_common/computer.inc, ../icon3d_common/tones.inc
+
+[Shape]
+QuickStyleFillColor = 106
+

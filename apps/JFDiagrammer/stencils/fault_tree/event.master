@@ -1,0 +1,53 @@
+# Erzeugt von stencils/make_fault_tree.py (JD36) -- nicht von Hand ändern.
+# Ereignis (SH-037): ein Rechteck mit der Beschreibung darin (IEC 61025); oben klebt es am Gatter darüber,
+# unten an dem darunter.
+master: Event
+name.de: Ereignis
+name.en: Event
+name.es: Evento
+name.it: Evento
+name.fr: Événement
+prompt.de: Ein Ereignis, das ein Gatter aus anderen zusammensetzt; oben das Hauptereignis (IEC 61025).
+prompt.en: An event that a gate builds from others; the top event at the top (IEC 61025).
+prompt.es: Un evento que una puerta compone a partir de otros; arriba el evento principal (IEC 61025).
+prompt.it: Un evento che una porta compone da altri; in cima l'evento principale (IEC 61025).
+prompt.fr: Un événement qu'une porte construit à partir d'autres ; en haut l'événement de tête (CEI 61025).
+keywords.de: Ereignis, Hauptereignis, Top-Ereignis, Rechteck, Fehlerbaum
+keywords.en: event, top event, intermediate event, rectangle, fault tree
+keywords.es: evento, evento principal, rectángulo
+keywords.it: evento, evento principale, rettangolo
+keywords.fr: événement, événement de tête, rectangle
+text.de: Ereignis
+text.en: Event
+text.es: Evento
+text.it: Evento
+text.fr: Événement
+
+[Shape]
+Width = 36 mm
+Width.us = 1.5 in
+Height = 18 mm
+Height.us = 0.75 in
+TxtWidth = Width*0.84
+TxtHeight = Height*0.9
+TxtPinX = Width*0.5
+TxtPinY = Height*0.5
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+ObjType = 1
+
+[User]
+msvShapeCategories: Value = "FaultTree;Event"
+
+[Connection]
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0

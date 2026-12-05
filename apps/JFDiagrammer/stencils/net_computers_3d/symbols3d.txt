@@ -1,0 +1,56 @@
+# 3D-Symbole (JD37), Tabelle für make_3d.py: Computer und Monitore 3D (SH-141); Endgeräte grau (106).
+# Statt Visios iMac-Formen zwei eigene, allgemeine All-in-One-PCs (keine Produktform).
+
+[pc] PC 3-D
+from: net_computers/pc
+svg: pc
+color: 106
+
+[terminal] Terminal 3-D
+from: net_computers/terminal
+svg: terminal
+color: 106
+
+[tablet] Tablet PC 3-D
+from: net_computers/tablet
+svg: tablet
+color: 106
+
+[laptop] Laptop 3-D
+from: net_computers/laptop
+svg: laptop
+color: 106
+
+[pda] PDA 3-D
+from: net_computers/pda
+svg: pda
+color: 106
+
+[monitor_crt] CRT monitor 3-D
+from: net_computers/monitor_crt
+svg: monitor_crt
+color: 106
+
+[monitor_lcd] LCD monitor 3-D
+from: net_computers/monitor_lcd
+svg: monitor_lcd
+color: 106
+
+[all_in_one] All-in-one PC 3-D
+svg: all_in_one
+color: 106
+name: All-in-One-PC | All-in-one PC | PC todo en uno | PC all-in-one | PC tout-en-un
+prompt: All-in-One-PC: Rechner und Bildschirm in einem Gehäuse auf einem Standfuß. | All-in-one PC: computer and screen in one case on a stand. | PC todo en uno: equipo y pantalla en una sola carcasa sobre un pie. | PC all-in-one: computer e schermo in un unico involucro su un piede. | PC tout-en-un : ordinateur et écran dans un seul boîtier sur un pied.
+keywords: All-in-One-PC, All-in-One, Computer, Bildschirm, Arbeitsplatz, Desktop | all-in-one PC, all-in-one, computer, monitor, workstation, desktop | PC todo en uno, todo en uno, equipo, monitor, puesto de trabajo, sobremesa | PC all-in-one, all-in-one, computer, monitor, postazione, desktop | PC tout-en-un, tout-en-un, ordinateur, écran, poste de travail, bureau
+include: ../net_common/asset.inc, ../net_common/network.inc, ../net_common/computer.inc
+
+[all_in_one_slim] Slim all-in-one PC 3-D
+svg: all_in_one_slim
+color: 106
+name: Flacher All-in-One-PC | Slim all-in-one PC | PC todo en uno delgado | PC all-in-one sottile | PC tout-en-un fin
+prompt: Flacher All-in-One-PC: schmaler Flachbildschirm, der Rechner steckt im Sockel. | Slim all-in-one PC: thin flat screen, the computer sits in the base. | PC todo en uno delgado: pantalla plana fina, el equipo va en la base. | PC all-in-one sottile: schermo piatto sottile, il computer è nella base. | PC tout-en-un fin : écran plat mince, l'ordinateur loge dans le socle.
+keywords: Flacher All-in-One-PC, All-in-One, Flachbildschirm, Computer, Arbeitsplatz, Sockel | slim all-in-one PC, all-in-one, flat panel, computer, workstation, base | PC todo en uno delgado, todo en uno, pantalla plana, equipo, puesto de trabajo, base | PC all-in-one sottile, all-in-one, schermo piatto, computer, postazione, base | PC tout-en-un fin, tout-en-un, écran plat, ordinateur, poste de travail, socle
+include: ../net_common/asset.inc, ../net_common/network.inc, ../net_common/computer.inc
+
+[dynamic_connector] Dynamic connector
+copy: blocks/dynamic_connector

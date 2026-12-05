@@ -1,0 +1,38 @@
+# Erzeugt von stencils/make_3d.py (JD37) -- nicht von Hand ändern.
+# Behördengebäude 3D (SH-154, JD37): Daten und Texte wie net_locations/government, Grafik ../../symbols/network3d/government.svg
+master: Government building 3-D
+name.de: Behördengebäude
+name.en: Government building
+name.es: Edificio gubernamental
+name.it: Edificio governativo
+name.fr: Bâtiment administratif
+prompt.de: Behördengebäude: Gebäude einer Behörde.
+prompt.en: Government building: building of a public authority.
+prompt.es: Edificio gubernamental: edificio de una administración pública.
+prompt.it: Edificio governativo: edificio di un ente pubblico.
+prompt.fr: Bâtiment administratif : bâtiment d'une administration.
+keywords.de: Behördengebäude, Standort, WAN
+keywords.en: Government building, location, site, WAN
+keywords.es: Edificio gubernamental, ubicación, WAN
+keywords.it: Edificio governativo, sede, WAN
+keywords.fr: Bâtiment administratif, site, WAN
+line_style: Connector
+svg: ../../symbols/network3d/government.svg
+include: ../net_common/symbol.inc, ../net_common/location.inc, ../icon3d_common/tones.inc
+
+[Shape]
+QuickStyleFillColor = 101
+
+[Property]
+ShapeType: Type = 0; Invisible = TRUE; Label = "ShapeType"
+    Value.de = Standort
+    Value.en = Location
+    Value.es = Ubicación
+    Value.it = Sede
+    Value.fr = Site
+SubShapeType: Type = 0; Invisible = TRUE; Label = "SubShapeType"
+    Value.de = Behördengebäude
+    Value.en = Government building
+    Value.es = Edificio gubernamental
+    Value.it = Edificio governativo
+    Value.fr = Bâtiment administratif

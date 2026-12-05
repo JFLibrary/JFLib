@@ -1,6 +1,6 @@
 # Detailliertes Netzwerk (VL-51, JD13): Querformat, alle sechs Netzwerk-Schablonen (detailliertes
-# Netzwerk, Peripherie, Computer, Server, Netzwerksymbole, Standorte), Verbinder ohne Pfeilspitzen,
-# ein Startdiagramm.  Quellformat: ../README.md
+# Netzwerk, Peripherie, Computer, Server, Netzwerksymbole, Standorte), (JD37) die Netzwerkraumelemente
+# (SH-155), Verbinder ohne Pfeilspitzen, ein Startdiagramm.  Quellformat: ../README.md
 template: Detailed Network Diagram
 file: netdetailed
 name.de: Detailliertes Netzwerk
@@ -15,7 +15,7 @@ description.it: Schemi di rete dettagliati con sedi, ruoli dei server, simboli d
 description.fr: Plans réseau détaillés avec sites, rôles de serveur, symboles réseau et appareils spéciaux sur plusieurs sites.
 category: network
 order: 51
-stencils: netdetail, netperi, netcomp, servers, netsym, netloc
+stencils: netdetail, netperi, netcomp, servers, netsym, netloc, net_room
 active: netdetail
 starters: wan
 

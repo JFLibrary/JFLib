@@ -1,0 +1,81 @@
+# Erzeugt von stencils/make_tqm.py (JD36) -- nicht von Hand ändern.
+# Zweiteilige Funktion (SH-043): ein Rechteck 36 x 24 mm aus zwei Feldern nebeneinander mit einer Fuge (1 mm),
+# jedes mit eigenem Text (links die Funktion, rechts die zuständige Rolle).  Eigene Darstellung.
+master: Two-part function
+name.de: Zweiteilige Funktion
+name.en: Two-part function
+name.es: Función de dos partes
+name.it: Funzione in due parti
+name.fr: Fonction en deux parties
+prompt.de: Eine Funktion mit einem zweiten Feld rechts, etwa für die zuständige Rolle; ein zweiter Klick wählt das Feld.
+prompt.en: A function with a second field on the right, for instance for the responsible role; a second click selects the field.
+prompt.es: Una función con un segundo campo a la derecha, por ejemplo para el rol responsable; un segundo clic selecciona el campo.
+prompt.it: Una funzione con un secondo campo a destra, ad esempio per il ruolo responsabile; un secondo clic seleziona il campo.
+prompt.fr: Une fonction avec un second champ à droite, par exemple pour le rôle responsable ; un second clic sélectionne le champ.
+keywords.de: Funktion, zweiteilig, Feld, Rolle, Zuständigkeit, TQM
+keywords.en: function, two-part, field, role, owner, TQM
+keywords.es: función, dos partes, campo, rol, responsable
+keywords.it: funzione, due parti, campo, ruolo, responsabile
+keywords.fr: fonction, deux parties, champ, rôle, responsable
+text.de: Funktion
+text.en: Function
+text.es: Función
+text.it: Funzione
+text.fr: Fonction
+
+[Shape]
+Width = 36 mm
+Width.us = 1.5 in
+Height = 24 mm
+Height.us = 1 in
+ShapeSplit = 1
+ObjType = 1
+TxtWidth = Width*0.5
+TxtHeight = Height
+TxtPinX = Width*0.25
+TxtPinY = Height*0.5
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+
+[User]
+msvShapeCategories: Value = "Flowchart"
+# die Fuge zwischen den Feldern
+G: Value = 1 mm
+   Value.us = 0.04 in
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Part Body]
+
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width*0.5-Sheet.1!User.G*0.5; Y = 0
+LineTo  X = Width*0.5-Sheet.1!User.G*0.5; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+[Part Role]
+text.de: Rolle
+text.en: Role
+text.es: Rol
+text.it: Ruolo
+text.fr: Rôle
+
+[Shape]
+TxtPinX = Width*0.75
+TxtPinY = Height*0.5
+TxtWidth = Width*0.5
+TxtHeight = Height
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+
+[Geometry]
+MoveTo  X = Width*0.5+Sheet.1!User.G*0.5; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = Width*0.5+Sheet.1!User.G*0.5; Y = Height
+LineTo  X = Width*0.5+Sheet.1!User.G*0.5; Y = 0

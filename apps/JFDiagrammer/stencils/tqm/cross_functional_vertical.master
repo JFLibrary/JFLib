@@ -1,0 +1,360 @@
+# Erzeugt von stencils/make_tqm.py (JD36) -- nicht von Hand ändern.
+# Funktionsübergreifendes Raster senkrecht (SH-043, in Visio „Funktionsübergreifend vert.“): Bahnen für Funktionen,
+# ihre Zahl aus den Shape-Daten (Prop.Lanes, 2 bis 8, User.N) wie die Raster des House of Quality (JD26 „Anzahl aus
+# Shape-Daten“): die Bahnbreite folgt der Größe des Shapes, jeder Bahnkopf ist ein Teil mit eigenem Text (L1…L8,
+# über der Zahl HideText), Trennlinien über der Zahl liegen auf dem Rand (ein Abschnitt für alle Linien).  Titel
+# (Text des Masters) und Köpfe in einer hellen Tönung von Variantenfarbe 1, Linien und Schrift aus der
+# Verbinder-Liste: in jedem Design gleich.  Kein Hindernis (ObjType 4).  Eigene Darstellung.
+master: Cross-functional grid vertical
+name.de: Funktionsübergreifendes Raster senkrecht
+name.en: Cross-functional grid vertical
+name.es: Cuadrícula interfuncional vertical
+name.it: Griglia interfunzionale verticale
+name.fr: Grille interfonctionnelle verticale
+prompt.de: Senkrechte Bahnen für Funktionen oder Abteilungen mit Titel und Kopf je Bahn; die Zahl der Bahnen (2 bis 8) steht in den Shape-Daten.
+prompt.en: Vertical lanes for functions or departments with a title and a head per lane; the number of lanes (2 to 8) is in the shape data.
+prompt.es: Carriles verticales para funciones o departamentos con título y cabecera por carril; el número de carriles (2 a 8) está en los datos de la forma.
+prompt.it: Corsie verticali per funzioni o reparti con titolo e intestazione per corsia; il numero di corsie (da 2 a 8) è nei dati della forma.
+prompt.fr: Couloirs verticaux pour fonctions ou services avec titre et en-tête par couloir ; le nombre de couloirs (2 à 8) est dans les données de la forme.
+keywords.de: funktionsübergreifend, Swimlane, Bahnen, Raster, Abteilungen, senkrecht
+keywords.en: cross-functional, swimlane, lanes, grid, departments, vertical
+keywords.es: interfuncional, carriles, cuadrícula, departamentos, vertical
+keywords.it: interfunzionale, corsie, griglia, reparti, verticale
+keywords.fr: interfonctionnel, couloirs, grille, services, vertical
+text.de: Titel
+text.en: Title
+text.es: Título
+text.it: Titolo
+text.fr: Titre
+line_style: Connector
+
+[Shape]
+Width = 120 mm
+Width.us = 4.8 in
+Height = 100 mm
+Height.us = 4 in
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFontMatrix = 100
+QuickStyleFillMatrix = 100
+BeginArrow = 0
+EndArrow = 0
+ObjType = 4
+TxtPinX = Width*0.5
+TxtPinY = Height-User.HT*0.5
+TxtWidth = Width
+TxtHeight = User.HT
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+
+[User]
+# die Zahl der Bahnen, die Höhe des Titels, die Breite (Höhe) der Köpfe und die Bahnbreite
+N: Value = MIN(MAX(ROUND(Prop.Lanes,0),2),8)
+HT: Value = 10 mm
+    Value.us = 0.4 in
+HL: Value = 10 mm
+    Value.us = 0.4 in
+C: Value = MAX(Width/User.N,2 mm)
+   Value.us = MAX(Width/User.N,0.08 in)
+
+[Property]
+Lanes: Type = 2
+       Label.de = "Bahnen"
+       Label.en = "Lanes"
+       Label.es = "Carriles"
+       Label.it = "Corsie"
+       Label.fr = "Couloirs"
+       Prompt.de = "Anzahl der Bahnen (2 bis 8)"
+       Prompt.en = "Number of lanes (2 to 8)"
+       Prompt.es = "Número de carriles (2 a 8)"
+       Prompt.it = "Numero di corsie (da 2 a 8)"
+       Prompt.fr = "Nombre de couloirs (2 à 8)"
+       Format = "0"
+       Value = 3
+
+[Part Back]
+line_style: Connector
+
+[Shape]
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFontMatrix = 100
+QuickStyleFillMatrix = 100
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+FillPattern = 1
+BeginArrow = 0
+EndArrow = 0
+
+# der Titel
+[Geometry]
+NoLine = TRUE
+MoveTo  X = 0; Y = Height-Sheet.1!User.HT
+LineTo  X = Width; Y = Height-Sheet.1!User.HT
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = Height-Sheet.1!User.HT
+
+# die Köpfe
+[Geometry]
+NoLine = TRUE
+MoveTo  X = 0; Y = Height-Sheet.1!User.HT-Sheet.1!User.HL
+LineTo  X = Width; Y = Height-Sheet.1!User.HT-Sheet.1!User.HL
+LineTo  X = Width; Y = Height-Sheet.1!User.HT
+LineTo  X = 0; Y = Height-Sheet.1!User.HT
+LineTo  X = 0; Y = Height-Sheet.1!User.HT-Sheet.1!User.HL
+
+[Part L1]
+text.de: Funktion 1
+text.en: Function 1
+text.es: Función 1
+text.it: Funzione 1
+text.fr: Fonction 1
+line_style: Connector
+
+[Shape]
+PinX = GUARD((0*Sheet.1!User.C+1*Sheet.1!User.C)*0.5)
+PinY = GUARD((Sheet.1!Height-Sheet.1!User.HT-Sheet.1!User.HL+Sheet.1!Height-Sheet.1!User.HT)*0.5)
+Width = GUARD(1*Sheet.1!User.C-(0*Sheet.1!User.C))
+Height = GUARD(Sheet.1!Height-Sheet.1!User.HT-(Sheet.1!Height-Sheet.1!User.HT-Sheet.1!User.HL))
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+QuickStyleType = 3
+QuickStyleFontMatrix = 100
+QuickStyleFillMatrix = 100
+QuickStyleLineMatrix = 100
+BeginArrow = 0
+EndArrow = 0
+LeftMargin = 2 pt
+RightMargin = 2 pt
+TopMargin = 2 pt
+BottomMargin = 2 pt
+
+[Part L2]
+text.de: Funktion 2
+text.en: Function 2
+text.es: Función 2
+text.it: Funzione 2
+text.fr: Fonction 2
+line_style: Connector
+
+[Shape]
+PinX = GUARD((1*Sheet.1!User.C+2*Sheet.1!User.C)*0.5)
+PinY = GUARD((Sheet.1!Height-Sheet.1!User.HT-Sheet.1!User.HL+Sheet.1!Height-Sheet.1!User.HT)*0.5)
+Width = GUARD(2*Sheet.1!User.C-(1*Sheet.1!User.C))
+Height = GUARD(Sheet.1!Height-Sheet.1!User.HT-(Sheet.1!Height-Sheet.1!User.HT-Sheet.1!User.HL))
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+QuickStyleType = 3
+QuickStyleFontMatrix = 100
+QuickStyleFillMatrix = 100
+QuickStyleLineMatrix = 100
+BeginArrow = 0
+EndArrow = 0
+LeftMargin = 2 pt
+RightMargin = 2 pt
+TopMargin = 2 pt
+BottomMargin = 2 pt
+
+[Part L3]
+text.de: Funktion 3
+text.en: Function 3
+text.es: Función 3
+text.it: Funzione 3
+text.fr: Fonction 3
+line_style: Connector
+
+[Shape]
+PinX = GUARD((2*Sheet.1!User.C+3*Sheet.1!User.C)*0.5)
+PinY = GUARD((Sheet.1!Height-Sheet.1!User.HT-Sheet.1!User.HL+Sheet.1!Height-Sheet.1!User.HT)*0.5)
+Width = GUARD(3*Sheet.1!User.C-(2*Sheet.1!User.C))
+Height = GUARD(Sheet.1!Height-Sheet.1!User.HT-(Sheet.1!Height-Sheet.1!User.HT-Sheet.1!User.HL))
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+QuickStyleType = 3
+QuickStyleFontMatrix = 100
+QuickStyleFillMatrix = 100
+QuickStyleLineMatrix = 100
+BeginArrow = 0
+EndArrow = 0
+LeftMargin = 2 pt
+RightMargin = 2 pt
+TopMargin = 2 pt
+BottomMargin = 2 pt
+HideText = 3>Sheet.1!User.N
+
+[Part L4]
+text.de: Funktion 4
+text.en: Function 4
+text.es: Función 4
+text.it: Funzione 4
+text.fr: Fonction 4
+line_style: Connector
+
+[Shape]
+PinX = GUARD((3*Sheet.1!User.C+4*Sheet.1!User.C)*0.5)
+PinY = GUARD((Sheet.1!Height-Sheet.1!User.HT-Sheet.1!User.HL+Sheet.1!Height-Sheet.1!User.HT)*0.5)
+Width = GUARD(4*Sheet.1!User.C-(3*Sheet.1!User.C))
+Height = GUARD(Sheet.1!Height-Sheet.1!User.HT-(Sheet.1!Height-Sheet.1!User.HT-Sheet.1!User.HL))
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+QuickStyleType = 3
+QuickStyleFontMatrix = 100
+QuickStyleFillMatrix = 100
+QuickStyleLineMatrix = 100
+BeginArrow = 0
+EndArrow = 0
+LeftMargin = 2 pt
+RightMargin = 2 pt
+TopMargin = 2 pt
+BottomMargin = 2 pt
+HideText = 4>Sheet.1!User.N
+
+[Part L5]
+text.de: Funktion 5
+text.en: Function 5
+text.es: Función 5
+text.it: Funzione 5
+text.fr: Fonction 5
+line_style: Connector
+
+[Shape]
+PinX = GUARD((4*Sheet.1!User.C+5*Sheet.1!User.C)*0.5)
+PinY = GUARD((Sheet.1!Height-Sheet.1!User.HT-Sheet.1!User.HL+Sheet.1!Height-Sheet.1!User.HT)*0.5)
+Width = GUARD(5*Sheet.1!User.C-(4*Sheet.1!User.C))
+Height = GUARD(Sheet.1!Height-Sheet.1!User.HT-(Sheet.1!Height-Sheet.1!User.HT-Sheet.1!User.HL))
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+QuickStyleType = 3
+QuickStyleFontMatrix = 100
+QuickStyleFillMatrix = 100
+QuickStyleLineMatrix = 100
+BeginArrow = 0
+EndArrow = 0
+LeftMargin = 2 pt
+RightMargin = 2 pt
+TopMargin = 2 pt
+BottomMargin = 2 pt
+HideText = 5>Sheet.1!User.N
+
+[Part L6]
+text.de: Funktion 6
+text.en: Function 6
+text.es: Función 6
+text.it: Funzione 6
+text.fr: Fonction 6
+line_style: Connector
+
+[Shape]
+PinX = GUARD((5*Sheet.1!User.C+6*Sheet.1!User.C)*0.5)
+PinY = GUARD((Sheet.1!Height-Sheet.1!User.HT-Sheet.1!User.HL+Sheet.1!Height-Sheet.1!User.HT)*0.5)
+Width = GUARD(6*Sheet.1!User.C-(5*Sheet.1!User.C))
+Height = GUARD(Sheet.1!Height-Sheet.1!User.HT-(Sheet.1!Height-Sheet.1!User.HT-Sheet.1!User.HL))
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+QuickStyleType = 3
+QuickStyleFontMatrix = 100
+QuickStyleFillMatrix = 100
+QuickStyleLineMatrix = 100
+BeginArrow = 0
+EndArrow = 0
+LeftMargin = 2 pt
+RightMargin = 2 pt
+TopMargin = 2 pt
+BottomMargin = 2 pt
+HideText = 6>Sheet.1!User.N
+
+[Part L7]
+text.de: Funktion 7
+text.en: Function 7
+text.es: Función 7
+text.it: Funzione 7
+text.fr: Fonction 7
+line_style: Connector
+
+[Shape]
+PinX = GUARD((6*Sheet.1!User.C+7*Sheet.1!User.C)*0.5)
+PinY = GUARD((Sheet.1!Height-Sheet.1!User.HT-Sheet.1!User.HL+Sheet.1!Height-Sheet.1!User.HT)*0.5)
+Width = GUARD(7*Sheet.1!User.C-(6*Sheet.1!User.C))
+Height = GUARD(Sheet.1!Height-Sheet.1!User.HT-(Sheet.1!Height-Sheet.1!User.HT-Sheet.1!User.HL))
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+QuickStyleType = 3
+QuickStyleFontMatrix = 100
+QuickStyleFillMatrix = 100
+QuickStyleLineMatrix = 100
+BeginArrow = 0
+EndArrow = 0
+LeftMargin = 2 pt
+RightMargin = 2 pt
+TopMargin = 2 pt
+BottomMargin = 2 pt
+HideText = 7>Sheet.1!User.N
+
+[Part L8]
+text.de: Funktion 8
+text.en: Function 8
+text.es: Función 8
+text.it: Funzione 8
+text.fr: Fonction 8
+line_style: Connector
+
+[Shape]
+PinX = GUARD((7*Sheet.1!User.C+8*Sheet.1!User.C)*0.5)
+PinY = GUARD((Sheet.1!Height-Sheet.1!User.HT-Sheet.1!User.HL+Sheet.1!Height-Sheet.1!User.HT)*0.5)
+Width = GUARD(8*Sheet.1!User.C-(7*Sheet.1!User.C))
+Height = GUARD(Sheet.1!Height-Sheet.1!User.HT-(Sheet.1!Height-Sheet.1!User.HT-Sheet.1!User.HL))
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+QuickStyleType = 3
+QuickStyleFontMatrix = 100
+QuickStyleFillMatrix = 100
+QuickStyleLineMatrix = 100
+BeginArrow = 0
+EndArrow = 0
+LeftMargin = 2 pt
+RightMargin = 2 pt
+TopMargin = 2 pt
+BottomMargin = 2 pt
+HideText = 8>Sheet.1!User.N
+
+[Part Lines]
+line_style: Connector
+
+[Shape]
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFontMatrix = 100
+QuickStyleFillMatrix = 100
+BeginArrow = 0
+EndArrow = 0
+
+# alle Linien: Rand, unter dem Titel, an den Köpfen und zwischen den Bahnen
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+MoveTo  X = 0; Y = Height-Sheet.1!User.HT
+LineTo  X = Width; Y = Height-Sheet.1!User.HT
+MoveTo  X = 0; Y = Height-Sheet.1!User.HT-Sheet.1!User.HL
+LineTo  X = Width; Y = Height-Sheet.1!User.HT-Sheet.1!User.HL
+MoveTo  X = MIN(1,Sheet.1!User.N)*Sheet.1!User.C; Y = 0
+LineTo  X = MIN(1,Sheet.1!User.N)*Sheet.1!User.C; Y = Height-Sheet.1!User.HT
+MoveTo  X = MIN(2,Sheet.1!User.N)*Sheet.1!User.C; Y = 0
+LineTo  X = MIN(2,Sheet.1!User.N)*Sheet.1!User.C; Y = Height-Sheet.1!User.HT
+MoveTo  X = MIN(3,Sheet.1!User.N)*Sheet.1!User.C; Y = 0
+LineTo  X = MIN(3,Sheet.1!User.N)*Sheet.1!User.C; Y = Height-Sheet.1!User.HT
+MoveTo  X = MIN(4,Sheet.1!User.N)*Sheet.1!User.C; Y = 0
+LineTo  X = MIN(4,Sheet.1!User.N)*Sheet.1!User.C; Y = Height-Sheet.1!User.HT
+MoveTo  X = MIN(5,Sheet.1!User.N)*Sheet.1!User.C; Y = 0
+LineTo  X = MIN(5,Sheet.1!User.N)*Sheet.1!User.C; Y = Height-Sheet.1!User.HT
+MoveTo  X = MIN(6,Sheet.1!User.N)*Sheet.1!User.C; Y = 0
+LineTo  X = MIN(6,Sheet.1!User.N)*Sheet.1!User.C; Y = Height-Sheet.1!User.HT
+MoveTo  X = MIN(7,Sheet.1!User.N)*Sheet.1!User.C; Y = 0
+LineTo  X = MIN(7,Sheet.1!User.N)*Sheet.1!User.C; Y = Height-Sheet.1!User.HT

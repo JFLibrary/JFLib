@@ -1,0 +1,153 @@
+# Erzeugt von stencils/make_electrical.py (JD30) -- nicht von Hand ändern.
+# Koeffizientenglied (IEC 60617-13): Rechteck 20 x 18 mm mit dem Faktor k; im Kontextmenü einstellbar mit dem
+# schrägen Pfeil der Einstellbarkeit (IEC 60617-2), das Koeffizienten-Potentiometer des Analogrechners.
+# Visios „Funktionspotentiometer“ (Darstellung unsicher, Handprüfung).
+master: Coefficient scaler
+name.de: Koeffizientenglied
+name.en: Coefficient scaler
+name.es: Multiplicador por coeficiente
+name.it: Moltiplicatore per coefficiente
+name.fr: Multiplicateur par coefficient
+prompt.de: Koeffizientenglied nach IEC 60617-13: multipliziert das Eingangssignal mit dem Faktor k; einstellbar als Koeffizienten-Potentiometer. Varianten im Kontextmenü.
+prompt.en: Coefficient scaler to IEC 60617-13: multiplies the input by the factor k; adjustable as a coefficient potentiometer. Variants in the context menu.
+prompt.es: Multiplicador por coeficiente según IEC 60617-13: multiplica la entrada por el factor k; ajustable como potenciómetro de coeficiente. Variantes en el menú contextual.
+prompt.it: Moltiplicatore per coefficiente secondo IEC 60617-13: moltiplica l'ingresso per il fattore k; regolabile come potenziometro di coefficiente. Varianti nel menu contestuale.
+prompt.fr: Multiplicateur par coefficient selon la CEI 60617-13 : multiplie l'entrée par le facteur k ; réglable en potentiomètre de coefficient. Variantes dans le menu contextuel.
+keywords.de: Koeffizient, Koeffizientenglied, Faktor, Potentiometer, Funktionspotentiometer, Analogrechner, IEC 60617-13
+keywords.en: coefficient, coefficient scaler, factor, potentiometer, function potentiometer, analogue computer, IEC 60617-13
+keywords.es: coeficiente, factor, potenciómetro, potenciómetro de función, calculador analógico, IEC 60617-13
+keywords.it: coefficiente, fattore, potenziometro, potenziometro di funzione, calcolatore analogico, IEC 60617-13
+keywords.fr: coefficient, facteur, potentiomètre, potentiomètre de fonction, calculateur analogique, CEI 60617-13
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 30 mm
+Width.us = 1.2 in
+Height = 20 mm
+Height.us = 0.8 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# Gruppe mit dem Teil Ink: ein Klick nimmt das ganze Symbol, die eigene Geometrie liegt hinter Ink
+SelectMode = 0
+DisplayMode = 1
+# die Beschriftung neben dem Symbol, aufrecht wie bei Visios Elektro-Shapes; die Breite mit
+# Spielraum für die fette Schrift mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Electrical;Logic"
+Adjustable:  Value = IF(Prop.Adjustable,1,0)
+
+[Property]
+Adjustable:  Type = 3
+        Label.de = "Einstellbar"
+        Label.en = "Adjustable"
+        Label.es = "Ajustable"
+        Label.it = "Regolabile"
+        Label.fr = "Réglable"
+        Prompt.de = "Mit dem Pfeil der Einstellbarkeit (IEC 60617-2)"
+        Prompt.en = "With the arrow of adjustability (IEC 60617-2)"
+        Prompt.es = "Con la flecha de ajuste (IEC 60617-2)"
+        Prompt.it = "Con la freccia di regolazione (IEC 60617-2)"
+        Prompt.fr = "Avec la flèche de réglage (CEI 60617-2)"
+        Value = FALSE
+
+[Actions]
+Adjustable:  Action = SETF(GETREF(Prop.Adjustable),NOT(Prop.Adjustable))
+        Checked = User.Adjustable=1
+        Menu.de = "Einstellbar"
+        Menu.en = "Adjustable"
+        Menu.es = "Ajustable"
+        Menu.it = "Regolabile"
+        Menu.fr = "Réglable"
+
+[Controls]
+Row_1:  X = Width*0.5; Y = Height+1 mm+0.5*(ABS(SIN(Angle))*TxtWidth+ABS(COS(Angle))*TxtHeight)
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+
+[Geometry]
+MoveTo  X = Width*(5/30); Y = Height*0.05
+LineTo  X = Width*(25/30); Y = Height*0.05
+LineTo  X = Width*(25/30); Y = Height*0.95
+LineTo  X = Width*(5/30); Y = Height*0.95
+LineTo  X = Width*(5/30); Y = Height*0.05
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*0.5
+LineTo  X = Width*(5/30); Y = Height*0.5
+MoveTo  X = Width*(25/30); Y = Height*0.5
+LineTo  X = Width; Y = Height*0.5
+
+[Geometry]
+NoShow = NOT(NOT(User.Adjustable=1))
+NoFill = TRUE
+MoveTo  X = Width*(13.988/30); Y = Height*0.385
+LineTo  X = Width*(13.988/30); Y = Height*0.615
+MoveTo  X = Width*(15.92/30); Y = Height*0.5138
+LineTo  X = Width*(13.988/30); Y = Height*0.4356
+MoveTo  X = Width*(14.632/30); Y = Height*0.4609
+LineTo  X = Width*(16.012/30); Y = Height*0.385
+
+[Geometry]
+NoShow = NOT(User.Adjustable=1)
+NoFill = TRUE
+MoveTo  X = Width*(9.988/30); Y = Height*0.535
+LineTo  X = Width*(9.988/30); Y = Height*0.765
+MoveTo  X = Width*(11.92/30); Y = Height*0.6638
+LineTo  X = Width*(9.988/30); Y = Height*0.5856
+MoveTo  X = Width*0.3544; Y = Height*0.6109
+LineTo  X = Width*0.4004; Y = Height*0.535
+MoveTo  X = Width*(13/30); Y = Height*0.175
+LineTo  X = Width*(21.438/30); Y = Height*(15.0467/20)
+
+[Part Ink]
+
+[Shape]
+# fest in der Linienfarbe des Symbols (Pfeilspitzen, kurze Platte, Punkte)
+LineColor = Sheet.1!LineColor
+LineWeight = Sheet.1!LineWeight
+LinePattern = 1
+FillForegnd = Sheet.1!LineColor
+FillBkgnd = Sheet.1!LineColor
+FillPattern = 1
+FillForegndTrans = 0%
+ShdwPattern = 0
+LockTextEdit = 1
+
+[Geometry]
+NoShow = NOT(Sheet.1!User.Adjustable=1)
+MoveTo  X = Width*0.75; Y = Height*0.825
+LineTo  X = Width*(20.7548/30); Y = Height*(15.2982/20)
+LineTo  X = Width*(21.8851/30); Y = Height*(14.4722/20)
+LineTo  X = Width*0.75; Y = Height*0.825

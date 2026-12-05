@@ -1,0 +1,219 @@
+# Erzeugt von stencils/make_electrical.py (JD30) -- nicht von Hand ändern.
+# Steckdose (IEC 60617-11): Kasten 10 x 10 mm, Anschluss unten; ein Halbkreis (Radius 3,5 mm) über dem
+# Anschlussstrich, die Sehne ist der Schutzkontakt; Form wie die Steckdosen der Elektro-Hausinstallation (JD31).
+# Im Kontextmenü: Schutzkontakt (voreingestellt), Anzahl 1-4 (Striche am Anschlussstrich), Schalter (Hebel
+# mit Querstrich unter 60 Grad).  Statt Visios US-Steckdosengesichtern „Bu./St. 2 Pole (1)-(3)“, „3 Pole
+# (1)-(5)“ und „Wechselspannungs-Ausgang“.
+master: Socket outlet
+name.de: Steckdose
+name.en: Socket outlet
+name.es: Toma de corriente
+name.it: Presa di corrente
+name.fr: Prise de courant
+prompt.de: Steckdose nach IEC 60617-11: ein Halbkreis, mit Schutzkontakt als Sehne; auch mehrfach und mit Schalter. Varianten im Kontextmenü.
+prompt.en: Socket outlet to IEC 60617-11: a semicircle, with the protective contact as its chord; also multiple and with a switch. Variants in the context menu.
+prompt.es: Toma de corriente según IEC 60617-11: un semicírculo, con el contacto de protección como cuerda; también múltiple y con interruptor. Variantes en el menú contextual.
+prompt.it: Presa di corrente secondo IEC 60617-11: un semicerchio, con il contatto di terra come corda; anche multipla e con interruttore. Varianti nel menu contestuale.
+prompt.fr: Prise de courant selon la CEI 60617-11 : un demi-cercle, avec le contact de terre en corde ; aussi multiple et avec interrupteur. Variantes dans le menu contextuel.
+keywords.de: Steckdose, Schutzkontakt, Schuko, Mehrfachsteckdose, Doppelsteckdose, abschaltbar, Wechselspannung, IEC 60617-11
+keywords.en: socket outlet, receptacle, protective contact, earthed, multiple outlet, switched, AC outlet, IEC 60617-11
+keywords.es: toma de corriente, enchufe, contacto de protección, toma múltiple, con interruptor, IEC 60617-11
+keywords.it: presa di corrente, presa, contatto di terra, presa multipla, con interruttore, IEC 60617-11
+keywords.fr: prise de courant, prise, contact de terre, prise multiple, commandée, CEI 60617-11
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 10 mm
+Width.us = 0.4 in
+Height = 10 mm
+Height.us = 0.4 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# die Beschriftung neben dem Symbol, aufrecht wie bei Visios Elektro-Shapes; die Breite mit
+# Spielraum für die fette Schrift mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Electrical;Connector"
+Earth:  Value = IF(Prop.Earth,1,0)
+Count:  Value = MAX(0,LOOKUP(Prop.Count,Prop.Count.Format))
+Switch:  Value = IF(Prop.Switch,1,0)
+
+[Property]
+Earth:  Type = 3
+        Label.de = "Schutzkontakt"
+        Label.en = "Protective contact"
+        Label.es = "Contacto de protección"
+        Label.it = "Contatto di terra"
+        Label.fr = "Contact de terre"
+        Prompt.de = "Mit Schutzkontakt (die Sehne des Halbkreises)"
+        Prompt.en = "With a protective contact (the semicircle's chord)"
+        Prompt.es = "Con contacto de protección (la cuerda del semicírculo)"
+        Prompt.it = "Con contatto di terra (la corda del semicerchio)"
+        Prompt.fr = "Avec contact de terre (la corde du demi-cercle)"
+        Value = TRUE
+Count:  Type = 1
+        Label.de = "Anzahl"
+        Label.en = "Outlets"
+        Label.es = "Tomas"
+        Label.it = "Prese"
+        Label.fr = "Prises"
+        Prompt.de = "Einfach- oder Mehrfachsteckdose (Striche am Anschluss)"
+        Prompt.en = "Single or multiple outlet (strokes on the lead)"
+        Prompt.es = "Toma simple o múltiple (trazos en el conductor)"
+        Prompt.it = "Presa singola o multipla (tratti sul conduttore)"
+        Prompt.fr = "Prise simple ou multiple (traits sur le conducteur)"
+        Format.de = "1;2;3;4"
+        Format.en = "1;2;3;4"
+        Format.es = "1;2;3;4"
+        Format.it = "1;2;3;4"
+        Format.fr = "1;2;3;4"
+        Value = INDEX(0,Prop.Count.Format)
+Switch:  Type = 3
+        Label.de = "Schalter"
+        Label.en = "Switch"
+        Label.es = "Interruptor"
+        Label.it = "Interruttore"
+        Label.fr = "Interrupteur"
+        Prompt.de = "Mit Schalter (abschaltbare Steckdose)"
+        Prompt.en = "With a switch (switched socket outlet)"
+        Prompt.es = "Con interruptor (toma conmutada)"
+        Prompt.it = "Con interruttore (presa interrotta)"
+        Prompt.fr = "Avec interrupteur (prise commandée)"
+        Value = FALSE
+
+[Actions]
+Earth:  Action = SETF(GETREF(Prop.Earth),NOT(Prop.Earth))
+        Checked = User.Earth=1
+        Menu.de = "Schutzkontakt"
+        Menu.en = "Protective contact"
+        Menu.es = "Contacto de protección"
+        Menu.it = "Contatto di terra"
+        Menu.fr = "Contact de terre"
+Count:  Action = 0
+        Menu.de = "Anzahl"
+        Menu.en = "Outlets"
+        Menu.es = "Tomas"
+        Menu.it = "Prese"
+        Menu.fr = "Prises"
+Count0:  Action = SETF(GETREF(Prop.Count),"INDEX(0,Prop.Count.Format)")
+        Checked = User.Count=0; FlyoutChild = TRUE
+        Menu.de = "1"
+        Menu.en = "1"
+        Menu.es = "1"
+        Menu.it = "1"
+        Menu.fr = "1"
+Count1:  Action = SETF(GETREF(Prop.Count),"INDEX(1,Prop.Count.Format)")
+        Checked = User.Count=1; FlyoutChild = TRUE
+        Menu.de = "2"
+        Menu.en = "2"
+        Menu.es = "2"
+        Menu.it = "2"
+        Menu.fr = "2"
+Count2:  Action = SETF(GETREF(Prop.Count),"INDEX(2,Prop.Count.Format)")
+        Checked = User.Count=2; FlyoutChild = TRUE
+        Menu.de = "3"
+        Menu.en = "3"
+        Menu.es = "3"
+        Menu.it = "3"
+        Menu.fr = "3"
+Count3:  Action = SETF(GETREF(Prop.Count),"INDEX(3,Prop.Count.Format)")
+        Checked = User.Count=3; FlyoutChild = TRUE
+        Menu.de = "4"
+        Menu.en = "4"
+        Menu.es = "4"
+        Menu.it = "4"
+        Menu.fr = "4"
+Switch:  Action = SETF(GETREF(Prop.Switch),NOT(Prop.Switch))
+        Checked = User.Switch=1
+        Menu.de = "Mit Schalter"
+        Menu.en = "With switch"
+        Menu.es = "Con interruptor"
+        Menu.it = "Con interruttore"
+        Menu.fr = "Avec interrupteur"
+
+[Controls]
+Row_1:  X = Width+1 mm+0.5*(ABS(SIN(Angle))*TxtHeight+ABS(COS(Angle))*TxtWidth); Y = Height*0.5
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.15; Y = Height*0.4
+EllipticalArcTo  X = Width*0.85; Y = Height*0.4; A = Width*0.5; B = Height*0.75; C = 0 deg; D = Width/Height
+
+[Geometry]
+NoShow = NOT(User.Earth=1)
+NoFill = TRUE
+MoveTo  X = Width*0.15; Y = Height*0.4
+LineTo  X = Width*0.85; Y = Height*0.4
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.5; Y = 0
+LineTo  X = Width*0.5; Y = Height*0.4
+
+[Geometry]
+NoShow = NOT(User.Count=1)
+NoFill = TRUE
+MoveTo  X = Width*0.32; Y = Height*0.08
+LineTo  X = Width*0.44; Y = Height*0.28
+MoveTo  X = Width*0.56; Y = Height*0.08
+LineTo  X = Width*0.68; Y = Height*0.28
+
+[Geometry]
+NoShow = NOT(User.Count=2)
+NoFill = TRUE
+MoveTo  X = Width*0.24; Y = Height*0.08
+LineTo  X = Width*0.36; Y = Height*0.28
+MoveTo  X = Width*0.44; Y = Height*0.08
+LineTo  X = Width*0.56; Y = Height*0.28
+MoveTo  X = Width*0.64; Y = Height*0.08
+LineTo  X = Width*0.76; Y = Height*0.28
+
+[Geometry]
+NoShow = NOT(User.Count=3)
+NoFill = TRUE
+MoveTo  X = Width*0.14; Y = Height*0.08
+LineTo  X = Width*0.26; Y = Height*0.28
+MoveTo  X = Width*0.34; Y = Height*0.08
+LineTo  X = Width*0.46; Y = Height*0.28
+MoveTo  X = Width*0.54; Y = Height*0.08
+LineTo  X = Width*0.66; Y = Height*0.28
+MoveTo  X = Width*0.74; Y = Height*0.08
+LineTo  X = Width*0.86; Y = Height*0.28
+
+[Geometry]
+NoShow = NOT(User.Switch=1)
+NoFill = TRUE
+MoveTo  X = Width*0.675; Y = Height*0.7031
+LineTo  X = Width*0.785; Y = Height*0.8936
+LineTo  X = Width*0.7071; Y = Height*0.9386

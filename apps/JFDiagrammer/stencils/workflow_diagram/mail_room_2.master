@@ -1,0 +1,26 @@
+# Erzeugt von stencils/make_bp_symbols.py (JD36) -- nicht von Hand ändern.
+# Poststelle 2 (SH-034, JD36): eigene Grafik im Stil des Symbolsatzes (mail_room_2.svg)
+master: Mail room 2
+name.de: Poststelle 2
+name.en: Mail room 2
+name.es: Sala de correo 2
+name.it: Ufficio posta 2
+name.fr: Service courrier 2
+prompt.de: Die Poststelle als Fächer, in die eingehende Post verteilt wird.
+prompt.en: The mail room as pigeonholes into which incoming mail is sorted.
+prompt.es: La sala de correo como casilleros donde se clasifica el correo entrante.
+prompt.it: L'ufficio posta come casellari in cui viene smistata la posta in arrivo.
+prompt.fr: Le service courrier sous forme de casiers où le courrier entrant est trié.
+keywords.de: Poststelle, Postfächer, Fächer, Post, Briefe
+keywords.en: mail room, pigeonholes, mail, letters, sorting
+keywords.es: correo, casilleros, cartas
+keywords.it: posta, casellari, lettere
+keywords.fr: courrier, casiers, lettres
+text.de: Poststelle 2
+text.en: Mail room 2
+text.es: Sala de correo 2
+text.it: Ufficio posta 2
+text.fr: Service courrier 2
+line_style: Connector
+svg: mail_room_2.svg
+include: ../workflow_common/icon.inc

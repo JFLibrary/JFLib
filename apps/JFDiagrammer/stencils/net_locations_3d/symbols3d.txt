@@ -1,0 +1,40 @@
+# 3D-Symbole (JD37), Tabelle für make_3d.py: Netzwerkstandorte 3D (SH-154); Standorte petrol (101).
+# Ohne Rechenzentrum (Visios 3D-Satz hat keins).
+
+[cloud] Cloud 3-D
+from: net_locations/cloud
+svg: cloud
+color: 101
+
+[government] Government building 3-D
+from: net_locations/government
+svg: government
+color: 101
+
+[building] Building 3-D
+from: net_locations/building
+svg: building
+color: 101
+
+[town] Town 3-D
+from: net_locations/town
+svg: town
+color: 101
+
+[university] University 3-D
+from: net_locations/university
+svg: university
+color: 101
+
+[house] House 3-D
+from: net_locations/house
+svg: house
+color: 101
+
+[city] City 3-D
+from: net_locations/city
+svg: city
+color: 101
+
+[dynamic_connector] Dynamic connector
+copy: blocks/dynamic_connector

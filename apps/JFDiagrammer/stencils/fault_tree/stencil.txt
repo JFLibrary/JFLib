@@ -1,0 +1,13 @@
+# Erzeugt von stencils/make_fault_tree.py (JD36) -- nicht von Hand ändern.
+# Fehlerbaum-Shapes (SH-037, JD36): Ereignisse und Gatter der Fehlerbaumanalyse nach IEC 61025 (Normform, F2);
+# UND, ODER, Exklusiv-ODER und k-aus-n auch als Rechteck nach IEC 60617-12 (Kontextmenü Form).
+stencil: Fault Tree Analysis Shapes
+file: fault_tree
+name.de: Fehlerbaum-Shapes
+name.en: Fault tree analysis shapes
+name.es: Formas de análisis de árbol de fallos
+name.it: Forme per l'analisi dell'albero dei guasti
+name.fr: Formes d'analyse par arbre de défaillance
+category: business
+masters: and_gate, or_gate, basic_event, event, undeveloped_event, inhibit_gate, priority_and_gate, xor_gate, voting_gate, house_event, conditional_event, transfer_in, transfer_out, link
+quick: 6

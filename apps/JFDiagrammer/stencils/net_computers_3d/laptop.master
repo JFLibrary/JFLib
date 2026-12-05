@@ -1,0 +1,38 @@
+# Erzeugt von stencils/make_3d.py (JD37) -- nicht von Hand ändern.
+# Laptop 3D (SH-141, JD37): Daten und Texte wie net_computers/laptop, Grafik ../../symbols/network3d/laptop.svg
+master: Laptop 3-D
+name.de: Laptop
+name.en: Laptop
+name.es: Portátil
+name.it: Portatile
+name.fr: Ordinateur portable
+prompt.de: Laptop: tragbarer Rechner.
+prompt.en: Laptop: portable computer.
+prompt.es: Portátil: ordenador portátil.
+prompt.it: Portatile: computer portatile.
+prompt.fr: Ordinateur portable : ordinateur portable.
+keywords.de: Laptop, Computer, Arbeitsplatz
+keywords.en: Laptop, computer, workstation
+keywords.es: Portátil, equipo, puesto de trabajo
+keywords.it: Portatile, computer, postazione
+keywords.fr: Ordinateur portable, ordinateur, poste de travail
+line_style: Connector
+svg: ../../symbols/network3d/laptop.svg
+include: ../net_common/symbol.inc, ../net_common/asset.inc, ../net_common/network.inc, ../net_common/computer.inc, ../icon3d_common/tones.inc
+
+[Shape]
+QuickStyleFillColor = 106
+
+[Property]
+ShapeType: Type = 0; Invisible = TRUE; Label = "ShapeType"
+    Value.de = Computer
+    Value.en = Computer
+    Value.es = Equipo
+    Value.it = Computer
+    Value.fr = Ordinateur
+SubShapeType: Type = 0; Invisible = TRUE; Label = "SubShapeType"
+    Value.de = Laptop
+    Value.en = Laptop
+    Value.es = Portátil
+    Value.it = Portatile
+    Value.fr = Ordinateur portable

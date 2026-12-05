@@ -1,0 +1,330 @@
+# Erzeugt von stencils/make_electrical.py (JD30) -- nicht von Hand ändern.
+# Verknüpfungsglied (IEC 60617-12): Rechteck 10 mm breit mit dem Kennzeichen oben (& UND, ≥1 ODER, =1
+# Exklusiv-ODER, = Äquivalenz); NAND und NOR mit dem Negationskreis am Ausgang.  Zahl der Eingänge 2-8 im
+# Kontextmenü: die Höhe wächst mit (2-3: 20 mm, 4-5: 30 mm ...), die Eingänge im 5-mm-Raster von oben, bei
+# gerader Zahl bleibt die Mitte frei, damit der Ausgang auf dem Raster liegt; Verbindungspunkte nicht
+# gezeigter Eingänge liegen auf dem letzten.  Visios Kurvenform (IEEE 91) gibt es nicht (F14).
+master: Logic gate
+name.de: Verknüpfungsglied
+name.en: Logic gate
+name.es: Puerta lógica
+name.it: Porta logica
+name.fr: Porte logique
+prompt.de: Verknüpfungsglied nach IEC 60617-12: ein Kasten mit dem Kennzeichen der Funktion (&, ≥1, =1); Typ und Zahl der Eingänge wählbar. Varianten im Kontextmenü.
+prompt.en: Logic gate to IEC 60617-12: a box with the qualifier of its function (&, ≥1, =1); type and number of inputs to choose. Variants in the context menu.
+prompt.es: Puerta lógica según IEC 60617-12: un rectángulo con el símbolo de su función (&, ≥1, =1); tipo y número de entradas a elegir. Variantes en el menú contextual.
+prompt.it: Porta logica secondo IEC 60617-12: un rettangolo con il simbolo della funzione (&, ≥1, =1); tipo e numero di ingressi a scelta. Varianti nel menu contestuale.
+prompt.fr: Porte logique selon la CEI 60617-12 : un rectangle avec le symbole de sa fonction (&, ≥1, =1) ; type et nombre d'entrées au choix. Variantes dans le menu contextuel.
+keywords.de: Gatter, Verknüpfungsglied, UND, ODER, NAND, NOR, XOR, Exklusiv-ODER, Äquivalenz, Logik, IEC 60617-12
+keywords.en: gate, logic gate, AND, OR, NAND, NOR, XOR, exclusive OR, XNOR, logic, IEC 60617-12
+keywords.es: puerta, puerta lógica, AND, OR, NAND, NOR, XOR, O exclusiva, lógica, IEC 60617-12
+keywords.it: porta, porta logica, AND, OR, NAND, NOR, XOR, OR esclusivo, logica, IEC 60617-12
+keywords.fr: porte, porte logique, ET, OU, NON-ET, NON-OU, OU exclusif, logique, CEI 60617-12
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 20 mm
+Width.us = 0.8 in
+Height = Width*0.5*(INT(User.N/2)+1)
+LockHeight = 1
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# die Beschriftung neben dem Symbol, aufrecht wie bei Visios Elektro-Shapes; die Breite mit
+# Spielraum für die fette Schrift mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Electrical;Logic"
+Type:  Value = MAX(0,LOOKUP(Prop.Type,Prop.Type.Format))
+Inputs:  Value = MAX(0,LOOKUP(Prop.Inputs,Prop.Inputs.Format))
+N:  Value = User.Inputs+2
+
+[Property]
+Type:  Type = 1
+        Label.de = "Art"
+        Label.en = "Kind"
+        Label.es = "Tipo"
+        Label.it = "Tipo"
+        Label.fr = "Type"
+        Prompt.de = "Funktion des Glieds"
+        Prompt.en = "Function of the gate"
+        Prompt.es = "Función de la puerta"
+        Prompt.it = "Funzione della porta"
+        Prompt.fr = "Fonction de la porte"
+        Format.de = "UND;ODER;Exklusiv-ODER;NAND;NOR;Äquivalenz (XNOR)"
+        Format.en = "AND;OR;Exclusive OR;NAND;NOR;Equivalence (XNOR)"
+        Format.es = "Y (AND);O (OR);O exclusiva;NAND;NOR;Equivalencia (XNOR)"
+        Format.it = "AND;OR;OR esclusivo;NAND;NOR;Equivalenza (XNOR)"
+        Format.fr = "ET;OU;OU exclusif;NON-ET;NON-OU;Équivalence (XNOR)"
+        Value = INDEX(0,Prop.Type.Format)
+Inputs:  Type = 1
+        Label.de = "Eingänge"
+        Label.en = "Inputs"
+        Label.es = "Entradas"
+        Label.it = "Ingressi"
+        Label.fr = "Entrées"
+        Prompt.de = "Anzahl der Eingänge (das Symbol wächst mit)"
+        Prompt.en = "Number of inputs (the symbol grows with it)"
+        Prompt.es = "Número de entradas (el símbolo crece con ellas)"
+        Prompt.it = "Numero di ingressi (il simbolo cresce con essi)"
+        Prompt.fr = "Nombre d'entrées (le symbole grandit avec elles)"
+        Format.de = "2;3;4;5;6;7;8"
+        Format.en = "2;3;4;5;6;7;8"
+        Format.es = "2;3;4;5;6;7;8"
+        Format.it = "2;3;4;5;6;7;8"
+        Format.fr = "2;3;4;5;6;7;8"
+        Value = INDEX(0,Prop.Inputs.Format)
+
+[Actions]
+Type:  Action = 0
+        Menu.de = "Art"
+        Menu.en = "Kind"
+        Menu.es = "Tipo"
+        Menu.it = "Tipo"
+        Menu.fr = "Type"
+Type0:  Action = SETF(GETREF(Prop.Type),"INDEX(0,Prop.Type.Format)")
+        Checked = User.Type=0; FlyoutChild = TRUE
+        Menu.de = "UND"
+        Menu.en = "AND"
+        Menu.es = "Y (AND)"
+        Menu.it = "AND"
+        Menu.fr = "ET"
+Type1:  Action = SETF(GETREF(Prop.Type),"INDEX(1,Prop.Type.Format)")
+        Checked = User.Type=1; FlyoutChild = TRUE
+        Menu.de = "ODER"
+        Menu.en = "OR"
+        Menu.es = "O (OR)"
+        Menu.it = "OR"
+        Menu.fr = "OU"
+Type2:  Action = SETF(GETREF(Prop.Type),"INDEX(2,Prop.Type.Format)")
+        Checked = User.Type=2; FlyoutChild = TRUE
+        Menu.de = "Exklusiv-ODER"
+        Menu.en = "Exclusive OR"
+        Menu.es = "O exclusiva"
+        Menu.it = "OR esclusivo"
+        Menu.fr = "OU exclusif"
+Type3:  Action = SETF(GETREF(Prop.Type),"INDEX(3,Prop.Type.Format)")
+        Checked = User.Type=3; FlyoutChild = TRUE
+        Menu.de = "NAND"
+        Menu.en = "NAND"
+        Menu.es = "NAND"
+        Menu.it = "NAND"
+        Menu.fr = "NON-ET"
+Type4:  Action = SETF(GETREF(Prop.Type),"INDEX(4,Prop.Type.Format)")
+        Checked = User.Type=4; FlyoutChild = TRUE
+        Menu.de = "NOR"
+        Menu.en = "NOR"
+        Menu.es = "NOR"
+        Menu.it = "NOR"
+        Menu.fr = "NON-OU"
+Type5:  Action = SETF(GETREF(Prop.Type),"INDEX(5,Prop.Type.Format)")
+        Checked = User.Type=5; FlyoutChild = TRUE
+        Menu.de = "Äquivalenz (XNOR)"
+        Menu.en = "Equivalence (XNOR)"
+        Menu.es = "Equivalencia (XNOR)"
+        Menu.it = "Equivalenza (XNOR)"
+        Menu.fr = "Équivalence (XNOR)"
+Inputs:  Action = 0
+        Menu.de = "Eingänge"
+        Menu.en = "Inputs"
+        Menu.es = "Entradas"
+        Menu.it = "Ingressi"
+        Menu.fr = "Entrées"
+Inputs0:  Action = SETF(GETREF(Prop.Inputs),"INDEX(0,Prop.Inputs.Format)")
+        Checked = User.Inputs=0; FlyoutChild = TRUE
+        Menu.de = "2"
+        Menu.en = "2"
+        Menu.es = "2"
+        Menu.it = "2"
+        Menu.fr = "2"
+Inputs1:  Action = SETF(GETREF(Prop.Inputs),"INDEX(1,Prop.Inputs.Format)")
+        Checked = User.Inputs=1; FlyoutChild = TRUE
+        Menu.de = "3"
+        Menu.en = "3"
+        Menu.es = "3"
+        Menu.it = "3"
+        Menu.fr = "3"
+Inputs2:  Action = SETF(GETREF(Prop.Inputs),"INDEX(2,Prop.Inputs.Format)")
+        Checked = User.Inputs=2; FlyoutChild = TRUE
+        Menu.de = "4"
+        Menu.en = "4"
+        Menu.es = "4"
+        Menu.it = "4"
+        Menu.fr = "4"
+Inputs3:  Action = SETF(GETREF(Prop.Inputs),"INDEX(3,Prop.Inputs.Format)")
+        Checked = User.Inputs=3; FlyoutChild = TRUE
+        Menu.de = "5"
+        Menu.en = "5"
+        Menu.es = "5"
+        Menu.it = "5"
+        Menu.fr = "5"
+Inputs4:  Action = SETF(GETREF(Prop.Inputs),"INDEX(4,Prop.Inputs.Format)")
+        Checked = User.Inputs=4; FlyoutChild = TRUE
+        Menu.de = "6"
+        Menu.en = "6"
+        Menu.es = "6"
+        Menu.it = "6"
+        Menu.fr = "6"
+Inputs5:  Action = SETF(GETREF(Prop.Inputs),"INDEX(5,Prop.Inputs.Format)")
+        Checked = User.Inputs=5; FlyoutChild = TRUE
+        Menu.de = "7"
+        Menu.en = "7"
+        Menu.es = "7"
+        Menu.it = "7"
+        Menu.fr = "7"
+Inputs6:  Action = SETF(GETREF(Prop.Inputs),"INDEX(6,Prop.Inputs.Format)")
+        Checked = User.Inputs=6; FlyoutChild = TRUE
+        Menu.de = "8"
+        Menu.en = "8"
+        Menu.es = "8"
+        Menu.it = "8"
+        Menu.fr = "8"
+
+[Controls]
+Row_1:  X = Width*0.5; Y = Height+1 mm+0.5*(ABS(SIN(Angle))*TxtWidth+ABS(COS(Angle))*TxtHeight)
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = 0; Y = Height-Width*0.25*(MIN(1,User.N)+IF(AND(MODULUS(User.N,2)=0,MIN(1,User.N)>User.N/2),1,0)); DirX = 1; DirY = 0
+Row  X = 0; Y = Height-Width*0.25*(MIN(2,User.N)+IF(AND(MODULUS(User.N,2)=0,MIN(2,User.N)>User.N/2),1,0)); DirX = 1; DirY = 0
+Row  X = 0; Y = Height-Width*0.25*(MIN(3,User.N)+IF(AND(MODULUS(User.N,2)=0,MIN(3,User.N)>User.N/2),1,0)); DirX = 1; DirY = 0
+Row  X = 0; Y = Height-Width*0.25*(MIN(4,User.N)+IF(AND(MODULUS(User.N,2)=0,MIN(4,User.N)>User.N/2),1,0)); DirX = 1; DirY = 0
+Row  X = 0; Y = Height-Width*0.25*(MIN(5,User.N)+IF(AND(MODULUS(User.N,2)=0,MIN(5,User.N)>User.N/2),1,0)); DirX = 1; DirY = 0
+Row  X = 0; Y = Height-Width*0.25*(MIN(6,User.N)+IF(AND(MODULUS(User.N,2)=0,MIN(6,User.N)>User.N/2),1,0)); DirX = 1; DirY = 0
+Row  X = 0; Y = Height-Width*0.25*(MIN(7,User.N)+IF(AND(MODULUS(User.N,2)=0,MIN(7,User.N)>User.N/2),1,0)); DirX = 1; DirY = 0
+Row  X = 0; Y = Height-Width*0.25*(MIN(8,User.N)+IF(AND(MODULUS(User.N,2)=0,MIN(8,User.N)>User.N/2),1,0)); DirX = 1; DirY = 0
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+
+[Geometry]
+MoveTo  X = Width*0.25; Y = Width*0.125
+LineTo  X = Width*0.75; Y = Width*0.125
+LineTo  X = Width*0.75; Y = Height-Width*0.125
+LineTo  X = Width*0.25; Y = Height-Width*0.125
+LineTo  X = Width*0.25; Y = Width*0.125
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = Height-Width*0.25*(MIN(1,User.N)+IF(AND(MODULUS(User.N,2)=0,MIN(1,User.N)>User.N/2),1,0))
+LineTo  X = Width*0.25; Y = Height-Width*0.25*(MIN(1,User.N)+IF(AND(MODULUS(User.N,2)=0,MIN(1,User.N)>User.N/2),1,0))
+MoveTo  X = 0; Y = Height-Width*0.25*(MIN(2,User.N)+IF(AND(MODULUS(User.N,2)=0,MIN(2,User.N)>User.N/2),1,0))
+LineTo  X = Width*0.25; Y = Height-Width*0.25*(MIN(2,User.N)+IF(AND(MODULUS(User.N,2)=0,MIN(2,User.N)>User.N/2),1,0))
+
+[Geometry]
+NoShow = NOT(User.N>=3)
+NoFill = TRUE
+MoveTo  X = 0; Y = Height-Width*0.25*(MIN(3,User.N)+IF(AND(MODULUS(User.N,2)=0,MIN(3,User.N)>User.N/2),1,0))
+LineTo  X = Width*0.25; Y = Height-Width*0.25*(MIN(3,User.N)+IF(AND(MODULUS(User.N,2)=0,MIN(3,User.N)>User.N/2),1,0))
+
+[Geometry]
+NoShow = NOT(User.N>=4)
+NoFill = TRUE
+MoveTo  X = 0; Y = Height-Width*0.25*(MIN(4,User.N)+IF(AND(MODULUS(User.N,2)=0,MIN(4,User.N)>User.N/2),1,0))
+LineTo  X = Width*0.25; Y = Height-Width*0.25*(MIN(4,User.N)+IF(AND(MODULUS(User.N,2)=0,MIN(4,User.N)>User.N/2),1,0))
+
+[Geometry]
+NoShow = NOT(User.N>=5)
+NoFill = TRUE
+MoveTo  X = 0; Y = Height-Width*0.25*(MIN(5,User.N)+IF(AND(MODULUS(User.N,2)=0,MIN(5,User.N)>User.N/2),1,0))
+LineTo  X = Width*0.25; Y = Height-Width*0.25*(MIN(5,User.N)+IF(AND(MODULUS(User.N,2)=0,MIN(5,User.N)>User.N/2),1,0))
+
+[Geometry]
+NoShow = NOT(User.N>=6)
+NoFill = TRUE
+MoveTo  X = 0; Y = Height-Width*0.25*(MIN(6,User.N)+IF(AND(MODULUS(User.N,2)=0,MIN(6,User.N)>User.N/2),1,0))
+LineTo  X = Width*0.25; Y = Height-Width*0.25*(MIN(6,User.N)+IF(AND(MODULUS(User.N,2)=0,MIN(6,User.N)>User.N/2),1,0))
+
+[Geometry]
+NoShow = NOT(User.N>=7)
+NoFill = TRUE
+MoveTo  X = 0; Y = Height-Width*0.25*(MIN(7,User.N)+IF(AND(MODULUS(User.N,2)=0,MIN(7,User.N)>User.N/2),1,0))
+LineTo  X = Width*0.25; Y = Height-Width*0.25*(MIN(7,User.N)+IF(AND(MODULUS(User.N,2)=0,MIN(7,User.N)>User.N/2),1,0))
+
+[Geometry]
+NoShow = NOT(User.N>=8)
+NoFill = TRUE
+MoveTo  X = 0; Y = Height-Width*0.25*(MIN(8,User.N)+IF(AND(MODULUS(User.N,2)=0,MIN(8,User.N)>User.N/2),1,0))
+LineTo  X = Width*0.25; Y = Height-Width*0.25*(MIN(8,User.N)+IF(AND(MODULUS(User.N,2)=0,MIN(8,User.N)>User.N/2),1,0))
+
+[Geometry]
+NoShow = NOT(NOT(OR(User.Type=3,User.Type=4)))
+NoFill = TRUE
+MoveTo  X = Width*0.75; Y = Height*0.5
+LineTo  X = Width; Y = Height*0.5
+
+[Geometry]
+NoShow = NOT(OR(User.Type=3,User.Type=4))
+NoFill = TRUE
+MoveTo  X = Width*0.83; Y = Height*0.5
+LineTo  X = Width; Y = Height*0.5
+Ellipse  X = Width*0.79; Y = Height*0.5; A = Width*0.79+Width*0.04; B = Height*0.5; C = Width*0.79; D = Height*0.5+Width*0.04
+
+[Geometry]
+NoShow = NOT(OR(User.Type=0,User.Type=3))
+NoFill = TRUE
+MoveTo  X = Width*0.5435; Y = Height-Width*0.36
+LineTo  X = Width*0.4679; Y = Height-Width*0.2601
+EllipticalArcTo  X = Width*(9.249/20); Y = Height-Width*0.2274; A = Width*0.4599; B = Height-Width*0.2447; C = 0 deg; D = 1
+EllipticalArcTo  X = Width*0.4917; Y = Height-Width*0.2117; A = Width*(9.491/20); B = Height-Width*0.2149; C = 0 deg; D = 1
+EllipticalArcTo  X = Width*(10.319/20); Y = Height-Width*0.2344; A = Width*0.5075; B = Height-Width*0.2192; C = 0 deg; D = 1
+EllipticalArcTo  X = Width*(10.045/20); Y = Height-Width*0.2647; A = Width*(10.279/20); B = Height-Width*0.2518; C = 0 deg; D = 1
+LineTo  X = Width*0.461; Y = Height-Width*0.3105
+EllipticalArcTo  X = Width*0.473; Y = Height-Width*0.3556; A = Width*0.4576; B = Height-Width*0.3356; C = 0 deg; D = 1
+EllipticalArcTo  X = Width*0.5181; Y = Height-Width*0.3435; A = Width*(9.961/20); B = Height-Width*0.3589; C = 0 deg; D = 1
+LineTo  X = Width*0.5495; Y = Height-Width*0.303
+
+[Geometry]
+NoShow = NOT(OR(User.Type=1,User.Type=4))
+NoFill = TRUE
+MoveTo  X = Width*0.4265; Y = Height-Width*0.213
+LineTo  X = Width*0.4985; Y = Height-Width*0.252
+LineTo  X = Width*0.4265; Y = Height-Width*0.291
+MoveTo  X = Width*0.4265; Y = Height-Width*0.324
+LineTo  X = Width*0.4985; Y = Height-Width*0.324
+MoveTo  X = Width*0.5315; Y = Height-Width*0.246
+LineTo  X = Width*0.5675; Y = Height-Width*0.21
+LineTo  X = Width*0.5675; Y = Height-Width*0.36
+
+[Geometry]
+NoShow = NOT(User.Type=2)
+NoFill = TRUE
+MoveTo  X = Width*0.4235; Y = Height-Width*0.261
+LineTo  X = Width*0.5015; Y = Height-Width*0.261
+MoveTo  X = Width*0.4235; Y = Height-Width*0.309
+LineTo  X = Width*0.5015; Y = Height-Width*0.309
+MoveTo  X = Width*0.5285; Y = Height-Width*0.246
+LineTo  X = Width*0.5645; Y = Height-Width*0.21
+LineTo  X = Width*0.5645; Y = Height-Width*0.36
+
+[Geometry]
+NoShow = NOT(User.Type=5)
+NoFill = TRUE
+MoveTo  X = Width*0.461; Y = Height-Width*0.261
+LineTo  X = Width*0.539; Y = Height-Width*0.261
+MoveTo  X = Width*0.461; Y = Height-Width*0.309
+LineTo  X = Width*0.539; Y = Height-Width*0.309

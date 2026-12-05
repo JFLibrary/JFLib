@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 48" width="256" height="192"
+     fill="none" stroke="#2E343B" stroke-width="1" stroke-linejoin="round" stroke-linecap="round">
+  <title>External hard disk, 3-D: a flat case with a platter mark, a light and its cable</title>
+  <polygon class="top" points="7,17 49,17 57,9 15,9" fill="#D8E1EA"/>
+  <polygon class="side" points="49,17 57,9 57,31 49,39" fill="#6C8EB1"/>
+  <rect class="front" x="7" y="17" width="42" height="22" fill="#ACBFD3"/>
+  <rect class="side" x="7" y="35" width="42" height="4" fill="#6C8EB1"/>
+  <circle class="screen" cx="19.5" cy="26" r="6.5" fill="#ECF0F5"/>
+  <circle class="deep" cx="19.5" cy="26" r="1.5" fill="#415D7A" stroke="none"/>
+  <polyline class="deep" points="26,19.8 21.6,27.2" stroke="#415D7A" stroke-width="1.3"/>
+  <circle class="deep" cx="26" cy="19.8" r="1.1" fill="#415D7A" stroke="none"/>
+  <circle class="ok" cx="44" cy="21" r="0.9" fill="#3C9A5F" stroke="none"/>
+  <path class="ink" d="M51.5 26H58.5A2.5 2.5 0 0 1 61 28.5V44.5" stroke-width="1.5"/>
+</svg>

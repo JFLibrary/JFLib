@@ -1,0 +1,26 @@
+# Erzeugt von stencils/make_bp_symbols.py (JD36) -- nicht von Hand ändern.
+# Kontrolle (SH-039, JD36): eigene Grafik im Stil des Symbolsatzes (control.svg)
+master: Control
+name.de: Kontrolle
+name.en: Control
+name.es: Control
+name.it: Controllo
+name.fr: Contrôle
+prompt.de: Eine Kontrolle, die ein Risiko absichert (geschlossenes Schloss).
+prompt.en: A control that covers a risk (closed padlock).
+prompt.es: Un control que cubre un riesgo (candado cerrado).
+prompt.it: Un controllo che copre un rischio (lucchetto chiuso).
+prompt.fr: Un contrôle qui couvre un risque (cadenas fermé).
+keywords.de: Kontrolle, Absicherung, Maßnahme, Schloss, IKS, Compliance
+keywords.en: control, safeguard, measure, padlock, internal control, compliance
+keywords.es: control, salvaguarda, candado, cumplimiento
+keywords.it: controllo, salvaguardia, lucchetto, conformità
+keywords.fr: contrôle, mesure, cadenas, conformité
+text.de: Kontrolle
+text.en: Control
+text.es: Control
+text.it: Controllo
+text.fr: Contrôle
+line_style: Connector
+svg: control.svg
+include: ../workflow_common/icon.inc

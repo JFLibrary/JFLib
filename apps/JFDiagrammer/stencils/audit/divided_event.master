@@ -1,0 +1,92 @@
+# Erzeugt von stencils/make_audit.py (JD36) -- nicht von Hand ändern.
+# Geteiltes Ereignis (SH-035): die Stadionform des Ereignisses, senkrecht geteilt (Fuge 1 mm); links ein Feld
+# mit eigenem Text.  Ein Klick wählt die Gruppe, ein zweiter das Feld.
+master: Divided event
+name.de: Geteiltes Ereignis
+name.en: Divided event
+name.es: Evento dividido
+name.it: Evento diviso
+name.fr: Événement divisé
+prompt.de: Ein Ereignis mit einem Feld links, etwa für Datum oder Nummer; ein zweiter Klick wählt das Feld.
+prompt.en: An event with a field on the left, for instance for a date or number; a second click selects the field.
+prompt.es: Un evento con un campo a la izquierda, por ejemplo para fecha o número; un segundo clic selecciona el campo.
+prompt.it: Un evento con un campo a sinistra, ad esempio per data o numero; un secondo clic seleziona il campo.
+prompt.fr: Un événement avec un champ à gauche, par exemple pour la date ou le numéro ; un second clic sélectionne le champ.
+keywords.de: Ereignis, geteilt, Datum, Nummer
+keywords.en: event, divided, date, number
+keywords.es: evento, dividido, fecha
+keywords.it: evento, diviso, data
+keywords.fr: événement, divisé, date
+text.de: Ereignis
+text.en: Event
+text.es: Evento
+text.it: Evento
+text.fr: Événement
+
+[Shape]
+Width = 42 mm
+Width.us = 1.75 in
+Height = 18 mm
+Height.us = 0.75 in
+TxtWidth = Width-User.X-User.R*0.4
+TxtHeight = Height
+TxtPinX = (User.X+Width-User.R*0.4)*0.5
+TxtPinY = Height*0.5
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+ObjType = 1
+ShapeSplit = 1
+QuickStyleFillColor = 104
+QuickStyleLineColor = 104
+
+[User]
+msvShapeCategories: Value = "Flowchart"
+# der Radius der Enden, die Lage der Fuge und ihre halbe Breite
+R: Value = MIN(Height*0.5,Width*0.25)
+X: Value = MAX(User.R+5 mm,Width*0.3)
+   Value.us = MAX(User.R+0.2 in,Width*0.3)
+G: Value = 0.5 mm
+   Value.us = 0.02 in
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Part Body]
+
+[Shape]
+QuickStyleFillColor = 104
+QuickStyleLineColor = 104
+
+[Geometry]
+MoveTo  X = Sheet.1!User.X+Sheet.1!User.G; Y = 0
+LineTo  X = Width-Sheet.1!User.R; Y = 0
+ArcTo  X = Width-Sheet.1!User.R; Y = Height; A = Sheet.1!User.R
+LineTo  X = Sheet.1!User.X+Sheet.1!User.G; Y = Height
+LineTo  X = Sheet.1!User.X+Sheet.1!User.G; Y = 0
+
+[Part Field]
+text.de: Nr.
+text.en: No.
+text.es: N.º
+text.it: N.
+text.fr: N°
+
+[Shape]
+QuickStyleFillColor = 104
+QuickStyleLineColor = 104
+TxtPinX = Sheet.1!User.X*0.5+Sheet.1!User.R*0.2
+TxtPinY = Height*0.5
+TxtWidth = Sheet.1!User.X-Sheet.1!User.R*0.4
+TxtHeight = Height
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+
+[Geometry]
+MoveTo  X = Sheet.1!User.X-Sheet.1!User.G; Y = 0
+LineTo  X = Sheet.1!User.X-Sheet.1!User.G; Y = Height
+LineTo  X = Sheet.1!User.R; Y = Height
+ArcTo  X = Sheet.1!User.R; Y = 0; A = Sheet.1!User.R
+LineTo  X = Sheet.1!User.X-Sheet.1!User.G; Y = 0

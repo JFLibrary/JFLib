@@ -93,7 +93,16 @@ pub(crate) fn write(dir: &str, folder: &'static str) -> bool {
             let one_d = size_of(&st, m).1 < 1e-6;
             let at = (cx, top - 22.0);
             let size = if one_d { (0.0, 0.0) } else { size };
-            put(&mut tx, &st, page, &texts.name_u, at, size, None, &none);
+            // (JD35) a 1D master with its own geometry (a straight line): laid between two points
+            let line = st.master(m).and_then(|x| x.master_shape()).is_some_and(|slot| {
+                let s = ShapeRef { owner: Owner::Master(m), slot };
+                diagram_core::glue::is_one_d(&st, s) && !diagram_core::glue::is_connector(&st, s)
+            });
+            if line {
+                crate::stencil_business::put_1d(&mut tx, &st, page, &texts.name_u, (cx - 22.0, at.1), (cx + 22.0, at.1));
+            } else {
+                put(&mut tx, &st, page, &texts.name_u, at, size, None, &none);
+            }
             let mut name = String::from(texts.name(0));
             if is_hidden(m) {
                 name.push_str(" (verborgen)");

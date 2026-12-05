@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 48" width="256" height="192"
+     fill="none" stroke="#2E343B" stroke-width="1" stroke-linejoin="round" stroke-linecap="round">
+  <title>Hub, 3-D: a short box with the star mark, a row of ports and link lights</title>
+  <polygon class="top" points="8,22 50,22 58,14 16,14" fill="#D8E1EA"/>
+  <polygon class="side" points="50,22 58,14 58,28 50,36" fill="#6C8EB1"/>
+  <rect class="front" x="8" y="22" width="42" height="14" fill="#ACBFD3"/>
+  <rect class="deep" x="11" y="25" width="10" height="8" rx="0.8" fill="#415D7A" stroke="none"/>
+  <path class="screen" d="M16 29L19.2 29M16 29L17.6 31.77M16 29L14.4 31.77M16 29L12.8 29M16 29L14.4 26.23M16 29L17.6 26.23" stroke="#ECF0F5" stroke-width="1"/>
+  <circle class="screen" cx="16" cy="29" r="1.2" fill="#ECF0F5" stroke="none"/>
+  <rect class="deep" x="24.5" y="25.2" width="3" height="3" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="28.8" y="25.2" width="3" height="3" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="33.1" y="25.2" width="3" height="3" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="37.4" y="25.2" width="3" height="3" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="41.7" y="25.2" width="3" height="3" fill="#415D7A" stroke="none"/>
+  <circle class="ok" cx="26" cy="31.5" r="0.85" fill="#3C9A5F" stroke="none"/>
+  <circle class="ok" cx="30.3" cy="31.5" r="0.85" fill="#3C9A5F" stroke="none"/>
+  <circle class="ok" cx="34.6" cy="31.5" r="0.85" fill="#3C9A5F" stroke="none"/>
+</svg>

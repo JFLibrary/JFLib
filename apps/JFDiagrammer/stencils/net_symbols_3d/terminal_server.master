@@ -1,0 +1,38 @@
+# Erzeugt von stencils/make_3d.py (JD37) -- nicht von Hand ändern.
+# Terminalserver 3D (SH-157, JD37): Daten und Texte wie net_symbols/terminal_server, Grafik ../../symbols/network3d/server_terminal.svg
+master: Terminal server 3-D
+name.de: Terminalserver
+name.en: Terminal server
+name.es: Servidor de terminales
+name.it: Server terminal
+name.fr: Serveur de terminaux
+prompt.de: Terminalserver: stellt Sitzungen für Terminals bereit.
+prompt.en: Terminal server: provides sessions for terminals.
+prompt.es: Servidor de terminales: ofrece sesiones para terminales.
+prompt.it: Server terminal: fornisce sessioni ai terminali.
+prompt.fr: Serveur de terminaux : fournit des sessions aux terminaux.
+keywords.de: Terminalserver, Server, Rolle
+keywords.en: Terminal server, server, role
+keywords.es: Servidor de terminales, servidor, función
+keywords.it: Server terminal, server, ruolo
+keywords.fr: Serveur de terminaux, serveur, rôle
+line_style: Connector
+svg: ../../symbols/network3d/server_terminal.svg
+include: ../net_common/symbol.inc, ../net_common/asset.inc, ../net_common/network.inc, ../net_common/computer.inc, ../icon3d_common/tones.inc
+
+[Shape]
+QuickStyleFillColor = 104
+
+[Property]
+ShapeType: Type = 0; Invisible = TRUE; Label = "ShapeType"
+    Value.de = Server
+    Value.en = Server
+    Value.es = Servidor
+    Value.it = Server
+    Value.fr = Serveur
+SubShapeType: Type = 0; Invisible = TRUE; Label = "SubShapeType"
+    Value.de = Terminalserver
+    Value.en = Terminal server
+    Value.es = Servidor de terminales
+    Value.it = Server terminal
+    Value.fr = Serveur de terminaux

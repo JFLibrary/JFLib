@@ -1,0 +1,164 @@
+# Erzeugt von stencils/make_electrical.py (JD30) -- nicht von Hand ändern.
+# Verstärker als Rechenglied (IEC 60617-13): Rechteck 20 x 18 mm mit dem Kennzeichen Verstärker (Dreieck);
+# im Kontextmenü mit dem Verstärkungsfaktor 1 (Impedanzwandler) oder −1 (Umkehrverstärker).  Visios
+# „Verstärker“ (Verstärker-Dreieck) dieser Schablone.
+master: Amplifier element
+name.de: Verstärker (Rechenglied)
+name.en: Amplifier (computing element)
+name.es: Amplificador (elemento de cálculo)
+name.it: Amplificatore (elemento di calcolo)
+name.fr: Amplificateur (élément de calcul)
+prompt.de: Verstärker als analoges Rechenglied nach IEC 60617-13: ein Kasten mit dem Dreieck, wahlweise mit dem Verstärkungsfaktor. Varianten im Kontextmenü.
+prompt.en: Amplifier as an analogue computing element to IEC 60617-13: a box with the triangle, optionally with the gain. Variants in the context menu.
+prompt.es: Amplificador como elemento de cálculo analógico según IEC 60617-13: un rectángulo con el triángulo, opcionalmente con la ganancia. Variantes en el menú contextual.
+prompt.it: Amplificatore come elemento di calcolo analogico secondo IEC 60617-13: un rettangolo con il triangolo, a scelta con il guadagno. Varianti nel menu contestuale.
+prompt.fr: Amplificateur en élément de calcul analogique selon la CEI 60617-13 : un rectangle avec le triangle, au choix avec le gain. Variantes dans le menu contextuel.
+keywords.de: Verstärker, Rechenverstärker, Umkehrverstärker, Impedanzwandler, Verstärkung, analog, IEC 60617-13
+keywords.en: amplifier, computing amplifier, inverter, sign changer, buffer, gain, analogue, IEC 60617-13
+keywords.es: amplificador, amplificador inversor, inversor de signo, ganancia, analógico, IEC 60617-13
+keywords.it: amplificatore, amplificatore invertente, invertitore di segno, guadagno, analogico, IEC 60617-13
+keywords.fr: amplificateur, inverseur, changeur de signe, gain, analogique, CEI 60617-13
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 30 mm
+Width.us = 1.2 in
+Height = 20 mm
+Height.us = 0.8 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# die Beschriftung neben dem Symbol, aufrecht wie bei Visios Elektro-Shapes; die Breite mit
+# Spielraum für die fette Schrift mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Electrical;Logic"
+Gain:  Value = MAX(0,LOOKUP(Prop.Gain,Prop.Gain.Format))
+
+[Property]
+Gain:  Type = 1
+        Label.de = "Verstärkung"
+        Label.en = "Gain"
+        Label.es = "Ganancia"
+        Label.it = "Guadagno"
+        Label.fr = "Gain"
+        Prompt.de = "Verstärkungsfaktor im Kennzeichen"
+        Prompt.en = "Gain in the qualifier"
+        Prompt.es = "Ganancia en el símbolo"
+        Prompt.it = "Guadagno nel simbolo"
+        Prompt.fr = "Gain dans le symbole"
+        Format.de = "Allgemein;Verstärkung 1;Umkehrverstärker (−1)"
+        Format.en = "General;Gain 1;Inverting (−1)"
+        Format.es = "General;Ganancia 1;Inversor (−1)"
+        Format.it = "Generale;Guadagno 1;Invertente (−1)"
+        Format.fr = "Général;Gain 1;Inverseur (−1)"
+        Value = INDEX(0,Prop.Gain.Format)
+
+[Actions]
+Gain:  Action = 0
+        Menu.de = "Verstärkung"
+        Menu.en = "Gain"
+        Menu.es = "Ganancia"
+        Menu.it = "Guadagno"
+        Menu.fr = "Gain"
+Gain0:  Action = SETF(GETREF(Prop.Gain),"INDEX(0,Prop.Gain.Format)")
+        Checked = User.Gain=0; FlyoutChild = TRUE
+        Menu.de = "Allgemein"
+        Menu.en = "General"
+        Menu.es = "General"
+        Menu.it = "Generale"
+        Menu.fr = "Général"
+Gain1:  Action = SETF(GETREF(Prop.Gain),"INDEX(1,Prop.Gain.Format)")
+        Checked = User.Gain=1; FlyoutChild = TRUE
+        Menu.de = "Verstärkung 1"
+        Menu.en = "Gain 1"
+        Menu.es = "Ganancia 1"
+        Menu.it = "Guadagno 1"
+        Menu.fr = "Gain 1"
+Gain2:  Action = SETF(GETREF(Prop.Gain),"INDEX(2,Prop.Gain.Format)")
+        Checked = User.Gain=2; FlyoutChild = TRUE
+        Menu.de = "Umkehrverstärker (−1)"
+        Menu.en = "Inverting (−1)"
+        Menu.es = "Inversor (−1)"
+        Menu.it = "Invertente (−1)"
+        Menu.fr = "Inverseur (−1)"
+
+[Controls]
+Row_1:  X = Width*0.5; Y = Height+1 mm+0.5*(ABS(SIN(Angle))*TxtWidth+ABS(COS(Angle))*TxtHeight)
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+
+[Geometry]
+MoveTo  X = Width*(5/30); Y = Height*0.05
+LineTo  X = Width*(25/30); Y = Height*0.05
+LineTo  X = Width*(25/30); Y = Height*0.95
+LineTo  X = Width*(5/30); Y = Height*0.95
+LineTo  X = Width*(5/30); Y = Height*0.05
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*0.5
+LineTo  X = Width*(5/30); Y = Height*0.5
+MoveTo  X = Width*(25/30); Y = Height*0.5
+LineTo  X = Width; Y = Height*0.5
+
+[Geometry]
+NoShow = NOT(User.Gain=0)
+NoFill = TRUE
+MoveTo  X = Width*0.458; Y = Height*0.41
+LineTo  X = Width*0.542; Y = Height*0.5
+LineTo  X = Width*0.458; Y = Height*0.59
+LineTo  X = Width*0.458; Y = Height*0.41
+
+[Geometry]
+NoShow = NOT(User.Gain=1)
+NoFill = TRUE
+MoveTo  X = Width*0.428; Y = Height*0.41
+LineTo  X = Width*0.512; Y = Height*0.5
+LineTo  X = Width*0.428; Y = Height*0.59
+LineTo  X = Width*0.428; Y = Height*0.41
+MoveTo  X = Width*0.5336; Y = Height*0.5468
+LineTo  X = Width*0.5624; Y = Height*0.59
+LineTo  X = Width*0.5624; Y = Height*0.41
+
+[Geometry]
+NoShow = NOT(User.Gain=2)
+NoFill = TRUE
+MoveTo  X = Width*0.3908; Y = Height*0.41
+LineTo  X = Width*0.4748; Y = Height*0.5
+LineTo  X = Width*0.3908; Y = Height*0.59
+LineTo  X = Width*0.3908; Y = Height*0.41
+MoveTo  X = Width*0.494; Y = Height*0.5
+LineTo  X = Width*0.5492; Y = Height*0.5
+MoveTo  X = Width*0.5708; Y = Height*0.5468
+LineTo  X = Width*0.5996; Y = Height*0.59
+LineTo  X = Width*0.5996; Y = Height*0.41

@@ -1,0 +1,38 @@
+# Erzeugt von stencils/make_3d.py (JD37) -- nicht von Hand ändern.
+# DSU/CSU 3D (SH-157, JD37): Daten und Texte wie net_symbols/dsu_csu, Grafik ../../symbols/network3d/dsu_csu.svg
+master: DSU/CSU 3-D
+name.de: DSU/CSU
+name.en: DSU/CSU
+name.es: DSU/CSU
+name.it: DSU/CSU
+name.fr: DSU/CSU
+prompt.de: DSU/CSU: Leitungsabschluss für Mietleitungen.
+prompt.en: DSU/CSU: termination for leased lines.
+prompt.es: DSU/CSU: terminación de líneas dedicadas.
+prompt.it: DSU/CSU: terminazione per linee dedicate.
+prompt.fr: DSU/CSU : terminaison de lignes louées.
+keywords.de: DSU/CSU, Netzwerk
+keywords.en: DSU/CSU, network
+keywords.es: DSU/CSU, red
+keywords.it: DSU/CSU, rete
+keywords.fr: DSU/CSU, réseau
+line_style: Connector
+svg: ../../symbols/network3d/dsu_csu.svg
+include: ../net_common/symbol.inc, ../net_common/asset.inc, ../net_common/network.inc, ../icon3d_common/tones.inc
+
+[Shape]
+QuickStyleFillColor = 101
+
+[Property]
+ShapeType: Type = 0; Invisible = TRUE; Label = "ShapeType"
+    Value.de = Netzwerk
+    Value.en = Network
+    Value.es = Red
+    Value.it = Rete
+    Value.fr = Réseau
+SubShapeType: Type = 0; Invisible = TRUE; Label = "SubShapeType"
+    Value.de = DSU/CSU
+    Value.en = DSU/CSU
+    Value.es = DSU/CSU
+    Value.it = DSU/CSU
+    Value.fr = DSU/CSU

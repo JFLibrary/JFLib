@@ -1,0 +1,26 @@
+# Erzeugt von stencils/make_bp_symbols.py (JD36) -- nicht von Hand ändern.
+# Person 1 (SH-034, JD36): eigene Grafik im Stil des Symbolsatzes (person_1.svg)
+master: Person 1
+name.de: Person 1
+name.en: Person 1
+name.es: Persona 1
+name.it: Persona 1
+name.fr: Personne 1
+prompt.de: Eine einzelne Person im Ablauf, Kopf und Schultern.
+prompt.en: A single person in the flow, head and shoulders.
+prompt.es: Una persona en el flujo, cabeza y hombros.
+prompt.it: Una persona nel flusso, testa e spalle.
+prompt.fr: Une personne dans le flux, tête et épaules.
+keywords.de: Person, Mitarbeiter, Benutzer, Mensch
+keywords.en: person, employee, user, human
+keywords.es: persona, empleado, usuario
+keywords.it: persona, dipendente, utente
+keywords.fr: personne, employé, utilisateur
+text.de: Person 1
+text.en: Person 1
+text.es: Persona 1
+text.it: Persona 1
+text.fr: Personne 1
+line_style: Connector
+svg: person_1.svg
+include: ../workflow_common/icon.inc

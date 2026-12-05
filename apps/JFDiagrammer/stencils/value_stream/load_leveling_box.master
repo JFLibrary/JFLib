@@ -1,0 +1,119 @@
+# Erzeugt von stencils/make_value_stream.py (JD36) -- nicht von Hand ändern.
+# Ausgleichskasten (SH-044, Heijunka): ein Kasten mit zwei Reihen zu vier Fächern (Löcher), Text darunter.
+master: Load leveling box
+name.de: Ausgleichskasten
+name.en: Load leveling box
+name.es: Caja de nivelación
+name.it: Scatola di livellamento
+name.fr: Boîte de lissage
+prompt.de: Der Kasten, der Kanbankarten nach Menge und Sorte über die Zeit verteilt (Heijunka).
+prompt.en: The box that spreads kanban cards over time by volume and mix (heijunka).
+prompt.es: La caja que reparte las tarjetas kanban en el tiempo por volumen y tipo (heijunka).
+prompt.it: La scatola che distribuisce le schede kanban nel tempo per volume e mix (heijunka).
+prompt.fr: La boîte qui répartit les cartes kanban dans le temps par volume et mix (heijunka).
+keywords.de: Heijunka, Ausgleich, Nivellierung, Kanban, Wertstrom
+keywords.en: heijunka, leveling, load leveling, kanban, value stream
+keywords.es: heijunka, nivelación, kanban
+keywords.it: heijunka, livellamento, kanban
+keywords.fr: heijunka, lissage, kanban
+text.de: Ausgleich
+text.en: Leveling
+text.es: Nivelación
+text.it: Livellamento
+text.fr: Lissage
+line_style: Connector
+
+[Shape]
+Width = 24 mm
+Width.us = 0.96 in
+Height = 14 mm
+Height.us = 0.56 in
+TxtWidth = 30 mm
+TxtWidth.us = 1.25 in
+TxtHeight = 8 mm
+TxtHeight.us = 0.32 in
+TxtPinX = Width*0.5
+TxtPinY = 0 mm
+TxtPinY.us = 0 in
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight
+VerticalAlign = 0
+QuickStyleType = 3
+QuickStyleFontMatrix = 100
+QuickStyleFillMatrix = 100
+QuickStyleLineMatrix = 100
+ObjType = 1
+BeginArrow = 0
+EndArrow = 0
+
+[User]
+msvShapeCategories: Value = "ValueStream;Kanban"
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+[Geometry]
+MoveTo  X = Width*0.06; Y = Height*0.12
+LineTo  X = Width*0.25; Y = Height*0.12
+LineTo  X = Width*0.25; Y = Height*0.46
+LineTo  X = Width*0.06; Y = Height*0.46
+LineTo  X = Width*0.06; Y = Height*0.12
+
+[Geometry]
+MoveTo  X = Width*0.29; Y = Height*0.12
+LineTo  X = Width*0.48; Y = Height*0.12
+LineTo  X = Width*0.48; Y = Height*0.46
+LineTo  X = Width*0.29; Y = Height*0.46
+LineTo  X = Width*0.29; Y = Height*0.12
+
+[Geometry]
+MoveTo  X = Width*0.52; Y = Height*0.12
+LineTo  X = Width*0.71; Y = Height*0.12
+LineTo  X = Width*0.71; Y = Height*0.46
+LineTo  X = Width*0.52; Y = Height*0.46
+LineTo  X = Width*0.52; Y = Height*0.12
+
+[Geometry]
+MoveTo  X = Width*0.75; Y = Height*0.12
+LineTo  X = Width*0.94; Y = Height*0.12
+LineTo  X = Width*0.94; Y = Height*0.46
+LineTo  X = Width*0.75; Y = Height*0.46
+LineTo  X = Width*0.75; Y = Height*0.12
+
+[Geometry]
+MoveTo  X = Width*0.06; Y = Height*0.54
+LineTo  X = Width*0.25; Y = Height*0.54
+LineTo  X = Width*0.25; Y = Height*0.88
+LineTo  X = Width*0.06; Y = Height*0.88
+LineTo  X = Width*0.06; Y = Height*0.54
+
+[Geometry]
+MoveTo  X = Width*0.29; Y = Height*0.54
+LineTo  X = Width*0.48; Y = Height*0.54
+LineTo  X = Width*0.48; Y = Height*0.88
+LineTo  X = Width*0.29; Y = Height*0.88
+LineTo  X = Width*0.29; Y = Height*0.54
+
+[Geometry]
+MoveTo  X = Width*0.52; Y = Height*0.54
+LineTo  X = Width*0.71; Y = Height*0.54
+LineTo  X = Width*0.71; Y = Height*0.88
+LineTo  X = Width*0.52; Y = Height*0.88
+LineTo  X = Width*0.52; Y = Height*0.54
+
+[Geometry]
+MoveTo  X = Width*0.75; Y = Height*0.54
+LineTo  X = Width*0.94; Y = Height*0.54
+LineTo  X = Width*0.94; Y = Height*0.88
+LineTo  X = Width*0.75; Y = Height*0.88
+LineTo  X = Width*0.75; Y = Height*0.54

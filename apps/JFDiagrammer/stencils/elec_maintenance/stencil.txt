@@ -1,0 +1,14 @@
+# Erzeugt von stencils/make_electrical.py (JD30) -- nicht von Hand ändern.
+# Wartungssymbole (SH-074, JD35): Blöcke und Signalpfeile für Wartungs- und Funktionspläne, IEC-60617-Entsprechungen statt IEEE 315,
+# in der DIN-EN-Fassung (F14), neu gezeichnet.  Geschrieben von make_electrical.py aus
+# elec_common/sym_maint.py.
+stencil: Maintenance Symbols
+file: elec_maintenance
+name.de: Wartungssymbole
+name.en: Maintenance Symbols
+name.es: Símbolos de mantenimiento
+name.it: Simboli di manutenzione
+name.fr: Symboles de maintenance
+category: electrical
+masters: signal_generator, relay_contact, relay_coil, switch, ganged_switch, amplifier, signal_flow
+quick: 4

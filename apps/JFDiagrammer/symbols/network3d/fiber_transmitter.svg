@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 48" width="256" height="192"
+     fill="none" stroke="#2E343B" stroke-width="1" stroke-linejoin="round" stroke-linecap="round">
+  <title>Fibre optic transmitter, 3-D: a box sending light into an optical fibre</title>
+  <polygon class="top" points="4,19 34,19 42,11 12,11" fill="#D8E1EA"/>
+  <polygon class="side" points="34,19 42,11 42,29 34,37" fill="#6C8EB1"/>
+  <rect class="front" x="4" y="19" width="30" height="18" fill="#ACBFD3"/>
+  <rect class="deep" x="7" y="22" width="11" height="11" rx="0.8" fill="#415D7A" stroke="none"/>
+  <circle class="screen" cx="12.5" cy="27.5" r="1.9" fill="#ECF0F5" stroke="none"/>
+  <polyline class="screen" points="15.4,27.5 16.8,27.5" stroke="#ECF0F5" stroke-width="0.8"/>
+  <polyline class="screen" points="14.55,29.55 15.54,30.54" stroke="#ECF0F5" stroke-width="0.8"/>
+  <polyline class="screen" points="12.5,30.4 12.5,31.8" stroke="#ECF0F5" stroke-width="0.8"/>
+  <polyline class="screen" points="10.45,29.55 9.46,30.54" stroke="#ECF0F5" stroke-width="0.8"/>
+  <polyline class="screen" points="9.6,27.5 8.2,27.5" stroke="#ECF0F5" stroke-width="0.8"/>
+  <polyline class="screen" points="10.45,25.45 9.46,24.46" stroke="#ECF0F5" stroke-width="0.8"/>
+  <polyline class="screen" points="12.5,24.6 12.5,23.2" stroke="#ECF0F5" stroke-width="0.8"/>
+  <polyline class="screen" points="14.55,25.45 15.54,24.46" stroke="#ECF0F5" stroke-width="0.8"/>
+  <rect class="screen" x="21" y="22.5" width="10" height="3.4" fill="#ECF0F5" stroke-width="0.75"/>
+  <circle class="ok" cx="9" cy="35" r="0.85" fill="#3C9A5F" stroke="none"/>
+  <rect class="deep" x="25.5" y="29.5" width="5.5" height="4.5" fill="#415D7A" stroke="none"/>
+  <path class="deep" d="M31 31.8C42 31.8 40 21.8 47.5 21.8" stroke="#415D7A" stroke-width="1.9"/>
+  <polygon class="top" points="47,19.6 53,19.6 55.2,17.4 49.2,17.4" fill="#D8E1EA"/>
+  <polygon class="side" points="53,19.6 55.2,17.4 55.2,21.8 53,24" fill="#6C8EB1"/>
+  <rect class="front" x="47" y="19.6" width="6" height="4.4" fill="#ACBFD3"/>
+  <polyline class="side" points="57.18,19.77 59.86,17.68" stroke="#6C8EB1" stroke-width="1.2"/>
+  <polyline class="side" points="57.6,21 61,21" stroke="#6C8EB1" stroke-width="1.2"/>
+  <polyline class="side" points="57.18,22.23 59.86,24.32" stroke="#6C8EB1" stroke-width="1.2"/>
+</svg>

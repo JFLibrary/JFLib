@@ -157,9 +157,9 @@ LineTo  X = Width*0.25; Y = 0
 [Geometry]
 NoFill = TRUE
 MoveTo  X = Width*0.725; Y = Height*0.95
-LineTo  X = Width*0.6073; Y = Height*0.8323
+LineTo  X = Width*(12.1455/20); Y = Height*(16.6455/20)
 MoveTo  X = Width*0.875; Y = Height*0.95
-LineTo  X = Width*0.7573; Y = Height*0.8323
+LineTo  X = Width*(15.1455/20); Y = Height*(16.6455/20)
 
 [Part Ink]
 
@@ -177,12 +177,12 @@ LockTextEdit = 1
 
 [Geometry]
 MoveTo  X = Width*0.55; Y = Height*0.775
-LineTo  X = Width*0.6366; Y = Height*0.8157
-LineTo  X = Width*0.5907; Y = Height*0.8616
+LineTo  X = Width*(12.7324/20); Y = Height*(16.3132/20)
+LineTo  X = Width*(11.8132/20); Y = Height*(17.2324/20)
 LineTo  X = Width*0.55; Y = Height*0.775
 
 [Geometry]
 MoveTo  X = Width*0.7; Y = Height*0.775
-LineTo  X = Width*0.7866; Y = Height*0.8157
-LineTo  X = Width*0.7407; Y = Height*0.8616
+LineTo  X = Width*(15.7324/20); Y = Height*(16.3132/20)
+LineTo  X = Width*(14.8132/20); Y = Height*(17.2324/20)
 LineTo  X = Width*0.7; Y = Height*0.775

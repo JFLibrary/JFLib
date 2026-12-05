@@ -1,0 +1,166 @@
+# Erzeugt von stencils/make_electrical.py (JD30) -- nicht von Hand ändern.
+# Bremse (IEC 60617-2): ein Bremsbacken 3,6 x 2,4 mm mit Stößel über der Wirkverbindung (Welle); angezogen
+# liegt er auf, gelüftet ist er 1,2 mm abgehoben (Kontextmenü).  Visios „Bremse“.  Unsicher: die Form
+# (eigene Annahme).
+master: Brake
+name.de: Bremse
+name.en: Brake
+name.es: Freno
+name.it: Freno
+name.fr: Frein
+prompt.de: Bremse nach IEC 60617-2 an einer Welle bzw. Wirkverbindung: der Bremsbacken liegt an (angezogen) oder ist abgehoben (gelüftet). Varianten im Kontextmenü.
+prompt.en: Brake to IEC 60617-2 on a shaft or mechanical link: the brake shoe applied or released. Variants in the context menu.
+prompt.es: Freno según IEC 60617-2 sobre un eje o enlace mecánico: la zapata aplicada o liberada. Variantes en el menú contextual.
+prompt.it: Freno secondo IEC 60617-2 su un albero o collegamento meccanico: il ceppo applicato o rilasciato. Varianti nel menu contestuale.
+prompt.fr: Frein selon la CEI 60617-2 sur un arbre ou une liaison mécanique : le sabot serré ou desserré. Variantes dans le menu contextuel.
+keywords.de: Bremse, Bremsmotor, Haltebremse, angezogen, gelüftet, Wirkverbindung, IEC 60617-2
+keywords.en: brake, brake motor, holding brake, applied, released, mechanical link, IEC 60617-2
+keywords.es: freno, motor freno, freno de retención, aplicado, liberado, enlace mecánico, IEC 60617-2
+keywords.it: freno, motore autofrenante, freno di stazionamento, applicato, rilasciato, collegamento meccanico, IEC 60617-2
+keywords.fr: frein, moteur-frein, frein de maintien, serré, desserré, liaison mécanique, CEI 60617-2
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 20 mm
+Width.us = 0.8 in
+Height = 10 mm
+Height.us = 0.4 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# die Beschriftung neben dem Symbol, aufrecht wie bei Visios Elektro-Shapes; die Breite mit
+# Spielraum für die fette Schrift mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Electrical;Machine"
+State:  Value = MAX(0,LOOKUP(Prop.State,Prop.State.Format))
+
+[Property]
+State:  Type = 1
+        Label.de = "Zustand"
+        Label.en = "State"
+        Label.es = "Estado"
+        Label.it = "Stato"
+        Label.fr = "État"
+        Prompt.de = "Angezogen (bremst) oder gelüftet"
+        Prompt.en = "Applied (braking) or released"
+        Prompt.es = "Aplicado (frena) o liberado"
+        Prompt.it = "Applicato (frena) o rilasciato"
+        Prompt.fr = "Serré (freine) ou desserré"
+        Format.de = "Angezogen;Gelüftet"
+        Format.en = "Applied;Released"
+        Format.es = "Aplicado;Liberado"
+        Format.it = "Applicato;Rilasciato"
+        Format.fr = "Serré;Desserré"
+        Value = INDEX(0,Prop.State.Format)
+
+[Actions]
+State:  Action = 0
+        Menu.de = "Zustand"
+        Menu.en = "State"
+        Menu.es = "Estado"
+        Menu.it = "Stato"
+        Menu.fr = "État"
+State0:  Action = SETF(GETREF(Prop.State),"INDEX(0,Prop.State.Format)")
+        Checked = User.State=0; FlyoutChild = TRUE
+        Menu.de = "Angezogen"
+        Menu.en = "Applied"
+        Menu.es = "Aplicado"
+        Menu.it = "Applicato"
+        Menu.fr = "Serré"
+State1:  Action = SETF(GETREF(Prop.State),"INDEX(1,Prop.State.Format)")
+        Checked = User.State=1; FlyoutChild = TRUE
+        Menu.de = "Gelüftet"
+        Menu.en = "Released"
+        Menu.es = "Liberado"
+        Menu.it = "Rilasciato"
+        Menu.fr = "Desserré"
+
+[Controls]
+Row_1:  X = Width*0.5; Y = Height+1 mm+0.5*(ABS(SIN(Angle))*TxtWidth+ABS(COS(Angle))*TxtHeight)
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+
+[Geometry]
+NoShow = NOT(User.State=0)
+MoveTo  X = Width*0.41; Y = Height*0.5
+LineTo  X = Width*0.59; Y = Height*0.5
+LineTo  X = Width*0.59; Y = Height*0.74
+LineTo  X = Width*0.41; Y = Height*0.74
+LineTo  X = Width*0.41; Y = Height*0.5
+
+[Geometry]
+NoShow = NOT(User.State=1)
+MoveTo  X = Width*0.41; Y = Height*0.62
+LineTo  X = Width*0.59; Y = Height*0.62
+LineTo  X = Width*0.59; Y = Height*0.86
+LineTo  X = Width*0.41; Y = Height*0.86
+LineTo  X = Width*0.41; Y = Height*0.62
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*0.5
+LineTo  X = Width*0.05; Y = Height*0.5
+MoveTo  X = Width*0.085; Y = Height*0.5
+LineTo  X = Width*0.135; Y = Height*0.5
+MoveTo  X = Width*0.17; Y = Height*0.5
+LineTo  X = Width*0.22; Y = Height*0.5
+MoveTo  X = Width*0.255; Y = Height*0.5
+LineTo  X = Width*0.305; Y = Height*0.5
+MoveTo  X = Width*0.34; Y = Height*0.5
+LineTo  X = Width*0.39; Y = Height*0.5
+MoveTo  X = Width*0.425; Y = Height*0.5
+LineTo  X = Width*0.475; Y = Height*0.5
+MoveTo  X = Width*0.51; Y = Height*0.5
+LineTo  X = Width*0.56; Y = Height*0.5
+MoveTo  X = Width*0.595; Y = Height*0.5
+LineTo  X = Width*0.645; Y = Height*0.5
+MoveTo  X = Width*0.68; Y = Height*0.5
+LineTo  X = Width*0.73; Y = Height*0.5
+MoveTo  X = Width*0.765; Y = Height*0.5
+LineTo  X = Width*0.815; Y = Height*0.5
+MoveTo  X = Width*0.85; Y = Height*0.5
+LineTo  X = Width*0.9; Y = Height*0.5
+MoveTo  X = Width*0.935; Y = Height*0.5
+LineTo  X = Width*0.985; Y = Height*0.5
+
+[Geometry]
+NoShow = NOT(User.State=0)
+NoFill = TRUE
+MoveTo  X = Width*0.5; Y = Height*0.74
+LineTo  X = Width*0.5; Y = Height*0.94
+
+[Geometry]
+NoShow = NOT(User.State=1)
+NoFill = TRUE
+MoveTo  X = Width*0.5; Y = Height*0.86
+LineTo  X = Width*0.5; Y = Height

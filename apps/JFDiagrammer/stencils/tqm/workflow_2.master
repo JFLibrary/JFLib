@@ -1,0 +1,55 @@
+# Erzeugt von stencils/make_tqm.py (JD36) -- nicht von Hand ändern.
+# Arbeitsfluss 2 (SH-043): eine gestrichelte Linie (LinePattern 2, das Muster ist der Sinn des Shapes) mit der
+# Pfeilspitze des Designs aus der Verbinder-Liste.
+master: Workflow 2
+name.de: Arbeitsfluss 2
+name.en: Workflow 2
+name.es: Flujo de trabajo 2
+name.it: Flusso di lavoro 2
+name.fr: Flux de travail 2
+prompt.de: Eine gestrichelte Linie des Arbeitsflusses mit Pfeil, etwa für Informationen; die Enden ziehen.
+prompt.en: A dashed work flow line with an arrow, for instance for information; drag the ends.
+prompt.es: Una línea discontinua de flujo de trabajo con flecha, por ejemplo para información; arrastre los extremos.
+prompt.it: Una linea tratteggiata del flusso di lavoro con freccia, ad esempio per informazioni; trascina le estremità.
+prompt.fr: Une ligne pointillée de flux de travail avec flèche, par exemple pour l'information ; faites glisser les extrémités.
+keywords.de: Arbeitsfluss, gestrichelt, Linie, Pfeil, Information, Fluss
+keywords.en: workflow, dashed, line, arrow, information, flow
+keywords.es: flujo de trabajo, discontinua, línea, flecha, información
+keywords.it: flusso di lavoro, tratteggiata, linea, freccia, informazione
+keywords.fr: flux de travail, pointillés, ligne, flèche, information
+style: Connector
+
+[Shape]
+BeginX = 0 mm
+BeginX.us = 0 in
+BeginY = 2.5 mm
+BeginY.us = 0.1 in
+EndX = 40 mm
+EndX.us = 1.6 in
+EndY = 2.5 mm
+EndY.us = 0.1 in
+Height = 0 mm
+Height.us = 0 in
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFontMatrix = 100
+QuickStyleFillMatrix = 100
+BeginArrow = 0
+EndArrow = THEMEVAL("ConnectorEnd",13)
+ObjType = 4
+GlueType = 2
+TxtWidth = 30 mm
+TxtWidth.us = 1.2 in
+TxtHeight = 8 mm
+TxtHeight.us = 0.32 in
+LinePattern = 2
+TxtPinX = Width*0.5
+TxtPinY = Height*0.5
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*0.5
+LineTo  X = Width; Y = Height*0.5

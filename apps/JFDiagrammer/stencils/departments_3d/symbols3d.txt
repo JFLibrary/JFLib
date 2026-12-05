@@ -1,0 +1,216 @@
+# 3D-Symbole (JD37), Tabelle für make_3d.py
+# Abteilungen 3D (SH-010): die 3D-Fassung von departments (SH-009), Reihenfolge der Schablone; ohne
+# department (der 3D-Satz hat keine schlichte „Abteilung“).
+
+[accounting] Accounting 3-D
+from: departments/accounting
+svg: accounting
+color: 100
+
+[accounts_payable] Accounts payable 3-D
+from: departments/accounts_payable
+svg: accounts_payable
+color: 100
+
+[accounts_receivable] Accounts receivable 3-D
+from: departments/accounts_receivable
+svg: accounts_receivable
+color: 100
+
+[audit] Audit 3-D
+from: departments/audit
+svg: audit
+color: 100
+
+[bank] Bank 3-D
+from: departments/bank
+svg: bank
+color: 100
+
+[executive_board] Executive board 3-D
+from: departments/executive_board
+svg: executive_board
+color: 100
+
+[cafeteria] Cafeteria 3-D
+from: departments/cafeteria
+svg: cafeteria
+color: 100
+
+[print_shop] Print shop 3-D
+from: departments/print_shop
+svg: print_shop
+color: 100
+
+[customer_service] Customer service 3-D
+from: departments/customer_service
+svg: customer_service
+color: 100
+
+[data_center] Data center 3-D
+from: departments/data_center
+svg: data_center
+color: 100
+
+[design] Design 3-D
+from: departments/design
+svg: design
+color: 100
+
+[engineering] Engineering 3-D
+from: departments/engineering
+svg: engineering
+color: 100
+
+[facilities] Facilities 3-D
+from: departments/facilities
+svg: facilities
+color: 100
+
+[finance] Finance 3-D
+from: departments/finance
+svg: finance
+color: 100
+
+[headquarters] Headquarters 3-D
+from: departments/headquarters
+svg: headquarters
+color: 100
+
+[human_resources] Human resources 3-D
+from: departments/human_resources
+svg: human_resources
+color: 100
+
+[it_services] IT services 3-D
+from: departments/it_services
+svg: it_services
+color: 100
+
+[international] International 3-D
+from: departments/international
+svg: international
+color: 100
+
+[inventory] Inventory 3-D
+from: departments/inventory
+svg: inventory
+color: 100
+
+[legal] Legal 3-D
+from: departments/legal
+svg: legal
+color: 100
+
+[mail_room] Mail room 3-D
+from: departments/mail_room
+svg: mail_room
+color: 100
+
+[management] Management 3-D
+from: departments/management
+svg: management
+color: 100
+
+[manufacturing] Manufacturing 3-D
+from: departments/manufacturing
+svg: manufacturing
+color: 100
+
+[marketing] Marketing 3-D
+from: departments/marketing
+svg: marketing
+color: 100
+
+[fleet] Fleet 3-D
+from: departments/fleet
+svg: fleet
+color: 100
+
+[operations] Operations 3-D
+from: departments/operations
+svg: operations
+color: 100
+
+[packaging] Packaging 3-D
+from: departments/packaging
+svg: packaging
+color: 100
+
+[payroll] Payroll 3-D
+from: departments/payroll
+svg: payroll
+color: 100
+
+[public_relations] Public relations 3-D
+from: departments/public_relations
+svg: public_relations
+color: 100
+
+[purchasing] Purchasing 3-D
+from: departments/purchasing
+svg: purchasing
+color: 100
+
+[quality_assurance] Quality assurance 3-D
+from: departments/quality_assurance
+svg: quality_assurance
+color: 100
+
+[receiving] Receiving 3-D
+from: departments/receiving
+svg: receiving
+color: 100
+
+[reception] Reception 3-D
+from: departments/reception
+svg: reception
+color: 100
+
+[research_development] Research and development 3-D
+from: departments/research_development
+svg: research_development
+color: 100
+
+[sales] Sales 3-D
+from: departments/sales
+svg: sales
+color: 100
+
+[security] Security 3-D
+from: departments/security
+svg: security
+color: 100
+
+[shipping] Shipping 3-D
+from: departments/shipping
+svg: shipping
+color: 100
+
+[branch_office] Branch office 3-D
+from: departments/branch_office
+svg: branch_office
+color: 100
+
+[suppliers] Suppliers 3-D
+from: departments/suppliers
+svg: suppliers
+color: 100
+
+[telecommunications] Telecommunications 3-D
+from: departments/telecommunications
+svg: telecommunications
+color: 100
+
+[treasury] Treasury 3-D
+from: departments/treasury
+svg: treasury
+color: 100
+
+[warehouse] Warehouse 3-D
+from: departments/warehouse
+svg: warehouse
+color: 100
+
+[dynamic_connector] Dynamic connector
+copy: blocks/dynamic_connector

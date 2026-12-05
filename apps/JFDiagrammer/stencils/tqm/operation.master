@@ -1,0 +1,62 @@
+# Erzeugt von stencils/make_tqm.py (JD36) -- nicht von Hand ändern.
+# Vorgang (SH-043): der Kreis der ASME-Arbeitsablaufsymbole, Text darunter.
+master: Operation
+name.de: Vorgang
+name.en: Operation
+name.es: Operación
+name.it: Operazione
+name.fr: Opération
+prompt.de: Ein Arbeitsgang, der das Werkstück oder die Information verändert (ASME-Symbol).
+prompt.en: A work step that changes the part or the information (ASME symbol).
+prompt.es: Un paso de trabajo que cambia la pieza o la información (símbolo ASME).
+prompt.it: Una fase di lavoro che cambia il pezzo o l'informazione (simbolo ASME).
+prompt.fr: Une étape de travail qui modifie la pièce ou l'information (symbole ASME).
+keywords.de: Vorgang, Arbeitsgang, Bearbeitung, Kreis, ASME, TQM
+keywords.en: operation, work step, processing, circle, ASME, TQM
+keywords.es: operación, paso, círculo, ASME
+keywords.it: operazione, fase, cerchio, ASME
+keywords.fr: opération, étape, cercle, ASME
+text.de: Vorgang
+text.en: Operation
+text.es: Operación
+text.it: Operazione
+text.fr: Opération
+line_style: Connector
+
+[Shape]
+Width = 14 mm
+Width.us = 0.56 in
+Height = 14 mm
+Height.us = 0.56 in
+TxtWidth = 30 mm
+TxtWidth.us = 1.25 in
+TxtHeight = 8 mm
+TxtHeight.us = 0.32 in
+TxtPinX = Width*0.5
+TxtPinY = 0 mm
+TxtPinY.us = 0 in
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight
+VerticalAlign = 0
+QuickStyleType = 3
+QuickStyleFontMatrix = 100
+QuickStyleFillMatrix = 100
+ObjType = 1
+QuickStyleLineMatrix = 100
+SelectMode = 0
+BeginArrow = 0
+EndArrow = 0
+
+[User]
+msvShapeCategories: Value = "TQM"
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Part Body]
+
+[Geometry]
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width*0.5+Width*0.5; B = Height*0.5; C = Width*0.5; D = Height*0.5+Height*0.5

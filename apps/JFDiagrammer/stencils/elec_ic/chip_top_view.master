@@ -1,0 +1,413 @@
+# Erzeugt von stencils/make_electrical.py (JD30) -- nicht von Hand ändern.
+# Chip in Draufsicht: eigene Darstellung (IEC 60617 zeichnet Bausteine nur als Rechteck), ein
+# Dual-in-line-Gehäuse 10 mm breit mit der Kerbe oben und dem Punkt an Anschluss 1, die Beinchen 5 x 1,6 mm
+# im 5-mm-Raster (nicht maßstäblich) ab 10 mm unter der Oberkante; ein Verbindungspunkt am Ende jedes
+# Beinchens.  Gehäuse DIP-8 bis DIP-28 im Kontextmenü, die Höhe wächst mit (Vielfache von 10 mm); Punkte
+# nicht gezeigter Anschlüsse liegen auf dem letzten.  Visios „Tafel“.
+master: Chip (top view)
+name.de: Chip (Draufsicht)
+name.en: Chip (top view)
+name.es: Chip (vista superior)
+name.it: Chip (vista dall'alto)
+name.fr: Puce (vue de dessus)
+prompt.de: Baustein im Dual-in-line-Gehäuse von oben, mit Kerbe und Markierung von Anschluss 1; Gehäuse wählbar. Varianten im Kontextmenü.
+prompt.en: Integrated circuit in a dual in-line package seen from above, with the notch and the pin 1 mark; package to choose. Variants in the context menu.
+prompt.es: Circuito integrado en encapsulado DIP visto desde arriba, con la muesca y la marca del terminal 1; encapsulado a elegir. Variantes en el menú contextual.
+prompt.it: Circuito integrato in contenitore DIP visto dall'alto, con la tacca e il segno del piedino 1; contenitore a scelta. Varianti nel menu contestuale.
+prompt.fr: Circuit intégré en boîtier DIP vu de dessus, avec l'encoche et le repère de la broche 1 ; boîtier au choix. Variantes dans le menu contextuel.
+keywords.de: Chip, Draufsicht, DIP, Gehäuse, Baustein, Tafel, IC, Bestückung
+keywords.en: chip, top view, DIP, package, dual in-line, integrated circuit, IC, layout
+keywords.es: chip, vista superior, DIP, encapsulado, circuito integrado, CI
+keywords.it: chip, vista dall'alto, DIP, contenitore, circuito integrato, CI
+keywords.fr: puce, vue de dessus, DIP, boîtier, circuit intégré, CI
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 20 mm
+Width.us = 0.8 in
+Height = Width*0.5*INT((User.N+3)/2)
+LockHeight = 1
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# Gruppe mit dem Teil Ink: ein Klick nimmt das ganze Symbol, die eigene Geometrie liegt hinter Ink
+SelectMode = 0
+DisplayMode = 1
+# die Beschriftung neben dem Symbol, aufrecht wie bei Visios Elektro-Shapes; die Breite mit
+# Spielraum für die fette Schrift mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Electrical;Logic;IC"
+Package:  Value = MAX(0,LOOKUP(Prop.Package,Prop.Package.Format))
+N:  Value = IF(User.Package=0,4,IF(User.Package=1,7,IF(User.Package=2,8,IF(User.Package=3,10,IF(User.Package=4,12,14)))))
+
+[Property]
+Package:  Type = 1
+        Label.de = "Gehäuse"
+        Label.en = "Package"
+        Label.es = "Encapsulado"
+        Label.it = "Contenitore"
+        Label.fr = "Boîtier"
+        Prompt.de = "Dual-in-line-Gehäuse nach der Zahl der Anschlüsse (der Chip wächst mit)"
+        Prompt.en = "Dual in-line package by its number of pins (the chip grows with it)"
+        Prompt.es = "Encapsulado DIP según su número de terminales (el chip crece con él)"
+        Prompt.it = "Contenitore DIP secondo il numero di piedini (il chip cresce con esso)"
+        Prompt.fr = "Boîtier DIP selon son nombre de broches (la puce grandit avec lui)"
+        Format.de = "DIP-8;DIP-14;DIP-16;DIP-20;DIP-24;DIP-28"
+        Format.en = "DIP-8;DIP-14;DIP-16;DIP-20;DIP-24;DIP-28"
+        Format.es = "DIP-8;DIP-14;DIP-16;DIP-20;DIP-24;DIP-28"
+        Format.it = "DIP-8;DIP-14;DIP-16;DIP-20;DIP-24;DIP-28"
+        Format.fr = "DIP-8;DIP-14;DIP-16;DIP-20;DIP-24;DIP-28"
+        Value = INDEX(0,Prop.Package.Format)
+
+[Actions]
+Package:  Action = 0
+        Menu.de = "Gehäuse"
+        Menu.en = "Package"
+        Menu.es = "Encapsulado"
+        Menu.it = "Contenitore"
+        Menu.fr = "Boîtier"
+Package0:  Action = SETF(GETREF(Prop.Package),"INDEX(0,Prop.Package.Format)")
+        Checked = User.Package=0; FlyoutChild = TRUE
+        Menu.de = "DIP-8"
+        Menu.en = "DIP-8"
+        Menu.es = "DIP-8"
+        Menu.it = "DIP-8"
+        Menu.fr = "DIP-8"
+Package1:  Action = SETF(GETREF(Prop.Package),"INDEX(1,Prop.Package.Format)")
+        Checked = User.Package=1; FlyoutChild = TRUE
+        Menu.de = "DIP-14"
+        Menu.en = "DIP-14"
+        Menu.es = "DIP-14"
+        Menu.it = "DIP-14"
+        Menu.fr = "DIP-14"
+Package2:  Action = SETF(GETREF(Prop.Package),"INDEX(2,Prop.Package.Format)")
+        Checked = User.Package=2; FlyoutChild = TRUE
+        Menu.de = "DIP-16"
+        Menu.en = "DIP-16"
+        Menu.es = "DIP-16"
+        Menu.it = "DIP-16"
+        Menu.fr = "DIP-16"
+Package3:  Action = SETF(GETREF(Prop.Package),"INDEX(3,Prop.Package.Format)")
+        Checked = User.Package=3; FlyoutChild = TRUE
+        Menu.de = "DIP-20"
+        Menu.en = "DIP-20"
+        Menu.es = "DIP-20"
+        Menu.it = "DIP-20"
+        Menu.fr = "DIP-20"
+Package4:  Action = SETF(GETREF(Prop.Package),"INDEX(4,Prop.Package.Format)")
+        Checked = User.Package=4; FlyoutChild = TRUE
+        Menu.de = "DIP-24"
+        Menu.en = "DIP-24"
+        Menu.es = "DIP-24"
+        Menu.it = "DIP-24"
+        Menu.fr = "DIP-24"
+Package5:  Action = SETF(GETREF(Prop.Package),"INDEX(5,Prop.Package.Format)")
+        Checked = User.Package=5; FlyoutChild = TRUE
+        Menu.de = "DIP-28"
+        Menu.en = "DIP-28"
+        Menu.es = "DIP-28"
+        Menu.it = "DIP-28"
+        Menu.fr = "DIP-28"
+
+[Controls]
+Row_1:  X = Width*0.5; Y = Height+1 mm+0.5*(ABS(SIN(Angle))*TxtWidth+ABS(COS(Angle))*TxtHeight)
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = 0; Y = Height-Width*0.25*(1+MIN(1,User.N)); DirX = 1; DirY = 0
+Row  X = Width; Y = Height-Width*0.25*(1+MIN(1,User.N)); DirX = -1; DirY = 0
+Row  X = 0; Y = Height-Width*0.25*(1+MIN(2,User.N)); DirX = 1; DirY = 0
+Row  X = Width; Y = Height-Width*0.25*(1+MIN(2,User.N)); DirX = -1; DirY = 0
+Row  X = 0; Y = Height-Width*0.25*(1+MIN(3,User.N)); DirX = 1; DirY = 0
+Row  X = Width; Y = Height-Width*0.25*(1+MIN(3,User.N)); DirX = -1; DirY = 0
+Row  X = 0; Y = Height-Width*0.25*(1+MIN(4,User.N)); DirX = 1; DirY = 0
+Row  X = Width; Y = Height-Width*0.25*(1+MIN(4,User.N)); DirX = -1; DirY = 0
+Row  X = 0; Y = Height-Width*0.25*(1+MIN(5,User.N)); DirX = 1; DirY = 0
+Row  X = Width; Y = Height-Width*0.25*(1+MIN(5,User.N)); DirX = -1; DirY = 0
+Row  X = 0; Y = Height-Width*0.25*(1+MIN(6,User.N)); DirX = 1; DirY = 0
+Row  X = Width; Y = Height-Width*0.25*(1+MIN(6,User.N)); DirX = -1; DirY = 0
+Row  X = 0; Y = Height-Width*0.25*(1+MIN(7,User.N)); DirX = 1; DirY = 0
+Row  X = Width; Y = Height-Width*0.25*(1+MIN(7,User.N)); DirX = -1; DirY = 0
+Row  X = 0; Y = Height-Width*0.25*(1+MIN(8,User.N)); DirX = 1; DirY = 0
+Row  X = Width; Y = Height-Width*0.25*(1+MIN(8,User.N)); DirX = -1; DirY = 0
+Row  X = 0; Y = Height-Width*0.25*(1+MIN(9,User.N)); DirX = 1; DirY = 0
+Row  X = Width; Y = Height-Width*0.25*(1+MIN(9,User.N)); DirX = -1; DirY = 0
+Row  X = 0; Y = Height-Width*0.25*(1+MIN(10,User.N)); DirX = 1; DirY = 0
+Row  X = Width; Y = Height-Width*0.25*(1+MIN(10,User.N)); DirX = -1; DirY = 0
+Row  X = 0; Y = Height-Width*0.25*(1+MIN(11,User.N)); DirX = 1; DirY = 0
+Row  X = Width; Y = Height-Width*0.25*(1+MIN(11,User.N)); DirX = -1; DirY = 0
+Row  X = 0; Y = Height-Width*0.25*(1+MIN(12,User.N)); DirX = 1; DirY = 0
+Row  X = Width; Y = Height-Width*0.25*(1+MIN(12,User.N)); DirX = -1; DirY = 0
+Row  X = 0; Y = Height-Width*0.25*(1+MIN(13,User.N)); DirX = 1; DirY = 0
+Row  X = Width; Y = Height-Width*0.25*(1+MIN(13,User.N)); DirX = -1; DirY = 0
+Row  X = 0; Y = Height-Width*0.25*(1+MIN(14,User.N)); DirX = 1; DirY = 0
+Row  X = Width; Y = Height-Width*0.25*(1+MIN(14,User.N)); DirX = -1; DirY = 0
+
+[Geometry]
+MoveTo  X = Width*0.25; Y = Height-Width*0.25
+LineTo  X = Width*0.425; Y = Height-Width*0.25
+EllipticalArcTo  X = Width*0.575; Y = Height-Width*0.25; A = Width*0.5; B = Height-Width*0.325; C = 0 deg; D = 1
+LineTo  X = Width*0.75; Y = Height-Width*0.25
+LineTo  X = Width*0.75; Y = Height-Width*0.25*(User.N+2)
+LineTo  X = Width*0.25; Y = Height-Width*0.25*(User.N+2)
+LineTo  X = Width*0.25; Y = Height-Width*0.25
+
+[Geometry]
+MoveTo  X = 0; Y = Height-Width*0.54
+LineTo  X = Width*0.25; Y = Height-Width*0.54
+LineTo  X = Width*0.25; Y = Height-Width*0.46
+LineTo  X = 0; Y = Height-Width*0.46
+LineTo  X = 0; Y = Height-Width*0.54
+
+[Geometry]
+MoveTo  X = Width*0.75; Y = Height-Width*0.54
+LineTo  X = Width; Y = Height-Width*0.54
+LineTo  X = Width; Y = Height-Width*0.46
+LineTo  X = Width*0.75; Y = Height-Width*0.46
+LineTo  X = Width*0.75; Y = Height-Width*0.54
+
+[Geometry]
+MoveTo  X = 0; Y = Height-Width*0.79
+LineTo  X = Width*0.25; Y = Height-Width*0.79
+LineTo  X = Width*0.25; Y = Height-Width*0.71
+LineTo  X = 0; Y = Height-Width*0.71
+LineTo  X = 0; Y = Height-Width*0.79
+
+[Geometry]
+MoveTo  X = Width*0.75; Y = Height-Width*0.79
+LineTo  X = Width; Y = Height-Width*0.79
+LineTo  X = Width; Y = Height-Width*0.71
+LineTo  X = Width*0.75; Y = Height-Width*0.71
+LineTo  X = Width*0.75; Y = Height-Width*0.79
+
+[Geometry]
+MoveTo  X = 0; Y = Height-Width*1.04
+LineTo  X = Width*0.25; Y = Height-Width*1.04
+LineTo  X = Width*0.25; Y = Height-Width*0.96
+LineTo  X = 0; Y = Height-Width*0.96
+LineTo  X = 0; Y = Height-Width*1.04
+
+[Geometry]
+MoveTo  X = Width*0.75; Y = Height-Width*1.04
+LineTo  X = Width; Y = Height-Width*1.04
+LineTo  X = Width; Y = Height-Width*0.96
+LineTo  X = Width*0.75; Y = Height-Width*0.96
+LineTo  X = Width*0.75; Y = Height-Width*1.04
+
+[Geometry]
+MoveTo  X = 0; Y = Height-Width*1.29
+LineTo  X = Width*0.25; Y = Height-Width*1.29
+LineTo  X = Width*0.25; Y = Height-Width*1.21
+LineTo  X = 0; Y = Height-Width*1.21
+LineTo  X = 0; Y = Height-Width*1.29
+
+[Geometry]
+MoveTo  X = Width*0.75; Y = Height-Width*1.29
+LineTo  X = Width; Y = Height-Width*1.29
+LineTo  X = Width; Y = Height-Width*1.21
+LineTo  X = Width*0.75; Y = Height-Width*1.21
+LineTo  X = Width*0.75; Y = Height-Width*1.29
+
+[Geometry]
+NoShow = NOT(User.N>=5)
+MoveTo  X = 0; Y = Height-Width*1.54
+LineTo  X = Width*0.25; Y = Height-Width*1.54
+LineTo  X = Width*0.25; Y = Height-Width*1.46
+LineTo  X = 0; Y = Height-Width*1.46
+LineTo  X = 0; Y = Height-Width*1.54
+
+[Geometry]
+NoShow = NOT(User.N>=5)
+MoveTo  X = Width*0.75; Y = Height-Width*1.54
+LineTo  X = Width; Y = Height-Width*1.54
+LineTo  X = Width; Y = Height-Width*1.46
+LineTo  X = Width*0.75; Y = Height-Width*1.46
+LineTo  X = Width*0.75; Y = Height-Width*1.54
+
+[Geometry]
+NoShow = NOT(User.N>=6)
+MoveTo  X = 0; Y = Height-Width*1.79
+LineTo  X = Width*0.25; Y = Height-Width*1.79
+LineTo  X = Width*0.25; Y = Height-Width*1.71
+LineTo  X = 0; Y = Height-Width*1.71
+LineTo  X = 0; Y = Height-Width*1.79
+
+[Geometry]
+NoShow = NOT(User.N>=6)
+MoveTo  X = Width*0.75; Y = Height-Width*1.79
+LineTo  X = Width; Y = Height-Width*1.79
+LineTo  X = Width; Y = Height-Width*1.71
+LineTo  X = Width*0.75; Y = Height-Width*1.71
+LineTo  X = Width*0.75; Y = Height-Width*1.79
+
+[Geometry]
+NoShow = NOT(User.N>=7)
+MoveTo  X = 0; Y = Height-Width*2.04
+LineTo  X = Width*0.25; Y = Height-Width*2.04
+LineTo  X = Width*0.25; Y = Height-Width*1.96
+LineTo  X = 0; Y = Height-Width*1.96
+LineTo  X = 0; Y = Height-Width*2.04
+
+[Geometry]
+NoShow = NOT(User.N>=7)
+MoveTo  X = Width*0.75; Y = Height-Width*2.04
+LineTo  X = Width; Y = Height-Width*2.04
+LineTo  X = Width; Y = Height-Width*1.96
+LineTo  X = Width*0.75; Y = Height-Width*1.96
+LineTo  X = Width*0.75; Y = Height-Width*2.04
+
+[Geometry]
+NoShow = NOT(User.N>=8)
+MoveTo  X = 0; Y = Height-Width*2.29
+LineTo  X = Width*0.25; Y = Height-Width*2.29
+LineTo  X = Width*0.25; Y = Height-Width*2.21
+LineTo  X = 0; Y = Height-Width*2.21
+LineTo  X = 0; Y = Height-Width*2.29
+
+[Geometry]
+NoShow = NOT(User.N>=8)
+MoveTo  X = Width*0.75; Y = Height-Width*2.29
+LineTo  X = Width; Y = Height-Width*2.29
+LineTo  X = Width; Y = Height-Width*2.21
+LineTo  X = Width*0.75; Y = Height-Width*2.21
+LineTo  X = Width*0.75; Y = Height-Width*2.29
+
+[Geometry]
+NoShow = NOT(User.N>=9)
+MoveTo  X = 0; Y = Height-Width*2.54
+LineTo  X = Width*0.25; Y = Height-Width*2.54
+LineTo  X = Width*0.25; Y = Height-Width*2.46
+LineTo  X = 0; Y = Height-Width*2.46
+LineTo  X = 0; Y = Height-Width*2.54
+
+[Geometry]
+NoShow = NOT(User.N>=9)
+MoveTo  X = Width*0.75; Y = Height-Width*2.54
+LineTo  X = Width; Y = Height-Width*2.54
+LineTo  X = Width; Y = Height-Width*2.46
+LineTo  X = Width*0.75; Y = Height-Width*2.46
+LineTo  X = Width*0.75; Y = Height-Width*2.54
+
+[Geometry]
+NoShow = NOT(User.N>=10)
+MoveTo  X = 0; Y = Height-Width*2.79
+LineTo  X = Width*0.25; Y = Height-Width*2.79
+LineTo  X = Width*0.25; Y = Height-Width*2.71
+LineTo  X = 0; Y = Height-Width*2.71
+LineTo  X = 0; Y = Height-Width*2.79
+
+[Geometry]
+NoShow = NOT(User.N>=10)
+MoveTo  X = Width*0.75; Y = Height-Width*2.79
+LineTo  X = Width; Y = Height-Width*2.79
+LineTo  X = Width; Y = Height-Width*2.71
+LineTo  X = Width*0.75; Y = Height-Width*2.71
+LineTo  X = Width*0.75; Y = Height-Width*2.79
+
+[Geometry]
+NoShow = NOT(User.N>=11)
+MoveTo  X = 0; Y = Height-Width*3.04
+LineTo  X = Width*0.25; Y = Height-Width*3.04
+LineTo  X = Width*0.25; Y = Height-Width*2.96
+LineTo  X = 0; Y = Height-Width*2.96
+LineTo  X = 0; Y = Height-Width*3.04
+
+[Geometry]
+NoShow = NOT(User.N>=11)
+MoveTo  X = Width*0.75; Y = Height-Width*3.04
+LineTo  X = Width; Y = Height-Width*3.04
+LineTo  X = Width; Y = Height-Width*2.96
+LineTo  X = Width*0.75; Y = Height-Width*2.96
+LineTo  X = Width*0.75; Y = Height-Width*3.04
+
+[Geometry]
+NoShow = NOT(User.N>=12)
+MoveTo  X = 0; Y = Height-Width*3.29
+LineTo  X = Width*0.25; Y = Height-Width*3.29
+LineTo  X = Width*0.25; Y = Height-Width*3.21
+LineTo  X = 0; Y = Height-Width*3.21
+LineTo  X = 0; Y = Height-Width*3.29
+
+[Geometry]
+NoShow = NOT(User.N>=12)
+MoveTo  X = Width*0.75; Y = Height-Width*3.29
+LineTo  X = Width; Y = Height-Width*3.29
+LineTo  X = Width; Y = Height-Width*3.21
+LineTo  X = Width*0.75; Y = Height-Width*3.21
+LineTo  X = Width*0.75; Y = Height-Width*3.29
+
+[Geometry]
+NoShow = NOT(User.N>=13)
+MoveTo  X = 0; Y = Height-Width*3.54
+LineTo  X = Width*0.25; Y = Height-Width*3.54
+LineTo  X = Width*0.25; Y = Height-Width*3.46
+LineTo  X = 0; Y = Height-Width*3.46
+LineTo  X = 0; Y = Height-Width*3.54
+
+[Geometry]
+NoShow = NOT(User.N>=13)
+MoveTo  X = Width*0.75; Y = Height-Width*3.54
+LineTo  X = Width; Y = Height-Width*3.54
+LineTo  X = Width; Y = Height-Width*3.46
+LineTo  X = Width*0.75; Y = Height-Width*3.46
+LineTo  X = Width*0.75; Y = Height-Width*3.54
+
+[Geometry]
+NoShow = NOT(User.N>=14)
+MoveTo  X = 0; Y = Height-Width*3.79
+LineTo  X = Width*0.25; Y = Height-Width*3.79
+LineTo  X = Width*0.25; Y = Height-Width*3.71
+LineTo  X = 0; Y = Height-Width*3.71
+LineTo  X = 0; Y = Height-Width*3.79
+
+[Geometry]
+NoShow = NOT(User.N>=14)
+MoveTo  X = Width*0.75; Y = Height-Width*3.79
+LineTo  X = Width; Y = Height-Width*3.79
+LineTo  X = Width; Y = Height-Width*3.71
+LineTo  X = Width*0.75; Y = Height-Width*3.71
+LineTo  X = Width*0.75; Y = Height-Width*3.79
+
+[Part Ink]
+
+[Shape]
+# fest in der Linienfarbe des Symbols (Pfeilspitzen, kurze Platte, Punkte)
+LineColor = Sheet.1!LineColor
+LineWeight = Sheet.1!LineWeight
+LinePattern = 1
+FillForegnd = Sheet.1!LineColor
+FillBkgnd = Sheet.1!LineColor
+FillPattern = 1
+FillForegndTrans = 0%
+ShdwPattern = 0
+LockTextEdit = 1
+
+[Geometry]
+Ellipse  X = Width*0.38; Y = Height-Width*0.5; A = Width*0.38+Width*0.035; B = Height-Width*0.5; C = Width*0.38; D = Height-Width*0.5+Width*0.035

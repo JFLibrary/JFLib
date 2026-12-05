@@ -16,6 +16,8 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 - `next_dialog_max(dip)`: the next `dialog_begin` may grow wider than the style's `SM_DLG_MAX` (still inside the window): a dialog whose content has a fixed width the style cannot hold no longer reaches past its edge
 - `ribbon_small_split_button(id, menu_id, label, menu_label, icon, flags, menu_flags)`: a one-row split button whose action and chevron share one outline and hover look, with a hairline between them while either is pointed at; both parts focusable and named, Alt+Down or F4 opens the menu
 - `DP_ASK` (a `DockPanel` flag) and `DockState::hide_asked`: the panel's hide button, its menu row Ausblenden and its floating window's close button leave it shown and report it once, so the app can ask first
+- `WF_MOVE_SELF` (a window flag): the title bar is no drag region for the system, the app moves the window itself while it is held (only where `plat::cursor_screen` answers, and in headless runs)
+- Dock: a floating window dragged by its title bar follows the pointer and shows the drop markers (drawn over the dragged window too); released over a marker or a tab strip its panels dock there, elsewhere it stays where it was moved; a click docks nothing, Esc ends the move (Windows and headless runs; Linux and macOS move it as before). docktest title.uis
 
 ### Changed
 
@@ -29,6 +31,7 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 - Windows: the frame DWM draws around a window (the caption of a window with the system's frame, Windows 11's border) stayed light in the dark theme. The OS windows ask DWM for frames as dark as the theme now (`plat::set_frame_dark`; the border's colour stays the system's, and where DWM has no dark frames nothing changes) and switch with it (`theme_set`, the system's setting, high contrast). A theme known before the main window is made (`AF_DARK` / `AF_LIGHT`, `--theme`, the system's setting with high contrast and `jfgui_THEME`, which are read before the window on Windows now) gives it its frame before it is shown; one `App::init` chooses (a saved theme) comes after the window is shown, so its first frame can still be light.
 - A second `tooltip()` for the same widget in one pass replaces the first instead of drawing over it (a ribbon button names itself and the app adds its fuller text: a shorter text on top left the longer one showing at its sides)
 - A ribbon group's dialog launcher is 4 DIP wider than the caption is high: its 16 DIP icon, set 4 DIP in, lost its right edge to the button's clip
+- Menus get their popup ids from a table (one per static array and salt, in the order first needed) instead of a 20-bit hash of the array's address: two submenus of one menu could share an id in one build and not in another, both counted as open and the later one's rows showed under the earlier row (JFDiagrammer's Weitere Shapes › Allgemein without its stencils in one Linux build, found by JD35)
 
 ## [0.2.2] - 2026-12-02
 

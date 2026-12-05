@@ -1,0 +1,26 @@
+# Erzeugt von stencils/make_bp_symbols.py (JD36) -- nicht von Hand ändern.
+# Person 2 (SH-034, JD36): eigene Grafik im Stil des Symbolsatzes (person_2.svg)
+master: Person 2
+name.de: Person 2
+name.en: Person 2
+name.es: Persona 2
+name.it: Persona 2
+name.fr: Personne 2
+prompt.de: Eine einzelne Person im Ablauf, als stehende Figur.
+prompt.en: A single person in the flow, as a standing figure.
+prompt.es: Una persona en el flujo, como figura de pie.
+prompt.it: Una persona nel flusso, come figura in piedi.
+prompt.fr: Une personne dans le flux, en silhouette debout.
+keywords.de: Person, Figur, Mitarbeiter, Mensch
+keywords.en: person, figure, employee, human
+keywords.es: persona, figura, empleado
+keywords.it: persona, figura, dipendente
+keywords.fr: personne, silhouette, employé
+text.de: Person 2
+text.en: Person 2
+text.es: Persona 2
+text.it: Persona 2
+text.fr: Personne 2
+line_style: Connector
+svg: person_2.svg
+include: ../workflow_common/icon.inc

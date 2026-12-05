@@ -1,0 +1,98 @@
+# Erzeugt von templates/make_bp_templates.py (JD36) -- nicht von Hand ändern.
+# Startdiagramm „Beispiel: DMAIC“ (VL-36): die fünf Phasen als Prozesse mit einer Entscheidung, Shapes der Six-Sigma-
+# Flussdiagramm-Schablone (Kopien des Standardflussdiagramms).
+starter: dmaic
+name.de: Beispiel: DMAIC
+name.en: Sample: DMAIC
+name.es: Ejemplo: DMAIC
+name.it: Esempio: DMAIC
+name.fr: Exemple : DMAIC
+description.de: Der Six-Sigma-Zyklus Definieren, Messen, Analysieren, Verbessern, Steuern als Flussdiagramm.
+description.en: The Six Sigma cycle define, measure, analyze, improve, control as a flowchart.
+description.es: El ciclo Six Sigma definir, medir, analizar, mejorar, controlar como diagrama de flujo.
+description.it: Il ciclo Six Sigma definire, misurare, analizzare, migliorare, controllare come diagramma di flusso.
+description.fr: Le cycle Six Sigma définir, mesurer, analyser, améliorer, contrôler sous forme d'organigramme.
+
+[Shapes]
+start: Stencil = "six_sigma_flow"; Master = "Start/End"
+       PinX = 30 mm; PinX.us = 1.063 in; PinY = 150 mm; PinY.us = 5.315 in
+       Text.de = "Projekt"
+       Text.en = "Project"
+       Text.es = "Proyecto"
+       Text.it = "Progetto"
+       Text.fr = "Projet"
+p0: Stencil = "six_sigma_flow"; Master = "Process"
+    PinX = 75 mm; PinX.us = 2.657 in; PinY = 150 mm; PinY.us = 5.315 in
+    Text.de = "Definieren"
+    Text.en = "Define"
+    Text.es = "Definir"
+    Text.it = "Definire"
+    Text.fr = "Définir"
+p1: Stencil = "six_sigma_flow"; Master = "Process"
+    PinX = 120 mm; PinX.us = 4.252 in; PinY = 150 mm; PinY.us = 5.315 in
+    Text.de = "Messen"
+    Text.en = "Measure"
+    Text.es = "Medir"
+    Text.it = "Misurare"
+    Text.fr = "Mesurer"
+p2: Stencil = "six_sigma_flow"; Master = "Process"
+    PinX = 165 mm; PinX.us = 5.846 in; PinY = 150 mm; PinY.us = 5.315 in
+    Text.de = "Analysieren"
+    Text.en = "Analyze"
+    Text.es = "Analizar"
+    Text.it = "Analizzare"
+    Text.fr = "Analyser"
+p3: Stencil = "six_sigma_flow"; Master = "Process"
+    PinX = 210 mm; PinX.us = 7.441 in; PinY = 150 mm; PinY.us = 5.315 in
+    Text.de = "Verbessern"
+    Text.en = "Improve"
+    Text.es = "Mejorar"
+    Text.it = "Migliorare"
+    Text.fr = "Améliorer"
+p4: Stencil = "six_sigma_flow"; Master = "Process"
+    PinX = 255 mm; PinX.us = 9.035 in; PinY = 150 mm; PinY.us = 5.315 in
+    Text.de = "Steuern"
+    Text.en = "Control"
+    Text.es = "Controlar"
+    Text.it = "Controllare"
+    Text.fr = "Contrôler"
+ok: Stencil = "six_sigma_flow"; Master = "Decision"
+    PinX = 255 mm; PinX.us = 9.035 in; PinY = 110 mm; PinY.us = 3.898 in
+    Text.de = "Ziel erreicht?"
+    Text.en = "Goal reached?"
+    Text.es = "¿Objetivo logrado?"
+    Text.it = "Obiettivo raggiunto?"
+    Text.fr = "Objectif atteint ?"
+end: Stencil = "six_sigma_flow"; Master = "Start/End"
+     PinX = 255 mm; PinX.us = 9.035 in; PinY = 70 mm; PinY.us = 2.48 in
+     Text.de = "Abschluss"
+     Text.en = "Close"
+     Text.es = "Cierre"
+     Text.it = "Chiusura"
+     Text.fr = "Clôture"
+c0: From = "start"; To = "p0"
+c1: From = "p0"; To = "p1"
+c2: From = "p1"; To = "p2"
+c3: From = "p2"; To = "p3"
+c4: From = "p3"; To = "p4"
+c5: From = "p4"; To = "ok"
+c6: From = "ok"; To = "end"
+    Text.de = "ja"
+    Text.en = "yes"
+    Text.es = "sí"
+    Text.it = "sì"
+    Text.fr = "oui"
+c7: From = "ok"; To = "p2"
+    Text.de = "nein"
+    Text.en = "no"
+    Text.es = "no"
+    Text.it = "no"
+    Text.fr = "non"
+tip: Stencil = "callouts"; Master = "Tip"; Tip = TRUE
+     PinX = 90 mm; PinX.us = 3.189 in; PinY = 70 mm; PinY.us = 2.48 in
+     Width = 90 mm; Width.us = 3.189 in; Height = 18 mm; Height.us = 0.638 in
+     Text.de = "Tipp: Die Shapes sind die des Standardflussdiagramms; ein House of Quality finden Sie in der Schablone daneben. Diesen Hinweis können Sie löschen."
+     Text.en = "Tip: The shapes are those of the basic flowchart; a house of quality is in the stencil next to it. You can delete this note."
+     Text.es = "Consejo: las formas son las del diagrama de flujo básico; la casa de la calidad está en la plantilla de al lado. Puede borrar esta nota."
+     Text.it = "Suggerimento: le forme sono quelle del diagramma di flusso di base; la casa della qualità è nello stencil accanto. Puoi eliminare questa nota."
+     Text.fr = "Astuce : les formes sont celles de l'organigramme de base ; la maison de la qualité est dans le gabarit voisin. Vous pouvez supprimer cette note."
