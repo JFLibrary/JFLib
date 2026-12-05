@@ -1,0 +1,810 @@
+// quic -- QUIC over UDP (netpkt::quic with netio's TLS): a client's connection with a socket of
+// its own and a thread that drives it, a server's socket with the connections it accepts; streams
+// read and written in calls that wait
+//
+//   Connection::connect(addr, tls, options)    a client (tls: ClientConfig with its ALPN names)
+//   Server::bind(addr, tls, options)           a server; accept() -> Connection
+//   open / write_all / finish / read / read_to_end / accept_stream / reset / stop / close
+//   migrate (a client moves to a new local port), key_update, early, resumed, stats
+//
+// A server's one thread reads the socket, hands each datagram to its connection by the
+// Destination Connection ID, and answers the rest as netpkt::quic::endpoint says (Version
+// Negotiation, a Retry when Options::retry asks for one, a stateless reset at a limited rate);
+// it runs the timers of all its connections.  Calls on a connection send what they can at once;
+// what waits (for acknowledgments, for the pacer) goes when the thread is woken by the next
+// datagram or timer.
+
+use alloc::boxed::Box;
+use alloc::collections::{BTreeMap, VecDeque};
+use alloc::string::String;
+use alloc::sync::Arc;
+use alloc::vec::Vec;
+use core::sync::atomic::{AtomicBool, Ordering};
+
+use netpkt::quic::endpoint::{self, Action, Policy, Tokens};
+use netpkt::quic::{Addr, Config, Conn, Early, Event, Stats, StreamError};
+use plat::net::{IpAddr, NetError, NetErrorKind, SocketAddr, UdpSocket};
+use plat::sync::{Condvar, Mutex};
+
+use crate::tls;
+
+/// the longest a thread sleeps before it looks at its connections again
+const MAX_SLEEP_MS: u64 = 25;
+/// the largest datagram read
+const RECV_BUF: usize = 65_536;
+
+/// why a QUIC call failed
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum QuicError {
+    Net(NetError),
+    /// the connection ended: by the application (`app`) or the transport, with its code and
+    /// reason, by the peer or by us
+    Closed { app: bool, code: u64, reason: String, by_peer: bool },
+    TimedOut,
+    Stream(StreamError),
+}
+
+impl core::fmt::Display for QuicError {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        match self {
+            QuicError::Net(e) => write!(f, "{}", e),
+            QuicError::Closed { app, code, reason, by_peer } => {
+                let who = if *by_peer { "peer" } else { "local" };
+                let what = if *app { String::from("application error") } else { String::from(netpkt::quic::error_name(*code)) };
+                write!(f, "QUIC connection closed ({}, {} 0x{:x}): {}", who, what, code, reason)
+            }
+            QuicError::TimedOut => f.write_str("QUIC: timed out"),
+            QuicError::Stream(e) => write!(f, "QUIC stream: {:?}", e),
+        }
+    }
+}
+
+impl From<NetError> for QuicError {
+    fn from(e: NetError) -> QuicError {
+        QuicError::Net(e)
+    }
+}
+
+/// the settings of a client or a server
+#[derive(Clone)]
+#[non_exhaustive]
+pub struct Options {
+    pub quic: Config,
+    /// how long a call waits (connecting, a stream that does not move): milliseconds, 0 forever
+    pub timeout_ms: u32,
+    /// a client: send 0-RTT when a session allows it (connect returns before the handshake ends)
+    pub early: bool,
+    /// a server: every client without a token of ours gets a Retry first (RFC 9000 8.1.2)
+    pub retry: bool,
+    /// a server: the connections it keeps at once (more are refused)
+    pub max_conns: usize,
+    /// a server: NEW_TOKEN tokens to its clients, for their next connections
+    pub new_tokens: bool,
+}
+
+impl Default for Options {
+    fn default() -> Options {
+        Options { quic: Config::default(), timeout_ms: 30_000, early: false, retry: false, max_conns: 1024, new_tokens: true }
+    }
+}
+
+pub fn to_addr(a: &SocketAddr) -> Addr {
+    match a.ip {
+        IpAddr::V4(v) => Addr::v4(v, a.port),
+        IpAddr::V6(v) => Addr::v6(v, a.port),
+    }
+}
+
+/// the address as a socket of this family takes it (an IPv6 socket: IPv4 mapped)
+pub fn from_addr(a: &Addr, v6: bool) -> SocketAddr {
+    match a.ipv4() {
+        Some(v) if !v6 => SocketAddr::new(IpAddr::V4(v), a.port),
+        _ => SocketAddr::new(IpAddr::V6(a.ip), a.port),
+    }
+}
+
+fn now() -> u64 {
+    plat::time_us()
+}
+
+fn seed() -> [u8; 32] {
+    plat::random_bytes()
+}
+
+/// a protocol over a QUIC connection that this module's threads drive: QUIC's streams as they
+/// are (Conn), or HTTP/3 (crate::h3)
+pub(crate) trait Proto: Send + 'static {
+    fn conn(&self) -> &Conn;
+    fn conn_mut(&mut self) -> &mut Conn;
+    fn recv(&mut self, d: &mut [u8], from: Addr, now: u64) {
+        self.conn_mut().recv(d, from, now)
+    }
+    fn on_timeout(&mut self, now: u64) {
+        self.conn_mut().on_timeout(now)
+    }
+    /// the transport's events (a protocol keeps its own)
+    fn events(&mut self) -> Vec<Event> {
+        self.conn_mut().take_events()
+    }
+}
+
+impl Proto for Conn {
+    fn conn(&self) -> &Conn {
+        self
+    }
+    fn conn_mut(&mut self) -> &mut Conn {
+        self
+    }
+}
+
+/// what a connection's program has not taken yet
+pub(crate) struct St<P> {
+    pub(crate) conn: P,
+    pub(crate) opened: VecDeque<u64>,
+    pub(crate) closed: Option<QuicError>,
+    pub(crate) connected: bool,
+    tokens: Vec<Vec<u8>>,
+    /// connection IDs that came and went since the server's thread last looked
+    cids_new: Vec<Vec<u8>>,
+    cids_gone: Vec<Vec<u8>>,
+    out: Vec<u8>,
+}
+
+pub(crate) struct Inner<P> {
+    pub(crate) st: Mutex<St<P>>,
+    pub(crate) cv: Condvar,
+    sock: Mutex<Arc<UdpSocket>>,
+    v6: bool,
+    stop: AtomicBool,
+    timeout_ms: u32,
+}
+
+impl<P: Proto> Inner<P> {
+    fn new(conn: P, sock: Arc<UdpSocket>, v6: bool, timeout_ms: u32) -> Arc<Inner<P>> {
+        let st = St { conn, opened: VecDeque::new(), closed: None, connected: false, tokens: Vec::new(), cids_new: Vec::new(), cids_gone: Vec::new(), out: alloc::vec![0u8; 1500] };
+        Arc::new(Inner { st: Mutex::new(st), cv: Condvar::new(), sock: Mutex::new(sock), v6, stop: AtomicBool::new(false), timeout_ms })
+    }
+
+    /// sends what the connection has, takes its events
+    pub(crate) fn pump(&self, st: &mut St<P>) {
+        let sock = self.sock.lock().clone();
+        let t = now();
+        let mut out = core::mem::take(&mut st.out);
+        while let Some((n, to)) = st.conn.conn_mut().send(&mut out, t) {
+            let _ = sock.send_to(&out[..n], &from_addr(&to, self.v6));
+        }
+        st.out = out;
+        let mut any = false;
+        for e in st.conn.events() {
+            any = true;
+            match e {
+                Event::Connected => st.connected = true,
+                Event::Opened(id) => st.opened.push_back(id),
+                Event::NewToken(t) => {
+                    if st.tokens.len() < 8 {
+                        st.tokens.push(t);
+                    }
+                }
+                Event::CidNew(c) => st.cids_new.push(c),
+                Event::CidRetired(c) => st.cids_gone.push(c),
+                Event::Closed { app, code, reason, by_peer } => {
+                    if st.closed.is_none() {
+                        st.closed = Some(QuicError::Closed { app, code, reason, by_peer });
+                    }
+                }
+                _ => {}
+            }
+        }
+        if st.conn.conn().is_closed() && st.closed.is_none() {
+            st.closed = Some(QuicError::Closed { app: false, code: 0, reason: String::from("closed"), by_peer: false });
+        }
+        if any || st.conn.conn().is_closing() {
+            self.cv.notify_all();
+        }
+    }
+
+    fn recv(&self, d: &mut [u8], from: &SocketAddr) {
+        let mut st = self.st.lock();
+        st.conn.recv(d, to_addr(from), now());
+        self.pump(&mut st);
+        // stream data and acknowledgments wake the calls that wait
+        self.cv.notify_all();
+    }
+
+    fn tick(&self) -> Option<u64> {
+        let mut st = self.st.lock();
+        let t = now();
+        if st.conn.conn().timeout().is_some_and(|x| x <= t) {
+            st.conn.on_timeout(t);
+            self.pump(&mut st);
+            self.cv.notify_all();
+        }
+        st.conn.conn().timeout()
+    }
+
+    /// waits on the connection until `ready` gives a value (or the timeout, or the end)
+    pub(crate) fn wait<R>(&self, ready: impl FnMut(&mut St<P>) -> Option<Result<R, QuicError>>) -> Result<R, QuicError> {
+        let deadline = if self.timeout_ms == 0 { None } else { Some(now() + self.timeout_ms as u64 * 1000) };
+        self.wait_until(deadline, ready)
+    }
+
+    /// as wait, until `deadline` (microseconds of plat::time_us; None: forever)
+    pub(crate) fn wait_until<R>(&self, deadline: Option<u64>, mut ready: impl FnMut(&mut St<P>) -> Option<Result<R, QuicError>>) -> Result<R, QuicError> {
+        let mut st = self.st.lock();
+        loop {
+            let r = ready(&mut st);
+            // what the call gave the connection goes now (a partial write too)
+            self.pump(&mut st);
+            if let Some(r) = r {
+                return r;
+            }
+            if let Some(e) = st.closed.clone() {
+                return Err(e);
+            }
+            let left = match deadline {
+                Some(d) => {
+                    let t = now();
+                    if t >= d {
+                        return Err(QuicError::TimedOut);
+                    }
+                    Some((((d - t) / 1000) as u32).clamp(1, 1000))
+                }
+                None => Some(1000),
+            };
+            st = self.cv.wait_timeout(st, left).0;
+        }
+    }
+}
+
+/// a QUIC connection (a client's, or one a server accepted)
+pub struct Connection {
+    inner: Arc<Inner<Conn>>,
+    /// a client's thread
+    driver: Mutex<Option<plat::Thread>>,
+    client: bool,
+}
+
+fn stream_err<P>(e: StreamError, st: &St<P>) -> QuicError {
+    match (e, st.closed.as_ref()) {
+        (StreamError::Closed, Some(c)) => c.clone(),
+        _ => QuicError::Stream(e),
+    }
+}
+
+impl Connection {
+    /// connects to a server; `tls` names the server and the ALPN protocols (QUIC requires one),
+    /// with its sessions for resumption and 0-RTT.  Returns once the handshake is complete, or at
+    /// once when 0-RTT goes (Options::early and a session that allows it)
+    pub fn connect(addr: &SocketAddr, tls: tls::ClientConfig, options: Options) -> Result<Connection, QuicError> {
+        let (inner, driver, early) = connect_with(addr, tls, &options, |c| c)?;
+        let c = Connection { inner, driver: Mutex::new(Some(driver)), client: true };
+        if !early {
+            c.wait_connected()?;
+        }
+        Ok(c)
+    }
+
+    /// waits until the handshake is complete
+    pub fn wait_connected(&self) -> Result<(), QuicError> {
+        self.inner.wait(|st| st.connected.then_some(Ok(())))
+    }
+
+    pub fn is_connected(&self) -> bool {
+        self.inner.st.lock().connected
+    }
+
+    /// the peer's address now
+    pub fn peer(&self) -> SocketAddr {
+        from_addr(&self.inner.st.lock().conn.peer(), false)
+    }
+
+    /// the application protocol agreed on (ALPN)
+    pub fn alpn(&self) -> Option<String> {
+        self.inner.st.lock().conn.alpn().and_then(|a| String::from_utf8(a).ok())
+    }
+
+    pub fn early(&self) -> Early {
+        self.inner.st.lock().conn.early()
+    }
+
+    pub fn resumed(&self) -> bool {
+        self.inner.st.lock().conn.resumed()
+    }
+
+    pub fn stats(&self) -> Stats {
+        self.inner.st.lock().conn.stats()
+    }
+
+    /// (tests) the connection's timers and what waits
+    #[doc(hidden)]
+    pub fn debug_state(&self) -> String {
+        self.inner.st.lock().conn.debug_state()
+    }
+
+    /// a client: the NEW_TOKEN tokens of the server so far (Config::token of a later connection)
+    pub fn tokens(&self) -> Vec<Vec<u8>> {
+        self.inner.st.lock().tokens.clone()
+    }
+
+    /// the end of the connection, once it ended
+    pub fn closed(&self) -> Option<QuicError> {
+        self.inner.st.lock().closed.clone()
+    }
+
+    /// opens a stream (waits while the peer's limit holds it back)
+    pub fn open(&self, bidi: bool) -> Result<u64, QuicError> {
+        self.inner.wait(|st| st.conn.open(bidi).map(Ok))
+    }
+
+    /// writes all of `data` (waits while the stream's buffer is full)
+    pub fn write_all(&self, id: u64, data: &[u8]) -> Result<(), QuicError> {
+        let mut off = 0;
+        self.inner.wait(|st| {
+            match st.conn.write(id, &data[off..]) {
+                Ok(n) => off += n,
+                Err(e) => return Some(Err(stream_err(e, st))),
+            }
+            (off == data.len()).then_some(Ok(()))
+        })
+    }
+
+    /// writes what the stream takes now -> the bytes taken
+    pub fn write(&self, id: u64, data: &[u8]) -> Result<usize, QuicError> {
+        let mut st = self.inner.st.lock();
+        let r = st.conn.write(id, data).map_err(|e| stream_err(e, &st));
+        self.inner.pump(&mut st);
+        r
+    }
+
+    /// ends a stream of ours (FIN after its data)
+    pub fn finish(&self, id: u64) -> Result<(), QuicError> {
+        let mut st = self.inner.st.lock();
+        let r = st.conn.finish(id).map_err(|e| stream_err(e, &st));
+        self.inner.pump(&mut st);
+        r
+    }
+
+    /// waits until every byte written to a stream of ours was acknowledged
+    pub fn flush(&self, id: u64) -> Result<(), QuicError> {
+        self.inner.wait(|st| st.conn.stream_sent(id).then_some(Ok(())))
+    }
+
+    /// reads a stream (waits for data) -> (bytes, the end reached); 0 bytes and false never
+    pub fn read(&self, id: u64, buf: &mut [u8]) -> Result<(usize, bool), QuicError> {
+        self.inner.wait(|st| match st.conn.read(id, buf) {
+            Ok((0, false)) if !buf.is_empty() => None,
+            Ok(r) => Some(Ok(r)),
+            Err(e) => Some(Err(stream_err(e, st))),
+        })
+    }
+
+    /// reads a stream to its end (at most `max` bytes: more is an error)
+    pub fn read_to_end(&self, id: u64, max: usize) -> Result<Vec<u8>, QuicError> {
+        let mut out = Vec::new();
+        let mut buf = alloc::vec![0u8; 65536];
+        loop {
+            let (n, fin) = self.read(id, &mut buf)?;
+            if out.len() + n > max {
+                let _ = self.stop(id, 0);
+                return Err(QuicError::Stream(StreamError::Finished));
+            }
+            out.extend_from_slice(&buf[..n]);
+            if fin {
+                return Ok(out);
+            }
+        }
+    }
+
+    /// the next stream the peer opened (waits up to the connection's timeout)
+    pub fn accept_stream(&self) -> Result<u64, QuicError> {
+        self.inner.wait(|st| st.opened.pop_front().map(Ok))
+    }
+
+    /// resets the sending half of a stream
+    pub fn reset(&self, id: u64, code: u64) -> Result<(), QuicError> {
+        let mut st = self.inner.st.lock();
+        let r = st.conn.reset(id, code).map_err(|e| stream_err(e, &st));
+        self.inner.pump(&mut st);
+        r
+    }
+
+    /// asks the peer to stop sending on a stream
+    pub fn stop(&self, id: u64, code: u64) -> Result<(), QuicError> {
+        let mut st = self.inner.st.lock();
+        let r = st.conn.stop(id, code).map_err(|e| stream_err(e, &st));
+        self.inner.pump(&mut st);
+        r
+    }
+
+    /// a key update of our own
+    pub fn key_update(&self) {
+        let mut st = self.inner.st.lock();
+        st.conn.key_update();
+        self.inner.pump(&mut st);
+    }
+
+    /// a client moves to a new local port (a new socket): the path is validated with a new
+    /// connection ID (RFC 9000 9.2)
+    pub fn migrate(&self) -> Result<(), QuicError> {
+        if !self.client {
+            return Err(QuicError::Stream(StreamError::Unknown));
+        }
+        let local = SocketAddr::new(if self.inner.v6 { IpAddr::V6([0; 16]) } else { IpAddr::UNSPECIFIED_V4 }, 0);
+        let sock = Arc::new(UdpSocket::bind(&local)?);
+        let mut st = self.inner.st.lock();
+        if !st.conn.migrate(now()) {
+            return Err(QuicError::Stream(StreamError::Unknown));
+        }
+        *self.inner.sock.lock() = sock;
+        self.inner.pump(&mut st);
+        Ok(())
+    }
+
+    /// a client: moves to the server's preferred address (RFC 9000 9.6) -> false: none
+    pub fn migrate_to_preferred(&self) -> Result<bool, QuicError> {
+        let mut st = self.inner.st.lock();
+        let Some(p) = st.conn.preferred_address().cloned() else { return Ok(false) };
+        let to = if self.inner.v6 && p.v6.1 != 0 { Addr::v6(p.v6.0, p.v6.1) } else if p.v4.1 != 0 { Addr::v4(p.v4.0, p.v4.1) } else { return Ok(false) };
+        let local = SocketAddr::new(if self.inner.v6 { IpAddr::V6([0; 16]) } else { IpAddr::UNSPECIFIED_V4 }, 0);
+        let sock = Arc::new(UdpSocket::bind(&local)?);
+        if !st.conn.migrate_to_preferred(to, now()) {
+            return Ok(false);
+        }
+        *self.inner.sock.lock() = sock;
+        self.inner.pump(&mut st);
+        Ok(true)
+    }
+
+    /// ends the connection with the application's code
+    pub fn close(&self, code: u64, reason: &str) {
+        let mut st = self.inner.st.lock();
+        st.conn.close(code, reason.as_bytes(), now());
+        self.inner.pump(&mut st);
+    }
+
+    /// waits until the connection is over (closed by either side, idle)
+    pub fn wait_closed(&self) {
+        let mut st = self.inner.st.lock();
+        while !st.conn.is_closed() && !self.inner.stop.load(Ordering::Relaxed) {
+            st = self.inner.cv.wait_timeout(st, Some(100)).0;
+        }
+    }
+}
+
+impl Drop for Connection {
+    fn drop(&mut self) {
+        if self.client {
+            stop_client(&self.inner, &self.driver);
+        }
+    }
+}
+
+/// a client: the socket, the connection (made by `make` from QUIC's) and its thread -> whether
+/// 0-RTT goes (the handshake not waited for)
+pub(crate) fn connect_with<P: Proto>(addr: &SocketAddr, tls: tls::ClientConfig, options: &Options, make: impl FnOnce(Conn) -> P) -> Result<(Arc<Inner<P>>, plat::Thread, bool), QuicError> {
+    let v6 = matches!(addr.ip, IpAddr::V6(_));
+    let local = SocketAddr::new(if v6 { IpAddr::V6([0; 16]) } else { IpAddr::UNSPECIFIED_V4 }, 0);
+    let sock = Arc::new(UdpSocket::bind(&local)?);
+    let hs = Box::new(tls::Conn::quic_client(tls, options.early));
+    let conn = Conn::client(options.quic.clone(), hs, to_addr(addr), seed(), now());
+    let early = conn.early() == Early::Offered;
+    let inner = Inner::new(make(conn), sock, v6, options.timeout_ms);
+    {
+        let mut st = inner.st.lock();
+        inner.pump(&mut st);
+    }
+    let i2 = inner.clone();
+    let driver = plat::thread_spawn(256 * 1024, Box::new(move || client_loop(i2))).ok_or(QuicError::Net(NetError::new(NetErrorKind::Other, 0)))?;
+    Ok((inner, driver, early))
+}
+
+/// a client closes (if it has not) and its thread ends
+pub(crate) fn stop_client<P: Proto>(inner: &Arc<Inner<P>>, driver: &Mutex<Option<plat::Thread>>) {
+    {
+        let mut st = inner.st.lock();
+        if !st.conn.conn().is_closing() {
+            st.conn.conn_mut().close(0, b"", now());
+            inner.pump(&mut st);
+        }
+    }
+    inner.stop.store(true, Ordering::Relaxed);
+    if let Some(t) = driver.lock().take() {
+        t.join();
+    }
+}
+
+/// a client connection's thread: the socket's datagrams and the timers
+fn client_loop<P: Proto>(inner: Arc<Inner<P>>) {
+    let mut buf = alloc::vec![0u8; RECV_BUF];
+    loop {
+        if inner.stop.load(Ordering::Relaxed) {
+            return;
+        }
+        let next = inner.tick();
+        if inner.st.lock().conn.conn().is_closed() {
+            inner.cv.notify_all();
+            return;
+        }
+        let t = now();
+        let wait_ms = next.map_or(MAX_SLEEP_MS, |n| (n.saturating_sub(t) / 1000).clamp(1, MAX_SLEEP_MS)) as u32;
+        let sock = inner.sock.lock().clone();
+        match sock.recv_from(&mut buf, wait_ms) {
+            Ok((n, from)) => inner.recv(&mut buf[..n], &from),
+            Err(e) if e.kind == NetErrorKind::TimedOut => {}
+            Err(_) => plat::sleep_ms(1),
+        }
+    }
+}
+
+// ------------------------------------------------------------------ the server
+
+struct Table<P> {
+    by_cid: BTreeMap<Vec<u8>, u64>,
+    conns: BTreeMap<u64, Arc<Inner<P>>>,
+    next: u64,
+}
+
+struct SrvInner<P> {
+    sock: Arc<UdpSocket>,
+    v6: bool,
+    tls: tls::ServerConfig,
+    options: Options,
+    table: Mutex<Table<P>>,
+    accepted: Mutex<VecDeque<Arc<Inner<P>>>>,
+    accept_cv: Condvar,
+    stop: AtomicBool,
+    tokens: Tokens,
+    reset_key: [u8; 32],
+    /// stateless resets: the time of the last and how many in its second
+    resets: Mutex<(u64, u32)>,
+    make: fn(Conn) -> P,
+}
+
+/// a server's socket, its thread and its connections, of a protocol
+pub(crate) struct Core<P: Proto> {
+    inner: Arc<SrvInner<P>>,
+    thread: Mutex<Option<plat::Thread>>,
+    local: SocketAddr,
+}
+
+/// a QUIC server: a socket and the connections it accepted
+pub struct Server {
+    core: Core<Conn>,
+}
+
+impl Server {
+    /// a server on `addr` (port 0: any); `tls` with its identities and ALPN protocols (and its
+    /// tickets and early_data for resumption and 0-RTT)
+    pub fn bind(addr: &SocketAddr, tls: tls::ServerConfig, options: Options) -> Result<Server, QuicError> {
+        Ok(Server { core: Core::bind(addr, tls, options, |c| c)? })
+    }
+
+    pub fn local_addr(&self) -> SocketAddr {
+        self.core.local
+    }
+
+    /// the next connection a client opened (its handshake may still run: wait_connected);
+    /// `timeout_ms` 0: forever.  None: none within it, or the server stopped
+    pub fn accept(&self, timeout_ms: u32) -> Option<Connection> {
+        self.core.accept(timeout_ms).map(|i| Connection { inner: i, driver: Mutex::new(None), client: false })
+    }
+
+    /// the connections it has now
+    pub fn connections(&self) -> usize {
+        self.core.connections()
+    }
+
+    /// closes every connection and stops
+    pub fn stop(&mut self) {
+        self.core.stop();
+    }
+}
+
+impl<P: Proto> Core<P> {
+    pub(crate) fn bind(addr: &SocketAddr, tls: tls::ServerConfig, mut options: Options, make: fn(Conn) -> P) -> Result<Core<P>, QuicError> {
+        let sock = Arc::new(UdpSocket::bind(addr)?);
+        let local = sock.local_addr()?;
+        let reset_key: [u8; 32] = plat::random_bytes();
+        options.quic.reset_key = reset_key;
+        let inner = Arc::new(SrvInner {
+            sock,
+            v6: matches!(addr.ip, IpAddr::V6(_)),
+            tls,
+            options,
+            table: Mutex::new(Table { by_cid: BTreeMap::new(), conns: BTreeMap::new(), next: 1 }),
+            accepted: Mutex::new(VecDeque::new()),
+            accept_cv: Condvar::new(),
+            stop: AtomicBool::new(false),
+            tokens: Tokens::new(plat::random_bytes()),
+            reset_key,
+            resets: Mutex::new((0, 0)),
+            make,
+        });
+        let i2 = inner.clone();
+        let thread = plat::thread_spawn(512 * 1024, Box::new(move || server_loop(i2)));
+        if thread.is_none() {
+            return Err(QuicError::Net(NetError::new(NetErrorKind::Other, 0)));
+        }
+        Ok(Core { inner, thread: Mutex::new(thread), local })
+    }
+
+    pub(crate) fn local_addr(&self) -> SocketAddr {
+        self.local
+    }
+
+    pub(crate) fn accept(&self, timeout_ms: u32) -> Option<Arc<Inner<P>>> {
+        let deadline = (timeout_ms > 0).then(|| now() + timeout_ms as u64 * 1000);
+        let mut q = self.inner.accepted.lock();
+        loop {
+            if let Some(i) = q.pop_front() {
+                return Some(i);
+            }
+            if self.inner.stop.load(Ordering::Relaxed) {
+                return None;
+            }
+            let left = match deadline {
+                Some(d) => {
+                    let t = now();
+                    if t >= d {
+                        return None;
+                    }
+                    ((d - t) / 1000).clamp(1, 1000) as u32
+                }
+                None => 1000,
+            };
+            q = self.inner.accept_cv.wait_timeout(q, Some(left)).0;
+        }
+    }
+
+    pub(crate) fn connections(&self) -> usize {
+        self.inner.table.lock().conns.len()
+    }
+
+    pub(crate) fn stop(&self) {
+        let conns: Vec<Arc<Inner<P>>> = self.inner.table.lock().conns.values().cloned().collect();
+        for c in conns {
+            let mut st = c.st.lock();
+            st.conn.conn_mut().close(0, b"server stopping", now());
+            c.pump(&mut st);
+        }
+        self.inner.stop.store(true, Ordering::Relaxed);
+        self.inner.accept_cv.notify_all();
+        if let Some(t) = self.thread.lock().take() {
+            t.join();
+        }
+    }
+}
+
+impl<P: Proto> Drop for Core<P> {
+    fn drop(&mut self) {
+        self.stop();
+    }
+}
+
+impl<P: Proto> SrvInner<P> {
+    /// the routes of a connection's IDs as they came and went
+    fn routes(&self, id: u64, c: &Arc<Inner<P>>) {
+        let (new, gone) = {
+            let mut st = c.st.lock();
+            (core::mem::take(&mut st.cids_new), core::mem::take(&mut st.cids_gone))
+        };
+        if new.is_empty() && gone.is_empty() {
+            return;
+        }
+        let mut t = self.table.lock();
+        for cid in gone {
+            if t.by_cid.get(&cid) == Some(&id) {
+                t.by_cid.remove(&cid);
+            }
+        }
+        for cid in new {
+            t.by_cid.insert(cid, id);
+        }
+    }
+
+    fn may_reset(&self) -> bool {
+        let mut r = self.resets.lock();
+        let t = now() / 1_000_000;
+        if r.0 != t {
+            *r = (t, 0);
+        }
+        r.1 += 1;
+        r.1 <= 100
+    }
+
+    fn datagram(&self, d: &mut [u8], from: &SocketAddr) {
+        let found = endpoint::dcid_of(d).and_then(|dcid| {
+            let t = self.table.lock();
+            t.by_cid.get(dcid).and_then(|id| t.conns.get(id).map(|c| (*id, c.clone())))
+        });
+        if let Some((id, c)) = found {
+            c.recv(d, from);
+            self.routes(id, &c);
+            return;
+        }
+        let full = self.table.lock().conns.len() >= self.options.max_conns;
+        let policy = Policy { tokens: &self.tokens, retry: self.options.retry || full, reset_key: &self.reset_key, may_reset: self.may_reset() };
+        let peer = to_addr(from);
+        match endpoint::unknown(d, &peer, &policy, now() / 1000, plat::random_bytes()) {
+            Action::Answer(a) => {
+                let _ = self.sock.send_to(&a, from);
+            }
+            Action::Accept(first) => {
+                if full {
+                    return;
+                }
+                let hs = Box::new(tls::Conn::quic_server(self.tls.clone()));
+                let mut conn = Conn::server(self.options.quic.clone(), hs, &first, seed(), now());
+                if self.options.new_tokens {
+                    let mut nonce = [0u8; 12];
+                    nonce.copy_from_slice(&plat::random_bytes::<12>());
+                    conn.send_token(self.tokens.new_token(&peer, now() / 1000, nonce));
+                }
+                let inner = Inner::new((self.make)(conn), self.sock.clone(), self.v6, self.options.timeout_ms);
+                let id = {
+                    let mut t = self.table.lock();
+                    let id = t.next;
+                    t.next += 1;
+                    t.conns.insert(id, inner.clone());
+                    id
+                };
+                inner.recv(d, from);
+                self.routes(id, &inner);
+                self.accepted.lock().push_back(inner);
+                self.accept_cv.notify_all();
+            }
+            Action::Drop => {}
+        }
+    }
+
+    /// the timers of every connection; closed ones go -> the next timer
+    fn timers(&self) -> Option<u64> {
+        let conns: Vec<(u64, Arc<Inner<P>>)> = self.table.lock().conns.iter().map(|(k, v)| (*k, v.clone())).collect();
+        let mut next: Option<u64> = None;
+        let mut gone = Vec::new();
+        for (id, c) in conns {
+            let t = c.tick();
+            self.routes(id, &c);
+            if c.st.lock().conn.conn().is_closed() {
+                gone.push(id);
+                continue;
+            }
+            if let Some(t) = t {
+                next = Some(next.map_or(t, |n| n.min(t)));
+            }
+        }
+        if !gone.is_empty() {
+            let mut t = self.table.lock();
+            for id in gone {
+                t.conns.remove(&id);
+                t.by_cid.retain(|_, v| *v != id);
+            }
+        }
+        next
+    }
+}
+
+fn server_loop<P: Proto>(inner: Arc<SrvInner<P>>) {
+    let mut buf = alloc::vec![0u8; RECV_BUF];
+    let mut next: Option<u64> = None;
+    loop {
+        if inner.stop.load(Ordering::Relaxed) {
+            return;
+        }
+        let t = now();
+        if next.is_none_or(|n| n <= t) {
+            next = inner.timers();
+        }
+        let t = now();
+        let wait_ms = next.map_or(MAX_SLEEP_MS, |n| (n.saturating_sub(t) / 1000).clamp(1, MAX_SLEEP_MS)) as u32;
+        match inner.sock.recv_from(&mut buf, wait_ms) {
+            Ok((n, from)) => {
+                inner.datagram(&mut buf[..n], &from);
+                // the connection's timers may have moved
+                next = Some(now());
+            }
+            Err(e) if e.kind == NetErrorKind::TimedOut => next = None,
+            Err(_) => plat::sleep_ms(1),
+        }
+    }
+}

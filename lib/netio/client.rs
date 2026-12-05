@@ -21,6 +21,11 @@
 // out by GOAWAY, or one on a shared connection that ended before any answer, goes again on a new
 // connection when its method is idempotent.  request_on stays HTTP/1.1.
 //
+// HTTP/3 (crate::h3, over QUIC) with Client::quic (the TLS settings of a QUIC connection to a URL,
+// trust::system_quic for public servers): https:// goes over HTTP/3 when the server answers in
+// connect_ms, else over TCP as before; not through a proxy.  With a pool, one connection an
+// origin's requests share, as HTTP/2's.
+//
 // The fields: connect_ms, timeout_ms (any single read or write), deadline_ms (a whole request,
 // its redirects included: see below; 0: none), max_body (the body as it came and after decoding),
 // user_agent, redirects (followed at most; 0: a 3xx answer comes back as it is) and decode.
@@ -70,6 +75,8 @@ use plat::sync::Mutex;
 use plat::task::CancelToken;
 
 use crate::h2::{self, H2Client};
+use crate::h3::H3Client;
+use netpkt::hpack::Field;
 use crate::http::{self, Body, Headers, ReadError, Reader, Response};
 use crate::proxy::{Endpoint, Proxy};
 use crate::url::Url;
@@ -171,6 +178,10 @@ pub struct Client {
     /// http:// over HTTP/2 with prior knowledge (RFC 9113 3.3), for servers known to speak it;
     /// https goes over HTTP/2 whenever the connector agrees on h2 (ALPN)
     pub h2c: bool,
+    /// https over HTTP/3 (QUIC) first: the TLS settings of a connection to the URL (its trust,
+    /// server name, sessions; the ALPN becomes "h3").  A server that does not answer over QUIC
+    /// within connect_ms gets the request over TCP.  None: TCP only
+    pub quic: Option<QuicTls>,
     connector: Option<Connector>,
     proxy: Option<Proxy>,
     pool: Option<Arc<Pool>>,
@@ -506,6 +517,8 @@ pub struct Pool {
     /// HTTP/2 connections, one an origin's requests share (with the TLS layer they were made
     /// with, as Idle holds it)
     shared: Mutex<Vec<(String, Arc<H2Client>, Option<Connector>)>>,
+    /// HTTP/3 connections, likewise
+    shared3: Mutex<Vec<(String, Arc<H3Client>, Option<QuicTls>)>>,
     pub per_host: usize,
     pub max_idle: usize,
     pub idle_ms: u32,
@@ -518,18 +531,37 @@ impl Pool {
     }
 
     pub fn with_limits(per_host: usize, max_idle: usize, idle_ms: u32) -> Arc<Pool> {
-        Arc::new(Pool { idle: Mutex::new(Vec::new()), shared: Mutex::new(Vec::new()), per_host, max_idle, idle_ms })
+        Arc::new(Pool { idle: Mutex::new(Vec::new()), shared: Mutex::new(Vec::new()), shared3: Mutex::new(Vec::new()), per_host, max_idle, idle_ms })
     }
 
-    /// the connections waiting now (HTTP/2 ones too)
+    /// the connections waiting now (HTTP/2 and HTTP/3 ones too)
     pub fn idle(&self) -> usize {
-        self.idle.lock().len() + self.shared.lock().len()
+        self.idle.lock().len() + self.shared.lock().len() + self.shared3.lock().len()
     }
 
     /// close them all
     pub fn clear(&self) {
         self.idle.lock().clear();
         self.shared.lock().clear();
+        self.shared3.lock().clear();
+    }
+
+    fn take_h3(&self, key: &str) -> Option<Arc<H3Client>> {
+        let mut v = self.shared3.lock();
+        v.retain(|(_, c, _)| c.usable());
+        v.iter().find(|(k, _, _)| k == key).map(|(_, c, _)| c.clone())
+    }
+
+    fn put_h3(&self, key: String, c: Arc<H3Client>, tls: Option<QuicTls>) {
+        if self.max_idle == 0 {
+            return;
+        }
+        let mut v = self.shared3.lock();
+        v.retain(|(k, c, _)| k != &key && c.usable());
+        if v.len() >= self.max_idle {
+            v.remove(0);
+        }
+        v.push((key, c, tls));
     }
 
     /// the HTTP/2 connection to share for the key, if one lives and takes another request
@@ -593,6 +625,7 @@ impl Client {
             redirects: 0,
             decode: true,
             h2c: false,
+            quic: None,
             connector: None,
             proxy: None,
             pool: None,
@@ -820,7 +853,7 @@ impl Client {
     // One request over an HTTP/2 connection and its answer: the head to `read`, which reads the
     // body.  -> the answer, or the error and whether nothing of it reached the server (the
     // stream refused, the GOAWAY: worth a retry on a new connection)
-    fn on_h2(&self, c: &H2Client, req: &Hop, deadline: Option<u64>, read: ReadFn) -> Result<Response, (HttpError, bool)> {
+    fn on_h2(&self, c: &dyn Mux, req: &Hop, deadline: Option<u64>, read: ReadFn) -> Result<Response, (HttpError, bool)> {
         let (h, decode, target) = self.prepare(req, None, None);
         let authority = String::from(h.get("host").unwrap_or(""));
         let fields = h2::request_fields(req.method, &req.url.scheme, &authority, &target, &h);
@@ -877,14 +910,45 @@ impl Client {
         Ok((r, again))
     }
 
+    // An HTTP/3 connection to the URL's origin: the pool's, or a new one (None: QUIC is not
+    // asked for, goes through a proxy, or the server did not answer over it in connect_ms)
+    fn h3_for(&self, url: &Url, key: &Option<String>) -> Option<Arc<H3Client>> {
+        let make = self.quic.as_ref()?;
+        if !url.is_https() || self.proxy.as_ref().and_then(|p| p.for_url(url)).is_some() {
+            return None;
+        }
+        if let (Some(p), Some(k)) = (&self.pool, key) {
+            if let Some(c) = p.take_h3(k) {
+                return Some(c);
+            }
+        }
+        let addrs = plat::net::resolve(&url.host, url.port).ok()?;
+        let mut options = crate::quic::Options::default();
+        options.timeout_ms = self.connect_ms.max(1);
+        let c = addrs.iter().take(2).find_map(|a| H3Client::connect(a, make(url), options.clone()).ok())?;
+        if let (Some(p), Some(k)) = (&self.pool, key) {
+            p.put_h3(k.clone(), c.clone(), self.quic.clone());
+        }
+        Some(c)
+    }
+
     // one request on a kept or a new connection (a kept one that turns out closed: once more)
     fn hop(&self, req: &Hop, deadline: Option<u64>, read: ReadFn) -> Result<Response, HttpError> {
         let key = self.pool.as_ref().map(|_| self.pool_key(req.url));
+        // HTTP/3 when asked for and the server answers over QUIC; a request it did not take goes
+        // again over TCP
+        if let Some(c) = self.h3_for(req.url, &key) {
+            match self.on_h2(&*c, req, deadline, read) {
+                Ok(r) => return Ok(r),
+                Err((e, unanswered)) if !(unanswered && idempotent(req.method)) => return Err(e),
+                Err(_) => {}
+            }
+        }
         for attempt in 0..2 {
             // an HTTP/2 connection to the origin that the pool shares
             if let (Some(p), Some(k), 0) = (&self.pool, &key, attempt) {
                 if let Some(c) = p.take_h2(k) {
-                    match self.on_h2(&c, req, deadline, read) {
+                    match self.on_h2(&*c, req, deadline, read) {
                         Ok(r) => return Ok(r),
                         Err((e, unanswered)) if !(unanswered && idempotent(req.method)) => return Err(e),
                         Err(_) => continue,
@@ -906,7 +970,7 @@ impl Client {
                 if let (Some(p), Some(k)) = (&self.pool, &key) {
                     p.put_h2(k.clone(), c.clone(), self.connector.clone());
                 }
-                match self.on_h2(&c, req, deadline, read) {
+                match self.on_h2(&*c, req, deadline, read) {
                     Ok(r) => return Ok(r),
                     Err((e, unanswered)) if attempt == 1 || !(unanswered && idempotent(req.method)) => return Err(e),
                     Err(_) => continue,
@@ -1166,4 +1230,45 @@ pub fn json_headers(token: &str) -> Headers {
         h.set("Authorization", &format!("Bearer {}", token));
     }
     h
+}
+
+/// the TLS settings of a QUIC connection to a URL (Client::quic)
+pub type QuicTls = Arc<dyn Fn(&Url) -> crate::tls::ClientConfig + Send + Sync>;
+
+/// a connection many requests share at once: HTTP/2's or HTTP/3's
+pub(crate) trait Mux {
+    fn open(&self, fields: &[Field], body: &[u8], deadline: Option<u64>) -> Result<u64, (HttpError, bool)>;
+    fn head(&self, id: u64, deadline: Option<u64>) -> Result<(u16, Headers), (HttpError, bool)>;
+    fn body(&self, id: u64, max: u64, deadline: Option<u64>, sink: &mut dyn FnMut(&[u8]) -> bool) -> Result<u64, HttpError>;
+    fn finish(&self, id: u64);
+}
+
+impl Mux for H2Client {
+    fn open(&self, fields: &[Field], body: &[u8], deadline: Option<u64>) -> Result<u64, (HttpError, bool)> {
+        H2Client::open(self, fields, body, deadline).map(|id| id as u64)
+    }
+    fn head(&self, id: u64, deadline: Option<u64>) -> Result<(u16, Headers), (HttpError, bool)> {
+        H2Client::head(self, id as u32, deadline)
+    }
+    fn body(&self, id: u64, max: u64, deadline: Option<u64>, sink: &mut dyn FnMut(&[u8]) -> bool) -> Result<u64, HttpError> {
+        H2Client::body(self, id as u32, max, deadline, sink)
+    }
+    fn finish(&self, id: u64) {
+        H2Client::finish(self, id as u32)
+    }
+}
+
+impl Mux for H3Client {
+    fn open(&self, fields: &[Field], body: &[u8], deadline: Option<u64>) -> Result<u64, (HttpError, bool)> {
+        H3Client::open(self, fields, body, deadline)
+    }
+    fn head(&self, id: u64, deadline: Option<u64>) -> Result<(u16, Headers), (HttpError, bool)> {
+        H3Client::head(self, id, deadline)
+    }
+    fn body(&self, id: u64, max: u64, deadline: Option<u64>, sink: &mut dyn FnMut(&[u8]) -> bool) -> Result<u64, HttpError> {
+        H3Client::body(self, id, max, deadline, sink)
+    }
+    fn finish(&self, id: u64) {
+        H3Client::finish(self, id)
+    }
 }

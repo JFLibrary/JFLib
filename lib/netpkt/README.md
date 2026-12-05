@@ -51,14 +51,18 @@ does the same inside the packet an ICMP error quotes.
   BGP-4 with its capabilities and path attributes.
 - **Services:** DHCP, DNS, NTP, syslog, TFTP, FTP, HTTP/1.1 (a parser fed with bytes as they
   arrive), HTTP/2 (a connection's core for a client or a server, with HPACK, flow control and
-  limits against Rapid Reset, CONTINUATION and HPACK floods), SMTP, POP3, IMAP, Internet messages with the MIME a plain text needs, Telnet, SNMP
+  limits against Rapid Reset, CONTINUATION and HPACK floods), HTTP/3 with QPACK (its dynamic
+  table both ways), SMTP, POP3, IMAP, Internet messages with the MIME a plain text needs, Telnet, SNMP
   versions 1, 2c and 3 with BER and a small built-in MIB, RADIUS and EAP.
 - **Secure protocols without I/O:** SSH-2 and TLS 1.3 as cores for a client or a server that take
   the bytes that arrived and give the bytes to send, with random bytes from a seed, so the same
   seed gives the same connection. SSH speaks OpenSSH 10's post-quantum key exchange
   mlkem768x25519-sha256, Ed25519, ECDSA and RSA (SHA-512) keys, ChaCha20-Poly1305, AES-GCM and
   encrypt-then-MAC, reads and writes OpenSSH's encrypted key files and known_hosts, and forwards
-  TCP (direct-tcpip); X.509 certificates through the crate `jflib-x509`, which netio uses as well.
+  TCP (direct-tcpip); QUIC version 1 as a connection's core for a client or a server (datagrams in
+  and out, timers given by the caller), with loss recovery, congestion control, migration, key
+  updates, Retry and 0-RTT, on top of a TLS handshake the caller lends (netio's); X.509
+  certificates through the crate `jflib-x509`, which netio uses as well.
 - **For browsers and clients:** URI references with relative resolution (RFC 3986), the form
   encoding of HTML, and cookies with a jar (RFC 6265).
 
@@ -81,7 +85,7 @@ back.
 Like all of JFLib, the crate comes through the one dependency
 [`jflib`](https://crates.io/crates/jflib), as `jflib::netpkt`. All of JFLib's crates share one
 version and are released together. It runs on every platform JFLib supports, the browser and
-Android included. The blocking clients and servers on real sockets (HTTP, TLS, SSH) are in
+Android included. The blocking clients and servers on real sockets (HTTP, TLS, QUIC, SSH) are in
 [`jflib-netio`](https://crates.io/crates/jflib-netio), the EAP methods as state machines in
 [`jflib-eapm`](https://crates.io/crates/jflib-eapm).
 

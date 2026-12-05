@@ -1,0 +1,2811 @@
+// conn -- a QUIC connection of a client or a server (RFC 9000, 9001, 9002), without I/O: datagrams
+// in, datagrams out, timers, streams for the program, events
+
+use alloc::boxed::Box;
+use alloc::collections::{BTreeMap, VecDeque};
+use alloc::string::String;
+use alloc::vec::Vec;
+
+use super::crypto::{self, HeaderKey, Keys, PacketKey};
+use super::frame::{self, Frame};
+use super::packet::{self, Kind};
+use super::params::{Params, PreferredAddress};
+use super::recovery::{self, Congestion, Rtt, Sent, SentPacket, Space, APP, HANDSHAKE, INITIAL};
+use super::stream::{self, RecvStream, SendStream};
+use super::{Addr, Drbg, Early, Handshake, Level, Ranges, Rd, Secret, CID_LEN, MIN_DATAGRAM};
+use super::{
+    AEAD_LIMIT_REACHED, APPLICATION_ERROR, CONNECTION_ID_LIMIT_ERROR, CRYPTO_BUFFER_EXCEEDED, CRYPTO_ERROR, FLOW_CONTROL_ERROR, INTERNAL_ERROR, NO_ERROR, PROTOCOL_VIOLATION, STREAM_LIMIT_ERROR,
+    STREAM_STATE_ERROR, TRANSPORT_PARAMETER_ERROR,
+};
+
+/// the bytes of CRYPTO data a level takes ahead of what the handshake read (RFC 9000 7.5)
+const MAX_CRYPTO_AHEAD: u64 = 64 * 1024;
+/// the received packet number ranges kept per space
+const MAX_RECV_RANGES: usize = 64;
+/// the ACK ranges one ACK frame reports
+const MAX_ACK_FRAME_RANGES: usize = 32;
+/// the connection IDs of the peer kept (active_connection_id_limit we announce)
+const MAX_REMOTE_CIDS: u64 = 8;
+/// RETIRE_CONNECTION_ID frames waiting to go before the peer is refused
+const MAX_RETIRE_PENDING: usize = 32;
+/// PATH_RESPONSEs waiting to go (more challenges are not answered)
+const MAX_RESPONSES: usize = 8;
+/// packets kept until their keys come
+const MAX_UNDECRYPTABLE: usize = 16;
+/// the ack-eliciting packets after which an ACK goes at once (RFC 9000 13.2.2)
+const ACK_EVERY: u32 = 2;
+/// the smallest datagram worth building (less allowance: nothing goes)
+const MIN_SEND: usize = 48;
+/// the largest datagram tried by path MTU discovery
+const PROBE_SIZES: [usize; 2] = [1452, 1350];
+
+/// the settings of a connection
+#[derive(Clone, Debug)]
+#[non_exhaustive]
+pub struct Config {
+    /// milliseconds without packets before the connection goes (0: none of ours)
+    pub idle_timeout_ms: u64,
+    /// the connection's receive window (MAX_DATA) and each stream's
+    pub max_data: u64,
+    pub stream_window: u64,
+    /// the streams the peer may open at once
+    pub max_streams_bidi: u64,
+    pub max_streams_uni: u64,
+    /// the bytes a stream of ours keeps written and not acknowledged
+    pub send_buffer: usize,
+    /// milliseconds an ACK may wait (max_ack_delay)
+    pub max_ack_delay_ms: u64,
+    /// the peer must not move to another address
+    pub disable_migration: bool,
+    /// a client: a NEW_TOKEN token of an earlier connection to this server
+    pub token: Vec<u8>,
+    /// the key of the stateless reset tokens of our connection IDs (endpoint::reset_token)
+    pub reset_key: [u8; 32],
+    /// a server: what 0-RTT depends on beyond the transport parameters (HTTP/3's settings)
+    pub app_context: Vec<u8>,
+    /// a server: the address it asks the client to move to (RFC 9000 9.6)
+    pub preferred_address: Option<(Option<([u8; 4], u16)>, Option<([u8; 16], u16)>)>,
+    /// a key update after this many packets of one key (0: only at the limit of the keys)
+    pub key_update_packets: u64,
+    /// look for a path that takes datagrams larger than 1200 bytes
+    pub mtu_discovery: bool,
+    /// a reserved transport parameter and reserved version numbers now and then (RFC 9000 18.1)
+    pub grease: bool,
+}
+
+impl Default for Config {
+    fn default() -> Config {
+        Config {
+            idle_timeout_ms: 30_000,
+            max_data: 16 << 20,
+            stream_window: 2 << 20,
+            max_streams_bidi: 100,
+            max_streams_uni: 100,
+            send_buffer: 2 << 20,
+            max_ack_delay_ms: 25,
+            disable_migration: false,
+            token: Vec::new(),
+            reset_key: [0; 32],
+            app_context: Vec::new(),
+            preferred_address: None,
+            key_update_packets: 0,
+            mtu_discovery: true,
+            grease: true,
+        }
+    }
+}
+
+/// what happened on a connection, for the program (take_events)
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Event {
+    /// the handshake is complete: streams of 1-RTT may go
+    Connected,
+    /// a client's 0-RTT was taken or refused (data refused is sent again under 1-RTT)
+    EarlyData(Early),
+    /// the peer opened a stream
+    Opened(u64),
+    /// a stream has data or its end to read
+    Readable(u64),
+    /// a stream of ours takes more data
+    Writable(u64),
+    /// the peer reset its sending half of a stream
+    Reset { id: u64, code: u64 },
+    /// the peer asked us to stop sending on a stream (we reset it with the same code)
+    Stopped { id: u64, code: u64 },
+    /// a client: a token for a later connection to this server (NEW_TOKEN)
+    NewToken(Vec<u8>),
+    /// a connection ID of ours that packets may come to now, and one they no longer come to
+    CidNew(Vec<u8>),
+    CidRetired(Vec<u8>),
+    /// the connection moved to this address of the peer (a server) or of ours (a client's
+    /// migration validated)
+    Migrated(Addr),
+    /// the connection ended: by the peer or by us (a transport error, the idle timeout, a
+    /// stateless reset)
+    Closed { app: bool, code: u64, reason: String, by_peer: bool },
+}
+
+/// why a stream call failed
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum StreamError {
+    /// no such stream (never opened, or done and gone), or not this direction of it
+    Unknown,
+    /// the peer reset it (its code)
+    Reset(u64),
+    /// the peer asked us to stop (its code)
+    Stopped(u64),
+    /// it was ended (FIN or reset) by us
+    Finished,
+    /// the connection is over
+    Closed,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum State {
+    Handshake,
+    Established,
+    /// we sent CONNECTION_CLOSE: until then
+    Closing(u64),
+    /// the peer did: until then
+    Draining(u64),
+    Closed,
+}
+
+/// the keys of a level in both directions
+struct Pair {
+    rx: Option<Keys>,
+    tx: Option<Keys>,
+}
+
+/// the 1-RTT keys with their key phases (RFC 9001 6)
+struct OneRtt {
+    suite: u16,
+    rx_hp: HeaderKey,
+    tx_hp: HeaderKey,
+    rx_secret: Vec<u8>,
+    tx_secret: Vec<u8>,
+    rx: PacketKey,
+    rx_next: PacketKey,
+    rx_prev: Option<(PacketKey, u64)>,
+    tx: PacketKey,
+    rx_phase: bool,
+    tx_phase: bool,
+    /// the smallest packet number received with `rx`
+    rx_first: Option<u64>,
+    /// the first packet number sent with `tx`, and whether one of them was acknowledged
+    tx_first: Option<u64>,
+    tx_acked: bool,
+    tx_count: u64,
+}
+
+impl Drop for OneRtt {
+    fn drop(&mut self) {
+        ::crypto::zeroize(&mut self.rx_secret);
+        ::crypto::zeroize(&mut self.tx_secret);
+    }
+}
+
+/// a packet number space: its numbers, what came (for ACKs), its CRYPTO streams, what is in flight
+struct PnSpace {
+    next_pn: u64,
+    recv: Ranges,
+    /// packets below are taken as duplicates (ranges no longer kept)
+    floor: u64,
+    /// packets up to here need no ACK any more (an ACK of ours that reported them was acknowledged)
+    ack_floor: Option<u64>,
+    largest: Option<u64>,
+    largest_time: u64,
+    unacked: u32,
+    ack_now: bool,
+    ack_at: Option<u64>,
+    crypto_tx: SendStream,
+    crypto_rx: RecvStream,
+    flight: Space,
+    /// PTO probes to send
+    probes: u32,
+}
+
+impl PnSpace {
+    fn new() -> PnSpace {
+        PnSpace {
+            next_pn: 0,
+            recv: Ranges::new(),
+            floor: 0,
+            ack_floor: None,
+            largest: None,
+            largest_time: 0,
+            unacked: 0,
+            ack_now: false,
+            ack_at: None,
+            crypto_tx: SendStream::new(u64::MAX),
+            crypto_rx: RecvStream::new(MAX_CRYPTO_AHEAD),
+            flight: Space::default(),
+            probes: 0,
+        }
+    }
+
+    fn duplicate(&self, pn: u64) -> bool {
+        pn < self.floor || self.recv.contains(pn)
+    }
+
+    /// the ranges an ACK reports, highest first
+    fn ack_ranges(&self) -> Vec<(u64, u64)> {
+        let mut v = Vec::new();
+        for &(s, e) in self.recv.list.iter().rev() {
+            let low = match self.ack_floor {
+                Some(f) if e - 1 <= f => break,
+                Some(f) if s <= f => f + 1,
+                _ => s,
+            };
+            v.push((low, e - 1));
+            if v.len() == MAX_ACK_FRAME_RANGES {
+                break;
+            }
+        }
+        v
+    }
+
+    fn wants_ack(&self, now: u64) -> bool {
+        self.unacked > 0 && (self.ack_now || self.ack_at.is_some_and(|t| t <= now))
+    }
+}
+
+/// a connection ID of ours
+struct LocalCid {
+    seq: u64,
+    cid: Vec<u8>,
+    token: [u8; 16],
+    announced: bool,
+}
+
+/// a connection ID of the peer
+struct RemoteCid {
+    seq: u64,
+    cid: Vec<u8>,
+    token: Option<[u8; 16]>,
+}
+
+/// a path to the peer
+#[derive(Clone)]
+struct Path {
+    addr: Addr,
+    validated: bool,
+    /// bytes received and sent on it before it was validated (anti-amplification)
+    recv: u64,
+    sent: u64,
+    /// a PATH_CHALLENGE of ours: its data, until when it waits, whether to send it (again)
+    challenge: Option<([u8; 8], u64)>,
+    challenge_pending: bool,
+    mtu: usize,
+}
+
+impl Path {
+    fn new(addr: Addr, validated: bool) -> Path {
+        Path { addr, validated, recv: 0, sent: 0, challenge: None, challenge_pending: false, mtu: MIN_DATAGRAM }
+    }
+
+    /// the bytes it may carry now (3 times what came, until validated)
+    fn allowance(&self) -> usize {
+        if self.validated { usize::MAX } else { (3 * self.recv).saturating_sub(self.sent) as usize }
+    }
+}
+
+struct Stream {
+    send: Option<SendStream>,
+    recv: Option<RecvStream>,
+    /// the program was told it is readable / writable (until it reads or writes)
+    told_readable: bool,
+    blocked_write: bool,
+}
+
+/// a packet being built
+struct Building {
+    kind: Kind,
+    space: usize,
+    pn: u64,
+    pn_len: usize,
+    payload: Vec<u8>,
+    sent: Vec<Sent>,
+    ack_eliciting: bool,
+}
+
+/// a QUIC connection
+pub struct Conn {
+    server: bool,
+    cfg: Config,
+    tls: Box<dyn Handshake>,
+    rng: Drbg,
+    state: State,
+    events: VecDeque<Event>,
+
+    initial: Option<Pair>,
+    handshake: Option<Pair>,
+    early_tx: Option<Keys>,
+    early_rx: Option<Keys>,
+    one_rtt: Option<OneRtt>,
+    /// the 1-RTT read secret before the handshake lets it be used (a client's, ahead of its keys)
+    pending_rx: Option<Secret>,
+    pending_tx: Option<Secret>,
+    spaces: [PnSpace; 3],
+    undecryptable: Vec<(Vec<u8>, Addr)>,
+
+    /// connection IDs: ours (seq 0 is the one of the handshake), the peer's
+    scid: Vec<u8>,
+    local_cids: Vec<LocalCid>,
+    next_local_seq: u64,
+    remote_cids: Vec<RemoteCid>,
+    dcid_seq: u64,
+    dcid: Vec<u8>,
+    retire_prior_to: u64,
+    retire_pending: Vec<u64>,
+    /// a client: the Destination Connection ID of its first Initial, and Retry's
+    odcid: Vec<u8>,
+    retry_scid: Option<Vec<u8>>,
+    retry_token: Vec<u8>,
+    /// a client: the server's Source Connection ID was taken
+    got_server_scid: bool,
+    /// a server: the client's first Destination Connection ID (routed until Initial goes)
+    initial_dcid: Option<Vec<u8>>,
+
+    path: Path,
+    old_path: Option<Path>,
+    responses: Vec<(Addr, [u8; 8])>,
+    /// a client: the server's preferred address it may move to
+    preferred: Option<PreferredAddress>,
+
+    rtt: Rtt,
+    cc: Congestion,
+    pto_count: u32,
+    peer_max_ack_delay: u64,
+    peer_ack_exp: u64,
+    confirmed: bool,
+    /// a client: the server has validated our address (an ACK of a Handshake packet, or
+    /// HANDSHAKE_DONE)
+    address_validated_by_peer: bool,
+    handshake_done_pending: bool,
+
+    streams: BTreeMap<u64, Stream>,
+    /// our next stream of each kind (index), the peer's limits on them
+    next_bidi: u64,
+    next_uni: u64,
+    peer_max_bidi: u64,
+    peer_max_uni: u64,
+    /// the peer's streams: opened so far (count) and our limits (MAX_STREAMS)
+    opened_bidi: u64,
+    opened_uni: u64,
+    local_max_bidi: u64,
+    local_max_uni: u64,
+    max_streams_pending: [bool; 2],
+    streams_blocked_pending: [Option<u64>; 2],
+    /// the peer's stream windows for ours: bidi (its initial_max_stream_data_bidi_remote), uni
+    peer_stream_bidi: u64,
+    peer_stream_uni: u64,
+    /// its window for the bidi streams it opens (what it receives on them)
+    peer_stream_bidi_local: u64,
+
+    tx_max_data: u64,
+    tx_data: u64,
+    data_blocked_pending: Option<u64>,
+    /// the limit a DATA_BLOCKED was sent at (once per limit)
+    data_blocked_at: Option<u64>,
+    /// the pacer holds packets back until then
+    pace_wait: Option<u64>,
+    rx_max_data: u64,
+    rx_data: u64,
+    rx_read: u64,
+    max_data_pending: bool,
+
+    peer_params: Option<Params>,
+    peer_idle_ms: u64,
+    peer_cid_limit: u64,
+    peer_max_udp: u64,
+    peer_no_migration: bool,
+    early: Early,
+    idle_at: u64,
+    /// an ack-eliciting packet went since the last packet came (the idle timer restarts once)
+    sent_since_recv: bool,
+    close: Option<(bool, u64, u64, Vec<u8>)>,
+    close_due: bool,
+    new_tokens: Vec<Vec<u8>>,
+    failed_opens: u64,
+    mtu_probe: Option<(usize, u32)>,
+    mtu_index: usize,
+    key_update_due: bool,
+    stats: Stats,
+}
+
+/// counts of a connection
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Stats {
+    pub sent_packets: u64,
+    pub recv_packets: u64,
+    pub lost_packets: u64,
+    pub sent_bytes: u64,
+    pub recv_bytes: u64,
+    pub key_updates: u64,
+}
+
+fn token_of(key: &[u8; 32], cid: &[u8]) -> [u8; 16] {
+    super::endpoint::reset_token(key, cid)
+}
+
+/// what a connection's server knows of the client's first Initial
+#[derive(Clone, Debug)]
+pub struct First {
+    /// the Destination Connection ID of the client's Initial (the Initial keys come from it)
+    pub dcid: Vec<u8>,
+    /// the client's Source Connection ID
+    pub scid: Vec<u8>,
+    /// the client's original Destination Connection ID (dcid, or after a Retry the one of its
+    /// first Initial, from the token)
+    pub odcid: Vec<u8>,
+    /// dcid is the Source Connection ID of our Retry
+    pub retried: bool,
+    /// a token validated the client's address
+    pub validated: bool,
+    pub from: Addr,
+}
+
+impl Conn {
+    fn new(server: bool, cfg: Config, tls: Box<dyn Handshake>, seed: [u8; 32], addr: Addr, validated: bool, now: u64) -> Conn {
+        let mut rng = Drbg::new(seed);
+        let mut scid = alloc::vec![0u8; CID_LEN];
+        rng.fill(&mut scid);
+        let token = token_of(&cfg.reset_key, &scid);
+        let max_data = cfg.max_data;
+        let mb = cfg.max_streams_bidi;
+        let mu = cfg.max_streams_uni;
+        let idle = cfg.idle_timeout_ms;
+        Conn {
+            server,
+            cfg,
+            tls,
+            rng,
+            state: State::Handshake,
+            events: VecDeque::new(),
+            initial: None,
+            handshake: None,
+            early_tx: None,
+            early_rx: None,
+            one_rtt: None,
+            pending_rx: None,
+            pending_tx: None,
+            spaces: [PnSpace::new(), PnSpace::new(), PnSpace::new()],
+            undecryptable: Vec::new(),
+            scid: scid.clone(),
+            local_cids: alloc::vec![LocalCid { seq: 0, cid: scid, token, announced: true }],
+            next_local_seq: 1,
+            remote_cids: Vec::new(),
+            dcid_seq: 0,
+            dcid: Vec::new(),
+            retire_prior_to: 0,
+            retire_pending: Vec::new(),
+            odcid: Vec::new(),
+            retry_scid: None,
+            retry_token: Vec::new(),
+            got_server_scid: false,
+            initial_dcid: None,
+            path: Path::new(addr, validated),
+            old_path: None,
+            responses: Vec::new(),
+            preferred: None,
+            rtt: Rtt::default(),
+            cc: Congestion::new(MIN_DATAGRAM),
+            pto_count: 0,
+            peer_max_ack_delay: 25_000,
+            peer_ack_exp: 3,
+            confirmed: false,
+            address_validated_by_peer: server,
+            handshake_done_pending: false,
+            streams: BTreeMap::new(),
+            next_bidi: 0,
+            next_uni: 0,
+            peer_max_bidi: 0,
+            peer_max_uni: 0,
+            opened_bidi: 0,
+            opened_uni: 0,
+            local_max_bidi: mb,
+            local_max_uni: mu,
+            max_streams_pending: [false; 2],
+            streams_blocked_pending: [None; 2],
+            peer_stream_bidi: 0,
+            peer_stream_uni: 0,
+            peer_stream_bidi_local: 0,
+            tx_max_data: 0,
+            tx_data: 0,
+            data_blocked_pending: None,
+            data_blocked_at: None,
+            pace_wait: None,
+            rx_max_data: max_data,
+            rx_data: 0,
+            rx_read: 0,
+            max_data_pending: false,
+            peer_params: None,
+            peer_idle_ms: 0,
+            peer_cid_limit: 2,
+            peer_max_udp: 65527,
+            peer_no_migration: false,
+            early: Early::No,
+            idle_at: now + if idle > 0 { idle * 1000 } else { 30_000_000 },
+            sent_since_recv: false,
+            close: None,
+            close_due: false,
+            new_tokens: Vec::new(),
+            failed_opens: 0,
+            mtu_probe: None,
+            mtu_index: 0,
+            key_update_due: false,
+            stats: Stats::default(),
+        }
+    }
+
+    /// our transport parameters
+    fn our_params(&self) -> Params {
+        let w = self.cfg.stream_window;
+        let mut p = Params {
+            max_idle_timeout: self.cfg.idle_timeout_ms,
+            max_udp_payload_size: 1472,
+            initial_max_data: self.cfg.max_data,
+            initial_max_stream_data_bidi_local: w,
+            initial_max_stream_data_bidi_remote: w,
+            initial_max_stream_data_uni: w,
+            initial_max_streams_bidi: self.cfg.max_streams_bidi,
+            initial_max_streams_uni: self.cfg.max_streams_uni,
+            max_ack_delay: self.cfg.max_ack_delay_ms,
+            disable_active_migration: self.cfg.disable_migration,
+            active_connection_id_limit: MAX_REMOTE_CIDS,
+            initial_scid: Some(self.scid.clone()),
+            ..Params::default()
+        };
+        if self.server {
+            p.stateless_reset_token = Some(self.local_cids[0].token);
+        }
+        p
+    }
+
+    /// a client connecting to `peer`; `tls` is TLS in QUIC's mode for the server's name, with
+    /// the ALPN protocols and the sessions of 0-RTT
+    pub fn client(cfg: Config, tls: Box<dyn Handshake>, peer: Addr, seed: [u8; 32], now: u64) -> Conn {
+        let mut c = Conn::new(false, cfg, tls, seed, peer, true, now);
+        let mut dcid = alloc::vec![0u8; CID_LEN];
+        c.rng.fill(&mut dcid);
+        c.odcid = dcid.clone();
+        c.dcid = dcid.clone();
+        c.remote_cids.push(RemoteCid { seq: 0, cid: dcid.clone(), token: None });
+        let (ck, sk) = Keys::initial(&dcid);
+        c.initial = Some(Pair { rx: Some(sk), tx: Some(ck) });
+        c.retry_token = c.cfg.token.clone();
+        let grease = c.cfg.grease.then(|| c.rng.u64());
+        let params = c.our_params().encode(grease);
+        c.tls.start(params, [0; 32]);
+        // 0-RTT: the limits of the session's parameters until the server's come
+        if let (Early::Offered, Some(p)) = c.tls.early() {
+            if let Ok(p) = Params::decode(&p, true) {
+                c.early = Early::Offered;
+                c.peer_max_bidi = p.initial_max_streams_bidi;
+                c.peer_max_uni = p.initial_max_streams_uni;
+                c.tx_max_data = p.initial_max_data;
+                c.peer_stream_bidi = p.initial_max_stream_data_bidi_remote;
+                c.peer_stream_uni = p.initial_max_stream_data_uni;
+                c.peer_stream_bidi_local = p.initial_max_stream_data_bidi_local;
+            }
+        }
+        let scid = c.scid.clone();
+        c.events.push_back(Event::CidNew(scid));
+        if let Err(e) = c.handshake_progress(now) {
+            c.fail(e.0, e.1, now);
+        }
+        c
+    }
+
+    /// a server's connection for a client's first Initial (endpoint::accept says whether to
+    /// make one); the datagram itself goes to recv next
+    pub fn server(cfg: Config, tls: Box<dyn Handshake>, first: &First, seed: [u8; 32], now: u64) -> Conn {
+        let mut c = Conn::new(true, cfg, tls, seed, first.from, first.validated, now);
+        c.dcid = first.scid.clone();
+        c.remote_cids.push(RemoteCid { seq: 0, cid: first.scid.clone(), token: None });
+        let (ck, sk) = Keys::initial(&first.dcid);
+        c.initial = Some(Pair { rx: Some(ck), tx: Some(sk) });
+        c.initial_dcid = Some(first.dcid.clone());
+        let mut p = c.our_params();
+        p.original_dcid = Some(first.odcid.clone());
+        if first.retried {
+            p.retry_scid = Some(first.dcid.clone());
+        }
+        if let Some((v4, v6)) = c.cfg.preferred_address {
+            let mut cid = alloc::vec![0u8; CID_LEN];
+            c.rng.fill(&mut cid);
+            let token = token_of(&c.cfg.reset_key, &cid);
+            c.local_cids.push(LocalCid { seq: 1, cid: cid.clone(), token, announced: true });
+            c.next_local_seq = 2;
+            c.events.push_back(Event::CidNew(cid.clone()));
+            p.preferred_address = Some(PreferredAddress { v4: v4.unwrap_or(([0; 4], 0)), v6: v6.unwrap_or(([0; 16], 0)), cid, token });
+        }
+        let context = p.early_context(&c.cfg.app_context);
+        let grease = c.cfg.grease.then(|| c.rng.u64());
+        c.tls.start(p.encode(grease), context);
+        let scid = c.scid.clone();
+        c.events.push_back(Event::CidNew(scid));
+        c.events.push_back(Event::CidNew(first.dcid.clone()));
+        c
+    }
+
+    // ------------------------------------------------------------------ the program's view
+
+    pub fn is_server(&self) -> bool {
+        self.server
+    }
+
+    /// the handshake is complete
+    pub fn is_established(&self) -> bool {
+        self.state == State::Established
+    }
+
+    /// closing, draining or closed
+    pub fn is_closing(&self) -> bool {
+        matches!(self.state, State::Closing(_) | State::Draining(_) | State::Closed)
+    }
+
+    /// over: nothing to send or receive any more
+    pub fn is_closed(&self) -> bool {
+        self.state == State::Closed
+    }
+
+    /// the handshake is confirmed (RFC 9001 4.1.2)
+    pub fn is_confirmed(&self) -> bool {
+        self.confirmed
+    }
+
+    /// the peer's current address
+    pub fn peer(&self) -> Addr {
+        self.path.addr
+    }
+
+    /// the application protocol (ALPN)
+    pub fn alpn(&self) -> Option<Vec<u8>> {
+        self.tls.alpn()
+    }
+
+    pub fn resumed(&self) -> bool {
+        self.tls.resumed()
+    }
+
+    pub fn early(&self) -> Early {
+        self.early
+    }
+
+    pub fn stats(&self) -> Stats {
+        self.stats
+    }
+
+    /// the RTT estimate (smoothed, microseconds)
+    pub fn rtt_us(&self) -> u64 {
+        self.rtt.smoothed
+    }
+
+    /// the connection IDs of ours packets may come to now
+    pub fn local_cids(&self) -> Vec<Vec<u8>> {
+        let mut v: Vec<Vec<u8>> = self.local_cids.iter().map(|c| c.cid.clone()).collect();
+        if let Some(d) = &self.initial_dcid {
+            v.push(d.clone());
+        }
+        v
+    }
+
+    /// the peer's transport parameters
+    pub fn peer_params(&self) -> Option<&Params> {
+        self.peer_params.as_ref()
+    }
+
+    /// a client: the server's preferred address (RFC 9000 9.6)
+    pub fn preferred_address(&self) -> Option<&PreferredAddress> {
+        self.preferred.as_ref()
+    }
+
+    pub fn take_events(&mut self) -> Vec<Event> {
+        self.events.drain(..).collect()
+    }
+
+    pub fn has_events(&self) -> bool {
+        !self.events.is_empty()
+    }
+
+    /// a server: a NEW_TOKEN token for the client (endpoint::Tokens::new_token)
+    pub fn send_token(&mut self, token: Vec<u8>) {
+        if self.server && !token.is_empty() && self.new_tokens.len() < 4 {
+            self.new_tokens.push(token);
+        }
+    }
+
+    /// a key update of our own (RFC 9001 6.1), as soon as the last one was acknowledged
+    pub fn key_update(&mut self) {
+        self.key_update_due = true;
+    }
+
+    /// ends the connection with the application's error code (a reason for the peer's logs)
+    pub fn close(&mut self, code: u64, reason: &[u8], now: u64) {
+        if self.is_closing() {
+            return;
+        }
+        self.enter_closing(true, code, 0, reason, now);
+        self.events.push_back(Event::Closed { app: true, code, reason: String::from_utf8_lossy(reason).into_owned(), by_peer: false });
+    }
+
+    /// a client moves to another local address (its socket changed): the next packets go with a
+    /// new connection ID of the peer's and validate the path (RFC 9000 9.2); false: not now (the
+    /// handshake is not confirmed, the server forbids it, no spare connection ID)
+    pub fn migrate(&mut self, now: u64) -> bool {
+        if self.server || !self.confirmed || self.peer_no_migration || self.is_closing() {
+            return false;
+        }
+        if !self.next_dcid() {
+            return false;
+        }
+        let addr = self.path.addr;
+        self.start_path(addr, now, false);
+        true
+    }
+
+    /// a client moves to the server's preferred address (RFC 9000 9.6); false: none, or not now
+    pub fn migrate_to_preferred(&mut self, to: Addr, now: u64) -> bool {
+        let Some(p) = self.preferred.take() else { return false };
+        if self.server || !self.confirmed || self.is_closing() {
+            return false;
+        }
+        // the address's connection ID is sequence number 1 (RFC 9000 5.1.1)
+        if !self.remote_cids.iter().any(|c| c.seq == 1) {
+            self.remote_cids.push(RemoteCid { seq: 1, cid: p.cid.clone(), token: Some(p.token) });
+        }
+        self.retire(self.dcid_seq);
+        self.dcid_seq = 1;
+        self.dcid = p.cid;
+        self.start_path(to, now, true);
+        true
+    }
+
+    // ------------------------------------------------------------------ streams
+
+    /// opens a stream of ours -> its ID (None: the peer's limit is reached; STREAMS_BLOCKED tells it)
+    pub fn open(&mut self, bidi: bool) -> Option<u64> {
+        if self.is_closing() || (self.one_rtt.is_none() && self.early_tx.is_none() && !self.server) {
+            return None;
+        }
+        let (next, max) = if bidi { (self.next_bidi, self.peer_max_bidi) } else { (self.next_uni, self.peer_max_uni) };
+        if next >= max {
+            self.streams_blocked_pending[!bidi as usize] = Some(max);
+            return None;
+        }
+        let id = next << 2 | (!bidi as u64) << 1 | self.server as u64;
+        if bidi {
+            self.next_bidi += 1;
+        } else {
+            self.next_uni += 1;
+        }
+        let send_max = if bidi { self.peer_stream_bidi } else { self.peer_stream_uni };
+        let recv = bidi.then(|| RecvStream::new(self.cfg.stream_window));
+        self.streams.insert(id, Stream { send: Some(SendStream::new(send_max)), recv, told_readable: false, blocked_write: false });
+        Some(id)
+    }
+
+    /// streams of ours of a kind that may still be opened now
+    pub fn can_open(&self, bidi: bool) -> u64 {
+        if bidi { self.peer_max_bidi.saturating_sub(self.next_bidi) } else { self.peer_max_uni.saturating_sub(self.next_uni) }
+    }
+
+    /// writes to a stream -> the bytes taken (0: its buffer is full; Writable comes when it
+    /// takes more)
+    pub fn write(&mut self, id: u64, data: &[u8]) -> Result<usize, StreamError> {
+        if self.is_closing() {
+            return Err(StreamError::Closed);
+        }
+        let room_total = self.cfg.send_buffer;
+        let s = self.streams.get_mut(&id).ok_or(StreamError::Unknown)?;
+        let send = s.send.as_mut().ok_or(StreamError::Unknown)?;
+        if let Some(c) = send.stopped {
+            return Err(StreamError::Stopped(c));
+        }
+        if send.fin || send.reset.is_some() {
+            return Err(StreamError::Finished);
+        }
+        let room = room_total.saturating_sub(send.buffered());
+        let n = send.write(data, room);
+        s.blocked_write = n < data.len();
+        Ok(n)
+    }
+
+    /// ends a stream of ours (FIN after its data)
+    pub fn finish(&mut self, id: u64) -> Result<(), StreamError> {
+        let s = self.streams.get_mut(&id).ok_or(StreamError::Unknown)?;
+        let send = s.send.as_mut().ok_or(StreamError::Unknown)?;
+        if let Some(c) = send.stopped {
+            return Err(StreamError::Stopped(c));
+        }
+        send.finish();
+        Ok(())
+    }
+
+    /// resets the sending half of a stream (RESET_STREAM)
+    pub fn reset(&mut self, id: u64, code: u64) -> Result<(), StreamError> {
+        let s = self.streams.get_mut(&id).ok_or(StreamError::Unknown)?;
+        let send = s.send.as_mut().ok_or(StreamError::Unknown)?;
+        if !send.done() {
+            send.do_reset(code);
+        }
+        self.gc(id);
+        Ok(())
+    }
+
+    /// asks the peer to stop sending on a stream (STOP_SENDING); what still comes is dropped
+    pub fn stop(&mut self, id: u64, code: u64) -> Result<(), StreamError> {
+        let s = self.streams.get_mut(&id).ok_or(StreamError::Unknown)?;
+        let recv = s.recv.as_mut().ok_or(StreamError::Unknown)?;
+        if recv.stop.is_none() && recv.reset.is_none() && recv.final_size.is_none_or(|f| recv.highest < f) {
+            recv.stop = Some(code);
+            recv.stop_pending = true;
+        }
+        let consumed = recv.highest - recv.read;
+        recv.read = recv.highest;
+        recv.done_read = true;
+        self.rx_read += consumed;
+        self.update_max_data();
+        self.gc(id);
+        Ok(())
+    }
+
+    /// reads a stream -> (bytes, the end reached)
+    pub fn read(&mut self, id: u64, buf: &mut [u8]) -> Result<(usize, bool), StreamError> {
+        let s = self.streams.get_mut(&id).ok_or(StreamError::Unknown)?;
+        let recv = s.recv.as_mut().ok_or(StreamError::Unknown)?;
+        s.told_readable = false;
+        if let Some(code) = recv.reset {
+            recv.done_read = true;
+            self.gc(id);
+            return Err(StreamError::Reset(code));
+        }
+        let (n, fin) = recv.read(buf);
+        self.rx_read += n as u64;
+        self.update_max_data();
+        if fin {
+            self.gc(id);
+        }
+        Ok((n, fin))
+    }
+
+    /// the bytes a stream has ready to read
+    pub fn readable(&self, id: u64) -> usize {
+        self.streams.get(&id).and_then(|s| s.recv.as_ref()).map_or(0, |r| r.ready())
+    }
+
+    /// the bytes a stream of ours takes now
+    pub fn writable(&self, id: u64) -> usize {
+        self.streams.get(&id).and_then(|s| s.send.as_ref()).map_or(0, |s| if s.fin || s.reset.is_some() || s.stopped.is_some() { 0 } else { self.cfg.send_buffer.saturating_sub(s.buffered()) })
+    }
+
+    /// the streams that exist now
+    pub fn stream_count(&self) -> usize {
+        self.streams.len()
+    }
+
+    /// every byte written to a stream of ours was acknowledged (or it was reset)
+    pub fn stream_sent(&self, id: u64) -> bool {
+        self.streams.get(&id).is_none_or(|s| s.send.as_ref().is_none_or(|s| s.done()))
+    }
+
+    fn update_max_data(&mut self) {
+        let w = self.cfg.max_data;
+        if self.rx_max_data - self.rx_read < w / 2 {
+            self.rx_max_data = self.rx_read + w;
+            self.max_data_pending = true;
+        }
+    }
+
+    /// a stream whose halves are done goes; the peer may open another in its place
+    fn gc(&mut self, id: u64) {
+        let Some(s) = self.streams.get(&id) else { return };
+        let send_done = s.send.as_ref().is_none_or(|x| x.done() || (x.reset.is_some() && !x.reset_pending));
+        let recv_done = s.recv.as_ref().is_none_or(|r| r.done_read && !r.stop_pending && !r.max_pending);
+        if !(send_done && recv_done) {
+            return;
+        }
+        self.streams.remove(&id);
+        if stream::by_server(id) != self.server {
+            if stream::is_uni(id) {
+                self.local_max_uni += 1;
+                self.max_streams_pending[1] = true;
+            } else {
+                self.local_max_bidi += 1;
+                self.max_streams_pending[0] = true;
+            }
+        }
+    }
+
+    // ------------------------------------------------------------------ timers
+
+    /// when on_timeout should run next (None: no timer)
+    pub fn timeout(&self) -> Option<u64> {
+        match self.state {
+            State::Closed => return None,
+            State::Closing(t) | State::Draining(t) => return Some(t),
+            _ => {}
+        }
+        let mut t = self.idle_at;
+        let mut f = |x: Option<u64>| {
+            if let Some(x) = x {
+                t = t.min(x);
+            }
+        };
+        f(self.path.challenge.map(|c| c.1));
+        f(self.one_rtt.as_ref().and_then(|k| k.rx_prev.as_ref().map(|p| p.1)));
+        // a server at its anti-amplification limit waits for the client (RFC 9002 6.2.2.1)
+        if self.amp_blocked() {
+            return Some(t);
+        }
+        f(self.loss_timer());
+        for (i, s) in self.spaces.iter().enumerate() {
+            let keys = match i {
+                INITIAL => self.initial.is_some(),
+                HANDSHAKE => self.handshake.is_some(),
+                _ => self.one_rtt.is_some(),
+            };
+            if s.unacked > 0 && keys {
+                f(s.ack_at);
+            }
+        }
+        f(self.pace_wait);
+        Some(t)
+    }
+
+    /// (tests, fuzzing) a payload of frames as if a packet of `level` brought it from the peer's
+    /// current address
+    #[doc(hidden)]
+    pub fn test_frames(&mut self, level: Level, payload: &[u8], now: u64) {
+        let kind = match level {
+            Level::Initial => Kind::Initial,
+            Level::Handshake => Kind::Handshake,
+            Level::Early => Kind::ZeroRtt,
+            Level::App => Kind::Short,
+        };
+        let from = self.path.addr;
+        if let Err(e) = self.frames(kind, level, payload, from, now) {
+            self.fail(e.0, e.1, now);
+        }
+    }
+
+    /// (tests) the timers and what waits, as text
+    #[doc(hidden)]
+    pub fn debug_state(&self) -> String {
+        alloc::format!(
+            "state {:?} idle {} loss {:?} acks {:?} pace {:?} challenge {:?} amp {} allowance {} inflight {:?} cc {} / {} probes {:?} pto_count {} crypto_pending {:?} keys i{} h{} 1rtt {}",
+            self.state,
+            self.idle_at,
+            self.loss_timer(),
+            self.spaces.iter().map(|s| (s.unacked, s.ack_at, s.ack_now)).collect::<Vec<_>>(),
+            self.pace_wait,
+            self.path.challenge.map(|c| c.1),
+            self.amp_blocked(),
+            self.path.allowance().min(1 << 30),
+            self.spaces.iter().map(|s| s.flight.ack_eliciting_in_flight).collect::<Vec<_>>(),
+            self.cc.in_flight,
+            self.cc.window,
+            self.spaces.iter().map(|s| s.probes).collect::<Vec<_>>(),
+            self.pto_count,
+            self.spaces.iter().map(|s| s.crypto_tx.next(10_000, u64::MAX)).collect::<Vec<_>>(),
+            self.initial.is_some(),
+            self.handshake.is_some(),
+            self.one_rtt.is_some(),
+        )
+    }
+
+    /// nothing may go on the path until more comes from it
+    fn amp_blocked(&self) -> bool {
+        self.server && !self.path.validated && self.path.allowance() < MIN_SEND
+    }
+
+    fn pto_duration(&self) -> u64 {
+        self.rtt.pto_base() << self.pto_count.min(16)
+    }
+
+    /// the loss detection timer (RFC 9002 A.8)
+    fn loss_timer(&self) -> Option<u64> {
+        let mut earliest: Option<u64> = None;
+        for s in &self.spaces {
+            if let Some(l) = s.flight.loss_time {
+                earliest = Some(earliest.map_or(l, |e| e.min(l)));
+            }
+        }
+        if earliest.is_some() {
+            return earliest;
+        }
+        // a server at its anti-amplification limit sets no PTO
+        if self.amp_blocked() {
+            return None;
+        }
+        let in_flight = self.spaces.iter().any(|s| s.flight.ack_eliciting_in_flight > 0);
+        if !in_flight && self.address_validated_by_peer {
+            return None;
+        }
+        let dur = self.pto_duration();
+        if !in_flight {
+            // a client whose address the server has not validated keeps probing (RFC 9002 6.2.2.1)
+            return Some(self.spaces[INITIAL].flight.last_ack_eliciting.unwrap_or(0).max(self.idle_at.saturating_sub(self.idle_us())) + dur);
+        }
+        let mut best: Option<u64> = None;
+        for (i, s) in self.spaces.iter().enumerate() {
+            if s.flight.ack_eliciting_in_flight == 0 {
+                continue;
+            }
+            let mut d = dur;
+            if i == APP {
+                if !self.confirmed {
+                    continue;
+                }
+                d += self.peer_max_ack_delay << self.pto_count.min(16);
+            }
+            let t = s.flight.last_ack_eliciting.unwrap_or(0) + d;
+            best = Some(best.map_or(t, |b| b.min(t)));
+        }
+        best
+    }
+
+    fn pto_space(&self) -> usize {
+        let mut best = (u64::MAX, INITIAL);
+        for (i, s) in self.spaces.iter().enumerate() {
+            if s.flight.ack_eliciting_in_flight == 0 || (i == APP && !self.confirmed) {
+                continue;
+            }
+            let t = s.flight.last_ack_eliciting.unwrap_or(0);
+            if t < best.0 {
+                best = (t, i);
+            }
+        }
+        if best.0 == u64::MAX {
+            if self.handshake.as_ref().is_some_and(|h| h.tx.is_some()) { HANDSHAKE } else if self.initial.is_some() { INITIAL } else { APP }
+        } else {
+            best.1
+        }
+    }
+
+    fn idle_us(&self) -> u64 {
+        let ours = self.cfg.idle_timeout_ms;
+        let peer = self.peer_idle_ms;
+        let ms = match (ours, peer) {
+            (0, 0) => 30_000,
+            (0, p) => p,
+            (o, 0) => o,
+            (o, p) => o.min(p),
+        };
+        (ms * 1000).max(3 * self.pto_duration())
+    }
+
+    pub fn on_timeout(&mut self, now: u64) {
+        match self.state {
+            State::Closed => return,
+            State::Closing(t) | State::Draining(t) => {
+                if now >= t {
+                    self.state = State::Closed;
+                }
+                return;
+            }
+            _ => {}
+        }
+        if now >= self.idle_at {
+            self.state = State::Closed;
+            self.events.push_back(Event::Closed { app: false, code: NO_ERROR, reason: String::from("idle timeout"), by_peer: false });
+            return;
+        }
+        if self.path.challenge.is_some_and(|c| now >= c.1) {
+            self.path_failed(now);
+        }
+        if let Some(k) = self.one_rtt.as_mut() {
+            if k.rx_prev.as_ref().is_some_and(|p| now >= p.1) {
+                k.rx_prev = None;
+            }
+        }
+        if self.pace_wait.is_some_and(|t| now >= t) {
+            self.pace_wait = None;
+        }
+        for s in self.spaces.iter_mut() {
+            if s.unacked > 0 && s.ack_at.is_some_and(|t| now >= t) {
+                s.ack_now = true;
+            }
+        }
+        if self.loss_timer().is_some_and(|t| now >= t) {
+            self.on_loss_timer(now);
+        }
+    }
+
+    fn on_loss_timer(&mut self, now: u64) {
+        // a loss by time threshold
+        for i in 0..3 {
+            if self.spaces[i].flight.loss_time.is_some_and(|t| now >= t) {
+                let lost = self.spaces[i].flight.detect_lost(now, &self.rtt);
+                self.on_lost(i, lost, now);
+                return;
+            }
+        }
+        // the PTO: one or two probes of the space
+        let space = self.pto_space();
+        self.pto_count += 1;
+        let s = &mut self.spaces[space];
+        s.probes = 2;
+        // what the packets in flight carried goes again in the probes (they may still be
+        // acknowledged; a piece acknowledged is not sent again)
+        let frames: Vec<Sent> = s.flight.sent.values().filter(|p| p.ack_eliciting).flat_map(|p| p.frames.clone()).collect();
+        for f in frames {
+            self.requeue(space, &f);
+        }
+    }
+
+    // ------------------------------------------------------------------ receiving
+
+    /// a datagram from `from`
+    pub fn recv(&mut self, datagram: &mut [u8], from: Addr, now: u64) {
+        if matches!(self.state, State::Draining(_) | State::Closed) {
+            return;
+        }
+        self.stats.recv_bytes += datagram.len() as u64;
+        // bytes from the current path count for its anti-amplification limit (RFC 8.1)
+        if from == self.path.addr {
+            self.path.recv += datagram.len() as u64;
+        }
+        if let State::Closing(_) = self.state {
+            // a CONNECTION_CLOSE again for packets that keep coming (RFC 9000 10.2.1)
+            self.close_due = true;
+            return;
+        }
+        let mut off = 0;
+        let mut any = false;
+        while off < datagram.len() {
+            let rest = &mut datagram[off..];
+            let Some(h) = packet::parse(rest, CID_LEN) else { break };
+            let end = h.end;
+            let kind = h.kind;
+            match kind {
+                Kind::VersionNegotiation => {
+                    self.on_version_negotiation(rest);
+                    return;
+                }
+                Kind::Retry => {
+                    self.on_retry(rest);
+                    return;
+                }
+                Kind::Unsupported => return,
+                _ => {}
+            }
+            let r = self.recv_packet(&mut datagram[off..off + end], from, now);
+            match r {
+                Ok(true) => any = true,
+                Ok(false) => {}
+                Err(e) => {
+                    self.fail(e.0, e.1, now);
+                    return;
+                }
+            }
+            if self.is_closing() {
+                return;
+            }
+            off += end;
+        }
+        if !any {
+            self.check_reset(datagram, now);
+        }
+    }
+
+    /// the last 16 bytes of a datagram that opened no packet are a stateless reset token of
+    /// the peer's (RFC 9000 10.3.1)
+    fn check_reset(&mut self, d: &[u8], now: u64) {
+        if d.len() < packet::MIN_RESET || d[0] & 0x80 != 0 {
+            return;
+        }
+        let tail = &d[d.len() - 16..];
+        let hit = self.remote_cids.iter().any(|c| c.token.is_some_and(|t| ::crypto::ct_eq(&t, tail)));
+        if hit {
+            self.state = State::Draining(now + 3 * self.pto_duration());
+            self.events.push_back(Event::Closed { app: false, code: NO_ERROR, reason: String::from("stateless reset"), by_peer: true });
+        }
+    }
+
+    fn on_version_negotiation(&mut self, p: &[u8]) {
+        // a client before any packet of the server: no version in common ends it, one that
+        // lists ours is ignored (RFC 9000 6.2)
+        if self.server || self.got_server_scid || self.retry_scid.is_some() {
+            return;
+        }
+        let Some(h) = packet::parse(p, CID_LEN) else { return };
+        if h.dcid != self.scid.as_slice() || h.scid != self.odcid.as_slice() {
+            return;
+        }
+        let Some(list) = packet::versions(h.token) else { return };
+        if list.contains(&super::VERSION) {
+            return;
+        }
+        self.state = State::Closed;
+        self.events.push_back(Event::Closed { app: false, code: NO_ERROR, reason: String::from("no QUIC version in common (Version Negotiation)"), by_peer: true });
+    }
+
+    fn on_retry(&mut self, p: &[u8]) {
+        // a client takes one Retry, before any Initial of the server (RFC 9000 17.2.5.2)
+        if self.server || self.got_server_scid || self.retry_scid.is_some() {
+            return;
+        }
+        let Some(h) = packet::parse(p, CID_LEN) else { return };
+        if h.dcid != self.scid.as_slice() || h.scid == self.dcid.as_slice() || h.token.is_empty() || !packet::retry_valid(p, &self.odcid) {
+            return;
+        }
+        let new_dcid = Vec::from(h.scid);
+        self.retry_token = Vec::from(h.token);
+        self.retry_scid = Some(new_dcid.clone());
+        self.dcid = new_dcid.clone();
+        self.remote_cids = alloc::vec![RemoteCid { seq: 0, cid: new_dcid.clone(), token: None }];
+        let (ck, sk) = Keys::initial(&new_dcid);
+        self.initial = Some(Pair { rx: Some(sk), tx: Some(ck) });
+        // the Initial's CRYPTO data and every 0-RTT packet go again; no RTT sample of them
+        for space in [INITIAL, APP] {
+            let lost: Vec<SentPacket> = self.spaces[space].flight.discard();
+            for p in lost {
+                self.cc.on_discarded(&p);
+                for f in &p.frames {
+                    self.requeue(space, f);
+                }
+            }
+        }
+    }
+
+    /// one packet of a datagram -> Ok(true): it opened and was processed; Ok(false): dropped
+    fn recv_packet(&mut self, p: &mut [u8], from: Addr, now: u64) -> Result<bool, (u64, &'static str)> {
+        let Some(h) = packet::parse(p, CID_LEN) else { return Ok(false) };
+        let kind = h.kind;
+        let dcid = Vec::from(h.dcid);
+        let scid = Vec::from(h.scid);
+        let pn_offset = h.pn_offset;
+        let end = h.end;
+        let token_len = h.token.len();
+        // the packet must be for one of our connection IDs
+        let ours = self.local_cids.iter().any(|c| c.cid == dcid) || self.initial_dcid.as_deref() == Some(dcid.as_slice());
+        if !ours {
+            return Ok(false);
+        }
+        let space = match kind {
+            Kind::Initial => INITIAL,
+            Kind::Handshake => HANDSHAKE,
+            _ => APP,
+        };
+        // a server's Initial carries no token (RFC 9000 17.2.2)
+        if kind == Kind::Initial && !self.server && token_len != 0 {
+            return Err((PROTOCOL_VIOLATION, "a server's Initial with a token"));
+        }
+        if kind == Kind::ZeroRtt && !self.server {
+            return Ok(false);
+        }
+        // a client takes the server's Source Connection ID from its first Initial; long headers
+        // after it must carry the same
+        if self.server {
+            if kind != Kind::Short && scid != self.dcid && !(kind == Kind::ZeroRtt || kind == Kind::Initial) {
+                return Ok(false);
+            }
+        } else if kind != Kind::Short {
+            if !self.got_server_scid {
+                if kind != Kind::Initial {
+                    // a Handshake packet before the server's Initial: kept for later
+                    self.keep_undecryptable(p, from);
+                    return Ok(false);
+                }
+            } else if scid != self.dcid && self.dcid_seq == 0 && !self.confirmed {
+                return Ok(false);
+            }
+        }
+        // the header protection key of the packet's level
+        let hp = match kind {
+            Kind::Initial => self.initial.as_ref().and_then(|k| k.rx.as_ref()).map(|k| k.header.clone()),
+            Kind::Handshake => self.handshake.as_ref().and_then(|k| k.rx.as_ref()).map(|k| k.header.clone()),
+            Kind::ZeroRtt => self.early_rx.as_ref().map(|k| k.header.clone()),
+            _ => self.one_rtt.as_ref().map(|k| k.rx_hp.clone()),
+        };
+        let Some(hp) = hp else {
+            // keys not yet here (reordering): kept a little while; keys gone: dropped
+            let later = match kind {
+                Kind::Handshake => self.handshake.is_none() && self.spaces[HANDSHAKE].recv.is_empty() && !self.confirmed,
+                Kind::Short => self.one_rtt.is_none(),
+                Kind::ZeroRtt => false,
+                _ => false,
+            };
+            if later {
+                self.keep_undecryptable(p, from);
+            }
+            return Ok(false);
+        };
+        let mut work = Vec::from(&p[..end]);
+        let Some((pn_len, truncated)) = packet::unprotect(&mut work, pn_offset, end, &hp) else { return Ok(false) };
+        let pn = packet::decode_pn(self.spaces[space].largest, truncated, pn_len);
+        let hdr_end = pn_offset + pn_len;
+        if end < hdr_end + 16 {
+            return Ok(false);
+        }
+        let first = work[0];
+        let (aad, rest) = work.split_at_mut(hdr_end);
+        let (body, tag) = rest.split_at_mut(end - hdr_end - 16);
+        let tag: [u8; 16] = match (&*tag).try_into() {
+            Ok(t) => t,
+            Err(_) => return Ok(false),
+        };
+        let opened = match kind {
+            Kind::Initial => self.initial.as_ref().and_then(|k| k.rx.as_ref()).is_some_and(|k| k.packet.open(pn, aad, body, &tag)),
+            Kind::Handshake => self.handshake.as_ref().and_then(|k| k.rx.as_ref()).is_some_and(|k| k.packet.open(pn, aad, body, &tag)),
+            Kind::ZeroRtt => self.early_rx.as_ref().is_some_and(|k| k.packet.open(pn, aad, body, &tag)),
+            _ => self.open_one_rtt(first & 0x04 != 0, pn, aad, body, &tag, now)?,
+        };
+        if !opened {
+            self.failed_opens += 1;
+            let limit = self.one_rtt.as_ref().map_or(1 << 52, |k| crypto::integrity_limit(k.suite));
+            if self.failed_opens >= limit {
+                return Err((AEAD_LIMIT_REACHED, "too many packets that do not open"));
+            }
+            return Ok(false);
+        }
+        // the reserved bits are zero once the protection is off (RFC 9000 17.2, 17.3.1)
+        let reserved = if kind == Kind::Short { first & 0x18 } else { first & 0x0c };
+        if reserved != 0 {
+            return Err((PROTOCOL_VIOLATION, "reserved header bits set"));
+        }
+        if self.spaces[space].duplicate(pn) {
+            return Ok(true);
+        }
+        self.stats.recv_packets += 1;
+        if !self.server && kind == Kind::Initial && !self.got_server_scid {
+            self.got_server_scid = true;
+            self.dcid = scid.clone();
+            if let Some(c) = self.remote_cids.iter_mut().find(|c| c.seq == 0) {
+                c.cid = scid.clone();
+            }
+        }
+        // a server's client proved its address: a Handshake packet (RFC 9000 8.1); Initial keys go
+        if self.server && kind == Kind::Handshake {
+            self.path.validated = true;
+            self.drop_space(INITIAL);
+        }
+        let payload = Vec::from(&*body);
+        let level = match kind {
+            Kind::Initial => Level::Initial,
+            Kind::Handshake => Level::Handshake,
+            Kind::ZeroRtt => Level::Early,
+            _ => Level::App,
+        };
+        let info = self.frames(kind, level, &payload, from, now)?;
+        // a packet of 1-RTT from another address: the peer moved (or probes it)
+        if kind == Kind::Short && from != self.path.addr {
+            let largest = self.spaces[APP].largest.is_none_or(|l| pn > l);
+            self.on_new_address(from, info.probing_only, largest, now)?;
+        }
+        // the packet's frames may have dropped its space (the handshake confirmed): no ACK then
+        let gone = match space {
+            INITIAL => self.initial.is_none(),
+            HANDSHAKE => self.handshake.is_none(),
+            _ => false,
+        };
+        if gone {
+            self.idle_at = now + self.idle_us();
+            self.sent_since_recv = false;
+            return Ok(true);
+        }
+        let s = &mut self.spaces[space];
+        if s.largest.is_some_and(|l| pn < l) || s.largest.is_some_and(|l| pn > l + 1) {
+            s.ack_now = true; // out of order: an ACK at once (RFC 9000 13.2.1)
+        }
+        if s.largest.is_none_or(|l| pn > l) {
+            s.largest = Some(pn);
+            s.largest_time = now;
+        }
+        s.recv.insert(pn, pn + 1);
+        if s.recv.len() > MAX_RECV_RANGES {
+            s.recv.cap(MAX_RECV_RANGES);
+            s.floor = s.recv.min().unwrap_or(0);
+        }
+        if info.ack_eliciting {
+            s.unacked += 1;
+            if space != APP || s.unacked >= ACK_EVERY {
+                s.ack_now = true;
+            }
+            if s.ack_at.is_none() {
+                s.ack_at = Some(now + if space == APP { self.cfg.max_ack_delay_ms * 1000 } else { 0 });
+            }
+        }
+        self.idle_at = now + self.idle_us();
+        self.sent_since_recv = false;
+        Ok(true)
+    }
+
+    fn keep_undecryptable(&mut self, p: &[u8], from: Addr) {
+        if self.undecryptable.len() < MAX_UNDECRYPTABLE {
+            self.undecryptable.push((Vec::from(p), from));
+        }
+    }
+
+    /// packets kept for keys that came now
+    fn retry_undecryptable(&mut self, now: u64) -> Result<(), (u64, &'static str)> {
+        if self.undecryptable.is_empty() {
+            return Ok(());
+        }
+        let list = core::mem::take(&mut self.undecryptable);
+        for (mut p, from) in list {
+            self.recv_packet(&mut p, from, now)?;
+        }
+        Ok(())
+    }
+
+    /// opens a 1-RTT packet with the keys of its key phase, rolling the keys over when the
+    /// peer updated them (RFC 9001 6.3)
+    fn open_one_rtt(&mut self, phase: bool, pn: u64, aad: &[u8], body: &mut [u8], tag: &[u8; 16], now: u64) -> Result<bool, (u64, &'static str)> {
+        let pto3 = 3 * self.pto_duration();
+        let Some(k) = self.one_rtt.as_mut() else { return Ok(false) };
+        if phase == k.rx_phase {
+            let ok = k.rx.open(pn, aad, body, tag);
+            if ok && k.rx_first.is_none_or(|f| pn < f) {
+                k.rx_first = Some(pn);
+            }
+            return Ok(ok);
+        }
+        // an older packet of the previous phase
+        if k.rx_first.is_some_and(|f| pn < f) {
+            return Ok(k.rx_prev.as_ref().is_some_and(|p| p.0.open(pn, aad, body, tag)));
+        }
+        if !k.rx_next.open(pn, aad, body, tag) {
+            return Ok(false);
+        }
+        // the peer updated its keys: ours follow (RFC 9001 6.2)
+        let next_secret = crypto::next_secret(k.suite, &k.rx_secret);
+        let next_next = crypto::next_secret(k.suite, &next_secret);
+        let nn = PacketKey::new(k.suite, &next_next).ok_or((INTERNAL_ERROR, "keys"))?;
+        let mut old_secret = core::mem::replace(&mut k.rx_secret, next_secret);
+        ::crypto::zeroize(&mut old_secret);
+        let mut nnsec = next_next;
+        ::crypto::zeroize(&mut nnsec);
+        let cur = core::mem::replace(&mut k.rx, core::mem::replace(&mut k.rx_next, nn));
+        k.rx_prev = Some((cur, now + pto3));
+        k.rx_phase = phase;
+        k.rx_first = Some(pn);
+        if k.tx_phase != phase {
+            let s = crypto::next_secret(k.suite, &k.tx_secret);
+            k.tx = PacketKey::new(k.suite, &s).ok_or((INTERNAL_ERROR, "keys"))?;
+            let mut old = core::mem::replace(&mut k.tx_secret, s);
+            ::crypto::zeroize(&mut old);
+            k.tx_phase = phase;
+            k.tx_first = None;
+            k.tx_acked = false;
+            k.tx_count = 0;
+            self.stats.key_updates += 1;
+        }
+        Ok(true)
+    }
+
+    /// our own key update, when the last one was acknowledged
+    fn maybe_key_update(&mut self) {
+        let due = self.key_update_due || self.one_rtt.as_ref().is_some_and(|k| (self.cfg.key_update_packets > 0 && k.tx_count >= self.cfg.key_update_packets) || k.tx_count >= crypto::CONFIDENTIALITY_LIMIT - 1000);
+        if !due || !self.confirmed {
+            return;
+        }
+        let Some(k) = self.one_rtt.as_mut() else { return };
+        if !k.tx_acked || k.tx_phase != k.rx_phase {
+            return;
+        }
+        let s = crypto::next_secret(k.suite, &k.tx_secret);
+        let Some(key) = PacketKey::new(k.suite, &s) else { return };
+        k.tx = key;
+        let mut old = core::mem::replace(&mut k.tx_secret, s);
+        ::crypto::zeroize(&mut old);
+        k.tx_phase = !k.tx_phase;
+        k.tx_first = None;
+        k.tx_acked = false;
+        k.tx_count = 0;
+        self.key_update_due = false;
+        self.stats.key_updates += 1;
+    }
+
+    /// the frames of a packet
+    fn frames(&mut self, kind: Kind, level: Level, payload: &[u8], from: Addr, now: u64) -> Result<FrameInfo, (u64, &'static str)> {
+        let mut r = Rd::new(payload);
+        let mut info = FrameInfo { ack_eliciting: false, probing_only: true };
+        if payload.is_empty() {
+            return Err((PROTOCOL_VIOLATION, "a packet without frames"));
+        }
+        while !r.is_empty() {
+            let f = frame::parse(&mut r).map_err(|e| (e.code, "a frame that cannot be read"))?;
+            if !frame::allowed(kind, &f) {
+                return Err((PROTOCOL_VIOLATION, "a frame its packet type must not carry"));
+            }
+            if f.ack_eliciting() {
+                info.ack_eliciting = true;
+            }
+            if !f.probing() {
+                info.probing_only = false;
+            }
+            self.frame(level, f, from, now)?;
+            if self.is_closing() {
+                break;
+            }
+        }
+        Ok(info)
+    }
+
+    fn frame(&mut self, level: Level, f: Frame, from: Addr, now: u64) -> Result<(), (u64, &'static str)> {
+        let space = match level {
+            Level::Initial => INITIAL,
+            Level::Handshake => HANDSHAKE,
+            _ => APP,
+        };
+        match f {
+            Frame::Padding(_) | Frame::Ping => {}
+            Frame::Ack { ranges, delay, .. } => self.on_ack(space, &ranges, delay, now)?,
+            Frame::Crypto { offset, data } => {
+                let s = &mut self.spaces[space];
+                let room_end = s.crypto_rx.read + MAX_CRYPTO_AHEAD;
+                if offset + data.len() as u64 > room_end {
+                    return Err((CRYPTO_BUFFER_EXCEEDED, "CRYPTO data too far ahead"));
+                }
+                s.crypto_rx.max = room_end;
+                s.crypto_rx.on_data(offset, data, false).map_err(|c| (c, "CRYPTO data"))?;
+                let ready = s.crypto_rx.take_ready();
+                if !ready.is_empty() {
+                    self.tls.read(level, &ready).map_err(|e| (CRYPTO_ERROR + e.alert as u64, e.why))?;
+                    self.handshake_progress(now)?;
+                }
+            }
+            Frame::NewToken(t) => {
+                if self.server {
+                    return Err((PROTOCOL_VIOLATION, "NEW_TOKEN from a client"));
+                }
+                self.events.push_back(Event::NewToken(Vec::from(t)));
+            }
+            Frame::Stream { id, offset, data, fin } => {
+                self.peer_stream(id, true)?;
+                let Some(s) = self.streams.get_mut(&id) else { return Ok(()) };
+                let recv = s.recv.as_mut().ok_or((STREAM_STATE_ERROR, "STREAM on a stream of ours that only sends"))?;
+                let grew = recv.on_data(offset, data, fin).map_err(|c| (c, "STREAM data"))?;
+                self.rx_data += grew;
+                if self.rx_data > self.rx_max_data {
+                    return Err((FLOW_CONTROL_ERROR, "more data than MAX_DATA allows"));
+                }
+                // data dropped after STOP_SENDING counts as read
+                if recv.stop.is_some() {
+                    self.rx_read += grew;
+                    recv.read = recv.highest;
+                    self.update_max_data();
+                } else if recv.readable() && !s.told_readable {
+                    s.told_readable = true;
+                    self.events.push_back(Event::Readable(id));
+                }
+            }
+            Frame::ResetStream { id, code, final_size } => {
+                self.peer_stream(id, true)?;
+                let Some(s) = self.streams.get_mut(&id) else { return Ok(()) };
+                let recv = s.recv.as_mut().ok_or((STREAM_STATE_ERROR, "RESET_STREAM on a stream of ours that only sends"))?;
+                let had = recv.reset.is_some();
+                let unread = recv.highest - recv.read;
+                let grew = recv.on_reset(code, final_size).map_err(|c| (c, "RESET_STREAM"))?;
+                self.rx_data += grew;
+                if self.rx_data > self.rx_max_data {
+                    return Err((FLOW_CONTROL_ERROR, "more data than MAX_DATA allows"));
+                }
+                if !had {
+                    // what will never be read frees the connection's window
+                    self.rx_read += unread + grew;
+                    recv.read = recv.highest;
+                    let stopped = recv.stop.is_some();
+                    if stopped {
+                        recv.done_read = true;
+                    }
+                    self.update_max_data();
+                    if stopped {
+                        self.gc(id);
+                    } else {
+                        self.events.push_back(Event::Reset { id, code });
+                    }
+                }
+            }
+            Frame::StopSending { id, code } => {
+                self.peer_stream(id, false)?;
+                let Some(s) = self.streams.get_mut(&id) else { return Ok(()) };
+                let send = s.send.as_mut().ok_or((STREAM_STATE_ERROR, "STOP_SENDING on a stream that only receives"))?;
+                if send.stopped.is_none() {
+                    send.stopped = Some(code);
+                    if !send.done() {
+                        send.do_reset(code);
+                    }
+                    self.events.push_back(Event::Stopped { id, code });
+                }
+            }
+            Frame::MaxData(m) => self.tx_max_data = self.tx_max_data.max(m),
+            Frame::MaxStreamData { id, max } => {
+                self.peer_stream(id, false)?;
+                if let Some(s) = self.streams.get_mut(&id) {
+                    let send = s.send.as_mut().ok_or((STREAM_STATE_ERROR, "MAX_STREAM_DATA on a stream that only receives"))?;
+                    send.max = send.max.max(max);
+                }
+            }
+            Frame::MaxStreams { bidi, max } => {
+                if bidi {
+                    self.peer_max_bidi = self.peer_max_bidi.max(max);
+                } else {
+                    self.peer_max_uni = self.peer_max_uni.max(max);
+                }
+            }
+            Frame::DataBlocked(_) => {}
+            Frame::StreamDataBlocked { id, .. } => self.peer_stream(id, true)?,
+            Frame::StreamsBlocked { .. } => {}
+            Frame::NewConnectionId { seq, retire_prior_to, cid, token } => self.on_new_cid(seq, retire_prior_to, cid, token)?,
+            Frame::RetireConnectionId(seq) => self.on_retire_cid(seq)?,
+            Frame::PathChallenge(d) => {
+                if self.responses.len() < MAX_RESPONSES {
+                    self.responses.push((from, d));
+                }
+            }
+            Frame::PathResponse(d) => {
+                if self.path.challenge.is_some_and(|c| c.0 == d) {
+                    self.path.challenge = None;
+                    self.path.challenge_pending = false;
+                    if !self.path.validated {
+                        self.path.validated = true;
+                    }
+                    self.old_path = None;
+                    self.events.push_back(Event::Migrated(self.path.addr));
+                }
+            }
+            Frame::Close { app, code, reason, .. } => {
+                self.state = State::Draining(now + 3 * self.pto_duration());
+                self.events.push_back(Event::Closed { app, code, reason: String::from_utf8_lossy(reason).into_owned(), by_peer: true });
+            }
+            Frame::HandshakeDone => {
+                if self.server {
+                    return Err((PROTOCOL_VIOLATION, "HANDSHAKE_DONE from a client"));
+                }
+                self.on_confirmed();
+            }
+        }
+        Ok(())
+    }
+
+    /// a stream the peer refers to: its own opens it (and those below it); ours must exist
+    /// (`receiving`: a frame about what the peer sends)
+    fn peer_stream(&mut self, id: u64, receiving: bool) -> Result<(), (u64, &'static str)> {
+        let ours = stream::by_server(id) == self.server;
+        let uni = stream::is_uni(id);
+        if ours {
+            let next = if uni { self.next_uni } else { self.next_bidi };
+            if id >> 2 >= next {
+                return Err((STREAM_STATE_ERROR, "a frame for a stream of ours not yet opened"));
+            }
+            if uni && receiving {
+                return Err((STREAM_STATE_ERROR, "data on a stream of ours that only sends"));
+            }
+            return Ok(());
+        }
+        if uni && !receiving {
+            return Err((STREAM_STATE_ERROR, "a frame about sending on a stream that only receives"));
+        }
+        let index = id >> 2;
+        let (opened, max) = if uni { (self.opened_uni, self.local_max_uni) } else { (self.opened_bidi, self.local_max_bidi) };
+        if index >= max {
+            return Err((STREAM_LIMIT_ERROR, "a stream past MAX_STREAMS"));
+        }
+        if index < opened {
+            return Ok(()); // open, or done and gone
+        }
+        for i in opened..=index {
+            let sid = i << 2 | (uni as u64) << 1 | (!self.server) as u64;
+            let send = (!uni).then(|| SendStream::new(self.peer_stream_bidi_local));
+            self.streams.insert(sid, Stream { send, recv: Some(RecvStream::new(self.cfg.stream_window)), told_readable: false, blocked_write: false });
+            self.events.push_back(Event::Opened(sid));
+        }
+        if uni {
+            self.opened_uni = index + 1;
+        } else {
+            self.opened_bidi = index + 1;
+        }
+        Ok(())
+    }
+
+    fn on_new_cid(&mut self, seq: u64, retire_prior_to: u64, cid: &[u8], token: [u8; 16]) -> Result<(), (u64, &'static str)> {
+        if self.dcid.is_empty() {
+            return Err((PROTOCOL_VIOLATION, "NEW_CONNECTION_ID to a peer of zero-length connection IDs"));
+        }
+        if let Some(c) = self.remote_cids.iter().find(|c| c.seq == seq) {
+            if c.cid != cid || c.token.is_some_and(|t| t != token) {
+                return Err((PROTOCOL_VIOLATION, "NEW_CONNECTION_ID: a sequence number again with another ID"));
+            }
+            return Ok(());
+        }
+        if self.remote_cids.iter().any(|c| c.cid == cid) {
+            return Err((PROTOCOL_VIOLATION, "NEW_CONNECTION_ID: an ID again with another sequence number"));
+        }
+        if seq < self.retire_prior_to {
+            // already retired
+            self.queue_retire(seq)?;
+            return Ok(());
+        }
+        self.remote_cids.push(RemoteCid { seq, cid: Vec::from(cid), token: Some(token) });
+        if retire_prior_to > self.retire_prior_to {
+            self.retire_prior_to = retire_prior_to;
+            let gone: Vec<u64> = self.remote_cids.iter().filter(|c| c.seq < retire_prior_to).map(|c| c.seq).collect();
+            for s in gone {
+                self.remote_cids.retain(|c| c.seq != s);
+                self.queue_retire(s)?;
+            }
+            if self.dcid_seq < retire_prior_to {
+                let next = self.remote_cids.iter().map(|c| c.seq).min();
+                if let Some(n) = next {
+                    let c = self.remote_cids.iter().find(|c| c.seq == n).map(|c| c.cid.clone()).unwrap_or_default();
+                    self.dcid_seq = n;
+                    self.dcid = c;
+                }
+            }
+        }
+        if self.remote_cids.len() as u64 > MAX_REMOTE_CIDS {
+            return Err((CONNECTION_ID_LIMIT_ERROR, "more connection IDs than active_connection_id_limit"));
+        }
+        Ok(())
+    }
+
+    fn queue_retire(&mut self, seq: u64) -> Result<(), (u64, &'static str)> {
+        if !self.retire_pending.contains(&seq) {
+            self.retire_pending.push(seq);
+        }
+        if self.retire_pending.len() > MAX_RETIRE_PENDING {
+            return Err((CONNECTION_ID_LIMIT_ERROR, "too many connection IDs to retire"));
+        }
+        Ok(())
+    }
+
+    /// retires a connection ID of the peer's (ours to stop using)
+    fn retire(&mut self, seq: u64) {
+        self.remote_cids.retain(|c| c.seq != seq);
+        let _ = self.queue_retire(seq);
+    }
+
+    /// moves to an unused connection ID of the peer's (retiring the one in use)
+    fn next_dcid(&mut self) -> bool {
+        let cur = self.dcid_seq;
+        let Some(n) = self.remote_cids.iter().filter(|c| c.seq != cur).map(|c| c.seq).min() else { return false };
+        let cid = self.remote_cids.iter().find(|c| c.seq == n).map(|c| c.cid.clone()).unwrap_or_default();
+        self.retire(cur);
+        self.dcid_seq = n;
+        self.dcid = cid;
+        true
+    }
+
+    fn on_retire_cid(&mut self, seq: u64) -> Result<(), (u64, &'static str)> {
+        if seq >= self.next_local_seq {
+            return Err((PROTOCOL_VIOLATION, "RETIRE_CONNECTION_ID of a sequence number never sent"));
+        }
+        if let Some(i) = self.local_cids.iter().position(|c| c.seq == seq) {
+            if self.local_cids.len() == 1 {
+                return Err((PROTOCOL_VIOLATION, "RETIRE_CONNECTION_ID of our last connection ID"));
+            }
+            let c = self.local_cids.remove(i);
+            if c.cid == self.scid {
+                self.scid = self.local_cids[0].cid.clone();
+            }
+            self.events.push_back(Event::CidRetired(c.cid));
+            self.issue_cids();
+        }
+        Ok(())
+    }
+
+    /// as many connection IDs of ours as the peer takes (at most 4 at once)
+    fn issue_cids(&mut self) {
+        if !self.confirmed && !self.server {
+            return;
+        }
+        if self.one_rtt.is_none() {
+            return;
+        }
+        let want = self.peer_cid_limit.min(4) as usize;
+        while self.local_cids.len() < want {
+            let mut cid = alloc::vec![0u8; CID_LEN];
+            self.rng.fill(&mut cid);
+            let token = token_of(&self.cfg.reset_key, &cid);
+            let seq = self.next_local_seq;
+            self.next_local_seq += 1;
+            self.local_cids.push(LocalCid { seq, cid: cid.clone(), token, announced: false });
+            self.events.push_back(Event::CidNew(cid));
+        }
+    }
+
+    /// a 1-RTT packet from another address
+    fn on_new_address(&mut self, from: Addr, probing_only: bool, largest: bool, now: u64) -> Result<(), (u64, &'static str)> {
+        if probing_only || !largest {
+            return Ok(()); // answered (PATH_RESPONSE), the connection stays where it is
+        }
+        if !self.server {
+            return Ok(()); // a client does not follow a server to another address
+        }
+        if !self.confirmed || self.cfg.disable_migration {
+            return Ok(());
+        }
+        // the peer moved: a new connection ID of its own for the new path when one is spare
+        // (RFC 9000 9.5), the path validated, congestion state anew unless only the port changed
+        let _ = self.next_dcid();
+        self.start_path(from, now, false);
+        Ok(())
+    }
+
+    /// moves to a path and validates it (PATH_CHALLENGE); the old one comes back when it fails
+    fn start_path(&mut self, addr: Addr, now: u64, fresh_cc: bool) {
+        let same_host = addr.same_host(&self.path.addr);
+        let old = core::mem::replace(&mut self.path, Path::new(addr, false));
+        if old.validated {
+            self.old_path = Some(old.clone());
+        }
+        self.path.mtu = if same_host { old.mtu } else { MIN_DATAGRAM };
+        if fresh_cc || !same_host {
+            self.cc.reset();
+            self.cc.max_datagram = self.path.mtu;
+            self.rtt = Rtt::default();
+        }
+        let mut d = [0u8; 8];
+        self.rng.fill(&mut d);
+        let wait = (3 * self.pto_duration()).max(1_000_000);
+        self.path.challenge = Some((d, now + wait));
+        self.path.challenge_pending = true;
+        // a client's own move is valid as soon as the server answers; until then it may send
+        if !self.server {
+            self.path.validated = true;
+        }
+    }
+
+    fn path_failed(&mut self, now: u64) {
+        self.path.challenge = None;
+        self.path.challenge_pending = false;
+        match self.old_path.take() {
+            Some(old) => {
+                self.path = old;
+                self.events.push_back(Event::Migrated(self.path.addr));
+            }
+            None if !self.path.validated => self.fail(NO_ERROR, "no path to the peer", now),
+            None => {}
+        }
+    }
+
+    fn on_ack(&mut self, space: usize, ranges: &[(u64, u64)], delay: u64, now: u64) -> Result<(), (u64, &'static str)> {
+        let Some(&(_, largest)) = ranges.first() else { return Ok(()) };
+        if largest >= self.spaces[space].next_pn {
+            return Err((PROTOCOL_VIOLATION, "an ACK of a packet never sent"));
+        }
+        let ack_delay = if space == APP {
+            let d = delay.checked_shl(self.peer_ack_exp as u32).unwrap_or(u64::MAX);
+            if self.confirmed { d.min(self.peer_max_ack_delay) } else { d }
+        } else {
+            0
+        };
+        let r = self.spaces[space].flight.on_ack(ranges, ack_delay, now, &mut self.rtt);
+        if r.acked.is_empty() {
+            return Ok(());
+        }
+        if space == HANDSHAKE && !self.server {
+            self.address_validated_by_peer = true;
+        }
+        if !(space == INITIAL && !self.server) {
+            self.pto_count = 0;
+        }
+        let first_tx = self.one_rtt.as_ref().and_then(|k| k.tx_first);
+        let mut acked_pns = Vec::with_capacity(r.acked.len());
+        for (pn, p) in &r.acked {
+            acked_pns.push(*pn);
+            if space == APP && first_tx.is_some_and(|f| *pn >= f) {
+                if let Some(k) = self.one_rtt.as_mut() {
+                    k.tx_acked = true;
+                }
+            }
+            self.cc.on_acked(p);
+            for f in &p.frames {
+                self.on_frame_acked(space, f);
+            }
+        }
+        if !r.lost.is_empty() {
+            let pc = recovery::persistent(&r.lost, &acked_pns, &self.rtt, if space == APP { self.peer_max_ack_delay } else { 0 });
+            self.on_lost(space, r.lost, now);
+            if pc {
+                self.cc.on_persistent();
+            }
+        }
+        Ok(())
+    }
+
+    fn on_frame_acked(&mut self, space: usize, f: &Sent) {
+        match f {
+            Sent::Crypto { offset, len, .. } => {
+                self.spaces[space].crypto_tx.on_acked(*offset, *len, false);
+            }
+            Sent::Stream { id, offset, len, fin } => {
+                let id = *id;
+                if let Some(s) = self.streams.get_mut(&id) {
+                    if let Some(send) = s.send.as_mut() {
+                        let freed = send.on_acked(*offset, *len, *fin);
+                        if freed > 0 && s.blocked_write {
+                            s.blocked_write = false;
+                            self.events.push_back(Event::Writable(id));
+                        }
+                    }
+                    self.gc(id);
+                }
+            }
+            Sent::ResetStream(id) => {
+                let id = *id;
+                if let Some(send) = self.streams.get_mut(&id).and_then(|s| s.send.as_mut()) {
+                    send.reset_acked = true;
+                }
+                self.gc(id);
+            }
+            Sent::Ack(largest) => {
+                let s = &mut self.spaces[space];
+                if s.ack_floor.is_none_or(|f| *largest > f) {
+                    s.ack_floor = Some(*largest);
+                }
+            }
+            Sent::MtuProbe(size) => {
+                self.path.mtu = self.path.mtu.max(*size);
+                self.cc.max_datagram = self.path.mtu;
+                self.mtu_probe = None;
+                self.mtu_index = PROBE_SIZES.len();
+            }
+            Sent::NewConnectionId(seq) => {
+                if let Some(c) = self.local_cids.iter_mut().find(|c| c.seq == *seq) {
+                    c.announced = true;
+                }
+            }
+            _ => {}
+        }
+    }
+
+    fn on_lost(&mut self, space: usize, lost: Vec<(u64, SentPacket)>, now: u64) {
+        let mut newest: Option<u64> = None;
+        for (_, p) in &lost {
+            self.stats.lost_packets += 1;
+            self.cc.on_lost(p);
+            let probe = p.frames.iter().any(|f| matches!(f, Sent::MtuProbe(_)));
+            if p.in_flight && !probe {
+                newest = Some(newest.map_or(p.time, |n| n.max(p.time)));
+            }
+            for f in &p.frames {
+                self.requeue(space, f);
+            }
+        }
+        if let Some(t) = newest {
+            self.cc.on_congestion(t, now);
+        }
+    }
+
+    /// what a lost packet carried, to send again
+    fn requeue(&mut self, space: usize, f: &Sent) {
+        match f {
+            Sent::Crypto { offset, len, .. } => self.spaces[space].crypto_tx.on_lost(*offset, *len, false),
+            Sent::Stream { id, offset, len, fin } => {
+                if let Some(send) = self.streams.get_mut(id).and_then(|s| s.send.as_mut()) {
+                    send.on_lost(*offset, *len, *fin);
+                }
+            }
+            Sent::ResetStream(id) => {
+                if let Some(send) = self.streams.get_mut(id).and_then(|s| s.send.as_mut()) {
+                    if !send.reset_acked {
+                        send.reset_pending = true;
+                    }
+                }
+            }
+            Sent::StopSending(id) => {
+                if let Some(recv) = self.streams.get_mut(id).and_then(|s| s.recv.as_mut()) {
+                    if recv.final_size.is_none() && recv.reset.is_none() {
+                        recv.stop_pending = true;
+                    }
+                }
+            }
+            Sent::MaxData => self.max_data_pending = true,
+            Sent::MaxStreamData(id) => {
+                if let Some(recv) = self.streams.get_mut(id).and_then(|s| s.recv.as_mut()) {
+                    if recv.final_size.is_none() {
+                        recv.max_pending = true;
+                    }
+                }
+            }
+            Sent::MaxStreams(bidi) => self.max_streams_pending[!*bidi as usize] = true,
+            Sent::DataBlocked => {}
+            Sent::StreamDataBlocked(_) => {}
+            Sent::StreamsBlocked(_) => {}
+            Sent::NewConnectionId(seq) => {
+                if let Some(c) = self.local_cids.iter_mut().find(|c| c.seq == *seq) {
+                    c.announced = false;
+                }
+            }
+            Sent::RetireConnectionId(seq) => {
+                if !self.retire_pending.contains(seq) {
+                    self.retire_pending.push(*seq);
+                }
+            }
+            Sent::HandshakeDone => self.handshake_done_pending = true,
+            Sent::NewToken => {}
+            Sent::Ack(_) | Sent::Ping => {}
+            Sent::MtuProbe(_) => {
+                if let Some((size, n)) = self.mtu_probe.take() {
+                    if n >= 2 {
+                        self.mtu_index += 1;
+                    } else {
+                        self.mtu_probe = Some((size, n));
+                    }
+                }
+            }
+            Sent::PathChallenge => {
+                if self.path.challenge.is_some() {
+                    self.path.challenge_pending = true;
+                }
+            }
+        }
+    }
+
+    // ------------------------------------------------------------------ the handshake
+
+    /// what the handshake gave after its last bytes: secrets, messages to send, the peer's
+    /// parameters, the end of the handshake
+    fn handshake_progress(&mut self, now: u64) -> Result<(), (u64, &'static str)> {
+        while let Some(s) = self.tls.secret() {
+            self.install(s)?;
+        }
+        for (level, space) in [(Level::Initial, INITIAL), (Level::Handshake, HANDSHAKE), (Level::App, APP)] {
+            let out = self.tls.write(level);
+            if !out.is_empty() {
+                self.spaces[space].crypto_tx.write(&out, usize::MAX);
+            }
+        }
+        if self.peer_params.is_none() {
+            if let Some(b) = self.tls.peer_params() {
+                self.apply_peer_params(&b)?;
+            }
+        }
+        if self.state == State::Handshake && self.tls.complete() {
+            if self.tls.alpn().is_none() {
+                return Err((CRYPTO_ERROR + 120, "no application protocol (ALPN)"));
+            }
+            self.state = State::Established;
+            if let Some(s) = self.pending_rx.take() {
+                self.install(s)?;
+            }
+            if !self.server {
+                let (e, _) = self.tls.early();
+                if self.early == Early::Offered {
+                    self.early = e;
+                    self.events.push_back(Event::EarlyData(e));
+                    if e == Early::Rejected {
+                        self.early_rejected();
+                    }
+                }
+                self.early_tx = None;
+            }
+            self.events.push_back(Event::Connected);
+            if self.server {
+                // the handshake is confirmed at the server when it completes (RFC 9001 4.1.2)
+                self.handshake_done_pending = true;
+                self.on_confirmed();
+            }
+        }
+        self.retry_undecryptable(now)
+    }
+
+    fn install(&mut self, s: Secret) -> Result<(), (u64, &'static str)> {
+        let keys = || Keys::new(s.suite, &s.secret).ok_or((INTERNAL_ERROR, "keys of an unknown suite"));
+        match (s.level, s.write) {
+            (Level::Handshake, w) => {
+                let k = keys()?;
+                let p = self.handshake.get_or_insert(Pair { rx: None, tx: None });
+                if w {
+                    p.tx = Some(k);
+                    // a client drops its Initial keys when it first sends a Handshake packet; done
+                    // here (RFC 9001 4.9.1)
+                } else {
+                    p.rx = Some(k);
+                }
+            }
+            (Level::Early, true) => self.early_tx = Some(keys()?),
+            (Level::Early, false) => self.early_rx = Some(keys()?),
+            (Level::App, false) => {
+                // a server reads 1-RTT only once the handshake is complete (RFC 9001 5.7)
+                if self.server && !self.tls.complete() {
+                    self.pending_rx = Some(s);
+                    return Ok(());
+                }
+                match self.pending_tx.take() {
+                    Some(tx) => self.make_one_rtt(&s, &tx)?,
+                    None => self.pending_rx = Some(s),
+                }
+            }
+            (Level::App, true) => match self.pending_rx.take() {
+                Some(rx) if !self.server || self.tls.complete() => self.make_one_rtt(&rx, &s)?,
+                Some(rx) => {
+                    self.pending_rx = Some(rx);
+                    self.pending_tx = Some(s);
+                }
+                None => self.pending_tx = Some(s),
+            },
+            (Level::Initial, _) => {}
+        }
+        Ok(())
+    }
+
+    fn make_one_rtt(&mut self, rx: &Secret, tx: &Secret) -> Result<(), (u64, &'static str)> {
+        let e = (INTERNAL_ERROR, "keys of an unknown suite");
+        let suite = rx.suite;
+        let next = crypto::next_secret(suite, &rx.secret);
+        let k = OneRtt {
+            suite,
+            rx_hp: HeaderKey::new(suite, &rx.secret).ok_or(e)?,
+            tx_hp: HeaderKey::new(tx.suite, &tx.secret).ok_or(e)?,
+            rx_secret: rx.secret.clone(),
+            tx_secret: tx.secret.clone(),
+            rx: PacketKey::new(suite, &rx.secret).ok_or(e)?,
+            rx_next: PacketKey::new(suite, &next).ok_or(e)?,
+            rx_prev: None,
+            tx: PacketKey::new(tx.suite, &tx.secret).ok_or(e)?,
+            rx_phase: false,
+            tx_phase: false,
+            rx_first: None,
+            tx_first: None,
+            tx_acked: false,
+            tx_count: 0,
+        };
+        let mut next = next;
+        ::crypto::zeroize(&mut next);
+        self.one_rtt = Some(k);
+        Ok(())
+    }
+
+    /// the server's transport parameters
+    fn apply_peer_params(&mut self, b: &[u8]) -> Result<(), (u64, &'static str)> {
+        let p = Params::decode(b, !self.server).map_err(|e| (TRANSPORT_PARAMETER_ERROR, e.0))?;
+        // the connection IDs both sides saw (RFC 9000 7.3)
+        let peer_scid = self.remote_cids.iter().find(|c| c.seq == 0).map(|c| c.cid.clone()).unwrap_or_default();
+        if p.initial_scid.as_deref() != Some(peer_scid.as_slice()) {
+            return Err((PROTOCOL_VIOLATION, "initial_source_connection_id is not the peer's Source Connection ID"));
+        }
+        if !self.server {
+            if p.original_dcid.as_deref() != Some(self.odcid.as_slice()) {
+                return Err((PROTOCOL_VIOLATION, "original_destination_connection_id is not ours"));
+            }
+            if p.retry_scid != self.retry_scid {
+                return Err((PROTOCOL_VIOLATION, "retry_source_connection_id does not match the Retry"));
+            }
+            if let Some(t) = p.stateless_reset_token {
+                if let Some(c) = self.remote_cids.iter_mut().find(|c| c.seq == 0) {
+                    c.token = Some(t);
+                }
+            }
+            if let Some(pa) = &p.preferred_address {
+                self.preferred = Some(pa.clone());
+            }
+        }
+        self.peer_max_bidi = self.peer_max_bidi.max(p.initial_max_streams_bidi);
+        self.peer_max_uni = self.peer_max_uni.max(p.initial_max_streams_uni);
+        self.tx_max_data = self.tx_max_data.max(p.initial_max_data);
+        self.peer_stream_bidi = p.initial_max_stream_data_bidi_remote;
+        self.peer_stream_uni = p.initial_max_stream_data_uni;
+        self.peer_stream_bidi_local = p.initial_max_stream_data_bidi_local;
+        let server = self.server;
+        for (id, s) in self.streams.iter_mut() {
+            if let Some(send) = s.send.as_mut() {
+                let ours = stream::by_server(*id) == server;
+                let m = if !ours { p.initial_max_stream_data_bidi_local } else if stream::is_uni(*id) { p.initial_max_stream_data_uni } else { p.initial_max_stream_data_bidi_remote };
+                send.max = send.max.max(m);
+            }
+        }
+        self.peer_idle_ms = p.max_idle_timeout;
+        self.peer_max_ack_delay = p.max_ack_delay * 1000;
+        self.peer_ack_exp = p.ack_delay_exponent;
+        self.peer_cid_limit = p.active_connection_id_limit;
+        self.peer_max_udp = p.max_udp_payload_size;
+        self.peer_no_migration = p.disable_active_migration;
+        self.peer_params = Some(p);
+        Ok(())
+    }
+
+    fn on_confirmed(&mut self) {
+        if self.confirmed {
+            return;
+        }
+        self.confirmed = true;
+        self.address_validated_by_peer = true;
+        self.drop_space(INITIAL);
+        self.drop_space(HANDSHAKE);
+        self.issue_cids();
+        if self.cfg.mtu_discovery && self.peer_max_udp as usize >= PROBE_SIZES[1] {
+            self.mtu_index = PROBE_SIZES.iter().position(|s| *s as u64 <= self.peer_max_udp).unwrap_or(PROBE_SIZES.len());
+        } else {
+            self.mtu_index = PROBE_SIZES.len();
+        }
+    }
+
+    /// a client's 0-RTT the server refused: its packets are lost, without blame (RFC 9001 4.6.2)
+    fn early_rejected(&mut self) {
+        let lost = self.spaces[APP].flight.discard();
+        for p in lost {
+            self.cc.on_discarded(&p);
+            for f in &p.frames {
+                self.requeue(APP, f);
+            }
+        }
+    }
+
+    /// the keys of a space go, and what it had in flight (RFC 9002 6.4)
+    fn drop_space(&mut self, space: usize) {
+        let had = match space {
+            INITIAL => self.initial.take().is_some(),
+            HANDSHAKE => self.handshake.take().is_some(),
+            _ => false,
+        };
+        if !had {
+            return;
+        }
+        for p in self.spaces[space].flight.discard() {
+            self.cc.on_discarded(&p);
+        }
+        let s = &mut self.spaces[space];
+        s.crypto_tx = SendStream::new(u64::MAX);
+        s.unacked = 0;
+        s.ack_now = false;
+        s.ack_at = None;
+        s.probes = 0;
+        self.pto_count = 0;
+        if space == INITIAL {
+            if let Some(d) = self.initial_dcid.take() {
+                if !self.local_cids.iter().any(|c| c.cid == d) {
+                    self.events.push_back(Event::CidRetired(d));
+                }
+            }
+        }
+    }
+
+    // ------------------------------------------------------------------ closing
+
+    fn fail(&mut self, code: u64, why: &'static str, now: u64) {
+        if self.is_closing() {
+            return;
+        }
+        self.enter_closing(false, code, 0, why.as_bytes(), now);
+        self.events.push_back(Event::Closed { app: false, code, reason: String::from(why), by_peer: false });
+    }
+
+    fn enter_closing(&mut self, app: bool, code: u64, frame_type: u64, reason: &[u8], now: u64) {
+        let reason = Vec::from(&reason[..reason.len().min(256)]);
+        self.close = Some((app, code, frame_type, reason));
+        self.close_due = true;
+        self.state = State::Closing(now + 3 * self.pto_duration());
+    }
+
+    // ------------------------------------------------------------------ sending
+
+    /// the next datagram -> its length in `buf` and the address it goes to (None: nothing now;
+    /// timeout() says when to look again)
+    pub fn send(&mut self, buf: &mut [u8], now: u64) -> Option<(usize, Addr)> {
+        match self.state {
+            State::Closed | State::Draining(_) => return None,
+            State::Closing(_) => {
+                if !self.close_due {
+                    return None;
+                }
+                self.close_due = false;
+                let d = self.build_close(buf.len());
+                let n = d.len().min(buf.len());
+                buf[..n].copy_from_slice(&d[..n]);
+                return (n > 0).then_some((n, self.path.addr));
+            }
+            _ => {}
+        }
+        self.maybe_key_update();
+        // a PATH_RESPONSE to an address that is not the path's goes alone
+        if let Some(i) = self.responses.iter().position(|r| r.0 != self.path.addr) {
+            if self.one_rtt.is_some() {
+                let (to, d) = self.responses.remove(i);
+                let mut payload = Vec::new();
+                frame::put(&mut payload, &Frame::PathResponse(d));
+                let dg = self.build_lone(payload, buf.len());
+                let n = dg.len().min(buf.len());
+                buf[..n].copy_from_slice(&dg[..n]);
+                return (n > 0).then_some((n, to));
+            }
+            self.responses.remove(i);
+        }
+        let d = self.build_datagram(buf.len(), now)?;
+        let n = d.len();
+        buf[..n].copy_from_slice(&d);
+        Some((n, self.path.addr))
+    }
+
+    /// a 1-RTT packet of one payload (padded to 1200 bytes): a PATH_RESPONSE to another address
+    fn build_lone(&mut self, mut payload: Vec<u8>, max: usize) -> Vec<u8> {
+        let dcid = self.dcid.clone();
+        let pn = self.spaces[APP].next_pn;
+        let pn_len = packet::pn_len(pn, self.spaces[APP].flight.largest_acked);
+        let hdr = 1 + dcid.len() + pn_len;
+        let target = MIN_DATAGRAM.min(max);
+        if hdr + payload.len() + 16 < target {
+            payload.resize(target - hdr - 16, 0);
+        }
+        let b = Building { kind: Kind::Short, space: APP, pn, pn_len, payload, sent: Vec::new(), ack_eliciting: false };
+        self.spaces[APP].next_pn += 1;
+        let mut out = Vec::new();
+        self.seal(&b, &mut out);
+        out
+    }
+
+    fn build_close(&mut self, max: usize) -> Vec<u8> {
+        let Some((app, code, ft, reason)) = self.close.clone() else { return Vec::new() };
+        let mut out = Vec::new();
+        // before the handshake is confirmed the close goes at each level the peer may read; the
+        // application's close becomes APPLICATION_ERROR without its reason in Initial and
+        // Handshake packets (RFC 9000 10.2.3)
+        let levels: Vec<(Kind, usize)> = [
+            (Kind::Initial, INITIAL, self.initial.as_ref().is_some_and(|k| k.tx.is_some())),
+            (Kind::Handshake, HANDSHAKE, self.handshake.as_ref().is_some_and(|k| k.tx.is_some())),
+            (Kind::Short, APP, self.one_rtt.is_some()),
+        ]
+        .iter()
+        .filter(|l| l.2)
+        .map(|l| (l.0, l.1))
+        .collect();
+        for (kind, space) in levels {
+            let mut payload = Vec::new();
+            let f = if kind != Kind::Short && app {
+                Frame::Close { app: false, code: APPLICATION_ERROR, frame_type: 0, reason: &[] }
+            } else {
+                Frame::Close { app, code, frame_type: ft, reason: &reason }
+            };
+            frame::put(&mut payload, &f);
+            let pn = self.spaces[space].next_pn;
+            self.spaces[space].next_pn += 1;
+            let pn_len = packet::pn_len(pn, self.spaces[space].flight.largest_acked);
+            while payload.len() + pn_len < 4 {
+                payload.push(0);
+            }
+            let need_pad = kind == Kind::Initial && !self.server;
+            let mut b = Building { kind, space, pn, pn_len, payload, sent: Vec::new(), ack_eliciting: false };
+            if need_pad {
+                let have = self.packet_len(&b) + out.len();
+                if have < MIN_DATAGRAM.min(max) {
+                    b.payload.resize(b.payload.len() + MIN_DATAGRAM.min(max) - have, 0);
+                }
+            }
+            if out.len() + self.packet_len(&b) > max {
+                break;
+            }
+            self.seal(&b, &mut out);
+        }
+        out
+    }
+
+    /// the bytes a packet takes when sealed
+    fn packet_len(&self, b: &Building) -> usize {
+        let payload = b.payload.len() + 16;
+        match b.kind {
+            Kind::Short => 1 + self.dcid.len() + b.pn_len + payload,
+            k => packet::long_header_len(k, self.dcid.len(), self.scid.len(), if k == Kind::Initial { self.retry_token.len() } else { 0 }, b.pn_len, payload) + b.pn_len + payload,
+        }
+    }
+
+    /// seals a packet and appends it
+    fn seal(&mut self, b: &Building, out: &mut Vec<u8>) {
+        let start = out.len();
+        let payload_len = b.payload.len() + 16;
+        let pn_off = match b.kind {
+            Kind::Short => {
+                let phase = self.one_rtt.as_ref().is_some_and(|k| k.tx_phase);
+                packet::short_header(out, &self.dcid, phase, b.pn, b.pn_len)
+            }
+            k => {
+                let token: &[u8] = if k == Kind::Initial && !self.server { &self.retry_token } else { &[] };
+                packet::long_header(out, k, &self.dcid, &self.scid, token, b.pn, b.pn_len, payload_len)
+            }
+        } - start;
+        let hdr_len = out.len() - start;
+        out.extend_from_slice(&b.payload);
+        let (keys_packet, hp): (&PacketKey, &HeaderKey) = match b.kind {
+            Kind::Initial => match self.initial.as_ref().and_then(|k| k.tx.as_ref()) {
+                Some(k) => (&k.packet, &k.header),
+                None => return out.truncate(start),
+            },
+            Kind::Handshake => match self.handshake.as_ref().and_then(|k| k.tx.as_ref()) {
+                Some(k) => (&k.packet, &k.header),
+                None => return out.truncate(start),
+            },
+            Kind::ZeroRtt => match self.early_tx.as_ref() {
+                Some(k) => (&k.packet, &k.header),
+                None => return out.truncate(start),
+            },
+            _ => match self.one_rtt.as_ref() {
+                Some(k) => (&k.tx, &k.tx_hp),
+                None => return out.truncate(start),
+            },
+        };
+        let (hdr, body) = out[start..].split_at_mut(hdr_len);
+        let tag = keys_packet.seal(b.pn, hdr, body);
+        out.extend_from_slice(&tag);
+        packet::protect(&mut out[start..], pn_off, b.pn_len, hp);
+        if b.kind == Kind::Short {
+            if let Some(k) = self.one_rtt.as_mut() {
+                k.tx_count += 1;
+                if k.tx_first.is_none() {
+                    k.tx_first = Some(b.pn);
+                }
+            }
+        }
+    }
+
+    fn build_datagram(&mut self, max: usize, now: u64) -> Option<Vec<u8>> {
+        let limit = max.min(self.path.mtu).min(self.path.allowance());
+        if limit < MIN_SEND {
+            return None;
+        }
+        let probe = self.spaces.iter().any(|s| s.probes > 0);
+        let paced = now < self.cc.pace_at() && !probe;
+        let cc_ok = probe || (self.cc.can_send(self.path.mtu) && !paced);
+        let mut packets: Vec<Building> = Vec::new();
+        let mut used = 0;
+        let levels: [(Kind, usize); 3] = [(Kind::Initial, INITIAL), (Kind::Handshake, HANDSHAKE), (Kind::Short, APP)];
+        for (mut kind, space) in levels {
+            let has_tx = match kind {
+                Kind::Initial => self.initial.as_ref().is_some_and(|k| k.tx.is_some()),
+                Kind::Handshake => self.handshake.as_ref().is_some_and(|k| k.tx.is_some()),
+                _ => {
+                    if self.one_rtt.is_some() {
+                        true
+                    } else if self.early_tx.is_some() {
+                        kind = Kind::ZeroRtt;
+                        true
+                    } else {
+                        false
+                    }
+                }
+            };
+            if !has_tx {
+                continue;
+            }
+            let pn = self.spaces[space].next_pn;
+            let pn_len = packet::pn_len(pn, self.spaces[space].flight.largest_acked);
+            let empty = Building { kind, space, pn, pn_len, payload: Vec::new(), sent: Vec::new(), ack_eliciting: false };
+            let overhead = self.packet_len(&empty) + 2;
+            if used + overhead + 8 > limit {
+                break;
+            }
+            let room = limit - used - overhead;
+            let mut b = empty;
+            self.fill(&mut b, room, cc_ok, now);
+            if b.payload.is_empty() {
+                continue;
+            }
+            while b.payload.len() + b.pn_len < 4 {
+                b.payload.push(0);
+            }
+            self.spaces[space].next_pn += 1;
+            used += self.packet_len(&b);
+            packets.push(b);
+        }
+        // held back by the pacer: when it lets the next packet go
+        self.pace_wait = None;
+        if paced && !packets.iter().any(|b| b.ack_eliciting) && self.has_eliciting(APP) && self.cc.can_send(self.path.mtu) {
+            self.pace_wait = Some(self.cc.pace_at());
+        }
+        // an MTU probe alone in its datagram
+        if packets.is_empty() {
+            if let Some(b) = self.mtu_probe_packet(max, cc_ok) {
+                packets.push(b);
+            }
+        }
+        if packets.is_empty() {
+            return None;
+        }
+        // a client's datagram with an Initial, a server's with an ack-eliciting Initial: 1200
+        // bytes (RFC 9000 14.1)
+        let pad = packets.iter().any(|b| b.kind == Kind::Initial && (!self.server || b.ack_eliciting));
+        if pad {
+            let target = MIN_DATAGRAM.min(limit.max(used));
+            for _ in 0..3 {
+                let total: usize = packets.iter().map(|b| self.packet_len(b)).sum();
+                if total >= target {
+                    break;
+                }
+                if let Some(last) = packets.last_mut() {
+                    let n = last.payload.len() + target - total;
+                    last.payload.resize(n, 0);
+                }
+            }
+        }
+        let mut out = Vec::new();
+        for b in &packets {
+            let before = out.len();
+            self.seal(b, &mut out);
+            let size = out.len() - before;
+            // ACK-only packets are not in flight (RFC 9002 2)
+            let sp = SentPacket { time: now, size, ack_eliciting: b.ack_eliciting, in_flight: b.ack_eliciting, frames: b.sent.clone() };
+            if b.ack_eliciting {
+                self.cc.on_sent(size, now, &self.rtt);
+                if !self.sent_since_recv {
+                    self.sent_since_recv = true;
+                    self.idle_at = now + self.idle_us();
+                }
+            }
+            self.spaces[b.space].flight.on_sent(b.pn, sp);
+            if self.spaces[b.space].probes > 0 && b.ack_eliciting {
+                self.spaces[b.space].probes -= 1;
+            }
+            self.stats.sent_packets += 1;
+        }
+        // a client drops its Initial keys once it sends a Handshake packet (RFC 9001 4.9.1)
+        if !self.server && packets.iter().any(|b| b.kind == Kind::Handshake) {
+            self.drop_space(INITIAL);
+        }
+        if !self.path.validated {
+            self.path.sent += out.len() as u64;
+        }
+        self.stats.sent_bytes += out.len() as u64;
+        Some(out)
+    }
+
+    fn mtu_probe_packet(&mut self, max: usize, cc_ok: bool) -> Option<Building> {
+        if !self.confirmed || !cc_ok || self.mtu_index >= PROBE_SIZES.len() || self.one_rtt.is_none() || !self.path.validated {
+            return None;
+        }
+        let size = PROBE_SIZES[self.mtu_index];
+        if size <= self.path.mtu || size > max || self.mtu_probe.is_some_and(|p| p.0 == size && p.1 > 0 && self.spaces[APP].flight.sent.values().any(|s| s.frames.contains(&Sent::MtuProbe(size)))) {
+            return None;
+        }
+        let n = self.mtu_probe.map_or(0, |p| if p.0 == size { p.1 } else { 0 });
+        self.mtu_probe = Some((size, n + 1));
+        let pn = self.spaces[APP].next_pn;
+        let pn_len = packet::pn_len(pn, self.spaces[APP].flight.largest_acked);
+        let mut b = Building { kind: Kind::Short, space: APP, pn, pn_len, payload: alloc::vec![frame::PING as u8], sent: alloc::vec![Sent::MtuProbe(size), Sent::Ping], ack_eliciting: true };
+        let total = self.packet_len(&b);
+        if total < size {
+            b.payload.resize(b.payload.len() + size - total, 0);
+        }
+        self.spaces[APP].next_pn += 1;
+        Some(b)
+    }
+
+    /// the frames of a packet within `room` bytes; `cc_ok`: ack-eliciting frames may go
+    fn fill(&mut self, b: &mut Building, room: usize, cc_ok: bool, now: u64) {
+        let space = b.space;
+        let kind = b.kind;
+        let left = |b: &Building| room.saturating_sub(b.payload.len());
+        // ACK
+        if kind != Kind::ZeroRtt {
+            let s = &self.spaces[space];
+            let send_ack = s.wants_ack(now) || (cc_ok && s.unacked > 0 && self.has_eliciting(space));
+            if send_ack {
+                let ranges = s.ack_ranges();
+                if !ranges.is_empty() {
+                    let delay = now.saturating_sub(s.largest_time) >> 3;
+                    let mut r = ranges;
+                    while !r.is_empty() && frame::ack_len(&r, delay) > left(b) {
+                        r.pop();
+                    }
+                    if !r.is_empty() {
+                        frame::put_ack(&mut b.payload, &r, delay);
+                        b.sent.push(Sent::Ack(r[0].1));
+                        let s = &mut self.spaces[space];
+                        s.unacked = 0;
+                        s.ack_now = false;
+                        s.ack_at = None;
+                    }
+                }
+            }
+        }
+        if !cc_ok {
+            return;
+        }
+        let one_rtt = kind == Kind::Short;
+        // PATH_CHALLENGE and PATH_RESPONSE of the path
+        if one_rtt {
+            if self.path.challenge_pending {
+                if let Some((d, _)) = self.path.challenge {
+                    if left(b) >= 9 {
+                        frame::put(&mut b.payload, &Frame::PathChallenge(d));
+                        b.sent.push(Sent::PathChallenge);
+                        b.ack_eliciting = true;
+                        self.path.challenge_pending = false;
+                    }
+                }
+            }
+            let addr = self.path.addr;
+            while let Some(i) = self.responses.iter().position(|r| r.0 == addr) {
+                if left(b) < 9 {
+                    break;
+                }
+                let (_, d) = self.responses.remove(i);
+                frame::put(&mut b.payload, &Frame::PathResponse(d));
+                b.ack_eliciting = true;
+            }
+        }
+        // CRYPTO
+        if kind != Kind::ZeroRtt {
+            loop {
+                let l = left(b);
+                if l < 8 {
+                    break;
+                }
+                let s = &self.spaces[space];
+                let Some((off, len, _)) = s.crypto_tx.next(l - 8, u64::MAX) else { break };
+                if len == 0 {
+                    break;
+                }
+                let hl = frame::crypto_header_len(off, len);
+                let len = len.min(l.saturating_sub(hl));
+                if len == 0 {
+                    break;
+                }
+                frame::put_crypto_header(&mut b.payload, off, len);
+                self.spaces[space].crypto_tx.data(off, len, &mut b.payload);
+                self.spaces[space].crypto_tx.on_sent(off, len, false);
+                b.sent.push(Sent::Crypto { level: space, offset: off, len: len as u64 });
+                b.ack_eliciting = true;
+            }
+        }
+        if space == APP {
+            self.fill_app(b, room, one_rtt);
+        }
+        // a probe that found nothing to carry: PING
+        if self.spaces[space].probes > 0 && !b.ack_eliciting && left(b) >= 1 {
+            b.payload.push(frame::PING as u8);
+            b.sent.push(Sent::Ping);
+            b.ack_eliciting = true;
+        }
+    }
+
+    fn has_eliciting(&self, space: usize) -> bool {
+        let s = &self.spaces[space];
+        !s.crypto_tx.next(1, u64::MAX).is_none() || s.probes > 0 || (space == APP && (self.streams.values().any(|x| x.send.as_ref().is_some_and(|y| y.wants_send())) || self.handshake_done_pending))
+    }
+
+    /// the frames of the application space: control frames, then stream data
+    fn fill_app(&mut self, b: &mut Building, room: usize, one_rtt: bool) {
+        let left = |b: &Building| room.saturating_sub(b.payload.len());
+        macro_rules! put {
+            ($f:expr, $sent:expr) => {{
+                let f = $f;
+                if frame::len(&f) <= left(b) {
+                    frame::put(&mut b.payload, &f);
+                    b.sent.push($sent);
+                    b.ack_eliciting = true;
+                    true
+                } else {
+                    false
+                }
+            }};
+        }
+        if one_rtt && self.server && self.handshake_done_pending {
+            if put!(Frame::HandshakeDone, Sent::HandshakeDone) {
+                self.handshake_done_pending = false;
+            }
+        }
+        if self.max_data_pending && put!(Frame::MaxData(self.rx_max_data), Sent::MaxData) {
+            self.max_data_pending = false;
+        }
+        for (i, bidi) in [(0usize, true), (1, false)] {
+            if self.max_streams_pending[i] {
+                let max = if bidi { self.local_max_bidi } else { self.local_max_uni };
+                if put!(Frame::MaxStreams { bidi, max }, Sent::MaxStreams(bidi)) {
+                    self.max_streams_pending[i] = false;
+                }
+            }
+            if let Some(limit) = self.streams_blocked_pending[i] {
+                if put!(Frame::StreamsBlocked { bidi, limit }, Sent::StreamsBlocked(bidi)) {
+                    self.streams_blocked_pending[i] = None;
+                }
+            }
+        }
+        if let Some(l) = self.data_blocked_pending {
+            if put!(Frame::DataBlocked(l), Sent::DataBlocked) {
+                self.data_blocked_pending = None;
+            }
+        }
+        // per stream: MAX_STREAM_DATA, STOP_SENDING, RESET_STREAM, STREAM_DATA_BLOCKED
+        let ids: Vec<u64> = self.streams.keys().copied().collect();
+        for id in &ids {
+            let id = *id;
+            let Some(s) = self.streams.get(&id) else { continue };
+            let max = s.recv.as_ref().filter(|r| r.max_pending).map(|r| r.max);
+            let stop = s.recv.as_ref().filter(|r| r.stop_pending).and_then(|r| r.stop);
+            let reset = s.send.as_ref().filter(|x| x.reset_pending).and_then(|x| x.reset);
+            if let Some(max) = max {
+                if put!(Frame::MaxStreamData { id, max }, Sent::MaxStreamData(id)) {
+                    if let Some(r) = self.streams.get_mut(&id).and_then(|s| s.recv.as_mut()) {
+                        r.max_pending = false;
+                    }
+                }
+            }
+            if let Some(code) = stop {
+                if put!(Frame::StopSending { id, code }, Sent::StopSending(id)) {
+                    if let Some(r) = self.streams.get_mut(&id).and_then(|s| s.recv.as_mut()) {
+                        r.stop_pending = false;
+                    }
+                }
+            }
+            if let Some((code, final_size)) = reset {
+                if put!(Frame::ResetStream { id, code, final_size }, Sent::ResetStream(id)) {
+                    if let Some(x) = self.streams.get_mut(&id).and_then(|s| s.send.as_mut()) {
+                        x.reset_pending = false;
+                    }
+                }
+            }
+            self.gc(id);
+        }
+        if one_rtt {
+            for i in 0..self.local_cids.len() {
+                if self.local_cids[i].announced {
+                    continue;
+                }
+                let (seq, cid, token) = (self.local_cids[i].seq, self.local_cids[i].cid.clone(), self.local_cids[i].token);
+                if put!(Frame::NewConnectionId { seq, retire_prior_to: 0, cid: &cid, token }, Sent::NewConnectionId(seq)) {
+                    self.local_cids[i].announced = true;
+                }
+            }
+            while let Some(&seq) = self.retire_pending.first() {
+                if !put!(Frame::RetireConnectionId(seq), Sent::RetireConnectionId(seq)) {
+                    break;
+                }
+                self.retire_pending.remove(0);
+            }
+            if self.server && self.confirmed {
+                while let Some(t) = self.new_tokens.first().cloned() {
+                    if !put!(Frame::NewToken(&t), Sent::NewToken) {
+                        break;
+                    }
+                    self.new_tokens.remove(0);
+                }
+            }
+        }
+        // stream data, the streams in turn from where the last packet left off
+        let mut ids: Vec<u64> = self.streams.iter().filter(|(_, s)| s.send.as_ref().is_some_and(|x| x.wants_send())).map(|(id, _)| *id).collect();
+        if ids.is_empty() {
+            return;
+        }
+        let start = (self.stats.sent_packets as usize) % ids.len();
+        ids.rotate_left(start);
+        for id in ids {
+            loop {
+                let l = left(b);
+                if l < 16 {
+                    return;
+                }
+                let credit = self.tx_max_data.saturating_sub(self.tx_data);
+                let Some(s) = self.streams.get_mut(&id) else { break };
+                let Some(send) = s.send.as_mut() else { break };
+                let Some((off, len, fin)) = send.next(l - 12, credit) else {
+                    // blocked by a limit: tell the peer once per limit
+                    if send.pending_blocked() && send.blocked_at != Some(send.max) {
+                        send.blocked_at = Some(send.max);
+                        let limit = send.max;
+                        put!(Frame::StreamDataBlocked { id, limit }, Sent::StreamDataBlocked(id));
+                    } else if credit == 0 && self.data_blocked_at != Some(self.tx_max_data) {
+                        self.data_blocked_at = Some(self.tx_max_data);
+                        self.data_blocked_pending = Some(self.tx_max_data);
+                    }
+                    break;
+                };
+                let hl = frame::stream_header_len(id, off, len);
+                let len = len.min(l.saturating_sub(hl));
+                if len == 0 && !fin {
+                    break;
+                }
+                let fin = fin && off + len as u64 == send.written();
+                let before = send.sent_max;
+                frame::put_stream_header(&mut b.payload, id, off, len, fin);
+                send.data(off, len, &mut b.payload);
+                send.on_sent(off, len, fin);
+                let grown = send.sent_max - before;
+                self.tx_data += grown;
+                b.sent.push(Sent::Stream { id, offset: off, len: len as u64, fin });
+                b.ack_eliciting = true;
+                if len == 0 {
+                    break;
+                }
+            }
+        }
+    }
+}
+
+struct FrameInfo {
+    ack_eliciting: bool,
+    probing_only: bool,
+}

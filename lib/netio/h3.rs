@@ -1,0 +1,445 @@
+// h3 -- HTTP/3 over QUIC (RFC 9114; netpkt::h3 driven by netio::quic): a client's connection
+// that many requests share at once (client::Client takes it with Client::quic), and a server whose
+// requests go through a netio::server Handler
+//
+//   H3Client::connect(addr, tls, options)   open(fields, body, deadline) -> stream;
+//                     head(id, deadline) -> (status, headers); body(id, max, deadline, sink);
+//                     finish(id); usable()  (the crate's client drives these)
+//   H3Server::start(addr, tls, cfg, handler, options)   local_addr(), stop()
+//
+// The client: its thread reads the socket and keeps each stream's answer; a body is read from
+// the stream as the program takes it, so QUIC's windows bound what a server can send ahead.  The
+// server: a thread per connection takes its requests in turn (a request's body whole, at most
+// cfg.max_body; 413 past it), runs the handler and sends the answer as the stream takes it
+// (Body::Stream piece by piece); GOAWAY after cfg.max_requests.
+
+use alloc::boxed::Box;
+use alloc::collections::{BTreeMap, VecDeque};
+use alloc::string::String;
+use alloc::sync::Arc;
+use alloc::vec::Vec;
+use core::sync::atomic::{AtomicBool, Ordering};
+
+use netpkt::h3::{self as core3, Event as E3, H3Error};
+use netpkt::hpack::Field;
+use netpkt::quic::{Conn, Event};
+use plat::net::{NetError, NetErrorKind, SocketAddr};
+use plat::sync::Mutex;
+
+use crate::client::HttpError;
+use crate::http::{Body, Headers, Request, Response};
+use crate::quic::{self as q, Core, Inner, Options, Proto, QuicError};
+use crate::server::{Handler, ServerConfig};
+use crate::tls;
+
+/// an answer as it comes (the client's)
+#[derive(Default)]
+struct Rx {
+    head: Option<(u16, Headers)>,
+    reset: Option<u64>,
+}
+
+/// HTTP/3 as netio::quic drives it: the core and what the program has not taken yet
+pub(crate) struct H3 {
+    pub(crate) h: core3::Conn,
+    rx: BTreeMap<u64, Rx>,
+    /// a server's request heads in the order they came
+    requests: VecDeque<(u64, Vec<Field>, bool)>,
+    goaway: bool,
+}
+
+impl H3 {
+    fn new(c: Conn) -> H3 {
+        H3 { h: core3::Conn::new(c, core3::Config::default()), rx: BTreeMap::new(), requests: VecDeque::new(), goaway: false }
+    }
+}
+
+impl Proto for H3 {
+    fn conn(&self) -> &Conn {
+        &self.h.q
+    }
+    fn conn_mut(&mut self) -> &mut Conn {
+        &mut self.h.q
+    }
+    fn recv(&mut self, d: &mut [u8], from: netpkt::quic::Addr, now: u64) {
+        self.h.recv(d, from, now)
+    }
+    fn on_timeout(&mut self, now: u64) {
+        self.h.on_timeout(now)
+    }
+    fn events(&mut self) -> Vec<Event> {
+        let mut out = Vec::new();
+        for e in self.h.take_events() {
+            match e {
+                E3::Connected => out.push(Event::Connected),
+                E3::Closed { app, code, reason, by_peer } => out.push(Event::Closed { app, code, reason, by_peer }),
+                E3::Quic(e) => out.push(e),
+                E3::Headers { stream, fields, end } => {
+                    if self.h.is_server() {
+                        self.requests.push_back((stream, fields, end));
+                    } else if let Some(rx) = self.rx.get_mut(&stream) {
+                        let status = fields.iter().find(|f| f.name == b":status").and_then(|f| core::str::from_utf8(&f.value).ok()).and_then(|s| s.parse().ok()).unwrap_or(0);
+                        match crate::h2::headers_of(&fields) {
+                            Some(h) => rx.head = Some((status, h)),
+                            None => rx.reset = Some(core3::H3_MESSAGE_ERROR),
+                        }
+                    }
+                }
+                E3::Reset { stream, code, .. } => {
+                    if let Some(rx) = self.rx.get_mut(&stream) {
+                        rx.reset = Some(code);
+                    }
+                    self.requests.retain(|r| r.0 != stream);
+                }
+                E3::GoAway { .. } => self.goaway = true,
+                E3::Informational { .. } | E3::Data { .. } | E3::Trailers { .. } => {}
+            }
+        }
+        out
+    }
+}
+
+fn timed_out() -> HttpError {
+    HttpError::Net(NetError::new(NetErrorKind::TimedOut, 0))
+}
+
+fn http_err(e: QuicError) -> HttpError {
+    match e {
+        QuicError::Net(n) => HttpError::Net(n),
+        QuicError::TimedOut => timed_out(),
+        QuicError::Closed { .. } => HttpError::Net(NetError::new(NetErrorKind::Reset, 0)),
+        QuicError::Stream(_) => HttpError::Bad,
+    }
+}
+
+// ------------------------------------------------------------------ the client
+
+/// an HTTP/3 connection a client's requests share
+pub struct H3Client {
+    inner: Arc<Inner<H3>>,
+    driver: Mutex<Option<plat::Thread>>,
+}
+
+impl H3Client {
+    /// connects (ALPN "h3"; `tls` names the server, its trust and sessions); returns once the
+    /// handshake is complete, or at once when 0-RTT goes
+    pub fn connect(addr: &SocketAddr, mut tls: tls::ClientConfig, options: Options) -> Result<Arc<H3Client>, QuicError> {
+        tls.alpn = alloc::vec![String::from(core3::ALPN)];
+        let (inner, driver, early) = q::connect_with(addr, tls, &options, H3::new)?;
+        let c = Arc::new(H3Client { inner, driver: Mutex::new(Some(driver)) });
+        if !early {
+            c.inner.wait(|st| st.connected.then_some(Ok(())))?;
+        }
+        Ok(c)
+    }
+
+    /// it takes another request (open, no GOAWAY)
+    pub fn usable(&self) -> bool {
+        let st = self.inner.st.lock();
+        st.closed.is_none() && !st.conn.goaway && !st.conn.h.q.is_closing()
+    }
+
+    /// a request: its head, then its body as the stream takes it.  Err with true: nothing of
+    /// it reached the server (the connection ended, its GOAWAY): it may go again
+    pub fn open(&self, fields: &[Field], body: &[u8], deadline: Option<u64>) -> Result<u64, (HttpError, bool)> {
+        let id = self
+            .inner
+            .wait_until(deadline, |st| match st.conn.h.request(fields, body.is_empty()) {
+                Ok(id) => {
+                    st.conn.rx.insert(id, Rx::default());
+                    Some(Ok(id))
+                }
+                Err(H3Error::StreamLimit) | Err(H3Error::Blocked) => None,
+                Err(H3Error::GoingAway) | Err(H3Error::Closed) => Some(Err(QuicError::Closed { app: false, code: 0, reason: String::from("going away"), by_peer: true })),
+                Err(_) => Some(Err(QuicError::Stream(netpkt::quic::StreamError::Unknown))),
+            })
+            .map_err(|e| {
+                let again = matches!(e, QuicError::Closed { .. });
+                (http_err(e), again)
+            })?;
+        let mut off = 0;
+        if !body.is_empty() {
+            self.inner
+                .wait_until(deadline, |st| match st.conn.h.send_body(id, &body[off..], true) {
+                    Ok(n) => {
+                        off += n;
+                        (off == body.len()).then_some(Ok(()))
+                    }
+                    // the server answered before it took the whole body: its answer is read
+                    Err(H3Error::Stopped) => Some(Ok(())),
+                    Err(_) => Some(Err(QuicError::Stream(netpkt::quic::StreamError::Unknown))),
+                })
+                .map_err(|e| (http_err(e), false))?;
+        }
+        Ok(id)
+    }
+
+    /// the answer's head (1xx skipped); Err with true: the server refused the request
+    /// (H3_REQUEST_REJECTED, or the connection ended first): it may go again
+    pub fn head(&self, id: u64, deadline: Option<u64>) -> Result<(u16, Headers), (HttpError, bool)> {
+        let r = self.inner.wait_until(deadline, |st| match st.conn.rx.get_mut(&id) {
+            None => Some(Err(QuicError::Stream(netpkt::quic::StreamError::Unknown))),
+            Some(rx) => {
+                if let Some(h) = rx.head.take() {
+                    return Some(Ok(h));
+                }
+                rx.reset.map(|c| Err(QuicError::Closed { app: true, code: c, reason: String::new(), by_peer: true }))
+            }
+        });
+        match r {
+            Ok(h) => Ok(h),
+            Err(QuicError::Closed { app: true, code, .. }) => Err((HttpError::Bad, code == core3::H3_REQUEST_REJECTED)),
+            Err(e) => {
+                let gone = matches!(e, QuicError::Closed { .. });
+                Err((http_err(e), gone))
+            }
+        }
+    }
+
+    /// the body to `sink` as it comes (at most `max` bytes) -> its length
+    pub fn body(&self, id: u64, max: u64, deadline: Option<u64>, sink: &mut dyn FnMut(&[u8]) -> bool) -> Result<u64, HttpError> {
+        let mut total = 0u64;
+        let mut buf = alloc::vec![0u8; 64 * 1024];
+        loop {
+            let (n, end) = self
+                .inner
+                .wait_until(deadline, |st| {
+                    let now = plat::time_us();
+                    if st.conn.rx.get(&id).is_some_and(|r| r.reset.is_some()) {
+                        return Some(Err(QuicError::Stream(netpkt::quic::StreamError::Reset(0))));
+                    }
+                    match st.conn.h.read_body(id, &mut buf, now) {
+                        Ok((0, false)) => None,
+                        Ok(r) => Some(Ok(r)),
+                        Err(_) => Some(Err(QuicError::Stream(netpkt::quic::StreamError::Unknown))),
+                    }
+                })
+                .map_err(http_err)?;
+            total += n as u64;
+            if total > max {
+                return Err(HttpError::TooLarge);
+            }
+            if n > 0 && !sink(&buf[..n]) {
+                return Err(HttpError::Bad);
+            }
+            if end {
+                return Ok(total);
+            }
+        }
+    }
+
+    /// the request is done with: a stream not read to its end is cancelled
+    pub fn finish(&self, id: u64) {
+        let mut st = self.inner.st.lock();
+        if st.conn.rx.remove(&id).is_some() {
+            st.conn.h.release(id, core3::H3_REQUEST_CANCELLED);
+        }
+        self.inner.pump(&mut st);
+    }
+}
+
+impl Drop for H3Client {
+    fn drop(&mut self) {
+        {
+            let mut st = self.inner.st.lock();
+            st.conn.h.goaway();
+            self.inner.pump(&mut st);
+        }
+        q::stop_client(&self.inner, &self.driver);
+    }
+}
+
+// ------------------------------------------------------------------ the server
+
+/// an HTTP/3 server: requests through a Handler
+pub struct H3Server {
+    core: Arc<Core<H3>>,
+    acceptor: Mutex<Option<plat::Thread>>,
+    stop: Arc<AtomicBool>,
+}
+
+impl H3Server {
+    /// a server on `addr` (UDP; port 0: any) for `tls` (its identity, tickets and 0-RTT; ALPN
+    /// becomes "h3"); `cfg`'s max_body, max_requests and write_ms hold as over TCP
+    pub fn start(addr: &SocketAddr, mut tls: tls::ServerConfig, cfg: ServerConfig, handler: Handler, options: Options) -> Result<H3Server, QuicError> {
+        tls.alpn = alloc::vec![String::from(core3::ALPN)];
+        let core = Arc::new(Core::bind(addr, tls, options, H3::new)?);
+        let stop = Arc::new(AtomicBool::new(false));
+        let (c2, s2) = (core.clone(), stop.clone());
+        let acceptor = plat::thread_spawn(
+            128 * 1024,
+            Box::new(move || {
+                while !s2.load(Ordering::Relaxed) {
+                    if let Some(inner) = c2.accept(200) {
+                        let (cfg, handler, stop) = (cfg.clone(), handler.clone(), s2.clone());
+                        let _ = plat::thread_spawn(256 * 1024, Box::new(move || serve_conn(inner, cfg, handler, stop)));
+                    }
+                }
+            }),
+        );
+        Ok(H3Server { core, acceptor: Mutex::new(acceptor), stop })
+    }
+
+    pub fn local_addr(&self) -> SocketAddr {
+        self.core.local_addr()
+    }
+
+    /// the connections it has now
+    pub fn connections(&self) -> usize {
+        self.core.connections()
+    }
+
+    /// closes every connection and stops
+    pub fn stop(&mut self) {
+        self.stop.store(true, Ordering::Relaxed);
+        if let Some(t) = self.acceptor.lock().take() {
+            t.join();
+        }
+        self.core.stop();
+    }
+}
+
+impl Drop for H3Server {
+    fn drop(&mut self) {
+        self.stop();
+    }
+}
+
+fn pseudo<'a>(fields: &'a [Field], name: &[u8]) -> Option<&'a str> {
+    fields.iter().find(|f| f.name == name).and_then(|f| core::str::from_utf8(&f.value).ok())
+}
+
+/// one connection's requests in turn
+fn serve_conn(inner: Arc<Inner<H3>>, cfg: ServerConfig, handler: Handler, stop: Arc<AtomicBool>) {
+    let mut served = 0usize;
+    let peer = {
+        let st = inner.st.lock();
+        q::from_addr(&st.conn.h.q.peer(), false)
+    };
+    loop {
+        if stop.load(Ordering::Relaxed) {
+            return;
+        }
+        let deadline = Some(plat::time_us() + 1_000_000);
+        let next = inner.wait_until(deadline, |st| st.conn.requests.pop_front().map(Ok));
+        let (stream, fields, end) = match next {
+            Ok(r) => r,
+            Err(QuicError::TimedOut) => continue,
+            Err(_) => return,
+        };
+        answer(&inner, stream, fields, end, peer, &cfg, &handler);
+        served += 1;
+        if served >= cfg.max_requests {
+            let mut st = inner.st.lock();
+            st.conn.h.goaway();
+            inner.pump(&mut st);
+        }
+    }
+}
+
+/// writes a whole answer's body piece as the stream takes it -> false: the stream or the
+/// connection ended, or write_ms passed
+fn send_all(inner: &Inner<H3>, stream: u64, data: &[u8], end: bool, cfg: &ServerConfig) -> bool {
+    let mut off = 0;
+    let deadline = Some(plat::time_us() + cfg.write_ms as u64 * 1000);
+    inner
+        .wait_until(deadline, |st| match st.conn.h.send_body(stream, &data[off..], end) {
+            Ok(n) => {
+                off += n;
+                (off == data.len()).then_some(Ok(()))
+            }
+            Err(_) => Some(Err(QuicError::Stream(netpkt::quic::StreamError::Unknown))),
+        })
+        .is_ok()
+}
+
+fn respond(inner: &Inner<H3>, stream: u64, fields: &[Field], end: bool, cfg: &ServerConfig) -> bool {
+    let deadline = Some(plat::time_us() + cfg.write_ms as u64 * 1000);
+    inner
+        .wait_until(deadline, |st| match st.conn.h.respond(stream, fields, end) {
+            Ok(()) => Some(Ok(())),
+            Err(H3Error::Blocked) => None,
+            Err(_) => Some(Err(QuicError::Stream(netpkt::quic::StreamError::Unknown))),
+        })
+        .is_ok()
+}
+
+#[allow(clippy::too_many_arguments)]
+fn answer(inner: &Inner<H3>, stream: u64, fields: Vec<Field>, end: bool, peer: SocketAddr, cfg: &ServerConfig, handler: &Handler) {
+    let method = String::from(pseudo(&fields, b":method").unwrap_or(""));
+    let target = String::from(pseudo(&fields, b":path").unwrap_or(""));
+    let Some(mut headers) = crate::h2::headers_of(&fields) else {
+        respond(inner, stream, &crate::h2::response_fields(400, &Headers::new(), Some(0)), true, cfg);
+        return;
+    };
+    if let Some(a) = pseudo(&fields, b":authority") {
+        if headers.get("host").is_none() {
+            headers.set("host", a);
+        }
+    }
+    if method == "CONNECT" {
+        respond(inner, stream, &crate::h2::response_fields(405, &Headers::new(), Some(0)), true, cfg);
+        return;
+    }
+    // the body, whole (100-continue first when asked for)
+    let mut body = Vec::new();
+    if !end {
+        if headers.get("expect").is_some_and(|v| v.eq_ignore_ascii_case("100-continue")) {
+            let mut st = inner.st.lock();
+            let _ = st.conn.h.informational(stream, &[Field::new(b":status", b"100")]);
+            inner.pump(&mut st);
+        }
+        let mut buf = alloc::vec![0u8; 64 * 1024];
+        let deadline = Some(plat::time_us() + cfg.read_ms as u64 * 1000);
+        loop {
+            let r = inner.wait_until(deadline, |st| match st.conn.h.read_body(stream, &mut buf, plat::time_us()) {
+                Ok((0, false)) => None,
+                Ok(r) => Some(Ok(r)),
+                Err(_) => Some(Err(QuicError::Stream(netpkt::quic::StreamError::Unknown))),
+            });
+            let Ok((n, fin)) = r else { return };
+            if body.len() + n > cfg.max_body {
+                respond(inner, stream, &crate::h2::response_fields(413, &Headers::new(), Some(0)), true, cfg);
+                let mut st = inner.st.lock();
+                let _ = st.conn.h.q.stop(stream, core3::H3_NO_ERROR);
+                inner.pump(&mut st);
+                return;
+            }
+            body.extend_from_slice(&buf[..n]);
+            if fin {
+                break;
+            }
+        }
+    }
+    let req = Request { method: method.clone(), target, headers, body, peer: Some(peer), client_id: None };
+    let Response { status, headers, body } = handler(&req);
+    let head = method == "HEAD";
+    match body {
+        Body::Empty => {
+            respond(inner, stream, &crate::h2::response_fields(status, &headers, (status >= 200 && status != 204 && status != 304).then_some(0)), true, cfg);
+        }
+        Body::Bytes(b) => {
+            let none = head || b.is_empty();
+            if respond(inner, stream, &crate::h2::response_fields(status, &headers, Some(b.len() as u64)), none, cfg) && !none {
+                send_all(inner, stream, &b, true, cfg);
+            }
+        }
+        Body::Stream { len, mut next } => {
+            if !respond(inner, stream, &crate::h2::response_fields(status, &headers, len), head, cfg) || head {
+                return;
+            }
+            let mut piece = Vec::new();
+            loop {
+                piece.clear();
+                let more = next(&mut piece);
+                if !send_all(inner, stream, &piece, !more, cfg) || !more {
+                    break;
+                }
+            }
+        }
+        // no protocol switch in HTTP/3
+        Body::Upgrade(_) => {
+            respond(inner, stream, &crate::h2::response_fields(500, &Headers::new(), Some(0)), true, cfg);
+        }
+    }
+}
