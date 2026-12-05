@@ -64,16 +64,16 @@ Direction:  Type = 1
         Label.es = "Sentido"
         Label.it = "Direzione"
         Label.fr = "Sens"
-        Prompt.de = "Die Leitung kommt herein (Pfeil nach rechts) oder geht hinaus"
-        Prompt.en = "The line comes in (arrow to the right) or goes out"
-        Prompt.es = "La línea entra (flecha a la derecha) o sale"
-        Prompt.it = "La linea entra (freccia a destra) o esce"
-        Prompt.fr = "La ligne entre (flèche à droite) ou sort"
-        Format.de = "Herein;Hinaus"
-        Format.en = "Incoming;Outgoing"
-        Format.es = "Entrada;Salida"
-        Format.it = "Ingresso;Uscita"
-        Format.fr = "Entrée;Sortie"
+        Prompt.de = "Die Spitze zeigt in Fließrichtung: nach rechts oder nach links"
+        Prompt.en = "The point shows the flow direction: to the right or to the left"
+        Prompt.es = "La punta indica el sentido del flujo: a la derecha o a la izquierda"
+        Prompt.it = "La punta indica la direzione del flusso: a destra o a sinistra"
+        Prompt.fr = "La pointe indique le sens d'écoulement : vers la droite ou vers la gauche"
+        Format.de = "Nach rechts;Nach links"
+        Format.en = "To the right;To the left"
+        Format.es = "A la derecha;A la izquierda"
+        Format.it = "A destra;A sinistra"
+        Format.fr = "Vers la droite;Vers la gauche"
         Value = INDEX(0,Prop.Direction.Format)
 
 [Actions]
@@ -85,18 +85,18 @@ Direction:  Action = 0
         Menu.fr = "Sens"
 Direction0:  Action = SETF(GETREF(Prop.Direction),"INDEX(0,Prop.Direction.Format)")
         Checked = User.Direction=0; FlyoutChild = TRUE
-        Menu.de = "Herein"
-        Menu.en = "Incoming"
-        Menu.es = "Entrada"
-        Menu.it = "Ingresso"
-        Menu.fr = "Entrée"
+        Menu.de = "Nach rechts"
+        Menu.en = "To the right"
+        Menu.es = "A la derecha"
+        Menu.it = "A destra"
+        Menu.fr = "Vers la droite"
 Direction1:  Action = SETF(GETREF(Prop.Direction),"INDEX(1,Prop.Direction.Format)")
         Checked = User.Direction=1; FlyoutChild = TRUE
-        Menu.de = "Hinaus"
-        Menu.en = "Outgoing"
-        Menu.es = "Salida"
-        Menu.it = "Uscita"
-        Menu.fr = "Sortie"
+        Menu.de = "Nach links"
+        Menu.en = "To the left"
+        Menu.es = "A la izquierda"
+        Menu.it = "A sinistra"
+        Menu.fr = "Vers la gauche"
 
 [Character]
 Row  Size = 8 pt

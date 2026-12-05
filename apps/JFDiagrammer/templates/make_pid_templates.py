@@ -127,7 +127,7 @@ def pid_starter():
     st.at("t1", "pid_vessels", "Tank", (245, 110), TANK, *tag("T 101"))
     st.at("steam", "pid_annotations", "Interface", (165, 105), IFACE,
           *texts(L5("Dampf", "Steam", "Vapor", "Vapore", "Vapeur")))
-    st.at("cond", "pid_annotations", "Interface", (240, 40), IFACE, 'Actions = "Direction1"',
+    st.at("cond", "pid_annotations", "Interface", (240, 40), IFACE,
           *texts(L5("Kondensat", "Condensate", "Condensado", "Condensa", "Condensat")))
     st.at("lic", "pid_instruments", "Instrument", (110, 135), INSTR, 'Actions = "Kind1;Place1"', 'Prop.Letters = "LIC"; Prop.Number = "101"')
     st.at("ti", "pid_instruments", "Instrument", (265, 150), INSTR, 'Prop.Letters = "TI"; Prop.Number = "102"')
@@ -171,9 +171,9 @@ def pfd_starter():
     st.at("w2", "pid_heat", "Heat exchanger", (190, 160), HX, *tag("W 2"))
     st.at("b1", "pid_vessels", "Vessel", (230, 140), VESSEL, 'Actions = "Inside0"', *tag("B 1"))
     st.at("p2", "pid_pumps", "Pump", (230, 90), PUMP, *tag("P 2"))
-    st.at("dist", "pid_annotations", "Interface", (255, 60), IFACE, 'Actions = "Direction1"',
+    st.at("dist", "pid_annotations", "Interface", (255, 60), IFACE,
           *texts(L5("Destillat", "Distillate", "Destilado", "Distillato", "Distillat")))
-    st.at("bot", "pid_annotations", "Interface", (175, 40), IFACE, 'Actions = "Direction1"',
+    st.at("bot", "pid_annotations", "Interface", (175, 40), IFACE,
           *texts(L5("Sumpf", "Bottoms", "Fondo", "Fondo", "Résidu")))
     st.pipe("l1", "pid_pipes", "Major pipeline", ("feed", 2), ("p1", 1))
     st.pipe("l2", "pid_pipes", "Major pipeline", ("p1", 2), ("w1", 1))

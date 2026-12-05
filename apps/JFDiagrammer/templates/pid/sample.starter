@@ -82,7 +82,6 @@ steam: Stencil = "pid_annotations"; Master = "Interface"
        Text.fr = "Vapeur"
 cond: Stencil = "pid_annotations"; Master = "Interface"
       PinX = 240 mm; PinX.us = 9.6 in; PinY = 40 mm; PinY.us = 1.6 in
-      Actions = "Direction1"
       Text.de = "Kondensat"
       Text.en = "Condensate"
       Text.es = "Condensado"

@@ -22,9 +22,10 @@ def add(s):
 
 DIR = Choice(
     "Direction", T("Richtung", "Direction", "Sentido", "Direzione", "Sens"),
-    T("Die Leitung kommt herein (Pfeil nach rechts) oder geht hinaus", "The line comes in (arrow to the right) or goes out",
-      "La línea entra (flecha a la derecha) o sale", "La linea entra (freccia a destra) o esce", "La ligne entre (flèche à droite) ou sort"),
-    [T("Herein", "Incoming", "Entrada", "Ingresso", "Entrée"), T("Hinaus", "Outgoing", "Salida", "Uscita", "Sortie")],
+    T("Die Spitze zeigt in Fließrichtung: nach rechts oder nach links", "The point shows the flow direction: to the right or to the left",
+      "La punta indica el sentido del flujo: a la derecha o a la izquierda", "La punta indica la direzione del flusso: a destra o a sinistra",
+      "La pointe indique le sens d'écoulement : vers la droite ou vers la gauche"),
+    [T("Nach rechts", "To the right", "A la derecha", "A destra", "Vers la droite"), T("Nach links", "To the left", "A la izquierda", "A sinistra", "Vers la gauche")],
     0,
 )
 add(Sym(
