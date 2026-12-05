@@ -14058,7 +14058,8 @@ FONT_ICON: u32 = 3
 - **`fn get_font(&self) -> (u32, i32)`**
   text_get_font() -> (font, size_fx)
 - **`fn ascent(&self) -> i32`**
-  ceil(ascender px)
+  ceil(ascender px) (rounded in i64: at a small unitsPerEm and a large size units_fx can
+  be 2^31 - 128, where + 255 in i32 overflowed; U25 review)
 - **`fn descent(&self) -> i32`**
   ceil(descender px), positive
 - **`fn line_h(&self) -> i32`**
