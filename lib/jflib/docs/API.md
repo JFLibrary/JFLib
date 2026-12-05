@@ -63,7 +63,7 @@ Not listed here: `simd` (the SSE2 / AVX2 kernel layer, see `lib/simd/README.md`)
 - [gpu](#gpu) -- the GPU layer: adapters, devices, buffers, textures, pipelines, command lists, timestamps, swapchains (Vulkan, Metal, WebGPU)
   <br>[lib.rs](#gpu-crate-root) · [vk_cmd.rs](#gpuvk_cmdrs) · [vk_dev.rs](#gpuvk_devrs) · [vk_inst.rs](#gpuvk_instrs) · [vk_res.rs](#gpuvk_resrs) · [vk_swap.rs](#gpuvk_swaprs) · [vk_dmabuf.rs](#gpuvk_dmabufrs) · [web_cmd.rs](#gpuweb_cmdrs) · [web_dev.rs](#gpuweb_devrs) · [web_res.rs](#gpuweb_resrs) · [web_swap.rs](#gpuweb_swaprs) · [mtl_cmd.rs (Apple)](#gpumtl_cmdrs-apple) · [mtl_dev.rs (Apple)](#gpumtl_devrs-apple) · [mtl_res.rs (Apple)](#gpumtl_resrs-apple) · [mtl_swap.rs (Apple)](#gpumtl_swaprs-apple)
 - [render3d](#render3d) -- the core of the 3D engine: meshes, textured materials, scenes of instances (mirrored ones too), visibility on the GPU, glTF scenes on the GPU
-  <br>[lib.rs](#render3d-crate-root) · [dfg.rs](#render3ddfgrs) · [env.rs](#render3denvrs) · [gltf.rs](#render3dgltfrs) · [math.rs](#render3dmathrs) · [particles.rs](#render3dparticlesrs) · [post.rs](#render3dpostrs) · [scene.rs](#render3dsceners) · [shadow.rs](#render3dshadowrs) · [texture.rs](#render3dtexturers)
+  <br>[lib.rs](#render3d-crate-root) · [dfg.rs](#render3ddfgrs) · [env.rs](#render3denvrs) · [gltf.rs](#render3dgltfrs) · [math.rs](#render3dmathrs) · [particles.rs](#render3dparticlesrs) · [post.rs](#render3dpostrs) · [quality.rs](#render3dqualityrs) · [scene.rs](#render3dsceners) · [shadow.rs](#render3dshadowrs) · [texture.rs](#render3dtexturers)
 - [render2d](#render2d) -- the core of the 2D renderer for CAD: a retained scene of lines, polylines, arcs and circles, curves, fills and hatches with layers and styles, dash patterns, blocks inserted many times, transparency, text from an atlas of multi-channel distance fields, strokes with analytic coverage, f64 coordinates relative to the camera, visibility on the GPU
   <br>[lib.rs](#render2d-crate-root) · [curve.rs](#render2dcurvers) · [dxf.rs](#render2ddxfrs) · [fill.rs](#render2dfillrs) · [math.rs](#render2dmathrs) · [msdf.rs](#render2dmsdfrs) · [scene.rs](#render2dsceners) · [hl.rs](#render2dhlrs) · [overlay.rs](#render2doverlayrs) · [pick.rs](#render2dpickrs) · [cpu.rs](#render2dcpurs) · [text.rs](#render2dtextrs)
 - [gltf](#gltf) -- glTF 2.0 import (.gltf, .glb): meshes, materials, textures, decoded images, nodes in f64, without a GPU
@@ -22929,6 +22929,8 @@ ahead (shaders_spv.rs) on Vulkan, handed to the browser as text on WebGPU.
        with its own lens in front of the world: the world's depth 0 ..= 0.5, its own 0.5 ..= 1); scene.set_outline (lines
        from the depth buffer) and set_antialias (FXAA): post.rs, post.wgsl; scene.set_particles, add_emitter, emit,
        set_time (billboards moved in a compute shader, sorted, one draw): particles.rs, particles.wgsl
+  (G7h) Quality::of(&device): the GPU's class (GpuClass: Software, Low, Medium, High from the adapter's kind, vendor
+       and name) and the defaults that follow, shadows and the scene's size, for an app's automatic settings (quality.rs)
 
 Conventions: reverse Z (depth 1 at the near plane, compare Greater, clear with DEPTH_CLEAR; a far plane
 of f64::INFINITY is the default), right-handed world, faces counter-clockwise from outside, light in the
@@ -23496,6 +23498,57 @@ group.  Scene::prepare drops those not used lately.
   - `None`
   - `Fxaa` -- FXAA 3.11, quality preset 12: the scene is drawn into an image of the renderer's (the target's size and format), FXAA
     writes it to the target.  The target's old contents are replaced (Load::Keep becomes a clear)
+
+### `render3d/quality.rs`
+
+Source: [`lib/render3d/quality.rs`](../lib/render3d/quality.rs)
+
+```text
+quality -- (G7h) what a GPU can afford by default (docs/RENDER3D.md "Qualität nach der GPU"): a class from what the
+adapter says about itself, and the settings of a game that follow from it.  Nothing here changes a scene: an app
+takes the hint for its "automatic" settings, and what Shadows::for_level gives stays what it was.
+
+  GpuClass::of(&info)          Software, Low, Medium or High: the adapter's kind, its vendor and its name (in the
+                               browser, which names no kind, its vendor and architecture)
+  Quality::of(&device)         the device's class and its defaults: the sun's shadows (never more than
+                               Shadows::for_level of the device's level) and the scene's size against the target's
+  Quality::for_adapter(&info, level), Quality::for_class(class, level)   the same without a device (tests, a choice
+                               made before the device)
+
+The classes (measured with game 1 in 1080p, docs/GAME1.md "Messwerte"): Intel's HD and UHD Graphics (generations 9
+to 12 with up to 32 execution units) draw a frame of game 1 in 18 to 28 ms with 4 x 2048 shadows and reach 60 frames
+a second only with 2 x 1024 and 75 %; Intel's Iris Xe holds 60 with either, the cheaper shadows save it 40 % of its
+time; discrete GPUs (an NVIDIA T500 at the low end) stay far above.
+```
+
+- **`enum GpuClass`**
+  how much a GPU can draw, as far as it says (GpuClass::of)
+  - `Software` -- a rasteriser on the CPU: llvmpipe, lavapipe, SwiftShader, WARP, the browser's fallback adapter
+  - `Low` -- the weakest GPUs a game runs on: Intel's HD and UHD Graphics (in the browser Intel's generation 9 and older)
+  - `Medium` -- the other integrated GPUs (Intel Iris, Xe and Arc integrated, AMD's APUs, Apple's, phones') and virtual ones
+  - `High` -- discrete GPUs, and those that do not say what they are (most adapters in a browser)
+
+**`impl GpuClass`**
+
+- **`fn of(info: &AdapterInfo) -> GpuClass`**
+  the class of an adapter (see the variants)
+
+- **`struct Quality`**
+  a GPU's defaults (Quality::of): its class, the sun's shadows, the scene's size
+  - `class: GpuClass`
+  - `shadows: Option<Shadows>` -- the sun's shadows (Scene::set_shadows; None: none)
+  - `scale: f64` -- the scene's width and height against the target's (0 &lt; scale &lt;= 1; below 1 the app draws the scene into a
+    smaller image and stretches it over the target, as game 1's setting "Auflösung" does)
+
+**`impl Quality`**
+
+- **`const fn for_class(class: GpuClass, level: Level) -> Quality`**
+  the defaults of a class on a device of this level: High as Shadows::for_level (4 x 2048 on Voll, 2 x 1024 on
+  Basis), Medium 2 x 1024 (Shadows::BASIS), Low and Software 2 x 1024 at 75 %
+- **`fn for_adapter(info: &AdapterInfo, level: Level) -> Quality`**
+  the defaults of an adapter on a device of this level
+- **`fn of(dev: &Device) -> Quality`**
+  the defaults of this device
 
 ### `render3d/scene.rs`
 
@@ -32750,8 +32803,9 @@ followed through IMMNotificationClient (win_audio.rs); Linux the PulseAudio nati
 default device itself (linux_audio.rs); the browser WebAudio, an AudioWorklet fed from a
 SharedArrayBuffer ring or posted buffers, started after a user gesture (State::Blocked
 before; web_audio.rs, web/audio.js); Android AAudio through the JNI host (android_audio.rs,
-android/bridge.c).  macOS and iOS have no backend yet.  No device or service:
-AudioError::Unavailable.
+android/bridge.c); macOS and iOS Core Audio's output unit (AUHAL on the default output device, RemoteIO with the
+app's audio session), its render callback on Core Audio's IO thread, a new default device followed by a listener
+(apple_audio.rs).  No device or service: AudioError::Unavailable.
 
 play() mixes into one stream of 48 kHz stereo that opens on demand and ends after 2 s of
 silence (each sound converted to 48 kHz once, while it plays).  System sounds: Windows the
@@ -32865,9 +32919,14 @@ SOUND_NOTIFY: u32 = 5
 - **`fn server_id(&self) -> u32`**
   (tests) the server's id of the stream: PulseAudio's sink input index (u32::MAX: none)
 - **`fn test_device_change(&self)`**
-  (tests) act as if the default device changed (Windows: reopen on the default device)
-  or the server went away (Linux: the connection is dropped and made anew); the stream
-  plays on, device_changes() counts it.  Elsewhere nothing happens.
+  (tests) act as if the default device changed (Windows: reopen on the default device;
+  macOS, iOS: the output unit made anew) or the server went away (Linux: the connection is
+  dropped and made anew); the stream plays on, device_changes() counts it.  Elsewhere
+  nothing happens.
+- **`fn renders(&self) -> u64`**
+  (tests) how often the platform asked this stream for frames: device callbacks (Android,
+  macOS, iOS), buffer top-ups (Windows, Linux), the browser worker's pumps; it stands
+  still while the device does not play (paused, stopped, at the end)
 
 - **`struct Sound`**
   decoded PCM: interleaved f32 samples (cheap to clone: shared)
@@ -32933,6 +32992,10 @@ SOUND_NOTIFY: u32 = 5
 - **`fn play_gains(s: &Sound, left: f32, right: f32) -> Result<Voice, AudioError>`**
   (G7b) play() with the gains of the left and the right channel from its first sample on (Voice::set_gains;
   lib/game's spatial audio starts a far sound quiet, not at full volume for a buffer)
+
+- **`fn mixer_state() -> Option<State>`**
+  (tests) the state of play()'s mixer stream: None before the first sound, Ended after
+  MIX_IDLE_MS of silence (the next play() opens a new stream)
 
 - **`fn play_file(path: &str) -> Result<Voice, AudioError>`**
   play a WAV or Ogg Vorbis file once (see play; without `audio.output` the file is not read)
