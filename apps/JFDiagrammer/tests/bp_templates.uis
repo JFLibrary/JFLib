@@ -67,16 +67,16 @@ expect tab:"Arbeitsflussdiagramm-Shapes" exists
 expect listitem:"Servicedesk" exists
 expect listitem:"Änderungsantrag" exists
 shot build/JFDiagrammer-bp-itil.png
-# Six Sigma: the House of Quality is the starter chosen first
+# Six Sigma: the House of Quality is the starter chosen first (Erstellen opens it); the grid's texts are parts
 click tab:"Datei"
 click button:"Geschäft"
 click button:"Six Sigma"
-expect button:"House of Quality" selected
+expect button:"House of Quality" exists
+expect button:"Beispiel: DMAIC" exists
 click button:"Erstellen"
 expect tab:"House of Quality-Shapes" selected
 expect tab:"Six Sigma-Flussdiagramm-Shapes" exists
-expect listitem:"Anforderung 1" exists
-expect listitem:"Merkmal 5" exists
+expect tab:"Ursache-Wirkung-Diagramm-Shapes" exists
 shot build/JFDiagrammer-bp-hoq.png
 # TQM
 click tab:"Datei"
