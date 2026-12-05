@@ -1,0 +1,100 @@
+# Erzeugt von stencils/make_electrical.py (JD30) -- nicht von Hand ändern.
+# Mechanische Verriegelung zwischen zwei Geräten (IEC 60617-2): ein Dreieck mit der Spitze nach unten
+# zwischen den beiden Wirkverbindungen (links Gerät 1, rechts Gerät 2), z. B. zwischen den Spulen eines
+# Wendeschützes.  Visios „Verriegelung“.  Unsicher: die Form.
+master: Mechanical interlock
+name.de: Verriegelung
+name.en: Mechanical interlock
+name.es: Enclavamiento mecánico
+name.it: Interblocco meccanico
+name.fr: Verrouillage mécanique
+prompt.de: Mechanische Verriegelung zwischen zwei Geräten nach IEC 60617-2: ein Dreieck zwischen ihren Wirkverbindungen.
+prompt.en: Mechanical interlock between two devices to IEC 60617-2: a triangle between their mechanical links.
+prompt.es: Enclavamiento mecánico entre dos aparatos según IEC 60617-2: un triángulo entre sus enlaces mecánicos.
+prompt.it: Interblocco meccanico tra due dispositivi secondo IEC 60617-2: un triangolo tra i loro collegamenti meccanici.
+prompt.fr: Verrouillage mécanique entre deux appareils selon la CEI 60617-2 : un triangle entre leurs liaisons mécaniques.
+keywords.de: Verriegelung, gegenseitige Verriegelung, Wendeschütz, Interlock, Wirkverbindung, IEC 60617-2
+keywords.en: interlock, mutual interlock, reversing contactor, mechanical link, IEC 60617-2
+keywords.es: enclavamiento, enclavamiento mutuo, inversor, enlace mecánico, IEC 60617-2
+keywords.it: interblocco, interblocco reciproco, invertitore, collegamento meccanico, IEC 60617-2
+keywords.fr: verrouillage, verrouillage mutuel, inverseur, liaison mécanique, CEI 60617-2
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 20 mm
+Width.us = 0.8 in
+Height = 10 mm
+Height.us = 0.4 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# die Beschriftung neben dem Symbol, aufrecht wie bei Visios Elektro-Shapes; die Breite mit
+# Spielraum für die fette Schrift mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Electrical;Machine"
+
+[Controls]
+Row_1:  X = Width*0.5; Y = Height+1 mm+0.5*(ABS(SIN(Angle))*TxtWidth+ABS(COS(Angle))*TxtHeight)
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*0.5
+LineTo  X = Width*0.05; Y = Height*0.5
+MoveTo  X = Width*0.085; Y = Height*0.5
+LineTo  X = Width*0.135; Y = Height*0.5
+MoveTo  X = Width*0.17; Y = Height*0.5
+LineTo  X = Width*0.22; Y = Height*0.5
+MoveTo  X = Width*0.255; Y = Height*0.5
+LineTo  X = Width*0.305; Y = Height*0.5
+MoveTo  X = Width*0.34; Y = Height*0.5
+LineTo  X = Width*0.39; Y = Height*0.5
+MoveTo  X = Width*0.425; Y = Height*0.5
+LineTo  X = Width*0.428; Y = Height*0.5
+MoveTo  X = Width*0.38; Y = Height*0.66
+LineTo  X = Width*0.62; Y = Height*0.66
+LineTo  X = Width*0.5; Y = Height*0.26
+LineTo  X = Width*0.38; Y = Height*0.66
+MoveTo  X = Width*0.572; Y = Height*0.5
+LineTo  X = Width*0.622; Y = Height*0.5
+MoveTo  X = Width*0.657; Y = Height*0.5
+LineTo  X = Width*0.707; Y = Height*0.5
+MoveTo  X = Width*0.742; Y = Height*0.5
+LineTo  X = Width*0.792; Y = Height*0.5
+MoveTo  X = Width*0.827; Y = Height*0.5
+LineTo  X = Width*0.877; Y = Height*0.5
+MoveTo  X = Width*0.912; Y = Height*0.5
+LineTo  X = Width*0.962; Y = Height*0.5
+MoveTo  X = Width*0.997; Y = Height*0.5
+LineTo  X = Width; Y = Height*0.5

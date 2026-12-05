@@ -1,6 +1,6 @@
 # JFDiagrammer – Stand der Features
 
-Stand 2026-12-04, Etappe JD15 (PLAN.md › „JD15: Bestandsaufnahme und P1-Abnahme“), mit JD16 bis JD22, JD26 bis JD33 und JD34 (C4, Kubernetes, Gebäude und Netz). Diese Datei hält für
+Stand 2026-12-04, Etappe JD15 (PLAN.md › „JD15: Bestandsaufnahme und P1-Abnahme“), mit JD16 bis JD22, JD26 bis JD33, JD34 (C4, Kubernetes, Gebäude und Netz) und den ersten P3-Zeilen (JD35 Elektrotechnik P3). Diese Datei hält für
 jede P1- und P2-Zeile aus [FEATURES.md](FEATURES.md) fest, wie weit sie in JFDiagrammer ist. Geprüft wurde
 in der laufenden App (Skripte unter `tests/`, Screenshots), nicht nur im Code; die Schablonen aus
 FEATURES 4.2 stehen mit einer Zeile je Schablone da.
@@ -33,52 +33,54 @@ Leseschlüssel:
 ## Zusammenfassung
 
 <!-- summary:begin (check_status.py --write) -->
-| Abschnitt | P1 fertig | P1 teilweise | P1 fehlt | P2 fertig | P2 teilweise | P2 fehlt |
-|---|---:|---:|---:|---:|---:|---:|
-| 1.1 Visio-Formate ab 2013 (OPC/XML, „VSDX-Familie“) | 5 | 1 | 0 | 5 | 2 | 0 |
-| 1.2 Ältere XML-Formate 2003–2010 | 0 | 0 | 0 | 2 | 0 | 0 |
-| 1.3 Binärformate (nur Import) | 0 | 0 | 0 | 0 | 2 | 0 |
-| 1.4 Export („Speichern unter“ und „Exportieren“) | 3 | 3 | 0 | 1 | 2 | 2 |
-| 1.5 Import | 0 | 2 | 0 | 3 | 0 | 1 |
-| 2.1 Dokument | 5 | 1 | 0 | 0 | 0 | 4 |
-| 2.2 Seiten | 6 | 2 | 0 | 6 | 0 | 0 |
-| 2.3 Ebenen | 4 | 0 | 0 | 1 | 0 | 0 |
-| 2.4 Master, Schablonen und Formatvorlagen | 3 | 2 | 1 | 1 | 1 | 2 |
-| 2.5 Shapes, Geometrie und Gruppen | 8 | 3 | 0 | 3 | 3 | 0 |
-| 2.6 Format: Linie, Füllung, Schatten, Effekte | 3 | 2 | 0 | 2 | 0 | 0 |
-| 2.7 Text und Felder | 6 | 2 | 0 | 1 | 1 | 0 |
-| 2.8 Verbinder, Kleben, Routing und Layout | 10 | 0 | 0 | 5 | 2 | 0 |
-| 2.9 Container, Listen, Swimlanes, Beschriftungen, Legenden | 5 | 0 | 0 | 3 | 0 | 0 |
-| 2.10 Daten | 2 | 0 | 0 | 4 | 3 | 1 |
-| 2.11 Hyperlinks, QuickInfos und Kommentare | 1 | 0 | 0 | 3 | 1 | 0 |
-| 2.12 Designs (Themes), Varianten und Schnellformatvorlagen | 4 | 0 | 0 | 2 | 0 | 0 |
-| 2.13 ShapeSheet: Abschnitte | 14 | 9 | 0 | 8 | 7 | 1 |
-| 2.14 Formel-Engine und Funktionen | 5 | 4 | 0 | 3 | 1 | 1 |
-| 3.1 Fenster, Start und Backstage | 7 | 7 | 0 | 2 | 1 | 1 |
-| 3.2 Titelleiste, Registerzeile und Menüband allgemein | 2 | 3 | 0 | 1 | 1 | 1 |
-| 3.3 Register „Start“ | 21 | 2 | 0 | 2 | 3 | 2 |
-| 3.4 Register „Einfügen“ | 6 | 2 | 0 | 0 | 0 | 2 |
-| 3.6 Register „Entwurf“ | 8 | 0 | 0 | 3 | 0 | 0 |
-| 3.7 Register „Daten“ | 1 | 0 | 0 | 7 | 0 | 0 |
-| 3.8 Register „Prozess“ | 0 | 0 | 0 | 0 | 0 | 5 |
-| 3.9 Register „Überprüfen“, „Ansicht“, „Entwicklertools“, „Hilfe“ | 3 | 3 | 0 | 8 | 1 | 7 |
-| 3.10 Kontext- und Vorlagenregister | 1 | 2 | 0 | 0 | 1 | 3 |
-| 3.11 Shapes-Seitenleiste | 5 | 3 | 0 | 0 | 2 | 0 |
-| 3.12 Zeichenfenster | 8 | 8 | 0 | 6 | 0 | 0 |
-| 3.13 Aufgabenbereiche | 1 | 5 | 0 | 4 | 2 | 1 |
-| 3.14 Statusleiste | 2 | 1 | 0 | 1 | 0 | 0 |
-| 3.15 Drucken und Seite einrichten | 5 | 3 | 0 | 1 | 0 | 0 |
-| 3.16 Tastenkürzel | 9 | 6 | 0 | 1 | 1 | 1 |
-| 3.17 Sprachen und Regionen | 7 | 1 | 0 | 2 | 0 | 1 |
-| 4.0 Regeln für alle Schablonen | 4 | 2 | 0 | 1 | 0 | 1 |
-| 4.2 Übersicht aller Schablonen | 16 | 0 | 0 | 62 | 1 | 2 |
-| 4.14 Vorschläge für eigene Kategorien | 0 | 0 | 0 | 6 | 0 | 0 |
-| 5.1 Vorlagen-Infrastruktur | 4 | 0 | 0 | 0 | 0 | 0 |
-| 5.2 Vorlagen nach Kategorie | 6 | 1 | 0 | 9 | 4 | 0 |
-| 5.3 Assistenten und Generatoren | 0 | 0 | 0 | 5 | 1 | 1 |
-| **zusammen** | **200** | **80** | **1** | **174** | **43** | **40** |
+| Abschnitt | P1 fertig | P1 teilweise | P1 fehlt | P2 fertig | P2 teilweise | P2 fehlt | P3 fertig | P3 teilweise | P3 fehlt |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 1.1 Visio-Formate ab 2013 (OPC/XML, „VSDX-Familie“) | 5 | 1 | 0 | 5 | 2 | 0 | 0 | 0 | 0 |
+| 1.2 Ältere XML-Formate 2003–2010 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
+| 1.3 Binärformate (nur Import) | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 |
+| 1.4 Export („Speichern unter“ und „Exportieren“) | 3 | 3 | 0 | 1 | 2 | 2 | 0 | 0 | 0 |
+| 1.5 Import | 0 | 2 | 0 | 3 | 0 | 1 | 0 | 0 | 0 |
+| 2.1 Dokument | 5 | 1 | 0 | 0 | 0 | 4 | 0 | 0 | 0 |
+| 2.2 Seiten | 6 | 2 | 0 | 6 | 0 | 0 | 0 | 0 | 0 |
+| 2.3 Ebenen | 4 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 |
+| 2.4 Master, Schablonen und Formatvorlagen | 3 | 2 | 1 | 1 | 1 | 2 | 0 | 0 | 0 |
+| 2.5 Shapes, Geometrie und Gruppen | 8 | 3 | 0 | 3 | 3 | 0 | 0 | 0 | 0 |
+| 2.6 Format: Linie, Füllung, Schatten, Effekte | 3 | 2 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
+| 2.7 Text und Felder | 6 | 2 | 0 | 1 | 1 | 0 | 0 | 0 | 0 |
+| 2.8 Verbinder, Kleben, Routing und Layout | 10 | 0 | 0 | 5 | 2 | 0 | 0 | 0 | 0 |
+| 2.9 Container, Listen, Swimlanes, Beschriftungen, Legenden | 5 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 0 |
+| 2.10 Daten | 2 | 0 | 0 | 4 | 3 | 1 | 0 | 0 | 0 |
+| 2.11 Hyperlinks, QuickInfos und Kommentare | 1 | 0 | 0 | 3 | 1 | 0 | 0 | 0 | 0 |
+| 2.12 Designs (Themes), Varianten und Schnellformatvorlagen | 4 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
+| 2.13 ShapeSheet: Abschnitte | 14 | 9 | 0 | 8 | 7 | 1 | 0 | 0 | 0 |
+| 2.14 Formel-Engine und Funktionen | 5 | 4 | 0 | 3 | 1 | 1 | 0 | 0 | 0 |
+| 3.1 Fenster, Start und Backstage | 7 | 7 | 0 | 2 | 1 | 1 | 0 | 0 | 0 |
+| 3.2 Titelleiste, Registerzeile und Menüband allgemein | 2 | 3 | 0 | 1 | 1 | 1 | 0 | 0 | 0 |
+| 3.3 Register „Start“ | 21 | 2 | 0 | 2 | 3 | 2 | 0 | 0 | 0 |
+| 3.4 Register „Einfügen“ | 6 | 2 | 0 | 0 | 0 | 2 | 0 | 0 | 0 |
+| 3.6 Register „Entwurf“ | 8 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 0 |
+| 3.7 Register „Daten“ | 1 | 0 | 0 | 7 | 0 | 0 | 0 | 0 | 0 |
+| 3.8 Register „Prozess“ | 0 | 0 | 0 | 0 | 0 | 5 | 0 | 0 | 0 |
+| 3.9 Register „Überprüfen“, „Ansicht“, „Entwicklertools“, „Hilfe“ | 3 | 3 | 0 | 8 | 1 | 7 | 0 | 0 | 0 |
+| 3.10 Kontext- und Vorlagenregister | 1 | 2 | 0 | 0 | 1 | 3 | 0 | 0 | 0 |
+| 3.11 Shapes-Seitenleiste | 5 | 3 | 0 | 0 | 2 | 0 | 0 | 0 | 0 |
+| 3.12 Zeichenfenster | 8 | 8 | 0 | 6 | 0 | 0 | 0 | 0 | 0 |
+| 3.13 Aufgabenbereiche | 1 | 5 | 0 | 4 | 2 | 1 | 0 | 0 | 0 |
+| 3.14 Statusleiste | 2 | 1 | 0 | 1 | 0 | 0 | 0 | 0 | 0 |
+| 3.15 Drucken und Seite einrichten | 5 | 3 | 0 | 1 | 0 | 0 | 0 | 0 | 0 |
+| 3.16 Tastenkürzel | 9 | 6 | 0 | 1 | 1 | 1 | 0 | 0 | 0 |
+| 3.17 Sprachen und Regionen | 7 | 1 | 0 | 2 | 0 | 1 | 0 | 0 | 0 |
+| 4.0 Regeln für alle Schablonen | 4 | 2 | 0 | 1 | 0 | 1 | 0 | 0 | 0 |
+| 4.2 Übersicht aller Schablonen | 16 | 0 | 0 | 62 | 1 | 2 | 14 | 0 | 4 |
+| 4.14 Vorschläge für eigene Kategorien | 0 | 0 | 0 | 6 | 0 | 0 | 0 | 0 | 0 |
+| 5.1 Vorlagen-Infrastruktur | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| 5.2 Vorlagen nach Kategorie | 6 | 1 | 0 | 10 | 3 | 0 | 0 | 0 | 0 |
+| 5.3 Assistenten und Generatoren | 0 | 0 | 0 | 5 | 1 | 1 | 0 | 0 | 0 |
+| **zusammen** | **200** | **80** | **1** | **175** | **42** | **40** | **14** | **0** | **4** |
 
-P2-Zeilen, die schon fertig sind (174): DF-04, DF-05, DF-07, DF-11, DF-12, DF-20, DF-21, EX-16, IM-05, IM-08, IM-10, PG-08, PG-09, PG-10, PG-12, PG-13, PG-14, LY-05, MS-07, SP-13, SP-15, SP-16, FM-04, FM-09, TX-07, CN-06, CN-08, CN-09, CN-10, CN-14, ST-03, ST-08, ST-09, DA-05, DA-08, DA-11, DA-13, HL-02, HL-03, HL-04, TH-05, TH-06, SS-08, SS-11, SS-21, SS-22, SS-26, SS-31, SS-33, SS-36, FX-10, FX-11, FX-12, UI-14, UI-17, UI-33, RS-17, RS-28, RW-07, RW-08, RW-09, RD-02, RD-03, RD-04, RD-05, RD-07, RD-09, RD-10, RU-01, RU-03, RU-04, RU-05, RU-06, RA-01, RA-04, RA-09, ZF-11, ZF-16, ZF-17, ZF-19, ZF-20, ZF-21, AB-07, AB-09, AB-10, AB-12, SB-03, PR-04, KB-18, LG-05, LG-09, SH-G06, SH-003, SH-004, SH-007, SH-009, SH-015, SH-023, SH-025, SH-031, SH-032, SH-033, SH-036, SH-041, SH-049, SH-061, SH-063, SH-095, SH-097, SH-098, SH-099, SH-100, SH-101, SH-102, SH-103, SH-104, SH-105, SH-106, SH-107, SH-108, SH-109, SH-110, SH-111, SH-112, SH-113, SH-114, SH-115, SH-116, SH-118, SH-119, SH-120, SH-121, SH-171, SH-192, SH-213, SH-222, SH-223, SH-224, SH-225, SH-226, SH-227, SH-251, SH-252, SH-253, SH-254, SH-255, SH-256, SH-257, SH-258, SH-266, SH-267, SH-268, SH-274, SH-276, SH-E01, SH-E02, SH-E03, SH-E05, SH-E08, SH-E13, VL-22, VL-30, VL-32, VL-38, VL-54, VL-60, VL-61, VL-70, VL-71, AS-03, AS-04, AS-05, AS-11, AS-20.
+P2-Zeilen, die schon fertig sind (175): DF-04, DF-05, DF-07, DF-11, DF-12, DF-20, DF-21, EX-16, IM-05, IM-08, IM-10, PG-08, PG-09, PG-10, PG-12, PG-13, PG-14, LY-05, MS-07, SP-13, SP-15, SP-16, FM-04, FM-09, TX-07, CN-06, CN-08, CN-09, CN-10, CN-14, ST-03, ST-08, ST-09, DA-05, DA-08, DA-11, DA-13, HL-02, HL-03, HL-04, TH-05, TH-06, SS-08, SS-11, SS-21, SS-22, SS-26, SS-31, SS-33, SS-36, FX-10, FX-11, FX-12, UI-14, UI-17, UI-33, RS-17, RS-28, RW-07, RW-08, RW-09, RD-02, RD-03, RD-04, RD-05, RD-07, RD-09, RD-10, RU-01, RU-03, RU-04, RU-05, RU-06, RA-01, RA-04, RA-09, ZF-11, ZF-16, ZF-17, ZF-19, ZF-20, ZF-21, AB-07, AB-09, AB-10, AB-12, SB-03, PR-04, KB-18, LG-05, LG-09, SH-G06, SH-003, SH-004, SH-007, SH-009, SH-015, SH-023, SH-025, SH-031, SH-032, SH-033, SH-036, SH-041, SH-049, SH-061, SH-063, SH-095, SH-097, SH-098, SH-099, SH-100, SH-101, SH-102, SH-103, SH-104, SH-105, SH-106, SH-107, SH-108, SH-109, SH-110, SH-111, SH-112, SH-113, SH-114, SH-115, SH-116, SH-118, SH-119, SH-120, SH-121, SH-171, SH-192, SH-213, SH-222, SH-223, SH-224, SH-225, SH-226, SH-227, SH-251, SH-252, SH-253, SH-254, SH-255, SH-256, SH-257, SH-258, SH-266, SH-267, SH-268, SH-274, SH-276, SH-E01, SH-E02, SH-E03, SH-E05, SH-E08, SH-E13, VL-22, VL-30, VL-32, VL-38, VL-40, VL-54, VL-60, VL-61, VL-70, VL-71, AS-03, AS-04, AS-05, AS-11, AS-20.
+
+P3-Zeilen, die schon fertig sind (14): SH-057, SH-058, SH-059, SH-064, SH-065, SH-066, SH-067, SH-068, SH-070, SH-071, SH-072, SH-073, SH-074, SH-075.
 <!-- summary:end -->
 
 ## Offene Entscheidungen des Nutzers
@@ -792,8 +794,26 @@ Enter/Umschalt+Enter-Auswahl, SS-39 UIVisibility (die SP-12-Trennlinie BeginGrou
 | SH-036 | EPK-Elemente (`epc`, 14; Verknüpfung im Kontextmenü) | P2 | fertig | dio stencils/process/types, process_templates.uis | – |
 | SH-041 | Ursache/Wirkung-Diagramme (`cause_effect`, 12) | P2 | fertig | dio stencils/business/fishbone, business_templates.uis | – |
 | SH-049 | Karten – Organigramm-Shapes (`orgchart`, 15) | P2 | fertig | dio stencils/orgchart, orgchart_drop.uis, orgchart_markers.uis, orgchart_templates.uis; Aussehen, Kleben, Fotos und Ablegen aller 15 in Visio 16 geprüft (Gegenproben 2026-12-02 und 2026-12-03: Kopfzeile der Mitarbeitenden, Randfarben in NetLab, Kontur, Kontrast) | – |
+| SH-057 | Analoge und digitale Logik (`elec_logic`, 20 nach IEC 60617-12/-13: Verknüpfungsglied mit Typ und 2–8 Eingängen, Kippglieder, Rechenglieder, Operationsverstärker; Visios Kurvenform-Gatter (IEEE 91) als IEC-Kasten; „Positionaler Servo“ entfällt, keine IEC-Entsprechung) | P3 | fertig | dio stencils/electrical, electrical_p3.uis | – |
+| SH-058 | Baugruppen (Elektro) (`elec_assemblies`, 9 nach IEC 60617-6/-7/-10: Verstärker mit Umgehung, Zweiwegverstärker, Gleich-, Wechsel- und Umrichter, Modulator, Phasenschieber, Heizelement, Näherungssensor; Gyrometer, Positionsanzeiger und -geber, Desynn, Feuerlöschkontakte entfallen (Nutzer 2026-12-05, keine IEC-Entsprechung), ebenso NLT-Verstärker, Gleichrichtergruppe, Netznieders…; Magnetverstärker = Transduktor in `elec_transformers`) | P3 | fertig | dio stencils/electrical, electrical_p3.uis | – |
+| SH-059 | Kennzeichen und Schaltgruppen (`elec_qualifying`, 14 nach IEC 60617-2/-6, Dreieck- und Sechsphasenformen als Varianten; „Spezieller Verbinder“ entfällt, keine IEC-Entsprechung) | P3 | fertig | dio stencils/electrical, electrical_p3.uis | – |
+| SH-060 | Beschriftungssymbole - Visio 2013 | P3 | fehlt | – | entfällt: ältere Fassung von SH-059, Doppelung (`elec_qualifying`), JD35 |
 | SH-061 | Grundlegende Elemente (Elektro) (`elec_basic`, 56 nach IEC 60617 und Leitung, Verbindungsstelle; Varianten im Kontextmenü) | P2 | fertig | dio stencils/electrical, electrical_templates.uis | – |
-| SH-063 | Halbleiter (`elec_semi`, 30 nach IEC 60617-5; Typ, Kanal, Gate und Gehäuse im Kontextmenü) | P2 | fertig | dio stencils/electrical, electrical_templates.uis | – |
+| SH-062 | Grundlegende Elemente - Visio 2013 | P3 | fehlt | – | entfällt: ältere Fassung von SH-061, Doppelung (`elec_basic`), JD35 |
+| SH-063 | Halbleiter und Röhren (`elec_semi`, 30 nach IEC 60617-5 und (JD35) 4 Röhren aus SH-064; Typ, Kanal, Gate und Gehäuse im Kontextmenü) | P2 | fertig | dio stencils/electrical, electrical_templates.uis | – |
+| SH-064 | Halbleiter und Elektronenröhren - Visio 2013 (in `elec_semi` „Halbleiter und Röhren“: die gemeinsamen Symbole von SH-063, dazu Röhrendiode, Triode, Tetrode, Pentode nach IEC 60617-5; Visios MOSFET/IGFET N/P sind die MOSFET N-/P-Kanal) | P3 | fertig | dio stencils/electrical, electrical_p3.uis, electrical_templates.uis | – |
+| SH-065 | Integrierte Schaltkreise (`elec_ic`, 15 nach IEC 60617-12: Baustein mit 2–12 Anschlüssen je Seite statt Visios Stapelteilen, Multiplexer, Decoder, Zähler/Teiler, Register, Umsetzer, Treiber, Monoflop …) | P3 | fertig | dio stencils/electrical, electrical_p3.uis | – |
+| SH-066 | Kraftwerke und Stationen (`elec_maps`, 4 nach IEC 60617-11 mit Arten: Kraftwerk 13 Energiearten, Umspannwerk, Funkstelle 12 Arten, Fernmeldestelle; „Antriebsmaschine“ entfällt, keine IEC-Entsprechung) | P3 | fertig | dio stencils/electrical, electrical_p3.uis | – |
+| SH-067 | Maschinen und mechanische Funktionen (`elec_rotating`, 16 nach IEC 60617-6/-2; „Synchro“ entfällt, IEC 60617-6 hat keinen Drehmelder) | P3 | fertig | dio stencils/electrical, electrical_p3.uis | – |
+| SH-068 | Schalter und Relais (`elec_switches`, 20 nach IEC 60617-7, Kontakte senkrecht; Betätigung, Kontaktart, Verzögerung, Stellungen im Kontextmenü; Quecksilber-, Trägheitsschalter, Kurzschließer, Freiauslösung entfallen, keine sichere IEC-Entsprechung) | P3 | fertig | dio stencils/electrical, electrical_p3.uis, electrical_templates.uis | – |
+| SH-069 | Schalter und Relais - Visio 2013 | P3 | fehlt | – | entfällt: ältere Fassung von SH-068, Doppelung (`elec_switches`), JD35 |
+| SH-070 | Stecker und Klemmen (`elec_connectors`, 12 nach IEC 60617-3/-11: Klemmleiste 2–12, mehrpolige, Klinken-, Koaxial-Steckverbindung, Steckdose statt Visios US-Steckdosen, D-Sub und Kaltgerätestecker als eigene Bildzeichen; Mittelleiterkontakt entfällt) | P3 | fertig | dio stencils/electrical, electrical_p3.uis | – |
+| SH-071 | Vermittlung und Peripherie (`elec_telecom`, 16 nach IEC 60617-9/-10) | P3 | fertig | dio stencils/electrical, electrical_p3.uis | – |
+| SH-072 | Transformatoren und Wicklungen (`elec_transformers`, 10 nach IEC 60617-6, Kreis- und Wicklungsform als Variante; koaxiale Drossel, Außenspule entfallen, Linearkoppler = Transformator ohne Kern) | P3 | fertig | dio stencils/electrical, electrical_p3.uis | – |
+| SH-073 | Hochfrequenz und Wellenleiter (`elec_rf`, 18 nach IEC 60617-10, die zehn Stoßstellen als ein Master; Amplitudenregler mit Feldpolarisation (IEEE 315) und Rubinlaser entfallen) | P3 | fertig | dio stencils/electrical, electrical_p3.uis | – |
+| SH-074 | Wartungssymbole (`elec_maintenance`, 7: die IEC-60617-Entsprechungen der IEEE-315-Formen, waagrecht in Signalrichtung: Signalgenerator, Relaiskontakt, Relaisspule, Schalter, Verbundschalter, Verstärker, Wirkrichtungspfeil; Lineares Element, Signalcode, Referenzsignal, Relaiserregung, Geberimpuls, Testsignal, Rückkopplung entfallen, Nutzer 2026-12-05) | P3 | fertig | dio stencils/electrical, electrical_p3.uis | – |
+| SH-075 | Leitungen und Übertragungswege (`elec_paths`, 10 gerade Leitungen nach IEC 60617-3/-11, kein Visio-Material: Leitergruppe, geschirmt, verdrillt, Kabel, koaxial, flexibel, Sammelschiene, Leiterkennzeichnung, Phasenvertauschung) | P3 | fertig | dio stencils/electrical, electrical_p3.uis | – |
+| SH-076 | Übertragungspfade - Visio 2013 | P3 | fehlt | – | entfällt: ältere Fassung von SH-075, Doppelung (`elec_paths`), JD35 |
 | SH-095 | AWS Allgemein (`aws_general`, 49: allgemeine Ressourcen, AWS Marketplace, Kategoriesymbol Multi-Cloud) | P2 | fertig | dio stencils/aws, aws.uis | – |
 | SH-096 | AWS AR VR | P2 | fehlt | – | entfällt: das offizielle AWS-Paket (2026-07-31) hat keine Kategorie AR/VR mehr (Amazon Sumerian eingestellt), JD32 |
 | SH-097 | AWS Compute (`aws_compute`, 39; die Container-Dienste in `aws_containers`, 19) | P2 | fertig | dio stencils/aws, aws.uis | – |
@@ -892,7 +912,7 @@ Enter/Umschalt+Enter-Auswahl, SS-39 UIVisibility (die SP-12-Trennlinie BeginGrou
 | VL-32 | Ursache-Wirkung-Diagramm (Ishikawa) | P2 | fertig | business_templates.uis, dio templates/starter/glue | – |
 | VL-33 | Auditdiagramm, EPK-Diagramm | P2 | teilweise | process_templates.uis, dio templates (Regelsatz EPK) | das Auditdiagramm braucht die Auditdiagramm-Shapes SH-035 (P3) |
 | VL-38 | Diagramme und Grafiken, Marketingdiagramme | P2 | fertig | business_charts.uis, dio templates | – |
-| VL-40 | Grundlagen Elektrotechnik, Schaltkreise und Logik, Industriesteuerungen, Elektrische Systeme | P2 | teilweise | electrical_templates.uis, dio templates | Schaltkreise und Logik, Industriesteuerungen, Elektrische Systeme (brauchen die übrigen Elektro-Schablonen, P3) |
+| VL-40 | Grundlagen Elektrotechnik, Schaltkreise und Logik, Industriesteuerungen, Elektrische Systeme (`electrical`, (JD35) `electrical_circuits`, `electrical_control`, `electrical_systems`, je mit Startschaltplan) | P2 | fertig | electrical_templates.uis, electrical_p3.uis, dio templates, dio stencils/electrical | – |
 | VL-50 | Standardnetzwerk (2D/3D) | P1 | fertig | network_templates.uis, network_devices.uis, dio templates | – (3D-Form braucht P3-Schablonen) |
 | VL-51 | Detailliertes Netzwerk (2D/3D) | P1 | teilweise | network_templates.uis, dio templates, reports.uis (Netzwerkgeräte, Netzwerkausstattung mitgeliefert) | Raumelemente (SH-155) und 3D sind P3 |
 | VL-52 | Rack-Diagramm | P1 | fertig | network_templates.uis, network_rack.uis | – (Startdiagramm nur mit leerem Gestell) |

@@ -1,0 +1,115 @@
+# Erzeugt von stencils/make_electrical.py (JD30) -- nicht von Hand ändern.
+# Taster mit zwei Kontakten (IEC 60617-7): Schließer bei x 15, Öffner bei x 25, eine gestrichelte
+# Wirkverbindung durch beide Kontaktstücke zur Betätigung durch Drücken.  Visios „Tastschalter
+# 2-Schaltkreis“.
+master: Push-button, two contacts
+name.de: Taster mit Schließer und Öffner
+name.en: Push-button, make and break contact
+name.es: Pulsador con cierre y apertura
+name.it: Pulsante con chiusura e apertura
+name.fr: Bouton-poussoir à fermeture et ouverture
+prompt.de: Taster nach IEC 60617-7 mit zwei Kontakten, Schließer und Öffner, auf einer Wirkverbindung; selbsttätiger Rückgang.
+prompt.en: Push-button to IEC 60617-7 with two contacts, make and break, on one mechanical link; returning by itself.
+prompt.es: Pulsador según IEC 60617-7 con dos contactos, cierre y apertura, en un enlace mecánico; retorno automático.
+prompt.it: Pulsante secondo IEC 60617-7 con due contatti, chiusura e apertura, su un collegamento meccanico; ritorno automatico.
+prompt.fr: Bouton-poussoir selon la CEI 60617-7 avec deux contacts, fermeture et ouverture, sur une liaison mécanique ; rappel automatique.
+keywords.de: Taster, Drucktaster, Schließer, Öffner, zwei Kontakte, Tastschalter, IEC 60617-7
+keywords.en: push-button, two contacts, make contact, break contact, NO NC, push switch, IEC 60617-7
+keywords.es: pulsador, dos contactos, cierre, apertura, NA NC, IEC 60617-7
+keywords.it: pulsante, due contatti, chiusura, apertura, NA NC, IEC 60617-7
+keywords.fr: bouton-poussoir, deux contacts, fermeture, ouverture, NO NF, CEI 60617-7
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 30 mm
+Width.us = 1.2 in
+Height = 20 mm
+Height.us = 0.8 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# die Beschriftung neben dem Symbol, aufrecht wie bei Visios Elektro-Shapes; die Breite mit
+# Spielraum für die fette Schrift mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Electrical;Switch"
+
+[Controls]
+Row_1:  X = Width+1 mm+0.5*(ABS(SIN(Angle))*TxtHeight+ABS(COS(Angle))*TxtWidth); Y = Height*0.5
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width*(25/30); Y = Height; DirX = 0; DirY = -1
+Row  X = Width*(25/30); Y = 0; DirX = 0; DirY = 1
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.5; Y = 0
+LineTo  X = Width*0.5; Y = Height*0.3
+MoveTo  X = Width*0.5; Y = Height
+LineTo  X = Width*0.5; Y = Height*0.65
+MoveTo  X = Width*0.5; Y = Height*0.3
+LineTo  X = Width*0.38; Y = Height*0.71
+MoveTo  X = Width*(25/30); Y = 0
+LineTo  X = Width*(25/30); Y = Height*0.3
+MoveTo  X = Width*(25/30); Y = Height
+LineTo  X = Width*(25/30); Y = Height*0.65
+LineTo  X = Width*(20.8/30); Y = Height*0.65
+MoveTo  X = Width*(25/30); Y = Height*0.3
+LineTo  X = Width*(21.4/30); Y = Height*0.71
+MoveTo  X = Width*(23.2/30); Y = Height*0.505
+LineTo  X = Width*0.74; Y = Height*0.505
+MoveTo  X = Width*(21.5/30); Y = Height*0.505
+LineTo  X = Width*(20.5/30); Y = Height*0.505
+MoveTo  X = Width*0.66; Y = Height*0.505
+LineTo  X = Width*(18.8/30); Y = Height*0.505
+MoveTo  X = Width*(18.1/30); Y = Height*0.505
+LineTo  X = Width*0.57; Y = Height*0.505
+MoveTo  X = Width*(16.4/30); Y = Height*0.505
+LineTo  X = Width*(15.4/30); Y = Height*0.505
+MoveTo  X = Width*0.49; Y = Height*0.505
+LineTo  X = Width*(13.7/30); Y = Height*0.505
+MoveTo  X = Width*(13/30); Y = Height*0.505
+LineTo  X = Width*0.4; Y = Height*0.505
+MoveTo  X = Width*(11.3/30); Y = Height*0.505
+LineTo  X = Width*(10.3/30); Y = Height*0.505
+MoveTo  X = Width*0.32; Y = Height*0.505
+LineTo  X = Width*(8.6/30); Y = Height*0.505
+MoveTo  X = Width*(7.9/30); Y = Height*0.505
+LineTo  X = Width*0.23; Y = Height*0.505
+MoveTo  X = Width*(6.2/30); Y = Height*0.505
+LineTo  X = Width*(5.2/30); Y = Height*0.505
+MoveTo  X = Width*0.15; Y = Height*0.505
+LineTo  X = Width*(4.4/30); Y = Height*0.505
+MoveTo  X = Width*(4.4/30); Y = Height*0.605
+LineTo  X = Width*0.1; Y = Height*0.605
+LineTo  X = Width*0.1; Y = Height*0.405
+LineTo  X = Width*(4.4/30); Y = Height*0.405

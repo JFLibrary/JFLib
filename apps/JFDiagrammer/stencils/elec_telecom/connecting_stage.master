@@ -1,0 +1,143 @@
+# Erzeugt von stencils/make_electrical.py (JD30) -- nicht von Hand ändern.
+# Koppelstufe (IEC 60617-9, Koppelstufe allgemein): ein Quadrat 12 mm mit dem Kreuz von Ecke zu Ecke im
+# Kasten 20 x 20 mm, Eingänge links auf halber Höhe; eine Gruppe Ausgänge rechts auf halber Höhe oder zwei
+# Gruppen 5 mm über und unter der Mitte (Kontextmenü; mit einer Gruppe liegen beide Punkte in der Mitte).
+# Visios „Verbindung…“ (Verbindungsstufe).  Unsicher: die Form (Kreuz im Quadrat, eigene Annahme).
+master: Connecting stage
+name.de: Koppelstufe
+name.en: Connecting stage
+name.es: Etapa de conexión
+name.it: Stadio di connessione
+name.fr: Étage de connexion
+prompt.de: Koppelstufe einer Vermittlungseinrichtung nach IEC 60617-9: ein Quadrat mit Kreuz, Eingänge links, eine oder zwei Gruppen von Ausgängen rechts. Varianten im Kontextmenü.
+prompt.en: Connecting stage of switching equipment to IEC 60617-9: a square with a cross, inlets on the left, one or two groups of outlets on the right. Variants in the context menu.
+prompt.es: Etapa de conexión de un equipo de conmutación según IEC 60617-9: un cuadrado con una cruz, entradas a la izquierda, uno o dos grupos de salidas a la derecha. Variantes en el menú contextual.
+prompt.it: Stadio di connessione di un'apparecchiatura di commutazione secondo IEC 60617-9: un quadrato con una croce, ingressi a sinistra, uno o due gruppi di uscite a destra. Varianti nel menu contestuale.
+prompt.fr: Étage de connexion d'un équipement de commutation selon la CEI 60617-9 : un carré avec une croix, entrées à gauche, un ou deux groupes de sorties à droite. Variantes dans le menu contextuel.
+keywords.de: Koppelstufe, Koppelfeld, Koppelvielfach, Verbindungsstufe, Vermittlung, Eingänge, Ausgänge, IEC 60617-9
+keywords.en: connecting stage, switching network, switching matrix, exchange, inlets, outlets, crosspoint, IEC 60617-9
+keywords.es: etapa de conexión, red de conmutación, matriz de conmutación, central, entradas, salidas, IEC 60617-9
+keywords.it: stadio di connessione, rete di commutazione, matrice di commutazione, centrale, ingressi, uscite, IEC 60617-9
+keywords.fr: étage de connexion, réseau de connexion, matrice de commutation, central, entrées, sorties, CEI 60617-9
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 20 mm
+Width.us = 0.8 in
+Height = 20 mm
+Height.us = 0.8 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# die Beschriftung neben dem Symbol, aufrecht wie bei Visios Elektro-Shapes; die Breite mit
+# Spielraum für die fette Schrift mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Electrical;Telecom"
+Outlets:  Value = MAX(0,LOOKUP(Prop.Outlets,Prop.Outlets.Format))
+
+[Property]
+Outlets:  Type = 1
+        Label.de = "Ausgangsgruppen"
+        Label.en = "Outlet groups"
+        Label.es = "Grupos de salidas"
+        Label.it = "Gruppi di uscite"
+        Label.fr = "Groupes de sorties"
+        Prompt.de = "Eine Gruppe von Ausgängen oder zwei"
+        Prompt.en = "One group of outlets or two"
+        Prompt.es = "Un grupo de salidas o dos"
+        Prompt.it = "Un gruppo di uscite o due"
+        Prompt.fr = "Un groupe de sorties ou deux"
+        Format.de = "Eine;Zwei"
+        Format.en = "One;Two"
+        Format.es = "Uno;Dos"
+        Format.it = "Uno;Due"
+        Format.fr = "Un;Deux"
+        Value = INDEX(0,Prop.Outlets.Format)
+
+[Actions]
+Outlets:  Action = 0
+        Menu.de = "Ausgangsgruppen"
+        Menu.en = "Outlet groups"
+        Menu.es = "Grupos de salidas"
+        Menu.it = "Gruppi di uscite"
+        Menu.fr = "Groupes de sorties"
+Outlets0:  Action = SETF(GETREF(Prop.Outlets),"INDEX(0,Prop.Outlets.Format)")
+        Checked = User.Outlets=0; FlyoutChild = TRUE
+        Menu.de = "Eine"
+        Menu.en = "One"
+        Menu.es = "Uno"
+        Menu.it = "Uno"
+        Menu.fr = "Un"
+Outlets1:  Action = SETF(GETREF(Prop.Outlets),"INDEX(1,Prop.Outlets.Format)")
+        Checked = User.Outlets=1; FlyoutChild = TRUE
+        Menu.de = "Zwei"
+        Menu.en = "Two"
+        Menu.es = "Dos"
+        Menu.it = "Due"
+        Menu.fr = "Deux"
+
+[Controls]
+Row_1:  X = Width*0.5; Y = Height+1 mm+0.5*(ABS(SIN(Angle))*TxtWidth+ABS(COS(Angle))*TxtHeight)
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+Row  X = Width; Y = IF(User.Outlets=1,Height*0.75,Height*0.5); DirX = -1; DirY = 0
+Row  X = Width; Y = IF(User.Outlets=1,Height*0.25,Height*0.5); DirX = -1; DirY = 0
+
+[Geometry]
+MoveTo  X = Width*0.2; Y = Height*0.2
+LineTo  X = Width*0.8; Y = Height*0.2
+LineTo  X = Width*0.8; Y = Height*0.8
+LineTo  X = Width*0.2; Y = Height*0.8
+LineTo  X = Width*0.2; Y = Height*0.2
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.2; Y = Height*0.2
+LineTo  X = Width*0.8; Y = Height*0.8
+MoveTo  X = Width*0.2; Y = Height*0.8
+LineTo  X = Width*0.8; Y = Height*0.2
+MoveTo  X = 0; Y = Height*0.5
+LineTo  X = Width*0.2; Y = Height*0.5
+
+[Geometry]
+NoShow = NOT(NOT(User.Outlets=1))
+NoFill = TRUE
+MoveTo  X = Width*0.8; Y = Height*0.5
+LineTo  X = Width; Y = Height*0.5
+
+[Geometry]
+NoShow = NOT(User.Outlets=1)
+NoFill = TRUE
+MoveTo  X = Width*0.8; Y = Height*0.75
+LineTo  X = Width; Y = Height*0.75
+MoveTo  X = Width*0.8; Y = Height*0.25
+LineTo  X = Width; Y = Height*0.25

@@ -1,0 +1,92 @@
+# Erzeugt von stencils/make_electrical.py (JD30) -- nicht von Hand ändern.
+# Elektret (IEC 60617-2, Materialarten): Rechteck 7 x 6 mm, darin oben drei Plus-, unten drei
+# Minuszeichen, das gleiche Kennzeichen wie „Material: Elektret“ in elec_basic (sym_basic3.py), hier ohne
+# Anschlüsse.  Visios „Elektret“.  Unsicher: die Form (dort wie hier eigene Annahme).
+master: Electret
+name.de: Elektret
+name.en: Electret
+name.es: Electreto
+name.it: Elettrete
+name.fr: Électret
+prompt.de: Kennzeichen Elektret nach IEC 60617-2: ein Rechteck (Material), oben Plus-, unten Minuszeichen (dauerhaft polarisiert).
+prompt.en: Qualifier electret to IEC 60617-2: a rectangle (material) with plus signs at the top and minus signs below (permanently polarized).
+prompt.es: Símbolo de electreto según IEC 60617-2: un rectángulo (material) con signos más arriba y menos abajo (polarizado permanentemente).
+prompt.it: Simbolo di elettrete secondo IEC 60617-2: un rettangolo (materiale) con segni più in alto e meno in basso (polarizzato in modo permanente).
+prompt.fr: Symbole d'électret selon la CEI 60617-2 : un rectangle (matériau) avec des signes plus en haut et moins en bas (polarisé en permanence).
+keywords.de: Elektret, Elektretmikrofon, polarisiert, Material, Dielektrikum, IEC 60617-2
+keywords.en: electret, electret microphone, polarized, material, dielectric, IEC 60617-2
+keywords.es: electreto, micrófono de electreto, polarizado, material, dieléctrico, IEC 60617-2
+keywords.it: elettrete, microfono a elettrete, polarizzato, materiale, dielettrico, IEC 60617-2
+keywords.fr: électret, microphone à électret, polarisé, matériau, diélectrique, CEI 60617-2
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 10 mm
+Width.us = 0.4 in
+Height = 10 mm
+Height.us = 0.4 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+# die Beschriftung neben dem Symbol, aufrecht wie bei Visios Elektro-Shapes; die Breite mit
+# Spielraum für die fette Schrift mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Electrical;Qualifier"
+
+[Controls]
+Row_1:  X = Width+1 mm+0.5*(ABS(SIN(Angle))*TxtHeight+ABS(COS(Angle))*TxtWidth); Y = Height*0.5
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Geometry]
+MoveTo  X = Width*0.15; Y = Height*0.2
+LineTo  X = Width*0.85; Y = Height*0.2
+LineTo  X = Width*0.85; Y = Height*0.8
+LineTo  X = Width*0.15; Y = Height*0.8
+LineTo  X = Width*0.15; Y = Height*0.2
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.22; Y = Height*0.62
+LineTo  X = Width*0.36; Y = Height*0.62
+MoveTo  X = Width*0.29; Y = Height*0.55
+LineTo  X = Width*0.29; Y = Height*0.69
+MoveTo  X = Width*0.43; Y = Height*0.62
+LineTo  X = Width*0.57; Y = Height*0.62
+MoveTo  X = Width*0.5; Y = Height*0.55
+LineTo  X = Width*0.5; Y = Height*0.69
+MoveTo  X = Width*0.64; Y = Height*0.62
+LineTo  X = Width*0.78; Y = Height*0.62
+MoveTo  X = Width*0.71; Y = Height*0.55
+LineTo  X = Width*0.71; Y = Height*0.69
+MoveTo  X = Width*0.22; Y = Height*0.38
+LineTo  X = Width*0.36; Y = Height*0.38
+MoveTo  X = Width*0.43; Y = Height*0.38
+LineTo  X = Width*0.57; Y = Height*0.38
+MoveTo  X = Width*0.64; Y = Height*0.38
+LineTo  X = Width*0.78; Y = Height*0.38

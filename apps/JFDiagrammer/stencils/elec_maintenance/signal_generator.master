@@ -1,0 +1,219 @@
+# Erzeugt von stencils/make_electrical.py (JD30) -- nicht von Hand ändern.
+# Signalgenerator (IEC 60617-2/-10, Generator mit der Signalform): Rechteck 15 x 8 mm mit G und der
+# Signalform, der Ausgang rechts in Signalrichtung (wie der Taktgeber der Logik).  Signalform im
+# Kontextmenü: Sinus, Rechteck, Dreieck, Sägezahn, Impuls.  Visios „Signalgenerator“.
+master: Signal generator
+name.de: Signalgenerator
+name.en: Signal generator
+name.es: Generador de señales
+name.it: Generatore di segnali
+name.fr: Générateur de signaux
+prompt.de: Signalgenerator nach IEC 60617: ein Kasten mit G und der Signalform, der Ausgang rechts in Signalrichtung. Varianten im Kontextmenü.
+prompt.en: Signal generator to IEC 60617: a box with G and the waveform, the output on the right in the direction of the signal. Variants in the context menu.
+prompt.es: Generador de señales según IEC 60617: un recuadro con G y la forma de onda, la salida a la derecha en el sentido de la señal. Variantes en el menú contextual.
+prompt.it: Generatore di segnali secondo IEC 60617: un riquadro con G e la forma d'onda, l'uscita a destra nel verso del segnale. Varianti nel menu contestuale.
+prompt.fr: Générateur de signaux selon la CEI 60617 : un cadre avec G et la forme d'onde, la sortie à droite dans le sens du signal. Variantes dans le menu contextuel.
+keywords.de: Signalgenerator, Signalquelle, Generator, Funktionsgenerator, Sinus, Rechteck, Prüfsignal, IEC 60617
+keywords.en: signal generator, signal source, generator, function generator, sine, square wave, test signal, IEC 60617
+keywords.es: generador de señales, fuente de señal, generador de funciones, senoidal, onda cuadrada, señal de prueba, IEC 60617
+keywords.it: generatore di segnali, sorgente di segnale, generatore di funzioni, sinusoide, onda quadra, segnale di prova, IEC 60617
+keywords.fr: générateur de signaux, source de signal, générateur de fonctions, sinus, signal carré, signal de test, CEI 60617
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 20 mm
+Width.us = 0.8 in
+Height = 10 mm
+Height.us = 0.4 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# die Beschriftung neben dem Symbol, aufrecht wie bei Visios Elektro-Shapes; die Breite mit
+# Spielraum für die fette Schrift mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Electrical;Maintenance"
+Waveform:  Value = MAX(0,LOOKUP(Prop.Waveform,Prop.Waveform.Format))
+
+[Property]
+Waveform:  Type = 1
+        Label.de = "Signalform"
+        Label.en = "Waveform"
+        Label.es = "Forma de onda"
+        Label.it = "Forma d'onda"
+        Label.fr = "Forme d'onde"
+        Prompt.de = "Sinus, Rechteck, Dreieck, Sägezahn oder Impuls"
+        Prompt.en = "Sine, square, triangle, sawtooth or pulse"
+        Prompt.es = "Senoidal, cuadrada, triangular, diente de sierra o impulso"
+        Prompt.it = "Sinusoidale, quadra, triangolare, a dente di sega o impulso"
+        Prompt.fr = "Sinusoïdale, carrée, triangulaire, en dents de scie ou impulsion"
+        Format.de = "Sinus;Rechteck;Dreieck;Sägezahn;Impuls"
+        Format.en = "Sine;Square;Triangle;Sawtooth;Pulse"
+        Format.es = "Senoidal;Cuadrada;Triangular;Diente de sierra;Impulso"
+        Format.it = "Sinusoidale;Quadra;Triangolare;Dente di sega;Impulso"
+        Format.fr = "Sinusoïdale;Carrée;Triangulaire;Dents de scie;Impulsion"
+        Value = INDEX(0,Prop.Waveform.Format)
+
+[Actions]
+Waveform:  Action = 0
+        Menu.de = "Signalform"
+        Menu.en = "Waveform"
+        Menu.es = "Forma de onda"
+        Menu.it = "Forma d'onda"
+        Menu.fr = "Forme d'onde"
+Waveform0:  Action = SETF(GETREF(Prop.Waveform),"INDEX(0,Prop.Waveform.Format)")
+        Checked = User.Waveform=0; FlyoutChild = TRUE
+        Menu.de = "Sinus"
+        Menu.en = "Sine"
+        Menu.es = "Senoidal"
+        Menu.it = "Sinusoidale"
+        Menu.fr = "Sinusoïdale"
+Waveform1:  Action = SETF(GETREF(Prop.Waveform),"INDEX(1,Prop.Waveform.Format)")
+        Checked = User.Waveform=1; FlyoutChild = TRUE
+        Menu.de = "Rechteck"
+        Menu.en = "Square"
+        Menu.es = "Cuadrada"
+        Menu.it = "Quadra"
+        Menu.fr = "Carrée"
+Waveform2:  Action = SETF(GETREF(Prop.Waveform),"INDEX(2,Prop.Waveform.Format)")
+        Checked = User.Waveform=2; FlyoutChild = TRUE
+        Menu.de = "Dreieck"
+        Menu.en = "Triangle"
+        Menu.es = "Triangular"
+        Menu.it = "Triangolare"
+        Menu.fr = "Triangulaire"
+Waveform3:  Action = SETF(GETREF(Prop.Waveform),"INDEX(3,Prop.Waveform.Format)")
+        Checked = User.Waveform=3; FlyoutChild = TRUE
+        Menu.de = "Sägezahn"
+        Menu.en = "Sawtooth"
+        Menu.es = "Diente de sierra"
+        Menu.it = "Dente di sega"
+        Menu.fr = "Dents de scie"
+Waveform4:  Action = SETF(GETREF(Prop.Waveform),"INDEX(4,Prop.Waveform.Format)")
+        Checked = User.Waveform=4; FlyoutChild = TRUE
+        Menu.de = "Impuls"
+        Menu.en = "Pulse"
+        Menu.es = "Impulso"
+        Menu.it = "Impulso"
+        Menu.fr = "Impulsion"
+
+[Controls]
+Row_1:  X = Width*0.5; Y = Height+1 mm+0.5*(ABS(SIN(Angle))*TxtWidth+ABS(COS(Angle))*TxtHeight)
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+
+[Geometry]
+MoveTo  X = 0; Y = Height*0.1
+LineTo  X = Width*0.75; Y = Height*0.1
+LineTo  X = Width*0.75; Y = Height*0.9
+LineTo  X = 0; Y = Height*0.9
+LineTo  X = 0; Y = Height*0.1
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.75; Y = Height*0.5
+LineTo  X = Width; Y = Height*0.5
+MoveTo  X = Width*(4.231/20); Y = Height*0.612
+EllipticalArcTo  X = Width*0.1576; Y = Height*0.6567; A = Width*(3.767/20); B = Height*0.6527; C = 0 deg; D = Width/Height*0.5
+EllipticalArcTo  X = Width*0.122; Y = Height*0.564; A = Width*0.1319; B = Height*0.6224; C = 0 deg; D = Width/Height*0.5
+LineTo  X = Width*0.122; Y = Height*0.436
+EllipticalArcTo  X = Width*0.17; Y = Height*0.34; A = Width*(2.721/20); B = Height*0.3681; C = 0 deg; D = Width/Height*0.5
+EllipticalArcTo  X = Width*0.218; Y = Height*0.436; A = Width*(4.079/20); B = Height*0.3681; C = 0 deg; D = Width/Height*0.5
+LineTo  X = Width*0.218; Y = Height*0.4872
+LineTo  X = Width*0.1764; Y = Height*0.4872
+
+[Geometry]
+NoShow = NOT(User.Waveform=0)
+NoFill = TRUE
+MoveTo  X = Width*0.31; Y = Height*0.5
+LineTo  X = Width*0.3254; Y = Height*0.5466
+LineTo  X = Width*(6.817/20); Y = Height*0.59
+LineTo  X = Width*(7.125/20); Y = Height*0.6273
+LineTo  X = Width*(7.433/20); Y = Height*0.6559
+LineTo  X = Width*0.3871; Y = Height*0.6739
+LineTo  X = Width*0.4025; Y = Height*0.68
+LineTo  X = Width*0.4179; Y = Height*0.6739
+LineTo  X = Width*(8.667/20); Y = Height*0.6559
+LineTo  X = Width*(8.975/20); Y = Height*0.6273
+LineTo  X = Width*(9.283/20); Y = Height*0.59
+LineTo  X = Width*0.4796; Y = Height*0.5466
+LineTo  X = Width*0.495; Y = Height*0.5
+LineTo  X = Width*0.5104; Y = Height*0.4534
+LineTo  X = Width*(10.517/20); Y = Height*0.41
+LineTo  X = Width*(10.825/20); Y = Height*0.3727
+LineTo  X = Width*(11.133/20); Y = Height*0.3441
+LineTo  X = Width*0.5721; Y = Height*0.3261
+LineTo  X = Width*0.5875; Y = Height*0.32
+LineTo  X = Width*0.6029; Y = Height*0.3261
+LineTo  X = Width*(12.367/20); Y = Height*0.3441
+LineTo  X = Width*(12.675/20); Y = Height*0.3727
+LineTo  X = Width*(12.983/20); Y = Height*0.41
+LineTo  X = Width*0.6646; Y = Height*0.4534
+LineTo  X = Width*0.68; Y = Height*0.5
+
+[Geometry]
+NoShow = NOT(User.Waveform=1)
+NoFill = TRUE
+MoveTo  X = Width*0.31; Y = Height*0.32
+LineTo  X = Width*0.375; Y = Height*0.32
+LineTo  X = Width*0.375; Y = Height*0.68
+LineTo  X = Width*0.495; Y = Height*0.68
+LineTo  X = Width*0.495; Y = Height*0.32
+LineTo  X = Width*0.615; Y = Height*0.32
+LineTo  X = Width*0.615; Y = Height*0.68
+LineTo  X = Width*0.68; Y = Height*0.68
+
+[Geometry]
+NoShow = NOT(User.Waveform=2)
+NoFill = TRUE
+MoveTo  X = Width*0.31; Y = Height*0.32
+LineTo  X = Width*0.4025; Y = Height*0.68
+LineTo  X = Width*0.495; Y = Height*0.32
+LineTo  X = Width*0.5875; Y = Height*0.68
+LineTo  X = Width*0.68; Y = Height*0.32
+
+[Geometry]
+NoShow = NOT(User.Waveform=3)
+NoFill = TRUE
+MoveTo  X = Width*0.31; Y = Height*0.32
+LineTo  X = Width*0.495; Y = Height*0.68
+LineTo  X = Width*0.495; Y = Height*0.32
+LineTo  X = Width*0.68; Y = Height*0.68
+
+[Geometry]
+NoShow = NOT(User.Waveform=4)
+NoFill = TRUE
+MoveTo  X = Width*0.31; Y = Height*0.32
+LineTo  X = Width*0.435; Y = Height*0.32
+LineTo  X = Width*0.435; Y = Height*0.68
+LineTo  X = Width*0.555; Y = Height*0.68
+LineTo  X = Width*0.555; Y = Height*0.32
+LineTo  X = Width*0.68; Y = Height*0.32

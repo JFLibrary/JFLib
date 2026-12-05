@@ -129,17 +129,17 @@ LineTo  X = Width; Y = Height*0.5
 NoShow = NOT(User.Light=0)
 NoFill = TRUE
 MoveTo  X = Width*0.725; Y = Height*0.95
-LineTo  X = Width*0.6073; Y = Height*0.8323
+LineTo  X = Width*(12.1455/20); Y = Height*(16.6455/20)
 MoveTo  X = Width*0.875; Y = Height*0.95
-LineTo  X = Width*0.7573; Y = Height*0.8323
+LineTo  X = Width*(15.1455/20); Y = Height*(16.6455/20)
 
 [Geometry]
 NoShow = NOT(User.Light=1)
 NoFill = TRUE
 MoveTo  X = Width*0.55; Y = Height*0.775
-LineTo  X = Width*0.6677; Y = Height*0.8927
+LineTo  X = Width*(13.3545/20); Y = Height*(17.8545/20)
 MoveTo  X = Width*0.7; Y = Height*0.775
-LineTo  X = Width*0.8177; Y = Height*0.8927
+LineTo  X = Width*(16.3545/20); Y = Height*(17.8545/20)
 
 [Part Ink]
 
@@ -158,27 +158,27 @@ LockTextEdit = 1
 [Geometry]
 NoShow = NOT(Sheet.1!User.Light=0)
 MoveTo  X = Width*0.55; Y = Height*0.775
-LineTo  X = Width*0.6366; Y = Height*0.8157
-LineTo  X = Width*0.5907; Y = Height*0.8616
+LineTo  X = Width*(12.7324/20); Y = Height*(16.3132/20)
+LineTo  X = Width*(11.8132/20); Y = Height*(17.2324/20)
 LineTo  X = Width*0.55; Y = Height*0.775
 
 [Geometry]
 NoShow = NOT(Sheet.1!User.Light=0)
 MoveTo  X = Width*0.7; Y = Height*0.775
-LineTo  X = Width*0.7866; Y = Height*0.8157
-LineTo  X = Width*0.7407; Y = Height*0.8616
+LineTo  X = Width*(15.7324/20); Y = Height*(16.3132/20)
+LineTo  X = Width*(14.8132/20); Y = Height*(17.2324/20)
 LineTo  X = Width*0.7; Y = Height*0.775
 
 [Geometry]
 NoShow = NOT(Sheet.1!User.Light=1)
 MoveTo  X = Width*0.725; Y = Height*0.95
-LineTo  X = Width*0.6384; Y = Height*0.9093
-LineTo  X = Width*0.6843; Y = Height*0.8634
+LineTo  X = Width*(12.7676/20); Y = Height*(18.1868/20)
+LineTo  X = Width*(13.6868/20); Y = Height*(17.2676/20)
 LineTo  X = Width*0.725; Y = Height*0.95
 
 [Geometry]
 NoShow = NOT(Sheet.1!User.Light=1)
 MoveTo  X = Width*0.875; Y = Height*0.95
-LineTo  X = Width*0.7884; Y = Height*0.9093
-LineTo  X = Width*0.8343; Y = Height*0.8634
+LineTo  X = Width*(15.7676/20); Y = Height*(18.1868/20)
+LineTo  X = Width*(16.6868/20); Y = Height*(17.2676/20)
 LineTo  X = Width*0.875; Y = Height*0.95

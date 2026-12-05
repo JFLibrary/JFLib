@@ -40,6 +40,10 @@
 //                                         and database stencils (stencil_software.rs)
 //   diagramiotest --write-jd30-probe DIR   (JD30) probeblatt-jd30.png and .vsdx: the electrical
 //                                         stencils and a small circuit (stencil_electrical.rs)
+//   diagramiotest --write-jd35-overview DIR   (JD35) <folder>-alle.png of every electrical stencil
+//   diagramiotest --write-jd35-gegenprobe DIR   (JD35) the files of the Visio counter-check
+//   diagramiotest --write-jd35-probe DIR   (JD35) probeblatt-jd35.png and .vsdx: the P3 electrical
+//                                         stencils and the three new forms of VL-40 (stencil_electrical2.rs)
 //   diagramiotest --write-jd30-gegenprobe DIR   (JD30) the electrical stencils, the template
 //                                         electrical, the probe sheet and every master for the
 //                                         Visio counter-check
@@ -302,6 +306,8 @@ mod stencil_building;
 mod stencil_business;
 // (JD30) the electrical stencils
 mod stencil_electrical;
+// (JD35) the P3 electrical stencils
+mod stencil_electrical2;
 mod stencil_process;
 mod stencil_network;
 mod stencil_orgchart;
@@ -501,6 +507,18 @@ fn run() -> i32 {
     if let Some(dir) = arg(&args, "--write-jd30-probe") {
         // (JD30) probeblatt-jd30.png and .vsdx: the electrical stencils
         return stencil_electrical::previews(&dir);
+    }
+    if let Some(dir) = arg(&args, "--write-jd35-overview") {
+        // (JD35) <folder>-alle.png and -alle-kontrast.png of the electrical stencils
+        return stencil_electrical2::overview(&dir);
+    }
+    if let Some(dir) = arg(&args, "--write-jd35-gegenprobe") {
+        // (JD35) the electrical stencils, the forms of VL-40 and drawings for the Visio counter-check
+        return stencil_electrical2::gegenprobe(&dir);
+    }
+    if let Some(dir) = arg(&args, "--write-jd35-probe") {
+        // (JD35) probeblatt-jd35.png and .vsdx: the P3 electrical stencils, and the new forms of VL-40
+        return stencil_electrical2::probe(&dir);
     }
     if let Some(dir) = arg(&args, "--write-jd30-gegenprobe") {
         // (JD30) the stencils, the template and drawings for the Visio counter-check

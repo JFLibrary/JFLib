@@ -169,14 +169,14 @@ LockTextEdit = 1
 
 [Geometry]
 NoShow = NOT(Sheet.1!User.Base=0)
-MoveTo  X = Width*0.4275; Y = Height*0.6138
-LineTo  X = Width*0.3224; Y = Height*0.6003
-LineTo  X = Width*0.3537; Y = Height*0.5377
-LineTo  X = Width*0.4275; Y = Height*0.6138
+MoveTo  X = Width*0.4275; Y = Height*(12.275/20)
+LineTo  X = Width*(6.4481/20); Y = Height*(12.0067/20)
+LineTo  X = Width*(7.0742/20); Y = Height*(10.7545/20)
+LineTo  X = Width*0.4275; Y = Height*(12.275/20)
 
 [Geometry]
 NoShow = NOT(Sheet.1!User.Base=1)
-MoveTo  X = Width*0.2675; Y = Height*0.5338
-LineTo  X = Width*0.3726; Y = Height*0.5472
-LineTo  X = Width*0.3413; Y = Height*0.6098
-LineTo  X = Width*0.2675; Y = Height*0.5338
+MoveTo  X = Width*0.2675; Y = Height*(10.675/20)
+LineTo  X = Width*(7.4519/20); Y = Height*(10.9433/20)
+LineTo  X = Width*(6.8258/20); Y = Height*(12.1955/20)
+LineTo  X = Width*0.2675; Y = Height*(10.675/20)

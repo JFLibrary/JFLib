@@ -1,0 +1,178 @@
+# Erzeugt von stencils/make_electrical.py (JD30) -- nicht von Hand ändern.
+# Sicherung (IEC 60617-7): Rechteck 3 x 10 mm, die Leitung läuft durch, Anschlüsse oben und unten wie bei
+# den Kontakten.  Art im Kontextmenü: Netzseite gekennzeichnet (ein voller Balken am oberen Ende des
+# Rechtecks), Sicherungstrennschalter (die Sicherung liegt auf dem Kontaktstück eines Trennschalters).
+# Visios „Sicherung“.
+master: Fuse
+name.de: Sicherung
+name.en: Fuse
+name.es: Fusible
+name.it: Fusibile
+name.fr: Fusible
+prompt.de: Sicherung nach IEC 60617-7, senkrecht: ein Rechteck mit durchgehender Leitung; auch mit gekennzeichneter Netzseite oder als Sicherungstrennschalter. Varianten im Kontextmenü.
+prompt.en: Fuse to IEC 60617-7, upright: a rectangle with the line through it; also with the supply side marked or as a fuse-disconnector. Variants in the context menu.
+prompt.es: Fusible según IEC 60617-7, vertical: un rectángulo atravesado por la línea; también con el lado de la red marcado o como seccionador fusible. Variantes en el menú contextual.
+prompt.it: Fusibile secondo IEC 60617-7, verticale: un rettangolo attraversato dalla linea; anche con il lato rete marcato o come sezionatore con fusibili. Varianti nel menu contestuale.
+prompt.fr: Fusible selon la CEI 60617-7, vertical : un rectangle traversé par la ligne ; aussi avec le côté réseau marqué ou en sectionneur à fusibles. Variantes dans le menu contextuel.
+keywords.de: Sicherung, Schmelzsicherung, Feinsicherung, Sicherungstrennschalter, NH-Sicherung, F, IEC 60617-7
+keywords.en: fuse, fuse-link, cartridge fuse, fuse-disconnector, fuse switch, F, IEC 60617-7
+keywords.es: fusible, cartucho fusible, seccionador fusible, protección, F, IEC 60617-7
+keywords.it: fusibile, cartuccia fusibile, sezionatore con fusibili, protezione, F, IEC 60617-7
+keywords.fr: fusible, cartouche fusible, sectionneur à fusibles, protection, F, CEI 60617-7
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 10 mm
+Width.us = 0.4 in
+Height = 20 mm
+Height.us = 0.8 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# Gruppe mit dem Teil Ink: ein Klick nimmt das ganze Symbol, die eigene Geometrie liegt hinter Ink
+SelectMode = 0
+DisplayMode = 1
+# die Beschriftung neben dem Symbol, aufrecht wie bei Visios Elektro-Shapes; die Breite mit
+# Spielraum für die fette Schrift mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Electrical;Switch"
+Type:  Value = MAX(0,LOOKUP(Prop.Type,Prop.Type.Format))
+
+[Property]
+Type:  Type = 1
+        Label.de = "Art"
+        Label.en = "Kind"
+        Label.es = "Tipo"
+        Label.it = "Tipo"
+        Label.fr = "Type"
+        Prompt.de = "Sicherung, mit gekennzeichneter Netzseite (oben) oder Sicherungstrennschalter"
+        Prompt.en = "Fuse, with the supply side marked (top) or fuse-disconnector"
+        Prompt.es = "Fusible, con el lado de la red marcado (arriba) o seccionador fusible"
+        Prompt.it = "Fusibile, con il lato rete marcato (in alto) o sezionatore con fusibili"
+        Prompt.fr = "Fusible, avec le côté réseau marqué (en haut) ou sectionneur à fusibles"
+        Format.de = "Sicherung;Netzseite gekennzeichnet;Sicherungstrennschalter"
+        Format.en = "Fuse;Supply side marked;Fuse-disconnector"
+        Format.es = "Fusible;Lado de red marcado;Seccionador fusible"
+        Format.it = "Fusibile;Lato rete marcato;Sezionatore con fusibili"
+        Format.fr = "Fusible;Côté réseau marqué;Sectionneur à fusibles"
+        Value = INDEX(0,Prop.Type.Format)
+
+[Actions]
+Type:  Action = 0
+        Menu.de = "Art"
+        Menu.en = "Kind"
+        Menu.es = "Tipo"
+        Menu.it = "Tipo"
+        Menu.fr = "Type"
+Type0:  Action = SETF(GETREF(Prop.Type),"INDEX(0,Prop.Type.Format)")
+        Checked = User.Type=0; FlyoutChild = TRUE
+        Menu.de = "Sicherung"
+        Menu.en = "Fuse"
+        Menu.es = "Fusible"
+        Menu.it = "Fusibile"
+        Menu.fr = "Fusible"
+Type1:  Action = SETF(GETREF(Prop.Type),"INDEX(1,Prop.Type.Format)")
+        Checked = User.Type=1; FlyoutChild = TRUE
+        Menu.de = "Netzseite gekennzeichnet"
+        Menu.en = "Supply side marked"
+        Menu.es = "Lado de red marcado"
+        Menu.it = "Lato rete marcato"
+        Menu.fr = "Côté réseau marqué"
+Type2:  Action = SETF(GETREF(Prop.Type),"INDEX(2,Prop.Type.Format)")
+        Checked = User.Type=2; FlyoutChild = TRUE
+        Menu.de = "Sicherungstrennschalter"
+        Menu.en = "Fuse-disconnector"
+        Menu.es = "Seccionador fusible"
+        Menu.it = "Sezionatore con fusibili"
+        Menu.fr = "Sectionneur à fusibles"
+
+[Controls]
+Row_1:  X = Width+1 mm+0.5*(ABS(SIN(Angle))*TxtHeight+ABS(COS(Angle))*TxtWidth); Y = Height*0.5
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+
+[Geometry]
+NoShow = NOT(User.Type<2)
+MoveTo  X = Width*0.35; Y = Height*0.25
+LineTo  X = Width*0.65; Y = Height*0.25
+LineTo  X = Width*0.65; Y = Height*0.75
+LineTo  X = Width*0.35; Y = Height*0.75
+LineTo  X = Width*0.35; Y = Height*0.25
+
+[Geometry]
+NoShow = NOT(User.Type=2)
+MoveTo  X = Width*0.3238; Y = Height*(7.277/20)
+LineTo  X = Width*0.5252; Y = Height*(8.161/20)
+LineTo  X = Width*0.3162; Y = Height*(12.923/20)
+LineTo  X = Width*0.1148; Y = Height*(12.039/20)
+LineTo  X = Width*0.3238; Y = Height*(7.277/20)
+
+[Geometry]
+NoShow = NOT(User.Type<2)
+NoFill = TRUE
+MoveTo  X = Width*0.5; Y = 0
+LineTo  X = Width*0.5; Y = Height
+
+[Geometry]
+NoShow = NOT(User.Type=2)
+NoFill = TRUE
+MoveTo  X = Width*0.5; Y = 0
+LineTo  X = Width*0.5; Y = Height*0.3
+MoveTo  X = Width*0.5; Y = Height*0.3
+LineTo  X = Width*0.14; Y = Height*0.71
+MoveTo  X = Width*0.5; Y = Height
+LineTo  X = Width*0.5; Y = Height*0.65
+MoveTo  X = Width*0.36; Y = Height*0.65
+LineTo  X = Width*0.64; Y = Height*0.65
+
+[Part Ink]
+
+[Shape]
+# fest in der Linienfarbe des Symbols (Pfeilspitzen, kurze Platte, Punkte)
+LineColor = Sheet.1!LineColor
+LineWeight = Sheet.1!LineWeight
+LinePattern = 1
+FillForegnd = Sheet.1!LineColor
+FillBkgnd = Sheet.1!LineColor
+FillPattern = 1
+FillForegndTrans = 0%
+ShdwPattern = 0
+LockTextEdit = 1
+
+[Geometry]
+NoShow = NOT(Sheet.1!User.Type=1)
+MoveTo  X = Width*0.35; Y = Height*0.69
+LineTo  X = Width*0.65; Y = Height*0.69
+LineTo  X = Width*0.65; Y = Height*0.75
+LineTo  X = Width*0.35; Y = Height*0.75
+LineTo  X = Width*0.35; Y = Height*0.69

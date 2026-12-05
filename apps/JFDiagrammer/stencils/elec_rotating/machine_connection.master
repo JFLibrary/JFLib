@@ -1,0 +1,231 @@
+# Erzeugt von stencils/make_electrical.py (JD30) -- nicht von Hand ändern.
+# Drehstrommaschine mit Wicklungsschaltung (IEC 60617-6, Grundsymbol mit Kennbuchstabe und den
+# Schaltungskennzeichen aus IEC 60617-6): Kreis 20 mm mit M oder G, 3~ und darunter Stern oder Dreieck;
+# Anschlüsse U, V, W oben bei x 10, 15, 20.  Art und Schaltung im Kontextmenü; „Stern mit Sternpunkt“
+# führt N nach unten heraus (Verbindungspunkt 4, sonst auf V).  Visios „Wicklungsverbindung“.
+master: Machine with winding connection
+name.de: Maschine mit Wicklungsschaltung
+name.en: Machine with winding connection
+name.es: Máquina con conexión de devanados
+name.it: Macchina con collegamento degli avvolgimenti
+name.fr: Machine avec couplage des enroulements
+prompt.de: Drehstrommaschine nach IEC 60617-6: Kreis mit M oder G, 3~ und dem Kennzeichen der Wicklungsschaltung (Stern, Dreieck). Varianten im Kontextmenü.
+prompt.en: Three-phase machine to IEC 60617-6: a circle with M or G, 3~ and the qualifier of the winding connection (star, delta). Variants in the context menu.
+prompt.es: Máquina trifásica según IEC 60617-6: un círculo con M o G, 3~ y el símbolo de la conexión de devanados (estrella, triángulo). Variantes en el menú contextual.
+prompt.it: Macchina trifase secondo IEC 60617-6: un cerchio con M o G, 3~ e il simbolo del collegamento degli avvolgimenti (stella, triangolo). Varianti nel menu contestuale.
+prompt.fr: Machine triphasée selon la CEI 60617-6 : un cercle avec M ou G, 3~ et le symbole du couplage des enroulements (étoile, triangle). Variantes dans le menu contextuel.
+keywords.de: Motor, Generator, Drehstrommotor, Sternschaltung, Dreieckschaltung, Sternpunkt, Wicklung, IEC 60617-6
+keywords.en: motor, generator, three-phase motor, star connection, delta connection, neutral, winding, IEC 60617-6
+keywords.es: motor, generador, motor trifásico, estrella, triángulo, neutro, devanado, IEC 60617-6
+keywords.it: motore, generatore, motore trifase, stella, triangolo, neutro, avvolgimento, IEC 60617-6
+keywords.fr: moteur, générateur, moteur triphasé, étoile, triangle, neutre, enroulement, CEI 60617-6
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 30 mm
+Width.us = 1.2 in
+Height = 30 mm
+Height.us = 1.2 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# die Beschriftung neben dem Symbol, aufrecht wie bei Visios Elektro-Shapes; die Breite mit
+# Spielraum für die fette Schrift mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Electrical;Machine"
+Kind:  Value = MAX(0,LOOKUP(Prop.Kind,Prop.Kind.Format))
+Connection:  Value = MAX(0,LOOKUP(Prop.Connection,Prop.Connection.Format))
+
+[Property]
+Kind:  Type = 1
+        Label.de = "Art"
+        Label.en = "Kind"
+        Label.es = "Tipo"
+        Label.it = "Tipo"
+        Label.fr = "Type"
+        Prompt.de = "Motor oder Generator"
+        Prompt.en = "Motor or generator"
+        Prompt.es = "Motor o generador"
+        Prompt.it = "Motore o generatore"
+        Prompt.fr = "Moteur ou générateur"
+        Format.de = "Motor;Generator"
+        Format.en = "Motor;Generator"
+        Format.es = "Motor;Generador"
+        Format.it = "Motore;Generatore"
+        Format.fr = "Moteur;Générateur"
+        Value = INDEX(0,Prop.Kind.Format)
+Connection:  Type = 1
+        Label.de = "Schaltung"
+        Label.en = "Connection"
+        Label.es = "Conexión"
+        Label.it = "Collegamento"
+        Label.fr = "Couplage"
+        Prompt.de = "Stern, Dreieck oder Stern mit herausgeführtem Sternpunkt (N)"
+        Prompt.en = "Star, delta or star with the neutral brought out (N)"
+        Prompt.es = "Estrella, triángulo o estrella con neutro accesible (N)"
+        Prompt.it = "Stella, triangolo o stella con neutro accessibile (N)"
+        Prompt.fr = "Étoile, triangle ou étoile avec neutre sorti (N)"
+        Format.de = "Stern;Dreieck;Stern mit Sternpunkt"
+        Format.en = "Star;Delta;Star with neutral"
+        Format.es = "Estrella;Triángulo;Estrella con neutro"
+        Format.it = "Stella;Triangolo;Stella con neutro"
+        Format.fr = "Étoile;Triangle;Étoile avec neutre"
+        Value = INDEX(0,Prop.Connection.Format)
+
+[Actions]
+Kind:  Action = 0
+        Menu.de = "Art"
+        Menu.en = "Kind"
+        Menu.es = "Tipo"
+        Menu.it = "Tipo"
+        Menu.fr = "Type"
+Kind0:  Action = SETF(GETREF(Prop.Kind),"INDEX(0,Prop.Kind.Format)")
+        Checked = User.Kind=0; FlyoutChild = TRUE
+        Menu.de = "Motor"
+        Menu.en = "Motor"
+        Menu.es = "Motor"
+        Menu.it = "Motore"
+        Menu.fr = "Moteur"
+Kind1:  Action = SETF(GETREF(Prop.Kind),"INDEX(1,Prop.Kind.Format)")
+        Checked = User.Kind=1; FlyoutChild = TRUE
+        Menu.de = "Generator"
+        Menu.en = "Generator"
+        Menu.es = "Generador"
+        Menu.it = "Generatore"
+        Menu.fr = "Générateur"
+Connection:  Action = 0
+        Menu.de = "Schaltung"
+        Menu.en = "Connection"
+        Menu.es = "Conexión"
+        Menu.it = "Collegamento"
+        Menu.fr = "Couplage"
+Connection0:  Action = SETF(GETREF(Prop.Connection),"INDEX(0,Prop.Connection.Format)")
+        Checked = User.Connection=0; FlyoutChild = TRUE
+        Menu.de = "Stern"
+        Menu.en = "Star"
+        Menu.es = "Estrella"
+        Menu.it = "Stella"
+        Menu.fr = "Étoile"
+Connection1:  Action = SETF(GETREF(Prop.Connection),"INDEX(1,Prop.Connection.Format)")
+        Checked = User.Connection=1; FlyoutChild = TRUE
+        Menu.de = "Dreieck"
+        Menu.en = "Delta"
+        Menu.es = "Triángulo"
+        Menu.it = "Triangolo"
+        Menu.fr = "Triangle"
+Connection2:  Action = SETF(GETREF(Prop.Connection),"INDEX(2,Prop.Connection.Format)")
+        Checked = User.Connection=2; FlyoutChild = TRUE
+        Menu.de = "Stern mit Sternpunkt"
+        Menu.en = "Star with neutral"
+        Menu.es = "Estrella con neutro"
+        Menu.it = "Stella con neutro"
+        Menu.fr = "Étoile avec neutre"
+
+[Controls]
+Row_1:  X = Width+1 mm+0.5*(ABS(SIN(Angle))*TxtHeight+ABS(COS(Angle))*TxtWidth); Y = Height*0.5
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = Width*(10/30); Y = Height; DirX = 0; DirY = -1
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = Width*(20/30); Y = Height; DirX = 0; DirY = -1
+Row  X = Width*0.5; Y = IF(User.Connection=2,0,Height); DirX = 0; DirY = IF(User.Connection=2,1,-1)
+
+[Geometry]
+Ellipse  X = Width*0.5; Y = Height*(13/30); A = Width*(25/30); B = Height*(13/30); C = Width*0.5; D = Height*(23/30)
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*(10/30); Y = Height
+LineTo  X = Width*(10/30); Y = Height*0.722
+MoveTo  X = Width*0.5; Y = Height
+LineTo  X = Width*0.5; Y = Height*(23/30)
+MoveTo  X = Width*(20/30); Y = Height
+LineTo  X = Width*(20/30); Y = Height*0.722
+
+[Geometry]
+NoShow = NOT(User.Kind=0)
+NoFill = TRUE
+MoveTo  X = Width*(13.372/30); Y = Height*(16.4/30)
+LineTo  X = Width*(13.372/30); Y = Height*(20.8/30)
+LineTo  X = Width*0.5; Y = Height*0.598
+LineTo  X = Width*(16.628/30); Y = Height*(20.8/30)
+LineTo  X = Width*(16.628/30); Y = Height*(16.4/30)
+
+[Geometry]
+NoShow = NOT(User.Kind=1)
+NoFill = TRUE
+MoveTo  X = Width*0.5381; Y = Height*(20.14/30)
+EllipticalArcTo  X = Width*0.4886; Y = Height*(20.755/30); A = Width*(15.505/30); B = Height*0.69; C = 0 deg; D = Width/Height
+EllipticalArcTo  X = Width*0.456; Y = Height*(19.48/30); A = Width*0.4651; B = Height*(20.284/30); C = 0 deg; D = Width/Height
+LineTo  X = Width*0.456; Y = Height*(17.72/30)
+EllipticalArcTo  X = Width*0.5; Y = Height*(16.4/30); A = Width*0.4689; B = Height*(16.787/30); C = 0 deg; D = Width/Height
+EllipticalArcTo  X = Width*0.544; Y = Height*(17.72/30); A = Width*0.5311; B = Height*(16.787/30); C = 0 deg; D = Width/Height
+LineTo  X = Width*0.544; Y = Height*(18.424/30)
+LineTo  X = Width*(15.176/30); Y = Height*(18.424/30)
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*(13.207/30); Y = Height*0.4628
+EllipticalArcTo  X = Width*(14.066/30); Y = Height*(14.27/30); A = Width*(13.565/30); B = Height*(14.237/30); C = 0 deg; D = Width/Height
+EllipticalArcTo  X = Width*(14.572/30); Y = Height*0.4492; A = Width*(14.467/30); B = Height*(13.967/30); C = 0 deg; D = Width/Height
+EllipticalArcTo  X = Width*0.462; Y = Height*(12.86/30); A = Width*0.4777; B = Height*0.4345; C = 0 deg; D = Width/Height
+EllipticalArcTo  X = Width*(14.632/30); Y = Height*(12.193/30); A = Width*0.479; B = Height*(12.67/30); C = 0 deg; D = Width/Height
+EllipticalArcTo  X = Width*(14.084/30); Y = Height*(11.333/30); A = Width*(14.518/30); B = Height*0.3887; C = 0 deg; D = Width/Height
+EllipticalArcTo  X = Width*(13.153/30); Y = Height*(11.75/30); A = Width*(13.541/30); B = Height*(11.368/30); C = 0 deg; D = Width/Height
+MoveTo  X = Width*0.504; Y = Height*(12.8/30)
+EllipticalArcTo  X = Width*0.519; Y = Height*(13.25/30); A = Width*0.5084; B = Height*(13.118/30); C = 0 deg; D = Width/Height
+EllipticalArcTo  X = Width*0.534; Y = Height*(12.8/30); A = Width*0.5296; B = Height*(13.118/30); C = 0 deg; D = Width/Height
+EllipticalArcTo  X = Width*0.549; Y = Height*(12.35/30); A = Width*0.5384; B = Height*(12.482/30); C = 0 deg; D = Width/Height
+EllipticalArcTo  X = Width*0.564; Y = Height*(12.8/30); A = Width*0.5596; B = Height*(12.482/30); C = 0 deg; D = Width/Height
+
+[Geometry]
+NoShow = NOT(User.Connection<>1)
+NoFill = TRUE
+MoveTo  X = Width*0.5; Y = Height*0.24
+LineTo  X = Width*0.5; Y = Height*(9.8/30)
+MoveTo  X = Width*0.5; Y = Height*0.24
+LineTo  X = Width*(12.748/30); Y = Height*(5.9/30)
+MoveTo  X = Width*0.5; Y = Height*0.24
+LineTo  X = Width*(17.252/30); Y = Height*(5.9/30)
+
+[Geometry]
+NoShow = NOT(User.Connection=1)
+NoFill = TRUE
+MoveTo  X = Width*0.5; Y = Height*0.32
+LineTo  X = Width*(12.575/30); Y = Height*0.18
+LineTo  X = Width*(17.425/30); Y = Height*0.18
+LineTo  X = Width*0.5; Y = Height*0.32
+
+[Geometry]
+NoShow = NOT(User.Connection=2)
+NoFill = TRUE
+MoveTo  X = Width*0.5; Y = Height*0.24
+LineTo  X = Width*0.5; Y = 0

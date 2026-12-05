@@ -1,0 +1,121 @@
+# Erzeugt von stencils/make_electrical.py (JD30) -- nicht von Hand ändern.
+# Gabelschaltung (Gabel, Übergang Zweidraht/Vierdraht): ein Rechteck 10 x 14 mm im Kasten 20 x 20 mm, die
+# Zweidrahtseite links auf halber Höhe, innen gabelt sich der Weg zur Vierdrahtseite rechts, oben der
+# Sendezweig (Pfeil hinaus), unten der Empfangszweig (Pfeil hinein), je 5 mm über und unter der Mitte.
+# Visios „Gabelschalt…“.  Unsicher: die Form (eigene Darstellung; die IEC-60617-10-Form nicht geprüft).
+master: Hybrid
+name.de: Gabelschaltung
+name.en: Hybrid
+name.es: Híbrido
+name.it: Ibrido (forchetta)
+name.fr: Hybride (termineur)
+prompt.de: Gabelschaltung: Übergang von der Zweidrahtseite (links) auf die Vierdrahtseite (rechts) mit Sende- und Empfangszweig.
+prompt.en: Hybrid: transition from the two-wire side (left) to the four-wire side (right) with its send and receive paths.
+prompt.es: Híbrido: paso del lado de dos hilos (izquierda) al de cuatro hilos (derecha) con sus ramas de emisión y recepción.
+prompt.it: Ibrido (forchetta): passaggio dal lato a due fili (sinistra) al lato a quattro fili (destra) con i rami di trasmissione e ricezione.
+prompt.fr: Hybride (termineur) : passage du côté deux fils (gauche) au côté quatre fils (droite) avec ses voies d'émission et de réception.
+keywords.de: Gabelschaltung, Gabel, Gabelübertrager, Zweidraht, Vierdraht, Hybrid, Fernsprechen, IEC 60617-10
+keywords.en: hybrid, hybrid transformer, two-wire, four-wire, termination, telephony, IEC 60617-10
+keywords.es: híbrido, transformador híbrido, dos hilos, cuatro hilos, telefonía, IEC 60617-10
+keywords.it: ibrido, forchetta, trasformatore ibrido, due fili, quattro fili, telefonia, IEC 60617-10
+keywords.fr: hybride, termineur, transformateur différentiel, deux fils, quatre fils, téléphonie, CEI 60617-10
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 20 mm
+Width.us = 0.8 in
+Height = 20 mm
+Height.us = 0.8 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# Gruppe mit dem Teil Ink: ein Klick nimmt das ganze Symbol, die eigene Geometrie liegt hinter Ink
+SelectMode = 0
+DisplayMode = 1
+# die Beschriftung neben dem Symbol, aufrecht wie bei Visios Elektro-Shapes; die Breite mit
+# Spielraum für die fette Schrift mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Electrical;Telecom"
+
+[Controls]
+Row_1:  X = Width*0.5; Y = Height+1 mm+0.5*(ABS(SIN(Angle))*TxtWidth+ABS(COS(Angle))*TxtHeight)
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+Row  X = Width; Y = Height*0.75; DirX = -1; DirY = 0
+Row  X = Width; Y = Height*0.25; DirX = -1; DirY = 0
+
+[Geometry]
+MoveTo  X = Width*0.25; Y = Height*0.15
+LineTo  X = Width*0.75; Y = Height*0.15
+LineTo  X = Width*0.75; Y = Height*0.85
+LineTo  X = Width*0.25; Y = Height*0.85
+LineTo  X = Width*0.25; Y = Height*0.15
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*0.5
+LineTo  X = Width*0.25; Y = Height*0.5
+MoveTo  X = Width*0.25; Y = Height*0.5
+LineTo  X = Width*0.45; Y = Height*0.5
+LineTo  X = Width*0.75; Y = Height*0.75
+MoveTo  X = Width*0.45; Y = Height*0.5
+LineTo  X = Width*0.75; Y = Height*0.25
+MoveTo  X = Width*0.75; Y = Height*0.75
+LineTo  X = Width*0.917; Y = Height*0.75
+MoveTo  X = Width; Y = Height*0.25
+LineTo  X = Width*0.843; Y = Height*0.25
+
+[Part Ink]
+
+[Shape]
+# fest in der Linienfarbe des Symbols (Pfeilspitzen, kurze Platte, Punkte)
+LineColor = Sheet.1!LineColor
+LineWeight = Sheet.1!LineWeight
+LinePattern = 1
+FillForegnd = Sheet.1!LineColor
+FillBkgnd = Sheet.1!LineColor
+FillPattern = 1
+FillForegndTrans = 0%
+ShdwPattern = 0
+LockTextEdit = 1
+
+[Geometry]
+MoveTo  X = Width*0.98; Y = Height*0.75
+LineTo  X = Width*0.91; Y = Height*0.7775
+LineTo  X = Width*0.91; Y = Height*0.7225
+LineTo  X = Width*0.98; Y = Height*0.75
+
+[Geometry]
+MoveTo  X = Width*0.78; Y = Height*0.25
+LineTo  X = Width*0.85; Y = Height*0.2225
+LineTo  X = Width*0.85; Y = Height*0.2775
+LineTo  X = Width*0.78; Y = Height*0.25

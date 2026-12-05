@@ -1,0 +1,149 @@
+# Erzeugt von stencils/make_electrical.py (JD30) -- nicht von Hand ändern.
+# Signalflusslinie (IEC 60617-2, Wirkrichtung: Ausbreitung, Energie- oder Signalfluss): eine gerade Linie
+# (1D, die Enden kleben an Anschlüssen) mit einer vollen Pfeilspitze 2,6 mm am Ende; Richtung im
+# Kontextmenü: eine Richtung oder beide Richtungen (nicht gleichzeitig: Spitzen an beiden Enden).  Für
+# Wartungs- und Funktionspläne zwischen den Blöcken.  Unsicher: beide Richtungen gleichzeitig (zwei
+# gegenläufige Pfeile) passt nicht auf eine Linie und fehlt.
+master: Signal flow
+name.de: Signalflusslinie
+name.en: Signal flow line
+name.es: Línea de flujo de señal
+name.it: Linea di flusso del segnale
+name.fr: Ligne de flux de signal
+prompt.de: Gerade Linie mit dem Pfeil der Wirkrichtung (Signalfluss) nach IEC 60617-2: eine Richtung oder beide Richtungen; die Enden kleben an Anschlüssen. Varianten im Kontextmenü.
+prompt.en: A straight line with the arrow of the direction of flow (signal flow) to IEC 60617-2: one direction or both directions; the ends glue to terminals. Variants in the context menu.
+prompt.es: Línea recta con la flecha del sentido de flujo (flujo de señal) según IEC 60617-2: un sentido o ambos sentidos; los extremos se pegan a los terminales. Variantes en el menú contextual.
+prompt.it: Linea retta con la freccia del verso di flusso (flusso del segnale) secondo IEC 60617-2: un verso o entrambi i versi; le estremità si incollano ai terminali. Varianti nel menu contestuale.
+prompt.fr: Ligne droite avec la flèche du sens de propagation (flux de signal) selon la CEI 60617-2 : un sens ou les deux sens ; les extrémités se collent aux bornes. Variantes dans le menu contextuel.
+keywords.de: Signalfluss, Wirkrichtung, Pfeil, Wirkungslinie, Signalrichtung, Energiefluss, IEC 60617-2
+keywords.en: signal flow, direction of flow, arrow, flow line, propagation, energy flow, IEC 60617-2
+keywords.es: flujo de señal, sentido de flujo, flecha, línea de flujo, propagación, flujo de energía, IEC 60617-2
+keywords.it: flusso del segnale, verso di flusso, freccia, linea di flusso, propagazione, flusso di energia, IEC 60617-2
+keywords.fr: flux de signal, sens de propagation, flèche, ligne de flux, propagation, flux d'énergie, CEI 60617-2
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+# eine gerade Leitung (1D) zwischen den Enden, kein Verbinder: die Kennzeichen sitzen in ihrer Mitte
+BeginX = 0 mm
+BeginY = 3 mm
+BeginY.us = 0.12 in
+EndX = 20 mm
+EndX.us = 0.8 in
+EndY = 3 mm
+EndY.us = 0.12 in
+Height = 6 mm
+Height.us = 0.24 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+# Gruppe mit dem Teil Ink: ein Klick nimmt das ganze Symbol, die eigene Geometrie liegt hinter Ink
+SelectMode = 0
+DisplayMode = 1
+# die Beschriftung neben dem Symbol, aufrecht wie bei Visios Elektro-Shapes; die Breite mit
+# Spielraum für die fette Schrift mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Electrical;Maintenance"
+Direction:  Value = MAX(0,LOOKUP(Prop.Direction,Prop.Direction.Format))
+
+[Property]
+Direction:  Type = 1
+        Label.de = "Richtung"
+        Label.en = "Direction"
+        Label.es = "Sentido"
+        Label.it = "Verso"
+        Label.fr = "Sens"
+        Prompt.de = "Eine Richtung oder beide Richtungen (nicht gleichzeitig)"
+        Prompt.en = "One direction or both directions (not simultaneously)"
+        Prompt.es = "Un sentido o ambos sentidos (no simultáneamente)"
+        Prompt.it = "Un verso o entrambi i versi (non contemporaneamente)"
+        Prompt.fr = "Un sens ou les deux sens (non simultanément)"
+        Format.de = "Eine Richtung;Beide Richtungen"
+        Format.en = "One direction;Both directions"
+        Format.es = "Un sentido;Ambos sentidos"
+        Format.it = "Un verso;Entrambi i versi"
+        Format.fr = "Un sens;Les deux sens"
+        Value = INDEX(0,Prop.Direction.Format)
+
+[Actions]
+Direction:  Action = 0
+        Menu.de = "Richtung"
+        Menu.en = "Direction"
+        Menu.es = "Sentido"
+        Menu.it = "Verso"
+        Menu.fr = "Sens"
+Direction0:  Action = SETF(GETREF(Prop.Direction),"INDEX(0,Prop.Direction.Format)")
+        Checked = User.Direction=0; FlyoutChild = TRUE
+        Menu.de = "Eine Richtung"
+        Menu.en = "One direction"
+        Menu.es = "Un sentido"
+        Menu.it = "Un verso"
+        Menu.fr = "Un sens"
+Direction1:  Action = SETF(GETREF(Prop.Direction),"INDEX(1,Prop.Direction.Format)")
+        Checked = User.Direction=1; FlyoutChild = TRUE
+        Menu.de = "Beide Richtungen"
+        Menu.en = "Both directions"
+        Menu.es = "Ambos sentidos"
+        Menu.it = "Entrambi i versi"
+        Menu.fr = "Les deux sens"
+
+[Controls]
+Row_1:  X = Width*0.5; Y = Height+1 mm+0.5*(ABS(SIN(Angle))*TxtWidth+ABS(COS(Angle))*TxtHeight)
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*0.5
+LineTo  X = Width; Y = Height*0.5
+
+[Part Ink]
+
+[Shape]
+# fest in der Linienfarbe des Symbols (Pfeilspitzen, kurze Platte, Punkte)
+LineColor = Sheet.1!LineColor
+LineWeight = Sheet.1!LineWeight
+LinePattern = 1
+FillForegnd = Sheet.1!LineColor
+FillBkgnd = Sheet.1!LineColor
+FillPattern = 1
+FillForegndTrans = 0%
+ShdwPattern = 0
+LockTextEdit = 1
+
+[Geometry]
+MoveTo  X = Width; Y = Height*0.5
+LineTo  X = Width-Height*0.4333; Y = Height*(3.95/6)
+LineTo  X = Width-Height*0.4333; Y = Height*(2.05/6)
+LineTo  X = Width; Y = Height*0.5
+
+[Geometry]
+NoShow = NOT(Sheet.1!User.Direction=1)
+MoveTo  X = 0; Y = Height*0.5
+LineTo  X = Height*0.4333; Y = Height*(3.95/6)
+LineTo  X = Height*0.4333; Y = Height*(2.05/6)
+LineTo  X = 0; Y = Height*0.5

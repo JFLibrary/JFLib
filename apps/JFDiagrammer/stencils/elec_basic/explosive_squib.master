@@ -100,19 +100,19 @@ LockTextEdit = 1
 
 [Geometry]
 MoveTo  X = Width*0.5; Y = Height*0.7
-LineTo  X = Width*0.4838; Y = Height*0.5785
+LineTo  X = Width*(9.675/20); Y = Height*0.5785
 LineTo  X = Width*0.4293; Y = Height*0.6414
-LineTo  X = Width*0.4607; Y = Height*0.5325
+LineTo  X = Width*(9.215/20); Y = Height*0.5325
 LineTo  X = Width*0.4; Y = Height*0.5
-LineTo  X = Width*0.4607; Y = Height*0.4675
+LineTo  X = Width*(9.215/20); Y = Height*0.4675
 LineTo  X = Width*0.4293; Y = Height*0.3586
-LineTo  X = Width*0.4838; Y = Height*0.4215
+LineTo  X = Width*(9.675/20); Y = Height*0.4215
 LineTo  X = Width*0.5; Y = Height*0.3
-LineTo  X = Width*0.5162; Y = Height*0.4215
+LineTo  X = Width*(10.325/20); Y = Height*0.4215
 LineTo  X = Width*0.5707; Y = Height*0.3586
-LineTo  X = Width*0.5393; Y = Height*0.4675
+LineTo  X = Width*(10.785/20); Y = Height*0.4675
 LineTo  X = Width*0.6; Y = Height*0.5
-LineTo  X = Width*0.5393; Y = Height*0.5325
+LineTo  X = Width*(10.785/20); Y = Height*0.5325
 LineTo  X = Width*0.5707; Y = Height*0.6414
-LineTo  X = Width*0.5162; Y = Height*0.5785
+LineTo  X = Width*(10.325/20); Y = Height*0.5785
 LineTo  X = Width*0.5; Y = Height*0.7

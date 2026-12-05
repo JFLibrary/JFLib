@@ -1,0 +1,315 @@
+# Erzeugt von stencils/make_electrical.py (JD30) -- nicht von Hand ändern.
+# Schalter, betätigt durch eine nichtelektrische Größe (IEC 60617-7 mit IEC 60617-2): Kontakt bei x 15,
+# die Wirkverbindung zum Kennzeichen der Größe links: ein Quadrat 5 mm mit θ (Temperatur), p (Druck),
+# Strömungspfeil (Flüssigkeit voll, Gas offen), Schwimmer am Pegel (Füllstand); die Annäherung als
+# Raute.  Kontakt (Schließer, Öffner, Wechsler) und Größe im Kontextmenü.  Visios „Thermostat“,
+# „Temperaturschalter“, „Druckabhängig“, „Flussabhängig“, „Gasflussabhängig“, „Flüssigkeitsstand 1/2“,
+# „Näherungsschalter“.  Unsicher: die Kennzeichen für Strömung und Füllstand.
+master: Sensor-operated switch
+name.de: Schalter, betätigt durch Temperatur, Druck …
+name.en: Switch operated by temperature, pressure …
+name.es: Interruptor accionado por temperatura, presión …
+name.it: Interruttore azionato da temperatura, pressione …
+name.fr: Interrupteur commandé par température, pression …
+prompt.de: Schalter nach IEC 60617-7, betätigt durch eine nichtelektrische Größe: Temperatur, Druck, Strömung, Füllstand oder Annäherung. Varianten im Kontextmenü.
+prompt.en: Switch to IEC 60617-7 operated by a non-electrical quantity: temperature, pressure, flow, level or proximity. Variants in the context menu.
+prompt.es: Interruptor según IEC 60617-7 accionado por una magnitud no eléctrica: temperatura, presión, caudal, nivel o proximidad. Variantes en el menú contextual.
+prompt.it: Interruttore secondo IEC 60617-7 azionato da una grandezza non elettrica: temperatura, pressione, flusso, livello o prossimità. Varianti nel menu contestuale.
+prompt.fr: Interrupteur selon la CEI 60617-7 commandé par une grandeur non électrique : température, pression, débit, niveau ou proximité. Variantes dans le menu contextuel.
+keywords.de: Thermostat, Temperaturschalter, Druckschalter, Strömungswächter, Schwimmerschalter, Näherungsschalter, Wächter
+keywords.en: thermostat, temperature switch, pressure switch, flow switch, float switch, level switch, proximity switch
+keywords.es: termostato, presostato, interruptor de caudal, interruptor de flotador, de nivel, de proximidad
+keywords.it: termostato, pressostato, flussostato, interruttore a galleggiante, di livello, di prossimità
+keywords.fr: thermostat, pressostat, contrôleur de débit, interrupteur à flotteur, de niveau, de proximité
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 20 mm
+Width.us = 0.8 in
+Height = 20 mm
+Height.us = 0.8 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# Gruppe mit dem Teil Ink: ein Klick nimmt das ganze Symbol, die eigene Geometrie liegt hinter Ink
+SelectMode = 0
+DisplayMode = 1
+# die Beschriftung neben dem Symbol, aufrecht wie bei Visios Elektro-Shapes; die Breite mit
+# Spielraum für die fette Schrift mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Electrical;Switch"
+Contact:  Value = MAX(0,LOOKUP(Prop.Contact,Prop.Contact.Format))
+Quantity:  Value = MAX(0,LOOKUP(Prop.Quantity,Prop.Quantity.Format))
+
+[Property]
+Contact:  Type = 1
+        Label.de = "Kontakt"
+        Label.en = "Contact"
+        Label.es = "Contacto"
+        Label.it = "Contatto"
+        Label.fr = "Contact"
+        Prompt.de = "Schließer, Öffner oder Wechsler"
+        Prompt.en = "Make, break or change-over contact"
+        Prompt.es = "Contacto de cierre, de apertura o conmutado"
+        Prompt.it = "Contatto di chiusura, di apertura o di scambio"
+        Prompt.fr = "Contact à fermeture, à ouverture ou inverseur"
+        Format.de = "Schließer;Öffner;Wechsler"
+        Format.en = "Make contact;Break contact;Change-over contact"
+        Format.es = "Cierre (NA);Apertura (NC);Conmutado"
+        Format.it = "Chiusura (NA);Apertura (NC);Scambio"
+        Format.fr = "Fermeture (NO);Ouverture (NF);Inverseur"
+        Value = INDEX(0,Prop.Contact.Format)
+Quantity:  Type = 1
+        Label.de = "Betätigt durch"
+        Label.en = "Operated by"
+        Label.es = "Accionado por"
+        Label.it = "Azionato da"
+        Label.fr = "Commandé par"
+        Prompt.de = "Temperatur, Druck, Strömung (Flüssigkeit oder Gas), Füllstand oder Annäherung"
+        Prompt.en = "Temperature, pressure, flow (liquid or gas), level or proximity"
+        Prompt.es = "Temperatura, presión, caudal (líquido o gas), nivel o proximidad"
+        Prompt.it = "Temperatura, pressione, flusso (liquido o gas), livello o prossimità"
+        Prompt.fr = "Température, pression, débit (liquide ou gaz), niveau ou proximité"
+        Format.de = "Temperatur;Druck;Strömung (Flüssigkeit);Strömung (Gas);Füllstand (Schwimmer);Annäherung"
+        Format.en = "Temperature;Pressure;Flow (liquid);Flow (gas);Level (float);Proximity"
+        Format.es = "Temperatura;Presión;Caudal (líquido);Caudal (gas);Nivel (flotador);Proximidad"
+        Format.it = "Temperatura;Pressione;Flusso (liquido);Flusso (gas);Livello (galleggiante);Prossimità"
+        Format.fr = "Température;Pression;Débit (liquide);Débit (gaz);Niveau (flotteur);Proximité"
+        Value = INDEX(0,Prop.Quantity.Format)
+
+[Actions]
+Contact:  Action = 0
+        Menu.de = "Kontakt"
+        Menu.en = "Contact"
+        Menu.es = "Contacto"
+        Menu.it = "Contatto"
+        Menu.fr = "Contact"
+Contact0:  Action = SETF(GETREF(Prop.Contact),"INDEX(0,Prop.Contact.Format)")
+        Checked = User.Contact=0; FlyoutChild = TRUE
+        Menu.de = "Schließer"
+        Menu.en = "Make contact"
+        Menu.es = "Cierre (NA)"
+        Menu.it = "Chiusura (NA)"
+        Menu.fr = "Fermeture (NO)"
+Contact1:  Action = SETF(GETREF(Prop.Contact),"INDEX(1,Prop.Contact.Format)")
+        Checked = User.Contact=1; FlyoutChild = TRUE
+        Menu.de = "Öffner"
+        Menu.en = "Break contact"
+        Menu.es = "Apertura (NC)"
+        Menu.it = "Apertura (NC)"
+        Menu.fr = "Ouverture (NF)"
+Contact2:  Action = SETF(GETREF(Prop.Contact),"INDEX(2,Prop.Contact.Format)")
+        Checked = User.Contact=2; FlyoutChild = TRUE
+        Menu.de = "Wechsler"
+        Menu.en = "Change-over contact"
+        Menu.es = "Conmutado"
+        Menu.it = "Scambio"
+        Menu.fr = "Inverseur"
+Quantity:  Action = 0
+        Menu.de = "Betätigt durch"
+        Menu.en = "Operated by"
+        Menu.es = "Accionado por"
+        Menu.it = "Azionato da"
+        Menu.fr = "Commandé par"
+Quantity0:  Action = SETF(GETREF(Prop.Quantity),"INDEX(0,Prop.Quantity.Format)")
+        Checked = User.Quantity=0; FlyoutChild = TRUE
+        Menu.de = "Temperatur"
+        Menu.en = "Temperature"
+        Menu.es = "Temperatura"
+        Menu.it = "Temperatura"
+        Menu.fr = "Température"
+Quantity1:  Action = SETF(GETREF(Prop.Quantity),"INDEX(1,Prop.Quantity.Format)")
+        Checked = User.Quantity=1; FlyoutChild = TRUE
+        Menu.de = "Druck"
+        Menu.en = "Pressure"
+        Menu.es = "Presión"
+        Menu.it = "Pressione"
+        Menu.fr = "Pression"
+Quantity2:  Action = SETF(GETREF(Prop.Quantity),"INDEX(2,Prop.Quantity.Format)")
+        Checked = User.Quantity=2; FlyoutChild = TRUE
+        Menu.de = "Strömung (Flüssigkeit)"
+        Menu.en = "Flow (liquid)"
+        Menu.es = "Caudal (líquido)"
+        Menu.it = "Flusso (liquido)"
+        Menu.fr = "Débit (liquide)"
+Quantity3:  Action = SETF(GETREF(Prop.Quantity),"INDEX(3,Prop.Quantity.Format)")
+        Checked = User.Quantity=3; FlyoutChild = TRUE
+        Menu.de = "Strömung (Gas)"
+        Menu.en = "Flow (gas)"
+        Menu.es = "Caudal (gas)"
+        Menu.it = "Flusso (gas)"
+        Menu.fr = "Débit (gaz)"
+Quantity4:  Action = SETF(GETREF(Prop.Quantity),"INDEX(4,Prop.Quantity.Format)")
+        Checked = User.Quantity=4; FlyoutChild = TRUE
+        Menu.de = "Füllstand (Schwimmer)"
+        Menu.en = "Level (float)"
+        Menu.es = "Nivel (flotador)"
+        Menu.it = "Livello (galleggiante)"
+        Menu.fr = "Niveau (flotteur)"
+Quantity5:  Action = SETF(GETREF(Prop.Quantity),"INDEX(5,Prop.Quantity.Format)")
+        Checked = User.Quantity=5; FlyoutChild = TRUE
+        Menu.de = "Annäherung"
+        Menu.en = "Proximity"
+        Menu.es = "Proximidad"
+        Menu.it = "Prossimità"
+        Menu.fr = "Proximité"
+
+[Controls]
+Row_1:  X = Width+1 mm+0.5*(ABS(SIN(Angle))*TxtHeight+ABS(COS(Angle))*TxtWidth); Y = Height*0.5
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = IF(User.Contact=2,Width*0.5,Width*0.75); Y = Height; DirX = 0; DirY = -1
+Row  X = Width*0.75; Y = 0; DirX = 0; DirY = 1
+Row  X = IF(User.Contact=2,Width,Width*0.75); Y = Height; DirX = 0; DirY = -1
+
+[Geometry]
+NoShow = NOT(User.Quantity<5)
+MoveTo  X = Width*0.07; Y = Height*0.38
+LineTo  X = Width*0.32; Y = Height*0.38
+LineTo  X = Width*0.32; Y = Height*0.63
+LineTo  X = Width*0.07; Y = Height*0.63
+LineTo  X = Width*0.07; Y = Height*0.38
+
+[Geometry]
+NoShow = NOT(User.Quantity=5)
+MoveTo  X = Width*0.07; Y = Height*0.505
+LineTo  X = Width*0.195; Y = Height*0.63
+LineTo  X = Width*0.32; Y = Height*0.505
+LineTo  X = Width*0.195; Y = Height*0.38
+LineTo  X = Width*0.07; Y = Height*0.505
+
+[Geometry]
+NoShow = NOT(User.Contact=0)
+NoFill = TRUE
+MoveTo  X = Width*0.75; Y = 0
+LineTo  X = Width*0.75; Y = Height*0.3
+MoveTo  X = Width*0.75; Y = Height
+LineTo  X = Width*0.75; Y = Height*0.65
+MoveTo  X = Width*0.75; Y = Height*0.3
+LineTo  X = Width*0.57; Y = Height*0.71
+
+[Geometry]
+NoShow = NOT(User.Contact=1)
+NoFill = TRUE
+MoveTo  X = Width*0.75; Y = 0
+LineTo  X = Width*0.75; Y = Height*0.3
+MoveTo  X = Width*0.75; Y = Height
+LineTo  X = Width*0.75; Y = Height*0.65
+LineTo  X = Width*0.54; Y = Height*0.65
+MoveTo  X = Width*0.75; Y = Height*0.3
+LineTo  X = Width*0.57; Y = Height*0.71
+
+[Geometry]
+NoShow = NOT(User.Contact=2)
+NoFill = TRUE
+MoveTo  X = Width*0.75; Y = 0
+LineTo  X = Width*0.75; Y = Height*0.3
+MoveTo  X = Width*0.75; Y = Height*0.3
+LineTo  X = Width*0.57; Y = Height*0.71
+MoveTo  X = Width*0.5; Y = Height
+LineTo  X = Width*0.5; Y = Height*0.65
+LineTo  X = Width*0.63; Y = Height*0.65
+MoveTo  X = Width; Y = Height
+LineTo  X = Width; Y = Height*0.65
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.66; Y = Height*0.505
+LineTo  X = Width*0.61; Y = Height*0.505
+MoveTo  X = Width*0.575; Y = Height*0.505
+LineTo  X = Width*0.525; Y = Height*0.505
+MoveTo  X = Width*0.49; Y = Height*0.505
+LineTo  X = Width*0.44; Y = Height*0.505
+MoveTo  X = Width*0.405; Y = Height*0.505
+LineTo  X = Width*0.355; Y = Height*0.505
+
+[Geometry]
+NoShow = NOT(User.Quantity=0)
+NoFill = TRUE
+MoveTo  X = Width*0.1575; Y = Height*0.475
+LineTo  X = Width*0.1575; Y = Height*0.535
+EllipticalArcTo  X = Width*0.195; Y = Height*0.5725; A = Width*0.1685; B = Height*0.5615; C = 0 deg; D = Width/Height
+EllipticalArcTo  X = Width*0.2325; Y = Height*0.535; A = Width*0.2215; B = Height*0.5615; C = 0 deg; D = Width/Height
+LineTo  X = Width*0.2325; Y = Height*0.475
+EllipticalArcTo  X = Width*0.195; Y = Height*0.4375; A = Width*0.2215; B = Height*0.4485; C = 0 deg; D = Width/Height
+EllipticalArcTo  X = Width*0.1575; Y = Height*0.475; A = Width*0.1685; B = Height*0.4485; C = 0 deg; D = Width/Height
+MoveTo  X = Width*0.1575; Y = Height*0.505
+LineTo  X = Width*0.2325; Y = Height*0.505
+
+[Geometry]
+NoShow = NOT(User.Quantity=1)
+NoFill = TRUE
+MoveTo  X = Width*0.1474; Y = Height*0.5764
+LineTo  X = Width*0.1474; Y = Height*0.4336
+Ellipse  X = Width*0.195; Y = Height*0.5288; A = Width*0.2426; B = Height*0.5288; C = Width*0.195; D = Height*0.5764
+
+[Geometry]
+NoShow = NOT(User.Quantity=2)
+NoFill = TRUE
+MoveTo  X = Width*0.11; Y = Height*0.505
+LineTo  X = Width*0.208; Y = Height*0.505
+
+[Geometry]
+NoShow = NOT(User.Quantity=3)
+NoFill = TRUE
+MoveTo  X = Width*0.11; Y = Height*0.505
+LineTo  X = Width*0.28; Y = Height*0.505
+MoveTo  X = Width*0.22; Y = Height*0.545
+LineTo  X = Width*0.28; Y = Height*0.505
+LineTo  X = Width*0.22; Y = Height*0.465
+
+[Geometry]
+NoShow = NOT(User.Quantity=4)
+NoFill = TRUE
+Ellipse  X = Width*0.195; Y = Height*0.53; A = Width*0.25; B = Height*0.53; C = Width*0.195; D = Height*0.585
+MoveTo  X = Width*0.11; Y = Height*0.495
+LineTo  X = Width*0.28; Y = Height*0.495
+
+[Part Ink]
+
+[Shape]
+# fest in der Linienfarbe des Symbols (Pfeilspitzen, kurze Platte, Punkte)
+LineColor = Sheet.1!LineColor
+LineWeight = Sheet.1!LineWeight
+LinePattern = 1
+FillForegnd = Sheet.1!LineColor
+FillBkgnd = Sheet.1!LineColor
+FillPattern = 1
+FillForegndTrans = 0%
+ShdwPattern = 0
+LockTextEdit = 1
+
+[Geometry]
+NoShow = NOT(Sheet.1!User.Quantity=2)
+MoveTo  X = Width*0.28; Y = Height*0.505
+LineTo  X = Width*0.2; Y = Height*0.5425
+LineTo  X = Width*0.2; Y = Height*0.4675
+LineTo  X = Width*0.28; Y = Height*0.505
