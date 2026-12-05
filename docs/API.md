@@ -82439,8 +82439,12 @@ Lost can name a packet that arrived but whose acks were lost.
 Congestion control (UDP, with_congestion): every packet with a payload counts in flight (cc.rs)
 until an ack names it or it is declared lost.  Declared lost, for the window and the reliable
 channel only, is a packet three numbers behind the newest acknowledged one or sent 9/8 of the
-round trip before it (RFC 9002 §6.1); its reliable chunks go again at once (fast retransmit).  The
-app's Lost stays as it was (the acks 32 past): what the netcode sees does not change.  The round
+round trip before it (RFC 9002 §6.1); its reliable chunks go again at once (fast retransmit).  With
+the window full and a chunk's ack overdue, at most PROBES packets go past it per probe timeout,
+which doubles while no ack comes (RFC 9002 §6.2.4).  Persistent congestion (§7.6): two losses three
+probe timeouts apart, sent after the first round trip was measured, with no acknowledged packet
+between them (persistent_congestion).  The app's Lost stays as it was (the acks 32 past): what the
+netcode sees does not change.  The round
 trip's smallest sample and the newest one join the smoothed one; the peer's ack delay stays in
 them (DATA has no field for it).
 ```
@@ -82457,6 +82461,9 @@ ACK_EVERY_RELIABLE: u32 = 2
 ACK_DELAY_US: u64 = 10_000
 /// (congestion control) a packet this many numbers behind the newest acknowledged one is lost
 LOSS_PACKETS: u16 = 3
+/// (congestion control) packets the reliable channel may send past a full window when a chunk's ack
+/// is overdue, per probe timeout (RFC 9002 §6.2.4: one or two)
+PROBES: u8 = 2
 ```
 
 - **`struct Settings`**

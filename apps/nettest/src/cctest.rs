@@ -2,13 +2,18 @@
 // bottleneck: a rate, a drop-tail queue, a delay and random loss per direction, shared by netchan's
 // connections and TCP flows.  The independent reference is a TCP Reno of the textbook here (RFC
 // 5681 slow start and congestion avoidance, RFC 6582 NewReno fast recovery, RFC 6298 RTO with
-// go-back-N, a receiver with delayed acks every two segments or 40 ms), not netchan's code.
+// go-back-N, a receiver with delayed acks every two segments or 40 ms), not netchan's code.  As RFC
+// 6582 3.2 says, only the first partial ack of a fast recovery resets its timer (RFC 3782's
+// "Impatient" variant): resetting it on every one, as before the review of #72, left the model
+// repairing one hole a round trip for 20 s after a burst of losses.
 //
 //   alone, netchan's reliable channel fills the link; on a slow link NewReno loses far less than
 //   the fixed pace of before; beside a TCP Reno flow each gets a fair share, two netchan flows too;
 //   a rate that halves and comes back; 1 % random loss: as much as TCP Reno gets there; a wide link
 //   stays within reliable_bytes_per_s and the server's limits; a game's traffic alone does not grow
-//   the window and arrives beside a bulk transfer; congestion() and congestion_limits_send
+//   the window and arrives beside a bulk transfer; congestion() and congestion_limits_send; one
+//   connection by hand: at most two probes a timeout, a second without an ack is persistent
+//   congestion, an ack between the losses is not
 
 use alloc::collections::{BTreeMap, BTreeSet, BinaryHeap, VecDeque};
 use alloc::format;
@@ -18,7 +23,8 @@ use alloc::vec::Vec;
 use core::cmp::{Ordering, Reverse};
 
 use netchan::endpoint::{ClientConfig, ClientCore, Out, Route, ServerConfig, ServerCore, ServerEvent, State};
-use netchan::Error;
+use netchan::conn::{Conn, Settings};
+use netchan::{reliable, Error};
 use plat::net::SocketAddr;
 
 use crate::sim::{client_addr, client_cfg, random32, server_cfg};
@@ -127,6 +133,8 @@ struct Tcp {
     dup: u32,
     fr: bool,
     recover: i64,
+    // a partial ack came in this fast recovery (only the first resets the timer)
+    partial: bool,
     srtt: f64,
     rttvar: f64,
     rto: u64,
@@ -150,6 +158,7 @@ impl Tcp {
             dup: 0,
             fr: false,
             recover: -1,
+            partial: false,
             srtt: 0.0,
             rttvar: 0.0,
             rto: 1_000_000,
@@ -214,6 +223,9 @@ impl Tcp {
             if self.nxt < self.una {
                 self.nxt = self.una;
             }
+            // (RFC 6582 3.2 step 3: only the first partial ack of a fast recovery resets the timer, so
+            // a window with many holes ends in a timeout and slow start, not one hole a round trip)
+            let mut reset = true;
             if self.fr {
                 if ack as i64 > self.recover {
                     self.fr = false;
@@ -222,6 +234,8 @@ impl Tcp {
                     // a partial ack: the next hole at once
                     self.retransmit(ack);
                     self.cwnd = (self.cwnd - acked + 1.0).max(1.0);
+                    reset = !self.partial;
+                    self.partial = true;
                 }
             } else if self.cwnd < self.ssthresh {
                 self.cwnd += acked.min(2.0);
@@ -229,7 +243,9 @@ impl Tcp {
                 self.cwnd += acked / self.cwnd;
             }
             self.dup = 0;
-            self.deadline = (self.nxt > self.una).then_some(now + self.rto);
+            if reset || self.nxt == self.una {
+                self.deadline = (self.nxt > self.una).then_some(now + self.rto);
+            }
         } else if ack == self.una && self.nxt > self.una {
             self.dup += 1;
             if self.dup == 3 && !self.fr && self.una as i64 > self.recover {
@@ -239,6 +255,7 @@ impl Tcp {
                 self.retransmit(self.una);
                 self.cwnd = self.ssthresh + 3.0;
                 self.fr = true;
+                self.partial = false;
             } else if self.fr {
                 self.cwnd += 1.0;
             }
@@ -635,7 +652,9 @@ fn slow_link(c: &mut Ctx, secs: u64) {
 
 /// netchan beside a TCP Reno flow, and two netchan flows: fair shares
 fn fairness(c: &mut Ctx, secs: u64) {
-    for (rate, delay, label) in [(1e6, 20_000u64, "1 MB/s, 40 ms"), (2e6, 40_000, "2 MB/s, 80 ms")] {
+    // (3 MB/s: with every overdue chunk sent as a probe, before the review of #72, netchan took 2.7 x
+    // TCP's share there)
+    for (rate, delay, label) in [(1e6, 20_000u64, "1 MB/s, 40 ms"), (2e6, 40_000, "2 MB/s, 80 ms"), (3e6, 40_000, "3 MB/s, 80 ms")] {
         let bdp = (rate * 2.0 * delay as f64 / 1e6) as usize;
         let mut net = Net::new(3, rate, delay, bdp, bulk_server());
         net.client(bulk_client(), 1 << 20);
@@ -806,8 +825,66 @@ fn api(c: &mut Ctx) {
     c.check(refused_a.is_some_and(|k| k >= 1) && refused_d == 0, || format!("api: Congested after {:?} sends (window {}, in flight {}); {} refused without the option", refused_a, full.window, full.in_flight, refused_d));
 }
 
+/// review of #72: the rules of one connection, its peer played by hand (no network): probes on a
+/// timeout are at most two packets, and persistent congestion takes the window to its minimum
+fn conn_rules(c: &mut Ctx) {
+    let set = Settings { timeout_ms: 60_000, keepalive_ms: 100, packets_per_s: 1_000_000, bytes_per_s: 1 << 30 };
+    let mds = 1229;
+    let mut out = Vec::new();
+    // a round trip of 50 ms, then reliable chunks until the window is full, never an ack
+    let mut a = Conn::new(1, false, set, 0).with_congestion(mds);
+    let s0 = a.write_data(b"x", 0, &mut out);
+    a.on_data(0, s0, 0, &[], 50_000);
+    let _ = a.send_reliable(&vec![1u8; 200_000], 1200 - reliable::CHUNK_HEAD);
+    let mut now = 50_000;
+    let mut sent = 0;
+    while now < 70_000 {
+        while a.write_reliable(now, 1200, &mut out).is_some() {
+            sent += 1;
+        }
+        now += 1000;
+    }
+    let st = a.congestion().unwrap_or_default();
+    let full = st.in_flight >= st.window;
+    // a timeout passes: at most two probes, however many chunks are overdue; after the next one two more
+    let mut probes = [0; 3];
+    for (k, p) in probes.iter_mut().enumerate() {
+        now += 1_000_000;
+        a.tick(now);
+        while *p < 100 && a.write_reliable(now, 1200, &mut out).is_some() {
+            *p += 1;
+        }
+        if k == 1 {
+            // (and nothing more before the next timeout)
+            let early = a.write_reliable(now + 10_000, 1200, &mut out).is_some();
+            *p += early as i32 * 100;
+        }
+    }
+    c.check(full && sent >= 10 && probes.iter().all(|&p| (1..=2).contains(&p)), || format!("conn: {} chunks filled the window ({:?}); probes per timeout {:?} (at most two)", sent, st, probes));
+    // a second without an ack: 40 packets 25 ms apart, then an ack of the newest: every packet lost over
+    // three probe timeouts is persistent congestion, the smallest window (2 x mds)
+    let blackout = |acked_mid: bool| {
+        let mut b = Conn::new(1, false, set, 0).with_congestion(mds);
+        let mut out = Vec::new();
+        let s0 = b.write_data(b"x", 0, &mut out);
+        b.on_data(0, s0, 0, &[], 50_000);
+        let mut last = s0;
+        for i in 1..=40u64 {
+            last = b.write_data(&[2u8; 100], 50_000 + i * 25_000, &mut out);
+        }
+        // (acked_mid: the 20th of the 40 acknowledged too: two runs of 450 ms, shorter than the
+        // 480 ms of persistent congestion with these round trips)
+        b.on_data(1, last, if acked_mid { 1 << 19 } else { 0 }, &[], 50_000 + 41 * 25_000 + 50_000);
+        b.congestion().unwrap_or_default()
+    };
+    let (all, mid) = (blackout(false), blackout(true));
+    c.check(all.window == 2 * mds as u64 && all.lost >= 39, || format!("conn: a second without an ack is persistent congestion: {:?}", all));
+    c.check(mid.window > 2 * mds as u64 && mid.lost >= 38, || format!("conn: an ack between the losses is no persistent congestion: {:?}", mid));
+}
+
 pub fn run(quick: bool) -> Ctx {
     let mut c = Ctx::new("cc", quick);
+    conn_rules(&mut c);
     let secs = if quick { 20 } else { 45 };
     alone(&mut c, secs);
     slow_link(&mut c, secs);
