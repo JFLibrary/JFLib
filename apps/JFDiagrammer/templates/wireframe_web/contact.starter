@@ -37,7 +37,7 @@ title:   Stencil = "wf_web_text"; Master = "Title"
         Text.de = "Kontakt"; Text.en = "Contact"; Text.es = "Contacto"
         Text.it = "Contatti"; Text.fr = "Contact"
 intro:   Stencil = "wf_web_text"; Master = "Paragraph"
-         PinX = 103.7 mm; PinY = 141.6 mm; PinX.us = 3.708 in; PinY.us = 5.784 in
+         PinX = 103.7 mm; PinY = 140.4 mm; PinX.us = 3.708 in; PinY.us = 5.736 in
          In = "browser"
         Text.de = "Schreiben Sie uns. Wir antworten in der Regel innerhalb eines Werktags."; Text.en = "Write to us. We usually reply within one working day."; Text.es = "Escríbanos. Normalmente respondemos en un día laborable."
         Text.it = "Scriveteci. Di solito rispondiamo entro un giorno lavorativo."; Text.fr = "Écrivez-nous. Nous répondons en général sous un jour ouvré."

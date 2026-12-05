@@ -2,9 +2,9 @@
 # JFDiagrammer, JD39: the wireframe and website stencils (SH-228 to SH-240, SH-261, SH-262) and templates
 # (VL-73, VL-74) -- Weitere Shapes › Software und Datenbank › Drahtmodell lists the wireframe stencils and
 # › Webdiagramm the website ones; Websteuerelemente opens and a toggle switch is dropped; its context menu
-# switches it (Ein checked, then not); the search finds the tabs in a stencil that is not open (the
-# wireframe stencils are read on the first search, not at start-up) and their context menu sets the active
-# tab; Datei › Neu › Software und Datenbank: the four templates, each sample opens with its stencils and
+# switches it (Ein checked, then not); the search finds the vertical navigation in a stencil that is not
+# open (the wireframe stencils are read on the first search, not at start-up) and its context menu sets the
+# active item (items over the count disabled); Datei › Neu › Software und Datenbank: the four templates, each sample opens with its stencils and
 # shapes.  #24577 is the panel's search box (stencils_panel.rs ID_PANEL + 1)
 click button:"Weitere Shapes"
 click "Software und Datenbank"
@@ -33,20 +33,20 @@ key esc
 key esc
 key esc
 focus #24577
-type "registerkarten"
-expect button:"Registerkarten" exists
-drag button:"Registerkarten" 600,450
+type "vertikale navigation"
+expect button:"Vertikale Navigation" exists
+drag button:"Vertikale Navigation" 600,450
 key esc
 wait 600
-rclick 600,450
-move menuitem:"Aktive Registerkarte"
-expect menuitem:"Aktive Registerkarte" open
+rclick 600,465
+move menuitem:"Aktiver Eintrag"
+expect menuitem:"Aktiver Eintrag" open
 expect menuitem:"1" checked
-expect menuitem:"5" disabled
+expect menuitem:"6" disabled
 click menuitem:"3"
 move 900,650
-rclick 600,450
-move menuitem:"Aktive Registerkarte"
+rclick 600,465
+move menuitem:"Aktiver Eintrag"
 expect menuitem:"3" checked
 expect menuitem:"1" unchecked
 shot build/JFDiagrammer-wireframe-drop.png

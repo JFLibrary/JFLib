@@ -128,7 +128,7 @@ def web_shapes():
     s += shape("crumbs", "wf_web_nav", "Breadcrumb", WEB.pin(264, 100), None, inside)
     s += shape("side", "wf_web_nav", "Vertical navigation", WEB.pin(124, 128), None, inside)
     s += shape("title", "wf_web_text", "Title", WEB.pin(416, 136), T("Kontakt", "Contact", "Contacto", "Contatti", "Contact"), inside)
-    s += shape("intro", "wf_web_text", "Paragraph", WEB.pin(416, 176),
+    s += shape("intro", "wf_web_text", "Paragraph", WEB.pin(416, 182),
                T("Schreiben Sie uns. Wir antworten in der Regel innerhalb eines Werktags.",
                  "Write to us. We usually reply within one working day.", "Escríbanos. Normalmente respondemos en un día laborable.",
                  "Scriveteci. Di solito rispondiamo entro un giorno lavorativo.", "Écrivez-nous. Nous répondons en général sous un jour ouvré."), inside)
