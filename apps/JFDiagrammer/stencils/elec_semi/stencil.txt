@@ -1,14 +1,15 @@
 # Erzeugt von stencils/make_electrical.py (JD30) -- nicht von Hand ändern.
-# Halbleiter (SH-063, JD30): Dioden, Transistoren und Thyristoren nach IEC 60617-5 in der
-# DIN-EN-Fassung (F14), neu gezeichnet.  Geschrieben von make_electrical.py aus
-# elec_common/sym_semi*.py.
+# Halbleiter und Röhren (SH-063, JD30; SH-064, JD35): Dioden, Transistoren und Thyristoren nach
+# IEC 60617-5 in der DIN-EN-Fassung (F14), neu gezeichnet, dazu die Elektronenröhren aus Visios
+# älterer Fassung (SH-064).  Geschrieben von make_electrical.py aus elec_common/sym_semi*.py und
+# sym_tubes.py.
 stencil: Semiconductors
 file: elec_semi
-name.de: Halbleiter
-name.en: Semiconductors
-name.es: Semiconductores
-name.it: Semiconduttori
-name.fr: Semi-conducteurs
-category: engineering
-masters: bipolar, mosfet_n, diode, zener_diode, photodiode, thyristor, mosfet_p, diac, jfet, unijunction, varactor, four_layer_diode, intrinsic_transistor, transverse_transistor, tunnel_diode, backward_diode, darlington, reverse_conducting_diode_thyristor, thyristor_tetrode, gto_thyristor, reverse_conducting_thyristor, triac, constant_current_diode, step_recovery_diode, schottky_diode, pin_diode, igbt, opto_triac, photothyristor, dual_emitter_transistor
+name.de: Halbleiter und Röhren
+name.en: Semiconductors and Tubes
+name.es: Semiconductores y válvulas
+name.it: Semiconduttori e valvole
+name.fr: Semi-conducteurs et tubes
+category: electrical
+masters: bipolar, mosfet_n, diode, zener_diode, photodiode, thyristor, mosfet_p, diac, jfet, unijunction, varactor, four_layer_diode, intrinsic_transistor, transverse_transistor, tunnel_diode, backward_diode, darlington, reverse_conducting_diode_thyristor, thyristor_tetrode, gto_thyristor, reverse_conducting_thyristor, triac, constant_current_diode, step_recovery_diode, schottky_diode, pin_diode, igbt, opto_triac, photothyristor, dual_emitter_transistor, diode_tube, triode, tetrode, pentode
 quick: 6

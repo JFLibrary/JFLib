@@ -1,0 +1,125 @@
+# Erzeugt von templates/make_bp_templates.py (JD36) -- nicht von Hand ändern.
+# Startdiagramm „Beispiel: Störung bearbeiten“ (VL-35): Anwender, Servicedesk, Vorfall, Wissensdatenbank und CMDB,
+# Änderungsantrag, Gremium, Abteilung und Lieferant; die Flüsse sind dynamische Verbinder mit Text.
+starter: sample
+name.de: Beispiel: Störung bearbeiten
+name.en: Sample: Handle an incident
+name.es: Ejemplo: gestionar un incidente
+name.it: Esempio: gestire un incidente
+name.fr: Exemple : traiter un incident
+description.de: Ein Vorfall vom Anwender über den Servicedesk bis zur Änderung, mit Wissensdatenbank, CMDB und Änderungsbeirat.
+description.en: An incident from the user through the service desk to a change, with knowledge base, CMDB and change advisory board.
+description.es: Un incidente del usuario al centro de servicio hasta un cambio, con base de conocimientos, CMDB y comité de cambios.
+description.it: Un incidente dall'utente al service desk fino a una modifica, con knowledge base, CMDB e comitato delle modifiche.
+description.fr: Un incident de l'utilisateur au centre de services jusqu'au changement, avec base de connaissances, CMDB et CAB.
+
+[Shapes]
+user: Stencil = "itil"; Master = "Person"
+      PinX = 35 mm; PinX.us = 1.24 in; PinY = 150 mm; PinY.us = 5.315 in
+      Text.de = "Anwender"
+      Text.en = "User"
+      Text.es = "Usuario"
+      Text.it = "Utente"
+      Text.fr = "Utilisateur"
+desk: Stencil = "itil"; Master = "Service desk"
+      PinX = 90 mm; PinX.us = 3.189 in; PinY = 150 mm; PinY.us = 5.315 in
+      Text.de = "Servicedesk"
+      Text.en = "Service desk"
+      Text.es = "Centro de servicio"
+      Text.it = "Service desk"
+      Text.fr = "Centre de services"
+inc: Stencil = "itil"; Master = "Incident"
+     PinX = 145 mm; PinX.us = 5.138 in; PinY = 150 mm; PinY.us = 5.315 in
+     Text.de = "Störung"
+     Text.en = "Incident"
+     Text.es = "Incidente"
+     Text.it = "Incidente"
+     Text.fr = "Incident"
+kb: Stencil = "itil"; Master = "Knowledge base"
+    PinX = 145 mm; PinX.us = 5.138 in; PinY = 95 mm; PinY.us = 3.366 in
+    Text.de = "Bekannte Fehler"
+    Text.en = "Known errors"
+    Text.es = "Errores conocidos"
+    Text.it = "Errori noti"
+    Text.fr = "Erreurs connues"
+cmdb: Stencil = "itil"; Master = "Configuration management database"
+      PinX = 90 mm; PinX.us = 3.189 in; PinY = 95 mm; PinY.us = 3.366 in
+      Text.de = "CMDB"
+      Text.en = "CMDB"
+      Text.es = "CMDB"
+      Text.it = "CMDB"
+      Text.fr = "CMDB"
+rfc: Stencil = "itil"; Master = "Change request"
+     PinX = 200 mm; PinX.us = 7.087 in; PinY = 150 mm; PinY.us = 5.315 in
+     Text.de = "Änderungsantrag"
+     Text.en = "Change request"
+     Text.es = "Solicitud de cambio"
+     Text.it = "Richiesta di modifica"
+     Text.fr = "Demande de changement"
+cab: Stencil = "itil"; Master = "Committee"
+     PinX = 255 mm; PinX.us = 9.035 in; PinY = 150 mm; PinY.us = 5.315 in
+     Text.de = "Änderungsbeirat"
+     Text.en = "Change advisory board"
+     Text.es = "Comité de cambios"
+     Text.it = "Comitato modifiche"
+     Text.fr = "Comité des changements"
+ops: Stencil = "itil"; Master = "Department"
+     PinX = 255 mm; PinX.us = 9.035 in; PinY = 95 mm; PinY.us = 3.366 in
+     Text.de = "IT-Betrieb"
+     Text.en = "IT operations"
+     Text.es = "Operaciones de TI"
+     Text.it = "Operazioni IT"
+     Text.fr = "Exploitation"
+sup: Stencil = "itil"; Master = "Supplier"
+     PinX = 200 mm; PinX.us = 7.087 in; PinY = 95 mm; PinY.us = 3.366 in
+     Text.de = "Lieferant"
+     Text.en = "Supplier"
+     Text.es = "Proveedor"
+     Text.it = "Fornitore"
+     Text.fr = "Fournisseur"
+c1: From = "user"; To = "desk"
+    Text.de = "meldet"
+    Text.en = "reports"
+    Text.es = "notifica"
+    Text.it = "segnala"
+    Text.fr = "signale"
+c2: From = "desk"; To = "inc"
+    Text.de = "erfasst"
+    Text.en = "records"
+    Text.es = "registra"
+    Text.it = "registra"
+    Text.fr = "enregistre"
+c3: From = "inc"; To = "kb"
+    Text.de = "sucht"
+    Text.en = "looks up"
+    Text.es = "busca"
+    Text.it = "cerca"
+    Text.fr = "cherche"
+c4: From = "inc"; To = "cmdb"
+c5: From = "inc"; To = "rfc"
+    Text.de = "Ursache"
+    Text.en = "root cause"
+    Text.es = "causa"
+    Text.it = "causa"
+    Text.fr = "cause"
+c6: From = "rfc"; To = "cab"
+    Text.de = "prüft"
+    Text.en = "reviews"
+    Text.es = "revisa"
+    Text.it = "esamina"
+    Text.fr = "examine"
+c7: From = "cab"; To = "ops"
+    Text.de = "genehmigt"
+    Text.en = "approves"
+    Text.es = "aprueba"
+    Text.it = "approva"
+    Text.fr = "approuve"
+c8: From = "ops"; To = "sup"
+tip: Stencil = "callouts"; Master = "Tip"; Tip = TRUE
+     PinX = 230 mm; PinX.us = 8.15 in; PinY = 40 mm; PinY.us = 1.417 in
+     Width = 80 mm; Width.us = 2.835 in; Height = 20 mm; Height.us = 0.709 in
+     Text.de = "Tipp: Verbinden Sie die Symbole mit dem Verbinder-Werkzeug; der Text steht am Fluss. Diesen Hinweis können Sie löschen."
+     Text.en = "Tip: Join the symbols with the connector tool; the text goes on the flow. You can delete this note."
+     Text.es = "Consejo: una los símbolos con la herramienta conector; el texto va en el flujo. Puede borrar esta nota."
+     Text.it = "Suggerimento: collega i simboli con lo strumento connettore; il testo va sul flusso. Puoi eliminare questa nota."
+     Text.fr = "Astuce : reliez les symboles avec l'outil connecteur ; le texte se place sur le flux. Vous pouvez supprimer cette note."

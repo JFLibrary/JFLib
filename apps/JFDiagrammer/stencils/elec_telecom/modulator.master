@@ -1,0 +1,157 @@
+# Erzeugt von stencils/make_electrical.py (JD30) -- nicht von Hand ändern.
+# Modulator bzw. Demodulator (IEC 60617-10, Modulator, Demodulator): ein Quadrat 10 mm mit Diagonale im
+# Kasten 20 x 20 mm wie der Umsetzer, Eingang links, Ausgang rechts, der Träger von unten.  Modulator: das
+# Signal (~) links oben, die Hochfrequenz (≈, IEC 60617-2) rechts unten; Demodulator umgekehrt
+# (Kontextmenü).  Visios „Modulator“.  Unsicher: die Form (Umsetzer mit Kennzeichen, eigene Annahme).
+master: Modulator
+name.de: Modulator, Demodulator
+name.en: Modulator, demodulator
+name.es: Modulador, demodulador
+name.it: Modulatore, demodulatore
+name.fr: Modulateur, démodulateur
+prompt.de: Modulator bzw. Demodulator nach IEC 60617-10: ein Quadrat mit Diagonale, das Signal (~) und die modulierte Hochfrequenz (≈) zu beiden Seiten, der Träger von unten. Varianten im Kontextmenü.
+prompt.en: Modulator or demodulator to IEC 60617-10: a square with a diagonal, the signal (~) and the modulated high frequency (≈) on either side, the carrier from below. Variants in the context menu.
+prompt.es: Modulador o demodulador según IEC 60617-10: un cuadrado con una diagonal, la señal (~) y la alta frecuencia modulada (≈) a cada lado, la portadora desde abajo. Variantes en el menú contextual.
+prompt.it: Modulatore o demodulatore secondo IEC 60617-10: un quadrato con una diagonale, il segnale (~) e l'alta frequenza modulata (≈) ai due lati, la portante dal basso. Varianti nel menu contestuale.
+prompt.fr: Modulateur ou démodulateur selon la CEI 60617-10 : un carré avec une diagonale, le signal (~) et la haute fréquence modulée (≈) de part et d'autre, la porteuse par le bas. Variantes dans le menu contextuel.
+keywords.de: Modulator, Demodulator, Modulation, Träger, Trägerfrequenz, Mischer, IEC 60617-10
+keywords.en: modulator, demodulator, modulation, carrier, carrier frequency, mixer, IEC 60617-10
+keywords.es: modulador, demodulador, modulación, portadora, mezclador, IEC 60617-10
+keywords.it: modulatore, demodulatore, modulazione, portante, miscelatore, IEC 60617-10
+keywords.fr: modulateur, démodulateur, modulation, porteuse, mélangeur, CEI 60617-10
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 20 mm
+Width.us = 0.8 in
+Height = 20 mm
+Height.us = 0.8 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# die Beschriftung neben dem Symbol, aufrecht wie bei Visios Elektro-Shapes; die Breite mit
+# Spielraum für die fette Schrift mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Electrical;Telecom"
+Kind:  Value = MAX(0,LOOKUP(Prop.Kind,Prop.Kind.Format))
+
+[Property]
+Kind:  Type = 1
+        Label.de = "Art"
+        Label.en = "Kind"
+        Label.es = "Tipo"
+        Label.it = "Tipo"
+        Label.fr = "Type"
+        Prompt.de = "Modulator oder Demodulator"
+        Prompt.en = "Modulator or demodulator"
+        Prompt.es = "Modulador o demodulador"
+        Prompt.it = "Modulatore o demodulatore"
+        Prompt.fr = "Modulateur ou démodulateur"
+        Format.de = "Modulator;Demodulator"
+        Format.en = "Modulator;Demodulator"
+        Format.es = "Modulador;Demodulador"
+        Format.it = "Modulatore;Demodulatore"
+        Format.fr = "Modulateur;Démodulateur"
+        Value = INDEX(0,Prop.Kind.Format)
+
+[Actions]
+Kind:  Action = 0
+        Menu.de = "Art"
+        Menu.en = "Kind"
+        Menu.es = "Tipo"
+        Menu.it = "Tipo"
+        Menu.fr = "Type"
+Kind0:  Action = SETF(GETREF(Prop.Kind),"INDEX(0,Prop.Kind.Format)")
+        Checked = User.Kind=0; FlyoutChild = TRUE
+        Menu.de = "Modulator"
+        Menu.en = "Modulator"
+        Menu.es = "Modulador"
+        Menu.it = "Modulatore"
+        Menu.fr = "Modulateur"
+Kind1:  Action = SETF(GETREF(Prop.Kind),"INDEX(1,Prop.Kind.Format)")
+        Checked = User.Kind=1; FlyoutChild = TRUE
+        Menu.de = "Demodulator"
+        Menu.en = "Demodulator"
+        Menu.es = "Demodulador"
+        Menu.it = "Demodulatore"
+        Menu.fr = "Démodulateur"
+
+[Controls]
+Row_1:  X = Width*0.5; Y = Height+1 mm+0.5*(ABS(SIN(Angle))*TxtWidth+ABS(COS(Angle))*TxtHeight)
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+
+[Geometry]
+MoveTo  X = Width*0.25; Y = Height*0.25
+LineTo  X = Width*0.75; Y = Height*0.25
+LineTo  X = Width*0.75; Y = Height*0.75
+LineTo  X = Width*0.25; Y = Height*0.75
+LineTo  X = Width*0.25; Y = Height*0.25
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.25; Y = Height*0.25
+LineTo  X = Width*0.75; Y = Height*0.75
+MoveTo  X = 0; Y = Height*0.5
+LineTo  X = Width*0.25; Y = Height*0.5
+MoveTo  X = Width*0.75; Y = Height*0.5
+LineTo  X = Width; Y = Height*0.5
+MoveTo  X = Width*0.5; Y = 0
+LineTo  X = Width*0.5; Y = Height*0.25
+
+[Geometry]
+NoShow = NOT(User.Kind=0)
+NoFill = TRUE
+MoveTo  X = Width*0.32; Y = Height*0.61
+EllipticalArcTo  X = Width*0.4; Y = Height*0.61; A = Width*0.36; B = Height*0.65; C = 0 deg; D = Width/Height
+EllipticalArcTo  X = Width*0.48; Y = Height*0.61; A = Width*0.44; B = Height*0.57; C = 0 deg; D = Width/Height
+MoveTo  X = Width*0.52; Y = Height*0.425
+EllipticalArcTo  X = Width*0.6; Y = Height*0.425; A = Width*0.56; B = Height*0.465; C = 0 deg; D = Width/Height
+EllipticalArcTo  X = Width*0.68; Y = Height*0.425; A = Width*0.64; B = Height*0.385; C = 0 deg; D = Width/Height
+MoveTo  X = Width*0.52; Y = Height*0.355
+EllipticalArcTo  X = Width*0.6; Y = Height*0.355; A = Width*0.56; B = Height*0.395; C = 0 deg; D = Width/Height
+EllipticalArcTo  X = Width*0.68; Y = Height*0.355; A = Width*0.64; B = Height*0.315; C = 0 deg; D = Width/Height
+
+[Geometry]
+NoShow = NOT(User.Kind=1)
+NoFill = TRUE
+MoveTo  X = Width*0.32; Y = Height*0.645
+EllipticalArcTo  X = Width*0.4; Y = Height*0.645; A = Width*0.36; B = Height*0.685; C = 0 deg; D = Width/Height
+EllipticalArcTo  X = Width*0.48; Y = Height*0.645; A = Width*0.44; B = Height*0.605; C = 0 deg; D = Width/Height
+MoveTo  X = Width*0.32; Y = Height*0.575
+EllipticalArcTo  X = Width*0.4; Y = Height*0.575; A = Width*0.36; B = Height*0.615; C = 0 deg; D = Width/Height
+EllipticalArcTo  X = Width*0.48; Y = Height*0.575; A = Width*0.44; B = Height*0.535; C = 0 deg; D = Width/Height
+MoveTo  X = Width*0.52; Y = Height*0.39
+EllipticalArcTo  X = Width*0.6; Y = Height*0.39; A = Width*0.56; B = Height*0.43; C = 0 deg; D = Width/Height
+EllipticalArcTo  X = Width*0.68; Y = Height*0.39; A = Width*0.64; B = Height*0.35; C = 0 deg; D = Width/Height

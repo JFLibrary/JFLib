@@ -1,0 +1,59 @@
+# Erzeugt von stencils/make_tqm.py (JD36) -- nicht von Hand ändern.
+# Ja-Ergebnis (SH-043, in Visio „Ergebnis“): ein kurzer Pfeil 20 mm (Linie und Spitze aus der Verbinder-Liste) mit der Beschriftung
+# über der Linie (Text des Masters in fünf Sprachen).
+master: Yes result
+name.de: Ja-Ergebnis
+name.en: Yes result
+name.es: Resultado sí
+name.it: Risultato sì
+name.fr: Résultat oui
+prompt.de: Ein kurzer Pfeil für den Ja-Ausgang einer Entscheidung, mit der Beschriftung „Ja“; die Enden ziehen.
+prompt.en: A short arrow for the yes exit of a decision, labelled “Yes”; drag the ends.
+prompt.es: Una flecha corta para la salida sí de una decisión, rotulada «Sí»; arrastre los extremos.
+prompt.it: Una freccia corta per l'uscita sì di una decisione, con la scritta «Sì»; trascina le estremità.
+prompt.fr: Une flèche courte pour la sortie oui d'une décision, marquée « Oui » ; faites glisser les extrémités.
+keywords.de: Ja, Ergebnis, Ausgang, Entscheidung, Pfeil, Verzweigung
+keywords.en: yes, result, exit, decision, arrow, branch
+keywords.es: sí, resultado, salida, decisión, flecha
+keywords.it: sì, risultato, uscita, decisione, freccia
+keywords.fr: oui, résultat, sortie, décision, flèche
+text.de: Ja
+text.en: Yes
+text.es: Sí
+text.it: Sì
+text.fr: Oui
+style: Connector
+
+[Shape]
+BeginX = 0 mm
+BeginX.us = 0 in
+BeginY = 2.5 mm
+BeginY.us = 0.1 in
+EndX = 20 mm
+EndX.us = 0.8 in
+EndY = 2.5 mm
+EndY.us = 0.1 in
+Height = 0 mm
+Height.us = 0 in
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFontMatrix = 100
+QuickStyleFillMatrix = 100
+BeginArrow = 0
+EndArrow = THEMEVAL("ConnectorEnd",13)
+ObjType = 4
+GlueType = 2
+TxtWidth = 16 mm
+TxtWidth.us = 0.64 in
+TxtHeight = 6 mm
+TxtHeight.us = 0.24 in
+TxtPinX = Width*0.5
+TxtPinY = Height*0.5+3.5 mm
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*0.5
+LineTo  X = Width; Y = Height*0.5

@@ -1,0 +1,25 @@
+# Erzeugt von templates/make_bp_templates.py (JD36) -- nicht von Hand ändern.
+# TQM-Diagramm (VL-36, JD36): A4 quer (US: Letter), Text 8 pt, TQM-Shapes vorn.
+template: TQM Diagram
+file: tqm
+name.de: TQM-Diagramm
+name.en: TQM Diagram
+name.es: Diagrama TQM
+name.it: Diagramma TQM
+name.fr: Diagramme TQM
+description.de: Qualitätsmanagement: Arbeitsabläufe mit den ASME-Symbolen, Funktionen, Kennzahlen, Ursache und Wirkung.
+description.en: Quality management: work flows with the ASME symbols, functions, metrics, cause and effect.
+description.es: Gestión de la calidad: flujos con los símbolos ASME, funciones, métricas, causa y efecto.
+description.it: Gestione della qualità: flussi con i simboli ASME, funzioni, metriche, causa ed effetto.
+description.fr: Gestion de la qualité : flux avec les symboles ASME, fonctions, indicateurs, causes et effets.
+category: business
+order: 82
+stencils: tqm, connectors, callouts
+active: tqm
+starters: sample
+
+[PageSheet]
+PrintPageOrientation = 2
+
+[Style Normal]
+Char.Size = 8 pt

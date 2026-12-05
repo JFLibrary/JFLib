@@ -1,0 +1,30 @@
+# Erzeugt von stencils/make_3d.py (JD37) -- nicht von Hand ändern.
+# Person – Brustbild 3D (SH-024, JD37): eigene Grafik person_bust.svg
+master: Person bust 3-D
+name.de: Person – Brustbild
+name.en: Person – bust
+name.es: Persona – busto
+name.it: Persona – mezzobusto
+name.fr: Personne – buste
+prompt.de: Eine Person als Brustbild mit Kopf und Schultern.
+prompt.en: A person shown as a bust, head and shoulders.
+prompt.es: Una persona en busto, con cabeza y hombros.
+prompt.it: Una persona a mezzobusto, testa e spalle.
+prompt.fr: Une personne en buste, tête et épaules.
+keywords.de: Person, Brustbild, Kopf, Schultern, Porträt, Mitarbeiter
+keywords.en: person, bust, head and shoulders, portrait, employee
+keywords.es: persona, busto, cabeza, hombros, retrato, empleado
+keywords.it: persona, mezzobusto, testa, spalle, ritratto, dipendente
+keywords.fr: personne, buste, tête, épaules, portrait, employé
+text.de: Person – Brustbild
+text.en: Person – bust
+text.es: Persona – busto
+text.it: Persona – mezzobusto
+text.fr: Personne – buste
+line_style: Connector
+svg: person_bust.svg
+include: ../workflow_common/icon.inc, ../icon3d_common/tones.inc
+
+[Shape]
+QuickStyleFillColor = 101
+

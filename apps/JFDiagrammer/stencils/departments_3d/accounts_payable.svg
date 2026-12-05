@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 48" width="256" height="192"
+     fill="none" stroke="#2E343B" stroke-width="1" stroke-linejoin="round" stroke-linecap="round">
+  <title>Accounts payable, 3-D: a bundle of banknotes with an arrow going out</title>
+  <polygon class="top" points="4,24 38,24 49,13 15,13" fill="#D8E1EA"/>
+  <polygon class="side" points="38,24 49,13 49,27 38,38" fill="#6C8EB1"/>
+  <rect class="front" x="4" y="24" width="34" height="14" fill="#ACBFD3"/>
+  <polygon class="screen" points="7.8,22.4 37.4,22.4 45.2,14.6 15.6,14.6" fill="#ECF0F5" stroke-width="0.75"/>
+  <ellipse class="deep" cx="26.5" cy="18.5" rx="4.12" ry="1.57" transform="rotate(-13.28 26.5 18.5)" fill="#415D7A" stroke="none"/>
+  <ellipse class="side" cx="15.5" cy="18.5" rx="1.49" ry="0.57" transform="rotate(-13.28 15.5 18.5)" fill="#6C8EB1" stroke="none"/>
+  <ellipse class="side" cx="37.5" cy="18.5" rx="1.49" ry="0.57" transform="rotate(-13.28 37.5 18.5)" fill="#6C8EB1" stroke="none"/>
+  <polyline class="side" points="4,28.67 38,28.67 49,17.67" stroke="#6C8EB1" stroke-width="0.75"/>
+  <polyline class="side" points="4,33.33 38,33.33 49,22.33" stroke="#6C8EB1" stroke-width="0.75"/>
+  <polygon class="side" points="41,28 51,28 51,22 61,31 51,40 51,34 41,34" fill="#6C8EB1"/>
+</svg>

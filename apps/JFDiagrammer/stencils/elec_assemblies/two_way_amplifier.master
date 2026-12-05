@@ -1,0 +1,162 @@
+# Erzeugt von stencils/make_electrical.py (JD30) -- nicht von Hand ändern.
+# Zweiwegverstärker (IEC 60617-10, Verstärker in beiden Richtungen): Kasten 20 x 20 mm, oben ein Verstärker
+# nach rechts, unten einer nach links (Dreiecke 8 x 7 mm).  Leitung im Kontextmenü: Zweidraht (beide Seiten
+# auf einen Anschluss in der Mitte zusammengeführt; die vier Punkte liegen dort) oder Vierdraht (je Richtung
+# ein Paar, Anschlüsse bei y 5 und 15).  Visios „2-Weg-Repeater“ (zwei Varianten) und „2-Weg-Repeater
+# 4-Draht“.  Unsicher: die Zweidrahtform (IEC zeichnet die Gabelschaltung auch als eigenes Zeichen).
+master: Two-way amplifier
+name.de: Zweiwegverstärker
+name.en: Two-way amplifier
+name.es: Amplificador bidireccional
+name.it: Amplificatore bidirezionale
+name.fr: Amplificateur bidirectionnel
+prompt.de: Zweiwegverstärker (Zweiweg-Repeater) nach IEC 60617-10: zwei Verstärker gegenläufig; Zweidraht (gemeinsame Anschlüsse) oder Vierdraht (je Richtung ein Paar). Varianten im Kontextmenü.
+prompt.en: Two-way amplifier (two-way repeater) to IEC 60617-10: two amplifiers in opposite directions; two-wire (common terminals) or four-wire (one pair per direction). Variants in the context menu.
+prompt.es: Amplificador bidireccional (repetidor bidireccional) según IEC 60617-10: dos amplificadores en sentidos opuestos; a dos hilos (bornes comunes) o a cuatro hilos (un par por sentido). Variantes en el menú contextual.
+prompt.it: Amplificatore bidirezionale (ripetitore bidirezionale) secondo IEC 60617-10: due amplificatori in versi opposti; a due fili (morsetti comuni) o a quattro fili (una coppia per verso). Varianti nel menu contestuale.
+prompt.fr: Amplificateur bidirectionnel (répéteur bidirectionnel) selon la CEI 60617-10 : deux amplificateurs en sens opposés ; à deux fils (bornes communes) ou à quatre fils (une paire par sens). Variantes dans le menu contextuel.
+keywords.de: Zweiwegverstärker, Repeater, Zwischenverstärker, Zweidraht, Vierdraht, Leitungsverstärker, IEC 60617-10
+keywords.en: two-way amplifier, two-way repeater, repeater, two-wire, four-wire, line amplifier, IEC 60617-10
+keywords.es: amplificador bidireccional, repetidor, dos hilos, cuatro hilos, amplificador de línea, IEC 60617-10
+keywords.it: amplificatore bidirezionale, ripetitore, due fili, quattro fili, amplificatore di linea, IEC 60617-10
+keywords.fr: amplificateur bidirectionnel, répéteur, deux fils, quatre fils, amplificateur de ligne, CEI 60617-10
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 20 mm
+Width.us = 0.8 in
+Height = 20 mm
+Height.us = 0.8 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# die Beschriftung neben dem Symbol, aufrecht wie bei Visios Elektro-Shapes; die Breite mit
+# Spielraum für die fette Schrift mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Electrical;Assembly"
+Wires:  Value = MAX(0,LOOKUP(Prop.Wires,Prop.Wires.Format))
+
+[Property]
+Wires:  Type = 1
+        Label.de = "Leitung"
+        Label.en = "Line"
+        Label.es = "Línea"
+        Label.it = "Linea"
+        Label.fr = "Ligne"
+        Prompt.de = "Zweidrahtleitung (beide Richtungen auf einem Paar) oder Vierdrahtleitung (je Richtung ein Paar)"
+        Prompt.en = "Two-wire line (both directions on one pair) or four-wire line (one pair per direction)"
+        Prompt.es = "Línea a dos hilos (ambos sentidos en un par) o a cuatro hilos (un par por sentido)"
+        Prompt.it = "Linea a due fili (entrambi i versi su una coppia) o a quattro fili (una coppia per verso)"
+        Prompt.fr = "Ligne à deux fils (les deux sens sur une paire) ou à quatre fils (une paire par sens)"
+        Format.de = "Zweidraht;Vierdraht"
+        Format.en = "Two-wire;Four-wire"
+        Format.es = "Dos hilos;Cuatro hilos"
+        Format.it = "Due fili;Quattro fili"
+        Format.fr = "Deux fils;Quatre fils"
+        Value = INDEX(0,Prop.Wires.Format)
+
+[Actions]
+Wires:  Action = 0
+        Menu.de = "Leitung"
+        Menu.en = "Line"
+        Menu.es = "Línea"
+        Menu.it = "Linea"
+        Menu.fr = "Ligne"
+Wires0:  Action = SETF(GETREF(Prop.Wires),"INDEX(0,Prop.Wires.Format)")
+        Checked = User.Wires=0; FlyoutChild = TRUE
+        Menu.de = "Zweidraht"
+        Menu.en = "Two-wire"
+        Menu.es = "Dos hilos"
+        Menu.it = "Due fili"
+        Menu.fr = "Deux fils"
+Wires1:  Action = SETF(GETREF(Prop.Wires),"INDEX(1,Prop.Wires.Format)")
+        Checked = User.Wires=1; FlyoutChild = TRUE
+        Menu.de = "Vierdraht"
+        Menu.en = "Four-wire"
+        Menu.es = "Cuatro hilos"
+        Menu.it = "Quattro fili"
+        Menu.fr = "Quatre fils"
+
+[Controls]
+Row_1:  X = Width*0.5; Y = Height+1 mm+0.5*(ABS(SIN(Angle))*TxtWidth+ABS(COS(Angle))*TxtHeight)
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = 0; Y = IF(User.Wires=1,Height*0.75,Height*0.5); DirX = 1; DirY = 0
+Row  X = Width; Y = IF(User.Wires=1,Height*0.75,Height*0.5); DirX = -1; DirY = 0
+Row  X = 0; Y = IF(User.Wires=1,Height*0.25,Height*0.5); DirX = 1; DirY = 0
+Row  X = Width; Y = IF(User.Wires=1,Height*0.25,Height*0.5); DirX = -1; DirY = 0
+
+[Geometry]
+MoveTo  X = Width*0.3; Y = Height*0.575
+LineTo  X = Width*0.7; Y = Height*0.75
+LineTo  X = Width*0.3; Y = Height*0.925
+LineTo  X = Width*0.3; Y = Height*0.575
+
+[Geometry]
+MoveTo  X = Width*0.7; Y = Height*0.075
+LineTo  X = Width*0.3; Y = Height*0.25
+LineTo  X = Width*0.7; Y = Height*0.425
+LineTo  X = Width*0.7; Y = Height*0.075
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.15; Y = Height*0.75
+LineTo  X = Width*0.3; Y = Height*0.75
+MoveTo  X = Width*0.15; Y = Height*0.25
+LineTo  X = Width*0.3; Y = Height*0.25
+MoveTo  X = Width*0.7; Y = Height*0.75
+LineTo  X = Width*0.85; Y = Height*0.75
+MoveTo  X = Width*0.7; Y = Height*0.25
+LineTo  X = Width*0.85; Y = Height*0.25
+
+[Geometry]
+NoShow = NOT(User.Wires=0)
+NoFill = TRUE
+MoveTo  X = Width*0.15; Y = Height*0.25
+LineTo  X = Width*0.15; Y = Height*0.75
+MoveTo  X = 0; Y = Height*0.5
+LineTo  X = Width*0.15; Y = Height*0.5
+MoveTo  X = Width*0.85; Y = Height*0.25
+LineTo  X = Width*0.85; Y = Height*0.75
+MoveTo  X = Width*0.85; Y = Height*0.5
+LineTo  X = Width; Y = Height*0.5
+
+[Geometry]
+NoShow = NOT(User.Wires=1)
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*0.75
+LineTo  X = Width*0.15; Y = Height*0.75
+MoveTo  X = 0; Y = Height*0.25
+LineTo  X = Width*0.15; Y = Height*0.25
+MoveTo  X = Width*0.85; Y = Height*0.75
+LineTo  X = Width; Y = Height*0.75
+MoveTo  X = Width*0.85; Y = Height*0.25
+LineTo  X = Width; Y = Height*0.25

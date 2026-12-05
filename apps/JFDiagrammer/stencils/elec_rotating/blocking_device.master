@@ -1,0 +1,106 @@
+# Erzeugt von stencils/make_electrical.py (JD30) -- nicht von Hand ändern.
+# Blockiereinrichtung (IEC 60617-2): ein Riegel aus einem festen Teil (Strich mit Schraffur) greift von
+# oben durch die Wirkverbindung.  Visios „Blockierung“ (Sperre in einer Stellung).  Unsicher: die
+# Form (eigene Annahme).
+master: Blocking device
+name.de: Blockierung
+name.en: Blocking device
+name.es: Bloqueo
+name.it: Bloccaggio
+name.fr: Blocage
+prompt.de: Blockiereinrichtung nach IEC 60617-2: ein Riegel aus dem festen Teil hält die Wirkverbindung in ihrer Stellung.
+prompt.en: Blocking device to IEC 60617-2: a bolt from the fixed part holds the mechanical link in its position.
+prompt.es: Dispositivo de bloqueo según IEC 60617-2: un pestillo de la parte fija mantiene el enlace mecánico en su posición.
+prompt.it: Dispositivo di bloccaggio secondo IEC 60617-2: un chiavistello della parte fissa tiene il collegamento meccanico in posizione.
+prompt.fr: Dispositif de blocage selon la CEI 60617-2 : un verrou de la partie fixe maintient la liaison mécanique en position.
+keywords.de: Blockierung, Blockiereinrichtung, Riegel, festgesetzt, gesperrt, Wirkverbindung, IEC 60617-2
+keywords.en: blocking device, blocking, bolt, locked, blocked, mechanical link, IEC 60617-2
+keywords.es: bloqueo, cerrojo, bloqueado, enlace mecánico, IEC 60617-2
+keywords.it: bloccaggio, chiavistello, bloccato, collegamento meccanico, IEC 60617-2
+keywords.fr: blocage, verrou, bloqué, liaison mécanique, CEI 60617-2
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 20 mm
+Width.us = 0.8 in
+Height = 10 mm
+Height.us = 0.4 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# die Beschriftung neben dem Symbol, aufrecht wie bei Visios Elektro-Shapes; die Breite mit
+# Spielraum für die fette Schrift mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Electrical;Machine"
+
+[Controls]
+Row_1:  X = Width*0.5; Y = Height+1 mm+0.5*(ABS(SIN(Angle))*TxtWidth+ABS(COS(Angle))*TxtHeight)
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*0.5
+LineTo  X = Width*0.05; Y = Height*0.5
+MoveTo  X = Width*0.085; Y = Height*0.5
+LineTo  X = Width*0.135; Y = Height*0.5
+MoveTo  X = Width*0.17; Y = Height*0.5
+LineTo  X = Width*0.22; Y = Height*0.5
+MoveTo  X = Width*0.255; Y = Height*0.5
+LineTo  X = Width*0.305; Y = Height*0.5
+MoveTo  X = Width*0.34; Y = Height*0.5
+LineTo  X = Width*0.39; Y = Height*0.5
+MoveTo  X = Width*0.425; Y = Height*0.5
+LineTo  X = Width*0.475; Y = Height*0.5
+MoveTo  X = Width*0.51; Y = Height*0.5
+LineTo  X = Width*0.56; Y = Height*0.5
+MoveTo  X = Width*0.595; Y = Height*0.5
+LineTo  X = Width*0.645; Y = Height*0.5
+MoveTo  X = Width*0.68; Y = Height*0.5
+LineTo  X = Width*0.73; Y = Height*0.5
+MoveTo  X = Width*0.765; Y = Height*0.5
+LineTo  X = Width*0.815; Y = Height*0.5
+MoveTo  X = Width*0.85; Y = Height*0.5
+LineTo  X = Width*0.9; Y = Height*0.5
+MoveTo  X = Width*0.935; Y = Height*0.5
+LineTo  X = Width*0.985; Y = Height*0.5
+MoveTo  X = Width*0.39; Y = Height*0.72
+LineTo  X = Width*0.61; Y = Height*0.72
+MoveTo  X = Width*0.5; Y = Height*0.72
+LineTo  X = Width*0.5; Y = Height*0.3
+MoveTo  X = Width*0.4; Y = Height*0.72
+LineTo  X = Width*0.45; Y = Height*0.86
+MoveTo  X = Width*0.48; Y = Height*0.72
+LineTo  X = Width*0.53; Y = Height*0.86
+MoveTo  X = Width*0.56; Y = Height*0.72
+LineTo  X = Width*0.61; Y = Height*0.86

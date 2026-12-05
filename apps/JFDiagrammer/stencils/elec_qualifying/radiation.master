@@ -1,0 +1,171 @@
+# Erzeugt von stencils/make_electrical.py (JD30) -- nicht von Hand ändern.
+# Strahlung (IEC 60617-2, Strahlung): zwei parallele Pfeile 6,2 mm im Abstand 2,8 mm, schräg nach rechts
+# unten (drehen oder spiegeln für die Richtung).  Art im Kontextmenü: nicht ionisierend (elektromagnetisch,
+# Licht, Funk) oder ionisierend (ein kleiner Kreis am Ende jedes Pfeils).  Visios „Strahlung“.  Unsicher:
+# die Form der ionisierenden Strahlung (eigene Annahme); die kohärente Strahlung fehlt (Form nicht
+# sicher bekannt).
+master: Radiation
+name.de: Strahlung
+name.en: Radiation
+name.es: Radiación
+name.it: Radiazione
+name.fr: Rayonnement
+prompt.de: Kennzeichen Strahlung nach IEC 60617-2: zwei parallele Pfeile, nicht ionisierend (Licht, Funk) oder ionisierend. Varianten im Kontextmenü.
+prompt.en: Qualifier radiation to IEC 60617-2: two parallel arrows, non-ionizing (light, radio) or ionizing. Variants in the context menu.
+prompt.es: Símbolo de radiación según IEC 60617-2: dos flechas paralelas, no ionizante (luz, radio) o ionizante. Variantes en el menú contextual.
+prompt.it: Simbolo di radiazione secondo IEC 60617-2: due frecce parallele, non ionizzante (luce, radio) o ionizzante. Varianti nel menu contestuale.
+prompt.fr: Symbole de rayonnement selon la CEI 60617-2 : deux flèches parallèles, non ionisant (lumière, radio) ou ionisant. Variantes dans le menu contextuel.
+keywords.de: Strahlung, Licht, Lichtstrahlung, ionisierend, nicht ionisierend, Strahlungspfeile, optisch, IEC 60617-2
+keywords.en: radiation, light, ionizing, non-ionizing, radiation arrows, optical, photosensitive, IEC 60617-2
+keywords.es: radiación, luz, ionizante, no ionizante, flechas, óptico, IEC 60617-2
+keywords.it: radiazione, luce, ionizzante, non ionizzante, frecce, ottico, IEC 60617-2
+keywords.fr: rayonnement, lumière, ionisant, non ionisant, flèches, optique, CEI 60617-2
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 10 mm
+Width.us = 0.4 in
+Height = 10 mm
+Height.us = 0.4 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+# Gruppe mit dem Teil Ink: ein Klick nimmt das ganze Symbol, die eigene Geometrie liegt hinter Ink
+SelectMode = 0
+DisplayMode = 1
+# die Beschriftung neben dem Symbol, aufrecht wie bei Visios Elektro-Shapes; die Breite mit
+# Spielraum für die fette Schrift mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Electrical;Qualifier"
+Kind:  Value = MAX(0,LOOKUP(Prop.Kind,Prop.Kind.Format))
+
+[Property]
+Kind:  Type = 1
+        Label.de = "Art"
+        Label.en = "Kind"
+        Label.es = "Tipo"
+        Label.it = "Tipo"
+        Label.fr = "Type"
+        Prompt.de = "Nicht ionisierende (Licht, Funk) oder ionisierende Strahlung"
+        Prompt.en = "Non-ionizing (light, radio) or ionizing radiation"
+        Prompt.es = "Radiación no ionizante (luz, radio) o ionizante"
+        Prompt.it = "Radiazione non ionizzante (luce, radio) o ionizzante"
+        Prompt.fr = "Rayonnement non ionisant (lumière, radio) ou ionisant"
+        Format.de = "Nicht ionisierend;Ionisierend"
+        Format.en = "Non-ionizing;Ionizing"
+        Format.es = "No ionizante;Ionizante"
+        Format.it = "Non ionizzante;Ionizzante"
+        Format.fr = "Non ionisant;Ionisant"
+        Value = INDEX(0,Prop.Kind.Format)
+
+[Actions]
+Kind:  Action = 0
+        Menu.de = "Art"
+        Menu.en = "Kind"
+        Menu.es = "Tipo"
+        Menu.it = "Tipo"
+        Menu.fr = "Type"
+Kind0:  Action = SETF(GETREF(Prop.Kind),"INDEX(0,Prop.Kind.Format)")
+        Checked = User.Kind=0; FlyoutChild = TRUE
+        Menu.de = "Nicht ionisierend"
+        Menu.en = "Non-ionizing"
+        Menu.es = "No ionizante"
+        Menu.it = "Non ionizzante"
+        Menu.fr = "Non ionisant"
+Kind1:  Action = SETF(GETREF(Prop.Kind),"INDEX(1,Prop.Kind.Format)")
+        Checked = User.Kind=1; FlyoutChild = TRUE
+        Menu.de = "Ionisierend"
+        Menu.en = "Ionizing"
+        Menu.es = "Ionizante"
+        Menu.it = "Ionizzante"
+        Menu.fr = "Ionisant"
+
+[Controls]
+Row_1:  X = Width+1 mm+0.5*(ABS(SIN(Angle))*TxtHeight+ABS(COS(Angle))*TxtWidth); Y = Height*0.5
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Geometry]
+NoShow = NOT(User.Kind=0)
+NoFill = TRUE
+MoveTo  X = Width*0.1818; Y = Height*0.6202
+LineTo  X = Width*(5.0565/10); Y = Height*(2.9635/10)
+MoveTo  X = Width*0.3798; Y = Height*0.8182
+LineTo  X = Width*(7.0365/10); Y = Height*(4.9435/10)
+
+[Geometry]
+NoShow = NOT(User.Kind=1)
+NoFill = TRUE
+Ellipse  X = Width*0.1818; Y = Height*0.6202; A = Width*0.2418; B = Height*0.6202; C = Width*0.1818; D = Height*0.6802
+MoveTo  X = Width*0.2242; Y = Height*0.5778
+LineTo  X = Width*(5.0565/10); Y = Height*(2.9635/10)
+Ellipse  X = Width*0.3798; Y = Height*0.8182; A = Width*0.4398; B = Height*0.8182; C = Width*0.3798; D = Height*0.8782
+MoveTo  X = Width*0.4222; Y = Height*0.7758
+LineTo  X = Width*(7.0365/10); Y = Height*(4.9435/10)
+
+[Part Ink]
+
+[Shape]
+# fest in der Linienfarbe des Symbols (Pfeilspitzen, kurze Platte, Punkte)
+LineColor = Sheet.1!LineColor
+LineWeight = Sheet.1!LineWeight
+LinePattern = 1
+FillForegnd = Sheet.1!LineColor
+FillBkgnd = Sheet.1!LineColor
+FillPattern = 1
+FillForegndTrans = 0%
+ShdwPattern = 0
+LockTextEdit = 1
+
+[Geometry]
+NoShow = NOT(Sheet.1!User.Kind=0)
+MoveTo  X = Width*0.6202; Y = Height*0.1818
+LineTo  X = Width*(5.4242/10); Y = Height*(3.5858/10)
+LineTo  X = Width*(4.4342/10); Y = Height*(2.5958/10)
+LineTo  X = Width*0.6202; Y = Height*0.1818
+
+[Geometry]
+NoShow = NOT(Sheet.1!User.Kind=0)
+MoveTo  X = Width*0.8182; Y = Height*0.3798
+LineTo  X = Width*(7.4042/10); Y = Height*(5.5658/10)
+LineTo  X = Width*(6.4142/10); Y = Height*(4.5758/10)
+LineTo  X = Width*0.8182; Y = Height*0.3798
+
+[Geometry]
+NoShow = NOT(Sheet.1!User.Kind=1)
+MoveTo  X = Width*0.6202; Y = Height*0.1818
+LineTo  X = Width*(5.4242/10); Y = Height*(3.5858/10)
+LineTo  X = Width*(4.4342/10); Y = Height*(2.5958/10)
+LineTo  X = Width*0.6202; Y = Height*0.1818
+
+[Geometry]
+NoShow = NOT(Sheet.1!User.Kind=1)
+MoveTo  X = Width*0.8182; Y = Height*0.3798
+LineTo  X = Width*(7.4042/10); Y = Height*(5.5658/10)
+LineTo  X = Width*(6.4142/10); Y = Height*(4.5758/10)
+LineTo  X = Width*0.8182; Y = Height*0.3798

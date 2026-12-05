@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 48" width="256" height="192"
+     fill="none" stroke="#2E343B" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round">
+  <title>Mail room 2: pigeonholes, some with letters</title>
+  <rect class="shade" x="6" y="4" width="52" height="40" rx="1.5" fill="#DCDFE3"/>
+  <g class="body" fill="#F7F8FA">
+    <rect x="9" y="7" width="14" height="16"/><rect x="25" y="7" width="14" height="16"/><rect x="41" y="7" width="14" height="16"/>
+    <rect x="9" y="25" width="14" height="16"/><rect x="25" y="25" width="14" height="16"/><rect x="41" y="25" width="14" height="16"/>
+  </g>
+  <g class="tint" fill="#4F7396"><rect x="11" y="13" width="10" height="8"/><rect x="43" y="13" width="10" height="8"/><rect x="27" y="31" width="10" height="8"/></g>
+  <path class="body" d="M11 13L16 17L21 13M43 13L48 17L53 13M27 31L32 35L37 31" stroke="#F7F8FA" stroke-width="1"/>
+</svg>

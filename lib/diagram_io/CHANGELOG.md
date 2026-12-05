@@ -10,6 +10,7 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 
 ### Added
 
+- (JD35) The stencil category `electrical` (`stencil::CATEGORIES`): JFDiagrammer's electrical stencils, a submenu of Konstruktion
 - (JD32) Stencil sources for foreign icons: `svg:` in a part's header (the part drawn from an SVG, a group of one subshape per format), `notice:` in stencil.txt (`stencil::Built::notice` and the document property Kommentare, `dc:description`), `stencil::Built::names` (the title in five languages), the category `aws` (JFDiagrammer's AWS architecture stencils). The SVG import takes `defs` and `clip-path` naming a clipPath of one rectangle that clips nothing (an editor's export), checked against the curves' true extent; a clip that would cut something off stays an error. The theme locks a shape sets (`LockThemeColors`, `LockThemeEffects` ... `LockVariation`) and its `ShdwPattern` also go onto the subshapes of its SVG drawing
 - (JD28) Template starters: shape data and User cells of a shape (`Prop.<Row>`, in five languages too, `User.<Row>`) and `layout: orgchart` (the charts laid out under their roots); the context register `orgchart` (`template::REGISTERS`); stencil fields with `Unit = date` and a fixed clock while a stencil builds (`stencil::BUILD_CLOCK`)
 - (JD28) Stencil master texts with run marks `{cp N}` (`diagram_core::field::marked`): the tool refuses a mark without its [Character] row, with file and line; a further [Character] row gets every cell it does not name (Visio 16 reads a missing one as 0, FontScale too, not as the style's); it refuses field marks that do not count 0, 1, 2 ... in the text (Visio 16 counts them and does not read their number)
@@ -20,6 +21,7 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 - (JD34) Template starters: the shape data and User cells of a group's parts (`Sub.<n>.Prop.<Row>`, `Sub.<n>.User.<Row>`, n from 1 in the order of the master's parts; no languages; a part or row the master lacks is a build error with file and line); a connector master between two shapes (Stencil, Master, From, To) takes Actions rows and shape data
 - (JD38) Stencil sources: `line_pattern: tile | scaled` makes a master a custom line pattern (PatternFlags 49 or 113, as Visio's own patterns), for `LinePattern = USE("name")`
 
+- (JD37) Stencil sources: `[SvgColors]` (rows `Color = #RRGGBB; Value = <formula or colour>`) writes a colour of the master's `svg:` drawings as that value wherever they fill or stroke in it, `Sheet.1!` being the master shape (also in included files; without `svg:` or with a colour twice a build error). Template starters: `Controls.<Row>.On = "row"` and `Controls.<Row>.Point = n` glue a control handle of the shape to connection point n (from 1) of the shape of an earlier row, as the app glues a dragged handle (`LOC(PNT(...))`)
 ### Changed
 
 - The readers of .vsdx and .vdx give the field marks of a text the Field rows Visio 16 shows for them (`diagram_core::field::count_marks`): files whose marks are out of order show what Visio shows; those of Visio are in order already

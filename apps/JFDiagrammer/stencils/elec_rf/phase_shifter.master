@@ -1,0 +1,140 @@
+# Erzeugt von stencils/make_electrical.py (JD30) -- nicht von Hand ändern.
+# Phasenschieber (IEC 60617-10): ein Rechteck 10 x 7 mm mit φ auf dem Übertragungsweg, waagrecht 20 x 10 mm;
+# einstellbar (Kontextmenü) mit dem schrägen Pfeil (IEC 60617-2) durch das Rechteck.  Visios „Phasenschi…“
+# und „Phasensch. (abgestimmt)“.
+master: Phase shifter
+name.de: Phasenschieber
+name.en: Phase shifter
+name.es: Desfasador
+name.it: Sfasatore
+name.fr: Déphaseur
+prompt.de: Phasenschieber nach IEC 60617-10: ein Rechteck mit φ auf dem Übertragungsweg, wahlweise einstellbar (abgestimmt) mit dem schrägen Pfeil. Varianten im Kontextmenü.
+prompt.en: Phase shifter to IEC 60617-10: a rectangle with φ on the transmission path, optionally adjustable (tuned) with the oblique arrow. Variants in the context menu.
+prompt.es: Desfasador según IEC 60617-10: un rectángulo con φ sobre la vía de transmisión, opcionalmente ajustable con la flecha oblicua. Variantes en el menú contextual.
+prompt.it: Sfasatore secondo IEC 60617-10: un rettangolo con φ sulla via di trasmissione, a scelta regolabile con la freccia obliqua. Varianti nel menu contestuale.
+prompt.fr: Déphaseur selon la CEI 60617-10 : un rectangle avec φ sur la voie de transmission, au choix réglable avec la flèche oblique. Variantes dans le menu contextuel.
+keywords.de: Phasenschieber, Phase, Phasendrehung, einstellbar, abgestimmt, Wellenleiter, IEC 60617-10
+keywords.en: phase shifter, phase, phase changer, adjustable, tuned, waveguide, IEC 60617-10
+keywords.es: desfasador, fase, ajustable, guía de onda, microondas, IEC 60617-10
+keywords.it: sfasatore, fase, regolabile, guida d'onda, microonde, IEC 60617-10
+keywords.fr: déphaseur, phase, réglable, guide d'ondes, hyperfréquence, CEI 60617-10
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 20 mm
+Width.us = 0.8 in
+Height = 10 mm
+Height.us = 0.4 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# Gruppe mit dem Teil Ink: ein Klick nimmt das ganze Symbol, die eigene Geometrie liegt hinter Ink
+SelectMode = 0
+DisplayMode = 1
+# die Beschriftung neben dem Symbol, aufrecht wie bei Visios Elektro-Shapes; die Breite mit
+# Spielraum für die fette Schrift mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Electrical;RF"
+Variable:  Value = IF(Prop.Variable,1,0)
+
+[Property]
+Variable:  Type = 3
+        Label.de = "Einstellbar"
+        Label.en = "Variable"
+        Label.es = "Ajustable"
+        Label.it = "Regolabile"
+        Label.fr = "Réglable"
+        Prompt.de = "Phasenschiebung einstellbar, abgestimmt (Pfeil schräg durch)"
+        Prompt.en = "Adjustable, tuned phase shift (an arrow across)"
+        Prompt.es = "Desfase ajustable (flecha oblicua)"
+        Prompt.it = "Sfasamento regolabile (freccia obliqua)"
+        Prompt.fr = "Déphasage réglable (flèche oblique)"
+        Value = FALSE
+
+[Actions]
+Variable:  Action = SETF(GETREF(Prop.Variable),NOT(Prop.Variable))
+        Checked = User.Variable=1
+        Menu.de = "Einstellbar"
+        Menu.en = "Variable"
+        Menu.es = "Ajustable"
+        Menu.it = "Regolabile"
+        Menu.fr = "Réglable"
+
+[Controls]
+Row_1:  X = Width*0.5; Y = Height+1 mm+0.5*(ABS(SIN(Angle))*TxtWidth+ABS(COS(Angle))*TxtHeight)
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+
+[Geometry]
+MoveTo  X = Width*0.25; Y = Height*0.15
+LineTo  X = Width*0.75; Y = Height*0.15
+LineTo  X = Width*0.75; Y = Height*0.85
+LineTo  X = Width*0.25; Y = Height*0.85
+LineTo  X = Width*0.25; Y = Height*0.15
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*0.5
+LineTo  X = Width*0.25; Y = Height*0.5
+MoveTo  X = Width*0.75; Y = Height*0.5
+LineTo  X = Width; Y = Height*0.5
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width*0.5638; B = Height*0.5; C = Width*0.5; D = Height*0.6276
+MoveTo  X = Width*0.5; Y = Height*0.2888
+LineTo  X = Width*0.5; Y = Height*0.7112
+
+[Geometry]
+NoShow = NOT(User.Variable=1)
+NoFill = TRUE
+MoveTo  X = Width*0.22; Y = Height*0.06
+LineTo  X = Width*0.7073; Y = Height*0.8574
+
+[Part Ink]
+
+[Shape]
+# fest in der Linienfarbe des Symbols (Pfeilspitzen, kurze Platte, Punkte)
+LineColor = Sheet.1!LineColor
+LineWeight = Sheet.1!LineWeight
+LinePattern = 1
+FillForegnd = Sheet.1!LineColor
+FillBkgnd = Sheet.1!LineColor
+FillPattern = 1
+FillForegndTrans = 0%
+ShdwPattern = 0
+LockTextEdit = 1
+
+[Geometry]
+NoShow = NOT(Sheet.1!User.Variable=1)
+MoveTo  X = Width*0.77; Y = Height*0.96
+LineTo  X = Width*(13.5953/20); Y = Height*(8.9632/10)
+LineTo  X = Width*(14.4185/20); Y = Height*(7.9571/10)
+LineTo  X = Width*0.77; Y = Height*0.96

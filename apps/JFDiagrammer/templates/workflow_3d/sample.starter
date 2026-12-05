@@ -1,0 +1,63 @@
+# Erzeugt von templates/make_3d_templates.py (JD37) -- nicht von Hand ändern.
+# Startdiagramm „Beispiel: Rechnung bezahlen“ (VL-23, 3D): Lieferant, Rechnung, Buchhaltung, Freigabe und Bank
+# als 3D-Symbole, mit dynamischen Verbindern verbunden.
+starter: sample
+name.de: Beispiel: Rechnung bezahlen
+name.en: Sample: Paying an invoice
+name.es: Ejemplo: pagar una factura
+name.it: Esempio: pagare una fattura
+name.fr: Exemple : payer une facture
+description.de: Ein kleiner Ablauf von der Rechnung bis zur Überweisung in 3D, zum Abwandeln.
+description.en: A small workflow from the invoice to the transfer in 3-D, to adapt.
+description.es: Un pequeño flujo desde la factura hasta la transferencia en 3D, para adaptar.
+description.it: Un piccolo flusso dalla fattura al bonifico in 3D, da adattare.
+description.fr: Un petit flux de la facture au virement en 3D, à adapter.
+
+[Shapes]
+sup: Stencil = "workflow_objects_3d"; Master = "Supplier 3-D"
+     PinX = 30 mm; PinX.us = 1.063 in; PinY = 120 mm; PinY.us = 4.252 in
+     Width = 36 mm; Width.us = 1.276 in; Height = 27 mm; Height.us = 0.957 in
+     Text.de = "Lieferant"
+     Text.en = "Supplier"
+     Text.es = "Proveedor"
+     Text.it = "Fornitore"
+     Text.fr = "Fournisseur"
+bill: Stencil = "workflow_objects_3d"; Master = "Document 3-D"
+      PinX = 85 mm; PinX.us = 3.012 in; PinY = 120 mm; PinY.us = 4.252 in
+      Width = 36 mm; Width.us = 1.276 in; Height = 27 mm; Height.us = 0.957 in
+      Text.de = "Rechnung"
+      Text.en = "Invoice"
+      Text.es = "Factura"
+      Text.it = "Fattura"
+      Text.fr = "Facture"
+acc: Stencil = "departments_3d"; Master = "Accounting 3-D"
+     PinX = 140 mm; PinX.us = 4.961 in; PinY = 120 mm; PinY.us = 4.252 in
+     Width = 36 mm; Width.us = 1.276 in; Height = 27 mm; Height.us = 0.957 in
+ok: Stencil = "workflow_steps_3d"; Master = "Approve 3-D"
+    PinX = 195 mm; PinX.us = 6.909 in; PinY = 120 mm; PinY.us = 4.252 in
+    Width = 36 mm; Width.us = 1.276 in; Height = 27 mm; Height.us = 0.957 in
+    Text.de = "Freigeben"
+    Text.en = "Approve"
+    Text.es = "Aprobar"
+    Text.it = "Approvare"
+    Text.fr = "Approuver"
+bank: Stencil = "departments_3d"; Master = "Bank 3-D"
+      PinX = 250 mm; PinX.us = 8.858 in; PinY = 120 mm; PinY.us = 4.252 in
+      Width = 36 mm; Width.us = 1.276 in; Height = 27 mm; Height.us = 0.957 in
+      Text.de = "Überweisen"
+      Text.en = "Transfer"
+      Text.es = "Transferir"
+      Text.it = "Bonificare"
+      Text.fr = "Virer"
+c1: From = "sup"; To = "bill"
+c2: From = "bill"; To = "acc"
+c3: From = "acc"; To = "ok"
+c4: From = "ok"; To = "bank"
+tip: Stencil = "callouts"; Master = "Tip"; Tip = TRUE
+     PinX = 230 mm; PinX.us = 8.15 in; PinY = 180 mm; PinY.us = 6.378 in
+     Width = 100 mm; Width.us = 3.543 in; Height = 22 mm; Height.us = 0.78 in
+     Text.de = "Tipp: Ziehen Sie Abteilungen, Objekte und Schritte aus den 3D-Schablonen links auf die Seite und verbinden Sie sie mit Pfeilen. Diesen Hinweis können Sie löschen."
+     Text.en = "Tip: Drag departments, objects and steps from the 3-D stencils on the left onto the page and connect them with arrows. You can delete this note."
+     Text.es = "Consejo: arrastre departamentos, objetos y pasos desde las colecciones de formas 3D de la izquierda a la página y conéctelos con flechas. Puede eliminar esta nota."
+     Text.it = "Suggerimento: trascinare reparti, oggetti e passi dalle raccolte di forme 3D a sinistra sulla pagina e collegarli con frecce. È possibile eliminare questa nota."
+     Text.fr = "Astuce : faites glisser des services, des objets et des étapes des bibliothèques de formes 3D à gauche sur la page et reliez-les par des flèches. Vous pouvez supprimer cette note."

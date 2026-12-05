@@ -1,0 +1,40 @@
+#!args --no-system-fonts
+# JFDiagrammer, JD37: Detailliertes Netzwerk 3D (VL-51) -- Datei › Neu › Netzwerk has it next to the 2-D one;
+# from its starter: the 3-D devices with their names, the eight 3-D stencils and the room elements; the
+# router has the same shape data as the 2-D one (IP address typed); a web server from Server 3D dropped
+click tab:"Datei"
+expect button:"Neu" selected
+click button:"Netzwerk"
+expect button:"Detailliertes Netzwerk" exists
+expect button:"Detailliertes Netzwerk 3D" exists
+click button:"Detailliertes Netzwerk 3D"
+click button:"Beispiel: Büronetz"
+expect button:"Beispiel: Büronetz" checked
+click button:"Erstellen"
+expect tab:"Netzwerk und Peripheriegeräte 3D" selected
+expect tab:"Computer und Monitore 3D" exists
+expect tab:"Server 3D" exists
+expect tab:"Netzwerksymbole 3D" exists
+expect tab:"Detailliertes Netzwerkdiagramm 3D" exists
+expect tab:"Netzwerkstandorte 3D" exists
+expect tab:"Gestellmontierte Server 3D" exists
+expect tab:"Netzwerkraumelemente" exists
+expect listitem:"Internet" exists
+expect listitem:"PC-01" rect 642 610 69 48
+expect listitem:"Laptop-03" rect 897 608 66 45
+shot build/JFDiagrammer-network-3d.png
+# the router's shape data are the 2-D router's
+click listitem:"Router"
+cmd 5139
+expect tab:"Shape-Daten" selected
+expect text:"IP-Adresse" exists
+click #20788
+type "10.0.0.1"
+key enter
+expect #20788 text "10.0.0.1"
+# a web server from Server 3D: the role server in 3-D
+click tab:"Server 3D"
+drag button:"Webserver" 880,640
+expect listitem:"Webserver.103" rect 862 619 37 40
+expect text:"IP-Adresse" exists
+shot build/JFDiagrammer-network-3d-drop.png

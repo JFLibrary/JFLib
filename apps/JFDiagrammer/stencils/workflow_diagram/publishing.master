@@ -1,0 +1,26 @@
+# Erzeugt von stencils/make_bp_symbols.py (JD36) -- nicht von Hand ändern.
+# Veröffentlichung (SH-034, JD36): eigene Grafik im Stil des Symbolsatzes (publishing.svg)
+master: Publishing
+name.de: Veröffentlichung
+name.en: Publishing
+name.es: Publicación
+name.it: Pubblicazione
+name.fr: Publication
+prompt.de: Eine Stelle, die Zeitschriften, Broschüren oder andere Schriften herausgibt.
+prompt.en: A unit that publishes magazines, brochures or other printed matter.
+prompt.es: Una unidad que publica revistas, folletos u otros impresos.
+prompt.it: Un'unità che pubblica riviste, opuscoli o altri stampati.
+prompt.fr: Une unité qui publie des magazines, des brochures ou d'autres imprimés.
+keywords.de: Veröffentlichung, Verlag, Zeitschrift, Heft, Broschüre, Publikation
+keywords.en: publishing, publication, magazine, issue, brochure, press
+keywords.es: publicación, editorial, revista, folleto, edición
+keywords.it: pubblicazione, editoria, rivista, opuscolo, edizione
+keywords.fr: publication, édition, magazine, revue, brochure
+text.de: Veröffentlichung
+text.en: Publishing
+text.es: Publicación
+text.it: Pubblicazione
+text.fr: Publication
+line_style: Connector
+svg: publishing.svg
+include: ../workflow_common/icon.inc

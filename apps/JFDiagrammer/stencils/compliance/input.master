@@ -1,0 +1,26 @@
+# Erzeugt von stencils/make_bp_symbols.py (JD36) -- nicht von Hand ändern.
+# Eingabe (SH-039, JD36): eigene Grafik im Stil des Symbolsatzes (input.svg)
+master: Input
+name.de: Eingabe
+name.en: Input
+name.es: Entrada
+name.it: Input
+name.fr: Entrée
+prompt.de: Ein Dokument oder Datenbestand, der in den Prozess eingeht.
+prompt.en: A document or data that goes into the process.
+prompt.es: Un documento o datos que entran en el proceso.
+prompt.it: Un documento o dati che entrano nel processo.
+prompt.fr: Un document ou des données qui entrent dans le processus.
+keywords.de: Eingabe, Dokument, Daten, Eingang, Compliance
+keywords.en: input, document, data, incoming, compliance
+keywords.es: entrada, documento, datos
+keywords.it: input, documento, dati
+keywords.fr: entrée, document, données
+text.de: Eingabe
+text.en: Input
+text.es: Entrada
+text.it: Input
+text.fr: Entrée
+line_style: Connector
+svg: input.svg
+include: ../workflow_common/icon.inc

@@ -1,0 +1,122 @@
+# Erzeugt von stencils/make_electrical.py (JD30) -- nicht von Hand ändern.
+# Zweiphasenwicklung (IEC 60617-6, Schaltungen von Wicklungen): zwei Striche 6,5 mm im rechten Winkel.
+# Leiter im Kontextmenü: Dreileiter (in der Ecke verkettet) oder Vierleiter (zwei getrennte Wicklungen, die
+# Ecke 1,4 mm offen).  Visios „2-Phasen 3-Draht“ und „2-Phasen 4-Draht“.  Unsicher: die Form des
+# Vierleiter-Kennzeichens (eigene Annahme).
+master: Two-phase connection
+name.de: Zweiphasenschaltung
+name.en: Two-phase connection
+name.es: Conexión bifásica
+name.it: Collegamento bifase
+name.fr: Couplage diphasé
+prompt.de: Kennzeichen Zweiphasenwicklung nach IEC 60617-6: zwei Striche im rechten Winkel, verkettet (Dreileiter) oder getrennt (Vierleiter). Varianten im Kontextmenü.
+prompt.en: Qualifier two-phase winding to IEC 60617-6: two strokes at a right angle, joined (three-wire) or separate (four-wire). Variants in the context menu.
+prompt.es: Símbolo de devanado bifásico según IEC 60617-6: dos trazos en ángulo recto, unidos (tres hilos) o separados (cuatro hilos). Variantes en el menú contextual.
+prompt.it: Simbolo di avvolgimento bifase secondo IEC 60617-6: due tratti ad angolo retto, uniti (tre fili) o separati (quattro fili). Varianti nel menu contestuale.
+prompt.fr: Symbole d'enroulement diphasé selon la CEI 60617-6 : deux traits à angle droit, reliés (trois fils) ou séparés (quatre fils). Variantes dans le menu contextuel.
+keywords.de: Zweiphasen, zweiphasig, Zweiphasenwicklung, Dreileiter, Vierleiter, Schaltgruppe, IEC 60617-6
+keywords.en: two-phase, two-phase winding, quarter-phase, three-wire, four-wire, vector group, IEC 60617-6
+keywords.es: bifásico, devanado bifásico, tres hilos, cuatro hilos, grupo de conexión, IEC 60617-6
+keywords.it: bifase, avvolgimento bifase, tre fili, quattro fili, gruppo vettoriale, IEC 60617-6
+keywords.fr: diphasé, enroulement diphasé, trois fils, quatre fils, couplage, CEI 60617-6
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 10 mm
+Width.us = 0.4 in
+Height = 10 mm
+Height.us = 0.4 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+# die Beschriftung neben dem Symbol, aufrecht wie bei Visios Elektro-Shapes; die Breite mit
+# Spielraum für die fette Schrift mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Electrical;Qualifier"
+Conductors:  Value = MAX(0,LOOKUP(Prop.Conductors,Prop.Conductors.Format))
+
+[Property]
+Conductors:  Type = 1
+        Label.de = "Leiter"
+        Label.en = "Conductors"
+        Label.es = "Conductores"
+        Label.it = "Conduttori"
+        Label.fr = "Conducteurs"
+        Prompt.de = "Dreileiter (die Wicklungen verkettet) oder Vierleiter (zwei getrennte Wicklungen)"
+        Prompt.en = "Three-wire (the windings joined) or four-wire (two separate windings)"
+        Prompt.es = "Tres hilos (devanados unidos) o cuatro hilos (dos devanados separados)"
+        Prompt.it = "Tre fili (avvolgimenti uniti) o quattro fili (due avvolgimenti separati)"
+        Prompt.fr = "Trois fils (enroulements reliés) ou quatre fils (deux enroulements séparés)"
+        Format.de = "Dreileiter;Vierleiter"
+        Format.en = "Three-wire;Four-wire"
+        Format.es = "Tres hilos;Cuatro hilos"
+        Format.it = "Tre fili;Quattro fili"
+        Format.fr = "Trois fils;Quatre fils"
+        Value = INDEX(0,Prop.Conductors.Format)
+
+[Actions]
+Conductors:  Action = 0
+        Menu.de = "Leiter"
+        Menu.en = "Conductors"
+        Menu.es = "Conductores"
+        Menu.it = "Conduttori"
+        Menu.fr = "Conducteurs"
+Conductors0:  Action = SETF(GETREF(Prop.Conductors),"INDEX(0,Prop.Conductors.Format)")
+        Checked = User.Conductors=0; FlyoutChild = TRUE
+        Menu.de = "Dreileiter"
+        Menu.en = "Three-wire"
+        Menu.es = "Tres hilos"
+        Menu.it = "Tre fili"
+        Menu.fr = "Trois fils"
+Conductors1:  Action = SETF(GETREF(Prop.Conductors),"INDEX(1,Prop.Conductors.Format)")
+        Checked = User.Conductors=1; FlyoutChild = TRUE
+        Menu.de = "Vierleiter"
+        Menu.en = "Four-wire"
+        Menu.es = "Cuatro hilos"
+        Menu.it = "Quattro fili"
+        Menu.fr = "Quatre fils"
+
+[Controls]
+Row_1:  X = Width+1 mm+0.5*(ABS(SIN(Angle))*TxtHeight+ABS(COS(Angle))*TxtWidth); Y = Height*0.5
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Geometry]
+NoShow = NOT(User.Conductors=0)
+NoFill = TRUE
+MoveTo  X = Width*0.175; Y = Height*0.825
+LineTo  X = Width*0.175; Y = Height*0.175
+LineTo  X = Width*0.825; Y = Height*0.175
+
+[Geometry]
+NoShow = NOT(User.Conductors=1)
+NoFill = TRUE
+MoveTo  X = Width*0.175; Y = Height*0.825
+LineTo  X = Width*0.175; Y = Height*0.315
+MoveTo  X = Width*0.315; Y = Height*0.175
+LineTo  X = Width*0.825; Y = Height*0.175

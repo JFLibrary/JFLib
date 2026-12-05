@@ -1,0 +1,104 @@
+# Erzeugt von stencils/make_electrical.py (JD30) -- nicht von Hand ändern.
+# Sternschaltung (IEC 60617-6, Schaltungen von Wicklungen): drei Striche aus der Mitte, einer nach oben.
+# Kontextmenü „Sternpunkt herausgeführt“ (Dreiphasen-Vierleiter): ein vierter Strich aus der Mitte nach
+# unten.  Visios „3-Phasen-Stern“ und „3-Phasen 4-Draht“.  Unsicher: die Form des herausgeführten
+# Sternpunkts (eigene Annahme, wie bei der Maschine mit Sternpunkt in sym_rot2.py).
+master: Star connection
+name.de: Sternschaltung
+name.en: Star connection
+name.es: Conexión en estrella
+name.it: Collegamento a stella
+name.fr: Couplage en étoile
+prompt.de: Kennzeichen Sternschaltung (dreiphasig) nach IEC 60617-6, zum Einsetzen in Wicklungen und Transformatoren. Varianten im Kontextmenü.
+prompt.en: Qualifier star connection (three-phase) to IEC 60617-6, to put into windings and transformers. Variants in the context menu.
+prompt.es: Símbolo de conexión en estrella (trifásica) según IEC 60617-6, para devanados y transformadores. Variantes en el menú contextual.
+prompt.it: Simbolo di collegamento a stella (trifase) secondo IEC 60617-6, per avvolgimenti e trasformatori. Varianti nel menu contestuale.
+prompt.fr: Symbole du couplage en étoile (triphasé) selon la CEI 60617-6, pour enroulements et transformateurs. Variantes dans le menu contextuel.
+keywords.de: Stern, Sternschaltung, Y, Sternpunkt, Vierleiter, dreiphasig, Schaltgruppe, IEC 60617-6
+keywords.en: star, star connection, wye, neutral, four-wire, three-phase, vector group, IEC 60617-6
+keywords.es: estrella, conexión en estrella, Y, neutro, cuatro hilos, trifásica, IEC 60617-6
+keywords.it: stella, collegamento a stella, Y, neutro, quattro fili, trifase, IEC 60617-6
+keywords.fr: étoile, couplage en étoile, Y, neutre, quatre fils, triphasé, CEI 60617-6
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 10 mm
+Width.us = 0.4 in
+Height = 10 mm
+Height.us = 0.4 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+# die Beschriftung neben dem Symbol, aufrecht wie bei Visios Elektro-Shapes; die Breite mit
+# Spielraum für die fette Schrift mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Electrical;Qualifier"
+Neutral:  Value = IF(Prop.Neutral,1,0)
+
+[Property]
+Neutral:  Type = 3
+        Label.de = "Sternpunkt"
+        Label.en = "Neutral"
+        Label.es = "Neutro"
+        Label.it = "Neutro"
+        Label.fr = "Neutre"
+        Prompt.de = "Sternpunkt herausgeführt (Dreiphasen-Vierleiter): ein Strich aus der Mitte nach unten"
+        Prompt.en = "Neutral brought out (three-phase four-wire): a stroke from the centre downwards"
+        Prompt.es = "Neutro accesible (trifásica de cuatro hilos): un trazo desde el centro hacia abajo"
+        Prompt.it = "Neutro accessibile (trifase a quattro fili): un tratto dal centro verso il basso"
+        Prompt.fr = "Neutre sorti (triphasé à quatre fils) : un trait du centre vers le bas"
+        Value = FALSE
+
+[Actions]
+Neutral:  Action = SETF(GETREF(Prop.Neutral),NOT(Prop.Neutral))
+        Checked = User.Neutral=1
+        Menu.de = "Sternpunkt herausgeführt"
+        Menu.en = "Neutral brought out"
+        Menu.es = "Neutro accesible"
+        Menu.it = "Neutro accessibile"
+        Menu.fr = "Neutre sorti"
+
+[Controls]
+Row_1:  X = Width+1 mm+0.5*(ABS(SIN(Angle))*TxtHeight+ABS(COS(Angle))*TxtWidth); Y = Height*0.5
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.5; Y = Height*0.44
+LineTo  X = Width*0.5; Y = Height*0.86
+MoveTo  X = Width*0.5; Y = Height*0.44
+LineTo  X = Width*0.1363; Y = Height*0.23
+MoveTo  X = Width*0.5; Y = Height*0.44
+LineTo  X = Width*0.8637; Y = Height*0.23
+
+[Geometry]
+NoShow = NOT(User.Neutral=1)
+NoFill = TRUE
+MoveTo  X = Width*0.5; Y = Height*0.44
+LineTo  X = Width*0.5; Y = Height*0.02

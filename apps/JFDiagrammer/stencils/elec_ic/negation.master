@@ -1,0 +1,185 @@
+# Erzeugt von stencils/make_electrical.py (JD30) -- nicht von Hand ändern.
+# Negation (IEC 60617-12, Negation am Eingang/Ausgang): Kreis 1,6 mm am Rand des Kastens 10 x 10 mm,
+# die Leitung weiter zum anderen Anschluss; am Ausgang sitzt der Kreis links (am Glied), am Eingang rechts.
+# Art im Kontextmenü: Negationskreis oder Polaritätsindikator (rechtwinkliges Dreieck auf der Leitung,
+# senkrechte Seite am Umriss, L-aktiv).  Anschlüsse links und rechts auf halber Höhe.  Visios
+# „Negativer Logikpunkt“.
+master: Negation
+name.de: Negation
+name.en: Negation indicator
+name.es: Indicador de negación
+name.it: Indicatore di negazione
+name.fr: Indicateur de négation
+prompt.de: Negationskreis nach IEC 60617-12 zum Ansetzen an einen Ein- oder Ausgang; auch als Polaritätsindikator (L-aktiv). Varianten im Kontextmenü.
+prompt.en: Negation circle to IEC 60617-12 to set at an input or output; also as a polarity indicator (active low). Variants in the context menu.
+prompt.es: Círculo de negación según IEC 60617-12 para colocar en una entrada o salida; también como indicador de polaridad (activo en bajo). Variantes en el menú contextual.
+prompt.it: Cerchio di negazione secondo IEC 60617-12 da applicare a un ingresso o a un'uscita; anche come indicatore di polarità (attivo basso). Varianti nel menu contestuale.
+prompt.fr: Cercle de négation selon la CEI 60617-12 à placer sur une entrée ou une sortie ; aussi en indicateur de polarité (actif à l'état bas). Variantes dans le menu contextuel.
+keywords.de: Negation, Negationskreis, invertiert, negierter Anschluss, Polaritätsindikator, L-aktiv, Negativer Logikpunkt, IEC 60617-12
+keywords.en: negation, negation circle, inverted, negated terminal, polarity indicator, active low, bubble, IEC 60617-12
+keywords.es: negación, círculo de negación, invertido, terminal negado, indicador de polaridad, activo en bajo, IEC 60617-12
+keywords.it: negazione, cerchio di negazione, invertito, terminale negato, indicatore di polarità, attivo basso, IEC 60617-12
+keywords.fr: négation, cercle de négation, inversé, borne inversée, indicateur de polarité, actif bas, CEI 60617-12
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 10 mm
+Width.us = 0.4 in
+Height = 10 mm
+Height.us = 0.4 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# die Beschriftung neben dem Symbol, aufrecht wie bei Visios Elektro-Shapes; die Breite mit
+# Spielraum für die fette Schrift mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Electrical;Logic;IC"
+Kind:  Value = MAX(0,LOOKUP(Prop.Kind,Prop.Kind.Format))
+Port:  Value = MAX(0,LOOKUP(Prop.Port,Prop.Port.Format))
+
+[Property]
+Kind:  Type = 1
+        Label.de = "Art"
+        Label.en = "Kind"
+        Label.es = "Tipo"
+        Label.it = "Tipo"
+        Label.fr = "Type"
+        Prompt.de = "Negationskreis oder Polaritätsindikator (L-aktiv)"
+        Prompt.en = "Negation circle or polarity indicator (active low)"
+        Prompt.es = "Círculo de negación o indicador de polaridad (activo en bajo)"
+        Prompt.it = "Cerchio di negazione o indicatore di polarità (attivo basso)"
+        Prompt.fr = "Cercle de négation ou indicateur de polarité (actif à l'état bas)"
+        Format.de = "Negation;Polaritätsindikator"
+        Format.en = "Negation;Polarity indicator"
+        Format.es = "Negación;Indicador de polaridad"
+        Format.it = "Negazione;Indicatore di polarità"
+        Format.fr = "Négation;Indicateur de polarité"
+        Value = INDEX(0,Prop.Kind.Format)
+Port:  Type = 1
+        Label.de = "Anschluss"
+        Label.en = "Terminal"
+        Label.es = "Terminal"
+        Label.it = "Terminale"
+        Label.fr = "Borne"
+        Prompt.de = "Am Ausgang (das Kennzeichen links am Glied) oder am Eingang (rechts am Glied)"
+        Prompt.en = "At an output (the mark on the left, at the element) or at an input (on the right)"
+        Prompt.es = "En una salida (la marca a la izquierda, junto al elemento) o en una entrada (a la derecha)"
+        Prompt.it = "Su un'uscita (il segno a sinistra, presso l'elemento) o su un ingresso (a destra)"
+        Prompt.fr = "À une sortie (la marque à gauche, contre l'élément) ou à une entrée (à droite)"
+        Format.de = "Ausgang;Eingang"
+        Format.en = "Output;Input"
+        Format.es = "Salida;Entrada"
+        Format.it = "Uscita;Ingresso"
+        Format.fr = "Sortie;Entrée"
+        Value = INDEX(0,Prop.Port.Format)
+
+[Actions]
+Kind:  Action = 0
+        Menu.de = "Art"
+        Menu.en = "Kind"
+        Menu.es = "Tipo"
+        Menu.it = "Tipo"
+        Menu.fr = "Type"
+Kind0:  Action = SETF(GETREF(Prop.Kind),"INDEX(0,Prop.Kind.Format)")
+        Checked = User.Kind=0; FlyoutChild = TRUE
+        Menu.de = "Negation"
+        Menu.en = "Negation"
+        Menu.es = "Negación"
+        Menu.it = "Negazione"
+        Menu.fr = "Négation"
+Kind1:  Action = SETF(GETREF(Prop.Kind),"INDEX(1,Prop.Kind.Format)")
+        Checked = User.Kind=1; FlyoutChild = TRUE
+        Menu.de = "Polaritätsindikator"
+        Menu.en = "Polarity indicator"
+        Menu.es = "Indicador de polaridad"
+        Menu.it = "Indicatore di polarità"
+        Menu.fr = "Indicateur de polarité"
+Port:  Action = 0
+        Menu.de = "Anschluss"
+        Menu.en = "Terminal"
+        Menu.es = "Terminal"
+        Menu.it = "Terminale"
+        Menu.fr = "Borne"
+Port0:  Action = SETF(GETREF(Prop.Port),"INDEX(0,Prop.Port.Format)")
+        Checked = User.Port=0; FlyoutChild = TRUE
+        Menu.de = "Ausgang"
+        Menu.en = "Output"
+        Menu.es = "Salida"
+        Menu.it = "Uscita"
+        Menu.fr = "Sortie"
+Port1:  Action = SETF(GETREF(Prop.Port),"INDEX(1,Prop.Port.Format)")
+        Checked = User.Port=1; FlyoutChild = TRUE
+        Menu.de = "Eingang"
+        Menu.en = "Input"
+        Menu.es = "Entrada"
+        Menu.it = "Ingresso"
+        Menu.fr = "Entrée"
+
+[Controls]
+Row_1:  X = Width*0.5; Y = Height+1 mm+0.5*(ABS(SIN(Angle))*TxtWidth+ABS(COS(Angle))*TxtHeight)
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+
+[Geometry]
+NoShow = NOT(AND(User.Kind=0,User.Port=0))
+NoFill = TRUE
+Ellipse  X = Width*0.08; Y = Height*0.5; A = Width*0.16; B = Height*0.5; C = Width*0.08; D = Height*0.58
+MoveTo  X = Width*0.16; Y = Height*0.5
+LineTo  X = Width; Y = Height*0.5
+
+[Geometry]
+NoShow = NOT(AND(User.Kind=0,User.Port=1))
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*0.5
+LineTo  X = Width*0.84; Y = Height*0.5
+Ellipse  X = Width*0.92; Y = Height*0.5; A = Width; B = Height*0.5; C = Width*0.92; D = Height*0.58
+
+[Geometry]
+NoShow = NOT(User.Kind=1)
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*0.5
+LineTo  X = Width; Y = Height*0.5
+
+[Geometry]
+NoShow = NOT(AND(User.Kind=1,User.Port=0))
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*0.5
+LineTo  X = 0; Y = Height*0.66
+LineTo  X = Width*0.32; Y = Height*0.5
+
+[Geometry]
+NoShow = NOT(AND(User.Kind=1,User.Port=1))
+NoFill = TRUE
+MoveTo  X = Width; Y = Height*0.5
+LineTo  X = Width; Y = Height*0.66
+LineTo  X = Width*0.68; Y = Height*0.5

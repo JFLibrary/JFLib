@@ -1,0 +1,272 @@
+# Erzeugt von stencils/make_electrical.py (JD30) -- nicht von Hand ändern.
+# Pulsmodulation (IEC 60617-10, Kennzeichen der Modulationsart): ein Kennzeichen ohne Anschlüsse, 20 x 10 mm,
+# Impulse 5 mm hoch auf einer Grundlinie; Art im Kontextmenü: Amplitude (senkrechter Doppelpfeil durch
+# das Dach), Dauer (Doppelpfeil durch die Rückflanke), Lage (Doppelpfeil über dem Impuls), Frequenz (zwei
+# Impulse, Doppelpfeil zwischen ihnen), Code (eine Impulsgruppe 1101).  Visios „Impulsmod…“.  Unsicher:
+# die Pfeile (eigene Annahme nach IEEE-üblicher Lesart, die IEC-Formen nicht geprüft).
+master: Pulse modulation
+name.de: Pulsmodulation
+name.en: Pulse modulation
+name.es: Modulación de impulsos
+name.it: Modulazione a impulsi
+name.fr: Modulation d'impulsions
+prompt.de: Kennzeichen der Pulsmodulation: ein Impuls mit dem Pfeil der veränderten Größe (Amplitude, Dauer, Lage, Frequenz) oder eine Impulsgruppe für Pulscodemodulation. Varianten im Kontextmenü.
+prompt.en: Qualifier of pulse modulation: a pulse with the arrow of the modulated quantity (amplitude, duration, position, frequency) or a pulse group for pulse-code modulation. Variants in the context menu.
+prompt.es: Símbolo distintivo de la modulación de impulsos: un impulso con la flecha de la magnitud modulada (amplitud, duración, posición, frecuencia) o un grupo de impulsos para la modulación por codificación de impulsos. Variantes en el menú contextual.
+prompt.it: Simbolo distintivo della modulazione a impulsi: un impulso con la freccia della grandezza modulata (ampiezza, durata, posizione, frequenza) o un gruppo di impulsi per la modulazione a codice di impulsi. Varianti nel menu contestuale.
+prompt.fr: Symbole distinctif de la modulation d'impulsions : une impulsion avec la flèche de la grandeur modulée (amplitude, durée, position, fréquence) ou un groupe d'impulsions pour la modulation par impulsions et codage. Variantes dans le menu contextuel.
+keywords.de: Pulsmodulation, PAM, PDM, PWM, PPM, PCM, Pulscodemodulation, Impuls
+keywords.en: pulse modulation, PAM, PDM, PWM, PPM, PCM, pulse-code modulation, pulse
+keywords.es: modulación de impulsos, PAM, PWM, PPM, PCM, MIC, impulso
+keywords.it: modulazione a impulsi, PAM, PWM, PPM, PCM, impulso
+keywords.fr: modulation d'impulsions, MIA, MID, MIP, MIC, PCM, impulsion
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 20 mm
+Width.us = 0.8 in
+Height = 10 mm
+Height.us = 0.4 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+# Gruppe mit dem Teil Ink: ein Klick nimmt das ganze Symbol, die eigene Geometrie liegt hinter Ink
+SelectMode = 0
+DisplayMode = 1
+# die Beschriftung neben dem Symbol, aufrecht wie bei Visios Elektro-Shapes; die Breite mit
+# Spielraum für die fette Schrift mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Electrical;Telecom"
+Type:  Value = MAX(0,LOOKUP(Prop.Type,Prop.Type.Format))
+
+[Property]
+Type:  Type = 1
+        Label.de = "Art"
+        Label.en = "Kind"
+        Label.es = "Tipo"
+        Label.it = "Tipo"
+        Label.fr = "Type"
+        Prompt.de = "Pulsamplituden-, Pulsdauer-, Pulslage-, Pulsfrequenz- oder Pulscodemodulation"
+        Prompt.en = "Pulse-amplitude, pulse-duration, pulse-position, pulse-frequency or pulse-code modulation"
+        Prompt.es = "Modulación de impulsos en amplitud, duración, posición, frecuencia o por codificación"
+        Prompt.it = "Modulazione di impulsi in ampiezza, durata, posizione, frequenza o a codice"
+        Prompt.fr = "Modulation d'impulsions en amplitude, durée, position, fréquence ou par codage"
+        Format.de = "Amplitude (PAM);Dauer (PDM);Lage (PPM);Frequenz (PFM);Code (PCM)"
+        Format.en = "Amplitude (PAM);Duration (PDM);Position (PPM);Frequency (PFM);Code (PCM)"
+        Format.es = "Amplitud (PAM);Duración (PDM);Posición (PPM);Frecuencia (PFM);Código (PCM)"
+        Format.it = "Ampiezza (PAM);Durata (PDM);Posizione (PPM);Frequenza (PFM);Codice (PCM)"
+        Format.fr = "Amplitude (MIA);Durée (MID);Position (MIP);Fréquence (MIF);Codage (MIC)"
+        Value = INDEX(0,Prop.Type.Format)
+
+[Actions]
+Type:  Action = 0
+        Menu.de = "Art"
+        Menu.en = "Kind"
+        Menu.es = "Tipo"
+        Menu.it = "Tipo"
+        Menu.fr = "Type"
+Type0:  Action = SETF(GETREF(Prop.Type),"INDEX(0,Prop.Type.Format)")
+        Checked = User.Type=0; FlyoutChild = TRUE
+        Menu.de = "Amplitude (PAM)"
+        Menu.en = "Amplitude (PAM)"
+        Menu.es = "Amplitud (PAM)"
+        Menu.it = "Ampiezza (PAM)"
+        Menu.fr = "Amplitude (MIA)"
+Type1:  Action = SETF(GETREF(Prop.Type),"INDEX(1,Prop.Type.Format)")
+        Checked = User.Type=1; FlyoutChild = TRUE
+        Menu.de = "Dauer (PDM)"
+        Menu.en = "Duration (PDM)"
+        Menu.es = "Duración (PDM)"
+        Menu.it = "Durata (PDM)"
+        Menu.fr = "Durée (MID)"
+Type2:  Action = SETF(GETREF(Prop.Type),"INDEX(2,Prop.Type.Format)")
+        Checked = User.Type=2; FlyoutChild = TRUE
+        Menu.de = "Lage (PPM)"
+        Menu.en = "Position (PPM)"
+        Menu.es = "Posición (PPM)"
+        Menu.it = "Posizione (PPM)"
+        Menu.fr = "Position (MIP)"
+Type3:  Action = SETF(GETREF(Prop.Type),"INDEX(3,Prop.Type.Format)")
+        Checked = User.Type=3; FlyoutChild = TRUE
+        Menu.de = "Frequenz (PFM)"
+        Menu.en = "Frequency (PFM)"
+        Menu.es = "Frecuencia (PFM)"
+        Menu.it = "Frequenza (PFM)"
+        Menu.fr = "Fréquence (MIF)"
+Type4:  Action = SETF(GETREF(Prop.Type),"INDEX(4,Prop.Type.Format)")
+        Checked = User.Type=4; FlyoutChild = TRUE
+        Menu.de = "Code (PCM)"
+        Menu.en = "Code (PCM)"
+        Menu.es = "Código (PCM)"
+        Menu.it = "Codice (PCM)"
+        Menu.fr = "Codage (MIC)"
+
+[Controls]
+Row_1:  X = Width*0.5; Y = Height+1 mm+0.5*(ABS(SIN(Angle))*TxtWidth+ABS(COS(Angle))*TxtHeight)
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Geometry]
+NoShow = NOT(User.Type=0)
+NoFill = TRUE
+MoveTo  X = Width*0.1; Y = Height*0.2
+LineTo  X = Width*0.4; Y = Height*0.2
+LineTo  X = Width*0.4; Y = Height*0.7
+LineTo  X = Width*0.6; Y = Height*0.7
+LineTo  X = Width*0.6; Y = Height*0.2
+LineTo  X = Width*0.9; Y = Height*0.2
+MoveTo  X = Width*0.5; Y = Height*0.586
+LineTo  X = Width*0.5; Y = Height*0.854
+
+[Geometry]
+NoShow = NOT(User.Type=1)
+NoFill = TRUE
+MoveTo  X = Width*0.1; Y = Height*0.2
+LineTo  X = Width*0.35; Y = Height*0.2
+LineTo  X = Width*0.35; Y = Height*0.7
+LineTo  X = Width*0.55; Y = Height*0.7
+LineTo  X = Width*0.55; Y = Height*0.2
+LineTo  X = Width*0.9; Y = Height*0.2
+MoveTo  X = Width*0.493; Y = Height*0.46
+LineTo  X = Width*0.657; Y = Height*0.46
+
+[Geometry]
+NoShow = NOT(User.Type=2)
+NoFill = TRUE
+MoveTo  X = Width*0.1; Y = Height*0.2
+LineTo  X = Width*0.4; Y = Height*0.2
+LineTo  X = Width*0.4; Y = Height*0.7
+LineTo  X = Width*0.6; Y = Height*0.7
+LineTo  X = Width*0.6; Y = Height*0.2
+LineTo  X = Width*0.9; Y = Height*0.2
+MoveTo  X = Width*0.333; Y = Height*0.88
+LineTo  X = Width*0.667; Y = Height*0.88
+
+[Geometry]
+NoShow = NOT(User.Type=3)
+NoFill = TRUE
+MoveTo  X = Width*0.1; Y = Height*0.2
+LineTo  X = Width*0.25; Y = Height*0.2
+LineTo  X = Width*0.25; Y = Height*0.7
+LineTo  X = Width*0.375; Y = Height*0.7
+LineTo  X = Width*0.375; Y = Height*0.2
+LineTo  X = Width*0.625; Y = Height*0.2
+LineTo  X = Width*0.625; Y = Height*0.7
+LineTo  X = Width*0.75; Y = Height*0.7
+LineTo  X = Width*0.75; Y = Height*0.2
+LineTo  X = Width*0.9; Y = Height*0.2
+MoveTo  X = Width*0.3755; Y = Height*0.88
+LineTo  X = Width*0.6245; Y = Height*0.88
+
+[Geometry]
+NoShow = NOT(User.Type=4)
+NoFill = TRUE
+MoveTo  X = Width*0.1; Y = Height*0.2
+LineTo  X = Width*0.2; Y = Height*0.2
+LineTo  X = Width*0.2; Y = Height*0.7
+LineTo  X = Width*0.3; Y = Height*0.7
+LineTo  X = Width*0.3; Y = Height*0.2
+LineTo  X = Width*0.4; Y = Height*0.2
+LineTo  X = Width*0.4; Y = Height*0.7
+LineTo  X = Width*0.5; Y = Height*0.7
+LineTo  X = Width*0.5; Y = Height*0.2
+LineTo  X = Width*0.7; Y = Height*0.2
+LineTo  X = Width*0.7; Y = Height*0.7
+LineTo  X = Width*0.8; Y = Height*0.7
+LineTo  X = Width*0.8; Y = Height*0.2
+LineTo  X = Width*0.9; Y = Height*0.2
+
+[Part Ink]
+
+[Shape]
+# fest in der Linienfarbe des Symbols (Pfeilspitzen, kurze Platte, Punkte)
+LineColor = Sheet.1!LineColor
+LineWeight = Sheet.1!LineWeight
+LinePattern = 1
+FillForegnd = Sheet.1!LineColor
+FillBkgnd = Sheet.1!LineColor
+FillPattern = 1
+FillForegndTrans = 0%
+ShdwPattern = 0
+LockTextEdit = 1
+
+[Geometry]
+NoShow = NOT(Sheet.1!User.Type=0)
+MoveTo  X = Width*0.5; Y = Height*0.98
+LineTo  X = Width*0.4725; Y = Height*0.84
+LineTo  X = Width*0.5275; Y = Height*0.84
+LineTo  X = Width*0.5; Y = Height*0.98
+
+[Geometry]
+NoShow = NOT(Sheet.1!User.Type=0)
+MoveTo  X = Width*0.5; Y = Height*0.46
+LineTo  X = Width*0.5275; Y = Height*0.6
+LineTo  X = Width*0.4725; Y = Height*0.6
+LineTo  X = Width*0.5; Y = Height*0.46
+
+[Geometry]
+NoShow = NOT(Sheet.1!User.Type=1)
+MoveTo  X = Width*0.72; Y = Height*0.46
+LineTo  X = Width*0.65; Y = Height*0.515
+LineTo  X = Width*0.65; Y = Height*0.405
+LineTo  X = Width*0.72; Y = Height*0.46
+
+[Geometry]
+NoShow = NOT(Sheet.1!User.Type=1)
+MoveTo  X = Width*0.43; Y = Height*0.46
+LineTo  X = Width*0.5; Y = Height*0.405
+LineTo  X = Width*0.5; Y = Height*0.515
+LineTo  X = Width*0.43; Y = Height*0.46
+
+[Geometry]
+NoShow = NOT(Sheet.1!User.Type=2)
+MoveTo  X = Width*0.73; Y = Height*0.88
+LineTo  X = Width*0.66; Y = Height*0.935
+LineTo  X = Width*0.66; Y = Height*0.825
+LineTo  X = Width*0.73; Y = Height*0.88
+
+[Geometry]
+NoShow = NOT(Sheet.1!User.Type=2)
+MoveTo  X = Width*0.27; Y = Height*0.88
+LineTo  X = Width*0.34; Y = Height*0.825
+LineTo  X = Width*0.34; Y = Height*0.935
+LineTo  X = Width*0.27; Y = Height*0.88
+
+[Geometry]
+NoShow = NOT(Sheet.1!User.Type=3)
+MoveTo  X = Width*0.6875; Y = Height*0.88
+LineTo  X = Width*0.6175; Y = Height*0.935
+LineTo  X = Width*0.6175; Y = Height*0.825
+LineTo  X = Width*0.6875; Y = Height*0.88
+
+[Geometry]
+NoShow = NOT(Sheet.1!User.Type=3)
+MoveTo  X = Width*0.3125; Y = Height*0.88
+LineTo  X = Width*0.3825; Y = Height*0.825
+LineTo  X = Width*0.3825; Y = Height*0.935
+LineTo  X = Width*0.3125; Y = Height*0.88

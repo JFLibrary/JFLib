@@ -1,0 +1,60 @@
+# Erzeugt von stencils/make_tqm.py (JD36) -- nicht von Hand ändern.
+# Thema (SH-043): ein Rechteck 36 x 24 mm mit runden Ecken (Radius ein Viertel der kürzeren Seite).  Die Rundung
+# ist hier die Form selbst (ArcTo wie die EPK-Funktion), nicht die Rundung des Designs.  Eigene Darstellung.
+master: Topic
+name.de: Thema
+name.en: Topic
+name.es: Tema
+name.it: Argomento
+name.fr: Sujet
+prompt.de: Ein Thema oder Arbeitsgebiet, als Rechteck mit runden Ecken.
+prompt.en: A topic or area of work, as a rectangle with round corners.
+prompt.es: Un tema o área de trabajo, como rectángulo con esquinas redondeadas.
+prompt.it: Un argomento o ambito di lavoro, come rettangolo con angoli arrotondati.
+prompt.fr: Un sujet ou domaine de travail, en rectangle aux coins arrondis.
+keywords.de: Thema, Gebiet, Bereich, abgerundet, Rechteck, TQM
+keywords.en: topic, subject, area, rounded, rectangle, TQM
+keywords.es: tema, área, asunto, redondeado, rectángulo
+keywords.it: argomento, tema, ambito, arrotondato, rettangolo
+keywords.fr: sujet, thème, domaine, arrondi, rectangle
+text.de: Thema
+text.en: Topic
+text.es: Tema
+text.it: Argomento
+text.fr: Sujet
+
+[Shape]
+Width = 36 mm
+Width.us = 1.5 in
+Height = 24 mm
+Height.us = 1 in
+TxtWidth = Width*0.88
+TxtHeight = Height*0.92
+TxtPinX = Width*0.5
+TxtPinY = Height*0.5
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+ShapeSplit = 1
+ObjType = 1
+
+[User]
+msvShapeCategories: Value = "Flowchart"
+# der Radius der Ecken
+R: Value = MIN(Width,Height)*0.25
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Geometry]
+MoveTo  X = User.R; Y = 0
+LineTo  X = Width-User.R; Y = 0
+ArcTo  X = Width; Y = User.R; A = User.R*0.29289
+LineTo  X = Width; Y = Height-User.R
+ArcTo  X = Width-User.R; Y = Height; A = User.R*0.29289
+LineTo  X = User.R; Y = Height
+ArcTo  X = 0; Y = Height-User.R; A = User.R*0.29289
+LineTo  X = 0; Y = User.R
+ArcTo  X = User.R; Y = 0; A = User.R*0.29289

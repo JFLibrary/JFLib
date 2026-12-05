@@ -1,0 +1,247 @@
+# Erzeugt von stencils/make_electrical.py (JD30) -- nicht von Hand ändern.
+# Klinkenbuchse und Klinkenstecker (IEC 60617-3, Telefonklinke): Kasten 20 x 20 mm, die Buchse links
+# (Spitze y 15, Ring y 10, Hülse y 5), der Stecker von rechts.  Die Federn der Buchse enden in einer
+# kleinen Rast, unter die die volle Spitze des Steckers greift; die Hülse der Buchse ist ein voller Balken
+# (Teil Ink).  Pole (zwei- oder dreipolig; zweipolig liegt der Ring-Punkt auf der Spitze) und Teil im
+# Kontextmenü.  Visios „Klinkenbuchse (2)“.  Unsicher: die genaue Form von Feder und Steckerspitze.
+master: Jack
+name.de: Klinkensteckverbindung
+name.en: Jack and plug
+name.es: Jack y clavija
+name.it: Jack e spina
+name.fr: Jack et fiche
+prompt.de: Klinkenbuchse und Klinkenstecker (Telefonklinke) nach IEC 60617-3: Federn der Buchse mit Rast, Spitze des Steckers; zwei- oder dreipolig, auch einzeln. Varianten im Kontextmenü.
+prompt.en: Telephone-type jack and plug to IEC 60617-3: the jack's springs with their catch, the plug's tip; two- or three-pole, also on their own. Variants in the context menu.
+prompt.es: Jack y clavija tipo telefónico según IEC 60617-3: muelles del jack con su retén, punta de la clavija; de dos o tres polos, también por separado. Variantes en el menú contextual.
+prompt.it: Jack e spina di tipo telefonico secondo IEC 60617-3: molle del jack con il fermo, punta della spina; a due o tre poli, anche separati. Varianti nel menu contestuale.
+prompt.fr: Jack et fiche de type téléphonique selon la CEI 60617-3 : ressorts du jack avec leur cran, pointe de la fiche ; bipolaire ou tripolaire, aussi séparés. Variantes dans le menu contextuel.
+keywords.de: Klinkenbuchse, Klinkenstecker, Klinke, Kopfhörer, Audio, Stereo, IEC 60617-3
+keywords.en: jack, phone jack, phone plug, audio jack, headphones, TRS, stereo, IEC 60617-3
+keywords.es: jack, conector jack, clavija jack, audio, auriculares, estéreo, IEC 60617-3
+keywords.it: jack, presa jack, spina jack, audio, cuffie, stereo, IEC 60617-3
+keywords.fr: jack, prise jack, fiche jack, audio, casque, stéréo, CEI 60617-3
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 20 mm
+Width.us = 0.8 in
+Height = 20 mm
+Height.us = 0.8 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# Gruppe mit dem Teil Ink: ein Klick nimmt das ganze Symbol, die eigene Geometrie liegt hinter Ink
+SelectMode = 0
+DisplayMode = 1
+# die Beschriftung neben dem Symbol, aufrecht wie bei Visios Elektro-Shapes; die Breite mit
+# Spielraum für die fette Schrift mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Electrical;Connector"
+Poles:  Value = MAX(0,LOOKUP(Prop.Poles,Prop.Poles.Format))
+Part:  Value = MAX(0,LOOKUP(Prop.Part,Prop.Part.Format))
+
+[Property]
+Poles:  Type = 1
+        Label.de = "Pole"
+        Label.en = "Poles"
+        Label.es = "Polos"
+        Label.it = "Poli"
+        Label.fr = "Pôles"
+        Prompt.de = "Zweipolig (Spitze, Hülse) oder dreipolig (mit Ring)"
+        Prompt.en = "Two-pole (tip, sleeve) or three-pole (with a ring)"
+        Prompt.es = "Dos polos (punta, manguito) o tres polos (con anillo)"
+        Prompt.it = "Due poli (punta, manicotto) o tre poli (con anello)"
+        Prompt.fr = "Bipolaire (pointe, manchon) ou tripolaire (avec bague)"
+        Format.de = "Zweipolig;Dreipolig"
+        Format.en = "Two-pole;Three-pole"
+        Format.es = "Dos polos;Tres polos"
+        Format.it = "Due poli;Tre poli"
+        Format.fr = "Bipolaire;Tripolaire"
+        Value = INDEX(1,Prop.Poles.Format)
+Part:  Type = 1
+        Label.de = "Teil"
+        Label.en = "Part"
+        Label.es = "Parte"
+        Label.it = "Parte"
+        Label.fr = "Partie"
+        Prompt.de = "Buchse und Stecker, nur die Buchse oder nur der Stecker"
+        Prompt.en = "Jack and plug, the jack only or the plug only"
+        Prompt.es = "Jack y clavija, solo el jack o solo la clavija"
+        Prompt.it = "Jack e spina, solo il jack o solo la spina"
+        Prompt.fr = "Jack et fiche, le jack seul ou la fiche seule"
+        Format.de = "Steckverbindung;Buchse;Stecker"
+        Format.en = "Plug and socket;Socket;Plug"
+        Format.es = "Clavija y base;Base;Clavija"
+        Format.it = "Spina e presa;Presa;Spina"
+        Format.fr = "Fiche et socle;Socle;Fiche"
+        Value = INDEX(0,Prop.Part.Format)
+
+[Actions]
+Poles:  Action = 0
+        Menu.de = "Pole"
+        Menu.en = "Poles"
+        Menu.es = "Polos"
+        Menu.it = "Poli"
+        Menu.fr = "Pôles"
+Poles0:  Action = SETF(GETREF(Prop.Poles),"INDEX(0,Prop.Poles.Format)")
+        Checked = User.Poles=0; FlyoutChild = TRUE
+        Menu.de = "Zweipolig"
+        Menu.en = "Two-pole"
+        Menu.es = "Dos polos"
+        Menu.it = "Due poli"
+        Menu.fr = "Bipolaire"
+Poles1:  Action = SETF(GETREF(Prop.Poles),"INDEX(1,Prop.Poles.Format)")
+        Checked = User.Poles=1; FlyoutChild = TRUE
+        Menu.de = "Dreipolig"
+        Menu.en = "Three-pole"
+        Menu.es = "Tres polos"
+        Menu.it = "Tre poli"
+        Menu.fr = "Tripolaire"
+Part:  Action = 0
+        Menu.de = "Teil"
+        Menu.en = "Part"
+        Menu.es = "Parte"
+        Menu.it = "Parte"
+        Menu.fr = "Partie"
+Part0:  Action = SETF(GETREF(Prop.Part),"INDEX(0,Prop.Part.Format)")
+        Checked = User.Part=0; FlyoutChild = TRUE
+        Menu.de = "Steckverbindung"
+        Menu.en = "Plug and socket"
+        Menu.es = "Clavija y base"
+        Menu.it = "Spina e presa"
+        Menu.fr = "Fiche et socle"
+Part1:  Action = SETF(GETREF(Prop.Part),"INDEX(1,Prop.Part.Format)")
+        Checked = User.Part=1; FlyoutChild = TRUE
+        Menu.de = "Buchse"
+        Menu.en = "Socket"
+        Menu.es = "Base"
+        Menu.it = "Presa"
+        Menu.fr = "Socle"
+Part2:  Action = SETF(GETREF(Prop.Part),"INDEX(2,Prop.Part.Format)")
+        Checked = User.Part=2; FlyoutChild = TRUE
+        Menu.de = "Stecker"
+        Menu.en = "Plug"
+        Menu.es = "Clavija"
+        Menu.it = "Spina"
+        Menu.fr = "Fiche"
+
+[Controls]
+Row_1:  X = Width*0.5; Y = Height+1 mm+0.5*(ABS(SIN(Angle))*TxtWidth+ABS(COS(Angle))*TxtHeight)
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = 0; Y = Height*0.75; DirX = 1; DirY = 0
+Row  X = 0; Y = IF(User.Poles=1,Height*0.5,Height*0.75); DirX = 1; DirY = 0
+Row  X = 0; Y = Height*0.25; DirX = 1; DirY = 0
+Row  X = Width; Y = Height*0.75; DirX = -1; DirY = 0
+Row  X = Width; Y = IF(User.Poles=1,Height*0.5,Height*0.75); DirX = -1; DirY = 0
+Row  X = Width; Y = Height*0.25; DirX = -1; DirY = 0
+
+[Geometry]
+NoShow = NOT(User.Part<>2)
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*0.75
+LineTo  X = Width*0.45; Y = Height*0.75
+LineTo  X = Width*0.51; Y = Height*0.83
+LineTo  X = Width*0.57; Y = Height*0.75
+
+[Geometry]
+NoShow = NOT(User.Part<>1)
+NoFill = TRUE
+MoveTo  X = Width*0.595; Y = Height*0.75
+LineTo  X = Width; Y = Height*0.75
+
+[Geometry]
+NoShow = NOT(AND(User.Poles=1,User.Part<>2))
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*0.5
+LineTo  X = Width*0.45; Y = Height*0.5
+LineTo  X = Width*0.51; Y = Height*0.58
+LineTo  X = Width*0.57; Y = Height*0.5
+
+[Geometry]
+NoShow = NOT(AND(User.Poles=1,User.Part<>1))
+NoFill = TRUE
+MoveTo  X = Width*0.595; Y = Height*0.5
+LineTo  X = Width; Y = Height*0.5
+
+[Geometry]
+NoShow = NOT(User.Part<>2)
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*0.25
+LineTo  X = Width*0.6; Y = Height*0.25
+
+[Geometry]
+NoShow = NOT(User.Part<>1)
+NoFill = TRUE
+MoveTo  X = Width*0.66; Y = Height*0.25
+LineTo  X = Width; Y = Height*0.25
+
+[Geometry]
+NoShow = NOT(User.Part=2)
+NoFill = TRUE
+MoveTo  X = Width*0.66; Y = Height*0.19
+LineTo  X = Width*0.66; Y = Height*0.31
+
+[Part Ink]
+
+[Shape]
+# fest in der Linienfarbe des Symbols (Pfeilspitzen, kurze Platte, Punkte)
+LineColor = Sheet.1!LineColor
+LineWeight = Sheet.1!LineWeight
+LinePattern = 1
+FillForegnd = Sheet.1!LineColor
+FillBkgnd = Sheet.1!LineColor
+FillPattern = 1
+FillForegndTrans = 0%
+ShdwPattern = 0
+LockTextEdit = 1
+
+[Geometry]
+NoShow = NOT(Sheet.1!User.Part<>1)
+MoveTo  X = Width*0.51; Y = Height*0.75
+LineTo  X = Width*0.595; Y = Height*0.7825
+LineTo  X = Width*0.595; Y = Height*0.7175
+LineTo  X = Width*0.51; Y = Height*0.75
+
+[Geometry]
+NoShow = NOT(AND(Sheet.1!User.Poles=1,Sheet.1!User.Part<>1))
+MoveTo  X = Width*0.51; Y = Height*0.5
+LineTo  X = Width*0.595; Y = Height*0.5325
+LineTo  X = Width*0.595; Y = Height*0.4675
+LineTo  X = Width*0.51; Y = Height*0.5
+
+[Geometry]
+NoShow = NOT(Sheet.1!User.Part<>2)
+MoveTo  X = Width*0.6; Y = Height*0.14
+LineTo  X = Width*0.66; Y = Height*0.14
+LineTo  X = Width*0.66; Y = Height*0.36
+LineTo  X = Width*0.6; Y = Height*0.36
+LineTo  X = Width*0.6; Y = Height*0.14

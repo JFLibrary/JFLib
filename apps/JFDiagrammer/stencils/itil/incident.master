@@ -1,0 +1,26 @@
+# Erzeugt von stencils/make_bp_symbols.py (JD36) -- nicht von Hand ändern.
+# Vorfall (SH-038, JD36): eigene Grafik im Stil des Symbolsatzes (incident.svg)
+master: Incident
+name.de: Vorfall
+name.en: Incident
+name.es: Incidente
+name.it: Incidente
+name.fr: Incident
+prompt.de: Eine Störung eines IT-Dienstes, die gemeldet wird.
+prompt.en: A disruption of an IT service that is reported.
+prompt.es: Una interrupción de un servicio de TI que se notifica.
+prompt.it: Un'interruzione di un servizio IT che viene segnalata.
+prompt.fr: Une perturbation d'un service informatique qui est signalée.
+keywords.de: Vorfall, Störung, Incident, Meldung, Ticket, ITIL
+keywords.en: incident, disruption, outage, report, ticket, ITIL
+keywords.es: incidente, interrupción, avería, ticket, ITIL
+keywords.it: incidente, interruzione, guasto, ticket, ITIL
+keywords.fr: incident, panne, perturbation, ticket, ITIL
+text.de: Vorfall
+text.en: Incident
+text.es: Incidente
+text.it: Incidente
+text.fr: Incident
+line_style: Connector
+svg: incident.svg
+include: ../workflow_common/icon.inc

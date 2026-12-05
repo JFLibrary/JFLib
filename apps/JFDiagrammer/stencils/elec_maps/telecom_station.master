@@ -1,0 +1,221 @@
+# Erzeugt von stencils/make_electrical.py (JD30) -- nicht von Hand ändern.
+# Fernmeldestelle für Lage- und Netzpläne: Kreis 8 mm (Stelle) oder Kasten 8 x 6 mm (Gerät), darin das
+# Kennzeichen: Fernsprechen ein Hörer über dem Apparat, Telegrafie das Morsezeichen „−·−“; Art und Form
+# im Kontextmenü.  Ein Master für Visios „Telefon“, „Telegrafiestelle“ (2) und „Telegrafiegerät“ (2).
+# Unsicher: beide Kennzeichen (eigene Zeichnung; IEC 60617-9 führt Fernsprech- und Telegrafengeräte,
+# deren Normform war nicht zur Hand).
+master: Telecommunication station
+name.de: Fernmeldestelle
+name.en: Telecommunication station
+name.es: Estación de telecomunicación
+name.it: Stazione di telecomunicazione
+name.fr: Poste de télécommunication
+prompt.de: Fernsprech- oder Telegrafiestelle für Lage- und Netzpläne: ein Kreis (Stelle) oder Kasten (Gerät) mit dem Kennzeichen Hörer oder Morsezeichen. Varianten im Kontextmenü.
+prompt.en: Telephone or telegraph station for site and network plans: a circle (station) or box (set) with a handset or a Morse sign. Variants in the context menu.
+prompt.es: Estación telefónica o telegráfica para planos de situación y de red: un círculo (estación) o caja (aparato) con un auricular o un signo Morse. Variantes en el menú contextual.
+prompt.it: Stazione telefonica o telegrafica per planimetrie e schemi di rete: un cerchio (stazione) o riquadro (apparecchio) con una cornetta o un segno Morse. Varianti nel menu contestuale.
+prompt.fr: Poste téléphonique ou télégraphique pour plans de situation et de réseau : un cercle (poste) ou une boîte (appareil) avec un combiné ou un signe Morse. Variantes dans le menu contextuel.
+keywords.de: Fernsprechstelle, Telefon, Telegrafiestelle, Telegrafiegerät, Fernschreiber, Fernmeldestelle, IEC 60617-9
+keywords.en: telephone station, telephone, telegraph station, telegraph set, teleprinter, IEC 60617-9
+keywords.es: estación telefónica, teléfono, estación telegráfica, telégrafo, teletipo, IEC 60617-9
+keywords.it: stazione telefonica, telefono, stazione telegrafica, telegrafo, telescrivente, IEC 60617-9
+keywords.fr: poste téléphonique, téléphone, poste télégraphique, télégraphe, téléimprimeur, CEI 60617-9
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 10 mm
+Width.us = 0.4 in
+Height = 10 mm
+Height.us = 0.4 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# Gruppe mit dem Teil Ink: ein Klick nimmt das ganze Symbol, die eigene Geometrie liegt hinter Ink
+SelectMode = 0
+DisplayMode = 1
+# die Beschriftung neben dem Symbol, aufrecht wie bei Visios Elektro-Shapes; die Breite mit
+# Spielraum für die fette Schrift mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Electrical;Map"
+Kind:  Value = MAX(0,LOOKUP(Prop.Kind,Prop.Kind.Format))
+Form:  Value = MAX(0,LOOKUP(Prop.Form,Prop.Form.Format))
+
+[Property]
+Kind:  Type = 1
+        Label.de = "Art"
+        Label.en = "Kind"
+        Label.es = "Tipo"
+        Label.it = "Tipo"
+        Label.fr = "Type"
+        Prompt.de = "Fernsprechen (Hörer) oder Telegrafie (Morsezeichen)"
+        Prompt.en = "Telephony (handset) or telegraphy (Morse sign)"
+        Prompt.es = "Telefonía (auricular) o telegrafía (signo Morse)"
+        Prompt.it = "Telefonia (cornetta) o telegrafia (segno Morse)"
+        Prompt.fr = "Téléphonie (combiné) ou télégraphie (signe Morse)"
+        Format.de = "Fernsprechen;Telegrafie"
+        Format.en = "Telephony;Telegraphy"
+        Format.es = "Telefonía;Telegrafía"
+        Format.it = "Telefonia;Telegrafia"
+        Format.fr = "Téléphonie;Télégraphie"
+        Value = INDEX(0,Prop.Kind.Format)
+Form:  Type = 1
+        Label.de = "Form"
+        Label.en = "Form"
+        Label.es = "Forma"
+        Label.it = "Forma"
+        Label.fr = "Forme"
+        Prompt.de = "Stelle (Kreis) oder Gerät (Kasten)"
+        Prompt.en = "Station (circle) or set (box)"
+        Prompt.es = "Estación (círculo) o aparato (caja)"
+        Prompt.it = "Stazione (cerchio) o apparecchio (riquadro)"
+        Prompt.fr = "Poste (cercle) ou appareil (boîte)"
+        Format.de = "Stelle (Kreis);Gerät (Kasten)"
+        Format.en = "Station (circle);Set (box)"
+        Format.es = "Estación (círculo);Aparato (caja)"
+        Format.it = "Stazione (cerchio);Apparecchio (riquadro)"
+        Format.fr = "Poste (cercle);Appareil (boîte)"
+        Value = INDEX(0,Prop.Form.Format)
+
+[Actions]
+Kind:  Action = 0
+        Menu.de = "Art"
+        Menu.en = "Kind"
+        Menu.es = "Tipo"
+        Menu.it = "Tipo"
+        Menu.fr = "Type"
+Kind0:  Action = SETF(GETREF(Prop.Kind),"INDEX(0,Prop.Kind.Format)")
+        Checked = User.Kind=0; FlyoutChild = TRUE
+        Menu.de = "Fernsprechen"
+        Menu.en = "Telephony"
+        Menu.es = "Telefonía"
+        Menu.it = "Telefonia"
+        Menu.fr = "Téléphonie"
+Kind1:  Action = SETF(GETREF(Prop.Kind),"INDEX(1,Prop.Kind.Format)")
+        Checked = User.Kind=1; FlyoutChild = TRUE
+        Menu.de = "Telegrafie"
+        Menu.en = "Telegraphy"
+        Menu.es = "Telegrafía"
+        Menu.it = "Telegrafia"
+        Menu.fr = "Télégraphie"
+Form:  Action = 0
+        Menu.de = "Form"
+        Menu.en = "Form"
+        Menu.es = "Forma"
+        Menu.it = "Forma"
+        Menu.fr = "Forme"
+Form0:  Action = SETF(GETREF(Prop.Form),"INDEX(0,Prop.Form.Format)")
+        Checked = User.Form=0; FlyoutChild = TRUE
+        Menu.de = "Stelle (Kreis)"
+        Menu.en = "Station (circle)"
+        Menu.es = "Estación (círculo)"
+        Menu.it = "Stazione (cerchio)"
+        Menu.fr = "Poste (cercle)"
+Form1:  Action = SETF(GETREF(Prop.Form),"INDEX(1,Prop.Form.Format)")
+        Checked = User.Form=1; FlyoutChild = TRUE
+        Menu.de = "Gerät (Kasten)"
+        Menu.en = "Set (box)"
+        Menu.es = "Aparato (caja)"
+        Menu.it = "Apparecchio (riquadro)"
+        Menu.fr = "Appareil (boîte)"
+
+[Controls]
+Row_1:  X = Width+1 mm+0.5*(ABS(SIN(Angle))*TxtHeight+ABS(COS(Angle))*TxtWidth); Y = Height*0.5
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Geometry]
+NoShow = NOT(User.Form=0)
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width*0.9; B = Height*0.5; C = Width*0.5; D = Height*0.9
+
+[Geometry]
+NoShow = NOT(User.Form=1)
+MoveTo  X = Width*0.1; Y = Height*0.2
+LineTo  X = Width*0.9; Y = Height*0.2
+LineTo  X = Width*0.9; Y = Height*0.8
+LineTo  X = Width*0.1; Y = Height*0.8
+LineTo  X = Width*0.1; Y = Height*0.2
+
+[Geometry]
+NoShow = NOT(User.Kind=0)
+NoFill = TRUE
+MoveTo  X = Width*0.3; Y = Height*0.5
+EllipticalArcTo  X = Width*0.7; Y = Height*0.5; A = Width*0.5; B = Height*0.64; C = 0 deg; D = Width/Height
+MoveTo  X = Width*0.26; Y = Height*0.26
+LineTo  X = Width*0.74; Y = Height*0.26
+LineTo  X = Width*0.66; Y = Height*0.36
+LineTo  X = Width*0.34; Y = Height*0.36
+LineTo  X = Width*0.26; Y = Height*0.26
+
+[Geometry]
+NoShow = NOT(User.Kind=1)
+NoFill = TRUE
+MoveTo  X = Width*0.23; Y = Height*0.5
+LineTo  X = Width*0.41; Y = Height*0.5
+MoveTo  X = Width*0.59; Y = Height*0.5
+LineTo  X = Width*0.77; Y = Height*0.5
+
+[Part Ink]
+
+[Shape]
+# fest in der Linienfarbe des Symbols (Pfeilspitzen, kurze Platte, Punkte)
+LineColor = Sheet.1!LineColor
+LineWeight = Sheet.1!LineWeight
+LinePattern = 1
+FillForegnd = Sheet.1!LineColor
+FillBkgnd = Sheet.1!LineColor
+FillPattern = 1
+FillForegndTrans = 0%
+ShdwPattern = 0
+LockTextEdit = 1
+
+[Geometry]
+NoShow = NOT(Sheet.1!User.Kind=0)
+MoveTo  X = Width*0.22; Y = Height*0.4
+LineTo  X = Width*0.36; Y = Height*0.4
+LineTo  X = Width*0.36; Y = Height*0.5
+LineTo  X = Width*0.22; Y = Height*0.5
+LineTo  X = Width*0.22; Y = Height*0.4
+
+[Geometry]
+NoShow = NOT(Sheet.1!User.Kind=0)
+MoveTo  X = Width*0.64; Y = Height*0.4
+LineTo  X = Width*0.78; Y = Height*0.4
+LineTo  X = Width*0.78; Y = Height*0.5
+LineTo  X = Width*0.64; Y = Height*0.5
+LineTo  X = Width*0.64; Y = Height*0.4
+
+[Geometry]
+NoShow = NOT(Sheet.1!User.Kind=1)
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width*0.54; B = Height*0.5; C = Width*0.5; D = Height*0.54

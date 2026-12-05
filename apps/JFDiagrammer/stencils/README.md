@@ -54,7 +54,7 @@ der App landen sie in `OUT_DIR`; zum Ansehen in Visio schreibt
 | `stencil` | ja | universeller Name der Schablone (NameU-artiger Schlüssel), z. B. `Basic Shapes` |
 | `file` | ja | Dateistamm der Ausgabe, z. B. `standard` → `jfd_standard_m.vssx`, `jfd_standard_u.vssx` |
 | `name.<sprache>` | ja, alle fünf | Titel in der Seitenleiste und im Menü „Weitere Shapes“ |
-| `category` | ja | Kategorie in „Weitere Shapes“: `general`, `flowchart`, `business`, `engineering`, `network`, `maps`, `software`, `schedule`, `extras`, (JD32) `aws` (Untermenü Netzwerk › AWS) |
+| `category` | ja | Kategorie in „Weitere Shapes“: `general`, `flowchart`, `business`, `engineering`, `network`, `maps`, `software`, `schedule`, `extras`, (JD32) `aws` (Untermenü Netzwerk › AWS), (JD35) `electrical` (Untermenü Konstruktion › Elektrotechnik) |
 | `masters` | ja | die Master-Dateien (ohne `.master`), durch Komma getrennt, in Anzeigereihenfolge |
 | `quick` | nein | Anzahl der ersten Master, die Schnell-Shapes sind (SH-G04, MS-04); Standard 0 |
 | `language` | nein | Sprache von `Name`, `Prompt` und `ShapeKeywords` in der Datei; Standard `de` |
@@ -425,6 +425,11 @@ den Shape-Kasten abgebildet (x nach rechts, y nach oben gedreht).
   `Connector` (für den Text unter dem Symbol) gäbe ihren offenen Pfaden Pfeilspitzen.
 - Farben werden als `#RRGGBB` übernommen (`FillForegnd`, `FillBkgnd`, `LineColor`, Deckkraft
   als `…Trans`), die Linienbreite im Verhältnis viewBox zu Shape-Größe (`LineWeight` in pt).
+- (JD37) **Farben der Grafik aus Formeln (`[SvgColors]`):** ein Abschnitt nur des Bauwerkzeugs (kein
+  ShapeSheet-Abschnitt), Zeilen `Row  Color = #RRGGBB; Value = <Formel oder Farbe>`. Wo die Grafik in dieser Farbe
+  füllt oder zeichnet, bekommt das Teil-Shape statt der Farbe den Wert (`FillForegnd`/`FillBkgnd` bzw.
+  `LineColor`); `Sheet.1!` darin ist das Master-Shape (die Gruppe), wie bei Gruppen aus Teilen. Geht auch in
+  eingebundenen Dateien (`icon3d_common/tones.inc`). Ohne `svg:` und eine Farbe doppelt sind Baufehler.
 - (JD32) Sperren gegen Designs (`LockThemeColors`, `LockThemeEffects` … `LockVariation`) und den
   Schatten-Schalter `ShdwPattern`, die das Master-Shape oder ein Teil setzt, bekommen auch die
   Untershapes seiner Grafik: Ein Design von Visio gab den AWS-Symbolen sonst über die Formatvorlage
@@ -694,6 +699,46 @@ von Hand ändern; `make_electrical.py MODUL` schreibt nur die Master eines Modul
   Anschlüsse, aufrechter Text, Leitung); Probeblatt `diagramiotest --write-jd30-probe DIR`, Visio-Gegenprobe
   `diagramiotest --write-jd30-gegenprobe DIR` (Schablonen, Probeblatt, alle Master in NetLab und Kontrast).
 
+## Elektrotechnik P3 (JD35)
+
+Die übrigen Elektro-Schablonen aus FEATURES 4.6, Kategorie `electrical` (Weitere Shapes › Konstruktion ›
+Elektrotechnik; gelesen erst, wenn eine aufgeht oder die Suche zum ersten Mal sucht, wie AWS): `elec_logic` Analoge und
+digitale Logik (SH-057), `elec_assemblies` Baugruppen (SH-058), `elec_qualifying` Kennzeichen und Schaltgruppen
+(SH-059), `elec_ic` Integrierte Schaltkreise (SH-065), `elec_maps` Kraftwerke und Stationen (SH-066), `elec_rotating`
+Maschinen und mechanische Funktionen (SH-067), `elec_switches` Schalter und Relais (SH-068), `elec_connectors` Stecker
+und Klemmen (SH-070), `elec_telecom` Vermittlung und Peripherie (SH-071), `elec_transformers` Transformatoren und
+Wicklungen (SH-072), `elec_rf` Hochfrequenz und Wellenleiter (SH-073), `elec_maintenance` Wartungssymbole (SH-074),
+`elec_paths` Leitungen und Übertragungswege (SH-075). JD30s zwei Schablonen ziehen in dieselbe Kategorie um; die
+Halbleiter heißen „Halbleiter und Röhren“ und tragen die Elektronenröhren aus Visios älterer Fassung (SH-064).
+Visios Fassungen „– Visio 2013“ (SH-060, SH-062, SH-069, SH-076) sind Doppelungen und entfallen.
+
+Alles wie bei JD30 (`make_electrical.py`, Tabellen `elec_common/sym_<x>.py` und `sym_<x>2.py`, IEC 60617 in der
+DIN-EN-Fassung, Raster, Look, Beschriftung, Varianten), dazu:
+
+- **Nur IEC-Formen (F14):** wo Visio eine Form nach IEEE 315, IEEE 91 oder ANSI hat (Kurvenform-Gatter, US-Steckdosen,
+  die Wartungssymbole), steht die IEC-Entsprechung da; ohne IEC-Entsprechung fehlt das Symbol (vom Nutzer am
+  2026-12-05 so entschieden; die Liste steht im Kopf der jeweiligen Tabelle und in STATUS.md). Bildzeichen ohne Norm
+  (D-Sub, Kaltgerätestecker, Chip in Draufsicht) sind schlichte eigene Darstellungen.
+- **Kennzeichen als Linien:** `elec_common/strokes.py` ist eine kleine Strichschrift (Großbuchstaben, Ziffern, einige
+  Kleinbuchstaben, & ≥ = Σ ∫ ∞ # ∩ ~ ▷ …); `text(s, x, y, h)` gibt die Zeichen als Linien des Symbols. So bleibt der Text
+  des Shapes die Bezeichnung (D1, K1), wie bei JD30.
+- **Symbole, die mit einer Wahl wachsen** (Eingänge eines Gatters, Klemmen einer Leiste, Anschlüsse eines Bausteins):
+  `Sym(height="Formel")`, die Höhe ist eine Formel aus `User`-Zellen (`LockHeight`); die Geometrie steht dann in
+  Längen, als Anteile der festen Breite (`blocks.yb`, `yt`, `top`), damit sie auch in der US-Fassung stimmt.
+  Anschlüsse, die die Wahl nicht zeigt, liegen auf dem letzten gezeigten. Anteile, die vier Dezimalstellen nicht
+  genau treffen, schreibt der Generator als Bruch (`Height*(25/30)`), damit die Anschlüsse genau im Raster liegen.
+- **Gerade Leitungen** (`elec_paths`): 1D-Master mit eigener Geometrie (`kind="line1d"`, kein dynamischer Verbinder),
+  die Enden kleben an Anschlüssen; die Kennzeichen (Leiterzahl, Schirm, Kabel) sitzen in der Mitte und behalten ihre
+  Größe (Längen in Anteilen der Dicke, `Height`).
+- **Kontakte** stehen senkrecht (Anschlüsse oben und unten) wie in Stromlaufplänen in aufgelöster Darstellung, die
+  Betätigung links über die gestrichelte Wirkverbindung (IEC 60617-2).
+- Vorlagen: `templates/make_electrical_templates.py` schreibt `electrical_circuits` (Schaltkreise und Logik),
+  `electrical_control` (Industriesteuerungen) und `electrical_systems` (Elektrische Systeme) mit je einem
+  Startschaltplan; `templates/electrical` öffnet zusätzlich Schalter und Relais, Kennzeichen und Leitungen.
+- Prüfen: `diagramiotest --check --only stencils/electrical` (dazu `grow/gate`, `grow/strip`, `line1d`); beim
+  Zeichnen `diagramiotest --write-jd35-overview DIR`; Probeblatt `--write-jd35-probe DIR`, Visio-Gegenprobe
+  `--write-jd35-gegenprobe DIR`.
+
 ## Pläne und Grundrisse (JD31)
 
 Acht Schablonen: `walls` (SH-213 Wände, Türen und Fenster), `office_furniture` (SH-171), `furniture` (SH-192)
@@ -921,6 +966,110 @@ Hand ändern); gemeinsame Abschnitte der Geräte in `sh_common/device.inc`.
   (`<ordner>-alle.png`, `-alle-kontrast.png`), Probeblatt `--write-jd34-probe DIR`, Visio-Gegenprobe
   `--write-jd34-gegenprobe DIR`.
 
+## Geschäftsprozess (JD36)
+
+Neun Schablonen der Kategorie `business` (FEATURES 4.5, P3): `audit` (SH-035 Auditdiagramm), `fault_tree` (SH-037
+Fehlerstrukturanalyse), `six_sigma_flow` (SH-040), `house_of_quality` (SH-042), `tqm` (SH-043), `value_stream`
+(SH-044 Wertstrom) und die Symbol-Schablonen `workflow_diagram` (SH-034 Arbeitsflussdiagramm), `itil` (SH-038) und
+`compliance` (SH-039, in Visio „Kompatibilität“). Die Master schreiben `make_audit.py`, `make_fault_tree.py`,
+`make_six_sigma.py`, `make_house_of_quality.py`, `make_tqm.py`, `make_value_stream.py` und `make_bp_symbols.py`
+(aus `<ordner>/symbols.txt`), gemeinsame Hilfen in `bp_common.py` (auf `plans_common.py`: Master mit je einem
+User-, Property- und Actions-Abschnitt, Teile, Typwahl und Schalter, die Rezepte unten); nach einer Änderung dort
+aufrufen und das Ergebnis committen, die `.master`-Dateien nicht von Hand ändern.
+
+- **Normsymbole** (F2): die Grundsymbole des Audits nach ISO 5807 in 36 x 24 mm wie das Standardflussdiagramm,
+  die Ereignisse und Gatter des Fehlerbaums nach IEC 61025, die Arbeitsablaufsymbole der TQM-Diagramme nach ASME,
+  die Wertstrom-Notation (Lean, de facto). Wo keine Norm ein Zeichen hat (Ablage, Disketten, Querverweis), steht
+  „eigene Darstellung“ im Kopfkommentar.
+- **Prüfmarke** (Audit): die Arbeitssymbole sind Gruppen wie BPMN (JD27): Body zeichnet die Normform im Design,
+  Ink die Marke oben rechts (✓ geprüft, ✗ Abweichung, ! Hinweis) in der Linienfarbe von Body, in Designs ohne
+  Shape-Linien in seiner Schriftfarbe. Die Marke ist Shape-Daten-Liste und Kontextmenü (`Prop.Mark`, Typwahl wie
+  JD27); „Markierter Vorgang“ und „Markiertes Dokument“ kommen mit ✓.
+- **Gatter** (Fehlerbaum): UND, ODER, Exklusiv-ODER und k-aus-n gibt es auch als Rechteck nach IEC 60617-12
+  (Kontextmenü „Form“, das Zeichen &, ≥1, =1, ≥k im Teil `Q`); k und n stehen in den Shape-Daten (`Prop.K`,
+  `Prop.N`). Die Kennung eines Gatters (G1) steht rechts daneben, beim Sperrgatter links (rechts klebt die
+  Bedingung). Ausgang oben, alle Eingänge unten in einem Punkt; die Vorlage verlegt die Verbindungen als Baum
+  (`RouteStyle 3`).
+- **House of Quality:** ein Mechanismus für alle Raster, der aus JD26 („Anzahl aus Shape-Daten“), kein neuer:
+  `Prop.Rows`, `Prop.Columns` (`User.N`, `User.M`), die Zellgröße folgt der Größe des Shapes (`User.C`, `User.R`,
+  mindestens 2 mm); jede Textzelle (Anforderung, Gewicht, Merkmal, Zielwert, Bedeutung) ist ein Teil, über der
+  Zahl `HideText`, Linien über der Zahl liegen auf dem Rand (ein Abschnitt für alle Linien). Das Dach zieht von
+  jeder Spaltengrenze eine Linie nach rechts und links oben bis zu seinen Kanten, gleich wie hoch es ist.
+  Bänder in einer hellen Tönung von Variantenfarbe 1, Linien und Schrift aus der Verbinder-Liste: in jedem Design
+  gleich. Die Teile der Komplett-Fassung: `Back`, `Roof`, `R1`…`R10`, `W1`…`W10`, `WH`, `C1`…`C10`, `T1`/`I1`…
+  `T10`/`I10`, `TH`, `IH`, `Lines`. Bewertung (● ○ △, Gewicht 9, 3, 1 in `User.Weight`) und Korrelation (++ + − −−)
+  sind kleine Shapes mit Typwahl, die in die Zellen und Rauten gelegt werden. Die Tabellen- und Listenmechanik
+  (JD10, JD19) trägt nicht: Zeilen einer Liste kennen keine Spalten, die Berichtstabelle entsteht per Code.
+- **Wertstrom:** Zahlen aus Shape-Daten als Felder (Bediener, Zykluszeit, Rüstzeit, Verfügbarkeit, Schichten,
+  Menge, Liegezeit, Bearbeitungszeit); der Schiebepfeil hat Streifen von etwa 2 mm, ihre Zahl folgt der Länge (bis
+  30, Löcher nach der Gerade-Ungerade-Regel). Farben mit Bedeutung als Variantenfarben: Bestand 3 (Ocker), Kaizen 4
+  (Ziegel), Kanban 2 (Petrol), Firmen und Lkw 7 (Schiefer).
+- **Symbole** (`make_bp_symbols.py`): Raster 64 x 48 wie die Arbeitsfluss-Symbole (JD27, `workflow_common/icon.inc`),
+  je Schablone ein Farbton: Arbeitsfluss `#4F7396`, ITIL `#6A6390`, Compliance `#A65A4A`. `copy:` übernimmt einen
+  Master einer anderen Schablone mit seinem NameU (die Abteilungen aus SH-009), `svg:` eine Zeichnung einer anderen
+  Schablone; in anderem Farbton schreibt der Generator sie als `<datei>.svg` mit `<desc>`-Vermerk in den Ordner.
+- **Kopien:** SH-040 sind die 14 Master des Standardflussdiagramms (`bp_common.Copy`, gleicher NameU); die
+  Seitenverweise im Audit und Verbinder und Seitenverweise im Arbeitsfluss ebenso.
+- Vorlagen: `templates/audit` (VL-33 mit dem EPK-Diagramm), `fault_tree` (VL-34), `itil` (VL-35), `six_sigma` und
+  `tqm` (VL-36), `value_stream` (VL-37, A3), geschrieben von `templates/make_bp_templates.py`.
+- Prüfen: `diagramiotest --check --only stencils/bp`; Ansicht `--write-jd36-overview DIR`, Probeblatt
+  `--write-jd36-probe DIR`, Visio-Gegenprobe `--write-jd36-gegenprobe DIR`; JFDiagrammer `bp_templates.uis`.
+
+## 3D und Perspektive (JD37)
+
+Ein gemeinsamer 3D-Stil für alle 3D-Schablonen (Probeblatt vom Nutzer abgenommen, 2026-12-05): eigene Zeichnungen in
+schräger Ansicht (Vorderseite in wahrer Form, Tiefe nach rechts oben unter 45°), Licht von links oben, die Flächen in
+Tönen einer Designfarbe.
+
+- **3D-Blöcke** (`blocks_3d`, SH-001) und **Perspektivische Blöcke** (`blocks_perspective`, SH-005), Kategorie
+  `general`, geschrieben von `make_blocks3d.py` (nach einer Änderung dort aufrufen und das Ergebnis committen, die
+  `.master` nicht von Hand ändern). Ein Körper ist eine Gruppe: je Kante der Vorderseite ein Teil mit der Seitenfläche
+  (das Viereck zwischen der Kante und ihr nach hinten versetzt), dann die Vorderseite; der Text gehört der Gruppe. Eine
+  Seitenfläche zeigt sich (`NoShow`), wenn der Betrachter sie sieht: ihre äußere Normale zeigt in Richtung des
+  Tiefenvektors bzw. der Fluchtpunkt liegt auf ihrer Außenseite. Reihenfolge: Schaft vor Spitze, Schaftende zuletzt,
+  Innenflächen eines Rahmens vor den Außenflächen. Töne: `GUARD(TINT/SHADE(Sheet.1!FillForegnd, n))` nach der Lage der
+  Fläche (oben hell, links etwas heller, rechts dunkler, unten am dunkelsten); die Vorderseite nimmt die Füllung der
+  Gruppe. Design und eine Füllfarbe der Gruppe färben den ganzen Körper.
+  - 3D-Blöcke: der Steuerpunkt `Depth` sitzt in der Mitte der hinteren Fläche (`XCon`/`YCon` 3: Abstand zur Mitte);
+    sein Abstand zur Mitte mal 2 ist der Tiefenvektor (`User.DX`, `User.DY`, je höchstens 60 % der Größe); die
+    Vorderseite ist der Rest des Kastens (`User.OX`, `OY`, `FW`, `FH`). „Offene“ Pfeile haben keine Fläche am
+    Schaftende. Kreis: Vorder- und hintere Ellipse, dazwischen die Hülle aus den gemeinsamen Tangenten (auf dem Kreis
+    gerechnet, den die Ellipsen mit y × Breite/Höhe werden) als eine Fläche mit dem fernen Bogen (`EllipticalArcTo`):
+    zwei Abschnitte würde Visio nach der Gerade-Ungerade-Regel füllen.
+  - Perspektivische Blöcke: der Kasten ist die Vorderseite, die Geometrie reicht darüber hinaus. Der Steuerpunkt
+    `VanishingPoint` (`CanGlue TRUE`) ist der Fluchtpunkt; jeder hintere Punkt liegt auf der Linie zu ihm bei
+    `Prop.Depth` % (2–95, Shape-Daten „Tiefe in %“). Der Master **Fluchtpunkt** (`Vanishing point`, ein Kreuz, nicht
+    gedruckt, `NonPrinting`) hat einen Verbindungspunkt „nach innen“; klebt man den Fluchtpunkt-Steuerpunkt eines
+    Blocks daran, steht dort `LOC(PNT(Sheet.N!Connections.X1,…))` (wie Visio), und verschiebt man ihn, folgen alle
+    Blöcke, die an ihm kleben. Der Steuerpunkt `Depth` sitzt an der Stelle, an die die Mitte nach hinten rückt;
+    Ziehen schreibt über `SETATREF(Prop.Depth, SETATREFEVAL(…))` den neuen Anteil, entlang der längeren Achse der
+    Linie zum Fluchtpunkt (die andere behält ihn). Loch: in der Öffnung die fernen Innenwände und der Boden, auf die
+    Öffnung beschnitten (`MIN`/`MAX` der hinteren Punkte). Drahtmodell 2: verdeckte Kanten gestrichelt (ein eigenes
+    Teil). 1D-Pfeile: Doppelpfeile als 1D-Shapes mit `QuickStyleType 2`.
+- **3D-Symbole** (Abteilungen, Arbeitsfluss-Objekte und -Schritte, die Netzwerkschablonen), geschrieben von
+  `make_3d.py` aus `<ordner>/symbols3d.txt` (Format im Kopf des Skripts). Grafiken: Netzwerk im gemeinsamen Satz
+  (`../symbols/network3d/`, siehe `symbols/README.md`), Arbeitsfluss im Ordner selbst. Gibt es einen 2D-Master
+  desselben Dings (`from:`), übernimmt der 3D-Master Namen, QuickInfo, Stichworte, Text, Einbindungen und Abschnitte,
+  also dieselben Shape-Daten: Berichte und Legende zählen ihn mit; sein NameU bekommt „ 3-D“. Die Netzwerk-Server
+  (`net_servers_3d`, `rack_servers_3d`) zeichnet `symbols/make_roles.py` aus den Rollen-Piktogrammen.
+  - `icon3d_common/tones.inc`: Die Grafiken zeichnen mit fünf Tonfarben (screen, top, front, side, deep); jede wird eine
+    Formel `GUARD(HSL(HUE(Sheet.1!FillForegnd),MIN(SAT(Sheet.1!FillForegnd),80),L))` mit fester Helligkeit L (226, 212,
+    180, 134, 88). Die Füllung der Gruppe ist `THEMEGUARD(THEMEVAL(QuickStyleFillColor))`, die Variantenfarbe des
+    Schnellformats: `QuickStyleType 3` (Name unter dem Symbol in der Schrift der Verbinder, dunkel auf der Seite) nähme
+    sonst die Füllung der Verbinder-Liste (weiß). Je Kategorie eine Variantenfarbe wie der Farbton der 2D-Symbole:
+    Netzwerk 100, WAN/Funk/Standorte 101, Sicherheit 103, Server 104, Daten 105, Endgeräte 106; Abteilungen 100,
+    Objekte 101, Schritte 102. Umriss und Statuslicht bleiben fest.
+  - Gemessen in Visio 16 (2026-12-05): die Töne sind dieselben wie in JFDiagrammer, `THEMEVAL(QuickStyleFillColor)`
+    liefert die volle Variantenfarbe.
+- **Netzwerkraumelemente** (`net_room`, SH-155): Tür, Fenster, Stuhl, Tisch als einfache Umrisse in der Linie der
+  Verbinder-Liste (sichtbar auch ohne Shape-Linien), nicht maßstäblich.
+- SH-152 (Netzwerk und Peripheriegeräte 3D, „nicht im Material“) ist `net_peripherals_3d`: die 3D-Fassung von SH-151,
+  Ethernet, Ringnetz und Wählverbindung als Kopien. Keine Kopie der Legende: die aus SH-151 zählt die 3D-Geräte mit
+  (`User.visLegendShape`), und zwei gleichnamige Legenden machten die Suche nach „Legende“ mehrdeutig.
+- Vorlagen (`templates/make_3d_templates.py`): `block_perspective` (Blockdiagramm mit Perspektive), `block_3d`
+  (3D-Blockdiagramm), `workflow_3d` (Arbeitsflussdiagramm 3D), `network_detailed_3d` (Detailliertes Netzwerk 3D).
+- Prüfen: `diagramiotest --check --only stencils/3d`; Ansicht `--write-jd37-overview DIR`, Probeblatt
+  `--write-jd37-probe DIR`, Visio-Gegenprobe `--write-jd37-gegenprobe DIR`.
 ## Verfahrenstechnik (JD38)
 
 Acht Schablonen der Kategorie `engineering` (Weitere Shapes › Konstruktion; FEATURES 4.6, SH-085 bis SH-092):

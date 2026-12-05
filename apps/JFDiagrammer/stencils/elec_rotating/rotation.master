@@ -1,0 +1,182 @@
+# Erzeugt von stencils/make_electrical.py (JD30) -- nicht von Hand ändern.
+# Drehbewegung (IEC 60617-2, Richtung der Bewegung): ein Bogen von 240 Grad um die Mitte (Radius 3,2 mm)
+# mit voller Pfeilspitze (Teil Ink); Rechtslauf, Linkslauf oder beide Richtungen im Kontextmenü.  Ein
+# Kennzeichen ohne Anschlüsse.  Visios „Drehung“.
+master: Direction of rotation
+name.de: Drehrichtung
+name.en: Direction of rotation
+name.es: Sentido de giro
+name.it: Senso di rotazione
+name.fr: Sens de rotation
+prompt.de: Drehbewegung nach IEC 60617-2: ein Bogenpfeil für Rechtslauf, Linkslauf oder beide Richtungen. Varianten im Kontextmenü.
+prompt.en: Rotation to IEC 60617-2: a curved arrow for clockwise, counter-clockwise or both directions. Variants in the context menu.
+prompt.es: Movimiento de rotación según IEC 60617-2: una flecha curva a la derecha, a la izquierda o en ambos sentidos. Variantes en el menú contextual.
+prompt.it: Movimento di rotazione secondo IEC 60617-2: una freccia curva oraria, antioraria o in entrambi i sensi. Varianti nel menu contestuale.
+prompt.fr: Mouvement de rotation selon la CEI 60617-2 : une flèche courbe horaire, antihoraire ou dans les deux sens. Variantes dans le menu contextuel.
+keywords.de: Drehrichtung, Drehung, Rechtslauf, Linkslauf, Drehpfeil, Bewegung, IEC 60617-2
+keywords.en: direction of rotation, rotation, clockwise, counter-clockwise, curved arrow, movement, IEC 60617-2
+keywords.es: sentido de giro, rotación, horario, antihorario, flecha curva, IEC 60617-2
+keywords.it: senso di rotazione, rotazione, orario, antiorario, freccia curva, IEC 60617-2
+keywords.fr: sens de rotation, rotation, horaire, antihoraire, flèche courbe, CEI 60617-2
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 10 mm
+Width.us = 0.4 in
+Height = 10 mm
+Height.us = 0.4 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+# Gruppe mit dem Teil Ink: ein Klick nimmt das ganze Symbol, die eigene Geometrie liegt hinter Ink
+SelectMode = 0
+DisplayMode = 1
+# die Beschriftung neben dem Symbol, aufrecht wie bei Visios Elektro-Shapes; die Breite mit
+# Spielraum für die fette Schrift mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Electrical;Machine"
+Direction:  Value = MAX(0,LOOKUP(Prop.Direction,Prop.Direction.Format))
+
+[Property]
+Direction:  Type = 1
+        Label.de = "Richtung"
+        Label.en = "Direction"
+        Label.es = "Sentido"
+        Label.it = "Senso"
+        Label.fr = "Sens"
+        Prompt.de = "Rechtslauf (im Uhrzeigersinn), Linkslauf oder beide Richtungen"
+        Prompt.en = "Clockwise, counter-clockwise or both directions"
+        Prompt.es = "Horario, antihorario o en ambos sentidos"
+        Prompt.it = "Orario, antiorario o in entrambi i sensi"
+        Prompt.fr = "Horaire, antihoraire ou dans les deux sens"
+        Format.de = "Rechtslauf;Linkslauf;Beide Richtungen"
+        Format.en = "Clockwise;Counter-clockwise;Both directions"
+        Format.es = "Horario;Antihorario;Ambos sentidos"
+        Format.it = "Orario;Antiorario;Entrambi i sensi"
+        Format.fr = "Horaire;Antihoraire;Deux sens"
+        Value = INDEX(0,Prop.Direction.Format)
+
+[Actions]
+Direction:  Action = 0
+        Menu.de = "Richtung"
+        Menu.en = "Direction"
+        Menu.es = "Sentido"
+        Menu.it = "Senso"
+        Menu.fr = "Sens"
+Direction0:  Action = SETF(GETREF(Prop.Direction),"INDEX(0,Prop.Direction.Format)")
+        Checked = User.Direction=0; FlyoutChild = TRUE
+        Menu.de = "Rechtslauf"
+        Menu.en = "Clockwise"
+        Menu.es = "Horario"
+        Menu.it = "Orario"
+        Menu.fr = "Horaire"
+Direction1:  Action = SETF(GETREF(Prop.Direction),"INDEX(1,Prop.Direction.Format)")
+        Checked = User.Direction=1; FlyoutChild = TRUE
+        Menu.de = "Linkslauf"
+        Menu.en = "Counter-clockwise"
+        Menu.es = "Antihorario"
+        Menu.it = "Antiorario"
+        Menu.fr = "Antihoraire"
+Direction2:  Action = SETF(GETREF(Prop.Direction),"INDEX(2,Prop.Direction.Format)")
+        Checked = User.Direction=2; FlyoutChild = TRUE
+        Menu.de = "Beide Richtungen"
+        Menu.en = "Both directions"
+        Menu.es = "Ambos sentidos"
+        Menu.it = "Entrambi i sensi"
+        Menu.fr = "Deux sens"
+
+[Controls]
+Row_1:  X = Width*0.5; Y = Height+1 mm+0.5*(ABS(SIN(Angle))*TxtWidth+ABS(COS(Angle))*TxtHeight)
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Geometry]
+NoShow = NOT(User.Direction=0)
+NoFill = TRUE
+MoveTo  X = Width*0.2229; Y = Height*0.3
+EllipticalArcTo  X = Width*0.261; Y = Height*0.6727; A = Width*0.1817; B = Height*0.4925; C = 0 deg; D = Width/Height
+EllipticalArcTo  X = Width*0.6267; Y = Height*0.7538; A = Width*0.4307; B = Height*0.7724; C = 0 deg; D = Width/Height
+EllipticalArcTo  X = Width*0.8188; Y = Height*0.4321; A = Width*0.7748; B = Height*0.624; C = 0 deg; D = Width/Height
+
+[Geometry]
+NoShow = NOT(User.Direction=1)
+NoFill = TRUE
+MoveTo  X = Width*0.7771; Y = Height*0.3
+EllipticalArcTo  X = Width*0.739; Y = Height*0.6727; A = Width*0.8183; B = Height*0.4925; C = 0 deg; D = Width/Height
+EllipticalArcTo  X = Width*0.3733; Y = Height*0.7538; A = Width*0.5693; B = Height*0.7724; C = 0 deg; D = Width/Height
+EllipticalArcTo  X = Width*0.1812; Y = Height*0.4321; A = Width*0.2252; B = Height*0.624; C = 0 deg; D = Width/Height
+
+[Geometry]
+NoShow = NOT(User.Direction=2)
+NoFill = TRUE
+MoveTo  X = Width*0.1812; Y = Height*0.4321
+EllipticalArcTo  X = Width*0.332; Y = Height*0.7324; A = Width*0.214; B = Height*0.6036; C = 0 deg; D = Width/Height
+EllipticalArcTo  X = Width*0.668; Y = Height*0.7324; A = Width*0.5; B = Height*0.78; C = 0 deg; D = Width/Height
+EllipticalArcTo  X = Width*0.8188; Y = Height*0.4321; A = Width*0.786; B = Height*0.6036; C = 0 deg; D = Width/Height
+
+[Part Ink]
+
+[Shape]
+# fest in der Linienfarbe des Symbols (Pfeilspitzen, kurze Platte, Punkte)
+LineColor = Sheet.1!LineColor
+LineWeight = Sheet.1!LineWeight
+LinePattern = 1
+FillForegnd = Sheet.1!LineColor
+FillBkgnd = Sheet.1!LineColor
+FillPattern = 1
+FillForegndTrans = 0%
+ShdwPattern = 0
+LockTextEdit = 1
+
+[Geometry]
+NoShow = NOT(Sheet.1!User.Direction=0)
+MoveTo  X = Width*0.7771; Y = Height*0.3
+LineTo  X = Width*(9.1234/10); Y = Height*(4.4606/10)
+LineTo  X = Width*(7.5023/10); Y = Height*(4.9724/10)
+LineTo  X = Width*0.7771; Y = Height*0.3
+
+[Geometry]
+NoShow = NOT(Sheet.1!User.Direction=1)
+MoveTo  X = Width*0.2229; Y = Height*0.3
+LineTo  X = Width*(2.4977/10); Y = Height*(4.9724/10)
+LineTo  X = Width*(0.8766/10); Y = Height*(4.4606/10)
+LineTo  X = Width*0.2229; Y = Height*0.3
+
+[Geometry]
+NoShow = NOT(Sheet.1!User.Direction=2)
+MoveTo  X = Width*0.7771; Y = Height*0.3
+LineTo  X = Width*(9.1234/10); Y = Height*(4.4606/10)
+LineTo  X = Width*(7.5023/10); Y = Height*(4.9724/10)
+LineTo  X = Width*0.7771; Y = Height*0.3
+
+[Geometry]
+NoShow = NOT(Sheet.1!User.Direction=2)
+MoveTo  X = Width*0.2229; Y = Height*0.3
+LineTo  X = Width*(2.4977/10); Y = Height*(4.9724/10)
+LineTo  X = Width*(0.8766/10); Y = Height*(4.4606/10)
+LineTo  X = Width*0.2229; Y = Height*0.3

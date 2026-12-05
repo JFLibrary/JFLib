@@ -1,0 +1,350 @@
+# Erzeugt von stencils/make_electrical.py (JD30) -- nicht von Hand ändern.
+# Verbundschalter, mehrpoliger Schalter (IEC 60617-7 mit IEC 60617-2), waagrecht in Signalrichtung: zwei
+# oder drei Kontakte im Abstand 10 mm übereinander (Leitungen auf y 5, 15, 25), die gestrichelte
+# Wirkverbindung durch alle Kontaktstücke nach oben zur Betätigung.  Kasten 20 x 30 mm, dreipolig 20 x 40
+# (die Höhe folgt der Wahl, die Zeichnung hängt am unteren Rand).  Pole, Kontakt (Schließer, Öffner) und
+# Betätigung im Kontextmenü; zweipolig liegen die Punkte 5 und 6 auf 3 und 4.  Visios „Verbundschalter“.
+master: Ganged switch
+name.de: Verbundschalter
+name.en: Ganged switch
+name.es: Interruptor múltiple
+name.it: Interruttore multipolare
+name.fr: Interrupteur multipolaire
+prompt.de: Mehrpoliger Schalter nach IEC 60617-7, waagrecht: zwei oder drei Kontakte übereinander auf einer Wirkverbindung mit Handbetätigung. Varianten im Kontextmenü.
+prompt.en: Multi-pole switch to IEC 60617-7, horizontal: two or three contacts one above the other on one mechanical link with manual operation. Variants in the context menu.
+prompt.es: Interruptor multipolar según IEC 60617-7, horizontal: dos o tres contactos superpuestos en un enlace mecánico con accionamiento manual. Variantes en el menú contextual.
+prompt.it: Interruttore multipolare secondo IEC 60617-7, orizzontale: due o tre contatti sovrapposti su un collegamento meccanico con azionamento manuale. Varianti nel menu contestuale.
+prompt.fr: Interrupteur multipolaire selon la CEI 60617-7, horizontal : deux ou trois contacts superposés sur une liaison mécanique à commande manuelle. Variantes dans le menu contextuel.
+keywords.de: Verbundschalter, mehrpolig, zweipolig, dreipolig, Wirkverbindung, Schalter, IEC 60617-7
+keywords.en: ganged switch, multi-pole, two-pole, three-pole, mechanical link, switch, IEC 60617-7
+keywords.es: interruptor múltiple, multipolar, bipolar, tripolar, enlace mecánico, interruptor, IEC 60617-7
+keywords.it: interruttore multipolare, bipolare, tripolare, collegamento meccanico, comando congiunto, interruttore, IEC 60617-7
+keywords.fr: interrupteur multipolaire, bipolaire, tripolaire, liaison mécanique, commande jumelée, interrupteur, CEI 60617-7
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 20 mm
+Width.us = 0.8 in
+Height = Width*1.5+Width*0.5*User.Poles
+LockHeight = 1
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# die Beschriftung neben dem Symbol, aufrecht wie bei Visios Elektro-Shapes; die Breite mit
+# Spielraum für die fette Schrift mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Electrical;Maintenance"
+Poles:  Value = MAX(0,LOOKUP(Prop.Poles,Prop.Poles.Format))
+Contact:  Value = MAX(0,LOOKUP(Prop.Contact,Prop.Contact.Format))
+Actuator:  Value = MAX(0,LOOKUP(Prop.Actuator,Prop.Actuator.Format))
+
+[Property]
+Poles:  Type = 1
+        Label.de = "Pole"
+        Label.en = "Poles"
+        Label.es = "Polos"
+        Label.it = "Poli"
+        Label.fr = "Pôles"
+        Prompt.de = "Zwei oder drei Kontakte (der Schalter wächst mit)"
+        Prompt.en = "Two or three contacts (the switch grows with them)"
+        Prompt.es = "Dos o tres contactos (el interruptor crece con ellos)"
+        Prompt.it = "Due o tre contatti (l'interruttore cresce con essi)"
+        Prompt.fr = "Deux ou trois contacts (l'interrupteur grandit avec eux)"
+        Format.de = "Zweipolig;Dreipolig"
+        Format.en = "Two-pole;Three-pole"
+        Format.es = "Bipolar;Tripolar"
+        Format.it = "Bipolare;Tripolare"
+        Format.fr = "Bipolaire;Tripolaire"
+        Value = INDEX(0,Prop.Poles.Format)
+Contact:  Type = 1
+        Label.de = "Kontakt"
+        Label.en = "Contact"
+        Label.es = "Contacto"
+        Label.it = "Contatto"
+        Label.fr = "Contact"
+        Prompt.de = "Schließer oder Öffner"
+        Prompt.en = "Make (normally open) or break (normally closed) contact"
+        Prompt.es = "Contacto de cierre (NA) o de apertura (NC)"
+        Prompt.it = "Contatto di chiusura (NA) o di apertura (NC)"
+        Prompt.fr = "Contact à fermeture (NO) ou à ouverture (NF)"
+        Format.de = "Schließer;Öffner"
+        Format.en = "Make contact;Break contact"
+        Format.es = "Cierre (NA);Apertura (NC)"
+        Format.it = "Chiusura (NA);Apertura (NC)"
+        Format.fr = "Fermeture (NO);Ouverture (NF)"
+        Value = INDEX(0,Prop.Contact.Format)
+Actuator:  Type = 1
+        Label.de = "Betätigung"
+        Label.en = "Actuator"
+        Label.es = "Accionamiento"
+        Label.it = "Azionamento"
+        Label.fr = "Commande"
+        Prompt.de = "Handbetätigung allgemein oder durch Drücken (IEC 60617-2)"
+        Prompt.en = "Manual operation, general, or by pushing (IEC 60617-2)"
+        Prompt.es = "Accionamiento manual general o por presión (IEC 60617-2)"
+        Prompt.it = "Azionamento manuale generale o a pressione (IEC 60617-2)"
+        Prompt.fr = "Commande manuelle générale ou par poussée (CEI 60617-2)"
+        Format.de = "Hand, allgemein;Drücken"
+        Format.en = "Manual, general;Pushing"
+        Format.es = "Manual, general;Presión"
+        Format.it = "Manuale, generale;Pressione"
+        Format.fr = "Manuelle, générale;Poussée"
+        Value = INDEX(0,Prop.Actuator.Format)
+
+[Actions]
+Poles:  Action = 0
+        Menu.de = "Pole"
+        Menu.en = "Poles"
+        Menu.es = "Polos"
+        Menu.it = "Poli"
+        Menu.fr = "Pôles"
+Poles0:  Action = SETF(GETREF(Prop.Poles),"INDEX(0,Prop.Poles.Format)")
+        Checked = User.Poles=0; FlyoutChild = TRUE
+        Menu.de = "Zweipolig"
+        Menu.en = "Two-pole"
+        Menu.es = "Bipolar"
+        Menu.it = "Bipolare"
+        Menu.fr = "Bipolaire"
+Poles1:  Action = SETF(GETREF(Prop.Poles),"INDEX(1,Prop.Poles.Format)")
+        Checked = User.Poles=1; FlyoutChild = TRUE
+        Menu.de = "Dreipolig"
+        Menu.en = "Three-pole"
+        Menu.es = "Tripolar"
+        Menu.it = "Tripolare"
+        Menu.fr = "Tripolaire"
+Contact:  Action = 0
+        Menu.de = "Kontakt"
+        Menu.en = "Contact"
+        Menu.es = "Contacto"
+        Menu.it = "Contatto"
+        Menu.fr = "Contact"
+Contact0:  Action = SETF(GETREF(Prop.Contact),"INDEX(0,Prop.Contact.Format)")
+        Checked = User.Contact=0; FlyoutChild = TRUE
+        Menu.de = "Schließer"
+        Menu.en = "Make contact"
+        Menu.es = "Cierre (NA)"
+        Menu.it = "Chiusura (NA)"
+        Menu.fr = "Fermeture (NO)"
+Contact1:  Action = SETF(GETREF(Prop.Contact),"INDEX(1,Prop.Contact.Format)")
+        Checked = User.Contact=1; FlyoutChild = TRUE
+        Menu.de = "Öffner"
+        Menu.en = "Break contact"
+        Menu.es = "Apertura (NC)"
+        Menu.it = "Apertura (NC)"
+        Menu.fr = "Ouverture (NF)"
+Actuator:  Action = 0
+        Menu.de = "Betätigung"
+        Menu.en = "Actuator"
+        Menu.es = "Accionamiento"
+        Menu.it = "Azionamento"
+        Menu.fr = "Commande"
+Actuator0:  Action = SETF(GETREF(Prop.Actuator),"INDEX(0,Prop.Actuator.Format)")
+        Checked = User.Actuator=0; FlyoutChild = TRUE
+        Menu.de = "Hand, allgemein"
+        Menu.en = "Manual, general"
+        Menu.es = "Manual, general"
+        Menu.it = "Manuale, generale"
+        Menu.fr = "Manuelle, générale"
+Actuator1:  Action = SETF(GETREF(Prop.Actuator),"INDEX(1,Prop.Actuator.Format)")
+        Checked = User.Actuator=1; FlyoutChild = TRUE
+        Menu.de = "Drücken"
+        Menu.en = "Pushing"
+        Menu.es = "Presión"
+        Menu.it = "Pressione"
+        Menu.fr = "Poussée"
+
+[Controls]
+Row_1:  X = Width*0.5; Y = Height+1 mm+0.5*(ABS(SIN(Angle))*TxtWidth+ABS(COS(Angle))*TxtHeight)
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = 0; Y = Width*0.25; DirX = 1; DirY = 0
+Row  X = Width; Y = Width*0.25; DirX = -1; DirY = 0
+Row  X = 0; Y = Width*0.75; DirX = 1; DirY = 0
+Row  X = Width; Y = Width*0.75; DirX = -1; DirY = 0
+Row  X = 0; Y = IF(User.Poles=1,Width*1.25,Width*0.75); DirX = 1; DirY = 0
+Row  X = Width; Y = IF(User.Poles=1,Width*1.25,Width*0.75); DirX = -1; DirY = 0
+
+[Geometry]
+NoShow = NOT(User.Contact=0)
+NoFill = TRUE
+MoveTo  X = 0; Y = Width*0.25
+LineTo  X = Width*0.3; Y = Width*0.25
+MoveTo  X = Width; Y = Width*0.25
+LineTo  X = Width*0.65; Y = Width*0.25
+MoveTo  X = Width*0.3; Y = Width*0.25
+LineTo  X = Width*0.71; Y = Width*0.43
+
+[Geometry]
+NoShow = NOT(User.Contact=1)
+NoFill = TRUE
+MoveTo  X = 0; Y = Width*0.25
+LineTo  X = Width*0.3; Y = Width*0.25
+MoveTo  X = Width; Y = Width*0.25
+LineTo  X = Width*0.65; Y = Width*0.25
+LineTo  X = Width*0.65; Y = Width*0.46
+MoveTo  X = Width*0.3; Y = Width*0.25
+LineTo  X = Width*0.71; Y = Width*0.43
+
+[Geometry]
+NoShow = NOT(User.Contact=0)
+NoFill = TRUE
+MoveTo  X = 0; Y = Width*0.75
+LineTo  X = Width*0.3; Y = Width*0.75
+MoveTo  X = Width; Y = Width*0.75
+LineTo  X = Width*0.65; Y = Width*0.75
+MoveTo  X = Width*0.3; Y = Width*0.75
+LineTo  X = Width*0.71; Y = Width*0.93
+
+[Geometry]
+NoShow = NOT(User.Contact=1)
+NoFill = TRUE
+MoveTo  X = 0; Y = Width*0.75
+LineTo  X = Width*0.3; Y = Width*0.75
+MoveTo  X = Width; Y = Width*0.75
+LineTo  X = Width*0.65; Y = Width*0.75
+LineTo  X = Width*0.65; Y = Width*0.96
+MoveTo  X = Width*0.3; Y = Width*0.75
+LineTo  X = Width*0.71; Y = Width*0.93
+
+[Geometry]
+NoShow = NOT(AND(User.Contact=0,User.Poles=1))
+NoFill = TRUE
+MoveTo  X = 0; Y = Width*1.25
+LineTo  X = Width*0.3; Y = Width*1.25
+MoveTo  X = Width; Y = Width*1.25
+LineTo  X = Width*0.65; Y = Width*1.25
+MoveTo  X = Width*0.3; Y = Width*1.25
+LineTo  X = Width*0.71; Y = Width*1.43
+
+[Geometry]
+NoShow = NOT(AND(User.Contact=1,User.Poles=1))
+NoFill = TRUE
+MoveTo  X = 0; Y = Width*1.25
+LineTo  X = Width*0.3; Y = Width*1.25
+MoveTo  X = Width; Y = Width*1.25
+LineTo  X = Width*0.65; Y = Width*1.25
+LineTo  X = Width*0.65; Y = Width*1.46
+MoveTo  X = Width*0.3; Y = Width*1.25
+LineTo  X = Width*0.71; Y = Width*1.43
+
+[Geometry]
+NoShow = NOT(User.Poles=0)
+NoFill = TRUE
+MoveTo  X = Width*0.505; Y = Width*0.34
+LineTo  X = Width*0.505; Y = Width*0.39
+MoveTo  X = Width*0.505; Y = Width*0.425
+LineTo  X = Width*0.505; Y = Width*0.475
+MoveTo  X = Width*0.505; Y = Width*0.51
+LineTo  X = Width*0.505; Y = Width*0.56
+MoveTo  X = Width*0.505; Y = Width*0.595
+LineTo  X = Width*0.505; Y = Width*0.645
+MoveTo  X = Width*0.505; Y = Width*0.68
+LineTo  X = Width*0.505; Y = Width*0.73
+MoveTo  X = Width*0.505; Y = Width*0.765
+LineTo  X = Width*0.505; Y = Width*0.815
+MoveTo  X = Width*0.505; Y = Width*0.85
+LineTo  X = Width*0.505; Y = Width*0.9
+MoveTo  X = Width*0.505; Y = Width*0.935
+LineTo  X = Width*0.505; Y = Width*0.985
+MoveTo  X = Width*0.505; Y = Width*1.02
+LineTo  X = Width*0.505; Y = Width*1.07
+MoveTo  X = Width*0.505; Y = Width*1.105
+LineTo  X = Width*0.505; Y = Width*1.155
+MoveTo  X = Width*0.505; Y = Width*1.19
+LineTo  X = Width*0.505; Y = Width*1.24
+MoveTo  X = Width*0.505; Y = Width*1.275
+LineTo  X = Width*0.505; Y = Width*1.28
+
+[Geometry]
+NoShow = NOT(AND(User.Actuator=0,User.Poles=0))
+NoFill = TRUE
+MoveTo  X = Width*0.405; Y = Width*1.28
+LineTo  X = Width*0.605; Y = Width*1.28
+
+[Geometry]
+NoShow = NOT(AND(User.Actuator=1,User.Poles=0))
+NoFill = TRUE
+MoveTo  X = Width*0.605; Y = Width*1.28
+LineTo  X = Width*0.605; Y = Width*1.35
+LineTo  X = Width*0.405; Y = Width*1.35
+LineTo  X = Width*0.405; Y = Width*1.28
+
+[Geometry]
+NoShow = NOT(User.Poles=1)
+NoFill = TRUE
+MoveTo  X = Width*0.505; Y = Width*0.34
+LineTo  X = Width*0.505; Y = Width*0.39
+MoveTo  X = Width*0.505; Y = Width*0.425
+LineTo  X = Width*0.505; Y = Width*0.475
+MoveTo  X = Width*0.505; Y = Width*0.51
+LineTo  X = Width*0.505; Y = Width*0.56
+MoveTo  X = Width*0.505; Y = Width*0.595
+LineTo  X = Width*0.505; Y = Width*0.645
+MoveTo  X = Width*0.505; Y = Width*0.68
+LineTo  X = Width*0.505; Y = Width*0.73
+MoveTo  X = Width*0.505; Y = Width*0.765
+LineTo  X = Width*0.505; Y = Width*0.815
+MoveTo  X = Width*0.505; Y = Width*0.85
+LineTo  X = Width*0.505; Y = Width*0.9
+MoveTo  X = Width*0.505; Y = Width*0.935
+LineTo  X = Width*0.505; Y = Width*0.985
+MoveTo  X = Width*0.505; Y = Width*1.02
+LineTo  X = Width*0.505; Y = Width*1.07
+MoveTo  X = Width*0.505; Y = Width*1.105
+LineTo  X = Width*0.505; Y = Width*1.155
+MoveTo  X = Width*0.505; Y = Width*1.19
+LineTo  X = Width*0.505; Y = Width*1.24
+MoveTo  X = Width*0.505; Y = Width*1.275
+LineTo  X = Width*0.505; Y = Width*1.325
+MoveTo  X = Width*0.505; Y = Width*1.36
+LineTo  X = Width*0.505; Y = Width*1.41
+MoveTo  X = Width*0.505; Y = Width*1.445
+LineTo  X = Width*0.505; Y = Width*1.495
+MoveTo  X = Width*0.505; Y = Width*1.53
+LineTo  X = Width*0.505; Y = Width*1.58
+MoveTo  X = Width*0.505; Y = Width*1.615
+LineTo  X = Width*0.505; Y = Width*1.665
+MoveTo  X = Width*0.505; Y = Width*1.7
+LineTo  X = Width*0.505; Y = Width*1.75
+
+[Geometry]
+NoShow = NOT(AND(User.Actuator=0,User.Poles=1))
+NoFill = TRUE
+MoveTo  X = Width*0.405; Y = Width*1.78
+LineTo  X = Width*0.605; Y = Width*1.78
+
+[Geometry]
+NoShow = NOT(AND(User.Actuator=1,User.Poles=1))
+NoFill = TRUE
+MoveTo  X = Width*0.605; Y = Width*1.78
+LineTo  X = Width*0.605; Y = Width*1.85
+LineTo  X = Width*0.405; Y = Width*1.85
+LineTo  X = Width*0.405; Y = Width*1.78

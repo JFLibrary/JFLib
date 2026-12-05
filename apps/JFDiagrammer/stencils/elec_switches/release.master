@@ -1,0 +1,188 @@
+# Erzeugt von stencils/make_electrical.py (JD30) -- nicht von Hand ändern.
+# Auslöser (IEC 60617-2, Antriebe und Auslöser): Quadrat 5 mm mit dem Kennzeichen (I> magnetisch,
+# Stufe thermisch, IΔ Fehlerstrom, U< Unterspannung), die gestrichelte Wirkverbindung nach rechts zum
+# Verbindungspunkt; zum Anfügen an mehrpolige Schalter.  Art im Kontextmenü.  Visios „Auslösung“.
+# Die Freiauslösung fehlt (keine gesicherte IEC-Form).
+master: Release
+name.de: Auslöser
+name.en: Release
+name.es: Disparador
+name.it: Sganciatore
+name.fr: Déclencheur
+prompt.de: Auslöser nach IEC 60617-2 zum Anschluss an eine Wirkverbindung: Überstrom, Überlast, Fehlerstrom oder Unterspannung. Varianten im Kontextmenü.
+prompt.en: Release to IEC 60617-2 for a mechanical link: overcurrent, overload, residual current or undervoltage. Variants in the context menu.
+prompt.es: Disparador según IEC 60617-2 para un enlace mecánico: sobreintensidad, sobrecarga, corriente diferencial o mínima tensión. Variantes en el menú contextual.
+prompt.it: Sganciatore secondo IEC 60617-2 per un collegamento meccanico: sovracorrente, sovraccarico, corrente differenziale o minima tensione. Varianti nel menu contestuale.
+prompt.fr: Déclencheur selon la CEI 60617-2 pour une liaison mécanique : surintensité, surcharge, courant différentiel ou manque de tension. Variantes dans le menu contextuel.
+keywords.de: Auslöser, Überstromauslöser, Bimetall, thermisch, Fehlerstrom, Unterspannungsauslöser, Auslösung, IEC 60617-2
+keywords.en: release, trip, overcurrent release, bimetal, thermal, residual current, undervoltage release, IEC 60617-2
+keywords.es: disparador, sobreintensidad, bimetal, térmico, diferencial, mínima tensión, IEC 60617-2
+keywords.it: sganciatore, sovracorrente, bimetallo, termico, differenziale, minima tensione, IEC 60617-2
+keywords.fr: déclencheur, surintensité, bilame, thermique, différentiel, manque de tension, CEI 60617-2
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 10 mm
+Width.us = 0.4 in
+Height = 10 mm
+Height.us = 0.4 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# die Beschriftung neben dem Symbol, aufrecht wie bei Visios Elektro-Shapes; die Breite mit
+# Spielraum für die fette Schrift mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Electrical;Switch"
+Release:  Value = MAX(0,LOOKUP(Prop.Release,Prop.Release.Format))
+
+[Property]
+Release:  Type = 1
+        Label.de = "Art"
+        Label.en = "Kind"
+        Label.es = "Tipo"
+        Label.it = "Tipo"
+        Label.fr = "Type"
+        Prompt.de = "Überstrom, Überlast (thermisch), Fehlerstrom oder Unterspannung"
+        Prompt.en = "Overcurrent, overload (thermal), residual current or undervoltage"
+        Prompt.es = "Sobreintensidad, sobrecarga (térmico), diferencial o mínima tensión"
+        Prompt.it = "Sovracorrente, sovraccarico (termico), differenziale o minima tensione"
+        Prompt.fr = "Surintensité, surcharge (thermique), différentiel ou manque de tension"
+        Format.de = "Überstrom (magnetisch);Überlast (thermisch);Fehlerstrom;Unterspannung"
+        Format.en = "Overcurrent (magnetic);Overload (thermal);Residual current;Undervoltage"
+        Format.es = "Sobreintensidad (magnético);Sobrecarga (térmico);Corriente diferencial;Mínima tensión"
+        Format.it = "Sovracorrente (magnetico);Sovraccarico (termico);Corrente differenziale;Minima tensione"
+        Format.fr = "Surintensité (magnétique);Surcharge (thermique);Courant différentiel;Manque de tension"
+        Value = INDEX(0,Prop.Release.Format)
+
+[Actions]
+Release:  Action = 0
+        Menu.de = "Art"
+        Menu.en = "Kind"
+        Menu.es = "Tipo"
+        Menu.it = "Tipo"
+        Menu.fr = "Type"
+Release0:  Action = SETF(GETREF(Prop.Release),"INDEX(0,Prop.Release.Format)")
+        Checked = User.Release=0; FlyoutChild = TRUE
+        Menu.de = "Überstrom (magnetisch)"
+        Menu.en = "Overcurrent (magnetic)"
+        Menu.es = "Sobreintensidad (magnético)"
+        Menu.it = "Sovracorrente (magnetico)"
+        Menu.fr = "Surintensité (magnétique)"
+Release1:  Action = SETF(GETREF(Prop.Release),"INDEX(1,Prop.Release.Format)")
+        Checked = User.Release=1; FlyoutChild = TRUE
+        Menu.de = "Überlast (thermisch)"
+        Menu.en = "Overload (thermal)"
+        Menu.es = "Sobrecarga (térmico)"
+        Menu.it = "Sovraccarico (termico)"
+        Menu.fr = "Surcharge (thermique)"
+Release2:  Action = SETF(GETREF(Prop.Release),"INDEX(2,Prop.Release.Format)")
+        Checked = User.Release=2; FlyoutChild = TRUE
+        Menu.de = "Fehlerstrom"
+        Menu.en = "Residual current"
+        Menu.es = "Corriente diferencial"
+        Menu.it = "Corrente differenziale"
+        Menu.fr = "Courant différentiel"
+Release3:  Action = SETF(GETREF(Prop.Release),"INDEX(3,Prop.Release.Format)")
+        Checked = User.Release=3; FlyoutChild = TRUE
+        Menu.de = "Unterspannung"
+        Menu.en = "Undervoltage"
+        Menu.es = "Mínima tensión"
+        Menu.it = "Minima tensione"
+        Menu.fr = "Manque de tension"
+
+[Controls]
+Row_1:  X = Width*0.5; Y = Height+1 mm+0.5*(ABS(SIN(Angle))*TxtWidth+ABS(COS(Angle))*TxtHeight)
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+
+[Geometry]
+MoveTo  X = Width*0.1; Y = Height*0.25
+LineTo  X = Width*0.6; Y = Height*0.25
+LineTo  X = Width*0.6; Y = Height*0.75
+LineTo  X = Width*0.1; Y = Height*0.75
+LineTo  X = Width*0.1; Y = Height*0.25
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.6; Y = Height*0.5
+LineTo  X = Width*0.7; Y = Height*0.5
+MoveTo  X = Width*0.77; Y = Height*0.5
+LineTo  X = Width*0.87; Y = Height*0.5
+MoveTo  X = Width*0.94; Y = Height*0.5
+LineTo  X = Width; Y = Height*0.5
+
+[Geometry]
+NoShow = NOT(User.Release=0)
+NoFill = TRUE
+MoveTo  X = Width*0.251; Y = Height*0.35
+LineTo  X = Width*0.251; Y = Height*0.65
+MoveTo  X = Width*0.212; Y = Height*0.65
+LineTo  X = Width*0.29; Y = Height*0.65
+MoveTo  X = Width*0.212; Y = Height*0.35
+LineTo  X = Width*0.29; Y = Height*0.35
+MoveTo  X = Width*0.338; Y = Height*0.608
+LineTo  X = Width*0.488; Y = Height*0.5
+LineTo  X = Width*0.338; Y = Height*0.392
+
+[Geometry]
+NoShow = NOT(User.Release=1)
+NoFill = TRUE
+MoveTo  X = Width*0.25; Y = Height*0.42
+LineTo  X = Width*0.35; Y = Height*0.42
+LineTo  X = Width*0.35; Y = Height*0.58
+LineTo  X = Width*0.45; Y = Height*0.58
+
+[Geometry]
+NoShow = NOT(User.Release=2)
+NoFill = TRUE
+MoveTo  X = Width*0.2434; Y = Height*0.37
+LineTo  X = Width*0.2434; Y = Height*0.63
+MoveTo  X = Width*0.2096; Y = Height*0.63
+LineTo  X = Width*0.2772; Y = Height*0.63
+MoveTo  X = Width*0.2096; Y = Height*0.37
+LineTo  X = Width*0.2772; Y = Height*0.37
+MoveTo  X = Width*0.3188; Y = Height*0.37
+LineTo  X = Width*0.4046; Y = Height*0.63
+LineTo  X = Width*0.4904; Y = Height*0.37
+LineTo  X = Width*0.3188; Y = Height*0.37
+
+[Geometry]
+NoShow = NOT(User.Release=3)
+NoFill = TRUE
+MoveTo  X = Width*0.1862; Y = Height*0.63
+LineTo  X = Width*0.1862; Y = Height*0.448
+EllipticalArcTo  X = Width*0.2642; Y = Height*0.37; A = Width*0.209; B = Height*0.3928; C = 0 deg; D = Width/Height
+EllipticalArcTo  X = Width*0.3422; Y = Height*0.448; A = Width*0.3194; B = Height*0.3928; C = 0 deg; D = Width/Height
+LineTo  X = Width*0.3422; Y = Height*0.63
+MoveTo  X = Width*0.5138; Y = Height*0.5936
+LineTo  X = Width*0.3838; Y = Height*0.5
+LineTo  X = Width*0.5138; Y = Height*0.4064

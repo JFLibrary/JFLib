@@ -1,0 +1,152 @@
+# Erzeugt von templates/make_bp_templates.py (JD36) -- nicht von Hand ändern.
+# Startdiagramm „Beispiel: Pumpe fördert nicht“ (VL-34): Hauptereignis, ODER-Gatter, zwei Zwischenereignisse mit UND und
+# k-aus-n (2 von 3), ein Übertrag und ein Sperrgatter mit Bedingung; die Verbindungen sind Verbinder der Schablone.
+starter: sample
+name.de: Beispiel: Pumpe fördert nicht
+name.en: Sample: Pump does not deliver
+name.es: Ejemplo: la bomba no impulsa
+name.it: Esempio: la pompa non eroga
+name.fr: Exemple : la pompe ne débite pas
+description.de: Ein kleiner Fehlerbaum nach IEC 61025 mit UND-, ODER-, k-aus-n- und Sperrgatter, zum Abwandeln.
+description.en: A small fault tree after IEC 61025 with AND, OR, voting and inhibit gates, to adapt.
+description.es: Un pequeño árbol de fallos según IEC 61025 con puertas Y, O, k de n y de inhibición, para adaptar.
+description.it: Un piccolo albero dei guasti secondo IEC 61025 con porte AND, OR, k su n e di inibizione, da adattare.
+description.fr: Un petit arbre de défaillance selon la CEI 61025 avec portes ET, OU, k parmi n et d'inhibition, à adapter.
+
+[Shapes]
+top: Stencil = "fault_tree"; Master = "Event"
+     PinX = 148 mm; PinX.us = 5.244 in; PinY = 180 mm; PinY.us = 6.378 in
+     Text.de = "Pumpe fördert nicht"
+     Text.en = "Pump does not deliver"
+     Text.es = "La bomba no impulsa"
+     Text.it = "La pompa non eroga"
+     Text.fr = "La pompe ne débite pas"
+g1: Stencil = "fault_tree"; Master = "OR gate"
+    PinX = 148 mm; PinX.us = 5.244 in; PinY = 158 mm; PinY.us = 5.598 in
+    Text.de = "G1"
+    Text.en = "G1"
+    Text.es = "G1"
+    Text.it = "G1"
+    Text.fr = "G1"
+e1: Stencil = "fault_tree"; Master = "Event"
+    PinX = 80 mm; PinX.us = 2.835 in; PinY = 130 mm; PinY.us = 4.606 in
+    Text.de = "Keine Energie"
+    Text.en = "No power"
+    Text.es = "Sin energía"
+    Text.it = "Nessuna energia"
+    Text.fr = "Pas d'énergie"
+e2: Stencil = "fault_tree"; Master = "Event"
+    PinX = 148 mm; PinX.us = 5.244 in; PinY = 130 mm; PinY.us = 4.606 in
+    Text.de = "Pumpe defekt"
+    Text.en = "Pump faulty"
+    Text.es = "Bomba averiada"
+    Text.it = "Pompa guasta"
+    Text.fr = "Pompe défaillante"
+e3: Stencil = "fault_tree"; Master = "Event"
+    PinX = 216 mm; PinX.us = 7.654 in; PinY = 130 mm; PinY.us = 4.606 in
+    Text.de = "Leitung blockiert"
+    Text.en = "Line blocked"
+    Text.es = "Tubería bloqueada"
+    Text.it = "Tubazione bloccata"
+    Text.fr = "Conduite bloquée"
+g2: Stencil = "fault_tree"; Master = "AND gate"
+    PinX = 80 mm; PinX.us = 2.835 in; PinY = 108 mm; PinY.us = 3.827 in
+    Text.de = "G2"
+    Text.en = "G2"
+    Text.es = "G2"
+    Text.it = "G2"
+    Text.fr = "G2"
+g3: Stencil = "fault_tree"; Master = "Voting gate"
+    PinX = 148 mm; PinX.us = 5.244 in; PinY = 108 mm; PinY.us = 3.827 in
+    Text.de = "G3"
+    Text.en = "G3"
+    Text.es = "G3"
+    Text.it = "G3"
+    Text.fr = "G3"
+    Prop.K = 2; Prop.N = 3
+g4: Stencil = "fault_tree"; Master = "Inhibit gate"
+    PinX = 216 mm; PinX.us = 7.654 in; PinY = 108 mm; PinY.us = 3.827 in
+    Text.de = "G4"
+    Text.en = "G4"
+    Text.es = "G4"
+    Text.it = "G4"
+    Text.fr = "G4"
+b1: Stencil = "fault_tree"; Master = "Basic event"
+    PinX = 60 mm; PinX.us = 2.126 in; PinY = 78 mm; PinY.us = 2.764 in
+    Text.de = "Netz fällt aus"
+    Text.en = "Mains failure"
+    Text.es = "Fallo de red"
+    Text.it = "Mancanza rete"
+    Text.fr = "Panne secteur"
+b2: Stencil = "fault_tree"; Master = "House event"
+    PinX = 100 mm; PinX.us = 3.543 in; PinY = 78 mm; PinY.us = 2.764 in
+    Text.de = "Notstrom in Wartung"
+    Text.en = "Backup in service"
+    Text.es = "Respaldo en mantenimiento"
+    Text.it = "Riserva in manutenzione"
+    Text.fr = "Secours en maintenance"
+b3: Stencil = "fault_tree"; Master = "Basic event"
+    PinX = 128 mm; PinX.us = 4.535 in; PinY = 78 mm; PinY.us = 2.764 in
+    Text.de = "Lager 1"
+    Text.en = "Bearing 1"
+    Text.es = "Cojinete 1"
+    Text.it = "Cuscinetto 1"
+    Text.fr = "Palier 1"
+b4: Stencil = "fault_tree"; Master = "Basic event"
+    PinX = 148 mm; PinX.us = 5.244 in; PinY = 78 mm; PinY.us = 2.764 in
+    Text.de = "Lager 2"
+    Text.en = "Bearing 2"
+    Text.es = "Cojinete 2"
+    Text.it = "Cuscinetto 2"
+    Text.fr = "Palier 2"
+b5: Stencil = "fault_tree"; Master = "Undeveloped event"
+    PinX = 170 mm; PinX.us = 6.024 in; PinY = 78 mm; PinY.us = 2.764 in
+    Text.de = "Dichtung"
+    Text.en = "Seal"
+    Text.es = "Junta"
+    Text.it = "Guarnizione"
+    Text.fr = "Joint"
+b6: Stencil = "fault_tree"; Master = "Basic event"
+    PinX = 216 mm; PinX.us = 7.654 in; PinY = 78 mm; PinY.us = 2.764 in
+    Text.de = "Ventil zu"
+    Text.en = "Valve closed"
+    Text.es = "Válvula cerrada"
+    Text.it = "Valvola chiusa"
+    Text.fr = "Vanne fermée"
+ce: Stencil = "fault_tree"; Master = "Conditional event"
+    PinX = 256 mm; PinX.us = 9.071 in; PinY = 108 mm; PinY.us = 3.827 in
+    Text.de = "länger als 5 min"
+    Text.en = "longer than 5 min"
+    Text.es = "más de 5 min"
+    Text.it = "oltre 5 min"
+    Text.fr = "plus de 5 min"
+t1: Stencil = "fault_tree"; Master = "Transfer in"
+    PinX = 262 mm; PinX.us = 9.283 in; PinY = 130 mm; PinY.us = 4.606 in
+    Text.de = "T1"
+    Text.en = "T1"
+    Text.es = "T1"
+    Text.it = "T1"
+    Text.fr = "T1"
+l1: Stencil = "fault_tree"; Master = "Fault tree link"; From = "top"; To = "g1"
+l2: Stencil = "fault_tree"; Master = "Fault tree link"; From = "g1"; To = "e1"
+l3: Stencil = "fault_tree"; Master = "Fault tree link"; From = "g1"; To = "e2"
+l4: Stencil = "fault_tree"; Master = "Fault tree link"; From = "g1"; To = "e3"
+l5: Stencil = "fault_tree"; Master = "Fault tree link"; From = "e1"; To = "g2"
+l6: Stencil = "fault_tree"; Master = "Fault tree link"; From = "e2"; To = "g3"
+l7: Stencil = "fault_tree"; Master = "Fault tree link"; From = "e3"; To = "g4"
+l8: Stencil = "fault_tree"; Master = "Fault tree link"; From = "g2"; To = "b1"
+l9: Stencil = "fault_tree"; Master = "Fault tree link"; From = "g2"; To = "b2"
+l10: Stencil = "fault_tree"; Master = "Fault tree link"; From = "g3"; To = "b3"
+l11: Stencil = "fault_tree"; Master = "Fault tree link"; From = "g3"; To = "b4"
+l12: Stencil = "fault_tree"; Master = "Fault tree link"; From = "g3"; To = "b5"
+l13: Stencil = "fault_tree"; Master = "Fault tree link"; From = "g4"; To = "b6"
+l14: Stencil = "fault_tree"; Master = "Fault tree link"; From = "g4"; To = "ce"
+l15: Stencil = "fault_tree"; Master = "Fault tree link"; From = "e3"; To = "t1"
+tip: Stencil = "callouts"; Master = "Tip"; Tip = TRUE
+     PinX = 60 mm; PinX.us = 2.126 in; PinY = 180 mm; PinY.us = 6.378 in
+     Width = 70 mm; Width.us = 2.48 in; Height = 20 mm; Height.us = 0.709 in
+     Text.de = "Tipp: Die Form der Gatter (Fehlerbaum oder IEC 60617-12) wählen Sie per Rechtsklick › Form. Diesen Hinweis können Sie löschen."
+     Text.en = "Tip: Choose the form of a gate (fault tree or IEC 60617-12) with a right-click › Form. You can delete this note."
+     Text.es = "Consejo: elija la forma de una puerta (árbol de fallos o IEC 60617-12) con clic derecho › Forma. Puede borrar esta nota."
+     Text.it = "Suggerimento: scegli la forma di una porta (albero dei guasti o IEC 60617-12) con il tasto destro › Forma. Puoi eliminare questa nota."
+     Text.fr = "Astuce : choisissez la forme d'une porte (arbre de défaillance ou CEI 60617-12) par clic droit › Forme. Vous pouvez supprimer cette note."

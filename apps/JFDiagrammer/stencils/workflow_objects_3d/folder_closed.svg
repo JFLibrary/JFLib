@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 48" width="256" height="192"
+     fill="none" stroke="#2E343B" stroke-width="1" stroke-linejoin="round" stroke-linecap="round">
+  <title>Closed folder, 3-D: a folder with a tab and a label</title>
+  <polygon class="top" points="8,14 24,14 28,19 52,19 57,14 33,14 29,9 13,9" fill="#D8E1EA"/>
+  <polygon class="side" points="52,19 57,14 57,39 52,44" fill="#6C8EB1"/>
+  <polygon class="front" points="8,14 24,14 28,19 52,19 52,44 8,44" fill="#ACBFD3"/>
+  <polyline class="ink" points="24,14 29,9" stroke-width="0.75"/>
+  <polyline class="ink" points="28,19 33,14" stroke-width="0.75"/>
+  <polyline class="deep" points="8,24 52,24" stroke="#415D7A" stroke-width="0.75"/>
+  <rect class="screen" x="20" y="30" width="20" height="8" fill="#ECF0F5" stroke-width="0.75"/>
+  <polyline class="deep" points="23.5,34 36.5,34" stroke="#415D7A" stroke-width="1.2"/>
+</svg>

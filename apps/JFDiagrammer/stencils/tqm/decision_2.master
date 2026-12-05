@@ -1,0 +1,66 @@
+# Erzeugt von stencils/make_tqm.py (JD36) -- nicht von Hand ändern.
+# Entscheidung 2 (SH-043): eine kleine Raute 24 x 24 mm (so hoch wie die Flussdiagramm-Shapes), Text darunter.
+master: Decision 2
+name.de: Entscheidung 2
+name.en: Decision 2
+name.es: Decisión 2
+name.it: Decisione 2
+name.fr: Décision 2
+prompt.de: Eine kleine Entscheidung im Ablauf, die Frage darunter.
+prompt.en: A small decision in the flow, the question below it.
+prompt.es: Una pequeña decisión en el flujo, la pregunta debajo.
+prompt.it: Una piccola decisione nel flusso, la domanda sotto.
+prompt.fr: Une petite décision dans le flux, la question en dessous.
+keywords.de: Entscheidung, Raute, klein, Frage, Verzweigung, TQM
+keywords.en: decision, diamond, small, question, branch, TQM
+keywords.es: decisión, rombo, pequeño, pregunta, bifurcación
+keywords.it: decisione, rombo, piccolo, domanda, diramazione
+keywords.fr: décision, losange, petit, question, embranchement
+text.de: Entscheidung
+text.en: Decision
+text.es: Decisión
+text.it: Decisione
+text.fr: Décision
+line_style: Connector
+
+[Shape]
+Width = 24 mm
+Width.us = 1 in
+Height = 24 mm
+Height.us = 1 in
+TxtWidth = 40 mm
+TxtWidth.us = 1.6 in
+TxtHeight = 8 mm
+TxtHeight.us = 0.32 in
+TxtPinX = Width*0.5
+TxtPinY = 0 mm
+TxtPinY.us = 0 in
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight
+VerticalAlign = 0
+QuickStyleType = 3
+QuickStyleFontMatrix = 100
+QuickStyleFillMatrix = 100
+ObjType = 1
+QuickStyleLineMatrix = 100
+SelectMode = 0
+BeginArrow = 0
+EndArrow = 0
+
+[User]
+msvShapeCategories: Value = "Flowchart;Decision"
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Part Body]
+
+[Geometry]
+MoveTo  X = Width*0.5; Y = 0
+LineTo  X = Width; Y = Height*0.5
+LineTo  X = Width*0.5; Y = Height
+LineTo  X = 0; Y = Height*0.5
+LineTo  X = Width*0.5; Y = 0

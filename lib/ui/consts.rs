@@ -591,6 +591,11 @@ pub const WF_TOUCH_HOLD: u32 = 512; // a finger moves it by the title bar only a
 /// window without WM_TRANSIENT_FOR / an xdg_toplevel without a parent); macOS gives it an owned
 /// window for now
 pub const WF_APP: u32 = 1024;
+/// its title bar is no drag region for the system: the app moves the window itself while the
+/// title bar is held (a dock's floating window, which docks where it is dropped); where the
+/// platform cannot tell the pointer's place on the screen (plat::cursor_screen: Linux, macOS)
+/// the system moves it as any other
+pub const WF_MOVE_SELF: u32 = 2048;
 pub const UWS_OPEN: u32 = 1;
 pub const UWS_VISIBLE: u32 = 2;
 pub const UWS_ACTIVE: u32 = 4;

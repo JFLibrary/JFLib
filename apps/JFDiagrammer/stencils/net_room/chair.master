@@ -1,0 +1,55 @@
+# Netzwerkraumelemente (SH-155, JD37): ein einfaches Raumteil für Netzwerk-Raumpläne, nicht maßstäblich.
+# Nur Umrisse in der Linie der Verbinder-Liste (Connector, Schnellformat 3, Linie 2 in Variantenfarbe 1):
+# sichtbar in jedem Design, auch ohne Shape-Linien (Kontrast); keine Füllung, der Raum darunter bleibt sichtbar.
+master: Chair
+name.de: Stuhl
+name.en: Chair
+name.es: Silla
+name.it: Sedia
+name.fr: Chaise
+prompt.de: Stuhl von oben: Sitz und Lehne.
+prompt.en: Chair seen from above: seat and backrest.
+prompt.es: Silla vista desde arriba: asiento y respaldo.
+prompt.it: Sedia vista dall'alto: seduta e schienale.
+prompt.fr: Chaise vue de dessus : assise et dossier.
+keywords.de: Stuhl, Sitz, Arbeitsplatz, Raum, Möbel
+keywords.en: chair, seat, workplace, room, furniture
+keywords.es: silla, asiento, puesto de trabajo, sala, mueble
+keywords.it: sedia, seduta, postazione, stanza, mobile
+keywords.fr: chaise, siège, poste de travail, pièce, meuble
+style: Connector
+
+[Shape]
+Width = 12 mm
+Width.us = 0.5 in
+Height = 12 mm
+Height.us = 0.5 in
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+BeginArrow = 0
+EndArrow = 0
+Rounding = 0 mm
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+# der Sitz, darüber die Lehne als schmaler Streifen
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.1; Y = 0
+LineTo  X = Width*0.9; Y = 0
+LineTo  X = Width*0.9; Y = Height*0.75
+LineTo  X = Width*0.1; Y = Height*0.75
+LineTo  X = Width*0.1; Y = 0
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*0.82
+LineTo  X = Width; Y = Height*0.82
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = Height*0.82

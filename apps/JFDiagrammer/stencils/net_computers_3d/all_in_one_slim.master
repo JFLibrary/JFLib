@@ -1,0 +1,25 @@
+# Erzeugt von stencils/make_3d.py (JD37) -- nicht von Hand ändern.
+# Flacher All-in-One-PC 3D (SH-141, JD37): eigene Grafik ../../symbols/network3d/all_in_one_slim.svg
+master: Slim all-in-one PC 3-D
+name.de: Flacher All-in-One-PC
+name.en: Slim all-in-one PC
+name.es: PC todo en uno delgado
+name.it: PC all-in-one sottile
+name.fr: PC tout-en-un fin
+prompt.de: Flacher All-in-One-PC: schmaler Flachbildschirm, der Rechner steckt im Sockel.
+prompt.en: Slim all-in-one PC: thin flat screen, the computer sits in the base.
+prompt.es: PC todo en uno delgado: pantalla plana fina, el equipo va en la base.
+prompt.it: PC all-in-one sottile: schermo piatto sottile, il computer è nella base.
+prompt.fr: PC tout-en-un fin : écran plat mince, l'ordinateur loge dans le socle.
+keywords.de: Flacher All-in-One-PC, All-in-One, Flachbildschirm, Computer, Arbeitsplatz, Sockel
+keywords.en: slim all-in-one PC, all-in-one, flat panel, computer, workstation, base
+keywords.es: PC todo en uno delgado, todo en uno, pantalla plana, equipo, puesto de trabajo, base
+keywords.it: PC all-in-one sottile, all-in-one, schermo piatto, computer, postazione, base
+keywords.fr: PC tout-en-un fin, tout-en-un, écran plat, ordinateur, poste de travail, socle
+line_style: Connector
+svg: ../../symbols/network3d/all_in_one_slim.svg
+include: ../net_common/symbol.inc, ../net_common/asset.inc, ../net_common/network.inc, ../net_common/computer.inc, ../icon3d_common/tones.inc
+
+[Shape]
+QuickStyleFillColor = 106
+

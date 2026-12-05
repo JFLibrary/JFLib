@@ -1,0 +1,38 @@
+# Erzeugt von stencils/make_3d.py (JD37) -- nicht von Hand ändern.
+# Fühler 3D (SH-157, JD37): Daten und Texte wie net_symbols/probe, Grafik ../../symbols/network3d/probe.svg
+master: Probe 3-D
+name.de: Fühler
+name.en: Probe
+name.es: Sonda
+name.it: Sonda
+name.fr: Sonde
+prompt.de: Fühler: Messsonde im Netz.
+prompt.en: Probe: measuring probe in the network.
+prompt.es: Sonda: sonda de medición en la red.
+prompt.it: Sonda: sonda di misura nella rete.
+prompt.fr: Sonde : sonde de mesure dans le réseau.
+keywords.de: Fühler, Netzwerk
+keywords.en: Probe, network
+keywords.es: Sonda, red
+keywords.it: Sonda, rete
+keywords.fr: Sonde, réseau
+line_style: Connector
+svg: ../../symbols/network3d/probe.svg
+include: ../net_common/symbol.inc, ../net_common/asset.inc, ../net_common/network.inc, ../icon3d_common/tones.inc
+
+[Shape]
+QuickStyleFillColor = 100
+
+[Property]
+ShapeType: Type = 0; Invisible = TRUE; Label = "ShapeType"
+    Value.de = Netzwerk
+    Value.en = Network
+    Value.es = Red
+    Value.it = Rete
+    Value.fr = Réseau
+SubShapeType: Type = 0; Invisible = TRUE; Label = "SubShapeType"
+    Value.de = Fühler
+    Value.en = Probe
+    Value.es = Sonda
+    Value.it = Sonda
+    Value.fr = Sonde

@@ -1,0 +1,23 @@
+# Erzeugt von templates/make_3d_templates.py (JD37) -- nicht von Hand ändern.
+# Blockdiagramm mit Perspektive (VL-12, JD37): Perspektivische Blöcke (SH-005) mit Fluchtpunkt, dazu Blöcke,
+# Pfeile und Grundformen; A4 bzw. Letter quer.  Quellformat: ../README.md
+template: Block Diagram with Perspective
+file: block_perspective
+name.de: Blockdiagramm mit Perspektive
+name.en: Block Diagram with Perspective
+name.es: Diagrama de bloques con perspectiva
+name.it: Diagramma a blocchi con prospettiva
+name.fr: Diagramme de blocs en perspective
+description.de: Blöcke in Zentralperspektive, die alle auf einen gemeinsamen Fluchtpunkt zeigen; der Fluchtpunkt steuert die Perspektive.
+description.en: Blocks in one-point perspective that all point to one vanishing point; the vanishing point steers the perspective.
+description.es: Bloques en perspectiva central que apuntan a un punto de fuga común; el punto de fuga dirige la perspectiva.
+description.it: Blocchi in prospettiva centrale che puntano tutti a un unico punto di fuga; il punto di fuga guida la prospettiva.
+description.fr: Blocs en perspective centrale qui pointent tous vers un point de fuite commun ; le point de fuite pilote la perspective.
+category: general
+order: 26
+stencils: blocks_perspective, blocks, arrows, standard
+active: blocks_perspective
+starters: sample
+
+[PageSheet]
+PrintPageOrientation = 2

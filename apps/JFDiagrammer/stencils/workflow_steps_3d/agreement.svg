@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 48" width="256" height="192"
+     fill="none" stroke="#2E343B" stroke-width="1" stroke-linejoin="round" stroke-linecap="round">
+  <title>Agreement, 3-D: a handshake, two hands coming out of two sleeves</title>
+  <path class="deep" d="M58.82 31.26L54.73 27.17L44.42 37.48L48.51 41.57Z" fill="#415D7A" transform="translate(1.8 -1.8)"/>
+  <path class="side" d="M58.82 31.26L54.73 27.17L44.42 37.48L48.51 41.57Z" fill="#6C8EB1"/>
+  <path class="deep" d="M54.73 27.17L43.7 16.03C40.57 12.91 35.37 12.39 31.72 14.47L22.87 20.2C20.78 21.76 21.83 24.89 24.43 24.37L30.16 22.8L38.49 31.14L44.42 37.48Z" fill="#415D7A" transform="translate(1.8 -1.8)"/>
+  <path class="front" d="M54.73 27.17L43.7 16.03C40.57 12.91 35.37 12.39 31.72 14.47L22.87 20.2C20.78 21.76 21.83 24.89 24.43 24.37L30.16 22.8L38.49 31.14L44.42 37.48Z" fill="#ACBFD3"/>
+  <path class="deep" d="M3.58 31.26L7.67 27.17L17.98 37.48L13.89 41.57Z" fill="#415D7A" transform="translate(1.8 -1.8)"/>
+  <path class="side" d="M3.58 31.26L7.67 27.17L17.98 37.48L13.89 41.57Z" fill="#6C8EB1"/>
+  <path class="deep" d="M7.67 27.17L18.7 16.55C21.3 13.95 24.95 13.95 27.55 16.03L44.22 29.05C46.3 30.62 46.3 33.74 43.7 34.78L35.37 38.43C32.24 39.78 28.6 39.99 24.95 39.47L17.98 37.48Z" fill="#415D7A" transform="translate(1.8 -1.8)"/>
+  <path class="top" d="M7.67 27.17L18.7 16.55C21.3 13.95 24.95 13.95 27.55 16.03L44.22 29.05C46.3 30.62 46.3 33.74 43.7 34.78L35.37 38.43C32.24 39.78 28.6 39.99 24.95 39.47L17.98 37.48Z" fill="#D8E1EA"/>
+  <path class="ink" d="M32.24 23.32L40.05 29.57M28.6 26.97L36.41 33.22M24.95 31.14L31.2 36.87" stroke-width="0.9"/>
+</svg>

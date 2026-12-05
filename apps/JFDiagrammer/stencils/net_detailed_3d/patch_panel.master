@@ -1,0 +1,39 @@
+# Erzeugt von stencils/make_3d.py (JD37) -- nicht von Hand ändern.
+# Patchfeld 3D (SH-143, JD37): Daten und Texte wie net_detailed/patch_panel, Grafik ../../symbols/network3d/patch_panel.svg
+master: Patch panel 3-D
+name.de: Patchfeld
+name.en: Patch panel
+name.es: Panel de conexiones
+name.it: Pannello di permutazione
+name.fr: Panneau de brassage
+prompt.de: Patchfeld: Anschlussfeld für die feste Verkabelung.
+prompt.en: Patch panel: termination panel for the fixed cabling.
+prompt.es: Panel de conexiones: panel de terminación del cableado fijo.
+prompt.it: Pannello di permutazione: pannello di terminazione del cablaggio fisso.
+prompt.fr: Panneau de brassage : panneau de terminaison du câblage fixe.
+keywords.de: Patchfeld, Netzwerk
+keywords.en: Patch panel, network
+keywords.es: Panel de conexiones, red
+keywords.it: Pannello di permutazione, rete
+keywords.fr: Panneau de brassage, réseau
+line_style: Connector
+svg: ../../symbols/network3d/patch_panel.svg
+include: ../net_common/symbol.inc, ../net_common/asset.inc, ../net_common/network.inc, ../icon3d_common/tones.inc
+
+[Shape]
+QuickStyleFillColor = 100
+
+[Property]
+NumberofPorts: Value = 24
+ShapeType: Type = 0; Invisible = TRUE; Label = "ShapeType"
+    Value.de = Netzwerk
+    Value.en = Network
+    Value.es = Red
+    Value.it = Rete
+    Value.fr = Réseau
+SubShapeType: Type = 0; Invisible = TRUE; Label = "SubShapeType"
+    Value.de = Patchfeld
+    Value.en = Patch panel
+    Value.es = Panel de conexiones
+    Value.it = Pannello di permutazione
+    Value.fr = Panneau de brassage

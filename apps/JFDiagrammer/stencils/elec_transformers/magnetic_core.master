@@ -1,0 +1,169 @@
+# Erzeugt von stencils/make_electrical.py (JD30) -- nicht von Hand ändern.
+# Magnetkern (IEC 60617-4): ein Strich 12 mm, im Kontextmenü auch zwei Striche 1,4 mm auseinander (wie
+# der Kern im Transformator) und mit Luftspalt (1,5 mm Lücke).  Kasten 20 x 10 mm, ohne Anschlüsse; zum
+# Anlegen an Wicklungen.  Visios „Magnetkern“.
+master: Magnetic core
+name.de: Magnetkern
+name.en: Magnetic core
+name.es: Núcleo magnético
+name.it: Nucleo magnetico
+name.fr: Noyau magnétique
+prompt.de: Magnetkern nach IEC 60617-4: ein Strich (oder zwei wie im Transformator) zum Anlegen an Wicklungen; auch mit Luftspalt. Varianten im Kontextmenü.
+prompt.en: Magnetic core to IEC 60617-4: a line (or two as in the transformer) to place at windings; also with an air gap. Variants in the context menu.
+prompt.es: Núcleo magnético según IEC 60617-4: una línea (o dos como en el transformador) para colocar junto a devanados; también con entrehierro. Variantes en el menú contextual.
+prompt.it: Nucleo magnetico secondo IEC 60617-4: una linea (o due come nel trasformatore) da accostare agli avvolgimenti; anche con traferro. Varianti nel menu contestuale.
+prompt.fr: Noyau magnétique selon la CEI 60617-4 : un trait (ou deux comme dans le transformateur) à placer contre les enroulements ; aussi avec entrefer. Variantes dans le menu contextuel.
+keywords.de: Magnetkern, Eisenkern, Kern, Blechpaket, Luftspalt, IEC 60617-4
+keywords.en: magnetic core, iron core, core, laminated core, air gap, IEC 60617-4
+keywords.es: núcleo magnético, núcleo de hierro, núcleo, entrehierro, IEC 60617-4
+keywords.it: nucleo magnetico, nucleo di ferro, nucleo, traferro, IEC 60617-4
+keywords.fr: noyau magnétique, noyau de fer, noyau, entrefer, CEI 60617-4
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 20 mm
+Width.us = 0.8 in
+Height = 10 mm
+Height.us = 0.4 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# die Beschriftung neben dem Symbol, aufrecht wie bei Visios Elektro-Shapes; die Breite mit
+# Spielraum für die fette Schrift mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Electrical;Transformer"
+Lines:  Value = MAX(0,LOOKUP(Prop.Lines,Prop.Lines.Format))
+AirGap:  Value = IF(Prop.AirGap,1,0)
+
+[Property]
+Lines:  Type = 1
+        Label.de = "Linien"
+        Label.en = "Lines"
+        Label.es = "Líneas"
+        Label.it = "Linee"
+        Label.fr = "Traits"
+        Prompt.de = "Ein Strich oder zwei Striche"
+        Prompt.en = "One line or two lines"
+        Prompt.es = "Una línea o dos líneas"
+        Prompt.it = "Una linea o due linee"
+        Prompt.fr = "Un trait ou deux traits"
+        Format.de = "Ein Strich;Zwei Striche"
+        Format.en = "One line;Two lines"
+        Format.es = "Una línea;Dos líneas"
+        Format.it = "Una linea;Due linee"
+        Format.fr = "Un trait;Deux traits"
+        Value = INDEX(0,Prop.Lines.Format)
+AirGap:  Type = 3
+        Label.de = "Luftspalt"
+        Label.en = "Air gap"
+        Label.es = "Entrehierro"
+        Label.it = "Traferro"
+        Label.fr = "Entrefer"
+        Prompt.de = "Kern mit Luftspalt"
+        Prompt.en = "Core with an air gap"
+        Prompt.es = "Núcleo con entrehierro"
+        Prompt.it = "Nucleo con traferro"
+        Prompt.fr = "Noyau avec entrefer"
+        Value = FALSE
+
+[Actions]
+Lines:  Action = 0
+        Menu.de = "Linien"
+        Menu.en = "Lines"
+        Menu.es = "Líneas"
+        Menu.it = "Linee"
+        Menu.fr = "Traits"
+Lines0:  Action = SETF(GETREF(Prop.Lines),"INDEX(0,Prop.Lines.Format)")
+        Checked = User.Lines=0; FlyoutChild = TRUE
+        Menu.de = "Ein Strich"
+        Menu.en = "One line"
+        Menu.es = "Una línea"
+        Menu.it = "Una linea"
+        Menu.fr = "Un trait"
+Lines1:  Action = SETF(GETREF(Prop.Lines),"INDEX(1,Prop.Lines.Format)")
+        Checked = User.Lines=1; FlyoutChild = TRUE
+        Menu.de = "Zwei Striche"
+        Menu.en = "Two lines"
+        Menu.es = "Dos líneas"
+        Menu.it = "Due linee"
+        Menu.fr = "Deux traits"
+AirGap:  Action = SETF(GETREF(Prop.AirGap),NOT(Prop.AirGap))
+        Checked = User.AirGap=1
+        Menu.de = "Luftspalt"
+        Menu.en = "Air gap"
+        Menu.es = "Entrehierro"
+        Menu.it = "Traferro"
+        Menu.fr = "Entrefer"
+
+[Controls]
+Row_1:  X = Width*0.5; Y = Height+1 mm+0.5*(ABS(SIN(Angle))*TxtWidth+ABS(COS(Angle))*TxtHeight)
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Geometry]
+NoShow = NOT(AND(User.Lines=0,User.AirGap=0))
+NoFill = TRUE
+MoveTo  X = Width*0.2; Y = Height*0.5
+LineTo  X = Width*0.8; Y = Height*0.5
+
+[Geometry]
+NoShow = NOT(AND(User.Lines=0,User.AirGap=1))
+NoFill = TRUE
+MoveTo  X = Width*0.2; Y = Height*0.5
+LineTo  X = Width*0.4625; Y = Height*0.5
+MoveTo  X = Width*0.5375; Y = Height*0.5
+LineTo  X = Width*0.8; Y = Height*0.5
+
+[Geometry]
+NoShow = NOT(AND(User.Lines=1,User.AirGap=0))
+NoFill = TRUE
+MoveTo  X = Width*0.2; Y = Height*0.43
+LineTo  X = Width*0.8; Y = Height*0.43
+
+[Geometry]
+NoShow = NOT(AND(User.Lines=1,User.AirGap=1))
+NoFill = TRUE
+MoveTo  X = Width*0.2; Y = Height*0.43
+LineTo  X = Width*0.4625; Y = Height*0.43
+MoveTo  X = Width*0.5375; Y = Height*0.43
+LineTo  X = Width*0.8; Y = Height*0.43
+
+[Geometry]
+NoShow = NOT(AND(User.Lines=1,User.AirGap=0))
+NoFill = TRUE
+MoveTo  X = Width*0.2; Y = Height*0.57
+LineTo  X = Width*0.8; Y = Height*0.57
+
+[Geometry]
+NoShow = NOT(AND(User.Lines=1,User.AirGap=1))
+NoFill = TRUE
+MoveTo  X = Width*0.2; Y = Height*0.57
+LineTo  X = Width*0.4625; Y = Height*0.57
+MoveTo  X = Width*0.5375; Y = Height*0.57
+LineTo  X = Width*0.8; Y = Height*0.57

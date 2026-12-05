@@ -1,0 +1,30 @@
+# Erzeugt von stencils/make_3d.py (JD37) -- nicht von Hand ändern.
+# Vorlegen 3D (SH-026, JD37): eigene Grafik hand_over.svg
+master: Hand over 3-D
+name.de: Vorlegen
+name.en: Hand over
+name.es: Entregar
+name.it: Consegnare
+name.fr: Remettre
+prompt.de: Unterlagen werden einer anderen Person vorgelegt oder übergeben.
+prompt.en: Papers are handed over or presented to another person.
+prompt.es: Se entregan o presentan documentos a otra persona.
+prompt.it: Dei documenti vengono consegnati o presentati a un'altra persona.
+prompt.fr: Des documents sont remis ou présentés à une autre personne.
+keywords.de: vorlegen, übergeben, weitergeben, Unterlagen, Mappe, Übergabe
+keywords.en: hand over, present, pass on, papers, folder, handover
+keywords.es: entregar, presentar, pasar, documentos, carpeta, traspaso
+keywords.it: consegnare, presentare, passare, documenti, cartella, passaggio
+keywords.fr: remettre, présenter, transmettre, documents, dossier, passation
+text.de: Vorlegen
+text.en: Hand over
+text.es: Entregar
+text.it: Consegnare
+text.fr: Remettre
+line_style: Connector
+svg: hand_over.svg
+include: ../workflow_common/icon.inc, ../icon3d_common/tones.inc
+
+[Shape]
+QuickStyleFillColor = 102
+

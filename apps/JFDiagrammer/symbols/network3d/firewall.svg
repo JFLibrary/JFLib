@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 48" width="256" height="192"
+     fill="none" stroke="#2E343B" stroke-width="1" stroke-linejoin="round" stroke-linecap="round">
+  <title>Firewall, 3-D: a block of bricks</title>
+  <polygon class="top" points="10,15 46,15 54,7 18,7" fill="#D8E1EA"/>
+  <polygon class="side" points="46,15 54,7 54,33 46,41" fill="#6C8EB1"/>
+  <rect class="front" x="10" y="15" width="36" height="26" fill="#ACBFD3"/>
+  <polyline class="deep" points="10,21.5 46,21.5" stroke="#415D7A" stroke-width="0.75"/>
+  <polyline class="deep" points="10,28 46,28" stroke="#415D7A" stroke-width="0.75"/>
+  <polyline class="deep" points="10,34.5 46,34.5" stroke="#415D7A" stroke-width="0.75"/>
+  <polyline class="deep" points="22,15 22,21.5" stroke="#415D7A" stroke-width="0.75"/>
+  <polyline class="deep" points="34,15 34,21.5" stroke="#415D7A" stroke-width="0.75"/>
+  <polyline class="deep" points="16,21.5 16,28" stroke="#415D7A" stroke-width="0.75"/>
+  <polyline class="deep" points="28,21.5 28,28" stroke="#415D7A" stroke-width="0.75"/>
+  <polyline class="deep" points="40,21.5 40,28" stroke="#415D7A" stroke-width="0.75"/>
+  <polyline class="deep" points="22,28 22,34.5" stroke="#415D7A" stroke-width="0.75"/>
+  <polyline class="deep" points="34,28 34,34.5" stroke="#415D7A" stroke-width="0.75"/>
+  <polyline class="deep" points="16,34.5 16,41" stroke="#415D7A" stroke-width="0.75"/>
+  <polyline class="deep" points="28,34.5 28,41" stroke="#415D7A" stroke-width="0.75"/>
+  <polyline class="deep" points="40,34.5 40,41" stroke="#415D7A" stroke-width="0.75"/>
+  <rect class="ink" x="10" y="15" width="36" height="26" fill="none"/>
+</svg>

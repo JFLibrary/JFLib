@@ -135,6 +135,6 @@ LockTextEdit = 1
 
 [Geometry]
 MoveTo  X = Width*0.6375; Y = Height*0.245
-LineTo  X = Width*0.5577; Y = Height*0.3146
-LineTo  X = Width*0.5317; Y = Height*0.2496
+LineTo  X = Width*(11.153/20); Y = Height*(6.2927/20)
+LineTo  X = Width*(10.6331/20); Y = Height*(4.9928/20)
 LineTo  X = Width*0.6375; Y = Height*0.245

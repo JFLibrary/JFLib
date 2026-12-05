@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 48" width="256" height="192"
+     fill="none" stroke="#2E343B" stroke-width="1" stroke-linejoin="round" stroke-linecap="round">
+  <title>Wireless access point, 3-D: a flat slab sending radio waves</title>
+  <path class="deep" d="M30.5 20.88A6.5 6.5 0 0 1 38.5 20.88" stroke="#415D7A" stroke-width="2.2"/>
+  <path class="deep" d="M27.42 16.94A11.5 11.5 0 0 1 41.58 16.94" stroke="#415D7A" stroke-width="2.2"/>
+  <path class="deep" d="M24.34 13A16.5 16.5 0 0 1 44.66 13" stroke="#415D7A" stroke-width="2.2"/>
+  <polygon class="top" points="9,34 49,34 60,23 20,23" fill="#D8E1EA"/>
+  <polygon class="side" points="49,34 60,23 60,29 49,40" fill="#6C8EB1"/>
+  <rect class="front" x="9" y="34" width="40" height="6" fill="#ACBFD3"/>
+  <circle class="ok" cx="29" cy="37" r="1" fill="#3C9A5F" stroke="none"/>
+  <polyline class="deep" points="13,38.2 24,38.2" stroke="#415D7A" stroke-width="0.9"/>
+  <polyline class="deep" points="34,38.2 45,38.2" stroke="#415D7A" stroke-width="0.9"/>
+</svg>

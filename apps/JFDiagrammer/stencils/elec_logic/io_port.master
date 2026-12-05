@@ -1,0 +1,150 @@
+# Erzeugt von stencils/make_electrical.py (JD30) -- nicht von Hand ändern.
+# E/A-Anschluss: eigene Darstellung (keine Norm hat ein Symbol), eine Fahne 13 x 5 mm im Kasten 20 x 10 mm,
+# die Spitze in Signalrichtung, der Anschluss rechts auf halber Höhe.  Richtung im Kontextmenü: Eingang
+# (Spitze zur Schaltung), Ausgang (Spitze nach außen), Ein-/Ausgang (zwei Spitzen).  Visios „E/A-Port“.
+master: I/O port
+name.de: E/A-Anschluss
+name.en: I/O port
+name.es: Puerto de E/S
+name.it: Porta di I/O
+name.fr: Port d'E/S
+prompt.de: Ein- oder Ausgang einer Schaltung als Fahne mit der Signalrichtung; der Anschluss rechts. Varianten im Kontextmenü.
+prompt.en: Input or output of a circuit as a flag showing the signal direction; the terminal on the right. Variants in the context menu.
+prompt.es: Entrada o salida de un circuito como bandera con el sentido de la señal; el terminal a la derecha. Variantes en el menú contextual.
+prompt.it: Ingresso o uscita di un circuito come bandierina con il verso del segnale; il terminale a destra. Varianti nel menu contestuale.
+prompt.fr: Entrée ou sortie d'un circuit en drapeau indiquant le sens du signal ; la borne à droite. Variantes dans le menu contextuel.
+keywords.de: Port, E/A, Eingang, Ausgang, Signal, Anschluss, Schnittstelle, Signalname
+keywords.en: port, I/O, input, output, signal, terminal, interface, net label
+keywords.es: puerto, E/S, entrada, salida, señal, terminal, interfaz
+keywords.it: porta, I/O, ingresso, uscita, segnale, terminale, interfaccia
+keywords.fr: port, E/S, entrée, sortie, signal, borne, interface
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 20 mm
+Width.us = 0.8 in
+Height = 10 mm
+Height.us = 0.4 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# die Beschriftung neben dem Symbol, aufrecht wie bei Visios Elektro-Shapes; die Breite mit
+# Spielraum für die fette Schrift mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Electrical;Logic"
+Direction:  Value = MAX(0,LOOKUP(Prop.Direction,Prop.Direction.Format))
+
+[Property]
+Direction:  Type = 1
+        Label.de = "Richtung"
+        Label.en = "Direction"
+        Label.es = "Sentido"
+        Label.it = "Direzione"
+        Label.fr = "Sens"
+        Prompt.de = "Signal in die Schaltung, aus ihr heraus oder in beide Richtungen"
+        Prompt.en = "Signal into the circuit, out of it or both ways"
+        Prompt.es = "Señal hacia el circuito, desde él o en ambos sentidos"
+        Prompt.it = "Segnale verso il circuito, da esso o in entrambi i versi"
+        Prompt.fr = "Signal vers le circuit, hors de lui ou dans les deux sens"
+        Format.de = "Eingang;Ausgang;Ein-/Ausgang"
+        Format.en = "Input;Output;Bidirectional"
+        Format.es = "Entrada;Salida;Bidireccional"
+        Format.it = "Ingresso;Uscita;Bidirezionale"
+        Format.fr = "Entrée;Sortie;Bidirectionnel"
+        Value = INDEX(0,Prop.Direction.Format)
+
+[Actions]
+Direction:  Action = 0
+        Menu.de = "Richtung"
+        Menu.en = "Direction"
+        Menu.es = "Sentido"
+        Menu.it = "Direzione"
+        Menu.fr = "Sens"
+Direction0:  Action = SETF(GETREF(Prop.Direction),"INDEX(0,Prop.Direction.Format)")
+        Checked = User.Direction=0; FlyoutChild = TRUE
+        Menu.de = "Eingang"
+        Menu.en = "Input"
+        Menu.es = "Entrada"
+        Menu.it = "Ingresso"
+        Menu.fr = "Entrée"
+Direction1:  Action = SETF(GETREF(Prop.Direction),"INDEX(1,Prop.Direction.Format)")
+        Checked = User.Direction=1; FlyoutChild = TRUE
+        Menu.de = "Ausgang"
+        Menu.en = "Output"
+        Menu.es = "Salida"
+        Menu.it = "Uscita"
+        Menu.fr = "Sortie"
+Direction2:  Action = SETF(GETREF(Prop.Direction),"INDEX(2,Prop.Direction.Format)")
+        Checked = User.Direction=2; FlyoutChild = TRUE
+        Menu.de = "Ein-/Ausgang"
+        Menu.en = "Bidirectional"
+        Menu.es = "Bidireccional"
+        Menu.it = "Bidirezionale"
+        Menu.fr = "Bidirectionnel"
+
+[Controls]
+Row_1:  X = Width*0.5; Y = Height+1 mm+0.5*(ABS(SIN(Angle))*TxtWidth+ABS(COS(Angle))*TxtHeight)
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+
+[Geometry]
+NoShow = NOT(User.Direction=0)
+MoveTo  X = Width*0.05; Y = Height*0.25
+LineTo  X = Width*0.55; Y = Height*0.25
+LineTo  X = Width*0.7; Y = Height*0.5
+LineTo  X = Width*0.55; Y = Height*0.75
+LineTo  X = Width*0.05; Y = Height*0.75
+LineTo  X = Width*0.05; Y = Height*0.25
+
+[Geometry]
+NoShow = NOT(User.Direction=1)
+MoveTo  X = Width*0.2; Y = Height*0.25
+LineTo  X = Width*0.7; Y = Height*0.25
+LineTo  X = Width*0.7; Y = Height*0.75
+LineTo  X = Width*0.2; Y = Height*0.75
+LineTo  X = Width*0.05; Y = Height*0.5
+LineTo  X = Width*0.2; Y = Height*0.25
+
+[Geometry]
+NoShow = NOT(User.Direction=2)
+MoveTo  X = Width*0.05; Y = Height*0.5
+LineTo  X = Width*0.2; Y = Height*0.25
+LineTo  X = Width*0.55; Y = Height*0.25
+LineTo  X = Width*0.7; Y = Height*0.5
+LineTo  X = Width*0.55; Y = Height*0.75
+LineTo  X = Width*0.2; Y = Height*0.75
+LineTo  X = Width*0.05; Y = Height*0.5
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.7; Y = Height*0.5
+LineTo  X = Width; Y = Height*0.5

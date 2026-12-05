@@ -1,0 +1,222 @@
+# Erzeugt von stencils/make_electrical.py (JD30) -- nicht von Hand ändern.
+# Wicklung, Spule (IEC 60617-4): vier Halbkreise je 3 mm wie die Spule der Grundelemente, Kasten 20 x 10 mm,
+# Anschlüsse links und rechts.  Im Kontextmenü: Kern (Magnetkern als Strich über der Wicklung, mit Luftspalt
+# unterbrochen), Mittelanzapfung (Anschluss unten in der Mitte; ohne sie liegt ihr Punkt auf dem linken
+# Anschluss) und einstellbar (Pfeil schräg durch).  Visios „Spule“ und „Variometer“.
+master: Winding
+name.de: Wicklung
+name.en: Winding
+name.es: Devanado
+name.it: Avvolgimento
+name.fr: Enroulement
+prompt.de: Wicklung (Spule) nach IEC 60617-4: vier Bögen; mit Kern oder Luftspalt, Mittelanzapfung und einstellbar (Variometer). Varianten im Kontextmenü.
+prompt.en: Winding (coil) to IEC 60617-4: four arcs; with a core or an air gap, a centre tap, and variable (variometer). Variants in the context menu.
+prompt.es: Devanado (bobina) según IEC 60617-4: cuatro arcos; con núcleo o entrehierro, toma central y variable (variómetro). Variantes en el menú contextual.
+prompt.it: Avvolgimento (bobina) secondo IEC 60617-4: quattro archi; con nucleo o traferro, presa centrale e regolabile (variometro). Varianti nel menu contestuale.
+prompt.fr: Enroulement (bobine) selon la CEI 60617-4 : quatre arcs ; avec noyau ou entrefer, prise médiane et variable (variomètre). Variantes dans le menu contextuel.
+keywords.de: Wicklung, Spule, Induktivität, Anzapfung, Variometer, einstellbar, IEC 60617-4
+keywords.en: winding, coil, inductor, centre tap, variometer, variable inductance, IEC 60617-4
+keywords.es: devanado, bobina, inductancia, toma central, variómetro, IEC 60617-4
+keywords.it: avvolgimento, bobina, induttanza, presa centrale, variometro, IEC 60617-4
+keywords.fr: enroulement, bobine, inductance, prise médiane, variomètre, CEI 60617-4
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 20 mm
+Width.us = 0.8 in
+Height = 10 mm
+Height.us = 0.4 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# Gruppe mit dem Teil Ink: ein Klick nimmt das ganze Symbol, die eigene Geometrie liegt hinter Ink
+SelectMode = 0
+DisplayMode = 1
+# die Beschriftung neben dem Symbol, aufrecht wie bei Visios Elektro-Shapes; die Breite mit
+# Spielraum für die fette Schrift mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Electrical;Transformer"
+Core:  Value = MAX(0,LOOKUP(Prop.Core,Prop.Core.Format))
+Tap:  Value = IF(Prop.Tap,1,0)
+Variable:  Value = IF(Prop.Variable,1,0)
+
+[Property]
+Core:  Type = 1
+        Label.de = "Kern"
+        Label.en = "Core"
+        Label.es = "Núcleo"
+        Label.it = "Nucleo"
+        Label.fr = "Noyau"
+        Prompt.de = "Ohne Kern, mit Magnetkern oder mit Luftspalt im Kern"
+        Prompt.en = "Without a core, with a magnetic core or a core with an air gap"
+        Prompt.es = "Sin núcleo, con núcleo magnético o con entrehierro"
+        Prompt.it = "Senza nucleo, con nucleo magnetico o con traferro"
+        Prompt.fr = "Sans noyau, avec noyau magnétique ou avec entrefer"
+        Format.de = "Ohne Kern;Magnetkern;Kern mit Luftspalt"
+        Format.en = "Air core;Magnetic core;Core with air gap"
+        Format.es = "Sin núcleo;Núcleo magnético;Núcleo con entrehierro"
+        Format.it = "Senza nucleo;Nucleo magnetico;Nucleo con traferro"
+        Format.fr = "Sans noyau;Noyau magnétique;Noyau avec entrefer"
+        Value = INDEX(0,Prop.Core.Format)
+Tap:  Type = 3
+        Label.de = "Anzapfung"
+        Label.en = "Tap"
+        Label.es = "Toma"
+        Label.it = "Presa"
+        Label.fr = "Prise"
+        Prompt.de = "Mit Mittelanzapfung (Anschluss unten)"
+        Prompt.en = "With a centre tap (terminal at the bottom)"
+        Prompt.es = "Con toma central (terminal abajo)"
+        Prompt.it = "Con presa centrale (terminale in basso)"
+        Prompt.fr = "Avec prise médiane (borne en bas)"
+        Value = FALSE
+Variable:  Type = 3
+        Label.de = "Einstellbar"
+        Label.en = "Variable"
+        Label.es = "Variable"
+        Label.it = "Regolabile"
+        Label.fr = "Variable"
+        Prompt.de = "Einstellbar (der Pfeil schräg durch)"
+        Prompt.en = "Variable (the arrow across)"
+        Prompt.es = "Variable (la flecha oblicua)"
+        Prompt.it = "Regolabile (la freccia obliqua)"
+        Prompt.fr = "Variable (la flèche oblique)"
+        Value = FALSE
+
+[Actions]
+Core:  Action = 0
+        Menu.de = "Kern"
+        Menu.en = "Core"
+        Menu.es = "Núcleo"
+        Menu.it = "Nucleo"
+        Menu.fr = "Noyau"
+Core0:  Action = SETF(GETREF(Prop.Core),"INDEX(0,Prop.Core.Format)")
+        Checked = User.Core=0; FlyoutChild = TRUE
+        Menu.de = "Ohne Kern"
+        Menu.en = "Air core"
+        Menu.es = "Sin núcleo"
+        Menu.it = "Senza nucleo"
+        Menu.fr = "Sans noyau"
+Core1:  Action = SETF(GETREF(Prop.Core),"INDEX(1,Prop.Core.Format)")
+        Checked = User.Core=1; FlyoutChild = TRUE
+        Menu.de = "Magnetkern"
+        Menu.en = "Magnetic core"
+        Menu.es = "Núcleo magnético"
+        Menu.it = "Nucleo magnetico"
+        Menu.fr = "Noyau magnétique"
+Core2:  Action = SETF(GETREF(Prop.Core),"INDEX(2,Prop.Core.Format)")
+        Checked = User.Core=2; FlyoutChild = TRUE
+        Menu.de = "Kern mit Luftspalt"
+        Menu.en = "Core with air gap"
+        Menu.es = "Núcleo con entrehierro"
+        Menu.it = "Nucleo con traferro"
+        Menu.fr = "Noyau avec entrefer"
+Tap:  Action = SETF(GETREF(Prop.Tap),NOT(Prop.Tap))
+        Checked = User.Tap=1
+        Menu.de = "Mittelanzapfung"
+        Menu.en = "Centre tap"
+        Menu.es = "Toma central"
+        Menu.it = "Presa centrale"
+        Menu.fr = "Prise médiane"
+Variable:  Action = SETF(GETREF(Prop.Variable),NOT(Prop.Variable))
+        Checked = User.Variable=1
+        Menu.de = "Einstellbar"
+        Menu.en = "Variable"
+        Menu.es = "Variable"
+        Menu.it = "Regolabile"
+        Menu.fr = "Variable"
+
+[Controls]
+Row_1:  X = Width*0.5; Y = Height+1 mm+0.5*(ABS(SIN(Angle))*TxtWidth+ABS(COS(Angle))*TxtHeight)
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = IF(User.Tap=1,Width*0.5,0); Y = IF(User.Tap=1,0,Height*0.5); DirX = IF(User.Tap=1,0,1); DirY = IF(User.Tap=1,1,0)
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*0.5
+LineTo  X = Width*0.2; Y = Height*0.5
+MoveTo  X = Width*0.8; Y = Height*0.5
+LineTo  X = Width; Y = Height*0.5
+MoveTo  X = Width*0.2; Y = Height*0.5
+EllipticalArcTo  X = Width*0.35; Y = Height*0.5; A = Width*0.275; B = Height*0.65; C = 0 deg; D = Width/Height*0.5
+EllipticalArcTo  X = Width*0.5; Y = Height*0.5; A = Width*0.425; B = Height*0.65; C = 0 deg; D = Width/Height*0.5
+EllipticalArcTo  X = Width*0.65; Y = Height*0.5; A = Width*0.575; B = Height*0.65; C = 0 deg; D = Width/Height*0.5
+EllipticalArcTo  X = Width*0.8; Y = Height*0.5; A = Width*0.725; B = Height*0.65; C = 0 deg; D = Width/Height*0.5
+
+[Geometry]
+NoShow = NOT(User.Core=1)
+NoFill = TRUE
+MoveTo  X = Width*0.2; Y = Height*0.8
+LineTo  X = Width*0.8; Y = Height*0.8
+
+[Geometry]
+NoShow = NOT(User.Core=2)
+NoFill = TRUE
+MoveTo  X = Width*0.2; Y = Height*0.8
+LineTo  X = Width*0.4625; Y = Height*0.8
+MoveTo  X = Width*0.5375; Y = Height*0.8
+LineTo  X = Width*0.8; Y = Height*0.8
+
+[Geometry]
+NoShow = NOT(User.Tap=1)
+NoFill = TRUE
+MoveTo  X = Width*0.5; Y = Height*0.5
+LineTo  X = Width*0.5; Y = 0
+
+[Geometry]
+NoShow = NOT(User.Variable=1)
+NoFill = TRUE
+MoveTo  X = Width*0.275; Y = Height*0.05
+LineTo  X = Width*(13.2272/20); Y = Height*(8.2272/10)
+
+[Part Ink]
+
+[Shape]
+# fest in der Linienfarbe des Symbols (Pfeilspitzen, kurze Platte, Punkte)
+LineColor = Sheet.1!LineColor
+LineWeight = Sheet.1!LineWeight
+LinePattern = 1
+FillForegnd = Sheet.1!LineColor
+FillBkgnd = Sheet.1!LineColor
+FillPattern = 1
+FillForegndTrans = 0%
+ShdwPattern = 0
+LockTextEdit = 1
+
+[Geometry]
+NoShow = NOT(Sheet.1!User.Variable=1)
+MoveTo  X = Width*0.725; Y = Height*0.95
+LineTo  X = Width*(12.5908/20); Y = Height*(8.5808/10)
+LineTo  X = Width*(13.5808/20); Y = Height*(7.5908/10)
+LineTo  X = Width*0.725; Y = Height*0.95

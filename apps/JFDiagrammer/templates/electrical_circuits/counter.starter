@@ -1,0 +1,84 @@
+# Erzeugt von templates/make_electrical_templates.py (JD35) -- nicht von Hand ändern.
+# Startdiagramm „Beispiel: Torschaltung mit Kippglied“ der Vorlage Schaltkreise und Logik (VL-40, JD35):
+# zwei Eingangsklemmen, ein UND-Glied, ein Taktgeber, ein D-Kippglied, Vorwiderstand, Leuchtdiode und Erde.
+starter: counter
+name.de: Beispiel: Torschaltung mit Kippglied
+name.en: Sample: gate with flip-flop
+name.es: Ejemplo: puerta con biestable
+name.it: Esempio: porta con flip-flop
+name.fr: Exemple : porte avec bascule
+description.de: Ein UND-Glied setzt ein D-Kippglied im Takt, das eine Leuchtdiode schaltet; die Leitungen kleben an den Anschlüssen.
+description.en: An AND gate sets a D flip-flop on the clock, which switches an LED; the wires are glued to the terminals.
+description.es: Una puerta AND activa un biestable D al ritmo del reloj, que conmuta un LED; los conductores están pegados a los terminales.
+description.it: Una porta AND imposta un flip-flop D al clock, che commuta un LED; i conduttori sono incollati ai terminali.
+description.fr: Une porte ET positionne une bascule D au rythme de l'horloge, qui commute une LED ; les conducteurs sont collés aux bornes.
+
+[Shapes]
+title:  Stencil = "standard"; Master = "Text box"
+        PinX = 135 mm; PinY = 175 mm; Width = 200 mm; Height = 12 mm
+        PinX.us = 5.4 in; PinY.us = 7 in; Width.us = 8 in; Height.us = 0.48 in
+        Text.de = "UND-Glied mit D-Kippglied"; Text.en = "AND gate with D flip-flop"; Text.es = "Puerta AND con biestable D"; Text.it = "Porta AND con flip-flop D"; Text.fr = "Porte ET avec bascule D"
+x1:     Stencil = "elec_connectors"; Master = "Terminal"
+        PinX = 50 mm; PinY = 125 mm
+        PinX.us = 2 in; PinY.us = 5 in
+        Text.de = "A"; Text.en = "A"; Text.es = "A"; Text.it = "A"; Text.fr = "A"
+x2:     Stencil = "elec_connectors"; Master = "Terminal"
+        PinX = 50 mm; PinY = 115 mm
+        PinX.us = 2 in; PinY.us = 4.6 in
+        Text.de = "B"; Text.en = "B"; Text.es = "B"; Text.it = "B"; Text.fr = "B"
+d1:     Stencil = "elec_logic"; Master = "Logic gate"
+        PinX = 80 mm; PinY = 120 mm
+        PinX.us = 3.2 in; PinY.us = 4.8 in
+        Text.de = "D1"; Text.en = "D1"; Text.es = "D1"; Text.it = "D1"; Text.fr = "D1"
+g1:     Stencil = "elec_logic"; Master = "Clock"
+        PinX = 100 mm; PinY = 90 mm
+        PinX.us = 4 in; PinY.us = 3.6 in
+        Text.de = "G1"; Text.en = "G1"; Text.es = "G1"; Text.it = "G1"; Text.fr = "G1"
+d2:     Stencil = "elec_logic"; Master = "Flip-flop"
+        PinX = 135 mm; PinY = 105 mm
+        PinX.us = 5.4 in; PinY.us = 4.2 in
+        Text.de = "D2"; Text.en = "D2"; Text.es = "D2"; Text.it = "D2"; Text.fr = "D2"
+r1:     Stencil = "elec_basic"; Master = "Resistor"
+        PinX = 170 mm; PinY = 115 mm
+        PinX.us = 6.8 in; PinY.us = 4.6 in
+        Text.de = "R1\n470 Ω"; Text.en = "R1\n470 Ω"; Text.es = "R1\n470 Ω"; Text.it = "R1\n470 Ω"; Text.fr = "R1\n470 Ω"
+v1:     Stencil = "elec_semi"; Master = "Photodiode"
+        PinX = 200 mm; PinY = 115 mm
+        PinX.us = 8 in; PinY.us = 4.6 in
+        Text.de = "V1"; Text.en = "V1"; Text.es = "V1"; Text.it = "V1"; Text.fr = "V1"
+        Actions = "Light1"
+e1:     Stencil = "elec_basic"; Master = "Ground"
+        PinX = 225 mm; PinY = 95 mm
+        PinX.us = 9 in; PinY.us = 3.8 in
+wire1:  Stencil = "elec_basic"; Master = "Wire"
+        BeginX = 50 mm; BeginY = 125 mm; EndX = 70 mm; EndY = 125 mm
+        BeginX.us = 2 in; BeginY.us = 5 in; EndX.us = 2.8 in; EndY.us = 5 in
+        BeginOn = "x1"; BeginPoint = 1; EndOn = "d1"; EndPoint = 1
+wire2:  Stencil = "elec_basic"; Master = "Wire"
+        BeginX = 50 mm; BeginY = 115 mm; EndX = 70 mm; EndY = 115 mm
+        BeginX.us = 2 in; BeginY.us = 4.6 in; EndX.us = 2.8 in; EndY.us = 4.6 in
+        BeginOn = "x2"; BeginPoint = 1; EndOn = "d1"; EndPoint = 2
+wire3:  Stencil = "elec_basic"; Master = "Wire"
+        BeginX = 90 mm; BeginY = 120 mm; EndX = 120 mm; EndY = 115 mm
+        BeginX.us = 3.6 in; BeginY.us = 4.8 in; EndX.us = 4.8 in; EndY.us = 4.6 in
+        BeginOn = "d1"; BeginPoint = 9; EndOn = "d2"; EndPoint = 1
+wire4:  Stencil = "elec_basic"; Master = "Wire"
+        BeginX = 110 mm; BeginY = 90 mm; EndX = 120 mm; EndY = 105 mm
+        BeginX.us = 4.4 in; BeginY.us = 3.6 in; EndX.us = 4.8 in; EndY.us = 4.2 in
+        BeginOn = "g1"; BeginPoint = 1; EndOn = "d2"; EndPoint = 2
+wire5:  Stencil = "elec_basic"; Master = "Wire"
+        BeginX = 150 mm; BeginY = 115 mm; EndX = 160 mm; EndY = 115 mm
+        BeginX.us = 6 in; BeginY.us = 4.6 in; EndX.us = 6.4 in; EndY.us = 4.6 in
+        BeginOn = "d2"; BeginPoint = 4; EndOn = "r1"; EndPoint = 1
+wire6:  Stencil = "elec_basic"; Master = "Wire"
+        BeginX = 180 mm; BeginY = 115 mm; EndX = 190 mm; EndY = 115 mm
+        BeginX.us = 7.2 in; BeginY.us = 4.6 in; EndX.us = 7.6 in; EndY.us = 4.6 in
+        BeginOn = "r1"; BeginPoint = 2; EndOn = "v1"; EndPoint = 1
+wire7:  Stencil = "elec_basic"; Master = "Wire"
+        BeginX = 210 mm; BeginY = 115 mm; EndX = 225 mm; EndY = 100 mm
+        BeginX.us = 8.4 in; BeginY.us = 4.6 in; EndX.us = 9 in; EndY.us = 4 in
+        BeginOn = "v1"; BeginPoint = 2; EndOn = "e1"; EndPoint = 1
+tip:    Stencil = "callouts"; Master = "Tip"; Tip = TRUE
+        PinX = 225 mm; PinY = 50 mm; Width = 90 mm; Height = 34 mm
+        PinX.us = 9 in; PinY.us = 2 in; Width.us = 3.6 in; Height.us = 1.36 in
+        Text.de = "Tipp: Ziehen Sie Symbole aus den Schablonen links auf die Seite und verbinden Sie die Anschlüsse mit der Leitung. Varianten finden Sie im Kontextmenü. Diesen Hinweis können Sie löschen."; Text.en = "Tip: Drag symbols from the stencils on the left onto the page and connect their terminals with the wire. Variants are in the context menu. You can delete this note."; Text.es = "Consejo: arrastre símbolos desde las colecciones de formas de la izquierda a la página y conecte sus terminales con el conductor. Las variantes están en el menú contextual. Puede eliminar esta nota."; Text.it = "Suggerimento: trascinare i simboli dalle raccolte di forme a sinistra sulla pagina e collegarne i terminali con il conduttore. Le varianti sono nel menu contestuale. È possibile eliminare questa nota."; Text.fr = "Conseil : faites glisser des symboles depuis les gabarits de gauche sur la page et reliez leurs bornes avec le conducteur. Les variantes se trouvent dans le menu contextuel. Vous pouvez supprimer cette note."

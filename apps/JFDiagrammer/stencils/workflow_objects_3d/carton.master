@@ -1,0 +1,30 @@
+# Erzeugt von stencils/make_3d.py (JD37) -- nicht von Hand ändern.
+# Karton 3D (SH-024, JD37): eigene Grafik carton.svg
+master: Carton 3-D
+name.de: Karton
+name.en: Carton
+name.es: Caja de cartón
+name.it: Scatola di cartone
+name.fr: Carton
+prompt.de: Ein offener Karton mit aufgeklappten Laschen.
+prompt.en: An open cardboard box with its flaps folded out.
+prompt.es: Una caja de cartón abierta con las solapas desplegadas.
+prompt.it: Una scatola di cartone aperta con le alette ripiegate.
+prompt.fr: Un carton ouvert aux rabats dépliés.
+keywords.de: Karton, Schachtel, Verpackung, Pappe, offen, Versand
+keywords.en: carton, cardboard box, packaging, open box, shipping
+keywords.es: caja de cartón, caja, embalaje, cartón, envío
+keywords.it: scatola di cartone, scatola, imballaggio, cartone, spedizione
+keywords.fr: carton, boîte, emballage, carton ouvert, expédition
+text.de: Karton
+text.en: Carton
+text.es: Caja de cartón
+text.it: Scatola di cartone
+text.fr: Carton
+line_style: Connector
+svg: carton.svg
+include: ../workflow_common/icon.inc, ../icon3d_common/tones.inc
+
+[Shape]
+QuickStyleFillColor = 101
+

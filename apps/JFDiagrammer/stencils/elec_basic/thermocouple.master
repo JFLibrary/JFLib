@@ -224,8 +224,8 @@ LineTo  X = Width*0.4852; Y = Height*0.1839
 
 [Geometry]
 NoShow = NOT(AND(Sheet.1!User.Polarity=1,Sheet.1!User.Heater=2))
-MoveTo  X = Width*0.4824; Y = Height*0.0281
-LineTo  X = Width*0.6825; Y = Height*0.5281
-LineTo  X = Width*0.7176; Y = Height*0.4719
-LineTo  X = Width*0.5176; Y = Height*-0.0281
-LineTo  X = Width*0.4824; Y = Height*0.0281
+MoveTo  X = Width*(9.649/20); Y = Height*0.0281
+LineTo  X = Width*(13.649/20); Y = Height*0.5281
+LineTo  X = Width*(14.351/20); Y = Height*0.4719
+LineTo  X = Width*(10.351/20); Y = Height*-0.0281
+LineTo  X = Width*(9.649/20); Y = Height*0.0281

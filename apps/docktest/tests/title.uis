@@ -1,0 +1,32 @@
+#!args --verify-dirty
+# a floating window dragged by its title bar (WF_MOVE_SELF, ui/dock.rs dk_title_drag): it follows
+# the pointer and docks where it is dropped on a marker; a click docks nothing, a drop elsewhere
+# leaves it floating where it was moved
+theme light
+dblclick tab:"Gliederung"
+expect window 501 open
+expect window 501 rect 24 72 260 480
+expect text:"L: [Dateien] | R: [Eigenschaften] | U: [Ausgabe], [Suche] | F: [Gliederung] | V: Verlauf" exists
+# a click on the title bar: nothing moves, nothing docks
+window any
+click titlebar:"Gliederung"
+window main
+expect window 501 open
+expect window 501 rect 24 72 260 480
+# dragged onto the document: the window follows the pointer and stays floating there
+window any
+drag titlebar:"Gliederung" 600,150
+window main
+expect window 501 open
+expect window 501 rect 469 135 260 480
+expect text:"L: [Dateien] | R: [Eigenschaften] | U: [Ausgabe], [Suche] | F: [Gliederung] | V: Verlauf" exists
+# the layout keeps the new place
+click button:"Speichern"
+expect text:"float 0 469 135 260 480 0 0 12 12" exists
+# dragged onto the left edge's marker: docked there as a group of its own, the window closes
+window any
+drag titlebar:"Gliederung" 20,312
+window main
+expect window 501 closed
+expect text:"L: [Dateien], [Gliederung] | R: [Eigenschaften] | U: [Ausgabe], [Suche] | F: - | V: Verlauf" exists
+expect_nowarn

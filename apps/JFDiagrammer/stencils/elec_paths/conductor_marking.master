@@ -1,0 +1,403 @@
+# Erzeugt von stencils/make_electrical.py (JD30) -- nicht von Hand ändern.
+# Leiterkennzeichnung (IEC 60617-11, Installationspläne): die Linie mit je einem Schrägstrich für jeden
+# Leiter, 1,8 mm auseinander in der Mitte; der Neutralleiter mit einem kleinen Kreis am oberen Ende, der
+# Schutzleiter mit einem Querstrich, PEN mit Querstrich und Kreis darunter.  Außenleiter 0-3 und N/PE im
+# Kontextmenü, voreingestellt L, N, PE.  Unsicher: die Form des PEN-Zeichens.
+master: Conductor marking
+name.de: Leiterkennzeichnung (N, PE)
+name.en: Conductor marking (N, PE)
+name.es: Marcado de conductores (N, PE)
+name.it: Marcatura dei conduttori (N, PE)
+name.fr: Repérage des conducteurs (N, PE)
+prompt.de: Leitung mit Außen-, Neutral- und Schutzleiter nach IEC 60617-11: Striche für die Außenleiter, N mit Kreis, PE mit Querstrich, PEN mit beidem. Varianten im Kontextmenü.
+prompt.en: Line with phase, neutral and protective conductors to IEC 60617-11: strokes for the phases, N with a circle, PE with a cross bar, PEN with both. Variants in the context menu.
+prompt.es: Línea con conductores de fase, neutro y protección según IEC 60617-11: trazos para las fases, N con círculo, PE con travesaño, PEN con ambos. Variantes en el menú contextual.
+prompt.it: Linea con conduttori di fase, neutro e protezione secondo IEC 60617-11: tratti per le fasi, N con cerchio, PE con traversino, PEN con entrambi. Varianti nel menu contestuale.
+prompt.fr: Ligne avec conducteurs de phase, neutre et de protection selon la CEI 60617-11 : traits pour les phases, N avec cercle, PE avec barre, PEN avec les deux. Variantes dans le menu contextuel.
+keywords.de: Neutralleiter, Schutzleiter, PEN, N, PE, Außenleiter, Installationsleitung, IEC 60617-11
+keywords.en: neutral conductor, protective conductor, PEN, N, PE, phase conductor, wiring, IEC 60617-11
+keywords.es: neutro, conductor de protección, PEN, N, PE, fase, IEC 60617-11
+keywords.it: neutro, conduttore di protezione, PEN, N, PE, fase, IEC 60617-11
+keywords.fr: neutre, conducteur de protection, PEN, N, PE, phase, CEI 60617-11
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+# eine gerade Leitung (1D) zwischen den Enden, kein Verbinder: die Kennzeichen sitzen in ihrer Mitte
+BeginX = 0 mm
+BeginY = 3 mm
+BeginY.us = 0.12 in
+EndX = 20 mm
+EndX.us = 0.8 in
+EndY = 3 mm
+EndY.us = 0.12 in
+Height = 6 mm
+Height.us = 0.24 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+# die Beschriftung neben dem Symbol, aufrecht wie bei Visios Elektro-Shapes; die Breite mit
+# Spielraum für die fette Schrift mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Electrical;Conductor"
+Phases:  Value = MAX(0,LOOKUP(Prop.Phases,Prop.Phases.Format))
+Kind:  Value = MAX(0,LOOKUP(Prop.Kind,Prop.Kind.Format))
+
+[Property]
+Phases:  Type = 1
+        Label.de = "Außenleiter"
+        Label.en = "Phases"
+        Label.es = "Fases"
+        Label.it = "Fasi"
+        Label.fr = "Phases"
+        Prompt.de = "Anzahl der Außenleiter (L1-L3)"
+        Prompt.en = "Number of phase conductors (L1-L3)"
+        Prompt.es = "Número de conductores de fase (L1-L3)"
+        Prompt.it = "Numero di conduttori di fase (L1-L3)"
+        Prompt.fr = "Nombre de conducteurs de phase (L1-L3)"
+        Format.de = "0;1;2;3"
+        Format.en = "0;1;2;3"
+        Format.es = "0;1;2;3"
+        Format.it = "0;1;2;3"
+        Format.fr = "0;1;2;3"
+        Value = INDEX(1,Prop.Phases.Format)
+Kind:  Type = 1
+        Label.de = "N und PE"
+        Label.en = "N and PE"
+        Label.es = "N y PE"
+        Label.it = "N e PE"
+        Label.fr = "N et PE"
+        Prompt.de = "Neutral- und Schutzleiter: keiner, N, PE, N und PE getrennt oder PEN"
+        Prompt.en = "Neutral and protective conductor: none, N, PE, N and PE separate, or PEN"
+        Prompt.es = "Neutro y protección: ninguno, N, PE, N y PE separados o PEN"
+        Prompt.it = "Neutro e protezione: nessuno, N, PE, N e PE separati o PEN"
+        Prompt.fr = "Neutre et protection : aucun, N, PE, N et PE séparés ou PEN"
+        Format.de = "Keiner;N;PE;N und PE;PEN"
+        Format.en = "None;N;PE;N and PE;PEN"
+        Format.es = "Ninguno;N;PE;N y PE;PEN"
+        Format.it = "Nessuno;N;PE;N e PE;PEN"
+        Format.fr = "Aucun;N;PE;N et PE;PEN"
+        Value = INDEX(3,Prop.Kind.Format)
+
+[Actions]
+Phases:  Action = 0
+        Menu.de = "Außenleiter"
+        Menu.en = "Phases"
+        Menu.es = "Fases"
+        Menu.it = "Fasi"
+        Menu.fr = "Phases"
+Phases0:  Action = SETF(GETREF(Prop.Phases),"INDEX(0,Prop.Phases.Format)")
+        Checked = User.Phases=0; FlyoutChild = TRUE
+        Menu.de = "0"
+        Menu.en = "0"
+        Menu.es = "0"
+        Menu.it = "0"
+        Menu.fr = "0"
+Phases1:  Action = SETF(GETREF(Prop.Phases),"INDEX(1,Prop.Phases.Format)")
+        Checked = User.Phases=1; FlyoutChild = TRUE
+        Menu.de = "1"
+        Menu.en = "1"
+        Menu.es = "1"
+        Menu.it = "1"
+        Menu.fr = "1"
+Phases2:  Action = SETF(GETREF(Prop.Phases),"INDEX(2,Prop.Phases.Format)")
+        Checked = User.Phases=2; FlyoutChild = TRUE
+        Menu.de = "2"
+        Menu.en = "2"
+        Menu.es = "2"
+        Menu.it = "2"
+        Menu.fr = "2"
+Phases3:  Action = SETF(GETREF(Prop.Phases),"INDEX(3,Prop.Phases.Format)")
+        Checked = User.Phases=3; FlyoutChild = TRUE
+        Menu.de = "3"
+        Menu.en = "3"
+        Menu.es = "3"
+        Menu.it = "3"
+        Menu.fr = "3"
+Kind:  Action = 0
+        Menu.de = "N und PE"
+        Menu.en = "N and PE"
+        Menu.es = "N y PE"
+        Menu.it = "N e PE"
+        Menu.fr = "N et PE"
+Kind0:  Action = SETF(GETREF(Prop.Kind),"INDEX(0,Prop.Kind.Format)")
+        Checked = User.Kind=0; FlyoutChild = TRUE
+        Menu.de = "Keiner"
+        Menu.en = "None"
+        Menu.es = "Ninguno"
+        Menu.it = "Nessuno"
+        Menu.fr = "Aucun"
+Kind1:  Action = SETF(GETREF(Prop.Kind),"INDEX(1,Prop.Kind.Format)")
+        Checked = User.Kind=1; FlyoutChild = TRUE
+        Menu.de = "N"
+        Menu.en = "N"
+        Menu.es = "N"
+        Menu.it = "N"
+        Menu.fr = "N"
+Kind2:  Action = SETF(GETREF(Prop.Kind),"INDEX(2,Prop.Kind.Format)")
+        Checked = User.Kind=2; FlyoutChild = TRUE
+        Menu.de = "PE"
+        Menu.en = "PE"
+        Menu.es = "PE"
+        Menu.it = "PE"
+        Menu.fr = "PE"
+Kind3:  Action = SETF(GETREF(Prop.Kind),"INDEX(3,Prop.Kind.Format)")
+        Checked = User.Kind=3; FlyoutChild = TRUE
+        Menu.de = "N und PE"
+        Menu.en = "N and PE"
+        Menu.es = "N y PE"
+        Menu.it = "N e PE"
+        Menu.fr = "N et PE"
+Kind4:  Action = SETF(GETREF(Prop.Kind),"INDEX(4,Prop.Kind.Format)")
+        Checked = User.Kind=4; FlyoutChild = TRUE
+        Menu.de = "PEN"
+        Menu.en = "PEN"
+        Menu.es = "PEN"
+        Menu.it = "PEN"
+        Menu.fr = "PEN"
+
+[Controls]
+Row_1:  X = Width*0.5; Y = Height+1 mm+0.5*(ABS(SIN(Angle))*TxtWidth+ABS(COS(Angle))*TxtHeight)
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*0.5
+LineTo  X = Width; Y = Height*0.5
+
+[Geometry]
+NoShow = NOT(AND(User.Phases=0,User.Kind=1))
+NoFill = TRUE
+MoveTo  X = Width*0.5+Height*-0.15; Y = Height*0.2
+LineTo  X = Width*0.5+Height*0.15; Y = Height*0.8
+Ellipse  X = Width*0.5+Height*0.1873; Y = Height*0.8745; A = Width*0.5+Height*0.1873+Height*0.0833; B = Height*0.8745; C = Width*0.5+Height*0.1873; D = Height*0.8745+Height*0.0833
+
+[Geometry]
+NoShow = NOT(AND(User.Phases=0,User.Kind=2))
+NoFill = TRUE
+MoveTo  X = Width*0.5+Height*-0.15; Y = Height*0.2
+LineTo  X = Width*0.5+Height*0.15; Y = Height*0.8
+MoveTo  X = Width*0.5+Height*0.2543; Y = Height*(4.487/6)
+LineTo  X = Width*0.5+Height*0.0457; Y = Height*(5.113/6)
+
+[Geometry]
+NoShow = NOT(AND(User.Phases=0,User.Kind=3))
+NoFill = TRUE
+MoveTo  X = Width*0.5+Height*-0.3; Y = Height*0.2
+LineTo  X = Width*0.5; Y = Height*0.8
+Ellipse  X = Width*0.5+Height*0.0373; Y = Height*0.8745; A = Width*0.5+Height*0.0373+Height*0.0833; B = Height*0.8745; C = Width*0.5+Height*0.0373; D = Height*0.8745+Height*0.0833
+MoveTo  X = Width*0.5; Y = Height*0.2
+LineTo  X = Width*0.5+Height*0.3; Y = Height*0.8
+MoveTo  X = Width*0.5+Height*0.4043; Y = Height*(4.487/6)
+LineTo  X = Width*0.5+Height*0.1957; Y = Height*(5.113/6)
+
+[Geometry]
+NoShow = NOT(AND(User.Phases=0,User.Kind=4))
+NoFill = TRUE
+MoveTo  X = Width*0.5+Height*-0.15; Y = Height*0.2
+LineTo  X = Width*0.5+Height*0.15; Y = Height*0.8
+MoveTo  X = Width*0.5+Height*0.2543; Y = Height*(4.487/6)
+LineTo  X = Width*0.5+Height*0.0457; Y = Height*(5.113/6)
+Ellipse  X = Width*0.5+Height*0.0792; Y = Height*(3.95/6); A = Width*0.5+Height*0.0792+Height*0.075; B = Height*(3.95/6); C = Width*0.5+Height*0.0792; D = Height*(3.95/6)+Height*0.075
+
+[Geometry]
+NoShow = NOT(AND(User.Phases=1,User.Kind=0))
+NoFill = TRUE
+MoveTo  X = Width*0.5+Height*-0.15; Y = Height*0.2
+LineTo  X = Width*0.5+Height*0.15; Y = Height*0.8
+
+[Geometry]
+NoShow = NOT(AND(User.Phases=1,User.Kind=1))
+NoFill = TRUE
+MoveTo  X = Width*0.5+Height*-0.3; Y = Height*0.2
+LineTo  X = Width*0.5; Y = Height*0.8
+MoveTo  X = Width*0.5; Y = Height*0.2
+LineTo  X = Width*0.5+Height*0.3; Y = Height*0.8
+Ellipse  X = Width*0.5+Height*0.3373; Y = Height*0.8745; A = Width*0.5+Height*0.3373+Height*0.0833; B = Height*0.8745; C = Width*0.5+Height*0.3373; D = Height*0.8745+Height*0.0833
+
+[Geometry]
+NoShow = NOT(AND(User.Phases=1,User.Kind=2))
+NoFill = TRUE
+MoveTo  X = Width*0.5+Height*-0.3; Y = Height*0.2
+LineTo  X = Width*0.5; Y = Height*0.8
+MoveTo  X = Width*0.5; Y = Height*0.2
+LineTo  X = Width*0.5+Height*0.3; Y = Height*0.8
+MoveTo  X = Width*0.5+Height*0.4043; Y = Height*(4.487/6)
+LineTo  X = Width*0.5+Height*0.1957; Y = Height*(5.113/6)
+
+[Geometry]
+NoShow = NOT(AND(User.Phases=1,User.Kind=3))
+NoFill = TRUE
+MoveTo  X = Width*0.5+Height*-0.45; Y = Height*0.2
+LineTo  X = Width*0.5+Height*-0.15; Y = Height*0.8
+MoveTo  X = Width*0.5+Height*-0.15; Y = Height*0.2
+LineTo  X = Width*0.5+Height*0.15; Y = Height*0.8
+Ellipse  X = Width*0.5+Height*0.1873; Y = Height*0.8745; A = Width*0.5+Height*0.1873+Height*0.0833; B = Height*0.8745; C = Width*0.5+Height*0.1873; D = Height*0.8745+Height*0.0833
+MoveTo  X = Width*0.5+Height*0.15; Y = Height*0.2
+LineTo  X = Width*0.5+Height*0.45; Y = Height*0.8
+MoveTo  X = Width*0.5+Height*0.5543; Y = Height*(4.487/6)
+LineTo  X = Width*0.5+Height*0.3457; Y = Height*(5.113/6)
+
+[Geometry]
+NoShow = NOT(AND(User.Phases=1,User.Kind=4))
+NoFill = TRUE
+MoveTo  X = Width*0.5+Height*-0.3; Y = Height*0.2
+LineTo  X = Width*0.5; Y = Height*0.8
+MoveTo  X = Width*0.5; Y = Height*0.2
+LineTo  X = Width*0.5+Height*0.3; Y = Height*0.8
+MoveTo  X = Width*0.5+Height*0.4043; Y = Height*(4.487/6)
+LineTo  X = Width*0.5+Height*0.1957; Y = Height*(5.113/6)
+Ellipse  X = Width*0.5+Height*0.2292; Y = Height*(3.95/6); A = Width*0.5+Height*0.2292+Height*0.075; B = Height*(3.95/6); C = Width*0.5+Height*0.2292; D = Height*(3.95/6)+Height*0.075
+
+[Geometry]
+NoShow = NOT(AND(User.Phases=2,User.Kind=0))
+NoFill = TRUE
+MoveTo  X = Width*0.5+Height*-0.3; Y = Height*0.2
+LineTo  X = Width*0.5; Y = Height*0.8
+MoveTo  X = Width*0.5; Y = Height*0.2
+LineTo  X = Width*0.5+Height*0.3; Y = Height*0.8
+
+[Geometry]
+NoShow = NOT(AND(User.Phases=2,User.Kind=1))
+NoFill = TRUE
+MoveTo  X = Width*0.5+Height*-0.45; Y = Height*0.2
+LineTo  X = Width*0.5+Height*-0.15; Y = Height*0.8
+MoveTo  X = Width*0.5+Height*-0.15; Y = Height*0.2
+LineTo  X = Width*0.5+Height*0.15; Y = Height*0.8
+MoveTo  X = Width*0.5+Height*0.15; Y = Height*0.2
+LineTo  X = Width*0.5+Height*0.45; Y = Height*0.8
+Ellipse  X = Width*0.5+Height*0.4873; Y = Height*0.8745; A = Width*0.5+Height*0.4873+Height*0.0833; B = Height*0.8745; C = Width*0.5+Height*0.4873; D = Height*0.8745+Height*0.0833
+
+[Geometry]
+NoShow = NOT(AND(User.Phases=2,User.Kind=2))
+NoFill = TRUE
+MoveTo  X = Width*0.5+Height*-0.45; Y = Height*0.2
+LineTo  X = Width*0.5+Height*-0.15; Y = Height*0.8
+MoveTo  X = Width*0.5+Height*-0.15; Y = Height*0.2
+LineTo  X = Width*0.5+Height*0.15; Y = Height*0.8
+MoveTo  X = Width*0.5+Height*0.15; Y = Height*0.2
+LineTo  X = Width*0.5+Height*0.45; Y = Height*0.8
+MoveTo  X = Width*0.5+Height*0.5543; Y = Height*(4.487/6)
+LineTo  X = Width*0.5+Height*0.3457; Y = Height*(5.113/6)
+
+[Geometry]
+NoShow = NOT(AND(User.Phases=2,User.Kind=3))
+NoFill = TRUE
+MoveTo  X = Width*0.5+Height*-0.6; Y = Height*0.2
+LineTo  X = Width*0.5+Height*-0.3; Y = Height*0.8
+MoveTo  X = Width*0.5+Height*-0.3; Y = Height*0.2
+LineTo  X = Width*0.5; Y = Height*0.8
+MoveTo  X = Width*0.5; Y = Height*0.2
+LineTo  X = Width*0.5+Height*0.3; Y = Height*0.8
+Ellipse  X = Width*0.5+Height*0.3373; Y = Height*0.8745; A = Width*0.5+Height*0.3373+Height*0.0833; B = Height*0.8745; C = Width*0.5+Height*0.3373; D = Height*0.8745+Height*0.0833
+MoveTo  X = Width*0.5+Height*0.3; Y = Height*0.2
+LineTo  X = Width*0.5+Height*0.6; Y = Height*0.8
+MoveTo  X = Width*0.5+Height*0.7043; Y = Height*(4.487/6)
+LineTo  X = Width*0.5+Height*0.4957; Y = Height*(5.113/6)
+
+[Geometry]
+NoShow = NOT(AND(User.Phases=2,User.Kind=4))
+NoFill = TRUE
+MoveTo  X = Width*0.5+Height*-0.45; Y = Height*0.2
+LineTo  X = Width*0.5+Height*-0.15; Y = Height*0.8
+MoveTo  X = Width*0.5+Height*-0.15; Y = Height*0.2
+LineTo  X = Width*0.5+Height*0.15; Y = Height*0.8
+MoveTo  X = Width*0.5+Height*0.15; Y = Height*0.2
+LineTo  X = Width*0.5+Height*0.45; Y = Height*0.8
+MoveTo  X = Width*0.5+Height*0.5543; Y = Height*(4.487/6)
+LineTo  X = Width*0.5+Height*0.3457; Y = Height*(5.113/6)
+Ellipse  X = Width*0.5+Height*0.3792; Y = Height*(3.95/6); A = Width*0.5+Height*0.3792+Height*0.075; B = Height*(3.95/6); C = Width*0.5+Height*0.3792; D = Height*(3.95/6)+Height*0.075
+
+[Geometry]
+NoShow = NOT(AND(User.Phases=3,User.Kind=0))
+NoFill = TRUE
+MoveTo  X = Width*0.5+Height*-0.45; Y = Height*0.2
+LineTo  X = Width*0.5+Height*-0.15; Y = Height*0.8
+MoveTo  X = Width*0.5+Height*-0.15; Y = Height*0.2
+LineTo  X = Width*0.5+Height*0.15; Y = Height*0.8
+MoveTo  X = Width*0.5+Height*0.15; Y = Height*0.2
+LineTo  X = Width*0.5+Height*0.45; Y = Height*0.8
+
+[Geometry]
+NoShow = NOT(AND(User.Phases=3,User.Kind=1))
+NoFill = TRUE
+MoveTo  X = Width*0.5+Height*-0.6; Y = Height*0.2
+LineTo  X = Width*0.5+Height*-0.3; Y = Height*0.8
+MoveTo  X = Width*0.5+Height*-0.3; Y = Height*0.2
+LineTo  X = Width*0.5; Y = Height*0.8
+MoveTo  X = Width*0.5; Y = Height*0.2
+LineTo  X = Width*0.5+Height*0.3; Y = Height*0.8
+MoveTo  X = Width*0.5+Height*0.3; Y = Height*0.2
+LineTo  X = Width*0.5+Height*0.6; Y = Height*0.8
+Ellipse  X = Width*0.5+Height*0.6373; Y = Height*0.8745; A = Width*0.5+Height*0.6373+Height*0.0833; B = Height*0.8745; C = Width*0.5+Height*0.6373; D = Height*0.8745+Height*0.0833
+
+[Geometry]
+NoShow = NOT(AND(User.Phases=3,User.Kind=2))
+NoFill = TRUE
+MoveTo  X = Width*0.5+Height*-0.6; Y = Height*0.2
+LineTo  X = Width*0.5+Height*-0.3; Y = Height*0.8
+MoveTo  X = Width*0.5+Height*-0.3; Y = Height*0.2
+LineTo  X = Width*0.5; Y = Height*0.8
+MoveTo  X = Width*0.5; Y = Height*0.2
+LineTo  X = Width*0.5+Height*0.3; Y = Height*0.8
+MoveTo  X = Width*0.5+Height*0.3; Y = Height*0.2
+LineTo  X = Width*0.5+Height*0.6; Y = Height*0.8
+MoveTo  X = Width*0.5+Height*0.7043; Y = Height*(4.487/6)
+LineTo  X = Width*0.5+Height*0.4957; Y = Height*(5.113/6)
+
+[Geometry]
+NoShow = NOT(AND(User.Phases=3,User.Kind=3))
+NoFill = TRUE
+MoveTo  X = Width*0.5+Height*-0.75; Y = Height*0.2
+LineTo  X = Width*0.5+Height*-0.45; Y = Height*0.8
+MoveTo  X = Width*0.5+Height*-0.45; Y = Height*0.2
+LineTo  X = Width*0.5+Height*-0.15; Y = Height*0.8
+MoveTo  X = Width*0.5+Height*-0.15; Y = Height*0.2
+LineTo  X = Width*0.5+Height*0.15; Y = Height*0.8
+MoveTo  X = Width*0.5+Height*0.15; Y = Height*0.2
+LineTo  X = Width*0.5+Height*0.45; Y = Height*0.8
+Ellipse  X = Width*0.5+Height*0.4873; Y = Height*0.8745; A = Width*0.5+Height*0.4873+Height*0.0833; B = Height*0.8745; C = Width*0.5+Height*0.4873; D = Height*0.8745+Height*0.0833
+MoveTo  X = Width*0.5+Height*0.45; Y = Height*0.2
+LineTo  X = Width*0.5+Height*0.75; Y = Height*0.8
+MoveTo  X = Width*0.5+Height*0.8543; Y = Height*(4.487/6)
+LineTo  X = Width*0.5+Height*0.6457; Y = Height*(5.113/6)
+
+[Geometry]
+NoShow = NOT(AND(User.Phases=3,User.Kind=4))
+NoFill = TRUE
+MoveTo  X = Width*0.5+Height*-0.6; Y = Height*0.2
+LineTo  X = Width*0.5+Height*-0.3; Y = Height*0.8
+MoveTo  X = Width*0.5+Height*-0.3; Y = Height*0.2
+LineTo  X = Width*0.5; Y = Height*0.8
+MoveTo  X = Width*0.5; Y = Height*0.2
+LineTo  X = Width*0.5+Height*0.3; Y = Height*0.8
+MoveTo  X = Width*0.5+Height*0.3; Y = Height*0.2
+LineTo  X = Width*0.5+Height*0.6; Y = Height*0.8
+MoveTo  X = Width*0.5+Height*0.7043; Y = Height*(4.487/6)
+LineTo  X = Width*0.5+Height*0.4957; Y = Height*(5.113/6)
+Ellipse  X = Width*0.5+Height*0.5292; Y = Height*(3.95/6); A = Width*0.5+Height*0.5292+Height*0.075; B = Height*(3.95/6); C = Width*0.5+Height*0.5292; D = Height*(3.95/6)+Height*0.075

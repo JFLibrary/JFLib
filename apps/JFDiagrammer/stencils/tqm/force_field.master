@@ -1,0 +1,642 @@
+# Erzeugt von stencils/make_tqm.py (JD36) -- nicht von Hand ändern.
+# Kräftediagramm (SH-043, Kraftfeldanalyse nach Lewin): oben das Ziel (Text des Masters in einem Kasten der
+# Verbinder-Liste, helle Tönung), darunter die Mittellinie (schmale Fläche in Dark des Designs); links fördernde
+# Kräfte als Blockpfeile nach rechts in Petrol (Variantenfarbe 2, Teile P1…P6), rechts hemmende nach links in
+# Ziegelrot (Variantenfarbe 4, Teile C1…C6), jede mit eigenem Text.  Die Zahl je Seite aus den Shape-Daten
+# (Prop.Driving, Prop.Restraining, 1 bis 6): Pfeile über der Zahl NoShow und HideText, die übrigen teilen die
+# Höhe.  Kein Hindernis (ObjType 4).  Eigene Darstellung.
+master: Force field
+name.de: Kräftediagramm
+name.en: Force field
+name.es: Diagrama de campo de fuerzas
+name.it: Diagramma del campo di forze
+name.fr: Diagramme des champs de force
+prompt.de: Eine Kraftfeldanalyse: fördernde Kräfte links, hemmende rechts, das Ziel oben; die Zahl je Seite (1 bis 6) steht in den Shape-Daten.
+prompt.en: A force field analysis: driving forces on the left, restraining ones on the right, the goal on top; the number per side (1 to 6) is in the shape data.
+prompt.es: Un análisis de campo de fuerzas: fuerzas impulsoras a la izquierda, restrictivas a la derecha, el objetivo arriba; el número por lado (1 a 6) está en los datos de la forma.
+prompt.it: Un'analisi del campo di forze: forze favorevoli a sinistra, contrarie a destra, l'obiettivo in alto; il numero per lato (da 1 a 6) è nei dati della forma.
+prompt.fr: Une analyse des champs de force : forces motrices à gauche, forces de résistance à droite, l'objectif en haut ; le nombre par côté (1 à 6) est dans les données de la forme.
+keywords.de: Kräftediagramm, Kraftfeldanalyse, fördernd, hemmend, Lewin, Veränderung
+keywords.en: force field, analysis, driving, restraining, Lewin, change
+keywords.es: campo de fuerzas, análisis, impulsoras, restrictivas, Lewin, cambio
+keywords.it: campo di forze, analisi, favorevoli, contrarie, Lewin, cambiamento
+keywords.fr: champ de force, analyse, motrices, résistance, Lewin, changement
+text.de: Ziel
+text.en: Goal
+text.es: Objetivo
+text.it: Obiettivo
+text.fr: Objectif
+line_style: Connector
+
+[Shape]
+Width = 120 mm
+Width.us = 4.8 in
+Height = 80 mm
+Height.us = 3.2 in
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFontMatrix = 100
+QuickStyleFillMatrix = 100
+BeginArrow = 0
+EndArrow = 0
+ObjType = 4
+TxtPinX = Width*0.5
+TxtPinY = Height-User.HT*0.5
+TxtWidth = Width*0.36
+TxtHeight = User.HT
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+
+[User]
+# die Zahl der fördernden und der hemmenden Kräfte, die Höhe des Kopfs, die halbe Breite der Mittellinie, der Abstand
+# der Spitzen von ihr, die Höhe eines Platzes je Seite und eines Pfeils
+NL: Value = MIN(MAX(ROUND(Prop.Driving,0),1),6)
+NR: Value = MIN(MAX(ROUND(Prop.Restraining,0),1),6)
+HT: Value = 12 mm
+    Value.us = 0.48 in
+AX: Value = 0.8 mm
+    Value.us = 0.03 in
+G: Value = 1.5 mm
+   Value.us = 0.06 in
+SL: Value = (Height-User.HT)/User.NL
+SR: Value = (Height-User.HT)/User.NR
+AL: Value = MIN(User.SL*0.7,14 mm)
+    Value.us = MIN(User.SL*0.7,0.56 in)
+AR: Value = MIN(User.SR*0.7,14 mm)
+    Value.us = MIN(User.SR*0.7,0.56 in)
+
+[Property]
+Driving: Type = 2
+         Label.de = "Fördernde Kräfte"
+         Label.en = "Driving forces"
+         Label.es = "Fuerzas impulsoras"
+         Label.it = "Forze favorevoli"
+         Label.fr = "Forces motrices"
+         Prompt.de = "Anzahl der fördernden Kräfte (1 bis 6)"
+         Prompt.en = "Number of driving forces (1 to 6)"
+         Prompt.es = "Número de fuerzas impulsoras (1 a 6)"
+         Prompt.it = "Numero di forze favorevoli (da 1 a 6)"
+         Prompt.fr = "Nombre de forces motrices (1 à 6)"
+         Format = "0"
+         Value = 3
+Restraining: Type = 2
+             Label.de = "Hemmende Kräfte"
+             Label.en = "Restraining forces"
+             Label.es = "Fuerzas restrictivas"
+             Label.it = "Forze contrarie"
+             Label.fr = "Forces de résistance"
+             Prompt.de = "Anzahl der hemmenden Kräfte (1 bis 6)"
+             Prompt.en = "Number of restraining forces (1 to 6)"
+             Prompt.es = "Número de fuerzas restrictivas (1 a 6)"
+             Prompt.it = "Numero di forze contrarie (da 1 a 6)"
+             Prompt.fr = "Nombre de forces de résistance (1 à 6)"
+             Format = "0"
+             Value = 3
+
+[Part Goal]
+line_style: Connector
+
+[Shape]
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFontMatrix = 100
+QuickStyleFillMatrix = 100
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+FillPattern = 1
+BeginArrow = 0
+EndArrow = 0
+
+[Geometry]
+MoveTo  X = Width*0.32; Y = Height-Sheet.1!User.HT+1 mm
+LineTo  X = Width*0.68; Y = Height-Sheet.1!User.HT+1 mm
+LineTo  X = Width*0.68; Y = Height
+LineTo  X = Width*0.32; Y = Height
+LineTo  X = Width*0.32; Y = Height-Sheet.1!User.HT+1 mm
+
+[Part Axis]
+
+[Shape]
+LinePattern = 0
+FillForegnd = THEMEGUARD(THEMEVAL("Dark"))
+FillBkgnd = FillForegnd
+FillPattern = 1
+
+[Geometry]
+MoveTo  X = Width*0.5-Sheet.1!User.AX; Y = 0
+LineTo  X = Width*0.5+Sheet.1!User.AX; Y = 0
+LineTo  X = Width*0.5+Sheet.1!User.AX; Y = Height-Sheet.1!User.HT+1 mm
+LineTo  X = Width*0.5-Sheet.1!User.AX; Y = Height-Sheet.1!User.HT+1 mm
+LineTo  X = Width*0.5-Sheet.1!User.AX; Y = 0
+
+[Part HL]
+text.de: Fördernde Kräfte
+text.en: Driving forces
+text.es: Fuerzas impulsoras
+text.it: Forze favorevoli
+text.fr: Forces motrices
+line_style: Connector
+
+[Shape]
+PinX = GUARD((0+Sheet.1!Width*0.32-1 mm)*0.5)
+PinY = GUARD((Sheet.1!Height-Sheet.1!User.HT+Sheet.1!Height)*0.5)
+Width = GUARD(Sheet.1!Width*0.32-1 mm-(0))
+Height = GUARD(Sheet.1!Height-(Sheet.1!Height-Sheet.1!User.HT))
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+QuickStyleType = 3
+QuickStyleFontMatrix = 100
+QuickStyleFillMatrix = 100
+QuickStyleLineMatrix = 100
+BeginArrow = 0
+EndArrow = 0
+LeftMargin = 2 pt
+RightMargin = 2 pt
+TopMargin = 2 pt
+BottomMargin = 2 pt
+
+[Paragraph]
+Row  HorzAlign = 0
+
+[Part HR]
+text.de: Hemmende Kräfte
+text.en: Restraining forces
+text.es: Fuerzas restrictivas
+text.it: Forze contrarie
+text.fr: Forces de résistance
+line_style: Connector
+
+[Shape]
+PinX = GUARD((Sheet.1!Width*0.68+1 mm+Sheet.1!Width)*0.5)
+PinY = GUARD((Sheet.1!Height-Sheet.1!User.HT+Sheet.1!Height)*0.5)
+Width = GUARD(Sheet.1!Width-(Sheet.1!Width*0.68+1 mm))
+Height = GUARD(Sheet.1!Height-(Sheet.1!Height-Sheet.1!User.HT))
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+QuickStyleType = 3
+QuickStyleFontMatrix = 100
+QuickStyleFillMatrix = 100
+QuickStyleLineMatrix = 100
+BeginArrow = 0
+EndArrow = 0
+LeftMargin = 2 pt
+RightMargin = 2 pt
+TopMargin = 2 pt
+BottomMargin = 2 pt
+
+[Paragraph]
+Row  HorzAlign = 2
+
+[Part P1]
+text.de: Treiber 1
+text.en: Driver 1
+text.es: Impulsor 1
+text.it: Spinta 1
+text.fr: Moteur 1
+
+[Shape]
+QuickStyleFillColor = 101
+QuickStyleLineColor = 101
+TxtPinX = (User.X-Sheet.1!User.AL*0.8)*0.5
+TxtPinY = User.Y
+TxtWidth = User.X-Sheet.1!User.AL*0.8-2 mm
+TxtHeight = Sheet.1!User.AL*0.3*2
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TopMargin = 0 pt
+BottomMargin = 0 pt
+
+[User]
+Y: Value = Height-Sheet.1!User.HT-(1-0.5)*Sheet.1!User.SL
+X: Value = Width*0.5-Sheet.1!User.AX-Sheet.1!User.G
+
+[Character]
+Row  Size = 8 pt
+
+[Geometry]
+MoveTo  X = 0; Y = User.Y-Sheet.1!User.AL*0.3
+LineTo  X = User.X-Sheet.1!User.AL*0.8; Y = User.Y-Sheet.1!User.AL*0.3
+LineTo  X = User.X-Sheet.1!User.AL*0.8; Y = User.Y-Sheet.1!User.AL*0.5
+LineTo  X = User.X; Y = User.Y
+LineTo  X = User.X-Sheet.1!User.AL*0.8; Y = User.Y+Sheet.1!User.AL*0.5
+LineTo  X = User.X-Sheet.1!User.AL*0.8; Y = User.Y+Sheet.1!User.AL*0.3
+LineTo  X = 0; Y = User.Y+Sheet.1!User.AL*0.3
+LineTo  X = 0; Y = User.Y-Sheet.1!User.AL*0.3
+
+[Part P2]
+text.de: Treiber 2
+text.en: Driver 2
+text.es: Impulsor 2
+text.it: Spinta 2
+text.fr: Moteur 2
+
+[Shape]
+QuickStyleFillColor = 101
+QuickStyleLineColor = 101
+TxtPinX = (User.X-Sheet.1!User.AL*0.8)*0.5
+TxtPinY = User.Y
+TxtWidth = User.X-Sheet.1!User.AL*0.8-2 mm
+TxtHeight = Sheet.1!User.AL*0.3*2
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TopMargin = 0 pt
+BottomMargin = 0 pt
+HideText = 2>Sheet.1!User.NL
+
+[User]
+Y: Value = Height-Sheet.1!User.HT-(2-0.5)*Sheet.1!User.SL
+X: Value = Width*0.5-Sheet.1!User.AX-Sheet.1!User.G
+
+[Character]
+Row  Size = 8 pt
+
+[Geometry]
+NoShow = 2>Sheet.1!User.NL
+MoveTo  X = 0; Y = User.Y-Sheet.1!User.AL*0.3
+LineTo  X = User.X-Sheet.1!User.AL*0.8; Y = User.Y-Sheet.1!User.AL*0.3
+LineTo  X = User.X-Sheet.1!User.AL*0.8; Y = User.Y-Sheet.1!User.AL*0.5
+LineTo  X = User.X; Y = User.Y
+LineTo  X = User.X-Sheet.1!User.AL*0.8; Y = User.Y+Sheet.1!User.AL*0.5
+LineTo  X = User.X-Sheet.1!User.AL*0.8; Y = User.Y+Sheet.1!User.AL*0.3
+LineTo  X = 0; Y = User.Y+Sheet.1!User.AL*0.3
+LineTo  X = 0; Y = User.Y-Sheet.1!User.AL*0.3
+
+[Part P3]
+text.de: Treiber 3
+text.en: Driver 3
+text.es: Impulsor 3
+text.it: Spinta 3
+text.fr: Moteur 3
+
+[Shape]
+QuickStyleFillColor = 101
+QuickStyleLineColor = 101
+TxtPinX = (User.X-Sheet.1!User.AL*0.8)*0.5
+TxtPinY = User.Y
+TxtWidth = User.X-Sheet.1!User.AL*0.8-2 mm
+TxtHeight = Sheet.1!User.AL*0.3*2
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TopMargin = 0 pt
+BottomMargin = 0 pt
+HideText = 3>Sheet.1!User.NL
+
+[User]
+Y: Value = Height-Sheet.1!User.HT-(3-0.5)*Sheet.1!User.SL
+X: Value = Width*0.5-Sheet.1!User.AX-Sheet.1!User.G
+
+[Character]
+Row  Size = 8 pt
+
+[Geometry]
+NoShow = 3>Sheet.1!User.NL
+MoveTo  X = 0; Y = User.Y-Sheet.1!User.AL*0.3
+LineTo  X = User.X-Sheet.1!User.AL*0.8; Y = User.Y-Sheet.1!User.AL*0.3
+LineTo  X = User.X-Sheet.1!User.AL*0.8; Y = User.Y-Sheet.1!User.AL*0.5
+LineTo  X = User.X; Y = User.Y
+LineTo  X = User.X-Sheet.1!User.AL*0.8; Y = User.Y+Sheet.1!User.AL*0.5
+LineTo  X = User.X-Sheet.1!User.AL*0.8; Y = User.Y+Sheet.1!User.AL*0.3
+LineTo  X = 0; Y = User.Y+Sheet.1!User.AL*0.3
+LineTo  X = 0; Y = User.Y-Sheet.1!User.AL*0.3
+
+[Part P4]
+text.de: Treiber 4
+text.en: Driver 4
+text.es: Impulsor 4
+text.it: Spinta 4
+text.fr: Moteur 4
+
+[Shape]
+QuickStyleFillColor = 101
+QuickStyleLineColor = 101
+TxtPinX = (User.X-Sheet.1!User.AL*0.8)*0.5
+TxtPinY = User.Y
+TxtWidth = User.X-Sheet.1!User.AL*0.8-2 mm
+TxtHeight = Sheet.1!User.AL*0.3*2
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TopMargin = 0 pt
+BottomMargin = 0 pt
+HideText = 4>Sheet.1!User.NL
+
+[User]
+Y: Value = Height-Sheet.1!User.HT-(4-0.5)*Sheet.1!User.SL
+X: Value = Width*0.5-Sheet.1!User.AX-Sheet.1!User.G
+
+[Character]
+Row  Size = 8 pt
+
+[Geometry]
+NoShow = 4>Sheet.1!User.NL
+MoveTo  X = 0; Y = User.Y-Sheet.1!User.AL*0.3
+LineTo  X = User.X-Sheet.1!User.AL*0.8; Y = User.Y-Sheet.1!User.AL*0.3
+LineTo  X = User.X-Sheet.1!User.AL*0.8; Y = User.Y-Sheet.1!User.AL*0.5
+LineTo  X = User.X; Y = User.Y
+LineTo  X = User.X-Sheet.1!User.AL*0.8; Y = User.Y+Sheet.1!User.AL*0.5
+LineTo  X = User.X-Sheet.1!User.AL*0.8; Y = User.Y+Sheet.1!User.AL*0.3
+LineTo  X = 0; Y = User.Y+Sheet.1!User.AL*0.3
+LineTo  X = 0; Y = User.Y-Sheet.1!User.AL*0.3
+
+[Part P5]
+text.de: Treiber 5
+text.en: Driver 5
+text.es: Impulsor 5
+text.it: Spinta 5
+text.fr: Moteur 5
+
+[Shape]
+QuickStyleFillColor = 101
+QuickStyleLineColor = 101
+TxtPinX = (User.X-Sheet.1!User.AL*0.8)*0.5
+TxtPinY = User.Y
+TxtWidth = User.X-Sheet.1!User.AL*0.8-2 mm
+TxtHeight = Sheet.1!User.AL*0.3*2
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TopMargin = 0 pt
+BottomMargin = 0 pt
+HideText = 5>Sheet.1!User.NL
+
+[User]
+Y: Value = Height-Sheet.1!User.HT-(5-0.5)*Sheet.1!User.SL
+X: Value = Width*0.5-Sheet.1!User.AX-Sheet.1!User.G
+
+[Character]
+Row  Size = 8 pt
+
+[Geometry]
+NoShow = 5>Sheet.1!User.NL
+MoveTo  X = 0; Y = User.Y-Sheet.1!User.AL*0.3
+LineTo  X = User.X-Sheet.1!User.AL*0.8; Y = User.Y-Sheet.1!User.AL*0.3
+LineTo  X = User.X-Sheet.1!User.AL*0.8; Y = User.Y-Sheet.1!User.AL*0.5
+LineTo  X = User.X; Y = User.Y
+LineTo  X = User.X-Sheet.1!User.AL*0.8; Y = User.Y+Sheet.1!User.AL*0.5
+LineTo  X = User.X-Sheet.1!User.AL*0.8; Y = User.Y+Sheet.1!User.AL*0.3
+LineTo  X = 0; Y = User.Y+Sheet.1!User.AL*0.3
+LineTo  X = 0; Y = User.Y-Sheet.1!User.AL*0.3
+
+[Part P6]
+text.de: Treiber 6
+text.en: Driver 6
+text.es: Impulsor 6
+text.it: Spinta 6
+text.fr: Moteur 6
+
+[Shape]
+QuickStyleFillColor = 101
+QuickStyleLineColor = 101
+TxtPinX = (User.X-Sheet.1!User.AL*0.8)*0.5
+TxtPinY = User.Y
+TxtWidth = User.X-Sheet.1!User.AL*0.8-2 mm
+TxtHeight = Sheet.1!User.AL*0.3*2
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TopMargin = 0 pt
+BottomMargin = 0 pt
+HideText = 6>Sheet.1!User.NL
+
+[User]
+Y: Value = Height-Sheet.1!User.HT-(6-0.5)*Sheet.1!User.SL
+X: Value = Width*0.5-Sheet.1!User.AX-Sheet.1!User.G
+
+[Character]
+Row  Size = 8 pt
+
+[Geometry]
+NoShow = 6>Sheet.1!User.NL
+MoveTo  X = 0; Y = User.Y-Sheet.1!User.AL*0.3
+LineTo  X = User.X-Sheet.1!User.AL*0.8; Y = User.Y-Sheet.1!User.AL*0.3
+LineTo  X = User.X-Sheet.1!User.AL*0.8; Y = User.Y-Sheet.1!User.AL*0.5
+LineTo  X = User.X; Y = User.Y
+LineTo  X = User.X-Sheet.1!User.AL*0.8; Y = User.Y+Sheet.1!User.AL*0.5
+LineTo  X = User.X-Sheet.1!User.AL*0.8; Y = User.Y+Sheet.1!User.AL*0.3
+LineTo  X = 0; Y = User.Y+Sheet.1!User.AL*0.3
+LineTo  X = 0; Y = User.Y-Sheet.1!User.AL*0.3
+
+[Part C1]
+text.de: Hemmnis 1
+text.en: Barrier 1
+text.es: Barrera 1
+text.it: Ostacolo 1
+text.fr: Frein 1
+
+[Shape]
+QuickStyleFillColor = 103
+QuickStyleLineColor = 103
+TxtPinX = (Width+User.X+Sheet.1!User.AR*0.8)*0.5
+TxtPinY = User.Y
+TxtWidth = Width-User.X-Sheet.1!User.AR*0.8-2 mm
+TxtHeight = Sheet.1!User.AR*0.3*2
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TopMargin = 0 pt
+BottomMargin = 0 pt
+
+[User]
+Y: Value = Height-Sheet.1!User.HT-(1-0.5)*Sheet.1!User.SR
+X: Value = Width*0.5+Sheet.1!User.AX+Sheet.1!User.G
+
+[Character]
+Row  Size = 8 pt
+
+[Geometry]
+MoveTo  X = Width; Y = User.Y-Sheet.1!User.AR*0.3
+LineTo  X = User.X+Sheet.1!User.AR*0.8; Y = User.Y-Sheet.1!User.AR*0.3
+LineTo  X = User.X+Sheet.1!User.AR*0.8; Y = User.Y-Sheet.1!User.AR*0.5
+LineTo  X = User.X; Y = User.Y
+LineTo  X = User.X+Sheet.1!User.AR*0.8; Y = User.Y+Sheet.1!User.AR*0.5
+LineTo  X = User.X+Sheet.1!User.AR*0.8; Y = User.Y+Sheet.1!User.AR*0.3
+LineTo  X = Width; Y = User.Y+Sheet.1!User.AR*0.3
+LineTo  X = Width; Y = User.Y-Sheet.1!User.AR*0.3
+
+[Part C2]
+text.de: Hemmnis 2
+text.en: Barrier 2
+text.es: Barrera 2
+text.it: Ostacolo 2
+text.fr: Frein 2
+
+[Shape]
+QuickStyleFillColor = 103
+QuickStyleLineColor = 103
+TxtPinX = (Width+User.X+Sheet.1!User.AR*0.8)*0.5
+TxtPinY = User.Y
+TxtWidth = Width-User.X-Sheet.1!User.AR*0.8-2 mm
+TxtHeight = Sheet.1!User.AR*0.3*2
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TopMargin = 0 pt
+BottomMargin = 0 pt
+HideText = 2>Sheet.1!User.NR
+
+[User]
+Y: Value = Height-Sheet.1!User.HT-(2-0.5)*Sheet.1!User.SR
+X: Value = Width*0.5+Sheet.1!User.AX+Sheet.1!User.G
+
+[Character]
+Row  Size = 8 pt
+
+[Geometry]
+NoShow = 2>Sheet.1!User.NR
+MoveTo  X = Width; Y = User.Y-Sheet.1!User.AR*0.3
+LineTo  X = User.X+Sheet.1!User.AR*0.8; Y = User.Y-Sheet.1!User.AR*0.3
+LineTo  X = User.X+Sheet.1!User.AR*0.8; Y = User.Y-Sheet.1!User.AR*0.5
+LineTo  X = User.X; Y = User.Y
+LineTo  X = User.X+Sheet.1!User.AR*0.8; Y = User.Y+Sheet.1!User.AR*0.5
+LineTo  X = User.X+Sheet.1!User.AR*0.8; Y = User.Y+Sheet.1!User.AR*0.3
+LineTo  X = Width; Y = User.Y+Sheet.1!User.AR*0.3
+LineTo  X = Width; Y = User.Y-Sheet.1!User.AR*0.3
+
+[Part C3]
+text.de: Hemmnis 3
+text.en: Barrier 3
+text.es: Barrera 3
+text.it: Ostacolo 3
+text.fr: Frein 3
+
+[Shape]
+QuickStyleFillColor = 103
+QuickStyleLineColor = 103
+TxtPinX = (Width+User.X+Sheet.1!User.AR*0.8)*0.5
+TxtPinY = User.Y
+TxtWidth = Width-User.X-Sheet.1!User.AR*0.8-2 mm
+TxtHeight = Sheet.1!User.AR*0.3*2
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TopMargin = 0 pt
+BottomMargin = 0 pt
+HideText = 3>Sheet.1!User.NR
+
+[User]
+Y: Value = Height-Sheet.1!User.HT-(3-0.5)*Sheet.1!User.SR
+X: Value = Width*0.5+Sheet.1!User.AX+Sheet.1!User.G
+
+[Character]
+Row  Size = 8 pt
+
+[Geometry]
+NoShow = 3>Sheet.1!User.NR
+MoveTo  X = Width; Y = User.Y-Sheet.1!User.AR*0.3
+LineTo  X = User.X+Sheet.1!User.AR*0.8; Y = User.Y-Sheet.1!User.AR*0.3
+LineTo  X = User.X+Sheet.1!User.AR*0.8; Y = User.Y-Sheet.1!User.AR*0.5
+LineTo  X = User.X; Y = User.Y
+LineTo  X = User.X+Sheet.1!User.AR*0.8; Y = User.Y+Sheet.1!User.AR*0.5
+LineTo  X = User.X+Sheet.1!User.AR*0.8; Y = User.Y+Sheet.1!User.AR*0.3
+LineTo  X = Width; Y = User.Y+Sheet.1!User.AR*0.3
+LineTo  X = Width; Y = User.Y-Sheet.1!User.AR*0.3
+
+[Part C4]
+text.de: Hemmnis 4
+text.en: Barrier 4
+text.es: Barrera 4
+text.it: Ostacolo 4
+text.fr: Frein 4
+
+[Shape]
+QuickStyleFillColor = 103
+QuickStyleLineColor = 103
+TxtPinX = (Width+User.X+Sheet.1!User.AR*0.8)*0.5
+TxtPinY = User.Y
+TxtWidth = Width-User.X-Sheet.1!User.AR*0.8-2 mm
+TxtHeight = Sheet.1!User.AR*0.3*2
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TopMargin = 0 pt
+BottomMargin = 0 pt
+HideText = 4>Sheet.1!User.NR
+
+[User]
+Y: Value = Height-Sheet.1!User.HT-(4-0.5)*Sheet.1!User.SR
+X: Value = Width*0.5+Sheet.1!User.AX+Sheet.1!User.G
+
+[Character]
+Row  Size = 8 pt
+
+[Geometry]
+NoShow = 4>Sheet.1!User.NR
+MoveTo  X = Width; Y = User.Y-Sheet.1!User.AR*0.3
+LineTo  X = User.X+Sheet.1!User.AR*0.8; Y = User.Y-Sheet.1!User.AR*0.3
+LineTo  X = User.X+Sheet.1!User.AR*0.8; Y = User.Y-Sheet.1!User.AR*0.5
+LineTo  X = User.X; Y = User.Y
+LineTo  X = User.X+Sheet.1!User.AR*0.8; Y = User.Y+Sheet.1!User.AR*0.5
+LineTo  X = User.X+Sheet.1!User.AR*0.8; Y = User.Y+Sheet.1!User.AR*0.3
+LineTo  X = Width; Y = User.Y+Sheet.1!User.AR*0.3
+LineTo  X = Width; Y = User.Y-Sheet.1!User.AR*0.3
+
+[Part C5]
+text.de: Hemmnis 5
+text.en: Barrier 5
+text.es: Barrera 5
+text.it: Ostacolo 5
+text.fr: Frein 5
+
+[Shape]
+QuickStyleFillColor = 103
+QuickStyleLineColor = 103
+TxtPinX = (Width+User.X+Sheet.1!User.AR*0.8)*0.5
+TxtPinY = User.Y
+TxtWidth = Width-User.X-Sheet.1!User.AR*0.8-2 mm
+TxtHeight = Sheet.1!User.AR*0.3*2
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TopMargin = 0 pt
+BottomMargin = 0 pt
+HideText = 5>Sheet.1!User.NR
+
+[User]
+Y: Value = Height-Sheet.1!User.HT-(5-0.5)*Sheet.1!User.SR
+X: Value = Width*0.5+Sheet.1!User.AX+Sheet.1!User.G
+
+[Character]
+Row  Size = 8 pt
+
+[Geometry]
+NoShow = 5>Sheet.1!User.NR
+MoveTo  X = Width; Y = User.Y-Sheet.1!User.AR*0.3
+LineTo  X = User.X+Sheet.1!User.AR*0.8; Y = User.Y-Sheet.1!User.AR*0.3
+LineTo  X = User.X+Sheet.1!User.AR*0.8; Y = User.Y-Sheet.1!User.AR*0.5
+LineTo  X = User.X; Y = User.Y
+LineTo  X = User.X+Sheet.1!User.AR*0.8; Y = User.Y+Sheet.1!User.AR*0.5
+LineTo  X = User.X+Sheet.1!User.AR*0.8; Y = User.Y+Sheet.1!User.AR*0.3
+LineTo  X = Width; Y = User.Y+Sheet.1!User.AR*0.3
+LineTo  X = Width; Y = User.Y-Sheet.1!User.AR*0.3
+
+[Part C6]
+text.de: Hemmnis 6
+text.en: Barrier 6
+text.es: Barrera 6
+text.it: Ostacolo 6
+text.fr: Frein 6
+
+[Shape]
+QuickStyleFillColor = 103
+QuickStyleLineColor = 103
+TxtPinX = (Width+User.X+Sheet.1!User.AR*0.8)*0.5
+TxtPinY = User.Y
+TxtWidth = Width-User.X-Sheet.1!User.AR*0.8-2 mm
+TxtHeight = Sheet.1!User.AR*0.3*2
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TopMargin = 0 pt
+BottomMargin = 0 pt
+HideText = 6>Sheet.1!User.NR
+
+[User]
+Y: Value = Height-Sheet.1!User.HT-(6-0.5)*Sheet.1!User.SR
+X: Value = Width*0.5+Sheet.1!User.AX+Sheet.1!User.G
+
+[Character]
+Row  Size = 8 pt
+
+[Geometry]
+NoShow = 6>Sheet.1!User.NR
+MoveTo  X = Width; Y = User.Y-Sheet.1!User.AR*0.3
+LineTo  X = User.X+Sheet.1!User.AR*0.8; Y = User.Y-Sheet.1!User.AR*0.3
+LineTo  X = User.X+Sheet.1!User.AR*0.8; Y = User.Y-Sheet.1!User.AR*0.5
+LineTo  X = User.X; Y = User.Y
+LineTo  X = User.X+Sheet.1!User.AR*0.8; Y = User.Y+Sheet.1!User.AR*0.5
+LineTo  X = User.X+Sheet.1!User.AR*0.8; Y = User.Y+Sheet.1!User.AR*0.3
+LineTo  X = Width; Y = User.Y+Sheet.1!User.AR*0.3
+LineTo  X = Width; Y = User.Y-Sheet.1!User.AR*0.3

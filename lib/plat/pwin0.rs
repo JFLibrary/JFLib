@@ -139,6 +139,14 @@ pub fn window_cmd(cmd: u32) {
     win_cmd(win_current(), cmd)
 }
 
+/// the pointer on the screen (px, as win_get_rect gives a client origin), asked at any time:
+/// Windows (win_api.rs); None here (X11 and macOS could tell it, Wayland cannot), so a window
+/// that would follow the pointer itself is moved by the system instead (WF_MOVE_SELF)
+#[cfg(not(windows))]
+pub fn cursor_screen() -> Option<[i32; 2]> {
+    None
+}
+
 /// let the system move the current window (on a button press)
 pub fn begin_move() {
     win_begin_move(win_current())

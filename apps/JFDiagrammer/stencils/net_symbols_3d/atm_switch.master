@@ -1,0 +1,38 @@
+# Erzeugt von stencils/make_3d.py (JD37) -- nicht von Hand ändern.
+# ATM-Switch 3D (SH-157, JD37): Daten und Texte wie net_symbols/atm_switch, Grafik ../../symbols/network3d/atm_switch.svg
+master: ATM switch 3-D
+name.de: ATM-Switch
+name.en: ATM switch
+name.es: Conmutador ATM
+name.it: Switch ATM
+name.fr: Commutateur ATM
+prompt.de: ATM-Switch: Switch für ATM-Zellen.
+prompt.en: ATM switch: switch for ATM cells.
+prompt.es: Conmutador ATM: conmutador de celdas ATM.
+prompt.it: Switch ATM: switch per celle ATM.
+prompt.fr: Commutateur ATM : commutateur de cellules ATM.
+keywords.de: ATM-Switch, Netzwerk
+keywords.en: ATM switch, network
+keywords.es: Conmutador ATM, red
+keywords.it: Switch ATM, rete
+keywords.fr: Commutateur ATM, réseau
+line_style: Connector
+svg: ../../symbols/network3d/atm_switch.svg
+include: ../net_common/symbol.inc, ../net_common/asset.inc, ../net_common/network.inc, ../icon3d_common/tones.inc
+
+[Shape]
+QuickStyleFillColor = 100
+
+[Property]
+ShapeType: Type = 0; Invisible = TRUE; Label = "ShapeType"
+    Value.de = Netzwerk
+    Value.en = Network
+    Value.es = Red
+    Value.it = Rete
+    Value.fr = Réseau
+SubShapeType: Type = 0; Invisible = TRUE; Label = "SubShapeType"
+    Value.de = ATM-Switch
+    Value.en = ATM switch
+    Value.es = Conmutador ATM
+    Value.it = Switch ATM
+    Value.fr = Commutateur ATM

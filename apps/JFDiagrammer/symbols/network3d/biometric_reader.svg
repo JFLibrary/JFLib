@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 48" width="256" height="192"
+     fill="none" stroke="#2E343B" stroke-width="1" stroke-linejoin="round" stroke-linecap="round">
+  <title>Fingerprint reader, 3-D: a wall unit with a fingerprint on its sensor</title>
+  <polygon class="top" points="19,9.5 44,9.5 51,2.5 26,2.5" fill="#D8E1EA"/>
+  <polygon class="side" points="44,9.5 51,2.5 51,37 44,44" fill="#6C8EB1"/>
+  <rect class="front" x="19" y="9.5" width="25" height="34.5" fill="#ACBFD3"/>
+  <rect class="screen" x="22.5" y="13" width="18" height="5" fill="#ECF0F5" stroke-width="0.75"/>
+  <rect class="deep" x="22.5" y="21" width="18" height="17" rx="2" fill="#415D7A" stroke="none"/>
+  <path class="screen" d="M29.9 35.8V29.8A1.6 1.6 0 0 1 33.1 29.8V35.8" stroke="#ECF0F5" stroke-width="0.9"/>
+  <path class="screen" d="M28.2 35.8V29.8A3.3 3.3 0 0 1 34.8 29.8V35.8" stroke="#ECF0F5" stroke-width="0.9"/>
+  <path class="screen" d="M26.5 35.8V29.8A5 5 0 0 1 36.5 29.8V35.8" stroke="#ECF0F5" stroke-width="0.9"/>
+  <path class="screen" d="M24.8 34.3V29.8A6.7 6.7 0 0 1 38.2 29.8V34.3" stroke="#ECF0F5" stroke-width="0.9"/>
+  <circle class="ok" cx="31.5" cy="41" r="0.9" fill="#3C9A5F" stroke="none"/>
+</svg>

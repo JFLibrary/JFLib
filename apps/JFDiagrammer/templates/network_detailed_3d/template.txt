@@ -1,0 +1,28 @@
+# Erzeugt von templates/make_3d_templates.py (JD37) -- nicht von Hand ändern.
+# Detailliertes Netzwerk 3D (VL-51, JD37): die 3D-Netzwerkschablonen (SH-141, SH-143, SH-148, SH-152, SH-154,
+# SH-157, SH-159) und die Netzwerkraumelemente (SH-155), Verbinder ohne Pfeilspitzen; A4 bzw. Letter quer.
+# Quellformat: ../README.md
+template: Detailed Network Diagram 3-D
+file: netdetailed_3d
+name.de: Detailliertes Netzwerk 3D
+name.en: Detailed Network Diagram 3-D
+name.es: Diagrama de red detallado 3D
+name.it: Schema di rete dettagliato 3D
+name.fr: Diagramme réseau détaillé 3D
+description.de: Ausführliche Netzwerkpläne mit räumlichen Geräten, Servern, Standorten und Raumelementen.
+description.en: Detailed network plans with three-dimensional devices, servers, sites and room elements.
+description.es: Planos de red detallados con dispositivos, servidores, ubicaciones y elementos de sala en 3D.
+description.it: Schemi di rete dettagliati con dispositivi, server, sedi ed elementi della sala in 3D.
+description.fr: Plans réseau détaillés avec appareils, serveurs, sites et éléments de salle en 3D.
+category: network
+order: 52
+stencils: net_peripherals_3d, net_computers_3d, net_servers_3d, net_symbols_3d, net_detailed_3d, net_locations_3d, rack_servers_3d, net_room
+active: net_peripherals_3d
+starters: sample
+
+[PageSheet]
+PrintPageOrientation = 2
+
+[Style Connector]
+EndArrow = 0
+BeginArrow = 0

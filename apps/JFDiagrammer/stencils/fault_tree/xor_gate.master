@@ -1,0 +1,137 @@
+# Erzeugt von stencils/make_fault_tree.py (JD36) -- nicht von Hand ändern.
+# Exklusiv-ODER-Gatter (SH-037): das ODER-Schild mit einer zweiten Grundlinie darunter (ein schmales Band,
+# damit es in Designs ohne Shape-Linien bleibt); als Rechteck mit =1.
+master: Exclusive OR gate
+name.de: Exklusiv-ODER-Gatter
+name.en: Exclusive OR gate
+name.es: Puerta O exclusiva
+name.it: Porta OR esclusivo
+name.fr: Porte OU exclusif
+prompt.de: Das Ereignis darüber tritt ein, wenn genau eines der Eingangsereignisse eintritt.
+prompt.en: The event above occurs when exactly one of the input events occurs.
+prompt.es: El evento superior ocurre cuando ocurre exactamente uno de los eventos de entrada.
+prompt.it: L'evento superiore si verifica quando si verifica esattamente uno degli eventi di ingresso.
+prompt.fr: L'événement supérieur survient lorsqu'exactement un des événements d'entrée survient.
+keywords.de: exklusiv, ODER, XOR, genau eines, Gatter
+keywords.en: exclusive, OR, XOR, exactly one, gate
+keywords.es: exclusiva, O, XOR, exactamente uno
+keywords.it: esclusivo, OR, XOR, esattamente uno
+keywords.fr: exclusif, OU, XOR, exactement un
+line_style: Connector
+
+[Shape]
+Width = 16 mm
+Width.us = 0.64 in
+Height = 16 mm
+Height.us = 0.64 in
+TxtWidth = 30 mm
+TxtWidth.us = 1.2 in
+TxtHeight = 8 mm
+TxtHeight.us = 0.32 in
+TxtPinX = Width+1 mm
+TxtPinX.us = Width+0.04 in
+TxtPinY = Height*0.5
+TxtLocPinX = 0
+TxtLocPinY = TxtHeight*0.5
+QuickStyleType = 3
+QuickStyleFontMatrix = 100
+QuickStyleFillMatrix = 100
+QuickStyleLineMatrix = 100
+SelectMode = 0
+ObjType = 1
+BeginArrow = 0
+EndArrow = 0
+
+[User]
+msvShapeCategories: Value = "FaultTree;Gate"
+Form: Value = MAX(0,LOOKUP(Prop.Form,Prop.Form.Format))
+
+[Property]
+Form: Type = 1
+      Label.de = "Form"
+      Label.en = "Form"
+      Label.es = "Forma"
+      Label.it = "Forma"
+      Label.fr = "Forme"
+      Prompt.de = "Fehlerbaum-Form oder Rechteck nach IEC 60617-12"
+      Prompt.en = "Fault tree form or IEC 60617-12 box"
+      Prompt.es = "Forma de árbol de fallos o rectángulo IEC 60617-12"
+      Prompt.it = "Forma dell'albero dei guasti o rettangolo IEC 60617-12"
+      Prompt.fr = "Forme d'arbre de défaillance ou rectangle CEI 60617-12"
+      Format.de = "Fehlerbaum;IEC 60617-12"
+      Format.en = "Fault tree;IEC 60617-12"
+      Format.es = "Árbol de fallos;IEC 60617-12"
+      Format.it = "Albero dei guasti;IEC 60617-12"
+      Format.fr = "Arbre de défaillance;CEI 60617-12"
+      Value = INDEX(0,Prop.Form.Format)
+
+[Actions]
+Form: Action = 0
+      Menu.de = "Form"
+      Menu.en = "Form"
+      Menu.es = "Forma"
+      Menu.it = "Forma"
+      Menu.fr = "Forme"
+Form0: Action = SETF(GETREF(Prop.Form),"INDEX(0,Prop.Form.Format)")
+       Checked = User.Form=0; FlyoutChild = TRUE
+       Menu.de = "Fehlerbaum"
+       Menu.en = "Fault tree"
+       Menu.es = "Árbol de fallos"
+       Menu.it = "Albero dei guasti"
+       Menu.fr = "Arbre de défaillance"
+Form1: Action = SETF(GETREF(Prop.Form),"INDEX(1,Prop.Form.Format)")
+       Checked = User.Form=1; FlyoutChild = TRUE
+       Menu.de = "IEC 60617-12"
+       Menu.en = "IEC 60617-12"
+       Menu.es = "IEC 60617-12"
+       Menu.it = "IEC 60617-12"
+       Menu.fr = "CEI 60617-12"
+
+[Connection]
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = Width*0.5; Y = Height*0.155; DirX = 0; DirY = 1
+
+[Paragraph]
+Row  HorzAlign = 0
+
+[Part Body]
+
+[Geometry]
+NoShow = Sheet.1!User.Form=1
+MoveTo  X = 0; Y = Height*0.14
+ArcTo  X = Width*0.5; Y = Height; A = -Width*0.16
+ArcTo  X = Width; Y = Height*0.14; A = -Width*0.16
+ArcTo  X = 0; Y = Height*0.14; A = (Height-Height*0.14)*0.18
+
+[Geometry]
+NoShow = Sheet.1!User.Form=1
+MoveTo  X = 0; Y = 0
+ArcTo  X = Width; Y = 0; A = -Height*0.155
+LineTo  X = Width; Y = 0.9 mm
+ArcTo  X = 0; Y = 0.9 mm; A = Height*0.155
+LineTo  X = 0; Y = 0
+
+# das Rechteck nach IEC 60617-12
+[Geometry]
+NoShow = Sheet.1!User.Form=0
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+[Part Q]
+text.de: =1
+text.en: =1
+text.es: =1
+text.it: =1
+text.fr: =1
+
+[Shape]
+HideText = Sheet.1!User.Form=0
+TxtPinX = Width*0.5
+TxtPinY = Height*0.62
+TxtWidth = Width
+TxtHeight = Height*0.5
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5

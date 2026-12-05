@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 48" width="256" height="192"
+     fill="none" stroke="#2E343B" stroke-width="1" stroke-linejoin="round" stroke-linecap="round">
+  <title>Digital camera, 3-D: a compact camera with the lens standing out of the front</title>
+  <polygon class="top" points="8,18 50,18 58,10 16,10" fill="#D8E1EA"/>
+  <polygon class="side" points="50,18 58,10 58,34 50,42" fill="#6C8EB1"/>
+  <rect class="front" x="8" y="18" width="42" height="24" fill="#ACBFD3"/>
+  <polygon class="top" points="23.5,13 35.5,13 40.5,8 28.5,8" fill="#D8E1EA"/>
+  <polygon class="side" points="35.5,13 40.5,8 40.5,11.5 35.5,16.5" fill="#6C8EB1"/>
+  <rect class="front" x="23.5" y="13" width="12" height="3.5" fill="#ACBFD3"/>
+  <polygon class="top" points="42,14 47,14 50,11 45,11" fill="#D8E1EA"/>
+  <polygon class="side" points="47,14 50,11 50,13 47,16" fill="#6C8EB1"/>
+  <rect class="front" x="42" y="14" width="5" height="2" fill="#ACBFD3"/>
+  <rect class="side" x="8.5" y="18.5" width="8" height="23" fill="#6C8EB1" stroke="none"/>
+  <polygon class="side" points="21.5,32 21.61,30.67 21.92,29.37 22.43,28.14 23.12,27 23.99,25.99 25.99,23.99 27,23.12 28.14,22.43 29.37,21.92 30.67,21.61 32,21.5 33.33,21.61 34.63,21.92 35.86,22.43 37,23.12 38.01,23.99 38.88,25 39.57,26.14 40.08,27.37 40.4,28.67 40.5,30 40.4,31.33 40.08,32.63 39.57,33.86 38.88,35 38.01,36.01 36.01,38.01 35,38.88 33.86,39.57 32.63,40.08 31.33,40.4 30,40.5 28.67,40.4 27.37,40.08 26.14,39.57 25,38.88 23.99,38.01 23.12,37 22.43,35.86 21.92,34.63 21.61,33.33" fill="#6C8EB1"/>
+  <circle class="front" cx="30" cy="32" r="8.5" fill="#ACBFD3"/>
+  <circle class="deep" cx="30" cy="32" r="6" fill="#415D7A"/>
+  <circle class="side" cx="30" cy="32" r="3.2" fill="#6C8EB1" stroke="none"/>
+  <circle class="screen" cx="28.6" cy="29.4" r="1.1" fill="#ECF0F5" stroke="none"/>
+  <rect class="deep" x="41.5" y="21" width="5.5" height="3.2" fill="#415D7A" stroke="none"/>
+  <circle class="ok" cx="46" cy="38.5" r="0.9" fill="#3C9A5F" stroke="none"/>
+</svg>

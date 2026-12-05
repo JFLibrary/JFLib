@@ -1,0 +1,199 @@
+# Erzeugt von stencils/make_electrical.py (JD30) -- nicht von Hand ändern.
+# Integrierer (IEC 60617-13): Rechteck 20 mm breit mit ∫, Ausgang rechts in der Mitte.  Zahl der Eingänge 1-6 im
+# Kontextmenü: die Höhe wächst mit (1-3: 20 mm, 4-5: 30 mm, 6: 40 mm), die Eingänge im 5-mm-Raster um die
+# Mitte, bei gerader Zahl bleibt die Mitte frei; Punkte nicht gezeigter Eingänge liegen auf dem letzten.
+# Visios „Integrator“ und „Generalisierter Integrator“ (mehrere Eingänge) in einem Master.
+master: Integrator
+name.de: Integrierer
+name.en: Integrator
+name.es: Integrador
+name.it: Integratore
+name.fr: Intégrateur
+prompt.de: Integrierer nach IEC 60617-13: ein Kasten mit ∫, das Ausgangssignal ist das Integral der Eingänge; Zahl der Eingänge wählbar. Varianten im Kontextmenü.
+prompt.en: Integrator to IEC 60617-13: a box with ∫, the output is the integral of the inputs; number of inputs to choose. Variants in the context menu.
+prompt.es: Integrador según IEC 60617-13: un rectángulo con ∫, la salida es la integral de las entradas; número de entradas a elegir. Variantes en el menú contextual.
+prompt.it: Integratore secondo IEC 60617-13: un rettangolo con ∫, l'uscita è l'integrale degli ingressi; numero di ingressi a scelta. Varianti nel menu contestuale.
+prompt.fr: Intégrateur selon la CEI 60617-13 : un rectangle avec ∫, la sortie est l'intégrale des entrées ; nombre d'entrées au choix. Variantes dans le menu contextuel.
+keywords.de: Integrierer, Integrator, Integrierglied, Integral, I-Glied, Analogrechner, IEC 60617-13
+keywords.en: integrator, integrating element, integral, I element, analogue computer, IEC 60617-13
+keywords.es: integrador, elemento integrador, integral, calculador analógico, IEC 60617-13
+keywords.it: integratore, elemento integratore, integrale, calcolatore analogico, IEC 60617-13
+keywords.fr: intégrateur, élément intégrateur, intégrale, calculateur analogique, CEI 60617-13
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 30 mm
+Width.us = 1.2 in
+Height = Width*(10/30)*MAX(2,INT(User.N/2)+1)
+LockHeight = 1
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# die Beschriftung neben dem Symbol, aufrecht wie bei Visios Elektro-Shapes; die Breite mit
+# Spielraum für die fette Schrift mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Electrical;Logic"
+Inputs:  Value = MAX(0,LOOKUP(Prop.Inputs,Prop.Inputs.Format))
+N:  Value = User.Inputs+1
+
+[Property]
+Inputs:  Type = 1
+        Label.de = "Eingänge"
+        Label.en = "Inputs"
+        Label.es = "Entradas"
+        Label.it = "Ingressi"
+        Label.fr = "Entrées"
+        Prompt.de = "Anzahl der Eingänge (das Symbol wächst mit)"
+        Prompt.en = "Number of inputs (the symbol grows with it)"
+        Prompt.es = "Número de entradas (el símbolo crece con ellas)"
+        Prompt.it = "Numero di ingressi (il simbolo cresce con essi)"
+        Prompt.fr = "Nombre d'entrées (le symbole grandit avec elles)"
+        Format.de = "1;2;3;4;5;6"
+        Format.en = "1;2;3;4;5;6"
+        Format.es = "1;2;3;4;5;6"
+        Format.it = "1;2;3;4;5;6"
+        Format.fr = "1;2;3;4;5;6"
+        Value = INDEX(0,Prop.Inputs.Format)
+
+[Actions]
+Inputs:  Action = 0
+        Menu.de = "Eingänge"
+        Menu.en = "Inputs"
+        Menu.es = "Entradas"
+        Menu.it = "Ingressi"
+        Menu.fr = "Entrées"
+Inputs0:  Action = SETF(GETREF(Prop.Inputs),"INDEX(0,Prop.Inputs.Format)")
+        Checked = User.Inputs=0; FlyoutChild = TRUE
+        Menu.de = "1"
+        Menu.en = "1"
+        Menu.es = "1"
+        Menu.it = "1"
+        Menu.fr = "1"
+Inputs1:  Action = SETF(GETREF(Prop.Inputs),"INDEX(1,Prop.Inputs.Format)")
+        Checked = User.Inputs=1; FlyoutChild = TRUE
+        Menu.de = "2"
+        Menu.en = "2"
+        Menu.es = "2"
+        Menu.it = "2"
+        Menu.fr = "2"
+Inputs2:  Action = SETF(GETREF(Prop.Inputs),"INDEX(2,Prop.Inputs.Format)")
+        Checked = User.Inputs=2; FlyoutChild = TRUE
+        Menu.de = "3"
+        Menu.en = "3"
+        Menu.es = "3"
+        Menu.it = "3"
+        Menu.fr = "3"
+Inputs3:  Action = SETF(GETREF(Prop.Inputs),"INDEX(3,Prop.Inputs.Format)")
+        Checked = User.Inputs=3; FlyoutChild = TRUE
+        Menu.de = "4"
+        Menu.en = "4"
+        Menu.es = "4"
+        Menu.it = "4"
+        Menu.fr = "4"
+Inputs4:  Action = SETF(GETREF(Prop.Inputs),"INDEX(4,Prop.Inputs.Format)")
+        Checked = User.Inputs=4; FlyoutChild = TRUE
+        Menu.de = "5"
+        Menu.en = "5"
+        Menu.es = "5"
+        Menu.it = "5"
+        Menu.fr = "5"
+Inputs5:  Action = SETF(GETREF(Prop.Inputs),"INDEX(5,Prop.Inputs.Format)")
+        Checked = User.Inputs=5; FlyoutChild = TRUE
+        Menu.de = "6"
+        Menu.en = "6"
+        Menu.es = "6"
+        Menu.it = "6"
+        Menu.fr = "6"
+
+[Controls]
+Row_1:  X = Width*0.5; Y = Height+1 mm+0.5*(ABS(SIN(Angle))*TxtWidth+ABS(COS(Angle))*TxtHeight)
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = 0; Y = Height*0.5+Width*(5/30)*(INT(User.N/2)+1-MIN(1,User.N)-IF(AND(MODULUS(User.N,2)=0,MIN(1,User.N)>INT(User.N/2)),1,0)); DirX = 1; DirY = 0
+Row  X = 0; Y = Height*0.5+Width*(5/30)*(INT(User.N/2)+1-MIN(2,User.N)-IF(AND(MODULUS(User.N,2)=0,MIN(2,User.N)>INT(User.N/2)),1,0)); DirX = 1; DirY = 0
+Row  X = 0; Y = Height*0.5+Width*(5/30)*(INT(User.N/2)+1-MIN(3,User.N)-IF(AND(MODULUS(User.N,2)=0,MIN(3,User.N)>INT(User.N/2)),1,0)); DirX = 1; DirY = 0
+Row  X = 0; Y = Height*0.5+Width*(5/30)*(INT(User.N/2)+1-MIN(4,User.N)-IF(AND(MODULUS(User.N,2)=0,MIN(4,User.N)>INT(User.N/2)),1,0)); DirX = 1; DirY = 0
+Row  X = 0; Y = Height*0.5+Width*(5/30)*(INT(User.N/2)+1-MIN(5,User.N)-IF(AND(MODULUS(User.N,2)=0,MIN(5,User.N)>INT(User.N/2)),1,0)); DirX = 1; DirY = 0
+Row  X = 0; Y = Height*0.5+Width*(5/30)*(INT(User.N/2)+1-MIN(6,User.N)-IF(AND(MODULUS(User.N,2)=0,MIN(6,User.N)>INT(User.N/2)),1,0)); DirX = 1; DirY = 0
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+
+[Geometry]
+MoveTo  X = Width*(5/30); Y = Height-Width*(1/30)
+LineTo  X = Width*(25/30); Y = Height-Width*(1/30)
+LineTo  X = Width*(25/30); Y = Width*(1/30)
+LineTo  X = Width*(5/30); Y = Width*(1/30)
+LineTo  X = Width*(5/30); Y = Height-Width*(1/30)
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*0.5+Width*(5/30)*(INT(User.N/2)+1-MIN(1,User.N)-IF(AND(MODULUS(User.N,2)=0,MIN(1,User.N)>INT(User.N/2)),1,0))
+LineTo  X = Width*(5/30); Y = Height*0.5+Width*(5/30)*(INT(User.N/2)+1-MIN(1,User.N)-IF(AND(MODULUS(User.N,2)=0,MIN(1,User.N)>INT(User.N/2)),1,0))
+
+[Geometry]
+NoShow = NOT(User.N>=2)
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*0.5+Width*(5/30)*(INT(User.N/2)+1-MIN(2,User.N)-IF(AND(MODULUS(User.N,2)=0,MIN(2,User.N)>INT(User.N/2)),1,0))
+LineTo  X = Width*(5/30); Y = Height*0.5+Width*(5/30)*(INT(User.N/2)+1-MIN(2,User.N)-IF(AND(MODULUS(User.N,2)=0,MIN(2,User.N)>INT(User.N/2)),1,0))
+
+[Geometry]
+NoShow = NOT(User.N>=3)
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*0.5+Width*(5/30)*(INT(User.N/2)+1-MIN(3,User.N)-IF(AND(MODULUS(User.N,2)=0,MIN(3,User.N)>INT(User.N/2)),1,0))
+LineTo  X = Width*(5/30); Y = Height*0.5+Width*(5/30)*(INT(User.N/2)+1-MIN(3,User.N)-IF(AND(MODULUS(User.N,2)=0,MIN(3,User.N)>INT(User.N/2)),1,0))
+
+[Geometry]
+NoShow = NOT(User.N>=4)
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*0.5+Width*(5/30)*(INT(User.N/2)+1-MIN(4,User.N)-IF(AND(MODULUS(User.N,2)=0,MIN(4,User.N)>INT(User.N/2)),1,0))
+LineTo  X = Width*(5/30); Y = Height*0.5+Width*(5/30)*(INT(User.N/2)+1-MIN(4,User.N)-IF(AND(MODULUS(User.N,2)=0,MIN(4,User.N)>INT(User.N/2)),1,0))
+
+[Geometry]
+NoShow = NOT(User.N>=5)
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*0.5+Width*(5/30)*(INT(User.N/2)+1-MIN(5,User.N)-IF(AND(MODULUS(User.N,2)=0,MIN(5,User.N)>INT(User.N/2)),1,0))
+LineTo  X = Width*(5/30); Y = Height*0.5+Width*(5/30)*(INT(User.N/2)+1-MIN(5,User.N)-IF(AND(MODULUS(User.N,2)=0,MIN(5,User.N)>INT(User.N/2)),1,0))
+
+[Geometry]
+NoShow = NOT(User.N>=6)
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*0.5+Width*(5/30)*(INT(User.N/2)+1-MIN(6,User.N)-IF(AND(MODULUS(User.N,2)=0,MIN(6,User.N)>INT(User.N/2)),1,0))
+LineTo  X = Width*(5/30); Y = Height*0.5+Width*(5/30)*(INT(User.N/2)+1-MIN(6,User.N)-IF(AND(MODULUS(User.N,2)=0,MIN(6,User.N)>INT(User.N/2)),1,0))
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*(25/30); Y = Height*0.5
+LineTo  X = Width; Y = Height*0.5
+MoveTo  X = Width*(16.06/30); Y = Height*0.5+Width*0.106
+EllipticalArcTo  X = Width*(15.385/30); Y = Height*0.5+Width*(3.46/30); A = Width*(15.77/30); B = Height*0.5+Width*(3.434/30); C = 0 deg; D = 1
+EllipticalArcTo  X = Width*0.498; Y = Height*0.5+Width*0.096; A = Width*(15.064/30); B = Height*0.5+Width*(3.245/30); C = 0 deg; D = 1
+LineTo  X = Width*0.498; Y = Height*0.5-Width*0.096
+EllipticalArcTo  X = Width*(14.495/30); Y = Height*0.5-Width*(3.46/30); A = Width*(14.816/30); B = Height*0.5-Width*(3.245/30); C = 0 deg; D = 1
+EllipticalArcTo  X = Width*(13.82/30); Y = Height*0.5-Width*0.106; A = Width*(14.11/30); B = Height*0.5-Width*(3.434/30); C = 0 deg; D = 1

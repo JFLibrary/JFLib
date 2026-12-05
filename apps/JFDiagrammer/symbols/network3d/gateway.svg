@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 48" width="256" height="192"
+     fill="none" stroke="#2E343B" stroke-width="1" stroke-linejoin="round" stroke-linecap="round">
+  <title>Gateway, 3-D: a box with an arrow passing through a gap between two posts</title>
+  <polygon class="top" points="6,22 50,22 58,14 14,14" fill="#D8E1EA"/>
+  <polygon class="side" points="50,22 58,14 58,28 50,36" fill="#6C8EB1"/>
+  <rect class="front" x="6" y="22" width="44" height="14" fill="#ACBFD3"/>
+  <rect class="deep" x="9" y="27" width="5" height="4.2" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="42" y="27" width="5" height="4.2" fill="#415D7A" stroke="none"/>
+  <polyline class="deep" points="16.5,29.1 35.5,29.1" stroke="#415D7A" stroke-width="1.6"/>
+  <polygon class="deep" points="35,26.1 39.5,29.1 35,32.1" fill="#415D7A" stroke="none"/>
+  <rect class="side" x="25.2" y="23.6" width="4" height="3.6" fill="#6C8EB1" stroke="none"/>
+  <rect class="side" x="25.2" y="31" width="4" height="3.6" fill="#6C8EB1" stroke="none"/>
+  <circle class="ok" cx="11.5" cy="24.8" r="0.85" fill="#3C9A5F" stroke="none"/>
+  <circle class="ok" cx="44.5" cy="24.8" r="0.85" fill="#3C9A5F" stroke="none"/>
+</svg>
