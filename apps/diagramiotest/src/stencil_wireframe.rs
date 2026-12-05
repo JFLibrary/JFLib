@@ -314,6 +314,11 @@ fn page_icons(tx: &mut Transaction, eng: &mut Engine, docs: &[(&str, Document)],
             let texts = diagram_core::instance::MasterTexts::of(src, m);
             let name = String::from(texts.name(0));
             let nu = texts.name_u.clone();
+            // a row is full: the next one 30 mm lower
+            if x > 400.0 {
+                x = 20.0;
+                y -= 30.0;
+            }
             if let Some(s) = at(tx, eng, src, p, &nu, (x, y - 6.0), (0.0, 0.0), Some(&name)) {
                 let bb = structure::shape_box(tx.doc(), s);
                 x += ((bb[2] - bb[0]) / MM).max(8.0) + 16.0;
@@ -525,6 +530,233 @@ pub fn run(h: &mut H) {
         return;
     }
     drop_all(h, &docs);
+    copies(h, &docs);
+    actions(h, &docs);
+    behaviour(h, &docs);
+}
+
+// ---------------------------------------------------------------- behaviour
+
+fn lang_of(code: &str) -> usize {
+    diagram_core::instance::lang_index(code).unwrap_or(0)
+}
+
+// an instance of `nu` dropped in language `lang` at p (mm)
+fn drop_lang(tx: &mut Transaction, eng: &mut Engine, src: &Document, page: PageRef, nu: &str, p: (f64, f64), lang: usize) -> Option<ShapeRef> {
+    let m = src.masters().find(|&m| diagram_core::instance::MasterTexts::of(src, m).name_u == nu)?;
+    let local = diagram_core::instance::import_master(tx, src, m).ok()?;
+    let s = diagram_core::instance::place(tx, page, local, p.0 * MM, p.1 * MM, lang).ok()?;
+    recalc(tx, eng, s);
+    Some(s)
+}
+
+// the shape and every shape inside it
+fn tree(doc: &Document, s: ShapeRef) -> Vec<ShapeRef> {
+    let mut out = Vec::new();
+    let mut stack = alloc::vec![s];
+    while let Some(c) = stack.pop() {
+        out.push(c);
+        if let Some(sh) = doc.shape(c) {
+            stack.extend(sh.children());
+        }
+    }
+    out
+}
+
+fn value(doc: &Document, sheet: SheetRef, sec: Option<(&str, u32)>, row: Option<RowKey>, n: &str) -> String {
+    match crate::stencils::cell(doc, sheet, sec, row, n).map(|c| c.value) {
+        Some(Value::Num(x)) => format!("{x:.6}"),
+        Some(Value::Text(t)) => String::from(doc.str(t)),
+        _ => String::new(),
+    }
+}
+
+fn num(doc: &Document, s: ShapeRef, sec: Option<(&str, u32)>, row: Option<RowKey>, n: &str) -> f64 {
+    match crate::stencils::cell(doc, SheetRef::Shape(s), sec, row, n).map(|c| c.value) {
+        Some(Value::Num(x)) => x,
+        _ => f64::NAN,
+    }
+}
+
+// what the shape shows: size, place, colours, lines, text style and every geometry section's switches of
+// the shape and its parts (not its shape data: an action that only writes data changes nothing seen)
+fn fingerprint(doc: &Document, s: ShapeRef) -> String {
+    let mut out = String::new();
+    for c in tree(doc, s) {
+        let sheet = SheetRef::Shape(c);
+        for n in ["Width", "Height", "PinX", "PinY", "FillForegnd", "LineColor", "LineWeight", "LinePattern", "FillPattern", "HideText", "TxtPinX", "TxtPinY"] {
+            out.push_str(&value(doc, sheet, None, None, n));
+            out.push('|');
+        }
+        for n in ["Color", "Style", "Size"] {
+            out.push_str(&value(doc, sheet, Some(("Character", 0)), Some(RowKey::Index(0)), n));
+            out.push('|');
+        }
+        for sk in doc.geometry(sheet) {
+            for n in ["NoShow", "NoFill", "NoLine"] {
+                out.push_str(&value(doc, sheet, Some(("Geometry", sk.index)), None, n));
+                out.push('|');
+            }
+        }
+        out.push_str(&diagram_core::field::plain(doc, c));
+        out.push('#');
+    }
+    out
+}
+
+// the Actions rows of a shape: (name, FlyoutChild, Checked, Disabled)
+fn action_rows(doc: &Document, s: ShapeRef) -> Vec<(String, bool, bool, bool)> {
+    let Some(sec) = doc.sym("Actions") else { return Vec::new() };
+    doc.section_rows(SheetRef::Shape(s), SecKey::one(sec))
+        .into_iter()
+        .filter_map(|r| match r.key() {
+            RowKey::Named(n) => Some((String::from(doc.str(n)), r.flag("FlyoutChild"), r.flag("Checked"), r.flag("Disabled"))),
+            RowKey::Index(_) => None,
+        })
+        .collect()
+}
+
+// a master that is in a mobile and a web stencil is a copy: dropped, it shows the same and has the same
+// names (the build tool gives every stencil's masters UniqueIDs of their own)
+fn copies(h: &mut H, docs: &[(&str, Document)]) {
+    use alloc::collections::BTreeMap;
+    let shown = |src: &Document, nu: &str| -> Option<String> {
+        let mut doc = vsdx::new_document(DocKind::Drawing, Measure::Metric);
+        let page = add_page(&mut doc, true, "copy", 420.0, 297.0)?;
+        let mut tx = doc.transaction("drop");
+        let mut eng = Engine::new();
+        let s = drop_lang(&mut tx, &mut eng, src, page, nu, (200.0, 150.0), 0)?;
+        let _ = tx.commit();
+        let m = src.masters().find(|&m| diagram_core::instance::MasterTexts::of(src, m).name_u == nu)?;
+        let t = diagram_core::instance::MasterTexts::of(src, m);
+        Some(format!("{}{:?}{:?}", fingerprint(&doc, s), t.names, t.prompts))
+    };
+    let mut seen: BTreeMap<String, (String, &str)> = BTreeMap::new();
+    let (mut shared, mut bad) = (0usize, Vec::new());
+    for (folder, src) in docs.iter().filter(|(f, _)| FOLDERS.contains(f)) {
+        for m in src.masters() {
+            let nu = diagram_core::instance::MasterTexts::of(src, m).name_u;
+            let Some(print) = shown(src, &nu) else {
+                bad.push(format!("{nu}: no drop"));
+                continue;
+            };
+            match seen.get(&nu) {
+                Some((p, f)) if *p != print => bad.push(format!("{nu} in {f} and {folder}")),
+                Some(_) => shared += 1,
+                None => {
+                    seen.insert(nu, (print, folder));
+                }
+            }
+        }
+    }
+    h.check("stencils/wireframe/copies", bad.is_empty() && shared > 0, format!("{} NameU, {shared} copies alike, differing {bad:?}", seen.len()));
+}
+
+// every Actions row that is not a list's parent, not disabled and not already checked changes what the
+// shape shows (run as the context menu does; each on a fresh drop)
+fn actions(h: &mut H, docs: &[(&str, Document)]) {
+    let (mut run, mut bad) = (0usize, Vec::new());
+    for (folder, src) in docs.iter().filter(|(f, _)| FOLDERS.contains(f)) {
+        for m in src.masters() {
+            let nu = diagram_core::instance::MasterTexts::of(src, m).name_u;
+            let mut doc = vsdx::new_document(DocKind::Drawing, Measure::Metric);
+            let Some(page) = add_page(&mut doc, true, "actions", 420.0, 297.0) else { return };
+            let s = {
+                let mut tx = doc.transaction("drop");
+                let mut eng = Engine::new();
+                let s = drop_lang(&mut tx, &mut eng, src, page, &nu, (200.0, 150.0), 0);
+                let _ = tx.commit();
+                s
+            };
+            let Some(s) = s else {
+                bad.push(format!("{folder}/{nu}: no drop"));
+                continue;
+            };
+            let rows = action_rows(&doc, s);
+            let before = fingerprint(&doc, s);
+            for (k, (name, child, checked, disabled)) in rows.iter().enumerate() {
+                let parent = !child && rows.get(k + 1).is_some_and(|r| r.1);
+                if parent || *disabled || (*child && *checked) {
+                    continue;
+                }
+                let mut d = doc.clone();
+                let mut tx = d.transaction("action");
+                let mut eng = Engine::new();
+                run_action(&mut tx, &mut eng, s, name);
+                let sheets: Vec<SheetRef> = tree(tx.doc(), s).into_iter().map(SheetRef::Shape).collect();
+                let _ = eng.recalc(&mut tx, &sheets);
+                let _ = tx.commit();
+                run += 1;
+                if fingerprint(&d, s) == before {
+                    bad.push(format!("{folder}/{nu}/{name}"));
+                }
+            }
+        }
+    }
+    h.check("stencils/wireframe/actions", bad.is_empty() && run > 100, format!("{run} rows run, without a visible change {bad:?}"));
+}
+
+// the mechanics: bars grow with their count, frames take the usual sizes and turn, sliders and the
+// accordion follow their values, containers hold their members
+fn behaviour(h: &mut H, docs: &[(&str, Document)]) {
+    let (Some(nav), Some(mc), Some(ctl), Some(wc)) = (find(docs, "wf_web_nav"), find(docs, "wf_mobile_containers"), find(docs, "wf_web_controls"), find(docs, "wf_web_containers")) else { return };
+    let mut doc = vsdx::new_document(DocKind::Drawing, Measure::Metric);
+    let Some(page) = add_page(&mut doc, true, "behaviour", 841.0, 594.0) else { return };
+    let mut eng = Engine::new();
+    let mut tx = doc.transaction("behaviour");
+    let fr = lang_of("fr");
+    // tabs: 6 of 100 px, the sixth shown, the seventh not; the labels in French
+    if let Some(t) = drop_lang(&mut tx, &mut eng, nav, page, "Tabs", (200.0, 500.0), fr) {
+        prop_num(&mut tx, &mut eng, t, "Count", 6.0);
+        let ch = crate::stencil_business::children(tx.doc(), t);
+        let w = num(tx.doc(), t, None, None, "Width") / MM / PX;
+        let shown = |k: usize| ch.get(k).is_some_and(|&c| num(tx.doc(), c, None, None, "HideText") == 0.0);
+        let first = ch.first().map(|&c| diagram_core::field::plain(tx.doc(), c)).unwrap_or_default();
+        h.check("stencils/wireframe/bars", (w - 600.0).abs() < 1e-6 && shown(5) && !shown(6) && first == "Aperçu", format!("width {w} px (want 600), tab 6 shown {}, tab 7 shown {}, tab 1 {first:?}", shown(5), shown(6)));
+    }
+    // a phone screen: 320 x 480, then landscape; a container of a fixed size
+    if let Some(sc) = drop_lang(&mut tx, &mut eng, mc, page, "Mobile screen", (100.0, 300.0), 0) {
+        let px = |tx: &Transaction, n: &str| num(tx.doc(), sc, None, None, n) / MM / PX;
+        let near = |a: (f64, f64), b: (f64, f64)| (a.0 - b.0).abs() < 1e-6 && (a.1 - b.1).abs() < 1e-6;
+        let start = (px(&tx, "Width"), px(&tx, "Height"));
+        run_action(&mut tx, &mut eng, sc, "Size0");
+        let small = (px(&tx, "Width"), px(&tx, "Height"));
+        run_action(&mut tx, &mut eng, sc, "Landscape");
+        let turned = (px(&tx, "Width"), px(&tx, "Height"));
+        let checked = action_rows(tx.doc(), sc).iter().any(|r| r.0 == "Size0" && r.2);
+        let resize = num(tx.doc(), sc, Some(("User", 0)), crate::stencils::named(tx.doc(), "msvSDContainerResize"), "Value");
+        h.check(
+            "stencils/wireframe/frames",
+            near(start, (360.0, 640.0)) && near(small, (320.0, 480.0)) && near(turned, (480.0, 320.0)) && checked && resize == 0.0 && structure::kind(tx.doc(), sc) == Some(structure::Kind::Container),
+            format!("{start:?} -> Size0 {small:?} -> landscape {turned:?}, Size0 still checked {checked}, resize {resize}"),
+        );
+        // a button dropped on the screen becomes its member (as dropping in the app does)
+        if let Some(b) = drop_lang(&mut tx, &mut eng, ctl, page, "Button", (100.0, 300.0), 0) {
+            let _ = structure::settle(&mut tx, &mut eng, Owner::Page(page), &[b], true);
+            let member = structure::members(tx.doc(), sc).contains(&b);
+            h.check("stencils/wireframe/frames/member", member, format!("button a member of the screen: {member}"));
+        }
+    }
+    // the browser: its bar is the container's heading
+    if let Some(b) = drop_lang(&mut tx, &mut eng, wc, page, "Web browser", (500.0, 400.0), 0) {
+        let head = num(tx.doc(), b, Some(("User", 0)), crate::stencils::named(tx.doc(), "JFD_HeadingSize"), "Value") / MM / PX;
+        h.check("stencils/wireframe/browser", (head - 76.0).abs() < 1e-6 && structure::kind(tx.doc(), b) == Some(structure::Kind::Container), format!("heading {head} px (want 76)"));
+    }
+    // a slider at 25: the knob a quarter along the track
+    if let Some(s) = drop_lang(&mut tx, &mut eng, ctl, page, "Slider", (300.0, 100.0), 0) {
+        prop_num(&mut tx, &mut eng, s, "Value", 25.0);
+        let x = num(tx.doc(), s, Some(("User", 0)), crate::stencils::named(tx.doc(), "X"), "Value") / MM / PX;
+        h.check("stencils/wireframe/slider", (x - (8.0 + 224.0 * 0.25)).abs() < 1e-6, format!("knob at {x} px (want 64)"));
+    }
+    // the accordion with section 2 open: 4 x 40 px + 96 px, section 3 below the content
+    if let Some(a) = drop_lang(&mut tx, &mut eng, nav, page, "Accordion", (600.0, 200.0), 0) {
+        run_action(&mut tx, &mut eng, a, "Open2");
+        let ht = num(tx.doc(), a, None, None, "Height") / MM / PX;
+        let ch = crate::stencil_business::children(tx.doc(), a);
+        let y3 = ch.get(2).map_or(f64::NAN, |&c| num(tx.doc(), c, None, None, "PinY") / MM / PX);
+        h.check("stencils/wireframe/accordion", (ht - 256.0).abs() < 1e-6 && (y3 - (256.0 - 2.0 * 40.0 - 96.0 - 20.0)).abs() < 1e-6, format!("height {ht} px (want 256), section 3 at {y3} px (want 60)"));
+    }
+    let _ = tx.commit();
 }
 
 // every master dropped in French on a page and recalculated: no error values, nothing kept
