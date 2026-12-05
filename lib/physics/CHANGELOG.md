@@ -8,6 +8,11 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 
 ## [Unreleased]
 
+### Added
+
+- Moving platforms under the character controller: `World::set_moving(id, from, to)` and `Body::moved_from()`: a figure that stood on such a body is carried along and turned with it, one the body meets on its way is pushed ahead of it (swept: nothing passes through a figure), a figure carried or pushed into something solid is reported, and leaving a moving body keeps its velocity at the feet; `StepEvents::{carried_by, carried, turned, pushed, crushed}`. Without moving bodies a step is bit for bit as before
+- `World::set_shape(id, shape)`: a body's shape changed in place (id, placement, layers and user value stay; a shape that grows into another body overlaps it, as the queries report)
+
 ## [0.2.2] - 2026-12-02
 
 First release on crates.io.

@@ -271,6 +271,15 @@ anfassen:
   Windows, Linux, macOS, im Browser und im Android-Emulator, die alten Prüfsummen unverändert. 178 Schritte je ms
   auf dem M2 (32 Figuren, 50 000 Dreiecke). Offen: bewegte Plattformen, `World::set_shape` für eine duckende Figur,
   die Vorgaben von Hand (mit G7h).
+- **Stand 2026-12-05: bewegte Plattformen und `World::set_shape`** (mit G7h Teil 2, Welle 4, für Spiel 2;
+  [PHYSICS.md](PHYSICS.md#bewegte-plattformen)). `World::set_moving(id, von, nach)`: ein Körper, den das Spiel Takt für
+  Takt bewegt; der Controller trägt eine Figur, die auf ihm stand (auch gedreht, `StepEvents::turned`), und schiebt eine,
+  die er auf seinem Weg trifft (ein Cast, nichts geht durch eine Figur, auch nicht mit 300 m/s); wer abspringt, behält die
+  Geschwindigkeit der Plattform; eingeklemmt meldet `crushed`. Der Zustand bleibt Lage, Geschwindigkeit und Ducken, ohne
+  fahrende Körper rechnet `step` Bit für Bit wie vorher (Prüfsumme `13dd288c669c6eaa` unverändert). `World::set_shape`
+  ändert eine Form an Ort und Stelle; die Welt lehnt keine ab, eine Form, die in einen Körper wächst, überlappt ihn wie
+  jede Überlappung. `apps/physicstest`: Gruppen `platform`, `platfuzz`, `shape`, eine vierte Prüfsumme. Offen: die Welt
+  je Takt im Abgleich von `game::net` (für Plattformen in einem Spiel mit Netz), die Vorgaben von Hand.
 
 **G7d Transport** (`plat`, `netio`)
 
@@ -503,6 +512,18 @@ anfassen:
   Bots am Spieler, Klang im Programm berechnet, Einstellungen für Tasten, Grafik und Ton, die drei kleinen Funde. `lib/`
   unverändert bis auf eine Zeile im Browser-Host (`web/loader.js`): Mit gefangenem Zeiger kam kein Druck einer Maustaste
   an. Niemand hat die Welle bisher von Hand gespielt.
+- Wellen 2 bis 4 von Teil 2 fertig am 03., 04. und 05.12.2026 ([GAME1.md](GAME1.md#für-teil-2), Aufteilung): drei Karten,
+  Teams und Runden; Figuren, die einander blockieren, Bots mit Wegen und drei Schwierigkeiten, Messungen auf Iris Xe,
+  HD 610, T500 und M2; Gamepads und Vollbild, „Automatisch“ für die Grafik nach der Klasse der GPU (`render3d::Quality`),
+  Klang auf macOS und iOS, das echte Netz mit Fedora als Server, bewegte Plattformen und `World::set_shape` in
+  `lib/physics`. Der Nutzer hat game1 am 05.12.2026 gespielt: technisch geht alles, die Waffen sind noch nicht perfekt.
+- Vom Nutzer entschieden am 05.12.2026: Welle 4 ist die letzte technische Welle von Spiel 1, keine tiefere Arbeit an
+  den Einzelheiten. Danach **Spiel 2** („Stil 1“): kein Shooter, eine deutsche Altstadt 1880–1930 im Cartoon- und
+  Bauklotz-Stil, aber deutlich detaillierter (Kirche, Fachwerk, Schlösser, Fahrzeuge der Zeit, Laternen), Gebäude
+  betreten, Dinge benutzen, mit NPCs reden, Autos fahren, eine Straßenbahn, Geld und ein Weg, es zu verdienen, zwei
+  bis drei kleine Zwischensequenzen; die Waffen bleiben ohne größere Bedeutung. **Spiel 3** wird das erste sehr
+  realistische. Gehen beide auf, bleiben ihre zwei Stile als Stile in Engine und Bibliothek. Der Inhalt von Spiel 2
+  wird vor dem Plan abgestimmt.
 
 ### Phase 2: Bewegung und große Welten
 
