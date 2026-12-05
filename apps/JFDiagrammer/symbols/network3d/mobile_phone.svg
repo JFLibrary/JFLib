@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 48" width="256" height="192"
+     fill="none" stroke="#2E343B" stroke-width="1" stroke-linejoin="round" stroke-linecap="round">
+  <title>Mobile phone, 3-D: a slim phone with antenna, small screen and keypad</title>
+  <polygon class="top" points="24,12 40,12 45,7 29,7" fill="#D8E1EA"/>
+  <polygon class="side" points="40,12 45,7 45,39 40,44" fill="#6C8EB1"/>
+  <rect class="front" x="24" y="12" width="16" height="32" fill="#ACBFD3"/>
+  <polygon class="top" points="37,6 39.6,6 41.4,4.2 38.8,4.2" fill="#D8E1EA"/>
+  <polygon class="side" points="39.6,6 41.4,4.2 41.4,8.7 39.6,10.5" fill="#6C8EB1"/>
+  <rect class="front" x="37" y="6" width="2.6" height="4.5" fill="#ACBFD3"/>
+  <rect class="deep" x="30" y="13.5" width="4" height="0.9" fill="#415D7A" stroke="none"/>
+  <rect class="screen" x="27" y="15.6" width="10" height="8.4" fill="#ECF0F5"/>
+  <circle class="deep" cx="32" cy="27.4" r="2" fill="#415D7A" stroke="none"/>
+  <circle class="screen" cx="32" cy="27.4" r="0.8" fill="#ECF0F5" stroke="none"/>
+  <rect class="deep" x="27" y="31" width="2.8" height="1.9" rx="0.4" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="30.6" y="31" width="2.8" height="1.9" rx="0.4" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="34.2" y="31" width="2.8" height="1.9" rx="0.4" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="27" y="34" width="2.8" height="1.9" rx="0.4" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="30.6" y="34" width="2.8" height="1.9" rx="0.4" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="34.2" y="34" width="2.8" height="1.9" rx="0.4" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="27" y="37" width="2.8" height="1.9" rx="0.4" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="30.6" y="37" width="2.8" height="1.9" rx="0.4" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="34.2" y="37" width="2.8" height="1.9" rx="0.4" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="27" y="40" width="2.8" height="1.9" rx="0.4" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="30.6" y="40" width="2.8" height="1.9" rx="0.4" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="34.2" y="40" width="2.8" height="1.9" rx="0.4" fill="#415D7A" stroke="none"/>
+</svg>

@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 48" width="256" height="192"
+     fill="none" stroke="#2E343B" stroke-width="1" stroke-linejoin="round" stroke-linecap="round">
+  <title>WAN, 3-D: a cloud with depth and a lightning bolt across it</title>
+  <path class="side" d="M12 39H46A8 8 0 0 0 47.5 23.2A11 11 0 0 0 27 17A9 9 0 0 0 13.8 23.5A8 8 0 0 0 12 39Z" fill="#6C8EB1" transform="translate(6 -6)"/>
+  <path class="front" d="M12 39H46A8 8 0 0 0 47.5 23.2A11 11 0 0 0 27 17A9 9 0 0 0 13.8 23.5A8 8 0 0 0 12 39Z" fill="#ACBFD3"/>
+  <polygon class="deep" points="34.5,16 25.5,28.5 31,28.5 28.5,38.5 38.5,25 33,25 36.75,16" fill="#415D7A" transform="translate(30 28.5) rotate(-80) scale(1.3) translate(-32 -27.25)"/>
+</svg>

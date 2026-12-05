@@ -666,8 +666,7 @@ VP:  X = Width+30 mm; Y = Height+30 mm
 MoveTo  X = 0; Y = 0
 LineTo  X = Width; Y = 0
 LineTo  X = Width; Y = Height
-LineTo  X = 0; Y = 0
-";
+LineTo  X = 0; Y = 0\n";
 
 const VP_POINT: &str = "\
 master: Point
@@ -689,8 +688,7 @@ Height = 10 mm
 Height.us = 0.4 in
 
 [Connection]
-Row  X = Width*0.5; Y = Height*0.5; DirX = 0; DirY = 0; Type = 0
-";
+Row  X = Width*0.5; Y = Height*0.5; DirX = 0; DirY = 0; Type = 0\n";
 
 const VP_STARTER: &str = "\
 starter: vp

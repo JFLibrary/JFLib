@@ -1,0 +1,38 @@
+# Erzeugt von stencils/make_3d.py (JD37) -- nicht von Hand ändern.
+# Benutzer 3D (SH-152, JD37): Daten und Texte wie net_peripherals/user, Grafik ../../symbols/network3d/user.svg
+master: User 3-D
+name.de: Benutzer
+name.en: User
+name.es: Usuario
+name.it: Utente
+name.fr: Utilisateur
+prompt.de: Benutzer: Person im Netzwerkplan.
+prompt.en: User: person in the network plan.
+prompt.es: Usuario: persona del plano de red.
+prompt.it: Utente: persona nello schema di rete.
+prompt.fr: Utilisateur : personne dans le plan réseau.
+keywords.de: Benutzer, Peripherie, Büro
+keywords.en: User, peripheral, office
+keywords.es: Usuario, periférico, oficina
+keywords.it: Utente, periferica, ufficio
+keywords.fr: Utilisateur, périphérique, bureau
+line_style: Connector
+svg: ../../symbols/network3d/user.svg
+include: ../net_common/symbol.inc, ../icon3d_common/tones.inc
+
+[Shape]
+QuickStyleFillColor = 106
+
+[Property]
+ShapeType: Type = 0; Invisible = TRUE; Label = "ShapeType"
+    Value.de = Peripherie
+    Value.en = Peripheral
+    Value.es = Periférico
+    Value.it = Periferica
+    Value.fr = Périphérique
+SubShapeType: Type = 0; Invisible = TRUE; Label = "SubShapeType"
+    Value.de = Benutzer
+    Value.en = User
+    Value.es = Usuario
+    Value.it = Utente
+    Value.fr = Utilisateur

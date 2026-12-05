@@ -63,6 +63,9 @@
 //                                         3-D and perspective stencils (stencil_3d.rs)
 //   diagramiotest --write-jd37-probe DIR   (JD37) probeblatt-jd37.vsdx and a PNG per page: 3-D blocks,
 //                                         perspective blocks on a vanishing point, 3-D symbols
+//   diagramiotest --write-jd37-gegenprobe DIR   (JD37) the 3-D stencils, the 3-D templates and
+//                                         Detailliertes Netzwerk, a drawing from each starter, the probe
+//                                         sheet and every master (NetLab, Kontrast) for the Visio check
 //   diagramiotest --write-jd22-pages-probe DIR   (JD22 pages) probeblatt-1.png and -2.png: the
 //                                         backgrounds and the borders of stencils/backgrounds on
 //                                         a background page, NetLab and Kontrast (pages_probe.rs)
@@ -478,6 +481,10 @@ fn run() -> i32 {
     if let Some(dir) = arg(&args, "--write-jd37-overview") {
         // (JD37) <folder>-alle.png and -alle-kontrast.png of the 3-D and perspective stencils
         return stencil_3d::overview(&dir);
+    }
+    if let Some(dir) = arg(&args, "--write-jd37-gegenprobe") {
+        // (JD37) the 3-D stencils, templates and drawings for the Visio counter-check
+        return stencil_3d::gegenprobe(&dir);
     }
     if let Some(dir) = arg(&args, "--write-jd37-probe") {
         // (JD37) probeblatt-jd37.vsdx and a PNG per page

@@ -1,0 +1,79 @@
+# Erzeugt von templates/make_3d_templates.py (JD37) -- nicht von Hand ändern.
+# Startdiagramm „Beispiel: Büronetz“ (VL-51, 3D): Internet, Firewall, Router und Switch untereinander, zwei Server
+# links, drei Arbeitsplätze unten, verbunden mit Verbindern ohne Spitzen; ein Tipp.
+starter: sample
+name.de: Beispiel: Büronetz
+name.en: Sample: Office network
+name.es: Ejemplo: red de oficina
+name.it: Esempio: rete d'ufficio
+name.fr: Exemple : réseau de bureau
+description.de: Internet, Firewall, Router, Switch, Server und Arbeitsplätze in 3D, zum Abwandeln.
+description.en: Internet, firewall, router, switch, servers and workstations in 3-D, to adapt.
+description.es: Internet, cortafuegos, enrutador, conmutador, servidores y puestos de trabajo en 3D, para adaptar.
+description.it: Internet, firewall, router, switch, server e postazioni in 3D, da adattare.
+description.fr: Internet, pare-feu, routeur, commutateur, serveurs et postes de travail en 3D, à adapter.
+
+[Shapes]
+net: Stencil = "net_locations_3d"; Master = "Cloud 3-D"
+     PinX = 148 mm; PinX.us = 5.244 in; PinY = 182 mm; PinY.us = 6.449 in
+     Width = 32 mm; Width.us = 1.134 in; Height = 24 mm; Height.us = 0.85 in
+     Text.de = "Internet"
+     Text.en = "Internet"
+     Text.es = "Internet"
+     Text.it = "Internet"
+     Text.fr = "Internet"
+fw: Stencil = "net_peripherals_3d"; Master = "Firewall 3-D"
+    PinX = 148 mm; PinX.us = 5.244 in; PinY = 150 mm; PinY.us = 5.315 in
+    Width = 32 mm; Width.us = 1.134 in; Height = 24 mm; Height.us = 0.85 in
+rt: Stencil = "net_peripherals_3d"; Master = "Router 3-D"
+    PinX = 148 mm; PinX.us = 5.244 in; PinY = 118 mm; PinY.us = 4.181 in
+    Width = 32 mm; Width.us = 1.134 in; Height = 24 mm; Height.us = 0.85 in
+sw: Stencil = "net_peripherals_3d"; Master = "Switch 3-D"
+    PinX = 148 mm; PinX.us = 5.244 in; PinY = 86 mm; PinY.us = 3.047 in
+    Width = 32 mm; Width.us = 1.134 in; Height = 24 mm; Height.us = 0.85 in
+web: Stencil = "net_servers_3d"; Master = "Web server 3-D"
+     PinX = 60 mm; PinX.us = 2.126 in; PinY = 118 mm; PinY.us = 4.181 in
+     Width = 32 mm; Width.us = 1.134 in; Height = 24 mm; Height.us = 0.85 in
+file: Stencil = "net_servers_3d"; Master = "File server 3-D"
+      PinX = 60 mm; PinX.us = 2.126 in; PinY = 70 mm; PinY.us = 2.48 in
+      Width = 32 mm; Width.us = 1.134 in; Height = 24 mm; Height.us = 0.85 in
+pc1: Stencil = "net_computers_3d"; Master = "PC 3-D"
+     PinX = 110 mm; PinX.us = 3.898 in; PinY = 36 mm; PinY.us = 1.276 in
+     Width = 32 mm; Width.us = 1.134 in; Height = 24 mm; Height.us = 0.85 in
+     Text.de = "PC-01"
+     Text.en = "PC-01"
+     Text.es = "PC-01"
+     Text.it = "PC-01"
+     Text.fr = "PC-01"
+pc2: Stencil = "net_computers_3d"; Master = "PC 3-D"
+     PinX = 160 mm; PinX.us = 5.669 in; PinY = 36 mm; PinY.us = 1.276 in
+     Width = 32 mm; Width.us = 1.134 in; Height = 24 mm; Height.us = 0.85 in
+     Text.de = "PC-02"
+     Text.en = "PC-02"
+     Text.es = "PC-02"
+     Text.it = "PC-02"
+     Text.fr = "PC-02"
+nb: Stencil = "net_computers_3d"; Master = "Laptop 3-D"
+    PinX = 210 mm; PinX.us = 7.441 in; PinY = 36 mm; PinY.us = 1.276 in
+    Width = 32 mm; Width.us = 1.134 in; Height = 24 mm; Height.us = 0.85 in
+    Text.de = "Laptop-03"
+    Text.en = "Laptop-03"
+    Text.es = "Laptop-03"
+    Text.it = "Laptop-03"
+    Text.fr = "Laptop-03"
+c1: From = "net"; To = "fw"
+c2: From = "fw"; To = "rt"
+c3: From = "rt"; To = "sw"
+c4: From = "rt"; To = "web"
+c5: From = "sw"; To = "file"
+c6: From = "sw"; To = "pc1"
+c7: From = "sw"; To = "pc2"
+c8: From = "sw"; To = "nb"
+tip: Stencil = "callouts"; Master = "Tip"; Tip = TRUE
+     PinX = 240 mm; PinX.us = 8.504 in; PinY = 160 mm; PinY.us = 5.669 in
+     Width = 90 mm; Width.us = 3.189 in; Height = 26 mm; Height.us = 0.921 in
+     Text.de = "Tipp: Die 3D-Symbole haben dieselben Shape-Daten wie die 2D-Symbole; die Netzwerkberichte zählen sie mit. Diesen Hinweis können Sie löschen."
+     Text.en = "Tip: The 3-D symbols have the same shape data as the 2-D symbols; the network reports count them too. You can delete this note."
+     Text.es = "Consejo: los símbolos 3D tienen los mismos datos de forma que los 2D; los informes de red también los cuentan. Puede eliminar esta nota."
+     Text.it = "Suggerimento: i simboli 3D hanno gli stessi dati forma dei simboli 2D; i report di rete li contano anch'essi. È possibile eliminare questa nota."
+     Text.fr = "Astuce : les symboles 3D ont les mêmes données de forme que les symboles 2D ; les rapports réseau les comptent aussi. Vous pouvez supprimer cette note."

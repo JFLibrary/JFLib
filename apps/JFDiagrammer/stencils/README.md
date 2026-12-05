@@ -425,6 +425,11 @@ den Shape-Kasten abgebildet (x nach rechts, y nach oben gedreht).
   `Connector` (für den Text unter dem Symbol) gäbe ihren offenen Pfaden Pfeilspitzen.
 - Farben werden als `#RRGGBB` übernommen (`FillForegnd`, `FillBkgnd`, `LineColor`, Deckkraft
   als `…Trans`), die Linienbreite im Verhältnis viewBox zu Shape-Größe (`LineWeight` in pt).
+- (JD37) **Farben der Grafik aus Formeln (`[SvgColors]`):** ein Abschnitt nur des Bauwerkzeugs (kein
+  ShapeSheet-Abschnitt), Zeilen `Row  Color = #RRGGBB; Value = <Formel oder Farbe>`. Wo die Grafik in dieser Farbe
+  füllt oder zeichnet, bekommt das Teil-Shape statt der Farbe den Wert (`FillForegnd`/`FillBkgnd` bzw.
+  `LineColor`); `Sheet.1!` darin ist das Master-Shape (die Gruppe), wie bei Gruppen aus Teilen. Geht auch in
+  eingebundenen Dateien (`icon3d_common/tones.inc`). Ohne `svg:` und eine Farbe doppelt sind Baufehler.
 - (JD32) Sperren gegen Designs (`LockThemeColors`, `LockThemeEffects` … `LockVariation`) und den
   Schatten-Schalter `ShdwPattern`, die das Master-Shape oder ein Teil setzt, bekommen auch die
   Untershapes seiner Grafik: Ein Design von Visio gab den AWS-Symbolen sonst über die Formatvorlage
@@ -920,6 +925,61 @@ Hand ändern); gemeinsame Abschnitte der Geräte in `sh_common/device.inc`.
 - Prüfen: `diagramiotest --check --only stencils/building`; Ansicht `diagramiotest --write-jd34-overview DIR`
   (`<ordner>-alle.png`, `-alle-kontrast.png`), Probeblatt `--write-jd34-probe DIR`, Visio-Gegenprobe
   `--write-jd34-gegenprobe DIR`.
+
+## 3D und Perspektive (JD37)
+
+Ein gemeinsamer 3D-Stil für alle 3D-Schablonen (Probeblatt vom Nutzer abgenommen, 2026-12-05): eigene Zeichnungen in
+schräger Ansicht (Vorderseite in wahrer Form, Tiefe nach rechts oben unter 45°), Licht von links oben, die Flächen in
+Tönen einer Designfarbe.
+
+- **3D-Blöcke** (`blocks_3d`, SH-001) und **Perspektivische Blöcke** (`blocks_perspective`, SH-005), Kategorie
+  `general`, geschrieben von `make_blocks3d.py` (nach einer Änderung dort aufrufen und das Ergebnis committen, die
+  `.master` nicht von Hand ändern). Ein Körper ist eine Gruppe: je Kante der Vorderseite ein Teil mit der Seitenfläche
+  (das Viereck zwischen der Kante und ihr nach hinten versetzt), dann die Vorderseite; der Text gehört der Gruppe. Eine
+  Seitenfläche zeigt sich (`NoShow`), wenn der Betrachter sie sieht: ihre äußere Normale zeigt in Richtung des
+  Tiefenvektors bzw. der Fluchtpunkt liegt auf ihrer Außenseite. Reihenfolge: Schaft vor Spitze, Schaftende zuletzt,
+  Innenflächen eines Rahmens vor den Außenflächen. Töne: `GUARD(TINT/SHADE(Sheet.1!FillForegnd, n))` nach der Lage der
+  Fläche (oben hell, links etwas heller, rechts dunkler, unten am dunkelsten); die Vorderseite nimmt die Füllung der
+  Gruppe. Design und eine Füllfarbe der Gruppe färben den ganzen Körper.
+  - 3D-Blöcke: der Steuerpunkt `Depth` sitzt in der Mitte der hinteren Fläche (`XCon`/`YCon` 3: Abstand zur Mitte);
+    sein Abstand zur Mitte mal 2 ist der Tiefenvektor (`User.DX`, `User.DY`, je höchstens 60 % der Größe); die
+    Vorderseite ist der Rest des Kastens (`User.OX`, `OY`, `FW`, `FH`). „Offene“ Pfeile haben keine Fläche am
+    Schaftende. Kreis: Vorder- und hintere Ellipse, dazwischen die Hülle aus den gemeinsamen Tangenten (auf dem Kreis
+    gerechnet, den die Ellipsen mit y × Breite/Höhe werden) als eine Fläche mit dem fernen Bogen (`EllipticalArcTo`):
+    zwei Abschnitte würde Visio nach der Gerade-Ungerade-Regel füllen.
+  - Perspektivische Blöcke: der Kasten ist die Vorderseite, die Geometrie reicht darüber hinaus. Der Steuerpunkt
+    `VanishingPoint` (`CanGlue TRUE`) ist der Fluchtpunkt; jeder hintere Punkt liegt auf der Linie zu ihm bei
+    `Prop.Depth` % (2–95, Shape-Daten „Tiefe in %“). Der Master **Fluchtpunkt** (`Vanishing point`, ein Kreuz, nicht
+    gedruckt, `NonPrinting`) hat einen Verbindungspunkt „nach innen“; klebt man den Fluchtpunkt-Steuerpunkt eines
+    Blocks daran, steht dort `LOC(PNT(Sheet.N!Connections.X1,…))` (wie Visio), und verschiebt man ihn, folgen alle
+    Blöcke, die an ihm kleben. Der Steuerpunkt `Depth` sitzt an der Stelle, an die die Mitte nach hinten rückt;
+    Ziehen schreibt über `SETATREF(Prop.Depth, SETATREFEVAL(…))` den neuen Anteil, entlang der längeren Achse der
+    Linie zum Fluchtpunkt (die andere behält ihn). Loch: in der Öffnung die fernen Innenwände und der Boden, auf die
+    Öffnung beschnitten (`MIN`/`MAX` der hinteren Punkte). Drahtmodell 2: verdeckte Kanten gestrichelt (ein eigenes
+    Teil). 1D-Pfeile: Doppelpfeile als 1D-Shapes mit `QuickStyleType 2`.
+- **3D-Symbole** (Abteilungen, Arbeitsfluss-Objekte und -Schritte, die Netzwerkschablonen), geschrieben von
+  `make_3d.py` aus `<ordner>/symbols3d.txt` (Format im Kopf des Skripts). Grafiken: Netzwerk im gemeinsamen Satz
+  (`../symbols/network3d/`, siehe `symbols/README.md`), Arbeitsfluss im Ordner selbst. Gibt es einen 2D-Master
+  desselben Dings (`from:`), übernimmt der 3D-Master Namen, QuickInfo, Stichworte, Text, Einbindungen und Abschnitte,
+  also dieselben Shape-Daten: Berichte und Legende zählen ihn mit; sein NameU bekommt „ 3-D“. Die Netzwerk-Server
+  (`net_servers_3d`, `rack_servers_3d`) zeichnet `symbols/make_roles.py` aus den Rollen-Piktogrammen.
+  - `icon3d_common/tones.inc`: Die Grafiken zeichnen mit fünf Tonfarben (screen, top, front, side, deep); jede wird eine
+    Formel `GUARD(HSL(HUE(Sheet.1!FillForegnd),MIN(SAT(Sheet.1!FillForegnd),80),L))` mit fester Helligkeit L (226, 212,
+    180, 134, 88). Die Füllung der Gruppe ist `THEMEGUARD(THEMEVAL(QuickStyleFillColor))`, die Variantenfarbe des
+    Schnellformats: `QuickStyleType 3` (Name unter dem Symbol in der Schrift der Verbinder, dunkel auf der Seite) nähme
+    sonst die Füllung der Verbinder-Liste (weiß). Je Kategorie eine Variantenfarbe wie der Farbton der 2D-Symbole:
+    Netzwerk 100, WAN/Funk/Standorte 101, Sicherheit 103, Server 104, Daten 105, Endgeräte 106; Abteilungen 100,
+    Objekte 101, Schritte 102. Umriss und Statuslicht bleiben fest.
+  - Gemessen in Visio 16 (2026-12-05): die Töne sind dieselben wie in JFDiagrammer, `THEMEVAL(QuickStyleFillColor)`
+    liefert die volle Variantenfarbe.
+- **Netzwerkraumelemente** (`net_room`, SH-155): Tür, Fenster, Stuhl, Tisch als einfache Umrisse in der Linie der
+  Verbinder-Liste (sichtbar auch ohne Shape-Linien), nicht maßstäblich.
+- SH-152 (Netzwerk und Peripheriegeräte 3D, „nicht im Material“) ist `net_peripherals_3d`: die 3D-Fassung von SH-151,
+  Ethernet, Ringnetz, Wählverbindung und Legende als Kopien.
+- Vorlagen (`templates/make_3d_templates.py`): `block_perspective` (Blockdiagramm mit Perspektive), `block_3d`
+  (3D-Blockdiagramm), `workflow_3d` (Arbeitsflussdiagramm 3D), `network_detailed_3d` (Detailliertes Netzwerk 3D).
+- Prüfen: `diagramiotest --check --only stencils/3d`; Ansicht `--write-jd37-overview DIR`, Probeblatt
+  `--write-jd37-probe DIR`, Visio-Gegenprobe `--write-jd37-gegenprobe DIR`.
 
 ## Datengrafiken (JD19)
 

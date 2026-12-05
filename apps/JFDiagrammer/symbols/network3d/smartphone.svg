@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 48" width="256" height="192"
+     fill="none" stroke="#2E343B" stroke-width="1" stroke-linejoin="round" stroke-linecap="round">
+  <title>Smartphone, 3-D: a slim slab with a full screen</title>
+  <polygon class="top" points="23,7 41,7 45,3 27,3" fill="#D8E1EA"/>
+  <polygon class="side" points="41,7 45,3 45,40 41,44" fill="#6C8EB1"/>
+  <rect class="front" x="23" y="7" width="18" height="37" fill="#ACBFD3"/>
+  <rect class="deep" x="29.5" y="8.7" width="5" height="1" fill="#415D7A" stroke="none"/>
+  <rect class="screen" x="25.5" y="11" width="13" height="28" rx="0.6" fill="#ECF0F5"/>
+  <rect class="deep" x="29.5" y="40.9" width="5" height="1.1" fill="#415D7A" stroke="none"/>
+</svg>

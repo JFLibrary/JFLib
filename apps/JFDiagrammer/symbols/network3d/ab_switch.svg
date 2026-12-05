@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 48" width="256" height="192"
+     fill="none" stroke="#2E343B" stroke-width="1" stroke-linejoin="round" stroke-linecap="round">
+  <title>A/B switch, 3-D: a box with a selector knob, the fork mark and two ports</title>
+  <polygon class="top" points="6,18 52,18 60,10 14,10" fill="#D8E1EA"/>
+  <polygon class="side" points="52,18 60,10 60,28 52,36" fill="#6C8EB1"/>
+  <rect class="front" x="6" y="18" width="46" height="18" fill="#ACBFD3"/>
+  <rect class="deep" x="9" y="21.5" width="11" height="11" rx="0.8" fill="#415D7A" stroke="none"/>
+  <polyline class="screen" points="10.6,27 13.8,27" stroke="#ECF0F5" stroke-width="1.1"/>
+  <polyline class="screen" points="18.4,23.6 13.8,27 18.4,30.4" stroke="#ECF0F5" stroke-width="1.1"/>
+  <circle class="screen" cx="18.4" cy="23.6" r="0.9" fill="#ECF0F5" stroke="none"/>
+  <circle class="screen" cx="18.4" cy="30.4" r="0.9" fill="#ECF0F5" stroke="none"/>
+  <circle class="side" cx="31.4" cy="26.3" r="5" fill="#6C8EB1"/>
+  <circle class="top" cx="30" cy="27.7" r="5" fill="#D8E1EA"/>
+  <polyline class="deep" points="30,27.7 27.2,24.4" stroke="#415D7A" stroke-width="1.3"/>
+  <circle class="deep" cx="24.6" cy="21.2" r="0.8" fill="#415D7A" stroke="none"/>
+  <circle class="deep" cx="35.4" cy="21.2" r="0.8" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="40" y="22" width="5.5" height="4.2" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="40" y="29" width="5.5" height="4.2" fill="#415D7A" stroke="none"/>
+  <circle class="ok" cx="48.6" cy="23.5" r="0.85" fill="#3C9A5F" stroke="none"/>
+</svg>

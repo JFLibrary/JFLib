@@ -8,5 +8,5 @@ name.es: Símbolos de red 3D
 name.it: Simboli di rete 3D
 name.fr: Symboles réseau 3D
 category: network
-masters: router
-quick: 1
+masters: communications_server, terminal_server, host, key, lock_key, workgroup_switch, atm_switch, atm_fast_switch, isdn_switch, atm_router, router, probe, fddi_concentrator, hub_100baset, small_hub, gateway, wan, dsu_csu, bridge, relational_database, lock, key_server, certificate_server, dynamic_connector
+quick: 4

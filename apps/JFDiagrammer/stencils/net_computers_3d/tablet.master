@@ -1,0 +1,38 @@
+# Erzeugt von stencils/make_3d.py (JD37) -- nicht von Hand ändern.
+# Tablet-PC 3D (SH-141, JD37): Daten und Texte wie net_computers/tablet, Grafik ../../symbols/network3d/tablet.svg
+master: Tablet PC 3-D
+name.de: Tablet-PC
+name.en: Tablet PC
+name.es: Tablet PC
+name.it: Tablet PC
+name.fr: Tablette PC
+prompt.de: Tablet-PC: Tablet-Computer.
+prompt.en: Tablet PC: tablet computer.
+prompt.es: Tablet PC: ordenador tableta.
+prompt.it: Tablet PC: computer tablet.
+prompt.fr: Tablette PC : ordinateur tablette.
+keywords.de: Tablet-PC, Computer, Arbeitsplatz
+keywords.en: Tablet PC, computer, workstation
+keywords.es: Tablet PC, equipo, puesto de trabajo
+keywords.it: Tablet PC, computer, postazione
+keywords.fr: Tablette PC, ordinateur, poste de travail
+line_style: Connector
+svg: ../../symbols/network3d/tablet.svg
+include: ../net_common/symbol.inc, ../net_common/asset.inc, ../net_common/network.inc, ../net_common/computer.inc, ../icon3d_common/tones.inc
+
+[Shape]
+QuickStyleFillColor = 106
+
+[Property]
+ShapeType: Type = 0; Invisible = TRUE; Label = "ShapeType"
+    Value.de = Computer
+    Value.en = Computer
+    Value.es = Equipo
+    Value.it = Computer
+    Value.fr = Ordinateur
+SubShapeType: Type = 0; Invisible = TRUE; Label = "SubShapeType"
+    Value.de = Tablet-PC
+    Value.en = Tablet PC
+    Value.es = Tablet PC
+    Value.it = Tablet PC
+    Value.fr = Tablette PC

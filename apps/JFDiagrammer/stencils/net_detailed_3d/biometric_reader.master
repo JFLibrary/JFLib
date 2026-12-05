@@ -1,0 +1,38 @@
+# Erzeugt von stencils/make_3d.py (JD37) -- nicht von Hand ändern.
+# Biometrisches Lesegerät 3D (SH-143, JD37): Daten und Texte wie net_detailed/biometric_reader, Grafik ../../symbols/network3d/biometric_reader.svg
+master: Biometric reader 3-D
+name.de: Biometrisches Lesegerät
+name.en: Biometric reader
+name.es: Lector biométrico
+name.it: Lettore biometrico
+name.fr: Lecteur biométrique
+prompt.de: Biometrisches Lesegerät: Fingerabdruckleser für die Zugangskontrolle.
+prompt.en: Biometric reader: fingerprint reader for access control.
+prompt.es: Lector biométrico: lector de huellas para control de acceso.
+prompt.it: Lettore biometrico: lettore di impronte per il controllo accessi.
+prompt.fr: Lecteur biométrique : lecteur d'empreintes pour le contrôle d'accès.
+keywords.de: Biometrisches Lesegerät, Sicherheit
+keywords.en: Biometric reader, security
+keywords.es: Lector biométrico, seguridad
+keywords.it: Lettore biometrico, sicurezza
+keywords.fr: Lecteur biométrique, sécurité
+line_style: Connector
+svg: ../../symbols/network3d/biometric_reader.svg
+include: ../net_common/symbol.inc, ../net_common/asset.inc, ../icon3d_common/tones.inc
+
+[Shape]
+QuickStyleFillColor = 103
+
+[Property]
+ShapeType: Type = 0; Invisible = TRUE; Label = "ShapeType"
+    Value.de = Sicherheit
+    Value.en = Security
+    Value.es = Seguridad
+    Value.it = Sicurezza
+    Value.fr = Sécurité
+SubShapeType: Type = 0; Invisible = TRUE; Label = "SubShapeType"
+    Value.de = Biometrisches Lesegerät
+    Value.en = Biometric reader
+    Value.es = Lector biométrico
+    Value.it = Lettore biometrico
+    Value.fr = Lecteur biométrique

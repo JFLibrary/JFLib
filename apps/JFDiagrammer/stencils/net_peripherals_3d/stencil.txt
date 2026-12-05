@@ -8,5 +8,5 @@ name.es: Red y periféricos 3D
 name.it: Rete e periferiche 3D
 name.fr: Réseau et périphériques 3D
 category: network
-masters: server, switch, firewall
-quick: 3
+masters: server, router, switch, firewall, wireless_ap, printer, ethernet, ring_network, dialup, server_virtual, mainframe, supercomputer, bridge, hub, modem, plotter, scanner, copier, fax, mfp, projector, projection_screen, phone, mobile_phone, smartphone, video_phone, camera, video_camera, external_drive, user, legend, dynamic_connector
+quick: 4

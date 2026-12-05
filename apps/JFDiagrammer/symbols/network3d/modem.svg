@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 48" width="256" height="192"
+     fill="none" stroke="#2E343B" stroke-width="1" stroke-linejoin="round" stroke-linecap="round">
+  <title>Modem, 3-D: an upright box on a foot with link lights</title>
+  <polygon class="top" points="17,41 47,41 56,32 26,32" fill="#D8E1EA"/>
+  <polygon class="side" points="47,41 56,32 56,35 47,44" fill="#6C8EB1"/>
+  <rect class="front" x="17" y="41" width="30" height="3" fill="#ACBFD3"/>
+  <polygon class="top" points="24,10 40,10 47,3 31,3" fill="#D8E1EA"/>
+  <polygon class="side" points="40,10 47,3 47,33 40,40" fill="#6C8EB1"/>
+  <rect class="front" x="24" y="10" width="16" height="30" fill="#ACBFD3"/>
+  <rect class="deep" x="24.5" y="10.5" width="15" height="3.5" fill="#415D7A" stroke="none"/>
+  <circle class="ok" cx="27.5" cy="19" r="1.1" fill="#3C9A5F" stroke="none"/>
+  <polyline class="deep" points="31,19 37,19" stroke="#415D7A" stroke-width="1"/>
+  <circle class="ok" cx="27.5" cy="24" r="1.1" fill="#3C9A5F" stroke="none"/>
+  <polyline class="deep" points="31,24 35,24" stroke="#415D7A" stroke-width="1"/>
+  <circle class="ok" cx="27.5" cy="29" r="1.1" fill="#3C9A5F" stroke="none"/>
+  <polyline class="deep" points="31,29 37,29" stroke="#415D7A" stroke-width="1"/>
+  <circle class="deep" cx="27.5" cy="34" r="1.1" fill="#415D7A" stroke="none"/>
+  <polyline class="deep" points="31,34 35,34" stroke="#415D7A" stroke-width="1"/>
+</svg>

@@ -8,5 +8,5 @@ name.es: Ubicaciones de red 3D
 name.it: Sedi di rete 3D
 name.fr: Sites réseau 3D
 category: network
-masters: cloud
-quick: 1
+masters: cloud, government, building, town, university, house, city, dynamic_connector
+quick: 4

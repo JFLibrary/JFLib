@@ -1,0 +1,38 @@
+# Erzeugt von stencils/make_3d.py (JD37) -- nicht von Hand ändern.
+# Terminal 3D (SH-141, JD37): Daten und Texte wie net_computers/terminal, Grafik ../../symbols/network3d/terminal.svg
+master: Terminal 3-D
+name.de: Terminal
+name.en: Terminal
+name.es: Terminal
+name.it: Terminale
+name.fr: Terminal
+prompt.de: Terminal: Bildschirmarbeitsplatz ohne eigene Rechenleistung.
+prompt.en: Terminal: display workstation without its own processing.
+prompt.es: Terminal: puesto con pantalla sin capacidad de cálculo propia.
+prompt.it: Terminale: postazione video senza capacità di calcolo propria.
+prompt.fr: Terminal : poste d'affichage sans puissance de calcul propre.
+keywords.de: Terminal, Computer, Arbeitsplatz
+keywords.en: Terminal, computer, workstation
+keywords.es: Terminal, equipo, puesto de trabajo
+keywords.it: Terminale, computer, postazione
+keywords.fr: Terminal, ordinateur, poste de travail
+line_style: Connector
+svg: ../../symbols/network3d/terminal.svg
+include: ../net_common/symbol.inc, ../net_common/asset.inc, ../net_common/network.inc, ../icon3d_common/tones.inc
+
+[Shape]
+QuickStyleFillColor = 106
+
+[Property]
+ShapeType: Type = 0; Invisible = TRUE; Label = "ShapeType"
+    Value.de = Computer
+    Value.en = Computer
+    Value.es = Equipo
+    Value.it = Computer
+    Value.fr = Ordinateur
+SubShapeType: Type = 0; Invisible = TRUE; Label = "SubShapeType"
+    Value.de = Terminal
+    Value.en = Terminal
+    Value.es = Terminal
+    Value.it = Terminale
+    Value.fr = Terminal

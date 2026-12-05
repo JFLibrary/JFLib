@@ -1,0 +1,25 @@
+# Erzeugt von stencils/make_3d.py (JD37) -- nicht von Hand ändern.
+# Schlüsselserver (öffentlich/privat) 3D (SH-157, JD37): eigene Grafik ../../symbols/network3d/key_server.svg
+master: Public/private key server 3-D
+name.de: Schlüsselserver (öffentlich/privat)
+name.en: Public/private key server
+name.es: Servidor de claves públicas y privadas
+name.it: Server di chiavi pubbliche e private
+name.fr: Serveur de clés publiques et privées
+prompt.de: Schlüsselserver (öffentlich/privat): verwaltet öffentliche und private Schlüssel und gibt die öffentlichen heraus.
+prompt.en: Public/private key server: manages public and private keys and hands out the public ones.
+prompt.es: Servidor de claves públicas y privadas: gestiona claves públicas y privadas y entrega las públicas.
+prompt.it: Server di chiavi pubbliche e private: gestisce chiavi pubbliche e private e distribuisce quelle pubbliche.
+prompt.fr: Serveur de clés publiques et privées : gère des clés publiques et privées et distribue les clés publiques.
+keywords.de: Schlüsselserver, Schlüssel, öffentlicher Schlüssel, privater Schlüssel, Verschlüsselung, PKI, Server, Sicherheit
+keywords.en: Key server, key, public key, private key, encryption, PKI, server, security
+keywords.es: Servidor de claves, clave, clave pública, clave privada, cifrado, PKI, servidor, seguridad
+keywords.it: Server di chiavi, chiave, chiave pubblica, chiave privata, crittografia, PKI, server, sicurezza
+keywords.fr: Serveur de clés, clé, clé publique, clé privée, chiffrement, PKI, serveur, sécurité
+line_style: Connector
+svg: ../../symbols/network3d/key_server.svg
+include: ../net_common/symbol.inc, ../net_common/asset.inc, ../net_common/network.inc, ../net_common/computer.inc, ../icon3d_common/tones.inc
+
+[Shape]
+QuickStyleFillColor = 103
+

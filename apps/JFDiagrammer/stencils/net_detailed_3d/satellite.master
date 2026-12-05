@@ -1,0 +1,38 @@
+# Erzeugt von stencils/make_3d.py (JD37) -- nicht von Hand ändern.
+# Satellit 3D (SH-143, JD37): Daten und Texte wie net_detailed/satellite, Grafik ../../symbols/network3d/satellite.svg
+master: Satellite 3-D
+name.de: Satellit
+name.en: Satellite
+name.es: Satélite
+name.it: Satellite
+name.fr: Satellite
+prompt.de: Satellit: Nachrichtensatellit im Orbit.
+prompt.en: Satellite: communications satellite in orbit.
+prompt.es: Satélite: satélite de comunicaciones en órbita.
+prompt.it: Satellite: satellite per telecomunicazioni in orbita.
+prompt.fr: Satellite : satellite de télécommunication en orbite.
+keywords.de: Satellit, Netzwerk
+keywords.en: Satellite, network
+keywords.es: Satélite, red
+keywords.it: Satellite, rete
+keywords.fr: Satellite, réseau
+line_style: Connector
+svg: ../../symbols/network3d/satellite.svg
+include: ../net_common/symbol.inc, ../net_common/asset.inc, ../icon3d_common/tones.inc
+
+[Shape]
+QuickStyleFillColor = 101
+
+[Property]
+ShapeType: Type = 0; Invisible = TRUE; Label = "ShapeType"
+    Value.de = Netzwerk
+    Value.en = Network
+    Value.es = Red
+    Value.it = Rete
+    Value.fr = Réseau
+SubShapeType: Type = 0; Invisible = TRUE; Label = "SubShapeType"
+    Value.de = Satellit
+    Value.en = Satellite
+    Value.es = Satélite
+    Value.it = Satellite
+    Value.fr = Satellite

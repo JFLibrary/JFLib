@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 48" width="256" height="192"
+     fill="none" stroke="#2E343B" stroke-width="1" stroke-linejoin="round" stroke-linecap="round">
+  <title>Bridge, 3-D: a box with the bridge arch between two ports</title>
+  <polygon class="top" points="6,20 52,20 60,12 14,12" fill="#D8E1EA"/>
+  <polygon class="side" points="52,20 60,12 60,28 52,36" fill="#6C8EB1"/>
+  <rect class="front" x="6" y="20" width="46" height="16" fill="#ACBFD3"/>
+  <path class="deep" d="M19 24.5H39M21 24.5V32M37 24.5V32M21 32A8 6.5 0 0 1 37 32" stroke="#415D7A" stroke-width="2"/>
+  <rect class="deep" x="9.5" y="26" width="5" height="4" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="43.5" y="26" width="5" height="4" fill="#415D7A" stroke="none"/>
+  <circle class="ok" cx="12" cy="33" r="0.9" fill="#3C9A5F" stroke="none"/>
+  <circle class="ok" cx="46" cy="33" r="0.9" fill="#3C9A5F" stroke="none"/>
+</svg>

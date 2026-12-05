@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 48" width="256" height="192"
+     fill="none" stroke="#2E343B" stroke-width="1" stroke-linejoin="round" stroke-linecap="round">
+  <title>Telephone, 3-D: a desk telephone with its handset and keypad</title>
+  <polygon class="top" points="16,24 42,24 50,16 24,16" fill="#D8E1EA"/>
+  <polygon class="side" points="42,24 48,42 56,34 50,16" fill="#6C8EB1"/>
+  <polygon class="front" points="16,24 42,24 48,42 10,42" fill="#ACBFD3"/>
+  <path class="side" d="M16 19V12.5Q16 9.5 19 9.5H45Q48 9.5 48 12.5V19H40.5V15Q40.5 13.5 39 13.5H25Q23.5 13.5 23.5 15V19Z" fill="#6C8EB1"/>
+  <rect class="deep" x="16" y="19" width="7.5" height="3" rx="0.8" fill="#415D7A"/>
+  <rect class="deep" x="40.5" y="19" width="7.5" height="3" rx="0.8" fill="#415D7A"/>
+  <rect class="deep" x="22.5" y="27.3" width="3.6" height="2.2" rx="0.5" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="27.5" y="27.3" width="3.6" height="2.2" rx="0.5" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="32.5" y="27.3" width="3.6" height="2.2" rx="0.5" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="22.5" y="30.8" width="3.6" height="2.2" rx="0.5" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="27.5" y="30.8" width="3.6" height="2.2" rx="0.5" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="32.5" y="30.8" width="3.6" height="2.2" rx="0.5" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="22.5" y="34.3" width="3.6" height="2.2" rx="0.5" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="27.5" y="34.3" width="3.6" height="2.2" rx="0.5" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="32.5" y="34.3" width="3.6" height="2.2" rx="0.5" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="22.5" y="37.8" width="3.6" height="2.2" rx="0.5" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="27.5" y="37.8" width="3.6" height="2.2" rx="0.5" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="32.5" y="37.8" width="3.6" height="2.2" rx="0.5" fill="#415D7A" stroke="none"/>
+</svg>

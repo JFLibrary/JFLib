@@ -413,19 +413,447 @@ pub fn probe(dir: &str) -> i32 {
 
 // ---------------------------------------------------------------- the checks (stencils/3d)
 
+fn category_of(folder: &str) -> &'static str {
+    match folder {
+        "blocks_3d" | "blocks_perspective" => "general",
+        "departments_3d" | "workflow_objects_3d" | "workflow_steps_3d" => "flowchart",
+        _ => "network",
+    }
+}
+
+/// the folders of FOLDERS that are there, and net_room
+fn present() -> Vec<&'static str> {
+    FOLDERS.iter().copied().chain(core::iter::once("net_room")).filter(|f| files_of("stencils", f)("stencil.txt").is_some()).collect()
+}
+
 /// diagramiotest --check --only stencils/3d
 pub fn run(h: &mut H) {
-    for folder in FOLDERS {
-        if files_of("stencils", folder)("stencil.txt").is_none() {
-            continue;
-        }
+    use diagram_core::instance::{MasterTexts, StencilTexts};
+    for folder in present() {
         for m in [Measure::Metric, Measure::Us] {
-            let r = stencil::build(&files_of("stencils", folder), m);
-            let what = match &r {
-                Ok(_) => String::new(),
-                Err(e) => format!("{e}"),
+            let tag = format!("stencils/3d/{folder}/{}", if m == Measure::Us { "us" } else { "metric" });
+            let bytes = match stencil::build_vssx(&files_of("stencils", folder), m) {
+                Ok((_, b)) => b,
+                Err(e) => {
+                    h.check(&tag, false, format!("{e}"));
+                    continue;
+                }
             };
-            h.check(&format!("stencils/3d/{folder}/build/{m:?}"), r.is_ok(), what);
+            let Some(doc) = crate::stencils::read_back(h, &format!("{tag}/roundtrip"), &bytes) else { continue };
+            let n = doc.masters().count();
+            let five = doc.masters().all(|mr| {
+                let t = MasterTexts::of(&doc, mr);
+                t.names.iter().chain(t.prompts.iter()).all(|x| !x.is_empty())
+            });
+            let st = StencilTexts::of(&doc);
+            let want = category_of(folder);
+            h.check(&format!("{tag}/masters"), n > 0 && five && st.category == want && st.names.iter().all(|x| !x.is_empty()), format!("{n} masters, five languages {five}, category {} (want {want})", st.category));
+            let (cells, written, bad) = crate::stencil_shapes::engine_state(&doc);
+            h.check(&format!("{tag}/engine"), bad.is_empty() && written == 0, format!("{cells} formula cells, {written} changed, kept {bad:?}"));
         }
     }
+    let mut docs = Vec::new();
+    for f in present() {
+        match stencil::build(&files_of("stencils", f), Measure::Metric) {
+            Ok(b) => docs.push((f, b.doc)),
+            Err(e) => h.check(&format!("stencils/3d/{f}"), false, format!("{e}")),
+        }
+    }
+    drop_all(h, &docs);
+    if let Some(b) = find(&docs, "blocks_3d") {
+        oblique_check(h, b);
+    }
+    if let Some(b) = find(&docs, "blocks_perspective") {
+        perspective_check(h, b);
+    }
+    tones_check(h, &docs);
+    same_data_check(h, &docs);
+}
+
+// every master dropped in French and recalculated: no error values, nothing kept
+fn drop_all(h: &mut H, docs: &[(&str, Document)]) {
+    let mut doc = vsdx::new_document(DocKind::Drawing, Measure::Metric);
+    let Some(page) = doc.pages().next() else { return };
+    let fr = diagram_core::instance::lang_index("fr").unwrap_or(0);
+    let mut tx = doc.transaction("drop");
+    let mut eng = Engine::new();
+    let (mut placed, mut want, mut kept, mut fail) = (0usize, 0usize, 0usize, String::new());
+    for (k, (_, src)) in docs.iter().enumerate() {
+        want += src.masters().count();
+        for (i, m) in src.masters().enumerate() {
+            let nu = diagram_core::instance::MasterTexts::of(src, m).name_u;
+            let at = (10.0 + 20.0 * (i % 15) as f64, 20.0 + 30.0 * (k * 3 + i / 15) as f64);
+            match diagram_core::instance::import_master(&mut tx, src, m).and_then(|local| diagram_core::instance::place(&mut tx, page, local, at.0 * MM, at.1 * MM, fr)) {
+                Ok(s) => {
+                    let mut sheets = Vec::new();
+                    let mut stack = alloc::vec![s];
+                    while let Some(c) = stack.pop() {
+                        sheets.push(SheetRef::Shape(c));
+                        if let Some(sh) = tx.doc().shape(c) {
+                            stack.extend(sh.children());
+                        }
+                    }
+                    kept += eng.recalc(&mut tx, &sheets).map_or(usize::MAX / 2, |r| r.kept.len());
+                    placed += 1;
+                }
+                Err(e) => fail.push_str(&format!(" {nu}: {e:?}")),
+            }
+        }
+    }
+    let _ = tx.commit();
+    let (_, _, bad) = crate::stencil_shapes::engine_state(&doc);
+    h.check("stencils/3d/drop", fail.is_empty() && placed == want && kept == 0 && bad.is_empty(), format!("{placed} instances of {want}, recalc kept {kept}, errors {bad:?}{fail}"));
+}
+
+fn user(doc: &Document, s: ShapeRef, n: &str) -> f64 {
+    match crate::stencils::cell(doc, SheetRef::Shape(s), Some(("User", 0)), crate::stencils::named(doc, n), "Value").map(|c| c.value) {
+        Some(Value::Num(x)) => x,
+        _ => f64::NAN,
+    }
+}
+
+// the parts of a group whose first Geometry section shows
+fn shown_parts(doc: &Document, s: ShapeRef) -> Vec<usize> {
+    let kids: Vec<ShapeRef> = doc.shape(s).map(|x| x.children().collect()).unwrap_or_default();
+    kids.iter()
+        .enumerate()
+        .filter(|&(_, &k)| !matches!(crate::stencils::cell(doc, SheetRef::Shape(k), Some(("Geometry", 0)), None, "NoShow").map(|c| c.value), Some(Value::Num(x)) if x != 0.0))
+        .map(|(i, _)| i)
+        .collect()
+}
+
+fn pin_of(doc: &Document, s: ShapeRef) -> (f64, f64) {
+    let n = |c: &str| doc.sym(c).and_then(|y| doc.resolve(SheetRef::Shape(s), &CellAddr::single(y)).num()).unwrap_or(0.0);
+    (n("PinX") / MM, n("PinY") / MM)
+}
+
+// 3-D blocks: the control point sets depth and direction; the side faces that show follow it
+fn oblique_check(h: &mut H, b: &Document) {
+    let mut doc = vsdx::new_document(DocKind::Drawing, Measure::Metric);
+    let Some(page) = doc.pages().next() else { return };
+    let mut eng = Engine::new();
+    let mut tx = doc.transaction("3d");
+    let Some(s) = put(&mut tx, b, page, "Square block", (100.0, 100.0), (0.0, 0.0), None, &none) else {
+        h.check("stencils/3d/oblique", false, String::from("no Square block"));
+        return;
+    };
+    recalc(&mut tx, &mut eng, s);
+    // as dropped: 6 mm up and to the right, the top (part 3) and the right face (part 2) show
+    let first = (user(tx.doc(), s, "DX") / MM, user(tx.doc(), s, "DY") / MM, shown_parts(tx.doc(), s));
+    // dragged down and to the left of the middle: the bottom (part 1) and the left face (part 4)
+    drag_control(&mut tx, &mut eng, s, "Depth", (100.0 - 4.0, 100.0 - 3.0));
+    let second = (user(tx.doc(), s, "DX") / MM, user(tx.doc(), s, "DY") / MM, shown_parts(tx.doc(), s));
+    // far away: limited to 60 % of the size
+    drag_control(&mut tx, &mut eng, s, "Depth", (100.0 + 40.0, 100.0));
+    let third = user(tx.doc(), s, "DX") / MM;
+    let ok = (first.0 - 6.0).abs() < 0.01 && (first.1 - 6.0).abs() < 0.01 && first.2 == [1, 2, 4]
+        && (second.0 + 8.0).abs() < 0.01 && (second.1 + 6.0).abs() < 0.01 && second.2 == [0, 3, 4]
+        && (third - 18.0).abs() < 0.01;
+    h.check("stencils/3d/oblique", ok, format!("dropped {first:?}, dragged {second:?}, far {third}"));
+}
+
+// perspective blocks: glued to the vanishing point they follow it; the depth handle writes Prop.Depth
+// through SETATREF; a hole shows the walls on the far side of the vanishing point
+fn perspective_check(h: &mut H, b: &Document) {
+    let mut doc = vsdx::new_document(DocKind::Drawing, Measure::Metric);
+    let Some(page) = doc.pages().next() else { return };
+    let mut eng = Engine::new();
+    let mut tx = doc.transaction("persp");
+    let (Some(vp), Some(blk), Some(hole), Some(cyl)) = (
+        put(&mut tx, b, page, "Vanishing point", (150.0, 180.0), (0.0, 0.0), None, &none),
+        put(&mut tx, b, page, "Block", (60.0, 100.0), (0.0, 0.0), None, &none),
+        put(&mut tx, b, page, "Hole", (200.0, 100.0), (0.0, 0.0), None, &none),
+        put(&mut tx, b, page, "Circle", (150.0, 100.0), (0.0, 0.0), None, &none),
+    ) else {
+        h.check("stencils/3d/perspective", false, String::from("masters missing"));
+        return;
+    };
+    for s in [vp, blk, hole, cyl] {
+        recalc(&mut tx, &mut eng, s);
+    }
+    let glued = [blk, hole, cyl].iter().all(|&s| glue_control(&mut tx, &mut eng, s, "VanishingPoint", vp));
+    let f = {
+        let d = tx.doc();
+        let a = CellAddr::row(SecKey::one(d.sym("Control").unwrap()), RowKey::Named(d.sym("VanishingPoint").unwrap()), d.sym("X").unwrap());
+        match d.resolve(SheetRef::Shape(blk), &a).formula() {
+            diagram_core::Formula::Expr(x) => String::from(d.str(x)),
+            _ => String::new(),
+        }
+    };
+    // the block at (60, 100), 40 x 25 mm (its box from x 40): the point up and to the right, its
+    // right face (part 2) and top (part 3) show
+    let vx0 = user(tx.doc(), blk, "VX") / MM;
+    let before = (user(tx.doc(), blk, "B0X") / MM, shown_parts(tx.doc(), blk));
+    // the hole at (200, 100): the point up and to its left: inside, the walls of the bottom and the
+    // right edge show (parts 2, 3; part 1 the bottom, 6 the opening)
+    let hole_before = shown_parts(tx.doc(), hole);
+    move_to(&mut tx, &mut eng, vp, (20.0, 20.0));
+    let after = (user(tx.doc(), blk, "B0X") / MM, shown_parts(tx.doc(), blk));
+    let vx1 = user(tx.doc(), blk, "VX") / MM;
+    // the depth handle dragged along the line: Prop.Depth follows (20 -> about 40)
+    let (bx, by) = pin_of(tx.doc(), blk);
+    let (cx, cy) = (bx, by);
+    let (vx, vy) = (20.0, 20.0);
+    drag_control(&mut tx, &mut eng, blk, "Depth", (cx + (vx - cx) * 0.4, cy + (vy - cy) * 0.4));
+    let depth = match crate::stencils::cell(tx.doc(), SheetRef::Shape(blk), Some(("Property", 0)), crate::stencils::named(tx.doc(), "Depth"), "Value").map(|c| c.value) {
+        Some(Value::Num(x)) => x,
+        _ => f64::NAN,
+    };
+    // the point in the middle of the cylinder: no hull
+    let cp = pin_of(tx.doc(), cyl);
+    move_to(&mut tx, &mut eng, vp, cp);
+    let hide = user(tx.doc(), cyl, "HIDE");
+    let _ = tx.commit();
+    let ok = glued
+        && f.starts_with("LOC(PNT(")
+        && (vx0 - 110.0).abs() < 0.5
+        && before.1 == [1, 2, 4]
+        && hole_before == [0, 1, 2, 5]
+        && after.0 < before.0
+        && (vx1 - (20.0 - 40.0)).abs() < 0.5
+        && after.1 == [0, 3, 4]
+        && (depth - 40.0).abs() <= 1.0
+        && hide != 0.0;
+    h.check("stencils/3d/perspective", ok, format!("glued {glued} ({f}), VX {vx0} -> {vx1}, block {before:?} -> {after:?}, hole {hole_before:?}, depth {depth}, cylinder hidden {hide}"));
+}
+
+// the 3-D symbols: the group's fill is the quick style's variant colour, the parts' fills are tones of
+// it (HSL), and nothing else is a fixed colour but the outline and the status light
+fn tones_check(h: &mut H, docs: &[(&str, Document)]) {
+    for (folder, doc) in docs.iter().filter(|(f, _)| !matches!(*f, "blocks_3d" | "blocks_perspective" | "net_room")) {
+        let (mut icons, mut toned, mut wrong) = (0usize, 0usize, Vec::new());
+        for m in doc.masters() {
+            let Some(slot) = doc.master(m).and_then(|x| x.master_shape()) else { continue };
+            let g = ShapeRef { owner: Owner::Master(m), slot };
+            let kids: Vec<ShapeRef> = doc.shape(g).map(|x| x.children().collect()).unwrap_or_default();
+            if kids.is_empty() {
+                continue; // a copied master (dynamic connector, Ethernet ...)
+            }
+            icons += 1;
+            let nu = diagram_core::instance::MasterTexts::of(doc, m).name_u;
+            let formula = |s: ShapeRef, c: &str| -> (String, String) {
+                let r = doc.resolve(SheetRef::Shape(s), &CellAddr::single(doc.sym(c).unwrap()));
+                let f = match r.formula() {
+                    diagram_core::Formula::Expr(x) => String::from(doc.str(x)),
+                    _ => String::new(),
+                };
+                let v = match r.value() {
+                    Value::Text(t) => String::from(doc.str(t)),
+                    _ => String::new(),
+                };
+                (f, v)
+            };
+            if formula(g, "FillForegnd").0 != "THEMEGUARD(THEMEVAL(QuickStyleFillColor))" {
+                wrong.push(format!("{nu}: group fill"));
+            }
+            let mut any = false;
+            for k in kids {
+                for c in ["FillForegnd", "LineColor"] {
+                    let (f, v) = formula(k, c);
+                    if f.contains("HSL(HUE(Sheet.") {
+                        any = true;
+                    } else if f.is_empty() && v.starts_with('#') && !matches!(v.to_ascii_uppercase().as_str(), "#2E343B" | "#3C9A5F") {
+                        wrong.push(format!("{nu}: {c} {v}"));
+                    }
+                }
+            }
+            toned += usize::from(any);
+        }
+        h.check(&format!("stencils/3d/{folder}/tones"), icons > 0 && toned == icons && wrong.is_empty(), format!("{toned} of {icons} drawings in tones, other colours {wrong:?}"));
+    }
+}
+
+// a 3-D symbol taken `from:` a 2-D master has the same shape data rows (the reports count both)
+fn same_data_check(h: &mut H, docs: &[(&str, Document)]) {
+    let rows = |doc: &Document, nu: &str| -> Option<Vec<String>> {
+        let m = doc.masters().find(|&m| diagram_core::instance::MasterTexts::of(doc, m).name_u == nu)?;
+        let slot = doc.master(m)?.master_shape()?;
+        let sheet = SheetRef::Shape(ShapeRef { owner: Owner::Master(m), slot });
+        let sk = SecKey::one(doc.sym("Property")?);
+        let mut v: Vec<String> = doc.rows(sheet, sk).iter().filter_map(|r| match r.key {
+            RowKey::Named(n) => Some(String::from(doc.str(n))),
+            _ => None,
+        }).collect();
+        v.sort();
+        Some(v)
+    };
+    let mut cache: Vec<(String, Option<Document>)> = Vec::new();
+    for (folder, doc) in docs {
+        let Some(table) = folder_static(folder).and_then(|fs| files_of("stencils", fs)("symbols3d.txt")) else { continue };
+        let (mut n, mut bad) = (0usize, Vec::new());
+        let mut nu = String::new();
+        for line in table.lines().map(str::trim) {
+            if let Some(rest) = line.strip_prefix('[') {
+                nu = rest.split_once(']').map(|(_, b)| String::from(b.trim())).unwrap_or_default();
+                continue;
+            }
+            let Some(from) = line.strip_prefix("from:").map(str::trim) else { continue };
+            let Some((f2, file)) = from.split_once('/') else { continue };
+            if !cache.iter().any(|(k, _)| k == f2) {
+                let d = folder_static(f2).and_then(|fs| stencil::build(&files_of("stencils", fs), Measure::Metric).ok().map(|b| b.doc));
+                cache.push((String::from(f2), d));
+            }
+            let Some(src) = cache.iter().find(|(k, _)| k == f2).and_then(|(_, d)| d.as_ref()) else { continue };
+            let nu2 = folder_static(f2)
+                .and_then(|fs| files_of("stencils", fs)(&format!("{file}.master")))
+                .and_then(|t| t.lines().find_map(|l| l.strip_prefix("master:").map(|x| String::from(x.trim()))))
+                .unwrap_or_default();
+            n += 1;
+            if rows(doc, &nu) != rows(src, &nu2) {
+                bad.push(format!("{nu} vs {f2}/{nu2}"));
+            }
+        }
+        if n > 0 {
+            h.check(&format!("stencils/3d/{folder}/shape-data"), bad.is_empty(), format!("{n} masters from 2-D ones, different shape data {bad:?}"));
+        }
+    }
+}
+
+// a stencil folder's name as the table of sources has it (files_of wants it for good)
+fn folder_static(f: &str) -> Option<&'static str> {
+    crate::templates::SOURCES.iter().find(|s| s.0 == "stencils" && s.1 == f).map(|s| s.1)
+}
+
+// ---------------------------------------------------------------- the Visio counter-check
+
+const TEMPLATES: [&str; 5] = ["block_perspective", "block_3d", "workflow_3d", "network_detailed_3d", "network_detailed"];
+
+// every master of the 3-D stencils, a page per stencil (A3 landscape), the shapes in rows by the size
+// each instance really has; `contrast`: the design Kontrast instead of NetLab
+fn all_shapes_doc(docs: &[(&'static str, Document)], contrast: bool) -> Option<(Document, bool)> {
+    use diagram_core::design::catalog;
+    let mut ok = true;
+    let mut doc = vsdx::new_document(DocKind::Drawing, Measure::Metric);
+    let mut pages = Vec::new();
+    for (k, (folder, src)) in docs.iter().enumerate() {
+        let title = String::from(diagram_core::instance::StencilTexts::of(src).name(0));
+        let page = if k == 0 {
+            doc.pages().next()?
+        } else {
+            let mut tx = doc.transaction("page");
+            let p = tx.add_page(&title, folder, false, None).ok()?;
+            let _ = tx.commit();
+            p
+        };
+        let mut tx = doc.transaction("page");
+        set_single(&mut tx, SheetRef::Page(page), "PageWidth", 420.0 * MM, Some(Unit::Millimeters));
+        set_single(&mut tx, SheetRef::Page(page), "PageHeight", 297.0 * MM, Some(Unit::Millimeters));
+        let _ = tx.rename_page(page, &title, folder);
+        let _ = tx.commit();
+        pages.push(page);
+    }
+    design(&mut doc, if contrast { catalog::CONTRAST } else { catalog::NETLAB }, 0);
+    let mut eng = Engine::new();
+    for ((_, src), page) in docs.iter().zip(pages) {
+        let mut tx = doc.transaction("Alle Shapes");
+        let (mut x, mut y, mut row_h) = (10.0, 287.0, 0.0f64);
+        for m in src.masters() {
+            let Ok(local) = diagram_core::instance::import_master(&mut tx, src, m) else {
+                ok = false;
+                continue;
+            };
+            let Ok(s) = diagram_core::instance::place(&mut tx, page, local, 0.0, 0.0, 0) else {
+                ok = false;
+                continue;
+            };
+            recalc(&mut tx, &mut eng, s);
+            let bb = diagram_core::structure::shape_box(tx.doc(), s);
+            let (w, h) = ((bb[2] - bb[0]) / MM, (bb[3] - bb[1]) / MM);
+            if x + w > 410.0 && x > 10.0 {
+                x = 10.0;
+                y -= row_h + 14.0;
+                row_h = 0.0;
+            }
+            let d = [(x - bb[0] / MM) * MM, (y - h - bb[1] / MM) * MM];
+            let _ = diagram_core::ops::move_shapes(&mut tx, &mut eng, &[s], d);
+            recalc(&mut tx, &mut eng, s);
+            x += w + 10.0;
+            row_h = row_h.max(h);
+        }
+        let _ = tx.commit();
+    }
+    Some((doc, ok))
+}
+
+/// diagramiotest --write-jd37-gegenprobe DIR: the files for the Visio counter-check of JD37 --
+/// schablonen/: the 3-D stencils, metric and US; vorlagen/: the 3-D templates and Detailliertes
+/// Netzwerk (both measures, blank and with their starters) and a drawing made in German from each
+/// starter; JD37-Probeblatt.vsdx; JD37-Alle-Shapes.vsdx and -Kontrast.vsdx (a page per stencil); each
+/// with <name>-erwartet.tsv (the texts JFDiagrammer shows) and a PNG of every page
+pub fn gegenprobe(dir: &str) -> i32 {
+    let mut ok = true;
+    let _ = plat::fs::mkdir_private(&format!("{dir}/schablonen"));
+    let _ = plat::fs::mkdir_private(&format!("{dir}/vorlagen"));
+    let folders = present();
+    for folder in &folders {
+        for m in [Measure::Metric, Measure::Us] {
+            match stencil::build_vssx(&files_of("stencils", folder), m) {
+                Ok((b, bytes)) => ok &= plat::write_file(&format!("{dir}/schablonen/{}", b.vssx_name()), &bytes),
+                Err(e) => {
+                    out(&format!("error: stencils/{folder}/{e}\n"));
+                    ok = false;
+                }
+            }
+        }
+    }
+    let save_all = |doc: &mut Document, name: &str| -> bool {
+        let mut ok = crate::stencil_business::save(doc, &format!("{dir}/{name}.vsdx"));
+        ok &= plat::write_file(&format!("{dir}/{name}-erwartet.tsv"), crate::stencil_plans::expected(doc).as_bytes());
+        let pages: Vec<PageRef> = doc.pages().collect();
+        for (k, &p) in pages.iter().enumerate() {
+            ok &= render_page(doc, p, &format!("{dir}/{name}-{}.png", k + 1), 110.0);
+        }
+        ok
+    };
+    for m in [Measure::Metric, Measure::Us] {
+        let Ok(st) = crate::templates::stencils(m) else {
+            out("error: the stencils do not build\n");
+            return 1;
+        };
+        for (folder, r) in crate::templates::build_all(m, &st) {
+            if !TEMPLATES.contains(&folder) {
+                continue;
+            }
+            let Ok(forms) = r else {
+                out(&format!("error: templates/{folder}\n"));
+                ok = false;
+                continue;
+            };
+            for (b, bytes) in forms {
+                ok &= plat::write_file(&format!("{dir}/vorlagen/{}", b.vstx_name()), &bytes);
+                let (Some(starter), Measure::Metric) = (b.starter.as_ref(), m) else { continue };
+                let Ok(l) = vsdx::read(&bytes, &vsdx::Limits::VSDX) else {
+                    ok = false;
+                    continue;
+                };
+                let mut doc = l.doc;
+                diagram_io::template::to_drawing(&mut doc, 0);
+                ok &= save_all(&mut doc, &format!("JD37-{folder}-{starter}"));
+            }
+        }
+    }
+    match probe_doc() {
+        Some(mut doc) => ok &= save_all(&mut doc, "JD37-Probeblatt"),
+        None => ok = false,
+    }
+    let mut docs = Vec::new();
+    for f in folders {
+        match stencil::build(&files_of("stencils", f), Measure::Metric) {
+            Ok(b) => docs.push((f, b.doc)),
+            Err(e) => {
+                out(&format!("error: stencils/{f}/{e}\n"));
+                ok = false;
+            }
+        }
+    }
+    for (contrast, name) in [(false, "JD37-Alle-Shapes"), (true, "JD37-Alle-Shapes-Kontrast")] {
+        match all_shapes_doc(&docs, contrast) {
+            Some((mut doc, good)) => {
+                ok &= good;
+                ok &= save_all(&mut doc, name);
+            }
+            None => ok = false,
+        }
+    }
+    if ok { 0 } else { 1 }
 }

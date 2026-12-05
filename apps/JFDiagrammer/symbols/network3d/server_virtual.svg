@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 48" width="256" height="192"
+     fill="none" stroke="#2E343B" stroke-width="1" stroke-linejoin="round" stroke-linecap="round">
+  <title>Virtual server, 3-D: a server tower with the badge of two copies</title>
+  <polygon class="top" points="12,10 30,10 38,2 20,2" fill="#D8E1EA"/>
+  <polygon class="side" points="30,10 38,2 38,36 30,44" fill="#6C8EB1"/>
+  <rect class="front" x="12" y="10" width="18" height="34" fill="#ACBFD3"/>
+  <rect class="deep" x="15" y="14" width="12" height="3" fill="#415D7A" stroke="none"/>
+  <rect class="screen" x="23.5" y="14.9" width="2.5" height="1.2" fill="#ECF0F5" stroke="none"/>
+  <rect class="deep" x="15" y="19" width="12" height="3" fill="#415D7A" stroke="none"/>
+  <rect class="screen" x="23.5" y="19.9" width="2.5" height="1.2" fill="#ECF0F5" stroke="none"/>
+  <rect class="deep" x="15" y="24" width="12" height="3" fill="#415D7A" stroke="none"/>
+  <rect class="screen" x="23.5" y="24.9" width="2.5" height="1.2" fill="#ECF0F5" stroke="none"/>
+  <polyline class="deep" points="15,32 27,32" stroke="#415D7A" stroke-width="0.9"/>
+  <polyline class="deep" points="15,34.5 27,34.5" stroke="#415D7A" stroke-width="0.9"/>
+  <circle class="side" cx="37.3" cy="35.2" r="7.5" fill="#6C8EB1"/>
+  <circle class="deep" cx="35.8" cy="36.7" r="7.5" fill="#415D7A"/>
+  <polyline class="screen" points="35.3,40.7 31.8,40.7 31.8,33.2 38.3,33.2 38.3,36.2" stroke="#ECF0F5" stroke-width="1.2"/>
+  <rect class="deep screen" x="35.3" y="36.2" width="6.5" height="6.5" fill="#415D7A" stroke-width="1.2" stroke="#ECF0F5"/>
+</svg>

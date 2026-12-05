@@ -8,5 +8,5 @@ name.es: Equipos y monitores 3D
 name.it: Computer e monitor 3D
 name.fr: Ordinateurs et moniteurs 3D
 category: network
-masters: pc, laptop
-quick: 2
+masters: pc, terminal, tablet, laptop, pda, monitor_crt, monitor_lcd, all_in_one, all_in_one_slim, dynamic_connector
+quick: 4

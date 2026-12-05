@@ -1,0 +1,38 @@
+# Erzeugt von stencils/make_3d.py (JD37) -- nicht von Hand ändern.
+# Repeater 3D (SH-143, JD37): Daten und Texte wie net_detailed/repeater, Grafik ../../symbols/network3d/repeater.svg
+master: Repeater 3-D
+name.de: Repeater
+name.en: Repeater
+name.es: Repetidor
+name.it: Ripetitore
+name.fr: Répéteur
+prompt.de: Repeater: verstärkt und erneuert das Signal.
+prompt.en: Repeater: amplifies and regenerates the signal.
+prompt.es: Repetidor: amplifica y regenera la señal.
+prompt.it: Ripetitore: amplifica e rigenera il segnale.
+prompt.fr: Répéteur : amplifie et régénère le signal.
+keywords.de: Repeater, Netzwerk
+keywords.en: Repeater, network
+keywords.es: Repetidor, red
+keywords.it: Ripetitore, rete
+keywords.fr: Répéteur, réseau
+line_style: Connector
+svg: ../../symbols/network3d/repeater.svg
+include: ../net_common/symbol.inc, ../net_common/asset.inc, ../net_common/network.inc, ../icon3d_common/tones.inc
+
+[Shape]
+QuickStyleFillColor = 100
+
+[Property]
+ShapeType: Type = 0; Invisible = TRUE; Label = "ShapeType"
+    Value.de = Netzwerk
+    Value.en = Network
+    Value.es = Red
+    Value.it = Rete
+    Value.fr = Réseau
+SubShapeType: Type = 0; Invisible = TRUE; Label = "SubShapeType"
+    Value.de = Repeater
+    Value.en = Repeater
+    Value.es = Repetidor
+    Value.it = Ripetitore
+    Value.fr = Répéteur

@@ -1,0 +1,38 @@
+# Erzeugt von stencils/make_3d.py (JD37) -- nicht von Hand ändern.
+# Haus 3D (SH-154, JD37): Daten und Texte wie net_locations/house, Grafik ../../symbols/network3d/house.svg
+master: House 3-D
+name.de: Haus
+name.en: House
+name.es: Casa
+name.it: Casa
+name.fr: Maison
+prompt.de: Haus: Wohnhaus, etwa ein Heimarbeitsplatz.
+prompt.en: House: home, such as a remote workplace.
+prompt.es: Casa: vivienda, como un puesto de teletrabajo.
+prompt.it: Casa: abitazione, ad esempio una postazione remota.
+prompt.fr: Maison : habitation, par exemple un poste en télétravail.
+keywords.de: Haus, Standort, WAN
+keywords.en: House, location, site, WAN
+keywords.es: Casa, ubicación, WAN
+keywords.it: Casa, sede, WAN
+keywords.fr: Maison, site, WAN
+line_style: Connector
+svg: ../../symbols/network3d/house.svg
+include: ../net_common/symbol.inc, ../net_common/location.inc, ../icon3d_common/tones.inc
+
+[Shape]
+QuickStyleFillColor = 101
+
+[Property]
+ShapeType: Type = 0; Invisible = TRUE; Label = "ShapeType"
+    Value.de = Standort
+    Value.en = Location
+    Value.es = Ubicación
+    Value.it = Sede
+    Value.fr = Site
+SubShapeType: Type = 0; Invisible = TRUE; Label = "SubShapeType"
+    Value.de = Haus
+    Value.en = House
+    Value.es = Casa
+    Value.it = Casa
+    Value.fr = Maison

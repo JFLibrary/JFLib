@@ -1,0 +1,84 @@
+# 3D-Symbole (JD37), Tabelle für make_3d.py
+# Detailliertes Netzwerkdiagramm 3D (SH-143), Reihenfolge der Schablone.
+
+[ab_switch] A/B switch 3-D
+from: net_detailed/ab_switch
+svg: ab_switch
+color: 100
+
+[repeater] Repeater 3-D
+from: net_detailed/repeater
+svg: repeater
+color: 100
+
+[diagnostic] Diagnostic device 3-D
+from: net_detailed/diagnostic
+svg: diagnostic
+color: 100
+
+[smartcard_reader] Smart card reader 3-D
+from: net_detailed/smartcard_reader
+svg: smartcard_reader
+color: 103
+
+[patch_panel] Patch panel 3-D
+from: net_detailed/patch_panel
+svg: patch_panel
+color: 100
+
+[radio_tower] Radio tower 3-D
+from: net_detailed/radio_tower
+svg: radio_tower
+color: 101
+
+[biometric_reader] Biometric reader 3-D
+from: net_detailed/biometric_reader
+svg: biometric_reader
+color: 103
+
+[external_hdd] External hard drive 3-D
+from: net_detailed/external_hdd
+svg: external_hdd
+color: 106
+
+[web_service] XML web service 3-D
+from: net_detailed/web_service
+svg: web_service
+color: 100
+
+[satellite_dish] Satellite dish 3-D
+from: net_detailed/satellite_dish
+svg: satellite_dish
+color: 101
+
+[satellite] Satellite 3-D
+from: net_detailed/satellite
+svg: satellite
+color: 101
+
+[pbx] PBX 3-D
+from: net_detailed/pbx
+svg: pbx
+color: 100
+
+[data] Data 3-D
+from: net_symbols/data
+svg: data
+color: 105
+
+[external_drive] External media drive 3-D
+from: net_peripherals/external_drive
+svg: external_drive
+color: 106
+
+# eigener Master: Glasfaser-Sender (kein 2D-Gegenstück)
+[fiber_transmitter] Fiber optic transmitter 3-D
+svg: fiber_transmitter
+color: 101
+name: Glasfaser-Sender | Fibre optic transmitter | Transmisor de fibra óptica | Trasmettitore in fibra ottica | Émetteur à fibre optique
+prompt: Glasfaser-Sender: wandelt elektrische Signale in Licht und speist es in eine Glasfaser ein. | Fibre optic transmitter: turns electrical signals into light and sends it into an optical fibre. | Transmisor de fibra óptica: convierte señales eléctricas en luz y la envía por una fibra óptica. | Trasmettitore in fibra ottica: converte i segnali elettrici in luce e la invia in una fibra ottica. | Émetteur à fibre optique : convertit des signaux électriques en lumière et l'injecte dans une fibre optique.
+keywords: Glasfaser-Sender, Glasfaser, Sender, Lichtwellenleiter, Laser, optisch, Netzwerk | Fibre optic transmitter, fibre optic, transmitter, optical fibre, laser, optical, network | Transmisor de fibra óptica, fibra óptica, transmisor, láser, óptico, red | Trasmettitore in fibra ottica, fibra ottica, trasmettitore, laser, ottico, rete | Émetteur à fibre optique, fibre optique, émetteur, laser, optique, réseau
+include: ../net_common/asset.inc, ../net_common/network.inc
+
+[dynamic_connector] Dynamic connector
+copy: blocks/dynamic_connector
