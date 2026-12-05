@@ -16,6 +16,9 @@
 //     trailers(stream, fields), reset(stream, code), goaway(code), ping(data)
 //     consumed(stream, n)  auto_window false: the windows open as the embedder takes the data
 //     pending(stream), is_open(stream), active(), footprint()
+//     frames_read(), partial(), in_block()   how far the input got (an embedder's clocks for
+//                        slow peers: a frame or a header block left unfinished)
+//     takes_requests()   a client's connection lives for requests (now or once a stream ends)
 //   check_fields(fields, Kind)   RFC 9113 8.2 and 8.3 on decoded fields (a request's, a
 //                        response's, trailers): what makes a message malformed
 //
@@ -261,6 +264,8 @@ struct Block {
     bytes: Vec<u8>,
     end: bool,
     frames: usize,
+    /// its HEADERS gave the stream itself as the one it depends on (a stream error, 5.3.1)
+    self_dep: bool,
 }
 
 /// one HTTP/2 connection, either side
@@ -291,6 +296,8 @@ pub struct Conn {
     resets_left: i64,
     noise_left: i64,
     dead: bool,
+    /// frames read whole
+    frames: u64,
 }
 
 /// a frame's bytes
@@ -405,6 +412,10 @@ pub fn check_fields(fields: &[Field], kind: Kind) -> Option<&'static str> {
 fn content_length(fields: &[Field]) -> Result<Option<u64>, ()> {
     let mut v = None;
     for f in fields.iter().filter(|f| f.name == b"content-length") {
+        // 1*DIGIT (RFC 9110 8.6): no sign, no space, nothing else
+        if f.value.is_empty() || !f.value.iter().all(u8::is_ascii_digit) {
+            return Err(());
+        }
         let s = core::str::from_utf8(&f.value).map_err(|_| ())?;
         let n: u64 = s.parse().map_err(|_| ())?;
         if v.is_some_and(|o| o != n) {
@@ -461,6 +472,7 @@ impl Conn {
             resets_left: resets,
             noise_left: noise,
             dead: false,
+            frames: 0,
             cfg,
         }
     }
@@ -529,7 +541,28 @@ impl Conn {
     /// a client may open a stream now (the peer's limit, its GOAWAY, the ids)
     pub fn can_request(&self) -> bool {
         let own = self.streams.values().filter(|s| !s.peer_opened).count() as u32;
-        self.role == Role::Client && !self.dead && self.goaway_got.is_none() && own < self.peer_max_concurrent && self.next_own < (1 << 31)
+        self.takes_requests() && own < self.peer_max_concurrent
+    }
+
+    /// a client's connection takes requests, now or once one of its streams ends: it lives, no
+    /// GOAWAY came, ids are left (the peer's limit of streams aside)
+    pub fn takes_requests(&self) -> bool {
+        self.role == Role::Client && !self.dead && self.goaway_got.is_none() && self.next_own < (1 << 31)
+    }
+
+    /// frames read whole so far (the preface not counted)
+    pub fn frames_read(&self) -> u64 {
+        self.frames
+    }
+
+    /// the input ends inside a frame (or the preface): bytes wait for the rest of it
+    pub fn partial(&self) -> bool {
+        !self.rx.is_empty()
+    }
+
+    /// a header block waits for its CONTINUATIONs
+    pub fn in_block(&self) -> bool {
+        self.block.is_some()
     }
 
     fn is_own(&self, id: u32) -> bool {
@@ -628,6 +661,7 @@ impl Conn {
             }
             let p = self.rx[at + 9..at + 9 + len].to_vec();
             at += 9 + len;
+            self.frames += 1;
             self.on_frame(ty, flags, id, &p);
         }
         self.rx.drain(..at.min(self.rx.len()));
@@ -743,16 +777,17 @@ impl Conn {
         let Some(mut b) = unpad(flags, p) else {
             return self.fail(PROTOCOL_ERROR, "padding as long as the frame");
         };
+        let mut self_dep = false;
         if flags & PRIORITY_FLAG != 0 {
             if b.len() < 5 {
                 return self.fail(FRAME_SIZE_ERROR, "HEADERS too short for its priority");
             }
-            if be32(b) & 0x7fff_ffff == id {
-                return self.fail(PROTOCOL_ERROR, "a stream that depends on itself");
-            }
+            // a stream that depends on itself: a stream error (5.3.1), once its block is decoded
+            // (the HPACK table stays in step)
+            self_dep = be32(b) & 0x7fff_ffff == id;
             b = &b[5..];
         }
-        let block = Block { stream: id, bytes: b.to_vec(), end: flags & END_STREAM != 0, frames: 1 };
+        let block = Block { stream: id, bytes: b.to_vec(), end: flags & END_STREAM != 0, frames: 1, self_dep };
         if block.bytes.len() > self.cfg.max_header_list as usize {
             return self.fail(ENHANCE_YOUR_CALM, "a header block larger than allowed");
         }
@@ -792,6 +827,9 @@ impl Conn {
             Err(_) => return self.fail(COMPRESSION_ERROR, "a header block that does not decode"),
         };
         if self.streams.contains_key(&id) {
+            if b.self_dep {
+                return self.stream_error(id, PROTOCOL_ERROR);
+            }
             return self.on_more_headers(id, fields, end);
         }
         if !self.is_idle(id) {
@@ -809,6 +847,11 @@ impl Conn {
         if self.goaway_sent.is_some() {
             // above the last stream of this side's GOAWAY: not taken
             return;
+        }
+        if b.self_dep {
+            self.remember(id);
+            frame(&mut self.tx, RST_STREAM, 0, id, &PROTOCOL_ERROR.to_be_bytes());
+            return self.charge_reset();
         }
         let open = self.streams.values().filter(|s| s.peer_opened).count() as u32;
         if open >= self.cfg.max_concurrent {

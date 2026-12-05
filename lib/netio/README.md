@@ -34,8 +34,11 @@ size, data past a window, header blocks without end (the CONTINUATION flood), he
 blow up (the HPACK bomb, answered 431), too many streams, and streams opened and reset for
 nothing (Rapid Reset, MadeYouReset); a connection that keeps the server busy without work ends
 with ENHANCE_YOUR_CALM. Handlers run one after another on the connection's worker, and the
-request bodies of a connection together stay within `max_body`. The server passes h2spec over TLS
-case for case.
+request bodies of a connection together stay within `max_body` (the windows open only as they are
+taken). A slow peer holds the worker no longer than over HTTP/1.1: frames and header blocks
+complete within `read_ms`, bodies at 1 KiB a second after it, an answer's data moving on within
+`write_ms`, nothing in progress for `idle_ms` (PINGs do not count). The server passes h2spec over
+TLS case for case.
 
 `Client` sends requests with a connect timeout, a timeout for every read and write and a limit on
 the answer's size. `get_to` hands a large body over piece by piece, `download` writes it into a
@@ -43,8 +46,10 @@ file that is replaced only by a complete 2xx answer, with progress and cancellat
 `client::Session` keeps one connection alive for many requests. Over a connector that offers h2
 (`trust::system_connector_h2`, or ALPN in one's own), the client speaks HTTP/2 wherever the server
 agrees: with a `Pool`, one connection carries all requests to an origin, from many threads at
-once, and a stream takes from the server only as much as the program reads. `Client::h2c` sends
-http:// requests over HTTP/2 to servers known to speak it.
+once, and a stream takes from the server only as much as the program reads. A request waits at
+most `timeout_ms` without a word from the server for its stream, and one request's blocked write
+never holds the others past their deadlines. `Client::h2c` sends http:// requests over HTTP/2 to
+servers known to speak it.
 
 A body in gzip or br is asked for and decoded by default (zstd and deflate are decoded too, and
 `max_body` counts the decoded bytes, so a small bomb stays small). Everything else is switched on

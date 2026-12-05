@@ -407,10 +407,12 @@ impl Decoder {
         Decoder { table: Table::new(max_table), limit: max_table, must_update: None, max_list }
     }
 
-    /// the size this side announces now (after the peer acknowledged the SETTINGS)
+    /// the size this side announces now (after the peer acknowledged the SETTINGS); of several
+    /// announcements before the next block, the smallest is the one its first update must reach
+    /// (RFC 7541 4.2: 100 then 2000 still asks for the eviction to 100)
     pub fn set_max_table(&mut self, n: usize) {
         if n < self.table.max {
-            self.must_update = Some(n);
+            self.must_update = Some(self.must_update.map_or(n, |m| m.min(n)));
         }
         self.limit = n;
     }

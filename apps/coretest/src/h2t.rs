@@ -6,7 +6,8 @@
 // and netpkt::hpack against RFC 7541's examples; netio's client and server over HTTP/2 (TLS with
 // ALPN h2: bodies both ways, a streamed answer, HEAD, 204, 40 requests from 4 threads on one
 // connection, a client of HTTP/1.1 only at the same server, h2c with prior knowledge, a new
-// connection after the server's idle GOAWAY)
+// connection after the server's idle GOAWAY); the server against slow peers (h2_clocks) and the
+// client's waits and writes (h2_client_waits)
 // (integers, Huffman, the requests of C.3 and C.4 with a table of 4096, the responses of C.6 with
 // one of 256 and its evictions), the encoder's blocks read back and byte for byte where the RFC's
 // choices are its own, the decoder's refusals (index 0 and past the tables, a size update after a
@@ -47,6 +48,8 @@ pub fn run(t: &mut T) {
     h2_floods(t);
     h2_fields(t);
     h2_netio(t);
+    h2_clocks(t);
+    h2_client_waits(t);
 }
 
 /// the routes of the HTTP/2 tests and of --h2-serve: /proto (h1 or h2: netio's client sends
@@ -451,6 +454,23 @@ fn h2_refusals(t: &mut T) {
     let out = s.take_out();
     t.eq("an uppercase name, a connection field, content-length against the data: three resets", codes(&out, h2::RST_STREAM), alloc::vec![h2::PROTOCOL_ERROR; 3]);
     t.check("... and the connection lives", !s.dead() && codes(&out, h2::GOAWAY).is_empty());
+    // a content-length with a sign (1*DIGIT only); HEADERS whose priority names the stream
+    // itself (5.3.1: a stream error, the block still decoded so the table stays in step)
+    let mut e = Encoder::new();
+    let mut s = raw_server(Config::default());
+    let mut signed = req("POST", "/");
+    signed.push(Field::new(b"content-length", b"+5"));
+    s.push(&fr(h2::HEADERS, h2::END_HEADERS, 1, &block(&mut e, &signed)));
+    let mut prio = alloc::vec![0, 0, 0, 3, 16];
+    let mut indexed = req("GET", "/x");
+    indexed.push(Field::new(b"x-kept", b"in the table"));
+    prio.extend(block(&mut e, &indexed));
+    s.push(&fr(h2::HEADERS, h2::END_HEADERS | h2::END_STREAM | h2::PRIORITY_FLAG, 3, &prio));
+    s.push(&fr(h2::HEADERS, h2::END_HEADERS | h2::END_STREAM, 5, &block(&mut e, &indexed)));
+    let out = s.take_out();
+    t.eq("content-length +5, a HEADERS depending on its own stream: two resets", codes(&out, h2::RST_STREAM), alloc::vec![h2::PROTOCOL_ERROR; 2]);
+    let ev = s.take_events();
+    t.check("... the connection lives, the next request (its block naming the table's entries) taken", !s.dead() && codes(&out, h2::GOAWAY).is_empty() && ev.iter().any(|e| matches!(e, Event::Headers { stream: 5, fields, .. } if fields.iter().any(|f| f.value == b"in the table"))));
     // past max_concurrent: refused
     let mut cfg = Config::default();
     cfg.max_concurrent = 2;
@@ -571,6 +591,10 @@ fn h2_fields(t: &mut T) {
     t.check(":method in a response", f(&[(":status", "200"), (":method", "GET")], Kind::Response));
     t.check("a pseudo-header in trailers", f(&[(":status", "200")], Kind::Trailers));
     t.check("a pseudo-header twice", f(&[(":method", "GET"), (":method", "GET"), (":scheme", "https"), (":path", "/")], Kind::Request));
+    // Cookie split into several fields (8.2.3): one field again, where the first stood
+    let h = netio::h2::headers_of(&fields(&[(":method", "GET"), ("cookie", "a=1"), ("accept", "*/*"), ("cookie", "sid=xyz"), ("set-cookie", "s=1"), ("set-cookie", "t=2")]));
+    let list = h.map(|h| h.0.iter().map(|(k, v)| format!("{}={}", k, v)).collect::<Vec<_>>().join(" | "));
+    t.eq("cookie fields joined with \"; \", set-cookie fields kept apart", list.as_deref(), Some("cookie=a=1; sid=xyz | accept=*/* | set-cookie=s=1 | set-cookie=t=2"));
 }
 
 fn hpack_basics(t: &mut T) {
@@ -692,6 +716,18 @@ fn hpack_refusals(t: &mut T) {
     let mut d = Decoder::new(DEFAULT_TABLE, 1 << 16);
     d.set_max_table(100);
     t.eq("smaller announced, an update within it first: taken", d.decode(&[0x3f, 0x45, 0x82]).map(|f| f.len()), Ok(1));
+    // 100 then 2000 announced before the next block: its first update must still reach 100
+    let twice = || {
+        let mut d = Decoder::new(DEFAULT_TABLE, 1 << 16);
+        d.set_max_table(100);
+        d.set_max_table(2000);
+        d
+    };
+    t.eq("100 then 2000 announced, a first update of 2000: refused", twice().decode(&[0x3f, 0xb1, 0x0f, 0x82]).err(), Some(HpackError::TableSize));
+    let mut d = twice();
+    t.eq("... updates of 100 then 2000: taken", d.decode(&[0x3f, 0x45, 0x3f, 0xb1, 0x0f, 0x82]).map(|f| f.len()), Ok(1));
+    t.eq("... the table then of 2000", d.table_size(), 2000);
+    t.eq("... an update of 100 alone: taken", twice().decode(&[0x3f, 0x45, 0x82]).map(|f| f.len()), Ok(1));
     // the HPACK bomb: one entry of 4000 bytes named 1000 times in a block of 1001 bytes
     let mut d = Decoder::new(DEFAULT_TABLE, 16 * 1024);
     let mut block = Vec::new();
@@ -701,4 +737,352 @@ fn hpack_refusals(t: &mut T) {
     let bomb = alloc::vec![0xbe; 1000];
     t.eq("1000 references to it: past the list's size, refused", d.decode(&bomb).err(), Some(HpackError::ListSize));
     t.eq("... and the table is still the peer's", d.decode(&[0xbe]).map(|f| f.first().map(|x| x.value.len())), Ok(Some(900)));
+}
+
+/// what watch() saw first
+#[derive(Debug, PartialEq)]
+enum Seen {
+    /// the event looked for, after so many ms
+    Event(u64),
+    /// the server ended the connection
+    End(u64),
+    Nothing,
+}
+
+/// a raw client (netpkt's core) on a TCP connection to the port: its preface and SETTINGS sent
+fn raw_client(port: u16, cfg: Config) -> Option<(plat::net::TcpStream, Conn)> {
+    use plat::net::{IpAddr, SocketAddr, TcpStream};
+    let tcp = TcpStream::connect(&SocketAddr::new(IpAddr::LOCALHOST_V4, port), 3000).ok()?;
+    let mut c = Conn::client(cfg);
+    tcp.write_all(&c.take_out()).ok()?;
+    Some((tcp, c))
+}
+
+/// what the server sends, read for up to ms; tick(core, ms) every 100 ms (what the core then
+/// has goes out)
+fn watch(tcp: &plat::net::TcpStream, c: &mut Conn, ms: u64, tick: &mut dyn FnMut(&mut Conn, u64), until: &dyn Fn(&Event) -> bool) -> Seen {
+    let t0 = plat::time_us();
+    let mut buf = alloc::vec![0u8; 64 * 1024];
+    let mut next = 0u64;
+    loop {
+        let el = (plat::time_us() - t0) / 1000;
+        if el >= ms {
+            return Seen::Nothing;
+        }
+        if el >= next {
+            tick(c, el);
+            next = el + 100;
+        }
+        let out = c.take_out();
+        if !out.is_empty() && tcp.write_all(&out).is_err() {
+            return Seen::End(el);
+        }
+        tcp.set_read_timeout(Some(20));
+        match tcp.read(&mut buf) {
+            Ok(0) => return Seen::End(el),
+            Ok(n) => {
+                c.push(&buf[..n]);
+                if c.take_events().iter().any(until) {
+                    return Seen::Event(el);
+                }
+            }
+            Err(e) if e.kind == plat::net::NetErrorKind::TimedOut => {}
+            Err(_) => return Seen::End(el),
+        }
+    }
+}
+
+/// netio's server against slow peers (frames made by netpkt's core, sent as a test wants them):
+/// a HEADERS frame a byte at a time, a body under MIN_BODY_RATE, PINGs on an idle connection,
+/// another stream's upload while an answer waits for its window (413 past max_body at once), an
+/// answer's window kept closed under PINGs (CANCEL after write_ms)
+fn h2_clocks(t: &mut T) {
+    use netio::server::{Server, ServerConfig};
+    use plat::net::{IpAddr, SocketAddr};
+    let cfg = ServerConfig { threads: 6, max_body: 64 * 1024, read_ms: 500, write_ms: 1500, idle_ms: 2500, ..ServerConfig::default() };
+    let Ok(srv) = Server::start(&SocketAddr::new(IpAddr::LOCALHOST_V4, 0), cfg, Arc::new(handler)) else {
+        return t.check("HTTP/2 clocks: the server", false);
+    };
+    let port = srv.local_addr().port;
+    let never = |_: &Event| false;
+    // a HEADERS frame a byte every 100 ms: the frame must be whole within read_ms
+    if let Some((tcp, mut c)) = raw_client(port, Config::default()) {
+        let mut other = Conn::client(Config::default());
+        let _ = other.take_out();
+        other.request(&req("GET", "/proto"), true);
+        let frame = other.take_out();
+        let mut at = 0;
+        // from 300 ms on, after the SETTINGS both ways (the core's ACK would land inside it)
+        let seen = watch(&tcp, &mut c, 4000, &mut |_, ms| {
+            if ms >= 300 && at < frame.len() {
+                let _ = tcp.write_all(&frame[at..at + 1]);
+                at += 1;
+            }
+        }, &never);
+        t.check("a HEADERS frame a byte every 100 ms: the connection ends after read_ms", matches!(seen, Seen::End(ms) if (700..2100).contains(&ms)));
+    }
+    // quiet past read_ms (within idle_ms), then a request whose frame comes in two pieces: the
+    // frame's clock starts at its first bytes
+    if let Some((tcp, mut c)) = raw_client(port, Config::default()) {
+        let mut rest: Vec<u8> = Vec::new();
+        let answered = |e: &Event| matches!(e, Event::Headers { stream: 1, .. });
+        let seen = watch(&tcp, &mut c, 3000, &mut |c, ms| {
+            if ms >= 1000 && rest.is_empty() && c.active() == 0 {
+                c.request(&req("GET", "/proto"), true);
+                let f = c.take_out();
+                let _ = tcp.write_all(&f[..5]);
+                rest = f[5..].to_vec();
+            } else if ms >= 1100 && !rest.is_empty() {
+                let _ = tcp.write_all(&rest);
+                rest.clear();
+            }
+        }, &answered);
+        t.check("quiet past read_ms, then a frame in two pieces 100 ms apart: answered", matches!(seen, Seen::Event(ms) if ms >= 1000));
+    }
+    // a body past max_body (1 MiB, more than a stream's window: the upload still under way): the
+    // server answers 413 and resets the stream (NO_ERROR) in one write; the client takes the
+    // answer, not the reset
+    let mut h2c = netio::client::Client::new();
+    h2c.h2c = true;
+    let posted = netio::Url::parse(&format!("http://localhost:{}/echo", port)).ok_or(netio::client::HttpError::Bad).and_then(|u| h2c.request("POST", &u, &netio::http::Headers::new(), &alloc::vec![3u8; 1 << 20]));
+    t.eq("a body past max_body: 413, though RST_STREAM (NO_ERROR) follows it", posted.map(|r| r.status).map_err(|e| format!("{}", e)), Ok(413));
+    // a request body of a byte every 100 ms (10 bytes a second)
+    if let Some((tcp, mut c)) = raw_client(port, Config::default()) {
+        let id = c.request(&req("POST", "/echo"), false);
+        let seen = watch(&tcp, &mut c, 4000, &mut |c, _| {
+            if let Some(id) = id {
+                c.send(id, b"x");
+            }
+        }, &never);
+        t.check("a body of 10 bytes a second: the connection ends after read_ms", matches!(seen, Seen::End(ms) if ms < 1800));
+    }
+    // PINGs do not keep an idle connection
+    if let Some((tcp, mut c)) = raw_client(port, Config::default()) {
+        let seen = watch(&tcp, &mut c, 6000, &mut |c, ms| c.ping(ms.to_be_bytes()), &never);
+        t.check("PINGs every 100 ms on an idle connection: it ends after idle_ms all the same", matches!(seen, Seen::End(ms) if (2000..4500).contains(&ms)));
+    }
+    // an answer waits for its window (the client takes 1 KiB of it, no more); meanwhile another
+    // stream uploads 100 KiB: past max_body, 413 at once (its frames read while the answer waits)
+    let mut small = Config::default();
+    small.initial_window = 1024;
+    small.auto_window = false;
+    if let Some((tcp, mut c)) = raw_client(port, small.clone()) {
+        let big = c.request(&req("GET", "/big"), true);
+        let mut up = None;
+        let status_413 = |e: &Event| matches!(e, Event::Headers { stream: 3, fields, .. } if fields.iter().any(|f| f.name == b":status" && f.value == b"413"));
+        let seen = watch(&tcp, &mut c, 4000, &mut |c, ms| {
+            if ms >= 200 && up.is_none() {
+                up = c.request(&req("POST", "/echo"), false);
+                if let Some(id) = up {
+                    c.send(id, &alloc::vec![1u8; 100 * 1024]);
+                }
+            }
+            c.ping([7; 8]);
+        }, &status_413);
+        t.check("an answer waiting for its window, another stream past max_body: 413 at once", big == Some(1) && matches!(seen, Seen::Event(ms) if ms < 1200));
+        t.check("... the waiting answer still open", c.is_open(1));
+    }
+    // the answer's window stays closed, PINGs come every 100 ms: CANCEL after write_ms
+    if let Some((tcp, mut c)) = raw_client(port, small) {
+        c.request(&req("GET", "/big"), true);
+        let cancel = |e: &Event| matches!(e, Event::Reset { stream: 1, code: h2::CANCEL, .. });
+        let seen = watch(&tcp, &mut c, 5000, &mut |c, _| c.ping([8; 8]), &cancel);
+        t.check("an answer's window kept closed under PINGs: CANCEL after write_ms", matches!(seen, Seen::Event(ms) if (1200..3500).contains(&ms)));
+    }
+    srv.stop();
+}
+
+/// netio's H2Client: a silent server (TimedOut after timeout_ms, no deadline), the connection's
+/// window back from requests left unread, a server at its limit of streams (usable, open waits,
+/// finish frees), a write that blocks (a waiting request keeps its deadline)
+fn h2_client_waits(t: &mut T) {
+    use netio::client::{Client, HttpError};
+    use netio::h2::{request_fields, H2Client};
+    use netio::http::Headers;
+    use netio::server::{Server, ServerConfig};
+    use plat::net::{IpAddr, NetErrorKind, SocketAddr, TcpListener, TcpStream};
+    let local = |port: u16| SocketAddr::new(IpAddr::LOCALHOST_V4, port);
+    let timed_out = |e: &HttpError| matches!(e, HttpError::Net(n) if n.kind == NetErrorKind::TimedOut);
+    // a server that takes the connection and says nothing
+    if let Ok(l) = TcpListener::bind(&local(0)) {
+        let port = l.local_addr().map_or(0, |a| a.port);
+        let th = plat::thread_spawn(64 * 1024, alloc::boxed::Box::new(move || {
+            if let Ok((s, _)) = l.accept() {
+                plat::sleep_ms(2500);
+                drop(s);
+            }
+        }));
+        let mut c = Client::new();
+        c.h2c = true;
+        c.timeout_ms = 500;
+        let t0 = plat::time_us();
+        let r = netio::Url::parse(&format!("http://localhost:{}/", port)).ok_or(HttpError::Bad).and_then(|u| c.get(&u, &Headers::new()));
+        let ms = (plat::time_us() - t0) / 1000;
+        t.check("a silent server, no deadline: TimedOut after timeout_ms", r.as_ref().err().is_some_and(timed_out) && ms < 2000);
+        if let Some(th) = th {
+            th.join();
+        }
+    }
+    // 40 requests whose answers came only as far as their heads (and the data read with them),
+    // then a whole one of 2 MB: the connection's window (1 MiB) came back from each
+    let Ok(plain) = Server::start(&local(0), ServerConfig { threads: 2, ..ServerConfig::default() }, Arc::new(handler)) else {
+        return t.check("H2Client: the server", false);
+    };
+    let pp = plain.local_addr().port;
+    if let Some(h) = TcpStream::connect(&local(pp), 3000).ok().and_then(|s| H2Client::new(alloc::boxed::Box::new(s), 3000).ok()) {
+        let big = request_fields("GET", "http", &format!("localhost:{}", pp), "/big", &Headers::new());
+        let mut heads = 0;
+        for _ in 0..40 {
+            if let Ok(id) = h.open(&big, &[], None) {
+                heads += h.head(id, None).is_ok() as usize;
+                h.finish(id);
+            }
+        }
+        let deadline = Some(plat::time_us() + 8_000_000);
+        let whole = h.open(&big, &[], deadline).map_err(|e| e.0).and_then(|id| {
+            let r = h.head(id, deadline).map_err(|e| e.0).and_then(|_| h.body(id, 4 << 20, deadline, &mut |_| true));
+            h.finish(id);
+            r
+        });
+        t.eq("40 answers left after their heads, then 2 MB: the connection's window came back", (heads, whole.map_err(|e| format!("{}", e))), (40, Ok(2_000_000)));
+    }
+    plain.stop();
+    // a server of one stream at a time: /now answered, /later never
+    if let Ok(l) = TcpListener::bind(&local(0)) {
+        let port = l.local_addr().map_or(0, |a| a.port);
+        let stop = Arc::new(core::sync::atomic::AtomicBool::new(false));
+        let halt = stop.clone();
+        let th = plat::thread_spawn(256 * 1024, alloc::boxed::Box::new(move || {
+            let Ok((s, _)) = l.accept() else { return };
+            let mut one = Config::default();
+            one.max_concurrent = 1;
+            let mut core = Conn::server(one);
+            let mut buf = alloc::vec![0u8; 32 * 1024];
+            while !halt.load(core::sync::atomic::Ordering::Relaxed) {
+                if s.write_all(&core.take_out()).is_err() {
+                    break;
+                }
+                s.set_read_timeout(Some(50));
+                match s.read(&mut buf) {
+                    Ok(0) => break,
+                    Ok(n) => core.push(&buf[..n]),
+                    Err(e) if e.kind == NetErrorKind::TimedOut => {}
+                    Err(_) => break,
+                }
+                for e in core.take_events() {
+                    if let Event::Headers { stream, fields, .. } = e {
+                        if fields.iter().any(|f| f.name == b":path" && f.value == b"/now") {
+                            core.respond(stream, &[Field::new(b":status", b"200")], false);
+                            core.send(stream, b"ok");
+                            core.end(stream);
+                        }
+                    }
+                }
+            }
+        }));
+        if let Some(h) = TcpStream::connect(&local(port), 3000).ok().and_then(|s| H2Client::new(alloc::boxed::Box::new(s), 3000).ok()) {
+            let now = request_fields("GET", "http", "localhost", "/now", &Headers::new());
+            let later = request_fields("GET", "http", "localhost", "/later", &Headers::new());
+            let ask = |deadline: Option<u64>| -> Result<u16, HttpError> {
+                let id = h.open(&now, &[], deadline).map_err(|e| e.0)?;
+                let r = h.head(id, deadline).map(|(s, _)| s).map_err(|e| e.0);
+                let _ = h.body(id, 100, deadline, &mut |_| true);
+                h.finish(id);
+                r
+            };
+            t.eq("a server of one stream at a time: answered", ask(None).ok(), Some(200));
+            let held = h.open(&later, &[], None);
+            t.check("... one stream it does not answer: the connection still usable (for later)", held.is_ok() && h.usable());
+            let soon = Some(plat::time_us() + 300_000);
+            t.check("... another request waits for the stream, until its deadline", ask(soon).as_ref().err().is_some_and(timed_out));
+            if let Ok(id) = held {
+                h.finish(id);
+            }
+            t.eq("... the held stream finished: the next one answered", ask(Some(plat::time_us() + 3_000_000)).ok(), Some(200));
+        }
+        stop.store(true, core::sync::atomic::Ordering::Relaxed);
+        if let Some(th) = th {
+            th.join();
+        }
+    }
+    // a server whose limit of streams is 0 and that sends a PING every 100 ms: a request waits
+    // timeout_ms for a stream, however much else comes
+    if let Ok(l) = TcpListener::bind(&local(0)) {
+        let port = l.local_addr().map_or(0, |a| a.port);
+        let th = plat::thread_spawn(64 * 1024, alloc::boxed::Box::new(move || {
+            let Ok((s, _)) = l.accept() else { return };
+            if s.write_all(&fr(h2::SETTINGS, 0, 0, &[0, 3, 0, 0, 0, 0])).is_err() {
+                return;
+            }
+            for i in 0..30u64 {
+                plat::sleep_ms(100);
+                if s.write_all(&fr(h2::PING, 0, 0, &i.to_be_bytes())).is_err() {
+                    return;
+                }
+            }
+        }));
+        if let Some(h) = TcpStream::connect(&local(port), 3000).ok().and_then(|s| H2Client::new(alloc::boxed::Box::new(s), 500).ok()) {
+            let get = request_fields("GET", "http", "localhost", "/", &Headers::new());
+            // the first goes before the SETTINGS came and is not answered
+            if let Ok(id) = h.open(&get, &[], None) {
+                let _ = h.head(id, None);
+                h.finish(id);
+            }
+            let t0 = plat::time_us();
+            let r = h.open(&get, &[], None);
+            let ms = (plat::time_us() - t0) / 1000;
+            t.check("a limit of 0 and PINGs: the next request TimedOut after timeout_ms", r.as_ref().err().is_some_and(|e| timed_out(&e.0)) && ms < 1500);
+        }
+        if let Some(th) = th {
+            th.join();
+        }
+    }
+    // a server that grants every window and then reads nothing: one request's upload blocks in
+    // its write, another request keeps its deadline all the same
+    if let Ok(l) = TcpListener::bind(&local(0)) {
+        let port = l.local_addr().map_or(0, |a| a.port);
+        let stop = Arc::new(core::sync::atomic::AtomicBool::new(false));
+        let halt = stop.clone();
+        let th = plat::thread_spawn(64 * 1024, alloc::boxed::Box::new(move || {
+            let Ok((s, _)) = l.accept() else { return };
+            let mut hello = fr(h2::SETTINGS, 0, 0, &[0, 4, 0x7f, 0xff, 0xff, 0xff]);
+            hello.extend(fr(h2::WINDOW_UPDATE, 0, 0, &(0x7fff_ffffu32 - 65_535).to_be_bytes()));
+            let _ = s.write_all(&hello);
+            while !halt.load(core::sync::atomic::Ordering::Relaxed) {
+                plat::sleep_ms(20);
+            }
+            drop(s);
+        }));
+        if let Some(h) = TcpStream::connect(&local(port), 3000).ok().and_then(|s| H2Client::new(alloc::boxed::Box::new(s), 6000).ok()) {
+            let up = request_fields("POST", "http", "localhost", "/up", &Headers::new());
+            let get = request_fields("GET", "http", "localhost", "/get", &Headers::new());
+            let writer = h.clone();
+            let a = plat::thread_spawn(256 * 1024, alloc::boxed::Box::new(move || {
+                let body = alloc::vec![5u8; 32 << 20];
+                if let Ok(id) = writer.open(&up, &body, None) {
+                    let _ = writer.head(id, None);
+                    writer.finish(id);
+                }
+            }));
+            plat::sleep_ms(700);
+            let t0 = plat::time_us();
+            let deadline = Some(t0 + 500_000);
+            let r = h.open(&get, &[], deadline).and_then(|id| {
+                let r = h.head(id, deadline);
+                h.finish(id);
+                r
+            });
+            let ms = (plat::time_us() - t0) / 1000;
+            t.check("one request's write blocked: another keeps its deadline (TimedOut after 500 ms)", r.as_ref().err().is_some_and(|e| timed_out(&e.0)) && ms < 1500);
+            stop.store(true, core::sync::atomic::Ordering::Relaxed);
+            if let Some(a) = a {
+                a.join();
+            }
+        } else {
+            stop.store(true, core::sync::atomic::Ordering::Relaxed);
+        }
+        if let Some(th) = th {
+            th.join();
+        }
+    }
 }

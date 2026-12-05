@@ -47594,7 +47594,10 @@ deadline_ms: each address connected to gets connect_ms or the time left, whichev
 every read waits for bytes only until the deadline (a TLS record that arrives in pieces too);
 a request is written in pieces of 16 KiB, each with the time left as its timeout -- a server
 that takes a piece byte by byte can still keep that piece's write going past the deadline; a
-write that runs out of time is TimedOut. Outside the deadline: the name lookup (the resolver's
+write that runs out of time is TimedOut (over HTTP/2 a piece gets timeout_ms, since one cut
+short would break the shared connection for its other requests: the writing request stops
+between pieces at its deadline, and waiting requests are never held by its write). Outside
+the deadline: the name lookup (the resolver's
 own timeouts) and the TLS handshake (the connector's: the socket's timeouts are set once, to
 the time left when it begins, and each of its reads and writes may take that long; a handshake
 that ends past the deadline, done or failed, is TimedOut).
@@ -48123,10 +48126,25 @@ or for http:// with Client::h2c), and the server's side (netio::server, when TLS
 
 The client: one thread at a time reads the socket (the others wait for it, within their
 deadline, and find their stream's data in its buffer); a stream's window opens as its body is
-read, so a server cannot fill memory faster than the program reads.  The server: handlers run
-one after another on the connection's worker thread, while every stream's frames are read
-(multiplexed input and output, but a slow handler holds the streams after it); the request
-bodies of a connection together are at most max_body (413 past it).
+read, so a server cannot fill memory faster than the program reads, and what a request leaves
+unread gives the connection's window back when it is finished.  Writes queue in order and one
+thread at a time sends them, outside the lock, in pieces of 16 KiB: the others go on waiting
+within their own deadlines, and the writing thread stops between pieces at its deadline (a
+piece gets timeout_ms: cut short, it would break the connection for every request on it).  A
+request waits at most timeout_ms without a word from the server for its stream (frames for it,
+its body taken by the windows), whatever else comes on the connection; with a deadline, at
+most until then.  usable(): the connection lives and takes requests (open waits for the
+server's limit of streams).
+
+The server: handlers run one after another on the connection's worker thread, while every
+stream's frames are read (multiplexed input and output, but a slow handler holds the streams
+after it); the request bodies of a connection together are at most max_body (413 past it), and
+the windows open only as bodies are taken within it.  A slow peer holds the worker as long as
+over HTTP/1.1 (ServerConfig::read_ms): a frame or a header block must be complete within
+read_ms, a request body must bring MIN_BODY_RATE after read_ms, an answer's data must move on
+within write_ms (however busy the rest of the connection), and a connection with nothing in
+progress goes after idle_ms (PINGs do not keep it); the clocks stand still while a handler
+runs.  Too slow for them: GOAWAY, and the connection ends.
 ```
 
 - **`fn request_fields(method: &str, scheme: &str, authority: &str, target: &str, h: &Headers) -> Vec<Field>`**
@@ -48134,7 +48152,9 @@ bodies of a connection together are at most max_body (413 past it).
   does not carry; credentials never indexed (RFC 7541 7.1.3)
 
 - **`fn headers_of(fields: &[Field]) -> Option<Headers>`**
-  the regular fields as Headers (None: a value that is not UTF-8)
+  the regular fields as Headers (None: a value that is not UTF-8); the Cookie fields a peer
+  split (HTTP/2 lets it, for compression) joined with "; " into one where the first stood, as
+  RFC 9113 8.2.3 asks before HTTP/1.1's view of them (Set-Cookie stays as many fields)
 
 - **`struct H2Client`**
   an HTTP/2 connection a client's requests share
@@ -48144,7 +48164,8 @@ bodies of a connection together are at most max_body (413 past it).
 - **`fn new(s: Box<dyn Stream>, timeout_ms: u32) -> Result<Arc<H2Client>, HttpError>`**
   the connection's preface and SETTINGS go out over s; requests may follow at once
 - **`fn usable(&self) -> bool`**
-  another request may go over it now (it lives, the server's limit and GOAWAY let it)
+  the connection lives for requests: no error, no GOAWAY, stream ids left (a server at its
+  limit of streams leaves it usable: open waits for one of them to end)
 - **`fn open(&self, fields: &[Field], body: &[u8], deadline: Option<u64>) -> Result<u32, (HttpError, bool)>`**
   a request on a new stream -> its id; Err with true: nothing of it reached the server
   (its GOAWAY, the connection gone before): it may go again on a new connection
@@ -48154,7 +48175,9 @@ bodies of a connection together are at most max_body (413 past it).
 - **`fn body(&self, id: u32, max: u64, deadline: Option<u64>, sink: &mut dyn FnMut(&[u8]) -> bool) -> Result<u64, HttpError>`**
   the body piece by piece to sink (false from it: stop) -> its length; past max: TooLarge
 - **`fn finish(&self, id: u32)`**
-  the request is done with: a stream not read to its end is reset (CANCEL)
+  the request is done with: a stream still open in the core (not read to its end, an
+  upload the server's early answer left behind, a head this side refused) is reset
+  (CANCEL); what came and was not read gives the connection's window back
 
 - **`fn serve(s: &dyn Stream, peer: SocketAddr, id: Option<String>, cfg: &ServerConfig, handler: &Handler, stop: &AtomicBool, first: &[u8])`**
   one HTTP/2 connection of the server, its requests in turn through the handler; `first`: bytes
@@ -58023,7 +58046,9 @@ STATIC: [(&str, &str); 61] = [ (":authority", ""), (":method", "GET"), (":method
   max_table: the size this side announced (DEFAULT_TABLE unless its SETTINGS say
   otherwise); max_list: the largest header list it takes
 - **`fn set_max_table(&mut self, n: usize)`**
-  the size this side announces now (after the peer acknowledged the SETTINGS)
+  the size this side announces now (after the peer acknowledged the SETTINGS); of several
+  announcements before the next block, the smallest is the one its first update must reach
+  (RFC 7541 4.2: 100 then 2000 still asks for the eviction to 100)
 - **`fn set_max_list(&mut self, n: usize)`**
 - **`fn table_size(&self) -> usize`**
   the dynamic table's size in use (the peer's last update)
@@ -58065,6 +58090,9 @@ flow control both ways, and HPACK (hpack.rs) for its header blocks
     trailers(stream, fields), reset(stream, code), goaway(code), ping(data)
     consumed(stream, n)  auto_window false: the windows open as the embedder takes the data
     pending(stream), is_open(stream), active(), footprint()
+    frames_read(), partial(), in_block()   how far the input got (an embedder's clocks for
+                       slow peers: a frame or a header block left unfinished)
+    takes_requests()   a client's connection lives for requests (now or once a stream ends)
   check_fields(fields, Kind)   RFC 9113 8.2 and 8.3 on decoded fields (a request's, a
                        response's, trailers): what makes a message malformed
 
@@ -58194,6 +58222,15 @@ MAX_FRAME_LIMIT: u32 = (1 << 24) - 1
   the bytes held: what came and was not a whole frame yet, what waits to go
 - **`fn can_request(&self) -> bool`**
   a client may open a stream now (the peer's limit, its GOAWAY, the ids)
+- **`fn takes_requests(&self) -> bool`**
+  a client's connection takes requests, now or once one of its streams ends: it lives, no
+  GOAWAY came, ids are left (the peer's limit of streams aside)
+- **`fn frames_read(&self) -> u64`**
+  frames read whole so far (the preface not counted)
+- **`fn partial(&self) -> bool`**
+  the input ends inside a frame (or the preface): bytes wait for the rest of it
+- **`fn in_block(&self) -> bool`**
+  a header block waits for its CONTINUATIONs
 - **`fn push(&mut self, data: &[u8])`**
 - **`fn consumed(&mut self, stream: u32, n: usize)`**
   with auto_window false: the embedder took n bytes of a stream's data
