@@ -66,6 +66,11 @@
 //        quality     (G7h) render3d::Quality and GpuClass: the measured GPUs by the names their backends give, every class on
 //                    both levels (never more than Shadows::for_level), every adapter of this machine and its devices
 //                    (qualitytest.rs; the browser: the same table and its own adapter, web.rs)
+//        landscape   (GAME2 wave 1c) lib/geom's Heightfield against references of its own, the test landscape and its checksum
+//                    (no GPU; terraintest.rs)
+//        terrain     (GAME2 wave 1c) render3d's terrain against a reference clipmap on the CPU: colours (the layers' weights) and
+//                    depth from three views and over rough ground, no cracks, the heights held and drawn, a flight's popping,
+//                    10 km and 1e7 away, the sun's shadows, strips and invalidated regions, Voll = Basis, refusals (terraintest.rs)
 //        all         all of the above
 //        window      a real window (one, briefly; not in `all`): the presented image = the offscreen image, and (G5e2)
 //                    the float image encoded on the CPU: the shader encodes sRGB for the swapchain's 8-bit format
@@ -83,6 +88,9 @@
 //                                            for tests/engine_web.mjs (linear Rgba8Unorm; --format: renderers and targets
 //                                            of that format, as RendererDesc::new has them; --linear: encode_srgb false)
 //   render3dtest --toon-sheet DIR [--res WxH]   (G7f part 2) the arena in the four cartoon looks (and PBR) as PNGs and a sheet
+//   render3dtest --terrain-shots DIR [--res WxH]   (GAME2 wave 1c) the test landscape (3 x 3 km) from four places as PNGs
+//   render3dtest --bench-terrain [--res 1080p] [--frames F] [--basis] [--block M] [--scene N]   (GAME2 wave 1c) GPU time of the
+//                                            terrain alone and with a scene of N boxes like game 1's (terraintest.rs)
 //   render3dtest --shadow-shots DIR [--res WxH]   (G5e3) the shadow gallery on Basis, 4 x 2048 and the Basis default
 //                                            2 x 1024 (Shadows::for_level), as DIR/basis_4x2048.rgba and basis_2x1024.rgba
 //   In the browser: the same gallery, step by step as the browser answers (web.rs; tests/engine_web.mjs).
@@ -131,6 +139,9 @@ mod srgbtest;
 mod tests;
 #[cfg(not(target_arch = "wasm32"))]
 mod tex;
+// (GAME2 wave 1c) the browser draws the gallery's terrain and Node runs the landscape's checksum
+#[cfg_attr(target_arch = "wasm32", allow(dead_code))]
+mod terraintest;
 #[cfg(target_arch = "wasm32")]
 mod web;
 

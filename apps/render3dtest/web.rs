@@ -152,7 +152,8 @@ impl Probe {
         }
         // G5c; (G7f) double-sided, blended, after removals; (G7f part 2) orthographic, the cartoon look, outlines, FXAA,
         // particles, the viewmodel
-        for &name in LATER.iter().chain(G7F.iter()).chain(G7F2.iter()) {
+        // (GAME2 wave 1c) the terrain
+        for &name in LATER.iter().chain(G7F.iter()).chain(G7F2.iter()).chain(TERRAIN.iter()) {
             let mut r = Renderer::new(dev, &linear_desc(Format::Rgba8Unorm))?;
             let mut s = later_gallery_in(name, &mut r, Format::Rgba8Unorm)?;
             let mut off = Off::new(dev, GALLERY_W, GALLERY_H, Format::Rgba8Unorm)?;

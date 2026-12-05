@@ -778,7 +778,7 @@ pub fn gallery_image_in(t: &mut T, dev: &Device, desc: RendererDesc) -> Option<V
     let e = shot(t, dev, &mut off, &mut rg, &mut sg, "gallery, glTF")?;
     let mut all = vec![a, b, c, d, e];
     // (G7f: then G7F's)
-    for &name in LATER.iter().chain(G7F.iter()).chain(G7F2.iter()) {
+    for &name in LATER.iter().chain(G7F.iter()).chain(G7F2.iter()).chain(TERRAIN.iter()) {
         let mut r = t.res(Renderer::new(dev, &desc), "Renderer::new")?;
         let mut s = t.res(later_gallery_in(name, &mut r, format), name)?;
         all.push(shot(t, dev, &mut off, &mut r, &mut s, name)?);
@@ -800,6 +800,7 @@ fn levels(t: &mut T) {
     names.extend_from_slice(&LATER);
     names.extend_from_slice(&G7F);
     names.extend_from_slice(&G7F2);
+    names.extend_from_slice(&TERRAIN);
     for (i, name) in names.iter().enumerate() {
         let (n, m) = diff(&a[i], &b[i]);
         // (Apple's GPUs: the textured gallery picks levels and texels from derivatives that vary from run to run,
@@ -1103,7 +1104,8 @@ fn compile_shaders() -> Option<Vec<(&'static str, Vec<u32>)>> {
                         (render3d::BLOCKS_WGSL, &[("BLOCKS_COUNT", "count"), ("BLOCKS_UP", "up"), ("BLOCKS_TOP", "top"), ("BLOCKS_DOWN", "down"), ("BLOCKS_ONE", "one"),
                                                   ("BLOCKS_EXPAND", "expand")][..]),
                         (render3d::POST_WGSL, &[("VS_FULL", "vs_full"), ("FS_OUTLINE", "fs_outline"), ("FS_FXAA", "fs_fxaa")][..]),
-                        (render3d::PARTICLES_WGSL, &[("CS_PARTICLES", "cs_particles"), ("VS_PARTICLE", "vs_particle"), ("FS_PARTICLE", "fs_particle")][..])] {
+                        (render3d::PARTICLES_WGSL, &[("CS_PARTICLES", "cs_particles"), ("VS_PARTICLE", "vs_particle"), ("FS_PARTICLE", "fs_particle")][..]),
+                        (render3d::TERRAIN_WGSL, &[("VS_TERRAIN", "vs_terrain"), ("FS_TERRAIN", "fs_terrain"), ("VS_TERRAIN_DEPTH", "vs_terrain_depth")][..])] {
         match wgsl::compile(src, &opt) {
             Ok(o) => {
                 for (name, entry) in list {
@@ -1121,7 +1123,7 @@ fn compile_shaders() -> Option<Vec<(&'static str, Vec<u32>)>> {
 
 fn gen_shaders(path: &str) -> i32 {
     let Some(v) = compile_shaders() else { return 1 };
-    let mut s = String::from("// written by render3dtest --gen-shaders from cull.wgsl, scatter.wgsl, draw.wgsl, hiz.wgsl, sort.wgsl, blocks.wgsl, post.wgsl, particles.wgsl (shader::BASIS, no robustness); do not edit\n");
+    let mut s = String::from("// written by render3dtest --gen-shaders from cull.wgsl, scatter.wgsl, draw.wgsl, hiz.wgsl, sort.wgsl, blocks.wgsl, post.wgsl, particles.wgsl, draw.wgsl + terrain.wgsl (shader::BASIS, no robustness); do not edit\n");
     for (name, w) in &v {
         s.push_str(&format!("pub const {name}: &[u32] = &[\n"));
         for row in w.chunks(10) {
@@ -1148,7 +1150,7 @@ fn shaders(t: &mut T) {
         t.ok(false, "the WGSL compiles");
         return;
     };
-    let table: [(&str, &[u32]); 30] = [("CULL", render3d::CULL_SPV), ("CULL_BLEND", render3d::CULL_BLEND_SPV), ("CULL_EARLY", render3d::CULL_EARLY_SPV), ("CULL_LATE", render3d::CULL_LATE_SPV),
+    let table: [(&str, &[u32]); 33] = [("CULL", render3d::CULL_SPV), ("CULL_BLEND", render3d::CULL_BLEND_SPV), ("CULL_EARLY", render3d::CULL_EARLY_SPV), ("CULL_LATE", render3d::CULL_LATE_SPV),
                                        ("SCATTER", render3d::SCATTER_SPV), ("VS", render3d::VS_SPV), ("FS", render3d::FS_SPV), ("FS_MASK", render3d::FS_MASK_SPV),
                                        ("VS_DEPTH", render3d::VS_DEPTH_SPV),
                                        ("VS_SHADOW", render3d::VS_SHADOW_SPV), ("FS_SHADOW", render3d::FS_SHADOW_SPV), ("HIZ_DEPTH", render3d::HIZ_DEPTH_SPV),
@@ -1157,7 +1159,8 @@ fn shaders(t: &mut T) {
                                        ("BLOCKS_COUNT", render3d::BLOCKS_COUNT_SPV), ("BLOCKS_UP", render3d::BLOCKS_UP_SPV), ("BLOCKS_TOP", render3d::BLOCKS_TOP_SPV),
                                        ("BLOCKS_DOWN", render3d::BLOCKS_DOWN_SPV), ("BLOCKS_ONE", render3d::BLOCKS_ONE_SPV), ("BLOCKS_EXPAND", render3d::BLOCKS_EXPAND_SPV),
                                        ("VS_FULL", render3d::VS_FULL_SPV), ("FS_OUTLINE", render3d::FS_OUTLINE_SPV), ("FS_FXAA", render3d::FS_FXAA_SPV),
-                                       ("CS_PARTICLES", render3d::CS_PARTICLES_SPV), ("VS_PARTICLE", render3d::VS_PARTICLE_SPV), ("FS_PARTICLE", render3d::FS_PARTICLE_SPV)];
+                                       ("CS_PARTICLES", render3d::CS_PARTICLES_SPV), ("VS_PARTICLE", render3d::VS_PARTICLE_SPV), ("FS_PARTICLE", render3d::FS_PARTICLE_SPV),
+                                       ("VS_TERRAIN", render3d::VS_TERRAIN_SPV), ("FS_TERRAIN", render3d::FS_TERRAIN_SPV), ("VS_TERRAIN_DEPTH", render3d::VS_TERRAIN_DEPTH_SPV)];
     for (name, embedded) in table {
         let made = v.iter().find(|x| x.0 == name).map_or(&[][..], |x| &x.1[..]);
         t.ok(made == embedded, &format!("{name}: {} words embedded, as wgsl::compile makes them (if not: render3dtest --gen-shaders lib/render3d/shaders_spv.rs)", embedded.len()));
@@ -1334,7 +1337,7 @@ fn dump(dir: &str) -> i32 {
     for (level, dev) in [("voll", voll), ("basis", basis)] {
         let Some(dev) = dev else { continue };
         let Some(imgs) = gallery_image_in(&mut t, &dev, desc) else { continue };
-        for (i, name) in GALLERY_NAMES.iter().chain(LATER.iter()).chain(G7F.iter()).chain(G7F2.iter()).enumerate() {
+        for (i, name) in GALLERY_NAMES.iter().chain(LATER.iter()).chain(G7F.iter()).chain(G7F2.iter()).chain(TERRAIN.iter()).enumerate() {
             let file = format!("{dir}/{level}_{name}.{ext}");
             t.ok(plat::write_file(&file, &imgs[i]), &format!("write {file}"));
             names.push(file);
@@ -1389,6 +1392,13 @@ pub fn run() -> i32 {
     if let Some(d) = plat::arg_value("--shadow-shots") {
         return shadow_shots(&d);
     }
+    // (GAME2 wave 1c) the terrain's pictures and its measurement
+    if let Some(d) = plat::arg_value("--terrain-shots") {
+        return crate::terraintest::terrain_shots(&d);
+    }
+    if args.iter().any(|a| a == "--bench-terrain") {
+        return crate::terraintest::bench_terrain();
+    }
     if let Some(d) = plat::arg_value("--toon-sheet") {
         return crate::g7f2test::toon_sheet(&d);
     }
@@ -1409,7 +1419,7 @@ pub fn run() -> i32 {
         return 2;
     };
     let mut t = T { fails: 0, validate, inst: None };
-    let list: [(&str, fn(&mut T)); 30] = [("shaders", shaders), ("pixels", pixels), ("visibility", visibility), ("changes", changes), ("many", many),
+    let list: [(&str, fn(&mut T)); 32] = [("shaders", shaders), ("pixels", pixels), ("visibility", visibility), ("changes", changes), ("many", many),
                                           ("levels", levels), ("coords", coords), ("frames", frames), ("errors", errors), ("textures", crate::tex::textures),
                                           ("mirror", crate::tex::mirror), ("gltf", crate::gltftest::gltf), ("pbr", crate::pbr::pbr),
                                           ("shadows", crate::shadowtest::shadows), ("lights", crate::lighttest::lights), ("env", crate::envtest::env),
@@ -1417,7 +1427,8 @@ pub fn run() -> i32 {
                                           ("srgb", crate::srgbtest::srgb), ("sides", crate::g7ftest::sides), ("blend", crate::g7ftest::blend),
                                           ("remove", crate::g7ftest::remove), ("ortho", crate::g7f2test::ortho), ("toon", crate::g7f2test::toon),
                                           ("outline", crate::g7f2test::outline), ("fxaa", crate::g7f2test::fxaa), ("viewmodel", crate::g7f2test::viewmodel),
-                                          ("particles", crate::g7f2test::particles), ("quality", crate::qualitytest::quality)];
+                                          ("particles", crate::g7f2test::particles), ("quality", crate::qualitytest::quality),
+                                          ("landscape", crate::terraintest::landscape), ("terrain", crate::terraintest::terrain)];
     // --test A,B,...: those tests in the list's order; --except A,B,...: not those (for `all`: the suite runs the
     // validation in parts side by side, the rest of `all` in one, so a new test is in it by itself)
     let names: Vec<&str> = test.split(',').collect();
