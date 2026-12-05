@@ -21,7 +21,7 @@
 //             pushed out at its next step); a crouching figure as one body that follows its capsule: never in
 //             anything
 
-use crate::character::{DT, aabox, depth, fuzz_map, fuzz_params, random_input, spawn};
+use crate::character::{DT, aabox, fuzz_map, fuzz_params, random_input, spawn};
 use crate::refs::{Poly, point_dist, signed_dist};
 use crate::scene;
 use crate::tests::random_convex;
@@ -456,8 +456,6 @@ pub fn fuzz_tests(c: &mut Ctx) {
             tops.push(base + Vec3::new(0.0, 0.2, 0.0));
             swings.push(Swing { id, shape, base, dir, amp, omega, axis: Vec3::Y, spin, rot0: Quat::IDENTITY });
         }
-        let still = |w: &World, id: BodyId| swings.iter().all(|s| s.id != id) && w.body(id).is_some();
-        let _ = still;
         let mut figs: Vec<(CharacterController, CharacterState, CharacterInput, u32)> = Vec::new();
         for fig in 0..6 {
             let ctrl = CharacterController::new(fuzz_params(fig + map));
@@ -538,7 +536,6 @@ fn fuzz_ok(ctrl: &CharacterController, w: &World, map_id: BodyId, divider: f64, 
     if d > 1e-6 && !excused {
         return Some(format!("{:e} m in the map or a still body", d));
     }
-    let _ = depth;
     let h0 = 0.5 * ctrl.height(before.crouched);
     let h1 = 0.5 * ctrl.height(s.crouched);
     let c0 = before.position + Vec3::new(0.0, h0, 0.0);

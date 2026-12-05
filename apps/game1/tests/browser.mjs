@@ -32,7 +32,7 @@ const clients=Number(options.clients || 2);
 const exe=join(build, process.platform==='win32' ? 'win/game1-server.exe' : process.platform==='darwin' ? 'mac/game1-server' : 'linux/game1-server');
 const web=join(build,'web','game1');
 const remote=options.server;
-if(!remote && !existsSync(exe)) throw new Error(`no ${exe}: python build_rs.py app game1-server`);
+if(!remote && !options.prepare && !existsSync(exe)) throw new Error(`no ${exe}: python build_rs.py app game1-server`);
 if(!remote && !existsSync(join(web,'loader.js'))) throw new Error(`no ${web}: python build_rs.py app game1 --target web`);
 if(options.prepare) {
   // the copy for a server elsewhere: the arguments come from the address
