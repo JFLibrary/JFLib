@@ -203,7 +203,8 @@ fn png_mutate(r: &mut Rng, d: &mut Vec<u8>) {
     let mut p = 8;
     while p + 12 <= d.len() {
         let n = u32::from_be_bytes([d[p], d[p + 1], d[p + 2], d[p + 3]]) as usize;
-        if p + 12 + n > d.len() {
+        // (n is up to 4 G: no sum with it that could pass usize on a 32-bit target)
+        if n > d.len() - (p + 12) {
             break;
         }
         chunks.push((p, n));
@@ -242,17 +243,18 @@ fn png_mutate(r: &mut Rng, d: &mut Vec<u8>) {
     d.splice(at..at + 12 + n, c);
 }
 
-/// a TIFF directory entry (the first IFD) given another type, count or value
+/// a TIFF directory entry (the first IFD) given another type, count or value (the offsets
+/// saturate: an IFD offset of the file is up to 4 G, usize's end on a 32-bit target)
 fn tiff_mutate(r: &mut Rng, d: &mut [u8]) {
     let le = d.starts_with(b"II");
-    let rd16 = |d: &[u8], p: usize| d.get(p..p + 2).map_or(0, |b| if le { u16::from_le_bytes([b[0], b[1]]) } else { u16::from_be_bytes([b[0], b[1]]) }) as usize;
-    let rd32 = |d: &[u8], p: usize| d.get(p..p + 4).map_or(0, |b| if le { u32::from_le_bytes([b[0], b[1], b[2], b[3]]) } else { u32::from_be_bytes([b[0], b[1], b[2], b[3]]) }) as usize;
+    let rd16 = |d: &[u8], p: usize| d.get(p..p.saturating_add(2)).map_or(0, |b| if le { u16::from_le_bytes([b[0], b[1]]) } else { u16::from_be_bytes([b[0], b[1]]) }) as usize;
+    let rd32 = |d: &[u8], p: usize| d.get(p..p.saturating_add(4)).map_or(0, |b| if le { u32::from_le_bytes([b[0], b[1], b[2], b[3]]) } else { u32::from_be_bytes([b[0], b[1], b[2], b[3]]) }) as usize;
     let ifd = rd32(d, 4);
     let n = rd16(d, ifd);
     if n == 0 {
         return;
     }
-    let e = ifd + 2 + 12 * r.below(n);
+    let e = ifd.saturating_add(2 + 12 * r.below(n));
     let (off, v): (usize, u32) = match r.below(3) {
         0 => (2, *r.pick(&[0u32, 1, 2, 3, 4, 5, 7, 12, 13, 16, 17, 18, 99])),
         1 => (4, *r.pick(&[0u32, 1, 2, 0xFFFF, 0x7FFF_FFFF, 0xFFFF_FFFF])),
@@ -261,7 +263,7 @@ fn tiff_mutate(r: &mut Rng, d: &mut [u8]) {
     let w = if off == 2 { 2 } else { 4 };
     let b = v.to_le_bytes();
     let bytes: Vec<u8> = if le { b[..w].to_vec() } else { v.to_be_bytes()[4 - w..].to_vec() };
-    if let Some(x) = d.get_mut(e + off..e + off + w) {
+    if let Some(x) = d.get_mut(e.saturating_add(off)..e.saturating_add(off + w)) {
         x.copy_from_slice(&bytes);
     }
 }

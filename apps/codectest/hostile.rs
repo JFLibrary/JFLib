@@ -571,7 +571,6 @@ pub fn run(only: Option<&str>) -> i32 {
         t.refuse("jxr_index/before_tiles", ERR_TRUNC, || jxr_dec(&d, Some(&stop)).0);
     }
 
-    // controls: the encoders' files (palettes, squeeze, VarDCT, JPEG XR) still decode
     if t.on("jxl_icc") {
         let mut m = ImgMeta::default();
         let t0 = plat::time_us();
@@ -623,6 +622,7 @@ pub fn run(only: Option<&str>) -> i32 {
         let r = if e == 0 { jxl_dec(&out, 0).0 } else { e };
         t.check("jxl_icc/write_clut_grid", r == 0, format!("16 inputs of 255 grid points: result {r}, {} bytes", out.len()));
     }
+    // controls: the encoders' files (palettes, squeeze, VarDCT, JPEG XR) still decode
     if t.on("jxl_rt") {
         for (name, few, flags) in [
             ("jxl_rt/palette", true, IOF_LOSSLESS),
