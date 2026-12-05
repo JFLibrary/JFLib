@@ -1,5 +1,7 @@
 # Erzeugt von stencils/make_wireframe.py (JD39) -- nicht von Hand ändern.
-# Suchen: Symbol 32 x 32 px (6,4 mm, US 0,256 in), eigene Zeichnung im Raster 24.
+# Suchen: Lupe.
+# Symbol 32 x 32 px (6,4 mm, US 0,256 in), eigene Zeichnung im Raster 24.
+# Visio: „Suchen“.
 master: Search
 name.de: Suchen
 name.en: Search

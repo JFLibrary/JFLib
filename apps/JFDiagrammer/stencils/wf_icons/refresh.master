@@ -1,0 +1,59 @@
+# Erzeugt von stencils/make_wireframe.py (JD39) -- nicht von Hand ändern.
+# Aktualisieren: Kreispfeil.
+# Symbol 32 x 32 px (6,4 mm, US 0,256 in), eigene Zeichnung im Raster 24.
+# Visio: „Aktualisieren“.
+master: Refresh
+name.de: Aktualisieren
+name.en: Refresh
+name.es: Actualizar
+name.it: Aggiorna
+name.fr: Actualiser
+prompt.de: Symbol „Aktualisieren“ für Drahtmodelle. Die Beschriftung darunter ist leer, bis Sie tippen.
+prompt.en: “Refresh” icon for wireframes. The label below stays empty until you type.
+prompt.es: Icono «Actualizar» para esquemas de página. La etiqueta de abajo queda vacía hasta que escriba.
+prompt.it: Icona «Aggiorna» per wireframe. L'etichetta sotto resta vuota finché non si digita.
+prompt.fr: Icône « Actualiser » pour les maquettes fonctionnelles. L'étiquette dessous reste vide jusqu'à la saisie.
+keywords.de: Aktualisieren, neu laden, Kreispfeil, erneuern, synchronisieren
+keywords.en: refresh, reload, circular arrow, update, sync
+keywords.es: actualizar, recargar, flecha circular, sincronizar
+keywords.it: aggiorna, ricarica, freccia circolare, sincronizza
+keywords.fr: actualiser, recharger, flèche circulaire, synchroniser
+svg: refresh.svg
+
+[Shape]
+Width = 6.4 mm
+Width.us = 0.256 in
+Height = 6.4 mm
+Height.us = 0.256 in
+LockAspect = 1
+LockThemeColors = 1
+LockThemeEffects = 1
+ShdwPattern = 0
+TxtWidth = Width*3
+TxtHeight = User.P*16
+TxtPinX = Width*0.5
+TxtPinY = 0
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight
+VerticalAlign = 0
+LeftMargin = 0
+RightMargin = 0
+TopMargin = 0
+BottomMargin = 0
+
+[User]
+# ein Pixel: alle Maße der Geometrie in Pixeln (1 px = 0,2 mm, US 0,008 in)
+P: Value = 0.2 mm
+   Value.us = 0.008 in
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Character]
+Row  Color = #404040; Size = 7 pt; Style = 0
+
+[Paragraph]
+Row  HorzAlign = 1; SpBefore = 0 pt; SpAfter = 0 pt

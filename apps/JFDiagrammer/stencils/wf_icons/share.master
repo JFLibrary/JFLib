@@ -1,5 +1,7 @@
 # Erzeugt von stencils/make_wireframe.py (JD39) -- nicht von Hand ändern.
-# Teilen: Symbol 32 x 32 px (6,4 mm, US 0,256 in), eigene Zeichnung im Raster 24.
+# Teilen: drei verbundene Punkte.
+# Symbol 32 x 32 px (6,4 mm, US 0,256 in), eigene Zeichnung im Raster 24.
+# Visio: „Teilen“.
 master: Share
 name.de: Teilen
 name.en: Share
@@ -11,11 +13,11 @@ prompt.en: “Share” icon for wireframes. The label below stays empty until yo
 prompt.es: Icono «Compartir» para esquemas de página. La etiqueta de abajo queda vacía hasta que escriba.
 prompt.it: Icona «Condividi» per wireframe. L'etichetta sotto resta vuota finché non si digita.
 prompt.fr: Icône « Partager » pour les maquettes fonctionnelles. L'étiquette dessous reste vide jusqu'à la saisie.
-keywords.de: Teilen, weitergeben, verbreiten
-keywords.en: share, pass on, spread
-keywords.es: compartir, difundir
-keywords.it: condividi, diffondere
-keywords.fr: partager, diffuser
+keywords.de: Teilen, weitergeben, verbreiten, freigeben
+keywords.en: share, pass on, spread, send
+keywords.es: compartir, difundir, enviar, publicar
+keywords.it: condividi, diffondere, inviare, pubblicare
+keywords.fr: partager, diffuser, envoyer, publier
 svg: share.svg
 
 [Shape]

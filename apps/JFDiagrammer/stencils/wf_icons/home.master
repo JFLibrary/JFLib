@@ -1,5 +1,7 @@
 # Erzeugt von stencils/make_wireframe.py (JD39) -- nicht von Hand ändern.
-# Start: Symbol 32 x 32 px (6,4 mm, US 0,256 in), eigene Zeichnung im Raster 24.
+# Start: Haus.
+# Symbol 32 x 32 px (6,4 mm, US 0,256 in), eigene Zeichnung im Raster 24.
+# Visio: „Start“.
 master: Home
 name.de: Start
 name.en: Home
@@ -13,9 +15,9 @@ prompt.it: Icona «Home» per wireframe. L'etichetta sotto resta vuota finché n
 prompt.fr: Icône « Accueil » pour les maquettes fonctionnelles. L'étiquette dessous reste vide jusqu'à la saisie.
 keywords.de: Start, Startseite, Haus, Home
 keywords.en: home, home page, house, start
-keywords.es: inicio, página de inicio, casa
-keywords.it: home, pagina iniziale, casa
-keywords.fr: accueil, page d'accueil, maison
+keywords.es: inicio, página de inicio, casa, principal
+keywords.it: home, pagina iniziale, casa, principale
+keywords.fr: accueil, page d'accueil, maison, démarrage
 svg: home.svg
 
 [Shape]
