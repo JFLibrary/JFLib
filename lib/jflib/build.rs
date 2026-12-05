@@ -26,11 +26,15 @@ fn main() {
 /// found: a missing path in rerun-if-changed would run this script on every build.
 fn guide() {
     let dir = std::env::var("CARGO_MANIFEST_DIR").unwrap_or_default();
-    let found = ["docs/GUIDE.md", "../../docs/GUIDE.md"].into_iter().map(|p| Path::new(&dir).join(p)).find(|p| p.is_file());
+    // the package's copy (its links rebased for lib/jflib/docs by tools/crates_accept.py), else the repository's guide
+    let found = [("docs/GUIDE.md", "lib/jflib/docs"), ("../../docs/GUIDE.md", "docs")]
+        .into_iter()
+        .map(|(p, base)| (Path::new(&dir).join(p), base))
+        .find(|(p, _)| p.is_file());
     let text = match &found {
-        Some(path) => {
+        Some((path, base)) => {
             println!("cargo::rerun-if-changed={}", path.display());
-            absolute_links(&std::fs::read_to_string(path).unwrap_or_default())
+            absolute_links(&std::fs::read_to_string(path).unwrap_or_default(), base)
         }
         None => format!("The guide is `docs/GUIDE.md` of the repository: <{REPO}docs/GUIDE.md>
 "),
@@ -41,28 +45,44 @@ fn guide() {
     }
 }
 
-/// `](FILE.md)` and `](../apps/...)` -> links into the repository (docs/ is the guide's folder);
+/// `](FILE.md)` and `](../apps/...)` -> links into the repository (`base` is the guide's folder in it);
 /// `](#anchor)` and `](https://...)` stay
-fn absolute_links(text: &str) -> String {
+fn absolute_links(text: &str, base: &str) -> String {
     let mut out = String::with_capacity(text.len() + 4096);
     let mut rest = text;
     while let Some(at) = rest.find("](") {
         out.push_str(&rest[..at + 2]);
         rest = &rest[at + 2..];
         let relative = !(rest.starts_with('#') || rest.starts_with("http://") || rest.starts_with("https://") || rest.starts_with("mailto:"));
-        if relative && rest.find(')').is_some_and(|end| end > 0 && !rest[..end].contains(char::is_whitespace)) {
-            match rest.strip_prefix("../") {
-                Some(up) => {
-                    out.push_str(REPO);
-                    rest = up;
-                }
-                None => {
-                    out.push_str(REPO);
-                    out.push_str("docs/");
-                }
-            }
+        if let Some(end) = rest.find(')').filter(|&end| relative && end > 0 && !rest[..end].contains(char::is_whitespace)) {
+            out.push_str(REPO);
+            out.push_str(&repo_path(base, &rest[..end]));
+            rest = &rest[end..];
         }
     }
     out.push_str(rest);
     out
+}
+
+/// a relative link of a file in the repository's folder `base` -> its path from the repository's root;
+/// the facade's copies in lib/jflib/docs lead to their originals in docs/
+fn repo_path(base: &str, link: &str) -> String {
+    let mut parts: Vec<&str> = base.split('/').collect();
+    for part in link.split('/') {
+        match part {
+            ".." => {
+                parts.pop();
+            }
+            "." | "" => {}
+            part => parts.push(part),
+        }
+    }
+    let mut path = parts.join("/");
+    if link.ends_with('/') {
+        path.push('/');
+    }
+    match path.strip_prefix("lib/jflib/docs/") {
+        Some(name) => format!("docs/{name}"),
+        None => path,
+    }
 }
