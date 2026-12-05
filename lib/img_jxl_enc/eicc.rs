@@ -5,7 +5,8 @@
 //                                  element commands (curves / mluc / XYZ / LUT grids predicted
 //                                  and shuffled), the rest inserted
 //   write_icc(jw, icc)             U64 size + the predicted bytes entropy coded with the 41
-//                                  ICC contexts (prefix codes, LZ77)
+//                                  ICC contexts (prefix codes, LZ77); ERR_LIMIT for a predicted
+//                                  stream past img_jxl::icc::ICC_MAXSIZE (the decoder's bound)
 
 use alloc::collections::BTreeMap;
 use alloc::vec::Vec;
@@ -429,9 +430,13 @@ pub fn write_u64(jw: &mut Jw, v: u64) {
     }
 }
 
-/// WriteICC
-pub fn write_icc(jw: &mut Jw, icc: &[u8]) {
+/// WriteICC; a predicted stream the decoder would refuse (past img_jxl::icc::ICC_MAXSIZE) is
+/// Err(ERR_LIMIT), nothing written
+pub fn write_icc(jw: &mut Jw, icc: &[u8]) -> Result<(), i32> {
     let enc = predict_icc(icc);
+    if enc.len() as u64 > img_jxl::icc::ICC_MAXSIZE {
+        return Err(img_core::ERR_LIMIT);
+    }
     write_u64(jw, enc.len() as u64);
     let mut toks = Vec::with_capacity(enc.len());
     for i in 0..enc.len() {
@@ -446,6 +451,7 @@ pub fn write_icc(jw: &mut Jw, icc: &[u8]) {
     let mut streams = alloc::vec![toks];
     let code = eans::build(&p, 41, &mut streams, Some(jw));
     eans::write_tokens(&streams[0], &code, jw);
+    Ok(())
 }
 
 // ------------------------------------------------------------- sRGB detection  [jxl-plus]
