@@ -6,7 +6,9 @@
 //   playing             the left stick walks and RT fires (whatever the view shows: the agent's page draws no 3D view),
 //                       Menu pauses ("Weiterspielen" has the focus), B plays on, Menu and the D-pad to "Raum verlassen",
 //                       A leaves
-//   the settings        A on "Einstellungen", RB to the page of the pad: the pad's name and its buttons, B back
+//   the settings        A on "Einstellungen", RB to the page of the pad: the pad's name and its buttons; LB to the
+//                       picture: a click on "Vollbild" (a gesture) puts the page into full screen, the browser's own
+//                       leaving unchecks it, A on it (no gesture; Chromium only) is refused and leaves it unchecked; B back
 //   no error of the page in all that
 //
 //   python build_rs.py app game1 --target web
@@ -70,10 +72,10 @@ function fake() {
   Element.prototype.requestPointerLock=function() {window.__lockAsked++;return Promise.reject(new DOMException('blocked by the test','NotAllowedError'));};
 }
 // the menu's ids (apps/game1/src/app.rs)
-const ID={practice:122,settings:123,quit:124,cont:125,leave:126};
+const ID={practice:122,settings:123,quit:124,cont:125,leave:126,full:214};
 const pad=({held=[],axes=[0,0,0,0]}={})=>({id:'Xbox 360 Controller (XInput STANDARD GAMEPAD)',mapping:'standard',
   buttons:Array.from({length:17},(_,i)=>({value:held.includes(i)?1:0,pressed:held.includes(i)})),axes});
-const A=0,B=1,RT=7,START=9,UP=12,DOWN=13,RB=5;
+const A=0,B=1,LB=4,RB=5,RT=7,START=9,UP=12,DOWN=13;
 
 let failures=0;
 for(const engine of engines) {
@@ -138,11 +140,50 @@ for(const engine of engines) {
     for(let k=0;k<4;k++) await press(RB);
     await until(page,has('Gamepad: Xbox 360 Controller (XInput STANDARD GAMEPAD)'),'RB: the page of the pad names it');
     await until(page,has('Springen: A'),'... and its buttons');
+    // the full screen in the browser: a click on "Vollbild" (a gesture) asks the page's Fullscreen API, the browser's own
+    // leaving unchecks it; A on it is no gesture: the browser refuses and it stays unchecked
+    await press(LB);
+    await press(LB);
+    await until(page,has('Vollbild'),'LB twice: the picture');
+    const full=async()=>(await inspect(page)).widgets.find(w=>w.id===ID.full)?.value;
+    const w=(await inspect(page)).widgets.find(x=>x.id===ID.full);
+    const box=await page.locator('canvas').first().boundingBox(), dpr=await page.evaluate(()=>devicePixelRatio);
+    await page.mouse.click(box.x+(w.rect[0]+w.rect[2]/2)/dpr,box.y+(w.rect[1]+w.rect[3]/2)/dpr);
+    await page.waitForFunction(()=>document.fullscreenElement!==null,null,{timeout:5000});
+    for(const end=Date.now()+5000;Date.now()<end && await full()!==1;) await wait(80);
+    assert.equal(await full(),1,'"Vollbild" checked with the page in full screen');
+    await page.evaluate(()=>document.exitFullscreen());
+    for(const end=Date.now()+5000;Date.now()<end && await full()!==0;) await wait(80);
+    assert.equal(await full(),0,'the browser left full screen: "Vollbild" unchecked');
+    // A on it is no gesture (Chromium only: every evaluate of Playwright is one, so the page is asked through the DevTools
+    // protocol without one, after the last gesture expired, as apps/desktest/tests/fullscreen_web.mjs does; Playwright's
+    // Firefox grants full screen without a gesture)
+    let refused='(Chromium only)';
+    if(engine==='chromium') {
+      const cdp=await page.context().newCDPSession(page);
+      const quiet=async expression=>{
+        const r=await cdp.send('Runtime.evaluate',{expression,awaitPromise:true,returnByValue:true,userGesture:false});
+        assert.ok(!r.exceptionDetails,`evaluate: ${JSON.stringify(r)}`);
+        return r.result.value;
+      };
+      const qset=state=>quiet(`window.__padSet(0,${JSON.stringify(state)})`);
+      const qpress=async b=>{await qset(pad({held:[b]}));await wait(150);await qset(pad());await wait(150);};
+      const qinspect=async()=>(await quiet(`window.jfguiAgent.request(${JSON.stringify({jsonrpc:'2.0',id:++id,method:'state/inspect',params:{domain:'ui',limit:300}})})`)).result;
+      await wait(6000);
+      for(let k=0;k<8 && (await qinspect()).focus!==ID.full;k++) await qpress(DOWN);
+      assert.equal((await qinspect()).focus,ID.full,'the D-pad to "Vollbild"');
+      await qpress(A);
+      await wait(800);
+      assert.equal(await quiet('!!document.fullscreenElement'),false,'A is no gesture: the browser refuses');
+      for(const end=Date.now()+5000;Date.now()<end && (await qinspect()).widgets.find(w=>w.id===ID.full)?.value!==0;) await wait(80);
+      assert.equal((await qinspect()).widgets.find(w=>w.id===ID.full)?.value,0,'A: "Vollbild" unchecked again');
+      refused='refused';
+    }
     await press(B);
     await until(page,lacks('Zurück'),'B: back');
     assert.equal(await page.evaluate(()=>window.__lockAsked),0,'the lock never asked for');
     assert.deepEqual(errors,[],'errors of the page');
-    console.log(`[${engine}] ok (${await browser.version()})`);
+    console.log(`[${engine}] ok (${await browser.version()}; the pad's A on "Vollbild": ${refused})`);
   } catch(error) {
     failures++;
     console.log(`[${engine}] FAIL ${error.message}`);

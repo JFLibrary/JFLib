@@ -22,6 +22,8 @@ Gassen, the quarry's terraces and ridge), hold them a while, go after an enemy t
 (Leicht, Mittel, Schwer) changes their reaction, aim, tracking, weapons, how often they climb, cover (Schwer, hurt or
 reloading, goes out of sight) and what a bot's hit does to a player (a tenth at Leicht and Mittel, two at Schwer). Mittel fights as the bots
 before did.
+Wave 4 brought game pads (the whole game and the menus, without the pointer lock; a page of the settings for the pad) and
+the full screen as a setting (F11).
 
 ## Run
 
@@ -33,7 +35,7 @@ build/win/game1-server.exe --mode team --map 0     # rooms whose creator chooses
 build/win/game1-server.exe --difficulty hard       #   ... and their bots are Schwer (easy, medium, hard)
 python build_rs.py app game1 --target web          # the browser build, served by the server:
 build/win/game1-server.exe --web build/web/game1   #   http://127.0.0.1:27960/
-python build_rs.py test game1                      # tests/check.uis, loopback.uis, rounds.uis, shot.uis, settings.uis, start.uis
+python build_rs.py test game1                      # tests/check.uis, loopback.uis, rounds.uis, shot.uis, settings.uis, start.uis, pad.uis
 build/win/game1.exe --mute                         # the window without sound (a run with --script never sounds)
 build/win/game1.exe --stats                        # the window measures in a room: a line every 10 s (src/stats.rs)
 build/win/game1.exe --sounds DIR                   # every sound as a WAV file, a fight and liste.txt, to listen to
@@ -50,6 +52,7 @@ build/win/game1.exe --map-pictures DIR             # every map in the game's loo
                                                    #   with the bots' ways from above and where bots went (wege, spuren_*)
 build/win/game1.exe --bench-maps                   # every map's triangles and the time of a frame on it
 node apps/game1/tests/sound_web.mjs                # the sound in headless, muted Chromium (measured inside the page)
+node apps/game1/tests/pad_web.mjs                  # a game pad in headless Chromium and Firefox (a fake Gamepad API)
 node apps/game1/tests/browser_window.mjs           # by hand: Chrome, Firefox and game1 in real windows against the server
 python apps/game1/tools/shaders.py [--check]       # src/upscale.wgsl as SPIR-V words again (src/upscale_spv.rs)
 python apps/game1/tools/content.py [--check]       # the maps, figure, weapons and shell from JFScript again (byte for byte)
@@ -62,8 +65,16 @@ the room's map, mode and difficulty, and the pause menu names them.
 Controls: click into the view to play (that click does not shoot), W A S D by their place on the keyboard, the mouse
 looks, left button fires, 1 to 4 or the wheel take another weapon, the right button holds the Präzisionsgewehr's zoom,
 R reloads, Space jumps (held: on every landing), Ctrl or C crouches, Shift walks, Tab holds the scoreboard (open at the
-end of a round), Esc pauses (the pointer lock ends). These are the defaults: the settings bind every action again. The menus work with the keyboard
-alone.
+end of a round), Esc pauses (the pointer lock ends), F11 the full screen (the desktop; the browser keeps its own F11). These
+are the defaults: the settings bind every action again. The menus work with the keyboard alone.
+
+With a game pad (Xbox names; a PlayStation or Nintendo pad by the same places): A on a way into a room plays with the pad,
+without the pointer lock (that press fires nothing). The left stick walks, the right stick looks, RT fires, LT holds the
+zoom, A jumps, B crouches, X reloads, Y or RB the next weapon, LB the one before, the D-pad the four (up, right, down,
+left: 1 to 4), the left stick pressed walks quietly, View holds the scoreboard, Menu pauses. In the menus the D-pad or the
+left stick walks, left and right change a value, A presses, B goes back (in the pause: plays on), LB and RB change the page
+of the settings; the text boxes need the keyboard. The settings' page "Gamepad" has the pad's sensitivity, dead zone and
+inversion and lists its buttons.
 
 ## Files
 
@@ -72,7 +83,7 @@ alone.
 | `crates/game1_core/` | the game without a GPU, shared with `apps/game1-server`: `rules.rs` (all numbers, the difficulties), `map.rs` (the `.g1m` format, the map's physics world), `guns.rs` (the four weapons as a part of the predicted state), `movement.rs` (the character controller and the weapons behind `game::net::Movement`; among the other figures: they block each other, nobody stands on a head), `crowd.rs` (the figures as capsules of a physics world: the room moves them in id order, a client predicts among the others of its newest snapshot; a free place beside an occupied spawn point), `shell.rs` (the Werfer's shells and their bursts), `sim.rs` (the room: `RoomSim`, free for all or Team, rounds), `round.rs` (the room's state as a replicated entity, the creator's choice, the maps of a room, what a client follows of it), `nav.rs` (the bots' ways: way points, links of a kind, high places, shortest ways), `bot.rs` (the bots' minds and their `Skill` by difficulty), `host.rs` (the server's loop on real sockets) |
 | `content/*.jfs` | the maps (`werft.jfs`, `gassen.jfs`, `steinbruch.jfs`; `map::MAPS` gives each its id), the figure (`figur.jfs`, with the Funkenwerfer), the weapons (`streuer.jfs`, `werfer.jfs`, `praezision.jfs`) and the Werfer's shell (`geschoss.jfs`) in JFScript for `apps/modeltool`; `*.g1m` the baked files the game reads |
 | `tools/content.py` | modeltool + `game1 --bake` for every script (the pictures without the maps' invisible parts); `--check` rebuilds and compares the bytes |
-| `src/app.rs`, `src/settings.rs` | the window: menus (with the map and the mode), HUD (the round, the team scores, name tags, the end of a round); the settings' pages (keys from the action map, picture, frame limit, volumes) and what they keep |
+| `src/app.rs`, `src/settings.rs`, `src/pads.rs` | the window: menus (with the map and the mode), HUD (the round, the team scores, name tags, the end of a round); the settings' pages (keys from the action map, picture, frame limit, full screen, volumes, the game pad) and what they keep; the menus with a game pad |
 | `src/sound.rs`, `src/ears.rs` | the synthesiser and the player over lib/game's spatial audio; what a client hears (a correction never repeats a shot) |
 | `src/play.rs`, `src/local.rs` | a client while it plays (prediction, effects, HUD state); the practice mode's server in this process |
 | `src/shells.rs` | the shells in a client's picture: the others' at the render time, the own one at once |
@@ -83,4 +94,4 @@ alone.
 | `src/t_*.rs`, `src/bench.rs`, `src/loopback.rs` | the test groups, the measurements, real sockets on 127.0.0.1 |
 | `src/client.rs` | `--client`: headless clients played by the bots' minds against a server, on the desktop and in the browser (the measurements of docs/NETCODE.md "Echtes Netz") |
 | `src/stats.rs` | `--stats`: what the window measures while it plays in a room (a line every 10 s) |
-| `tests/` | the scripts `build_rs.py test game1` runs; `web.mjs` runs the console paths in Node; `browser.mjs` the browser as a client of game1-server, `sound_web.mjs` the sound in the browser; `browser_window.mjs` (by hand) real browser windows and a desktop window against the server |
+| `tests/` | the scripts `build_rs.py test game1` runs; `web.mjs` runs the console paths in Node; `browser.mjs` the browser as a client of game1-server, `sound_web.mjs` the sound in the browser, `pad_web.mjs` a game pad in the browser; `browser_window.mjs` (by hand) real browser windows and a desktop window against the server |
