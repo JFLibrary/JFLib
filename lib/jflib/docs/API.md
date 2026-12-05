@@ -3159,6 +3159,11 @@ main window, ids of their own in any other).  Tabs of a floating window drag the
 same way onto the main window's markers (the pointer stays with the floating window); its pin
 button or a double click docks it where it came from, its close button hides its panels.  Esc
 cancels a hold and a drag (the release is no click then).
+A floating window dragged by its title bar (WF_MOVE_SELF, where the platform tells the
+pointer on the screen) follows the pointer and shows the same markers: released over one or
+over a tab strip, its panels dock there; elsewhere the window stays where it was moved.  The
+markers and the preview are drawn over the dragged window too (it covers the place under the
+pointer).  Esc ends the move where the window is.
 Keyboard: the tab strip of a group is one focus stop (Left / Right / Home / End switch tabs,
 the menu key or Shift+F10 open the group's menu with every move), Ctrl+PgDn / Ctrl+PgUp switch
 tabs while the focus is anywhere in the group, DockState::focus(id) brings a panel forward
@@ -6267,6 +6272,11 @@ WF_TOUCH_HOLD: u32 = 512  // a finger moves it by the title bar only after resti
 /// window without WM_TRANSIENT_FOR / an xdg_toplevel without a parent); macOS gives it an owned
 /// window for now
 WF_APP: u32 = 1024
+/// its title bar is no drag region for the system: the app moves the window itself while the
+/// title bar is held (a dock's floating window, which docks where it is dropped); where the
+/// platform cannot tell the pointer's place on the screen (plat::cursor_screen: Linux, macOS)
+/// the system moves it as any other
+WF_MOVE_SELF: u32 = 2048
 UWS_OPEN: u32 = 1
 UWS_VISIBLE: u32 = 2
 UWS_ACTIVE: u32 = 4
@@ -35023,6 +35033,10 @@ callbacks (refresh, hit hook) never hold a reference across a Win32 call.
 - **`fn win_set_rect(w: i32, x: i32, y: i32, cw: i32, ch: i32)`**
   client origin (screen px) and client size; PW_KEEP keeps a field
 
+- **`fn cursor_screen() -> Option<[i32; 2]>`**
+  the pointer on the screen (px, as win_get_rect gives a client origin), asked at any time --
+  also while a window holds the capture and the pointer is outside every window
+
 - **`fn win_get_rect(w: i32) -> Option<[i32; 4]>`**
   client origin (screen px) and client size (minimized: where it was); None: no window
 
@@ -41304,6 +41318,11 @@ The OS layers (win_api.rs; linux_disp.rs -> Wayland / X11) implement the win_* c
   WST_\* bits of the current window
 
 - **`fn window_cmd(cmd: u32)`**
+
+- **`fn cursor_screen() -> Option<[i32; 2]>`**
+  the pointer on the screen (px, as win_get_rect gives a client origin), asked at any time:
+  Windows (win_api.rs); None here (X11 and macOS could tell it, Wayland cannot), so a window
+  that would follow the pointer itself is moved by the system instead (WF_MOVE_SELF)
 
 - **`fn begin_move()`**
   let the system move the current window (on a button press)

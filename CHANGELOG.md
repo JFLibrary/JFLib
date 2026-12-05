@@ -88,6 +88,10 @@ Add entries with `python build_rs.py changelog "What changed" --type added|chang
 - **ui:** `next_dialog_max(dip)`: the next `dialog_begin` may grow wider than the style's `SM_DLG_MAX` (still inside the window): a dialog whose content has a fixed width the style cannot hold no longer reaches past its edge
 - **ui:** `ribbon_small_split_button(id, menu_id, label, menu_label, icon, flags, menu_flags)`: a one-row split button whose action and chevron share one outline and hover look, with a hairline between them while either is pointed at; both parts focusable and named, Alt+Down or F4 opens the menu
 - **ui:** `DP_ASK` (a `DockPanel` flag) and `DockState::hide_asked`: the panel's hide button, its menu row Ausblenden and its floating window's close button leave it shown and report it once, so the app can ask first
+- **plat:** `cursor_screen()`: the pointer on the screen (px, as `win_get_rect` gives a client origin), asked at any time, also while a window holds the capture: Windows; None on the other systems
+- **ui:** `WF_MOVE_SELF` (a window flag): the title bar is no drag region for the system, the app moves the window itself while it is held (only where `plat::cursor_screen` answers, and in headless runs)
+- **ui:** Dock: a floating window dragged by its title bar follows the pointer and shows the drop markers (drawn over the dragged window too); released over a marker or a tab strip its panels dock there, elsewhere it stays where it was moved; a click docks nothing, Esc ends the move (Windows and headless runs; Linux and macOS move it as before). docktest title.uis
+- **JFDiagrammer:** a floating panel (Shapes, the task panes) docks by dragging its window's title bar onto a marker, as in Windows apps (Windows; the user's bug report, point 3)
 
 ### Changed
 
