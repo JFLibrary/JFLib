@@ -10,8 +10,9 @@
 //                                    elsewhere or repeated
 //   quiet()                          a guard: only errors are logged while it lives
 //   Run::new(name)                   counts and times one target's calls: run.call(k, &input, f)
-//                                    (f says whether the parser took the input); run.line() for
-//                                    the summary, run.worst_us for a bound
+//                                    (f says whether the parser took the input; call returns
+//                                    that too); run.line() for the summary, run.worst_us for a
+//                                    bound
 //   memory()                         the process's peak memory against PEAK_MIB (Linux, Android);
 //                                    memory_since(before) for what a run itself added
 //   scale()                          JFLIB_FUZZ_SCALE=N multiplies the rounds of a local run (1 to
@@ -209,8 +210,8 @@ impl Run {
         };
         Run { name, runs: 0, took: 0, worst_us: 0, worst_at: 0, all_us: 0, trace }
     }
-    /// runs f on input number k; f tells whether the parser took it
-    pub fn call(&mut self, k: usize, input: &[u8], f: impl FnOnce(&[u8]) -> bool) {
+    /// runs f on input number k; f tells whether the parser took it (also returned)
+    pub fn call(&mut self, k: usize, input: &[u8], f: impl FnOnce(&[u8]) -> bool) -> bool {
         if self.trace > 0 {
             let bytes = if self.trace == 2 { format!(" {}", hex(input)) } else { String::new() };
             plat::write_stdout(format!("trace {} {k} ({} bytes){bytes}\n", self.name, input.len()).as_bytes());
@@ -225,6 +226,7 @@ impl Run {
             self.worst_us = us;
             self.worst_at = k;
         }
+        ok
     }
     /// "N inputs: M taken, the slowest X ms (#k), all Y ms"
     pub fn line(&self) -> String {
