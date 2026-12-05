@@ -322,7 +322,8 @@ def title():
            T("Überschrift einer Seite oder eines Bereichs.", "The heading of a page or a section.", "El título de una página o sección.",
              "Il titolo di una pagina o di una sezione.", "Le titre d'une page ou d'une section."),
            T("Titel, Überschrift, Kopf, Headline", "title, heading, headline", "título, encabezado", "titolo, intestazione", "titre, en-tête"),
-           "Überschrift 320 x 32 px, 16 pt fett, linksbündig.  Visio: „Titel“ (SH-234, SH-240).", 320, 32,
+           "Überschrift 320 x 40 px (eine Zeile 16 pt passt ganz hinein), 16 pt fett, linksbündig.\n"
+           "Visio: „Titel“ (SH-234, SH-240).", 320, 40,
            text=T("Titel", "Title", "Título", "Titolo", "Titre"))
     m.look(nofill=True, noline=True, size=16, bold=True)
     m.text_box("0", "Height*0.5", "Width", "Height", locx="0", halign=0)

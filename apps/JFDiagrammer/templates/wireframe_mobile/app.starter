@@ -113,7 +113,7 @@ photos:  Stencil = "wf_mobile_media"; Master = "Carousel"
 name:    Stencil = "wf_mobile_text"; Master = "Title"
          PinX = 240.5 mm; PinY = 125.2 mm; PinX.us = 8.98 in; PinY.us = 5.168 in
          In = "screen3"
-         Width = 64 mm; Width.us = 2.56 in; Height = 6.4 mm; Height.us = 0.256 in
+         Width = 64 mm; Width.us = 2.56 in; Height = 8 mm; Height.us = 0.32 in
         Text.de = "Wanderschuh"; Text.en = "Hiking boot"; Text.es = "Bota de montaña"
         Text.it = "Scarpone"; Text.fr = "Chaussure de randonnée"
 stars:   Stencil = "wf_mobile_text"; Master = "Rating"

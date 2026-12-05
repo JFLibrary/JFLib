@@ -32,52 +32,52 @@ side:    Stencil = "wf_web_nav"; Master = "Vertical navigation"
          PinX = 45.3 mm; PinY = 151.2 mm; PinX.us = 1.372 in; PinY.us = 6.168 in
          In = "browser"
 title:   Stencil = "wf_web_text"; Master = "Title"
-         PinX = 103.7 mm; PinY = 149.6 mm; PinX.us = 3.708 in; PinY.us = 6.104 in
+         PinX = 103.7 mm; PinY = 148.8 mm; PinX.us = 3.708 in; PinY.us = 6.072 in
          In = "browser"
         Text.de = "Kontakt"; Text.en = "Contact"; Text.es = "Contacto"
         Text.it = "Contatti"; Text.fr = "Contact"
 intro:   Stencil = "wf_web_text"; Master = "Paragraph"
-         PinX = 103.7 mm; PinY = 140.4 mm; PinX.us = 3.708 in; PinY.us = 5.736 in
+         PinX = 103.7 mm; PinY = 136.8 mm; PinX.us = 3.708 in; PinY.us = 5.592 in
          In = "browser"
         Text.de = "Schreiben Sie uns. Wir antworten in der Regel innerhalb eines Werktags."; Text.en = "Write to us. We usually reply within one working day."; Text.es = "Escríbanos. Normalmente respondemos en un día laborable."
         Text.it = "Scriveteci. Di solito rispondiamo entro un giorno lavorativo."; Text.fr = "Écrivez-nous. Nous répondons en général sous un jour ouvré."
 l_name:  Stencil = "wf_web_text"; Master = "Text label"
-         PinX = 91.7 mm; PinY = 134.4 mm; PinX.us = 3.228 in; PinY.us = 5.496 in
+         PinX = 91.7 mm; PinY = 132.4 mm; PinX.us = 3.228 in; PinY.us = 5.416 in
          In = "browser"
         Text.de = "Name"; Text.en = "Name"; Text.es = "Nombre"
         Text.it = "Nome"; Text.fr = "Nom"
 f_name:  Stencil = "wf_web_text"; Master = "Text field"
-         PinX = 95.7 mm; PinY = 128.4 mm; PinX.us = 3.388 in; PinY.us = 5.256 in
+         PinX = 95.7 mm; PinY = 126.4 mm; PinX.us = 3.388 in; PinY.us = 5.176 in
          In = "browser"
         Text.de = "Ihr Name"; Text.en = "Your name"; Text.es = "Su nombre"
         Text.it = "Il vostro nome"; Text.fr = "Votre nom"
 l_mail:  Stencil = "wf_web_text"; Master = "Text label"
-         PinX = 91.7 mm; PinY = 121.2 mm; PinX.us = 3.228 in; PinY.us = 4.968 in
+         PinX = 91.7 mm; PinY = 119.2 mm; PinX.us = 3.228 in; PinY.us = 4.888 in
          In = "browser"
         Text.de = "E-Mail"; Text.en = "Email"; Text.es = "Correo electrónico"
         Text.it = "E-mail"; Text.fr = "E-mail"
 f_mail:  Stencil = "wf_web_text"; Master = "Text field"
-         PinX = 95.7 mm; PinY = 115.2 mm; PinX.us = 3.388 in; PinY.us = 4.728 in
+         PinX = 95.7 mm; PinY = 113.2 mm; PinX.us = 3.388 in; PinY.us = 4.648 in
          In = "browser"
         Text.de = "name@beispiel.de"; Text.en = "name@example.com"; Text.es = "nombre@ejemplo.es"
         Text.it = "nome@esempio.it"; Text.fr = "nom@exemple.fr"
 l_msg:   Stencil = "wf_web_text"; Master = "Text label"
-         PinX = 91.7 mm; PinY = 108 mm; PinX.us = 3.228 in; PinY.us = 4.44 in
+         PinX = 91.7 mm; PinY = 106 mm; PinX.us = 3.228 in; PinY.us = 4.36 in
          In = "browser"
         Text.de = "Nachricht"; Text.en = "Message"; Text.es = "Mensaje"
         Text.it = "Messaggio"; Text.fr = "Message"
 f_msg:   Stencil = "wf_web_text"; Master = "Text editor"
-         PinX = 103.7 mm; PinY = 94 mm; PinX.us = 3.708 in; PinY.us = 3.88 in
+         PinX = 103.7 mm; PinY = 92 mm; PinX.us = 3.708 in; PinY.us = 3.8 in
          In = "browser"
          Width = 64 mm; Width.us = 2.56 in; Height = 24 mm; Height.us = 0.96 in
 agree:   Stencil = "wf_web_controls"; Master = "Check box"
-         PinX = 103.7 mm; PinY = 78 mm; PinX.us = 3.708 in; PinY.us = 3.24 in
+         PinX = 103.7 mm; PinY = 76 mm; PinX.us = 3.708 in; PinY.us = 3.16 in
          In = "browser"
          Width = 64 mm; Width.us = 2.56 in; Height = 4.8 mm; Height.us = 0.192 in
         Text.de = "Ich stimme der Datenschutzerklärung zu"; Text.en = "I agree to the privacy policy"; Text.es = "Acepto la política de privacidad"
         Text.it = "Accetto l'informativa sulla privacy"; Text.fr = "J'accepte la politique de confidentialité"
 send:    Stencil = "wf_web_controls"; Master = "Button"
-         PinX = 83.7 mm; PinY = 69.6 mm; PinX.us = 2.908 in; PinY.us = 2.904 in
+         PinX = 83.7 mm; PinY = 67.6 mm; PinX.us = 2.908 in; PinY.us = 2.824 in
          In = "browser"
          Actions = "Look1"
         Text.de = "Senden"; Text.en = "Send"; Text.es = "Enviar"

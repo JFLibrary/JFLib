@@ -1,5 +1,6 @@
 # Erzeugt von stencils/make_wireframe.py (JD39) -- nicht von Hand ändern.
-# Überschrift 320 x 32 px, 16 pt fett, linksbündig.  Visio: „Titel“ (SH-234, SH-240).
+# Überschrift 320 x 40 px (eine Zeile 16 pt passt ganz hinein), 16 pt fett, linksbündig.
+# Visio: „Titel“ (SH-234, SH-240).
 master: Title
 name.de: Titel
 name.en: Title
@@ -25,8 +26,8 @@ text.fr: Titre
 [Shape]
 Width = 64 mm
 Width.us = 2.56 in
-Height = 6.4 mm
-Height.us = 0.256 in
+Height = 8 mm
+Height.us = 0.32 in
 LineColor = #595959
 LineWeight = 0.75 pt
 LinePattern = 0

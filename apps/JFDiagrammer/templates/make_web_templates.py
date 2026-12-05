@@ -127,22 +127,22 @@ def web_shapes():
     s += shape("nav", "wf_web_nav", "Horizontal navigation", WEB.pin(960, 40), None, inside + ['Actions = "Active5"'])
     s += shape("crumbs", "wf_web_nav", "Breadcrumb", WEB.pin(264, 100), None, inside)
     s += shape("side", "wf_web_nav", "Vertical navigation", WEB.pin(124, 128), None, inside)
-    s += shape("title", "wf_web_text", "Title", WEB.pin(416, 136), T("Kontakt", "Contact", "Contacto", "Contatti", "Contact"), inside)
-    s += shape("intro", "wf_web_text", "Paragraph", WEB.pin(416, 182),
+    s += shape("title", "wf_web_text", "Title", WEB.pin(416, 140), T("Kontakt", "Contact", "Contacto", "Contatti", "Contact"), inside)
+    s += shape("intro", "wf_web_text", "Paragraph", WEB.pin(416, 200),
                T("Schreiben Sie uns. Wir antworten in der Regel innerhalb eines Werktags.",
                  "Write to us. We usually reply within one working day.", "Escríbanos. Normalmente respondemos en un día laborable.",
                  "Scriveteci. Di solito rispondiamo entro un giorno lavorativo.", "Écrivez-nous. Nous répondons en général sous un jour ouvré."), inside)
-    s += shape("l_name", "wf_web_text", "Text label", WEB.pin(356, 212), T("Name", "Name", "Nombre", "Nome", "Nom"), inside)
-    s += shape("f_name", "wf_web_text", "Text field", WEB.pin(376, 242), T("Ihr Name", "Your name", "Su nombre", "Il vostro nome", "Votre nom"), inside)
-    s += shape("l_mail", "wf_web_text", "Text label", WEB.pin(356, 278), T("E-Mail", "Email", "Correo electrónico", "E-mail", "E-mail"), inside)
-    s += shape("f_mail", "wf_web_text", "Text field", WEB.pin(376, 308),
+    s += shape("l_name", "wf_web_text", "Text label", WEB.pin(356, 222), T("Name", "Name", "Nombre", "Nome", "Nom"), inside)
+    s += shape("f_name", "wf_web_text", "Text field", WEB.pin(376, 252), T("Ihr Name", "Your name", "Su nombre", "Il vostro nome", "Votre nom"), inside)
+    s += shape("l_mail", "wf_web_text", "Text label", WEB.pin(356, 288), T("E-Mail", "Email", "Correo electrónico", "E-mail", "E-mail"), inside)
+    s += shape("f_mail", "wf_web_text", "Text field", WEB.pin(376, 318),
                T("name@beispiel.de", "name@example.com", "nombre@ejemplo.es", "nome@esempio.it", "nom@exemple.fr"), inside)
-    s += shape("l_msg", "wf_web_text", "Text label", WEB.pin(356, 344), T("Nachricht", "Message", "Mensaje", "Messaggio", "Message"), inside)
-    s += shape("f_msg", "wf_web_text", "Text editor", WEB.pin(416, 414), None, inside + [size(320, 120)])
-    s += shape("agree", "wf_web_controls", "Check box", WEB.pin(416, 494),
+    s += shape("l_msg", "wf_web_text", "Text label", WEB.pin(356, 354), T("Nachricht", "Message", "Mensaje", "Messaggio", "Message"), inside)
+    s += shape("f_msg", "wf_web_text", "Text editor", WEB.pin(416, 424), None, inside + [size(320, 120)])
+    s += shape("agree", "wf_web_controls", "Check box", WEB.pin(416, 504),
                T("Ich stimme der Datenschutzerklärung zu", "I agree to the privacy policy", "Acepto la política de privacidad",
                  "Accetto l'informativa sulla privacy", "J'accepte la politique de confidentialité"), inside + [size(320, 24)])
-    s += shape("send", "wf_web_controls", "Button", WEB.pin(316, 536), T("Senden", "Send", "Enviar", "Invia", "Envoyer"), inside + ['Actions = "Look1"'])
+    s += shape("send", "wf_web_controls", "Button", WEB.pin(316, 546), T("Senden", "Send", "Enviar", "Invia", "Envoyer"), inside + ['Actions = "Look1"'])
     s += shape("card", "wf_mobile_containers", "Image and text card", WEB.pin(920, 300), None, inside)
     s += shape("footer", W, "Footer", WEB.pin(640, 664), None, inside)
     s += tip("tip", (243.0, 16.0), (9.2, 0.6),
@@ -214,7 +214,7 @@ def mobile_shapes():
     s += shape("top3", "wf_mobile_nav", "Top app bar", c.pin(180, 52), T("Schuhe", "Shoes", "Zapatos", "Scarpe", "Chaussures"), i3)
     s += shape("photos", "wf_mobile_media", "Carousel", c.pin(180, 180), None, i3)
     s += shape("name", "wf_mobile_text", "Title", c.pin(180, 304), T("Wanderschuh", "Hiking boot", "Bota de montaña", "Scarpone", "Chaussure de randonnée"),
-               i3 + [size(320, 32)])
+               i3 + [size(320, 40)])
     s += shape("stars", "wf_mobile_text", "Rating", c.pin(80, 340), None, i3)
     s += shape("about", "wf_mobile_text", "Paragraph", c.pin(180, 404), None, i3 + [size(320, 80)])
     s += shape("buy", "wf_mobile_controls", "Button", c.pin(180, 480),
