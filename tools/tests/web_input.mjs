@@ -5,8 +5,13 @@
 // Checks: a press in the field locks the canvas (requestPointerLock from the press), the motion while locked adds up in
 // the app (movementX / movementY -> jfgui_motion), the presses of all three buttons while locked reach it, the keys carry KeyboardEvent.code as USB HID usages (KeyEvent::code),
 // Esc lets the lock go and is no key of the app; the button "Zeiger fangen" locks at once (the press's activation still
-// holds when the app asks), and no error of the page in all that.  What the browser does with a real mouse (unadjustedMovement, the cursor) the user checks by
-// hand (docs/GUIDE.md "Pointer lock").
+// holds when the app asks), and no error of the page in all that.  A lock asked for and not granted yet: the next press
+// in the canvas asks again and still reaches the app.  The page's first requests are held back there (an init script: as
+// for a window without the focus, the lock does not come), the press's request goes to the browser; Chromium's
+// setPointerCapture throws "InvalidStateError" while that request is on its way, Firefox's does not, so Firefox gets
+// Chrome's rule from the init script.  Until 2026-12-05 web/loader.js lost that press (the throw came before the press
+// went to the app; docs/GAME1.md).  What the browser does with a real mouse (unadjustedMovement, the cursor) the user
+// checks by hand (docs/GUIDE.md "Pointer lock").
 import assert from 'node:assert/strict';
 import {createServer} from 'node:http';
 import {readFile} from 'node:fs/promises';
@@ -48,17 +53,53 @@ async function until(page,predicate,description,timeout=10000) {
   throw new Error(`Timed out: ${description}; last=${JSON.stringify(last.map(w=>w.label).filter(Boolean))}`);
 }
 const has=s=>labels=>labels.includes(s);
+// the agent's click on a widget: no gesture of the user (the page's activation stays as it was)
+async function agentClick(page,label) {
+  for(let attempt=0;;attempt++) {
+    const inspect=await page.evaluate(request=>window.jfguiAgent.request(request),{jsonrpc:'2.0',id:++id,method:'state/inspect',params:{domain:'ui',limit:200}});
+    const w=inspect.result.widgets.find(x=>x.label===label);
+    assert.ok(w,`a widget "${label}"`);
+    const r=await page.evaluate(request=>window.jfguiAgent.request(request),{jsonrpc:'2.0',id:++id,method:'actions/execute',
+      params:{action:'ui.click',input:{id:w.id},expectedRevision:inspect.result.revision}});
+    if(!r?.error) return;
+    assert.ok(r.error.data?.code==='revision_conflict' && attempt<20,`click ${label}: ${JSON.stringify(r)}`);
+  }
+}
+// (an init script) the lock's requests held back while window.__lockHold (the lock does not come, as for a window without
+// the focus); with chromeRule setPointerCapture throws while a request that went to the browser is unanswered, as
+// Chromium's does by itself
+function holdLock(chromeRule) {
+  const request=Element.prototype.requestPointerLock, capture=Element.prototype.setPointerCapture;
+  let pending=false;
+  window.__lockHold=true;
+  document.addEventListener('pointerlockchange',()=>{pending=false;});
+  document.addEventListener('pointerlockerror',()=>{pending=false;});
+  Element.prototype.requestPointerLock=function(...args) {
+    if(window.__lockHold) return new Promise(()=>{});
+    pending=true;
+    return request.apply(this,args);
+  };
+  if(chromeRule) Element.prototype.setPointerCapture=function(id) {
+    if(pending) throw new DOMException("Failed to execute 'setPointerCapture' on 'Element': InvalidStateError",'InvalidStateError');
+    return capture.call(this,id);
+  };
+}
+async function open(browser,engine,init) {
+  const page=await browser.newPage();
+  if(init) await page.addInitScript(init,engine==='firefox');
+  page.on('console',m=>{if(m.type()==='error')console.log(`[${engine}] console: ${m.text()}`);});
+  page.errors=[];
+  page.on('pageerror',e=>page.errors.push(e.message));
+  await page.goto(`${base}/inputtest/?agent=1`);
+  await page.waitForFunction(()=>window.jfguiAgent && document.body?.dataset?.compute!==undefined,{timeout:45000});
+  return page;
+}
 let failures=0;
 for(const engine of engines) {
   const type=playwright[engine];
   const browser=await launchWasm(type,{headless:true,...(engine==='chromium'?chromiumOptions():{})});
   try {
-    const page=await browser.newPage();
-    page.on('console',m=>{if(m.type()==='error')console.log(`[${engine}] console: ${m.text()}`);});
-    const errors=[];
-    page.on('pageerror',e=>errors.push(e.message));
-    await page.goto(`${base}/inputtest/?agent=1`);
-    await page.waitForFunction(()=>window.jfguiAgent && document.body?.dataset?.compute!==undefined,{timeout:45000});
+    const page=await open(browser,engine), errors=page.errors;
     const widgets=await until(page,has('Zeiger: aus'),'the app is up');
     const field=widgets.find(w=>w.label==='Feld');
     assert.ok(field,'the field (canvas "Feld")');
@@ -104,6 +145,22 @@ for(const engine of engines) {
     await page.evaluate(()=>document.exitPointerLock());
     await until(page,has('Zeiger: aus'),'let go');
     assert.deepEqual(errors,[],'errors of the page');
+    // a lock asked for and not granted yet (a second page whose first requests are held back): the press in the canvas
+    // asks the browser again and must reach the app all the same
+    const late=await open(browser,engine,holdLock);
+    const lw=await until(late,has('Zeiger: aus'),'the second page is up');
+    await agentClick(late,'Zeiger fangen');
+    await until(late,has('Zeiger: wartet'),'the app asked, the lock does not come: the page waits for a press');
+    assert.equal(await late.evaluate(()=>document.pointerLockElement),null,'no lock yet');
+    await late.evaluate(()=>{window.__lockHold=false;});
+    const lc=await late.locator('#screen').boundingBox();
+    const lf=lw.find(w=>w.label==='Feld');
+    await late.mouse.click(lc.x+(lf.rect[0]+lf.rect[2]*0.5)/dpr,lc.y+(lf.rect[1]+lf.rect[3]*0.5)/dpr);
+    await until(late,has('Im Feld gedrückt: 1'),'the press while the lock was on its way reached the app')
+      .catch(error=>{throw new Error(`${error.message}; errors of the page: ${JSON.stringify(late.errors)}`);});
+    await until(late,has('Zeiger: gefangen'),'that press locked');
+    assert.deepEqual(late.errors,[],'errors of the page while the lock was on its way');
+    await late.close();
     console.log(`[${engine}] ok`);
   } catch(error) {
     failures++;

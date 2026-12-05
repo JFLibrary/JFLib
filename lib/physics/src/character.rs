@@ -9,6 +9,11 @@
 // The step derives the ground itself; position, velocity and crouched are all the state it reads.
 //
 // A step (docs/PHYSICS.md, "Der Character-Controller"):
+//   0. bodies the game moves (World::set_moving: platforms, lifts): the one the figure stood on when the tick
+//      began carries it where the body takes its feet, turned with it; the others push it ahead of them when
+//      they meet it on their way (a cast backwards along the body's motion); both ways are casts that go through
+//      nothing else (blocked: crushed).  On a moving body the velocity is relative to it: leaving it (a jump, an
+//      edge) adds the body's velocity at the feet, landing on one takes it off
 //   1. push out of anything the capsule overlaps (only after a teleport or a body moved into it: the
 //      controller's own moves are casts and never end inside anything)
 //   2. find the ground: a short cast down; it carries the figure when the normal is walkable (y >=
@@ -30,10 +35,10 @@
 // Gravity in the air uses the mean velocity of the tick (v - g dt / 2) for the move, so the height after k
 // free ticks is y0 + v0 t - g t^2 / 2 at t = k dt (up to rounding), whatever the tick rate.
 
-use crate::math::{Iso, Vec3, clamp, cos, max, min, sqrt};
-use crate::query::{CastHit, Contact};
+use crate::math::{Iso, Vec3, atan2, clamp, cos, max, min, sqrt};
+use crate::query::{self, CastHit, Contact};
 use crate::shape::Shape;
-use crate::world::{BodyId, Filter, World};
+use crate::world::{BodyId, Filter, World, earlier};
 use alloc::vec::Vec;
 
 /// at most so many walls one step reports in [`StepEvents::walls`]
@@ -214,6 +219,19 @@ pub struct StepEvents {
     pub pushed_out: f64,
     /// the casts this step made (for statistics)
     pub casts: u32,
+    /// the moving body ([`World::set_moving`]) the figure stood on when the tick began: it carried the figure along
+    pub carried_by: Option<BodyId>,
+    /// how far that body carried the feet (m); short of the body's own way when something stopped the figure
+    /// (`crushed`)
+    pub carried: Vec3,
+    /// how far that body turned the figure about the vertical axis (radians; counter-clockwise seen from above, as a
+    /// yaw grows that looks along -Z at 0 and along -X at pi/2): a game turns the view by it
+    pub turned: f64,
+    /// how far moving bodies that met the figure on their way pushed it (m)
+    pub pushed: f64,
+    /// a moving body carried or pushed the figure into something that stopped it: the two overlap now (the game
+    /// decides: damage, the platform stops or turns back)
+    pub crushed: bool,
 }
 
 impl StepEvents {
@@ -252,6 +270,25 @@ struct Ground {
     body: BodyId,
     /// the free distance down to it
     dist: f64,
+}
+
+/// a body that moves in this tick ([`World::set_moving`])
+#[derive(Clone, Copy)]
+struct Moving<'a> {
+    id: BodyId,
+    shape: &'a Shape,
+    /// where it was when the tick began, where it is now
+    from: Iso,
+    to: Iso,
+}
+
+/// what the figure stood on when the tick began
+#[derive(Clone, Copy, PartialEq)]
+enum Stood {
+    Air,
+    Still,
+    /// a moving body (its index in the step's list)
+    On(usize),
 }
 
 /// the walls and ceilings one slide touched
@@ -377,9 +414,26 @@ impl CharacterController {
         if !(dt > 0.0 && dt < f64::INFINITY) || !state.position.is_finite() {
             return (*state, ev);
         }
-        let mut m = Mover { c: self, world, filter, crouched: state.crouched, casts: 0 };
+        // (the bodies that move in this tick; none: the step is what it was before moving bodies, bit for bit)
+        let moves: Vec<Moving> = if world.has_moving() {
+            world.moving_bodies().filter(|(id, b, _)| filter.sees(*id, b.layers)).map(|(id, b, from)| Moving { id, shape: &b.shape, from, to: b.iso }).collect()
+        } else {
+            Vec::new()
+        };
+        let mut m = Mover { c: self, world, filter, crouched: state.crouched, casts: 0, moves: &moves, frame: None, dt, pre: None };
         let mut pos = state.position;
         let mut vel = if state.velocity.is_finite() { state.velocity } else { Vec3::ZERO };
+
+        // 0. moving bodies: carried by the one it stood on (its velocity is relative to it), pushed by the others
+        let mut stood = Stood::Still;
+        if !moves.is_empty() {
+            stood = m.stood_on(pos, vel, 3.0 * p.skin);
+            if let Stood::On(i) = stood {
+                m.frame = Some(i);
+                pos = m.carry(i, pos, &mut vel, &mut ev);
+            }
+            pos = m.pushes(pos, &mut ev);
+        }
 
         // 1. out of overlaps
         let (np, pushed) = m.push_out(pos);
@@ -407,6 +461,23 @@ impl CharacterController {
                     }
                 }
                 None => ev.stand_blocked = true,
+            }
+        }
+
+        // (moving bodies: the velocity relative to the ground now; on a moving one from the air: a landing)
+        if !moves.is_empty() {
+            let gi = ground.and_then(|g| m.index(g.body));
+            if gi != m.frame {
+                vel = m.reframe(vel, gi, pos);
+            }
+            if let (Some(g), Some(_), Stood::Air) = (ground, gi, stood) {
+                ev.landed = true;
+                ev.impact_speed = max(-vel.dot(g.normal), 0.0);
+                let h = Vec3::new(vel.x, 0.0, vel.z);
+                vel = match along(h, g.normal) {
+                    Some(t) => t * h.length(),
+                    None => Vec3::ZERO,
+                };
             }
         }
 
@@ -457,7 +528,11 @@ impl CharacterController {
         let end = if moved.stepped.is_some() {
             moved.stepped
         } else {
+            // (a moving body: whether the figure comes towards it by the velocity it moved with, before the slide
+            // clipped that against the body as if it stood still)
+            m.pre = if airborne && !moves.is_empty() { Some(mvel) } else { None };
             let g = if airborne { m.probe(pos, vel, probe, true) } else { m.probe(pos, vel, p.step_height + 2.0 * p.skin, false) };
+            m.pre = None;
             if let Some(g) = g {
                 let down = g.dist - p.skin;
                 if down > SNAP_EPS {
@@ -469,6 +544,19 @@ impl CharacterController {
             }
             g
         };
+        let mut impact = None;
+        if !moves.is_empty() {
+            // leaving a moving body keeps its velocity, landing on one takes it off (the impact: how fast the figure
+            // came towards it)
+            let ei = end.and_then(|g| m.index(g.body));
+            if let (Some(g), Some(i), true) = (end, ei, airborne) {
+                let rel = mvel + m.vel_of(m.frame, pos) - m.vel_of(Some(i), pos);
+                impact = Some(max(-rel.dot(g.normal), 0.0));
+            }
+            if ei != m.frame {
+                vel = m.reframe(vel, ei, pos);
+            }
+        }
         match end {
             Some(g) => {
                 if airborne {
@@ -491,6 +579,9 @@ impl CharacterController {
                     ev.left_ground = true;
                 }
             }
+        }
+        if let Some(i) = impact {
+            ev.impact_speed = i;
         }
         ev.casts = m.casts;
         let out = CharacterState {
@@ -639,6 +730,13 @@ struct Mover<'a> {
     filter: &'a Filter,
     crouched: bool,
     casts: u32,
+    /// the bodies that move in this tick, by id
+    moves: &'a [Moving<'a>],
+    /// the moving body the velocity is relative to (None: the world)
+    frame: Option<usize>,
+    dt: f64,
+    /// the velocity whether the figure comes towards a moving body is judged by, when not the one given (landing)
+    pre: Option<Vec3>,
 }
 
 impl Mover<'_> {
@@ -674,10 +772,175 @@ impl Mover<'_> {
     fn probe(&mut self, feet: Vec3, vel: Vec3, dist: f64, leave: bool) -> Option<Ground> {
         let (body, h) = self.cast(feet, Vec3::new(0.0, -dist, 0.0))?;
         let normal = self.support(feet, &h)?;
-        if leave && vel.dot(normal) > LEAVE_SPEED {
+        if leave && self.relative(vel, body, feet).dot(normal) > LEAVE_SPEED {
             return None;
         }
         Some(Ground { normal, body, dist: h.fraction * dist })
+    }
+
+    /// the index of a moving body
+    fn index(&self, id: BodyId) -> Option<usize> {
+        self.moves.iter().position(|m| m.id == id)
+    }
+
+    /// the velocity of moving body `i` (None: the world, 0) at `x` where it is now: the way its point there went in
+    /// the tick, over dt
+    fn vel_of(&self, i: Option<usize>, x: Vec3) -> Vec3 {
+        match i {
+            None => Vec3::ZERO,
+            Some(i) => {
+                let mv = &self.moves[i];
+                (x - mv.from.transform_point(mv.to.inverse_transform_point(x))) / self.dt
+            }
+        }
+    }
+
+    /// `vel` (relative to the frame) relative to moving body `to` (None: the world) at `at`; the frame becomes `to`
+    fn reframe(&mut self, vel: Vec3, to: Option<usize>, at: Vec3) -> Vec3 {
+        let v = vel + self.vel_of(self.frame, at) - self.vel_of(to, at);
+        self.frame = to;
+        v
+    }
+
+    /// `vel` relative to `body` (whether the figure moves away from it)
+    fn relative(&self, vel: Vec3, body: BodyId, at: Vec3) -> Vec3 {
+        if self.moves.is_empty() {
+            return vel;
+        }
+        let i = self.index(body);
+        let vel = match (i, self.pre) {
+            (Some(_), Some(p)) => p,
+            _ => vel,
+        };
+        if i == self.frame { vel } else { vel + self.vel_of(self.frame, at) - self.vel_of(i, at) }
+    }
+
+    /// the capsule moved from `feet` by `motion` as far as nothing but `skip` stops it, `skin` before a contact
+    /// along the motion -> (feet, stopped)
+    fn move_without(&mut self, feet: Vec3, motion: Vec3, skip: BodyId) -> (Vec3, bool) {
+        let len = motion.length();
+        if !(len > MIN_MOVE) {
+            return (feet + motion, false);
+        }
+        self.casts += 1;
+        let shape = self.c.capsule(self.crouched);
+        let f = *self.filter;
+        let hit = self.world.cast_where(&shape, &Iso::at(self.center(feet)), motion, |slot, b| {
+            b.layers & f.mask != 0 && slot != skip.index() && f.exclude.is_none_or(|e| e.index() != slot)
+        });
+        match hit {
+            None => (feet + motion, false),
+            Some((_, h)) => (feet + motion * max(h.fraction - self.c.p.skin / len, 0.0), true),
+        }
+    }
+
+    /// what the figure stood on when the tick began: the first contact of a cast down by `dist` among the bodies
+    /// as they were then (the still ones, the moving ones where the tick began).  It stood when that contact is
+    /// ground (as in `probe`) and its velocity, relative to what it stood on, does not move away from it; on a
+    /// moving body neither towards it: a step that ends on ground leaves the velocity along it, so a figure in the
+    /// air close above a body that moves away from it faster than it falls stays in the air (its velocity is the
+    /// world's, not relative to that body)
+    fn stood_on(&mut self, feet: Vec3, vel: Vec3, dist: f64) -> Stood {
+        let shape = self.c.capsule(self.crouched);
+        let iso = Iso::at(self.center(feet));
+        let motion = Vec3::new(0.0, -dist, 0.0);
+        let f = *self.filter;
+        self.casts += 1;
+        let mut best: Option<(Option<usize>, BodyId, CastHit)> = self
+            .world
+            .cast_where(&shape, &iso, motion, |slot, b| b.moved_from().is_none() && b.layers & f.mask != 0 && f.exclude.is_none_or(|e| e.index() != slot))
+            .map(|(id, h)| (None, id, h));
+        let swept = shape.aabb(&iso).add_point(iso.pos + motion).expanded(dist);
+        for (i, mv) in self.moves.iter().enumerate() {
+            if !mv.shape.aabb(&mv.from).intersects(&swept) {
+                continue;
+            }
+            self.casts += 1;
+            if let Some(h) = query::cast(&shape, &iso, motion, mv.shape, &mv.from) {
+                if best.as_ref().is_none_or(|(_, bid, bh)| earlier(h.fraction, mv.id, h.triangle, bh.fraction, *bid, bh.triangle)) {
+                    best = Some((Some(i), mv.id, h));
+                }
+            }
+        }
+        let Some((who, _, h)) = best else {
+            return Stood::Air;
+        };
+        let normal = match who {
+            None => self.support(feet, &h),
+            Some(i) => self.support_where(feet, &h, i),
+        };
+        match (normal, who) {
+            (Some(n), Some(i)) if !(vel.dot(n) > LEAVE_SPEED) && !(vel.dot(n) < -LEAVE_SPEED) => Stood::On(i),
+            (Some(n), None) if !(vel.dot(n) > LEAVE_SPEED) => Stood::Still,
+            _ => Stood::Air,
+        }
+    }
+
+    /// `support` on moving body `i` where the tick began (the ray beyond an edge sees only that body)
+    fn support_where(&mut self, feet: Vec3, h: &CastHit, i: usize) -> Option<Vec3> {
+        if self.c.walkable(h.normal) {
+            return Some(h.normal);
+        }
+        if h.normal.y < LEDGE_MIN_Y {
+            return None;
+        }
+        let mv = self.moves[i];
+        let c = self.center(feet);
+        let out = Vec3::new(h.point.x - c.x, 0.0, h.point.z - c.z).try_normalize()?;
+        let o = h.point + out * self.c.ledge_out + Vec3::new(0.0, LEDGE_UP, 0.0);
+        let r = query::ray(mv.shape, &mv.from, o, Vec3::new(0.0, -1.0, 0.0), 2.0 * LEDGE_UP)?;
+        if self.c.walkable(r.normal) { Some(r.normal) } else { None }
+    }
+
+    /// carried by moving body `i`: the feet go where the body takes their point, the velocity (relative to the
+    /// body) turns with it; the way there is a cast that leaves the body out -> the feet
+    fn carry(&mut self, i: usize, feet: Vec3, vel: &mut Vec3, ev: &mut StepEvents) -> Vec3 {
+        let mv = self.moves[i];
+        let target = mv.to.transform_point(mv.from.inverse_transform_point(feet));
+        let turn = mv.to.rot.mul(mv.from.rot.conjugate());
+        *vel = turn.rotate(*vel);
+        // (the turn about the vertical axis: the twist of the rotation, the shorter way)
+        let (y, w) = if turn.w < 0.0 { (-turn.y, -turn.w) } else { (turn.y, turn.w) };
+        ev.turned = 2.0 * atan2(y, w);
+        ev.carried_by = Some(mv.id);
+        let (to, stopped) = self.move_without(feet, target - feet, mv.id);
+        ev.carried = to - feet;
+        ev.crushed |= stopped;
+        to
+    }
+
+    /// pushed by the moving bodies that meet the figure on their way, by id (not by the one that carries it): a cast
+    /// of the capsule against the body where it is now, from where it was relative to the body when the tick began,
+    /// backwards along the body's motion at the capsule's centre, finds when the body reaches it; the figure goes
+    /// the rest of that way and the skin, as far as the others let it -> the feet
+    fn pushes(&mut self, mut feet: Vec3, ev: &mut StepEvents) -> Vec3 {
+        let skin = self.c.p.skin;
+        for i in 0..self.moves.len() {
+            if Some(i) == self.frame {
+                continue;
+            }
+            let mv = self.moves[i];
+            let shape = self.c.capsule(self.crouched);
+            let c = self.center(feet);
+            let d = mv.to.transform_point(mv.from.inverse_transform_point(c)) - c;
+            if !(d.length() > MIN_MOVE) {
+                continue;
+            }
+            let near = shape.aabb(&Iso::at(c)).expanded(skin);
+            if !near.intersects(&mv.shape.aabb(&mv.from).union(&mv.shape.aabb(&mv.to))) {
+                continue;
+            }
+            self.casts += 1;
+            let Some(h) = query::cast(&shape, &Iso::at(c + d), -d, mv.shape, &mv.to) else {
+                continue;
+            };
+            let push = d * (1.0 - h.fraction) + h.normal * skin;
+            let (to, stopped) = self.move_without(feet, push, mv.id);
+            ev.pushed += (to - feet).length();
+            ev.crushed |= stopped;
+            feet = to;
+        }
+        feet
     }
 
     /// pushed out of overlaps: the deepest contact first, along its normal by its depth and the skin, as a

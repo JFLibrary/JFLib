@@ -31,12 +31,12 @@ und Ton.
 | Der Server auf echten Sockets | [`host.rs`](../apps/game1/crates/game1_core/host.rs), [`apps/game1-server`](../apps/game1-server/README.md) |
 | Der Client: Verbindung, Vorhersage, Effekte, HUD-Zustand | [`play.rs`](../apps/game1/src/play.rs), [`local.rs`](../apps/game1/src/local.rs) |
 | Das Bild: Look C, Figuren, Waffe, Partikel | [`scene.rs`](../apps/game1/src/scene.rs), [`look.rs`](../apps/game1/src/look.rs) |
-| Fenster, Menüs, HUD | [`app.rs`](../apps/game1/src/app.rs), die Einstellungen [`settings.rs`](../apps/game1/src/settings.rs) |
+| Fenster, Menüs, HUD | [`app.rs`](../apps/game1/src/app.rs), die Einstellungen [`settings.rs`](../apps/game1/src/settings.rs), Gamepads in den Menüs [`pads.rs`](../apps/game1/src/pads.rs) |
 | Klang: Synthese und Abspielen, was ein Client hört | [`sound.rs`](../apps/game1/src/sound.rs), [`ears.rs`](../apps/game1/src/ears.rs) |
 | Die kleinere 3D-Ansicht, gestreckt | [`upscale.rs`](../apps/game1/src/upscale.rs), [`upscale.wgsl`](../apps/game1/src/upscale.wgsl), [`tools/shaders.py`](../apps/game1/tools/shaders.py) |
 | Karten, Figur, Waffen und Geschoss in JFScript, gebacken | [`content/`](../apps/game1/content/werft.jfs), [`bake.rs`](../apps/game1/src/bake.rs), [`tools/content.py`](../apps/game1/tools/content.py) |
 | Bilder der Waffen zur Wahl (`--pictures`), der Karten (`--map-pictures`) | [`pictures.rs`](../apps/game1/src/pictures.rs) |
-| Tests und Messungen | [`t_map.rs`](../apps/game1/src/t_map.rs), [`t_move.rs`](../apps/game1/src/t_move.rs), [`t_block.rs`](../apps/game1/src/t_block.rs), [`t_match.rs`](../apps/game1/src/t_match.rs), [`t_round.rs`](../apps/game1/src/t_round.rs), [`t_net.rs`](../apps/game1/src/t_net.rs), [`t_sound.rs`](../apps/game1/src/t_sound.rs), [`t_menu.rs`](../apps/game1/src/t_menu.rs), [`t_render.rs`](../apps/game1/src/t_render.rs), [`bench.rs`](../apps/game1/src/bench.rs), [`loopback.rs`](../apps/game1/src/loopback.rs) |
+| Tests und Messungen | [`t_map.rs`](../apps/game1/src/t_map.rs), [`t_move.rs`](../apps/game1/src/t_move.rs), [`t_block.rs`](../apps/game1/src/t_block.rs), [`t_match.rs`](../apps/game1/src/t_match.rs), [`t_round.rs`](../apps/game1/src/t_round.rs), [`t_net.rs`](../apps/game1/src/t_net.rs), [`t_sound.rs`](../apps/game1/src/t_sound.rs), [`t_menu.rs`](../apps/game1/src/t_menu.rs), [`t_pad.rs`](../apps/game1/src/t_pad.rs), [`t_render.rs`](../apps/game1/src/t_render.rs), [`bench.rs`](../apps/game1/src/bench.rs), [`loopback.rs`](../apps/game1/src/loopback.rs) |
 
 ## Spielen
 
@@ -72,7 +72,31 @@ Landung), Strg oder C duckt, Umschalt geht leise, Tab hält die Punktetafel (am 
 pausiert (der Lock endet: Pausenmenü).
 Alles sind Aktionen der `ActionMap` (`weapon1` … `weapon4`, `next_weapon`, `prev_weapon`, `zoom`, …); das sind die Vorgaben,
 jede Taste lässt sich in den Einstellungen ändern. Die Menüs gehen auch ohne Maus (Tab, Pfeile, Enter, Esc geht aus den
-Einstellungen zurück).
+Einstellungen zurück). F11 schaltet das Vollbild (auf dem Desktop; im Browser ist F11 das Vollbild des Browsers).
+
+**Mit einem Gamepad** (seit Welle 4, 2026-12-05; Xbox-Namen, ein PlayStation- oder Nintendo-Pad nach der Lage derselben
+Knöpfe): Ein Pad spielt ohne Pointer-Lock (entschieden am 24.11.2026, GAME.md G7a). A auf „Raum erstellen“, „Raum
+beitreten“ oder „Üben gegen Bots“ geht in den Raum und spielt mit dem Pad; dieser Druck löst nichts aus (`lib/game`
+verschluckt ihn wie den Klick, der den Lock holt). Die Belegung (`Controls::PAD` in [`play.rs`](../apps/game1/src/play.rs);
+die Seite „Gamepad“ der Einstellungen zeigt sie):
+
+| Aktion | Pad | Aktion | Pad |
+| --- | --- | --- | --- |
+| gehen, seitwärts | linker Stick (analog: halb ausgelenkt halb so schnell) | umsehen | rechter Stick (180°/s bei vollem Ausschlag, Totzone 0,15, Kurve 2) |
+| schießen | RT | Zielfernrohr (gehalten) | LT |
+| springen (gehalten bei jeder Landung) | A | ducken (gehalten) | B |
+| nachladen | X | leise gehen (gehalten) | linker Stick drücken |
+| nächste Waffe | Y oder RB | vorige Waffe | LB |
+| Waffe 1, 2, 3, 4 | Steuerkreuz hoch, rechts, runter, links | Punktetafel (gehalten) | Ansicht |
+| Pause | Menü | | |
+
+In den Menüs: Steuerkreuz oder linker Stick wählt (hoch und runter, rundum; gehalten nach 0,4 s alle 0,12 s weiter),
+links und rechts ändern eine Liste, einen Regler oder das Register, A drückt einen Knopf, setzt einen Haken oder nimmt in
+einer Liste die nächste Wahl, B geht zurück (aus den Einstellungen; im Pausenmenü spielt es weiter, wie Menü), LB und RB
+wechseln die Seite der Einstellungen. Die Textfelder (Name, Server, Raumcode) brauchen die Tastatur: Das Pad überspringt
+sie. Im Spiel pausiert Menü (oder Esc, das beim Spielen mit dem Pad kein Lock nimmt). Ein Klick in die Ansicht holt wie
+bisher den Lock, und die Maus spielt weiter. Vibration kommt später (GAME.md G7a). Mit Maus und Tastatur spielt sich alles
+wie vorher.
 
 ## Crates
 
@@ -487,7 +511,15 @@ also mit dem ersten Tick der neuen Runde, bevor deren Schnappschuss kommt, und d
 Schnappschusses (sie wechselt mit dem, der die eigene Figur neu setzt) und die anderen erst, wenn ihre Zeit der
 Interpolation den Beginn der Runde erreicht hat; eine neu gesetzte Figur springt, statt über die Karte zu gleiten. Ein
 Nachzügler in einen Raum auf einer anderen Karte als der ersten rechnet bis zu seinem ersten Schnappschuss auf der
-ersten; das kann ihn eine Korrektur kosten.
+ersten (mit der neutralen Eingabe, er kennt den Raum noch nicht), und dieser Schnappschuss setzt seine Vorhersage dort
+neu auf. **Gemessen kostet ihn das keine Korrektur** (Teil 2, Welle 4, Gruppe `round`): Seine Uhr beginnt Umlauf und Marge
+vor dem Server, und jeder Schnappschuss, der älter ist als sein erster vorhergesagter Tick, setzt die Vorhersage noch
+einmal neu auf; mindestens einer davon kommt, wenn er den Raum schon kennt, und rechnet auf dessen Karte. 48 Nachzügler
+auf jeder Karte und auf einer 1 m höheren Werft, über ein LAN (1 ms je Richtung), eine klare Leitung und typisches
+Wetter: 0 Korrekturen in den 30 Ticks nach dem ersten Schnappschuss, 2 bis 4 Neuaufsätze je Nachzügler. Der Bruch (der
+Raum erst ab dem vierten Schnappschuss) zeigt, was sonst wäre: bis 11 Korrekturen von 12 mm auf dem Steinbruch und der
+höheren Werft (auf den Gassen keine, ihr Boden liegt an den Startplätzen dort, wo der der Werft liegt). Eine Änderung
+(Karte und Spielart in der Antwort auf den Beitritt) braucht es darum nicht.
 
 ### Die Wahl beim Erstellen
 
@@ -671,8 +703,20 @@ Viertel seiner Zeit in Deckung verbringt.
   Abschussliste.
 - **Menüs**: Start (Name, Server, Code, Karte, Spielart; erstellen, beitreten, üben, Einstellungen, beenden), Pause (weiter,
   Einstellungen, Raum verlassen), [Einstellungen](#einstellungen). Jedes nimmt beim Öffnen den Fokus der Tastatur, misst in
-  DIP (Skalierung des Bildschirms) und rollt in einem zu kleinen Fenster. Das Fenster ist immer dunkel (`AF_DARK`): Mit dem
-  hellen Thema des Systems standen die Texte schwarz auf den dunklen Platten.
+  DIP (Skalierung des Bildschirms) und rollt in einem zu kleinen Fenster. Mit einem Gamepad ([`pads.rs`](../apps/game1/src/pads.rs),
+  seit Welle 4): Jedes Menü nennt die Knöpfe, Listen, Regler und Haken, über die das Pad geht, in der Reihenfolge, in der es
+  sie zeichnet; der Fokus wandert mit `ui.focus` (sein Ring zeigt, wo man ist, eine rollende Seite folgt ihm), A, links und
+  rechts wirken auf das, was den Fokus hat. `lib/ui` blieb unverändert. Ist ein Gamepad verbunden, sagen Start- und
+  Pausenmenü in einer Zeile, wie es geht. Das Fenster ist immer dunkel (`AF_DARK`): Mit dem hellen Thema des Systems standen
+  die Texte schwarz auf den dunklen Platten.
+- **Gamepad und Lock**: Solange ein Menü offen ist, sieht die Eingabe (`game::Input::pad_frame`) die Pads ohne ihre
+  Drücke (`pads::masked`): Kein Druck im Menü beginnt das Spielen mit dem Pad. Der Druck, der ins Spiel führt (A auf einem
+  Weg in einen Raum oder auf „Weiterspielen“, B oder Menü in der Pause), wird vor der Eingabe behandelt und erreicht sie,
+  wie er ist: `lib/game` beginnt damit das Spielen mit dem Pad und verschluckt ihn. Menü (oder Esc) pausiert, indem das Spiel
+  der Eingabe ein Bild ohne Pads gibt (`lib/game`: das Pad ist weg, das ist die Pause; alles Gehaltene wird losgelassen);
+  spielt die Maus unter dem Lock, beendet Menü den Lock. Während das Menü „Taste wählen“ offen ist, sieht die Eingabe kein Pad
+  (sie würde seinen Knopf auf eine Zeile der Tasten legen); B bricht dort ab. Eine Richtung, die beim Spielen gehalten war
+  (laufen, eine Waffe), wählt im Menü erst, nachdem sie losgelassen wurde.
 - **Üben**: ein Server mit sieben Bots im selben Prozess über die simulierte Leitung (1 ms je Richtung), auf der
   gewählten Karte in der gewählten Spielart – derselbe Weg wie online (Vorhersage, Schnappschüsse), überall, auch im
   Browser.
@@ -733,30 +777,61 @@ Pegel am eigenen Ohr, einer an einem Ort der Welt, die Reichweite.
   dass die stumme Stimme nicht endet: Dann beginnt nichts, und nichts klingt später auf einmal.
 - **Browser**: Vor der ersten Geste gibt es keinen Ton-Kontext; `web/audio.js` legt ihn beim ersten Klang an und weckt ihn bei
   jeder Geste. Geprüft: `tests/sound_web.mjs`.
-- **macOS**: `plat::audio` hat dort keine Ausgabe, Spiel 1 ist auf dem Mac stumm (die Seite „Ton“ sagt es).
+- **macOS** (seit Welle 4): `plat::audio` spielt dort über Core Audios Ausgabe-Einheit (AUHAL auf dem Standardgerät,
+  [GUIDE.md, Abschnitt 33](GUIDE.md#33-sound-streams-short-sounds-the-systems-sounds)), Spiel 1 klingt auf dem Mac wie
+  anderswo. Geprüft ohne einen hörbaren Ton: `audiotest --test silent` (nur Nullen, jede Lautstärke 0) auf dem Mac mini gegen
+  seinen eingebauten Lautsprecher (24 von 24: das Gerät holt 47 045 Bilder/s bei 48 kHz in Puffern von 1920, 43 ms Latenz, das
+  Ende, Pause, Stopp, ein Gerätewechsel, der Mischer schließt nach 2 s Stille und öffnet wieder) und im iOS-Simulator (23 von 23,
+  RemoteIO mit der Audio-Sitzung); die Gruppe `sound` (über `MixTest`, ohne Gerät) auf dem Mac 389 von 389. Gehört hat den Klang
+  auf dem Mac niemand.
 - **Ein Lauf mit `--script` oder `--mute` spielt nie** etwas über die Lautsprecher.
 
 ### Einstellungen
 
-[`settings.rs`](../apps/game1/src/settings.rs): vier Seiten, jede rollt, alles geht mit der Tastatur; jede Änderung gilt sofort.
+[`settings.rs`](../apps/game1/src/settings.rs): fünf Seiten, jede rollt, alles geht mit der Tastatur und mit einem Gamepad
+(seit Welle 4); jede Änderung gilt sofort.
 
 - **Maus**: Empfindlichkeit 0,05–10, Sichtfeld 70–120° waagrecht bei 16:9, umkehren.
 - **Tasten**: Die Liste kommt aus der `ActionMap` (eine Achse sind zwei Zeilen: vorwärts, rückwärts); eine neue Aktion steht von
   selbst darin, mit ihrem Namen aus `action_label` oder, ohne Eintrag dort, mit dem internen. Zwei Plätze je Zeile: klicken
   oder Enter, dann Taste, Maustaste oder Mausrad (`Input::start_capture`); Rücktaste leert den Platz, Esc bricht ab (beide
   lassen sich darum nicht belegen; Esc gehört ohnehin dem Lock). Doppelt Belegtes steht oben mit beiden
-  Namen und trägt „!“; nichts wird von selbst weggenommen. Ein Knopf setzt alles auf den Standard. Gamepads: nicht in dieser
-  Welle; was sie belegen, bleibt.
-- **Grafik**: Schatten (automatisch nach der Stufe des Geräts, aus, niedrig: 2 × 1024, hoch: 4 × 2048), Auflösung der 3D-Ansicht
-  (100, 75, 67, 50 %; die Szene in ein kleineres Bild und bilinear über das Fenster, [`upscale.rs`](../apps/game1/src/upscale.rs);
-  HUD und Menüs bleiben scharf), Bildrate begrenzen (240, 144, 120, 60, 30; `Pace`: die Ansicht wird nur neu gezeichnet, wenn
-  ihr Bild fällig ist, auch wenn die Maus das Fenster öfter weckt), FXAA; darunter, wie viele Bilder gerade gezeichnet werden.
-  `lib/` blieb unverändert: Ein Begrenzer in `lib/game` und eine Auflösung in `render3d` gibt es nicht, beides steht in Spiel 1.
+  Namen und trägt „!“; nichts wird von selbst weggenommen. Ein Knopf setzt alles auf den Standard. Die Knöpfe eines Pads
+  stehen hier nicht (die Seite „Gamepad“ nennt sie); wer eine Zeile neu belegt, behält sie. Darunter die festen Tasten:
+  Esc (Pause) und F11 (Vollbild).
+- **Grafik**: Schatten (automatisch nach der Grafikkarte, aus, niedrig: 2 × 1024, hoch: 4 × 2048), Auflösung der 3D-Ansicht
+  (automatisch nach der Grafikkarte, 100, 75, 67, 50 %; die Szene in ein kleineres Bild und bilinear über das Fenster,
+  [`upscale.rs`](../apps/game1/src/upscale.rs); HUD und Menüs bleiben scharf), Bildrate begrenzen (240, 144, 120, 60, 30;
+  `Pace`: die Ansicht wird nur neu gezeichnet, wenn ihr Bild fällig ist, auch wenn die Maus das Fenster öfter weckt), FXAA,
+  **Vollbild** (seit Welle 4); darunter, wie viele Bilder gerade gezeichnet werden. **„Automatisch“** (seit Welle 4 die
+  Vorgabe für beides) fragt `render3d::Quality` nach der Klasse der GPU ([RENDER3D.md](RENDER3D.md#qualität-nach-der-gpu-g7h)):
+  diskrete GPUs 4 × 2048 bei 100 %, die übrigen integrierten (Iris Xe, Apple M2) 2 × 1024 bei 100 %, Intels HD und UHD
+  Graphics 2 × 1024 bei 75 %, im Browser (Stufe Basis) nie mehr als 2 × 1024. `Gfx::resolve` macht daraus, was die Szene
+  bekommt; was der Spieler wählt, bleibt. Ein Begrenzer in `lib/game` und das Strecken eines kleineren Bildes in `render3d`
+  gibt es weiter nicht, beides steht in Spiel 1; die Vorgabe der Auflösung kommt aus `render3d`.
 - **Ton**: gesamt, Effekte, Menü, je 0–100 %; die Verstärkung ist das Quadrat, 0 ist stumm (es beginnt keine Stimme). Beim
-  Loslassen eines Reglers klingt eine Probe.
-- **Gespeichert** in `config://settings.ini`: Belegung und Maus mit `Input::store` (lib/game), der Rest im Abschnitt `game1`
-  (`name`, `server`, `fov`, `shadows`, `fxaa`, `scale`, `fps`, `volume`, `volume_effects`, `volume_menu`), geschrieben mit jeder
-  neuen Taste, beim Verlassen des Menüs und beim Schließen des Fensters. Ein Lauf mit `--script` nimmt `mem://` und liest und
+  Loslassen eines Reglers (mit dem Pad: bei jedem Schritt) klingt eine Probe.
+- **Gamepad** (seit Welle 4): welches Pad spielt (sein Name; ohne Pad, im Browser: „erscheint nach einem Druck auf einen
+  seiner Knöpfe“), Empfindlichkeit 0,1–5 (× 180°/s), Totzone der Sticks 0–40 %, oben/unten und links/rechts umkehren
+  (`game::input::PadSettings`, Vorgaben 1, 15 %, nicht umgekehrt; die Kurve 2 hat keinen Regler), dazu die Belegung aus der
+  `ActionMap` mit den Namen des verbundenen Pads (Xbox, PlayStation, Nintendo) und wie die Menüs gehen.
+- **Vollbild**: auf dem Desktop (`ui.window_fullscreen`: Windows ohne Rahmen über dem Bildschirm, X11, Wayland, macOS)
+  gespeichert und beim Start angewandt; F11 schaltet es in den Menüs (über die Befehlstabelle) und im Spiel (die Ansicht
+  nimmt die Taste selbst). Verlässt das System oder der Nutzer das Vollbild von sich aus (der Fenstermanager), folgt die
+  Einstellung (`UIC_FULLSCREEN`). **Im Browser** (entschieden in Welle 4): Der Haken fordert das Vollbild der Seite
+  (Fullscreen API) an, aus dem Klick auf ihn, denn der Browser erlaubt es nur aus einer Geste (ein Druck auf dem Pad ist
+  keine: mit A lehnt der Browser ab, und der Haken geht wieder weg; geprüft in Chromium ohne Fenster); der Haken zeigt, was die Seite hat (Esc des
+  Browsers nimmt ihn weg). Gespeichert wird dort nichts: Beim Laden der Seite gäbe es keine Geste, und ein
+  gespeicherter Haken stünde da, ohne zu gelten. F11 bleibt im Browser dessen eigenes Vollbild (das ganze Fenster; die Seite
+  bekommt die Taste nicht sicher).
+- **Gespeichert** in `config://settings.ini`: Belegung, Maus und Gamepad mit `Input::store` (lib/game; das Gamepad als
+  `pad_sensitivity`, `pad_dead_zone`, `pad_invert_x`, `pad_invert_y`, nur wo sie von der Vorgabe abweichen), der Rest im
+  Abschnitt `game1` (`name`, `server`, `fov`, `shadows`, `fxaa`, `scale` — `0` ist „automatisch“, seit Welle 4 die
+  Vorgabe; eine ältere Datei mit `scale=100` behält 100 %, eine ältere Version liest `0` als 100 % —, `fps`, `volume`, `volume_effects`, `volume_menu`,
+  auf dem Desktop `fullscreen`), geschrieben mit jeder neuen Taste, beim Verlassen des Menüs, beim Schließen des Fensters und
+  mit F11. Eine Datei von vorher gilt weiter: Eine Zeile `bind.NAME` ohne einen Knopf eines Pads (geschrieben vor Welle 4,
+  als kein Pad belegt war) bekommt dessen Vorgaben dazu (`Controls::pad_defaults`), und beim nächsten Schreiben stehen sie
+  in der Zeile; ohne `fullscreen` ist das Fenster kein Vollbild. Ein Lauf mit `--script` nimmt `mem://` und liest und
   schreibt die Einstellungen der Person nie.
 
 Was die Wahl der Grafik kostet (`game1 --bench`, Entwicklungs-Build vom 2026-12-03, 1920 × 1080, 16 Figuren, RTX 2070 SUPER, der
@@ -817,17 +892,26 @@ liegen außerhalb des Repositorys. In einem Fenster schmaler als 4:3 steht die M
 
 ## Tests
 
-`python build_rs.py test game1` führt `tests/check.uis` (`--check`: zehn Gruppen), `tests/loopback.uis` (echte Sockets
+`python build_rs.py test game1` führt `tests/check.uis` (`--check`: elf Gruppen), `tests/loopback.uis` (echte Sockets
 auf 127.0.0.1), `tests/rounds.uis` (Karte, Spielart und Bots im Startmenü nur mit der Tastatur, aus der Datei
 zurückgelesen, das Üben im Team auf Schwer, seine Punktetafel, das Ende einer Runde mit `cmd 3`, das Pausenmenü nennt, was
 der Raum spielt), `tests/shot.uis` (das Fenster ohne Bildschirm:
 Startmenü, Üben, gehen, schießen, Pause, zurück) und
 `tests/settings.uis` (die Einstellungen: Tasten neu belegen mit Taste, Maustaste und Mausrad, abbrechen, leeren, doppelt belegt,
 zurücksetzen, Grafik und Ton, jedes Mal aus der Datei zurückgelesen; nur mit der Tastatur; ein Fenster von 480 × 320) und
-`tests/start.uis` (Name, Server und Raumcode lassen sich tippen, ein Code, der keiner ist, sagt es; seit Welle 3) aus;
+`tests/start.uis` (Name, Server und Raumcode lassen sich tippen, ein Code, der keiner ist, sagt es; seit Welle 3) und
+`tests/pad.uis` (seit Welle 4, das Pad des Skripts, `pad press …`: das Startmenü mit Steuerkreuz und linkem Stick rundum, eine
+Wahl mit links, rechts und A; die Einstellungen mit A, ihre Seiten mit RB und LB, die Seite „Gamepad“ mit ihren Werten, aus der
+Datei zurückgelesen; das Vollbild mit A, F11 und dem System, gespeichert und aus der Datei wieder angewandt; das Üben mit A
+ohne Lock und ohne Pausenmenü, Sticks, RT und Steuerkreuz im Spiel, F11 in der Ansicht; Menü pausiert, B und A auf
+„Weiterspielen“ spielen weiter, Esc pausiert das Spielen mit dem Pad; das Pausenmenü mit seinen Einstellungen, Raum verlassen) aus;
 `python build_rs.py test game1-server` dessen `--check` (16 Bots eine Minute; ein Client über UDP macht einen Raum,
 wählt Team und Schwer und sieht Runde 1 im Team auf Schwer). Von Hand: `node apps/game1/tests/sound_web.mjs` (der Klang in Chromium ohne
-Fenster und stumm: Der Pegel wird in der Seite gemessen) und `node apps/game1/tests/browser_window.mjs` (Chrome, Firefox und
+Fenster und stumm: Der Pegel wird in der Seite gemessen), `node apps/game1/tests/pad_web.mjs` (seit Welle 4: ein Pad in
+Chromium und Firefox ohne Fenster über eine nachgebaute Gamepad API, `requestPointerLock` gesperrt und gezählt: Startmenü,
+Üben ohne Lock, Pause, Weiterspielen, Raum verlassen, die Seite „Gamepad“; das Vollbild der Seite aus einem Klick auf den
+Haken, das Verlassen durch den Browser nimmt ihn weg; A auf ihm lehnt Chromium ab, über das DevTools-Protokoll ohne Geste
+eingespeist, denn jedes `evaluate` von Playwright zählt als Geste, und Playwrights Firefox gewährt das Vollbild auch ohne eine) und `node apps/game1/tests/browser_window.mjs` (Chrome, Firefox und
 `game1` in echten Fenstern gegen `game1-server --web`, Minuten lang: [Messwerte](#der-browser-im-echten-fenster-gegen-den-server-welle-3)).
 
 | Gruppe | Prüft |
@@ -836,12 +920,13 @@ Fenster und stumm: Der Pegel wird in der Seite gemessen) und `node apps/game1/te
 | `move` | 20 000 Zustände durch die Felder und zurück; 16 zufällige Figuren über 1200 Ticks, die einander blockieren (nach Id, wie der Raum), zweimal gleich, und ab den Feldern der Mitte mit einer neu gebauten Welt der Figuren weitergerechnet wieder gleich (was ein Client nach einem Abgleich tut); im Hof und über dem Boden, nie ineinander; laufen 9 und gehen 5 m/s (10⁻²); ein Sprung landet nach 38–45 Ticks; ducken senkt das Auge um 0,6 m; eine tote Figur steht, schießt und wechselt nicht. Die Waffen: 20 000 gepackte Stände zurück, der Rest der Flags bleibt; jede schießt genau in ihrem Takt, lädt nach dem letzten Schuss nach und schießt genau einen Tick danach; R lädt nach; der Wechsel dauert 24 Ticks, gibt ein Nachladen auf und verkürzt kein Abklingen; 120 000 Ticks zufälliger Knöpfe gegen ein **Buch in absoluten Ticks** (eine zweite Schreibweise der Regeln): jeder Schuss, jede Patrone, jede Waffe in der Hand gleich; das Muster des Streuers über alle 256 Zähler: im Kegel, verteilt, jeder Schuss anders |
 | `block` | Welle 3, [`t_block.rs`](../apps/game1/src/t_block.rs), auf einem flachen Testfeld (40 × 40 m, ein Gang von 1,8 m zwischen Wänden) und den drei Karten: wer auf eine stehende Figur zuläuft, hält 4,7 mm davor an, die andere bleibt, wo sie ist; zwei, die aufeinander zulaufen, halten an und bleiben dort (30 Ticks dieselben Plätze: kein Zittern); 0,3 m neben der Achse gleitet man herum und läuft weiter; aus 16 Richtungen mit 0, 0,25 und 0,5 m Versatz nie ineinander, jedes Mal berührt; sieben Schulter an Schulter, aus 12 Richtungen angelaufen: nie in einer, keine geschoben; ein Gang, den zwei versperren: 3 s Laufen, Ausweichen und Springen kommen nicht durch; **auf einen Kopf fallen gelassen** (auf und neben der Achse, stehend und geduckt, zur Achse drückend mit gehaltenem Sprung oder ohne Eingabe): nie ineinander, nie ein Sprung vom Kopf, nach höchstens 40 Ticks am Boden; **Startplätze** auf jeder Karte mit 16 Bots, jeder gegen jeden und Team, beim Erstellen und zum Beginn einer Runde: jeder 0,1 m von den anderen, auf dem Boden, nicht in der Karte, vier von 32 daneben; **16 Bots zwei Minuten je Karte**: nie zwei ineinander (mehr als 2 mm), keiner in der Karte, Abschüsse, zweimal gleich, die 2-s-Fenster, in denen ein lebender Bot sich weniger als 1 m bewegte, mit und ohne Blockieren; **die Vorhersage** über die simulierte Leitung: ein Client, der immer wieder auf eine stehende Figur zuläuft und an ihr entlanggleitet, ohne eine Korrektur und mit jeder ersten Vorhersage gleich der des Servers; zwei, die aufeinander zulaufen (klar und typisch): Korrekturen gezählt, mit ihrem Fehler, jede geglättet, ohne Blockieren keine |
 | `match` | 16 Bots eine Minute: sie schießen, treffen, beenden einander und kommen zurück, Tode = Abschüsse + Stürze (die Zähler jeder Figur gegen die Abschüsse seit dem Beginn ihrer Runde), keiner steckt in der Karte, Leben in 0–100, mindestens 8 weit weg von ihrem Start, zweimal gleich; ein Spieler in einem vollen Raum nimmt den Platz eines Bots, der beim Gehen zurückkommt; die Bots benutzen alle vier Waffen nach dem Abstand, wechseln bei leerem Magazin, schießen den Werfer nie gegen etwas Nahes; ein Schuss von Hand: 18 Schaden am Körper, 36 am Kopf, die Zähler, raus nach genug Treffern, Rückkehr nach genau 120 Ticks mit Leben, Magazinen, Waffe und Schutz; **jede Waffe von Spieler und Bot auf Spieler und Bot**: ein Bot nimmt einem Spieler genau ein Zehntel (18, 9 je Kugel, 70, 70 Zehntel), alle anderen das Ganze, die Kugeln des Streuers gegen eine zweite Rechnung an der Kapsel; die eigene Explosion halb; **Geschosse gegen Referenzen ohne `lib/physics`**: 300 Flüge durch die Karte gegen Kugelverfolgung über alle 1472 Dreiecke (auch mit 250 m/s), 4000 gegen drei bewegte Kapseln gegen 2000 kleine Schritte; 4000 **Explosionen gegen die Formel** mit Sichtlinien über alle Dreiecke; Lag-Ausgleich im Raum: ein Schuss dorthin, wo das Ziel vor 10 Ticks war, trifft mit dieser Sicht und ohne nicht; **die Schwierigkeit** (Welle 3): Mittel hat die Zahlen der Bots bisher und ihr Zehntel und ist überall die Vorgabe; das Duell auf einer Ebene ohne Wegpunkte (ein Bot gegen einen Spieler, der seitlich läuft, eine Minute, drei Seeds) gibt mit Mittel Bit für Bit die Prüfsummen der Bots vor Welle 3; Leicht < Mittel < Schwer im Anteil der Treffer, im Schaden und in den Abschüssen, und auf der Werft (drei Bots, ein Spieler im Freien) in Treffern, Schaden und Abschüssen; Deckung nimmt nur Schwer (gezählt auf der Werft); der Treffer eines Bots auf einen Spieler je Stufe (18 und 70 Zehntel, auf Schwer 36 und 140), auf einen Bot und von Spieler zu Spieler der ganze |
-| `round` | Welle 2b, gegen Referenzen in [`t_round.rs`](../apps/game1/src/t_round.rs): die Entität des Raums hin und zurück, der Zeitplan an seinen Kanten (auch über den Umlauf von u32), die drei Bytes der Wahl (eins, zwei wie bis Protokoll 4, eine unbekannte Spielart oder Schwierigkeit, vier: abgelehnt), die neutrale Eingabe; jeder gegen jeden endet eine Runde mit dem 20. Abschuss (gezählt aus den Ereignissen), im Team mit dem 40. des Teams, und bei abgelaufener Zeit in beiden (unentschieden, wer vorn liegt); das eigene Ende zählt für niemanden; im Ende einer Runde tut ein Schuss nichts, ab dem Stillstand ist jede Eingabe die neutrale (gegen `Mover::step` mit ihr; die Ansicht dreht sich), kein Schuss; die nächste Runde: Punkte 0, Leben und Magazine voll, jeder an einem Startplatz, auch die Toten; die Teams in 600 Schritten aus Beitritten und Abgängen mit sieben Bots: ins kleinere Team, in einem vollen Raum macht ein Bot des Teams mit weniger Spielern Platz, immer gleich groß; kein Schaden unter Teamkameraden mit jeder Waffe, auch mit allen acht Kugeln und einer Explosion zwischen Teamkamerad und Gegner, Schüsse und Geschosse gehen durch den Teamkameraden und treffen den Gegner dahinter, der Schaden am anderen Team wie jeder gegen jeden, keine Treffermarke, die eigene Explosion halb; 16 Bots im Team eine Minute: kein Ziel eines Bots ist ein Teamkamerad (je Bot und Tick), kein Schuss geht nur auf einen; die Startplätze des Teams, der weiteste von den Gegnern gegen eine eigene Schleife und nicht der eines Teamkameraden, auf einer Karte ohne die des Teams alle; die Wahl: nur vom Ersteller, nur beim Einrichten, einmal, eine unbekannte Karte, Spielart oder Schwierigkeit abgelehnt, ohne Wahl die Vorgaben (auch die Schwierigkeit des Servers), Runde 1 auf der gewählten Karte mit verteilten Teams und der gewählten Schwierigkeit (jeder Bot hat ihre Werte); **über die simulierte Leitung** (klar, 4 Clients, einer über WebSocket): der Ersteller wählt eine gespiegelte, 1 m höhere Werft, Team und Schwer (ein zweiter Lauf: die Gassen), jeder Client kennt danach die Schwierigkeit, drei Beginne einer Runde (die Wahl, der Weg der Abschussgrenze, die Zeit) – jede erste Vorhersage außerhalb der 30 Ticks nach einem Beginn gleich der des Servers, je Client genau eine Korrektur je Beginn (die Platzierung), keine im Ende einer Runde (seit Welle 3: außer neben einer anderen Figur, getrennt gezählt); ein Nachzügler (typisches Wetter) kennt Spielart, Karte, Phase, Zeitplan, Punkte, Sieger, Schwierigkeit und sein Team; das Üben im Team: HUD, Punktetafel nach Teams, beide Jacken im Bild, das Ende mit dem Sieger; die Größe der Schnappschüsse mit 16 Figuren gegen dieselbe Partie ohne Entität des Raums und Teambits, eine Sitzung unter 1200 Bytes |
+| `round` | Welle 2b, gegen Referenzen in [`t_round.rs`](../apps/game1/src/t_round.rs): die Entität des Raums hin und zurück, der Zeitplan an seinen Kanten (auch über den Umlauf von u32), die drei Bytes der Wahl (eins, zwei wie bis Protokoll 4, eine unbekannte Spielart oder Schwierigkeit, vier: abgelehnt), die neutrale Eingabe; jeder gegen jeden endet eine Runde mit dem 20. Abschuss (gezählt aus den Ereignissen), im Team mit dem 40. des Teams, und bei abgelaufener Zeit in beiden (unentschieden, wer vorn liegt); das eigene Ende zählt für niemanden; im Ende einer Runde tut ein Schuss nichts, ab dem Stillstand ist jede Eingabe die neutrale (gegen `Mover::step` mit ihr; die Ansicht dreht sich), kein Schuss; die nächste Runde: Punkte 0, Leben und Magazine voll, jeder an einem Startplatz, auch die Toten; die Teams in 600 Schritten aus Beitritten und Abgängen mit sieben Bots: ins kleinere Team, in einem vollen Raum macht ein Bot des Teams mit weniger Spielern Platz, immer gleich groß; kein Schaden unter Teamkameraden mit jeder Waffe, auch mit allen acht Kugeln und einer Explosion zwischen Teamkamerad und Gegner, Schüsse und Geschosse gehen durch den Teamkameraden und treffen den Gegner dahinter, der Schaden am anderen Team wie jeder gegen jeden, keine Treffermarke, die eigene Explosion halb; 16 Bots im Team eine Minute: kein Ziel eines Bots ist ein Teamkamerad (je Bot und Tick), kein Schuss geht nur auf einen; die Startplätze des Teams, der weiteste von den Gegnern gegen eine eigene Schleife und nicht der eines Teamkameraden, auf einer Karte ohne die des Teams alle; die Wahl: nur vom Ersteller, nur beim Einrichten, einmal, eine unbekannte Karte, Spielart oder Schwierigkeit abgelehnt, ohne Wahl die Vorgaben (auch die Schwierigkeit des Servers), Runde 1 auf der gewählten Karte mit verteilten Teams und der gewählten Schwierigkeit (jeder Bot hat ihre Werte); **über die simulierte Leitung** (klar, 4 Clients, einer über WebSocket): der Ersteller wählt eine gespiegelte, 1 m höhere Werft, Team und Schwer (ein zweiter Lauf: die Gassen), jeder Client kennt danach die Schwierigkeit, drei Beginne einer Runde (die Wahl, der Weg der Abschussgrenze, die Zeit) – jede erste Vorhersage außerhalb der 30 Ticks nach einem Beginn gleich der des Servers, je Client genau eine Korrektur je Beginn (die Platzierung), keine im Ende einer Runde (seit Welle 3: außer neben einer anderen Figur, getrennt gezählt); ein Nachzügler (typisches Wetter) kennt Spielart, Karte, Phase, Zeitplan, Punkte, Sieger, Schwierigkeit und sein Team; das Üben im Team: HUD, Punktetafel nach Teams, beide Jacken im Bild, das Ende mit dem Sieger; die Größe der Schnappschüsse mit 16 Figuren gegen dieselbe Partie ohne Entität des Raums und Teambits, eine Sitzung unter 1200 Bytes; seit Welle 4 eine dritte Leitung über alle drei Karten (das Einrichten auf der Werft, Runde 1 auf dem Steinbruch, 2 auf den Gassen, 3 wieder auf dem Steinbruch: jeder Client und der Nachzügler rechnet in jeder Runde auf ihrer Karte, so oft gewechselt, wie die Karten wechselten) und **Nachzügler**: je vier nacheinander in einen Raum auf jeder Karte und auf einer 1 m höheren Werft, über ein LAN (1 ms), eine klare Leitung und typisches Wetter, keine Korrektur in den 30 Ticks nach dem ersten Schnappschuss (außer neben einer anderen Figur; geprüft über LAN und klar) |
 | `netsim` | Clients mit dem Verstand der Bots über die simulierte Leitung, Referenz ist der Server selbst: klar 4 Clients (einer über WebSocket) – jede erste Vorhersage gleich dem Zustand des Servers, keine Korrektur (seit Welle 3: außer neben einer anderen Figur, `t_net::near_other`: näher als 1 m in den 15 Ticks davor; solche werden getrennt gezählt); typisch 10 s – beschränkt, und bei jeder Korrektur bewegt sich die gezeichnete Figur nicht (Glätten); danach klar – wieder jede Vorhersage exakt; ein Client verlässt den Raum – seine Figur ist 21 ms nach dem LEAVE beim Server weg, die anderen lesen es genau einmal; mit Schießen (4 Bots auf dem Server, 4 Clients) – alle spielen, keine fehlende Basis, kein kaputter Schnappschuss, keiner über 1200 Bytes, Abschüsse; jeder Abschuss seit dem Beitritt kommt bei jedem Client genau einmal und in Reihenfolge an, mit seiner Waffe, jeder Treffer bei seinem Schützen (gegen das Buch des Raums). **Alle Waffen auf klarer Leitung**: 4 Clients schießen dauernd, wechseln und laden zufällig nach, Geschosse fliegen (Treffer tun nicht weh) – jede erste Vorhersage gleich dem Server, keine Korrektur, jedes Geschoss des Servers Feld für Feld, wie sein Client es vorhersagte. Im Üben ohne Bild: Taste 3, ein Schuss, das eigene Geschoss ist im selben Bild da, springt nie, ein Mündungsfeuer, eine Explosion am Ort des Servers; das Mausrad; der Zoom |
 | `lagcomp` | ein Client schießt auf einen anderen, der mit 9 m/s hin und her läuft, und zielt dorthin, wo er ihn sieht: Umlauf 50, 100, 150, 200, 250 ms, mit und ohne Lag-Ausgleich |
 | `sound` | ohne Gerät, über `plat::audio::MixTest` (den Mischer der Lautsprecher): jeder Klang in seiner Länge, nicht still, lautester Wert 1, beginnt und endet bei 0 ohne Knack, kein Versatz, feste Prüfsumme aller Proben; je zwei klingen verschieden (40 Scheiben von 10 ms in 20 Bändern, Abstand mindestens 0,45; das engste Paar 0,53); 16 Figuren um den Hörer, auch alle innerhalb von 6 m: unter 0,95, höchstens 24 + 8 Stimmen, ohne die Grenze wäre es mehr als 1; von links lauter links, rechts das Spiegelbild, fern leiser; acht Kugeln ein Einschlag; stumm (gesamt, Effekte, Menü, ohne Ausgabe) sind Nullen und keine Stimme; ein Mischer, der ablehnt, und einer, der steht; ein Client, dessen Server ihm ständig widerspricht, während er schießt (315 Schüsse, 105 Korrekturen): jeder Schuss einmal; Schritte nach Tempo; die vier Waffen im Üben: je ein Wechsel, ein Schuss der richtigen Waffe, Einschläge, beim Werfer eine Explosion, und unter Bots hat jedes Mündungsfeuer und jede Explosion des Bildes genau ihren Klang am selben Ort |
-| `menu` | die Liste der Tasten ist die der `ActionMap`, jede Aktion hat einen deutschen Namen, eine neue erscheint von selbst; neu belegen, verschieben, ablehnen, leeren, doppelt belegt, zurücksetzen; die Einstellungen durch ihre Datei und zurück (auch Karte, Spielart und Schwierigkeit, jede Schwierigkeit unter ihrem Wort), Unsinn gibt die Vorgaben; die Begrenzung der Bildrate (30 bis 240 auf 0,1 genau, kein Nachholen); jedes Zeichen der Texte des Spiels ist in den Schriften der App |
-| `render` | ohne GPU: jede Ecke jeder der vier Waffen durch ihre Linse auf neun Formaten von 9:21 bis 32:9, in Ruhe, mit Rückstoß, gesenkt und wippend – ganz rechts unter dem Fadenkreuz, ein Quadrat von 0,15 Bildschirmhöhen um es frei, in Ruhe links von der Munitionsanzeige; der Rückstoß hebt die Mündung; eine weggesteckte Waffe liegt auf jedem Format unter dem Fenster; die eigene Leuchtspur beginnt auf dem Bild an der Mündung (Sichtfeld 70–120°). Mit GPU das Bild offscreen aus fester Kamera: dasselbe Bild zweimal gleich, Himmel oben, der Hof unten bunt, sechs Figuren ändern die Mitte, jede Waffe nur im Viertel unten rechts und nicht um das Fadenkreuz (16:9, 4:3, 21:9, schmal), Partikel, ein Geschoss, seine Spur und eine Explosion zeigen sich, die vier Waffen sehen in der Hand verschieden aus (kein Bezugsbild); jede Wahl der Seite Grafik ändert das Bild wie erwartet und zurück auf dieselben Pixel; in schmalen Fenstern die Munitionsanzeige über der Waffe; eine Figur des roten Teams ist röter als eine des blauen (die Jacke wechselt an denselben Instanzen); eine andere Karte ändert das Bild, die erste wieder gibt ihre Pixel |
+| `menu` | die Liste der Tasten ist die der `ActionMap`, jede Aktion hat einen deutschen Namen, eine neue erscheint von selbst; neu belegen, verschieben, ablehnen, leeren, doppelt belegt, zurücksetzen; die Einstellungen durch ihre Datei und zurück (auch Karte, Spielart und Schwierigkeit, jede Schwierigkeit unter ihrem Wort, seit Welle 4 das Vollbild; eine Zeile der Tasten behält den Knopf des Pads), Unsinn gibt die Vorgaben; die Begrenzung der Bildrate (30 bis 240 auf 0,1 genau, kein Nachholen); jedes Zeichen der Texte des Spiels ist in den Schriften der App |
+| `pad` | Welle 4, [`t_pad.rs`](../apps/game1/src/t_pad.rs), eingespeiste Pads (`plat::Gamepad` mit ihren Kanten) auf dem Weg der App (`game::Input` mit der `ActionMap` des Spiels, der Blick in `Play`, die Bilder von `Play` gegen den Server des Übens): jede Aktion hat die Vorgaben des Pads nach Tastatur und Maus, kein Knopf treibt zwei Aktionen, Menü keine, die Seite der Tasten zeigt kein Pad und nichts ist doppelt, die Seite „Gamepad“ nennt jede Zeile mit den Namen von Xbox, PlayStation und Nintendo; eine Datei von vor den Pads (`bind.fire=KeyF`, `bind.jump=none`) bekommt deren Vorgaben dazu und schreibt sie zurück, wieder gelesen kommt nichts dazu, das Pad durch die Datei, die Vorgaben schreiben keine Zeile, das Vollbild durch die Datei (im Browser nie); **das Spielen mit dem Pad**, der Lock verlangt und nie genommen: ein Druck im Menü (maskiert) beginnt nichts, der erste Druck beginnt das Spielen und springt nicht, kein Lock angefragt; der linke Stick geht 1 s vorwärts entlang des Blicks (mehr als 6 m) und 0,5 s nach rechts, mit LS leise (3,5–6 m in 1 s), der rechte Stick dreht 0,5 s genau 90°, halb ausgelenkt hinter der Totzone ein Viertel davon (Kurve 2), in der Totzone nichts, nach unten 45° hinab und umgekehrt hinauf; RT schießt (die Patronen zählen mit), Steuerkreuz runter, Y, RB, LB, rechts, links, hoch geben die Waffen 3, 4, 1, 4, 2, 4, 1; X lädt nach, LT zoomt das Präzisionsgewehr dreifach (ohne Waffe vor der Kamera) und zurück, B duckt, A springt (mehr als 0,8 m), Ansicht hält die Punktetafel, das Pad weg ist die Pause; ohne Pad gibt die Eingabe dieselben Takte wie ohne `pad_frame`; **die Menüs** (`PadMenu` ohne Fenster): Steuerkreuz sofort, gehalten nach 0,4 s und alle 0,12 s, ein Tippen zwischen zwei Bildern, der linke Stick ab 0,5 bis unter 0,4, A, B, Menü, LB, RB je einmal, ein Pad, das nicht verbunden ist, steuert nichts; die maskierten Pads ohne ihre Drücke |
+| `render` | ohne GPU: **„Automatisch“** (Welle 4): jede Klasse auf beiden Stufen (High auf Voll 4 × 2048 bei 100 %, auf Basis 2 × 1024; Medium 2 × 1024 bei 100 %; Low und Software 2 × 1024 bei 75 %), was der Spieler wählt, bleibt (auch nur eines von beiden), die GPUs der Messungen mit ihren Namen (RTX und T500 das volle Bild, HD 610 und UHD 615 2 × 1024 bei 75 %), `scale=0` durch die Datei, eine ältere mit 100 behält 100; jede Ecke jeder der vier Waffen durch ihre Linse auf neun Formaten von 9:21 bis 32:9, in Ruhe, mit Rückstoß, gesenkt und wippend – ganz rechts unter dem Fadenkreuz, ein Quadrat von 0,15 Bildschirmhöhen um es frei, in Ruhe links von der Munitionsanzeige; der Rückstoß hebt die Mündung; eine weggesteckte Waffe liegt auf jedem Format unter dem Fenster; die eigene Leuchtspur beginnt auf dem Bild an der Mündung (Sichtfeld 70–120°). Mit GPU das Bild offscreen aus fester Kamera: dasselbe Bild zweimal gleich, Himmel oben, der Hof unten bunt, sechs Figuren ändern die Mitte, jede Waffe nur im Viertel unten rechts und nicht um das Fadenkreuz (16:9, 4:3, 21:9, schmal), Partikel, ein Geschoss, seine Spur und eine Explosion zeigen sich, die vier Waffen sehen in der Hand verschieden aus (kein Bezugsbild); jede Wahl der Seite Grafik ändert das Bild wie erwartet und zurück auf dieselben Pixel, „Automatisch“ gibt dieselben Pixel wie dieselbe Wahl von Hand (die Klasse der GPU des Tests); in schmalen Fenstern die Munitionsanzeige über der Waffe; eine Figur des roten Teams ist röter als eine des blauen (die Jacke wechselt an denselben Instanzen); eine andere Karte ändert das Bild, die erste wieder gibt ihre Pixel |
 
 Ergebnisse des Blockierens (Welle 3, 2026-12-04; Windows, dieselben Zahlen unter Linux in WSL und in Node): **Vorhersage** an einer
 stehenden Figur, 12 s auf klarer Leitung, 466 Ticks in Berührung: 1432 erste Vorhersagen verglichen, 0 verschieden, 0
@@ -965,8 +1050,25 @@ die fünf Schlüssel der ersten Zeile blieben.
 | 1 Gassen | `6b51877ce2864666` | `e4c60f1bc88dde64` | gleich | gleich (alle drei) | gleich |
 | 2 Steinbruch | `3b4d2d091dd93b03` | `a9e860b28eeb356a` | gleich | gleich (alle drei) | gleich |
 
+**Welle 4 (2026-12-05) änderte keine Summe**: `lib/physics` bekam bewegte Plattformen und `World::set_shape`, Spiel 1 nimmt
+beides nicht, und ohne fahrende Körper rechnet der Controller Bit für Bit wie vorher; die Nachzügler brauchten keine
+Änderung. Alle fünf Summen und die Zeilen der Gassen und des Steinbruchs gleich unter Windows (Release), Linux in WSL
+(Release) und auf dem Mac M2 (Release, Rust 1.98.1). `--check` mit den Nachzüglern und der Leitung über alle drei Karten:
+57 677 von 57 677 (Windows); `build_rs.py test game1` und `test game1-server` unter Windows und Linux (WSL) bestanden.
+
 Die Summen der Partie: 1004 Schüsse, 747 Treffer, 162 Abschüsse; die Sitzung faltet 6938 Werte (seit G7e Teil 2 auch jedes
 Ereignis, das ein Client bekam).
+
+**Welle 4, die Eingabe (2026-12-05: Gamepads, Vollbild, `web/loader.js`), änderte keine Summe**: Keine liest die Eingabe des
+Fensters (die Clients der Sitzung spielt der Verstand der Bots). Gemessen gleich unter Windows (Entwicklung), Linux in WSL und
+in Node (drei Bündel), alle fünf und die Zeilen der Gassen und des Steinbruchs. `--check` 57 736 von 57 736 unter Windows (dazu
+die Gruppe `pad` mit 91 Prüfungen), unter Linux (WSL) bestanden; in Node `--test pad,menu` 206 von 206 in allen drei Bündeln
+(die Gruppe `menu` dort ohne das Vollbild, das der Browser nicht speichert).
+
+**Die automatische Grafik und der Klang auf dem Mac (Welle 4, 2026-12-05) änderten keine Summe**: Grafik und Klang berühren die
+Simulation nicht. Alle fünf und die Zeilen der Gassen und des Steinbruchs gleich unter Windows, Linux (WSL), auf dem M2 und in Node
+(drei Bündel); `--check` unter Windows 57 701 von 57 701 (die Gruppe `render` mit den Prüfungen von „Automatisch“: 1818), auf dem M2
+`--test sound,render,menu` 2322 von 2322.
 
 **Welle 3 (2026-12-04) änderte drei Summen**, aus zwei Gründen: Die Figuren blockieren einander (`move`, `match`, `net`), und
 die Bots gehen Wege und haben eine Schwierigkeit (`match`, `net`). `map` und `rays` blieben (Karte und Strahlen kennen keine
@@ -1178,6 +1280,54 @@ Gassen 5,4 von 9,9), FXAA nur 0,3 ms. Die CPU ist nirgends der Engpass (ein Bild
   Überdeckung, gemessen mit `--bench-maps`.
 - **FXAA** kostet auf der HD 610 in 1080p 2,9 ms, auf der Iris Xe und der T500 0,3: auf der schwächsten Stufe aus.
 
+### Schwache GPUs (Welle 4)
+
+2026-12-05. Vom Nutzer angenommen (der Vorschlag oben): **„Schatten automatisch“ nach der Art der GPU** (integrierte bekommen
+2 × 1024 statt 4 × 2048) **und 75 % als Vorgabe auf den schwächsten**, in `render3d`, damit spätere Spiele es auch haben:
+`render3d::Quality` ([RENDER3D.md](RENDER3D.md#qualität-nach-der-gpu-g7h)) sortiert eine GPU nach Art, Hersteller und Namen in
+eine Klasse; Spiel 1 nimmt deren Schatten und Auflösung für „Automatisch“ (seit dieser Welle auch die Vorgabe der Auflösung,
+[Einstellungen](#einstellungen)). Gemessen wie in Welle 3: Release-Builds von `eb0ebda4` (Windows und Linux hier gebaut, die
+Linux-Fassung in WSL und auf die Rechner kopiert; der M2 selbst gebaut, `ee593906`, dasselbe Bild), `game1 --bench` (zwei Läufe)
+und `--bench-maps` offscreen in 1920 × 1080; dazu ein echtes Fenster je Fall wie in Welle 3 (`game1 --agent --stats --mute
+--size 1920x1080` im unsichtbaren Compositor, das Üben, 50 s; die Zeile von `--stats` nennt seit dieser Welle die Klasse und
+das Bild, das die Ansicht wirklich bekam).
+
+| Rechner | GPU | Klasse | „Automatisch“ | bis Welle 3 |
+| --- | --- | --- | --- | --- |
+| Windows (Ryzen 5 3600) | RTX 2070 SUPER | `High` | 4 × 2048, 100 % | dasselbe |
+| ThinkPad | NVIDIA T500 | `High` | 4 × 2048, 100 % | dasselbe |
+| ThinkPad | Iris Xe („Intel(R) Iris(R) Xe Graphics (TGL GT2)“) | `Medium` | 2 × 1024, 100 % | 4 × 2048, 100 % |
+| Mac mini | Apple M2 | `Medium` | 2 × 1024, 100 % | 4 × 2048, 100 % |
+| Fedora | HD 610 („Intel(R) HD Graphics 610 (KBL GT1)“) | `Low` | 2 × 1024, 75 % | 4 × 2048, 100 % |
+| Surface Go 3 | UHD 615 | `Low` (nach dem Namen, den Intels Treiber unter Windows nennt) | 2 × 1024, 75 % | 4 × 2048, 100 % |
+| WSL | llvmpipe | `Software` | 2 × 1024, 75 % | 4 × 2048, 100 % |
+
+**Vorher und nachher** (vorher: die Vorgaben bis Welle 3, also 4 × 2048 bei 100 %, auf jedem Gerät der Stufe Voll; „GPU“ p50
+der Zeitstempel der Szene, „Bild“ p50 eines Bildes für sich, gewartet; der M2 hat keine Zeitstempel):
+
+| | HD 610 | Iris Xe | T500 | M2 | RTX 2070 SUPER |
+| --- | --- | --- | --- | --- | --- |
+| Werft, GPU vorher → nachher | 18,59–18,72 → **9,16–9,17 ms** | 8,69–8,88 (Welle 3: 6,76–6,84) → **4,34–4,59** | 2,30 → 2,29–2,30 (gleich) | – | 0,62 → 0,62 (gleich) |
+| Werft, Bild vorher → nachher | 20,4–20,6 → **11,70–11,75 ms** | 9,5 → 5,1–5,3 | 2,58 → 2,62 | 2,88 → 2,46–2,47 | 0,89 → (gleich) |
+| Gassen, GPU vorher → nachher | 27,84 → **13,57 ms** | 12,22 → 5,04 | 3,32 (gleich) | Bild 3,08 → 2,63 | 0,83 (gleich) |
+| Steinbruch, GPU vorher → nachher | 22,55 → **10,62 ms** | 10,75 → 3,90 | 2,88 (gleich) | Bild 3,18 → 2,62 | 0,76 (gleich) |
+| Fenster 1080p, Werft | 47,7–50,0 → **59,9–60,0 Bilder/s** (Abstand p50 16,6–16,7, p99 19,9–22,9 ms) | 60,0 → 59,9–60,0 in den ersten 30 s, dann 54,8 und 49,9 (Last anderer Prozesse, unten) | – | – | – |
+| Fenster 1080p, Gassen | 36,2–43,7 → **58,8–59,8 Bilder/s** (p50 16,6–16,8, p99 24,0–29,3 ms) | – | – | – | – |
+
+- **Die HD 610 erreicht jetzt in 1080p rund 60 Bilder/s mit den Vorgaben**, auf der Werft und auf Gassen, der teuersten Karte;
+  offscreen braucht der Steinbruch 10,6 ms GPU, auch er bleibt unter 16,7. Die Zahlen „vorher“ sind dieselben wie in Welle 3
+  (18,54–18,62 ms), die Zahlen „nachher“ dieselben wie dort mit „Schatten niedrig, 75 %“ von Hand (9,2 ms, im Fenster
+  59,8–60,1 und 58,1–59,4): Die automatische Wahl ist genau diese.
+- **Die UHD 615 ist nicht gemessen**: Das Surface Go 3 antwortete am 2026-12-05 auf Ping, aber nicht auf SSH (Port 22, Zeitüberschreitung),
+  und Fenster dort hätten auf dem Bildschirm des Nutzers gelegen. Sie bekommt dieselbe Wahl wie die HD 610 (dieselbe Generation
+  9.5, doppelt so viele Ausführungseinheiten, aber 5 W); ob sie damit 60 erreicht, sagt erst eine Messung.
+- **Die Iris Xe** bleibt bei 60 und braucht jetzt die Hälfte der GPU-Zeit (die Schatten waren mehr als die Hälfte). Auf dem ThinkPad
+  liefen während dieser Messungen andere Prozesse mit voller Last (Last 7 bis 9 auf 8 Threads): Der erste Lauf maß 24,9 ms für das
+  volle Bild, der zweite 8,7 ms, Welle 3 6,8 ms; im Fenster fiel die Bildrate in den letzten 20 s auf 50 bis 55. Die Werte der Iris Xe
+  sind darum nur ein Hinweis, die von Welle 3 für das volle Bild die verlässlicheren.
+- **Der M2** zeichnet mit 2 × 1024 auf allen Karten 0,4 bis 0,6 ms schneller (er hatte es nicht nötig, [Frage](#fragen-an-den-nutzer));
+  der Mac war dabei von einem anderen Bau belegt (Last 4 bis 10). **T500 und RTX 2070 SUPER** bleiben beim vollen Bild.
+
 ### Der Browser im echten Fenster gegen den Server (Welle 3)
 
 2026-12-04 auf dem Windows-Rechner (Ryzen 5 3600, RTX 2070 SUPER, Bildschirme mit 165 Hz), Release-Builds von `6f2e239b`:
@@ -1212,8 +1362,29 @@ mitten in Runde 1 den Fokus (mit Eingaben dazu: von Hand), sein Lock griff sofor
 Browsern, sobald ihr Fenster den Fokus hatte: Chrome nach einem Klick in die Ansicht (danach 78 Schüsse über Playwrights
 Maus, gezählt vom Client), Firefox schon beim Beitreten ohne Klick (sein Fenster hatte den Fokus vom Start). Dabei warf
 Chrome bei jedem Druck in die Ansicht, solange der Lock angefragt, aber nicht gewährt war, aus `web/loader.js`
-„Failed to execute 'setPointerCapture' on 'Element': InvalidStateError“ (elf Mal in sechs Sekunden): Der Druck geht dann nicht
-ans Programm (siehe [Was nicht getestet ist](#was-nicht-getestet-ist)).
+„Failed to execute 'setPointerCapture' on 'Element': InvalidStateError“ (elf Mal in sechs Sekunden): Der Druck ging dann nicht
+ans Programm; behoben in Welle 4 (siehe [Was nicht getestet ist](#was-nicht-getestet-ist)).
+
+### Echtes Netz (Welle 4)
+
+2026-12-05, Einzelheiten in NETCODE.md ([Echtes Netz mit Fedora als Server](NETCODE.md#echtes-netz-mit-fedora-als-server-g7h-teil-2-welle-4)):
+`game1-server` als Release auf dem Fedora-Rechner (`--bind` auf seine LAN-Adresse, `--web`, mit 4 Bots und ohne), die Clients
+`game1 --client` auf dem Windows-Rechner (UDP und WebSocket) und dem Mac mini (UDP, WLAN), Chrome 158 und Firefox 153 ohne
+Fenster über die Seite des Servers. Vier Läufe: jeder gegen jeden auf dem Steinbruch mit Bots, die schießen; Team auf den
+Gassen, alle schießen; jeder gegen jeden auf dem Steinbruch ohne Bots; jeder Client allein in seinem Raum. Jedes Mal machte
+Windows den Raum (Einrichten auf der Werft, Runde 1 auf der gewählten Karte), die anderen traten mit dem Code bei.
+
+- Umlauf (netchan) 13–17 ms im Mittel, p99 17–21 ms beim Mac über WLAN und bei Firefox (außer allein im Raum, als der
+  Windows-Rechner überlastet war), kein Verlust in keinem Lauf, kein
+  kaputter Schnappschuss, keiner ohne Basis; Schnappschüsse bis 762 Bytes; 2,2–4,9 KB/s abwärts, 1,5–2,1 KB/s aufwärts.
+- Allein im Raum sagten der Mac (WLAN) und Chrome **jede Vorhersage exakt** voraus. Die Windows-Clients wurden korrigiert,
+  wo ihre Eingaben zu spät kamen: Der Rechner war von anderen Sitzungen zu 60–80 % ausgelastet (Ping zum Server zeitweise
+  im Mittel 45 ms).
+- Im vollen Raum kommen die Korrekturen vom Blockieren (2,7 bis 69 je Minute, im Mittel 1 bis 12 cm, geglättet) und mit
+  Bots von Tod und Rückkehr.
+- **Nachzügler auf einer anderen Karte**: 24, keiner wegen der Karte korrigiert ([oben](#stillstand-ohne-korrektur)).
+  **Der Wechsel der Karte**: je Ersteller genau eine Korrektur, die Platzierung zu Runde 1 (38 bis 63 m).
+- Der Server auf dem Pentium G4560T: eine Runde der Schleife p50 0,4–0,5 ms, p99 0,65–0,86 ms (11 Spieler, 4 Bots).
 
 ## Entscheidungen
 
@@ -1267,6 +1438,17 @@ ans Programm (siehe [Was nicht getestet ist](#was-nicht-getestet-ist)).
   hat, nur mit Wegen; nachgewiesen Bit für Bit am Duell. Leicht und Schwer sind Startwerte.
 - **Die Schwierigkeit im Raum** (Welle 3): ein Byte der Wahl und ein Feld der Entität des Raums statt eines Ereignisses;
   ein Nachzügler kennt sie sofort. Die Clients brauchen sie nur für die Anzeige.
+- **Gamepads in den Menüs ohne Änderung in `lib/ui`** (Welle 4): Das Spiel nennt je Menü die Stationen des Pads und setzt
+  den Fokus mit `ui.focus`; A, links und rechts wirken in Spiel 1 auf das, was den Fokus hat (eine Liste nimmt die nächste
+  Wahl, statt aufzuklappen). Gegenweg: eine kleine Funktion in `lib/ui`, die eine Taste in die Warteschlange legt (Tab,
+  Pfeile, Enter, Esc vom Pad); sie hätte jedes Widget wie die Tastatur bedient, war aber eine Änderung an der
+  veröffentlichten Bibliothek, und hoch und runter wären in einer Liste Pfeile gewesen (sie wählen dort), nicht Tab.
+- **Der Druck ins Spiel kommt vor der Eingabe** (Welle 4): `lib/game` beginnt das Spielen mit dem Pad nur mit einem Druck, während
+  das Spiel nicht spielt, und hat keinen Aufruf dafür; also behandelt das Spiel einen Druck, der ins Spiel führt, bevor es
+  der Eingabe die Pads gibt, und gibt ihn ihr dann, wie er ist; alle anderen Drücke eines Menüs bekommt sie nicht
+  (`pads::masked`). Die Pause mit dem Pad ist ein Bild ohne Pads (`lib/game`: das Pad ging, das pausiert). Beides ohne
+  Änderung in `lib/game`.
+- **Vollbild im Browser nur aus dem Klick, ohne Speichern** (Welle 4, [Einstellungen](#einstellungen); [Frage](#fragen-an-den-nutzer)).
 - **Keine Änderung in `lib/`**: Alles, was Spiel 1 brauchte, gaben `lib/game` (Netcode, Eingabe, Kameras),
   `lib/physics` (Controller), `render3d` (Look, Waffe, Partikel) und `lib/game_render3d` (Kamera, Transformation) schon
   her.
@@ -1290,14 +1472,15 @@ ans Programm (siehe [Was nicht getestet ist](#was-nicht-getestet-ist)).
   ist, prüft nur seine Wahl des Punkts (ein Strahl vom Auge über dem Wegpunkt), nicht der Kampf danach.
 - **Teams und Runden von Hand** (Welle 2b): Niemand hat sie gespielt. Grenzen, Zeiten, Farben und die Namen über den
   Figuren sind Startwerte; geprüft ist alles nur ohne Fenster (Gruppe `round`, `rounds.uis`, die Bilder für den Nutzer).
-- **Die Wahl über ein echtes Netz**: nur über 127.0.0.1 (`game1-server --check`) und die simulierte Leitung. Über rund 400 ms
-  Umlauf kommt der Zeitplan zu spät (dann je eine Korrektur beim Stillstand und beim Wechsel der Karte), nicht gemessen.
-- **Der Wechsel der Karte** über die Leitung von der Werft zu ihrem Spiegelbild (1 m höher) und zu den Gassen (Gruppe
-  `round`); zum Steinbruch und zwischen Gassen und Steinbruch nicht eigens.
-- **Ein Nachzügler in einen Raum auf einer anderen Karte als der ersten**: Er rechnet bis zu seinem ersten Schnappschuss auf
-  der ersten; die mögliche Korrektur beim Beitritt ist nicht gemessen.
+- **Die Wahl über ein echtes Netz**: seit Welle 4 auch über das LAN mit Fedora als Server (Steinbruch und Gassen, jeder gegen
+  jeden und Team, [Messwerte](#echtes-netz-welle-4)). Über rund 400 ms Umlauf kommt der Zeitplan zu spät (dann je eine
+  Korrektur beim Stillstand und beim Wechsel der Karte), nicht gemessen.
+- **Der Wechsel der Karte** über die Leitung: seit Welle 4 auch von der Werft zum Steinbruch und zwischen Gassen und
+  Steinbruch (Gruppe `round`: Runde 1 auf dem Steinbruch, 2 auf den Gassen, 3 wieder auf dem Steinbruch, jeder Client und
+  der Nachzügler auf der Karte jeder Runde); über das echte Netz nur der Wechsel aus dem Einrichten in Runde 1
+  ([Messwerte](#echtes-netz-welle-4)).
 - **Teams im Browser** liefen in Welle 3 eine Runde mit (Rot und Blau, Namen über den Figuren, der Sieger); von Hand gespielt
-  nicht. macOS mit Teams nicht gemessen.
+  nicht. macOS mit Teams: nur ohne Fenster (`game1 --client` über das echte Netz, Welle 4).
 - **Die Bildrate in einem echten Fenster auf dem eigenen Bildschirm** der Iris Xe und der HD 610: gemessen ist sie in
   unsichtbaren Compositors auf derselben GPU (`mutter --headless`, `kwin_wayland --virtual`, 60 Hz); auf dem Bildschirm des
   ThinkPads arbeitet der Nutzer, auf dem von Fedora lief kein Fenster in eigener Schleife. Die UHD 615 (Surface Go 3) nicht.
@@ -1328,17 +1511,39 @@ ans Programm (siehe [Was nicht getestet ist](#was-nicht-getestet-ist)).
   das Fenster den Fokus hatte; ein Test, der dafür den Fokus nimmt, nimmt dem Nutzer die Maus: das ist das Spielen von Hand);
   eine Runde, während der Rechner nicht von anderen Sitzungen ausgelastet ist (die zweite Hälfte des Laufs war überlastet);
   ein Browser auf einem anderen Rechner als der Server; Safari.
-- **Chrome und `setPointerCapture`** (gesehen in einem Vorlauf, nicht behoben: `web/loader.js` ist die gemeinsame Seite):
-  Fragt das Spiel den Lock an und gewährt ihn der Browser nicht sofort (das Fenster ohne Fokus, oder der Lock noch
-  unterwegs), wirft `canvas.onpointerdown` bei jedem Druck in die Ansicht „InvalidStateError“ aus `setPointerCapture`, bevor
-  der Druck ans Programm geht: Die Prüfung `!document.pointerLockElement` sieht einen angefragten Lock nicht. Mit dem Fokus
-  griff der Lock gleich und es kam nicht vor.
+- **Chrome und `setPointerCapture`** (gesehen in einem Vorlauf in Welle 3, **behoben in Welle 4**): Fragt das Spiel den Lock
+  an und gewährt ihn der Browser nicht sofort (das Fenster ohne Fokus, oder der Lock noch unterwegs), fragt
+  `canvas.onpointerdown` in `web/loader.js` ihn aus dem Druck noch einmal an und fängt dann den Zeiger; Chromes
+  `setPointerCapture` wirft „InvalidStateError“, solange diese Anfrage unbeantwortet ist (`document.pointerLockElement` ist
+  noch `null`, die Prüfung davor sieht sie nicht), und der Druck ging nicht ans Programm. Jetzt wird das Fangen versucht und
+  ein Fehler übergangen; der Druck geht immer weiter (eine Zeile, auch in der Kopie `lib/cargo_jflib/web`; für Apps ohne Lock
+  ändert sich nichts). Nachgemessen ohne Fenster: Chromium 158 wirft genau dann, Firefox 153 nicht. Geprüft in
+  `tools/tests/web_input.mjs`: eine zweite Seite, deren erste Anfragen zurückgehalten werden (wie bei einem Fenster ohne
+  Fokus), ein Druck in das Feld muss ankommen, kein Fehler der Seite; Firefox bekommt dort Chromes Regel als Skript. Mit der
+  alten Zeile schlägt die Prüfung in Chromium und Firefox an („Im Feld gedrückt: 0“, der Fehler der Seite), mit der neuen
+  nicht. Im echten Fenster von Hand nicht nachgespielt.
 - **Text im Startmenü** ging bis Welle 3 gar nicht (die drei Kästen hatten keinen Platz für ein Zeichen, `6f2e239b`): Einem
   Raum per Code beitreten oder einen anderen Server nennen konnte man vorher weder im Fenster noch im Browser. Geprüft ist es
   jetzt in `tests/start.uis` und durch die Clients der Messung, die so beitraten; von Hand nicht.
-- **Ein echtes Netz zwischen Rechnern** (G7e Teil 2): der Server auf dem Mac mini (WLAN), Clients auf dem Windows-Rechner,
+- **Ein echtes Netz zwischen Rechnern**: seit Welle 4 auch Fedora als Server ([Messwerte](#echtes-netz-welle-4)); offen sind
+  WLAN an beiden Enden, ein Mobilfunk-Hotspot und ein Lauf, während der Windows-Rechner nicht ausgelastet ist. Bis dahin
+  (G7e Teil 2): der Server auf dem Mac mini (WLAN), Clients auf dem Windows-Rechner,
   UDP und WebSocket, mit und ohne Bots: über UDP keine Korrektur ohne Schießen, jede Vorhersage exakt (NETCODE.md, „Echtes
   Netz“). Fedora als Server war nicht erreichbar.
+- **Gamepads von Hand** (Welle 4): Kein echtes Pad hat Spiel 1 gespielt. Geprüft sind eingespeiste Pads: die Gruppe `pad`
+  (die Eingabe, die Vorhersage und der Server des Übens), `tests/pad.uis` (das Fenster ohne Bildschirm unter Windows und
+  Linux) und `tests/pad_web.mjs` (eine nachgebaute Gamepad API in Chromium und Firefox ohne Fenster). Ob die Belegung, die
+  Empfindlichkeit (180°/s bei vollem Ausschlag, Kurve 2), die Totzone und das Wiederholen in den Menüs (nach 0,4 s alle
+  0,12 s) sich gut anfühlen, sagt das Spielen; ebenso XInput, evdev und GameController mit einem echten Pad, ein echter
+  Browser (dort erscheint ein Pad erst nach einem Druck auf einen seiner Knöpfe), zwei Pads zugleich (es spielt das zuletzt
+  benutzte, in den Menüs jedes) und ein Pad, das während des Spielens geht (das ist die Pause; nur eingespeist). macOS ist
+  nicht gebaut worden (derselbe Code). Ein Flatpak mit `--device=input` (der Schlüssel `gamepad` in `PERMISSIONS`) ist nicht
+  gebaut: Das Flatpak in WSL (1.14.6) kennt das Gerät nicht, `tools/package.py` schriebe dort nur das Manifest
+  (PACKAGING.md).
+- **Das Vollbild von Hand** (Welle 4): geprüft nur ohne Bildschirm (der Zustand von `ui.window_fullscreen`, `tests/pad.uis`,
+  auch F11 in der Ansicht); kein echtes Fenster ging unter Windows, Linux oder macOS ins Vollbild, und die Fullscreen API
+  im Browser lief mit Spiel 1 nicht (`apps/desktest` prüft beides für die Bibliothek). Ob die Ansicht im Vollbild flüssig
+  bleibt und ob F11 im Spiel stört, sagt das Spielen.
 - **Die HUD über der Ansicht** kostete bis G7b Teil 2 ein Zurücklesen je Bild; seitdem mischt die GPU-Ausgabe von
   `lib/ui` solche Zellen als „Schleier“ (GAMECORE.md, GPU.md), ohne Änderung an Spiel 1.
 
@@ -1349,15 +1554,17 @@ Lautstärke sind da: Welle 1); dazu aus Teil 1:
 
 - die Messungen auf der Iris Xe, der HD 610 und dem Mac: **gemessen in Welle 3** (2026-12-04, [Messwerte](#auf-anderen-rechnern-welle-3)):
   die Iris Xe hält 60 Bilder/s in 1080p (offscreen 142–144, im Fenster 60), die HD 610 schafft mit den Vorgaben 36–50, mit
-  „Schatten niedrig“ und 75 % rund 60; offen sind die Vorschläge dort (Schatten nach der Art der GPU, 75 % auf schwachen GPUs)
-  und die UHD 615;
+  „Schatten niedrig“ und 75 % rund 60; die Vorschläge dort (Schatten nach der Art der GPU, 75 % auf schwachen GPUs) sind seit
+  Welle 4 **gebaut** (`render3d::Quality`, [Schwache GPUs](#schwache-gpus-welle-4)): die HD 610 hält mit den Vorgaben rund 60;
+  offen ist die UHD 615 (nicht erreichbar);
 - Figuren, die einander blockieren: **gebaut** (Welle 3, 2026-12-04, [Bewegung](#figuren-blockieren-einander)); das
   Glätten der Korrekturen kam mit G7e Teil 2;
 - Bots, die Rampen und Treppen gezielt nehmen, und eine Schwierigkeit: **gebaut** (Welle 3, 2026-12-04, [Bots](#bots));
 - der Browser im echten Fenster gegen `game1-server --web`, gemischt mit Desktop-Spielern (Bedingung für „fertig“; ohne
   Fenster lief er mit G7e Teil 2): **gelaufen in Welle 3** (Chrome, Firefox und `game1` für Windows in einem Raum, Runden in
   beiden Spielarten, [Messwerte](#der-browser-im-echten-fenster-gegen-den-server-welle-3)); offen sind Lock und Schießen im
-  Browserfenster über eine Runde (das Spielen von Hand, Welle „Ende“) und der Fund in `web/loader.js` (`setPointerCapture`);
+  Browserfenster über eine Runde (das Spielen von Hand, Welle „Ende“); der Fund in `web/loader.js` (`setPointerCapture`) ist
+  behoben (Welle 4, [Was nicht getestet ist](#was-nicht-getestet-ist));
 - der Server auf einem eigenen Rechner (nur mit einem Ja des Nutzers).
 
 **Entschieden am 2026-12-03 (der Nutzer):**
@@ -1371,7 +1578,10 @@ Lautstärke sind da: Welle 1); dazu aus Teil 1:
   [Klang](#klang), [Einstellungen](#einstellungen)).
 
 **Aus Welle 1b offen**: die Pegel und der Charakter der Klänge nach dem Ohr des Nutzers; Varianten je Schuss (heute klingt jeder
-Schuss einer Waffe gleich); Klang auf dem Mac (`plat::audio`); Gamepads in den Menüs; Vollbild als Einstellung.
+Schuss einer Waffe gleich); Gamepads in den Menüs und Vollbild als Einstellung: **gebaut in Welle 4** (2026-12-05: das ganze
+Spiel und die Menüs mit dem Pad, ohne Lock, eine Seite „Gamepad“, [Spielen](#spielen), [Einstellungen](#einstellungen);
+Vollbild auf der Seite „Grafik“ und F11). Offen dazu: Vibration (ein eigener Schritt für alle Systeme, GAME.md G7a) und die
+Prüfung mit echten Pads von Hand. Klang auf dem Mac: **gebaut** in Welle 4 (`plat::audio` über Core Audio, [Klang](#klang)).
 
 **Nach dem ersten Anspielen (der Nutzer, 2026-12-03), gebaut mit Welle 1a** (`rules::BOT_ON_PLAYER_TENTHS`; Bots untereinander machen
 den ganzen Schaden, wie vorgeschlagen; offen ist nur das Ja des Nutzers dazu):
@@ -1390,7 +1600,8 @@ den ganzen Schaden, wie vorgeschlagen; offen ist nur das Ja des Nutzers dazu):
 | 1 | **gebaut** (2026-12-03). a) Waffen: die drei neuen, Geschosse als dritte Art von Entität, Wechsel im vorhergesagten Zustand (Patronen je Waffe in einem Feld mehr, 15 der 16 Felder einer Figur), Bots, die sie benutzen; ein Zehntel Schaden von Bots (oben). b) Klang aus `lib/game`s Raumklang, Menüs für Tasten, Grafik und Lautstärke, die drei kleinen Funde aus [ROADMAP.md](ROADMAP.md) | das Ja |
 | 2 | **gebaut** (2026-12-03). a) Karten: die Werft mit Booleschen Schnitten neu, zwei weitere, je mit Bildern zur Wahl vor dem Backen ([Karte](#karte)). b) Teams und Runden, die Wahl von Karte und Spielart beim Erstellen eines Raums ([Spielarten und Runden](#spielarten-und-runden)) | Welle 1 und das Anspielen |
 | 3 | **gebaut** (2026-12-04). a) Figuren, die einander blockieren ([Bewegung](#figuren-blockieren-einander)). b) Bots mit Wegen über Treppen und Rampen zu den hohen Orten und drei Schwierigkeiten ([Bots](#bots), [Schwierigkeit](#schwierigkeit)). c) Messungen auf Iris Xe, HD 610, T500 und dem M2, der Browser im echten Fenster gegen den Server ([Messwerte](#auf-anderen-rechnern-welle-3)); Lock und Schießen im Browserfenster bleiben ein Test von Hand | Welle 2 |
-| Ende | die Runde des Nutzers mit Mitspielern, Browser und Desktop gemischt | Welle 3 |
+| 4 | **gebaut** (2026-12-05), die letzte technische Welle (der Nutzer, 2026-12-05: danach Spiel 2). a) Gamepads im ganzen Spiel und in den Menüs ohne Lock, Vollbild als Einstellung, der Druck in `web/loader.js`, während ein Lock unterwegs ist ([Spielen](#spielen), [Einstellungen](#einstellungen)). b) „Automatisch“ für Schatten und Auflösung nach der Klasse der GPU (`render3d::Quality`, [Schwache GPUs](#schwache-gpus-welle-4)), Klang auf dem Mac (`plat::audio` über Core Audio). c) das echte Netz mit Fedora als Server, Nachzügler auf jeder Karte, Wechsel der Karte; bewegte Plattformen und `World::set_shape` in `lib/physics` für Spiel 2 ([PHYSICS.md](PHYSICS.md)). Echte Pads, echtes Vollbild und der UHD 615 (SSH nicht erreichbar) bleiben offen | Welle 3 und das Ja |
+| Ende | die Runde des Nutzers mit Mitspielern, Browser und Desktop gemischt | Welle 4 |
 
 `lib/` soll dabei unverändert bleiben: Die Karte geht bei jedem Aufruf an `NetClient`, also kann ein Raum sie wechseln;
 die Wahl der Karte und der Spielart kann als zuverlässiges Ereignis des Clients kommen. Braucht eine Welle doch eine
@@ -1431,11 +1642,25 @@ die Wahl der Karte und der Spielart kann als zuverlässiges Ereignis des Clients
   in 60 ms geglättet). Die Vorhersage könnte die anderen um ihre Geschwindigkeit bis zum vorhergesagten Tick weiterrechnen:
   der Fehler würde kleiner, die Zahl der Korrekturen nicht (jede Abweichung im Bit ist eine). Erst nach dem Spielen von
   Hand entscheiden?
-- **Schwache GPUs** (Welle 3, [Vorschläge](#auf-anderen-rechnern-welle-3)): „Schatten automatisch“ auf integrierten GPUs
-  „niedrig“ statt „hoch“, und 75 % als Vorgabe auf den schwächsten? In Spiel 1 oder in `render3d` (`Shadows::for_level`,
-  eine Änderung in `lib/`)?
-- **`setPointerCapture` in `web/loader.js`** (Welle 3, [Was nicht getestet ist](#was-nicht-getestet-ist)): die Seite so ändern,
-  dass ein angefragter, noch nicht gewährter Lock den Druck nicht verschluckt (eine Änderung in `web/`)?
+- **Schwache GPUs** (Welle 3): angenommen und in Welle 4 gebaut, in `render3d` ([Schwache GPUs](#schwache-gpus-welle-4)). Dazu
+  offen: **Der Apple M2** zählt als integriert (Metal meldet geteilten Speicher) und bekommt damit 2 × 1024, obwohl er das volle
+  Bild in 1080p in 2,9 ms zeichnet: so lassen, oder Apple Silicon wie eine diskrete GPU (eine Zeile in `GpuClass::of`)?
+  **Software** (llvmpipe, der Ersatzadapter des Browsers) bekommt wie die schwächsten 2 × 1024 bei 75 %; ohne Schatten und
+  50 % wäre dort mehr zu holen, spielbar ist es so oder so kaum. **FXAA** (2,9 ms auf der HD 610) bleibt überall an; auf `Low`
+  aus? **Ältere `settings.ini`** mit `scale=100` (jede, die schon einmal geschrieben wurde) behalten 100 %: einmal auf
+  „Automatisch“ stellen, oder eine Version in der Datei, die 100 einmal als „automatisch“ liest?
+- **`setPointerCapture` in `web/loader.js`** (Welle 3): in Welle 4 geändert, wie gefragt (der Druck kommt an, auch während
+  ein Lock unterwegs ist; [Was nicht getestet ist](#was-nicht-getestet-ist)).
+- **Die Belegung des Pads** (Welle 4, [Spielen](#spielen)): Steuerkreuz für die vier Waffen, Y und RB die nächste, LB die
+  vorige, B ducken (gehalten), der linke Stick gedrückt leise gehen, Ansicht die Punktetafel, Menü die Pause. Andere Spiele
+  ducken mit dem rechten Stick oder nehmen B für Nahkampf; so lassen? Neu belegen lässt sich ein Pad in den Einstellungen nicht
+  (nur Empfindlichkeit, Totzone, Umkehren); gewünscht?
+- **Zielen mit dem Stick** (Welle 4): Startwerte von `lib/game` (180°/s bei vollem Ausschlag, Kurve 2, Totzone 0,15), keine
+  Zielhilfe. Viele Shooter verlangsamen den Blick über einem Gegner oder ziehen ihn mit; gegen Maus-Spieler im selben Raum ist
+  ein Pad ohne Hilfe im Nachteil. Erst nach dem Spielen von Hand entscheiden?
+- **Das Vollbild im Browser** (Welle 4): nur der Haken, aus dem Klick auf ihn, nicht gespeichert ([Einstellungen](#einstellungen)).
+  Oder soll die Wahl gespeichert werden und mit dem ersten Klick ins Spiel (Raum erstellen, Üben) gelten (dann fordert ein
+  Klick Lock und Vollbild zugleich an, nicht ausprobiert)?
 - **Die Schwierigkeit** (Welle 3): Leicht und Schwer sind Startwerte ([Tabelle](#schwierigkeit)). Passen sie nach dem
   Spielen? Soll Schwer zwei Zehntel machen (doppelt so viel wie heute) oder eines wie Mittel und nur besser treffen?
 - **Leicht schwächer als ein Zehntel**: Das ginge nur mit Leben in Hundertsteln (eine Änderung an Leben, Schaden und HUD);
