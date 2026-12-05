@@ -296,8 +296,8 @@ anfassen:
 - Vom Nutzer entschieden am 18.11.2026 (Fragen nach Teil 1): der Name `lib/netchan` bleibt; der eigene Server der
   Seite braucht im Browser keine `net.connect`-Regel (er hat die App ausgeliefert; umgesetzt); UDP bekommt später
   eine Verschlüsselung mit Authentisierung (AEAD, ChaCha20-Poly1305 aus `crypto`, in Teil 2 oder danach);
-  netchan stückelt nicht (seit U28a, 05.12.2026, nimmt `send` auch größere unzuverlässige Nachrichten in Stücken; Spiel 1
-  braucht das nicht): Karten und Assets kommen über HTTP, der volle Stand beim Beitreten über WebSocket (am
+  Spiel 1 stückelt seine Nachrichten nicht (netchan stückelte damals nicht; seit U28a, 05.12.2026, nimmt `send` auch größere
+  unzuverlässige Nachrichten in Stücken, Spiel 1 braucht das nicht): Karten und Assets kommen über HTTP, der volle Stand beim Beitreten über WebSocket (am
   19.11.2026 geändert: über UDP nach Priorität aufgefüllt, der WebSocket als Option, siehe G7e), die
   laufenden Stände bleiben mit Delta-Kompression unter 1200 Bytes (neu zu entscheiden, wenn G7e zeigt, dass sie
   nicht passen); die Grenzen je Client (300 Pakete/s, 256 KiB/s, 64 Verbindungen, 16 je Adresse, 5 s) gelten als
