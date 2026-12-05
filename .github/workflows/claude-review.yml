@@ -25,9 +25,14 @@ jobs:
       && !github.event.pull_request.draft
       && (github.event.action != 'labeled' || github.event.label.name == 'claude-review')
     runs-on: ubuntu-latest
-    timeout-minutes: 180
+    timeout-minutes: 200
+    # One review per pull request; a new one replaces a running one. GitHub applies the group before the job's `if:`,
+    # so an event this job skips (another label) gets a group of its own and cannot cancel a running review.
     concurrency:
-      group: claude-review-${{ github.event.pull_request.number }}
+      group: >-
+        ${{ (github.event.action != 'labeled' || github.event.label.name == 'claude-review')
+        && format('claude-review-{0}', github.event.pull_request.number)
+        || format('claude-review-skipped-{0}', github.run_id) }}
       cancel-in-progress: true
     permissions:
       contents: read
@@ -36,18 +41,22 @@ jobs:
       actions: read
       id-token: write
     steps:
+      # Counts the earlier runs of this workflow that are queued or running (a waiting run is running too). Two calls
+      # every two minutes per waiting run keep a dozen waiting runs well under the token's 1,000 calls an hour. A
+      # failed call counts as "no slot yet" (the step runs under `bash -e`).
       - name: Wait for a free slot (at most three reviews at once)
-        timeout-minutes: 150
+        timeout-minutes: 140
         env:
           GH_TOKEN: ${{ github.token }}
-          RUNS: repos/${{ github.repository }}/actions/workflows/claude-review.yml/runs?per_page=100
+          RUNS: repos/${{ github.repository }}/actions/workflows/claude-review.yml/runs?per_page=100&status=
           ME: ${{ github.run_id }}
         run: |
+          count() { gh api "$RUNS$1" --jq "[.workflow_runs[] | select(.id < $ME)] | length"; }
           while :; do
-            ahead=$(gh api "$RUNS" --jq "[.workflow_runs[] | select(.status != \"completed\" and .id < $ME)] | length")
+            ahead=$(( $(count in_progress || echo 3) + $(count queued || echo 3) ))
             if [ "$ahead" -lt 3 ]; then break; fi
             echo "$ahead earlier reviews are still running or waiting"
-            sleep 60
+            sleep 120
           done
       # The merge commit and its parents: `git diff HEAD^1 HEAD` is the pull request.
       - uses: actions/checkout@v6
