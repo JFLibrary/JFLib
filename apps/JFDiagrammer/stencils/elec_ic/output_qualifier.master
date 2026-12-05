@@ -1,0 +1,143 @@
+# Erzeugt von stencils/make_electrical.py (JD30) -- nicht von Hand ändern.
+# Ausgangskennzeichen (IEC 60617-12): offener Ausgang L-Typ (Raute mit Strich darunter, z. B. offener
+# Kollektor), H-Typ (Strich darüber, offener Emitter) oder Tri-State (Dreieck nach unten); 2,8 mm groß in einem
+# Kasten 10 x 10 mm ohne Anschlüsse, zum Setzen neben einen Ausgang im Baustein.  Art im Kontextmenü.  Als
+# IEC-Entsprechung für Visios „Schalterpunkt“ (Zuordnung unsicher, Handprüfung).
+master: Output qualifier
+name.de: Ausgangskennzeichen
+name.en: Output qualifier
+name.es: Símbolo de salida
+name.it: Simbolo di uscita
+name.fr: Symbole de sortie
+prompt.de: Kennzeichen eines Ausgangs nach IEC 60617-12 zum Setzen in den Baustein: offener Ausgang (L- oder H-Typ) oder Tri-State. Varianten im Kontextmenü.
+prompt.en: Qualifier of an output to IEC 60617-12 to set into the block: open-circuit output (L- or H-type) or 3-state. Variants in the context menu.
+prompt.es: Símbolo de una salida según IEC 60617-12 para colocar en el bloque: salida abierta (tipo L o H) o triestado. Variantes en el menú contextual.
+prompt.it: Simbolo di un'uscita secondo IEC 60617-12 da inserire nel blocco: uscita aperta (tipo L o H) o tri-state. Varianti nel menu contestuale.
+prompt.fr: Symbole d'une sortie selon la CEI 60617-12 à placer dans le bloc : sortie ouverte (type L ou H) ou trois états. Variantes dans le menu contextuel.
+keywords.de: Ausgang, offener Kollektor, Open Drain, offener Emitter, Tri-State, Schalterpunkt, IEC 60617-12
+keywords.en: output, open collector, open drain, open emitter, 3-state, tri-state, IEC 60617-12
+keywords.es: salida, colector abierto, drenador abierto, emisor abierto, triestado, IEC 60617-12
+keywords.it: uscita, collettore aperto, drain aperto, emettitore aperto, tri-state, IEC 60617-12
+keywords.fr: sortie, collecteur ouvert, drain ouvert, émetteur ouvert, trois états, CEI 60617-12
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 10 mm
+Width.us = 0.4 in
+Height = 10 mm
+Height.us = 0.4 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+# die Beschriftung neben dem Symbol, aufrecht wie bei Visios Elektro-Shapes; die Breite mit
+# Spielraum für die fette Schrift mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Electrical;Logic;IC"
+Kind:  Value = MAX(0,LOOKUP(Prop.Kind,Prop.Kind.Format))
+
+[Property]
+Kind:  Type = 1
+        Label.de = "Art"
+        Label.en = "Kind"
+        Label.es = "Tipo"
+        Label.it = "Tipo"
+        Label.fr = "Type"
+        Prompt.de = "Art des Ausgangs"
+        Prompt.en = "Kind of output"
+        Prompt.es = "Tipo de salida"
+        Prompt.it = "Tipo di uscita"
+        Prompt.fr = "Type de sortie"
+        Format.de = "Offen, L-Typ (offener Kollektor);Offen, H-Typ (offener Emitter);Tri-State"
+        Format.en = "Open circuit, L-type (open collector);Open circuit, H-type (open emitter);3-state"
+        Format.es = "Abierta, tipo L (colector abierto);Abierta, tipo H (emisor abierto);Triestado"
+        Format.it = "Aperta, tipo L (collettore aperto);Aperta, tipo H (emettitore aperto);Tri-state"
+        Format.fr = "Ouverte, type L (collecteur ouvert);Ouverte, type H (émetteur ouvert);Trois états"
+        Value = INDEX(0,Prop.Kind.Format)
+
+[Actions]
+Kind:  Action = 0
+        Menu.de = "Art"
+        Menu.en = "Kind"
+        Menu.es = "Tipo"
+        Menu.it = "Tipo"
+        Menu.fr = "Type"
+Kind0:  Action = SETF(GETREF(Prop.Kind),"INDEX(0,Prop.Kind.Format)")
+        Checked = User.Kind=0; FlyoutChild = TRUE
+        Menu.de = "Offen, L-Typ (offener Kollektor)"
+        Menu.en = "Open circuit, L-type (open collector)"
+        Menu.es = "Abierta, tipo L (colector abierto)"
+        Menu.it = "Aperta, tipo L (collettore aperto)"
+        Menu.fr = "Ouverte, type L (collecteur ouvert)"
+Kind1:  Action = SETF(GETREF(Prop.Kind),"INDEX(1,Prop.Kind.Format)")
+        Checked = User.Kind=1; FlyoutChild = TRUE
+        Menu.de = "Offen, H-Typ (offener Emitter)"
+        Menu.en = "Open circuit, H-type (open emitter)"
+        Menu.es = "Abierta, tipo H (emisor abierto)"
+        Menu.it = "Aperta, tipo H (emettitore aperto)"
+        Menu.fr = "Ouverte, type H (émetteur ouvert)"
+Kind2:  Action = SETF(GETREF(Prop.Kind),"INDEX(2,Prop.Kind.Format)")
+        Checked = User.Kind=2; FlyoutChild = TRUE
+        Menu.de = "Tri-State"
+        Menu.en = "3-state"
+        Menu.es = "Triestado"
+        Menu.it = "Tri-state"
+        Menu.fr = "Trois états"
+
+[Controls]
+Row_1:  X = Width*0.5; Y = Height+1 mm+0.5*(ABS(SIN(Angle))*TxtWidth+ABS(COS(Angle))*TxtHeight)
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Geometry]
+NoShow = NOT(User.Kind<>2)
+NoFill = TRUE
+MoveTo  X = Width*0.36; Y = Height*0.5
+LineTo  X = Width*0.5; Y = Height*0.64
+LineTo  X = Width*0.64; Y = Height*0.5
+LineTo  X = Width*0.5; Y = Height*0.36
+LineTo  X = Width*0.36; Y = Height*0.5
+
+[Geometry]
+NoShow = NOT(User.Kind=0)
+NoFill = TRUE
+MoveTo  X = Width*0.36; Y = Height*0.28
+LineTo  X = Width*0.64; Y = Height*0.28
+
+[Geometry]
+NoShow = NOT(User.Kind=1)
+NoFill = TRUE
+MoveTo  X = Width*0.36; Y = Height*0.72
+LineTo  X = Width*0.64; Y = Height*0.72
+
+[Geometry]
+NoShow = NOT(User.Kind=2)
+NoFill = TRUE
+MoveTo  X = Width*0.34; Y = Height*0.62
+LineTo  X = Width*0.66; Y = Height*0.62
+LineTo  X = Width*0.5; Y = Height*0.34
+LineTo  X = Width*0.34; Y = Height*0.62

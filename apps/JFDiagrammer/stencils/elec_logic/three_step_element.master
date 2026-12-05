@@ -1,0 +1,150 @@
+# Erzeugt von stencils/make_electrical.py (JD30) -- nicht von Hand ändern.
+# Dreipunktglied (IEC 60617-13, Glied mit Kennlinie): Rechteck 20 x 18 mm, darin Achsenkreuz und die
+# Kennlinie (−, 0 mit Totzone, +); Art im Kontextmenü: Dreipunkt oder Zweipunkt (mit Hystereseschleife).
+# Visios „Dreistellungs…“.
+master: Three-step element
+name.de: Dreipunktglied
+name.en: Three-step element
+name.es: Elemento de tres posiciones
+name.it: Elemento a tre posizioni
+name.fr: Élément à trois positions
+prompt.de: Glied mit dreistufiger Kennlinie (−, 0, +) nach IEC 60617-13, die Kennlinie im Kasten; auch als Zweipunktglied. Varianten im Kontextmenü.
+prompt.en: Element with a three-step characteristic (−, 0, +) to IEC 60617-13, the characteristic in the box; also as a two-step element. Variants in the context menu.
+prompt.es: Elemento con característica de tres escalones (−, 0, +) según IEC 60617-13, la característica en el rectángulo; también de dos posiciones. Variantes en el menú contextual.
+prompt.it: Elemento con caratteristica a tre gradini (−, 0, +) secondo IEC 60617-13, la caratteristica nel rettangolo; anche a due posizioni. Varianti nel menu contestuale.
+prompt.fr: Élément à caractéristique à trois paliers (−, 0, +) selon la CEI 60617-13, la caractéristique dans le rectangle ; aussi à deux positions. Variantes dans le menu contextuel.
+keywords.de: Dreipunktglied, Zweipunktglied, Dreipunktregler, Kennlinie, Schaltglied, Totzone, IEC 60617-13
+keywords.en: three-step element, two-step element, three-position controller, characteristic, relay, dead zone, IEC 60617-13
+keywords.es: elemento de tres posiciones, dos posiciones, característica, zona muerta, IEC 60617-13
+keywords.it: elemento a tre posizioni, due posizioni, caratteristica, zona morta, IEC 60617-13
+keywords.fr: élément à trois positions, deux positions, caractéristique, zone morte, CEI 60617-13
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 30 mm
+Width.us = 1.2 in
+Height = 20 mm
+Height.us = 0.8 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# die Beschriftung neben dem Symbol, aufrecht wie bei Visios Elektro-Shapes; die Breite mit
+# Spielraum für die fette Schrift mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Electrical;Logic"
+Kind:  Value = MAX(0,LOOKUP(Prop.Kind,Prop.Kind.Format))
+
+[Property]
+Kind:  Type = 1
+        Label.de = "Art"
+        Label.en = "Kind"
+        Label.es = "Tipo"
+        Label.it = "Tipo"
+        Label.fr = "Type"
+        Prompt.de = "Dreistufige oder zweistufige Kennlinie"
+        Prompt.en = "Three-step or two-step characteristic"
+        Prompt.es = "Característica de tres o dos escalones"
+        Prompt.it = "Caratteristica a tre o due gradini"
+        Prompt.fr = "Caractéristique à trois ou deux paliers"
+        Format.de = "Dreipunkt;Zweipunkt"
+        Format.en = "Three-step;Two-step"
+        Format.es = "Tres posiciones;Dos posiciones"
+        Format.it = "Tre posizioni;Due posizioni"
+        Format.fr = "Trois positions;Deux positions"
+        Value = INDEX(0,Prop.Kind.Format)
+
+[Actions]
+Kind:  Action = 0
+        Menu.de = "Art"
+        Menu.en = "Kind"
+        Menu.es = "Tipo"
+        Menu.it = "Tipo"
+        Menu.fr = "Type"
+Kind0:  Action = SETF(GETREF(Prop.Kind),"INDEX(0,Prop.Kind.Format)")
+        Checked = User.Kind=0; FlyoutChild = TRUE
+        Menu.de = "Dreipunkt"
+        Menu.en = "Three-step"
+        Menu.es = "Tres posiciones"
+        Menu.it = "Tre posizioni"
+        Menu.fr = "Trois positions"
+Kind1:  Action = SETF(GETREF(Prop.Kind),"INDEX(1,Prop.Kind.Format)")
+        Checked = User.Kind=1; FlyoutChild = TRUE
+        Menu.de = "Zweipunkt"
+        Menu.en = "Two-step"
+        Menu.es = "Dos posiciones"
+        Menu.it = "Due posizioni"
+        Menu.fr = "Deux positions"
+
+[Controls]
+Row_1:  X = Width*0.5; Y = Height+1 mm+0.5*(ABS(SIN(Angle))*TxtWidth+ABS(COS(Angle))*TxtHeight)
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+
+[Geometry]
+MoveTo  X = Width*(5/30); Y = Height*0.05
+LineTo  X = Width*(25/30); Y = Height*0.05
+LineTo  X = Width*(25/30); Y = Height*0.95
+LineTo  X = Width*(5/30); Y = Height*0.95
+LineTo  X = Width*(5/30); Y = Height*0.05
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*0.5
+LineTo  X = Width*(5/30); Y = Height*0.5
+MoveTo  X = Width*(25/30); Y = Height*0.5
+LineTo  X = Width; Y = Height*0.5
+MoveTo  X = Width*(8/30); Y = Height*0.5
+LineTo  X = Width*(22/30); Y = Height*0.5
+MoveTo  X = Width*0.5; Y = Height*0.15
+LineTo  X = Width*0.5; Y = Height*0.85
+
+[Geometry]
+NoShow = NOT(User.Kind=0)
+NoFill = TRUE
+MoveTo  X = Width*(8/30); Y = Height*0.25
+LineTo  X = Width*0.4; Y = Height*0.25
+LineTo  X = Width*0.4; Y = Height*0.5
+LineTo  X = Width*0.6; Y = Height*0.5
+LineTo  X = Width*0.6; Y = Height*0.75
+LineTo  X = Width*(22/30); Y = Height*0.75
+
+[Geometry]
+NoShow = NOT(User.Kind=1)
+NoFill = TRUE
+MoveTo  X = Width*(8/30); Y = Height*0.25
+LineTo  X = Width*(17/30); Y = Height*0.25
+LineTo  X = Width*(17/30); Y = Height*0.75
+LineTo  X = Width*(22/30); Y = Height*0.75
+MoveTo  X = Width*(13/30); Y = Height*0.25
+LineTo  X = Width*(13/30); Y = Height*0.75
+LineTo  X = Width*(17/30); Y = Height*0.75

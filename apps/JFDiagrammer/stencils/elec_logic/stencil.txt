@@ -9,6 +9,6 @@ name.en: Analog and Digital Logic
 name.es: Lógica analógica y digital
 name.it: Logica analogica e digitale
 name.fr: Logique analogique et numérique
-category: engineering
-masters: logic_gate, inverter, buffer, flip_flop, opamp, opamp_triangle, converter, clock
+category: electrical
+masters: logic_gate, inverter, buffer, flip_flop, opamp, opamp_triangle, converter, clock, negation, io_port, signal_waveform, function_generator, amplifier_element, ad_qualifier, coefficient_scaler, delay_element, three_step_element, integrator, summer, multiplier
 quick: 6

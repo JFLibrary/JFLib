@@ -9,6 +9,6 @@ name.en: Integrated Circuits
 name.es: Circuitos integrados
 name.it: Circuiti integrati
 name.fr: Circuits intégrés
-category: engineering
-masters: counter_4
-quick: 1
+category: electrical
+masters: counter_4, integrated_circuit, chip_top_view, negation, ground, multiplexer, decoder, register, data_converter, line_driver, analog_switch, monoflop, voltage_regulator, pwm, output_qualifier
+quick: 6
