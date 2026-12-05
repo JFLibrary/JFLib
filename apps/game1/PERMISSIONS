@@ -9,6 +9,8 @@ net.connect *:*
 net.listen localhost:*
 # the game's sounds (src/sound.rs), through plat::audio's mixer
 audio.output
+# game pads (src/app.rs, src/pads.rs: ui.gamepads; the Flatpak gets --device=input, docs/PACKAGING.md)
+gamepad
 # --bake IN OUT (apps/game1/tools/content.py) and --sounds DIR (src/sound.rs): the files and the folder named on the
 # command line
 fs.user

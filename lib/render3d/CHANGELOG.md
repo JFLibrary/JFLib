@@ -11,6 +11,7 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 ### Added
 
 - `Scene::blend_blocks()` (tests, tools): the arguments and the blocks of the blended instances' draw; `BLOCKS_WGSL` and its SPIR-V words
+- `GpuClass` and `Quality` (G7h): a GPU's class from what its adapter says (`GpuClass::of`: Software for llvmpipe, lavapipe, SwiftShader and WARP; Low for Intel's HD and UHD Graphics, in the browser Intel's gen-7 to gen-9; Medium for the other integrated GPUs; High for discrete ones and browser adapters that name no kind) and the defaults that follow for an app's automatic settings (`Quality::of(&device)`, `for_adapter`, `for_class`: the sun's shadows, never more than `Shadows::for_level` of the device's level, and the scene's scale, 75 % on Low and Software); `Shadows::for_level` is unchanged
 
 ### Fixed
 

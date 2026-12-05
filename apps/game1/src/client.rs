@@ -15,7 +15,8 @@
 //       --margin   the input margin the clock aims for (ticks; the server's 2 unless set), --interp the buffer of the
 //                  others (ms; 100): the knobs of the tuning in NETCODE.md
 //
-// The lines: one per client ("game1 client K ..."), then "game1 clients: ..." with the means and the verdict
+// The lines: one per client ("game1 client K ..."; "first second" counts the corrections of the first second after the
+// join, which the rate per minute leaves out: a late joiner's on another map), then "game1 clients: ..." with the means and the verdict
 // ("bestanden": every client played, decoded every snapshot against a base it had, and without --fire predicted
 // every tick after the first second exactly but for the corrections the network caused).
 //
@@ -198,6 +199,9 @@ impl Run {
             fw.update(&l.game);
             if self.room.is_none() && l.game.phase() == Phase::Playing {
                 self.room = l.game.welcome().map(|w| w.room);
+                if let Some(r) = self.room {
+                    out(&format!("game1 client: room {}\n", r.as_str()));
+                }
             }
             if k == 0 {
                 if let Some(s) = self.choice {
@@ -317,6 +321,12 @@ impl Run {
             let loss_up = if cs.sent > 0 { cs.lost as f64 / cs.sent as f64 * 100.0 } else { 0.0 };
             let played_s = p.joined_us.map_or(0.0, |j| (plat::time_us().saturating_sub(j + 1_000_000)) as f64 / 1e6).max(0.001);
             let corr = ps.mismatches - p.mism0.unwrap_or(ps.mismatches);
+            // the netcode's bytes (netchan's payload, without its header and IP/UDP) a second since the join
+            let joined_s = p.joined_us.map_or(0.0, |j| (plat::time_us().saturating_sub(j)) as f64 / 1e6).max(0.001);
+            let (kb_down, kb_up) = (st.bytes_in as f64 / joined_s / 1000.0, st.bytes_out as f64 / joined_s / 1000.0);
+            // the first second's corrections and their largest error (the first errors are theirs)
+            let first_n = p.mism0.unwrap_or(ps.mismatches) as usize;
+            let first_max = ps.errors.iter().take(first_n).fold(0.0f32, |a, b| a.max(*b));
             let per_min = corr as f64 / played_s * 60.0;
             let errs = &ps.errors;
             let err_mean = if errs.is_empty() { 0.0 } else { errs.iter().map(|e| *e as f64).sum::<f64>() / errs.len() as f64 };
@@ -328,7 +338,7 @@ impl Run {
             let good = g.phase() == Phase::Playing && st.bad == 0 && st.no_base == 0 && got >= (self.secs as f64 * 10.0) && (self.fire || per_min < 60.0);
             ok &= good;
             out(&format!(
-                "game1 client {} ({}) {:?}: rtt mean {:.1} p50 {:.1} p99 {:.1} ms (var {:.1}), jitter {:.2} ms (spread {:.1} ms), loss down {:.2} % up {:.2} %, joined after {} ms, {} snapshots ({} bad, {} no base, {} stale), predictions compared {}, corrections {} ({:.1}/min, error mean {:.3} max {:.3} m, smoothed {} snapped {}), margin {:.2} ticks, clock {} ppm, {} jumps, buffer dry {:.2} %, kills {} hits {}{}\n",
+                "game1 client {} ({}) {:?}: rtt mean {:.1} p50 {:.1} p99 {:.1} ms (var {:.1}), jitter {:.2} ms (spread {:.1} ms), loss down {:.2} % up {:.2} %, joined after {} ms, {} snapshots ({} bad, {} no base, {} stale), predictions compared {}, corrections {} ({:.1}/min, error mean {:.3} max {:.3} m, smoothed {} snapped {}), first second {} (error max {:.3} m, map {}, resets {}), bytes down {:.2} KB/s up {:.2} KB/s, margin {:.2} ticks, clock {} ppm, {} jumps, buffer dry {:.2} %, kills {} hits {}{}\n",
                 k,
                 if l.channel().reliable() { "WebSocket" } else { "UDP" },
                 (g.phase(), l.channel().state()),
@@ -352,6 +362,12 @@ impl Run {
                 err_max,
                 g.smoother().corrections,
                 g.smoother().snaps,
+                first_n,
+                first_max,
+                self.follows[k].id,
+                ps.resets,
+                kb_down,
+                kb_up,
                 g.clock().margin().unwrap_or(0.0),
                 g.clock().speed_ppm() as i64 - 1_000_000,
                 g.clock().jumps(),
