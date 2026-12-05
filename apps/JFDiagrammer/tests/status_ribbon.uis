@@ -30,7 +30,8 @@ click button:"Durchgestrichen"
 click button:"Schriftfarbe: Weitere Optionen"
 expect text:"Designfarben" exists
 expect text:"Standardfarben" exists
-click 434,329
+# the menu opens under the whole split button (ribbon_small_split_button): red is here
+click 268,326
 click button:"Schriftfarbe: Weitere Optionen"
 expect text:"Zuletzt verwendet" exists
 key esc

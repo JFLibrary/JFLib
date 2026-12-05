@@ -615,6 +615,9 @@ impl Ui {
         self.wp.ctx.last_rect = [whole[0], whole[1], split - whole[0], whole[3]];
         let ev = self.behave(id, hit_flags);
         self.sp_placed(&mut sp, ev);
+        if flags & ST_CHECKED != 0 {
+            self.wp.ctx.last_state |= SS_CHECKED as u32;
+        }
         self.sem(K_BUTTON, id, Some(label), 0);
         self.focus_ring_draw(ev);
         self.wp.ctx.last_rect = [split, whole[1], arrow, whole[3]];

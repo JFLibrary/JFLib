@@ -193,14 +193,23 @@ fn color_row(app: &mut Diagrammer, ui: &mut Ui, id: u32, name: &str, rgb: u32) -
     label(ui, name);
     // a drop-down button with the colour as a bar in it (a bare 16 DIP swatch read as an
     // empty check box under the font styles, black in the dark theme)
+    let st = ui.style;
+    let mut sp = Sp { flags: ST_MENU | ST_ICON_ONLY, label: Some(name), ..Sp::default() };
+    let (w, h) = st.button_size(ui, &mut sp);
     ui.next_size(100, 0);
-    ui.next_flags(ST_MENU | ST_ICON_ONLY);
-    let ev = ui.button(id, name);
-    let r = ui.last_rect();
+    let r = ui.place(w, h);
+    let ev = ui.behave(id, HB_FOCUS);
+    sp.place(r);
+    sp.ev = ev;
+    sp.state = if ev & EV_HELD != 0 { 2 } else if ev & EV_HOVER != 0 { 1 } else { 0 };
+    st.button(ui, &sp);
     let (m, arrow) = (ui.dp(6), ui.dp(26));
     let stroke = ui.color(T_CTRL_STROKE);
     let (rad, hair) = (ui.dp(2), ui.hair());
     ui.cmd_rrect(r[0] + m, r[1] + m, (r[2] - m - arrow).max(1), (r[3] - 2 * m).max(1), rad, hair, 0xFF00_0000 | rgb, stroke, stroke);
+    ui.focus_ring_draw(ev);
+    // a swatch for semantics and scripts: its value is the colour
+    ui.sem(K_SWATCH, id, Some(name), (0xFF00_0000 | rgb) as i32);
     ui.tooltip(name);
     if ev & EV_ACT != 0 {
         ui.popup_open(id + 1);
