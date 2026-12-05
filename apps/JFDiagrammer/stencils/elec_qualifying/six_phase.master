@@ -1,0 +1,204 @@
+# Erzeugt von stencils/make_electrical.py (JD30) -- nicht von Hand ändern.
+# Sechsphasenwicklung (IEC 60617-6): Art im Kontextmenü: Doppelstern (zwei Sterne 2,1 mm, der rechte
+# gedreht, getrennte Sternpunkte), Doppeldreieck (zwei Dreiecke, Spitze oben und unten), Sechseck
+# (Polygonschaltung), Sechsphasenstern (sechs Striche aus der Mitte), Gabelschaltung (drei Arme, jeder
+# gabelt sich in zwei).  Ein Master für Visios „6-Phasen Doppelstern“, „6-Phasen Doppeldreieck“, „6-Phasen-
+# Hexagonal“ und „6-Phasen Aufspaltung“.  Unsicher: Doppelstern und Doppeldreieck nebeneinander bzw.
+# ineinander (eigene Annahme).
+master: Six-phase connection
+name.de: Sechsphasenschaltung
+name.en: Six-phase connection
+name.es: Conexión hexafásica
+name.it: Collegamento esafase
+name.fr: Couplage hexaphasé
+prompt.de: Kennzeichen Sechsphasenwicklung nach IEC 60617-6: Doppelstern, Doppeldreieck, Sechseck, Sechsphasenstern oder Gabelschaltung. Varianten im Kontextmenü.
+prompt.en: Qualifier six-phase winding to IEC 60617-6: double star, double delta, hexagon, six-phase star or fork connection. Variants in the context menu.
+prompt.es: Símbolo de devanado hexafásico según IEC 60617-6: doble estrella, doble triángulo, hexágono, estrella o horquilla. Variantes en el menú contextual.
+prompt.it: Simbolo di avvolgimento esafase secondo IEC 60617-6: doppia stella, doppio triangolo, esagono, stella o forcella. Varianti nel menu contestuale.
+prompt.fr: Symbole d'enroulement hexaphasé selon la CEI 60617-6 : double étoile, double triangle, hexagone, étoile ou fourche. Variantes dans le menu contextuel.
+keywords.de: Sechsphasen, Doppelstern, Doppeldreieck, Sechseck, Gabelschaltung, Stromrichtertransformator, IEC 60617-6
+keywords.en: six-phase, double star, double delta, hexagon, fork connection, rectifier transformer, IEC 60617-6
+keywords.es: hexafásico, doble estrella, doble triángulo, hexágono, horquilla, transformador rectificador, IEC 60617-6
+keywords.it: esafase, doppia stella, doppio triangolo, esagono, forcella, trasformatore raddrizzatore, IEC 60617-6
+keywords.fr: hexaphasé, double étoile, double triangle, hexagone, fourche, transformateur redresseur, CEI 60617-6
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 10 mm
+Width.us = 0.4 in
+Height = 10 mm
+Height.us = 0.4 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+# die Beschriftung neben dem Symbol, aufrecht wie bei Visios Elektro-Shapes; die Breite mit
+# Spielraum für die fette Schrift mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Electrical;Qualifier"
+Kind:  Value = MAX(0,LOOKUP(Prop.Kind,Prop.Kind.Format))
+
+[Property]
+Kind:  Type = 1
+        Label.de = "Art"
+        Label.en = "Kind"
+        Label.es = "Tipo"
+        Label.it = "Tipo"
+        Label.fr = "Type"
+        Prompt.de = "Doppelstern, Doppeldreieck, Sechseck (Polygon), Sechsphasenstern oder Gabelschaltung"
+        Prompt.en = "Double star, double delta, hexagon (polygon), six-phase star or fork connection"
+        Prompt.es = "Doble estrella, doble triángulo, hexágono (polígono), estrella hexafásica o conexión en horquilla"
+        Prompt.it = "Doppia stella, doppio triangolo, esagono (poligono), stella esafase o collegamento a forcella"
+        Prompt.fr = "Double étoile, double triangle, hexagone (polygone), étoile hexaphasée ou couplage en fourche"
+        Format.de = "Doppelstern;Doppeldreieck;Sechseck (Polygon);Sechsphasenstern;Gabelschaltung"
+        Format.en = "Double star;Double delta;Hexagon (polygon);Six-phase star;Fork connection"
+        Format.es = "Doble estrella;Doble triángulo;Hexágono (polígono);Estrella hexafásica;Conexión en horquilla"
+        Format.it = "Doppia stella;Doppio triangolo;Esagono (poligono);Stella esafase;Collegamento a forcella"
+        Format.fr = "Double étoile;Double triangle;Hexagone (polygone);Étoile hexaphasée;Couplage en fourche"
+        Value = INDEX(0,Prop.Kind.Format)
+
+[Actions]
+Kind:  Action = 0
+        Menu.de = "Art"
+        Menu.en = "Kind"
+        Menu.es = "Tipo"
+        Menu.it = "Tipo"
+        Menu.fr = "Type"
+Kind0:  Action = SETF(GETREF(Prop.Kind),"INDEX(0,Prop.Kind.Format)")
+        Checked = User.Kind=0; FlyoutChild = TRUE
+        Menu.de = "Doppelstern"
+        Menu.en = "Double star"
+        Menu.es = "Doble estrella"
+        Menu.it = "Doppia stella"
+        Menu.fr = "Double étoile"
+Kind1:  Action = SETF(GETREF(Prop.Kind),"INDEX(1,Prop.Kind.Format)")
+        Checked = User.Kind=1; FlyoutChild = TRUE
+        Menu.de = "Doppeldreieck"
+        Menu.en = "Double delta"
+        Menu.es = "Doble triángulo"
+        Menu.it = "Doppio triangolo"
+        Menu.fr = "Double triangle"
+Kind2:  Action = SETF(GETREF(Prop.Kind),"INDEX(2,Prop.Kind.Format)")
+        Checked = User.Kind=2; FlyoutChild = TRUE
+        Menu.de = "Sechseck (Polygon)"
+        Menu.en = "Hexagon (polygon)"
+        Menu.es = "Hexágono (polígono)"
+        Menu.it = "Esagono (poligono)"
+        Menu.fr = "Hexagone (polygone)"
+Kind3:  Action = SETF(GETREF(Prop.Kind),"INDEX(3,Prop.Kind.Format)")
+        Checked = User.Kind=3; FlyoutChild = TRUE
+        Menu.de = "Sechsphasenstern"
+        Menu.en = "Six-phase star"
+        Menu.es = "Estrella hexafásica"
+        Menu.it = "Stella esafase"
+        Menu.fr = "Étoile hexaphasée"
+Kind4:  Action = SETF(GETREF(Prop.Kind),"INDEX(4,Prop.Kind.Format)")
+        Checked = User.Kind=4; FlyoutChild = TRUE
+        Menu.de = "Gabelschaltung"
+        Menu.en = "Fork connection"
+        Menu.es = "Conexión en horquilla"
+        Menu.it = "Collegamento a forcella"
+        Menu.fr = "Couplage en fourche"
+
+[Controls]
+Row_1:  X = Width+1 mm+0.5*(ABS(SIN(Angle))*TxtHeight+ABS(COS(Angle))*TxtWidth); Y = Height*0.5
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Geometry]
+NoShow = NOT(User.Kind=0)
+NoFill = TRUE
+MoveTo  X = Width*0.285; Y = Height*0.55
+LineTo  X = Width*0.285; Y = Height*0.76
+MoveTo  X = Width*0.285; Y = Height*0.55
+LineTo  X = Width*0.1031; Y = Height*0.445
+MoveTo  X = Width*0.285; Y = Height*0.55
+LineTo  X = Width*0.4669; Y = Height*0.445
+MoveTo  X = Width*0.715; Y = Height*0.45
+LineTo  X = Width*0.715; Y = Height*0.24
+MoveTo  X = Width*0.715; Y = Height*0.45
+LineTo  X = Width*0.8969; Y = Height*0.555
+MoveTo  X = Width*0.715; Y = Height*0.45
+LineTo  X = Width*0.5331; Y = Height*0.555
+
+[Geometry]
+NoShow = NOT(User.Kind=1)
+NoFill = TRUE
+MoveTo  X = Width*0.5; Y = Height*0.92
+LineTo  X = Width*0.1363; Y = Height*0.29
+LineTo  X = Width*0.8637; Y = Height*0.29
+LineTo  X = Width*0.5; Y = Height*0.92
+MoveTo  X = Width*0.5; Y = Height*0.08
+LineTo  X = Width*0.8637; Y = Height*0.71
+LineTo  X = Width*0.1363; Y = Height*0.71
+LineTo  X = Width*0.5; Y = Height*0.08
+
+[Geometry]
+NoShow = NOT(User.Kind=2)
+NoFill = TRUE
+MoveTo  X = Width*0.92; Y = Height*0.5
+LineTo  X = Width*0.71; Y = Height*0.8637
+LineTo  X = Width*0.29; Y = Height*0.8637
+LineTo  X = Width*0.08; Y = Height*0.5
+LineTo  X = Width*0.29; Y = Height*0.1363
+LineTo  X = Width*0.71; Y = Height*0.1363
+LineTo  X = Width*0.92; Y = Height*0.5
+
+[Geometry]
+NoShow = NOT(User.Kind=3)
+NoFill = TRUE
+MoveTo  X = Width*0.5; Y = Height*0.5
+LineTo  X = Width*0.5; Y = Height*0.92
+MoveTo  X = Width*0.5; Y = Height*0.5
+LineTo  X = Width*0.1363; Y = Height*0.71
+MoveTo  X = Width*0.5; Y = Height*0.5
+LineTo  X = Width*0.1363; Y = Height*0.29
+MoveTo  X = Width*0.5; Y = Height*0.5
+LineTo  X = Width*0.5; Y = Height*0.08
+MoveTo  X = Width*0.5; Y = Height*0.5
+LineTo  X = Width*0.8637; Y = Height*0.29
+MoveTo  X = Width*0.5; Y = Height*0.5
+LineTo  X = Width*0.8637; Y = Height*0.71
+
+[Geometry]
+NoShow = NOT(User.Kind=4)
+NoFill = TRUE
+MoveTo  X = Width*0.5; Y = Height*0.5
+LineTo  X = Width*0.5; Y = Height*0.74
+MoveTo  X = Width*0.3853; Y = Height*0.9038
+LineTo  X = Width*0.5; Y = Height*0.74
+LineTo  X = Width*0.6147; Y = Height*0.9038
+MoveTo  X = Width*0.5; Y = Height*0.5
+LineTo  X = Width*0.2922; Y = Height*0.38
+MoveTo  X = Width*0.2077; Y = Height*0.1987
+LineTo  X = Width*0.2922; Y = Height*0.38
+LineTo  X = Width*0.093; Y = Height*0.3974
+MoveTo  X = Width*0.5; Y = Height*0.5
+LineTo  X = Width*0.7078; Y = Height*0.38
+MoveTo  X = Width*0.907; Y = Height*0.3974
+LineTo  X = Width*0.7078; Y = Height*0.38
+LineTo  X = Width*0.7923; Y = Height*0.1987

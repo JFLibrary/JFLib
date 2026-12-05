@@ -9,6 +9,6 @@ name.en: Power Stations and Sites
 name.es: Centrales y estaciones
 name.it: Centrali e stazioni
 name.fr: Centrales et postes
-category: engineering
-masters: generating_station, substation
-quick: 2
+category: electrical
+masters: generating_station, substation, radio_station, telecom_station
+quick: 4

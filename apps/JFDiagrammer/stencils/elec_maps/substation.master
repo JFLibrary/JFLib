@@ -1,22 +1,26 @@
 # Erzeugt von stencils/make_electrical.py (JD30) -- nicht von Hand ändern.
 # Umspannwerk (IEC 60617-11, Systematik der Stationen): Kreis 8 mm mit dem Kennzeichen Transformator
-# (zwei Kreise) darin; eigene Zusammensetzung.  Visios „Umspannstation“, „Unterstation“.
+# (zwei Kreise) darin; eigene Zusammensetzung.  Art im Kontextmenü (JD35, zweiter Teil): Station allgemein
+# (leerer Kreis), Schaltanlage (ein Trennschalter quer durch den Kreis), Gleichrichterwerk (das
+# Umrichterkennzeichen aus IEC 60617-6: Diagonale, ~ oben links, Gleichstromstrich unten rechts).  Ein
+# Master für Visios „Umspannstation“, „Unterstation“, „Schaltstation“ und „Gleichrichterwerk“.  Unsicher:
+# die Innenkennzeichen (eigene Zusammensetzung).
 master: Substation
 name.de: Umspannwerk
 name.en: Substation
 name.es: Subestación
 name.it: Sottostazione
 name.fr: Poste de transformation
-prompt.de: Umspannwerk für Lage- und Netzpläne nach IEC 60617-11: ein Kreis, innen das Kennzeichen Transformator.
-prompt.en: Substation for site and network plans to IEC 60617-11: a circle, inside the transformer mark.
-prompt.es: Subestación para planos de situación y de red según IEC 60617-11: un círculo con la marca de transformador.
-prompt.it: Sottostazione per planimetrie e schemi di rete secondo IEC 60617-11: un cerchio con il segno del trasformatore.
-prompt.fr: Poste de transformation pour plans de situation et de réseau selon la CEI 60617-11 : un cercle avec la marque transformateur.
-keywords.de: Umspannwerk, Umspannstation, Unterwerk, Station, Transformatorstation, Netzplan, IEC 60617-11
-keywords.en: substation, transformer station, station, network plan, IEC 60617-11
-keywords.es: subestación, estación transformadora, plano de red, IEC 60617-11
-keywords.it: sottostazione, cabina di trasformazione, schema di rete, IEC 60617-11
-keywords.fr: poste de transformation, sous-station, plan de réseau, CEI 60617-11
+prompt.de: Umspannwerk für Lage- und Netzpläne nach IEC 60617-11: ein Kreis, innen das Kennzeichen Transformator. Varianten im Kontextmenü.
+prompt.en: Substation for site and network plans to IEC 60617-11: a circle, inside the transformer mark. Variants in the context menu.
+prompt.es: Subestación para planos de situación y de red según IEC 60617-11: un círculo con la marca de transformador. Variantes en el menú contextual.
+prompt.it: Sottostazione per planimetrie e schemi di rete secondo IEC 60617-11: un cerchio con il segno del trasformatore. Varianti nel menu contestuale.
+prompt.fr: Poste de transformation pour plans de situation et de réseau selon la CEI 60617-11 : un cercle avec la marque transformateur. Variantes dans le menu contextuel.
+keywords.de: Umspannwerk, Unterwerk, Station, Schaltanlage, Gleichrichterwerk, Umrichterstation, Netzplan, IEC 60617-11
+keywords.en: substation, transformer station, switching station, rectifier station, converter station, network plan, IEC 60617-11
+keywords.es: subestación, estación transformadora, estación de maniobra, rectificadora, plano de red, IEC 60617-11
+keywords.it: sottostazione, cabina di trasformazione, stazione di smistamento, conversione, schema di rete, IEC 60617-11
+keywords.fr: poste de transformation, sous-station, poste de sectionnement, poste de conversion, plan de réseau, CEI 60617-11
 line_style: Connector
 fill_style: Normal
 text_style: Normal
@@ -51,6 +55,62 @@ TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
 
 [User]
 msvShapeCategories:  Value = "Electrical;Map"
+Kind:  Value = MAX(0,LOOKUP(Prop.Kind,Prop.Kind.Format))
+
+[Property]
+Kind:  Type = 1
+        Label.de = "Art"
+        Label.en = "Kind"
+        Label.es = "Tipo"
+        Label.it = "Tipo"
+        Label.fr = "Type"
+        Prompt.de = "Umspannwerk, Station allgemein (Unterwerk), Schaltanlage oder Gleichrichterwerk"
+        Prompt.en = "Transformer substation, station in general, switching station or rectifier station"
+        Prompt.es = "Subestación transformadora, estación en general, estación de maniobra o rectificadora"
+        Prompt.it = "Sottostazione di trasformazione, stazione generica, stazione di smistamento o di conversione"
+        Prompt.fr = "Poste de transformation, poste en général, poste de sectionnement ou de conversion"
+        Format.de = "Umspannwerk;Station allgemein (Unterwerk);Schaltanlage;Gleichrichterwerk"
+        Format.en = "Transformer substation;Station, general;Switching station;Rectifier station"
+        Format.es = "Subestación transformadora;Estación en general;Estación de maniobra;Estación rectificadora"
+        Format.it = "Sottostazione di trasformazione;Stazione generica;Stazione di smistamento;Stazione di conversione"
+        Format.fr = "Poste de transformation;Poste en général;Poste de sectionnement;Poste de conversion"
+        Value = INDEX(0,Prop.Kind.Format)
+
+[Actions]
+Kind:  Action = 0
+        Menu.de = "Art"
+        Menu.en = "Kind"
+        Menu.es = "Tipo"
+        Menu.it = "Tipo"
+        Menu.fr = "Type"
+Kind0:  Action = SETF(GETREF(Prop.Kind),"INDEX(0,Prop.Kind.Format)")
+        Checked = User.Kind=0; FlyoutChild = TRUE
+        Menu.de = "Umspannwerk"
+        Menu.en = "Transformer substation"
+        Menu.es = "Subestación transformadora"
+        Menu.it = "Sottostazione di trasformazione"
+        Menu.fr = "Poste de transformation"
+Kind1:  Action = SETF(GETREF(Prop.Kind),"INDEX(1,Prop.Kind.Format)")
+        Checked = User.Kind=1; FlyoutChild = TRUE
+        Menu.de = "Station allgemein (Unterwerk)"
+        Menu.en = "Station, general"
+        Menu.es = "Estación en general"
+        Menu.it = "Stazione generica"
+        Menu.fr = "Poste en général"
+Kind2:  Action = SETF(GETREF(Prop.Kind),"INDEX(2,Prop.Kind.Format)")
+        Checked = User.Kind=2; FlyoutChild = TRUE
+        Menu.de = "Schaltanlage"
+        Menu.en = "Switching station"
+        Menu.es = "Estación de maniobra"
+        Menu.it = "Stazione di smistamento"
+        Menu.fr = "Poste de sectionnement"
+Kind3:  Action = SETF(GETREF(Prop.Kind),"INDEX(3,Prop.Kind.Format)")
+        Checked = User.Kind=3; FlyoutChild = TRUE
+        Menu.de = "Gleichrichterwerk"
+        Menu.en = "Rectifier station"
+        Menu.es = "Estación rectificadora"
+        Menu.it = "Stazione di conversione"
+        Menu.fr = "Poste de conversion"
 
 [Controls]
 Row_1:  X = Width+1 mm+0.5*(ABS(SIN(Angle))*TxtHeight+ABS(COS(Angle))*TxtWidth); Y = Height*0.5
@@ -73,6 +133,29 @@ Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
 Ellipse  X = Width*0.5; Y = Height*0.5; A = Width*0.9; B = Height*0.5; C = Width*0.5; D = Height*0.9
 
 [Geometry]
+NoShow = NOT(User.Kind=0)
 NoFill = TRUE
 Ellipse  X = Width*0.5; Y = Height*0.61; A = Width*0.66; B = Height*0.61; C = Width*0.5; D = Height*0.77
 Ellipse  X = Width*0.5; Y = Height*0.39; A = Width*0.66; B = Height*0.39; C = Width*0.5; D = Height*0.55
+
+[Geometry]
+NoShow = NOT(User.Kind=2)
+NoFill = TRUE
+MoveTo  X = Width*0.1; Y = Height*0.5
+LineTo  X = Width*0.36; Y = Height*0.5
+LineTo  X = Width*0.67; Y = Height*0.68
+MoveTo  X = Width*0.64; Y = Height*0.5
+LineTo  X = Width*0.9; Y = Height*0.5
+
+[Geometry]
+NoShow = NOT(User.Kind=3)
+NoFill = TRUE
+MoveTo  X = Width*0.23; Y = Height*0.23
+LineTo  X = Width*0.77; Y = Height*0.77
+MoveTo  X = Width*0.54; Y = Height*0.35
+LineTo  X = Width*0.76; Y = Height*0.35
+MoveTo  X = Width*0.254; Y = Height*0.63
+EllipticalArcTo  X = Width*0.302; Y = Height*0.678; A = Width*0.2681; B = Height*0.6639; C = 0 deg; D = Width/Height
+EllipticalArcTo  X = Width*0.35; Y = Height*0.63; A = Width*0.3359; B = Height*0.6639; C = 0 deg; D = Width/Height
+EllipticalArcTo  X = Width*0.398; Y = Height*0.582; A = Width*0.3641; B = Height*0.5961; C = 0 deg; D = Width/Height
+EllipticalArcTo  X = Width*0.446; Y = Height*0.63; A = Width*0.4319; B = Height*0.5961; C = 0 deg; D = Width/Height

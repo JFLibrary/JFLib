@@ -9,6 +9,6 @@ name.en: Qualifying Symbols
 name.es: Símbolos distintivos
 name.it: Simboli distintivi
 name.fr: Symboles distinctifs
-category: engineering
-masters: star, delta, zigzag
-quick: 3
+category: electrical
+masters: star, delta, zigzag, two_phase, four_phase, t_connection, six_phase, separate_windings, polyphase, radiation, polarity, neutral, coaxial, electret
+quick: 6

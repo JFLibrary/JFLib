@@ -1,0 +1,72 @@
+# Erzeugt von stencils/make_electrical.py (JD30) -- nicht von Hand ändern.
+# Dreiphasenwicklung, Phasen nicht verkettet (IEC 60617-6): drei getrennte senkrechte Striche 6,4 mm im
+# Abstand 2,2 mm.  Visios „3 separate Wicklungen“.  Unsicher: die Form (eigene Annahme).
+master: Separate windings
+name.de: Drei getrennte Wicklungen
+name.en: Three separate windings
+name.es: Tres devanados separados
+name.it: Tre avvolgimenti separati
+name.fr: Trois enroulements séparés
+prompt.de: Kennzeichen Dreiphasenwicklung, Phasen nicht verkettet, nach IEC 60617-6: drei getrennte Striche.
+prompt.en: Qualifier three-phase winding, phases not interconnected, to IEC 60617-6: three separate strokes.
+prompt.es: Símbolo de devanado trifásico con fases no conectadas según IEC 60617-6: tres trazos separados.
+prompt.it: Simbolo di avvolgimento trifase a fasi non collegate secondo IEC 60617-6: tre tratti separati.
+prompt.fr: Symbole d'enroulement triphasé à phases non reliées selon la CEI 60617-6 : trois traits séparés.
+keywords.de: getrennte Wicklungen, nicht verkettet, offene Wicklungen, dreiphasig, Sechsleiter, IEC 60617-6
+keywords.en: separate windings, not interconnected, open windings, three-phase, six-wire, IEC 60617-6
+keywords.es: devanados separados, no conectados, trifásico, seis hilos, IEC 60617-6
+keywords.it: avvolgimenti separati, non collegati, trifase, sei fili, IEC 60617-6
+keywords.fr: enroulements séparés, non reliés, triphasé, six fils, CEI 60617-6
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 10 mm
+Width.us = 0.4 in
+Height = 10 mm
+Height.us = 0.4 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+# die Beschriftung neben dem Symbol, aufrecht wie bei Visios Elektro-Shapes; die Breite mit
+# Spielraum für die fette Schrift mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Electrical;Qualifier"
+
+[Controls]
+Row_1:  X = Width+1 mm+0.5*(ABS(SIN(Angle))*TxtHeight+ABS(COS(Angle))*TxtWidth); Y = Height*0.5
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.28; Y = Height*0.18
+LineTo  X = Width*0.28; Y = Height*0.82
+MoveTo  X = Width*0.5; Y = Height*0.18
+LineTo  X = Width*0.5; Y = Height*0.82
+MoveTo  X = Width*0.72; Y = Height*0.18
+LineTo  X = Width*0.72; Y = Height*0.82
