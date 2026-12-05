@@ -1,0 +1,263 @@
+// casremt -- cas::remote: a repository's whole life (cast::store) in an S3Store against s3srv,
+// the layout of a folder (a folder repository copied object by object opens from the bucket),
+// and the lock of a remote store: lock objects under locks/, a second holder kept out, a stale
+// lock passed over and removed, the server's clock (not the local one) saying what is stale,
+// two that take it at once never both get it, a lock removed behind the holder's back is lost
+// (by the thread and by a write that checks first), a server down for longer than lost_ms
+// loses it too and it stays lost.  Then faults under a repository: a listing that breaks
+// while gc lists stops gc with nothing removed, a dropped PUT and a body cut short in the
+// middle of a backup are tried again.
+
+use alloc::boxed::Box;
+use alloc::format;
+use alloc::string::String;
+use alloc::sync::Arc;
+use alloc::vec::Vec;
+use core::sync::atomic::{AtomicU32, Ordering};
+
+use cas::remote::lock::LockTimes;
+use cas::remote::S3Store;
+use cas::store::{Kind, Store};
+use cas::{CasError, Repo, Unlock};
+use crypto::ed25519::Keypair;
+use netfs::Retry;
+
+use crate::cast::{content, dir_of, file, opts, put, rm, snap, store, tmp, Rng};
+use crate::netfst::bucket;
+use crate::s3srv::{Fault, S3Srv, SECRET};
+use crate::T;
+
+fn quick() -> Retry {
+    Retry { attempts: 4, first_ms: 10, max_ms: 40 }
+}
+
+fn s3(srv: &S3Srv, prefix: &str) -> S3Store {
+    S3Store::new(bucket(srv, SECRET, quick()), prefix)
+}
+
+/// times for the lock checks: a thread that refreshes every 100 ms, lost after 800 ms without
+pub fn short() -> LockTimes {
+    LockTimes { stale_s: 1800, refresh_ms: 100, check_ms: 60_000, lost_ms: 800 }
+}
+
+pub fn run(t: &mut T) {
+    let Some(srv) = S3Srv::start() else {
+        t.check("s3: the test server starts", false);
+        return;
+    };
+    store(t, "s3", &|| Box::new(s3(&srv, "repos/one")));
+    layout(t, &srv);
+    locks(t, &srv);
+    faults(t, &srv);
+}
+
+fn layout(t: &mut T, srv: &S3Srv) {
+    let keys = srv.keys("repos/one/");
+    t.check(&format!("s3 layout: the objects of a folder ({} keys)", keys.len()), keys.iter().any(|k| k == "repos/one/repo.json") && keys.iter().any(|k| k.starts_with("repos/one/snapshots/") && k.ends_with(".snap")) && keys.iter().any(|k| k.starts_with("repos/one/index/") && k.ends_with(".idx")) && keys.iter().all(|k| !k.starts_with("repos/one/locks/")));
+    let packs: Vec<&String> = keys.iter().filter(|k| k.starts_with("repos/one/data/")).collect();
+    t.check("s3 layout: packs below their first two characters", !packs.is_empty() && packs.iter().all(|k| k.len() > 23 && k[15..17] == k[18..20] && &k[17..18] == "/" && k.ends_with(".pack")));
+    // a folder repository copied object by object (as rclone or aws s3 sync would) opens there
+    let dir = tmp("cas-s3-copy");
+    let signer = Keypair::from_seed(&[3u8; 32]);
+    let master = [1u8; 32];
+    let data = Rng(12).bytes(300_000);
+    let made = Repo::create(&dir, &opts(master, None, &signer)).ok().and_then(|r| {
+        let mut w = r.writer();
+        let ids = put(&mut w, &data);
+        let tid = w.put_tree(&cas::Tree { nodes: alloc::vec![file("c.bin", &ids, data.len())] }).ok()?;
+        w.finish().ok()?;
+        r.save_snapshot(&snap("c1", alloc::vec![dir_of(tid)], 0), &signer).ok()?;
+        Some(ids)
+    });
+    let mut copied = 0;
+    copy(srv, &dir, "", "copied/", &mut copied);
+    let opened = Repo::open_in(s3(srv, "copied"), Unlock::Master(&master));
+    t.check(&format!("s3 layout: a folder repository copied to the bucket ({} files) opens there", copied), made.as_ref().is_some_and(|ids| opened.as_ref().is_ok_and(|r| r.load_snapshot("c1").is_ok() && content(r, ids) == data)));
+    t.check("s3 layout: ... the folder's LOCK file is no object", opened.as_ref().is_ok_and(|r| r.store().list(Kind::Config).is_ok_and(|l| l.len() == 1)));
+    drop(opened);
+    rm(&dir);
+}
+
+// the files below dir/rel into the bucket under prefix
+fn copy(srv: &S3Srv, dir: &str, rel: &str, prefix: &str, n: &mut u32) {
+    let here = if rel.is_empty() { String::from(dir) } else { plat::fs::join(dir, rel) };
+    for e in plat::fs::read_dir(&here).unwrap_or_default() {
+        let r = if rel.is_empty() { e.name.clone() } else { format!("{}/{}", rel, e.name) };
+        if e.kind == plat::fs::FileKind::Dir {
+            copy(srv, dir, &r, prefix, n);
+        } else if let Some(b) = plat::read_file(&plat::fs::join(dir, &r)) {
+            srv.set_object(&format!("{}{}", prefix, r), &b);
+            *n += 1;
+        }
+    }
+}
+
+fn lock_keys(srv: &S3Srv, prefix: &str) -> Vec<String> {
+    srv.keys(&format!("{}/locks/", prefix))
+}
+
+fn locks(t: &mut T, srv: &S3Srv) {
+    let p = "repos/lock";
+    let a = s3(srv, p).with_lock_times(short());
+    let g = a.lock();
+    t.check("lock: taken, one lock object", g.is_ok() && lock_keys(srv, p).len() == 1);
+    t.check("lock: a second handle is kept out", matches!(s3(srv, p).lock(), Err(CasError::InUse)));
+    t.check("lock: the same handle twice too", matches!(a.lock(), Err(CasError::InUse)));
+    let body = lock_keys(srv, p).first().and_then(|k| srv.object(k)).unwrap_or_default();
+    let text = String::from_utf8_lossy(&body);
+    t.check(&format!("lock: the object names host, process and that it is exclusive ({})", text), text.contains("\"host\"") && text.contains("\"pid\"") && text.contains("\"exclusive\":true"));
+    // refreshed while held: written again (its time moves) without anything else to do
+    let k = lock_keys(srv, p).first().cloned().unwrap_or_default();
+    srv.age(&k, 600);
+    plat::sleep_ms(400);
+    let fresh = b_modified(srv, p, &k);
+    t.check(&format!("lock: the thread writes it again ({} s old)", fresh), fresh < 5);
+    drop(g);
+    t.check("lock: dropped, the object is gone", lock_keys(srv, p).is_empty());
+    // a lock object of another holder: fresh keeps out, stale (by the server's clock) is passed over
+    let other = format!("{}/locks/00aa11bb.lock", p);
+    srv.set_object(&other, b"{\"host\":\"elsewhere\"}");
+    t.check("lock: another holder's fresh lock keeps out", matches!(s3(srv, p).lock(), Err(CasError::InUse)));
+    srv.age(&other, 1700);
+    t.check("lock: ... also at 28 minutes", matches!(s3(srv, p).lock(), Err(CasError::InUse)));
+    srv.age(&other, 1900);
+    let g = s3(srv, p).lock();
+    t.check("lock: a stale lock (32 minutes) is passed over", g.is_ok());
+    t.check("lock: ... and removed by the one that took it", srv.object(&other).is_none() && lock_keys(srv, p).len() == 1);
+    drop(g);
+    // the server's clock decides, not the local one: a server two hours behind writes a lock
+    // that the local clock would take for two hours old
+    srv.set_clock(-7200);
+    srv.set_object(&other, b"{}");
+    t.check("lock: a server two hours behind: its fresh lock still keeps out", matches!(s3(srv, p).lock(), Err(CasError::InUse)));
+    srv.age(&other, 1900);
+    let g = s3(srv, p).lock();
+    t.check("lock: ... and its stale one is passed over", g.is_ok());
+    drop(g);
+    srv.set_clock(0);
+    // three that take it at once, each trying again after a random wait: never two at a time
+    let (holding, twice, taken) = (Arc::new(AtomicU32::new(0)), Arc::new(AtomicU32::new(0)), Arc::new(AtomicU32::new(0)));
+    for round in 0..8 {
+        let mut threads = Vec::new();
+        let gate = Arc::new(AtomicU32::new(0));
+        for _ in 0..3 {
+            let st = s3(srv, &format!("repos/race{}", round));
+            let (holding, twice, taken, gate) = (holding.clone(), twice.clone(), taken.clone(), gate.clone());
+            threads.push(plat::thread_spawn(256 * 1024, Box::new(move || {
+                gate.fetch_add(1, Ordering::SeqCst);
+                while gate.load(Ordering::SeqCst) < 3 {
+                    plat::thread_yield();
+                }
+                for _ in 0..8 {
+                    if let Ok(l) = st.lock() {
+                        if holding.fetch_add(1, Ordering::SeqCst) > 0 {
+                            twice.fetch_add(1, Ordering::SeqCst);
+                        }
+                        plat::sleep_ms(60);
+                        holding.fetch_sub(1, Ordering::SeqCst);
+                        drop(l);
+                        taken.fetch_add(1, Ordering::SeqCst);
+                        return;
+                    }
+                    plat::sleep_ms((plat::random_u64() % 80) as u32);
+                }
+            })));
+        }
+        for th in threads.into_iter().flatten() {
+            th.join();
+        }
+    }
+    let (twice, taken) = (twice.load(Ordering::SeqCst), taken.load(Ordering::SeqCst));
+    t.check(&format!("lock: three at once, 8 times: never two at a time (taken {} times of 24, {} times two)", taken, twice), twice == 0 && taken > 0);
+    // a lock removed behind the holder's back: the thread finds out, every write is InUse
+    let a = s3(srv, p).with_lock_times(short());
+    let g = a.lock();
+    t.check("lost: held, writes go", g.is_ok() && a.put(Kind::Snapshot, "w1", b"1").is_ok());
+    for k in lock_keys(srv, p) {
+        srv.remove(&k);
+    }
+    plat::sleep_ms(400);
+    t.check("lost: removed behind its back: the next write is InUse", matches!(a.put(Kind::Snapshot, "w2", b"2"), Err(CasError::InUse)) && matches!(a.delete(Kind::Snapshot, "w1"), Err(CasError::InUse)));
+    t.check("lost: ... nothing written, reads still go", srv.object(&format!("{}/snapshots/w2.snap", p)).is_none() && a.get(Kind::Snapshot, "w1").is_ok_and(|b| b.is_some()));
+    t.check("lost: ... and the lock object not written again", lock_keys(srv, p).is_empty());
+    drop(g);
+    // a write that comes after check_ms without a refresh checks first (the thread sleeps long)
+    let a = s3(srv, p).with_lock_times(LockTimes { stale_s: 1800, refresh_ms: 600_000, check_ms: 0, lost_ms: 900_000 });
+    let g = a.lock();
+    for k in lock_keys(srv, p) {
+        srv.remove(&k);
+    }
+    t.check("lost: a write checks first: InUse at once", g.is_ok() && matches!(a.put(Kind::Snapshot, "w3", b"3"), Err(CasError::InUse)));
+    drop(g);
+    // a server down for longer than lost_ms: lost, and it stays lost when the server is back
+    let a = s3(srv, p).with_lock_times(short());
+    let g = a.lock();
+    srv.sticky(Fault::Down);
+    plat::sleep_ms(1300);
+    srv.clear();
+    let k = lock_keys(srv, p);
+    t.check(&format!("lost: no refresh for longer than lost_ms: InUse, also with the server back ({} lock objects)", k.len()), g.is_ok() && matches!(a.put(Kind::Snapshot, "w4", b"4"), Err(CasError::InUse)));
+    drop(g);
+    // (its object could not be removed while the server was down: it goes stale)
+    t.check("lost: its lock object keeps the next holder out until it is stale", k.is_empty() || matches!(s3(srv, p).lock(), Err(CasError::InUse)));
+    for key in &k {
+        srv.age(key, 1900);
+    }
+    t.check("lost: the next holder takes it", s3(srv, p).lock().is_ok());
+    for k in lock_keys(srv, p) {
+        srv.remove(&k);
+    }
+}
+
+// the age in seconds the server gives an object
+fn b_modified(srv: &S3Srv, prefix: &str, key: &str) -> i64 {
+    let b = bucket(srv, SECRET, quick());
+    let l = b.list(&format!("{}/locks/", prefix), None).unwrap_or_default();
+    l.objects.iter().find(|o| o.key == key).map_or(i64::MAX, |o| srv.now() - o.modified)
+}
+
+fn faults(t: &mut T, srv: &S3Srv) {
+    let p = "repos/faults";
+    let signer = Keypair::from_seed(&[3u8; 32]);
+    let master = [1u8; 32];
+    t.check("s3 faults: create where something lies: NotEmpty", {
+        srv.set_object(&format!("{}/stray", p), b"x");
+        let r = matches!(Repo::create_in(s3(srv, p), &opts(master, None, &signer)), Err(CasError::NotEmpty));
+        srv.remove(&format!("{}/stray", p));
+        r
+    });
+    let Ok(repo) = Repo::create_in(s3(srv, p), &opts(master, None, &signer)) else {
+        t.check("s3 faults: create", false);
+        return;
+    };
+    let mut r = Rng(31);
+    let data = r.bytes(600_000);
+    // a PUT dropped and a body cut short in the middle of a backup: tried again
+    srv.fault(Fault::DropPut);
+    srv.fault(Fault::CutGet);
+    let mut w = repo.writer();
+    let ids = put(&mut w, &data);
+    let tid = w.put_tree(&cas::Tree { nodes: alloc::vec![file("f.bin", &ids, data.len())] }).unwrap_or([0; 32]);
+    let fin = w.finish();
+    t.check("s3 faults: a backup through a dropped PUT", fin.is_ok() && repo.save_snapshot(&snap("f1", alloc::vec![dir_of(tid)], 0), &signer).is_ok());
+    t.check("s3 faults: ... and a body cut short on the way back", content(&repo, &ids) == data && srv.faults_used());
+    srv.clear();
+    // garbage, then a gc whose listing breaks after its first page: it stops, nothing goes
+    let mut w = repo.writer();
+    let _ = put(&mut w, &r.bytes(200_000));
+    let _ = w.finish();
+    let before = srv.keys(p);
+    srv.set_page(2);
+    srv.sticky(Fault::NoToken);
+    let g = repo.gc(&mut |_, _| true);
+    t.check(&format!("s3 faults: gc whose listing is cut short stops ({:?})", g.as_ref().err()), g.is_err());
+    t.check("s3 faults: ... and removed nothing", srv.keys(p) == before);
+    srv.clear();
+    srv.sticky(Fault::SameToken);
+    t.check("s3 faults: a listing that loops stops gc too", repo.gc(&mut |_, _| true).is_err() && srv.keys(p) == before);
+    srv.clear();
+    srv.set_page(1000);
+    let g = repo.gc(&mut |_, _| true);
+    t.check("s3 faults: with the listing whole: gc takes the garbage only", g.is_ok_and(|g| g.packs_deleted > 0) && content(&repo, &ids) == data);
+    t.check("s3 faults: the check", repo.check(true, &mut |_, _| true).is_ok_and(|c| c.ok() && c.snapshots == 1));
+}

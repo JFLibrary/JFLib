@@ -8,6 +8,10 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 
 ## [Unreleased]
 
+### Added
+
+- `cas::remote::S3Store` (U26a): a repository below a prefix of an S3 bucket (jflib-netfs: `netfs::s3::Bucket`), in the layout of a folder (`remote::object_path`, `remote::name_at`: a folder repository copied object by object opens from the bucket). `remote::lock`: the lock of a store that keeps objects by name, safe on S3's consistency model -- lock objects under locks/, written and listed twice (of two that start at once at least one sees the other), stale after 30 minutes by the server's clock (never the local one) and passed over rather than removed first, refreshed by a thread every 5 minutes; a holder whose lock object is gone or that could not refresh for 25 minutes has lost it, and every put and delete of the store is InUse from then on (a write after 10 minutes without a refresh checks first). `LockRoom`, `LockState`, `acquire` and `LockTimes` are public for other stores
+
 ## [0.2.2] - 2026-12-02
 
 ### Added

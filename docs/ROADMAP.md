@@ -2921,16 +2921,32 @@ Crates, die einer JF-App folgen:
   gegen Verlust, Duplikate, Umordnung, den Umlauf der Nummern, das Tempo, die Grenzen, feindliche Gegenüber) und über
   echte Sockets (`udp`, `wschan`). Offen: unzuverlässige Nachrichten über einer Nutzlast (der Netcode teilt seine
   Schnappschüsse selbst), eine Staukontrolle nach dem Netz, NAT-Traversal, Android (steht unter G7d Teil 2).
-- **P2** · *teilweise* (2026-11-22, U8) · `cas` (BackupCraft): Der Speicher ist eine Schnittstelle,
+- **P2** · *teilweise* (2026-12-05, U26a) · `cas` (BackupCraft): Der Speicher ist eine Schnittstelle,
   `cas::Store` ([`cas/store.rs`](../lib/cas/store.rs)): Objekte nach Art und Name, wie S3, SFTP oder WebDAV sie
   halten (`get`, `get_range`, `put`, `delete`, `list`, `init`, `lock`). Ein `put` ist atomar und dauerhaft;
   Chunks und die Reparatur eines verlorenen Index lesen nur Bereiche. Der Ordner ist die erste Umsetzung
   (`cas::Folder`, auch auf Mounts wie `mem://`), `Repo::create_in` / `open_in` nehmen jede andere. Behoben: Ließ
   sich der Ordner der Snapshots nicht lesen, nahm gc das für „keine Snapshots“ und löschte jedes Paket; jetzt
   bricht es ab. Geprüft in `coretest --only cas` (der ganze Ablauf im Ordner und in einem Speicher des Tests,
-  dazu ein Speicher, der Fehler macht), mit BackupCraft `http_smoke.py` und `tools/bc_crash.py`. Offen: Speicher
-  für S3, SFTP und WebDAV in der Bibliothek; weiterhin ein Halter je Repository (mehrere Prozesse, die zugleich
-  sichern, bräuchten geteilte Sperren und einen Index, der nachgeladen wird).
+  dazu ein Speicher, der Fehler macht), mit BackupCraft `http_smoke.py` und `tools/bc_crash.py`.
+  Seit U26a (2026-12-05) S3: der neue Crate `netfs` ([`netfs/src/s3.rs`](../lib/netfs/src/s3.rs)) ist ein
+  allgemeiner S3-Client auf dem HTTP-Client von `netio` (SigV4, Bereiche, Listen in Seiten; was der Server
+  antwortet, wird geprüft: ein Body ohne Länge, ein falscher Bereich, eine abgeschnittene, sich wiederholende
+  oder kaputte Liste sind Fehler, nie eine Teilliste; Wiederholungen nach vorübergehenden Fehlern, die Uhr des
+  Servers nach RequestTimeTooSkewed). `cas::remote::S3Store` ([`cas/remote/s3.rs`](../lib/cas/remote/s3.rs))
+  legt ein Repository wie den Ordner ab; die Sperre ([`cas/remote/lock.rs`](../lib/cas/remote/lock.rs)) sind
+  Sperrobjekte, geschrieben und zweimal gelistet (sicher unter der starken Konsistenz von S3), verwaist nach
+  30 Minuten nach der Uhr des Servers, alle 5 Minuten von einem Thread aufgefrischt; wer seine verliert (von
+  außen entfernt, 25 Minuten ohne Auffrischung), schreibt nicht mehr (`InUse`). Geprüft in `coretest --only
+  netfs` (54: die vier SigV4-Beispiele der AWS-Doku, ein S3-Server des Tests, der seine Antworten absichtlich
+  bricht) und `--only cas` (der ganze Ablauf in S3, die Sperre bis zu drei gleichzeitigen Anwärtern und
+  verlorenen Sperren, gc bricht bei abgeschnittener Liste ohne Löschen ab; jede dieser Prüfungen fiel mit dem
+  jeweils entfernten Schutz durch), mit `tools/netfs_interop.py` (curl `--aws-sigv4` gegen den Testserver,
+  `rclone serve s3` 1.76 gegen netfs und cas: 66 Prüfungen), BackupCraft `http_smoke.py` und
+  `tools/bc_crash.py`. Offen: WebDAV (U26b) und SFTP (U26c; `netio::ssh` fehlt der Request „subsystem“, den
+  die Sicherheits-Sitzung ergänzt); MinIO nicht geprüft (keine Binärdateien mehr); BackupCraft bietet die
+  Speicher noch nicht an; weiterhin ein Halter je Repository (mehrere Prozesse, die zugleich sichern, bräuchten
+  geteilte Sperren und einen Index, der nachgeladen wird; das Sperrobjekt hat dafür schon `exclusive`).
 - **P2** · *teilweise* (2026-11-22, U9) · `datastore`: Indizes und Verschlüsselung auf der Platte sind da.
   Indizes ([`datastore/index.rs`](../lib/datastore/index.rs)) liegen im RAM neben den Daten, jeder Commit hält sie
   aktuell: auf einem Feld (`Index::field("owner.id")`, ein Array gibt je Element einen Schlüssel) oder einer

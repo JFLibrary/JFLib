@@ -183,7 +183,7 @@ impl Folder {
 
     // the folder of an object below the repository's ("": the repository's own, "data/ab") and
     // its file name there
-    fn place(kind: Kind, name: &str) -> CasResult<(String, String)> {
+    pub(crate) fn place(kind: Kind, name: &str) -> CasResult<(String, String)> {
         // (a pack goes into the folder of its first two bytes: they must be whole letters,
         // name_ok lets "€a" through, and &name[..2] cut the euro sign in two)
         if !name_ok(name) || (kind == Kind::Pack && !name.is_char_boundary(2)) {

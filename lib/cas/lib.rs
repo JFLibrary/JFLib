@@ -6,6 +6,8 @@
 //   Repo::create_in(store, ..) / open_in(store, ..)   in any Store (store.rs: objects by kind
 //                                         and name, the way S3, SFTP or WebDAV keep them);
 //                                         one holder at a time (Store::lock)
+//   remote::S3Store::new(bucket, prefix)  a repository in an S3 bucket (netfs::s3), the
+//                                         layout of a folder, lock objects (remote/lock.rs)
 //   repo.writer() -> Writer               put(kind, bytes) / put_stream(reader) -> chunk ids,
 //                                         finish() (packs and indexes are durable);
 //                                         finish_unsaved() -> (stats, Unsaved): the same, and
@@ -45,6 +47,7 @@ extern crate alloc;
 
 pub mod chunker;
 pub mod pack;
+pub mod remote;
 pub mod snapshot;
 pub mod store;
 

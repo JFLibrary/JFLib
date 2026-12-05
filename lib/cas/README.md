@@ -44,25 +44,26 @@ WebDAV keep files: `get`, `get_range`, `put`, `delete`, `list`, `init` for a new
 the file system (a path of JFLib's file layer, so also `mem://` or another mount);
 `Repo::create_in(store, ..)` and `Repo::open_in(store, ..)` take any other.
 
+`cas::remote::S3Store` keeps a repository below a prefix of an S3 bucket (Amazon S3, MinIO, Ceph,
+Garage, R2 and the other services with its API), through `jflib-netfs`'s client:
+
 ```rust
-use jflib::cas::store::{Kind, Store, StoreLock};
-use jflib::cas::{CasResult, Repo, Unlock};
+use jflib::cas::remote::S3Store;
+use jflib::cas::{Repo, Unlock};
+use jflib::netfs::s3::{Bucket, Config};
 
-struct Bucket { /* a client of an object store */ }
-
-impl Store for Bucket {
-    fn location(&self) -> String { "s3://backups/office".into() }
-    fn init(&self) -> CasResult<()> { /* NotEmpty when the prefix holds anything */ }
-    fn lock(&self) -> CasResult<StoreLock> { /* a lock object; InUse while another holds it */ }
-    fn get(&self, kind: Kind, name: &str) -> CasResult<Option<Vec<u8>>> { /* GET */ }
-    fn get_range(&self, kind: Kind, name: &str, off: u64, len: usize) -> CasResult<Vec<u8>> { /* GET with Range */ }
-    fn put(&self, kind: Kind, name: &str, data: &[u8]) -> CasResult<()> { /* PUT */ }
-    fn delete(&self, kind: Kind, name: &str) -> CasResult<()> { /* DELETE */ }
-    fn list(&self, kind: Kind) -> CasResult<Vec<(String, u64)>> { /* LIST of the kind's prefix */ }
-}
-
-let repo = Repo::open_in(Bucket { /* .. */ }, Unlock::Master(&key))?;
+let bucket = Bucket::new(Config::aws("eu-central-1", "backups", creds).ok_or("region")?, client);
+let repo = Repo::open_in(S3Store::new(bucket, "office"), Unlock::Master(&key))?;
 ```
+
+The remote stores lay a repository out as `Folder` does, so a folder repository copied to a
+bucket as it is opens there, and back. Their lock is made of lock objects (`cas::remote::lock`):
+a holder writes one and lists the others twice, so of two that start at once at least one sees
+the other; a thread writes it again every five minutes, a lock object that has not been written
+for 30 minutes by the server's clock belongs to a holder that is gone. A holder that finds its
+lock object removed, or could not refresh it for 25 minutes, has lost the repository, and every
+write of its store fails from then on. Another store that keeps objects by name (WebDAV, SFTP, a
+database) implements `Store` and can use the same lock through `LockRoom`.
 
 A store keeps four rules. A `put` is atomic and durable: once it returns, the whole object is
 there, also after a crash, and a failed one leaves the old object or none. A `delete` that
@@ -104,8 +105,9 @@ stops, with nothing removed, when the snapshots cannot be listed or one of them 
 
 ## Platforms
 
-The crate needs JFLib's platform layer for its random numbers, locks and the `Folder` store, so it
-is there on Windows, Linux, macOS, iOS and Android. In the browser `jflib` leaves it out.
+The crate needs JFLib's platform layer for its random numbers, locks and the `Folder` store, and
+its network for the remote stores, so it is there on Windows, Linux, macOS, iOS and Android. In
+the browser `jflib` leaves it out.
 
 ## How to get it
 

@@ -1,0 +1,31 @@
+[package]
+name = "jflib-netfs"
+description = "Files on servers: an S3 client (SigV4) on netio"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+
+[lib]
+name = "netfs"
+path = "src/lib.rs"
+test = false
+doctest = false
+
+[lints]
+workspace = true
+
+[dependencies]
+rt.workspace = true
+formats.workspace = true
+plat.workspace = true
+datetime.workspace = true
+crypto.workspace = true
+netpkt.workspace = true
+netio.workspace = true
+
+# docs.rs: Windows, Linux and Android (plat has no network in the browser), not docs.rs's five defaults
+[package.metadata.docs.rs]
+targets = ["x86_64-unknown-linux-gnu", "x86_64-pc-windows-msvc", "aarch64-linux-android"]

@@ -145,6 +145,7 @@ CRATES = [
     ("netpkt", "network packets byte for byte: addresses, checksums, Ethernet to TCP codecs, DHCP, DNS, NTP, "
      "syslog, SNMP, SSH, TLS 1.3, EAP and IMAP without I/O, X.509, cookies, URI references, a dissector, pcapng", "full"),
     ("eapm", "EAP-MD5 and EAP-PWD as peer and server state machines without I/O", "full"),
+    ("netfs", "files on servers: an S3 client (SigV4, ranges, listings in pages) on netio", "full"),
     ("cas", "content-addressed backup repositories: chunking, packs, signed encrypted snapshots, GC",
      "full"),
     ("update", "signed app updates: check, download, apply at the next start, health marker, rollback",

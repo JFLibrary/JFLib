@@ -1,0 +1,56 @@
+// remote -- stores for repositories on servers: S3 (and services with its API), on netfs's
+// clients
+//
+//   S3Store::new(bucket, prefix)    a repository below a prefix of an S3 bucket
+//                                   (netfs::s3::Bucket over the caller's netio client)
+//   lock                            the lock of a repository in such a store: lock objects
+//                                   under locks/, written and listed (LockRoom, LockState,
+//                                   acquire, LockTimes)
+//   object_path(kind, name)         where an object of a repository lies below its place:
+//                                   "repo.json", "data/ab/<pack>.pack", "index/<pack>.idx",
+//                                   "snapshots/<id>.snap" -- the layout of Folder
+//   name_at(kind, path)             the name of the object of a kind at such a path (None for
+//                                   anything else)
+//
+// One layout for all stores: a folder repository copied to a bucket as it is (rclone, aws s3
+// sync) opens there, and back.  The lock is the exception: Folder's LOCK file is the file
+// system's lock, a remote store's are lock objects under locks/ (lock.rs).  What a store sees
+// and what it is trusted with: the header of store.rs.
+pub mod lock;
+pub mod s3;
+
+pub use s3::S3Store;
+
+use alloc::format;
+use alloc::string::String;
+
+use crate::store::{Folder, Kind};
+use crate::CasResult;
+
+/// where an object of a repository lies below the repository's place (Folder's layout):
+/// "repo.json", "data/ab/<pack>.pack", "index/<pack>.idx", "snapshots/<id>.snap"; an
+/// invalid name is an error
+pub fn object_path(kind: Kind, name: &str) -> CasResult<String> {
+    let (sub, leaf) = Folder::place(kind, name)?;
+    Ok(if sub.is_empty() { leaf } else { format!("{}/{}", sub, leaf) })
+}
+
+/// the name of the object of `kind` at `path` (below the repository's place), None when
+/// nothing of that kind lies there (another suffix, an invalid name, a pack outside the folder
+/// of its first two characters, a temporary file)
+pub fn name_at(kind: Kind, path: &str) -> Option<String> {
+    let leaf = path.rsplit('/').next()?;
+    let suffix = match kind {
+        Kind::Config => ".json",
+        Kind::Pack => ".pack",
+        Kind::Index => ".idx",
+        Kind::Snapshot => ".snap",
+    };
+    let stem = leaf.strip_suffix(suffix)?;
+    (object_path(kind, stem).ok()?.as_str() == path).then(|| String::from(stem))
+}
+
+/// "s3://bucket/prefix: what" -- an error of a remote store for CasError::Io
+pub(crate) fn io_err(location: &str, what: &str, e: netfs::Error) -> crate::CasError {
+    crate::CasError::Io(format!("{} {}: {}", what, location, e))
+}

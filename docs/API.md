@@ -94,8 +94,10 @@ Not listed here: `simd` (the SSE2 / AVX2 kernel layer, see `lib/simd/README.md`)
   <br>[lib.rs](#netpkt-crate-root) · [addr.rs](#netpktaddrrs) · [arp.rs](#netpktarprs) · [checksum.rs](#netpktchecksumrs) · [decode.rs](#netpktdecoders) · [dhcp.rs](#netpktdhcprs) · [dns.rs](#netpktdnsrs) · [dnssec.rs](#netpktdnssecrs) · [eth.rs](#netpktethrs) · [icmp.rs](#netpkticmprs) · [ipv4.rs](#netpktipv4rs) · [ipv6.rs](#netpktipv6rs) · [ntp.rs](#netpktntprs) · [pcapng.rs](#netpktpcapngrs) · [pkt.rs](#netpktpktrs) · [syslog.rs](#netpktsyslogrs) · [tcp.rs](#netpkttcprs) · [udp.rs](#netpktudprs) · [http.rs](#netpkthttprs) · [stp.rs](#netpktstprs) · [rip.rs](#netpktriprs) · [nat.rs](#netpktnatrs) · [icmpv6.rs](#netpkticmpv6rs) · [ospf.rs](#netpktospfrs) · [addrsel.rs](#netpktaddrselrs) · [eapol.rs](#netpkteapolrs) · [bgp.rs](#netpktbgprs) · [tftp.rs](#netpkttftprs) · [ftp.rs](#netpktftprs) · [smtp.rs](#netpktsmtprs) · [pop3.rs](#netpktpop3rs) · [imf.rs](#netpktimfrs) · [ber.rs](#netpktberrs) · [snmp.rs](#netpktsnmprs) · [mib.rs](#netpktmibrs) · [telnet.rs](#netpkttelnetrs) · [radius.rs](#netpktradiusrs) · [uri.rs](#netpkturirs) · [ssh.rs](#netpktsshrs) · [snmpv3.rs](#netpktsnmpv3rs) · [eap.rs](#netpkteaprs) · [imap.rs](#netpktimaprs) · [cookie.rs](#netpktcookiers) · [psl.rs](#netpktpslrs) · [x509.rs](#netpktx509rs) · [tls.rs](#netpkttlsrs)
 - [eapm](#eapm) -- EAP-MD5 and EAP-PWD as peer and server state machines without I/O
   <br>[lib.rs](#eapm-crate-root)
+- [netfs](#netfs) -- files on servers: an S3 client (SigV4, ranges, listings in pages) on netio
+  <br>[lib.rs](#netfs-crate-root) · [src/s3.rs](#netfssrcs3rs) · [src/sigv4.rs](#netfssrcsigv4rs)
 - [cas](#cas) -- content-addressed backup repositories: chunking, packs, signed encrypted snapshots, GC
-  <br>[lib.rs](#cas-crate-root) · [chunker.rs](#caschunkerrs) · [pack.rs](#caspackrs) · [snapshot.rs](#cassnapshotrs) · [store.rs](#casstorers)
+  <br>[lib.rs](#cas-crate-root) · [chunker.rs](#caschunkerrs) · [pack.rs](#caspackrs) · [remote/mod.rs](#casremotemodrs) · [remote/lock.rs](#casremotelockrs) · [remote/s3.rs](#casremotes3rs) · [snapshot.rs](#cassnapshotrs) · [store.rs](#casstorers)
 - [update](#update) -- signed app updates: check, download, apply at the next start, health marker, rollback
   <br>[lib.rs](#update-crate-root) · [appimage.rs](#updateappimagers) · [apply.rs](#updateapplyrs) · [fetch.rs](#updatefetchrs) · [manifest.rs](#updatemanifestrs)
 - [archive](#archive) -- bounded ZIP32 containers (stored and DEFLATE)
@@ -57897,6 +57899,241 @@ goes on to the one a Nak names if it has it; with none left, it answers with Fai
 - **`fn on_packet(&mut self, b: &[u8], lookup: &dyn Fn(&str) -> Option<String>, rnd: Rnd) -> ServerOut`**
   a Response; `lookup` gives a user's password, `rnd` the random bytes
 
+## netfs
+
+*files on servers: an S3 client (SigV4, ranges, listings in pages) on netio* -- crate root [`lib/netfs/src/lib.rs`](../lib/netfs/src/lib.rs)
+
+```text
+netfs -- remote files: clients for S3 and the other object stores that speak its API (SigV4),
+on netio's HTTP client
+
+  s3         Bucket::new(Config, netio::client::Client): get, get_range, head, put, delete,
+             list (ListObjectsV2, every page, a broken listing is an error, never a part of
+             one), the server's clock; Config::aws(region, bucket, credentials) or
+             Config::path_style(endpoint, ..) for MinIO, Ceph, Garage, R2 ...
+  sigv4      AWS Signature Version 4 on the headers: Credentials, sign, its steps
+  Error      what a call of this crate ends with (NotFound, Denied, Server, Protocol, Http, ..)
+  Retry      how often an idempotent request is tried again after a transient failure (the
+             connection, 500 / 502 / 503 / 504, 429, S3's SlowDown) and how long it waits
+
+The client is the caller's: TLS trust (netio::trust::system_connector), proxies, the
+connection pool and the timeouts and deadline of each request are set there.  A client of
+this crate turns off its redirects and the decoding of Content-Encoding (bytes stay as they
+are stored) and keeps its max_body: an answer larger than that is Error::Http(TooLarge).
+
+Nothing a server answers is trusted further than it is checked: lengths against
+Content-Length and Content-Range, every page of a listing against the prefix asked for and the
+tokens before it, sizes and times parsed strictly.  A body that ends early, a range that is
+not the one asked for and a listing that is cut short are errors.
+```
+
+### `netfs` crate root
+
+- **`enum Error`**
+  how a call of this crate fails
+  - `NotFound` -- the object (file) is not there
+  - `Denied(String)` -- the credentials were refused or do not allow this (401, 403: the server's code)
+  - `Server { status: u16, code: String, message: String }` -- any other refusal of the server: its status and, where it sent them, its error code and
+    message
+  - `Protocol(String)` -- an answer that breaks the protocol: a listing cut short, a range that is not the one
+    asked for, a length that does not match, XML that does not parse
+  - `Http(HttpError)` -- the connection, TLS, the HTTP layer (netio's error)
+
+- **`type Result<T> = core::result::Result<T, Error>`**
+
+- **`struct Retry`**
+  Tries of an idempotent request after a transient failure: the connection (refused, reset,
+  timed out, an answer cut short), 500, 502, 503, 504, 429 and the codes a server names for
+  it (S3: SlowDown, InternalError, RequestTimeout).  The waits double from `first_ms` up to
+  `max_ms`, with a random part of up to a quarter, so clients that failed together do not
+  come back together.
+  - `attempts: u32` -- tries in all (1: none again)
+  - `first_ms: u32`
+  - `max_ms: u32`
+
+**`impl Retry`**
+
+- **`const NONE: Retry = Retry { attempts: 1, first_ms: 0, max_ms: 0 }`**
+  no second try
+- **`fn wait_ms(&self, n: u32) -> u32`**
+  the wait before try `n` (1 for the second one)
+- **`fn net_transient(e: &HttpError) -> bool`**
+  whether a failure of the connection is worth a second try
+- **`fn status_transient(status: u16) -> bool`**
+  whether a status is worth a second try
+
+- **`fn http_time(s: &str) -> Option<i64>`**
+  the seconds since 1970 of an HTTP date ("Sun, 06 Nov 1994 08:49:37 GMT")
+
+### `netfs/src/s3.rs`
+
+Source: [`lib/netfs/src/s3.rs`](../lib/netfs/src/s3.rs)
+
+```text
+s3 -- a bucket of Amazon S3 or of a service with its API (MinIO, Ceph RGW, Garage, Cloudflare
+R2, rclone serve s3, ...), signed with SigV4
+
+  Config::aws(region, bucket, credentials)   https://BUCKET.s3.REGION.amazonaws.com (path
+                                             style for bucket names with a '.': TLS)
+  Config::path_style(endpoint, region, bucket, credentials)   ENDPOINT/BUCKET/KEY
+  Bucket::new(config, client) / .with_retry(Retry) / .with_page(max_keys)
+  bucket.get(key) -> Option<bytes>           None: no such key
+  bucket.get_range(key, off, len) -> bytes   fewer only where the object ends; NotFound
+  bucket.head(key) -> Option<Object>         size, modification time, ETag
+  bucket.put(key, data)                      one PUT; the body's SHA-256 is signed, so a body
+                                             cut short on the way is refused by the server
+  bucket.delete(key)                         a key that is not there is fine
+  bucket.list(prefix, delimiter) -> Listing  ListObjectsV2, every page: objects (key, size,
+                                             time, ETag), common prefixes, the server's clock
+
+What S3 promises and this relies on: a PUT is atomic (a reader sees the old object or the
+whole new one, never a part) and S3 has strong read-after-write consistency for PUT, DELETE
+and LIST since December 2020 (a listing after a PUT or a DELETE that returned shows it).
+
+Answers are checked: a GET body must have its length (Content-Length or chunked, never "up
+to the end of the connection"), a 206 must carry the Content-Range asked for, a 200 to a
+ranged GET (a server that ignores Range) is cut here; a listing's every key must start with
+the prefix (and hold no delimiter beyond it), IsTruncated must be there, a truncated page must
+name a continuation token that no page before named -- anything else is Error::Protocol,
+never a listing that only looks whole.  404 is NotFound for objects, but NoSuchBucket is an
+error (a bucket that is gone is not an empty one).
+
+Time: requests carry x-amz-date from the local clock.  A server that refuses it
+(RequestTimeTooSkewed) gives its own in Date; the bucket keeps the difference and tries again.
+Transient failures are tried again by the bucket's Retry (all of its requests are idempotent:
+GET, HEAD, PUT of the same bytes, DELETE).
+```
+
+- **`struct Config`**
+  where a bucket is and how to sign for it
+  - `endpoint: Url` -- the service: scheme, host and port ("https://s3.eu-central-1.amazonaws.com",
+    "http://127.0.0.1:9000"); its path is not used
+  - `region: String` -- the region signed for ("us-east-1" where the service has no regions)
+  - `bucket: String`
+  - `path_style: bool` -- ENDPOINT/BUCKET/KEY; false: BUCKET.ENDPOINT/KEY (virtual-hosted)
+  - `credentials: Credentials`
+
+**`impl Config`**
+
+- **`fn aws(region: &str, bucket: &str, credentials: Credentials) -> Option<Config>`**
+  a bucket of Amazon S3 in a region (None: a region that is no host name)
+- **`fn path_style(endpoint: Url, region: &str, bucket: &str, credentials: Credentials) -> Config`**
+  a bucket addressed as ENDPOINT/BUCKET/KEY (MinIO, Ceph, Garage, local test servers)
+
+- **`struct Object`**
+  an object as a listing or a HEAD shows it
+  - `key: String`
+  - `size: u64`
+  - `modified: i64` -- when it was written, seconds since 1970 by the server's clock
+  - `etag: String`
+
+- **`struct Listing`**
+  what list found
+  - `objects: Vec<Object>`
+  - `prefixes: Vec<String>` -- the common prefixes (with a delimiter: the "folders" below the prefix)
+  - `server_time: Option<i64>` -- the server's clock when the last page was answered (its Date), seconds since 1970
+
+- **`struct Bucket`**
+  a bucket: every call is a signed request over the client
+
+**`impl Bucket`**
+
+- **`fn new(cfg: Config, mut client: Client) -> Bucket`**
+  a bucket over `client` (its redirects and its decoding of Content-Encoding are turned
+  off; TLS, proxy, pool, timeouts and max_body stay the caller's)
+- **`fn with_retry(mut self, r: Retry) -> Bucket`**
+- **`fn with_page(mut self, max_keys: u32) -> Bucket`**
+  the keys a page of a listing asks for (0: the server's choice)
+- **`fn config(&self) -> &Config`**
+- **`fn location(&self) -> String`**
+  "s3://bucket" (for messages)
+- **`fn get(&self, key: &str) -> Result<Option<Vec<u8>>>`**
+  the whole object; None when there is no such key
+- **`fn get_range(&self, key: &str, off: u64, len: usize) -> Result<Vec<u8>>`**
+  `len` bytes from `off` on, fewer only where the object ends; NotFound when there is no
+  such key
+- **`fn head(&self, key: &str) -> Result<Option<Object>>`**
+  size, time and ETag of an object; None when there is no such key
+- **`fn put(&self, key: &str, data: &[u8]) -> Result<()>`**
+  store an object (replacing one of the same key)
+- **`fn delete(&self, key: &str) -> Result<()>`**
+  remove an object; one that is not there is fine
+- **`fn list(&self, prefix: &str, delimiter: Option<&str>) -> Result<Listing>`**
+  every object whose key starts with `prefix`; with a delimiter ("/") only those with no
+  delimiter after the prefix, the others as common prefixes
+- **`fn list_page(&self, prefix: &str, delimiter: Option<&str>, max_keys: u32, token: Option<&str>) -> Result<(Listing, Option<String>)>`**
+  One page of a listing (`max_keys` 0: the server's choice) and the token of the next one
+  (None: this was the last).  The page is checked as list checks it.
+
+### `netfs/src/sigv4.rs`
+
+Source: [`lib/netfs/src/sigv4.rs`](../lib/netfs/src/sigv4.rs)
+
+```text
+sigv4 -- AWS Signature Version 4 in the Authorization header (S3 and the services that sign
+the same way); no presigned URLs, no chunked payload signing
+
+  Credentials { access_key, secret_key, session_token }   (Debug leaves the secret out)
+  sign(&Credentials, &Request, amz_date, region, service) -> the Authorization value
+  canonical_request(&Request) / string_to_sign(..) / signing_key(..)   its steps
+  uri_encode(text, keep_slash)   RFC 3986's unreserved characters stay, every other byte is
+                                 %XX in upper-case hex (a space is %20, never '+')
+  amz_date(unix seconds) -> "20130524T000000Z"
+  EMPTY_SHA256                   the payload hash of an empty body
+
+The path is taken as it goes on the wire (encoded once by the caller): S3 signs it that way,
+the other services encode it a second time for the signature, which the caller does then.
+The query is given decoded and encoded here, sorted by name and value.  Header names are
+signed in lower case, sorted, values trimmed with runs of spaces made one; a header named
+twice is signed as one with its values joined by ','.  The derived keys are zeroed after use.
+```
+
+```rust
+/// the hex SHA-256 of nothing (the payload hash of a request without a body)
+EMPTY_SHA256: &str = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b ...
+```
+
+- **`struct Credentials`**
+  an access key, its secret and, for temporary credentials (STS), the session token
+  - `access_key: String`
+  - `secret_key: String`
+  - `session_token: Option<String>`
+
+**`impl Credentials`**
+
+- **`fn new(access_key: &str, secret_key: &str) -> Credentials`**
+
+- **`struct Request<'a>`**
+  a request as it is signed
+  - `method: &'a str`
+  - `path: &'a str` -- the path as it goes on the wire, encoded ("/bucket/a%20b")
+  - `query: &'a [(String, String)]` -- the query's pairs, decoded
+  - `headers: &'a [(String, String)]` -- the headers to sign (host and x-amz-date at least), names in any case
+  - `payload_hash: &'a str` -- the hex SHA-256 of the body, or "UNSIGNED-PAYLOAD"
+
+- **`fn uri_encode(s: &str, keep_slash: bool) -> String`**
+  RFC 3986's unreserved characters as they are, every other byte %XX (upper hex); '/' too
+  unless `keep_slash` (a path)
+
+- **`fn canonical_query(query: &[(String, String)]) -> String`**
+  the query as it is signed and sent: names and values encoded, sorted, "a=1&b=2"
+
+- **`fn canonical_request(r: &Request) -> String`**
+  the canonical request (task 1 of the signature)
+
+- **`fn string_to_sign(canonical: &str, amz_date: &str, region: &str, service: &str) -> String`**
+  the string to sign (task 2): the date of `amz_date` and the scope date/region/service
+
+- **`fn signing_key(secret: &str, day: &str, region: &str, service: &str) -> [u8; 32]`**
+  the signing key of a day ("20130524"), region and service (task 3)
+
+- **`fn sign(c: &Credentials, r: &Request, amz_date: &str, region: &str, service: &str) -> String`**
+  the value of the Authorization header for a request (its headers must include host and
+  x-amz-date with `amz_date`, and x-amz-security-token when there is a session token)
+
+- **`fn amz_date(unix: i64) -> String`**
+  "YYYYMMDDTHHMMSSZ" of a time in seconds since 1970 (UTC)
+
 ## cas
 
 *content-addressed backup repositories: chunking, packs, signed encrypted snapshots, GC* -- crate root [`lib/cas/lib.rs`](../lib/cas/lib.rs)
@@ -57910,6 +58147,8 @@ format "bcrepo-1")
   Repo::create_in(store, ..) / open_in(store, ..)   in any Store (store.rs: objects by kind
                                         and name, the way S3, SFTP or WebDAV keep them);
                                         one holder at a time (Store::lock)
+  remote::S3Store::new(bucket, prefix)  a repository in an S3 bucket (netfs::s3), the
+                                        layout of a folder, lock objects (remote/lock.rs)
   repo.writer() -> Writer               put(kind, bytes) / put_stream(reader) -> chunk ids,
                                         finish() (packs and indexes are durable);
                                         finish_unsaved() -> (stats, Unsaved): the same, and
@@ -58249,6 +58488,163 @@ BLOB_OVERHEAD: usize = 2 + 24 + 16
 - **`fn pack_hex(p: &PackId) -> String`**
 
 - **`fn parse_pack(s: &str) -> Option<PackId>`**
+
+### `cas/remote/mod.rs`
+
+Source: [`lib/cas/remote/mod.rs`](../lib/cas/remote/mod.rs)
+
+```text
+remote -- stores for repositories on servers: S3 (and services with its API), on netfs's
+clients
+
+  S3Store::new(bucket, prefix)    a repository below a prefix of an S3 bucket
+                                  (netfs::s3::Bucket over the caller's netio client)
+  lock                            the lock of a repository in such a store: lock objects
+                                  under locks/, written and listed (LockRoom, LockState,
+                                  acquire, LockTimes)
+  object_path(kind, name)         where an object of a repository lies below its place:
+                                  "repo.json", "data/ab/<pack>.pack", "index/<pack>.idx",
+                                  "snapshots/<id>.snap" -- the layout of Folder
+  name_at(kind, path)             the name of the object of a kind at such a path (None for
+                                  anything else)
+
+One layout for all stores: a folder repository copied to a bucket as it is (rclone, aws s3
+sync) opens there, and back.  The lock is the exception: Folder's LOCK file is the file
+system's lock, a remote store's are lock objects under locks/ (lock.rs).  What a store sees
+and what it is trusted with: the header of store.rs.
+```
+
+- **`fn object_path(kind: Kind, name: &str) -> CasResult<String>`**
+  where an object of a repository lies below the repository's place (Folder's layout):
+  "repo.json", "data/ab/&lt;pack>.pack", "index/&lt;pack>.idx", "snapshots/&lt;id>.snap"; an
+  invalid name is an error
+
+- **`fn name_at(kind: Kind, path: &str) -> Option<String>`**
+  the name of the object of `kind` at `path` (below the repository's place), None when
+  nothing of that kind lies there (another suffix, an invalid name, a pack outside the folder
+  of its first two characters, a temporary file)
+
+### `cas/remote/lock.rs`
+
+Source: [`lib/cas/remote/lock.rs`](../lib/cas/remote/lock.rs)
+
+```text
+lock -- the lock of a repository in a store that keeps objects by name (S3, WebDAV, SFTP):
+lock objects, written and listed, safe on S3's consistency model
+
+  LockRoom             what the lock needs of a store: list the lock objects with the time
+                       each was written and the server's clock, write one, remove one
+  LockState            shared by a store and its guard: held, lost, the last refresh;
+                       state.check(room) before every write of the store
+  acquire(state, room, times) -> StoreLock   InUse while another holder is fresh
+  LockTimes            stale_s (30 min), refresh_ms (5 min), check_ms (10 min),
+                       lost_ms (25 min)
+
+Taking it: list the lock objects -- one of another holder that is fresh (written less than
+stale_s ago by the server's clock) means InUse; write our own (a random name); list again --
+ours must be there (the store reads its own writes), and another fresh one means two
+holders started at once: ours is removed again and this one is InUse too.  Of two that run
+at once at least one sees the other, as long as a listing shows every write that returned
+before it (S3 since December 2020, every file system behind WebDAV or SFTP): the later of the
+two second listings shows both locks.  Both may give up; nobody holds the repository twice.
+
+Holding it: a thread writes the lock object again every refresh_ms, so it stays fresh also
+while a long upload runs.  A lock object older than stale_s is one of a holder that is gone
+(a crash, a machine switched off): it is passed over, not removed first, so no two
+newcomers race to remove it (the one that took the repository removes it afterwards).  The
+times are the server's (its Date and the time it gives each object), never the local clock
+against the server's: a machine whose clock is wrong neither takes a fresh lock nor keeps
+out a stale one.
+
+Losing it: the holder finds its lock object gone when it refreshes (removed by hand, or by a
+holder that found it stale), or no refresh succeeded for lost_ms (the process slept, the
+network was gone) -- lost_ms is shorter than stale_s, so it gives up before anyone else may
+take over.  From then on every write of the store is InUse.  A write that comes after
+check_ms without a refresh refreshes first itself (a process that was suspended finds out
+before it writes, not at the thread's next turn).  What remains: a process frozen between
+that check and its write for longer than stale_s - check_ms, or a store that keeps a write
+back that long.  Lock objects are JSON: host, pid, created (the local clock, for people),
+exclusive (true; room for shared locks of several writers later).
+```
+
+- **`trait LockRoom: Send + Sync`**
+  What the lock needs of a store: the lock objects of the repository by name (a name is
+  lower-case hex, the store adds its folder and suffix), the time each was last written and
+  the server's clock -- both in seconds since 1970 by the server's clock.
+  - `fn locks(&self) -> CasResult<(Vec<(String, i64)>, i64)>`
+    the lock objects (name, when written) and the server's clock now
+  - `fn write(&self, name: &str, body: &[u8]) -> CasResult<()>`
+    write (or rewrite) a lock object
+  - `fn remove(&self, name: &str) -> CasResult<()>`
+    remove a lock object; one that is not there is fine
+
+- **`struct LockTimes`**
+  how long a lock lives
+  - `stale_s: i64` -- a lock object written this long ago (by the server's clock) is a holder that is gone
+  - `refresh_ms: u32` -- the holder writes its lock object again this often
+  - `check_ms: u32` -- a write of the store after this long without a refresh refreshes first
+  - `lost_ms: u32` -- no refresh for this long (shorter than stale_s): the lock is lost
+
+- **`struct LockState`**
+  The state of a store's lock, shared by the store and the guard acquire hands out: a store
+  calls check before each of its writes.
+
+**`impl LockState`**
+
+- **`fn new() -> Arc<LockState>`**
+- **`fn held(&self) -> bool`**
+  whether the lock is held and not lost
+- **`fn lost(&self) -> bool`**
+  whether the lock was lost (InUse for every write from then on)
+- **`fn check(&self, room: &dyn LockRoom) -> CasResult<()>`**
+  Before a write of the store: InUse once the lock is lost; after check_ms without a
+  refresh, a refresh first.  A store that never took the lock writes freely (a new
+  repository's place before Repo takes it, tools).
+- **`fn refresh(&self, room: &dyn LockRoom) -> CasResult<()>`**
+  write our lock object again (InUse when it is lost; an error of the store leaves it
+  held until lost_ms)
+
+- **`fn acquire(state: &Arc<LockState>, room: Arc<dyn LockRoom>, times: LockTimes) -> CasResult<StoreLock>`**
+  Take the repository's lock in `room` (the module header has the protocol): InUse while
+  another holder is fresh or took it at the same moment.  `state` is the store's, which
+  checks it before each write; a second acquire while it is held is InUse.
+
+- **`fn lock_name_ok(name: &str) -> bool`**
+  a lock object's name as the lock writes them (lower-case hex)
+
+### `cas/remote/s3.rs`
+
+Source: [`lib/cas/remote/s3.rs`](../lib/cas/remote/s3.rs)
+
+```text
+s3 -- S3Store: a repository below a prefix of an S3 bucket (Amazon S3, MinIO, Ceph RGW,
+Garage, R2, ...), through netfs::s3::Bucket
+
+  S3Store::new(bucket, "backups/office")   prefix "" is the whole bucket
+  .with_lock_times(LockTimes)              the lock's times (tests: seconds)
+  store.bucket()
+
+Objects as Folder lays them out (remote::object_path) below PREFIX/; lock objects as
+PREFIX/locks/<hex>.lock (remote::lock).  What the Store rules ask and how S3 gives it: a put
+is one PUT, atomic on the server, its body's SHA-256 signed (a body cut short is refused);
+durable when the PUT returned.  Reads see every write before them (S3's strong consistency
+since December 2020; a service with weaker consistency can lose the lock's guarantee too).
+A listing that fails or comes back broken is an error, never a part of the objects (gc
+would take the rest for unreferenced).  Puts and deletes check the lock first
+(LockState::check): InUse once it is lost.  init finds out with one listing whether the
+prefix holds anything (NotEmpty); S3 has no folders to make.
+```
+
+- **`struct S3Store`**
+  a repository below a prefix of a bucket
+
+**`impl S3Store`**
+
+- **`fn new(bucket: Bucket, prefix: &str) -> S3Store`**
+  the repository below `prefix` ("backups/office"; "" for the whole bucket) of `bucket`
+- **`fn with_lock_times(mut self, t: LockTimes) -> S3Store`**
+  the times of the lock (LockTimes::default: 30 minutes until a lock is stale)
+- **`fn bucket(&self) -> &Bucket`**
 
 ### `cas/snapshot.rs`
 

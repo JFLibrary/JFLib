@@ -1,0 +1,161 @@
+// s3 -- S3Store: a repository below a prefix of an S3 bucket (Amazon S3, MinIO, Ceph RGW,
+// Garage, R2, ...), through netfs::s3::Bucket
+//
+//   S3Store::new(bucket, "backups/office")   prefix "" is the whole bucket
+//   .with_lock_times(LockTimes)              the lock's times (tests: seconds)
+//   store.bucket()
+//
+// Objects as Folder lays them out (remote::object_path) below PREFIX/; lock objects as
+// PREFIX/locks/<hex>.lock (remote::lock).  What the Store rules ask and how S3 gives it: a put
+// is one PUT, atomic on the server, its body's SHA-256 signed (a body cut short is refused);
+// durable when the PUT returned.  Reads see every write before them (S3's strong consistency
+// since December 2020; a service with weaker consistency can lose the lock's guarantee too).
+// A listing that fails or comes back broken is an error, never a part of the objects (gc
+// would take the rest for unreferenced).  Puts and deletes check the lock first
+// (LockState::check): InUse once it is lost.  init finds out with one listing whether the
+// prefix holds anything (NotEmpty); S3 has no folders to make.
+use alloc::format;
+use alloc::string::String;
+use alloc::sync::Arc;
+use alloc::vec::Vec;
+
+use netfs::s3::Bucket;
+
+use super::lock::{self, LockRoom, LockState, LockTimes};
+use super::{io_err, name_at, object_path};
+use crate::store::{Kind, Store, StoreLock};
+use crate::{CasError, CasResult};
+
+/// a repository below a prefix of a bucket
+pub struct S3Store {
+    room: Arc<Room>,
+    lock: Arc<LockState>,
+    times: LockTimes,
+}
+
+/// the bucket and the prefix (with its '/'), shared with the lock's thread
+struct Room {
+    bucket: Bucket,
+    prefix: String,
+    location: String,
+}
+
+impl Room {
+    fn key(&self, kind: Kind, name: &str) -> CasResult<String> {
+        Ok(format!("{}{}", self.prefix, object_path(kind, name)?))
+    }
+
+    fn err(&self, what: &str, e: netfs::Error) -> CasError {
+        io_err(&self.location, what, e)
+    }
+}
+
+impl LockRoom for Room {
+    fn locks(&self) -> CasResult<(Vec<(String, i64)>, i64)> {
+        let dir = format!("{}locks/", self.prefix);
+        let l = self.bucket.list(&dir, Some("/")).map_err(|e| self.err("cannot list the locks of", e))?;
+        let mut out = Vec::new();
+        for o in &l.objects {
+            let Some(name) = o.key[dir.len()..].strip_suffix(".lock") else { continue };
+            if lock::lock_name_ok(name) {
+                out.push((String::from(name), o.modified));
+            }
+        }
+        // (a server without Date: the local clock is all there is)
+        let now = l.server_time.unwrap_or_else(|| plat::unix_time_ns().div_euclid(1_000_000_000));
+        Ok((out, now))
+    }
+
+    fn write(&self, name: &str, body: &[u8]) -> CasResult<()> {
+        self.bucket.put(&format!("{}locks/{}.lock", self.prefix, name), body).map_err(|e| self.err("cannot write the lock of", e))
+    }
+
+    fn remove(&self, name: &str) -> CasResult<()> {
+        self.bucket.delete(&format!("{}locks/{}.lock", self.prefix, name)).map_err(|e| self.err("cannot remove the lock of", e))
+    }
+}
+
+impl S3Store {
+    /// the repository below `prefix` ("backups/office"; "" for the whole bucket) of `bucket`
+    pub fn new(bucket: Bucket, prefix: &str) -> S3Store {
+        let p = prefix.trim_matches('/');
+        let location = if p.is_empty() { bucket.location() } else { format!("{}/{}", bucket.location(), p) };
+        let prefix = if p.is_empty() { String::new() } else { format!("{}/", p) };
+        S3Store { room: Arc::new(Room { bucket, prefix, location }), lock: LockState::new(), times: LockTimes::default() }
+    }
+
+    /// the times of the lock (LockTimes::default: 30 minutes until a lock is stale)
+    pub fn with_lock_times(mut self, t: LockTimes) -> S3Store {
+        self.times = t;
+        self
+    }
+
+    pub fn bucket(&self) -> &Bucket {
+        &self.room.bucket
+    }
+
+    // the objects of a kind below `dir` (with or without the folders below it)
+    fn listed(&self, kind: Kind, dir: &str, flat: bool) -> CasResult<Vec<(String, u64)>> {
+        let r = &self.room;
+        let at = format!("{}{}", r.prefix, dir);
+        let l = r.bucket.list(&at, if flat { Some("/") } else { None }).map_err(|e| r.err("cannot list", e))?;
+        Ok(l.objects.iter().filter_map(|o| name_at(kind, &o.key[r.prefix.len()..]).map(|n| (n, o.size))).collect())
+    }
+}
+
+impl Store for S3Store {
+    fn location(&self) -> String {
+        self.room.location.clone()
+    }
+
+    fn init(&self) -> CasResult<()> {
+        let r = &self.room;
+        let (l, more) = r.bucket.list_page(&r.prefix, None, 1, None).map_err(|e| r.err("cannot list", e))?;
+        if !l.objects.is_empty() || !l.prefixes.is_empty() || more.is_some() {
+            return Err(CasError::NotEmpty);
+        }
+        Ok(())
+    }
+
+    fn lock(&self) -> CasResult<StoreLock> {
+        lock::acquire(&self.lock, self.room.clone(), self.times)
+    }
+
+    fn get(&self, kind: Kind, name: &str) -> CasResult<Option<Vec<u8>>> {
+        let r = &self.room;
+        r.bucket.get(&r.key(kind, name)?).map_err(|e| r.err("cannot read", e))
+    }
+
+    fn get_range(&self, kind: Kind, name: &str, off: u64, len: usize) -> CasResult<Vec<u8>> {
+        let r = &self.room;
+        let key = r.key(kind, name)?;
+        match r.bucket.get_range(&key, off, len) {
+            Ok(b) => Ok(b),
+            Err(netfs::Error::NotFound) => Err(CasError::NotFound(format!("{}/{}", r.location, &key[r.prefix.len()..]))),
+            Err(e) => Err(r.err("cannot read", e)),
+        }
+    }
+
+    fn put(&self, kind: Kind, name: &str, data: &[u8]) -> CasResult<()> {
+        let r = &self.room;
+        let key = r.key(kind, name)?;
+        self.lock.check(&**r)?;
+        r.bucket.put(&key, data).map_err(|e| r.err("cannot write", e))
+    }
+
+    fn delete(&self, kind: Kind, name: &str) -> CasResult<()> {
+        let r = &self.room;
+        let key = r.key(kind, name)?;
+        self.lock.check(&**r)?;
+        r.bucket.delete(&key).map_err(|e| r.err("cannot delete", e))
+    }
+
+    fn list(&self, kind: Kind) -> CasResult<Vec<(String, u64)>> {
+        match kind {
+            Kind::Config => self.listed(kind, "", true),
+            Kind::Pack => self.listed(kind, "data/", false),
+            Kind::Index => self.listed(kind, "index/", true),
+            Kind::Snapshot => self.listed(kind, "snapshots/", true),
+        }
+    }
+}

@@ -1,0 +1,19 @@
+# Changelog of jflib-netfs
+
+What changed in this crate. All of JFLib's crates share one version and are released together;
+the [library's changelog](https://github.com/JFLibrary/JFLib/blob/main/CHANGELOG.md) has the
+whole picture. The format follows [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/),
+versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JFLib's
+[VERSIONING.md](https://github.com/JFLibrary/JFLib/blob/main/docs/VERSIONING.md) describes.
+
+## [Unreleased]
+
+First release on crates.io.
+
+### Added
+
+- `netfs::s3::Bucket`: a bucket of Amazon S3 or a service with its API over JFLib's HTTP client (`Config::aws`, virtual-hosted, or `Config::path_style` for MinIO, Ceph, Garage and the like): `get`, `get_range` (206 checked against the range asked for; a 200 to a ranged request is cut here), `head`, `put` (the body's SHA-256 signed, so a body cut short is refused by the server), `delete` (a missing key is fine, a missing bucket an error), `list` and `list_page` (ListObjectsV2 with continuation tokens and a delimiter; a page with keys outside the prefix, without `IsTruncated`, truncated without a token or with a token named before, or XML that does not parse is an error, never a partial listing), the server's clock from each listing. A server that refuses the local time (`RequestTimeTooSkewed`) gives its own and the bucket signs with that
+- `netfs::sigv4`: AWS Signature Version 4 in the Authorization header (`sign` and its steps `canonical_request`, `string_to_sign`, `signing_key`; `uri_encode`, `canonical_query`, `amz_date`); `Credentials` with an optional session token, whose `Debug` leaves the secret out
+- `netfs::Error` (NotFound, Denied, Server, Protocol, Http) and `netfs::Retry`: transient failures (the connection, 500, 502, 503, 504, 429, S3's SlowDown) are tried again with doubling waits and a random part
+
+[Unreleased]: https://github.com/JFLibrary/JFLib/compare/v0.2.2...HEAD
