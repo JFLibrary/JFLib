@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 48" width="256" height="192"
+     fill="none" stroke="#2E343B" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round">
+  <title>Change request: a page with two circular arrows</title>
+  <path class="body" d="M8 3H31L40 12V45H8Z" fill="#F7F8FA"/>
+  <path class="shade" d="M31 3V12H40Z" fill="#DCDFE3"/>
+  <path class="port" d="M13 12H25M13 18H31M13 24H27M13 30H23" stroke="#4F555D" stroke-width="1.25"/>
+  <circle class="tint" cx="45" cy="31" r="14" fill="#6A6390"/>
+  <path class="body" d="M37.5 29A8 8 0 0 1 51.5 26M52.5 33A8 8 0 0 1 38.5 36" stroke="#F7F8FA" stroke-width="2"/>
+  <g class="body" fill="#F7F8FA" stroke="none"><path d="M48.3 22.6L54.2 26.4L48.2 29.2Z"/><path d="M41.7 39.4L35.8 35.6L41.8 32.8Z"/></g>
+</svg>

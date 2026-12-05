@@ -1,0 +1,294 @@
+# Erzeugt von stencils/make_value_stream.py (JD36) -- nicht von Hand ändern.
+# Schiebepfeil (SH-044): ein breiter Pfeil in Dark des Designs, der Schaft gestreift: die hellen Streifen sind Löcher
+# (Gerade-Ungerade-Regel), so ist er in jedem Design schwarz-weiß.  Die Streifen sind gleich breit (etwa 2 mm),
+# ihre Zahl folgt der Länge (bis 30; die übrigen Abschnitte NoShow).
+master: Push arrow
+name.de: Schiebepfeil
+name.en: Push arrow
+name.es: Flecha de empuje
+name.it: Freccia di spinta
+name.fr: Flèche de poussée
+prompt.de: Material, das der Prozess weiterschiebt, ohne Bedarf des nächsten (Push); die Enden ziehen.
+prompt.en: Material the process pushes on without demand from the next one (push); drag the ends.
+prompt.es: Material que el proceso empuja sin demanda del siguiente (push); arrastre los extremos.
+prompt.it: Materiale che il processo spinge senza richiesta del successivo (push); trascina le estremità.
+prompt.fr: Matériel que le processus pousse sans demande du suivant (push) ; faites glisser les extrémités.
+keywords.de: Schiebepfeil, Push, Materialfluss, gestreift, Wertstrom
+keywords.en: push arrow, push, material flow, striped, value stream
+keywords.es: flecha de empuje, push, flujo de material
+keywords.it: freccia di spinta, push, flusso di materiale
+keywords.fr: flèche de poussée, push, flux de matières
+
+[Shape]
+BeginX = 0 mm
+BeginX.us = 0 in
+BeginY = 4 mm
+BeginY.us = 0.16 in
+EndX = 40 mm
+EndX.us = 1.6 in
+EndY = 4 mm
+EndY.us = 0.16 in
+Height = 8 mm
+Height.us = 0.32 in
+LinePattern = 0
+FillForegnd = THEMEGUARD(THEMEVAL("Dark"))
+FillBkgnd = FillForegnd
+FillPattern = 1
+ObjType = 4
+
+[User]
+# die Länge der Spitze, die Zahl der hellen Streifen und ihre Breite (der Schaft
+# endet mit einem dunklen Streifen)
+HL: Value = MIN(Width*0.4,Height*0.9)
+K: Value = MAX(1,MIN(30,INT((Width-User.HL)/(4 mm))))
+   Value.us = MAX(1,MIN(30,INT((Width-User.HL)/(0.16 in))))
+S: Value = (Width-User.HL)/(2*User.K+1)
+
+[Geometry]
+MoveTo  X = 0; Y = Height*0.22
+LineTo  X = Width-User.HL; Y = Height*0.22
+LineTo  X = Width-User.HL; Y = 0
+LineTo  X = Width; Y = Height*0.5
+LineTo  X = Width-User.HL; Y = Height
+LineTo  X = Width-User.HL; Y = Height*0.78
+LineTo  X = 0; Y = Height*0.78
+LineTo  X = 0; Y = Height*0.22
+
+[Geometry]
+MoveTo  X = User.S*1; Y = Height*0.22
+LineTo  X = User.S*2; Y = Height*0.22
+LineTo  X = User.S*2; Y = Height*0.78
+LineTo  X = User.S*1; Y = Height*0.78
+LineTo  X = User.S*1; Y = Height*0.22
+
+[Geometry]
+NoShow = 1>=User.K
+MoveTo  X = User.S*3; Y = Height*0.22
+LineTo  X = User.S*4; Y = Height*0.22
+LineTo  X = User.S*4; Y = Height*0.78
+LineTo  X = User.S*3; Y = Height*0.78
+LineTo  X = User.S*3; Y = Height*0.22
+
+[Geometry]
+NoShow = 2>=User.K
+MoveTo  X = User.S*5; Y = Height*0.22
+LineTo  X = User.S*6; Y = Height*0.22
+LineTo  X = User.S*6; Y = Height*0.78
+LineTo  X = User.S*5; Y = Height*0.78
+LineTo  X = User.S*5; Y = Height*0.22
+
+[Geometry]
+NoShow = 3>=User.K
+MoveTo  X = User.S*7; Y = Height*0.22
+LineTo  X = User.S*8; Y = Height*0.22
+LineTo  X = User.S*8; Y = Height*0.78
+LineTo  X = User.S*7; Y = Height*0.78
+LineTo  X = User.S*7; Y = Height*0.22
+
+[Geometry]
+NoShow = 4>=User.K
+MoveTo  X = User.S*9; Y = Height*0.22
+LineTo  X = User.S*10; Y = Height*0.22
+LineTo  X = User.S*10; Y = Height*0.78
+LineTo  X = User.S*9; Y = Height*0.78
+LineTo  X = User.S*9; Y = Height*0.22
+
+[Geometry]
+NoShow = 5>=User.K
+MoveTo  X = User.S*11; Y = Height*0.22
+LineTo  X = User.S*12; Y = Height*0.22
+LineTo  X = User.S*12; Y = Height*0.78
+LineTo  X = User.S*11; Y = Height*0.78
+LineTo  X = User.S*11; Y = Height*0.22
+
+[Geometry]
+NoShow = 6>=User.K
+MoveTo  X = User.S*13; Y = Height*0.22
+LineTo  X = User.S*14; Y = Height*0.22
+LineTo  X = User.S*14; Y = Height*0.78
+LineTo  X = User.S*13; Y = Height*0.78
+LineTo  X = User.S*13; Y = Height*0.22
+
+[Geometry]
+NoShow = 7>=User.K
+MoveTo  X = User.S*15; Y = Height*0.22
+LineTo  X = User.S*16; Y = Height*0.22
+LineTo  X = User.S*16; Y = Height*0.78
+LineTo  X = User.S*15; Y = Height*0.78
+LineTo  X = User.S*15; Y = Height*0.22
+
+[Geometry]
+NoShow = 8>=User.K
+MoveTo  X = User.S*17; Y = Height*0.22
+LineTo  X = User.S*18; Y = Height*0.22
+LineTo  X = User.S*18; Y = Height*0.78
+LineTo  X = User.S*17; Y = Height*0.78
+LineTo  X = User.S*17; Y = Height*0.22
+
+[Geometry]
+NoShow = 9>=User.K
+MoveTo  X = User.S*19; Y = Height*0.22
+LineTo  X = User.S*20; Y = Height*0.22
+LineTo  X = User.S*20; Y = Height*0.78
+LineTo  X = User.S*19; Y = Height*0.78
+LineTo  X = User.S*19; Y = Height*0.22
+
+[Geometry]
+NoShow = 10>=User.K
+MoveTo  X = User.S*21; Y = Height*0.22
+LineTo  X = User.S*22; Y = Height*0.22
+LineTo  X = User.S*22; Y = Height*0.78
+LineTo  X = User.S*21; Y = Height*0.78
+LineTo  X = User.S*21; Y = Height*0.22
+
+[Geometry]
+NoShow = 11>=User.K
+MoveTo  X = User.S*23; Y = Height*0.22
+LineTo  X = User.S*24; Y = Height*0.22
+LineTo  X = User.S*24; Y = Height*0.78
+LineTo  X = User.S*23; Y = Height*0.78
+LineTo  X = User.S*23; Y = Height*0.22
+
+[Geometry]
+NoShow = 12>=User.K
+MoveTo  X = User.S*25; Y = Height*0.22
+LineTo  X = User.S*26; Y = Height*0.22
+LineTo  X = User.S*26; Y = Height*0.78
+LineTo  X = User.S*25; Y = Height*0.78
+LineTo  X = User.S*25; Y = Height*0.22
+
+[Geometry]
+NoShow = 13>=User.K
+MoveTo  X = User.S*27; Y = Height*0.22
+LineTo  X = User.S*28; Y = Height*0.22
+LineTo  X = User.S*28; Y = Height*0.78
+LineTo  X = User.S*27; Y = Height*0.78
+LineTo  X = User.S*27; Y = Height*0.22
+
+[Geometry]
+NoShow = 14>=User.K
+MoveTo  X = User.S*29; Y = Height*0.22
+LineTo  X = User.S*30; Y = Height*0.22
+LineTo  X = User.S*30; Y = Height*0.78
+LineTo  X = User.S*29; Y = Height*0.78
+LineTo  X = User.S*29; Y = Height*0.22
+
+[Geometry]
+NoShow = 15>=User.K
+MoveTo  X = User.S*31; Y = Height*0.22
+LineTo  X = User.S*32; Y = Height*0.22
+LineTo  X = User.S*32; Y = Height*0.78
+LineTo  X = User.S*31; Y = Height*0.78
+LineTo  X = User.S*31; Y = Height*0.22
+
+[Geometry]
+NoShow = 16>=User.K
+MoveTo  X = User.S*33; Y = Height*0.22
+LineTo  X = User.S*34; Y = Height*0.22
+LineTo  X = User.S*34; Y = Height*0.78
+LineTo  X = User.S*33; Y = Height*0.78
+LineTo  X = User.S*33; Y = Height*0.22
+
+[Geometry]
+NoShow = 17>=User.K
+MoveTo  X = User.S*35; Y = Height*0.22
+LineTo  X = User.S*36; Y = Height*0.22
+LineTo  X = User.S*36; Y = Height*0.78
+LineTo  X = User.S*35; Y = Height*0.78
+LineTo  X = User.S*35; Y = Height*0.22
+
+[Geometry]
+NoShow = 18>=User.K
+MoveTo  X = User.S*37; Y = Height*0.22
+LineTo  X = User.S*38; Y = Height*0.22
+LineTo  X = User.S*38; Y = Height*0.78
+LineTo  X = User.S*37; Y = Height*0.78
+LineTo  X = User.S*37; Y = Height*0.22
+
+[Geometry]
+NoShow = 19>=User.K
+MoveTo  X = User.S*39; Y = Height*0.22
+LineTo  X = User.S*40; Y = Height*0.22
+LineTo  X = User.S*40; Y = Height*0.78
+LineTo  X = User.S*39; Y = Height*0.78
+LineTo  X = User.S*39; Y = Height*0.22
+
+[Geometry]
+NoShow = 20>=User.K
+MoveTo  X = User.S*41; Y = Height*0.22
+LineTo  X = User.S*42; Y = Height*0.22
+LineTo  X = User.S*42; Y = Height*0.78
+LineTo  X = User.S*41; Y = Height*0.78
+LineTo  X = User.S*41; Y = Height*0.22
+
+[Geometry]
+NoShow = 21>=User.K
+MoveTo  X = User.S*43; Y = Height*0.22
+LineTo  X = User.S*44; Y = Height*0.22
+LineTo  X = User.S*44; Y = Height*0.78
+LineTo  X = User.S*43; Y = Height*0.78
+LineTo  X = User.S*43; Y = Height*0.22
+
+[Geometry]
+NoShow = 22>=User.K
+MoveTo  X = User.S*45; Y = Height*0.22
+LineTo  X = User.S*46; Y = Height*0.22
+LineTo  X = User.S*46; Y = Height*0.78
+LineTo  X = User.S*45; Y = Height*0.78
+LineTo  X = User.S*45; Y = Height*0.22
+
+[Geometry]
+NoShow = 23>=User.K
+MoveTo  X = User.S*47; Y = Height*0.22
+LineTo  X = User.S*48; Y = Height*0.22
+LineTo  X = User.S*48; Y = Height*0.78
+LineTo  X = User.S*47; Y = Height*0.78
+LineTo  X = User.S*47; Y = Height*0.22
+
+[Geometry]
+NoShow = 24>=User.K
+MoveTo  X = User.S*49; Y = Height*0.22
+LineTo  X = User.S*50; Y = Height*0.22
+LineTo  X = User.S*50; Y = Height*0.78
+LineTo  X = User.S*49; Y = Height*0.78
+LineTo  X = User.S*49; Y = Height*0.22
+
+[Geometry]
+NoShow = 25>=User.K
+MoveTo  X = User.S*51; Y = Height*0.22
+LineTo  X = User.S*52; Y = Height*0.22
+LineTo  X = User.S*52; Y = Height*0.78
+LineTo  X = User.S*51; Y = Height*0.78
+LineTo  X = User.S*51; Y = Height*0.22
+
+[Geometry]
+NoShow = 26>=User.K
+MoveTo  X = User.S*53; Y = Height*0.22
+LineTo  X = User.S*54; Y = Height*0.22
+LineTo  X = User.S*54; Y = Height*0.78
+LineTo  X = User.S*53; Y = Height*0.78
+LineTo  X = User.S*53; Y = Height*0.22
+
+[Geometry]
+NoShow = 27>=User.K
+MoveTo  X = User.S*55; Y = Height*0.22
+LineTo  X = User.S*56; Y = Height*0.22
+LineTo  X = User.S*56; Y = Height*0.78
+LineTo  X = User.S*55; Y = Height*0.78
+LineTo  X = User.S*55; Y = Height*0.22
+
+[Geometry]
+NoShow = 28>=User.K
+MoveTo  X = User.S*57; Y = Height*0.22
+LineTo  X = User.S*58; Y = Height*0.22
+LineTo  X = User.S*58; Y = Height*0.78
+LineTo  X = User.S*57; Y = Height*0.78
+LineTo  X = User.S*57; Y = Height*0.22
+
+[Geometry]
+NoShow = 29>=User.K
+MoveTo  X = User.S*59; Y = Height*0.22
+LineTo  X = User.S*60; Y = Height*0.22
+LineTo  X = User.S*60; Y = Height*0.78
+LineTo  X = User.S*59; Y = Height*0.78
+LineTo  X = User.S*59; Y = Height*0.22

@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 48" width="256" height="192"
+     fill="none" stroke="#2E343B" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round">
+  <title>Committee: three people at a round table</title>
+  <path class="tint" d="M22 30V25C22 20 26 17 32 17C38 17 42 20 42 25V30Z" fill="#6A6390"/>
+  <g class="tint" fill="#6A6390"><path d="M3 37V31C3 26 7 23 13 23C19 23 23 26 23 31V37Z"/><path d="M41 37V31C41 26 45 23 51 23C57 23 61 26 61 31V37Z"/></g>
+  <g class="body" fill="#F7F8FA"><circle cx="13" cy="15" r="5"/><circle cx="51" cy="15" r="5"/><circle cx="32" cy="9" r="5"/></g>
+  <ellipse class="shade" cx="32" cy="38" rx="27" ry="7.5" fill="#DCDFE3"/>
+</svg>

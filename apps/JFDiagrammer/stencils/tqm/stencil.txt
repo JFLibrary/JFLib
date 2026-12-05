@@ -1,0 +1,13 @@
+# Erzeugt von stencils/make_tqm.py (JD36) -- nicht von Hand ändern.
+# TQM-Diagramm-Shapes (SH-043, JD36): die Arbeitsablaufsymbole nach ASME in Normform (F2) und die übrigen Shapes
+# von TQM-Diagrammen in eigener Zeichnung.
+stencil: TQM Diagram Shapes
+file: tqm
+name.de: TQM-Diagramm-Shapes
+name.en: TQM diagram shapes
+name.es: Formas de diagrama TQM
+name.it: Forme per diagrammi TQM
+name.fr: Formes de diagramme TQM
+category: business
+masters: operation, inspection, transport, delay, storage, operation_inspection, manufacturing, move
+quick: 6

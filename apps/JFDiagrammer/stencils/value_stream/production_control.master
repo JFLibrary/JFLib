@@ -1,0 +1,52 @@
+# Erzeugt von stencils/make_value_stream.py (JD36) -- nicht von Hand ändern.
+# Produktionssteuerung (SH-044): ein Kasten (Formatvorlage Normal) mit dem Namen.
+master: Production control
+name.de: Produktionssteuerung
+name.en: Production control
+name.es: Control de producción
+name.it: Controllo della produzione
+name.fr: Contrôle de production
+prompt.de: Die Planung und Steuerung der Produktion; Informationen laufen von hier zu den Prozessen.
+prompt.en: Planning and control of production; information flows from here to the processes.
+prompt.es: Planificación y control de la producción; la información fluye desde aquí a los procesos.
+prompt.it: Pianificazione e controllo della produzione; le informazioni vanno da qui ai processi.
+prompt.fr: Planification et contrôle de la production ; l'information part d'ici vers les processus.
+keywords.de: Produktionssteuerung, Planung, PPS, ERP, Wertstrom
+keywords.en: production control, planning, MRP, ERP, value stream
+keywords.es: control de producción, planificación
+keywords.it: controllo della produzione, pianificazione
+keywords.fr: contrôle de production, planification
+text.de: Produktionssteuerung
+text.en: Production control
+text.es: Control de producción
+text.it: Controllo produzione
+text.fr: Contrôle de production
+
+[Shape]
+Width = 40 mm
+Width.us = 1.6 in
+Height = 16 mm
+Height.us = 0.64 in
+ObjType = 1
+TxtWidth = Width
+TxtHeight = Height
+TxtPinX = Width*0.5
+TxtPinY = Height*0.5
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+
+[User]
+msvShapeCategories: Value = "ValueStream;Control"
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0

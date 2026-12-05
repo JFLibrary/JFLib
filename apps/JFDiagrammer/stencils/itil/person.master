@@ -1,0 +1,26 @@
+# Erzeugt von stencils/make_bp_symbols.py (JD36) -- nicht von Hand ändern.
+# Person (SH-038, JD36): eigene Grafik im Stil des Symbolsatzes (person.svg)
+master: Person
+name.de: Person
+name.en: Person
+name.es: Persona
+name.it: Persona
+name.fr: Personne
+prompt.de: Ein Anwender oder eine beteiligte Person.
+prompt.en: A user or a person involved.
+prompt.es: Un usuario o una persona implicada.
+prompt.it: Un utente o una persona coinvolta.
+prompt.fr: Un utilisateur ou une personne impliquée.
+keywords.de: Person, Anwender, Benutzer, Mitarbeiter
+keywords.en: person, user, employee, end user
+keywords.es: persona, usuario, empleado
+keywords.it: persona, utente, dipendente
+keywords.fr: personne, utilisateur, employé
+text.de: Person
+text.en: Person
+text.es: Persona
+text.it: Persona
+text.fr: Personne
+line_style: Connector
+svg: person.svg
+include: ../workflow_common/icon.inc

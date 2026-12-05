@@ -1,0 +1,63 @@
+# Erzeugt von stencils/make_fault_tree.py (JD36) -- nicht von Hand ändern.
+# Übertrag, Eingang (SH-037): ein Dreieck, an der Spitze klebt es am Gatter darüber (IEC 61025).
+master: Transfer in
+name.de: Übertrag (Eingang)
+name.en: Transfer in
+name.es: Transferencia (entrada)
+name.it: Trasferimento (ingresso)
+name.fr: Transfert (entrée)
+prompt.de: Hier geht der Baum an einer anderen Stelle weiter; die Nummer nennt den Übertrag (IEC 61025).
+prompt.en: The tree continues elsewhere here; the number names the transfer (IEC 61025).
+prompt.es: Aquí el árbol continúa en otro lugar; el número nombra la transferencia (IEC 61025).
+prompt.it: Qui l'albero prosegue altrove; il numero indica il trasferimento (IEC 61025).
+prompt.fr: Ici l'arbre se poursuit ailleurs ; le numéro désigne le transfert (CEI 61025).
+keywords.de: Übertrag, Transfer, Verweis, Dreieck, Teilbaum
+keywords.en: transfer, reference, triangle, subtree
+keywords.es: transferencia, triángulo, subárbol
+keywords.it: trasferimento, triangolo, sottoalbero
+keywords.fr: transfert, triangle, sous-arbre
+text.de: T1
+text.en: T1
+text.es: T1
+text.it: T1
+text.fr: T1
+line_style: Connector
+
+[Shape]
+Width = 14 mm
+Width.us = 0.55 in
+Height = 12 mm
+Height.us = 0.48 in
+TxtWidth = 30 mm
+TxtWidth.us = 1.25 in
+TxtHeight = 8 mm
+TxtHeight.us = 0.32 in
+TxtPinX = Width*0.5
+TxtPinY = 0 mm
+TxtPinY.us = 0 in
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight
+VerticalAlign = 0
+QuickStyleType = 3
+QuickStyleFontMatrix = 100
+QuickStyleFillMatrix = 100
+QuickStyleLineMatrix = 100
+ObjType = 1
+SelectMode = 0
+BeginArrow = 0
+EndArrow = 0
+
+[User]
+msvShapeCategories: Value = "FaultTree;Transfer"
+
+[Connection]
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+
+[Part Body]
+
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width*0.5; Y = Height
+LineTo  X = 0; Y = 0

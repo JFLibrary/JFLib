@@ -1,0 +1,165 @@
+# Erzeugt von stencils/make_house_of_quality.py (JD36) -- nicht von Hand ändern.
+# Zeile (SH-042): eine Zeile mit Beschriftung (R1) und Zellen.
+master: Row
+name.de: Zeile
+name.en: Row
+name.es: Fila
+name.it: Riga
+name.fr: Ligne
+prompt.de: Eine Zeile mit Beschriftung und Zellen; Zahl der Zellen in den Shape-Daten.
+prompt.en: A row with a label and cells; number of cells in the shape data.
+prompt.es: Una fila con rótulo y celdas.
+prompt.it: Una riga con etichetta e celle.
+prompt.fr: Une ligne avec libellé et cellules.
+keywords.de: Zeile, Anforderung, QFD
+keywords.en: row, requirement, QFD
+keywords.es: fila, requisito
+keywords.it: riga, requisito
+keywords.fr: ligne, exigence
+line_style: Connector
+
+[Shape]
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFontMatrix = 100
+QuickStyleFillMatrix = 100
+BeginArrow = 0
+EndArrow = 0
+ObjType = 4
+Width = 80 mm
+Width.us = 3.2 in
+Height = 8 mm
+Height.us = 0.32 in
+
+[User]
+N: Value = 1
+M: Value = MIN(MAX(ROUND(Prop.Columns,0),1),10)
+# die Breiten der Spalte der Anforderungen und der Gewichte, die Höhe der Spaltenköpfe und der Zeilen darunter
+WL: Value = 40 mm
+    Value.us = 1.6 in
+WW: Value = 0 mm
+    Value.us = 0 in
+HC: Value = 0 mm
+    Value.us = 0 in
+HB: Value = 0 mm
+    Value.us = 0 in
+# das Raster: linker Rand, Zellbreite, unterer Rand, Zeilenhöhe, oberer Rand, Dachhöhe
+X0: Value = User.WL+User.WW
+C: Value = MAX((Width-User.X0-0 mm)/User.M,2 mm)
+   Value.us = MAX((Width-User.X0-0 mm)/User.M,0.08 in)
+YB: Value = 0 mm
+RH: Value = 0 mm
+R: Value = MAX((Height-User.YB-User.HC-User.RH)/User.N,2 mm)
+   Value.us = MAX((Height-User.YB-User.HC-User.RH)/User.N,0.08 in)
+YM: Value = User.YB+User.N*User.R
+
+[Property]
+Columns: Type = 2
+         Label.de = "Spalten"
+         Label.en = "Columns"
+         Label.es = "Columnas"
+         Label.it = "Colonne"
+         Label.fr = "Colonnes"
+         Prompt.de = "Anzahl der Spalten"
+         Prompt.en = "Number of columns"
+         Prompt.es = "Número de columnas"
+         Prompt.it = "Numero di colonne"
+         Prompt.fr = "Nombre de colonnes"
+         Format = "0"
+         Value = 5
+
+[Part Back]
+line_style: Connector
+
+[Shape]
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFontMatrix = 100
+QuickStyleFillMatrix = 100
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+FillPattern = 1
+BeginArrow = 0
+EndArrow = 0
+
+[Geometry]
+NoLine = TRUE
+MoveTo  X = 0; Y = Sheet.1!User.YB
+LineTo  X = Sheet.1!User.X0; Y = Sheet.1!User.YB
+LineTo  X = Sheet.1!User.X0; Y = Sheet.1!User.YM
+LineTo  X = 0; Y = Sheet.1!User.YM
+LineTo  X = 0; Y = Sheet.1!User.YB
+
+[Part R1]
+text.de: Anforderung 1
+text.en: Requirement 1
+text.es: Requisito 1
+text.it: Requisito 1
+text.fr: Exigence 1
+line_style: Connector
+
+[Shape]
+PinX = GUARD((0+Sheet.1!User.WL)*0.5)
+PinY = GUARD((Sheet.1!User.YM-0*Sheet.1!User.R-Sheet.1!User.R+Sheet.1!User.YM-0*Sheet.1!User.R)*0.5)
+Width = GUARD(Sheet.1!User.WL-(0))
+Height = GUARD(Sheet.1!User.YM-0*Sheet.1!User.R-(Sheet.1!User.YM-0*Sheet.1!User.R-Sheet.1!User.R))
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+QuickStyleType = 3
+QuickStyleFontMatrix = 100
+QuickStyleFillMatrix = 100
+QuickStyleLineMatrix = 100
+BeginArrow = 0
+EndArrow = 0
+LeftMargin = 1 pt
+RightMargin = 1 pt
+TopMargin = 1 pt
+BottomMargin = 1 pt
+
+[Paragraph]
+Row  HorzAlign = 0
+
+[Part Lines]
+line_style: Connector
+
+[Shape]
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFontMatrix = 100
+QuickStyleFillMatrix = 100
+BeginArrow = 0
+EndArrow = 0
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+MoveTo  X = 0; Y = Sheet.1!User.YM
+LineTo  X = Width; Y = Sheet.1!User.YM
+MoveTo  X = 0; Y = Sheet.1!User.YB
+LineTo  X = 0; Y = Sheet.1!User.YM+Sheet.1!User.HC
+MoveTo  X = Sheet.1!User.X0; Y = 0
+LineTo  X = Sheet.1!User.X0; Y = Sheet.1!User.YM+Sheet.1!User.HC
+MoveTo  X = Sheet.1!User.X0+MIN(1,Sheet.1!User.M)*Sheet.1!User.C; Y = 0
+LineTo  X = Sheet.1!User.X0+MIN(1,Sheet.1!User.M)*Sheet.1!User.C; Y = Sheet.1!User.YM+Sheet.1!User.HC
+MoveTo  X = Sheet.1!User.X0+MIN(2,Sheet.1!User.M)*Sheet.1!User.C; Y = 0
+LineTo  X = Sheet.1!User.X0+MIN(2,Sheet.1!User.M)*Sheet.1!User.C; Y = Sheet.1!User.YM+Sheet.1!User.HC
+MoveTo  X = Sheet.1!User.X0+MIN(3,Sheet.1!User.M)*Sheet.1!User.C; Y = 0
+LineTo  X = Sheet.1!User.X0+MIN(3,Sheet.1!User.M)*Sheet.1!User.C; Y = Sheet.1!User.YM+Sheet.1!User.HC
+MoveTo  X = Sheet.1!User.X0+MIN(4,Sheet.1!User.M)*Sheet.1!User.C; Y = 0
+LineTo  X = Sheet.1!User.X0+MIN(4,Sheet.1!User.M)*Sheet.1!User.C; Y = Sheet.1!User.YM+Sheet.1!User.HC
+MoveTo  X = Sheet.1!User.X0+MIN(5,Sheet.1!User.M)*Sheet.1!User.C; Y = 0
+LineTo  X = Sheet.1!User.X0+MIN(5,Sheet.1!User.M)*Sheet.1!User.C; Y = Sheet.1!User.YM+Sheet.1!User.HC
+MoveTo  X = Sheet.1!User.X0+MIN(6,Sheet.1!User.M)*Sheet.1!User.C; Y = 0
+LineTo  X = Sheet.1!User.X0+MIN(6,Sheet.1!User.M)*Sheet.1!User.C; Y = Sheet.1!User.YM+Sheet.1!User.HC
+MoveTo  X = Sheet.1!User.X0+MIN(7,Sheet.1!User.M)*Sheet.1!User.C; Y = 0
+LineTo  X = Sheet.1!User.X0+MIN(7,Sheet.1!User.M)*Sheet.1!User.C; Y = Sheet.1!User.YM+Sheet.1!User.HC
+MoveTo  X = Sheet.1!User.X0+MIN(8,Sheet.1!User.M)*Sheet.1!User.C; Y = 0
+LineTo  X = Sheet.1!User.X0+MIN(8,Sheet.1!User.M)*Sheet.1!User.C; Y = Sheet.1!User.YM+Sheet.1!User.HC
+MoveTo  X = Sheet.1!User.X0+MIN(9,Sheet.1!User.M)*Sheet.1!User.C; Y = 0
+LineTo  X = Sheet.1!User.X0+MIN(9,Sheet.1!User.M)*Sheet.1!User.C; Y = Sheet.1!User.YM+Sheet.1!User.HC
+MoveTo  X = Width; Y = 0
+LineTo  X = Width; Y = Sheet.1!User.YM+Sheet.1!User.HC

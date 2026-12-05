@@ -1,0 +1,12 @@
+# Erzeugt von stencils/make_bp_symbols.py (JD36) -- nicht von Hand ändern.
+# Arbeitsflussdiagramm-Shapes (SH-034, JD36): Abteilungen, Personen und Stellen als kleine Symbole; die Abteilungen
+# als Kopien aus den Abteilungen (SH-009), neue Symbole im selben Stil, dazu Verbinder und Seitenverweise.
+stencil: Workflow Diagram Shapes
+file: workflow_diagram
+name.de: Arbeitsflussdiagramm-Shapes
+name.en: Workflow diagram shapes
+name.es: Formas de diagrama de flujo de trabajo
+name.it: Forme per diagrammi del flusso di lavoro
+name.fr: Formes de diagramme de flux de travail
+category: business
+masters: accounting, accounts_payable, accounts_receivable, bank, executive_board, print_shop, customer_service, finance, it_services, international, inventory, legal, management, manufacturing, marketing, fleet, packaging, payroll, purchasing, quality_assurance, receiving, reception, research_development, shipping, suppliers, telecommunications, treasury, department, distribution, mail_room_1, mail_room_2, person_1, person_2, staff, storage, dynamic_connector, on_page_reference, off_page_reference

@@ -1,0 +1,53 @@
+# Erzeugt von stencils/make_audit.py (JD36) -- nicht von Hand ändern.
+# Datenspeicher (SH-035): gespeicherte Daten nach ISO 5807, beide Seiten nach links gewölbt.
+master: Stored data
+name.de: Datenspeicher
+name.en: Stored data
+name.es: Datos almacenados
+name.it: Dati memorizzati
+name.fr: Données stockées
+prompt.de: Gespeicherte Daten auf einem beliebigen Träger (ISO 5807).
+prompt.en: Stored data on any medium (ISO 5807).
+prompt.es: Datos almacenados en cualquier soporte (ISO 5807).
+prompt.it: Dati memorizzati su qualsiasi supporto (ISO 5807).
+prompt.fr: Données stockées sur un support quelconque (ISO 5807).
+keywords.de: Speicher, Daten, gespeichert, Datenträger
+keywords.en: storage, data, stored, medium
+keywords.es: almacenamiento, datos, soporte
+keywords.it: memoria, dati, supporto
+keywords.fr: stockage, données, support
+text.de: Datenspeicher
+text.en: Stored data
+text.es: Datos almacenados
+text.it: Dati memorizzati
+text.fr: Données stockées
+
+[Shape]
+Width = 36 mm
+Width.us = 1.5 in
+Height = 24 mm
+Height.us = 1 in
+TxtWidth = Width*0.78
+TxtHeight = Height
+TxtPinX = Width*0.49
+TxtPinY = Height*0.5
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+ShapeSplit = 1
+ObjType = 1
+
+[User]
+msvShapeCategories: Value = "Flowchart"
+
+[Connection]
+Row  X = Width*0.55; Y = 0; DirX = 0; DirY = 1
+Row  X = Width*0.85; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.55; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Geometry]
+MoveTo  X = Width*0.15; Y = 0
+LineTo  X = Width; Y = 0
+EllipticalArcTo  X = Width; Y = Height; A = Width*0.85; B = Height*0.5; C = 0 deg; D = Width*0.3/Height
+LineTo  X = Width*0.15; Y = Height
+EllipticalArcTo  X = Width*0.15; Y = 0; A = 0; B = Height*0.5; C = 0 deg; D = Width*0.3/Height

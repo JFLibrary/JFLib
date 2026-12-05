@@ -1,0 +1,68 @@
+# Erzeugt von stencils/make_audit.py (JD36) -- nicht von Hand ändern.
+# Notiz (SH-035): ein Zettel mit Eselsohr oben rechts in Ocker (Variantenfarbe 3); das Eselsohr ist eine
+# eigene Fläche neben dem Zettel (Fuge), damit es auch in Designs ohne Shape-Linien zu sehen ist.
+master: Note
+name.de: Notiz
+name.en: Note
+name.es: Nota
+name.it: Nota
+name.fr: Note
+prompt.de: Ein Notizzettel für Anmerkungen der Prüfung.
+prompt.en: A note for remarks of the audit.
+prompt.es: Una nota para observaciones de la auditoría.
+prompt.it: Un foglietto per le osservazioni della revisione.
+prompt.fr: Une note pour les remarques de l'audit.
+keywords.de: Notiz, Anmerkung, Zettel, Kommentar
+keywords.en: note, remark, sticky note, comment
+keywords.es: nota, observación, comentario
+keywords.it: nota, osservazione, commento
+keywords.fr: note, remarque, commentaire
+text.de: Notiz
+text.en: Note
+text.es: Nota
+text.it: Nota
+text.fr: Note
+
+[Shape]
+Width = 36 mm
+Width.us = 1.5 in
+Height = 24 mm
+Height.us = 1 in
+QuickStyleFillColor = 102
+QuickStyleLineColor = 102
+TxtWidth = Width*0.75
+TxtHeight = Height*0.9
+TxtPinX = Width*0.425
+TxtPinY = Height*0.5
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+VerticalAlign = 0
+
+[User]
+# die Größe des Eselsohrs
+F: Value = MIN(6 mm,Height*0.4)
+   Value.us = MIN(0.24 in,Height*0.4)
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Paragraph]
+Row  HorzAlign = 0
+
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height-User.F
+LineTo  X = Width-User.F; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+# das Eselsohr
+[Geometry]
+MoveTo  X = Width-User.F+0.8 mm; Y = Height-User.F+0.8 mm
+LineTo  X = Width-0.4 mm; Y = Height-User.F+0.8 mm
+LineTo  X = Width-User.F+0.8 mm; Y = Height-0.4 mm
+LineTo  X = Width-User.F+0.8 mm; Y = Height-User.F+0.8 mm

@@ -1,0 +1,13 @@
+# Erzeugt von stencils/make_six_sigma.py (JD36) -- nicht von Hand ändern.
+# Six Sigma-Flussdiagramm-Shapes (SH-040, JD36): die vierzehn Shapes des Standardflussdiagramms (SH-021,
+# ISO 5807) als Kopien mit gleichem NameU, für Six-Sigma-Abläufe zusammengestellt.
+stencil: Six Sigma Flowchart Shapes
+file: six_sigma_flow
+name.de: Six Sigma-Flussdiagramm-Shapes
+name.en: Six Sigma flowchart shapes
+name.es: Formas de diagrama de flujo Six Sigma
+name.it: Forme per diagrammi di flusso Six Sigma
+name.fr: Formes de diagramme de flux Six Sigma
+category: business
+masters: process, decision, subprocess, start_end, document, data, database, external_data, custom_1, custom_2, custom_3, custom_4, on_page_reference, off_page_reference
+quick: 6
