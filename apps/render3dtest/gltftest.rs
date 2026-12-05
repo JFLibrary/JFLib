@@ -2,8 +2,8 @@
 // three forms of one scene read alike; what is read equals what was written (geometry bit for bit, flat
 // normals computed here, materials, texture assignment, samplers, PNG pixels exactly and JPEG closely,
 // world matrices composed here, the instances of the scene, decompose); truncated, corrupted and broken
-// files are errors of the right kind, never a panic; and the scene drawn by the engine against the ray
-// caster built from the description, on Voll and Basis.
+// files are errors of the right kind, never a panic, nor (U25e) files changed knowing the format; and the
+// scene drawn by the engine against the ray caster built from the description, on Voll and Basis.
 
 use alloc::format;
 use alloc::string::String;
@@ -74,6 +74,7 @@ pub fn gltf(t: &mut T) {
     contents(t, &sc, &a);
     decomposed(t, &sc, &a);
     broken(t, &sc, &glb, &ext, &files);
+    json_mutated(t, &glb, &ext, &files);
     on_levels(t, &mut |t, dev, level| { let _ = drawn(t, dev, level, &sc, &c); });
 }
 
@@ -427,6 +428,104 @@ fn broken(t: &mut T, sc: &GScene, glb: &[u8], ext: &[u8], files: &[(String, Vec<
 // ---------------------------------------------------------------- drawn
 
 /// the reference's sampling of a glTF sampler's codes
+// (U25e) changes that know the format: a number of the JSON set to a boundary value, a name of a
+// type or a key swapped for another, an array element doubled; in a .glb the JSON chunk changed so
+// and the chunks laid out again with their lengths right, or the binary chunk changed in place
+const NUMBERS: [&str; 12] = ["-1", "0", "1", "3", "4294967295", "4294967296", "9007199254740993", "1e308", "-1e308", "0.5", "65535", "5130"];
+const NAMES: [&str; 14] = ["\"VEC2\"", "\"VEC3\"", "\"MAT4\"", "\"SCALAR\"", "\"POSITION\"", "\"NORMAL\"", "\"TEXCOORD_0\"", "\"JOINTS_0\"", "\"BLEND\"", "\"MASK\"",
+    "\"bufferView\"", "\"byteOffset\"", "\"children\"", "\"uri\""];
+
+fn json_change(rng: &mut Rng, j: &mut Vec<u8>) {
+    for _ in 0..1 + rng.below(3) {
+        if j.is_empty() {
+            return;
+        }
+        let at = rng.below(j.len() as u32) as usize;
+        let num = |c: u8| c.is_ascii_digit() || matches!(c, b'-' | b'.' | b'e' | b'E' | b'+');
+        match rng.below(3) {
+            0 => {
+                // the number at or after `at`
+                let Some(s) = (at..j.len()).find(|&i| j[i].is_ascii_digit()) else { continue };
+                let mut a = s;
+                while a > 0 && num(j[a - 1]) {
+                    a -= 1;
+                }
+                let mut e = s;
+                while e < j.len() && num(j[e]) {
+                    e += 1;
+                }
+                let v = NUMBERS[rng.below(NUMBERS.len() as u32) as usize];
+                j.splice(a..e, v.bytes());
+            }
+            1 => {
+                // the string at or after `at`
+                let Some(a) = (at..j.len()).find(|&i| j[i] == b'"') else { continue };
+                let Some(e) = (a + 1..j.len()).find(|&i| j[i] == b'"') else { continue };
+                let v = NAMES[rng.below(NAMES.len() as u32) as usize];
+                j.splice(a..=e, v.bytes());
+            }
+            _ => {
+                // an array element (up to its comma) doubled
+                let Some(a) = (at..j.len()).find(|&i| j[i] == b'[') else { continue };
+                let Some(e) = (a + 1..j.len()).find(|&i| j[i] == b',' || j[i] == b']') else { continue };
+                let el: Vec<u8> = j[a + 1..e].to_vec();
+                if !el.is_empty() {
+                    let mut ins = el;
+                    ins.push(b',');
+                    j.splice(a + 1..a + 1, ins);
+                }
+            }
+        }
+    }
+}
+
+/// the JSON and binary chunk of a .glb
+fn glb_split(glb: &[u8]) -> Option<(Vec<u8>, Vec<u8>)> {
+    let (j, b) = g::glb_chunks(glb).ok()?;
+    Some((j.to_vec(), b.map(<[u8]>::to_vec).unwrap_or_default()))
+}
+
+fn json_mutated(t: &mut T, glb: &[u8], ext: &[u8], files: &[(String, Vec<u8>)]) {
+    let lim = g::Limits::DEFAULT;
+    let Some((json, bin)) = glb_split(glb) else {
+        t.ok(false, "the .glb splits into its chunks");
+        return;
+    };
+    let mut rng = Rng(0x25E);
+    let (mut ok, mut worst, mut all) = (0u32, 0u64, 0u64);
+    let rounds = 3000u32;
+    for k in 0..rounds {
+        let file = match k % 3 {
+            0 => {
+                let mut j = ext.to_vec();
+                json_change(&mut rng, &mut j);
+                j
+            }
+            1 => {
+                let mut j = json.clone();
+                json_change(&mut rng, &mut j);
+                g::write_glb(&j, Some(&bin))
+            }
+            _ => {
+                let mut b = bin.clone();
+                for _ in 0..1 + rng.below(8) {
+                    let at = rng.below(b.len().max(1) as u32) as usize;
+                    if let Some(x) = b.get_mut(at) {
+                        *x = rng.next() as u8;
+                    }
+                }
+                g::write_glb(&json, Some(&b))
+            }
+        };
+        let t0 = plat::time_us();
+        ok += load(&file, files, &lim).is_ok() as u32;
+        let us = plat::time_us() - t0;
+        all += us;
+        worst = worst.max(us);
+    }
+    t.ok(worst < 1_000_000, &format!("{rounds} files changed knowing the format (numbers, names and arrays of the JSON; the .glb laid out again; its binary chunk): {ok} load, the slowest {} ms, all {} ms", worst / 1000, all / 1000));
+}
+
 fn ref_sampler(s: [u32; 4]) -> RefSampling {
     let w = |c: u32| match c { 33071 => RWrap::Clamp, 33648 => RWrap::Mirror, _ => RWrap::Repeat };
     let (min_nearest, mip) = match s[1] {
