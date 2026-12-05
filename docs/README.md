@@ -40,6 +40,7 @@ Every crate under `lib/` has a `README.md` with examples and a `CHANGELOG.md` of
 | [TRANSPORT.md](TRANSPORT.md) | `lib/netchan` and WebSocket: message channels for games (German) |
 | [NETCODE.md](NETCODE.md) | `game::net`: server, prediction, snapshots, rooms (German) |
 | [GAME1.md](GAME1.md) | the first game on the engine (German) |
+| [GAME2.md](GAME2.md) | the plan of the second game: a town in 1912, single player, a large world (German) |
 
 ## Platforms
 

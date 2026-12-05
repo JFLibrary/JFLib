@@ -538,6 +538,10 @@ selbst. Komprimierte Texturen (BC7 auf dem Desktop, ASTC auf Apple und Telefonen
 Clipmaps, gemischte Materialien), Vegetation als Instanzen mit Detailstufen und Impostoren, Netze vereinfachen für
 Detailstufen (`lib/geom`), Verdeckung für die Schatten-Kaskaden.
 
+**Spiel 2.** Der Plan steht in [GAME2.md](GAME2.md) (05.12.2026): eine Kleinstadt 1912 in einer großen Welt, Einzelspieler,
+dritte Person, erst der Desktop. G7i, G7j und G7n werden dort für Spiel 2 in fünf Wellen neu geschnitten, dazu das
+Cluster-Shading aus G7k und Spielsysteme (Benutzen, Dialoge, Aufträge, Speichern, Zwischensequenzen).
+
 ### Phase 3: Realismus (Stufe Voll)
 
 **G7k Bild.** TAA mit Bewegungsvektoren, ein HDR-Ziel mit Nachbearbeitung (Bloom, automatische Belichtung,
