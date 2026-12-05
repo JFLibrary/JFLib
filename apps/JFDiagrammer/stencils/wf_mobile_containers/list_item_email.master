@@ -1,0 +1,146 @@
+# Erzeugt von stencils/make_wireframe.py (JD39) -- nicht von Hand ändern.
+# Listenzeile 360 x 76 px: Absender fett, Betreff und Vorschau (grau, 7 pt) als drei Zeilen des Texts, oben
+# angeschlagen; die Uhrzeit oben rechts (Teil Time); Trennlinie unten.  Visio: „E-Mail-Listenelement“ (SH-230).
+master: Email list item
+name.de: E-Mail-Listeneintrag
+name.en: Email list item
+name.es: Elemento de lista de correo
+name.it: Voce di elenco e-mail
+name.fr: Élément de liste d'e-mails
+prompt.de: Eine Zeile einer Postfachliste: Absender, Betreff, Vorschau und Uhrzeit. Texte ändern Sie mit einem zweiten Klick.
+prompt.en: A row of an inbox: sender, subject, preview and time. Click twice to change a text.
+prompt.es: Una fila de una bandeja de entrada: remitente, asunto, vista previa y hora. Haga clic dos veces para cambiar un texto.
+prompt.it: Una riga di una casella di posta: mittente, oggetto, anteprima e ora. Fai clic due volte per cambiare un testo.
+prompt.fr: Une ligne d'une boîte de réception : expéditeur, objet, aperçu et heure. Cliquez deux fois pour modifier un texte.
+keywords.de: E-Mail, Posteingang, Nachricht, Liste, Absender, Betreff
+keywords.en: email, inbox, message, list, sender, subject
+keywords.es: correo, bandeja de entrada, mensaje, lista, remitente, asunto
+keywords.it: e-mail, posta in arrivo, messaggio, elenco, mittente, oggetto
+keywords.fr: e-mail, boîte de réception, message, liste, expéditeur, objet
+text.de: Max Mustermann\n{cp 1}Treffen am Montag\n{cp 2}Anbei die Unterlagen für …
+text.en: John Doe\n{cp 1}Meeting on Monday\n{cp 2}Here are the documents for …
+text.es: Juan Pérez\n{cp 1}Reunión del lunes\n{cp 2}Os envío los documentos …
+text.it: Mario Rossi\n{cp 1}Riunione di lunedì\n{cp 2}Ecco i documenti per …
+text.fr: Jean Dupont\n{cp 1}Réunion de lundi\n{cp 2}Voici les documents pour …
+
+[Shape]
+Width = 72 mm
+Width.us = 2.88 in
+Height = 15.2 mm
+Height.us = 0.608 in
+LineColor = #595959
+LineWeight = 0.75 pt
+LinePattern = 1
+FillForegnd = #FFFFFF
+FillBkgnd = #FFFFFF
+FillPattern = 0
+ShdwPattern = 0
+Rounding = 0
+LineCap = 0
+LockThemeColors = 1
+LockThemeEffects = 1
+DisplayMode = 1
+TxtPinX = User.P*16
+TxtPinY = Height-User.P*10
+TxtWidth = Width-User.P*88
+TxtHeight = Height-User.P*20
+TxtLocPinX = 0
+TxtLocPinY = TxtHeight
+TxtAngle = 0 deg
+VerticalAlign = 0
+LeftMargin = 0
+RightMargin = 0
+TopMargin = 0
+BottomMargin = 0
+
+[User]
+# ein Pixel: alle Maße der Geometrie in Pixeln (1 px = 0,2 mm, US 0,008 in)
+P:                  Value = 0.2 mm
+                    Value.us = 0.008 in
+msvShapeCategories: Value = "Wireframe;List"
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Character]
+Row  Color = #404040; Size = 8 pt; Style = 1
+Row  Color = #404040; Size = 8 pt; Style = 0
+Row  Color = #A6A6A6; Size = 7 pt; Style = 0
+
+[Paragraph]
+Row  HorzAlign = 0; SpBefore = 0 pt; SpAfter = 0 pt
+
+[Geometry]
+NoFill = TRUE
+NoLine = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+# die Trennlinie
+[Geometry]
+NoFill = TRUE
+MoveTo  X = User.P*16; Y = 0
+ArcTo  X = Width-User.P*16; Y = 0; A = MIN(User.P*0.8,SQRT((Width-User.P*16-User.P*16)^2+(0)^2)*0.02)
+
+[Part Time]
+text.de: 10:24
+text.en: 10:24
+text.es: 10:24
+text.it: 10:24
+text.fr: 10:24
+
+[Shape]
+PinX = GUARD(Sheet.1!Width-Sheet.1!User.P*44)
+PinY = GUARD(Sheet.1!Height-Sheet.1!User.P*19)
+Width = GUARD(Sheet.1!User.P*56)
+Height = GUARD(Sheet.1!User.P*18)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+LineColor = #595959
+LineWeight = 0.75 pt
+LinePattern = 0
+FillForegnd = #FFFFFF
+FillBkgnd = #FFFFFF
+FillPattern = 0
+ShdwPattern = 0
+Rounding = 0
+LineCap = 0
+LockThemeColors = 1
+LockThemeEffects = 1
+TxtPinX = Width*0.5
+TxtPinY = Height*0.5
+TxtWidth = Width
+TxtHeight = Height
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = 0 deg
+VerticalAlign = 1
+LeftMargin = 0
+RightMargin = 0
+TopMargin = 0
+BottomMargin = 0
+
+[User]
+# ein Pixel (vom Master)
+P: Value = Sheet.1!User.P
+
+[Character]
+Row  Color = #A6A6A6; Size = 7 pt; Style = 0
+
+[Paragraph]
+Row  HorzAlign = 2; SpBefore = 0 pt; SpAfter = 0 pt
+
+[Geometry]
+NoFill = TRUE
+NoLine = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0

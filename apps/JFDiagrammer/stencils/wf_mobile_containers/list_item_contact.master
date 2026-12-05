@@ -1,0 +1,165 @@
+# Erzeugt von stencils/make_wireframe.py (JD39) -- nicht von Hand ändern.
+# Listenzeile 360 x 56 px: rundes Personenbild links (Teil Avatar), Name fett und Telefonnummer grau als zwei
+# Zeilen des Texts, rechts ein Telefon (Teil Ink); Trennlinie unten.  Visio: „Kontaktlistenelement“ (SH-230).
+master: Contact list item
+name.de: Kontaktlisteneintrag
+name.en: Contact list item
+name.es: Elemento de lista de contactos
+name.it: Voce di elenco contatti
+name.fr: Élément de liste de contacts
+prompt.de: Eine Zeile einer Kontaktliste: Bild, Name und Telefonnummer; stapeln Sie mehrere untereinander.
+prompt.en: A row of a contact list: picture, name and phone number; stack several of them.
+prompt.es: Una fila de una lista de contactos: imagen, nombre y teléfono; apile varias.
+prompt.it: Una riga di un elenco contatti: immagine, nome e numero di telefono; impilane diverse.
+prompt.fr: Une ligne d'une liste de contacts : image, nom et numéro de téléphone ; empilez-en plusieurs.
+keywords.de: Kontakt, Kontaktliste, Adressbuch, Person, Telefon, Liste
+keywords.en: contact, contact list, address book, person, phone, list
+keywords.es: contacto, lista de contactos, agenda, persona, teléfono
+keywords.it: contatto, rubrica, persona, telefono, elenco
+keywords.fr: contact, liste de contacts, carnet d'adresses, personne, téléphone
+text.de: Max Mustermann\n{cp 1}+49 30 1234567
+text.en: John Doe\n{cp 1}+44 20 7946 0000
+text.es: Juan Pérez\n{cp 1}+34 912 345 678
+text.it: Mario Rossi\n{cp 1}+39 06 1234 5678
+text.fr: Jean Dupont\n{cp 1}+33 1 23 45 67 89
+
+[Shape]
+Width = 72 mm
+Width.us = 2.88 in
+Height = 11.2 mm
+Height.us = 0.448 in
+LineColor = #595959
+LineWeight = 0.75 pt
+LinePattern = 1
+FillForegnd = #FFFFFF
+FillBkgnd = #FFFFFF
+FillPattern = 0
+ShdwPattern = 0
+Rounding = 0
+LineCap = 0
+LockThemeColors = 1
+LockThemeEffects = 1
+DisplayMode = 1
+TxtPinX = User.P*72
+TxtPinY = Height*0.5
+TxtWidth = Width-User.P*116
+TxtHeight = Height
+TxtLocPinX = 0
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = 0 deg
+VerticalAlign = 1
+LeftMargin = 0
+RightMargin = 0
+TopMargin = 0
+BottomMargin = 0
+
+[User]
+# ein Pixel: alle Maße der Geometrie in Pixeln (1 px = 0,2 mm, US 0,008 in)
+P:                  Value = 0.2 mm
+                    Value.us = 0.008 in
+msvShapeCategories: Value = "Wireframe;List"
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Character]
+Row  Color = #404040; Size = 8 pt; Style = 1
+Row  Color = #A6A6A6; Size = 7 pt; Style = 0
+
+[Paragraph]
+Row  HorzAlign = 0; SpBefore = 0 pt; SpAfter = 0 pt
+
+[Geometry]
+NoFill = TRUE
+NoLine = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+# die Trennlinie
+[Geometry]
+NoFill = TRUE
+MoveTo  X = User.P*16; Y = 0
+ArcTo  X = Width-User.P*16; Y = 0; A = MIN(User.P*0.8,SQRT((Width-User.P*16-User.P*16)^2+(0)^2)*0.02)
+
+[Part Avatar]
+
+[Shape]
+LineColor = #595959
+LineWeight = 0.75 pt
+LinePattern = 1
+FillForegnd = #D9D9D9
+FillBkgnd = #D9D9D9
+FillPattern = 1
+ShdwPattern = 0
+Rounding = 0
+LineCap = 0
+LockThemeColors = 1
+LockThemeEffects = 1
+
+[User]
+# ein Pixel (vom Master)
+P: Value = Sheet.1!User.P
+
+[Character]
+Row  Color = #404040; Size = 8 pt; Style = 0
+
+# das Bild
+[Geometry]
+Ellipse  X = User.P*36; Y = Height*0.5; A = User.P*36+User.P*20; B = Height*0.5; C = User.P*36; D = Height*0.5+User.P*20
+
+# Kopf
+[Geometry]
+NoFill = TRUE
+Ellipse  X = User.P*36; Y = Height*0.5+(User.P*20)*0.3; A = User.P*36+(User.P*20)*0.3; B = Height*0.5+(User.P*20)*0.3; C = User.P*36; D = Height*0.5+(User.P*20)*0.3+(User.P*20)*0.3
+
+# Schultern
+[Geometry]
+NoFill = TRUE
+MoveTo  X = User.P*36-(User.P*20)*0.58; Y = Height*0.5-(User.P*20)*0.58
+ArcTo  X = User.P*36+(User.P*20)*0.58; Y = Height*0.5-(User.P*20)*0.58; A = -(User.P*20)*0.4
+
+[Part Ink]
+
+[Shape]
+LineColor = #595959
+LineWeight = 1 pt
+LinePattern = 1
+FillForegnd = #FFFFFF
+FillBkgnd = #FFFFFF
+FillPattern = 0
+ShdwPattern = 0
+Rounding = 0
+LineCap = 0
+LockThemeColors = 1
+LockThemeEffects = 1
+
+[User]
+# ein Pixel (vom Master)
+P: Value = Sheet.1!User.P
+
+[Character]
+Row  Color = #404040; Size = 8 pt; Style = 0
+
+# Telefon
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width-User.P*28-User.P*5+User.P*2; Y = Height*0.5-User.P*8
+LineTo  X = Width-User.P*28+User.P*5-User.P*2; Y = Height*0.5-User.P*8
+ArcTo  X = Width-User.P*28+User.P*5; Y = Height*0.5-User.P*8+User.P*2; A = (User.P*2)*0.29289
+LineTo  X = Width-User.P*28+User.P*5; Y = Height*0.5+User.P*8-User.P*2
+ArcTo  X = Width-User.P*28+User.P*5-User.P*2; Y = Height*0.5+User.P*8; A = (User.P*2)*0.29289
+LineTo  X = Width-User.P*28-User.P*5+User.P*2; Y = Height*0.5+User.P*8
+ArcTo  X = Width-User.P*28-User.P*5; Y = Height*0.5+User.P*8-User.P*2; A = (User.P*2)*0.29289
+LineTo  X = Width-User.P*28-User.P*5; Y = Height*0.5-User.P*8+User.P*2
+ArcTo  X = Width-User.P*28-User.P*5+User.P*2; Y = Height*0.5-User.P*8; A = (User.P*2)*0.29289
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width-User.P*28-User.P*1.5; Y = Height*0.5-User.P*5.5
+LineTo  X = Width-User.P*28+User.P*1.5; Y = Height*0.5-User.P*5.5

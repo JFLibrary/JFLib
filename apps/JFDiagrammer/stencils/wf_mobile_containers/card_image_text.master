@@ -40,6 +40,10 @@ DisplayMode = 1
 # ein Pixel: alle Maße der Geometrie in Pixeln (1 px = 0,2 mm, US 0,008 in)
 P:                  Value = 0.2 mm
                     Value.us = 0.008 in
+# niedriger als 300 px: die senkrechten Maße schrumpfen mit
+K:                  Value = MIN(1,Height/(User.P*300))
+# ein Pixel senkrecht (schrumpft mit K)
+Q:                  Value = User.P*User.K
 msvShapeCategories: Value = "Wireframe;Card"
 
 [Connection]
@@ -70,22 +74,13 @@ ArcTo  X = -MIN(User.P*2.5,(Width)*0.08)*0.1; Y = Height; A = MIN(User.P*1.3,(Wi
 MoveTo  X = 0; Y = Height+MIN(User.P*2.5,(Height)*0.12)*0.1
 ArcTo  X = 0; Y = -MIN(User.P*2.5,(Height)*0.12)*0.8; A = -MIN(User.P*0.9,(Height)*0.05)
 
-[Geometry]
-NoFill = TRUE
-NoLine = TRUE
-MoveTo  X = 0; Y = 0
-LineTo  X = Width; Y = 0
-LineTo  X = Width; Y = Height
-LineTo  X = 0; Y = Height
-LineTo  X = 0; Y = 0
-
 [Part Image]
 
 [Shape]
 PinX = GUARD(Sheet.1!Width*0.5)
-PinY = GUARD(Sheet.1!Height-Sheet.1!User.P*80)
+PinY = GUARD(Sheet.1!Height-Sheet.1!User.Q*80)
 Width = GUARD(Sheet.1!Width)
-Height = GUARD(Sheet.1!User.P*160)
+Height = GUARD(Sheet.1!User.Q*160)
 LocPinX = GUARD(Width*0.5)
 LocPinY = GUARD(Height*0.5)
 LineColor = #595959
@@ -142,11 +137,11 @@ text.it: Titolo
 text.fr: Titre
 
 [Shape]
-PinX = GUARD(Sheet.1!Width*0.5)
-PinY = GUARD(Sheet.1!Height-Sheet.1!User.P*184)
+PinX = GUARD(Sheet.1!User.P*12)
+PinY = GUARD(Sheet.1!Height-Sheet.1!User.Q*184)
 Width = GUARD(Sheet.1!Width-Sheet.1!User.P*24)
-Height = GUARD(Sheet.1!User.P*28)
-LocPinX = GUARD(Width*0.5)
+Height = GUARD(Sheet.1!User.Q*28)
+LocPinX = GUARD(0)
 LocPinY = GUARD(Height*0.5)
 LineColor = #595959
 LineWeight = 0.75 pt
@@ -159,11 +154,11 @@ Rounding = 0
 LineCap = 0
 LockThemeColors = 1
 LockThemeEffects = 1
-TxtPinX = 0
+TxtPinX = Width*0.5
 TxtPinY = Height*0.5
 TxtWidth = Width
 TxtHeight = Height
-TxtLocPinX = 0
+TxtLocPinX = TxtWidth*0.5
 TxtLocPinY = TxtHeight*0.5
 TxtAngle = 0 deg
 VerticalAlign = 1
@@ -199,11 +194,11 @@ text.it: Un breve testo descrive ciò che mostra la scheda.
 text.fr: Un court texte décrit ce que montre la carte.
 
 [Shape]
-PinX = GUARD(Sheet.1!Width*0.5)
-PinY = GUARD(Sheet.1!Height-Sheet.1!User.P*204)
+PinX = GUARD(Sheet.1!User.P*12)
+PinY = GUARD(Sheet.1!Height-Sheet.1!User.Q*204)
 Width = GUARD(Sheet.1!Width-Sheet.1!User.P*24)
-Height = GUARD(Sheet.1!Height-Sheet.1!User.P*216)
-LocPinX = GUARD(Width*0.5)
+Height = GUARD(MAX(0,Sheet.1!Height-Sheet.1!User.Q*216))
+LocPinX = GUARD(0)
 LocPinY = GUARD(Height)
 LineColor = #595959
 LineWeight = 0.75 pt
@@ -216,12 +211,12 @@ Rounding = 0
 LineCap = 0
 LockThemeColors = 1
 LockThemeEffects = 1
-TxtPinX = 0
-TxtPinY = Height
+TxtPinX = Width*0.5
+TxtPinY = Height*0.5
 TxtWidth = Width
 TxtHeight = Height
-TxtLocPinX = 0
-TxtLocPinY = TxtHeight
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
 TxtAngle = 0 deg
 VerticalAlign = 0
 LeftMargin = 0
