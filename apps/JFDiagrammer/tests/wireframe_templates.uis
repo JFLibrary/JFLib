@@ -1,0 +1,105 @@
+#!args --no-system-fonts
+# JFDiagrammer, JD39: the wireframe and website stencils (SH-228 to SH-240, SH-261, SH-262) and templates
+# (VL-73, VL-74) -- Weitere Shapes › Software und Datenbank › Drahtmodell lists the wireframe stencils and
+# › Webdiagramm the website ones; Websteuerelemente opens and a toggle switch is dropped; its context menu
+# switches it (Ein checked, then not); the search finds the tabs in a stencil that is not open (the
+# wireframe stencils are read on the first search, not at start-up) and their context menu sets the active
+# tab; Datei › Neu › Software und Datenbank: the four templates, each sample opens with its stencils and
+# shapes.  #24577 is the panel's search box (stencils_panel.rs ID_PANEL + 1)
+click button:"Weitere Shapes"
+click "Software und Datenbank"
+click "Drahtmodell"
+expect menuitem:"UI-Symbole" exists
+expect menuitem:"Mobile Steuerelemente" exists
+expect menuitem:"Webcontainer" exists
+click "Websteuerelemente"
+expect tab:"Websteuerelemente" selected
+expect button:"Umschalter" exists
+drag button:"Umschalter" 560,300
+wait 600
+rclick 560,300
+expect menuitem:"Ein" checked
+click menuitem:"Ein"
+move 900,650
+rclick 560,300
+expect menuitem:"Ein" unchecked
+key esc
+click button:"Weitere Shapes"
+click "Software und Datenbank"
+click "Webdiagramm"
+expect menuitem:"Konzeptionelle Website" exists
+expect menuitem:"Websiteübersicht" exists
+key esc
+key esc
+key esc
+focus #24577
+type "registerkarten"
+expect button:"Registerkarten" exists
+drag button:"Registerkarten" 600,450
+key esc
+wait 600
+rclick 600,450
+move menuitem:"Aktive Registerkarte"
+expect menuitem:"Aktive Registerkarte" open
+expect menuitem:"1" checked
+expect menuitem:"5" disabled
+click menuitem:"3"
+move 900,650
+rclick 600,450
+move menuitem:"Aktive Registerkarte"
+expect menuitem:"3" checked
+expect menuitem:"1" unchecked
+shot build/JFDiagrammer-wireframe-drop.png
+key esc
+key esc
+# the templates
+click tab:"Datei"
+expect button:"Neu" selected
+click button:"Software und Datenbank"
+expect button:"Web-Drahtmodell" exists
+expect button:"App-Drahtmodell" exists
+expect button:"Websiteübersicht" exists
+expect button:"Konzeptionelle Website" exists
+click button:"Web-Drahtmodell"
+click button:"Beispiel: Kontaktseite"
+click button:"Erstellen"
+click button:"Nicht speichern"
+expect tab:"Start" selected
+expect tab:"Webcontainer" selected
+expect tab:"Web-Navigation" exists
+expect tab:"UI-Symbole" exists
+expect listitem:"Kontakt" exists
+expect listitem:"Senden" exists
+shot build/JFDiagrammer-wireframe-web.png
+click tab:"Datei"
+click button:"Neu"
+click button:"Software und Datenbank"
+click button:"App-Drahtmodell"
+click button:"Beispiel: App"
+click button:"Erstellen"
+expect tab:"Mobile Karten und Container" selected
+expect tab:"Mobile Steuerelemente" exists
+expect listitem:"Einkaufsliste" exists
+expect listitem:"Wanderschuh" exists
+shot build/JFDiagrammer-wireframe-mobile.png
+click tab:"Datei"
+click button:"Neu"
+click button:"Software und Datenbank"
+click button:"Websiteübersicht"
+click button:"Beispiel: Firmenwebsite"
+click button:"Erstellen"
+expect tab:"Konzeptionelle Website" selected
+expect tab:"Websiteübersicht" exists
+expect listitem:"Startseite" exists
+expect listitem:"index.html" exists
+shot build/JFDiagrammer-website-map.png
+click tab:"Datei"
+click button:"Neu"
+click button:"Software und Datenbank"
+click button:"Konzeptionelle Website"
+click button:"Beispiel: Onlineshop"
+click button:"Erstellen"
+expect tab:"Konzeptionelle Website" selected
+expect listitem:"Zahlungsdienst" exists
+expect listitem:"Shop" exists
+shot build/JFDiagrammer-website-concept.png

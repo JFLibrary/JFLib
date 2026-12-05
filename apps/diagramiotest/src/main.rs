@@ -64,6 +64,9 @@
 //   diagramiotest --write-jd39-probe DIR   (JD39) probeblatt-jd39.vsdx and a PNG per page: controls,
 //                                         containers, icons and the two looks, a web and a mobile
 //                                         wireframe, a site map
+//   diagramiotest --write-jd39-gegenprobe DIR   (JD39) the fifteen stencils, the four templates, a drawing
+//                                         from each starter, the probe sheet and every master for the
+//                                         Visio counter-check
 //   diagramiotest --write-jd22-pages-probe DIR   (JD22 pages) probeblatt-1.png and -2.png: the
 //                                         backgrounds and the borders of stencils/backgrounds on
 //                                         a background page, NetLab and Kontrast (pages_probe.rs)
@@ -479,6 +482,10 @@ fn run() -> i32 {
     if let Some(dir) = arg(&args, "--write-jd39-overview") {
         // (JD39) <folder>-alle.png and -alle-kontrast.png of the wireframe and website stencils
         return stencil_wireframe::overview(&dir);
+    }
+    if let Some(dir) = arg(&args, "--write-jd39-gegenprobe") {
+        // (JD39) the stencils, templates and drawings for the Visio counter-check
+        return stencil_wireframe::gegenprobe(&dir);
     }
     if let Some(dir) = arg(&args, "--write-jd39-probe") {
         // (JD39) probeblatt-jd39.vsdx and a PNG per page

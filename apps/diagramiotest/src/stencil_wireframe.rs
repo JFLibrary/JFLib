@@ -7,8 +7,12 @@
 //   diagramiotest --write-jd39-probe DIR      probeblatt-jd39.vsdx and a PNG per page: controls, containers
 //                       and media, icons with the website shapes, a web wireframe, a mobile wireframe, a
 //                       site map
+//   diagramiotest --write-jd39-gegenprobe DIR  the stencils, the four templates, a drawing from each starter,
+//                       the probe sheet and every master on a page per stencil, for the check in Visio 16
 //   diagramiotest --check --only stencils/wireframe   (run()): both measures build and read back, five
-//                       languages, the engine keeps every value, every master dropped in French
+//                       languages, the engine keeps every value, every master dropped in French, copies in
+//                       mobile and web stencils alike, every context menu row changes the drawing, bars,
+//                       frames, slider, accordion, membership
 
 use alloc::format;
 use alloc::string::String;
@@ -795,4 +799,122 @@ fn drop_all(h: &mut H, docs: &[(&str, Document)]) {
     let (_, _, bad) = crate::stencil_shapes::engine_state(&doc);
     let bad: Vec<String> = bad.into_iter().filter(|b| !crate::stencil_plans::env_dependent(b)).collect();
     h.check("stencils/wireframe/drop", fail.is_empty() && placed == want && kept == 0 && bad.is_empty(), format!("{placed} instances of {want}, recalc kept {kept}, errors {bad:?}{fail}"));
+}
+
+// ---------------------------------------------------------------- the Visio counter-check
+
+// every master of the fifteen stencils, a page per stencil (A3 landscape at 1:1): the shapes in rows by
+// the size each instance really has
+fn all_shapes_doc(docs: &[(&'static str, Document)]) -> Option<(Document, bool)> {
+    let mut ok = true;
+    let mut doc = vsdx::new_document(DocKind::Drawing, Measure::Metric);
+    let mut eng = Engine::new();
+    let mut pages = Vec::new();
+    for (k, (folder, src)) in docs.iter().filter(|(f, _)| FOLDERS.contains(f)).enumerate() {
+        let title = String::from(diagram_core::instance::StencilTexts::of(src).name(0));
+        pages.push((add_page(&mut doc, k == 0, &title, 420.0, 297.0)?, title, *folder));
+    }
+    netlab(&mut doc);
+    for ((_, src), (page, title, folder)) in docs.iter().filter(|(f, _)| FOLDERS.contains(f)).zip(pages) {
+        let mut tx = doc.transaction("Alle Shapes");
+        let _ = tx.rename_page(page, &title, folder);
+        let (mut x, mut y, mut row_h) = (10.0, 287.0, 0.0f64);
+        for m in src.masters() {
+            let Ok(local) = diagram_core::instance::import_master(&mut tx, src, m) else {
+                ok = false;
+                continue;
+            };
+            let Ok(s) = diagram_core::instance::place(&mut tx, page, local, 0.0, 0.0, 0) else {
+                ok = false;
+                continue;
+            };
+            recalc(&mut tx, &mut eng, s);
+            let bb = structure::shape_box(tx.doc(), s);
+            let (w, h) = ((bb[2] - bb[0]) / MM, (bb[3] - bb[1]) / MM);
+            if x + w > 410.0 && x > 10.0 {
+                x = 10.0;
+                y -= row_h + 12.0;
+                row_h = 0.0;
+            }
+            let d = [(x - bb[0] / MM) * MM, (y - h - bb[1] / MM) * MM];
+            let _ = diagram_core::ops::move_shapes(&mut tx, &mut eng, &[s], d);
+            recalc(&mut tx, &mut eng, s);
+            x += w + 10.0;
+            row_h = row_h.max(h);
+        }
+        let _ = tx.commit();
+    }
+    Some((doc, ok))
+}
+
+/// diagramiotest --write-jd39-gegenprobe DIR: the files for the Visio counter-check of JD39 --
+/// schablonen/: the fifteen stencils, metric and US; vorlagen/: the four templates (both measures,
+/// blank and with their starters) and a drawing made in German from each starter;
+/// JD39-Probeblatt.vsdx; JD39-Alle-Shapes.vsdx (a page per stencil); each with <name>-erwartet.tsv
+/// (the texts JFDiagrammer shows) and a PNG of every page
+pub fn gegenprobe(dir: &str) -> i32 {
+    const TEMPLATES: [&str; 4] = ["wireframe_web", "wireframe_mobile", "website_map", "website_concept"];
+    let mut ok = true;
+    let _ = plat::fs::mkdir_private(&format!("{dir}/schablonen"));
+    let _ = plat::fs::mkdir_private(&format!("{dir}/vorlagen"));
+    for folder in FOLDERS {
+        for m in [Measure::Metric, Measure::Us] {
+            match stencil::build_vssx(&files_of("stencils", folder), m) {
+                Ok((b, bytes)) => ok &= plat::write_file(&format!("{dir}/schablonen/{}", b.vssx_name()), &bytes),
+                Err(e) => {
+                    out(&format!("error: stencils/{folder}/{e}\n"));
+                    ok = false;
+                }
+            }
+        }
+    }
+    let save_all = |doc: &mut Document, name: &str| -> bool {
+        let mut ok = crate::stencil_business::save(doc, &format!("{dir}/{name}.vsdx"));
+        ok &= plat::write_file(&format!("{dir}/{name}-erwartet.tsv"), crate::stencil_plans::expected(doc).as_bytes());
+        let pages: Vec<PageRef> = doc.pages().collect();
+        for (k, &p) in pages.iter().enumerate() {
+            ok &= render_page(doc, p, &format!("{dir}/{name}-{}.png", k + 1), 110.0);
+        }
+        ok
+    };
+    for m in [Measure::Metric, Measure::Us] {
+        let Ok(st) = crate::templates::stencils(m) else {
+            out("error: the stencils do not build\n");
+            return 1;
+        };
+        for (folder, r) in crate::templates::build_all(m, &st) {
+            if !TEMPLATES.contains(&folder) {
+                continue;
+            }
+            let Ok(forms) = r else {
+                out(&format!("error: templates/{folder}\n"));
+                ok = false;
+                continue;
+            };
+            for (b, bytes) in forms {
+                ok &= plat::write_file(&format!("{dir}/vorlagen/{}", b.vstx_name()), &bytes);
+                let (Some(starter), Measure::Metric) = (b.starter.as_ref(), m) else { continue };
+                let Ok(l) = vsdx::read(&bytes, &vsdx::Limits::VSDX) else {
+                    ok = false;
+                    continue;
+                };
+                let mut doc = l.doc;
+                diagram_io::template::to_drawing(&mut doc, 0);
+                ok &= save_all(&mut doc, &format!("JD39-{folder}-{starter}"));
+            }
+        }
+    }
+    match probe_doc() {
+        Some(mut doc) => ok &= save_all(&mut doc, "JD39-Probeblatt"),
+        None => ok = false,
+    }
+    let docs = all_built();
+    match all_shapes_doc(&docs) {
+        Some((mut doc, good)) => {
+            ok &= good;
+            ok &= save_all(&mut doc, "JD39-Alle-Shapes");
+        }
+        None => ok = false,
+    }
+    if ok { 0 } else { 1 }
 }

@@ -139,6 +139,12 @@ werden der Reihe nach angelegt, spätere liegen oben.
 (JD34) `make_building_templates.py` schreibt die Vorlagen `escape_plan` (Flucht- und Rettungsplan, A3 1:100), `smart_home`
 (Gebäudeautomation) und `net_docs` (Netzwerk-Dokumentation) mit ihren Startdiagrammen.
 
+(JD39) `make_web_templates.py` schreibt die Vorlagen `wireframe_web` (Web-Drahtmodell) und `wireframe_mobile`
+(App-Drahtmodell, VL-73) sowie `website_map` (Websiteübersicht, Verbinder wie im Organigramm) und `website_concept`
+(Konzeptionelle Website, VL-74) mit ihren Startdiagrammen. Die Drahtmodell-Shapes messen in Pixeln (1 px = 0,2 mm, US
+0,008 in): Der Generator schreibt einen Platz im Rahmen einmal in Pixeln und rechnet beide Fassungen daraus; Shapes auf
+einem Bildschirm oder Browser werden mit `In` seine Mitglieder.
+
 (JD31) Nach den Shapes kleben Wände, deren freies Ende auf einer anderen Wand liegt, dort an, und Türen und
 Fenster, die auf einer Wand liegen, rasten in sie ein, wie beim Ablegen in der App (`diagram_core::plan`;
 Beispiel: `floor_plan/sample.starter`, geschrieben von `make_plan_templates.py`).
