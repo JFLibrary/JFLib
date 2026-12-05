@@ -2,7 +2,8 @@
 // the readers of every app's settings file. Seeds are settings texts (BOM, CRLF, comments,
 // malformed lines, sections twice, keys in other cases, a line at LINE_MAX, numbers of every
 // form) mutated in bytes. For each input: no panic, and what ini.rs promises holds:
-//   - the text written reads back as the same entries (sections, keys, values)
+//   - the text written reads back as the same entries (sections, keys, every occurrence's own
+//     value), and writing it again gives the same bytes
 //   - after set(sec, key, v) returned true, get gives v as it is stored (CR, LF, NUL as blanks,
 //     trimmed), and so does the text written and read again
 //   - Settings over the file gives every key a value within its schema (range, length, choice)
@@ -52,14 +53,16 @@ fn seeds() -> Vec<Vec<u8>> {
     ]
 }
 
-// every entry, in order: (section, key, value bytes)
+// every entry, in order, each occurrence of a key with its own value: (section, key, value
+// bytes); entries whose name or value is not UTF-8 are left out here (section() skips them) and
+// are covered by the byte-level comparison in call()
 fn entries(i: &Ini) -> Vec<(String, String, Vec<u8>)> {
     let mut v = Vec::new();
     let mut secs: Vec<String> = alloc::vec![String::new()];
     secs.extend(i.sections().iter().map(|s| String::from(*s)));
     for s in &secs {
-        for (k, _) in i.section(s) {
-            v.push((s.clone(), String::from(k), i.get_bytes(s, k).map(<[u8]>::to_vec).unwrap_or_default()));
+        for (k, value) in i.section(s) {
+            v.push((s.clone(), String::from(k), value.as_bytes().to_vec()));
         }
     }
     v
@@ -82,8 +85,13 @@ fn call(r: &mut Rng, d: &[u8]) -> Result<(), String> {
         let _ = i.get_f64(s, k, 0.5);
     }
     let text = i.to_bytes();
-    if entries(&Ini::parse(&text)) != e {
+    let back = Ini::parse(&text);
+    if entries(&back) != e {
         return Err(String::from("the text written reads back other entries"));
+    }
+    // byte for byte (values that are not UTF-8 too): writing what was read back changes nothing
+    if back.to_bytes() != text {
+        return Err(String::from("the text written, read and written again differs"));
     }
     // set a key of the file or a new one, then get, then reload
     let mut j = Ini::parse(d);
