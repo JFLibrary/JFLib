@@ -87,3 +87,21 @@ drag button:"Steuerpunkt 1" 625,392
 expect button:"Steuerpunkt 1" rect 628 377 10 10
 expect listitem:"Logik" rect 578 366 101 87
 shot build/JFDiagrammer-3d-blocks.png
+# Arbeitsflussdiagramm 3D: the starter with its three 3-D stencils
+click tab:"Datei"
+click button:"Neu"
+click button:"Flussdiagramm"
+expect button:"Arbeitsflussdiagramm 3D" exists
+click button:"Arbeitsflussdiagramm 3D"
+click button:"Beispiel: Rechnung bezahlen"
+click button:"Erstellen"
+click button:"Nicht speichern"
+expect tab:"Abteilungen 3D" selected
+expect tab:"Arbeitsfluss-Objekte 3D" exists
+expect tab:"Arbeitsfluss-Schritte 3D" exists
+expect listitem:"Lieferant" exists
+expect listitem:"Rechnung" exists
+expect listitem:"Buchhaltung" exists
+expect listitem:"Freigeben" exists
+expect listitem:"Überweisen" exists
+shot build/JFDiagrammer-workflow-3d.png

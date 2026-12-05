@@ -9,9 +9,11 @@
 # Die Füllung der Gruppe ist die Variantenfarbe des Schnellformats (THEMEVAL(QuickStyleFillColor),
 # die volle Farbe, nicht die helle Fläche eines Shapes): Schnellformattyp 3 (Text unter dem Symbol
 # in der Schrift der Verbinder, dunkel auf der Seite) nähme sonst die Füllung der Verbinder-Liste,
-# weiß.  THEMEGUARD: ein Design ersetzt die Formel nicht, eine Füllfarbe von Hand schon.
+# weiß.  THEMEGUARD: ein Design ersetzt die Formel nicht, eine Füllfarbe von Hand schon.  Ohne Design (die
+# Masterseite: das Bild in der Seitenleiste) gilt der Farbton der 2D-Symbole derselben Kategorie, nicht
+# Visios Ersatzfarbe (ein Rot).
 [Shape]
-FillForegnd = THEMEGUARD(THEMEVAL(QuickStyleFillColor))
+FillForegnd = THEMEGUARD(THEMEVAL(QuickStyleFillColor,IF(QuickStyleFillColor=101,RGB(62,138,134),IF(QuickStyleFillColor=102,RGB(160,112,60),IF(QuickStyleFillColor=103,RGB(166,90,74),IF(QuickStyleFillColor=104,RGB(106,99,144),IF(QuickStyleFillColor=105,RGB(142,133,64),IF(QuickStyleFillColor=106,RGB(122,130,140),RGB(79,115,150)))))))))
 QuickStyleType = 3
 QuickStyleFillMatrix = 100
 QuickStyleFontMatrix = 100

@@ -643,7 +643,7 @@ fn tones_check(h: &mut H, docs: &[(&str, Document)]) {
                 };
                 (f, v)
             };
-            if formula(g, "FillForegnd").0 != "THEMEGUARD(THEMEVAL(QuickStyleFillColor))" {
+            if !formula(g, "FillForegnd").0.starts_with("THEMEGUARD(THEMEVAL(QuickStyleFillColor,") {
                 wrong.push(format!("{nu}: group fill"));
             }
             let mut any = false;
