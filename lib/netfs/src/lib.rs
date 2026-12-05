@@ -1,12 +1,16 @@
-// netfs -- remote files: clients for S3 and the other object stores that speak its API (SigV4),
-// on netio's HTTP client
+// netfs -- remote files: clients for S3 and the other object stores that speak its API (SigV4)
+// and for WebDAV, on netio's HTTP client
 //
+//   dav        Dav::new(Config, netio::client::Client): get, get_range, put, mkcol, move_to,
+//              delete, list (PROPFIND Depth 1, checked like S3's listings), stat, lock /
+//              refresh / unlock, options (its classes); Basic authentication
 //   s3         Bucket::new(Config, netio::client::Client): get, get_range, head, put, delete,
 //              list (ListObjectsV2, every page, a broken listing is an error, never a part of
 //              one), the server's clock; Config::aws(region, bucket, credentials) or
 //              Config::path_style(endpoint, ..) for MinIO, Ceph, Garage, R2 ...
 //   sigv4      AWS Signature Version 4 on the headers: Credentials, sign, its steps
-//   Error      what a call of this crate ends with (NotFound, Denied, Server, Protocol, Http, ..)
+//   Error      what a call of this crate ends with (NotFound, Exists, Locked, Denied, Server,
+//              Protocol, Http)
 //   Retry      how often an idempotent request is tried again after a transient failure (the
 //              connection, 500 / 502 / 503 / 504, 429, S3's SlowDown) and how long it waits
 //
@@ -17,20 +21,24 @@
 //
 // Nothing a server answers is trusted further than it is checked: lengths against
 // Content-Length and Content-Range, every page of a listing against the prefix asked for and the
-// tokens before it, sizes and times parsed strictly.  A body that ends early, a range that is
+// tokens before it, every entry of a PROPFIND against the folder asked for, sizes and times
+// parsed strictly.  A body that ends early, a range that is
 // not the one asked for and a listing that is cut short are errors.
 #![no_std]
 #![forbid(unsafe_code)]
 
 extern crate alloc;
 
+pub mod dav;
 pub mod s3;
 pub mod sigv4;
 
 use alloc::format;
 use alloc::string::String;
+use alloc::vec::Vec;
 
 use netio::client::HttpError;
+use netio::http::Response;
 
 /// how a call of this crate fails
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -38,6 +46,10 @@ use netio::client::HttpError;
 pub enum Error {
     /// the object (file) is not there
     NotFound,
+    /// what is to be made is there already (WebDAV: MOVE without overwriting, 412)
+    Exists,
+    /// another holds a lock on it (WebDAV 423)
+    Locked,
     /// the credentials were refused or do not allow this (401, 403: the server's code)
     Denied(String),
     /// any other refusal of the server: its status and, where it sent them, its error code and
@@ -54,6 +66,8 @@ impl core::fmt::Display for Error {
     fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
         match self {
             Error::NotFound => f.write_str("not found"),
+            Error::Exists => f.write_str("already there"),
+            Error::Locked => f.write_str("locked by another"),
             Error::Denied(c) => write!(f, "access denied ({})", c),
             Error::Server { status, code, message } if code.is_empty() => write!(f, "server error {} {}", status, message),
             Error::Server { status, code, message } => write!(f, "server error {} {}: {}", status, code, message),
@@ -124,4 +138,70 @@ pub(crate) fn status_text(status: u16) -> String {
 /// the seconds since 1970 of an HTTP date ("Sun, 06 Nov 1994 08:49:37 GMT")
 pub fn http_time(s: &str) -> Option<i64> {
     netpkt::imf::parse_date(s.trim())
+}
+
+/// the body of an answer that must have come with its length (Content-Length or chunked, never
+/// "up to the end of the connection", which a connection that drops would cut unseen)
+pub(crate) fn body_of(r: Response) -> Result<Vec<u8>> {
+    let framed = r.headers.content_length().ok().flatten().is_some() || r.headers.has_token("transfer-encoding", "chunked");
+    if !framed {
+        return protocol("a body without Content-Length (it may have ended early)");
+    }
+    match r.body {
+        netio::http::Body::Bytes(b) => Ok(b),
+        _ => Ok(Vec::new()),
+    }
+}
+
+/// "bytes START-END/TOTAL" -> (START, END)
+pub(crate) fn content_range(v: Option<&str>) -> Option<(u64, u64)> {
+    let v = v?.trim().strip_prefix("bytes ")?;
+    let (range, _total) = v.split_once('/')?;
+    let (s, e) = range.split_once('-')?;
+    let (s, e) = (s.trim().parse::<u64>().ok()?, e.trim().parse::<u64>().ok()?);
+    (s <= e).then_some((s, e))
+}
+
+/// The answer of a ranged GET as the range asked for (`len` bytes from `off`, fewer only where
+/// the object ends): a 206 must carry exactly that range, a 200 (a server that ignores Range) is
+/// the whole object and cut here, a 416 is a range at or after the end (nothing).  Other
+/// statuses are the caller's (Err(Ok(response))).
+pub(crate) fn ranged(r: Response, off: u64, len: usize) -> core::result::Result<Result<Vec<u8>>, Response> {
+    let last = off.saturating_add(len as u64).saturating_sub(1);
+    Ok(match r.status {
+        206 => {
+            let Some((start, end)) = content_range(r.headers.get("content-range")) else { return Ok(protocol("206 without a valid Content-Range")) };
+            body_of(r).and_then(|body| {
+                if start != off || end > last || body.len() as u64 != end - start + 1 {
+                    return protocol("the range answered is not the one asked for");
+                }
+                Ok(body)
+            })
+        }
+        200 => body_of(r).map(|body| {
+            let s = usize::try_from(off).unwrap_or(usize::MAX).min(body.len());
+            let e = s.saturating_add(len).min(body.len());
+            Vec::from(&body[s..e])
+        }),
+        416 => Ok(Vec::new()),
+        _ => return Err(r),
+    })
+}
+
+/// a request tried again after transient failures (the connection, Retry::status_transient)
+pub(crate) fn with_retry(retry: &Retry, mut once: impl FnMut() -> Result<Response>) -> Result<Response> {
+    let mut tries = 0;
+    loop {
+        tries += 1;
+        let r = once();
+        let again = match &r {
+            Err(Error::Http(e)) => Retry::net_transient(e),
+            Err(_) => false,
+            Ok(resp) => Retry::status_transient(resp.status),
+        };
+        if !again || tries >= retry.attempts.max(1) {
+            return r;
+        }
+        plat::sleep_ms(retry.wait_ms(tries));
+    }
 }

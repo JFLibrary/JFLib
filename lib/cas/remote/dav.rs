@@ -1,0 +1,347 @@
+// dav -- DavStore: a repository in a folder of a WebDAV server (Nextcloud, Apache mod_dav,
+// nginx, rclone serve webdav, a NAS, ...), through netfs::dav::Dav
+//
+//   DavStore::new(dav, "backups/office")   prefix "" is the base folder itself
+//   .with_lock_times(LockTimes) / .with_lock(DavLock::Auto | Objects | Server)
+//   store.dav()
+//
+// Objects as Folder lays them out (remote::object_path) below PREFIX/; tmp/ for files on their
+// way, locks/ for lock objects, LOCK for a server's lock.
+//
+// A put: PUT to tmp/<file>.<random>, its size asked back (a server that stored less is an
+// error), then MOVE onto the object's name (folders made as needed, data/<xx> on first use).
+// Onto a free name -- packs, indexes, snapshots never replace anything -- MOVE is a rename on the
+// server, atomic; a PUT straight onto the name may write in place.  repo.json is replaced, and a
+// MOVE that overwrites removes the target first (RFC 4918 9.9.3): cut off in between, repo.json
+// is gone while its new version lies whole in tmp/, so get of the config takes the newest
+// repo.json.* from tmp/ when repo.json is missing (cas checks its MAC like any other).  Durable
+// as far as the server makes a finished PUT and MOVE durable.
+//
+// The lock: DavLock::Auto takes the server's own lock where OPTIONS names class 2 -- an
+// exclusive write lock on PREFIX/LOCK for stale_s, renewed with its token, Locked while another
+// holds it, lost when the server no longer knows the token -- and lock objects under locks/
+// otherwise (remote::lock, as S3Store).  Every holder of a repository must take it the same way;
+// Auto does on the same server.  Holding it, the store removes files of tmp/ older than a day
+// (what a crash left), unless repo.json is missing.  Listings: PROPFIND with Depth 1, checked by
+// netfs; one that fails is an error, never a part (gc).  A folder that is not there has no
+// objects, as in Folder.
+use alloc::collections::BTreeSet;
+use alloc::format;
+use alloc::string::String;
+use alloc::sync::Arc;
+use alloc::vec::Vec;
+
+use netfs::dav::Dav;
+use plat::sync::Mutex;
+
+use super::lock::{self, LockKeeper, LockRoom, LockState, LockTimes};
+use super::{io_err, name_at, object_path};
+use crate::store::{Kind, Store, StoreLock};
+use crate::{CasError, CasResult};
+
+/// how a DavStore locks its repository
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum DavLock {
+    /// the server's own lock where it has class 2, else lock objects
+    Auto,
+    /// lock objects under locks/ (remote::lock)
+    Objects,
+    /// the server's own lock on PREFIX/LOCK
+    Server,
+}
+
+/// files of tmp/ this old are what a crash left
+const TMP_STALE_S: i64 = 86_400;
+
+/// a repository in a folder of a WebDAV server
+pub struct DavStore {
+    inner: Arc<Inner>,
+    lock: Arc<LockState>,
+    times: LockTimes,
+    how: DavLock,
+}
+
+struct Inner {
+    dav: Dav,
+    /// "" or "backups/office/"
+    prefix: String,
+    location: String,
+    /// folders known to be there (relative to the base, without '/' at the end)
+    made: Mutex<BTreeSet<String>>,
+}
+
+impl Inner {
+    fn err(&self, what: &str, e: netfs::Error) -> CasError {
+        io_err(&self.location, what, e)
+    }
+
+    fn at(&self, rel: &str) -> String {
+        format!("{}{}", self.prefix, rel)
+    }
+
+    // the folder (relative to the base) and its parents, made where they are not there
+    fn folder(&self, dir: &str) -> CasResult<()> {
+        let dir = dir.trim_matches('/');
+        if dir.is_empty() || self.made.lock().contains(dir) {
+            return Ok(());
+        }
+        let mut at = String::new();
+        for part in dir.split('/') {
+            if !at.is_empty() {
+                at.push('/');
+            }
+            at.push_str(part);
+            if self.made.lock().contains(&at) {
+                continue;
+            }
+            self.dav.mkcol(&at).map_err(|e| self.err("cannot make a folder in", e))?;
+            self.made.lock().insert(at.clone());
+        }
+        Ok(())
+    }
+
+    // the files of a folder (relative to the base) as (name, size, modified); none when the
+    // folder is not there
+    fn files(&self, dir: &str) -> CasResult<(Vec<netfs::dav::Entry>, Option<i64>)> {
+        match self.dav.list(dir) {
+            Ok(l) => Ok((l.entries, l.server_time)),
+            Err(netfs::Error::NotFound) => Ok((Vec::new(), None)),
+            Err(e) => Err(self.err("cannot list", e)),
+        }
+    }
+
+    fn now(t: Option<i64>) -> i64 {
+        t.unwrap_or_else(|| plat::unix_time_ns().div_euclid(1_000_000_000))
+    }
+}
+
+/// the lock objects in PREFIX/locks/
+struct Objects(Arc<Inner>);
+
+impl LockRoom for Objects {
+    fn locks(&self) -> CasResult<(Vec<(String, i64)>, i64)> {
+        let (files, t) = self.0.files(&self.0.at("locks"))?;
+        let mut out = Vec::new();
+        for e in files.iter().filter(|e| !e.dir) {
+            if let Some(n) = e.name().strip_suffix(".lock").filter(|n| lock::lock_name_ok(n)) {
+                out.push((String::from(n), e.modified));
+            }
+        }
+        Ok((out, Inner::now(t)))
+    }
+
+    fn write(&self, name: &str, body: &[u8]) -> CasResult<()> {
+        let i = &self.0;
+        i.folder(&i.at("locks"))?;
+        i.dav.put(&i.at(&format!("locks/{}.lock", name)), body).map_err(|e| i.err("cannot write the lock of", e))
+    }
+
+    fn remove(&self, name: &str) -> CasResult<()> {
+        let i = &self.0;
+        i.dav.delete(&i.at(&format!("locks/{}.lock", name))).map_err(|e| i.err("cannot remove the lock of", e))
+    }
+}
+
+/// the server's own lock on PREFIX/LOCK
+struct ServerLock {
+    inner: Arc<Inner>,
+    timeout_s: u32,
+}
+
+impl LockKeeper for ServerLock {
+    fn renew(&self, token: &str) -> CasResult<bool> {
+        let i = &self.inner;
+        i.dav.refresh(&i.at("LOCK"), token, self.timeout_s).map_err(|e| i.err("cannot renew the lock of", e))
+    }
+
+    fn release(&self, token: &str) {
+        let i = &self.inner;
+        let _ = i.dav.unlock(&i.at("LOCK"), token);
+    }
+}
+
+impl DavStore {
+    /// the repository in the folder `prefix` ("backups/office"; "" for the base) of `dav`
+    pub fn new(dav: Dav, prefix: &str) -> DavStore {
+        let p = prefix.trim_matches('/');
+        let base = dav.location();
+        let location = if p.is_empty() { base } else { format!("{}{}", base, p) };
+        let prefix = if p.is_empty() { String::new() } else { format!("{}/", p) };
+        DavStore { inner: Arc::new(Inner { dav, prefix, location, made: Mutex::new(BTreeSet::new()) }), lock: LockState::new(), times: LockTimes::default(), how: DavLock::Auto }
+    }
+
+    /// the times of the lock (LockTimes::default: 30 minutes)
+    pub fn with_lock_times(mut self, t: LockTimes) -> DavStore {
+        self.times = t;
+        self
+    }
+
+    /// how the repository is locked (DavLock::Auto by default)
+    pub fn with_lock(mut self, how: DavLock) -> DavStore {
+        self.how = how;
+        self
+    }
+
+    pub fn dav(&self) -> &Dav {
+        &self.inner.dav
+    }
+
+    // where an object lies, relative to the base
+    fn key(&self, kind: Kind, name: &str) -> CasResult<String> {
+        Ok(self.inner.at(&object_path(kind, name)?))
+    }
+
+    // the objects of a kind in a folder of the repository
+    fn listed(&self, kind: Kind, dir: &str) -> CasResult<Vec<(String, u64)>> {
+        let i = &self.inner;
+        let (files, _) = i.files(&i.at(dir))?;
+        let sub = if dir.is_empty() { String::new() } else { format!("{}/", dir) };
+        Ok(files.iter().filter(|e| !e.dir).filter_map(|e| name_at(kind, &format!("{}{}", sub, e.name())).map(|n| (n, e.size))).collect())
+    }
+
+    // a replacement of repo.json cut off inside its MOVE: the newest whole one in tmp/
+    fn config_left(&self, leaf: &str) -> CasResult<Option<Vec<u8>>> {
+        let i = &self.inner;
+        let (files, _) = i.files(&i.at("tmp"))?;
+        let start = format!("{}.", leaf);
+        let best = files.iter().filter(|e| !e.dir && e.name().starts_with(&start)).max_by(|a, b| (a.modified, a.name()).cmp(&(b.modified, b.name())));
+        match best {
+            None => Ok(None),
+            Some(e) => i.dav.get(&e.path).map_err(|err| i.err("cannot read", err)),
+        }
+    }
+
+    // the files of tmp/ older than a day, once the lock is held (not while repo.json is missing)
+    fn sweep_tmp(&self) {
+        let i = &self.inner;
+        // (repo.json missing: its last version may be the one in tmp/)
+        if !matches!(i.dav.stat(&i.at("repo.json")), Ok(Some(e)) if !e.dir) {
+            return;
+        }
+        let Ok((files, t)) = i.files(&i.at("tmp")) else { return };
+        let now = Inner::now(t);
+        for e in files.iter().filter(|e| !e.dir && now.saturating_sub(e.modified) >= TMP_STALE_S) {
+            let _ = i.dav.delete(&e.path);
+        }
+    }
+}
+
+impl Store for DavStore {
+    fn location(&self) -> String {
+        self.inner.location.clone()
+    }
+
+    fn init(&self) -> CasResult<()> {
+        let i = &self.inner;
+        let root = i.prefix.trim_end_matches('/');
+        match i.dav.list(root) {
+            Ok(l) if !l.entries.is_empty() => return Err(CasError::NotEmpty),
+            Ok(_) | Err(netfs::Error::NotFound) => {}
+            Err(e) => return Err(i.err("cannot list", e)),
+        }
+        for d in ["data", "index", "snapshots", "locks", "tmp"] {
+            i.folder(&i.at(d))?;
+        }
+        Ok(())
+    }
+
+    fn lock(&self) -> CasResult<StoreLock> {
+        let i = &self.inner;
+        let server = match self.how {
+            DavLock::Objects => false,
+            DavLock::Server => true,
+            DavLock::Auto => i.dav.options().map_err(|e| i.err("cannot ask", e))?.locks(),
+        };
+        let held = if server {
+            // (LOCK makes the file LOCK, not its folder)
+            i.folder(i.prefix.trim_end_matches('/'))?;
+            let timeout_s = u32::try_from(self.times.stale_s).unwrap_or(u32::MAX).max(1);
+            let started = plat::time_us();
+            let token = match i.dav.lock(&i.at("LOCK"), timeout_s, &lock::owner()) {
+                Ok(t) => t,
+                Err(netfs::Error::Locked) => return Err(CasError::InUse),
+                Err(e) => return Err(i.err("cannot lock", e)),
+            };
+            lock::hold(&self.lock, Arc::new(ServerLock { inner: i.clone(), timeout_s }), token, started, self.times)?
+        } else {
+            lock::acquire(&self.lock, Arc::new(Objects(i.clone())), self.times)?
+        };
+        self.sweep_tmp();
+        Ok(held)
+    }
+
+    fn get(&self, kind: Kind, name: &str) -> CasResult<Option<Vec<u8>>> {
+        let i = &self.inner;
+        let key = self.key(kind, name)?;
+        match i.dav.get(&key).map_err(|e| i.err("cannot read", e))? {
+            Some(b) => Ok(Some(b)),
+            None if kind == Kind::Config => self.config_left(key.rsplit('/').next().unwrap_or("")),
+            None => Ok(None),
+        }
+    }
+
+    fn get_range(&self, kind: Kind, name: &str, off: u64, len: usize) -> CasResult<Vec<u8>> {
+        let i = &self.inner;
+        let key = self.key(kind, name)?;
+        match i.dav.get_range(&key, off, len) {
+            Ok(b) => Ok(b),
+            Err(netfs::Error::NotFound) => Err(CasError::NotFound(format!("{}{}", i.dav.location(), key))),
+            Err(e) => Err(i.err("cannot read", e)),
+        }
+    }
+
+    fn put(&self, kind: Kind, name: &str, data: &[u8]) -> CasResult<()> {
+        let i = &self.inner;
+        let key = self.key(kind, name)?;
+        self.lock.check()?;
+        let (dir, leaf) = key.rsplit_once('/').unwrap_or(("", key.as_str()));
+        i.folder(dir)?;
+        i.folder(&i.at("tmp"))?;
+        let tmp = i.at(&format!("tmp/{}.{}", leaf, crypto::hex(&plat::random_bytes::<6>())));
+        let undo = |e: CasError| {
+            let _ = i.dav.delete(&tmp);
+            e
+        };
+        i.dav.put(&tmp, data).map_err(|e| undo(i.err("cannot write", e)))?;
+        match i.dav.stat(&tmp) {
+            Ok(Some(e)) if !e.dir && e.size == data.len() as u64 => {}
+            Ok(Some(e)) => return Err(undo(CasError::Io(format!("cannot write {}: the server stored {} of {} bytes", i.location, e.size, data.len())))),
+            Ok(None) => return Err(undo(CasError::Io(format!("cannot write {}: the file written is not there", i.location)))),
+            Err(e) => return Err(undo(i.err("cannot write", e))),
+        }
+        self.lock.check().map_err(undo)?;
+        match i.dav.move_to(&tmp, &key, true) {
+            Ok(()) => Ok(()),
+            // a MOVE tried again after one the server carried out: the source is gone
+            Err(netfs::Error::NotFound) if matches!(i.dav.stat(&key), Ok(Some(e)) if e.size == data.len() as u64) => Ok(()),
+            // a MOVE onto repo.json may have removed it before it failed: the file in tmp/ can
+            // be the only whole config left (get takes it), so it stays
+            Err(e) if kind == Kind::Config => Err(i.err("cannot write", e)),
+            Err(e) => Err(undo(i.err("cannot write", e))),
+        }
+    }
+
+    fn delete(&self, kind: Kind, name: &str) -> CasResult<()> {
+        let i = &self.inner;
+        let key = self.key(kind, name)?;
+        self.lock.check()?;
+        i.dav.delete(&key).map_err(|e| i.err("cannot delete", e))
+    }
+
+    fn list(&self, kind: Kind) -> CasResult<Vec<(String, u64)>> {
+        match kind {
+            Kind::Config => self.listed(kind, ""),
+            Kind::Index => self.listed(kind, "index"),
+            Kind::Snapshot => self.listed(kind, "snapshots"),
+            Kind::Pack => {
+                let i = &self.inner;
+                let (dirs, _) = i.files(&i.at("data"))?;
+                let mut out = Vec::new();
+                for d in dirs.iter().filter(|e| e.dir) {
+                    out.extend(self.listed(kind, &format!("data/{}", d.name()))?);
+                }
+                Ok(out)
+            }
+        }
+    }
+}

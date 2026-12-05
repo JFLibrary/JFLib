@@ -11,13 +11,20 @@
 //                        repository's whole life (cast::store); the lock (a second holder kept
 //                        out, a lock object removed behind the holder's back: InUse).  What it
 //                        wrote is removed at the end.  Exit code 1 when a check fails.
+//   --netfs-against dav --url URL --user U --password P [--prefix P]
+//                        netfs::dav::Dav and cas's DavStore against another WebDAV server
+//                        (rclone serve webdav, Apache mod_dav, ...) below P/<random>/: files of
+//                        any name, ranges, PROPFIND, MOVE with and without overwriting, DELETE,
+//                        a wrong password refused, locks where the server has class 2; a
+//                        repository's whole life in a DavStore (with the server's lock and with
+//                        lock objects); a lock object removed behind the holder's back: InUse
 
 use alloc::boxed::Box;
 use alloc::format;
 use alloc::string::String;
 use alloc::vec::Vec;
 
-use cas::remote::S3Store;
+use cas::remote::{DavLock, DavStore, S3Store};
 use cas::store::{Kind, Store};
 use cas::CasError;
 use netfs::s3::{Bucket, Config};
@@ -42,8 +49,9 @@ pub fn serve(port: u16) -> i32 {
 pub fn against(kind: &str) -> i32 {
     match kind {
         "s3" => s3(),
+        "dav" => dav(),
         _ => {
-            plat::write_stdout(format!("--netfs-against: unknown kind {:?} (s3)\n", kind).as_bytes());
+            plat::write_stdout(format!("--netfs-against: unknown kind {:?} (s3, dav)\n", kind).as_bytes());
             2
         }
     }
@@ -124,5 +132,91 @@ fn s3() -> i32 {
     }
     t.check("clean up", b.list(&format!("{}/", run), None).is_ok_and(|l| l.objects.is_empty()));
     plat::write_stdout(format!("interop s3 {}: {} ok, {} failed\n", endpoint, t.ok, t.failed).as_bytes());
+    if t.failed == 0 { 0 } else { 1 }
+}
+
+fn dav() -> i32 {
+    let (Some(url), Some(user), Some(pw)) = (arg("--url"), arg("--user"), arg("--password")) else {
+        plat::write_stdout(b"--netfs-against dav needs --url URL --user U --password P\n");
+        return 2;
+    };
+    let Some(cfg) = netfs::dav::Config::new(&url, &user, &pw) else {
+        plat::write_stdout(b"--url: not an http(s) URL\n");
+        return 2;
+    };
+    let prefix = arg("--prefix").unwrap_or_else(|| String::from("netfs-interop"));
+    let prefix = prefix.trim_matches('/');
+    let run = format!("{}/{}", prefix, crypto::hex(&plat::random_bytes::<4>()));
+    let with = |c: netfs::dav::Config| {
+        let mut client = Client::new();
+        client.timeout_ms = 30_000;
+        netfs::dav::Dav::new(c, client)
+    };
+    let mk = || with(cfg.clone());
+    let mut t = T { group: "interop", ok: 0, failed: 0 };
+    let d = mk();
+    let caps = d.options();
+    plat::write_stdout(format!("interop dav {}: DAV {:?}\n", url, caps.as_ref().map(|c| c.classes.clone())).as_bytes());
+    let class2 = caps.as_ref().is_ok_and(|c| c.locks());
+    t.check("dav: OPTIONS", caps.is_ok());
+    let _ = d.mkcol(prefix);
+    // (a second MKCOL: 405 by RFC 4918, false here; rclone 1.76 answers 201 again)
+    let (first, second) = (d.mkcol(&run), d.mkcol(&run));
+    t.check(&format!("dav: a folder, and again ({:?}, {:?})", first, second), first == Ok(true) && second.is_ok() && d.list(&run).is_ok_and(|l| l.entries.is_empty()));
+    let k = |s: &str| format!("{}/{}", run, s);
+    let data = crate::cast::Rng(78).bytes(1 << 20);
+    t.check("dav: put 1 MiB", d.put(&k("obj.bin"), &data).is_ok());
+    t.check("dav: get", d.get(&k("obj.bin")).ok().flatten().as_deref() == Some(&data[..]));
+    t.check("dav: a range", d.get_range(&k("obj.bin"), 4096, 1000).ok().as_deref() == Some(&data[4096..5096]));
+    t.check("dav: a range past the end", d.get_range(&k("obj.bin"), (1 << 20) - 10, 100).ok().as_deref() == Some(&data[(1 << 20) - 10..]));
+    t.check("dav: stat", d.stat(&k("obj.bin")).is_ok_and(|e| e.is_some_and(|e| e.size == 1 << 20 && !e.dir)));
+    t.check("dav: get of a file that is not there", d.get(&k("none")) == Ok(None));
+    let odd = k("b c+d%20€ ü.bin");
+    t.check("dav: a name of any letter", d.put(&odd, b"odd").is_ok() && d.get(&odd).ok().flatten().as_deref() == Some(&b"odd"[..]));
+    let l = d.list(&run);
+    t.check(&format!("dav: PROPFIND ({:?})", l.as_ref().map(|l| l.entries.iter().map(|e| (e.path.clone(), e.size)).collect::<Vec<_>>())), l.as_ref().is_ok_and(|l| l.entries.len() == 2 && l.entries.iter().any(|e| e.path == odd && e.size == 3)));
+    t.check("dav: the server's clock", l.as_ref().is_ok_and(|l| l.server_time.is_some_and(|s| (s - plat::unix_time_ns() / 1_000_000_000).abs() < 300)));
+    t.check("dav: move onto a free name", d.move_to(&odd, &k("moved"), false).is_ok() && d.get(&odd) == Ok(None));
+    let _ = d.put(&k("other"), b"other");
+    t.check("dav: move without overwriting onto a file: Exists", d.move_to(&k("other"), &k("moved"), false) == Err(netfs::Error::Exists));
+    t.check("dav: ... with overwriting", d.move_to(&k("other"), &k("moved"), true).is_ok() && d.get(&k("moved")).ok().flatten().as_deref() == Some(&b"other"[..]));
+    t.check("dav: delete", d.delete(&k("moved")).is_ok() && d.get(&k("moved")) == Ok(None) && d.delete(&k("moved")).is_ok());
+    let mut wrong = cfg.clone();
+    wrong.password.push('x');
+    let r = with(wrong).get(&k("obj.bin"));
+    t.check(&format!("dav: a wrong password is refused ({:?})", r.as_ref().err()), matches!(r, Err(netfs::Error::Denied(_))));
+    if class2 {
+        let tok = d.lock(&k("LOCK"), 60, "interop");
+        t.check("dav: a lock", tok.is_ok());
+        t.check("dav: a second lock is Locked", d.lock(&k("LOCK"), 60, "other") == Err(netfs::Error::Locked));
+        let tok = tok.unwrap_or_default();
+        t.check("dav: renewed", d.refresh(&k("LOCK"), &tok, 60) == Ok(true));
+        t.check("dav: given up", d.unlock(&k("LOCK"), &tok).is_ok() && d.refresh(&k("LOCK"), &tok, 60) == Ok(false));
+    }
+    crate::cast::store(&mut t, "dav store", &|| Box::new(DavStore::new(mk(), &k("repo"))));
+    if class2 {
+        crate::cast::store(&mut t, "dav store, lock objects", &|| Box::new(DavStore::new(mk(), &k("repo2")).with_lock(DavLock::Objects)));
+    }
+    let lp = k("lock");
+    let a = DavStore::new(mk(), &lp).with_lock(DavLock::Objects).with_lock_times(crate::casremt::short());
+    let g = a.lock();
+    let locks = d.list(&format!("{}/locks", lp)).map(|l| l.entries).unwrap_or_default();
+    t.check(&format!("lock: taken, one lock object ({})", locks.len()), g.is_ok() && locks.len() == 1);
+    t.check("lock: a second holder is kept out", matches!(DavStore::new(mk(), &lp).with_lock(DavLock::Objects).lock(), Err(CasError::InUse)));
+    for e in &locks {
+        let _ = d.delete(&e.path);
+    }
+    plat::sleep_ms(1000);
+    t.check("lock: removed behind the holder's back: InUse", matches!(a.put(Kind::Snapshot, "x", b"x"), Err(CasError::InUse)));
+    drop(g);
+    if class2 {
+        let s = DavStore::new(mk(), &lp);
+        let g = s.lock();
+        t.check("lock: the server's lock keeps a second holder out", g.is_ok() && matches!(DavStore::new(mk(), &lp).lock(), Err(CasError::InUse)));
+        drop(g);
+        t.check("lock: ... and is given up", DavStore::new(mk(), &lp).lock().is_ok());
+    }
+    t.check("clean up", d.delete_dir(&run).is_ok() && d.list(&run) == Err(netfs::Error::NotFound));
+    plat::write_stdout(format!("interop dav {}: {} ok, {} failed\n", url, t.ok, t.failed).as_bytes());
     if t.failed == 0 { 0 } else { 1 }
 }

@@ -49,6 +49,9 @@ pub fn run(t: &mut T) {
     layout(t, &srv);
     locks(t, &srv);
     faults(t, &srv);
+    drop(srv);
+    // the WebDAV store
+    crate::casdavt::run(t);
 }
 
 fn layout(t: &mut T, srv: &S3Srv) {

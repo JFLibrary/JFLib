@@ -1,39 +1,45 @@
 // lock -- the lock of a repository in a store that keeps objects by name (S3, WebDAV, SFTP):
-// lock objects, written and listed, safe on S3's consistency model
+// lock objects, written and listed, safe on S3's consistency model; or a lock the server keeps
+// itself (WebDAV LOCK), held and checked the same way
 //
-//   LockRoom             what the lock needs of a store: list the lock objects with the time
-//                        each was written and the server's clock, write one, remove one
-//   LockState            shared by a store and its guard: held, lost, the last refresh;
-//                        state.check(room) before every write of the store
-//   acquire(state, room, times) -> StoreLock   InUse while another holder is fresh
+//   LockRoom             what the lock objects need of a store: list them with the time each
+//                        was written and the server's clock, write one, remove one
+//   acquire(state, room, times) -> StoreLock   by lock objects; InUse while another holder is
+//                        fresh
+//   LockKeeper           how a lock that is held is renewed and given up (lock objects: written
+//                        again; WebDAV: LOCK with its token)
+//   hold(state, keeper, token, times) -> StoreLock   a lock taken another way, kept like those
+//   LockState            shared by a store and its guard: held, lost, the last renewal;
+//                        state.check() before every write of the store
 //   LockTimes            stale_s (30 min), refresh_ms (5 min), check_ms (10 min),
 //                        lost_ms (25 min)
 //
-// Taking it: list the lock objects -- one of another holder that is fresh (written less than
-// stale_s ago by the server's clock) means InUse; write our own (a random name); list again --
-// ours must be there (the store reads its own writes), and another fresh one means two
+// Taking it by lock objects: list them -- one of another holder that is fresh (written less
+// than stale_s ago by the server's clock) means InUse; write our own (a random name); list
+// again -- ours must be there (the store reads its own writes), and another fresh one means two
 // holders started at once: ours is removed again and this one is InUse too.  Of two that run
 // at once at least one sees the other, as long as a listing shows every write that returned
 // before it (S3 since December 2020, every file system behind WebDAV or SFTP): the later of the
 // two second listings shows both locks.  Both may give up; nobody holds the repository twice.
 //
-// Holding it: a thread writes the lock object again every refresh_ms, so it stays fresh also
-// while a long upload runs.  A lock object older than stale_s is one of a holder that is gone
-// (a crash, a machine switched off): it is passed over, not removed first, so no two
-// newcomers race to remove it (the one that took the repository removes it afterwards).  The
-// times are the server's (its Date and the time it gives each object), never the local clock
-// against the server's: a machine whose clock is wrong neither takes a fresh lock nor keeps
-// out a stale one.
+// Holding it: a thread renews it every refresh_ms (a lock object is written again), so it
+// stays fresh also while a long upload runs.  A lock object older than stale_s is one of a
+// holder that is gone (a crash, a machine switched off): it is passed over, not removed first,
+// so no two newcomers race to remove it (the one that took the repository removes it
+// afterwards).  The times are the server's (its Date and the time it gives each object), never
+// the local clock against the server's: a machine whose clock is wrong neither takes a fresh
+// lock nor keeps out a stale one.  A server's own lock (WebDAV) has its timeout instead.
 //
-// Losing it: the holder finds its lock object gone when it refreshes (removed by hand, or by a
-// holder that found it stale), or no refresh succeeded for lost_ms (the process slept, the
-// network was gone) -- lost_ms is shorter than stale_s, so it gives up before anyone else may
-// take over.  From then on every write of the store is InUse.  A write that comes after
-// check_ms without a refresh refreshes first itself (a process that was suspended finds out
-// before it writes, not at the thread's next turn).  What remains: a process frozen between
-// that check and its write for longer than stale_s - check_ms, or a store that keeps a write
-// back that long.  Lock objects are JSON: host, pid, created (the local clock, for people),
-// exclusive (true; room for shared locks of several writers later).
+// Losing it: the holder finds its lock gone when it renews it (a lock object removed by hand or
+// by a holder that found it stale, a WebDAV lock the server let go), or no renewal succeeded
+// for lost_ms (the process slept, the network was gone) -- lost_ms is shorter than stale_s and
+// than a server lock's timeout, so it gives up before anyone else may take over.  From then on
+// every write of the store is InUse.  A write that comes after check_ms without a renewal
+// renews first itself (a process that was suspended finds out before it writes, not at the
+// thread's next turn).  What remains: a process frozen between that check and its write for
+// longer than stale_s - check_ms, or a store that keeps a write back that long.  Lock objects
+// are JSON: host, pid, created (the local clock, for people), exclusive (true; room for shared
+// locks of several writers later).
 
 use alloc::boxed::Box;
 use alloc::string::String;
@@ -46,8 +52,8 @@ use plat::sync::{Condvar, Mutex};
 use crate::store::StoreLock;
 use crate::{CasError, CasResult};
 
-/// What the lock needs of a store: the lock objects of the repository by name (a name is
-/// lower-case hex, the store adds its folder and suffix), the time each was last written and
+/// What the lock objects need of a store: the lock objects of the repository by name (a name
+/// is lower-case hex, the store adds its folder and suffix), the time each was last written and
 /// the server's clock -- both in seconds since 1970 by the server's clock.
 pub trait LockRoom: Send + Sync {
     /// the lock objects (name, when written) and the server's clock now
@@ -58,16 +64,26 @@ pub trait LockRoom: Send + Sync {
     fn remove(&self, name: &str) -> CasResult<()>;
 }
 
+/// How a lock that is held is kept: renewed while it is held, given up at the end.
+pub trait LockKeeper: Send + Sync {
+    /// renew the lock `token` -> Ok(true) it is still ours, Ok(false) it is gone (or another's);
+    /// an error: the server could not be asked (the lock stays held until lost_ms)
+    fn renew(&self, token: &str) -> CasResult<bool>;
+    /// give it up (as far as the server can be reached)
+    fn release(&self, token: &str);
+}
+
 /// how long a lock lives
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct LockTimes {
-    /// a lock object written this long ago (by the server's clock) is a holder that is gone
+    /// a lock object written this long ago (by the server's clock) is a holder that is gone; a
+    /// server's own lock (WebDAV) is asked for this long
     pub stale_s: i64,
-    /// the holder writes its lock object again this often
+    /// the holder renews its lock this often
     pub refresh_ms: u32,
-    /// a write of the store after this long without a refresh refreshes first
+    /// a write of the store after this long without a renewal renews first
     pub check_ms: u32,
-    /// no refresh for this long (shorter than stale_s): the lock is lost
+    /// no renewal for this long (shorter than stale_s): the lock is lost
     pub lost_ms: u32,
 }
 
@@ -78,28 +94,28 @@ impl Default for LockTimes {
 }
 
 struct St {
-    /// the name of our lock object while it is held
+    /// the token (a lock object's name, a server's lock token) while it is held
     held: Option<String>,
+    keeper: Option<Arc<dyn LockKeeper>>,
     lost: bool,
-    /// plat::time_us when the last write of it that succeeded began
+    /// plat::time_us when the last renewal that succeeded began
     last_ok: u64,
     stop: bool,
     times: LockTimes,
-    body: Vec<u8>,
 }
 
-/// The state of a store's lock, shared by the store and the guard acquire hands out: a store
-/// calls check before each of its writes.
+/// The state of a store's lock, shared by the store and the guard acquire / hold hand out: a
+/// store calls check before each of its writes.
 pub struct LockState {
     st: Mutex<St>,
     cv: Condvar,
-    /// one refresh at a time (the thread's and a write's)
-    refreshing: Mutex<()>,
+    /// one renewal at a time (the thread's and a write's)
+    renewing: Mutex<()>,
 }
 
 impl Default for LockState {
     fn default() -> Self {
-        LockState { st: Mutex::new(St { held: None, lost: false, last_ok: 0, stop: false, times: LockTimes::default(), body: Vec::new() }), cv: Condvar::new(), refreshing: Mutex::new(()) }
+        LockState { st: Mutex::new(St { held: None, keeper: None, lost: false, last_ok: 0, stop: false, times: LockTimes::default() }), cv: Condvar::new(), renewing: Mutex::new(()) }
     }
 }
 
@@ -120,9 +136,9 @@ impl LockState {
     }
 
     /// Before a write of the store: InUse once the lock is lost; after check_ms without a
-    /// refresh, a refresh first.  A store that never took the lock writes freely (a new
+    /// renewal, a renewal first.  A store that never took the lock writes freely (a new
     /// repository's place before Repo takes it, tools).
-    pub fn check(&self, room: &dyn LockRoom) -> CasResult<()> {
+    pub fn check(&self) -> CasResult<()> {
         let (since, check_ms) = {
             let st = self.st.lock();
             if st.held.is_none() {
@@ -134,58 +150,55 @@ impl LockState {
             (plat::time_us().saturating_sub(st.last_ok), st.times.check_ms)
         };
         if since >= check_ms as u64 * 1000 {
-            self.refresh(room)?;
+            self.refresh()?;
         }
         Ok(())
     }
 
-    fn set_lost(&self, room: &dyn LockRoom) -> CasError {
-        let name = {
+    fn set_lost(&self) -> CasError {
+        let (token, keeper) = {
             let mut st = self.st.lock();
             st.lost = true;
-            st.held.clone()
+            (st.held.clone(), st.keeper.clone())
         };
         // (ours, if it is still there: nobody should wait for it)
-        if let Some(n) = name {
-            let _ = room.remove(&n);
+        if let (Some(t), Some(k)) = (token, keeper) {
+            k.release(&t);
         }
         CasError::InUse
     }
 
-    /// write our lock object again (InUse when it is lost; an error of the store leaves it
-    /// held until lost_ms)
-    pub fn refresh(&self, room: &dyn LockRoom) -> CasResult<()> {
-        let _one = self.refreshing.lock();
-        let (name, last_ok, times, body) = {
+    /// renew the lock now (InUse when it is lost; an error of the store leaves it held until
+    /// lost_ms)
+    pub fn refresh(&self) -> CasResult<()> {
+        let _one = self.renewing.lock();
+        let (token, keeper, last_ok, times) = {
             let st = self.st.lock();
-            match &st.held {
-                None => return Ok(()),
-                Some(_) if st.lost => return Err(CasError::InUse),
-                Some(n) => (n.clone(), st.last_ok, st.times, st.body.clone()),
+            match (&st.held, &st.keeper) {
+                (None, _) | (_, None) => return Ok(()),
+                _ if st.lost => return Err(CasError::InUse),
+                (Some(t), Some(k)) => (t.clone(), k.clone(), st.last_ok, st.times),
             }
         };
         let started = plat::time_us();
         if started.saturating_sub(last_ok) >= times.lost_ms as u64 * 1000 {
-            return Err(self.set_lost(room));
+            return Err(self.set_lost());
         }
-        let (locks, _) = room.locks()?;
-        if !locks.iter().any(|(n, _)| *n == name) {
-            return Err(self.set_lost(room));
+        if !keeper.renew(&token)? {
+            return Err(self.set_lost());
         }
-        room.write(&name, &body)?;
         let mut st = self.st.lock();
-        if st.held.as_deref() == Some(name.as_str()) && !st.lost {
+        if st.held.as_deref() == Some(token.as_str()) && !st.lost {
             st.last_ok = started;
         }
         Ok(())
     }
 }
 
-/// what acquire hands out: the repository is held until it is dropped (the thread stops, the
-/// lock object is removed)
+/// what acquire and hold hand out: the repository is held until it is dropped (the thread stops,
+/// the lock is given up)
 struct Holder {
     state: Arc<LockState>,
-    room: Arc<dyn LockRoom>,
     thread: Mutex<Option<plat::Thread>>,
 }
 
@@ -199,21 +212,26 @@ impl Drop for Holder {
         if let Some(t) = self.thread.lock().take() {
             t.join();
         }
-        let name = {
+        let (token, keeper) = {
             let mut st = self.state.st.lock();
-            let n = if st.lost { None } else { st.held.clone() };
+            let t = if st.lost { None } else { st.held.clone() };
             st.held = None;
             st.lost = false;
-            n
+            (t, st.keeper.take())
         };
-        if let Some(n) = name {
-            let _ = self.room.remove(&n);
+        if let (Some(t), Some(k)) = (token, keeper) {
+            k.release(&t);
         }
     }
 }
 
 fn fresh(t: i64, now: i64, times: &LockTimes) -> bool {
     now.saturating_sub(t) < times.stale_s
+}
+
+/// "host H, process P": who holds a lock, for people (the owner of a WebDAV lock)
+pub fn owner() -> String {
+    alloc::format!("{} (process {})", plat::net::hostname(), plat::process_id())
 }
 
 /// the body of a lock object
@@ -227,9 +245,30 @@ fn lock_body() -> Vec<u8> {
     json::stringify(&v).map(String::into_bytes).unwrap_or_default()
 }
 
-/// Take the repository's lock in `room` (the module header has the protocol): InUse while
-/// another holder is fresh or took it at the same moment.  `state` is the store's, which
-/// checks it before each write; a second acquire while it is held is InUse.
+/// lock objects as a LockKeeper: renewed by writing the object again once it is seen listed
+struct Objects {
+    room: Arc<dyn LockRoom>,
+    body: Vec<u8>,
+}
+
+impl LockKeeper for Objects {
+    fn renew(&self, token: &str) -> CasResult<bool> {
+        let (locks, _) = self.room.locks()?;
+        if !locks.iter().any(|(n, _)| n == token) {
+            return Ok(false);
+        }
+        self.room.write(token, &self.body)?;
+        Ok(true)
+    }
+
+    fn release(&self, token: &str) {
+        let _ = self.room.remove(token);
+    }
+}
+
+/// Take the repository's lock in `room` by lock objects (the module header has the protocol):
+/// InUse while another holder is fresh or took it at the same moment.  `state` is the store's,
+/// which checks it before each write; a second acquire while it is held is InUse.
 pub fn acquire(state: &Arc<LockState>, room: Arc<dyn LockRoom>, times: LockTimes) -> CasResult<StoreLock> {
     if state.st.lock().held.is_some() {
         return Err(CasError::InUse);
@@ -261,23 +300,36 @@ pub fn acquire(state: &Arc<LockState>, room: Arc<dyn LockRoom>, times: LockTimes
     for (n, _) in locks.iter().filter(|(n, t)| *n != name && !fresh(*t, now, &times)) {
         let _ = room.remove(n);
     }
+    // (held meanwhile by another thread of this store: start gives ours up again)
+    let keeper: Arc<dyn LockKeeper> = Arc::new(Objects { room, body });
+    start(state, keeper, name, started, times)
+}
+
+/// Hold a lock taken another way (a WebDAV LOCK and its token, taken at `started`, plat::time_us):
+/// renewed, checked and lost as lock objects are.  InUse when `state` holds one already (the
+/// keeper gives the new one up).
+pub fn hold(state: &Arc<LockState>, keeper: Arc<dyn LockKeeper>, token: String, started: u64, times: LockTimes) -> CasResult<StoreLock> {
+    start(state, keeper, token, started, times)
+}
+
+fn start(state: &Arc<LockState>, keeper: Arc<dyn LockKeeper>, token: String, started: u64, times: LockTimes) -> CasResult<StoreLock> {
     {
         let mut st = state.st.lock();
         if st.held.is_some() {
             drop(st);
-            let _ = room.remove(&name);
+            keeper.release(&token);
             return Err(CasError::InUse);
         }
-        *st = St { held: Some(name), lost: false, last_ok: started, stop: false, times, body };
+        *st = St { held: Some(token), keeper: Some(keeper), lost: false, last_ok: started, stop: false, times };
     }
-    let (s, r) = (state.clone(), room.clone());
-    let thread = plat::thread_spawn(64 * 1024, Box::new(move || refresher(&s, &*r)));
-    Ok(Box::new(Holder { state: state.clone(), room, thread: Mutex::new(thread) }))
+    let s = state.clone();
+    let thread = plat::thread_spawn(64 * 1024, Box::new(move || refresher(&s)));
+    Ok(Box::new(Holder { state: state.clone(), thread: Mutex::new(thread) }))
 }
 
-// the holder's thread: refresh every refresh_ms (a quarter of that after a failure) until the
+// the holder's thread: renew every refresh_ms (a quarter of that after a failure) until the
 // guard is dropped or the lock is lost
-fn refresher(state: &LockState, room: &dyn LockRoom) {
+fn refresher(state: &LockState) {
     let mut wait = state.st.lock().times.refresh_ms;
     loop {
         {
@@ -290,7 +342,7 @@ fn refresher(state: &LockState, room: &dyn LockRoom) {
             }
         }
         let every = state.st.lock().times.refresh_ms;
-        wait = match state.refresh(room) {
+        wait = match state.refresh() {
             Ok(()) => every,
             Err(CasError::InUse) => return,
             Err(_) => (every / 4).max(1),

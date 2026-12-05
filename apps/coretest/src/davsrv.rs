@@ -1,0 +1,608 @@
+// davsrv -- a small WebDAV server for the checks of netfs::dav and cas::remote::DavStore: a tree
+// in memory below /dav/, Basic authentication, OPTIONS (class 1, or 1 and 2), GET with Range,
+// HEAD, PUT, MKCOL, DELETE, MOVE (Overwrite: the target removed first, as RFC 4918 9.9.3 says),
+// PROPFIND with Depth 0 and 1, LOCK / UNLOCK (exclusive write locks with a timeout, renewed
+// with their token; a locked file refuses PUT, DELETE and MOVE without it).  It runs on raw TCP,
+// so the faults can break an answer anywhere: a body cut short or without length, a PUT left
+// without an answer or stored by half, 503, 500, a range ignored or wrong, a PROPFIND cut short,
+// with a file without size or time, an entry outside the folder or below it, an error status,
+// a MOVE that fails or that is cut off after it removed the target.  Its clock can be put
+// forward, files aged, locks forgotten.
+
+use alloc::boxed::Box;
+use alloc::collections::BTreeMap;
+use alloc::format;
+use alloc::string::String;
+use alloc::sync::Arc;
+use alloc::vec::Vec;
+use core::sync::atomic::{AtomicBool, AtomicU32, Ordering};
+
+use netio::http::{Headers, Reader};
+use netio::Stream;
+use plat::net::{IpAddr, SocketAddr, TcpListener, TcpStream};
+use plat::sync::Mutex;
+
+pub const USER: &str = "anna";
+pub const PASSWORD: &str = "dav geheim";
+pub const BASE: &str = "/dav/";
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Fault {
+    /// a GET: half the body, then the connection closes
+    CutGet,
+    /// a GET: no Content-Length, half the body, the connection closes
+    NoLength,
+    /// a PUT: the connection closes without an answer, nothing is stored
+    DropPut,
+    /// a PUT: half the body is stored, 201 all the same
+    PutShort,
+    /// any request: 503
+    Busy,
+    /// any request: 500
+    Down,
+    /// a ranged GET: 200 with the whole file
+    IgnoreRange,
+    /// a ranged GET: 206 for a range one byte later
+    WrongRange,
+    /// a PROPFIND: the XML ends in the middle
+    CutXml,
+    /// a PROPFIND: files without getcontentlength (a 404 propstat for it)
+    NoSize,
+    /// a PROPFIND: files without getlastmodified
+    NoTime,
+    /// a PROPFIND: an entry outside the folder
+    Outside,
+    /// a PROPFIND: an entry two levels down
+    Deep,
+    /// a PROPFIND: an entry with the status 500
+    BadStatus,
+    /// a PROPFIND: a property block with the status 403
+    PropDenied,
+    /// a MOVE: 500, nothing moved
+    MoveFail,
+    /// a MOVE that overwrites: the target removed, then the connection closes
+    MoveCrash,
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Op {
+    Get,
+    Put,
+    Propfind,
+    Move,
+    Other,
+}
+
+impl Fault {
+    fn fits(self, op: Op, ranged: bool) -> bool {
+        match self {
+            Fault::CutGet | Fault::NoLength => op == Op::Get,
+            Fault::DropPut | Fault::PutShort => op == Op::Put,
+            Fault::Busy | Fault::Down => true,
+            Fault::IgnoreRange | Fault::WrongRange => op == Op::Get && ranged,
+            Fault::CutXml | Fault::NoSize | Fault::NoTime | Fault::Outside | Fault::Deep | Fault::BadStatus | Fault::PropDenied => op == Op::Propfind,
+            Fault::MoveFail | Fault::MoveCrash => op == Op::Move,
+        }
+    }
+}
+
+struct Node {
+    dir: bool,
+    data: Vec<u8>,
+    mtime: i64,
+}
+
+struct DavLock {
+    token: String,
+    until: i64,
+}
+
+struct Shared {
+    /// paths below BASE without '/' at either end ("" is the base, always there)
+    nodes: Mutex<BTreeMap<String, Node>>,
+    locks: Mutex<BTreeMap<String, DavLock>>,
+    class2: AtomicBool,
+    clock: Mutex<i64>,
+    once: Mutex<Vec<Fault>>,
+    sticky: Mutex<Vec<Fault>>,
+    stop: AtomicBool,
+    requests: AtomicU32,
+    /// hrefs as absolute URLs (else paths)
+    abs_href: AtomicBool,
+    port: Mutex<u16>,
+}
+
+/// the server; stopped when dropped
+pub struct DavSrv {
+    pub port: u16,
+    st: Arc<Shared>,
+}
+
+impl DavSrv {
+    pub fn start() -> Option<DavSrv> {
+        DavSrv::start_on(0)
+    }
+
+    pub fn start_on(port: u16) -> Option<DavSrv> {
+        let l = TcpListener::bind(&SocketAddr::new(IpAddr::LOCALHOST_V4, port)).ok()?;
+        let port = l.local_addr().ok()?.port;
+        let mut nodes = BTreeMap::new();
+        nodes.insert(String::new(), Node { dir: true, data: Vec::new(), mtime: 0 });
+        let st = Arc::new(Shared {
+            nodes: Mutex::new(nodes),
+            locks: Mutex::new(BTreeMap::new()),
+            class2: AtomicBool::new(true),
+            clock: Mutex::new(0),
+            once: Mutex::new(Vec::new()),
+            sticky: Mutex::new(Vec::new()),
+            stop: AtomicBool::new(false),
+            requests: AtomicU32::new(0),
+            abs_href: AtomicBool::new(false),
+            port: Mutex::new(port),
+        });
+        let s2 = st.clone();
+        plat::thread_spawn(64 * 1024, Box::new(move || {
+            while !s2.stop.load(Ordering::SeqCst) {
+                let Ok(Some((c, _))) = l.accept_timeout(100) else { continue };
+                let s3 = s2.clone();
+                let _ = plat::thread_spawn(256 * 1024, Box::new(move || serve(&s3, c)));
+            }
+        }))?;
+        Some(DavSrv { port, st })
+    }
+
+    /// "http://127.0.0.1:PORT/dav/"
+    pub fn base(&self) -> String {
+        format!("http://127.0.0.1:{}{}", self.port, BASE)
+    }
+
+    pub fn fault(&self, f: Fault) {
+        self.st.once.lock().push(f);
+    }
+
+    pub fn sticky(&self, f: Fault) {
+        self.st.sticky.lock().push(f);
+    }
+
+    pub fn clear(&self) {
+        self.st.once.lock().clear();
+        self.st.sticky.lock().clear();
+    }
+
+    pub fn faults_used(&self) -> bool {
+        self.st.once.lock().is_empty()
+    }
+
+    /// class 2 (locks) in OPTIONS, or class 1 only
+    pub fn set_class2(&self, on: bool) {
+        self.st.class2.store(on, Ordering::SeqCst);
+    }
+
+    pub fn set_abs_href(&self, on: bool) {
+        self.st.abs_href.store(on, Ordering::SeqCst);
+    }
+
+    pub fn set_clock(&self, ahead_s: i64) {
+        *self.st.clock.lock() = ahead_s;
+    }
+
+    pub fn now(&self) -> i64 {
+        now(&self.st)
+    }
+
+    pub fn requests(&self) -> u32 {
+        self.st.requests.load(Ordering::SeqCst)
+    }
+
+    /// the files (not folders) below a path
+    pub fn files(&self, under: &str) -> Vec<String> {
+        let u = under.trim_matches('/');
+        self.st.nodes.lock().iter().filter(|(p, n)| !n.dir && (u.is_empty() || p.starts_with(&format!("{}/", u)))).map(|(p, _)| p.clone()).collect()
+    }
+
+    pub fn file(&self, path: &str) -> Option<Vec<u8>> {
+        self.st.nodes.lock().get(path.trim_matches('/')).filter(|n| !n.dir).map(|n| n.data.clone())
+    }
+
+    /// a file behind the client's back (its folders made)
+    pub fn set_file(&self, path: &str, data: &[u8]) {
+        let p = path.trim_matches('/');
+        let t = self.now();
+        let mut nodes = self.st.nodes.lock();
+        let mut at = String::new();
+        for part in p.split('/').collect::<Vec<_>>().split_last().map(|(_, d)| d.to_vec()).unwrap_or_default() {
+            if !at.is_empty() {
+                at.push('/');
+            }
+            at.push_str(part);
+            nodes.entry(at.clone()).or_insert(Node { dir: true, data: Vec::new(), mtime: t });
+        }
+        nodes.insert(String::from(p), Node { dir: false, data: Vec::from(data), mtime: t });
+    }
+
+    pub fn remove(&self, path: &str) {
+        self.st.nodes.lock().remove(path.trim_matches('/'));
+    }
+
+    pub fn age(&self, path: &str, secs: i64) {
+        let t = self.now() - secs;
+        if let Some(n) = self.st.nodes.lock().get_mut(path.trim_matches('/')) {
+            n.mtime = t;
+        }
+    }
+
+    /// the server forgets every lock (a restart without a lock database)
+    pub fn forget_locks(&self) {
+        self.st.locks.lock().clear();
+    }
+
+    pub fn locked(&self, path: &str) -> bool {
+        let t = self.now();
+        self.st.locks.lock().get(path.trim_matches('/')).is_some_and(|l| l.until > t)
+    }
+}
+
+impl Drop for DavSrv {
+    fn drop(&mut self) {
+        self.st.stop.store(true, Ordering::SeqCst);
+    }
+}
+
+fn now(st: &Shared) -> i64 {
+    plat::unix_time_ns().div_euclid(1_000_000_000) + *st.clock.lock()
+}
+
+fn fault_for(st: &Shared, op: Op, ranged: bool) -> Option<Fault> {
+    let mut once = st.once.lock();
+    if let Some(i) = once.iter().position(|f| f.fits(op, ranged)) {
+        return Some(once.remove(i));
+    }
+    st.sticky.lock().iter().copied().find(|f| f.fits(op, ranged))
+}
+
+fn write(s: &TcpStream, st: &Shared, status: u16, headers: &[(&str, String)], body: &[u8], head_only: bool) -> bool {
+    let mut out = format!("HTTP/1.1 {} {}\r\nDate: {}\r\nServer: coretest-dav\r\n", status, netio::http::reason(status), netpkt::http::http_date(now(st)));
+    if !headers.iter().any(|(n, _)| n.eq_ignore_ascii_case("content-length")) {
+        out.push_str(&format!("Content-Length: {}\r\n", body.len()));
+    }
+    for (n, v) in headers {
+        out.push_str(&format!("{}: {}\r\n", n, v));
+    }
+    out.push_str("\r\n");
+    let mut all = out.into_bytes();
+    if !head_only {
+        all.extend_from_slice(body);
+    }
+    s.write_all(&all).is_ok()
+}
+
+fn plain(s: &TcpStream, st: &Shared, status: u16, head_only: bool) -> bool {
+    write(s, st, status, &[], b"", head_only)
+}
+
+fn serve(st: &Shared, s: TcpStream) {
+    s.set_timeouts(Some(30_000), Some(30_000));
+    let mut rd = Reader::new(&s);
+    loop {
+        let Ok((start, h)) = rd.head() else { return };
+        let Ok(body) = rd.body(&h, 512 << 20, false) else { return };
+        st.requests.fetch_add(1, Ordering::SeqCst);
+        let mut parts = start.split(' ');
+        let (method, target) = (parts.next().unwrap_or(""), parts.next().unwrap_or("/"));
+        if !answer(st, &s, method, target, &h, &body) || h.has_token("connection", "close") {
+            return;
+        }
+    }
+}
+
+// the path below BASE of a request target or a Destination URL (None: outside)
+fn rel_of(target: &str) -> Option<String> {
+    let t = match target.split_once("://") {
+        Some((_, rest)) => rest.find('/').map_or("/", |i| &rest[i..]),
+        None => target,
+    };
+    let (path, _) = netio::url::split_target(t);
+    let p = netio::url::percent_decode(path, false);
+    let rel = p.strip_prefix(BASE).or_else(|| (p == BASE.trim_end_matches('/')).then_some(""))?;
+    Some(String::from(rel.trim_matches('/')))
+}
+
+fn parent(p: &str) -> &str {
+    p.rsplit_once('/').map_or("", |(d, _)| d)
+}
+
+// the token of an If header "(<token>)" or a Lock-Token "<token>"
+fn token_in(v: Option<&str>) -> Option<String> {
+    let v = v?;
+    let a = v.find('<')? + 1;
+    let b = a + v[a..].find('>')?;
+    Some(String::from(&v[a..b]))
+}
+
+// whether a write to `p` is kept out by a lock the request does not name
+fn kept_out(st: &Shared, p: &str, h: &Headers) -> bool {
+    let t = now(st);
+    let mut locks = st.locks.lock();
+    locks.retain(|_, l| l.until > t);
+    locks.get(p).is_some_and(|l| token_in(h.get("if")).as_deref() != Some(l.token.as_str()))
+}
+
+fn answer(st: &Shared, s: &TcpStream, method: &str, target: &str, h: &Headers, body: &[u8]) -> bool {
+    let head_only = method == "HEAD";
+    let want = format!("Basic {}", crypto::b64::encode(format!("{}:{}", USER, PASSWORD).as_bytes()));
+    if h.get("authorization") != Some(want.as_str()) {
+        return write(s, st, 401, &[("WWW-Authenticate", String::from("Basic realm=\"coretest\""))], b"", head_only);
+    }
+    let Some(p) = rel_of(target) else { return plain(s, st, 404, head_only) };
+    let range = h.get("range");
+    let op = match method {
+        "GET" => Op::Get,
+        "PUT" => Op::Put,
+        "PROPFIND" => Op::Propfind,
+        "MOVE" => Op::Move,
+        _ => Op::Other,
+    };
+    let fault = fault_for(st, op, range.is_some());
+    match fault {
+        Some(Fault::Busy) => return plain(s, st, 503, head_only),
+        Some(Fault::Down) => return plain(s, st, 500, head_only),
+        Some(Fault::DropPut) => return false,
+        _ => {}
+    }
+    let t = now(st);
+    match method {
+        "OPTIONS" => {
+            let dav = if st.class2.load(Ordering::SeqCst) { "1, 2" } else { "1" };
+            write(s, st, 200, &[("DAV", String::from(dav)), ("Allow", String::from("OPTIONS, GET, HEAD, PUT, DELETE, MKCOL, MOVE, PROPFIND, LOCK, UNLOCK"))], b"", false)
+        }
+        "GET" | "HEAD" => {
+            let found = st.nodes.lock().get(&p).map(|n| (n.dir, n.data.clone(), n.mtime));
+            let Some((dir, data, mtime)) = found else { return plain(s, st, 404, head_only) };
+            if dir {
+                return write(s, st, 200, &[("Content-Type", String::from("text/html"))], b"<html></html>", head_only);
+            }
+            let common = [("Last-Modified", netpkt::http::http_date(mtime)), ("ETag", etag(&data)), ("Accept-Ranges", String::from("bytes"))];
+            if let (Some(r), "GET", true) = (range, method, fault != Some(Fault::IgnoreRange)) {
+                let Some((a, b)) = r.strip_prefix("bytes=").and_then(|x| x.split_once('-')) else { return plain(s, st, 400, false) };
+                let (Ok(a), Ok(b)) = (a.parse::<u64>(), b.parse::<u64>()) else { return plain(s, st, 400, false) };
+                if a >= data.len() as u64 {
+                    return write(s, st, 416, &[("Content-Range", format!("bytes */{}", data.len()))], b"", false);
+                }
+                let shift = if fault == Some(Fault::WrongRange) { 1 } else { 0 };
+                let a = (a + shift).min(data.len() as u64 - 1) as usize;
+                let b = (b as usize).min(data.len() - 1).max(a);
+                let mut hs = Vec::from(common);
+                hs.push(("Content-Range", format!("bytes {}-{}/{}", a, b, data.len())));
+                if fault == Some(Fault::CutGet) {
+                    hs.push(("Content-Length", format!("{}", b + 1 - a)));
+                    let _ = write(s, st, 206, &hs, &data[a..a + (b + 1 - a) / 2], false);
+                    return false;
+                }
+                return write(s, st, 206, &hs, &data[a..=b], false);
+            }
+            match fault {
+                Some(Fault::CutGet) => {
+                    let _ = write(s, st, 200, &[("Content-Length", format!("{}", data.len()))], &data[..data.len() / 2], false);
+                    false
+                }
+                Some(Fault::NoLength) => {
+                    let head = format!("HTTP/1.1 200 OK\r\nDate: {}\r\nConnection: close\r\n\r\n", netpkt::http::http_date(t));
+                    let _ = s.write_all(head.as_bytes());
+                    let _ = s.write_all(&data[..data.len() / 2]);
+                    false
+                }
+                _ => write(s, st, 200, &common, &data, head_only),
+            }
+        }
+        "PUT" => {
+            if kept_out(st, &p, h) {
+                return plain(s, st, 423, false);
+            }
+            let mut nodes = st.nodes.lock();
+            if !nodes.get(parent(&p)).is_some_and(|n| n.dir) || p.is_empty() {
+                return plain(s, st, 409, false);
+            }
+            if nodes.get(&p).is_some_and(|n| n.dir) {
+                return plain(s, st, 405, false);
+            }
+            let data = if fault == Some(Fault::PutShort) { &body[..body.len() / 2] } else { body };
+            let had = nodes.insert(p, Node { dir: false, data: Vec::from(data), mtime: t }).is_some();
+            drop(nodes);
+            plain(s, st, if had { 204 } else { 201 }, false)
+        }
+        "MKCOL" => {
+            let mut nodes = st.nodes.lock();
+            if nodes.contains_key(&p) {
+                return plain(s, st, 405, false);
+            }
+            if !nodes.get(parent(&p)).is_some_and(|n| n.dir) {
+                return plain(s, st, 409, false);
+            }
+            nodes.insert(p, Node { dir: true, data: Vec::new(), mtime: t });
+            drop(nodes);
+            plain(s, st, 201, false)
+        }
+        "DELETE" => {
+            if kept_out(st, &p, h) {
+                return plain(s, st, 423, false);
+            }
+            let mut nodes = st.nodes.lock();
+            if p.is_empty() || !nodes.contains_key(&p) {
+                return plain(s, st, 404, false);
+            }
+            let sub = format!("{}/", p);
+            nodes.retain(|k, _| *k != p && !k.starts_with(&sub));
+            drop(nodes);
+            plain(s, st, 204, false)
+        }
+        "MOVE" => {
+            if fault == Some(Fault::MoveFail) {
+                return plain(s, st, 500, false);
+            }
+            let Some(dest) = h.get("destination").and_then(rel_of) else { return plain(s, st, 502, false) };
+            let overwrite = h.get("overwrite").map(|o| o.trim()) != Some("F");
+            if kept_out(st, &p, h) || kept_out(st, &dest, h) {
+                return plain(s, st, 423, false);
+            }
+            let mut nodes = st.nodes.lock();
+            let Some(node) = nodes.remove(&p) else { return plain(s, st, 404, false) };
+            if !nodes.get(parent(&dest)).is_some_and(|n| n.dir) {
+                nodes.insert(p, node);
+                return plain(s, st, 409, false);
+            }
+            let existed = nodes.contains_key(&dest);
+            if existed && !overwrite {
+                nodes.insert(p, node);
+                return plain(s, st, 412, false);
+            }
+            if existed {
+                // RFC 4918 9.9.3: the target is removed first
+                nodes.remove(&dest);
+                if fault == Some(Fault::MoveCrash) {
+                    nodes.insert(p, node);
+                    return false;
+                }
+            }
+            nodes.insert(dest, node);
+            drop(nodes);
+            plain(s, st, if existed { 204 } else { 201 }, false)
+        }
+        "PROPFIND" => propfind(st, s, &p, h, fault),
+        "LOCK" => {
+            let timeout = h.get("timeout").and_then(|v| v.trim().strip_prefix("Second-")).and_then(|n| n.parse::<i64>().ok()).unwrap_or(600).min(86_400);
+            let mut locks = st.locks.lock();
+            locks.retain(|_, l| l.until > t);
+            if let Some(tok) = token_in(h.get("if")) {
+                // a renewal
+                return match locks.get_mut(&p) {
+                    Some(l) if l.token == tok => {
+                        l.until = t + timeout;
+                        drop(locks);
+                        write(s, st, 200, &[("Content-Type", String::from("application/xml"))], lockdiscovery(&tok, timeout).as_bytes(), false)
+                    }
+                    _ => plain(s, st, 412, false),
+                };
+            }
+            if locks.contains_key(&p) {
+                return plain(s, st, 423, false);
+            }
+            let created = {
+                let mut nodes = st.nodes.lock();
+                if !nodes.get(parent(&p)).is_some_and(|n| n.dir) {
+                    return plain(s, st, 409, false);
+                }
+                let had = nodes.contains_key(&p);
+                if !had {
+                    nodes.insert(p.clone(), Node { dir: false, data: Vec::new(), mtime: t });
+                }
+                !had
+            };
+            let tok = format!("opaquelocktoken:{}", crypto::hex(&plat::random_bytes::<16>()));
+            locks.insert(p, DavLock { token: tok.clone(), until: t + timeout });
+            drop(locks);
+            write(s, st, if created { 201 } else { 200 }, &[("Lock-Token", format!("<{}>", tok)), ("Content-Type", String::from("application/xml"))], lockdiscovery(&tok, timeout).as_bytes(), false)
+        }
+        "UNLOCK" => {
+            let tok = token_in(h.get("lock-token"));
+            let mut locks = st.locks.lock();
+            match locks.get(&p) {
+                Some(l) if Some(&l.token) == tok.as_ref() => {
+                    locks.remove(&p);
+                    drop(locks);
+                    plain(s, st, 204, false)
+                }
+                _ => plain(s, st, 409, false),
+            }
+        }
+        _ => plain(s, st, 405, head_only),
+    }
+}
+
+fn etag(data: &[u8]) -> String {
+    // (cheap: a server's ETag only has to change with the content, and these are not compared)
+    let head = &data[..data.len().min(64)];
+    format!("\"{:x}-{}\"", data.len(), crypto::hex(&crypto::sha256(head))[..16].to_ascii_lowercase())
+}
+
+fn esc(s: &str) -> String {
+    formats::xml::escape(s).unwrap_or_default()
+}
+
+fn lockdiscovery(tok: &str, timeout: i64) -> String {
+    format!(
+        "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<D:prop xmlns:D=\"DAV:\"><D:lockdiscovery><D:activelock><D:locktype><D:write/></D:locktype><D:lockscope><D:exclusive/></D:lockscope><D:depth>0</D:depth><D:timeout>Second-{}</D:timeout><D:locktoken><D:href>{}</D:href></D:locktoken></D:activelock></D:lockdiscovery></D:prop>",
+        timeout,
+        esc(tok)
+    )
+}
+
+fn propfind(st: &Shared, s: &TcpStream, p: &str, h: &Headers, fault: Option<Fault>) -> bool {
+    let depth = h.get("depth").map(|d| d.trim()).unwrap_or("infinity");
+    if depth != "0" && depth != "1" {
+        return plain(s, st, 403, false);
+    }
+    let nodes = st.nodes.lock();
+    let Some(me) = nodes.get(p) else { return plain(s, st, 404, false) };
+    let mut list: Vec<(String, bool, u64, i64, String)> = alloc::vec![(String::from(p), me.dir, me.data.len() as u64, me.mtime, etag(&me.data))];
+    if depth == "1" && me.dir {
+        let sub = if p.is_empty() { String::new() } else { format!("{}/", p) };
+        for (k, n) in nodes.range(sub.clone()..) {
+            let Some(rest) = k.strip_prefix(&sub) else { break };
+            if rest.is_empty() || rest.contains('/') {
+                continue;
+            }
+            list.push((k.clone(), n.dir, n.data.len() as u64, n.mtime, etag(&n.data)));
+        }
+    }
+    drop(nodes);
+    let port = *st.port.lock();
+    let href = |path: &str, dir: bool| {
+        let mut x = format!("{}{}", BASE, netfs::sigv4::uri_encode(path, true));
+        if dir && !path.is_empty() {
+            x.push('/');
+        }
+        if st.abs_href.load(Ordering::SeqCst) { format!("http://127.0.0.1:{}{}", port, x) } else { x }
+    };
+    let mut x = String::from("<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<D:multistatus xmlns:D=\"DAV:\">\n");
+    let entry = |x: &mut String, path: &str, dir: bool, size: u64, mtime: i64, tag: &str| {
+        x.push_str(&format!("  <D:response>\n    <D:href>{}</D:href>\n    <D:propstat>\n      <D:prop>\n", esc(&href(path, dir))));
+        if dir {
+            x.push_str("        <D:resourcetype><D:collection/></D:resourcetype>\n");
+        } else {
+            x.push_str("        <D:resourcetype/>\n");
+            if fault != Some(Fault::NoSize) {
+                x.push_str(&format!("        <D:getcontentlength>{}</D:getcontentlength>\n", size));
+            }
+            if fault != Some(Fault::NoTime) {
+                x.push_str(&format!("        <D:getlastmodified>{}</D:getlastmodified>\n", netpkt::http::http_date(mtime)));
+            }
+            x.push_str(&format!("        <D:getetag>{}</D:getetag>\n", esc(tag)));
+        }
+        x.push_str("      </D:prop>\n      <D:status>HTTP/1.1 200 OK</D:status>\n    </D:propstat>\n");
+        if !dir && fault == Some(Fault::NoSize) {
+            x.push_str("    <D:propstat><D:prop><D:getcontentlength/></D:prop><D:status>HTTP/1.1 404 Not Found</D:status></D:propstat>\n");
+        }
+        if fault == Some(Fault::PropDenied) {
+            x.push_str("    <D:propstat><D:prop><D:getetag/></D:prop><D:status>HTTP/1.1 403 Forbidden</D:status></D:propstat>\n");
+        }
+        x.push_str("  </D:response>\n");
+    };
+    for (path, dir, size, mtime, tag) in &list {
+        entry(&mut x, path, *dir, *size, *mtime, tag);
+    }
+    match fault {
+        Some(Fault::Outside) => x.push_str("  <D:response><D:href>/elsewhere/x</D:href><D:propstat><D:prop><D:resourcetype/><D:getcontentlength>1</D:getcontentlength><D:getlastmodified>Sat, 05 Dec 2026 10:00:00 GMT</D:getlastmodified></D:prop><D:status>HTTP/1.1 200 OK</D:status></D:propstat></D:response>\n"),
+        Some(Fault::Deep) => {
+            let deep = if p.is_empty() { String::from("a/b/c") } else { format!("{}/a/b", p) };
+            entry(&mut x, &deep, false, 1, now(st), "\"x\"");
+        }
+        Some(Fault::BadStatus) => x.push_str(&format!("  <D:response><D:href>{}</D:href><D:status>HTTP/1.1 500 Internal Server Error</D:status></D:response>\n", esc(&href(&format!("{}{}zz", p, if p.is_empty() { "" } else { "/" }), false)))),
+        _ => {}
+    }
+    x.push_str("</D:multistatus>\n");
+    let mut b = x.into_bytes();
+    if fault == Some(Fault::CutXml) {
+        b.truncate(b.len() / 2);
+    }
+    write(s, st, 207, &[("Content-Type", String::from("application/xml; charset=\"utf-8\""))], &b, false)
+}

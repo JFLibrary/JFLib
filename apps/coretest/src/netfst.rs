@@ -1,4 +1,4 @@
-// netfst -- lib/netfs: SigV4 against the four examples of AWS's S3 documentation (GET with a
+// netfst -- lib/netfs (WebDAV: netfsdavt.rs): SigV4 against the four examples of AWS's S3 documentation (GET with a
 // range, PUT, a sub-resource, a listing with a query), then netfs::s3::Bucket against s3srv:
 // objects with keys of any letter, ranges (also past the end and empty), HEAD, DELETE, listings
 // in pages with a delimiter -- and the faults: a body cut short (tried again; without tries an
@@ -28,6 +28,8 @@ pub fn run(t: &mut T) {
     objects(t, &srv);
     listings(t, &srv);
     faults(t, &srv);
+    drop(srv);
+    crate::netfsdavt::run(t);
 }
 
 fn hs(list: &[(&str, &str)]) -> Vec<(String, String)> {

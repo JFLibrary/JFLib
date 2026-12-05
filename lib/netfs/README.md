@@ -1,11 +1,12 @@
 # jflib-netfs
 
 Clients for files on servers, part of [JFLib](https://jflib.org): Amazon S3 and the many services
-that speak its API (MinIO, Ceph, Garage, Cloudflare R2 and others), with AWS Signature Version 4.
+that speak its API (MinIO, Ceph, Garage, Cloudflare R2 and others), with AWS Signature Version 4,
+and WebDAV (Nextcloud, ownCloud, Apache, nginx, a NAS).
 It is plain Rust, without the standard library and without a line of `unsafe` code, on top of
 JFLib's own HTTP client, so TLS, proxies, connection pools and timeouts are set in one place.
-Backups (JFLib's `cas` keeps whole repositories in a bucket with it), uploads, sync tools and
-anything else that keeps data in object storage can use it.
+Backups (JFLib's `cas` keeps whole repositories in a bucket or a WebDAV folder with it), uploads,
+sync tools and anything else that keeps data on a server can use it.
 
 ## How it is used
 
@@ -33,6 +34,25 @@ for o in bucket.list("reports/", Some("/"))?.objects {
 `ENDPOINT/BUCKET/KEY`, the way MinIO and most self-hosted services expect it. Temporary
 credentials carry their session token in `Credentials::session_token`.
 
+A WebDAV server is a base folder and a login:
+
+```rust
+use jflib::netfs::dav::{Config, Dav};
+
+let cfg = Config::new("https://cloud.example.org/remote.php/dav/files/anna/", "anna", &password).ok_or("bad URL")?;
+let dav = Dav::new(cfg, client);
+dav.mkcol("Backups")?;
+dav.put("Backups/notes.txt", b"...")?;
+for e in dav.list("Backups")?.entries {
+    println!("{} {} bytes{}", e.path, e.size, if e.dir { " (folder)" } else { "" });
+}
+dav.move_to("Backups/notes.txt", "Backups/old.txt", false)?;   // Exists if old.txt is there
+```
+
+It reads files whole or in ranges, writes, makes folders, moves with or without overwriting,
+deletes, lists a folder (PROPFIND with Depth 1) and takes, renews and gives up exclusive locks on
+servers with class 2.
+
 ## What it checks
 
 Nothing a server answers is taken on trust beyond what can be checked. A body must come with its
@@ -41,12 +61,14 @@ read must return the range asked for; a server that ignores `Range` is handled b
 whole object. A listing is read page by page, and every page must hold only keys below the
 prefix, say whether more follow and name a continuation token no page before named: a listing
 that is cut short, loops or does not parse is an error, never a part of the objects that looks
-like all of them. A missing bucket is an error, not an empty one.
+like all of them. A missing bucket is an error, not an empty one. A PROPFIND answer must list only
+entries directly in the folder asked for, give every file its size and time and carry no error
+status; anything else is an error too.
 
 Transient failures (the connection, 500, 502, 503, 504, 429 and S3's `SlowDown`) are tried again
 with waits that double and carry a random part (`Retry`); every request of a `Bucket` is safe to
-repeat. A server that refuses the local clock (`RequestTimeTooSkewed`) gives its own time, and the
-bucket signs with that from then on.
+repeat, and of a `Dav` every one but taking a lock. A server that refuses the local clock
+(`RequestTimeTooSkewed`) gives its own time, and the bucket signs with that from then on.
 
 ## Platforms
 
@@ -62,9 +84,9 @@ version and are released together.
 ## What's new in 0.2.2
 
 The crate is new: S3 with SigV4 (get, ranges, head, put, delete, listings in pages), checked against
-AWS's own signing examples, a test server that breaks its answers on purpose, MinIO and rclone. It
-comes with the next release; the
-[changelog](https://docs.rs/crate/jflib-netfs/latest/source/CHANGELOG.md) has the details.
+AWS's own signing examples, and WebDAV (files, folders, PROPFIND, MOVE, locks); both against test
+servers that break their answers on purpose and against rclone. It comes with the next release;
+the [changelog](https://docs.rs/crate/jflib-netfs/latest/source/CHANGELOG.md) has the details.
 
 ## Documentation
 

@@ -34,6 +34,7 @@ use alloc::format;
 use alloc::string::String;
 
 mod cast;
+mod casdavt;
 mod casremt;
 mod cmst;
 mod crypto;
@@ -53,6 +54,8 @@ mod xmlt;
 mod lz;
 mod lzs;
 mod metricst;
+mod davsrv;
+mod netfsdavt;
 mod netfst;
 mod netfsx;
 mod netpktt;

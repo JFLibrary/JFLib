@@ -420,7 +420,9 @@ fn answer(st: &Shared, s: &TcpStream, method: &str, target: &str, h: &Headers, b
 }
 
 fn etag(data: &[u8]) -> String {
-    format!("\"{}\"", &crypto::hex(&crypto::sha256(data))[..32])
+    // (cheap: a server's ETag only has to change with the content, and these are not compared)
+    let head = &data[..data.len().min(64)];
+    format!("\"{:x}-{}\"", data.len(), crypto::hex(&crypto::sha256(head))[..16].to_ascii_lowercase())
 }
 
 fn esc(s: &str) -> String {

@@ -8,6 +8,8 @@
 //                                         one holder at a time (Store::lock)
 //   remote::S3Store::new(bucket, prefix)  a repository in an S3 bucket (netfs::s3), the
 //                                         layout of a folder, lock objects (remote/lock.rs)
+//   remote::DavStore::new(dav, prefix)    in a WebDAV folder (netfs::dav): files written to tmp/
+//                                         and moved into place, the server's LOCK or lock objects
 //   repo.writer() -> Writer               put(kind, bytes) / put_stream(reader) -> chunk ids,
 //                                         finish() (packs and indexes are durable);
 //                                         finish_unsaved() -> (stats, Unsaved): the same, and
