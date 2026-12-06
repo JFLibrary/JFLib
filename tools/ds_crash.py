@@ -81,7 +81,7 @@ def main():
     ap.add_argument("--key", action="store_true", help="an encrypted store")
     ap.add_argument("--seed", type=int, default=1)
     ap.add_argument("--snap", type=int, default=64 << 10, help="checkpoint threshold in bytes")
-    ap.add_argument("--keep", action="store_true", help="keep the store's folder")
+    ap.add_argument("--keep", action="store_true", help="keep the store's folder (db, and db-killed: the store as the last kill left it)")
     a = ap.parse_args()
     cmd = command(a.target)
     tmp = Path(tempfile.mkdtemp(prefix="ds-crash-"))
@@ -143,6 +143,11 @@ def main():
                 ok = False
                 break
             last = seen["last"]
+            if a.keep:
+                # the store as the kill left it, before the verifier's open (its recovery steps and
+                # probe writes change it): kept beside as db-killed
+                shutil.rmtree(tmp / "db-killed", ignore_errors=True)
+                shutil.copytree(tmp / "db", tmp / "db-killed")
             # (bounded: an open or check that hangs is a failed round, not a run that never ends;
             # run kills the verifier when the time is up)
             try:

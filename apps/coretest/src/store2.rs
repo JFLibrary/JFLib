@@ -437,7 +437,9 @@ fn legacy_plain(t: &mut T) {
             t.check("legacy: and it writes", s.put("jobs", "d", rec(5)).is_ok());
         }
     }
-    t.check("legacy: once", Store::open_with(&dir, opts()).is_ok_and(|s| !s.recovery().migrated && s.count("jobs") == 3 && s.seq() == 6 && s.get("jobs", "c") == Some(Value::object([("n", Value::u64(4))]))));
+    // the whole converted store after the reopen: every id and value of both collections
+    let jobs = alloc::vec![(String::from("b"), rec(2)), (String::from("c"), Value::object([("n", Value::u64(4))])), (String::from("d"), rec(5))];
+    t.check("legacy: once", Store::open_with(&dir, opts()).is_ok_and(|s| !s.recovery().migrated && s.seq() == 6 && s.list("jobs") == jobs && s.list("users") == [(String::from("u1"), rec(3))]));
     rm(&dir);
     // only a log, and a page file left half written by a conversion that was cut off
     let dir = tmp("store-legacy-log");

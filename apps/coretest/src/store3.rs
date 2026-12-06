@@ -20,7 +20,10 @@
 // generation; the pages of an index build that failed in a repair go back to the free ones; the
 // index entries of a transaction and of the overlays are bounded, not by the log's size (also a
 // delete's, also an Index::by added again); two different meta pages of one generation with
-// the same seq or without wal.log; the replay of a log written with a larger threshold
+// the same seq or without wal.log; the replay of a log written with a larger threshold; a
+// damaged newest slot without wal.log after the first generation; a tie repaired; a unique key
+// kept by a record the transaction changes elsewhere; the replay of a repair bounded too; a kept
+// page file's name taken in another case
 
 use alloc::format;
 use alloc::string::String;
@@ -88,6 +91,11 @@ pub fn run(t: &mut T) {
     index_entry_budget(t);
     conflict_cases(t);
     replay_bound(t);
+    no_log_later_generation(t);
+    tie_repair_rebuilds(t);
+    unique_kept_by_changed(t);
+    replay_bound_repair(t);
+    bad_name_any_case(t);
 }
 
 fn wal_of(dir: &str) -> String {
@@ -1545,8 +1553,10 @@ fn attach_budget(t: &mut T) {
         t.check("attach budget: (an Index::by stored)", s.add_index("c", "many", many()).is_ok() && s.compact().is_ok());
     }
     {
-        // after an open, not added: eleven records, about 68 MB of entries for it
-        let Some(s) = opened(t, &dir, Store::open_with(&dir, opts())) else { return };
+        // after an open, not added: eleven records, about 68 MB of entries for it.  The threshold
+        // far above them (128 MiB): only the 64 MiB limit of attach empties the log, not the
+        // checkpoint an overlay that large would call for
+        let Some(s) = opened(t, &dir, Store::open_with(&dir, Options { snapshot_bytes: 128 << 20, ..opts() })) else { return };
         let mut ok = true;
         for i in 0..11u32 {
             ok &= s.put("c", &id(i), Value::object([("n", Value::u64(i as u64))])).is_ok();
@@ -1641,5 +1651,147 @@ fn replay_bound(t: &mut T) {
     let after = plat::read_file(&data_of(&dir)).map_or(0, |b| slot_generation(&b, 0).max(slot_generation(&b, 1)));
     t.check(&format!("replay bound: the replay writes checkpoints as it goes (generation {before} -> {after})"), opened_ok && after >= before + 3);
     t.check("replay bound: ... and the log is empty after the open", plat::read_file(&wal_of(&dir)).is_some_and(|b| b.is_empty()));
+    rm(&dir);
+}
+
+/// generation 3 damaged, generation 2 intact, wal.log gone: no first open cut off (that is
+/// generation 1 only), so the open refuses instead of copying 2 over 3 and losing what 3 held
+fn no_log_later_generation(t: &mut T) {
+    let dir = tmp("store3-no-log-later");
+    {
+        let Some(s) = opened(t, &dir, Store::open_with(&dir, opts())) else { return };
+        let _ = s.put("c", "a", rec(1));
+        let _ = s.compact();
+        let _ = s.put("c", "b", rec(2));
+        let _ = s.compact();
+    }
+    let path = data_of(&dir);
+    let b = plat::read_file(&path).unwrap_or_default();
+    let newest = if slot_generation(&b, 0) > slot_generation(&b, 1) { 0 } else { 1 };
+    let ok = slot_generation(&b, newest) == 3 && flip(&path, newest * 4096 + 64) && plat::delete(&wal_of(&dir));
+    t.check("no log, generation 3 damaged: (wal.log gone)", ok);
+    t.check("no log, generation 3 damaged: the open is Corrupt, not generation 2", matches!(Store::open_with(&dir, opts()), Err(StoreError::Corrupt(_))));
+    t.check("no log, generation 3 damaged: ... repair takes generation 2", Store::open_with(&dir, Options { repair: true, ..opts() }).is_ok_and(|s| s.count("c") == 1 && s.recovery().repaired.is_some() && s.check().is_ok()));
+    rm(&dir);
+}
+
+/// two meta pages of one generation and seq: one with a unique index, one (an empty store's)
+/// without, and a frame after them that puts a duplicate -- repair takes the lower slot and
+/// builds the indexes anew, leaving out the unique one the records do not fit (it was put in
+/// with two holders)
+fn tie_repair_rebuilds(t: &mut T) {
+    let other = tmp("store3-tie-repair-other");
+    {
+        // an empty store at generation 3, seq 2
+        let Some(o) = opened(t, &other, Store::open_with(&other, opts())) else { return };
+        let _ = o.delete("x", "none");
+        let _ = o.compact();
+        let _ = o.delete("x", "none");
+        let _ = o.compact();
+    }
+    let ob = plat::read_file(&data_of(&other)).unwrap_or_default();
+    rm(&other);
+    let dir = tmp("store3-tie-repair");
+    {
+        // generation 2 (add_index, seq 1), generation 3 (seq 2): a unique index over a record
+        let Some(s) = opened(t, &dir, Store::open_with(&dir, opts())) else { return };
+        let _ = s.add_index("c", "k", Index::field("k").unique());
+        let _ = s.put("c", "r1", Value::object([("k", Value::string("x"))]));
+        let _ = s.compact();
+    }
+    let path = data_of(&dir);
+    let mut b = plat::read_file(&path).unwrap_or_default();
+    let (mine, theirs) = (if slot_generation(&b, 0) == 3 { 0 } else { 1 }, if slot_generation(&ob, 0) == 3 { 0 } else { 1 });
+    // this store's generation 3 in slot 0, the other's in slot 1: the tie takes slot 0
+    let ok = b.len() >= 8192 && ob.len() >= 8192 && slot_generation(&b, mine) == 3 && slot_generation(&ob, theirs) == 3 && {
+        let (m, o) = (b[mine * 4096..mine * 4096 + 4096].to_vec(), ob[theirs * 4096..theirs * 4096 + 4096].to_vec());
+        b[..4096].copy_from_slice(&m);
+        b[4096..8192].copy_from_slice(&o);
+        plat::write_file(&path, &b) && plat::write_file(&wal_of(&dir), &raw_frame(b"BCW1", 3, br#"[["put","c","r2",{"k":"x"}]]"#))
+    };
+    t.check("tie repaired: (a unique index in slot 0, an empty store's page of the same generation and seq in slot 1, a duplicate after them)", ok);
+    t.check("tie repaired: refused without repair", matches!(Store::open_with(&dir, opts()), Err(StoreError::Corrupt(_))));
+    let s = Store::open_with(&dir, Options { repair: true, ..opts() });
+    t.check("tie repaired: repair keeps both records, not the unique index", s.as_ref().is_ok_and(|s| s.count("c") == 2 && !s.index_names("c").iter().any(|n| n == "k") && s.check().is_ok()));
+    drop(s);
+    rm(&dir);
+}
+
+/// a transaction changes a record elsewhere that keeps its unique key, and gives the key to
+/// another record too: the first is still its holder -- Conflict (the keys that stay are not
+/// held in memory, so the check finds the holder in the index)
+fn unique_kept_by_changed(t: &mut T) {
+    let dir = tmp("store3-unique-kept");
+    let Some(s) = opened(t, &dir, Store::open_with(&dir, opts())) else { return };
+    let _ = s.add_index("c", "k", Index::field("k").unique());
+    let _ = s.put("c", "a", Value::object([("k", Value::string("x")), ("n", Value::u64(1))]));
+    let r = s.write(|_, tx| {
+        tx.put("c", "a", Value::object([("k", Value::string("x")), ("n", Value::u64(2))]));
+        tx.put("c", "b", Value::object([("k", Value::string("x"))]));
+        Ok::<(), StoreError>(())
+    });
+    t.check("unique, kept by a changed record: another record with its key is a Conflict", matches!(r, Err(StoreError::Conflict(_))) && s.count("c") == 1);
+    // the same after a checkpoint (the holder in the tree, not the overlay)
+    let _ = s.compact();
+    let r = s.write(|_, tx| {
+        tx.put("c", "a", Value::object([("k", Value::string("x")), ("n", Value::u64(3))]));
+        tx.put("c", "b", Value::object([("k", Value::string("x"))]));
+        Ok::<(), StoreError>(())
+    });
+    t.check("unique, kept by a changed record: ... also after a checkpoint", matches!(r, Err(StoreError::Conflict(_))) && s.count("c") == 1);
+    drop(s);
+    rm(&dir);
+}
+
+/// the replay of an open with repair writes checkpoints as the changes pass the threshold too
+/// (while it knows no damage), as replay_bound does without repair
+fn replay_bound_repair(t: &mut T) {
+    let dir = tmp("store3-replay-bound-repair");
+    let big = Options { snapshot_bytes: 64 << 20, ..opts() };
+    let wide = |i: u32| (format!("{}{i:02}", "v".repeat(900)), Value::Array((0..1_500u64).map(Value::u64).collect()));
+    {
+        let Some(s) = opened(t, &dir, Store::open_with(&dir, big)) else { return };
+        let _ = s.add_index("c", "a", Index::field("a"));
+        let mut ok = true;
+        for i in 0..6 {
+            let (id, a) = wide(i);
+            ok &= s.put("c", &id, Value::object([("a", a)])).is_ok();
+        }
+        t.check("replay bound, repair: (six transactions in the log)", ok);
+    }
+    let before = plat::read_file(&data_of(&dir)).map_or(0, |b| slot_generation(&b, 0).max(slot_generation(&b, 1)));
+    let small = Options { snapshot_bytes: 1 << 20, repair: true, ..opts() };
+    let opened_ok = Store::open_with(&dir, small).is_ok_and(|s| s.count("c") == 6 && s.check().is_ok());
+    let after = plat::read_file(&data_of(&dir)).map_or(0, |b| slot_generation(&b, 0).max(slot_generation(&b, 1)));
+    t.check(&format!("replay bound, repair: checkpoints as it goes (generation {before} -> {after})"), opened_ok && after >= before + 3);
+    rm(&dir);
+}
+
+/// a page file without a valid meta page is kept aside by a repair: a DATA.BAD already there
+/// counts as data.bad (a file system that ignores case would make them one file, and the rename
+/// would replace it) -- the name is data.bad.2, and DATA.BAD stays as it was
+fn bad_name_any_case(t: &mut T) {
+    let dir = tmp("store3-bad-case");
+    {
+        let Some(s) = opened(t, &dir, Store::open_with(&dir, opts())) else { return };
+        for i in 0..20u64 {
+            let _ = s.put("c", &format!("r{i:02}"), rec(i));
+        }
+        let _ = s.compact();
+        let _ = s.put("c", "late", rec(99));
+    }
+    let path = data_of(&dir);
+    let mut b = plat::read_file(&path).unwrap_or_default();
+    let upper = plat::fs::join(&dir, "DATA.BAD");
+    let ok = b.len() >= 8192 && {
+        b[..8192].fill(0x5a);
+        plat::write_file(&path, &b) && plat::write_file(&upper, b"an older file kept aside")
+    };
+    t.check("bad name, any case: (no valid meta page, a DATA.BAD beside)", ok);
+    let s = Store::open_with(&dir, Options { repair: true, ..opts() });
+    t.check("bad name, any case: repair starts again from the log", s.as_ref().is_ok_and(|s| s.get("c", "late") == Some(rec(99))));
+    drop(s);
+    let files = files_of(&dir);
+    t.check("bad name, any case: the page file is kept as data.bad.2, DATA.BAD as it was", has(&files, "data.bad.2") && !has(&files, "data.bad") && plat::read_file(&upper).is_some_and(|x| x == b"an older file kept aside"));
     rm(&dir);
 }

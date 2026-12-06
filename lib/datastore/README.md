@@ -203,7 +203,9 @@ holds its records in memory once; the old files go only at the end of an open th
 after the converted page file is durable (a conversion cut off is done again, one that fails
 changes no old file, and what could not be removed goes at the next open). With
 `Options::durable` off nothing is synced: a power cut can then lose the old files and the
-converted ones -- convert with `durable` on, or keep a copy. Ids over 1000 bytes, collection names over 255 and records over
+converted ones -- convert with `durable` on. Either way, make a copy of the folder before the
+first open with 0.3: the conversion replaces the store of 0.2, which 0.2 can read again only from
+that copy. Ids over 1000 bytes, collection names over 255 and records over
 16 MiB of JSON, which 0.2 allowed, stop the conversion with `StoreError::TooLarge`; an open with
 `Options::repair` converts without them and names them in `recovery()`. A repair also converts
 what it can read past a damaged snapshot or log and keeps the files it could not use as

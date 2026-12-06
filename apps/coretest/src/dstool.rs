@@ -17,7 +17,7 @@ use alloc::string::String;
 use alloc::vec::Vec;
 
 use agent_core::json::Value;
-use datastore::{Index, Key, Options, Order, Store, StoreError};
+use datastore::{Index, Key, Options, Order, Store, StoreError, View};
 
 const KEY: [u8; 32] = [0x42; 32];
 
@@ -66,13 +66,39 @@ fn open(dir: &str, key: bool, snap: u64) -> Result<Store, StoreError> {
     }
 }
 
-/// the transactions the store holds (the record c/k each of them writes; none before the
-/// first) -> Err for a record there that holds no number (no proof of an empty store)
-fn count(s: &Store) -> Result<u64, String> {
-    match s.get("c", "k") {
-        None => Ok(0),
-        Some(v) => v.as_u64().ok_or_else(|| format!("the record c/k holds {:?}, not a number of transactions", v)),
+/// what failed in a crash child's transaction: the store, or the record c/k
+enum Fail {
+    Store(StoreError),
+    Marker(String),
+}
+
+impl From<StoreError> for Fail {
+    fn from(e: StoreError) -> Fail {
+        Fail::Store(e)
     }
+}
+
+/// the transactions the record c/k says the store holds (none before the first), read through
+/// a view: a read that fails is an error, not a start at 0; a record that holds no number too
+fn marker(view: &View<'_>) -> Result<u64, Fail> {
+    match view.get("c", "k")? {
+        None => Ok(0),
+        Some(v) => v.as_u64().ok_or_else(|| Fail::Marker(format!("the record c/k holds {:?}, not a number of transactions", v))),
+    }
+}
+
+/// marker() of a store (a transaction without changes writes nothing)
+fn count(s: &Store) -> Result<u64, String> {
+    let mut n = 0;
+    s.write(|view, _| {
+        n = marker(view)?;
+        Ok::<(), Fail>(())
+    })
+    .map_err(|e| match e {
+        Fail::Store(e) => format!("reading c/k: {e}"),
+        Fail::Marker(m) => m,
+    })?;
+    Ok(n)
 }
 
 fn indexes(s: &Store) -> Result<(), StoreError> {
@@ -115,28 +141,27 @@ pub fn crash_child() -> i32 {
         return 1;
     }
     loop {
-        let k = match count(&s) {
-            Ok(n) => n + 1,
-            Err(e) => {
-                say(&format!("error: {e}\n"));
-                return 1;
-            }
-        };
-        let ops = txn(seed, k);
-        let r = s.write(|_, tx| {
-            for (id, v) in &ops {
+        // the next transaction from the marker, read in the same transaction that writes it
+        let mut k = 0;
+        let r = s.write(|view, tx| {
+            k = marker(view)? + 1;
+            for (id, v) in txn(seed, k) {
                 match v {
-                    Some(v) => tx.put("m", id, v.clone()),
-                    None => tx.delete("m", id),
+                    Some(v) => tx.put("m", &id, v),
+                    None => tx.delete("m", &id),
                 }
             }
             tx.put("c", "k", Value::u64(k));
-            Ok::<(), StoreError>(())
+            Ok::<(), Fail>(())
         });
         match r {
             Ok(_) => say(&format!("ok {k}\n")),
-            Err(e) => {
+            Err(Fail::Store(e)) => {
                 say(&format!("error: transaction {k}: {e}\n"));
+                return 1;
+            }
+            Err(Fail::Marker(m)) => {
+                say(&format!("error: {m}\n"));
                 return 1;
             }
         }
@@ -178,6 +203,24 @@ fn compare(s: &Store, m: &BTreeMap<String, Value>, touched: &BTreeSet<String>, p
             let tag = format!("t{t}");
             same(format!("index tag, key {tag}"), s.find("m", "tag", &Key::from(tag.as_str())), ids_where(m, |v| tagged(v, &tag)));
         }
+    }
+    // the whole of n and tag, in key order: an entry beside the right ones, also for a key no
+    // generated transaction uses, shows as one too many
+    if has("n") {
+        let mut want: Vec<(u64, &String)> = m.iter().filter_map(|(id, v)| v.get("n").and_then(Value::as_u64).map(|n| (n, id))).collect();
+        want.sort();
+        same(String::from("index n, all of it"), s.range("m", "n", .., Order::Asc, usize::MAX), want.into_iter().map(|(_, id)| id.clone()).collect());
+    }
+    if has("tag") {
+        let mut want: Vec<(String, &String)> = Vec::new();
+        for (id, v) in m {
+            let mut tags: Vec<String> = v.get("tag").and_then(Value::as_array).map(|a| a.iter().filter_map(|x| x.as_str().map(String::from)).collect()).unwrap_or_default();
+            tags.sort();
+            tags.dedup();
+            want.extend(tags.into_iter().map(|t| (t, id)));
+        }
+        want.sort();
+        same(String::from("index tag, all of it"), s.range("m", "tag", .., Order::Asc, usize::MAX), want.into_iter().map(|(_, id)| id.clone()).collect());
     }
     if has("uid") {
         for id in m.keys() {

@@ -639,7 +639,12 @@ impl State {
                         seen(Err(StoreError::Corrupt(format!("{}.{}: a transaction of more than {} MiB of index entries in the log", coll, name, TX_INDEX_BYTES >> 20))))?;
                         new = Vec::new();
                     }
-                    keys.push((name.clone(), old, new));
+                    // (keys that stay as they were are not kept: a record with many of them, changed
+                    // elsewhere, would hold them twice for nothing -- check_unique still finds it
+                    // as their holder in the index)
+                    if old != new {
+                        keys.push((name.clone(), old, new));
+                    }
                 }
             }
             recs.push(Rec { coll, id, text, existed, keys });
@@ -931,6 +936,10 @@ impl State {
             if index::split(&new).iter().any(|e| 1 + e.len() + id.len() > MAX_KEY) {
                 return Err(StoreError::TooLarge);
             }
+            if old == new {
+                // (its entries in the tree stay right, and holders() finds them)
+                continue;
+            }
             bytes += IdxState::change_bytes(id, &old, &new);
             if bytes > TX_INDEX_BYTES {
                 // more entries than a transaction may make: not in memory -- the caller builds
@@ -1031,18 +1040,22 @@ fn conflict(coll: &str, name: &str, e: &[u8], a: &str, b: &str) -> StoreError {
 
 /// whether a transaction keeps every unique index unique -> the first conflict
 fn check_unique(pg: &mut Pager, colls: &BTreeMap<String, Coll>, recs: &[Rec]) -> StoreResult<()> {
-    let mut touched: BTreeMap<&str, BTreeSet<&str>> = BTreeMap::new();
+    // per index the records whose keys of it the transaction changes (they have them here anew);
+    // one whose keys stay is not in it, and stays the holder of its keys
+    let mut touched: BTreeMap<(&str, &str), BTreeSet<&str>> = BTreeMap::new();
     for r in recs {
-        touched.entry(&r.coll).or_default().insert(&r.id);
+        for (name, _, _) in &r.keys {
+            touched.entry((&r.coll, name)).or_default().insert(&r.id);
+        }
     }
     let mut claimed: BTreeMap<(&str, &str, &[u8]), &str> = BTreeMap::new();
     for r in recs {
         let Some(c) = colls.get(&r.coll) else { continue };
-        let mine = &touched[r.coll.as_str()];
         for (name, _, new) in &r.keys {
             if !c.idx.get(name).is_some_and(|i| i.unique) {
                 continue;
             }
+            let mine = &touched[&(r.coll.as_str(), name.as_str())];
             let ix = &c.idx[name];
             for e in index::split(new) {
                 // another record of this transaction
@@ -1432,9 +1445,10 @@ fn migrate(dir: &str, pager: &mut Pager, opts: &Options) -> StoreResult<(u64, Op
 /// the store's lock) holds: <base>.bad, then <base>.bad.2, .3, ... -- nothing is overwritten (a
 /// stat that fails would make a name that is taken look free, and a rename replaces its target)
 fn bad_name(names: &[String], base: &str) -> String {
+    // (without regard to case: on a file system that ignores it, DATA.BAD is data.bad)
     (1..)
         .map(|n: u32| if n == 1 { format!("{}.bad", base) } else { format!("{}.bad.{}", base, n) })
-        .find(|b| !names.iter().any(|x| x == b))
+        .find(|b| !names.iter().any(|x| x.eq_ignore_ascii_case(b)))
         .unwrap_or_else(|| format!("{}.bad", base))
 }
 
@@ -1737,11 +1751,18 @@ impl Store {
         // (with repair: the entries that can be read; the tolerant rewrite below keeps those)
         let mut cat_lost = Vec::new();
         let colls = load_catalog(&mut pager, catalog, opts.repair.then_some(&mut cat_lost))?;
-        // the frames after the meta page's seq
+        // the frames after the meta page's seq: this pass checks the log and notes their seqs
+        // only -- they are replayed from the same bytes below, one at a time, so no copy of the
+        // log's payloads is held beside it
         let mut last = seq;
-        let mut payloads = Vec::new();
+        let (mut first_payload, mut frames_n) = (None::<u64>, 0u64);
+        let keys = pager.keys.clone();
+        let (checked, first_free) = (found_meta.is_some(), !strict || claim != Claim::None);
         // (after a suspect newer meta page the first frame may start late: looked at below)
-        let scan = wal::frames(&wal_bytes, seq, pager.keys.as_ref(), found_meta.is_some(), true, !strict || claim != Claim::None, &mut last, &mut |s, p| payloads.push((s, p)), &|p| legacy::parse_ops(p).is_some());
+        let scan = wal::frames(&wal_bytes, seq, keys.as_ref(), checked, true, first_free, &mut last, &mut |s, _| {
+            first_payload.get_or_insert(s);
+            frames_n += 1;
+        }, &|p| legacy::parse_ops(p).is_some());
         // frames the meta page covers already, at the start of what stays of the log: its
         // emptying after that meta page was cut off (see below)
         let kept = match &scan {
@@ -1770,7 +1791,7 @@ impl Store {
         // (the log was emptied on it) and frames were written on it, checked against its
         // catalog (a dropped unique index, say) -- the one before lacks what it changed, so
         // repair rebuilds the indexes from the records below
-        let lost_catalog = claim != Claim::None && payloads.first().is_some_and(|(s, _)| *s > seq + 1);
+        let lost_catalog = claim != Claim::None && first_payload.is_some_and(|s| s > seq + 1);
         if lost_catalog && !opts.repair {
             return Err(StoreError::Corrupt(format!("the newest meta page of {} is damaged and the log was written on it (open with repair to use the one before and build the indexes anew)", DATA_FILE)));
         }
@@ -1782,17 +1803,25 @@ impl Store {
                 return Err(StoreError::Corrupt(format!("the two meta pages of {} are different pages of one generation (open with repair to take one)", DATA_FILE)));
             }
         }
-        if suspect && payloads.is_empty() && had_wal {
+        if suspect && frames_n == 0 && had_wal {
             if !opts.repair {
                 return Err(StoreError::Corrupt(format!("the newest meta page of {} is damaged (open with repair to use the one before)", DATA_FILE)));
             }
             rec.repaired = Some(format!("the newest meta page of {} was damaged: the one before is used", DATA_FILE));
         }
         // a first open cut off after one slot (no wal.log yet): the other slot gets the same meta
-        // page before anything is written
+        // page before anything is written -- only a first meta page (generation 1: a new store's,
+        // or a conversion's first commit); a later one beside a damaged slot without wal.log may
+        // have a newer one lost there
         if claim == Claim::Newer && !had_wal {
             if let Some(m) = &found_meta {
-                pager.copy_meta(m)?;
+                if m.generation == 1 {
+                    pager.copy_meta(m)?;
+                } else if !opts.repair {
+                    return Err(StoreError::Corrupt(format!("the newest meta page of {} is damaged and wal.log is gone (open with repair to use the one before)", DATA_FILE)));
+                } else {
+                    rec.repaired = Some(format!("the newest meta page of {} was damaged and wal.log gone: the one before is used", DATA_FILE));
+                }
             }
         }
         let wal = plat::File::open(&wal_path, plat::FO_RW).ok_or_else(|| io("cannot open", &wal_path))?;
@@ -1805,19 +1834,37 @@ impl Store {
         rec.snapshot_seq = seq;
         // (the changes in memory stay under the threshold during the replay too: a log written
         // with a larger one, or frames with many index entries, is written into the page file
-        // as it goes -- not in a repair, whose rewrite comes after)
+        // as it goes)
         let mut replayed = 0u64;
-        for (s, p) in payloads {
-            let recs = st.plan(legacy::parse_ops(&p).unwrap_or_default(), false, opts.repair)?;
-            st.apply(recs);
-            st.seq = s;
-            rec.frames_replayed += 1;
-            replayed += p.len() as u64;
-            if !opts.repair && st.failed.is_none() && (replayed > opts.snapshot_bytes || st.idx_over as u64 > opts.snapshot_bytes) {
-                // (one that fails is tried again by the next commit; the log is intact)
-                let _ = st.write_checkpoint();
-                replayed = 0;
+        let mut failure: Option<StoreError> = None;
+        let mut last = seq;
+        // (the frames the pass above took: the log up to where it was cut, read again)
+        let _ = wal::frames(&wal_bytes[..kept.min(wal_bytes.len())], seq, keys.as_ref(), checked, true, first_free, &mut last, &mut |s, p| {
+            if failure.is_some() {
+                return;
             }
+            match st.plan(legacy::parse_ops(&p).unwrap_or_default(), false, opts.repair) {
+                Ok(recs) => {
+                    st.apply(recs);
+                    st.seq = s;
+                    rec.frames_replayed += 1;
+                    replayed += p.len() as u64;
+                    // (also in a repair, while no damage is known -- with damage the trees cannot
+                    // take a checkpoint, and the changes wait for the tolerant rewrite)
+                    if st.failed.is_none() && st.damage.is_none() && (replayed > opts.snapshot_bytes || st.idx_over as u64 > opts.snapshot_bytes) {
+                        // one that fails ends the open (the log is intact: the next one tries again)
+                        // instead of letting the changes in memory grow past the threshold
+                        if let Err(e) = st.write_checkpoint() {
+                            failure = Some(e);
+                        }
+                        replayed = 0;
+                    }
+                }
+                Err(e) => failure = Some(e),
+            }
+        }, &|p| legacy::parse_ops(p).is_some());
+        if let Some(e) = failure {
+            return Err(e);
         }
         if opts.repair {
             // the meta slots: a damaged one is written over by the meta page of settle below
@@ -1838,6 +1885,12 @@ impl Store {
                 if !found.contains(&d) {
                     found.push(d);
                 }
+            }
+            if let Claim::Conflict(true) = claim {
+                // two meta pages of one generation and seq: the log may have been written against
+                // the other one's catalog (one without a unique index, say) -- the indexes are
+                // built anew from the records
+                found.push(format!("two different meta pages of one generation and seq in {}: the one in the lower slot is used, the indexes are built anew", DATA_FILE));
             }
             if lost_catalog {
                 // the tolerant rewrite builds every index anew from the records (a unique one the

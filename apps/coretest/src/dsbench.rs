@@ -2,12 +2,14 @@
 //
 //   coretest --ds-bench DIR --load [--records N]   fill a new DIR with N records (1 000 000) and an
 //                                                  index
-//   coretest --ds-bench DIR [--records N]          open it until the first query can run (an index
+//   coretest --ds-bench DIR [--records N] [--old-store]
+//                                                  open it until the first query can run (an index
 //                                                  of 0.2 is built again after every open), random
 //                                                  gets, finds and ranges through the index, a
 //                                                  filter over all, the size on disk, the memory
 //
-// Run the two in separate processes: the memory of the second is the one of opening and
+// A folder of 0.2's files needs --old-store (0.3 converts it at the open; the build of 0.2 needs the
+// flag for its own store too).  Run the two in separate processes: the memory of the second is the one of opening and
 // querying; it measures the records the store holds (--records, when given, must match).  Only
 // API that 0.2 has too, so the same file measures the store before U27: the results are checked
 // against what the records must give (count, the hits of find and range, filter and the
@@ -119,6 +121,14 @@ pub fn bench() -> i32 {
         }
         say(&format!("ds-bench load: {n} records in {:.0} ms, {} MB on disk, memory {}\n", ms(t0), disk(dir), memory()));
         return 0;
+    }
+    // a folder of 0.2's files and no data.jfs: 0.3 converts it at the open (and 0.2 cannot read
+    // the result), so only with --old-store -- the build of 0.2 needs it for its own store too
+    let names: Vec<String> = plat::fs::read_dir(dir).unwrap_or_default().into_iter().map(|e| e.name).collect();
+    let old = names.iter().any(|n| (n.starts_with("snap-") && n.ends_with(".bcs")) || (n.starts_with("wal-") && n.ends_with(".log")));
+    if old && !names.iter().any(|n| n == "data.jfs") && !a.iter().any(|x| x == "--old-store") {
+        say(&format!("ds-bench: {dir} holds a store of 0.2, which this build would convert: pass --old-store (with a copy, for 0.3)\n"));
+        return 2;
     }
     let t0 = plat::time_us();
     let s = match Store::open_with(dir, o) {

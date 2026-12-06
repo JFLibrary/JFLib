@@ -153,6 +153,15 @@ impl T {
 
 fn run() -> i32 {
     let args = plat::args();
+    // the datastore tools when their flag is the first argument, before any other mode: the
+    // arguments after it are theirs (a flag where their folder belongs is refused, never a
+    // second mode -- `--ds-bench --bench` is no crypto benchmark)
+    match args.get(1).map(String::as_str) {
+        Some("--ds-crash-child") => return dstool::crash_child(),
+        Some("--ds-crash-verify") => return dstool::crash_verify(),
+        Some("--ds-bench") => return dsbench::bench(),
+        _ => {}
+    }
     let only = plat::arg_value("--only").map(String::from);
     if let Some(f) = plat::arg_value("--vectors") {
         return crypto::vectors(&f);
@@ -188,15 +197,6 @@ fn run() -> i32 {
         let Some(op) = plat::arg_value("--encoding") else { return 2 };
         let rest: alloc::vec::Vec<String> = args.iter().skip_while(|a| a.as_str() != "--encoding").skip(2).cloned().collect();
         return charsett::cli(&op, &rest);
-    }
-    // the datastore tools: the one whose flag comes first -- a flag of another after it is an
-    // argument of the first (which refuses one that starts with --), never a second mode
-    if let Some(i) = args.iter().position(|a| matches!(a.as_str(), "--ds-crash-child" | "--ds-crash-verify" | "--ds-bench")) {
-        return match args[i].as_str() {
-            "--ds-crash-child" => dstool::crash_child(),
-            "--ds-crash-verify" => dstool::crash_verify(),
-            _ => dsbench::bench(),
-        };
     }
     if let Some(code) = server_modes(&args) {
         return code;
