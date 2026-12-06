@@ -12,6 +12,7 @@
 //   connections() / ids() / stats(id) / peer(id) / max_unreliable(id) / congestion(id) /
 //   server_stats() / stop()
 //   set_static_key(secret) / public_key()  the key clients may pin (ClientConfig::server_key)
+//   introduce(host, guest)                 the rendezvous: two UDP clients (Hosts) meet (rendezvous.rs)
 //
 // Threads: one reads the UDP socket; each WebSocket has a reading one (netio's thread of the
 // upgrade) and a writing one, so neither a full socket buffer nor a slow client holds the
@@ -446,6 +447,16 @@ impl Server {
     /// a connection's transport and address
     pub fn peer(&self, id: u32) -> Option<(Transport, Option<SocketAddr>)> {
         self.core.peer(id)
+    }
+
+    /// the rendezvous: introduce two UDP clients, `host` to accept the other's connection and
+    /// `guest` to make it -> the intro's id (endpoint::ServerCore::introduce, rendezvous.rs).  Ok
+    /// says both INTROs are queued, not that they arrived; an INTRO is a control message, bounded by
+    /// reliable::CONTROL_MAX on both sides, not by the clients' max_message
+    pub fn introduce(&mut self, host: u32, guest: u32) -> Result<u64, Error> {
+        let id = self.core.introduce(host, guest, plat::time_us())?;
+        self.flush();
+        Ok(id)
     }
 
     /// the largest unreliable message send takes for a client: one payload, more in pieces up to

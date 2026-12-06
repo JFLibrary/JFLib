@@ -2,14 +2,19 @@
 // Nachrichten"), without I/O
 //
 //   Sender::push(message, chunk_max) -> Size / Backlog     a message cut into chunks
+//   Sender::push_control(message, chunk_max)               one of the channel itself (rendezvous.rs)
 //   Sender::fill(now, rto, resend, room, bucket, out) -> ids   the chunks a RELIABLE packet carries
 //   Sender::sent(seq, ids) / delivered(seq) / lost(seq)     the fate of the packets that carried them
 //   Receiver::take(payload) -> Err(protocol) / Ok             the chunks of a packet that came
-//   Receiver::message() -> Option<Vec<u8>>                  the next whole message, in order
+//   Receiver::message() -> Option<(bool, Vec<u8>)>          the next whole message, in order (true:
+//                                                           a control message)
 //
 // A message is cut into chunks of at most `chunk_max` bytes, each with a number of its own (u16,
 // wrapping) and a flag "more chunks of this message follow".  A RELIABLE packet carries one or
-// more chunk records:  id u16 | flags u8 (1: more) | len u16 | len bytes.  The packet is
+// more chunk records:  id u16 | flags u8 (1: more, 2: control) | len u16 | len bytes.  A control
+// message (U28c: the rendezvous of rendezvous.rs) goes in the same order with flag 2 on every chunk;
+// the receiver hands it to netchan, not to the app, and a message whose chunks disagree on the flag
+// breaks the protocol.  The packet is
 // acknowledged as every packet (conn.rs); a chunk is done when a packet that carried it is
 // Delivered.  Over UDP a chunk goes again when a packet that carried it is Lost, or when no ack
 // came within the retransmission timeout (the round-trip time, four times its variation and the
@@ -48,6 +53,12 @@ pub(crate) const RTO_MAX_US: u64 = 1_000_000;
 const RTO_VAR_MIN_US: f64 = 10_000.0;
 
 const FLAG_MORE: u8 = 1;
+/// a chunk of a control message (rendezvous.rs), not one of the app's
+const FLAG_CONTROL: u8 = 2;
+/// the largest control message of the channel itself (the rendezvous's INTRO, SEEN, REGISTER):
+/// its own bound on both sides, not the app's max_message (a client with a small max_message ended
+/// the link at an INTRO, Protocol; CodeRabbit on #74)
+pub const CONTROL_MAX: usize = 1024;
 
 /// the limits of the reliable channel of a connection
 #[derive(Clone, Copy, Debug)]
@@ -80,6 +91,7 @@ pub fn rto_us(srtt_us: f64, rttvar_us: f64) -> u64 {
 struct Chunk {
     id: u16,
     more: bool,
+    control: bool,
     data: Vec<u8>,
     /// when it last went out (None: not yet, or due again)
     sent_at: Option<u64>,
@@ -112,7 +124,26 @@ impl Sender {
     /// queue a message, cut into chunks of at most `chunk_max` bytes (Size: empty or over
     /// max_message; Backlog: more than max_queued would wait)
     pub fn push(&mut self, msg: &[u8], chunk_max: usize) -> Result<(), Error> {
-        if msg.is_empty() || msg.len() > self.limits.max_message {
+        self.push_as(msg, chunk_max, false)
+    }
+
+    /// whether a message of `len` bytes would be queued now (not Size, not Backlog)
+    pub fn fits(&self, len: usize) -> bool {
+        len > 0 && len <= self.limits.max_message && self.queued.saturating_add(len) <= self.limits.max_queued
+    }
+
+    /// queue a control message of the channel itself (the receiver's netchan takes it, not its app)
+    pub fn push_control(&mut self, msg: &[u8], chunk_max: usize) -> Result<(), Error> {
+        self.push_as(msg, chunk_max, true)
+    }
+
+    /// whether a control message of `len` bytes would be queued now
+    pub fn fits_control(&self, len: usize) -> bool {
+        len > 0 && len <= CONTROL_MAX && self.queued.saturating_add(len) <= self.limits.max_queued
+    }
+
+    fn push_as(&mut self, msg: &[u8], chunk_max: usize, control: bool) -> Result<(), Error> {
+        if msg.is_empty() || msg.len() > if control { CONTROL_MAX } else { self.limits.max_message } {
             return Err(Error::Size);
         }
         if self.queued.saturating_add(msg.len()) > self.limits.max_queued {
@@ -121,7 +152,7 @@ impl Sender {
         let chunk_max = chunk_max.clamp(1, u16::MAX as usize);
         let n = msg.len().div_ceil(chunk_max);
         for (i, piece) in msg.chunks(chunk_max).enumerate() {
-            self.queue.push_back(Chunk { id: self.next_id, more: i + 1 < n, data: Vec::from(piece), sent_at: None, retries: 0, lost: false, acked: false, last: None });
+            self.queue.push_back(Chunk { id: self.next_id, more: i + 1 < n, control, data: Vec::from(piece), sent_at: None, retries: 0, lost: false, acked: false, last: None });
             self.next_id = self.next_id.wrapping_add(1);
         }
         self.queued += msg.len();
@@ -185,7 +216,7 @@ impl Sender {
                 break;
             }
             out.extend_from_slice(&c.id.to_le_bytes());
-            out.push(if c.more { FLAG_MORE } else { 0 });
+            out.push(if c.more { FLAG_MORE } else { 0 } | if c.control { FLAG_CONTROL } else { 0 });
             out.extend_from_slice(&(c.data.len() as u16).to_le_bytes());
             out.extend_from_slice(&c.data);
             used += rec;
@@ -264,17 +295,19 @@ pub struct Receiver {
     max_message: usize,
     /// the id of the next chunk to hand out
     next: u16,
-    /// chunks that came before their turn
-    early: BTreeMap<u16, (bool, Vec<u8>)>,
+    /// chunks that came before their turn (their flags and bytes)
+    early: BTreeMap<u16, (u8, Vec<u8>)>,
     early_bytes: usize,
-    /// the chunks of the message being put together
+    /// the chunks of the message being put together, and whether it is a control message (None:
+    /// no chunk of it yet)
     partial: Vec<u8>,
-    done: VecDeque<Vec<u8>>,
+    partial_control: Option<bool>,
+    done: VecDeque<(bool, Vec<u8>)>,
 }
 
 impl Receiver {
     pub fn new(max_message: usize) -> Receiver {
-        Receiver { max_message, next: 0, early: BTreeMap::new(), early_bytes: 0, partial: Vec::new(), done: VecDeque::new() }
+        Receiver { max_message, next: 0, early: BTreeMap::new(), early_bytes: 0, partial: Vec::new(), partial_control: None, done: VecDeque::new() }
     }
 
     /// the chunk records of a RELIABLE packet that came (authentic, not a duplicate) -> Err when
@@ -287,7 +320,7 @@ impl Receiver {
             let id = u16::from_le_bytes([b[0], b[1]]);
             let flags = b[2];
             let len = u16::from_le_bytes([b[3], b[4]]) as usize;
-            if flags & !FLAG_MORE != 0 || b.len() < CHUNK_HEAD + len || len == 0 {
+            if flags & !(FLAG_MORE | FLAG_CONTROL) != 0 || b.len() < CHUNK_HEAD + len || len == 0 {
                 return Err(());
             }
             let data = &b[CHUNK_HEAD..CHUNK_HEAD + len];
@@ -301,25 +334,29 @@ impl Receiver {
                 if self.early_bytes > EARLY_MAX {
                     return Err(());
                 }
-                e.insert((flags & FLAG_MORE != 0, Vec::from(data)));
+                e.insert((flags, Vec::from(data)));
             }
         }
-        while let Some((more, data)) = self.early.remove(&self.next) {
+        while let Some((flags, data)) = self.early.remove(&self.next) {
             self.early_bytes -= data.len();
-            if self.partial.len() + data.len() > self.max_message {
+            let control = flags & FLAG_CONTROL != 0;
+            let limit = if control { CONTROL_MAX } else { self.max_message };
+            if self.partial.len() + data.len() > limit || self.partial_control.is_some_and(|c| c != control) {
                 return Err(());
             }
+            self.partial_control = Some(control);
             self.partial.extend_from_slice(&data);
             self.next = self.next.wrapping_add(1);
-            if !more {
-                self.done.push_back(core::mem::take(&mut self.partial));
+            if flags & FLAG_MORE == 0 {
+                self.done.push_back((control, core::mem::take(&mut self.partial)));
+                self.partial_control = None;
             }
         }
         Ok(())
     }
 
-    /// the next whole message, in the order they were sent
-    pub fn message(&mut self) -> Option<Vec<u8>> {
+    /// the next whole message, in the order they were sent, and whether it is a control message
+    pub fn message(&mut self) -> Option<(bool, Vec<u8>)> {
         self.done.pop_front()
     }
 }
