@@ -499,8 +499,9 @@ struct QuicState {
     rd: Level,
     /// a client: 0-RTT is wanted when a session allows it
     early: bool,
-    /// the alert of a failed handshake
+    /// the alert of a failed handshake, and a QUIC transport error that stands for it
     alert: Option<u8>,
+    transport: Option<u64>,
 }
 
 // the secrets of the key schedule are wiped when the connection goes
@@ -678,7 +679,23 @@ impl Conn {
 
     /// QUIC: a secret for netpkt::quic (the level written or read moves to it; 0-RTT's does not
     /// move them, its data is not TLS's)
+    /// QUIC: a secret of the connection's own (a field) for the transport, copied straight from
+    /// it; over TCP nothing is copied
+    fn q_secret_of(&mut self, level: Level, write: bool, pick: fn(&Conn) -> &[u8]) {
+        if self.quic.is_some() {
+            let (suite, secret) = (self.suite, Vec::from(pick(self)));
+            self.q_push(level, write, suite, secret);
+        }
+    }
+
+    /// QUIC: a secret of the key schedule (a local one: the early secret) for the transport
     fn q_secret(&mut self, level: Level, write: bool, suite: u16, secret: &[u8]) {
+        if self.quic.is_some() {
+            self.q_push(level, write, suite, Vec::from(secret));
+        }
+    }
+
+    fn q_push(&mut self, level: Level, write: bool, suite: u16, secret: Vec<u8>) {
         if let Some(q) = self.quic.as_mut() {
             if level != Level::Early {
                 if write {
@@ -687,7 +704,7 @@ impl Conn {
                     q.rd = level;
                 }
             }
-            q.secrets.push_back(QSecret { level, write, suite, secret: Vec::from(secret) });
+            q.secrets.push_back(QSecret { level, write, suite, secret });
         }
     }
 
@@ -1248,8 +1265,7 @@ impl Conn {
                 self.add(msg);
                 let c = self.cipher13(&self.c_ap)?;
                 self.set_rd(Some(c));
-                let (suite, cap) = (self.suite, self.c_ap.clone());
-                self.q_secret(Level::App, false, suite, &cap);
+                self.q_secret_of(Level::App, false, |c| c.c_ap.as_slice());
                 self.state = State::Established;
                 // 0-RTT data not read during the handshake comes first now
                 if !self.early_in.is_empty() {
@@ -1591,17 +1607,22 @@ impl Conn {
         }
         // early_data is the one extension of a ticket; others we know do not belong here, those
         // we do not know are skipped (4.6.1)
-        let mut max_early = 0;
+        let mut early_ext = None;
         for (t, d) in &exts {
             match *t {
-                EXT_EARLY_DATA => max_early = R { b: d }.u32().and_then(|v| if d.len() == 4 { Ok(v) } else { Err(fail(AL_DECODE_ERROR, "early_data")) })?,
+                EXT_EARLY_DATA => early_ext = Some(R { b: d }.u32().and_then(|v| if d.len() == 4 { Ok(v) } else { Err(fail(AL_DECODE_ERROR, "early_data")) })?),
                 t if KNOWN_EXTS.contains(&t) => return Err(fail(AL_ILLEGAL_PARAMETER, "an extension that does not belong in a ticket")),
                 _ => {}
             }
         }
-        // QUIC: 0-RTT's limit is 0xffffffff or nothing (RFC 9001 4.6.1)
-        if self.quic.is_some() && max_early != 0 && max_early != u32::MAX {
-            return Err(fail(AL_ILLEGAL_PARAMETER, "a QUIC ticket's max_early_data_size is not 0xffffffff"));
+        let max_early = early_ext.unwrap_or(0);
+        // QUIC: an early_data extension says 0xffffffff, any other value (0 too) is
+        // PROTOCOL_VIOLATION (RFC 9001 4.6.1); without one the ticket allows no 0-RTT
+        if let (Some(q), Some(v)) = (self.quic.as_mut(), early_ext) {
+            if v != u32::MAX {
+                q.transport = Some(netpkt::quic::PROTOCOL_VIOLATION);
+                return Err(fail(AL_ILLEGAL_PARAMETER, "a QUIC ticket's max_early_data_size is not 0xffffffff"));
+            }
         }
         let Some(cache) = self.ccfg.as_ref().and_then(|c| c.sessions.clone()) else { return Ok(()) };
         if lifetime == 0 || ticket.len() > MAX_TICKET {
@@ -1779,8 +1800,7 @@ impl Conn {
         crypto::zeroize(&mut shared);
         let c = self.cipher13(&self.s_hs)?;
         self.set_rd(Some(c));
-        let (suite, shs) = (self.suite, self.s_hs.clone());
-        self.q_secret(Level::Handshake, false, suite, &shs);
+        self.q_secret_of(Level::Handshake, false, |c| c.s_hs.as_slice());
         self.state = State::ClientEe;
         Ok(())
     }
@@ -1881,8 +1901,7 @@ impl Conn {
         }
         // our handshake messages go under the client handshake key
         self.wr = Some(self.cipher13(&self.c_hs)?);
-        let (suite, chs) = (self.suite, self.c_hs.clone());
-        self.q_secret(Level::Handshake, true, suite, &chs);
+        self.q_secret_of(Level::Handshake, true, |c| c.c_hs.as_slice());
         if self.cert_requested {
             let id = self.ccfg.as_ref().and_then(|c| c.identity.clone()).filter(|i| our_scheme(&i.key, &self.cr_algs).is_some());
             let chain: Vec<Vec<u8>> = id.as_ref().map(|i| i.chain.clone()).unwrap_or_default();
@@ -1901,9 +1920,8 @@ impl Conn {
         self.wr = Some(self.cipher13(&self.c_ap)?);
         let c = self.cipher13(&self.s_ap)?;
         self.set_rd(Some(c));
-        let (suite, cap, sap) = (self.suite, self.c_ap.clone(), self.s_ap.clone());
-        self.q_secret(Level::App, true, suite, &cap);
-        self.q_secret(Level::App, false, suite, &sap);
+        self.q_secret_of(Level::App, true, |c| c.c_ap.as_slice());
+        self.q_secret_of(Level::App, false, |c| c.s_ap.as_slice());
         self.state = State::Established;
         // the secret of the tickets the server may send, over the whole handshake
         self.res_master = keysched::derive(self.hash_alg, &self.master, "res master", &self.hash());
@@ -2357,9 +2375,8 @@ impl Conn {
             _ => self.cipher13(&self.c_hs)?,
         };
         self.set_rd(Some(c));
-        let (suite, shs, chs) = (self.suite, self.s_hs.clone(), self.c_hs.clone());
-        self.q_secret(Level::Handshake, true, suite, &shs);
-        self.q_secret(Level::Handshake, false, suite, &chs);
+        self.q_secret_of(Level::Handshake, true, |c| c.s_hs.as_slice());
+        self.q_secret_of(Level::Handshake, false, |c| c.c_hs.as_slice());
         // EncryptedExtensions: server_name (empty) when the certificate is for the name asked
         // for (RFC 6066 3; not on a resumption, which shows no certificate), the protocol chosen
         // (ALPN), early_data when the 0-RTT is taken
@@ -2909,20 +2926,21 @@ impl QuicState {
             rd: Level::Initial,
             early,
             alert: None,
+            transport: None,
         }
     }
 }
 
 fn handshake_error(e: TlsError) -> HandshakeError {
     match e {
-        TlsError::Alert(alert, why) => HandshakeError { alert, why },
-        TlsError::PeerAlert(a) => HandshakeError { alert: a, why: "the peer's alert" },
-        _ => HandshakeError { alert: AL_INTERNAL_ERROR, why: "the handshake is over" },
+        TlsError::Alert(alert, why) => HandshakeError { alert, why, transport: None },
+        TlsError::PeerAlert(a) => HandshakeError { alert: a, why: "the peer's alert", transport: None },
+        _ => HandshakeError { alert: AL_INTERNAL_ERROR, why: "the handshake is over", transport: None },
     }
 }
 
 impl netpkt::quic::Handshake for Conn {
-    fn start(&mut self, params: Vec<u8>, context: [u8; 32]) {
+    fn start(&mut self, params: Vec<u8>, context: [u8; 32]) -> Result<(), HandshakeError> {
         if let Some(q) = self.quic.as_mut() {
             q.params = params;
             q.context = context;
@@ -2933,16 +2951,23 @@ impl netpkt::quic::Handshake for Conn {
                     self.alert(a, true);
                 }
                 self.state = State::Closed;
+                return Err(handshake_error(e));
             }
         }
+        Ok(())
     }
 
     fn read(&mut self, level: Level, data: &[u8]) -> Result<(), HandshakeError> {
         if self.state == State::Closed {
             let alert = self.quic.as_ref().and_then(|q| q.alert).unwrap_or(AL_INTERNAL_ERROR);
-            return Err(HandshakeError { alert, why: "the handshake failed" });
+            let transport = self.quic.as_ref().and_then(|q| q.transport);
+            return Err(HandshakeError { alert, why: "the handshake failed", transport });
         }
-        self.quic_read(level, data).map_err(handshake_error)
+        let r = self.quic_read(level, data).map_err(handshake_error);
+        r.map_err(|mut e| {
+            e.transport = self.quic.as_ref().and_then(|q| q.transport);
+            e
+        })
     }
 
     fn write(&mut self, level: Level) -> Vec<u8> {

@@ -189,9 +189,15 @@ impl SendStream {
         freed
     }
 
-    /// every byte and the FIN acknowledged, or the reset
+    /// every byte and the FIN acknowledged; a reset stream: its RESET_STREAM acknowledged (a
+    /// FIN acknowledged before the reset says nothing then: earlier bytes may still have been
+    /// out)
     pub fn done(&self) -> bool {
-        self.reset_acked || (self.fin && self.fin_acked && self.buf.is_empty())
+        if self.reset.is_some() {
+            self.reset_acked
+        } else {
+            self.fin && self.fin_acked && self.buf.is_empty()
+        }
     }
 
     /// resets the stream with `code` -> the final size

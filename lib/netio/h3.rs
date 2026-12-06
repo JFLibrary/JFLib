@@ -172,7 +172,11 @@ impl H3Client {
                     Err(H3Error::Stopped) => Some(Ok(())),
                     Err(_) => Some(Err(QuicError::Stream(netpkt::quic::StreamError::Unknown))),
                 })
-                .map_err(|e| (http_err(e), false))?;
+                .map_err(|e| {
+                    // the request is given up: its stream and state go (the caller has no id)
+                    self.finish(id);
+                    (http_err(e), false)
+                })?;
         }
         Ok(id)
     }
@@ -275,12 +279,23 @@ impl H3Server {
                 while !s2.load(Ordering::Relaxed) {
                     if let Some(inner) = c2.accept(200) {
                         let (cfg, handler, stop) = (cfg.clone(), handler.clone(), s2.clone());
-                        let _ = plat::thread_spawn(256 * 1024, Box::new(move || serve_conn(inner, cfg, handler, stop)));
+                        let kept = inner.clone();
+                        // no thread for it: the connection closes rather than hang unanswered
+                        if plat::thread_spawn(256 * 1024, Box::new(move || serve_conn(inner, cfg, handler, stop))).is_none() {
+                            let mut st = kept.st.lock();
+                            st.conn.h.close(core3::H3_INTERNAL_ERROR, b"no worker", plat::time_us());
+                            kept.pump(&mut st);
+                        }
                     }
                 }
             }),
         );
-        Ok(H3Server { core, acceptor: Mutex::new(acceptor), stop })
+        // no acceptor: no server (its socket and thread go)
+        let Some(acceptor) = acceptor else {
+            core.stop();
+            return Err(QuicError::Net(plat::net::NetError::new(plat::net::NetErrorKind::Other, 0)));
+        };
+        Ok(H3Server { core, acceptor: Mutex::new(Some(acceptor)), stop })
     }
 
     pub fn local_addr(&self) -> SocketAddr {
@@ -330,7 +345,16 @@ fn serve_conn(inner: Arc<Inner<H3>>, cfg: ServerConfig, handler: Handler, stop: 
             Err(QuicError::TimedOut) => continue,
             Err(_) => return,
         };
+        // past max_requests no handler sees a request: H3_REQUEST_REJECTED tells the client it
+        // was not processed and may go again (RFC 9114 4.1.1)
+        if served >= cfg.max_requests {
+            let mut st = inner.st.lock();
+            st.conn.h.reset(stream, core3::H3_REQUEST_REJECTED);
+            inner.pump(&mut st);
+            continue;
+        }
         answer(&inner, stream, fields, end, peer, &cfg, &handler);
+        settle(&inner, stream);
         served += 1;
         if served >= cfg.max_requests {
             let mut st = inner.st.lock();
@@ -338,6 +362,17 @@ fn serve_conn(inner: Arc<Inner<H3>>, cfg: ServerConfig, handler: Handler, stop: 
             inner.pump(&mut st);
         }
     }
+}
+
+/// what answer() left of a request stream goes: done both ways it is gone already; with its
+/// answer whole only the rest of the request stops (H3_NO_ERROR); any other (a body that did not
+/// come in time, an answer that could not be written) is cancelled both ways
+fn settle(inner: &Inner<H3>, stream: u64) {
+    let mut st = inner.st.lock();
+    if st.conn.h.is_open(stream) {
+        st.conn.h.release(stream, core3::H3_REQUEST_CANCELLED);
+    }
+    inner.pump(&mut st);
 }
 
 /// writes a whole answer's body piece as the stream takes it -> false: the stream or the
@@ -402,10 +437,8 @@ fn answer(inner: &Inner<H3>, stream: u64, fields: Vec<Field>, end: bool, peer: S
             });
             let Ok((n, fin)) = r else { return };
             if body.len() + n > cfg.max_body {
+                // the answer whole, then settle() stops the rest of the upload
                 respond(inner, stream, &crate::h2::response_fields(413, &Headers::new(), Some(0)), true, cfg);
-                let mut st = inner.st.lock();
-                let _ = st.conn.h.q.stop(stream, core3::H3_NO_ERROR);
-                inner.pump(&mut st);
                 return;
             }
             body.extend_from_slice(&buf[..n]);
@@ -415,8 +448,15 @@ fn answer(inner: &Inner<H3>, stream: u64, fields: Vec<Field>, end: bool, peer: S
         }
     }
     let req = Request { method: method.clone(), target, headers, body, peer: Some(peer), client_id: None };
-    let Response { status, headers, body } = handler(&req);
+    let Response { status, mut headers, body } = handler(&req);
     let head = method == "HEAD";
+    // 204 and 304 carry no content (RFC 9110 15.3.5, 15.4.5), whatever the handler gave, and a
+    // 204 no content-length
+    if status == 204 || status == 304 {
+        headers.remove("content-length");
+        respond(inner, stream, &crate::h2::response_fields(status, &headers, None), true, cfg);
+        return;
+    }
     match body {
         Body::Empty => {
             respond(inner, stream, &crate::h2::response_fields(status, &headers, (status >= 200 && status != 204 && status != 304).then_some(0)), true, cfg);

@@ -1992,9 +1992,11 @@ pub fn targets(seed_dir: &str) -> Vec<(&'static str, Vec<Vec<u8>>, Fun)> {
                 frame::put(&mut out, &f);
                 let mut back = netpkt::quic::Rd::new(&out);
                 let again = frame::parse(&mut back);
-                // an ACK keeps the ranges it read (at most MAX_ACK_RANGES), the rest as written
-                if !matches!(f, frame::Frame::Ack { .. }) {
-                    assert_eq!(again.as_ref(), Ok(&f), "QUIC: a frame that does not read back the same");
+                // every frame as written; an ACK with all its ranges and its delay (its ECN counts
+                // are read, but this side writes none back: it sends no ECN)
+                match (&f, again.as_ref()) {
+                    (frame::Frame::Ack { ranges, delay, .. }, Ok(frame::Frame::Ack { ranges: r2, delay: d2, .. })) => assert!(ranges == r2 && delay == d2, "QUIC: an ACK whose ranges do not read back the same"),
+                    _ => assert_eq!(again.as_ref(), Ok(&f), "QUIC: a frame that does not read back the same"),
                 }
             }
         })),
@@ -2016,7 +2018,7 @@ pub fn targets(seed_dir: &str) -> Vec<(&'static str, Vec<Vec<u8>>, Fun)> {
             for retry in [false, true] {
                 let policy = Policy { tokens: &tokens, retry, reset_key: &[5; 32], may_reset: true };
                 match endpoint::unknown(d, &Addr::v4([10, 0, 0, 1], 4433), &policy, 1_000_000, [6; 32]) {
-                    Action::Answer(a) => assert!(a.len() <= 3 * d.len().max(1200), "an answer larger than 3 times the datagram"),
+                    Action::Answer(a) => assert!(a.len() <= 3 * d.len(), "an answer larger than 3 times the datagram"),
                     Action::Accept(f) => assert!(f.dcid.len() >= 8 && d.len() >= 1200, "a connection of a short Initial"),
                     Action::Drop => {}
                 }

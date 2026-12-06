@@ -75,7 +75,7 @@ use core::future::Future;
 use compress::stream::{Decode, Status};
 use netpkt::cookie::{Asks, Jar, Origin};
 use plat::aio::Ctl;
-use plat::net::{NetError, NetErrorKind, TcpStream};
+use plat::net::{NetError, NetErrorKind, SocketAddr, TcpStream};
 use plat::sync::Mutex;
 use plat::task::CancelToken;
 
@@ -568,12 +568,16 @@ impl Pool {
         if self.max_idle == 0 {
             return;
         }
+        // max_idle counts every kind together (the others' lists counted first, each lock alone)
+        let others = self.idle.lock().len() + self.shared.lock().len();
         let mut v = self.shared3.lock();
         v.retain(|(k, c, _)| k != &key && c.usable());
-        if v.len() >= self.max_idle {
+        while !v.is_empty() && v.len() + others >= self.max_idle {
             v.remove(0);
         }
-        v.push((key, c, tls));
+        if others < self.max_idle {
+            v.push((key, c, tls));
+        }
     }
 
     /// the HTTP/2 connection to share for the key, if one lives (one at the server's limit of
@@ -588,12 +592,15 @@ impl Pool {
         if self.max_idle == 0 {
             return;
         }
+        let others = self.idle.lock().len() + self.shared3.lock().len();
         let mut v = self.shared.lock();
         v.retain(|(k, c, _)| k != &key && c.usable());
-        if v.len() >= self.max_idle {
+        while !v.is_empty() && v.len() + others >= self.max_idle {
             v.remove(0);
         }
-        v.push((key, c, tls));
+        if others < self.max_idle {
+            v.push((key, c, tls));
+        }
     }
 
     fn take(&self, key: &str) -> Option<(Box<dyn Stream>, Option<Endpoint>)> {
@@ -614,16 +621,19 @@ impl Pool {
         if self.per_host == 0 || self.max_idle == 0 {
             return;
         }
+        let others = self.shared.lock().len() + self.shared3.lock().len();
         let mut v = self.idle.lock();
         if v.iter().filter(|c| c.key == key).count() >= self.per_host {
             if let Some(i) = v.iter().position(|c| c.key == key) {
                 v.remove(i);
             }
         }
-        if v.len() >= self.max_idle {
+        while !v.is_empty() && v.len() + others >= self.max_idle {
             v.remove(0);
         }
-        v.push(Idle { key, conn, via, _tls: tls, since_us: plat::time_us() });
+        if others < self.max_idle {
+            v.push(Idle { key, conn, via, _tls: tls, since_us: plat::time_us() });
+        }
     }
 }
 
@@ -799,7 +809,10 @@ impl Client {
             None => String::new(),
         };
         let tls = self.connector.as_ref().map_or(0, |c| Arc::as_ptr(c) as *const () as usize);
-        format!("{}|{}|{}|{:x}", url.scheme, url.authority(), via, tls)
+        // a plain connection of h2c (HTTP/2 from its first byte) is no HTTP/1.1 connection: the
+        // two never share an entry of the pool
+        let mode = if self.h2c && !url.is_https() { "|h2c" } else { "" };
+        format!("{}|{}|{}|{:x}{}", url.scheme, url.authority(), via, tls, mode)
     }
 
     // the cookies of the jar for a request (None: no jar, the caller's own header, or none)
@@ -954,12 +967,16 @@ impl Client {
         let mut options = crate::quic::Options::default();
         options.timeout_ms = self.timeout_ms.max(1);
         let mut got = None;
-        for a in addrs.iter().take(2) {
+        let tries: Vec<&SocketAddr> = addrs.iter().take(2).collect();
+        for (i, a) in tries.iter().enumerate() {
+            // the first of two addresses gets half the time left, so a silent one leaves the
+            // second its chance before the deadline
             let left = until.saturating_sub(plat::time_us()) / 1000;
-            if left == 0 {
+            let share = if i + 1 < tries.len() { left / 2 } else { left };
+            if share == 0 {
                 break;
             }
-            options.connect_ms = left.min(u32::MAX as u64) as u32;
+            options.connect_ms = share.min(u32::MAX as u64) as u32;
             if let Ok(c) = H3Client::connect(a, make(url), options.clone()) {
                 got = Some(c);
                 break;

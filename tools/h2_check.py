@@ -14,7 +14,7 @@ else is installed, no setting changes: the servers run as this user on free port
   node     Node's http2 client against netio's server, h2c and TLS (bodies both ways, 50 streamed
            answers at once, 204), and Node's http2 server against netio's client (coretest
            --h2-client: 3 MB down, 1 MB up and back), h2c and TLS
-  hpack    300 random header lists (values of any byte, long ones that evict, repeats the dynamic
+  hpack    300 random header lists (values of printable ASCII and bytes 0x80-0xff, long ones that evict, repeats the dynamic
            table takes): Python's hpack encodes them and netio decodes (coretest --hpack-tool),
            netio encodes them and Python's hpack decodes, each through one table
   h2spec   the conformance suite against netio's server: over TLS (with -P /big, so 6.9.2's
@@ -85,20 +85,22 @@ def curl_side(t, plain, tls, ca):
     print("curl: curl's HTTP/2 against netio's server")
     base = ["curl", "-s", "--max-time", "30"]
     for name, url, flags in (("h2c", f"http://127.0.0.1:{plain}", ["--http2-prior-knowledge"]), ("TLS", f"https://localhost:{tls}", ["--http2", "--cacert", str(ca)])):
+        # every transfer also ended cleanly (curl's status 0): bytes that all came without the
+        # stream's end would end in curl's error
         r = run(base + flags + ["-o", "/dev/null", "-w", "%{http_version}", url + "/proto"])
-        t.check(r.stdout == b"2", f"curl {name}: HTTP/2", r.stdout[:80] + r.stderr[-200:])
+        t.check(r.returncode == 0 and r.stdout == b"2", f"curl {name}: HTTP/2", r.stdout[:80] + r.stderr[-200:])
         r = run(base + flags + ["-o", "/dev/null", "-w", "%{http_version} %{size_download}", url + "/big"])
-        t.check(r.stdout == b"2 2000000", f"curl {name}: 2 MB down", r.stdout)
+        t.check(r.returncode == 0 and r.stdout == b"2 2000000", f"curl {name}: 2 MB down", r.stdout + r.stderr[-200:])
         up = pattern(1_500_000)
         r = run(base + flags + ["--data-binary", "@-", "-H", "Content-Type: application/octet-stream", url + "/echo"], data=up)
-        t.check(r.stdout == up, f"curl {name}: 1.5 MB up and back", f"{len(r.stdout)} bytes")
+        t.check(r.returncode == 0 and r.stdout == up, f"curl {name}: 1.5 MB up and back", f"{len(r.stdout)} bytes, status {r.returncode} " + r.stderr[-200:].decode(errors="replace"))
         r = run(base + flags + ["-o", "/dev/null", "-w", "%{http_version} %{size_download}", url + "/stream"])
-        t.check(r.stdout == b"2 1048576", f"curl {name}: a streamed answer", r.stdout)
+        t.check(r.returncode == 0 and r.stdout == b"2 1048576", f"curl {name}: a streamed answer", r.stdout + r.stderr[-200:])
         r = run(base + flags + ["-I", url + "/big"])
-        t.check(b"HTTP/2 200" in r.stdout and b"content-length: 2000000" in r.stdout.lower(), f"curl {name}: HEAD", r.stdout[:200])
+        t.check(r.returncode == 0 and b"HTTP/2 200" in r.stdout and b"content-length: 2000000" in r.stdout.lower(), f"curl {name}: HEAD", r.stdout[:200] + r.stderr[-200:])
         old = ["--http1.1"] + [f for f in flags if f not in ("--http2", "--http2-prior-knowledge")]
         r = run(base + old + ["-o", "/dev/null", "-w", "%{http_version} %{size_download}", url + "/big"])
-        t.check(r.stdout == b"1.1 2000000", f"curl {name}: HTTP/1.1 on the same port", r.stdout[:80])
+        t.check(r.returncode == 0 and r.stdout == b"1.1 2000000", f"curl {name}: HTTP/1.1 on the same port", r.stdout[:80] + r.stderr[-200:])
 
 
 NODE_CLIENT = r"""

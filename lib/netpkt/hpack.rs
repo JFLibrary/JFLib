@@ -431,6 +431,11 @@ impl Decoder {
         let mut r = In { b: block, at: 0 };
         let mut out = Vec::new();
         let (mut list, mut over, mut started) = (0usize, false, false);
+        // the size went down since the last block: it must begin with an update, the first one
+        // within the smallest size announced (RFC 7541 4.2) -- an empty block too
+        if self.must_update.is_some() && block.is_empty() {
+            return Err(HpackError::TableSize);
+        }
         while r.at < block.len() {
             let b = block[r.at];
             if b & 0xe0 == 0x20 {
@@ -439,8 +444,10 @@ impl Decoder {
                 if started || n > self.limit {
                     return Err(HpackError::TableSize);
                 }
-                if self.must_update.is_some_and(|m| n <= m) {
-                    self.must_update = None;
+                if let Some(m) = self.must_update.take() {
+                    if n > m {
+                        return Err(HpackError::TableSize);
+                    }
                 }
                 self.table.resize(n);
                 continue;
@@ -476,7 +483,7 @@ impl Decoder {
                 out.push(field);
             }
         }
-        if self.must_update.is_some() && !block.is_empty() {
+        if self.must_update.is_some() {
             return Err(HpackError::TableSize);
         }
         if over { Err(HpackError::ListSize) } else { Ok(out) }

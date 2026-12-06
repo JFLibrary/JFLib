@@ -233,9 +233,12 @@ struct Stream {
     head_got: bool,
     length: Option<u64>,
     got: u64,
-    /// a client's HEAD request, or a response without content: content-length is not checked
+    /// a client's HEAD request, or a response without content: content-length is not checked,
+    /// and DATA with any byte in it resets the stream
     no_content: bool,
     peer_opened: bool,
+    /// a server's final head went (no other may follow, nor a 1xx)
+    head_sent: bool,
 }
 
 impl Stream {
@@ -253,6 +256,7 @@ impl Stream {
             length: None,
             got: 0,
             no_content: false,
+            head_sent: false,
             peer_opened,
         }
     }
@@ -358,7 +362,8 @@ pub fn check_fields(fields: &[Field], kind: Kind) -> Option<&'static str> {
             seen[i] = true;
         } else {
             regular = true;
-            if f.name.iter().any(|&c| c <= 0x20 || c.is_ascii_uppercase() || c >= 0x7f || c == b':') {
+            // a token of lowercase tchar (RFC 9110 5.1, 5.6.2; RFC 9113 8.2.1)
+            if f.name.is_empty() || !f.name.iter().all(|&c| c.is_ascii_lowercase() || c.is_ascii_digit() || b"!#$%&'*+-.^_`|~".contains(&c)) {
                 return Some("a field name with uppercase or other characters it may not have");
             }
             if [&b"connection"[..], b"proxy-connection", b"keep-alive", b"transfer-encoding", b"upgrade"].contains(&&f.name[..]) {
@@ -747,7 +752,9 @@ impl Conn {
         }
         s.recv_win -= n;
         s.got += body_len as u64;
-        let wrong_length = !s.no_content && s.length.is_some_and(|l| s.got > l || (end && s.got != l));
+        // content after HEAD, 204 or 304 (RFC 9113 8.1.1; an empty DATA with END_STREAM is no content)
+        let content_where_none = s.no_content && body_len > 0;
+        let wrong_length = content_where_none || (!s.no_content && s.length.is_some_and(|l| s.got > l || (end && s.got != l)));
         if wrong_length {
             self.free_conn(n as u32);
             return self.stream_error(id, PROTOCOL_ERROR);
@@ -1156,9 +1163,10 @@ impl Conn {
     /// a server's final answer head on a stream (end: no body)
     pub fn respond(&mut self, stream: u32, fields: &[Field], end: bool) -> bool {
         let Some(s) = self.streams.get_mut(&stream) else { return false };
-        if self.role != Role::Server || s.local_end {
+        if self.role != Role::Server || s.local_end || s.head_sent {
             return false;
         }
+        s.head_sent = true;
         s.local_end = end;
         self.send_block(stream, fields, end);
         self.maybe_close(stream);
@@ -1167,7 +1175,7 @@ impl Conn {
 
     /// a server's 1xx head (103 Early Hints, 100 Continue)
     pub fn informational(&mut self, stream: u32, fields: &[Field]) -> bool {
-        if self.role != Role::Server || self.streams.get(&stream).is_none_or(|s| s.local_end) {
+        if self.role != Role::Server || self.streams.get(&stream).is_none_or(|s| s.local_end || s.head_sent) {
             return false;
         }
         self.send_block(stream, fields, false);

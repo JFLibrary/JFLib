@@ -166,6 +166,9 @@ fn put_int(out: &mut Vec<u8>, first: u8, n: u32, v: u64) {
 
 /// reads an integer of an n-bit prefix -> (value, bytes); at most 8 continuation bytes (a
 /// longer one is an error, an incomplete one None)
+/// the largest integer QPACK carries (62 bits, as QUIC's varints)
+const MAX_INT: u64 = (1 << 62) - 1;
+
 fn get_int(b: &[u8], n: u32) -> Result<Option<(u64, usize)>, ()> {
     let Some(&first) = b.first() else { return Ok(None) };
     let max = (1u64 << n) - 1;
@@ -173,14 +176,21 @@ fn get_int(b: &[u8], n: u32) -> Result<Option<(u64, usize)>, ()> {
     if v < max {
         return Ok(Some((v, 1)));
     }
+    // up to 62 bits whatever the prefix (RFC 9204 4.1.1): ten bytes after it at most, the value
+    // checked as it grows
+    let mut acc = v as u128;
     let mut shift = 0u32;
     for (i, &c) in b[1..].iter().enumerate() {
-        if i >= 8 {
+        if i >= 10 {
             return Err(());
         }
-        v = v.checked_add(((c & 0x7f) as u64) << shift).ok_or(())?;
+        acc += ((c & 0x7f) as u128) << shift;
+        if acc > MAX_INT as u128 {
+            return Err(());
+        }
         shift += 7;
         if c & 0x80 == 0 {
+            v = acc as u64;
             return Ok(Some((v, i + 2)));
         }
     }
@@ -303,11 +313,13 @@ pub struct Decoder {
     /// bytes of the encoder stream not yet a whole instruction
     pending: Vec<u8>,
     out: Vec<u8>,
+    /// the encoder stream broke: what came after is not read (the connection ends)
+    failed: bool,
 }
 
 impl Decoder {
     pub fn new(max_capacity: usize, max_blocked: usize, max_list: usize) -> Decoder {
-        Decoder { table: Table::default(), max_capacity, max_blocked, max_list, acked: 0, blocked: BTreeMap::new(), pending: Vec::new(), out: Vec::new() }
+        Decoder { table: Table::default(), max_capacity, max_blocked, max_list, acked: 0, blocked: BTreeMap::new(), pending: Vec::new(), out: Vec::new(), failed: false }
     }
 
     /// the decoder stream's bytes to send (taken)
@@ -325,16 +337,30 @@ impl Decoder {
         self.table.insert_count()
     }
 
-    /// bytes of the peer's encoder stream
+    /// bytes of the peer's encoder stream; after an error none are read any more (the
+    /// instructions before it count once, nothing is taken twice)
     pub fn on_encoder(&mut self, b: &[u8]) -> Result<(), QpackError> {
+        if self.failed {
+            return Err(err(QPACK_ENCODER_STREAM_ERROR, "the encoder stream failed before"));
+        }
+        let r = self.encoder_bytes(b);
+        if r.is_err() {
+            self.failed = true;
+            self.pending.clear();
+        }
+        r
+    }
+
+    fn encoder_bytes(&mut self, b: &[u8]) -> Result<(), QpackError> {
         let e = |why| err(QPACK_ENCODER_STREAM_ERROR, why);
         if self.pending.len() + b.len() > self.max_capacity.max(4096) + 64 * 1024 {
             return Err(e("an encoder instruction too long"));
         }
-        self.pending.extend_from_slice(b);
+        let mut buf = core::mem::take(&mut self.pending);
+        buf.extend_from_slice(b);
         let mut at = 0;
         loop {
-            let rest = &self.pending[at..];
+            let rest = &buf[at..];
             let Some(&first) = rest.first() else { break };
             let limit = self.max_capacity;
             let used = if first & 0x80 != 0 {
@@ -373,7 +399,7 @@ impl Decoder {
             };
             at += used;
         }
-        self.pending.drain(..at);
+        self.pending = buf.split_off(at);
         Ok(())
     }
 
@@ -530,6 +556,12 @@ pub struct Encoder {
     /// fields seen once: a second time they are inserted
     seen: VecDeque<(Vec<u8>, Vec<u8>)>,
     out: Vec<u8>,
+    /// set_peer came (only the first counts)
+    peer_set: bool,
+    /// the start of a decoder-stream instruction whose rest has not come yet
+    dec_in: Vec<u8>,
+    /// the decoder stream broke: what came after is not read
+    failed: bool,
 }
 
 impl Default for Encoder {
@@ -541,11 +573,17 @@ impl Default for Encoder {
 impl Encoder {
     /// an encoder that uses at most `max_capacity` bytes of what the peer allows
     pub fn new(max_capacity: usize) -> Encoder {
-        Encoder { table: Table::default(), peer_capacity: 0, peer_blocked: 0, max_capacity, known: 0, sections: BTreeMap::new(), refs: BTreeMap::new(), seen: VecDeque::new(), out: Vec::new() }
+        Encoder { table: Table::default(), peer_capacity: 0, peer_blocked: 0, max_capacity, known: 0, sections: BTreeMap::new(), refs: BTreeMap::new(), seen: VecDeque::new(), out: Vec::new(), peer_set: false, dec_in: Vec::new(), failed: false }
     }
 
-    /// the peer's SETTINGS_QPACK_MAX_TABLE_CAPACITY and SETTINGS_QPACK_BLOCKED_STREAMS
-    pub fn set_peer(&mut self, capacity: u64, blocked: u64) {
+    /// the peer's SETTINGS_QPACK_MAX_TABLE_CAPACITY and SETTINGS_QPACK_BLOCKED_STREAMS; only the
+    /// first call counts (SETTINGS come once: a capacity that changed under a table in use would
+    /// break the Required Insert Count's encoding) -> false for a later one
+    pub fn set_peer(&mut self, capacity: u64, blocked: u64) -> bool {
+        if self.peer_set {
+            return false;
+        }
+        self.peer_set = true;
         self.peer_capacity = capacity.min(usize::MAX as u64) as usize;
         self.peer_blocked = blocked.min(1 << 20) as usize;
         let c = self.peer_capacity.min(self.max_capacity);
@@ -553,6 +591,7 @@ impl Encoder {
             self.table.capacity = c;
             put_int(&mut self.out, 0x20, 5, c as u64);
         }
+        true
     }
 
     /// the encoder stream's bytes to send (taken)
@@ -566,21 +605,28 @@ impl Encoder {
         self.sections.values().filter(|q| q.iter().any(|(ric, _)| *ric > self.known)).count()
     }
 
-    /// the peer's decoder stream
+    /// the peer's decoder stream, in any pieces: an instruction cut short waits for its rest,
+    /// each whole one counts once; after an error none are read any more
     pub fn on_decoder(&mut self, b: &[u8]) -> Result<(), QpackError> {
+        if self.failed {
+            return Err(err(QPACK_DECODER_STREAM_ERROR, "the decoder stream failed before"));
+        }
+        let r = self.decoder_bytes(b);
+        if r.is_err() {
+            self.failed = true;
+        }
+        r
+    }
+
+    fn decoder_bytes(&mut self, b: &[u8]) -> Result<(), QpackError> {
         let e = |why| err(QPACK_DECODER_STREAM_ERROR, why);
+        let mut buf = core::mem::take(&mut self.dec_in);
+        buf.extend_from_slice(b);
         let mut at = 0;
-        while at < b.len() {
-            let first = b[at];
-            let (v, k) = if first & 0x80 != 0 {
-                get_int(&b[at..], 7)
-            } else if first & 0x40 != 0 {
-                get_int(&b[at..], 6)
-            } else {
-                get_int(&b[at..], 6)
-            }
-            .map_err(|_| e("an integer too long"))?
-            .ok_or(e("an instruction cut short"))?;
+        while at < buf.len() {
+            let first = buf[at];
+            let prefix = if first & 0x80 != 0 { 7 } else { 6 };
+            let Some((v, k)) = get_int(&buf[at..], prefix).map_err(|_| e("an integer too long"))? else { break };
             if first & 0x80 != 0 {
                 // Section Acknowledgment: the oldest section of the stream
                 let q = self.sections.get_mut(&v).ok_or(e("an acknowledgment of a stream without sections"))?;
@@ -606,6 +652,7 @@ impl Encoder {
             }
             at += k;
         }
+        self.dec_in = buf.split_off(at);
         Ok(())
     }
 
@@ -771,7 +818,7 @@ impl Encoder {
         }
         // the prefix: the encoded Required Insert Count and the Base (base >= ric: S = 0)
         // MaxEntries of the decoder's SETTINGS_QPACK_MAX_TABLE_CAPACITY (4.5.1.1)
-        let enc_ric = if ric == 0 { 0 } else { ric % (2 * max_entries(self.peer_capacity)) + 1 };
+        let enc_ric = if ric == 0 { 0 } else { ric % (2 * max_entries(self.peer_capacity).max(1)) + 1 };
         put_int(out, 0x00, 8, enc_ric);
         put_int(out, 0x00, 7, if ric == 0 { 0 } else { base - ric });
         out.extend_from_slice(&lines);

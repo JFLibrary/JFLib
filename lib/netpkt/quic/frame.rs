@@ -33,8 +33,6 @@ pub const HANDSHAKE_DONE: u64 = 0x1e;
 
 /// the most streams of one kind (2^60, RFC 9000 4.6)
 pub const MAX_STREAMS: u64 = 1 << 60;
-/// the ACK ranges this implementation reads of one ACK frame
-pub const MAX_ACK_RANGES: usize = 256;
 
 /// a frame of a packet's payload
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -147,9 +145,9 @@ pub fn parse<'a>(r: &mut Rd<'a>) -> Result<Frame<'a>, FrameError> {
                 // the next range ends gap + 2 below the last one's low end
                 let high = low.checked_sub(gap + 2).ok_or(e())?;
                 low = high.checked_sub(len).ok_or(e())?;
-                if ranges.len() < MAX_ACK_RANGES {
-                    ranges.push((low, high));
-                }
+                // every range counts (a dropped one would leave packets it acknowledges to be
+                // declared lost); the payload bounds their number, two bytes each at least
+                ranges.push((low, high));
             }
             let ecn = if ty == ACK_ECN { Some([v(r)?, v(r)?, v(r)?]) } else { None };
             Frame::Ack { ranges, delay, ecn }

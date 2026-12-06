@@ -58538,7 +58538,8 @@ STATIC: [(&str, &str); 99] = [ (":authority", ""), (":path", "/"), ("age", "0"),
   the decoder stream's bytes to send (taken)
 - **`fn insert_count(&self) -> u64`**
 - **`fn on_encoder(&mut self, b: &[u8]) -> Result<(), QpackError>`**
-  bytes of the peer's encoder stream
+  bytes of the peer's encoder stream; after an error none are read any more (the
+  instructions before it count once, nothing is taken twice)
 - **`fn unblocked(&self) -> Vec<u64>`**
   the streams whose blocked sections can be read now (decode them again)
 - **`fn cancel(&mut self, stream: u64)`**
@@ -58553,12 +58554,15 @@ STATIC: [(&str, &str); 99] = [ (":authority", ""), (":path", "/"), ("age", "0"),
 
 - **`fn new(max_capacity: usize) -> Encoder`**
   an encoder that uses at most `max_capacity` bytes of what the peer allows
-- **`fn set_peer(&mut self, capacity: u64, blocked: u64)`**
-  the peer's SETTINGS_QPACK_MAX_TABLE_CAPACITY and SETTINGS_QPACK_BLOCKED_STREAMS
+- **`fn set_peer(&mut self, capacity: u64, blocked: u64) -> bool`**
+  the peer's SETTINGS_QPACK_MAX_TABLE_CAPACITY and SETTINGS_QPACK_BLOCKED_STREAMS; only the
+  first call counts (SETTINGS come once: a capacity that changed under a table in use would
+  break the Required Insert Count's encoding) -> false for a later one
 - **`fn take_instructions(&mut self) -> Vec<u8>`**
   the encoder stream's bytes to send (taken)
 - **`fn on_decoder(&mut self, b: &[u8]) -> Result<(), QpackError>`**
-  the peer's decoder stream
+  the peer's decoder stream, in any pieces: an instruction cut short waits for its rest,
+  each whole one counts once; after an error none are read any more
 - **`fn encode(&mut self, stream: u64, fields: &[Field], out: &mut Vec<u8>)`**
   a field section for `stream` into `out` (its encoder stream bytes: take_instructions)
 
@@ -58571,7 +58575,8 @@ h3 -- HTTP/3 without I/O (RFC 9114) on top of netpkt::quic: the control streams 
 and GOAWAY, QPACK's encoder and decoder streams (netpkt::qpack, with a dynamic table both
 ways), request streams with HEADERS, DATA and trailers, interim responses
 
-  Conn::new(quic, server, cfg)          over a QUIC connection whose ALPN is "h3"
+  Conn::new(quic, cfg)                  over a QUIC connection whose ALPN is "h3" (client or
+                                        server as the QUIC connection is)
   recv / send / timeout / on_timeout    as netpkt::quic::Conn's, with HTTP/3's work between
   request(fields, end) -> stream        a client's request (HEADERS)
   respond / informational / trailers    a server's answer
@@ -58819,10 +58824,10 @@ CRYPTO_ERROR: u64 = 0x100
 - **`trait Handshake: Send`**
   TLS 1.3 as QUIC uses it (RFC 9001 4): handshake messages per level, with the secrets of each
   level as they come; netio::tls::Conn in its QUIC mode is the one this crate's users have
-  - `fn start(&mut self, params: Vec<u8>, context: [u8; 32])`
+  - `fn start(&mut self, params: Vec<u8>, context: [u8; 32]) -> Result<(), HandshakeError>`
     begins the handshake with our transport parameters (a client sends its ClientHello
     now); `context` is what 0-RTT depends on (a server keeps it in its tickets and takes 0-RTT
-    only with the same; zeros: none)
+    only with the same; zeros: none).  Err: it cannot begin (the connection closes at once)
   - `fn read(&mut self, level: Level, data: &[u8]) -> Result<(), HandshakeError>`
     handshake bytes the peer sent at `level`, in order
   - `fn write(&mut self, level: Level) -> Vec<u8>`
@@ -58843,9 +58848,17 @@ CRYPTO_ERROR: u64 = 0x100
     the handshake took a ticket
 
 - **`struct HandshakeError`**
-  a handshake that failed: the TLS alert to send as CRYPTO_ERROR, and why
+  a handshake that failed: the TLS alert to send as CRYPTO_ERROR, and why; `transport`: a QUIC
+  transport error to close with instead (a ticket whose early_data is not 0xffffffff is
+  PROTOCOL_VIOLATION, RFC 9001 4.6.1)
   - `alert: u8`
   - `why: &'static str`
+  - `transport: Option<u64>`
+
+**`impl HandshakeError`**
+
+- **`fn code(&self) -> u64`**
+  the code the connection closes with
 
 - **`struct Addr`**
   a peer's address: IPv4 as ::ffff:a.b.c.d
@@ -58942,8 +58955,9 @@ CONFIDENTIALITY_LIMIT: u64 = 1 << 23
   the packets that fail to open before a key is given up (RFC 9001 6.6): AES-GCM 2^52,
   ChaCha20-Poly1305 2^36
 
-- **`fn expand_label(h: HashAlg, secret: &[u8], label: &str, out: &mut [u8])`**
-  HKDF-Expand-Label(secret, label, "", out.len()) of TLS 1.3 (RFC 8446 7.1)
+- **`fn expand_label(h: HashAlg, secret: &[u8], label: &str, out: &mut [u8]) -> bool`**
+  HKDF-Expand-Label(secret, label, "", out.len()) of TLS 1.3 (RFC 8446 7.1) -> false: a length
+  past HKDF's or the label's limit (nothing derived)
 
 - **`fn initial_secrets(dcid: &[u8]) -> (Vec<u8>, Vec<u8>)`**
   the client's and the server's Initial secrets of a Destination Connection ID (RFC 9001 5.2)
@@ -59088,8 +59102,6 @@ CONNECTION_CLOSE_APP: u64 = 0x1d
 HANDSHAKE_DONE: u64 = 0x1e
 /// the most streams of one kind (2^60, RFC 9000 4.6)
 MAX_STREAMS: u64 = 1 << 60
-/// the ACK ranges this implementation reads of one ACK frame
-MAX_ACK_RANGES: usize = 256
 ```
 
 - **`enum Frame<'a>`**
@@ -59353,7 +59365,7 @@ MAX_IN_FLIGHT_PACKETS: usize = 16_384
   - `NewConnectionId(u64)`
   - `RetireConnectionId(u64)`
   - `HandshakeDone`
-  - `NewToken`
+  - `NewToken(Vec<u8>)` -- a NEW_TOKEN's token (sent again when its packet is lost)
   - `Ack(u64)` -- the largest packet number its ACK frame acknowledged (ACKs of ACKs prune the ranges)
   - `Ping`
   - `MtuProbe(usize)` -- a probe of a larger datagram size (its loss is no congestion)
@@ -59502,7 +59514,9 @@ MAX_PIECES: usize = 4096
 - **`fn on_acked(&mut self, offset: u64, len: u64, fin: bool) -> usize`**
   a piece was acknowledged -> bytes freed from the buffer
 - **`fn done(&self) -> bool`**
-  every byte and the FIN acknowledged, or the reset
+  every byte and the FIN acknowledged; a reset stream: its RESET_STREAM acknowledged (a
+  FIN acknowledged before the reset says nothing then: earlier bytes may still have been
+  out)
 - **`fn do_reset(&mut self, code: u64) -> u64`**
   resets the stream with `code` -> the final size
 
@@ -59657,8 +59671,11 @@ in, datagrams out, timers, streams for the program, events
   new connection ID of the peer's and validate the path (RFC 9000 9.2); false: not now (the
   handshake is not confirmed, the server forbids it, no spare connection ID)
 - **`fn migrate_to_preferred(&mut self, to: Addr, now: u64) -> bool`**
-  a client moves to the server's preferred address (RFC 9000 9.6); false: none, or not now
-  (the address stays for a later call)
+  a client moves to the server's preferred address (RFC 9000 9.6.1): the address is probed
+  first (PATH_CHALLENGE with its connection ID) while all else stays on the path in use;
+  its PATH_RESPONSE moves the connection there (Event::Migrated), none within three PTOs
+  (1 s at least) leaves it where it is.  false: none, or not now (the address stays for a
+  later call)
 - **`fn open(&mut self, bidi: bool) -> Option<u64>`**
   opens a stream of ours -> its ID (None: the peer's limit is reached; STREAMS_BLOCKED tells it)
 - **`fn can_open(&self, bidi: bool) -> u64`**
@@ -59676,8 +59693,10 @@ in, datagrams out, timers, streams for the program, events
   reads a stream -> (bytes, the end reached)
 - **`fn readable(&self, id: u64) -> usize`**
   the bytes a stream has ready to read
-- **`fn writable(&self, id: u64) -> usize`**
+- **`fn send_capacity(&self) -> usize`**
   the bytes a stream of ours takes now
+  the most a stream's send buffer holds (Config::send_buffer)
+- **`fn writable(&self, id: u64) -> usize`**
 - **`fn stream_count(&self) -> usize`**
   the streams that exist now
 - **`fn stream_sent(&self, id: u64) -> bool`**

@@ -82,7 +82,8 @@ fn fields_of(h: &Headers, f: &mut Vec<Field>) {
         if DROPPED.contains(&k.as_str()) || (k == "te" && !v.trim().eq_ignore_ascii_case("trailers")) {
             continue;
         }
-        let v = v.trim();
+        // TE: the one value HTTP/2 carries, as the token it is (a caller's "Trailers" too)
+        let v = if k == "te" { "trailers" } else { v.trim() };
         let secret = k == "authorization" || k == "proxy-authorization" || (k == "cookie" && v.len() < 20);
         f.push(if secret { Field::secret(k.as_bytes(), v.as_bytes()) } else { Field::new(k.as_bytes(), v.as_bytes()) });
     }
@@ -323,9 +324,14 @@ impl H2Client {
     /// (its GOAWAY, the connection gone before): it may go again on a new connection
     pub fn open(&self, fields: &[Field], body: &[u8], deadline: Option<u64>) -> Result<u32, (HttpError, bool)> {
         // the server's limit of streams: wait for one to end, timeout_ms at most after the last
-        // one did (a limit of 0 that stays, however much else comes); the lock kept from there
-        // on, so no other request takes the place
-        let mut st = self.wait(deadline, &|st| st.freed_at, &mut |st| st.core.can_request() || st.core.dead()).map_err(|e| (e, true))?;
+        // one did (a limit of 0 that stays, however much else comes); a GOAWAY ends the wait
+        // (no stream will come on this connection); the lock kept from there on, so no other
+        // request takes the place
+        let mut st = self.wait(deadline, &|st| st.freed_at, &mut |st| st.core.can_request() || !st.core.takes_requests()).map_err(|e| (e, true))?;
+        // a place that came only after the deadline is not taken
+        if deadline.is_some_and(|d| plat::time_us() >= d) {
+            return Err((timed_out(), true));
+        }
         let Some(id) = st.core.request(fields, body.is_empty()) else {
             return Err((HttpError::Bad, true));
         };
@@ -624,6 +630,12 @@ pub fn serve(s: &dyn Stream, peer: SocketAddr, id: Option<String>, cfg: &ServerC
         while let Some(stream) = srv.ready.pop_front() {
             let Some(r) = srv.reqs.remove(&stream) else { continue };
             srv.buffered -= r.body.len();
+            // past max_requests no handler sees a request: REFUSED_STREAM tells the client it was
+            // not processed and may go again (RFC 9113 8.7)
+            if served >= cfg.max_requests {
+                srv.core.reset(stream, core2::REFUSED_STREAM);
+                continue;
+            }
             served += 1;
             answer(&mut srv, stream, r, peer, &id, handler);
             if srv.done || srv.core.dead() {
@@ -668,7 +680,14 @@ fn answer(srv: &mut Srv, stream: u32, r: Incoming, peer: SocketAddr, id: &Option
     let resp = handler(&req);
     srv.pause(plat::time_us() - t0);
     let head = method == "HEAD";
-    let Response { status, headers, body } = resp;
+    let Response { status, mut headers, body } = resp;
+    // 204 and 304 carry no content (RFC 9110 15.3.5, 15.4.5), whatever the handler gave, and a
+    // 204 no content-length
+    if status == 204 || status == 304 {
+        headers.remove("content-length");
+        srv.core.respond(stream, &response_fields(status, &headers, None), true);
+        return;
+    }
     match body {
         Body::Empty => {
             srv.core.respond(stream, &response_fields(status, &headers, (status >= 200 && status != 204 && status != 304).then_some(0)), true);

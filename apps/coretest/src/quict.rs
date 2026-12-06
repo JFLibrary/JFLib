@@ -24,6 +24,9 @@ fn hx(s: &str) -> Vec<u8> {
     crypto::unhex(s).unwrap_or_default()
 }
 
+/// Net::run calls that used up their budget of steps without the network coming to rest
+static EXHAUSTED: core::sync::atomic::AtomicUsize = core::sync::atomic::AtomicUsize::new(0);
+
 pub fn run(t: &mut T) {
     let parts: [(&str, fn(&mut T)); 12] = [
         ("vectors", vectors),
@@ -46,6 +49,7 @@ pub fn run(t: &mut T) {
             f(t);
         }
     }
+    t.eq("quic: no simulated network ran out of its budget of steps", EXHAUSTED.load(core::sync::atomic::Ordering::Relaxed), 0);
 }
 
 // ------------------------------------------------------------------ RFC 9001's examples
@@ -126,6 +130,30 @@ fn frames(t: &mut T) {
     let ranges = alloc::vec![(90u64, 100u64), (50, 80), (10, 20)];
     frame::put_ack(&mut out, &ranges, 1234);
     t.eq("quic frames: ACK's length as computed", out.len(), frame::ack_len(&ranges, 1234));
+    // an ACK of 300 ranges (it fits in a datagram): every one of them is read
+    let many: Vec<(u64, u64)> = (0..300u64).rev().map(|i| (i * 3, i * 3)).collect();
+    let mut b = Vec::new();
+    frame::put_ack(&mut b, &many, 0);
+    let read = frame::parse(&mut netpkt::quic::Rd::new(&b));
+    t.check("quic frames: an ACK of 300 ranges, all read", matches!(&read, Ok(Frame::Ack { ranges, .. }) if ranges.len() == 300) && b.len() < 1200);
+    // loss by time counts from when a packet went: a clock near 0 makes nothing lost early
+    let mut sp = netpkt::quic::recovery::Space::default();
+    let sent = |time: u64| netpkt::quic::recovery::SentPacket { time, size: 100, ack_eliciting: true, in_flight: true, frames: Vec::new() };
+    sp.on_sent(0, sent(0));
+    sp.on_sent(1, sent(200));
+    let r = sp.on_ack(&[(1, 1)], 0, 200, &mut netpkt::quic::recovery::Rtt::default());
+    t.check("quic recovery: packet 0 not lost 200 us after it went (time threshold by elapsed time)", r.lost.is_empty());
+    // a stream reset after its FIN was acknowledged: done only once the RESET_STREAM is
+    let mut st = netpkt::quic::stream::SendStream::new(1 << 20);
+    st.write(&[1u8; 100], 1 << 20);
+    st.finish();
+    st.on_sent(0, 50, false);
+    st.on_sent(50, 50, true);
+    st.on_acked(50, 50, true);
+    st.do_reset(0);
+    let before = st.done();
+    st.reset_acked = true;
+    t.check("quic streams: a reset stream is done when its RESET_STREAM is acknowledged, not its FIN", !before && st.done());
     let all = [
         Frame::Ping,
         Frame::ResetStream { id: 4, code: 9, final_size: 1000 },
@@ -231,6 +259,8 @@ struct Net {
     /// the client's send buffer, and the lengths of its datagrams that begin with an Initial
     cbuf: usize,
     initials: Vec<usize>,
+    /// another address of the server's (its preferred one) that reaches it
+    alias: Option<Addr>,
 }
 
 fn pki() -> crate::tlst::Pki {
@@ -263,7 +293,7 @@ fn seed(n: u8) -> [u8; 32] {
 impl Net {
     fn new(p: &crate::tlst::Pki, qcfg: Config, sessions: Option<Arc<netio::tls::Sessions>>, early: bool, tickets: Option<Arc<netio::tls::Tickets>>) -> Net {
         let c = Conn::client(qcfg.clone(), client_tls(p, sessions, early), saddr(), seed(1), NOW0);
-        Net { c, s: None, now: NOW0, tokens: Tokens::new([5; 32]), retry: false, scfg: server_cfg(p, tickets), qcfg, from: caddr(), sent_c: 0, sent_s: 0, drop: |_, _| false, log: Vec::new(), cbuf: 1500, initials: Vec::new() }
+        Net { c, s: None, now: NOW0, tokens: Tokens::new([5; 32]), retry: false, scfg: server_cfg(p, tickets), qcfg, from: caddr(), sent_c: 0, sent_s: 0, drop: |_, _| false, log: Vec::new(), cbuf: 1500, initials: Vec::new(), alias: None }
     }
 
     /// datagrams both ways until neither side has anything to send; then the clock moves to
@@ -284,7 +314,7 @@ impl Net {
                 }
                 moved = true;
                 self.sent_c += 1;
-                if to != saddr() && self.s.as_ref().is_none_or(|s| to != s.peer()) {
+                if to != saddr() && Some(to) != self.alias && self.s.as_ref().is_none_or(|s| to != s.peer()) {
                     continue;
                 }
                 if (self.drop)(true, self.sent_c) {
@@ -334,6 +364,10 @@ impl Net {
                 }
             }
         }
+        // out of steps: said here (with the timers and state) rather than as a later check's
+        // failure, and counted for run()'s last check
+        EXHAUSTED.fetch_add(1, core::sync::atomic::Ordering::Relaxed);
+        plat::write_stdout(format!("quic Net::run out of its budget at {}: c {:?} s {:?}\n  c: {}\n  s: {}\n", self.now, self.c.timeout(), self.s.as_ref().and_then(|s| s.timeout()), self.c.debug_state(), self.s.as_ref().map(|s| s.debug_state()).unwrap_or_default()).as_bytes());
     }
 
     fn to_server(&mut self, d: &mut [u8]) {
@@ -395,6 +429,26 @@ fn handshake(t: &mut T) {
     t.check("quic: the server issued connection IDs", se.iter().filter(|e| matches!(e, Event::CidNew(_))).count() >= 3);
     t.check("quic: the client's Initial DCID is no longer routed", has(&se, |e| matches!(e, Event::CidRetired(_))));
     t.check("quic: the handshake needs no timer (no packet lost, none waited for)", no_timer);
+    // a ClientHello that cannot be made (a server name past 64 KB): the connection closes at
+    // once, not after a timeout
+    let long_name = "a".repeat(70_000);
+    let huge = netio::tls::ClientConfig { alpn: alloc::vec![String::from("hq-interop")], ..netio::tls::ClientConfig::new(netio::tls::Trust::Anchors(alloc::vec![p.ca.clone()]), &long_name) };
+    let mut c = Conn::client(Config::default(), alloc::boxed::Box::new(netio::tls::Conn::quic_client(huge, false)), saddr(), seed(1), NOW0);
+    t.check("quic: a ClientHello that cannot be made closes the connection at once", c.is_closing() && has(&c.take_events(), |e| matches!(e, Event::Closed { by_peer: false, .. })));
+    // a buffer under 1200 bytes: no Initial goes into it (its data waits for room)
+    let mut m = Net::new(&p, Config::default(), None, false, None);
+    m.cbuf = 1199;
+    m.run(0);
+    let none_small = m.sent_c == 0;
+    m.cbuf = 1500;
+    m.run(2000);
+    t.check("quic: no Initial into a buffer of 1199 bytes, the handshake once there is room", none_small && m.connected() && m.initials.iter().all(|&k| k == 1200));
+    // both sides' max_idle_timeout 0: no idle timeout once the handshake is done
+    let zero = qcfg(|c| { c.idle_timeout_ms = 0; });
+    let mut m = Net::new(&p, zero, None, false, None);
+    m.run(2000);
+    m.run(120_000);
+    t.check("quic: max_idle_timeout 0 on both sides: no idle timeout (alive after 2 minutes, no timer)", m.connected() && m.c.timeout().is_none() && m.s.as_ref().is_some_and(|s| s.timeout().is_none()));
     t.check("quic: every client datagram with an Initial is exactly 1200 bytes (padding counts the Length field)", !n.initials.is_empty() && n.initials.iter().all(|&k| k == 1200));
     // a client whose buffer is exactly 1200 bytes: the padded datagrams fit
     let mut m = Net::new(&p, Config::default(), None, false, None);
@@ -426,6 +480,7 @@ fn exchange(n: &mut Net, size: usize) -> (Vec<u8>, bool) {
     let mut fin = false;
     let mut back = Vec::new();
     let mut back_fin = false;
+    let mut echo = Vec::new();
     for _ in 0..100_000 {
         if off < data.len() {
             if let Ok(k) = n.c.write(id, &data[off..]) {
@@ -460,7 +515,6 @@ fn exchange(n: &mut Net, size: usize) -> (Vec<u8>, bool) {
                 let _ = s.finish(id);
             }
         }
-        let mut echo = Vec::new();
         loop {
             match n.c.read(id, &mut buf) {
                 Ok((k, f)) => {
@@ -475,12 +529,12 @@ fn exchange(n: &mut Net, size: usize) -> (Vec<u8>, bool) {
                 Err(_) => break,
             }
         }
-        let _ = echo;
         if back_fin {
             break;
         }
     }
-    (got, fin && back_fin && back.len() == data.len())
+    // what came back is what went (not only as long)
+    (got, fin && back_fin && back.len() == data.len() && echo == data)
 }
 
 fn streams(t: &mut T) {
@@ -596,7 +650,36 @@ fn retry(t: &mut T) {
     let other = tk.retry_token(&Addr::v4([10, 0, 0, 9], 1), b"12345678", 1000, [0; 12]);
     t.check("quic Retry: a token for another address is refused", tk.check(&other, &caddr(), 1000).is_none());
     t.check("quic Retry: a Retry token after 10 s is refused", tk.check(&tk.retry_token(&caddr(), b"12345678", 1000, [0; 12]), &caddr(), 12_000).is_none());
+    // a client whose Retry token went stale before its second Initial: INVALID_TOKEN at once
+    // (it would ignore a second Retry, RFC 9000 8.1.2)
+    let mut n = Net::new(&p, Config::default(), None, false, None);
+    n.retry = true;
+    let mut buf = alloc::vec![0u8; 1500];
+    if let Some((k, _)) = n.c.send(&mut buf, n.now) {
+        let mut d = buf[..k].to_vec();
+        n.to_server(&mut d);
+    }
+    n.now += (netpkt::quic::endpoint::RETRY_TOKEN_MS + 2000) * 1000;
+    while let Some((k, _)) = n.c.send(&mut buf, n.now) {
+        let mut d = buf[..k].to_vec();
+        n.to_server(&mut d);
+    }
+    let ce = n.c.take_events();
+    t.check("quic Retry: a stale Retry token: INVALID_TOKEN at once, no second Retry", n.log.iter().filter(|l| l.starts_with("answer")).count() == 2 && has(&ce, |e| matches!(e, Event::Closed { code, by_peer: true, .. } if *code == netpkt::quic::INVALID_TOKEN)));
+    // a NEW_TOKEN whose packet is lost goes again
+    let mut n = Net::new(&p, Config::default(), None, false, None);
+    n.run(2000);
+    DROP_S.store(n.sent_s + 1, core::sync::atomic::Ordering::Relaxed);
+    n.drop = |server, k| server && k == DROP_S.load(core::sync::atomic::Ordering::Relaxed);
+    let tok = n.tokens.new_token(&caddr(), n.now / 1000, [2; 12]);
+    n.server().send_token(tok);
+    n.run(3000);
+    let ce = n.c.take_events();
+    t.check("quic: a NEW_TOKEN whose packet was lost reaches the client all the same", has(&ce, |e| matches!(e, Event::NewToken(_))) && n.sent_s > DROP_S.load(core::sync::atomic::Ordering::Relaxed));
 }
+
+/// the server datagram a test drops (Net::drop is a plain fn)
+static DROP_S: core::sync::atomic::AtomicUsize = core::sync::atomic::AtomicUsize::new(0);
 
 fn zero_rtt(t: &mut T) {
     let p = pki();
@@ -739,7 +822,7 @@ fn migration(t: &mut T) {
     let pref = qcfg(|c| {
         c.preferred_address = Some((Some(([10, 0, 0, 9], 4433)), None));
     });
-    let mut n = Net::new(&p, pref, None, false, None);
+    let mut n = Net::new(&p, pref.clone(), None, false, None);
     let mut buf = alloc::vec![0u8; 1500];
     while let Some((k, _)) = n.c.send(&mut buf, n.now) {
         let mut d = buf[..k].to_vec();
@@ -757,6 +840,38 @@ fn migration(t: &mut T) {
     n.run(2000);
     let later = n.c.is_confirmed() && n.c.migrate_to_preferred(Addr::v4([10, 0, 0, 9], 4433), n.now);
     t.check("quic migration: the preferred address asked for too early: no, and it stays for later", unconfirmed && !early && later);
+    // the preferred address is probed first: where it answers, the connection moves there; where
+    // it does not, the connection stays (no move in between) and data goes on
+    for answers in [true, false] {
+        let mut n = Net::new(&p, pref.clone(), None, false, None);
+        if answers {
+            n.alias = Some(Addr::v4([10, 0, 0, 9], 4433));
+        }
+        n.run(2000);
+        let _ = n.c.take_events();
+        let started = n.c.migrate_to_preferred(Addr::v4([10, 0, 0, 9], 4433), n.now);
+        n.run(3000);
+        let (_, ok) = exchange(&mut n, 10_000);
+        let ce = n.c.take_events();
+        let moved = has(&ce, |e| *e == Event::Migrated(Addr::v4([10, 0, 0, 9], 4433)));
+        if answers {
+            t.check("quic migration: the preferred address answers its probe: the connection moves there", started && ok && moved && n.c.peer() == Addr::v4([10, 0, 0, 9], 4433));
+        } else {
+            t.check("quic migration: the preferred address silent: no move at any time, data goes on", started && ok && !has(&ce, |e| matches!(e, Event::Migrated(_))) && n.c.peer() == saddr());
+        }
+    }
+    // a NEW_CONNECTION_ID sent again with a higher Retire Prior To: the IDs below it go
+    let mut n = Net::new(&p, Config::default(), None, false, None);
+    n.run(2000);
+    let mut f1 = Vec::new();
+    frame::put(&mut f1, &Frame::NewConnectionId { seq: 20, retire_prior_to: 0, cid: &[9; 8], token: [1; 16] });
+    let mut f2 = Vec::new();
+    frame::put(&mut f2, &Frame::NewConnectionId { seq: 20, retire_prior_to: 15, cid: &[9; 8], token: [1; 16] });
+    let now = n.now;
+    n.c.test_frames(netpkt::quic::Level::App, &f1, now);
+    n.c.test_frames(netpkt::quic::Level::App, &f2, now);
+    let state = n.c.debug_state();
+    t.check("quic: a known connection ID again with Retire Prior To 15: the ones below go", state.contains("dcid_seq 20 remote_seqs [20]"));
 }
 
 fn closing(t: &mut T) {
@@ -970,6 +1085,8 @@ pub fn netio_part(t: &mut T) {
         let tls2 = netio::tls::ClientConfig { sessions: None, ..tls.clone() };
         let r = Connection::connect(&addr2, tls2, Options::default()).and_then(|c| hq_get(&c, "/5000"));
         t.check("quic netio: through a server's Retry", r.is_ok_and(|b| b.len() == 5000));
+    } else {
+        t.check("quic netio: the server with Retry", false);
     }
 }
 

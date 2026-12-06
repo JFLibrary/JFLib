@@ -2,7 +2,8 @@
 // and GOAWAY, QPACK's encoder and decoder streams (netpkt::qpack, with a dynamic table both
 // ways), request streams with HEADERS, DATA and trailers, interim responses
 //
-//   Conn::new(quic, server, cfg)          over a QUIC connection whose ALPN is "h3"
+//   Conn::new(quic, cfg)                  over a QUIC connection whose ALPN is "h3" (client or
+//                                         server as the QUIC connection is)
 //   recv / send / timeout / on_timeout    as netpkt::quic::Conn's, with HTTP/3's work between
 //   request(fields, end) -> stream        a client's request (HEADERS)
 //   respond / informational / trailers    a server's answer
@@ -202,11 +203,13 @@ struct Req {
     /// the program was told of the end (Data), and it read the end (read_body)
     told_end: bool,
     read_end: bool,
+    /// bytes of an unknown frame still to drop (they are not buffered)
+    skip: u64,
 }
 
 impl Req {
     fn new() -> Req {
-        Req { inbuf: Vec::new(), fin: false, phase: In::Head, data_left: 0, blocked: false, content_length: None, body: 0, head: false, told_data: false, sent_head: false, sent_end: false, told_end: false, read_end: false }
+        Req { inbuf: Vec::new(), fin: false, phase: In::Head, data_left: 0, blocked: false, content_length: None, body: 0, head: false, told_data: false, sent_head: false, sent_end: false, told_end: false, read_end: false, skip: 0 }
     }
 }
 
@@ -239,6 +242,12 @@ pub struct Conn {
     streams: BTreeMap<u64, Req>,
     events: VecDeque<Event>,
     goaway_sent: Option<u64>,
+    /// what our unidirectional streams (control, QPACK) still have to send, in order: QUIC took
+    /// less than all of it; and control bytes before the control stream could open (a GOAWAY)
+    uni_out: BTreeMap<u64, Vec<u8>>,
+    control_out: Vec<u8>,
+    /// a client's MAX_PUSH_ID (never lower than before, RFC 9114 7.2.7)
+    max_push: Option<u64>,
     goaway_recv: Option<u64>,
     /// the largest request stream a server has seen (for its GOAWAY)
     max_request: Option<u64>,
@@ -283,6 +292,9 @@ impl Conn {
             streams: BTreeMap::new(),
             events: VecDeque::new(),
             goaway_sent: None,
+            uni_out: BTreeMap::new(),
+            control_out: Vec::new(),
+            max_push: None,
             goaway_recv: None,
             max_request: None,
             started: false,
@@ -332,6 +344,7 @@ impl Conn {
     }
 
     pub fn send(&mut self, buf: &mut [u8], now: u64) -> Option<(usize, Addr)> {
+        self.uni_flush();
         self.q.send(buf, now)
     }
 
@@ -390,20 +403,43 @@ impl Conn {
         if self.cfg.grease {
             put_frame(&mut out, 0x1f * 3 + 0x21, b"jflib");
         }
-        let _ = self.q.write(c, &out);
-        let _ = self.q.write(e, &[STREAM_QPACK_ENCODER as u8]);
-        let _ = self.q.write(d, &[STREAM_QPACK_DECODER as u8]);
+        // a GOAWAY of before the stream could open follows the SETTINGS
+        out.append(&mut self.control_out);
+        self.uni_write(c, &out);
+        self.uni_write(e, &[STREAM_QPACK_ENCODER as u8]);
+        self.uni_write(d, &[STREAM_QPACK_DECODER as u8]);
+    }
+
+    /// bytes for one of our unidirectional streams: after what still waits there, and what QUIC
+    /// does not take now waits for the next flush (a cut instruction or frame would break the
+    /// peer's state)
+    fn uni_write(&mut self, id: u64, data: &[u8]) {
+        let mut buf = self.uni_out.remove(&id).unwrap_or_default();
+        buf.extend_from_slice(data);
+        let n = self.q.write(id, &buf).unwrap_or(0);
+        if n < buf.len() {
+            self.uni_out.insert(id, buf.split_off(n));
+        }
+    }
+
+    /// what waits on our unidirectional streams goes now, as far as QUIC takes it
+    fn uni_flush(&mut self) {
+        let ids: Vec<u64> = self.uni_out.keys().copied().collect();
+        for id in ids {
+            self.uni_write(id, &[]);
+        }
     }
 
     /// the QPACK instructions both ways
     fn flush_qpack(&mut self) {
+        self.uni_flush();
         let e = self.enc.take_instructions();
         if let (Some(id), false) = (self.enc_stream, e.is_empty()) {
-            let _ = self.q.write(id, &e);
+            self.uni_write(id, &e);
         }
         let d = self.dec.take_instructions();
         if let (Some(id), false) = (self.dec_stream, d.is_empty()) {
-            let _ = self.q.write(id, &d);
+            self.uni_write(id, &d);
         }
     }
 
@@ -420,6 +456,10 @@ impl Conn {
         // names never evicted, a blocked stream counted).  A field line is at most its name and
         // value and three integers of 10 bytes, the section's prefix two, the frame's header 9
         let worst = fields.iter().map(|f| f.name.len() + f.value.len() + 32).sum::<usize>() + 32;
+        // larger than a stream's send buffer can ever hold: not Blocked (it would never go)
+        if worst > self.q.send_capacity() {
+            return Err(H3Error::Fields("a field section larger than a stream's send buffer"));
+        }
         if self.q.writable(id) < worst {
             return Err(H3Error::Blocked);
         }
@@ -484,6 +524,10 @@ impl Conn {
 
     /// an interim response (1xx, not 101)
     pub fn informational(&mut self, stream: u64, fields: &[Field]) -> Result<(), H3Error> {
+        // the checks of a response (three digits among them), then 1xx other than 101
+        if let Some(why) = check_fields(fields, Kind::Response) {
+            return Err(H3Error::Fields(why));
+        }
         let status = fields.iter().find(|f| f.name == b":status").map(|f| f.value.clone()).unwrap_or_default();
         if status.len() != 3 || status[0] != b'1' || status == b"101" {
             return Err(H3Error::Fields("an interim response is 1xx other than 101"));
@@ -560,6 +604,15 @@ impl Conn {
                 }
                 self.streams.remove(&stream);
             }
+            // this side's message went whole (a server's early answer): only the rest of the
+            // peer's stops -- STOP_SENDING, H3_NO_ERROR from a server (RFC 9114 4.1.1) -- and the
+            // answer is not reset
+            Some(r) if r.sent_end => {
+                let c = if self.server { H3_NO_ERROR } else { code };
+                let _ = self.q.stop(stream, c);
+                self.forget(stream);
+                self.flush_qpack();
+            }
             Some(_) => self.reset(stream, code),
             None => {}
         }
@@ -569,13 +622,19 @@ impl Conn {
     pub fn reset(&mut self, stream: u64, code: u64) {
         let _ = self.q.reset(stream, code);
         let _ = self.q.stop(stream, code);
-        if let Some(r) = self.streams.get(&stream) {
-            if r.blocked {
-                self.dec.cancel(stream);
+        self.forget(stream);
+        self.flush_qpack();
+    }
+
+    /// a request stream given up: a field section of it the decoder has not finished (blocked,
+    /// or not even come) gets a Stream Cancellation (RFC 9204 2.2.2.2), so the peer's encoder
+    /// does not keep the entries it may refer to
+    fn forget(&mut self, id: u64) {
+        if let Some(r) = self.streams.remove(&id) {
+            if r.blocked || r.phase != In::Done {
+                self.dec.cancel(id);
             }
         }
-        self.streams.remove(&stream);
-        self.flush_qpack();
     }
 
     /// a server's GOAWAY (no request streams past those it has); a client's says it takes no push
@@ -589,8 +648,10 @@ impl Conn {
         put_varint(&mut p, id);
         let mut out = Vec::new();
         put_frame(&mut out, GOAWAY, &p);
-        if let Some(c) = self.control {
-            let _ = self.q.write(c, &out);
+        // whole, after what waits; before the control stream could open: after its SETTINGS
+        match self.control {
+            Some(c) => self.uni_write(c, &out),
+            None => self.control_out.extend_from_slice(&out),
         }
     }
 
@@ -635,13 +696,10 @@ impl Conn {
                 quic::Event::Reset { id, code } | quic::Event::Stopped { id, code } => {
                     if [self.peer_control, self.peer_enc, self.peer_dec].contains(&Some(id)) {
                         self.fail(H3_CLOSED_CRITICAL_STREAM, "a critical stream reset", now);
-                    } else if let Some(r) = self.streams.get(&id) {
-                        if r.blocked {
-                            self.dec.cancel(id);
-                        }
+                    } else if self.streams.contains_key(&id) {
                         self.events.push_back(Event::Reset { stream: id, code, by_peer: true });
                         let _ = self.q.reset(id, H3_REQUEST_CANCELLED);
-                        self.streams.remove(&id);
+                        self.forget(id);
                     }
                 }
                 quic::Event::Closed { app, code, reason, by_peer } => self.events.push_back(Event::Closed { app, code, reason, by_peer }),
@@ -813,6 +871,13 @@ impl Conn {
                     if !self.server {
                         return self.fail(H3_FRAME_UNEXPECTED, "MAX_PUSH_ID from a server", now);
                     }
+                    // one push ID, never lower than before (RFC 9114 7.2.7), though no push goes
+                    let mut r = Rd::new(&payload);
+                    let Some(m) = r.varint().filter(|_| r.is_empty()) else { return self.fail(H3_FRAME_ERROR, "MAX_PUSH_ID", now) };
+                    if self.max_push.is_some_and(|p| m < p) {
+                        return self.fail(H3_ID_ERROR, "MAX_PUSH_ID lower than before", now);
+                    }
+                    self.max_push = Some(m);
                 }
                 CANCEL_PUSH => {
                     // no push was ever allowed: any push ID is past the limit
@@ -877,6 +942,19 @@ impl Conn {
                 }
                 return;
             }
+            // the rest of an unknown frame: dropped as it comes
+            if r.skip > 0 {
+                let n = r.skip.min(r.inbuf.len() as u64);
+                r.inbuf.drain(..n as usize);
+                r.skip -= n;
+                if r.skip > 0 {
+                    let want = r.skip.min(4096) as usize;
+                    if self.fill(id, want) == 0 {
+                        return self.end_of(id, now);
+                    }
+                }
+                continue;
+            }
             // a frame header (read more when it is not whole)
             let header = frame_header(&r.inbuf);
             let Some((t, len, h)) = header else {
@@ -932,20 +1010,14 @@ impl Conn {
                     return self.fail(code, "PUSH_PROMISE", now);
                 }
                 _ => {
-                    // unknown and reserved frames are skipped, as much as comes
+                    // unknown and reserved frames (padding among them, RFC 9114 7.2.8) are
+                    // dropped as they come, of any length: what is here now, the rest counted
+                    // off as it comes (Req::skip)
                     let r = self.streams.get_mut(&id).expect("stream");
                     let have = (r.inbuf.len() - h) as u64;
-                    if have >= len {
-                        r.inbuf.drain(..h + len as usize);
-                    } else {
-                        // the rest of it as a DATA frame not reported: drop the bytes
-                        if len > self.cfg.max_field_section as u64 {
-                            return self.stream_error(id, H3_EXCESSIVE_LOAD, now);
-                        }
-                        if self.fill(id, h + len as usize) == 0 {
-                            return self.end_of(id, now);
-                        }
-                    }
+                    let n = have.min(len);
+                    r.inbuf.drain(..h + n as usize);
+                    r.skip = len - n;
                 }
             }
         }
@@ -983,8 +1055,9 @@ impl Conn {
         if !r.fin {
             return;
         }
-        if !r.inbuf.is_empty() {
-            return self.stream_error(id, H3_FRAME_ERROR, now);
+        // a frame cut short by a clean end of the stream: a connection error (RFC 9114 7.1)
+        if !r.inbuf.is_empty() || r.skip > 0 {
+            return self.fail(H3_FRAME_ERROR, "a frame cut short by its stream's end", now);
         }
         match r.phase {
             In::Head => {
@@ -1114,7 +1187,7 @@ impl Conn {
                             }
                         }
                         Err(StreamError::Reset(c)) => {
-                            self.streams.remove(&stream);
+                            self.forget(stream);
                             self.events.push_back(Event::Reset { stream, code: c, by_peer: true });
                             return Err(H3Error::Stream);
                         }
@@ -1131,7 +1204,8 @@ impl Conn {
                     return Ok((n, false));
                 }
                 if self.streams.get(&stream).is_some_and(|r| r.fin && r.data_left > 0) {
-                    self.stream_error(stream, H3_FRAME_ERROR, now);
+                    // a DATA frame cut short by the stream's end (RFC 9114 7.1)
+                    self.fail(H3_FRAME_ERROR, "a DATA frame cut short by its stream's end", now);
                     return Err(H3Error::Stream);
                 }
                 return Ok((0, false));

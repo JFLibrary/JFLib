@@ -405,6 +405,34 @@ cap = enc.apply_settings(4096, 16)
 ask("enc %s" % cap.hex())
 lists = {}
 held = []
+read = set()
+
+def answer(lines, what):
+    # the tool's lines: a list read (right or not), decoder instructions, an error
+    global bad
+    for l in lines:
+        if l.startswith("fields"):
+            _, s2, f = (l.split(" ", 2) + [""])[:3]
+            if f == show(lists[int(s2)]) and int(s2) not in read:
+                read.add(int(s2))
+            else:
+                bad += 1
+        elif l.startswith("dinstr"):
+            if len(l) > 7:
+                enc.feed_decoder(bytes.fromhex(l[7:]))
+        elif l.startswith("error"):
+            bad += 1
+            print(what, l)
+
+def deliver(held):
+    rnd.shuffle(held)
+    # every section first, then the encoder stream (blocked ones wait for it)
+    for sid2, _, b in held:
+        answer(ask("dec %d %s" % (sid2, b.hex())), "decode error")
+    for _, es2, _ in sorted(held):
+        if es2:
+            answer(ask("enc %s" % es2.hex()), "encoder stream error")
+
 for i in range(400):
     sid = i * 4
     h = lst()
@@ -412,34 +440,11 @@ for i in range(400):
     es, block = enc.encode(sid, h)
     held.append((sid, es, block))
     if len(held) >= rnd.randrange(1, 6):
-        rnd.shuffle(held)
-        # every section first, then the encoder stream (blocked ones wait for it)
-        for sid2, _, b in held:
-            for l in ask("dec %d %s" % (sid2, b.hex())):
-                if l.startswith("fields"):
-                    _, s2, f = (l.split(" ", 2) + [""])[:3]
-                    if f != show(lists[int(s2)]):
-                        bad += 1
-                elif l.startswith("dinstr"):
-                    if len(l) > 7:
-                        enc.feed_decoder(bytes.fromhex(l[7:]))
-                elif l.startswith("error"):
-                    bad += 1
-                    print("decode error", l)
-        for _, es2, _ in sorted(held):
-            if es2:
-                for l in ask("enc %s" % es2.hex()):
-                    if l.startswith("fields"):
-                        _, s2, f = (l.split(" ", 2) + [""])[:3]
-                        if f != show(lists[int(s2)]):
-                            bad += 1
-                    elif l.startswith("dinstr"):
-                        if len(l) > 7:
-                            enc.feed_decoder(bytes.fromhex(l[7:]))
-                    elif l.startswith("error"):
-                        bad += 1
-                        print("encoder stream error", l)
+        deliver(held)
         held = []
+# what is still held goes too; then every list must have been read, each once and right
+deliver(held)
+bad += 400 - len(read)
 print("pylsqpack->netpkt", 400, "lists", bad, "bad")
 
 # netpkt encodes, pylsqpack decodes

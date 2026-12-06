@@ -37,8 +37,15 @@ pub fn integrity_limit(suite: u16) -> u64 {
     if suite == TLS_CHACHA20_POLY1305_SHA256 { 1 << 36 } else { 1 << 52 }
 }
 
-/// HKDF-Expand-Label(secret, label, "", out.len()) of TLS 1.3 (RFC 8446 7.1)
-pub fn expand_label(h: HashAlg, secret: &[u8], label: &str, out: &mut [u8]) {
+/// HKDF-Expand-Label(secret, label, "", out.len()) of TLS 1.3 (RFC 8446 7.1) -> false: a length
+/// past HKDF's or the label's limit (nothing derived)
+pub fn expand_label(h: HashAlg, secret: &[u8], label: &str, out: &mut [u8]) -> bool {
+    // HKDF gives at most 255 blocks of the hash (RFC 5869 2.3), the label at most 255 bytes
+    // with "tls13 " (RFC 8446 7.1): past either, nothing is derived (out zeroed) and false
+    if out.len() > 255 * h.len() || label.len() > 255 - 6 {
+        out.fill(0);
+        return false;
+    }
     let mut info = Vec::with_capacity(10 + label.len());
     info.extend_from_slice(&(out.len() as u16).to_be_bytes());
     info.push(6 + label.len() as u8);
@@ -55,6 +62,7 @@ pub fn expand_label(h: HashAlg, secret: &[u8], label: &str, out: &mut [u8]) {
         part.copy_from_slice(&t[..part.len()]);
     }
     ::crypto::zeroize(&mut t);
+    true
 }
 
 /// the client's and the server's Initial secrets of a Destination Connection ID (RFC 9001 5.2)

@@ -736,7 +736,7 @@ servers are `coretest --h2-serve` on free ports of 127.0.0.1, plain and with TLS
 | --- | --- |
 | curl | curl 8.18 (nghttp2) against netio's server, h2c with prior knowledge and TLS with ALPN h2: the protocol curl used, 2 MB down, 1.5 MB up and back, a streamed answer of 1 MiB, HEAD with the length, and HTTP/1.1 on the same ports |
 | node | Node 22's http2 client against netio's server (the protocol, 2 MB down, 700 kB up and back, 50 streamed answers at once, 204), h2c and TLS; Node's http2 server against netio's client (`coretest --h2-client`: 3 MB down, 1 MB up and back), h2c and TLS (an Ed25519 certificate) |
-| hpack | 300 random header lists (values of any byte, long ones that evict, repeats the dynamic table takes): Python's hpack 4.2 encodes, netpkt::hpack decodes (`coretest --hpack-tool`), and the other way round, each through one table |
+| hpack | 300 random header lists (values of printable ASCII 0x20-0x7e and bytes 0x80-0xff -- no control bytes, which HTTP/2 refuses in values anyway --, long ones that evict, repeats the dynamic table takes): Python's hpack 4.2 encodes, netpkt::hpack decodes (`coretest --hpack-tool`), and the other way round, each through one table |
 | h2spec | h2spec (`summerwind/h2spec` in Docker) against netio's server over TLS with `-P /big` (so 6.9.2's negative window has a body to run on) and over h2c |
 
 Results (2026-12-05): 25 of 25 the same; h2spec 146 of 146 over TLS, 145 of 146 over h2c. The one

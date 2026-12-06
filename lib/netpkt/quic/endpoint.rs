@@ -8,7 +8,8 @@ use alloc::vec::Vec;
 
 use super::conn::First;
 use super::packet::{self, Kind};
-use super::{Addr, CID_LEN, MIN_DATAGRAM, VERSION};
+use super::{crypto, frame};
+use super::{Addr, CID_LEN, INVALID_TOKEN, MIN_DATAGRAM, VERSION};
 
 /// the stateless reset token of one of our connection IDs (RFC 9000 10.3.2): HMAC-SHA256 under
 /// the endpoint's key, so a server that lost the connection still knows it
@@ -112,6 +113,27 @@ impl Tokens {
     }
 }
 
+/// a server's Initial with CONNECTION_CLOSE `code` to a client's first Initial: under the Initial
+/// keys of the client's Destination Connection ID, to its Source Connection ID
+fn initial_close(client_dcid: &[u8], client_scid: &[u8], our_scid: &[u8], code: u64) -> Vec<u8> {
+    let (_, server) = crypto::Keys::initial(client_dcid);
+    let mut payload = Vec::new();
+    frame::put(&mut payload, &frame::Frame::Close { app: false, code, frame_type: 0, reason: &[] });
+    // room for header protection's sample (RFC 9001 5.4.2): PADDING
+    while payload.len() < 20 {
+        payload.push(0);
+    }
+    let mut out = Vec::new();
+    let pn_off = packet::long_header(&mut out, Kind::Initial, client_scid, our_scid, &[], 0, 1, payload.len() + 16);
+    let hdr_len = out.len();
+    out.extend_from_slice(&payload);
+    let (hdr, body) = out.split_at_mut(hdr_len);
+    let tag = server.packet.seal(0, hdr, body);
+    out.extend_from_slice(&tag);
+    packet::protect(&mut out, pn_off, 1, &server.header);
+    out
+}
+
 /// what to do with a datagram no connection took
 #[derive(Debug)]
 pub enum Action {
@@ -159,6 +181,10 @@ pub fn unknown(d: &[u8], from: &Addr, policy: &Policy, now_ms: u64, random: [u8;
             match checked {
                 Some(TokenKind::Retry(odcid)) => Action::Accept(first(&odcid, true, true)),
                 Some(TokenKind::New) => Action::Accept(first(h.dcid, false, true)),
+                // a Retry token that does not hold (expired, another address): the client took a
+                // Retry already and would ignore a second one -- INVALID_TOKEN at once instead
+                // of its handshake timing out (RFC 9000 8.1.2)
+                None if policy.retry && h.token.first() == Some(&b'R') => Action::Answer(initial_close(h.dcid, h.scid, &random[8..8 + CID_LEN], INVALID_TOKEN)),
                 None if policy.retry => {
                     let mut scid = [0u8; CID_LEN];
                     scid.copy_from_slice(&random[8..8 + CID_LEN]);

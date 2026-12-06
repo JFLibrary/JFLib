@@ -40,7 +40,8 @@ pub enum Sent {
     NewConnectionId(u64),
     RetireConnectionId(u64),
     HandshakeDone,
-    NewToken,
+    /// a NEW_TOKEN's token (sent again when its packet is lost)
+    NewToken(Vec<u8>),
     /// the largest packet number its ACK frame acknowledged (ACKs of ACKs prune the ranges)
     Ack(u64),
     Ping,
@@ -278,12 +279,13 @@ impl Space {
         let Some(largest) = self.largest_acked else { return Vec::new() };
         // kTimeThreshold 9/8 of the larger of the latest and the smoothed RTT, at least 1 ms
         let delay = ((rtt.latest.max(rtt.smoothed) * 9) / 8).max(GRANULARITY);
-        let lost_before = now.saturating_sub(delay);
         let mut lost = Vec::new();
         let candidates: Vec<u64> = self.sent.range(..=largest).map(|(k, _)| *k).collect();
         for pn in candidates {
             let Some(p) = self.sent.get(&pn) else { continue };
-            if p.time <= lost_before || largest >= pn + PACKET_THRESHOLD {
+            // the time it has been out (a clock that starts near 0 does not make every packet
+            // of its first milliseconds lost)
+            if now.saturating_sub(p.time) >= delay || largest >= pn + PACKET_THRESHOLD {
                 if let Some(p) = self.sent.remove(&pn) {
                     if p.ack_eliciting {
                         self.ack_eliciting_in_flight -= 1;

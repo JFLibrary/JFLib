@@ -146,8 +146,8 @@ pub enum Early {
 pub trait Handshake: Send {
     /// begins the handshake with our transport parameters (a client sends its ClientHello
     /// now); `context` is what 0-RTT depends on (a server keeps it in its tickets and takes 0-RTT
-    /// only with the same; zeros: none)
-    fn start(&mut self, params: Vec<u8>, context: [u8; 32]);
+    /// only with the same; zeros: none).  Err: it cannot begin (the connection closes at once)
+    fn start(&mut self, params: Vec<u8>, context: [u8; 32]) -> Result<(), HandshakeError>;
     /// handshake bytes the peer sent at `level`, in order
     fn read(&mut self, level: Level, data: &[u8]) -> Result<(), HandshakeError>;
     /// the handshake bytes to send at `level` (taken)
@@ -168,11 +168,21 @@ pub trait Handshake: Send {
     fn resumed(&self) -> bool;
 }
 
-/// a handshake that failed: the TLS alert to send as CRYPTO_ERROR, and why
+/// a handshake that failed: the TLS alert to send as CRYPTO_ERROR, and why; `transport`: a QUIC
+/// transport error to close with instead (a ticket whose early_data is not 0xffffffff is
+/// PROTOCOL_VIOLATION, RFC 9001 4.6.1)
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct HandshakeError {
     pub alert: u8,
     pub why: &'static str,
+    pub transport: Option<u64>,
+}
+
+impl HandshakeError {
+    /// the code the connection closes with
+    pub fn code(&self) -> u64 {
+        self.transport.unwrap_or(CRYPTO_ERROR + self.alert as u64)
+    }
 }
 
 /// a peer's address: IPv4 as ::ffff:a.b.c.d
