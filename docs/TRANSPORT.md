@@ -610,7 +610,8 @@ beratend, Durchsetzen als Option.
   Zeitgrenze einer Probe wieder (jetzt ein Paket an dem Fenster vorbei); die zweite Runde von Proben kam schon nach einer
   Zeitgrenze statt nach zweien; ein Paket, das im Tick der ersten Messung der Umlaufzeit ging, zählte nicht für
   anhaltenden Stau (die Grenze ist jetzt die volle Paketnummer); ein gemerkter Verlust galt nach einem Umlauf auch für
-  ein anderes Paket derselben Nummer (er gehört jetzt zu seiner vollen Nummer). Jedes hat eine Prüfung in `cc`. Danach: Das neueste bestätigte Paket blieb nach einem vollen Umlauf der Bezugspunkt (ein
+  ein anderes Paket derselben Nummer (er gehört jetzt zu seiner vollen Nummer); das späte Ack eines Pakets, das die Bits
+  schon als verloren entschieden hatten, beendete die Proben nicht. Jedes hat eine Prüfung in `cc`. Danach: Das neueste bestätigte Paket blieb nach einem vollen Umlauf der Bezugspunkt (ein
   Ack von 65 535 zählte 65 533 zu früh als verloren; es verfällt jetzt beim Schreiben, sobald es das Fenster verlässt).
   Im Test: Ein Paket auf der Leitung behält die Abgangszeit, die es bekam, als es an der Reihe war (eigene Prüfung), und
   das Spiel neben dem Transfer zählt im selben Zeitraum wie der Transfer.
@@ -668,7 +669,7 @@ braucht rund 70 Pakete je Sekunde je Client, 300 lassen Luft für Stöße.
 | sim | 233 | der Kanal auf einem simulierten Netz mit virtueller Uhr (siehe unten) |
 | reliable | 53 | der zuverlässige Teilkanal auf demselben simulierten Netz (seit U10, siehe unten) |
 | frag | 170 | unzuverlässige Nachrichten in Stücken auf demselben simulierten Netz (seit U28a, siehe unten) |
-| cc | 64 | die Staukontrolle an einem Engpass gegen ein TCP Reno (seit U28b, siehe unten) |
+| cc | 65 | die Staukontrolle an einem Engpass gegen ein TCP Reno (seit U28b, siehe unten) |
 | udp | 23 | Kanal über UDP auf Loopback (IPv4, IPv6): 2000 Echos bis 1200 Bytes, alle geliefert, Grenzen der Nutzlast, 12 zuverlässige Nachrichten bis 100 KB hin und zurück, 40 unzuverlässige von 1201 Bytes bis 64 KiB in Stücken hin und zurück, Trennen, Stopp des Servers (`BYE_SHUTDOWN`), Clients ohne `poll` laufen ab, `max_connections`, fremde Protokoll-Id, der statische Schlüssel (der richtige verbindet und hat ein Echo, ein anderer endet mit `ServerKey`), niemand da (`ConnectTimeout`), die Berechtigungen (192.0.2.1 und 0.0.0.0:45678 abgelehnt) |
 | wschan | 26 | Kanal über WebSocket: 2000 Echos bis 8000 Bytes in Reihenfolge, 60 KB am Stück, 12 zuverlässige Nachrichten hin und zurück, Trennen; Nachrichten in Stücken an der Grenze der Warteschlangen (`NotConnected` vor `Connected` und nach dem Ende des WebSockets, bevor `poll` es meldet, `Size` statt `Backlog`, die größte passende hin und zurück); 12 UDP- und 12 WebSocket-Clients an einem Server mit je 200 Echos; falscher Pfad; Berechtigungen; der WebSocket-Typ von `netchan` gegen den Echo-Server von `netio` |
 | fuzz | 10 | 2,22 Mio. Fälle mit festem Seed (siehe unten) |

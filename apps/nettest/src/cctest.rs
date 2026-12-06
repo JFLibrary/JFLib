@@ -1280,6 +1280,37 @@ fn conn_rules(c: &mut Ctx) {
     let freed = g.write_reliable(t, 1200, &mut out).is_some();
     // (the pacer lets ordinary packets go first, then two probes)
     c.check(xs.len() >= 10 && probes >= 2 && blocked && freed, || format!("conn: a late ack of a packet lost early: {} sent, {} probes, blocked {}, a probe again after the ack {}", xs.len(), probes, blocked, freed));
+    // the same after the bits passed the packet (decided lost, DONE): its late ack ends the probes too,
+    // once (CodeRabbit on #74: only sent_acked was set, and the probes waited for the old backoff)
+    let mut g = Conn::new(1, false, set, 0).with_congestion(mds);
+    let s0 = g.write_data(b"x", 0, &mut out);
+    g.on_data(0, s0, 0, &[], 50_000);
+    let _ = g.send_reliable(&vec![6u8; 100_000], 1200 - reliable::CHUNK_HEAD);
+    let mut xs = Vec::new();
+    while let Some(s) = g.write_reliable(60_000, 1200, &mut out) {
+        xs.push(s);
+    }
+    let mut e = 0;
+    for _ in 0..33 {
+        e = g.write_data(&[], 100_000, &mut out);
+    }
+    g.on_data(1, e, 0, &[], 110_000);
+    while g.write_reliable(110_000, 1200, &mut out).is_some() {}
+    let t = 1_200_000;
+    g.tick(t);
+    let mut probes = 0;
+    while probes < 10 && g.write_reliable(t, 1200, &mut out).is_some() {
+        probes += 1;
+    }
+    let blocked = g.write_reliable(t, 1200, &mut out).is_none();
+    let passed = xs.first().is_some_and(|&x0| e.wrapping_sub(x0) > 32);
+    if let Some(&x0) = xs.first() {
+        g.on_data(2, x0, 0, &[], t);
+    }
+    let freed = g.write_reliable(t, 1200, &mut out).is_some();
+    c.check(xs.len() >= 10 && passed && probes >= 2 && blocked && freed, || {
+        format!("conn: a late ack of a packet the bits passed: {} sent, passed {}, {} probes, blocked {}, a probe again after the ack {}", xs.len(), passed, probes, blocked, freed)
+    });
     // a packet declared lost early (three newer acknowledged) whose ack comes after all: its chunks
     // are not sent again (a review of #72: the packet was forgotten, the late ack found nothing)
     let mut b = Conn::new(1, false, set, 0).with_congestion(mds);

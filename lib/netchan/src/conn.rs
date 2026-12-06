@@ -930,6 +930,12 @@ impl Conn {
             // (an ack after the decision: no event, its bytes have left the flight, but the packet
             // arrived and bounds a period of persistent congestion; CodeRabbit on #72 and #74)
             self.sent_acked[k] = true;
+            // (and the first such ack of a packet that was in flight ends the probes, as settle does;
+            // an ack of an empty DATA or a repeated one does not.  CodeRabbit on #74)
+            if core::mem::take(&mut self.sent_counted[k]) {
+                self.probes = 0;
+                self.probe_rounds = 0;
+            }
         }
     }
 
