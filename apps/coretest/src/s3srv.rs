@@ -96,7 +96,8 @@ pub enum Fault {
     NoTruncated,
     /// a listing page: its last entry left out, KeyCount still counting it
     ShortCount,
-    /// a listing: an empty last page for another prefix (KeyCount 0)
+    /// a listing: an empty last page for another prefix (the one asked for and "other/" after
+    /// it; KeyCount 0)
     OtherPrefix,
 }
 
@@ -650,7 +651,7 @@ fn list(st: &Shared, s: &TcpStream, bucket: &str, q: &[(String, String)], fault:
     } else {
         count
     };
-    let mut x = format!("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<ListBucketResult xmlns=\"http://s3.amazonaws.com/doc/2006-03-01/\"><Name>{}</Name><Prefix>{}</Prefix><KeyCount>{}</KeyCount><MaxKeys>{}</MaxKeys>", esc(bucket), enc(if fault == Some(Fault::OtherPrefix) { "elsewhere/" } else { prefix }), count, max);
+    let mut x = format!("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<ListBucketResult xmlns=\"http://s3.amazonaws.com/doc/2006-03-01/\"><Name>{}</Name><Prefix>{}</Prefix><KeyCount>{}</KeyCount><MaxKeys>{}</MaxKeys>", esc(bucket), enc(&if fault == Some(Fault::OtherPrefix) { format!("{}other/", prefix) } else { String::from(prefix) }), count, max);
     if let Some(d) = delim {
         x.push_str(&format!("<Delimiter>{}</Delimiter>", enc(d)));
     }

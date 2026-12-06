@@ -42,9 +42,12 @@
 // Taking the lock, the store puts back what was moved aside and is missing, removes what was
 // moved aside of an object that is there, and removes uploads in tmp/ older than a day (what a
 // crash left; a file of tmp/ the store does not make -- tmp_name -- is never removed) -- each
-// removal asking the lock first, stopping once it is lost (and then no lock
-// is handed out).  Every removal asks the write's lock before its first try and its tries again;
-// one the server only accepted (202) counts once the file is gone.  The upload to tmp/ goes, and is
+// removal asking the lock first, stopping once it is lost (and then no lock is handed out).
+// Tidying is best effort: where tmp/ cannot be listed it ends, a removal that fails for another
+// reason than the lock is passed over, and the lock is handed out all the same -- a lock taken
+// says nothing of a tidy tmp/ (what is left waits for the next holder; get and list read old
+// versions aside meanwhile).  Every removal asks the write's lock before its first try and its
+// tries again; one the server only accepted (202) counts once the file is gone.  The upload to tmp/ goes, and is
 // tried again, only under the write's lock too; a renewal of the server's lock is tried again
 // only within lost_ms.  Two puts or deletes of repo.json or a snapshot through one store never
 // interleave (one waits for the other from its first look at the place).  A replacement removes older
@@ -319,7 +322,8 @@ impl DavStore {
     // Once the lock is held: an old version moved aside whose object is missing goes back in
     // place (the newest), the others of an object that is there go; uploads go once they are a
     // day old (what a crash left).  Files of tmp/ this store does not make (tmp_name) are left
-    // alone.
+    // alone.  Best effort: a listing of tmp/ that fails ends it, a removal that fails is passed
+    // over -- the lock is handed out all the same (only a lock lost on the way keeps it back).
     fn tidy_tmp(&self) {
         let i = &self.inner;
         let Ok((files, now)) = self.tmp_files() else { return };

@@ -32,7 +32,8 @@
 // missing, removes what was moved aside of an object that is there, and removes uploads and
 // probes of the clock in tmp/ older than a day (a file of tmp/ the store does not make --
 // remote::tmp_name -- is never removed) -- each removal asking the lock first, stopping once it
-// is lost (and then no lock is handed out).  As in DavStore, every removal asks the write's lock before its
+// is lost (and then no lock is handed out).  As in DavStore, tidying is best effort: a lock
+// taken says nothing of a tidy tmp/.  As in DavStore, every removal asks the write's lock before its
 // first try, a replacement removes older versions aside first, get_range of repo.json and
 // snapshots sees what get sees, and init takes a crashed create's leftovers for no repository
 // (anything else in locks/ or tmp/ is somebody's: NotEmpty);
@@ -246,7 +247,9 @@ impl SftpStore {
     // Once the lock is held: an old version moved aside whose object is missing goes back in
     // place (the newest), the others of an object that is there go; uploads and probes of the
     // clock go once they are a day old (what a crash left).  Files of tmp/ this store does not
-    // make (tmp_name) are left alone.
+    // make (tmp_name) are left alone.  Best effort: a listing of tmp/ that fails ends it, a
+    // removal that fails is passed over -- the lock is handed out all the same (only a lock lost
+    // on the way keeps it back).
     fn tidy_tmp(&self) {
         let i = &self.inner;
         let Ok(files) = self.tmp_files() else { return };

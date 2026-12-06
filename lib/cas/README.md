@@ -88,7 +88,9 @@ removed; a failure on the way moves the old one back. Where even that fails, the
 old version from `tmp/` and the next holder of the lock puts it back. A new version that never
 got into place is never read; a reader that finds neither looks at the place again (the
 replacement may have just finished), a delete removes the old versions aside first, and every
-removal asks the lock before it is sent. What the store does not make in `tmp/` (another name
+removal asks the lock before it is sent. Tidying `tmp/` is best effort: what cannot be listed
+or removed waits for the next holder, and the lock is handed out all the same. What the store
+does not make in `tmp/` (another name
 than an object's with its suffix) it leaves alone, and a place whose `tmp/` or `locks/` holds
 such a file is no place for a new repository (`NotEmpty`). Where the
 server has locks (class 2) the repository is held by its lock on `LOCK`, renewed like the lock

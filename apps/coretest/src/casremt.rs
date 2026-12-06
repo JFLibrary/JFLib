@@ -883,12 +883,14 @@ struct Wrapped {
     // (a delete of a snapshot waits while `hold_delete`, `in_delete` set)
     hold_delete: Arc<AtomicBool>,
     in_delete: Arc<AtomicBool>,
+    // (set by a read of a snapshot: a deletion has loaded the one it deletes)
+    read_snap: Arc<AtomicBool>,
 }
 
 impl Wrapped {
     fn new(inner: S3Store, skip_init: bool) -> Wrapped {
         let f = || Arc::new(AtomicBool::new(false));
-        Wrapped { inner, skip_init, lose_cfg_answer: f(), hold_cfg: f(), in_cfg: f(), hold_delete: f(), in_delete: f() }
+        Wrapped { inner, skip_init, lose_cfg_answer: f(), hold_cfg: f(), in_cfg: f(), hold_delete: f(), in_delete: f(), read_snap: f() }
     }
 }
 
@@ -903,7 +905,11 @@ impl Store for Wrapped {
         self.inner.lock()
     }
     fn get(&self, kind: Kind, name: &str) -> CasResult<Option<Vec<u8>>> {
-        self.inner.get(kind, name)
+        let r = self.inner.get(kind, name);
+        if kind == Kind::Snapshot {
+            self.read_snap.store(true, Ordering::SeqCst);
+        }
+        r
     }
     fn get_range(&self, kind: Kind, name: &str, off: u64, len: usize) -> CasResult<Vec<u8>> {
         self.inner.get_range(kind, name, off, len)
@@ -1028,7 +1034,7 @@ fn retention_race(t: &mut T, srv: &S3Srv, signer: &Keypair, master: [u8; 32]) {
     let made = Repo::create_in(s3(srv, p), &opts(master, None, signer)).is_ok_and(|r| r.save_snapshot(&snap("r1", alloc::vec![], 0), signer).is_ok());
     let w = Wrapped::new(s3(srv, p), false);
     let (lose, hold, inside) = (w.lose_cfg_answer.clone(), w.hold_cfg.clone(), w.in_cfg.clone());
-    let (hold_d, in_d) = (w.hold_delete.clone(), w.in_delete.clone());
+    let (hold_d, in_d, read_snap) = (w.hold_delete.clone(), w.in_delete.clone(), w.read_snap.clone());
     let Ok(repo) = Repo::open_in(w, Unlock::Master(&master)).map(Arc::new) else {
         t.check("s3 faults: retention race: open through the wrapper", false);
         return;
@@ -1041,10 +1047,14 @@ fn retention_race(t: &mut T, srv: &S3Srv, signer: &Keypair, master: [u8; 32]) {
     let raise = plat::thread_spawn(256 * 1024, Box::new(move || *out1.lock() = Some(r1.set_immutable_days(30))));
     // (repo.json with 30 days is stored, the answer not yet back)
     let stored = until(&inside);
+    read_snap.store(false, Ordering::SeqCst);
     let (r2, out2) = (repo.clone(), deleted.clone());
     let delete = plat::thread_spawn(256 * 1024, Box::new(move || *out2.lock() = Some(r2.delete_snapshot("r1", 1_800_000_000 + 86_400))));
-    // (the deletion has started: it waits for the lock of repo.json the raise holds)
-    plat::sleep_ms(300);
+    // (the deletion has loaded its snapshot while the raise's PUT is held -- its last step before
+    // the lock of repo.json, which the raise holds; no signal within the time: the check fails)
+    let reached = until(&read_snap);
+    plat::sleep_ms(100);
+    let undecided = deleted.lock().is_none();
     hold.store(false, Ordering::SeqCst);
     let started = raise.is_some() && delete.is_some();
     for th in [raise, delete].into_iter().flatten() {
@@ -1052,7 +1062,7 @@ fn retention_race(t: &mut T, srv: &S3Srv, signer: &Keypair, master: [u8; 32]) {
     }
     let raised = raised.lock().take();
     let deleted = deleted.lock().take();
-    t.check(&format!("s3 faults: a deletion while a raise of the retention is on its way (its answer lost) goes by the stored 30 days ({:?}, {:?})", raised, deleted), made && stored && started && matches!(raised, Some(Err(_))) && matches!(deleted, Some(Err(CasError::Immutable(_)))));
+    t.check(&format!("s3 faults: a deletion while a raise of the retention is on its way (its answer lost) goes by the stored 30 days ({:?}, {:?})", raised, deleted), made && stored && reached && undecided && started && matches!(raised, Some(Err(_))) && matches!(deleted, Some(Err(CasError::Immutable(_)))));
     t.check("s3 faults: ... the snapshot is kept", repo.snapshot_ids().iter().any(|s| s == "r1"));
     // the other way round: a raise that comes while a deletion it would forbid is on its way
     // waits until the snapshot is deleted (the deletion went by the days before, and so does

@@ -282,6 +282,10 @@ fn faults(t: &mut T, srv: &S3Srv) {
         t.check(&format!("faults: a listing with {}: an error, not a part of it", what), matches!(b.list("g/", None), Err(Error::Protocol(_))));
     }
     t.check("faults: ... an empty listing of its own prefix is fine", b.list("nothing/", None).is_ok_and(|l| l.objects.is_empty() && l.prefixes.is_empty()));
+    let _ = b.put("elsewhere/x", b"x");
+    srv.fault(Fault::OtherPrefix);
+    t.check("faults: ... a page for another prefix also where the prefix asked for is \"elsewhere/\"", matches!(b.list("elsewhere/", None), Err(Error::Protocol(_))));
+    let _ = b.delete("elsewhere/x");
     // the last page, where nothing says there is more: KeyCount is all that tells
     srv.set_page(1000);
     srv.fault(Fault::ShortCount);

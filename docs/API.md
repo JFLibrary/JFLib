@@ -59529,9 +59529,12 @@ see each other); Auto does on the same server, and mixing them is the operator's
 Taking the lock, the store puts back what was moved aside and is missing, removes what was
 moved aside of an object that is there, and removes uploads in tmp/ older than a day (what a
 crash left; a file of tmp/ the store does not make -- tmp_name -- is never removed) -- each
-removal asking the lock first, stopping once it is lost (and then no lock
-is handed out).  Every removal asks the write's lock before its first try and its tries again;
-one the server only accepted (202) counts once the file is gone.  The upload to tmp/ goes, and is
+removal asking the lock first, stopping once it is lost (and then no lock is handed out).
+Tidying is best effort: where tmp/ cannot be listed it ends, a removal that fails for another
+reason than the lock is passed over, and the lock is handed out all the same -- a lock taken
+says nothing of a tidy tmp/ (what is left waits for the next holder; get and list read old
+versions aside meanwhile).  Every removal asks the write's lock before its first try and its
+tries again; one the server only accepted (202) counts once the file is gone.  The upload to tmp/ goes, and is
 tried again, only under the write's lock too; a renewal of the server's lock is tried again
 only within lost_ms.  Two puts or deletes of repo.json or a snapshot through one store never
 interleave (one waits for the other from its first look at the place).  A replacement removes older
@@ -59698,8 +59701,10 @@ MAX_STALE_S: i64 = 86_400
 
 - **`struct Stamp`**
   A moment on three clocks: the monotonic one (never goes back, but stands still while the
-  machine sleeps on Linux and Android), the one since boot (counts the sleep, never goes back)
-  and the wall clock (goes on while it sleeps, but may be set back or forward).
+  machine sleeps on Linux and Android), the one since boot (counts the sleep, never goes back
+  -- except on an Android kernel without CLOCK_BOOTTIME, where it is the monotonic one, and in
+  the browser, where it is the page's clock) and the wall clock (goes on while it sleeps, but
+  may be set back or forward).
   - `mono_us: u64` -- plat::time_us
   - `boot_us: u64` -- plat::boot_time_us
   - `wall_ns: i64` -- plat::unix_time_ns
@@ -59710,7 +59715,9 @@ MAX_STALE_S: i64 = 86_400
   this moment on all three clocks
 - **`fn since(self, earlier: Stamp) -> u64`**
   Microseconds from `earlier` to this one: the largest of the three clocks' differences (a
-  sleep of the machine counts, also with the wall clock set back meanwhile).
+  sleep of the machine counts, also with the wall clock set back meanwhile -- where the
+  clock since boot counts the sleep: on an Android kernel without CLOCK_BOOTTIME and in the
+  browser a sleep with the wall clock set back meanwhile goes uncounted).
 
 - **`type Clock = fn() -> Stamp`**
   where a LockState reads the time (Stamp::now)
@@ -59857,7 +59864,8 @@ makes nothing older).  Taking the lock, the store puts back what was moved aside
 missing, removes what was moved aside of an object that is there, and removes uploads and
 probes of the clock in tmp/ older than a day (a file of tmp/ the store does not make --
 remote::tmp_name -- is never removed) -- each removal asking the lock first, stopping once it
-is lost (and then no lock is handed out).  As in DavStore, every removal asks the write's lock before its
+is lost (and then no lock is handed out).  As in DavStore, tidying is best effort: a lock
+taken says nothing of a tidy tmp/.  As in DavStore, every removal asks the write's lock before its
 first try, a replacement removes older versions aside first, get_range of repo.json and
 snapshots sees what get sees, and init takes a crashed create's leftovers for no repository
 (anything else in locks/ or tmp/ is somebody's: NotEmpty);
