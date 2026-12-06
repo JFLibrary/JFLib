@@ -179,6 +179,9 @@ pub struct Options {
     /// hold (an id over 1000 bytes, a collection name over 255, a record over 16 MiB of JSON),
     /// named in Recovery::repaired; the files of 0.2 it could not use (a damaged snapshot, a log
     /// cut and the logs after it) are kept as <name>.bad.
+    /// A repair that has to build the indexes anew (damage, or a catalog in doubt) holds the log's
+    /// changes in memory until it wrote the store anew, past snapshot_bytes if the log is larger:
+    /// no checkpoint may go into a damaged file (the open reads the log whole anyway).
     /// Keep a copy of the folder before a repair -- and before the first open of a store of 0.2
     /// with this version, which converts it: 0.2 cannot read the result, so going back needs
     /// that copy
@@ -1071,7 +1074,13 @@ fn verify_index(pg: &mut Pager, records: Option<Ptr>, root: Option<Ptr>, label: 
                         if !btree::contains(pg, records, id.as_bytes())? {
                             return Ok(Some(format!("{}: keys of {}, which is no record", label, id)));
                         }
-                        for e in index::split(&v) {
+                        // (its keys as encs() writes them: whole and in order, none twice -- one
+                        // twice would confirm a forward entry too many)
+                        let keys = index::split(&v);
+                        if keys.iter().map(|e| e.len()).sum::<usize>() != v.len() || keys.windows(2).any(|w| w[0] >= w[1]) {
+                            return Ok(Some(format!("{}: the keys of {} are malformed or out of order", label, id)));
+                        }
+                        for e in keys {
                             if !btree::contains(pg, root, &index::fwd_key(e, id))? {
                                 return Ok(Some(format!("{}: a key of {} without its entry", label, id)));
                             }
@@ -1534,6 +1543,31 @@ fn write_keep(dir: &str, unused: &[String], opts: &Options) -> StoreResult<()> {
     Ok(())
 }
 
+/// name every file of 0.2 in the folder in legacy.keep, beside the names there, durably: kept as
+/// .bad by the next settle_legacy.  Added at the end of the list, so a crash meanwhile loses no
+/// name it held; what cannot be listed or read is an error, never an empty list
+fn keep_legacy(dir: &str, opts: &Options) -> StoreResult<()> {
+    let names: Vec<String> = plat::fs::read_dir(dir).ok_or_else(|| io("cannot list", dir))?.into_iter().map(|e| e.name).collect();
+    let path = join(dir, KEEP_FILE);
+    let list = if names.iter().any(|n| n == KEEP_FILE) { plat::read_file(&path).ok_or_else(|| io("cannot read", &path))? } else { Vec::new() };
+    let held = String::from_utf8_lossy(&list).into_owned();
+    let mut text = String::new();
+    for n in names.iter().filter(|n| legacy::is_legacy(n) && !held.lines().any(|h| h == n.as_str())) {
+        text.push('\n');
+        text.push_str(n);
+    }
+    if !text.is_empty() {
+        let f = plat::File::open(&path, plat::FO_RW).ok_or_else(|| io("cannot open", &path))?;
+        if f.write_at(list.len() as u64, text.as_bytes()) != Some(text.len()) || (opts.durable && !f.sync()) {
+            return Err(io("cannot write", &path));
+        }
+    }
+    if opts.durable && !plat::fs::sync_dir(dir) {
+        return Err(io("cannot sync", dir));
+    }
+    Ok(())
+}
+
 /// the files of 0.2 once their conversion is durable and the store opened: those legacy.keep
 /// names go aside as <name>.bad, the rest are removed, legacy.keep last -- each step after the
 /// folder is synced (else a crash could leave neither the old file nor the new).  What fails is
@@ -1896,9 +1930,20 @@ impl Store {
         // (the changes in memory stay under the threshold during the replay too: a log written
         // with a larger one, or frames with many index entries, is written into the page file
         // as it goes)
-        // (a tolerant rewrite below may leave records out: then the files of 0.2 still here
-        // are kept, not removed -- they may hold them)
-        let mut lossy = false;
+        if opts.repair {
+            // what is damaged is known before the replay may write a checkpoint into the file: a
+            // free list that holds pages in use, say, would have it write over them
+            let mut f = Faults::default();
+            st.verify(&mut f);
+            st.pager.check_free(&mut f);
+            if let Some(e) = f.io {
+                return Err(e);
+            }
+            if let Some(first) = f.lost.first() {
+                st.damage = Some(first.clone());
+            }
+            cat_lost.extend(f.lost);
+        }
         let mut replayed = 0u64;
         let mut failure: Option<StoreError> = None;
         let unsettled_catalog = (lost_catalog || matches!(claim, Claim::Conflict(true))).then_some(());
@@ -1972,7 +2017,12 @@ impl Store {
                 found.push(format!("the newest meta page of {} was damaged after the log was written on it: the one before is used, the indexes are built anew", DATA_FILE));
             }
             if !found.is_empty() {
-                lossy = true;
+                // the rewrite may leave records out that files of 0.2 still here hold (a conversion
+                // cut off before it removed them): named in legacy.keep before it publishes
+                // anything, so neither this open nor one after a crash removes them
+                if clean_legacy {
+                    keep_legacy(dir, &opts)?;
+                }
                 let keys = st.pager.keys.clone();
                 let lost = rewrite(&mut st, dir, &opts, keys, true)?;
                 let mut why = found.join("; ");
@@ -2006,18 +2056,7 @@ impl Store {
             // next commit if it fails)
             let _ = st.checkpoint();
         }
-        if clean_legacy && lossy {
-            // every file of 0.2 still here goes into legacy.keep (kept as .bad below and by every
-            // later open), beside those named already
-            let mut keep: Vec<String> = plat::read_file(&join(dir, KEEP_FILE)).map(|b| String::from_utf8_lossy(&b).lines().map(String::from).collect()).unwrap_or_default();
-            if let Some(list) = plat::fs::read_dir(dir) {
-                keep.extend(list.into_iter().map(|e| e.name).filter(|n| legacy::is_legacy(n)));
-            }
-            keep.sort();
-            keep.dedup();
-            write_keep(dir, &keep, &opts)?;
-        }
-        if clean_legacy || lossy || names.iter().any(|n| n == KEEP_FILE) {
+        if clean_legacy || names.iter().any(|n| n == KEEP_FILE) {
             // a converted store that opened: the files of 0.2 go now (a crash or a failure left
             // them behind, or the conversion was this open's), those its repair could not use
             // are kept as .bad
@@ -2230,7 +2269,8 @@ impl Store {
     /// read the pages of the current trees from the disk (not from the cache) and check them,
     /// both meta slots (the active one holds the meta page the store runs on, the other no newer
     /// one), the stored free list, the order of every tree, the counts and every index entry
-    /// against the records (each names a record whose keys hold it) -> Corrupt
+    /// against the records (each names a record whose keys hold it), and that no page is used twice
+    /// or free and in use -> Corrupt
     /// with what is wrong (then also damage()); Io when a read failed and nothing was found
     /// damaged.  Pages only the checkpoint before still holds (for a repair) are not read
     pub fn check(&self) -> StoreResult<()> {
@@ -2238,8 +2278,9 @@ impl Store {
         st.pager.drop_cache();
         let mut f = Faults::default();
         st.pager.check_meta(&mut f);
-        st.pager.check_free(&mut f);
         st.verify(&mut f);
+        // (after the trees: it compares the free pages with the ones they use)
+        st.pager.check_free(&mut f);
         match (f.lost.first(), f.io) {
             (Some(first), _) => {
                 st.damage.get_or_insert_with(|| first.clone());

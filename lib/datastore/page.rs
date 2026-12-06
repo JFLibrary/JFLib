@@ -187,15 +187,28 @@ impl Runs {
         self.n += 1;
     }
 
+    /// whether a run holds a page that is there already
+    fn overlaps(&self, s: u32, l: u32) -> bool {
+        let before = self.m.range(..=s).next_back().is_some_and(|(&a, &b)| Runs::end(a, b) > s as u64);
+        let after = self.m.range(s..).next().is_some_and(|(&a, _)| (a as u64) < Runs::end(s, l));
+        l > 0 && (before || after)
+    }
+
+    /// one page -> false when it is there already
+    pub fn add(&mut self, id: u32) -> bool {
+        let new = !self.overlaps(id, 1);
+        if new {
+            self.insert(id);
+        }
+        new
+    }
+
     /// a whole run of the stored free list -> false when it overlaps one there
     fn insert_run(&mut self, s: u32, l: u32) -> bool {
         if l == 0 {
             return true;
         }
-        let end = Runs::end(s, l);
-        let before = self.m.range(..=s).next_back().is_some_and(|(&a, &b)| Runs::end(a, b) > s as u64);
-        let after = self.m.range(s..).next().is_some_and(|(&a, _)| (a as u64) < end);
-        if before || after {
+        if self.overlaps(s, l) {
             return false;
         }
         self.m.insert(s, l);
@@ -621,7 +634,8 @@ impl Pager {
         }
     }
 
-    /// read the stored free list again (the allocator's state stays as it is)
+    /// read the stored free list again (the allocator's state stays as it is) and against the
+    /// pages in use, which btree::verify noted in `out` before
     pub fn check_free(&mut self, out: &mut Faults) {
         let mut p = self.free_root;
         let mut seen = Runs::default();
@@ -635,6 +649,9 @@ impl Pager {
             if c[0] != FREE_PAGE || n > self.pages {
                 return out.lost.push(format!("{}: page {} is no page of the free list", self.path, ptr.page));
             }
+            if !out.used.add(ptr.page) {
+                return out.lost.push(format!("{}: page {} of the free list is used twice", self.path, ptr.page));
+            }
             for i in 0..u16::from_le_bytes([c[1], c[2]]) as usize {
                 let at = FREE_HEAD + 8 * i;
                 let s = u32::from_le_bytes([c[at], c[at + 1], c[at + 2], c[at + 3]]);
@@ -644,6 +661,13 @@ impl Pager {
                 }
             }
             p = Ptr::get(&c[3..]);
+        }
+        // a free page a tree or the list itself uses would be written over by the next checkpoint,
+        // before its meta page
+        for (&s, &l) in &seen.m {
+            if out.used.overlaps(s, l) {
+                return out.lost.push(format!("{}: free pages {}+{} hold one in use", self.path, s, l));
+            }
         }
     }
 

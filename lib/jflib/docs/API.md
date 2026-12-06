@@ -47283,6 +47283,9 @@ back).
     hold (an id over 1000 bytes, a collection name over 255, a record over 16 MiB of JSON),
     named in Recovery::repaired; the files of 0.2 it could not use (a damaged snapshot, a log
     cut and the logs after it) are kept as &lt;name>.bad.
+    A repair that has to build the indexes anew (damage, or a catalog in doubt) holds the log's
+    changes in memory until it wrote the store anew, past snapshot_bytes if the log is larger:
+    no checkpoint may go into a damaged file (the open reads the log whole anyway).
     Keep a copy of the folder before a repair -- and before the first open of a store of 0.2
     with this version, which converts it: 0.2 cannot read the result, so going back needs
     that copy
@@ -47390,7 +47393,8 @@ back).
   read the pages of the current trees from the disk (not from the cache) and check them,
   both meta slots (the active one holds the meta page the store runs on, the other no newer
   one), the stored free list, the order of every tree, the counts and every index entry
-  against the records (each names a record whose keys hold it) -> Corrupt
+  against the records (each names a record whose keys hold it), and that no page is used twice
+  or free and in use -> Corrupt
   with what is wrong (then also damage()); Io when a read failed and nothing was found
   damaged.  Pages only the checkpoint before still holds (for a repair) are not read
 - **`fn rekey(&self, key: Option<&[u8; 32]>) -> StoreResult<()>`**

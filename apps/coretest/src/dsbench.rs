@@ -12,8 +12,8 @@
 // flag for its own store too).  Run the two in separate processes: the memory of the second is the one of opening and
 // querying; it measures the records the store holds (--records, when given, must match).  Only
 // API that 0.2 has too, so the same file measures the store before U27: the results are checked
-// against what the records must give (count, the hits of find and range, filter and the
-// records it saw), not with Store::check.
+// against what the records must give (count, the hits of find and range and, after the
+// measurements, their records, filter and the records it saw), not with Store::check.
 
 use alloc::format;
 use alloc::string::String;
@@ -125,7 +125,12 @@ pub fn bench() -> i32 {
     // a folder with files of 0.2: 0.3 converts it at the open, or removes them after a conversion
     // cut off (and 0.2 cannot read the result), so only with --old-store -- the build of 0.2
     // needs it for its own store too
-    let names: Vec<String> = plat::fs::read_dir(dir).unwrap_or_default().into_iter().map(|e| e.name).collect();
+    let Some(list) = plat::fs::read_dir(dir) else {
+        // (no empty folder: the open could list it, and convert what is in it)
+        say(&format!("ds-bench: {dir} cannot be listed\n"));
+        return 2;
+    };
+    let names: Vec<String> = list.into_iter().map(|e| e.name).collect();
     let old = names.iter().any(|n| (n.starts_with("snap-") && n.ends_with(".bcs")) || (n.starts_with("wal-") && n.ends_with(".log")));
     // (beside data.jfs too: a conversion cut off before it removed them, which the open finishes)
     if old && !a.iter().any(|x| x == "--old-store") {
@@ -213,6 +218,31 @@ pub fn bench() -> i32 {
     if visited != n || matched as u64 != want {
         say(&format!("ds-bench: filter saw {visited} of {n} records and found {matched}, the store must hold {want}\n"));
         return 1;
+    }
+    // the records behind the hit counts, after everything was measured: find gives the ids of
+    // each owner (two owners' entries swapped give the same counts), range from a key the
+    // highest owners first, each with its ids from the last
+    let ids = |k: u64| (0..of_owner(k)).map(move |j| format!("u{:08}", j * 1000 + k));
+    for k in 0..1000 {
+        match s.find("u", "owner", &Key::from(k)) {
+            Ok(r) if r.iter().map(|(id, _)| id.clone()).eq(ids(k)) && r.iter().all(|(_, v)| v.get("owner").and_then(Value::as_u64) == Some(k)) => {}
+            Ok(_) => {
+                say(&format!("ds-bench: find of owner {k} gave other records than the store must hold\n"));
+                return 1;
+            }
+            Err(e) => return fail("find", e),
+        }
+    }
+    for k in (0..1000u64).step_by(37) {
+        let want: Vec<String> = (k..1000).rev().flat_map(|o| ids(o).rev()).take(20).collect();
+        match s.range("u", "owner", Key::from(k).., Order::Desc, 20) {
+            Ok(r) if r.iter().map(|(id, _)| id).eq(want.iter()) => {}
+            Ok(_) => {
+                say(&format!("ds-bench: range from owner {k} gave other records than the store must hold\n"));
+                return 1;
+            }
+            Err(e) => return fail("range", e),
+        }
     }
     say(&format!(
         "ds-bench query: {n} records: open {opened:.0} ms, ready to query {ready:.0} ms; get {get:.1} us ({hits} of 10000); find {find:.2} ms ({} records each); range of 20 {range:.0} us; filter over all {filter:.0} ms ({matched}); {} MB on disk; memory {}\n",

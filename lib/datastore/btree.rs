@@ -24,7 +24,7 @@ use alloc::vec::Vec;
 
 use core::ops::{Bound, Range};
 
-use crate::page::{Pager, Ptr, CONTENT, FREE_HEAD, FREE_PAGE, PTR};
+use crate::page::{Pager, Ptr, Runs, CONTENT, FREE_HEAD, FREE_PAGE, PTR};
 use crate::{StoreError, StoreResult};
 
 /// the longest key
@@ -516,6 +516,18 @@ fn write_over(pg: &mut Pager, v: &[u8]) -> StoreResult<Val> {
     }
 }
 
+/// note the pages of an overflow chain as used -> Err for one used already
+fn over_used(pg: &mut Pager, first: Ptr, used: &mut Runs) -> StoreResult<()> {
+    let mut p = Some(first);
+    while let Some(at) = p {
+        if !used.add(at.page) {
+            return Err(bad(at, "is used twice"));
+        }
+        p = Ptr::get(&pg.read(at)?[3..]);
+    }
+    Ok(())
+}
+
 fn free_over(pg: &mut Pager, first: Ptr) -> StoreResult<()> {
     let mut p = Some(first);
     while let Some(at) = p {
@@ -751,6 +763,8 @@ pub(crate) struct Faults {
     pub io: Option<StoreError>,
     /// how many I/O errors (a tree that met one has an incomplete count)
     pub ios: usize,
+    /// the pages the trees read so far use (verify): none twice, none of them free (check_free)
+    pub used: Runs,
 }
 
 impl Faults {
@@ -789,6 +803,10 @@ fn verify_node(pg: &mut Pager, p: Ptr, lo: Option<&[u8]>, hi: Option<&[u8]>, d: 
             return;
         }
     };
+    if !lost.used.add(p.page) {
+        lost.push(bad(p, "is used twice"));
+        return;
+    }
     let in_bounds = |k: &[u8]| lo.is_none_or(|l| k >= l) && hi.is_none_or(|h| k < h);
     match c[0] {
         LEAF => {
@@ -802,7 +820,7 @@ fn verify_node(pg: &mut Pager, p: Ptr, lo: Option<&[u8]>, hi: Option<&[u8]>, d: 
                     return;
                 }
                 if let VRef::Over(len, op) = leaf_val(&c, i) {
-                    if let Err(e) = read_over(pg, op, len) {
+                    if let Err(e) = read_over(pg, op, len).and_then(|_| over_used(pg, op, &mut lost.used)) {
                         lost.push(e);
                         continue;
                     }

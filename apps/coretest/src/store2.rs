@@ -318,21 +318,24 @@ fn damaged(t: &mut T) {
     let path = data_of(&dir);
     // found and changed in one read of the file, the write checked
     let mut b = plat::read_file(&path).unwrap_or_default();
-    let changed = page_in(&b, b"r150").is_some_and(|at| b.get_mut(at + 100).map(|x| *x ^= 0x01).is_some()) && plat::write_file(&path, &b);
-    if !changed {
+    // (a leaf, kind 1: the ids on it are the ones the damage takes)
+    let page = page_in(&b, b"r150").filter(|&at| b[at] == 1);
+    let on_page = |i: u64, b: &[u8]| page.is_some_and(|at| b[at..(at + 4096).min(b.len())].windows(4).any(|w| w == format!("r{i:03}").as_bytes()));
+    // what must be left, from the intact file: every record that is not on the page
+    let readable: Vec<(String, Value)> = (0..300u64).filter(|&i| !on_page(i, &b)).map(|i| (format!("r{i:03}"), Value::object([("n", Value::u64(i)), ("pad", Value::string("y".repeat(150)))]))).collect();
+    let changed = page.is_some_and(|at| b.get_mut(at + 100).map(|x| *x ^= 0x01).is_some()) && plat::write_file(&path, &b);
+    if !changed || readable.len() >= 300 {
         t.check("damaged: the page of a record changed", false);
         rm(&dir);
         return;
     }
-    // what can be read before the repair: the repair keeps exactly that
-    let readable;
     {
         let Ok(s) = Store::open_with(&dir, opts()) else {
             t.check("damaged: opens (the page is read later)", false);
             rm(&dir);
             return;
         };
-        readable = s.list("m");
+        t.check("damaged: everything beside the page is read", s.list("m") == readable);
         t.check("damaged: check finds it", matches!(s.check(), Err(StoreError::Corrupt(_))) && s.damage().is_some());
         t.check("damaged: the readers leave it out", s.get("m", "r150").is_none() && s.list("m").len() < 300 && s.get("m", "r000").is_some());
         t.check("damaged: commits are refused", matches!(s.put("m", "new", rec(1)), Err(StoreError::Corrupt(_))));
@@ -547,7 +550,9 @@ fn view(t: &mut T) {
     let _ = s.add_index("c", "n", Index::field("n").unique());
     let mut seen = Vec::new();
     let r = s.write(|view, tx| {
+        // (two more and one less: the count after the commit is another than the view's)
         tx.put("c", "c", rec(3));
+        tx.put("c", "d", rec(4));
         tx.delete("c", "a");
         seen.push(view.get("c", "a")? == Some(rec(1)));
         seen.push(view.contains("c", "b")? && !view.contains("c", "c")?);
@@ -565,7 +570,7 @@ fn view(t: &mut T) {
         seen.push(inner && visited == ["a", "b"]);
         Ok::<(), StoreError>(())
     });
-    t.check("view: the records before the transaction", r.is_ok() && seen.iter().all(|&x| x) && s.get("c", "a").is_none() && s.get("c", "c") == Some(rec(3)));
+    t.check("view: the records before the transaction", r.is_ok() && seen.iter().all(|&x| x) && s.count("c") == 3 && s.get("c", "a").is_none() && s.get("c", "c") == Some(rec(3)));
     // (a change recorded before the error is not written)
     let seq = s.seq();
     let e = s.write(|view, tx| {

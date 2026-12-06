@@ -24,7 +24,9 @@
 // damaged newest slot without wal.log after the first generation; a tie repaired; a unique key
 // kept by a record the transaction changes elsewhere; the replay of a repair bounded too; a kept
 // page file's name taken in another case; a log of 0.2 whose first frame shows its kind; a
-// repair's replay over a damaged overflow chain; check() of index entries against the records
+// repair's replay over a damaged overflow chain; check() of index entries against the records;
+// files whose checks hold and whose content does not (forge): index entries no record's keys
+// hold, a free list with a page in use
 
 use alloc::format;
 use alloc::string::String;
@@ -101,6 +103,8 @@ pub fn run(t: &mut T) {
     replay_over_damaged_chain(t);
     index_entries_checked(t);
     legacy_kept_on_lossy_repair(t);
+    forged_index(t);
+    forged_free(t);
 }
 
 fn wal_of(dir: &str) -> String {
@@ -770,8 +774,9 @@ fn emptied_store(t: &mut T) {
     // a first open cut off after the slots were emptied, before its meta page and wal.log
     let dir = tmp("store3-first-cut");
     let _ = plat::fs::mkdir_private(&dir);
-    let _ = plat::write_file(&data_of(&dir), &[0u8; 8192]);
-    t.check("emptied store: without wal.log a cut-off first open starts anew", Store::open_with(&dir, opts()).is_ok_and(|s| s.recovery().repaired.is_none() && s.put("c", "a", rec(1)).is_ok()));
+    // (the two empty slots there, or it would be a new store)
+    let made = plat::write_file(&data_of(&dir), &[0u8; 8192]);
+    t.check("emptied store: without wal.log a cut-off first open starts anew", made && Store::open_with(&dir, opts()).is_ok_and(|s| s.recovery().repaired.is_none() && s.put("c", "a", rec(1)).is_ok()));
     rm(&dir);
 }
 
@@ -1205,7 +1210,11 @@ fn stale_mark(t: &mut T) {
         mark = s.seq();
     }
     // the emptying of the log cut off: the drop's mark frame is still there
-    let _ = plat::write_file(&wal_of(&dir), &raw_frame(b"BCW1", mark, b"[]"));
+    if !plat::write_file(&wal_of(&dir), &raw_frame(b"BCW1", mark, b"[]")) {
+        t.check("stale mark: (the mark written back)", false);
+        rm(&dir);
+        return;
+    }
     // the duplicate written by the very Store whose open found the mark; the log read once it is
     // closed (Windows lets no one read a file it holds open): the new frame alone, at mark + 1
     {
@@ -1398,8 +1407,13 @@ fn legacy_keep_rename_fails(t: &mut T) {
     t.check("legacy keep, rename fails: ... and the next open there loses nothing", Store::open_with(&dir, opts()).is_ok_and(|s| s.count("c") == 1) && plat::read_file(&old).is_some_and(|b| b == snap) && has(&files_of(&dir), "legacy.keep"));
     // the store moved (closed) to a short path: the next open does the keeping it could not
     let short = tmp("store3-legacy-short");
-    let moved = plat::rename(&dir, &short);
-    let opened_ok = moved && Store::open_with(&short, opts()).is_ok_and(|s| s.count("c") == 1);
+    if !plat::rename(&dir, &short) {
+        t.check("legacy keep, rename fails: (the store moved to a short path)", false);
+        rm(&short);
+        rm(&root);
+        return;
+    }
+    let opened_ok = Store::open_with(&short, opts()).is_ok_and(|s| s.count("c") == 1);
     let files = files_of(&short);
     t.check("legacy keep, rename fails: ... moved, the next open keeps it as .bad", opened_ok && plat::read_file(&plat::fs::join(&short, &format!("{snap_name}.bad"))).is_some_and(|b| b == snap) && !files.iter().any(|f| datastore_legacy(f)) && !has(&files, "legacy.keep"));
     rm(&short);
@@ -1858,7 +1872,7 @@ fn replay_over_damaged_chain(t: &mut T) {
 
 /// check() reads the entries of each index against the records (no reader shows an entry
 /// without its record): a store whose indexes match after deletes, updates and checkpoints
-/// passes -- the counterpart, an entry left behind, cannot be made through the API
+/// passes (the counterparts, made by changing pages: forged_index, forged_free)
 fn index_entries_checked(t: &mut T) {
     let dir = tmp("store3-index-entries");
     let Some(s) = opened(t, &dir, Store::open_with(&dir, opts())) else { return };
@@ -1896,13 +1910,149 @@ fn legacy_kept_on_lossy_repair(t: &mut T) {
     let converted = plat::write_file(&old, &log) && Store::open_with(&dir, opts()).is_ok_and(|s| s.recovery().migrated && s.count("c") == 200);
     // the old file back (the crash took its removal), a page of records damaged
     let path = data_of(&dir);
-    let damaged = converted && plat::write_file(&old, &log) && leaf_with(&path, b"r150").is_some_and(|at| flip(&path, at + 100));
+    let at = leaf_with(&path, b"r150");
+    // what must be left: the records that are not on the page, from the intact file
+    let page = plat::read_file(&path).and_then(|b| b.get(at?..at? + 4096).map(Vec::from)).unwrap_or_default();
+    let want: Vec<(String, Value)> = (0..200u64).filter(|i| !page.windows(4).any(|w| w == format!("r{i:03}").as_bytes())).map(|i| (format!("r{i:03}"), Value::object([("n", Value::u64(i)), ("pad", Value::string("p".repeat(100)))]))).collect();
+    let damaged = converted && plat::write_file(&old, &log) && at.is_some_and(|at| flip(&path, at + 100)) && want.len() > 100 && want.len() < 200;
     t.check("legacy, lossy repair: (converted, the old log back, a record page damaged)", damaged);
+    // legacy.keep cannot be written (a folder has its name): nothing is published, so the old
+    // log is not left to an open that would remove it
+    let (before, block) = (plat::read_file(&path), plat::fs::join(&dir, "legacy.keep"));
+    let blocked = plat::fs::mkdir_private(&block);
+    t.check("legacy, lossy repair: not before the old log is named in legacy.keep", blocked && matches!(Store::open_with(&dir, Options { repair: true, ..opts() }), Err(StoreError::Io(_))) && before.is_some() && plat::read_file(&path) == before && plat::read_file(&old).is_some_and(|b| b == log));
+    plat::delete(&block);
     let s = Store::open_with(&dir, Options { repair: true, ..opts() });
-    t.check("legacy, lossy repair: repair leaves records out", s.as_ref().is_ok_and(|s| s.count("c") < 200 && s.recovery().repaired.is_some()));
+    t.check("legacy, lossy repair: repair leaves out the records of the page only", s.as_ref().is_ok_and(|s| s.list("c") == want && s.recovery().repaired.is_some()));
     drop(s);
     let files = files_of(&dir);
     t.check("legacy, lossy repair: the old log is kept as .bad, not removed", plat::read_file(&plat::fs::join(&dir, "wal-0000000000000001.log.bad")).is_some_and(|b| b == log) && !files.iter().any(|f| datastore_legacy(f)));
-    t.check("legacy, lossy repair: ... and stays at the next open", Store::open_with(&dir, opts()).is_ok() && plat::read_file(&plat::fs::join(&dir, "wal-0000000000000001.log.bad")).is_some_and(|b| b == log));
+    t.check("legacy, lossy repair: ... and stays at the next open", Store::open_with(&dir, opts()).is_ok_and(|s| s.list("c") == want) && plat::read_file(&plat::fs::join(&dir, "wal-0000000000000001.log.bad")).is_some_and(|b| b == log));
+    rm(&dir);
+}
+
+/// the check of a page in the clear, as lib/datastore/page.rs works it out
+fn page_check(page: usize, b: &[u8]) -> [u8; 16] {
+    let c = &b[page * 4096..page * 4096 + 4056];
+    let mut out = [0u8; 16];
+    out[..8].copy_from_slice(&compress::xxh64(c, 0x4a46_5031_0000_0000 | page as u64).to_le_bytes());
+    out[8..].copy_from_slice(&compress::xxh64(c, page as u64 ^ 0x9e37_79b9_7f4a_7c15).to_le_bytes());
+    out
+}
+
+/// a page of a file in the clear was changed on purpose (`old`: its check before): every pointer
+/// to it gets its new check, and so on up to the meta pages and their digest -- the file checks
+/// out, its content is wrong (what a bug of the store would write)
+fn forge(b: &mut [u8], page: usize, old: [u8; 16]) {
+    let ptr = |check: [u8; 16]| [&(page as u32).to_le_bytes()[..], &check[..]].concat();
+    let (was, now) = (ptr(old), ptr(page_check(page, b)));
+    let at: Vec<usize> = b.windows(20).enumerate().filter(|(_, w)| *w == &was[..]).map(|(i, _)| i).collect();
+    for i in at {
+        let holder = i / 4096;
+        let before = page_check(holder, b);
+        b[i..i + 20].copy_from_slice(&now);
+        if holder < 2 {
+            let digest = crypto::blake3::hash(&b[holder * 4096..holder * 4096 + 136]);
+            b[holder * 4096 + 136..holder * 4096 + 168].copy_from_slice(&digest);
+        } else {
+            forge(b, holder, before);
+        }
+    }
+}
+
+/// the slot of the newest meta page
+fn newest_slot(b: &[u8]) -> usize {
+    (slot_generation(b, 1) > slot_generation(b, 0)) as usize
+}
+
+/// index entries that no record's keys hold, in a file whose checks hold: the reverse entry of a
+/// record with the keys aa and bb says aa twice, or aa alone, while both forward entries are
+/// there -- check() finds both (aa twice confirmed as many entries as there are)
+fn forged_index(t: &mut T) {
+    let rev = b"\x30aa\x00\x00\x30bb\x00\x00";
+    for (what, change) in [("a key twice", 6usize), ("a key left out", 0)] {
+        let dir = tmp("store3-forged-index");
+        {
+            let Some(s) = opened(t, &dir, Store::open_with(&dir, opts())) else { return };
+            let ok = s.add_index("c", "tags", Index::field("tags")).is_ok() && s.put("c", "r1", Value::object([("tags", Value::Array(alloc::vec![Value::string("aa"), Value::string("bb")]))])).is_ok() && s.compact().is_ok() && s.check().is_ok();
+            t.check(&format!("forged index, {what}: (a record with two keys, intact)"), ok);
+        }
+        let path = data_of(&dir);
+        let mut b = plat::read_file(&path).unwrap_or_default();
+        let at = b.windows(rev.len()).position(|w| w == rev);
+        let forged = at.is_some_and(|at| {
+            let page = at / 4096;
+            let old = page_check(page, &b);
+            if change > 0 {
+                b[at + change..at + change + 2].copy_from_slice(b"aa");
+            } else {
+                // (the value's length before it: 5 of its 10 bytes)
+                b[at - 2..at].copy_from_slice(&5u16.to_le_bytes());
+            }
+            forge(&mut b, page, old);
+            plat::write_file(&path, &b)
+        });
+        // (the open reads it: the checks of the pages and the meta page hold)
+        let s = Store::open_with(&dir, opts());
+        t.check(&format!("forged index, {what}: opens"), forged && s.as_ref().is_ok_and(|s| s.count("c") == 1));
+        t.check(&format!("forged index, {what}: check() finds it"), s.as_ref().is_ok_and(|s| matches!(s.check(), Err(StoreError::Corrupt(_)))));
+        drop(s);
+        let s = Store::open_with(&dir, Options { repair: true, ..opts() });
+        t.check(&format!("forged index, {what}: repair builds it anew"), s.as_ref().is_ok_and(|s| s.check().is_ok() && s.find("c", "tags", &Key::from("bb")).is_ok_and(|r| r.len() == 1)));
+        drop(s);
+        rm(&dir);
+    }
+}
+
+/// a free list that holds a page of records, in a file whose checks hold: check() finds it, and
+/// a repair does before its replay writes a checkpoint -- which would take that page, the only
+/// free one, and the records on it with it
+fn forged_free(t: &mut T) {
+    let dir = tmp("store3-forged-free");
+    let pad = |i: u64| Value::object([("n", Value::u64(i)), ("pad", Value::string("f".repeat(300)))]);
+    let mut want: Vec<(String, Value)> = (40..60u64).map(|i| (format!("r{i:02}"), pad(i))).collect();
+    {
+        let Some(s) = opened(t, &dir, Store::open_with(&dir, opts())) else { return };
+        let mut ok = true;
+        for i in 0..60u64 {
+            ok &= s.put("m", &format!("r{i:02}"), pad(i)).is_ok();
+        }
+        ok &= s.compact().is_ok();
+        for i in 0..40u64 {
+            ok &= s.delete("m", &format!("r{i:02}")).is_ok();
+        }
+        ok &= s.compact().is_ok() && s.pages().1 > 0 && s.check().is_ok();
+        // (one more in the log, for the replay)
+        ok &= s.put("m", "r99", pad(99)).is_ok();
+        t.check("forged free list: (one stored, intact, a transaction after it)", ok);
+    }
+    want.push((String::from("r99"), pad(99)));
+    let path = data_of(&dir);
+    let mut b = plat::read_file(&path).unwrap_or_default();
+    let num = |b: &[u8], at: usize| b.get(at..at + 4).map_or(0, |x| u32::from_le_bytes([x[0], x[1], x[2], x[3]]) as usize);
+    let meta = newest_slot(&b) * 4096;
+    let free = num(&b, meta + 52);
+    // its runs (behind kind, count and pointer), and the leaf of r40 that none of them holds: the
+    // one in use (r99 goes into another leaf)
+    let runs: Vec<(usize, usize)> = (0..b.get(free * 4096 + 1).map_or(0, |&n| n as usize)).map(|i| free * 4096 + 23 + 8 * i).map(|at| (num(&b, at), num(&b, at + 4))).collect();
+    let leaf = (2..b.len() / 4096).find(|&p| b[p * 4096] == 1 && b[p * 4096..p * 4096 + 4056].windows(3).any(|w| w == b"r40") && !runs.iter().any(|&(s, l)| p >= s && p < s + l));
+    let forged = free > 1 && b.get(free * 4096) == Some(&4) && !runs.is_empty() && leaf.is_some_and(|leaf| {
+        let (old, at) = (page_check(free, &b), free * 4096);
+        // one run, of that page alone
+        b[at + 1..at + 3].copy_from_slice(&1u16.to_le_bytes());
+        b[at + 23..at + 27].copy_from_slice(&(leaf as u32).to_le_bytes());
+        b[at + 27..at + 31].copy_from_slice(&1u32.to_le_bytes());
+        forge(&mut b, free, old);
+        plat::write_file(&path, &b)
+    });
+    let s = Store::open_with(&dir, opts());
+    t.check("forged free list: opens", forged && s.as_ref().is_ok_and(|s| s.list("m") == want));
+    t.check("forged free list: check() finds a free page in use", s.as_ref().is_ok_and(|s| matches!(s.check(), Err(StoreError::Corrupt(_)))));
+    drop(s);
+    // (the threshold tiny: the replay of r99 alone calls for a checkpoint)
+    let s = Store::open_with(&dir, Options { repair: true, snapshot_bytes: 1, ..opts() });
+    t.check("forged free list: a repair keeps every record", s.as_ref().is_ok_and(|s| s.list("m") == want && s.recovery().repaired.is_some() && s.check().is_ok()));
+    drop(s);
+    t.check("forged free list: ... and opens so", Store::open_with(&dir, opts()).is_ok_and(|s| s.list("m") == want && s.check().is_ok()));
     rm(&dir);
 }

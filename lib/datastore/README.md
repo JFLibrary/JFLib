@@ -181,8 +181,9 @@ writes. A log that cannot be synced, cut back after a failed write or emptied af
 transaction that failed may be there after the next open). An open that finds frames the meta
 page covers already (a crash cut off the emptying of the log) empties the log before anything
 is written behind them. `writable()` says whether the store still takes commits. `check()` reads the pages of
-the current trees, both meta slots (the active one must hold the meta page the store runs on, the other no newer one and no other page of the same generation) and the stored free list from the disk, and every index entry against the records (each must name a record whose keys hold it) (not the pages only
-the checkpoint before still holds for a repair), `vacuum()`
+the current trees, both meta slots (the active one must hold the meta page the store runs on, the other no newer one and no other page of the same generation) and the stored free list from the disk (not the pages only
+the checkpoint before still holds for a repair); every index entry must name a record whose keys
+hold it, and no page may be used twice, or free and in use. `vacuum()`
 writes the page file anew without its free pages, and `recovery()` reports what was found and
 repaired.
 
@@ -192,7 +193,8 @@ an index up to 255; a transaction may change at most 64 MiB of index entries (ea
 holds the record's id, so a small frame can make far more). The pages kept in memory are bounded by
 `Options::cache_bytes` (32 MiB), the changes since the last checkpoint by `Options::snapshot_bytes`
 (16 MiB): a checkpoint comes when the log or the index entries of the changes in memory pass it
-(the records' JSON is held as text, the index entries beside it).
+(the records' JSON is held as text, the index entries beside it). The exception is a repair that
+builds the indexes anew: it holds the log's changes until the store is written anew.
 
 An encrypted store seals each page and the payload of each frame; a frame's checksum stays outside
 the seal, so a torn frame is still found and cut without the key. The meta pages carry the key's id:

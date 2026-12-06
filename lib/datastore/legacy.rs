@@ -53,8 +53,9 @@ pub(crate) fn is_legacy(name: &str) -> bool {
     parse_hex_name(name, "snap-", ".bcs").is_some() || parse_hex_name(name, "wal-", ".log").is_some()
 }
 
-/// remove the files of 0.2 (after they were converted) -> whether all went (the folder synced
-/// after it with `durable`)
+/// remove the files of 0.2 (after they were converted) -> whether all went, with `durable` for
+/// good (the folder synced: without that a crash can bring a name back, a store in the clear
+/// after a rekey)
 pub(crate) fn remove(dir: &str, durable: bool) -> bool {
     // (a folder that cannot be listed may hold them still)
     let Some(entries) = plat::fs::read_dir(dir) else { return false };
@@ -64,10 +65,7 @@ pub(crate) fn remove(dir: &str, durable: bool) -> bool {
             ok &= plat::delete(&join(dir, &e.name));
         }
     }
-    if durable {
-        plat::fs::sync_dir(dir);
-    }
-    ok
+    ok && (!durable || plat::fs::sync_dir(dir))
 }
 
 struct Reader<'a> {

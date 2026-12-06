@@ -132,6 +132,16 @@ def main():
                 print(f"round {r + 1}: the child could not be killed (or did not end within {WAIT_S} s)")
                 ok = False
                 break
+            if a.keep:
+                # the store as the child left it, right after its end -- before anything that can
+                # fail the round, and before the verifier's open (its recovery steps and probe
+                # writes change it): kept beside as db-killed (none yet after a kill before the
+                # child made it)
+                shutil.rmtree(tmp / "db-killed", ignore_errors=True)
+                if (tmp / "db").exists():
+                    shutil.copytree(tmp / "db", tmp / "db-killed")
+                else:
+                    print(f"round {r + 1}: no store yet (killed before it was made)")
             reader.join(timeout=WAIT_S)
             if reader.is_alive():
                 # it may still take a confirmation in: the boundary is not known
@@ -148,15 +158,6 @@ def main():
                 ok = False
                 break
             last = seen["last"]
-            if a.keep:
-                # the store as the kill left it, before the verifier's open (its recovery steps and
-                # probe writes change it): kept beside as db-killed (none yet after a kill before
-                # the child made it)
-                shutil.rmtree(tmp / "db-killed", ignore_errors=True)
-                if (tmp / "db").exists():
-                    shutil.copytree(tmp / "db", tmp / "db-killed")
-                else:
-                    print(f"round {r + 1}: no store yet (killed before it was made)")
             # (bounded: an open or check that hangs is a failed round, not a run that never ends;
             # run kills the verifier when the time is up)
             try:

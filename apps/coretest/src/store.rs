@@ -113,7 +113,7 @@ fn basics(t: &mut T) {
     {
         let s = Store::open_with(&dir, opts());
         t.check("open new", s.is_ok());
-        let Ok(s) = s else { return };
+        let Some(s) = opened(t, &dir, s) else { return };
         t.check("second open is locked", matches!(Store::open_with(&dir, opts()), Err(StoreError::Locked)));
         for i in 0..50 {
             let _ = s.put("jobs", &format!("j{:03}", i), rec(i));
@@ -268,6 +268,7 @@ fn journal(t: &mut T) {
     let dir = tmp("journal");
     let Ok(j) = Journal::open(&dir, false) else {
         t.check("journal open", false);
+        rm(&dir);
         return;
     };
     for i in 0..30u64 {
@@ -308,10 +309,7 @@ fn ids_of(v: &[(String, Value)]) -> Vec<String> {
 
 fn index(t: &mut T) {
     let dir = tmp("store-index");
-    let Ok(s) = Store::open_with(&dir, opts()) else {
-        t.check("index: open", false);
-        return;
-    };
+    let Some(s) = opened(t, &dir, Store::open_with(&dir, opts())) else { return };
     let _ = s.put("users", "ada", user("Ada", "ada@x", 1, &["admin", "ops"]));
     let _ = s.put("users", "bob", user("Bob", "bob@x", 2, &["ops", "ops"]));
     let _ = s.put("users", "cy", user("Cy", "cy@x", 1, &[]));
@@ -413,11 +411,12 @@ fn index(t: &mut T) {
     t.check("index: a failed replacement", matches!(s.add_index("users", "email", Index::field("owner.id").unique()), Err(StoreError::Conflict(_))));
     t.check("index: ... keeps the index before", s.find_one("users", "email", &Key::from("bob@x")).is_ok_and(|r| r.is_some_and(|(id, _)| id == "ada")) && matches!(s.put("users", "h2", user("H", "bob@x", 5, &[])), Err(StoreError::Conflict(_))));
     t.check("index: drop", s.drop_index("users", "owner").is_ok_and(|b| b) && s.drop_index("users", "owner").is_ok_and(|b| !b) && matches!(s.find("users", "owner", &Key::from(2u64)), Err(StoreError::NoIndex(_))));
-    // a drop is durable when it returns: a crash (no checkpoint) does not bring back a unique
-    // index over a transaction it would have refused
+    // a drop is in the page file when it returns, not only in memory: reopened without a
+    // checkpoint, the unique index does not come back over a transaction it would have refused
+    // (a reopen: whether the drop's syncs reach the disk is nothing a test can see)
     t.check("index: (a unique index to drop)", s.add_index("users", "name_u", Index::field("name").unique()).is_ok());
     t.check("index: a unique index dropped", s.drop_index("users", "name_u").is_ok_and(|b| b));
-    // reopened at once (a crash right after the drop): gone before any other write
+    // reopened at once: gone before any other write
     drop(s);
     let Some(s) = opened(t, &dir, Store::open_with(&dir, opts())) else { return };
     t.check("index: ... gone right after the drop", !s.index_names("users").contains(&String::from("name_u")));
@@ -550,7 +549,7 @@ fn sealed(t: &mut T) {
     {
         let s = Store::open_encrypted(&dir, opts(), &key);
         t.check("sealed: a new store", s.as_ref().is_ok_and(|s| s.encrypted()));
-        let Ok(s) = s else { return };
+        let Some(s) = opened(t, &dir, s) else { return };
         for i in 0..20 {
             let _ = s.put("secrets", &format!("s{:02}", i), secret_rec(i));
         }
@@ -564,7 +563,7 @@ fn sealed(t: &mut T) {
     {
         let s = Store::open_encrypted(&dir, opts(), &key);
         t.check("sealed: its key opens it", s.as_ref().is_ok_and(|s| s.count("secrets") == 19 && s.get("secrets", "s07") == Some(secret_rec(7)) && s.recovery().frames_replayed == 21));
-        let Ok(s) = s else { return };
+        let Some(s) = opened(t, &dir, s) else { return };
         t.check("sealed: compact", s.compact().is_ok() && s.put("secrets", "late", secret_rec(99)).is_ok());
     }
     t.check("sealed: after a checkpoint", Store::open_encrypted(&dir, opts(), &key).is_ok_and(|s| s.count("secrets") == 20 && s.recovery().snapshot_seq == 21 && s.recovery().frames_replayed == 1));
@@ -685,6 +684,7 @@ fn journal_sealed(t: &mut T) {
     {
         let Ok(j) = Journal::open_encrypted(&dir, false, &key) else {
             t.check("journal sealed: open", false);
+            rm(&dir);
             return;
         };
         for i in 0..12u64 {
