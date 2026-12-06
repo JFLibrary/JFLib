@@ -1,0 +1,8 @@
+#!args --test terrain
+#!timeout 1200
+# (GAME2 wave 1c) render3d's terrain (geometry clipmaps) against a reference clipmap on the CPU: colours (the layers'
+# weights) and depth at eye height, from above, down a hill and over rough ground (no clear colour where the rays meet the
+# terrain: no cracks between the levels; the test can tell the morph); the textures read back and the heights drawn
+# straight down against the source; a flight's frame-to-frame changes against the reference (popping); the same image at
+# the origin, 10 km and 1e7 away; the sun's shadows on it and of boxes on it against exact shadow rays; strips and
+# invalidated regions; Voll against Basis; refusals

@@ -152,9 +152,10 @@ impl Probe {
         }
         // G5c; (G7f) double-sided, blended, after removals; (G7f part 2) orthographic, the cartoon look, outlines, FXAA,
         // particles, the viewmodel
-        for &name in LATER.iter().chain(G7F.iter()).chain(G7F2.iter()) {
+        // (GAME2 wave 1c) the terrain
+        for &name in LATER.iter().chain(G7F.iter()).chain(G7F2.iter()).chain(TERRAIN.iter()) {
             let mut r = Renderer::new(dev, &linear_desc(Format::Rgba8Unorm))?;
-            let mut s = later_gallery_in(name, &mut r, Format::Rgba8Unorm)?;
+            let mut s = crate::terraintest::gallery_in(name, &mut r, Format::Rgba8Unorm)?;
             let mut off = Off::new(dev, GALLERY_W, GALLERY_H, Format::Rgba8Unorm)?;
             off.submit(&mut r, &mut s)?;
             self.keep.push((name, off));
@@ -187,7 +188,7 @@ impl Probe {
             }
             "tex" => tex_gallery(&mut r)?,
             "gltf" => gltf_gallery(&mut r)?,
-            _ => later_gallery_in(name, &mut r, format)?,
+            _ => crate::terraintest::gallery_in(name, &mut r, format)?,
         };
         let mut off = Off::new(dev, GALLERY_W, GALLERY_H, format)?;
         off.submit(&mut r, &mut s)?;
@@ -321,6 +322,10 @@ impl plat::web::WebApplication for Probe {
 }
 
 pub fn start() -> i32 {
+    // (GAME2 wave 1c) --landscape: the test landscapes' checksums, no GPU (tests/landscape_node.mjs runs it in Node)
+    if plat::args().iter().any(|a| a == "--landscape") {
+        return crate::terraintest::landscape_sums();
+    }
     let t0 = plat::time_us();
     let p = Probe { step: 0, inst: None, dev: None, keep: Vec::new(), floats: Vec::new(), encoded: Vec::new(), scenes: Vec::new(), renderer: None, more: Vec::new(), counts: Vec::new(), ok: 0, bad: 0, t0 };
     if !plat::web::install(Box::new(p)) {

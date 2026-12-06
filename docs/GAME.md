@@ -305,7 +305,8 @@ anfassen:
 - Vom Nutzer entschieden am 18.11.2026 (Fragen nach Teil 1): der Name `lib/netchan` bleibt; der eigene Server der
   Seite braucht im Browser keine `net.connect`-Regel (er hat die App ausgeliefert; umgesetzt); UDP bekommt später
   eine Verschlüsselung mit Authentisierung (AEAD, ChaCha20-Poly1305 aus `crypto`, in Teil 2 oder danach);
-  netchan stückelt nicht: Karten und Assets kommen über HTTP, der volle Stand beim Beitreten über WebSocket (am
+  Spiel 1 stückelt seine Nachrichten nicht (netchan stückelte damals nicht; seit U28a, 05.12.2026, nimmt `send` auch größere
+  unzuverlässige Nachrichten in Stücken, Spiel 1 braucht das nicht): Karten und Assets kommen über HTTP, der volle Stand beim Beitreten über WebSocket (am
   19.11.2026 geändert: über UDP nach Priorität aufgefüllt, der WebSocket als Option, siehe G7e), die
   laufenden Stände bleiben mit Delta-Kompression unter 1200 Bytes (neu zu entscheiden, wenn G7e zeigt, dass sie
   nicht passen); die Grenzen je Client (300 Pakete/s, 256 KiB/s, 64 Verbindungen, 16 je Adresse, 5 s) gelten als
@@ -537,6 +538,10 @@ selbst. Komprimierte Texturen (BC7 auf dem Desktop, ASTC auf Apple und Telefonen
 `texture-compression-*`), ein Kodierer im Werkzeug, KTX2 lesen; Textur-Streaming nach Bedarf. Gelände (Höhenfeld,
 Clipmaps, gemischte Materialien), Vegetation als Instanzen mit Detailstufen und Impostoren, Netze vereinfachen für
 Detailstufen (`lib/geom`), Verdeckung für die Schatten-Kaskaden.
+
+**Spiel 2.** Der Plan steht in [GAME2.md](GAME2.md) (05.12.2026): eine Kleinstadt 1912 in einer großen Welt, Einzelspieler,
+dritte Person, erst der Desktop. G7i, G7j und G7n werden dort für Spiel 2 in fünf Wellen neu geschnitten, dazu das
+Cluster-Shading aus G7k und Spielsysteme (Benutzen, Dialoge, Aufträge, Speichern, Zwischensequenzen).
 
 ### Phase 3: Realismus (Stufe Voll)
 

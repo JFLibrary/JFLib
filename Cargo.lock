@@ -96,6 +96,24 @@ dependencies = [
 ]
 
 [[package]]
+name = "animtest"
+version = "0.1.0"
+dependencies = [
+ "jflib-anim",
+ "jflib-build",
+ "jflib-formats",
+ "jflib-game",
+ "jflib-game-render3d",
+ "jflib-gltf",
+ "jflib-gpu",
+ "jflib-img-png",
+ "jflib-physics",
+ "jflib-plat",
+ "jflib-render3d",
+ "jflib-rt",
+]
+
+[[package]]
 name = "appimagert"
 version = "0.0.0"
 dependencies = [
@@ -282,6 +300,7 @@ dependencies = [
  "jflib-gfx",
  "jflib-img-all",
  "jflib-img-av1",
+ "jflib-img-avif",
  "jflib-img-bmp",
  "jflib-img-core",
  "jflib-img-dds",
@@ -296,6 +315,8 @@ dependencies = [
  "jflib-img-jxr",
  "jflib-img-pdn",
  "jflib-img-png",
+ "jflib-img-tga",
+ "jflib-img-tiff",
  "jflib-img-webp",
  "jflib-plat",
  "jflib-rt",
@@ -663,6 +684,7 @@ version = "0.2.2"
 dependencies = [
  "jflib-agent-core",
  "jflib-agent-io",
+ "jflib-anim",
  "jflib-archive",
  "jflib-base",
  "jflib-cas",
@@ -751,6 +773,14 @@ dependencies = [
  "jflib-agent-core",
  "jflib-plat",
  "jflib-rt",
+]
+
+[[package]]
+name = "jflib-anim"
+version = "0.2.2"
+dependencies = [
+ "jflib-gltf",
+ "jflib-physics",
 ]
 
 [[package]]
@@ -948,6 +978,7 @@ dependencies = [
 name = "jflib-game-render3d"
 version = "0.2.2"
 dependencies = [
+ "jflib-anim",
  "jflib-game",
  "jflib-gltf",
  "jflib-gpu",
@@ -1819,6 +1850,7 @@ name = "render3dtest"
 version = "0.1.0"
 dependencies = [
  "jflib-build",
+ "jflib-geom",
  "jflib-gfx",
  "jflib-gltf",
  "jflib-gpu",

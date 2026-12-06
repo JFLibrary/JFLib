@@ -92,7 +92,7 @@ without changing the application logic.
   text encodings (`formats`).
 - **2D for CAD, 3D and games:** a 2D renderer for large drawings with snapping, also without a
   GPU (`render2d`), a 3D engine with glTF import (`render3d`, `gltf`), and young building blocks
-  for games: `game`, `physics`, `geom`, `netchan`.
+  for games: `game`, `physics`, `anim`, `geom`, `netchan`.
 - **Shared UI core:** native desktop windows, the browser host, and the Android adapter
   use the same Rust widgets and renderer.
 - **Networking and security:** an HTTP/1.1 server and client, TLS 1.3 (private CAs, and a
@@ -699,11 +699,13 @@ rust-analyzer reads the Cargo workspace in the root `Cargo.toml` directly.
 | [Android plan](docs/ANDROID.md) | Bringing Android up to Windows, Linux and Apple: threads, network, file system, printing, system fonts; milestones, traps, tests (German) |
 | [Game engine plan](docs/GAME.md) | A game engine on render3d: decisions, crates, stages G7a to G7p from a first multiplayer game to procedural cities, tests (German) |
 | [Physics](docs/PHYSICS.md) | Collision for games: shapes, broad phase, rays, swept shapes, contacts; f64, the same bits on every target; tests and measurements (German) |
+| [Animation](docs/ANIM.md) | Skeletal animation for games: skeletons, clips with glTF's interpolations, blending, a state machine, root motion, two-bone IK and look-at; figures of rigid parts; the same bits on every target; tests, measurements (German) |
 | [Game core](docs/GAMECORE.md) | The game engine's core: entities and components, a fixed tick with interpolation, input actions bound to key positions with the pointer lock, cameras, the bridge to render3d; tests (German) |
 | [Modelling](docs/GEOM.md) | Models described in JFScript: lib/geom (meshes from primitives, profiles and operations, checks), apps/modeltool (pictures, report, glTF), what JFScript needs (German) |
 | [Transport](docs/TRANSPORT.md) | The network of games: WebSocket in netio, the browser's WebSocket, lib/netchan's channel over UDP and WebSocket; wire format, limits, tests, measurements (German) |
 | [Netcode](docs/NETCODE.md) | Multiplayer in lib/game: a server-authoritative tick, prediction and reconciliation, delta snapshots under 1200 bytes, lag compensation, rooms, bots; tests and measurements with 16 bots (German) |
 | [Game 1](docs/GAME1.md) | The first game on the engine (working name game1): a cartoon multiplayer shooter for the browser and the desktop; crates, map from JFScript, rules, tests, checksums, measurements (German) |
+| [Game 2](docs/GAME2.md) | The plan of the second game (working name game2): a German town in 1912 in a large world, single player, third person, desktop first; what the engine needs (animation, vehicles, cells, terrain, the town in JFScript, game systems) and the waves (German) |
 | [Android Gallery](apps/androidGallery/README.md) | APKs, Android prerequisites, input, and port status |
 | [Web and agent control](docs/AGENT_WEB.md) | Browser host and explicit CLI/JSON/MCP interfaces |
 | [jfWord](apps/jfWord/README.md) | Document editing and current feature coverage |
@@ -721,7 +723,7 @@ repository, that corresponds to the repository root.
 | `lib/pdf`, `lib/sheet_io`, `lib/dxf`, `lib/formats` | PDF; Excel and CSV; DXF; JSON, XML and text encodings |
 | `lib/diagram_core`, `lib/diagram_io`, `lib/diagram_view` | Diagrams of the Visio kind: the model, the files, the drawing |
 | `lib/gpu`, `lib/wgsl`, `lib/shader`, `lib/render2d`, `lib/render3d`, `lib/gltf` | The GPU layer, shaders, the 2D renderer for CAD, the 3D engine, glTF |
-| `lib/game`, `lib/game_render3d`, `lib/physics`, `lib/geom`, `lib/netchan` | Building blocks for games |
+| `lib/game`, `lib/game_render3d`, `lib/physics`, `lib/anim`, `lib/geom`, `lib/netchan` | Building blocks for games |
 | `lib/agent_core`, `lib/agent_io` | Contracts and transports for optional app control |
 | `lib/crypto`, `lib/compress`, `lib/datetime` | Cryptography, LZ4, time zones and cron schedules |
 | `lib/netio`, `lib/x509`, `lib/datastore`, `lib/cas` | HTTP, TLS, SSH, DNS; X.509 certificates; the journal database; backup repositories |

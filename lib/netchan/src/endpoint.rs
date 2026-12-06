@@ -5,14 +5,15 @@
 //     .stream_open(id, addr, now) / .stream_message(id, bytes, now) / .stream_closed(id, code)
 //                                        a WebSocket (or any reliable message stream)
 //     .tick(now)                         keep-alives, timeouts, streams that never said CONNECT
-//     .send(conn, payload, now) -> seq   .disconnect(conn, now)
+//     .send(conn, payload, now) -> seq   .disconnect(conn, now); over one payload (up to
+//                                        max_unreliable) in pieces, whole or not at all (frag.rs)
 //     .send_reliable(conn, message, now) the reliable channel: any size up to max_message, in
 //                                        order, resent until it arrives (reliable.rs)
 //     .take_out() -> Out (what to send where, streams to close)   .poll_event() -> ServerEvent
 //     .set_static_key(secret) / .public_key()   a long-lived X25519 key clients may pin
 //   ClientCore::new(ClientConfig, random [32], stream)
 //     .start(now) / .packet(bytes, now) / .tick(now) / .send(payload, now) / .disconnect(now)
-//     .send_reliable(message, now)
+//     .send_reliable(message, now) / .max_unreliable()
 //     .transport_closed(code) / .take_out() -> bytes / .poll_event() -> ClientEvent
 //
 // Time and randomness are the caller's (microseconds; the server's secret, the client's 32 random
@@ -39,13 +40,24 @@ use plat::net::{IpAddr, SocketAddr};
 use crypto::x25519;
 
 use crate::conn::{Bucket, Conn, Event, Settings, Stats};
-use crate::packet::{self, Packet, DATA_HEADER, DISCONNECT_HEADER, FLAG_STATIC_KEY, HANDSHAKE_SIZE, MAX_UDP_PAYLOAD, TAG};
+use crate::frag::largest;
+use crate::packet::{self, Packet, DATA_HEADER, DISCONNECT_HEADER, FLAG_STATIC_KEY, HANDSHAKE_SIZE, KIND_DATA, KIND_FRAGMENT, KIND_RELIABLE, MAX_UDP_PAYLOAD, TAG};
 use crate::reliable::{self, CHUNK_HEAD};
 use crate::seal::{self, Generator, Handshake, Keys};
 use crate::{Error, Reason, Transport};
 
 /// how long a cookie of a CHALLENGE stays good (seconds)
 const COOKIE_S: u32 = 10;
+/// what an unreliable send over a WebSocket leaves free in the queue (at most a quarter of it) for
+/// the packets of netchan itself: keep-alives, acks, reliable chunks.  One that cannot be queued ends
+/// the connection, so a message that filled the queue to the last byte closed it at the next
+/// keep-alive (CodeRabbit on #70)
+pub const CONTROL_ROOM: usize = 64 * 1024;
+
+/// the bytes of a WebSocket queue of `max` that unreliable sends may fill (CONTROL_ROOM left free)
+pub fn stream_send_budget(max: usize) -> usize {
+    max - CONTROL_ROOM.min(max / 4)
+}
 /// DISCONNECT over UDP goes out this many times (it is not acknowledged)
 const BYE_COPIES: usize = 3;
 /// the share of challenges_per_s one address prefix (IPv4 /24, IPv6 /48) gets: 1 / PREFIX_SHARE
@@ -66,6 +78,17 @@ pub struct ServerConfig {
     pub max_payload: usize,
     /// the largest payload of a message over a WebSocket, both ways
     pub max_stream_payload: usize,
+    /// the largest unreliable message in pieces, both ways: send cuts one over a payload into at
+    /// most frag::MAX_PIECES pieces (FRAGMENT; max_unreliable(id) is the actual limit), and a
+    /// client's larger one in pieces is dropped whole.  A message of one payload goes as DATA
+    /// whatever this says, and is not checked against it (0 or at most a payload: no pieces).  Both
+    /// sides must agree, there is no negotiation.  Every piece counts against the receiver's
+    /// packets_per_s and bytes_per_s, and one dropped there loses the message: with the defaults
+    /// (300 packets and 256 KiB a second, bursts of 2 s) a message of 64 KiB is 55 pieces and about
+    /// 67 KB, so about four a second is the most; over a WebSocket a message over the receiver's
+    /// bursts (2 x bytes_per_s, or more pieces than 2 x packets_per_s) ends the connection
+    /// (RateLimit)
+    pub max_unreliable: usize,
     /// nothing received for this long ends a connection
     pub timeout_ms: u32,
     /// an empty DATA packet after this long without sending (carries the acks)
@@ -98,6 +121,7 @@ impl Default for ServerConfig {
             max_per_ip: 16,
             max_payload: 1200,
             max_stream_payload: 64 * 1024,
+            max_unreliable: crate::conn::MAX_UNRELIABLE,
             timeout_ms: 5000,
             keepalive_ms: 100,
             packets_per_s: 300,
@@ -139,9 +163,11 @@ pub enum ServerEvent {
     Message { id: u32, seq: u16, data: Vec<u8> },
     /// a message of a client's reliable channel, whole and in order
     Reliable { id: u32, data: Vec<u8> },
-    /// a client has a packet the server sent
+    /// the server counts a packet it sent delivered: an ack named it (over a WebSocket also: a whole
+    /// window went without an answer, which does not mean the client has it yet)
     Delivered { id: u32, seq: u16 },
-    /// a packet the server sent did not reach the client (UDP)
+    /// the server counts a packet it sent lost (UDP): the client's acks passed it by, or a whole
+    /// window went without an answer (it may still have arrived)
     Lost { id: u32, seq: u16 },
     /// a client is gone
     Disconnected { id: u32, reason: Reason },
@@ -177,8 +203,11 @@ struct Peer {
     // UDP: the client's key and the ACCEPT, sent again when its RESPONSE comes again
     client_key: [u8; 32],
     accept: Vec<u8>,
-    // the payload a packet to this peer may have: the server's limit, the client's if smaller
+    // the payload a packet to this peer may have: the server's limit, the client's if smaller (at
+    // least a reliable chunk's head and a byte)
     room: usize,
+    // the payload of its DATA and FRAGMENT packets: the server's limit, the client's as it gave it
+    send_room: usize,
 }
 
 /// the server's static X25519 key; zeroed when dropped
@@ -276,6 +305,13 @@ impl ServerCore {
     fn room(&self, route: Route, client: u32) -> usize {
         let own = if matches!(route, Route::Udp(_)) { self.cfg.max_payload } else { self.cfg.max_stream_payload };
         if client == 0 { own } else { own.min((client as usize).max(CHUNK_HEAD + 1)) }
+    }
+
+    // the payload of the unreliable packets to a peer on this route: the server's limit, the client's
+    // exactly as it gave it (a reliable chunk needs more: room)
+    fn send_room(&self, route: Route, client: u32) -> usize {
+        let own = if matches!(route, Route::Udp(_)) { self.cfg.max_payload } else { self.cfg.max_stream_payload };
+        if client == 0 { own } else { own.min(client as usize).max(1) }
     }
 
     // how long a connection must have been quiet before a new handshake from its address replaces it
@@ -503,75 +539,18 @@ impl ServerCore {
                 let at = accept.len() - 16;
                 let confirm = seal::confirm_tag(&keys.confirm, &accept[..at]);
                 accept[at..].copy_from_slice(&confirm);
-                let conn = Conn::new(token, false, self.settings(), now).with_keys(Keys::new(keys.s2c, keys.c2s)).with_reliable(self.limits());
+                let conn = Conn::new(token, false, self.settings(), now).with_keys(Keys::new(keys.s2c, keys.c2s)).with_reliable(self.limits()).with_fragments(self.cfg.max_unreliable);
                 let room = self.room(Route::Udp(from), client_max);
-                self.peers.insert(id, Peer { conn, route: Route::Udp(from), nonce, addr: Some(from), client_key: key, accept: accept.clone(), room });
+                let send_room = self.send_room(Route::Udp(from), client_max);
+                self.peers.insert(id, Peer { conn, route: Route::Udp(from), nonce, addr: Some(from), client_key: key, accept: accept.clone(), room, send_room });
                 self.by_addr.insert(from, id);
                 self.stats.accepted += 1;
                 self.out.push_back(Out::Send(Route::Udp(from), accept));
                 self.events.push_back(ServerEvent::Connected { id, transport: Transport::Udp, addr: Some(from) });
             }
-            Packet::Data { token, seq, ack, bits, payload } => {
-                let Some(&id) = self.by_addr.get(&from) else {
-                    self.stats.unknown += 1;
-                    return;
-                };
-                let max = self.cfg.max_payload;
-                let Some(peer) = self.peers.get_mut(&id) else { return };
-                if token != peer.conn.token() {
-                    self.stats.bad += 1;
-                    return;
-                }
-                if payload.len() > max + TAG {
-                    peer.conn.count_dropped();
-                    return;
-                }
-                if !peer.conn.rate_ok(data.len(), now) {
-                    return;
-                }
-                let Some(plain) = peer.conn.open(data, DATA_HEADER, seq) else { return };
-                peer.conn.on_data(seq, ack, bits, &plain, now);
-                if peer.conn.ack_due() {
-                    let mut b = Vec::with_capacity(DATA_HEADER);
-                    peer.conn.write_data(&[], now, &mut b);
-                    self.out.push_back(Out::Send(Route::Udp(from), b));
-                }
-                // (acks free room in the reliable window)
-                self.flush(id, now);
-                self.drain(id);
-            }
-            Packet::Reliable { token, seq, ack, bits, payload } => {
-                let Some(&id) = self.by_addr.get(&from) else {
-                    self.stats.unknown += 1;
-                    return;
-                };
-                let max = self.cfg.max_payload;
-                let Some(peer) = self.peers.get_mut(&id) else { return };
-                if token != peer.conn.token() {
-                    self.stats.bad += 1;
-                    return;
-                }
-                if payload.len() > max + TAG {
-                    peer.conn.count_dropped();
-                    return;
-                }
-                if !peer.conn.rate_ok(data.len(), now) {
-                    return;
-                }
-                let Some(plain) = peer.conn.open(data, DATA_HEADER, seq) else { return };
-                if !peer.conn.on_reliable(seq, ack, bits, &plain, now) {
-                    // authentic, and against the protocol
-                    self.drain(id);
-                    return self.remove(id, Some(packet::BYE_PROTOCOL), Reason::Protocol);
-                }
-                if peer.conn.ack_due() {
-                    let mut b = Vec::with_capacity(DATA_HEADER);
-                    peer.conn.write_data(&[], now, &mut b);
-                    self.out.push_back(Out::Send(Route::Udp(from), b));
-                }
-                self.flush(id, now);
-                self.drain(id);
-            }
+            Packet::Data { token, seq, ack, bits, payload } => self.numbered(from, data, KIND_DATA, token, seq, ack, bits, payload.len(), now),
+            Packet::Reliable { token, seq, ack, bits, payload } => self.numbered(from, data, KIND_RELIABLE, token, seq, ack, bits, payload.len(), now),
+            Packet::Fragment { token, seq, ack, bits, payload } => self.numbered(from, data, KIND_FRAGMENT, token, seq, ack, bits, payload.len(), now),
             Packet::Disconnect { token, seq, reason, .. } => {
                 let Some(&id) = self.by_addr.get(&from) else { return };
                 let Some(peer) = self.peers.get_mut(&id).filter(|p| p.conn.token() == token) else {
@@ -586,6 +565,79 @@ impl ServerCore {
         }
     }
 
+    // a DATA, RELIABLE or FRAGMENT datagram (KIND_*) from `from`: its connection, token, size, rate
+    // and seal checked, then taken in; a peer that breaks the protocol goes
+    #[allow(clippy::too_many_arguments)]
+    fn numbered(&mut self, from: SocketAddr, data: &[u8], kind: u8, token: u32, seq: u16, ack: u16, bits: u32, plen: usize, now: u64) {
+        let Some(&id) = self.by_addr.get(&from) else {
+            self.stats.unknown += 1;
+            return;
+        };
+        let max = self.cfg.max_payload;
+        let Some(peer) = self.peers.get_mut(&id) else { return };
+        if token != peer.conn.token() {
+            self.stats.bad += 1;
+            return;
+        }
+        if plen > max + TAG {
+            peer.conn.count_dropped();
+            return;
+        }
+        if !peer.conn.rate_ok(data.len(), now) {
+            return;
+        }
+        let Some(plain) = peer.conn.open(data, DATA_HEADER, seq) else { return };
+        let ok = match kind {
+            KIND_RELIABLE => peer.conn.on_reliable(seq, ack, bits, &plain, now),
+            KIND_FRAGMENT => peer.conn.on_fragment(seq, ack, bits, &plain, now),
+            _ => {
+                peer.conn.on_data(seq, ack, bits, &plain, now);
+                true
+            }
+        };
+        if !ok {
+            // authentic, and against the protocol
+            self.drain(id);
+            return self.remove(id, Some(packet::BYE_PROTOCOL), Reason::Protocol);
+        }
+        if peer.conn.ack_due() {
+            let mut b = Vec::with_capacity(DATA_HEADER);
+            peer.conn.write_data(&[], now, &mut b);
+            self.out.push_back(Out::Send(Route::Udp(from), b));
+        }
+        // (acks free room in the reliable window)
+        self.flush(id, now);
+        self.drain(id);
+    }
+
+    // a DATA, RELIABLE or FRAGMENT message (KIND_*) on a client's stream of `wire` bytes: too large,
+    // too fast or against the protocol ends the connection
+    #[allow(clippy::too_many_arguments)]
+    fn stream_numbered(&mut self, id: u32, wire: usize, kind: u8, seq: u16, ack: u16, bits: u32, payload: &[u8], now: u64) {
+        let max = self.cfg.max_stream_payload;
+        let Some(peer) = self.peers.get_mut(&id) else { return };
+        if payload.len() > max {
+            return self.remove(id, Some(packet::BYE_PROTOCOL), Reason::Protocol);
+        }
+        if !peer.conn.rate_ok(wire, now) {
+            return self.remove(id, Some(packet::BYE_RATE), Reason::RateLimit);
+        }
+        let ok = match kind {
+            KIND_RELIABLE => peer.conn.on_reliable(seq, ack, bits, payload, now),
+            KIND_FRAGMENT => peer.conn.on_fragment(seq, ack, bits, payload, now),
+            _ => {
+                peer.conn.on_data(seq, ack, bits, payload, now);
+                true
+            }
+        };
+        if !ok {
+            self.drain(id);
+            return self.remove(id, Some(packet::BYE_PROTOCOL), Reason::Protocol);
+        }
+        self.flush(id, now);
+        self.drain(id);
+    }
+
     /// a stream (WebSocket) opened; it must send CONNECT within handshake_ms
     pub fn stream_open(&mut self, stream: u32, addr: Option<SocketAddr>, now: u64) {
         self.pending.insert(stream, (now, addr));
@@ -595,40 +647,9 @@ impl ServerCore {
     pub fn stream_message(&mut self, stream: u32, data: &[u8], now: u64) {
         if let Some(&id) = self.by_stream.get(&stream) {
             match packet::parse(data) {
-                Some(Packet::Data { seq, ack, bits, payload, .. }) => {
-                    let max = self.cfg.max_stream_payload;
-                    let Some(peer) = self.peers.get_mut(&id) else { return };
-                    if payload.len() > max {
-                        self.remove(id, Some(packet::BYE_PROTOCOL), Reason::Protocol);
-                        return;
-                    }
-                    if !peer.conn.rate_ok(data.len(), now) {
-                        self.remove(id, Some(packet::BYE_RATE), Reason::RateLimit);
-                        return;
-                    }
-                    peer.conn.on_data(seq, ack, bits, payload, now);
-                    self.flush(id, now);
-                    self.drain(id);
-                }
-                Some(Packet::Reliable { seq, ack, bits, payload, .. }) => {
-                    let max = self.cfg.max_stream_payload;
-                    let Some(peer) = self.peers.get_mut(&id) else { return };
-                    if payload.len() > max {
-                        self.remove(id, Some(packet::BYE_PROTOCOL), Reason::Protocol);
-                        return;
-                    }
-                    if !peer.conn.rate_ok(data.len(), now) {
-                        self.remove(id, Some(packet::BYE_RATE), Reason::RateLimit);
-                        return;
-                    }
-                    if !peer.conn.on_reliable(seq, ack, bits, payload, now) {
-                        self.drain(id);
-                        self.remove(id, Some(packet::BYE_PROTOCOL), Reason::Protocol);
-                        return;
-                    }
-                    self.flush(id, now);
-                    self.drain(id);
-                }
+                Some(Packet::Data { seq, ack, bits, payload, .. }) => self.stream_numbered(id, data.len(), KIND_DATA, seq, ack, bits, payload, now),
+                Some(Packet::Reliable { seq, ack, bits, payload, .. }) => self.stream_numbered(id, data.len(), KIND_RELIABLE, seq, ack, bits, payload, now),
+                Some(Packet::Fragment { seq, ack, bits, payload, .. }) => self.stream_numbered(id, data.len(), KIND_FRAGMENT, seq, ack, bits, payload, now),
                 Some(Packet::Disconnect { reason, .. }) => self.remove(id, None, Reason::Peer(reason)),
                 _ => {
                     self.stats.bad += 1;
@@ -659,9 +680,10 @@ impl ServerCore {
             return;
         }
         let id = self.new_id();
-        let conn = Conn::new(0, true, self.settings(), now).with_reliable(self.limits());
+        let conn = Conn::new(0, true, self.settings(), now).with_reliable(self.limits()).with_fragments(self.cfg.max_unreliable);
         let room = self.room(Route::Stream(stream), client_max);
-        self.peers.insert(id, Peer { conn, route: Route::Stream(stream), nonce, addr, client_key: [0; 32], accept: Vec::new(), room });
+        let send_room = self.send_room(Route::Stream(stream), client_max);
+        self.peers.insert(id, Peer { conn, route: Route::Stream(stream), nonce, addr, client_key: [0; 32], accept: Vec::new(), room, send_room });
         self.by_stream.insert(stream, id);
         self.stats.accepted += 1;
         let max = self.cfg.max_stream_payload.min(u16::MAX as usize) as u16;
@@ -688,6 +710,7 @@ impl ServerCore {
                 self.remove(id, Some(packet::BYE_TIMEOUT), Reason::Timeout);
                 continue;
             }
+            p.conn.expire_fragments(now);
             // reliable chunks that are due (a RELIABLE packet carries the acks, as a keep-alive)
             self.flush(id, now);
             let Some(p) = self.peers.get_mut(&id) else { continue };
@@ -707,12 +730,27 @@ impl ServerCore {
         }
     }
 
-    /// send a message to a client -> its sequence number (Size: empty or over the limit of its
-    /// transport, or over the client's smaller one (max_payload); NotConnected: no such client)
+    /// send a message to a client -> its sequence number.  Over the payload of its transport (or
+    /// the client's smaller max_payload) in pieces up to max_unreliable(id) (max_unreliable, at
+    /// most 255 pieces): the number is the first piece's, Delivered (every piece acknowledged; over
+    /// a WebSocket also when a whole window of packets went without an answer) or Lost (this side
+    /// counts a piece lost: the acks passed it by, or over UDP a whole window went without an answer;
+    /// the client may still have it) name it once for the whole message, the client gets it whole or
+    /// not at all; a connection that ends first ends it without either (Disconnected).  Size: empty
+    /// or over that; NotConnected: no such client
     pub fn send(&mut self, id: u32, payload: &[u8], now: u64) -> Result<u16, Error> {
+        let max_unreliable = self.cfg.max_unreliable;
         let p = self.peers.get_mut(&id).ok_or(Error::NotConnected)?;
-        if payload.is_empty() || payload.len() > p.room {
+        if payload.is_empty() || payload.len() > largest(p.send_room, max_unreliable) {
             return Err(Error::Size);
+        }
+        if payload.len() > p.send_room {
+            let mut pieces = Vec::new();
+            let seq = p.conn.write_fragments(payload, p.send_room, now, &mut pieces).ok_or(Error::Size)?;
+            let route = p.route;
+            self.out.extend(pieces.into_iter().map(|b| Out::Send(route, b)));
+            self.drain(id);
+            return Ok(seq);
         }
         let mut b = Vec::with_capacity(DATA_HEADER + payload.len());
         let seq = p.conn.write_data(payload, now, &mut b);
@@ -773,9 +811,16 @@ impl ServerCore {
         self.peers.get(&id).map(|p| p.conn.stats())
     }
 
-    /// the largest payload the server sends a connection (its limit, the client's if smaller)
+    /// the largest payload of a message the server sends a connection in one packet (its limit, the
+    /// client's if smaller)
     pub fn max_payload(&self, id: u32) -> Option<usize> {
-        self.peers.get(&id).map(|p| p.room)
+        self.peers.get(&id).map(|p| p.send_room)
+    }
+
+    /// the largest unreliable message send takes for a connection (one payload, more in pieces up
+    /// to max_unreliable)
+    pub fn max_unreliable(&self, id: u32) -> Option<usize> {
+        self.peers.get(&id).map(|p| largest(p.send_room, self.cfg.max_unreliable))
     }
 
     /// a connection's transport and address
@@ -826,6 +871,14 @@ pub struct ClientConfig {
     /// the largest payload this side takes from the server (UDP at most MAX_UDP_PAYLOAD); the
     /// handshake tells the server, which sends no more
     pub max_payload: usize,
+    /// the largest unreliable message in pieces, both ways: send cuts one over a payload into at
+    /// most frag::MAX_PIECES pieces (FRAGMENT; max_unreliable() is the actual limit), and the
+    /// server's larger one in pieces is dropped whole.  A message of one payload goes as DATA
+    /// whatever this says, and is not checked against it (0 or at most a payload: no pieces).  Both
+    /// sides must agree, there is no negotiation.  Every piece counts against the receiver's rate
+    /// limits (ServerConfig::packets_per_s and bytes_per_s at the server), and one dropped there loses
+    /// the message
+    pub max_unreliable: usize,
     /// nothing received for this long ends the connection
     pub timeout_ms: u32,
     /// an empty DATA packet after this long without sending
@@ -834,9 +887,10 @@ pub struct ClientConfig {
     pub connect_ms: u32,
     /// UDP: CONNECT / RESPONSE again after this long without an answer
     pub resend_ms: u32,
-    /// packets a second from the server, on average (more are dropped)
+    /// packets a second from the server, on average (UDP: more are dropped; WebSocket: the client ends
+    /// the connection, Reason::RateLimit)
     pub packets_per_s: u32,
-    /// bytes a second from the server, on average (more are dropped)
+    /// bytes a second from the server, on average (as packets_per_s)
     pub bytes_per_s: u32,
     /// UDP: the server's static public key (ServerCore::set_static_key, Server::set_static_key).
     /// Given, the keys need the server's secret, and a server without it is refused
@@ -857,6 +911,7 @@ impl Default for ClientConfig {
         ClientConfig {
             protocol: 0,
             max_payload: 64 * 1024,
+            max_unreliable: crate::conn::MAX_UNRELIABLE,
             timeout_ms: 5000,
             keepalive_ms: 100,
             connect_ms: 5000,
@@ -892,9 +947,11 @@ pub enum ClientEvent {
     Message { seq: u16, data: Vec<u8> },
     /// a message of the server's reliable channel, whole and in order
     Reliable(Vec<u8>),
-    /// the server has a packet this side sent
+    /// this side counts a packet it sent delivered: an ack named it (over a WebSocket also: a whole
+    /// window went without an answer, which does not mean the server has it yet)
     Delivered(u16),
-    /// a packet this side sent did not reach the server (UDP)
+    /// this side counts a packet it sent lost (UDP): the server's acks passed it by, or a whole
+    /// window went without an answer (it may still have arrived)
     Lost(u16),
     /// the connection ended
     Disconnected(Reason),
@@ -1014,7 +1071,7 @@ impl ClientCore {
                 let set = Settings { timeout_ms: self.cfg.timeout_ms, keepalive_ms: self.cfg.keepalive_ms, packets_per_s: self.cfg.packets_per_s, bytes_per_s: self.cfg.bytes_per_s };
                 let cap = if self.stream { usize::MAX } else { MAX_UDP_PAYLOAD };
                 let limits = reliable::Limits { max_message: self.cfg.max_message, max_queued: self.cfg.max_reliable_queued, bytes_per_s: self.cfg.reliable_bytes_per_s };
-                let mut conn = Conn::new(token, self.stream, set, now).with_reliable(limits);
+                let mut conn = Conn::new(token, self.stream, set, now).with_reliable(limits).with_fragments(self.cfg.max_unreliable);
                 if !self.stream {
                     match self.accept_keys(data, &key, &confirm) {
                         Some(k) => conn = conn.with_keys(k),
@@ -1035,46 +1092,9 @@ impl ClientCore {
                     _ => Reason::Full,
                 });
             }
-            (Phase::Connected { conn, .. }, Packet::Data { token, seq, ack, bits, payload }) if token == conn.token() => {
-                let tag = if conn.sealed() { TAG } else { 0 };
-                if payload.len() > self.cfg.max_payload + tag || !conn.rate_ok(data.len(), now) {
-                    if payload.len() > self.cfg.max_payload + tag {
-                        conn.count_dropped();
-                    }
-                    return;
-                }
-                let Some(plain) = conn.open(data, DATA_HEADER, seq) else { return };
-                conn.on_data(seq, ack, bits, &plain, now);
-                if conn.ack_due() {
-                    let mut b = Vec::with_capacity(DATA_HEADER);
-                    conn.write_data(&[], now, &mut b);
-                    self.out.push_back(b);
-                }
-                self.flush(now);
-                self.drain();
-            }
-            (Phase::Connected { conn, .. }, Packet::Reliable { token, seq, ack, bits, payload }) if token == conn.token() => {
-                let tag = if conn.sealed() { TAG } else { 0 };
-                if payload.len() > self.cfg.max_payload + tag || !conn.rate_ok(data.len(), now) {
-                    if payload.len() > self.cfg.max_payload + tag {
-                        conn.count_dropped();
-                    }
-                    return;
-                }
-                let Some(plain) = conn.open(data, DATA_HEADER, seq) else { return };
-                if !conn.on_reliable(seq, ack, bits, &plain, now) {
-                    // authentic, and against the protocol
-                    self.drain();
-                    return self.abort();
-                }
-                if conn.ack_due() {
-                    let mut b = Vec::with_capacity(DATA_HEADER);
-                    conn.write_data(&[], now, &mut b);
-                    self.out.push_back(b);
-                }
-                self.flush(now);
-                self.drain();
-            }
+            (Phase::Connected { conn, .. }, Packet::Data { token, seq, ack, bits, payload }) if token == conn.token() => self.numbered(data, KIND_DATA, seq, ack, bits, payload.len(), now),
+            (Phase::Connected { conn, .. }, Packet::Reliable { token, seq, ack, bits, payload }) if token == conn.token() => self.numbered(data, KIND_RELIABLE, seq, ack, bits, payload.len(), now),
+            (Phase::Connected { conn, .. }, Packet::Fragment { token, seq, ack, bits, payload }) if token == conn.token() => self.numbered(data, KIND_FRAGMENT, seq, ack, bits, payload.len(), now),
             (Phase::Connected { conn, .. }, Packet::Disconnect { token, seq, reason, .. }) if token == conn.token() => {
                 if conn.open(data, DISCONNECT_HEADER, seq).is_some() {
                     self.end(Reason::Peer(reason));
@@ -1082,6 +1102,52 @@ impl ClientCore {
             }
             _ => {}
         }
+    }
+
+    // a DATA, RELIABLE or FRAGMENT packet (KIND_*) of the connection, its token checked: size, rate
+    // and seal, then taken in; a server that breaks the protocol ends it
+    #[allow(clippy::too_many_arguments)]
+    fn numbered(&mut self, data: &[u8], kind: u8, seq: u16, ack: u16, bits: u32, plen: usize, now: u64) {
+        let max = self.cfg.max_payload;
+        let Phase::Connected { conn, .. } = &mut self.phase else { return };
+        let tag = if conn.sealed() { TAG } else { 0 };
+        // (a stream loses nothing: a packet dropped here would leave a gap that the server's acks
+        // count as delivered; as the server does with a client, the connection ends.  A review of
+        // #70 found Delivered for pieces this side had dropped)
+        if plen > max + tag {
+            if self.stream {
+                return self.abort_as(packet::BYE_PROTOCOL, Reason::Protocol);
+            }
+            conn.count_dropped();
+            return;
+        }
+        if !conn.rate_ok(data.len(), now) {
+            if self.stream {
+                return self.abort_as(packet::BYE_RATE, Reason::RateLimit);
+            }
+            return;
+        }
+        let Some(plain) = conn.open(data, DATA_HEADER, seq) else { return };
+        let ok = match kind {
+            KIND_RELIABLE => conn.on_reliable(seq, ack, bits, &plain, now),
+            KIND_FRAGMENT => conn.on_fragment(seq, ack, bits, &plain, now),
+            _ => {
+                conn.on_data(seq, ack, bits, &plain, now);
+                true
+            }
+        };
+        if !ok {
+            // authentic, and against the protocol
+            self.drain();
+            return self.abort();
+        }
+        if conn.ack_due() {
+            let mut b = Vec::with_capacity(DATA_HEADER);
+            conn.write_data(&[], now, &mut b);
+            self.out.push_back(b);
+        }
+        self.flush(now);
+        self.drain();
     }
 
     /// resends of the handshake, keep-alives, timeouts
@@ -1105,6 +1171,7 @@ impl ClientCore {
                     self.end(Reason::Timeout);
                     return;
                 }
+                conn.expire_fragments(now);
                 // reliable chunks that are due (a RELIABLE packet carries the acks, as a keep-alive)
                 self.flush(now);
                 if let Phase::Connected { conn, .. } = &mut self.phase {
@@ -1120,12 +1187,26 @@ impl ClientCore {
         }
     }
 
-    /// send a message -> its sequence number (Size: empty or over the server's limit;
-    /// NotConnected before Connected and after the end)
+    /// send a message -> its sequence number.  Over the server's payload in pieces up to
+    /// max_unreliable() (max_unreliable, at most 255 pieces): the number is the first piece's,
+    /// Delivered (every piece acknowledged; over a WebSocket also when a whole window of packets went
+    /// without an answer) or Lost (this side counts a piece lost: the acks passed it by, or over UDP a
+    /// whole window went without an answer; the server may still have it) name it once for the whole
+    /// message, the server gets it whole or not at all; a connection that ends first ends it without
+    /// either (Disconnected).  Size: empty or over that; NotConnected before Connected and after the
+    /// end
     pub fn send(&mut self, payload: &[u8], now: u64) -> Result<u16, Error> {
+        let max_unreliable = self.cfg.max_unreliable;
         let Phase::Connected { conn, max_send } = &mut self.phase else { return Err(Error::NotConnected) };
-        if payload.is_empty() || payload.len() > *max_send {
+        if payload.is_empty() || payload.len() > largest(*max_send, max_unreliable) {
             return Err(Error::Size);
+        }
+        if payload.len() > *max_send {
+            let mut pieces = Vec::new();
+            let seq = conn.write_fragments(payload, *max_send, now, &mut pieces).ok_or(Error::Size)?;
+            self.out.extend(pieces);
+            self.drain();
+            return Ok(seq);
         }
         let mut b = Vec::with_capacity(DATA_HEADER + payload.len());
         let seq = conn.write_data(payload, now, &mut b);
@@ -1160,14 +1241,19 @@ impl ClientCore {
 
     // the server broke the protocol: a DISCONNECT and the end
     fn abort(&mut self) {
+        self.abort_as(packet::BYE_PROTOCOL, Reason::Protocol);
+    }
+
+    // end the connection with a DISCONNECT of `bye` (BYE_*) and `reason`
+    fn abort_as(&mut self, bye: u8, reason: Reason) {
         if let Phase::Connected { conn, .. } = &mut self.phase {
             let mut b = Vec::new();
-            conn.write_disconnect(packet::BYE_PROTOCOL, &mut b);
+            conn.write_disconnect(bye, &mut b);
             for _ in 0..if self.stream { 1 } else { BYE_COPIES } {
                 self.out.push_back(b.clone());
             }
         }
-        self.end(Reason::Protocol);
+        self.end(reason);
     }
 
     /// end the connection (DISCONNECT goes out; UDP several times)
@@ -1210,6 +1296,15 @@ impl ClientCore {
     pub fn max_payload(&self) -> usize {
         match &self.phase {
             Phase::Connected { max_send, .. } => *max_send,
+            _ => 0,
+        }
+    }
+
+    /// the largest unreliable message send takes (one payload, more in pieces up to
+    /// max_unreliable; 0 before Connected)
+    pub fn max_unreliable(&self) -> usize {
+        match &self.phase {
+            Phase::Connected { max_send, .. } => largest(*max_send, self.cfg.max_unreliable),
             _ => 0,
         }
     }

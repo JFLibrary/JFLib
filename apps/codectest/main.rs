@@ -20,6 +20,13 @@
 //                                  writer) instead of the linked one (img_jxl_enc)
 //   --hostile [--only NAME]        crafted JPEG XL / JPEG XR inputs that must be refused quickly
 //                                  (hostile.rs; tests/hostile.uis); exit code 1 on a failure
+//   --fuzz [--only NAME]           (U25b) the image decoders fuzzed with a fixed seed (img_fuzz.rs;
+//                                  tests/fuzz.uis); exit code 1 on a failure, also when no target
+//                                  starts with NAME
+//   --fuzz-file NAME FILE [--maxpx N] [--maxmem M]  one file through codec NAME as --fuzz runs
+//                                  it, with its time (N: another pixel budget, 0 the library's
+//                                  default; M: another scratch budget in bytes, 0 none); wins
+//                                  over every other mode, and its operands are never options
 //   --archive [--only NAME]        lib/archive's ZIP reader / writer and archive::opc against
 //                                  crafted archives and packages (archive_checks.rs;
 //                                  tests/archive.uis), and the three readers fuzzed with a fixed
@@ -71,6 +78,7 @@ mod archive_checks;
 mod cfbkit;
 mod fuzzkit;
 mod hostile;
+mod img_fuzz;
 mod jxlref;
 mod ops_base;
 mod ops_bmp;
@@ -185,7 +193,11 @@ fn par(n: usize, f: &(dyn Fn(usize) + Sync)) {
 }
 
 fn codectest() -> i32 {
-    let args = Args(plat::args());
+    let mut argv = plat::args();
+    // --fuzz-file NAME FILE: its operands leave the list before any option is looked at (a file
+    // named "--limits" is a file), and the mode wins over every other
+    let fuzz_file = img_fuzz::take_file_args(&mut argv);
+    let args = Args(argv);
     img_core::io::set_file_io(img_core::io::FileIo { read: plat::read_file, write: plat::write_file });
     img_core::set_parallel(par); // the codecs' parallel parts (YUV bands, ICC grids) on the pool
     let core_only = args.flag("--core-only");
@@ -200,6 +212,10 @@ fn codectest() -> i32 {
         Some(f) => img_jxl::writer::use_module(Some(f)),
         None => img_jxl_enc::use_static(),
     }
+    if let Some((name, path)) = fuzz_file {
+        let num = |k: &str| args.value(k).and_then(|v| v.parse().ok());
+        return img_fuzz::file(&name, &path, num("--maxpx"), num("--maxmem"));
+    }
     if args.flag("--limits") {
         return limits::run();
     }
@@ -212,6 +228,9 @@ fn codectest() -> i32 {
     }
     if ct.args.flag("--hostile") {
         return hostile::run(ct.args.value("--only"));
+    }
+    if ct.args.flag("--fuzz") {
+        return img_fuzz::run(ct.args.value("--only"));
     }
     if let Some(path) = ct.args.value("--sheet-dump").map(alloc::string::String::from) {
         return sheet_checks::dump(&path);

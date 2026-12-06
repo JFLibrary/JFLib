@@ -9,7 +9,7 @@
 //   server.poll() -> Option<ServerEvent>   send(id, payload) -> seq   disconnect(id)
 //   server.send_reliable(id, message)      the reliable channel (ClientEvent::Reliable at the client)
 //   server.wait(ms)                        sleep until something arrives (a loop without a tick)
-//   connections() / ids() / stats(id) / peer(id) / server_stats() / stop()
+//   connections() / ids() / stats(id) / peer(id) / max_unreliable(id) / server_stats() / stop()
 //   set_static_key(secret) / public_key()  the key clients may pin (ClientConfig::server_key)
 //
 // Threads: one reads the UDP socket; each WebSocket has a reading one (netio's thread of the
@@ -79,8 +79,10 @@ impl Link {
         true
     }
 
-    fn unsent(&self) -> usize {
-        self.q.lock().bytes
+    // the bytes waiting, None once it is closing or gone (nothing more is queued then)
+    fn open_unsent(&self) -> Option<usize> {
+        let q = self.q.lock();
+        (!q.close && !q.gone).then_some(q.bytes)
     }
 
     fn close(&self) {
@@ -369,12 +371,27 @@ impl Server {
         self.core.poll_event()
     }
 
-    /// send a message to a client -> its sequence number (Backlog: a WebSocket client has
-    /// LINK_UNSENT bytes waiting)
+    /// send a message to a client -> its sequence number (over a payload in pieces up to
+    /// max_unreliable(id), the first piece's number).  Size: empty, or over max_unreliable(id)
+    /// (ServerConfig::max_unreliable, 255 pieces, for a WebSocket client what an empty link takes,
+    /// endpoint::CONTROL_ROOM left free): it can never go.  Backlog: a WebSocket client has bytes waiting and the message does not fit
+    /// beside them in LINK_UNSENT, nothing was sent; it fits an empty link, send it again later
     pub fn send(&mut self, id: u32, payload: &[u8]) -> Result<u16, Error> {
         if let Some(Route::Stream(s)) = self.core.route(id) {
+            // (Size before Backlog: a message that can never go is not one to send again later)
+            if payload.is_empty() || payload.len() > self.max_unreliable(id).unwrap_or(0) {
+                return Err(Error::Size);
+            }
+            let wire = crate::frag::wire_len(payload.len(), self.core.max_payload(id).unwrap_or(0));
+            // what the core holds for the link goes first (an ACCEPT that wait() made, say), so the
+            // check below sees it
+            self.flush();
             let link = self.sh.links.lock().get(&s).cloned();
-            if link.is_some_and(|l| l.unsent() + payload.len() + DATA_HEADER > LINK_UNSENT) {
+            // (a link that the flush just closed, or one gone, takes nothing more: NotConnected, not a
+            // number for pieces that would be dropped; CodeRabbit on #70)
+            let Some(unsent) = link.and_then(|l| l.open_unsent()) else { return Err(Error::NotConnected) };
+            // (room left for netchan's own packets: one the link cannot take closes it)
+            if unsent + wire > crate::endpoint::stream_send_budget(LINK_UNSENT) {
                 return Err(Error::Backlog);
             }
         }
@@ -428,6 +445,17 @@ impl Server {
     /// a connection's transport and address
     pub fn peer(&self, id: u32) -> Option<(Transport, Option<SocketAddr>)> {
         self.core.peer(id)
+    }
+
+    /// the largest unreliable message send takes for a client: one payload, more in pieces up to
+    /// ServerConfig::max_unreliable
+    pub fn max_unreliable(&self, id: u32) -> Option<usize> {
+        let most = self.core.max_unreliable(id)?;
+        Some(match self.core.route(id) {
+            // (a WebSocket client: also what an empty link takes, LINK_UNSENT, CONTROL_ROOM left free)
+            Some(Route::Stream(_)) => most.min(crate::frag::largest_within(crate::endpoint::stream_send_budget(LINK_UNSENT), self.core.max_payload(id).unwrap_or(0))),
+            _ => most,
+        })
     }
 
     /// what the server counted beyond its connections

@@ -21,7 +21,7 @@ use crate::sim::{client_addr, client_cfg, server_cfg, Sim, Weather, CLEAR};
 use crate::{Ctx, Rng};
 
 /// a message: its number, its length and filler from both (checked whole on arrival)
-fn body(n: u64, len: usize) -> Vec<u8> {
+pub fn body(n: u64, len: usize) -> Vec<u8> {
     let mut v = Vec::with_capacity(len.max(12));
     v.extend_from_slice(&n.to_le_bytes());
     v.extend_from_slice(&(len as u32).to_le_bytes());
@@ -33,7 +33,7 @@ fn body(n: u64, len: usize) -> Vec<u8> {
     v
 }
 
-fn number(d: &[u8]) -> Option<u64> {
+pub fn number(d: &[u8]) -> Option<u64> {
     let n = u64::from_le_bytes(d.get(..8)?.try_into().ok()?);
     let len = u32::from_le_bytes(d.get(8..12)?.try_into().ok()?) as usize;
     (d.len() == len.max(12) && body(n, len) == d).then_some(n)

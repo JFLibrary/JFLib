@@ -12,6 +12,7 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 
 - `Scene::blend_blocks()` (tests, tools): the arguments and the blocks of the blended instances' draw; `BLOCKS_WGSL` and its SPIR-V words
 - `GpuClass` and `Quality` (G7h): a GPU's class from what its adapter says (`GpuClass::of`: Software for llvmpipe, lavapipe, SwiftShader and WARP; Low for Intel's HD and UHD Graphics, in the browser Intel's gen-7 to gen-9; Medium for the other integrated GPUs; High for discrete ones and browser adapters that name no kind) and the defaults that follow for an app's automatic settings (`Quality::of(&device)`, `for_adapter`, `for_class`: the sun's shadows, never more than `Shadows::for_level` of the device's level, and the scene's scale, 75 % on Low and Software); `Shadows::for_level` is unchanged
+- Terrain as geometry clipmaps (G7j, game 2 wave 1c): `Scene::set_terrain(TerrainDesc)`, `update_terrain(&dyn TerrainSource)` (the windows follow the camera and pull only the samples that came in), `invalidate_terrain`, `terrain`, `terrain_info`, `terrain_textures`; crack-free rings with a morph, up to four material layers blended by weights, the sun's cascades cast and received, correct far from the origin, drawn in the first pass so hills hide instances through the Hi-Z pyramid, on Basis, Voll and WebGPU; 1 to 3.5 MiB on the GPU whatever the world's size; `TerrainDesc::for_class` by render3d::Quality's class
 
 ### Fixed
 

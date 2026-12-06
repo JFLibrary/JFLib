@@ -3,15 +3,16 @@
 //   Client::connect(Endpoint::Udp(addr) | Endpoint::WebSocket(url), ClientConfig)
 //            poll() -> ClientEvent (Connected, Message { seq, data }, Reliable(data),
 //            Delivered(seq), Lost(seq), Disconnected(reason)), send(payload) -> seq,
-//            send_reliable(message), state, reliable, max_payload, stats
+//            send_reliable(message), state, reliable, max_payload, stats; send takes messages
+//            up to max_unreliable (64 KiB), over one payload in pieces (FRAGMENT)
 //   Server::new(ServerConfig) [.bind_udp(addr)] [.listen_ws(addr, path) | .ws_endpoint()]
 //            poll() -> ServerEvent, send(id, payload) -> seq, send_reliable(id, message),
 //            disconnect(id), stats(id)
 //            (Windows, Linux, Apple: it needs netio's HTTP server)
 //   WebSocket::connect(url): one non-blocking client type for the browser and the desktop
-//   packet / conn / endpoint / seal / reliable: the wire format, the sequence numbers and acks,
-//            the handshake, its keys, the reliable channel -- without I/O, for tests on a
-//            simulated network and for other transports
+//   packet / conn / endpoint / seal / reliable / frag: the wire format, the sequence numbers and
+//            acks, the handshake, its keys, the reliable channel, the pieces of large unreliable
+//            messages -- without I/O, for tests on a simulated network and for other transports
 //
 // The same channel over two transports: unreliable and unordered over UDP (a handshake with a
 // stateless cookie and X25519 keys, every packet after it sealed with ChaCha20-Poly1305,
@@ -20,7 +21,8 @@
 // sequence number per packet and acks of the newest 33 received, so the netcode (G7e) learns
 // which packets arrived over either.  Beside the packets, a reliable, ordered channel on both
 // (send_reliable, reliable.rs): messages up to max_message (1 MiB), over UDP in chunks of a
-// packet, resent until acknowledged, sent at a fixed pace.  Limits everywhere: payload sizes,
+// packet, resent until acknowledged, sent at a fixed pace.  Unreliable messages over one payload go
+// in pieces (frag.rs) and arrive whole or not at all.  Limits everywhere: payload sizes,
 // packets and bytes a second per connection, connections per server and per address, handshake
 // answers a second, the reliable channel's message size, queue and pace.
 //
@@ -42,6 +44,8 @@ pub mod client;
 pub mod conn;
 /// the server's and the client's protocol without I/O (the caller's clock)
 pub mod endpoint;
+/// unreliable messages over one payload: their pieces and the receiver's reassembly
+pub mod frag;
 /// the wire format
 pub mod packet;
 /// the reliable, ordered channel beside the packets: chunks, their resends, the reassembly

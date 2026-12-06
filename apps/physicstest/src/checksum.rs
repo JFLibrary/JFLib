@@ -219,6 +219,13 @@ pub fn platforms() -> (u64, u64) {
     (h.h, h.n)
 }
 
+/// the fifth checksum: vehicles, and figures among the bodies a Simulation moves (vehicle.rs)
+pub fn vehicles() -> (u64, u64) {
+    let mut h = Hash { h: 0xcbf2_9ce4_8422_2325, n: 0 };
+    crate::vehicle::checksum(|v| h.u(v));
+    (h.h, h.n)
+}
+
 /// the third checksum: rigid bodies, contacts and joints (dynamics.rs, `showcase`)
 pub fn dynamics() -> (u64, u64) {
     let mut h = Hash { h: 0xcbf2_9ce4_8422_2325, n: 0 };

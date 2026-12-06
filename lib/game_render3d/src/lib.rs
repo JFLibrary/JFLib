@@ -16,6 +16,8 @@
 //                      Models / Textures put them on a renderer once Ready and take them off when unloaded;
 //                      ModelRef (a component) and Bridge::sync_models: an entity gets its meshes when its model is
 //                      up (models.rs)
+//   (G7i) Figure       a figure of rigid parts on lib/anim's skeleton: each part a mesh on a bone at an offset, one
+//                      instance; update(scene, place, model) moves the instances by the posed bones (figure.rs)
 //
 // Why a crate of its own and not a module of lib/game behind a feature: a game's server is built from the
 // same workspace as its client, and Cargo unifies a crate's features over everything one `cargo build`
@@ -42,7 +44,9 @@ use game::{Entity, Pose, View, World};
 use gpu::{GpuError, Result};
 use render3d::{Camera, Instance, InstanceId, MaterialId, MeshId, Renderer, Scene};
 
+mod figure;
 mod models;
+pub use figure::{Figure, FigurePart, FigureStats, part_transform, placement};
 pub use models::{Image, Model, ModelRef, ModelStats, Models, Part, Textures, IMAGE_PIXELS};
 
 /// what an entity looks like: a mesh and a material of the renderer the scene belongs to
