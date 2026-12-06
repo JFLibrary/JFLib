@@ -16,7 +16,7 @@ use physics::{Aabb, BodyId, CAST_SKIN, ConvexHull, Filter, HullError, Iso, MeshE
 
 pub const ALL: &[&str] = &[
     "math", "hull", "ray", "distance", "cast", "tunnel", "seams", "bvh", "world", "fuzz", "edge", "character", "charfuzz", "platform", "platfuzz",
-    "shape", "mass", "motion", "contact", "stack", "joint", "ccd", "events", "dynfuzz",
+    "shape", "mass", "motion", "contact", "stack", "joint", "ccd", "events", "dynfuzz", "vehicle", "vehiclefuzz",
 ];
 
 pub fn run(names: &[&str], quick: bool) -> i32 {
@@ -52,6 +52,8 @@ pub fn run(names: &[&str], quick: bool) -> i32 {
             "ccd" => crate::dynamics::ccd_tests(&mut c),
             "events" => crate::dynamics::event_tests(&mut c),
             "dynfuzz" => crate::dynamics::fuzz_tests(&mut c),
+            "vehicle" => crate::vehicle::scene_tests(&mut c),
+            "vehiclefuzz" => crate::vehicle::fuzz_tests(&mut c),
             _ => edge_tests(&mut c),
         }
         let ms = (plat::time_us() - t0) / 1000;

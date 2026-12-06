@@ -26,6 +26,7 @@ wgsl.workspace = true
 gpu.workspace = true
 render3d.workspace = true
 gltf.workspace = true
+geom.workspace = true
 gfx.workspace = true
 img_core.workspace = true
 img_jpeg.workspace = true

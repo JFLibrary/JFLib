@@ -38,6 +38,7 @@ Leveleditoren); `csg.rs` passt dafür nicht (siehe dort).
 | Boolesche Operationen auf konvexen Zellen (`Solid`), Abschrägen | [`csg.rs`](../lib/geom/src/csg.rs) |
 | exakte Arithmetik: Erweiterungen nach Shewchuk, `orient2d`, Ebenen und ihre Schnittpunkte | [`exact.rs`](../lib/geom/src/exact.rs) |
 | ebene Regionen: Vereinigung, Schnitt, Differenz, XOR, Zerlegung, Schneider (Snap Rounding) | [`region.rs`](../lib/geom/src/region.rs), Tests in [`tests.rs`](../lib/geom/src/tests.rs) |
+| (GAME2 Welle 1c) Höhenfelder, die Testlandschaft von Spiel 2 | [`height.rs`](../lib/geom/src/height.rs), Tests in [`apps/render3dtest/terraintest.rs`](../apps/render3dtest/terraintest.rs) (`--test landscape`) |
 | die Prüfungen und ihr Bericht | [`check.rs`](../lib/geom/src/check.rs) |
 | glTF schreiben | [`lib/gltf/write.rs`](../lib/gltf/write.rs) |
 | die Skript-Funktionen, Materialien, `--api` | [`apps/modeltool/src/host.rs`](../apps/modeltool/src/host.rs) |
@@ -294,6 +295,12 @@ modeltool startet dafür außerhalb des Browsers über `ui::main!` (ui und der S
   `mirror`, `rotation(Axis, grad)`, `rotation_about(achse, grad)`, `then_after`, `apply`, `apply_vector`, `determinant`,
   `normal_matrix`, `is_similarity`), `Axis`; `sqrt`, `sqrt_portable`, `sin`, `cos`, `atan2`, `sin_cos_deg`, `angle_deg`,
   `floor`, `abs`, `min`, `max`; `MAX_DEGREES`.
+- **Höhenfelder** (`geom::height`, GAME2 Welle 1c, [Höhenfelder](#höhenfelder-game2-welle-1c)): `Heightfield` (`new(nx, nz,
+  abstand, ursprung, schichten)`, `nx`, `nz`, `spacing`, `origin`, `layers`, `heights`, `weights`, `at`, `weight_at`, `set`,
+  `set_weights`, `height(x, z)`, `normal(x, z)`, `surface(x, z)`, `layer_weights(x, z)`, `mesh(i0, j0, i1, j1)`,
+  `vertex_normal`, `downsampled`, `checksum`), `MAX_LAYERS` (8), `MAX_SAMPLES` (2²⁸); `Landscape` (`new(seed)`, Felder
+  `seed`, `size`, `spacing`, `origin`; `generate`, `height_at`, `weights_at`, `river_x`, `hill`, `town`, `roads`) mit den
+  Schichten `MEADOW`, `PATH`, `FIELD`, `ROCK`; `hash`, `noise2`.
 - **Fehler**: `Error::{Param, Profile, Path, TooBig, Invalid}` mit deutschem Text (`message()`, `Display`).
 - **glTF** (`lib/gltf`): `write_document(&Document) -> Result<Vec<u8>>`.
 
@@ -604,6 +611,57 @@ Teile sind bei 384 px kaum zu sehen (`--size 1024` hilft). Die Reihenfolge der W
 - **Licht**: eine Sonne von rechts oben vorn, Umgebungslicht 0,32; Farben des Skripts in sRGB, für render3d und glTF
   linear umgerechnet (`pow` aus `rt`). Die Bilder sind nicht Teil der Prüfsumme (GPUs unterscheiden sich im letzten Bit).
 
+## Höhenfelder (GAME2 Welle 1c)
+
+**`geom::height::Heightfield`**: ein Gitter von Höhen (Meter) mit Abstand und Ursprung, Abtastung (i, j) bei
+(Ursprung + (i, j) · Abstand), dazu bis zu acht Schichten von Materialgewichten (0 bis 255) je Abtastung. Der
+CPU-Teil des Geländes von Spiel 2 ([GAME2.md](GAME2.md), Welle 1c); gezeichnet wird es von `render3d`
+([RENDER3D.md](RENDER3D.md#gelände-g7j)), die Kollision je Zelle kommt mit Welle 2 (`lib/geom` hängt nicht an
+`lib/physics`: `mesh` gibt ein `Mesh`, dessen Positionen und Indizes ein `physics::TriMesh` nimmt).
+
+- **Höhen in `f32`**, gerechnet wird in `f64` wie im ganzen Crate: Die GPU bekommt genau diese Werte, und eine Welt von
+  3 × 3 km in 1 m braucht 36 statt 72 MB. Außerhalb des Gitters gelten die Werte seines Rands.
+- **Zwei Flächen.** `height(x, z)` und `normal(x, z)` sind die bilineare Fläche (glatt, eindeutig; für Spiellogik, die
+  eine Höhe will). `surface(x, z)` ist die Fläche der Dreiecke: Jede Zelle ist an ihrer Diagonalen von (i, j) nach
+  (i + 1, j + 1) geteilt, beide Dreiecke gegen den Uhrzeigersinn von oben. So teilt `render3d` jede Stufe seines Geländes,
+  so baut `mesh` sein Netz: Was gezeichnet wird und woran die Kollision stößt, ist dieselbe Fläche, und `surface` gibt
+  sie ohne Netz.
+- **`mesh(i0, j0, i1, j1)`**: das Netz der Zellen eines Ausschnitts, jede Ecke ein Punkt der Fläche, glatte Normalen aus
+  zentralen Differenzen (am Rand einseitig), UV die (x, z) der Ecke in Metern.
+- **`downsampled`**: die halbe Auflösung mit einem Zelt [1 2 1] / 4 je Richtung um jede zweite Abtastung, Gewichte
+  ebenso: die gröberen Stufen einer Clipmap, gefiltert statt nur jede zweite Abtastung (ein Flussbett, schmaler als die
+  Zellen einer fernen Stufe, verschwindet dann nicht in Löchern, es wird flacher).
+- **`checksum`**: FNV-1a über Größe, Abstand, Ursprung, die Bits jeder Höhe und jedes Gewicht.
+
+**Die Testlandschaft** (`Landscape`, Vorgabe 3072 m in 1 m, ein Samen): ein Flusstal von Nord nach Süd (der Fluss
+schlängelt sich nach Rauschen, sein Bett 3 m tief und 14 m breit, der Talboden fällt nach Süden um 4 m je km), die
+Hänge steigen zum Rand um rund 7 % der Größe, eine Stadt auf einer Terrasse am Westufer, ein Schlossberg als Sporn
+östlich des Flusses (3 % der Größe hoch, oben etwas flach), Felder als Flickenteppich auf dem flachen Land, Landstraßen
+(längs des Tals, in Kehren zum Schloss, zum Nachbardorf, über den Fluss nach Osten), Fels, wo es steiler als 25 bis 35°
+ist. Vier Schichten: 0 Wiese, 1 Weg (auch das Flussbett), 2 Acker, 3 Fels. Alles liegt in Bruchteilen der Größe: Eine
+kleinere Landschaft (die Tests nehmen 512 und 1024 m) ist dieselbe im Kleinen.
+
+- **Rauschen aus einem ganzzahligen Hash** (`hash`: der Finalisierer von splitmix64 über die Gitterpunkte und den Samen;
+  `noise2`: Wertrauschen, zwischen den vier Ecken mit dem quintischen Übergang 6t⁵ − 15t⁴ + 10t³), Summen von Oktaven;
+  Abstände zu Fluss, Stadt, Hügel und Straßen über die korrekt gerundete Wurzel. Keine transzendente Funktion, nur
+  `+ − × ÷`: Die Bits sind auf jedem Ziel dieselben.
+- **Prüfsummen** (`render3dtest --landscape`, im Test `landscape` gegen `LANDSCAPE_SUMS`):
+
+| Landschaft | Abtastungen | Prüfsumme | Windows | Linux (Fedora 44, Kubuntu 26.04) | macOS (M2) | Node (WebAssembly) |
+| --- | --- | --- | --- | --- | --- | --- |
+| Samen 7, 512 m in 1 m | 513 × 513 | `c63231f8786ff369` | gleich | gleich | gleich | gleich (alle drei Bündel) |
+| Samen 3, 3072 m in 4 m | 769 × 769 | `670dd2307ac19191` | gleich | gleich | gleich | gleich (alle drei Bündel) |
+
+- **Zeit**: 513² Abtastungen in 95 ms, 769² in 225 ms, die ganze Welt (3073², die Bilder und die Messung) in rund
+  3,5 s (Entwicklungs-Build mit `opt-level` 2 für `lib/geom`, Ryzen 5 3600).
+- **Geprüft** (`render3dtest --test landscape`, ohne GPU): die bilineare Höhe und die Gewichte gegen die Flächen der vier
+  Ecken (4000 Punkte, auch außerhalb: 1,8 · 10⁻¹⁵ m), die Normale gegen finite Differenzen (1,4 · 10⁻⁹), die Fläche der
+  Dreiecke gegen die Ebene der drei Ecken ihres Dreiecks (2,2 · 10⁻¹⁶ m, die Normale ebenso), das Netz eines Ausschnitts
+  (918 Dreiecke, jede Ecke auf ihrer Abtastung, alle gegen den Uhrzeigersinn von oben, 2000 Punkte auf seinen Dreiecken
+  gesucht: 2,1 · 10⁻¹⁴ m gegen `surface`), was verweigert wird, die Halbierung gegen ein eigenes Zelt (0 Abweichung);
+  die Landschaft zweimal gleich, ihr Flussbett unter dem Ufer, der Berg über seinem Fuß, Gewichte zu 255 (±5), das
+  Bett als Weg, die zwei Prüfsummen.
+
 ## Was JFScript braucht
 
 Was in Teil 1 fehlte und wie `modeltool` sich behilft. Gebaut wird es im Repository von JFScript, nach einem Ja des
@@ -799,6 +857,9 @@ und die Befehle in [S5_MEASUREMENTS.md](S5_MEASUREMENTS.md).
 
 ## Was nicht getestet ist
 
+- (GAME2 Welle 1c) Höhenfelder: ein Netz von `Heightfield::mesh` in `lib/physics` (`TriMesh`, kommt mit Welle 2), Landschaften
+  über 3 × 3 km in 1 m (Speicher: 9,4 Mio. Abtastungen sind 38 MB Höhen und 38 MB Gewichte), Android und iOS (gebaut, nicht
+  laufen gelassen).
 - Android und iOS (`cargo check -p jflib` für `aarch64-linux-android` geht mit und ohne `std`; `modeltool` steht nicht
   in ihren `TARGETS`), Windows und Linux auf ARM64, andere JavaScript-Engines als V8.
 - Große Modelle: das größte Beispiel hat 3304 Dreiecke, die Tests gehen bis rund 20 000 Dreiecke je Mesh. Die

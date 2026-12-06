@@ -36,10 +36,12 @@ Every crate under `lib/` has a `README.md` with examples and a `CHANGELOG.md` of
 | [GAME.md](GAME.md) | the plan of the game engine, stages G7a to G7p (German) |
 | [GAMECORE.md](GAMECORE.md) | `lib/game`: entities, the fixed tick, input actions, cameras (German) |
 | [PHYSICS.md](PHYSICS.md) | `lib/physics`: collision, rigid bodies, the character controller (German) |
+| [ANIM.md](ANIM.md) | `lib/anim`: skeletons, clips, blending, a state machine, root motion, IK; figures of rigid parts (German) |
 | [GEOM.md](GEOM.md) | `lib/geom` and `apps/modeltool`: models described in JFScript (German) |
 | [TRANSPORT.md](TRANSPORT.md) | `lib/netchan` and WebSocket: message channels for games (German) |
 | [NETCODE.md](NETCODE.md) | `game::net`: server, prediction, snapshots, rooms (German) |
 | [GAME1.md](GAME1.md) | the first game on the engine (German) |
+| [GAME2.md](GAME2.md) | the plan of the second game: a town in 1912, single player, a large world (German) |
 
 ## Platforms
 
