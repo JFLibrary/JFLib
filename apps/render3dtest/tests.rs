@@ -780,7 +780,7 @@ pub fn gallery_image_in(t: &mut T, dev: &Device, desc: RendererDesc) -> Option<V
     // (G7f: then G7F's)
     for &name in LATER.iter().chain(G7F.iter()).chain(G7F2.iter()).chain(TERRAIN.iter()) {
         let mut r = t.res(Renderer::new(dev, &desc), "Renderer::new")?;
-        let mut s = t.res(later_gallery_in(name, &mut r, format), name)?;
+        let mut s = t.res(crate::terraintest::gallery_in(name, &mut r, format), name)?;
         all.push(shot(t, dev, &mut off, &mut r, &mut s, name)?);
     }
     Some(all)

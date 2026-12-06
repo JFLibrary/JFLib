@@ -1236,6 +1236,15 @@ fn box_hit(o: V, d: V, lo: V, hi: V) -> Option<(f64, V)> {
 
 /// the gallery's terrain: the small landscape from above, four bands, shadows (common::G7F2-like, drawn by --dump and in the
 /// browser)
+/// common.rs's later_gallery_in and the terrain's gallery (TERRAIN): common.rs is included by uigputest too, which has no
+/// terraintest, so the name "terrain" is drawn here
+pub fn gallery_in(name: &str, r: &mut Renderer, format: Format) -> gpu::Result<Scene> {
+    match name {
+        "terrain" => terrain_gallery(r, &gallery_land()),
+        _ => later_gallery_in(name, r, format),
+    }
+}
+
 pub fn terrain_gallery(r: &mut Renderer, land: &Pyramid) -> gpu::Result<Scene> {
     let mats = layer_materials(r, &[[0.25, 0.55, 0.15], [0.55, 0.42, 0.25], [0.72, 0.6, 0.25], [0.45, 0.45, 0.47]], 4)?;
     let (_, cam) = views(land).into_iter().nth(1).ok_or(GpuError::Invalid("views"))?;

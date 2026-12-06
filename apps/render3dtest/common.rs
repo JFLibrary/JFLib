@@ -452,7 +452,6 @@ pub fn later_gallery_in(name: &str, r: &mut Renderer, format: Format) -> Result<
         "blend" => blend_gallery(r),
         "churn" => churn_gallery(r, format),
         "ortho" | "toon" | "outline" | "fxaa" | "particles" | "viewmodel" => g7f2_gallery(name, r, format),
-        "terrain" => crate::terraintest::terrain_gallery(r, &crate::terraintest::gallery_land()),
         _ => Err(GpuError::Invalid("no such gallery")),
     }
 }
@@ -1038,7 +1037,8 @@ fn churn_final(r: &mut Renderer, sc: &mut Scene) -> Result<()> {
 /// through FXAA, with particles, with a viewmodel
 pub const G7F2: [&str; 6] = ["ortho", "toon", "outline", "fxaa", "particles", "viewmodel"];
 
-/// (GAME2 wave 1c) the terrain's gallery, after G7F2: the small test landscape from above, four bands, shadows
+/// (GAME2 wave 1c) the terrain's gallery, after G7F2: the small test landscape from above, four bands, shadows; drawn by
+/// terraintest::gallery_in (this file is uigputest's too, which has no terraintest)
 pub const TERRAIN: [&str; 1] = ["terrain"];
 
 /// (G7f part 2) a small arena with two figures of plain shapes: ground, walls, a crate, a ramp, a pillar, a ball, two figures

@@ -155,7 +155,7 @@ impl Probe {
         // (GAME2 wave 1c) the terrain
         for &name in LATER.iter().chain(G7F.iter()).chain(G7F2.iter()).chain(TERRAIN.iter()) {
             let mut r = Renderer::new(dev, &linear_desc(Format::Rgba8Unorm))?;
-            let mut s = later_gallery_in(name, &mut r, Format::Rgba8Unorm)?;
+            let mut s = crate::terraintest::gallery_in(name, &mut r, Format::Rgba8Unorm)?;
             let mut off = Off::new(dev, GALLERY_W, GALLERY_H, Format::Rgba8Unorm)?;
             off.submit(&mut r, &mut s)?;
             self.keep.push((name, off));
@@ -188,7 +188,7 @@ impl Probe {
             }
             "tex" => tex_gallery(&mut r)?,
             "gltf" => gltf_gallery(&mut r)?,
-            _ => later_gallery_in(name, &mut r, format)?,
+            _ => crate::terraintest::gallery_in(name, &mut r, format)?,
         };
         let mut off = Off::new(dev, GALLERY_W, GALLERY_H, format)?;
         off.submit(&mut r, &mut s)?;
