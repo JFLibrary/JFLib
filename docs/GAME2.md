@@ -192,3 +192,20 @@ Ryzen 5 3600 unter Last, dazu rund 0,1 ms für die Instanzen in `render3d`.
 
 Offen für spätere Wellen: Clips aus JFScript, eine Komponente für die Welt von `lib/game` (wer die Posen der Figuren hält,
 entscheidet Welle 3), Detailstufen der Animation, das Rezept „Füße auf den Boden“ in die Crate (heute in der Demo).
+
+## Welle 1b: Fahrzeuge in `lib/physics` (Stand 06.12.2026)
+
+Gebaut auf Zweig `claude/g2w1-car`, beschrieben in [PHYSICS.md, Fahrzeuge](PHYSICS.md#fahrzeuge). Ein Fahrzeug treibt
+einen dynamischen Körper einer `Simulation` an und wirkt in ihrem Löser: Räder als Zylinder-Casts entlang der Federung
+(Strahl und Kugel wählbar, Strahlen für fernen Verkehr), Federn und Dämpfer implizit, ein Anschlag, ein Reifenmodell mit
+Längs- und Schräglaufschlupf in einer Reibungsellipse, das am Hang nicht kriecht, Ackermann-Lenkung, Motor mit
+Momentenkurve, automatische Kupplung, drei Gänge und Rückwärtsgang, offenes Differential, Bremse, Handbremse,
+Rollwiderstand und Luft. Je Rad meldet es Kontakt, Einfederung, Last, Drehung, Schlupf und Kräfte (für Klang und
+Bremsspuren). Das Testauto von 1912 (1200 kg, 16 kW, 68 km/h, Bremsen nur hinten) steht mit seinen Werten dort.
+`Simulation::set_world_motion` lässt Autos Figuren schieben und Wagen und Straßenbahn sie tragen; die Straßenbahn ist ein
+kinematischer Körper der `Simulation`, bewegt mit `move_kinematic`. `physicstest` prüft 146 Fälle gegen geschlossene
+Formeln und Brute-Force-Referenzen; die fünfte Prüfsumme `41df1324afb92fa0` ist gleich unter Windows, Linux, in den drei
+WebAssembly-Builds in Node und auf dem M2, die vier alten unverändert. Ein Auto kostet auf dem M2 rund 30 µs je Schritt,
+50 Autos 2,5 ms (mit Strahlen 0,6 ms). Offen für den Nutzer: das Gefühl beim Fahren (von Hand), harte Bordsteine (ein
+starres Rad ohne Reifenfederung), ein zu frühes `crushed` des Character-Controllers, wenn ein bremsendes Auto eine Figur
+schiebt, und ein Fehler von GJK bei sehr großen Quadern (beides bestehender Code, nicht geändert).
