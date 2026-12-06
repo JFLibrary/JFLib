@@ -195,18 +195,29 @@ fn compare(s: &Store, m: &BTreeMap<String, Value>, touched: &BTreeSet<String>, p
 pub fn crash_verify() -> i32 {
     let a = args_after("--ds-crash-verify");
     let (Some(dir), Some(seed), Some(last)) = (a.first(), a.get(1).and_then(|s| s.parse::<u64>().ok()), a.get(2).and_then(|s| s.parse::<u64>().ok())) else { return 2 };
-    let key = a.iter().any(|x| x == "--key");
-    let s = match open(dir, key, 64 << 10) {
-        Ok(s) => s,
-        Err(e) => {
-            say(&format!("FAIL open: {e}\n"));
-            return 1;
+    match verify_dir(dir, seed, last, a.iter().any(|x| x == "--key")) {
+        Ok(line) => {
+            say(&format!("{line}\n"));
+            0
         }
-    };
+        Err(line) => {
+            say(&format!("FAIL {line}\n"));
+            1
+        }
+    }
+}
+
+/// the probes of the stored definitions: ids and values no transaction writes
+const PROBE: &str = "~probe";
+const PROBE_N: u64 = 9999;
+
+/// verify the store in dir against the model of SEED up to LAST -> the line to print (Err: what
+/// is wrong); coretest's datastore group runs it on stores made wrong on purpose
+pub(crate) fn verify_dir(dir: &str, seed: u64, last: u64, key: bool) -> Result<String, String> {
+    let s = open(dir, key, 64 << 10).map_err(|e| format!("open: {e}"))?;
     let seq = count(&s);
     if seq < last || seq > last + 1 {
-        say(&format!("FAIL transaction {seq}, the child confirmed {last}\n"));
-        return 1;
+        return Err(format!("transaction {seq}, the child confirmed {last}"));
     }
     let mut m: BTreeMap<String, Value> = BTreeMap::new();
     // every id a transaction touched, the deleted ones too
@@ -244,6 +255,10 @@ pub fn crash_verify() -> i32 {
     // without add_index): indexes() would build one with another definition anew
     let present = s.index_names("m");
     compare(&s, &m, &touched, &present, "stored", &mut bad);
+    // their definitions, which entries alone do not show (an empty collection gives every
+    // definition the same nothing): a probe that only the right ones find, a second one with its
+    // uid that a unique uid refuses -- both gone again before indexes()
+    probe(&s, &present, &mut bad);
     if let Err(e) = indexes(&s) {
         bad.push(format!("indexes: {e}"));
     }
@@ -257,10 +272,42 @@ pub fn crash_verify() -> i32 {
     }
     if bad.is_empty() {
         let r = s.recovery();
-        say(&format!("verified seq {seq} ({} records, {} frames replayed, {} bytes cut)\n", m.len(), r.frames_replayed, r.truncated_bytes));
-        0
+        Ok(format!("verified seq {seq} ({} records, {} frames replayed, {} bytes cut)", m.len(), r.frames_replayed, r.truncated_bytes))
     } else {
-        say(&format!("FAIL seq {seq}: {}\n", bad.join("; ")));
-        1
+        Err(format!("seq {seq}: {}", bad.join("; ")))
+    }
+}
+
+/// the stored definitions of the indexes in `present`, by what they find of a probe record
+fn probe(s: &Store, present: &[String], bad: &mut Vec<String>) {
+    let has = |n: &str| present.iter().any(|x| x == n);
+    let v = Value::object([("uid", Value::string(PROBE)), ("n", Value::u64(PROBE_N)), ("tag", Value::Array(alloc::vec![Value::string(PROBE)])), ("s", Value::string(""))]);
+    if let Err(e) = s.put("m", PROBE, v.clone()) {
+        bad.push(format!("probe: {e}"));
+        return;
+    }
+    let only_probe = |r: Result<Vec<(String, Value)>, StoreError>| r.is_ok_and(|r| r.len() == 1 && r[0].0 == PROBE);
+    if has("n") && !only_probe(s.find("m", "n", &Key::from(PROBE_N))) {
+        bad.push(String::from("stored: index n does not index the field n"));
+    }
+    if has("tag") && !only_probe(s.find("m", "tag", &Key::from(PROBE))) {
+        bad.push(String::from("stored: index tag does not index the field tag"));
+    }
+    if has("uid") {
+        if !only_probe(s.find("m", "uid", &Key::from(PROBE))) {
+            bad.push(String::from("stored: index uid does not index the field uid"));
+        }
+        let twin = format!("{PROBE}2");
+        match s.put("m", &twin, v) {
+            Err(StoreError::Conflict(_)) => {}
+            Ok(_) => {
+                bad.push(String::from("stored: index uid is not unique"));
+                let _ = s.delete("m", &twin);
+            }
+            Err(e) => bad.push(format!("probe: {e}")),
+        }
+    }
+    if let Err(e) = s.delete("m", PROBE) {
+        bad.push(format!("probe: {e}"));
     }
 }

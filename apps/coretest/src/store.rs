@@ -17,12 +17,27 @@ use datastore::{Index, Journal, Key, Options, Order, Store, StoreError};
 
 use crate::T;
 
-/// a folder for one check: a name no other run holds (a folder already there is not taken)
+/// the reservations of tmp(): temp/coretest-<name>-<64 random bits in hex>
+const RESERVED: &str = "coretest-";
+
+/// a folder for one check that no other run can share: temp/coretest-<name>-<hex> is made
+/// exclusively (plat::fs::Dir::mkdir fails on a name that exists), and the check's folder is
+/// "s" in it, not made yet -- the check or the store makes it, privately (the reservation is
+/// not private: its permissions or ACL come from the temp folder).  rm() takes the
+/// reservation away with the folder
 pub(crate) fn tmp(name: &str) -> String {
     let base = plat::temp_dir().unwrap_or_else(|| String::from("."));
+    if let Some(d) = plat::fs::Dir::open(&base) {
+        for _ in 0..100 {
+            let r = format!("{}{}-{:016x}", RESERVED, name, plat::random_u64());
+            if d.mkdir(&r) {
+                return plat::fs::join(&plat::fs::join(&base, &r), "s");
+            }
+        }
+    }
+    // (no reservation possible: a name that is free now)
     loop {
-        // (64 random bits: plat creates no folder exclusively, so two runs must not pick one name)
-        let p = plat::fs::join(&base, &format!("coretest-{}-{:016x}", name, plat::random_u64()));
+        let p = plat::fs::join(&base, &format!("{}{}-{:016x}", RESERVED, name, plat::random_u64()));
         if plat::fs::stat(&p).is_none() {
             return p;
         }
@@ -45,17 +60,31 @@ pub(crate) fn opened(t: &mut T, dir: &str, r: Result<Store, StoreError>) -> Opti
 }
 
 pub(crate) fn rm(dir: &str) {
+    remove_all(dir);
+    // tmp()'s reservation around the folder, once it is empty
+    let up = plat::fs::parent(dir);
+    if !up.is_empty() && name_of(up).starts_with(RESERVED) {
+        plat::delete(up);
+    }
+}
+
+fn remove_all(dir: &str) {
     if let Some(list) = plat::fs::read_dir(dir) {
         for e in list {
             let p = plat::fs::join(dir, &e.name);
             if e.kind == plat::fs::FileKind::Dir {
-                rm(&p);
+                remove_all(&p);
             } else {
                 plat::delete(&p);
             }
         }
     }
     plat::delete(dir);
+}
+
+/// the last part of a path
+fn name_of(path: &str) -> &str {
+    path.rsplit(['/', '\\']).next().unwrap_or(path)
 }
 
 pub(crate) fn rec(n: u64) -> Value {

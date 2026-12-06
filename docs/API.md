@@ -47433,9 +47433,11 @@ Source: [`lib/datastore/index.rs`](../lib/datastore/index.rs)
 index -- secondary indexes of a collection: keys of a record (a field, or a function of the
 record) -> the ids that have them.  Each index is a tree of its own in the page file
 (btree.rs), changed by the checkpoints like the records, so it is there after an open and
-matches the records after every crash -- an Index::by only while it is added again after
-each open before its collection changes: a checkpoint drops one that missed changes (below),
-and the next open finds it gone; the changes since the last checkpoint stay in memory
+matches the records after every crash -- an Index::by only while add_index takes it again
+after each open before a checkpoint finds its collection changed: such a checkpoint drops it
+(below), and later opens find it gone (add_index after changes but before that checkpoint
+still takes it, with the changes; until then it checks nothing, so a unique one belongs
+before the first write); the changes since the last checkpoint stay in memory
 beside it (fwd, rev).  A unique index refuses a transaction that would give two records one
 key (StoreError::Conflict) before anything is written.
 

@@ -15,7 +15,8 @@
 // older meta page in the active slot; a log whose emptying after drop_index was cut off; the
 // files of 0.2 to keep, named before the conversion's meta page; check() of another meta page of
 // the current generation; a frame of the other kind in a store whose kind is known; an empty
-// collection gone from the catalog with its last index
+// collection gone from the catalog with its last index; the crash verifier (dstool.rs) against
+// stored index definitions that are wrong
 
 use alloc::format;
 use alloc::string::String;
@@ -77,6 +78,7 @@ pub fn run(t: &mut T) {
     same_generation_slot(t);
     frame_kind(t);
     empty_collection_dropped(t);
+    crash_verify_definitions(t);
 }
 
 fn wal_of(dir: &str) -> String {
@@ -1357,4 +1359,26 @@ fn legacy_keep_rename_fails(t: &mut T) {
     t.check("legacy keep, rename fails: ... removes no file of 0.2 and keeps the list", plat::read_file(&old).is_some_and(|b| b == snap) && has(&files, "wal-0000000000000003.log") && has(&files, "legacy.keep"));
     t.check("legacy keep, rename fails: ... and the next open tries again, losing nothing", Store::open_with(&dir, opts()).is_ok_and(|s| s.count("c") == 1) && plat::read_file(&old).is_some_and(|b| b == snap) && has(&files_of(&dir), "legacy.keep"));
     rm(&root);
+}
+
+/// the crash verifier of tools/ds_crash.py checks the stored definitions of its indexes before
+/// it adds them again (which would build a wrong one anew): with no records every definition
+/// finds the same nothing, so a store made wrong on purpose -- n on the field uid, uid not unique
+/// -- must fail it, and one made right pass
+fn crash_verify_definitions(t: &mut T) {
+    let made = |n: Index, uid: Index| {
+        let dir = tmp("store3-verify-defs");
+        let ok = Store::open_with(&dir, opts()).is_ok_and(|s| s.add_index("m", "n", n).is_ok() && s.add_index("m", "uid", uid).is_ok() && s.add_index("m", "tag", Index::field("tag")).is_ok());
+        (dir, ok)
+    };
+    let (dir, ok) = made(Index::field("n"), Index::field("uid").unique());
+    let r = crate::dstool::verify_dir(&dir, 4, 0, false);
+    t.check(&format!("crash verifier: the right definitions pass ({r:?})"), ok && r.is_ok());
+    rm(&dir);
+    let (dir, ok) = made(Index::field("uid"), Index::field("uid").unique());
+    t.check("crash verifier: n on the field uid fails, with no records", ok && crate::dstool::verify_dir(&dir, 4, 0, false).is_err_and(|e| e.contains("index n does not index the field n")));
+    rm(&dir);
+    let (dir, ok) = made(Index::field("n"), Index::field("uid"));
+    t.check("crash verifier: a uid that is not unique fails", ok && crate::dstool::verify_dir(&dir, 4, 0, false).is_err_and(|e| e.contains("index uid is not unique")));
+    rm(&dir);
 }
