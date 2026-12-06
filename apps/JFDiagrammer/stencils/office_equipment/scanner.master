@@ -1,0 +1,96 @@
+# Erzeugt von stencils/make_furnishing.py (JD46) -- nicht von Hand ändern.
+# Scanner (SH-169): vorn die Bedienleiste, der Deckel mit der Griffmulde (Kerbe vorn), hinten zwei Scharniere,
+# je eine Fuge.
+master: Flatbed scanner
+name.de: Scanner
+name.en: Scanner
+name.es: Escáner
+name.it: Scanner
+name.fr: Scanner
+prompt.de: Flachbettscanner in Draufsicht, maßstäblich: der Deckel mit Griffmulde, hinten die Scharniere, vorn die Bedienleiste; die Größe steht in den Shape-Daten.
+prompt.en: Flatbed scanner in top view, to scale: the lid with its finger recess, the hinges behind, the control strip in front; the size is in the shape data.
+prompt.es: Escáner plano en planta, a escala: la tapa con su hueco para los dedos, detrás las bisagras, delante la barra de mandos; el tamaño está en los datos de la forma.
+prompt.it: Scanner piano in pianta, in scala: il coperchio con l'incavo per le dita, dietro le cerniere, davanti la barra dei comandi; le dimensioni sono nei dati della forma.
+prompt.fr: Scanner à plat vu de dessus, à l'échelle : le couvercle avec son creux de préhension, les charnières derrière, la barre de commandes devant ; la taille est dans les données de la forme.
+keywords.de: Scanner, Flachbettscanner, Einscannen, Bildabtaster, Büro, Gerät
+keywords.en: scanner, flatbed scanner, scan, image scanner, office, device
+keywords.es: escáner, escáner plano, escanear, digitalizar, oficina
+keywords.it: scanner, scanner piano, scansione, digitalizzare, ufficio
+keywords.fr: scanner, scanner à plat, numériseur, numériser, bureau
+scale: 1:50
+
+[Shape]
+Width = SETATREF(Prop.Width)
+Height = SETATREF(Prop.Depth)
+
+[User]
+# Fuge zwischen Flächen, 1 mm auf dem Papier, höchstens 8 % der kleineren Seite
+J: Value = MIN(1 mm*ThePage!DrawingScale/ThePage!PageScale,MIN(Width,Height)*0.08)
+   Value.us = MIN(0.04 in*ThePage!DrawingScale/ThePage!PageScale,MIN(Width,Height)*0.08)
+
+[Property]
+Width: Type = 2
+       Label.de = "Breite"
+       Label.en = "Width"
+       Label.es = "Anchura"
+       Label.it = "Larghezza"
+       Label.fr = "Largeur"
+       Prompt.de = "Breite (quer zur Vorderseite)"
+       Prompt.en = "Width (along the front)"
+       Prompt.es = "Anchura (a lo largo del frente)"
+       Prompt.it = "Larghezza (lungo il fronte)"
+       Prompt.fr = "Largeur (le long de la façade)"
+       Format = "0 u"
+       Format.us = "0.# u"
+       Value = 480 mm
+       Value.us = 18.89764 in
+Depth: Type = 2
+       Label.de = "Tiefe"
+       Label.en = "Depth"
+       Label.es = "Profundidad"
+       Label.it = "Profondità"
+       Label.fr = "Profondeur"
+       Prompt.de = "Tiefe (von vorn nach hinten)"
+       Prompt.en = "Depth (from front to back)"
+       Prompt.es = "Profundidad (de delante hacia atrás)"
+       Prompt.it = "Profondità (dal fronte al retro)"
+       Prompt.fr = "Profondeur (de l'avant vers l'arrière)"
+       Format = "0 u"
+       Format.us = "0.# u"
+       Value = 330 mm
+       Value.us = 12.99213 in
+
+# Bedienleiste
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height*0.16667-User.J*0.5
+LineTo  X = 0; Y = Height*0.16667-User.J*0.5
+LineTo  X = 0; Y = 0
+
+# Deckel mit Griffmulde
+[Geometry]
+MoveTo  X = 0; Y = Height*0.16667+User.J*0.5
+LineTo  X = Width*0.39583; Y = Height*0.16667+User.J*0.5
+LineTo  X = Width*0.39583; Y = Height*0.30303
+LineTo  X = Width*0.60417; Y = Height*0.30303
+LineTo  X = Width*0.60417; Y = Height*0.16667+User.J*0.5
+LineTo  X = Width; Y = Height*0.16667+User.J*0.5
+LineTo  X = Width; Y = Height*0.86364-User.J*0.5
+LineTo  X = 0; Y = Height*0.86364-User.J*0.5
+LineTo  X = 0; Y = Height*0.16667+User.J*0.5
+
+# Scharniere
+[Geometry]
+MoveTo  X = Width*0.14583; Y = Height*0.86364+User.J*0.5
+LineTo  X = Width*0.3125; Y = Height*0.86364+User.J*0.5
+LineTo  X = Width*0.3125; Y = Height
+LineTo  X = Width*0.14583; Y = Height
+LineTo  X = Width*0.14583; Y = Height*0.86364+User.J*0.5
+
+[Geometry]
+MoveTo  X = Width*0.6875; Y = Height*0.86364+User.J*0.5
+LineTo  X = Width*0.85417; Y = Height*0.86364+User.J*0.5
+LineTo  X = Width*0.85417; Y = Height
+LineTo  X = Width*0.6875; Y = Height
+LineTo  X = Width*0.6875; Y = Height*0.86364+User.J*0.5

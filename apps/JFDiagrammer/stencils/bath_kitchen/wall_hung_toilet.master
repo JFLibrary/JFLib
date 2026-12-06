@@ -1,0 +1,77 @@
+# Erzeugt von stencils/make_furnishing.py (JD46) -- nicht von Hand ändern.
+# Wand-WC (SH-188, Visio: „Toilette 2“; Deutung: wandhängend, Spülkasten in der Wand): hinten die flache
+# Betätigungsplatte, davor die Schüssel mit Sitz (eine Ellipse, hinten an der Wand gerade abgeschnitten) mit
+# der Öffnung als Loch, eine Fuge.
+master: Wall-hung toilet
+name.de: Wand-WC
+name.en: Wall-hung toilet
+name.es: Inodoro suspendido
+name.it: WC sospeso
+name.fr: WC suspendu
+prompt.de: Wandhängendes WC ohne sichtbaren Spülkasten in Draufsicht, maßstäblich: hinten die Betätigungsplatte an der Wand, davor die Schüssel mit dem Sitz.
+prompt.en: Wall-hung toilet without a visible cistern in top view, to scale: the flush plate on the wall behind, the bowl with its seat in front.
+prompt.es: Inodoro suspendido sin cisterna vista en planta, a escala: detrás el pulsador en la pared, delante la taza con el asiento.
+prompt.it: WC sospeso senza cassetta a vista in pianta, in scala: dietro la placca di comando a parete, davanti la tazza con il sedile.
+prompt.fr: WC suspendu sans réservoir apparent vu de dessus, à l'échelle : derrière la plaque de commande au mur, devant la cuvette avec l'abattant.
+keywords.de: Toilette, WC, Wand-WC, Hänge-WC, Bad, Sanitär
+keywords.en: toilet, WC, wall-hung toilet, wall-mounted toilet, bathroom, sanitary
+keywords.es: inodoro, WC, inodoro suspendido, baño, sanitario
+keywords.it: WC, vaso sospeso, WC sospeso, bagno, sanitari
+keywords.fr: WC, toilettes, WC suspendu, cuvette suspendue, salle de bains, sanitaire
+scale: 1:50
+
+[Shape]
+Width = SETATREF(Prop.Width)
+Height = SETATREF(Prop.Depth)
+
+[User]
+# Fuge zwischen Flächen, 1 mm auf dem Papier, höchstens 8 % der kleineren Seite
+J: Value = MIN(1 mm*ThePage!DrawingScale/ThePage!PageScale,MIN(Width,Height)*0.08)
+   Value.us = MIN(0.04 in*ThePage!DrawingScale/ThePage!PageScale,MIN(Width,Height)*0.08)
+
+[Property]
+Width: Type = 2
+       Label.de = "Breite"
+       Label.en = "Width"
+       Label.es = "Anchura"
+       Label.it = "Larghezza"
+       Label.fr = "Largeur"
+       Prompt.de = "Breite (quer zur Vorderseite)"
+       Prompt.en = "Width (along the front)"
+       Prompt.es = "Anchura (a lo largo del frente)"
+       Prompt.it = "Larghezza (lungo il fronte)"
+       Prompt.fr = "Largeur (le long de la façade)"
+       Format = "0 u"
+       Format.us = "0.# u"
+       Value = 360 mm
+       Value.us = 14.17323 in
+Depth: Type = 2
+       Label.de = "Tiefe"
+       Label.en = "Depth"
+       Label.es = "Profundidad"
+       Label.it = "Profondità"
+       Label.fr = "Profondeur"
+       Prompt.de = "Tiefe (von vorn nach hinten)"
+       Prompt.en = "Depth (from front to back)"
+       Prompt.es = "Profundidad (de delante hacia atrás)"
+       Prompt.it = "Profondità (dal fronte al retro)"
+       Prompt.fr = "Profondeur (de l'avant vers l'arrière)"
+       Format = "0 u"
+       Format.us = "0.# u"
+       Value = 540 mm
+       Value.us = 21.25984 in
+
+# Betätigungsplatte
+[Geometry]
+MoveTo  X = Width*0.22222; Y = Height*0.88889+User.J
+LineTo  X = Width*0.77778; Y = Height*0.88889+User.J
+LineTo  X = Width*0.77778; Y = Height
+LineTo  X = Width*0.22222; Y = Height
+LineTo  X = Width*0.22222; Y = Height*0.88889+User.J
+
+# Schüssel mit Sitz
+[Geometry]
+MoveTo  X = Width*0.15007; Y = Height*0.88889
+EllipticalArcTo  X = Width*0.84993; Y = Height*0.88889; A = Width*0.5; B = 0; C = 0 deg; D = (Width*0.5)/(Height*0.51852)
+LineTo  X = Width*0.15007; Y = Height*0.88889
+Ellipse  X = Width*0.5; Y = Height*0.46296; A = Width*0.5+Width*0.29167; B = Height*0.46296; C = Width*0.5; D = Height*0.46296+Height*0.27778

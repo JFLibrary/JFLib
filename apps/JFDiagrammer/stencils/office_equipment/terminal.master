@@ -1,0 +1,100 @@
+# Erzeugt von stencils/make_furnishing.py (JD46) -- nicht von Hand ändern.
+# Terminal (SH-169): hinten das Bildschirmgerät (nach hinten schmaler), davor seine Blende, vorn die Tastatur als
+# Rahmen mit Loch und dem Tastenfeld darin, je eine Fuge.
+master: Video terminal
+name.de: Terminal
+name.en: Terminal
+name.es: Terminal
+name.it: Terminale
+name.fr: Terminal
+prompt.de: Bildschirmterminal in Draufsicht, maßstäblich: hinten das Bildschirmgerät, vorn die fest angebaute Tastatur; die Größe steht in den Shape-Daten.
+prompt.en: Video terminal in top view, to scale: the display unit behind, the built-in keyboard in front; the size is in the shape data.
+prompt.es: Terminal de pantalla en planta, a escala: detrás la unidad de pantalla, delante el teclado fijo; el tamaño está en los datos de la forma.
+prompt.it: Terminale video in pianta, in scala: dietro l'unità video, davanti la tastiera fissa; le dimensioni sono nei dati della forma.
+prompt.fr: Terminal à écran vu de dessus, à l'échelle : l'unité d'affichage derrière, le clavier fixe devant ; la taille est dans les données de la forme.
+keywords.de: Terminal, Bildschirmterminal, Datensichtgerät, Bildschirmgerät, Computer, Büro
+keywords.en: terminal, video terminal, computer terminal, display unit, computer, office
+keywords.es: terminal, terminal de pantalla, terminal informático, ordenador, oficina
+keywords.it: terminale, terminale video, videoterminale, computer, ufficio
+keywords.fr: terminal, terminal à écran, terminal informatique, ordinateur, bureau
+scale: 1:50
+
+[Shape]
+Width = SETATREF(Prop.Width)
+Height = SETATREF(Prop.Depth)
+
+[User]
+# Fuge zwischen Flächen, 1 mm auf dem Papier, höchstens 8 % der kleineren Seite
+J: Value = MIN(1 mm*ThePage!DrawingScale/ThePage!PageScale,MIN(Width,Height)*0.08)
+   Value.us = MIN(0.04 in*ThePage!DrawingScale/ThePage!PageScale,MIN(Width,Height)*0.08)
+
+[Property]
+Width: Type = 2
+       Label.de = "Breite"
+       Label.en = "Width"
+       Label.es = "Anchura"
+       Label.it = "Larghezza"
+       Label.fr = "Largeur"
+       Prompt.de = "Breite (quer zur Vorderseite)"
+       Prompt.en = "Width (along the front)"
+       Prompt.es = "Anchura (a lo largo del frente)"
+       Prompt.it = "Larghezza (lungo il fronte)"
+       Prompt.fr = "Largeur (le long de la façade)"
+       Format = "0 u"
+       Format.us = "0.# u"
+       Value = 450 mm
+       Value.us = 17.71654 in
+Depth: Type = 2
+       Label.de = "Tiefe"
+       Label.en = "Depth"
+       Label.es = "Profundidad"
+       Label.it = "Profondità"
+       Label.fr = "Profondeur"
+       Prompt.de = "Tiefe (von vorn nach hinten)"
+       Prompt.en = "Depth (from front to back)"
+       Prompt.es = "Profundidad (de delante hacia atrás)"
+       Prompt.it = "Profondità (dal fronte al retro)"
+       Prompt.fr = "Profondeur (de l'avant vers l'arrière)"
+       Format = "0 u"
+       Format.us = "0.# u"
+       Value = 550 mm
+       Value.us = 21.65354 in
+
+# Bildschirmgerät
+[Geometry]
+MoveTo  X = Width*0.04444; Y = Height*0.49091+User.J*0.5
+LineTo  X = Width*0.95556; Y = Height*0.49091+User.J*0.5
+LineTo  X = Width*0.95556; Y = Height*0.65455
+LineTo  X = Width*0.81111; Y = Height
+LineTo  X = Width*0.18889; Y = Height
+LineTo  X = Width*0.04444; Y = Height*0.65455
+LineTo  X = Width*0.04444; Y = Height*0.49091+User.J*0.5
+
+# Blende
+[Geometry]
+MoveTo  X = 0; Y = Height*0.36364+User.J*0.5
+LineTo  X = Width; Y = Height*0.36364+User.J*0.5
+LineTo  X = Width; Y = Height*0.49091-User.J*0.5
+LineTo  X = 0; Y = Height*0.49091-User.J*0.5
+LineTo  X = 0; Y = Height*0.36364+User.J*0.5
+
+# Tastatur (Rahmen)
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height*0.36364-User.J*0.5
+LineTo  X = 0; Y = Height*0.36364-User.J*0.5
+LineTo  X = 0; Y = 0
+MoveTo  X = Width*0.06667; Y = Height*0.05455
+LineTo  X = Width*0.93333; Y = Height*0.05455
+LineTo  X = Width*0.93333; Y = Height*0.29091
+LineTo  X = Width*0.06667; Y = Height*0.29091
+LineTo  X = Width*0.06667; Y = Height*0.05455
+
+# Tastenfeld
+[Geometry]
+MoveTo  X = Width*0.06667+User.J; Y = Height*0.05455+User.J
+LineTo  X = Width*0.93333-User.J; Y = Height*0.05455+User.J
+LineTo  X = Width*0.93333-User.J; Y = Height*0.29091-User.J
+LineTo  X = Width*0.06667+User.J; Y = Height*0.29091-User.J
+LineTo  X = Width*0.06667+User.J; Y = Height*0.05455+User.J

@@ -11,5 +11,5 @@ name.es: Interior
 name.it: Interni
 name.fr: Intérieur
 category: furnishing
-masters: wall, door, window, double_bed, room, double_door, room_l, room_t, floor_lamp, single_bed, wide_bed, french_bed, bunk_bed, nightstand, dresser, dresser_2_drawers, dresser_3_drawers, bookcase, sofa, loveseat, recliner, footstool, chair, dining_table, oval_dining_table, round_dining_table, desk, grand_piano, upright_piano, table_tennis_table, palm, leafy_plant, television, telephone, kitchen_sink_1, kitchen_sink_2, kitchen_sink_3, bathtub, toilet, vanity, title_block_small, datum, north_arrow_1, text_8pt, callout_straight, aligned, scale_bar, drawing_scale
+masters: wall, door, window, double_bed, room, double_door, room_l, room_t, floor_lamp, floor_lamp_side, single_bed, wide_bed, french_bed, bunk_bed, nightstand, dresser, dresser_2_drawers, dresser_3_drawers, bookcase, sofa, loveseat, recliner, lounger, footstool, chair, dining_table, oval_dining_table, round_dining_table, desk, grand_piano, upright_piano, table_tennis_table, palm, leafy_plant, television, wall_tv, telephone, kitchen_sink_1, kitchen_sink_2, kitchen_sink_3, shower, bathtub, corner_bathtub, oval_bathtub, toilet, wall_hung_toilet, bidet, pedestal_basin_1, pedestal_basin_2, vanity, title_block_small, datum, north_arrow_1, text_8pt, callout_straight, aligned, scale_bar, drawing_scale
 quick: 4

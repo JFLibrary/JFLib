@@ -13,9 +13,9 @@ prompt.it: Uomo visto dall'alto, le braccia in avanti sul tavolo; in scala.
 prompt.fr: Homme vu de dessus, les bras en avant sur le bureau ; à l'échelle.
 keywords.de: Arbeitender Mann, Mann, Person, Mensch, Arbeitsplatz, Büro
 keywords.en: working man, man, person, people, workplace, office
-keywords.es: hombre trabajando, hombre, persona, oficina
-keywords.it: uomo al lavoro, uomo, persona, ufficio
-keywords.fr: homme au travail, homme, personne, bureau
+keywords.es: hombre trabajando, hombre, persona, puesto de trabajo, oficina
+keywords.it: uomo al lavoro, uomo, persona, postazione, ufficio
+keywords.fr: homme au travail, homme, personne, poste de travail, bureau
 scale: 1:50
 
 [Shape]

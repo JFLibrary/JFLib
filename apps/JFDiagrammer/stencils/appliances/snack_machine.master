@@ -1,0 +1,96 @@
+# Erzeugt von stencils/make_furnishing.py (JD46) -- nicht von Hand ändern.
+# Snackautomat (SH-182, Visio: „Lebensmittelautomat“): Gehäuse, vorn links die Glasfront (Rahmen mit dem Glas
+# als Loch), rechts das Bedienfeld, je eine Fuge; Aufschrift Snacks/Snacks/Snacks/Snack/Snacks als Text, weil
+# der Getränkeautomat von oben sonst gleich aussieht.
+master: Snack vending machine
+name.de: Snackautomat
+name.en: Snack vending machine
+name.es: Máquina expendedora de snacks
+name.it: Distributore di snack
+name.fr: Distributeur de snacks
+prompt.de: Snackautomat in Draufsicht, maßstäblich: Gehäuse, vorn die Glasfront und rechts das Bedienfeld, die Aufschrift als Text; die Größe steht in den Shape-Daten.
+prompt.en: Snack vending machine in top view, to scale: housing, the glass front and on the right the control panel, the label as text; the size is in the shape data.
+prompt.es: Máquina expendedora de snacks en planta, a escala: carcasa, delante el frontal de cristal y a la derecha el panel, la inscripción como texto; el tamaño está en los datos de la forma.
+prompt.it: Distributore di snack in pianta, in scala: corpo, davanti il fronte in vetro e a destra la pulsantiera, la scritta come testo; le dimensioni sono nei dati della forma.
+prompt.fr: Distributeur de snacks vu de dessus, à l'échelle : boîtier, devant la vitrine et à droite le panneau de commande, l'inscription en texte ; la taille est dans les données de la forme.
+keywords.de: Lebensmittelautomat, Snackautomat, Verkaufsautomat, Automat, Pausenraum, Büro
+keywords.en: snack machine, vending machine, food vending machine, snacks, break room, office
+keywords.es: máquina expendedora, snacks, vending, comida, sala de descanso, oficina
+keywords.it: distributore automatico, snack, vending, merendine, area relax, ufficio
+keywords.fr: distributeur automatique, snacks, friandises, vending, salle de pause, bureau
+text.de: Snacks
+text.en: Snacks
+text.es: Snacks
+text.it: Snack
+text.fr: Snacks
+scale: 1:50
+
+[Shape]
+Width = SETATREF(Prop.Width)
+Height = SETATREF(Prop.Depth)
+
+[User]
+# Fuge zwischen Flächen, 1 mm auf dem Papier, höchstens 8 % der kleineren Seite
+J: Value = MIN(1 mm*ThePage!DrawingScale/ThePage!PageScale,MIN(Width,Height)*0.08)
+   Value.us = MIN(0.04 in*ThePage!DrawingScale/ThePage!PageScale,MIN(Width,Height)*0.08)
+
+[Property]
+Width: Type = 2
+       Label.de = "Breite"
+       Label.en = "Width"
+       Label.es = "Anchura"
+       Label.it = "Larghezza"
+       Label.fr = "Largeur"
+       Prompt.de = "Breite (quer zur Vorderseite)"
+       Prompt.en = "Width (along the front)"
+       Prompt.es = "Anchura (a lo largo del frente)"
+       Prompt.it = "Larghezza (lungo il fronte)"
+       Prompt.fr = "Largeur (le long de la façade)"
+       Format = "0 u"
+       Format.us = "0.# u"
+       Value = 900 mm
+       Value.us = 35.43307 in
+Depth: Type = 2
+       Label.de = "Tiefe"
+       Label.en = "Depth"
+       Label.es = "Profundidad"
+       Label.it = "Profondità"
+       Label.fr = "Profondeur"
+       Prompt.de = "Tiefe (von vorn nach hinten)"
+       Prompt.en = "Depth (from front to back)"
+       Prompt.es = "Profundidad (de delante hacia atrás)"
+       Prompt.it = "Profondità (dal fronte al retro)"
+       Prompt.fr = "Profondeur (de l'avant vers l'arrière)"
+       Format = "0 u"
+       Format.us = "0.# u"
+       Value = 800 mm
+       Value.us = 31.49606 in
+
+# Gehäuse
+[Geometry]
+MoveTo  X = 0; Y = Height*0.15+User.J*0.5
+LineTo  X = Width; Y = Height*0.15+User.J*0.5
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = Height*0.15+User.J*0.5
+
+# Glasfront
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width*0.68889-User.J*0.5; Y = 0
+LineTo  X = Width*0.68889-User.J*0.5; Y = Height*0.15-User.J*0.5
+LineTo  X = 0; Y = Height*0.15-User.J*0.5
+LineTo  X = 0; Y = 0
+MoveTo  X = Width*0.05556; Y = Height*0.04375
+LineTo  X = Width*0.63333; Y = Height*0.04375
+LineTo  X = Width*0.63333; Y = Height*0.08125
+LineTo  X = Width*0.05556; Y = Height*0.08125
+LineTo  X = Width*0.05556; Y = Height*0.04375
+
+# Bedienfeld
+[Geometry]
+MoveTo  X = Width*0.68889+User.J*0.5; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height*0.15-User.J*0.5
+LineTo  X = Width*0.68889+User.J*0.5; Y = Height*0.15-User.J*0.5
+LineTo  X = Width*0.68889+User.J*0.5; Y = 0

@@ -1,0 +1,79 @@
+# Erzeugt von stencils/make_furnishing.py (JD46) -- nicht von Hand ändern.
+# Subwoofer (SH-182, Visio: „Woofer“): Gehäuse mit rundem Loch, darin die Membran als Ring und die Kalotte, je
+# eine Fuge.
+master: Subwoofer
+name.de: Subwoofer
+name.en: Subwoofer
+name.es: Subwoofer
+name.it: Subwoofer
+name.fr: Caisson de basses
+prompt.de: Subwoofer mit dem Tieftöner nach oben in Draufsicht, maßstäblich: Gehäuse, darin die Membran mit der Kalotte; die Größe steht in den Shape-Daten.
+prompt.en: Subwoofer with the driver facing up in top view, to scale: cabinet, the cone with its dust cap in it; the size is in the shape data.
+prompt.es: Subwoofer con el altavoz hacia arriba en planta, a escala: caja y en ella el cono con la cúpula; el tamaño está en los datos de la forma.
+prompt.it: Subwoofer con il woofer rivolto in alto in pianta, in scala: cabinet e al centro il cono con la cupola; le dimensioni sono nei dati della forma.
+prompt.fr: Caisson de basses avec le haut-parleur vers le haut vu de dessus, à l'échelle : caisson et dedans la membrane avec le cache-noyau ; la taille est dans les données de la forme.
+keywords.de: Woofer, Subwoofer, Basslautsprecher, Tieftöner, Hi-Fi, Wohnzimmer
+keywords.en: woofer, subwoofer, bass speaker, loudspeaker, hi-fi, living room
+keywords.es: subwoofer, altavoz de graves, woofer, alta fidelidad, salón
+keywords.it: subwoofer, altoparlante dei bassi, woofer, hi-fi, soggiorno
+keywords.fr: caisson de basses, subwoofer, boomer, hi-fi, salon
+scale: 1:50
+
+[Shape]
+Width = SETATREF(Prop.Width)
+Height = SETATREF(Prop.Depth)
+
+[User]
+# Fuge zwischen Flächen, 1 mm auf dem Papier, höchstens 8 % der kleineren Seite
+J: Value = MIN(1 mm*ThePage!DrawingScale/ThePage!PageScale,MIN(Width,Height)*0.08)
+   Value.us = MIN(0.04 in*ThePage!DrawingScale/ThePage!PageScale,MIN(Width,Height)*0.08)
+
+[Property]
+Width: Type = 2
+       Label.de = "Breite"
+       Label.en = "Width"
+       Label.es = "Anchura"
+       Label.it = "Larghezza"
+       Label.fr = "Largeur"
+       Prompt.de = "Breite (quer zur Vorderseite)"
+       Prompt.en = "Width (along the front)"
+       Prompt.es = "Anchura (a lo largo del frente)"
+       Prompt.it = "Larghezza (lungo il fronte)"
+       Prompt.fr = "Largeur (le long de la façade)"
+       Format = "0 u"
+       Format.us = "0.# u"
+       Value = 400 mm
+       Value.us = 15.74803 in
+Depth: Type = 2
+       Label.de = "Tiefe"
+       Label.en = "Depth"
+       Label.es = "Profundidad"
+       Label.it = "Profondità"
+       Label.fr = "Profondeur"
+       Prompt.de = "Tiefe (von vorn nach hinten)"
+       Prompt.en = "Depth (from front to back)"
+       Prompt.es = "Profundidad (de delante hacia atrás)"
+       Prompt.it = "Profondità (dal fronte al retro)"
+       Prompt.fr = "Profondeur (de l'avant vers l'arrière)"
+       Format = "0 u"
+       Format.us = "0.# u"
+       Value = 400 mm
+       Value.us = 15.74803 in
+
+# Gehäuse
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width*0.5+Width*0.35+User.J; B = Height*0.5; C = Width*0.5; D = Height*0.5+Height*0.35+User.J
+
+# Membran
+[Geometry]
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width*0.5+Width*0.35; B = Height*0.5; C = Width*0.5; D = Height*0.5+Height*0.35
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width*0.5+Width*0.125+User.J; B = Height*0.5; C = Width*0.5; D = Height*0.5+Height*0.125+User.J
+
+# Kalotte
+[Geometry]
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width*0.5+Width*0.125; B = Height*0.5; C = Width*0.5; D = Height*0.5+Height*0.125

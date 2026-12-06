@@ -1,0 +1,60 @@
+# Erzeugt von stencils/make_furnishing.py (JD46) -- nicht von Hand ändern.
+# Warmwasserspeicher (SH-182, Visio: „Warmwasse…“): Mantel als Ring, darin der Deckel mit einem runden Loch hinten
+# und dem Anschlussstutzen darin, je eine Fuge (ein Stutzen: zwei nebeneinander wirkten mit dem Ring wie ein Gesicht).
+master: Water heater
+name.de: Warmwasserspeicher
+name.en: Water heater
+name.es: Calentador de agua
+name.it: Scaldabagno
+name.fr: Chauffe-eau
+prompt.de: Stehender Warmwasserspeicher in Draufsicht, maßstäblich: Mantel, Deckel, hinten der Anschlussstutzen; der Durchmesser steht in den Shape-Daten.
+prompt.en: Upright water heater tank in top view, to scale: jacket, top, the pipe connection at the back; the diameter is in the shape data.
+prompt.es: Calentador de agua vertical (termo) en planta, a escala: envolvente, tapa, detrás la toma; el diámetro está en los datos de la forma.
+prompt.it: Scaldabagno verticale in pianta, in scala: mantello, coperchio, dietro l'attacco; il diametro è nei dati della forma.
+prompt.fr: Chauffe-eau vertical (ballon) vu de dessus, à l'échelle : enveloppe, couvercle, derrière le raccord ; le diamètre est dans les données de la forme.
+keywords.de: Warmwasserspeicher, Boiler, Speicher, Warmwasser, Haustechnik, Heizung
+keywords.en: water heater, hot water tank, boiler, storage tank, hot water, utility
+keywords.es: calentador de agua, termo, acumulador, agua caliente, instalaciones
+keywords.it: scaldabagno, scaldacqua, boiler, accumulo, acqua calda
+keywords.fr: chauffe-eau, ballon d'eau chaude, cumulus, eau chaude, chaufferie
+scale: 1:50
+
+[Shape]
+Width = SETATREF(Prop.Diameter)
+Height = SETATREF(Prop.Diameter)
+
+[User]
+# Fuge zwischen Flächen, 1 mm auf dem Papier, höchstens 8 % der kleineren Seite
+J: Value = MIN(1 mm*ThePage!DrawingScale/ThePage!PageScale,MIN(Width,Height)*0.08)
+   Value.us = MIN(0.04 in*ThePage!DrawingScale/ThePage!PageScale,MIN(Width,Height)*0.08)
+
+[Property]
+Diameter: Type = 2
+          Label.de = "Durchmesser"
+          Label.en = "Diameter"
+          Label.es = "Diámetro"
+          Label.it = "Diametro"
+          Label.fr = "Diamètre"
+          Prompt.de = "Durchmesser"
+          Prompt.en = "Diameter"
+          Prompt.es = "Diámetro"
+          Prompt.it = "Diametro"
+          Prompt.fr = "Diamètre"
+          Format = "0 u"
+          Format.us = "0.# u"
+          Value = 550 mm
+          Value.us = 21.65354 in
+
+# Mantel (Ring)
+[Geometry]
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width*0.5+Width*0.5; B = Height*0.5; C = Width*0.5; D = Height*0.5+Height*0.5
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width*0.5+Width*0.39091+User.J*0.5; B = Height*0.5; C = Width*0.5; D = Height*0.5+Height*0.39091+User.J*0.5
+
+# Deckel
+[Geometry]
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width*0.5+Width*0.39091-User.J*0.5; B = Height*0.5; C = Width*0.5; D = Height*0.5+Height*0.39091-User.J*0.5
+Ellipse  X = Width*0.5; Y = Height*0.7; A = Width*0.5+Width*0.04545+User.J; B = Height*0.7; C = Width*0.5; D = Height*0.7+Height*0.04545+User.J
+
+# Anschlussstutzen
+[Geometry]
+Ellipse  X = Width*0.5; Y = Height*0.7; A = Width*0.5+Width*0.04545; B = Height*0.7; C = Width*0.5; D = Height*0.7+Height*0.04545

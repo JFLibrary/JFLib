@@ -13,9 +13,9 @@ prompt.it: Tastiera in pianta, in scala: cornice e cinque file di tasti.
 prompt.fr: Clavier vu de dessus, à l'échelle : cadre et cinq rangées de touches.
 keywords.de: Tastatur, Keyboard, Eingabe, Computer, Büro
 keywords.en: keyboard, input, computer, office, device
-keywords.es: teclado, entrada, ordenador, oficina
-keywords.it: tastiera, input, computer, ufficio
-keywords.fr: clavier, saisie, ordinateur, bureau
+keywords.es: teclado, entrada, ordenador, periférico, oficina
+keywords.it: tastiera, input, computer, periferica, ufficio
+keywords.fr: clavier, saisie, ordinateur, périphérique, bureau
 scale: 1:50
 
 [Shape]

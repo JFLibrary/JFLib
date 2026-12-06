@@ -1,0 +1,38 @@
+# Erzeugt von stencils/make_furnishing.py (JD46) -- nicht von Hand ändern.
+# Trennwand, gebogen (SH-161): ein Viertelring (innen Radius 60 cm, 60 mm dick) um die Ecke rechts unten wie
+# beim runden Arbeitsplatz; feste Größe.
+master: Curved panel
+name.de: Trennwand, gebogen
+name.en: Curved panel
+name.es: Panel divisorio curvo
+name.it: Pannello divisorio curvo
+name.fr: Cloison courbe
+prompt.de: Gebogene Stellwand (Viertelkreis, innen 60 cm Radius, 60 mm dick) in Draufsicht, maßstäblich.
+prompt.en: Curved office panel (a quarter circle, 60 cm inner radius, 60 mm thick) in top view, to scale.
+prompt.es: Panel divisorio curvo (un cuarto de círculo, radio interior 60 cm, 60 mm de espesor) en planta, a escala.
+prompt.it: Pannello divisorio curvo (un quarto di cerchio, raggio interno 60 cm, spessore 60 mm) in pianta, in scala.
+prompt.fr: Cloison courbe (un quart de cercle, rayon intérieur 60 cm, 60 mm d'épaisseur) vue de dessus, à l'échelle.
+keywords.de: Trennwand, gebogene Trennwand, Stellwand, Bogenwand, Raumteiler, Büro
+keywords.en: curved panel, panel, partition, curved screen, divider, office
+keywords.es: panel curvo, panel, mampara, separador, oficina
+keywords.it: pannello curvo, pannello, divisorio, separè, ufficio
+keywords.fr: cloison courbe, cloison, panneau, séparation, bureau
+scale: 1:50
+
+[Shape]
+Width = 660 mm
+Width.us = 25.98425 in
+Height = 660 mm
+Height.us = 25.98425 in
+
+[User]
+# Fuge zwischen Flächen, 1 mm auf dem Papier, höchstens 8 % der kleineren Seite
+J: Value = MIN(1 mm*ThePage!DrawingScale/ThePage!PageScale,MIN(Width,Height)*0.08)
+   Value.us = MIN(0.04 in*ThePage!DrawingScale/ThePage!PageScale,MIN(Width,Height)*0.08)
+
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width*0.09091; Y = 0
+EllipticalArcTo  X = Width; Y = Height*0.90909; A = Width*0.35718; B = Height*0.64282; C = 0 deg; D = (Width*0.90909)/(Height*0.90909)
+LineTo  X = Width; Y = Height
+EllipticalArcTo  X = 0; Y = 0; A = Width*0.29289; B = Height*0.70711; C = 0 deg; D = (Width*1)/(Height*1)

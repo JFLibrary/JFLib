@@ -1,6 +1,6 @@
 # Erzeugt von stencils/make_furnishing.py (JD46) -- nicht von Hand ändern.
 # Monitor (SH-169, Bildschirm): hinten das Gerät, davor Hals und Fuß, je eine Fuge.
-master: Monitor
+master: Flat-screen monitor
 name.de: Monitor
 name.en: Monitor
 name.es: Monitor
@@ -13,7 +13,7 @@ prompt.it: Monitor piatto sul suo piede in pianta, in scala; lo schermo guarda i
 prompt.fr: Moniteur plat sur son pied vu de dessus, à l'échelle ; l'écran regarde vers l'avant (en bas).
 keywords.de: Monitor, Bildschirm, Display, Flachbildschirm, Büro, Gerät
 keywords.en: monitor, screen, display, flat screen, office, device
-keywords.es: monitor, pantalla, oficina, dispositivo
+keywords.es: monitor, pantalla, pantalla plana, oficina, dispositivo
 keywords.it: monitor, schermo, display, ufficio, dispositivo
 keywords.fr: moniteur, écran, affichage, bureau, appareil
 scale: 1:50

@@ -1,0 +1,78 @@
+# Erzeugt von stencils/make_furnishing.py (JD46) -- nicht von Hand ändern.
+# Wandschrank-Eckblende 1 (SH-207, Visio: „WS Eckblende 1“): gerade Blende 10 x 35 cm; gestrichelt ohne Füllung.
+master: Wall corner filler 1
+name.de: Wandschrank-Eckblende 1
+name.en: Wall corner filler 1
+name.es: Regleta de esquina alta 1
+name.it: Compensatore angolare pensile 1
+name.fr: Fileur d'angle haut 1
+prompt.de: Gerade Blende zwischen Wandschrank und Wand oder Ecke in Draufsicht, maßstäblich, gestrichelt (über der Schnittebene); die Größe steht in den Shape-Daten.
+prompt.en: Straight filler between a wall cabinet and the wall or a corner in top view, to scale, dashed (above the section plane); the size is in the shape data.
+prompt.es: Regleta recta entre un mueble alto y la pared o una esquina en planta, a escala, discontinua (sobre el plano de corte); el tamaño está en los datos de la forma.
+prompt.it: Compensatore diritto tra un pensile e la parete o un angolo in pianta, in scala, tratteggiato (sopra il piano di sezione); le dimensioni sono nei dati della forma.
+prompt.fr: Fileur droit entre un meuble haut et le mur ou un angle vu de dessus, à l'échelle, en tirets (au-dessus du plan de coupe) ; la taille est dans les données de la forme.
+keywords.de: Eckblende, Blende, Passleiste, Wandschrank, Oberschrank, Küche
+keywords.en: wall corner filler, filler, filler strip, wall cabinet, upper cabinet, kitchen
+keywords.es: regleta, suplemento, regleta de esquina, mueble alto, cocina
+keywords.it: compensatore, fascia di compensazione, pensile, angolo, cucina
+keywords.fr: fileur, fileur d'angle, meuble haut, angle, cuisine
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+scale: 1:50
+
+[Shape]
+Width = SETATREF(Prop.Width)
+Height = SETATREF(Prop.Depth)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+LinePattern = 2
+BeginArrow = 0
+EndArrow = 0
+
+[User]
+# Fuge zwischen Flächen, 1 mm auf dem Papier, höchstens 8 % der kleineren Seite
+J: Value = MIN(1 mm*ThePage!DrawingScale/ThePage!PageScale,MIN(Width,Height)*0.08)
+   Value.us = MIN(0.04 in*ThePage!DrawingScale/ThePage!PageScale,MIN(Width,Height)*0.08)
+
+[Property]
+Width: Type = 2
+       Label.de = "Breite"
+       Label.en = "Width"
+       Label.es = "Anchura"
+       Label.it = "Larghezza"
+       Label.fr = "Largeur"
+       Prompt.de = "Breite (quer zur Vorderseite)"
+       Prompt.en = "Width (along the front)"
+       Prompt.es = "Anchura (a lo largo del frente)"
+       Prompt.it = "Larghezza (lungo il fronte)"
+       Prompt.fr = "Largeur (le long de la façade)"
+       Format = "0 u"
+       Format.us = "0.# u"
+       Value = 100 mm
+       Value.us = 3.93701 in
+Depth: Type = 2
+       Label.de = "Tiefe"
+       Label.en = "Depth"
+       Label.es = "Profundidad"
+       Label.it = "Profondità"
+       Label.fr = "Profondeur"
+       Prompt.de = "Tiefe (von vorn nach hinten)"
+       Prompt.en = "Depth (from front to back)"
+       Prompt.es = "Profundidad (de delante hacia atrás)"
+       Prompt.it = "Profondità (dal fronte al retro)"
+       Prompt.fr = "Profondeur (de l'avant vers l'arrière)"
+       Format = "0 u"
+       Format.us = "0.# u"
+       Value = 350 mm
+       Value.us = 13.77953 in
+
+# Umriss
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0

@@ -10,5 +10,5 @@ name.es: Electrodomésticos
 name.it: Elettrodomestici
 name.fr: Électroménager
 category: furnishing
-masters: refrigerator, range, dishwasher, washer_dryer, microwave, television
+masters: refrigerator, range, dishwasher, washer_dryer, built_in_refrigerator, chest_freezer, built_in_oven, microwave, air_conditioner, water_heater, trash_compactor, coffee_maker, water_dispenser, snack_machine, vending_machine, television, game_console, media_player, tower_speaker, subwoofer, speaker
 quick: 4

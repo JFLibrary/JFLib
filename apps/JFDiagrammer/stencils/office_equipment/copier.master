@@ -1,6 +1,6 @@
 # Erzeugt von stencils/make_furnishing.py (JD46) -- nicht von Hand ändern.
 # Kopierer (SH-169): Gehäuse mit Loch für das Bedienfeld, hinten der Vorlageneinzug, links die Ablage, je eine Fuge.
-master: Copier
+master: Office copier
 name.de: Kopierer
 name.en: Copier
 name.es: Fotocopiadora
@@ -13,9 +13,9 @@ prompt.it: Fotocopiatrice multifunzione in pianta, in scala: corpo, alimentatore
 prompt.fr: Photocopieur multifonction vu de dessus, à l'échelle : boîtier, chargeur derrière, panneau devant à droite, bac à gauche.
 keywords.de: Kopierer, Kopiergerät, Multifunktionsgerät, Drucker, Scanner, Büro
 keywords.en: copier, photocopier, multifunction printer, MFP, office
-keywords.es: fotocopiadora, copiadora, multifunción, oficina
-keywords.it: fotocopiatrice, copiatrice, multifunzione, ufficio
-keywords.fr: photocopieur, copieur, multifonction, bureau
+keywords.es: fotocopiadora, copiadora, multifunción, impresora, oficina
+keywords.it: fotocopiatrice, copiatrice, multifunzione, stampante, ufficio
+keywords.fr: photocopieur, copieur, multifonction, imprimante, bureau
 scale: 1:50
 
 [Shape]

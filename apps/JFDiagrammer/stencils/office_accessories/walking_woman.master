@@ -13,9 +13,9 @@ prompt.it: Donna vista dall'alto mentre cammina, un braccio avanti e uno indietr
 prompt.fr: Femme vue de dessus en marche, un bras devant, un derrière ; à l'échelle.
 keywords.de: Gehende Frau, Frau, Person, Mensch, gehen, Verkehrsweg
 keywords.en: walking woman, woman, person, people, walking, circulation
-keywords.es: mujer caminando, mujer, persona, circulación
-keywords.it: donna che cammina, donna, persona, percorso
-keywords.fr: femme qui marche, femme, personne, circulation
+keywords.es: mujer caminando, mujer, persona, gente, circulación
+keywords.it: donna che cammina, donna, persona, gente, percorso
+keywords.fr: femme qui marche, femme, personne, gens, circulation
 scale: 1:50
 
 [Shape]

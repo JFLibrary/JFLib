@@ -11,5 +11,5 @@ name.es: Accesorios de oficina
 name.it: Accessori per ufficio
 name.fr: Accessoires de bureau
 category: furnishing
-masters: working_man, walking_woman, palm, round_waste_bin, desk_lamp, table_tennis_table, pool_table, foosball_table, leafy_plant, flowering_plant, cactus
+masters: working_man, walking_woman, palm, round_waste_bin, large_palm, whiteboard, desk_lamp, table_lamp, table_tennis_table, pool_table, foosball_table, square_waste_bin, coat_stand, pinboard, vending_machine, coffee_maker, standing_woman, working_woman, waiting_woman, relaxing_woman, walking_man, standing_man, waiting_man, relaxing_man, leafy_plant, large_leafy_plant, flowering_plant, large_flowering_plant, cactus
 quick: 4

@@ -10,5 +10,5 @@ name.es: Armarios
 name.it: Armadi
 name.fr: Meubles de rangement
 category: furnishing
-masters: base_cabinet_1, base_cabinet_2, wall_cabinet_1, wall_cabinet_2, l_base_cabinet, locker
+masters: base_cabinet_1, base_cabinet_2, wall_cabinet_1, wall_cabinet_2, base_end_shelf, corner_base_cabinet, corner_base_blind, angled_base_cabinet, island_end_shelf, island_base_cabinet_1, island_base_cabinet_2, l_base_cabinet, wall_end_shelf, corner_wall_cabinet, wall_corner_filler_1, wall_corner_filler_2, angled_wall_corner, bridge_wall_cabinet, island_wall_cabinet, island_wall_filler, rail_end, rail_corner, rail_45, tray_cabinet, locker
 quick: 4

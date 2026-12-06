@@ -1,0 +1,77 @@
+# Erzeugt von stencils/make_furnishing.py (JD46) -- nicht von Hand ändern.
+# Sich entspannender Mann (SH-173): zurückgelehnt sitzend: Schultern, Kopf, die Beine nach vorn ausgestreckt,
+# die Unterarme seitlich auf den Armlehnen.
+master: Relaxing man
+name.de: Sich entspannender Mann
+name.en: Relaxing man
+name.es: Hombre relajándose
+name.it: Uomo che si rilassa
+name.fr: Homme qui se détend
+prompt.de: Mann von oben, zurückgelehnt sitzend, die Beine ausgestreckt, die Unterarme auf den Armlehnen; maßstäblich.
+prompt.en: Man from above, sitting leaning back, his legs stretched out, his forearms on the armrests; to scale.
+prompt.es: Hombre visto desde arriba, sentado y recostado, con las piernas estiradas y los antebrazos en los reposabrazos; a escala.
+prompt.it: Uomo visto dall'alto, seduto e appoggiato all'indietro, le gambe distese, gli avambracci sui braccioli; in scala.
+prompt.fr: Homme vu de dessus, assis et renversé en arrière, les jambes allongées, les avant-bras sur les accoudoirs ; à l'échelle.
+keywords.de: Sich entspannender Mann, Mann, Person, Mensch, sitzen, entspannen, Pause
+keywords.en: relaxing man, man, person, people, sitting, relaxing, break
+keywords.es: hombre relajándose, hombre, persona, sentado, descanso
+keywords.it: uomo che si rilassa, uomo, persona, seduto, relax, pausa
+keywords.fr: homme qui se détend, homme, personne, assis, détente, pause
+scale: 1:50
+
+[Shape]
+Width = 600 mm
+Width.us = 23.62205 in
+Height = 1150 mm
+Height.us = 45.27559 in
+
+[User]
+# Fuge zwischen Flächen, 1 mm auf dem Papier, höchstens 3 % der kleineren Seite
+J: Value = MIN(1 mm*ThePage!DrawingScale/ThePage!PageScale,MIN(Width,Height)*0.03)
+   Value.us = MIN(0.04 in*ThePage!DrawingScale/ThePage!PageScale,MIN(Width,Height)*0.03)
+
+# Schultern mit Loch für den Kopf
+[Geometry]
+MoveTo  X = Width*0.13333; Y = Height*0.66087
+LineTo  X = Width*0.26667; Y = Height*0.6
+LineTo  X = Width*0.73333; Y = Height*0.6
+LineTo  X = Width*0.86667; Y = Height*0.66087
+LineTo  X = Width*0.86667; Y = Height*0.78261
+LineTo  X = Width*0.73333; Y = Height*0.84348
+LineTo  X = Width*0.26667; Y = Height*0.84348
+LineTo  X = Width*0.13333; Y = Height*0.78261
+LineTo  X = Width*0.13333; Y = Height*0.66087
+Ellipse  X = Width*0.5; Y = Height*0.72174; A = Width*0.5+Width*0.15+User.J; B = Height*0.72174; C = Width*0.5; D = Height*0.72174+Height*0.07826+User.J
+
+# Kopf
+[Geometry]
+Ellipse  X = Width*0.5; Y = Height*0.72174; A = Width*0.5+Width*0.15; B = Height*0.72174; C = Width*0.5; D = Height*0.72174+Height*0.07826
+
+# Beine und Arme
+[Geometry]
+MoveTo  X = Width*0.28333; Y = Height*0.6-User.J
+LineTo  X = Width*0.48333; Y = Height*0.6-User.J
+LineTo  X = Width*0.375; Y = 0
+LineTo  X = Width*0.20833; Y = 0
+LineTo  X = Width*0.28333; Y = Height*0.6-User.J
+
+[Geometry]
+MoveTo  X = Width*0.51667; Y = Height*0.6-User.J
+LineTo  X = Width*0.71667; Y = Height*0.6-User.J
+LineTo  X = Width*0.79167; Y = 0
+LineTo  X = Width*0.625; Y = 0
+LineTo  X = Width*0.51667; Y = Height*0.6-User.J
+
+[Geometry]
+MoveTo  X = Width*0.025; Y = Height*0.35652
+LineTo  X = Width*0.13333-User.J; Y = Height*0.35652
+LineTo  X = Width*0.13333-User.J; Y = Height*0.63478
+LineTo  X = Width*0.025; Y = Height*0.63478
+LineTo  X = Width*0.025; Y = Height*0.35652
+
+[Geometry]
+MoveTo  X = Width*0.86667+User.J; Y = Height*0.35652
+LineTo  X = Width*0.975; Y = Height*0.35652
+LineTo  X = Width*0.975; Y = Height*0.63478
+LineTo  X = Width*0.86667+User.J; Y = Height*0.63478
+LineTo  X = Width*0.86667+User.J; Y = Height*0.35652

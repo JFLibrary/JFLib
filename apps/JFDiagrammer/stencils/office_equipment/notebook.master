@@ -13,9 +13,9 @@ prompt.it: Notebook aperto in pianta, in scala: lo schermo dietro, tastiera e to
 prompt.fr: Ordinateur portable ouvert vu de dessus, à l'échelle : l'écran derrière, clavier et pavé tactile devant.
 keywords.de: Notebook, Laptop, Klapprechner, Computer, Büro
 keywords.en: notebook, laptop, portable computer, computer, office
-keywords.es: portátil, ordenador portátil, laptop, oficina
-keywords.it: notebook, portatile, laptop, ufficio
-keywords.fr: ordinateur portable, portable, laptop, bureau
+keywords.es: portátil, ordenador portátil, laptop, ordenador, oficina
+keywords.it: notebook, portatile, laptop, computer, ufficio
+keywords.fr: ordinateur portable, portable, laptop, ordinateur, bureau
 scale: 1:50
 
 [Shape]

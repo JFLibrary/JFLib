@@ -14,9 +14,9 @@ prompt.it: Calcio balilla in pianta, in scala: il campo, di traverso le otto ste
 prompt.fr: Baby-foot vu de dessus, à l'échelle : le terrain, en travers les huit barres avec leurs poignées.
 keywords.de: Kickertisch, Tischfußball, Kicker, Freizeit, Spiel
 keywords.en: foosball table, table football, foosball, leisure, game
-keywords.es: futbolín, fútbol de mesa, ocio, juego
-keywords.it: calcio balilla, biliardino, tempo libero, gioco
-keywords.fr: baby-foot, football de table, loisirs, jeu
+keywords.es: futbolín, fútbol de mesa, ocio, juego, sala de juegos
+keywords.it: calcio balilla, biliardino, tempo libero, gioco, sala giochi
+keywords.fr: baby-foot, football de table, loisirs, jeu, salle de jeux
 scale: 1:50
 
 [Shape]

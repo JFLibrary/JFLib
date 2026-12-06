@@ -1,0 +1,51 @@
+# Erzeugt von stencils/make_furnishing.py (JD46) -- nicht von Hand ändern.
+# Große Palme (SH-173): die Palme aus furniture (SH-192) mit Ø 140 statt 90 cm: acht spitze Wedel als ein Stern
+# um den runden Topf (Loch in der Mitte).
+master: Large palm
+name.de: Große Palme
+name.en: Large palm
+name.es: Palmera grande
+name.it: Palma grande
+name.fr: Grand palmier
+prompt.de: Große Zimmerpalme in Draufsicht (Ø 140 cm): Topf und Wedel.
+prompt.en: Large indoor palm in top view (Ø 140 cm): pot and fronds.
+prompt.es: Palmera de interior grande en planta (Ø 140 cm): maceta y hojas.
+prompt.it: Palma da interno grande in pianta (Ø 140 cm): vaso e fronde.
+prompt.fr: Grand palmier d'intérieur vu de dessus (Ø 140 cm) : pot et palmes.
+keywords.de: Große Palme, Palme, Pflanze, Topfpflanze, Grün, Dekoration
+keywords.en: large palm, palm, plant, pot plant, green, decoration
+keywords.es: palmera grande, palmera, planta, maceta, decoración
+keywords.it: palma grande, palma, pianta, pianta in vaso, decorazione
+keywords.fr: grand palmier, palmier, plante, plante en pot, décoration
+scale: 1:50
+
+[Shape]
+Width = 1400 mm
+Width.us = 55.11811 in
+Height = 1400 mm
+Height.us = 55.11811 in
+
+# Wedel (Stern) mit dem Topf als Loch
+[Geometry]
+MoveTo  X = Width; Y = Height*0.5
+LineTo  X = Width*0.68478; Y = Height*0.57654
+LineTo  X = Width*0.85355; Y = Height*0.85355
+LineTo  X = Width*0.57654; Y = Height*0.68478
+LineTo  X = Width*0.5; Y = Height
+LineTo  X = Width*0.42346; Y = Height*0.68478
+LineTo  X = Width*0.14645; Y = Height*0.85355
+LineTo  X = Width*0.31522; Y = Height*0.57654
+LineTo  X = 0; Y = Height*0.5
+LineTo  X = Width*0.31522; Y = Height*0.42346
+LineTo  X = Width*0.14645; Y = Height*0.14645
+LineTo  X = Width*0.42346; Y = Height*0.31522
+LineTo  X = Width*0.5; Y = 0
+LineTo  X = Width*0.57654; Y = Height*0.31522
+LineTo  X = Width*0.85355; Y = Height*0.14645
+LineTo  X = Width*0.68478; Y = Height*0.42346
+LineTo  X = Width; Y = Height*0.5
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width*0.5+Width*0.12; B = Height*0.5; C = Width*0.5; D = Height*0.5+Height*0.12
+
+# Topf
+[Geometry]
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width*0.5+Width*0.12-0.5 mm*ThePage!DrawingScale/ThePage!PageScale; B = Height*0.5; C = Width*0.5; D = Height*0.5+Height*0.12-0.5 mm*ThePage!DrawingScale/ThePage!PageScale

@@ -1,5 +1,6 @@
 # Erzeugt von stencils/make_furnishing.py (JD46) -- nicht von Hand ändern.
-# Spüle 1 (SH-188): Rahmen mit Löchern für einem Becken und die Armatur, darin die Becken mit dem Ablauf als Loch.
+# Spüle 1 (SH-188): Rahmen mit Löchern für einem Becken und die Armatur, darin die Becken mit dem Ablauf als Loch
+# (die Armatur bleibt ein Loch: in 5 cm passt keine Fuge).
 master: Kitchen sink 1
 name.de: Spüle 1
 name.en: Sink 1
@@ -85,11 +86,3 @@ LineTo  X = Width*0.86667-User.J; Y = Height*0.84-User.J
 LineTo  X = Width*0.13333+User.J; Y = Height*0.84-User.J
 LineTo  X = Width*0.13333+User.J; Y = Height*0.12+User.J
 Ellipse  X = Width*0.5; Y = Height*0.48; A = Width*0.5+Width*0.03667; B = Height*0.48; C = Width*0.5; D = Height*0.48+Height*0.044
-
-# Armatur
-[Geometry]
-MoveTo  X = Width*0.45833+User.J; Y = Height*0.88+User.J
-LineTo  X = Width*0.54167-User.J; Y = Height*0.88+User.J
-LineTo  X = Width*0.54167-User.J; Y = Height*0.98-User.J
-LineTo  X = Width*0.45833+User.J; Y = Height*0.98-User.J
-LineTo  X = Width*0.45833+User.J; Y = Height*0.88+User.J

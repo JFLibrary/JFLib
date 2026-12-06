@@ -13,9 +13,9 @@ prompt.it: Cestino rotondo in pianta, in scala.
 prompt.fr: Corbeille ronde vue de dessus, à l'échelle.
 keywords.de: Runder Abfalleimer, Papierkorb, Mülleimer, Abfall, Büro
 keywords.en: round waste bin, waste-paper basket, trash can, bin, office
-keywords.es: papelera redonda, papelera, basura, oficina
-keywords.it: cestino rotondo, cestino, rifiuti, ufficio
-keywords.fr: corbeille ronde, poubelle, déchets, bureau
+keywords.es: papelera redonda, papelera, basura, residuos, oficina
+keywords.it: cestino rotondo, cestino, rifiuti, pattumiera, ufficio
+keywords.fr: corbeille ronde, corbeille, poubelle, déchets, bureau
 scale: 1:50
 
 [Shape]

@@ -1,0 +1,87 @@
+# Erzeugt von stencils/make_furnishing.py (JD46) -- nicht von Hand ändern.
+# Inselhängeschrank (SH-207, Visio: „Inselwandschrank 2“): hängt über der Insel (80 x 70 cm), gestrichelt ohne Füllung;
+# an beiden Langseiten je zwei Türen, die Fugen als Linien.
+master: Island wall cabinet
+name.de: Inselhängeschrank
+name.en: Island wall cabinet
+name.es: Mueble alto de isla
+name.it: Pensile per isola
+name.fr: Meuble haut d'îlot
+prompt.de: Hängeschrank über einer Kochinsel mit Türen an beiden Langseiten in Draufsicht, maßstäblich, gestrichelt (über der Schnittebene); die Größe steht in den Shape-Daten.
+prompt.en: Cabinet hanging above a kitchen island with doors on both long sides in top view, to scale, dashed (above the section plane); the size is in the shape data.
+prompt.es: Mueble colgado sobre una isla de cocina con puertas en los dos lados largos en planta, a escala, discontinuo (sobre el plano de corte); el tamaño está en los datos de la forma.
+prompt.it: Pensile sospeso sopra un'isola con ante sui due lati lunghi in pianta, in scala, tratteggiato (sopra il piano di sezione); le dimensioni sono nei dati della forma.
+prompt.fr: Meuble suspendu au-dessus d'un îlot avec portes sur les deux grands côtés vu de dessus, à l'échelle, en tirets (au-dessus du plan de coupe) ; la taille est dans les données de la forme.
+keywords.de: Inselhängeschrank, Inselwandschrank, Hängeschrank, Kochinsel, Insel, Küche
+keywords.en: island wall cabinet, island cabinet, hanging cabinet, kitchen island, island, kitchen
+keywords.es: mueble alto de isla, mueble colgado, isla de cocina, isla, cocina
+keywords.it: pensile per isola, pensile sospeso, isola, pensile, cucina
+keywords.fr: meuble haut d'îlot, meuble suspendu, îlot central, îlot, cuisine
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+scale: 1:50
+
+[Shape]
+Width = SETATREF(Prop.Width)
+Height = SETATREF(Prop.Depth)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+LinePattern = 2
+BeginArrow = 0
+EndArrow = 0
+
+[User]
+# Fuge zwischen Flächen, 1 mm auf dem Papier, höchstens 8 % der kleineren Seite
+J: Value = MIN(1 mm*ThePage!DrawingScale/ThePage!PageScale,MIN(Width,Height)*0.08)
+   Value.us = MIN(0.04 in*ThePage!DrawingScale/ThePage!PageScale,MIN(Width,Height)*0.08)
+
+[Property]
+Width: Type = 2
+       Label.de = "Breite"
+       Label.en = "Width"
+       Label.es = "Anchura"
+       Label.it = "Larghezza"
+       Label.fr = "Largeur"
+       Prompt.de = "Breite (quer zur Vorderseite)"
+       Prompt.en = "Width (along the front)"
+       Prompt.es = "Anchura (a lo largo del frente)"
+       Prompt.it = "Larghezza (lungo il fronte)"
+       Prompt.fr = "Largeur (le long de la façade)"
+       Format = "0 u"
+       Format.us = "0.# u"
+       Value = 800 mm
+       Value.us = 31.49606 in
+Depth: Type = 2
+       Label.de = "Tiefe"
+       Label.en = "Depth"
+       Label.es = "Profundidad"
+       Label.it = "Profondità"
+       Label.fr = "Profondeur"
+       Prompt.de = "Tiefe (von vorn nach hinten)"
+       Prompt.en = "Depth (from front to back)"
+       Prompt.es = "Profundidad (de delante hacia atrás)"
+       Prompt.it = "Profondità (dal fronte al retro)"
+       Prompt.fr = "Profondeur (de l'avant vers l'arrière)"
+       Format = "0 u"
+       Format.us = "0.# u"
+       Value = 700 mm
+       Value.us = 27.55906 in
+
+# Umriss und Fronten
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+MoveTo  X = 0; Y = Height*0.08571
+LineTo  X = Width; Y = Height*0.08571
+MoveTo  X = Width*0.5; Y = 0
+LineTo  X = Width*0.5; Y = Height*0.08571
+MoveTo  X = 0; Y = Height*0.91429
+LineTo  X = Width; Y = Height*0.91429
+MoveTo  X = Width*0.5; Y = Height*0.91429
+LineTo  X = Width*0.5; Y = Height

@@ -1,0 +1,104 @@
+# Erzeugt von stencils/make_furnishing.py (JD46) -- nicht von Hand ändern.
+# Monitorarm (SH-169, Visio: „Monitorarme“): hinten die Klemme, zwei Armglieder mit dem Gelenk (Kreis)
+# dazwischen, vorn die Halteplatte und der Bildschirm, je eine Fuge.
+master: Monitor arm
+name.de: Monitorarm
+name.en: Monitor arm
+name.es: Brazo para monitor
+name.it: Braccio per monitor
+name.fr: Bras pour écran
+prompt.de: Monitorarm mit Bildschirm in Draufsicht, maßstäblich: hinten die Klemme an der Tischkante, zwei Armglieder mit Gelenk, vorn Halteplatte und Bildschirm; die Größe steht in den Shape-Daten.
+prompt.en: Monitor arm with its screen in top view, to scale: the clamp at the back edge of the desk, two arm links with a joint, the mounting plate and the screen in front; the size is in the shape data.
+prompt.es: Brazo para monitor con pantalla en planta, a escala: detrás la abrazadera en el borde de la mesa, dos tramos con articulación, delante la placa de soporte y la pantalla; el tamaño está en los datos de la forma.
+prompt.it: Braccio per monitor con lo schermo in pianta, in scala: dietro il morsetto sul bordo della scrivania, due bracci con snodo, davanti la piastra e lo schermo; le dimensioni sono nei dati della forma.
+prompt.fr: Bras pour écran avec son moniteur vu de dessus, à l'échelle : la pince sur le bord arrière du bureau, deux segments articulés, devant la plaque de fixation et l'écran ; la taille est dans les données de la forme.
+keywords.de: Monitorarm, Monitorhalterung, Bildschirmhalterung, Tischhalterung, Bildschirm, Büro
+keywords.en: monitor arm, monitor mount, screen mount, desk mount, monitor, office
+keywords.es: brazo para monitor, soporte de monitor, soporte de pantalla, pantalla, oficina
+keywords.it: braccio per monitor, supporto monitor, staffa, schermo, ufficio
+keywords.fr: bras pour écran, support d'écran, bras articulé, écran, bureau
+scale: 1:50
+
+[Shape]
+Width = SETATREF(Prop.Width)
+Height = SETATREF(Prop.Depth)
+
+[User]
+# Fuge zwischen Flächen, 1 mm auf dem Papier, höchstens 8 % der kleineren Seite
+J: Value = MIN(1 mm*ThePage!DrawingScale/ThePage!PageScale,MIN(Width,Height)*0.08)
+   Value.us = MIN(0.04 in*ThePage!DrawingScale/ThePage!PageScale,MIN(Width,Height)*0.08)
+
+[Property]
+Width: Type = 2
+       Label.de = "Breite"
+       Label.en = "Width"
+       Label.es = "Anchura"
+       Label.it = "Larghezza"
+       Label.fr = "Largeur"
+       Prompt.de = "Breite (quer zur Vorderseite)"
+       Prompt.en = "Width (along the front)"
+       Prompt.es = "Anchura (a lo largo del frente)"
+       Prompt.it = "Larghezza (lungo il fronte)"
+       Prompt.fr = "Largeur (le long de la façade)"
+       Format = "0 u"
+       Format.us = "0.# u"
+       Value = 700 mm
+       Value.us = 27.55906 in
+Depth: Type = 2
+       Label.de = "Tiefe"
+       Label.en = "Depth"
+       Label.es = "Profundidad"
+       Label.it = "Profondità"
+       Label.fr = "Profondeur"
+       Prompt.de = "Tiefe (von vorn nach hinten)"
+       Prompt.en = "Depth (from front to back)"
+       Prompt.es = "Profundidad (de delante hacia atrás)"
+       Prompt.it = "Profondità (dal fronte al retro)"
+       Prompt.fr = "Profondeur (de l'avant vers l'arrière)"
+       Format = "0 u"
+       Format.us = "0.# u"
+       Value = 450 mm
+       Value.us = 17.71654 in
+
+# Bildschirm
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height*0.12222-User.J*0.5
+LineTo  X = 0; Y = Height*0.12222-User.J*0.5
+LineTo  X = 0; Y = 0
+
+# Halteplatte
+[Geometry]
+MoveTo  X = Width*0.42857; Y = Height*0.12222+User.J*0.5
+LineTo  X = Width*0.57143; Y = Height*0.12222+User.J*0.5
+LineTo  X = Width*0.57143; Y = Height*0.3-User.J*0.5
+LineTo  X = Width*0.42857; Y = Height*0.3-User.J*0.5
+LineTo  X = Width*0.42857; Y = Height*0.12222+User.J*0.5
+
+# Armglieder
+[Geometry]
+MoveTo  X = Width*0.46422-User.J*0.4839; Y = Height*0.3+User.J*0.5
+LineTo  X = Width*0.30101+User.J*0.6954; Y = Height*0.56233-User.J*0.7186
+LineTo  X = Width*0.33797+User.J*0.6954; Y = Height*0.61797-User.J*0.7186
+LineTo  X = Width*0.53578-User.J*0.4839; Y = Height*0.3+User.J*0.5
+LineTo  X = Width*0.46422-User.J*0.4839; Y = Height*0.3+User.J*0.5
+
+[Geometry]
+MoveTo  X = Width*0.68571-User.J*0.5; Y = Height*0.80243-User.J*0.1607
+LineTo  X = Width*0.33982+User.J*0.952; Y = Height*0.62948+User.J*0.306
+LineTo  X = Width*0.32409+User.J*0.952; Y = Height*0.70565+User.J*0.306
+LineTo  X = Width*0.68571-User.J*0.5; Y = Height*0.88646-User.J*0.1607
+LineTo  X = Width*0.68571-User.J*0.5; Y = Height*0.80243-User.J*0.1607
+
+# Gelenk
+[Geometry]
+Ellipse  X = Width*0.28571; Y = Height*0.64444; A = Width*0.28571+Width*0.04857; B = Height*0.64444; C = Width*0.28571; D = Height*0.64444+Height*0.07556
+
+# Klemme
+[Geometry]
+MoveTo  X = Width*0.68571+User.J*0.5; Y = Height*0.73333
+LineTo  X = Width*0.85714; Y = Height*0.73333
+LineTo  X = Width*0.85714; Y = Height
+LineTo  X = Width*0.68571+User.J*0.5; Y = Height
+LineTo  X = Width*0.68571+User.J*0.5; Y = Height*0.73333

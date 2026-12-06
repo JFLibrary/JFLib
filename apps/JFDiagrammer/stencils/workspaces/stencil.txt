@@ -10,5 +10,5 @@ name.es: Áreas de trabajo
 name.it: Aree di lavoro
 name.fr: Espaces de travail
 category: furnishing
-masters: l_workstation, cubicle, panel, corner_connector, rounded_corner_connector, drawer_unit, file_cabinet, lateral_file
+masters: l_workstation, cubicle, straight_workstation, panel, l_workstation_2, round_workstation, u_workstation, compartment, curved_panel, corner_connector, rounded_corner_connector, work_island, drawer_unit, file_cabinet, open_shelf, lateral_file
 quick: 4

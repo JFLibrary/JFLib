@@ -1,6 +1,6 @@
 # Erzeugt von stencils/make_furnishing.py (JD46) -- nicht von Hand ändern.
 # Drucker (SH-169): Gehäuse mit Loch (Ausgabefach), darin das Blatt; vorn die Papierkassette, je eine Fuge.
-master: Printer
+master: Laser printer
 name.de: Drucker
 name.en: Printer
 name.es: Impresora
@@ -13,9 +13,9 @@ prompt.it: Stampante laser in pianta, in scala: corpo con vassoio di uscita, dav
 prompt.fr: Imprimante laser vue de dessus, à l'échelle : boîtier avec bac de sortie, devant la cassette papier.
 keywords.de: Drucker, Laserdrucker, Ausdruck, Büro, Gerät
 keywords.en: printer, laser printer, print, office, device
-keywords.es: impresora, impresora láser, oficina
-keywords.it: stampante, stampante laser, ufficio
-keywords.fr: imprimante, imprimante laser, bureau
+keywords.es: impresora, impresora láser, imprimir, oficina, dispositivo
+keywords.it: stampante, stampante laser, stampa, ufficio, dispositivo
+keywords.fr: imprimante, imprimante laser, impression, bureau, appareil
 scale: 1:50
 
 [Shape]

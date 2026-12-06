@@ -1,0 +1,108 @@
+# Erzeugt von stencils/make_furnishing.py (JD46) -- nicht von Hand ändern.
+# Hub (SH-169, Netzwerkverteiler): Gehäuse mit acht Löchern für die Anschlüsse vorn.
+master: Network hub
+name.de: Hub
+name.en: Hub
+name.es: Concentrador
+name.it: Hub
+name.fr: Concentrateur
+prompt.de: Netzwerkverteiler (Hub oder Switch) in Draufsicht, maßstäblich: Gehäuse, vorn eine Reihe Anschlüsse; die Größe steht in den Shape-Daten.
+prompt.en: Network hub or switch in top view, to scale: housing, a row of ports in front; the size is in the shape data.
+prompt.es: Concentrador o conmutador de red en planta, a escala: carcasa, delante una fila de puertos; el tamaño está en los datos de la forma.
+prompt.it: Hub o switch di rete in pianta, in scala: corpo, davanti una fila di porte; le dimensioni sono nei dati della forma.
+prompt.fr: Concentrateur ou commutateur réseau vu de dessus, à l'échelle : boîtier, devant une rangée de ports ; la taille est dans les données de la forme.
+keywords.de: Hub, Switch, Netzwerkverteiler, Netzwerk, LAN, Büro
+keywords.en: hub, switch, network hub, network, LAN, office
+keywords.es: concentrador, hub, conmutador, switch, red, oficina
+keywords.it: hub, switch, concentratore, rete, LAN, ufficio
+keywords.fr: concentrateur, hub, commutateur, switch, réseau, bureau
+scale: 1:50
+
+[Shape]
+Width = SETATREF(Prop.Width)
+Height = SETATREF(Prop.Depth)
+
+[User]
+# Fuge zwischen Flächen, 1 mm auf dem Papier, höchstens 8 % der kleineren Seite
+J: Value = MIN(1 mm*ThePage!DrawingScale/ThePage!PageScale,MIN(Width,Height)*0.08)
+   Value.us = MIN(0.04 in*ThePage!DrawingScale/ThePage!PageScale,MIN(Width,Height)*0.08)
+
+[Property]
+Width: Type = 2
+       Label.de = "Breite"
+       Label.en = "Width"
+       Label.es = "Anchura"
+       Label.it = "Larghezza"
+       Label.fr = "Largeur"
+       Prompt.de = "Breite (quer zur Vorderseite)"
+       Prompt.en = "Width (along the front)"
+       Prompt.es = "Anchura (a lo largo del frente)"
+       Prompt.it = "Larghezza (lungo il fronte)"
+       Prompt.fr = "Largeur (le long de la façade)"
+       Format = "0 u"
+       Format.us = "0.# u"
+       Value = 300 mm
+       Value.us = 11.81102 in
+Depth: Type = 2
+       Label.de = "Tiefe"
+       Label.en = "Depth"
+       Label.es = "Profundidad"
+       Label.it = "Profondità"
+       Label.fr = "Profondeur"
+       Prompt.de = "Tiefe (von vorn nach hinten)"
+       Prompt.en = "Depth (from front to back)"
+       Prompt.es = "Profundidad (de delante hacia atrás)"
+       Prompt.it = "Profondità (dal fronte al retro)"
+       Prompt.fr = "Profondeur (de l'avant vers l'arrière)"
+       Format = "0 u"
+       Format.us = "0.# u"
+       Value = 200 mm
+       Value.us = 7.87402 in
+
+# Gehäuse mit Anschlüssen
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+MoveTo  X = Width*0.08667; Y = Height*0.11
+LineTo  X = Width*0.16667; Y = Height*0.11
+LineTo  X = Width*0.16667; Y = Height*0.22
+LineTo  X = Width*0.08667; Y = Height*0.22
+LineTo  X = Width*0.08667; Y = Height*0.11
+MoveTo  X = Width*0.19333; Y = Height*0.11
+LineTo  X = Width*0.27333; Y = Height*0.11
+LineTo  X = Width*0.27333; Y = Height*0.22
+LineTo  X = Width*0.19333; Y = Height*0.22
+LineTo  X = Width*0.19333; Y = Height*0.11
+MoveTo  X = Width*0.3; Y = Height*0.11
+LineTo  X = Width*0.38; Y = Height*0.11
+LineTo  X = Width*0.38; Y = Height*0.22
+LineTo  X = Width*0.3; Y = Height*0.22
+LineTo  X = Width*0.3; Y = Height*0.11
+MoveTo  X = Width*0.40667; Y = Height*0.11
+LineTo  X = Width*0.48667; Y = Height*0.11
+LineTo  X = Width*0.48667; Y = Height*0.22
+LineTo  X = Width*0.40667; Y = Height*0.22
+LineTo  X = Width*0.40667; Y = Height*0.11
+MoveTo  X = Width*0.51333; Y = Height*0.11
+LineTo  X = Width*0.59333; Y = Height*0.11
+LineTo  X = Width*0.59333; Y = Height*0.22
+LineTo  X = Width*0.51333; Y = Height*0.22
+LineTo  X = Width*0.51333; Y = Height*0.11
+MoveTo  X = Width*0.62; Y = Height*0.11
+LineTo  X = Width*0.7; Y = Height*0.11
+LineTo  X = Width*0.7; Y = Height*0.22
+LineTo  X = Width*0.62; Y = Height*0.22
+LineTo  X = Width*0.62; Y = Height*0.11
+MoveTo  X = Width*0.72667; Y = Height*0.11
+LineTo  X = Width*0.80667; Y = Height*0.11
+LineTo  X = Width*0.80667; Y = Height*0.22
+LineTo  X = Width*0.72667; Y = Height*0.22
+LineTo  X = Width*0.72667; Y = Height*0.11
+MoveTo  X = Width*0.83333; Y = Height*0.11
+LineTo  X = Width*0.91333; Y = Height*0.11
+LineTo  X = Width*0.91333; Y = Height*0.22
+LineTo  X = Width*0.83333; Y = Height*0.22
+LineTo  X = Width*0.83333; Y = Height*0.11

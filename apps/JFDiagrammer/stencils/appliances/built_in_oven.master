@@ -1,0 +1,90 @@
+# Erzeugt von stencils/make_furnishing.py (JD46) -- nicht von Hand ändern.
+# Einbauofen (SH-182): Hochschrank (Korpus), vorn die Backofentür und davor die Griffleiste (je eine Fuge);
+# Kürzel BO/OV/HOR/FOR/FOUR als Text.
+master: Built-in oven
+name.de: Einbauofen
+name.en: Built-in oven
+name.es: Horno integrable
+name.it: Forno da incasso
+name.fr: Four encastrable
+prompt.de: Einbaubackofen im Hochschrank in Draufsicht, maßstäblich: Korpus, vorn die Backofentür mit Griffleiste, das Kürzel als Text; die Größe steht in den Shape-Daten.
+prompt.en: Built-in oven in a tall cabinet in top view, to scale: carcass, the oven door with its handle bar in front, its abbreviation as text; the size is in the shape data.
+prompt.es: Horno integrable en un armario columna en planta, a escala: cuerpo, delante la puerta del horno con su tirador, su abreviatura como texto; el tamaño está en los datos de la forma.
+prompt.it: Forno da incasso in una colonna in pianta, in scala: corpo, davanti lo sportello con la maniglia, la sigla come testo; le dimensioni sono nei dati della forma.
+prompt.fr: Four encastrable dans une colonne vu de dessus, à l'échelle : caisson, devant la porte du four avec sa poignée, son abréviation en texte ; la taille est dans les données de la forme.
+keywords.de: Einbauofen, Einbaubackofen, Backofen, Hochschrank, Einbaugerät, Küche, Haushaltsgerät
+keywords.en: built-in oven, wall oven, oven, tall cabinet, kitchen, appliance
+keywords.es: horno integrable, horno, columna, cocina, electrodoméstico
+keywords.it: forno da incasso, forno, colonna, cucina, elettrodomestico
+keywords.fr: four encastrable, four, colonne, cuisine, électroménager
+text.de: BO
+text.en: OV
+text.es: HOR
+text.it: FOR
+text.fr: FOUR
+scale: 1:50
+
+[Shape]
+Width = SETATREF(Prop.Width)
+Height = SETATREF(Prop.Depth)
+
+[User]
+# Fuge zwischen Flächen, 1 mm auf dem Papier, höchstens 8 % der kleineren Seite
+J: Value = MIN(1 mm*ThePage!DrawingScale/ThePage!PageScale,MIN(Width,Height)*0.08)
+   Value.us = MIN(0.04 in*ThePage!DrawingScale/ThePage!PageScale,MIN(Width,Height)*0.08)
+
+[Property]
+Width: Type = 2
+       Label.de = "Breite"
+       Label.en = "Width"
+       Label.es = "Anchura"
+       Label.it = "Larghezza"
+       Label.fr = "Largeur"
+       Prompt.de = "Breite (quer zur Vorderseite)"
+       Prompt.en = "Width (along the front)"
+       Prompt.es = "Anchura (a lo largo del frente)"
+       Prompt.it = "Larghezza (lungo il fronte)"
+       Prompt.fr = "Largeur (le long de la façade)"
+       Format = "0 u"
+       Format.us = "0.# u"
+       Value = 600 mm
+       Value.us = 23.62205 in
+Depth: Type = 2
+       Label.de = "Tiefe"
+       Label.en = "Depth"
+       Label.es = "Profundidad"
+       Label.it = "Profondità"
+       Label.fr = "Profondeur"
+       Prompt.de = "Tiefe (von vorn nach hinten)"
+       Prompt.en = "Depth (from front to back)"
+       Prompt.es = "Profundidad (de delante hacia atrás)"
+       Prompt.it = "Profondità (dal fronte al retro)"
+       Prompt.fr = "Profondeur (de l'avant vers l'arrière)"
+       Format = "0 u"
+       Format.us = "0.# u"
+       Value = 580 mm
+       Value.us = 22.83465 in
+
+# Korpus
+[Geometry]
+MoveTo  X = 0; Y = Height*0.22414+User.J*0.5
+LineTo  X = Width; Y = Height*0.22414+User.J*0.5
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = Height*0.22414+User.J*0.5
+
+# Backofentür
+[Geometry]
+MoveTo  X = 0; Y = Height*0.08621+User.J*0.5
+LineTo  X = Width; Y = Height*0.08621+User.J*0.5
+LineTo  X = Width; Y = Height*0.22414-User.J*0.5
+LineTo  X = 0; Y = Height*0.22414-User.J*0.5
+LineTo  X = 0; Y = Height*0.08621+User.J*0.5
+
+# Griffleiste
+[Geometry]
+MoveTo  X = Width*0.16667; Y = 0
+LineTo  X = Width*0.83333; Y = 0
+LineTo  X = Width*0.83333; Y = Height*0.08621-User.J*0.5
+LineTo  X = Width*0.16667; Y = Height*0.08621-User.J*0.5
+LineTo  X = Width*0.16667; Y = 0

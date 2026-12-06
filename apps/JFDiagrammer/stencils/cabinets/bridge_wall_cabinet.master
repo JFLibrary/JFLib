@@ -1,0 +1,81 @@
+# Erzeugt von stencils/make_furnishing.py (JD46) -- nicht von Hand ändern.
+# Brückenschrank (SH-207, Visio: „Wandschr.-… 1“, Deutung: niedriger Oberschrank über Kühlschrank oder Dunstabzug):
+# Umriss gestrichelt ohne Füllung, vorn die Klappe als waagrechte Linie.
+master: Bridge wall cabinet
+name.de: Brückenschrank
+name.en: Bridge wall cabinet
+name.es: Altillo
+name.it: Pensile ponte
+name.fr: Meuble pont
+prompt.de: Niedriger Oberschrank mit Klappe über Kühlschrank oder Dunstabzug in Draufsicht, maßstäblich, gestrichelt (über der Schnittebene); die Größe steht in den Shape-Daten.
+prompt.en: Low wall cabinet with a flap door above a refrigerator or a cooker hood in top view, to scale, dashed (above the section plane); the size is in the shape data.
+prompt.es: Mueble alto bajo con puerta abatible sobre el frigorífico o la campana en planta, a escala, discontinuo (sobre el plano de corte); el tamaño está en los datos de la forma.
+prompt.it: Pensile basso con anta a ribalta sopra il frigorifero o la cappa in pianta, in scala, tratteggiato (sopra il piano di sezione); le dimensioni sono nei dati della forma.
+prompt.fr: Meuble haut bas à abattant au-dessus du réfrigérateur ou de la hotte vu de dessus, à l'échelle, en tirets (au-dessus du plan de coupe) ; la taille est dans les données de la forme.
+keywords.de: Brückenschrank, Hängeschrank, Klappenschrank, Oberschrank, Wandschrank, Küche
+keywords.en: bridge wall cabinet, bridge cabinet, over-fridge cabinet, flap door, wall cabinet, kitchen
+keywords.es: altillo, mueble puente, mueble alto, puerta abatible, cocina
+keywords.it: pensile ponte, pensile sopra frigo, anta a ribalta, pensile, cucina
+keywords.fr: meuble pont, meuble au-dessus du frigo, abattant, meuble haut, cuisine
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+scale: 1:50
+
+[Shape]
+Width = SETATREF(Prop.Width)
+Height = SETATREF(Prop.Depth)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+LinePattern = 2
+BeginArrow = 0
+EndArrow = 0
+
+[User]
+# Fuge zwischen Flächen, 1 mm auf dem Papier, höchstens 8 % der kleineren Seite
+J: Value = MIN(1 mm*ThePage!DrawingScale/ThePage!PageScale,MIN(Width,Height)*0.08)
+   Value.us = MIN(0.04 in*ThePage!DrawingScale/ThePage!PageScale,MIN(Width,Height)*0.08)
+
+[Property]
+Width: Type = 2
+       Label.de = "Breite"
+       Label.en = "Width"
+       Label.es = "Anchura"
+       Label.it = "Larghezza"
+       Label.fr = "Largeur"
+       Prompt.de = "Breite (quer zur Vorderseite)"
+       Prompt.en = "Width (along the front)"
+       Prompt.es = "Anchura (a lo largo del frente)"
+       Prompt.it = "Larghezza (lungo il fronte)"
+       Prompt.fr = "Largeur (le long de la façade)"
+       Format = "0 u"
+       Format.us = "0.# u"
+       Value = 600 mm
+       Value.us = 23.62205 in
+Depth: Type = 2
+       Label.de = "Tiefe"
+       Label.en = "Depth"
+       Label.es = "Profundidad"
+       Label.it = "Profondità"
+       Label.fr = "Profondeur"
+       Prompt.de = "Tiefe (von vorn nach hinten)"
+       Prompt.en = "Depth (from front to back)"
+       Prompt.es = "Profundidad (de delante hacia atrás)"
+       Prompt.it = "Profondità (dal fronte al retro)"
+       Prompt.fr = "Profondeur (de l'avant vers l'arrière)"
+       Format = "0 u"
+       Format.us = "0.# u"
+       Value = 350 mm
+       Value.us = 13.77953 in
+
+# Umriss und Klappe
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+MoveTo  X = 0; Y = Height*0.17143
+LineTo  X = Width; Y = Height*0.17143

@@ -1,6 +1,6 @@
 # Erzeugt von stencils/make_furnishing.py (JD46) -- nicht von Hand ändern.
 # Telefon (SH-169): Hörer links, Gerät mit Loch für das Tastenfeld, darin das Feld, je eine Fuge.
-master: Telephone
+master: Desk telephone
 name.de: Telefon
 name.en: Telephone
 name.es: Teléfono
@@ -13,9 +13,9 @@ prompt.it: Telefono da tavolo in pianta, in scala: la cornetta a sinistra, la ba
 prompt.fr: Téléphone de bureau vu de dessus, à l'échelle : le combiné à gauche, la base avec le clavier à droite.
 keywords.de: Telefon, Tischtelefon, Hörer, Büro, Gerät
 keywords.en: telephone, phone, desk phone, handset, office
-keywords.es: teléfono, auricular, oficina
-keywords.it: telefono, cornetta, ufficio
-keywords.fr: téléphone, combiné, bureau
+keywords.es: teléfono, teléfono de mesa, auricular, oficina, dispositivo
+keywords.it: telefono, telefono da tavolo, cornetta, ufficio, dispositivo
+keywords.fr: téléphone, téléphone de bureau, combiné, bureau, appareil
 scale: 1:50
 
 [Shape]

@@ -1,6 +1,7 @@
 # Erzeugt von stencils/make_furnishing.py (JD46) -- nicht von Hand ändern.
-# Waschtisch mit Unterschrank (SH-188, Unterbauspüle): Platte mit Löchern für Becken und Armatur, darin die
-# Teile, das Becken mit dem Ablauf als Loch; vorn zwei Türen.
+# Waschtisch mit Unterschrank (SH-188, Unterbauspüle): Platte mit Löchern für Becken und Armatur, im
+# Beckenloch das Becken mit dem Ablauf als Loch (die Armatur bleibt ein Loch: in 6 cm passt keine Fuge);
+# vorn zwei Türen.
 master: Vanity unit
 name.de: Waschtisch mit Unterschrank
 name.en: Vanity unit
@@ -60,7 +61,7 @@ Depth: Type = 2
        Value = 500 mm
        Value.us = 19.68504 in
 
-# Platte
+# Platte mit Löchern für Becken und Armatur
 [Geometry]
 MoveTo  X = 0; Y = Height*0.12+User.J*0.5
 LineTo  X = Width; Y = Height*0.12+User.J*0.5
@@ -78,14 +79,6 @@ LineTo  X = Width*0.4625; Y = Height*0.81
 [Geometry]
 Ellipse  X = Width*0.5; Y = Height*0.5; A = Width*0.5+Width*0.2875; B = Height*0.5; C = Width*0.5; D = Height*0.5+Height*0.28
 Ellipse  X = Width*0.5; Y = Height*0.5; A = Width*0.5+Width*0.0275; B = Height*0.5; C = Width*0.5; D = Height*0.5+Height*0.044
-
-# Armatur
-[Geometry]
-MoveTo  X = Width*0.4625+User.J; Y = Height*0.81+User.J
-LineTo  X = Width*0.5375-User.J; Y = Height*0.81+User.J
-LineTo  X = Width*0.5375-User.J; Y = Height*0.94-User.J
-LineTo  X = Width*0.4625+User.J; Y = Height*0.94-User.J
-LineTo  X = Width*0.4625+User.J; Y = Height*0.81+User.J
 
 # Türen
 [Geometry]

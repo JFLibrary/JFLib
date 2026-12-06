@@ -1,0 +1,88 @@
+# Erzeugt von stencils/make_furnishing.py (JD46) -- nicht von Hand ändern.
+# Eckunterschrank mit Blende (SH-207, Visio: „Eckunterschrank Blende“): 100 cm breit, läuft links in die Ecke; dort
+# steht die andere Zeile davor (60 cm), die Arbeitsplatte reicht bis vorn; daneben die Blende als schmaler
+# Frontstreifen (10 cm), rechts die Tür, je eine Fuge.
+master: Blind corner base cabinet
+name.de: Eckunterschrank mit Blende
+name.en: Blind corner base cabinet
+name.es: Mueble bajo rincón ciego
+name.it: Base angolo cieco
+name.fr: Meuble bas d'angle avec fileur
+prompt.de: Eckunterschrank, der in die Ecke läuft, in Draufsicht, maßstäblich: Arbeitsplatte, vorn die Blende und die Tür; die Größe steht in den Shape-Daten.
+prompt.en: Blind corner base cabinet running into the corner in top view, to scale: worktop, the filler and the door in front; the size is in the shape data.
+prompt.es: Mueble bajo de rincón ciego que entra en la esquina, en planta, a escala: encimera, delante la regleta y la puerta; el tamaño está en los datos de la forma.
+prompt.it: Base ad angolo cieco che entra nell'angolo, in pianta, in scala: piano di lavoro, davanti il compensatore e l'anta; le dimensioni sono nei dati della forma.
+prompt.fr: Meuble bas d'angle qui entre dans l'angle, vu de dessus, à l'échelle : plan de travail, devant le fileur et la porte ; la taille est dans les données de la forme.
+keywords.de: Eckunterschrank, Blende, Passleiste, Eckschrank, Ecke, Unterschrank, Küche
+keywords.en: blind corner base cabinet, blind corner, filler, corner cabinet, corner, kitchen
+keywords.es: rincón ciego, mueble bajo de esquina, regleta, esquina, cocina
+keywords.it: angolo cieco, base angolare, compensatore, angolo, cucina
+keywords.fr: meuble d'angle, angle aveugle, fileur, meuble bas, angle, cuisine
+scale: 1:50
+
+[Shape]
+Width = SETATREF(Prop.Width)
+Height = SETATREF(Prop.Depth)
+
+[User]
+# Fuge zwischen Flächen, 1 mm auf dem Papier, höchstens 8 % der kleineren Seite
+J: Value = MIN(1 mm*ThePage!DrawingScale/ThePage!PageScale,MIN(Width,Height)*0.08)
+   Value.us = MIN(0.04 in*ThePage!DrawingScale/ThePage!PageScale,MIN(Width,Height)*0.08)
+
+[Property]
+Width: Type = 2
+       Label.de = "Breite"
+       Label.en = "Width"
+       Label.es = "Anchura"
+       Label.it = "Larghezza"
+       Label.fr = "Largeur"
+       Prompt.de = "Breite (quer zur Vorderseite)"
+       Prompt.en = "Width (along the front)"
+       Prompt.es = "Anchura (a lo largo del frente)"
+       Prompt.it = "Larghezza (lungo il fronte)"
+       Prompt.fr = "Largeur (le long de la façade)"
+       Format = "0 u"
+       Format.us = "0.# u"
+       Value = 1000 mm
+       Value.us = 39.37008 in
+Depth: Type = 2
+       Label.de = "Tiefe"
+       Label.en = "Depth"
+       Label.es = "Profundidad"
+       Label.it = "Profondità"
+       Label.fr = "Profondeur"
+       Prompt.de = "Tiefe (von vorn nach hinten)"
+       Prompt.en = "Depth (from front to back)"
+       Prompt.es = "Profundidad (de delante hacia atrás)"
+       Prompt.it = "Profondità (dal fronte al retro)"
+       Prompt.fr = "Profondeur (de l'avant vers l'arrière)"
+       Format = "0 u"
+       Format.us = "0.# u"
+       Value = 600 mm
+       Value.us = 23.62205 in
+
+# Arbeitsplatte
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width*0.6-User.J*0.5; Y = 0
+LineTo  X = Width*0.6-User.J*0.5; Y = Height*0.1+User.J*0.5
+LineTo  X = Width; Y = Height*0.1+User.J*0.5
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+# Blende
+[Geometry]
+MoveTo  X = Width*0.6+User.J*0.5; Y = 0
+LineTo  X = Width*0.7-User.J*0.5; Y = 0
+LineTo  X = Width*0.7-User.J*0.5; Y = Height*0.1-User.J*0.5
+LineTo  X = Width*0.6+User.J*0.5; Y = Height*0.1-User.J*0.5
+LineTo  X = Width*0.6+User.J*0.5; Y = 0
+
+# Tür
+[Geometry]
+MoveTo  X = Width*0.7+User.J*0.5; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height*0.1-User.J*0.5
+LineTo  X = Width*0.7+User.J*0.5; Y = Height*0.1-User.J*0.5
+LineTo  X = Width*0.7+User.J*0.5; Y = 0

@@ -13,9 +13,9 @@ prompt.it: Mouse in pianta, in scala; i tasti puntano indietro (in alto).
 prompt.fr: Souris vue de dessus, à l'échelle ; les boutons pointent vers l'arrière (en haut).
 keywords.de: Maus, Computermaus, Eingabe, Computer, Büro
 keywords.en: mouse, computer mouse, input, computer, office
-keywords.es: ratón, entrada, ordenador, oficina
-keywords.it: mouse, input, computer, ufficio
-keywords.fr: souris, saisie, ordinateur, bureau
+keywords.es: ratón, entrada, ordenador, periférico, oficina
+keywords.it: mouse, input, computer, periferica, ufficio
+keywords.fr: souris, saisie, ordinateur, périphérique, bureau
 scale: 1:50
 
 [Shape]

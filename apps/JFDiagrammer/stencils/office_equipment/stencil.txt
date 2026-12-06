@@ -11,5 +11,5 @@ name.es: Equipamiento de oficina
 name.it: Attrezzature per ufficio
 name.fr: Équipement de bureau
 category: furnishing
-masters: desktop_pc, monitor, keyboard, mouse, telephone, printer, copier, notebook, outlet_phone, switch, socket
+masters: desktop_pc, monitor, keyboard, mouse, telephone, printer, fax_machine, scanner, plotter, shredder, copier, terminal, notebook, hub, outlet_phone, switch, socket, monitor_arm, pbx, projection_screen, projector, tablet, tower_pc, overhead_projector
 quick: 4

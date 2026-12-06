@@ -1,6 +1,6 @@
 # Erzeugt von stencils/make_furnishing.py (JD46) -- nicht von Hand ändern.
 # PC (SH-169): liegendes Gehäuse, vorn die Blende mit dem Laufwerksschacht (Loch), eine Fuge.
-master: PC
+master: Desktop computer
 name.de: PC
 name.en: PC
 name.es: PC

@@ -1,0 +1,120 @@
+# Erzeugt von stencils/make_furnishing.py (JD46) -- nicht von Hand ändern.
+# Arbeitsinsel (SH-161): Kreuz aus Stellwänden (60 mm, die waagrechte durchgehend), in jedem Viertel ein Winkeltisch
+# (80 cm tief an der waagrechten, 70 cm an der senkrechten Wand), man sitzt außen in der Ecke, je eine Fuge.
+master: Workstation cluster
+name.de: Arbeitsinsel
+name.en: Workstation cluster
+name.es: Isla de trabajo
+name.it: Isola di lavoro
+name.fr: Îlot de travail
+prompt.de: Vier Arbeitsplätze um ein Kreuz aus Stellwänden in Draufsicht, maßstäblich: ein Winkeltisch in jedem Viertel, man sitzt außen in der Ecke; die Größe steht in den Shape-Daten.
+prompt.en: Four workstations around a cross of panels in top view, to scale: an L-shaped desk in each quarter, one sits in the outer corner; the size is in the shape data.
+prompt.es: Cuatro puestos de trabajo alrededor de una cruz de paneles en planta, a escala: una mesa en L en cada cuarto, se sienta en la esquina exterior; el tamaño está en los datos de la forma.
+prompt.it: Quattro postazioni intorno a una croce di pannelli in pianta, in scala: una scrivania a L in ogni quarto, ci si siede nell'angolo esterno; le dimensioni sono nei dati della forma.
+prompt.fr: Quatre postes de travail autour d'une croix de cloisons vus de dessus, à l'échelle : un bureau en L dans chaque quart, on s'assoit dans le coin extérieur ; la taille est dans les données de la forme.
+keywords.de: Arbeitsinsel, Arbeitsplatzgruppe, Vierergruppe, Stellwand, Großraumbüro, Büro
+keywords.en: workstation cluster, work island, pod, desk cluster, panel, open-plan office
+keywords.es: isla de trabajo, grupo de puestos, panel, oficina abierta, oficina
+keywords.it: isola di lavoro, gruppo di postazioni, pannello, open space, ufficio
+keywords.fr: îlot de travail, groupe de postes, cloison, open space, bureau
+scale: 1:50
+
+[Shape]
+Width = SETATREF(Prop.Width)
+Height = SETATREF(Prop.Depth)
+
+[User]
+# Fuge zwischen Flächen, 1 mm auf dem Papier, höchstens 8 % der kleineren Seite
+J: Value = MIN(1 mm*ThePage!DrawingScale/ThePage!PageScale,MIN(Width,Height)*0.08)
+   Value.us = MIN(0.04 in*ThePage!DrawingScale/ThePage!PageScale,MIN(Width,Height)*0.08)
+
+[Property]
+Width: Type = 2
+       Label.de = "Breite"
+       Label.en = "Width"
+       Label.es = "Anchura"
+       Label.it = "Larghezza"
+       Label.fr = "Largeur"
+       Prompt.de = "Breite (quer zur Vorderseite)"
+       Prompt.en = "Width (along the front)"
+       Prompt.es = "Anchura (a lo largo del frente)"
+       Prompt.it = "Larghezza (lungo il fronte)"
+       Prompt.fr = "Largeur (le long de la façade)"
+       Format = "0 u"
+       Format.us = "0.# u"
+       Value = 3200 mm
+       Value.us = 125.98425 in
+Depth: Type = 2
+       Label.de = "Tiefe"
+       Label.en = "Depth"
+       Label.es = "Profundidad"
+       Label.it = "Profondità"
+       Label.fr = "Profondeur"
+       Prompt.de = "Tiefe (von vorn nach hinten)"
+       Prompt.en = "Depth (from front to back)"
+       Prompt.es = "Profundidad (de delante hacia atrás)"
+       Prompt.it = "Profondità (dal fronte al retro)"
+       Prompt.fr = "Profondeur (de l'avant vers l'arrière)"
+       Format = "0 u"
+       Format.us = "0.# u"
+       Value = 3200 mm
+       Value.us = 125.98425 in
+
+# Stellwand-Kreuz
+[Geometry]
+MoveTo  X = 0; Y = Height*0.49062
+LineTo  X = Width; Y = Height*0.49062
+LineTo  X = Width; Y = Height*0.50938
+LineTo  X = 0; Y = Height*0.50938
+LineTo  X = 0; Y = Height*0.49062
+
+[Geometry]
+MoveTo  X = Width*0.49062; Y = Height*0.50938+User.J
+LineTo  X = Width*0.50938; Y = Height*0.50938+User.J
+LineTo  X = Width*0.50938; Y = Height
+LineTo  X = Width*0.49062; Y = Height
+LineTo  X = Width*0.49062; Y = Height*0.50938+User.J
+
+[Geometry]
+MoveTo  X = Width*0.49062; Y = 0
+LineTo  X = Width*0.50938; Y = 0
+LineTo  X = Width*0.50938; Y = Height*0.49062-User.J
+LineTo  X = Width*0.49062; Y = Height*0.49062-User.J
+LineTo  X = Width*0.49062; Y = 0
+
+# Winkeltische
+[Geometry]
+MoveTo  X = Width*0.50938+User.J; Y = Height*0.50938+User.J
+LineTo  X = Width; Y = Height*0.50938+User.J
+LineTo  X = Width; Y = Height*0.75938
+LineTo  X = Width*0.72813; Y = Height*0.75938
+LineTo  X = Width*0.72813; Y = Height
+LineTo  X = Width*0.50938+User.J; Y = Height
+LineTo  X = Width*0.50938+User.J; Y = Height*0.50938+User.J
+
+[Geometry]
+MoveTo  X = Width*0.49062-User.J; Y = Height*0.50938+User.J
+LineTo  X = 0; Y = Height*0.50938+User.J
+LineTo  X = 0; Y = Height*0.75938
+LineTo  X = Width*0.27187; Y = Height*0.75938
+LineTo  X = Width*0.27187; Y = Height
+LineTo  X = Width*0.49062-User.J; Y = Height
+LineTo  X = Width*0.49062-User.J; Y = Height*0.50938+User.J
+
+[Geometry]
+MoveTo  X = Width*0.49062-User.J; Y = Height*0.49062-User.J
+LineTo  X = 0; Y = Height*0.49062-User.J
+LineTo  X = 0; Y = Height*0.24063
+LineTo  X = Width*0.27187; Y = Height*0.24063
+LineTo  X = Width*0.27187; Y = 0
+LineTo  X = Width*0.49062-User.J; Y = 0
+LineTo  X = Width*0.49062-User.J; Y = Height*0.49062-User.J
+
+[Geometry]
+MoveTo  X = Width*0.50938+User.J; Y = Height*0.49062-User.J
+LineTo  X = Width; Y = Height*0.49062-User.J
+LineTo  X = Width; Y = Height*0.24063
+LineTo  X = Width*0.72813; Y = Height*0.24063
+LineTo  X = Width*0.72813; Y = 0
+LineTo  X = Width*0.50938+User.J; Y = 0
+LineTo  X = Width*0.50938+User.J; Y = Height*0.49062-User.J

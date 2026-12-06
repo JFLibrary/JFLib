@@ -13,9 +13,9 @@ prompt.it: Lampada da scrivania snodata in pianta, in scala: base, braccio e par
 prompt.fr: Lampe de bureau articulée vue de dessus, à l'échelle : pied, bras et abat-jour.
 keywords.de: Schreibtischlampe, Leuchte, Lampe, Gelenkleuchte, Büro
 keywords.en: desk lamp, lamp, light, task light, office
-keywords.es: lámpara de escritorio, lámpara, luz, oficina
-keywords.it: lampada da scrivania, lampada, luce, ufficio
-keywords.fr: lampe de bureau, lampe, lumière, bureau
+keywords.es: lámpara de escritorio, flexo, lámpara, luz, oficina
+keywords.it: lampada da scrivania, lampada, luce, illuminazione, ufficio
+keywords.fr: lampe de bureau, lampe, lumière, éclairage, bureau
 scale: 1:50
 
 [Shape]

@@ -1,0 +1,76 @@
+# Erzeugt von stencils/make_furnishing.py (JD46) -- nicht von Hand ändern.
+# Tablettschrank (SH-207, Visio: „Tablettschi…“): schmaler Unterschrank, Arbeitsplatte, vorn die Front (eine Fuge).
+master: Tray cabinet
+name.de: Tablettschrank
+name.en: Tray cabinet
+name.es: Mueble bandejero
+name.it: Base portateglie
+name.fr: Meuble range-plateaux
+prompt.de: Schmaler Unterschrank (15 cm) für Bleche und Tabletts in Draufsicht, maßstäblich: Arbeitsplatte, vorn die Front; die Größe steht in den Shape-Daten.
+prompt.en: Narrow base cabinet (15 cm) for trays and baking sheets in top view, to scale: worktop, the front in front; the size is in the shape data.
+prompt.es: Mueble bajo estrecho (15 cm) para bandejas en planta, a escala: encimera, delante el frente; el tamaño está en los datos de la forma.
+prompt.it: Base stretta (15 cm) per teglie e vassoi in pianta, in scala: piano di lavoro, davanti il frontale; le dimensioni sono nei dati della forma.
+prompt.fr: Meuble bas étroit (15 cm) pour plateaux et plaques vu de dessus, à l'échelle : plan de travail, devant la façade ; la taille est dans les données de la forme.
+keywords.de: Tablettschrank, Tablettfach, Backblechschrank, Unterschrank, schmal, Küche
+keywords.en: tray cabinet, tray divider, baking sheet cabinet, base cabinet, narrow, kitchen
+keywords.es: mueble bandejero, bandejero, mueble bajo, estrecho, cocina
+keywords.it: base portateglie, portateglie, base, stretta, cucina
+keywords.fr: meuble range-plateaux, range-plateaux, meuble bas, étroit, cuisine
+scale: 1:50
+
+[Shape]
+Width = SETATREF(Prop.Width)
+Height = SETATREF(Prop.Depth)
+
+[User]
+# Fuge zwischen Flächen, 1 mm auf dem Papier, höchstens 8 % der kleineren Seite
+J: Value = MIN(1 mm*ThePage!DrawingScale/ThePage!PageScale,MIN(Width,Height)*0.08)
+   Value.us = MIN(0.04 in*ThePage!DrawingScale/ThePage!PageScale,MIN(Width,Height)*0.08)
+
+[Property]
+Width: Type = 2
+       Label.de = "Breite"
+       Label.en = "Width"
+       Label.es = "Anchura"
+       Label.it = "Larghezza"
+       Label.fr = "Largeur"
+       Prompt.de = "Breite (quer zur Vorderseite)"
+       Prompt.en = "Width (along the front)"
+       Prompt.es = "Anchura (a lo largo del frente)"
+       Prompt.it = "Larghezza (lungo il fronte)"
+       Prompt.fr = "Largeur (le long de la façade)"
+       Format = "0 u"
+       Format.us = "0.# u"
+       Value = 150 mm
+       Value.us = 5.90551 in
+Depth: Type = 2
+       Label.de = "Tiefe"
+       Label.en = "Depth"
+       Label.es = "Profundidad"
+       Label.it = "Profondità"
+       Label.fr = "Profondeur"
+       Prompt.de = "Tiefe (von vorn nach hinten)"
+       Prompt.en = "Depth (from front to back)"
+       Prompt.es = "Profundidad (de delante hacia atrás)"
+       Prompt.it = "Profondità (dal fronte al retro)"
+       Prompt.fr = "Profondeur (de l'avant vers l'arrière)"
+       Format = "0 u"
+       Format.us = "0.# u"
+       Value = 600 mm
+       Value.us = 23.62205 in
+
+# Arbeitsplatte
+[Geometry]
+MoveTo  X = 0; Y = Height*0.1+User.J*0.5
+LineTo  X = Width; Y = Height*0.1+User.J*0.5
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = Height*0.1+User.J*0.5
+
+# Front
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height*0.1-User.J*0.5
+LineTo  X = 0; Y = Height*0.1-User.J*0.5
+LineTo  X = 0; Y = 0

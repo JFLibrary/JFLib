@@ -13,9 +13,9 @@ prompt.it: Tavolo da biliardo americano (8 piedi) in pianta, in scala: sponda co
 prompt.fr: Table de billard américain (8 pieds) vue de dessus, à l'échelle : bande avec six poches, le tapis.
 keywords.de: Poolbillardtisch, Billard, Billardtisch, Freizeit, Spiel
 keywords.en: pool table, billiards, billiard table, leisure, game
-keywords.es: billar, mesa de billar, ocio, juego
-keywords.it: biliardo, tavolo da biliardo, tempo libero, gioco
-keywords.fr: billard, table de billard, loisirs, jeu
+keywords.es: billar, mesa de billar, billar americano, ocio, juego
+keywords.it: biliardo, tavolo da biliardo, biliardo americano, tempo libero, gioco
+keywords.fr: billard, table de billard, billard américain, loisirs, jeu
 scale: 1:50
 
 [Shape]

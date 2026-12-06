@@ -1,0 +1,90 @@
+# Erzeugt von stencils/make_furnishing.py (JD46) -- nicht von Hand ändern.
+# Telefonanlage (SH-169): hinten an der Wand die Schiene, davor das Gehäuse mit drei runden Löchern, darin die
+# Kabel, je eine Fuge.
+master: Wall-mounted PBX
+name.de: Telefonanlage
+name.en: PBX
+name.es: Centralita telefónica
+name.it: Centralino telefonico
+name.fr: Autocommutateur
+prompt.de: Telefonanlage im Wandgehäuse in Draufsicht, maßstäblich: hinten die Wandschiene, davor das Gehäuse mit den Kabeleinführungen; die Größe steht in den Shape-Daten.
+prompt.en: Telephone system (PBX) in a wall housing in top view, to scale: the wall rail behind, the housing with the cable entries in front of it; the size is in the shape data.
+prompt.es: Centralita telefónica en caja mural en planta, a escala: detrás el riel de pared, delante la caja con las entradas de cables; el tamaño está en los datos de la forma.
+prompt.it: Centralino telefonico in custodia a parete in pianta, in scala: dietro la guida a muro, davanti la custodia con gli ingressi dei cavi; le dimensioni sono nei dati della forma.
+prompt.fr: Autocommutateur (PABX) en boîtier mural vu de dessus, à l'échelle : le rail mural derrière, devant le boîtier avec les entrées de câbles ; la taille est dans les données de la forme.
+keywords.de: Telefonanlage, TK-Anlage, Nebenstellenanlage, PBX, Telefon, Büro
+keywords.en: PBX, telephone system, private branch exchange, phone system, telephone, office
+keywords.es: centralita telefónica, centralita, PBX, telefonía, teléfono, oficina
+keywords.it: centralino telefonico, centralino, PBX, telefonia, telefono, ufficio
+keywords.fr: autocommutateur, PABX, standard téléphonique, téléphonie, téléphone, bureau
+scale: 1:50
+
+[Shape]
+Width = SETATREF(Prop.Width)
+Height = SETATREF(Prop.Depth)
+
+[User]
+# Fuge zwischen Flächen, 1 mm auf dem Papier, höchstens 8 % der kleineren Seite
+J: Value = MIN(1 mm*ThePage!DrawingScale/ThePage!PageScale,MIN(Width,Height)*0.08)
+   Value.us = MIN(0.04 in*ThePage!DrawingScale/ThePage!PageScale,MIN(Width,Height)*0.08)
+
+[Property]
+Width: Type = 2
+       Label.de = "Breite"
+       Label.en = "Width"
+       Label.es = "Anchura"
+       Label.it = "Larghezza"
+       Label.fr = "Largeur"
+       Prompt.de = "Breite (quer zur Vorderseite)"
+       Prompt.en = "Width (along the front)"
+       Prompt.es = "Anchura (a lo largo del frente)"
+       Prompt.it = "Larghezza (lungo il fronte)"
+       Prompt.fr = "Largeur (le long de la façade)"
+       Format = "0 u"
+       Format.us = "0.# u"
+       Value = 450 mm
+       Value.us = 17.71654 in
+Depth: Type = 2
+       Label.de = "Tiefe"
+       Label.en = "Depth"
+       Label.es = "Profundidad"
+       Label.it = "Profondità"
+       Label.fr = "Profondeur"
+       Prompt.de = "Tiefe (von vorn nach hinten)"
+       Prompt.en = "Depth (from front to back)"
+       Prompt.es = "Profundidad (de delante hacia atrás)"
+       Prompt.it = "Profondità (dal fronte al retro)"
+       Prompt.fr = "Profondeur (de l'avant vers l'arrière)"
+       Format = "0 u"
+       Format.us = "0.# u"
+       Value = 150 mm
+       Value.us = 5.90551 in
+
+# Wandschiene
+[Geometry]
+MoveTo  X = 0; Y = Height*0.8+User.J*0.5
+LineTo  X = Width; Y = Height*0.8+User.J*0.5
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = Height*0.8+User.J*0.5
+
+# Gehäuse mit Kabeleinführungen
+[Geometry]
+MoveTo  X = Width*0.03333; Y = 0
+LineTo  X = Width*0.96667; Y = 0
+LineTo  X = Width*0.96667; Y = Height*0.8-User.J*0.5
+LineTo  X = Width*0.03333; Y = Height*0.8-User.J*0.5
+LineTo  X = Width*0.03333; Y = 0
+Ellipse  X = Width*0.26667; Y = Height*0.4; A = Width*0.26667+Width*0.04444+User.J; B = Height*0.4; C = Width*0.26667; D = Height*0.4+Height*0.13333+User.J
+Ellipse  X = Width*0.5; Y = Height*0.4; A = Width*0.5+Width*0.04444+User.J; B = Height*0.4; C = Width*0.5; D = Height*0.4+Height*0.13333+User.J
+Ellipse  X = Width*0.73333; Y = Height*0.4; A = Width*0.73333+Width*0.04444+User.J; B = Height*0.4; C = Width*0.73333; D = Height*0.4+Height*0.13333+User.J
+
+# Kabel
+[Geometry]
+Ellipse  X = Width*0.26667; Y = Height*0.4; A = Width*0.26667+Width*0.04444; B = Height*0.4; C = Width*0.26667; D = Height*0.4+Height*0.13333
+
+[Geometry]
+Ellipse  X = Width*0.5; Y = Height*0.4; A = Width*0.5+Width*0.04444; B = Height*0.4; C = Width*0.5; D = Height*0.4+Height*0.13333
+
+[Geometry]
+Ellipse  X = Width*0.73333; Y = Height*0.4; A = Width*0.73333+Width*0.04444; B = Height*0.4; C = Width*0.73333; D = Height*0.4+Height*0.13333

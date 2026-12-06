@@ -1,0 +1,90 @@
+# Erzeugt von stencils/make_furnishing.py (JD46) -- nicht von Hand ändern.
+# Liege (SH-188, Visio: „Liegestuhl“): Rahmen mit Loch, darin die Liegefläche aus Rückenteil (oben) und
+# Fußteil, je eine Fuge.
+master: Lounger
+name.de: Liege
+name.en: Lounger
+name.es: Tumbona
+name.it: Lettino
+name.fr: Chaise longue
+prompt.de: Liege in Draufsicht, maßstäblich: Rahmen, darin die Liegefläche mit Rückenteil (oben) und Fußteil; die Größe steht in den Shape-Daten.
+prompt.en: Lounger in top view, to scale: frame, inside it the lying surface with the backrest (top) and the foot part; the size is in the shape data.
+prompt.es: Tumbona en planta, a escala: bastidor y dentro la superficie con el respaldo (arriba) y la parte de los pies; el tamaño está en los datos de la forma.
+prompt.it: Lettino in pianta, in scala: telaio e all'interno il piano con lo schienale (in alto) e la parte dei piedi; le dimensioni sono nei dati della forma.
+prompt.fr: Chaise longue vue de dessus, à l'échelle : cadre et à l'intérieur la surface avec le dossier (en haut) et la partie pieds ; la taille est dans les données de la forme.
+keywords.de: Liegestuhl, Liege, Sonnenliege, Gartenliege, Relaxliege, Möbel
+keywords.en: lounger, sun lounger, chaise longue, deck chair, daybed, furniture
+keywords.es: tumbona, hamaca, chaise longue, terraza, jardín, mueble
+keywords.it: lettino, sdraio, chaise longue, terrazza, giardino, mobile
+keywords.fr: chaise longue, transat, bain de soleil, terrasse, jardin, mobilier
+scale: 1:50
+
+[Shape]
+Width = SETATREF(Prop.Width)
+Height = SETATREF(Prop.Depth)
+
+[User]
+# Fuge zwischen Flächen, 1 mm auf dem Papier, höchstens 8 % der kleineren Seite
+J: Value = MIN(1 mm*ThePage!DrawingScale/ThePage!PageScale,MIN(Width,Height)*0.08)
+   Value.us = MIN(0.04 in*ThePage!DrawingScale/ThePage!PageScale,MIN(Width,Height)*0.08)
+
+[Property]
+Width: Type = 2
+       Label.de = "Breite"
+       Label.en = "Width"
+       Label.es = "Anchura"
+       Label.it = "Larghezza"
+       Label.fr = "Largeur"
+       Prompt.de = "Breite (quer zur Vorderseite)"
+       Prompt.en = "Width (along the front)"
+       Prompt.es = "Anchura (a lo largo del frente)"
+       Prompt.it = "Larghezza (lungo il fronte)"
+       Prompt.fr = "Largeur (le long de la façade)"
+       Format = "0 u"
+       Format.us = "0.# u"
+       Value = 700 mm
+       Value.us = 27.55906 in
+Depth: Type = 2
+       Label.de = "Tiefe"
+       Label.en = "Depth"
+       Label.es = "Profundidad"
+       Label.it = "Profondità"
+       Label.fr = "Profondeur"
+       Prompt.de = "Tiefe (von vorn nach hinten)"
+       Prompt.en = "Depth (from front to back)"
+       Prompt.es = "Profundidad (de delante hacia atrás)"
+       Prompt.it = "Profondità (dal fronte al retro)"
+       Prompt.fr = "Profondeur (de l'avant vers l'arrière)"
+       Format = "0 u"
+       Format.us = "0.# u"
+       Value = 1900 mm
+       Value.us = 74.80315 in
+
+# Rahmen
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+MoveTo  X = Width*0.1; Y = Height*0.03684
+LineTo  X = Width*0.9; Y = Height*0.03684
+LineTo  X = Width*0.9; Y = Height*0.96316
+LineTo  X = Width*0.1; Y = Height*0.96316
+LineTo  X = Width*0.1; Y = Height*0.03684
+
+# Rückenteil
+[Geometry]
+MoveTo  X = Width*0.1+User.J; Y = Height*0.65789+User.J*0.5
+LineTo  X = Width*0.9-User.J; Y = Height*0.65789+User.J*0.5
+LineTo  X = Width*0.9-User.J; Y = Height*0.96316-User.J
+LineTo  X = Width*0.1+User.J; Y = Height*0.96316-User.J
+LineTo  X = Width*0.1+User.J; Y = Height*0.65789+User.J*0.5
+
+# Fußteil
+[Geometry]
+MoveTo  X = Width*0.1+User.J; Y = Height*0.03684+User.J
+LineTo  X = Width*0.9-User.J; Y = Height*0.03684+User.J
+LineTo  X = Width*0.9-User.J; Y = Height*0.65789-User.J*0.5
+LineTo  X = Width*0.1+User.J; Y = Height*0.65789-User.J*0.5
+LineTo  X = Width*0.1+User.J; Y = Height*0.03684+User.J
