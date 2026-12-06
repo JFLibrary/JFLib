@@ -95,6 +95,14 @@ and lock objects do not see each other: every holder of a repository must take i
 so a program that forces `DavLock::Objects` on a server with class 2 must do so for all of
 them.
 
+`cas::remote::SftpStore` keeps a repository in a folder of an SFTP server, through
+`jflib-netfs`'s `Sftp` over an SSH channel. A file is made in `tmp/` exclusively, written,
+synced (`fsync@openssh.com`), its size checked, and renamed onto its name with
+`posix-rename@openssh.com`, which replaces a file atomically; on a server without it a file that
+is there is replaced as on WebDAV, by moving the old version aside first and back on a failure. Its lock
+is made of lock objects, their age measured by the server's clock (the time of a file written
+for that).
+
 A store keeps four rules. A `put` is atomic and durable: once it returns, the whole object is
 there, also after a crash, and a failed one leaves the old object or none, never a part of one.
 (A store on a server cannot always tell: a write whose answer was lost on the way may have been

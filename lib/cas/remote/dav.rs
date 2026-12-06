@@ -63,7 +63,7 @@ use netfs::dav::Dav;
 use plat::sync::Mutex;
 
 use super::lock::{self, LockKeeper, LockRoom, LockState, LockTimes, Ticket};
-use super::{io_err, name_at, object_path};
+use super::{aside_of, io_err, name_at, object_path, ASIDE};
 use crate::store::{Kind, Store, StoreLock};
 use crate::{CasError, CasResult};
 
@@ -80,17 +80,6 @@ pub enum DavLock {
 
 /// files of tmp/ this old are what a crash left
 const TMP_STALE_S: i64 = 86_400;
-
-/// what follows the file's name in tmp/ for an old version moved aside ("repo.json.old.<time>")
-const ASIDE: &str = ".old.";
-
-/// the object (kind, name) whose old version lies in tmp/ as `leaf` + ASIDE + ...
-fn aside_of(leaf: &str) -> Option<(Kind, String)> {
-    if let Some(n) = name_at(Kind::Config, leaf) {
-        return Some((Kind::Config, n));
-    }
-    name_at(Kind::Snapshot, &format!("snapshots/{}", leaf)).map(|n| (Kind::Snapshot, n))
-}
 
 /// a repository in a folder of a WebDAV server
 pub struct DavStore {
@@ -224,23 +213,6 @@ impl LockKeeper for ServerLock {
         let i = &self.inner;
         let _ = i.dav.unlock(&i.at("LOCK"), token);
     }
-}
-
-/// The end of a file name in tmp/: the local time (in nanoseconds, never the same twice in this
-/// process) before a random part, so of two left behind in the same second of the server's clock
-/// the later one sorts last.
-fn tmp_suffix() -> String {
-    static LAST: core::sync::atomic::AtomicU64 = core::sync::atomic::AtomicU64::new(0);
-    let now = u64::try_from(plat::unix_time_ns()).unwrap_or(0);
-    let mut prev = LAST.load(core::sync::atomic::Ordering::SeqCst);
-    let t = loop {
-        let t = now.max(prev + 1);
-        match LAST.compare_exchange(prev, t, core::sync::atomic::Ordering::SeqCst, core::sync::atomic::Ordering::SeqCst) {
-            Ok(_) => break t,
-            Err(p) => prev = p,
-        }
-    };
-    format!("{:016x}{}", t, crypto::hex(&plat::random_bytes::<4>()))
 }
 
 /// whether a server lock granted for `granted_s` outlasts `lost_ms`
@@ -556,7 +528,7 @@ impl Store for DavStore {
         let (dir, leaf) = key.rsplit_once('/').unwrap_or(("", key.as_str()));
         i.folder(dir)?;
         i.folder(&i.at("tmp"))?;
-        let tmp = i.at(&format!("tmp/{}.{}", leaf, tmp_suffix()));
+        let tmp = i.at(&format!("tmp/{}.{}", leaf, super::tmp_suffix()));
         // (the file in tmp/ goes under the write's lock only: else the next holder's tidy_tmp)
         let undo = |e: CasError| {
             let _ = self.remove_under(&tmp, ticket);
@@ -591,7 +563,7 @@ impl Store for DavStore {
         }
         // a replacement: the old one aside, the new one onto the free name, the old one gone; a
         // failure puts the old one back (never over another: Overwrite F), or leaves it in tmp/
-        let aside = i.at(&format!("tmp/{}{}{}", leaf, ASIDE, tmp_suffix()));
+        let aside = i.at(&format!("tmp/{}{}{}", leaf, ASIDE, super::tmp_suffix()));
         self.shift(&key, &aside, old_size, false, ticket).map_err(|e| self.lost_or(ticket, undo(e)))?;
         if let Err(e) = self.shift(&tmp, &key, size, false, ticket) {
             // (back only while the lock is held: else it stays in tmp/ for the next holder,

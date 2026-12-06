@@ -1,10 +1,14 @@
 // netfs -- remote files: clients for S3 and the other object stores that speak its API (SigV4)
-// and for WebDAV, on netio's HTTP client
+// and for WebDAV, on netio's HTTP client, and for SFTP over any netio::Stream (an SSH channel)
 //
 //   dav        Dav::new(Config, netio::client::Client): get, get_range, put, mkcol, move_to,
 //              delete (delete_if), list (PROPFIND Depth 1, checked like S3's listings), stat,
 //              lock / refresh / unlock, options (its classes); Basic authentication (over https
 //              or to this machine, never in the clear to another)
+//   sftp       Sftp::new(stream) / Sftp::connect(connector): stat, read_file, read_range,
+//              write_file (in flight, fsync, its size checked), list, mkdir, remove (remove_if),
+//              rmdir, rename (posix-rename: atomic replace), realpath; new sessions after a
+//              broken connection; sftp::proto, the protocol without I/O for both sides
 //   s3         Bucket::new(Config, netio::client::Client): get, get_range, head, put, delete
 //              (put_if / delete_if), list (ListObjectsV2, every page; a listing found broken
 //              is an error, never a part of one -- one whose server counts less in KeyCount
@@ -13,7 +17,7 @@
 //              for MinIO, Ceph, Garage, R2 ...
 //   sigv4      AWS Signature Version 4 on the headers: Credentials, sign, its steps
 //   Error      what a call of this crate ends with (NotFound, Exists, Locked, Denied, Server,
-//              Protocol, Http)
+//              Protocol, Http, Connection)
 //   Retry      how often an idempotent request is tried again after a transient failure (the
 //              connection, 500 / 502 / 503 / 504, 429, S3's SlowDown) and how long it waits;
 //              the _if calls ask the caller before every second try (a write it may no longer
@@ -40,6 +44,7 @@ extern crate alloc;
 
 pub mod dav;
 pub mod s3;
+pub mod sftp;
 pub mod sigv4;
 
 use alloc::format;
@@ -69,6 +74,8 @@ pub enum Error {
     Protocol(String),
     /// the connection, TLS, the HTTP layer (netio's error)
     Http(HttpError),
+    /// a connection that is not HTTP broke (SFTP: the channel ended, a read timed out)
+    Connection(String),
 }
 
 impl core::fmt::Display for Error {
@@ -82,6 +89,7 @@ impl core::fmt::Display for Error {
             Error::Server { status, code, message } => write!(f, "server error {} {}: {}", status, code, message),
             Error::Protocol(s) => write!(f, "protocol: {}", s),
             Error::Http(e) => write!(f, "{}", e),
+            Error::Connection(s) => write!(f, "connection: {}", s),
         }
     }
 }

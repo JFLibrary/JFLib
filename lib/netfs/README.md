@@ -2,11 +2,12 @@
 
 Clients for files on servers, part of [JFLib](https://jflib.org): Amazon S3 and the many services
 that speak its API (MinIO, Ceph, Garage, Cloudflare R2 and others), with AWS Signature Version 4,
-and WebDAV (Nextcloud, ownCloud, Apache, nginx, a NAS).
+WebDAV (Nextcloud, ownCloud, Apache, nginx, a NAS) and SFTP (OpenSSH and every server that speaks
+its version 3).
 It is plain Rust, without the standard library and without a line of `unsafe` code, on top of
 JFLib's own HTTP client, so TLS, proxies, connection pools and timeouts are set in one place.
-Backups (JFLib's `cas` keeps whole repositories in a bucket or a WebDAV folder with it), uploads,
-sync tools and anything else that keeps data on a server can use it.
+Backups (JFLib's `cas` keeps whole repositories on all three with it), uploads, sync tools and
+anything else that keeps data on a server can use it.
 
 ## How it is used
 
@@ -56,6 +57,22 @@ deletes, lists a folder (PROPFIND with Depth 1) and takes, renews and gives up e
 servers with class 2; `Lock::timeout_s` is the time the server says it granted, which may be less
 than asked (RFC 4918 10.7).
 
+SFTP runs over any of JFLib's streams; over SSH that is a channel of `netio::ssh`. With a
+connector the client makes a new session whenever a connection breaks and tries the operation
+again:
+
+```rust
+use jflib::netfs::sftp::{connector, Sftp, Write};
+
+let sftp = Sftp::connect(connector(move || open_channel()))?;   // an SSH channel with sftp-server
+sftp.write_file("backups/notes.txt", b"...", Write { exclusive: true, fsync: true })?;
+let head = sftp.read_range("backups/notes.txt", 0, 100)?;
+sftp.rename("backups/notes.txt", "backups/old.txt", true)?;   // posix-rename: atomic replace
+```
+
+Reads and writes keep several requests in flight, and a read that the server answers short is
+asked for again. `sftp::proto` is the protocol without I/O for both sides, for tests and servers.
+
 ## What it checks
 
 Nothing a server answers is taken on trust beyond what can be checked. A body must come with its
@@ -78,7 +95,9 @@ itself, or it says nothing about it; one that leaves members out cannot be found
 says nothing of how many there are. Keys come URL-encoded, so a key with characters XML
 cannot carry still lists. A missing bucket is an error, not an empty one. A PROPFIND answer must list only
 entries directly in the folder asked for, give every file its size and time and carry no error
-status; anything else is an error too.
+status; anything else is an error too. SFTP's packets are bounded, a file written must have its
+size afterwards and its CLOSE must succeed, and an answer to no request or more data than asked
+for ends the session.
 
 Transient failures (the connection, 500, 502, 503, 504, 429 and S3's `SlowDown`) are tried again
 with waits that double and carry a random part (`Retry`); every request of a `Bucket` is safe to
@@ -111,8 +130,9 @@ version and are released together.
 ## What's new in 0.2.2
 
 The crate is new: S3 with SigV4 (get, ranges, head, put, delete, listings in pages), checked against
-AWS's own signing examples, and WebDAV (files, folders, PROPFIND, MOVE, locks); both against test
-servers that break their answers on purpose and against rclone. It comes with the next release;
+AWS's own signing examples, WebDAV (files, folders, PROPFIND, MOVE, locks) and SFTP (files in
+flight, fsync, atomic rename, new sessions after a broken connection); all against test servers
+that break their answers on purpose, and against rclone and OpenSSH. It comes with the next release;
 the [changelog](https://docs.rs/crate/jflib-netfs/latest/source/CHANGELOG.md) has the details.
 
 ## Documentation

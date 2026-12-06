@@ -1,0 +1,211 @@
+// netfssftpt -- netfs::sftp (part of the group netfs): the codec both ways (every request and
+// answer through its bytes and back, a framer fed byte by byte, a length over the limit, a NAME
+// that claims more entries than it holds, bytes left over, a STATUS without its message as old
+// servers send it), then the client against sftpsrv: extensions, folders, files written in
+// pieces in flight (fsync where offered), read whole and in ranges, exclusive creation, stat,
+// listings in several answers, rename with and without replacing, remove, realpath, names of
+// any letter -- and the faults: a connection that closes at a READ or a READDIR (a new session,
+// the operation again; without a connector an error and the session ended), READs that answer
+// half (asked again), a WRITE that fails (the session goes on) or is stored by half, an answer
+// to no request, a packet over the limit, more data than asked, a server without posix-rename
+// and fsync.
+
+use alloc::format;
+use alloc::string::String;
+use alloc::vec::Vec;
+
+use netfs::sftp::proto::{self, codes, open, Attrs, Framer, Name, Reply, Request};
+use netfs::sftp::{connector, Sftp, Write};
+use netfs::{Error, Retry};
+
+use crate::sftpsrv::{Fault, SftpSrv};
+use crate::T;
+
+pub fn quick() -> Retry {
+    Retry { attempts: 4, first_ms: 10, max_ms: 40 }
+}
+
+/// a client of the test server that makes a new session when a connection breaks
+pub fn client(srv: &SftpSrv, retry: Retry) -> Option<Sftp> {
+    let port = srv.port;
+    let c = connector(move || {
+        let s = plat::net::TcpStream::connect(&plat::net::SocketAddr::new(plat::net::IpAddr::LOCALHOST_V4, port), 5000).map_err(|e| Error::Connection(format!("{}", e)))?;
+        Ok(alloc::boxed::Box::new(s) as alloc::boxed::Box<dyn netio::Stream>)
+    });
+    Sftp::connect(c).ok().map(|s| s.with_retry(retry).with_timeout(5000))
+}
+
+pub fn run(t: &mut T) {
+    codec(t);
+    let Some(srv) = SftpSrv::start() else {
+        t.check("sftp: the test server starts", false);
+        return;
+    };
+    let Some(c) = client(&srv, quick()) else {
+        t.check("sftp: a session", false);
+        return;
+    };
+    files(t, &srv, &c);
+    faults(t, &srv, &c);
+}
+
+fn codec(t: &mut T) {
+    let attrs = Attrs { size: Some(1 << 40), uid_gid: Some((1, 2)), perm: Some(0o100644), times: Some((3, 4)), ext: alloc::vec![(String::from("x@y"), Vec::from(&b"z"[..]))] };
+    let reqs = [
+        Request::Open { path: String::from("a/b c€"), flags: open::WRITE | open::CREAT | open::EXCL, attrs: attrs.clone() },
+        Request::Close { handle: Vec::from(&b"h1"[..]) },
+        Request::Read { handle: Vec::from(&b"h"[..]), off: u64::MAX - 5, len: 32768 },
+        Request::Write { handle: Vec::from(&b"h"[..]), off: 7, data: Vec::from(&b"data"[..]) },
+        Request::Lstat(String::from("l")),
+        Request::Fstat(Vec::from(&b"f"[..])),
+        Request::Setstat { path: String::from("s"), attrs: Attrs::default() },
+        Request::Fsetstat { handle: Vec::from(&b"f"[..]), attrs: attrs.clone() },
+        Request::Opendir(String::from(".")),
+        Request::Readdir(Vec::from(&b"d"[..])),
+        Request::Remove(String::from("r")),
+        Request::Mkdir { path: String::from("m"), attrs: Attrs { perm: Some(0o700), ..Attrs::default() } },
+        Request::Rmdir(String::from("rd")),
+        Request::Realpath(String::from(".")),
+        Request::Stat(String::from("st")),
+        Request::Rename { from: String::from("a"), to: String::from("b") },
+        Request::Extended { name: String::from(proto::EXT_POSIX_RENAME), data: proto::ext_paths("x", "y") },
+    ];
+    let mut all = true;
+    for (i, r) in reqs.iter().enumerate() {
+        let p = proto::request(i as u32 + 7, r);
+        all &= proto::parse_request(&p[4..]) == Ok((i as u32 + 7, r.clone())) && u32::from_be_bytes([p[0], p[1], p[2], p[3]]) as usize == p.len() - 4;
+    }
+    t.check("sftp codec: every request through its bytes and back", all);
+    let reps = [
+        Reply::Status { code: codes::EOF, message: String::from("end") },
+        Reply::Handle(Vec::from(&b"h9"[..])),
+        Reply::Data(alloc::vec![7u8; 1000]),
+        Reply::Name(alloc::vec![Name { name: String::from("a"), long: String::from("-rw a"), attrs: attrs.clone() }, Name::default()]),
+        Reply::Attrs(attrs.clone()),
+        Reply::Extended(proto::ext_limits((1, 2, 3, 4))),
+    ];
+    let mut all = true;
+    for (i, r) in reps.iter().enumerate() {
+        let p = proto::reply(i as u32, r);
+        all &= proto::parse_reply(&p[4..]) == Ok((i as u32, r.clone()));
+    }
+    t.check("sftp codec: every answer through its bytes and back", all);
+    t.eq("sftp codec: limits", proto::parse_limits(&proto::ext_limits((1, 2, 3, 4))), Ok((1, 2, 3, 4)));
+    let v = proto::version_packet(3, &[(String::from(proto::EXT_FSYNC), Vec::from(&b"1"[..]))]);
+    t.eq("sftp codec: VERSION with an extension", proto::parse_version(&v[4..]), Ok((3, alloc::vec![(String::from(proto::EXT_FSYNC), Vec::from(&b"1"[..]))])));
+    t.eq("sftp codec: INIT", proto::parse_init(&proto::init(3)[4..]), Ok(3));
+    // a framer fed byte by byte
+    let mut stream = proto::reply(1, &reps[2]);
+    stream.extend(proto::reply(2, &reps[0]));
+    let mut f = Framer::new(proto::MAX_PACKET);
+    let mut got = Vec::new();
+    for b in &stream {
+        f.push(core::slice::from_ref(b));
+        while let Ok(Some(p)) = f.next() {
+            got.push(proto::parse_reply(&p).ok());
+        }
+    }
+    t.check("sftp codec: a framer fed byte by byte", got == [Some((1, reps[2].clone())), Some((2, reps[0].clone()))] && f.pending() == 0);
+    let mut f = Framer::new(proto::MAX_PACKET);
+    f.push(&((proto::MAX_PACKET + 1) as u32).to_be_bytes());
+    t.check("sftp codec: a length over the limit", matches!(f.next(), Err(Error::Protocol(_))));
+    // a NAME that claims a million entries in 20 bytes, bytes left over, a packet that ends early
+    let mut bad = alloc::vec![proto::NAME, 0, 0, 0, 1];
+    bad.extend_from_slice(&1_000_000u32.to_be_bytes());
+    bad.extend_from_slice(&[0u8; 12]);
+    t.check("sftp codec: a NAME claiming more entries than it holds", matches!(proto::parse_reply(&bad), Err(Error::Protocol(_))));
+    let mut extra = Vec::from(&proto::reply(3, &reps[1])[4..]);
+    extra.push(0);
+    t.check("sftp codec: bytes left over", matches!(proto::parse_reply(&extra), Err(Error::Protocol(_))));
+    let p = proto::reply(3, &reps[2]);
+    t.check("sftp codec: a packet that ends early", matches!(proto::parse_reply(&p[4..p.len() - 1]), Err(Error::Protocol(_))));
+    // a STATUS that ends after its code (servers before the draft's message and language)
+    let old = [proto::STATUS, 0, 0, 0, 5, 0, 0, 0, 2];
+    t.eq("sftp codec: a STATUS without its message", proto::parse_reply(&old), Ok((5, Reply::Status { code: codes::NO_SUCH_FILE, message: String::new() })));
+}
+
+fn files(t: &mut T, srv: &SftpSrv, c: &Sftp) {
+    t.check("sftp: extensions", c.extensions().is_ok_and(|e| e.iter().any(|n| n == proto::EXT_POSIX_RENAME) && e.iter().any(|n| n == proto::EXT_FSYNC)));
+    t.check("sftp: a folder, and again", c.mkdir("a") == Ok(true) && c.mkdir("a") == Ok(false));
+    t.check("sftp: a folder whose parent is not there", c.mkdir("x/y").is_err());
+    let data: Vec<u8> = (0..100_000u32).map(|i| (i * 11 + i / 13) as u8).collect();
+    let syncs = srv.fsyncs();
+    t.eq("sftp: a file written in pieces in flight, synced", c.write_file("a/one.bin", &data, Write { exclusive: false, fsync: true }), Ok(true));
+    t.check("sftp: ... as sent, one fsync", srv.file("a/one.bin").as_deref() == Some(&data[..]) && srv.fsyncs() == syncs + 1);
+    t.eq("sftp: read whole", c.read_file("a/one.bin").ok().flatten(), Some(data.clone()));
+    t.eq("sftp: a range across pieces", c.read_range("a/one.bin", 30_000, 40_000).ok(), Some(Vec::from(&data[30_000..70_000])));
+    t.eq("sftp: a range past the end is shorter", c.read_range("a/one.bin", 99_990, 100).ok(), Some(Vec::from(&data[99_990..])));
+    t.eq("sftp: a range after the end is empty", c.read_range("a/one.bin", 100_000, 10), Ok(Vec::new()));
+    t.eq("sftp: a file that is not there", c.read_file("a/none"), Ok(None));
+    t.eq("sftp: a range of a file that is not there", c.read_range("a/none", 0, 10), Err(Error::NotFound));
+    t.check("sftp: an empty file", c.write_file("a/empty", b"", Write::default()).is_ok() && c.read_file("a/empty") == Ok(Some(Vec::new())));
+    t.check("sftp: made exclusively: refused where a file is", c.write_file("a/one.bin", b"x", Write { exclusive: true, fsync: false }).is_err() && srv.file("a/one.bin").as_deref() == Some(&data[..]));
+    let st = c.stat("a/one.bin");
+    t.check("sftp: stat", st.as_ref().is_ok_and(|a| a.as_ref().is_some_and(|a| a.size == Some(100_000) && a.is_file() && a.mtime().is_some_and(|m| (m - srv.now()).abs() < 5))));
+    t.check("sftp: stat of a folder", c.stat("a").is_ok_and(|a| a.is_some_and(|a| a.is_dir())));
+    t.eq("sftp: stat of nothing", c.stat("a/none"), Ok(None));
+    let odd = "a/b c+d%20€ ü.bin";
+    t.check("sftp: a name of any letter", c.write_file(odd, b"odd", Write::default()).is_ok() && c.read_file(odd).ok().flatten().as_deref() == Some(&b"odd"[..]));
+    for i in 0..8 {
+        let _ = c.write_file(&format!("a/k{}", i), b"k", Write::default());
+    }
+    let l = c.list("a");
+    t.check(&format!("sftp: a listing in several answers ({:?})", l.as_ref().map(|l| l.len())), l.as_ref().is_ok_and(|l| l.len() == 11 && l.iter().any(|n| n.name == "b c+d%20€ ü.bin" && n.attrs.size == Some(3)) && !l.iter().any(|n| n.name == "." || n.name == "..")));
+    t.eq("sftp: a folder that is not there", c.list("nothing").map(|l| l.len()), Err(Error::NotFound));
+    t.check("sftp: rename onto a free name", c.rename("a/k0", "a/k0b", false).is_ok() && srv.file("a/k0").is_none() && srv.file("a/k0b").is_some());
+    t.check("sftp: rename without replacing onto a file: refused", c.rename("a/k1", "a/k0b", false).is_err() && srv.file("a/k1").is_some());
+    t.check("sftp: rename replacing (posix-rename)", c.rename("a/k1", "a/k0b", true).is_ok() && srv.file("a/k1").is_none());
+    t.eq("sftp: rename of nothing", c.rename("a/none", "a/x", true), Err(Error::NotFound));
+    t.check("sftp: remove, and again", c.remove("a/k0b").is_ok() && srv.file("a/k0b").is_none() && c.remove("a/k0b").is_ok());
+    t.check("sftp: rmdir", c.mkdir("a/sub") == Ok(true) && c.rmdir("a/sub").is_ok() && c.stat("a/sub") == Ok(None));
+    t.check("sftp: realpath", c.realpath("a/./b").is_ok_and(|p| p == "/a/b"));
+}
+
+fn faults(t: &mut T, srv: &SftpSrv, c: &Sftp) {
+    let data: Vec<u8> = (0..90_000u32).map(|i| (i % 249) as u8).collect();
+    let _ = c.mkdir("f");
+    let _ = c.write_file("f/obj", &data, Write::default());
+    let before = srv.connections();
+    srv.fault(Fault::CutRead);
+    t.eq("sftp faults: a connection that closes at a READ: a new session, read again", c.read_file("f/obj").ok().flatten(), Some(data.clone()));
+    t.check("sftp faults: ... one more connection", srv.connections() == before + 1);
+    srv.fault(Fault::CutReaddir);
+    t.check("sftp faults: ... at a READDIR too", c.list("f").is_ok_and(|l| l.len() == 1));
+    // without a connector: an error, and the session has ended
+    if let Ok(s) = srv.stream() {
+        if let Ok(single) = Sftp::new(s) {
+            srv.fault(Fault::CutRead);
+            t.check("sftp faults: without a connector: Connection", matches!(single.read_file("f/obj"), Err(Error::Connection(_))));
+            t.check("sftp faults: ... and the session ended", matches!(single.stat("f/obj"), Err(Error::Connection(_))));
+        }
+    }
+    srv.sticky(Fault::ShortRead);
+    t.eq("sftp faults: READs that answer half: asked again", c.read_range("f/obj", 1000, 80_000).ok(), Some(Vec::from(&data[1000..81_000])));
+    srv.clear();
+    srv.fault(Fault::WriteFail);
+    t.check("sftp faults: a WRITE that fails", matches!(c.write_file("f/w", &data, Write::default()), Err(Error::Server { status: 4, .. })));
+    t.check("sftp faults: ... and the session goes on", c.read_file("f/obj").ok().flatten().as_deref() == Some(&data[..]));
+    srv.fault(Fault::ShortStore);
+    let r = c.write_file("f/short", b"twelve bytes", Write::default());
+    t.check(&format!("sftp faults: a WRITE stored by half is found by its size ({:?})", r), matches!(r, Err(Error::Server { .. })));
+    let before = srv.connections();
+    srv.fault(Fault::BadId);
+    t.check("sftp faults: an answer to no request: a protocol error", matches!(c.stat("f/obj"), Err(Error::Protocol(_))));
+    t.check("sftp faults: ... the next operation on a new session", c.stat("f/obj").is_ok_and(|a| a.is_some()) && srv.connections() == before + 1);
+    srv.fault(Fault::BigPacket);
+    t.check("sftp faults: a packet over the limit", matches!(c.stat("f/obj"), Err(Error::Protocol(_))));
+    srv.fault(Fault::LongData);
+    t.check("sftp faults: more data than asked", matches!(c.read_range("f/obj", 0, 100), Err(Error::Protocol(_))));
+    // a rename is not tried again after a broken connection: one the server carried out whose
+    // answer was lost would find its source gone (NotFound)
+    let _ = c.write_file("f/r1", b"r", Write::default());
+    srv.fault(Fault::RenameDone);
+    let r = c.rename("f/r1", "f/r2", true);
+    t.check(&format!("sftp faults: a rename done whose answer is lost: the connection's error, not NotFound ({:?})", r), matches!(r, Err(Error::Connection(_))) && srv.file("f/r1").is_none() && srv.file("f/r2").is_some());
+    srv.set_extensions(false, false);
+    if let Some(plain) = client(srv, quick()) {
+        t.check("sftp faults: a server without posix-rename: replacing is refused", matches!(plain.rename("f/obj", "f/w2", true), Err(Error::Server { status: 8, .. })));
+        t.eq("sftp faults: ... and without fsync: not synced", plain.write_file("f/w3", b"x", Write { exclusive: false, fsync: true }), Ok(false));
+    }
+    srv.set_extensions(true, true);
+}

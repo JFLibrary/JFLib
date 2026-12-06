@@ -94,10 +94,10 @@ Not listed here: `simd` (the SSE2 / AVX2 kernel layer, see `lib/simd/README.md`)
   <br>[lib.rs](#netpkt-crate-root) · [addr.rs](#netpktaddrrs) · [arp.rs](#netpktarprs) · [checksum.rs](#netpktchecksumrs) · [decode.rs](#netpktdecoders) · [dhcp.rs](#netpktdhcprs) · [dns.rs](#netpktdnsrs) · [dnssec.rs](#netpktdnssecrs) · [eth.rs](#netpktethrs) · [icmp.rs](#netpkticmprs) · [ipv4.rs](#netpktipv4rs) · [ipv6.rs](#netpktipv6rs) · [ntp.rs](#netpktntprs) · [pcapng.rs](#netpktpcapngrs) · [pkt.rs](#netpktpktrs) · [syslog.rs](#netpktsyslogrs) · [tcp.rs](#netpkttcprs) · [udp.rs](#netpktudprs) · [http.rs](#netpkthttprs) · [stp.rs](#netpktstprs) · [rip.rs](#netpktriprs) · [nat.rs](#netpktnatrs) · [icmpv6.rs](#netpkticmpv6rs) · [ospf.rs](#netpktospfrs) · [addrsel.rs](#netpktaddrselrs) · [eapol.rs](#netpkteapolrs) · [bgp.rs](#netpktbgprs) · [tftp.rs](#netpkttftprs) · [ftp.rs](#netpktftprs) · [smtp.rs](#netpktsmtprs) · [pop3.rs](#netpktpop3rs) · [imf.rs](#netpktimfrs) · [ber.rs](#netpktberrs) · [snmp.rs](#netpktsnmprs) · [mib.rs](#netpktmibrs) · [telnet.rs](#netpkttelnetrs) · [radius.rs](#netpktradiusrs) · [uri.rs](#netpkturirs) · [ssh.rs](#netpktsshrs) · [snmpv3.rs](#netpktsnmpv3rs) · [eap.rs](#netpkteaprs) · [imap.rs](#netpktimaprs) · [cookie.rs](#netpktcookiers) · [psl.rs](#netpktpslrs) · [x509.rs](#netpktx509rs) · [tls.rs](#netpkttlsrs)
 - [eapm](#eapm) -- EAP-MD5 and EAP-PWD as peer and server state machines without I/O
   <br>[lib.rs](#eapm-crate-root)
-- [netfs](#netfs) -- files on servers: S3 (SigV4) and WebDAV clients on netio, ranges, checked listings
-  <br>[lib.rs](#netfs-crate-root) · [src/dav.rs](#netfssrcdavrs) · [src/s3.rs](#netfssrcs3rs) · [src/sigv4.rs](#netfssrcsigv4rs)
+- [netfs](#netfs) -- files on servers: S3 (SigV4), WebDAV and SFTP clients on netio, ranges, checked listings
+  <br>[lib.rs](#netfs-crate-root) · [src/dav.rs](#netfssrcdavrs) · [src/s3.rs](#netfssrcs3rs) · [src/sftp/mod.rs](#netfssrcsftpmodrs) · [src/sftp/proto.rs](#netfssrcsftpprotors) · [src/sigv4.rs](#netfssrcsigv4rs)
 - [cas](#cas) -- content-addressed backup repositories: chunking, packs, signed encrypted snapshots, GC
-  <br>[lib.rs](#cas-crate-root) · [chunker.rs](#caschunkerrs) · [pack.rs](#caspackrs) · [remote/mod.rs](#casremotemodrs) · [remote/dav.rs](#casremotedavrs) · [remote/lock.rs](#casremotelockrs) · [remote/s3.rs](#casremotes3rs) · [snapshot.rs](#cassnapshotrs) · [store.rs](#casstorers)
+  <br>[lib.rs](#cas-crate-root) · [chunker.rs](#caschunkerrs) · [pack.rs](#caspackrs) · [remote/mod.rs](#casremotemodrs) · [remote/dav.rs](#casremotedavrs) · [remote/lock.rs](#casremotelockrs) · [remote/s3.rs](#casremotes3rs) · [remote/sftp.rs](#casremotesftprs) · [snapshot.rs](#cassnapshotrs) · [store.rs](#casstorers)
 - [update](#update) -- signed app updates: check, download, apply at the next start, health marker, rollback
   <br>[lib.rs](#update-crate-root) · [appimage.rs](#updateappimagers) · [apply.rs](#updateapplyrs) · [fetch.rs](#updatefetchrs) · [manifest.rs](#updatemanifestrs)
 - [archive](#archive) -- bounded ZIP32 containers (stored and DEFLATE)
@@ -58243,16 +58243,20 @@ goes on to the one a Nak names if it has it; with none left, it answers with Fai
 
 ## netfs
 
-*files on servers: S3 (SigV4) and WebDAV clients on netio, ranges, checked listings* -- crate root [`lib/netfs/src/lib.rs`](../../../lib/netfs/src/lib.rs)
+*files on servers: S3 (SigV4), WebDAV and SFTP clients on netio, ranges, checked listings* -- crate root [`lib/netfs/src/lib.rs`](../../../lib/netfs/src/lib.rs)
 
 ```text
 netfs -- remote files: clients for S3 and the other object stores that speak its API (SigV4)
-and for WebDAV, on netio's HTTP client
+and for WebDAV, on netio's HTTP client, and for SFTP over any netio::Stream (an SSH channel)
 
   dav        Dav::new(Config, netio::client::Client): get, get_range, put, mkcol, move_to,
              delete (delete_if), list (PROPFIND Depth 1, checked like S3's listings), stat,
              lock / refresh / unlock, options (its classes); Basic authentication (over https
              or to this machine, never in the clear to another)
+  sftp       Sftp::new(stream) / Sftp::connect(connector): stat, read_file, read_range,
+             write_file (in flight, fsync, its size checked), list, mkdir, remove (remove_if),
+             rmdir, rename (posix-rename: atomic replace), realpath; new sessions after a
+             broken connection; sftp::proto, the protocol without I/O for both sides
   s3         Bucket::new(Config, netio::client::Client): get, get_range, head, put, delete
              (put_if / delete_if), list (ListObjectsV2, every page; a listing found broken
              is an error, never a part of one -- one whose server counts less in KeyCount
@@ -58261,7 +58265,7 @@ and for WebDAV, on netio's HTTP client
              for MinIO, Ceph, Garage, R2 ...
   sigv4      AWS Signature Version 4 on the headers: Credentials, sign, its steps
   Error      what a call of this crate ends with (NotFound, Exists, Locked, Denied, Server,
-             Protocol, Http)
+             Protocol, Http, Connection)
   Retry      how often an idempotent request is tried again after a transient failure (the
              connection, 500 / 502 / 503 / 504, 429, S3's SlowDown) and how long it waits;
              the _if calls ask the caller before every second try (a write it may no longer
@@ -58296,6 +58300,7 @@ page without KeyCount, or one counting the keys alone, can leave entries out uns
   - `Protocol(String)` -- an answer that breaks the protocol: a listing cut short, a range that is not the one
     asked for, a length that does not match, XML that does not parse
   - `Http(HttpError)` -- the connection, TLS, the HTTP layer (netio's error)
+  - `Connection(String)` -- a connection that is not HTTP broke (SFTP: the channel ended, a read timed out)
 
 - **`type Result<T> = core::result::Result<T, Error>`**
 
@@ -58632,6 +58637,350 @@ GET, HEAD, PUT of the same bytes, DELETE).
   compared with the one asked with: a caller that goes through the pages itself keeps the
   tokens before and stops at one that comes again (list does).
 
+### `netfs/src/sftp/mod.rs`
+
+Source: [`lib/netfs/src/sftp/mod.rs`](../../../lib/netfs/src/sftp/mod.rs)
+
+```text
+sftp -- an SFTP client (version 3, what OpenSSH's sftp-server speaks) over any netio::Stream:
+the channel of an SSH session (netio::ssh::Client::session) or a test's socket
+
+  Sftp::new(stream) / Sftp::connect(connector)   one session; or sessions from a connector,
+                                   made again when a connection breaks (Retry)
+  .with_retry(Retry) / .with_timeout(ms) / .with_window(n)
+  sftp.extensions() / has(name)    what the server named in VERSION
+  sftp.stat(path) -> Option<Attrs>
+  sftp.read_file(path) -> Option<bytes>        sftp.read_range(path, off, len)
+  sftp.write_file(path, data, Write { exclusive, fsync }) -> synced
+  sftp.write_file_if(.., go)       tried again after a broken connection only while go() says so
+  sftp.list(dir) -> Vec<Name>      (without "." and ".."; NotFound)
+  sftp.mkdir(path) -> bool         false: a folder is there already
+  sftp.remove(path) / rmdir(path)  one that is not there is fine
+  sftp.remove_if(path, go)         tried again after a broken connection only while go() says so
+  sftp.rename(from, to, replace)   replace: posix-rename@openssh.com (rename(2), atomic);
+                                   without: the protocol's RENAME, which refuses a target;
+                                   not tried again after a broken connection (sftp.retry())
+  sftp.realpath(path)
+  proto                            the protocol without I/O (both sides)
+
+Reads and writes keep `window` requests in flight (16 of up to 64 KiB, less where the server
+names smaller limits with limits@openssh.com).  A READ may answer fewer bytes than asked
+without being at the end: the rest is asked for again; data after an EOF, more data than
+asked, an answer to no request, a packet over proto::MAX_PACKET are protocol errors.  A
+write is checked: the file's size afterwards must be the bytes written, and CLOSE must
+succeed (a server reports a failed write there too).  Statuses: NO_SUCH_FILE is NotFound,
+PERMISSION_DENIED Denied, the others Server { status: the code, code: its name, message }.
+
+One operation at a time per Sftp (a Mutex; threads wait for each other).  A connection that
+breaks (the stream ends or a read waits longer than the timeout) is Error::Connection; with a
+connector the operation is tried again on a new session, as Retry says -- every operation but
+rename, which is not idempotent: tried again after one the server did carry out (its answer
+lost), it would find its source gone (NotFound), so it is the caller's to try again
+(Sftp::retry).  A protocol error ends the session too, without a second try.
+```
+
+- **`type Connector = Box<dyn Fn() -> Result<Box<dyn Stream>> + Send + Sync>`**
+  makes the stream of a new session (an SSH channel with sftp-server on it)
+
+- **`struct Write`**
+  how write_file writes
+  - `exclusive: bool` -- refuse a file that is there (OPEN with EXCL)
+  - `fsync: bool` -- fsync@openssh.com before CLOSE, where the server has it
+
+- **`struct Sftp`**
+  an SFTP client: one session, or sessions from a connector
+
+**`impl Sftp`**
+
+- **`fn new(stream: Box<dyn Stream>) -> Result<Sftp>`**
+  a session over `stream` (its INIT and VERSION now); no second session when it breaks
+- **`fn connect(connect: Connector) -> Result<Sftp>`**
+  sessions from `connect`: the first now, another one whenever a connection broke
+- **`fn retry(&self) -> Retry`**
+  tries of an operation whose connection broke (with a connector)
+  the tries of this client (for a caller that tries a rename again itself)
+- **`fn with_retry(mut self, r: Retry) -> Sftp`**
+- **`fn with_timeout(mut self, ms: u32) -> Sftp`**
+  the longest a read or write of the stream waits (30 s); for the sessions made from here on
+  and the one there is
+- **`fn with_window(mut self, n: usize) -> Sftp`**
+  READs and WRITEs in flight (16)
+- **`fn extensions(&self) -> Result<Vec<String>>`**
+  the extensions the server named
+- **`fn has(&self, name: &str) -> Result<bool>`**
+- **`fn stat(&self, path: &str) -> Result<Option<Attrs>>`**
+  a file's or folder's attributes (following a link); None when it is not there
+- **`fn read_file(&self, path: &str) -> Result<Option<Vec<u8>>>`**
+  a whole file; None when it is not there
+- **`fn read_range(&self, path: &str, off: u64, len: usize) -> Result<Vec<u8>>`**
+  `len` bytes from `off`, fewer only where the file ends; NotFound when it is not there
+- **`fn write_file(&self, path: &str, data: &[u8], how: Write) -> Result<bool>`**
+  Write a file (made or emptied first; `exclusive`: refused when it is there) -> whether it
+  was synced (fsync@openssh.com asked for and offered).  Its size afterwards must be the
+  bytes written, and CLOSE must succeed.
+- **`fn write_file_if(&self, path: &str, data: &[u8], how: Write, go: &dyn Fn() -> bool) -> Result<bool>`**
+  write_file, asking `go` before it is tried again after a broken connection (a renewal of a
+  lock object: not after lost_ms)
+- **`fn list(&self, dir: &str) -> Result<Vec<Name>>`**
+  the entries of a folder, without "." and ".."; NotFound when it is not there
+- **`fn mkdir(&self, path: &str) -> Result<bool>`**
+  make a folder (only the owner's) -> false when a folder is there already
+- **`fn remove(&self, path: &str) -> Result<()>`**
+  remove a file; one that is not there is fine
+- **`fn remove_if(&self, path: &str, go: &dyn Fn() -> bool) -> Result<()>`**
+  remove, asking `go` before it is tried again after a broken connection: a removal the
+  caller may no longer make (cas: its lock lost meanwhile) is not tried again, and the
+  failure is the answer
+- **`fn rmdir(&self, path: &str) -> Result<()>`**
+  remove an empty folder; one that is not there is fine
+- **`fn rename(&self, from: &str, to: &str, replace: bool) -> Result<()>`**
+  Rename a file.  `replace`: posix-rename@openssh.com, which replaces a target atomically
+  (Server { SSH_FX_OP_UNSUPPORTED } where the server has not got it); without: RENAME,
+  which the server refuses when the target is there.  Not tried again after a broken
+  connection: a rename the server carried out whose answer was lost would find its source
+  gone (NotFound); Sftp::retry for a caller's own tries.
+- **`fn realpath(&self, path: &str) -> Result<String>`**
+  the server's absolute form of a path ("." : the folder the session starts in)
+
+- **`fn connector(f: impl Fn() -> Result<Box<dyn Stream>> + Send + Sync + 'static) -> Connector`**
+  the box of a connector (for Sftp::connect)
+
+### `netfs/src/sftp/proto.rs`
+
+Source: [`lib/netfs/src/sftp/proto.rs`](../../../lib/netfs/src/sftp/proto.rs)
+
+```text
+proto -- the SFTP protocol, version 3 (draft-ietf-secsh-filexfer-02, what OpenSSH speaks), as
+bytes and back, without I/O, for both sides
+
+  init(version) / version_packet(version, extensions)   the first packet of each side
+  request(id, &Request) / reply(id, &Reply)              packets, with their length
+  parse_init / parse_version / parse_request / parse_reply   a packet's body (after its
+                                                        length) -> what it says
+  Framer          bytes from the stream -> whole packets (MAX_PACKET at most)
+  Attrs           size, uid / gid, permissions, access and modification time, extensions
+  codes::*           status codes; open::*  flags of OPEN; EXT_*  the OpenSSH extensions used
+
+Everything a peer sends is bounded: a packet's length (MAX_PACKET), every string by what is
+left of its packet, the entries of a NAME and the extensions by the bytes they need at least;
+a packet with bytes left over or too few is an error.  Names are bytes on the wire; they are
+read as UTF-8 (other bytes become U+FFFD).
+```
+
+```rust
+/// the version this speaks
+VERSION: u32 = 3
+/// a packet longer than this is refused (OpenSSH's sftp-server takes 256 KiB)
+MAX_PACKET: usize = 1 << 20
+/// the packet type SSH_FXP_INIT
+INIT: u8 = 1
+/// the packet type SSH_FXP_VERSION
+VERSION_PACKET: u8 = 2
+/// the packet type SSH_FXP_OPEN
+OPEN: u8 = 3
+/// the packet type SSH_FXP_CLOSE
+CLOSE: u8 = 4
+/// the packet type SSH_FXP_READ
+READ: u8 = 5
+/// the packet type SSH_FXP_WRITE
+WRITE: u8 = 6
+/// the packet type SSH_FXP_LSTAT
+LSTAT: u8 = 7
+/// the packet type SSH_FXP_FSTAT
+FSTAT: u8 = 8
+/// the packet type SSH_FXP_SETSTAT
+SETSTAT: u8 = 9
+/// the packet type SSH_FXP_FSETSTAT
+FSETSTAT: u8 = 10
+/// the packet type SSH_FXP_OPENDIR
+OPENDIR: u8 = 11
+/// the packet type SSH_FXP_READDIR
+READDIR: u8 = 12
+/// the packet type SSH_FXP_REMOVE
+REMOVE: u8 = 13
+/// the packet type SSH_FXP_MKDIR
+MKDIR: u8 = 14
+/// the packet type SSH_FXP_RMDIR
+RMDIR: u8 = 15
+/// the packet type SSH_FXP_REALPATH
+REALPATH: u8 = 16
+/// the packet type SSH_FXP_STAT
+STAT: u8 = 17
+/// the packet type SSH_FXP_RENAME
+RENAME: u8 = 18
+/// the packet type SSH_FXP_STATUS
+STATUS: u8 = 101
+/// the packet type SSH_FXP_HANDLE
+HANDLE: u8 = 102
+/// the packet type SSH_FXP_DATA
+DATA: u8 = 103
+/// the packet type SSH_FXP_NAME
+NAME: u8 = 104
+/// the packet type SSH_FXP_ATTRS
+ATTRS: u8 = 105
+/// the packet type SSH_FXP_EXTENDED
+EXTENDED: u8 = 200
+/// the packet type SSH_FXP_EXTENDED_REPLY
+EXTENDED_REPLY: u8 = 201
+/// rename that replaces the target atomically (rename(2))
+EXT_POSIX_RENAME: &str = "posix-rename@openssh.com"
+/// fsync of an open file
+EXT_FSYNC: &str = "fsync@openssh.com"
+/// the server's limits: packet, read and write lengths, open handles
+EXT_LIMITS: &str = "limits@openssh.com"
+```
+
+- **`struct Attrs`**
+  the attributes of a file
+  - `size: Option<u64>`
+  - `uid_gid: Option<(u32, u32)>`
+  - `perm: Option<u32>` -- the mode with the file type (0o040000: a folder)
+  - `times: Option<(u32, u32)>` -- (access, modification) in seconds since 1970
+  - `ext: Vec<(String, Vec<u8>)>`
+
+**`impl Attrs`**
+
+- **`fn is_dir(&self) -> bool`**
+  whether the mode says folder
+- **`fn is_file(&self) -> bool`**
+  whether the mode says regular file (no mode: taken for one)
+- **`fn mtime(&self) -> Option<i64>`**
+  the modification time, seconds since 1970
+
+- **`enum Request`**
+  what a client asks
+  - `Open { path: String, flags: u32, attrs: Attrs }`
+  - `Close { handle: Vec<u8> }`
+  - `Read { handle: Vec<u8>, off: u64, len: u32 }`
+  - `Write { handle: Vec<u8>, off: u64, data: Vec<u8> }`
+  - `Lstat(String)`
+  - `Fstat(Vec<u8>)`
+  - `Setstat { path: String, attrs: Attrs }`
+  - `Fsetstat { handle: Vec<u8>, attrs: Attrs }`
+  - `Opendir(String)`
+  - `Readdir(Vec<u8>)`
+  - `Remove(String)`
+  - `Mkdir { path: String, attrs: Attrs }`
+  - `Rmdir(String)`
+  - `Realpath(String)`
+  - `Stat(String)`
+  - `Rename { from: String, to: String }`
+  - `Extended { name: String, data: Vec<u8> }` -- an extension by its name and its own bytes
+
+- **`struct Name`**
+  an entry of a NAME answer
+  - `name: String`
+  - `long: String` -- as `ls -l` would show it
+  - `attrs: Attrs`
+
+- **`enum Reply`**
+  what a server answers
+  - `Status { code: u32, message: String }`
+  - `Handle(Vec<u8>)`
+  - `Data(Vec<u8>)`
+  - `Name(Vec<Name>)`
+  - `Attrs(Attrs)`
+  - `Extended(Vec<u8>)` -- an extension's answer, its own bytes
+
+- **`fn init(version: u32) -> Vec<u8>`**
+  a client's INIT
+
+- **`fn version_packet(version: u32, ext: &[(String, Vec<u8>)]) -> Vec<u8>`**
+  a server's VERSION with its extensions
+
+- **`fn request(id: u32, r: &Request) -> Vec<u8>`**
+  a request as a packet (with its length)
+
+- **`fn reply(id: u32, r: &Reply) -> Vec<u8>`**
+  an answer as a packet (with its length)
+
+- **`fn ext_paths(a: &str, b: &str) -> Vec<u8>`**
+  the bytes of the OpenSSH extensions' requests: two paths (posix-rename), a handle (fsync)
+
+- **`fn ext_handle(h: &[u8]) -> Vec<u8>`**
+
+- **`fn ext_limits(v: (u64, u64, u64, u64)) -> Vec<u8>`**
+  limits@openssh.com's answer: (max packet, max read, max write, max open handles)
+
+- **`fn parse_limits(d: &[u8]) -> Result<(u64, u64, u64, u64)>`**
+
+- **`fn parse_ext_paths(d: &[u8]) -> Result<(String, String)>`**
+  (the two paths of posix-rename) or (the handle of fsync) from an extension's bytes
+
+- **`fn parse_ext_handle(d: &[u8]) -> Result<Vec<u8>>`**
+
+- **`fn parse_init(body: &[u8]) -> Result<u32>`**
+  INIT's version (a server's side)
+
+- **`fn parse_version(body: &[u8]) -> Result<(u32, Vec<(String, Vec<u8>)>)>`**
+  VERSION's version and extensions
+
+- **`fn parse_request(body: &[u8]) -> Result<(u32, Request)>`**
+  a request (a server's side)
+
+- **`fn parse_reply(body: &[u8]) -> Result<(u32, Reply)>`**
+  an answer (a client's side)
+
+- **`struct Framer`**
+  Bytes from a stream into whole packets: push what came, take packets (their bodies, after
+  the length) while there are; a length over `max` is an error.
+
+**`impl Framer`**
+
+- **`fn new(max: usize) -> Framer`**
+- **`fn push(&mut self, bytes: &[u8])`**
+- **`fn next(&mut self) -> Result<Option<Vec<u8>>>`**
+  the next whole packet's body, if one is there
+- **`fn pending(&self) -> usize`**
+  bytes that came and are no whole packet yet
+
+**`mod codes`**
+
+status codes
+
+```rust
+/// the status SSH_FX_OK
+OK: u32 = 0
+/// the status SSH_FX_EOF
+EOF: u32 = 1
+/// the status SSH_FX_NO_SUCH_FILE
+NO_SUCH_FILE: u32 = 2
+/// the status SSH_FX_PERMISSION_DENIED
+PERMISSION_DENIED: u32 = 3
+/// the status SSH_FX_FAILURE
+FAILURE: u32 = 4
+/// the status SSH_FX_BAD_MESSAGE
+BAD_MESSAGE: u32 = 5
+/// the status SSH_FX_NO_CONNECTION
+NO_CONNECTION: u32 = 6
+/// the status SSH_FX_CONNECTION_LOST
+CONNECTION_LOST: u32 = 7
+/// the status SSH_FX_OP_UNSUPPORTED
+OP_UNSUPPORTED: u32 = 8
+```
+
+- **`fn name(code: u32) -> &'static str`**
+  "SSH_FX_FAILURE" for messages
+
+**`mod open`**
+
+flags of OPEN
+
+```rust
+/// OPEN: SSH_FXF_READ
+READ: u32 = 0x01
+/// OPEN: SSH_FXF_WRITE
+WRITE: u32 = 0x02
+/// OPEN: SSH_FXF_APPEND
+APPEND: u32 = 0x04
+/// OPEN: SSH_FXF_CREAT
+CREAT: u32 = 0x08
+/// OPEN: SSH_FXF_TRUNC
+TRUNC: u32 = 0x10
+/// OPEN: SSH_FXF_EXCL
+EXCL: u32 = 0x20
+```
+
 ### `netfs/src/sigv4.rs`
 
 Source: [`lib/netfs/src/sigv4.rs`](../../../lib/netfs/src/sigv4.rs)
@@ -58718,6 +59067,8 @@ format "bcrepo-1")
                                         layout of a folder, lock objects (remote/lock.rs)
   remote::DavStore::new(dav, prefix)    in a WebDAV folder (netfs::dav): files written to tmp/
                                         and moved into place, the server's LOCK or lock objects
+  remote::SftpStore::new(sftp, root)    in an SFTP folder (netfs::sftp): written to tmp/,
+                                        fsync@openssh.com, posix-rename onto the name
   repo.writer() -> Writer               put(kind, bytes) / put_stream(reader) -> chunk ids,
                                         finish() (packs and indexes are durable);
                                         finish_unsaved() -> (stats, Unsaved): the same, and
@@ -59063,12 +59414,13 @@ BLOB_OVERHEAD: usize = 2 + 24 + 16
 Source: [`lib/cas/remote/mod.rs`](../../../lib/cas/remote/mod.rs)
 
 ```text
-remote -- stores for repositories on servers: S3 (and services with its API) and WebDAV, on
-netfs's clients
+remote -- stores for repositories on servers: S3 (and services with its API), WebDAV and SFTP,
+on netfs's clients
 
   S3Store::new(bucket, prefix)    a repository below a prefix of an S3 bucket
                                   (netfs::s3::Bucket over the caller's netio client)
   DavStore::new(dav, prefix)      a repository in a folder of a WebDAV server (netfs::dav)
+  SftpStore::new(sftp, root)      a repository in a folder of an SFTP server (netfs::sftp)
   lock                            the lock of a repository in such a store: lock objects
                                   under locks/, written and listed (LockRoom, acquire), or
                                   a lock the server keeps (LockKeeper, hold); LockState,
@@ -59078,6 +59430,9 @@ netfs's clients
                                   "snapshots/<id>.snap" -- the layout of Folder
   name_at(kind, path)             the name of the object of a kind at such a path (None for
                                   anything else)
+  tmp_suffix, ASIDE, aside_of     names in tmp/ (WebDAV, SFTP): the time before a random part;
+                                  an old version moved aside while repo.json or a snapshot is
+                                  replaced ("<file>.old.<suffix>") and whose object it is
 
 One layout for all stores: a folder repository copied to a bucket as it is (rclone, aws s3
 sync) opens there, and back.  The lock is the exception: Folder's LOCK file is the file
@@ -59428,6 +59783,64 @@ those -- a stale one of a create that crashed is passed over); S3 has no folders
 - **`fn with_lock_times(mut self, t: LockTimes) -> S3Store`**
   the times of the lock (LockTimes::default: 30 minutes until a lock is stale)
 - **`fn bucket(&self) -> &Bucket`**
+
+### `cas/remote/sftp.rs`
+
+Source: [`lib/cas/remote/sftp.rs`](../../../lib/cas/remote/sftp.rs)
+
+```text
+sftp -- SftpStore: a repository in a folder of an SFTP server (OpenSSH's sftp-server, a NAS,
+a hosting account), through netfs::sftp::Sftp
+
+  SftpStore::new(sftp, "backups/office")   relative to the folder the session starts in, or
+                                           absolute ("/srv/backup/office")
+  .with_lock_times(LockTimes)
+  store.sftp()
+
+Objects as Folder lays them out (remote::object_path) below the folder; tmp/ for files on
+their way, locks/ for lock objects.
+
+A put: the file in tmp/ made exclusively (OPEN with CREAT and EXCL, only the owner's), written,
+fsync@openssh.com where the server has it, its size checked, then renamed onto the object's
+name with posix-rename@openssh.com -- rename(2) on the server, which replaces a file
+atomically.  A server without that extension gets the protocol's RENAME, which only takes a
+free name: a file that is there (repo.json and a snapshot saved again, the files a repository
+replaces) is then replaced as DavStore replaces those two -- the old version moved aside
+(tmp/<file>.old.<time><random>), the new one renamed onto the free name, the old one removed; a
+failure moves the old one back (only while the lock is held), and where it stays, get and list
+read repo.json and snapshots from tmp/ while they are missing and the next holder of the lock
+puts any of them back.  As in DavStore, a reader that finds neither looks at the place again,
+and a delete removes the old versions aside first.  A new version that never got in place is never read.  A
+rename is not idempotent, so netfs does not try it again: the store does, while its source is
+there and the lock still held (asked before every try).  SFTP has no fsync of a folder: a
+rename survives a crash of the server as far as its file system keeps it.
+
+The lock: lock objects under locks/ (remote::lock), each written whole again to renew it.  SFTP
+tells no time of the server's: its clock is the modification time of a small file written to
+tmp/ for each listing of the locks (and removed again), so the times compared are the server's
+file system's on both sides; it is asked before the lock objects are listed (a slow listing
+makes nothing older).  Taking the lock, the store puts back what was moved aside and is
+missing, removes what was moved aside of an object that is there, and removes other files of
+tmp/ older than a day -- each removal asking the lock first, stopping once it is lost (and
+then no lock is handed out).  As in DavStore, every removal asks the write's lock before its
+first try, a replacement removes older versions aside first, get_range of repo.json and
+snapshots sees what get sees, and init takes a crashed create's leftovers for no repository;
+the upload to tmp/ goes, and is tried again, only under the write's lock, and puts and deletes
+of repo.json and snapshots through one store never interleave.  Deletes are tried again only while the lock is held.  Listings are
+READDIR to the end; one that breaks off is an error, never a part (gc).  A folder that is not
+there has no objects, as in Folder.
+```
+
+- **`struct SftpStore`**
+  a repository in a folder of an SFTP server
+
+**`impl SftpStore`**
+
+- **`fn new(sftp: Sftp, root: &str) -> SftpStore`**
+  the repository in the folder `root` of `sftp` ("" for the session's folder)
+- **`fn with_lock_times(mut self, t: LockTimes) -> SftpStore`**
+  the times of the lock (LockTimes::default: 30 minutes)
+- **`fn sftp(&self) -> &Sftp`**
 
 ### `cas/snapshot.rs`
 
