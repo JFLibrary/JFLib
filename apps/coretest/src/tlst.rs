@@ -71,6 +71,7 @@ pub fn run(t: &mut T) {
     restricted_cas(t);
     loopback(t);
     empty_records(t);
+    answers_behind_a_writer(t);
     server_records(t);
     client_extensions(t);
     https(t);
@@ -195,6 +196,97 @@ fn empty_records(t: &mut T) {
     th.join();
 }
 
+/// a KeyUpdate's answer that a reader seals while another thread is stuck writing (the reader
+/// does not wait on it): the writer sends it before it lets go, not some later write
+fn answers_behind_a_writer(t: &mut T) {
+    use core::sync::atomic::{AtomicBool, Ordering::SeqCst};
+    const BIG: usize = 32 << 20;
+    let p = pki(53);
+    let go = Arc::new(AtomicBool::new(false));
+    let ask = Arc::new(AtomicBool::new(false));
+    let (g2, a2) = (go.clone(), ask.clone());
+    let (addr, th) = server(ServerConfig::new(p.server.clone()), move |r| {
+        let Ok(s) = r else { return };
+        // once the client's writer is stuck (nobody reads here): its keys are asked to change
+        let t0 = plat::time_us();
+        while !a2.load(SeqCst) && plat::time_us() - t0 < 10_000_000 {
+            plat::sleep_ms(5);
+        }
+        let _ = s.test_key_update(true);
+        let t0 = plat::time_us();
+        while !g2.load(SeqCst) && plat::time_us() - t0 < 10_000_000 {
+            plat::sleep_ms(5);
+        }
+        let mut b = alloc::vec![0u8; 64 * 1024];
+        let mut total = 0;
+        while total < BIG {
+            match s.read(&mut b) {
+                Ok(0) | Err(_) => break,
+                Ok(n) => total += n,
+            }
+        }
+        s.shutdown();
+    });
+    let ccfg = ClientConfig::new(Trust::Anchors(alloc::vec![p.ca.clone()]), "localhost");
+    let Ok(c) = client(&addr, ccfg) else {
+        go.store(true, SeqCst);
+        th.join();
+        return t.check("answers behind a writer: handshake", false);
+    };
+    let c = Arc::new(c);
+    let (cw, cr) = (c.clone(), c.clone());
+    let began = Arc::new(AtomicBool::new(false));
+    let b2 = began.clone();
+    let writer = plat::thread_spawn(0, Box::new(move || {
+        let data = alloc::vec![0x55u8; BIG];
+        b2.store(true, SeqCst);
+        let _ = cw.write_all(&data);
+    }));
+    let reader = plat::thread_spawn(0, Box::new(move || {
+        let mut b = [0u8; 256];
+        while let Ok(n) = cr.read(&mut b) {
+            if n == 0 {
+                break;
+            }
+        }
+    }));
+    // the writer's records sealed and taken (nothing unsent while it writes them): it is in the
+    // socket's write then, stuck there a moment later -- then the server asks
+    let t0 = plat::time_us();
+    while !began.load(SeqCst) && plat::time_us() - t0 < 10_000_000 {
+        plat::sleep_ms(1);
+    }
+    // sealed (32 MB take a while) ...
+    let t0 = plat::time_us();
+    while c.test_unsent() == 0 && plat::time_us() - t0 < 3_000_000 {
+        plat::sleep_ms(1);
+    }
+    // ... and taken into the socket's write
+    let t0 = plat::time_us();
+    while c.test_unsent() != 0 && plat::time_us() - t0 < 10_000_000 {
+        plat::sleep_ms(1);
+    }
+    plat::sleep_ms(200);
+    ask.store(true, SeqCst);
+    // the reader took the request and sealed the answer while the writer holds the socket (the
+    // answer owed, apart from the writer's own records)
+    let t0 = plat::time_us();
+    while !c.test_owed() && plat::time_us() - t0 < 5_000_000 {
+        plat::sleep_ms(5);
+    }
+    let sealed = c.test_owed();
+    go.store(true, SeqCst);
+    if let Some(w) = writer {
+        w.join();
+    }
+    let left = c.test_unsent();
+    th.join();
+    if let Some(r) = reader {
+        r.join();
+    }
+    t.check(&format!("answers behind a writer: a KeyUpdate's answer sealed during a stuck write goes with it ({left} bytes left)"), sealed && left == 0);
+}
+
 /// netio's server fed hand-made records around a real ClientHello (RFC 8446, what tlsfuzzer
 /// checks): records between the parts of a handshake message, pre_shared_key's place
 fn server_records(t: &mut T) {
@@ -297,6 +389,29 @@ pub fn sh_with_ext(flight: &[u8], extension: &[u8]) -> Vec<u8> {
     out
 }
 
+/// a ClientHello's first record with one more extension at the head of its list
+pub fn ch_with_ext(rec: &[u8], extension: &[u8]) -> Vec<u8> {
+    let n = 5 + ((rec[3] as usize) << 8 | rec[4] as usize);
+    let ch = &rec[5..n];
+    // type and length, legacy_version, random, session id, suites, compression, extensions
+    let mut at = 4 + 2 + 32;
+    at += 1 + ch[at] as usize;
+    at += 2 + ((ch[at] as usize) << 8 | ch[at + 1] as usize);
+    at += 1 + ch[at] as usize;
+    let old = (ch[at] as usize) << 8 | ch[at + 1] as usize;
+    let mut m = ch[..at].to_vec();
+    m.extend_from_slice(&((old + extension.len()) as u16).to_be_bytes());
+    m.extend_from_slice(extension);
+    m.extend_from_slice(&ch[at + 2..]);
+    let body = m.len() - 4;
+    m[1..4].copy_from_slice(&(body as u32).to_be_bytes()[1..]);
+    let mut out = alloc::vec![rec[0], rec[1], rec[2]];
+    out.extend_from_slice(&(m.len() as u16).to_be_bytes());
+    out.extend_from_slice(&m);
+    out.extend_from_slice(&rec[n..]);
+    out
+}
+
 /// netio's client takes in a ServerHello only the extensions it offered that belong there (RFC
 /// 8446 4.2): a GREASE value (RFC 8701 4: TLS-Anvil's finding) is unsupported_extension,
 /// server_name (offered, but EncryptedExtensions answers it) illegal_parameter
@@ -318,6 +433,20 @@ fn client_extensions(t: &mut T) {
     t.check("client extensions: the server's flight as it is is taken", answer(&[]) == Some(0));
     t.check("client extensions: a GREASE extension in the ServerHello is refused", answer(&[0x0a, 0x0a, 0, 1, 0]) == Some(tls::conn::AL_UNSUPPORTED_EXTENSION));
     t.check("client extensions: server_name in the ServerHello is refused", answer(&[0, 0, 0, 0]) == Some(tls::conn::AL_ILLEGAL_PARAMETER));
+    // quic_transport_parameters in a ClientHello over TCP: unsupported_extension (RFC 9001 8.2)
+    let hello = |extension: &[u8]| {
+        let mut c = tls::Conn::client(ClientConfig::new(Trust::Anchors(alloc::vec![p.ca.clone()]), "localhost"));
+        let mut s = tls::Conn::server(ServerConfig::new(p.server.clone()));
+        let ch = c.take_out();
+        match s.feed(&if extension.is_empty() { ch } else { ch_with_ext(&ch, extension) }) {
+            Ok(()) => Some(0),
+            Err(TlsError::Alert(a, _)) => Some(a),
+            Err(_) => None,
+        }
+    };
+    t.check("server extensions: the ClientHello as it is is taken", hello(&[]) == Some(0));
+    t.check("server extensions: a GREASE extension in the ClientHello is ignored", hello(&[0x0a, 0x0a, 0, 1, 0]) == Some(0));
+    t.check("server extensions: quic_transport_parameters over TCP is unsupported_extension", hello(&[0, 57, 0, 2, 1, 0]) == Some(tls::conn::AL_UNSUPPORTED_EXTENSION));
     // the ServerHello in records of one byte each (TLS-Scanner's fragmentation probe could not
     // tell; tlslite-ng's server with records of 1, 50 and 111 bytes was taken)
     let ccfg = ClientConfig::new(Trust::Anchors(alloc::vec![p.ca.clone()]), "localhost");

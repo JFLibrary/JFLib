@@ -11,9 +11,20 @@
 //              query_pairs
 //   http       Request, Response, Body (bytes or a stream sent chunked), Headers, status texts;
 //              the HTTP/1.1 wire format (bounded parsing, chunked transfer, keep-alive)
-//   server     Server::start(addr, ServerConfig, handler): accept thread + worker pool
+//   server     Server::start(addr, ServerConfig, handler): accept thread + worker pool; HTTP/2
+//              when TLS agrees on h2 or a plain connection begins with its preface
 //   client     Client::request(...): blocking, timeouts, size limits; Content-Encoding decoded,
-//              redirects, cookies (netpkt::cookie), a connection pool, proxies
+//              redirects, cookies (netpkt::cookie), a connection pool, proxies; HTTP/2 when the
+//              connector agrees on h2 (one connection an origin's requests share), h2c; HTTP/3
+//              first with Client::quic
+//   h2         HTTP/2 over a Stream on netpkt::h2: the client's shared connection, the server's
+//              loop
+//   quic       QUIC over UDP on netpkt::quic with this crate's TLS: Connection (a client's, with
+//              its thread), Server (one socket, its connections by connection ID, Retry, Version
+//              Negotiation, stateless resets); streams in calls that wait; migration, key updates,
+//              resumption and 0-RTT
+//   h3         HTTP/3 on netpkt::h3 over quic: H3Client (requests share a connection),
+//              H3Server (requests through a server Handler)
 //   proxy      HTTP proxies (absolute form, CONNECT tunnels), NO_PROXY, from the environment
 //   tls        TLS 1.3 servers and clients (ChaCha20-Poly1305, AES-GCM; X25519MLKEM768,
 //              X25519, P-256, P-384; Ed25519, ECDSA, RSA keys; SNI, ALPN, mutual auth;
@@ -49,6 +60,9 @@ pub mod acme;
 pub mod client;
 pub mod dane;
 pub mod dns;
+pub mod h2;
+pub mod quic;
+pub mod h3;
 pub mod http;
 pub mod mdns;
 pub mod ocsp;
@@ -74,6 +88,8 @@ pub use http::{Body, Headers, Request, Response};
 pub use server::{Server, ServerConfig};
 pub use url::Url;
 
+use alloc::string::String;
+
 use plat::net::{NetResult, TcpStream};
 
 /// a byte stream HTTP runs over (shared between a reader and a writer: &self methods)
@@ -94,6 +110,10 @@ pub trait Stream: Send + Sync {
     /// end of the connection (HTTP without a length).  Plain streams: always
     fn end_is_clean(&self) -> bool {
         true
+    }
+    /// the protocol TLS agreed on (ALPN: "h2", "http/1.1"), None without TLS or without one
+    fn alpn(&self) -> Option<String> {
+        None
     }
 }
 

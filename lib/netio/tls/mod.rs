@@ -284,6 +284,9 @@ pub struct TlsStream {
     conn: Mutex<Conn>,
     /// keeps whole records together when two threads write
     wlock: Mutex<()>,
+    /// a write of inner failed: the stream is broken for every writer (records may have gone
+    /// in part, nothing is written again)
+    werr: Mutex<Option<NetError>>,
     last_error: Mutex<Option<TlsError>>,
     /// the read timeout of set_timeouts (u32::MAX: none): records that carry no data (empty
     /// ones, KeyUpdates) end a read with TimedOut after it, as silence would
@@ -298,7 +301,7 @@ pub struct TlsStream {
 impl TlsStream {
     fn new(inner: Box<dyn Stream>, conn: Conn) -> TlsStream {
         let none = || core::sync::atomic::AtomicU32::new(u32::MAX);
-        TlsStream { inner, conn: Mutex::new(conn), wlock: Mutex::new(()), last_error: Mutex::new(None), read_ms: none(), write_ms: none(), inner_read_ms: none() }
+        TlsStream { inner, conn: Mutex::new(conn), wlock: Mutex::new(()), werr: Mutex::new(None), last_error: Mutex::new(None), read_ms: none(), write_ms: none(), inner_read_ms: none() }
     }
 
     /// Before the next read of inner in a read with a timeout (read_ms, begun at t0): past it,
@@ -332,15 +335,70 @@ impl TlsStream {
         self.flush().map_err(to_net)
     }
 
+    /// (tests) a KeyUpdate of our own, `request`: the peer's keys too
+    #[doc(hidden)]
+    pub fn test_key_update(&self, request: bool) -> NetResult<()> {
+        self.conn.lock().test_key_update(request).map_err(to_net)?;
+        self.flush().map_err(to_net)
+    }
+
+    /// (tests) the bytes sealed and not sent yet
+    #[doc(hidden)]
+    pub fn test_unsent(&self) -> usize {
+        self.conn.lock().unsent()
+    }
+
+    /// (tests) a read sealed something that waits to be sent (a KeyUpdate's answer)
+    #[doc(hidden)]
+    pub fn test_owed(&self) -> bool {
+        let c = self.conn.lock();
+        c.owed && c.unsent() > 0
+    }
+
     /// sends what the connection has sealed; taking it and writing it happen under wlock, so
     /// records leave in the order of their sequence numbers
     fn flush(&self) -> Result<(), TlsError> {
-        let _g = self.wlock.lock();
-        let out = self.conn.lock().take_out();
-        if out.is_empty() {
-            return Ok(());
+        self.send_out(self.wlock.lock(), false)
+    }
+
+    /// after a read that sealed something (a KeyUpdate's answer, an alert): owed to the peer,
+    /// sent now unless another thread is writing -- a reader never waits on a writer that
+    /// blocks (its deadline would pass), the writing thread sends it before it lets go of
+    /// wlock (send_out), still in order
+    fn try_flush(&self) -> Result<(), TlsError> {
+        match self.wlock.try_lock() {
+            Some(g) => self.send_out(g, true),
+            None => Ok(()),
         }
-        self.inner.write_all(&out).map_err(TlsError::Net)
+    }
+
+    /// with wlock held (g): a writer (`reader` false) sends what is sealed until nothing is; a
+    /// reader only while something is owed (what it or another reader sealed: a writer's own
+    /// records are its own to send, the reader does not wait on them).  The last look is made
+    /// with the connection locked and lets go of wlock before the connection: what another
+    /// thread seals after it finds wlock free (a reader's try_flush sends it, a writer's flush
+    /// waits for it), what was owed before goes here -- nothing owed stays behind a thread
+    /// that let go.  A failed write breaks the stream for every writer (werr).
+    fn send_out(&self, g: plat::sync::MutexGuard<'_, ()>, reader: bool) -> Result<(), TlsError> {
+        let mut g = Some(g);
+        if let Some(e) = self.werr.lock().clone() {
+            return Err(TlsError::Net(e));
+        }
+        loop {
+            let mut c = self.conn.lock();
+            if c.unsent() == 0 || (reader && !c.owed) {
+                drop(g.take());
+                drop(c);
+                return Ok(());
+            }
+            let out = c.take_out();
+            c.owed = false;
+            drop(c);
+            if let Err(e) = self.inner.write_all(&out) {
+                *self.werr.lock() = Some(e.clone());
+                return Err(TlsError::Net(e));
+            }
+        }
     }
 
     /// run until the handshake is done
@@ -499,8 +557,17 @@ impl Stream for TlsStream {
             if n == 0 {
                 return Ok(0);
             }
-            let r = self.conn.lock().feed(&raw[..n]);
-            let _ = self.flush(); // KeyUpdate answers, alerts
+            let r = {
+                let mut c = self.conn.lock();
+                let before = c.unsent();
+                let r = c.feed(&raw[..n]);
+                // what the read sealed is owed (marked with the connection locked: see send_out)
+                if c.unsent() > before {
+                    c.owed = true;
+                }
+                r
+            };
+            let _ = self.try_flush(); // KeyUpdate answers, alerts (not waiting on a writer)
             if let Err(e) = r {
                 *self.last_error.lock() = Some(e);
                 return Err(to_net(e));
@@ -536,5 +603,9 @@ impl Stream for TlsStream {
             return true;
         }
         self.inner.wait_readable(ms)
+    }
+
+    fn alpn(&self) -> Option<String> {
+        TlsStream::alpn(self)
     }
 }

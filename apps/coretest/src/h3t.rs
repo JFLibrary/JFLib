@@ -1,0 +1,1304 @@
+// h3t -- checks of QPACK and HTTP/3: netpkt::qpack's encoder and decoder through each other (the
+// dynamic table used, a section blocked until its inserts come, evictions, Stream Cancellation)
+// and its refusals; netpkt::h3's client and server through each other in memory over
+// netpkt::quic (requests with bodies, trailers, HEAD, an interim response, 50 streams at once,
+// 1 MB through QUIC's windows, the peer's GOAWAY), its refusals of streams and frames made by hand
+// (DATA before HEADERS, no SETTINGS first, a second control stream, a setting of HTTP/2,
+// content-length against the body, a field name in uppercase, a closed control stream); netio's
+// HTTP/3 client and server over UDP; --h3-serve, --h3-client and --qpack-tool for aioquic and
+// pylsqpack (tools/quic_check.py)
+
+use alloc::format;
+use alloc::string::String;
+use alloc::sync::Arc;
+use alloc::vec::Vec;
+
+use netpkt::h3::{self, Event};
+use netpkt::hpack::Field;
+use netpkt::qpack::{self, Decoded, Decoder, Encoder};
+use netpkt::quic::endpoint::{self, Action, Policy, Tokens};
+use netpkt::quic::{Addr, Config};
+
+use crate::T;
+
+fn f(n: &str, v: &str) -> Field {
+    Field::new(n.as_bytes(), v.as_bytes())
+}
+
+fn fl(list: &[(&str, &str)]) -> Vec<Field> {
+    list.iter().map(|(n, v)| f(n, v)).collect()
+}
+
+fn names(fields: &[Field]) -> Vec<(String, String)> {
+    fields.iter().map(|x| (String::from_utf8_lossy(&x.name).into_owned(), String::from_utf8_lossy(&x.value).into_owned())).collect()
+}
+
+pub fn run(t: &mut T) {
+    let parts: [(&str, fn(&mut T)); 5] = [("qpack", qpack_part), ("qpack_refusals", qpack_refusals), ("h3", h3_part), ("h3_refusals", h3_refusals), ("netio", netio_part)];
+    let only = plat::arg_value("--part");
+    for (name, f) in parts {
+        if only.as_deref().is_none_or(|o| o == name) {
+            f(t);
+        }
+    }
+}
+
+// ------------------------------------------------------------------ QPACK
+
+fn qpack_part(t: &mut T) {
+    let mut e = Encoder::new(4096);
+    let mut d = Decoder::new(4096, 16, 64 * 1024);
+    e.set_peer(4096, 16);
+    let lists = [
+        fl(&[(":method", "GET"), (":scheme", "https"), (":authority", "example.com"), (":path", "/"), ("user-agent", "jflib/1"), ("x-custom", "one")]),
+        fl(&[(":method", "GET"), (":scheme", "https"), (":authority", "example.com"), (":path", "/a"), ("user-agent", "jflib/1"), ("x-custom", "one")]),
+        fl(&[(":method", "POST"), (":scheme", "https"), (":authority", "example.com"), (":path", "/b"), ("user-agent", "jflib/1"), ("x-custom", "two"), ("content-type", "application/json")]),
+        fl(&[(":status", "200"), ("server", "jflib"), ("x-custom", "one"), ("cache-control", "no-store")]),
+    ];
+    let mut ok = true;
+    let mut sizes = Vec::new();
+    for (i, l) in lists.iter().chain(lists.iter()).enumerate() {
+        let stream = i as u64 * 4;
+        let mut block = Vec::new();
+        e.encode(stream, l, &mut block);
+        sizes.push(block.len());
+        let ins = e.take_instructions();
+        if d.on_encoder(&ins).is_err() {
+            ok = false;
+        }
+        match d.decode(stream, &block) {
+            Ok(Decoded::Fields(got)) => ok &= names(&got) == names(l),
+            _ => ok = false,
+        }
+        if e.on_decoder(&d.take_instructions()).is_err() {
+            ok = false;
+        }
+    }
+    t.check("qpack: 8 sections through encoder and decoder, the instructions both ways", ok);
+    t.check("qpack: the dynamic table was used (entries inserted)", d.insert_count() > 0);
+    t.check("qpack: a section again is smaller than the first time", sizes[4] < sizes[0]);
+    // blocked: a section before its inserts (a field of a static name is inserted at once and
+    // referred to while the peer's blocked streams allow)
+    let mut e = Encoder::new(4096);
+    let mut d = Decoder::new(4096, 1, 64 * 1024);
+    e.set_peer(4096, 1);
+    let cap = e.take_instructions();
+    let l = fl(&[(":path", "/x"), ("content-type", "text/x-test")]);
+    let mut block = Vec::new();
+    e.encode(4, &l, &mut block);
+    let ins = e.take_instructions();
+    let r = d.decode(4, &block);
+    t.eq("qpack: a section before its inserts is blocked", r, Ok(Decoded::Blocked));
+    let _ = d.on_encoder(&cap);
+    let _ = d.on_encoder(&ins);
+    t.eq("qpack: ... the inserts unblock it", d.unblocked(), alloc::vec![4]);
+    let r = d.decode(4, &[]);
+    t.check("qpack: ... and it reads", matches!(&r, Ok(Decoded::Fields(g)) if names(g) == names(&l)));
+    // the encoder refers to new entries only while the peer's limit of blocked streams allows
+    let mut b2 = Vec::new();
+    e.encode(8, &fl(&[("content-type", "text/x-other")]), &mut b2);
+    let mut d2 = Decoder::new(4096, 1, 64 * 1024);
+    t.check("qpack: a second stream while one is unacknowledged and blocking: no dynamic reference", matches!(d2.decode(8, &b2), Ok(Decoded::Fields(_))));
+    // a second blocked stream past SETTINGS_QPACK_BLOCKED_STREAMS (1) at the decoder
+    let mut e = Encoder::new(4096);
+    let mut d = Decoder::new(4096, 1, 64 * 1024);
+    e.set_peer(4096, 2);
+    let (mut b1, mut b2) = (Vec::new(), Vec::new());
+    e.encode(4, &fl(&[("content-type", "text/x-a")]), &mut b1);
+    e.encode(8, &fl(&[("content-type", "text/x-b")]), &mut b2);
+    let _ = d.decode(4, &b1);
+    let r = d.decode(8, &b2);
+    t.check("qpack: a second blocked stream past the limit is QPACK_DECOMPRESSION_FAILED", matches!(r, Err(qpack::QpackError { code: qpack::QPACK_DECOMPRESSION_FAILED, .. })));
+    // evictions: many distinct fields through a small table
+    let mut e = Encoder::new(256);
+    let mut d = Decoder::new(256, 16, 64 * 1024);
+    e.set_peer(256, 16);
+    let mut ok = true;
+    for i in 0..200u64 {
+        let l = alloc::vec![f("x-key", &format!("value-{}", i % 7)), f("x-other", &format!("{}", i % 3))];
+        let mut b = Vec::new();
+        e.encode(i * 4, &l, &mut b);
+        ok &= d.on_encoder(&e.take_instructions()).is_ok();
+        ok &= matches!(d.decode(i * 4, &b), Ok(Decoded::Fields(g)) if names(&g) == names(&l));
+        ok &= e.on_decoder(&d.take_instructions()).is_ok();
+    }
+    t.check("qpack: 200 sections through a table of 256 bytes (evictions)", ok);
+    // never-indexed fields stay literal
+    let mut e = Encoder::new(4096);
+    e.set_peer(4096, 16);
+    let mut b = Vec::new();
+    e.encode(0, &[Field::secret(b"authorization", b"Bearer secret"), Field::secret(b"authorization", b"Bearer secret")], &mut b);
+    let ins = e.take_instructions();
+    t.check("qpack: a secret is never inserted (only the capacity went)", ins.len() <= 3);
+    let mut d = Decoder::new(4096, 16, 64 * 1024);
+    let r = d.decode(0, &b);
+    let want = alloc::vec![Field::secret(b"authorization", b"Bearer secret"), Field::secret(b"authorization", b"Bearer secret")];
+    t.check("qpack: ... both come back, marked never-indexed", matches!(&r, Ok(Decoded::Fields(g)) if *g == want));
+    // a second blocked section on a stream would replace the first: refused, the first kept
+    let mut e = Encoder::new(4096);
+    e.set_peer(4096, 16);
+    let mut d = Decoder::new(4096, 16, 64 * 1024);
+    let l = fl(&[(":method", "GET"), (":path", "/x"), ("x-blocked", "one")]);
+    let (mut b1, mut b2) = (Vec::new(), Vec::new());
+    e.encode(4, &l, &mut b1);
+    let ins = e.take_instructions();
+    e.encode(8, &l, &mut b2);
+    let first = d.decode(4, &b1);
+    let second = d.decode(4, &b2);
+    let _ = d.on_encoder(&ins);
+    let back = d.decode(4, &[]);
+    t.check("qpack: a second blocked section on a stream is refused, the first still read", matches!(first, Ok(Decoded::Blocked)) && second.is_err() && matches!(&back, Ok(Decoded::Fields(g)) if names(g) == names(&l)));
+}
+
+fn qpack_refusals(t: &mut T) {
+    let code = |r: Result<Decoded, qpack::QpackError>| r.err().map(|e| e.code);
+    let mut d = Decoder::new(4096, 16, 1024);
+    t.eq("qpack: a static index past the table", code(d.decode(0, &[0, 0, 0xff, 0x24])), Some(qpack::QPACK_DECOMPRESSION_FAILED));
+    t.eq("qpack: a dynamic reference with Required Insert Count 0", code(d.decode(0, &[0, 0, 0x80])), Some(qpack::QPACK_DECOMPRESSION_FAILED));
+    t.eq("qpack: a Required Insert Count past 2 MaxEntries", code(d.decode(0, &[0xff, 0x7f, 0x00])), Some(qpack::QPACK_DECOMPRESSION_FAILED));
+    let mut d0 = Decoder::new(0, 0, 1024);
+    t.eq("qpack: a Required Insert Count without a table", code(d0.decode(0, &[0x02, 0x00, 0x80])), Some(qpack::QPACK_DECOMPRESSION_FAILED));
+    t.check("qpack: a capacity above SETTINGS_QPACK_MAX_TABLE_CAPACITY", d.on_encoder(&[0x3f, 0xe2, 0x1f]).err().map(|e| e.code) == Some(qpack::QPACK_ENCODER_STREAM_ERROR));
+    let mut d = Decoder::new(64, 16, 1024);
+    t.check("qpack: an insert before any capacity was set (an entry larger than the table)", d.on_encoder(&[0x43, b'a', b'b', b'c', 0x03, b'x', b'y', b'z']).is_err());
+    let mut d = Decoder::new(4096, 16, 1024);
+    t.check("qpack: Duplicate of an entry that does not exist", d.on_encoder(&[0x00]).is_err());
+    // the largest section the decoder takes
+    let mut e = Encoder::new(0);
+    let mut b = Vec::new();
+    e.encode(0, &[f("x-big", &"v".repeat(2000))], &mut b);
+    t.eq("qpack: a section past its size limit", code(d.decode(0, &b)), Some(qpack::QPACK_DECOMPRESSION_FAILED));
+    // Huffman padding that is not all ones
+    t.eq("qpack: bad Huffman padding", code(d.decode(0, &[0, 0, 0x5f, 0x1d, 0x81, 0x00])), Some(qpack::QPACK_DECOMPRESSION_FAILED));
+    // the encoder's side: an Insert Count Increment past what it inserted
+    let mut e = Encoder::new(4096);
+    e.set_peer(4096, 16);
+    t.check("qpack: an Insert Count Increment past the inserts", e.on_decoder(&[0x01]).err().map(|x| x.code) == Some(qpack::QPACK_DECODER_STREAM_ERROR));
+    // a fresh encoder (the one above refuses everything after its error)
+    let mut e = Encoder::new(4096);
+    e.set_peer(4096, 16);
+    t.check("qpack: a Section Acknowledgment of a stream without sections", e.on_decoder(&[0x84]).err().map(|x| x.why) == Some("an acknowledgment of a stream without sections"));
+    // the encoder honours a peer without a table: no instruction, literal fields
+    let mut e = Encoder::new(4096);
+    e.set_peer(0, 0);
+    let mut b = Vec::new();
+    for _ in 0..3 {
+        e.encode(0, &[f("x-again", "same")], &mut b);
+    }
+    t.check("qpack: no dynamic table when the peer allows none", e.take_instructions().is_empty() && b[0] == 0);
+    // a peer's SETTINGS come once: a second set_peer does not change the encoder
+    let mut e = Encoder::new(4096);
+    t.check("qpack: set_peer counts once", e.set_peer(4096, 16) && !e.set_peer(0, 0));
+    // a decoder-stream instruction in two pieces (a Section Acknowledgment of stream 200 is two
+    // bytes): taken once whole
+    let mut e = Encoder::new(4096);
+    e.set_peer(4096, 16);
+    let mut b = Vec::new();
+    for _ in 0..2 {
+        b.clear();
+        e.encode(200, &[f("x-again", "same value")], &mut b);
+    }
+    let _ = e.take_instructions();
+    t.check("qpack: a Section Acknowledgment in two pieces", e.on_decoder(&[0xff]).is_ok() && e.on_decoder(&[0x49]).is_ok());
+    // an encoder stream with an insert, then a bad instruction: the error, and nothing after it
+    // (the insert not taken twice)
+    let mut e = Encoder::new(4096);
+    e.set_peer(4096, 16);
+    for _ in 0..2 {
+        b.clear();
+        e.encode(0, &[f("x-again", "same value")], &mut b);
+    }
+    let mut instr = e.take_instructions();
+    instr.extend_from_slice(&[0x1f, 0x13]);
+    let mut d = Decoder::new(4096, 16, 1 << 16);
+    let first = d.on_encoder(&instr).is_err();
+    let count = d.insert_count();
+    let after = d.on_encoder(&[]).is_err();
+    t.check("qpack: after an encoder-stream error nothing is read (the insert before it once)", first && after && count == 1 && d.insert_count() == 1);
+    // integers up to 62 bits whatever the prefix (nine bytes after a 5-bit one)
+    let mut n = (1u64 << 62) - 1 - 31;
+    let mut big = alloc::vec![0x3f];
+    while n >= 128 {
+        big.push((n & 0x7f) as u8 | 0x80);
+        n >>= 7;
+    }
+    big.push(n as u8);
+    let mut d = Decoder::new(4096, 16, 1 << 16);
+    t.eq("qpack: a 62-bit integer is read (a capacity too large, not an integer too long)", d.on_encoder(&big).err().map(|x| x.why), Some("a capacity above SETTINGS_QPACK_MAX_TABLE_CAPACITY"));
+    // a blocked section keeps the Required Insert Count it was read with: 9 inserts later (the
+    // entry it names evicted from a table of 128) it is an error, not another entry
+    let mut d = Decoder::new(128, 16, 1 << 16);
+    let blocked = d.decode(4, &[0x02, 0x00, 0x80]);
+    let mut ins = alloc::vec![0x3f, 0x61];
+    for v in b'1'..=b'9' {
+        ins.extend_from_slice(&[0x41, b'a', 0x01, v]);
+    }
+    let fed = d.on_encoder(&ins).is_ok();
+    let resumed = d.decode(4, &[]);
+    t.check("qpack: a blocked section resumed with its own Required Insert Count (its entry gone: an error)", matches!(blocked, Ok(Decoded::Blocked)) && fed && resumed.as_ref().err().map(|e| e.code) == Some(qpack::QPACK_DECOMPRESSION_FAILED));
+    // 70 KB of whole instructions in one call: taken (only an instruction cut short is bounded)
+    let mut d = Decoder::new(4096, 16, 1 << 16);
+    let mut many = alloc::vec![0x3f, 0xe1, 0x1f, 0x41, b'k', 0x01, b'v'];
+    many.extend(core::iter::repeat_n(0x00u8, 70_000));
+    t.check("qpack: 70 KB of whole encoder instructions in one call are taken", d.on_encoder(&many).is_ok() && d.insert_count() == 70_001);
+}
+
+// ------------------------------------------------------------------ HTTP/3 in memory
+
+trait Side {
+    fn recv(&mut self, d: &mut [u8], from: Addr, now: u64);
+    fn send(&mut self, buf: &mut [u8], now: u64) -> Option<(usize, Addr)>;
+    fn timeout(&self) -> Option<u64>;
+    fn on_timeout(&mut self, now: u64);
+}
+
+impl Side for h3::Conn {
+    fn recv(&mut self, d: &mut [u8], from: Addr, now: u64) {
+        h3::Conn::recv(self, d, from, now)
+    }
+    fn send(&mut self, buf: &mut [u8], now: u64) -> Option<(usize, Addr)> {
+        h3::Conn::send(self, buf, now)
+    }
+    fn timeout(&self) -> Option<u64> {
+        h3::Conn::timeout(self)
+    }
+    fn on_timeout(&mut self, now: u64) {
+        h3::Conn::on_timeout(self, now)
+    }
+}
+
+impl Side for netpkt::quic::Conn {
+    fn recv(&mut self, d: &mut [u8], from: Addr, now: u64) {
+        netpkt::quic::Conn::recv(self, d, from, now)
+    }
+    fn send(&mut self, buf: &mut [u8], now: u64) -> Option<(usize, Addr)> {
+        netpkt::quic::Conn::send(self, buf, now)
+    }
+    fn timeout(&self) -> Option<u64> {
+        netpkt::quic::Conn::timeout(self)
+    }
+    fn on_timeout(&mut self, now: u64) {
+        netpkt::quic::Conn::on_timeout(self, now)
+    }
+}
+
+const NOW0: u64 = 5_000_000_000;
+
+fn caddr() -> Addr {
+    Addr::v4([10, 1, 0, 1], 40000)
+}
+
+fn saddr() -> Addr {
+    Addr::v4([10, 1, 0, 2], 443)
+}
+
+struct Net<C: Side> {
+    c: C,
+    s: Option<h3::Conn>,
+    now: u64,
+    p: crate::tlst::Pki,
+}
+
+fn quic_client(p: &crate::tlst::Pki, alpn: &str) -> netpkt::quic::Conn {
+    let cfg = netio::tls::ClientConfig { alpn: alloc::vec![String::from(alpn)], ..netio::tls::ClientConfig::new(netio::tls::Trust::Anchors(alloc::vec![p.ca.clone()]), "localhost") };
+    netpkt::quic::Conn::client(Config::default(), alloc::boxed::Box::new(netio::tls::Conn::quic_client(cfg, false)), saddr(), [7; 32], NOW0)
+}
+
+fn h3_client(p: &crate::tlst::Pki) -> h3::Conn {
+    h3::Conn::new(quic_client(p, "h3"), h3::Config::default())
+}
+
+impl<C: Side> Net<C> {
+    fn new(c: C, p: crate::tlst::Pki) -> Net<C> {
+        Net { c, s: None, now: NOW0, p }
+    }
+
+    fn run(&mut self, ms: u64) {
+        let end = self.now + ms * 1000;
+        let mut buf = alloc::vec![0u8; 1500];
+        for _ in 0..100_000 {
+            let mut moved = false;
+            while let Some((n, _)) = self.c.send(&mut buf, self.now) {
+                moved = true;
+                let mut d = buf[..n].to_vec();
+                if self.s.is_none() {
+                    let tokens = Tokens::new([1; 32]);
+                    let policy = Policy { tokens: &tokens, retry: false, reset_key: &[0; 32], may_reset: false };
+                    if let Action::Accept(first) = endpoint::unknown(&d, &caddr(), &policy, 0, [2; 32]) {
+                        let mut scfg = netio::tls::ServerConfig::new(self.p.server.clone());
+                        scfg.alpn = alloc::vec![String::from("h3")];
+                        let q = netpkt::quic::Conn::server(Config::default(), alloc::boxed::Box::new(netio::tls::Conn::quic_server(scfg)), &first, [8; 32], self.now);
+                        self.s = Some(h3::Conn::new(q, h3::Config::default()));
+                    }
+                }
+                if let Some(s) = self.s.as_mut() {
+                    s.recv(&mut d, caddr(), self.now);
+                }
+            }
+            if let Some(s) = self.s.as_mut() {
+                while let Some((n, _)) = s.send(&mut buf, self.now) {
+                    moved = true;
+                    let mut d = buf[..n].to_vec();
+                    self.c.recv(&mut d, saddr(), self.now);
+                }
+            }
+            if moved {
+                continue;
+            }
+            let next = [self.c.timeout(), self.s.as_ref().and_then(|s| s.timeout())].into_iter().flatten().min();
+            match next {
+                Some(at) if at <= end => {
+                    self.now = self.now.max(at);
+                    self.c.on_timeout(self.now);
+                    if let Some(s) = self.s.as_mut() {
+                        s.on_timeout(self.now);
+                    }
+                }
+                _ => {
+                    self.now = self.now.max(end);
+                    return;
+                }
+            }
+        }
+    }
+
+    fn server(&mut self) -> &mut h3::Conn {
+        self.s.as_mut().expect("server")
+    }
+}
+
+/// a body read to its end from an h3 connection (with the network run between)
+fn read_all(n: &mut Net<h3::Conn>, client: bool, stream: u64) -> Option<Vec<u8>> {
+    let mut out = Vec::new();
+    let mut buf = alloc::vec![0u8; 32 * 1024];
+    for _ in 0..10_000 {
+        let now = n.now;
+        let r = if client { n.c.read_body(stream, &mut buf, now) } else { n.server().read_body(stream, &mut buf, now) };
+        match r {
+            Ok((k, end)) => {
+                out.extend_from_slice(&buf[..k]);
+                if end {
+                    return Some(out);
+                }
+                if k == 0 {
+                    n.run(5);
+                }
+            }
+            Err(_) => return None,
+        }
+    }
+    None
+}
+
+fn request(path: &str, method: &str) -> Vec<Field> {
+    fl(&[(":method", method), (":scheme", "https"), (":authority", "localhost"), (":path", path), ("user-agent", "jflib-test")])
+}
+
+fn pattern(n: usize) -> Vec<u8> {
+    (0..n).map(|i| (i % 251) as u8).collect()
+}
+
+/// the server's side of an exchange: answers every request head that came (echo for POST,
+/// pattern(N) for /N), as much as the streams take
+fn serve_all(n: &mut Net<h3::Conn>, pending: &mut Vec<(u64, Vec<u8>, usize)>) {
+    let now = n.now;
+    let evs = n.server().take_events();
+    for e in evs {
+        if let Event::Headers { stream, fields, end } = e {
+            let path = fields.iter().find(|x| x.name == b":path").map(|x| String::from_utf8_lossy(&x.value).into_owned()).unwrap_or_default();
+            let method = fields.iter().find(|x| x.name == b":method").map(|x| String::from_utf8_lossy(&x.value).into_owned()).unwrap_or_default();
+            let body = if method == "POST" && !end {
+                n.run(1);
+                read_all(n, false, stream).unwrap_or_default()
+            } else {
+                pattern(path.trim_start_matches('/').parse().unwrap_or(0))
+            };
+            if path == "/interim" {
+                let _ = n.server().informational(stream, &fl(&[(":status", "103"), ("link", "</style.css>; rel=preload")]));
+            }
+            let head = method == "HEAD";
+            let mut rf = fl(&[(":status", "200"), ("content-length", &format!("{}", body.len())), ("server", "jflib")]);
+            if path == "/trailers" {
+                rf.retain(|x| x.name != b"content-length");
+            }
+            let _ = n.server().respond(stream, &rf, head || (body.is_empty() && path != "/trailers"));
+            if !head && (!body.is_empty() || path == "/trailers") {
+                pending.push((stream, body, 0));
+            }
+        }
+    }
+    let mut i = 0;
+    while i < pending.len() {
+        let (stream, ref body, ref mut off) = pending[i];
+        let trailers = body.is_empty();
+        let w = n.server().send_body(stream, &body[*off..], !trailers).unwrap_or(0);
+        *off += w;
+        if *off == body.len() {
+            if trailers {
+                let _ = n.server().trailers(stream, &fl(&[("x-checksum", "abc")]));
+            }
+            pending.remove(i);
+        } else {
+            i += 1;
+        }
+    }
+    let _ = now;
+}
+
+fn h3_part(t: &mut T) {
+    let p = crate::tlst::pki(97);
+    let mut n = Net::new(h3_client(&p), p);
+    n.run(1000);
+    let ce = n.c.take_events();
+    t.check("h3: the connection comes up", ce.iter().any(|e| *e == Event::Connected));
+    t.check("h3: the server's SETTINGS came", n.c.peer_settings().is_some_and(|s| s.qpack_max_table_capacity == 4096 && s.max_field_section_size == Some(65536)));
+    let mut pending = Vec::new();
+    // a GET with a body of 100 KB
+    let id = n.c.request(&request("/100000", "GET"), true);
+    t.check("h3: a request", id.is_ok());
+    let id = id.unwrap_or(0);
+    let mut head = None;
+    for _ in 0..200 {
+        n.run(5);
+        serve_all(&mut n, &mut pending);
+        for e in n.c.take_events() {
+            if let Event::Headers { stream, fields, .. } = e {
+                if stream == id {
+                    head = Some(fields);
+                }
+            }
+        }
+        if head.is_some() {
+            break;
+        }
+    }
+    t.check("h3: the response's head with :status 200", head.as_ref().is_some_and(|h| h.iter().any(|x| x.name == b":status" && x.value == b"200")));
+    let mut body = Vec::new();
+    let mut ended = false;
+    for _ in 0..500 {
+        n.run(5);
+        serve_all(&mut n, &mut pending);
+        let mut buf = alloc::vec![0u8; 65536];
+        let now = n.now;
+        match n.c.read_body(id, &mut buf, now) {
+            Ok((k, end)) => {
+                body.extend_from_slice(&buf[..k]);
+                if end {
+                    ended = true;
+                    break;
+                }
+            }
+            Err(_) => break,
+        }
+    }
+    t.check("h3: its body of 100 KB, and its end", body == pattern(100_000) && ended);
+    // 50 requests at once, the same headers again and again: the dynamic table
+    let mut ids = Vec::new();
+    for i in 0..50 {
+        if let Ok(id) = n.c.request(&request(&format!("/{}", 1000 + i), "GET"), true) {
+            ids.push(id);
+        }
+    }
+    let mut done = alloc::collections::BTreeMap::new();
+    let mut ends = alloc::collections::BTreeSet::new();
+    for _ in 0..2000 {
+        n.run(2);
+        serve_all(&mut n, &mut pending);
+        let _ = n.c.take_events();
+        for &id in &ids {
+            if ends.contains(&id) {
+                continue;
+            }
+            let mut buf = alloc::vec![0u8; 8192];
+            let now = n.now;
+            while let Ok((k, end)) = n.c.read_body(id, &mut buf, now) {
+                done.entry(id).or_insert_with(Vec::new).extend_from_slice(&buf[..k]);
+                if end {
+                    ends.insert(id);
+                }
+                if end || k == 0 {
+                    break;
+                }
+            }
+        }
+        if ends.len() == ids.len() {
+            break;
+        }
+    }
+    let ok = ids.iter().enumerate().all(|(i, id)| done.get(id).is_some_and(|b| *b == pattern(1000 + i)) && ends.contains(id));
+    t.check("h3: 50 requests at once, every body right and ended", ids.len() == 50 && ok);
+    // each side's SETTINGS offered a table the other's encoder used: entries inserted both ways
+    t.check("h3: the dynamic table in use both ways over HTTP/3 (each encoder inserted into the other's table)", n.c.peer_inserts() > 0 && n.server().peer_inserts() > 0);
+    n.run(20);
+    t.eq("h3: ... the server holds none of these bodiless requests after its answers", n.server().streams(), 0);
+    t.check("h3: an interim response's fields are checked as a response's (:status 1ab refused)", matches!(n.server().informational(9999, &fl(&[(":status", "1ab")])), Err(h3::H3Error::Fields(_))));
+    t.check("h3: a final response with a 1xx status is refused", matches!(n.server().respond(9999, &fl(&[(":status", "103")]), true), Err(h3::H3Error::Fields(_))));
+    // a GOAWAY before the control stream could open: it goes after the SETTINGS
+    let mut g = Net::new(h3_client(&n.p), crate::tlst::pki(97));
+    g.c.goaway();
+    g.run(1000);
+    let ge = g.s.as_mut().map(|s| s.take_events()).unwrap_or_default();
+    t.check("h3: a client's GOAWAY from before its control stream reaches the server", ge.iter().any(|e| matches!(e, Event::GoAway { id: 0 })));
+    // a head larger than a stream's send buffer can ever hold: refused for good (not Blocked,
+    // which a caller would wait on) before the encoder changes (no section left waiting for an
+    // acknowledgement), and the stream that was opened for it goes
+    let mut small = Config::default();
+    small.send_buffer = 300;
+    let mut m = Net::new(h3::Conn::new(netpkt::quic::Conn::client(small, alloc::boxed::Box::new(netio::tls::Conn::quic_client(netio::tls::ClientConfig { alpn: alloc::vec![String::from("h3")], ..netio::tls::ClientConfig::new(netio::tls::Trust::Anchors(alloc::vec![n.p.ca.clone()]), "localhost") }, false)), saddr(), [9; 32], NOW0), h3::Config::default()), crate::tlst::pki(97));
+    m.run(1000);
+    let mut big = request("/1", "GET");
+    big.push(f("x-big", &"v".repeat(400)));
+    let before = (m.c.streams(), m.server().peer_inserts());
+    let r = m.c.request(&big, true);
+    m.run(20);
+    t.check("h3: a head past any stream's room: refused (not Blocked), no request stream left, nothing inserted", matches!(r, Err(h3::H3Error::Fields(_))) && (m.c.streams(), m.server().peer_inserts()) == before);
+    let mut pend = Vec::new();
+    let ok = m.c.request(&request("/10", "GET"), true);
+    let mut answered = false;
+    for _ in 0..200 {
+        m.run(5);
+        serve_all(&mut m, &mut pend);
+        if m.c.take_events().iter().any(|e| matches!(e, Event::Headers { .. })) {
+            answered = true;
+            break;
+        }
+    }
+    let got = if answered { ok.ok().and_then(|id| read_all(&mut m, true, id)) } else { None };
+    t.eq("h3: ... the next request answered", got, Some(pattern(10)));
+    // a POST of 1 MB, echoed
+    let data = pattern(1_000_000);
+    let id = n.c.request(&request("/echo", "POST"), false).unwrap_or(0);
+    let mut off = 0;
+    let mut echo = Vec::new();
+    let mut echo_end = false;
+    for _ in 0..5000 {
+        if off < data.len() {
+            off += n.c.send_body(id, &data[off..], true).unwrap_or(0);
+        }
+        n.run(2);
+        serve_all(&mut n, &mut pending);
+        let _ = n.c.take_events();
+        let mut buf = alloc::vec![0u8; 65536];
+        let now = n.now;
+        let mut end = false;
+        while let Ok((k, e)) = n.c.read_body(id, &mut buf, now) {
+            echo.extend_from_slice(&buf[..k]);
+            end = e;
+            if e || k == 0 {
+                break;
+            }
+        }
+        if end {
+            echo_end = true;
+            break;
+        }
+    }
+    t.check("h3: a POST of 1 MB through QUIC's windows, echoed to its end", echo == data && echo_end);
+    // HEAD, an interim response, trailers
+    let id = n.c.request(&request("/5000", "HEAD"), true).unwrap_or(0);
+    let mut head_end = None;
+    let interim_id = n.c.request(&request("/interim", "GET"), true).unwrap_or(0);
+    let mut interim = false;
+    let mut interim_final = None;
+    let mut interim_end = false;
+    let tr_id = n.c.request(&request("/trailers", "GET"), true).unwrap_or(0);
+    let mut trailers = None;
+    for _ in 0..300 {
+        n.run(5);
+        serve_all(&mut n, &mut pending);
+        for e in n.c.take_events() {
+            match e {
+                Event::Headers { stream, end, .. } if stream == id => head_end = Some(end),
+                Event::Informational { stream, fields } if stream == interim_id && interim_final.is_none() => interim = fields.iter().any(|x| x.value == b"103"),
+                Event::Headers { stream, fields, .. } if stream == interim_id => interim_final = fields.iter().find(|x| x.name == b":status").map(|x| x.value.clone()),
+                Event::Trailers { stream, fields } if stream == tr_id => trailers = Some(fields),
+                _ => {}
+            }
+        }
+        let mut buf = [0u8; 64];
+        let now = n.now;
+        let _ = n.c.read_body(tr_id, &mut buf, now);
+        if let Ok((_, true)) = n.c.read_body(interim_id, &mut buf, now) {
+            interim_end = true;
+        }
+        if head_end.is_some() && interim && interim_end && trailers.is_some() {
+            break;
+        }
+    }
+    t.eq("h3: HEAD's answer ends with its head (content-length 5000, no body)", head_end, Some(true));
+    t.check("h3: an interim response (103), then the final one (200) to its end", interim && interim_final.as_deref() == Some(&b"200"[..]) && interim_end);
+    t.check("h3: trailers after the body", trailers.as_ref().is_some_and(|t| t.iter().any(|x| x.name == b"x-checksum")));
+    // the server's GOAWAY: no new requests
+    n.server().goaway();
+    n.run(50);
+    let ce = n.c.take_events();
+    t.check("h3: the server's GOAWAY reaches the client", ce.iter().any(|e| matches!(e, Event::GoAway { .. })));
+    t.eq("h3: ... no new request after it", n.c.request(&request("/1", "GET"), true), Err(h3::H3Error::GoingAway));
+    // a malformed request is refused before it goes
+    t.check("h3: a request with a field in uppercase is refused", matches!(h3_client(&n.p).request(&fl(&[(":method", "GET"), (":scheme", "https"), (":authority", "x"), (":path", "/"), ("X-Upper", "1")]), true), Err(h3::H3Error::Fields(_))));
+}
+
+/// a raw QUIC client with ALPN h3 that writes what it is given, and the code the server closed with
+fn raw(p: &crate::tlst::Pki, script: &dyn Fn(&mut netpkt::quic::Conn)) -> (Option<u64>, Vec<Event>) {
+    let mut n = Net::new(quic_client(p, "h3"), crate::tlst::pki(97));
+    n.p = crate::tlst::pki(97);
+    n.run(1000);
+    script(&mut n.c);
+    n.run(500);
+    let code = n.c.take_events().iter().find_map(|e| if let netpkt::quic::Event::Closed { code, by_peer: true, .. } = e { Some(*code) } else { None });
+    let mut se = n.s.as_mut().map(|s| s.take_events()).unwrap_or_default();
+    // the server reads the bodies of the requests that came (their ends are checked then)
+    let heads: Vec<u64> = se.iter().filter_map(|e| if let Event::Headers { stream, .. } = e { Some(*stream) } else { None }).collect();
+    for id in heads {
+        let mut buf = [0u8; 256];
+        let now = n.now;
+        if let Some(s) = n.s.as_mut() {
+            for _ in 0..10 {
+                match s.read_body(id, &mut buf, now) {
+                    Ok((_, false)) => {}
+                    _ => break,
+                }
+            }
+            se.extend(s.take_events());
+        }
+    }
+    (code, se)
+}
+
+fn control(c: &mut netpkt::quic::Conn, settings: &[u8]) -> u64 {
+    let id = c.open(false).unwrap_or(0);
+    let mut b = alloc::vec![0x00, 0x04, settings.len() as u8];
+    b.extend_from_slice(settings);
+    let _ = c.write(id, &b);
+    id
+}
+
+/// a field section of a request as a HEADERS frame (QPACK's static table only)
+fn headers_frame(fields: &[Field]) -> Vec<u8> {
+    let mut block = Vec::new();
+    Encoder::new(0).encode(0, fields, &mut block);
+    let mut out = alloc::vec![0x01];
+    netpkt::quic::put_varint(&mut out, block.len() as u64);
+    out.extend_from_slice(&block);
+    out
+}
+
+fn h3_refusals(t: &mut T) {
+    let p = crate::tlst::pki(97);
+    // a frame cut short by a clean end of its stream: a connection error (RFC 9114 7.1)
+    let (code, _) = raw(&p, &|c| {
+        control(c, &[]);
+        let id = c.open(true).unwrap_or(0);
+        let _ = c.write(id, &[0x01, 0x0a, 0x00, 0x00, 0x00]);
+        let _ = c.finish(id);
+    });
+    t.eq("h3: a HEADERS frame cut short by the stream's FIN is H3_FRAME_ERROR (the connection)", code, Some(h3::H3_FRAME_ERROR));
+    // DATA, then a frame a request stream must not carry: the read that ends the DATA finds it,
+    // and gives an error, not the DATA's bytes
+    {
+        let mut n = Net::new(quic_client(&p, "h3"), crate::tlst::pki(97));
+        n.p = crate::tlst::pki(97);
+        n.run(1000);
+        control(&mut n.c, &[]);
+        let id = n.c.open(true).unwrap_or(0);
+        let mut b = headers_frame(&request("/echo", "POST"));
+        b.extend_from_slice(&[0x00, 0x05]);
+        b.extend_from_slice(b"hello");
+        b.extend_from_slice(&[0x04, 0x00]);
+        let _ = n.c.write(id, &b);
+        n.run(500);
+        let (now, mut buf) = (n.now, [0u8; 256]);
+        let r = n.s.as_mut().map(|s| s.read_body(id, &mut buf, now));
+        t.check("h3: DATA followed by SETTINGS on a request stream: the read gives an error, not the DATA", matches!(r, Some(Err(_))));
+    }
+    // an unknown frame of 20 KB on the control stream after SETTINGS: dropped as it comes, the
+    // GOAWAY behind it read
+    let (code, se) = raw(&p, &|c| {
+        let ctl = control(c, &[]);
+        let mut b = alloc::vec![0x21];
+        netpkt::quic::put_varint(&mut b, 20_000);
+        b.extend(core::iter::repeat_n(0u8, 20_000));
+        b.extend_from_slice(&[0x07, 0x01, 0x00]);
+        let _ = c.write(ctl, &b);
+    });
+    let goaway = se.iter().any(|e| matches!(e, Event::GoAway { id: 0 }));
+    t.eq("h3: an unknown control frame of 20 KB after SETTINGS is skipped, the GOAWAY after it read", (code, goaway), (None, true));
+    // MAX_PUSH_ID: one push ID, never lower
+    let (code, _) = raw(&p, &|c| {
+        let ctl = control(c, &[]);
+        let _ = c.write(ctl, &[0x0d, 0x00]);
+    });
+    t.eq("h3: an empty MAX_PUSH_ID is H3_FRAME_ERROR", code, Some(h3::H3_FRAME_ERROR));
+    let (code, _) = raw(&p, &|c| {
+        let ctl = control(c, &[]);
+        let _ = c.write(ctl, &[0x0d, 0x01, 0x05, 0x0d, 0x01, 0x02]);
+    });
+    t.eq("h3: a MAX_PUSH_ID lower than before is H3_ID_ERROR", code, Some(h3::H3_ID_ERROR));
+    // an unknown frame of 100 KB before the HEADERS (padding, RFC 9114 7.2.8): dropped as it comes
+    let (code, se) = raw(&p, &|c| {
+        control(c, &[]);
+        let id = c.open(true).unwrap_or(0);
+        let mut b = alloc::vec![0x21];
+        netpkt::quic::put_varint(&mut b, 100_000);
+        b.extend(core::iter::repeat_n(0u8, 100_000));
+        b.extend(headers_frame(&request("/1", "GET")));
+        let _ = c.write(id, &b);
+        let _ = c.finish(id);
+    });
+    t.check("h3: an unknown frame of 100 KB before the head is skipped, the request taken", code.is_none() && se.iter().any(|e| matches!(e, Event::Headers { .. })));
+    let (code, _) = raw(&p, &|c| {
+        control(c, &[]);
+        let id = c.open(true).unwrap_or(0);
+        let _ = c.write(id, &[0x00, 0x02, b'h', b'i']);
+    });
+    t.eq("h3: DATA before HEADERS is H3_FRAME_UNEXPECTED", code, Some(h3::H3_FRAME_UNEXPECTED));
+    let (code, _) = raw(&p, &|c| {
+        let id = c.open(false).unwrap_or(0);
+        let _ = c.write(id, &[0x00, 0x07, 0x01, 0x00]);
+    });
+    t.eq("h3: a control stream that does not begin with SETTINGS is H3_MISSING_SETTINGS", code, Some(h3::H3_MISSING_SETTINGS));
+    let (code, _) = raw(&p, &|c| {
+        control(c, &[]);
+        control(c, &[]);
+    });
+    t.eq("h3: a second control stream is H3_STREAM_CREATION_ERROR", code, Some(h3::H3_STREAM_CREATION_ERROR));
+    let (code, _) = raw(&p, &|c| {
+        control(c, &[0x04, 0x01]);
+    });
+    t.eq("h3: a setting of HTTP/2 is H3_SETTINGS_ERROR", code, Some(h3::H3_SETTINGS_ERROR));
+    let (code, _) = raw(&p, &|c| {
+        control(c, &[0x06, 0x01, 0x06, 0x02]);
+    });
+    t.eq("h3: a setting twice is H3_SETTINGS_ERROR", code, Some(h3::H3_SETTINGS_ERROR));
+    let (code, _) = raw(&p, &|c| {
+        let id = control(c, &[]);
+        let _ = c.finish(id);
+    });
+    t.eq("h3: a control stream that ends is H3_CLOSED_CRITICAL_STREAM", code, Some(h3::H3_CLOSED_CRITICAL_STREAM));
+    // its end within a frame: the frame cut short (RFC 9114 7.1), an unknown one being skipped too
+    let (code, _) = raw(&p, &|c| {
+        let id = control(c, &[]);
+        let mut b = alloc::vec![0x21];
+        netpkt::quic::put_varint(&mut b, 20_000);
+        b.extend(core::iter::repeat_n(0u8, 100));
+        let _ = c.write(id, &b);
+        let _ = c.finish(id);
+    });
+    t.eq("h3: the control stream's end within an unknown frame being skipped is H3_FRAME_ERROR", code, Some(h3::H3_FRAME_ERROR));
+    let (code, _) = raw(&p, &|c| {
+        let id = control(c, &[]);
+        let _ = c.write(id, &[0x07, 0x02, 0x00]);
+        let _ = c.finish(id);
+    });
+    t.eq("h3: the control stream's end within a GOAWAY is H3_FRAME_ERROR", code, Some(h3::H3_FRAME_ERROR));
+    let mut enc0 = Encoder::new(0);
+    let mut good = Vec::new();
+    enc0.encode(0, &fl(&[(":method", "GET"), (":scheme", "https"), (":authority", "x"), (":path", "/")]), &mut good);
+    let (code, _) = raw(&p, &|c| {
+        control(c, &[]);
+        let id = c.open(true).unwrap_or(0);
+        // a request's HEADERS, then a PING frame of HTTP/2
+        let mut b = alloc::vec![0x01, good.len() as u8];
+        b.extend_from_slice(&good);
+        b.extend_from_slice(&[0x06, 0x00]);
+        let _ = c.write(id, &b);
+    });
+    t.eq("h3: a frame type of HTTP/2 is H3_FRAME_UNEXPECTED", code, Some(h3::H3_FRAME_UNEXPECTED));
+    // stream errors: the connection lives, the stream is reset
+    let mut enc = Encoder::new(0);
+    let mut hb = Vec::new();
+    enc.encode(0, &fl(&[(":method", "POST"), (":scheme", "https"), (":authority", "x"), (":path", "/"), ("content-length", "10")]), &mut hb);
+    let (code, se) = raw(&p, &|c| {
+        control(c, &[]);
+        let id = c.open(true).unwrap_or(0);
+        let mut b = alloc::vec![0x01, hb.len() as u8];
+        b.extend_from_slice(&hb);
+        b.extend_from_slice(&[0x00, 0x03, b'a', b'b', b'c']);
+        let _ = c.write(id, &b);
+        let _ = c.finish(id);
+    });
+    t.check("h3: content-length against fewer bytes: the stream reset with H3_MESSAGE_ERROR, the connection lives", code.is_none() && se.iter().any(|e| matches!(e, Event::Reset { code: h3::H3_MESSAGE_ERROR, .. })));
+    let mut hb = Vec::new();
+    enc.encode(0, &fl(&[(":method", "GET"), (":scheme", "https"), (":authority", "x"), (":path", "/"), ("X-Upper", "1")]), &mut hb);
+    let (code, se) = raw(&p, &|c| {
+        control(c, &[]);
+        let id = c.open(true).unwrap_or(0);
+        let mut b = alloc::vec![0x01, hb.len() as u8];
+        b.extend_from_slice(&hb);
+        let _ = c.write(id, &b);
+        let _ = c.finish(id);
+    });
+    t.check("h3: a field name in uppercase: the stream reset with H3_MESSAGE_ERROR", code.is_none() && se.iter().any(|e| matches!(e, Event::Reset { code: h3::H3_MESSAGE_ERROR, .. })));
+    let (code, _) = raw(&p, &|c| {
+        control(c, &[]);
+        let id = c.open(false).unwrap_or(0);
+        // a QPACK encoder stream that inserts more than the table takes
+        let _ = c.write(id, &[0x02, 0x3f, 0xe2, 0x1f]);
+    });
+    t.eq("h3: an encoder stream past our table is QPACK_ENCODER_STREAM_ERROR", code, Some(qpack::QPACK_ENCODER_STREAM_ERROR));
+}
+
+// ------------------------------------------------------------------ netio over UDP
+
+/// the routes of the HTTP/3 tests and of --h3-serve: /N (N bytes of a pattern), /echo, /empty
+/// (204), /stream (64 x 16 KiB, Body::Stream)
+pub(crate) fn handler(r: &netio::http::Request) -> netio::http::Response {
+    use netio::http::{Body, Headers, Response};
+    match r.path() {
+        "/echo" => Response { status: 200, headers: Headers::new(), body: Body::Bytes(r.body.clone()) },
+        "/empty" => Response::new(204),
+        // a handler that gives a 204 a body: none goes
+        "/nocontent" => Response { status: 204, headers: Headers::new(), body: Body::Bytes(b"oops!".to_vec()) },
+        "/stream" => {
+            let mut left = 64;
+            Response { status: 200, headers: Headers::new(), body: Body::Stream { len: None, next: alloc::boxed::Box::new(move |out| {
+                out.extend_from_slice(&pattern(16 * 1024));
+                left -= 1;
+                left > 0
+            }) } }
+        }
+        p => match p.trim_start_matches('/').parse::<usize>() {
+            Ok(n) => Response { status: 200, headers: Headers::new(), body: Body::Bytes(pattern(n)) },
+            Err(_) => Response::text(404, "no such path"),
+        },
+    }
+}
+
+fn h3_server(p: &crate::tlst::Pki, port: u16) -> Option<netio::h3::H3Server> {
+    use plat::net::{IpAddr, SocketAddr};
+    let mut scfg = netio::tls::ServerConfig::new(p.server.clone());
+    scfg.tickets = Some(Arc::new(netio::tls::Tickets::new()));
+    scfg.early_data = 1;
+    let cfg = netio::server::ServerConfig { max_body: 4 << 20, ..netio::server::ServerConfig::default() };
+    netio::h3::H3Server::start(&SocketAddr::new(IpAddr::LOCALHOST_V4, port), scfg, cfg, Arc::new(handler), netio::quic::Options::default()).ok()
+}
+
+fn get(c: &netio::h3::H3Client, method: &str, path: &str, body: &[u8]) -> Result<(u16, Vec<u8>), String> {
+    let h = netio::http::Headers::new();
+    let fields = netio::h2::request_fields(method, "https", "localhost", path, &h);
+    let deadline = Some(plat::time_us() + 30_000_000);
+    let id = c.open(&fields, body, deadline).map_err(|e| format!("open: {}", e.0))?;
+    // the stream goes whatever came (an error of head or body too)
+    let r = (|| {
+        let (status, _) = c.head(id, deadline).map_err(|e| format!("head: {}", e.0))?;
+        let mut out = Vec::new();
+        c.body(id, 64 << 20, deadline, &mut |b| {
+            out.extend_from_slice(b);
+            true
+        })
+        .map_err(|e| format!("body: {}", e))?;
+        Ok((status, out))
+    })();
+    c.finish(id);
+    r
+}
+
+fn netio_part(t: &mut T) {
+    let p = crate::tlst::pki(98);
+    let Some(mut srv) = h3_server(&p, 0) else { return t.check("h3 netio: the server", false) };
+    let addr = srv.local_addr();
+    let tls = netio::tls::ClientConfig::new(netio::tls::Trust::Anchors(alloc::vec![p.ca.clone()]), "localhost");
+    let c = match netio::h3::H3Client::connect(&addr, tls, netio::quic::Options::default()) {
+        Ok(c) => c,
+        Err(e) => return t.check(&format!("h3 netio: connect ({})", e), false),
+    };
+    let r = get(&c, "GET", "/3000000", &[]);
+    t.check("h3 netio: GET of 3 MB", r.as_ref().is_ok_and(|(s, b)| *s == 200 && *b == pattern(3_000_000)));
+    let up = pattern(1_500_000);
+    let r = get(&c, "POST", "/echo", &up);
+    t.check("h3 netio: POST of 1.5 MB, echoed", r.as_ref().is_ok_and(|(s, b)| *s == 200 && *b == up));
+    t.check("h3 netio: a streamed answer (Body::Stream)", get(&c, "GET", "/stream", &[]).is_ok_and(|(s, b)| s == 200 && b.len() == 64 * 16 * 1024));
+    t.check("h3 netio: HEAD", get(&c, "HEAD", "/5000", &[]).is_ok_and(|(s, b)| s == 200 && b.is_empty()));
+    t.check("h3 netio: 204", get(&c, "GET", "/empty", &[]).is_ok_and(|(s, b)| s == 204 && b.is_empty()));
+    let big = pattern(5 << 20);
+    t.check("h3 netio: a body past max_body is 413", get(&c, "POST", "/echo", &big).is_ok_and(|(s, _)| s == 413));
+    // 40 requests from 4 threads on the connection
+    let ok = Arc::new(plat::sync::Mutex::new(0usize));
+    let mut th = Vec::new();
+    for k in 0..4 {
+        let (c, ok) = (c.clone(), ok.clone());
+        th.push(plat::thread_spawn(
+            256 * 1024,
+            alloc::boxed::Box::new(move || {
+                for i in 0..10 {
+                    let n = 100 * (k * 10 + i + 1);
+                    if get(&c, "GET", &format!("/{}", n), &[]).is_ok_and(|(s, b)| s == 200 && b == pattern(n)) {
+                        *ok.lock() += 1;
+                    }
+                }
+            }),
+        ));
+    }
+    for t in th.into_iter().flatten() {
+        t.join();
+    }
+    t.eq("h3 netio: 40 requests from 4 threads on one connection", *ok.lock(), 40);
+    t.check("h3 netio: the connection still takes requests", c.usable());
+    t.eq("h3 netio: a handler's 204 with a body: 204 without it", get(&c, "GET", "/nocontent", &[]), Ok((204, Vec::new())));
+    // max_requests 1, two requests on the connection at once: the first answered, the second
+    // refused (H3_REQUEST_REJECTED: it may go again), no handler for it
+    {
+        use plat::net::{IpAddr, SocketAddr};
+        let cfg = netio::server::ServerConfig { max_requests: 1, ..netio::server::ServerConfig::default() };
+        let scfg = netio::tls::ServerConfig::new(p.server.clone());
+        let gate = Arc::new(core::sync::atomic::AtomicBool::new(false));
+        let g2 = gate.clone();
+        let gated: netio::server::Handler = Arc::new(move |r: &netio::http::Request| {
+            if r.path() != "/gate" {
+                return handler(r);
+            }
+            let start = plat::time_us();
+            while !g2.load(core::sync::atomic::Ordering::SeqCst) && plat::time_us() - start < 5_000_000 {
+                plat::sleep_ms(2);
+            }
+            netio::http::Response::text(200, "through")
+        });
+        match netio::h3::H3Server::start(&SocketAddr::new(IpAddr::LOCALHOST_V4, 0), scfg, cfg, gated, netio::quic::Options::default()) {
+            Ok(mut one) => {
+                let tls1 = netio::tls::ClientConfig::new(netio::tls::Trust::Anchors(alloc::vec![p.ca.clone()]), "localhost");
+                match netio::h3::H3Client::connect(&one.local_addr(), tls1, netio::quic::Options::default()) {
+                    Ok(c1) => {
+                        // the first handler waits for the gate, opened once the second request
+                        // is open (an error too): that one comes before the first answer and its
+                        // GOAWAY; the handler waits 5 s at most
+                        let slow = netio::h2::request_fields("GET", "https", "localhost", "/gate", &netio::http::Headers::new());
+                        let rq = netio::h2::request_fields("GET", "https", "localhost", "/10", &netio::http::Headers::new());
+                        let (a, b) = (c1.open(&slow, &[], None), c1.open(&rq, &[], None));
+                        gate.store(true, core::sync::atomic::Ordering::SeqCst);
+                        let ha = a.as_ref().ok().map(|id| c1.head(*id, None).map(|(s, _)| s));
+                        let hb = b.as_ref().ok().map(|id| c1.head(*id, None).map(|(s, _)| s));
+                        // the refusal of the stream (HttpError::Bad), not the connection's end
+                        t.check("h3 netio: max_requests 1: the first of two answered, the second refused to go again", matches!(ha, Some(Ok(200))) && matches!(hb, Some(Err((netio::client::HttpError::Bad, true)))));
+                    }
+                    Err(e) => t.check(&format!("h3 netio: a client of the max_requests server ({})", e), false),
+                }
+                one.stop();
+            }
+            Err(e) => t.check(&format!("h3 netio: the max_requests server ({})", e), false),
+        }
+    }
+    // a server that ends the connection (H3_NO_ERROR) before it answers: the request may go
+    // again (the connection's end, not a stream's refusal)
+    {
+        use plat::net::{IpAddr, SocketAddr};
+        let mut scfg = netio::tls::ServerConfig::new(p.server.clone());
+        scfg.alpn = alloc::vec![String::from("h3")];
+        match netio::quic::Server::bind(&SocketAddr::new(IpAddr::LOCALHOST_V4, 0), scfg, netio::quic::Options::default()) {
+            Ok(raw_srv) => {
+                let at = raw_srv.local_addr();
+                let raw_srv = Arc::new(raw_srv);
+                let s2 = raw_srv.clone();
+                let th = plat::thread_spawn(
+                    256 * 1024,
+                    alloc::boxed::Box::new(move || {
+                        let Some(conn) = s2.accept(5000) else { return };
+                        let _ = conn.wait_connected();
+                        // the client's control and QPACK streams come too: the request's is bidirectional
+                        while let Ok(id) = conn.accept_stream() {
+                            if id % 4 == 0 {
+                                conn.close(h3::H3_NO_ERROR, "bye");
+                                conn.wait_closed();
+                                return;
+                            }
+                        }
+                    }),
+                );
+                let tls3 = netio::tls::ClientConfig::new(netio::tls::Trust::Anchors(alloc::vec![p.ca.clone()]), "localhost");
+                match netio::h3::H3Client::connect(&at, tls3, netio::quic::Options::default()) {
+                    Ok(c3) => {
+                        let rq = netio::h2::request_fields("GET", "https", "localhost", "/10", &netio::http::Headers::new());
+                        let deadline = Some(plat::time_us() + 5_000_000);
+                        // opened first, then the head: the connection's end (a network error, not a
+                        // stream's refusal) with the hint to go again
+                        let opened = c3.open(&rq, &[], deadline);
+                        let r = opened.as_ref().ok().map(|id| c3.head(*id, deadline).map(|(s, _)| s));
+                        t.check("h3 netio: the connection's end (H3_NO_ERROR) before the answer: the request may go again", matches!(r, Some(Err((netio::client::HttpError::Net(_), true)))));
+                    }
+                    Err(e) => t.check(&format!("h3 netio: a client of the closing server ({})", e), false),
+                }
+                if let Some(th) = th {
+                    th.join();
+                }
+            }
+            Err(e) => t.check(&format!("h3 netio: the closing server ({})", e), false),
+        }
+    }
+    // the crate's Client over HTTP/3
+    let mut client = netio::client::Client::new();
+    let ca = p.ca.clone();
+    client.quic = Some(Arc::new(move |url: &netio::Url| netio::tls::ClientConfig::new(netio::tls::Trust::Anchors(alloc::vec![ca.clone()]), &url.host)));
+    let url = netio::Url::parse(&format!("https://localhost:{}/200000", addr.port));
+    let r = url.as_ref().map(|u| client.get(u, &netio::http::Headers::new()));
+    t.check("h3 netio: Client::quic fetches over HTTP/3", r.is_some_and(|r| r.as_ref().is_ok_and(|resp| resp.status == 200 && resp.body_bytes() == pattern(200_000))));
+    // an origin that does not answer over QUIC (its UDP port takes datagrams and says nothing):
+    // the first request waits connect_ms, then goes over TCP; the next goes over TCP at once (the
+    // failure remembered); a fresh client's deadline ends the wait sooner than connect_ms
+    use netio::client::HttpError;
+    use plat::net::{IpAddr, SocketAddr, TcpStream};
+    let scfg = netio::tls::ServerConfig::new(p.server.clone());
+    let wrap: netio::server::Wrap = Arc::new(move |tcp: TcpStream| {
+        let s = netio::tls::accept(alloc::boxed::Box::new(tcp), scfg.clone()).ok()?;
+        Some((alloc::boxed::Box::new(s) as alloc::boxed::Box<dyn netio::Stream>, None))
+    });
+    let cfg = netio::server::ServerConfig { threads: 2, ..netio::server::ServerConfig::default() };
+    let Ok(tcp_srv) = netio::server::Server::start_with(&SocketAddr::new(IpAddr::LOCALHOST_V4, 0), cfg, Arc::new(crate::h2t::handler), Some(wrap)) else {
+        return t.check("h3 netio: the TCP server", false);
+    };
+    let port = tcp_srv.local_addr().port;
+    let mute = plat::net::UdpSocket::bind(&SocketAddr::new(IpAddr::LOCALHOST_V4, port)).ok();
+    let make = |connect_ms: u32, deadline_ms: u32| {
+        let (ca, ca2) = (p.ca.clone(), p.ca.clone());
+        let mut c = netio::client::Client::new().with_connector(Arc::new(move |url: &netio::Url, tcp: TcpStream| {
+            let cfg = netio::tls::ClientConfig::new(netio::tls::Trust::Anchors(alloc::vec![ca.clone()]), &url.host);
+            netio::tls::connect(alloc::boxed::Box::new(tcp), cfg).map(|s| alloc::boxed::Box::new(s) as alloc::boxed::Box<dyn netio::Stream>).map_err(|e| HttpError::Tls(format!("{}", e)))
+        }));
+        c.quic = Some(Arc::new(move |url: &netio::Url| netio::tls::ClientConfig::new(netio::tls::Trust::Anchors(alloc::vec![ca2.clone()]), &url.host)));
+        c.connect_ms = connect_ms;
+        c.deadline_ms = deadline_ms;
+        c
+    };
+    let url = netio::Url::parse(&format!("https://localhost:{}/proto", port));
+    let timed = |c: &netio::client::Client| {
+        let t0 = plat::time_us();
+        let r = url.as_ref().ok_or(HttpError::Bad).and_then(|u| c.get(u, &netio::http::Headers::new()));
+        (r.map(|r| r.status), (plat::time_us() - t0) / 1000)
+    };
+    // the datagrams the silent port took (the QUIC attempts), counted and gone
+    let drain = |m: &Option<plat::net::UdpSocket>| {
+        let mut b = alloc::vec![0u8; 2048];
+        let mut n = 0;
+        while m.as_ref().is_some_and(|m| m.recv_from(&mut b, 20).is_ok()) {
+            n += 1;
+        }
+        n
+    };
+    let c = make(400, 0);
+    let (r1, ms1) = timed(&c);
+    let tried1 = drain(&mute);
+    let (r2, _) = timed(&c);
+    let tried2 = drain(&mute);
+    t.check("h3 netio: an origin silent over QUIC: the first request tries QUIC for connect_ms, then TCP", mute.is_some() && r1.as_ref().ok() == Some(&200) && ms1 >= 350 && tried1 > 0);
+    t.check("h3 netio: ... the next goes over TCP without a QUIC attempt (the failure remembered)", r2.as_ref().ok() == Some(&200) && tried2 == 0);
+    let (r3, ms3) = timed(&make(5000, 300));
+    let timed_out = matches!(&r3, Err(HttpError::Net(e)) if e.kind == plat::net::NetErrorKind::TimedOut);
+    t.check("h3 netio: ... a deadline of 300 ms ends the QUIC wait (connect_ms 5000): TimedOut after it", timed_out && (250..1500).contains(&ms3));
+    drop(mute);
+    tcp_srv.stop();
+    // a QUIC handshake this side's TLS refuses (another CA for QUIC than for TCP): an error, no
+    // TCP fall back under the other trust
+    {
+        let mut strict = netio::client::Client::new();
+        let other = crate::tlst::pki(99).ca;
+        strict.quic = Some(Arc::new(move |url: &netio::Url| netio::tls::ClientConfig::new(netio::tls::Trust::Anchors(alloc::vec![other.clone()]), &url.host)));
+        let u = netio::Url::parse(&format!("https://localhost:{}/10", addr.port));
+        let r = u.as_ref().ok_or(HttpError::Bad).and_then(|u| strict.get(u, &netio::http::Headers::new()));
+        t.check("h3 netio: a QUIC handshake our TLS refuses is an error, not a fall back to TCP", matches!(r, Err(HttpError::Tls(_))));
+    }
+    // stop(): the server holds no connection after it (the clients' handles get its end)
+    let before = srv.connections();
+    srv.stop();
+    t.check("h3 netio: stop() leaves no connection in the server's table", before > 0 && srv.connections() == 0);
+    // a raw QUIC server stopped while a handle it gave out lives: its port is free again
+    {
+        use plat::net::{IpAddr, SocketAddr};
+        let mut scfg = netio::tls::ServerConfig::new(p.server.clone());
+        scfg.alpn = alloc::vec![String::from("hq-interop")];
+        if let Ok(mut raw_srv) = netio::quic::Server::bind(&SocketAddr::new(IpAddr::LOCALHOST_V4, 0), scfg, netio::quic::Options::default()) {
+            let at = raw_srv.local_addr();
+            let mut tls = netio::tls::ClientConfig::new(netio::tls::Trust::Anchors(alloc::vec![p.ca.clone()]), "localhost");
+            tls.alpn = alloc::vec![String::from("hq-interop")];
+            let client = netio::quic::Connection::connect(&at, tls, netio::quic::Options::default());
+            let held = raw_srv.accept(3000);
+            raw_srv.stop();
+            drop(raw_srv);
+            let rebound = plat::net::UdpSocket::bind(&at).is_ok();
+            t.check("h3 netio: a stopped QUIC server's port binds again while a handle it gave out lives", client.is_ok() && held.is_some() && rebound);
+        }
+    }
+}
+
+// ------------------------------------------------------------------ tools
+
+/// --h3-serve PORT [--tls DIR]: the routes of `handler` over HTTP/3 for aioquic; the CA to DIR/ca.pem
+pub fn serve(port: u16) -> i32 {
+    let p = crate::tlst::pki(79);
+    if let Some(dir) = plat::arg_value("--tls") {
+        if !plat::write_file(&plat::fs::join(&dir, "ca.pem"), netio::pem::encode("CERTIFICATE", &p.ca.der).as_bytes()) {
+            return 1;
+        }
+    }
+    let Some(srv) = h3_server(&p, port) else { return 1 };
+    plat::write_stdout(format!("ready {}\n", srv.local_addr().port).as_bytes());
+    loop {
+        plat::sleep_ms(60_000);
+    }
+}
+
+/// --h3-client https://host:port/path [more paths] [--ca FILE]: GETs over HTTP/3; prints
+/// "path len sha256" and "status N" per answer
+pub fn client(url: &str) -> i32 {
+    let Some(u) = netio::Url::parse(url) else { return 2 };
+    let args = plat::args();
+    let mut paths: Vec<String> = alloc::vec![String::from(u.path())];
+    paths.extend(args.iter().skip_while(|a| a.as_str() != url).skip(1).take_while(|a| a.starts_with('/')).cloned());
+    // --ca FILE: its CA or nothing (a file that does not read or hold one is an error, never
+    // Trust::Any); without --ca: Trust::Any
+    let trust = match plat::arg_value("--ca") {
+        Some(f) => match plat::read_file(&f).and_then(|b| netio::pem::decode_all(&String::from_utf8_lossy(&b), "CERTIFICATE").into_iter().next().and_then(|d| netio::x509::Cert::parse(&d))) {
+            Some(ca) => netio::tls::Trust::Anchors(alloc::vec![ca]),
+            None => {
+                plat::write_stdout(format!("error --ca {}: no certificate read\n", f).as_bytes());
+                return 2;
+            }
+        },
+        None => netio::tls::Trust::Any,
+    };
+    let Ok(addrs) = plat::net::resolve(&u.host, u.port) else { return 3 };
+    let Some(addr) = addrs.iter().find(|a| matches!(a.ip, plat::net::IpAddr::V4(_))).or(addrs.first()).copied() else { return 3 };
+    let tls = netio::tls::ClientConfig::new(trust, &u.host);
+    let c = match netio::h3::H3Client::connect(&addr, tls, netio::quic::Options::default()) {
+        Ok(c) => c,
+        Err(e) => {
+            plat::write_stdout(format!("connect: {}\n", e).as_bytes());
+            return 1;
+        }
+    };
+    let mut out = String::new();
+    let mut ok = true;
+    for p in &paths {
+        let h = netio::http::Headers::new();
+        let fields = netio::h2::request_fields("GET", "https", &u.authority(), p, &h);
+        let deadline = Some(plat::time_us() + 60_000_000);
+        let r = c.open(&fields, &[], deadline).map_err(|e| format!("{}", e.0)).and_then(|id| {
+            // the stream goes whatever came (an error of head or body too: the next path uses
+            // the same connection)
+            let r = (|| {
+                let (status, _) = c.head(id, deadline).map_err(|e| format!("{}", e.0))?;
+                let mut b = Vec::new();
+                c.body(id, 64 << 20, deadline, &mut |x| {
+                    b.extend_from_slice(x);
+                    true
+                })
+                .map_err(|e| format!("{}", e))?;
+                Ok::<_, String>((status, b))
+            })();
+            c.finish(id);
+            r
+        });
+        match r {
+            Ok((s, b)) => out.push_str(&format!("{} {} {}\nstatus {}\n", p, b.len(), crypto::hex(&crypto::sha256(&b)), s)),
+            Err(e) => {
+                out.push_str(&format!("{} error {}\n", p, e));
+                ok = false;
+            }
+        }
+    }
+    plat::write_stdout(out.as_bytes());
+    if ok { 0 } else { 1 }
+}
+
+fn hexs(b: &[u8]) -> String {
+    crypto::hex(b)
+}
+
+/// hex as it is, or None (an empty string is no bytes, not an error)
+fn unhex(s: &str) -> Option<Vec<u8>> {
+    if s.is_empty() { Some(Vec::new()) } else { crypto::unhex(s) }
+}
+
+/// "name=value;..." in hex, or None for a field that does not read (an empty value is one)
+fn parse_list(s: &str) -> Option<Vec<Field>> {
+    s.split(';').filter(|x| !x.is_empty()).map(|p| p.split_once('=').and_then(|(n, v)| Some(Field::new(&unhex(n)?, &unhex(v)?)))).collect()
+}
+
+fn show_list(f: &[Field]) -> String {
+    f.iter().map(|x| format!("{}={}", hexs(&x.name), hexs(&x.value))).collect::<Vec<_>>().join(";")
+}
+
+/// --qpack-tool: lines on stdin, each answered by lines and a "." line, for pylsqpack:
+///   settings CAP BLOCKED      our encoder learns the peer's table -> instr HEX
+///   encode STREAM LIST        our encoder -> instr HEX, block HEX
+///   decoder HEX               the peer decoder's stream into our encoder
+///   enc HEX                   the peer encoder's stream into our decoder -> fields of
+///                             sections it unblocked, dinstr HEX
+///   dec STREAM HEX            our decoder -> fields STREAM LIST | blocked STREAM | error, dinstr HEX
+/// LIST: hexname=hexvalue;...
+pub fn qpack_tool() -> i32 {
+    let mut e = Encoder::new(4096);
+    let mut d = Decoder::new(4096, 16, 1 << 20);
+    let mut pending = Vec::new();
+    let mut buf = [0u8; 65536];
+    loop {
+        let Some(nl) = pending.iter().position(|b| *b == b'\n') else {
+            match plat::read_stdin(&mut buf) {
+                Ok(0) | Err(_) => return 0,
+                Ok(n) => {
+                    pending.extend_from_slice(&buf[..n]);
+                    continue;
+                }
+            }
+        };
+        let line: Vec<u8> = pending.drain(..=nl).collect();
+        // only the line's end goes: "decoder " keeps its empty argument (no bytes)
+        let line = String::from(String::from_utf8_lossy(&line).trim_end_matches(['\n', '\r']));
+        let w: Vec<&str> = line.split(' ').collect();
+        let mut out = String::new();
+        match w.as_slice() {
+            ["settings", cap, blocked] => {
+                e.set_peer(cap.parse().unwrap_or(0), blocked.parse().unwrap_or(0));
+                out.push_str(&format!("instr {}\n", hexs(&e.take_instructions())));
+            }
+            // input that does not read is an error of the command, the QPACK state untouched
+            ["encode", stream, rest @ ..] => match parse_list(rest.first().copied().unwrap_or("")) {
+                Some(l) => {
+                    let mut b = Vec::new();
+                    e.encode(stream.parse().unwrap_or(0), &l, &mut b);
+                    out.push_str(&format!("instr {}\nblock {}\n", hexs(&e.take_instructions()), hexs(&b)));
+                }
+                None => out.push_str("error bad hex\n"),
+            },
+            ["decoder", h] => match unhex(h) {
+                Some(b) => {
+                    if let Err(x) = e.on_decoder(&b) {
+                        out.push_str(&format!("error {:?}\n", x));
+                    }
+                }
+                None => out.push_str("error bad hex\n"),
+            },
+            ["enc", h] => match unhex(h) {
+                None => out.push_str("error bad hex\n"),
+                Some(bytes) => {
+                match d.on_encoder(&bytes) {
+                    Err(x) => out.push_str(&format!("error {:?}\n", x)),
+                    Ok(()) => {
+                        for s in d.unblocked() {
+                            match d.decode(s, &[]) {
+                                Ok(Decoded::Fields(f)) => out.push_str(&format!("fields {} {}\n", s, show_list(&f))),
+                                other => out.push_str(&format!("error {:?}\n", other)),
+                            }
+                        }
+                    }
+                }
+                out.push_str(&format!("dinstr {}\n", hexs(&d.take_instructions())));
+                }
+            },
+            ["dec", stream, h] => {
+                let s: u64 = stream.parse().unwrap_or(0);
+                let Some(bytes) = unhex(h) else {
+                    out.push_str("error bad hex\n.\n");
+                    plat::write_stdout(out.as_bytes());
+                    continue;
+                };
+                match d.decode(s, &bytes) {
+                    Ok(Decoded::Fields(f)) => out.push_str(&format!("fields {} {}\n", s, show_list(&f))),
+                    Ok(Decoded::Blocked) => out.push_str(&format!("blocked {}\n", s)),
+                    Err(x) => out.push_str(&format!("error {:?}\n", x)),
+                }
+                out.push_str(&format!("dinstr {}\n", hexs(&d.take_instructions())));
+            }
+            _ => out.push_str("error unknown command\n"),
+        }
+        out.push_str(".\n");
+        plat::write_stdout(out.as_bytes());
+    }
+}

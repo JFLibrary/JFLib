@@ -29,6 +29,14 @@
 // not seen (8.2, 8.3) and hands it apart from the rest (read_early).  No external PSKs, no
 // psk_ke, no TLS 1.2 resumption, no renegotiation; post-handshake KeyUpdate is supported.
 // Every protocol error ends the connection with the matching alert.
+//
+// QUIC's mode (RFC 9001; Conn::quic_client / quic_server, netpkt::quic::Handshake): no records,
+// the handshake messages go and come per encryption level, the secrets of each level go to QUIC
+// as they are made, the transport parameters travel as an extension; TLS 1.3 only, ALPN
+// required, no middlebox compatibility (no session ID, no change_cipher_spec), no
+// EndOfEarlyData, no KeyUpdate (QUIC updates its own keys); 0-RTT with tickets whose
+// max_early_data_size is 0xffffffff, taken only with the same transport parameters and
+// application settings as the ticket's; an alert ends the handshake as QUIC's CRYPTO_ERROR.
 
 use alloc::string::String;
 use alloc::vec::Vec;
@@ -44,6 +52,7 @@ use crate::roots::{Reason, Refused};
 use crate::x509::{ocsp, verify_chain, Cert, PrivateKey, PubKey, SigAlg, Usage};
 use crypto::ecdsa::Curve;
 use crypto::HashAlg;
+use netpkt::quic::{Early as QEarly, HandshakeError, Level, Secret as QSecret};
 
 const ED25519: u16 = 0x0807;
 const TLS13: u16 = 0x0304;
@@ -77,6 +86,8 @@ const EXT_EARLY_DATA: u16 = 42;
 const EXT_PSK: u16 = 41;
 const EXT_PSK_MODES: u16 = 45;
 const EXT_PADDING: u16 = 21;
+/// QUIC's transport parameters (RFC 9001 8.2)
+const EXT_QUIC_TP: u16 = 57;
 /// psk_key_exchange_modes: the PSK with a fresh (EC)DHE / hybrid key exchange, the only mode
 /// taken (psk_ke would give up forward secrecy)
 const PSK_DHE_KE: u8 = 1;
@@ -371,6 +382,9 @@ pub struct Conn {
     inbuf: Vec<u8>,
     hs: Vec<u8>,
     out: Vec<u8>,
+    /// TlsStream: out holds what a read sealed (a KeyUpdate's answer, an alert) that no writer
+    /// will send for it -- whoever holds the stream's write lock sends it
+    pub(crate) owed: bool,
     plain: Vec<u8>,
     rd: Option<Cipher>,
     wr: Option<Cipher>,
@@ -470,6 +484,27 @@ pub struct Conn {
     pkix: bool,
     /// a server: the client asked for a stapled OCSP response
     status_wanted: bool,
+    /// QUIC's mode
+    quic: Option<alloc::boxed::Box<QuicState>>,
+    /// a server: the client lists psk_dhe_ke (it gets tickets only then, RFC 8446 4.2.9)
+    tickets_wanted: bool,
+}
+
+/// a connection in QUIC's mode: the transport parameters both ways, the handshake bytes to send
+/// per level, the secrets QUIC has not taken yet, the levels written and read now
+struct QuicState {
+    params: Vec<u8>,
+    context: [u8; 32],
+    peer_params: Option<Vec<u8>>,
+    out: [Vec<u8>; 4],
+    secrets: alloc::collections::VecDeque<QSecret>,
+    wr: Level,
+    rd: Level,
+    /// a client: 0-RTT is wanted when a session allows it
+    early: bool,
+    /// the alert of a failed handshake, and a QUIC transport error that stands for it
+    alert: Option<u8>,
+    transport: Option<u64>,
 }
 
 // the secrets of the key schedule are wiped when the connection goes
@@ -498,6 +533,7 @@ impl Conn {
             inbuf: Vec::new(),
             hs: Vec::new(),
             out: Vec::new(),
+            owed: false,
             plain: Vec::new(),
             rd: None,
             wr: None,
@@ -557,6 +593,8 @@ impl Conn {
             pkix: false,
             status_acked: false,
             status_wanted: false,
+            quic: None,
+            tickets_wanted: false,
         }
     }
 
@@ -616,6 +654,82 @@ impl Conn {
         let mut c = Conn::new(true);
         c.scfg = Some(cfg);
         c
+    }
+
+    /// a client of QUIC (RFC 9001): Handshake::start sends its ClientHello with the transport
+    /// parameters; `early`: 0-RTT when a session of cfg.sessions allows it (cfg.alpn must name
+    /// the protocols: QUIC requires ALPN)
+    pub fn quic_client(cfg: ClientConfig, early: bool) -> Conn {
+        let mut c = Conn::new(false);
+        c.client_random = plat::random_bytes();
+        if let Some(cache) = cfg.sessions.as_ref() {
+            // tickets of QUIC apart from those over TCP
+            c.session_key = crypto::sha256(&[&session::session_key(&cfg)[..], b" quic"].concat());
+            let checks = cfg.revocation == Revocation::Required && revocation_counts(&cfg.trust);
+            c.offer = cache.take(&c.session_key).filter(|s| !checks || s.status_until.is_some());
+        }
+        c.ccfg = Some(cfg);
+        c.quic = Some(alloc::boxed::Box::new(QuicState::new(early)));
+        c
+    }
+
+    /// a server of QUIC (RFC 9001); cfg.alpn must name its protocols
+    pub fn quic_server(cfg: ServerConfig) -> Conn {
+        let mut c = Conn::new(true);
+        c.scfg = Some(cfg);
+        c.quic = Some(alloc::boxed::Box::new(QuicState::new(false)));
+        c
+    }
+
+    /// QUIC: a secret for netpkt::quic (the level written or read moves to it; 0-RTT's does not
+    /// move them, its data is not TLS's)
+    /// QUIC: a secret of the connection's own (a field) for the transport, copied straight from
+    /// it; over TCP nothing is copied
+    fn q_secret_of(&mut self, level: Level, write: bool, pick: fn(&Conn) -> &[u8]) {
+        if self.quic.is_some() {
+            let (suite, secret) = (self.suite, Vec::from(pick(self)));
+            self.q_push(level, write, suite, secret);
+        }
+    }
+
+    /// QUIC: a secret of the key schedule (a local one: the early secret) for the transport
+    fn q_secret(&mut self, level: Level, write: bool, suite: u16, secret: &[u8]) {
+        if self.quic.is_some() {
+            self.q_push(level, write, suite, Vec::from(secret));
+        }
+    }
+
+    fn q_push(&mut self, level: Level, write: bool, suite: u16, secret: Vec<u8>) {
+        if let Some(q) = self.quic.as_mut() {
+            if level != Level::Early {
+                if write {
+                    q.wr = level;
+                } else {
+                    q.rd = level;
+                }
+            }
+            q.secrets.push_back(QSecret { level, write, suite, secret });
+        }
+    }
+
+    /// QUIC: handshake bytes the peer sent at `level`
+    fn quic_read(&mut self, level: Level, data: &[u8]) -> Result<(), TlsError> {
+        if self.state == State::Closed {
+            return Err(TlsError::Closed);
+        }
+        let r = match self.quic.as_ref() {
+            Some(q) if q.rd != level => Err(fail(AL_UNEXPECTED_MESSAGE, "handshake data at another encryption level")),
+            Some(_) if data.is_empty() => Ok(()),
+            Some(_) => self.handshake_bytes(data),
+            None => Err(TlsError::Closed),
+        };
+        if let Err(e) = &r {
+            if let TlsError::Alert(a, _) = e {
+                self.alert(*a, true);
+            }
+            self.state = State::Closed;
+        }
+        r
     }
 
     pub fn established(&self) -> bool {
@@ -700,6 +814,11 @@ impl Conn {
         core::mem::take(&mut self.out)
     }
 
+    /// the bytes sealed that take_out has not taken yet
+    pub fn unsent(&self) -> usize {
+        self.out.len()
+    }
+
     pub fn has_plain(&self) -> bool {
         !self.plain.is_empty()
     }
@@ -781,6 +900,12 @@ impl Conn {
     }
 
     fn alert(&mut self, desc: u8, fatal: bool) {
+        if let Some(q) = self.quic.as_mut() {
+            if fatal && q.alert.is_none() {
+                q.alert = Some(desc);
+            }
+            return;
+        }
         let body = [if fatal { 2 } else { 1 }, desc];
         let rec = match self.wr.as_mut() {
             Some(c) => c.seal(ALERT, &body),
@@ -800,6 +925,10 @@ impl Conn {
     /// queue a handshake message (protected when write keys exist)
     fn send_hs(&mut self, msg: &[u8]) {
         self.add(msg);
+        if let Some(q) = self.quic.as_mut() {
+            q.out[q.wr.index()].extend_from_slice(msg);
+            return;
+        }
         // a message longer than a record (a long certificate chain, a large ClientHello) goes in
         // several (RFC 8446 5.1); the transcript has it once, whole
         for part in msg.chunks(MAX_PLAIN) {
@@ -819,6 +948,10 @@ impl Conn {
     /// a handshake message after the handshake (NewSessionTicket), under the write key; not part
     /// of the transcript
     fn send_post_hs(&mut self, msg: &[u8]) -> Result<(), TlsError> {
+        if let Some(q) = self.quic.as_mut() {
+            q.out[Level::App.index()].extend_from_slice(msg);
+            return Ok(());
+        }
         for part in msg.chunks(MAX_PLAIN) {
             let rec = self.wr.as_mut().ok_or(TlsError::Closed)?.seal(HANDSHAKE, part);
             self.out.extend_from_slice(&rec);
@@ -834,7 +967,7 @@ impl Conn {
 
     /// bytes from the peer
     pub fn feed(&mut self, data: &[u8]) -> Result<(), TlsError> {
-        if self.state == State::Closed {
+        if self.state == State::Closed || self.quic.is_some() {
             return Err(TlsError::Closed);
         }
         self.inbuf.extend_from_slice(data);
@@ -1054,10 +1187,21 @@ impl Conn {
                 let exts = extensions(r.v16()?)?;
                 r.done()?;
                 // server_name (empty: the server used the name), the server's supported_groups,
-                // ALPN, early_data (0-RTT taken)
-                self.server_exts(&exts, &[EXT_SERVER_NAME, EXT_GROUPS, EXT_ALPN, EXT_EARLY_DATA])?;
+                // ALPN, early_data (0-RTT taken); quic_transport_parameters with QUIC only (RFC
+                // 9001 8.2: a client over TCP never offered it, so it is unsupported_extension)
+                let allowed: &[u16] = if self.quic.is_some() { &[EXT_SERVER_NAME, EXT_GROUPS, EXT_ALPN, EXT_EARLY_DATA, EXT_QUIC_TP] } else { &[EXT_SERVER_NAME, EXT_GROUPS, EXT_ALPN, EXT_EARLY_DATA] };
+                self.server_exts(&exts, allowed)?;
                 self.server_alpn(&exts)?;
                 self.client_early_answer(&exts)?;
+                // QUIC: the server's transport parameters and an application protocol (RFC 9001
+                // 8.1, 8.2)
+                if let Some(q) = self.quic.as_mut() {
+                    let tp = ext(&exts, EXT_QUIC_TP).ok_or(fail(AL_MISSING_EXTENSION, "quic_transport_parameters"))?;
+                    q.peer_params = Some(Vec::from(tp));
+                    if self.alpn.is_none() {
+                        return Err(fail(AL_NO_APPLICATION_PROTOCOL, "QUIC without an application protocol (ALPN)"));
+                    }
+                }
                 self.add(msg);
                 // a resumption has no certificates: the server's Finished comes next
                 self.state = if self.resumed { State::ClientFinished } else { State::ClientCertOrCr };
@@ -1130,6 +1274,7 @@ impl Conn {
                 self.add(msg);
                 let c = self.cipher13(&self.c_ap)?;
                 self.set_rd(Some(c));
+                self.q_secret_of(Level::App, false, |c| c.c_ap.as_slice());
                 self.state = State::Established;
                 // 0-RTT data not read during the handshake comes first now
                 if !self.early_in.is_empty() {
@@ -1218,6 +1363,7 @@ impl Conn {
             }
             // TLS 1.2 tickets come during the handshake, and only to a client that asked for them
             (State::Established, HS_NEW_SESSION_TICKET) if !self.server && !self.v12 => self.new_session_ticket(body),
+            (State::Established, HS_KEY_UPDATE) if self.quic.is_some() => Err(fail(AL_UNEXPECTED_MESSAGE, "KeyUpdate in QUIC (RFC 9001 6)")),
             (State::Established, HS_KEY_UPDATE) if !self.v12 => {
                 let mut r = R { b: body };
                 let requested = r.u8()?;
@@ -1287,6 +1433,9 @@ impl Conn {
             put_v16(&mut v, &list);
             put_ext(&mut e, EXT_ALPN, &v);
         }
+        if let Some(q) = self.quic.as_ref() {
+            put_ext(&mut e, EXT_QUIC_TP, &q.params);
+        }
         if self.web {
             put_ext(&mut e, EXT_VERSIONS, &[4, 0x03, 0x04, 0x03, 0x03]);
             put_ext(&mut e, EXT_POINT_FORMATS, &[1, 0]);
@@ -1345,7 +1494,12 @@ impl Conn {
             let mut p = Vec::new();
             put_v16(&mut p, &ids);
             put_v16(&mut p, &binders);
-            early = !self.hrr && s.max_early > 0 && !self.early_out.is_empty();
+            // QUIC: a ticket of 0xffffffff with the server's parameters (RFC 9001 4.6.1)
+            let wanted = match self.quic.as_ref() {
+                Some(q) => q.early && s.max_early == u32::MAX && s.params.is_some(),
+                None => !self.early_out.is_empty(),
+            };
+            early = !self.hrr && s.max_early > 0 && wanted;
             if (!self.hrr || keep_modes) && e.len() + 6 + 4 + 4 + p.len() <= 0xFFFF {
                 put_ext(&mut e, EXT_PSK_MODES, &[1, PSK_DHE_KE]);
                 if early {
@@ -1355,14 +1509,17 @@ impl Conn {
                 binder_len = h.len();
             }
         }
+        // a client that keeps tickets lists psk_dhe_ke even without one to offer: servers
+        // should send none to a client that lists no mode (RFC 8446 4.2.9)
+        let wants_tickets = !self.hrr && self.ccfg.as_ref().is_some_and(|c| c.sessions.is_some());
         if binder_len == 0 {
             self.offer = None;
             early = false;
-            if keep_modes {
+            if keep_modes || wants_tickets {
                 put_ext(&mut e, EXT_PSK_MODES, &[1, PSK_DHE_KE]);
             }
         }
-        self.modes_sent = binder_len > 0 || keep_modes;
+        self.modes_sent = binder_len > 0 || keep_modes || wants_tickets;
         // a length field that overflows makes the extensions pass 2^16 - 1 too (the ALPN list
         // is bounded, a share is short; a server name or cookie of tens of KiB is not)
         if e.len() > 0xFFFF {
@@ -1395,7 +1552,15 @@ impl Conn {
             self.psk = Some(s.psk.clone());
         }
         self.send_hs(&msg);
-        if early {
+        if early && self.quic.is_some() {
+            let Some(s) = self.offer.as_ref() else { return Ok(()) };
+            let (h, suite) = (record::suite_hash(s.suite), s.suite);
+            let mut ces = keysched::derive(h, &es, "c e traffic", &self.transcript.hash(h));
+            self.q_secret(Level::Early, true, suite, &ces);
+            crypto::zeroize(&mut ces);
+            self.early = Early::Offered;
+            self.early_len = 0;
+        } else if early {
             let Some(s) = self.offer.as_ref() else { return Ok(()) };
             let h = record::suite_hash(s.suite);
             let mut ces = keysched::derive(h, &es, "c e traffic", &self.transcript.hash(h));
@@ -1451,12 +1616,21 @@ impl Conn {
         }
         // early_data is the one extension of a ticket; others we know do not belong here, those
         // we do not know are skipped (4.6.1)
-        let mut max_early = 0;
+        let mut early_ext = None;
         for (t, d) in &exts {
             match *t {
-                EXT_EARLY_DATA => max_early = R { b: d }.u32().and_then(|v| if d.len() == 4 { Ok(v) } else { Err(fail(AL_DECODE_ERROR, "early_data")) })?,
+                EXT_EARLY_DATA => early_ext = Some(R { b: d }.u32().and_then(|v| if d.len() == 4 { Ok(v) } else { Err(fail(AL_DECODE_ERROR, "early_data")) })?),
                 t if KNOWN_EXTS.contains(&t) => return Err(fail(AL_ILLEGAL_PARAMETER, "an extension that does not belong in a ticket")),
                 _ => {}
+            }
+        }
+        let max_early = early_ext.unwrap_or(0);
+        // QUIC: an early_data extension says 0xffffffff, any other value (0 too) is
+        // PROTOCOL_VIOLATION (RFC 9001 4.6.1); without one the ticket allows no 0-RTT
+        if let (Some(q), Some(v)) = (self.quic.as_mut(), early_ext) {
+            if v != u32::MAX {
+                q.transport = Some(netpkt::quic::PROTOCOL_VIOLATION);
+                return Err(fail(AL_ILLEGAL_PARAMETER, "a QUIC ticket's max_early_data_size is not 0xffffffff"));
             }
         }
         let Some(cache) = self.ccfg.as_ref().and_then(|c| c.sessions.clone()) else { return Ok(()) };
@@ -1483,6 +1657,7 @@ impl Conn {
             auth_s: self.auth_s,
             status_until: self.staple_until,
             _pin: pin,
+            params: self.quic.as_ref().and_then(|q| q.peer_params.clone()),
         };
         cache.put(self.session_key, s);
         Ok(())
@@ -1634,6 +1809,11 @@ impl Conn {
         crypto::zeroize(&mut shared);
         let c = self.cipher13(&self.s_hs)?;
         self.set_rd(Some(c));
+        self.q_secret_of(Level::Handshake, false, |c| c.s_hs.as_slice());
+        // QUIC: our handshake write key too, at once -- the transport acknowledges the server's
+        // Handshake packets before its Finished (a long chain past the server's amplification
+        // budget waits for those ACKs)
+        self.q_secret_of(Level::Handshake, true, |c| c.c_hs.as_slice());
         self.state = State::ClientEe;
         Ok(())
     }
@@ -1722,16 +1902,18 @@ impl Conn {
         }
         self.add(msg);
         self.app_secrets();
-        // 0-RTT taken: EndOfEarlyData closes it, under the early key (RFC 8446 4.5)
+        // 0-RTT taken: EndOfEarlyData closes it, under the early key (RFC 8446 4.5); QUIC has
+        // none (RFC 9001 8.3)
         if let Some(mut ew) = self.early_wr.take() {
-            if self.early == Early::Accepted {
+            if self.early == Early::Accepted && self.quic.is_none() {
                 let m = hs_msg(HS_END_OF_EARLY_DATA, &[]);
                 self.add(&m);
                 let rec = ew.seal(HANDSHAKE, &m);
                 self.out.extend_from_slice(&rec);
             }
         }
-        // our handshake messages go under the client handshake key
+        // our handshake messages go under the client handshake key (QUIC has it since the
+        // ServerHello)
         self.wr = Some(self.cipher13(&self.c_hs)?);
         if self.cert_requested {
             let id = self.ccfg.as_ref().and_then(|c| c.identity.clone()).filter(|i| our_scheme(&i.key, &self.cr_algs).is_some());
@@ -1751,6 +1933,8 @@ impl Conn {
         self.wr = Some(self.cipher13(&self.c_ap)?);
         let c = self.cipher13(&self.s_ap)?;
         self.set_rd(Some(c));
+        self.q_secret_of(Level::App, true, |c| c.c_ap.as_slice());
+        self.q_secret_of(Level::App, false, |c| c.s_ap.as_slice());
         self.state = State::Established;
         // the secret of the tickets the server may send, over the whole handshake
         self.res_master = keysched::derive(self.hash_alg, &self.master, "res master", &self.hash());
@@ -1893,7 +2077,7 @@ impl Conn {
         }
         r.take(32)?;
         let sid = Vec::from(r.v8()?);
-        if sid.len() > 32 {
+        if sid.len() > 32 || (self.quic.is_some() && !sid.is_empty()) {
             return Err(fail(AL_ILLEGAL_PARAMETER, "session id"));
         }
         let suites = u16_list(r.v16()?)?;
@@ -1902,6 +2086,11 @@ impl Conn {
         r.done()?;
         if comp != [0] {
             return Err(fail(AL_ILLEGAL_PARAMETER, "compression"));
+        }
+        // quic_transport_parameters belongs to QUIC: over TCP it is unsupported_extension (RFC
+        // 9001 8.2)
+        if self.quic.is_none() && ext(&exts, EXT_QUIC_TP).is_some() {
+            return Err(fail(AL_UNSUPPORTED_EXTENSION, "quic_transport_parameters outside QUIC"));
         }
         // pre_shared_key comes last (RFC 8446 4.2.11)
         if exts.iter().rev().skip(1).any(|(t, _)| *t == EXT_PSK) {
@@ -1937,6 +2126,7 @@ impl Conn {
             None if psk_ext.is_some() => return Err(fail(AL_MISSING_EXTENSION, "pre_shared_key without psk_key_exchange_modes")),
             None => Vec::new(),
         };
+        self.tickets_wanted = modes.contains(&PSK_DHE_KE);
         let algs = match ext(&exts, EXT_SIG_ALGS) {
             // both lists hold at least one entry (RFC 8446 4.2.3, 4.2.7)
             Some(b) => {
@@ -1986,6 +2176,15 @@ impl Conn {
             let p = ours.iter().find(|p| offered_alpn.iter().any(|o| o.as_slice() == p.as_bytes()));
             Some(Vec::from(p.ok_or(fail(AL_NO_APPLICATION_PROTOCOL, "no application protocol in common"))?.as_bytes()))
         };
+        // QUIC: the client's transport parameters and an application protocol (RFC 9001 8.1, 8.2)
+        if let Some(q) = self.quic.as_mut() {
+            let tp = ext(&exts, EXT_QUIC_TP).ok_or(fail(AL_MISSING_EXTENSION, "quic_transport_parameters"))?;
+            q.peer_params = Some(Vec::from(tp));
+            if alpn.is_none() {
+                return Err(fail(AL_NO_APPLICATION_PROTOCOL, "QUIC without an application protocol (ALPN)"));
+            }
+        }
+        let cfg = self.scfg.as_ref().ok_or(fail(AL_INTERNAL_ERROR, "config"))?;
         let hello = Hello { server_name: sni.clone(), alpn: offered_alpn.clone(), sig_algs: algs.clone().unwrap_or_default() };
         let identity = choose_identity(cfg, &hello);
         // a key the client takes no signature of: refused now, unless a PSK may spare the
@@ -2100,8 +2299,14 @@ impl Conn {
         // ClientHello as fresh as the ticket's age says, the first time it comes (4.2.10, 8), and
         // no more than the server takes now (a ticket that allows more is resumed without it:
         // its client may send what the ticket says)
-        let cfg_early = cfg.early_data;
+        let quic_ctx = self.quic.as_ref().map(|q| q.context);
+        let cfg_early = match quic_ctx {
+            Some(_) if cfg.early_data > 0 => u32::MAX,
+            Some(_) => 0,
+            None => cfg.early_data,
+        };
         let early_ok = match (&taken, tickets.as_ref()) {
+            (Some((_, t, _, _)), _) if quic_ctx.is_some_and(|c| c != t.context) => false,
             (Some((i, t, binder, age)), Some(tk)) if wants_early && *i == 0 && t.max_early > 0 && t.max_early <= cfg_early => {
                 let client_age = age.wrapping_sub(t.age_add) as i64;
                 let server_age = tk.now_ms() - t.issued_ms;
@@ -2137,11 +2342,13 @@ impl Conn {
         }
         let (public, mut shared) = kx::respond(group, pk).ok_or(fail(AL_ILLEGAL_PARAMETER, "key share"))?;
         self.add(msg);
-        // the 0-RTT key, of the ClientHello
+        // the 0-RTT key, of the ClientHello (QUIC's goes to netpkt::quic)
         let early_rd = match (&taken, early_ok) {
             (Some((_, t, _, _)), true) => {
                 let mut es = keysched::early_secret(self.hash_alg, &t.psk);
                 let mut ces = keysched::derive(self.hash_alg, &es, "c e traffic", &self.hash());
+                let suite = self.suite;
+                self.q_secret(Level::Early, false, suite, &ces);
                 let c = self.cipher13(&ces);
                 crypto::zeroize(&mut es);
                 crypto::zeroize(&mut ces);
@@ -2177,10 +2384,12 @@ impl Conn {
         crypto::zeroize(&mut shared);
         self.wr = Some(self.cipher13(&self.s_hs)?);
         let c = match early_rd {
-            Some(c) => c,
-            None => self.cipher13(&self.c_hs)?,
+            Some(c) if self.quic.is_none() => c,
+            _ => self.cipher13(&self.c_hs)?,
         };
         self.set_rd(Some(c));
+        self.q_secret_of(Level::Handshake, true, |c| c.s_hs.as_slice());
+        self.q_secret_of(Level::Handshake, false, |c| c.c_hs.as_slice());
         // EncryptedExtensions: server_name (empty) when the certificate is for the name asked
         // for (RFC 6066 3; not on a resumption, which shows no certificate), the protocol chosen
         // (ALPN), early_data when the 0-RTT is taken
@@ -2197,6 +2406,9 @@ impl Conn {
         }
         if self.early == Early::Accepted {
             put_ext(&mut e, EXT_EARLY_DATA, &[]);
+        }
+        if let Some(q) = self.quic.as_ref() {
+            put_ext(&mut e, EXT_QUIC_TP, &q.params);
         }
         let mut b = Vec::new();
         put_v16(&mut b, &e);
@@ -2235,7 +2447,8 @@ impl Conn {
         self.send_hs(&m);
         self.app_secrets();
         self.wr = Some(self.cipher13(&self.s_ap)?);
-        self.state = if self.early == Early::Accepted {
+        self.q_secret_of(Level::App, true, |c| c.s_ap.as_slice());
+        self.state = if self.early == Early::Accepted && self.quic.is_none() {
             State::ServerEarly
         } else if want_client {
             State::ServerClientCert
@@ -2338,7 +2551,15 @@ impl Conn {
     fn send_tickets(&mut self) -> Result<(), TlsError> {
         let Some(cfg) = self.scfg.as_ref() else { return Ok(()) };
         let Some(tk) = cfg.tickets.clone() else { return Ok(()) };
-        let max_early = cfg.early_data;
+        if !self.tickets_wanted {
+            return Ok(());
+        }
+        let max_early = match self.quic.as_ref() {
+            Some(_) if cfg.early_data > 0 => u32::MAX,
+            Some(_) => 0,
+            None => cfg.early_data,
+        };
+        let context = self.quic.as_ref().map_or([0; 32], |q| q.context);
         let client_trust = match (cfg.client_auth.as_ref(), self.peer.is_empty()) {
             (Some(t), false) => session::trust_hash(t),
             _ => [0; 32],
@@ -2363,6 +2584,7 @@ impl Conn {
                 alpn: self.alpn.clone(),
                 client_trust,
                 chain: chain.clone(),
+                context,
             };
             // (none for a chain too long for a ticket; a ticket's length is 16 bits)
             let Some(ticket) = tk.seal(&t) else { return Ok(()) };
@@ -2490,9 +2712,9 @@ fn cipher_of(suite: u16, secret: &[u8]) -> Result<Cipher, TlsError> {
 }
 
 /// the extensions this side knows (one of them where it does not belong is illegal_parameter)
-const KNOWN_EXTS: [u16; 15] = [
+const KNOWN_EXTS: [u16; 16] = [
     EXT_SERVER_NAME, EXT_STATUS_REQUEST, EXT_GROUPS, EXT_POINT_FORMATS, EXT_SIG_ALGS, EXT_ALPN, EXT_EMS, EXT_COOKIE, EXT_EARLY_DATA, EXT_PSK, EXT_PSK_MODES, EXT_PADDING, EXT_VERSIONS,
-    EXT_KEY_SHARE, EXT_RENEGOTIATION_INFO,
+    EXT_KEY_SHARE, EXT_RENEGOTIATION_INFO, EXT_QUIC_TP,
 ];
 
 /// the alert for a protected record that does not open
@@ -2701,5 +2923,104 @@ fn check_trust(trust: &Trust, chain: &[Cert], name: Option<&String>, usage: Usag
         Trust::Dane(tlsa) => crate::dane::check(tlsa, chain, name.map(|s| s.as_str()).unwrap_or(""), ocsp, now)
             .map(|m| m.pkix())
             .map_err(|_| fail(AL_BAD_CERTIFICATE, "certificate does not match the TLSA records")),
+    }
+}
+
+impl QuicState {
+    fn new(early: bool) -> QuicState {
+        QuicState {
+            params: Vec::new(),
+            context: [0; 32],
+            peer_params: None,
+            out: [Vec::new(), Vec::new(), Vec::new(), Vec::new()],
+            secrets: alloc::collections::VecDeque::new(),
+            wr: Level::Initial,
+            rd: Level::Initial,
+            early,
+            alert: None,
+            transport: None,
+        }
+    }
+}
+
+fn handshake_error(e: TlsError) -> HandshakeError {
+    match e {
+        TlsError::Alert(alert, why) => HandshakeError { alert, why, transport: None },
+        TlsError::PeerAlert(a) => HandshakeError { alert: a, why: "the peer's alert", transport: None },
+        _ => HandshakeError { alert: AL_INTERNAL_ERROR, why: "the handshake is over", transport: None },
+    }
+}
+
+impl netpkt::quic::Handshake for Conn {
+    fn start(&mut self, params: Vec<u8>, context: [u8; 32]) -> Result<(), HandshakeError> {
+        if let Some(q) = self.quic.as_mut() {
+            q.params = params;
+            q.context = context;
+        }
+        if !self.server && self.state == State::ClientSh {
+            if let Err(e) = self.send_client_hello() {
+                if let TlsError::Alert(a, _) = e {
+                    self.alert(a, true);
+                }
+                self.state = State::Closed;
+                return Err(handshake_error(e));
+            }
+        }
+        Ok(())
+    }
+
+    fn read(&mut self, level: Level, data: &[u8]) -> Result<(), HandshakeError> {
+        if self.state == State::Closed {
+            let alert = self.quic.as_ref().and_then(|q| q.alert).unwrap_or(AL_INTERNAL_ERROR);
+            let transport = self.quic.as_ref().and_then(|q| q.transport);
+            return Err(HandshakeError { alert, why: "the handshake failed", transport });
+        }
+        let r = self.quic_read(level, data).map_err(handshake_error);
+        r.map_err(|mut e| {
+            e.transport = self.quic.as_ref().and_then(|q| q.transport);
+            e
+        })
+    }
+
+    fn write(&mut self, level: Level) -> Vec<u8> {
+        self.quic.as_mut().map(|q| core::mem::take(&mut q.out[level.index()])).unwrap_or_default()
+    }
+
+    fn secret(&mut self) -> Option<QSecret> {
+        self.quic.as_mut().and_then(|q| q.secrets.pop_front())
+    }
+
+    fn peer_params(&self) -> Option<Vec<u8>> {
+        self.quic.as_ref().and_then(|q| q.peer_params.clone())
+    }
+
+    fn complete(&self) -> bool {
+        self.state == State::Established
+    }
+
+    fn alpn(&self) -> Option<Vec<u8>> {
+        self.alpn.clone()
+    }
+
+    fn early(&self) -> (QEarly, Option<Vec<u8>>) {
+        let e = match self.early {
+            Early::No => QEarly::No,
+            Early::Offered => QEarly::Offered,
+            Early::Accepted => QEarly::Accepted,
+            Early::Rejected => QEarly::Rejected,
+        };
+        let params = match e {
+            QEarly::Offered | QEarly::Accepted => self.offer.as_ref().and_then(|s| s.params.clone()),
+            _ => None,
+        };
+        (e, params)
+    }
+
+    fn resumed(&self) -> bool {
+        self.resumed
+    }
+
+    fn peer_certs(&self) -> Vec<Vec<u8>> {
+        self.peer.iter().map(|c| c.der.clone()).collect()
     }
 }

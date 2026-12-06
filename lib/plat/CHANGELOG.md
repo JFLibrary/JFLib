@@ -17,6 +17,10 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 - Sound output on macOS and iOS through Core Audio's output unit (AUHAL on the default output device, following a new default device; RemoteIO with the app's audio session in category Ambient); before, these platforms returned `AudioError::Unavailable`. The system's own sounds on Apple stay unavailable (`sound()` false)
 - (tests) `audio::Stream::renders()` (how often the platform asked a stream for frames) and `audio::mixer_state()` (the state of play()'s mixer stream)
 
+### Changed
+
+- `net::UdpSocket::bind`: a client's IPv6 socket (the unspecified address, port 0) is dual-stack on every target (IPV6_V6ONLY off), as Linux and Apple make it by default; on Windows such a socket reaches IPv4 addresses now (QUIC's move to a server's IPv4 preferred address from an IPv6 socket)
+
 ### Fixed
 
 - Android: `read_file` reads files whose size it cannot ask for. It took the length from `lseek(SEEK_END)` first, which the files of /proc refuse (their seq_file allows SEEK_SET and SEEK_CUR only), so `read_file("/proc/self/status")` gave None. It now reads until the end, the buffer doubled while full, as on Linux (U25, found by review: fuzzkit's memory bound read nothing there and passed)
