@@ -63,11 +63,11 @@ Not listed here: `simd` (the SSE2 / AVX2 kernel layer, see `lib/simd/README.md`)
 - [gpu](#gpu) -- the GPU layer: adapters, devices, buffers, textures, pipelines, command lists, timestamps, swapchains (Vulkan, Metal, WebGPU)
   <br>[lib.rs](#gpu-crate-root) · [vk_cmd.rs](#gpuvk_cmdrs) · [vk_dev.rs](#gpuvk_devrs) · [vk_inst.rs](#gpuvk_instrs) · [vk_res.rs](#gpuvk_resrs) · [vk_swap.rs](#gpuvk_swaprs) · [vk_dmabuf.rs](#gpuvk_dmabufrs) · [web_cmd.rs](#gpuweb_cmdrs) · [web_dev.rs](#gpuweb_devrs) · [web_res.rs](#gpuweb_resrs) · [web_swap.rs](#gpuweb_swaprs) · [mtl_cmd.rs (Apple)](#gpumtl_cmdrs-apple) · [mtl_dev.rs (Apple)](#gpumtl_devrs-apple) · [mtl_res.rs (Apple)](#gpumtl_resrs-apple) · [mtl_swap.rs (Apple)](#gpumtl_swaprs-apple)
 - [render3d](#render3d) -- the core of the 3D engine: meshes, textured materials, scenes of instances (mirrored ones too), visibility on the GPU, glTF scenes on the GPU
-  <br>[lib.rs](#render3d-crate-root) · [dfg.rs](#render3ddfgrs) · [env.rs](#render3denvrs) · [gltf.rs](#render3dgltfrs) · [math.rs](#render3dmathrs) · [particles.rs](#render3dparticlesrs) · [post.rs](#render3dpostrs) · [quality.rs](#render3dqualityrs) · [scene.rs](#render3dsceners) · [shadow.rs](#render3dshadowrs) · [texture.rs](#render3dtexturers)
+  <br>[lib.rs](#render3d-crate-root) · [dfg.rs](#render3ddfgrs) · [env.rs](#render3denvrs) · [gltf.rs](#render3dgltfrs) · [math.rs](#render3dmathrs) · [particles.rs](#render3dparticlesrs) · [post.rs](#render3dpostrs) · [quality.rs](#render3dqualityrs) · [scene.rs](#render3dsceners) · [shadow.rs](#render3dshadowrs) · [terrain.rs](#render3dterrainrs) · [texture.rs](#render3dtexturers)
 - [render2d](#render2d) -- the core of the 2D renderer for CAD: a retained scene of lines, polylines, arcs and circles, curves, fills and hatches with layers and styles, dash patterns, blocks inserted many times, transparency, text from an atlas of multi-channel distance fields, strokes with analytic coverage, f64 coordinates relative to the camera, visibility on the GPU
   <br>[lib.rs](#render2d-crate-root) · [curve.rs](#render2dcurvers) · [dxf.rs](#render2ddxfrs) · [fill.rs](#render2dfillrs) · [math.rs](#render2dmathrs) · [msdf.rs](#render2dmsdfrs) · [scene.rs](#render2dsceners) · [hl.rs](#render2dhlrs) · [overlay.rs](#render2doverlayrs) · [pick.rs](#render2dpickrs) · [cpu.rs](#render2dcpurs) · [text.rs](#render2dtextrs)
 - [gltf](#gltf) -- glTF 2.0 import (.gltf, .glb): meshes, materials, textures, decoded images, nodes in f64, without a GPU
-  <br>[lib.rs](#gltf-crate-root) · [write.rs](#gltfwriters)
+  <br>[lib.rs](#gltf-crate-root) · [rig.rs](#gltfrigrs) · [write.rs](#gltfwriters)
 - [shader](#shader) -- SPIR-V: module builder, disassembler, validator, std140 / std430 layouts, the benchmark shaders
   <br>[lib.rs](#shader-crate-root) · [bench.rs](#shaderbenchrs) · [dis.rs](#shaderdisrs) · [layout.rs](#shaderlayoutrs) · [module.rs](#shadermodulers) · [msl.rs](#shadermslrs) · [parse.rs](#shaderparsers) · [reflect.rs](#shaderreflectrs) · [samples.rs](#shadersamplesrs) · [spv.rs](#shaderspvrs) · [val.rs](#shadervalrs)
 - [wgsl](#wgsl) -- the WGSL compiler: lexer, parser, semantic checker, constant evaluation, the typed IR, the SPIR-V back end, pipeline constants and checks, the benchmark shaders as WGSL
@@ -121,13 +121,15 @@ Not listed here: `simd` (the SSE2 / AVX2 kernel layer, see `lib/simd/README.md`)
 - [dxf](#dxf) -- DXF import (ASCII): tables, blocks and entities of model space, without a GPU
   <br>[lib.rs](#dxf-crate-root) · [src/fonts.rs](#dxfsrcfontsrs) · [src/mtext.rs](#dxfsrcmtextrs) · [src/strings.rs](#dxfsrcstringsrs)
 - [physics](#physics) -- Collision, deterministic queries and rigid bodies with joints for games
-  <br>[src/bvh.rs](#physicssrcbvhrs) · [src/character.rs](#physicssrccharacterrs) · [src/gjk.rs](#physicssrcgjkrs) · [src/hull.rs](#physicssrchullrs) · [src/joint.rs](#physicssrcjointrs) · [src/mass.rs](#physicssrcmassrs) · [src/math.rs](#physicssrcmathrs) · [src/mesh.rs](#physicssrcmeshrs) · [src/query.rs](#physicssrcqueryrs) · [src/shape.rs](#physicssrcshapers) · [src/sim.rs](#physicssrcsimrs) · [src/tree.rs](#physicssrctreers) · [src/world.rs](#physicssrcworldrs)
+  <br>[src/bvh.rs](#physicssrcbvhrs) · [src/character.rs](#physicssrccharacterrs) · [src/gjk.rs](#physicssrcgjkrs) · [src/hull.rs](#physicssrchullrs) · [src/joint.rs](#physicssrcjointrs) · [src/mass.rs](#physicssrcmassrs) · [src/math.rs](#physicssrcmathrs) · [src/mesh.rs](#physicssrcmeshrs) · [src/query.rs](#physicssrcqueryrs) · [src/shape.rs](#physicssrcshapers) · [src/sim.rs](#physicssrcsimrs) · [src/tree.rs](#physicssrctreers) · [src/vehicle.rs](#physicssrcvehiclers) · [src/world.rs](#physicssrcworldrs)
+- [anim](#anim) -- Skeletal animation for games: skeletons, clips, blending, a state machine, root motion, IK
+  <br>[lib.rs](#anim-crate-root) · [src/blend.rs](#animsrcblendrs) · [src/clip.rs](#animsrccliprs) · [src/ik.rs](#animsrcikrs) · [src/import.rs](#animsrcimportrs) · [src/machine.rs](#animsrcmachiners) · [src/skeleton.rs](#animsrcskeletonrs) · [src/xform.rs](#animsrcxformrs)
 - [game](#game) -- The game core: a world of entities and components, a fixed tick, input actions, cameras
   <br>[lib.rs](#game-crate-root) · [src/assets.rs](#gamesrcassetsrs) · [src/audio.rs](#gamesrcaudiors) · [src/camera.rs](#gamesrccamerars) · [src/input.rs](#gamesrcinputrs) · [src/net/arena.rs](#gamesrcnetarenars) · [src/net/bits.rs](#gamesrcnetbitsrs) · [src/net/bot.rs](#gamesrcnetbotrs) · [src/net/client.rs](#gamesrcnetclientrs) · [src/net/clock.rs](#gamesrcnetclockrs) · [src/net/event.rs](#gamesrcneteventrs) · [src/net/input.rs](#gamesrcnetinputrs) · [src/net/lagcomp.rs](#gamesrcnetlagcomprs) · [src/net/link.rs](#gamesrcnetlinkrs) · [src/net/predict.rs](#gamesrcnetpredictrs) · [src/net/proto.rs](#gamesrcnetprotors) · [src/net/quant.rs](#gamesrcnetquantrs) · [src/net/room.rs](#gamesrcnetroomrs) · [src/net/server.rs](#gamesrcnetserverrs) · [src/net/sim.rs](#gamesrcnetsimrs) · [src/net/snapshot.rs](#gamesrcnetsnapshotrs) · [src/net/walker.rs](#gamesrcnetwalkerrs) · [src/pose.rs](#gamesrcposers) · [src/sparse.rs](#gamesrcsparsers) · [src/tick.rs](#gamesrctickrs) · [src/world.rs](#gamesrcworldrs)
 - [game_render3d](#game_render3d) -- The bridge from the game core to render3d: entities with a mesh as scene instances
-  <br>[lib.rs](#game_render3d-crate-root) · [src/models.rs](#game_render3dsrcmodelsrs)
+  <br>[lib.rs](#game_render3d-crate-root) · [src/figure.rs](#game_render3dsrcfigurers) · [src/models.rs](#game_render3dsrcmodelsrs)
 - [geom](#geom) -- Deterministic modelling kernel: meshes from primitives, profiles and operations, with checks
-  <br>[lib.rs](#geom-crate-root) · [src/build.rs](#geomsrcbuildrs) · [src/check.rs](#geomsrccheckrs) · [src/csg.rs](#geomsrccsgrs) · [src/exact.rs](#geomsrcexactrs) · [src/math.rs](#geomsrcmathrs) · [src/mesh.rs](#geomsrcmeshrs) · [src/normals.rs](#geomsrcnormalsrs) · [src/poly.rs](#geomsrcpolyrs) · [src/region.rs](#geomsrcregionrs)
+  <br>[lib.rs](#geom-crate-root) · [src/build.rs](#geomsrcbuildrs) · [src/check.rs](#geomsrccheckrs) · [src/csg.rs](#geomsrccsgrs) · [src/exact.rs](#geomsrcexactrs) · [src/math.rs](#geomsrcmathrs) · [src/mesh.rs](#geomsrcmeshrs) · [src/normals.rs](#geomsrcnormalsrs) · [src/poly.rs](#geomsrcpolyrs) · [src/region.rs](#geomsrcregionrs) · [src/height.rs](#geomsrcheightrs)
 - [netchan](#netchan) -- Message channels for games: UDP with sequence numbers and acks, WebSocket, the browser's network
   <br>[lib.rs](#netchan-crate-root) · [src/client.rs](#netchansrcclientrs) · [src/conn.rs](#netchansrcconnrs) · [src/endpoint.rs](#netchansrcendpointrs) · [src/frag.rs](#netchansrcfragrs) · [src/packet.rs](#netchansrcpacketrs) · [src/reliable.rs](#netchansrcreliablers) · [src/seal.rs](#netchansrcsealrs) · [src/server.rs](#netchansrcserverrs) · [src/ws.rs](#netchansrcwsrs)
 - [sheet_io](#sheet_io) -- XLSX and CSV import: workbooks and delimited text as typed tables
@@ -22932,6 +22934,10 @@ ahead (shaders_spv.rs) on Vulkan, handed to the browser as text on WebGPU.
        set_time (billboards moved in a compute shader, sorted, one draw): particles.rs, particles.wgsl
   (G7h) Quality::of(&device): the GPU's class (GpuClass: Software, Low, Medium, High from the adapter's kind, vendor
        and name) and the defaults that follow, shadows and the scene's size, for an app's automatic settings (quality.rs)
+  (GAME2 wave 1c, G7j) scene.set_terrain(Some(&TerrainDesc)), update_terrain(&source), invalidate_terrain(min, max): a
+       heightfield as geometry clipmaps around the camera, levels of doubling spacing, their samples pulled from a
+       TerrainSource as the camera moves, a morph towards each window's edge, four material layers blended by weights,
+       in the camera's first pass and the sun's cascades (terrain.rs, terrain.wgsl)
 
 Conventions: reverse Z (depth 1 at the near plane, compare Greater, clear with DEPTH_CLEAR; a far plane
 of f64::INFINITY is the default), right-handed world, faces counter-clockwise from outside, light in the
@@ -22965,6 +22971,11 @@ BLOCKS_WGSL: &str = include_str!("blocks.wgsl")
 /// (G7f) outlines and FXAA; the particles
 POST_WGSL: &str = include_str!("post.wgsl")
 PARTICLES_WGSL: &str = include_str!("particles.wgsl")
+/// (GAME2 wave 1c) the terrain's shaders: draw.wgsl with terrain.wgsl appended (they shade as the instances do)
+TERRAIN_WGSL: &str = concat!(include_str!("draw.wgsl"), include_str!("terrain. ...
+VS_TERRAIN_SPV: &[u32] = spv::VS_TERRAIN
+FS_TERRAIN_SPV: &[u32] = spv::FS_TERRAIN
+VS_TERRAIN_DEPTH_SPV: &[u32] = spv::VS_TERRAIN_DEPTH
 CULL_VM_SPV: &[u32] = spv::CULL_VM
 VS_FULL_SPV: &[u32] = spv::VS_FULL
 FS_OUTLINE_SPV: &[u32] = spv::FS_OUTLINE
@@ -23859,6 +23870,27 @@ cuts it into blocks of one number of vertices (blend_k, block_vertices below), o
   after Device::wait_idle: the stats of what was still in flight
 - **`fn prepare(&mut self, r: &mut Renderer) -> Result<()>`**
   the frame's data for Renderer::record: waits for this slot's last frame, sends what changed
+- **`fn set_terrain(&mut self, desc: Option<&TerrainDesc>) -> Result<()>`**
+  A terrain around the camera (docs/RENDER3D.md "Gelände (G7j)"): geometry clipmaps of `levels` windows, its
+  samples pulled from a TerrainSource by update_terrain, drawn in the camera's first pass (after its lists; in the
+  occlusion test's pyramid) and in the cascades of the sun.  Textures and buffers are made here (on the GPU: two texture
+  arrays of texture_size() squared texels per level, 8 bytes each); None: no terrain.  Invalid for a description out of
+  range (TerrainDesc's fields)
+- **`fn terrain(&self) -> Option<TerrainDesc>`**
+  (GAME2 wave 1c) the terrain's description
+- **`fn update_terrain(&mut self, source: &dyn TerrainSource) -> Result<TerrainUpdate>`**
+  (GAME2 wave 1c) After set_camera, before prepare: the terrain's windows follow the camera; the samples that came into
+  a window, and those invalidated in it, are asked from `source` and written to the textures (before the next
+  submission; frames still on the GPU finish first).  The first call fills every window.  Invalid without a terrain;
+  Unsupported for a camera so far from the terrain's origin that a level's cells leave 32-bit integers
+- **`fn invalidate_terrain(&mut self, min: [f64; 2], max: [f64; 2])`**
+  (GAME2 wave 1c) the samples in the world's rectangle min ..= max (x, z) changed (a cell came in, an editor drew): every
+  level asks the source for them again with the next update_terrain
+- **`fn terrain_info(&self) -> Option<TerrainInfo>`**
+  (GAME2 wave 1c; tests, tools) the windows, the morph and what the last prepare drew
+- **`fn terrain_textures(&self) -> Option<(&Texture, &Texture)>`**
+  (GAME2 wave 1c; tests) the heights (R32Float) and the weights (Rgba8Unorm): one layer per level, sample (x, z) at texel
+  (x, z) modulo the size, in Layout::Sampled (they can be copied from: TextureUsage::COPY_SRC)
 - **`fn submitted(&mut self, id: SubmitId)`**
   the frame went to the GPU: Queue::submit's or Swapchain::present's answer
 
@@ -23921,6 +23953,112 @@ CASCADES_MAX: usize = 4
   - `axes: [[f64; 3]; 3]` -- the light's basis: x and y of the map, z towards the sun
   - `z_far: f64` -- the depth range along z (world, absolute): far side, near side
   - `z_near: f64`
+
+### `render3d/terrain.rs`
+
+Source: [`lib/render3d/terrain.rs`](../lib/render3d/terrain.rs)
+
+```text
+terrain -- (GAME2 wave 1c, the first part of G7j; docs/RENDER3D.md "Gelände (G7j)") a heightfield drawn as geometry
+clipmaps (Losasso and Hoppe 2004, in the GPU form of Asirvatham and Hoppe 2005): around the camera `levels` square
+windows of S = 4 block + 2 cells, the cells of level k spacing 2^k times the finest; level k + 1 has a hole where level k
+lies.  Each level's samples (a height and four layer weights) lie in layer k of two texture arrays of T x T texels that
+wrap (texel = sample & (T - 1)): when the camera moves, a window moves by two of its cells and only the strips that came
+in are asked for (TerrainSource) and written.  The shaders (terrain.wgsl, appended to draw.wgsl) build every vertex from
+a patch and its vertex index; the morph towards a window's edge, the seam of zero-area triangles and the exact positions
+are explained there.
+
+  Scene::set_terrain(Some(&TerrainDesc))      the windows, textures and buffers (pipelines: the renderer's, made with the
+                                              first terrain); None: no terrain
+  Scene::update_terrain(&source)              after set_camera: the windows follow the camera, what came in is pulled
+  Scene::invalidate_terrain(min, max)         a region of the world changed: pulled again by the next update
+  Scene::prepare                              per view (camera, cascades) the patches in it (frustum, on the CPU against
+                                              each patch's box: its cells, its heights and the coarser level's), the
+                                              uniform block; Renderer::record draws them after the camera's lists in
+                                              the first pass (they are in the occlusion test's pyramid) and in every
+                                              cascade's depth pass
+
+A window's pieces (in its cells; M = block): the columns and rows [0, M), [M, 2M), [2M, 2M + 2), [2M + 2, 3M + 2),
+[3M + 2, 4M + 2) cut it into blocks of M x M, fix-ups of 2 x M and M x 2 and a centre of 2 x 2.  The finest level draws
+all 25 of them; a coarser one the 16 outer ones and an L-shaped trim one cell wide around the hole (its side depends on
+how the finer window lies in it: one column, one row).  Each level but the last has a seam: degenerate triangles along
+its outer edge, both windings (one of them is front-facing wherever rounding makes them a sliver).  One instanced draw
+per kind of piece and view; a patch is 16 bytes (first sample x, z; level; vertices per row).
+```
+
+```rust
+/// the most levels of a terrain
+TERRAIN_LEVELS_MAX: usize = 16
+/// the layers a terrain blends
+TERRAIN_LAYERS: usize = 4
+/// the largest block (cells a side): the window (4 block + 2) and its border of one sample fit 256 texels, and its
+/// vertices 16-bit indices
+TERRAIN_BLOCK_MAX: u32 = 62
+/// the smallest block
+TERRAIN_BLOCK_MIN: u32 = 4
+```
+
+- **`struct TerrainLayer`**
+  a layer of a terrain: a material of the renderer (its base colour and texture; the first layer's material also says
+  how the terrain is shaded) and how many metres its texture's uv take
+  - `material: MaterialId`
+  - `scale: f32` -- metres of the world per unit of uv (finite, above 0)
+
+**`impl TerrainLayer`**
+
+- **`const fn new(material: MaterialId, scale: f32) -> TerrainLayer`**
+
+- **`struct TerrainDesc`**
+  a terrain (Scene::set_terrain).  Made with `new` and changed field by field (it may grow)
+  - `origin: [f64; 3]` -- where sample (0, 0) of every level lies; heights add to its y
+  - `spacing: f64` -- the finest level's spacing in metres: a power of two from 1/16 to 64
+  - `levels: u32` -- levels, 1 ..= TERRAIN_LEVELS_MAX: level k's spacing is spacing 2^k, its window (4 block + 2) cells of it
+  - `block: u32` -- cells a side of a block, TERRAIN_BLOCK_MIN ..= TERRAIN_BLOCK_MAX (the window: 4 block + 2 cells)
+  - `morph: u32` -- cells of the morph towards a window's edge, 2 ..= block - 1 (0: block / 2)
+  - `sharpness: f32` -- 0 ..= 1: how much of the strongest weight the other layers lose before the weights are normalised (0: the weights
+    as they come, smooth; towards 1: the strongest layer alone, hard edges)
+  - `layers: [Option<TerrainLayer>; TERRAIN_LAYERS]` -- the layers; the first one is needed, a missing one is drawn as the first
+
+**`impl TerrainDesc`**
+
+- **`const fn new(layer: TerrainLayer) -> TerrainDesc`**
+  one layer, the finest level 1 m, 6 levels of block 62 (windows of 250 m to 8 km), the morph over 31 cells
+- **`fn for_class(self, class: GpuClass) -> TerrainDesc`**
+  (G7h) the block for a GPU's class, with as many levels as reach as far as before (see docs/RENDER3D.md "Gelände"):
+  High 62, Medium 46, Low and Software 30; the morph back to its default
+- **`const fn window(&self) -> u32`**
+  cells a side of a window
+- **`fn reach(&self) -> f64`**
+  how far the outermost window reaches from its middle (metres)
+- **`const fn texture_size(&self) -> u32`**
+  texels a side of the textures: the window and a border of one sample, rounded up to a power of two
+- **`const fn morph_width(&self) -> u32`**
+  the morph's width in cells (TerrainDesc::morph, or block / 2)
+
+- **`trait TerrainSource`**
+  where a terrain's samples come from (Scene::update_terrain): the cell system of a game, a heightfield, a test
+  - `fn samples(&self, level: u32, x0: i64, z0: i64, w: u32, h: u32, heights: &mut [f32], weights: &mut [[u8; 4]])`
+    The heights (metres, added to the terrain's origin y) and the four layers' weights (0 ..= 255) of the samples
+    (x0 + i, z0 + j) of `level`, i &lt; w, j &lt; h, row by row (j outer): sample (x, z) of level k lies at the terrain's origin
+    plus (x, z) spacing 2^k.  `heights` and `weights` hold w h entries.  Coarser levels may be point samples of the
+    finest or filtered (the morph takes the coarser level's own samples)
+
+- **`struct TerrainUpdate`**
+  what an update pulled and wrote
+  - `rects: u32` -- rectangles asked for
+  - `samples: u64` -- samples asked for
+  - `bytes: u64` -- bytes written to the textures
+
+- **`struct TerrainInfo`**
+  (tests, tools) a terrain as the last update and prepare left it
+  - `window: u32` -- cells a side of a window, texels a side of the textures
+  - `texture: u32`
+  - `morph_start: f64` -- the morph: from start cells from the camera (Chebyshev) over width cells to 1
+  - `morph_width: f64`
+  - `starts: Vec<[i64; 2]>` -- per level the window's first sample (x, z) on its level; empty before the first update
+  - `patches: [u32; VIEWS]` -- per view (the camera, cascade 0 ..) the patches and triangles the last prepare drew
+  - `triangles: [u64; VIEWS]`
+  - `gpu_bytes: u64` -- bytes of the textures and buffers on the GPU
 
 ### `render3d/texture.rs`
 
@@ -25498,15 +25636,24 @@ Document on the GPU (render3d::gltf); a CAD or game tool can read the same witho
   doc.lights_of(scene) -> Vec<LightRef>         (G5c) each node's KHR_lights_punctual light with its world matrix
   gltf::decompose(&matrix) -> Trs               translation, rotation, scale (a mirror: x negative), shear
   gltf::write_document(&doc) -> Result<Vec<u8>>   (G7g) a Document as a .glb: meshes, materials by their factors,
-       nodes, scenes; load reads the same Document back (textures, images and lights: Unsupported)
+       nodes, scenes; load reads the same Document back (textures, images, lights, skins, animations: Unsupported)
+  doc.skins, doc.animations, doc.morphs, doc.rigs   (G7i, rig.rs) skins (joints, inverse bind matrices, the
+       skeleton root), animations (samplers with their key times and values, channels on a node's translation,
+       rotation, scale or morph weights, STEP / LINEAR / CUBICSPLINE), morph targets (read, not applied), the
+       nodes' skins and weights; doc.animation_error says why they were left out
 
 Files are untrusted input: every index, offset, length and count is checked, sizes and counts are limited
 (Limits), and a file that breaks a rule is an Err, never a panic.  A file whose extensionsRequired names
 anything but KHR_lights_punctual (Draco, meshopt, KTX2 / basisu, quantization, texture transforms, ...) is
-Error::Unsupported; other extensions and what this model has no place for (animations, skins, cameras,
-tangents, colours, further uv sets) are ignored.  KHR_lights_punctual (G5c) is read as untrusted as the rest:
-types, colours, intensities, ranges and cone angles checked, the lights limited.  URIs that leave the file's
-folder (absolute paths, "..", a scheme) are refused before the closure sees them.
+Error::Unsupported; other extensions and what this model has no place for (cameras, tangents, colours, further
+uv sets, the vertex attributes JOINTS_n and WEIGHTS_n) are ignored.  KHR_lights_punctual (G5c) is read as
+untrusted as the rest: types, colours, intensities, ranges and cone angles checked, the lights limited.  URIs
+that leave the file's folder (absolute paths, "..", a scheme) are refused before the closure sees them.
+
+(G7i) Skins, animations and morph targets are read as strictly as the rest, but apart: a file whose skins,
+animations or morph targets break a rule (or Limits::animation_values) loads as it did before they were read,
+with all four lists empty, Document::animation_error the error and a note -- what loaded before G7i still loads
+to the same meshes, materials, nodes and scenes.
 ```
 
 ### `gltf` crate root
@@ -25536,6 +25683,9 @@ folder (absolute paths, "..", a scheme) are refused before the closure sees them
   - `image_pixels: u64` -- pixels of one image, bytes of all decoded images (4 per pixel)
   - `image_bytes: u64`
   - `lights: usize` -- (G5c) lights of KHR_lights_punctual
+  - `animation_values: u64` -- (G7i) numbers of skins, animations and morph targets together: the key times and values of every animation
+    sampler, 16 per inverse bind matrix, 3 per vertex of a morph target's positions and normals (an accessor
+    read twice counts twice); over it the four lists stay empty (Document::animation_error)
 
 **`impl Limits`**
 
@@ -25554,6 +25704,12 @@ folder (absolute paths, "..", a scheme) are refused before the closure sees them
   - `scene: Option<usize>` -- the scene to show (the file's `scene`; else the first; None: no scenes, instances() takes every root)
   - `lights: Vec<Light>` -- (G5c) the lights of KHR_lights_punctual; nodes place them
   - `notes: Vec<String>` -- what was read but left out: points and lines, unused images, unknown attributes, ... (once each)
+  - `skins: Vec<Skin>` -- (G7i) the skins, in the file's order
+  - `animations: Vec<Animation>` -- (G7i) the animations, in the file's order
+  - `morphs: Vec<Morph>` -- (G7i) the morph targets of the meshes that have them (ascending mesh index)
+  - `rigs: Vec<NodeRig>` -- (G7i) the nodes with a skin or morph weights of their own (ascending node index)
+  - `animation_error: Option<Error>` -- (G7i) why skins, animations and morph targets were left out (they broke a rule or a limit; the rest of the
+    file loaded): None when they were read, or the file has none
 
 - **`struct Mesh`**
   a mesh: primitives with a material each
@@ -25737,6 +25893,106 @@ IDENTITY: [f64; 16] = [1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0 
 
 - **`fn decompose(m: &[f64; 16]) -> Trs`**
 
+### `gltf/rig.rs`
+
+Source: [`lib/gltf/rig.rs`](../lib/gltf/rig.rs)
+
+```text
+rig -- (G7i) skins, animations and morph targets of a glTF file: read as strictly as the rest (every index, count
+and number checked, the values limited by Limits::animation_values before they are allocated), but apart from it:
+read.rs keeps the Document it read before G7i when this part fails, with the error in Document::animation_error.
+
+  Skin          joints (nodes, each once), one inverse bind matrix per joint (the identity without the accessor),
+                the skeleton root (a joint or an ancestor of every joint)
+  Animation     samplers (key times: finite, 0 or more, strictly increasing; values as the file holds them,
+                normalized integers of rotations and weights as glTF maps them to -1 ..= 1 / 0 ..= 1) and channels
+                (a node's translation, rotation, scale or morph weights; one channel per node and path)
+  Morph         a mesh's morph targets per primitive (positions and normals per vertex of Primitive, so flat
+                normals' split vertices too), its default weights; read, not applied
+  NodeRig       a node's skin and its own morph weights
+
+The sampler's values are not changed (no normalising of rotations): what the file says, read back exactly.
+```
+
+- **`struct Skin`**
+  (G7i) a skin: the joints a skinned mesh hangs on
+  - `name: String`
+  - `joints: Vec<usize>` -- the joints: nodes of the file, each once
+  - `inverse_bind: Vec<[f64; 16]>` -- one per joint: the inverse of the joint's world matrix when the mesh was bound to it, column-major (the
+    identity where the file has none)
+  - `skeleton: Option<usize>` -- the file's skeleton root: a joint, or an ancestor of every joint
+
+- **`enum AnimPath`**
+  (G7i) what a channel moves
+  - `Translation` -- the node's translation (3 numbers per value)
+  - `Rotation` -- its rotation, a quaternion x, y, z, w (4)
+  - `Scale` -- its scale (3)
+  - `Weights` -- the morph weights of its mesh (one per target)
+
+- **`enum Interpolation`**
+  (G7i) how a sampler fills the time between two keys (glTF's Appendix "Interpolation")
+  - `Step` -- the value of the key before
+  - `Linear` -- straight; rotations by spherical linear interpolation
+  - `CubicSpline` -- a cubic Hermite spline with an in-tangent and an out-tangent per key
+
+- **`struct AnimSampler`**
+  (G7i) the keys of an animation: times and values
+  - `interpolation: Interpolation`
+  - `times: Vec<f32>` -- the key times in seconds: finite, 0 or more, strictly increasing
+  - `values: Vec<f32>` -- the values, `width` numbers each: per key one value, with CubicSpline three (in-tangent, value, out-tangent);
+    a sampler of morph weights has one value per target and key (per key: target 0, 1, ...)
+  - `width: usize` -- numbers per value: 3 (VEC3), 4 (VEC4), 1 (SCALAR)
+
+**`impl AnimSampler`**
+
+- **`fn keys(&self) -> usize`**
+  the number of keys
+- **`fn end(&self) -> f32`**
+  the last key time (0 without keys)
+
+- **`struct Channel`**
+  (G7i) a channel: which sampler moves what of which node
+  - `sampler: usize` -- the sampler of the same animation
+  - `node: Option<usize>` -- the node it moves; None: the file names none (an extension's target), it moves nothing
+  - `path: AnimPath`
+
+- **`struct Animation`**
+  (G7i) an animation: channels driven by samplers
+  - `name: String`
+  - `channels: Vec<Channel>`
+  - `samplers: Vec<AnimSampler>`
+
+**`impl Animation`**
+
+- **`fn duration(&self) -> f32`**
+  how long it runs: the latest key time of its samplers (glTF starts every animation at 0)
+
+- **`struct MorphTarget`**
+  (G7i) what a morph target adds to the vertices of one primitive (empty: nothing to that attribute)
+  - `positions: Vec<[f32; 3]>` -- one displacement per vertex of the Primitive
+  - `normals: Vec<[f32; 3]>` -- one normal displacement per vertex of the Primitive
+
+- **`struct Morph`**
+  (G7i) the morph targets of a mesh: read, not applied (render3d draws the base shape)
+  - `mesh: usize`
+  - `weights: Vec<f32>` -- the mesh's default weights, one per target (zeros where the file has none)
+  - `targets: Vec<Vec<MorphTarget>>` -- per primitive of Mesh::primitives (in its order), per target
+
+- **`struct NodeRig`**
+  (G7i) a node's part in skinning and morphing
+  - `node: usize`
+  - `skin: Option<usize>` -- the skin its mesh is bound to
+  - `weights: Vec<f32>` -- its own morph weights (empty: the mesh's)
+
+**`impl Document`**
+
+- **`fn skin_of(&self, node: usize) -> Option<usize>`**
+  (G7i) the skin of a node's mesh
+- **`fn rig_of(&self, node: usize) -> Option<&NodeRig>`**
+  (G7i) a node's skin and morph weights, if it has either
+- **`fn morph_of(&self, mesh: usize) -> Option<&Morph>`**
+  (G7i) a mesh's morph targets, if it has some
+
 ### `gltf/write.rs`
 
 Source: [`lib/gltf/write.rs`](../lib/gltf/write.rs)
@@ -25745,8 +26001,8 @@ Source: [`lib/gltf/write.rs`](../lib/gltf/write.rs)
 write -- a Document as a .glb (G7g): meshes with positions, normals and one uv set, materials by their
 factors, nodes with their local transforms, scenes.  What load reads back is the same Document (the
 numbers are written as the shortest text that parses to the same value).  Not written: textures,
-images and samplers, lights; a Document with any of them is Error::Unsupported rather than written
-without them.
+images and samplers, lights, (G7i) skins, animations and morph targets; a Document with any of them is
+Error::Unsupported rather than written without them.
 ```
 
 - **`fn write_document(doc: &Document) -> Result<Vec<u8>>`**
@@ -25755,7 +26011,8 @@ without them.
   children, the local matrix unless it is the identity), scenes and the default scene; `asset.generator`
   is the document's.  Err(Invalid) for arrays that do not fit (an index out of range, normals or UV of
   another length, a number that is not finite, a reference to a mesh, material or node that is not
-  there), Err(Unsupported) for textures, images or lights, which this writer leaves to later.
+  there), Err(Unsupported) for textures, images or lights, and (G7i) skins, animations or morph targets, which this
+  writer leaves to later.
 
 ## shader
 
@@ -76853,7 +77110,10 @@ bodies with contacts and joints; deterministic, the same bits on every target
                  joints (joint.rs: ball with cone and twist, hinge, fixed, slider, distance; limits,
                  motors, springs), the soft step of Box2D v3 with substeps (solver.rs), speculative
                  contacts, sweeps of fast bodies, sleeping islands, contact and sensor events; Clone is
-                 a snapshot that steps on to the same bits
+                 a snapshot that steps on to the same bits.  Vehicles (vehicle.rs): a dynamic chassis on wheels
+                 cast along their suspension, springs with a bump stop, tyres (slip ratio and angle in one
+                 friction ellipse), Ackermann steering, engine, clutch, gears, brakes, drag; optionally the
+                 bodies' motion reported to the World, so the character controller is pushed and carried
   math           Vec3, Quat, Mat3, Iso, Aabb in f64; sqrt correctly rounded, sin / cos / atan2 from rt's
                  portable math
 
@@ -78010,6 +78270,31 @@ target as the queries (checked by physicstest's checksums).
 - **`fn joint_force(&self, id: JointId) -> Option<(Vec3, Vec3)>`**
   the force (N) and torque (N m) the joint applied to b in the last step (world; a got the opposite):
   for breakable joints and for measuring
+- **`fn add_vehicle(&mut self, chassis: BodyId, params: VehicleParams) -> Result<VehicleId, VehicleError>`**
+  make dynamic body `chassis` a vehicle on these wheels -> its id.  The chassis' shape is what meets walls and
+  other bodies (let it cover the wheels); the wheels touch what `params.mask` lets through, never the chassis
+  itself or a sensor.  It starts with no input (neutral, no throttle, no brake).
+- **`fn remove_vehicle(&mut self, id: VehicleId) -> bool`**
+  remove a vehicle (its chassis stays a body) -> false when the id is dead.  Removing the chassis removes
+  its vehicle too.
+- **`fn vehicle(&self, id: VehicleId) -> Option<&Vehicle>`**
+  the vehicle: parameters, input, wheels, speed, rpm
+- **`fn vehicles(&self) -> impl Iterator<Item = (VehicleId, &Vehicle)> + '_`**
+  every vehicle with its id, by index
+- **`fn set_vehicle_input(&mut self, id: VehicleId, input: VehicleInput) -> bool`**
+  what the driver does from the next step on (throttle, brake and handbrake 0 to 1, steering −1 right to 1
+  left, the gear −1 to the number of forward gears; out of range is clamped, NaN is 0) -> false when the id is
+  dead.  A changed input wakes the chassis.
+- **`fn set_world_motion(&mut self, on: bool)`**
+  Report each step's motion of the bodies to the World, as [`World::set_moving`] does for bodies the game
+  moves: a [`crate::CharacterController`] stepping on [`Simulation::world`] is then pushed by every body
+  the simulation moves (a car, a falling crate) and carried by one it stands on (a cart, a kinematic tram
+  moved with [`Simulation::move_kinematic`]); it reports `crushed` as with platforms.  The figure does not
+  push back: give its capsule (if it is a body here at all) a layer the bodies do not collide with and the
+  vehicles' wheels do not touch.  Off by default: the World then has every body where it is, without the
+  motion, as before.  The simulation itself steps the same bits either way.
+- **`fn world_motion(&self) -> bool`**
+  whether the steps report the bodies' motion to the World ([`Simulation::set_world_motion`])
 - **`fn step(&mut self, dt: f64)`**
   advance the simulation by `dt` seconds (a fixed step, 1/60 s for example); the events of the step are
   in [`Simulation::events`] afterwards
@@ -78060,6 +78345,198 @@ one.  Deterministic: the same sequence of inserts, moves and removes gives the s
 - **`fn validate(&self) -> Result<(), &'static str>`**
   (tests) the tree is consistent: parents, heights, boxes holding their children, the leaf count -> an
   error text
+
+### `physics/src/vehicle.rs`
+
+Source: [`lib/physics/src/vehicle.rs`](../lib/physics/src/vehicle.rs)
+
+```text
+vehicle -- wheeled vehicles of a Simulation: a dynamic chassis on wheels that are casts along their
+suspension, springs and dampers with a bump stop, tyres with slip ratio and slip angle in one friction
+ellipse, Ackermann steering, an engine with a torque curve, an automatic clutch, gears and an open
+differential to the driven wheels, brakes and a handbrake, rolling resistance and air drag
+
+A vehicle is not a body: it drives one dynamic body of the Simulation (its chassis) and acts in the solver of
+the step (sim.rs).  At the step's start every wheel casts its shape (a ray, a sphere or a cylinder) from one
+radius above its bump stop down along its suspension against the World (the chassis and sensors left out);
+a hit is the wheel's contact for the step: a point, a normal, the body under it.  In every substep, before
+the joints and the contacts:
+  - the engine's torque (from the driven wheels' mean speed and the gear; an automatic clutch slips below
+    the launch speed) turns the driven wheels, split equally (an open differential); air drag slows the chassis
+  - the spring and damper along the contact normal, solved implicitly with their own stiffness and damping
+    (Catto's soft step: any stiffness is stable), the compression followed through the substeps from the
+    chassis' motion against the contact plane; at the bump stop a rigid contact
+  - the tyre: the slip of the contact patch without this wheel's own impulses (slip ratio against the wheel's
+    spin, slip angle) gives the force of the tyre model, a curve of the combined slip in one friction ellipse.
+    That force is the most the tyre gives; the impulses stop the slip when less is enough (stuck: a braked car
+    on a slope does not creep).  Lengthwise the tyre and the brake are one block of two frictions (contact
+    patch against road, wheel against chassis), solved exactly as a box-constrained problem of two impulses
+  - every wheel keeps its impulses for the next substep and step (warm start): four springs on one rigid
+    chassis then share its weight as the statics say
+The forces act on the chassis at the contact point; their reactions on the body under the wheel when that
+one moves in the solver.  Deterministic: + - * / and correctly rounded square roots in f64, rt's portable sine,
+cosine and atan2, fixed orders; a cloned Simulation steps on to the same bits.  docs/PHYSICS.md, "Fahrzeuge".
+```
+
+```rust
+/// at most so many wheels on one vehicle
+MAX_WHEELS: usize = 16
+```
+
+- **`struct VehicleId`**
+  a vehicle of a Simulation: an index and a generation (an id stays dead after remove)
+
+**`impl VehicleId`**
+
+- **`fn index(self) -> u32`**
+  the slot (used again after a remove)
+- **`fn generation(self) -> u32`**
+  how often the slot was used before
+
+- **`enum WheelCast`**
+  how a wheel finds the ground
+  - `Ray` -- a ray from the hub down the suspension: the cheapest; sees a kerb only when the hub is over it (the wheel
+    then jumps up in one step) and nothing beside the ray
+  - `Sphere` -- a ball of the wheel's radius: rolls over edges, but is as wide as it is tall (touches a kerb beside the tyre)
+  - `Cylinder` -- a cylinder of the wheel's radius and width (a hull of 2 x 16 points, a corner at the bottom): rolls over
+    edges and touches only what lies under the tyre (the default; docs/PHYSICS.md has the measurement)
+
+- **`struct Tyre`**
+  The tyre model: the force of the contact patch as a curve of the combined slip.  The slip ratio s (the wheel's
+  surface speed against the ground, over the larger of the two speeds) and the tangent of the slip angle t are
+  scaled by their peaks: x = s / slip_peak, y = t / tan(angle_peak), σ = √(x² + y²).  The force is μ N g(σ) in
+  the direction of (x, y) within one ellipse (μ lengthwise, μ · lateral sideways), g(σ) = σ (2 − σ) up to the
+  peak at σ = 1, then down to `slide` at σ = 3.  μ = friction times the friction of the body under the wheel
+  ([`crate::RigidBody::friction`]: a road's grip).
+  - `friction: f64` -- the peak friction coefficient on a surface of friction 1 (default 1)
+  - `lateral: f64` -- the sideways peak over the lengthwise one (default 1: a friction circle)
+  - `slip_peak: f64` -- the slip ratio of the peak (default 0.15)
+  - `angle_peak: f64` -- the slip angle of the peak (rad, default 10°)
+  - `slide: f64` -- the part of the peak left when the tyre slides fully, a locked wheel (default 0.7)
+
+- **`struct WheelParams`**
+  One wheel: where it hangs, its spring, its size and what drives and brakes it.  The chassis frame of a
+  vehicle: +X right, +Y up, −Z forward (a figure's yaw 0), X = 0 its centre line.
+  - `position: Vec3` -- the hub at full compression (at the bump stop), chassis frame
+  - `direction: Vec3` -- the way the hub goes as the spring extends, chassis frame (default down, −Y; any length)
+  - `travel: f64` -- how far the hub moves from the bump stop to full extension (m, default 0.15)
+  - `radius: f64` -- m (default 0.41: a 1912 wheel of 820 mm)
+  - `width: f64` -- the tyre's width for the cylinder cast (m, default 0.12)
+  - `stiffness: f64` -- the spring rate (N/m, default 42 000)
+  - `preload: f64` -- the spring's force at full extension (N, default 0)
+  - `bump_damping: f64` -- the damper while the spring is compressed further (N s/m, default 1800)
+  - `rebound_damping: f64` -- the damper while it extends (N s/m, default 3000)
+  - `inertia: f64` -- the wheel's moment of inertia about its axle (kg m², default 2)
+  - `steer: f64` -- how much of the steering angle it takes: 1 a steered wheel, 0 a fixed one (default 0)
+  - `driven: bool` -- the engine drives it (default false)
+  - `brake: f64` -- the brake's torque at full pedal (N m, default 0)
+  - `handbrake: f64` -- the handbrake's torque (N m, default 0)
+  - `tyre: Tyre` -- its tyre
+
+**`impl WheelParams`**
+
+- **`fn at(position: Vec3) -> WheelParams`**
+  the defaults at `position`
+
+- **`struct Engine`**
+  The engine: a torque curve and an automatic clutch.  With throttle the clutch slips below `launch_rpm` (the
+  engine holds that speed and gives its torque there: pulling away, also uphill); above it is closed.  Without
+  throttle it stays closed down to `idle_rpm` (the engine brakes with `braking` times its speed over the curve's
+  last speed) and opens below.  Above the curve's last point the engine gives nothing (a governor).
+  - `torque: Vec<(f64, f64)>` -- (rpm, N m) at full throttle, rpm ascending; linear in between, the first torque below the first point,
+    none above the last (default a four-cylinder of 1912: 112 N m at 1100 rpm, 16 kW at 1500 rpm, cut off
+    at 1900)
+  - `idle_rpm: f64` -- rpm (default 450)
+  - `launch_rpm: f64` -- rpm (default 900)
+  - `braking: f64` -- the engine's friction torque at the curve's last speed (N m, default 25)
+
+**`impl Engine`**
+
+- **`fn torque_at(&self, rpm: f64) -> f64`**
+  the torque at full throttle at `rpm` (N m)
+- **`fn max_rpm(&self) -> f64`**
+  the speed of the curve's last point (rpm)
+
+- **`struct Gearbox`**
+  gears, final drive and the losses on the way to the driven wheels
+  - `forward: Vec<f64>` -- the forward ratios, first gear first (default 3.2, 1.8, 1.0: three gears of 1912)
+  - `reverse: f64` -- the reverse ratio, a positive number (default 3.8)
+  - `final_drive: f64` -- the final drive (default 3.4)
+  - `efficiency: f64` -- the part of the engine's torque that reaches the wheels (default 0.85)
+
+- **`struct VehicleParams`**
+  what [`crate::Simulation::add_vehicle`] makes a vehicle from
+  - `wheels: Vec<WheelParams>` -- 1 to [`MAX_WHEELS`] wheels
+  - `engine: Engine` -- the engine
+  - `gearbox: Gearbox` -- the gears
+  - `max_steer: f64` -- the steering angle at full lock (rad, default 35°)
+  - `ackermann: f64` -- 1: Ackermann geometry (every steered wheel points at the turning centre on the line of the fixed wheels'
+    axles), 0: all steered wheels at the same angle (default 1)
+  - `drag: f64` -- air drag: ½ ρ c_w A (N per (m/s)², default 1.35: c_w 0.9 on 2.5 m² at 1.2 kg/m³)
+  - `rolling_resistance: f64` -- the rolling resistance coefficient (default 0.02: narrow tyres on a rough road)
+  - `cast: WheelCast` -- how the wheels find the ground (default [`WheelCast::Cylinder`])
+  - `mask: u32` -- the layers the wheels touch (default all; leave the figures' layer out)
+
+- **`struct VehicleInput`**
+  what the driver does, for the next steps ([`crate::Simulation::set_vehicle_input`])
+  - `throttle: f64` -- 0 to 1
+  - `brake: f64` -- 0 to 1
+  - `steer: f64` -- −1 (full right) to 1 (full left)
+  - `gear: i32` -- −1 reverse, 0 neutral, 1 to the number of forward gears
+  - `handbrake: f64` -- 0 to 1
+
+- **`enum VehicleError`**
+  why [`crate::Simulation::add_vehicle`] refused a vehicle
+  - `DeadBody` -- the chassis is not a body of the simulation
+  - `NotDynamic` -- the chassis is not dynamic
+  - `Taken` -- the chassis drives another vehicle already
+  - `Wheels` -- no wheels or more than [`MAX_WHEELS`]
+  - `NotFinite` -- a parameter is not finite
+  - `Range` -- a parameter is out of its range (a size or a mass not positive, a peak not in its range, the engine's
+    curve not ascending, a ratio not positive, ...)
+
+- **`struct WheelState`**
+  a wheel after a step: for drawing, sounds and skid marks
+  - `contact: bool` -- it touched the ground in the step
+  - `body: Option<BodyId>` -- the body under it
+  - `triangle: u32` -- the triangle under it on a mesh, else [`crate::NO_TRIANGLE`]
+  - `point: Vec3` -- the contact point (world, at the step's start)
+  - `normal: Vec3` -- the contact normal (world, unit)
+  - `compression: f64` -- how far the spring is compressed at the step's end (m; 0 at full extension, `travel` at the bump stop)
+  - `load: f64` -- the force of spring and bump stop along the normal in the last substep (N)
+  - `spin: f64` -- rad/s, positive rolling forward
+  - `angle: f64` -- the wheel's turn about its axle for drawing (rad, 0 to 2π; [`Vehicle::wheel_iso`])
+  - `steer: f64` -- its steering angle (rad, positive to the left)
+  - `slip_ratio: f64` -- the slip ratio at the step's end: (surface speed − ground speed) / the larger of them (positive: spinning)
+  - `slip_angle: f64` -- the slip angle at the step's end (rad, positive: the patch slides to the left)
+  - `longitudinal: f64` -- the tyre's force on the chassis forward in the last substep (N)
+  - `lateral: f64` -- sideways, positive to the left (N)
+  - `slip_speed: f64` -- how fast the contact patch slides over the ground at the step's end (m/s: skid marks, squeal)
+
+- **`struct Vehicle`**
+  A vehicle: its parameters, the driver's input, the wheels after the last step.  Read it through
+  [`crate::Simulation::vehicle`].
+
+**`impl Vehicle`**
+
+- **`fn chassis(&self) -> BodyId`**
+  the body it drives
+- **`fn params(&self) -> &VehicleParams`**
+  its parameters
+- **`fn input(&self) -> &VehicleInput`**
+  the driver's input it steps with
+- **`fn wheels(&self) -> &[WheelState]`**
+  the wheels after the last step, in the order of the parameters
+- **`fn speed(&self) -> f64`**
+  the chassis' speed along its forward axis (−Z) at the last step's end (m/s, negative backwards)
+- **`fn rpm(&self) -> f64`**
+  the engine's speed in the last substep (rpm: the idle speed when the clutch is open, the launch speed while it
+  slips; in neutral it revs with the throttle)
+- **`fn gear(&self) -> i32`**
+  the gear (−1 reverse, 0 neutral)
+- **`fn wheel_iso(&self, k: usize, chassis: &Iso) -> Option<Iso>`**
+  wheel `k`'s placement for drawing, given the chassis' (axle along X, turned by its steering angle and its
+  roll about the axle, the hub where the spring holds it)
 
 ### `physics/src/world.rs`
 
@@ -78188,6 +78665,599 @@ shape and no place, so a shape that grows into another body overlaps it (docs/PH
   to `out` by body and triangle: what pushes a figure out of the level
 - **`fn closest_point(&self, point: Vec3, max_dist: f64, filter: &Filter) -> Option<(BodyId, PointHit)>`**
   the nearest point of any body to `point` within `max_dist` (equal distance: the lower body, triangle)
+
+## anim
+
+*Skeletal animation for games: skeletons, clips, blending, a state machine, root motion, IK* -- crate root [`lib/anim/src/lib.rs`](../lib/anim/src/lib.rs)
+
+```text
+anim -- skeletal animation for games (docs/ANIM.md; G7i for game 2): the CPU side, without a GPU, the same bits on
+every target
+
+  Transform      a bone's placement: translation, rotation, scale per axis (glTF's T * R * S); nlerp, slerp,
+                 yaw, from_yaw (xform.rs)
+  Skeleton       bones (name, parent before child, rest placement); Pose: one local placement per bone;
+                 Skeleton::model: the placements in model space through the hierarchy
+  Clip           tracks of a bone's translation, rotation or scale (Track: step, linear with slerp, glTF's cubic
+                 spline), sampled looping or clamped; events at clip times (ClipEvent: footsteps); root motion
+                 (RootMotion: the root's way on the ground and its turn about +Y between two clip times, also
+                 across loops)
+  blend          two poses by a weight, many by weights, per-bone masks (Mask: the upper body), an additive layer
+                 (additive_delta, add_layer), BlendSpace1D (clips at values of a parameter: idle, walk, run)
+  Machine        states (a clip or a blend space), transitions on conditions with a fade, Events (clip events,
+                 states entered); Runtime: one figure's playback, step and pose allocate nothing
+  ik             two_bone (a leg on uneven ground, an arm reaching: the end on a target, the knee toward a pole;
+                 beyond reach stretched toward it), look_at with limits on yaw and pitch, look_chain, align
+  Rig            a skeleton from a glTF skin or node tree, clips from its animations (import.rs)
+
+Deterministic: only + - * / and lib/physics' math (its correctly rounded square root, rt's portable sin, cos and
+atan2), no fused multiply-add, no unordered containers, no clock, no threads: apps/animtest's checksum is the same
+on Windows, Linux, macOS and in the browser.  The vectors and rotations are lib/physics' (Vec3, Quat), as lib/game
+uses them: a figure's pose, its body and its entity share one kind of number.
+```
+
+### `anim` crate root
+
+Re-exports: `physics::{Quat, Vec3}`
+
+- **`enum Error`**
+  what went wrong; the text says where
+  - `Skeleton(String)` -- bones out of order, a rest placement that is not finite, too many bones
+  - `Clip(String)` -- keys that are not finite or do not increase, values that do not fit, a key beyond the duration
+  - `Machine(String)` -- a state, parameter or duration of a state machine or a blend space that is not there or not valid
+  - `Ik(String)` -- bones that are not the chain asked for, a target that is not finite
+  - `Gltf(String)` -- a skin, node or animation the document does not have, joints under different roots
+
+### `anim/src/blend.rs`
+
+Source: [`lib/anim/src/blend.rs`](../lib/anim/src/blend.rs)
+
+```text
+blend -- poses mixed: two by a weight (positions and scales straight, rotations by nlerp on the shorter way), many
+by their weights (sums, rotations aligned to the first and normalised), only some bones (a Mask: the upper body),
+an additive layer (the difference of a pose to a reference, added with a weight), and a 1D blend space (clips at
+values of a parameter such as the speed: the two neighbours of a value and the weight between them).
+Nothing here allocates once the output pose has its size.
+```
+
+- **`struct Mask`**
+  how much each bone takes of a layer: 0 ..= 1 per bone
+  - `weights: Vec<f64>`
+
+**`impl Mask`**
+
+- **`fn none(bones: usize) -> Mask`**
+  every bone 0
+- **`fn all(bones: usize) -> Mask`**
+  every bone 1
+- **`fn subtree(sk: &Skeleton, bone: usize) -> Mask`**
+  `bone` and every bone below it 1, the others 0 (the upper body: the spine's first bone)
+- **`fn get(&self, i: usize) -> f64`**
+  bone i's weight (0 beyond the mask)
+- **`fn set(&mut self, i: usize, w: f64)`**
+  set bone i's weight (the mask grows with zeros)
+
+- **`fn blend(a: &Pose, b: &Pose, w: f64, out: &mut Pose)`**
+  out = the blend of a (0) and b (1) at w: positions and scales (1 - w) a + w b, rotations by nlerp.  Bones beyond
+  the shorter pose come from a
+
+- **`fn blend_into(pose: &mut Pose, b: &Pose, w: f64)`**
+  pose = the blend of pose (0) and b (1) at w, in place
+
+- **`fn blend_masked(pose: &mut Pose, layer: &Pose, w: f64, mask: &Mask)`**
+  pose = the blend of pose and layer, bone i at w times mask(i) (bones the mask leaves at 0 keep pose's)
+
+- **`fn blend_weighted(inputs: &[(&Pose, f64)], out: &mut Pose)`**
+  out = the poses mixed by their weights (sum: 1 or anything above 0): positions and scales the weighted means,
+  rotations the weighted sum of the quaternions (each turned to the side of the first input's), normalised.  Two
+  inputs with weights 1 - w and w give what blend gives.  No inputs or a sum not above 0: out keeps what it had
+
+- **`fn additive_delta(pose: &Pose, reference: &Pose, delta: &mut Pose)`**
+  delta = what `pose` adds to `reference`, bone by bone: the translation's difference, the rotation reference^-1 \*
+  pose (in the bone's frame), the scale's ratio (1 where the reference's is 0)
+
+- **`fn add_layer(pose: &mut Pose, delta: &Pose, w: f64, mask: Option<&Mask>)`**
+  pose += delta (from additive_delta) at w, bone i times mask(i) without a mask 1: translation + w \* d, rotation
+  rot \* nlerp(identity, d, w), scale \* (1 + w (d - 1))
+
+- **`struct BlendSpace1D`**
+  clips at values of one parameter (idle at speed 0, walk at 1.4, run at 4): between two values the two clips
+  blend, beyond the ends the end's clip alone
+
+**`impl BlendSpace1D`**
+
+- **`fn new(points: Vec<(f64, usize)>) -> Result<BlendSpace1D, Error>`**
+  points (value, clip index) -> Err when there is none, a value is not finite or they do not ascend strictly
+- **`fn points(&self) -> &[(f64, usize)]`**
+- **`fn weights(&self, x: f64) -> (usize, usize, f64)`**
+  at value x: (point a, point b, the weight of b); a == b with weight 0 at or beyond an end
+- **`fn clip(&self, i: usize) -> usize`**
+  the clip of point i
+
+### `anim/src/clip.rs`
+
+Source: [`lib/anim/src/clip.rs`](../lib/anim/src/clip.rs)
+
+```text
+clip -- keys over time: tracks of a bone's translation, rotation or scale with step, linear or cubic-spline
+interpolation as glTF defines them (rotations: slerp on the shorter way; cubic: Hermite with an in- and an
+out-tangent per key, rotations normalised); sampling with looping or clamping; events at clip times (footsteps);
+root motion: how far and how much about +Y the root moved between two clip times, also across loops.
+
+Clip times are seconds since the clip began, not wrapped: a player only adds (the clip wraps them itself), so
+events and root motion can count the rounds in between.
+```
+
+- **`enum Interp`**
+  how a track fills the time between two keys
+  - `Step` -- the value of the key before
+  - `Linear` -- straight ((1 - s) a + s b); rotations by slerp on the shorter way
+  - `Cubic` -- a cubic Hermite spline (glTF's CUBICSPLINE): per key an in-tangent, the value, an out-tangent (units per
+    second); rotations normalised
+
+- **`enum Path`**
+  what a track moves
+  - `Translation` -- the bone's translation (3 numbers per value)
+  - `Rotation` -- its rotation, a quaternion x y z w (4)
+  - `Scale` -- its scale (3)
+
+**`impl Path`**
+
+- **`const fn width(self) -> usize`**
+  numbers per value
+
+- **`enum Wrap`**
+  what happens to clip times beyond the end
+  - `Clamp` -- held at the end (and at 0 before the start)
+  - `Loop` -- from the start again (time modulo the duration)
+
+- **`struct Track`**
+  keys of one bone's translation, rotation or scale
+  - `bone: usize`
+  - `path: Path`
+  - `interp: Interp`
+  - `times: Vec<f64>` -- key times in seconds: finite, 0 or more, strictly increasing
+  - `values: Vec<f64>` -- path.width() numbers per value: one value per key, three with Interp::Cubic (in-tangent, value,
+    out-tangent, glTF's order)
+
+**`impl Track`**
+
+- **`fn new(bone: usize, path: Path, interp: Interp, times: Vec<f64>, values: Vec<f64>) -> Result<Track, Error>`**
+  a track from its numbers -> Err when the times are not finite, below 0 or not increasing, or the values do not
+  fit them or are not finite
+- **`fn vec3(bone: usize, path: Path, interp: Interp, keys: &[(f64, Vec3)]) -> Result<Track, Error>`**
+  a translation or scale with step or linear keys (time, value)
+- **`fn rotation(bone: usize, interp: Interp, keys: &[(f64, Quat)]) -> Result<Track, Error>`**
+  a rotation with step or linear keys (time, value)
+- **`fn cubic3(bone: usize, path: Path, keys: &[(f64, Vec3, Vec3, Vec3)]) -> Result<Track, Error>`**
+  a translation or scale with cubic keys (time, in-tangent, value, out-tangent)
+- **`fn cubic_rotation(bone: usize, keys: &[(f64, Quat, Quat, Quat)]) -> Result<Track, Error>`**
+  a rotation with cubic keys (time, in-tangent, value, out-tangent)
+- **`fn keys(&self) -> usize`**
+  keys
+- **`fn end(&self) -> f64`**
+  the last key time
+- **`fn sample(&self, t: f64) -> [f64; 4]`**
+  the value at time t (seconds, already wrapped): the first key's before it, the last key's after it; a
+  rotation normalised.  [x, y, z, w] for rotations, [x, y, z, 0] otherwise
+
+- **`struct ClipEvent`**
+  a mark at a clip time (a footstep): an id the game gives meaning to
+  - `time: f64` -- seconds from the clip's start, 0 ..= duration
+  - `id: u32`
+
+- **`struct RootMotion`**
+  how far the root went between two clip times, in the figure's frame at the earlier one: a translation on the
+  ground (y = 0) and a turn about +Y (radians, +Z toward +X).  Two in a row compose with `then`
+  - `translation: Vec3`
+  - `yaw: f64`
+
+**`impl RootMotion`**
+
+- **`const NONE: RootMotion = RootMotion { translation: Vec3::ZERO, yaw: 0.0 }`**
+  no motion
+- **`fn then(&self, b: &RootMotion) -> RootMotion`**
+  self, then b (b's translation is in the frame self ends in)
+- **`fn weighted(&self, w: f64) -> RootMotion`**
+  times w (a share of a blend)
+- **`fn plus(&self, o: &RootMotion) -> RootMotion`**
+  the sum (the shares of a blend)
+- **`fn apply(&self, pos: Vec3, heading: f64) -> (Vec3, f64)`**
+  a figure at `pos` facing `heading` (its yaw) moved by this -> (new position, new heading)
+- **`fn repeated(&self, mut n: u64) -> RootMotion`**
+  self n times in a row (by squaring: a step over a thousand rounds costs ten compositions)
+
+```rust
+/// at most this many rounds of a looping clip give their events in one call
+MAX_EVENT_ROUNDS: u64 = 1024
+```
+
+- **`struct Clip`**
+  tracks of a skeleton's bones over `duration` seconds, events, and the bone whose motion moves the figure
+  - `name: String`
+
+**`impl Clip`**
+
+- **`fn new(name: &str, duration: f64, tracks: Vec<Track>) -> Result<Clip, Error>`**
+  a clip of `duration` seconds -> Err when the duration is not finite or below 0, a key lies beyond it, or two
+  tracks move the same bone's same path
+- **`fn with_events(mut self, mut events: Vec<ClipEvent>) -> Result<Clip, Error>`**
+  the same with these events (sorted by time, then id) -> Err when one lies outside 0 ..= duration
+- **`fn with_root_motion(mut self, bone: usize) -> Clip`**
+  the same with root motion from `bone` (a root bone of the skeleton): sampling keeps that bone over the
+  figure's origin (its x and z 0) and at its yaw of time 0, root_motion gives what it moved instead
+- **`fn duration(&self) -> f64`**
+  seconds
+- **`fn tracks(&self) -> &[Track]`**
+- **`fn events(&self) -> &[ClipEvent]`**
+  sorted by time
+- **`fn root_bone(&self) -> Option<usize>`**
+  the bone of root motion
+- **`fn split(&self, t: f64, wrap: Wrap) -> (f64, f64)`**
+  a clip time as (round, time within the round): looping, 0 &lt;= time &lt; duration; clamped, round 0 and the time
+  held in 0 ..= duration
+- **`fn local_time(&self, t: f64, wrap: Wrap) -> f64`**
+  a clip time wrapped into the clip
+- **`fn sample(&self, sk: &Skeleton, t: f64, wrap: Wrap, out: &mut Pose)`**
+  the pose at clip time t: the rest pose, then every track; with root motion the root bone held over the
+  figure's origin at its yaw of time 0 (see with_root_motion).  Tracks of bones the skeleton lacks are left out
+- **`fn root_motion(&self, t0: f64, t1: f64, wrap: Wrap) -> RootMotion`**
+  how the root moved from clip time t0 to t1 (t0 &lt;= t1; nothing without root motion): on the ground, in the
+  figure's frame at t0.  Looping, a round's end does not jump back: the rounds in between are added whole
+- **`fn events_in(&self, t0: f64, t1: f64, wrap: Wrap, f: &mut dyn FnMut(&ClipEvent, f64))`**
+  the events from clip time t0 (included) to t1 (not included), in order of time; clamped, an event at the end
+  counts when t1 reaches it.  Looping: each round's events (an event at the duration counts as one at 0), at
+  most MAX_EVENT_ROUNDS rounds.  f gets the event and its clip time (not wrapped)
+
+### `anim/src/ik.rs`
+
+Source: [`lib/anim/src/ik.rs`](../lib/anim/src/ik.rs)
+
+```text
+ik -- inverse kinematics on a posed skeleton, in model space, writing the bones' local rotations:
+
+  two_bone   a chain upper -> lower -> end (a thigh, a shin, a foot; an upper arm, a forearm, a hand): the end on a
+             target, the middle joint bent toward a pole.  The law of cosines gives where the middle joint must
+             be; each bone turns by the shortest arc to its new direction, so its twist stays the animation's.
+             Beyond reach the chain points at the target, stretched; closer than |upper - lower| it folds
+  look_at    a bone's forward axis toward a point, with limits on yaw (about its up axis) and pitch, measured from
+             the animated pose; look_chain shares a look between neck and head
+  align      a bone turned by the shortest arc so a local axis points along a direction (a foot on a slope)
+
+The model placements must be those of the pose (Skeleton::model); each function updates them for the bones it
+changed and every bone after them.  Rotations only: lengths come from the pose.  Exact for uniform scales.
+```
+
+- **`struct TwoBone`**
+  a chain of three bones: `lower` a child of `upper`, `end` a child of `lower`
+  - `upper: usize`
+  - `lower: usize`
+  - `end: usize`
+
+- **`struct IkResult`**
+  what two_bone did
+  - `reached: bool` -- the target was within reach (between |upper - lower| and upper + lower)
+  - `error: f64` -- the end's distance to the target afterwards (metres)
+
+- **`struct LookAt`**
+  a bone that looks: its forward and up axes in its own frame, the largest turns from the animated pose (radians)
+  - `bone: usize`
+  - `forward: Vec3`
+  - `up: Vec3`
+  - `max_yaw: f64`
+  - `max_pitch: f64`
+
+- **`struct LookResult`**
+  what look_at turned (radians, after the limits and the weight) and whether a limit held it
+  - `yaw: f64`
+  - `pitch: f64`
+  - `limited: bool`
+
+- **`fn two_bone(sk: &Skeleton, pose: &mut Pose, model: &mut [Transform], chain: TwoBone, target: Vec3, pole: Vec3, weight: f64) -> Result<IkResult, Error>`**
+  the end of the chain on `target` (model space), the middle joint toward `pole` (a point: the side the knee or
+  elbow bends to), blended with the pose by `weight` (0 ..= 1).  Err when the bones are not a chain, the pose or
+  the model placements do not fit the skeleton, or a bone has length 0
+
+- **`fn look_at(sk: &Skeleton, pose: &mut Pose, model: &mut [Transform], look: &LookAt, target: Vec3, weight: f64) -> Result<LookResult, Error>`**
+  turn `look.bone` so its forward axis points at `target` (model space), the turn limited to max_yaw about its up
+  axis and max_pitch up or down, both measured from the animated pose, then scaled by `weight`.  The model
+  placements are updated from the bone on.  Err when the bone is not in the pose or the axes are zero or parallel
+
+- **`fn look_chain(sk: &Skeleton, pose: &mut Pose, model: &mut [Transform], links: &[(LookAt, f64)], target: Vec3, weight: f64) -> Result<LookResult, Error>`**
+  look_at along a chain (neck, then head): each link turns by its share (0 ..= 1) of what is left after the links
+  before it, the last link by all of it; each within its own limits.  -> the last link's result
+
+- **`fn align(sk: &Skeleton, pose: &mut Pose, model: &mut [Transform], bone: usize, axis: Vec3, dir: Vec3, weight: f64) -> Result<(), Error>`**
+  turn `bone` by the shortest arc so its local `axis` points along `dir` (model space), blended by `weight`; the
+  model placements are updated from the bone on.  Err when the bone is not in the pose or a vector is zero
+
+- **`fn model_of(sk: &Skeleton, pose: &Pose) -> Vec<Transform>`**
+  the model placements as a fresh Vec (for callers without one): Skeleton::model
+
+### `anim/src/import.rs`
+
+Source: [`lib/anim/src/import.rs`](../lib/anim/src/import.rs)
+
+```text
+import -- skeletons and clips from a glTF file (lib/gltf's Document):
+
+  Rig::from_skin(doc, skin)   the skin's joints and the nodes between a joint and the joint above it, each node's
+                              local transform as the bone's rest (gltf::decompose, a shear dropped)
+  Rig::from_node(doc, node)   a node and every node below it (a figure of rigid parts without a skin)
+  rig.clip(doc, animation)    the animation's channels on the rig's nodes as tracks (times and values from f32,
+                              glTF's interpolation); morph weights and channels on other nodes are left out
+
+Bones come in the order parents first, roots by node index, children in the file's order.  The model space of the
+skeleton is the space of the root bones' parent node: Rig::base is that node's world transform (the identity for
+roots of the scene), so a model placement times base is the node's world matrix.
+```
+
+- **`struct Rig`**
+  a skeleton made from nodes of a glTF document
+  - `skeleton: Skeleton`
+  - `nodes: Vec<usize>` -- the node of each bone
+  - `base: Transform` -- the world transform of the root bones' parent node (the identity when they are roots of the scene)
+
+**`impl Rig`**
+
+- **`fn from_skin(doc: &gltf::Document, skin: usize) -> Result<Rig, Error>`**
+  the bones of a skin: its joints and the nodes between each joint and the nearest joint above it -> Err when
+  there is no such skin, or the root joints hang under different nodes
+- **`fn from_node(doc: &gltf::Document, node: usize) -> Result<Rig, Error>`**
+  a node and every node below it -> Err when there is no such node
+- **`fn bone_of(&self, node: usize) -> Option<usize>`**
+  the bone of a node
+- **`fn clip(&self, doc: &gltf::Document, animation: usize) -> Result<(Clip, usize), Error>`**
+  an animation of the document as a clip of this rig (duration: the animation's) -> the clip and the number of
+  channels left out (morph weights, nodes that are no bone, channels without a node).  Err when there is no such
+  animation
+
+### `anim/src/machine.rs`
+
+Source: [`lib/anim/src/machine.rs`](../lib/anim/src/machine.rs)
+
+```text
+machine -- a state machine of motions: states play a clip or a 1D blend space; transitions fire on conditions
+(parameters above or below a value, flags, the state's motion played through, seconds in the state) and fade over
+a duration; clip events and state changes come out as Events, root motion as the blend of the playing states'.
+
+  Machine        the definition, shared by every figure that moves this way: states, transitions, the start
+  Runtime        one figure's playback: the current state and its time, the state it fades from (or the pose
+                 frozen when a fade was interrupted), the fade; scratch poses, so a step and a pose allocate nothing
+  step           transitions first (the first whose conditions hold, in the order given), then the times advance by
+                 dt: events, root motion; then the fade
+  pose           the current state's pose, faded with the one before (weight: the fade's seconds / its duration)
+
+A blend space plays its clips at one phase (normalised time): the cycle lasts the weighted mean of their durations,
+so a walk and a run of different lengths stay in step; below its first value (above its last) the end's clip plays
+at the rate value / that value, so its root motion matches the parameter (a speed).  A transition during a fade freezes the blended pose of
+that moment and fades from it: no jump.  Deterministic like the rest: + - * / and lib/physics' math only.
+```
+
+- **`enum Motion`**
+  what a state plays
+  - `Clip { clip: usize, wrap: Wrap, speed: f64 }` -- a clip (an index into the clips given to step and pose), `speed` times as fast as authored
+  - `Blend { space: BlendSpace1D, param: usize }` -- a 1D blend space over parameter `param`, its clips looping at one phase
+
+- **`struct State`**
+  a state: a name and what it plays
+  - `name: String`
+  - `motion: Motion`
+
+**`impl State`**
+
+- **`fn clip(name: &str, clip: usize, wrap: Wrap, speed: f64) -> State`**
+  a state that plays a clip
+- **`fn blend(name: &str, space: BlendSpace1D, param: usize) -> State`**
+  a state that plays a blend space over a parameter
+
+- **`enum Cond`**
+  a condition of a transition (parameters are numbers; a flag is set when it is not 0)
+  - `Above(usize, f64)` -- parameter p > x
+  - `Below(usize, f64)` -- parameter p &lt; x
+  - `Set(usize)` -- parameter p is not 0
+  - `Unset(usize)` -- parameter p is 0
+  - `Ended` -- the state's motion played through once (a clip's duration, a blend space's cycle)
+  - `After(f64)` -- at least this many seconds in the state
+
+- **`struct Transition`**
+  from a state (None: from any other) to a state when every condition holds, fading over `duration` seconds
+  - `from: Option<usize>`
+  - `to: usize`
+  - `when: Vec<Cond>`
+  - `duration: f64`
+
+**`impl Transition`**
+
+- **`fn new(from: Option<usize>, to: usize, when: &[Cond], duration: f64) -> Transition`**
+  a transition
+
+- **`enum Event`**
+  what a step reports
+  - `Clip { state: usize, clip: usize, id: u32, weight: f64 }` -- a clip's event (ClipEvent::id) passed in a state; weight: the state's share of the pose at the step's end
+  - `Enter { state: usize, from: usize }` -- a transition began: the state entered, the one left
+
+- **`struct Machine`**
+  the definition: states, transitions, the state to start in, the number of parameters
+
+- **`struct Runtime`**
+  one figure's playback of a Machine
+
+**`impl Runtime`**
+
+- **`fn state(&self) -> usize`**
+  the current state
+- **`fn time(&self) -> f64`**
+  its clip time (blend spaces: the phase in cycles), not wrapped
+- **`fn elapsed(&self) -> f64`**
+  seconds in the current state
+- **`fn fading(&self) -> Option<f64>`**
+  while a fade runs: the current state's weight (0 ..= 1)
+
+**`impl Machine`**
+
+- **`fn new(states: Vec<State>, transitions: Vec<Transition>, start: usize, params: usize) -> Result<Machine, Error>`**
+  a machine -> Err when a transition or the start names a state that is not there, a clip state's speed or a
+  transition's duration is not finite or below 0, a condition names a parameter beyond `params`
+- **`fn states(&self) -> &[State]`**
+- **`fn transitions(&self) -> &[Transition]`**
+- **`fn params(&self) -> usize`**
+  the number of parameters
+- **`fn find(&self, name: &str) -> Option<usize>`**
+  the first state of this name
+- **`fn runtime(&self, sk: &Skeleton) -> Runtime`**
+  a figure's playback, in the start state at time 0 (its poses sized for the skeleton)
+- **`fn step(&self, rt: &mut Runtime, sk: &Skeleton, clips: &[Clip], params: &[f64], dt: f64, events: &mut Vec<Event>) -> RootMotion`**
+  one step of dt seconds: a transition (the first that may fire), the times, the fade -> the root motion of the
+  step (the playing states' by their weights).  Events are added to `events` (cleared by the caller)
+- **`fn pose(&self, rt: &mut Runtime, sk: &Skeleton, clips: &[Clip], out: &mut Pose)`**
+  the figure's pose now: the current state's, faded with the state (or the frozen pose) it comes from
+
+### `anim/src/skeleton.rs`
+
+Source: [`lib/anim/src/skeleton.rs`](../lib/anim/src/skeleton.rs)
+
+```text
+skeleton -- bones in an order where every parent comes before its children, each with a name and a rest
+placement; a Pose (one local placement per bone) and the model-space placements through the hierarchy
+```
+
+```rust
+/// the most bones a skeleton may have
+MAX_BONES: usize = 4096
+```
+
+- **`struct Bone`**
+  a bone: its name, its parent (an earlier bone; None: a root), its placement in the parent's space at rest
+  - `name: String`
+  - `parent: Option<usize>`
+  - `rest: Transform`
+
+**`impl Bone`**
+
+- **`fn new(name: &str, parent: Option<usize>, rest: Transform) -> Bone`**
+  a bone with this name, parent and rest placement
+
+- **`struct Skeleton`**
+  bones with every parent before its children (bone 0 is a root)
+
+- **`struct Pose`**
+  one local placement per bone of a skeleton (in the parent's space)
+  - `local: Vec<Transform>`
+
+**`impl Pose`**
+
+- **`fn rest(sk: &Skeleton) -> Pose`**
+  the skeleton's rest pose
+- **`fn len(&self) -> usize`**
+  bones in the pose
+- **`fn is_empty(&self) -> bool`**
+  none
+- **`fn copy_from(&mut self, o: &Pose)`**
+  become a copy of `o` (keeps the allocation when the sizes match)
+- **`fn set_rest(&mut self, sk: &Skeleton)`**
+  back to the skeleton's rest pose (keeps the allocation)
+
+**`impl Skeleton`**
+
+- **`fn new(bones: Vec<Bone>) -> Result<Skeleton, Error>`**
+  the bones, each parent before its children -> Err when a parent is not an earlier bone, a rest placement is
+  not finite or its rotation not of length 1 (within 1e-6), or there are more than MAX_BONES
+- **`fn len(&self) -> usize`**
+  bones
+- **`fn is_empty(&self) -> bool`**
+  none
+- **`fn bones(&self) -> &[Bone]`**
+  all bones in order
+- **`fn bone(&self, i: usize) -> Option<&Bone>`**
+  bone i
+- **`fn find(&self, name: &str) -> Option<usize>`**
+  the first bone of this name
+- **`fn parent(&self, i: usize) -> Option<usize>`**
+  bone i's parent
+- **`fn is_ancestor(&self, a: usize, b: usize) -> bool`**
+  `a` is `b` or one of its ancestors
+- **`fn rest_pose(&self) -> Pose`**
+  the rest pose
+- **`fn model(&self, pose: &Pose, out: &mut Vec<Transform>)`**
+  the model-space placement of every bone for `pose` (a bone the pose lacks stands at rest): each the
+  parent's model placement times its local one.  `out` keeps its allocation
+- **`fn model_from(&self, pose: &Pose, from: usize, out: &mut [Transform])`**
+  the model placements of bone `from` and every bone after it again, from `pose` (the bones before keep theirs):
+  after a change of the local placements of `from` and its descendants (IK)
+
+### `anim/src/xform.rs`
+
+Source: [`lib/anim/src/xform.rs`](../lib/anim/src/xform.rs)
+
+```text
+xform -- a bone's placement (Transform: translation, rotation, scale per axis, glTF's T * R * S) and the rotation
+math of the crate: nlerp and slerp on the shorter way, the yaw of a rotation, a turn about +Y.  Everything is + - *
+/ with lib/physics' correctly rounded square root and rt's portable sin, cos and atan2: the same bits on every
+target.
+```
+
+- **`struct Transform`**
+  A placement relative to a parent: scale (per axis), then rotate, then move -- glTF's T \* R \* S.  Two placements
+  compose without shear (`mul`): exact when the outer one's scale is uniform; a non-uniform scale above a rotated
+  child would need shear, which this keeps out (as render3d and lib/game_render3d do).
+  - `pos: Vec3` -- where the origin lies (metres)
+  - `rot: Quat` -- the rotation, a unit quaternion
+  - `scale: Vec3` -- the scale along the local axes (1 1 1: none)
+
+**`impl Transform`**
+
+- **`const IDENTITY: Transform = Transform { pos: Vec3::ZERO, rot: Quat::IDENTITY, scale: ...`**
+  at the origin, not rotated, scale 1
+- **`const fn new(pos: Vec3, rot: Quat) -> Transform`**
+  at pos with rotation rot, scale 1
+- **`const fn at(pos: Vec3) -> Transform`**
+  at pos, not rotated, scale 1
+- **`const fn scaled(self, scale: Vec3) -> Transform`**
+  the same with another scale
+- **`fn mul(&self, c: &Transform) -> Transform`**
+  self \* c: first c, then self (a child's placement in its parent's space -> in the grandparent's)
+- **`fn transform_point(&self, p: Vec3) -> Vec3`**
+  a local point in the parent's space
+- **`fn transform_vector(&self, v: Vec3) -> Vec3`**
+  a local direction (scaled and rotated, not moved)
+- **`fn to_matrix(&self) -> [f64; 16]`**
+  the 4 x 4 matrix T \* R \* S, column-major (glTF's layout)
+- **`fn from_matrix(m: &[f64; 16]) -> Transform`**
+  a column-major matrix taken apart (gltf::decompose): translation, rotation, scale (a mirror: x negative); a
+  shear is dropped
+- **`fn lerp(&self, b: &Transform, w: f64) -> Transform`**
+  the state w of the way from self (0) to b (1): positions and scales straight ((1 - w) a + w b), the rotation
+  by nlerp; w = 0 and w = 1 give self and b (the rotation up to its normalisation)
+- **`fn is_finite(&self) -> bool`**
+  every number finite
+
+- **`fn nlerp(a: Quat, b: Quat, t: f64) -> Quat`**
+  the straight blend of two unit quaternions on the shorter of the two ways (b's sign flipped when a . b &lt; 0),
+  normalised: ((1 - t) a + t b) / |...|
+
+- **`fn slerp(a: Quat, b: Quat, t: f64) -> Quat`**
+  spherical linear interpolation on the shorter way, as glTF defines it for rotations (its Appendix
+  "Interpolation": the angle of |a . b|, b's sign that of a . b), normalised.  The angle is taken as
+  2 atan2(|a - b|, |a + b|), which stays accurate for close rotations; below 1e-7 rad it is nlerp (the difference
+  is far below the last bit)
+
+- **`fn yaw(q: Quat) -> f64`**
+  the heading of a rotation: the angle about +Y (radians, -pi ..= pi) from +Z to the rotated +Z seen from above;
+  0 when the rotated +Z points straight up or down
+
+- **`fn from_yaw(angle: f64) -> Quat`**
+  the rotation by `angle` radians about +Y (+Z turns toward +X)
+
+- **`fn turn_y(v: Vec3, angle: f64) -> Vec3`**
+  v turned by `angle` radians about +Y (+Z toward +X), exactly as from_yaw(angle).rotate(v) up to rounding
+
+- **`fn wrap_angle(a: f64) -> f64`**
+  an angle brought into (-pi, pi]
+
+- **`fn floor(x: f64) -> f64`**
+  the largest whole number not above x (core has no f64::floor without std); x itself when it is beyond 2^52
+  (already whole) or not finite
 
 ## game
 
@@ -81158,6 +82228,8 @@ instances of a render3d scene, only what changed is written, the scene's origin 
                      Models / Textures put them on a renderer once Ready and take them off when unloaded;
                      ModelRef (a component) and Bridge::sync_models: an entity gets its meshes when its model is
                      up (models.rs)
+  (G7i) Figure       a figure of rigid parts on lib/anim's skeleton: each part a mesh on a bone at an offset, one
+                     instance; update(scene, place, model) moves the instances by the posed bones (figure.rs)
 
 Why a crate of its own and not a module of lib/game behind a feature: a game's server is built from the
 same workspace as its client, and Cargo unifies a crate's features over everything one `cargo build`
@@ -81250,6 +82322,60 @@ ORIGIN_STEP: f64 = 512.0
   the scene's origin follows the eye: once the eye is more than one step from the origin on an
   axis, the origin moves to the eye rounded to the step (Scene::set_origin uploads every instance
   once) -> it moved
+
+### `game_render3d/src/figure.rs`
+
+Source: [`lib/game_render3d/src/figure.rs`](../lib/game_render3d/src/figure.rs)
+
+```text
+figure -- (G7i, game 2 wave 1) figures of rigid parts on lib/anim's skeletons (style 1, no skinning on the GPU):
+each part is a mesh on a bone at an offset from it, one render3d instance; each frame the posed bones (model
+placements from anim::Skeleton::model) move the instances, written only where they changed
+
+  FigurePart        mesh, material, bone, offset (anim::Transform in the bone's space)
+  part_transform    where a part is drawn: place * bone * offset (a figure's world placement, its bone's model
+                    placement, the part's offset), as render3d::Transform (the position stays f64)
+  Figure::add       one instance per part in a scene; update(scene, place, model) moves them; remove takes them out
+
+Placements compose as translation, rotation and per-axis scale (anim::Transform::mul): exact for uniform scales,
+as the models of models.rs.  A part whose bone the model placements lack hangs at the figure's place.
+```
+
+- **`struct FigurePart`**
+  a part of a figure: a mesh and material on a bone, at an offset in the bone's space
+  - `mesh: MeshId`
+  - `material: MaterialId`
+  - `bone: usize` -- the bone of the skeleton the part moves with
+  - `offset: Placement` -- where the part sits in the bone's space
+
+- **`fn placement(t: &game::Transform) -> Placement`**
+  a game transform as anim's placement (the scale from f32)
+
+- **`fn part_transform(place: &Placement, bone: &Placement, offset: &Placement) -> render3d::Transform`**
+  where a part is drawn: the figure's place, then the bone's model placement, then the part's offset
+
+- **`struct FigureStats`**
+  what an update did
+  - `moved: u32` -- transforms written (Scene::set_transform)
+  - `failed: u32` -- transforms render3d refused (not finite): left as they were, tried again by the next update
+
+- **`struct Figure`**
+  a figure's parts as instances of one scene
+
+**`impl Figure`**
+
+- **`fn add(scene: &mut Scene, parts: Vec<FigurePart>, place: &game::Transform, model: &[Placement]) -> Result<Figure>`**
+  every part as an instance of `scene` at `place` (a game Transform: the figure in the world) with the bones'
+  model placements `model` -> the figure.  On an error the instances added so far are taken out again
+- **`fn transforms(&self, place: &game::Transform, model: &[Placement], out: &mut Vec<render3d::Transform>)`**
+  the parts' transforms for `place` and `model` into `out` (cleared; what update would write)
+- **`fn update(&mut self, scene: &mut Scene, place: &game::Transform, model: &[Placement]) -> FigureStats`**
+  move the instances to `place` and `model`: only the transforms that changed are written
+- **`fn remove(self, scene: &mut Scene) -> Result<()>`**
+  every instance out of the scene
+- **`fn parts(&self) -> &[FigurePart]`**
+- **`fn instances(&self) -> &[InstanceId]`**
+  the instance of each part (in the order of parts)
 
 ### `game_render3d/src/models.rs`
 
@@ -81396,6 +82522,10 @@ built from primitives, profiles and operations, checked, the same bits on every 
                  decided by snap rounding on an integer grid (exact, the same bits everywhere)
   Report         closed, manifold, outward, degenerate triangles, normals, bounds, area, volume, Euler
                  characteristic, components; json()
+  height         (GAME2 wave 1c) Heightfield: a grid of f32 heights with spacing and origin, bilinear height and
+                 normal, the surface of its triangles, a mesh of a region, material weights in layers, halving with a
+                 tent filter, checksum; Landscape: game 2's deterministic test landscape (a river valley, a hill,
+                 fields, roads) from an integer hash
   math           Vec3, Aabb, Affine in f64; sqrt correctly rounded, sin / cos / atan2 from rt's portable
                  math, sin_cos_deg exact at multiples of 90 degrees
 
@@ -82258,6 +83388,135 @@ MAX_HOT: usize = 1 << 22
   The faces of the overlay that at least one closed operand covers, each with the operands covering it
   (by `rule`) and its boundary.  Neighbouring faces with the same cover are one piece unless a cutter (an
   open operand) runs between them.  Pieces in a fixed order (the order their edges were found).
+
+### `geom/src/height.rs`
+
+Source: [`lib/geom/src/height.rs`](../lib/geom/src/height.rs)
+
+```text
+height -- heightfields (docs/GEOM.md "Höhenfelder", GAME2.md wave 1c): a grid of heights with spacing and origin,
+bilinear height and normal at (x, z), the surface of the triangles a renderer and a collision mesh take, a triangle
+mesh of a region, material weights in layers, a halving with a tent filter (the coarser levels of a clipmap), and a
+deterministic test landscape: a river valley with a hill and gentle fields, from an integer hash.
+
+Sample (i, j) lies at (origin.x + i spacing, origin.z + j spacing); heights are f32 (what a GPU gets, half the memory
+of f64), every computation is f64 with + - * / and correctly rounded square roots only (the crate's rule), so the same
+calls give the same bits on every target.  Outside the grid a heightfield holds its border's values (clamped).
+
+The triangles: every cell (i, j) .. (i + 1, j + 1) is split along the diagonal from (i, j) to (i + 1, j + 1), both
+counter-clockwise seen from above (+y): (i, j), (i + 1, j + 1), (i + 1, j) and (i, j), (i, j + 1), (i + 1, j + 1).
+render3d's terrain splits its grids the same way at every level, so a coarse cell's diagonal runs through the finer
+level's vertices.
+```
+
+```rust
+/// the most material layers a heightfield holds (render3d's terrain blends the first four)
+MAX_LAYERS: usize = 8
+/// the most samples a heightfield holds (2^28: 16384 x 16384, a world of 16 km at 1 m)
+MAX_SAMPLES: usize = 1 << 28
+```
+
+- **`struct Heightfield`**
+  A grid of heights (f32, metres) with `layers` material weights (0 ..= 255) per sample.
+
+**`impl Heightfield`**
+
+- **`fn new(nx: usize, nz: usize, spacing: f64, origin: [f64; 2], layers: usize) -> Result<Heightfield, Error>`**
+  a flat heightfield (all heights 0, all weights 0) of nx x nz samples (at least 2 x 2), `spacing` metres apart
+  (finite, above 0), sample (0, 0) at origin (x, z), with 0 ..= MAX_LAYERS layers
+- **`fn nx(&self) -> usize`**
+  samples along x
+- **`fn nz(&self) -> usize`**
+  samples along z
+- **`fn spacing(&self) -> f64`**
+  metres between samples
+- **`fn origin(&self) -> [f64; 2]`**
+  where sample (0, 0) lies (x, z)
+- **`fn layers(&self) -> usize`**
+  material layers per sample
+- **`fn heights(&self) -> &[f32]`**
+  the heights, row by row (z outer, x inner)
+- **`fn weights(&self) -> &[u8]`**
+  the weights, `layers` per sample, samples as the heights
+- **`fn at(&self, i: i64, j: i64) -> f64`**
+  the height of sample (i, j), clamped into the grid
+- **`fn weight_at(&self, i: i64, j: i64, layer: usize) -> u8`**
+  the weight of `layer` at sample (i, j), clamped into the grid (0 for a layer it does not have)
+- **`fn set(&mut self, i: usize, j: usize, h: f64)`**
+  set sample (i, j) (inside the grid; rounded to f32)
+- **`fn set_weights(&mut self, i: usize, j: usize, w: &[u8])`**
+  set the weights of sample (i, j) (inside the grid; as many as it has layers, the rest of w ignored, missing ones 0)
+- **`fn height(&self, x: f64, z: f64) -> f64`**
+  the bilinear height at (x, z)
+- **`fn normal(&self, x: f64, z: f64) -> Vec3`**
+  the normal of the bilinear surface at (x, z) (a unit vector, up); on a border between cells the cell above and
+  to the right of it
+- **`fn surface(&self, x: f64, z: f64) -> (f64, Vec3)`**
+  the surface of the triangles at (x, z): the height and the triangle's normal (the diagonal from (i, j) to
+  (i + 1, j + 1); on the diagonal the triangle towards +x)
+- **`fn layer_weights(&self, x: f64, z: f64) -> [f64; MAX_LAYERS]`**
+  the bilinear weights of the layers at (x, z), 0 ..= 1 (255 is 1); layers it does not have are 0
+- **`fn mesh(&self, i0: usize, j0: usize, i1: usize, j1: usize) -> Result<Mesh, Error>`**
+  The triangle mesh of the cells i0 .. i1 x j0 .. j1 (vertices i0 ..= i1, j0 ..= j1), the triangles as in the module's
+  head (counter-clockwise from above), every vertex a point of the surface, smooth normals from central differences
+  (one-sided at the grid's border), UV the vertex's (x, z) in metres.  For a collision mesh per cell (lib/physics'
+  TriMesh takes positions and indices) and a renderer.  Err for an empty or out-of-range region or too many triangles
+- **`fn vertex_normal(&self, i: usize, j: usize) -> Vec3`**
+  the vertex normal of sample (i, j): central differences, one-sided at the border
+- **`fn downsampled(&self) -> Option<Heightfield>`**
+  Half the resolution: (nx - 1) / 2 + 1 by (nz - 1) / 2 + 1 samples (rounded up), twice the spacing, the same
+  origin; sample (i, j) is the tent filter [1 2 1] / 4 in both directions around sample (2i, 2j) (clamped at the
+  border), the weights too.  The coarser levels of a clipmap; None when it is 2 samples wide or deep already
+- **`fn checksum(&self) -> u64`**
+  FNV-1a over the sizes, the spacing and origin's bits, every height's f32 bits and every weight (the same on
+  every target for the same calls)
+
+- **`struct Landscape`**
+  The test landscape of game 2 (Landscape::generate): a river valley running north to south with a small town on its
+  west bank, a castle hill east of it, country roads, gentle fields, hills at the rim.  Four layers: 0 meadow, 1 path
+  (roads, the river's bed), 2 field, 3 rock (steep slopes).  Everything is placed in fractions of `size`, so a smaller
+  one (tests) is the same landscape in miniature.  Made with `new` and changed field by field (it may grow)
+  - `seed: u32` -- what the noise and the fields are drawn from
+  - `size: f64` -- the side of the square in metres (3072: a world of about 3 x 3 km)
+  - `spacing: f64` -- metres between samples (1: 3073 x 3073 samples for 3072 m)
+  - `origin: [f64; 2]` -- where its corner (x, z) lies
+
+```rust
+/// the layers of the test landscape
+MEADOW: usize = 0
+/// roads and the river's bed
+PATH: usize = 1
+/// ploughed or sown fields
+FIELD: usize = 2
+/// steep slopes
+ROCK: usize = 3
+```
+
+**`impl Landscape`**
+
+- **`const fn new(seed: u32) -> Landscape`**
+  3072 m at 1 m, corner at (0, 0)
+- **`fn river_x(&self, z: f64) -> f64`**
+  where the river runs at z (its centre line's x, relative to the corner)
+- **`fn hill(&self) -> ([f64; 2], f64, f64)`**
+  the castle hill's centre (x, z) relative to the corner, its radius and height (a spur east of the river)
+- **`fn town(&self) -> ([f64; 2], f64)`**
+  the town's centre relative to the corner and its radius
+- **`fn roads(&self) -> Vec<Vec<[f64; 2]>>`**
+  the country roads, polylines relative to the corner
+- **`fn height_at(&self, x: f64, z: f64) -> f64`**
+  the height at (x, z) relative to the corner, before rounding to f32
+- **`fn weights_at(&self, x: f64, z: f64, slope: f64) -> [f64; 4]`**
+  the layers' weights at (x, z) relative to the corner (0 ..= 1 each; meadow is what the others leave), with the
+  slope there (tan of its angle)
+- **`fn generate(&self) -> Result<Heightfield, Error>`**
+  the heightfield: size / spacing + 1 samples a side, four layers; Err when that is more than MAX_SAMPLES
+
+- **`fn hash(x: i64, z: i64, seed: u32) -> u32`**
+  a 32-bit hash of a lattice point and a seed (splitmix64's finaliser)
+
+- **`fn noise2(x: f64, z: f64, seed: u32) -> f64`**
+  value noise on the integer lattice, -1 .. 1, faded between the four corners
 
 ## netchan
 
