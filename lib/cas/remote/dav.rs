@@ -10,12 +10,19 @@
 //
 // A put: PUT to tmp/<file>.<time><random>, its size asked back (a server that stored less is an
 // error), then MOVE onto the object's name (folders made as needed, data/<xx> on first use).
-// Onto a free name -- packs, indexes, snapshots never replace anything -- MOVE is a rename on the
-// server, atomic; a PUT straight onto the name may write in place.  repo.json is replaced, and a
-// MOVE that overwrites removes the target first (RFC 4918 9.9.3): cut off in between, repo.json
-// is gone while its new version lies whole in tmp/, so get of the config takes the newest
-// repo.json.* from tmp/ when repo.json is missing (cas checks its MAC like any other).  Durable
-// as far as the server makes a finished PUT and MOVE durable.
+// Onto a free name MOVE is a rename on the server, atomic; a PUT straight onto the name may
+// write in place.  Packs and indexes never replace anything (their names are new).  repo.json
+// and a snapshot saved again do, and a MOVE that overwrites removes the target first (RFC 4918
+// 9.9.3) -- cut off in between, neither version would be in place.  So the old one is moved aside
+// first (tmp/<file>.old.<time><random>, a rename), the new one moved onto the free name, the old
+// one removed; a failure on the way moves the old one back.  Where even that fails, the old one
+// lies whole in tmp/: get and list take it from there while the object is missing (the newest,
+// for get), and the next holder of the lock puts it back.  A new version that never got in place
+// is never read (it was not stored as far as anyone was told).  MOVE is not idempotent, so netfs
+// does not try it again: the store does, while its source is there and the lock still held
+// (asked before every try), and knows one the server carried out with its answer lost by the
+// source gone and the target there with the size.  Durable as far as the server makes a finished
+// PUT and MOVE durable.
 //
 // The lock: DavLock::Auto takes the server's own lock where OPTIONS names class 2 -- an
 // exclusive write lock on PREFIX/LOCK for stale_s, renewed with its token, Locked while another
@@ -24,12 +31,15 @@
 // dav-ext: a minute unless set): the time its answer names is what counts -- shorter than
 // lost_ms, the lock is renewed every quarter of it, checked before a write after half and lost
 // after three quarters (before the server lets it go); a server that does not name it, or a
-// renewal granted for less than that, holds no lock (DavLock::Objects takes lock objects).  Every holder of a repository must take it the same way;
-// Auto does on the same server.  Holding it, the store removes files of tmp/ older than a day
-// (what a crash left), unless repo.json is missing.  Listings: PROPFIND with Depth 1, checked by
-// netfs; one that fails is an error, never a part (gc).  A folder that is not there has no
-// objects, as in Folder.
-use alloc::collections::BTreeSet;
+// renewal granted for less than that, holds no lock (DavLock::Objects takes lock objects).  Every
+// holder of a repository must take it the same way (the server's lock and lock objects do not
+// see each other); Auto does on the same server, and mixing them is the operator's to avoid.
+// Taking the lock, the store puts back what was moved aside and is missing, removes what was
+// moved aside of an object that is there, and removes other files of tmp/ older than a day (what
+// a crash left).  Deletes are tried again only while the lock is held.  Listings: PROPFIND with
+// Depth 1, checked by netfs; one that fails is an error, never a part (gc).  A folder that is not
+// there has no objects, as in Folder.
+use alloc::collections::{BTreeMap, BTreeSet};
 use alloc::format;
 use alloc::string::String;
 use alloc::sync::Arc;
@@ -56,6 +66,17 @@ pub enum DavLock {
 
 /// files of tmp/ this old are what a crash left
 const TMP_STALE_S: i64 = 86_400;
+
+/// what follows the file's name in tmp/ for an old version moved aside ("repo.json.old.<time>")
+const ASIDE: &str = ".old.";
+
+/// the object (kind, name) whose old version lies in tmp/ as `leaf` + ASIDE + ...
+fn aside_of(leaf: &str) -> Option<(Kind, String)> {
+    if let Some(n) = name_at(Kind::Config, leaf) {
+        return Some((Kind::Config, n));
+    }
+    name_at(Kind::Snapshot, &format!("snapshots/{}", leaf)).map(|n| (Kind::Snapshot, n))
+}
 
 /// a repository in a folder of a WebDAV server
 pub struct DavStore {
@@ -256,30 +277,89 @@ impl DavStore {
         Ok(files.iter().filter(|e| !e.dir).filter_map(|e| name_at(kind, &format!("{}{}", sub, e.name())).map(|n| (n, e.size))).collect())
     }
 
-    // a replacement of repo.json cut off inside its MOVE: the newest whole one in tmp/
-    fn config_left(&self, leaf: &str) -> CasResult<Option<Vec<u8>>> {
+    // the files of tmp/, newest first
+    fn tmp_files(&self) -> CasResult<(Vec<netfs::dav::Entry>, Option<i64>)> {
         let i = &self.inner;
-        let (files, _) = i.files(&i.at("tmp"))?;
-        let start = format!("{}.", leaf);
-        let best = files.iter().filter(|e| !e.dir && e.name().starts_with(&start)).max_by(|a, b| (a.modified, a.name()).cmp(&(b.modified, b.name())));
-        match best {
-            None => Ok(None),
-            Some(e) => i.dav.get(&e.path).map_err(|err| i.err("cannot read", err)),
+        let (mut files, now) = i.files(&i.at("tmp"))?;
+        files.retain(|e| !e.dir);
+        files.sort_by(|a, b| (b.modified, b.name()).cmp(&(a.modified, a.name())));
+        Ok((files, now))
+    }
+
+    // the old versions of `leaf` moved aside in tmp/, newest first
+    fn aside(&self, leaf: &str) -> CasResult<Vec<netfs::dav::Entry>> {
+        let start = format!("{}{}", leaf, ASIDE);
+        Ok(self.tmp_files()?.0.into_iter().filter(|e| e.name().starts_with(&start)).collect())
+    }
+
+    // MOVE `from` onto `to` (a file of `size` bytes), the lock asked before every try: tried again
+    // after a transient failure while `from` is there; one the server carried out with its answer
+    // lost is known by `from` gone and `to` there with the size
+    fn shift(&self, from: &str, to: &str, size: u64, overwrite: bool) -> CasResult<()> {
+        let i = &self.inner;
+        let retry = i.dav.retry();
+        let mut tries = 0;
+        loop {
+            self.lock.check()?;
+            tries += 1;
+            let Err(e) = i.dav.move_to(from, to, overwrite) else { return Ok(()) };
+            let source = i.dav.stat(from);
+            if matches!(source, Ok(None)) && matches!(i.dav.stat(to), Ok(Some(t)) if !t.dir && t.size == size) {
+                return Ok(());
+            }
+            let transient = match &e {
+                netfs::Error::Http(h) => netfs::Retry::net_transient(h),
+                netfs::Error::Server { status, .. } => netfs::Retry::status_transient(*status),
+                _ => false,
+            };
+            if transient && tries < retry.attempts && matches!(source, Ok(Some(_))) {
+                plat::sleep_ms(retry.wait_ms(tries));
+                continue;
+            }
+            return Err(i.err("cannot write", e));
         }
     }
 
-    // the files of tmp/ older than a day, once the lock is held (not while repo.json is missing)
-    fn sweep_tmp(&self) {
+    // Once the lock is held: an old version moved aside whose object is missing goes back in
+    // place (the newest), the others of an object that is there go; other files of tmp/ go once
+    // they are a day old (what a crash left).
+    fn tidy_tmp(&self) {
         let i = &self.inner;
-        // (repo.json missing: its last version may be the one in tmp/)
-        if !matches!(i.dav.stat(&i.at("repo.json")), Ok(Some(e)) if !e.dir) {
-            return;
+        let Ok((files, now)) = self.tmp_files() else { return };
+        // leaf -> whether its other old versions may go
+        let mut done: BTreeMap<String, bool> = BTreeMap::new();
+        for e in &files {
+            let Some((leaf, _)) = e.name().split_once(ASIDE) else {
+                if now.is_some_and(|n| n.saturating_sub(e.modified) >= TMP_STALE_S) {
+                    let _ = i.dav.delete(&e.path);
+                }
+                continue;
+            };
+            let Some(key) = aside_of(leaf).and_then(|(kind, n)| self.key(kind, &n).ok()) else { continue };
+            let go = match done.get(leaf) {
+                Some(g) => *g,
+                None => {
+                    let g = match i.dav.stat(&key) {
+                        Ok(Some(t)) if !t.dir => true,
+                        Ok(None) if self.shift(&e.path, &key, e.size, false).is_ok() => {
+                            done.insert(String::from(leaf), true);
+                            continue;
+                        }
+                        _ => false,
+                    };
+                    done.insert(String::from(leaf), g);
+                    g
+                }
+            };
+            if go {
+                let _ = i.dav.delete(&e.path);
+            }
         }
-        // (without the server's clock nothing is old enough to go)
-        let Ok((files, Some(now))) = i.files(&i.at("tmp")) else { return };
-        for e in files.iter().filter(|e| !e.dir && now.saturating_sub(e.modified) >= TMP_STALE_S) {
-            let _ = i.dav.delete(&e.path);
-        }
+    }
+
+    // InUse once the lock is lost, else `e`
+    fn lost_or(&self, e: CasError) -> CasError {
+        if self.lock.lost() { CasError::InUse } else { e }
     }
 }
 
@@ -334,7 +414,7 @@ impl Store for DavStore {
         } else {
             lock::acquire(&self.lock, Arc::new(Objects(i.clone())), self.times)?
         };
-        self.sweep_tmp();
+        self.tidy_tmp();
         Ok(held)
     }
 
@@ -343,7 +423,11 @@ impl Store for DavStore {
         let key = self.key(kind, name)?;
         match i.dav.get(&key).map_err(|e| i.err("cannot read", e))? {
             Some(b) => Ok(Some(b)),
-            None if kind == Kind::Config => self.config_left(key.rsplit('/').next().unwrap_or("")),
+            // (a replacement that left its old version in tmp/)
+            None if matches!(kind, Kind::Config | Kind::Snapshot) => match self.aside(key.rsplit('/').next().unwrap_or(""))?.first() {
+                Some(e) => i.dav.get(&e.path).map_err(|err| i.err("cannot read", err)),
+                None => Ok(None),
+            },
             None => Ok(None),
         }
     }
@@ -377,46 +461,63 @@ impl Store for DavStore {
             Ok(None) => return Err(undo(CasError::Io(format!("cannot write {}: the file written is not there", i.location)))),
             Err(e) => return Err(undo(i.err("cannot write", e))),
         }
-        self.lock.check().map_err(undo)?;
-        // MOVE is not idempotent, so netfs does not try it again: here a failed one is tried
-        // again while its source is there, and one the server carried out (its answer lost) is
-        // known by the source gone and the target there with the size
-        let retry = i.dav.retry();
-        let mut tries = 0;
-        loop {
-            tries += 1;
-            let Err(e) = i.dav.move_to(&tmp, &key, true) else { return Ok(()) };
-            let source = i.dav.stat(&tmp);
-            if matches!(source, Ok(None)) && matches!(i.dav.stat(&key), Ok(Some(t)) if !t.dir && t.size == data.len() as u64) {
-                return Ok(());
-            }
-            let transient = match &e {
-                netfs::Error::Http(h) => netfs::Retry::net_transient(h),
-                netfs::Error::Server { status, .. } => netfs::Retry::status_transient(*status),
-                _ => false,
-            };
-            if transient && tries < retry.attempts && matches!(source, Ok(Some(_))) {
-                plat::sleep_ms(retry.wait_ms(tries));
-                continue;
-            }
-            // a MOVE onto repo.json may have removed it before it failed: the file in tmp/ can
-            // be the only whole config left (get takes it), so it stays
-            return Err(if kind == Kind::Config { i.err("cannot write", e) } else { undo(i.err("cannot write", e)) });
+        let size = data.len() as u64;
+        // (packs and indexes: new names, nothing to replace)
+        if !matches!(kind, Kind::Config | Kind::Snapshot) {
+            return self.shift(&tmp, &key, size, true).map_err(|e| self.lost_or(undo(e)));
         }
+        let old = match i.dav.stat(&key) {
+            Ok(Some(e)) if !e.dir => Some(e.size),
+            Ok(_) => None,
+            Err(e) => return Err(undo(i.err("cannot write", e))),
+        };
+        let Some(old_size) = old else {
+            return self.shift(&tmp, &key, size, false).map_err(|e| self.lost_or(undo(e)));
+        };
+        // a replacement: the old one aside, the new one onto the free name, the old one gone; a
+        // failure puts the old one back (never over another: Overwrite F), or leaves it in tmp/
+        let aside = i.at(&format!("tmp/{}{}{}", leaf, ASIDE, tmp_suffix()));
+        self.shift(&key, &aside, old_size, false).map_err(|e| self.lost_or(undo(e)))?;
+        if let Err(e) = self.shift(&tmp, &key, size, false) {
+            let _ = i.dav.move_to(&aside, &key, false);
+            return Err(self.lost_or(undo(e)));
+        }
+        let _ = i.dav.delete(&aside);
+        Ok(())
     }
 
     fn delete(&self, kind: Kind, name: &str) -> CasResult<()> {
         let i = &self.inner;
         let key = self.key(kind, name)?;
         self.lock.check()?;
-        i.dav.delete(&key).map_err(|e| i.err("cannot delete", e))
+        // (the lock asked again before every try: one lost meanwhile removes nothing more)
+        i.dav.delete_if(&key, &|| self.lock.check().is_ok()).map_err(|e| self.lost_or(i.err("cannot delete", e)))?;
+        // an old version left aside would else come back in its place
+        if matches!(kind, Kind::Config | Kind::Snapshot) {
+            for e in self.aside(key.rsplit('/').next().unwrap_or(""))? {
+                i.dav.delete_if(&e.path, &|| self.lock.check().is_ok()).map_err(|err| self.lost_or(i.err("cannot delete", err)))?;
+            }
+        }
+        Ok(())
     }
 
     fn list(&self, kind: Kind) -> CasResult<Vec<(String, u64)>> {
         match kind {
             Kind::Config => self.listed(kind, ""),
             Kind::Index => self.listed(kind, "index"),
-            Kind::Snapshot => self.listed(kind, "snapshots"),
+            Kind::Snapshot => {
+                let mut out = self.listed(kind, "snapshots")?;
+                // a snapshot saved again whose old version is left in tmp/ (newest first)
+                for e in self.tmp_files()?.0 {
+                    let Some((leaf, _)) = e.name().split_once(ASIDE) else { continue };
+                    if let Some((Kind::Snapshot, id)) = aside_of(leaf) {
+                        if !out.iter().any(|(n, _)| *n == id) {
+                            out.push((id, e.size));
+                        }
+                    }
+                }
+                Ok(out)
+            }
             Kind::Pack => {
                 let i = &self.inner;
                 let (dirs, _) = i.files(&i.at("data"))?;

@@ -12,7 +12,8 @@
 // since December 2020; a service with weaker consistency can lose the lock's guarantee too).
 // A listing that fails or comes back broken is an error, never a part of the objects (gc
 // would take the rest for unreferenced).  Puts and deletes check the lock first
-// (LockState::check): InUse once it is lost.  init finds out with one listing whether the
+// (LockState::check) and again before every try after a transient failure: InUse once it is
+// lost.  init finds out with one listing whether the
 // prefix holds anything (NotEmpty); S3 has no folders to make.
 use alloc::format;
 use alloc::string::String;
@@ -95,6 +96,11 @@ impl S3Store {
         &self.room.bucket
     }
 
+    // InUse once the lock is lost (a write stopped trying for it), else `e`
+    fn lost_or(&self, e: CasError) -> CasError {
+        if self.lock.lost() { CasError::InUse } else { e }
+    }
+
     // the objects of a kind below `dir` (with or without the folders below it)
     fn listed(&self, kind: Kind, dir: &str, flat: bool) -> CasResult<Vec<(String, u64)>> {
         let r = &self.room;
@@ -141,14 +147,14 @@ impl Store for S3Store {
         let r = &self.room;
         let key = r.key(kind, name)?;
         self.lock.check()?;
-        r.bucket.put(&key, data).map_err(|e| r.err("cannot write", e))
+        r.bucket.put_if(&key, data, &|| self.lock.check().is_ok()).map_err(|e| self.lost_or(r.err("cannot write", e)))
     }
 
     fn delete(&self, kind: Kind, name: &str) -> CasResult<()> {
         let r = &self.room;
         let key = r.key(kind, name)?;
         self.lock.check()?;
-        r.bucket.delete(&key).map_err(|e| r.err("cannot delete", e))
+        r.bucket.delete_if(&key, &|| self.lock.check().is_ok()).map_err(|e| self.lost_or(r.err("cannot delete", e)))
     }
 
     fn list(&self, kind: Kind) -> CasResult<Vec<(String, u64)>> {

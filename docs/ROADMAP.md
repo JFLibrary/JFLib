@@ -2981,7 +2981,7 @@ Crates, die einer JF-App folgen:
   gegen Verlust, Duplikate, Umordnung, den Umlauf der Nummern, das Tempo, die Grenzen, feindliche Gegenüber) und über
   echte Sockets (`udp`, `wschan`). Offen: unzuverlässige Nachrichten über einer Nutzlast (der Netcode teilt seine
   Schnappschüsse selbst), eine Staukontrolle nach dem Netz, NAT-Traversal, Android (steht unter G7d Teil 2).
-- **P2** · *teilweise* (2026-12-05, U26b) · `cas` (BackupCraft): Der Speicher ist eine Schnittstelle,
+- **P2** · *teilweise* (2026-12-06, U26b) · `cas` (BackupCraft): Der Speicher ist eine Schnittstelle,
   `cas::Store` ([`cas/store.rs`](../lib/cas/store.rs)): Objekte nach Art und Name, wie S3, SFTP oder WebDAV sie
   halten (`get`, `get_range`, `put`, `delete`, `list`, `init`, `lock`). Ein `put` ist atomar und dauerhaft;
   Chunks und die Reparatur eines verlorenen Index lesen nur Bereiche. Der Ordner ist die erste Umsetzung
@@ -3019,9 +3019,11 @@ Crates, die einer JF-App folgen:
   Seit U26b (2026-12-05) WebDAV: `netfs::dav` ([`netfs/src/dav.rs`](../lib/netfs/src/dav.rs)) mit PROPFIND
   (jeder Eintrag direkt im gefragten Ordner, jede Datei mit Größe und Zeit, sonst ein Fehler), MOVE, LOCK.
   `cas::remote::DavStore` ([`cas/remote/dav.rs`](../lib/cas/remote/dav.rs)) schreibt nach `tmp/`, fragt die
-  Größe zurück und verschiebt auf den freien Namen (atomar); `repo.json`, die einzige ersetzte Datei,
-  übersteht ein MOVE, das nach dem Entfernen des alten abbricht (RFC 4918 entfernt das Ziel zuerst): die neue
-  liegt ganz in `tmp/` und wird von dort gelesen. Gesperrt wird mit dem LOCK des Servers, wo er Klasse 2 hat,
+  Größe zurück und verschiebt auf den freien Namen (atomar); `repo.json` und ein erneut gespeicherter Snapshot
+  ersetzen eine Datei, und ein überschreibendes MOVE entfernt das Ziel zuerst (RFC 4918): darum wird die alte
+  Fassung erst nach `tmp/` beiseitegeschoben, die neue auf den freien Namen verschoben und die alte entfernt;
+  scheitert das, kommt die alte zurück, und wo auch das scheitert, liest der Speicher sie aus `tmp/`, bis der
+  nächste Halter sie zurücklegt. Gesperrt wird mit dem LOCK des Servers, wo er Klasse 2 hat,
   sonst mit den Sperrobjekten (dafür bekam `remote::lock` `LockKeeper` und `hold`). Behoben noch vor dem
   Merge: ein gescheitertes MOVE von `repo.json` löschte die Temp-Datei und damit die letzte vollständige
   Konfiguration. Aus dem Review von U26a auch hier: ohne `Date` nimmt `DavStore` keine Sperre mit
@@ -3034,11 +3036,27 @@ Crates, die einer JF-App folgen:
   selbst, solange die Quelle da ist, und erkennt ein ausgeführtes MOVE mit verlorener Antwort; Ordner, die
   da sind, aber MKCOL mit 403 ablehnen, gelten als da; `LOCK` wird vor dem LOCK als Datei geschrieben (keine
   Lock-null-Ressource wie bei Apache mod_dav_fs, an der jede Liste scheiterte); Namen in `tmp/` tragen die
-  Zeit, damit von zwei Resten von `repo.json` der spätere gelesen wird.
+  Zeit, damit von zwei beiseitegelegten Fassungen die spätere gelesen wird.
+  Aus dem dritten Review (CodeRabbit, 2026-12-06, nach dem Merge von U26b in U26a): ein gescheitertes Ersetzen
+  hinterlässt die alte Fassung, nie eine nur hochgeladene neue (s. o.; vorher blieb die neue in `tmp/` und wurde
+  gelesen, und ein erneut gespeicherter Snapshot konnte ganz verloren gehen); eine nie veröffentlichte neue
+  Fassung in `tmp/` wird nie gelesen. Sperrobjekte tragen im Namen die Lebensdauer ihres Halters, und ein
+  Neuling mit kürzeren Zeiten wartet die längere ab (sonst übernahm er eine Sperre, die der Halter noch hielt);
+  verwaist erst nach mehr als `stale_s` (die Zeiten des Servers sind abgeschnittene Sekunden); `stale_s`
+  höchstens einen Tag. Ein Schreiben oder Löschen, das nach einem vorübergehenden Fehler wiederholt würde, fragt
+  vorher die Sperre (S3 `put_if` / `delete_if`, WebDAV `delete_if` und die MOVE-Schleife), damit nach dem Verlust
+  nichts mehr geschrieben wird. Was bleibt, steht im Kopf von `lock.rs`: ein Schreiben, das schon unterwegs ist,
+  kann keiner dieser Speicher abweisen (kein Fencing auf S3, WebDAV, SFTP). `Dav` sendet Basic-Zugangsdaten nur
+  über https oder an diesen Rechner; S3-Listen kommen URL-kodiert (jeder Schlüssel lässt sich listen), müssen eine
+  Länge haben, die Serverzeit ist die der letzten Seite, HEAD auf einen fehlenden Bucket ist ein Fehler, HTTP-Daten
+  mit Feldern außerhalb ihres Bereichs sind keine Zeit. Nicht prüfbar bleibt eine letzte Seite ohne `KeyCount`, die
+  Schlüssel auslässt (manche Server lassen `KeyCount` weg). `netfs_interop.py` erreicht https-Endpunkte mit dem
+  Vertrauen des Systems und schreibt nur an einen leeren Ort.
   Geprüft in `coretest --only netfs`
-  (130, mit einem WebDAV-Server des Tests, der seine
-  Antworten bricht) und `--only cas` (353: der ganze Ablauf mit Server-Sperre und mit Sperrobjekten, halb
-  gespeicherte PUTs, das abgebrochene MOVE, gc bei kaputtem PROPFIND; jeder Schutz fiel entfernt durch), mit
+  (144, mit einem WebDAV-Server des Tests, der seine
+  Antworten bricht) und `--only cas` (370: der ganze Ablauf mit Server-Sperre und mit Sperrobjekten, halb
+  gespeicherte PUTs, das gescheiterte Ersetzen von `repo.json` und eines Snapshots, Wiederholungen nach dem
+  Verlust der Sperre, gc bei kaputtem PROPFIND; jeder Schutz fiel entfernt durch), mit
   `netfs_interop.py` gegen `rclone serve webdav` (116; rclone beantwortet ein MKCOL auf einen vorhandenen
   Ordner mit 201 statt 405), BackupCraft `http_smoke.py` und `tools/bc_crash.py`. Offen: SFTP (U26c;
   `netio::ssh` fehlt der Request „subsystem“, den die Sicherheits-Sitzung ergänzt); Apache mod_dav und MinIO

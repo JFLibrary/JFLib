@@ -61,16 +61,24 @@ length, so a connection that drops in the middle is an error and never a shorter
 read must return the range asked for, shorter only where the object ends by the length the
 server names, and a 416 that names a length must name one the range starts after; a server that
 ignores `Range` is handled by cutting the whole object. A listing is read page by page, and
-every page must hold only keys below the prefix, as many entries as its `KeyCount` says, say
-whether more follow and name a continuation token no page before named: a listing
-that is cut short, loops or does not parse is an error, never a part of the objects that looks
-like all of them. A missing bucket is an error, not an empty one. A PROPFIND answer must list only
+every page must come with its length, hold only keys below the prefix, as many entries as its
+`KeyCount` says, say whether more follow and name a continuation token no page before named: a
+listing that is cut short, loops or does not parse is an error, never a part of the objects that
+looks like all of them. One gap remains: a last page that leaves keys out and has no `KeyCount`
+to count them. S3 always sends `KeyCount`, but some servers leave it out (rclone's on an empty
+listing), so a missing one has to be taken. Keys come URL-encoded, so a key with characters XML
+cannot carry still lists. A missing bucket is an error, not an empty one. A PROPFIND answer must list only
 entries directly in the folder asked for, give every file its size and time and carry no error
 status; anything else is an error too.
 
 Transient failures (the connection, 500, 502, 503, 504, 429 and S3's `SlowDown`) are tried again
 with waits that double and carry a random part (`Retry`); every request of a `Bucket` is safe to
-repeat, and of a `Dav` every one but taking a lock. A server that refuses the local clock
+repeat, and of a `Dav` every one but taking a lock and MOVE. A MOVE the server carried out whose
+answer was lost would find its source gone on a second try, so the caller tries again itself and
+looks at source and target to know (`Dav::retry` gives the waits). `put_if` and `delete_if` ask
+the caller before every second try, so a write it may no longer make (its lock lost meanwhile)
+is not made. `Dav` sends Basic authentication over https, or over http only to this machine: to
+another machine the password would go in the clear, and every request is refused. A server that refuses the local clock
 (`RequestTimeTooSkewed`) gives its own time, and the bucket signs with that from then on.
 
 ## Platforms

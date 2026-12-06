@@ -60,24 +60,33 @@ The remote stores lay a repository out as `Folder` does, so a folder repository 
 bucket as it is opens there, and back. Their lock is made of lock objects (`cas::remote::lock`):
 a holder writes one and lists the others twice, so of two that start at once at least one sees
 the other; a thread writes it again every five minutes, a lock object that has not been written
-for 30 minutes by the server's clock belongs to a holder that is gone (a listing without the
-server's time takes no lock). A holder that finds its lock object removed or stale by the
+for more than 30 minutes by the server's clock belongs to a holder that is gone (a listing
+without the server's time takes no lock). The name of a lock object carries its holder's time,
+so a newcomer with shorter times waits as long as the holder's lock lives. A holder that finds its lock object removed or stale by the
 server's clock, or could not refresh it for 25 minutes (counting the time the machine slept, and a
 refresh that only got through after that), has lost the repository, and every write of its store
-fails from then on. Another store that keeps objects by name (SFTP, a database)
+fails from then on; a write that failed for the moment is only tried again while the lock is
+still held. Nothing on S3 or WebDAV can refuse the writes of a holder that froze for longer than
+the lock lives, so the lock keeps apart holders that follow it, not one that was stopped in the
+middle of a write. Another store that keeps objects by name (SFTP, a database)
 implements `Store` and can use the same lock through `LockRoom`, or keep a lock the server holds
 itself through `LockKeeper`.
 
 `cas::remote::DavStore` keeps a repository in a folder of a WebDAV server, through
 `jflib-netfs`'s `Dav`. Files go to `tmp/` first, their size is asked back and they are moved
-into place: onto a free name that is a rename on the server, atomic. `repo.json` is the one file
-that is replaced, and WebDAV removes the target of such a move first; cut off in between, the new
-version lies whole in `tmp/`, and the store reads it from there. Where the server has locks
+into place: onto a free name that is a rename on the server, atomic. `repo.json` and a snapshot
+saved again replace a file, and WebDAV removes the target of a move that overwrites first. So
+the old version is moved aside into `tmp/` first, the new one onto the free name, and the old one
+removed; a failure on the way moves the old one back. Where even that fails, the store reads the
+old version from `tmp/` and the next holder of the lock puts it back. A new version that never
+got into place is never read. Where the server has locks
 (class 2) the repository is held by its lock on `LOCK`, renewed like the lock objects, which the
 store uses everywhere else.
 
 A store keeps four rules. A `put` is atomic and durable: once it returns, the whole object is
-there, also after a crash, and a failed one leaves the old object or none. A `delete` that
+there, also after a crash, and a failed one leaves the old object or none, never a part of one.
+(A store on a server cannot always tell: a write whose answer was lost on the way may have been
+carried out, so after an error the new object may be there whole as well; read it back to know.) A `delete` that
 returned stays done, and deleting what is not there is fine. `get` and `list` see every `put`
 that returned before them. And `lock` keeps every other holder out, also one in another process
 or on another machine, until its guard is dropped. Reads of chunks and the repair of a lost index

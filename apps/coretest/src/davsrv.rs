@@ -7,10 +7,12 @@
 // without an answer or stored by half, 503, 500, a range ignored or wrong, a PROPFIND cut short,
 // with a file without size or time, an entry outside the folder or below it, an error status,
 // a MOVE that fails, answers 503, is cut off after it removed the target or loses its answer
-// after it was done.  Like some servers it can grant locks for less than asked, leave the
+// after it was done (MovePass lets one through, so the next fault hits the MOVE after it), a
+// MOVE or DELETE answered 503 while the lock objects go.  Like some servers it can grant locks for less than asked, leave the
 // lockdiscovery out of LOCK answers, keep RFC 2518 lock-null resources (Apache mod_dav_fs),
-// refuse MKCOL on a folder that is there with 403, answer without Date.  Its clock can be put
-// forward, files aged, locks forgotten.
+// refuse MKCOL on a folder that is there with 403, answer without Date, redirect a folder asked
+// for without its '/'.  Its clock can be put forward, files aged or given a time, locks
+// forgotten.
 
 use alloc::boxed::Box;
 use alloc::collections::{BTreeMap, BTreeSet};
@@ -69,6 +71,12 @@ pub enum Fault {
     MoveDone,
     /// a MOVE: 503, nothing moved
     MoveBusy,
+    /// a MOVE: carried out as asked (so that the fault after it hits the next MOVE)
+    MovePass,
+    /// a MOVE: 503, nothing moved, and every lock object removed (somebody took the stale lock)
+    MoveLost,
+    /// a DELETE of a file that is no lock object: as MoveLost, nothing removed
+    DeleteLost,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -77,6 +85,8 @@ enum Op {
     Put,
     Propfind,
     Move,
+    /// a DELETE of anything but a lock object
+    Delete,
     Other,
 }
 
@@ -88,7 +98,8 @@ impl Fault {
             Fault::Busy | Fault::Down => true,
             Fault::IgnoreRange | Fault::WrongRange => op == Op::Get && ranged,
             Fault::CutXml | Fault::NoSize | Fault::NoTime | Fault::Outside | Fault::Deep | Fault::BadStatus | Fault::PropDenied => op == Op::Propfind,
-            Fault::MoveFail | Fault::MoveCrash | Fault::MoveDone | Fault::MoveBusy => op == Op::Move,
+            Fault::MoveFail | Fault::MoveCrash | Fault::MoveDone | Fault::MoveBusy | Fault::MovePass | Fault::MoveLost => op == Op::Move,
+            Fault::DeleteLost => op == Op::Delete,
         }
     }
 }
@@ -129,6 +140,8 @@ struct Shared {
     nulls: Mutex<BTreeSet<String>>,
     /// MKCOL on a folder that is there: 403 (a share whose parent the user may not write in)
     mkcol_denied: AtomicBool,
+    /// a folder asked for without its '/' is answered with a redirect (as most servers do)
+    redirect_dirs: AtomicBool,
 }
 
 /// the server; stopped when dropped
@@ -164,6 +177,7 @@ impl DavSrv {
             locknull: AtomicBool::new(false),
             nulls: Mutex::new(BTreeSet::new()),
             mkcol_denied: AtomicBool::new(false),
+            redirect_dirs: AtomicBool::new(false),
         });
         let s2 = st.clone();
         plat::thread_spawn(64 * 1024, Box::new(move || {
@@ -228,6 +242,11 @@ impl DavSrv {
     }
 
     /// MKCOL on a folder that is there answers 403 instead of 405
+    /// a folder asked for without its '/' answered with 301 to the name with it
+    pub fn set_redirect_dirs(&self, on: bool) {
+        self.st.redirect_dirs.store(on, Ordering::SeqCst);
+    }
+
     pub fn set_mkcol_denied(&self, on: bool) {
         self.st.mkcol_denied.store(on, Ordering::SeqCst);
     }
@@ -272,6 +291,13 @@ impl DavSrv {
 
     pub fn remove(&self, path: &str) {
         self.st.nodes.lock().remove(path.trim_matches('/'));
+    }
+
+    /// a file's time, seconds since 1970 by the server's clock
+    pub fn set_mtime(&self, path: &str, t: i64) {
+        if let Some(n) = self.st.nodes.lock().get_mut(path.trim_matches('/')) {
+            n.mtime = t;
+        }
     }
 
     pub fn age(&self, path: &str, secs: i64) {
@@ -394,6 +420,7 @@ fn answer(st: &Shared, s: &TcpStream, method: &str, target: &str, h: &Headers, b
         "PUT" => Op::Put,
         "PROPFIND" => Op::Propfind,
         "MOVE" => Op::Move,
+        "DELETE" if !p.contains("/locks/") => Op::Delete,
         _ => Op::Other,
     };
     let fault = fault_for(st, op, range.is_some());
@@ -401,7 +428,15 @@ fn answer(st: &Shared, s: &TcpStream, method: &str, target: &str, h: &Headers, b
         Some(Fault::Busy) => return plain(s, st, 503, head_only),
         Some(Fault::Down) => return plain(s, st, 500, head_only),
         Some(Fault::DropPut) => return false,
+        Some(Fault::MoveLost) | Some(Fault::DeleteLost) => {
+            st.nodes.lock().retain(|k, n| n.dir || !k.contains("/locks/"));
+            return plain(s, st, 503, false);
+        }
         _ => {}
+    }
+    // (a folder without its '/': where the server redirects, it does so for any method)
+    if st.redirect_dirs.load(Ordering::SeqCst) && !p.is_empty() && !netio::url::split_target(target).0.ends_with('/') && st.nodes.lock().get(&p).is_some_and(|n| n.dir) {
+        return write(s, st, 301, &[("Location", format!("{}{}/", BASE, p))], b"", head_only);
     }
     let t = now(st);
     match method {

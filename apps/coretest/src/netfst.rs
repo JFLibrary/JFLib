@@ -4,8 +4,10 @@
 // in pages with a delimiter -- and the faults: a body cut short (tried again; without tries an
 // error, never short data), an answer without length, a PUT left unanswered, SlowDown, a
 // server that stays down (tried as often as Retry says), a range ignored or wrong, listings
-// cut short, looping, broken, outside their prefix or without IsTruncated, a clock an hour off
-// (RequestTimeTooSkewed, then the server's time), a wrong secret, a bucket that is not there.
+// cut short, looping, broken, outside their prefix or without IsTruncated, a last page without
+// Date, a clock an hour off (RequestTimeTooSkewed, then the server's time, kept), a wrong secret,
+// a bucket that is not there (also for HEAD); keys URL-encoded in listings (a control character
+// lists); HTTP dates read strictly.
 
 use alloc::format;
 use alloc::string::String;
@@ -108,6 +110,11 @@ fn objects(t: &mut T, srv: &S3Srv) {
     let odd = "a/b c+d%20€ ü/x.bin";
     t.check("s3: a key of any letter", b.put(odd, b"odd").is_ok() && srv.object(odd).as_deref() == Some(&b"odd"[..]) && b.get(odd).ok().flatten().as_deref() == Some(&b"odd"[..]));
     t.check("s3: ... and listed as it is", b.list("a/b", None).is_ok_and(|l| l.objects.iter().any(|o| o.key == odd)));
+    // XML 1.0 cannot carry a control character: the listing asks for URL-encoded keys
+    let ctl = "a/ctl\u{1}key";
+    let stored = b.put(ctl, b"c").is_ok();
+    let l = b.list("a/ctl", None);
+    t.check(&format!("s3: a key with a control character: listed, URL-encoded on the way ({:?})", l.as_ref().err()), stored && l.is_ok_and(|l| l.objects.len() == 1 && l.objects[0].key == ctl));
     t.check("s3: an empty object", b.put("a/empty", b"").is_ok() && b.get("a/empty") == Ok(Some(Vec::new())) && b.get_range("a/empty", 0, 10) == Ok(Vec::new()));
     t.check("s3: delete", b.delete("a/empty").is_ok() && srv.object("a/empty").is_none());
     t.check("s3: delete of a key that is not there", b.delete("a/empty").is_ok());
@@ -132,6 +139,17 @@ fn listings(t: &mut T, srv: &S3Srv) {
     let l = b.list("l/", Some("/"));
     t.check("s3: with a delimiter: keys and common prefixes", l.as_ref().is_ok_and(|l| l.objects.len() == 7 && l.prefixes == ["l/d1/", "l/d2/"]));
     t.check("s3: a prefix nothing has", b.list("nothing/", None).is_ok_and(|l| l.objects.is_empty()));
+    srv.set_page(2);
+    srv.sticky(Fault::NoDateLater);
+    let l = b.list("l/", None);
+    srv.clear();
+    t.check(&format!("s3: the last page without Date: no server time (not the first page's) ({:?})", l.as_ref().map(|l| l.server_time)), l.as_ref().is_ok_and(|l| l.server_time.is_none()));
+    // HTTP dates as a sender must write them; a field out of range is no time
+    let good = netfs::http_time("Sun, 06 Nov 1994 08:49:37 GMT");
+    t.eq("s3: an HTTP date", good, Some(784_111_777));
+    for bad in ["Sun, 06 Nov 1994 24:00:00 GMT", "Sun, 06 Nov 1994 08:60:00 GMT", "Sun, 06 Nov 1994 08:49:60 GMT", "Mon, 30 Feb 2026 08:00:00 GMT", "Sunday, 06-Nov-94 08:49:37 GMT", "Sun, 6 Nov 1994 08:49:37 GMT", "Sun, 06 Nov 1994 08:49:37 +0100"] {
+        t.eq(&format!("s3: no HTTP date: {:?}", bad), netfs::http_time(bad), None);
+    }
     let first = b.list_page("l/", None, 3, None);
     t.check("s3: one page and the token of the next", first.as_ref().is_ok_and(|(l, n)| l.objects.len() == 2 && n.is_some()));
     srv.set_page(1000);
@@ -148,6 +166,8 @@ fn faults(t: &mut T, srv: &S3Srv) {
     t.check("faults: ... without tries: an error, not short data", matches!(none.get("f/obj"), Err(Error::Http(_))));
     srv.fault(Fault::NoLength);
     t.check("faults: an answer without length (it may have ended early) is refused", matches!(b.get("f/obj"), Err(Error::Protocol(_))));
+    srv.fault(Fault::NoLength);
+    t.check("faults: ... also a range", matches!(b.get_range("f/obj", 100, 10), Err(Error::Protocol(_))));
     srv.fault(Fault::DropPut);
     t.check("faults: a PUT left unanswered is tried again", b.put("f/p1", b"p1").is_ok() && srv.object("f/p1").as_deref() == Some(&b"p1"[..]));
     srv.fault(Fault::DropPut);
@@ -181,6 +201,7 @@ fn faults(t: &mut T, srv: &S3Srv) {
         (Fault::Outside, "a key outside the prefix"),
         (Fault::NoTruncated, "no IsTruncated"),
         (Fault::ShortCount, "a KeyCount that counts an entry it left out"),
+        (Fault::ListNoLength, "no Content-Length (whole, but nothing says so)"),
     ] {
         srv.fault(f);
         t.check(&format!("faults: a listing with {}: an error, not a part of it", what), matches!(b.list("g/", None), Err(Error::Protocol(_))));
@@ -202,7 +223,8 @@ fn faults(t: &mut T, srv: &S3Srv) {
     srv.set_clock(3600);
     let skew = bucket(srv, SECRET, Retry::NONE);
     t.eq("faults: a clock an hour off: the server's time taken (RequestTimeTooSkewed)", skew.get("f/obj").ok().flatten().map(|d| d.len()), Some(data.len()));
-    t.check("faults: ... and kept for the next request", skew.put("f/clock", b"c").is_ok());
+    let before = srv.requests();
+    t.check("faults: ... and kept for the next request (one request, not refused first)", skew.put("f/clock", b"c").is_ok() && srv.requests() - before == 1);
     srv.set_clock(0);
     // Config::aws puts region and bucket into the host name: anything else is refused, or the
     // signed requests could go elsewhere
@@ -217,4 +239,5 @@ fn faults(t: &mut T, srv: &S3Srv) {
     c.timeout_ms = 5000;
     let gone = Bucket::new(Config::path_style(srv.endpoint(), "us-east-1", "other", Credentials::new(ACCESS, SECRET)), c).with_retry(quick());
     t.check("faults: a bucket that is not there: an error for get, delete and list, not 'no object'", matches!(gone.get("x"), Err(Error::Server { status: 404, .. })) && gone.delete("x").is_err() && gone.list("", None).is_err());
+    t.check(&format!("faults: ... and for head and an empty range ({:?})", gone.head("x")), matches!(gone.head("x"), Err(Error::Server { status: 404, .. })) && matches!(gone.get_range("x", 0, 0), Err(Error::Server { status: 404, .. })));
 }

@@ -1,7 +1,8 @@
 // netfsdavt -- netfs::dav against davsrv (part of the group netfs): OPTIONS and its classes,
 // files with names of any letter, ranges (past the end, after it, empty), folders, PROPFIND with
 // Depth 0 and 1 (paths and absolute URLs as hrefs), MOVE onto a free name, without and with
-// overwriting, DELETE, a wrong password, locks (taken, kept out, renewed, given up, forgotten by
+// overwriting, DELETE, a wrong password, Basic authentication over http to another machine
+// refused before it is sent, locks (taken, kept out, renewed, given up, forgotten by
 // the server) -- and the faults: a body cut short (tried again; without tries an error), an
 // answer without length, a PUT left unanswered, 503 twice, a server that stays down, a range
 // ignored or wrong, PROPFIND answers cut short, with a file without size or time, with an entry
@@ -83,6 +84,13 @@ fn files(t: &mut T, srv: &DavSrv) {
     t.check("dav: delete", d.delete("a/two.bin").is_ok() && srv.file("a/two.bin").is_none() && d.delete("a/two.bin").is_ok());
     let wrong = dav(srv, "falsch", quick());
     t.check("dav: a wrong password: Denied", matches!(wrong.get(odd), Err(Error::Denied(_))));
+    // a password over http to another machine would go in the clear: refused before anything is
+    // sent (a connection to 192.0.2.1, a documentation address, would time out instead)
+    let mut c = Client::new();
+    c.timeout_ms = 2000;
+    let far = Config::new("http://192.0.2.1/dav/", USER, PASSWORD).map(|cfg| Dav::new(cfg, c).with_retry(Retry::NONE));
+    let r = far.as_ref().map(|d| d.get("x"));
+    t.check(&format!("dav: Basic authentication over http to another machine: refused before it is sent ({:?})", r), matches!(r, Some(Err(Error::Http(netio::client::HttpError::Url(_))))));
 }
 
 fn locks(t: &mut T, srv: &DavSrv) {
