@@ -702,9 +702,10 @@ SDP und ohne fremde Server), kein STUN nach RFC 8489.
     die öffentliche und die LAN-Adressen des anderen, für den Gast dazu der Schlüssel des Gastgebers.
 - **Vorstellen:** Wer wen trifft, entscheidet die App des Servers (eine Lobby): `ServerCore::introduce(host, guest)`
   oder `Server::introduce`. Nur zwei UDP-Clients; ein WebSocket kann nicht stanzen (`Unsupported`). Ein Client ist in
-  höchstens acht Vorstellungen zugleich: Eine neue verdrängt seine älteste untätige, also eine, die älter ist als
-  `intro_grace_ms` (Vorgabe 10 s: so lange kann der Gast noch auf das Rendezvous zurückfallen) und seit 5 s nichts
-  weitergeleitet hat; ist keine untätig, sagt `introduce` `Backlog`. Als weitergeleitet zählt nur ein Paket, das der
+  höchstens acht Vorstellungen zugleich: Eine neue verdrängt seine älteste untätige. Untätig ist eine, die älter ist als
+  `intro_grace_ms` (Vorgabe 10 s: so lange kann der Gast noch auf das Rendezvous zurückfallen) und, falls sie je etwas
+  weiterleitete, seit 5 s nichts mehr; eine, die nie etwas weiterleitete, ist es also schon nach `intro_grace_ms`. Ist
+  keine untätig, sagt `introduce` `Backlog`. Als weitergeleitet zählt nur ein Paket, das der
   Server tatsächlich weitergab. Reicht die Nutzlast eines der beiden oder des Rendezvous nicht für einen weitergeleiteten
   Handschlag (`MIN_RELAY_PAYLOAD`, 104 Bytes) oder für ein Stück des INTRO, oder passt das INTRO nie (größer als
   `reliable::CONTROL_MAX` oder `max_reliable_queued`; `max_message` begrenzt es nicht), sagt `introduce` `Unsupported`.

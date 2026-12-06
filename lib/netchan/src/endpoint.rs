@@ -526,8 +526,9 @@ impl ServerCore {
     /// address as this server sees it, its LAN addresses (REGISTER), a fresh punch key and the payload
     /// a relayed connection has room for; the guest also the host's static public key.  RELAYED
     /// packets of the intro are forwarded between them from now on (relay_bytes_per_s).  A client
-    /// is in at most 8 intros: a new one makes room by its oldest idle one (older than
-    /// intro_grace_ms and nothing forwarded for RELAY_IDLE_US).  NotConnected: no such client;
+    /// is in at most 8 intros: a new one makes room by its oldest idle one: older than
+    /// intro_grace_ms, and, if it ever forwarded a packet, nothing forwarded for RELAY_IDLE_US (one
+    /// that never forwarded anything is idle once intro_grace_ms has passed).  NotConnected: no such client;
     /// Unsupported: one is a WebSocket (it cannot punch), or the payloads (the server's, theirs)
     /// cannot carry a relayed handshake (rendezvous::MIN_RELAY_PAYLOAD) or a chunk of the INTRO, or
     /// the INTRO could never be queued (larger than reliable::CONTROL_MAX or max_reliable_queued; an
