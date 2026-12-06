@@ -95,11 +95,30 @@ fn client_for(url: &Url) -> Client {
 }
 
 /// the run's place: PREFIX/<random>, or <random> where the prefix is empty ("" or "/")
+// The run's own place below --prefix: the time in seconds and 16 random bytes, so two runs do
+// not draw the same one (the WebDAV run also reserves it on the server, `claim`)
 fn run_place() -> String {
     let prefix = arg("--prefix").unwrap_or_else(|| String::from("netfs-interop"));
     let prefix = prefix.trim_matches('/');
-    let id = crypto::hex(&plat::random_bytes::<4>());
+    let id = format!("{}-{}", plat::unix_time_ns().div_euclid(1_000_000_000), crypto::hex(&plat::random_bytes::<16>()));
     if prefix.is_empty() { id } else { format!("{}/{}", prefix, id) }
+}
+
+// The run's place reserved on the WebDAV server before anything is written there: a file of
+// its own moved without overwriting onto "<run>.claim" -- onto a free name a MOVE is atomic, so
+// of two runs with the same place one gets Exists.  Ok(true): reserved by this run.
+fn claim(d: &netfs::dav::Dav, run: &str) -> netfs::Result<bool> {
+    let mine = format!("{}.claim-{}", run, crypto::hex(&plat::random_bytes::<8>()));
+    d.put(&mine, run.as_bytes())?;
+    let r = d.move_to(&mine, &format!("{}.claim", run), false);
+    if r.is_err() {
+        let _ = d.delete(&mine);
+    }
+    match r {
+        Ok(()) => Ok(true),
+        Err(netfs::Error::Exists) => Ok(false),
+        Err(e) => Err(e),
+    }
 }
 
 fn s3() -> i32 {
@@ -216,24 +235,38 @@ fn dav() -> i32 {
     // (not there before -- asked first, as a 201 to MKCOL is no proof; empty after; and empty
     // again after the second MKCOL, or nothing is written and nothing removed)
     // (a stat that fails says nothing: the run ends before MKCOL, which could make the folder
-    // and leave it.  One made by somebody else between stat and MKCOL can still be taken for
-    // new if it is empty -- an empty folder is no proof of being alone; the runs use their own
-    // time-stamped names.)
+    // and leave it.  The place is reserved first (claim: of two runs that drew the same one,
+    // one gets it), so the emptiness below is a second check, not the only one.)
     let before = d.stat(&format!("{}/", run));
     if before != Ok(None) {
         plat::write_stdout(format!("interop dav: {} is there already or cannot be asked for ({:?}): nothing done\n", run, before.map(|e| e.is_some())).as_bytes());
         return 1;
     }
+    match claim(&d, &run) {
+        Ok(true) => {}
+        r => {
+            plat::write_stdout(format!("interop dav: {} cannot be reserved ({:?}): nothing done\n", run, r).as_bytes());
+            return 1;
+        }
+    }
     let first = d.mkcol(&run);
-    let empty = d.list(&run).is_ok_and(|l| l.entries.is_empty());
-    if first != Ok(true) || !empty {
-        plat::write_stdout(format!("interop dav: {} cannot be made ({:?}, empty {}): nothing done\n", run, first, empty).as_bytes());
+    let listed = d.list(&run);
+    if first != Ok(true) || !listed.as_ref().is_ok_and(|l| l.entries.is_empty()) {
+        // (a listing that failed says nothing of what is in it: nothing written, nothing removed
+        // -- the folder MKCOL made may be left, and the reservation with it)
+        let what = match &listed {
+            Ok(l) => format!("{} entries", l.entries.len()),
+            Err(e) => format!("the listing failed: {}", e),
+        };
+        let left = if matches!(first, Ok(true)) { format!("; {} and {}.claim may be left", run, run) } else { format!("; {}.claim may be left", run) };
+        plat::write_stdout(format!("interop dav: {} cannot be made or is not empty ({:?}, {}): nothing written{}\n", run, first, what, left).as_bytes());
         return 1;
     }
     // (a second MKCOL: 405 by RFC 4918, false here; rclone 1.76 answers 201 again)
     let second = d.mkcol(&run);
-    if !d.list(&run).is_ok_and(|l| l.entries.is_empty()) {
-        plat::write_stdout(format!("interop dav: {} is no longer empty: nothing done\n", run).as_bytes());
+    let again = d.list(&run);
+    if !again.as_ref().is_ok_and(|l| l.entries.is_empty()) {
+        plat::write_stdout(format!("interop dav: {} is no longer empty or cannot be listed ({:?}): nothing written; {} and {}.claim may be left\n", run, again.map(|l| l.entries.len()), run, run).as_bytes());
         return 1;
     }
     t.check(&format!("dav: a folder, and again ({:?}, {:?})", first, second), second.is_ok());
@@ -288,7 +321,7 @@ fn dav() -> i32 {
         drop(g);
         t.check("lock: ... and is given up", DavStore::new(mk(), &lp).lock().is_ok());
     }
-    t.check("clean up", d.delete_dir(&run).is_ok() && d.list(&run) == Err(netfs::Error::NotFound));
+    t.check("clean up", d.delete_dir(&run).is_ok() && d.list(&run) == Err(netfs::Error::NotFound) && d.delete(&format!("{}.claim", run)).is_ok());
     plat::write_stdout(format!("interop dav {}: {} ok, {} failed\n", url, t.ok, t.failed).as_bytes());
     if t.failed == 0 { 0 } else { 1 }
 }

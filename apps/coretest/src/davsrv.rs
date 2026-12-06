@@ -112,7 +112,10 @@ pub enum Fault {
 enum Op {
     Get,
     Put,
+    /// a PROPFIND with Depth 0
     Propfind,
+    /// a PROPFIND with Depth 1 (a listing)
+    List,
     Move,
     /// a DELETE of anything but a lock object
     Delete,
@@ -129,14 +132,15 @@ impl Fault {
             Fault::DropPut | Fault::PutShort => op == Op::Put || op == Op::PutNoLock,
             Fault::Busy | Fault::Down => true,
             Fault::IgnoreRange | Fault::WrongRange => op == Op::Get && ranged,
-            Fault::CutXml | Fault::NoSize | Fault::NoTime | Fault::Outside | Fault::Deep | Fault::BadStatus | Fault::PropDenied | Fault::DupEntry => op == Op::Propfind,
+            Fault::CutXml | Fault::NoSize | Fault::NoTime | Fault::Outside | Fault::Deep | Fault::BadStatus | Fault::PropDenied => op == Op::Propfind || op == Op::List,
+            // (faults of a listing: a PROPFIND with Depth 0 leaves them for the next listing)
+            Fault::DupEntry | Fault::NoSelf | Fault::SelfUntyped => op == Op::List,
             Fault::MoveFail | Fault::MoveCrash | Fault::MoveDone | Fault::MoveBusy | Fault::MovePass | Fault::MoveLost => op == Op::Move,
             Fault::DeleteLost | Fault::DeleteFailTmp | Fault::DeleteAccepted => op == Op::Delete,
-            Fault::SelfUntyped | Fault::BadStatusCode | Fault::ForeignHref => op == Op::Propfind,
+            Fault::BadStatusCode | Fault::ForeignHref => op == Op::Propfind || op == Op::List,
             Fault::OtherToken | Fault::LockBusy => op == Op::Lock,
             Fault::PutLost => op == Op::PutNoLock,
             Fault::MoveHook => op == Op::Move,
-            Fault::NoSelf => op == Op::Propfind,
             Fault::No416Length => op == Op::Get && ranged,
         }
     }
@@ -499,6 +503,7 @@ fn answer(st: &Shared, s: &TcpStream, method: &str, target: &str, h: &Headers, b
         "GET" => Op::Get,
         "PUT" if !p.contains("/locks/") => Op::PutNoLock,
         "PUT" => Op::Put,
+        "PROPFIND" if h.get("depth").map(str::trim) == Some("1") => Op::List,
         "PROPFIND" => Op::Propfind,
         "MOVE" => Op::Move,
         "LOCK" => Op::Lock,

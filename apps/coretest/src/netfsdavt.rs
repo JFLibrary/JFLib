@@ -199,6 +199,11 @@ fn faults(t: &mut T, srv: &DavSrv) {
         t.check(&format!("dav faults: a PROPFIND with {}: an error, not a part of it ({:?})", what, r.as_ref().err()), matches!(r, Err(Error::Protocol(_))));
     }
     t.check("dav faults: the listing whole again", d.list("f").is_ok_and(|l| l.entries.len() == 2));
+    // (a fault of a listing waits for one: a stat with Depth 0 before it leaves it alone)
+    srv.fault(Fault::DupEntry);
+    let st = d.stat("f/");
+    let r = d.list("f");
+    t.check(&format!("dav faults: a listing's fault after a stat of the folder: the stat answered, the listing faulted ({:?}, {:?})", st.as_ref().map(|e| e.is_some()), r.as_ref().err()), st.is_ok_and(|e| e.is_some_and(|e| e.dir)) && matches!(r, Err(Error::Protocol(_))));
     srv.fault(Fault::MoveFail);
     t.check("dav faults: a MOVE that fails", none.move_to("f/p1", "f/p2", false).is_err() && srv.file("f/p1").is_some() && srv.file("f/p2").is_none());
     // MOVE is not tried again: one the server carried out whose answer was lost would find its

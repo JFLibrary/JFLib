@@ -154,8 +154,10 @@ impl Default for LockTimes {
 }
 
 /// A moment on three clocks: the monotonic one (never goes back, but stands still while the
-/// machine sleeps on Linux and Android), the one since boot (counts the sleep, never goes back)
-/// and the wall clock (goes on while it sleeps, but may be set back or forward).
+/// machine sleeps on Linux and Android), the one since boot (counts the sleep, never goes back
+/// -- except on an Android kernel without CLOCK_BOOTTIME, where it is the monotonic one, and in
+/// the browser, where it is the page's clock) and the wall clock (goes on while it sleeps, but
+/// may be set back or forward).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct Stamp {
     /// plat::time_us
@@ -173,7 +175,9 @@ impl Stamp {
     }
 
     /// Microseconds from `earlier` to this one: the largest of the three clocks' differences (a
-    /// sleep of the machine counts, also with the wall clock set back meanwhile).
+    /// sleep of the machine counts, also with the wall clock set back meanwhile -- where the
+    /// clock since boot counts the sleep: on an Android kernel without CLOCK_BOOTTIME and in the
+    /// browser a sleep with the wall clock set back meanwhile goes uncounted).
     pub fn since(self, earlier: Stamp) -> u64 {
         let mono = self.mono_us.saturating_sub(earlier.mono_us);
         let boot = self.boot_us.saturating_sub(earlier.boot_us);
