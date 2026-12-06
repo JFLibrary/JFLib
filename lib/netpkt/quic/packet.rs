@@ -189,16 +189,31 @@ pub fn long_header(out: &mut Vec<u8>, kind: Kind, dcid: &[u8], scid: &[u8], toke
         put_varint(out, token.len() as u64);
         out.extend_from_slice(token);
     }
-    put_varint(out, (pn_len + payload) as u64);
+    put_length(out, (pn_len + payload) as u64);
     let at = out.len();
     put_pn(out, pn, pn_len);
     at
 }
 
+/// a long header's Length: two bytes up to 16383 (QUIC takes a varint longer than it needs, RFC
+/// 9000 16), so a packet padded byte by byte grows byte by byte (a minimal Length would jump from
+/// one byte to two at 64 and overshoot a datagram's 1200)
+fn put_length(out: &mut Vec<u8>, n: u64) {
+    if n < 16384 {
+        out.extend_from_slice(&(0x4000 | n as u16).to_be_bytes());
+    } else {
+        put_varint(out, n);
+    }
+}
+
+fn length_len(n: u64) -> usize {
+    if n < 16384 { 2 } else { varint_len(n) }
+}
+
 /// the bytes of a long header before its packet number
 pub fn long_header_len(kind: Kind, dcid: usize, scid: usize, token: usize, pn_len: usize, payload: usize) -> usize {
     let t = if kind == Kind::Initial { varint_len(token as u64) + token } else { 0 };
-    1 + 4 + 1 + dcid + 1 + scid + t + varint_len((pn_len + payload) as u64)
+    1 + 4 + 1 + dcid + 1 + scid + t + length_len((pn_len + payload) as u64)
 }
 
 /// a short header up to its packet number -> the offset of the packet number

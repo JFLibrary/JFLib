@@ -72,6 +72,8 @@ pub struct Options {
     pub quic: Config,
     /// how long a call waits (connecting, a stream that does not move): milliseconds, 0 forever
     pub timeout_ms: u32,
+    /// a client: how long connect waits for the handshake (0: timeout_ms)
+    pub connect_ms: u32,
     /// a client: send 0-RTT when a session allows it (connect returns before the handshake ends)
     pub early: bool,
     /// a server: every client without a token of ours gets a Retry first (RFC 9000 8.1.2)
@@ -84,7 +86,7 @@ pub struct Options {
 
 impl Default for Options {
     fn default() -> Options {
-        Options { quic: Config::default(), timeout_ms: 30_000, early: false, retry: false, max_conns: 1024, new_tokens: true }
+        Options { quic: Config::default(), timeout_ms: 30_000, connect_ms: 0, early: false, retry: false, max_conns: 1024, new_tokens: true }
     }
 }
 
@@ -224,8 +226,22 @@ impl<P: Proto> Inner<P> {
 
     /// waits on the connection until `ready` gives a value (or the timeout, or the end)
     pub(crate) fn wait<R>(&self, ready: impl FnMut(&mut St<P>) -> Option<Result<R, QuicError>>) -> Result<R, QuicError> {
-        let deadline = if self.timeout_ms == 0 { None } else { Some(now() + self.timeout_ms as u64 * 1000) };
-        self.wait_until(deadline, ready)
+        self.wait_until(self.until(None), ready)
+    }
+
+    /// a wait's end: timeout_ms from now (0: none), or the deadline when it comes sooner
+    pub(crate) fn until(&self, deadline: Option<u64>) -> Option<u64> {
+        let t = (self.timeout_ms > 0).then(|| now() + self.timeout_ms as u64 * 1000);
+        match (deadline, t) {
+            (Some(d), Some(t)) => Some(d.min(t)),
+            (d, t) => d.or(t),
+        }
+    }
+
+    /// a client's wait for its handshake: Options::connect_ms, or timeout_ms
+    pub(crate) fn wait_connected(&self, connect_ms: u32) -> Result<(), QuicError> {
+        let deadline = if connect_ms > 0 { Some(now() + connect_ms as u64 * 1000) } else { self.until(None) };
+        self.wait_until(deadline, |st| st.connected.then_some(Ok(())))
     }
 
     /// as wait, until `deadline` (microseconds of plat::time_us; None: forever)
@@ -279,7 +295,7 @@ impl Connection {
         let (inner, driver, early) = connect_with(addr, tls, &options, |c| c)?;
         let c = Connection { inner, driver: Mutex::new(Some(driver)), client: true };
         if !early {
-            c.wait_connected()?;
+            c.inner.wait_connected(options.connect_ms)?;
         }
         Ok(c)
     }

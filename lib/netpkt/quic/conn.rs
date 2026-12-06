@@ -404,6 +404,8 @@ pub struct Conn {
     idle_at: u64,
     /// an ack-eliciting packet went since the last packet came (the idle timer restarts once)
     sent_since_recv: bool,
+    /// the length of the datagram recv works on (a server's move to a new path credits it there)
+    dgram_len: u64,
     close: Option<(bool, u64, u64, Vec<u8>)>,
     close_due: bool,
     new_tokens: Vec<Vec<u8>>,
@@ -528,6 +530,7 @@ impl Conn {
             early: Early::No,
             idle_at: now + if idle > 0 { idle * 1000 } else { 30_000_000 },
             sent_since_recv: false,
+            dgram_len: 0,
             close: None,
             close_due: false,
             new_tokens: Vec::new(),
@@ -747,11 +750,12 @@ impl Conn {
     }
 
     /// a client moves to the server's preferred address (RFC 9000 9.6); false: none, or not now
+    /// (the address stays for a later call)
     pub fn migrate_to_preferred(&mut self, to: Addr, now: u64) -> bool {
-        let Some(p) = self.preferred.take() else { return false };
         if self.server || !self.confirmed || self.is_closing() {
             return false;
         }
+        let Some(p) = self.preferred.take() else { return false };
         // the address's connection ID is sequence number 1 (RFC 9000 5.1.1)
         if !self.remote_cids.iter().any(|c| c.seq == 1) {
             self.remote_cids.push(RemoteCid { seq: 1, cid: p.cid.clone(), token: Some(p.token) });
@@ -1144,6 +1148,7 @@ impl Conn {
             return;
         }
         self.stats.recv_bytes += datagram.len() as u64;
+        self.dgram_len = datagram.len() as u64;
         // bytes from the current path count for its anti-amplification limit (RFC 8.1)
         if from == self.path.addr {
             self.path.recv += datagram.len() as u64;
@@ -1824,6 +1829,10 @@ impl Conn {
         // (RFC 9000 9.5), the path validated, congestion state anew unless only the port changed
         let _ = self.next_dcid();
         self.start_path(from, now, false);
+        // the datagram that brought the move came from the new address: it counts there, so the
+        // server may answer at once (its PATH_CHALLENGE, a PATH_RESPONSE, data) within three
+        // times it (RFC 9000 9.3, 8.1)
+        self.path.recv += self.dgram_len;
         Ok(())
     }
 
@@ -2217,7 +2226,13 @@ impl Conn {
         }
     }
 
-    /// a client's 0-RTT the server refused: its packets are lost, without blame (RFC 9001 4.6.2)
+    /// a client's 0-RTT the server refused: its packets are lost, without blame (RFC 9001 4.6.2),
+    /// and what the client assumed from the session goes.  The limits are the server's
+    /// parameters now, not the larger of them and the remembered ones (RFC 9000 7.4.1 holds a
+    /// server to those only when it takes the 0-RTT); nothing of the early data reached it, so
+    /// the connection's and each stream's flow-control count start again from 0 (the data goes
+    /// again within the new windows), and a stream of ours above the new limit waits for
+    /// MAX_STREAMS (fill)
     fn early_rejected(&mut self) {
         let lost = self.spaces[APP].flight.discard();
         for p in lost {
@@ -2226,6 +2241,27 @@ impl Conn {
                 self.requeue(APP, f);
             }
         }
+        let Some(p) = self.peer_params.clone() else { return };
+        self.peer_max_bidi = p.initial_max_streams_bidi;
+        self.peer_max_uni = p.initial_max_streams_uni;
+        self.tx_max_data = p.initial_max_data;
+        self.tx_data = 0;
+        self.data_blocked_at = None;
+        let server = self.server;
+        for (id, s) in self.streams.iter_mut() {
+            if let Some(send) = s.send.as_mut() {
+                let ours = stream::by_server(*id) == server;
+                send.max = if !ours { p.initial_max_stream_data_bidi_local } else if stream::is_uni(*id) { p.initial_max_stream_data_uni } else { p.initial_max_stream_data_bidi_remote };
+                send.sent_max = 0;
+                send.blocked_at = None;
+            }
+        }
+    }
+
+    /// a stream of ours above the peer's limit (opened in 0-RTT under a remembered one the
+    /// server then no longer granted): nothing of it goes until MAX_STREAMS lets it
+    fn over_limit(&self, id: u64) -> bool {
+        stream::by_server(id) == self.server && (id >> 2) >= if stream::is_uni(id) { self.peer_max_uni } else { self.peer_max_bidi }
     }
 
     /// the keys of a space go, and what it had in flight (RFC 9002 6.4)
@@ -2309,7 +2345,9 @@ impl Conn {
         }
         let d = self.build_datagram(buf.len(), now)?;
         let n = d.len();
-        buf[..n].copy_from_slice(&d);
+        // never past the buffer (build_datagram keeps to it; packets it would cut are lost and
+        // go again)
+        buf.get_mut(..n)?.copy_from_slice(&d);
         Some((n, self.path.addr))
     }
 
@@ -2700,7 +2738,7 @@ impl Conn {
             }
         }
         // per stream: MAX_STREAM_DATA, STOP_SENDING, RESET_STREAM, STREAM_DATA_BLOCKED
-        let ids: Vec<u64> = self.streams.keys().copied().collect();
+        let ids: Vec<u64> = self.streams.keys().copied().filter(|id| !self.over_limit(*id)).collect();
         for id in &ids {
             let id = *id;
             let Some(s) = self.streams.get(&id) else { continue };
@@ -2756,7 +2794,7 @@ impl Conn {
             }
         }
         // stream data, the streams in turn from where the last packet left off
-        let mut ids: Vec<u64> = self.streams.iter().filter(|(_, s)| s.send.as_ref().is_some_and(|x| x.wants_send())).map(|(id, _)| *id).collect();
+        let mut ids: Vec<u64> = self.streams.iter().filter(|(id, s)| s.send.as_ref().is_some_and(|x| x.wants_send()) && !self.over_limit(**id)).map(|(id, _)| *id).collect();
         if ids.is_empty() {
             return;
         }

@@ -47575,8 +47575,10 @@ connection when its method is idempotent.  request_on stays HTTP/1.1.
 
 HTTP/3 (crate::h3, over QUIC) with Client::quic (the TLS settings of a QUIC connection to a URL,
 trust::system_quic for public servers): https:// goes over HTTP/3 when the server answers in
-connect_ms, else over TCP as before; not through a proxy.  With a pool, one connection an
-origin's requests share, as HTTP/2's.
+connect_ms (and before the request's deadline), else over TCP as before; not through a proxy.
+An origin that did not answer over QUIC goes over TCP for QUIC_RETRY_MS before QUIC is tried
+again (the client and its clones remember it).  With a pool, one connection an origin's
+requests share, as HTTP/2's.
 
 The fields: connect_ms, timeout_ms (any single read or write), deadline_ms (a whole request,
 its redirects included: see below; 0: none), max_body (the body as it came and after decoding),
@@ -47657,7 +47659,14 @@ that ends past the deadline, done or failed, is TimedOut).
     https goes over HTTP/2 whenever the connector agrees on h2 (ALPN)
   - `quic: Option<QuicTls>` -- https over HTTP/3 (QUIC) first: the TLS settings of a connection to the URL (its trust,
     server name, sessions; the ALPN becomes "h3").  A server that does not answer over QUIC
-    within connect_ms gets the request over TCP.  None: TCP only
+    within connect_ms gets the request over TCP, and so do its next ones for QUIC_RETRY_MS.
+    None: TCP only
+
+```rust
+/// how long an origin that did not answer over QUIC (Client::quic) goes over TCP before QUIC is
+/// tried again
+QUIC_RETRY_MS: u64 = 300_000
+```
 
 - **`struct Pool`**
   connections kept open between requests (Client::with_pool): per origin, proxy and TLS
@@ -48235,6 +48244,7 @@ datagram or timer.
   the settings of a client or a server
   - `quic: Config`
   - `timeout_ms: u32` -- how long a call waits (connecting, a stream that does not move): milliseconds, 0 forever
+  - `connect_ms: u32` -- a client: how long connect waits for the handshake (0: timeout_ms)
   - `early: bool` -- a client: send 0-RTT when a session allows it (connect returns before the handshake ends)
   - `retry: bool` -- a server: every client without a token of ours gets a Retry first (RFC 9000 8.1.2)
   - `max_conns: usize` -- a server: the connections it keeps at once (more are refused)
@@ -48334,7 +48344,10 @@ requests go through a netio::server Handler
   H3Server::start(addr, tls, cfg, handler, options)   local_addr(), stop()
 
 The client: its thread reads the socket and keeps each stream's answer; a body is read from
-the stream as the program takes it, so QUIC's windows bound what a server can send ahead.  The
+the stream as the program takes it, so QUIC's windows bound what a server can send ahead.
+connect waits Options::connect_ms for the handshake (0: timeout_ms); each wait of a request
+(a stream, room for its body, the head, the next piece of the body) at most timeout_ms, or
+until its deadline when that comes sooner.  The
 server: a thread per connection takes its requests in turn (a request's body whole, at most
 cfg.max_body; 413 past it), runs the handler and sends the answer as the stream takes it
 (Body::Stream piece by piece); GOAWAY after cfg.max_requests.
@@ -58680,6 +58693,8 @@ ALPN: &str = "h3"
   the request streams that exist now
 - **`fn is_open(&self, stream: u64) -> bool`**
   a request stream is still open (not both ways done, not reset)
+- **`fn peer_inserts(&self) -> u64`**
+  the entries the peer's QPACK encoder has inserted into this side's table so far
 - **`fn recv(&mut self, d: &mut [u8], from: Addr, now: u64)`**
 - **`fn send(&mut self, buf: &mut [u8], now: u64) -> Option<(usize, Addr)>`**
 - **`fn timeout(&self) -> Option<u64>`**
@@ -59643,6 +59658,7 @@ in, datagrams out, timers, streams for the program, events
   handshake is not confirmed, the server forbids it, no spare connection ID)
 - **`fn migrate_to_preferred(&mut self, to: Addr, now: u64) -> bool`**
   a client moves to the server's preferred address (RFC 9000 9.6); false: none, or not now
+  (the address stays for a later call)
 - **`fn open(&mut self, bidi: bool) -> Option<u64>`**
   opens a stream of ours -> its ID (None: the peer's limit is reached; STREAMS_BLOCKED tells it)
 - **`fn can_open(&self, bidi: bool) -> u64`**

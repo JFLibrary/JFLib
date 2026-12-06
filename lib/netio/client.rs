@@ -23,8 +23,10 @@
 //
 // HTTP/3 (crate::h3, over QUIC) with Client::quic (the TLS settings of a QUIC connection to a URL,
 // trust::system_quic for public servers): https:// goes over HTTP/3 when the server answers in
-// connect_ms, else over TCP as before; not through a proxy.  With a pool, one connection an
-// origin's requests share, as HTTP/2's.
+// connect_ms (and before the request's deadline), else over TCP as before; not through a proxy.
+// An origin that did not answer over QUIC goes over TCP for QUIC_RETRY_MS before QUIC is tried
+// again (the client and its clones remember it).  With a pool, one connection an origin's
+// requests share, as HTTP/2's.
 //
 // The fields: connect_ms, timeout_ms (any single read or write), deadline_ms (a whole request,
 // its redirects included: see below; 0: none), max_body (the body as it came and after decoding),
@@ -183,8 +185,11 @@ pub struct Client {
     pub h2c: bool,
     /// https over HTTP/3 (QUIC) first: the TLS settings of a connection to the URL (its trust,
     /// server name, sessions; the ALPN becomes "h3").  A server that does not answer over QUIC
-    /// within connect_ms gets the request over TCP.  None: TCP only
+    /// within connect_ms gets the request over TCP, and so do its next ones for QUIC_RETRY_MS.
+    /// None: TCP only
     pub quic: Option<QuicTls>,
+    /// origins that did not answer over QUIC lately ("host:port", until when), shared by clones
+    quic_failed: Arc<Mutex<Vec<(String, u64)>>>,
     connector: Option<Connector>,
     proxy: Option<Proxy>,
     pool: Option<Arc<Pool>>,
@@ -270,6 +275,10 @@ fn within(ms: u32, deadline: Option<u64>) -> Result<u32, HttpError> {
 
 /// Writes go out in pieces of this size, the deadline checked before each
 const WRITE_PIECE: usize = 16 << 10;
+
+/// how long an origin that did not answer over QUIC (Client::quic) goes over TCP before QUIC is
+/// tried again
+pub const QUIC_RETRY_MS: u64 = 300_000;
 
 /// A stream whose reads and writes keep to a deadline: before each read and each piece of a
 /// write, its timeouts become the time left (at most `ms`), and past the deadline they fail with
@@ -630,6 +639,7 @@ impl Client {
             decode: true,
             h2c: false,
             quic: None,
+            quic_failed: Arc::new(Mutex::new(Vec::new())),
             connector: None,
             proxy: None,
             pool: None,
@@ -915,8 +925,11 @@ impl Client {
     }
 
     // An HTTP/3 connection to the URL's origin: the pool's, or a new one (None: QUIC is not
-    // asked for, goes through a proxy, or the server did not answer over it in connect_ms)
-    fn h3_for(&self, url: &Url, key: &Option<String>) -> Option<Arc<H3Client>> {
+    // asked for, goes through a proxy, the origin failed over QUIC lately, or the server did
+    // not answer over it in connect_ms or before the deadline).  The handshake gets connect_ms
+    // for the first two addresses together, no more than the deadline leaves; an origin that
+    // had that whole time and did not answer goes over TCP for QUIC_RETRY_MS
+    fn h3_for(&self, url: &Url, key: &Option<String>, deadline: Option<u64>) -> Option<Arc<H3Client>> {
         let make = self.quic.as_ref()?;
         if !url.is_https() || self.proxy.as_ref().and_then(|p| p.for_url(url)).is_some() {
             return None;
@@ -926,10 +939,38 @@ impl Client {
                 return Some(c);
             }
         }
+        let origin = format!("{}:{}", url.host, url.port);
+        let now = plat::time_us();
+        {
+            let mut failed = self.quic_failed.lock();
+            failed.retain(|(_, until)| *until > now);
+            if failed.iter().any(|(o, _)| *o == origin) {
+                return None;
+            }
+        }
+        let full = now + self.connect_ms as u64 * 1000;
+        let until = deadline.map_or(full, |d| d.min(full));
         let addrs = plat::net::resolve(&url.host, url.port).ok()?;
         let mut options = crate::quic::Options::default();
-        options.timeout_ms = self.connect_ms.max(1);
-        let c = addrs.iter().take(2).find_map(|a| H3Client::connect(a, make(url), options.clone()).ok())?;
+        options.timeout_ms = self.timeout_ms.max(1);
+        let mut got = None;
+        for a in addrs.iter().take(2) {
+            let left = until.saturating_sub(plat::time_us()) / 1000;
+            if left == 0 {
+                break;
+            }
+            options.connect_ms = left.min(u32::MAX as u64) as u32;
+            if let Ok(c) = H3Client::connect(a, make(url), options.clone()) {
+                got = Some(c);
+                break;
+            }
+        }
+        let Some(c) = got else {
+            if until == full {
+                self.quic_failed.lock().push((origin, plat::time_us() + QUIC_RETRY_MS * 1000));
+            }
+            return None;
+        };
         if let (Some(p), Some(k)) = (&self.pool, key) {
             p.put_h3(k.clone(), c.clone(), self.quic.clone());
         }
@@ -941,7 +982,7 @@ impl Client {
         let key = self.pool.as_ref().map(|_| self.pool_key(req.url));
         // HTTP/3 when asked for and the server answers over QUIC; a request it did not take goes
         // again over TCP
-        if let Some(c) = self.h3_for(req.url, &key) {
+        if let Some(c) = self.h3_for(req.url, &key, deadline) {
             match self.on_h2(&*c, req, deadline, read) {
                 Ok(r) => return Ok(r),
                 Err((e, unanswered)) if !(unanswered && idempotent(req.method)) => return Err(e),

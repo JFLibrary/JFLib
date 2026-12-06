@@ -8,7 +8,10 @@
 //   H3Server::start(addr, tls, cfg, handler, options)   local_addr(), stop()
 //
 // The client: its thread reads the socket and keeps each stream's answer; a body is read from
-// the stream as the program takes it, so QUIC's windows bound what a server can send ahead.  The
+// the stream as the program takes it, so QUIC's windows bound what a server can send ahead.
+// connect waits Options::connect_ms for the handshake (0: timeout_ms); each wait of a request
+// (a stream, room for its body, the head, the next piece of the body) at most timeout_ms, or
+// until its deadline when that comes sooner.  The
 // server: a thread per connection takes its requests in turn (a request's body whole, at most
 // cfg.max_body; 413 past it), runs the handler and sends the answer as the stream takes it
 // (Body::Stream piece by piece); GOAWAY after cfg.max_requests.
@@ -128,7 +131,7 @@ impl H3Client {
         let (inner, driver, early) = q::connect_with(addr, tls, &options, H3::new)?;
         let c = Arc::new(H3Client { inner, driver: Mutex::new(Some(driver)) });
         if !early {
-            c.inner.wait(|st| st.connected.then_some(Ok(())))?;
+            c.inner.wait_connected(options.connect_ms)?;
         }
         Ok(c)
     }
@@ -144,7 +147,7 @@ impl H3Client {
     pub fn open(&self, fields: &[Field], body: &[u8], deadline: Option<u64>) -> Result<u64, (HttpError, bool)> {
         let id = self
             .inner
-            .wait_until(deadline, |st| match st.conn.h.request(fields, body.is_empty()) {
+            .wait_until(self.inner.until(deadline), |st| match st.conn.h.request(fields, body.is_empty()) {
                 Ok(id) => {
                     st.conn.rx.insert(id, Rx::default());
                     Some(Ok(id))
@@ -160,7 +163,7 @@ impl H3Client {
         let mut off = 0;
         if !body.is_empty() {
             self.inner
-                .wait_until(deadline, |st| match st.conn.h.send_body(id, &body[off..], true) {
+                .wait_until(self.inner.until(deadline), |st| match st.conn.h.send_body(id, &body[off..], true) {
                     Ok(n) => {
                         off += n;
                         (off == body.len()).then_some(Ok(()))
@@ -177,7 +180,7 @@ impl H3Client {
     /// the answer's head (1xx skipped); Err with true: the server refused the request
     /// (H3_REQUEST_REJECTED, or the connection ended first): it may go again
     pub fn head(&self, id: u64, deadline: Option<u64>) -> Result<(u16, Headers), (HttpError, bool)> {
-        let r = self.inner.wait_until(deadline, |st| match st.conn.rx.get_mut(&id) {
+        let r = self.inner.wait_until(self.inner.until(deadline), |st| match st.conn.rx.get_mut(&id) {
             None => Some(Err(QuicError::Stream(netpkt::quic::StreamError::Unknown))),
             Some(rx) => {
                 if let Some(h) = rx.head.take() {
@@ -203,7 +206,7 @@ impl H3Client {
         loop {
             let (n, end) = self
                 .inner
-                .wait_until(deadline, |st| {
+                .wait_until(self.inner.until(deadline), |st| {
                     let now = plat::time_us();
                     if st.conn.rx.get(&id).is_some_and(|r| r.reset.is_some()) {
                         return Some(Err(QuicError::Stream(netpkt::quic::StreamError::Reset(0))));

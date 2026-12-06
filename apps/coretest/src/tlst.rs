@@ -297,6 +297,29 @@ pub fn sh_with_ext(flight: &[u8], extension: &[u8]) -> Vec<u8> {
     out
 }
 
+/// a ClientHello's first record with one more extension at the head of its list
+pub fn ch_with_ext(rec: &[u8], extension: &[u8]) -> Vec<u8> {
+    let n = 5 + ((rec[3] as usize) << 8 | rec[4] as usize);
+    let ch = &rec[5..n];
+    // type and length, legacy_version, random, session id, suites, compression, extensions
+    let mut at = 4 + 2 + 32;
+    at += 1 + ch[at] as usize;
+    at += 2 + ((ch[at] as usize) << 8 | ch[at + 1] as usize);
+    at += 1 + ch[at] as usize;
+    let old = (ch[at] as usize) << 8 | ch[at + 1] as usize;
+    let mut m = ch[..at].to_vec();
+    m.extend_from_slice(&((old + extension.len()) as u16).to_be_bytes());
+    m.extend_from_slice(extension);
+    m.extend_from_slice(&ch[at + 2..]);
+    let body = m.len() - 4;
+    m[1..4].copy_from_slice(&(body as u32).to_be_bytes()[1..]);
+    let mut out = alloc::vec![rec[0], rec[1], rec[2]];
+    out.extend_from_slice(&(m.len() as u16).to_be_bytes());
+    out.extend_from_slice(&m);
+    out.extend_from_slice(&rec[n..]);
+    out
+}
+
 /// netio's client takes in a ServerHello only the extensions it offered that belong there (RFC
 /// 8446 4.2): a GREASE value (RFC 8701 4: TLS-Anvil's finding) is unsupported_extension,
 /// server_name (offered, but EncryptedExtensions answers it) illegal_parameter
@@ -318,6 +341,20 @@ fn client_extensions(t: &mut T) {
     t.check("client extensions: the server's flight as it is is taken", answer(&[]) == Some(0));
     t.check("client extensions: a GREASE extension in the ServerHello is refused", answer(&[0x0a, 0x0a, 0, 1, 0]) == Some(tls::conn::AL_UNSUPPORTED_EXTENSION));
     t.check("client extensions: server_name in the ServerHello is refused", answer(&[0, 0, 0, 0]) == Some(tls::conn::AL_ILLEGAL_PARAMETER));
+    // quic_transport_parameters in a ClientHello over TCP: unsupported_extension (RFC 9001 8.2)
+    let hello = |extension: &[u8]| {
+        let mut c = tls::Conn::client(ClientConfig::new(Trust::Anchors(alloc::vec![p.ca.clone()]), "localhost"));
+        let mut s = tls::Conn::server(ServerConfig::new(p.server.clone()));
+        let ch = c.take_out();
+        match s.feed(&if extension.is_empty() { ch } else { ch_with_ext(&ch, extension) }) {
+            Ok(()) => Some(0),
+            Err(TlsError::Alert(a, _)) => Some(a),
+            Err(_) => None,
+        }
+    };
+    t.check("server extensions: the ClientHello as it is is taken", hello(&[]) == Some(0));
+    t.check("server extensions: a GREASE extension in the ClientHello is ignored", hello(&[0x0a, 0x0a, 0, 1, 0]) == Some(0));
+    t.check("server extensions: quic_transport_parameters over TCP is unsupported_extension", hello(&[0, 57, 0, 2, 1, 0]) == Some(tls::conn::AL_UNSUPPORTED_EXTENSION));
     // the ServerHello in records of one byte each (TLS-Scanner's fragmentation probe could not
     // tell; tlslite-ng's server with records of 1, 50 and 111 bytes was taken)
     let ccfg = ClientConfig::new(Trust::Anchors(alloc::vec![p.ca.clone()]), "localhost");

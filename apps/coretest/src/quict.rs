@@ -228,6 +228,9 @@ struct Net {
     sent_s: usize,
     drop: fn(bool, usize) -> bool,
     log: Vec<String>,
+    /// the client's send buffer, and the lengths of its datagrams that begin with an Initial
+    cbuf: usize,
+    initials: Vec<usize>,
 }
 
 fn pki() -> crate::tlst::Pki {
@@ -260,7 +263,7 @@ fn seed(n: u8) -> [u8; 32] {
 impl Net {
     fn new(p: &crate::tlst::Pki, qcfg: Config, sessions: Option<Arc<netio::tls::Sessions>>, early: bool, tickets: Option<Arc<netio::tls::Tickets>>) -> Net {
         let c = Conn::client(qcfg.clone(), client_tls(p, sessions, early), saddr(), seed(1), NOW0);
-        Net { c, s: None, now: NOW0, tokens: Tokens::new([5; 32]), retry: false, scfg: server_cfg(p, tickets), qcfg, from: caddr(), sent_c: 0, sent_s: 0, drop: |_, _| false, log: Vec::new() }
+        Net { c, s: None, now: NOW0, tokens: Tokens::new([5; 32]), retry: false, scfg: server_cfg(p, tickets), qcfg, from: caddr(), sent_c: 0, sent_s: 0, drop: |_, _| false, log: Vec::new(), cbuf: 1500, initials: Vec::new() }
     }
 
     /// datagrams both ways until neither side has anything to send; then the clock moves to
@@ -271,7 +274,10 @@ impl Net {
         let mut spins = 0u64;
         for _ in 0..200_000 {
             let mut moved = false;
-            while let Some((n, to)) = self.c.send(&mut buf, self.now) {
+            while let Some((n, to)) = self.c.send(&mut buf[..self.cbuf], self.now) {
+                if buf[0] & 0xf0 == 0xc0 {
+                    self.initials.push(n);
+                }
                 spins += 1;
                 if spins % 100_000 == 0 {
                     plat::write_stdout(format!("SPIN client sends {} at {} len {} first {:02x} stats {:?}\n", spins, self.now, n, buf[0], self.c.stats()).as_bytes());
@@ -389,6 +395,12 @@ fn handshake(t: &mut T) {
     t.check("quic: the server issued connection IDs", se.iter().filter(|e| matches!(e, Event::CidNew(_))).count() >= 3);
     t.check("quic: the client's Initial DCID is no longer routed", has(&se, |e| matches!(e, Event::CidRetired(_))));
     t.check("quic: the handshake needs no timer (no packet lost, none waited for)", no_timer);
+    t.check("quic: every client datagram with an Initial is exactly 1200 bytes (padding counts the Length field)", !n.initials.is_empty() && n.initials.iter().all(|&k| k == 1200));
+    // a client whose buffer is exactly 1200 bytes: the padded datagrams fit
+    let mut m = Net::new(&p, Config::default(), None, false, None);
+    m.cbuf = 1200;
+    m.run(2000);
+    t.check("quic: a client sending into 1200 bytes: the handshake completes, its Initials 1200", m.connected() && m.initials.iter().all(|&k| k == 1200));
     // a server without the protocol: no_application_protocol (CRYPTO_ERROR 0x178)
     let mut m = Net::new(&p, Config::default(), None, false, None);
     m.scfg.alpn = alloc::vec![String::from("h3")];
@@ -622,6 +634,47 @@ fn zero_rtt(t: &mut T) {
     t.check("quic 0-RTT: refused when the server's parameters changed", has(&ce, |e| *e == Event::EarlyData(Early::Rejected)) && m.connected());
     let r = m.server().read(0, &mut buf);
     t.eq("quic 0-RTT: ... and the data came under 1-RTT", r.map(|(k, f)| (Vec::from(&buf[..k]), f)), Ok((Vec::from(&b"again"[..]), true)));
+    // a server whose limits went down (1 stream, 4 KB) refuses 0-RTT that used the remembered
+    // ones (100 streams, 16 MiB): the client keeps to the new ones (no STREAM_LIMIT_ERROR, no
+    // FLOW_CONTROL_ERROR), its data goes as the server lets it
+    let cfg = qcfg(|c| {
+        c.max_streams_bidi = 1;
+        c.max_data = 4096;
+    });
+    let mut m = Net::new(&p, Config::default(), Some(sessions.clone()), true, Some(tickets.clone()));
+    m.qcfg = cfg;
+    let mut opened = Vec::new();
+    for _ in 0..3 {
+        if let Some(id) = m.c.open(true) {
+            let _ = m.c.write(id, &alloc::vec![b'z'; 3000]);
+            let _ = m.c.finish(id);
+            opened.push(id);
+        }
+    }
+    let mut got = alloc::collections::BTreeMap::new();
+    let mut ce = Vec::new();
+    let mut big = alloc::vec![0u8; 8192];
+    for _ in 0..40 {
+        m.run(200);
+        ce.extend(m.c.take_events());
+        if m.s.is_none() {
+            continue;
+        }
+        for &id in &opened {
+            while let Ok((k, fin)) = m.server().read(id, &mut big) {
+                got.entry(id).or_insert_with(Vec::new).extend_from_slice(&big[..k]);
+                if fin {
+                    // the answer's end: the stream is done both ways, the server lets the next
+                    let _ = m.server().finish(id);
+                }
+                if k == 0 || fin {
+                    break;
+                }
+            }
+        }
+    }
+    t.check("quic 0-RTT: a server whose limits went down refuses it, and the connection lives", has(&ce, |e| *e == Event::EarlyData(Early::Rejected)) && m.connected());
+    t.check("quic 0-RTT: ... the three streams' data came within the new limits", opened.len() == 3 && opened.iter().all(|id| got.get(id).map(|v: &Vec<u8>| v.len()) == Some(3000)));
 }
 
 fn key_updates(t: &mut T) {
@@ -663,6 +716,47 @@ fn migration(t: &mut T) {
     let mut n = Net::new(&p, cfg, None, false, None);
     n.run(2000);
     t.check("quic migration: refused when the peer sent disable_active_migration", !n.c.migrate(n.now));
+    // the client moves from a new port: the server answers on the new path at once (its
+    // PATH_CHALLENGE), the datagram from there counted for its limit
+    let mut n = Net::new(&p, Config::default(), None, false, None);
+    n.run(2000);
+    n.from = Addr::v4([10, 0, 0, 1], 50002);
+    if let Some(id) = n.c.open(true) {
+        let _ = n.c.write(id, b"from elsewhere");
+    }
+    let mut buf = alloc::vec![0u8; 1500];
+    let mut sent = false;
+    if let Some((k, _)) = n.c.send(&mut buf, n.now) {
+        let mut d = buf[..k].to_vec();
+        n.to_server(&mut d);
+        sent = true;
+    }
+    let now = n.now;
+    let answer = n.s.as_mut().and_then(|s| s.send(&mut buf, now)).map(|(_, to)| to);
+    t.check("quic migration: the server answers on the new path before the client's next datagram", sent && answer == Some(n.from));
+    // the server's preferred address: asked for before the handshake is confirmed, no (and it
+    // stays for later); once confirmed, the move
+    let pref = qcfg(|c| {
+        c.preferred_address = Some((Some(([10, 0, 0, 9], 4433)), None));
+    });
+    let mut n = Net::new(&p, pref, None, false, None);
+    let mut buf = alloc::vec![0u8; 1500];
+    while let Some((k, _)) = n.c.send(&mut buf, n.now) {
+        let mut d = buf[..k].to_vec();
+        n.to_server(&mut d);
+    }
+    let now = n.now;
+    if let Some(s) = n.s.as_mut() {
+        while let Some((k, _)) = s.send(&mut buf, now) {
+            let mut d = buf[..k].to_vec();
+            n.c.recv(&mut d, saddr(), now);
+        }
+    }
+    let unconfirmed = !n.c.is_confirmed();
+    let early = n.c.migrate_to_preferred(Addr::v4([10, 0, 0, 9], 4433), n.now);
+    n.run(2000);
+    let later = n.c.is_confirmed() && n.c.migrate_to_preferred(Addr::v4([10, 0, 0, 9], 4433), n.now);
+    t.check("quic migration: the preferred address asked for too early: no, and it stays for later", unconfirmed && !early && later);
 }
 
 fn closing(t: &mut T) {

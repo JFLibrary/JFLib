@@ -319,6 +319,11 @@ impl Conn {
         self.streams.contains_key(&stream)
     }
 
+    /// the entries the peer's QPACK encoder has inserted into this side's table so far
+    pub fn peer_inserts(&self) -> u64 {
+        self.dec.insert_count()
+    }
+
     // ------------------------------------------------------------------ QUIC's calls
 
     pub fn recv(&mut self, d: &mut [u8], from: Addr, now: u64) {
@@ -410,14 +415,19 @@ impl Conn {
                 return Err(H3Error::Fields("a field section larger than the peer takes"));
             }
         }
+        // room for the frame at its largest before the encoder's state changes: encoded and then
+        // not sent, its section would wait for an acknowledgement forever (the table's entries it
+        // names never evicted, a blocked stream counted).  A field line is at most its name and
+        // value and three integers of 10 bytes, the section's prefix two, the frame's header 9
+        let worst = fields.iter().map(|f| f.name.len() + f.value.len() + 32).sum::<usize>() + 32;
+        if self.q.writable(id) < worst {
+            return Err(H3Error::Blocked);
+        }
         let mut block = Vec::new();
         self.enc.encode(id, fields, &mut block);
         let mut out = Vec::new();
         put_frame(&mut out, HEADERS, &block);
         self.flush_qpack();
-        if self.q.writable(id) < out.len() {
-            return Err(H3Error::Blocked);
-        }
         self.q.write(id, &out).map_err(|_| H3Error::Stream)?;
         Ok(())
     }
@@ -442,7 +452,11 @@ impl Conn {
         r.head = fields.iter().any(|f| f.name == b":method" && f.value == b"HEAD");
         r.sent_head = true;
         self.streams.insert(id, r);
-        self.write_headers(id, fields)?;
+        if let Err(e) = self.write_headers(id, fields) {
+            // nothing of it went: the stream goes, here and in QUIC
+            self.reset(id, H3_REQUEST_CANCELLED);
+            return Err(e);
+        }
         if end {
             self.end_stream(id);
         }
@@ -1054,8 +1068,12 @@ impl Conn {
                     if r.content_length.is_some_and(|c| c != 0) && !r.head {
                         return self.stream_error(id, H3_MESSAGE_ERROR, now);
                     }
+                    // the end came with the head.  A server's request without a body is read with
+                    // it: the stream goes once the answer went (nothing calls read_body for it); a
+                    // client's answer still gives its end through read_body (or release)
                     r.phase = In::Done;
                     r.told_end = true;
+                    r.read_end = self.server;
                 }
                 self.events.push_back(Event::Headers { stream: id, fields, end });
             }

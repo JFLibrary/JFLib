@@ -1161,8 +1161,10 @@ impl Conn {
                 let exts = extensions(r.v16()?)?;
                 r.done()?;
                 // server_name (empty: the server used the name), the server's supported_groups,
-                // ALPN, early_data (0-RTT taken)
-                self.server_exts(&exts, &[EXT_SERVER_NAME, EXT_GROUPS, EXT_ALPN, EXT_EARLY_DATA, EXT_QUIC_TP])?;
+                // ALPN, early_data (0-RTT taken); quic_transport_parameters with QUIC only (RFC
+                // 9001 8.2: a client over TCP never offered it, so it is unsupported_extension)
+                let allowed: &[u16] = if self.quic.is_some() { &[EXT_SERVER_NAME, EXT_GROUPS, EXT_ALPN, EXT_EARLY_DATA, EXT_QUIC_TP] } else { &[EXT_SERVER_NAME, EXT_GROUPS, EXT_ALPN, EXT_EARLY_DATA] };
+                self.server_exts(&exts, allowed)?;
                 self.server_alpn(&exts)?;
                 self.client_early_answer(&exts)?;
                 // QUIC: the server's transport parameters and an application protocol (RFC 9001
@@ -2053,6 +2055,11 @@ impl Conn {
         r.done()?;
         if comp != [0] {
             return Err(fail(AL_ILLEGAL_PARAMETER, "compression"));
+        }
+        // quic_transport_parameters belongs to QUIC: over TCP it is unsupported_extension (RFC
+        // 9001 8.2)
+        if self.quic.is_none() && ext(&exts, EXT_QUIC_TP).is_some() {
+            return Err(fail(AL_UNSUPPORTED_EXTENSION, "quic_transport_parameters outside QUIC"));
         }
         // pre_shared_key comes last (RFC 8446 4.2.11)
         if exts.iter().rev().skip(1).any(|(t, _)| *t == EXT_PSK) {

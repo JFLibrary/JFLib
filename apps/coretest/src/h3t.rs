@@ -445,6 +445,33 @@ fn h3_part(t: &mut T) {
     }
     let ok = ids.iter().enumerate().all(|(i, id)| done.get(id).is_some_and(|b| *b == pattern(1000 + i)));
     t.check("h3: 50 requests at once, every body right", ids.len() == 50 && ok);
+    n.run(20);
+    t.eq("h3: ... the server holds none of these bodiless requests after its answers", n.server().streams(), 0);
+    // a head larger than the stream takes now: Blocked before the encoder changes (no section
+    // left waiting for an acknowledgement), and the stream that was opened for it goes
+    let mut small = Config::default();
+    small.send_buffer = 300;
+    let mut m = Net::new(h3::Conn::new(netpkt::quic::Conn::client(small, alloc::boxed::Box::new(netio::tls::Conn::quic_client(netio::tls::ClientConfig { alpn: alloc::vec![String::from("h3")], ..netio::tls::ClientConfig::new(netio::tls::Trust::Anchors(alloc::vec![n.p.ca.clone()]), "localhost") }, false)), saddr(), [9; 32], NOW0), h3::Config::default()), crate::tlst::pki(97));
+    m.run(1000);
+    let mut big = request("/1", "GET");
+    big.push(f("x-big", &"v".repeat(400)));
+    let before = (m.c.streams(), m.server().peer_inserts());
+    let r = m.c.request(&big, true);
+    m.run(20);
+    t.check("h3: a head past the stream's room: Blocked, no request stream left, nothing inserted", r == Err(h3::H3Error::Blocked) && (m.c.streams(), m.server().peer_inserts()) == before);
+    let mut pend = Vec::new();
+    let ok = m.c.request(&request("/10", "GET"), true);
+    let mut answered = false;
+    for _ in 0..200 {
+        m.run(5);
+        serve_all(&mut m, &mut pend);
+        if m.c.take_events().iter().any(|e| matches!(e, Event::Headers { .. })) {
+            answered = true;
+            break;
+        }
+    }
+    let got = if answered { ok.ok().and_then(|id| read_all(&mut m, true, id)) } else { None };
+    t.eq("h3: ... the next request answered", got, Some(pattern(10)));
     // a POST of 1 MB, echoed
     let data = pattern(1_000_000);
     let id = n.c.request(&request("/echo", "POST"), false).unwrap_or(0);
@@ -721,6 +748,48 @@ fn netio_part(t: &mut T) {
     let url = netio::Url::parse(&format!("https://localhost:{}/200000", addr.port));
     let r = url.as_ref().map(|u| client.get(u, &netio::http::Headers::new()));
     t.check("h3 netio: Client::quic fetches over HTTP/3", r.is_some_and(|r| r.as_ref().is_ok_and(|resp| resp.status == 200 && resp.body_bytes() == pattern(200_000))));
+    // an origin that does not answer over QUIC (its UDP port takes datagrams and says nothing):
+    // the first request waits connect_ms, then goes over TCP; the next goes over TCP at once (the
+    // failure remembered); a fresh client's deadline ends the wait sooner than connect_ms
+    use netio::client::HttpError;
+    use plat::net::{IpAddr, SocketAddr, TcpStream};
+    let scfg = netio::tls::ServerConfig::new(p.server.clone());
+    let wrap: netio::server::Wrap = Arc::new(move |tcp: TcpStream| {
+        let s = netio::tls::accept(alloc::boxed::Box::new(tcp), scfg.clone()).ok()?;
+        Some((alloc::boxed::Box::new(s) as alloc::boxed::Box<dyn netio::Stream>, None))
+    });
+    let cfg = netio::server::ServerConfig { threads: 2, ..netio::server::ServerConfig::default() };
+    let Ok(tcp_srv) = netio::server::Server::start_with(&SocketAddr::new(IpAddr::LOCALHOST_V4, 0), cfg, Arc::new(crate::h2t::handler), Some(wrap)) else {
+        return t.check("h3 netio: the TCP server", false);
+    };
+    let port = tcp_srv.local_addr().port;
+    let mute = plat::net::UdpSocket::bind(&SocketAddr::new(IpAddr::LOCALHOST_V4, port)).ok();
+    let make = |connect_ms: u32, deadline_ms: u32| {
+        let (ca, ca2) = (p.ca.clone(), p.ca.clone());
+        let mut c = netio::client::Client::new().with_connector(Arc::new(move |url: &netio::Url, tcp: TcpStream| {
+            let cfg = netio::tls::ClientConfig::new(netio::tls::Trust::Anchors(alloc::vec![ca.clone()]), &url.host);
+            netio::tls::connect(alloc::boxed::Box::new(tcp), cfg).map(|s| alloc::boxed::Box::new(s) as alloc::boxed::Box<dyn netio::Stream>).map_err(|e| HttpError::Tls(format!("{}", e)))
+        }));
+        c.quic = Some(Arc::new(move |url: &netio::Url| netio::tls::ClientConfig::new(netio::tls::Trust::Anchors(alloc::vec![ca2.clone()]), &url.host)));
+        c.connect_ms = connect_ms;
+        c.deadline_ms = deadline_ms;
+        c
+    };
+    let url = netio::Url::parse(&format!("https://localhost:{}/proto", port));
+    let timed = |c: &netio::client::Client| {
+        let t0 = plat::time_us();
+        let r = url.as_ref().ok_or(HttpError::Bad).and_then(|u| c.get(u, &netio::http::Headers::new()));
+        (r.map(|r| r.status), (plat::time_us() - t0) / 1000)
+    };
+    let c = make(400, 0);
+    let (r1, ms1) = timed(&c);
+    let (r2, ms2) = timed(&c);
+    t.check("h3 netio: an origin silent over QUIC: the first request waits connect_ms, then TCP", mute.is_some() && r1.as_ref().ok() == Some(&200) && ms1 >= 350);
+    t.check("h3 netio: ... the next goes over TCP at once (the failure remembered)", r2.as_ref().ok() == Some(&200) && ms2 < 300);
+    let (_, ms3) = timed(&make(5000, 300));
+    t.check("h3 netio: ... a deadline of 300 ms ends the QUIC wait (connect_ms 5000)", ms3 < 1500);
+    drop(mute);
+    tcp_srv.stop();
 }
 
 // ------------------------------------------------------------------ tools
