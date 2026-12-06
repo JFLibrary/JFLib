@@ -450,7 +450,9 @@ impl Server {
     }
 
     /// the rendezvous: introduce two UDP clients, `host` to accept the other's connection and
-    /// `guest` to make it -> the intro's id (endpoint::ServerCore::introduce, rendezvous.rs)
+    /// `guest` to make it -> the intro's id (endpoint::ServerCore::introduce, rendezvous.rs).  Ok
+    /// says both INTROs are queued, not that they arrived; an INTRO is a control message, bounded by
+    /// reliable::CONTROL_MAX on both sides, not by the clients' max_message
     pub fn introduce(&mut self, host: u32, guest: u32) -> Result<u64, Error> {
         let id = self.core.introduce(host, guest, plat::time_us())?;
         self.flush();

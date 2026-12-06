@@ -55,6 +55,10 @@ const RTO_VAR_MIN_US: f64 = 10_000.0;
 const FLAG_MORE: u8 = 1;
 /// a chunk of a control message (rendezvous.rs), not one of the app's
 const FLAG_CONTROL: u8 = 2;
+/// the largest control message of the channel itself (the rendezvous's INTRO, SEEN, REGISTER):
+/// its own bound on both sides, not the app's max_message (a client with a small max_message ended
+/// the link at an INTRO, Protocol; CodeRabbit on #74)
+pub const CONTROL_MAX: usize = 1024;
 
 /// the limits of the reliable channel of a connection
 #[derive(Clone, Copy, Debug)]
@@ -133,8 +137,13 @@ impl Sender {
         self.push_as(msg, chunk_max, true)
     }
 
+    /// whether a control message of `len` bytes would be queued now
+    pub fn fits_control(&self, len: usize) -> bool {
+        len > 0 && len <= CONTROL_MAX && self.queued.saturating_add(len) <= self.limits.max_queued
+    }
+
     fn push_as(&mut self, msg: &[u8], chunk_max: usize, control: bool) -> Result<(), Error> {
-        if msg.is_empty() || msg.len() > self.limits.max_message {
+        if msg.is_empty() || msg.len() > if control { CONTROL_MAX } else { self.limits.max_message } {
             return Err(Error::Size);
         }
         if self.queued.saturating_add(msg.len()) > self.limits.max_queued {
@@ -331,7 +340,8 @@ impl Receiver {
         while let Some((flags, data)) = self.early.remove(&self.next) {
             self.early_bytes -= data.len();
             let control = flags & FLAG_CONTROL != 0;
-            if self.partial.len() + data.len() > self.max_message || self.partial_control.is_some_and(|c| c != control) {
+            let limit = if control { CONTROL_MAX } else { self.max_message };
+            if self.partial.len() + data.len() > limit || self.partial_control.is_some_and(|c| c != control) {
                 return Err(());
             }
             self.partial_control = Some(control);

@@ -174,10 +174,14 @@ use jflib::netchan::{ClientConfig, ClientEvent, Host, HostConfig, HostEvent, Ser
 
 let mut host = Host::bind(&any_addr, HostConfig::default())?;
 let rv = host.connect(rendezvous_addr, ClientConfig { protocol: GAME, ..Default::default() });
+// every frame (poll is None until something has come):
 while let Some(e) = host.poll() {
     match e {
         HostEvent::Link { link, event: ClientEvent::Connected } if link == rv => {
             host.register(rv)?;      // the LAN addresses and the key the guest will pin
+            host.whoami(rv)?;        // answered once the REGISTER is in
+        }
+        HostEvent::Link { link, event: ClientEvent::Seen(_) } if link == rv => {
             // tell the rendezvous's app, which then calls server.introduce(host_id, guest_id)
         }
         HostEvent::Server(ServerEvent::Connected { id, .. }) => { /* the guest came (we host) */ }
@@ -190,8 +194,9 @@ while let Some(e) = host.poll() {
 Both send small PUNCH packets to each other's public and LAN addresses, so each NAT opens for the
 other, and a punch that arrives is answered to where it came from (the mapping a symmetric NAT made
 for this peer). The guest connects to the first address a valid punch came from, with the host's
-static key pinned. Without a punch within three seconds, or if that connection fails, the guest
-connects through the rendezvous: its packets are forwarded inside its own sealed connection to the
+static key pinned. Without a punch within three seconds, or if that direct connection fails before it
+is up (with `relay` on and the link to the rendezvous still there; a direct link that ends later, or
+one the app ends, does not fall back), the guest connects through the rendezvous: its packets are forwarded inside its own sealed connection to the
 server, and the peers' connection inside is sealed end to end as long as the guest pins the
 host's key (which itself comes through the rendezvous: the relay keeps nothing from a rendezvous
 that lies). The rendezvous's app introduces once the host's REGISTER is in (a WHOAMI after it

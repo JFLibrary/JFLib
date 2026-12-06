@@ -83854,6 +83854,9 @@ MAX_UNRELIABLE: usize = 64 * 1024
   with the app's messages, taken by the peer's netchan (Event::Control)
 - **`fn reliable_fits(&self, len: usize) -> bool`**
   whether the reliable channel would queue a message of `len` bytes now
+- **`fn control_fits(&self, len: usize) -> bool`**
+  whether the reliable channel would queue a control message of `len` bytes now
+  (reliable::CONTROL_MAX, not max_message)
 - **`fn write_reliable(&mut self, now: u64, room: usize, out: &mut Vec<u8>) -> Option<u16>`**
   append a RELIABLE packet with the chunks that are due (new ones, and over UDP those whose
   packet was lost or went unacknowledged past the timeout), at most `room` bytes of
@@ -84562,6 +84565,10 @@ CHUNK_HEAD: usize = 5
 /// the bytes of chunks a receiver keeps before their turn (a sender within the window over UDP
 /// has at most WINDOW * MAX_UDP_PAYLOAD in flight; over a WebSocket chunks come in order)
 EARLY_MAX: usize = 512 * 1024
+/// the largest control message of the channel itself (the rendezvous's INTRO, SEEN, REGISTER):
+/// its own bound on both sides, not the app's max_message (a client with a small max_message ended
+/// the link at an INTRO, Protocol; CodeRabbit on #74)
+CONTROL_MAX: usize = 1024
 ```
 
 - **`struct Limits`**
@@ -84589,6 +84596,8 @@ EARLY_MAX: usize = 512 * 1024
   whether a message of `len` bytes would be queued now (not Size, not Backlog)
 - **`fn push_control(&mut self, msg: &[u8], chunk_max: usize) -> Result<(), Error>`**
   queue a control message of the channel itself (the receiver's netchan takes it, not its app)
+- **`fn fits_control(&self, len: usize) -> bool`**
+  whether a control message of `len` bytes would be queued now
 - **`fn queued(&self) -> usize`**
   bytes queued that the peer does not have yet
 - **`fn pending(&self) -> bool`**
@@ -85047,7 +85056,9 @@ LINK_UNSENT: usize = 1 << 20
   a connection's transport and address
 - **`fn introduce(&mut self, host: u32, guest: u32) -> Result<u64, Error>`**
   the rendezvous: introduce two UDP clients, `host` to accept the other's connection and
-  `guest` to make it -> the intro's id (endpoint::ServerCore::introduce, rendezvous.rs)
+  `guest` to make it -> the intro's id (endpoint::ServerCore::introduce, rendezvous.rs).  Ok
+  says both INTROs are queued, not that they arrived; an INTRO is a control message, bounded by
+  reliable::CONTROL_MAX on both sides, not by the clients' max_message
 - **`fn max_unreliable(&self, id: u32) -> Option<usize>`**
   the largest unreliable message send takes for a client: one payload, more in pieces up to
   ServerConfig::max_unreliable

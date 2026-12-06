@@ -1,4 +1,5 @@
 #!args --check
-# nettest is a console program: every test group of the transport (codec, ws, deflate, sim, reliable, frag,
-# cc, nat, udp, wschan, fuzz) against loopback servers it starts itself; exit code 1 when a check fails.  The browser
+# nettest is a console program: every test group of the transport, codec, ws, deflate, udp and wschan
+# against loopback servers it starts itself, sim, reliable, frag, cc (a bottleneck) and nat (NATs) on
+# simulated networks without sockets, fuzz in memory; exit code 1 when a check fails.  The browser
 # test is tests/web.mjs (docs/TRANSPORT.md, "Tests").

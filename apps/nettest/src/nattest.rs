@@ -130,6 +130,8 @@ struct World {
     mitm: Option<(SocketAddr, ServerCore)>,
     q: Vec<(u64, u64, SocketAddr, SocketAddr, Vec<u8>)>,
     order: u64,
+    /// a datagram's way through the network (µs)
+    delay: u64,
     /// every datagram a peer sent (to replay one)
     tap: Vec<(SocketAddr, SocketAddr, Vec<u8>)>,
     events: Vec<Vec<HostEvent>>,
@@ -157,7 +159,11 @@ impl World {
 
     /// a world whose rendezvous has this config
     fn with(seed: u64, scfg: ServerConfig) -> World {
-        let now = 1_000_000_000;
+        World::at(seed, scfg, 1_000_000_000)
+    }
+
+    /// a world whose clock starts at `now`
+    fn at(seed: u64, scfg: ServerConfig, now: u64) -> World {
         World {
             now,
             rng: Rng::new(seed),
@@ -168,6 +174,7 @@ impl World {
             mitm: None,
             q: Vec::new(),
             order: 0,
+            delay: 10_000,
             tap: Vec::new(),
             events: Vec::new(),
             server_events: Vec::new(),
@@ -237,7 +244,7 @@ impl World {
 
     fn queue(&mut self, src: SocketAddr, dst: SocketAddr, b: Vec<u8>) {
         self.order += 1;
-        self.q.push((self.now + 10_000, self.order, src, dst, b));
+        self.q.push((self.now + self.delay, self.order, src, dst, b));
     }
 
     fn flush(&mut self) {
@@ -815,20 +822,23 @@ fn review74b(c: &mut Ctx) {
     w.flush();
     let still = w.run_until(1000, |w| got(w, h, b"after 64"));
     c.check(first && one && later == 64 && sent == Some(true) && still, || format!("nat: a relayed guest and 64 later intros: met {}, later intros {} of 64, it still relays {}", one, later, still));
-    // clients that leave take their intros with them
-    let mut w = World::new(412, 1 << 20);
-    let ps = crowd(&mut w, &[(Kind::None, host_cfg(3000)), (Kind::None, host_cfg(3000))], true);
-    let (ia, ib) = (w.id_of(ps[0].0), w.id_of(ps[1].0));
-    let mut made = 0;
-    for _ in 0..5 {
-        let now = w.now;
-        made += matches!((ia, ib), (Some(a), Some(b)) if w.server.introduce(a, b, now).is_ok()) as usize;
+    // clients that leave take their intros with them, the host's leaving and the guest's alone each
+    // (CodeRabbit on #74: both left before the count)
+    for (k, host_leaves) in [(0u64, true), (1, false)] {
+        let mut w = World::new(412 + 40 * k, 1 << 20);
+        let ps = crowd(&mut w, &[(Kind::None, host_cfg(3000)), (Kind::None, host_cfg(3000))], true);
+        let (ia, ib) = (w.id_of(ps[0].0), w.id_of(ps[1].0));
+        let mut made = 0;
+        for _ in 0..5 {
+            let now = w.now;
+            made += matches!((ia, ib), (Some(a), Some(b)) if w.server.introduce(a, b, now).is_ok()) as usize;
+        }
+        let kept = w.server.intros();
+        if let Some(id) = if host_leaves { ia } else { ib } {
+            w.server.disconnect(id, packet::BYE_NORMAL);
+        }
+        c.check(made == 5 && kept == 5 && w.server.intros() == 0, || format!("nat: intros of a {} that left: {} made, {} kept, {} after it left", if host_leaves { "host" } else { "guest" }, made, kept, w.server.intros()));
     }
-    let kept = w.server.intros();
-    for id in [ia, ib].into_iter().flatten() {
-        w.server.disconnect(id, packet::BYE_NORMAL);
-    }
-    c.check(made == 5 && kept == 5 && w.server.intros() == 0, || format!("nat: intros of clients that left: {} made, {} kept, {} after they left", made, kept, w.server.intros()));
     // a guest whose reliable queue is full: the intro is refused and the host gets no INTRO either
     let mut w = World::new(413, 1 << 20);
     let ps = crowd(&mut w, &[(Kind::None, host_cfg(3000)), (Kind::None, host_cfg(3000))], true);
@@ -1061,15 +1071,25 @@ fn review74c(c: &mut Ctx) {
     // (the host's server takes the handshake; the guest refuses its key)
     let up = relayed.is_some_and(|l| link_up(&w, g, l));
     c.check(wrong && ok && refused && !up, || format!("nat: a wrong key registered: relayed {:?}, refused by the key {}, connected {}", relayed, refused, up));
-    // a rendezvous whose max_message (32) no INTRO fits: Unsupported, not Backlog, with empty queues
+    // a rendezvous and a guest whose max_message is 32: the INTRO is a control message, within
+    // reliable::CONTROL_MAX whatever the app's limit, and both get it; the guest's link stays
+    // (CodeRabbit on #74: the guest ended it, Protocol)
     let mut w = World::with(431, ServerConfig { max_message: 32, ..rv_server(1 << 20) });
-    let ps = crowd(&mut w, &[(Kind::None, host_cfg(3000)), (Kind::None, host_cfg(3000))], false);
+    let (h, g) = (w.peer(None, host_cfg(3000)), w.peer(None, host_cfg(3000)));
+    let (rv, now) = (w.rv, w.now);
+    let _lh = w.peers[h].2.connect(rv, rv_client(), now);
+    let lg = w.peers[g].2.connect(rv, ClientConfig { max_message: 32, ..rv_client() }, now);
+    w.flush();
+    w.run_until(2000, |_| false);
     let now = w.now;
-    let big = match (w.id_of(ps[0].0), w.id_of(ps[1].0)) {
+    let big = match (w.id_of(h), w.id_of(g)) {
         (Some(a), Some(b)) => w.server.introduce(a, b, now),
         _ => Err(Error::NotConnected),
     };
-    c.check(big == Err(Error::Unsupported), || format!("nat: an INTRO over max_message 32: {:?}", big));
+    w.flush();
+    let told = w.run_until(1000, |w| [h, g].iter().all(|&i| w.events[i].iter().any(|e| matches!(e, HostEvent::Introduced { .. }))));
+    let ended = w.events[g].iter().any(|e| matches!(e, HostEvent::Link { link, event: ClientEvent::Disconnected(_) } if *link == lg));
+    c.check(big.is_ok() && told && !ended, || format!("nat: an INTRO at max_message 32: {:?}, both told {}, the guest's link ended {}", big, told, ended));
     // control messages at payloads that carry no chunk: a client that takes 5 bytes gets Unsupported
     // for WHOAMI, and the rendezvous queues no SEEN it could never take; a rendezvous of 5 refuses
     // every control message at the client (CodeRabbit on #74)
@@ -1263,6 +1283,81 @@ fn review74d(c: &mut Ctx) {
     } else {
         c.check(false, || String::from("nat: protected attempt: no intro"));
     }
+    // the pair's relay budget pays only for what goes on: 1000 bytes the host's link (600) cannot take
+    // are dropped without it, and 500 bytes after them still go (budget 1200; CodeRabbit on #74: the
+    // dropped ones took it first)
+    let mut w = World::new(438, 600);
+    let hn = w.nat(Kind::Symmetric, false);
+    let h = w.peer(hn, host_cfg(3000));
+    let gn = w.nat(Kind::Symmetric, false);
+    let g = w.peer(gn, HostConfig { relay: false, ..host_cfg(3000) });
+    let (rv, now) = (w.rv, w.now);
+    let lh = w.peers[h].2.connect(rv, ClientConfig { max_payload: 600, ..rv_client() }, now);
+    let lg = w.peers[g].2.connect(rv, rv_client(), now);
+    w.flush();
+    w.run_until(2000, |_| false);
+    let now = w.now;
+    let _ = w.peers[h].2.register(lh, &[], now);
+    w.flush();
+    w.run_until(200, |_| false);
+    let now = w.now;
+    let intro = match (w.id_of(h), w.id_of(g)) {
+        (Some(a), Some(b)) => w.server.introduce(a, b, now).ok(),
+        _ => None,
+    };
+    w.flush();
+    w.run_until(300, |_| false);
+    let before = w.server.server_stats();
+    let now = w.now;
+    let big = intro.and_then(|i| w.peers[g].2.link(lg).map(|k| k.send_relayed(i, &[0u8; 992], now)));
+    let small = intro.and_then(|i| w.peers[g].2.link(lg).map(|k| k.send_relayed(i, &[0u8; 492], now)));
+    w.flush();
+    w.run_until(300, |_| false);
+    let st = w.server.server_stats();
+    let (relayed, dropped) = (st.relayed - before.relayed, st.relay_dropped - before.relay_dropped);
+    c.check(big == Some(Ok(())) && small == Some(Ok(())) && relayed == 1 && dropped == 1, || format!("nat: the relay budget after a packet too large: sent {:?} {:?}, relayed {}, dropped {}", big, small, relayed, dropped));
+    // the first PUNCH goes at once, also near the clock's zero: an intro 10 ms after it with a
+    // punch_ms of 20, no relay; the guest meets the host directly (CodeRabbit on #74: the first punch
+    // waited 50 ms from zero, past both deadlines)
+    let mut w = World::at(439, rv_server(1 << 20), 0);
+    w.delay = 100;
+    let quick = || HostConfig { relay: false, ..host_cfg(20) };
+    let (h, g) = (w.peer(None, quick()), w.peer(None, quick()));
+    let (rv, now) = (w.rv, w.now);
+    let (lh, lg) = (w.peers[h].2.connect(rv, rv_client(), now), w.peers[g].2.connect(rv, rv_client(), now));
+    w.flush();
+    let up = w.run_until(20, |w| link_up(w, h, lh) && link_up(w, g, lg));
+    let now = w.now;
+    let _ = w.peers[h].2.register(lh, &[], now);
+    w.flush();
+    w.run_until(3, |_| false);
+    let now = w.now;
+    let intro = match (w.id_of(h), w.id_of(g)) {
+        (Some(a), Some(b)) => w.server.introduce(a, b, now).ok(),
+        _ => None,
+    };
+    w.flush();
+    let at = w.now;
+    let met = w.run_until(500, |w| w.events[g].iter().any(|e| matches!(e, HostEvent::Peer { addr: Some(_), link, .. } if link_up(w, g, *link))));
+    c.check(up && intro.is_some() && at < 50_000 && met, || format!("nat: a punch near the clock's zero: up {}, intro {:?} at {} µs, met directly {}", up, intro, at, met));
+    // a wrong key registered and the host reachable directly, no relay: the direct link pins the
+    // wrong key and fails, it never connects (CodeRabbit on #74: only the relayed path was checked)
+    let mut w = World::new(440, 1 << 20);
+    let ps = crowd(&mut w, &[(Kind::Full, host_cfg(3000)), (Kind::Full, HostConfig { relay: false, ..host_cfg(3000) })], false);
+    let ((h, lh), (g, _)) = (ps[0], ps[1]);
+    let now = w.now;
+    let wrong = w.peers[h].2.link(lh).is_some_and(|k| k.register(&[], Some([9; 32]), now).is_ok());
+    w.flush();
+    w.run_until(200, |_| false);
+    let now = w.now;
+    let ok = matches!((w.id_of(h), w.id_of(g)), (Some(a), Some(b)) if w.server.introduce(a, b, now).is_ok());
+    w.flush();
+    w.run_until(6000, |_| false);
+    let direct = w.events[g].iter().find_map(|e| if let HostEvent::Peer { addr: Some(_), link, .. } = e { Some(*link) } else { None });
+    let refused = direct.is_some_and(|l| w.events[g].iter().any(|e| matches!(e, HostEvent::Link { link, event: ClientEvent::Disconnected(Reason::ServerKey) } if *link == l)));
+    let up = direct.is_some_and(|l| link_up(&w, g, l));
+    let relayed = w.events[g].iter().any(|e| matches!(e, HostEvent::Peer { addr: None, .. }));
+    c.check(wrong && ok && refused && !up && !relayed, || format!("nat: a wrong key, directly: link {:?}, refused by the key {}, connected {}, relayed {}", direct, refused, up, relayed));
     // a host that may relay keeps its payload on a direct link: 1200 bytes go as one packet (the host
     // cut its server and links to 1163 when relay was on; CodeRabbit on #74)
     let whole = || {

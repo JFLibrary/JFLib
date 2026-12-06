@@ -417,13 +417,15 @@ pub fn run_udp(quick: bool) -> Ctx {
         c.check(server.peer(id).is_some_and(|p| p.0 == Transport::Udp), || String::from("udp: the server's peer is UDP"));
         reliable_echo(&mut c, "udp", &mut server, &mut cl);
         frag_echo(&mut c, "udp", &mut server, &mut cl);
-        host_meet(&mut c, false);
-        host_meet(&mut c, true);
-        host_limits(&mut c);
         cl.disconnect();
         let mut none: [Client; 0] = [];
         let ev = pump(&mut server, &mut none, &mut [], 1000, |_| false);
         c.check(ev.iter().any(|e| matches!(e, ServerEvent::Disconnected { reason: Reason::Peer(packet::BYE_NORMAL), .. })), || format!("udp: the server saw the disconnect: {:?}", ev));
+        // (the hosts after the disconnect: they do not poll this link, and a long run timed it out
+        // before its bye was seen; CodeRabbit on #74)
+        host_meet(&mut c, false);
+        host_meet(&mut c, true);
+        host_limits(&mut c);
     }
     // IPv6 loopback, where there is one
     let mut s6 = Server::new(scfg());

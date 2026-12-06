@@ -491,7 +491,7 @@ impl ServerCore {
 
     // the answer to a client's WHOAMI, when its reliable queue takes it (Size: never, it is dropped)
     fn answer_seen(&mut self, id: u32, now: u64) {
-        let cap = self.cfg.max_message.min(self.cfg.max_reliable_queued);
+        let cap = crate::reliable::CONTROL_MAX.min(self.cfg.max_reliable_queued);
         let Some(p) = self.peers.get_mut(&id).filter(|p| p.seen_due) else { return };
         let Some(a) = p.addr else {
             p.seen_due = false;
@@ -559,12 +559,13 @@ impl ServerCore {
         let to_host = Control::Intro(Intro { id, host: true, key, room, peer_key: None, public: ga, locals: g_locals }).encode();
         let to_guest = Control::Intro(Intro { id, host: false, key, room, peer_key: h_key, public: ha, locals: h_locals }).encode();
         crypto::zeroize(&mut key);
-        // (an INTRO over max_message, or over the whole reliable queue (max_reliable_queued), could
-        // never go: Unsupported, not Backlog; CodeRabbit on #74)
-        if to_host.len().max(to_guest.len()) > self.cfg.max_message.min(self.cfg.max_reliable_queued) {
+        // (an INTRO is a control message: within reliable::CONTROL_MAX on both sides, whatever the
+        // app's max_message; one over the whole reliable queue (max_reliable_queued) could never go:
+        // Unsupported, not Backlog.  CodeRabbit on #74)
+        if to_host.len().max(to_guest.len()) > crate::reliable::CONTROL_MAX.min(self.cfg.max_reliable_queued) {
             return Err(Error::Unsupported);
         }
-        if [(host, &to_host), (guest, &to_guest)].iter().any(|(peer, m)| !self.peers.get(peer).is_some_and(|p| p.conn.reliable_fits(m.len()))) {
+        if [(host, &to_host), (guest, &to_guest)].iter().any(|(peer, m)| !self.peers.get(peer).is_some_and(|p| p.conn.control_fits(m.len()))) {
             return Err(Error::Backlog);
         }
         for (peer, msg) in [(host, to_host), (guest, to_guest)] {
@@ -595,21 +596,20 @@ impl ServerCore {
             let intro = u64::from_le_bytes(payload.get(..8)?.try_into().ok()?);
             let pair = self.pairs.get_mut(&intro)?;
             let to = if pair.host == from { pair.guest } else if pair.guest == from { pair.host } else { return None };
-            (self.cfg.relay_bytes_per_s > 0 && pair.bucket.take(payload.len() as u64, now)).then_some((to, intro))
+            Some((to, intro))
         })();
         let Some((to, intro)) = fwd else {
             self.stats.relay_dropped += 1;
             return;
         };
-        let Some(p) = self.peers.get_mut(&to) else {
+        // (a RELAYED packet is unreliable: the client's payload as it gave it; the pair's budget pays
+        // only for one that goes on, CodeRabbit on #74: one too large for the other took it first)
+        let fits = self.peers.get(&to).is_some_and(|p| payload.len() <= p.send_room);
+        let paid = fits && self.cfg.relay_bytes_per_s > 0 && self.pairs.get_mut(&intro).is_some_and(|pair| pair.bucket.take(payload.len() as u64, now));
+        let Some(p) = self.peers.get_mut(&to).filter(|_| paid) else {
             self.stats.relay_dropped += 1;
             return;
         };
-        // (a RELAYED packet is unreliable: the client's payload as it gave it)
-        if payload.len() > p.send_room {
-            self.stats.relay_dropped += 1;
-            return;
-        }
         let mut b = Vec::with_capacity(DATA_HEADER + payload.len() + TAG);
         p.conn.write_relayed(payload, now, &mut b);
         let route = p.route;

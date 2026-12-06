@@ -668,7 +668,14 @@ SDP und ohne fremde Server), kein STUN nach RFC 8489.
   Strom, der eines trägt). Ein gültiges PUNCH nach `punch_ms` führt zur Weiterleitung, auch wenn es vor dem Tick kommt,
   der darüber entschiede. Ein direkter Versuch, der noch verbindet, behält seinen Eintrag gegen neue Vorstellungen, damit
   der Rückfall auf das Rendezvous ihn findet; ein Eintrag gilt erst als beschäftigt, wenn `send_relayed` ein Paket
-  angenommen hat. WHOAMI bei 5 Bytes Nutzlast ist auch über einen Strom
+  angenommen hat. Kontrollnachrichten (INTRO, SEEN, REGISTER) haben auf beiden Seiten eine eigene Grenze
+  (`reliable::CONTROL_MAX`, 1 KiB) statt `max_message` der App: Ein Client mit `max_message` 32 beendete die Verbindung
+  beim INTRO (`Protocol`). Das Budget eines Paars zahlt nur für Pakete, die weitergehen (ein zu großes nahm es vorher).
+  Der erste PUNCH geht sofort, auch kurz nach dem Nullpunkt der Uhr (er wartete 50 ms ab null und verpasste eine kurze
+  `punch_ms`). Geprüft auch: ein falscher Schlüssel auf direktem Weg ohne Weiterleitung (`ServerKey`, nie verbunden),
+  das Aufräumen der Vorstellungen je Rolle. Ein Rendezvous auf 0.2.2 nimmt den Handschlag eines neuen Clients, beendet
+  die Verbindung aber bei der ersten Kontrollnachricht (WHOAMI, REGISTER: `Protocol`): erst das Rendezvous
+  aktualisieren. WHOAMI bei 5 Bytes Nutzlast ist auch über einen Strom
   `Unsupported`. Ein Eintrag einer Vorstellung, deren Rendezvous-Verbindung endete, macht Platz für eine neue, auch wenn
   er gerade weitergeleitet hat; ein RELAYED, das ein Peer verwirft (der Gast hat nur eine direkte Verbindung), hält den
   Eintrag nicht beschäftigt und zählt nicht als `relayed_in`. In der Matrix werden die Nachrichten Byte für Byte mit
@@ -795,7 +802,7 @@ braucht rund 70 Pakete je Sekunde je Client, 300 lassen Luft für Stöße.
 | reliable | 53 | der zuverlässige Teilkanal auf demselben simulierten Netz (seit U10, siehe unten) |
 | frag | 170 | unzuverlässige Nachrichten in Stücken auf demselben simulierten Netz (seit U28a, siehe unten) |
 | cc | 68 | die Staukontrolle an einem Engpass gegen ein TCP Reno (seit U28b, siehe unten) |
-| nat | 62 | NAT-Traversal in einem simulierten Internet mit NATs (seit U28c, siehe unten) |
+| nat | 66 | NAT-Traversal in einem simulierten Internet mit NATs (seit U28c, siehe unten) |
 | udp | 35 | Kanal über UDP auf Loopback (IPv4, IPv6): 2000 Echos bis 1200 Bytes, alle geliefert, Grenzen der Nutzlast, 12 zuverlässige Nachrichten bis 100 KB hin und zurück, 40 unzuverlässige von 1201 Bytes bis 64 KiB in Stücken hin und zurück, zwei `Host`s, die sich über einen `Server` als Rendezvous treffen (direkt und weitergeleitet, je eine Nachricht hin und zurück und 20 000 Bytes zuverlässig), ein `Host` mit kleinen Configs und einer Verbindung von 1400 Bytes (1000 Bytes kommen an, `core()` und `flush()` senden, an 0.0.0.0 die LAN-Adressen der Schnittstellen), Trennen, Stopp des Servers (`BYE_SHUTDOWN`), Clients ohne `poll` laufen ab, `max_connections`, fremde Protokoll-Id, der statische Schlüssel (der richtige verbindet und hat ein Echo, ein anderer endet mit `ServerKey`), niemand da (`ConnectTimeout`), die Berechtigungen (192.0.2.1 und 0.0.0.0:45678 abgelehnt) |
 | wschan | 26 | Kanal über WebSocket: 2000 Echos bis 8000 Bytes in Reihenfolge, 60 KB am Stück, 12 zuverlässige Nachrichten hin und zurück, Trennen; Nachrichten in Stücken an der Grenze der Warteschlangen (`NotConnected` vor `Connected` und nach dem Ende des WebSockets, bevor `poll` es meldet, `Size` statt `Backlog`, die größte passende hin und zurück); 12 UDP- und 12 WebSocket-Clients an einem Server mit je 200 Echos; falscher Pfad; Berechtigungen; der WebSocket-Typ von `netchan` gegen den Echo-Server von `netio` |
 | fuzz | 11 | 2,57 Mio. Fälle mit festem Seed (siehe unten) |
