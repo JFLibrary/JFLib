@@ -1,0 +1,8 @@
+#!args --test fuzz
+# svgtest --test fuzz (U25c, fuzz.rs): img_svg fuzzed with a fixed seed: the fixtures and two
+# hand-made documents changed at the level of SVG's tokens (numbers, units, path data,
+# transforms, references, CSS, entities, elements) and in bytes, parsed, drawn (text with a
+# font of boxes) and decoded through img_core's codec; no panic, every call within a second, the
+# peak memory bounded where it can be measured (/proc/self/status; elsewhere the memory line says
+# the peak is unknown and that bound is not checked). The whole test runs before the window
+# opens and ends the process with the number of failures as its exit code.

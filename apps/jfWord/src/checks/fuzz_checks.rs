@@ -3,8 +3,8 @@
 // and HTML (any program can fill it), DOCX files, bibliographies (Word's XML, RIS, BibTeX), the
 // native fragment and the source library. No call may panic or take a second; what a reader
 // returns is encoded again by every writer (RTF, HTML, DOCX, fragment) and read back, also without
-// a panic; and every own encoding of the sample documents reads back (the controls; DOCX as the
-// model, through decode_docx), the sample documents made with all their edits.
+// a panic; and every own encoding of the sample documents is made and reads back (the controls;
+// DOCX as the model, through decode_docx), the sample documents made with all their edits.
 //
 //   rtf        the writer's RTF of sample documents, LibreOffice's (fixtures/lo), and hand-made RTF
 //              as Word, WordPad and others put it on the clipboard; changed in bytes with RTF's
@@ -197,6 +197,10 @@ fn run_one(name: &'static str, seeds: &[Vec<u8>], n: usize, seed: u64, tokens: &
     fuzzkit::dump(name, seeds);
     let mut r = Rng::new(seed);
     let mut run = Run::new(name);
+    // no seeds (every encoding failed): nothing to change, a run of no inputs counts as failed
+    if seeds.is_empty() {
+        return run;
+    }
     for k in 0..n {
         let mut d = seeds[k % seeds.len()].clone();
         mutate(&mut r, &mut d, tokens, edits);
@@ -210,9 +214,14 @@ fn run_one(name: &'static str, seeds: &[Vec<u8>], n: usize, seed: u64, tokens: &
 fn docx_run(name: &'static str, seeds: &[Vec<u8>], prefix: &[u8], n: usize, f: fn(&[u8]) -> bool) -> Run {
     fuzzkit::dump(name, seeds);
     let lim = archive::Limits::default();
-    let items: Vec<Vec<archive::Entry>> = seeds.iter().filter_map(|z| archive::read(z.strip_prefix(prefix).unwrap_or(z), lim).ok()).collect();
+    let items: Vec<Vec<archive::Entry>> =
+        seeds.iter().filter_map(|z| archive::read(z.strip_prefix(prefix).unwrap_or(z), lim).ok()).filter(|e| !e.is_empty()).collect();
     let mut r = Rng::new(0xD0C ^ prefix.len() as u64);
     let mut run = Run::new(name);
+    // no package read: a run of no inputs, counted as failed
+    if items.is_empty() {
+        return run;
+    }
     for k in 0..n {
         let mut e = items[k % items.len()].clone();
         let doc = e.iter().position(|x| x.name == "word/document.xml");
@@ -228,6 +237,14 @@ fn docx_run(name: &'static str, seeds: &[Vec<u8>], prefix: &[u8], n: usize, f: f
         run.call(k, &z, f);
     }
     run
+}
+
+/// an own encoding into the seeds; a failed one is named in `failed`
+fn add(seeds: &mut Vec<Vec<u8>>, r: Result<Vec<u8>, doc_io::Error>, what: impl FnOnce() -> String, failed: &mut Vec<String>) {
+    match r {
+        Ok(b) => seeds.push(b),
+        Err(e) => failed.push(format!("{}: {e:?}", what())),
+    }
 }
 
 pub(crate) fn run() -> (usize, usize) {
@@ -252,19 +269,27 @@ pub(crate) fn run() -> (usize, usize) {
         ("bib", Vec::new(), bib_call),
         ("library", Vec::new(), library_call),
     ];
-    for d in &docs {
-        own[0].1.extend(doc_io::clipboard_rtf_encode(d));
-        own[1].1.extend(doc_io::clipboard_html_encode(d));
-        own[2].1.extend(doc_io::encode_docx(d));
-        own[3].1.extend(doc_io::encode_document_fragment(&DocumentFragment { document: d.clone() }));
+    // an encoding that fails is a failure of its own: it would leave its seed out unseen
+    let mut unencoded: Vec<String> = Vec::new();
+    for (i, d) in docs.iter().enumerate() {
+        add(&mut own[0].1, doc_io::clipboard_rtf_encode(d), || format!("rtf of #{i}"), &mut unencoded);
+        add(&mut own[1].1, doc_io::clipboard_html_encode(d), || format!("html of #{i}"), &mut unencoded);
+        add(&mut own[2].1, doc_io::encode_docx(d), || format!("docx of #{i}"), &mut unencoded);
+        add(&mut own[3].1, doc_io::encode_document_fragment(&DocumentFragment { document: d.clone() }), || format!("fragment of #{i}"), &mut unencoded);
         for f in [BibliographyFormat::WordXml, BibliographyFormat::Ris, BibliographyFormat::Bibtex] {
-            own[4].1.extend(doc_io::encode_bibliography(&d.sources, f));
+            add(&mut own[4].1, doc_io::encode_bibliography(&d.sources, f), || format!("{f:?} of #{i}"), &mut unencoded);
         }
     }
     let sources = docs.last().map(|d| d.sources.clone()).unwrap_or_default();
     let next_id = sources.iter().map(|s| s.id).max().unwrap_or(0) + 1;
-    for l in [SourceLibrary { sources, next_id }, SourceLibrary::default()] {
-        own[5].1.extend(doc_io::encode_source_library(&l));
+    for (j, l) in [SourceLibrary { sources, next_id }, SourceLibrary::default()].iter().enumerate() {
+        add(&mut own[5].1, doc_io::encode_source_library(l), || format!("library {j}"), &mut unencoded);
+    }
+    if unencoded.is_empty() {
+        passed += 1;
+    } else {
+        failed += 1;
+        plat::write_stdout(format!("FAIL fuzz encode: own encodings that failed: {unencoded:?}\n").as_bytes());
     }
     let mut report = String::new();
     // timed like the mutated inputs: the controls must be quick too
@@ -304,12 +329,14 @@ pub(crate) fn run() -> (usize, usize) {
         run_one("library", &library, 2000 * scale, 0x11B, &LIB_TOKENS, 1, library_call),
     ];
     for run in &runs {
-        if run.worst_us < QUICK_US {
+        // a run without inputs (no seeds) fails too
+        let ok = run.runs > 0 && run.worst_us < QUICK_US;
+        if ok {
             passed += 1;
         } else {
             failed += 1;
         }
-        let tag = if run.worst_us < QUICK_US { "fuzz" } else { "FAIL fuzz" };
+        let tag = if ok { "fuzz" } else { "FAIL fuzz" };
         plat::write_stdout(format!("{tag} {}: {}\n", run.name, run.line()).as_bytes());
     }
     plat::write_stdout(format!("fuzz own encodings read back: {report}\n").as_bytes());
