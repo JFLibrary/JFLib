@@ -17,6 +17,9 @@
 //   conn.on_fragment(seq, ack, bits, payload, now)     FRAGMENT packets (frag.rs) -> the first's
 //                                                      seq; what came (Event::Message once whole);
 //                                                      with_fragments(max), expire_fragments(now)
+//   Conn::new(..).with_congestion(mds)                 UDP: NewReno (cc.rs) over the packets with a
+//   conn.congestion() / window_full(bytes) / tick(now)   payload; the reliable channel sends within
+//                                                      its window and pacing; tick: losses by time
 //
 // Every DATA packet has its own sequence number (u16, wrapping) and acknowledges the newest
 // number received plus the 32 before it as bits.  Unreliable (UDP): packets may come late, twice
@@ -47,6 +50,19 @@
 // its slot is written again (a whole WINDOW without an answer) is decided then, delivered over a
 // reliable transport (the stream carries it unless the connection ends), lost over UDP; and over UDP
 // Lost can name a packet that arrived but whose acks were lost.
+// Congestion control (UDP, with_congestion): every packet with a payload counts in flight (cc.rs)
+// until an ack names it or it is declared lost.  Declared lost, for the window and the reliable
+// channel only, is a packet behind the newest acknowledged one that is three numbers or more behind
+// it, or that went more than 9/8 of the round trip before the look (an ack or a tick; the packet's
+// age, not its distance in time to the acknowledged one; RFC 9002 §6.1); its reliable chunks go again
+// at once (fast retransmit), a full window letting one packet with them past (§7.3.2).  With
+// the window full and a chunk's ack overdue, at most PROBES packets go past it per probe timeout,
+// which doubles while no ack comes (RFC 9002 §6.2.4).  Persistent congestion (§7.6): two losses three
+// probe timeouts apart, sent after the first round trip was measured, with no acknowledged packet
+// between them (persistent_congestion).  The app's Lost stays as it was (the acks 32 past): what the
+// netcode sees does not change.  The round
+// trip's smallest sample and the newest one join the smoothed one; the peer's ack delay stays in
+// them (DATA has no field for it).
 
 use alloc::collections::VecDeque;
 use alloc::vec;
@@ -54,6 +70,7 @@ use alloc::vec::Vec;
 
 use alloc::collections::BTreeMap;
 
+use crate::cc::{Congestion, NewReno};
 use crate::frag::{self, Reassembly, FRAG_HEAD};
 use crate::packet::{seq_newer, Packet, DATA_HEADER, DISCONNECT_HEADER, KIND_DATA, KIND_FRAGMENT, KIND_RELIABLE, TAG};
 use crate::reliable::{self, Limits, Receiver, Sender};
@@ -69,6 +86,11 @@ pub const ACK_EVERY: u32 = 16;
 pub const ACK_EVERY_RELIABLE: u32 = 2;
 /// (unreliable) the longest a RELIABLE packet waits for its ack (keepalive_due then holds)
 pub const ACK_DELAY_US: u64 = 10_000;
+/// (congestion control) a packet this many numbers behind the newest acknowledged one is lost
+pub const LOSS_PACKETS: u16 = 3;
+/// (congestion control) packets the reliable channel may send past a full window when a chunk's ack
+/// is overdue, per probe timeout (RFC 9002 §6.2.4: one or two)
+pub const PROBES: u8 = 2;
 
 /// the timing and limits of a connection
 #[derive(Clone, Copy, Debug)]
@@ -211,6 +233,38 @@ pub struct Conn {
     sent_state: Vec<u8>,
     // the first piece's number of a FRAGMENT packet sent (None: a packet of its own)
     sent_group: Vec<Option<u16>>,
+    // (congestion control) the bytes a packet counts in flight (0: none, or no longer), and whether
+    // the window limited the sender when it went
+    sent_bytes: Vec<u32>,
+    sent_limited: Vec<bool>,
+    // whether a packet in flight is the reliable channel's, and their bytes in flight
+    sent_rel: Vec<bool>,
+    // whether the packet was counted in flight when it went (a late ack of one declared lost early
+    // still ends the probes)
+    sent_counted: Vec<bool>,
+    rel_flight: u64,
+    // whether an ack named the packet (persistent congestion needs none between two losses)
+    sent_acked: Vec<bool>,
+    // the packet's full number (seal::full_pn's), which a slot written again after a turn does not share
+    sent_full: Vec<u64>,
+    // a recovery period has begun and its one packet past a full window has not gone yet
+    recovery_send: bool,
+    cc: Option<NewReno>,
+    // the newest number an ack named; the oldest that may still be in flight
+    largest_acked: Option<u16>,
+    cc_oldest: u16,
+    // the full number of the first packet sent after the first round trip was measured; the packets in
+    // flight declared lost since the last look for persistent congestion (number, when it went, full
+    // number)
+    rtt_since: Option<u64>,
+    lost_now: Vec<(u16, u64, u64)>,
+    // probes past a full window: when the current allowance began, the packets sent under it, the
+    // allowances in a row without an ack (each waits twice as long)
+    probe_from: u64,
+    probes: u8,
+    probe_rounds: u32,
+    latest_rtt_us: f64,
+    min_rtt_us: f64,
     groups: BTreeMap<u16, Group>,
     // the oldest sent number whose fate is open
     oldest: u16,
@@ -251,6 +305,24 @@ impl Conn {
             sent_time: vec![0; WINDOW],
             sent_state: vec![EMPTY; WINDOW],
             sent_group: vec![None; WINDOW],
+            sent_bytes: vec![0; WINDOW],
+            sent_limited: vec![false; WINDOW],
+            sent_rel: vec![false; WINDOW],
+            sent_counted: vec![false; WINDOW],
+            rel_flight: 0,
+            sent_acked: vec![false; WINDOW],
+            sent_full: vec![0; WINDOW],
+            recovery_send: false,
+            cc: None,
+            largest_acked: None,
+            cc_oldest: 0,
+            rtt_since: None,
+            lost_now: Vec::new(),
+            probe_from: 0,
+            probes: 0,
+            probe_rounds: 0,
+            latest_rtt_us: 0.0,
+            min_rtt_us: 0.0,
             groups: BTreeMap::new(),
             oldest: 0,
             recv_seq: vec![0; WINDOW],
@@ -272,6 +344,35 @@ impl Conn {
             rel_rx: Receiver::new(Limits::default().max_message),
             frag_rx: Reassembly::new(MAX_UNRELIABLE).on_stream(reliable),
         }
+    }
+
+    /// congestion control (UDP): NewReno for datagrams of at most `mds` bytes (header, payload and
+    /// tag); the reliable channel then sends within its window and pacing (cc.rs)
+    pub fn with_congestion(mut self, mds: usize) -> Conn {
+        // (once: a second call keeps the control and the flight it counts; it began a new count, and an
+        // ack of an older packet took a newer one's bytes.  CodeRabbit on #74)
+        if !self.reliable && self.cc.is_none() {
+            self.cc = Some(NewReno::new(mds, self.last_send_us));
+        }
+        self
+    }
+
+    /// what the congestion control says (None: a WebSocket, or without with_congestion)
+    pub fn congestion(&self) -> Option<Congestion> {
+        self.cc.as_ref().map(|c| c.state(self.srtt_us, self.min_rtt_us))
+    }
+
+    /// whether `bytes` more in flight would go past the congestion window (false without one, and
+    /// with nothing in flight)
+    pub fn window_full(&self, bytes: usize) -> bool {
+        self.cc.as_ref().is_some_and(|c| c.full(bytes as u64))
+    }
+
+    /// what the clock does to a connection: messages under way that waited too long for a piece,
+    /// packets lost by time (congestion control)
+    pub fn tick(&mut self, now: u64) {
+        self.expire_fragments(now);
+        self.detect_losses(now);
     }
 
     /// unreliable messages of the peer up to `max` bytes put together from pieces (instead of
@@ -311,6 +412,17 @@ impl Conn {
         self.sent_pn = pn.wrapping_add(1);
         let seq = self.next_seq;
         self.next_seq = seq.wrapping_add(1);
+        // (the oldest number the congestion control may still have in flight stays within a window of
+        // the next: a full turn of the numbers without an ack or a tick made the two equal, and the
+        // look for losses found nothing; CodeRabbit on #74)
+        if self.next_seq.wrapping_sub(self.cc_oldest) as usize > WINDOW {
+            self.cc_oldest = self.next_seq.wrapping_sub(WINDOW as u16);
+        }
+        // (and the newest acknowledged number is forgotten once it leaves the window: after a full turn
+        // the old one looked current again, and an ack just behind it moved nothing; CodeRabbit on #74)
+        if self.largest_acked.is_some_and(|l| self.next_seq.wrapping_sub(l) as usize > WINDOW) {
+            self.largest_acked = None;
+        }
         (pn, seq)
     }
 
@@ -397,9 +509,153 @@ impl Conn {
         Some(first)
     }
 
+    // the bytes of the packet in slot k leave the flight: acknowledged, or lost (the window answers)
+    fn settle(&mut self, k: usize, acked: bool) {
+        let b = self.take_flight(k);
+        self.sent_acked[k] = acked;
+        // (an ack of a packet that was in flight, also one declared lost early: the probes start
+        // afresh; CodeRabbit on #74)
+        if acked && core::mem::take(&mut self.sent_counted[k]) {
+            self.probes = 0;
+            self.probe_rounds = 0;
+        }
+        let Some(cc) = self.cc.as_mut().filter(|_| b > 0) else { return };
+        if acked {
+            cc.on_acked(b, self.sent_full[k], self.sent_limited[k]);
+        } else {
+            cc.on_lost(b);
+            self.recovery_send |= cc.congestion(self.sent_full[k], self.sent_pn);
+            self.lost_now.push((self.sent_seq[k], self.sent_time[k], self.sent_full[k]));
+        }
+    }
+
+    // the bytes slot k has in flight, taken out of it (and out of the reliable channel's)
+    fn take_flight(&mut self, k: usize) -> u64 {
+        let b = core::mem::take(&mut self.sent_bytes[k]) as u64;
+        if self.sent_rel[k] {
+            self.rel_flight = self.rel_flight.saturating_sub(b);
+        }
+        b
+    }
+
+    // (congestion control) the packets in flight behind the newest acknowledged one that are lost:
+    // LOSS_PACKETS numbers behind it, or sent 9/8 of the round trip before now.  Their reliable chunks
+    // go again; the window answers once; then the look for persistent congestion
+    fn detect_losses(&mut self, now: u64) {
+        let Some(largest) = self.largest_acked.filter(|_| self.cc.is_some()) else {
+            self.lost_now.clear();
+            return;
+        };
+        // (the oldest number that may be in flight is at most a window back: older ones were decided
+        // when their slot was written again; after a long gap without acks the half circle kept an
+        // old one, and the scan below never ran, CodeRabbit on #74)
+        if self.next_seq.wrapping_sub(self.cc_oldest) as usize > WINDOW {
+            self.cc_oldest = self.next_seq.wrapping_sub(WINDOW as u16);
+        }
+        let delay = (1.125 * self.srtt_us.max(self.latest_rtt_us)).max(1000.0) as u64;
+        let mut last = None::<u64>;
+        let mut s = self.cc_oldest;
+        while s != self.next_seq && seq_newer(largest, s) {
+            let k = s as usize % WINDOW;
+            if self.sent_seq[k] == s && self.sent_bytes[k] > 0 {
+                if largest.wrapping_sub(s) < LOSS_PACKETS && now.saturating_sub(self.sent_time[k]) < delay {
+                    // (newer ones are nearer still and went later)
+                    break;
+                }
+                let b = self.take_flight(k);
+                if let Some(cc) = self.cc.as_mut() {
+                    cc.on_lost(b);
+                }
+                last = Some(last.map_or(self.sent_full[k], |l| l.max(self.sent_full[k])));
+                self.lost_now.push((s, self.sent_time[k], self.sent_full[k]));
+                // (its chunks go again; a late ack of the packet still marks them done)
+                self.rel_tx.mark_lost(s);
+            }
+            s = s.wrapping_add(1);
+        }
+        self.advance_cc_oldest();
+        if let (Some(last), Some(cc)) = (last, self.cc.as_mut()) {
+            self.recovery_send |= cc.congestion(last, self.sent_pn);
+        }
+        if self.persistent_congestion() {
+            if let Some(cc) = self.cc.as_mut() {
+                cc.persistent();
+            }
+        }
+    }
+
+    // (congestion control) persistent congestion (RFC 9002 §7.6): two of the packets declared lost
+    // since the last look (by the acks passing them, or here), both sent after the first round trip was
+    // measured, three probe timeouts apart, with no packet sent between them acknowledged.  A review of
+    // #72 found that the test before (the newest ack sent before the first loss) could never hold
+    fn persistent_congestion(&mut self) -> bool {
+        let mut lost = core::mem::take(&mut self.lost_now);
+        // (before the first round trip nothing counts; by full number: a packet sent in the tick of the
+        // measure counts, one before it with the same time does not; CodeRabbit on #72)
+        let Some(since) = self.rtt_since else { return false };
+        // (the losses of the period still open wait for later looks, while their numbers are in the
+        // window: the acknowledged ones between them are still known; one acknowledged after all is
+        // no bound of a period.  CodeRabbit on #74: one loss of an ack and one of a tick never met, a
+        // look with two close losses forgot them, a late ack left a bound)
+        let next = self.next_seq;
+        let acked = |c: &Conn, s: u16| {
+            let j = s as usize % WINDOW;
+            c.sent_seq[j] == s && c.sent_acked[j]
+        };
+        // (the oldest slot too, a window behind next_seq: written again only with next_seq; CodeRabbit on
+        // #74)
+        // (a loss belongs to its packet: its slot must still hold that full number, not another packet of
+        // the same number a turn later; CodeRabbit on #72)
+        lost.retain(|&(s, _, full)| (next.wrapping_sub(s) as usize) <= WINDOW && self.sent_full[s as usize % WINDOW] == full && full >= since && !acked(self, s));
+        // (oldest first: the farthest behind next_seq)
+        lost.sort_unstable_by_key(|&(s, _, _)| core::cmp::Reverse(next.wrapping_sub(s)));
+        // (three probe timeouts as the probes count them, reliable::rto_us with its floor: a threshold of
+        // its own without the floor made two losses 130 ms apart at 10 ms round trips persistent
+        // congestion; CodeRabbit on #72)
+        let pc = 3 * reliable::rto_us(self.srtt_us, self.rttvar_us);
+        // (found: the start of the run that reached the threshold)
+        let (mut run, mut found) = (0usize, None);
+        for i in 0..lost.len() {
+            if i > 0 {
+                // (an acknowledged packet between this loss and the one before starts a new period)
+                let mut q = lost[i - 1].0.wrapping_add(1);
+                while q != lost[i].0 {
+                    if acked(self, q) {
+                        run = i;
+                        break;
+                    }
+                    q = q.wrapping_add(1);
+                }
+            }
+            if lost[i].1 - lost[run].1 >= pc {
+                found = Some(run);
+            }
+        }
+        // (the run that reached it is answered; a later one, after an acknowledged packet, waits for
+        // later looks while it has not; CodeRabbit on #74: clear() dropped it too)
+        match found {
+            Some(f) if run <= f => lost.clear(),
+            _ => drop(lost.drain(..run)),
+        }
+        self.lost_now = lost;
+        found.is_some()
+    }
+
+    // past the numbers no longer in flight
+    fn advance_cc_oldest(&mut self) {
+        while self.cc_oldest != self.next_seq {
+            let k = self.cc_oldest as usize % WINDOW;
+            if self.sent_seq[k] == self.cc_oldest && self.sent_bytes[k] > 0 {
+                break;
+            }
+            self.cc_oldest = self.cc_oldest.wrapping_add(1);
+        }
+    }
+
     // the fate of the packet in slot k: the event, and the reliable chunks it carried; a piece of a
     // message counts towards the message's one event
     fn decide(&mut self, k: usize, delivered: bool) {
+        self.settle(k, delivered);
         let seq = self.sent_seq[k];
         if let Some(first) = self.sent_group[k] {
             let Some(g) = self.groups.get_mut(&first) else { return };
@@ -433,15 +689,28 @@ impl Conn {
     // a DATA, RELIABLE or FRAGMENT packet (KIND_*) with the next number and the acks; `group`: the
     // first piece's number of a FRAGMENT
     fn write_packet(&mut self, kind: u8, payload: &[u8], group: Option<u16>, now: u64, out: &mut Vec<u8>) -> u16 {
-        let (pn, seq) = self.take_pn();
-        let k = seq as usize % WINDOW;
+        // a whole window without an answer: the packet in this slot is decided now, before the new one
+        // takes its number, so that a recovery period this begins starts with the new one (CodeRabbit on
+        // #72: the boundary was the number after it, and its own loss counted as the old period's)
+        let k = self.next_seq as usize % WINDOW;
         if self.sent_state[k] == WAITING {
-            // a whole window without an answer: decided now
             self.sent_state[k] = DONE;
+            let old = self.sent_full[k];
             self.decide(k, self.reliable);
+            // (no loss record for persistent congestion: the slot is written again at once, and the
+            // record would never match; the list grew with every such slot until the next look.
+            // CodeRabbit on #74)
+            if self.lost_now.last().is_some_and(|e| e.2 == old) {
+                self.lost_now.pop();
+            }
         }
+        let (pn, seq) = self.take_pn();
         self.sent_group[k] = group;
         self.sent_seq[k] = seq;
+        self.sent_bytes[k] = 0;
+        self.sent_counted[k] = false;
+        self.sent_acked[k] = false;
+        self.sent_full[k] = pn;
         self.sent_time[k] = now;
         self.sent_state[k] = WAITING;
         self.advance_oldest();
@@ -455,6 +724,20 @@ impl Conn {
         };
         p.write(out, false);
         self.seal_tail(pn, out, before, DATA_HEADER);
+        // (a packet with a payload counts in flight; keep-alives and acks do not)
+        if !payload.is_empty() {
+            let size = (out.len() - before) as u64;
+            if let Some(cc) = self.cc.as_mut() {
+                let rel = kind == KIND_RELIABLE;
+                self.sent_limited[k] = cc.on_sent(size, rel, now, self.srtt_us);
+                self.sent_bytes[k] = size as u32;
+                self.sent_counted[k] = true;
+                self.sent_rel[k] = rel;
+                if rel {
+                    self.rel_flight += size;
+                }
+            }
+        }
         self.last_send_us = now;
         self.unacked_rx = 0;
         self.unacked_rel = 0;
@@ -499,10 +782,49 @@ impl Conn {
     /// payload -> its sequence number; None: nothing due now (or the rate of the channel spent)
     pub fn write_reliable(&mut self, now: u64, room: usize, out: &mut Vec<u8>) -> Option<u16> {
         let rto = reliable::rto_us(self.srtt_us, self.rttvar_us);
+        // within the window and the pacing; when a chunk's ack is overdue, up to PROBES packets go past
+        // them as probes (QUIC's PTO), then none until the next timeout, which doubles while no ack
+        // comes (a review of #72: every overdue chunk went, the whole window again in a burst)
+        let (srtt, own) = (self.srtt_us, self.rel_flight);
+        let (mut probe, mut recovery) = (false, false);
+        if let Some(cc) = self.cc.as_mut()
+            && !cc.can_send(now, srtt, own)
+        {
+            if self.recovery_send && !cc.window_open(own) && self.rel_tx.lost_due() {
+                // (a loss that began a recovery period lets one packet with the chunks declared lost
+                // past a full window, RFC 9002 7.3.2: the fast retransmit waited for a probe timeout;
+                // new chunks and further ones wait for the window.  CodeRabbit on #72)
+                recovery = true;
+            } else if cc.window_open(own) || !self.rel_tx.probe_due(now, rto) {
+                // (only a full window lets probes past: a pacer in debt waits for its tokens; a review
+                // of #72 found probes going past the pacer with room in the window)
+                return None;
+            } else {
+                if self.probes >= PROBES {
+                    // (each round waits twice as long as the one before it, the first's wait already
+                    // two timeouts; CodeRabbit on #72: the second round came after one)
+                    let wait = rto.saturating_mul(1 << (self.probe_rounds + 1).min(6)).min(reliable::RTO_MAX_US);
+                    if now.saturating_sub(self.probe_from) < wait {
+                        return None;
+                    }
+                    self.probe_rounds += 1;
+                    self.probes = 0;
+                }
+                // (the pause before the next round runs from the last probe: from the round's start, a
+                // second probe sent late let a new round begin in the same flush; CodeRabbit on #72)
+                self.probe_from = now;
+                probe = true;
+            }
+        }
         let mut payload = Vec::new();
-        let ids = self.rel_tx.fill(now, rto, !self.reliable, room, &mut payload);
+        let ids = if recovery { self.rel_tx.fill_lost(now, room, &mut payload) } else { self.rel_tx.fill(now, rto, !self.reliable, room, &mut payload) };
         if ids.is_empty() {
             return None;
+        }
+        // (a reliable packet went: the recovery period's one past the window, or the lost chunks within it)
+        self.recovery_send = false;
+        if probe {
+            self.probes += 1;
         }
         let seq = self.write_packet(KIND_RELIABLE, &payload, None, now, out);
         self.rel_tx.sent(seq, ids);
@@ -619,15 +941,33 @@ impl Conn {
         if self.sent_state[k] == WAITING {
             self.sent_state[k] = DONE;
             self.decide(k, true);
+        } else {
+            // (an ack after the decision: no event, its bytes have left the flight, but the packet
+            // arrived and bounds a period of persistent congestion; CodeRabbit on #72 and #74)
+            self.sent_acked[k] = true;
+            // (and the first such ack of a packet that was in flight ends the probes, as settle does;
+            // an ack of an empty DATA or a repeated one does not.  CodeRabbit on #74)
+            if core::mem::take(&mut self.sent_counted[k]) {
+                self.probes = 0;
+                self.probe_rounds = 0;
+            }
         }
     }
 
     fn on_ack(&mut self, ack: u16, bits: u32, now: u64) {
         // an ack of a number this side never sent (or forgot) says nothing
         let Some(k) = self.mine(ack) else { return };
+        // (one no longer remembered, past the window, counts as older: after a long gap without acks
+        // the half circle kept an old largest for good, CodeRabbit on #74)
+        if self.largest_acked.is_none_or(|l| seq_newer(ack, l) || self.next_seq.wrapping_sub(l) as usize > WINDOW) {
+            self.largest_acked = Some(ack);
+        }
         if self.sent_state[k] == WAITING {
             let sample = now.saturating_sub(self.sent_time[k]) as f64;
+            self.latest_rtt_us = sample;
+            self.min_rtt_us = if self.min_rtt_us == 0.0 { sample.max(1.0) } else { self.min_rtt_us.min(sample.max(1.0)) };
             if self.srtt_us == 0.0 {
+                self.rtt_since = Some(self.sent_pn);
                 self.srtt_us = sample.max(1.0);
                 self.rttvar_us = sample / 2.0;
             } else {
@@ -657,6 +997,7 @@ impl Conn {
             self.oldest = self.oldest.wrapping_add(1);
         }
         self.advance_oldest();
+        self.detect_losses(now);
     }
 
     // past the numbers already decided
