@@ -2,7 +2,7 @@
 // network; tests, fuzzing, measurements and the server of the browser test
 //
 //   nettest --check [--quick]       every test group (tests/check.uis); exit code 1 when a check fails
-//   nettest --test NAME             one group: codec ws deflate sim reliable frag udp wschan fuzz
+//   nettest --test NAME             one group: codec ws deflate sim reliable frag cc udp wschan fuzz
 //   nettest --bench [--n N]         round-trip time and throughput on loopback: UDP channel, WebSocket,
 //                                   channel over WebSocket (medians, docs/TRANSPORT.md)
 //   nettest --serve DIR [--port P]  the server of the browser test: DIR's files (a web build), /ws an
@@ -29,6 +29,8 @@ mod bench;
 mod browser;
 #[cfg(not(any(target_arch = "wasm32", target_os = "android")))]
 mod chantest;
+#[cfg(not(target_arch = "wasm32"))]
+mod cctest;
 #[cfg(not(any(target_arch = "wasm32", target_os = "android")))]
 mod codec;
 #[cfg(not(target_arch = "wasm32"))]
@@ -151,7 +153,7 @@ impl Ctx {
 
 /// the test groups in order
 #[cfg(not(target_arch = "wasm32"))]
-const ALL: &[&str] = &["codec", "ws", "deflate", "sim", "reliable", "frag", "udp", "wschan", "fuzz"];
+const ALL: &[&str] = &["codec", "ws", "deflate", "sim", "reliable", "frag", "cc", "udp", "wschan", "fuzz"];
 
 #[cfg(not(target_arch = "wasm32"))]
 fn run_groups(names: &[&str], quick: bool) -> i32 {
@@ -168,6 +170,7 @@ fn run_groups(names: &[&str], quick: bool) -> i32 {
             "sim" => sim::run(quick),
             "reliable" => reltest::run(quick),
             "frag" => fragtest::run(quick),
+            "cc" => cctest::run(quick),
             #[cfg(not(target_os = "android"))]
             "udp" => chantest::run_udp(quick),
             #[cfg(not(target_os = "android"))]
@@ -255,7 +258,7 @@ fn run() -> i32 {
         }
         if args.iter().any(|a| a == "--check") || args.is_empty() || args.iter().all(|a| a == "--quick" || a == "--script" || a.ends_with(".uis")) {
             #[cfg(target_os = "android")]
-            return run_groups(&["sim", "frag", "fuzz"], quick);
+            return run_groups(&["sim", "frag", "cc", "fuzz"], quick);
             #[cfg(not(target_os = "android"))]
             return run_groups(ALL, quick);
         }
