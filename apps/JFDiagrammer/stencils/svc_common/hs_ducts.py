@@ -101,7 +101,7 @@ W2_L = T("Breite Austritt", "Outlet width", "Ancho de salida", "Larghezza uscita
 W2_P = T("Breite am anderen Ende", "Width at the other end", "Ancho en el otro extremo", "Larghezza all'altra estremità", "Largeur à l'autre extrémité")
 TL_P = T("Länge des Übergangs", "Length of the transition", "Longitud de la transición", "Lunghezza della riduzione", "Longueur de la transformation")
 SYMBOLS.append(fitting(
-    "transition", "Transition",
+    "transition", "Duct transition",
     T("Übergang", "Transition", "Transición", "Riduzione", "Transformation"),
     T("Übergangsstück zwischen zwei Kanalbreiten in echter Größe; Breiten und Länge in den Shape-Daten.",
       "Transition between two duct widths in real size; widths and length in the shape data.",

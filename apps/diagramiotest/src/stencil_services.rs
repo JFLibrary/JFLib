@@ -194,11 +194,37 @@ pub fn run(h: &mut H) {
     if docs.len() != FOLDERS.len() {
         return;
     }
+    names(h, &docs);
     drop_all(h, &docs);
     variants(h, &docs);
     inline(h, &docs);
     dock(h, &docs);
     label(h, &docs);
+}
+
+// NameU: unique in the JD44 stencils and not the NameU of a master of any other stencil (a shared JD38
+// drawing gets a NameU of its own)
+fn names(h: &mut H, docs: &[(&str, Document)]) {
+    use alloc::collections::BTreeMap;
+    let mut ours: BTreeMap<String, Vec<&str>> = BTreeMap::new();
+    for (folder, src) in docs.iter() {
+        for m in src.masters() {
+            ours.entry(MasterTexts::of(src, m).name_u).or_default().push(folder);
+        }
+    }
+    let twice: Vec<String> = ours.iter().filter(|(_, f)| f.len() > 1).map(|(n, f)| format!("{n} {f:?}")).collect();
+    let mut clash = Vec::new();
+    if let Ok(all) = crate::templates::stencils(Measure::Metric) {
+        for b in all.iter().filter(|b| !FOLDERS.contains(&b.file.as_str())) {
+            for m in b.doc.masters() {
+                let nu = MasterTexts::of(&b.doc, m).name_u;
+                if ours.contains_key(&nu) {
+                    clash.push(format!("{nu} ({})", b.file));
+                }
+            }
+        }
+    }
+    h.check(&format!("{G}/names"), twice.is_empty() && clash.is_empty(), format!("{} NameU, in two stencils {twice:?}, also elsewhere {clash:?}", ours.len()));
 }
 
 // every master dropped in French and recalculated: no error values, nothing kept
@@ -573,7 +599,7 @@ fn probe_doc() -> Option<(Document, Vec<ShapeRef>)> {
     let reach = 5.0 * MM;
     if let (Some(aul), Some(_zul)) = (aul, zul) {
         act(&mut tx, eng, aul, "Air1");
-        for (src, nu, x0) in [(sc, "Control damper", 315.0), (sc, "Air filter", 345.0), (sc, "Heating coil", 395.0), (sc, "Cooling coil", 425.0), (sc, "Fan", 465.0)] {
+        for (src, nu, x0) in [(sc, "Control damper", 315.0), (sc, "Air filter", 345.0), (sc, "Heating coil", 395.0), (sc, "Cooling coil", 425.0), (sc, "AHU fan", 465.0)] {
             let Some(p) = line(&mut tx, eng, src, pa, nu, (x0, y), (x0 + 20.0, y)) else { continue };
             let _ = plan::dock(&mut tx, eng, owner, p, reach);
             recalc_shape(&mut tx, eng, p);
@@ -651,7 +677,7 @@ fn probe_doc() -> Option<(Document, Vec<ShapeRef>)> {
     // the supply duct: from the left wall with a damper docked in it, a transition 400 -> 250, an
     // elbow turning down, a duct to the supply diffuser; the ducts' ends glued to the fittings' points
     let yd = y0 + 7000.0;
-    let tr = at(&mut tx, eng, du, pb, "Transition", (x0 + 4500.0, yd), None);
+    let tr = at(&mut tx, eng, du, pb, "Duct transition", (x0 + 4500.0, yd), None);
     let el = at(&mut tx, eng, du, pb, "Elbow", (x0 + 6400.0, yd - 75.0), None);
     let pt = |doc: &Document, s: ShapeRef, row: u32| glue::connection_points(doc, s).into_iter().find(|c| c.row == row).map(|c| (c.at[0] / MM, c.at[1] / MM));
     if let Some(el) = el {

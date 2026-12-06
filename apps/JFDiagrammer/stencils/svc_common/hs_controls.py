@@ -88,7 +88,10 @@ SYMBOLS.append(Sym(
 
 SYMBOLS.append(share("sym_instruments", "Signal line", "HVAC signal line", file="signal_line", categories="HVAC;Signal",
                      names=T("Wirklinie", "Signal line", "Línea de señal", "Linea di segnale", "Ligne de signal")))
-SYMBOLS.append(share("sym_instruments", "Electric signal", "HVAC electric signal", file="wiring", categories="HVAC;Signal",
-                     names=T("Elektrisches Signal", "Electric signal", "Señal eléctrica", "Segnale elettrico", "Signal électrique")))
-# the line pattern of the electric signal (hidden, its NameU kept: the line names it in USE())
-SYMBOLS.append(share("sym_instruments", "PID pattern electric", "PID pattern electric"))
+_el = share("sym_instruments", "Electric signal", "HVAC electric signal", file="wiring", categories="HVAC;Signal",
+            names=T("Elektrisches Signal", "Electric signal", "Señal eléctrica", "Segnale elettrico", "Signal électrique"))
+# its line pattern master under a NameU of its own (unique over all stencils), the same tile
+_el.extra_shape = [c.replace('USE("PID pattern electric")', 'USE("HVAC pattern electric")') for c in _el.extra_shape]
+SYMBOLS.append(_el)
+# the line pattern of the electric signal (hidden; the line names it in USE())
+SYMBOLS.append(share("sym_instruments", "PID pattern electric", "HVAC pattern electric", file="pattern_electric"))

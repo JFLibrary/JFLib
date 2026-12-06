@@ -50,7 +50,7 @@ TxtPinX = Controls.TextPosition
 TxtPinY = Controls.TextPosition.Y
 TxtLocPinX = TxtWidth*0.5
 TxtLocPinY = TxtHeight*0.5
-LinePattern = USE("PID pattern electric")
+LinePattern = USE("HVAC pattern electric")
 BeginArrow = IF(User.Flow=2,4,0)
 EndArrow = IF(User.Flow=1,4,0)
 BeginArrowSize = 2

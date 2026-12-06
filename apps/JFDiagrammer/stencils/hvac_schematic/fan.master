@@ -1,6 +1,6 @@
 # Erzeugt von stencils/make_services.py (JD44) -- nicht von Hand ändern.
 # Ventilator (SH-187, Visio: Zentrifugalgebläse): Kreis mit zwei Linien zur Spitze rechts (Deutung).
-master: Fan
+master: AHU fan
 name.de: Ventilator
 name.en: Fan
 name.es: Ventilador

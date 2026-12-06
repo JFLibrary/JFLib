@@ -80,7 +80,7 @@ part("cooling_coil", "Cooling coil",
      T("Luftkühler, Kühlregister, Kühler, RLT, HLK", "cooling coil, cooler, air cooler, AHU, HVAC",
        "batería de frío, enfriador, climatización", "batteria fredda, raffreddatore, HVAC", "batterie froide, refroidisseur, CVC"),
      air.coil("-"), "Luftkühler (SH-187): Kasten, Diagonale, Minus oben links (DIN EN 12792, Deutung).")
-part("fan", "Fan",
+part("fan", "AHU fan",
      T("Ventilator", "Fan", "Ventilador", "Ventilatore", "Ventilateur"),
      p("Ventilator nach DIN EN 12792: Kreis, die Spitze in Strömungsrichtung.", "Fan to EN 12792: a circle, the point in the direction of flow.",
        "Ventilador según EN 12792: un círculo, la punta en el sentido del flujo.", "Ventilatore secondo EN 12792: un cerchio, la punta nel senso del flusso.",

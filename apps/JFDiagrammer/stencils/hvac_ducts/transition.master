@@ -1,6 +1,6 @@
 # Erzeugt von stencils/make_services.py (JD44) -- nicht von Hand ändern.
 # Übergang (SH-185): Trapez von Prop.Width auf Prop.Width2 über Prop.Length, symmetrisch zur Achse.
-master: Transition
+master: Duct transition
 name.de: Übergang
 name.en: Transition
 name.es: Transición

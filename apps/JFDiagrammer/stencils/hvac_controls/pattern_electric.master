@@ -1,7 +1,7 @@
 # Erzeugt von stencils/make_services.py (JD44) -- nicht von Hand ändern.
 # Linienmuster elektrisches Signal (ISA 5.1): Striche 3 mm, Lücken 2 mm.
 # Zeichnung geteilt mit JD38 (sym_instruments: PID pattern electric).
-master: PID pattern electric
+master: HVAC pattern electric
 name.de: Muster elektrisch
 name.en: Pattern electric
 name.es: Patrón eléctrico
