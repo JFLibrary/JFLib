@@ -1,6 +1,7 @@
 # Erzeugt von stencils/make_furnishing.py (JD46) -- nicht von Hand ändern.
 # Haushaltsgeräte (SH-182, JD46): Draufsichten, maßstäblich (Masterseiten 1:50).  Erzeugt von make_furnishing.py.
 # Die ersten vier sind die Schnell-Shapes, danach FEATURES.md in ihrer Reihenfolge.
+# Der Fernseher ist die Kopie aus furniture.
 stencil: Appliances
 file: appliances
 name.de: Haushaltsgeräte
@@ -9,5 +10,5 @@ name.es: Electrodomésticos
 name.it: Elettrodomestici
 name.fr: Électroménager
 category: furnishing
-masters: refrigerator, range, dishwasher, washer_dryer, microwave
+masters: refrigerator, range, dishwasher, washer_dryer, microwave, television
 quick: 4

@@ -1,6 +1,8 @@
 # Erzeugt von stencils/make_furnishing.py (JD46) -- nicht von Hand ändern.
 # Büroausstattung (SH-169, JD46): Draufsichten, maßstäblich (Masterseiten 1:50).  Erzeugt von make_furnishing.py.
 # Die ersten vier sind die Schnell-Shapes, danach FEATURES.md in ihrer Reihenfolge.
+# „LSX“ entfällt (Bedeutung unklar); Telefonanschluss, Schalter und Steckdose sind die Schaltzeichen
+# aus electrical_install (DIN EN 60617-11, Papiermaß).
 stencil: Office Equipment
 file: office_equipment
 name.de: Büroausstattung
@@ -9,5 +11,5 @@ name.es: Equipamiento de oficina
 name.it: Attrezzature per ufficio
 name.fr: Équipement de bureau
 category: furnishing
-masters: desktop_pc, monitor, keyboard, mouse, printer, copier, notebook, telephone
+masters: desktop_pc, monitor, keyboard, mouse, telephone, printer, copier, notebook, outlet_phone, switch, socket
 quick: 4

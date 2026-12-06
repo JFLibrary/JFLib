@@ -1,6 +1,7 @@
 # Erzeugt von stencils/make_furnishing.py (JD46) -- nicht von Hand ändern.
 # Schränke (SH-207, JD46): Draufsichten, maßstäblich (Masterseiten 1:50).  Erzeugt von make_furnishing.py.
 # Die ersten vier sind die Schnell-Shapes, danach FEATURES.md in ihrer Reihenfolge.
+# Wandschränke (WS) und ihre Blenden und Leisten liegen über der Schnittebene: gestrichelt, ohne Füllung.
 stencil: Cabinets
 file: cabinets
 name.de: Schränke
@@ -9,5 +10,5 @@ name.es: Armarios
 name.it: Armadi
 name.fr: Meubles de rangement
 category: furnishing
-masters: base_cabinet_1, base_cabinet_2, corner_base_cabinet, wall_cabinet_2, wall_cabinet_1, locker
+masters: base_cabinet_1, base_cabinet_2, wall_cabinet_1, wall_cabinet_2, l_base_cabinet, locker
 quick: 4

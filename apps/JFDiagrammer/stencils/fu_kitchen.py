@@ -43,17 +43,17 @@ def base_cabinet(k):
     return m
 
 
-def corner_base_cabinet():
-    m = Piece("corner_base_cabinet", "Corner base cabinet",
-              kw("Eckunterschrank", "Corner base cabinet", "Mueble bajo de esquina", "Base angolare", "Meuble bas d'angle"),
-              kw("L-förmiger Eckunterschrank (100 x 100 cm, 60 cm tief) in Draufsicht, maßstäblich: Arbeitsplatte, Fronten an der Innenecke.",
+def l_base_cabinet():
+    m = Piece("l_base_cabinet", "L-shaped base cabinet",
+              kw("L-förmiger Unterschrank", "L-shaped base cabinet", "Mueble bajo en L", "Base a L", "Meuble bas en L"),
+              kw("L-förmiger Unterschrank für die Ecke (100 x 100 cm, 60 cm tief) in Draufsicht, maßstäblich: Arbeitsplatte, Fronten an der Innenecke.",
                  "L-shaped corner base cabinet (100 x 100 cm, 60 cm deep) in top view, to scale: worktop, fronts at the inner corner.",
                  "Mueble bajo de esquina en L (100 x 100 cm, 60 cm de fondo) en planta, a escala: encimera, frentes en la esquina interior.",
                  "Base angolare a L (100 x 100 cm, profonda 60 cm) in pianta, in scala: piano di lavoro, frontali all'angolo interno.",
                  "Meuble bas d'angle en L (100 x 100 cm, 60 cm de profondeur) vu de dessus, à l'échelle : plan de travail, façades à l'angle intérieur."),
-              kw("Eckunterschrank, Eckschrank, Küche, Ecke, Schrank", "corner base cabinet, corner cabinet, kitchen, corner, cabinet",
-                 "mueble bajo de esquina, rincón, cocina", "base angolare, angolo, cucina", "meuble bas d'angle, angle, cuisine"),
-              "Eckunterschrank (SH-207): Wände oben und links, die Arbeitsplatte als L, die Fronten an den beiden Innenkanten\n"
+              kw("L-förmiger Unterschrank, L-Unterschrank, Eckschrank, Küche, Ecke, Schrank", "L-shaped base cabinet, corner cabinet, kitchen, corner, cabinet",
+                 "mueble bajo en L, mueble de esquina, rincón, cocina", "base a L, base angolare, angolo, cucina", "meuble bas en L, meuble d'angle, angle, cuisine"),
+              "L-förmiger Unterschrank (SH-207): Wände oben und links, die Arbeitsplatte als L, die Fronten an den beiden Innenkanten\n"
               "(die linke reicht bis in die Ecke), je eine Fuge.", 1000, 1000)
     f = FRONT
     m.area(m.poly([(0, 0), ((600 - f, -.5), 0), ((600 - f, -.5), (400 + f, .5)), (1000, (400 + f, .5)), (1000, 1000), (0, 1000)]),
@@ -101,7 +101,7 @@ def locker():
 
 # ------------------------------------------------------------------------------- SH-182 appliances
 
-def fridge():
+def refrigerator():
     m = Piece("refrigerator", "Refrigerator", kw("Kühlschrank", "Refrigerator", "Frigorífico", "Frigorifero", "Réfrigérateur"),
               kw("Freistehender Kühlschrank in Draufsicht, maßstäblich: Gehäuse, vorn die Tür, das Kürzel als Text.",
                  "Free-standing refrigerator in top view, to scale: housing, the door in front, its abbreviation as text.",

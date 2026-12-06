@@ -1,22 +1,22 @@
 # Erzeugt von stencils/make_furnishing.py (JD46) -- nicht von Hand ändern.
-# Eckunterschrank (SH-207): Wände oben und links, die Arbeitsplatte als L, die Fronten an den beiden Innenkanten
+# L-förmiger Unterschrank (SH-207): Wände oben und links, die Arbeitsplatte als L, die Fronten an den beiden Innenkanten
 # (die linke reicht bis in die Ecke), je eine Fuge.
-master: Corner base cabinet
-name.de: Eckunterschrank
-name.en: Corner base cabinet
-name.es: Mueble bajo de esquina
-name.it: Base angolare
-name.fr: Meuble bas d'angle
-prompt.de: L-förmiger Eckunterschrank (100 x 100 cm, 60 cm tief) in Draufsicht, maßstäblich: Arbeitsplatte, Fronten an der Innenecke.
+master: L-shaped base cabinet
+name.de: L-förmiger Unterschrank
+name.en: L-shaped base cabinet
+name.es: Mueble bajo en L
+name.it: Base a L
+name.fr: Meuble bas en L
+prompt.de: L-förmiger Unterschrank für die Ecke (100 x 100 cm, 60 cm tief) in Draufsicht, maßstäblich: Arbeitsplatte, Fronten an der Innenecke.
 prompt.en: L-shaped corner base cabinet (100 x 100 cm, 60 cm deep) in top view, to scale: worktop, fronts at the inner corner.
 prompt.es: Mueble bajo de esquina en L (100 x 100 cm, 60 cm de fondo) en planta, a escala: encimera, frentes en la esquina interior.
 prompt.it: Base angolare a L (100 x 100 cm, profonda 60 cm) in pianta, in scala: piano di lavoro, frontali all'angolo interno.
 prompt.fr: Meuble bas d'angle en L (100 x 100 cm, 60 cm de profondeur) vu de dessus, à l'échelle : plan de travail, façades à l'angle intérieur.
-keywords.de: Eckunterschrank, Eckschrank, Küche, Ecke, Schrank
-keywords.en: corner base cabinet, corner cabinet, kitchen, corner, cabinet
-keywords.es: mueble bajo de esquina, rincón, cocina
-keywords.it: base angolare, angolo, cucina
-keywords.fr: meuble bas d'angle, angle, cuisine
+keywords.de: L-förmiger Unterschrank, L-Unterschrank, Eckschrank, Küche, Ecke, Schrank
+keywords.en: L-shaped base cabinet, corner cabinet, kitchen, corner, cabinet
+keywords.es: mueble bajo en L, mueble de esquina, rincón, cocina
+keywords.it: base a L, base angolare, angolo, cucina
+keywords.fr: meuble bas en L, meuble d'angle, angle, cuisine
 scale: 1:50
 
 [Shape]

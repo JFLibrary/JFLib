@@ -102,6 +102,8 @@
 //   diagramiotest --write-jd46-probe DIR   (JD46) probeblatt-jd46.vsdx and a PNG per page: the furnishing
 //                                         stencils at 1:20 beside P2 furniture, an office and a kitchen
 //                                         at 1:50 (stencil_furnishing.rs)
+//   diagramiotest --write-jd46-overview DIR [--folder F]   (JD46) <folder>-alle.png and -alle-kontrast.png
+//                                         of the furnishing stencils
 //   diagramiotest --write-jd43-overview DIR   (JD43) <folder>-alle.png and -alle-kontrast.png of the
 //                                         flowchart norms and older notations (stencil_notations.rs)
 //   diagramiotest --write-jd43-probe DIR   (JD43) probeblatt-jd43.vsdx and a PNG per page: shapes, an
@@ -566,6 +568,10 @@ fn run() -> i32 {
     if let Some(dir) = arg(&args, "--write-jd36-gegenprobe") {
         // (JD36) the stencils, templates and drawings for the Visio counter-check
         return stencil_bp::gegenprobe(&dir);
+    }
+    if let Some(dir) = arg(&args, "--write-jd46-overview") {
+        // (JD46) <folder>-alle.png and -alle-kontrast.png of the furnishing stencils
+        return stencil_furnishing::overview(&dir, arg(&args, "--folder").as_deref());
     }
     if let Some(dir) = arg(&args, "--write-jd46-probe") {
         // (JD46) probeblatt-jd46.vsdx and a PNG per page

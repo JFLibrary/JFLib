@@ -1,6 +1,7 @@
 # Erzeugt von stencils/make_furnishing.py (JD46) -- nicht von Hand ändern.
 # Arbeitsbereiche (SH-161, JD46): Draufsichten, maßstäblich (Masterseiten 1:50).  Erzeugt von make_furnishing.py.
 # Die ersten vier sind die Schnell-Shapes, danach FEATURES.md in ihrer Reihenfolge.
+# Eckplatten, Rollcontainer (Sockel) und Aktenschrank sind Kopien aus office_furniture.
 stencil: Workspaces
 file: workspaces
 name.de: Arbeitsbereiche
@@ -9,5 +10,5 @@ name.es: Áreas de trabajo
 name.it: Aree di lavoro
 name.fr: Espaces de travail
 category: furnishing
-masters: l_workstation, cubicle, panel, lateral_file
+masters: l_workstation, cubicle, panel, corner_connector, rounded_corner_connector, drawer_unit, file_cabinet, lateral_file
 quick: 4

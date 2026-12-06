@@ -5,6 +5,8 @@
 //
 //   diagramiotest --write-jd46-probe DIR      probeblatt-jd46.vsdx and a PNG per page: shapes of every
 //                       stencil at 1:20 beside P2 furniture, an office and a kitchen at 1:50
+//   diagramiotest --write-jd46-overview DIR [--folder F]   <folder>-alle.png and -alle-kontrast.png of the
+//                       stencils; JFD_SOURCES_DIR=apps/JFDiagrammer reads the sources from disk
 
 use alloc::format;
 use alloc::string::String;
@@ -23,11 +25,23 @@ use crate::out;
 const MM: f64 = 1.0 / 25.4;
 
 /// the stencils of JD46 (folder names)
-pub(crate) const FOLDERS: [&str; 6] = ["interior", "office_equipment", "office_accessories", "appliances", "cabinets", "workspaces"];
+pub(crate) const FOLDERS: [&str; 7] = ["interior", "office_equipment", "office_accessories", "appliances", "cabinets", "workspaces", "bath_kitchen"];
 
 /// stencil `folder` built (metric)
 pub(crate) fn built(folder: &'static str) -> Result<Document, String> {
     stencil::build(&files_of("stencils", folder), Measure::Metric).map(|b| b.doc).map_err(|e| format!("stencils/{folder}/{e}"))
+}
+
+/// diagramiotest --write-jd46-overview DIR [--folder F]
+pub fn overview(dir: &str, only: Option<&str>) -> i32 {
+    let mut ok = true;
+    for f in FOLDERS {
+        if only.is_some_and(|o| o != f) {
+            continue;
+        }
+        ok &= crate::stencil_overview::write(dir, f);
+    }
+    if ok { 0 } else { 1 }
 }
 
 fn all_built() -> Vec<(&'static str, Document)> {

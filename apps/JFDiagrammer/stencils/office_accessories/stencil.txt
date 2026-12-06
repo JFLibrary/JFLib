@@ -1,6 +1,8 @@
 # Erzeugt von stencils/make_furnishing.py (JD46) -- nicht von Hand ändern.
 # Bürozubehör (SH-173, JD46): Draufsichten, maßstäblich (Masterseiten 1:50).  Erzeugt von make_furnishing.py.
 # Die ersten vier sind die Schnell-Shapes, danach FEATURES.md in ihrer Reihenfolge.
+# Pflanzen und Tischtennisplatte sind Kopien aus furniture, Automat und Kaffeemaschine dieselben
+# Master wie in appliances.
 stencil: Office Accessories
 file: office_accessories
 name.de: Bürozubehör
@@ -9,5 +11,5 @@ name.es: Accesorios de oficina
 name.it: Accessori per ufficio
 name.fr: Accessoires de bureau
 category: furnishing
-masters: working_man, walking_woman, pool_table, foosball_table, round_waste_bin, desk_lamp
+masters: working_man, walking_woman, palm, round_waste_bin, desk_lamp, table_tennis_table, pool_table, foosball_table, leafy_plant, flowering_plant, cactus
 quick: 4

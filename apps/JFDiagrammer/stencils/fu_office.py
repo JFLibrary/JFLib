@@ -260,7 +260,7 @@ def foosball_table():
     return m
 
 
-def round_bin():
+def round_waste_bin():
     m = Piece("round_waste_bin", "Round waste bin", kw("Runder Abfalleimer", "Round waste bin", "Papelera redonda", "Cestino rotondo",
                                                        "Corbeille ronde"),
               kw("Runder Papierkorb in Draufsicht, maßstäblich.", "Round waste-paper bin in top view, to scale.",
