@@ -629,6 +629,19 @@ fn hostile(c: &mut Ctx) {
     let kept = r.gone.is_none() && r.stats().fragments_dropped == 1 && r.stats().stale == 1;
     r.piece(0, 0, 4, b"AAA");
     c.check(kept && r.gone == Some(Reason::Protocol), || format!("hostile: a stale piece whose count differs from its dropped message's: {:?} (kept before: {})", r.gone, kept));
+    // a dropped message remembered, then the numbers jump forward twice (32 767 and 31 233) until they
+    // come round: a new message with the old first number arrives (the memory went with the window,
+    // CodeRabbit on #74: by the half circle the old last number looked like a future one)
+    let mut r = Rogue::new(ServerConfig { max_unreliable: 10, ..scfg });
+    r.piece(0, 0, 3, &[6u8; 6]);
+    let dropped = r.stats().fragments_dropped;
+    r.data(1000);
+    r.data(33_767);
+    r.data(65_000);
+    r.piece(0, 0, 3, b"abc");
+    r.piece(1, 1, 3, b"def");
+    r.piece(2, 2, 3, b"ghi");
+    c.check(dropped == 1 && r.messages == [(0, b"abcdefghi".to_vec())] && r.gone.is_none(), || format!("hostile: a new message after the numbers came round: {:?} (gone {:?})", r.messages.iter().map(|m| m.1.len()).collect::<Vec<_>>(), r.gone));
     // the numbers jump past the window twice and wrap: an old part of a message must not join a new
     // one with the same first number (AAA + DDD EEE was handed out once)
     let mut r = Rogue::new(scfg);
