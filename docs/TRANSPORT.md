@@ -544,10 +544,11 @@ beratend, Durchsetzen als Option.
   von dort durch Congestion Avoidance). Ein einzelner Verlust wartet dafür auf einen zweiten, auch aus einem späteren
   Ack oder Tick. Es wächst nur, solange es den Sender begrenzt (RFC 9002 §7.8): Die 60 Pakete je Sekunde eines
   Spiels lassen es, wie es ist (geprüft).
-- **Verlust:** Für die Staukontrolle und den zuverlässigen Teilkanal gilt ein Paket als verloren, wenn ein drei Nummern
-  neueres bestätigt ist oder es vor mehr als 9/8 der Umlaufzeit ging (gemessen an der Zeit des Acks oder Ticks, der nachsieht;
-  RFC 9002 §6.1); seine Stücke gehen
-  sofort wieder (Fast Retransmit, vorher erst nach 32 Paketen oder der Zeitgrenze). Kommt das Ack eines so verlorenen
+- **Verlust:** Für die Staukontrolle und den zuverlässigen Teilkanal gilt ein Paket als verloren, wenn es hinter dem
+  neuesten bestätigten Paket liegt und entweder drei Nummern oder mehr dahinter ist oder vor mehr als 9/8 der Umlaufzeit
+  ging (sein Alter zur Zeit des Acks oder Ticks, der nachsieht; ohne ein neueres Ack gilt keines als verloren; RFC 9002
+  §6.1); seine Stücke gehen sofort wieder (Fast Retransmit, vorher erst nach 32 Paketen oder der Zeitgrenze). Ist das
+  Fenster danach noch voll, darf ein Paket mit genau diesen Stücken daran vorbei (RFC 9002 §7.3.2), neue warten. Kommt das Ack eines so verlorenen
   Pakets doch noch, gelten seine Stücke als angekommen. Das `Lost` der App bleibt, wie es war
   (die Acks 32 weiter): Für den Netcode ändert sich nichts. Ist bei vollem Fenster das Ack eines Stücks überfällig,
   gehen höchstens zwei Pakete als Proben daran vorbei (die Probe-Zeitgrenze von QUIC, RFC 9002 §6.2.4), dann keine bis
@@ -574,7 +575,11 @@ beratend, Durchsetzen als Option.
   sind (netchan schickt ein Stück nicht wieder, weil ein älterer Versuch verloren ist; das TCP des Tests bestätigt ein
   Segment, das eine Lücke teilweise schließt, sofort), streut es auf neun Leitungen von 0,5 bis 4 MB/s zwischen 0,55 und
   1,79: Zwei Flüsse an einer Drop-Tail-Warteschlange ohne SACK hängen stark von der Phase ab, in der ihre Verluste
-  fallen.
+  fallen. Mit dem Paket am vollen Fenster vorbei (Review von #72) gemessen auf 0,5 MB/s / 20 und 40 ms, 1 MB/s / 20, 40
+  und 80 ms, 2 MB/s / 40 und 80 ms, 3 und 4 MB/s / 80 ms: 4,51, 1,52, 1,56, 1,33, 1,20, 0,85, 0,79, 0,58 und 1,41 (der
+  Stand davor: 3,23, 1,65, 1,61, 1,05, 1,25, 0,94, 0,70, 0,55 und 1,30). Die kleinste Leitung (ein Puffer von 20 KB, 13
+  Segmente) liegt also schon vorher außerhalb des Bandes [0,5; 2], netchan nimmt dort mehr als TCP Reno; geprüft werden
+  die drei Leitungen der Tabelle.
 - **Gefunden im Review (github-actions):** Ein Paket, das früh als verloren galt, vergaß der zuverlässige Teilkanal; kam
   sein Ack doch noch, schickte er die Stücke trotzdem wieder (bei Umordnung ständig). Proben gingen auch an einem Pacer
   im Minus vorbei, nicht nur an einem vollen Fenster. Beides hat eine Prüfung in `cc`, die ohne die Behebung scheitert.
@@ -601,7 +606,11 @@ beratend, Durchsetzen als Option.
   nutzen, das Spiel neben einem Transfer verlangt auch dessen Rate, und `reltest` misst bis zur letzten ersten
   Zustellung. Ein Slow Start mit höchstens einem Segment je Ack (RFC 5681 streng) brachte bei 3 MB/s und 80 ms das
   Verhältnis 2,19 statt 0,55; das TCP des Tests bleibt bei der Byte-Zählung mit L = 2 Segmenten (RFC 3465 2.2), wie
-  verbreitete Stacks zählen. Danach: Das neueste bestätigte Paket blieb nach einem vollen Umlauf der Bezugspunkt (ein
+  verbreitete Stacks zählen. Danach: Nach einem Verlust bei vollem Fenster ging das verlorene Stück erst mit der
+  Zeitgrenze einer Probe wieder (jetzt ein Paket an dem Fenster vorbei); die zweite Runde von Proben kam schon nach einer
+  Zeitgrenze statt nach zweien; ein Paket, das im Tick der ersten Messung der Umlaufzeit ging, zählte nicht für
+  anhaltenden Stau (die Grenze ist jetzt die volle Paketnummer); ein gemerkter Verlust galt nach einem Umlauf auch für
+  ein anderes Paket derselben Nummer (er gehört jetzt zu seiner vollen Nummer). Jedes hat eine Prüfung in `cc`. Danach: Das neueste bestätigte Paket blieb nach einem vollen Umlauf der Bezugspunkt (ein
   Ack von 65 535 zählte 65 533 zu früh als verloren; es verfällt jetzt beim Schreiben, sobald es das Fenster verlässt).
   Im Test: Ein Paket auf der Leitung behält die Abgangszeit, die es bekam, als es an der Reihe war (eigene Prüfung), und
   das Spiel neben dem Transfer zählt im selben Zeitraum wie der Transfer.
@@ -659,7 +668,7 @@ braucht rund 70 Pakete je Sekunde je Client, 300 lassen Luft für Stöße.
 | sim | 233 | der Kanal auf einem simulierten Netz mit virtueller Uhr (siehe unten) |
 | reliable | 53 | der zuverlässige Teilkanal auf demselben simulierten Netz (seit U10, siehe unten) |
 | frag | 170 | unzuverlässige Nachrichten in Stücken auf demselben simulierten Netz (seit U28a, siehe unten) |
-| cc | 60 | die Staukontrolle an einem Engpass gegen ein TCP Reno (seit U28b, siehe unten) |
+| cc | 64 | die Staukontrolle an einem Engpass gegen ein TCP Reno (seit U28b, siehe unten) |
 | udp | 23 | Kanal über UDP auf Loopback (IPv4, IPv6): 2000 Echos bis 1200 Bytes, alle geliefert, Grenzen der Nutzlast, 12 zuverlässige Nachrichten bis 100 KB hin und zurück, 40 unzuverlässige von 1201 Bytes bis 64 KiB in Stücken hin und zurück, Trennen, Stopp des Servers (`BYE_SHUTDOWN`), Clients ohne `poll` laufen ab, `max_connections`, fremde Protokoll-Id, der statische Schlüssel (der richtige verbindet und hat ein Echo, ein anderer endet mit `ServerKey`), niemand da (`ConnectTimeout`), die Berechtigungen (192.0.2.1 und 0.0.0.0:45678 abgelehnt) |
 | wschan | 26 | Kanal über WebSocket: 2000 Echos bis 8000 Bytes in Reihenfolge, 60 KB am Stück, 12 zuverlässige Nachrichten hin und zurück, Trennen; Nachrichten in Stücken an der Grenze der Warteschlangen (`NotConnected` vor `Connected` und nach dem Ende des WebSockets, bevor `poll` es meldet, `Size` statt `Backlog`, die größte passende hin und zurück); 12 UDP- und 12 WebSocket-Clients an einem Server mit je 200 Echos; falscher Pfad; Berechtigungen; der WebSocket-Typ von `netchan` gegen den Echo-Server von `netio` |
 | fuzz | 10 | 2,22 Mio. Fälle mit festem Seed (siehe unten) |
@@ -721,8 +730,8 @@ teilweise schließt, sofort (RFC 5681 4.2). Gemessen (je 45 bis 60 s simuliert):
 | --- | --- |
 | allein, 1 MB/s, 40 ms, Puffer 1 BDP | 946 kB/s Nutzlast (die Leitung voll), Fenster um 65 KB, keine Pakete vom Server verworfen |
 | 64 kB/s mit den Vorgaben | festes Tempo: 56 % an der Warteschlange verloren, 56 kB/s; NewReno: 2,7 %, 60 kB/s |
-| neben TCP Reno, 1 MB/s / 40 ms, 2 MB/s / 80 ms, 3 MB/s / 80 ms | Verhältnis 1,05, 0,70 und 0,55 auf der Leitung (Jain 0,999, 0,969 und 0,924) |
-| zwei netchan-Flüsse, 1 MB/s, der zweite 5 s später | 511 und 436 kB/s (Jain 0,994) |
+| neben TCP Reno, 1 MB/s / 40 ms, 2 MB/s / 80 ms, 3 MB/s / 80 ms | Verhältnis 1,33, 0,79 und 0,58 auf der Leitung (Jain 0,980, 0,987 und 0,932) |
+| zwei netchan-Flüsse, 1 MB/s, der zweite 5 s später | 481 und 466 kB/s (Jain 1,000) |
 | Rate 1 → 0,5 → 1 MB/s | 475 kB/s bei der Hälfte (0,3 % Verlust), 945 kB/s danach |
 | 1 % zufälliger Verlust, 40 ms | netchan 378 kB/s, TCP Reno allein 392 kB/s (die Formel von Mathis: 272 bis 325) |
 | 100 MB/s mit den Vorgaben | 130 kB/s (`reliable_bytes_per_s` 131), nichts vom Server verworfen |
