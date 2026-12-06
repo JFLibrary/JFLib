@@ -353,7 +353,8 @@ fn codec_decode(d: &[u8], sf: &mut Surface, dec: &ImgDec, m: &mut ImgMeta) -> i3
     if dec.maxmem != 0 {
         let mut size = ImgMeta::default();
         codec_probe(d, &mut size);
-        let surface = (size.w as u64 * 4).div_ceil(64) * 64 * size.h as u64;
+        // (saturating: a header's sizes up to 2^32 - 1 overflowed u64 here)
+        let surface = (size.w as u64 * 4).div_ceil(64).saturating_mul(64).saturating_mul(size.h as u64);
         if surface >= dec.maxmem {
             return ERR_LIMIT;
         }
