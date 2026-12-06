@@ -7,20 +7,27 @@
 //                       stencil at 1:20 beside P2 furniture, an office and a kitchen at 1:50
 //   diagramiotest --write-jd46-overview DIR [--folder F]   <folder>-alle.png and -alle-kontrast.png of the
 //                       stencils; JFD_SOURCES_DIR=apps/JFDiagrammer reads the sources from disk
+//   diagramiotest --write-jd46-gegenprobe DIR  the stencils, the probe sheet, every master on a page per
+//                       stencil and a drawing for the sizes, for the check in Visio 16
+//   diagramiotest --check --only stencils/furnishing   (run()): both measures build and read back, five
+//                       languages, category furnishing, the engine keeps every value, every master dropped
+//                       in French on a page of 1:50, the copies of P2 masters unchanged and the same master
+//                       alike in every stencil, the size in the shape data both ways (SETATREF)
 
 use alloc::format;
 use alloc::string::String;
 use alloc::vec::Vec;
 
-use diagram_core::formula::Engine;
+use diagram_core::formula::{Engine, Input};
 use diagram_core::glue::{self, End};
-use diagram_core::{plan, DocKind, Document, Owner, PageRef, ShapeRef, Transaction};
+use diagram_core::instance::{MasterTexts, StencilTexts};
+use diagram_core::{plan, CellAddr, DocKind, Document, Owner, PageRef, RowKey, SecKey, ShapeRef, SheetRef, Transaction, Unit, Value};
 use diagram_io::stencil;
 use diagram_io::vsdx::{self, Measure};
 
 use crate::stencil_plans::{add_page, at, glue_near, label, line, recalc, render_page, turn};
 use crate::templates::files_of;
-use crate::out;
+use crate::{out, H};
 
 const MM: f64 = 1.0 / 25.4;
 
@@ -207,4 +214,242 @@ pub fn probe(dir: &str) -> i32 {
         ok &= render_page(&mut doc, p, &format!("{dir}/probeblatt-jd46-{}.png", k + 1), 150.0);
     }
     if ok { 0 } else { 1 }
+}
+
+// ---------------------------------------------------------------- the checks (stencils/furnishing)
+
+/// the P2 folders whose masters the furnishing stencils copy
+const P2: [&str; 7] = ["walls", "furniture", "office_furniture", "annotations", "dimensions", "title_blocks", "electrical_install"];
+
+/// diagramiotest --check --only stencils/furnishing
+pub fn run(h: &mut H) {
+    let mut docs: Vec<(&'static str, Document)> = Vec::new();
+    for folder in FOLDERS {
+        for m in [Measure::Metric, Measure::Us] {
+            let tag = format!("stencils/furnishing/{folder}/{}", if m == Measure::Us { "us" } else { "metric" });
+            let bytes = match stencil::build_vssx(&files_of("stencils", folder), m) {
+                Ok((_, b)) => b,
+                Err(e) => {
+                    h.check(&tag, false, format!("{e}"));
+                    continue;
+                }
+            };
+            let Some(doc) = crate::stencils::read_back(h, &format!("{tag}/roundtrip"), &bytes) else { continue };
+            let n = doc.masters().count();
+            let five = doc.masters().all(|mr| {
+                let t = MasterTexts::of(&doc, mr);
+                t.names.iter().chain(t.prompts.iter()).all(|x| !x.is_empty())
+            });
+            let st = StencilTexts::of(&doc);
+            h.check(&format!("{tag}/masters"), n > 0 && five && st.category == "furnishing" && st.names.iter().all(|x| !x.is_empty()), format!("{n} masters, five languages {five}, category {}", st.category));
+            let (cells, written, bad) = crate::stencil_shapes::engine_state(&doc);
+            let bad: Vec<String> = bad.into_iter().filter(|b| !crate::stencil_plans::env_dependent(b)).collect();
+            h.check(&format!("{tag}/engine"), bad.is_empty() && written == 0, format!("{cells} formula cells, {written} changed, kept {bad:?}"));
+            if m == Measure::Metric {
+                docs.push((folder, doc));
+            }
+        }
+    }
+    if docs.len() != FOLDERS.len() {
+        return;
+    }
+    drop_all(h, &docs);
+    copies(h);
+    sizes(h, &docs);
+}
+
+// every master dropped in French on a page of 1:50 and recalculated: no error values
+fn drop_all(h: &mut H, docs: &[(&str, Document)]) {
+    let mut doc = vsdx::new_document(DocKind::Drawing, Measure::Metric);
+    let Some(page) = add_page(&mut doc, true, "1:50", 420.0, 297.0, 50.0) else { return };
+    let fr = diagram_core::instance::lang_index("fr").unwrap_or(0);
+    let mut tx = doc.transaction("drop");
+    let mut eng = Engine::new();
+    let (mut placed, mut kept, mut fail) = (0usize, 0usize, String::new());
+    for (k, (_, src)) in docs.iter().enumerate() {
+        for (i, m) in src.masters().enumerate() {
+            let nu = MasterTexts::of(src, m).name_u;
+            match diagram_core::instance::import_master(&mut tx, src, m).and_then(|local| diagram_core::instance::place(&mut tx, page, local, (1000.0 + 1500.0 * i as f64) * MM, (1000.0 + 2000.0 * k as f64) * MM, fr)) {
+                Ok(s) => {
+                    let mut sheets = alloc::vec![SheetRef::Shape(s)];
+                    let mut stack = alloc::vec![s];
+                    while let Some(c) = stack.pop() {
+                        if let Some(sh) = tx.doc().shape(c) {
+                            for x in sh.children() {
+                                sheets.push(SheetRef::Shape(x));
+                                stack.push(x);
+                            }
+                        }
+                    }
+                    kept += eng.recalc(&mut tx, &sheets).map_or(usize::MAX / 2, |r| r.kept.len());
+                    placed += 1;
+                }
+                Err(e) => fail.push_str(&format!(" {nu}: {e:?}")),
+            }
+        }
+    }
+    let _ = tx.commit();
+    let (_, _, bad) = crate::stencil_shapes::engine_state(&doc);
+    let env = bad.iter().filter(|b| crate::stencil_plans::env_dependent(b)).count();
+    let bad: Vec<String> = bad.into_iter().filter(|b| !crate::stencil_plans::env_dependent(b)).collect();
+    let kept = kept.saturating_sub(env);
+    let want: usize = docs.iter().map(|(_, d)| d.masters().count()).sum();
+    h.check("stencils/furnishing/drop", fail.is_empty() && placed == want && kept == 0 && bad.is_empty(), format!("{placed} instances of {want}, recalc kept {kept}, errors {bad:?}{fail}"));
+}
+
+// the masters of a folder's stencil.txt (file stems)
+fn masters_of(folder: &'static str) -> Vec<String> {
+    let src = files_of("stencils", folder);
+    let Some(t) = src("stencil.txt") else { return Vec::new() };
+    t.lines().find_map(|l| l.strip_prefix("masters:")).map(|m| m.split(',').map(|x| String::from(x.trim())).collect()).unwrap_or_default()
+}
+
+// the text of a master source without its first line (the generator's note)
+fn body(text: &str) -> &str {
+    text.split_once('\n').map_or("", |x| x.1)
+}
+
+// the copies of P2 masters are their sources unchanged (make_furnishing.py was run after the last change
+// there); a master in several furnishing stencils is the same file in each
+fn copies(h: &mut H) {
+    let (mut n, mut bad) = (0usize, String::new());
+    let mut seen: Vec<(String, String, &str)> = Vec::new();
+    for folder in FOLDERS {
+        let src = files_of("stencils", folder);
+        for m in masters_of(folder) {
+            let Some(t) = src(&format!("{m}.master")) else {
+                bad.push_str(&format!(" {folder}/{m}: fehlt"));
+                continue;
+            };
+            let t = t.replace("\r\n", "\n");
+            let first = t.lines().next().unwrap_or("");
+            if let Some(rest) = first.split_once("Kopie von stencils/") {
+                let path = rest.1.split(".master").next().unwrap_or("");
+                let Some((pf, pm)) = path.split_once('/') else { continue };
+                let Some(&pf) = P2.iter().find(|x| **x == pf) else {
+                    bad.push_str(&format!(" {folder}/{m}: Kopie aus {pf}"));
+                    continue;
+                };
+                let orig = files_of("stencils", pf)(&format!("{pm}.master")).map(|x| x.replace("\r\n", "\n"));
+                n += 1;
+                if orig.as_deref().map(body) != Some(body(&t)) {
+                    bad.push_str(&format!(" {folder}/{m} != {pf}/{pm}"));
+                }
+            } else if let Some((_, other, ofolder)) = seen.iter().find(|(f, _, _)| *f == m) {
+                n += 1;
+                if *other != t {
+                    bad.push_str(&format!(" {folder}/{m} != {ofolder}/{m}"));
+                }
+            } else {
+                seen.push((m.clone(), t.clone(), folder));
+            }
+        }
+    }
+    h.check("stencils/furnishing/copies", n > 0 && bad.is_empty(), format!("{n} copies{bad}"));
+}
+
+// a cell of a shape (internal units)
+fn num(doc: &Document, s: ShapeRef, a: &CellAddr) -> f64 {
+    doc.resolve(SheetRef::Shape(s), a).num().unwrap_or(f64::NAN)
+}
+
+fn prop(tx: &mut Transaction, row: &str) -> CellAddr {
+    CellAddr::row(SecKey::one(tx.intern("Property")), RowKey::Named(tx.intern(row)), tx.intern("Value"))
+}
+
+// the size in the shape data both ways: Prop.Width 450 mm makes the base cabinet 450 mm wide, a width of
+// 900 mm set as the user does (through SETATREF) writes 900 mm into Prop.Width; the depth likewise
+fn sizes(h: &mut H, docs: &[(&str, Document)]) {
+    let Some(src) = find(docs, "cabinets") else { return };
+    let mut doc = vsdx::new_document(DocKind::Drawing, Measure::Metric);
+    let Some(page) = add_page(&mut doc, true, "1:50", 420.0, 297.0, 50.0) else { return };
+    let mut eng = Engine::new();
+    let mut tx = doc.transaction("sizes");
+    let Some(s) = at(&mut tx, &mut eng, src, page, "Base cabinet 1", (5000.0, 5000.0), (0.0, 0.0), None) else {
+        h.check("stencils/furnishing/sizes", false, String::from("no Base cabinet 1"));
+        return;
+    };
+    let (pw, pd) = (prop(&mut tx, "Width"), prop(&mut tx, "Depth"));
+    let (w, hh) = (tx.single("Width"), tx.single("Height"));
+    let w0 = num(tx.doc(), s, &w) / MM;
+    let _ = eng.user_set(&mut tx, SheetRef::Shape(s), &pw, Input::Value(Value::Num(450.0 * MM), Some(Unit::Millimeters)));
+    recalc(&mut tx, &mut eng, s);
+    let w1 = num(tx.doc(), s, &w) / MM;
+    let _ = eng.user_set(&mut tx, SheetRef::Shape(s), &w, Input::Value(Value::Num(900.0 * MM), Some(Unit::Millimeters)));
+    let _ = eng.user_set(&mut tx, SheetRef::Shape(s), &hh, Input::Value(Value::Num(650.0 * MM), Some(Unit::Millimeters)));
+    recalc(&mut tx, &mut eng, s);
+    let (w2, p2, d2) = (num(tx.doc(), s, &w) / MM, num(tx.doc(), s, &pw) / MM, num(tx.doc(), s, &pd) / MM);
+    let formula = tx.doc().sheet(SheetRef::Shape(s)).map(|_| crate::stencil_plans::formula_of(tx.doc(), s, "Width")).unwrap_or_default();
+    let _ = tx.commit();
+    let near = |a: f64, b: f64| (a - b).abs() < 0.01;
+    h.check(
+        "stencils/furnishing/sizes",
+        near(w0, 600.0) && near(w1, 450.0) && near(w2, 900.0) && near(p2, 900.0) && near(d2, 650.0) && formula.contains("SETATREF"),
+        format!("width {w0} -> data 450: {w1} -> width 900: {w2}, data {p2}, depth data {d2}, formula {formula:?}"),
+    );
+}
+
+// ---------------------------------------------------------------- the Visio counter-check
+
+/// diagramiotest --write-jd46-gegenprobe DIR: schablonen/ the seven stencils, metric and US;
+/// JD46-Probeblatt.vsdx; JD46-Alle-Shapes.vsdx (a page per stencil at 1:50); JD46-Groessen.vsdx (base
+/// cabinets for the size check); each with <name>-erwartet.tsv and a PNG of every page
+pub fn gegenprobe(dir: &str) -> i32 {
+    let mut ok = true;
+    let _ = plat::fs::mkdir_private(&format!("{dir}/schablonen"));
+    for folder in FOLDERS {
+        for m in [Measure::Metric, Measure::Us] {
+            match stencil::build_vssx(&files_of("stencils", folder), m) {
+                Ok((b, bytes)) => ok &= plat::write_file(&format!("{dir}/schablonen/{}", b.vssx_name()), &bytes),
+                Err(e) => {
+                    out(&format!("error: stencils/{folder}/{e}\n"));
+                    ok = false;
+                }
+            }
+        }
+    }
+    let save_all = |doc: &mut Document, name: &str| -> bool {
+        let mut ok = crate::stencil_business::save(doc, &format!("{dir}/{name}.vsdx"));
+        ok &= plat::write_file(&format!("{dir}/{name}-erwartet.tsv"), crate::stencil_plans::expected(doc).as_bytes());
+        let pages: Vec<PageRef> = doc.pages().collect();
+        for (k, &p) in pages.iter().enumerate() {
+            ok &= render_page(doc, p, &format!("{dir}/{name}-{}.png", k + 1), 110.0);
+        }
+        ok
+    };
+    match probe_doc() {
+        Some(mut doc) => ok &= save_all(&mut doc, "JD46-Probeblatt"),
+        None => ok = false,
+    }
+    let docs: Vec<(&'static str, Document)> = FOLDERS.iter().filter_map(|&f| built(f).ok().map(|d| (f, d))).collect();
+    ok &= docs.len() == FOLDERS.len();
+    match crate::stencil_plans::all_shapes_doc(&docs) {
+        Some((mut doc, good)) => {
+            ok &= good;
+            ok &= save_all(&mut doc, "JD46-Alle-Shapes");
+        }
+        None => ok = false,
+    }
+    match sizes_doc(&docs) {
+        Some(mut doc) => ok &= save_all(&mut doc, "JD46-Groessen"),
+        None => ok = false,
+    }
+    if ok { 0 } else { 1 }
+}
+
+// three base cabinets on a page of 1:50 (the script changes their shape data and widths in Visio), a
+// wall cabinet, a workstation and the refrigerator
+fn sizes_doc(docs: &[(&str, Document)]) -> Option<Document> {
+    let mut doc = vsdx::new_document(DocKind::Drawing, Measure::Metric);
+    let page = add_page(&mut doc, true, "Größen 1:50", 297.0, 210.0, 50.0)?;
+    let mut eng = Engine::new();
+    let mut tx = doc.transaction("sizes");
+    let c = find(docs, "cabinets")?;
+    for (k, nu) in ["Base cabinet 1", "Base cabinet 2", "Wall cabinet 2"].iter().enumerate() {
+        at(&mut tx, &mut eng, c, page, nu, (2000.0 + 1500.0 * k as f64, 7000.0), (0.0, 0.0), None)?;
+    }
+    at(&mut tx, &mut eng, find(docs, "workspaces")?, page, "L-shaped workstation", (3000.0, 3000.0), (0.0, 0.0), None)?;
+    at(&mut tx, &mut eng, find(docs, "appliances")?, page, "Refrigerator", (7000.0, 3000.0), (0.0, 0.0), None)?;
+    let _ = tx.commit();
+    Some(doc)
 }

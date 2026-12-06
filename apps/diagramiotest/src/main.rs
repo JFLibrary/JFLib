@@ -102,6 +102,8 @@
 //   diagramiotest --write-jd46-probe DIR   (JD46) probeblatt-jd46.vsdx and a PNG per page: the furnishing
 //                                         stencils at 1:20 beside P2 furniture, an office and a kitchen
 //                                         at 1:50 (stencil_furnishing.rs)
+//   diagramiotest --write-jd46-gegenprobe DIR   (JD46) the furnishing stencils, the probe sheet, every
+//                                         master and a drawing for the sizes for the Visio counter-check
 //   diagramiotest --write-jd46-overview DIR [--folder F]   (JD46) <folder>-alle.png and -alle-kontrast.png
 //                                         of the furnishing stencils
 //   diagramiotest --write-jd43-overview DIR   (JD43) <folder>-alle.png and -alle-kontrast.png of the
@@ -573,6 +575,10 @@ fn run() -> i32 {
         // (JD46) <folder>-alle.png and -alle-kontrast.png of the furnishing stencils
         return stencil_furnishing::overview(&dir, arg(&args, "--folder").as_deref());
     }
+    if let Some(dir) = arg(&args, "--write-jd46-gegenprobe") {
+        // (JD46) the stencils and drawings for the Visio counter-check
+        return stencil_furnishing::gegenprobe(&dir);
+    }
     if let Some(dir) = arg(&args, "--write-jd46-probe") {
         // (JD46) probeblatt-jd46.vsdx and a PNG per page
         return stencil_furnishing::probe(&dir);
@@ -918,6 +924,10 @@ fn run() -> i32 {
         // (JD39) the wireframe and website stencils
         if h.on("stencils/wireframe") {
             stencil_wireframe::run(&mut h);
+        }
+        // (JD46) the furnishing stencils
+        if h.on("stencils/furnishing") {
+            stencil_furnishing::run(&mut h);
         }
         // (JD42) the software stencils
         if h.on("stencils/sw") {

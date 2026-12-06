@@ -547,7 +547,7 @@ fn num_of(doc: &Document, s: ShapeRef, cell: &str) -> f64 {
     doc.sym(cell).and_then(|c| doc.resolve(SheetRef::Shape(s), &diagram_core::CellAddr::single(c)).num()).unwrap_or(f64::NAN)
 }
 
-fn formula_of(doc: &Document, s: ShapeRef, cell: &str) -> String {
+pub(crate) fn formula_of(doc: &Document, s: ShapeRef, cell: &str) -> String {
     let Some(c) = doc.sym(cell) else { return String::new() };
     match doc.resolve(SheetRef::Shape(s), &diagram_core::CellAddr::single(c)).cell.map(|c| c.formula) {
         Some(diagram_core::Formula::Expr(f)) => String::from(doc.str(f)),
@@ -702,7 +702,7 @@ pub(crate) fn expected(doc: &Document) -> String {
 
 // every master of the eight stencils, a page per stencil at 1:50 (A3 on paper): the shapes in
 // rows by the size each instance really has (paper-size masters keep their size on paper)
-fn all_shapes_doc(docs: &[(&'static str, Document)]) -> Option<(Document, bool)> {
+pub(crate) fn all_shapes_doc(docs: &[(&'static str, Document)]) -> Option<(Document, bool)> {
     let mut ok = true;
     let mut doc = vsdx::new_document(DocKind::Drawing, Measure::Metric);
     let mut eng = Engine::new();
