@@ -1,6 +1,7 @@
 # Erzeugt von stencils/make_mech.py (JD41) -- nicht von Hand ändern.
 # Bezug (ISO 5459): Rahmen 7 x 7 mm mit dem Buchstaben (Feld aus Prop.Letter), Linie zum Dreieck (gefüllt oder offen)
-# am gelben Punkt, dessen Grundlinie auf dem Element liegt.  Visio: Bezug (neu); Bezug (alt) = offenes Dreieck.
+# am gelben Punkt, dessen Grundlinie auf dem Element liegt.  Visio: Bezug (neu); Bezug (alt) und Bezugssymbol sind
+# Voreinstellungen desselben Bausteins in sym_gdt2.py.
 master: Datum feature
 name.de: Bezug
 name.en: Datum feature
@@ -12,11 +13,11 @@ prompt.en: Datum feature indicator to ISO 5459: a letter in a frame, a line to t
 prompt.es: Indicador de referencia según ISO 5459: letra en un marco, línea al triángulo sobre el elemento; la letra de los datos de forma.
 prompt.it: Indicatore di riferimento secondo ISO 5459: lettera in un riquadro, linea al triangolo sull'elemento; la lettera dai dati forma.
 prompt.fr: Indicateur de référence selon l'ISO 5459 : lettre dans un cadre, ligne vers le triangle sur l'élément ; la lettre tirée des données.
-keywords.de: Bezug, Bezugsbuchstabe, Bezugsdreieck, Bezugselement, ISO 5459, ISO 1101
+keywords.de: Bezug, Bezugsbuchstabe, Bezugsdreieck, Bezugselement, Bezug (neu), ISO 5459, ISO 1101
 keywords.en: datum, datum letter, datum triangle, datum feature, ISO 5459, ISO 1101
-keywords.es: referencia, letra de referencia, triángulo, ISO 5459
-keywords.it: riferimento, lettera, triangolo, ISO 5459
-keywords.fr: référence, lettre de référence, triangle, ISO 5459
+keywords.es: referencia, letra de referencia, triángulo, elemento de referencia, ISO 5459
+keywords.it: riferimento, lettera, triangolo, elemento di riferimento, ISO 5459
+keywords.fr: référence, lettre de référence, triangle, élément de référence, ISO 5459
 line_style: Connector
 fill_style: Normal
 text_style: Normal

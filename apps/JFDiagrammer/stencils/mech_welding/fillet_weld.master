@@ -11,11 +11,11 @@ prompt.en: Elementary symbol fillet weld to ISO 2553: a right triangle; put its 
 prompt.es: Símbolo elemental soldadura en ángulo según ISO 2553: un triángulo rectángulo; ponga su borde inferior sobre una línea de referencia.
 prompt.it: Simbolo elementare saldatura d'angolo secondo ISO 2553: un triangolo rettangolo; posa il bordo inferiore su una linea di riferimento.
 prompt.fr: Symbole élémentaire soudure d'angle selon l'ISO 2553 : un triangle rectangle ; posez son bord inférieur sur une ligne de référence.
-keywords.de: Kehlnaht, Nahtsymbol, Schweißsymbol, ISO 2553
-keywords.en: fillet weld, weld symbol, welding symbol, ISO 2553
-keywords.es: soldadura en ángulo, símbolo, ISO 2553
-keywords.it: saldatura d'angolo, simbolo, ISO 2553
-keywords.fr: soudure d'angle, symbole, ISO 2553
+keywords.de: Kehlnaht, Nahtsymbol, Grundsymbol, Aussparung, Schweißsymbol, ISO 2553
+keywords.en: fillet weld, weld symbol, elementary symbol, welding symbol, ISO 2553
+keywords.es: soldadura en ángulo, símbolo, símbolo elemental, cordón, ISO 2553
+keywords.it: saldatura d'angolo, simbolo, simbolo elementare, cordone, ISO 2553
+keywords.fr: soudure d'angle, symbole, symbole élémentaire, cordon, ISO 2553
 line_style: Connector
 fill_style: Normal
 text_style: Normal

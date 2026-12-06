@@ -1,0 +1,95 @@
+# Erzeugt von stencils/make_mech.py (JD41) -- nicht von Hand ändern.
+# Rundum-Kennzeichen (ISO 1101): Kreis Ø3 mm, ein zweiter Ø1,8 mm für „allseitig“ (all over, ISO 1101:2017); an den Knick
+# der Hinweislinie zu setzen (Toleranzrahmen und Oberflächenangabe haben ihn auch als Schalter).  Visio: Rundumbe….
+master: All around symbol
+name.de: Rundum-Kennzeichen
+name.en: All around symbol
+name.es: Símbolo todo alrededor
+name.it: Simbolo tutto attorno
+name.fr: Symbole tout autour
+prompt.de: Kreis „rundum“ nach ISO 1101 (zwei Kreise: allseitig); in Texthöhe (10 pt), zum Setzen an den Knick der Hinweislinie.
+prompt.en: Circle "all around" to ISO 1101 (two circles: all over); in text height (10 pt), to put at the bend of the leader.
+prompt.es: Círculo "todo alrededor" según ISO 1101 (dos círculos: toda la superficie); a la altura del texto (10 pt), para poner en el codo de la línea.
+prompt.it: Cerchio "tutto attorno" secondo ISO 1101 (due cerchi: su tutte le superfici); all'altezza del testo (10 pt), da mettere nella piega della linea.
+prompt.fr: Cercle « tout autour » selon l'ISO 1101 (deux cercles : partout) ; à la hauteur du texte (10 pt), à placer au coude de la ligne de repère.
+keywords.de: Rundum, Rundumbezeichnung, ringsum, allseitig, Kreis, ISO 1101
+keywords.en: all around, all-around symbol, all over, circle, ISO 1101
+keywords.es: todo alrededor, círculo, ISO 1101, símbolo, contorno
+keywords.it: tutto attorno, cerchio, ISO 1101, simbolo, contorno
+keywords.fr: tout autour, partout, cercle, ISO 1101, symbole, contour
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = GUARD(4*User.U)
+Height = GUARD(4*User.U)
+LockWidth = 1
+LockHeight = 1
+FillForegnd = LineColor
+FillPattern = 1
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+LinePattern = 1
+ShdwPattern = 0
+
+[User]
+msvShapeCategories: Value = "Mechanical;Annotation"
+# ein Papiermillimeter (US 0,04 in) im Maßstab der Seite
+U: Value = 1 mm*ThePage!DrawingScale/ThePage!PageScale
+   Value.us = 0.04 in*ThePage!DrawingScale/ThePage!PageScale
+A: Value = MAX(0,LOOKUP(Prop.Extent,Prop.Extent.Format))
+
+[Property]
+Extent: Type = 1
+        Label.de = "Geltungsbereich"
+        Label.en = "Extent"
+        Label.es = "Alcance"
+        Label.it = "Estensione"
+        Label.fr = "Étendue"
+        Prompt.de = "Rundum (der Umriss in der Ansicht) oder allseitig (das ganze Teil)"
+        Prompt.en = "All around (the outline in the view) or all over (the whole part)"
+        Prompt.es = "Todo alrededor (el contorno) o toda la superficie (la pieza entera)"
+        Prompt.it = "Tutto attorno (il contorno) o su tutte le superfici (il pezzo intero)"
+        Prompt.fr = "Tout autour (le contour) ou partout (la pièce entière)"
+        Format.de = "Rundum;Allseitig"
+        Format.en = "All around;All over"
+        Format.es = "Todo alrededor;Toda la superficie"
+        Format.it = "Tutto attorno;Su tutte le superfici"
+        Format.fr = "Tout autour;Partout"
+        Value = INDEX(0,Prop.Extent.Format)
+
+[Actions]
+Extent: Action = 0
+        Menu.de = "Geltungsbereich"
+        Menu.en = "Extent"
+        Menu.es = "Alcance"
+        Menu.it = "Estensione"
+        Menu.fr = "Étendue"
+Extent0: Action = SETF(GETREF(Prop.Extent),"INDEX(0,Prop.Extent.Format)")
+         Checked = User.A=0; FlyoutChild = TRUE
+         Menu.de = "Rundum"
+         Menu.en = "All around"
+         Menu.es = "Todo alrededor"
+         Menu.it = "Tutto attorno"
+         Menu.fr = "Tout autour"
+Extent1: Action = SETF(GETREF(Prop.Extent),"INDEX(1,Prop.Extent.Format)")
+         Checked = User.A=1; FlyoutChild = TRUE
+         Menu.de = "Allseitig"
+         Menu.en = "All over"
+         Menu.es = "Toda la superficie"
+         Menu.it = "Su tutte le superfici"
+         Menu.fr = "Partout"
+
+[Geometry]
+NoFill = TRUE
+Ellipse  X = 2*User.U; Y = 2*User.U; A = 2*User.U+1.5*User.U; B = 2*User.U; C = 2*User.U; D = 2*User.U+1.5*User.U
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(User.A=1)
+Ellipse  X = 2*User.U; Y = 2*User.U; A = 2*User.U+0.9*User.U; B = 2*User.U; C = 2*User.U; D = 2*User.U+0.9*User.U

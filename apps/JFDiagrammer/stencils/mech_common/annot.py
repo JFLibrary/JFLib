@@ -15,7 +15,8 @@
 #
 # A table builds an Annot (a plans_common.Master with these cells) and adds geometry with lines(),
 # fill() and items() (make_pid / strokes items in paper mm, placed at an offset); coordinates are
-# formulas or numbers of paper millimetres (multiplied by User.U).
+# formulas or numbers of paper millimetres (multiplied by User.U).  text_block() is a free text of
+# its own (the shape's text, resizable), for the "Textblock" masters of both stencils.
 
 import plans_common as PC
 from make_pid import T, flat
@@ -195,6 +196,38 @@ def text_part(name, pinx, piny, width, height, fields, texts=None, hide=None, si
     for f in fields:
         out += f"Row  Value = {f['value']}; Format = {f.get('format', q('@'))}; Type = {f.get('type', 0)}\n"
     out += "\n[Geometry]\nNoFill = TRUE\nNoLine = TRUE\n" + "".join(PC.rect("0", "0", "Width", "Height"))
+    return out
+
+
+def text_block(nameu, file, names, desc, keywords, comment, text, w=40, h=8, size="10 pt", align=0):
+    """a free text in paper size (Visio's "Textblock"): the shape's own text (`text`, five languages)
+    in `size`, dark, no geometry and no margins, resizable (`w` x `h` paper mm at first)"""
+    a = Annot(nameu, file, names, desc, keywords, w, h, comment, text=text)
+    a.extra = [("Width", u(w)), ("Height", u(h)), ("LockWidth", "0"), ("LockHeight", "0"), ("VerticalAlign", "1"),
+               ("LeftMargin", "0 pt"), ("RightMargin", "0 pt"), ("TopMargin", "0 pt"), ("BottomMargin", "0 pt")]
+    a.chars = [{"Size": size}]
+    a.paras = [{"HorzAlign": str(align)}]
+    return a
+
+
+def low(s):
+    """a name inside a sentence (not German): its first letter small"""
+    return s[:1].lower() + s[1:]
+
+
+def kw_join(*parts):
+    """keywords of five languages from parts (dicts of five comma lists, or None), duplicates (any
+    case) and empty words left out"""
+    out = {}
+    for l in LANGS:
+        seen = []
+        for p in parts:
+            if p is None:
+                continue
+            for w in p[l].split(", "):
+                if w and w.lower() not in [s.lower() for s in seen]:
+                    seen.append(w)
+        out[l] = ", ".join(seen)
     return out
 
 

@@ -1,0 +1,129 @@
+# Erzeugt von stencils/make_mech.py (JD41) -- nicht von Hand ändern.
+# Bördelnaht (ISO 2553:2019 Tabelle 1 Nr. 20, Abschnitt 4.5.6): Bördelstumpfstoß zwei Viertelkreise r 2,4 mm, die in
+# Senkrechte übergehen (beide Bleche gebördelt); Bördeleckstoß (Liste) eine Senkrechte und ein Viertelkreis (ein Blech
+# gebördelt) -- diese Form ist eine Deutung von Tabelle 4 der Norm.  Visio: Flanschkante, Flanschecke.
+master: Flanged butt weld
+name.de: Bördelnaht
+name.en: Flanged butt weld
+name.es: Soldadura con bordes levantados
+name.it: Saldatura a lembi rialzati
+name.fr: Soudure sur bords relevés
+prompt.de: Grundsymbol Bördelnaht nach ISO 2553 am Bördelstumpf- oder Bördeleckstoß; setzen Sie es mit der Unterkante auf eine Bezugslinie.
+prompt.en: Elementary symbol flanged weld to ISO 2553 at a flanged butt or corner joint; put its lower edge on a reference line.
+prompt.es: Símbolo elemental de soldadura con bordes levantados según ISO 2553, a tope o en esquina; ponga su borde inferior sobre una línea de referencia.
+prompt.it: Simbolo elementare saldatura a lembi rialzati secondo ISO 2553, testa a testa o d'angolo; posa il bordo inferiore su una linea di riferimento.
+prompt.fr: Symbole élémentaire soudure sur bords relevés selon l'ISO 2553, bout à bout ou d'angle ; posez son bord inférieur sur une ligne de référence.
+keywords.de: Bördelnaht, Bördelstoß, Flanschkante, Flanschecke, Nahtsymbol, Grundsymbol, ISO 2553
+keywords.en: flanged butt weld, edge flange, corner flange, flange, weld symbol, elementary symbol, ISO 2553
+keywords.es: bordes levantados, brida, borde, símbolo de soldadura, símbolo elemental, ISO 2553
+keywords.it: lembi rialzati, flangia, bordo, simbolo di saldatura, simbolo elementare, ISO 2553
+keywords.fr: bords relevés, bord tombé, bride, symbole de soudure, symbole élémentaire, ISO 2553
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = GUARD(8*User.U)
+Height = GUARD(6*User.U)
+LockWidth = 1
+LockHeight = 1
+FillForegnd = LineColor
+FillPattern = 1
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+LinePattern = 1
+ShdwPattern = 0
+
+[User]
+msvShapeCategories: Value = "Mechanical;Annotation"
+# ein Papiermillimeter (US 0,04 in) im Maßstab der Seite
+U: Value = 1 mm*ThePage!DrawingScale/ThePage!PageScale
+   Value.us = 0.04 in*ThePage!DrawingScale/ThePage!PageScale
+J: Value = MAX(0,LOOKUP(Prop.Joint,Prop.Joint.Format))
+
+[Property]
+Joint: Type = 1
+       Label.de = "Stoß"
+       Label.en = "Joint"
+       Label.es = "Unión"
+       Label.it = "Giunto"
+       Label.fr = "Joint"
+       Prompt.de = "Beide Bleche gebördelt (Stumpfstoß) oder eines (Eckstoß)"
+       Prompt.en = "Both sheets flanged (butt) or one (corner)"
+       Prompt.es = "Ambas chapas levantadas (a tope) o una (esquina)"
+       Prompt.it = "Entrambe le lamiere rialzate (testa) o una (angolo)"
+       Prompt.fr = "Les deux tôles relevées (bout à bout) ou une seule (angle)"
+       Format.de = "Bördelstumpfstoß;Bördeleckstoß"
+       Format.en = "Flanged butt joint;Flanged corner joint"
+       Format.es = "Unión a tope con bordes levantados;Unión en esquina con borde levantado"
+       Format.it = "Giunto testa a testa a lembi rialzati;Giunto d'angolo a lembo rialzato"
+       Format.fr = "Joint bout à bout à bords relevés;Joint d'angle à bord relevé"
+       Value = INDEX(0,Prop.Joint.Format)
+
+[Actions]
+Joint: Action = 0
+       Menu.de = "Stoß"
+       Menu.en = "Joint"
+       Menu.es = "Unión"
+       Menu.it = "Giunto"
+       Menu.fr = "Joint"
+Joint0: Action = SETF(GETREF(Prop.Joint),"INDEX(0,Prop.Joint.Format)")
+        Checked = User.J=0; FlyoutChild = TRUE
+        Menu.de = "Bördelstumpfstoß"
+        Menu.en = "Flanged butt joint"
+        Menu.es = "Unión a tope con bordes levantados"
+        Menu.it = "Giunto testa a testa a lembi rialzati"
+        Menu.fr = "Joint bout à bout à bords relevés"
+Joint1: Action = SETF(GETREF(Prop.Joint),"INDEX(1,Prop.Joint.Format)")
+        Checked = User.J=1; FlyoutChild = TRUE
+        Menu.de = "Bördeleckstoß"
+        Menu.en = "Flanged corner joint"
+        Menu.es = "Unión en esquina con borde levantado"
+        Menu.it = "Giunto d'angolo a lembo rialzato"
+        Menu.fr = "Joint d'angle à bord relevé"
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(User.J=0)
+MoveTo  X = 1*User.U; Y = 0
+EllipticalArcTo  X = 3.4*User.U; Y = 2.4*User.U; A = 2.6971*User.U; B = 0.7029*User.U; C = 0 deg; D = 1
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(User.J=0)
+MoveTo  X = 3.4*User.U; Y = 2.4*User.U
+LineTo  X = 3.4*User.U; Y = 4.4*User.U
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(User.J=0)
+MoveTo  X = 7*User.U; Y = 0
+EllipticalArcTo  X = 4.6*User.U; Y = 2.4*User.U; A = 5.3029*User.U; B = 0.7029*User.U; C = 0 deg; D = 1
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(User.J=0)
+MoveTo  X = 4.6*User.U; Y = 2.4*User.U
+LineTo  X = 4.6*User.U; Y = 4.4*User.U
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(User.J=1)
+MoveTo  X = 3.4*User.U; Y = 0
+LineTo  X = 3.4*User.U; Y = 4.4*User.U
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(User.J=1)
+MoveTo  X = 7*User.U; Y = 0
+EllipticalArcTo  X = 4.6*User.U; Y = 2.4*User.U; A = 5.3029*User.U; B = 0.7029*User.U; C = 0 deg; D = 1
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(User.J=1)
+MoveTo  X = 4.6*User.U; Y = 2.4*User.U
+LineTo  X = 4.6*User.U; Y = 4.4*User.U

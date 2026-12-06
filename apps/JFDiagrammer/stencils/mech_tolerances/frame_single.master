@@ -1,0 +1,170 @@
+# Erzeugt von stencils/make_mech.py (JD41) -- nicht von Hand ändern.
+# Einfacher Rahmen: eine Zelle 7 mm hoch, so breit wie ihr Text (2,1 mm je Zeichen, mindestens 10 mm), der Wert als Feld
+# aus Prop.Value.  Deutung: das theoretisch genaue Maß (TED) nach ISO 1101 / ISO 129-1, das im Rahmen in der Maßlinie
+# steht; darum ohne Hinweislinie voreingestellt (einschaltbar wie beim Toleranzrahmen).  Visio: Einfacher Rahmen.
+master: Single-cell frame
+name.de: Einfacher Rahmen
+name.en: Single-cell frame
+name.es: Marco simple
+name.it: Riquadro semplice
+name.fr: Cadre simple
+prompt.de: Rahmen mit einem Feld, etwa für ein theoretisch genaues Maß nach ISO 1101 (ISO 129-1); der Wert aus den Shape-Daten.
+prompt.en: Frame with one cell, e.g. for a theoretically exact dimension to ISO 1101 (ISO 129-1); the value from the shape data.
+prompt.es: Marco de una casilla, p. ej. para una cota teóricamente exacta según ISO 1101 (ISO 129-1); el valor de los datos de forma.
+prompt.it: Riquadro a una casella, ad es. per una quota teoricamente esatta secondo ISO 1101 (ISO 129-1); il valore dai dati forma.
+prompt.fr: Cadre à une case, par ex. pour une cote théoriquement exacte selon l'ISO 1101 (ISO 129-1) ; la valeur tirée des données.
+keywords.de: Einfacher Rahmen, theoretisch genaues Maß, TED, Rahmenmaß, ISO 1101, ISO 129-1
+keywords.en: single-cell frame, theoretically exact dimension, TED, basic dimension, ISO 1101, ISO 129-1
+keywords.es: marco simple, cota teóricamente exacta, cota básica, ISO 1101, ISO 129-1
+keywords.it: riquadro semplice, quota teoricamente esatta, quota di base, ISO 1101, ISO 129-1
+keywords.fr: cadre simple, cote théoriquement exacte, cote encadrée, ISO 1101, ISO 129-1
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = GUARD(User.W)
+Height = GUARD(7*User.U)
+LockWidth = 1
+LockHeight = 1
+FillForegnd = LineColor
+FillPattern = 1
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+LinePattern = 1
+ShdwPattern = 0
+SelectMode = 0
+DisplayMode = 1
+
+[User]
+msvShapeCategories: Value = "Mechanical;Annotation"
+# ein Papiermillimeter (US 0,04 in) im Maßstab der Seite
+U: Value = 1 mm*ThePage!DrawingScale/ThePage!PageScale
+   Value.us = 0.04 in*ThePage!DrawingScale/ThePage!PageScale
+# Breite aus dem Text
+W: Value = MAX(10*User.U,LEN(Prop.Value)*2.1*User.U+3*User.U)
+# Spitze der Hinweislinie
+Ax: Value = Controls.Leader
+Ay: Value = Controls.Leader.Y
+# die Seite, an der die Hinweislinie beginnt
+Sx: Value = IF(User.Ax<Width*0.5,0,Width)
+# der letzte Teil der Hinweislinie senkrecht
+Vert: Value = ABS(User.Ay-Height*0.5)>0.5*User.U
+Dx: Value = IF(User.Vert,0,IF(User.Ax<User.Sx,-1,1))
+Dy: Value = IF(User.Vert,IF(User.Ay<Height*0.5,-1,1),0)
+
+[Property]
+Value: Type = 0
+       Label.de = "Wert"
+       Label.en = "Value"
+       Label.es = "Valor"
+       Label.it = "Valore"
+       Label.fr = "Valeur"
+       Prompt.de = "Der Text im Rahmen, etwa das theoretisch genaue Maß"
+       Prompt.en = "The text in the frame, e.g. the theoretically exact dimension"
+       Prompt.es = "El texto del marco, p. ej. la cota teóricamente exacta"
+       Prompt.it = "Il testo nel riquadro, ad es. la quota teoricamente esatta"
+       Prompt.fr = "Le texte du cadre, par ex. la cote théoriquement exacte"
+       Value = "25"
+Leader: Type = 3
+        Label.de = "Bezugslinie"
+        Label.en = "Leader"
+        Label.es = "Línea de referencia"
+        Label.it = "Linea di richiamo"
+        Label.fr = "Ligne de repère"
+        Prompt.de = "Ja: eine Hinweislinie mit Pfeil führt zum tolerierten Element"
+        Prompt.en = "Yes: a leader with an arrow points to the toleranced feature"
+        Prompt.es = "Sí: una línea de referencia con flecha señala el elemento tolerado"
+        Prompt.it = "Sì: una linea di richiamo con freccia indica l'elemento tollerato"
+        Prompt.fr = "Oui : une ligne de repère avec flèche désigne l'élément tolérancé"
+        Value = FALSE
+
+[Actions]
+Leader: Action = SETF(GETREF(Prop.Leader),NOT(Prop.Leader))
+        Checked = Prop.Leader
+        Menu.de = "Bezugslinie"
+        Menu.en = "Leader"
+        Menu.es = "Línea de referencia"
+        Menu.it = "Linea di richiamo"
+        Menu.fr = "Ligne de repère"
+
+[Controls]
+Leader: X = -12*User.U; Y = -10*User.U
+        XDyn = Controls.Leader; YDyn = Controls.Leader.Y
+        XCon = 0; YCon = 0; CanGlue = FALSE
+        Tip.de = "Pfeil auf das tolerierte Element ziehen"
+        Tip.en = "Drag the arrow onto the toleranced feature"
+        Tip.es = "Arrastre la flecha al elemento tolerado"
+        Tip.it = "Trascina la freccia sull'elemento tollerato"
+        Tip.fr = "Faites glisser la flèche sur l'élément tolérancé"
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(Prop.Leader)
+MoveTo  X = User.Sx; Y = Height*0.5
+LineTo  X = User.Ax; Y = Height*0.5
+LineTo  X = User.Ax; Y = User.Ay
+
+[Geometry]
+NoLine = TRUE
+NoShow = NOT(Prop.Leader)
+MoveTo  X = User.Ax; Y = User.Ay
+LineTo  X = User.Ax-(User.Dx)*3*User.U-(User.Dy)*0.9*User.U; Y = User.Ay-(User.Dy)*3*User.U+(User.Dx)*0.9*User.U
+LineTo  X = User.Ax-(User.Dx)*3*User.U+(User.Dy)*0.9*User.U; Y = User.Ay-(User.Dy)*3*User.U-(User.Dx)*0.9*User.U
+LineTo  X = User.Ax; Y = User.Ay
+
+[Part Value]
+# der Wert im Rahmen
+text.de: {fld 0}
+text.en: {fld 0}
+text.es: {fld 0}
+text.it: {fld 0}
+text.fr: {fld 0}
+
+[Shape]
+PinX = GUARD(Sheet.1!Width*0.5)
+PinY = GUARD(Sheet.1!Height*0.5)
+Width = GUARD(Sheet.1!Width)
+Height = GUARD(Sheet.1!Height)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+LineColor = Sheet.1!LineColor
+FillForegnd = Sheet.1!FillForegnd
+ShdwPattern = 0
+LockTextEdit = 1
+QuickStyleFontMatrix = 1
+VerticalAlign = 1
+LeftMargin = 0 pt
+RightMargin = 0 pt
+TopMargin = 0 pt
+BottomMargin = 0 pt
+
+[Character]
+Row  Size = 10 pt
+
+[Paragraph]
+Row  HorzAlign = 1
+
+[Field]
+Row  Value = Sheet.1!Prop.Value; Format = "@"; Type = 0
+
+[Geometry]
+NoFill = TRUE
+NoLine = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0

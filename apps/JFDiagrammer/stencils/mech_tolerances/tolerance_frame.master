@@ -1,7 +1,8 @@
 # Erzeugt von stencils/make_mech.py (JD41) -- nicht von Hand ändern.
 # Toleranzrahmen (ISO 1101): Zellen 7 mm hoch, Wertzelle so breit wie ihr Text (2,1 mm je Zeichen, mindestens 12 mm),
-# eine Zelle je nicht leerem Bezug; die 14 Toleranzarten als Zeichnung, Zusatzzeichen eingekreist.  Voreingestellt
-# Position Ø0,05 A B.  Visio: Basisrahmen, 1 / 2 / 3 Bezugsrah…, Einfacher Rahmen.
+# eine Zelle je nicht leerem Bezug; die 14 Toleranzarten als Zeichnung, Zusatzzeichen eingekreist, Rundum-Kreis am
+# Knick der Hinweislinie.  Voreingestellt Position Ø0,05 A B.  Der allgemeine Rahmen; Visios Basisrahmen,
+# 1 / 2 / 3 Bezugsrah…, Einfacher Rahmen und die 14 Toleranzarten sind eigene Master (sym_gdt2.py).
 master: Tolerance frame
 name.de: Toleranzrahmen
 name.en: Tolerance frame
@@ -178,6 +179,18 @@ Leader: Type = 3
         Prompt.it = "Sì: una linea di richiamo con freccia indica l'elemento tollerato"
         Prompt.fr = "Oui : une ligne de repère avec flèche désigne l'élément tolérancé"
         Value = TRUE
+AllAround: Type = 3
+           Label.de = "Rundum"
+           Label.en = "All around"
+           Label.es = "Todo alrededor"
+           Label.it = "Tutto attorno"
+           Label.fr = "Tout autour"
+           Prompt.de = "Ja: die Toleranz gilt rundum am Umriss (Kreis am Knick der Hinweislinie, ISO 1101)"
+           Prompt.en = "Yes: the tolerance applies all around the outline (circle at the bend of the leader, ISO 1101)"
+           Prompt.es = "Sí: la tolerancia vale en todo el contorno (círculo en el codo de la línea, ISO 1101)"
+           Prompt.it = "Sì: la tolleranza vale su tutto il contorno (cerchio nella piega della linea, ISO 1101)"
+           Prompt.fr = "Oui : la tolérance s'applique sur tout le contour (cercle au coude de la ligne, ISO 1101)"
+           Value = FALSE
 
 [Actions]
 Characteristic: Action = 0
@@ -346,6 +359,13 @@ Leader: Action = SETF(GETREF(Prop.Leader),NOT(Prop.Leader))
         Menu.es = "Línea de referencia"
         Menu.it = "Linea di richiamo"
         Menu.fr = "Ligne de repère"
+AllAround: Action = SETF(GETREF(Prop.AllAround),NOT(Prop.AllAround))
+           Checked = Prop.AllAround
+           Menu.de = "Rundum"
+           Menu.en = "All around"
+           Menu.es = "Todo alrededor"
+           Menu.it = "Tutto attorno"
+           Menu.fr = "Tout autour"
 
 [Controls]
 Leader: X = -12*User.U; Y = -10*User.U
@@ -652,6 +672,11 @@ MoveTo  X = User.Ax; Y = User.Ay
 LineTo  X = User.Ax-(User.Dx)*3*User.U-(User.Dy)*0.9*User.U; Y = User.Ay-(User.Dy)*3*User.U+(User.Dx)*0.9*User.U
 LineTo  X = User.Ax-(User.Dx)*3*User.U+(User.Dy)*0.9*User.U; Y = User.Ay-(User.Dy)*3*User.U-(User.Dx)*0.9*User.U
 LineTo  X = User.Ax; Y = User.Ay
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(AND(Prop.Leader,Prop.AllAround))
+Ellipse  X = User.Ax; Y = Height*0.5; A = User.Ax+1.5*User.U; B = Height*0.5; C = User.Ax; D = Height*0.5+1.5*User.U
 
 [Part Value]
 # der Toleranzwert, Ø davor

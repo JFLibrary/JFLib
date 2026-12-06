@@ -1,0 +1,53 @@
+# Erzeugt von stencils/make_mech.py (JD41) -- nicht von Hand ändern.
+# HU-Naht (Nr. 7; bis ISO 2553:2013 J-Naht): Senkrechte, Viertelkreis r 2,2 mm nach rechts oben.  Visio: J-Fuge.
+master: Single-J butt weld
+name.de: HU-Naht (J-Naht)
+name.en: Single-J butt weld
+name.es: Soldadura en J
+name.it: Saldatura a J
+name.fr: Soudure en J
+prompt.de: Grundsymbol HU-Naht (J-Naht) nach ISO 2553; setzen Sie es mit der Unterkante auf eine Bezugslinie.
+prompt.en: Elementary symbol single-J butt weld to ISO 2553; put its lower edge on a reference line.
+prompt.es: Símbolo elemental soldadura en J según ISO 2553; ponga su borde inferior sobre una línea de referencia.
+prompt.it: Simbolo elementare saldatura a J secondo ISO 2553; posa il bordo inferiore su una linea di riferimento.
+prompt.fr: Symbole élémentaire soudure en J selon l'ISO 2553 ; posez son bord inférieur sur une ligne de référence.
+keywords.de: HU-Naht (J-Naht), Stumpfnaht, J-Naht, Halb-U, J-Fuge, Nahtsymbol, Grundsymbol, ISO 2553
+keywords.en: single-J butt weld, butt weld, J groove, single-J, weld symbol, elementary symbol, ISO 2553
+keywords.es: soldadura en J, soldadura a tope, ranura en J, símbolo de soldadura, símbolo elemental, ISO 2553
+keywords.it: saldatura a J, saldatura di testa, cianfrino a J, simbolo di saldatura, simbolo elementare, ISO 2553
+keywords.fr: soudure en J, soudure bout à bout, chanfrein en J, symbole de soudure, symbole élémentaire, ISO 2553
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = GUARD(8*User.U)
+Height = GUARD(6*User.U)
+LockWidth = 1
+LockHeight = 1
+FillForegnd = LineColor
+FillPattern = 1
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+LinePattern = 1
+ShdwPattern = 0
+
+[User]
+msvShapeCategories: Value = "Mechanical;Annotation"
+# ein Papiermillimeter (US 0,04 in) im Maßstab der Seite
+U: Value = 1 mm*ThePage!DrawingScale/ThePage!PageScale
+   Value.us = 0.04 in*ThePage!DrawingScale/ThePage!PageScale
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 3*User.U; Y = 0
+LineTo  X = 3*User.U; Y = 4.4*User.U
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 3*User.U; Y = 2.2*User.U
+EllipticalArcTo  X = 5.2*User.U; Y = 4.4*User.U; A = 4.5556*User.U; B = 2.8444*User.U; C = 0 deg; D = 1

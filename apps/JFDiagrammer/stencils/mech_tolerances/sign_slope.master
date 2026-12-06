@@ -1,0 +1,103 @@
+# Erzeugt von stencils/make_mech.py (JD41) -- nicht von Hand ändern.
+# Neigungszeichen (ISO 129-1, DIN 406-11): rechtwinkliges Dreieck 3 x 1,4 mm, die Schräge in Richtung der Neigung
+# (Liste steigend/fallend), vor dem Neigungswert (etwa 1:20).  Visio: Neigung (das Maßzeichen; die Toleranzart
+# Neigung ist der Master Neigung/Angularity tolerance).
+master: Slope symbol
+name.de: Neigungszeichen
+name.en: Slope symbol
+name.es: Símbolo de pendiente
+name.it: Simbolo di pendenza
+name.fr: Symbole de pente
+prompt.de: Zeichen für die Neigung einer Fläche nach ISO 129-1; die Richtung im Kontextmenü; in Texthöhe (10 pt), zum Setzen vor die Maßzahl.
+prompt.en: Slope symbol of a surface to ISO 129-1; the direction in the context menu; in text height (10 pt), to put in front of the value.
+prompt.es: Símbolo de pendiente según ISO 129-1; la dirección en el menú contextual; a la altura del texto (10 pt), para poner delante de la cifra.
+prompt.it: Simbolo di pendenza secondo ISO 129-1; la direzione nel menu contestuale; all'altezza del testo (10 pt), da mettere davanti alla quota.
+prompt.fr: Symbole de pente selon l'ISO 129-1 ; la direction dans le menu contextuel ; à la hauteur du texte (10 pt), à placer devant la cote.
+keywords.de: Neigung, Neigungszeichen, Gefälle, Steigung, Maßzeichen, Symbol, ISO 129-1
+keywords.en: slope, inclination, gradient, dimensioning symbol, sign, ISO 129-1
+keywords.es: pendiente, inclinación, símbolo de cota, signo, ISO 129-1
+keywords.it: pendenza, inclinazione, simbolo di quotatura, segno, ISO 129-1
+keywords.fr: pente, inclinaison, symbole de cotation, signe, ISO 129-1
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = GUARD(3.6*User.U)
+Height = GUARD(3*User.U)
+LockWidth = 1
+LockHeight = 1
+FillForegnd = LineColor
+FillPattern = 1
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+LinePattern = 1
+ShdwPattern = 0
+
+[User]
+msvShapeCategories: Value = "Mechanical;Annotation"
+# ein Papiermillimeter (US 0,04 in) im Maßstab der Seite
+U: Value = 1 mm*ThePage!DrawingScale/ThePage!PageScale
+   Value.us = 0.04 in*ThePage!DrawingScale/ThePage!PageScale
+D: Value = MAX(0,LOOKUP(Prop.Direction,Prop.Direction.Format))
+
+[Property]
+Direction: Type = 1
+           Label.de = "Richtung"
+           Label.en = "Direction"
+           Label.es = "Dirección"
+           Label.it = "Direzione"
+           Label.fr = "Direction"
+           Prompt.de = "In welche Richtung die Fläche fällt"
+           Prompt.en = "Which way the surface falls"
+           Prompt.es = "Hacia dónde cae la superficie"
+           Prompt.it = "Verso dove scende la superficie"
+           Prompt.fr = "Dans quel sens la surface descend"
+           Format.de = "Steigend nach rechts;Fallend nach rechts"
+           Format.en = "Rising to the right;Falling to the right"
+           Format.es = "Ascendente a la derecha;Descendente a la derecha"
+           Format.it = "Crescente verso destra;Decrescente verso destra"
+           Format.fr = "Montant vers la droite;Descendant vers la droite"
+           Value = INDEX(0,Prop.Direction.Format)
+
+[Actions]
+Direction: Action = 0
+           Menu.de = "Richtung"
+           Menu.en = "Direction"
+           Menu.es = "Dirección"
+           Menu.it = "Direzione"
+           Menu.fr = "Direction"
+Direction0: Action = SETF(GETREF(Prop.Direction),"INDEX(0,Prop.Direction.Format)")
+            Checked = User.D=0; FlyoutChild = TRUE
+            Menu.de = "Steigend nach rechts"
+            Menu.en = "Rising to the right"
+            Menu.es = "Ascendente a la derecha"
+            Menu.it = "Crescente verso destra"
+            Menu.fr = "Montant vers la droite"
+Direction1: Action = SETF(GETREF(Prop.Direction),"INDEX(1,Prop.Direction.Format)")
+            Checked = User.D=1; FlyoutChild = TRUE
+            Menu.de = "Fallend nach rechts"
+            Menu.en = "Falling to the right"
+            Menu.es = "Descendente a la derecha"
+            Menu.it = "Decrescente verso destra"
+            Menu.fr = "Descendant vers la droite"
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(User.D=0)
+MoveTo  X = 0.3*User.U; Y = 0.8*User.U
+LineTo  X = 3.3*User.U; Y = 0.8*User.U
+LineTo  X = 3.3*User.U; Y = 2.2*User.U
+LineTo  X = 0.3*User.U; Y = 0.8*User.U
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(User.D=1)
+MoveTo  X = 0.3*User.U; Y = 2.2*User.U
+LineTo  X = 0.3*User.U; Y = 0.8*User.U
+LineTo  X = 3.3*User.U; Y = 0.8*User.U
+LineTo  X = 0.3*User.U; Y = 2.2*User.U

@@ -1,0 +1,50 @@
+# Erzeugt von stencils/make_mech.py (JD41) -- nicht von Hand ändern.
+# Lochnaht (Nr. 11, in Rund- oder Langlöchern): offenes Rechteck 4,8 x 2,6 mm auf der Linie.  Visio: Schlitz/Loch.
+master: Plug weld
+name.de: Lochnaht
+name.en: Plug weld
+name.es: Soldadura de tapón
+name.it: Saldatura a tappo
+name.fr: Soudure en bouchon
+prompt.de: Grundsymbol Lochnaht nach ISO 2553; setzen Sie es mit der Unterkante auf eine Bezugslinie.
+prompt.en: Elementary symbol plug weld to ISO 2553; put its lower edge on a reference line.
+prompt.es: Símbolo elemental soldadura de tapón según ISO 2553; ponga su borde inferior sobre una línea de referencia.
+prompt.it: Simbolo elementare saldatura a tappo secondo ISO 2553; posa il bordo inferiore su una linea di riferimento.
+prompt.fr: Symbole élémentaire soudure en bouchon selon l'ISO 2553 ; posez son bord inférieur sur une ligne de référence.
+keywords.de: Lochnaht, Schlitznaht, Langlochnaht, Schlitz/Loch, Nahtsymbol, Grundsymbol, ISO 2553
+keywords.en: plug weld, slot weld, plug, hole, weld symbol, elementary symbol, ISO 2553
+keywords.es: soldadura de tapón, soldadura de ranura, agujero, símbolo de soldadura, símbolo elemental, ISO 2553
+keywords.it: saldatura a tappo, saldatura ad asola, foro, simbolo di saldatura, simbolo elementare, ISO 2553
+keywords.fr: soudure en bouchon, soudure en entaille, trou, symbole de soudure, symbole élémentaire, ISO 2553
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = GUARD(8*User.U)
+Height = GUARD(6*User.U)
+LockWidth = 1
+LockHeight = 1
+FillForegnd = LineColor
+FillPattern = 1
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+LinePattern = 1
+ShdwPattern = 0
+
+[User]
+msvShapeCategories: Value = "Mechanical;Annotation"
+# ein Papiermillimeter (US 0,04 in) im Maßstab der Seite
+U: Value = 1 mm*ThePage!DrawingScale/ThePage!PageScale
+   Value.us = 0.04 in*ThePage!DrawingScale/ThePage!PageScale
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 1.6*User.U; Y = 0
+LineTo  X = 1.6*User.U; Y = 2.6*User.U
+LineTo  X = 6.4*User.U; Y = 2.6*User.U
+LineTo  X = 6.4*User.U; Y = 0

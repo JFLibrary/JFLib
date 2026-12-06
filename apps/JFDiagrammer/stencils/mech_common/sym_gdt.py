@@ -1,12 +1,15 @@
 # sym_gdt.py -- (JD41) the masters of "Form- und Lagetoleranzen" (stencils/mech_tolerances, SH-078) for
 # make_mech.py, first part (probe sheet): the tolerance frame (ISO 1101) with its characteristic,
-# value, modifier and up to three datums from the shape data, the datum feature (ISO 5459), the
-# surface texture symbol (ISO 21920-1 / ISO 1302) and the diameter sign.  Paper size (annot.py).
+# value, modifier and up to three datums from the shape data, the datum feature (ISO 5459) and the
+# surface texture symbol (ISO 21920-1 / ISO 1302).  Paper size (annot.py).  The builders frame() and
+# datum_feature() serve sym_gdt2.py as well (the 14 characteristics, the frames with 0 to 3 datums,
+# the older datum forms).
 #
 # The tolerance frame: cells 7 mm high; the first holds the characteristic's symbol (drawn), the
 # second the value (a text field: Ø when chosen and the tolerance, its width from the text), then a
 # cell per datum letter that is not empty (fields).  A leader leaves the frame at the side nearer to
-# its handle, horizontally, and bends to the feature, a filled arrowhead at its end.
+# its handle, horizontally, and bends to the feature, a filled arrowhead at its end; the all-around
+# circle (ISO 1101) sits at its bend when chosen.
 
 from make_pid import T, line, circle, path, arc
 from annot import Annot, u, text_part, toggle_action, list_actions, list_prop, bool_prop, text_prop, LANGS
@@ -92,6 +95,12 @@ DATUM_P = T("Bezugsbuchstabe (leer: keine Zelle)", "Datum letter (empty: no cell
             "Lettera di riferimento (vuota: nessuna casella)", "Lettre de référence (vide : pas de case)")
 TIP_LEAD = T("Pfeil auf das tolerierte Element ziehen", "Drag the arrow onto the toleranced feature", "Arrastre la flecha al elemento tolerado",
              "Trascina la freccia sull'elemento tollerato", "Faites glisser la flèche sur l'élément tolérancé")
+L_ALL = T("Rundum", "All around", "Todo alrededor", "Tutto attorno", "Tout autour")
+P_ALL = T("Ja: die Toleranz gilt rundum am Umriss (Kreis am Knick der Hinweislinie, ISO 1101)",
+          "Yes: the tolerance applies all around the outline (circle at the bend of the leader, ISO 1101)",
+          "Sí: la tolerancia vale en todo el contorno (círculo en el codo de la línea, ISO 1101)",
+          "Sì: la tolleranza vale su tutto il contorno (cerchio nella piega della linea, ISO 1101)",
+          "Oui : la tolérance s'applique sur tout le contour (cercle au coude de la ligne, ISO 1101)")
 
 
 def frame(nameu, file, names, desc, keywords, char, datums, comment, tol="0.05", dia=False):
@@ -119,10 +128,10 @@ def frame(nameu, file, names, desc, keywords, char, datums, comment, tol="0.05",
         bool_prop("Diameter", L_DIA, P_DIA, dia),
         list_prop("Modifier", L_MOD, P_MOD, [m[0] for m in MODIFIERS], 0),
     ] + [text_prop(f"Datum{k + 1}", DATUM_L[k], DATUM_P, datums[k] if k < len(datums) else "") for k in range(3)] + [
-        bool_prop("Leader", L_LEAD, P_LEAD, True)]
+        bool_prop("Leader", L_LEAD, P_LEAD, True), bool_prop("AllAround", L_ALL, P_ALL)]
     a.actions = (list_actions("Characteristic", L_CHAR, [c[0] for c in CHARACTERISTICS], "C")
                  + list_actions("Modifier", L_MOD, [m[0] for m in MODIFIERS], "M")
-                 + [toggle_action("Diameter", L_DIA), toggle_action("Leader", L_LEAD)])
+                 + [toggle_action("Diameter", L_DIA), toggle_action("Leader", L_LEAD), toggle_action("AllAround", L_ALL)])
     a.controls = [{"name": "Leader", "x": "-12*User.U", "y": "-10*User.U", "xcon": 0, "ycon": 0, "tip": TIP_LEAD}]
     # the frame and its cells
     a.lines([(0, 0), ("Width", 0), ("Width", "Height"), (0, "Height"), (0, 0)], [(7, 0), (7, 7)], [("User.X2", 0), ("User.X2", "Height")])
@@ -138,6 +147,7 @@ def frame(nameu, file, names, desc, keywords, char, datums, comment, tol="0.05",
     # the leader: from the nearer side horizontally to the handle's x, then to the handle
     a.lines([("User.Sx", "Height*0.5"), ("User.Ax", "Height*0.5"), ("User.Ax", "User.Ay")], show="Prop.Leader")
     a.arrowhead("User.Ax", "User.Ay", "User.Dx", "User.Dy", show="Prop.Leader")
+    a.circle("User.Ax", "Height*0.5", 1.5, show="AND(Prop.Leader,Prop.AllAround)")
     # the value and the datum letters: text fields in parts
     mod = "IF(Sheet.1!User.M>0,5*Sheet.1!User.U,0)"
     a.parts.append(("Value", text_part("Value", f"7*Sheet.1!User.U+(Sheet.1!User.VW-{mod})*0.5", "Sheet.1!Height*0.5",
@@ -166,20 +176,54 @@ add(frame(
       "cadre de tolérance, tolérance géométrique, GD&T, référence, ISO 1101"),
     9, ["A", "B"],
     "Toleranzrahmen (ISO 1101): Zellen 7 mm hoch, Wertzelle so breit wie ihr Text (2,1 mm je Zeichen, mindestens 12 mm),\n"
-    "eine Zelle je nicht leerem Bezug; die 14 Toleranzarten als Zeichnung, Zusatzzeichen eingekreist.  Voreingestellt\n"
-    "Position Ø0,05 A B.  Visio: Basisrahmen, 1 / 2 / 3 Bezugsrah…, Einfacher Rahmen.",
+    "eine Zelle je nicht leerem Bezug; die 14 Toleranzarten als Zeichnung, Zusatzzeichen eingekreist, Rundum-Kreis am\n"
+    "Knick der Hinweislinie.  Voreingestellt Position Ø0,05 A B.  Der allgemeine Rahmen; Visios Basisrahmen,\n"
+    "1 / 2 / 3 Bezugsrah…, Einfacher Rahmen und die 14 Toleranzarten sind eigene Master (sym_gdt2.py).",
     tol="0.05", dia=True,
 ))
 
 # ---------------------------------------------------------------- datum feature (ISO 5459)
-FILLED = list_prop("Triangle", T("Bezugsdreieck", "Datum triangle", "Triángulo de referencia", "Triangolo di riferimento", "Triangle de référence"),
-                   T("Das Dreieck am Bezugselement: gefüllt oder offen (ISO 5459 lässt beides zu)",
-                     "The triangle at the datum feature: filled or open (ISO 5459 allows both)",
-                     "El triángulo en el elemento de referencia: lleno o abierto (ISO 5459 admite ambos)",
-                     "Il triangolo sull'elemento di riferimento: pieno o aperto (ISO 5459 ammette entrambi)",
-                     "Le triangle sur l'élément de référence : plein ou ouvert (l'ISO 5459 admet les deux)"),
-                   [T("Gefüllt", "Filled", "Lleno", "Pieno", "Plein"), T("Offen", "Open", "Abierto", "Aperto", "Ouvert")], 0)
-d = Annot(
+TRIANGLES = [T("Gefüllt", "Filled", "Lleno", "Pieno", "Plein"), T("Offen", "Open", "Abierto", "Aperto", "Ouvert")]
+L_TRI = T("Bezugsdreieck", "Datum triangle", "Triángulo de referencia", "Triangolo di riferimento", "Triangle de référence")
+
+
+def datum_feature(nameu, file, names, desc, keywords, comment, triangle=0, circle_frame=False):
+    """a datum feature indicator: the letter (Prop.Letter) in a 7 mm square (ISO 5459) or, with
+    `circle_frame`, in a circle of 8 mm (the older form), a line to the datum triangle at the
+    yellow handle, filled or open (`triangle` 0 or 1, a list in the shape data)"""
+    size = 8 if circle_frame else 7
+    filled = list_prop("Triangle", L_TRI,
+                       T("Das Dreieck am Bezugselement: gefüllt oder offen (ISO 5459 lässt beides zu)",
+                         "The triangle at the datum feature: filled or open (ISO 5459 allows both)",
+                         "El triángulo en el elemento de referencia: lleno o abierto (ISO 5459 admite ambos)",
+                         "Il triangolo sull'elemento di riferimento: pieno o aperto (ISO 5459 ammette entrambi)",
+                         "Le triangle sur l'élément de référence : plein ou ouvert (l'ISO 5459 admet les deux)"),
+                       TRIANGLES, triangle)
+    d = Annot(nameu, file, names, desc, keywords, size, size, comment)
+    d.user = [("Tx", "Controls.Target"), ("Ty", "Controls.Target.Y"), ("V", "MAX(0,LOOKUP(Prop.Triangle,Prop.Triangle.Format))"),
+              ("Dir", "IF(User.Ty<Height*0.5,1,-1)", None, "die Spitze des Dreiecks zeigt zum Rahmen"),
+              ("Ey", "IF(User.Ty<Height*0.5,0,Height)", None, "die Linie verlässt den Rahmen an der Seite zum Dreieck")]
+    d.props = [text_prop("Letter", T("Bezugsbuchstabe", "Datum letter", "Letra de referencia", "Lettera di riferimento", "Lettre de référence"),
+                         T("Großbuchstabe des Bezugs", "Capital letter of the datum", "Letra mayúscula", "Lettera maiuscola", "Lettre majuscule"), "A"),
+               filled]
+    d.actions = list_actions("Triangle", L_TRI, TRIANGLES, "V")
+    d.controls = [{"name": "Target", "x": f"{size / 2}*User.U", "y": "-8*User.U", "xcon": 0, "ycon": 0,
+                   "tip": T("Dreieck auf das Bezugselement ziehen", "Drag the triangle onto the datum feature", "Arrastre el triángulo al elemento",
+                            "Trascina il triangolo sull'elemento", "Faites glisser le triangle sur l'élément")}]
+    if circle_frame:
+        d.circle(size / 2, size / 2, size / 2)
+    else:
+        d.lines([(0, 0), ("Width", 0), ("Width", "Height"), (0, "Height"), (0, 0)])
+    d.lines([("Width*0.5", "User.Ey"), ("User.Tx", "User.Ty+User.Dir*3.4*User.U")])
+    tri = [("User.Tx-2*User.U", "User.Ty"), ("User.Tx+2*User.U", "User.Ty"), ("User.Tx", "User.Ty+User.Dir*3.4*User.U")]
+    d.fill(tri, show="User.V=0")
+    d.lines(tri + [tri[0]], show="User.V=1")
+    d.parts.append(("Letter", text_part("Letter", "Sheet.1!Width*0.5", "Sheet.1!Height*0.5", "Sheet.1!Width", "Sheet.1!Height",
+                                        [{"value": "Sheet.1!Prop.Letter"}], comment="der Bezugsbuchstabe")))
+    return d
+
+
+add(datum_feature(
     "Datum feature", "datum_feature",
     T("Bezug", "Datum feature", "Referencia", "Riferimento", "Référence"),
     T("Bezugskennzeichen nach ISO 5459: Buchstabe im Rahmen, Linie zum Bezugsdreieck auf dem Element; der Buchstabe aus den Shape-Daten.",
@@ -187,32 +231,15 @@ d = Annot(
       "Indicador de referencia según ISO 5459: letra en un marco, línea al triángulo sobre el elemento; la letra de los datos de forma.",
       "Indicatore di riferimento secondo ISO 5459: lettera in un riquadro, linea al triangolo sull'elemento; la lettera dai dati forma.",
       "Indicateur de référence selon l'ISO 5459 : lettre dans un cadre, ligne vers le triangle sur l'élément ; la lettre tirée des données."),
-    T("Bezug, Bezugsbuchstabe, Bezugsdreieck, Bezugselement, ISO 5459, ISO 1101",
+    T("Bezug, Bezugsbuchstabe, Bezugsdreieck, Bezugselement, Bezug (neu), ISO 5459, ISO 1101",
       "datum, datum letter, datum triangle, datum feature, ISO 5459, ISO 1101",
-      "referencia, letra de referencia, triángulo, ISO 5459", "riferimento, lettera, triangolo, ISO 5459",
-      "référence, lettre de référence, triangle, ISO 5459"),
-    7, 7,
+      "referencia, letra de referencia, triángulo, elemento de referencia, ISO 5459",
+      "riferimento, lettera, triangolo, elemento di riferimento, ISO 5459",
+      "référence, lettre de référence, triangle, élément de référence, ISO 5459"),
     "Bezug (ISO 5459): Rahmen 7 x 7 mm mit dem Buchstaben (Feld aus Prop.Letter), Linie zum Dreieck (gefüllt oder offen)\n"
-    "am gelben Punkt, dessen Grundlinie auf dem Element liegt.  Visio: Bezug (neu); Bezug (alt) = offenes Dreieck.",
-)
-d.user = [("Tx", "Controls.Target"), ("Ty", "Controls.Target.Y"), ("V", "MAX(0,LOOKUP(Prop.Triangle,Prop.Triangle.Format))"),
-          ("Dir", "IF(User.Ty<Height*0.5,1,-1)", None, "die Spitze des Dreiecks zeigt zum Rahmen"),
-          ("Ey", "IF(User.Ty<Height*0.5,0,Height)", None, "die Linie verlässt den Rahmen an der Seite zum Dreieck")]
-d.props = [text_prop("Letter", T("Bezugsbuchstabe", "Datum letter", "Letra de referencia", "Lettera di riferimento", "Lettre de référence"),
-                     T("Großbuchstabe des Bezugs", "Capital letter of the datum", "Letra mayúscula", "Lettera maiuscola", "Lettre majuscule"), "A"),
-           FILLED]
-d.actions = list_actions("Triangle", FILLED["label"], [T("Gefüllt", "Filled", "Lleno", "Pieno", "Plein"), T("Offen", "Open", "Abierto", "Aperto", "Ouvert")], "V")
-d.controls = [{"name": "Target", "x": "3.5*User.U", "y": "-8*User.U", "xcon": 0, "ycon": 0,
-               "tip": T("Dreieck auf das Bezugselement ziehen", "Drag the triangle onto the datum feature", "Arrastre el triángulo al elemento",
-                        "Trascina il triangolo sull'elemento", "Faites glisser le triangle sur l'élément")}]
-d.lines([(0, 0), ("Width", 0), ("Width", "Height"), (0, "Height"), (0, 0)])
-d.lines([("Width*0.5", "User.Ey"), ("User.Tx", "User.Ty+User.Dir*3.4*User.U")])
-tri = [("User.Tx-2*User.U", "User.Ty"), ("User.Tx+2*User.U", "User.Ty"), ("User.Tx", "User.Ty+User.Dir*3.4*User.U")]
-d.fill(tri, show="User.V=0")
-d.lines(tri + [tri[0]], show="User.V=1")
-d.parts.append(("Letter", text_part("Letter", "Sheet.1!Width*0.5", "Sheet.1!Height*0.5", "Sheet.1!Width", "Sheet.1!Height",
-                                    [{"value": "Sheet.1!Prop.Letter"}], comment="der Bezugsbuchstabe")))
-add(d)
+    "am gelben Punkt, dessen Grundlinie auf dem Element liegt.  Visio: Bezug (neu); Bezug (alt) und Bezugssymbol sind\n"
+    "Voreinstellungen desselben Bausteins in sym_gdt2.py.",
+))
 
 # ---------------------------------------------------------------- surface texture (ISO 21920-1 / ISO 1302)
 REQ = [T("Beliebig", "Any process", "Cualquier proceso", "Qualsiasi processo", "Tout procédé"),

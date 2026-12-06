@@ -10,5 +10,5 @@ name.es: Tolerancias geométricas
 name.it: Tolleranze geometriche
 name.fr: Tolérancement géométrique
 category: mechanical
-masters: tolerance_frame, datum_feature, surface_texture
-quick: 3
+masters: tolerance_frame, datum_feature, surface_texture, tol_straightness, tol_flatness, tol_roundness, tol_cylindricity, tol_line_profile, tol_surface_profile, tol_parallelism, tol_perpendicularity, tol_angularity, tol_position, tol_coaxiality, tol_symmetry, tol_runout, tol_total_runout, frame_no_datum, frame_1_datum, frame_2_datums, frame_3_datums, frame_single, datum_target, datum_circle, datum_feature_open, note_boxed, note_leader, text_block, sign_diameter, sign_arc_length, sign_counterbore, sign_countersink, sign_depth, sign_slope, sign_taper, sign_statistical, sign_material_condition, sign_all_around
+quick: 4

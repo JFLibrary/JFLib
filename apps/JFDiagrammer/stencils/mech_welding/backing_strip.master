@@ -1,0 +1,136 @@
+# Erzeugt von stencils/make_mech.py (JD41) -- nicht von Hand ändern.
+# Schweißbadsicherung (ISO 2553 Zusatzsymbole): Rechteck offen zur Linie, 4,6 x 3,6 mm mit M (bleibend) oder 6,6 x 3,6 mm
+# mit MR (entfernt), Strichschrift 2,2 mm; die Schweißangabe hat dieselbe Liste.  Visio: Unterlage/….
+master: Backing strip
+name.de: Schweißbadsicherung
+name.en: Backing strip
+name.es: Respaldo
+name.it: Piatto di sostegno
+name.fr: Support envers
+prompt.de: Zusatzsymbol Schweißbadsicherung nach ISO 2553: M bleibend, MR entfernt; auf die Gegenseite des Grundsymbols setzen.
+prompt.en: Supplementary symbol backing strip to ISO 2553: M permanent, MR removable; put it opposite the elementary symbol.
+prompt.es: Símbolo suplementario de respaldo según ISO 2553: M permanente, MR removible; póngalo opuesto al símbolo.
+prompt.it: Simbolo supplementare piatto di sostegno secondo ISO 2553: M permanente, MR rimovibile; posalo opposto al simbolo.
+prompt.fr: Symbole supplémentaire support envers selon l'ISO 2553 : M permanent, MR amovible ; posez-le à l'opposé du symbole.
+keywords.de: Schweißbadsicherung, Unterlage, Badstütze, M, MR, ISO 2553
+keywords.en: backing strip, backing, permanent backing, removable backing, ISO 2553
+keywords.es: respaldo, chapa de respaldo, M, MR, ISO 2553
+keywords.it: piatto di sostegno, sostegno, M, MR, ISO 2553
+keywords.fr: support envers, latte support, M, MR, ISO 2553
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = GUARD(8*User.U)
+Height = GUARD(4.5*User.U)
+LockWidth = 1
+LockHeight = 1
+FillForegnd = LineColor
+FillPattern = 1
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+LinePattern = 1
+ShdwPattern = 0
+
+[User]
+msvShapeCategories: Value = "Mechanical;Annotation"
+# ein Papiermillimeter (US 0,04 in) im Maßstab der Seite
+U: Value = 1 mm*ThePage!DrawingScale/ThePage!PageScale
+   Value.us = 0.04 in*ThePage!DrawingScale/ThePage!PageScale
+B: Value = MAX(0,LOOKUP(Prop.Backing,Prop.Backing.Format))
+
+[Property]
+Backing: Type = 1
+         Label.de = "Schweißbadsicherung"
+         Label.en = "Backing strip"
+         Label.es = "Respaldo"
+         Label.it = "Piatto di sostegno"
+         Label.fr = "Support envers"
+         Prompt.de = "M bleibt am Teil, MR wird nach dem Schweißen entfernt"
+         Prompt.en = "M stays on the part, MR is removed after welding"
+         Prompt.es = "M permanece, MR se retira tras soldar"
+         Prompt.it = "M resta, MR si rimuove dopo la saldatura"
+         Prompt.fr = "M reste, MR est retiré après soudage"
+         Format.de = "Bleibend (M);Entfernt (MR)"
+         Format.en = "Permanent (M);Removable (MR)"
+         Format.es = "Permanente (M);Removible (MR)"
+         Format.it = "Permanente (M);Rimovibile (MR)"
+         Format.fr = "Permanent (M);Amovible (MR)"
+         Value = INDEX(0,Prop.Backing.Format)
+
+[Actions]
+Backing: Action = 0
+         Menu.de = "Schweißbadsicherung"
+         Menu.en = "Backing strip"
+         Menu.es = "Respaldo"
+         Menu.it = "Piatto di sostegno"
+         Menu.fr = "Support envers"
+Backing0: Action = SETF(GETREF(Prop.Backing),"INDEX(0,Prop.Backing.Format)")
+          Checked = User.B=0; FlyoutChild = TRUE
+          Menu.de = "Bleibend (M)"
+          Menu.en = "Permanent (M)"
+          Menu.es = "Permanente (M)"
+          Menu.it = "Permanente (M)"
+          Menu.fr = "Permanent (M)"
+Backing1: Action = SETF(GETREF(Prop.Backing),"INDEX(1,Prop.Backing.Format)")
+          Checked = User.B=1; FlyoutChild = TRUE
+          Menu.de = "Entfernt (MR)"
+          Menu.en = "Removable (MR)"
+          Menu.es = "Removible (MR)"
+          Menu.it = "Rimovibile (MR)"
+          Menu.fr = "Amovible (MR)"
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(User.B=0)
+MoveTo  X = 1.7*User.U; Y = 0
+LineTo  X = 1.7*User.U; Y = 3.6*User.U
+LineTo  X = 6.3*User.U; Y = 3.6*User.U
+LineTo  X = 6.3*User.U; Y = 0
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(User.B=0)
+MoveTo  X = 3.186*User.U; Y = 0.7*User.U
+LineTo  X = 3.186*User.U; Y = 2.9*User.U
+LineTo  X = 4*User.U; Y = 1.47*User.U
+LineTo  X = 4.814*User.U; Y = 2.9*User.U
+LineTo  X = 4.814*User.U; Y = 0.7*User.U
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(User.B=1)
+MoveTo  X = 0.7*User.U; Y = 0
+LineTo  X = 0.7*User.U; Y = 3.6*User.U
+LineTo  X = 7.3*User.U; Y = 3.6*User.U
+LineTo  X = 7.3*User.U; Y = 0
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(User.B=1)
+MoveTo  X = 2.36*User.U; Y = 0.8*User.U
+LineTo  X = 2.36*User.U; Y = 2.8*User.U
+LineTo  X = 3.1*User.U; Y = 1.5*User.U
+LineTo  X = 3.84*User.U; Y = 2.8*User.U
+LineTo  X = 3.84*User.U; Y = 0.8*User.U
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(User.B=1)
+MoveTo  X = 4.42*User.U; Y = 0.8*User.U
+LineTo  X = 4.42*User.U; Y = 2.8*User.U
+LineTo  X = 5.06*User.U; Y = 2.8*User.U
+EllipticalArcTo  X = 5.58*User.U; Y = 2.28*User.U; A = 5.428*User.U; B = 2.648*User.U; C = 0 deg; D = 1
+EllipticalArcTo  X = 5.06*User.U; Y = 1.76*User.U; A = 5.428*User.U; B = 1.912*User.U; C = 0 deg; D = 1
+LineTo  X = 4.42*User.U; Y = 1.76*User.U
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(User.B=1)
+MoveTo  X = 5.02*User.U; Y = 1.76*User.U
+LineTo  X = 5.58*User.U; Y = 0.8*User.U

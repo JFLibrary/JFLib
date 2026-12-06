@@ -11,11 +11,11 @@ prompt.en: Elementary symbol single-V butt weld to ISO 2553; put its tip on a re
 prompt.es: Símbolo elemental soldadura en V según ISO 2553; ponga su vértice sobre una línea de referencia.
 prompt.it: Simbolo elementare saldatura a V secondo ISO 2553; posa il vertice su una linea di riferimento.
 prompt.fr: Symbole élémentaire soudure en V selon l'ISO 2553 ; posez sa pointe sur une ligne de référence.
-keywords.de: V-Naht, Stumpfnaht, Nahtsymbol, ISO 2553
-keywords.en: single-V butt weld, butt weld, weld symbol, ISO 2553
-keywords.es: soldadura en V, a tope, ISO 2553
-keywords.it: saldatura a V, testa a testa, ISO 2553
-keywords.fr: soudure en V, bout à bout, ISO 2553
+keywords.de: V-Naht, Stumpfnaht, Nahtsymbol, Grundsymbol, V-Fuge, ISO 2553
+keywords.en: single-V butt weld, butt weld, weld symbol, elementary symbol, ISO 2553
+keywords.es: soldadura en V, a tope, símbolo elemental, soldadura, ISO 2553
+keywords.it: saldatura a V, testa a testa, simbolo elementare, saldatura, ISO 2553
+keywords.fr: soudure en V, bout à bout, symbole élémentaire, soudure, ISO 2553
 line_style: Connector
 fill_style: Normal
 text_style: Normal
