@@ -71,6 +71,11 @@
 //        terrain     (GAME2 wave 1c) render3d's terrain against a reference clipmap on the CPU: colours (the layers' weights) and
 //                    depth from three views and over rough ground, no cracks, the heights held and drawn, a flight's popping,
 //                    10 km and 1e7 away, the sun's shadows, strips and invalidated regions, Voll = Basis, refusals (terraintest.rs)
+//        skin        (GAME2 wave 2a) skinning on the GPU against linear blend skinning in f64 and the ray caster: five poses of a
+//                    limb of four joints, the pass's vertices read back, shadows against exact rays, the joints' bounds over a
+//                    swing (and a sphere too small cutting the limb), 300 posed meshes, 1e7, the occlusion test, frames in
+//                    flight, refusals; JOINTS_n and WEIGHTS_n of glTF files made here, broken ones, drawn (skintest.rs,
+//                    skingltf.rs, skinlimb.rs)
 //        all         all of the above
 //        window      a real window (one, briefly; not in `all`): the presented image = the offscreen image, and (G5e2)
 //                    the float image encoded on the CPU: the shader encodes sRGB for the swapchain's 8-bit format
@@ -145,6 +150,13 @@ mod tex;
 // (GAME2 wave 1c) the browser draws the gallery's terrain and Node runs the landscape's checksum
 #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
 mod terraintest;
+// (GAME2 wave 2a) skinning: the limb and the gallery's image (also in the browser), the tests, the glTF files
+#[cfg_attr(target_arch = "wasm32", allow(dead_code))]
+mod skinlimb;
+#[cfg(not(target_arch = "wasm32"))]
+mod skintest;
+#[cfg(not(target_arch = "wasm32"))]
+mod skingltf;
 #[cfg(target_arch = "wasm32")]
 mod web;
 
