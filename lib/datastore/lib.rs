@@ -162,9 +162,9 @@ pub struct Options {
     /// no valid meta page at all is kept as data.bad (an older one is replaced) and the store
     /// starts again from the log (so does one whose data.jfs is empty): after a checkpoint that
     /// is the transactions since it only.  The one exception: a file of no more than its two
-    /// meta slots, with no log and nothing that claims more than the first generation (a new
-    /// store cut off while its first meta page was written) is made anew, without data.bad and
-    /// also without repair.  A store of 0.2 is converted without what 0.3 cannot
+    /// meta slots, nothing in them that claims more than the first generation and no wal.log in
+    /// the folder (a new store cut off while its first meta page was written: wal.log comes
+    /// after it) is made anew, without data.bad and also without repair.  A store of 0.2 is converted without what 0.3 cannot
     /// hold (an id over 1000 bytes, a collection name over 255, a record over 16 MiB of JSON),
     /// named in Recovery::repaired.
     /// Keep a copy of the folder before a repair
@@ -871,9 +871,10 @@ impl State {
         let State { pager, colls, catalog, .. } = self;
         btree::verify(pager, *catalog, out);
         for (name, c) in colls.iter() {
-            let before = (out.lost.len(), out.io.is_some());
+            // (a tree that met damage or an I/O error has an incomplete count)
+            let before = (out.lost.len(), out.ios);
             let n = btree::verify(pager, c.root, out);
-            if (out.lost.len(), out.io.is_some()) == before && n != c.count {
+            if (out.lost.len(), out.ios) == before && n != c.count {
                 out.lost.push(format!("{}: {} records in the tree, {} in the catalog", name, n, c.count));
             }
             for ix in c.idx.values() {
@@ -1105,7 +1106,11 @@ fn rewrite(st: &mut State, dir: &str, opts: &Options, keys: Option<Keys>, tolera
             st.failed.get_or_insert_with(|| format!("{} is gone and {} could not take its place: open the store again", DATA_FILE, NEW_FILE));
             return Err(io("cannot rename", &new_path));
         }
-        st.pager.reopen(&data_path)?;
+        if let Err(e) = st.pager.reopen(&data_path) {
+            // the page file stays closed: nothing may be written before an open
+            st.failed.get_or_insert_with(|| format!("{} cannot be opened again after a failed rename: {}", DATA_FILE, e));
+            return Err(e);
+        }
         plat::delete(&new_path);
         return Err(io("cannot rename", &new_path));
     }
@@ -1395,9 +1400,11 @@ impl Store {
                 rec = r;
                 (seq, catalog)
             }
-            // the first meta page torn while a new store was made (no commit can have followed):
-            // no more than the two slots, no log, and nothing that claims more than generation 1
-            Found::Damaged(size, claim) if size <= 2 * PAGE as u64 && wal_bytes.is_empty() && claim.is_none_or(|g| g <= 1) => {
+            // the first meta page torn while a new store was made: no more than the two slots,
+            // nothing that claims more than generation 1, and no wal.log yet -- an open makes
+            // wal.log only after the first meta page is durable, and it stays (emptied, never
+            // removed), so a folder that has one held a store
+            Found::Damaged(size, claim) if size <= 2 * PAGE as u64 && !had_wal && claim.is_none_or(|g| g <= 1) => {
                 pager.create()?;
                 plat::fs::sync_dir(dir);
                 (0, None)
@@ -1432,11 +1439,11 @@ impl Store {
                 strict = false;
                 (0, None)
             }
-            Found::New if !wal_bytes.is_empty() => {
-                // the page file is written before the first frame: empty with a log, it was lost
+            Found::New if had_wal => {
+                // the page file is written before wal.log is made: empty beside one, it was lost
                 // (after a checkpoint the log is not the whole store)
                 if !opts.repair {
-                    return Err(StoreError::Corrupt(format!("{} is empty but {} holds transactions (open with repair to start again from the log)", DATA_FILE, WAL_FILE)));
+                    return Err(StoreError::Corrupt(format!("{} is empty but {} is there (open with repair to start again from the log)", DATA_FILE, WAL_FILE)));
                 }
                 if let Some(why) = wal::key_check(&wal_bytes, pager.keys.as_ref()) {
                     return Err(StoreError::Key(why));

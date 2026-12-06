@@ -159,9 +159,10 @@ An I/O error of a read is no damage and refuses no commit: readers that return a
 it, the others give what they read before it.
 A page file without any valid meta page is kept as `data.bad` by a repair, and the store starts
 again from the log, which after a checkpoint holds only the transactions since: keep a copy of the
-folder before repairing. (Only a file of no more than its two slots, with no log and nothing that
-claims more than the first generation -- a new store cut off while its first meta page was
-written -- is made anew without a word.) A repair writes no meta page before the records of the
+folder before repairing. (Only a file of no more than its two slots, with nothing that claims more
+than the first generation and no `wal.log` beside it -- a new store cut off while its first meta
+page was written, before the open made `wal.log` -- is made anew without a word. An empty
+`data.jfs` beside a `wal.log` is `Corrupt` too.) A repair writes no meta page before the records of the
 log are in the page file, so one that is cut off starts again from the same log. An open
 syncs the folder before anything is written (with `Options::durable`): a rename an earlier run
 could not make durable is durable then, and where the folder cannot be synced the store takes no

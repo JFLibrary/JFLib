@@ -47,6 +47,7 @@ pub fn run(t: &mut T) {
     small_damaged(t);
     repair_cut_off(t);
     check_disk_slots(t);
+    emptied_store(t);
 }
 
 fn wal_of(dir: &str) -> String {
@@ -658,5 +659,31 @@ fn check_disk_slots(t: &mut T) {
     let emptied = plat::File::open(&path, plat::FO_RW).is_some_and(|f| f.write_at(0, &[0u8; 4096]) == Some(4096));
     t.check("check from the disk: finds the active meta slot emptied", emptied && matches!(s.check(), Err(StoreError::Corrupt(_))));
     drop(s);
+    rm(&dir);
+}
+
+
+/// a page file of nothing but two empty slots, or empty, beside a wal.log: a store was there
+/// (wal.log comes after the first meta page) -- Corrupt; without wal.log a first open was cut
+/// off and the store is made anew
+fn emptied_store(t: &mut T) {
+    let dir = tmp("store3-emptied");
+    {
+        let Some(s) = opened(t, &dir, Store::open_with(&dir, opts())) else { return };
+        let _ = s.put("c", "a", rec(1));
+        let _ = s.compact();
+    }
+    let path = data_of(&dir);
+    let _ = plat::write_file(&path, &[0u8; 8192]);
+    t.check("emptied store: two empty slots beside wal.log are refused", matches!(Store::open_with(&dir, opts()), Err(StoreError::Corrupt(_))));
+    let _ = plat::write_file(&path, b"");
+    t.check("emptied store: an empty data.jfs beside wal.log too", matches!(Store::open_with(&dir, opts()), Err(StoreError::Corrupt(_))));
+    t.check("emptied store: repair opens it empty and says so", Store::open_with(&dir, Options { repair: true, ..opts() }).is_ok_and(|s| s.count("c") == 0 && s.recovery().repaired.is_some()));
+    rm(&dir);
+    // a first open cut off after the slots were emptied, before its meta page and wal.log
+    let dir = tmp("store3-first-cut");
+    let _ = plat::fs::mkdir_private(&dir);
+    let _ = plat::write_file(&data_of(&dir), &[0u8; 8192]);
+    t.check("emptied store: without wal.log a cut-off first open starts anew", Store::open_with(&dir, opts()).is_ok_and(|s| s.recovery().repaired.is_none() && s.put("c", "a", rec(1)).is_ok()));
     rm(&dir);
 }

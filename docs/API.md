@@ -46986,9 +46986,9 @@ open).
     no valid meta page at all is kept as data.bad (an older one is replaced) and the store
     starts again from the log (so does one whose data.jfs is empty): after a checkpoint that
     is the transactions since it only.  The one exception: a file of no more than its two
-    meta slots, with no log and nothing that claims more than the first generation (a new
-    store cut off while its first meta page was written) is made anew, without data.bad and
-    also without repair.  A store of 0.2 is converted without what 0.3 cannot
+    meta slots, nothing in them that claims more than the first generation and no wal.log in
+    the folder (a new store cut off while its first meta page was written: wal.log comes
+    after it) is made anew, without data.bad and also without repair.  A store of 0.2 is converted without what 0.3 cannot
     hold (an id over 1000 bytes, a collection name over 255, a record over 16 MiB of JSON),
     named in Recovery::repaired.
     Keep a copy of the folder before a repair

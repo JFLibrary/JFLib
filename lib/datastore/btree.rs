@@ -746,12 +746,15 @@ fn free_node(pg: &mut Pager, p: Ptr, depth: usize) -> StoreResult<()> {
 pub(crate) struct Faults {
     pub lost: Vec<String>,
     pub io: Option<StoreError>,
+    /// how many I/O errors (a tree that met one has an incomplete count)
+    pub ios: usize,
 }
 
 impl Faults {
     pub fn push(&mut self, e: StoreError) {
         match e {
             StoreError::Io(_) => {
+                self.ios += 1;
                 self.io.get_or_insert(e);
             }
             e => self.lost.push(e.to_string()),
