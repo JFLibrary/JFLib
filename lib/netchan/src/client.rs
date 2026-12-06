@@ -209,11 +209,16 @@ impl Client {
     /// has bytes waiting and the message does not fit beside them, nothing was sent; it fits an empty
     /// queue, send it again later.
     /// NotConnected before Connected (nothing else checked: the limits come with the connection)
-    /// and after the end
+    /// and after the end, also when the WebSocket has closed and poll has not reported it yet
     pub fn send(&mut self, payload: &[u8]) -> Result<u16, Error> {
         if let Io::Ws { ws, max_unsent, .. } = &self.io
             && self.core.state() == State::Connected
         {
+            // (before the core numbers it: flush drops what a closed WebSocket does not take, and
+            // the number was Ok for a message nobody sent; CodeRabbit on #70)
+            if ws.state() != WsState::Open {
+                return Err(Error::NotConnected);
+            }
             // (Size before Backlog: a message that can never go is not one to send again later)
             if payload.is_empty() || payload.len() > self.max_unreliable() {
                 return Err(Error::Size);

@@ -49,8 +49,8 @@ pub const MAX_PIECES: usize = 255;
 pub const SLOTS: usize = 16;
 /// how long the receiver waits for a message's last piece (µs)
 pub const FRAG_TIMEOUT_US: u64 = 1_000_000;
-/// the messages dropped whose later pieces are recognised
-const GONE: usize = 64;
+/// the messages dropped whose later pieces are recognised (while a piece of them can still come)
+pub const GONE: usize = 64;
 
 /// the number of FRAGMENT packets a message of `len` bytes takes with payloads of `room` bytes
 /// (None: it fits one packet, or it needs more than MAX_PIECES)
@@ -99,6 +99,12 @@ pub fn header(payload: &[u8]) -> Option<(u8, u8)> {
     }
     let (index, count) = (payload[0], payload[1]);
     (count >= 2 && index < count).then_some((index, count))
+}
+
+// whether a piece numbered `last` can still come (`latest`: the newest number received): by the
+// real distance, at most MAX_PIECES ahead or under the window behind
+fn alive(last: u16, latest: u16) -> bool {
+    (last.wrapping_sub(latest) as usize) <= MAX_PIECES || (latest.wrapping_sub(last) as usize) < WINDOW
 }
 
 struct Partial {
@@ -152,19 +158,29 @@ impl Reassembly {
         self.partial.len()
     }
 
-    fn remove(&mut self, i: usize, now: u64) {
+    fn remove(&mut self, i: usize, latest: u16, now: u64) {
         let p = self.partial.swap_remove(i);
         self.bytes -= p.size;
-        self.forget(p.first, p.count, now);
+        self.forget(p.first, p.count, latest, now);
     }
 
-    // a message dropped: counted once, its later pieces recognised
-    fn forget(&mut self, first: u16, count: u8, now: u64) {
+    // a message dropped: counted once, its later pieces recognised while one can still come
+    // (`latest`: the newest number received)
+    fn forget(&mut self, first: u16, count: u8, latest: u16, now: u64) {
         self.dropped += 1;
+        let last = first.wrapping_add(count as u16 - 1);
+        // (one whose last piece is behind the window takes no place: it pushed out one whose pieces
+        // can still come, and a late piece of that started it again; CodeRabbit on #70)
+        if !alive(last, latest) {
+            return;
+        }
+        if self.gone.len() >= GONE {
+            self.gone.retain(|g| alive(g.1, latest));
+        }
         if self.gone.len() >= GONE {
             self.gone.remove(0);
         }
-        self.gone.push((first, first.wrapping_add(count as u16 - 1), now));
+        self.gone.push((first, last, now));
     }
 
     // whether a piece's count agrees with what this side knows of its message (under way, or
@@ -191,7 +207,7 @@ impl Reassembly {
         while i < self.partial.len() {
             let p = &self.partial[i];
             if now.saturating_sub(p.started) >= self.timeout_us || latest.wrapping_sub(p.first) as usize >= WINDOW {
-                self.remove(i, now);
+                self.remove(i, latest, now);
             } else {
                 i += 1;
             }
@@ -202,7 +218,7 @@ impl Reassembly {
         // (by the real distance, not the half circle: a last number at most MAX_PIECES ahead, or
         // under the window behind; after a jump of the numbers an old one looked like a future one
         // and dropped a new message with its first number, CodeRabbit on #74)
-        self.gone.retain(|&(_, last, _)| (last.wrapping_sub(latest) as usize) <= MAX_PIECES || (latest.wrapping_sub(last) as usize) < WINDOW);
+        self.gone.retain(|g| alive(g.1, latest));
     }
 
     /// the piece of a FRAGMENT packet with sequence number `seq` (authentic, new to the receive
@@ -223,7 +239,7 @@ impl Reassembly {
         }
         // its first piece behind the window: it can never be whole (expire took any part of it)
         if latest.wrapping_sub(first) as usize >= WINDOW {
-            self.forget(first, count, now);
+            self.forget(first, count, latest, now);
             return Ok(None);
         }
         // a piece before the last: the message has at least count - 1 pieces of its size (in u64: no
@@ -239,12 +255,12 @@ impl Reassembly {
                     return Ok(None);
                 }
                 if p.size + data.len() > self.max_message || least > max {
-                    self.remove(i, now);
+                    self.remove(i, latest, now);
                     return Ok(None);
                 }
             }
             None if least > max => {
-                self.forget(first, count, now);
+                self.forget(first, count, latest, now);
                 return Ok(None);
             }
             None => {}
@@ -252,7 +268,7 @@ impl Reassembly {
         // room: the oldest other messages go (max_bytes >= max_message: the message itself fits)
         while self.bytes + data.len() > self.max_bytes || (at.is_none() && self.partial.len() >= SLOTS) {
             let Some(old) = self.partial.iter().enumerate().filter(|(_, p)| p.first != first).min_by_key(|(_, p)| p.started).map(|(i, _)| i) else { break };
-            self.remove(old, now);
+            self.remove(old, latest, now);
         }
         let i = match self.partial.iter().position(|p| p.first == first) {
             Some(i) => i,
