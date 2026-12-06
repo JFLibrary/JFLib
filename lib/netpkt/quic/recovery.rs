@@ -90,7 +90,8 @@ pub struct Space {
     /// latest MAX_LOST_TIMES, pruned with those times
     pub lost_times: BTreeMap<u64, u64>,
     /// the earliest and latest send time of lost packets lost_times let go (past its limit): a
-    /// late ACK of one of them is not seen, so a run of losses across them is not judged
+    /// late ACK of one of them is not seen, so a run of losses across them is not judged -- kept
+    /// past the space's keys (discard) until the connection's floor passes it
     pub lost_evicted: Option<(u64, u64)>,
 }
 
@@ -443,9 +444,10 @@ impl Space {
         self.loss_time = None;
         self.last_ack_eliciting = None;
         self.ack_eliciting_in_flight = 0;
-        // no ACK of the space comes any more: its lost packets' times say nothing either
+        // no ACK of the space comes any more: its lost packets' times say nothing either; the span
+        // of those it let go stays (an ACK of one may have come before, unseen) until the
+        // connection's floor passes it
         self.lost_times.clear();
-        self.lost_evicted = None;
         core::mem::take(&mut self.sent).into_values().collect()
     }
 }

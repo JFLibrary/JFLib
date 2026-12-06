@@ -181,6 +181,11 @@ fn frames(t: &mut T) {
     let r = so.on_ack(&[(many, many + 2)], 0, 1100, &mut netpkt::quic::recovery::Rtt::default(), 0);
     let kept = so.lost_times.len();
     t.check(&format!("quic recovery: past MAX_LOST_TIMES the lost times let go are kept as a span ({} lost, {kept} kept, span {:?}): a late ACK there may break a run", r.lost.len(), so.lost_evicted), r.lost.len() as u64 == many && kept == netpkt::quic::recovery::MAX_LOST_TIMES && so.lost_unknown_between(1000, 1003) && !so.lost_unknown_between(1000 + many, 1000 + many + 5));
+    // ... an ACK of one let go (not seen: its time is not kept), then the space's keys go: the
+    // span stays, a run of losses of another space across it is still not judged
+    let late = so.take_late(&[(2, 2)]);
+    let _ = so.discard();
+    t.check(&format!("quic recovery: ... the span outlasts the space's keys (an ACK of a packet let go came unseen: {late:?})"), late.is_empty() && so.lost_times.is_empty() && so.lost_unknown_between(1000, 1003));
     // a packet sent under an earlier path's congestion state: acknowledged, no RTT sample for
     // the path in use now
     let mut sg = netpkt::quic::recovery::Space::default();

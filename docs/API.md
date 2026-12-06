@@ -59813,7 +59813,8 @@ MAX_IN_FLIGHT_PACKETS: usize = 16_384
     breaks a run of losses of another space between (Conn's acknowledged send times); the
     latest MAX_LOST_TIMES, pruned with those times
   - `lost_evicted: Option<(u64, u64)>` -- the earliest and latest send time of lost packets lost_times let go (past its limit): a
-    late ACK of one of them is not seen, so a run of losses across them is not judged
+    late ACK of one of them is not seen, so a run of losses across them is not judged -- kept
+    past the space's keys (discard) until the connection's floor passes it
 
 ```rust
 /// the lost packets' send times a space keeps for late ACKs
