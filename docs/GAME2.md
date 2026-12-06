@@ -167,14 +167,17 @@ brauchen. Welle 3 beginnt erst nach dem Ja zur Stilprobe; fällt sie durch, wird
 
 ## Fragen an den Nutzer
 
-Keine davon hält Welle 1 auf.
+Keine davon hält Welle 2 auf.
 
 - **Namen**: des Spiels und der Stadt (heute Arbeitsnamen).
+- **Das Relief** der Testlandschaft (Welle 1c): das Tal rund 200 m tief, der Schlossberg rund 92 m hoch. So lassen?
+- **Bremsen vorn**: Das Testauto von 1912 bremst wie die meisten Autos dieses Jahres nur hinten. Sollen die Autos des
+  Spiels auch vorn bremsen (fährt sich leichter)?
 - **Größe der Welt**: rund 3 × 3 km wie vorgeschlagen, oder größer?
 - **Länge**: wie lange soll die Geschichte tragen (Vorschlag: zwei bis drei Stunden)?
 - **Musik**: keine, oder im Programm berechnete Musik wie die Klänge?
 
-## Stand Welle 1a: Animation und Figuren aus starren Teilen
+## Welle 1a: Animation und Figuren aus starren Teilen (Stand 06.12.2026)
 
 Stand 2026-12-06, Zweig `claude/g2w1-anim` auf 9f0f7009. Gebaut ist `lib/anim` ([ANIM.md](ANIM.md)): Skelette und Posen,
 Clips mit Stufe, linear (Drehungen mit slerp) und kubischer Spline wie glTF, Schleifen und Klemmen, Ereignisse (Schritte),
@@ -210,7 +213,7 @@ WebAssembly-Builds in Node und auf dem M2, die vier alten unverändert. Ein Auto
 starres Rad ohne Reifenfederung), ein zu frühes `crushed` des Character-Controllers, wenn ein bremsendes Auto eine Figur
 schiebt, und ein Fehler von GJK bei sehr großen Quadern (beides bestehender Code, nicht geändert).
 
-## Welle 1c: Gelände (Stand 2026-12-06)
+## Welle 1c: Gelände (Stand 06.12.2026)
 
 Gebaut auf dem Zweig `claude/g2w1-terrain` (Basis 9f0f7009), noch nicht gemergt:
 

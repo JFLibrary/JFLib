@@ -8,6 +8,10 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 
 ## [Unreleased]
 
+### Added
+
+- `geom::height` (game 2 wave 1c): `Heightfield` (f32 heights with spacing, origin and up to 8 weight layers; bilinear `height` and `normal`, `surface` on render3d's triangle split, `mesh` of a region for collision, `layer_weights`, `downsampled`, `checksum`) and `Landscape`, game 2's deterministic test landscape
+
 ## [0.2.2] - 2026-12-02
 
 First release on crates.io.
