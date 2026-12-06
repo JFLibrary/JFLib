@@ -129,7 +129,7 @@ Not listed here: `simd` (the SSE2 / AVX2 kernel layer, see `lib/simd/README.md`)
 - [geom](#geom) -- Deterministic modelling kernel: meshes from primitives, profiles and operations, with checks
   <br>[lib.rs](#geom-crate-root) · [src/build.rs](#geomsrcbuildrs) · [src/check.rs](#geomsrccheckrs) · [src/csg.rs](#geomsrccsgrs) · [src/exact.rs](#geomsrcexactrs) · [src/math.rs](#geomsrcmathrs) · [src/mesh.rs](#geomsrcmeshrs) · [src/normals.rs](#geomsrcnormalsrs) · [src/poly.rs](#geomsrcpolyrs) · [src/region.rs](#geomsrcregionrs)
 - [netchan](#netchan) -- Message channels for games: UDP with sequence numbers and acks, WebSocket, the browser's network
-  <br>[lib.rs](#netchan-crate-root) · [src/client.rs](#netchansrcclientrs) · [src/conn.rs](#netchansrcconnrs) · [src/endpoint.rs](#netchansrcendpointrs) · [src/packet.rs](#netchansrcpacketrs) · [src/reliable.rs](#netchansrcreliablers) · [src/seal.rs](#netchansrcsealrs) · [src/server.rs](#netchansrcserverrs) · [src/ws.rs](#netchansrcwsrs)
+  <br>[lib.rs](#netchan-crate-root) · [src/client.rs](#netchansrcclientrs) · [src/conn.rs](#netchansrcconnrs) · [src/endpoint.rs](#netchansrcendpointrs) · [src/frag.rs](#netchansrcfragrs) · [src/packet.rs](#netchansrcpacketrs) · [src/reliable.rs](#netchansrcreliablers) · [src/seal.rs](#netchansrcsealrs) · [src/server.rs](#netchansrcserverrs) · [src/ws.rs](#netchansrcwsrs)
 - [sheet_io](#sheet_io) -- XLSX and CSV import: workbooks and delimited text as typed tables
   <br>[lib.rs](#sheet_io-crate-root) · [src/csv.rs](#sheet_iosrccsvrs) · [src/xlsx.rs](#sheet_iosrcxlsxrs) · [src/xlsx_write.rs](#sheet_iosrcxlsx_writers)
 - [img_jp2](#img_jp2) -- JPEG 2000 decoder
@@ -82264,15 +82264,16 @@ netchan -- message channels for games (G7d, docs/TRANSPORT.md)
   Client::connect(Endpoint::Udp(addr) | Endpoint::WebSocket(url), ClientConfig)
            poll() -> ClientEvent (Connected, Message { seq, data }, Reliable(data),
            Delivered(seq), Lost(seq), Disconnected(reason)), send(payload) -> seq,
-           send_reliable(message), state, reliable, max_payload, stats
+           send_reliable(message), state, reliable, max_payload, stats; send takes messages
+           up to max_unreliable (64 KiB), over one payload in pieces (FRAGMENT)
   Server::new(ServerConfig) [.bind_udp(addr)] [.listen_ws(addr, path) | .ws_endpoint()]
            poll() -> ServerEvent, send(id, payload) -> seq, send_reliable(id, message),
            disconnect(id), stats(id)
            (Windows, Linux, Apple: it needs netio's HTTP server)
   WebSocket::connect(url): one non-blocking client type for the browser and the desktop
-  packet / conn / endpoint / seal / reliable: the wire format, the sequence numbers and acks,
-           the handshake, its keys, the reliable channel -- without I/O, for tests on a
-           simulated network and for other transports
+  packet / conn / endpoint / seal / reliable / frag: the wire format, the sequence numbers and
+           acks, the handshake, its keys, the reliable channel, the pieces of large unreliable
+           messages -- without I/O, for tests on a simulated network and for other transports
 
 The same channel over two transports: unreliable and unordered over UDP (a handshake with a
 stateless cookie and X25519 keys, every packet after it sealed with ChaCha20-Poly1305,
@@ -82281,7 +82282,8 @@ ordered over a WebSocket (the browser's only way, docs/GAME.md E8; wss:// encryp
 sequence number per packet and acks of the newest 33 received, so the netcode (G7e) learns
 which packets arrived over either.  Beside the packets, a reliable, ordered channel on both
 (send_reliable, reliable.rs): messages up to max_message (1 MiB), over UDP in chunks of a
-packet, resent until acknowledged, sent at a fixed pace.  Limits everywhere: payload sizes,
+packet, resent until acknowledged, sent at a fixed pace.  Unreliable messages over one payload go
+in pieces (frag.rs) and arrive whole or not at all.  Limits everywhere: payload sizes,
 packets and bytes a second per connection, connections per server and per address, handshake
 answers a second, the reliable channel's message size, queue and pace.
 
@@ -82335,7 +82337,7 @@ client -- a game client's channel to its server (G7d)
   client.send(payload) -> Result<u16, Error>    the message's sequence number
   client.send_reliable(message) -> Result<(), Error>    the reliable channel (ClientEvent::Reliable
                                           on the other side); poll() sends what is due
-  client.state() / reliable() / max_payload() / stats() / rtt_ms() / disconnect()
+  client.state() / reliable() / max_payload() / max_unreliable() / stats() / rtt_ms() / disconnect()
 
 Nothing blocks.  UDP (Windows, Linux, Apple): a thread of its own reads the socket, keeps only
 the server's datagrams (a bounded queue) and wakes the UI (plat::wake); sends go out at once.
@@ -82361,8 +82363,16 @@ In the browser only Endpoint::WebSocket exists; on Android nothing yet (Unsuppor
   the next event; call it until None every frame (it reads, sends keep-alives, notices
   timeouts)
 - **`fn send(&mut self, payload: &[u8]) -> Result<u16, Error>`**
-  send a message -> its sequence number (Delivered / Lost name it later; Backlog: the
-  WebSocket has WsOptions::max_unsent bytes waiting, nothing was sent)
+  send a message -> its sequence number (Delivered / Lost name it later; over max_payload in
+  pieces up to max_unreliable(), whole or not at all: the first piece's number).  Size: empty,
+  or over max_unreliable() (ClientConfig::max_unreliable, 255 pieces, over a WebSocket what an
+  empty queue takes, endpoint::CONTROL_ROOM left free): it can never go.  Backlog: the WebSocket
+  has bytes waiting and the message does not fit beside them, nothing was sent; it fits an empty
+  queue, send it again later.  In the browser no Backlog comes: the page's WebSocket buffers what
+  it is given and does not say how much waits (unsent() is 0 there), so an app that sends faster
+  than the link carries fills the browser's memory.
+  NotConnected before Connected (nothing else checked: the limits come with the connection)
+  and after the end, also when the WebSocket has closed and poll has not reported it yet
 - **`fn send_reliable(&mut self, payload: &[u8]) -> Result<(), Error>`**
   send a message on the reliable channel: any size up to ClientConfig::max_message, in
   order, over UDP sent again until the server has it (endpoint::ClientCore::send_reliable).
@@ -82373,6 +82383,9 @@ In the browser only Endpoint::WebSocket exists; on Android nothing yet (Unsuppor
   whether the transport is reliable and ordered (a WebSocket)
 - **`fn max_payload(&self) -> usize`**
   the largest payload the server takes (0 before Connected)
+- **`fn max_unreliable(&self) -> usize`**
+  the largest unreliable message send takes: one payload, more in pieces up to
+  ClientConfig::max_unreliable (0 before Connected)
 - **`fn stats(&self) -> Stats`**
   the connection's counts
 - **`fn rtt_ms(&self) -> f32`**
@@ -82400,6 +82413,10 @@ conn -- one connection's sequence numbers and acks, without I/O (docs/TRANSPORT.
   conn.write_reliable(now, room, &mut out) -> seq    RELIABLE packets of the chunks due,
   conn.on_reliable(seq, ack, bits, payload, now)     what came (Event::Reliable: whole
                                                      messages in order); with_reliable(Limits)
+  conn.write_fragments(message, room, now, &mut out)  an unreliable message over one payload as
+  conn.on_fragment(seq, ack, bits, payload, now)     FRAGMENT packets (frag.rs) -> the first's
+                                                     seq; what came (Event::Message once whole);
+                                                     with_fragments(max), expire_fragments(now)
 
 Every DATA packet has its own sequence number (u16, wrapping) and acknowledges the newest
 number received plus the 32 before it as bits.  Unreliable (UDP): packets may come late, twice
@@ -82419,7 +82436,17 @@ authenticated one and leaves the state alone when the tag does not check (Stats:
 receive window above then drops a replayed packet as a duplicate or stale: only after the tag.
 RELIABLE packets take numbers and acks from the same sequence as DATA; their Delivered and
 Lost come as events like those of keep-alives, and tell the reliable sender which chunks the
-peer has.
+peer has.  FRAGMENT packets too, but the pieces of one message are one send: the message gets one
+event under the number of its first piece, Delivered once every piece is, Lost as soon as this
+side counts any piece lost (and nothing after it), none for the other pieces' numbers.  Delivered
+says every piece was acknowledged, or over a reliable transport decided as delivered by a full
+window (below); the peer's reassembly may still have dropped the message for its limits (frag.rs,
+Stats::fragments_dropped on that side).  A connection that ends (Disconnected)
+ends what is still open without an event of its own, a single packet as a message in pieces.
+Delivered and Lost are this side's decision from the acks, not a receipt: a packet still open when
+its slot is written again (a whole WINDOW without an answer) is decided then, delivered over a
+reliable transport (the stream carries it unless the connection ends), lost over UDP; and over UDP
+Lost can name a packet that arrived but whose acks were lost.
 ```
 
 ```rust
@@ -82443,19 +82470,27 @@ ACK_DELAY_US: u64 = 10_000
 
 - **`struct Stats`**
   what a connection counted
-  - `sent: u64` -- DATA packets sent (keep-alives included)
-  - `received: u64` -- DATA packets taken in (duplicates and stale ones not counted)
-  - `delivered: u64` -- sent packets an ack named
-  - `lost: u64` -- sent packets the acks passed by
+  - `sent: u64` -- packets sent with a number: DATA (keep-alives included), RELIABLE and every FRAGMENT piece
+    (a message in pieces counts each; delivered and lost count it once: not a ratio of these)
+  - `received: u64` -- packets taken in (duplicates and stale ones not counted), every piece too
+  - `delivered: u64` -- sent packets an ack named, over a reliable transport also those a whole window passed
+    without an answer (a message in pieces: once, when every piece is)
+  - `lost: u64` -- sent packets the acks passed by, over UDP also those a whole window passed without an answer
+    (a message in pieces: once, as soon as any piece is counted lost)
   - `duplicates: u64` -- packets that came a second time
   - `stale: u64` -- packets older than the window
   - `dropped: u64` -- packets dropped for the rate limits or their size
   - `forged: u64` -- sealed packets with this connection's token whose tag did not check (forged or damaged;
     nothing else was done with them)
-  - `bytes_sent: u64` -- bytes of DATA packets sent (headers included)
-  - `bytes_received: u64` -- bytes of DATA packets taken in (headers included)
+  - `bytes_sent: u64` -- bytes of numbered packets sent: DATA, RELIABLE and FRAGMENT (headers and seal included)
+  - `bytes_received: u64` -- bytes of numbered packets taken in: DATA, RELIABLE and FRAGMENT (headers and seal included)
   - `resent: u64` -- chunks of the reliable channel sent again (UDP: lost, or no ack within the timeout)
   - `reliable_queued: u64` -- bytes of reliable messages the peer does not have yet
+  - `fragmented: u64` -- unreliable messages sent in pieces (FRAGMENT)
+  - `reassembled: u64` -- unreliable messages of the peer put together from pieces
+  - `fragments_dropped: u64` -- unreliable messages of the peer dropped before they were whole: a piece did not come in
+    time, newer ones needed the room, or the message was over max_unreliable
+  - `reassembly_bytes: u64` -- bytes of pieces held now for messages under way
   - `rtt_ms: f32` -- the smoothed round-trip time (0 before the first sample)
   - `rtt_var_ms: f32` -- its variation
 
@@ -82463,8 +82498,15 @@ ACK_DELAY_US: u64 = 10_000
   what a connection reports
   - `Message { seq: u16, data: Vec<u8> }` -- a message of the peer with its sequence number
   - `Reliable(Vec<u8>)` -- a message of the peer's reliable channel, whole and in order
-  - `Delivered(u16)` -- the peer has a packet this side sent
-  - `Lost(u16)` -- the peer's acks passed this packet by
+  - `Delivered(u16)` -- this side counts a packet delivered: an ack named it (over a reliable transport also: a
+    whole window went without an answer)
+  - `Lost(u16)` -- this side counts a packet lost: the peer's acks passed it by, or over UDP a whole window went
+    without an answer (it may still have arrived)
+
+```rust
+/// the unreliable messages of the reassembly's default (max_unreliable of the configs)
+MAX_UNRELIABLE: usize = 64 * 1024
+```
 
 - **`struct Conn`**
   the state of one connection (see the top of this file)
@@ -82473,6 +82515,9 @@ ACK_DELAY_US: u64 = 10_000
 
 - **`fn new(token: u32, reliable: bool, set: Settings, now_us: u64) -> Conn`**
   a connection with the token both sides put into DATA (0 over a WebSocket)
+- **`fn with_fragments(mut self, max: usize) -> Conn`**
+  unreliable messages of the peer up to `max` bytes put together from pieces (instead of
+  MAX_UNRELIABLE; 0: none, every piece is dropped)
 - **`fn with_reliable(mut self, limits: Limits) -> Conn`**
   the reliable channel with these limits (instead of Limits::default())
 - **`fn with_keys(mut self, keys: Keys) -> Conn`**
@@ -82494,6 +82539,11 @@ ACK_DELAY_US: u64 = 10_000
 - **`fn write_data(&mut self, payload: &[u8], now: u64, out: &mut Vec<u8>) -> u16`**
   append a DATA packet with `payload` (empty: a keep-alive), sealed if the connection is
   -> its sequence number
+- **`fn write_fragments(&mut self, msg: &[u8], room: usize, now: u64, out: &mut Vec<Vec<u8>>) -> Option<u16>`**
+  an unreliable message over one payload as FRAGMENT packets of at most `room` bytes of
+  payload, one datagram each in `out`, sealed if the connection is -> the sequence number of
+  the first piece (Delivered / Lost name it once for the whole message).  None: it fits one
+  packet or needs more than frag::MAX_PIECES (nothing written)
 - **`fn write_disconnect(&mut self, reason: u8, out: &mut Vec<u8>)`**
   append a DISCONNECT with `reason` (BYE_\*), sealed if the connection is; it takes a
   sequence number of its own, so its seal never shares a nonce with a DATA packet
@@ -82517,6 +82567,14 @@ ACK_DELAY_US: u64 = 10_000
 - **`fn on_reliable(&mut self, seq: u16, ack: u16, bits: u32, payload: &[u8], now: u64) -> bool`**
   a RELIABLE packet of the peer (its token checked, opened) -> false when its chunks break
   the protocol (malformed, a message over max_message): the caller ends the connection
+- **`fn on_fragment(&mut self, seq: u16, ack: u16, bits: u32, payload: &[u8], now: u64) -> bool`**
+  a FRAGMENT packet of the peer (its token checked, opened) -> false when its head breaks the
+  protocol (malformed, a count that differs from the message's other pieces, also in a copy
+  the receive window drops while the message is still known: under way, or remembered as
+  dropped; a message already handed out is not remembered): the caller ends the connection.  The message comes as
+  Event::Message under its first piece's number once every piece is there
+- **`fn expire_fragments(&mut self, now: u64)`**
+  drop the peer's messages under way that waited too long for a piece (frag::FRAG_TIMEOUT_US)
 - **`fn take_event(&mut self) -> Option<Event>`**
   the next event (messages, deliveries, losses in the order they happened)
 - **`fn ack_due(&self) -> bool`**
@@ -82549,14 +82607,15 @@ endpoint -- the server's and the client's protocol without I/O (docs/TRANSPORT.m
     .stream_open(id, addr, now) / .stream_message(id, bytes, now) / .stream_closed(id, code)
                                        a WebSocket (or any reliable message stream)
     .tick(now)                         keep-alives, timeouts, streams that never said CONNECT
-    .send(conn, payload, now) -> seq   .disconnect(conn, now)
+    .send(conn, payload, now) -> seq   .disconnect(conn, now); over one payload (up to
+                                       max_unreliable) in pieces, whole or not at all (frag.rs)
     .send_reliable(conn, message, now) the reliable channel: any size up to max_message, in
                                        order, resent until it arrives (reliable.rs)
     .take_out() -> Out (what to send where, streams to close)   .poll_event() -> ServerEvent
     .set_static_key(secret) / .public_key()   a long-lived X25519 key clients may pin
   ClientCore::new(ClientConfig, random [32], stream)
     .start(now) / .packet(bytes, now) / .tick(now) / .send(payload, now) / .disconnect(now)
-    .send_reliable(message, now)
+    .send_reliable(message, now) / .max_unreliable()
     .transport_closed(code) / .take_out() -> bytes / .poll_event() -> ClientEvent
 
 Time and randomness are the caller's (microseconds; the server's secret, the client's 32 random
@@ -82576,6 +82635,17 @@ sends CONNECT and gets ACCEPT (token 0, no keys); TCP has proved the address, an
 its encryption.
 ```
 
+```rust
+/// what an unreliable send over a WebSocket leaves free in the queue (at most a quarter of it) for
+/// the packets of netchan itself: keep-alives, acks, reliable chunks.  One that cannot be queued ends
+/// the connection, so a message that filled the queue to the last byte closed it at the next
+/// keep-alive (CodeRabbit on #70)
+CONTROL_ROOM: usize = 64 * 1024
+```
+
+- **`fn stream_send_budget(max: usize) -> usize`**
+  the bytes of a WebSocket queue of `max` that unreliable sends may fill (CONTROL_ROOM left free)
+
 - **`struct ServerConfig`**
   a server's limits and timing
   - `protocol: u32` -- the app's protocol id: clients with another one are refused (another game, another version)
@@ -82583,6 +82653,16 @@ its encryption.
   - `max_per_ip: usize` -- connections from one IP address
   - `max_payload: usize` -- the largest payload of a UDP message, both ways (at most MAX_UDP_PAYLOAD)
   - `max_stream_payload: usize` -- the largest payload of a message over a WebSocket, both ways
+  - `max_unreliable: usize` -- the largest unreliable message in pieces, both ways: send cuts one over a payload into at
+    most frag::MAX_PIECES pieces (FRAGMENT; max_unreliable(id) is the actual limit), and a
+    client's larger one in pieces is dropped whole.  A message of one payload goes as DATA
+    whatever this says, and is not checked against it (0 or at most a payload: no pieces).  Both
+    sides must agree, there is no negotiation.  Every piece counts against the receiver's
+    packets_per_s and bytes_per_s, and one dropped there loses the message: with the defaults
+    (300 packets and 256 KiB a second, bursts of 2 s) a message of 64 KiB is 55 pieces and about
+    67 KB, so about four a second is the most; over a WebSocket a message over the receiver's
+    bursts (2 x bytes_per_s, or more pieces than 2 x packets_per_s) ends the connection
+    (RateLimit)
   - `timeout_ms: u32` -- nothing received for this long ends a connection
   - `keepalive_ms: u32` -- an empty DATA packet after this long without sending (carries the acks)
   - `packets_per_s: u32` -- packets a second from one client (UDP: more are dropped; WebSocket: it is disconnected)
@@ -82612,8 +82692,10 @@ its encryption.
   - `Connected { id: u32, transport: Transport, addr: Option<SocketAddr> }` -- a client came (`addr`: its address, if the transport knows it)
   - `Message { id: u32, seq: u16, data: Vec<u8> }` -- a message of a client
   - `Reliable { id: u32, data: Vec<u8> }` -- a message of a client's reliable channel, whole and in order
-  - `Delivered { id: u32, seq: u16 }` -- a client has a packet the server sent
-  - `Lost { id: u32, seq: u16 }` -- a packet the server sent did not reach the client (UDP)
+  - `Delivered { id: u32, seq: u16 }` -- the server counts a packet it sent delivered: an ack named it (over a WebSocket also: a whole
+    window went without an answer, which does not mean the client has it yet)
+  - `Lost { id: u32, seq: u16 }` -- the server counts a packet it sent lost (UDP): the client's acks passed it by, or a whole
+    window went without an answer (it may still have arrived)
   - `Disconnected { id: u32, reason: Reason }` -- a client is gone
 
 - **`struct ServerStats`**
@@ -82656,8 +82738,14 @@ its encryption.
 - **`fn tick(&mut self, now: u64)`**
   keep-alives, timeouts, streams without a CONNECT
 - **`fn send(&mut self, id: u32, payload: &[u8], now: u64) -> Result<u16, Error>`**
-  send a message to a client -> its sequence number (Size: empty or over the limit of its
-  transport, or over the client's smaller one (max_payload); NotConnected: no such client)
+  send a message to a client -> its sequence number.  Over the payload of its transport (or
+  the client's smaller max_payload) in pieces up to max_unreliable(id) (max_unreliable, at
+  most 255 pieces): the number is the first piece's, Delivered (every piece acknowledged; over
+  a WebSocket also when a whole window of packets went without an answer) or Lost (this side
+  counts a piece lost: the acks passed it by, or over UDP a whole window went without an answer;
+  the client may still have it) name it once for the whole message, the client gets it whole or
+  not at all; a connection that ends first ends it without either (Disconnected).  Size: empty
+  or over that; NotConnected: no such client
 - **`fn send_reliable(&mut self, id: u32, payload: &[u8], now: u64) -> Result<(), Error>`**
   send a message on a client's reliable channel: any size up to max_message, cut into
   chunks of a packet each, in order, over UDP sent again until the client has it; it goes
@@ -82678,7 +82766,11 @@ its encryption.
 - **`fn stats(&self, id: u32) -> Option<Stats>`**
   a connection's counts and round-trip time
 - **`fn max_payload(&self, id: u32) -> Option<usize>`**
-  the largest payload the server sends a connection (its limit, the client's if smaller)
+  the largest payload of a message the server sends a connection in one packet (its limit, the
+  client's if smaller)
+- **`fn max_unreliable(&self, id: u32) -> Option<usize>`**
+  the largest unreliable message send takes for a connection (one payload, more in pieces up
+  to max_unreliable)
 - **`fn peer(&self, id: u32) -> Option<(Transport, Option<SocketAddr>)>`**
   a connection's transport and address
 - **`fn route(&self, id: u32) -> Option<Route>`**
@@ -82691,12 +82783,20 @@ its encryption.
   - `protocol: u32` -- the app's protocol id (the server's must be the same)
   - `max_payload: usize` -- the largest payload this side takes from the server (UDP at most MAX_UDP_PAYLOAD); the
     handshake tells the server, which sends no more
+  - `max_unreliable: usize` -- the largest unreliable message in pieces, both ways: send cuts one over a payload into at
+    most frag::MAX_PIECES pieces (FRAGMENT; max_unreliable() is the actual limit), and the
+    server's larger one in pieces is dropped whole.  A message of one payload goes as DATA
+    whatever this says, and is not checked against it (0 or at most a payload: no pieces).  Both
+    sides must agree, there is no negotiation.  Every piece counts against the receiver's rate
+    limits (ServerConfig::packets_per_s and bytes_per_s at the server), and one dropped there loses
+    the message
   - `timeout_ms: u32` -- nothing received for this long ends the connection
   - `keepalive_ms: u32` -- an empty DATA packet after this long without sending
   - `connect_ms: u32` -- the handshake within this long
   - `resend_ms: u32` -- UDP: CONNECT / RESPONSE again after this long without an answer
-  - `packets_per_s: u32` -- packets a second from the server, on average (more are dropped)
-  - `bytes_per_s: u32` -- bytes a second from the server, on average (more are dropped)
+  - `packets_per_s: u32` -- packets a second from the server, on average (UDP: more are dropped; WebSocket: the client ends
+    the connection, Reason::RateLimit)
+  - `bytes_per_s: u32` -- bytes a second from the server, on average (as packets_per_s)
   - `server_key: Option<[u8; 32]>` -- UDP: the server's static public key (ServerCore::set_static_key, Server::set_static_key).
     Given, the keys need the server's secret, and a server without it is refused
     (Reason::ServerKey); None: ephemeral keys only, safe from listeners but not from someone
@@ -82717,8 +82817,10 @@ its encryption.
   - `Connected` -- the server took the connection
   - `Message { seq: u16, data: Vec<u8> }` -- a message of the server
   - `Reliable(Vec<u8>)` -- a message of the server's reliable channel, whole and in order
-  - `Delivered(u16)` -- the server has a packet this side sent
-  - `Lost(u16)` -- a packet this side sent did not reach the server (UDP)
+  - `Delivered(u16)` -- this side counts a packet it sent delivered: an ack named it (over a WebSocket also: a whole
+    window went without an answer, which does not mean the server has it yet)
+  - `Lost(u16)` -- this side counts a packet it sent lost (UDP): the server's acks passed it by, or a whole
+    window went without an answer (it may still have arrived)
   - `Disconnected(Reason)` -- the connection ended
 
 - **`struct ClientCore`**
@@ -82737,8 +82839,14 @@ its encryption.
 - **`fn tick(&mut self, now: u64)`**
   resends of the handshake, keep-alives, timeouts
 - **`fn send(&mut self, payload: &[u8], now: u64) -> Result<u16, Error>`**
-  send a message -> its sequence number (Size: empty or over the server's limit;
-  NotConnected before Connected and after the end)
+  send a message -> its sequence number.  Over the server's payload in pieces up to
+  max_unreliable() (max_unreliable, at most 255 pieces): the number is the first piece's,
+  Delivered (every piece acknowledged; over a WebSocket also when a whole window of packets went
+  without an answer) or Lost (this side counts a piece lost: the acks passed it by, or over UDP a
+  whole window went without an answer; the server may still have it) name it once for the whole
+  message, the server gets it whole or not at all; a connection that ends first ends it without
+  either (Disconnected).  Size: empty or over that; NotConnected before Connected and after the
+  end
 - **`fn send_reliable(&mut self, payload: &[u8], now: u64) -> Result<(), Error>`**
   send a message on the reliable channel: any size up to max_message, cut into chunks of
   a packet each, in order, over UDP sent again until the server has it; it goes out at
@@ -82756,10 +82864,121 @@ its encryption.
   where it stands
 - **`fn max_payload(&self) -> usize`**
   the largest payload the server takes (0 before Connected)
+- **`fn max_unreliable(&self) -> usize`**
+  the largest unreliable message send takes (one payload, more in pieces up to
+  max_unreliable; 0 before Connected)
 - **`fn reliable(&self) -> bool`**
   whether the transport is reliable (a WebSocket)
 - **`fn stats(&self) -> Stats`**
   the connection's counts (zeros before Connected)
+
+### `netchan/src/frag.rs`
+
+Source: [`lib/netchan/src/frag.rs`](../lib/netchan/src/frag.rs)
+
+```text
+frag -- unreliable messages over one payload (docs/TRANSPORT.md "Unzuverlässige Nachrichten in
+Stücken"), without I/O
+
+  pieces(len, room) -> Option<count>        how many FRAGMENT packets a message takes (2 ..= MAX_PIECES)
+  header(payload) -> Option<(index, count)>  a FRAGMENT payload's head, checked
+  wire_len(len, room)                       its bytes on a stream (DATA or its pieces)
+  largest(room, max) / largest_within(budget, room)   the largest message send takes; the largest
+                                            whose bytes on a stream fit a queue of `budget`
+  Reassembly::new(max_message)              the receiver's table of messages being put together
+  reassembly.take(seq, payload, latest, now) -> Err(protocol) / Ok(Some((first, message))) / Ok(None)
+  reassembly.check_copy(seq, payload, latest, now) -> Err(protocol)   a piece the window dropped
+  reassembly.expire(latest, now)            drops what waited too long
+
+A message over one payload goes as 2 to MAX_PIECES FRAGMENT packets, written in one go by
+Conn::write_fragments, so they carry consecutive sequence numbers.  Each payload starts with
+index u8 and count u8, then a piece of `room - FRAG_HEAD` bytes (the last one shorter).  The
+receiver knows a message by the sequence number of its first piece, seq - index, and needs no id
+of its own; the receive window of conn.rs has already dropped duplicates, so every (message,
+index) comes at most once.  A message is handed out whole or not at all: a piece that is lost
+leaves it incomplete, and it goes after FRAG_TIMEOUT_US (over UDP: a stream loses nothing, and its
+messages wait for their pieces, on_stream), once its first number falls behind the
+window, or when newer ones need its room.
+
+Limits per connection (a hostile peer floods within the rate limits and no more): at most SLOTS
+messages under way, at most 4 x max_message bytes held (counted as the pieces come: nothing is
+reserved for what `count` promises), a message over max_message dropped as a whole (both sides
+must agree on max_unreliable, as on max_message; there is no negotiation).  An honest sender cuts
+equal pieces but the last, so a piece before the last that says the message will be over
+max_message drops it at once.  The oldest message under way goes first when there is no room.  A
+message dropped is remembered (the last GONE of them, until its last possible piece fell behind
+the receive window): its later pieces are dropped without starting it
+again, and it is counted once.  A piece whose message began behind the receive window (its first
+piece never came, the window moved on) starts nothing either: the message is counted as dropped
+and remembered at once.  A malformed head (index >= count, count < 2, an
+empty piece) or a count that differs from the message's other pieces breaks the protocol: an
+honest sender never writes one, and the caller ends the connection.  A copy or a stale piece that
+the receive window drops is held to the same count while this side still knows its message (under
+way, or remembered as dropped); a message already handed out is not remembered.
+```
+
+```rust
+/// the bytes before a piece: index u8, count u8
+FRAG_HEAD: usize = 2
+/// the most pieces a message has
+MAX_PIECES: usize = 255
+/// messages under way per connection
+SLOTS: usize = 16
+/// how long the receiver waits for a message's last piece (µs)
+FRAG_TIMEOUT_US: u64 = 1_000_000
+/// the messages dropped whose later pieces are recognised (while a piece of them can still come)
+GONE: usize = 64
+```
+
+- **`fn pieces(len: usize, room: usize) -> Option<usize>`**
+  the number of FRAGMENT packets a message of `len` bytes takes with payloads of `room` bytes
+  (None: it fits one packet, or it needs more than MAX_PIECES)
+
+- **`fn wire_len(len: usize, room: usize) -> usize`**
+  the bytes a message of `len` takes on a stream with payloads of `room` bytes: one DATA packet,
+  or its FRAGMENT packets (the WebSocket's backlog counts them before they are written)
+
+- **`fn largest(room: usize, max: usize) -> usize`**
+  the largest unreliable message with payloads of `room` bytes and a limit of `max`: one payload at
+  least, above it at most MAX_PIECES pieces (saturating: no overflow for any room, also on 32 bits)
+
+- **`fn largest_within(budget: usize, room: usize) -> usize`**
+  the largest message whose bytes on a stream (wire_len) fit `budget`, with payloads of `room` (0:
+  none fits)
+
+- **`fn header(payload: &[u8]) -> Option<(u8, u8)>`**
+  a FRAGMENT payload's index and count: None when the head is malformed (short, an empty piece,
+  count &lt; 2, index >= count)
+
+- **`struct Reassembly`**
+  the receiver's messages under way (see the top of this file)
+  - `completed: u64` -- messages put together
+  - `dropped: u64` -- messages dropped: incomplete past the timeout or the window, pushed out for room, over
+    max_message
+
+**`impl Reassembly`**
+
+- **`fn new(max_message: usize) -> Reassembly`**
+  a table for messages of at most `max_message` bytes (0: every piece is dropped)
+- **`fn on_stream(mut self, stream: bool) -> Reassembly`**
+  over a stream (a WebSocket) nothing is lost and the pieces come in order: a message under way
+  waits for its next piece as long as it takes (a slow link may take more than FRAG_TIMEOUT_US
+  between two; dropped, the sender's acks counted it delivered: CodeRabbit on #72)
+- **`fn bytes(&self) -> usize`**
+  bytes of pieces held now
+- **`fn under_way(&self) -> usize`**
+  messages under way now
+- **`fn check_copy(&mut self, seq: u16, payload: &[u8], latest: u16, now: u64) -> Result<(), ()>`**
+  a FRAGMENT piece that the receive window dropped as a copy or as stale (its head already
+  checked) -> Err when its count differs from what this side still knows of its message: the
+  same protocol break as for a new piece.  Nothing is stored
+- **`fn expire(&mut self, latest: u16, now: u64)`**
+  drop the messages that waited FRAG_TIMEOUT_US, and those whose first number fell behind the
+  receive window (`latest`: the newest number received)
+- **`fn take(&mut self, seq: u16, payload: &[u8], latest: u16, now: u64) -> Result<Option<(u16, Vec<u8>)>, ()>`**
+  the piece of a FRAGMENT packet with sequence number `seq` (authentic, new to the receive
+  window; `latest` the newest number received) -> Err when it breaks the protocol, the whole
+  message (with the number of its first piece) when this was its last missing piece
 
 ### `netchan/src/packet.rs`
 
@@ -82782,6 +83001,8 @@ packet -- the channel's wire format, version 2 (docs/TRANSPORT.md "Paketformat")
                                                                      13 + n (UDP: + 16)
   RELIABLE    both              as DATA; the payload: chunk records of the reliable channel
                                 (reliable.rs: id u16, flags u8, len u16, bytes)
+  FRAGMENT    both              as DATA; the payload: index u8, count u8, a piece of an
+                                unreliable message over one payload (frag.rs)
   DISCONNECT  both              token u32, seq u16, reason u8          8 bytes (UDP: + 16)
 
 Over UDP the handshake agrees on keys (RESPONSE: the client's ephemeral X25519 key; ACCEPT: the
@@ -82790,7 +83011,8 @@ DATA and DISCONNECT after it is sealed with ChaCha20-Poly1305: the payload is en
 header before it is authenticated with it, and the 16-byte tag follows (DATA's payload as
 parse() returns it is the ciphertext and the tag).  RELIABLE is sealed as DATA and shares its
 sequence numbers and acks; DATA itself stays as it was, so a channel that sends nothing
-reliably writes the same bytes as before.  A UDP client pads CONNECT and RESPONSE to
+reliably writes the same bytes as before.  FRAGMENT (U28) is sealed and numbered as DATA too; a
+message of one payload still goes as DATA, so nothing changes for a channel that sends none larger.  A UDP client pads CONNECT and RESPONSE to
 HANDSHAKE_SIZE, and every answer of the server before a connection is smaller: a forged sender
 address gets back less than was sent (no amplification).  Over a WebSocket the CONNECT is not
 padded, CHALLENGE / RESPONSE do not occur (TCP has proved the address), ACCEPT's key and
@@ -82823,6 +83045,11 @@ KIND_DATA: u8 = 6
 KIND_DISCONNECT: u8 = 7
 /// chunks of the reliable channel, with sequence number and acks as DATA
 KIND_RELIABLE: u8 = 8
+/// a piece of an unreliable message over one payload, with sequence number and acks as DATA.  New
+/// after 0.2.2 and not negotiated (VERSION stays): a peer on 0.2.2 drops it over UDP, a 0.2.2
+/// server ends a WebSocket connection, a 0.2.2 client drops it over a WebSocket too (a later ack may
+/// count it delivered), so both sides need this version before messages over a payload go
+KIND_FRAGMENT: u8 = 9
 /// the bytes of a DATA packet before its payload
 DATA_HEADER: usize = 13
 /// the bytes of a DISCONNECT packet before its tag
@@ -82880,6 +83107,8 @@ BYE_SHUTDOWN: u8 = 5
     of the 32 before; over UDP `payload` is the ciphertext and its tag
   - `Reliable { token: u32, seq: u16, ack: u16, bits: u32, payload: &'a [u8] }` -- chunks of the reliable channel (reliable.rs), numbered and acknowledged as DATA; over UDP
     `payload` is the ciphertext and its tag
+  - `Fragment { token: u32, seq: u16, ack: u16, bits: u32, payload: &'a [u8] }` -- a piece of an unreliable message over one payload (frag.rs: index u8, count u8, bytes),
+    numbered and acknowledged as DATA; over UDP `payload` is the ciphertext and its tag
   - `Disconnect { token: u32, seq: u16, reason: u8, tag: &'a [u8] }` -- one side ends the connection (BYE_\*) under the sequence number it took; over UDP `tag`
     holds the 16 bytes of the seal, over a WebSocket nothing
 
@@ -83087,7 +83316,7 @@ server -- a game server's channels (G7d): UDP and WebSocket clients in one table
   server.poll() -> Option<ServerEvent>   send(id, payload) -> seq   disconnect(id)
   server.send_reliable(id, message)      the reliable channel (ClientEvent::Reliable at the client)
   server.wait(ms)                        sleep until something arrives (a loop without a tick)
-  connections() / ids() / stats(id) / peer(id) / server_stats() / stop()
+  connections() / ids() / stats(id) / peer(id) / max_unreliable(id) / server_stats() / stop()
   set_static_key(secret) / public_key()  the key clients may pin (ClientConfig::server_key)
 
 Threads: one reads the UDP socket; each WebSocket has a reading one (netio's thread of the
@@ -83139,8 +83368,11 @@ LINK_UNSENT: usize = 1 << 20
   the next event; call it until None every tick (it takes what came, sends keep-alives,
   ends connections that timed out)
 - **`fn send(&mut self, id: u32, payload: &[u8]) -> Result<u16, Error>`**
-  send a message to a client -> its sequence number (Backlog: a WebSocket client has
-  LINK_UNSENT bytes waiting)
+  send a message to a client -> its sequence number (over a payload in pieces up to
+  max_unreliable(id), the first piece's number).  Size: empty, or over max_unreliable(id)
+  (ServerConfig::max_unreliable, 255 pieces, for a WebSocket client what an empty link takes,
+  endpoint::CONTROL_ROOM left free): it can never go.  Backlog: a WebSocket client has bytes waiting and the message does not fit
+  beside them in LINK_UNSENT, nothing was sent; it fits an empty link, send it again later
 - **`fn send_reliable(&mut self, id: u32, payload: &[u8]) -> Result<(), Error>`**
   send a message on a client's reliable channel: any size up to ServerConfig::max_message,
   in order, over UDP sent again until the client has it (endpoint::ServerCore::send_reliable).
@@ -83161,6 +83393,9 @@ LINK_UNSENT: usize = 1 << 20
   a connection's counts and round-trip time
 - **`fn peer(&self, id: u32) -> Option<(Transport, Option<SocketAddr>)>`**
   a connection's transport and address
+- **`fn max_unreliable(&self, id: u32) -> Option<usize>`**
+  the largest unreliable message send takes for a client: one payload, more in pieces up to
+  ServerConfig::max_unreliable
 - **`fn server_stats(&self) -> ServerStats`**
   what the server counted beyond its connections
 - **`fn stop(self)`**
