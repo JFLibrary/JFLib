@@ -30,6 +30,8 @@
 //        with its own lens in front of the world: the world's depth 0 ..= 0.5, its own 0.5 ..= 1); scene.set_outline (lines
 //        from the depth buffer) and set_antialias (FXAA): post.rs, post.wgsl; scene.set_particles, add_emitter, emit,
 //        set_time (billboards moved in a compute shader, sorted, one draw): particles.rs, particles.wgsl
+//   (G7h) Quality::of(&device): the GPU's class (GpuClass: Software, Low, Medium, High from the adapter's kind, vendor
+//        and name) and the defaults that follow, shadows and the scene's size, for an app's automatic settings (quality.rs)
 //
 // Conventions: reverse Z (depth 1 at the near plane, compare Greater, clear with DEPTH_CLEAR; a far plane
 // of f64::INFINITY is the default), right-handed world, faces counter-clockwise from outside, light in the
@@ -57,6 +59,7 @@ mod hiz;
 pub mod math;
 pub mod particles;
 mod post;
+mod quality;
 mod scene;
 mod shadow;
 mod store;
@@ -69,6 +72,7 @@ pub use env::{Environment, EnvironmentData, SKY_SIZE, Sky, env_dir, env_face, fr
 pub use shadow::{CASCADES_MAX, Cascade, Shadows};
 pub use particles::{Emitter, EmitterId, ParticleBlend, ParticleShape};
 pub use post::{Antialias, Outline};
+pub use quality::{GpuClass, Quality};
 pub use scene::{Camera, FrameStats, Instance, InstanceId, Light, LightKind, ListInfo, ListKind, Scene, Sun, Tonemap, Transform, UploadInfo, Viewmodel};
 pub use texture::{CLASSES, CLASS_MAX, CLASS_MIN, Mip, Sampling, TextureData, TextureId, TextureInfo, TextureRef, Wrap, class_of, mip_chain};
 
