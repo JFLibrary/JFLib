@@ -12,7 +12,8 @@
 //   diagramiotest --check --only stencils/furnishing   (run()): both measures build and read back, five
 //                       languages, category furnishing, the engine keeps every value, every master dropped
 //                       in French on a page of 1:50, the copies of P2 masters unchanged and the same master
-//                       alike in every stencil, the size in the shape data both ways (SETATREF)
+//                       alike in every stencil, their own NameU in no other stencil, the size in the shape
+//                       data both ways (SETATREF)
 
 use alloc::format;
 use alloc::string::String;
@@ -255,7 +256,39 @@ pub fn run(h: &mut H) {
     }
     drop_all(h, &docs);
     copies(h);
+    names(h);
     sizes(h, &docs);
+}
+
+// the NameU of the furnishing stencils' own masters (not the copies of P2 masters) appear in no other
+// stencil: a drawing with masters of several stencils keeps them apart
+fn names(h: &mut H) {
+    use alloc::collections::BTreeSet;
+    let mut ours: BTreeSet<String> = BTreeSet::new();
+    for folder in FOLDERS {
+        let src = files_of("stencils", folder);
+        for m in masters_of(folder) {
+            let Some(t) = src(&format!("{m}.master")) else { continue };
+            if t.lines().next().is_some_and(|l| l.contains("Kopie von stencils/")) {
+                continue;
+            }
+            if let Some(nu) = t.lines().find_map(|l| l.strip_prefix("master:")) {
+                ours.insert(String::from(nu.trim()));
+            }
+        }
+    }
+    let mut clash = Vec::new();
+    if let Ok(all) = crate::templates::stencils(Measure::Metric) {
+        for b in all.iter().filter(|b| !FOLDERS.contains(&b.file.as_str())) {
+            for m in b.doc.masters() {
+                let nu = MasterTexts::of(&b.doc, m).name_u;
+                if ours.contains(&nu) {
+                    clash.push(format!("{nu} ({})", b.file));
+                }
+            }
+        }
+    }
+    h.check("stencils/furnishing/names", !ours.is_empty() && clash.is_empty(), format!("{} own NameU, also elsewhere {clash:?}", ours.len()));
 }
 
 // every master dropped in French on a page of 1:50 and recalculated: no error values

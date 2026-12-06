@@ -24,7 +24,7 @@ use diagram_core::{CellAddr, Document, EditError, RowKey, SecKey, ShapeRef, Shee
 use ui::i18n::t;
 use ui::*;
 
-use crate::pane_data::{civil, formula_for, serial, value_text};
+use crate::pane_data::{civil, formula_for, serial};
 use crate::{edit_doc, Diagrammer};
 
 const ID: u32 = 0x7C70_0000;
@@ -75,7 +75,7 @@ fn fields_of(doc: &Document, s: ShapeRef) -> Vec<Field> {
         }
         let kind = r.num("Type").unwrap_or(0.0) as i32;
         let format = r.text("Format").unwrap_or("");
-        let text = value_text(doc, r.get("Value").value());
+        let text = crate::pane_data::row_value(doc, &r);
         let items: Vec<String> = if kind == 1 { format.split(';').map(|x| String::from(x.trim())).filter(|x| !x.is_empty()).collect() } else { Vec::new() };
         let pick = items.iter().position(|x| *x == text).map_or(-1, |k| k as i32);
         let date = match (kind, r.num("Value")) {

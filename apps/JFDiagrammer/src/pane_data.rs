@@ -31,7 +31,7 @@ use alloc::string::String;
 use alloc::vec::Vec;
 
 use diagram_core::formula::Input;
-use diagram_core::{CellAddr, Document, EditError, RowKey, SecKey, SheetRef, Unit, Value};
+use diagram_core::{CellAddr, Dimension, Document, EditError, RowKey, RowView, SecKey, SheetRef, Unit, Value};
 use ui::i18n::{self, t};
 use ui::*;
 
@@ -87,6 +87,8 @@ struct Field {
     value: String,
     flag: bool,
     days: Option<f64>,
+    // (JD46) a length or angle field: its unit (a number typed without one gets it)
+    unit: Option<Unit>,
 }
 
 // a value as text: a text as it is, a number with the region's decimal sign
@@ -100,6 +102,34 @@ pub(crate) fn value_text(doc: &Document, v: Value) -> String {
         }
         Value::Absent => String::new(),
     }
+}
+
+/// (JD46) a field's value as the pane shows it: a length or an angle (Prop.Width = 600 mm) in its unit
+/// after its format picture ("0 u": "600 mm"; without one "0.## u"), else value_text
+pub(crate) fn row_value(doc: &Document, r: &RowView) -> String {
+    let c = r.get("Value");
+    match (c.value(), measured(c.unit())) {
+        (Value::Num(x), Some(u)) => {
+            let kind = r.num("Type").unwrap_or(0.0) as i32;
+            let pic = r.text("Format").map(str::trim).filter(|p| !p.is_empty() && matches!(kind, 2 | 6 | 7)).unwrap_or("0.## u");
+            diagram_core::field::format(&diagram_core::field::Shown::Num(x, Some(u)), pic, &doc.fields)
+        }
+        (v, _) => value_text(doc, v),
+    }
+}
+
+// (JD46) a unit the pane shows with the value: a length or an angle
+fn measured(u: Option<Unit>) -> Option<Unit> {
+    u.filter(|u| matches!(u.dimension(), Dimension::Length | Dimension::Angle))
+}
+
+// (JD46) "450", "450,5 mm", "12 in" -> the number (with '.') and the unit as typed (may be empty)
+fn number_and_unit(t: &str) -> Option<(String, &str)> {
+    let t = t.trim();
+    let end = t.char_indices().find(|&(i, ch)| !(ch.is_ascii_digit() || ch == '.' || ch == ',' || ((ch == '-' || ch == '+') && i == 0))).map_or(t.len(), |x| x.0);
+    let num = t[..end].replace(',', ".");
+    num.parse::<f64>().ok()?;
+    Some((num, t[end..].trim()))
 }
 
 /// days since 1899-12-30 -> (year, month, day)
@@ -136,15 +166,15 @@ fn fields_of(doc: &Document, sheet: SheetRef) -> Vec<Field> {
             continue;
         }
         let kind = r.num("Type").unwrap_or(0.0) as i32;
-        let v = r.get("Value").value();
         let days = (kind == 5).then(|| r.num("Value")).flatten();
         let value = match (kind, days) {
             (5, Some(d)) => {
                 let (y, m, dd) = civil(d);
                 format!("{dd:02}.{m:02}.{y}")
             }
-            _ => value_text(doc, v),
+            _ => row_value(doc, &r),
         };
+        let unit = if matches!(kind, 2 | 6 | 7) { measured(r.get("Value").unit()) } else { None };
         let label = r.text("Label").filter(|l| !l.is_empty()).unwrap_or(name);
         let sort = r.text("SortKey").map(String::from).unwrap_or_default();
         out.push((
@@ -159,6 +189,7 @@ fn fields_of(doc: &Document, sheet: SheetRef) -> Vec<Field> {
                 value,
                 flag: r.flag("Value"),
                 days,
+                unit,
             },
         ));
     }
@@ -245,6 +276,11 @@ pub(crate) fn pane(app: &mut Diagrammer, ui: &mut Ui, id: u32) {
                 }
                 if ev & EV_COMMIT != 0 && s != f.value {
                     app.data.field = 0;
+                    // (JD46) a plain number for a length is in the field's unit ("450" -> "450 mm")
+                    let s = match (f.unit, number_and_unit(&s)) {
+                        (Some(u), Some((n, ""))) => format!("{n} {}", diagram_core::field::unit_abbr(u)),
+                        _ => s,
+                    };
                     change = Some((f.name.clone(), f.kind, Input::Formula(""), s));
                 }
                 if ev & EV_COMMIT != 0 && focused {
@@ -280,12 +316,20 @@ pub(crate) fn pane(app: &mut Diagrammer, ui: &mut Ui, id: u32) {
     }
 }
 
+// (JD46) the units a typed number may carry
+const UNITS: [&str; 10] = ["mm", "cm", "m", "km", "in", "ft", "yd", "pt", "deg", "°"];
+
 // a value typed for a field of type `kind` as a formula
 pub(crate) fn formula_for(kind: i32, text: &str) -> String {
     let t = text.trim();
     let number = t.replace(',', ".");
     match kind {
         2 | 6 | 7 if number.parse::<f64>().is_ok() => number,
+        // (JD46) a number with a unit: a length or an angle ("450 mm", "1,5 m", "30 deg")
+        2 | 6 | 7 if number_and_unit(t).is_some_and(|(_, u)| UNITS.contains(&u)) => {
+            let (n, u) = number_and_unit(t).unwrap_or_default();
+            format!("{n} {}", if u == "°" { "deg" } else { u })
+        }
         3 => String::from(if matches!(t.to_ascii_lowercase().as_str(), "1" | "true" | "wahr" | "ja" | "yes") { "TRUE" } else { "FALSE" }),
         _ => format!("\"{}\"", text.replace('"', "\"\"")),
     }
@@ -342,7 +386,7 @@ pub(crate) fn define_open(app: &mut Diagrammer, ui: &mut Ui) {
                 format!("{dd:02}.{m:02}.{y}")
             }),
             3 => Some(String::from(if r.flag("Value") { "TRUE" } else { "FALSE" })),
-            _ => Some(value_text(doc, r.get("Value").value())),
+            _ => Some(row_value(doc, &r)),
         };
         rows.push(DefRow {
             orig: Some(String::from(name)),
