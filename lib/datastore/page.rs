@@ -30,11 +30,12 @@
 
 use alloc::collections::{BTreeMap, BTreeSet};
 use alloc::format;
-use alloc::string::{String, ToString};
+use alloc::string::String;
 use alloc::sync::Arc;
 use alloc::vec;
 use alloc::vec::Vec;
 
+use crate::btree::Faults;
 use crate::seal::Keys;
 use crate::{StoreError, StoreResult, ENCRYPTED, NOT_ENCRYPTED, OTHER_KEY};
 
@@ -103,8 +104,9 @@ pub(crate) enum Found {
     /// logged no frame (add_index, drop_index): it claims the seq of the one before, so falling
     /// back loses no transaction
     Meta(Meta, bool),
-    /// bytes but no valid meta page; the size of the file
-    Damaged(u64),
+    /// bytes but no valid meta page: the size of the file and the highest generation a slot
+    /// claims (None: both slots empty -- a conversion or repair that did not finish)
+    Damaged(u64, Option<u64>),
 }
 
 fn damaged(what: String) -> StoreError {
@@ -303,8 +305,9 @@ pub(crate) struct Pager {
     released: Vec<u32>,
     /// written in this transaction
     fresh: BTreeSet<u32>,
-    /// the pages of the stored free list
+    /// the pages of the stored free list, and its first
     chain: Vec<u32>,
+    free_root: Option<Ptr>,
     cache: Cache,
     pub generation: u64,
     /// the slot of the newest meta page
@@ -325,6 +328,7 @@ impl Pager {
             released: Vec::new(),
             fresh: BTreeSet::new(),
             chain: Vec::new(),
+            free_root: None,
             cache: Cache::new(cache),
             generation: 0,
             slot: 1,
@@ -347,6 +351,7 @@ impl Pager {
         // the generation and seq a slot that does not check out claims (unchecked; u64::MAX and
         // None when it says nothing readable: a damaged magic, another key)
         let mut claims: Option<(u64, Option<u64>)> = None;
+        let mut empty = false;
         for slot in 0..2u32 {
             let b = pg.read_raw(slot)?;
             match pg.parse_meta(&b) {
@@ -356,6 +361,8 @@ impl Pager {
                     // an empty slot (a new file's second one) claims nothing
                     if b.iter().any(|&x| x != 0) {
                         claims = claims.max(Some(claimed(&b)));
+                    } else {
+                        empty = true;
                     }
                 }
                 Err(e) => {
@@ -364,6 +371,10 @@ impl Pager {
                 }
             }
         }
+        // both slots are written from generation 2 on: an empty one then was emptied
+        if empty && best.as_ref().is_some_and(|(m, _)| m.generation >= 2) {
+            claims = claims.max(Some((u64::MAX, None)));
+        }
         match (best, key_err) {
             (Some((m, slot)), _) => {
                 pg.slot = slot;
@@ -371,7 +382,7 @@ impl Pager {
                 Ok((pg, Found::Meta(m, claims.is_some_and(|(g, seq)| g > m.generation && seq != Some(m.seq)))))
             }
             (None, Some(e)) => Err(e),
-            (None, None) => Ok((pg, Found::Damaged(size))),
+            (None, None) => Ok((pg, Found::Damaged(size, claims.map(|(g, _)| g)))),
         }
     }
 
@@ -521,6 +532,7 @@ impl Pager {
         self.released.clear();
         self.fresh.clear();
         self.chain.clear();
+        self.free_root = None;
         self.cache.clear();
         self.generation = 0;
         self.slot = 1;
@@ -533,27 +545,53 @@ impl Pager {
         self.cache.clear();
     }
 
-    /// what is wrong with the meta slots on the disk now (an empty slot is fine)
-    pub fn check_meta(&self) -> Vec<String> {
-        let mut out = Vec::new();
+    /// what is wrong with the meta slots on the disk now (an empty slot is fine only as the
+    /// other one of a store at generation 1)
+    pub fn check_meta(&self, out: &mut Faults) {
         for slot in 0..2u32 {
             match self.read_raw(slot) {
                 Ok(b) => match self.parse_meta(&b) {
                     Ok(Some(_)) => {}
-                    Ok(None) if b.iter().all(|&x| x == 0) => {}
-                    Ok(None) => out.push(format!("{}: meta slot {} does not check out", self.path, slot)),
-                    Err(e) => out.push(format!("{}: meta slot {}: {}", self.path, slot, e)),
+                    Ok(None) if b.iter().all(|&x| x == 0) && slot != self.slot && self.generation <= 1 => {}
+                    Ok(None) => out.lost.push(format!("{}: meta slot {} does not check out", self.path, slot)),
+                    Err(e) => out.lost.push(format!("{}: meta slot {}: {}", self.path, slot, e)),
                 },
-                Err(e) => out.push(e.to_string()),
+                Err(e) => out.push(e),
             }
         }
-        out
+    }
+
+    /// read the stored free list again (the allocator's state stays as it is)
+    pub fn check_free(&mut self, out: &mut Faults) {
+        let mut p = self.free_root;
+        let mut seen = Runs::default();
+        let mut n = 0u32;
+        while let Some(ptr) = p {
+            let c = match self.read(ptr) {
+                Ok(c) => c,
+                Err(e) => return out.push(e),
+            };
+            n += 1;
+            if c[0] != FREE_PAGE || n > self.pages {
+                return out.lost.push(format!("{}: page {} is no page of the free list", self.path, ptr.page));
+            }
+            for i in 0..u16::from_le_bytes([c[1], c[2]]) as usize {
+                let at = FREE_HEAD + 8 * i;
+                let s = u32::from_le_bytes([c[at], c[at + 1], c[at + 2], c[at + 3]]);
+                let l = u32::from_le_bytes([c[at + 4], c[at + 5], c[at + 6], c[at + 7]]);
+                if s < 2 || Runs::end(s, l) > self.pages as u64 || !seen.insert_run(s, l) {
+                    return out.lost.push(format!("{}: free pages {}+{} past the end or twice", self.path, s, l));
+                }
+            }
+            p = Ptr::get(&c[3..]);
+        }
     }
 
     /// take the state of a meta page found by open: its length and free list (`lenient`: a free
     /// list that cannot be read is left out -- its pages stay unused until vacuum -- and named)
     pub fn load(&mut self, m: &Meta, lenient: bool) -> StoreResult<Option<String>> {
         self.pages = m.pages;
+        self.free_root = m.free;
         let mut p = m.free;
         let r = (|| {
             while let Some(ptr) = p {
@@ -580,6 +618,7 @@ impl Pager {
             Err(e) if lenient => {
                 self.free = Runs::default();
                 self.chain.clear();
+                self.free_root = None;
                 Ok(Some(format!("the free list is lost ({}); its pages stay unused until vacuum", e)))
             }
             Err(e) => Err(e),
@@ -736,6 +775,7 @@ impl Pager {
         let before = self.pages.max(ids.iter().map(|i| i + 1).max().unwrap_or(0));
         self.free = after;
         self.chain = ids;
+        self.free_root = next;
         self.fresh.clear();
         self.released.clear();
         self.pages = pages;

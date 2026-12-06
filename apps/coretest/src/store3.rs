@@ -7,7 +7,9 @@
 // refused; a scan in chunks of bytes; a damaged catalog repaired; a damaged magic or key id of
 // the newest meta page is refused; check() reads the disk, not the cache, and the meta slots; a
 // stored Index::by is not taken when its check fails; the length of an index definition; a
-// data.jfs lost with a log after a checkpoint; a torn meta page of add_index falls back
+// data.jfs lost with a log after a checkpoint; a torn meta page of add_index falls back; a
+// record of 0.2 over 16 MiB; add_index over damage; an emptied or small damaged meta slot; a
+// repair cut off in its replay; check() of the free list and the active slot
 
 use alloc::format;
 use alloc::string::String;
@@ -39,6 +41,12 @@ pub fn run(t: &mut T) {
     check_disk(t);
     attach_checked(t);
     spec_length(t);
+    migrate_big_record(t);
+    index_over_damage(t);
+    meta_emptied(t);
+    small_damaged(t);
+    repair_cut_off(t);
+    check_disk_slots(t);
 }
 
 fn wal_of(dir: &str) -> String {
@@ -131,11 +139,12 @@ fn torn_frameless(t: &mut T, key: Option<[u8; 32]>) {
             let _ = s.put("c", &format!("{i}"), rec(i));
         }
         let _ = s.compact();
-        let _ = s.add_index("c", "n", Index::field("n"));
+        t.check(&format!("torn add_index, {label}: (the index added)"), s.add_index("c", "n", Index::field("n")).is_ok());
     }
+    t.check(&format!("torn add_index, {label}: (stored: found after an open)"), open(opts()).is_ok_and(|s| s.find("c", "n", &Key::from(3u64)).is_ok_and(|r| r.len() == 1)));
     // generations 1, 2 (the checkpoint), 3 (the index): the newest in slot 0, its body damaged
     // behind the header
-    let _ = flip(&data_of(&dir), 64);
+    t.check(&format!("torn add_index, {label}: (the meta page damaged)"), flip(&data_of(&dir), 64));
     let s = open(opts());
     t.check(&format!("torn add_index, {label}: opens with the one before"), s.as_ref().is_ok_and(|s| s.count("c") == 10 && s.seq() == 10 && !s.index_names("c").iter().any(|n| n == "n")));
     if let Ok(s) = &s {
@@ -310,6 +319,7 @@ fn big_transaction(t: &mut T) {
         });
         t.check("big transaction: 400 001 records are too many", matches!(r, Err(StoreError::TooLarge)) && s.seq() == 0);
     }
+    t.check("big transaction: ... nothing went into the log", plat::read_file(&wal_of(&dir)).is_some_and(|b| b.is_empty()));
     t.check("big transaction: the store opens", Store::open_with(&dir, opts()).is_ok_and(|s| s.count("c") == 0));
     rm(&dir);
 }
@@ -329,14 +339,15 @@ fn scan_bytes(t: &mut T) {
     });
     let want: Vec<(String, Option<u64>)> = (0..12u64).map(|i| (format!("b{i:02}"), Some(i))).collect();
     t.check("scan in bytes: every record once, in order", r.is_ok() && seen == want);
-    let mut n = 0;
+    let mut ids = Vec::new();
     let r = s.write(|view, _| {
-        view.scan("big", core::ops::Bound::Excluded("b03"), |_, _| {
-            n += 1;
+        view.scan("big", core::ops::Bound::Excluded("b03"), |id, _| {
+            ids.push(String::from(id));
             true
         })
     });
-    t.check("scan in bytes: ... through a view too", r.is_ok() && n == 8);
+    let want: Vec<String> = (4..12).map(|i| format!("b{i:02}")).collect();
+    t.check("scan in bytes: ... through a view too", r.is_ok() && ids == want);
     drop(s);
     rm(&dir);
 }
@@ -467,7 +478,11 @@ fn attach_checked(t: &mut T) {
     };
     let _ = flip(&path, at + 60);
     let Some(s) = opened(t, &dir, Store::open_with(&dir, opts())) else { return };
-    let _ = s.put("c", "new", Value::object([("code", Value::string("C0010"))]));
+    if !s.put("c", "new", Value::object([("code", Value::string("C0010"))])).is_ok_and(|_| s.get("c", "new").is_some()) {
+        t.check("attach: (a record written before the index is added)", false);
+        rm(&dir);
+        return;
+    }
     t.check("attach: a check over a damaged page fails", matches!(s.add_index("c", "code", code()), Err(StoreError::Corrupt(_))));
     t.check("attach: ... and the index is not there", !s.index_names("c").iter().any(|n| n == "code") && matches!(s.find("c", "code", &Key::from("C0001")), Err(StoreError::NoIndex(_))));
     drop(s);
@@ -483,5 +498,165 @@ fn spec_length(t: &mut T) {
     t.check("index definition: 1001 bytes are too large", matches!(s.add_index("c", "f2", Index::field(&"p".repeat(1001))), Err(StoreError::TooLarge)) && matches!(s.add_index("c", "b2", by(&"v".repeat(1001))), Err(StoreError::TooLarge)));
     drop(s);
     t.check("index definition: ... kept as given", Store::open_with(&dir, opts()).is_ok_and(|s| s.index_names("c") == ["f"]));
+    rm(&dir);
+}
+
+
+/// a record of 0.2 over 16 MiB of JSON (0.2 took it in a log frame): TooLarge, or with repair
+/// converted without it
+fn migrate_big_record(t: &mut T) {
+    let dir = tmp("store3-migrate-big");
+    let _ = plat::fs::mkdir_private(&dir);
+    let big = "x".repeat(6 << 20);
+    let mut log = raw_frame(b"BCW1", 1, br#"[["put","c","a",{"n":1}]]"#);
+    log.extend(raw_frame(b"BCW1", 2, format!("[[\"put\",\"c\",\"big\",[\"{big}\",\"{big}\",\"{big}\"]]]").as_bytes()));
+    let old = "wal-0000000000000001.log";
+    let _ = plat::write_file(&plat::fs::join(&dir, old), &log);
+    t.check("migrate a big record: refused", matches!(Store::open_with(&dir, opts()), Err(StoreError::TooLarge)) && has(&files_of(&dir), old));
+    let s = Store::open_with(&dir, Options { repair: true, ..opts() });
+    t.check("migrate a big record: repair converts without it", s.as_ref().is_ok_and(|s| s.count("c") == 1 && s.get("c", "a").is_some() && s.get("c", "big").is_none() && s.recovery().repaired.as_ref().is_some_and(|r| r.contains("16 MiB"))));
+    drop(s);
+    rm(&dir);
+}
+
+/// add_index reads a damaged page of its collection: Corrupt, and the store takes no more
+/// commits (as after any read that finds damage)
+fn index_over_damage(t: &mut T) {
+    let dir = tmp("store3-index-damage");
+    {
+        let Some(s) = opened(t, &dir, Store::open_with(&dir, opts())) else { return };
+        let _ = s.write(|_, tx| {
+            for i in 0..100u64 {
+                tx.put("m", &format!("r{i:03}"), Value::object([("n", Value::u64(i)), ("pad", Value::string("d".repeat(150)))]));
+            }
+            Ok::<(), StoreError>(())
+        });
+        let _ = s.compact();
+    }
+    let path = data_of(&dir);
+    t.check("index over damage: (a page damaged)", leaf_with(&path, b"r050").is_some_and(|at| flip(&path, at + 100)));
+    let Some(s) = opened(t, &dir, Store::open_with(&dir, opts())) else { return };
+    t.check("index over damage: add_index finds it", matches!(s.add_index("m", "n", Index::field("n")), Err(StoreError::Corrupt(_))));
+    t.check("index over damage: ... and commits are refused", s.damage().is_some() && matches!(s.put("other", "x", rec(1)), Err(StoreError::Corrupt(_))));
+    drop(s);
+    rm(&dir);
+}
+
+/// the newest meta slot emptied (zeros) after generation 2: as damaged as any, not a new file's
+/// unused slot
+fn meta_emptied(t: &mut T) {
+    let dir = tmp("store3-meta-emptied");
+    {
+        let Some(s) = opened(t, &dir, Store::open_with(&dir, opts())) else { return };
+        let _ = s.put("c", "a", rec(1));
+        let _ = s.compact();
+        let _ = s.put("c", "b", rec(2));
+        let _ = s.compact();
+    }
+    let path = data_of(&dir);
+    let mut b = plat::read_file(&path).unwrap_or_default();
+    let n = 4096.min(b.len());
+    b[..n].fill(0);
+    let _ = plat::write_file(&path, &b);
+    t.check("meta emptied: refused", matches!(Store::open_with(&dir, opts()), Err(StoreError::Corrupt(_))));
+    t.check("meta emptied: repair takes the one before", Store::open_with(&dir, Options { repair: true, ..opts() }).is_ok_and(|s| s.count("c") == 1));
+    rm(&dir);
+}
+
+/// a page file cut to its two meta slots, both damaged, no log: no new store over it without a
+/// word -- Corrupt, and repair keeps it as data.bad
+fn small_damaged(t: &mut T) {
+    let dir = tmp("store3-small-damaged");
+    {
+        let Some(s) = opened(t, &dir, Store::open_with(&dir, opts())) else { return };
+        let _ = s.put("c", "a", rec(1));
+        let _ = s.compact();
+        let _ = s.put("c", "b", rec(2));
+        let _ = s.compact();
+    }
+    let path = data_of(&dir);
+    let mut b = plat::read_file(&path).unwrap_or_default();
+    b.truncate(8192);
+    if b.len() == 8192 {
+        b[40] ^= 0x10;
+        b[4096 + 40] ^= 0x10;
+    }
+    let _ = plat::write_file(&path, &b);
+    t.check("small damaged file: refused", matches!(Store::open_with(&dir, opts()), Err(StoreError::Corrupt(_))));
+    t.check("small damaged file: repair keeps it as data.bad", Store::open_with(&dir, Options { repair: true, ..opts() }).is_ok_and(|s| s.recovery().repaired.is_some()) && has(&files_of(&dir), "data.bad"));
+    rm(&dir);
+}
+
+/// a repair from the log that stops in the replay leaves no meta page: the next repair starts
+/// from the same log (not cut at 0) and leaves the first data.bad as it was
+fn repair_cut_off(t: &mut T) {
+    let dir = tmp("store3-repair-cut");
+    {
+        let Some(s) = opened(t, &dir, Store::open_with(&dir, opts())) else { return };
+        for i in 0..5 {
+            let _ = s.put("c", &format!("a{i}"), rec(i));
+        }
+        let _ = s.compact();
+        let _ = s.put("c", "b", rec(6));
+    }
+    let path = data_of(&dir);
+    let _ = flip(&path, 40) && flip(&path, 4096 + 40);
+    // a frame the replay refuses (an id 0.3 does not take) stops the repair half way
+    let wal = wal_of(&dir);
+    let mut log = plat::read_file(&wal).unwrap_or_default();
+    log.extend(raw_frame(b"BCW1", 7, format!("[[\"put\",\"c\",\"{}\",{{\"n\":7}}]]", "i".repeat(1001)).as_bytes()));
+    let _ = plat::write_file(&wal, &log);
+    let o = Options { repair: true, ..opts() };
+    t.check("repair cut off: (stops in the replay)", matches!(Store::open_with(&dir, o), Err(StoreError::TooLarge)));
+    let bad = plat::read_file(&plat::fs::join(&dir, "data.bad")).unwrap_or_default();
+    t.check("repair cut off: again, from the same log", matches!(Store::open_with(&dir, o), Err(StoreError::TooLarge)) && plat::read_file(&wal).unwrap_or_default() == log);
+    t.check("repair cut off: ... the first data.bad kept", !bad.is_empty() && plat::read_file(&plat::fs::join(&dir, "data.bad")).unwrap_or_default() == bad);
+    rm(&dir);
+}
+
+/// check() reads the stored free list and the active meta slot from the disk (not on Windows,
+/// as check_disk)
+fn check_disk_slots(t: &mut T) {
+    if cfg!(windows) {
+        return;
+    }
+    let dir = tmp("store3-check-free");
+    let Some(s) = opened(t, &dir, Store::open_with(&dir, opts())) else { return };
+    let pad = |i: u64| Value::object([("n", Value::u64(i)), ("pad", Value::string("f".repeat(300)))]);
+    let _ = s.write(|_, tx| {
+        for i in 0..60u64 {
+            tx.put("m", &format!("r{i:02}"), pad(i));
+        }
+        Ok::<(), StoreError>(())
+    });
+    let _ = s.compact();
+    let _ = s.write(|_, tx| {
+        for i in 0..40u64 {
+            tx.delete("m", &format!("r{i:02}"));
+        }
+        Ok::<(), StoreError>(())
+    });
+    let _ = s.compact();
+    t.check("check from the disk: (a free list stored)", s.pages().1 > 0 && s.check().is_ok());
+    let path = data_of(&dir);
+    let b = plat::read_file(&path).unwrap_or_default();
+    let free_page = (2..b.len() / 4096).map(|p| p * 4096).find(|&p| b[p] == 4);
+    let changed = free_page.is_some_and(|at| {
+        plat::File::open(&path, plat::FO_RW).is_some_and(|f| f.write_at((at + 100) as u64, &[b[at + 100] ^ 0x10]) == Some(1))
+    });
+    t.check("check from the disk: finds a damaged page of the free list", changed && matches!(s.check(), Err(StoreError::Corrupt(_))));
+    drop(s);
+    rm(&dir);
+    let dir = tmp("store3-check-slot");
+    let Some(s) = opened(t, &dir, Store::open_with(&dir, opts())) else { return };
+    let _ = s.put("c", "a", rec(1));
+    let _ = s.compact();
+    let _ = s.put("c", "b", rec(2));
+    let _ = s.compact();
+    // generation 3, in slot 0: emptied under the store
+    let path = data_of(&dir);
+    let emptied = plat::File::open(&path, plat::FO_RW).is_some_and(|f| f.write_at(0, &[0u8; 4096]) == Some(4096));
+    t.check("check from the disk: finds the active meta slot emptied", emptied && matches!(s.check(), Err(StoreError::Corrupt(_))));
+    drop(s);
     rm(&dir);
 }

@@ -347,7 +347,6 @@ fn index(t: &mut T) {
     t.check("index: a field index after an open", s.find("users", "owner", &Key::from(2u64)).is_ok_and(|r| ids_of(&r) == ["ada", "g"]) && s.find_one("users", "email", &Key::from("bob@x")).is_ok_and(|r| r.is_some_and(|(id, _)| id == "ada")));
     t.check("index: ... unique still", matches!(s.put("users", "h", user("H", "g@x", 5, &[])), Err(StoreError::Conflict(_))));
     t.check("index: an Index::by not added is no index", matches!(s.find("ops", "started", &Key::from(1_000u64)), Err(StoreError::NoIndex(_))) && !s.index_names("ops").contains(&String::from("started")));
-    let by = || Index::by(|_, v| v.get("started").and_then(Key::of).into_iter().collect());
     // the stored one taken again: its function is not called for a single record
     let calls = alloc::sync::Arc::new(core::sync::atomic::AtomicUsize::new(0));
     let c2 = calls.clone();
@@ -364,8 +363,15 @@ fn index(t: &mut T) {
     // anew when it is added; another version builds it anew too
     let Some(s) = opened(t, &dir, Store::open_with(&dir, opts())) else { return };
     let _ = s.put("ops", "op31", Value::object([("started", Value::u64(6_000))]));
-    let _ = s.compact();
-    t.check("index: an Index::by that missed changes is built anew", s.add_index("ops", "started", by()).is_ok() && s.find("ops", "started", &Key::from(6_000u64)).is_ok_and(|r| ids_of(&r) == ["op31"]));
+    t.check("index: (a checkpoint with a change the Index::by missed)", s.compact().is_ok());
+    let calls = alloc::sync::Arc::new(core::sync::atomic::AtomicUsize::new(0));
+    let c2 = calls.clone();
+    let counted = Index::by(move |_, v| {
+        c2.fetch_add(1, core::sync::atomic::Ordering::Relaxed);
+        v.get("started").and_then(Key::of).into_iter().collect()
+    });
+    t.check("index: an Index::by that missed changes is built anew", s.add_index("ops", "started", counted).is_ok() && s.find("ops", "started", &Key::from(6_000u64)).is_ok_and(|r| ids_of(&r) == ["op31"]));
+    t.eq("index: ... from every record", calls.load(core::sync::atomic::Ordering::Relaxed), s.count("ops"));
     let ten = Index::by(|_, v| v.get("started").and_then(|x| x.as_u64()).map(|n| Key::from(n / 10)).into_iter().collect()).version("2");
     t.check("index: another version is built anew", s.add_index("ops", "started", ten).is_ok() && s.find("ops", "started", &Key::from(600u64)).is_ok_and(|r| ids_of(&r) == ["op31"]));
     // another definition under a name that fails (Conflict) leaves the one before in place
@@ -374,8 +380,13 @@ fn index(t: &mut T) {
     t.check("index: drop", s.drop_index("users", "owner").is_ok_and(|b| b) && s.drop_index("users", "owner").is_ok_and(|b| !b) && matches!(s.find("users", "owner", &Key::from(2u64)), Err(StoreError::NoIndex(_))));
     // a drop is durable when it returns: a crash (no checkpoint) does not bring back a unique
     // index over a transaction it would have refused
-    let _ = s.add_index("users", "name_u", Index::field("name").unique());
-    t.check("index: a unique index dropped", s.drop_index("users", "name_u").is_ok_and(|b| b) && s.put("users", "twin", user("Ada", "twin@x", 9, &[])).is_ok());
+    t.check("index: (a unique index to drop)", s.add_index("users", "name_u", Index::field("name").unique()).is_ok());
+    t.check("index: a unique index dropped", s.drop_index("users", "name_u").is_ok_and(|b| b));
+    // reopened at once (a crash right after the drop): gone before any other write
+    drop(s);
+    let Some(s) = opened(t, &dir, Store::open_with(&dir, opts())) else { return };
+    t.check("index: ... gone right after the drop", !s.index_names("users").contains(&String::from("name_u")));
+    t.check("index: ... a duplicate goes in then", s.put("users", "twin", user("Ada", "twin@x", 9, &[])).is_ok());
     drop(s);
     let Some(s) = opened(t, &dir, Store::open_with(&dir, opts())) else { return };
     t.check("index: a field index dropped stays dropped", matches!(s.find("users", "owner", &Key::from(2u64)), Err(StoreError::NoIndex(_))) && s.find_one("users", "email", &Key::from("bob@x")).is_ok_and(|r| r.is_some()));
@@ -444,6 +455,17 @@ fn index_model(t: &mut T) {
             }
         }
     }
+    // (the last round ended with a reopen: the answers once more, from the page file)
+    let check = |field: &str, k: u64| {
+        let by_index = s.find("r", field, &Key::from(k)).map(|r| ids_of(&r)).unwrap_or_default();
+        let by_scan = ids_of(&s.filter("r", |_, v| match v.get(field) {
+            Some(Value::Array(a)) => a.iter().any(|e| e.as_u64() == Some(k)),
+            Some(e) => e.as_u64() == Some(k),
+            None => false,
+        }));
+        by_index == by_scan
+    };
+    ok &= (0..12).all(|k| check("owner", k)) && (0..6).all(|k| check("tags", k)) && (0..400).all(|k| check("code", k));
     ok &= s.check().is_ok();
     t.check(&format!("index: {rounds} rounds of random changes, every find as filter ({conflicts} unique conflicts refused)"), ok && conflicts > 0);
     drop(s);

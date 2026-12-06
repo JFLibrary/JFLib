@@ -65,7 +65,7 @@ use plat::sync::Mutex;
 pub use index::{Index, Key, Order};
 pub use journal::Journal;
 
-use btree::{Change, Walk, MAX_KEY};
+use btree::{Change, Faults, Walk, MAX_KEY};
 use index::IdxState;
 use page::{Found, Pager, Ptr, PAGE, PTR};
 use seal::{Keys, WAL_SEALED};
@@ -162,7 +162,8 @@ pub struct Options {
     /// no valid meta page at all is kept as data.bad (an older one is replaced) and the store
     /// starts again from the log (so does one whose data.jfs is empty): after a checkpoint that
     /// is the transactions since it only.  A store of 0.2 is converted without what 0.3 cannot
-    /// hold (an id over 1000 bytes, a collection name over 255), named in Recovery::repaired.
+    /// hold (an id over 1000 bytes, a collection name over 255, a record over 16 MiB of JSON),
+    /// named in Recovery::repaired.
     /// Keep a copy of the folder before a repair
     pub repair: bool,
     /// fsync every transaction and checkpoint (off only for tests and bulk imports)
@@ -862,23 +863,21 @@ impl State {
         }
     }
 
-    /// read every page of every tree -> what is wrong
-    fn verify(&mut self) -> Vec<String> {
+    /// read every page of every tree -> what is wrong (damage, and an I/O error apart)
+    fn verify(&mut self, out: &mut Faults) {
         let State { pager, colls, catalog, .. } = self;
-        let mut lost = Vec::new();
-        btree::verify(pager, *catalog, &mut lost);
+        btree::verify(pager, *catalog, out);
         for (name, c) in colls.iter() {
-            let before = lost.len();
-            let n = btree::verify(pager, c.root, &mut lost);
-            if lost.len() == before && n != c.count {
-                lost.push(format!("{}: {} records in the tree, {} in the catalog", name, n, c.count));
+            let before = (out.lost.len(), out.io.is_some());
+            let n = btree::verify(pager, c.root, out);
+            if (out.lost.len(), out.io.is_some()) == before && n != c.count {
+                out.lost.push(format!("{}: {} records in the tree, {} in the catalog", name, n, c.count));
             }
             for ix in c.idx.values() {
-                btree::verify(pager, ix.root, &mut lost);
+                btree::verify(pager, ix.root, out);
             }
         }
-        lost.dedup();
-        lost
+        out.lost.dedup();
     }
 }
 
@@ -1097,11 +1096,17 @@ fn rewrite(st: &mut State, dir: &str, opts: &Options, keys: Option<Keys>, tolera
     np.close();
     st.pager.close();
     if !plat::rename(&new_path, &data_path) {
+        if plat::fs::stat(&data_path).is_none() {
+            // the rename deleted the target first and failed then (Android's documents): data.new
+            // is whole and the next open takes it; opening data.jfs again would make an empty one
+            st.failed.get_or_insert_with(|| format!("{} is gone and {} could not take its place: open the store again", DATA_FILE, NEW_FILE));
+            return Err(io("cannot rename", &new_path));
+        }
         st.pager.reopen(&data_path)?;
         plat::delete(&new_path);
         return Err(io("cannot rename", &new_path));
     }
-    plat::fs::sync_dir(dir);
+    let synced = plat::fs::sync_dir(dir);
     if let Err(e) = np.reopen(&data_path) {
         // data.jfs is the new file (maybe under a new key), the state here the old one's: a
         // frame written now could not be read with it
@@ -1117,6 +1122,12 @@ fn rewrite(st: &mut State, dir: &str, opts: &Options, keys: Option<Keys>, tolera
         }
     }
     st.take(catalog, done);
+    if !synced && opts.durable {
+        // after a crash the folder may hold the old file again (under the old key): nothing may
+        // be written that needs the new one
+        st.failed.get_or_insert_with(|| format!("the rename onto {} may not be durable: open the store again", DATA_FILE));
+        return Err(io("cannot sync", dir));
+    }
     st.empty_log().map_err(|e| StoreError::Io(format!("{} is written anew (under the new key, for rekey), but {} still holds the transactions before it: {}", DATA_FILE, WAL_FILE, e)))?;
     if !tolerant && !legacy::remove(dir) {
         // a snapshot of 0.2 that an open could not remove: rekey must not leave it readable
@@ -1188,7 +1199,14 @@ fn migrate(dir: &str, pager: &mut Pager, opts: &Options) -> StoreResult<(u64, Op
                     left.push(format!("{}: id {:.40}... is over {} bytes", coll, id, MAX_ID));
                     continue;
                 }
-                let t = json::stringify_with_limits(&v, record_limits()).map_err(|_| StoreError::TooLarge)?;
+                let t = match json::stringify_with_limits(&v, record_limits()) {
+                    Ok(t) => t,
+                    Err(_) if opts.repair => {
+                        left.push(format!("{}: record {:.40} is over 16 MiB of JSON", coll, id));
+                        continue;
+                    }
+                    Err(_) => return Err(StoreError::TooLarge),
+                };
                 ch.push((id.into_bytes(), Some(t.into_bytes())));
             }
             let count = ch.len() as u64;
@@ -1374,7 +1392,14 @@ impl Store {
                 rec = r;
                 (seq, catalog)
             }
-            Found::Damaged(size) if size > 2 * PAGE as u64 || !wal_bytes.is_empty() => {
+            // the first meta page torn while a new store was made (no commit can have followed):
+            // no more than the two slots, no log, and nothing that claims more than generation 1
+            Found::Damaged(size, claim) if size <= 2 * PAGE as u64 && wal_bytes.is_empty() && claim.is_none_or(|g| g <= 1) => {
+                pager.create()?;
+                plat::fs::sync_dir(dir);
+                (0, None)
+            }
+            Found::Damaged(_, claim) => {
                 if !opts.repair {
                     return Err(StoreError::Corrupt(format!("{} has no valid meta page (open with repair to start again from the log)", DATA_FILE)));
                 }
@@ -1382,16 +1407,24 @@ impl Store {
                 if let Some(why) = wal::key_check(&wal_bytes, pager.keys.as_ref()) {
                     return Err(StoreError::Key(why));
                 }
-                // the old file stays beside: its pages may hold more than the log
-                let bad_path = join(dir, BAD_FILE);
-                pager.close();
-                let moved = plat::rename(&data_path, &bad_path);
-                pager.reopen(&data_path)?;
-                if !moved {
-                    return Err(io("cannot rename", &data_path));
+                if claim.is_some() {
+                    // the old file stays beside: its pages may hold more than the log
+                    let bad_path = join(dir, BAD_FILE);
+                    pager.close();
+                    let moved = plat::rename(&data_path, &bad_path);
+                    pager.reopen(&data_path)?;
+                    if !moved {
+                        return Err(io("cannot rename", &data_path));
+                    }
+                    rec.repaired = Some(format!("{} had no valid meta page: it is kept as {}, the store starts again from the log", DATA_FILE, BAD_FILE));
+                } else {
+                    // both slots empty: a repair like this one that did not finish (its data.bad
+                    // stays as it is)
+                    rec.repaired = Some(format!("{} had no meta page: the store starts again from the log", DATA_FILE));
                 }
-                rec.repaired = Some(format!("{} had no valid meta page: it is kept as {}, the store starts again from the log", DATA_FILE, BAD_FILE));
-                pager.create()?;
+                // no meta page until the replayed records are durable (settle below): a repair
+                // cut off is done again from the same log
+                pager.blank()?;
                 plat::fs::sync_dir(dir);
                 strict = false;
                 (0, None)
@@ -1406,7 +1439,7 @@ impl Store {
                     return Err(StoreError::Key(why));
                 }
                 rec.repaired = Some(format!("{} was empty: the store starts again from the log", DATA_FILE));
-                pager.create()?;
+                pager.blank()?;
                 plat::fs::sync_dir(dir);
                 strict = false;
                 (0, None)
@@ -1461,7 +1494,13 @@ impl Store {
             rec.frames_replayed += 1;
         }
         if opts.repair {
-            let mut found = st.verify();
+            let mut faults = Faults::default();
+            st.verify(&mut faults);
+            if let Some(e) = faults.io {
+                // a read that failed is no damage to cut away
+                return Err(e);
+            }
+            let mut found = faults.lost;
             // what the catalog and the replay could not read (verify finds most of it again)
             for d in cat_lost.into_iter().chain(st.damage.take()) {
                 if !found.contains(&d) {
@@ -1566,8 +1605,9 @@ impl Store {
     /// f(id, value) -> go on.  It reads a few hundred at a time (a few MiB at most) and calls f
     /// without the lock in between (f may use the store; a record a commit adds or changes
     /// meanwhile may or may not be seen, each comes at most once).  Unlike list and filter it
-    /// does not leave out a damaged page: it stops with Corrupt there, after f saw the records
-    /// before it
+    /// does not leave out a damaged page: it stops with Corrupt there; f saw the records of the
+    /// chunks before, not those of the chunk that holds the page.  A chunk ends after the record
+    /// that passes 4 MiB of JSON, so one record of up to 16 MiB is held at once
     pub fn scan(&self, coll: &str, from: Bound<&str>, f: impl FnMut(&str, &Value) -> bool) -> StoreResult<()> {
         scan_with(from, f, |from| self.st.lock().scan_chunk(coll, from))
     }
@@ -1620,6 +1660,12 @@ impl Store {
 
     fn commit(&self, st: &mut State, tx: Tx) -> StoreResult<u64> {
         st.ready()?;
+        if st.wal_len > self.opts.snapshot_bytes {
+            // the checkpoint after an earlier commit failed: the changes in memory grow with
+            // the log, so it is tried again before the log grows (and refuses this one if it
+            // fails again; the ones before stay in the log)
+            st.checkpoint()?;
+        }
         let ops = tx
             .ops
             .into_iter()
@@ -1674,34 +1720,43 @@ impl Store {
         let mut st = self.st.lock();
         st.ready()?;
         let keys = st.pager.keys.clone();
-        rewrite(&mut st, &self.dir, &self.opts, keys, false).map(|_| ())
+        let r = rewrite(&mut st, &self.dir, &self.opts, keys, false).map(|_| ());
+        st.note(r)
     }
 
     /// read every page from the disk (not from the cache) and check it, the meta slots, the
-    /// order of every tree and the counts -> Corrupt with what is wrong (then also damage())
+    /// stored free list, the order of every tree and the counts -> Corrupt with what is wrong
+    /// (then also damage()); Io when a read failed and nothing was found damaged
     pub fn check(&self) -> StoreResult<()> {
         let mut st = self.st.lock();
         st.pager.drop_cache();
-        let mut found = st.pager.check_meta();
-        found.extend(st.verify());
-        match found.first() {
-            None => Ok(()),
-            Some(first) => {
+        let mut f = Faults::default();
+        st.pager.check_meta(&mut f);
+        st.pager.check_free(&mut f);
+        st.verify(&mut f);
+        match (f.lost.first(), f.io) {
+            (Some(first), _) => {
                 st.damage.get_or_insert_with(|| first.clone());
-                Err(StoreError::Corrupt(found.join("; ")))
+                Err(StoreError::Corrupt(f.lost.join("; ")))
             }
+            // a read that failed says nothing about the pages (and refuses no commit)
+            (None, Some(e)) => Err(e),
+            (None, None) => Ok(()),
         }
     }
 
     /// encrypt the store with `key`, change its key, or (None) keep it in the clear again: the
     /// page file written anew under the new key (data.new, renamed onto data.jfs), the log
     /// emptied.  A crash before the rename leaves the store under the old key, one after it under
-    /// the new key.  The old file is replaced, not wiped: on an SSD nothing promises its blocks
-    /// are gone
+    /// the new key; where a rename deletes the target first (Android's documents), a crash
+    /// between the two leaves data.new, which the next open takes: under the new key.  Keep both
+    /// keys until an open with the new one succeeded.  The old file is replaced, not wiped: on an
+    /// SSD nothing promises its blocks are gone
     pub fn rekey(&self, key: Option<&[u8; 32]>) -> StoreResult<()> {
         let mut st = self.st.lock();
         st.ready()?;
-        rewrite(&mut st, &self.dir, &self.opts, key.map(Keys::derive), false).map(|_| ())
+        let r = rewrite(&mut st, &self.dir, &self.opts, key.map(Keys::derive), false).map(|_| ());
+        st.note(r)
     }
 
     // ------------------------------------------------------------------ indexes
@@ -1723,26 +1778,33 @@ impl Store {
             return Err(StoreError::TooLarge);
         }
         let same = st.colls.get_mut(coll).and_then(|c| c.idx.get_mut(name)).map(|ix| (ix.spec == def.spec && ix.unique == def.unique, ix));
-        match same {
+        let r = match same {
             Some((true, ix)) if ix.def.is_some() => {
                 ix.def = Some(def);
                 return Ok(());
             }
-            Some((true, _)) => return st.attach(coll, name, def),
+            Some((true, _)) => st.attach(coll, name, def),
             // another definition: built anew in place of this one (which stays when it fails)
-            Some((false, _)) | None => {}
-        }
-        st.checkpoint()?;
-        st.build(coll, name, def)
+            Some((false, _)) | None => st.checkpoint().and_then(|_| st.build(coll, name, def)),
+        };
+        // (damage the build or the check read stops the commits, as any read's)
+        st.note(r)
     }
 
     /// remove an index -> whether there was one.  It is durable when this returns (a commit of
-    /// its own, after a checkpoint): a crash cannot bring it back over transactions it would
-    /// have refused
+    /// its own, after a checkpoint; with Options::durable off only once the system wrote it): a
+    /// crash cannot bring it back over transactions it would have refused
     pub fn drop_index(&self, coll: &str, name: &str) -> StoreResult<bool> {
         let mut st = self.st.lock();
         st.ready()?;
-        st.drop_index(coll, name)
+        let r = st.drop_index(coll, name);
+        st.note(r)
+    }
+
+    /// whether this Store takes writes: Err after damage a read found or a write whose outcome
+    /// on the disk is unknown (both until the next open), as the next commit would say
+    pub fn writable(&self) -> StoreResult<()> {
+        self.st.lock().ready()
     }
 
     /// the names of a collection's indexes (an Index::by not added since the open is not there)

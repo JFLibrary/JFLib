@@ -741,9 +741,27 @@ fn free_node(pg: &mut Pager, p: Ptr, depth: usize) -> StoreResult<()> {
     Ok(())
 }
 
+/// what a check found: damage, and the first I/O error (which is no damage: it may pass)
+#[derive(Default)]
+pub(crate) struct Faults {
+    pub lost: Vec<String>,
+    pub io: Option<StoreError>,
+}
+
+impl Faults {
+    pub fn push(&mut self, e: StoreError) {
+        match e {
+            StoreError::Io(_) => {
+                self.io.get_or_insert(e);
+            }
+            e => self.lost.push(e.to_string()),
+        }
+    }
+}
+
 /// read every page of a tree and check the order of its keys and that every leaf lies at one
 /// depth; what is wrong goes to `lost` -> the entries that could be read
-pub(crate) fn verify(pg: &mut Pager, root: Option<Ptr>, lost: &mut Vec<String>) -> u64 {
+pub(crate) fn verify(pg: &mut Pager, root: Option<Ptr>, lost: &mut Faults) -> u64 {
     let mut count = 0;
     let mut depth = None;
     if let Some(p) = root {
@@ -753,15 +771,15 @@ pub(crate) fn verify(pg: &mut Pager, root: Option<Ptr>, lost: &mut Vec<String>) 
 }
 
 #[allow(clippy::too_many_arguments)]
-fn verify_node(pg: &mut Pager, p: Ptr, lo: Option<&[u8]>, hi: Option<&[u8]>, d: usize, leaf_depth: &mut Option<usize>, lost: &mut Vec<String>, count: &mut u64) {
+fn verify_node(pg: &mut Pager, p: Ptr, lo: Option<&[u8]>, hi: Option<&[u8]>, d: usize, leaf_depth: &mut Option<usize>, lost: &mut Faults, count: &mut u64) {
     if d > MAX_DEPTH {
-        lost.push(bad(p, "lies deeper than any tree").to_string());
+        lost.push(bad(p, "lies deeper than any tree"));
         return;
     }
     let c = match pg.read(p) {
         Ok(c) => c,
         Err(e) => {
-            lost.push(e.to_string());
+            lost.push(e);
             return;
         }
     };
@@ -769,17 +787,17 @@ fn verify_node(pg: &mut Pager, p: Ptr, lo: Option<&[u8]>, hi: Option<&[u8]>, d: 
     match c[0] {
         LEAF => {
             if *leaf_depth.get_or_insert(d) != d {
-                lost.push(bad(p, "is a leaf at another depth").to_string());
+                lost.push(bad(p, "is a leaf at another depth"));
             }
             for i in 0..n(&c) {
                 let k = leaf_key(&c, i);
                 if !in_bounds(k) || (i > 0 && leaf_key(&c, i - 1) >= k) {
-                    lost.push(bad(p, "holds keys out of order").to_string());
+                    lost.push(bad(p, "holds keys out of order"));
                     return;
                 }
                 if let VRef::Over(len, op) = leaf_val(&c, i) {
                     if let Err(e) = read_over(pg, op, len) {
-                        lost.push(e.to_string());
+                        lost.push(e);
                         continue;
                     }
                 }
@@ -790,7 +808,7 @@ fn verify_node(pg: &mut Pager, p: Ptr, lo: Option<&[u8]>, hi: Option<&[u8]>, d: 
             let kids = parse_branch(&c);
             for i in 1..kids.len() {
                 if !in_bounds(&kids[i].0) || (i > 1 && kids[i - 1].0 >= kids[i].0) {
-                    lost.push(bad(p, "holds keys out of order").to_string());
+                    lost.push(bad(p, "holds keys out of order"));
                     return;
                 }
             }
@@ -800,6 +818,6 @@ fn verify_node(pg: &mut Pager, p: Ptr, lo: Option<&[u8]>, hi: Option<&[u8]>, d: 
                 verify_node(pg, kids[i].1, l, h, d + 1, leaf_depth, lost, count);
             }
         }
-        _ => lost.push(bad(p, "is no node of a tree").to_string()),
+        _ => lost.push(bad(p, "is no node of a tree")),
     }
 }

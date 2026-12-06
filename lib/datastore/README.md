@@ -75,7 +75,8 @@ A stored `Index::by` that is not added while its collection changes is dropped a
 checkpoint and built anew by the next `add_index`. A new index is built in pieces, so its
 collection need not fit in memory, and `add_index` with another definition under a name builds the
 new one before it replaces the old one (a `Conflict` leaves the old one in place). `find`,
-`find_one`, `range` and `count_key` read through them. `drop_index` is durable when it returns.
+`find_one`, `range` and `count_key` read through them. `drop_index` is durable when it returns
+(with `Options::durable` off, once the system has written it).
 An index key and the id together are at most 1 KiB, the path of an `Index::field` and the version
 of an `Index::by` 1000 bytes.
 
@@ -114,7 +115,8 @@ pages and frames, anchored outside the folder).
 onto `data.jfs`) and empties the log. A crash before the rename leaves the store under the old key,
 one after it under the new key. Where a rename deletes the target first (Android's documents,
 `content://`), a crash between the two leaves only `data.new`, which is whole by then: the next
-open renames it. The old file is replaced, not wiped: on an SSD nothing promises that its blocks
+open renames it, and the store is under the new key. Keep both keys until an open with the new
+one succeeded. The old file is replaced, not wiped: on an SSD nothing promises that its blocks
 are gone. `Journal::rekey(dir, from, to)` rewrites the journals file by file and is run again with
 the same keys after an interruption.
 
@@ -157,7 +159,12 @@ An I/O error of a read is no damage and refuses no commit: readers that return a
 it, the others give what they read before it.
 A page file without any valid meta page is kept as `data.bad` by a repair, and the store starts
 again from the log, which after a checkpoint holds only the transactions since: keep a copy of the
-folder before repairing. `check()` reads every page and both meta slots from the disk, `vacuum()`
+folder before repairing. (Only a file of no more than its two slots, with no log and nothing that
+claims more than the first generation -- a new store cut off while its first meta page was
+written -- is made anew without a word.) A repair writes no meta page before the records of the
+log are in the page file, so one that is cut off starts again from the same log. `writable()`
+says whether the store still takes commits. `check()` reads every page, both meta slots and the
+stored free list from the disk, `vacuum()`
 writes the page file anew without its free pages, and `recovery()` reports what was found and
 repaired.
 
@@ -172,9 +179,9 @@ it tells a wrong key from damage.
 
 A store of 0.2 (snapshots `snap-*.bcs` and logs `wal-*.log`) is converted at its first open, which
 holds its records in memory once; the old files go only once the converted page file is durable
-(a conversion cut off is done again). Ids over 1000 bytes and collection names over 255, which 0.2
-allowed, stop the conversion with `StoreError::TooLarge`; an open with `Options::repair` converts
-without them and names them in `recovery()`. Version 0.2 does not read `data.jfs`: it would open the
+(a conversion cut off is done again). Ids over 1000 bytes, collection names over 255 and records over
+16 MiB of JSON, which 0.2 allowed, stop the conversion with `StoreError::TooLarge`; an open with
+`Options::repair` converts without them and names them in `recovery()`. Version 0.2 does not read `data.jfs`: it would open the
 converted folder as an empty store and write a log of its own there, which the next open of 0.3
 removes as a leftover. Go back to 0.2 only with a copy of the folder made before the conversion.
 

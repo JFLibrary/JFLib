@@ -156,6 +156,11 @@ fn model(t: &mut T, key: Option<[u8; 32]>) {
             reopens += 1;
         }
     }
+    // (the last round may have ended with a reopen: the records once more, from the page file)
+    let list = s.list("m");
+    if list.len() != m.len() || list.iter().zip(m.iter()).any(|((a, x), (b, y))| a != b || x != y) {
+        fail(&mut ok, String::from("after the last reopen: list"));
+    }
     if let Err(e) = s.check() {
         fail(&mut ok, format!("check: {e}"));
     }
@@ -487,7 +492,7 @@ fn vacuum(t: &mut T) {
     t.check(&format!("vacuum: {full} pages, {before} with {free} free after deletes, {after} after vacuum"), v.is_ok() && free > 0 && free2 == 0 && after * 4 < full && s.count("m") == 100 && s.find("m", "n", &Key::from(50u64)).is_ok_and(|r| r.len() == 1) && s.check().is_ok());
     t.check("vacuum: it writes on", s.put("m", "x", rec(1)).is_ok());
     drop(s);
-    let _ = plat::write_file(&plat::fs::join(&dir, "data.new"), b"half a vacuum");
+    t.check("vacuum: (a data.new left behind)", plat::write_file(&plat::fs::join(&dir, "data.new"), b"half a vacuum"));
     t.check("vacuum: a data.new left behind goes", Store::open_with(&dir, opts()).is_ok_and(|s| s.count("m") == 101 && s.check().is_ok()) && !files_of(&dir).contains(&String::from("data.new")));
     rm(&dir);
 }
@@ -547,16 +552,18 @@ fn view(t: &mut T) {
         }
         Ok::<(), StoreError>(())
     });
-    let (mut n, mut fine) = (0, true);
+    let (mut n, mut fine, mut put) = (0, true, false);
     let r = s.scan("many", core::ops::Bound::Unbounded, |id, v| {
         n += 1;
         fine &= s.get("many", id).as_ref() == Some(v);
         if n == 300 {
-            fine &= s.put("many", "m9999", rec(9)).is_ok();
+            put = s.put("many", "m9999", rec(9)).is_ok();
         }
         true
     });
-    t.check(&format!("view: a scan whose callback uses the store ({n} records)"), r.is_ok() && fine && n == 1001);
+    t.check("view: a put from a scan's callback", put && s.get("many", "m9999") == Some(rec(9)));
+    // (a record written during the scan may or may not be seen)
+    t.check(&format!("view: a scan whose callback uses the store ({n} records)"), r.is_ok() && fine && (n == 1000 || n == 1001));
     drop(s);
     rm(&dir);
 }

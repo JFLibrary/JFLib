@@ -127,6 +127,11 @@ pub fn bench() -> i32 {
     let t4 = plat::time_us();
     let matched = s.filter("u", |_, v| v.get("owner").and_then(Value::as_u64) == Some(7)).len();
     let filter = ms(t4);
+    // the readers above leave a damaged page out: a store that does not check out measured
+    // nothing (outside the times)
+    if let Err(e) = s.check() {
+        return fail("check", e);
+    }
     say(&format!(
         "ds-bench query: {n} records: open {opened:.0} ms, ready to query {ready:.0} ms; get {get:.1} us ({hits} of 10000); find {find:.2} ms ({} records each); range of 20 {range:.0} us; filter over all {filter:.0} ms ({matched}); {:.0} MB on disk; memory {}\n",
         found / 200,

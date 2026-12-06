@@ -102,16 +102,20 @@ pub fn remove(ctx: &Ctx, c: &Call) -> Response {
     if all::<bc_proto::model::Job>(&ctx.db, C_JOBS).iter().any(|j| j.host_id == id) {
         return conflict("Jobs sichern diesen Host noch");
     }
-    // the certificate is revoked: its fingerprint goes on the list the TLS layer checks
-    let mut revoked: Vec<String> = ctx.db.get(C_META, "revoked").map(|v| j::Field::take(v.get("fingerprints"))).unwrap_or_default();
-    if !h.fingerprint.is_empty() && !revoked.contains(&h.fingerprint) {
-        revoked.push(h.fingerprint.clone());
-    }
-    let _ = ctx.db.write(|_, tx| {
+    // the certificate is revoked: its fingerprint goes on the list the TLS layer checks (read in
+    // the transaction: a list that cannot be read is not replaced by a shorter one)
+    let r = ctx.db.write(|view, tx| {
+        let mut revoked: Vec<String> = view.get(C_META, "revoked")?.map(|v| j::Field::take(v.get("fingerprints"))).unwrap_or_default();
+        if !h.fingerprint.is_empty() && !revoked.contains(&h.fingerprint) {
+            revoked.push(h.fingerprint.clone());
+        }
         tx.delete(C_HOSTS, &id);
         tx.put(C_META, "revoked", j::obj([("fingerprints", j::Field::put(&revoked))]));
         Ok::<(), datastore::StoreError>(())
     });
+    if let Err(e) = r {
+        return util::internal(&format!("Der Host konnte nicht entfernt werden: {}", e));
+    }
     c.audit("host.remove", &h.name, "Zertifikat gesperrt");
     no_content()
 }

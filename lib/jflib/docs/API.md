@@ -46985,7 +46985,8 @@ open).
     no valid meta page at all is kept as data.bad (an older one is replaced) and the store
     starts again from the log (so does one whose data.jfs is empty): after a checkpoint that
     is the transactions since it only.  A store of 0.2 is converted without what 0.3 cannot
-    hold (an id over 1000 bytes, a collection name over 255), named in Recovery::repaired.
+    hold (an id over 1000 bytes, a collection name over 255, a record over 16 MiB of JSON),
+    named in Recovery::repaired.
     Keep a copy of the folder before a repair
   - `durable: bool` -- fsync every transaction and checkpoint (off only for tests and bulk imports)
   - `cache_bytes: usize` -- the pages kept in memory, in bytes
@@ -47066,8 +47067,9 @@ open).
   f(id, value) -> go on.  It reads a few hundred at a time (a few MiB at most) and calls f
   without the lock in between (f may use the store; a record a commit adds or changes
   meanwhile may or may not be seen, each comes at most once).  Unlike list and filter it
-  does not leave out a damaged page: it stops with Corrupt there, after f saw the records
-  before it
+  does not leave out a damaged page: it stops with Corrupt there; f saw the records of the
+  chunks before, not those of the chunk that holds the page.  A chunk ends after the record
+  that passes 4 MiB of JSON, so one record of up to 16 MiB is held at once
 - **`fn write<E: From<StoreError>>(&self, f: impl FnOnce(&View<'_>, &mut Tx) -> Result<(), E>) -> Result<u64, E>`**
   run a transaction: the changes `f` records become durable and visible together (f sees
   the records as they are before it; nothing is written when it returns Err or records
@@ -47085,13 +47087,16 @@ open).
   a crash in between leaves the old one)
 - **`fn check(&self) -> StoreResult<()>`**
   read every page from the disk (not from the cache) and check it, the meta slots, the
-  order of every tree and the counts -> Corrupt with what is wrong (then also damage())
+  stored free list, the order of every tree and the counts -> Corrupt with what is wrong
+  (then also damage()); Io when a read failed and nothing was found damaged
 - **`fn rekey(&self, key: Option<&[u8; 32]>) -> StoreResult<()>`**
   encrypt the store with `key`, change its key, or (None) keep it in the clear again: the
   page file written anew under the new key (data.new, renamed onto data.jfs), the log
   emptied.  A crash before the rename leaves the store under the old key, one after it under
-  the new key.  The old file is replaced, not wiped: on an SSD nothing promises its blocks
-  are gone
+  the new key; where a rename deletes the target first (Android's documents), a crash
+  between the two leaves data.new, which the next open takes: under the new key.  Keep both
+  keys until an open with the new one succeeded.  The old file is replaced, not wiped: on an
+  SSD nothing promises its blocks are gone
 - **`fn add_index(&self, coll: &str, name: &str, def: Index) -> StoreResult<()>`**
   index the records of a collection.  The index is stored and every commit keeps it up to
   date; an Index::field is there after every open without add_index (again with the same
@@ -47101,8 +47106,11 @@ open).
   make two share one
 - **`fn drop_index(&self, coll: &str, name: &str) -> StoreResult<bool>`**
   remove an index -> whether there was one.  It is durable when this returns (a commit of
-  its own, after a checkpoint): a crash cannot bring it back over transactions it would
-  have refused
+  its own, after a checkpoint; with Options::durable off only once the system wrote it): a
+  crash cannot bring it back over transactions it would have refused
+- **`fn writable(&self) -> StoreResult<()>`**
+  whether this Store takes writes: Err after damage a read found or a write whose outcome
+  on the disk is unknown (both until the next open), as the next commit would say
 - **`fn index_names(&self, coll: &str) -> Vec<String>`**
   the names of a collection's indexes (an Index::by not added since the open is not there)
 - **`fn find(&self, coll: &str, index: &str, key: &Key) -> StoreResult<Vec<(String, Value)>>`**

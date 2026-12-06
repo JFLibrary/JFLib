@@ -176,10 +176,10 @@ pub(crate) fn load(dir: &str, opts: &Options, keys: Option<&Keys>) -> StoreResul
     let mut snap_seq = 0u64;
     let mut skipped = None;
     for &s in snaps.iter().rev() {
-        let loaded = match plat::read_file(&join(dir, &snap_name(s))) {
-            Some(b) => load_snapshot(&b, keys)?,
-            None => None,
-        };
+        // (one that cannot be read is no damaged one: an older snapshot would be a rollback)
+        let path = join(dir, &snap_name(s));
+        let b = plat::read_file(&path).ok_or_else(|| StoreError::Io(format!("cannot read {}", path)))?;
+        let loaded = load_snapshot(&b, keys)?;
         if let Some((seq, d)) = loaded {
             data = d;
             snap_seq = seq;

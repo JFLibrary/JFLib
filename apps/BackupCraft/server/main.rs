@@ -302,6 +302,11 @@ fn serve() -> i32 {
         out(&format!("Datenbank repariert: {}\n", r));
     }
     let set_up = db.get(ctx::C_META, "server").and_then(|v| v.get("setup").and_then(|x| x.as_bool())).unwrap_or(false);
+    // a record on a damaged page reads as missing: that must not pass for a server not set up,
+    // which may make new keys
+    if let Some(d) = db.damage() {
+        return fail(&format!("damaged store: {} (Datenbank {}; mit --repair wird gerettet, was sich lesen lässt)", d, plat::fs::join(&data, "db")));
+    }
     let keys = match Keys::load(&keydir, !set_up) {
         Ok(k) => k,
         Err(e) => return fail(&format!("{} -- ein eingerichteter Server startet nicht ohne seine Schlüssel", e)),
@@ -330,8 +335,9 @@ fn serve() -> i32 {
         return 0;
     }
     Ops::interrupt_stale(&db);
-    // a damaged page found here would refuse every later write: stop before serving
-    if let Err(e) = interrupt_sessions(&db).and_then(|_| db.damage().map_or(Ok(()), |d| Err(datastore::StoreError::Corrupt(d)))) {
+    // a damaged page found here, or a write whose outcome is unknown, would refuse every later
+    // write: stop before serving
+    if let Err(e) = interrupt_sessions(&db).and_then(|_| db.writable()) {
         return fail(&format!("{} (Datenbank {}; mit --repair wird gerettet, was sich lesen lässt)", e, plat::fs::join(&data, "db")));
     }
     let ctx = Arc::new(Ctx {
