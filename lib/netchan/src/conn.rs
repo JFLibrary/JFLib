@@ -611,7 +611,10 @@ impl Conn {
         lost.retain(|&(s, _, full)| (next.wrapping_sub(s) as usize) <= WINDOW && self.sent_full[s as usize % WINDOW] == full && full >= since && !acked(self, s));
         // (oldest first: the farthest behind next_seq)
         lost.sort_unstable_by_key(|&(s, _, _)| core::cmp::Reverse(next.wrapping_sub(s)));
-        let pc = (3.0 * (self.srtt_us + (4.0 * self.rttvar_us).max(1000.0) + ACK_DELAY_US as f64)) as u64;
+        // (three probe timeouts as the probes count them, reliable::rto_us with its floor: a threshold of
+        // its own without the floor made two losses 130 ms apart at 10 ms round trips persistent
+        // congestion; CodeRabbit on #72)
+        let pc = 3 * reliable::rto_us(self.srtt_us, self.rttvar_us);
         let (mut run, mut found) = (0usize, false);
         for i in 0..lost.len() {
             if i > 0 {
@@ -684,13 +687,15 @@ impl Conn {
     // a DATA, RELIABLE or FRAGMENT packet (KIND_*) with the next number and the acks; `group`: the
     // first piece's number of a FRAGMENT
     fn write_packet(&mut self, kind: u8, payload: &[u8], group: Option<u16>, now: u64, out: &mut Vec<u8>) -> u16 {
-        let (pn, seq) = self.take_pn();
-        let k = seq as usize % WINDOW;
+        // a whole window without an answer: the packet in this slot is decided now, before the new one
+        // takes its number, so that a recovery period this begins starts with the new one (CodeRabbit on
+        // #72: the boundary was the number after it, and its own loss counted as the old period's)
+        let k = self.next_seq as usize % WINDOW;
         if self.sent_state[k] == WAITING {
-            // a whole window without an answer: decided now
             self.sent_state[k] = DONE;
             self.decide(k, self.reliable);
         }
+        let (pn, seq) = self.take_pn();
         self.sent_group[k] = group;
         self.sent_seq[k] = seq;
         self.sent_bytes[k] = 0;
@@ -814,9 +819,9 @@ impl Conn {
                     self.probe_rounds += 1;
                     self.probes = 0;
                 }
-                if self.probes == 0 {
-                    self.probe_from = now;
-                }
+                // (the pause before the next round runs from the last probe: from the round's start, a
+                // second probe sent late let a new round begin in the same flush; CodeRabbit on #72)
+                self.probe_from = now;
                 probe = true;
             }
         }

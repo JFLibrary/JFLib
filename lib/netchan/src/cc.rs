@@ -5,9 +5,11 @@
 //   cc.on_sent(bytes, paced, now, srtt_us) -> limited   a packet counted in flight (paced: the
 //                                          reliable channel's, which takes the pacer's tokens); whether the window was what
 //                                          limited the sender then (only such packets grow it)
-//   cc.on_acked(bytes, sent_at, limited)   an ack of a packet in flight
-//   cc.on_lost(bytes) / congestion(sent_at, now) / persistent()   a packet declared lost, the
-//                                          window's answer once per round trip, persistent congestion
+//   cc.on_acked(bytes, full, limited)      an ack of a packet in flight (`full`: its full packet
+//                                          number, seal::full_pn's, not a time)
+//   cc.on_lost(bytes) / congestion(full, next) / persistent()   a packet declared lost, the window's
+//                                          answer once per recovery period (by full numbers: `next`
+//                                          the number the next packet gets), persistent congestion
 //   cc.can_send(now, srtt_us, own)         the window has room (or `own`, the reliable channel's
 //                                          bytes in flight, is under half of it) and the pacer a token
 //   cc.state(srtt_us, min_rtt_us) -> Congestion   what the app may read (Conn::congestion)
@@ -25,8 +27,9 @@
 // a payload (DATA, RELIABLE, FRAGMENT); empty DATA (keep-alives and acks) do not count, as QUIC's
 // ack-only packets do not.  Unreliable packets take room from the reliable channel, but never more
 // than half the window: an app that sends more than the window allows (it only advises send) does
-// not starve the reliable channel, which then keeps to half of it.  conn.rs declares losses (a packet three
-// numbers behind the newest acknowledged one, or sent more than 9/8 of the round trip ago) and reports them here; the reliable channel sends what the
+// not starve the reliable channel, which then keeps to half of it.  conn.rs declares losses (a packet behind
+// the newest acknowledged one, three numbers or more behind it or sent more than 9/8 of the round trip
+// ago; without a newer ack none is) and reports them here; the reliable channel sends what the
 // window and the pacer allow, under its own reliable_bytes_per_s as before.
 
 /// what the congestion control of a UDP connection says (Conn::congestion, Client::congestion)
@@ -46,8 +49,8 @@ pub struct Congestion {
     pub slow_start: bool,
     /// losses the window answered (at most one per round trip)
     pub events: u64,
-    /// packets declared lost (three numbers behind the newest acknowledged one, or sent more than
-    /// 9/8 of the round trip ago)
+    /// packets declared lost (behind the newest acknowledged one, and three numbers or more behind
+    /// it or sent more than 9/8 of the round trip ago)
     pub lost: u64,
 }
 

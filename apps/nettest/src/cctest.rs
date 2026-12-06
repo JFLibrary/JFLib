@@ -730,9 +730,11 @@ fn fairness(c: &mut Ctx, secs: u64) {
         // (netchan's payload against TCP's: both as bytes on the wire)
         let (nw, tw) = (n / PAYLOAD_SHARE, t * SEG_WIRE as f64 / MSS as f64);
         let ratio = nw / tw.max(1.0);
-        c.check((0.5..=2.0).contains(&ratio) && jain(&[nw, tw]) >= 0.9, || format!("fair {}: netchan {:.0} B/s, TCP Reno {:.0} B/s on the wire (ratio {:.2})", label, nw, tw, ratio));
+        // (goodput with each packet's headers, resends not counted: the shares of what arrived, not of
+        // the link; the link's use is checked on its own below; CodeRabbit on #72)
+        c.check((0.5..=2.0).contains(&ratio) && jain(&[nw, tw]) >= 0.9, || format!("fair {}: netchan {:.0} B/s, TCP Reno {:.0} B/s goodput with headers (ratio {:.2})", label, nw, tw, ratio));
         c.check(nw + tw >= 0.8 * rate, || format!("fair {}: together {:.0} of {:.0} B/s", label, nw + tw, rate));
-        crate::out(&format!("  cc fair against TCP Reno, {}: netchan {:.0} kB/s, TCP {:.0} kB/s on the wire (ratio {:.2}, Jain {:.3})\n", label, nw / 1e3, tw / 1e3, ratio, jain(&[nw, tw])));
+        crate::out(&format!("  cc fair against TCP Reno, {}: netchan {:.0} kB/s, TCP {:.0} kB/s goodput with headers (ratio {:.2}, Jain {:.3})\n", label, nw / 1e3, tw / 1e3, ratio, jain(&[nw, tw])));
     }
     // two netchan flows, the second starting when the first has had the link to itself for 5 s (it
     // must take its share from a flow that holds the window; CodeRabbit on #74: both started at once)
@@ -950,24 +952,22 @@ fn api(c: &mut Ctx) {
     let two = net.clients[s].1.send(&small, now);
     c.check(one.is_ok() && flying > 0 && two.is_ok(), || format!("api: two small sends with the option: {:?}, {} in flight, {:?}", one, flying, two));
     // a full window: Congested with the option, never without
+    // (the first, larger than the window, goes with nothing in flight; the second is refused at once and
+    // adds nothing to the flight; CodeRabbit on #72: any refusal from the second on passed)
     let big = vec![1u8; 30_000];
-    let (mut refused_a, mut refused_d) = (None, 0);
-    for k in 0..10 {
-        match net.clients[a].1.send(&big, now) {
-            Err(Error::Congested) => {
-                refused_a.get_or_insert(k);
-            }
-            Err(e) => {
-                c.check(false, || format!("api: send: {}", e));
-            }
-            Ok(_) => {}
-        }
+    let first = net.clients[a].1.send(&big, now);
+    let flying = net.clients[a].1.congestion().map_or(0, |g| g.in_flight);
+    let second = net.clients[a].1.send(&big, now);
+    let after = net.clients[a].1.congestion().unwrap_or_default();
+    let mut refused_d = 0;
+    for _ in 0..10 {
         if net.clients[d].1.send(&big, now).is_err() {
             refused_d += 1;
         }
     }
-    let full = net.clients[a].1.congestion().unwrap_or_default();
-    c.check(refused_a.is_some_and(|k| k >= 1) && refused_d == 0, || format!("api: Congested after {:?} sends (window {}, in flight {}); {} refused without the option", refused_a, full.window, full.in_flight, refused_d));
+    c.check(first.is_ok() && second == Err(Error::Congested) && flying > 0 && after.in_flight == flying && refused_d == 0, || {
+        format!("api: a second send past the window: {:?} then {:?} (window {}, in flight {} -> {}); {} refused without the option", first, second, after.window, flying, after.in_flight, refused_d)
+    });
 }
 
 /// review of #72: the rules of one connection, its peer played by hand (no network): probes on a
@@ -1233,6 +1233,77 @@ fn conn_rules(c: &mut Ctx) {
     w2.on_data(0, a1, 0, &[], 50_000);
     let left = w2.congestion().map_or(0, |g| g.in_flight);
     c.check(left > 100, || format!("conn: with_congestion twice, one of two packets acknowledged: {} bytes in flight", left));
+    // a recovery period begun by deciding the packet whose slot a new one takes begins with that new
+    // packet: lost later, it halves the window again (CodeRabbit on #72: the boundary was the number
+    // after it)
+    let mut o = Conn::new(1, false, set, 0).with_congestion(mds);
+    let s0 = o.write_data(b"x", 0, &mut out);
+    o.on_data(0, s0, 0, &[], 50_000);
+    let _ = o.write_data(&[2u8; 100], 100_000, &mut out);
+    for _ in 2..=1024 {
+        let _ = o.write_data(&[], 100_000, &mut out);
+    }
+    let taker = o.write_data(&[2u8; 100], 200_000, &mut out);
+    let one = o.congestion().unwrap_or_default();
+    let mut last = 0;
+    for _ in 0..3 {
+        last = o.write_data(&[2u8; 100], 210_000, &mut out);
+    }
+    o.on_data(1, last, 0b11, &[], 260_000);
+    let two = o.congestion().unwrap_or_default();
+    c.check(taker == 1025 && one.events == 1 && two.events == 2, || format!("conn: the packet that took a lost one's slot, lost too: {:?}, then {:?}", one, two));
+    // persistent congestion needs three probe timeouts as the probes count them (reliable::rto_us, at
+    // least 50 ms): two losses 130 ms apart at a round trip of 10 ms are not it (CodeRabbit on #72: a
+    // threshold of its own, without the floor, made them it)
+    let mut lo = Conn::new(1, false, set, 0).with_congestion(mds);
+    let s0 = lo.write_data(b"x", 0, &mut out);
+    lo.on_data(0, s0, 0, &[], 10_000);
+    let _ = lo.write_data(&[2u8; 100], 20_000, &mut out);
+    let _ = lo.write_data(&[2u8; 100], 150_000, &mut out);
+    let mut l5 = 0;
+    for _ in 0..3 {
+        l5 = lo.write_data(&[2u8; 100], 155_000, &mut out);
+    }
+    lo.on_data(1, l5, 0b11, &[], 165_000);
+    let short = lo.congestion().unwrap_or_default();
+    c.check(short.lost == 2 && short.window > 2 * mds as u64, || format!("conn: two losses 130 ms apart at 10 ms round trips: {:?}", short));
+    // the pause before the next round of probes runs from the last probe: one chunk overdue first, the
+    // others 10 ms later (CodeRabbit on #72: it ran from the round's start, and a flush could send a
+    // third probe)
+    // (all of the first fill acknowledged but its last: that one is overdue first)
+    let (mut f, xs) = fill();
+    if xs.len() >= 3 {
+        let n = xs.len() - 2;
+        f.on_data(1, xs[n], (1u32 << n) - 1, &[], 70_000);
+    }
+    // (the window filled again at the pacer's speed: until 30 ms pass without a packet)
+    let (mut now, mut quiet) = (70_000u64, 0);
+    while quiet < 30 {
+        let mut sent = false;
+        while f.write_reliable(now, 1200, &mut out).is_some() {
+            sent = true;
+        }
+        quiet = if sent { 0 } else { quiet + 1 };
+        now += 1000;
+    }
+    let st = f.stats();
+    let rto = netchan::reliable::rto_us(st.rtt_ms as f64 * 1000.0, st.rtt_var_ms as f64 * 1000.0);
+    let mut probes: Vec<u64> = Vec::new();
+    let mut most = 0;
+    while now < 70_000 + 8 * rto && probes.len() < 4 {
+        now += 1000;
+        f.tick(now);
+        let mut k = 0;
+        while f.write_reliable(now, 1200, &mut out).is_some() {
+            probes.push(now);
+            k += 1;
+        }
+        most = most.max(k);
+    }
+    let gap = probes.get(2).zip(probes.get(1)).map_or(0, |(b, a)| b - a);
+    c.check(probes.len() >= 3 && probes[1] > probes[0] && most <= 2 && gap + 1000 >= 2 * rto, || {
+        format!("conn: probes at {:?} µs, a timeout of {} µs: the next round two timeouts after the last probe ({} µs), at most {} in one go", probes, rto, gap, most)
+    });
     // the probes' backoff: no ack after the window filled; the first round when a chunk is a timeout
     // overdue, the second two timeouts after it, the third four (CodeRabbit on #72: the second came
     // after one)
