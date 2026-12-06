@@ -44,7 +44,7 @@ class Copy:
 
     def render(self, gen):
         with open(os.path.join(HERE, self.src + ".master"), encoding="utf-8") as fh:
-            text = fh.read()
+            text = fh.read().replace("\r\n", "\n")
         first, rest = text.split("\n", 1)
         if not first.startswith("# Erzeugt von stencils/"):
             raise ValueError(f"{self.src}: unerwartete erste Zeile")
