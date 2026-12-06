@@ -1141,9 +1141,10 @@ pub struct ClientConfig {
     pub connect_ms: u32,
     /// UDP: CONNECT / RESPONSE again after this long without an answer
     pub resend_ms: u32,
-    /// packets a second from the server, on average (more are dropped)
+    /// packets a second from the server, on average (UDP: more are dropped; WebSocket: the client ends
+    /// the connection, Reason::RateLimit)
     pub packets_per_s: u32,
-    /// bytes a second from the server, on average (more are dropped)
+    /// bytes a second from the server, on average (as packets_per_s)
     pub bytes_per_s: u32,
     /// UDP: the server's static public key (ServerCore::set_static_key, Server::set_static_key).
     /// Given, the keys need the server's secret, and a server without it is refused

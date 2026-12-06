@@ -63,8 +63,9 @@ pub const KIND_DISCONNECT: u8 = 7;
 /// chunks of the reliable channel, with sequence number and acks as DATA
 pub const KIND_RELIABLE: u8 = 8;
 /// a piece of an unreliable message over one payload, with sequence number and acks as DATA.  New
-/// after 0.2.2 and not negotiated (VERSION stays): a peer on 0.2.2 drops it over UDP and ends a
-/// WebSocket connection, so both sides need this version before messages over a payload go
+/// after 0.2.2 and not negotiated (VERSION stays): a peer on 0.2.2 drops it over UDP, a 0.2.2
+/// server ends a WebSocket connection, a 0.2.2 client drops it over a WebSocket too (a later ack may
+/// count it delivered), so both sides need this version before messages over a payload go
 pub const KIND_FRAGMENT: u8 = 9;
 /// a peer opens its NAT towards another one the rendezvous introduced (rendezvous.rs)
 pub const KIND_PUNCH: u8 = 10;

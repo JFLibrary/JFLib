@@ -81,8 +81,10 @@ impl Link {
         true
     }
 
-    fn unsent(&self) -> usize {
-        self.q.lock().bytes
+    // the bytes waiting, None once it is closing or gone (nothing more is queued then)
+    fn open_unsent(&self) -> Option<usize> {
+        let q = self.q.lock();
+        (!q.close && !q.gone).then_some(q.bytes)
     }
 
     fn close(&self) {
@@ -387,8 +389,11 @@ impl Server {
             // check below sees it
             self.flush();
             let link = self.sh.links.lock().get(&s).cloned();
+            // (a link that the flush just closed, or one gone, takes nothing more: NotConnected, not a
+            // number for pieces that would be dropped; CodeRabbit on #70)
+            let Some(unsent) = link.and_then(|l| l.open_unsent()) else { return Err(Error::NotConnected) };
             // (room left for netchan's own packets: one the link cannot take closes it)
-            if link.is_some_and(|l| l.unsent() + wire > crate::endpoint::stream_send_budget(LINK_UNSENT)) {
+            if unsent + wire > crate::endpoint::stream_send_budget(LINK_UNSENT) {
                 return Err(Error::Backlog);
             }
         }

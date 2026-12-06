@@ -441,7 +441,8 @@ ENet und GameNetworkingSockets es machen, keine eigene Methode.
   Nachricht als 2 bis 255 FRAGMENT-Pakete (Art 9), jedes mit dem Kopf, den Folgenummern, Acks und dem Siegel von DATA, in
   der Nutzlast Index u8 und Anzahl u8, dann ein Stück von `Nutzlast − 2` Bytes (das letzte kürzer). Über UDP mit 1200
   Bytes sind das bis 305 490 Bytes je Nachricht, wenn `max_unreliable` so groß ist; bei kleiner Nutzlast begrenzen die 255
-  Stücke vor `max_unreliable` (bei 600 Bytes 152 490). Darüber hinaus sagt `send` `Size`, ebenso für eine leere
+  Stücke vor `max_unreliable` (bei 600 Bytes 152 490, wenn `max_unreliable` mindestens so groß ist; mit den 64 KiB der
+  Vorgabe gilt diese). Darüber hinaus sagt `send` `Size`, ebenso für eine leere
   Nachricht; bis U28a war es jede Nachricht über einer Nutzlast. `max_unreliable()` sagt, was `send` tatsächlich nimmt.
   Eine Nachricht bis zu einer Nutzlast geht als DATA, auch wenn `max_unreliable` kleiner ist; der Empfänger prüft sie nicht
   dagegen. `max_unreliable` begrenzt die Nachrichten in Stücken.
@@ -483,7 +484,11 @@ ENet und GameNetworkingSockets es machen, keine eigene Methode.
   `max_unreliable()` sagt, was in eine leere passt. Dabei bleibt `CONTROL_ROOM` frei (64 KiB, höchstens ein Viertel der
   Warteschlange) für netchans eigene Pakete: Keep-alives, Acks, zuverlässige Stücke. Ein Paket davon, das nicht mehr in
   die Warteschlange passt, beendet die Verbindung; eine Nachricht, die sie bis aufs letzte Byte füllte, schloss sie beim
-  nächsten Keep-alive. Vor der Prüfung geht beim Server, was der
+  nächsten Keep-alive. Im Browser sagt `unsent()` 0: Der WebSocket der Seite puffert selbst und meldet nichts, also
+  kommt dort kein `Backlog`, und ein Schwall von Stücken wartet im Browser.
+- **Kein Zeitlimit auf einem Strom:** Über WebSocket geht nichts verloren, und die Stücke kommen in Reihenfolge; eine
+  Nachricht im Bau wartet auf ihr nächstes Stück, so lange es dauert (eine langsame Leitung kann mehr als eine Sekunde
+  zwischen zwei brauchen). Vorher fiel sie nach einer Sekunde weg, und der Sender sah trotzdem `Delivered`. Vor der Prüfung geht beim Server, was der
   Kern schon für die Verbindung hält (etwa ein ACCEPT aus `wait()`), in die Warteschlange. Läuft ein Paket des Servers
   über die Raten oder die Nutzlast des Clients, beendet der Client die Verbindung (`RateLimit`, `Protocol`), wie der
   Server es mit einem Client tut: Ein still verworfenes Paket hinterließe eine Lücke, die die Acks des Stroms als
@@ -497,8 +502,9 @@ ENet und GameNetworkingSockets es machen, keine eigene Methode.
   hebt die Raten des Empfängers mit an.
 - **Ältere Gegenüber:** FRAGMENT ist neu. Ein Gegenüber auf 0.2.2 verwirft die Stücke über UDP, also geht eine Nachricht
   über der Nutzlast, die dort vorher `Size` bekam, jetzt verloren; der Sender zählt sie, sobald die Acks an den Stücken
-  vorbeiziehen (oder das Fenster volläuft), als `Lost`. Über WebSocket beendet das alte Gegenüber die Verbindung
-  (`Protocol`), und die offene Sendung endet ohne beides. Eine neue VERSION hätte jedes DATA
+  vorbeiziehen (oder das Fenster volläuft), als `Lost`. Über WebSocket beendet ein Server auf 0.2.2 die Verbindung
+  (`Protocol`), und die offene Sendung endet ohne beides; ein Client auf 0.2.2 verwirft die Stücke still und bleibt
+  verbunden, ein späteres Ack kann die Nachricht beim neuen Server als `Delivered` zählen. Eine neue VERSION hätte jedes DATA
   geändert, und ausgehandelt wird nichts; Client und Server eines Spiels kommen aus derselben Version.
 - **Gefunden im Review (CodeRabbit, Copilot):** Die Stücke an einen Client mit sehr kleiner Nutzlast richteten sich nach dem Platz
   des zuverlässigen Teilkanals (mindestens 6 Bytes) und wurden verworfen; der Rest einer Nachricht, deren erstes Stück
@@ -587,7 +593,10 @@ beratend, Durchsetzen als Option.
   verlorenen Pakets beendete die Proben nicht; der Verlust eines älteren Versuchs machte ein Stück noch einmal fällig,
   das sein Zeitlimit schon wieder geschickt hatte. Jedes hat eine Prüfung in `cc`, die ohne die Behebung scheitert. Das
   TCP des Tests bestätigt ein Segment, das eine Lücke teilweise schließt, jetzt sofort (RFC 5681 4.2), und der zweite
-  netchan-Fluss beginnt erst, wenn der erste 5 s allein war. Danach: Nach einer langen Lücke ohne Acks (33 000 Pakete)
+  netchan-Fluss beginnt erst, wenn der erste 5 s allein war. Danach im TCP des Tests: Ein zweites Ablaufen der
+  Zeitgrenze für dasselbe Segment senkte die Schwelle erneut, und `recover` fiel nach dem Go-back-N zurück (RFC 5681
+  3.1, RFC 6582); der Test des späten Acks prüft auch die leere Warteschlange, das Fuzzing die Invarianten des Fensters
+  nach jedem Schritt. Danach: Nach einer langen Lücke ohne Acks (33 000 Pakete)
   blieben das neueste bestätigte Paket und der Anfang der Suche auf dem Halbkreis stehen, und Verluste wurden nicht mehr
   gefunden; beide gehen jetzt höchstens ein Fenster zurück.
 - **Was die App sieht:** `congestion()` am Client und `congestion(id)` am Server: Fenster, Bytes unterwegs, die Rate des
@@ -742,7 +751,7 @@ braucht rund 70 Pakete je Sekunde je Client, 300 lassen Luft für Stöße.
 | deflate | 173 | permessage-deflate (seit 2h): die Aushandlung als Zeichenketten (15 Angebote, die der Server nimmt, 14, die er ablehnt, 7 Kopfzeilen, die keine Liste sind; 9 Antworten, die der Client nimmt, 15, die er ablehnt; 1152 Paare von Einstellungen, bei denen beide Seiten dieselbe Einigung sehen), die Beispiele aus RFC 7692 7.2 (BFINAL, auch mit Daten danach im selben und im nächsten Rahmen, zwei Blöcke, leere Nachricht, zwei Rahmen, ein Ping dazwischen) in Stücken von 1, 3 und 1000 Bytes, RSV-Fehler (1002) und kaputte DEFLATE-Daten (1007), 64 Ströme mit je 40 Nachrichten über alle Fenster von 8 bis 15 Bits, Stufen und mit und ohne Kontextübernahme, die Grenzen (genau `max_message` entpackt, ein Byte darüber, 1 MiB Nullen in einem und in vier Rahmen, `max_frame`, `max_fragments`, `take_inflated`); auf Loopback netio gegen sich mit mehreren Einstellungen, ein Client von Hand (die Hellos aus RFC 7692 kommen komprimiert zurück, eine kaputte Kopfzeile bekommt 400, Bomben gegen `max_message` und `bytes_per_s`, Rahmen unter der Rate, die zusammen mehr als der Eimer wachsen, `threshold`), das Wachstum je Rahmen ohne Gutschrift, `next_charged` nach jedem Rahmen einer Lieferung und das Wachstum des Rahmens über `max_message`; 33 500 Nachrichten ohne Kontextübernahme (über das Umbasieren der Positionen des Encoders hinaus) und ein Server von Hand (Antworten, die der Client ablehnt, auch ein leeres Feld; RSV1 auf einem Ping und ohne Aushandlung); `Sec-WebSocket-Extensions` in `ClientConfig::headers` |
 | sim | 226 | der Kanal auf einem simulierten Netz mit virtueller Uhr (siehe unten) |
 | reliable | 53 | der zuverlässige Teilkanal auf demselben simulierten Netz (seit U10, siehe unten) |
-| frag | 154 | unzuverlässige Nachrichten in Stücken auf demselben simulierten Netz (seit U28a, siehe unten) |
+| frag | 167 | unzuverlässige Nachrichten in Stücken auf demselben simulierten Netz (seit U28a, siehe unten) |
 | cc | 53 | die Staukontrolle an einem Engpass gegen ein TCP Reno (seit U28b, siehe unten) |
 | nat | 54 | NAT-Traversal in einem simulierten Internet mit NATs (seit U28c, siehe unten) |
 | udp | 35 | Kanal über UDP auf Loopback (IPv4, IPv6): 2000 Echos bis 1200 Bytes, alle geliefert, Grenzen der Nutzlast, 12 zuverlässige Nachrichten bis 100 KB hin und zurück, 40 unzuverlässige von 1201 Bytes bis 64 KiB in Stücken hin und zurück, zwei `Host`s, die sich über einen `Server` als Rendezvous treffen (direkt und weitergeleitet, je eine Nachricht hin und zurück und 20 000 Bytes zuverlässig), ein `Host` mit kleinen Configs und einer Verbindung von 1400 Bytes (1000 Bytes kommen an, `core()` und `flush()` senden, an 0.0.0.0 die LAN-Adressen der Schnittstellen), Trennen, Stopp des Servers (`BYE_SHUTDOWN`), Clients ohne `poll` laufen ab, `max_connections`, fremde Protokoll-Id, der statische Schlüssel (der richtige verbindet und hat ein Echo, ein anderer endet mit `ServerKey`), niemand da (`ConnectTimeout`), die Berechtigungen (192.0.2.1 und 0.0.0.0:45678 abgelehnt) |
@@ -793,7 +802,9 @@ Die Staukontrolle (`cc`, seit U28b): ein eigenes Netz mit einem Engpass je Richt
 Laufzeit, zufälliger Verlust hinter der Warteschlange; 28 Bytes IP und UDP je Datagramm), auf dem netchans Kerne und
 TCP-Flüsse sich die Leitung teilen. Die unabhängige Referenz ist ein TCP Reno aus dem Lehrbuch im Test: Slow Start und
 Congestion Avoidance nach RFC 5681, Fast Recovery nach RFC 6582 (die Zeitgrenze nur beim ersten teilweisen Ack neu,
-3.2), Zeitgrenze nach RFC 6298 mit Go-back-N (die Umlaufzeit nach Karn nur an Segmenten, die zum ersten Mal gehen), ein Empfänger,
+3.2), Zeitgrenze nach RFC 6298 mit Go-back-N (die Umlaufzeit nach Karn nur an Segmenten, die zum ersten Mal gehen; ein
+zweites Ablaufen für dasselbe Segment lässt die Schwelle, RFC 5681 3.1; `recover` ist das höchste je gesendete Segment,
+RFC 6582), ein Empfänger,
 der jedes zweite Segment oder nach 40 ms bestätigt, ein Segment außer der Reihe oder eines, das eine Lücke ganz oder
 teilweise schließt, sofort (RFC 5681 4.2). Gemessen (je 45 bis 60 s simuliert):
 

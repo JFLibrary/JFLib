@@ -36,6 +36,8 @@ fn generous_client(c: ClientConfig) -> ClientConfig {
 /// a connected client on a sim -> (sim, client index, server id)
 fn connect(seed: u64, w: Weather, scfg: ServerConfig, ccfg: ClientConfig) -> Option<(Sim, usize, u32)> {
     let mut sim = Sim::new(seed, w, scfg);
+    // (the numbers of empty DATA from the first packet on: the ledgers know keep-alives by them)
+    sim.empty = Some(Default::default());
     let ci = sim.add_client(client_addr(0), ccfg);
     sim.settle(30_000);
     let sid = sim.server_events().iter().find_map(|e| if let ServerEvent::Connected { id, .. } = e { Some(*id) } else { None })?;
@@ -56,6 +58,8 @@ struct Book {
     delivered: BTreeSet<u64>,
     lost: BTreeSet<u64>,
     bad: u64,
+    // decisions for a number that went neither in a message nor as empty DATA
+    unknown: u64,
     false_delivered: u64,
     twice: u64,
     other_events: u64,
@@ -89,12 +93,16 @@ impl Book {
         }
     }
 
-    fn on_decided(&mut self, seq: u16, delivered: bool) {
+    fn on_decided(&mut self, seq: u16, delivered: bool, empty: &BTreeSet<u16>) {
         if self.others.contains(&seq) {
             self.other_events += 1;
             return;
         }
-        let Some(&id) = self.sent.get(&seq) else { return }; // a keep-alive
+        // (a number neither in a message nor of an empty DATA is an error; CodeRabbit on #72)
+        let Some(&id) = self.sent.get(&seq) else {
+            self.unknown += !empty.contains(&seq) as u64;
+            return;
+        };
         if delivered && !self.arrived.contains(&id) {
             self.false_delivered += 1;
         }
@@ -154,22 +162,27 @@ fn exchange(c: &mut Ctx, name: &str, seed: u64, w: Weather, n: usize, every_us: 
             sim.flush();
         }
         sim.step(500);
-        for e in sim.server_events() {
+        let none = BTreeSet::new();
+        let evs = sim.server_events();
+        let empty_down = sim.empty.as_ref().map_or(&none, |e| &e[1]);
+        for e in evs {
             match e {
                 ServerEvent::Message { seq, data, .. } => up.on_arrive(seq, &data),
-                ServerEvent::Delivered { seq, .. } => down.on_decided(seq, true),
-                ServerEvent::Lost { seq, .. } => down.on_decided(seq, false),
+                ServerEvent::Delivered { seq, .. } => down.on_decided(seq, true, empty_down),
+                ServerEvent::Lost { seq, .. } => down.on_decided(seq, false, empty_down),
                 ServerEvent::Disconnected { reason, .. } => {
                     c.check(false, || format!("{}: the server lost the client: {:?}", name, reason));
                 }
                 _ => {}
             }
         }
-        for e in sim.client_events(ci) {
+        let evs = sim.client_events(ci);
+        let empty_up = sim.empty.as_ref().map_or(&none, |e| &e[0]);
+        for e in evs {
             match e {
                 ClientEvent::Message { seq, data } => down.on_arrive(seq, &data),
-                ClientEvent::Delivered(seq) => up.on_decided(seq, true),
-                ClientEvent::Lost(seq) => up.on_decided(seq, false),
+                ClientEvent::Delivered(seq) => up.on_decided(seq, true, empty_up),
+                ClientEvent::Lost(seq) => up.on_decided(seq, false, empty_up),
                 ClientEvent::Disconnected(r) => {
                     c.check(false, || format!("{}: the client was disconnected: {:?}", name, r));
                 }
@@ -185,6 +198,7 @@ fn exchange(c: &mut Ctx, name: &str, seed: u64, w: Weather, n: usize, every_us: 
         c.check(b.false_delivered == 0, || format!("{} {}: {} Delivered for messages that never arrived", name, dir, b.false_delivered));
         c.check(b.twice == 0, || format!("{} {}: {} messages decided twice", name, dir, b.twice));
         c.check(b.other_events == 0, || format!("{} {}: {} events named a piece other than the first", name, dir, b.other_events));
+        c.check(b.unknown == 0, || format!("{} {}: {} events named a number that went neither in a message nor as empty DATA", name, dir, b.unknown));
         c.check(decided == b.pieces.len(), || format!("{} {}: {} of {} messages decided", name, dir, decided, b.pieces.len()));
         // whole messages against (1 - p)^pieces: within four standard deviations
         let (mut want, mut var) = (0.0f64, 0.0f64);
@@ -546,25 +560,27 @@ fn hostile(c: &mut Ctx) {
     }
     let st = r.stats();
     c.check(st.fragments_dropped == 1 && st.reassembly_bytes == 0 && r.gone.is_none(), || format!("hostile: 200 pieces of 60 000 promised: {} dropped, {} bytes held", st.fragments_dropped, st.reassembly_bytes));
-    // never complete: gone after a second
-    let mut r = Rogue::new(scfg);
-    r.piece(40, 0, 3, &[1u8; 500]);
-    r.wait(500_000);
-    let held = r.stats().reassembly_bytes;
-    r.wait(600_000);
-    let st = r.stats();
-    c.check(held == 500 && st.reassembly_bytes == 0 && st.fragments_dropped == 1 && r.gone.is_none(), || {
-        format!("hostile: an incomplete message held {} bytes after 0.5 s, {} after 1.1 s, {} dropped", held, st.reassembly_bytes, st.fragments_dropped)
-    });
-    // a late piece of it more than a second after the drop, still inside the receive window: it
-    // starts nothing, the message counts once (a review of #72: the memory of a dropped message ended
-    // with the timeout too)
-    r.wait(1_100_000);
-    r.piece(41, 1, 3, &[1u8; 500]);
-    let held = r.stats().reassembly_bytes;
-    r.wait(1_100_000);
-    let st = r.stats();
-    c.check(held == 0 && st.fragments_dropped == 1 && r.gone.is_none(), || format!("hostile: a late piece after the timeout: {} bytes held, {} dropped", held, st.fragments_dropped));
+    // never complete, over UDP (a stream waits, below): gone after a second; a late piece of it more
+    // than a second after the drop, still inside the receive window, starts nothing and the message
+    // counts once (a review of #72: the memory of a dropped message ended with the timeout too).  The
+    // reassembly itself, as a UDP connection has it
+    let mut ra = netchan::frag::Reassembly::new(1 << 20);
+    let piece = |i: u8, n: u8, d: &[u8]| {
+        let mut p = alloc::vec![i, n];
+        p.extend_from_slice(d);
+        p
+    };
+    let t0 = 1_000_000u64;
+    let first = ra.take(40, &piece(0, 3, &[1u8; 500]), 40, t0);
+    ra.expire(40, t0 + 500_000);
+    let held = ra.bytes();
+    ra.expire(40, t0 + 1_100_000);
+    let (after, dropped) = (ra.bytes(), ra.dropped);
+    c.check(first == Ok(None) && held == 500 && after == 0 && dropped == 1, || format!("hostile: an incomplete message held {} bytes after 0.5 s, {} after 1.1 s, {} dropped", held, after, dropped));
+    let late = ra.take(41, &piece(1, 3, &[1u8; 500]), 41, t0 + 2_200_000);
+    let held = ra.bytes();
+    ra.expire(41, t0 + 3_300_000);
+    c.check(late == Ok(None) && held == 0 && ra.dropped == 1, || format!("hostile: a late piece after the timeout: {:?}, {} bytes held, {} dropped", late, held, ra.dropped));
     // a message over max_unreliable: dropped whole, the connection stays
     let mut r = Rogue::new(ServerConfig { max_unreliable: 10_000, ..scfg });
     r.piece(60, 0, 2, &[2u8; 6000]);
@@ -629,6 +645,13 @@ fn hostile(c: &mut Ctx) {
     let kept = r.gone.is_none() && r.stats().fragments_dropped == 1 && r.stats().stale == 1;
     r.piece(0, 0, 4, b"AAA");
     c.check(kept && r.gone == Some(Reason::Protocol), || format!("hostile: a stale piece whose count differs from its dropped message's: {:?} (kept before: {})", r.gone, kept));
+    // over a stream a message under way waits for its next piece as long as it takes: 1.1 s between
+    // two (CodeRabbit on #72: it was dropped after a second, and the sender saw Delivered)
+    let mut r = Rogue::new(scfg);
+    r.piece(10, 0, 2, b"slow ");
+    r.wait(1_100_000);
+    r.piece(11, 1, 2, b"link");
+    c.check(r.messages == [(10, b"slow link".to_vec())] && r.stats().fragments_dropped == 0 && r.gone.is_none(), || format!("hostile: a stream's pieces 1.1 s apart: {:?}", r.messages.iter().map(|m| String::from_utf8_lossy(&m.1).into_owned()).collect::<Vec<_>>()));
     // a dropped message remembered, then the numbers jump forward twice (32 767 and 31 233) until they
     // come round: a new message with the old first number arrives (the memory went with the window,
     // CodeRabbit on #74: by the half circle the old last number looked like a future one)
@@ -741,7 +764,7 @@ fn stream_rate(c: &mut Ctx) {
             seq = server.send(id, &body(1, 20_000), now).ok();
         }
     }
-    c.check(seq.is_some() && gone == Some(Reason::RateLimit) && !(delivered && !got), || format!("stream: 21 pieces to a client of 5 packets a second: it ended {:?}, the server saw Delivered {}, the client got the message {}", gone, delivered, got));
+    c.check(seq.is_some() && gone == Some(Reason::RateLimit) && !got && !delivered, || format!("stream: 21 pieces to a client of 5 packets a second: it ended {:?}, the server saw Delivered {}, the client got the message {}", gone, delivered, got));
 }
 
 pub fn run(quick: bool) -> Ctx {

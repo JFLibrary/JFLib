@@ -439,6 +439,7 @@ pub fn run(quick: bool) -> Ctx {
         let mut out = Vec::new();
         let mut now = 0u64;
         let mut decided = 0u64;
+        let mut broke = 0u64;
         let mut sent = 0u64;
         for _ in 0..200 {
             now += rng.below(5000) as u64;
@@ -473,6 +474,13 @@ pub fn run(quick: bool) -> Ctx {
                     decided += 1;
                 }
             }
+            // (the congestion window's invariants after every send and every packet taken in, not
+            // only at the end: a count too high for a while then lowered by an ack showed nowhere;
+            // CodeRabbit on #72)
+            let sent_bytes = conn.stats().bytes_sent;
+            if conn.congestion().is_some_and(|g| g.window < 400 || g.in_flight > sent_bytes) {
+                broke += 1;
+            }
         }
         if decided > sent {
             bad += 1;
@@ -481,7 +489,7 @@ pub fn run(quick: bool) -> Ctx {
         if st.delivered + st.lost != decided {
             bad += 1;
         }
-        if conn.congestion().is_some_and(|g| g.window < 400 || g.in_flight > st.bytes_sent) {
+        if conn.congestion().is_some_and(|g| g.window < 400 || g.in_flight > st.bytes_sent) || broke > 0 {
             bad += 1;
         }
         cases += 1;
