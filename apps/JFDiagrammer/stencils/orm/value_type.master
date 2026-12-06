@@ -1,0 +1,74 @@
+# Erzeugt von stencils/make_notations.py (JD43) -- nicht von Hand ändern.
+# Wert (SH-281, ORM 2): ein gestrichelter Kasten mit runden Ecken.
+master: Value type
+name.de: Wert
+name.en: Value type
+name.es: Tipo de valor
+name.it: Tipo di valore
+name.fr: Type de valeur
+prompt.de: Ein Objekttyp aus Werten, etwa Namen oder Zahlen.
+prompt.en: An object type of values, such as names or numbers.
+prompt.es: Un tipo de objeto de valores, como nombres o números.
+prompt.it: Un tipo di oggetto di valori, come nomi o numeri.
+prompt.fr: Un type d'objet fait de valeurs, comme des noms ou des nombres.
+keywords.de: Wert, Werttyp, Objekttyp, ORM, gestrichelt
+keywords.en: value type, value, object type, ORM, dashed
+keywords.es: tipo de valor, valor, ORM
+keywords.it: tipo di valore, valore, ORM
+keywords.fr: type de valeur, valeur, ORM
+text.de: Name
+text.en: Name
+text.es: Nombre
+text.it: Nome
+text.fr: Nom
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+FillPattern = 1
+Width = 25 mm
+Width.us = 1 in
+Height = 12 mm
+Height.us = 0.5 in
+TxtWidth = Width*0.9
+TxtHeight = Height*0.9
+TxtPinX = Width*0.5
+TxtPinY = Height*0.5
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+ObjType = 1
+LinePattern = 2
+BeginArrow = 0
+EndArrow = 0
+
+[User]
+msvShapeCategories: Value = "ORM;ObjectType"
+# der Halbmesser der Ecken
+R: Value = MIN(Height*0.3,2.5 mm)
+   Value.us = MIN(Height*0.3,0.1 in)
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Geometry]
+MoveTo  X = User.R; Y = 0
+LineTo  X = Width-User.R; Y = 0
+ArcTo  X = Width; Y = User.R; A = User.R*0.2929
+LineTo  X = Width; Y = Height-User.R
+ArcTo  X = Width-User.R; Y = Height; A = User.R*0.2929
+LineTo  X = User.R; Y = Height
+ArcTo  X = 0; Y = Height-User.R; A = User.R*0.2929
+LineTo  X = 0; Y = User.R
+ArcTo  X = User.R; Y = 0; A = User.R*0.2929

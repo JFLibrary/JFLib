@@ -18,6 +18,8 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 - `DP_ASK` (a `DockPanel` flag) and `DockState::hide_asked`: the panel's hide button, its menu row Ausblenden and its floating window's close button leave it shown and report it once, so the app can ask first
 - `WF_MOVE_SELF` (a window flag): the title bar is no drag region for the system, the app moves the window itself while it is held (only where `plat::cursor_screen` answers, and in headless runs)
 - Dock: a floating window dragged by its title bar follows the pointer and shows the drop markers (drawn over the dragged window too); released over a marker or a tab strip its panels dock there, elsewhere it stays where it was moved; a click docks nothing, Esc ends the move (Windows and headless runs; Linux and macOS move it as before). docktest title.uis
+- (JD43) `SEF_POINTS` (shape_edit): a shape whose connection points alone take glue (Visio's GlueType 8); a dynamic end dragged into it shows and takes its nearest connection point instead of the whole shape
+
 
 ### Changed
 

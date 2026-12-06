@@ -334,7 +334,12 @@ fn check_starter(h: &mut H, b: &BuiltTemplate) {
     h.check("templates/starter", tips == 1, format!("{name}: {} shapes, {tips} tip shape", shapes.len()));
     let connectors: Vec<ShapeRef> = shapes.iter().copied().filter(|&s| glue::is_connector(doc, s)).collect();
     // dynamic glue (From / To), (JD27) or to connection points (BeginOn / EndOn: BPMN's flows)
-    let glued = connectors.iter().all(|&c| glue::glued(doc, c).iter().all(|t| !matches!(t, Target::None)));
+    // (JD43) IDEF0's boundary arrows end free at the edge of the diagram: one end glued is enough there
+    let boundary = name.starts_with("idef0-");
+    let glued = connectors.iter().all(|&c| {
+        let g = glue::glued(doc, c);
+        if boundary { g.iter().any(|t| !matches!(t, Target::None)) } else { g.iter().all(|t| !matches!(t, Target::None)) }
+    });
     h.check("templates/starter", glued, format!("{name}: {} connectors glued at both ends", connectors.len()));
     // (JD26) 1-D masters glued to connection points by the starter (BeginOn / EndOn): the arrows
     // of the block diagram, the bones and causes of the fishbone

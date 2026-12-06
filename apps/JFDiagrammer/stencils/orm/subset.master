@@ -1,0 +1,62 @@
+# Erzeugt von stencils/make_notations.py (JD43) -- nicht von Hand ändern.
+# Teilmengeneinschränkung (SH-281, ORM 2; Visio: Subseteinschränkung): ein Kreis mit dem Teilmengenzeichen
+# (⊆ als Linien: ein nach rechts offener Bogen über einem Strich); mit dem Teilmengenverbinder zur Obermenge.
+master: Subset constraint
+name.de: Teilmengeneinschränkung
+name.en: Subset constraint
+name.es: Restricción de subconjunto
+name.it: Vincolo di sottoinsieme
+name.fr: Contrainte de sous-ensemble
+prompt.de: Wer die eine Rolle spielt, spielt auch die andere (Kreis mit Teilmengenzeichen); der Pfeil zeigt zur Obermenge.
+prompt.en: Whoever plays the one role also plays the other (circle with a subset sign); the arrow points at the superset.
+prompt.es: Quien desempeña un rol desempeña también el otro (círculo con signo de subconjunto); la flecha señala el superconjunto.
+prompt.it: Chi svolge un ruolo svolge anche l'altro (cerchio con segno di sottoinsieme); la freccia indica il soprainsieme.
+prompt.fr: Qui joue un rôle joue aussi l'autre (cercle avec un signe de sous-ensemble) ; la flèche désigne le surensemble.
+keywords.de: Teilmenge, Subset, Einschränkung, Kreis, ORM
+keywords.en: subset, constraint, circle, inclusion, ORM
+keywords.es: subconjunto, restricción, círculo, ORM
+keywords.it: sottoinsieme, vincolo, cerchio, ORM
+keywords.fr: sous-ensemble, contrainte, cercle, ORM
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+FillPattern = 1
+Width = 6 mm
+Width.us = 0.24 in
+Height = 6 mm
+Height.us = 0.24 in
+ObjType = 1
+HideText = TRUE
+BeginArrow = 0
+EndArrow = 0
+
+[User]
+msvShapeCategories: Value = "ORM;Constraint"
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Geometry]
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width*0.5+Width*0.5; B = Height*0.5; C = Width*0.5; D = Height*0.5+Height*0.5
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.66; Y = Height*0.7
+LineTo  X = Width*0.48; Y = Height*0.7
+ArcTo  X = Width*0.48; Y = Height*0.42; A = Height*0.14
+LineTo  X = Width*0.66; Y = Height*0.42
+MoveTo  X = Width*0.34; Y = Height*0.29
+LineTo  X = Width*0.66; Y = Height*0.29

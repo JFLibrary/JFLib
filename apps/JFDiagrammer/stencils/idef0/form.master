@@ -1,0 +1,742 @@
+# Erzeugt von stencils/make_notations.py (JD43) -- nicht von Hand ändern.
+# Formblatt (SH-017, IDEF0 nach FIPS 183): Rahmen der Seite (A4 bzw. Letter quer) mit dem Kopfband (etwa ein
+# Achtel der Höhe: Verwendet in | Autor, Projekt, Notizen 1-10 | Datum, Revision | Status Arbeitsstand, Entwurf,
+# Empfohlen, Veröffentlichung | Leser | Datum | Kontext) und dem Fuß (Knoten | Titel | Nummer).  Jedes Feld ist
+# ein Teil mit Fuge (Designs ohne Shape-Linien); Autor, Datum und Revision sind Felder der Dokumenteigenschaften,
+# der Rest Shape-Daten, der Status eine Typwahl mit Kreuz im Kästchen (Teil Marks, Ink).  Die Arbeitsfläche ist
+# leer (ohne Füllung); ObjType 4: Verbinder gehen über den Rahmen hinweg.
+master: IDEF0 form
+name.de: Formblatt
+name.en: Diagram form
+name.es: Formulario de diagrama
+name.it: Modulo del diagramma
+name.fr: Formulaire de diagramme
+prompt.de: Das IDEF0-Formblatt einer Seite: Kopf mit Autor, Projekt, Datum und Status, die Arbeitsfläche, der Fuß mit Knoten, Titel und Nummer.
+prompt.en: The IDEF0 form of a page: header with author, project, date and status, the working area, the footer with node, title and number.
+prompt.es: El formulario IDEF0 de una página: cabecera con autor, proyecto, fecha y estado, el área de trabajo, el pie con nodo, título y número.
+prompt.it: Il modulo IDEF0 di una pagina: intestazione con autore, progetto, data e stato, l'area di lavoro, il piè con nodo, titolo e numero.
+prompt.fr: Le formulaire IDEF0 d'une page : en-tête avec auteur, projet, date et état, la zone de travail, le pied avec nœud, titre et numéro.
+keywords.de: Formblatt, Formular, Rahmen, Kopf, Fuß, Titelblock, IDEF0
+keywords.en: diagram form, form, frame, header, footer, title block, IDEF0
+keywords.es: formulario, marco, cabecera, pie, IDEF0
+keywords.it: modulo, cornice, intestazione, piè, IDEF0
+keywords.fr: formulaire, cadre, en-tête, pied, IDEF0
+
+[Shape]
+Width = 277 mm
+Width.us = 10 in
+Height = 190 mm
+Height.us = 7.5 in
+ObjType = 4
+DisplayMode = 1
+SelectMode = 0
+
+[User]
+# die Fuge zwischen den Feldern
+G: Value = 0.8 mm
+   Value.us = 0.03 in
+# die Höhe des Kopfbands
+HH: Value = MIN(24 mm,Height*0.2)
+    Value.us = MIN(0.95 in,Height*0.2)
+# die Höhe des Fußes
+FH: Value = MIN(10 mm,Height*0.1)
+    Value.us = MIN(0.4 in,Height*0.1)
+msvShapeCategories: Value = "IDEF0;Form"
+Status: Value = MAX(0,LOOKUP(Prop.Status,Prop.Status.Format))
+
+[Property]
+Status: Type = 1
+        Label.de = "Status"
+        Label.en = "Status"
+        Label.es = "Estado"
+        Label.it = "Stato"
+        Label.fr = "État"
+        Prompt.de = "Der Stand des Diagramms"
+        Prompt.en = "The state of the diagram"
+        Prompt.es = "El estado del diagrama"
+        Prompt.it = "Lo stato del diagramma"
+        Prompt.fr = "L'état du diagramme"
+        Format.de = "Arbeitsstand;Entwurf;Empfohlen;Veröffentlichung"
+        Format.en = "Working;Draft;Recommended;Publication"
+        Format.es = "En trabajo;Borrador;Recomendado;Publicación"
+        Format.it = "Di lavoro;Bozza;Raccomandato;Pubblicazione"
+        Format.fr = "De travail;Ébauche;Recommandé;Publication"
+        Value = INDEX(0,Prop.Status.Format)
+UsedAt: Type = 0
+        Label.de = "Verwendet in"
+        Label.en = "Used at"
+        Label.es = "Usado en"
+        Label.it = "Usato in"
+        Label.fr = "Utilisé dans"
+        Prompt.de = "Wo das Diagramm sonst verwendet wird"
+        Prompt.en = "Where else the diagram is used"
+        Prompt.es = "Dónde más se usa el diagrama"
+        Prompt.it = "Dove altro si usa il diagramma"
+        Prompt.fr = "Où le diagramme est utilisé ailleurs"
+        Value = ""
+Project: Type = 0
+         Label.de = "Projekt"
+         Label.en = "Project"
+         Label.es = "Proyecto"
+         Label.it = "Progetto"
+         Label.fr = "Projet"
+         Prompt.de = "Das Projekt des Modells"
+         Prompt.en = "The project of the model"
+         Prompt.es = "El proyecto del modelo"
+         Prompt.it = "Il progetto del modello"
+         Prompt.fr = "Le projet du modèle"
+         Value = ""
+Reader: Type = 0
+        Label.de = "Leser"
+        Label.en = "Reader"
+        Label.es = "Lector"
+        Label.it = "Lettore"
+        Label.fr = "Lecteur"
+        Prompt.de = "Wer das Diagramm gelesen hat"
+        Prompt.en = "Who read the diagram"
+        Prompt.es = "Quién leyó el diagrama"
+        Prompt.it = "Chi ha letto il diagramma"
+        Prompt.fr = "Qui a lu le diagramme"
+        Value = ""
+ReaderDate: Type = 0
+            Label.de = "Lesedatum"
+            Label.en = "Reader date"
+            Label.es = "Fecha de lectura"
+            Label.it = "Data di lettura"
+            Label.fr = "Date de lecture"
+            Prompt.de = "Wann es gelesen wurde"
+            Prompt.en = "When it was read"
+            Prompt.es = "Cuándo se leyó"
+            Prompt.it = "Quando è stato letto"
+            Prompt.fr = "Quand il a été lu"
+            Value = ""
+Context: Type = 0
+         Label.de = "Kontext"
+         Label.en = "Context"
+         Label.es = "Contexto"
+         Label.it = "Contesto"
+         Label.fr = "Contexte"
+         Prompt.de = "Die Lage im Elterndiagramm; TOP beim A-0"
+         Prompt.en = "Its place in the parent diagram; TOP on the A-0"
+         Prompt.es = "Su lugar en el diagrama padre; TOP en el A-0"
+         Prompt.it = "La posizione nel diagramma padre; TOP sull'A-0"
+         Prompt.fr = "Sa place dans le diagramme parent ; TOP pour l'A-0"
+         Value = "TOP"
+Node: Type = 0
+      Label.de = "Knoten"
+      Label.en = "Node"
+      Label.es = "Nodo"
+      Label.it = "Nodo"
+      Label.fr = "Nœud"
+      Prompt.de = "Die Knotennummer des Diagramms, z. B. A0 oder A21"
+      Prompt.en = "The node number of the diagram, e.g. A0 or A21"
+      Prompt.es = "El número de nodo del diagrama, p. ej. A0 o A21"
+      Prompt.it = "Il numero di nodo del diagramma, ad es. A0 o A21"
+      Prompt.fr = "Le numéro de nœud du diagramme, p. ex. A0 ou A21"
+      Value = "A0"
+Title: Type = 0
+       Label.de = "Titel"
+       Label.en = "Title"
+       Label.es = "Título"
+       Label.it = "Titolo"
+       Label.fr = "Titre"
+       Prompt.de = "Der Name der zerlegten Aktivität; leer: der Seitenname"
+       Prompt.en = "The name of the detailed activity; empty: the page name"
+       Prompt.es = "El nombre de la actividad detallada; vacío: el nombre de la página"
+       Prompt.it = "Il nome dell'attività dettagliata; vuoto: il nome della pagina"
+       Prompt.fr = "Le nom de l'activité détaillée ; vide : le nom de la page"
+       Value = ""
+Number: Type = 0
+        Label.de = "Nummer"
+        Label.en = "Number"
+        Label.es = "Número"
+        Label.it = "Numero"
+        Label.fr = "Numéro"
+        Prompt.de = "Die Nummer des Blatts (C-Nummer)"
+        Prompt.en = "The number of the sheet (C-number)"
+        Prompt.es = "El número de la hoja (número C)"
+        Prompt.it = "Il numero del foglio (numero C)"
+        Prompt.fr = "Le numéro de la feuille (numéro C)"
+        Value = ""
+
+[Actions]
+Status: Action = 0
+        Menu.de = "Status"
+        Menu.en = "Status"
+        Menu.es = "Estado"
+        Menu.it = "Stato"
+        Menu.fr = "État"
+Status0: Action = SETF(GETREF(Prop.Status),"INDEX(0,Prop.Status.Format)")
+         Checked = User.Status=0; FlyoutChild = TRUE
+         Menu.de = "Arbeitsstand"
+         Menu.en = "Working"
+         Menu.es = "En trabajo"
+         Menu.it = "Di lavoro"
+         Menu.fr = "De travail"
+Status1: Action = SETF(GETREF(Prop.Status),"INDEX(1,Prop.Status.Format)")
+         Checked = User.Status=1; FlyoutChild = TRUE
+         Menu.de = "Entwurf"
+         Menu.en = "Draft"
+         Menu.es = "Borrador"
+         Menu.it = "Bozza"
+         Menu.fr = "Ébauche"
+Status2: Action = SETF(GETREF(Prop.Status),"INDEX(2,Prop.Status.Format)")
+         Checked = User.Status=2; FlyoutChild = TRUE
+         Menu.de = "Empfohlen"
+         Menu.en = "Recommended"
+         Menu.es = "Recomendado"
+         Menu.it = "Raccomandato"
+         Menu.fr = "Recommandé"
+Status3: Action = SETF(GETREF(Prop.Status),"INDEX(3,Prop.Status.Format)")
+         Checked = User.Status=3; FlyoutChild = TRUE
+         Menu.de = "Veröffentlichung"
+         Menu.en = "Publication"
+         Menu.es = "Publicación"
+         Menu.it = "Pubblicazione"
+         Menu.fr = "Publication"
+
+# der Rahmen der Arbeitsfläche
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+[Part UsedAt]
+text.de: VERWENDET IN:\n{fld 0}
+text.en: USED AT:\n{fld 0}
+text.es: USADO EN:\n{fld 0}
+text.it: USATO IN:\n{fld 0}
+text.fr: UTILISÉ DANS :\n{fld 0}
+
+[Shape]
+TxtPinX = (0+Width*0.11-Sheet.1!User.G*0.5)*0.5
+TxtPinY = (Height-Sheet.1!User.HH+Sheet.1!User.G*0.5+Height)*0.5
+TxtWidth = Width*0.11-Sheet.1!User.G*0.5-(0)
+TxtHeight = Height-(Height-Sheet.1!User.HH+Sheet.1!User.G*0.5)
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+VerticalAlign = 0
+LeftMargin = 1 mm
+RightMargin = 1 mm
+TopMargin = 0.5 mm
+BottomMargin = 0.5 mm
+
+[Character]
+Row  Size = 6.5 pt
+
+[Paragraph]
+Row  HorzAlign = 0
+
+[Field]
+Row  Value = Sheet.1!Prop.UsedAt; Format = "@"; Type = 0
+
+[Geometry]
+MoveTo  X = 0; Y = Height-Sheet.1!User.HH+Sheet.1!User.G*0.5
+LineTo  X = Width*0.11-Sheet.1!User.G*0.5; Y = Height-Sheet.1!User.HH+Sheet.1!User.G*0.5
+LineTo  X = Width*0.11-Sheet.1!User.G*0.5; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = Height-Sheet.1!User.HH+Sheet.1!User.G*0.5
+
+[Part Author]
+text.de: AUTOR: {fld 0}\nPROJEKT: {fld 1}\nNOTIZEN:  1  2  3  4  5  6  7  8  9  10
+text.en: AUTHOR: {fld 0}\nPROJECT: {fld 1}\nNOTES:  1  2  3  4  5  6  7  8  9  10
+text.es: AUTOR: {fld 0}\nPROYECTO: {fld 1}\nNOTAS:  1  2  3  4  5  6  7  8  9  10
+text.it: AUTORE: {fld 0}\nPROGETTO: {fld 1}\nNOTE:  1  2  3  4  5  6  7  8  9  10
+text.fr: AUTEUR : {fld 0}\nPROJET : {fld 1}\nNOTES :  1  2  3  4  5  6  7  8  9  10
+
+[Shape]
+TxtPinX = (Width*0.11+Sheet.1!User.G*0.5+Width*0.37-Sheet.1!User.G*0.5)*0.5
+TxtPinY = (Height-Sheet.1!User.HH+Sheet.1!User.G*0.5+Height)*0.5
+TxtWidth = Width*0.37-Sheet.1!User.G*0.5-(Width*0.11+Sheet.1!User.G*0.5)
+TxtHeight = Height-(Height-Sheet.1!User.HH+Sheet.1!User.G*0.5)
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+VerticalAlign = 0
+LeftMargin = 1 mm
+RightMargin = 1 mm
+TopMargin = 0.5 mm
+BottomMargin = 0.5 mm
+
+[Character]
+Row  Size = 6.5 pt
+
+[Paragraph]
+Row  HorzAlign = 0
+
+[Field]
+Row  Value = CREATOR(); Format = "@"; Type = 0
+Row  Value = Sheet.1!Prop.Project; Format = "@"; Type = 0
+
+[Geometry]
+MoveTo  X = Width*0.11+Sheet.1!User.G*0.5; Y = Height-Sheet.1!User.HH+Sheet.1!User.G*0.5
+LineTo  X = Width*0.37-Sheet.1!User.G*0.5; Y = Height-Sheet.1!User.HH+Sheet.1!User.G*0.5
+LineTo  X = Width*0.37-Sheet.1!User.G*0.5; Y = Height
+LineTo  X = Width*0.11+Sheet.1!User.G*0.5; Y = Height
+LineTo  X = Width*0.11+Sheet.1!User.G*0.5; Y = Height-Sheet.1!User.HH+Sheet.1!User.G*0.5
+
+[Part Date]
+text.de: DATUM: {fld 0}\nREV.: {fld 1}
+text.en: DATE: {fld 0}\nREV: {fld 1}
+text.es: FECHA: {fld 0}\nREV.: {fld 1}
+text.it: DATA: {fld 0}\nREV.: {fld 1}
+text.fr: DATE : {fld 0}\nRÉV. : {fld 1}
+
+[Shape]
+TxtPinX = (Width*0.37+Sheet.1!User.G*0.5+Width*0.53-Sheet.1!User.G*0.5)*0.5
+TxtPinY = (Height-Sheet.1!User.HH+Sheet.1!User.G*0.5+Height)*0.5
+TxtWidth = Width*0.53-Sheet.1!User.G*0.5-(Width*0.37+Sheet.1!User.G*0.5)
+TxtHeight = Height-(Height-Sheet.1!User.HH+Sheet.1!User.G*0.5)
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+VerticalAlign = 0
+LeftMargin = 1 mm
+RightMargin = 1 mm
+TopMargin = 0.5 mm
+BottomMargin = 0.5 mm
+
+[Character]
+Row  Size = 6.5 pt
+
+[Paragraph]
+Row  HorzAlign = 0
+
+[Field]
+Row  Value = DOCCREATION(); Format = "ddddd"; Type = 5; Unit = date
+Row  Value = DOCLASTSAVE(); Format = "ddddd"; Type = 5; Unit = date
+
+[Geometry]
+MoveTo  X = Width*0.37+Sheet.1!User.G*0.5; Y = Height-Sheet.1!User.HH+Sheet.1!User.G*0.5
+LineTo  X = Width*0.53-Sheet.1!User.G*0.5; Y = Height-Sheet.1!User.HH+Sheet.1!User.G*0.5
+LineTo  X = Width*0.53-Sheet.1!User.G*0.5; Y = Height
+LineTo  X = Width*0.37+Sheet.1!User.G*0.5; Y = Height
+LineTo  X = Width*0.37+Sheet.1!User.G*0.5; Y = Height-Sheet.1!User.HH+Sheet.1!User.G*0.5
+
+[Part Status0]
+text.de: ARBEITSSTAND
+text.en: WORKING
+text.es: EN TRABAJO
+text.it: DI LAVORO
+text.fr: DE TRAVAIL
+
+[Shape]
+TxtPinX = (Width*0.53+Sheet.1!User.G*0.5+Width*0.68-Sheet.1!User.G*0.5)*0.5
+TxtPinY = (Height-Sheet.1!User.HH*0.25+Sheet.1!User.G*0.5+Height)*0.5
+TxtWidth = Width*0.68-Sheet.1!User.G*0.5-(Width*0.53+Sheet.1!User.G*0.5)
+TxtHeight = Height-(Height-Sheet.1!User.HH*0.25+Sheet.1!User.G*0.5)
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+VerticalAlign = 0
+LeftMargin = 5 mm
+RightMargin = 1 mm
+TopMargin = 0.5 mm
+BottomMargin = 0.5 mm
+
+[Character]
+Row  Size = 6.5 pt
+
+[Paragraph]
+Row  HorzAlign = 0
+
+[Geometry]
+MoveTo  X = Width*0.53+Sheet.1!User.G*0.5; Y = Height-Sheet.1!User.HH*0.25+Sheet.1!User.G*0.5
+LineTo  X = Width*0.68-Sheet.1!User.G*0.5; Y = Height-Sheet.1!User.HH*0.25+Sheet.1!User.G*0.5
+LineTo  X = Width*0.68-Sheet.1!User.G*0.5; Y = Height
+LineTo  X = Width*0.53+Sheet.1!User.G*0.5; Y = Height
+LineTo  X = Width*0.53+Sheet.1!User.G*0.5; Y = Height-Sheet.1!User.HH*0.25+Sheet.1!User.G*0.5
+
+[Part Status1]
+text.de: ENTWURF
+text.en: DRAFT
+text.es: BORRADOR
+text.it: BOZZA
+text.fr: ÉBAUCHE
+
+[Shape]
+TxtPinX = (Width*0.53+Sheet.1!User.G*0.5+Width*0.68-Sheet.1!User.G*0.5)*0.5
+TxtPinY = (Height-Sheet.1!User.HH*0.5+Sheet.1!User.G*0.5+Height-Sheet.1!User.HH*0.25-Sheet.1!User.G*0.5)*0.5
+TxtWidth = Width*0.68-Sheet.1!User.G*0.5-(Width*0.53+Sheet.1!User.G*0.5)
+TxtHeight = Height-Sheet.1!User.HH*0.25-Sheet.1!User.G*0.5-(Height-Sheet.1!User.HH*0.5+Sheet.1!User.G*0.5)
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+VerticalAlign = 0
+LeftMargin = 5 mm
+RightMargin = 1 mm
+TopMargin = 0.5 mm
+BottomMargin = 0.5 mm
+
+[Character]
+Row  Size = 6.5 pt
+
+[Paragraph]
+Row  HorzAlign = 0
+
+[Geometry]
+MoveTo  X = Width*0.53+Sheet.1!User.G*0.5; Y = Height-Sheet.1!User.HH*0.5+Sheet.1!User.G*0.5
+LineTo  X = Width*0.68-Sheet.1!User.G*0.5; Y = Height-Sheet.1!User.HH*0.5+Sheet.1!User.G*0.5
+LineTo  X = Width*0.68-Sheet.1!User.G*0.5; Y = Height-Sheet.1!User.HH*0.25-Sheet.1!User.G*0.5
+LineTo  X = Width*0.53+Sheet.1!User.G*0.5; Y = Height-Sheet.1!User.HH*0.25-Sheet.1!User.G*0.5
+LineTo  X = Width*0.53+Sheet.1!User.G*0.5; Y = Height-Sheet.1!User.HH*0.5+Sheet.1!User.G*0.5
+
+[Part Status2]
+text.de: EMPFOHLEN
+text.en: RECOMMENDED
+text.es: RECOMENDADO
+text.it: RACCOMANDATO
+text.fr: RECOMMANDÉ
+
+[Shape]
+TxtPinX = (Width*0.53+Sheet.1!User.G*0.5+Width*0.68-Sheet.1!User.G*0.5)*0.5
+TxtPinY = (Height-Sheet.1!User.HH*0.75+Sheet.1!User.G*0.5+Height-Sheet.1!User.HH*0.5-Sheet.1!User.G*0.5)*0.5
+TxtWidth = Width*0.68-Sheet.1!User.G*0.5-(Width*0.53+Sheet.1!User.G*0.5)
+TxtHeight = Height-Sheet.1!User.HH*0.5-Sheet.1!User.G*0.5-(Height-Sheet.1!User.HH*0.75+Sheet.1!User.G*0.5)
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+VerticalAlign = 0
+LeftMargin = 5 mm
+RightMargin = 1 mm
+TopMargin = 0.5 mm
+BottomMargin = 0.5 mm
+
+[Character]
+Row  Size = 6.5 pt
+
+[Paragraph]
+Row  HorzAlign = 0
+
+[Geometry]
+MoveTo  X = Width*0.53+Sheet.1!User.G*0.5; Y = Height-Sheet.1!User.HH*0.75+Sheet.1!User.G*0.5
+LineTo  X = Width*0.68-Sheet.1!User.G*0.5; Y = Height-Sheet.1!User.HH*0.75+Sheet.1!User.G*0.5
+LineTo  X = Width*0.68-Sheet.1!User.G*0.5; Y = Height-Sheet.1!User.HH*0.5-Sheet.1!User.G*0.5
+LineTo  X = Width*0.53+Sheet.1!User.G*0.5; Y = Height-Sheet.1!User.HH*0.5-Sheet.1!User.G*0.5
+LineTo  X = Width*0.53+Sheet.1!User.G*0.5; Y = Height-Sheet.1!User.HH*0.75+Sheet.1!User.G*0.5
+
+[Part Status3]
+text.de: VERÖFFENTLICHUNG
+text.en: PUBLICATION
+text.es: PUBLICACIÓN
+text.it: PUBBLICAZIONE
+text.fr: PUBLICATION
+
+[Shape]
+TxtPinX = (Width*0.53+Sheet.1!User.G*0.5+Width*0.68-Sheet.1!User.G*0.5)*0.5
+TxtPinY = (Height-Sheet.1!User.HH*1+Sheet.1!User.G*0.5+Height-Sheet.1!User.HH*0.75-Sheet.1!User.G*0.5)*0.5
+TxtWidth = Width*0.68-Sheet.1!User.G*0.5-(Width*0.53+Sheet.1!User.G*0.5)
+TxtHeight = Height-Sheet.1!User.HH*0.75-Sheet.1!User.G*0.5-(Height-Sheet.1!User.HH*1+Sheet.1!User.G*0.5)
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+VerticalAlign = 0
+LeftMargin = 5 mm
+RightMargin = 1 mm
+TopMargin = 0.5 mm
+BottomMargin = 0.5 mm
+
+[Character]
+Row  Size = 6.5 pt
+
+[Paragraph]
+Row  HorzAlign = 0
+
+[Geometry]
+MoveTo  X = Width*0.53+Sheet.1!User.G*0.5; Y = Height-Sheet.1!User.HH*1+Sheet.1!User.G*0.5
+LineTo  X = Width*0.68-Sheet.1!User.G*0.5; Y = Height-Sheet.1!User.HH*1+Sheet.1!User.G*0.5
+LineTo  X = Width*0.68-Sheet.1!User.G*0.5; Y = Height-Sheet.1!User.HH*0.75-Sheet.1!User.G*0.5
+LineTo  X = Width*0.53+Sheet.1!User.G*0.5; Y = Height-Sheet.1!User.HH*0.75-Sheet.1!User.G*0.5
+LineTo  X = Width*0.53+Sheet.1!User.G*0.5; Y = Height-Sheet.1!User.HH*1+Sheet.1!User.G*0.5
+
+[Part Reader]
+text.de: LESER:\n{fld 0}
+text.en: READER:\n{fld 0}
+text.es: LECTOR:\n{fld 0}
+text.it: LETTORE:\n{fld 0}
+text.fr: LECTEUR :\n{fld 0}
+
+[Shape]
+TxtPinX = (Width*0.68+Sheet.1!User.G*0.5+Width*0.81-Sheet.1!User.G*0.5)*0.5
+TxtPinY = (Height-Sheet.1!User.HH+Sheet.1!User.G*0.5+Height)*0.5
+TxtWidth = Width*0.81-Sheet.1!User.G*0.5-(Width*0.68+Sheet.1!User.G*0.5)
+TxtHeight = Height-(Height-Sheet.1!User.HH+Sheet.1!User.G*0.5)
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+VerticalAlign = 0
+LeftMargin = 1 mm
+RightMargin = 1 mm
+TopMargin = 0.5 mm
+BottomMargin = 0.5 mm
+
+[Character]
+Row  Size = 6.5 pt
+
+[Paragraph]
+Row  HorzAlign = 0
+
+[Field]
+Row  Value = Sheet.1!Prop.Reader; Format = "@"; Type = 0
+
+[Geometry]
+MoveTo  X = Width*0.68+Sheet.1!User.G*0.5; Y = Height-Sheet.1!User.HH+Sheet.1!User.G*0.5
+LineTo  X = Width*0.81-Sheet.1!User.G*0.5; Y = Height-Sheet.1!User.HH+Sheet.1!User.G*0.5
+LineTo  X = Width*0.81-Sheet.1!User.G*0.5; Y = Height
+LineTo  X = Width*0.68+Sheet.1!User.G*0.5; Y = Height
+LineTo  X = Width*0.68+Sheet.1!User.G*0.5; Y = Height-Sheet.1!User.HH+Sheet.1!User.G*0.5
+
+[Part ReaderDate]
+text.de: DATUM:\n{fld 0}
+text.en: DATE:\n{fld 0}
+text.es: FECHA:\n{fld 0}
+text.it: DATA:\n{fld 0}
+text.fr: DATE :\n{fld 0}
+
+[Shape]
+TxtPinX = (Width*0.81+Sheet.1!User.G*0.5+Width*0.88-Sheet.1!User.G*0.5)*0.5
+TxtPinY = (Height-Sheet.1!User.HH+Sheet.1!User.G*0.5+Height)*0.5
+TxtWidth = Width*0.88-Sheet.1!User.G*0.5-(Width*0.81+Sheet.1!User.G*0.5)
+TxtHeight = Height-(Height-Sheet.1!User.HH+Sheet.1!User.G*0.5)
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+VerticalAlign = 0
+LeftMargin = 1 mm
+RightMargin = 1 mm
+TopMargin = 0.5 mm
+BottomMargin = 0.5 mm
+
+[Character]
+Row  Size = 6.5 pt
+
+[Paragraph]
+Row  HorzAlign = 0
+
+[Field]
+Row  Value = Sheet.1!Prop.ReaderDate; Format = "@"; Type = 0
+
+[Geometry]
+MoveTo  X = Width*0.81+Sheet.1!User.G*0.5; Y = Height-Sheet.1!User.HH+Sheet.1!User.G*0.5
+LineTo  X = Width*0.88-Sheet.1!User.G*0.5; Y = Height-Sheet.1!User.HH+Sheet.1!User.G*0.5
+LineTo  X = Width*0.88-Sheet.1!User.G*0.5; Y = Height
+LineTo  X = Width*0.81+Sheet.1!User.G*0.5; Y = Height
+LineTo  X = Width*0.81+Sheet.1!User.G*0.5; Y = Height-Sheet.1!User.HH+Sheet.1!User.G*0.5
+
+[Part Context]
+text.de: KONTEXT:\n{fld 0}
+text.en: CONTEXT:\n{fld 0}
+text.es: CONTEXTO:\n{fld 0}
+text.it: CONTESTO:\n{fld 0}
+text.fr: CONTEXTE :\n{fld 0}
+
+[Shape]
+TxtPinX = (Width*0.88+Sheet.1!User.G*0.5+Width)*0.5
+TxtPinY = (Height-Sheet.1!User.HH+Sheet.1!User.G*0.5+Height)*0.5
+TxtWidth = Width-(Width*0.88+Sheet.1!User.G*0.5)
+TxtHeight = Height-(Height-Sheet.1!User.HH+Sheet.1!User.G*0.5)
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+VerticalAlign = 0
+LeftMargin = 1 mm
+RightMargin = 1 mm
+TopMargin = 0.5 mm
+BottomMargin = 0.5 mm
+
+[Character]
+Row  Size = 6.5 pt
+
+[Paragraph]
+Row  HorzAlign = 0
+
+[Field]
+Row  Value = Sheet.1!Prop.Context; Format = "@"; Type = 0
+
+[Geometry]
+MoveTo  X = Width*0.88+Sheet.1!User.G*0.5; Y = Height-Sheet.1!User.HH+Sheet.1!User.G*0.5
+LineTo  X = Width; Y = Height-Sheet.1!User.HH+Sheet.1!User.G*0.5
+LineTo  X = Width; Y = Height
+LineTo  X = Width*0.88+Sheet.1!User.G*0.5; Y = Height
+LineTo  X = Width*0.88+Sheet.1!User.G*0.5; Y = Height-Sheet.1!User.HH+Sheet.1!User.G*0.5
+
+[Part Node]
+text.de: KNOTEN: {fld 0}
+text.en: NODE: {fld 0}
+text.es: NODO: {fld 0}
+text.it: NODO: {fld 0}
+text.fr: NŒUD : {fld 0}
+
+[Shape]
+TxtPinX = (0+Width*0.17-Sheet.1!User.G*0.5)*0.5
+TxtPinY = (0+Sheet.1!User.FH-Sheet.1!User.G*0.5)*0.5
+TxtWidth = Width*0.17-Sheet.1!User.G*0.5-(0)
+TxtHeight = Sheet.1!User.FH-Sheet.1!User.G*0.5-(0)
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+VerticalAlign = 0
+LeftMargin = 1 mm
+RightMargin = 1 mm
+TopMargin = 0.5 mm
+BottomMargin = 0.5 mm
+
+[Character]
+Row  Size = 9 pt
+
+[Paragraph]
+Row  HorzAlign = 0
+
+[Field]
+Row  Value = Sheet.1!Prop.Node; Format = "@"; Type = 0
+
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width*0.17-Sheet.1!User.G*0.5; Y = 0
+LineTo  X = Width*0.17-Sheet.1!User.G*0.5; Y = Sheet.1!User.FH-Sheet.1!User.G*0.5
+LineTo  X = 0; Y = Sheet.1!User.FH-Sheet.1!User.G*0.5
+LineTo  X = 0; Y = 0
+
+[Part Title]
+text.de: TITEL: {fld 0}
+text.en: TITLE: {fld 0}
+text.es: TÍTULO: {fld 0}
+text.it: TITOLO: {fld 0}
+text.fr: TITRE : {fld 0}
+
+[Shape]
+TxtPinX = (Width*0.17+Sheet.1!User.G*0.5+Width*0.76-Sheet.1!User.G*0.5)*0.5
+TxtPinY = (0+Sheet.1!User.FH-Sheet.1!User.G*0.5)*0.5
+TxtWidth = Width*0.76-Sheet.1!User.G*0.5-(Width*0.17+Sheet.1!User.G*0.5)
+TxtHeight = Sheet.1!User.FH-Sheet.1!User.G*0.5-(0)
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+VerticalAlign = 0
+LeftMargin = 1 mm
+RightMargin = 1 mm
+TopMargin = 0.5 mm
+BottomMargin = 0.5 mm
+
+[Character]
+Row  Size = 9 pt
+
+[Paragraph]
+Row  HorzAlign = 0
+
+[Field]
+Row  Value = IF(STRSAME(Sheet.1!Prop.Title,""),PAGENAME(),Sheet.1!Prop.Title); Format = "@"; Type = 0
+
+[Geometry]
+MoveTo  X = Width*0.17+Sheet.1!User.G*0.5; Y = 0
+LineTo  X = Width*0.76-Sheet.1!User.G*0.5; Y = 0
+LineTo  X = Width*0.76-Sheet.1!User.G*0.5; Y = Sheet.1!User.FH-Sheet.1!User.G*0.5
+LineTo  X = Width*0.17+Sheet.1!User.G*0.5; Y = Sheet.1!User.FH-Sheet.1!User.G*0.5
+LineTo  X = Width*0.17+Sheet.1!User.G*0.5; Y = 0
+
+[Part Number]
+text.de: NUMMER: {fld 0}
+text.en: NUMBER: {fld 0}
+text.es: NÚMERO: {fld 0}
+text.it: NUMERO: {fld 0}
+text.fr: NUMÉRO : {fld 0}
+
+[Shape]
+TxtPinX = (Width*0.76+Sheet.1!User.G*0.5+Width)*0.5
+TxtPinY = (0+Sheet.1!User.FH-Sheet.1!User.G*0.5)*0.5
+TxtWidth = Width-(Width*0.76+Sheet.1!User.G*0.5)
+TxtHeight = Sheet.1!User.FH-Sheet.1!User.G*0.5-(0)
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+VerticalAlign = 0
+LeftMargin = 1 mm
+RightMargin = 1 mm
+TopMargin = 0.5 mm
+BottomMargin = 0.5 mm
+
+[Character]
+Row  Size = 9 pt
+
+[Paragraph]
+Row  HorzAlign = 0
+
+[Field]
+Row  Value = Sheet.1!Prop.Number; Format = "@"; Type = 0
+
+[Geometry]
+MoveTo  X = Width*0.76+Sheet.1!User.G*0.5; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Sheet.1!User.FH-Sheet.1!User.G*0.5
+LineTo  X = Width*0.76+Sheet.1!User.G*0.5; Y = Sheet.1!User.FH-Sheet.1!User.G*0.5
+LineTo  X = Width*0.76+Sheet.1!User.G*0.5; Y = 0
+
+[Part Marks]
+
+[Shape]
+LineColor = IF(Sheet.5!LinePattern=0,Sheet.5!Char.Color,Sheet.5!LineColor)
+LineWeight = IF(Sheet.5!LinePattern=0,1 pt,Sheet.5!LineWeight)
+LinePattern = 1
+FillForegnd = LineColor
+FillBkgnd = LineColor
+FillPattern = 1
+FillForegndTrans = 0%
+
+# das Kästchen von Status 0
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.53+Sheet.1!User.G+1.2 mm; Y = Height-Sheet.1!User.HH*0.125-1 mm
+LineTo  X = Width*0.53+Sheet.1!User.G+1.2 mm+2 mm; Y = Height-Sheet.1!User.HH*0.125-1 mm
+LineTo  X = Width*0.53+Sheet.1!User.G+1.2 mm+2 mm; Y = Height-Sheet.1!User.HH*0.125+1 mm
+LineTo  X = Width*0.53+Sheet.1!User.G+1.2 mm; Y = Height-Sheet.1!User.HH*0.125+1 mm
+LineTo  X = Width*0.53+Sheet.1!User.G+1.2 mm; Y = Height-Sheet.1!User.HH*0.125-1 mm
+
+[Geometry]
+NoFill = TRUE
+NoShow = Sheet.1!User.Status<>0
+MoveTo  X = Width*0.53+Sheet.1!User.G+1.2 mm; Y = Height-Sheet.1!User.HH*0.125-1 mm
+LineTo  X = Width*0.53+Sheet.1!User.G+1.2 mm+2 mm; Y = Height-Sheet.1!User.HH*0.125+1 mm
+MoveTo  X = Width*0.53+Sheet.1!User.G+1.2 mm; Y = Height-Sheet.1!User.HH*0.125+1 mm
+LineTo  X = Width*0.53+Sheet.1!User.G+1.2 mm+2 mm; Y = Height-Sheet.1!User.HH*0.125-1 mm
+
+# das Kästchen von Status 1
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.53+Sheet.1!User.G+1.2 mm; Y = Height-Sheet.1!User.HH*0.375-1 mm
+LineTo  X = Width*0.53+Sheet.1!User.G+1.2 mm+2 mm; Y = Height-Sheet.1!User.HH*0.375-1 mm
+LineTo  X = Width*0.53+Sheet.1!User.G+1.2 mm+2 mm; Y = Height-Sheet.1!User.HH*0.375+1 mm
+LineTo  X = Width*0.53+Sheet.1!User.G+1.2 mm; Y = Height-Sheet.1!User.HH*0.375+1 mm
+LineTo  X = Width*0.53+Sheet.1!User.G+1.2 mm; Y = Height-Sheet.1!User.HH*0.375-1 mm
+
+[Geometry]
+NoFill = TRUE
+NoShow = Sheet.1!User.Status<>1
+MoveTo  X = Width*0.53+Sheet.1!User.G+1.2 mm; Y = Height-Sheet.1!User.HH*0.375-1 mm
+LineTo  X = Width*0.53+Sheet.1!User.G+1.2 mm+2 mm; Y = Height-Sheet.1!User.HH*0.375+1 mm
+MoveTo  X = Width*0.53+Sheet.1!User.G+1.2 mm; Y = Height-Sheet.1!User.HH*0.375+1 mm
+LineTo  X = Width*0.53+Sheet.1!User.G+1.2 mm+2 mm; Y = Height-Sheet.1!User.HH*0.375-1 mm
+
+# das Kästchen von Status 2
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.53+Sheet.1!User.G+1.2 mm; Y = Height-Sheet.1!User.HH*0.625-1 mm
+LineTo  X = Width*0.53+Sheet.1!User.G+1.2 mm+2 mm; Y = Height-Sheet.1!User.HH*0.625-1 mm
+LineTo  X = Width*0.53+Sheet.1!User.G+1.2 mm+2 mm; Y = Height-Sheet.1!User.HH*0.625+1 mm
+LineTo  X = Width*0.53+Sheet.1!User.G+1.2 mm; Y = Height-Sheet.1!User.HH*0.625+1 mm
+LineTo  X = Width*0.53+Sheet.1!User.G+1.2 mm; Y = Height-Sheet.1!User.HH*0.625-1 mm
+
+[Geometry]
+NoFill = TRUE
+NoShow = Sheet.1!User.Status<>2
+MoveTo  X = Width*0.53+Sheet.1!User.G+1.2 mm; Y = Height-Sheet.1!User.HH*0.625-1 mm
+LineTo  X = Width*0.53+Sheet.1!User.G+1.2 mm+2 mm; Y = Height-Sheet.1!User.HH*0.625+1 mm
+MoveTo  X = Width*0.53+Sheet.1!User.G+1.2 mm; Y = Height-Sheet.1!User.HH*0.625+1 mm
+LineTo  X = Width*0.53+Sheet.1!User.G+1.2 mm+2 mm; Y = Height-Sheet.1!User.HH*0.625-1 mm
+
+# das Kästchen von Status 3
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.53+Sheet.1!User.G+1.2 mm; Y = Height-Sheet.1!User.HH*0.875-1 mm
+LineTo  X = Width*0.53+Sheet.1!User.G+1.2 mm+2 mm; Y = Height-Sheet.1!User.HH*0.875-1 mm
+LineTo  X = Width*0.53+Sheet.1!User.G+1.2 mm+2 mm; Y = Height-Sheet.1!User.HH*0.875+1 mm
+LineTo  X = Width*0.53+Sheet.1!User.G+1.2 mm; Y = Height-Sheet.1!User.HH*0.875+1 mm
+LineTo  X = Width*0.53+Sheet.1!User.G+1.2 mm; Y = Height-Sheet.1!User.HH*0.875-1 mm
+
+[Geometry]
+NoFill = TRUE
+NoShow = Sheet.1!User.Status<>3
+MoveTo  X = Width*0.53+Sheet.1!User.G+1.2 mm; Y = Height-Sheet.1!User.HH*0.875-1 mm
+LineTo  X = Width*0.53+Sheet.1!User.G+1.2 mm+2 mm; Y = Height-Sheet.1!User.HH*0.875+1 mm
+MoveTo  X = Width*0.53+Sheet.1!User.G+1.2 mm; Y = Height-Sheet.1!User.HH*0.875+1 mm
+LineTo  X = Width*0.53+Sheet.1!User.G+1.2 mm+2 mm; Y = Height-Sheet.1!User.HH*0.875-1 mm

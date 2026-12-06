@@ -1,0 +1,77 @@
+# Erzeugt von stencils/make_notations.py (JD43) -- nicht von Hand ändern.
+# Exklusives Oder (SH-281, ORM 2): Ausschluss und inklusives Oder zusammen, ein Kreis mit Kreuz und
+# gefülltem Punkt über der Kreuzung (Teil Dot).
+master: Exclusive-or constraint
+name.de: Exklusives Oder
+name.en: Exclusive-or
+name.es: O exclusivo
+name.it: O esclusivo
+name.fr: Ou exclusif
+prompt.de: Jede Instanz spielt genau eine der verbundenen Rollen (Kreis mit Kreuz und Punkt).
+prompt.en: Every instance plays exactly one of the connected roles (circle with a cross and a dot).
+prompt.es: Toda instancia desempeña exactamente uno de los roles conectados (círculo con aspa y punto).
+prompt.it: Ogni istanza svolge esattamente uno dei ruoli collegati (cerchio con croce e punto).
+prompt.fr: Chaque instance joue exactement un des rôles reliés (cercle avec une croix et un point).
+keywords.de: exklusives Oder, Ausschluss, Pflicht, Kreis, Kreuz, Punkt, ORM
+keywords.en: exclusive-or, exclusion, mandatory, circle, cross, dot, ORM
+keywords.es: o exclusivo, exclusión, obligatorio, círculo, ORM
+keywords.it: o esclusivo, esclusione, obbligatorio, cerchio, ORM
+keywords.fr: ou exclusif, exclusion, obligatoire, cercle, ORM
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+FillPattern = 1
+Width = 6 mm
+Width.us = 0.24 in
+Height = 6 mm
+Height.us = 0.24 in
+ObjType = 1
+HideText = TRUE
+DisplayMode = 1
+BeginArrow = 0
+EndArrow = 0
+
+[User]
+msvShapeCategories: Value = "ORM;Constraint"
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Geometry]
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width*0.5+Width*0.5; B = Height*0.5; C = Width*0.5; D = Height*0.5+Height*0.5
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.1464; Y = Height*0.1464
+LineTo  X = Width*0.8536; Y = Height*0.8536
+MoveTo  X = Width*0.1464; Y = Height*0.8536
+LineTo  X = Width*0.8536; Y = Height*0.1464
+
+[Part Dot]
+line_style: Connector
+
+[Shape]
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFontMatrix = 100
+QuickStyleFillMatrix = 100
+FillForegnd = LineColor
+FillBkgnd = FillForegnd
+FillPattern = 1
+
+[Geometry]
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width*0.5+Width*0.13; B = Height*0.5; C = Width*0.5; D = Height*0.5+Width*0.13

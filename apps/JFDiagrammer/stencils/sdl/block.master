@@ -1,0 +1,53 @@
+# Erzeugt von stencils/make_notations.py (JD43) -- nicht von Hand ändern.
+# Block (SH-020, Z.100 „block reference“): ein Kasten mit dem Namen.
+master: Block
+name.de: Block
+name.en: Block
+name.es: Bloque
+name.it: Blocco
+name.fr: Bloc
+prompt.de: Ein Block im System- oder Blockdiagramm; er enthält Prozesse oder weitere Blöcke.
+prompt.en: A block in a system or block diagram; it contains processes or further blocks.
+prompt.es: Un bloque en un diagrama de sistema o de bloques; contiene procesos u otros bloques.
+prompt.it: Un blocco in un diagramma di sistema o di blocchi; contiene processi o altri blocchi.
+prompt.fr: Un bloc dans un diagramme de système ou de blocs ; il contient des processus ou d'autres blocs.
+keywords.de: Block, Agent, System, Struktur, SDL, Z.100
+keywords.en: block, agent, system, structure, SDL, Z.100
+keywords.es: bloque, agente, sistema, estructura, SDL, Z.100
+keywords.it: blocco, agente, sistema, struttura, SDL, Z.100
+keywords.fr: bloc, agent, système, structure, SDL, Z.100
+text.de: Block
+text.en: Block
+text.es: Bloque
+text.it: Blocco
+text.fr: Bloc
+
+[Shape]
+Width = 40 mm
+Width.us = 1.5 in
+Height = 25 mm
+Height.us = 1 in
+TxtWidth = Width
+TxtHeight = Height
+TxtPinX = Width*0.5
+TxtPinY = Height*0.5
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+ShapeSplit = 1
+ObjType = 1
+
+[User]
+msvShapeCategories: Value = "SDL;Block"
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0

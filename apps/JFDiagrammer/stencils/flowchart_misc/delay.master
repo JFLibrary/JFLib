@@ -1,0 +1,55 @@
+# Erzeugt von stencils/make_notations.py (JD43) -- nicht von Hand ändern.
+# Verzögerung (SH-022): die D-Form (links eckig, rechts ein Halbkreis über die ganze Höhe).
+master: Delay
+name.de: Verzögerung
+name.en: Delay
+name.es: Retraso
+name.it: Ritardo
+name.fr: Délai
+prompt.de: Eine Wartezeit im Ablauf.
+prompt.en: A waiting time in the flow.
+prompt.es: Un tiempo de espera en el flujo.
+prompt.it: Un tempo di attesa nel flusso.
+prompt.fr: Un temps d'attente dans le flux.
+keywords.de: Verzögerung, Warten, Wartezeit, D-Form, Pause
+keywords.en: delay, wait, waiting time, D shape, pause
+keywords.es: retraso, espera, forma D, pausa
+keywords.it: ritardo, attesa, forma D, pausa
+keywords.fr: délai, attente, forme D, pause
+text.de: Verzögerung
+text.en: Delay
+text.es: Retraso
+text.it: Ritardo
+text.fr: Délai
+
+[Shape]
+Width = 36 mm
+Width.us = 1.5 in
+Height = 24 mm
+Height.us = 1 in
+TxtWidth = Width*0.81
+TxtHeight = Height
+TxtPinX = Width*0.445
+TxtPinY = Height*0.5
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+ShapeSplit = 1
+ObjType = 1
+
+[User]
+msvShapeCategories: Value = "Flowchart"
+# der Halbmesser des Bogens rechts
+R: Value = MIN(Height*0.5,Width*0.5)
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width-User.R; Y = 0
+EllipticalArcTo  X = Width-User.R; Y = Height; A = Width; B = Height*0.5; C = 0 deg; D = User.R*2/Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0

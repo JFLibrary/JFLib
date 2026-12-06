@@ -1,0 +1,93 @@
+# Erzeugt von stencils/make_notations.py (JD43) -- nicht von Hand ändern.
+# Rollenverbinder (SH-281, ORM 2): gerader dynamischer Verbinder von der Rolle (Anfang) zum Objekttyp (Ende);
+# Pflichtrolle: der gefüllte Punkt (Linienende 42) an der Rolle (ORM 2, wie NORMA).
+master: Role connector
+name.de: Rollenverbinder
+name.en: Role connector
+name.es: Conector de rol
+name.it: Connettore di ruolo
+name.fr: Connecteur de rôle
+prompt.de: Die Linie von einer Rolle zu ihrem Objekttyp; Pflichtrolle im Kontextmenü.
+prompt.en: The line from a role to its object type; mandatory in the context menu.
+prompt.es: La línea de un rol a su tipo de objeto; obligatorio en el menú contextual.
+prompt.it: La linea da un ruolo al suo tipo di oggetto; obbligatorio nel menu contestuale.
+prompt.fr: La ligne d'un rôle à son type d'objet ; obligatoire dans le menu contextuel.
+keywords.de: Rollenverbinder, Rolle, Linie, Pflicht, ORM
+keywords.en: role connector, role, line, mandatory, ORM
+keywords.es: conector de rol, línea, obligatorio, ORM
+keywords.it: connettore di ruolo, linea, obbligatorio, ORM
+keywords.fr: connecteur de rôle, ligne, obligatoire, ORM
+style: Connector
+
+[Shape]
+BeginX = 0 mm
+BeginX.us = 0 in
+BeginY = 20 mm
+BeginY.us = 0.75 in
+EndX = 20 mm
+EndX.us = 0.75 in
+EndY = 0 mm
+EndY.us = 0 in
+Width = GUARD(EndX-BeginX)
+Height = GUARD(EndY-BeginY)
+Angle = GUARD(0DA)
+ObjType = 2
+GlueType = 2
+ShapeRouteStyle = 2
+ConLineRouteExt = 0
+ConFixedCode = 0
+NoAlignBox = TRUE
+DynFeedback = 2
+QuickStyleType = 3
+BeginArrow = IF(Prop.Mandatory,42,0)
+EndArrow = 0
+TxtWidth = 30 mm
+TxtWidth.us = 1.25 in
+TxtHeight = 8 mm
+TxtHeight.us = 0.3 in
+TxtPinX = Controls.TextPosition
+TxtPinY = Controls.TextPosition.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+BeginArrowSize = 2
+
+[User]
+msvShapeCategories: Value = "ORM;RoleConnector"
+
+[Property]
+Mandatory: Type = 3
+           Label.de = "Pflichtrolle"
+           Label.en = "Mandatory"
+           Label.es = "Obligatorio"
+           Label.it = "Obbligatorio"
+           Label.fr = "Obligatoire"
+           Prompt.de = "Jede Instanz des Objekttyps spielt diese Rolle (Punkt an der Rolle)"
+           Prompt.en = "Every instance of the object type plays this role (dot at the role)"
+           Prompt.es = "Toda instancia del tipo de objeto desempeña este rol (punto en el rol)"
+           Prompt.it = "Ogni istanza del tipo di oggetto svolge questo ruolo (punto sul ruolo)"
+           Prompt.fr = "Chaque instance du type d'objet joue ce rôle (point au rôle)"
+           Value = FALSE
+
+[Actions]
+Mandatory: Action = SETF(GETREF(Prop.Mandatory),NOT(Prop.Mandatory))
+           Checked = Prop.Mandatory
+           Menu.de = "Pflichtrolle"
+           Menu.en = "Mandatory"
+           Menu.es = "Obligatorio"
+           Menu.it = "Obbligatorio"
+           Menu.fr = "Obligatoire"
+
+[Controls]
+TextPosition: X = Width*0.5; Y = Height*0.5
+              XDyn = Controls.TextPosition; YDyn = Controls.TextPosition.Y
+              XCon = IF(OR(STRSAME(SHAPETEXT(TheText),""),HideText),5,0); YCon = 0; CanGlue = FALSE
+              Tip.de = "Text verschieben"
+              Tip.en = "Move the text"
+              Tip.es = "Mover el texto"
+              Tip.it = "Sposta il testo"
+              Tip.fr = "Déplacer le texte"
+
+[Geometry]
+NoFill = TRUE
+RelMoveTo  X = 0; Y = 0
+RelLineTo  X = 1; Y = 1

@@ -1,0 +1,60 @@
+# Erzeugt von stencils/make_notations.py (JD43) -- nicht von Hand ändern.
+# Gleichheitseinschränkung (SH-281, ORM 2): ein Kreis mit einem kleinen Gleichheitszeichen (zwei Striche,
+# kürzer als der Doppelstrich der externen Eindeutigkeit).
+master: Equality constraint
+name.de: Gleichheitseinschränkung
+name.en: Equality constraint
+name.es: Restricción de igualdad
+name.it: Vincolo di uguaglianza
+name.fr: Contrainte d'égalité
+prompt.de: Die verbundenen Rollen werden von denselben Instanzen gespielt (Kreis mit Gleichheitszeichen).
+prompt.en: The connected roles are played by the same instances (circle with an equals sign).
+prompt.es: Los roles conectados los desempeñan las mismas instancias (círculo con signo igual).
+prompt.it: I ruoli collegati sono svolti dalle stesse istanze (cerchio con segno di uguale).
+prompt.fr: Les rôles reliés sont joués par les mêmes instances (cercle avec un signe égal).
+keywords.de: Gleichheit, Einschränkung, Kreis, Gleichheitszeichen, ORM
+keywords.en: equality, constraint, circle, equals sign, ORM
+keywords.es: igualdad, restricción, círculo, signo igual, ORM
+keywords.it: uguaglianza, vincolo, cerchio, segno di uguale, ORM
+keywords.fr: égalité, contrainte, cercle, signe égal, ORM
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+FillPattern = 1
+Width = 6 mm
+Width.us = 0.24 in
+Height = 6 mm
+Height.us = 0.24 in
+ObjType = 1
+HideText = TRUE
+BeginArrow = 0
+EndArrow = 0
+
+[User]
+msvShapeCategories: Value = "ORM;Constraint"
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Geometry]
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width*0.5+Width*0.5; B = Height*0.5; C = Width*0.5; D = Height*0.5+Height*0.5
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.3; Y = Height*0.41
+LineTo  X = Width*0.7; Y = Height*0.41
+MoveTo  X = Width*0.3; Y = Height*0.59
+LineTo  X = Width*0.7; Y = Height*0.59

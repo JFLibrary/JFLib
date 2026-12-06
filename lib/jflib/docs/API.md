@@ -8122,6 +8122,9 @@ SEF_NOSNAP: u32 = 0x4_0000  // moves do not snap to it (the dynamic grid leaves 
 /// (JD21) a member of a "members first" group: a second, slow click on it selects its group
 /// (SeShape::parent)
 SEF_UP: u32 = 0x8_0000
+/// (JD43) ends glue to its connection points only, never to the whole shape (Visio's GlueType 8, the
+/// IDEF0 activity box): a dynamic end dropped inside it takes its nearest connection point
+SEF_POINTS: u32 = 0x10_0000
 /// kinds of SePoint
 SP_CONTROL: u8 = 0
 SP_CONN: u8 = 1
@@ -65729,7 +65732,8 @@ glue -- connection points, glue and the dynamic connector (CN-01..05, CN-12, CN-
   is_one_d / is_connector          a 1-D shape / one that routes (ObjType routable)
   style(doc, shape) -> Style       right angle, straight or curved (its cells, else the page's)
   path(doc, shape) -> points       the drawn way on the page (curves flattened)
-  glue(tx, eng, shape, end, at, to)          put an end at `at` and glue it (Target::None: free)
+  glue(tx, eng, shape, end, at, to)          put an end at `at` and glue it (Target::None: free);
+                                   (JD43) to a shape with GlueType 8 (points_only) at its nearest point
   new_connector(tx, eng, owner, (at, to), (at, to)) / new_line(..)   new 1-D shapes
   dependents(doc, owner, &moved)   the 1-D shapes glued to these shapes (or moved with them)
   update(tx, eng, &shapes)         their ends follow, connectors route again (one gesture)
@@ -65853,6 +65857,10 @@ Nothing happens on its own: opening a file routes nothing, only the shapes hande
 
 - **`fn is_connector(doc: &Document, shape: ShapeRef) -> bool`**
   whether the shape is a dynamic connector: 1-D and routable (ObjType has the routable flag)
+
+- **`fn points_only(doc: &Document, shape: ShapeRef) -> bool`**
+  (JD43) whether nothing glues to the shape as a whole: GlueType with Visio's
+  visGlueTypeNoWalkingTo (8), as the IDEF0 activity box has it (an arrow stays on its side)
 
 - **`fn ends(doc: &Document, shape: ShapeRef) -> Option<([f64; 2], [f64; 2])>`**
   Begin and End of a 1-D shape on the page

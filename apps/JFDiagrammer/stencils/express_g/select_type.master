@@ -1,0 +1,73 @@
+# Erzeugt von stencils/make_notations.py (JD43) -- nicht von Hand ändern.
+# Gewählter Typ (SH-279, EXPRESS-G SELECT): ein gestrichelter Kasten mit der Doppellinie am linken Ende.
+master: Select type
+name.de: Gewählter Typ
+name.en: Select type
+name.es: Tipo de selección
+name.it: Tipo di selezione
+name.fr: Type de sélection
+prompt.de: Ein Typ, der einer von mehreren anderen ist (SELECT).
+prompt.en: A type that is one of several others (SELECT).
+prompt.es: Un tipo que es uno de varios otros (SELECT).
+prompt.it: Un tipo che è uno tra diversi altri (SELECT).
+prompt.fr: Un type qui est l'un de plusieurs autres (SELECT).
+keywords.de: Auswahltyp, SELECT, gestrichelt, EXPRESS-G
+keywords.en: select type, SELECT, dashed, EXPRESS-G
+keywords.es: tipo de selección, SELECT
+keywords.it: tipo di selezione, SELECT
+keywords.fr: type de sélection, SELECT
+text.de: Auswahl
+text.en: Select
+text.es: Selección
+text.it: Selezione
+text.fr: Sélection
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+FillPattern = 1
+Width = 30 mm
+Width.us = 1.25 in
+Height = 10 mm
+Height.us = 0.4 in
+TxtWidth = Width*0.86
+TxtHeight = Height
+TxtPinX = Width*0.53
+TxtPinY = Height*0.5
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+ObjType = 1
+LinePattern = 2
+BeginArrow = 0
+EndArrow = 0
+
+[User]
+msvShapeCategories: Value = "EXPRESS-G;Type"
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+# die Doppellinie links
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 1.5 mm; Y = 0
+LineTo  X = 1.5 mm; Y = Height

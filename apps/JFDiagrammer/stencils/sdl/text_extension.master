@@ -1,0 +1,87 @@
+# Erzeugt von stencils/make_notations.py (JD43) -- nicht von Hand ändern.
+# Texterweiterung (SH-020, Z.100 „text extension symbol“): die Klammer des Kommentars, die Linie zum Steuerpunkt
+# Tip aber durchgezogen; Linien aus der Verbinder-Liste.
+master: Text extension
+name.de: Texterweiterung
+name.en: Text extension
+name.es: Extensión de texto
+name.it: Estensione di testo
+name.fr: Extension de texte
+prompt.de: Setzt den Text eines Symbols fort, der darin keinen Platz hat: die Klammer am Text, die durchgezogene Linie zum Symbol (gelber Steuerpunkt).
+prompt.en: Continues the text of a symbol that does not fit in it: the bracket at the text, the solid line to the symbol (yellow control handle).
+prompt.es: Continúa el texto de un símbolo que no cabe en él: el corchete junto al texto, la línea continua hasta el símbolo (controlador amarillo).
+prompt.it: Prosegue il testo di un simbolo che non vi entra: la parentesi quadra al testo, la linea continua al simbolo (maniglia gialla).
+prompt.fr: Prolonge le texte d'un symbole qui n'y tient pas : le crochet au texte, la ligne continue vers le symbole (poignée jaune).
+keywords.de: Texterweiterung, Fortsetzung, Klammer, Text, SDL, Z.100
+keywords.en: text extension, continuation, bracket, text, SDL, Z.100
+keywords.es: extensión de texto, continuación, corchete, SDL, Z.100
+keywords.it: estensione di testo, continuazione, parentesi, SDL, Z.100
+keywords.fr: extension de texte, suite, crochet, SDL, Z.100
+text.de: Text
+text.en: Text
+text.es: Texto
+text.it: Testo
+text.fr: Texte
+style: Connector
+
+[Shape]
+Width = 30 mm
+Width.us = 1.25 in
+Height = 12 mm
+Height.us = 0.5 in
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleFontMatrix = 100
+QuickStyleFillMatrix = 100
+ObjType = 4
+VerticalAlign = 1
+TxtWidth = Width-2 mm
+TxtHeight = Height
+TxtPinX = Width*0.5+1 mm
+TxtPinY = Height*0.5
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+BeginArrow = 0
+EndArrow = 0
+
+[User]
+msvShapeCategories: Value = "SDL;Flowchart;TextExtension"
+
+[Paragraph]
+Row  HorzAlign = 0
+
+# die Klammer
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 2 mm; Y = 0
+LineTo  X = 0; Y = 0
+LineTo  X = 0; Y = Height
+LineTo  X = 2 mm; Y = Height
+
+[Controls]
+Tip: X = -10 mm; Y = Height*0.5
+     X.us = -0.4 in
+     XDyn = Controls.Tip; YDyn = Controls.Tip.Y
+     XCon = 0; YCon = 0; CanGlue = FALSE
+     Tip.de = "Auf das Symbol ziehen"
+     Tip.en = "Drag onto the symbol"
+     Tip.es = "Arrastrar sobre el símbolo"
+     Tip.it = "Trascina sul simbolo"
+     Tip.fr = "Faire glisser sur le symbole"
+
+[Part Link]
+style: Connector
+
+[Shape]
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleFontMatrix = 100
+QuickStyleFillMatrix = 100
+LinePattern = 1
+BeginArrow = 0
+EndArrow = 0
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = Sheet.1!Height*0.5
+LineTo  X = Sheet.1!Controls.Tip; Y = Sheet.1!Controls.Tip.Y

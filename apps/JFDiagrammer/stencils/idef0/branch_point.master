@@ -1,0 +1,48 @@
+# Erzeugt von stencils/make_notations.py (JD43) -- nicht von Hand ändern.
+# Verzweigung (SH-017, IDEF0): IDEF0 zeichnet an Gabelungen keinen Punkt; das Shape ist ein kleiner Kreis,
+# der nicht gedruckt wird (NonPrinting), mit einem Verbindungspunkt in der Mitte, an dem der zulaufende
+# Pfeil (ohne Spitze) und die Äste kleben.  ObjType 4: Verbinder weichen ihm nicht aus; GlueType 8: nur
+# der Punkt klebt.
+master: Branch point
+name.de: Verzweigung
+name.en: Branch point
+name.es: Punto de bifurcación
+name.it: Punto di diramazione
+name.fr: Point d'embranchement
+prompt.de: Hier teilt sich ein Pfeil in Äste oder Äste laufen zusammen; der Kreis wird nicht gedruckt.
+prompt.en: Here an arrow forks into branches or branches join; the circle is not printed.
+prompt.es: Aquí una flecha se divide en ramas o las ramas se unen; el círculo no se imprime.
+prompt.it: Qui una freccia si divide in rami o i rami si uniscono; il cerchio non viene stampato.
+prompt.fr: Ici une flèche se divise en branches ou des branches se rejoignent ; le cercle n'est pas imprimé.
+keywords.de: Verzweigung, Knoten, Abzweig, Gabelung, Zusammenführung, IDEF0
+keywords.en: branch point, junction, fork, join, node, IDEF0
+keywords.es: bifurcación, nodo, unión, rama, IDEF0
+keywords.it: diramazione, nodo, biforcazione, unione, IDEF0
+keywords.fr: embranchement, nœud, fourche, jonction, IDEF0
+line_style: Connector
+
+[Shape]
+Width = 3 mm
+Width.us = 0.12 in
+Height = 3 mm
+Height.us = 0.12 in
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleFontMatrix = 100
+QuickStyleFillMatrix = 100
+ObjType = 4
+GlueType = 8
+NonPrinting = TRUE
+HideText = TRUE
+BeginArrow = 0
+EndArrow = 0
+
+[User]
+msvShapeCategories: Value = "IDEF0;Branch"
+
+[Connection]
+Row  X = Width*0.5; Y = Height*0.5; DirX = 0; DirY = 0
+
+[Geometry]
+NoFill = TRUE
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width*0.5+Width*0.5; B = Height*0.5; C = Width*0.5; D = Height*0.5+Height*0.5

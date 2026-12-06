@@ -9,7 +9,8 @@
 //   is_one_d / is_connector          a 1-D shape / one that routes (ObjType routable)
 //   style(doc, shape) -> Style       right angle, straight or curved (its cells, else the page's)
 //   path(doc, shape) -> points       the drawn way on the page (curves flattened)
-//   glue(tx, eng, shape, end, at, to)          put an end at `at` and glue it (Target::None: free)
+//   glue(tx, eng, shape, end, at, to)          put an end at `at` and glue it (Target::None: free);
+//                                    (JD43) to a shape with GlueType 8 (points_only) at its nearest point
 //   new_connector(tx, eng, owner, (at, to), (at, to)) / new_line(..)   new 1-D shapes
 //   dependents(doc, owner, &moved)   the 1-D shapes glued to these shapes (or moved with them)
 //   update(tx, eng, &shapes)         their ends follow, connectors route again (one gesture)
@@ -290,6 +291,31 @@ fn walking(doc: &Document, shape: ShapeRef) -> bool {
     num(doc, SheetRef::Shape(shape), "GlueType").is_some_and(|v| (v as i64) & 2 != 0)
 }
 
+/// (JD43) whether nothing glues to the shape as a whole: GlueType with Visio's
+/// visGlueTypeNoWalkingTo (8), as the IDEF0 activity box has it (an arrow stays on its side)
+pub fn points_only(doc: &Document, shape: ShapeRef) -> bool {
+    num(doc, SheetRef::Shape(shape), "GlueType").is_some_and(|v| (v as i64) & 8 != 0)
+}
+
+// (JD43) an end meant for the whole of a shape that takes glue only at its points goes to the
+// connection point nearest to `at` that takes glue (not outward only); without one, nothing
+fn to_point(doc: &Document, at: [f64; 2], to: Target) -> Result<([f64; 2], Target), EditError> {
+    let Target::Shape(t) = to else { return Ok((at, to)) };
+    if !points_only(doc, t) {
+        return Ok((at, to));
+    }
+    let d = |p: &ConnPoint| {
+        let (dx, dy) = (p.at[0] - at[0], p.at[1] - at[1]);
+        dx * dx + dy * dy
+    };
+    connection_points(doc, t)
+        .into_iter()
+        .filter(|p| p.kind != 1)
+        .min_by(|a, b| d(a).total_cmp(&d(b)))
+        .map(|p| (p.at, Target::Point { shape: t, row: p.row }))
+        .ok_or(EditError::Invalid)
+}
+
 /// Begin and End of a 1-D shape on the page
 pub fn ends(doc: &Document, shape: ShapeRef) -> Option<([f64; 2], [f64; 2])> {
     if !is_one_d(doc, shape) {
@@ -528,6 +554,7 @@ pub fn glue(tx: &mut Transaction, eng: &mut Engine, shape: ShapeRef, end: End, a
 }
 
 fn set_end(tx: &mut Transaction, eng: &mut Engine, shape: ShapeRef, end: End, at: [f64; 2], to: Target) -> Result<(), EditError> {
+    let (at, to) = to_point(tx.doc(), at, to)?;
     let doc = tx.doc();
     let id = doc.shape(shape).ok_or(EditError::NoShape)?.id();
     if !is_one_d(doc, shape) {

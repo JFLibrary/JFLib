@@ -1,0 +1,59 @@
+# Erzeugt von stencils/make_notations.py (JD43) -- nicht von Hand ändern.
+# Ausschlusseinschränkung (SH-281, ORM 2): ein Kreis mit Kreuz, die Arme bis an den Kreis.
+master: Exclusion constraint
+name.de: Ausschlusseinschränkung
+name.en: Exclusion constraint
+name.es: Restricción de exclusión
+name.it: Vincolo di esclusione
+name.fr: Contrainte d'exclusion
+prompt.de: Die verbundenen Rollen schließen sich aus (Kreis mit Kreuz).
+prompt.en: The connected roles exclude each other (circle with a cross).
+prompt.es: Los roles conectados se excluyen (círculo con aspa).
+prompt.it: I ruoli collegati si escludono (cerchio con croce).
+prompt.fr: Les rôles reliés s'excluent (cercle avec une croix).
+keywords.de: Ausschluss, Einschränkung, Kreis, Kreuz, ORM
+keywords.en: exclusion, constraint, circle, cross, ORM
+keywords.es: exclusión, restricción, círculo, aspa, ORM
+keywords.it: esclusione, vincolo, cerchio, croce, ORM
+keywords.fr: exclusion, contrainte, cercle, croix, ORM
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+FillPattern = 1
+Width = 6 mm
+Width.us = 0.24 in
+Height = 6 mm
+Height.us = 0.24 in
+ObjType = 1
+HideText = TRUE
+BeginArrow = 0
+EndArrow = 0
+
+[User]
+msvShapeCategories: Value = "ORM;Constraint"
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Geometry]
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width*0.5+Width*0.5; B = Height*0.5; C = Width*0.5; D = Height*0.5+Height*0.5
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.1464; Y = Height*0.1464
+LineTo  X = Width*0.8536; Y = Height*0.8536
+MoveTo  X = Width*0.1464; Y = Height*0.8536
+LineTo  X = Width*0.8536; Y = Height*0.1464

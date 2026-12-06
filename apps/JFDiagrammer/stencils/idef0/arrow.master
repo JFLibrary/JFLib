@@ -1,0 +1,97 @@
+# Erzeugt von stencils/make_notations.py (JD43) -- nicht von Hand ändern.
+# Pfeil (SH-017, IDEF0): dynamischer Verbinder mit rechten Winkeln (ShapeRouteStyle 1) und gefüllter Spitze
+# (13); der Schalter Pfeilspitze nimmt sie weg (das Stück in eine Verzweigung).
+master: IDEF0 arrow
+name.de: Pfeil
+name.en: Arrow
+name.es: Flecha
+name.it: Freccia
+name.fr: Flèche
+prompt.de: Ein IDEF0-Pfeil mit rechten Winkeln: Anfang an einer Ausgabe, Ende an einer Eingabe, Steuerung oder an einem Mechanismus.
+prompt.en: An IDEF0 arrow with right angles: begin at an output, end at an input, control or mechanism.
+prompt.es: Una flecha IDEF0 en ángulo recto: inicio en una salida, final en una entrada, un control o un mecanismo.
+prompt.it: Una freccia IDEF0 ad angoli retti: inizio su un output, fine su un input, un controllo o un meccanismo.
+prompt.fr: Une flèche IDEF0 à angles droits : début sur une sortie, fin sur une entrée, un contrôle ou un mécanisme.
+keywords.de: Pfeil, IDEF0, Verbinder, ICOM, rechtwinklig, Daten, Objekt
+keywords.en: arrow, IDEF0, connector, ICOM, right angle, data, object
+keywords.es: flecha, IDEF0, conector, ICOM, ángulo recto, datos, objeto
+keywords.it: freccia, IDEF0, connettore, ICOM, angolo retto, dati, oggetto
+keywords.fr: flèche, IDEF0, connecteur, ICOM, angle droit, données, objet
+style: Connector
+
+[Shape]
+BeginX = 0 mm
+BeginX.us = 0 in
+BeginY = 20 mm
+BeginY.us = 0.75 in
+EndX = 20 mm
+EndX.us = 0.75 in
+EndY = 0 mm
+EndY.us = 0 in
+Width = GUARD(EndX-BeginX)
+Height = GUARD(EndY-BeginY)
+Angle = GUARD(0DA)
+ObjType = 2
+GlueType = 2
+ShapeRouteStyle = 1
+ConLineRouteExt = 0
+ConFixedCode = 0
+NoAlignBox = TRUE
+DynFeedback = 2
+QuickStyleType = 3
+BeginArrow = 0
+EndArrow = IF(Prop.Head,13,0)
+TxtWidth = 30 mm
+TxtWidth.us = 1.25 in
+TxtHeight = 8 mm
+TxtHeight.us = 0.3 in
+TxtPinX = Controls.TextPosition
+TxtPinY = Controls.TextPosition.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+EndArrowSize = 2
+Rounding = 2.5 mm
+Rounding.us = 0.1 in
+
+[User]
+msvShapeCategories: Value = "IDEF0;Arrow"
+
+[Property]
+Head: Type = 3
+      Label.de = "Pfeilspitze"
+      Label.en = "Arrowhead"
+      Label.es = "Punta de flecha"
+      Label.it = "Punta di freccia"
+      Label.fr = "Pointe de flèche"
+      Prompt.de = "Ohne Spitze endet der Pfeil an einer Verzweigung"
+      Prompt.en = "Without a head the arrow ends at a branch point"
+      Prompt.es = "Sin punta la flecha termina en un punto de bifurcación"
+      Prompt.it = "Senza punta la freccia finisce in un punto di diramazione"
+      Prompt.fr = "Sans pointe la flèche s'arrête à un point d'embranchement"
+      Value = TRUE
+
+[Actions]
+Head: Action = SETF(GETREF(Prop.Head),NOT(Prop.Head))
+      Checked = Prop.Head
+      Menu.de = "Pfeilspitze"
+      Menu.en = "Arrowhead"
+      Menu.es = "Punta de flecha"
+      Menu.it = "Punta di freccia"
+      Menu.fr = "Pointe de flèche"
+
+[Geometry]
+NoFill = TRUE
+RelMoveTo  X = 0; Y = 0
+RelLineTo  X = 0; Y = 0.5
+RelLineTo  X = 1; Y = 0.5
+RelLineTo  X = 1; Y = 1
+
+[Controls]
+TextPosition: X = Width*0.5; Y = Height*0.5
+              XDyn = Controls.TextPosition; YDyn = Controls.TextPosition.Y
+              XCon = IF(OR(STRSAME(SHAPETEXT(TheText),""),HideText),5,0); YCon = 0; CanGlue = FALSE
+              Tip.de = "Text verschieben"
+              Tip.en = "Move the text"
+              Tip.es = "Mover el texto"
+              Tip.it = "Sposta il testo"
+              Tip.fr = "Déplacer le texte"

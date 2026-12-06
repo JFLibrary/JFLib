@@ -1,0 +1,68 @@
+# Erzeugt von stencils/make_notations.py (JD43) -- nicht von Hand ändern.
+# Logischer Verbinder (SH-280, JSD): dynamischer Verbinder ohne Spitzen, gerade (ShapeRouteStyle 2).
+master: Logical link
+name.de: Logischer Verbinder
+name.en: Logical link
+name.es: Conector lógico
+name.it: Connettore logico
+name.fr: Lien logique
+prompt.de: Eine Verbindung zwischen Prozessen über einen Datenstrom oder Zustandsvektor (JSD).
+prompt.en: A connection between processes through a data stream or state vector (JSD).
+prompt.es: Una conexión entre procesos mediante un flujo de datos o un vector de estado (JSD).
+prompt.it: Un collegamento tra processi tramite un flusso di dati o un vettore di stato (JSD).
+prompt.fr: Une liaison entre processus par un flux de données ou un vecteur d'état (JSD).
+keywords.de: Verbinder, logisch, JSD, Datenstrom, Zustandsvektor
+keywords.en: link, logical, JSD, data stream, state vector
+keywords.es: conector, lógico, JSD, flujo de datos
+keywords.it: connettore, logico, JSD, flusso di dati
+keywords.fr: lien, logique, JSD, flux de données
+style: Connector
+
+[Shape]
+BeginX = 0 mm
+BeginX.us = 0 in
+BeginY = 20 mm
+BeginY.us = 0.75 in
+EndX = 20 mm
+EndX.us = 0.75 in
+EndY = 0 mm
+EndY.us = 0 in
+Width = GUARD(EndX-BeginX)
+Height = GUARD(EndY-BeginY)
+Angle = GUARD(0DA)
+ObjType = 2
+GlueType = 2
+ShapeRouteStyle = 2
+ConLineRouteExt = 0
+ConFixedCode = 0
+NoAlignBox = TRUE
+DynFeedback = 2
+QuickStyleType = 3
+BeginArrow = 0
+EndArrow = 0
+TxtWidth = 30 mm
+TxtWidth.us = 1.25 in
+TxtHeight = 8 mm
+TxtHeight.us = 0.3 in
+TxtPinX = Controls.TextPosition
+TxtPinY = Controls.TextPosition.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+
+[User]
+msvShapeCategories: Value = "JSD;Link"
+
+[Controls]
+TextPosition: X = Width*0.5; Y = Height*0.5
+              XDyn = Controls.TextPosition; YDyn = Controls.TextPosition.Y
+              XCon = IF(OR(STRSAME(SHAPETEXT(TheText),""),HideText),5,0); YCon = 0; CanGlue = FALSE
+              Tip.de = "Text verschieben"
+              Tip.en = "Move the text"
+              Tip.es = "Mover el texto"
+              Tip.it = "Sposta il testo"
+              Tip.fr = "Déplacer le texte"
+
+[Geometry]
+NoFill = TRUE
+RelMoveTo  X = 0; Y = 0
+RelLineTo  X = 1; Y = 1

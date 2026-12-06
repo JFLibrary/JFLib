@@ -1,0 +1,149 @@
+# Erzeugt von templates/make_notation_templates.py (JD43) -- nicht von Hand ändern.
+# IDEF0-Startdiagramm (VL-24): das Formblatt (A0, Titel), drei Aktivitäten als Treppe von links oben nach rechts
+# unten, die Pfeile an den Punkten ihrer ICOM-Seiten, eine Rückmeldung von A3 an die Steuerung von A1.
+starter: sample
+name.de: Beispiel: Auftrag abwickeln
+name.en: Sample: Process an order
+name.es: Ejemplo: tramitar un pedido
+name.it: Esempio: evadere un ordine
+name.fr: Exemple : traiter une commande
+description.de: Ein A0-Diagramm mit drei Aktivitäten, ihren Eingaben, Steuerungen, Ausgaben und Mechanismen im Formblatt.
+description.en: An A0 diagram with three activities, their inputs, controls, outputs and mechanisms on the form.
+description.es: Un diagrama A0 con tres actividades, sus entradas, controles, salidas y mecanismos en el formulario.
+description.it: Un diagramma A0 con tre attività, i loro input, controlli, output e meccanismi nel modulo.
+description.fr: Un diagramme A0 avec trois activités, leurs entrées, contrôles, sorties et mécanismes sur le formulaire.
+
+[Shapes]
+form: Stencil = "idef0"; Master = "IDEF0 form"
+      PinX = 148.5 mm; PinX.us = 5.5 in; PinY = 105 mm; PinY.us = 4.25 in
+      Prop.Title.de = "Auftrag abwickeln"
+      Prop.Title.en = "Process an order"
+      Prop.Title.es = "Tramitar un pedido"
+      Prop.Title.it = "Evadere un ordine"
+      Prop.Title.fr = "Traiter une commande"
+      Prop.Node = "A0"; Prop.Number = "JD43-001"
+a1: Stencil = "idef0"; Master = "Activity"
+    PinX = 85 mm; PinX.us = 3.4 in; PinY = 135 mm; PinY.us = 5.4 in
+    Width = 45 mm; Width.us = 1.75 in; Height = 28 mm; Height.us = 1.125 in
+    Text.de = "Auftrag prüfen"
+    Text.en = "Check the order"
+    Text.es = "Comprobar el pedido"
+    Text.it = "Verificare l'ordine"
+    Text.fr = "Vérifier la commande"
+    Prop.Number = "1"
+a2: Stencil = "idef0"; Master = "Activity"
+    PinX = 150 mm; PinX.us = 6 in; PinY = 100 mm; PinY.us = 4 in
+    Width = 45 mm; Width.us = 1.75 in; Height = 28 mm; Height.us = 1.125 in
+    Text.de = "Ware kommissionieren"
+    Text.en = "Pick the goods"
+    Text.es = "Preparar la mercancía"
+    Text.it = "Prelevare la merce"
+    Text.fr = "Préparer la marchandise"
+    Prop.Number = "2"
+a3: Stencil = "idef0"; Master = "Activity"
+    PinX = 215 mm; PinX.us = 8.6 in; PinY = 65 mm; PinY.us = 2.6 in
+    Width = 45 mm; Width.us = 1.75 in; Height = 28 mm; Height.us = 1.125 in
+    Text.de = "Ware versenden"
+    Text.en = "Ship the goods"
+    Text.es = "Enviar la mercancía"
+    Text.it = "Spedire la merce"
+    Text.fr = "Expédier la marchandise"
+    Prop.Number = "3"
+i1: Stencil = "idef0"; Master = "IDEF0 arrow"
+    BeginX = 30 mm; BeginX.us = 1.2 in; BeginY = 135 mm; BeginY.us = 5.4 in
+    EndX = 62.5 mm; EndX.us = 2.5 in; EndY = 135 mm; EndY.us = 5.4 in
+    EndOn = "a1"; EndPoint = 2
+    Text.de = "Bestellung"
+    Text.en = "Order"
+    Text.es = "Pedido"
+    Text.it = "Ordine"
+    Text.fr = "Commande"
+c1: Stencil = "idef0"; Master = "IDEF0 arrow"
+    BeginX = 85 mm; BeginX.us = 3.4 in; BeginY = 168 mm; BeginY.us = 6.72 in
+    EndX = 85 mm; EndX.us = 3.4 in; EndY = 149 mm; EndY.us = 5.96 in
+    EndOn = "a1"; EndPoint = 5
+    Text.de = "Lieferbedingungen"
+    Text.en = "Terms of delivery"
+    Text.es = "Condiciones de entrega"
+    Text.it = "Condizioni di consegna"
+    Text.fr = "Conditions de livraison"
+m1: Stencil = "idef0"; Master = "IDEF0 arrow"
+    BeginX = 85 mm; BeginX.us = 3.4 in; BeginY = 25 mm; BeginY.us = 1 in
+    EndX = 85 mm; EndX.us = 3.4 in; EndY = 121 mm; EndY.us = 4.84 in
+    EndOn = "a1"; EndPoint = 11
+    Text.de = "Vertrieb"
+    Text.en = "Sales"
+    Text.es = "Ventas"
+    Text.it = "Vendite"
+    Text.fr = "Ventes"
+o1: Stencil = "idef0"; Master = "IDEF0 arrow"
+    BeginX = 107.5 mm; BeginX.us = 4.3 in; BeginY = 135 mm; BeginY.us = 5.4 in
+    EndX = 127.5 mm; EndX.us = 5.1 in; EndY = 100 mm; EndY.us = 4 in
+    BeginOn = "a1"; BeginPoint = 8; EndOn = "a2"; EndPoint = 2
+    Text.de = "Auftrag"
+    Text.en = "Job"
+    Text.es = "Encargo"
+    Text.it = "Commessa"
+    Text.fr = "Ordre"
+m2: Stencil = "idef0"; Master = "IDEF0 arrow"
+    BeginX = 150 mm; BeginX.us = 6 in; BeginY = 25 mm; BeginY.us = 1 in
+    EndX = 150 mm; EndX.us = 6 in; EndY = 86 mm; EndY.us = 3.44 in
+    EndOn = "a2"; EndPoint = 11
+    Text.de = "Lager"
+    Text.en = "Warehouse"
+    Text.es = "Almacén"
+    Text.it = "Magazzino"
+    Text.fr = "Entrepôt"
+o2: Stencil = "idef0"; Master = "IDEF0 arrow"
+    BeginX = 172.5 mm; BeginX.us = 6.9 in; BeginY = 100 mm; BeginY.us = 4 in
+    EndX = 192.5 mm; EndX.us = 7.7 in; EndY = 65 mm; EndY.us = 2.6 in
+    BeginOn = "a2"; BeginPoint = 8; EndOn = "a3"; EndPoint = 2
+    Text.de = "Packstück"
+    Text.en = "Parcel"
+    Text.es = "Bulto"
+    Text.it = "Collo"
+    Text.fr = "Colis"
+c3: Stencil = "idef0"; Master = "IDEF0 arrow"
+    BeginX = 215 mm; BeginX.us = 8.6 in; BeginY = 168 mm; BeginY.us = 6.72 in
+    EndX = 215 mm; EndX.us = 8.6 in; EndY = 79 mm; EndY.us = 3.16 in
+    EndOn = "a3"; EndPoint = 5
+    Text.de = "Versandregeln"
+    Text.en = "Shipping rules"
+    Text.es = "Reglas de envío"
+    Text.it = "Regole di spedizione"
+    Text.fr = "Règles d'expédition"
+m3: Stencil = "idef0"; Master = "IDEF0 arrow"
+    BeginX = 215 mm; BeginX.us = 8.6 in; BeginY = 25 mm; BeginY.us = 1 in
+    EndX = 215 mm; EndX.us = 8.6 in; EndY = 51 mm; EndY.us = 2.04 in
+    EndOn = "a3"; EndPoint = 11
+    Text.de = "Spedition"
+    Text.en = "Carrier"
+    Text.es = "Transportista"
+    Text.it = "Spedizioniere"
+    Text.fr = "Transporteur"
+o3: Stencil = "idef0"; Master = "IDEF0 arrow"
+    BeginX = 237.5 mm; BeginX.us = 9.5 in; BeginY = 65 mm; BeginY.us = 2.6 in
+    EndX = 275 mm; EndX.us = 11 in; EndY = 65 mm; EndY.us = 2.6 in
+    BeginOn = "a3"; BeginPoint = 8
+    Text.de = "Lieferung"
+    Text.en = "Delivery"
+    Text.es = "Entrega"
+    Text.it = "Consegna"
+    Text.fr = "Livraison"
+fb: Stencil = "idef0"; Master = "IDEF0 arrow"
+    BeginX = 237.5 mm; BeginX.us = 9.5 in; BeginY = 72 mm; BeginY.us = 2.88 in
+    EndX = 96.25 mm; EndX.us = 3.85 in; EndY = 149 mm; EndY.us = 5.96 in
+    BeginOn = "a3"; BeginPoint = 7; EndOn = "a1"; EndPoint = 6
+    Text.de = "Lieferschein"
+    Text.en = "Delivery note"
+    Text.es = "Albarán"
+    Text.it = "Bolla"
+    Text.fr = "Bon de livraison"
+tip: Stencil = "callouts"; Master = "Tip"; Tip = TRUE
+     PinX = 250 mm; PinX.us = 10 in; PinY = 38 mm; PinY.us = 1.52 in
+     Width = 56 mm; Width.us = 2.24 in; Height = 26 mm; Height.us = 1.04 in
+     Text.de = "Tipp: Aktivitäten als Treppe von links oben nach rechts unten. Pfeile an die Punkte der Seiten kleben: links Eingaben, oben Steuerungen, rechts Ausgaben, unten Mechanismen. Diesen Tipp löschen."
+     Text.en = "Tip: Activities as a staircase from top left to bottom right. Glue arrows to the points of the sides: inputs left, controls on top, outputs right, mechanisms below. Delete this tip."
+     Text.es = "Consejo: actividades en escalera de arriba a la izquierda a abajo a la derecha. Pegue las flechas a los puntos de los lados: entradas a la izquierda, controles arriba, salidas a la derecha, mecanismos abajo. Elimine esta sugerencia."
+     Text.it = "Suggerimento: attività a scala dall'alto a sinistra al basso a destra. Incolla le frecce ai punti dei lati: input a sinistra, controlli in alto, output a destra, meccanismi in basso. Elimina questo suggerimento."
+     Text.fr = "Astuce : activités en escalier du haut à gauche au bas à droite. Collez les flèches aux points des côtés : entrées à gauche, contrôles en haut, sorties à droite, mécanismes en bas. Supprimez cette astuce."

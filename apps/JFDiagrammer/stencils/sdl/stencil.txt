@@ -1,0 +1,17 @@
+# Erzeugt von stencils/make_notations.py (JD43) -- nicht von Hand ändern.
+# SDL-Diagramm-Shapes (SH-020, JD43): Prozess- und Blockdiagramme in der Specification and Description Language
+# nach ITU-T Z.100 (Normform, F2): Start, Zustand, Eingang und Ausgang (auch gespiegelt), vorrangiger Eingang,
+# Sichern, Task, Entscheidung, Transitionsoption, stetiges Signal, Freigabebedingung, Prozeduren, Erzeugen,
+# Konnektor, Stopp, Text, Kommentar, Texterweiterung, Flusslinie, Block, Prozessreferenz, Kanal und
+# Diagrammrahmen; dazu die ISO-5807-Formen Ende, Dokument, mehrere Dokumente, geteilter Vorgang, geteiltes
+# Ereignis und die Seitenverweise (Kopien, gleicher NameU).
+stencil: SDL Diagram Shapes
+file: sdl
+name.de: SDL-Diagramm-Shapes
+name.en: SDL diagram shapes
+name.es: Formas de diagrama SDL
+name.it: Forme per diagrammi SDL
+name.fr: Formes de diagramme SDL
+category: flowchart
+masters: start, state, input, output, task, decision, transition_option, save, input_mirrored, output_mirrored, priority_input, continuous_signal, enabling_condition, procedure_call, create_request, procedure_start, return, connector, stop, text, comment, text_extension, flow_line, block, process_reference, channel, diagram_frame, terminator, document, multiple_documents, divided_process, divided_event, on_page_reference, off_page_reference
+quick: 6

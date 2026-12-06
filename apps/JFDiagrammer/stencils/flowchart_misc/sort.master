@@ -1,0 +1,73 @@
+# Erzeugt von stencils/make_notations.py (JD43) -- nicht von Hand ändern.
+# Sortieren (SH-022, ANSI X3.5): die Raute mit der waagrechten Linie durch die Mitte (Ink).  Visios „Sortiervorgang 2“
+# ist dieselbe Form und fehlt deshalb.
+master: Sort
+name.de: Sortieren
+name.en: Sort
+name.es: Ordenar
+name.it: Ordinamento
+name.fr: Tri
+prompt.de: Daten in eine Reihenfolge bringen (ANSI X3.5).
+prompt.en: Putting data in order (ANSI X3.5).
+prompt.es: Poner los datos en orden (ANSI X3.5).
+prompt.it: Mettere i dati in ordine (ANSI X3.5).
+prompt.fr: Mettre les données en ordre (ANSI X3.5).
+keywords.de: Sortieren, Ordnen, Reihenfolge, Raute
+keywords.en: sort, order, sequence, diamond
+keywords.es: ordenar, secuencia, rombo
+keywords.it: ordinare, sequenza, rombo
+keywords.fr: trier, ordre, losange
+text.de: Sortieren
+text.en: Sort
+text.es: Ordenar
+text.it: Ordina
+text.fr: Trier
+
+[Shape]
+Width = 36 mm
+Width.us = 1.5 in
+Height = 24 mm
+Height.us = 1 in
+TxtWidth = Width*0.6
+TxtHeight = Height*0.35
+TxtPinX = Width*0.5
+TxtPinY = Height*0.675
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+SelectMode = 0
+ShapeSplit = 1
+ObjType = 1
+
+[User]
+msvShapeCategories: Value = "Flowchart"
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Part Body]
+
+[Geometry]
+MoveTo  X = Width*0.5; Y = 0
+LineTo  X = Width; Y = Height*0.5
+LineTo  X = Width*0.5; Y = Height
+LineTo  X = 0; Y = Height*0.5
+LineTo  X = Width*0.5; Y = 0
+
+[Part Ink]
+
+[Shape]
+LineColor = IF(Sheet.2!LinePattern=0,Sheet.2!Char.Color,Sheet.2!LineColor)
+LineWeight = IF(Sheet.2!LinePattern=0,1 pt,Sheet.2!LineWeight)
+LinePattern = 1
+FillForegnd = LineColor
+FillBkgnd = LineColor
+FillPattern = 1
+FillForegndTrans = 0%
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*0.5
+LineTo  X = Width; Y = Height*0.5

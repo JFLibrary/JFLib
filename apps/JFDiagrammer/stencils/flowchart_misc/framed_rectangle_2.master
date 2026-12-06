@@ -1,0 +1,74 @@
+# Erzeugt von stencils/make_notations.py (JD43) -- nicht von Hand ändern.
+# Rechteck mit Rahmen 2 (SH-022, generisch; Visio: Rechteck mit Rahmen.10): die Innenlinie 4 mm vom Rand (Ink),
+# ein breiterer Rahmen.
+master: Framed rectangle 2
+name.de: Rechteck mit Rahmen 2
+name.en: Framed rectangle 2
+name.es: Rectángulo con marco 2
+name.it: Rettangolo con cornice 2
+name.fr: Rectangle encadré 2
+prompt.de: Ein Kasten mit einem breiten inneren Rahmen.
+prompt.en: A box with a wide inner frame.
+prompt.es: Un cuadro con un marco interior ancho.
+prompt.it: Un riquadro con un'ampia cornice interna.
+prompt.fr: Une boîte avec un large cadre intérieur.
+keywords.de: Rechteck, Rahmen, Kasten, hervorgehoben
+keywords.en: rectangle, frame, box, highlighted
+keywords.es: rectángulo, marco, cuadro, destacado
+keywords.it: rettangolo, cornice, riquadro, evidenziato
+keywords.fr: rectangle, cadre, boîte, mis en évidence
+
+[Shape]
+Width = 36 mm
+Width.us = 1.5 in
+Height = 24 mm
+Height.us = 1 in
+TxtWidth = Width
+TxtHeight = Height
+TxtPinX = Width*0.5
+TxtPinY = Height*0.5
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+SelectMode = 0
+ShapeSplit = 1
+ObjType = 1
+
+[User]
+msvShapeCategories: Value = "Flowchart"
+# der Abstand der Innenlinie vom Rand
+F: Value = MIN(4 mm,Width*0.2,Height*0.2)
+   Value.us = MIN(0.16 in,Width*0.2,Height*0.2)
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Part Body]
+
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+[Part Ink]
+
+[Shape]
+LineColor = IF(Sheet.2!LinePattern=0,Sheet.2!Char.Color,Sheet.2!LineColor)
+LineWeight = IF(Sheet.2!LinePattern=0,1 pt,Sheet.2!LineWeight)
+LinePattern = 1
+FillForegnd = LineColor
+FillBkgnd = LineColor
+FillPattern = 1
+FillForegndTrans = 0%
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Sheet.1!User.F; Y = Sheet.1!User.F
+LineTo  X = Width-Sheet.1!User.F; Y = Sheet.1!User.F
+LineTo  X = Width-Sheet.1!User.F; Y = Height-Sheet.1!User.F
+LineTo  X = Sheet.1!User.F; Y = Height-Sheet.1!User.F
+LineTo  X = Sheet.1!User.F; Y = Sheet.1!User.F

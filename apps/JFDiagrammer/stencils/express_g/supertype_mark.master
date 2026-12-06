@@ -1,0 +1,65 @@
+# Erzeugt von stencils/make_notations.py (JD43) -- nicht von Hand ändern.
+# Obertyp-Marke (SH-279, EXPRESS-G ONEOF; Visio: Untertyp/Obertyp): die Ziffer 1 als Text in der Schrift der
+# Verbinder, neben die dicke Linie zu setzen, wo die Untertyp-Äste abzweigen.
+master: Supertype mark
+name.de: Obertyp-Marke (ONEOF)
+name.en: Supertype mark (ONEOF)
+name.es: Marca de supertipo (ONEOF)
+name.it: Marcatore di supertipo (ONEOF)
+name.fr: Marque de supertype (ONEOF)
+prompt.de: Die 1 an der dicken Linie, wo die Untertypen abzweigen: genau einer der Untertypen (ONEOF).
+prompt.en: The 1 at the thick line where the subtypes branch off: exactly one of the subtypes (ONEOF).
+prompt.es: El 1 en la línea gruesa donde se ramifican los subtipos: exactamente uno de los subtipos (ONEOF).
+prompt.it: L'1 sulla linea spessa dove si diramano i sottotipi: esattamente uno dei sottotipi (ONEOF).
+prompt.fr: Le 1 sur la ligne épaisse où les sous-types bifurquent : exactement un des sous-types (ONEOF).
+keywords.de: ONEOF, Obertyp, Untertyp, Marke, eins, EXPRESS-G
+keywords.en: ONEOF, supertype, subtype, mark, one, EXPRESS-G
+keywords.es: ONEOF, supertipo, subtipo, marca
+keywords.it: ONEOF, supertipo, sottotipo, marcatore
+keywords.fr: ONEOF, supertype, sous-type, marque
+text.de: 1
+text.en: 1
+text.es: 1
+text.it: 1
+text.fr: 1
+line_style: Connector
+
+[Shape]
+Width = 5 mm
+Width.us = 0.2 in
+Height = 5 mm
+Height.us = 0.2 in
+TxtWidth = Width
+TxtHeight = Height
+TxtPinX = Width*0.5
+TxtPinY = Height*0.5
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+QuickStyleType = 3
+QuickStyleFontMatrix = 100
+QuickStyleFillMatrix = 100
+QuickStyleLineMatrix = 100
+ObjType = 4
+VerticalAlign = 1
+LeftMargin = 0.5 mm
+LeftMargin.us = 0.02 in
+RightMargin = 0.5 mm
+RightMargin.us = 0.02 in
+TopMargin = 0 mm
+TopMargin.us = 0 in
+BottomMargin = 0 mm
+BottomMargin.us = 0 in
+BeginArrow = 0
+EndArrow = 0
+
+[User]
+msvShapeCategories: Value = "EXPRESS-G;Label"
+
+[Geometry]
+NoFill = TRUE
+NoLine = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0

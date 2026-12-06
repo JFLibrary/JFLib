@@ -1,0 +1,83 @@
+# Erzeugt von stencils/make_notations.py (JD43) -- nicht von Hand ändern.
+# Freigabebedingung (SH-020, Z.100 „enabling condition“): zwei nach außen gerichtete Winkel < > ohne obere und
+# untere Kante (Ink), die Fläche dazwischen ohne Linie.  Folgt einem Eingang; dieselbe Form wie das stetige
+# Signal, das unter einem Zustand hängt.
+master: Enabling condition
+name.de: Freigabebedingung
+name.en: Enabling condition
+name.es: Condición de habilitación
+name.it: Condizione di abilitazione
+name.fr: Condition de validation
+prompt.de: Eine Bedingung unter einem Eingang: das Signal wird nur angenommen, wenn sie wahr ist.
+prompt.en: A condition below an input: the signal is consumed only when it is true.
+prompt.es: Una condición bajo una entrada: la señal solo se consume si es verdadera.
+prompt.it: Una condizione sotto un ingresso: il segnale viene consumato solo se è vera.
+prompt.fr: Une condition sous une entrée : le signal n'est consommé que si elle est vraie.
+keywords.de: Freigabebedingung, Bedingung, Eingang, Wächter, SDL, Z.100
+keywords.en: enabling condition, condition, input, guard, SDL, Z.100
+keywords.es: condición de habilitación, condición, entrada, SDL, Z.100
+keywords.it: condizione di abilitazione, condizione, ingresso, SDL, Z.100
+keywords.fr: condition de validation, condition, entrée, SDL, Z.100
+text.de: Bedingung
+text.en: Condition
+text.es: Condición
+text.it: Condizione
+text.fr: Condition
+
+[Shape]
+Width = 30 mm
+Width.us = 1.25 in
+Height = 15 mm
+Height.us = 0.625 in
+TxtWidth = Width*0.84
+TxtHeight = Height
+TxtPinX = Width*0.5
+TxtPinY = Height*0.5
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+SelectMode = 0
+ShapeSplit = 1
+ObjType = 1
+
+[User]
+msvShapeCategories: Value = "SDL;Flowchart;EnablingCondition"
+# wie weit die Winkel nach außen reichen
+D: Value = MIN(Height*0.4,Width*0.25)
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Part Body]
+
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Sheet.1!User.D; Y = 0
+LineTo  X = Width-Sheet.1!User.D; Y = 0
+LineTo  X = Width; Y = Height*0.5
+LineTo  X = Width-Sheet.1!User.D; Y = Height
+LineTo  X = Sheet.1!User.D; Y = Height
+LineTo  X = 0; Y = Height*0.5
+LineTo  X = Sheet.1!User.D; Y = 0
+
+[Part Ink]
+
+[Shape]
+LineColor = IF(Sheet.2!LinePattern=0,Sheet.2!Char.Color,Sheet.2!LineColor)
+LineWeight = IF(Sheet.2!LinePattern=0,1 pt,Sheet.2!LineWeight)
+LinePattern = 1
+FillForegnd = LineColor
+FillBkgnd = LineColor
+FillPattern = 1
+FillForegndTrans = 0%
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Sheet.1!User.D; Y = Height
+LineTo  X = 0; Y = Height*0.5
+LineTo  X = Sheet.1!User.D; Y = 0
+MoveTo  X = Width-Sheet.1!User.D; Y = Height
+LineTo  X = Width; Y = Height*0.5
+LineTo  X = Width-Sheet.1!User.D; Y = 0

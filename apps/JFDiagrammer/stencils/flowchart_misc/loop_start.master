@@ -1,0 +1,58 @@
+# Erzeugt von stencils/make_notations.py (JD43) -- nicht von Hand ändern.
+# Schleifenanfang (SH-022, ISO 5807 „loop limit“, Anfang): ein Rechteck mit beiden oberen Ecken abgeschnitten (45°).
+master: Loop limit start
+name.de: Schleifenanfang
+name.en: Loop limit start
+name.es: Inicio de bucle
+name.it: Inizio ciclo
+name.fr: Début de boucle
+prompt.de: Der Anfang einer Schleife mit Name und Bedingung (ISO 5807); das Ende trägt denselben Namen.
+prompt.en: The start of a loop with its name and condition (ISO 5807); the end carries the same name.
+prompt.es: El inicio de un bucle con su nombre y condición (ISO 5807); el fin lleva el mismo nombre.
+prompt.it: L'inizio di un ciclo con nome e condizione (ISO 5807); la fine porta lo stesso nome.
+prompt.fr: Le début d'une boucle avec son nom et sa condition (ISO 5807) ; la fin porte le même nom.
+keywords.de: Schleife, Schleifenbegrenzung, Wiederholung, Bedingung, Anfang, Ende
+keywords.en: loop, loop limit, repetition, condition, start, end
+keywords.es: bucle, límite de bucle, repetición, condición
+keywords.it: ciclo, limite di ciclo, ripetizione, condizione
+keywords.fr: boucle, limite de boucle, répétition, condition
+text.de: Schleife
+text.en: Loop
+text.es: Bucle
+text.it: Ciclo
+text.fr: Boucle
+
+[Shape]
+Width = 36 mm
+Width.us = 1.5 in
+Height = 24 mm
+Height.us = 1 in
+TxtWidth = Width
+TxtHeight = Height
+TxtPinX = Width*0.5
+TxtPinY = Height*0.5
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+ShapeSplit = 1
+ObjType = 1
+
+[User]
+msvShapeCategories: Value = "Flowchart"
+# die abgeschnittenen Ecken
+C: Value = MIN(6 mm,Height*0.25,Width*0.25)
+   Value.us = MIN(0.25 in,Height*0.25,Width*0.25)
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height-User.C
+LineTo  X = Width-User.C; Y = Height
+LineTo  X = User.C; Y = Height
+LineTo  X = 0; Y = Height-User.C
+LineTo  X = 0; Y = 0

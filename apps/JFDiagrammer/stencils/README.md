@@ -1322,6 +1322,56 @@ schreibt nur diese Ordner). Jeder Master-Kommentar nennt Visios Namen („Visio:
   `diagramiotest --write-jd42-overview DIR [--folder F]` (mit `JFD_SOURCES_DIR=apps/JFDiagrammer` von der Platte),
   Probeblatt `--write-jd42-probe DIR`, Visio-Gegenprobe `--write-jd42-gegenprobe DIR`.
 
+## Flussdiagramm-Normen und ältere Notationen (JD43)
+
+Sieben Schablonen (FEATURES 4.2, P3), geschrieben von `make_notations.py` aus je einem Modul `nt_<name>.py` (gemeinsame
+Hilfen in `nt_common.py` auf `bp_common.py`; nach einer Änderung dort `python make_notations.py [MODUL …]` aufrufen und
+das Ergebnis committen, die `.master`-Dateien nicht von Hand ändern). Kategorie `flowchart`: `idef0` (SH-017, IDEF0 nach
+FIPS 183 / IEEE 1320.1), `sdl` (SH-020, SDL nach ITU-T Z.100), `flowchart_misc` (SH-022, ISO 5807, ANSI X3.5, IDEF3-
+Verknüpfungen, Datenflussdiagramm); Kategorie `software`: `express_g` (SH-279, ISO 10303-11 Anhang D), `jackson` (SH-280,
+JSP/JSD), `orm` (SH-281, ORM 2 nach Halpin), `room` (SH-282, ROOM in der Form der eTrice-Werkzeuge). Alles neu nach der
+Norm bzw. Notation gezeichnet (F2); Visios binäre `.vss` dieser Notationen wurden nur lokal gelesen (gezählt), nicht
+angesehen oder übernommen. Formen ohne sichere Normquelle stehen im Kopfkommentar als „Deutung“ oder „eigene Darstellung“.
+
+- **Zwei Arten Normsymbole:** `nt_common.sym` (ein Shape, Umriss aus dem Design wie die Flussdiagramm-Shapes) und
+  `nt_common.inked` (Gruppe aus Body und Ink wie JD27: Innenlinien und Marken einer Normform – Doppelseiten des
+  Prozeduraufrufs, Kreuz der Rückkehr, Stern und Kreis der JSP-Komponente – in der Linienfarbe von Body, in Designs
+  ohne Shape-Linien in seiner Schriftfarbe). Linien-Notationen (EXPRESS-G, ORM, ROOM) zeichnen mit der Linie der
+  Verbinder-Liste und heller Tönung (`nt_common.lined`, wie die Elektrotechnik): durchgezogen und gestrichelt bleiben in
+  jedem Design unterscheidbar.
+- **IDEF0, ICOM-Seiten:** Die Aktivität hat zwölf Verbindungspunkte, je drei an jeder Seite: 1–3 Eingaben (links, von
+  oben), 4–6 Steuerungen (oben, von links), 7–9 Ausgaben (rechts, von oben), 10–12 Mechanismen (unten, von links), Richtung
+  ins Kasteninnere. `GlueType = 8` (Visios visGlueTypeNoWalkingTo): nichts klebt am ganzen Kasten; ein Pfeilende, das auf
+  den Kasten gezogen wird, klebt am nächsten Punkt (`diagram_core::glue::points_only`), statisch, und bleibt an seiner
+  Seite, wie die Kästen auch wandern. Kastennummer innen rechts unten, Detailverweis (DRE) unter der Ecke (Shape-Daten,
+  Felder in den Teilen `Number` und `Detail`).
+- **IDEF0-Pfeile:** dynamische Verbinder mit rechten Winkeln, die Knicke als Viertelkreise (`Rounding`, FIPS 183),
+  gefüllte Spitze 13; der Schalter Pfeilspitze nimmt sie weg (das Stück in eine Verzweigung). Tunnel sind eigene
+  Linienenden (`line_end: true`, verborgen): `IDEF0 tunnel end` (Spitze in einem fast geschlossenen Kreis, Bögen über und
+  unter der Linie) und `IDEF0 tunnel` (nur der Kreis); die getunnelten Pfeile nennen sie in `BeginArrow`/`EndArrow` und in
+  `User.JFD_TunnelEnd` (Visio kopiert einen Linienende-Master nur über eine Formel mit). Die Verzweigung ist ein kleiner
+  Kreis, der nicht gedruckt wird (`NonPrinting`), mit einem Punkt in der Mitte. Die Pfeilbeschriftung zeichnet die Zacke
+  (ein Blitz mit zwei Knicken) vom Rand des Textblocks zum Steuerpunkt `Tip` auf dem Pfeil.
+- **IDEF0-Formblatt:** Kopfband (Verwendet in; Autor, Projekt, Notizen 1–10; Datum, Revision; Status mit Kreuz; Leser;
+  Datum; Kontext), Arbeitsfläche ohne Füllung, Fuß (Knoten, Titel, Nummer). Autor, Datum und Revision sind Felder der
+  Dokumenteigenschaften (`CREATOR()`, `DOCCREATION()`, `DOCLASTSAVE()`), der Titel ohne Eintrag der Seitenname. Der
+  Titelblock ist der Fuß allein.
+- **SDL:** Flusssymbole 2:1 (30 x 15 mm), Flusslinien ohne Spitzen (rechtwinklige dynamische Verbinder), Antworten der
+  Entscheidung in Klammern an den Linien. Der Kommentar ist eine Gruppe: Klammer am Text, gestrichelte Linie (Teil `Link`
+  mit eigenem Linienmuster) zum Steuerpunkt `Tip`.
+- **ORM-Faktentypen** sind ein Shape mit 1–8 Rollenkästen (Shape-Daten `Rollen`, Kontextmenü Rollen › 1–4, Ausrichtung
+  waagrecht/senkrecht), keine Liste aus Rollen-Shapes (JD10): Visio legt eine Liste aus unserer Schablone ohne ihre
+  Elemente ab (JD29), der Faktentyp käme leer an. Die Größe folgt aus Rollenzahl und Ausrichtung (`Width`/`Height` als
+  Formeln; Ziehen setzt Längen wie in Visio). Verbindungspunkte: 1 und 2 die Enden, dann je Rolle zwei (oben/unten bzw.
+  links/rechts). Der Pflichtpunkt (Linienende 42) sitzt an der Rolle, wie in ORM 2/NORMA.
+- **Kopien** mit gleichem NameU (`bp_common.Copy`): die ISO-5807-Formen aus `audit`, `flowchart`, `fault_tree` und `sdl`
+  in `flowchart_misc` und `sdl`.
+- Vorlagen (`templates/make_notation_templates.py`): `templates/idef0` (VL-24, A4/Letter quer, Startdiagramm A0 im
+  Formblatt, Pfeile an den ICOM-Punkten) und `templates/sdl` (VL-25, A4/Letter hoch, Startdiagramm Prozess im Rahmen).
+- Prüfen: `diagramiotest --check --only stencils/notations` (beide Fassungen, fünf Sprachen, Engine, jedes Master auf
+  Französisch abgelegt, jede Kontextmenü-Zeile, ICOM-Punkte, Rollen); Ansicht `--write-jd43-overview DIR`, Probeblatt
+  `--write-jd43-probe DIR`, Visio-Gegenprobe `--write-jd43-gegenprobe DIR`.
+
 ## Datengrafiken (JD19)
 
 Die verborgene Schablone `datagraphics` (Kategorie `extras`, in „Weitere Shapes“ nicht angeboten)

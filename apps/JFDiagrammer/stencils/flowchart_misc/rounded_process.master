@@ -1,0 +1,112 @@
+# Erzeugt von stencils/make_notations.py (JD43) -- nicht von Hand ändern.
+# Abgerundeter Vorgang (SH-022, Datenflussdiagramm nach Gane-Sarson, de facto; Visio: Vorgang abgerundet): ein
+# Rechteck mit runden Ecken (Bögen, die Notation verlangt sie), oben ein Kopfband für die Kennung (die Linie als
+# Ink, Teil Id mit eigenem Text).  Ein Klick wählt die Gruppe, ein zweiter ein Teil.
+master: Rounded process
+name.de: Abgerundeter Vorgang
+name.en: Rounded process
+name.es: Proceso redondeado
+name.it: Processo arrotondato
+name.fr: Processus arrondi
+prompt.de: Ein Prozess im Datenflussdiagramm nach Gane-Sarson, oben das Kennfeld; ein zweiter Klick wählt das Kennfeld.
+prompt.en: A process in a Gane-Sarson data flow diagram, the ID field at the top; a second click selects the ID field.
+prompt.es: Un proceso en un diagrama de flujo de datos de Gane-Sarson, arriba el campo de identificador; un segundo clic selecciona el campo.
+prompt.it: Un processo in un diagramma di flusso dei dati Gane-Sarson, in alto il campo identificativo; un secondo clic seleziona il campo.
+prompt.fr: Un processus dans un diagramme de flux de données Gane-Sarson, en haut le champ d'identifiant ; un second clic sélectionne le champ.
+keywords.de: Vorgang, Prozess, abgerundet, Gane-Sarson, DFD, Kennung
+keywords.en: process, rounded, Gane-Sarson, DFD, ID, step
+keywords.es: proceso, redondeado, Gane-Sarson, DFD, identificador
+keywords.it: processo, arrotondato, Gane-Sarson, DFD, identificativo
+keywords.fr: processus, arrondi, Gane-Sarson, DFD, identifiant
+text.de: Vorgang
+text.en: Process
+text.es: Proceso
+text.it: Processo
+text.fr: Processus
+
+[Shape]
+Width = 30 mm
+Width.us = 1.25 in
+Height = 35 mm
+Height.us = 1.5 in
+TxtWidth = Width
+TxtPinX = Width*0.5
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+ShapeSplit = 1
+ObjType = 1
+SelectMode = 1
+TxtHeight = Height-User.B
+TxtPinY = (Height-User.B)*0.5
+
+[User]
+msvShapeCategories: Value = "Flowchart"
+# der Radius der Ecken
+R: Value = MIN(4 mm,Width*0.2,Height*0.2)
+   Value.us = MIN(0.16 in,Width*0.2,Height*0.2)
+# die Höhe des Kopfbands
+B: Value = MIN(8 mm,Height*0.3)
+   Value.us = MIN(0.3 in,Height*0.3)
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Part Body]
+
+[Geometry]
+MoveTo  X = Sheet.1!User.R; Y = 0
+LineTo  X = Width-Sheet.1!User.R; Y = 0
+ArcTo  X = Width; Y = Sheet.1!User.R; A = Sheet.1!User.R*0.2929
+LineTo  X = Width; Y = Height-Sheet.1!User.R
+ArcTo  X = Width-Sheet.1!User.R; Y = Height; A = Sheet.1!User.R*0.2929
+LineTo  X = Sheet.1!User.R; Y = Height
+ArcTo  X = 0; Y = Height-Sheet.1!User.R; A = Sheet.1!User.R*0.2929
+LineTo  X = 0; Y = Sheet.1!User.R
+ArcTo  X = Sheet.1!User.R; Y = 0; A = Sheet.1!User.R*0.2929
+
+[Part Ink]
+
+[Shape]
+LineColor = IF(Sheet.2!LinePattern=0,Sheet.2!Char.Color,Sheet.2!LineColor)
+LineWeight = IF(Sheet.2!LinePattern=0,1 pt,Sheet.2!LineWeight)
+LinePattern = 1
+FillForegnd = LineColor
+FillBkgnd = LineColor
+FillPattern = 1
+FillForegndTrans = 0%
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = Height-Sheet.1!User.B
+LineTo  X = Width; Y = Height-Sheet.1!User.B
+
+[Part Id]
+text.de: 1
+text.en: 1
+text.es: 1
+text.it: 1
+text.fr: 1
+
+[Shape]
+TxtPinX = (0+Width)*0.5
+TxtPinY = (Height-Sheet.1!User.B+Height)*0.5
+TxtWidth = Width-(0)
+TxtHeight = Height-(Height-Sheet.1!User.B)
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+LeftMargin = 0.5 mm
+RightMargin = 0.5 mm
+TopMargin = 0 mm
+BottomMargin = 0 mm
+
+[Geometry]
+NoFill = TRUE
+NoLine = TRUE
+MoveTo  X = 0; Y = Height-Sheet.1!User.B
+LineTo  X = Width; Y = Height-Sheet.1!User.B
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = Height-Sheet.1!User.B

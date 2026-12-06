@@ -1,0 +1,123 @@
+# Erzeugt von stencils/make_notations.py (JD43) -- nicht von Hand ändern.
+# Optionale Beziehung (SH-279, EXPRESS-G): die Beziehung mit der Art optional vorgewählt, gestrichelt mit
+# dem offenen Kreis am Ende; die Art im Kontextmenü wie bei der normalen Beziehung.
+master: Optional relationship
+name.de: Optionale Beziehung
+name.en: Optional relationship
+name.es: Relación opcional
+name.it: Relazione opzionale
+name.fr: Relation optionnelle
+prompt.de: Ein optionales Attribut (OPTIONAL): die gestrichelte Linie vom Besitzer zum Typ, der Kreis am Typ.
+prompt.en: An optional attribute (OPTIONAL): the dashed line from the owner to the type, the circle at the type.
+prompt.es: Un atributo opcional (OPTIONAL): la línea discontinua del propietario al tipo, el círculo en el tipo.
+prompt.it: Un attributo opzionale (OPTIONAL): la linea tratteggiata dal proprietario al tipo, il cerchio sul tipo.
+prompt.fr: Un attribut optionnel (OPTIONAL) : la ligne pointillée du propriétaire au type, le cercle au type.
+keywords.de: optional, Beziehung, Attribut, OPTIONAL, gestrichelt, EXPRESS-G
+keywords.en: optional, relationship, attribute, OPTIONAL, dashed, EXPRESS-G
+keywords.es: opcional, relación, atributo, OPTIONAL, discontinua
+keywords.it: opzionale, relazione, attributo, OPTIONAL, tratteggiata
+keywords.fr: optionnelle, relation, attribut, OPTIONAL, pointillée
+style: Connector
+
+[Shape]
+BeginX = 0 mm
+BeginX.us = 0 in
+BeginY = 20 mm
+BeginY.us = 0.75 in
+EndX = 20 mm
+EndX.us = 0.75 in
+EndY = 0 mm
+EndY.us = 0 in
+Width = GUARD(EndX-BeginX)
+Height = GUARD(EndY-BeginY)
+Angle = GUARD(0DA)
+ObjType = 2
+GlueType = 2
+ShapeRouteStyle = 1
+ConLineRouteExt = 0
+ConFixedCode = 0
+NoAlignBox = TRUE
+DynFeedback = 2
+QuickStyleType = 3
+BeginArrow = 0
+EndArrow = 41
+TxtWidth = 30 mm
+TxtWidth.us = 1.25 in
+TxtHeight = 8 mm
+TxtHeight.us = 0.3 in
+TxtPinX = Controls.TextPosition
+TxtPinY = Controls.TextPosition.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+EndArrowSize = 2
+LinePattern = IF(User.Kind=1,2,1)
+LineWeight = IF(User.Kind=2,2.25 pt,0.75 pt)
+
+[User]
+msvShapeCategories: Value = "EXPRESS-G;Relationship"
+Kind: Value = MAX(0,LOOKUP(Prop.Kind,Prop.Kind.Format))
+
+[Property]
+Kind: Type = 1
+      Label.de = "Art"
+      Label.en = "Kind"
+      Label.es = "Tipo"
+      Label.it = "Tipo"
+      Label.fr = "Type"
+      Prompt.de = "Normale, optionale oder Untertyp-Beziehung"
+      Prompt.en = "Normal, optional or subtype relationship"
+      Prompt.es = "Relación normal, opcional o de subtipo"
+      Prompt.it = "Relazione normale, opzionale o di sottotipo"
+      Prompt.fr = "Relation normale, optionnelle ou de sous-type"
+      Format.de = "Normal;Optional;Untertyp"
+      Format.en = "Normal;Optional;Subtype"
+      Format.es = "Normal;Opcional;Subtipo"
+      Format.it = "Normale;Opzionale;Sottotipo"
+      Format.fr = "Normale;Optionnelle;Sous-type"
+      Value = INDEX(1,Prop.Kind.Format)
+
+[Actions]
+Kind: Action = 0
+      Menu.de = "Art"
+      Menu.en = "Kind"
+      Menu.es = "Tipo"
+      Menu.it = "Tipo"
+      Menu.fr = "Type"
+Kind0: Action = SETF(GETREF(Prop.Kind),"INDEX(0,Prop.Kind.Format)")
+       Checked = User.Kind=0; FlyoutChild = TRUE
+       Menu.de = "Normal"
+       Menu.en = "Normal"
+       Menu.es = "Normal"
+       Menu.it = "Normale"
+       Menu.fr = "Normale"
+Kind1: Action = SETF(GETREF(Prop.Kind),"INDEX(1,Prop.Kind.Format)")
+       Checked = User.Kind=1; FlyoutChild = TRUE
+       Menu.de = "Optional"
+       Menu.en = "Optional"
+       Menu.es = "Opcional"
+       Menu.it = "Opzionale"
+       Menu.fr = "Optionnelle"
+Kind2: Action = SETF(GETREF(Prop.Kind),"INDEX(2,Prop.Kind.Format)")
+       Checked = User.Kind=2; FlyoutChild = TRUE
+       Menu.de = "Untertyp"
+       Menu.en = "Subtype"
+       Menu.es = "Subtipo"
+       Menu.it = "Sottotipo"
+       Menu.fr = "Sous-type"
+
+[Geometry]
+NoFill = TRUE
+RelMoveTo  X = 0; Y = 0
+RelLineTo  X = 0; Y = 0.5
+RelLineTo  X = 1; Y = 0.5
+RelLineTo  X = 1; Y = 1
+
+[Controls]
+TextPosition: X = Width*0.5; Y = Height*0.5
+              XDyn = Controls.TextPosition; YDyn = Controls.TextPosition.Y
+              XCon = IF(OR(STRSAME(SHAPETEXT(TheText),""),HideText),5,0); YCon = 0; CanGlue = FALSE
+              Tip.de = "Text verschieben"
+              Tip.en = "Move the text"
+              Tip.es = "Mover el texto"
+              Tip.it = "Sposta il testo"
+              Tip.fr = "Déplacer le texte"

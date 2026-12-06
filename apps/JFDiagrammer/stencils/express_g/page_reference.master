@@ -1,0 +1,73 @@
+# Erzeugt von stencils/make_notations.py (JD43) -- nicht von Hand ändern.
+# Verweis auf Seite (SH-279, EXPRESS-G Seitenverweis; Visio: To-Page-Referenz): eine Pille (runde Enden), darin
+# „Seite,Nummer Name“: Seite und Nummer des Ziels, dahinter der Name der Definition.
+master: Page reference
+name.de: Verweis auf Seite
+name.en: To-page reference
+name.es: Referencia a página
+name.it: Riferimento a pagina
+name.fr: Renvoi vers une page
+prompt.de: Die Linie geht auf einer anderen Seite weiter: Seite und Nummer des Ziels, dahinter der Name der Definition.
+prompt.en: The line continues on another page: page and number of the target, then the name of the definition.
+prompt.es: La línea continúa en otra página: página y número del destino, después el nombre de la definición.
+prompt.it: La linea continua in un'altra pagina: pagina e numero della destinazione, poi il nome della definizione.
+prompt.fr: La ligne continue sur une autre page : page et numéro de la cible, puis le nom de la définition.
+keywords.de: Seitenverweis, Referenz, Seite, Verweis, Pille, EXPRESS-G
+keywords.en: page reference, to page, reference, page, pill, EXPRESS-G
+keywords.es: referencia, página, píldora
+keywords.it: riferimento, pagina, pillola
+keywords.fr: renvoi, page, pilule
+text.de: 2,1 Name
+text.en: 2,1 Name
+text.es: 2,1 Name
+text.it: 2,1 Name
+text.fr: 2,1 Name
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+FillPattern = 1
+Width = 25 mm
+Width.us = 1 in
+Height = 8 mm
+Height.us = 0.3 in
+TxtWidth = Width*0.92
+TxtHeight = Height
+TxtPinX = Width*0.5
+TxtPinY = Height*0.5
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+ObjType = 1
+BeginArrow = 0
+EndArrow = 0
+
+[User]
+msvShapeCategories: Value = "EXPRESS-G;Reference"
+# der Halbmesser der runden Enden (eine Pille)
+R: Value = MIN(Height*0.5,Width*0.5)
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Geometry]
+MoveTo  X = User.R; Y = 0
+LineTo  X = Width-User.R; Y = 0
+ArcTo  X = Width; Y = User.R; A = User.R*0.2929
+LineTo  X = Width; Y = Height-User.R
+ArcTo  X = Width-User.R; Y = Height; A = User.R*0.2929
+LineTo  X = User.R; Y = Height
+ArcTo  X = 0; Y = Height-User.R; A = User.R*0.2929
+LineTo  X = 0; Y = User.R
+ArcTo  X = User.R; Y = 0; A = User.R*0.2929

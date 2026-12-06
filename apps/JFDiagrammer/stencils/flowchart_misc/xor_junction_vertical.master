@@ -1,0 +1,188 @@
+# Erzeugt von stencils/make_notations.py (JD43) -- nicht von Hand ändern.
+# XOR-Verknüpfung senkrecht (SH-022, IDEF3 nach KBSI, „junction box“; Visio: Vertikales XOR): senkrecht,
+# ein schmaler Kasten mit dem Zeichen der Art als Ink-Linien
+# (keine Textzeichen, gleich in jedem Design): & (UND), O (ODER), X (XOR); synchron mit einer zweiten Linie innen an
+# den langen Seiten (Doppelstrich; nicht bei XOR, dort ist der Schalter gesperrt).  Art (Typwahl) und synchron
+# (Schalter) im Kontextmenü, Text darunter.  Die Form des & ist eigene Darstellung.
+master: XOR junction, vertical
+name.de: XOR-Verknüpfung senkrecht
+name.en: XOR junction, vertical
+name.es: Unión XOR vertical
+name.it: Giunzione XOR verticale
+name.fr: Jonction XOR verticale
+prompt.de: Eine ausschließende Verzweigung im IDEF3-Prozessschema, senkrecht für Abläufe von links nach rechts; Art und synchron wählen Sie im Kontextmenü.
+prompt.en: An exclusive junction in an IDEF3 process schematic, vertical for flows from left to right; choose the kind and synchronous in the context menu.
+prompt.es: Una unión exclusiva en un esquema de proceso IDEF3, vertical para flujos de izquierda a derecha; elija el tipo y síncrono en el menú contextual.
+prompt.it: Una giunzione esclusiva in uno schema di processo IDEF3, verticale per flussi da sinistra a destra; scegli il tipo e sincrono nel menu contestuale.
+prompt.fr: Une jonction exclusive dans un schéma de processus IDEF3, verticale pour les flux de gauche à droite ; choisissez le type et synchrone dans le menu contextuel.
+keywords.de: Verknüpfung, IDEF3, UND, ODER, XOR, Verzweigung, synchron
+keywords.en: junction, IDEF3, AND, OR, XOR, branch, synchronous
+keywords.es: unión, IDEF3, Y, O, XOR, rama, síncrono
+keywords.it: giunzione, IDEF3, AND, OR, XOR, ramo, sincrono
+keywords.fr: jonction, IDEF3, ET, OU, XOR, branche, synchrone
+line_style: Connector
+
+[Shape]
+Width = 10 mm
+Width.us = 0.4 in
+Height = 25 mm
+Height.us = 1 in
+TxtWidth = 30 mm
+TxtWidth.us = 1.25 in
+TxtHeight = 8 mm
+TxtHeight.us = 0.32 in
+TxtPinX = Width*0.5
+TxtPinY = 0 mm
+TxtPinY.us = 0 in
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight
+VerticalAlign = 0
+QuickStyleType = 3
+QuickStyleFontMatrix = 100
+QuickStyleFillMatrix = 100
+QuickStyleLineMatrix = 100
+ObjType = 1
+SelectMode = 0
+BeginArrow = 0
+EndArrow = 0
+
+[User]
+msvShapeCategories: Value = "Flowchart"
+# die Größe des Zeichens
+S: Value = MIN(Width,Height)*0.6
+# der Abstand der zweiten Linie (synchron)
+E: Value = MIN(1.2 mm,MIN(Width,Height)*0.12)
+   Value.us = MIN(0.05 in,MIN(Width,Height)*0.12)
+Kind: Value = MAX(0,LOOKUP(Prop.Kind,Prop.Kind.Format))
+
+[Property]
+Kind: Type = 1
+      Label.de = "Art"
+      Label.en = "Kind"
+      Label.es = "Tipo"
+      Label.it = "Tipo"
+      Label.fr = "Type"
+      Prompt.de = "UND, ODER oder ausschließendes ODER"
+      Prompt.en = "AND, OR or exclusive OR"
+      Prompt.es = "Y, O u O exclusivo"
+      Prompt.it = "AND, OR o OR esclusivo"
+      Prompt.fr = "ET, OU ou OU exclusif"
+      Format.de = "UND;ODER;XOR"
+      Format.en = "AND;OR;XOR"
+      Format.es = "Y;O;XOR"
+      Format.it = "AND;OR;XOR"
+      Format.fr = "ET;OU;XOR"
+      Value = INDEX(2,Prop.Kind.Format)
+Sync: Type = 3
+      Label.de = "Synchron"
+      Label.en = "Synchronous"
+      Label.es = "Síncrono"
+      Label.it = "Sincrono"
+      Label.fr = "Synchrone"
+      Prompt.de = "Die Zweige beginnen oder enden gleichzeitig (Doppelstrich, nicht bei XOR)"
+      Prompt.en = "The branches start or end at the same time (double line, not with XOR)"
+      Prompt.es = "Las ramas empiezan o terminan a la vez (línea doble, no con XOR)"
+      Prompt.it = "I rami iniziano o finiscono insieme (doppia linea, non con XOR)"
+      Prompt.fr = "Les branches commencent ou finissent en même temps (double trait, pas avec XOR)"
+      Value = FALSE
+
+[Actions]
+Kind: Action = 0
+      Menu.de = "Art"
+      Menu.en = "Kind"
+      Menu.es = "Tipo"
+      Menu.it = "Tipo"
+      Menu.fr = "Type"
+Kind0: Action = SETF(GETREF(Prop.Kind),"INDEX(0,Prop.Kind.Format)")
+       Checked = User.Kind=0; FlyoutChild = TRUE
+       Menu.de = "UND"
+       Menu.en = "AND"
+       Menu.es = "Y"
+       Menu.it = "AND"
+       Menu.fr = "ET"
+Kind1: Action = SETF(GETREF(Prop.Kind),"INDEX(1,Prop.Kind.Format)")
+       Checked = User.Kind=1; FlyoutChild = TRUE
+       Menu.de = "ODER"
+       Menu.en = "OR"
+       Menu.es = "O"
+       Menu.it = "OR"
+       Menu.fr = "OU"
+Kind2: Action = SETF(GETREF(Prop.Kind),"INDEX(2,Prop.Kind.Format)")
+       Checked = User.Kind=2; FlyoutChild = TRUE
+       Menu.de = "XOR"
+       Menu.en = "XOR"
+       Menu.es = "XOR"
+       Menu.it = "XOR"
+       Menu.fr = "XOR"
+Sync: Action = SETF(GETREF(Prop.Sync),NOT(Prop.Sync))
+      Checked = Prop.Sync; Disabled = User.Kind=2; BeginGroup = TRUE
+      Menu.de = "Synchron"
+      Menu.en = "Synchronous"
+      Menu.es = "Síncrono"
+      Menu.it = "Sincrono"
+      Menu.fr = "Synchrone"
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+Row  X = Width; Y = Height*0.2; DirX = -1; DirY = 0
+Row  X = Width; Y = Height*0.8; DirX = -1; DirY = 0
+Row  X = 0; Y = Height*0.2; DirX = 1; DirY = 0
+Row  X = 0; Y = Height*0.8; DirX = 1; DirY = 0
+
+[Part Body]
+
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+[Part Ink]
+
+[Shape]
+LineColor = IF(Sheet.2!LinePattern=0,Sheet.2!Char.Color,Sheet.2!LineColor)
+LineWeight = IF(Sheet.2!LinePattern=0,1 pt,Sheet.2!LineWeight)
+LinePattern = 1
+FillForegnd = LineColor
+FillBkgnd = LineColor
+FillPattern = 1
+FillForegndTrans = 0%
+
+# UND: &
+[Geometry]
+NoFill = TRUE
+NoShow = Sheet.1!User.Kind<>0
+MoveTo  X = Width*0.5+Sheet.1!User.S*0.4; Y = Height*0.5-Sheet.1!User.S*0.48
+LineTo  X = Width*0.5-Sheet.1!User.S*0.18; Y = Height*0.5+Sheet.1!User.S*0.1
+ArcTo  X = Width*0.5+Sheet.1!User.S*0.12; Y = Height*0.5+Sheet.1!User.S*0.3; A = -Sheet.1!User.S*0.28
+LineTo  X = Width*0.5-Sheet.1!User.S*0.34; Y = Height*0.5-Sheet.1!User.S*0.14
+ArcTo  X = Width*0.5+Sheet.1!User.S*0.02; Y = Height*0.5-Sheet.1!User.S*0.46; A = Sheet.1!User.S*0.18
+LineTo  X = Width*0.5+Sheet.1!User.S*0.36; Y = Height*0.5-Sheet.1!User.S*0.08
+
+# ODER: O
+[Geometry]
+NoFill = TRUE
+NoShow = Sheet.1!User.Kind<>1
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width*0.5+Sheet.1!User.S*0.34; B = Height*0.5; C = Width*0.5; D = Height*0.5+Sheet.1!User.S*0.48
+
+# XOR: X
+[Geometry]
+NoFill = TRUE
+NoShow = Sheet.1!User.Kind<>2
+MoveTo  X = Width*0.5-Sheet.1!User.S*0.3; Y = Height*0.5-Sheet.1!User.S*0.48
+LineTo  X = Width*0.5+Sheet.1!User.S*0.3; Y = Height*0.5+Sheet.1!User.S*0.48
+MoveTo  X = Width*0.5-Sheet.1!User.S*0.3; Y = Height*0.5+Sheet.1!User.S*0.48
+LineTo  X = Width*0.5+Sheet.1!User.S*0.3; Y = Height*0.5-Sheet.1!User.S*0.48
+
+# synchron: der Doppelstrich
+[Geometry]
+NoFill = TRUE
+NoShow = OR(NOT(Sheet.1!Prop.Sync),Sheet.1!User.Kind=2)
+MoveTo  X = Sheet.1!User.E; Y = 0
+LineTo  X = Sheet.1!User.E; Y = Height
+MoveTo  X = Width-Sheet.1!User.E; Y = 0
+LineTo  X = Width-Sheet.1!User.E; Y = Height

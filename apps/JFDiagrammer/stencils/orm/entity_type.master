@@ -1,0 +1,73 @@
+# Erzeugt von stencils/make_notations.py (JD43) -- nicht von Hand ändern.
+# Entität (SH-281, ORM 2): ein Kasten mit runden Ecken, durchgezogen; darin Name und Referenzmodus.
+master: Entity type
+name.de: Entität
+name.en: Entity type
+name.es: Tipo de entidad
+name.it: Tipo di entità
+name.fr: Type d'entité
+prompt.de: Ein Objekttyp, dessen Instanzen über einen Referenzmodus bezeichnet werden.
+prompt.en: An object type whose instances are identified by a reference mode.
+prompt.es: Un tipo de objeto cuyas instancias se identifican mediante un modo de referencia.
+prompt.it: Un tipo di oggetto le cui istanze sono identificate da una modalità di riferimento.
+prompt.fr: Un type d'objet dont les instances sont identifiées par un mode de référence.
+keywords.de: Entität, Objekttyp, ORM, NIAM, Referenzmodus
+keywords.en: entity type, object type, ORM, NIAM, reference mode
+keywords.es: tipo de entidad, tipo de objeto, ORM
+keywords.it: tipo di entità, tipo di oggetto, ORM
+keywords.fr: type d'entité, type d'objet, ORM
+text.de: Person\n(.Nr)
+text.en: Person\n(.id)
+text.es: Persona\n(.id)
+text.it: Persona\n(.id)
+text.fr: Personne\n(.id)
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+FillPattern = 1
+Width = 25 mm
+Width.us = 1 in
+Height = 12 mm
+Height.us = 0.5 in
+TxtWidth = Width*0.9
+TxtHeight = Height*0.9
+TxtPinX = Width*0.5
+TxtPinY = Height*0.5
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+ObjType = 1
+BeginArrow = 0
+EndArrow = 0
+
+[User]
+msvShapeCategories: Value = "ORM;ObjectType"
+# der Halbmesser der Ecken
+R: Value = MIN(Height*0.3,2.5 mm)
+   Value.us = MIN(Height*0.3,0.1 in)
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Geometry]
+MoveTo  X = User.R; Y = 0
+LineTo  X = Width-User.R; Y = 0
+ArcTo  X = Width; Y = User.R; A = User.R*0.2929
+LineTo  X = Width; Y = Height-User.R
+ArcTo  X = Width-User.R; Y = Height; A = User.R*0.2929
+LineTo  X = User.R; Y = Height
+ArcTo  X = 0; Y = Height-User.R; A = User.R*0.2929
+LineTo  X = 0; Y = User.R
+ArcTo  X = User.R; Y = 0; A = User.R*0.2929

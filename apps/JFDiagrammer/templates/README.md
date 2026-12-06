@@ -170,6 +170,10 @@ Schweißsymbole, Bemaßung und Titelblöcke; Startdiagramm in echten Maßen, die
 (Fluidtechnik, VL-41; die Leitungen kleben an den Anschlüssen, Wartungseinheit und Drosselrückschlagventile sitzen zwischen zwei
 Leitungen, die Drosselrückschlagventile um 90° gedreht).
 
+(JD43) `make_notation_templates.py` schreibt die Vorlagen `idef0` (IDEF0-Diagramm, VL-24: Formblatt, drei Aktivitäten, die
+Pfeile mit `BeginOn`/`EndOn` an den ICOM-Punkten; `glue::glue` verlegt an Punkte geklebte Verbinder selbst) und `sdl`
+(SDL-Diagramm, VL-25, A4/Letter hoch: Rahmen, Deklaration, zwei Übergänge mit Flusslinien als Verbinder-Master).
+
 (JD31) Nach den Shapes kleben Wände, deren freies Ende auf einer anderen Wand liegt, dort an, und Türen und
 Fenster, die auf einer Wand liegen, rasten in sie ein, wie beim Ablegen in der App (`diagram_core::plan`;
 Beispiel: `floor_plan/sample.starter`, geschrieben von `make_plan_templates.py`).

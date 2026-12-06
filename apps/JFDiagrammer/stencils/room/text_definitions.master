@@ -1,0 +1,52 @@
+# Erzeugt von stencils/make_notations.py (JD43) -- nicht von Hand ändern.
+# Textdefinitionen (SH-282, ROOM): ein Textblock (Text Only, ohne Linie und Fläche), links oben ausgerichtet,
+# mit Definitionen in der Textform von eTrice.
+master: Text definitions
+name.de: Textdefinitionen
+name.en: Text definitions
+name.es: Definiciones de texto
+name.it: Definizioni testuali
+name.fr: Définitions textuelles
+prompt.de: Ein Textblock für Attribute, Operationen und andere Definitionen, links oben ausgerichtet.
+prompt.en: A text block for attributes, operations and other definitions, aligned at the upper left.
+prompt.es: Un bloque de texto para atributos, operaciones y otras definiciones, alineado arriba a la izquierda.
+prompt.it: Un blocco di testo per attributi, operazioni e altre definizioni, allineato in alto a sinistra.
+prompt.fr: Un bloc de texte pour les attributs, opérations et autres définitions, aligné en haut à gauche.
+keywords.de: Text, Definition, Attribut, Operation, Code, ROOM
+keywords.en: text, definition, attribute, operation, code, ROOM
+keywords.es: texto, definición, atributo, operación, ROOM
+keywords.it: testo, definizione, attributo, operazione, ROOM
+keywords.fr: texte, définition, attribut, opération, ROOM
+text.de: Attribute count: int32\nOperation reset(): void
+text.en: Attribute count: int32\nOperation reset(): void
+text.es: Attribute count: int32\nOperation reset(): void
+text.it: Attribute count: int32\nOperation reset(): void
+text.fr: Attribute count: int32\nOperation reset(): void
+style: Text Only
+
+[Shape]
+Width = 50 mm
+Width.us = 2 in
+Height = 20 mm
+Height.us = 0.75 in
+ObjType = 4
+VerticalAlign = 0
+LeftMargin = 1 mm
+RightMargin = 1 mm
+TopMargin = 1 mm
+BottomMargin = 1 mm
+
+[User]
+msvShapeCategories: Value = "ROOM;Text"
+
+[Paragraph]
+Row  HorzAlign = 0
+
+[Geometry]
+NoFill = TRUE
+NoLine = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0

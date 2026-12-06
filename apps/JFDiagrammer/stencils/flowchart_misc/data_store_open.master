@@ -1,0 +1,113 @@
+# Erzeugt von stencils/make_notations.py (JD43) -- nicht von Hand ändern.
+# Datenspeicher offen (DFD) (SH-022, Datenflussdiagramm nach Gane-Sarson, de facto; Visio: Datenspeicher 3): ein
+# Rechteck, rechts offen (die Fläche ohne Umriss, der Umriss ohne Füllung); links das Kennfeld (Teil Id mit eigenem
+# Text), abgetrennt durch eine senkrechte Linie (Ink).  Ein Klick wählt die Gruppe, ein zweiter ein Teil.
+master: Open data store
+name.de: Datenspeicher offen (DFD)
+name.en: Open data store
+name.es: Almacén de datos abierto
+name.it: Archivio dati aperto
+name.fr: Dépôt de données ouvert
+prompt.de: Ein Datenspeicher im Datenflussdiagramm nach Gane-Sarson, links das Kennfeld; ein zweiter Klick wählt das Kennfeld.
+prompt.en: A data store in a Gane-Sarson data flow diagram, the ID field on the left; a second click selects the ID field.
+prompt.es: Un almacén de datos en un diagrama de flujo de datos de Gane-Sarson, a la izquierda el campo de identificador; un segundo clic selecciona el campo.
+prompt.it: Un archivio dati in un diagramma di flusso dei dati Gane-Sarson, a sinistra il campo identificativo; un secondo clic seleziona il campo.
+prompt.fr: Un dépôt de données dans un diagramme de flux de données Gane-Sarson, à gauche le champ d'identifiant ; un second clic sélectionne le champ.
+keywords.de: Datenspeicher, offen, Gane-Sarson, DFD, Kennung, Datei
+keywords.en: data store, open, Gane-Sarson, DFD, ID, file
+keywords.es: almacén de datos, abierto, Gane-Sarson, DFD, identificador
+keywords.it: archivio dati, aperto, Gane-Sarson, DFD, identificativo
+keywords.fr: dépôt de données, ouvert, Gane-Sarson, DFD, identifiant
+text.de: Datenspeicher
+text.en: Data store
+text.es: Almacén
+text.it: Archivio
+text.fr: Dépôt
+
+[Shape]
+Width = 36 mm
+Width.us = 1.5 in
+Height = 12 mm
+Height.us = 0.5 in
+TxtHeight = Height
+TxtPinY = Height*0.5
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+ShapeSplit = 1
+ObjType = 1
+SelectMode = 1
+TxtWidth = Width-User.F
+TxtPinX = (Width+User.F)*0.5
+
+[User]
+msvShapeCategories: Value = "Flowchart"
+# die Breite des Kennfelds
+F: Value = MIN(8 mm,Width*0.3)
+   Value.us = MIN(0.3 in,Width*0.3)
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Part Body]
+
+[Geometry]
+NoLine = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+
+[Part Ink]
+
+[Shape]
+LineColor = IF(Sheet.2!LinePattern=0,Sheet.2!Char.Color,Sheet.2!LineColor)
+LineWeight = IF(Sheet.2!LinePattern=0,1 pt,Sheet.2!LineWeight)
+LinePattern = 1
+FillForegnd = LineColor
+FillBkgnd = LineColor
+FillPattern = 1
+FillForegndTrans = 0%
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Sheet.1!User.F; Y = 0
+LineTo  X = Sheet.1!User.F; Y = Height
+
+[Part Id]
+text.de: D1
+text.en: D1
+text.es: D1
+text.it: D1
+text.fr: D1
+
+[Shape]
+TxtPinX = (0+Sheet.1!User.F)*0.5
+TxtPinY = (0+Height)*0.5
+TxtWidth = Sheet.1!User.F-(0)
+TxtHeight = Height-(0)
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+LeftMargin = 0.5 mm
+RightMargin = 0.5 mm
+TopMargin = 0 mm
+BottomMargin = 0 mm
+
+[Geometry]
+NoFill = TRUE
+NoLine = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Sheet.1!User.F; Y = 0
+LineTo  X = Sheet.1!User.F; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0

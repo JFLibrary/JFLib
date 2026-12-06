@@ -1,0 +1,270 @@
+# Erzeugt von stencils/make_notations.py (JD43) -- nicht von Hand ändern.
+# Vertikal binär (SH-281, ORM 2): der Faktentyp (wie Binär) mit der Ausrichtung Senkrecht: die Rollen
+# untereinander, die Lesart rechts daneben.
+master: Vertical binary fact type
+name.de: Vertikal binär
+name.en: Vertical binary
+name.es: Binario vertical
+name.it: Binario verticale
+name.fr: Binaire vertical
+prompt.de: Ein Faktentyp mit zwei Rollen untereinander; die Lesart steht daneben.
+prompt.en: A fact type with two roles one above the other; the reading stands beside it.
+prompt.es: Un tipo de hecho con dos roles uno encima del otro; la lectura va al lado.
+prompt.it: Un tipo di fatto con due ruoli uno sopra l'altro; la lettura sta accanto.
+prompt.fr: Un type de fait à deux rôles l'un au-dessus de l'autre ; la lecture figure à côté.
+keywords.de: Faktentyp, Rolle, binär, senkrecht, vertikal, ORM
+keywords.en: fact type, role, binary, vertical, ORM
+keywords.es: tipo de hecho, rol, binario, vertical, ORM
+keywords.it: tipo di fatto, ruolo, binario, verticale, ORM
+keywords.fr: type de fait, rôle, binaire, vertical, ORM
+text.de: … hat …
+text.en: … has …
+text.es: … tiene …
+text.it: … ha …
+text.fr: … a …
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+size: 4 mm x 12 mm
+size.us: 0.16 in x 0.48 in
+
+[Shape]
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+FillPattern = 1
+Width = IF(User.V=1,User.RH,User.RW*User.N)
+Height = IF(User.V=1,User.RW*User.N,User.RH)
+ObjType = 1
+TxtWidth = MAX(50 mm,Width+10 mm)
+TxtWidth.us = MAX(2 in,Width+0.4 in)
+TxtHeight = 6 mm
+TxtHeight.us = 0.25 in
+TxtPinX = IF(User.V=1,Width+1 mm,Width*0.5)
+TxtPinY = IF(User.V=1,Height*0.5,-1 mm)
+TxtLocPinX = IF(User.V=1,0,TxtWidth*0.5)
+TxtLocPinY = IF(User.V=1,TxtHeight*0.5,TxtHeight)
+VerticalAlign = IF(User.V=1,1,0)
+BeginArrow = 0
+EndArrow = 0
+
+[User]
+msvShapeCategories: Value = "ORM;FactType"
+# die lange Seite eines Rollenkastens
+RW: Value = 6 mm
+    Value.us = 0.24 in
+# die kurze Seite eines Rollenkastens
+RH: Value = 4 mm
+    Value.us = 0.16 in
+# die Zahl der Rollen
+N: Value = MIN(MAX(INT(Prop.Roles),1),8)
+Dir: Value = MAX(0,LOOKUP(Prop.Dir,Prop.Dir.Format))
+V: Value = User.Dir
+
+[Property]
+Roles: Type = 2
+       Label.de = "Rollen"
+       Label.en = "Roles"
+       Label.es = "Roles"
+       Label.it = "Ruoli"
+       Label.fr = "Rôles"
+       Prompt.de = "Die Zahl der Rollen (1 bis 8)"
+       Prompt.en = "The number of roles (1 to 8)"
+       Prompt.es = "El número de roles (1 a 8)"
+       Prompt.it = "Il numero di ruoli (da 1 a 8)"
+       Prompt.fr = "Le nombre de rôles (1 à 8)"
+       Value = 2
+Dir: Type = 1
+     Label.de = "Ausrichtung"
+     Label.en = "Orientation"
+     Label.es = "Orientación"
+     Label.it = "Orientamento"
+     Label.fr = "Orientation"
+     Prompt.de = "Rollen nebeneinander oder untereinander"
+     Prompt.en = "Roles side by side or one above the other"
+     Prompt.es = "Roles uno al lado del otro o uno encima del otro"
+     Prompt.it = "Ruoli affiancati o uno sopra l'altro"
+     Prompt.fr = "Rôles côte à côte ou l'un au-dessus de l'autre"
+     Format.de = "Waagrecht;Senkrecht"
+     Format.en = "Horizontal;Vertical"
+     Format.es = "Horizontal;Vertical"
+     Format.it = "Orizzontale;Verticale"
+     Format.fr = "Horizontale;Verticale"
+     Value = INDEX(1,Prop.Dir.Format)
+
+[Actions]
+Roles: Action = 0
+       Menu.de = "Rollen"
+       Menu.en = "Roles"
+       Menu.es = "Roles"
+       Menu.it = "Ruoli"
+       Menu.fr = "Rôles"
+Roles1: Action = SETF(GETREF(Prop.Roles),1)
+        Checked = User.N=1; FlyoutChild = TRUE
+        Menu.de = "1"
+        Menu.en = "1"
+        Menu.es = "1"
+        Menu.it = "1"
+        Menu.fr = "1"
+Roles2: Action = SETF(GETREF(Prop.Roles),2)
+        Checked = User.N=2; FlyoutChild = TRUE
+        Menu.de = "2"
+        Menu.en = "2"
+        Menu.es = "2"
+        Menu.it = "2"
+        Menu.fr = "2"
+Roles3: Action = SETF(GETREF(Prop.Roles),3)
+        Checked = User.N=3; FlyoutChild = TRUE
+        Menu.de = "3"
+        Menu.en = "3"
+        Menu.es = "3"
+        Menu.it = "3"
+        Menu.fr = "3"
+Roles4: Action = SETF(GETREF(Prop.Roles),4)
+        Checked = User.N=4; FlyoutChild = TRUE
+        Menu.de = "4"
+        Menu.en = "4"
+        Menu.es = "4"
+        Menu.it = "4"
+        Menu.fr = "4"
+Dir: Action = 0
+     Menu.de = "Ausrichtung"
+     Menu.en = "Orientation"
+     Menu.es = "Orientación"
+     Menu.it = "Orientamento"
+     Menu.fr = "Orientation"
+Dir0: Action = SETF(GETREF(Prop.Dir),"INDEX(0,Prop.Dir.Format)")
+      Checked = User.Dir=0; FlyoutChild = TRUE
+      Menu.de = "Waagrecht"
+      Menu.en = "Horizontal"
+      Menu.es = "Horizontal"
+      Menu.it = "Orizzontale"
+      Menu.fr = "Horizontale"
+Dir1: Action = SETF(GETREF(Prop.Dir),"INDEX(1,Prop.Dir.Format)")
+      Checked = User.Dir=1; FlyoutChild = TRUE
+      Menu.de = "Senkrecht"
+      Menu.en = "Vertical"
+      Menu.es = "Vertical"
+      Menu.it = "Verticale"
+      Menu.fr = "Verticale"
+
+[Connection]
+Row  X = IF(User.V=1,Width*0.5,0); Y = IF(User.V=1,Height,Height*0.5); DirX = IF(User.V=1,0,1); DirY = IF(User.V=1,-1,0)
+Row  X = IF(User.V=1,Width*0.5,Width); Y = IF(User.V=1,0,Height*0.5); DirX = IF(User.V=1,0,-1); DirY = IF(User.V=1,1,0)
+Row  X = IF(User.V=1,0,Width*(MIN(1,User.N)-0.5)/User.N); Y = IF(User.V=1,Height-Height*(MIN(1,User.N)-0.5)/User.N,Height); DirX = IF(User.V=1,1,0); DirY = IF(User.V=1,0,-1)
+Row  X = IF(User.V=1,Width,Width*(MIN(1,User.N)-0.5)/User.N); Y = IF(User.V=1,Height-Height*(MIN(1,User.N)-0.5)/User.N,0); DirX = IF(User.V=1,-1,0); DirY = IF(User.V=1,0,1)
+Row  X = IF(User.V=1,0,Width*(MIN(2,User.N)-0.5)/User.N); Y = IF(User.V=1,Height-Height*(MIN(2,User.N)-0.5)/User.N,Height); DirX = IF(User.V=1,1,0); DirY = IF(User.V=1,0,-1)
+Row  X = IF(User.V=1,Width,Width*(MIN(2,User.N)-0.5)/User.N); Y = IF(User.V=1,Height-Height*(MIN(2,User.N)-0.5)/User.N,0); DirX = IF(User.V=1,-1,0); DirY = IF(User.V=1,0,1)
+Row  X = IF(User.V=1,0,Width*(MIN(3,User.N)-0.5)/User.N); Y = IF(User.V=1,Height-Height*(MIN(3,User.N)-0.5)/User.N,Height); DirX = IF(User.V=1,1,0); DirY = IF(User.V=1,0,-1)
+Row  X = IF(User.V=1,Width,Width*(MIN(3,User.N)-0.5)/User.N); Y = IF(User.V=1,Height-Height*(MIN(3,User.N)-0.5)/User.N,0); DirX = IF(User.V=1,-1,0); DirY = IF(User.V=1,0,1)
+Row  X = IF(User.V=1,0,Width*(MIN(4,User.N)-0.5)/User.N); Y = IF(User.V=1,Height-Height*(MIN(4,User.N)-0.5)/User.N,Height); DirX = IF(User.V=1,1,0); DirY = IF(User.V=1,0,-1)
+Row  X = IF(User.V=1,Width,Width*(MIN(4,User.N)-0.5)/User.N); Y = IF(User.V=1,Height-Height*(MIN(4,User.N)-0.5)/User.N,0); DirX = IF(User.V=1,-1,0); DirY = IF(User.V=1,0,1)
+Row  X = IF(User.V=1,0,Width*(MIN(5,User.N)-0.5)/User.N); Y = IF(User.V=1,Height-Height*(MIN(5,User.N)-0.5)/User.N,Height); DirX = IF(User.V=1,1,0); DirY = IF(User.V=1,0,-1)
+Row  X = IF(User.V=1,Width,Width*(MIN(5,User.N)-0.5)/User.N); Y = IF(User.V=1,Height-Height*(MIN(5,User.N)-0.5)/User.N,0); DirX = IF(User.V=1,-1,0); DirY = IF(User.V=1,0,1)
+Row  X = IF(User.V=1,0,Width*(MIN(6,User.N)-0.5)/User.N); Y = IF(User.V=1,Height-Height*(MIN(6,User.N)-0.5)/User.N,Height); DirX = IF(User.V=1,1,0); DirY = IF(User.V=1,0,-1)
+Row  X = IF(User.V=1,Width,Width*(MIN(6,User.N)-0.5)/User.N); Y = IF(User.V=1,Height-Height*(MIN(6,User.N)-0.5)/User.N,0); DirX = IF(User.V=1,-1,0); DirY = IF(User.V=1,0,1)
+Row  X = IF(User.V=1,0,Width*(MIN(7,User.N)-0.5)/User.N); Y = IF(User.V=1,Height-Height*(MIN(7,User.N)-0.5)/User.N,Height); DirX = IF(User.V=1,1,0); DirY = IF(User.V=1,0,-1)
+Row  X = IF(User.V=1,Width,Width*(MIN(7,User.N)-0.5)/User.N); Y = IF(User.V=1,Height-Height*(MIN(7,User.N)-0.5)/User.N,0); DirX = IF(User.V=1,-1,0); DirY = IF(User.V=1,0,1)
+Row  X = IF(User.V=1,0,Width*(MIN(8,User.N)-0.5)/User.N); Y = IF(User.V=1,Height-Height*(MIN(8,User.N)-0.5)/User.N,Height); DirX = IF(User.V=1,1,0); DirY = IF(User.V=1,0,-1)
+Row  X = IF(User.V=1,Width,Width*(MIN(8,User.N)-0.5)/User.N); Y = IF(User.V=1,Height-Height*(MIN(8,User.N)-0.5)/User.N,0); DirX = IF(User.V=1,-1,0); DirY = IF(User.V=1,0,1)
+
+[Paragraph]
+Row  HorzAlign = IF(User.V=1,0,1)
+
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+# die Trennlinie hinter Rolle 1 (waagrecht nebeneinander)
+[Geometry]
+NoFill = TRUE
+NoShow = OR(User.V=1,User.N<=1)
+MoveTo  X = Width*1/User.N; Y = 0
+LineTo  X = Width*1/User.N; Y = Height
+
+[Geometry]
+NoFill = TRUE
+NoShow = OR(User.V=1,User.N<=2)
+MoveTo  X = Width*2/User.N; Y = 0
+LineTo  X = Width*2/User.N; Y = Height
+
+[Geometry]
+NoFill = TRUE
+NoShow = OR(User.V=1,User.N<=3)
+MoveTo  X = Width*3/User.N; Y = 0
+LineTo  X = Width*3/User.N; Y = Height
+
+[Geometry]
+NoFill = TRUE
+NoShow = OR(User.V=1,User.N<=4)
+MoveTo  X = Width*4/User.N; Y = 0
+LineTo  X = Width*4/User.N; Y = Height
+
+[Geometry]
+NoFill = TRUE
+NoShow = OR(User.V=1,User.N<=5)
+MoveTo  X = Width*5/User.N; Y = 0
+LineTo  X = Width*5/User.N; Y = Height
+
+[Geometry]
+NoFill = TRUE
+NoShow = OR(User.V=1,User.N<=6)
+MoveTo  X = Width*6/User.N; Y = 0
+LineTo  X = Width*6/User.N; Y = Height
+
+[Geometry]
+NoFill = TRUE
+NoShow = OR(User.V=1,User.N<=7)
+MoveTo  X = Width*7/User.N; Y = 0
+LineTo  X = Width*7/User.N; Y = Height
+
+# die Trennlinie unter Rolle 1 (untereinander)
+[Geometry]
+NoFill = TRUE
+NoShow = OR(User.V<>1,User.N<=1)
+MoveTo  X = 0; Y = Height-Height*1/User.N
+LineTo  X = Width; Y = Height-Height*1/User.N
+
+[Geometry]
+NoFill = TRUE
+NoShow = OR(User.V<>1,User.N<=2)
+MoveTo  X = 0; Y = Height-Height*2/User.N
+LineTo  X = Width; Y = Height-Height*2/User.N
+
+[Geometry]
+NoFill = TRUE
+NoShow = OR(User.V<>1,User.N<=3)
+MoveTo  X = 0; Y = Height-Height*3/User.N
+LineTo  X = Width; Y = Height-Height*3/User.N
+
+[Geometry]
+NoFill = TRUE
+NoShow = OR(User.V<>1,User.N<=4)
+MoveTo  X = 0; Y = Height-Height*4/User.N
+LineTo  X = Width; Y = Height-Height*4/User.N
+
+[Geometry]
+NoFill = TRUE
+NoShow = OR(User.V<>1,User.N<=5)
+MoveTo  X = 0; Y = Height-Height*5/User.N
+LineTo  X = Width; Y = Height-Height*5/User.N
+
+[Geometry]
+NoFill = TRUE
+NoShow = OR(User.V<>1,User.N<=6)
+MoveTo  X = 0; Y = Height-Height*6/User.N
+LineTo  X = Width; Y = Height-Height*6/User.N
+
+[Geometry]
+NoFill = TRUE
+NoShow = OR(User.V<>1,User.N<=7)
+MoveTo  X = 0; Y = Height-Height*7/User.N
+LineTo  X = Width; Y = Height-Height*7/User.N
