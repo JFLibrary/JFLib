@@ -64,8 +64,17 @@ for 30 minutes by the server's clock belongs to a holder that is gone (a listing
 server's time takes no lock). A holder that finds its lock object removed or stale by the
 server's clock, or could not refresh it for 25 minutes (counting the time the machine slept, and a
 refresh that only got through after that), has lost the repository, and every write of its store
-fails from then on. Another store that keeps objects by name (WebDAV, SFTP, a
-database) implements `Store` and can use the same lock through `LockRoom`.
+fails from then on. Another store that keeps objects by name (SFTP, a database)
+implements `Store` and can use the same lock through `LockRoom`, or keep a lock the server holds
+itself through `LockKeeper`.
+
+`cas::remote::DavStore` keeps a repository in a folder of a WebDAV server, through
+`jflib-netfs`'s `Dav`. Files go to `tmp/` first, their size is asked back and they are moved
+into place: onto a free name that is a rename on the server, atomic. `repo.json` is the one file
+that is replaced, and WebDAV removes the target of such a move first; cut off in between, the new
+version lies whole in `tmp/`, and the store reads it from there. Where the server has locks
+(class 2) the repository is held by its lock on `LOCK`, renewed like the lock objects, which the
+store uses everywhere else.
 
 A store keeps four rules. A `put` is atomic and durable: once it returns, the whole object is
 there, also after a crash, and a failed one leaves the old object or none. A `delete` that

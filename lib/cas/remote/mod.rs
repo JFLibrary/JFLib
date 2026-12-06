@@ -1,11 +1,13 @@
-// remote -- stores for repositories on servers: S3 (and services with its API), on netfs's
-// clients
+// remote -- stores for repositories on servers: S3 (and services with its API) and WebDAV, on
+// netfs's clients
 //
 //   S3Store::new(bucket, prefix)    a repository below a prefix of an S3 bucket
 //                                   (netfs::s3::Bucket over the caller's netio client)
+//   DavStore::new(dav, prefix)      a repository in a folder of a WebDAV server (netfs::dav)
 //   lock                            the lock of a repository in such a store: lock objects
-//                                   under locks/, written and listed (LockRoom, LockState,
-//                                   acquire, LockTimes)
+//                                   under locks/, written and listed (LockRoom, acquire), or
+//                                   a lock the server keeps (LockKeeper, hold); LockState,
+//                                   LockTimes
 //   object_path(kind, name)         where an object of a repository lies below its place:
 //                                   "repo.json", "data/ab/<pack>.pack", "index/<pack>.idx",
 //                                   "snapshots/<id>.snap" -- the layout of Folder
@@ -14,11 +16,14 @@
 //
 // One layout for all stores: a folder repository copied to a bucket as it is (rclone, aws s3
 // sync) opens there, and back.  The lock is the exception: Folder's LOCK file is the file
-// system's lock, a remote store's are lock objects under locks/ (lock.rs).  What a store sees
+// system's lock, a remote store's are lock objects under locks/ (lock.rs) or, on a WebDAV server
+// with class 2, the server's own lock on LOCK.  What a store sees
 // and what it is trusted with: the header of store.rs.
+pub mod dav;
 pub mod lock;
 pub mod s3;
 
+pub use dav::{DavLock, DavStore};
 pub use s3::S3Store;
 
 use alloc::format;

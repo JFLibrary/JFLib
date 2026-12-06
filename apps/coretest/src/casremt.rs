@@ -59,6 +59,9 @@ pub fn run(t: &mut T) {
     no_thread(t);
     deep_stack_check(t);
     faults(t, &srv);
+    drop(srv);
+    // the WebDAV store
+    crate::casdavt::run(t);
 }
 
 // the clocks of lock_clock, moved by hand: the holder's monotonic and wall clock, the server's
@@ -151,13 +154,13 @@ fn lock_clock(t: &mut T) {
     let (room, state, g) = take();
     pass_ms(1000);
     sleep_ms(40 * 60_000);
-    t.check("lock clock: asleep for 40 minutes (the monotonic clock stood still): the next write is InUse", g.is_ok() && matches!(state.check(&*room), Err(CasError::InUse)));
+    t.check("lock clock: asleep for 40 minutes (the monotonic clock stood still): the next write is InUse", g.is_ok() && matches!(state.check(), Err(CasError::InUse)));
     t.check("lock clock: ... and its lock object removed", room.ours().is_none());
     drop(g);
     let (room, state, g) = take();
     let before = room.ours().and_then(|n| room.time_of(&n));
     sleep_ms(12 * 60_000);
-    let ok = state.check(&*room).is_ok();
+    let ok = state.check().is_ok();
     let after = room.ours().and_then(|n| room.time_of(&n));
     t.check(&format!("lock clock: asleep for 12 minutes: the next write refreshes first ({:?} -> {:?})", before, after), g.is_ok() && ok && before.is_some() && after.is_some_and(|a| a >= before.unwrap_or(0) + 720));
     drop(g);
@@ -166,7 +169,7 @@ fn lock_clock(t: &mut T) {
     let before = room.ours().and_then(|n| room.time_of(&n));
     WALL_NS.fetch_sub(3_600_000_000_000, Ordering::SeqCst);
     pass_ms(11 * 60_000);
-    let ok = state.check(&*room).is_ok();
+    let ok = state.check().is_ok();
     let after = room.ours().and_then(|n| room.time_of(&n));
     t.check("lock clock: the wall clock set back an hour: 11 minutes on the monotonic clock still refresh", g.is_ok() && ok && after.is_some_and(|a| a >= before.unwrap_or(0) + 660));
     drop(g);
@@ -176,32 +179,32 @@ fn lock_clock(t: &mut T) {
     pass_ms(24 * 60_000);
     room.list_ms.store(7 * 60_000, Ordering::SeqCst);
     let writes = room.writes.load(Ordering::SeqCst);
-    t.check("lock clock: a refresh whose listing ends after lost_ms: lost", g.is_ok() && matches!(state.refresh(&*room), Err(CasError::InUse)) && state.lost());
+    t.check("lock clock: a refresh whose listing ends after lost_ms: lost", g.is_ok() && matches!(state.refresh(), Err(CasError::InUse)) && state.lost());
     t.check("lock clock: ... without writing its lock object again (it might keep out the one that took over)", room.writes.load(Ordering::SeqCst) == writes && room.ours().is_none());
     drop(g);
     let (room, state, g) = take();
     pass_ms(24 * 60_000);
     room.write_ms.store(2 * 60_000, Ordering::SeqCst);
-    t.check("lock clock: a refresh whose write lands after lost_ms: lost", g.is_ok() && matches!(state.refresh(&*room), Err(CasError::InUse)) && state.lost());
+    t.check("lock clock: a refresh whose write lands after lost_ms: lost", g.is_ok() && matches!(state.refresh(), Err(CasError::InUse)) && state.lost());
     drop(g);
-    let (room, state, g) = take();
+    let (_room, state, g) = take();
     pass_ms(24 * 60_000);
-    t.check("lock clock: a refresh at 24 minutes that gets through in time: held", g.is_ok() && state.refresh(&*room).is_ok() && state.held());
+    t.check("lock clock: a refresh at 24 minutes that gets through in time: held", g.is_ok() && state.refresh().is_ok() && state.held());
     pass_ms(20 * 60_000);
-    t.check("lock clock: ... and the time counts from that refresh", state.check(&*room).is_ok() && state.held());
+    t.check("lock clock: ... and the time counts from that refresh", state.check().is_ok() && state.held());
     drop(g);
     // a newcomer's lock object beside ours (it listed before ours was there, wrote its own,
     // will see ours and give up): no sign of a takeover, the holder keeps the lock
     let (room, state, g) = take();
     room.objs.lock().insert(String::from("00aa11bb"), SERVER_S.load(Ordering::SeqCst));
     pass_ms(6 * 60_000);
-    t.check("lock clock: a newcomer's lock object beside ours (one that gives up): still held", g.is_ok() && state.refresh(&*room).is_ok() && state.held() && room.ours().is_some());
+    t.check("lock clock: a newcomer's lock object beside ours (one that gives up): still held", g.is_ok() && state.refresh().is_ok() && state.held() && room.ours().is_some());
     drop(g);
     // ours stale by the server's clock (its clock jumped ahead): somebody may have taken it
     let (room, state, g) = take();
     SERVER_S.fetch_add(31 * 60, Ordering::SeqCst);
     pass_ms(6 * 60_000);
-    t.check("lock clock: our own lock object stale by the server's clock: lost", g.is_ok() && matches!(state.refresh(&*room), Err(CasError::InUse)) && state.lost() && room.ours().is_none());
+    t.check("lock clock: our own lock object stale by the server's clock: lost", g.is_ok() && matches!(state.refresh(), Err(CasError::InUse)) && state.lost() && room.ours().is_none());
     drop(g);
     // a lock write that reached the server but failed: no object of nobody's is left
     let room = Arc::new(MemRoom::default());

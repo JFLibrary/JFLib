@@ -45,6 +45,9 @@ pub enum Fault {
     ShortRange,
     /// a ranged GET: 416 with the object's length, although the range starts inside it
     Bad416,
+    /// a ranged GET: 206 with exactly the range asked for (zeros), its length not known ("*"),
+    /// whatever the object is -- a range up to u64::MAX without an object that large
+    EchoRange,
     /// a listing page: IsTruncated true without NextContinuationToken
     NoToken,
     /// a listing page: the token it was asked with as the next one
@@ -73,7 +76,7 @@ impl Fault {
             Fault::CutGet | Fault::NoLength => op == Op::Get,
             Fault::DropPut => op == Op::Put,
             Fault::SlowDown | Fault::Down => true,
-            Fault::IgnoreRange | Fault::WrongRange | Fault::ShortRange | Fault::Bad416 => op == Op::Get && ranged,
+            Fault::IgnoreRange | Fault::WrongRange | Fault::ShortRange | Fault::Bad416 | Fault::EchoRange => op == Op::Get && ranged,
             Fault::NoToken | Fault::SameToken | Fault::CutXml | Fault::Outside | Fault::NoTruncated | Fault::ShortCount => op == Op::List,
         }
     }
@@ -397,6 +400,11 @@ fn answer(st: &Shared, s: &TcpStream, method: &str, target: &str, h: &Headers, b
             let found = st.objs.lock().get(&full).map(|o| (o.data.clone(), o.mtime));
             let Some((data, mtime)) = found else { return error(s, st, 404, "NoSuchKey", "The specified key does not exist.", head_only) };
             let common = [("Last-Modified", netpkt::http::http_date(mtime)), ("ETag", etag(&data)), ("Accept-Ranges", String::from("bytes"))];
+            if let (Some(r), Some(Fault::EchoRange)) = (range, fault) {
+                let Some((a, b)) = r.strip_prefix("bytes=").and_then(|x| x.split_once('-')).and_then(|(a, b)| Some((a.parse::<u64>().ok()?, b.parse::<u64>().ok()?))) else { return error(s, st, 400, "InvalidRange", r, false) };
+                let n = usize::try_from(b.saturating_sub(a).saturating_add(1)).unwrap_or(0).min(1 << 20);
+                return write(s, st, 206, &[("Content-Range", format!("bytes {}-{}/*", a, b))], &alloc::vec![0u8; n], false);
+            }
             if let (Some(r), "GET", true) = (range, method, fault != Some(Fault::IgnoreRange)) {
                 let Some((a, b)) = r.strip_prefix("bytes=").and_then(|x| x.split_once('-')) else { return error(s, st, 400, "InvalidRange", r, false) };
                 let (Ok(a), Ok(b)) = (a.parse::<u64>(), b.parse::<u64>()) else { return error(s, st, 400, "InvalidRange", r, false) };
@@ -444,7 +452,9 @@ fn answer(st: &Shared, s: &TcpStream, method: &str, target: &str, h: &Headers, b
 }
 
 fn etag(data: &[u8]) -> String {
-    format!("\"{}\"", &crypto::hex(&crypto::sha256(data))[..32])
+    // (cheap: a server's ETag only has to change with the content, and these are not compared)
+    let head = &data[..data.len().min(64)];
+    format!("\"{:x}-{}\"", data.len(), crypto::hex(&crypto::sha256(head))[..16].to_ascii_lowercase())
 }
 
 fn esc(s: &str) -> String {

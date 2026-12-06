@@ -2940,7 +2940,7 @@ Crates, die einer JF-App folgen:
   gegen Verlust, Duplikate, Umordnung, den Umlauf der Nummern, das Tempo, die Grenzen, feindliche Gegenüber) und über
   echte Sockets (`udp`, `wschan`). Offen: unzuverlässige Nachrichten über einer Nutzlast (der Netcode teilt seine
   Schnappschüsse selbst), eine Staukontrolle nach dem Netz, NAT-Traversal, Android (steht unter G7d Teil 2).
-- **P2** · *teilweise* (2026-12-05, U26a) · `cas` (BackupCraft): Der Speicher ist eine Schnittstelle,
+- **P2** · *teilweise* (2026-12-05, U26b) · `cas` (BackupCraft): Der Speicher ist eine Schnittstelle,
   `cas::Store` ([`cas/store.rs`](../lib/cas/store.rs)): Objekte nach Art und Name, wie S3, SFTP oder WebDAV sie
   halten (`get`, `get_range`, `put`, `delete`, `list`, `init`, `lock`). Ein `put` ist atomar und dauerhaft;
   Chunks und die Reparatur eines verlorenen Index lesen nur Bereiche. Der Ordner ist die erste Umsetzung
@@ -2974,9 +2974,35 @@ Crates, die einer JF-App folgen:
   `prlimit` nicht startet, gc bricht bei abgeschnittener Liste ohne Löschen ab; jede dieser Prüfungen fiel mit dem
   jeweils entfernten Schutz durch), mit `tools/netfs_interop.py` (curl `--aws-sigv4` gegen den Testserver,
   `rclone serve s3` 1.76 gegen netfs und cas: 66 Prüfungen), BackupCraft `http_smoke.py` und
-  `tools/bc_crash.py`. Offen: WebDAV (U26b) und SFTP (U26c; `netio::ssh` fehlt der Request „subsystem“, den
-  die Sicherheits-Sitzung ergänzt); MinIO nicht geprüft (keine Binärdateien mehr); BackupCraft bietet die
-  Speicher noch nicht an; weiterhin ein Halter je Repository (mehrere Prozesse, die zugleich sichern, bräuchten
+  `tools/bc_crash.py`.
+  Seit U26b (2026-12-05) WebDAV: `netfs::dav` ([`netfs/src/dav.rs`](../lib/netfs/src/dav.rs)) mit PROPFIND
+  (jeder Eintrag direkt im gefragten Ordner, jede Datei mit Größe und Zeit, sonst ein Fehler), MOVE, LOCK.
+  `cas::remote::DavStore` ([`cas/remote/dav.rs`](../lib/cas/remote/dav.rs)) schreibt nach `tmp/`, fragt die
+  Größe zurück und verschiebt auf den freien Namen (atomar); `repo.json`, die einzige ersetzte Datei,
+  übersteht ein MOVE, das nach dem Entfernen des alten abbricht (RFC 4918 entfernt das Ziel zuerst): die neue
+  liegt ganz in `tmp/` und wird von dort gelesen. Gesperrt wird mit dem LOCK des Servers, wo er Klasse 2 hat,
+  sonst mit den Sperrobjekten (dafür bekam `remote::lock` `LockKeeper` und `hold`). Behoben noch vor dem
+  Merge: ein gescheitertes MOVE von `repo.json` löschte die Temp-Datei und damit die letzte vollständige
+  Konfiguration. Aus dem Review von U26a auch hier: ohne `Date` nimmt `DavStore` keine Sperre mit
+  Sperrobjekten (und räumt `tmp/` nicht auf), Bereiche werden wie bei S3 geprüft, `LockKeeper::renew` fragt
+  zwischen seinen Schritten, ob die Auffrischung noch rechtzeitig kommt. Aus dem Review von U26b: ein Server
+  darf seine Sperre kürzer gewähren als erbeten (nginx-dav-ext: eine Minute); `Dav::lock` und `refresh` lesen
+  die gewährte Zeit aus `lockdiscovery`, `DavStore` frischt dann innerhalb dieser Zeit auf (verloren nach
+  drei Vierteln); ohne Angabe, oder bei einer kürzer gewährten Auffrischung, hält er keine Server-Sperre.
+  Ebenfalls aus dem Review: MOVE wird von netfs nicht wiederholt (nicht idempotent), `DavStore` wiederholt es
+  selbst, solange die Quelle da ist, und erkennt ein ausgeführtes MOVE mit verlorener Antwort; Ordner, die
+  da sind, aber MKCOL mit 403 ablehnen, gelten als da; `LOCK` wird vor dem LOCK als Datei geschrieben (keine
+  Lock-null-Ressource wie bei Apache mod_dav_fs, an der jede Liste scheiterte); Namen in `tmp/` tragen die
+  Zeit, damit von zwei Resten von `repo.json` der spätere gelesen wird.
+  Geprüft in `coretest --only netfs`
+  (130, mit einem WebDAV-Server des Tests, der seine
+  Antworten bricht) und `--only cas` (353: der ganze Ablauf mit Server-Sperre und mit Sperrobjekten, halb
+  gespeicherte PUTs, das abgebrochene MOVE, gc bei kaputtem PROPFIND; jeder Schutz fiel entfernt durch), mit
+  `netfs_interop.py` gegen `rclone serve webdav` (116; rclone beantwortet ein MKCOL auf einen vorhandenen
+  Ordner mit 201 statt 405), BackupCraft `http_smoke.py` und `tools/bc_crash.py`. Offen: SFTP (U26c;
+  `netio::ssh` fehlt der Request „subsystem“, den die Sicherheits-Sitzung ergänzt); Apache mod_dav und MinIO
+  nicht geprüft (nicht installiert, keine MinIO-Binärdateien mehr); WebDAV nur mit Basic-Anmeldung (kein
+  Digest); BackupCraft bietet die Speicher noch nicht an; weiterhin ein Halter je Repository (mehrere Prozesse, die zugleich sichern, bräuchten
   geteilte Sperren und einen Index, der nachgeladen wird; das Sperrobjekt hat dafür schon `exclusive`).
 - **P2** · *teilweise* (2026-11-22, U9) · `datastore`: Indizes und Verschlüsselung auf der Platte sind da.
   Indizes ([`datastore/index.rs`](../lib/datastore/index.rs)) liegen im RAM neben den Daten, jeder Commit hält sie

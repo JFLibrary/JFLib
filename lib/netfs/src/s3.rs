@@ -46,7 +46,7 @@ use netio::url::Url;
 use plat::sync::Mutex;
 
 use crate::sigv4::{self, Credentials};
-use crate::{http_time, protocol, status_text, Error, Result, Retry};
+use crate::{body_of, http_time, protocol, status_text, Error, Result, Retry};
 
 /// where a bucket is and how to sign for it
 #[derive(Clone, Debug)]
@@ -261,36 +261,10 @@ impl Bucket {
         let last = off.saturating_add(len as u64 - 1);
         let mut c = Call::new("GET", Some(key));
         c.headers.push((String::from("Range"), format!("bytes={}-{}", off, last)));
-        let r = self.send(&c)?;
-        match r.status {
-            206 => {
-                let (start, end, total) = content_range(r.headers.get("content-range")).ok_or_else(|| Error::Protocol(String::from("206 without a valid Content-Range")))?;
-                let body = body_of(r)?;
-                // the range asked for, shorter only where the object ends (its length named)
-                let whole = end == last || (end < last && total == Some(end + 1));
-                if start != off || end > last || !whole || body.len() as u64 != end - start + 1 {
-                    return protocol("the range answered is not the one asked for");
-                }
-                Ok(body)
-            }
-            // a server that ignores Range sends the whole object
-            200 => {
-                let body = body_of(r)?;
-                let s = usize::try_from(off).unwrap_or(usize::MAX).min(body.len());
-                let e = s.saturating_add(len).min(body.len());
-                Ok(Vec::from(&body[s..e]))
-            }
-            // the range starts at or after the end: nothing there -- unless the length the
-            // server names says it starts inside
-            416 => match r.headers.get("content-range") {
-                None => Ok(Vec::new()),
-                Some(v) => match unsatisfied(v) {
-                    Some(n) if off >= n => Ok(Vec::new()),
-                    _ => protocol("a 416 whose Content-Range does not put the range after the end"),
-                },
-            },
-            404 => missing(&r).and(Err(Error::NotFound)),
-            _ => Err(fail(&r)),
+        match crate::ranged(self.send(&c)?, off, len) {
+            Ok(r) => r,
+            Err(r) if r.status == 404 => missing(&r).and(Err(Error::NotFound)),
+            Err(r) => Err(fail(&r)),
         }
     }
 
@@ -474,35 +448,4 @@ fn fail(r: &Response) -> Error {
 /// a 404 for an object: fine, unless the bucket is what is missing
 fn missing(r: &Response) -> Result<()> {
     if error_of(r).0 == "NoSuchBucket" { Err(fail(r)) } else { Ok(()) }
-}
-
-/// the body of a GET, which must have come with its length
-fn body_of(r: Response) -> Result<Vec<u8>> {
-    let framed = r.headers.content_length().ok().flatten().is_some() || r.headers.has_token("transfer-encoding", "chunked");
-    if !framed {
-        return protocol("a body without Content-Length (it may have ended early)");
-    }
-    match r.body {
-        netio::http::Body::Bytes(b) => Ok(b),
-        _ => Ok(Vec::new()),
-    }
-}
-
-/// "bytes START-END/TOTAL" -> (START, END, TOTAL; None for "*", a length the server does not
-/// know); END must lie before TOTAL
-fn content_range(v: Option<&str>) -> Option<(u64, u64, Option<u64>)> {
-    let v = v?.trim().strip_prefix("bytes ")?;
-    let (range, total) = v.split_once('/')?;
-    let (s, e) = range.split_once('-')?;
-    let (s, e) = (s.trim().parse::<u64>().ok()?, e.trim().parse::<u64>().ok()?);
-    let total = match total.trim() {
-        "*" => None,
-        t => Some(t.parse::<u64>().ok()?),
-    };
-    (s <= e && total.is_none_or(|n| e < n)).then_some((s, e, total))
-}
-
-/// the Content-Range of a 416, "bytes */TOTAL" -> TOTAL
-fn unsatisfied(v: &str) -> Option<u64> {
-    v.trim().strip_prefix("bytes */")?.trim().parse::<u64>().ok()
 }

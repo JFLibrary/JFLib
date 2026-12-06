@@ -94,10 +94,10 @@ Not listed here: `simd` (the SSE2 / AVX2 kernel layer, see `lib/simd/README.md`)
   <br>[lib.rs](#netpkt-crate-root) · [addr.rs](#netpktaddrrs) · [arp.rs](#netpktarprs) · [checksum.rs](#netpktchecksumrs) · [decode.rs](#netpktdecoders) · [dhcp.rs](#netpktdhcprs) · [dns.rs](#netpktdnsrs) · [dnssec.rs](#netpktdnssecrs) · [eth.rs](#netpktethrs) · [icmp.rs](#netpkticmprs) · [ipv4.rs](#netpktipv4rs) · [ipv6.rs](#netpktipv6rs) · [ntp.rs](#netpktntprs) · [pcapng.rs](#netpktpcapngrs) · [pkt.rs](#netpktpktrs) · [syslog.rs](#netpktsyslogrs) · [tcp.rs](#netpkttcprs) · [udp.rs](#netpktudprs) · [http.rs](#netpkthttprs) · [stp.rs](#netpktstprs) · [rip.rs](#netpktriprs) · [nat.rs](#netpktnatrs) · [icmpv6.rs](#netpkticmpv6rs) · [ospf.rs](#netpktospfrs) · [addrsel.rs](#netpktaddrselrs) · [eapol.rs](#netpkteapolrs) · [bgp.rs](#netpktbgprs) · [tftp.rs](#netpkttftprs) · [ftp.rs](#netpktftprs) · [smtp.rs](#netpktsmtprs) · [pop3.rs](#netpktpop3rs) · [imf.rs](#netpktimfrs) · [ber.rs](#netpktberrs) · [snmp.rs](#netpktsnmprs) · [mib.rs](#netpktmibrs) · [telnet.rs](#netpkttelnetrs) · [radius.rs](#netpktradiusrs) · [uri.rs](#netpkturirs) · [ssh.rs](#netpktsshrs) · [snmpv3.rs](#netpktsnmpv3rs) · [eap.rs](#netpkteaprs) · [imap.rs](#netpktimaprs) · [cookie.rs](#netpktcookiers) · [psl.rs](#netpktpslrs) · [x509.rs](#netpktx509rs) · [tls.rs](#netpkttlsrs)
 - [eapm](#eapm) -- EAP-MD5 and EAP-PWD as peer and server state machines without I/O
   <br>[lib.rs](#eapm-crate-root)
-- [netfs](#netfs) -- files on servers: an S3 client (SigV4, ranges, listings in pages) on netio
-  <br>[lib.rs](#netfs-crate-root) · [src/s3.rs](#netfssrcs3rs) · [src/sigv4.rs](#netfssrcsigv4rs)
+- [netfs](#netfs) -- files on servers: S3 (SigV4) and WebDAV clients on netio, ranges, checked listings
+  <br>[lib.rs](#netfs-crate-root) · [src/dav.rs](#netfssrcdavrs) · [src/s3.rs](#netfssrcs3rs) · [src/sigv4.rs](#netfssrcsigv4rs)
 - [cas](#cas) -- content-addressed backup repositories: chunking, packs, signed encrypted snapshots, GC
-  <br>[lib.rs](#cas-crate-root) · [chunker.rs](#caschunkerrs) · [pack.rs](#caspackrs) · [remote/mod.rs](#casremotemodrs) · [remote/lock.rs](#casremotelockrs) · [remote/s3.rs](#casremotes3rs) · [snapshot.rs](#cassnapshotrs) · [store.rs](#casstorers)
+  <br>[lib.rs](#cas-crate-root) · [chunker.rs](#caschunkerrs) · [pack.rs](#caspackrs) · [remote/mod.rs](#casremotemodrs) · [remote/dav.rs](#casremotedavrs) · [remote/lock.rs](#casremotelockrs) · [remote/s3.rs](#casremotes3rs) · [snapshot.rs](#cassnapshotrs) · [store.rs](#casstorers)
 - [update](#update) -- signed app updates: check, download, apply at the next start, health marker, rollback
   <br>[lib.rs](#update-crate-root) · [appimage.rs](#updateappimagers) · [apply.rs](#updateapplyrs) · [fetch.rs](#updatefetchrs) · [manifest.rs](#updatemanifestrs)
 - [archive](#archive) -- bounded ZIP32 containers (stored and DEFLATE)
@@ -57964,18 +57964,22 @@ goes on to the one a Nak names if it has it; with none left, it answers with Fai
 
 ## netfs
 
-*files on servers: an S3 client (SigV4, ranges, listings in pages) on netio* -- crate root [`lib/netfs/src/lib.rs`](../lib/netfs/src/lib.rs)
+*files on servers: S3 (SigV4) and WebDAV clients on netio, ranges, checked listings* -- crate root [`lib/netfs/src/lib.rs`](../lib/netfs/src/lib.rs)
 
 ```text
-netfs -- remote files: clients for S3 and the other object stores that speak its API (SigV4),
-on netio's HTTP client
+netfs -- remote files: clients for S3 and the other object stores that speak its API (SigV4)
+and for WebDAV, on netio's HTTP client
 
+  dav        Dav::new(Config, netio::client::Client): get, get_range, put, mkcol, move_to,
+             delete, list (PROPFIND Depth 1, checked like S3's listings), stat, lock /
+             refresh / unlock, options (its classes); Basic authentication
   s3         Bucket::new(Config, netio::client::Client): get, get_range, head, put, delete,
              list (ListObjectsV2, every page, a broken listing is an error, never a part of
              one), the server's clock; Config::aws(region, bucket, credentials) or
              Config::path_style(endpoint, ..) for MinIO, Ceph, Garage, R2 ...
   sigv4      AWS Signature Version 4 on the headers: Credentials, sign, its steps
-  Error      what a call of this crate ends with (NotFound, Denied, Server, Protocol, Http, ..)
+  Error      what a call of this crate ends with (NotFound, Exists, Locked, Denied, Server,
+             Protocol, Http)
   Retry      how often an idempotent request is tried again after a transient failure (the
              connection, 500 / 502 / 503 / 504, 429, S3's SlowDown) and how long it waits
 
@@ -57986,7 +57990,8 @@ are stored) and keeps its max_body: an answer larger than that is Error::Http(To
 
 Nothing a server answers is trusted further than it is checked: lengths against
 Content-Length and Content-Range, every page of a listing against the prefix asked for and the
-tokens before it, sizes and times parsed strictly.  A body that ends early, a range that is
+tokens before it, every entry of a PROPFIND against the folder asked for, sizes and times
+parsed strictly.  A body that ends early, a range that is
 not the one asked for and a listing that is cut short are errors.
 ```
 
@@ -57995,6 +58000,8 @@ not the one asked for and a listing that is cut short are errors.
 - **`enum Error`**
   how a call of this crate fails
   - `NotFound` -- the object (file) is not there
+  - `Exists` -- what is to be made is there already (WebDAV: MOVE without overwriting, 412)
+  - `Locked` -- another holds a lock on it (WebDAV 423)
   - `Denied(String)` -- the credentials were refused or do not allow this (401, 403: the server's code)
   - `Server { status: u16, code: String, message: String }` -- any other refusal of the server: its status and, where it sent them, its error code and
     message
@@ -58027,6 +58034,147 @@ not the one asked for and a listing that is cut short are errors.
 
 - **`fn http_time(s: &str) -> Option<i64>`**
   the seconds since 1970 of an HTTP date ("Sun, 06 Nov 1994 08:49:37 GMT")
+
+### `netfs/src/dav.rs`
+
+Source: [`lib/netfs/src/dav.rs`](../lib/netfs/src/dav.rs)
+
+```text
+dav -- a WebDAV client (RFC 4918) on netio's HTTP client: files and folders below a base URL
+(Nextcloud, ownCloud, Apache mod_dav, nginx, rclone serve webdav, a NAS, ...)
+
+  Config::new(base, user, password)  Basic authentication when user is not empty
+  Dav::new(config, client) / .with_retry(Retry)
+  dav.options() -> Caps              the classes of the DAV header (2: locks), the methods
+  dav.get(path) -> Option<bytes>     dav.get_range(path, off, len)   dav.put(path, data)
+  dav.mkcol(path) -> bool            false: there already (true: made, or a server that does
+                                     not say)
+  dav.move_to(from, to, overwrite)   Exists when not overwriting and `to` is there; not tried
+                                     again (a MOVE done whose answer was lost would find its
+                                     source gone); dav.retry() for a caller's own tries
+  dav.delete(path) / delete_dir(path)   one that is not there is fine; a folder with all in it
+  dav.list(dir) -> Listing           PROPFIND Depth 1: the members of a folder (name, folder or
+                                     not, size, time, ETag) and the server's clock; NotFound
+  dav.stat(path) -> Option<Entry>    PROPFIND Depth 0
+  dav.lock(path, timeout_s, owner) -> Lock   an exclusive write lock (Depth 0): its token and
+                                     the time the server granted; Locked while another holds one
+  dav.refresh(path, token, timeout_s) -> Option<Lock>  None: the server no longer has it
+  dav.unlock(path, token)
+
+Paths are relative to the base ("data/ab/x.pack"), letters of any kind, encoded here; the
+base is a folder (a missing '/' at its end is added).  Folders are addressed with a '/' at the
+end (servers answer the plain name of one with a redirect, which is not followed).
+
+Answers are checked as netfs checks S3's: a body must come with its length, a range must be the
+one asked for; a PROPFIND's every entry must lie in the folder asked for and directly in it
+(a server that answers Depth 1 with deeper entries, or with entries elsewhere, is an error), a
+file without its size or time, an entry or a property block with an error status, or XML that
+does not parse are errors -- never a listing that only looks whole.  The server's clock is the
+Date of the answer.  Transient failures are tried again (Retry); LOCK and MOVE are the
+exceptions (a second try after a first that the server did carry out would find its own lock in
+the way, or the source of the move gone and its target there).  On servers with RFC 2518
+lock-null resources (Apache mod_dav_fs) a LOCK on a name that is not there makes a resource that
+PROPFIND lists without size or time, which a listing refuses: lock a file that is there.
+A server may grant a lock for less time than asked (RFC 4918 10.7; nginx's dav-ext keeps its
+own timeout, a minute unless set): Lock::timeout_s is what its lockdiscovery says it granted.
+
+What WebDAV does not promise: a MOVE that overwrites removes the target first (RFC 4918
+9.9.3), so it is atomic only onto a name that is free; a PUT may write in place.  A store on
+top of this has to keep that in mind (cas::remote::DavStore does).
+```
+
+- **`struct Config`**
+  where the files are and who logs in
+  - `base: Url` -- a folder ("https://cloud.example.org/remote.php/dav/files/anna/Backups/")
+  - `user: String` -- Basic authentication when not empty (send it over https only)
+  - `password: String`
+
+**`impl Config`**
+
+- **`fn new(base: &str, user: &str, password: &str) -> Option<Config>`**
+  a base URL ("https://host/dav/"); None when it is no http(s) URL
+
+- **`struct Caps`**
+  what OPTIONS tells of a server
+  - `classes: Vec<String>` -- the classes of the DAV header ("1", "2", "3", URIs)
+  - `methods: Vec<String>` -- the methods of the Allow header
+
+**`impl Caps`**
+
+- **`fn locks(&self) -> bool`**
+  class 2: LOCK and UNLOCK
+
+- **`struct Entry`**
+  a file or folder as PROPFIND shows it
+  - `path: String` -- relative to the base, without a '/' at the end
+  - `dir: bool`
+  - `size: u64` -- bytes (0 for a folder)
+  - `modified: i64` -- seconds since 1970 by the server's clock (0 for a folder that does not say)
+  - `etag: String`
+
+**`impl Entry`**
+
+- **`fn name(&self) -> &str`**
+  the last part of the path
+
+- **`struct Listing`**
+  the members of a folder
+  - `entries: Vec<Entry>`
+  - `server_time: Option<i64>` -- the server's clock (the answer's Date), seconds since 1970
+
+- **`struct Lock`**
+  a lock the server granted
+  - `token: String` -- its token (opaquelocktoken:..., without the angle brackets)
+  - `timeout_s: Option<u32>` -- how long the server keeps it without a refresh, in seconds (u32::MAX: Infinite); None
+    when its answer does not say (a server may grant less than asked, RFC 4918 10.7)
+
+- **`struct Dav`**
+  a WebDAV server below a base folder
+
+**`impl Dav`**
+
+- **`fn new(cfg: Config, mut client: Client) -> Dav`**
+  a server over `client` (its redirects and its decoding of Content-Encoding are turned
+  off; TLS, proxy, pool, timeouts and max_body stay the caller's)
+- **`fn retry(&self) -> Retry`**
+  the tries of this client (for a caller that tries a MOVE again itself)
+- **`fn with_retry(mut self, r: Retry) -> Dav`**
+- **`fn config(&self) -> &Config`**
+- **`fn location(&self) -> String`**
+  the base URL (for messages)
+- **`fn options(&self) -> Result<Caps>`**
+  the server's classes and methods (OPTIONS on the base)
+- **`fn get(&self, path: &str) -> Result<Option<Vec<u8>>>`**
+  a whole file; None when there is none
+- **`fn get_range(&self, path: &str, off: u64, len: usize) -> Result<Vec<u8>>`**
+  `len` bytes from `off` on, fewer only where the file ends; NotFound when there is none
+- **`fn put(&self, path: &str, data: &[u8]) -> Result<()>`**
+  store a file (its folder must be there)
+- **`fn mkcol(&self, path: &str) -> Result<bool>`**
+  make a folder (its parent must be there) -> false when the server says it is there already
+  (405; some answer 201 again, rclone serve webdav 1.76 among them: true is no proof it was new)
+- **`fn move_to(&self, from: &str, to: &str, overwrite: bool) -> Result<()>`**
+  Move a file (onto a free name it is atomic; overwriting removes the target first).  Not
+  tried again: after a MOVE the server carried out but whose answer was lost, a second try
+  would find the source gone (NotFound) or the target there (Exists).
+- **`fn delete(&self, path: &str) -> Result<()>`**
+  remove a file; one that is not there is fine
+- **`fn delete_dir(&self, path: &str) -> Result<()>`**
+  remove a folder with everything in it; one that is not there is fine
+- **`fn list(&self, dir: &str) -> Result<Listing>`**
+  the members of a folder (not the folder itself); NotFound when it is not there
+- **`fn stat(&self, path: &str) -> Result<Option<Entry>>`**
+  a file or folder; None when it is not there
+- **`fn lock(&self, path: &str, timeout_s: u32, owner: &str) -> Result<Lock>`**
+  Take an exclusive write lock on a file (Depth 0; one that is not there is made, empty --
+  or, on servers with lock-null resources, made as one that listings refuse: lock a file that
+  is there) for `timeout_s` -> its token and the time the server granted (which may be less).
+  Locked while another holds one.  Not tried again.
+- **`fn refresh(&self, path: &str, token: &str, timeout_s: u32) -> Result<Option<Lock>>`**
+  renew a lock for `timeout_s` -> the time the server granted now; None when it no longer
+  has the lock
+- **`fn unlock(&self, path: &str, token: &str) -> Result<()>`**
+  give a lock up (one the server no longer has is fine)
 
 ### `netfs/src/s3.rs`
 
@@ -58217,6 +58365,8 @@ format "bcrepo-1")
                                         one holder at a time (Store::lock)
   remote::S3Store::new(bucket, prefix)  a repository in an S3 bucket (netfs::s3), the
                                         layout of a folder, lock objects (remote/lock.rs)
+  remote::DavStore::new(dav, prefix)    in a WebDAV folder (netfs::dav): files written to tmp/
+                                        and moved into place, the server's LOCK or lock objects
   repo.writer() -> Writer               put(kind, bytes) / put_stream(reader) -> chunk ids,
                                         finish() (packs and indexes are durable);
                                         finish_unsaved() -> (stats, Unsaved): the same, and
@@ -58562,14 +58712,16 @@ BLOB_OVERHEAD: usize = 2 + 24 + 16
 Source: [`lib/cas/remote/mod.rs`](../lib/cas/remote/mod.rs)
 
 ```text
-remote -- stores for repositories on servers: S3 (and services with its API), on netfs's
-clients
+remote -- stores for repositories on servers: S3 (and services with its API) and WebDAV, on
+netfs's clients
 
   S3Store::new(bucket, prefix)    a repository below a prefix of an S3 bucket
                                   (netfs::s3::Bucket over the caller's netio client)
+  DavStore::new(dav, prefix)      a repository in a folder of a WebDAV server (netfs::dav)
   lock                            the lock of a repository in such a store: lock objects
-                                  under locks/, written and listed (LockRoom, LockState,
-                                  acquire, LockTimes)
+                                  under locks/, written and listed (LockRoom, acquire), or
+                                  a lock the server keeps (LockKeeper, hold); LockState,
+                                  LockTimes
   object_path(kind, name)         where an object of a repository lies below its place:
                                   "repo.json", "data/ab/<pack>.pack", "index/<pack>.idx",
                                   "snapshots/<id>.snap" -- the layout of Folder
@@ -58578,7 +58730,8 @@ clients
 
 One layout for all stores: a folder repository copied to a bucket as it is (rclone, aws s3
 sync) opens there, and back.  The lock is the exception: Folder's LOCK file is the file
-system's lock, a remote store's are lock objects under locks/ (lock.rs).  What a store sees
+system's lock, a remote store's are lock objects under locks/ (lock.rs) or, on a WebDAV server
+with class 2, the server's own lock on LOCK.  What a store sees
 and what it is trusted with: the header of store.rs.
 ```
 
@@ -58592,62 +58745,125 @@ and what it is trusted with: the header of store.rs.
   nothing of that kind lies there (another suffix, an invalid name, a pack outside the folder
   of its first two characters, a temporary file)
 
+### `cas/remote/dav.rs`
+
+Source: [`lib/cas/remote/dav.rs`](../lib/cas/remote/dav.rs)
+
+```text
+dav -- DavStore: a repository in a folder of a WebDAV server (Nextcloud, Apache mod_dav,
+nginx, rclone serve webdav, a NAS, ...), through netfs::dav::Dav
+
+  DavStore::new(dav, "backups/office")   prefix "" is the base folder itself
+  .with_lock_times(LockTimes) / .with_lock(DavLock::Auto | Objects | Server)
+  store.dav()
+
+Objects as Folder lays them out (remote::object_path) below PREFIX/; tmp/ for files on their
+way, locks/ for lock objects, LOCK for a server's lock.
+
+A put: PUT to tmp/<file>.<time><random>, its size asked back (a server that stored less is an
+error), then MOVE onto the object's name (folders made as needed, data/<xx> on first use).
+Onto a free name -- packs, indexes, snapshots never replace anything -- MOVE is a rename on the
+server, atomic; a PUT straight onto the name may write in place.  repo.json is replaced, and a
+MOVE that overwrites removes the target first (RFC 4918 9.9.3): cut off in between, repo.json
+is gone while its new version lies whole in tmp/, so get of the config takes the newest
+repo.json.* from tmp/ when repo.json is missing (cas checks its MAC like any other).  Durable
+as far as the server makes a finished PUT and MOVE durable.
+
+The lock: DavLock::Auto takes the server's own lock where OPTIONS names class 2 -- an
+exclusive write lock on PREFIX/LOCK for stale_s, renewed with its token, Locked while another
+holds it, lost when the server no longer knows the token -- and lock objects under locks/
+otherwise (remote::lock, as S3Store).  A server may grant its lock for less than asked (nginx's
+dav-ext: a minute unless set): the time its answer names is what counts -- shorter than
+lost_ms, the lock is renewed every quarter of it, checked before a write after half and lost
+after three quarters (before the server lets it go); a server that does not name it, or a
+renewal granted for less than that, holds no lock (DavLock::Objects takes lock objects).  Every holder of a repository must take it the same way;
+Auto does on the same server.  Holding it, the store removes files of tmp/ older than a day
+(what a crash left), unless repo.json is missing.  Listings: PROPFIND with Depth 1, checked by
+netfs; one that fails is an error, never a part (gc).  A folder that is not there has no
+objects, as in Folder.
+```
+
+- **`enum DavLock`**
+  how a DavStore locks its repository
+  - `Auto` -- the server's own lock where it has class 2, else lock objects
+  - `Objects` -- lock objects under locks/ (remote::lock)
+  - `Server` -- the server's own lock on PREFIX/LOCK
+
+- **`struct DavStore`**
+  a repository in a folder of a WebDAV server
+
+**`impl DavStore`**
+
+- **`fn new(dav: Dav, prefix: &str) -> DavStore`**
+  the repository in the folder `prefix` ("backups/office"; "" for the base) of `dav`
+- **`fn with_lock_times(mut self, t: LockTimes) -> DavStore`**
+  the times of the lock (LockTimes::default: 30 minutes)
+- **`fn with_lock(mut self, how: DavLock) -> DavStore`**
+  how the repository is locked (DavLock::Auto by default)
+- **`fn dav(&self) -> &Dav`**
+
 ### `cas/remote/lock.rs`
 
 Source: [`lib/cas/remote/lock.rs`](../lib/cas/remote/lock.rs)
 
 ```text
 lock -- the lock of a repository in a store that keeps objects by name (S3, WebDAV, SFTP):
-lock objects, written and listed, safe on S3's consistency model
+lock objects, written and listed, safe on S3's consistency model; or a lock the server keeps
+itself (WebDAV LOCK), held and checked the same way
 
-  LockRoom             what the lock needs of a store: list the lock objects with the time
-                       each was written and the server's clock, write one, remove one
-  LockState            shared by a store and its guard: held, lost, the last refresh;
-                       state.check(room) before every write of the store
-  acquire(state, room, times) -> StoreLock   InUse while another holder is fresh
+  LockRoom             what the lock objects need of a store: list them with the time each
+                       was written and the server's clock, write one, remove one
+  acquire(state, room, times) -> StoreLock   by lock objects; InUse while another holder is
+                       fresh
+  LockKeeper           how a lock that is held is renewed and given up (lock objects: written
+                       again; WebDAV: LOCK with its token)
+  hold(state, keeper, token, times) -> StoreLock   a lock taken another way, kept like those
+  LockState            shared by a store and its guard: held, lost, the last renewal;
+                       state.check() before every write of the store
   LockTimes            stale_s (30 min), refresh_ms (5 min), check_ms (10 min),
                        lost_ms (25 min); valid(): 0 < refresh_ms < lost_ms, check_ms <=
-                       lost_ms < stale_s (acquire refuses others)
+                       lost_ms < stale_s (acquire and hold refuse others)
   Stamp, Clock         the holder's time (LockState::with_clock: another clock, for tests)
 
-Taking it: list the lock objects -- one of another holder that is fresh (written less than
-stale_s ago by the server's clock) means InUse; write our own (a random name); list again --
-ours must be there (the store reads its own writes), and another fresh one means two
+Taking it by lock objects: list them -- one of another holder that is fresh (written less
+than stale_s ago by the server's clock) means InUse; write our own (a random name); list
+again -- ours must be there (the store reads its own writes), and another fresh one means two
 holders started at once: ours is removed again and this one is InUse too.  Of two that run
 at once at least one sees the other, as long as a listing shows every write that returned
 before it (S3 since December 2020, every file system behind WebDAV or SFTP): the later of the
 two second listings shows both locks.  Both may give up; nobody holds the repository twice.
 
-Holding it: a thread writes the lock object again every refresh_ms, so it stays fresh also
-while a long upload runs.  A lock object older than stale_s is one of a holder that is gone
-(a crash, a machine switched off): it is passed over, not removed first, so no two
-newcomers race to remove it (the one that took the repository removes it afterwards).  The
-times are the server's (its Date and the time it gives each object), never the local clock
-against the server's: a machine whose clock is wrong neither takes a fresh lock nor keeps
-out a stale one.
+Holding it: a thread renews it every refresh_ms (a lock object is written again), so it
+stays fresh also while a long upload runs.  A lock object older than stale_s is one of a
+holder that is gone (a crash, a machine switched off): it is passed over, not removed first,
+so no two newcomers race to remove it (the one that took the repository removes it
+afterwards).  The times are the server's (its Date and the time it gives each object), never
+the local clock against the server's: a machine whose clock is wrong neither takes a fresh
+lock nor keeps out a stale one.  A server's own lock (WebDAV) has its timeout instead.
 
-Losing it: the holder finds its lock object gone when it refreshes (removed by hand, or by a
-holder that found it stale) or stale itself by the server's clock (somebody may have found it
-so and taken over; a newcomer's object beside it is no sign of that -- one that gives up
-writes its own before it sees ours), or no refresh succeeded
-for lost_ms (the process slept, the network was gone) -- lost_ms is shorter than stale_s, so
-it gives up before anyone else may take over.  A refresh looks at the time again after its
-listing and after its write: one that ends after lost_ms counts for nothing (somebody may have
-taken the stale lock while the listing or the write was on its way) and the lock is lost.
-From then on every write of the store is InUse.  A write that comes after check_ms without a
-refresh refreshes first itself (a process that was suspended finds out before it writes, not
-at the thread's next turn).  The time since the last refresh is the larger of the monotonic
+Losing it: the holder finds its lock gone when it renews it (a lock object removed by hand or
+by a holder that found it stale, our lock object stale itself by the server's clock --
+somebody may have found it so and taken over; a newcomer's object beside it is no sign of
+that, one that gives up writes its own before it sees ours --, a WebDAV lock the server let
+go), or no renewal succeeded for lost_ms (the process slept, the network was gone) -- lost_ms
+is shorter than stale_s and than a server lock's timeout, so it gives up before anyone else
+may take over.  A renewal looks at the time again between its steps (lock objects: after the
+listing) and after them: one that ends after lost_ms counts for nothing (somebody may have
+taken the stale lock while it was on its way) and the lock is lost.  From then on every write
+of the store is InUse.  A write that comes after check_ms without a renewal renews first
+itself (a process that was suspended finds out before it writes, not at the thread's next
+turn).  The time since the last renewal is the larger of the monotonic
 clock's and the wall clock's (Stamp): the monotonic clock stands still while the machine
 sleeps (Linux, Apple), the wall clock goes on but may be set back; a wall clock set forward
-only makes the holder refresh sooner or give up.  What remains: a process frozen between that
+only makes the holder renew sooner or give up.  What remains: a process frozen between that
 check and its write for longer than stale_s - check_ms, or a store that keeps a write back
 that long.  Lock objects are JSON: host, pid, created (the local clock, for people),
 exclusive (true; room for shared locks of several writers later).
 ```
 
 - **`trait LockRoom: Send + Sync`**
-  What the lock needs of a store: the lock objects of the repository by name (a name is
-  lower-case hex, the store adds its folder and suffix), the time each was last written and
+  What the lock objects need of a store: the lock objects of the repository by name (a name
+  is lower-case hex, the store adds its folder and suffix), the time each was last written and
   the server's clock -- both in seconds since 1970 by the server's clock.
   - `fn locks(&self) -> CasResult<(Vec<(String, i64)>, i64)>`
     the lock objects (name, when written) and the server's clock now
@@ -58656,12 +58872,23 @@ exclusive (true; room for shared locks of several writers later).
   - `fn remove(&self, name: &str) -> CasResult<()>`
     remove a lock object; one that is not there is fine
 
+- **`trait LockKeeper: Send + Sync`**
+  How a lock that is held is kept: renewed while it is held, given up at the end.
+  - `fn renew(&self, token: &str, in_time: &dyn Fn() -> bool) -> CasResult<bool>`
+    Renew the lock `token` -> Ok(true) it is still ours, Ok(false) it is gone (or another's);
+    an error: the server could not be asked (the lock stays held until lost_ms).  A keeper
+    of several steps asks `in_time` between them and gives Ok(false) when it says no (the
+    renewal came too late to count); the state asks it again after renew.
+  - `fn release(&self, token: &str)`
+    give it up (as far as the server can be reached)
+
 - **`struct LockTimes`**
   how long a lock lives
-  - `stale_s: i64` -- a lock object written this long ago (by the server's clock) is a holder that is gone
-  - `refresh_ms: u32` -- the holder writes its lock object again this often
-  - `check_ms: u32` -- a write of the store after this long without a refresh refreshes first
-  - `lost_ms: u32` -- no refresh for this long (shorter than stale_s): the lock is lost
+  - `stale_s: i64` -- a lock object written this long ago (by the server's clock) is a holder that is gone; a
+    server's own lock (WebDAV) is asked for this long
+  - `refresh_ms: u32` -- the holder renews its lock this often
+  - `check_ms: u32` -- a write of the store after this long without a renewal renews first
+  - `lost_ms: u32` -- no renewal for this long (shorter than stale_s): the lock is lost
 
 **`impl LockTimes`**
 
@@ -58689,30 +58916,40 @@ exclusive (true; room for shared locks of several writers later).
   where a LockState reads the time (Stamp::now)
 
 - **`struct LockState`**
-  The state of a store's lock, shared by the store and the guard acquire hands out: a store
-  calls check before each of its writes.
+  The state of a store's lock, shared by the store and the guard acquire / hold hand out: a
+  store calls check before each of its writes.
 
 **`impl LockState`**
 
 - **`fn new() -> Arc<LockState>`**
 - **`fn with_clock(clock: Clock) -> Arc<LockState>`**
   a state that reads the time from `clock` (tests: a machine that sleeps, a slow server)
+- **`fn now(&self) -> Stamp`**
+  the time on this state's clock (what hold's `started` is measured on)
 - **`fn held(&self) -> bool`**
   whether the lock is held and not lost
 - **`fn lost(&self) -> bool`**
   whether the lock was lost (InUse for every write from then on)
-- **`fn check(&self, room: &dyn LockRoom) -> CasResult<()>`**
+- **`fn check(&self) -> CasResult<()>`**
   Before a write of the store: InUse once the lock is lost; after check_ms without a
-  refresh, a refresh first.  A store that never took the lock writes freely (a new
+  renewal, a renewal first.  A store that never took the lock writes freely (a new
   repository's place before Repo takes it, tools).
-- **`fn refresh(&self, room: &dyn LockRoom) -> CasResult<()>`**
-  write our lock object again (InUse when it is lost; an error of the store leaves it
-  held until lost_ms)
+- **`fn refresh(&self) -> CasResult<()>`**
+  renew the lock now (InUse when it is lost; an error of the store leaves it held until
+  lost_ms)
+
+- **`fn owner() -> String`**
+  "host H, process P": who holds a lock, for people (the owner of a WebDAV lock)
 
 - **`fn acquire(state: &Arc<LockState>, room: Arc<dyn LockRoom>, times: LockTimes) -> CasResult<StoreLock>`**
-  Take the repository's lock in `room` (the module header has the protocol): InUse while
-  another holder is fresh or took it at the same moment.  `state` is the store's, which
-  checks it before each write; a second acquire while it is held is InUse.
+  Take the repository's lock in `room` by lock objects (the module header has the protocol):
+  InUse while another holder is fresh or took it at the same moment.  `state` is the store's,
+  which checks it before each write; a second acquire while it is held is InUse.
+
+- **`fn hold(state: &Arc<LockState>, keeper: Arc<dyn LockKeeper>, token: String, started: Stamp, times: LockTimes) -> CasResult<StoreLock>`**
+  Hold a lock taken another way (a WebDAV LOCK and its token, asked for at `started`,
+  `state.now()`): renewed, checked and lost as lock objects are.  InUse when `state` holds one
+  already (the keeper gives the new one up).
 
 - **`fn lock_name_ok(name: &str) -> bool`**
   a lock object's name as the lock writes them (lower-case hex)

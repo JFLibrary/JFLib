@@ -140,14 +140,14 @@ impl Store for S3Store {
     fn put(&self, kind: Kind, name: &str, data: &[u8]) -> CasResult<()> {
         let r = &self.room;
         let key = r.key(kind, name)?;
-        self.lock.check(&**r)?;
+        self.lock.check()?;
         r.bucket.put(&key, data).map_err(|e| r.err("cannot write", e))
     }
 
     fn delete(&self, kind: Kind, name: &str) -> CasResult<()> {
         let r = &self.room;
         let key = r.key(kind, name)?;
-        self.lock.check(&**r)?;
+        self.lock.check()?;
         r.bucket.delete(&key).map_err(|e| r.err("cannot delete", e))
     }
 

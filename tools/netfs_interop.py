@@ -1,6 +1,6 @@
-"""netfs_interop.py -- lib/netfs and cas's stores on servers against other programs (Linux).
+"""netfs_interop.py -- lib/netfs and cas's stores on servers (S3, WebDAV) against other programs (Linux).
 
-    python tools/netfs_interop.py [--rclone FILE] [--minio FILE] [--only curl|rclone-s3|minio]
+    python tools/netfs_interop.py [--rclone FILE] [--minio FILE] [--only curl|rclone-s3|rclone-dav|minio]
 
 Needs build/linux/coretest (python build_rs.py app coretest --target linux) and curl 7.75 or newer
 (--aws-sigv4).  Nothing is installed and no setting changes: each server runs as this user on a
@@ -15,6 +15,11 @@ free port of 127.0.0.1 with its data in a temporary folder.  A server that is no
              --netfs-against s3 -- objects, ranges, HEAD, DELETE, listings in pages of 2 and with a
              delimiter, a wrong secret refused, a repository's whole life in an S3Store, the lock
              (a second holder kept out, a lock object removed behind the holder's back)
+  rclone-dav rclone serve webdav (Basic authentication; class 1 and 2, its locks in memory):
+             coretest --netfs-against dav -- files of any name, ranges, PROPFIND, MOVE with and
+             without overwriting, DELETE, a wrong password refused, locks; a repository's whole
+             life in a DavStore with the server's lock and with lock objects; a lock object
+             removed behind the holder's back
   minio      the same against MinIO (`minio server`); MinIO no longer publishes binaries of its
              community edition, so it runs only where one is at hand
 
@@ -150,6 +155,30 @@ def check_rclone(t, exe):
             log.close()
 
 
+def check_rclone_dav(t, exe):
+    print("rclone-dav: rclone serve webdav against netfs and cas")
+    if not exe:
+        return t.skip("rclone-dav", "no rclone (--rclone FILE)")
+    with tempfile.TemporaryDirectory() as d:
+        port = free_port()
+        log = open(Path(d) / "rclone.log", "w")
+        (Path(d) / "files").mkdir()
+        p = subprocess.Popen([exe, "serve", "webdav", "--user", ACCESS, "--pass", SECRET, "--addr", f"127.0.0.1:{port}", "--config", os.devnull,
+                              str(Path(d) / "files")], stdout=log, stderr=log)
+        try:
+            if t.check(wait_port(p, port), "rclone-dav: rclone serve webdav up", (Path(d) / "rclone.log").read_text()[-400:]):
+                r = subprocess.run([str(CORETEST), "--netfs-against", "dav", "--url", f"http://127.0.0.1:{port}/", "--user", ACCESS,
+                                    "--password", SECRET], capture_output=True, text=True, timeout=900)
+                for line in r.stdout.splitlines():
+                    if line.startswith("FAIL") or line.startswith("interop"):
+                        print("  " + line)
+                t.check(r.returncode == 0, "rclone-dav: coretest --netfs-against dav", r.stdout[-400:] + r.stderr[-400:])
+        finally:
+            p.terminate()
+            p.wait()
+            log.close()
+
+
 def check_minio(t, exe):
     print("minio: MinIO against netfs and cas")
     if not exe:
@@ -174,7 +203,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--rclone", help="the rclone program (else rclone on the PATH)")
     ap.add_argument("--minio", help="the minio program (else minio on the PATH)")
-    ap.add_argument("--only", choices=["curl", "rclone-s3", "minio"])
+    ap.add_argument("--only", choices=["curl", "rclone-s3", "rclone-dav", "minio"])
     a = ap.parse_args()
     if not CORETEST.exists():
         sys.exit(f"{CORETEST} is missing: python build_rs.py app coretest --target linux")
@@ -183,6 +212,8 @@ def main():
         check_curl(t)
     if a.only in (None, "rclone-s3"):
         check_rclone(t, find(a.rclone, "rclone"))
+    if a.only in (None, "rclone-dav"):
+        check_rclone_dav(t, find(a.rclone, "rclone"))
     if a.only in (None, "minio"):
         check_minio(t, find(a.minio, "minio"))
     skipped = f", skipped: {', '.join(t.skipped)}" if t.skipped else ""
