@@ -83565,13 +83565,14 @@ window and the pacer allow, under its own reliable_bytes_per_s as before.
   a packet of `bytes` counted in flight (`paced`: the reliable channel's, which takes the
   pacer's tokens) -> whether the window was what limited the sender (slow start: half of it in
   flight; after it: within a datagram of it)
-- **`fn on_acked(&mut self, bytes: u64, sent_at: u64, limited: bool)`**
-  a packet in flight was acknowledged: `sent_at` when it went, `limited` what on_sent said
+- **`fn on_acked(&mut self, bytes: u64, full: u64, limited: bool)`**
+  a packet in flight was acknowledged: `full` its full number, `limited` what on_sent said
 - **`fn on_lost(&mut self, bytes: u64)`**
   a packet in flight was declared lost (its bytes leave the flight; congestion() answers)
-- **`fn congestion(&mut self, sent_at: u64, now: u64) -> bool`**
-  a loss of a packet sent at `sent_at`: the window halves, unless that packet belongs to the
-  current recovery period
+- **`fn congestion(&mut self, full: u64, next: u64) -> bool`**
+  a loss of the packet with full number `full` (`next`: the full number the next packet gets) ->
+  whether a recovery period began: the window halves, unless that packet went before the current
+  period began
 - **`fn persistent(&mut self)`**
   persistent congestion: the smallest window, slow start up to the threshold again (RFC 9002
   B.8 keeps the threshold: when it is the smallest window too, the window grows by congestion

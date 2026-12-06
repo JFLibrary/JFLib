@@ -351,7 +351,9 @@ impl Conn {
     /// congestion control (UDP): NewReno for datagrams of at most `mds` bytes (header, payload and
     /// tag); the reliable channel then sends within its window and pacing (cc.rs)
     pub fn with_congestion(mut self, mds: usize) -> Conn {
-        if !self.reliable {
+        // (once: a second call keeps the control and the flight it counts; it began a new count, and an
+        // ack of an older packet took a newer one's bytes.  CodeRabbit on #74)
+        if !self.reliable && self.cc.is_none() {
             self.cc = Some(NewReno::new(mds, self.last_send_us));
         }
         self
@@ -510,7 +512,7 @@ impl Conn {
     }
 
     // the bytes of the packet in slot k leave the flight: acknowledged, or lost (the window answers)
-    fn settle(&mut self, k: usize, acked: bool, now: u64) {
+    fn settle(&mut self, k: usize, acked: bool) {
         let b = self.take_flight(k);
         self.sent_acked[k] = acked;
         // (an ack of a packet that was in flight, also one declared lost early: the probes start
@@ -521,10 +523,10 @@ impl Conn {
         }
         let Some(cc) = self.cc.as_mut().filter(|_| b > 0) else { return };
         if acked {
-            cc.on_acked(b, self.sent_time[k], self.sent_limited[k]);
+            cc.on_acked(b, self.sent_full[k], self.sent_limited[k]);
         } else {
             cc.on_lost(b);
-            self.recovery_send |= cc.congestion(self.sent_time[k], now);
+            self.recovery_send |= cc.congestion(self.sent_full[k], self.sent_pn);
             self.lost_now.push((self.sent_seq[k], self.sent_time[k], self.sent_full[k]));
         }
     }
@@ -553,7 +555,7 @@ impl Conn {
             self.cc_oldest = self.next_seq.wrapping_sub(WINDOW as u16);
         }
         let delay = (1.125 * self.srtt_us.max(self.latest_rtt_us)).max(1000.0) as u64;
-        let (mut first, mut last) = (u64::MAX, 0u64);
+        let mut last = None::<u64>;
         let mut s = self.cc_oldest;
         while s != self.next_seq && seq_newer(largest, s) {
             let k = s as usize % WINDOW;
@@ -566,8 +568,7 @@ impl Conn {
                 if let Some(cc) = self.cc.as_mut() {
                     cc.on_lost(b);
                 }
-                first = first.min(self.sent_time[k]);
-                last = last.max(self.sent_time[k]);
+                last = Some(last.map_or(self.sent_full[k], |l| l.max(self.sent_full[k])));
                 self.lost_now.push((s, self.sent_time[k], self.sent_full[k]));
                 // (its chunks go again; a late ack of the packet still marks them done)
                 self.rel_tx.mark_lost(s);
@@ -575,10 +576,8 @@ impl Conn {
             s = s.wrapping_add(1);
         }
         self.advance_cc_oldest();
-        if first != u64::MAX {
-            if let Some(cc) = self.cc.as_mut() {
-                self.recovery_send |= cc.congestion(last, now);
-            }
+        if let (Some(last), Some(cc)) = (last, self.cc.as_mut()) {
+            self.recovery_send |= cc.congestion(last, self.sent_pn);
         }
         if self.persistent_congestion() {
             if let Some(cc) = self.cc.as_mut() {
@@ -650,8 +649,8 @@ impl Conn {
 
     // the fate of the packet in slot k: the event, and the reliable chunks it carried; a piece of a
     // message counts towards the message's one event
-    fn decide(&mut self, k: usize, delivered: bool, now: u64) {
-        self.settle(k, delivered, now);
+    fn decide(&mut self, k: usize, delivered: bool) {
+        self.settle(k, delivered);
         let seq = self.sent_seq[k];
         if let Some(first) = self.sent_group[k] {
             let Some(g) = self.groups.get_mut(&first) else { return };
@@ -690,7 +689,7 @@ impl Conn {
         if self.sent_state[k] == WAITING {
             // a whole window without an answer: decided now
             self.sent_state[k] = DONE;
-            self.decide(k, self.reliable, now);
+            self.decide(k, self.reliable);
         }
         self.sent_group[k] = group;
         self.sent_seq[k] = seq;
@@ -948,10 +947,10 @@ impl Conn {
         (self.sent_state[k] != EMPTY && self.sent_seq[k] == s && !seq_newer(s, self.next_seq.wrapping_sub(1))).then_some(k)
     }
 
-    fn deliver(&mut self, k: usize, now: u64) {
+    fn deliver(&mut self, k: usize) {
         if self.sent_state[k] == WAITING {
             self.sent_state[k] = DONE;
-            self.decide(k, true, now);
+            self.decide(k, true);
         } else {
             // (an ack after the decision: no event, its bytes have left the flight, but the packet
             // arrived and bounds a period of persistent congestion; CodeRabbit on #72 and #74)
@@ -989,11 +988,11 @@ impl Conn {
             self.stats.rtt_ms = (self.srtt_us / 1000.0) as f32;
             self.stats.rtt_var_ms = (self.rttvar_us / 1000.0) as f32;
         }
-        self.deliver(k, now);
+        self.deliver(k);
         for i in 0..32u16 {
             if bits & (1 << i) != 0 {
                 if let Some(k) = self.mine(ack.wrapping_sub(1 + i)) {
-                    self.deliver(k, now);
+                    self.deliver(k);
                 }
             }
         }
@@ -1003,7 +1002,7 @@ impl Conn {
             let k = self.oldest as usize % WINDOW;
             if self.sent_state[k] == WAITING && self.sent_seq[k] == self.oldest {
                 self.sent_state[k] = DONE;
-                self.decide(k, self.reliable, now);
+                self.decide(k, self.reliable);
             }
             self.oldest = self.oldest.wrapping_add(1);
         }

@@ -3028,9 +3028,9 @@ Crates, die einer JF-App folgen:
   oder 9/8 der Umlaufzeit (das `Lost` der App blieb), Fast Retransmit, der zuverlässige Teilkanal im Fenster und unter
   `reliable_bytes_per_s`, mindestens mit der Hälfte des Fensters; `send` nur beratend (`congestion()`, auf Wunsch
   `Error::Congested`); bei vollem Fenster höchstens zwei Proben je Zeitgrenze, anhaltender Stau nach RFC 9002 §7.6.
-  DATA blieb gleich (`netsum` unverändert). Geprüft in `nettest --test cc` (65 Prüfungen) an einem
+  DATA blieb gleich (`netsum` unverändert). Geprüft in `nettest --test cc` (68 Prüfungen) an einem
   simulierten Engpass gegen ein TCP Reno aus dem Lehrbuch: Leitung voll, auf 64 kB/s 2,7 % statt 56 % Verlust, neben TCP
-  Verhältnis 1,33, 0,79 und 0,58 auf drei Leitungen (auf der kleinsten von neun, 0,5 MB/s mit 20 ms, 4,51), zwei Flüsse Jain 1,0, Wechsel der Rate, 1 % Verlust wie TCP, die Grenzen des Servers,
+  Verhältnis 1,00, 0,90 und 0,77 auf drei Leitungen (auf der kleinsten von neun, 0,5 MB/s mit 20 ms, 3,59), zwei Flüsse Jain 1,0, Wechsel der Rate, 1 % Verlust wie TCP, die Grenzen des Servers,
   Spielverkehr. Seit U28c (2026-12-05) NAT-Traversal ([`netchan/src/rendezvous.rs`](../lib/netchan/src/rendezvous.rs),
   [`host.rs`](../lib/netchan/src/host.rs), TRANSPORT.md „NAT-Traversal“): `Host`, ein UDP-Socket, der annimmt und
   verbindet; ein netchan-Server als Rendezvous (WHOAMI wie STUN, REGISTER, `introduce`), PUNCH mit MAC unter einem
