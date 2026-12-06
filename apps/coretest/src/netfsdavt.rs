@@ -204,6 +204,17 @@ fn faults(t: &mut T, srv: &DavSrv) {
     let st = d.stat("f/");
     let r = d.list("f");
     t.check(&format!("dav faults: a listing's fault after a stat of the folder: the stat answered, the listing faulted ({:?}, {:?})", st.as_ref().map(|e| e.is_some()), r.as_ref().err()), st.is_ok_and(|e| e.is_some_and(|e| e.dir)) && matches!(r, Err(Error::Protocol(_))));
+    // (... and with a path for the faults, a listing elsewhere leaves it for one inside)
+    let _ = d.mkcol("f2");
+    let _ = d.put("f2/a", b"a");
+    let _ = d.put("f2/b", b"b");
+    srv.set_fault_path(Some("f2"));
+    srv.fault(Fault::DupEntry);
+    let other = d.list("f");
+    let r = d.list("f2");
+    srv.set_fault_path(None);
+    t.check(&format!("dav faults: a listing's fault for f2: a listing of f leaves it, the one of f2 is faulted ({:?}, {:?})", other.as_ref().map(|l| l.entries.len()), r.as_ref().err()), other.is_ok_and(|l| l.entries.len() == 2) && matches!(r, Err(Error::Protocol(_))));
+    let _ = d.delete_dir("f2");
     srv.fault(Fault::MoveFail);
     t.check("dav faults: a MOVE that fails", none.move_to("f/p1", "f/p2", false).is_err() && srv.file("f/p1").is_some() && srv.file("f/p2").is_none());
     // MOVE is not tried again: one the server carried out whose answer was lost would find its

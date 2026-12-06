@@ -58,6 +58,10 @@ use crate::{CasError, CasResult};
 /// files of tmp/ this old are what a crash left
 const TMP_STALE_S: i64 = 86_400;
 
+/// the objects whose old versions this store sets aside in tmp/ (remote::tmp_name): every kind,
+/// as a put without posix-rename replaces any object that is there
+const ASIDES: &[Kind] = &[Kind::Config, Kind::Pack, Kind::Index, Kind::Snapshot];
+
 /// a repository in a folder of an SFTP server
 pub struct SftpStore {
     inner: Arc<Inner>,
@@ -218,7 +222,7 @@ impl SftpStore {
 
     // the old versions of `leaf` moved aside in tmp/ (their names), newest first
     fn aside(&self, leaf: &str) -> CasResult<Vec<String>> {
-        Ok(self.tmp_files()?.into_iter().filter(|(n, _, _)| tmp_name(n) == Some((leaf, true))).map(|(n, _, _)| n).collect())
+        Ok(self.tmp_files()?.into_iter().filter(|(n, _, _)| tmp_name(n, ASIDES) == Some((leaf, true))).map(|(n, _, _)| n).collect())
     }
 
     // rename `from` onto `to` (a file of `size` bytes; `replace`: posix-rename), the lock asked
@@ -261,7 +265,7 @@ impl SftpStore {
         let mut done: BTreeMap<String, bool> = BTreeMap::new();
         for (name, size, t) in &files {
             let path = i.at(&format!("tmp/{}", name));
-            let leaf = match tmp_name(name) {
+            let leaf = match tmp_name(name, ASIDES) {
                 None => continue,
                 Some((_, false)) => {
                     if now.is_some_and(|n| *t != 0 && n.saturating_sub(*t) >= TMP_STALE_S) && !remove(&path) {
@@ -306,7 +310,7 @@ impl SftpStore {
             }
         }
         for (n, size, _) in files {
-            let Some((leaf, true)) = tmp_name(&n) else { continue };
+            let Some((leaf, true)) = tmp_name(&n, ASIDES) else { continue };
             if let Some((k, id)) = aside_of(leaf) {
                 if k == kind && !out.iter().any(|(m, _)| *m == id) {
                     out.push((id, size));
@@ -351,7 +355,7 @@ impl Store for SftpStore {
             }
             let ours: fn(&netfs::sftp::proto::Name) -> bool = match e.name.as_str() {
                 "locks" => |f| f.attrs.is_file() && f.name.strip_suffix(".lock").is_some_and(lock::lock_name_ok),
-                "tmp" => |f| f.attrs.is_file() && tmp_name(&f.name).is_some(),
+                "tmp" => |f| f.attrs.is_file() && tmp_name(&f.name, ASIDES).is_some(),
                 _ => |_| false,
             };
             if !i.entries(&e.name)?.iter().all(ours) {

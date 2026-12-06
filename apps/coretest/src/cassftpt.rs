@@ -214,8 +214,10 @@ fn faults(t: &mut T, srv: &SftpSrv) {
     t.check("sftp faults: ... a file of its own in locks/: NotEmpty", matches!(Repo::create_in(ss(srv, "repos/strangelocks"), &opts(master, None, &signer)), Err(CasError::NotEmpty)));
     srv.set_file("repos/crashedupload/tmp/repo.json.0000000000000001aaaaaaaa", b"x");
     srv.set_file("repos/crashedupload/tmp/clock.0000000000000001aaaaaaaa", b"");
+    // (an old version of a pack too: without posix-rename a put replaces any object that way)
+    srv.set_file(&format!("repos/crashedupload/tmp/{}.pack.old.0000000000000002bbbbbbbb", "ab".repeat(32)), b"x");
     let r = Repo::create_in(ss(srv, "repos/crashedupload"), &opts(master, None, &signer));
-    t.check(&format!("sftp faults: ... an upload and a probe of the clock a crashed create left in tmp/ are no repository ({:?})", r.as_ref().err()), r.is_ok());
+    t.check(&format!("sftp faults: ... an upload, a probe of the clock and an old version of a pack a crashed create left in tmp/ are no repository ({:?})", r.as_ref().err()), r.is_ok());
     drop(r);
     srv.remove(&format!("{}/stray", p));
     let Ok(repo) = Repo::create_in(ss(srv, p), &opts(master, None, &signer)) else {

@@ -92,11 +92,13 @@ pub(crate) const ASIDE: &str = ".old.";
 pub(crate) const CLOCK: &str = "clock";
 
 /// A file of tmp/ a store makes, as (the object's file name, whether an old version moved
-/// aside): an upload `<leaf>.<suffix>` or `<leaf>.old.<suffix>`, `leaf` an object's file name
-/// (repo.json, <pack>.pack, <pack>.idx, <id>.snap), or a probe of the clock `clock.<suffix>`
-/// (leaf CLOCK), the suffix tmp_suffix's (24 hex digits).  Anything else in tmp/ is not the
-/// store's: never removed, and a place that holds it is no place for a new repository.
-pub(crate) fn tmp_name(name: &str) -> Option<(&str, bool)> {
+/// aside): an upload `<leaf>.<suffix>`, `leaf` an object's file name (repo.json, <pack>.pack,
+/// <pack>.idx, <id>.snap), an old version `<leaf>.old.<suffix>` of an object of a kind in
+/// `asides` (the kinds the store sets aside: DavStore repo.json and snapshots, SftpStore all), or
+/// a probe of the clock `clock.<suffix>` (leaf CLOCK), the suffix tmp_suffix's (24 hex digits).
+/// Anything else in tmp/ is not the store's: never removed, and a place that holds it is no place
+/// for a new repository.
+pub(crate) fn tmp_name<'a>(name: &'a str, asides: &[Kind]) -> Option<(&'a str, bool)> {
     let (head, suffix) = name.rsplit_once('.')?;
     if suffix.len() != 24 || !suffix.bytes().all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b)) {
         return None;
@@ -110,6 +112,7 @@ pub(crate) fn tmp_name(name: &str) -> Option<(&str, bool)> {
     };
     let object = [(Kind::Config, ".json"), (Kind::Pack, ".pack"), (Kind::Index, ".idx"), (Kind::Snapshot, ".snap")]
         .iter()
+        .filter(|(k, _)| !aside || asides.contains(k))
         .any(|(k, end)| leaf.strip_suffix(end).is_some_and(|stem| object_path(*k, stem).is_ok_and(|p| p.rsplit('/').next() == Some(leaf))));
     object.then_some((leaf, aside))
 }
