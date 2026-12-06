@@ -581,6 +581,24 @@ fn hostile(c: &mut Ctx) {
     let held = ra.bytes();
     ra.expire(41, t0 + 3_300_000);
     c.check(late == Ok(None) && held == 0 && ra.dropped == 1, || format!("hostile: a late piece after the timeout: {:?}, {} bytes held, {} dropped", late, held, ra.dropped));
+    // third review of #70: a message dropped when its last piece is already behind the window takes
+    // no place among the remembered ones; with them full of messages whose pieces can still come,
+    // none of those is pushed out, and a late piece of the oldest counts nothing again
+    let mut rg = netchan::frag::Reassembly::new(1000);
+    let s = 5000u16;
+    let p0 = rg.take(s, &piece(0, 2, &[1u8; 10]), s, t0);
+    for k in 0..netchan::frag::GONE as u16 {
+        // (255 pieces of 10 bytes promised: over 1000, dropped at once, remembered)
+        let _ = rg.take(s + 900 + k, &piece(0, 255, &[2u8; 10]), s + 900 + k, t0);
+    }
+    let full = rg.dropped;
+    let l = s + 1025;
+    let _ = rg.take(l, &piece(0, 2, &[3u8; 10]), l, t0);
+    let stale = rg.dropped;
+    let late = rg.take(s + 901, &piece(1, 255, &[2u8; 10]), l, t0);
+    c.check(p0 == Ok(None) && full == netchan::frag::GONE as u64 && stale == full + 1 && late == Ok(None) && rg.dropped == stale, || {
+        format!("hostile: a stale message beside {} remembered: {} dropped, {} after the stale one, {} after a late piece ({:?})", netchan::frag::GONE, full, stale, rg.dropped, late)
+    });
     // a message over max_unreliable: dropped whole, the connection stays
     let mut r = Rogue::new(ServerConfig { max_unreliable: 10_000, ..scfg });
     r.piece(60, 0, 2, &[2u8; 6000]);

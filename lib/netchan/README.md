@@ -114,7 +114,7 @@ client.max_unreliable();                     // what send takes: 65536
 The pieces are a packet kind of their own (FRAGMENT) with the sequence numbers, acks and seal of
 the others; a message of one payload still goes as one DATA packet, byte for byte as before. The
 receiver holds at most 16 messages under way per connection and 4 × `max_unreliable` bytes of
-pieces, drops a message that is not whole within a second, and drops a message in pieces over its
+pieces, over UDP drops a message that is not whole within a second (over a WebSocket it waits, below), and drops a message in pieces over its
 own `max_unreliable` whole (both sides must agree; a message of one payload goes as DATA and is not
 checked against it; `Stats::fragments_dropped` counts them, once while the receiver remembers the
 message: the last 64, until its last piece falls behind the receive window). A peer whose pieces

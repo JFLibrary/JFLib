@@ -465,7 +465,8 @@ ENet und GameNetworkingSockets es machen, keine eigene Methode.
   Sekunde; kommen Stücke von mehr als 16 Nachrichten durcheinander, weicht eine, auch ohne Verlust).
 - **Grenzen je Verbindung:** höchstens 16 Nachrichten im Bau und 4 × `max_unreliable` Bytes an Stücken, gezählt nach
   dem, was kam (für die angekündigte Anzahl wird nichts reserviert). Die älteste weicht, wenn eine neue keinen Platz hat;
-  eine unvollständige Nachricht geht nach einer Sekunde oder sobald ihre erste Nummer hinter das Fenster von 1024 fällt
+  eine unvollständige Nachricht geht über UDP nach einer Sekunde (über WebSocket wartet sie, unten) oder sobald ihre
+  erste Nummer hinter das Fenster von 1024 fällt
   (geprüft, sobald die neueste Nummer vorrückt, auch durch DATA: sonst traf nach einem Sprung der Nummern um mehr als das
   Fenster ein Rest von einst eine neue Nachricht mit derselben ersten Nummer, und beide mischten sich). Eine Nachricht über dem eigenen `max_unreliable` fällt ganz weg: ein ehrlicher Sender schneidet gleiche Stücke
   bis auf das letzte, also verrät schon ein Stück vor dem letzten, wie groß sie mindestens wird. Ausgehandelt wird
@@ -725,7 +726,7 @@ SDP und ohne fremde Server), kein STUN nach RFC 8489.
 | Zuverlässige Nachricht, Wartendes, Tempo | 1 MiB, 4 MiB, 128 KiB/s | `ServerConfig`, `ClientConfig` (`max_message`, `max_reliable_queued`, `reliable_bytes_per_s`) |
 | Stücke unterwegs, früh gekommene beim Empfänger | 256, 512 KiB | `reliable::WINDOW`, `reliable::EARLY_MAX` |
 | Unzuverlässige Nachricht in Stücken | 64 KiB (`max_unreliable`), höchstens 255 Stücke | `ServerConfig`, `ClientConfig`, `frag::MAX_PIECES` |
-| Nachrichten im Bau beim Empfänger, ihr Speicher, ihr Zeitlimit | 16, 4 × `max_unreliable`, 1 s | `frag::SLOTS`, `frag::FRAG_TIMEOUT_US` |
+| Nachrichten im Bau beim Empfänger, ihr Speicher, ihr Zeitlimit | 16, 4 × `max_unreliable`, 1 s (nur UDP) | `frag::SLOTS`, `frag::FRAG_TIMEOUT_US` |
 | Rendezvous: weitergeleitete Bytes je Vorstellung, Vorstellungen je Client, LAN-Adressen, Stanzen | 64 KiB/s (`relay_bytes_per_s`), 8, 4, alle 50 ms bis `punch_ms` (3 s) | `ServerConfig`, `rendezvous.rs`, `HostConfig` |
 | Staukontrolle (UDP): Anfangsfenster, kleinstes Fenster, Pacing | 10 Datagramme (höchstens 14 720 Bytes), 2 Datagramme, 1,25 × Fenster / Umlaufzeit; an (`congestion`), `send` nur beratend (`congestion_limits_send`) | `cc.rs`, `ServerConfig`, `ClientConfig` |
 | Pakete und Bytes je Sekunde je Client | 300, 256 KiB (UDP: verworfen; WebSocket: getrennt) | `ServerConfig` |
@@ -750,13 +751,13 @@ braucht rund 70 Pakete je Sekunde je Client, 300 lassen Luft für Stöße.
 | codec | 162 | Längen an ihren Grenzen (0, 125, 126, 65535, 65536), Masken an jedem Versatz gegen die einfache Schleife, Bytes einzeln, Steuerrahmen zwischen Fragmenten, jeder Close-Code 0 bis 5100, die Grenze des Decoders |
 | ws | 63 | Echo (Text, Binär, leer, 1 MiB in 16 Rahmen), Text in Rahmen von 3 Bytes (UTF-8 über Rahmen geteilt), Server → Client in Rahmen von 1000, Ping und Pong (auch zwischen Fragmenten), Close in beide Richtungen, Unterprotokolle; 14 kaputte Rahmen mit ihrem Close-Code (unmaskiert, RSV, Opcodes, fragmentierter Ping, Fortsetzung ohne Anfang, neue Nachricht mitten in einer, UTF-8, Close-Codes, Close mit einem Byte) und 5 kaputte Köpfe (zu langer Ping, Längen nicht in kürzester Form, oberstes Bit, 4 GiB angekündigt); die Grenzen (Rahmen 1009 vor der Nutzlast, Nachricht 1009, Fragmente 1008, Nachrichten- und Byte-Rate 1008, Leerlauf 1001 nach 300 ms, Ping nach 200 ms); Fehler im Handschlag (ohne Schlüssel, kurzer Schlüssel, POST, ohne Upgrade, fremder und fehlender Origin, Version 8 mit 426, `max_connections` mit 503, Pfad ohne WebSocket) und beim Client (falsches Accept, keine Antwort in `handshake_ms`); Stopp des Servers mit offenen Verbindungen (1001); 32 Clients gleichzeitig mit je 200 Echos; Senden von einem zweiten Thread |
 | deflate | 173 | permessage-deflate (seit 2h): die Aushandlung als Zeichenketten (15 Angebote, die der Server nimmt, 14, die er ablehnt, 7 Kopfzeilen, die keine Liste sind; 9 Antworten, die der Client nimmt, 15, die er ablehnt; 1152 Paare von Einstellungen, bei denen beide Seiten dieselbe Einigung sehen), die Beispiele aus RFC 7692 7.2 (BFINAL, auch mit Daten danach im selben und im nächsten Rahmen, zwei Blöcke, leere Nachricht, zwei Rahmen, ein Ping dazwischen) in Stücken von 1, 3 und 1000 Bytes, RSV-Fehler (1002) und kaputte DEFLATE-Daten (1007), 64 Ströme mit je 40 Nachrichten über alle Fenster von 8 bis 15 Bits, Stufen und mit und ohne Kontextübernahme, die Grenzen (genau `max_message` entpackt, ein Byte darüber, 1 MiB Nullen in einem und in vier Rahmen, `max_frame`, `max_fragments`, `take_inflated`); auf Loopback netio gegen sich mit mehreren Einstellungen, ein Client von Hand (die Hellos aus RFC 7692 kommen komprimiert zurück, eine kaputte Kopfzeile bekommt 400, Bomben gegen `max_message` und `bytes_per_s`, Rahmen unter der Rate, die zusammen mehr als der Eimer wachsen, `threshold`), das Wachstum je Rahmen ohne Gutschrift, `next_charged` nach jedem Rahmen einer Lieferung und das Wachstum des Rahmens über `max_message`; 33 500 Nachrichten ohne Kontextübernahme (über das Umbasieren der Positionen des Encoders hinaus) und ein Server von Hand (Antworten, die der Client ablehnt, auch ein leeres Feld; RSV1 auf einem Ping und ohne Aushandlung); `Sec-WebSocket-Extensions` in `ClientConfig::headers` |
-| sim | 226 | der Kanal auf einem simulierten Netz mit virtueller Uhr (siehe unten) |
+| sim | 233 | der Kanal auf einem simulierten Netz mit virtueller Uhr (siehe unten) |
 | reliable | 53 | der zuverlässige Teilkanal auf demselben simulierten Netz (seit U10, siehe unten) |
-| frag | 167 | unzuverlässige Nachrichten in Stücken auf demselben simulierten Netz (seit U28a, siehe unten) |
+| frag | 168 | unzuverlässige Nachrichten in Stücken auf demselben simulierten Netz (seit U28a, siehe unten) |
 | cc | 53 | die Staukontrolle an einem Engpass gegen ein TCP Reno (seit U28b, siehe unten) |
 | nat | 54 | NAT-Traversal in einem simulierten Internet mit NATs (seit U28c, siehe unten) |
 | udp | 35 | Kanal über UDP auf Loopback (IPv4, IPv6): 2000 Echos bis 1200 Bytes, alle geliefert, Grenzen der Nutzlast, 12 zuverlässige Nachrichten bis 100 KB hin und zurück, 40 unzuverlässige von 1201 Bytes bis 64 KiB in Stücken hin und zurück, zwei `Host`s, die sich über einen `Server` als Rendezvous treffen (direkt und weitergeleitet, je eine Nachricht hin und zurück und 20 000 Bytes zuverlässig), ein `Host` mit kleinen Configs und einer Verbindung von 1400 Bytes (1000 Bytes kommen an, `core()` und `flush()` senden, an 0.0.0.0 die LAN-Adressen der Schnittstellen), Trennen, Stopp des Servers (`BYE_SHUTDOWN`), Clients ohne `poll` laufen ab, `max_connections`, fremde Protokoll-Id, der statische Schlüssel (der richtige verbindet und hat ein Echo, ein anderer endet mit `ServerKey`), niemand da (`ConnectTimeout`), die Berechtigungen (192.0.2.1 und 0.0.0.0:45678 abgelehnt) |
-| wschan | 25 | Kanal über WebSocket: 2000 Echos bis 8000 Bytes in Reihenfolge, 60 KB am Stück, 12 zuverlässige Nachrichten hin und zurück, Trennen; Nachrichten in Stücken an der Grenze der Warteschlangen (`NotConnected` vor `Connected`, `Size` statt `Backlog`, die größte passende hin und zurück); 12 UDP- und 12 WebSocket-Clients an einem Server mit je 200 Echos; falscher Pfad; Berechtigungen; der WebSocket-Typ von `netchan` gegen den Echo-Server von `netio` |
+| wschan | 26 | Kanal über WebSocket: 2000 Echos bis 8000 Bytes in Reihenfolge, 60 KB am Stück, 12 zuverlässige Nachrichten hin und zurück, Trennen; Nachrichten in Stücken an der Grenze der Warteschlangen (`NotConnected` vor `Connected` und nach dem Ende des WebSockets, bevor `poll` es meldet, `Size` statt `Backlog`, die größte passende hin und zurück); 12 UDP- und 12 WebSocket-Clients an einem Server mit je 200 Echos; falscher Pfad; Berechtigungen; der WebSocket-Typ von `netchan` gegen den Echo-Server von `netio` |
 | fuzz | 11 | 2,57 Mio. Fälle mit festem Seed (siehe unten) |
 
 Die Simulation (`sim`) ist die unabhängige Referenz für den Kanal: Ein Hauptbuch je Richtung hält fest, was unter
@@ -794,8 +795,9 @@ Grenzen: 1200 Bytes als DATA, 1201 als zwei Stücke, 255 Stücke, eines mehr `Si
 einmal gezählt und bleibt verbunden; über einen Strom bis 60 000 Bytes in Reihenfolge, jedes `send` genau einmal
 `Delivered`. Feindliche Gegenüber über einen Strom: Stücke außer der Reihe, eine Flut von 10 000 ersten Stücken (höchstens
 16 im Bau), erste Stücke von 60 000 Bytes gegen 4 × `max_unreliable` (danach kommt eine ganze Nachricht durch), ein Stück,
-das mehr verspricht als erlaubt (sofort verworfen, einmal gezählt), eine unvollständige Nachricht (nach 1 s
-weg), eine über `max_unreliable`, `max_unreliable` 0, sechs kaputte Köpfe und Anzahlen (getrennt). Das Fuzzing nimmt
+das mehr verspricht als erlaubt (sofort verworfen, einmal gezählt), eine unvollständige Nachricht (über UDP nach 1 s
+weg, an der Tabelle selbst geprüft; über den Strom kommen Stücke im Abstand von 1,1 s noch an), eine verworfene Nachricht,
+deren letztes Stück schon hinter dem Fenster liegt, neben 64 gemerkten (sie verdrängt keine), eine über `max_unreliable`, `max_unreliable` 0, sechs kaputte Köpfe und Anzahlen (getrennt). Das Fuzzing nimmt
 FRAGMENT und RELIABLE in den Paketen und zufällige Stücke in die Verbindung (nie mehr als 4 × `max_unreliable` im
 Speicher).
 
