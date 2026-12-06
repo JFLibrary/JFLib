@@ -58273,7 +58273,8 @@ and for WebDAV, on netio's HTTP client, and for SFTP over any netio::Stream (an 
   Retry      how often an idempotent request is tried again after a transient failure (the
              connection, 500 / 502 / 503 / 504, 429, S3's SlowDown) and how long it waits;
              the _if calls ask the caller before every try, the first too (a write it may no
-             longer make, its lock lost meanwhile, is not made) -- except netio's own resend
+             longer make, its lock lost meanwhile, is not made: Stopped before the first try,
+             the error of the try before after a failed one) -- except netio's own resend
              on a pooled connection: such callers want a client without a pool.  A repeated
              write is safe only without another writer of the same name: a put whose answer
              was lost and is sent again replaces what another wrote meanwhile (Retry::NONE
@@ -58364,7 +58365,8 @@ dav -- a WebDAV client (RFC 4918) on netio's HTTP client: files and folders belo
                                      source gone); dav.retry() for a caller's own tries
   dav.delete(path) / delete_dir(path)   one that is not there is fine; a folder with all in it
   dav.delete_if(path, go)            sent only while go() says so (before every try, the
-                                     first too: Stopped)
+                                     first too: Stopped before the first, the error of the
+                                     try before after a failed one)
   dav.list(dir) -> Listing           PROPFIND Depth 1: the members of a folder (name, folder or
                                      not, size, time, ETag) and the server's clock; NotFound
   dav.stat(path) -> Option<Entry>    PROPFIND Depth 0 ("dir/": a folder, asked with its '/')
@@ -58513,7 +58515,8 @@ top of this has to keep that in mind (cas::remote::DavStore does).
   has the lock
 - **`fn refresh_if(&self, path: &str, token: &str, timeout_s: u32, go: &dyn Fn() -> bool) -> Result<Option<Lock>>`**
   refresh, asking `go` before every try, the first too (a holder whose time is up does not
-  renew the server's lock for another timeout: Stopped).  netio does not send a LOCK again
+  renew the server's lock for another timeout: Stopped before the first try, the failure
+  before after a failed one).  netio does not send a LOCK again
   by itself on a pooled connection (it is not among the methods netio takes for
   idempotent), so here `go` is asked before every request that goes out.
 - **`fn unlock(&self, path: &str, token: &str) -> Result<()>`**
@@ -58539,7 +58542,8 @@ R2, rclone serve s3, ...), signed with SigV4
   bucket.delete(key)                         a key that is not there is fine
   put_if / delete_if(.., go)                 sent only while go() says so, asked before every
                                              try, the first too (a caller whose lock was lost
-                                             meanwhile stops: Stopped)
+                                             meanwhile stops: Stopped before the first try,
+                                             the error of the try before after a failed one)
   bucket.list(prefix, delimiter) -> Listing  ListObjectsV2, every page: objects (key, size,
                                              time, ETag), common prefixes, the server's clock
 
@@ -58653,7 +58657,7 @@ GET, HEAD, PUT of the same bytes, DELETE).
   remove an object; one that is not there is fine
 - **`fn delete_if(&self, key: &str, go: &dyn Fn() -> bool) -> Result<()>`**
   delete, asking `go` before every try, the first too: a removal the caller may no longer
-  make is not sent (Stopped) or not tried again.  Not asked: netio's own resend on a pooled
+  make is not sent (Stopped) or not tried again (the failure before is the answer).  Not asked: netio's own resend on a pooled
   connection (as put_if: a client without a pool where that matters)
 - **`fn list(&self, prefix: &str, delimiter: Option<&str>) -> Result<Listing>`**
   every object whose key starts with `prefix`; with a delimiter ("/") only those with no
@@ -58746,8 +58750,9 @@ lost), it would find its source gone (NotFound), so it is the caller's to try ag
   was synced (fsync@openssh.com asked for and offered).  Its size afterwards must be the
   bytes written, and CLOSE must succeed.
 - **`fn write_file_if(&self, path: &str, data: &[u8], how: Write, go: &dyn Fn() -> bool) -> Result<bool>`**
-  write_file, asking `go` before every try, the first too (Stopped), and before it is tried
-  again after a broken connection (a renewal of a lock object: not after lost_ms)
+  write_file, asking `go` before every try, the first too (Stopped before the first), and
+  before it is tried again after a broken connection (the connection's error then; a renewal
+  of a lock object: not after lost_ms)
 - **`fn list(&self, dir: &str) -> Result<Vec<Name>>`**
   the entries of a folder, without "." and ".."; NotFound when it is not there
 - **`fn mkdir(&self, path: &str) -> Result<bool>`**

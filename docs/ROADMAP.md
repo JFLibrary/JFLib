@@ -3157,10 +3157,14 @@ Crates, die einer JF-App folgen:
   DELETE freigibt; PROPFIND-Fehler des Testservers warten auf einen Pfad innerhalb von `fault_path`;
   `tmp_name` kennt Altstände nur von `repo.json` und Snapshots; ein Delimiter direkt nach dem Präfix ergibt
   ein eigenes CommonPrefix (`reports//`); eine Reservierung, deren MOVE-Antwort verloren ging, gilt nur
-  bei fehlender Quelle und vorhandenem Ziel als eigene, sonst wird der mögliche Rest genannt.
+  bei fehlender Quelle und vorhandenem Ziel als eigene, sonst wird der mögliche Rest genannt. Aus dem zehnten
+  Review: beide Wettlauf-Tests prüfen direkt, dass die Sperre von `repo.json` während des gehaltenen PUT bzw.
+  DELETE belegt ist (ein Leser kehrt nicht zurück); die Doku trennt `Stopped` vor dem ersten Versuch vom
+  Fehler des Versuchs davor; `netfs_interop.py` nennt auch die eigene Claim-Datei und nach einem unklaren
+  MKCOL den Laufordner als möglichen Rest.
   Geprüft in `coretest --only netfs`
   (188, mit einem WebDAV-Server des Tests, der seine
-  Antworten bricht) und `--only cas` (419: der ganze Ablauf mit Server-Sperre und mit Sperrobjekten, halb
+  Antworten bricht) und `--only cas` (421: der ganze Ablauf mit Server-Sperre und mit Sperrobjekten, halb
   gespeicherte PUTs, das gescheiterte Ersetzen von `repo.json` und eines Snapshots, Wiederholungen nach dem
   Verlust der Sperre, gc bei kaputtem PROPFIND; jeder Schutz fiel entfernt durch), mit
   `netfs_interop.py` gegen `rclone serve webdav` (116; rclone beantwortet ein MKCOL auf einen vorhandenen
@@ -3193,7 +3197,7 @@ Crates, die einer JF-App folgen:
   ohne posix-rename ersetzte `put` nur `repo.json`, andere Objekte nicht (der Store-Vertrag verlangt es;
   die Bit-Kipp-Probe des Ablaufs fiel). Geprüft in `coretest --only netfs` (183: Codec in beide Richtungen,
   ein SFTP-Server des Tests, der Verbindungen abreißt, kurz antwortet, halb speichert, falsche IDs und zu
-  große Pakete schickt; mit U26a und U26b 244) und `--only cas` (560; die Schutzmechanismen fielen entfernt
+  große Pakete schickt; mit U26a und U26b 244) und `--only cas` (562; die Schutzmechanismen fielen entfernt
   durch), mit
   `netfs_interop.py` gegen OpenSSH 10.2 (sshd + sftp-server über `netio::ssh`, 66 Prüfungen; OpenSSHs `sftp`
   und curls `sftp://` daneben), BackupCraft `http_smoke.py` und `tools/bc_crash.py`. Gestartet wird

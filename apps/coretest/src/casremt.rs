@@ -1030,6 +1030,22 @@ fn faults(t: &mut T, srv: &S3Srv) {
     retention_race(t, srv, &signer, master);
 }
 
+// Whether the lock of repo.json is held: a reader of it (immutable_days) started now has not
+// come back after a while.  The thread is joined once what holds the lock is let go.
+fn cfg_held(repo: &Arc<Repo>) -> (bool, Option<plat::Thread>) {
+    let done = Arc::new(AtomicBool::new(false));
+    let (r, d) = (repo.clone(), done.clone());
+    let th = plat::thread_spawn(
+        256 * 1024,
+        Box::new(move || {
+            let _ = r.immutable_days();
+            d.store(true, Ordering::SeqCst);
+        }),
+    );
+    plat::sleep_ms(200);
+    (th.is_some() && !done.load(Ordering::SeqCst), th)
+}
+
 // A deletion that starts while a change of repo.json is on its way (a raise of the retention
 // that goes through, its answer lost): it waits for the change and goes by what is stored, never
 // by the 0 days in memory it would have read before the change reported its error.
@@ -1049,8 +1065,10 @@ fn retention_race(t: &mut T, srv: &S3Srv, signer: &Keypair, master: [u8; 32]) {
     let deleted: Arc<Mutex<Option<CasResult<()>>>> = Arc::new(Mutex::new(None));
     let (r1, out1) = (repo.clone(), raised.clone());
     let raise = plat::thread_spawn(256 * 1024, Box::new(move || *out1.lock() = Some(r1.set_immutable_days(30))));
-    // (repo.json with 30 days is stored, the answer not yet back)
+    // (repo.json with 30 days is stored, the answer not yet back -- the raise holds the lock of
+    // repo.json through its write: a reader of it waits)
     let stored = until(&inside);
+    let (held_in_put, probe1) = cfg_held(&repo);
     read_snap.store(false, Ordering::SeqCst);
     let (r2, out2) = (repo.clone(), deleted.clone());
     let delete = plat::thread_spawn(256 * 1024, Box::new(move || *out2.lock() = Some(r2.delete_snapshot("r1", 1_800_000_000 + 86_400))));
@@ -1061,11 +1079,12 @@ fn retention_race(t: &mut T, srv: &S3Srv, signer: &Keypair, master: [u8; 32]) {
     let undecided = deleted.lock().is_none();
     hold.store(false, Ordering::SeqCst);
     let started = raise.is_some() && delete.is_some();
-    for th in [raise, delete].into_iter().flatten() {
+    for th in [raise, delete, probe1].into_iter().flatten() {
         th.join();
     }
     let raised = raised.lock().take();
     let deleted = deleted.lock().take();
+    t.check("s3 faults: ... the raise holds the lock of repo.json through its write (a reader waits)", held_in_put);
     t.check(&format!("s3 faults: a deletion while a raise of the retention is on its way (its answer lost) goes by the stored 30 days ({:?}, {:?})", raised, deleted), made && stored && reached && undecided && started && matches!(raised, Some(Err(_))) && matches!(deleted, Some(Err(CasError::Immutable(_)))));
     t.check("s3 faults: ... the snapshot is kept", repo.snapshot_ids().iter().any(|s| s == "r1"));
     // the other way round: a raise that comes while a deletion it would forbid is on its way
@@ -1080,6 +1099,8 @@ fn retention_race(t: &mut T, srv: &S3Srv, signer: &Keypair, master: [u8; 32]) {
     let (r3, out3) = (repo.clone(), deleted2.clone());
     let delete = plat::thread_spawn(256 * 1024, Box::new(move || *out3.lock() = Some(r3.delete_snapshot("r2", 1_800_000_000 + 40 * 86_400))));
     let deleting = until(&in_d);
+    // (the deletion holds the lock of repo.json through its DELETE: a reader of it waits)
+    let (held_in_delete, probe2) = cfg_held(&repo);
     read_cfg.store(false, Ordering::SeqCst);
     let raise_go = Arc::new(AtomicBool::new(false));
     let (r4, out4, go4) = (repo.clone(), raised2.clone(), raise_go.clone());
@@ -1098,9 +1119,10 @@ fn retention_race(t: &mut T, srv: &S3Srv, signer: &Keypair, master: [u8; 32]) {
     let raised_meanwhile = raised2.lock().is_some() || read_cfg.load(Ordering::SeqCst) || srv.object(&config) != before;
     hold_d.store(false, Ordering::SeqCst);
     let started = delete.is_some() && raise.is_some();
-    for th in [delete, raise].into_iter().flatten() {
+    for th in [delete, raise, probe2].into_iter().flatten() {
         th.join();
     }
+    t.check("s3 faults: ... the deletion holds the lock of repo.json through its DELETE (a reader waits)", held_in_delete);
     let deleted = deleted2.lock().take();
     let raised = raised2.lock().take();
     t.check(&format!("s3 faults: a raise while a deletion is on its way waits for the delete ({:?}, {:?}, raised meanwhile {})", deleted, raised, raised_meanwhile), deletable && deleting && raising && started && !raised_meanwhile && matches!(deleted, Some(Ok(()))) && matches!(raised, Some(Ok(()))) && repo.immutable_days() == 60);

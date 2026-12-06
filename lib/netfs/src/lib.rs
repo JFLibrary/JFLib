@@ -21,7 +21,8 @@
 //   Retry      how often an idempotent request is tried again after a transient failure (the
 //              connection, 500 / 502 / 503 / 504, 429, S3's SlowDown) and how long it waits;
 //              the _if calls ask the caller before every try, the first too (a write it may no
-//              longer make, its lock lost meanwhile, is not made) -- except netio's own resend
+//              longer make, its lock lost meanwhile, is not made: Stopped before the first try,
+//              the error of the try before after a failed one) -- except netio's own resend
 //              on a pooled connection: such callers want a client without a pool.  A repeated
 //              write is safe only without another writer of the same name: a put whose answer
 //              was lost and is sent again replaces what another wrote meanwhile (Retry::NONE

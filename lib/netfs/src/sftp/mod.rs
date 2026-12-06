@@ -477,8 +477,9 @@ impl Sftp {
         self.write_file_if(path, data, how, &|| true)
     }
 
-    /// write_file, asking `go` before every try, the first too (Stopped), and before it is tried
-    /// again after a broken connection (a renewal of a lock object: not after lost_ms)
+    /// write_file, asking `go` before every try, the first too (Stopped before the first), and
+    /// before it is tried again after a broken connection (the connection's error then; a renewal
+    /// of a lock object: not after lost_ms)
     pub fn write_file_if(&self, path: &str, data: &[u8], how: Write, go: &dyn Fn() -> bool) -> Result<bool> {
         self.op_with(true, go, |s| {
             let flags = open::WRITE | open::CREAT | open::TRUNC | if how.exclusive { open::EXCL } else { 0 };

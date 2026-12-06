@@ -13,7 +13,8 @@
 //   bucket.delete(key)                         a key that is not there is fine
 //   put_if / delete_if(.., go)                 sent only while go() says so, asked before every
 //                                              try, the first too (a caller whose lock was lost
-//                                              meanwhile stops: Stopped)
+//                                              meanwhile stops: Stopped before the first try,
+//                                              the error of the try before after a failed one)
 //   bucket.list(prefix, delimiter) -> Listing  ListObjectsV2, every page: objects (key, size,
 //                                              time, ETag), common prefixes, the server's clock
 //
@@ -389,7 +390,7 @@ impl Bucket {
     }
 
     /// delete, asking `go` before every try, the first too: a removal the caller may no longer
-    /// make is not sent (Stopped) or not tried again.  Not asked: netio's own resend on a pooled
+    /// make is not sent (Stopped) or not tried again (the failure before is the answer).  Not asked: netio's own resend on a pooled
     /// connection (as put_if: a client without a pool where that matters)
     pub fn delete_if(&self, key: &str, go: &dyn Fn() -> bool) -> Result<()> {
         let r = self.send_if(&Call::new("DELETE", Some(key)), go)?;
