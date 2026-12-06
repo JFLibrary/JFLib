@@ -48,6 +48,7 @@ pub fn run(t: &mut T) {
     repair_cut_off(t);
     check_disk_slots(t);
     emptied_store(t);
+    zeroed_slots_kept(t);
 }
 
 fn wal_of(dir: &str) -> String {
@@ -685,5 +686,41 @@ fn emptied_store(t: &mut T) {
     let _ = plat::fs::mkdir_private(&dir);
     let _ = plat::write_file(&data_of(&dir), &[0u8; 8192]);
     t.check("emptied store: without wal.log a cut-off first open starts anew", Store::open_with(&dir, opts()).is_ok_and(|s| s.recovery().repaired.is_none() && s.put("c", "a", rec(1)).is_ok()));
+    rm(&dir);
+}
+
+
+/// both meta slots zeroed while the data pages are still there: a repair keeps the file (as
+/// data.bad, or data.bad.2 when an earlier repair's data.bad is there) before it starts again
+/// from the log
+fn zeroed_slots_kept(t: &mut T) {
+    let dir = tmp("store3-zeroed-kept");
+    {
+        let Some(s) = opened(t, &dir, Store::open_with(&dir, opts())) else { return };
+        let _ = s.write(|_, tx| {
+            for i in 0..40u64 {
+                tx.put("c", &format!("a{i:02}"), Value::object([("n", Value::u64(i)), ("pad", Value::string("k".repeat(200)))]));
+            }
+            Ok::<(), StoreError>(())
+        });
+        let _ = s.compact();
+        let _ = s.put("c", "late", rec(1));
+    }
+    let path = data_of(&dir);
+    let mut b = plat::read_file(&path).unwrap_or_default();
+    let size = b.len();
+    if size > 8192 {
+        b[..8192].fill(0);
+    }
+    let _ = plat::write_file(&path, &b);
+    // an earlier repair's data.bad
+    let earlier = plat::fs::join(&dir, "data.bad");
+    let _ = plat::write_file(&earlier, b"an earlier repair");
+    t.check("zeroed slots: (the data pages are there)", size > 8192);
+    t.check("zeroed slots: refused without repair", matches!(Store::open_with(&dir, opts()), Err(StoreError::Corrupt(_))));
+    let s = Store::open_with(&dir, Options { repair: true, ..opts() });
+    t.check("zeroed slots: repair starts again from the log", s.as_ref().is_ok_and(|s| s.get("c", "late") == Some(rec(1)) && s.recovery().repaired.as_ref().is_some_and(|r| r.contains("data.bad.2"))));
+    drop(s);
+    t.check("zeroed slots: ... and keeps the file, the earlier data.bad untouched", plat::read_file(&plat::fs::join(&dir, "data.bad.2")).is_some_and(|k| k == b) && plat::read_file(&earlier).is_some_and(|e| e == b"an earlier repair"));
     rm(&dir);
 }

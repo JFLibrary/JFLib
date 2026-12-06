@@ -159,7 +159,9 @@ pub struct Options {
     pub snapshot_bytes: u64,
     /// cut a damaged log at the damage instead of refusing to open, and save what can be read of
     /// a damaged page file (damaged pages and the records on them are lost).  A page file with
-    /// no valid meta page at all is kept as data.bad (an older one is replaced) and the store
+    /// no valid meta page at all is kept as data.bad (data.bad.2, .3, ... when the name is
+    /// taken: nothing is overwritten; two empty slots with nothing behind them hold nothing to
+    /// keep) and the store
     /// starts again from the log (so does one whose data.jfs is empty): after a checkpoint that
     /// is the transactions since it only.  The one exception: a file of no more than its two
     /// meta slots, nothing in them that claims more than the first generation and no wal.log in
@@ -1409,7 +1411,7 @@ impl Store {
                 plat::fs::sync_dir(dir);
                 (0, None)
             }
-            Found::Damaged(_, claim) => {
+            Found::Damaged(size, claim) => {
                 if !opts.repair {
                     return Err(StoreError::Corrupt(format!("{} has no valid meta page (open with repair to start again from the log)", DATA_FILE)));
                 }
@@ -1417,19 +1419,22 @@ impl Store {
                 if let Some(why) = wal::key_check(&wal_bytes, pager.keys.as_ref()) {
                     return Err(StoreError::Key(why));
                 }
-                if claim.is_some() {
-                    // the old file stays beside: its pages may hold more than the log
-                    let bad_path = join(dir, BAD_FILE);
+                if claim.is_some() || size > 2 * PAGE as u64 {
+                    // the old file stays beside, under a name nothing else holds (an earlier
+                    // repair's data.bad stays as it is): its pages may hold more than the log
+                    let bad = (1..)
+                        .map(|n: u32| if n == 1 { String::from(BAD_FILE) } else { format!("{}.{}", BAD_FILE, n) })
+                        .find(|b| plat::fs::stat(&join(dir, b)).is_none())
+                        .unwrap_or_else(|| String::from(BAD_FILE));
                     pager.close();
-                    let moved = plat::rename(&data_path, &bad_path);
+                    let moved = plat::rename(&data_path, &join(dir, &bad));
                     pager.reopen(&data_path)?;
                     if !moved {
                         return Err(io("cannot rename", &data_path));
                     }
-                    rec.repaired = Some(format!("{} had no valid meta page: it is kept as {}, the store starts again from the log", DATA_FILE, BAD_FILE));
+                    rec.repaired = Some(format!("{} had no valid meta page: it is kept as {}, the store starts again from the log", DATA_FILE, bad));
                 } else {
-                    // both slots empty: a repair like this one that did not finish (its data.bad
-                    // stays as it is)
+                    // two empty slots and nothing behind them: nothing to keep
                     rec.repaired = Some(format!("{} had no meta page: the store starts again from the log", DATA_FILE));
                 }
                 // no meta page until the replayed records are durable (settle below): a repair

@@ -3046,7 +3046,7 @@ Crates, die einer JF-App folgen:
   nicht. Ein Meta-Write ohne Sync, ein nicht dauerhaft geleertes Log oder eine
   nach dem Umbenennen nicht wieder geöffnete Seitendatei sperren jetzt weitere Writes bis zum nächsten Öffnen
   (ohne Fehlerinjektion in `plat` nicht testbar).
-  Geprüft in `coretest --only datastore` (241, unter Wine 236: fünf Checks schreiben in eine offene Datei; ein Zufallsmodell gegen eine `BTreeMap` mit
+  Geprüft in `coretest --only datastore` (245, unter Wine 240: fünf Checks schreiben in eine offene Datei; ein Zufallsmodell gegen eine `BTreeMap` mit
   Teilen, Zusammenlegen, Überlaufseiten, kleinen Checkpoints und Wiederöffnen, im Klartext und versiegelt;
   20 000 Datensätze und einer zu 3 MiB; Meta-Slots, beschädigte und alte Seiten, Umwandlung, `vacuum`; das
   Index-Zufallsmodell über Wiederöffnen), mit `tools/ds_crash.py` (430 Kills unter Linux, im Klartext und

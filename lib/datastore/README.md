@@ -157,7 +157,8 @@ while reading is left out by `get`, `list`, `filter` and `ids` (`scan` stops wit
 saves what can be read, while an open without it knows of no damage until a read finds it again.
 An I/O error of a read is no damage and refuses no commit: readers that return a `Result` return
 it, the others give what they read before it.
-A page file without any valid meta page is kept as `data.bad` by a repair, and the store starts
+A page file without any valid meta page is kept as `data.bad` by a repair (as `data.bad.2`, `.3`
+and so on when that name is taken: an earlier one is not overwritten), and the store starts
 again from the log, which after a checkpoint holds only the transactions since: keep a copy of the
 folder before repairing. (Only a file of no more than its two slots, with nothing that claims more
 than the first generation and no `wal.log` beside it -- a new store cut off while its first meta

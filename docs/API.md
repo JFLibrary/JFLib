@@ -46983,7 +46983,9 @@ open).
     beyond this; the changes since the last one are held in memory
   - `repair: bool` -- cut a damaged log at the damage instead of refusing to open, and save what can be read of
     a damaged page file (damaged pages and the records on them are lost).  A page file with
-    no valid meta page at all is kept as data.bad (an older one is replaced) and the store
+    no valid meta page at all is kept as data.bad (data.bad.2, .3, ... when the name is
+    taken: nothing is overwritten; two empty slots with nothing behind them hold nothing to
+    keep) and the store
     starts again from the log (so does one whose data.jfs is empty): after a checkpoint that
     is the transactions since it only.  The one exception: a file of no more than its two
     meta slots, nothing in them that claims more than the first generation and no wal.log in
