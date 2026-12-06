@@ -1,7 +1,8 @@
 // chantest -- lib/netchan on real loopback sockets: the UDP channel and the channel over a
 // WebSocket, one server for both, echoes, acks, disconnects, timeouts, caps, the protocol id, the
 // app's permissions; the reliable channel there and back (large messages in chunks, in order);
-// netchan's own WebSocket client type against netio's echo server
+// unreliable messages over one payload there and back in pieces (UDP); netchan's own WebSocket
+// client type against netio's echo server
 
 use alloc::collections::VecDeque;
 use alloc::format;
@@ -9,8 +10,8 @@ use alloc::string::String;
 use alloc::sync::Arc;
 use alloc::vec::Vec;
 
-use netchan::endpoint::{ClientConfig, ClientEvent, ServerConfig, ServerEvent};
-use netchan::{packet, Client, Endpoint, Error, Reason, Server, Transport, WebSocket, WsMessage, WsState};
+use netchan::endpoint::{ClientConfig, ClientEvent, ServerConfig, ServerEvent, State};
+use netchan::{packet, server, Client, Endpoint, Error, Reason, Server, Transport, WebSocket, WsMessage, WsState};
 use plat::net::{IpAddr, NetErrorKind, SocketAddr};
 use plat::sync::Mutex;
 
@@ -41,6 +42,27 @@ pub struct Seen {
 /// echoes a server could not send yet (Backlog: a busy machine, the client's link full), with the
 /// server's address: sent in order before newer ones, also by the next pump of that server
 static ECHO: Mutex<VecDeque<(usize, u32, Vec<u8>)>> = Mutex::new(VecDeque::new());
+/// the echoes the server sent: its number for each and a hash of the bytes (frag_echo compares the
+/// number its client got with it)
+static ECHOED: Mutex<Vec<(u16, u64)>> = Mutex::new(Vec::new());
+
+fn fnv(d: &[u8]) -> u64 {
+    d.iter().fold(0xcbf2_9ce4_8422_2325u64, |h, &b| (h ^ b as u64).wrapping_mul(0x100_0000_01b3))
+}
+
+// echo `d` to client `id` -> false: Backlog (try again later)
+fn echo(server: &mut Server, id: u32, d: &[u8]) -> bool {
+    match server.send(id, d) {
+        Err(Error::Backlog) => false,
+        Ok(seq) => {
+            if d.len() > 1200 {
+                ECHOED.lock().push((seq, fnv(d)));
+            }
+            true
+        }
+        Err(_) => true,
+    }
+}
 
 /// poll the server (echoing every message back to its sender) and the clients for `ms`, or until
 /// `done` holds
@@ -54,7 +76,7 @@ pub fn pump(server: &mut Server, clients: &mut [Client], seen: &mut [Seen], ms: 
             let mut q = ECHO.lock();
             q.retain(|e| e.0 == me);
             while let Some((_, id, d)) = q.front() {
-                if server.send(*id, d) == Err(Error::Backlog) {
+                if !echo(server, *id, d) {
                     break;
                 }
                 q.pop_front();
@@ -63,7 +85,7 @@ pub fn pump(server: &mut Server, clients: &mut [Client], seen: &mut [Seen], ms: 
         while let Some(e) = server.poll() {
             if let ServerEvent::Message { id, data, .. } = &e {
                 let mut q = ECHO.lock();
-                if !q.is_empty() || server.send(*id, data) == Err(Error::Backlog) {
+                if !q.is_empty() || !echo(server, *id, data) {
                     q.push_back((me, *id, data.clone()));
                 }
             }
@@ -180,6 +202,36 @@ fn reliable_echo(c: &mut Ctx, name: &str, server: &mut Server, cl: &mut Client) 
     c.check(back == msgs, || format!("{}: reliable: {} of {} messages ({} bytes) back whole and in order", name, back.len(), msgs.len(), bytes));
 }
 
+/// unreliable messages over one payload (in pieces, FRAGMENT), echoed by the server: each back whole
+/// and unchanged, under the number of its first piece's send at the server's side
+fn frag_echo(c: &mut Ctx, name: &str, server: &mut Server, cl: &mut Client) {
+    let sizes = [1201usize, 5000, 30_000, netchan::conn::MAX_UNRELIABLE];
+    let msgs: Vec<Vec<u8>> = (0..40).map(|i| (0..sizes[i % 4]).map(|k| (k * 11 + i * 3) as u8).collect()).collect();
+    let mut seen = [Seen::default()];
+    ECHOED.lock().clear();
+    for m in &msgs {
+        if let Err(e) = cl.send(m) {
+            c.check(false, || format!("{}: send of {} bytes: {}", name, m.len(), e));
+            return;
+        }
+        pump(server, core::slice::from_mut(cl), &mut seen, 5, |_| false);
+    }
+    pump(server, core::slice::from_mut(cl), &mut seen, 5000, |s| s[0].msgs.len() >= 40);
+    let back: Vec<&Vec<u8>> = seen[0].msgs.iter().map(|m| &m.1).collect();
+    let mut once = true;
+    for m in &msgs {
+        once &= back.iter().filter(|b| **b == m).count() <= 1;
+    }
+    let known = back.iter().all(|b| msgs.contains(b));
+    // each under the number the server's send gave its echo: its first piece's (CodeRabbit on #74)
+    let echoed = ECHOED.lock().clone();
+    let numbered = seen[0].msgs.iter().all(|(seq, d)| echoed.contains(&(*seq, fnv(d))));
+    // (loopback drops when the machine is busy, and a message is lost with any of its pieces)
+    c.check(known && once && numbered && back.len() >= 36, || format!("{}: {} of 40 messages in pieces came back (each unchanged {}, once {}, under the number of the echo's send {})", name, back.len(), known, once, numbered));
+    let st = cl.stats();
+    c.check(st.fragmented >= 40 && st.reassembled as usize == back.len(), || format!("{}: {} sent in pieces, {} put together", name, st.fragmented, st.reassembled));
+}
+
 pub fn run_udp(quick: bool) -> Ctx {
     let mut c = Ctx::new("udp", quick);
     let n = c.n(2000).max(100);
@@ -193,12 +245,14 @@ pub fn run_udp(quick: bool) -> Ctx {
     };
     if let Some(mut cl) = echo_run(&mut c, "udp", &mut server, Endpoint::Udp(addr), n, 1200) {
         c.check(!cl.reliable() && cl.max_payload() == 1200, || format!("udp: reliable {}, max_payload {}", cl.reliable(), cl.max_payload()));
-        c.check(cl.send(&[0u8; 1201]) == Err(Error::Size) && cl.send(&[]) == Err(Error::Size), || String::from("udp: payloads over 1200 bytes and empty ones are refused"));
+        let over = alloc::vec![0u8; netchan::conn::MAX_UNRELIABLE + 1];
+        c.check(cl.send(&over) == Err(Error::Size) && cl.send(&[]) == Err(Error::Size) && cl.max_unreliable() == netchan::conn::MAX_UNRELIABLE, || String::from("udp: messages over max_unreliable and empty ones are refused"));
         // (measured, not timed: pump sleeps a timer tick between rounds, the tail has keep-alives only)
         c.check(cl.rtt_ms() > 0.0 && cl.rtt_ms() < 250.0, || format!("udp: rtt {} ms on loopback", cl.rtt_ms()));
         let id = server.ids().first().copied().unwrap_or(0);
         c.check(server.peer(id).is_some_and(|p| p.0 == Transport::Udp), || String::from("udp: the server's peer is UDP"));
         reliable_echo(&mut c, "udp", &mut server, &mut cl);
+        frag_echo(&mut c, "udp", &mut server, &mut cl);
         cl.disconnect();
         let mut none: [Client; 0] = [];
         let ev = pump(&mut server, &mut none, &mut [], 1000, |_| false);
@@ -330,6 +384,87 @@ fn ws_backlog(c: &mut Ctx) {
     drop(server);
 }
 
+/// review of #70: a message in pieces that could never fit the WebSocket's queue is Size, not
+/// Backlog (waiting would not help), and max_unreliable() says what fits an empty one; the largest
+/// that fits goes through, both ways
+fn ws_limits(c: &mut Ctx) {
+    let big = 8 << 20;
+    let mut server = Server::new(ServerConfig { max_stream_payload: 32 * 1024, max_unreliable: big, ..scfg() });
+    let Ok(wa) = server.listen_ws(&lo4(), "/chan") else {
+        c.check(false, || String::from("ws limits: listen_ws"));
+        return;
+    };
+    let cfg = ClientConfig { max_payload: 32 * 1024, max_unreliable: big, ..ccfg() };
+    let Ok(mut cl) = Client::connect(Endpoint::WebSocket(format!("ws://{}/chan", wa)), cfg) else {
+        c.check(false, || String::from("ws limits: connect"));
+        return;
+    };
+    // third review of #70: before Connected send says NotConnected, also for a message that an empty
+    // queue could never take (it was Backlog, as if a later send could help); the server has not
+    // polled yet, so the client cannot be connected
+    let early = (cl.state(), cl.send(&alloc::vec![1u8; 4 << 20]), cl.send(&[1u8; 10]));
+    c.check(early.0 != State::Connected && early.1 == Err(Error::NotConnected) && early.2 == Err(Error::NotConnected), || format!("ws limits: send before Connected: {:?}", early));
+    let mut cls = [cl];
+    let mut seen = [Seen::default()];
+    let ev = pump(&mut server, &mut cls, &mut seen, 3000, |s| s[0].connected || s[0].end.is_some());
+    let Some(id) = ev.iter().find_map(|e| if let ServerEvent::Connected { id, .. } = e { Some(*id) } else { None }) else {
+        c.check(false, || String::from("ws limits: not connected"));
+        return;
+    };
+    let cmax = cls[0].max_unreliable();
+    let smax = server.max_unreliable(id).unwrap_or(0);
+    // (WsOptions::max_unsent 4 MiB and LINK_UNSENT 1 MiB, with 15 bytes of head per piece of 32 KiB;
+    // CONTROL_ROOM stays free for keep-alives and chunks: a message that filled the queue to the
+    // last byte closed it at the next keep-alive, CodeRabbit on #70)
+    let fits = |len: usize, budget: usize| netchan::frag::wire_len(len, 32 * 1024) <= budget;
+    let (cb, sb) = (netchan::endpoint::stream_send_budget(4 << 20), netchan::endpoint::stream_send_budget(server::LINK_UNSENT));
+    c.check(cb == (4 << 20) - netchan::endpoint::CONTROL_ROOM && fits(cmax, cb) && !fits(cmax + 1, cb) && cmax < big, || format!("ws limits: the client's max_unreliable {}", cmax));
+    c.check(sb == server::LINK_UNSENT - netchan::endpoint::CONTROL_ROOM && fits(smax, sb) && !fits(smax + 1, sb), || format!("ws limits: the server's max_unreliable {}", smax));
+    let over_c = cls[0].send(&alloc::vec![1u8; cmax + 1]);
+    let over_s = server.send(id, &alloc::vec![2u8; smax + 1]);
+    c.check(over_c == Err(Error::Size) && over_s == Err(Error::Size), || format!("ws limits: one byte over what an empty queue takes: client {:?}, server {:?}", over_c, over_s));
+    // the largest that fits: through, whole, both ways (the pump's echo of the client's 4 MB cannot
+    // fit the server's link: Size, dropped; the server's event is what counts)
+    // (the server's needs all of LINK_UNSENT: a keep-alive still waiting there is Backlog, sent again;
+    // the client's message may arrive meanwhile, so those events count too)
+    // (the client's too: a keep-alive in its queue is Backlog for it; Backlog sent nothing)
+    let mut a = cls[0].send(&alloc::vec![3u8; cmax]);
+    let mut b = server.send(id, &alloc::vec![4u8; smax]);
+    let mut up = false;
+    let is_up = |e: &ServerEvent| matches!(e, ServerEvent::Message { data, .. } if data.len() == cmax && data.iter().all(|&x| x == 3));
+    let end = plat::time_us() + 5_000_000;
+    while (a == Err(Error::Backlog) || b == Err(Error::Backlog)) && plat::time_us() < end {
+        up |= pump(&mut server, &mut cls, &mut seen, 5, |_| false).iter().any(is_up);
+        if a == Err(Error::Backlog) {
+            a = cls[0].send(&alloc::vec![3u8; cmax]);
+        }
+        if b == Err(Error::Backlog) {
+            b = server.send(id, &alloc::vec![4u8; smax]);
+        }
+    }
+    let end = plat::time_us() + 20_000_000;
+    while plat::time_us() < end && !(up && seen[0].msgs.iter().any(|m| m.1.len() == smax)) && seen[0].end.is_none() {
+        up |= pump(&mut server, &mut cls, &mut seen, 50, |_| false).iter().any(is_up);
+    }
+    let whole = up && seen[0].msgs.iter().any(|m| m.1.len() == smax && m.1.iter().all(|&x| x == 4));
+    c.check(a.is_ok() && b.is_ok() && whole && seen[0].end.is_none(), || format!("ws limits: the largest that fit: sent {:?} {:?}, back whole {}, ended {:?}", a, b, whole, seen[0].end));
+    // the WebSocket closed and poll has not seen it yet: send says NotConnected before the core
+    // numbers a message (in pieces it was Ok, the pieces dropped by flush; CodeRabbit on #70)
+    // (waits for the transport, not a fixed time: one byte over cmax is Size while the WebSocket is
+    // open and sends nothing, NotConnected once it is not; poll would end the core; CodeRabbit on #72)
+    drop(server);
+    let end = plat::time_us() + 5_000_000;
+    let mut closed = false;
+    while !closed && plat::time_us() < end {
+        closed = cls[0].send(&alloc::vec![5u8; cmax + 1]) == Err(Error::NotConnected);
+        if !closed {
+            plat::sleep_ms(10);
+        }
+    }
+    let late = (cls[0].state(), cls[0].send(&alloc::vec![5u8; 40_000]), cls[0].send(&[5u8; 10]));
+    c.check(closed && late.0 == State::Connected && late.1 == Err(Error::NotConnected) && late.2 == Err(Error::NotConnected), || format!("ws limits: send after the WebSocket closed, before poll: seen closed {}, {:?}", closed, late));
+}
+
 pub fn run_ws(quick: bool) -> Ctx {
     let mut c = Ctx::new("wschan", quick);
     let n = c.n(2000).max(100);
@@ -353,6 +488,7 @@ pub fn run_ws(quick: bool) -> Ctx {
         let ev = pump(&mut server, &mut none, &mut [], 1000, |_| false);
         c.check(ev.iter().any(|e| matches!(e, ServerEvent::Disconnected { reason: Reason::Peer(packet::BYE_NORMAL), .. })), || format!("ws: the server saw the disconnect: {:?}", ev));
     }
+    ws_limits(&mut c);
     // UDP and WebSocket clients together on one server
     let k = if quick { 4 } else { 12 };
     let mut cls: Vec<Client> = Vec::new();

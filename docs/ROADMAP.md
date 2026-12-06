@@ -2971,7 +2971,7 @@ Crates, die einer JF-App folgen:
   `tools/setup_check.py` (Windows oder Wine). Arabisch und Hebräisch stehen seit 2026-11-22 in
   der richtigen Reihenfolge (Abschnitt 5, RTL-Layout; gesehen mit `setup_check.py --shots` unter
   Wine). Offen: die Fragen der .deb (debconf) sind deutsch.
-- **P2** · *teilweise* (2026-11-22, U10) · `netchan` außer der Sicherheit: Neben den Paketen ein zuverlässiger,
+- **P2** · *teilweise* (2026-12-05, U10, U28a) · `netchan` außer der Sicherheit: Neben den Paketen ein zuverlässiger,
   geordneter Teilkanal über UDP und WebSocket ([`netchan/src/reliable.rs`](../lib/netchan/src/reliable.rs),
   [TRANSPORT.md](TRANSPORT.md) „Zuverlässige Nachrichten“): `send_reliable` nimmt Nachrichten bis 1 MiB, in Stücken von
   einer Nutzlast (die neue Paketart RELIABLE mit den Folgenummern und Acks von DATA), wiederholt nach `Lost` oder einer
@@ -2979,8 +2979,17 @@ Crates, die einer JF-App folgen:
   setzt zusammen und liefert genau einmal in Reihenfolge, Gegenüber, die das Protokoll brechen, werden getrennt. DATA
   blieb gleich (`gametest --netsum` blieb `4118995e45c0c067`). Geprüft in `nettest --test reliable` (ein Hauptbuch
   gegen Verlust, Duplikate, Umordnung, den Umlauf der Nummern, das Tempo, die Grenzen, feindliche Gegenüber) und über
-  echte Sockets (`udp`, `wschan`). Offen: unzuverlässige Nachrichten über einer Nutzlast (der Netcode teilt seine
-  Schnappschüsse selbst), eine Staukontrolle nach dem Netz, NAT-Traversal, Android (steht unter G7d Teil 2).
+  echte Sockets (`udp`, `wschan`). Seit U28a (2026-12-05) unzuverlässige Nachrichten über einer Nutzlast
+  ([`netchan/src/frag.rs`](../lib/netchan/src/frag.rs), TRANSPORT.md „Unzuverlässige Nachrichten in Stücken“):
+  transparent in `send` bis `max_unreliable` (64 KiB), als 2 bis 255 Pakete der neuen Art FRAGMENT, ganz oder gar nicht
+  beim Empfänger, ein `Delivered` oder `Lost` je Nachricht unter der Nummer des ersten Stücks (endet die Verbindung vorher,
+  keines von beiden); beim Empfänger höchstens
+  16 Nachrichten im Bau, 4 × `max_unreliable` Bytes und über UDP 1 s, eine zu große ganz verworfen, kaputte Köpfe getrennt. DATA
+  blieb gleich (`netsum` unverändert). Geprüft in `nettest --test frag` (170 Prüfungen: ein Hauptbuch je Nachricht gegen
+  Verlust, Duplikate und Umordnung, ganze Nachrichten gegen (1 − p)^n, die Grenzen, Fluten erster Stücke, Speicher,
+  Zeitlimit, kaputte Köpfe), über echte Sockets (`udp`: 40 Nachrichten bis 64 KiB hin und zurück) und im Fuzzing.
+  Offen: eine Staukontrolle nach dem Netz (U28b, NewReno), NAT-Traversal (U28c, Rendezvous mit Weiterleitung), Android
+  (steht unter G7d Teil 2).
 - **P2** · *teilweise* (2026-12-06, U26c) · `cas` (BackupCraft): Der Speicher ist eine Schnittstelle,
   `cas::Store` ([`cas/store.rs`](../lib/cas/store.rs)): Objekte nach Art und Name, wie S3, SFTP oder WebDAV sie
   halten (`get`, `get_range`, `put`, `delete`, `list`, `init`, `lock`). Ein `put` ist atomar und dauerhaft;
