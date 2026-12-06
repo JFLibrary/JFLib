@@ -1496,7 +1496,7 @@ pub fn encode_lossy(px: &Px, o: &Opts) -> Result<Vec<u8>, i32> {
             // the image header (and the DC frame)
             let mut head = Jw::new();
             let ih = ImgHdr { w: px.w, h: px.h, bits: 8, alpha: px.alpha, xyb: !ycc, colour, gray_icc, icc };
-            efrm::write_image(&mut head, &ih);
+            efrm::write_image(&mut head, &ih)?;
             if let Some((rf, _)) = patches.as_ref() {
                 head.append(rf); // jxl-tools: the patch reference frame
             }

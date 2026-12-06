@@ -625,8 +625,8 @@ fn images(t: &mut T) {
 }
 
 // a font engine of boxes: every character a box 0.5 em wide (0.1 em gaps), 0.7 em high above
-// the baseline; bold boxes are a full em wide
-struct Boxes;
+// the baseline; bold boxes are a full em wide (also fuzz.rs's text)
+pub(crate) struct Boxes;
 
 impl Boxes {
     fn adv(s: &str, f: &img_svg::FontSpec, px: f32) -> f32 {
