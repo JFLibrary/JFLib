@@ -15,7 +15,8 @@
 //                                      source gone); dav.retry() for a caller's own tries
 //   dav.delete(path) / delete_dir(path)   one that is not there is fine; a folder with all in it
 //   dav.delete_if(path, go)            sent only while go() says so (before every try, the
-//                                      first too: Stopped)
+//                                      first too: Stopped before the first, the error of the
+//                                      try before after a failed one)
 //   dav.list(dir) -> Listing           PROPFIND Depth 1: the members of a folder (name, folder or
 //                                      not, size, time, ETag) and the server's clock; NotFound
 //   dav.stat(path) -> Option<Entry>    PROPFIND Depth 0 ("dir/": a folder, asked with its '/')
@@ -458,7 +459,8 @@ impl Dav {
     }
 
     /// refresh, asking `go` before every try, the first too (a holder whose time is up does not
-    /// renew the server's lock for another timeout: Stopped).  netio does not send a LOCK again
+    /// renew the server's lock for another timeout: Stopped before the first try, the failure
+    /// before after a failed one).  netio does not send a LOCK again
     /// by itself on a pooled connection (it is not among the methods netio takes for
     /// idempotent), so here `go` is asked before every request that goes out.
     pub fn refresh_if(&self, path: &str, token: &str, timeout_s: u32, go: &dyn Fn() -> bool) -> Result<Option<Lock>> {

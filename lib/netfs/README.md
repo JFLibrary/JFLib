@@ -91,7 +91,8 @@ safe only while nobody else writes the same name: a put whose answer was lost, s
 replaces what another wrote meanwhile, and a delete sent again removes an object made since.
 `Retry::NONE` and a client without a pool send every request once -- an answer lost then still
 leaves open whether it was carried out. `put_if` and `delete_if` ask the caller before every try,
-the first too (`Error::Stopped`), so a write it may no longer make (its lock lost meanwhile) is
+the first too (`Error::Stopped` before the first, the error of the try before after a failed
+one), so a write it may no longer make (its lock lost meanwhile) is
 not made -- but a client with a connection pool sends an unanswered request once more by itself
 when a kept connection turns out closed (netio, for PUT and DELETE too), so a caller whose writes
 must not be repeated after its check gives the store a client without a pool, as `Client::new`

@@ -115,10 +115,11 @@ fn claim(d: &netfs::dav::Dav, run: &str) -> Result<bool, String> {
     d.put(&mine, run.as_bytes()).map_err(|e| format!("{} (nothing written, {} may be left)", e, mine))?;
     match d.move_to(&mine, &format!("{}.claim", run), false) {
         Ok(()) => Ok(true),
-        Err(netfs::Error::Exists) => {
-            let _ = d.delete(&mine);
-            Ok(false)
-        }
+        Err(netfs::Error::Exists) => match d.delete(&mine) {
+            Ok(()) => Ok(false),
+            // (the claim there is somebody's and left as it is; our own file may be left too)
+            Err(e) => Err(format!("{}.claim is somebody's, and {} may be left ({})", run, mine, e)),
+        },
         Err(e) => {
             // (our source gone and the claim there: the MOVE was carried out -- nobody else knows
             // the source's name, and without overwriting it moves only onto a free name -- so the
@@ -128,8 +129,11 @@ fn claim(d: &netfs::dav::Dav, run: &str) -> Result<bool, String> {
             if matches!(d.stat(&mine), Ok(None)) && matches!(d.stat(&target), Ok(Some(_))) {
                 return Ok(true);
             }
-            let _ = d.delete(&mine);
-            Err(format!("{} ({} may be left, not known whose)", e, target))
+            let ours = match d.delete(&mine) {
+                Ok(()) => String::new(),
+                Err(de) => format!(", and {} may be left ({})", mine, de),
+            };
+            Err(format!("{} ({} may be left, not known whose{})", e, target, ours))
         }
     }
 }
@@ -275,7 +279,9 @@ fn dav() -> i32 {
             Ok(l) => format!("{} entries", l.entries.len()),
             Err(e) => format!("the listing failed: {}", e),
         };
-        let left = if matches!(first, Ok(true)) { format!("; {} and {}.claim may be left", run, run) } else { format!("; {}.claim may be left", run) };
+        // (the folder may be there unless a listing found none: a MKCOL whose answer was lost, or
+        // one answered "there already", says nothing either way)
+        let left = if matches!(listed, Err(netfs::Error::NotFound)) { format!("; {}.claim may be left", run) } else { format!("; {} and {}.claim may be left", run, run) };
         plat::write_stdout(format!("interop dav: {} cannot be made or is not empty ({:?}, {}): nothing written{}\n", run, first, what, left).as_bytes());
         return 1;
     }
