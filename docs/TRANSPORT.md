@@ -16,7 +16,9 @@ Stand: G7d Teil 1. Teil 2: `wss:` über das TLS 1.3 von `netio` geprüft, Messun
 über ein echtes Netz, die Grenzen nach diesen Messungen ([Für Teil 2](#für-teil-2)). Seit dem 21.11.2026 (Paket U3 aus
 Abschnitt 13 der ROADMAP) ist der Kanal über UDP verschlüsselt und authentisiert ([Verschlüsselung](#verschlüsselung)).
 Seit dem 22.11.2026 (U10) hat er neben den Paketen einen zuverlässigen, geordneten Teilkanal für Nachrichten jeder Größe
-bis 1 MiB, in Stücken über UDP ([Zuverlässige Nachrichten](#zuverlässige-nachrichten)).
+bis 1 MiB, in Stücken über UDP ([Zuverlässige Nachrichten](#zuverlässige-nachrichten)). Seit dem 05.12.2026 (U28a)
+nimmt `send` auch unzuverlässige Nachrichten über einer Nutzlast, bis 64 KiB, in Stücken, die ganz oder gar nicht ankommen
+([Unzuverlässige Nachrichten in Stücken](#unzuverlässige-nachrichten-in-stücken)).
 
 | Teil | Wo |
 | --- | --- |
@@ -27,6 +29,7 @@ bis 1 MiB, in Stücken über UDP ([Zuverlässige Nachrichten](#zuverlässige-nac
 | Handschlag, Server und Client ohne Ein- und Ausgabe | [`lib/netchan/src/endpoint.rs`](../lib/netchan/src/endpoint.rs) |
 | Schlüssel des Handschlags, Siegel der Pakete | [`lib/netchan/src/seal.rs`](../lib/netchan/src/seal.rs) |
 | Zuverlässige Nachrichten: Stücke, Wiederholung, Zusammensetzen | [`lib/netchan/src/reliable.rs`](../lib/netchan/src/reliable.rs) |
+| Unzuverlässige Nachrichten in Stücken: die Stücke, das Zusammensetzen beim Empfänger | [`lib/netchan/src/frag.rs`](../lib/netchan/src/frag.rs) |
 | Server und Client mit Sockets, ein WebSocket-Typ für alle Ziele | [`server.rs`](../lib/netchan/src/server.rs), [`client.rs`](../lib/netchan/src/client.rs), [`ws.rs`](../lib/netchan/src/ws.rs) |
 | Tests, Fuzzing, Messung, Browser-Test | [`apps/nettest`](../apps/nettest/README.md) |
 
@@ -102,6 +105,9 @@ let seq = client.send(&eingaben)?;
 - Der zuverlässige Teilkanal: `Client::send_reliable(message)`, `Server::send_reliable(id, message)` (auch an den
   Kernen), beim Empfänger `ClientEvent::Reliable(data)` und `ServerEvent::Reliable { id, data }`; die Grenzen
   `max_message`, `max_reliable_queued`, `reliable_bytes_per_s` in `ServerConfig` und `ClientConfig`.
+- Unzuverlässige Nachrichten über einer Nutzlast: `send` wie immer, bis `max_unreliable` (`ServerConfig`, `ClientConfig`,
+  64 KiB); `Client::max_unreliable()`, `Server::max_unreliable(id)` (auch an den Kernen) sagen, was `send` nimmt;
+  `Stats::fragmented`, `reassembled`, `fragments_dropped`, `reassembly_bytes`.
 - `Server::new(ServerConfig)`, `bind_udp`, `listen_ws(addr, pfad)`, `ws_endpoint()` (`WsEndpoint::accept(&req)` im eigenen
   Handler, etwa neben den Dateien der Seite), `poll() -> ServerEvent`, `wait(ms)`, `send(id, payload) -> seq`,
   `disconnect(id)`, `connections()`, `ids()`, `stats(id)`, `peer(id)`, `server_stats()`.
@@ -111,7 +117,8 @@ let seq = client.send(&eingaben)?;
   Threads); `unsent()`.
 - Ohne Ein- und Ausgabe: `endpoint::ServerCore`, `endpoint::ClientCore` (Zeit und Zufall kommen vom Aufrufer:
   `ClientCore::new(cfg, random: [u8; 32], stream)`), `conn::Conn` (`with_keys`, `open`, `write_disconnect`),
-  `seal` (`derive`, `confirm_tag`, `full_pn`, `Keys`, `Generator`), `packet::parse`, `Packet::write`, `seq_newer`.
+  `seal` (`derive`, `confirm_tag`, `full_pn`, `Keys`, `Generator`), `packet::parse`, `Packet::write`, `seq_newer`,
+  `frag` (`pieces`, `header`, `Reassembly`), `Conn::write_fragments`, `on_fragment`, `expire_fragments`.
 
 ## Entscheidungen
 
@@ -272,6 +279,7 @@ Byte 0 ist `VERSION << 4 | Art` (Version 2 seit U3; Version 1 ohne Schlüssel li
 | DENY | Server → Client | Nonce, Grund u8 (voll, Protokoll, Adresse, Schlüssel) | 10 |
 | DATA | beide | Token u32, Folgenummer u16, Ack u16, Ack-Bits u32, Nutzlast | 13 + n, über UDP + 16 |
 | RELIABLE | beide | wie DATA; die Nutzlast: Stücke des zuverlässigen Teilkanals (Id u16, Flags u8, Länge u16, Bytes) | 13 + n, über UDP + 16 |
+| FRAGMENT | beide | wie DATA; die Nutzlast: Index u8, Anzahl u8, ein Stück einer unzuverlässigen Nachricht | 15 + n, über UDP + 16 |
 | DISCONNECT | beide | Token u32, Folgenummer u16, Grund u8 | 8, über UDP + 16 |
 
 Eine Nachricht ist ein Paket: Der Kopf von DATA kostet 13 Bytes, über UDP kommt das Siegel mit 16 Bytes dazu, die
@@ -280,7 +288,8 @@ Ethernet auch mit IPv6) und 64 KiB über WebSocket. Über WebSocket trägt jede 
 Schlüssel und Bestätigung des ACCEPT sind Nullen, nichts ist versiegelt. `packet::parse` liest genaue Größen, ohne
 Allokation und ohne Panik; über UDP ist die Nutzlast von DATA, wie `parse` sie liefert, der Geheimtext mit dem Siegel.
 RELIABLE (seit U10) teilt Folgenummern, Acks und Siegel mit DATA; DATA selbst blieb gleich, ein Kanal ohne zuverlässige
-Nachrichten schreibt dieselben Bytes wie vorher (`gametest --netsum` blieb gleich).
+Nachrichten schreibt dieselben Bytes wie vorher (`gametest --netsum` blieb gleich). FRAGMENT (seit U28a, Art 9) ebenso;
+eine Nachricht bis zu einer Nutzlast geht weiter als ein DATA, `gametest --netsum` blieb `4118995e45c0c067`.
 
 Die größte Nutzlast des Clients in CONNECT und RESPONSE kam mit dem dritten Review: Der Server schickte bis zu seiner
 eigenen Grenze, ein Client mit kleinerer verwarf das, und zuverlässige Stücke gingen ewig wieder (über WebSocket schloss
@@ -361,7 +370,8 @@ davor als Bits. Beide Seiten merken sich 1024 Nummern zurück.
 - **Bestätigt:** `Delivered(seq)`, sobald ein Ack das Paket nennt; `Lost(seq)`, sobald die Acks mehr als 32 Nummern
   darüber hinaus sind, ohne es zu nennen. Jedes gesendete Paket endet genau einmal so (die geprüfte Bilanz in
   `nettest --test sim`). Ein Paket, das noch kommt, nachdem die Acks 32 weiter sind (Umordnung um mehr als 32 Pakete),
-  heißt `Lost` und wird trotzdem geliefert.
+  heißt `Lost` und wird trotzdem geliefert. Läuft über UDP das Fenster von 1024 ohne Antwort voll, gilt das älteste
+  offene Paket als verloren, auch ohne dass ein Ack an ihm vorbeizog (über WebSocket als geliefert, unten).
 - **Ack-Pflicht:** Eine Seite, die nur empfängt, würde Pakete an den Bits vorbeiziehen lassen. Deshalb schickt eine
   UDP-Verbindung nach 16 empfangenen Paketen ohne eigenes sofort ein leeres DATA (`ACK_EVERY`). Ohne diese Regel kamen
   in der Simulation am Ende eines Schwalls falsche `Lost`.
@@ -401,8 +411,113 @@ bis `max_message` (1 MiB); beim Empfänger kommt jede Nachricht genau einmal, ga
   Nachricht über `max_message`, zu viele Stücke vor ihrer Zeit), wird getrennt (`Reason::Protocol`). `max_message` muss
   auf beiden Seiten passen.
 - **Was der Netcode davon sieht:** RELIABLE-Pakete haben Folgenummern wie Keep-alives; ihre `Delivered` und `Lost`
-  kommen als Ereignisse wie deren. Unzuverlässige Nachrichten über einer Nutzlast gibt es weiter nicht: Der Netcode
-  teilt seine Schnappschüsse selbst, er weiß, was davon fehlen darf.
+  kommen als Ereignisse wie deren. Unzuverlässige Nachrichten über einer Nutzlast gibt es seit U28a (unten); der Netcode
+  von Spiel 1 schneidet seine Schnappschüsse weiter auf eine Nutzlast zu, er weiß, was davon fehlen darf.
+
+### Unzuverlässige Nachrichten in Stücken
+
+Seit U28a (05.12.2026, [`frag.rs`](../lib/netchan/src/frag.rs)). Entschieden am 05.12.2026: transparent in `send`, wie
+ENet und GameNetworkingSockets es machen, keine eigene Methode.
+
+- **Senden:** `send(message)` nimmt bis `max_unreliable` (Vorgabe 64 KiB, in `ServerConfig` und `ClientConfig`; 0 oder
+  höchstens eine Nutzlast schaltet Stücke ab). Bis zu einer Nutzlast bleibt es ein DATA-Paket wie bisher; die Stücke
+  richten sich nach der Nutzlast, die der Client nannte (`max_payload(id)`), auch wenn sie kleiner ist als der Platz, den
+  ein Stück des zuverlässigen Teilkanals braucht. Darüber geht die
+  Nachricht als 2 bis 255 FRAGMENT-Pakete (Art 9), jedes mit dem Kopf, den Folgenummern, Acks und dem Siegel von DATA, in
+  der Nutzlast Index u8 und Anzahl u8, dann ein Stück von `Nutzlast − 2` Bytes (das letzte kürzer). Über UDP mit 1200
+  Bytes sind das bis 305 490 Bytes je Nachricht, wenn `max_unreliable` so groß ist; bei kleiner Nutzlast begrenzen die 255
+  Stücke vor `max_unreliable` (bei 600 Bytes 152 490, wenn `max_unreliable` mindestens so groß ist; mit den 64 KiB der
+  Vorgabe gilt diese). Darüber hinaus sagt `send` `Size`, ebenso für eine leere
+  Nachricht; bis U28a war es jede Nachricht über einer Nutzlast. `max_unreliable()` sagt, was `send` tatsächlich nimmt.
+  Eine Nachricht bis zu einer Nutzlast geht als DATA, auch wenn `max_unreliable` kleiner ist; der Empfänger prüft sie nicht
+  dagegen. `max_unreliable` begrenzt die Nachrichten in Stücken.
+- **Eine Nachricht, ein Ereignis:** Die Stücke einer Nachricht werden in einem Zug geschrieben und haben deshalb
+  aufeinanderfolgende Folgenummern; `send` gibt die des ersten zurück. Unter ihr kommen `Delivered` (wenn jedes Stück
+  als geliefert gilt) oder `Lost` (sobald der Sender irgendeines der Stücke als verloren zählt, danach nichts mehr),
+  genau eins je Nachricht, immer unter der Nummer des ersten Stücks; die Nummern der übrigen Stücke nennt kein Ereignis.
+  Beides ist die Entscheidung des Senders über die Acks, keine Empfangsbestätigung der App: `Delivered` heißt, jedes
+  Stück ist bestätigt oder, nur über WebSocket, mit vollem Fenster als geliefert entschieden (unten); die Grenzen des
+  Gegenübers (unten) können die Nachricht trotzdem verworfen haben. `Lost` heißt, die Acks zogen an einem Stück vorbei
+  oder, nur über UDP, das Fenster lief voll; gingen nur Acks verloren, hat der Empfänger die Nachricht trotzdem. Läuft
+  das Fenster von 1024 ohne Antwort voll, gilt wie für einzelne Pakete ein offenes Stück ohne Ack als entschieden: über
+  UDP als verloren, über WebSocket als geliefert (der Strom trägt es, solange die Verbindung hält). Endet die
+  Verbindung vorher, endet die Nachricht ohne beides (`Disconnected`), wie ein einzelnes Paket, das noch offen war.
+- **Empfangen:** Der Empfänger erkennt die Nachricht an der Folgenummer des ersten Stücks (Folgenummer − Index) und
+  braucht keine eigene Id; Duplikate hat das Empfangsfenster schon verworfen. Fehlt ein Stück, fehlt die Nachricht: Sie
+  kommt ganz als ein `Message` unter der Nummer des ersten Stücks oder gar nicht. Eine Nachricht aus n Stücken kommt also
+  bei unabhängigem Verlust mit der n-ten Potenz der Chance eines Pakets an, solange alle Stücke binnen des Zeitlimits von
+  einer Sekunde kommen und die Grenzen des Empfängers (unten) keine verdrängen (geprüft: die Zahl ganzer Nachrichten folgt (1 − p)^n, mit höchstens 10 Nachrichten in Stücken je
+  Sekunde; kommen Stücke von mehr als 16 Nachrichten durcheinander, weicht eine, auch ohne Verlust).
+- **Grenzen je Verbindung:** höchstens 16 Nachrichten im Bau und 4 × `max_unreliable` Bytes an Stücken, gezählt nach
+  dem, was kam (für die angekündigte Anzahl wird nichts reserviert). Die älteste weicht, wenn eine neue keinen Platz hat;
+  eine unvollständige Nachricht geht über UDP nach einer Sekunde (über WebSocket wartet sie, unten) oder sobald ihre
+  erste Nummer hinter das Fenster von 1024 fällt
+  (geprüft, sobald die neueste Nummer vorrückt, auch durch DATA: sonst traf nach einem Sprung der Nummern um mehr als das
+  Fenster ein Rest von einst eine neue Nachricht mit derselben ersten Nummer, und beide mischten sich). Eine Nachricht über dem eigenen `max_unreliable` fällt ganz weg: ein ehrlicher Sender schneidet gleiche Stücke
+  bis auf das letzte, also verrät schon ein Stück vor dem letzten, wie groß sie mindestens wird. Ausgehandelt wird
+  nichts (das ACCEPT hat keinen Platz, und das Feld im CONNECT änderte den Handschlag); `max_unreliable` muss wie
+  `max_message` auf beiden Seiten passen. Eine verworfene Nachricht merkt sich der Empfänger, aber begrenzt: die letzten
+  64, bis ihr letztes mögliches Stück hinter das Fenster fällt (auch über das Zeitlimit hinaus: Stücke können bei 60
+  Paketen je Sekunde noch 17 s später im Fenster kommen). Solange fallen ihre späteren Stücke weg, ohne sie neu
+  anzufangen, und sie zählt einmal (`Stats::fragments_dropped`); ein Stück, das erst kommt, wenn 64 neuere verworfen
+  sind, kann sie neu anfangen und ein zweites Mal zählen lassen. Ein Stück mit einer anderen Anzahl als die
+  gemerkte bricht auch hier das Protokoll. Ein Stück einer Nachricht, deren erstes schon hinter dem Fenster liegt, fängt
+  nichts an: Sie zählt sofort als verworfen.
+- **Über WebSocket:** Passen die Stücke einer Nachricht nicht einmal in eine leere Warteschlange (`WsOptions::max_unsent`
+  beim Client, `LINK_UNSENT` beim Server), sagt `send` `Size`, geprüft vor `Backlog`, zusammen mit leeren Nachrichten und
+  denen über `max_unreliable()`; `Backlog` heißt nur noch, dass Wartendes im Weg ist und ein späterer Versuch passt.
+  Vor `Connected` sagt `Client::send` `NotConnected` und prüft nichts davon (die Grenzen kommen mit der Verbindung).
+  `max_unreliable()` sagt, was in eine leere passt. Dabei bleibt `CONTROL_ROOM` frei (64 KiB, höchstens ein Viertel der
+  Warteschlange) für netchans eigene Pakete: Keep-alives, Acks, zuverlässige Stücke. Ein Paket davon, das nicht mehr in
+  die Warteschlange passt, beendet die Verbindung; eine Nachricht, die sie bis aufs letzte Byte füllte, schloss sie beim
+  nächsten Keep-alive. Im Browser sagt `unsent()` 0: Der WebSocket der Seite puffert selbst und meldet nichts, also
+  kommt dort kein `Backlog`, und ein Schwall von Stücken wartet im Browser.
+- **Kein Zeitlimit auf einem Strom:** Über WebSocket geht nichts verloren, und die Stücke kommen in Reihenfolge; eine
+  Nachricht im Bau wartet auf ihr nächstes Stück, so lange es dauert (eine langsame Leitung kann mehr als eine Sekunde
+  zwischen zwei brauchen). Vorher fiel sie nach einer Sekunde weg, und der Sender sah trotzdem `Delivered`. Vor der Prüfung geht beim Server, was der
+  Kern schon für die Verbindung hält (etwa ein ACCEPT aus `wait()`), in die Warteschlange. Läuft ein Paket des Servers
+  über die Raten oder die Nutzlast des Clients, beendet der Client die Verbindung (`RateLimit`, `Protocol`), wie der
+  Server es mit einem Client tut: Ein still verworfenes Paket hinterließe eine Lücke, die die Acks des Stroms als
+  geliefert zählen.
+- **Und die Raten des Empfängers:** Jedes Stück zählt gegen `packets_per_s` und `bytes_per_s` des Empfängers, und ein
+  dort verworfenes Stück verliert die Nachricht. Mit den Vorgaben des Servers (300 Pakete und 256 KiB je Sekunde, Stöße
+  von 2 s) sind 64 KiB 55 Stücke und rund 67 KB, also höchstens etwa vier je Sekunde (geprüft: eine je Sekunde kommt an,
+  acht je Sekunde verlieren Nachrichten). Über WebSocket beendet eine Nachricht über den Stößen des Empfängers
+  (2 × `bytes_per_s`, oder mehr Stücke als 2 × `packets_per_s`: bei 600 Bytes Nutzlast und 50 Paketen je Sekunde sind
+  64 KiB 110 Stücke gegen 100) die Verbindung; vor U28a bekam dieselbe Nachricht `Size`. Wer große Nachrichten schickt,
+  hebt die Raten des Empfängers mit an.
+- **Ältere Gegenüber:** FRAGMENT ist neu. Ein Gegenüber auf 0.2.2 verwirft die Stücke über UDP, also geht eine Nachricht
+  über der Nutzlast, die dort vorher `Size` bekam, jetzt verloren; der Sender zählt sie, sobald die Acks an den Stücken
+  vorbeiziehen (oder das Fenster volläuft), als `Lost`. Über WebSocket beendet ein Server auf 0.2.2 die Verbindung
+  (`Protocol`), und die offene Sendung endet ohne beides; ein Client auf 0.2.2 verwirft die Stücke still und bleibt
+  verbunden, ein späteres Ack kann die Nachricht beim neuen Server als `Delivered` zählen. Eine neue VERSION hätte jedes DATA
+  geändert, und ausgehandelt wird nichts; Client und Server eines Spiels kommen aus derselben Version.
+- **Gefunden im Review (CodeRabbit, Copilot):** Die Stücke an einen Client mit sehr kleiner Nutzlast richteten sich nach dem Platz
+  des zuverlässigen Teilkanals (mindestens 6 Bytes) und wurden verworfen; der Rest einer Nachricht, deren erstes Stück
+  hinter das Fenster fiel, fing sie neu an und zählte sie zweimal; über WebSocket bekam eine Nachricht, die nie passen
+  konnte, für immer `Backlog`; die Kapazität `255 × Stück` lief auf 32 Bit über. In der zweiten Runde: Ein Stück mit
+  anderer Anzahl als eine gemerkte, verworfene Nachricht trennte nicht; die Mindestgröße `(Anzahl − 1) × Stück` lief auf
+  32 Bit über (jetzt in u64); `largest_within` suchte über die 255 Stücke hinaus, wo `wire_len` nicht monoton ist, und
+  `max_unreliable()` nannte über WebSocket eine Größe, die `send` ablehnte; ein Rest einer Nachricht mischte sich nach
+  einem Sprung der Nummern mit einer neuen; `Backlog` kam vor `Size`. In der dritten: Eine Kopie oder ein veraltetes
+  Stück mit anderer Anzahl verwarf das Empfangsfenster, ohne die Anzahl zu prüfen; über WebSocket sagte `send` vor
+  `Connected` für eine Nachricht über der leeren Warteschlange `Backlog` statt `NotConnected`; der Grenztest in `wschan`
+  verwarf beim Wiederholen die Ereignisse des Servers. In der vierten (github-actions): Ein Client über WebSocket
+  verwarf Pakete über seinen Raten still, und der Server zählte sie als geliefert; die Erinnerung an eine verworfene
+  Nachricht endete schon mit dem Zeitlimit, und ein spätes Stück fing sie neu an. Danach (CodeRabbit auf #74): Die
+  Erinnerung verglich Nummern auf dem Halbkreis, und nach einem Sprung der Nummern sah eine alte wie eine künftige aus
+  und verwarf eine neue Nachricht mit derselben ersten Nummer; jetzt zählt der wirkliche Abstand (höchstens 255 voraus,
+  unter dem Fenster zurück). Jedes, was sich auf 64 Bit nachstellen lässt, hat
+  eine Prüfung in `frag` oder `wschan`, die ohne die Behebung scheitert.
+- **Feindliche Gegenüber:** Ein Kopf, den kein ehrlicher Sender schreibt (Index ≥ Anzahl, Anzahl < 2, ein leeres Stück)
+  oder eine Anzahl, die nicht zu den übrigen Stücken der Nachricht passt, bricht das Protokoll: getrennt
+  (`Reason::Protocol`), wie beim zuverlässigen Teilkanal. Das gilt auch für eine Kopie oder ein veraltetes Stück, das das
+  Empfangsfenster verwirft, solange der Empfänger die Nachricht kennt (im Bau oder als gemerkte verworfene; eine
+  ausgegebene merkt er sich nicht). Eine Flut erster Stücke kostet höchstens die 16 Plätze und den
+  Speicher oben, innerhalb der Raten des Servers.
+- **Wofür:** Zustände, die selten kommen und veralten dürfen (ein großer Stand zwischendurch, ein Bild einer Kamera),
+  ohne die Wartezeit des zuverlässigen Teilkanals. Für Schnappschüsse jedes Ticks ist eine Nutzlast weiter besser: Ein
+  verlorenes Paket kostet dann einen Schnappschuss, nicht eine Nachricht aus vielen.
 
 ### Grenzen
 
@@ -416,6 +531,8 @@ bis `max_message` (1 MiB); beim Empfänger kommt jede Nachricht genau einmal, ga
 | Nutzlast UDP / WebSocket | 1200 (höchstens 1400) / 64 KiB | `ServerConfig`, `ClientConfig` |
 | Zuverlässige Nachricht, Wartendes, Tempo | 1 MiB, 4 MiB, 128 KiB/s | `ServerConfig`, `ClientConfig` (`max_message`, `max_reliable_queued`, `reliable_bytes_per_s`) |
 | Stücke unterwegs, früh gekommene beim Empfänger | 256, 512 KiB | `reliable::WINDOW`, `reliable::EARLY_MAX` |
+| Unzuverlässige Nachricht in Stücken | 64 KiB (`max_unreliable`), höchstens 255 Stücke | `ServerConfig`, `ClientConfig`, `frag::MAX_PIECES` |
+| Nachrichten im Bau beim Empfänger, ihr Speicher, ihr Zeitlimit | 16, 4 × `max_unreliable`, 1 s (nur UDP) | `frag::SLOTS`, `frag::FRAG_TIMEOUT_US` |
 | Pakete und Bytes je Sekunde je Client | 300, 256 KiB (UDP: verworfen; WebSocket: getrennt) | `ServerConfig` |
 | Verbindungen je Server, je Adresse | 64, 16 | `ServerConfig` |
 | Schlüsselarbeit der Handschläge je Sekunde | 2000, je Präfix (/24, /48) ein Sechzehntel (ein ACCEPT: zwei oder drei X25519; CHALLENGE ohne Budget) | `ServerConfig` |
@@ -438,11 +555,12 @@ braucht rund 70 Pakete je Sekunde je Client, 300 lassen Luft für Stöße.
 | codec | 162 | Längen an ihren Grenzen (0, 125, 126, 65535, 65536), Masken an jedem Versatz gegen die einfache Schleife, Bytes einzeln, Steuerrahmen zwischen Fragmenten, jeder Close-Code 0 bis 5100, die Grenze des Decoders |
 | ws | 63 | Echo (Text, Binär, leer, 1 MiB in 16 Rahmen), Text in Rahmen von 3 Bytes (UTF-8 über Rahmen geteilt), Server → Client in Rahmen von 1000, Ping und Pong (auch zwischen Fragmenten), Close in beide Richtungen, Unterprotokolle; 14 kaputte Rahmen mit ihrem Close-Code (unmaskiert, RSV, Opcodes, fragmentierter Ping, Fortsetzung ohne Anfang, neue Nachricht mitten in einer, UTF-8, Close-Codes, Close mit einem Byte) und 5 kaputte Köpfe (zu langer Ping, Längen nicht in kürzester Form, oberstes Bit, 4 GiB angekündigt); die Grenzen (Rahmen 1009 vor der Nutzlast, Nachricht 1009, Fragmente 1008, Nachrichten- und Byte-Rate 1008, Leerlauf 1001 nach 300 ms, Ping nach 200 ms); Fehler im Handschlag (ohne Schlüssel, kurzer Schlüssel, POST, ohne Upgrade, fremder und fehlender Origin, Version 8 mit 426, `max_connections` mit 503, Pfad ohne WebSocket) und beim Client (falsches Accept, keine Antwort in `handshake_ms`); Stopp des Servers mit offenen Verbindungen (1001); 32 Clients gleichzeitig mit je 200 Echos; Senden von einem zweiten Thread |
 | deflate | 173 | permessage-deflate (seit 2h): die Aushandlung als Zeichenketten (15 Angebote, die der Server nimmt, 14, die er ablehnt, 7 Kopfzeilen, die keine Liste sind; 9 Antworten, die der Client nimmt, 15, die er ablehnt; 1152 Paare von Einstellungen, bei denen beide Seiten dieselbe Einigung sehen), die Beispiele aus RFC 7692 7.2 (BFINAL, auch mit Daten danach im selben und im nächsten Rahmen, zwei Blöcke, leere Nachricht, zwei Rahmen, ein Ping dazwischen) in Stücken von 1, 3 und 1000 Bytes, RSV-Fehler (1002) und kaputte DEFLATE-Daten (1007), 64 Ströme mit je 40 Nachrichten über alle Fenster von 8 bis 15 Bits, Stufen und mit und ohne Kontextübernahme, die Grenzen (genau `max_message` entpackt, ein Byte darüber, 1 MiB Nullen in einem und in vier Rahmen, `max_frame`, `max_fragments`, `take_inflated`); auf Loopback netio gegen sich mit mehreren Einstellungen, ein Client von Hand (die Hellos aus RFC 7692 kommen komprimiert zurück, eine kaputte Kopfzeile bekommt 400, Bomben gegen `max_message` und `bytes_per_s`, Rahmen unter der Rate, die zusammen mehr als der Eimer wachsen, `threshold`), das Wachstum je Rahmen ohne Gutschrift, `next_charged` nach jedem Rahmen einer Lieferung und das Wachstum des Rahmens über `max_message`; 33 500 Nachrichten ohne Kontextübernahme (über das Umbasieren der Positionen des Encoders hinaus) und ein Server von Hand (Antworten, die der Client ablehnt, auch ein leeres Feld; RSV1 auf einem Ping und ohne Aushandlung); `Sec-WebSocket-Extensions` in `ClientConfig::headers` |
-| sim | 226 | der Kanal auf einem simulierten Netz mit virtueller Uhr (siehe unten) |
+| sim | 233 | der Kanal auf einem simulierten Netz mit virtueller Uhr (siehe unten) |
 | reliable | 45 | der zuverlässige Teilkanal auf demselben simulierten Netz (seit U10, siehe unten) |
-| udp | 21 | Kanal über UDP auf Loopback (IPv4, IPv6): 2000 Echos bis 1200 Bytes, alle geliefert, Grenzen der Nutzlast, 12 zuverlässige Nachrichten bis 100 KB hin und zurück, Trennen, Stopp des Servers (`BYE_SHUTDOWN`), Clients ohne `poll` laufen ab, `max_connections`, fremde Protokoll-Id, der statische Schlüssel (der richtige verbindet und hat ein Echo, ein anderer endet mit `ServerKey`), niemand da (`ConnectTimeout`), die Berechtigungen (192.0.2.1 und 0.0.0.0:45678 abgelehnt) |
-| wschan | 18 | Kanal über WebSocket: 2000 Echos bis 8000 Bytes in Reihenfolge, 60 KB am Stück, 12 zuverlässige Nachrichten hin und zurück, Trennen; 12 UDP- und 12 WebSocket-Clients an einem Server mit je 200 Echos; falscher Pfad; Berechtigungen; der WebSocket-Typ von `netchan` gegen den Echo-Server von `netio` |
-| fuzz | 9 | 2,22 Mio. Fälle mit festem Seed (siehe unten) |
+| frag | 170 | unzuverlässige Nachrichten in Stücken auf demselben simulierten Netz (seit U28a, siehe unten) |
+| udp | 23 | Kanal über UDP auf Loopback (IPv4, IPv6): 2000 Echos bis 1200 Bytes, alle geliefert, Grenzen der Nutzlast, 12 zuverlässige Nachrichten bis 100 KB hin und zurück, 40 unzuverlässige von 1201 Bytes bis 64 KiB in Stücken hin und zurück, Trennen, Stopp des Servers (`BYE_SHUTDOWN`), Clients ohne `poll` laufen ab, `max_connections`, fremde Protokoll-Id, der statische Schlüssel (der richtige verbindet und hat ein Echo, ein anderer endet mit `ServerKey`), niemand da (`ConnectTimeout`), die Berechtigungen (192.0.2.1 und 0.0.0.0:45678 abgelehnt) |
+| wschan | 26 | Kanal über WebSocket: 2000 Echos bis 8000 Bytes in Reihenfolge, 60 KB am Stück, 12 zuverlässige Nachrichten hin und zurück, Trennen; Nachrichten in Stücken an der Grenze der Warteschlangen (`NotConnected` vor `Connected` und nach dem Ende des WebSockets, bevor `poll` es meldet, `Size` statt `Backlog`, die größte passende hin und zurück); 12 UDP- und 12 WebSocket-Clients an einem Server mit je 200 Echos; falscher Pfad; Berechtigungen; der WebSocket-Typ von `netchan` gegen den Echo-Server von `netio` |
+| fuzz | 10 | 2,22 Mio. Fälle mit festem Seed (siehe unten) |
 
 Die Simulation (`sim`) ist die unabhängige Referenz für den Kanal: Ein Hauptbuch je Richtung hält fest, was unter
 welcher Nummer gesendet wurde, was ankam und was die Acks behaupteten. Geprüft unter klarem Wetter, rauem Wetter (20 %
@@ -466,6 +584,25 @@ Strom in Reihenfolge, nie wiederholt, kein Paket über `max_stream_payload`; fei
 abgeschnittenes Stück, ein unbekanntes Flag, ein leeres Stück, eine Nachricht über `max_message`, Stücke vor ihrer Zeit
 über 512 KiB: getrennt; ein Stück jenseits des Fensters: verworfen); 70 000 Nachrichten über den Umlauf der Nummern bei
 5 % Verlust.
+
+Die Stücke (`frag`, seit U28a): Ein Hauptbuch je Richtung hält fest, unter welchen Nummern jede Nachricht ging (die des
+ersten Stücks, die der übrigen), was ankam und was die Acks meldeten. Unter klarem Wetter (Nachrichten bis 55 Stücke),
+rauem Wetter (drei Seeds, bis 6 Stücke), Sturm (bis 3) und nur Duplikaten je 1500 Nachrichten in beide Richtungen, ein
+Drittel davon ein Paket: jede höchstens einmal, ganz und unter der Nummer von `send`; jede genau einmal entschieden,
+`Delivered` nur für angekommene, kein Ereignis für die Nummer eines anderen Stücks; die Zahl ganzer Nachrichten innerhalb
+von vier Standardabweichungen um die Summe von (1 − p)^n, bei klarem Wetter alle; danach nichts mehr im Speicher. Die
+Grenzen: 1200 Bytes als DATA, 1201 als zwei Stücke, 255 Stücke, eines mehr `Size`, `max_unreliable` und ein Byte mehr,
+`max_unreliable` 0, vor `Connected`; ein Server mit kleinerem `max_unreliable` verwirft die größere Nachricht des Clients
+einmal gezählt und bleibt verbunden; über einen Strom bis 60 000 Bytes in Reihenfolge, jedes `send` genau einmal
+`Delivered`. Feindliche Gegenüber über einen Strom: Stücke außer der Reihe, eine Flut von 10 000 ersten Stücken (höchstens
+16 im Bau), erste Stücke von 60 000 Bytes gegen 4 × `max_unreliable` (danach kommt eine ganze Nachricht durch), ein Stück,
+das mehr verspricht als erlaubt (sofort verworfen, einmal gezählt), eine unvollständige Nachricht (über UDP nach 1 s
+weg, an der Tabelle selbst geprüft; über den Strom kommen Stücke im Abstand von 1,1 s noch an), eine verworfene Nachricht,
+deren letztes Stück schon hinter dem Fenster liegt, neben 64 gemerkten (sie verdrängt keine), erste Stücke von 18
+Nachrichten zur selben Zeit (die beiden ältesten weichen, die Reihenfolge der Ankunft entscheidet), Ende zu Ende vom
+Server zum Client das erste Stück, 1,1 s nichts, dann der Rest (ganz und `Delivered`), eine über `max_unreliable`, `max_unreliable` 0, sechs kaputte Köpfe und Anzahlen (getrennt). Das Fuzzing nimmt
+FRAGMENT und RELIABLE in den Paketen und zufällige Stücke in die Verbindung (nie mehr als 4 × `max_unreliable` im
+Speicher).
 
 Das Siegel (seit U3, in derselben Gruppe wie `sim`): Wer mitliest, findet von einer Nachricht in beide Richtungen keine 8 Bytes am
 Stück auf der Leitung, und jedes DATA trägt sein Siegel. Jedes Byte eines echten Pakets einmal gekippt (Kopf, Nutzlast,
@@ -621,9 +758,9 @@ CHALLENGE (PERMDENY). Seit dem 24.11.2026 darf ein Socket, den `net.listen` erla
   Client den statischen Schlüssel des Servers nicht kennt ([Verschlüsselung](#verschlüsselung)).
 - Ein Wechsel des statischen Schlüssels, den der Server ankündigt (heute: neuer Schlüssel, neue Konfiguration der
   Clients).
-- Unzuverlässige Nachrichten über 1400 Bytes über UDP: Große Daten gehen über den zuverlässigen Teilkanal (seit U10, in
-  Stücken), Schnappschüsse teilt der Netcode selbst. Der Netcode baut seine zuverlässigen Ereignisse weiter selbst auf
-  seinen Paketen (G7e Teil 2, NETCODE.md „Zuverlässige Ereignisse“); der Teilkanal ist für Apps daneben.
+- Der Netcode von Spiel 1 nutzt weder die Stücke (U28a) noch den zuverlässigen Teilkanal (U10): Er schneidet seine
+  Schnappschüsse auf eine Nutzlast zu und baut seine zuverlässigen Ereignisse selbst auf seinen Paketen (G7e Teil 2,
+  NETCODE.md „Zuverlässige Ereignisse“); beides ist für Apps daneben.
 - Eine Staukontrolle, die sich nach dem Netz richtet: Der zuverlässige Teilkanal sendet mit festem Tempo
   (`reliable_bytes_per_s`) und einem Fenster von 256 Stücken.
 - NAT-Traversal (Spieler hinter zwei NATs brauchen einen Server, der weiterleitet).
@@ -639,9 +776,10 @@ CHALLENGE (PERMDENY). Seit dem 24.11.2026 darf ein Socket, den `net.listen` erla
   neueren ist an der Folgenummer (oder besser an der Tick-Nummer in der Nutzlast) zu erkennen und zu verwerfen.
 - **Bestätigungen brauchen Gegenverkehr:** Die Ack-Pflicht nach 16 Paketen deckt eine Seite ab, die nur empfängt; bei
   Umordnung um mehr als 32 Pakete meldet der Kanal `Lost` für Pakete, die noch kommen.
-- **Größe:** 1200 Bytes je UDP-Nachricht; `client.max_payload()` sagt die Grenze des Servers, `ServerCore::max_payload(id)`
+- **Größe:** 1200 Bytes je UDP-Paket; `client.max_payload()` sagt die Grenze des Servers, `ServerCore::max_payload(id)`
   die eines Clients (seine `ClientConfig::max_payload`, wenn sie kleiner ist). Über WebSocket bis 64 KiB, aber dieselbe
-  Grenze für beide hält den Netcode einfach.
+  Grenze für beide hält den Netcode einfach. Größere unzuverlässige Nachrichten gehen seit U28a in Stücken
+  (`max_unreliable()`), kommen aber nur ganz an.
 - **Rate:** 300 Pakete je Sekunde je Client in der Vorgabe; Bots in einem Prozess brauchen `max_per_ip` und
   `packets_per_s` passend.
 - **Der Server ohne Takt:** `server.wait(ms)` schläft, bis etwas kommt; mit festem Takt genügt `poll()` je Tick. Ein

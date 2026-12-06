@@ -60,6 +60,8 @@ pub struct Sim {
     last_in: BTreeMap<SocketAddr, usize>,
     /// every datagram put on the network, when set (what someone listening sees)
     pub tap: Option<Vec<Vec<u8>>>,
+    /// the numbers of empty DATA packets (keep-alives, acks) sent [up, down], when set
+    pub empty: Option<[BTreeSet<u16>; 2]>,
 }
 
 /// a client's 32 random bytes from one number
@@ -104,6 +106,7 @@ impl Sim {
             pre_conn: Vec::new(),
             last_in: BTreeMap::new(),
             tap: None,
+            empty: None,
         }
     }
 
@@ -119,6 +122,12 @@ impl Sim {
     fn push(&mut self, d: Dest, b: Vec<u8>) {
         if let Some(tap) = self.tap.as_mut() {
             tap.push(b.clone());
+        }
+        if let (Some(e), Some(Packet::Data { seq, payload, .. })) = (self.empty.as_mut(), packet::parse(&b)) {
+            // (sealed, an empty one carries only its tag)
+            if payload.len() <= packet::TAG {
+                e[matches!(d, Dest::Client(_)) as usize].insert(seq);
+            }
         }
         if self.down || self.rng.chance(self.w.loss) {
             return;
@@ -869,20 +878,41 @@ fn review3(c: &mut Ctx) {
     }
     c.check(sent == Some(Ok(())) && got.len() == 1 && got[0] == msg, || format!("3000 bytes reliably at 400 bytes a second (chunks of 1195): {} messages after {} ms", got.len(), at));
 
-    // a client that takes 600 bytes: the server sends no more (it sent 1195-byte chunks the client dropped, for good)
+    // a client that takes 600 bytes: the server sends no more (it sent 1195-byte chunks the client dropped, for good).
+    // Before U28 an unreliable message over 600 was Size; now it goes in pieces of at most 600 (frag.rs)
     let (mut sim, i, sid) = connected(71, server_cfg(), ClientConfig { max_payload: 600, ..client_cfg() }, None);
+    sim.tap = Some(Vec::new());
     let big = sid.map(|id| sim.server.send(id, &[3u8; 1000], sim.now));
     let msg: Vec<u8> = (0..5000u32).map(|k| (k * 13) as u8).collect();
     let sent = sid.map(|id| sim.server.send_reliable(id, &msg, sim.now));
-    let mut got = Vec::new();
+    let (mut got, mut unrel) = (Vec::new(), Vec::new());
     for _ in 0..3000 {
         sim.step(1000);
-        got.extend(client_reliable(&mut sim, i));
-        if !got.is_empty() {
+        for e in sim.client_events(i) {
+            match e {
+                ClientEvent::Reliable(d) => got.push(d),
+                ClientEvent::Message { data, .. } => unrel.push(data),
+                _ => {}
+            }
+        }
+        if !got.is_empty() && !unrel.is_empty() {
             break;
         }
     }
-    c.check(big == Some(Err(netchan::Error::Size)), || format!("a message over the client's max_payload: {:?}", big));
+    let dropped = sim.clients[i].1.stats().dropped;
+    // (on the wire: the 1000 bytes go as FRAGMENT pieces, and no numbered packet carries more than 600
+    // bytes of payload, the piece's head included; a client that took more would not tell; CodeRabbit
+    // on #72)
+    let wire = sim.tap.take().unwrap_or_default();
+    let payload = |b: &Vec<u8>| b.len().saturating_sub(packet::DATA_HEADER + packet::TAG);
+    let numbered = |b: &&Vec<u8>| b.first().is_some_and(|k| matches!(k & 0x0f, packet::KIND_DATA | packet::KIND_RELIABLE | packet::KIND_FRAGMENT));
+    let pieces = wire.iter().filter(|b| b.first().is_some_and(|k| k & 0x0f == packet::KIND_FRAGMENT)).count();
+    let largest = wire.iter().filter(numbered).map(payload).max().unwrap_or(0);
+    c.check(matches!(big, Some(Ok(_))) && unrel == [alloc::vec![3u8; 1000]] && dropped == 0 && pieces >= 2 && largest <= 600, || {
+        format!("1000 bytes to a client of max_payload 600: {:?}, {} messages, {} packets dropped, {} pieces on the wire, the largest payload {}", big, unrel.len(), dropped, pieces, largest)
+    });
+    let over = sid.map(|id| sim.server.send(id, &alloc::vec![3u8; netchan::conn::MAX_UNRELIABLE + 1], sim.now));
+    c.check(over == Some(Err(netchan::Error::Size)), || format!("a message over max_unreliable: {:?}", over));
     c.check(sent == Some(Ok(())) && got.len() == 1 && got[0] == msg, || format!("5000 bytes reliably to a client of max_payload 600: {} messages", got.len()));
 
     // someone on the path who saw a CHALLENGE for the client's address: its RESPONSE does not replace the live connection
