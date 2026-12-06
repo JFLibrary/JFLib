@@ -1,0 +1,26 @@
+#!args --no-system-fonts
+# JFDiagrammer, JD46: the furnishing stencils -- Weitere Shapes › Pläne und Grundrisse › Einrichtung lists
+# the seven stencils (read when one is opened, not at start-up); on a floor plan of 1:50 Schränke opens and
+# a base cabinet is dropped in its real size; its width in the shape data (600 mm) set to 450 mm makes it
+# narrower; the search finds the dishwasher of Haushaltsgeräte
+click tab:"Datei"
+expect button:"Neu" selected
+click button:"Pläne und Grundrisse"
+click button:"Grundriss"
+click button:"Erstellen"
+click button:"Weitere Shapes"
+click "Pläne und Grundrisse"
+click "Einrichtung"
+expect menuitem:"Innen" exists
+expect menuitem:"Haushaltsgeräte" exists
+expect menuitem:"Bad- und Küchenplan" exists
+click "Schränke"
+expect tab:"Schränke" selected
+expect button:"Unterschrank 1" exists
+drag button:"Unterschrank 1" 560,300
+wait 600
+expect listitem:"Unterschrank 1" exists
+shot build/JFDiagrammer-furnishing-drop.png
+cmd 5139
+expect tab:"Shape-Daten" selected
+expect text:"Breite" exists

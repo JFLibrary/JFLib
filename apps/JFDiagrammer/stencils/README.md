@@ -54,7 +54,7 @@ der App landen sie in `OUT_DIR`; zum Ansehen in Visio schreibt
 | `stencil` | ja | universeller Name der Schablone (NameU-artiger Schlüssel), z. B. `Basic Shapes` |
 | `file` | ja | Dateistamm der Ausgabe, z. B. `standard` → `jfd_standard_m.vssx`, `jfd_standard_u.vssx` |
 | `name.<sprache>` | ja, alle fünf | Titel in der Seitenleiste und im Menü „Weitere Shapes“ |
-| `category` | ja | Kategorie in „Weitere Shapes“: `general`, `flowchart`, `business`, `engineering`, `network`, `maps`, `software`, `schedule`, `extras`, (JD32) `aws` (Untermenü Netzwerk › AWS), (JD35) `electrical` (Untermenü Konstruktion › Elektrotechnik), (JD38) `process` (Untermenü Konstruktion › Verfahrenstechnik), (JD39) `wireframe` und `website` (Untermenüs Software und Datenbank › Drahtmodell, › Webdiagramm), (JD41) `mechanical` (Untermenü Konstruktion › Maschinenbau), (JD42) `sw` (Untermenü Software und Datenbank › Software) |
+| `category` | ja | Kategorie in „Weitere Shapes“: `general`, `flowchart`, `business`, `engineering`, `network`, `maps`, `software`, `schedule`, `extras`, (JD32) `aws` (Untermenü Netzwerk › AWS), (JD35) `electrical` (Untermenü Konstruktion › Elektrotechnik), (JD38) `process` (Untermenü Konstruktion › Verfahrenstechnik), (JD39) `wireframe` und `website` (Untermenüs Software und Datenbank › Drahtmodell, › Webdiagramm), (JD41) `mechanical` (Untermenü Konstruktion › Maschinenbau), (JD42) `sw` (Untermenü Software und Datenbank › Software), (JD46) `furnishing` (Untermenü Pläne und Grundrisse › Einrichtung) |
 | `masters` | ja | die Master-Dateien (ohne `.master`), durch Komma getrennt, in Anzeigereihenfolge |
 | `quick` | nein | Anzahl der ersten Master, die Schnell-Shapes sind (SH-G04, MS-04); Standard 0 |
 | `language` | nein | Sprache von `Name`, `Prompt` und `ShapeKeywords` in der Datei; Standard `de` |
@@ -1371,6 +1371,43 @@ angesehen oder übernommen. Formen ohne sichere Normquelle stehen im Kopfkomment
 - Prüfen: `diagramiotest --check --only stencils/notations` (beide Fassungen, fünf Sprachen, Engine, jedes Master auf
   Französisch abgelegt, jede Kontextmenü-Zeile, ICOM-Punkte, Rollen); Ansicht `--write-jd43-overview DIR`, Probeblatt
   `--write-jd43-probe DIR`, Visio-Gegenprobe `--write-jd43-gegenprobe DIR`.
+
+## Einrichtung (JD46)
+
+Sieben Schablonen der Kategorie `furnishing` (Weitere Shapes › Pläne und Grundrisse › Einrichtung, gelesen bei Bedarf wie
+die Drahtmodelle; FEATURES 4.2 und 4.8, P3): `interior` „Innen“ (SH-188), `office_equipment` „Büroausstattung“ (SH-169),
+`office_accessories` „Bürozubehör“ (SH-173), `appliances` „Haushaltsgeräte“ (SH-182), `cabinets` „Schränke“ (SH-207),
+`workspaces` „Arbeitsbereiche“ (SH-161) und `bath_kitchen` „Bad- und Küchenplan“ (SH-165, nicht im Material: zusammengestellt
+aus den Sanitärobjekten, Spülen, Küchenschränken und Geräten der anderen). Die Master schreibt `make_furnishing.py` aus den
+Modulen `fu_office.py` (Bürogeräte, Zubehör, Personen), `fu_kitchen.py` (Küchen- und Hausgeräte, Schränke), `fu_media.py`
+(Automaten, Unterhaltung), `fu_interior.py` (Lampen, Sanitär, Spülen, Liege) und `fu_work.py` (Arbeitsplätze); Helfer
+`fu_common.py`. Nach einer Änderung dort `python make_furnishing.py [ORDNER …]` aufrufen und das Ergebnis committen, die
+`.master`-Dateien nicht von Hand ändern.
+
+- **Look der P2-Möbel** (vom Nutzer mit dem Probeblatt abgenommen, 2026-12-06): Draufsichten in echter Größe auf
+  Masterseiten 1:50, vorn unten, eine Umrisslinie je Fläche mit geraden Kanten, Bögen nur bei Rundem, Flächen
+  nebeneinander mit 1 mm Fuge auf dem Papier (`User.J`), Füllung, Linie und Schrift aus dem Design. Die Fuge ist höchstens
+  ein Anteil der kleineren Seite (8 %, kleine Geräte 4 %, Personen 3 %): eine Maus oder eine Person behält bei 1:50 ihre
+  Flächen. Löcher (Ausgabefach, Kochzonen, Becken) liegen ganz in ihrer Fläche, darin die Teile mit Fuge.
+- **Größe in den Shape-Daten:** Was man in seiner Größe wählt (Schränke, Geräte, Tische, Arbeitsplätze), hat
+  `Prop.Width` und `Prop.Depth` als Längen wie die Wanddicke (`Format "0 u"`), runde Dinge `Prop.Diameter`, Lineares
+  `Prop.Length` und `Prop.Thickness`; `Width = SETATREF(Prop.Width)`, `Height = SETATREF(Prop.Depth)`: eine getippte Größe
+  ändert das Shape, Ziehen am Griff schreibt die neue Größe in die Shape-Daten. Auf einer Seite außerhalb von Visios
+  Achterbereich (1:1) skaliert `instance::place` die Shape-Daten mit, das Shape behält seine Papiergröße wie die P2-Möbel.
+  Dinge fester Größe (Personen, Pflanzen, Maus, Telefon) haben feste Maße.
+- **Oberschränke** und alles, was oben an der Wand hängt (Blenden, Lichtleisten), liegen über der Schnittebene: gestrichelt
+  ohne Füllung (DIN 1356-1), die Linie aus der Verbinder-Liste (`line_style: Connector`, `QuickStyleType 3`,
+  `QuickStyleLineMatrix 2`, `QuickStyleLineColor 100`), damit sie auch in Designs ohne Shape-Linien sichtbar bleiben.
+- **Kürzel:** Geräte, die von oben wie ein Schrank aussehen (Kühlschrank, Geschirrspüler, Mikrowelle …), tragen ihr
+  übliches Kürzel als Text in der Sprache der Zeichnung (KS, GS, MW; REF, DW, MW …).
+- **Kopien:** Wo Visio dasselbe in mehreren Schablonen hat, schreibt dieselbe Funktion dieselbe Datei in jeden Ordner
+  (gleicher NameU). Master der P2-Planschablonen (Möbel, Büromöbel, Wände, Anmerkungen, Bemaßung, Titelblöcke,
+  Elektro-Installation) kopiert `make_furnishing.py` Byte für Byte aus ihrem Ordner, nur die erste Kommentarzeile nennt die
+  Quelle; nach einer Änderung an einem P2-Master also auch `make_furnishing.py` aufrufen (die Prüfung meldet es sonst).
+- Prüfen: `diagramiotest --check --only stencils/furnishing` (beide Fassungen, fünf Sprachen, Kategorie, Engine, jedes
+  Master auf Französisch abgelegt, Kopien gleich ihrer Quelle, Größe in beide Richtungen); Ansicht
+  `diagramiotest --write-jd46-overview DIR [--folder F]` (mit `JFD_SOURCES_DIR=apps/JFDiagrammer` von der Platte),
+  Probeblatt `--write-jd46-probe DIR`, Visio-Gegenprobe `--write-jd46-gegenprobe DIR`.
 
 ## Datengrafiken (JD19)
 
