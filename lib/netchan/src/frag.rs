@@ -39,7 +39,6 @@
 use alloc::vec::Vec;
 
 use crate::conn::WINDOW;
-use crate::packet::seq_newer;
 
 /// the bytes before a piece: index u8, count u8
 pub const FRAG_HEAD: usize = 2;
@@ -187,7 +186,10 @@ impl Reassembly {
         // (kept while a piece of it can still come: its last number not yet behind the window, also
         // past the timeout; a review of #72 found a late piece starting the message again after a
         // second, counted twice and pushing out one under way)
-        self.gone.retain(|&(_, last, _)| seq_newer(last, latest) || (latest.wrapping_sub(last) as usize) < WINDOW);
+        // (by the real distance, not the half circle: a last number at most MAX_PIECES ahead, or
+        // under the window behind; after a jump of the numbers an old one looked like a future one
+        // and dropped a new message with its first number, CodeRabbit on #74)
+        self.gone.retain(|&(_, last, _)| (last.wrapping_sub(latest) as usize) <= MAX_PIECES || (latest.wrapping_sub(last) as usize) < WINDOW);
     }
 
     /// the piece of a FRAGMENT packet with sequence number `seq` (authentic, new to the receive

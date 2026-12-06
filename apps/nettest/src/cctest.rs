@@ -966,6 +966,22 @@ fn conn_rules(c: &mut Ctx) {
     }
     let third = f.write_reliable(450_000, 1200, &mut out);
     c.check(a1.is_some() && b1.is_some() && x1.is_some() && x2.is_some() && third.is_none(), || format!("conn: a chunk sent again by its timeout, its first packet lost: {:?} {:?} {:?} {:?}, a third time {:?}", a1, b1, x1, x2, third));
+    // the newest acknowledged number after a long gap: 33 000 packets without an ack, then one names
+    // the newest; the three before it behind count as lost (CodeRabbit on #74: by the half circle the
+    // old largest stayed and nothing was found again)
+    let mut h = Conn::new(1, false, set, 0).with_congestion(mds);
+    let s0 = h.write_data(b"x", 0, &mut out);
+    h.on_data(0, s0, 0, &[], 50_000);
+    for _ in 0..33_000 {
+        let _ = h.write_data(&[], 60_000, &mut out);
+    }
+    let mut lastp = 0;
+    for _ in 0..6 {
+        lastp = h.write_data(&[3u8; 100], 60_000, &mut out);
+    }
+    h.on_data(1, lastp, 0, &[], 100_000);
+    let found = h.congestion().map_or(0, |g| g.lost);
+    c.check(found == 3, || format!("conn: losses after 33 000 packets without an ack: {} found (3 expected)", found));
     // probes used up; a late ack of a packet declared lost early ends them (CodeRabbit on #74: only
     // an ack of a packet still in flight did)
     let mut g = Conn::new(1, false, set, 0).with_congestion(mds);

@@ -512,7 +512,10 @@ ENet und GameNetworkingSockets es machen, keine eigene Methode.
   `Connected` für eine Nachricht über der leeren Warteschlange `Backlog` statt `NotConnected`; der Grenztest in `wschan`
   verwarf beim Wiederholen die Ereignisse des Servers. In der vierten (github-actions): Ein Client über WebSocket
   verwarf Pakete über seinen Raten still, und der Server zählte sie als geliefert; die Erinnerung an eine verworfene
-  Nachricht endete schon mit dem Zeitlimit, und ein spätes Stück fing sie neu an. Jedes, was sich auf 64 Bit nachstellen lässt, hat
+  Nachricht endete schon mit dem Zeitlimit, und ein spätes Stück fing sie neu an. Danach (CodeRabbit auf #74): Die
+  Erinnerung verglich Nummern auf dem Halbkreis, und nach einem Sprung der Nummern sah eine alte wie eine künftige aus
+  und verwarf eine neue Nachricht mit derselben ersten Nummer; jetzt zählt der wirkliche Abstand (höchstens 255 voraus,
+  unter dem Fenster zurück). Jedes, was sich auf 64 Bit nachstellen lässt, hat
   eine Prüfung in `frag` oder `wschan`, die ohne die Behebung scheitert.
 - **Feindliche Gegenüber:** Ein Kopf, den kein ehrlicher Sender schreibt (Index ≥ Anzahl, Anzahl < 2, ein leeres Stück)
   oder eine Anzahl, die nicht zu den übrigen Stücken der Nachricht passt, bricht das Protokoll: getrennt
@@ -584,7 +587,9 @@ beratend, Durchsetzen als Option.
   verlorenen Pakets beendete die Proben nicht; der Verlust eines älteren Versuchs machte ein Stück noch einmal fällig,
   das sein Zeitlimit schon wieder geschickt hatte. Jedes hat eine Prüfung in `cc`, die ohne die Behebung scheitert. Das
   TCP des Tests bestätigt ein Segment, das eine Lücke teilweise schließt, jetzt sofort (RFC 5681 4.2), und der zweite
-  netchan-Fluss beginnt erst, wenn der erste 5 s allein war.
+  netchan-Fluss beginnt erst, wenn der erste 5 s allein war. Danach: Nach einer langen Lücke ohne Acks (33 000 Pakete)
+  blieben das neueste bestätigte Paket und der Anfang der Suche auf dem Halbkreis stehen, und Verluste wurden nicht mehr
+  gefunden; beide gehen jetzt höchstens ein Fenster zurück.
 - **Was die App sieht:** `congestion()` am Client und `congestion(id)` am Server: Fenster, Bytes unterwegs, die Rate des
   Pacings, Umlaufzeit und kleinste Umlaufzeit, Slow Start, Zahl der beantworteten Verluste und der verlorenen Pakete. Ein
   Spiel kann daran die Größe oder Rate seiner Schnappschüsse ausrichten. `congestion_limits_send` (Vorgabe aus) lässt
@@ -737,8 +742,8 @@ braucht rund 70 Pakete je Sekunde je Client, 300 lassen Luft für Stöße.
 | deflate | 173 | permessage-deflate (seit 2h): die Aushandlung als Zeichenketten (15 Angebote, die der Server nimmt, 14, die er ablehnt, 7 Kopfzeilen, die keine Liste sind; 9 Antworten, die der Client nimmt, 15, die er ablehnt; 1152 Paare von Einstellungen, bei denen beide Seiten dieselbe Einigung sehen), die Beispiele aus RFC 7692 7.2 (BFINAL, auch mit Daten danach im selben und im nächsten Rahmen, zwei Blöcke, leere Nachricht, zwei Rahmen, ein Ping dazwischen) in Stücken von 1, 3 und 1000 Bytes, RSV-Fehler (1002) und kaputte DEFLATE-Daten (1007), 64 Ströme mit je 40 Nachrichten über alle Fenster von 8 bis 15 Bits, Stufen und mit und ohne Kontextübernahme, die Grenzen (genau `max_message` entpackt, ein Byte darüber, 1 MiB Nullen in einem und in vier Rahmen, `max_frame`, `max_fragments`, `take_inflated`); auf Loopback netio gegen sich mit mehreren Einstellungen, ein Client von Hand (die Hellos aus RFC 7692 kommen komprimiert zurück, eine kaputte Kopfzeile bekommt 400, Bomben gegen `max_message` und `bytes_per_s`, Rahmen unter der Rate, die zusammen mehr als der Eimer wachsen, `threshold`), das Wachstum je Rahmen ohne Gutschrift, `next_charged` nach jedem Rahmen einer Lieferung und das Wachstum des Rahmens über `max_message`; 33 500 Nachrichten ohne Kontextübernahme (über das Umbasieren der Positionen des Encoders hinaus) und ein Server von Hand (Antworten, die der Client ablehnt, auch ein leeres Feld; RSV1 auf einem Ping und ohne Aushandlung); `Sec-WebSocket-Extensions` in `ClientConfig::headers` |
 | sim | 226 | der Kanal auf einem simulierten Netz mit virtueller Uhr (siehe unten) |
 | reliable | 53 | der zuverlässige Teilkanal auf demselben simulierten Netz (seit U10, siehe unten) |
-| frag | 153 | unzuverlässige Nachrichten in Stücken auf demselben simulierten Netz (seit U28a, siehe unten) |
-| cc | 52 | die Staukontrolle an einem Engpass gegen ein TCP Reno (seit U28b, siehe unten) |
+| frag | 154 | unzuverlässige Nachrichten in Stücken auf demselben simulierten Netz (seit U28a, siehe unten) |
+| cc | 53 | die Staukontrolle an einem Engpass gegen ein TCP Reno (seit U28b, siehe unten) |
 | nat | 53 | NAT-Traversal in einem simulierten Internet mit NATs (seit U28c, siehe unten) |
 | udp | 35 | Kanal über UDP auf Loopback (IPv4, IPv6): 2000 Echos bis 1200 Bytes, alle geliefert, Grenzen der Nutzlast, 12 zuverlässige Nachrichten bis 100 KB hin und zurück, 40 unzuverlässige von 1201 Bytes bis 64 KiB in Stücken hin und zurück, zwei `Host`s, die sich über einen `Server` als Rendezvous treffen (direkt und weitergeleitet, je eine Nachricht hin und zurück und 20 000 Bytes zuverlässig), ein `Host` mit kleinen Configs und einer Verbindung von 1400 Bytes (1000 Bytes kommen an, `core()` und `flush()` senden, an 0.0.0.0 die LAN-Adressen der Schnittstellen), Trennen, Stopp des Servers (`BYE_SHUTDOWN`), Clients ohne `poll` laufen ab, `max_connections`, fremde Protokoll-Id, der statische Schlüssel (der richtige verbindet und hat ein Echo, ein anderer endet mit `ServerKey`), niemand da (`ConnectTimeout`), die Berechtigungen (192.0.2.1 und 0.0.0.0:45678 abgelehnt) |
 | wschan | 25 | Kanal über WebSocket: 2000 Echos bis 8000 Bytes in Reihenfolge, 60 KB am Stück, 12 zuverlässige Nachrichten hin und zurück, Trennen; Nachrichten in Stücken an der Grenze der Warteschlangen (`NotConnected` vor `Connected`, `Size` statt `Backlog`, die größte passende hin und zurück); 12 UDP- und 12 WebSocket-Clients an einem Server mit je 200 Echos; falscher Pfad; Berechtigungen; der WebSocket-Typ von `netchan` gegen den Echo-Server von `netio` |
