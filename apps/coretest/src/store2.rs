@@ -227,8 +227,8 @@ pub(crate) fn data_of(dir: &str) -> String {
     plat::fs::join(dir, "data.jfs")
 }
 
-/// frames before a checkpoint left in the log are skipped; a torn newest meta page falls back
-/// to the one before and the log
+/// frames before a checkpoint left in the log are skipped (and the log emptied); a torn newest
+/// meta page falls back to the one before and the log
 fn meta(t: &mut T) {
     let dir = tmp("store-meta");
     let wal = plat::fs::join(&dir, "wal.log");
@@ -247,7 +247,10 @@ fn meta(t: &mut T) {
     // a crash between the meta page and emptying the log
     let _ = plat::write_file(&wal, &saved);
     t.check("meta: frames up to the checkpoint are skipped", Store::open_with(&dir, opts()).is_ok_and(|s| s.count("c") == 10 && s.recovery().frames_replayed == 0 && s.recovery().snapshot_seq == 10));
+    // ... and the log emptied (a frame written behind them would follow them without a gap)
+    t.check("meta: ... and the log emptied by that open", plat::read_file(&wal).is_some_and(|b| b.is_empty()));
     // a crash while the newest meta page was written: the log is still there
+    let _ = plat::write_file(&wal, &saved);
     let path = data_of(&dir);
     let mut b = plat::read_file(&path).unwrap_or_default();
     if b.len() > 4096 + 40 {

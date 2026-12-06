@@ -47380,7 +47380,8 @@ open).
   Android's documents -- only data.new, whole, which the next open takes)
 - **`fn check(&self) -> StoreResult<()>`**
   read the pages of the current trees from the disk (not from the cache) and check them,
-  both meta slots, the stored free list, the order of every tree and the counts -> Corrupt
+  both meta slots (the active one holds the meta page the store runs on, the other no newer
+  one), the stored free list, the order of every tree and the counts -> Corrupt
   with what is wrong (then also damage()); Io when a read failed and nothing was found
   damaged.  Pages only the checkpoint before still holds (for a repair) are not read
 - **`fn rekey(&self, key: Option<&[u8; 32]>) -> StoreResult<()>`**
@@ -47407,7 +47408,8 @@ open).
   crash cannot bring it back over transactions it would have refused
 - **`fn writable(&self) -> StoreResult<()>`**
   whether this Store takes writes: Err after damage a read found or a write whose outcome
-  on the disk is unknown (both until the next open), as the next commit would say
+  on the disk is unknown -- a meta page, a log that could not be synced or cut back (both
+  until the next open) -- as the next commit would say
 - **`fn index_names(&self, coll: &str) -> Vec<String>`**
   the names of a collection's indexes (an Index::by not added since the open is not there)
 - **`fn find(&self, coll: &str, index: &str, key: &Key) -> StoreResult<Vec<(String, Value)>>`**

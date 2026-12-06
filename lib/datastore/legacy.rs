@@ -11,7 +11,8 @@
 // cuts the log there (or falls back to an older snapshot).  A store opened with the wrong key,
 // or one of the other kind, is StoreError::Key, never repaired: without a snapshot that checks
 // the key, the logs' frames do (under another key every sealed frame looks damaged).  What a
-// repair could not use is named for the conversion, which keeps it as <name>.bad.  The frames
+// repair could not use -- and, when nothing checked the key, every log -- is named for the
+// conversion, which keeps it as <name>.bad.  The frames
 // are applied as they are read: no copy of a log is held beside it.
 
 use alloc::collections::BTreeMap;
@@ -170,8 +171,9 @@ fn apply(data: &mut Data, payload: &[u8]) {
 }
 
 /// open a store of 0.2 in dir -> its data, the seq of its last transaction, what was found and
-/// (with repair) the files it could not use: damaged snapshots, the log cut and the logs after
-/// it (the conversion keeps them as <name>.bad)
+/// the files it could not use: damaged snapshots, the log cut and the logs after it (with
+/// repair), every log with bytes in it when nothing checked the key (the conversion keeps them
+/// as <name>.bad)
 pub(crate) fn load(dir: &str, opts: &Options, keys: Option<&Keys>) -> StoreResult<(Data, u64, Recovery, Vec<String>)> {
     let entries = plat::fs::read_dir(dir).ok_or_else(|| StoreError::Io(format!("cannot list {}", dir)))?;
     let mut snaps: Vec<u64> = entries.iter().filter_map(|e| parse_hex_name(&e.name, "snap-", ".bcs")).collect();
@@ -261,6 +263,17 @@ pub(crate) fn load(dir: &str, opts: &Options, keys: Option<&Keys>) -> StoreResul
             }
             Scan::Torn(at) => return Err(StoreError::Corrupt(format!("{}: incomplete frame at {} before later logs", wal_name(w), at))),
             Scan::Damaged(_, why) => return Err(StoreError::Corrupt(format!("{}: {}", wal_name(w), why))),
+        }
+    }
+    // nothing checked the key (no snapshot read, no frame applied): what the logs hold may be
+    // readable under another one -- a log whose last frame is torn too -- so the conversion
+    // keeps every log with bytes in it
+    if !confirmed {
+        for &w in &wals {
+            let name = wal_name(w);
+            if !unused.contains(&name) && plat::fs::stat(&join(dir, &name)).is_some_and(|m| m.size > 0) {
+                unused.push(name);
+            }
         }
     }
     Ok((data, last, rec, unused))

@@ -151,6 +151,12 @@ fn find_frame(b: &[u8]) -> Option<usize> {
     None
 }
 
+/// the seq of the log's first frame (None: no whole frame header at its start)
+pub(crate) fn first_seq(bytes: &[u8]) -> Option<u64> {
+    let h = bytes.get(..FRAME_HEAD)?;
+    frame_magic(&h[..4]).then(|| u64::from_le_bytes([h[8], h[9], h[10], h[11], h[12], h[13], h[14], h[15]]))
+}
+
 /// whether the frames of a log can be read with `keys` at all, for an open that has no meta
 /// page to check the key against -> why not (a frame of the other kind, or a sealed one that
 /// does not authenticate: another key).  A log without a whole frame says nothing
@@ -169,11 +175,15 @@ pub(crate) fn key_check(bytes: &[u8], keys: Option<&Keys>) -> Option<String> {
     }
 }
 
-/// cut a log file at an offset, durably
-pub(crate) fn cut(path: &str, at: u64) -> StoreResult<()> {
+/// cut a log file at an offset (durably with `durable`)
+pub(crate) fn cut(path: &str, at: u64, durable: bool) -> StoreResult<()> {
     let f = plat::File::open(path, plat::FO_RW).ok_or_else(|| StoreError::Io(format!("cannot open {}", path)))?;
-    if !f.set_len(at) || !f.sync() {
+    if !f.set_len(at) {
         return Err(StoreError::Io(format!("cannot truncate {}", path)));
+    }
+    // (synced only with Options::durable, as every other write)
+    if durable && !f.sync() {
+        return Err(StoreError::Io(format!("cannot sync {}", path)));
     }
     Ok(())
 }

@@ -87,7 +87,7 @@ impl Ptr {
 }
 
 /// what a meta page says
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) struct Meta {
     pub generation: u64,
     pub seq: u64,
@@ -320,8 +320,10 @@ pub(crate) struct Pager {
     free_root: Option<Ptr>,
     cache: Cache,
     pub generation: u64,
-    /// the slot of the newest meta page
+    /// the slot of the newest meta page, and that page as the store runs on it (check_meta
+    /// compares the disk with it)
     slot: u32,
+    active: Option<Meta>,
     durable: bool,
     /// a meta page could not be written or synced: it may be on the disk all the same
     pub broken: bool,
@@ -342,6 +344,7 @@ impl Pager {
             cache: Cache::new(cache),
             generation: 0,
             slot: 1,
+            active: None,
             durable,
             broken: false,
         }
@@ -391,6 +394,7 @@ impl Pager {
             (Some((m, slot)), _) => {
                 pg.slot = slot;
                 pg.generation = m.generation;
+                pg.active = Some(m);
                 let claim = if claims.is_some() { Claim::Newer } else { Claim::None };
                 Ok((pg, Found::Meta(m, claim)))
             }
@@ -526,6 +530,7 @@ impl Pager {
         self.sync()?;
         self.slot = slot;
         self.generation = m.generation;
+        self.active = Some(*m);
         Ok(())
     }
 
@@ -560,6 +565,7 @@ impl Pager {
         self.cache.clear();
         self.generation = 0;
         self.slot = 1;
+        self.active = None;
         self.write_raw(0, &[0u8; PAGE])?;
         self.write_raw(1, &[0u8; PAGE])
     }
@@ -575,7 +581,14 @@ impl Pager {
         for slot in 0..2u32 {
             match self.read_raw(slot) {
                 Ok(b) => match self.parse_meta(&b) {
-                    Ok(Some(_)) => {}
+                    // the active slot must hold the meta page the store runs on (an older one that
+                    // checks out there would be the next open's fallback without a word), the
+                    // other one no newer generation (the next open would take that)
+                    Ok(Some(m)) => match self.active {
+                        Some(a) if slot == self.slot && m != a => out.lost.push(format!("{}: meta slot {} holds generation {}, not the current {}", self.path, slot, m.generation, a.generation)),
+                        Some(a) if slot != self.slot && m.generation > a.generation => out.lost.push(format!("{}: meta slot {} holds generation {}, newer than the current {}", self.path, slot, m.generation, a.generation)),
+                        _ => {}
+                    },
                     Ok(None) => out.lost.push(format!("{}: meta slot {} does not check out", self.path, slot)),
                     Err(e) => out.lost.push(format!("{}: meta slot {}: {}", self.path, slot, e)),
                 },

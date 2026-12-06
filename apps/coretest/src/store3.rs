@@ -11,7 +11,9 @@
 // record of 0.2 over 16 MiB; add_index over damage; an emptied or small damaged meta slot; a
 // repair cut off in its replay; check() of the free list and the active slot; vacuum and rekey
 // write their meta page into both slots; a sealed store of 0.2 without a snapshot that checks
-// the key (its log checks it, the files a repair could not use are kept as .bad)
+// the key (its log checks it, the files a repair could not use are kept as .bad); check() of an
+// older meta page in the active slot; a log whose emptying after drop_index was cut off; the
+// files of 0.2 to keep, named before the conversion's meta page
 
 use alloc::format;
 use alloc::string::String;
@@ -66,6 +68,9 @@ pub fn run(t: &mut T) {
     rewrite_slots(t, true);
     legacy_unconfirmed_key(t, false);
     legacy_unconfirmed_key(t, true);
+    check_active_slot(t);
+    stale_mark(t);
+    legacy_keep_after_crash(t);
 }
 
 fn wal_of(dir: &str) -> String {
@@ -1112,11 +1117,100 @@ fn legacy_unconfirmed_key(t: &mut T, torn: bool) {
     }
     let files = files_of(&dir);
     t.check(&format!("{what}: the snapshot is kept as .bad"), kept(&dir) && !files.iter().any(|f| datastore_legacy(f)));
-    t.check(&format!("{what}: ... and stays at the next open"), Store::open_encrypted(&dir, opts(), if torn { &[7u8; 32] } else { &key }).is_ok() && kept(&dir));
+    if torn {
+        // nothing checked the key: the log with its torn frame is kept too (its payload may be
+        // readable under the right key)
+        t.check(&format!("{what}: the log is kept as .bad"), plat::read_file(&plat::fs::join(&dir, &format!("{wal_name}.bad"))).is_some_and(|b| b == log));
+    }
+    let log_kept = |dir: &str| !torn || plat::read_file(&plat::fs::join(dir, &format!("{wal_name}.bad"))).is_some_and(|b| b == log);
+    t.check(&format!("{what}: ... and stays at the next open"), Store::open_encrypted(&dir, opts(), if torn { &[7u8; 32] } else { &key }).is_ok() && kept(&dir) && log_kept(&dir));
     rm(&dir);
 }
 
 /// a file name of a store of 0.2
 fn datastore_legacy(f: &str) -> bool {
     (f.starts_with("snap-") && f.ends_with(".bcs")) || (f.starts_with("wal-") && f.ends_with(".log"))
+}
+
+/// the active meta slot holding an older meta page that checks out (the disk gave back the slot
+/// as it was): check() finds it -- with an empty log the next open would fall back to it (not
+/// on Windows: no other handle may write a file the store holds open)
+fn check_active_slot(t: &mut T) {
+    if cfg!(windows) {
+        return;
+    }
+    let dir = tmp("store3-check-active");
+    let Some(s) = opened(t, &dir, Store::open_with(&dir, opts())) else { return };
+    let _ = s.put("c", "a", rec(1));
+    let _ = s.compact();
+    let _ = s.put("c", "b", rec(2));
+    let _ = s.compact();
+    // generation 3 in slot 0, generation 2 in slot 1: slot 1 copied over slot 0
+    let path = data_of(&dir);
+    let b = plat::read_file(&path).unwrap_or_default();
+    let older = b.get(4096..8192).map(Vec::from).unwrap_or_default();
+    let copied = older.len() == 4096 && plat::File::open(&path, plat::FO_RW).is_some_and(|f| f.write_at(0, &older) == Some(4096));
+    t.check("check from the disk: finds an older meta page in the active slot", copied && matches!(s.check(), Err(StoreError::Corrupt(_))));
+    drop(s);
+    rm(&dir);
+}
+
+/// drop_index's meta page durable, its log not emptied (the mark frame still in it): the next
+/// open empties the log before anything is written behind it, so a duplicate the dropped
+/// unique index would have refused does not follow the mark without a gap -- with that meta
+/// page lost later, the open is Corrupt instead of replaying the duplicate into the old index
+fn stale_mark(t: &mut T) {
+    let dir = tmp("store3-stale-mark");
+    let mark;
+    {
+        let Some(s) = opened(t, &dir, Store::open_with(&dir, opts())) else { return };
+        let _ = s.put("c", "a", Value::object([("k", Value::string("same"))]));
+        let _ = s.add_index("c", "k", Index::field("k").unique());
+        let _ = s.compact();
+        t.check("stale mark: (dropped)", s.drop_index("c", "k").is_ok_and(|b| b));
+        mark = s.seq();
+    }
+    // the emptying of the log cut off: the drop's mark frame is still there
+    let _ = plat::write_file(&wal_of(&dir), &raw_frame(b"BCW1", mark, b"[]"));
+    // (the log read with the store closed: Windows lets no one read a file it holds open)
+    let opened_ok = Store::open_with(&dir, opts()).is_ok();
+    t.check("stale mark: the open empties the log", opened_ok && plat::read_file(&wal_of(&dir)).is_some_and(|b| b.is_empty()));
+    {
+        let s = Store::open_with(&dir, opts());
+        t.check("stale mark: (a duplicate, the index dropped)", s.is_ok_and(|s| s.put("c", "b", Value::object([("k", Value::string("same"))])).is_ok()));
+    }
+    // the drop's meta page is the newest: damaged behind its header
+    let path = data_of(&dir);
+    let b = plat::read_file(&path).unwrap_or_default();
+    let generation = |slot: usize| b.get(slot * 4096 + 12..slot * 4096 + 20).map_or(0, |g| u64::from_le_bytes([g[0], g[1], g[2], g[3], g[4], g[5], g[6], g[7]]));
+    let newest = if generation(0) > generation(1) { 0 } else { 1 };
+    t.check("stale mark: (its meta page damaged)", flip(&path, newest * 4096 + 64));
+    t.check("stale mark: refused, not replayed into the old index", matches!(Store::open_with(&dir, opts()), Err(StoreError::Corrupt(_))));
+    let s = Store::open_with(&dir, Options { repair: true, ..opts() });
+    t.check("stale mark: repair keeps both records, not the unique index", s.as_ref().is_ok_and(|s| s.count("c") == 2 && !s.index_names("c").iter().any(|n| n == "k") && s.check().is_ok()));
+    drop(s);
+    rm(&dir);
+}
+
+/// a repair conversion cut off after its meta page, before the files of 0.2 were kept or
+/// removed: legacy.keep names the one the repair could not use, and the next open keeps it as
+/// .bad instead of removing it with the rest
+fn legacy_keep_after_crash(t: &mut T) {
+    let dir = tmp("store3-legacy-keep");
+    let _ = plat::fs::mkdir_private(&dir);
+    let mut snap = old_snapshot(2, &[("c", alloc::vec![(String::from("a"), rec(1))])]);
+    snap[1] ^= 0x10;
+    let snap_name = "snap-0000000000000002.bcs";
+    let _ = plat::write_file(&plat::fs::join(&dir, snap_name), &snap);
+    let _ = plat::write_file(&plat::fs::join(&dir, "wal-0000000000000003.log"), &raw_frame(b"BCW1", 3, br#"[["put","c","b",{"n":2}]]"#));
+    let bad = plat::fs::join(&dir, &format!("{snap_name}.bad"));
+    t.check("legacy keep: (converted with repair, the snapshot kept)", Store::open_with(&dir, Options { repair: true, ..opts() }).is_ok_and(|s| s.recovery().migrated && s.count("c") == 1) && plat::read_file(&bad).is_some_and(|b| b == snap));
+    t.check("legacy keep: the list is gone after it", !has(&files_of(&dir), "legacy.keep"));
+    // the state a crash after the meta page leaves: the snapshot under its old name, the list
+    let _ = plat::rename(&bad, &plat::fs::join(&dir, snap_name));
+    let _ = plat::write_file(&plat::fs::join(&dir, "legacy.keep"), snap_name.as_bytes());
+    t.check("legacy keep: the next open opens", Store::open_with(&dir, opts()).is_ok_and(|s| s.count("c") == 1));
+    let files = files_of(&dir);
+    t.check("legacy keep: ... and keeps the snapshot as .bad", plat::read_file(&bad).is_some_and(|b| b == snap) && !files.iter().any(|f| datastore_legacy(f)) && !has(&files, "legacy.keep"));
+    rm(&dir);
 }

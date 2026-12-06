@@ -3241,12 +3241,19 @@ Crates, die einer JF-App folgen:
   einem beschädigten Slot fiel auf einen leeren Speicher zurück (jetzt geht die Meta-Seite in beide Slots);
   ein Speicher von 0.2 ohne lesbaren Snapshot wurde mit einem falschen Schlüssel und `repair` leer
   umgewandelt und sein Log gelöscht (jetzt prüfen die Rahmen den Schlüssel, und was eine Reparatur nicht
-  nutzen konnte, bleibt als `<Name>.bad`); die Umwandlung hält keine Kopie des Logs mehr.
-  Geprüft in `coretest --only datastore` (291, unter Wine 286: fünf Checks schreiben in eine offene Datei; ein Zufallsmodell gegen eine `BTreeMap` mit
+  nutzen konnte, bleibt als `<Name>.bad`); die Umwandlung hält keine Kopie des Logs mehr. Aus der achten
+  Review (CodeRabbit): blieb nach einer dauerhaften Meta-Seite von `drop_index` das Leeren des Logs aus, hing
+  das nächste Öffnen neue Rahmen lückenlos an die alte Marke, und eine später beschädigte Meta-Seite spielte
+  ein Duplikat in den alten eindeutigen Index (jetzt leert das Öffnen ein solches Log, bevor geschrieben wird);
+  `check()` übersah eine ältere, gültige Meta-Seite im aktiven Slot; ein Log, das sich nicht syncen oder
+  zurückschneiden ließ, sperrte keine weiteren Writes; die Dateien von 0.2 gingen schon vor dem Ende des
+  Öffnens, und was eine Reparatur behalten sollte, ging nach einem Absturz oder einem gescheiterten
+  Umbenennen verloren (jetzt nennt `legacy.keep` sie vor der Meta-Seite, entfernt wird erst am Ende; bestätigt nichts den Schlüssel, bleibt auch ein Log mit zerrissenem letzten Rahmen).
+  Geprüft in `coretest --only datastore` (304, unter Wine 298: sechs Checks schreiben in eine offene Datei; ein Zufallsmodell gegen eine `BTreeMap` mit
   Teilen, Zusammenlegen, Überlaufseiten, kleinen Checkpoints und Wiederöffnen, im Klartext und versiegelt;
   20 000 Datensätze und einer zu 3 MiB; Meta-Slots, beschädigte und alte Seiten, Umwandlung, `vacuum`; das
-  Index-Zufallsmodell über Wiederöffnen), mit `tools/ds_crash.py` (550 Kills unter Linux, im Klartext und
-  versiegelt, mit Checkpoint-Schwellen von 64 und 8 KiB, 35 unter Wine: nie eine bestätigte Transaktion verloren)
+  Index-Zufallsmodell über Wiederöffnen), mit `tools/ds_crash.py` (670 Kills unter Linux, im Klartext und
+  versiegelt, mit Checkpoint-Schwellen von 64 und 8 KiB, 45 unter Wine: nie eine bestätigte Transaktion verloren)
   und mit BackupCraft `http_smoke.py` und `tools/bc_crash.py`. Gemessen mit `coretest --ds-bench` (1 Mio. Datensätze zu
   etwa 150 Bytes mit einem Index, Release-Builds, auf einer Maschine unter der Last anderer Builds, daher
   Spannen): Laden 19–35 s (0.2: 42–64 s); Öffnen, bis die erste Abfrage gehen kann, 0 ms (0.2: 3,6–19 s, mit dem

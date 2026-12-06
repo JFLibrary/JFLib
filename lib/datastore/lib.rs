@@ -74,6 +74,8 @@ use wal::{Scan, MAX_FRAME, WAL_MAGIC};
 
 const DATA_FILE: &str = "data.jfs";
 const NEW_FILE: &str = "data.new";
+/// the files of 0.2 a conversion's repair could not use, one name a line: kept as <name>.bad
+const KEEP_FILE: &str = "legacy.keep";
 /// a page file without a valid meta page, kept by an open with repair
 const WAL_FILE: &str = "wal.log";
 /// the longest name of a collection or an index
@@ -662,14 +664,26 @@ impl State {
             Some(k) => (WAL_SEALED, k.seal_frame(seq, b"[]")),
             None => (WAL_MAGIC, b"[]".to_vec()),
         };
-        let f = wal::frame(magic, seq, &body);
+        self.append(magic, seq, &body)
+    }
+
+    /// append a frame to the log: it counts (wal_len, seq) only once it is written and, with
+    /// durable, synced.  One that fails is cut off again; where the log's end before it cannot
+    /// be made sure -- the cut fails, or a sync failed (the disk may hold the frame or not, and
+    /// an open may replay it) -- nothing more is written before an open, which reads what the
+    /// log holds
+    fn append(&mut self, magic: &[u8; 4], seq: u64, body: &[u8]) -> StoreResult<()> {
+        let f = wal::frame(magic, seq, body);
         let off = self.wal_len;
         if self.wal.write_at(off, &f) != Some(f.len()) {
-            self.wal.set_len(off);
+            if !self.wal.set_len(off) {
+                self.failed.get_or_insert_with(|| format!("{} could not be cut back after a failed write", self.wal_path));
+            }
             return Err(io("cannot write", &self.wal_path));
         }
         if self.durable && !self.wal.sync() {
             self.wal.set_len(off);
+            self.failed.get_or_insert_with(|| format!("{} could not be synced: a transaction that failed may be there after the next open", self.wal_path));
             return Err(io("cannot sync", &self.wal_path));
         }
         self.wal_len = off + f.len() as u64;
@@ -1200,7 +1214,7 @@ fn rewrite(st: &mut State, dir: &str, opts: &Options, keys: Option<Keys>, tolera
         return Err(io("cannot sync", dir));
     }
     st.empty_log().map_err(|e| StoreError::Io(format!("{} is written anew (under the new key, for rekey), but {} still holds the transactions before it: {}", DATA_FILE, WAL_FILE, e)))?;
-    if !tolerant && !legacy::remove(dir) {
+    if !tolerant && settle_legacy(dir, opts).is_err() {
         // a snapshot of 0.2 that an open could not remove: rekey must not leave it readable
         return Err(io("cannot remove the files of a store of 0.2 in", dir));
     }
@@ -1241,11 +1255,14 @@ fn load_catalog(pg: &mut Pager, root: Option<Ptr>, lost: Option<&mut Vec<String>
 
 /// convert a store of 0.2 in dir into the page file -> the seq and catalog of its meta page and
 /// what the old open found.  The file has no meta page until the converted trees are durable
-/// (Pager::blank): a conversion cut off before is done again at the next open, and the old files
-/// go only after it
+/// (Pager::blank): a conversion cut off before is done again at the next open.  The old files
+/// stay: the open removes them once it succeeded (settle_legacy), keeping those the repair could
+/// not use, which legacy.keep names before the meta page is written
 fn migrate(dir: &str, pager: &mut Pager, opts: &Options) -> StoreResult<(u64, Option<Ptr>, Recovery)> {
     let (data, seq, mut rec, unused) = legacy::load(dir, opts, pager.keys.as_ref())?;
     rec.migrated = true;
+    // durable before the meta page: a crash after it must not let the next open remove them
+    write_keep(dir, &unused, opts)?;
     pager.blank()?;
     pager.begin();
     // what 0.3 cannot hold (0.2 had no limits on ids and names): TooLarge, or with repair left
@@ -1292,33 +1309,8 @@ fn migrate(dir: &str, pager: &mut Pager, opts: &Options) -> StoreResult<(u64, Op
     })();
     match r {
         Ok(catalog) => {
-            // what the repair could not use stays beside, under a name that is no file of 0.2
-            // (else the removal below, or the next open's, takes it)
-            let mut kept = Vec::new();
-            let mut all_kept = true;
-            for name in &unused {
-                let bad = bad_name(dir, name);
-                if plat::rename(&join(dir, name), &join(dir, &bad)) {
-                    kept.push(bad);
-                } else {
-                    all_kept = false;
-                }
-            }
-            let mut notes = Vec::new();
             if !left.is_empty() {
-                notes.push(format!("converted without what 0.3 cannot hold: {}", left.join("; ")));
-            }
-            if !kept.is_empty() {
-                notes.push(format!("the files of 0.2 it could not use are kept as {}", kept.join(", ")));
-            }
-            if all_kept {
-                remove_legacy(dir, opts);
-            } else {
-                // (the next open removes the files of 0.2, the one that could not be renamed too)
-                notes.push(String::from("a file of 0.2 it could not use could not be renamed: the files of 0.2 stay for now"));
-            }
-            if !notes.is_empty() {
-                let why = notes.join("; ");
+                let why = format!("converted without what 0.3 cannot hold: {}", left.join("; "));
                 rec.repaired = Some(match rec.repaired.take() {
                     Some(before) => format!("{}; {}", before, why),
                     None => why,
@@ -1342,12 +1334,60 @@ fn bad_name(dir: &str, base: &str) -> String {
         .unwrap_or_else(|| format!("{}.bad", base))
 }
 
-/// remove the files of 0.2 once data.jfs is converted -- only after its name is durable in the
-/// folder (else a crash could leave neither); the next open tries again
-fn remove_legacy(dir: &str, opts: &Options) {
-    if plat::fs::sync_dir(dir) || !opts.durable {
-        legacy::remove(dir);
+/// name the files of 0.2 the conversion's repair could not use in legacy.keep (none: no list),
+/// durably
+fn write_keep(dir: &str, unused: &[String], opts: &Options) -> StoreResult<()> {
+    let path = join(dir, KEEP_FILE);
+    if unused.is_empty() {
+        if plat::fs::stat(&path).is_some() && !plat::delete(&path) {
+            return Err(io("cannot remove", &path));
+        }
+    } else {
+        let f = plat::File::open(&path, plat::FO_WRITE).ok_or_else(|| io("cannot create", &path))?;
+        let text = unused.join("\n");
+        if f.write_at(0, text.as_bytes()) != Some(text.len()) || (opts.durable && !f.sync()) {
+            return Err(io("cannot write", &path));
+        }
     }
+    if opts.durable && !plat::fs::sync_dir(dir) {
+        return Err(io("cannot sync", dir));
+    }
+    Ok(())
+}
+
+/// the files of 0.2 once their conversion is durable and the store opened: those legacy.keep
+/// names go aside as <name>.bad, the rest are removed, legacy.keep last -- each step after the
+/// folder is synced (else a crash could leave neither the old file nor the new).  What fails is
+/// done again at the next open -> the names kept, or why it stopped
+fn settle_legacy(dir: &str, opts: &Options) -> Result<Vec<String>, String> {
+    let synced = |what: &str| if !opts.durable || plat::fs::sync_dir(dir) { Ok(()) } else { Err(format!("the folder {} cannot be synced, so the files of 0.2 {} at the next open", dir, what)) };
+    synced("are removed")?;
+    let path = join(dir, KEEP_FILE);
+    let mut kept = Vec::new();
+    if plat::fs::stat(&path).is_some() {
+        let list = plat::read_file(&path).ok_or_else(|| format!("{} cannot be read: the files of 0.2 stay until the next open", KEEP_FILE))?;
+        // (only names of 0.2: nothing else in the folder is moved)
+        for name in String::from_utf8_lossy(&list).lines().filter(|n| legacy::is_legacy(n)) {
+            let from = join(dir, name);
+            if plat::fs::stat(&from).is_none() {
+                // kept by an open before
+                continue;
+            }
+            let bad = bad_name(dir, name);
+            if !plat::rename(&from, &join(dir, &bad)) {
+                return Err(format!("{} could not be renamed to {}: the files of 0.2 stay until the next open", name, bad));
+            }
+            kept.push(bad);
+        }
+        synced("are kept and removed")?;
+    }
+    if !legacy::remove(dir) {
+        return Err(String::from("some files of 0.2 could not be removed: tried again at the next open"));
+    }
+    if plat::fs::stat(&path).is_some() && !plat::delete(&path) {
+        return Err(format!("{} could not be removed", KEEP_FILE));
+    }
+    Ok(kept)
 }
 
 /// go through a collection in chunks: next(from) reads the records from `from` on (and whether
@@ -1501,6 +1541,8 @@ impl Store {
             _ if legacy && !had_wal => {
                 let (seq, catalog, r) = migrate(dir, &mut pager, &opts)?;
                 rec = r;
+                // the old files go once this open succeeded (below)
+                clean_legacy = true;
                 (seq, catalog)
             }
             // the first meta page torn while a new store was made: no more than the two slots,
@@ -1578,15 +1620,22 @@ impl Store {
         let mut payloads = Vec::new();
         // (after a suspect newer meta page the first frame may start late: looked at below)
         let scan = wal::frames(&wal_bytes, seq, pager.keys.as_ref(), true, !strict || claim == Claim::Newer, &mut last, &mut |s, p| payloads.push((s, p)), &|p| legacy::parse_ops(p).is_some());
+        // frames the meta page covers already, at the start of what stays of the log: its
+        // emptying after that meta page was cut off (see below)
+        let kept = match &scan {
+            Scan::Torn(at) | Scan::Damaged(at, _) => *at as usize,
+            _ => wal_bytes.len(),
+        };
+        let stale = wal::first_seq(&wal_bytes[..kept.min(wal_bytes.len())]).is_some_and(|f| f <= seq);
         match scan {
             Scan::Clean => {}
             Scan::Key(why) => return Err(StoreError::Key(why)),
             Scan::Torn(at) => {
-                wal::cut(&wal_path, at)?;
+                wal::cut(&wal_path, at, opts.durable)?;
                 rec.truncated_bytes = wal_bytes.len() as u64 - at;
             }
             Scan::Damaged(at, why) if opts.repair => {
-                wal::cut(&wal_path, at)?;
+                wal::cut(&wal_path, at, opts.durable)?;
                 rec.repaired = Some(format!("{} cut at {} ({})", WAL_FILE, at, why));
             }
             Scan::Damaged(_, why) => return Err(StoreError::Corrupt(format!("{}: {}", WAL_FILE, why))),
@@ -1625,6 +1674,7 @@ impl Store {
         let failed = (opts.durable && !plat::fs::sync_dir(dir)).then(|| format!("the folder {} cannot be synced, so its files may not be durable", dir));
         let mut st = State { pager, catalog, colls, seq, meta_seq: seq, wal, wal_path, wal_len, drops: Vec::new(), damage: None, failed, durable: opts.durable };
         rec.snapshot_seq = seq;
+        let newer = !payloads.is_empty();
         for (s, p) in payloads {
             let recs = st.plan(legacy::parse_ops(&p).unwrap_or_default(), false, opts.repair)?;
             st.apply(recs);
@@ -1671,9 +1721,32 @@ impl Store {
                 st.settle()?;
             }
         }
-        if clean_legacy {
-            // a converted store that opened: the files of 0.2 a crash left behind go now
-            remove_legacy(dir, &opts);
+        if stale && st.wal_len > 0 && st.failed.is_none() {
+            // the log still holds frames the meta page covers (its emptying was cut off): a frame
+            // written behind them would follow them without a gap, and with the meta page lost
+            // later the open would replay it against the catalog before (a unique index dropped,
+            // say) -- so the log is emptied first, durably, and a later loss of the meta page
+            // shows as a gap.  With frames after them too, a checkpoint takes those first
+            let r = if newer { st.checkpoint() } else { st.empty_log() };
+            if let Err(e) = r {
+                st.failed.get_or_insert_with(|| format!("{} holds frames of the last checkpoint and could not be emptied: {}", WAL_FILE, e));
+            }
+        }
+        if clean_legacy || names.iter().any(|n| n == KEEP_FILE) {
+            // a converted store that opened: the files of 0.2 go now (a crash or a failure left
+            // them behind, or the conversion was this open's), those its repair could not use
+            // are kept as .bad
+            let note = match settle_legacy(dir, &opts) {
+                Ok(kept) if !kept.is_empty() => Some(format!("the files of 0.2 the conversion could not use are kept as {}", kept.join(", "))),
+                Ok(_) => None,
+                Err(why) => rec.migrated.then_some(why),
+            };
+            if let Some(n) = note {
+                rec.repaired = Some(match rec.repaired.take() {
+                    Some(before) => format!("{}; {}", before, n),
+                    None => n,
+                });
+            }
         }
         Ok(Store { dir: String::from(dir), opts, st: Mutex::new(st), _lock: lock, recovery: rec })
     }
@@ -1840,19 +1913,7 @@ impl Store {
         if body.len() > MAX_FRAME {
             return Err(StoreError::TooLarge);
         }
-        let f = wal::frame(magic, seq, &body);
-        let off = st.wal_len;
-        if st.wal.write_at(off, &f) != Some(f.len()) {
-            // leave no half frame behind
-            st.wal.set_len(off);
-            return Err(io("cannot write", &st.wal_path));
-        }
-        if self.opts.durable && !st.wal.sync() {
-            st.wal.set_len(off);
-            return Err(io("cannot sync", &st.wal_path));
-        }
-        st.wal_len = off + f.len() as u64;
-        st.seq = seq;
+        st.append(magic, seq, &body)?;
         st.apply(recs);
         if st.wal_len > self.opts.snapshot_bytes {
             // the transaction is durable already; a failed checkpoint is tried again next time
@@ -1880,7 +1941,8 @@ impl Store {
     }
 
     /// read the pages of the current trees from the disk (not from the cache) and check them,
-    /// both meta slots, the stored free list, the order of every tree and the counts -> Corrupt
+    /// both meta slots (the active one holds the meta page the store runs on, the other no newer
+    /// one), the stored free list, the order of every tree and the counts -> Corrupt
     /// with what is wrong (then also damage()); Io when a read failed and nothing was found
     /// damaged.  Pages only the checkpoint before still holds (for a repair) are not read
     pub fn check(&self) -> StoreResult<()> {
@@ -1963,7 +2025,8 @@ impl Store {
     }
 
     /// whether this Store takes writes: Err after damage a read found or a write whose outcome
-    /// on the disk is unknown (both until the next open), as the next commit would say
+    /// on the disk is unknown -- a meta page, a log that could not be synced or cut back (both
+    /// until the next open) -- as the next commit would say
     pub fn writable(&self) -> StoreResult<()> {
         self.st.lock().ready()
     }

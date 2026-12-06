@@ -174,8 +174,11 @@ page was written, before the open made `wal.log` -- is made anew without a word.
 log are in the page file, so one that is cut off starts again from the same log. An open
 syncs the folder before anything is written (with `Options::durable`): a rename an earlier run
 could not make durable is durable then, and where the folder cannot be synced the store takes no
-writes. `writable()` says whether the store still takes commits. `check()` reads the pages of
-the current trees, both meta slots and the stored free list from the disk (not the pages only
+writes. A log that cannot be synced, or cut back after a failed write, stops writes too (the
+transaction that failed may be there after the next open). An open that finds frames the meta
+page covers already (a crash cut off the emptying of the log) empties the log before anything
+is written behind them. `writable()` says whether the store still takes commits. `check()` reads the pages of
+the current trees, both meta slots (the active one must hold the meta page the store runs on) and the stored free list from the disk (not the pages only
 the checkpoint before still holds for a repair), `vacuum()`
 writes the page file anew without its free pages, and `recovery()` reports what was found and
 repaired.
@@ -190,14 +193,17 @@ the seal, so a torn frame is still found and cut without the key. The meta pages
 it tells a wrong key from damage.
 
 A store of 0.2 (snapshots `snap-*.bcs` and logs `wal-*.log`) is converted at its first open, which
-holds its records in memory once; the old files go only once the converted page file is durable
-and has opened (a conversion cut off is done again, and one that fails changes no old file). With
+holds its records in memory once; the old files go only at the end of an open that succeeded,
+after the converted page file is durable (a conversion cut off is done again, one that fails
+changes no old file, and what could not be removed goes at the next open). With
 `Options::durable` off nothing is synced: a power cut can then lose the old files and the
 converted ones -- convert with `durable` on, or keep a copy. Ids over 1000 bytes, collection names over 255 and records over
 16 MiB of JSON, which 0.2 allowed, stop the conversion with `StoreError::TooLarge`; an open with
 `Options::repair` converts without them and names them in `recovery()`. A repair also converts
 what it can read past a damaged snapshot or log and keeps the files it could not use as
-`<name>.bad` (`snap-….bcs.bad`, `wal-….log.bad`), which no later open removes. Without a snapshot
+`<name>.bad` (`snap-….bcs.bad`, `wal-….log.bad`), which no later open removes: `legacy.keep`
+names them before the converted meta page is written, so an open after a crash keeps them too.
+When nothing checks the key, every log with bytes in it is kept that way too. Without a snapshot
 that checks the key, the logs' frames check it before a repair cuts anything: another key is
 `StoreError::Key`, never an empty store. Version 0.2 does not read `data.jfs`: it would open the
 converted folder as an empty store and write a log of its own there, which the next open of 0.3

@@ -155,8 +155,11 @@ pub fn crash_verify() -> i32 {
         return 1;
     }
     let mut m: BTreeMap<String, Value> = BTreeMap::new();
+    // every id a transaction touched, the deleted ones too
+    let mut touched: alloc::collections::BTreeSet<String> = alloc::collections::BTreeSet::new();
     for k in 1..=seq {
         for (id, v) in txn(seed, k) {
+            touched.insert(id.clone());
             match v {
                 Some(v) => m.insert(id, v),
                 None => m.remove(&id),
@@ -206,6 +209,24 @@ pub fn crash_verify() -> i32 {
     // the whole of uid, in key order (uid is the id): a stale key left beside a record's right
     // one shows as one entry too many
     same(String::from("index uid, all of it"), s.range("m", "uid", .., Order::Asc, usize::MAX), m.keys().cloned().collect());
+    // find and range read the records an index names and pass over an id without one: count_key
+    // counts the entries themselves, so one left for a deleted record shows there
+    let mut count = |what: String, r: Result<usize, StoreError>, want: usize| match r {
+        Ok(n) if n == want => {}
+        Ok(n) => bad.push(format!("{what}: {n} entries for {want}")),
+        Err(e) => bad.push(format!("{what}: {e}")),
+    };
+    for n in 0..50u64 {
+        count(format!("index n, entries of key {n}"), s.count_key("m", "n", &Key::from(n)), m.values().filter(|v| v.get("n").and_then(Value::as_u64) == Some(n)).count());
+    }
+    for t in 0..8 {
+        let tag = format!("t{t}");
+        let want = m.values().filter(|v| v.get("tag").and_then(Value::as_array).is_some_and(|a| a.iter().any(|x| x.as_str() == Some(tag.as_str())))).count();
+        count(format!("index tag, entries of key {tag}"), s.count_key("m", "tag", &Key::from(tag.as_str())), want);
+    }
+    for id in &touched {
+        count(format!("index uid, entries of key {id}"), s.count_key("m", "uid", &Key::from(id.as_str())), m.contains_key(id) as usize);
+    }
     if let Err(e) = s.check() {
         bad.push(format!("check: {e}"));
     }

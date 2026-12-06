@@ -68,13 +68,16 @@ def main():
     slow = 3.0 if a.target == "win" and os.name != "nt" else 0.0
     ok, last = True, 0
     env = dict(os.environ, WINEDEBUG="-all")
+    # the child of the round, its reader and its stderr file: ended in finally too (the driver
+    # stopped with Ctrl+C, say)
+    cur = {"child": None, "reader": None, "ef": None}
     try:
         for r in range(a.rounds):
             # the child's stderr goes to a file: shown when it ends by itself (a panic), not
             # read otherwise (Wine writes there when it is killed)
             err = tmp / "child.err"
-            ef = open(err, "wb")
-            child = subprocess.Popen(cmd + ["--ds-crash-child", "db", str(a.seed)] + extra + ["--snap", str(a.snap)], cwd=tmp, stdout=subprocess.PIPE, stderr=ef, env=env)
+            ef = cur["ef"] = open(err, "wb")
+            child = cur["child"] = subprocess.Popen(cmd + ["--ds-crash-child", "db", str(a.seed)] + extra + ["--snap", str(a.snap)], cwd=tmp, stdout=subprocess.PIPE, stderr=ef, env=env)
             seen = {"last": last, "error": None}
 
             def read():
@@ -85,7 +88,7 @@ def main():
                     elif t.startswith("error"):
                         seen["error"] = t
 
-            reader = threading.Thread(target=read)
+            reader = cur["reader"] = threading.Thread(target=read, daemon=True)
             reader.start()
             time.sleep(slow + rnd.uniform(0.05, 1.5))
             # it runs until it is killed: one that ended before -- also between a look and the
@@ -94,6 +97,7 @@ def main():
             rc = child.wait()
             reader.join()
             ef.close()
+            cur.update(child=None, reader=None, ef=None)
             if not killed(rc) and not seen["error"]:
                 tail = err.read_bytes().decode(errors="replace").strip().splitlines()[-5:]
                 seen["error"] = f"it ended by itself with {rc} before the kill: " + (" / ".join(tail) or "nothing on stderr")
@@ -113,6 +117,14 @@ def main():
             if "verified seq " in out:
                 last = int(out.split("verified seq ")[1].split()[0])
     finally:
+        if cur["child"] is not None:
+            if cur["child"].poll() is None:
+                kill(cur["child"])
+            cur["child"].wait()
+        if cur["reader"] is not None:
+            cur["reader"].join(timeout=10)
+        if cur["ef"] is not None:
+            cur["ef"].close()
         if a.keep:
             print("store kept in", tmp)
         else:
