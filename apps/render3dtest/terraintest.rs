@@ -1485,7 +1485,8 @@ fn world_scene(r: &mut Renderer, w: &World, block: Option<u32>, class: render3d:
         d.sharpness = 0.35;
         d = d.for_class(class);
         if let Some(b) = block {
-            let reach = d.reach();
+            // (as far as the default reaches: block 62, six levels, 4 km)
+            let reach = TerrainDesc::new(TerrainLayer::new(mats[0], 1.0)).reach();
             d.block = b;
             d.levels = 1;
             while d.reach() < reach && d.levels < 16 {
@@ -1671,11 +1672,20 @@ pub fn bench_terrain() -> i32 {
     let total = warmup + frames;
     let length = wd.land.size;
     let (mut upd, mut prep, mut pulled) = (Vec::new(), Vec::new(), 0u64);
+    // (the frames' interval on the clock: with two frames in flight the GPU's time per frame where it is the bottleneck;
+    // Metal has no timestamps)
+    let mut interval = Vec::new();
+    let mut last = 0u64;
     let mut origin = [f64::MAX; 3];
     for f in 0..total {
         if t.res(s.wait_slot(), "wait").is_none() {
             return 1;
         }
+        let now = plat::time_us();
+        if f > warmup {
+            interval.push((now - last) as f64 / 1000.0);
+        }
+        last = now;
         let u = 0.25 + 0.3 * f as f64 / length;
         let p = along(u);
         let ahead = along(u + 40.0 / length);
@@ -1729,7 +1739,7 @@ pub fn bench_terrain() -> i32 {
     let gpu = med(m.iter().filter_map(|x| x.stamps.map(|a| a[3] - a[0])).collect());
     let draw = med(m.iter().filter_map(|x| x.stamps.map(|_| x.draw)).collect());
     let depth = med(m.iter().filter_map(|x| x.stamps.map(|_| x.cascades.iter().map(|c| c[1]).sum::<f64>())).collect());
-    let (u, p) = (med(upd), med(prep));
+    let (u, p, iv) = (med(upd), med(prep), med(interval));
     let info = s.terrain_info();
     out(&format!("bench-terrain: {} ({:?}, class {:?}), {w} x {h}, {frames} frames after {warmup}; the world in {gen_s:.1} s, {} instances; {}{}{}",
                  g.adapter.info().name, dev.level(), q.class, s.len(), if flat { "a plate instead of the terrain" } else { "the terrain" },
@@ -1739,7 +1749,8 @@ pub fn bench_terrain() -> i32 {
         out(&format!("  terrain: block {} ({} cells a window, {} levels, reach {:.0} m), on the GPU {:.1} MiB; last frame {} patches / {} triangles for the camera, {} / {} in the cascades",
                      d.block, i.window, d.levels, d.reach(), i.gpu_bytes as f64 / 1048576.0, i.patches[0], i.triangles[0], i.patches[1..].iter().sum::<u32>(), i.triangles[1..].iter().sum::<u64>()));
     }
-    out(&format!("  GPU per frame: {:.3} ms median, {:.3} p95; main pass {:.3} ms, the cascades' depth passes {:.3} ms (medians)", gpu.0, gpu.1, draw.0, depth.0));
+    out(&format!("  GPU per frame: {:.3} ms median, {:.3} p95; main pass {:.3} ms, the cascades' depth passes {:.3} ms (medians); frame interval {:.3} ms median, {:.3} p95",
+                 gpu.0, gpu.1, draw.0, depth.0, iv.0, iv.1));
     out(&format!("  CPU: update_terrain {:.3} ms median ({:.3} p95), {:.0} samples a frame; prepare {:.3} ms median", u.0, u.1, pulled as f64 / frames as f64, p.0));
     (t.fails > 0) as i32
 }
