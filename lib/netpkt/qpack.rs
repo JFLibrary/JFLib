@@ -399,7 +399,7 @@ impl Decoder {
         }
         // whole instructions are taken however many come at once; what waits for its rest is one
         // instruction, bounded
-        if buf.len() - at > self.max_capacity.max(4096) + 64 * 1024 {
+        if buf.len() - at > self.max_capacity.max(4096).saturating_add(64 * 1024) {
             return Err(e("an encoder instruction too long"));
         }
         self.pending = buf.split_off(at);

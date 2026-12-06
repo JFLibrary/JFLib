@@ -332,27 +332,52 @@ impl TlsStream {
         self.flush().map_err(to_net)
     }
 
+    /// (tests) a KeyUpdate of our own, `request`: the peer's keys too
+    #[doc(hidden)]
+    pub fn test_key_update(&self, request: bool) -> NetResult<()> {
+        self.conn.lock().test_key_update(request).map_err(to_net)?;
+        self.flush().map_err(to_net)
+    }
+
+    /// (tests) the bytes sealed and not sent yet
+    #[doc(hidden)]
+    pub fn test_unsent(&self) -> usize {
+        self.conn.lock().unsent()
+    }
+
     /// sends what the connection has sealed; taking it and writing it happen under wlock, so
     /// records leave in the order of their sequence numbers
     fn flush(&self) -> Result<(), TlsError> {
-        let _g = self.wlock.lock();
-        let out = self.conn.lock().take_out();
-        if out.is_empty() {
-            return Ok(());
-        }
-        self.inner.write_all(&out).map_err(TlsError::Net)
+        self.send_out(self.wlock.lock())
     }
 
     /// as flush, unless another thread is writing now: a reader never waits on a writer that
     /// blocks (its deadline would pass); what it sealed meanwhile (a KeyUpdate's answer, an
-    /// alert) goes with the next flush, still in order
+    /// alert) the writing thread sends before it lets go of wlock (send_out), still in order
     fn try_flush(&self) -> Result<(), TlsError> {
-        let Some(_g) = self.wlock.try_lock() else { return Ok(()) };
-        let out = self.conn.lock().take_out();
-        if out.is_empty() {
-            return Ok(());
+        match self.wlock.try_lock() {
+            Some(g) => self.send_out(g),
+            None => Ok(()),
         }
-        self.inner.write_all(&out).map_err(TlsError::Net)
+    }
+
+    /// with wlock held (g): sends what is sealed until nothing is.  The last look finds nothing
+    /// with the connection locked and lets go of wlock before the connection: what another
+    /// thread seals after it finds wlock free (its try_flush sends it), what it sealed before
+    /// goes here -- nothing stays behind a writer that let go
+    fn send_out(&self, g: plat::sync::MutexGuard<'_, ()>) -> Result<(), TlsError> {
+        let mut g = Some(g);
+        loop {
+            let mut c = self.conn.lock();
+            let out = c.take_out();
+            if out.is_empty() {
+                drop(g.take());
+                drop(c);
+                return Ok(());
+            }
+            drop(c);
+            self.inner.write_all(&out).map_err(TlsError::Net)?;
+        }
     }
 
     /// run until the handshake is done

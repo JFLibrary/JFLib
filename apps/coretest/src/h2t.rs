@@ -103,8 +103,13 @@ fn h2_server_limits(t: &mut T) {
     hd.add("Content-Length", "8");
     let r = netio::Url::parse(&format!("http://localhost:{}/echo", pp)).ok_or(netio::client::HttpError::Bad).and_then(|u| h2c.request("POST", &u, &hd, b"abc"));
     t.eq("a POST whose Content-Length says 8 for 3 bytes: the body's length goes, echoed", r.map(|r| r.body_bytes().to_vec()).map_err(|e| format!("{}", e)), Ok(b"abc".to_vec()));
+    let r = netio::Url::parse(&format!("http://localhost:{}/echo", pp)).ok_or(netio::client::HttpError::Bad).and_then(|u| h2c.request("GET", &u, &hd, b""));
+    t.eq("a GET whose Content-Length says 8 without a body: 0 goes, answered", r.map(|r| (r.status, r.body_bytes().len())).map_err(|e| format!("{}", e)), Ok((200, 0)));
     plain.stop();
 }
+
+/// how often /slowstream's producer began its slow second piece (its request is open then)
+static SLOW_IN: core::sync::atomic::AtomicU32 = core::sync::atomic::AtomicU32::new(0);
 
 /// the routes of the HTTP/2 tests and of --h2-serve: /proto (h1 or h2: netio's client sends
 /// Connection over HTTP/1.1, HTTP/2 never carries it; curl sends none over either), /echo, /big
@@ -137,6 +142,7 @@ pub(crate) fn handler(r: &netio::http::Request) -> netio::http::Response {
                     out.extend_from_slice(b"first");
                     return true;
                 }
+                SLOW_IN.fetch_add(1, core::sync::atomic::Ordering::SeqCst);
                 plat::sleep_ms(1000);
                 out.extend_from_slice(b"second");
                 false
@@ -351,6 +357,35 @@ fn h2_netio(t: &mut T) {
     t.eq("h2c with prior knowledge: HTTP/2 on a plain connection", plain_get(&h2c, "/proto").map(|r| r.body_bytes().to_vec()), Ok(b"h2".to_vec()));
     t.eq("... a client without it: HTTP/1.1 at the same server", plain_get(&Client::new(), "/proto").map(|r| r.body_bytes().to_vec()), Ok(b"h1".to_vec()));
     t.eq("h2c: 2 MB down", plain_get(&h2c, "/big").map(|r| r.body_bytes().len()), Ok(2_000_000));
+    // a pool of max_idle 1: an HTTP/1.1 socket put back while a request runs on the shared
+    // HTTP/2 connection does not push that connection out
+    let pool = Pool::with_limits(4, 1, 60_000);
+    let mut shared = Client::new().with_pool(pool.clone());
+    shared.h2c = true;
+    let before = SLOW_IN.load(core::sync::atomic::Ordering::SeqCst);
+    let slow = {
+        let (c, url) = (shared.clone(), at(pp, "http", "/slowstream"));
+        plat::thread_spawn(256 * 1024, alloc::boxed::Box::new(move || {
+            let _ = url.map(|u| c.get(&u, &Headers::new()));
+        }))
+    };
+    let start = plat::time_us();
+    while SLOW_IN.load(core::sync::atomic::Ordering::SeqCst) == before && plat::time_us() - start < 5_000_000 {
+        plat::sleep_ms(5);
+    }
+    let h1 = Client::new().with_pool(pool.clone());
+    t.eq("max_idle 1: an HTTP/1.1 answer while an HTTP/2 request runs", plain_get(&h1, "/proto").map(|r| r.body_bytes().to_vec()), Ok(b"h1".to_vec()));
+    t.eq("... its socket is kept beside the busy HTTP/2 connection", pool.idle(), 2);
+    if let Some(th) = slow {
+        th.join();
+    }
+    t.eq("... the next one put back: one without a request stays", (plain_get(&h1, "/proto").is_ok(), pool.idle()), (true, 1));
+    // per_host 0 keeps nothing, an HTTP/2 connection neither
+    let none = Pool::with_limits(0, 8, 60_000);
+    let mut unpooled = Client::new().with_pool(none.clone());
+    unpooled.h2c = true;
+    t.eq("per_host 0: an h2c answer", plain_get(&unpooled, "/proto").map(|r| r.body_bytes().to_vec()), Ok(b"h2".to_vec()));
+    t.eq("... and no connection kept", none.idle(), 0);
     plain.stop();
 }
 
@@ -722,6 +757,8 @@ fn h2_fields(t: &mut T) {
     t.check("a pseudo-header twice", f(&[(":method", "GET"), (":method", "GET"), (":scheme", "https"), (":path", "/")], Kind::Request));
     t.check("a field name with a parenthesis (not a token)", f(&[(":status", "200"), ("x(y)", "1")], Kind::Response));
     t.eq("te: Trailers (the token in any case)", h2::check_fields(&fields(&[(":method", "GET"), (":scheme", "https"), (":path", "/"), ("te", "Trailers")]), Kind::Request), None);
+    t.check("te: trailers in an answer", f(&[(":status", "200"), ("te", "trailers")], Kind::Response));
+    t.check("te: trailers in trailers", f(&[("te", "trailers")], Kind::Trailers));
     let mut te = netio::http::Headers::new();
     te.add("TE", "Trailers");
     let fl = netio::h2::request_fields("GET", "https", "a", "/", &te);
@@ -1248,6 +1285,19 @@ fn h2_client_waits(t: &mut T) {
                 plat::sleep_ms(10);
                 waited += 10;
             }
+            // a watchdog opens the gate 3 s on, should the second request wait on the upload
+            // after all: the suite goes on, and the check fails (the gate opened by it)
+            let fired = Arc::new(core::sync::atomic::AtomicBool::new(false));
+            let (wo, wf) = (open.clone(), fired.clone());
+            let dog = plat::thread_spawn(64 * 1024, alloc::boxed::Box::new(move || {
+                let t0 = plat::time_us();
+                while !wo.load(core::sync::atomic::Ordering::SeqCst) && plat::time_us() - t0 < 3_000_000 {
+                    plat::sleep_ms(10);
+                }
+                if !wo.swap(true, core::sync::atomic::Ordering::SeqCst) {
+                    wf.store(true, core::sync::atomic::Ordering::SeqCst);
+                }
+            }));
             let t0 = plat::time_us();
             let deadline = Some(t0 + 500_000);
             let r = h.open(&get, &[], deadline).and_then(|id| {
@@ -1256,11 +1306,15 @@ fn h2_client_waits(t: &mut T) {
                 r
             });
             let ms = (plat::time_us() - t0) / 1000;
-            t.check("one request's write blocked: another keeps its deadline (TimedOut after 500 ms)", entered.load(core::sync::atomic::Ordering::Relaxed) && r.as_ref().err().is_some_and(|e| timed_out(&e.0)) && ms < 1500);
-            open.store(true, core::sync::atomic::Ordering::Relaxed);
+            let by_dog = fired.load(core::sync::atomic::Ordering::SeqCst);
+            t.check("one request's write blocked: another keeps its deadline (TimedOut after 500 ms)", !by_dog && entered.load(core::sync::atomic::Ordering::Relaxed) && r.as_ref().err().is_some_and(|e| timed_out(&e.0)) && ms < 1500);
+            open.store(true, core::sync::atomic::Ordering::SeqCst);
             stop.store(true, core::sync::atomic::Ordering::Relaxed);
             if let Some(a) = a {
                 a.join();
+            }
+            if let Some(d) = dog {
+                d.join();
             }
         } else {
             stop.store(true, core::sync::atomic::Ordering::Relaxed);

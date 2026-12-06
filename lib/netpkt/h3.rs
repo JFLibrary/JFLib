@@ -757,7 +757,12 @@ impl Conn {
                 self.uni_bytes(id, &buf[..n], now);
             }
             if fin {
-                if [self.peer_control, self.peer_enc, self.peer_dec].contains(&Some(id)) {
+                // a control frame cut short by the clean end is a frame error (RFC 9114 7.1),
+                // the end at a frame's border the critical stream's
+                let cut = Some(id) == self.peer_control && (self.ctl_skip > 0 || matches!(self.uni.get(&id), Some(Uni::Control(b)) if !b.is_empty()));
+                if cut {
+                    self.fail(H3_FRAME_ERROR, "a control frame cut short by the stream's end", now);
+                } else if [self.peer_control, self.peer_enc, self.peer_dec].contains(&Some(id)) {
                     self.fail(H3_CLOSED_CRITICAL_STREAM, "a critical stream ended", now);
                 }
                 self.uni.remove(&id);
@@ -1243,6 +1248,10 @@ impl Conn {
                 r.data_left -= n as u64;
                 if r.data_left == 0 {
                     self.pull(stream, now);
+                    // the frame after it failed the connection: these bytes do not count either
+                    if self.failed {
+                        return Err(H3Error::Closed);
+                    }
                 }
                 if n > 0 {
                     self.flush_qpack();
@@ -1258,6 +1267,9 @@ impl Conn {
             // between frames: the next one
             let before = (r.phase, r.inbuf.len(), r.fin);
             self.pull(stream, now);
+            if self.failed {
+                return Err(H3Error::Closed);
+            }
             let Some(r) = self.streams.get(&stream) else {
                 return Err(H3Error::Stream);
             };

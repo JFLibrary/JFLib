@@ -687,7 +687,14 @@ impl<P: Proto> Core<P> {
         if let Some(t) = self.thread.lock().take() {
             t.join();
         }
-        let conns: Vec<Arc<Inner<P>>> = self.inner.table.lock().conns.values().cloned().collect();
+        // out of the table, its routes and the queue of those not accepted yet: the server
+        // holds none now (connections() 0); handles given out keep theirs and get its end
+        let conns: Vec<Arc<Inner<P>>> = {
+            let mut t = self.inner.table.lock();
+            t.by_cid.clear();
+            core::mem::take(&mut t.conns).into_values().collect()
+        };
+        self.inner.accepted.lock().clear();
         for c in conns {
             let mut st = c.st.lock();
             st.conn.conn_mut().close(0, b"server stopping", now());

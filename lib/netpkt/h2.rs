@@ -370,9 +370,10 @@ pub fn check_fields(fields: &[Field], kind: Kind) -> Option<&'static str> {
             if [&b"connection"[..], b"proxy-connection", b"keep-alive", b"transfer-encoding", b"upgrade"].contains(&&f.name[..]) {
                 return Some("a connection-specific field");
             }
-            // the token trailers in any case (RFC 9110 5.6.2: tokens are case-insensitive)
-            if f.name == b"te" && !f.value.eq_ignore_ascii_case(b"trailers") {
-                return Some("te other than trailers");
+            // in a request the token trailers in any case (RFC 9110 5.6.2: tokens are
+            // case-insensitive); an answer or trailers carry no te (RFC 9113 8.2.2)
+            if f.name == b"te" && (!matches!(kind, Kind::Request) || !f.value.eq_ignore_ascii_case(b"trailers")) {
+                return Some("te other than trailers in a request");
             }
         }
         if f.value.iter().any(|&c| c == 0 || c == b'\r' || c == b'\n') {

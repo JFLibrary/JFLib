@@ -75,6 +75,10 @@ pub struct Space {
     /// any loss above it)
     pub run: Option<(u64, u64)>,
     pub run_acked: Option<u64>,
+    /// the packets acknowledged, as ranges, down to the lowest that may still be lost or begin a
+    /// run: a run that begins later is broken by one acknowledged above its first packet
+    /// before it began too
+    pub acked_rec: super::Ranges,
 }
 
 /// what an ACK frame did
@@ -252,13 +256,30 @@ impl Space {
         self.sent.insert(pn, p);
     }
 
-    /// packets acknowledged: a run of losses is broken above the lowest of them
-    pub fn note_acked(&mut self, pns: &[u64]) {
+    /// packets acknowledged, and the lowest of those the same ACK found lost (out of `sent`
+    /// already, its run not begun yet): a run of losses is broken above the lowest of them, a
+    /// run that begins later too
+    pub fn note_acked(&mut self, pns: &[u64], lowest_lost: Option<u64>) {
+        for &a in pns {
+            self.acked_rec.insert(a, a.saturating_add(1));
+        }
         if let Some((p0, _)) = self.run {
             if let Some(a) = pns.iter().copied().filter(|a| *a > p0).min() {
                 self.run_acked = Some(self.run_acked.map_or(a, |r| r.min(a)));
             }
         }
+        // a run begins at a packet lost later (in `sent` now, or this ACK's), or is the one
+        // there is: what is acknowledged below all of them counts no more
+        match [self.sent.keys().next().copied(), self.run.map(|r| r.0), lowest_lost].into_iter().flatten().min() {
+            Some(floor) => self.acked_rec.remove(0, floor),
+            None => self.acked_rec = super::Ranges::new(),
+        }
+    }
+
+    /// the lowest packet acknowledged above pn
+    fn acked_above(&self, pn: u64) -> Option<u64> {
+        let l = &self.acked_rec.list;
+        l.get(l.partition_point(|r| r.1 <= pn.saturating_add(1))).map(|&(s, _)| s.max(pn + 1))
     }
 
     /// lost packets (of one ACK or one timer) -> persistent congestion over this and earlier
@@ -280,7 +301,7 @@ impl Space {
                 Some((p0, _)) if pn <= p0 => {}
                 _ => {
                     self.run = Some((pn, time));
-                    self.run_acked = None;
+                    self.run_acked = self.acked_above(pn);
                 }
             }
         }

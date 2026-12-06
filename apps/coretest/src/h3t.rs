@@ -676,15 +676,36 @@ fn h3_refusals(t: &mut T) {
         let _ = c.finish(id);
     });
     t.eq("h3: a HEADERS frame cut short by the stream's FIN is H3_FRAME_ERROR (the connection)", code, Some(h3::H3_FRAME_ERROR));
-    // an unknown frame of 20 KB on the control stream after SETTINGS: dropped as it comes
-    let (code, _) = raw(&p, &|c| {
+    // DATA, then a frame a request stream must not carry: the read that ends the DATA finds it,
+    // and gives an error, not the DATA's bytes
+    {
+        let mut n = Net::new(quic_client(&p, "h3"), crate::tlst::pki(97));
+        n.p = crate::tlst::pki(97);
+        n.run(1000);
+        control(&mut n.c, &[]);
+        let id = n.c.open(true).unwrap_or(0);
+        let mut b = headers_frame(&request("/echo", "POST"));
+        b.extend_from_slice(&[0x00, 0x05]);
+        b.extend_from_slice(b"hello");
+        b.extend_from_slice(&[0x04, 0x00]);
+        let _ = n.c.write(id, &b);
+        n.run(500);
+        let (now, mut buf) = (n.now, [0u8; 256]);
+        let r = n.s.as_mut().map(|s| s.read_body(id, &mut buf, now));
+        t.check("h3: DATA followed by SETTINGS on a request stream: the read gives an error, not the DATA", matches!(r, Some(Err(_))));
+    }
+    // an unknown frame of 20 KB on the control stream after SETTINGS: dropped as it comes, the
+    // GOAWAY behind it read
+    let (code, se) = raw(&p, &|c| {
         let ctl = control(c, &[]);
         let mut b = alloc::vec![0x21];
         netpkt::quic::put_varint(&mut b, 20_000);
         b.extend(core::iter::repeat_n(0u8, 20_000));
+        b.extend_from_slice(&[0x07, 0x01, 0x00]);
         let _ = c.write(ctl, &b);
     });
-    t.eq("h3: an unknown control frame of 20 KB after SETTINGS is skipped", code, None);
+    let goaway = se.iter().any(|e| matches!(e, Event::GoAway { id: 0 }));
+    t.eq("h3: an unknown control frame of 20 KB after SETTINGS is skipped, the GOAWAY after it read", (code, goaway), (None, true));
     // MAX_PUSH_ID: one push ID, never lower
     let (code, _) = raw(&p, &|c| {
         let ctl = control(c, &[]);
@@ -737,6 +758,22 @@ fn h3_refusals(t: &mut T) {
         let _ = c.finish(id);
     });
     t.eq("h3: a control stream that ends is H3_CLOSED_CRITICAL_STREAM", code, Some(h3::H3_CLOSED_CRITICAL_STREAM));
+    // its end within a frame: the frame cut short (RFC 9114 7.1), an unknown one being skipped too
+    let (code, _) = raw(&p, &|c| {
+        let id = control(c, &[]);
+        let mut b = alloc::vec![0x21];
+        netpkt::quic::put_varint(&mut b, 20_000);
+        b.extend(core::iter::repeat_n(0u8, 100));
+        let _ = c.write(id, &b);
+        let _ = c.finish(id);
+    });
+    t.eq("h3: the control stream's end within an unknown frame being skipped is H3_FRAME_ERROR", code, Some(h3::H3_FRAME_ERROR));
+    let (code, _) = raw(&p, &|c| {
+        let id = control(c, &[]);
+        let _ = c.write(id, &[0x07, 0x02, 0x00]);
+        let _ = c.finish(id);
+    });
+    t.eq("h3: the control stream's end within a GOAWAY is H3_FRAME_ERROR", code, Some(h3::H3_FRAME_ERROR));
     let mut enc0 = Encoder::new(0);
     let mut good = Vec::new();
     enc0.encode(0, &fl(&[(":method", "GET"), (":scheme", "https"), (":authority", "x"), (":path", "/")]), &mut good);
@@ -795,11 +832,6 @@ pub(crate) fn handler(r: &netio::http::Request) -> netio::http::Response {
         "/empty" => Response::new(204),
         // a handler that gives a 204 a body: none goes
         "/nocontent" => Response { status: 204, headers: Headers::new(), body: Body::Bytes(b"oops!".to_vec()) },
-        // an answer that takes 300 ms (the next request is on its way meanwhile)
-        "/slow" => {
-            plat::sleep_ms(300);
-            Response { status: 200, headers: Headers::new(), body: Body::Bytes(pattern(10)) }
-        }
         "/stream" => {
             let mut left = 64;
             Response { status: 200, headers: Headers::new(), body: Body::Stream { len: None, next: alloc::boxed::Box::new(move |out| {
@@ -846,7 +878,7 @@ fn get(c: &netio::h3::H3Client, method: &str, path: &str, body: &[u8]) -> Result
 
 fn netio_part(t: &mut T) {
     let p = crate::tlst::pki(98);
-    let Some(srv) = h3_server(&p, 0) else { return t.check("h3 netio: the server", false) };
+    let Some(mut srv) = h3_server(&p, 0) else { return t.check("h3 netio: the server", false) };
     let addr = srv.local_addr();
     let tls = netio::tls::ClientConfig::new(netio::tls::Trust::Anchors(alloc::vec![p.ca.clone()]), "localhost");
     let c = match netio::h3::H3Client::connect(&addr, tls, netio::quic::Options::default()) {
@@ -892,16 +924,30 @@ fn netio_part(t: &mut T) {
         use plat::net::{IpAddr, SocketAddr};
         let cfg = netio::server::ServerConfig { max_requests: 1, ..netio::server::ServerConfig::default() };
         let scfg = netio::tls::ServerConfig::new(p.server.clone());
-        match netio::h3::H3Server::start(&SocketAddr::new(IpAddr::LOCALHOST_V4, 0), scfg, cfg, Arc::new(handler), netio::quic::Options::default()) {
+        let gate = Arc::new(core::sync::atomic::AtomicBool::new(false));
+        let g2 = gate.clone();
+        let gated: netio::server::Handler = Arc::new(move |r: &netio::http::Request| {
+            if r.path() != "/gate" {
+                return handler(r);
+            }
+            let start = plat::time_us();
+            while !g2.load(core::sync::atomic::Ordering::SeqCst) && plat::time_us() - start < 5_000_000 {
+                plat::sleep_ms(2);
+            }
+            netio::http::Response::text(200, "through")
+        });
+        match netio::h3::H3Server::start(&SocketAddr::new(IpAddr::LOCALHOST_V4, 0), scfg, cfg, gated, netio::quic::Options::default()) {
             Ok(mut one) => {
                 let tls1 = netio::tls::ClientConfig::new(netio::tls::Trust::Anchors(alloc::vec![p.ca.clone()]), "localhost");
                 match netio::h3::H3Client::connect(&one.local_addr(), tls1, netio::quic::Options::default()) {
                     Ok(c1) => {
-                        // the first handler takes 300 ms: the second request is open before the
-                        // first answer (and its GOAWAY) comes
-                        let slow = netio::h2::request_fields("GET", "https", "localhost", "/slow", &netio::http::Headers::new());
+                        // the first handler waits for the gate, opened once the second request
+                        // is open (an error too): that one comes before the first answer and its
+                        // GOAWAY; the handler waits 5 s at most
+                        let slow = netio::h2::request_fields("GET", "https", "localhost", "/gate", &netio::http::Headers::new());
                         let rq = netio::h2::request_fields("GET", "https", "localhost", "/10", &netio::http::Headers::new());
                         let (a, b) = (c1.open(&slow, &[], None), c1.open(&rq, &[], None));
+                        gate.store(true, core::sync::atomic::Ordering::SeqCst);
                         let ha = a.as_ref().ok().map(|id| c1.head(*id, None).map(|(s, _)| s));
                         let hb = b.as_ref().ok().map(|id| c1.head(*id, None).map(|(s, _)| s));
                         t.check("h3 netio: max_requests 1: the first of two answered, the second refused to go again", matches!(ha, Some(Ok(200))) && matches!(hb, Some(Err((_, true)))));
@@ -911,6 +957,49 @@ fn netio_part(t: &mut T) {
                 one.stop();
             }
             Err(e) => t.check(&format!("h3 netio: the max_requests server ({})", e), false),
+        }
+    }
+    // a server that ends the connection (H3_NO_ERROR) before it answers: the request may go
+    // again (the connection's end, not a stream's refusal)
+    {
+        use plat::net::{IpAddr, SocketAddr};
+        let mut scfg = netio::tls::ServerConfig::new(p.server.clone());
+        scfg.alpn = alloc::vec![String::from("h3")];
+        match netio::quic::Server::bind(&SocketAddr::new(IpAddr::LOCALHOST_V4, 0), scfg, netio::quic::Options::default()) {
+            Ok(raw_srv) => {
+                let at = raw_srv.local_addr();
+                let raw_srv = Arc::new(raw_srv);
+                let s2 = raw_srv.clone();
+                let th = plat::thread_spawn(
+                    256 * 1024,
+                    alloc::boxed::Box::new(move || {
+                        let Some(conn) = s2.accept(5000) else { return };
+                        let _ = conn.wait_connected();
+                        // the client's control and QPACK streams come too: the request's is bidirectional
+                        while let Ok(id) = conn.accept_stream() {
+                            if id % 4 == 0 {
+                                conn.close(h3::H3_NO_ERROR, "bye");
+                                conn.wait_closed();
+                                return;
+                            }
+                        }
+                    }),
+                );
+                let tls3 = netio::tls::ClientConfig::new(netio::tls::Trust::Anchors(alloc::vec![p.ca.clone()]), "localhost");
+                match netio::h3::H3Client::connect(&at, tls3, netio::quic::Options::default()) {
+                    Ok(c3) => {
+                        let rq = netio::h2::request_fields("GET", "https", "localhost", "/10", &netio::http::Headers::new());
+                        let deadline = Some(plat::time_us() + 5_000_000);
+                        let r = c3.open(&rq, &[], deadline).and_then(|id| c3.head(id, deadline).map(|(s, _)| s));
+                        t.check("h3 netio: the connection's end (H3_NO_ERROR) before the answer: the request may go again", matches!(r, Err((_, true))));
+                    }
+                    Err(e) => t.check(&format!("h3 netio: a client of the closing server ({})", e), false),
+                }
+                if let Some(th) = th {
+                    th.join();
+                }
+            }
+            Err(e) => t.check(&format!("h3 netio: the closing server ({})", e), false),
         }
     }
     // the crate's Client over HTTP/3
@@ -963,6 +1052,10 @@ fn netio_part(t: &mut T) {
     t.check("h3 netio: ... a deadline of 300 ms ends the QUIC wait (connect_ms 5000): TimedOut after it", timed_out && (250..1500).contains(&ms3));
     drop(mute);
     tcp_srv.stop();
+    // stop(): the server holds no connection after it (the clients' handles get its end)
+    let before = srv.connections();
+    srv.stop();
+    t.check("h3 netio: stop() leaves no connection in the server's table", before > 0 && srv.connections() == 0);
 }
 
 // ------------------------------------------------------------------ tools

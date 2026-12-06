@@ -47608,9 +47608,10 @@ deadline_ms: each address connected to gets connect_ms or the time left, whichev
 every read waits for bytes only until the deadline (a TLS record that arrives in pieces too);
 a request is written in pieces of 16 KiB, each with the time left as its timeout -- a server
 that takes a piece byte by byte can still keep that piece's write going past the deadline; a
-write that runs out of time is TimedOut (over HTTP/2 a piece gets timeout_ms, since one cut
-short would break the shared connection for its other requests: the writing request stops
-between pieces at its deadline, and waiting requests are never held by its write). Outside
+write that runs out of time is TimedOut (over HTTP/2 each wait of a piece's socket write gets
+the connection's timeout_ms, since a piece cut short would break the shared connection for its
+other requests: the writing request stops between pieces at its deadline, a server that keeps
+taking bytes can hold it past that, and waiting requests are never held by its write). Outside
 the deadline: the name lookup (the resolver's
 own timeouts) and the TLS handshake (the connector's: the socket's timeouts are set once, to
 the time left when it begins, and each of its reads and writes may take that long; a handshake
@@ -47670,8 +47671,12 @@ QUIC_RETRY_MS: u64 = 300_000
 
 - **`struct Pool`**
   connections kept open between requests (Client::with_pool): per origin, proxy and TLS
-  layer, at most `per_host` of them and `idle_ms` long (an HTTP/2 or HTTP/3 connection
-  idle_ms after its last request ended), `max_idle` of every kind together
+  layer, at most `per_host` HTTP/1.1 sockets and one HTTP/2 and one HTTP/3 connection (none
+  with per_host 0: nothing is kept), each `idle_ms` long (an HTTP/2 or HTTP/3 connection
+  idle_ms after its last request ended); `max_idle` of every kind together without a request
+  on them -- an HTTP/2 or HTTP/3 connection that carries requests stays and does not count.
+  No timer runs: what is past idle_ms or over max_idle goes when the pool is next used (a
+  request takes or puts back a connection), until then it holds its socket
   - `per_host: usize`
   - `max_idle: usize`
   - `idle_ms: u32`
@@ -47682,7 +47687,7 @@ QUIC_RETRY_MS: u64 = 300_000
   4 per host, 64 in all, 60 s
 - **`fn with_limits(per_host: usize, max_idle: usize, idle_ms: u32) -> Arc<Pool>`**
 - **`fn idle(&self) -> usize`**
-  the connections waiting now (HTTP/2 and HTTP/3 ones too)
+  the connections it holds now (HTTP/2 and HTTP/3 ones too, also those carrying requests)
 - **`fn clear(&self)`**
   close them all
 
@@ -48158,9 +48163,12 @@ read, so a server cannot fill memory faster than the program reads, and what a r
 unread gives the connection's window back when it is finished.  Writes queue in order and one
 thread at a time sends them, outside the lock, in pieces of 16 KiB: a request that does not
 write waits within its own deadline.  The writing thread -- a request's own, or a waiting one
-that takes over what another left -- looks at its deadline between pieces only: a piece gets
-timeout_ms (cut short, it would break the connection for every request on it), so a peer that
-reads slowly can keep the writer up to one piece's timeout_ms past its deadline.  A request
+that takes over what another left -- looks at its deadline between pieces only: a piece is
+written with the timeout_ms the connection was made with (not a later caller's) for each wait
+of its socket write (cut short, it would break the connection for every request on it), and a
+write that moves on begins a new wait, so a peer that takes a piece a little at a time can
+keep the writer past its deadline for as long as it keeps taking bytes; one that takes none
+for timeout_ms ends the connection.  A request
 waits at most its client's timeout_ms without a word from the server for its stream (frames
 for it, a 1xx, its body taken by the windows), whatever else comes on the connection; with a
 deadline, at most until then, and nothing that comes after the deadline counts.  usable():
@@ -48413,7 +48421,8 @@ cfg.max_body; 413 past it), runs the handler and sends the answer as the stream 
 - **`fn connections(&self) -> usize`**
   the connections it has now
 - **`fn stop(&mut self)`**
-  closes every connection and stops
+  closes every connection and stops; no handler starts after it (one already running runs
+  out, its answer goes nowhere)
 
 ### `netio/http.rs`
 
@@ -49630,6 +49639,10 @@ conn.rs is the I/O-free core (feed bytes, take bytes); this file drives it over 
 
 - **`fn test_send_empty_record(&self) -> NetResult<()>`**
   (tests) send an application data record without data
+- **`fn test_key_update(&self, request: bool) -> NetResult<()>`**
+  (tests) a KeyUpdate of our own, `request`: the peer's keys too
+- **`fn test_unsent(&self) -> usize`**
+  (tests) the bytes sealed and not sent yet
 - **`fn peer_certs(&self) -> Vec<Cert>`**
   the peer's certificate chain (leaf first)
 - **`fn last_error(&self) -> Option<TlsError>`**
@@ -49791,6 +49804,8 @@ AL_NO_APPLICATION_PROTOCOL: u8 = 120
 - **`fn suite(&self) -> u16`**
   the negotiated cipher suite
 - **`fn take_out(&mut self) -> Vec<u8>`**
+- **`fn unsent(&self) -> usize`**
+  the bytes sealed that take_out has not taken yet
 - **`fn has_plain(&self) -> bool`**
 - **`fn read_plain(&mut self, buf: &mut [u8]) -> usize`**
 - **`fn write_plain(&mut self, data: &[u8]) -> Result<(), TlsError>`**
@@ -59426,6 +59441,9 @@ MAX_IN_FLIGHT_PACKETS: usize = 16_384
     went), and the lowest packet acknowledged since that is above it (it breaks the run for
     any loss above it)
   - `run_acked: Option<u64>`
+  - `acked_rec: super::Ranges` -- the packets acknowledged, as ranges, down to the lowest that may still be lost or begin a
+    run: a run that begins later is broken by one acknowledged above its first packet
+    before it began too
 
 - **`struct Acked`**
   what an ACK frame did
@@ -59480,8 +59498,10 @@ MAX_IN_FLIGHT_PACKETS: usize = 16_384
 **`impl Space`**
 
 - **`fn on_sent(&mut self, pn: u64, p: SentPacket)`**
-- **`fn note_acked(&mut self, pns: &[u64])`**
-  packets acknowledged: a run of losses is broken above the lowest of them
+- **`fn note_acked(&mut self, pns: &[u64], lowest_lost: Option<u64>)`**
+  packets acknowledged, and the lowest of those the same ACK found lost (out of `sent`
+  already, its run not begun yet): a run of losses is broken above the lowest of them, a
+  run that begins later too
 - **`fn persistent_over(&mut self, lost: &[(u64, SentPacket)], first_sample: Option<u64>, duration: u64) -> bool`**
   lost packets (of one ACK or one timer) -> persistent congestion over this and earlier
   losses (RFC 9002 7.6): two ack-eliciting packets sent after the first RTT sample more
@@ -59701,6 +59721,8 @@ in, datagrams out, timers, streams for the program, events
   the handshake is confirmed (RFC 9001 4.1.2)
 - **`fn peer(&self) -> Addr`**
   the peer's current address
+- **`fn path_mtu(&self) -> usize`**
+  the datagram size the path in use takes now (1200 until its MTU search found more)
 - **`fn peer_certs(&self) -> Vec<Vec<u8>>`**
   the peer's certificate chain from the handshake (DER, leaf first)
 - **`fn alpn(&self) -> Option<Vec<u8>>`**

@@ -174,9 +174,21 @@ fn frames(t: &mut T) {
     let second = sp.persistent_over(&lost(9, 200_000), Some(10), 100_000);
     let mut sb = netpkt::quic::recovery::Space::default();
     let _ = sb.persistent_over(&lost(5, 1_000), Some(10), 100_000);
-    sb.note_acked(&[7]);
+    sb.note_acked(&[7], None);
     let broken = sb.persistent_over(&lost(9, 200_000), Some(10), 100_000);
     t.check("quic recovery: persistent congestion over two losses apart, broken by an ACK between them", !first && second && !broken);
+    // 7 acknowledged before the timer finds 5 lost (no run yet): 9 lost later is no run with 5
+    let mut sc = netpkt::quic::recovery::Space::default();
+    for (pn, time) in [(5u64, 1_000u64), (7, 2_000), (9, 200_000)] {
+        sc.on_sent(pn, lost(pn, time).remove(0).1);
+    }
+    sc.sent.remove(&7);
+    sc.note_acked(&[7], None);
+    sc.sent.remove(&5);
+    let a = sc.persistent_over(&lost(5, 1_000), Some(10), 100_000);
+    sc.sent.remove(&9);
+    let b = sc.persistent_over(&lost(9, 200_000), Some(10), 100_000);
+    t.check("quic recovery: an ACK above a loss that came before its run began breaks the run too", !a && !b);
     // ACK_ECN keeps its counts; a Version Negotiation without versions is none
     let ecn = Frame::Ack { ranges: alloc::vec![(5, 9)], delay: 3, ecn: Some([1, 2, 3]) };
     let mut b = Vec::new();
@@ -579,6 +591,25 @@ fn streams(t: &mut T) {
     n.run(2000);
     let (got, ok) = exchange(&mut n, 1_000_000);
     t.check("quic streams: 1 MB through windows of 64 KiB (stream) and 128 KiB (connection)", ok && got.len() == 1_000_000);
+    // windows of one byte: each byte read opens both again (MAX_STREAM_DATA and MAX_DATA)
+    let cfg = qcfg(|c| { c.stream_window = 1; c.max_data = 1; });
+    let mut n = Net::new(&p, cfg, None, false, None);
+    n.run(2000);
+    let id = n.c.open(true).unwrap_or(0);
+    let _ = n.c.write(id, b"abc");
+    let _ = n.c.finish(id);
+    let mut got = Vec::new();
+    for _ in 0..40 {
+        n.run(50);
+        let mut b = [0u8; 8];
+        if let Ok((k, fin)) = n.server().read(id, &mut b) {
+            got.extend_from_slice(&b[..k]);
+            if fin {
+                break;
+            }
+        }
+    }
+    t.eq("quic streams: windows of one byte (stream and connection): 3 bytes, a byte at a time", got, b"abc".to_vec());
     // a unidirectional stream; the peer's stream limit
     let cfg = qcfg(|c| { c.max_streams_uni = 2; c.max_streams_bidi = 3; });
     let mut n = Net::new(&p, cfg, None, false, None);
@@ -791,20 +822,32 @@ fn zero_rtt(t: &mut T) {
     t.check("quic 0-RTT: a server whose limits went down refuses it, and the connection lives", has(&ce, |e| *e == Event::EarlyData(Early::Rejected)) && m.connected());
     t.check("quic 0-RTT: ... the three streams' data came within the new limits", opened.len() == 3 && opened.iter().all(|id| got.get(id).map(|v: &Vec<u8>| v.len()) == Some(3000)));
     // a stream reset under 0-RTT that the server refuses: its final size is 0 then (not the
-    // 3000 bytes 0-RTT had sent, past the server's new window of 1024)
+    // 3000 bytes 0-RTT had sent, past the server's new window of 1024); the bytes go in 0-RTT
+    // first, the reset after them
     let cfg = qcfg(|c| {
         c.stream_window = 1024;
         c.max_streams_bidi = 10;
     });
     let mut m = Net::new(&p, Config::default(), Some(sessions.clone()), true, Some(tickets.clone()));
     m.qcfg = cfg;
+    let mut rid = None;
     if let Some(id) = m.c.open(true) {
         let _ = m.c.write(id, &alloc::vec![b'r'; 3000]);
+        let mut buf = alloc::vec![0u8; 1500];
+        while let Some((k, _)) = m.c.send(&mut buf, m.now) {
+            let mut d = buf[..k].to_vec();
+            m.to_server(&mut d);
+        }
         let _ = m.c.reset(id, 7);
+        rid = Some(id);
     }
+    // the Initial carries the ClientHello in 1200 bytes: past 3000 the stream's went in 0-RTT
+    let sent_early = m.c.stats().sent_bytes > 3000;
     m.run(3000);
     let ce = m.c.take_events();
-    t.check("quic 0-RTT: a stream reset in refused 0-RTT: final size 0, the connection lives", has(&ce, |e| *e == Event::EarlyData(Early::Rejected)) && m.connected());
+    let se = m.s.as_mut().map(|s| s.take_events()).unwrap_or_default();
+    let reset_seen = rid.is_some_and(|id| has(&se, |e| *e == Event::Reset { id, code: 7 }));
+    t.check("quic 0-RTT: a stream reset after its bytes went in refused 0-RTT: final size 0, the reset (7) reaches the server, the connection lives", sent_early && has(&ce, |e| *e == Event::EarlyData(Early::Rejected)) && reset_seen && m.connected());
 }
 
 fn key_updates(t: &mut T) {
@@ -834,6 +877,16 @@ fn migration(t: &mut T) {
     let (_, ok) = exchange(&mut n, 20_000);
     let se = n.server().take_events();
     t.check("quic migration: NAT rebinding, the server validates the new address and moves", ok && has(&se, |e| *e == Event::Migrated(Addr::v4([10, 0, 0, 1], 50001))) && n.server().peer() == n.from);
+    // the client's address moves to another host: the server's path there begins at 1200
+    // bytes and its MTU search runs again
+    let mut n = Net::new(&p, Config::default(), None, false, None);
+    n.run(3000);
+    let before = n.server().path_mtu();
+    n.from = Addr::v4([10, 9, 9, 9], 50003);
+    let (_, ok) = exchange(&mut n, 20_000);
+    n.run(3000);
+    let after = n.server().path_mtu();
+    t.eq("quic migration: the MTU search found 1452, and again on a path to another host", (before, ok, n.server().peer() == n.from, after), (1452, true, true, 1452));
     // the client moves itself (a new local address): a new connection ID, the path validated
     let mut n = Net::new(&p, Config::default(), None, false, None);
     n.run(2000);
@@ -920,6 +973,38 @@ fn migration(t: &mut T) {
     n.run(2000);
     let ce = n.c.take_events();
     t.check("quic migration: the probe's connection ID retired meanwhile: no move to it", started && !has(&ce, |e| *e == Event::Migrated(Addr::v4([10, 0, 0, 9], 4433))));
+    let (_, ok) = exchange(&mut n, 5000);
+    t.check("quic migration: ... the connection stays on its path and carries data", ok && n.c.peer() == saddr() && !n.c.is_closed());
+    // Retire Prior To 1 while the probe runs: the path in use moves to another ID than the
+    // probe's, which the probe's answer then takes (not an ID retired meanwhile)
+    let mut n = Net::new(&p, pref.clone(), None, false, None);
+    n.alias = Some(Addr::v4([10, 0, 0, 9], 4433));
+    n.run(2000);
+    let _ = n.c.take_events();
+    let started = n.c.migrate_to_preferred(Addr::v4([10, 0, 0, 9], 4433), n.now);
+    let mut f = Vec::new();
+    frame::put(&mut f, &Frame::NewConnectionId { seq: 31, retire_prior_to: 1, cid: &[7; 8], token: [3; 16] });
+    let now = n.now;
+    n.c.test_frames(netpkt::quic::Level::App, &f, now);
+    let during = n.c.debug_state();
+    n.run(3000);
+    let ce = n.c.take_events();
+    let state = n.c.debug_state();
+    let moved = has(&ce, |e| *e == Event::Migrated(Addr::v4([10, 0, 0, 9], 4433)));
+    let (_, ok) = exchange(&mut n, 5000);
+    t.check("quic migration: Retire Prior To 1 during the probe: the path in use takes no probe ID", started && !during.starts_with("dcid_seq 1 "));
+    t.check("quic migration: ... the probe's answer moves the connection to its ID, still the peer's", moved && state.starts_with("dcid_seq 1 ") && state.contains("remote_seqs [") && state.split("remote_seqs [").nth(1).is_some_and(|r| r.split(']').next().is_some_and(|l| l.split(", ").any(|x| x == "1"))) && ok);
+    // Retire Prior To past 1 before the move is asked for: the offer is gone, its ID not used
+    let mut n = Net::new(&p, pref.clone(), None, false, None);
+    n.alias = Some(Addr::v4([10, 0, 0, 9], 4433));
+    n.run(2000);
+    let mut f = Vec::new();
+    frame::put(&mut f, &Frame::NewConnectionId { seq: 32, retire_prior_to: 2, cid: &[6; 8], token: [4; 16] });
+    let now = n.now;
+    n.c.test_frames(netpkt::quic::Level::App, &f, now);
+    let offered = n.c.preferred_address().is_some();
+    let asked = n.c.migrate_to_preferred(Addr::v4([10, 0, 0, 9], 4433), n.now);
+    t.check("quic migration: the preferred address's ID retired before the move: no offer, no move", !offered && !asked);
     // a NEW_CONNECTION_ID sent again with a higher Retire Prior To: the IDs below it go
     let mut n = Net::new(&p, Config::default(), None, false, None);
     n.run(2000);
@@ -960,13 +1045,16 @@ fn closing(t: &mut T) {
     let id = z.c.open(true).unwrap_or(0);
     let _ = z.c.write(id, b"anyone?");
     let mut buf = alloc::vec![0u8; 1500];
+    let mut delivered = false;
     if let Some((len, _)) = z.c.send(&mut buf, z.now) {
         let policy = Policy { tokens: &z.tokens, retry: false, reset_key: &[0; 32], may_reset: true };
         if let Action::Answer(mut a) = endpoint::unknown(&buf[..len], &caddr(), &policy, 0, [8; 32]) {
+            // a stateless reset: a short header (form bit 0, fixed bit 1), 21 bytes at least
+            delivered = a.len() >= 21 && a[0] & 0xc0 == 0x40;
             z.c.recv(&mut a, saddr(), z.now);
         }
     }
-    t.check("quic: no reset_key given: a reset made with the zero key is not taken", !z.c.is_closed() && !has(&z.c.take_events(), |e| matches!(e, Event::Closed { .. })));
+    t.check("quic: no reset_key given: a reset made with the zero key, delivered, is not taken", delivered && !z.c.is_closed() && !has(&z.c.take_events(), |e| matches!(e, Event::Closed { .. })));
     // a stateless reset from a server that lost the connection (its connections' reset key the
     // endpoint's too, as a server sets it: the default is a key of each connection's own)
     let mut n = Net::new(&p, qcfg(|c| { c.reset_key = [7; 32]; }), None, false, None);

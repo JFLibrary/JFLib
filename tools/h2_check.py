@@ -168,8 +168,8 @@ def node_side(t, tmp, plain, tls, ca, pki):
             want = f"200 3000000 {hashlib.sha256(b'a' * 3000000).hexdigest()} {'h2c' if name == 'h2c' else 'h2'}"
             t.check(r.returncode == 0 and r.stdout.decode().strip() == want, f"netio client -> node server ({name}): 3 MB down", f"status {r.returncode}: " + r.stdout.decode().strip())
             r = run([str(CORETEST), "--h2-client", f"{scheme}://{host}:{port}/echo", "--post", "1000000"] + flags)
-            want = f"200 1000000 {hashlib.sha256(pattern(1000000)).hexdigest()}"
-            t.check(r.returncode == 0 and r.stdout.decode().startswith(want), f"netio client -> node server ({name}): 1 MB up and back", f"status {r.returncode}: " + r.stdout.decode().strip())
+            want = f"200 1000000 {hashlib.sha256(pattern(1000000)).hexdigest()} {'h2c' if name == 'h2c' else 'h2'}"
+            t.check(r.returncode == 0 and r.stdout.decode().strip() == want, f"netio client -> node server ({name}): 1 MB up and back", f"status {r.returncode}: " + r.stdout.decode().strip())
         finally:
             srv.kill()
             srv.wait()

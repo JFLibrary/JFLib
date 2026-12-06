@@ -240,6 +240,14 @@ impl PnSpace {
         for &(s, e) in &self.acked.list {
             left.remove(s, e);
         }
+        // with something to report, the largest that came stays the frame's Largest
+        // Acknowledged, acknowledged before or not: ACK Delay is its time (RFC 9000 19.3), and a
+        // late lower packet must not seem the largest to the peer's RTT sample
+        if !left.list.is_empty() {
+            if let Some(l) = self.largest {
+                left.insert(l, l + 1);
+            }
+        }
         let mut v = Vec::new();
         for &(s, e) in left.list.iter().rev() {
             v.push((s, e - 1));
@@ -282,6 +290,8 @@ struct Path {
     challenge: Option<([u8; 8], u64)>,
     challenge_pending: bool,
     mtu: usize,
+    /// the next PROBE_SIZES entry its MTU search tries (past the end: none, or done)
+    mtu_index: usize,
 }
 
 /// a client's probe of the server's preferred address (RFC 9000 9.6.1): PATH_CHALLENGEs go
@@ -299,7 +309,7 @@ struct Probe {
 
 impl Path {
     fn new(addr: Addr, validated: bool) -> Path {
-        Path { addr, validated, recv: 0, sent: 0, challenge: None, challenge_pending: false, mtu: MIN_DATAGRAM }
+        Path { addr, validated, recv: 0, sent: 0, challenge: None, challenge_pending: false, mtu: MIN_DATAGRAM, mtu_index: PROBE_SIZES.len() }
     }
 
     /// the bytes it may carry now (3 times what came, until validated)
@@ -435,7 +445,6 @@ pub struct Conn {
     new_tokens: Vec<Vec<u8>>,
     failed_opens: u64,
     mtu_probe: Option<(usize, u32)>,
-    mtu_index: usize,
     key_update_due: bool,
     stats: Stats,
 }
@@ -568,7 +577,6 @@ impl Conn {
             new_tokens: Vec::new(),
             failed_opens: 0,
             mtu_probe: None,
-            mtu_index: 0,
             key_update_due: false,
             stats: Stats::default(),
         }
@@ -701,6 +709,11 @@ impl Conn {
         self.path.addr
     }
 
+    /// the datagram size the path in use takes now (1200 until its MTU search found more)
+    pub fn path_mtu(&self) -> usize {
+        self.path.mtu
+    }
+
     /// the peer's certificate chain from the handshake (DER, leaf first)
     pub fn peer_certs(&self) -> Vec<Vec<u8>> {
         self.tls.peer_certs()
@@ -801,6 +814,10 @@ impl Conn {
             return false;
         }
         let Some(p) = self.preferred.take() else { return false };
+        // its ID retired (Retire Prior To past it): the offer is gone
+        if self.retire_prior_to > 1 {
+            return false;
+        }
         // the address's connection ID is sequence number 1 (RFC 9000 5.1.1)
         if !self.remote_cids.iter().any(|c| c.seq == 1) {
             self.remote_cids.push(RemoteCid { seq: 1, cid: p.cid.clone(), token: Some(p.token) });
@@ -821,10 +838,14 @@ impl Conn {
             return;
         }
         let old = self.dcid_seq;
-        self.retire(old);
+        if old != p.seq {
+            self.retire(old);
+        }
         self.dcid_seq = p.seq;
         self.dcid = p.cid;
         self.path = Path::new(p.addr, true);
+        self.path.mtu_index = self.mtu_start();
+        self.mtu_probe = None;
         self.path_gen += 1;
         self.old_path = None;
         self.cc.reset();
@@ -969,7 +990,9 @@ impl Conn {
 
     fn update_max_data(&mut self) {
         let w = self.cfg.max_data;
-        if self.rx_max_data - self.rx_read < w / 2 {
+        // at half the window left, at least 1 (a window of one byte renews once it is read; a
+        // window of 0 never)
+        if self.rx_max_data - self.rx_read < (w / 2).max(w.min(1)) {
             self.rx_max_data = self.rx_read + w;
             self.max_data_pending = true;
         }
@@ -1860,6 +1883,11 @@ impl Conn {
         }
         if retire_prior_to > self.retire_prior_to {
             self.retire_prior_to = retire_prior_to;
+            // the preferred address's ID (sequence number 1) goes too: an offer not taken up
+            // yet ends with it, the ID retired though never used
+            if retire_prior_to > 1 && self.preferred.take().is_some() && !self.remote_cids.iter().any(|c| c.seq == 1) {
+                self.queue_retire(1)?;
+            }
             let gone: Vec<u64> = self.remote_cids.iter().filter(|c| c.seq < retire_prior_to).map(|c| c.seq).collect();
             // a probe whose connection ID goes ends with it (the peer drops packets with it)
             if self.probe.as_ref().is_some_and(|p| p.seq < retire_prior_to) {
@@ -1870,7 +1898,14 @@ impl Conn {
                 self.queue_retire(s)?;
             }
             if self.dcid_seq < retire_prior_to {
-                let next = self.remote_cids.iter().map(|c| c.seq).min();
+                // the path in use takes another ID than a probe's (the probe's moves to the new
+                // path when it answers); with none but that one, the probe ends
+                let probe_seq = self.probe.as_ref().map(|p| p.seq);
+                let mut next = self.remote_cids.iter().map(|c| c.seq).filter(|s| Some(*s) != probe_seq).min();
+                if next.is_none() && probe_seq.is_some() {
+                    self.probe = None;
+                    next = probe_seq;
+                }
                 if let Some(n) = next {
                     let c = self.remote_cids.iter().find(|c| c.seq == n).map(|c| c.cid.clone()).unwrap_or_default();
                     self.dcid_seq = n;
@@ -1885,6 +1920,10 @@ impl Conn {
     }
 
     fn queue_retire(&mut self, seq: u64) -> Result<(), (u64, &'static str)> {
+        // the preferred address's ID retired: the address is not to be moved to with it
+        if seq == 1 {
+            self.preferred = None;
+        }
         if !self.retire_pending.contains(&seq) {
             self.retire_pending.push(seq);
         }
@@ -1903,7 +1942,9 @@ impl Conn {
     /// moves to an unused connection ID of the peer's (retiring the one in use)
     fn next_dcid(&mut self) -> bool {
         let cur = self.dcid_seq;
-        let Some(n) = self.remote_cids.iter().filter(|c| c.seq != cur).map(|c| c.seq).min() else { return false };
+        // not a probe's (its PATH_RESPONSE moves the connection to it)
+        let probe_seq = self.probe.as_ref().map(|p| p.seq);
+        let Some(n) = self.remote_cids.iter().filter(|c| c.seq != cur && Some(c.seq) != probe_seq).map(|c| c.seq).min() else { return false };
         let cid = self.remote_cids.iter().find(|c| c.seq == n).map(|c| c.cid.clone()).unwrap_or_default();
         self.retire(cur);
         self.dcid_seq = n;
@@ -1979,7 +2020,15 @@ impl Conn {
         if old.validated {
             self.old_path = Some(old.clone());
         }
-        self.path.mtu = if same_host { old.mtu } else { MIN_DATAGRAM };
+        // the same host: its MTU and search go on; another: both anew (RFC 8899 / 9000 14.2.1)
+        if same_host {
+            self.path.mtu = old.mtu;
+            self.path.mtu_index = old.mtu_index;
+        } else {
+            self.path.mtu = MIN_DATAGRAM;
+            self.path.mtu_index = if self.confirmed { self.mtu_start() } else { PROBE_SIZES.len() };
+        }
+        self.mtu_probe = None;
         if fresh_cc || !same_host {
             self.cc.reset();
             self.cc.max_datagram = self.path.mtu;
@@ -2001,8 +2050,10 @@ impl Conn {
         self.path.challenge_pending = false;
         match self.old_path.take() {
             Some(old) => {
+                // the path it was on, with its MTU and its search as they stood
                 self.path = old;
                 self.path_gen += 1;
+                self.mtu_probe = None;
                 self.events.push_back(Event::Migrated(self.path.addr));
             }
             None if !self.path.validated => self.fail(NO_ERROR, "no path to the peer", now),
@@ -2045,9 +2096,9 @@ impl Conn {
                 self.on_frame_acked(space, f);
             }
         }
-        self.spaces[space].flight.note_acked(&acked_pns);
+        self.spaces[space].flight.note_acked(&acked_pns, r.lost.iter().map(|(pn, _)| *pn).min());
         if !r.lost.is_empty() {
-            let pc = recovery::persistent(&r.lost, &acked_pns, &self.rtt, if space == APP { self.peer_max_ack_delay } else { 0 }) | self.persistent_over(space, &r.lost);
+            let pc = recovery::persistent(&r.lost, &acked_pns, &self.rtt, self.peer_max_ack_delay) | self.persistent_over(space, &r.lost);
             self.on_lost(space, r.lost, now);
             if pc {
                 self.cc.on_persistent();
@@ -2058,7 +2109,8 @@ impl Conn {
 
     /// persistent congestion over this loss and the earlier ones of the space
     fn persistent_over(&mut self, space: usize, lost: &[(u64, SentPacket)]) -> bool {
-        let duration = recovery::persistent_duration(&self.rtt, if space == APP { self.peer_max_ack_delay } else { 0 });
+        // max_ack_delay in every space, unlike the PTO's (RFC 9002 7.6.1)
+        let duration = recovery::persistent_duration(&self.rtt, self.peer_max_ack_delay);
         let first = self.rtt.first;
         self.spaces[space].flight.persistent_over(lost, first, duration)
     }
@@ -2099,7 +2151,7 @@ impl Conn {
                 self.path.mtu = self.path.mtu.max(*size);
                 self.cc.max_datagram = self.path.mtu;
                 self.mtu_probe = None;
-                self.mtu_index = PROBE_SIZES.len();
+                self.path.mtu_index = PROBE_SIZES.len();
             }
             Sent::NewConnectionId(seq) => {
                 if let Some(c) = self.local_cids.iter_mut().find(|c| c.seq == *seq) {
@@ -2185,7 +2237,7 @@ impl Conn {
             Sent::MtuProbe(..) => {
                 if let Some((size, n)) = self.mtu_probe.take() {
                     if n >= 2 {
-                        self.mtu_index += 1;
+                        self.path.mtu_index += 1;
                     } else {
                         self.mtu_probe = Some((size, n));
                     }
@@ -2371,10 +2423,16 @@ impl Conn {
         self.drop_space(INITIAL);
         self.drop_space(HANDSHAKE);
         self.issue_cids();
+        self.path.mtu_index = self.mtu_start();
+    }
+
+    /// where a path's MTU search begins: the largest probe size the peer takes (none without
+    /// mtu_discovery, or a peer that takes less than the smallest)
+    fn mtu_start(&self) -> usize {
         if self.cfg.mtu_discovery && self.peer_max_udp as usize >= PROBE_SIZES[1] {
-            self.mtu_index = PROBE_SIZES.iter().position(|s| *s as u64 <= self.peer_max_udp).unwrap_or(PROBE_SIZES.len());
+            PROBE_SIZES.iter().position(|s| *s as u64 <= self.peer_max_udp).unwrap_or(PROBE_SIZES.len())
         } else {
-            self.mtu_index = PROBE_SIZES.len();
+            PROBE_SIZES.len()
         }
     }
 
@@ -2775,10 +2833,10 @@ impl Conn {
     }
 
     fn mtu_probe_packet(&mut self, max: usize, cc_ok: bool) -> Option<Building> {
-        if !self.confirmed || !cc_ok || self.mtu_index >= PROBE_SIZES.len() || self.one_rtt.is_none() || !self.path.validated {
+        if !self.confirmed || !cc_ok || self.path.mtu_index >= PROBE_SIZES.len() || self.one_rtt.is_none() || !self.path.validated {
             return None;
         }
-        let size = PROBE_SIZES[self.mtu_index];
+        let size = PROBE_SIZES[self.path.mtu_index];
         if size <= self.path.mtu || size > max || self.mtu_probe.is_some_and(|p| p.0 == size && p.1 > 0 && self.spaces[APP].flight.sent.values().any(|s| s.frames.contains(&Sent::MtuProbe(size, self.path_gen)))) {
             return None;
         }

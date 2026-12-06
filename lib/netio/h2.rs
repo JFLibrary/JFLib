@@ -15,9 +15,12 @@
 // unread gives the connection's window back when it is finished.  Writes queue in order and one
 // thread at a time sends them, outside the lock, in pieces of 16 KiB: a request that does not
 // write waits within its own deadline.  The writing thread -- a request's own, or a waiting one
-// that takes over what another left -- looks at its deadline between pieces only: a piece gets
-// timeout_ms (cut short, it would break the connection for every request on it), so a peer that
-// reads slowly can keep the writer up to one piece's timeout_ms past its deadline.  A request
+// that takes over what another left -- looks at its deadline between pieces only: a piece is
+// written with the timeout_ms the connection was made with (not a later caller's) for each wait
+// of its socket write (cut short, it would break the connection for every request on it), and a
+// write that moves on begins a new wait, so a peer that takes a piece a little at a time can
+// keep the writer past its deadline for as long as it keeps taking bytes; one that takes none
+// for timeout_ms ends the connection.  A request
 // waits at most its client's timeout_ms without a word from the server for its stream (frames
 // for it, a 1xx, its body taken by the windows), whatever else comes on the connection; with a
 // deadline, at most until then, and nothing that comes after the deadline counts.  usable():
@@ -387,10 +390,12 @@ impl H2Client {
         let quiet = self.timeout_of(id);
         let (r, mut st) = match self.wait(deadline, quiet, &|st| H2Client::seen(st, id), &mut |st| st.rx.get(&id).is_none_or(|r| r.head.is_some() || r.reset.is_some())) {
             Ok(st) => (Ok(()), st),
+            // the time ran out: that is the answer, a head that came after it no success
+            Err(e) if matches!(&e, HttpError::Net(n) if n.kind == NetErrorKind::TimedOut) => return Err((e, false)),
             Err(e) => (Err(e), self.st.lock()),
         };
         let Some(rx) = st.rx.get_mut(&id) else { return Err((HttpError::Bad, false)) };
-        // a head that came counts, a reset after it too (RST_STREAM NO_ERROR after a whole
+        // a head that came in time counts, a reset after it too (RST_STREAM NO_ERROR after a whole
         // answer: the server stops a request body, as after its 413); body() then ends with the
         // end of the answer, or fails where the reset cut it short
         if let Some(h) = rx.head.take() {
@@ -402,10 +407,7 @@ impl H2Client {
         match r {
             // the connection ended before any answer (a shared one the server closed): as
             // HTTP/1.1's kept connection, the request may go again
-            Err(e) => {
-                let gone = !matches!(&e, HttpError::Net(n) if n.kind == NetErrorKind::TimedOut);
-                Err((e, gone))
-            }
+            Err(e) => Err((e, true)),
             Ok(()) => Err((HttpError::Bad, false)),
         }
     }
@@ -648,6 +650,8 @@ pub(crate) fn response_fields(status: u16, h: &Headers, len: Option<u64>) -> Vec
         h.set("content-length", &format!("{}", n));
     }
     fields_of(&h, &mut f);
+    // te belongs to requests only (RFC 9113 8.2.2): a handler's goes no further
+    f.retain(|x| x.name != b"te");
     f
 }
 

@@ -71,6 +71,7 @@ pub fn run(t: &mut T) {
     restricted_cas(t);
     loopback(t);
     empty_records(t);
+    answers_behind_a_writer(t);
     server_records(t);
     client_extensions(t);
     https(t);
@@ -193,6 +194,70 @@ fn empty_records(t: &mut T) {
         Err(e) => t.check(&format!("empty records: handshake: {}", e), false),
     }
     th.join();
+}
+
+/// a KeyUpdate's answer that a reader seals while another thread is stuck writing (the reader
+/// does not wait on it): the writer sends it before it lets go, not some later write
+fn answers_behind_a_writer(t: &mut T) {
+    use core::sync::atomic::{AtomicBool, Ordering::SeqCst};
+    const BIG: usize = 32 << 20;
+    let p = pki(53);
+    let go = Arc::new(AtomicBool::new(false));
+    let g2 = go.clone();
+    let (addr, th) = server(ServerConfig::new(p.server.clone()), move |r| {
+        let Ok(s) = r else { return };
+        // the client's writer is stuck by now (nobody reads here): its keys are asked to change
+        plat::sleep_ms(300);
+        let _ = s.test_key_update(true);
+        let t0 = plat::time_us();
+        while !g2.load(SeqCst) && plat::time_us() - t0 < 10_000_000 {
+            plat::sleep_ms(5);
+        }
+        let mut b = alloc::vec![0u8; 64 * 1024];
+        let mut total = 0;
+        while total < BIG {
+            match s.read(&mut b) {
+                Ok(0) | Err(_) => break,
+                Ok(n) => total += n,
+            }
+        }
+        s.shutdown();
+    });
+    let ccfg = ClientConfig::new(Trust::Anchors(alloc::vec![p.ca.clone()]), "localhost");
+    let Ok(c) = client(&addr, ccfg) else {
+        go.store(true, SeqCst);
+        th.join();
+        return t.check("answers behind a writer: handshake", false);
+    };
+    let c = Arc::new(c);
+    let (cw, cr) = (c.clone(), c.clone());
+    let writer = plat::thread_spawn(0, Box::new(move || {
+        let _ = cw.write_all(&alloc::vec![0x55u8; BIG]);
+    }));
+    let reader = plat::thread_spawn(0, Box::new(move || {
+        let mut b = [0u8; 256];
+        while let Ok(n) = cr.read(&mut b) {
+            if n == 0 {
+                break;
+            }
+        }
+    }));
+    // the reader took the request and sealed the answer while the writer holds the socket
+    let t0 = plat::time_us();
+    while c.test_unsent() == 0 && plat::time_us() - t0 < 5_000_000 {
+        plat::sleep_ms(5);
+    }
+    let sealed = c.test_unsent() > 0;
+    go.store(true, SeqCst);
+    if let Some(w) = writer {
+        w.join();
+    }
+    let left = c.test_unsent();
+    th.join();
+    if let Some(r) = reader {
+        r.join();
+    }
+    t.check(&format!("answers behind a writer: a KeyUpdate's answer sealed during a stuck write goes with it ({left} bytes left)"), sealed && left == 0);
 }
 
 /// netio's server fed hand-made records around a real ClientHello (RFC 8446, what tlsfuzzer

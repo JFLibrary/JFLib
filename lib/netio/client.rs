@@ -56,9 +56,10 @@
 // every read waits for bytes only until the deadline (a TLS record that arrives in pieces too);
 // a request is written in pieces of 16 KiB, each with the time left as its timeout -- a server
 // that takes a piece byte by byte can still keep that piece's write going past the deadline; a
-// write that runs out of time is TimedOut (over HTTP/2 a piece gets timeout_ms, since one cut
-// short would break the shared connection for its other requests: the writing request stops
-// between pieces at its deadline, and waiting requests are never held by its write). Outside
+// write that runs out of time is TimedOut (over HTTP/2 each wait of a piece's socket write gets
+// the connection's timeout_ms, since a piece cut short would break the shared connection for its
+// other requests: the writing request stops between pieces at its deadline, a server that keeps
+// taking bytes can hold it past that, and waiting requests are never held by its write). Outside
 // the deadline: the name lookup (the resolver's
 // own timeouts) and the TLS handshake (the connector's: the socket's timeouts are set once, to
 // the time left when it begins, and each of its reads and writes may take that long; a handshake
@@ -523,8 +524,12 @@ struct Idle {
 }
 
 /// connections kept open between requests (Client::with_pool): per origin, proxy and TLS
-/// layer, at most `per_host` of them and `idle_ms` long (an HTTP/2 or HTTP/3 connection
-/// idle_ms after its last request ended), `max_idle` of every kind together
+/// layer, at most `per_host` HTTP/1.1 sockets and one HTTP/2 and one HTTP/3 connection (none
+/// with per_host 0: nothing is kept), each `idle_ms` long (an HTTP/2 or HTTP/3 connection
+/// idle_ms after its last request ended); `max_idle` of every kind together without a request
+/// on them -- an HTTP/2 or HTTP/3 connection that carries requests stays and does not count.
+/// No timer runs: what is past idle_ms or over max_idle goes when the pool is next used (a
+/// request takes or puts back a connection), until then it holds its socket
 pub struct Pool {
     /// the three kinds under one lock: a place under max_idle is counted and taken at once
     lists: Mutex<Lists>,
@@ -559,7 +564,7 @@ impl Pool {
         Arc::new(Pool { lists: Mutex::new(Lists::default()), per_host, max_idle, idle_ms })
     }
 
-    /// the connections waiting now (HTTP/2 and HTTP/3 ones too)
+    /// the connections it holds now (HTTP/2 and HTTP/3 ones too, also those carrying requests)
     pub fn idle(&self) -> usize {
         self.lists.lock().len()
     }
@@ -576,18 +581,36 @@ impl Pool {
         idle_since.is_some_and(|t| now.saturating_sub(t) >= self.idle_ms as u64 * 1000)
     }
 
-    /// entries go until there is a place under max_idle: HTTP/1.1 sockets first, oldest first
-    /// (each carries one request at a time), then HTTP/2 and HTTP/3 connections, oldest first
+    /// entries go until there is a place under max_idle for one more without a request:
+    /// HTTP/1.1 sockets first, oldest first (each carries one request at a time), then HTTP/2
+    /// and HTTP/3 connections without a request, the longest idle first; one that carries
+    /// requests stays (its callers hold it anyway, the pool only shares it) and does not count
     /// -> their connections, to be dropped after the lock
     fn make_room(&self, l: &mut Lists) -> Vec<Gone> {
         let mut gone = Vec::new();
-        while l.len() > 0 && l.len() >= self.max_idle {
+        let mut since2: Vec<Option<u64>> = l.shared.iter().map(|(_, c, _)| c.idle_since()).collect();
+        let mut since3: Vec<Option<u64>> = l.shared3.iter().map(|(_, c, _)| c.idle_since()).collect();
+        loop {
+            let waiting = l.idle.len() + since2.iter().flatten().count() + since3.iter().flatten().count();
+            if waiting == 0 || waiting < self.max_idle {
+                break;
+            }
             if !l.idle.is_empty() {
                 gone.push(Gone::H1(l.idle.remove(0)));
-            } else if !l.shared.is_empty() {
-                gone.push(Gone::H2(l.shared.remove(0).1));
-            } else {
-                gone.push(Gone::H3(l.shared3.remove(0).1));
+                continue;
+            }
+            let o2 = since2.iter().enumerate().filter_map(|(i, t)| t.map(|t| (t, i))).min();
+            let o3 = since3.iter().enumerate().filter_map(|(i, t)| t.map(|t| (t, i))).min();
+            match (o2, o3) {
+                (Some((t2, i)), o3) if o3.is_none_or(|(t3, _)| t2 <= t3) => {
+                    since2.remove(i);
+                    gone.push(Gone::H2(l.shared.remove(i).1));
+                }
+                (_, Some((_, i))) => {
+                    since3.remove(i);
+                    gone.push(Gone::H3(l.shared3.remove(i).1));
+                }
+                _ => break,
             }
         }
         gone
@@ -608,7 +631,7 @@ impl Pool {
     }
 
     fn put_h3(&self, key: String, c: Arc<H3Client>, tls: Option<QuicTls>) {
-        if self.max_idle == 0 {
+        if self.per_host == 0 || self.max_idle == 0 {
             return;
         }
         let gone = {
@@ -641,7 +664,7 @@ impl Pool {
     }
 
     fn put_h2(&self, key: String, c: Arc<H2Client>, tls: Option<Connector>) {
-        if self.max_idle == 0 {
+        if self.per_host == 0 || self.max_idle == 0 {
             return;
         }
         let gone = {
@@ -944,8 +967,9 @@ impl Client {
     fn on_h2(&self, c: &dyn Mux, req: &Hop, deadline: Option<u64>, read: ReadFn) -> Result<Response, (HttpError, bool)> {
         let (mut h, decode, target) = self.prepare(req, None, None);
         // Content-Length as HTTP/1.1's writer sets it: the body's own length (a caller's other
-        // value would make the server reset the stream)
-        if !req.body.is_empty() || matches!(req.method, "POST" | "PUT" | "PATCH") {
+        // value would make the server reset the stream, an empty body's too); a GET without
+        // one and without a body goes without it
+        if !req.body.is_empty() || matches!(req.method, "POST" | "PUT" | "PATCH") || h.get("content-length").is_some() {
             h.set("content-length", &format!("{}", req.body.len()));
         }
         let authority = String::from(h.get("host").unwrap_or(""));

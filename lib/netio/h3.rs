@@ -202,18 +202,19 @@ impl H3Client {
     /// (processed or not, nobody knows: only an idempotent request should go again)
     pub fn head(&self, id: u64, deadline: Option<u64>) -> Result<(u16, Headers), (HttpError, bool)> {
         let quiet = self.timeout_of(id);
+        // Ok(Err(code)): the stream's reset, apart from the connection's end (an error)
         let r = self.inner.wait_until(self.inner.until_ms(deadline, quiet), |st| match st.conn.rx.get_mut(&id) {
             None => Some(Err(QuicError::Stream(netpkt::quic::StreamError::Unknown))),
             Some(rx) => {
                 if let Some(h) = rx.head.take() {
-                    return Some(Ok(h));
+                    return Some(Ok(Ok(h)));
                 }
-                rx.reset.map(|c| Err(QuicError::Closed { app: true, code: c, reason: String::new(), by_peer: true }))
+                rx.reset.map(|c| Ok(Err(c)))
             }
         });
         match r {
-            Ok(h) => Ok(h),
-            Err(QuicError::Closed { app: true, code, .. }) => Err((HttpError::Bad, code == core3::H3_REQUEST_REJECTED)),
+            Ok(Ok(h)) => Ok(h),
+            Ok(Err(code)) => Err((HttpError::Bad, code == core3::H3_REQUEST_REJECTED)),
             Err(e) => {
                 let gone = matches!(e, QuicError::Closed { .. });
                 Err((http_err(e), gone))
@@ -264,9 +265,10 @@ impl H3Client {
         let mut st = self.inner.st.lock();
         if st.conn.rx.remove(&id).is_some() {
             st.conn.h.release(id, core3::H3_REQUEST_CANCELLED);
-        }
-        if st.conn.rx.is_empty() {
-            st.conn.idle_from = plat::time_us();
+            // idle from the end of its last request (a second finish of one gone changes nothing)
+            if st.conn.rx.is_empty() {
+                st.conn.idle_from = plat::time_us();
+            }
         }
         self.inner.pump(&mut st);
     }
@@ -351,9 +353,10 @@ impl H3Server {
         self.core.connections()
     }
 
-    /// closes every connection and stops
+    /// closes every connection and stops; no handler starts after it (one already running runs
+    /// out, its answer goes nowhere)
     pub fn stop(&mut self) {
-        self.stop.store(true, Ordering::Relaxed);
+        self.stop.store(true, Ordering::SeqCst);
         if let Some(t) = self.acceptor.lock().take() {
             t.join();
         }
@@ -404,7 +407,7 @@ fn serve_conn(inner: Arc<Inner<H3>>, cfg: ServerConfig, handler: Handler, stop: 
             client_id = Some(identify.as_ref().and_then(|f| if certs.is_empty() { None } else { f(&certs) }));
         }
         let id = client_id.clone().flatten();
-        answer(&inner, stream, fields, end, peer, id, &cfg, &handler);
+        answer(&inner, stream, fields, end, peer, id, &cfg, &handler, &stop);
         settle(&inner, stream);
         served += 1;
         if served >= cfg.max_requests {
@@ -463,7 +466,7 @@ fn respond(inner: &Inner<H3>, stream: u64, fields: &[Field], end: bool, cfg: &Se
 }
 
 #[allow(clippy::too_many_arguments)]
-fn answer(inner: &Inner<H3>, stream: u64, fields: Vec<Field>, end: bool, peer: SocketAddr, client_id: Option<String>, cfg: &ServerConfig, handler: &Handler) {
+fn answer(inner: &Inner<H3>, stream: u64, fields: Vec<Field>, end: bool, peer: SocketAddr, client_id: Option<String>, cfg: &ServerConfig, handler: &Handler, stop: &AtomicBool) {
     let method = String::from(pseudo(&fields, b":method").unwrap_or(""));
     let target = String::from(pseudo(&fields, b":path").unwrap_or(""));
     let Some(mut headers) = crate::h2::headers_of(&fields) else {
@@ -511,6 +514,11 @@ fn answer(inner: &Inner<H3>, stream: u64, fields: Vec<Field>, end: bool, peer: S
         }
     }
     let req = Request { method: method.clone(), target, headers, body, peer: Some(peer), client_id };
+    // a request is let through to its handler here, once: after stop() none is (one already
+    // through runs out); stop() sets the flag before it closes the connections
+    if stop.load(Ordering::SeqCst) {
+        return;
+    }
     let Response { status, mut headers, body } = handler(&req);
     let head = method == "HEAD";
     // 204 and 304 carry no content (RFC 9110 15.3.5, 15.4.5), whatever the handler gave, and a

@@ -810,6 +810,11 @@ impl Conn {
         core::mem::take(&mut self.out)
     }
 
+    /// the bytes sealed that take_out has not taken yet
+    pub fn unsent(&self) -> usize {
+        self.out.len()
+    }
+
     pub fn has_plain(&self) -> bool {
         !self.plain.is_empty()
     }
