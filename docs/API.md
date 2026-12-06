@@ -84000,10 +84000,12 @@ CONTROL_ROOM: usize = 64 * 1024
     never refuses.  Only with congestion on: without it there is no window, and send never refuses
   - `relay_bytes_per_s: u32` -- the rendezvous: bytes a second it forwards between two clients it introduced (RELAYED, per
     intro, beside the clients' own rate limits); 0: it forwards nothing
-  - `intro_grace_ms: u32` -- the rendezvous: how long an intro is kept after it was made, also when it relays nothing (ms):
-    the guest may still fall back to it (punch_ms, then a direct handshake that fails within
-    connect_ms).  Within it a client's ninth intro is Backlog instead of pushing one out; 0: an
-    intro that relays nothing goes at once
+  - `intro_grace_ms: u32` -- the rendezvous: how long an intro cannot be idle after it was made, also when it relays nothing
+    (ms): the guest may still fall back to it (punch_ms, then a direct handshake that fails within
+    connect_ms).  Idle is an intro older than this and, if it ever forwarded a packet, quiet for
+    RELAY_IDLE_US; a client's ninth intro pushes out its oldest idle one, and is Backlog only when
+    none of the eight is idle.  An idle intro stays until a new one needs its place (or a client
+    leaves); 0: one that relays nothing is idle at once, not gone at once
 
 - **`enum Route`**
   where a packet goes
@@ -84047,7 +84049,9 @@ CONTROL_ROOM: usize = 64 * 1024
     max_message does not bound it)
 
 ```rust
-/// an intro that forwarded nothing for this long is idle: it may go for a new one (µs)
+/// an intro that has forwarded a packet is idle once it forwarded nothing for this long, and older
+/// than ServerConfig::intro_grace_ms: it may go for a new one (µs).  One that never forwarded is idle
+/// once intro_grace_ms has passed
 RELAY_IDLE_US: u64 = 5_000_000
 ```
 
