@@ -89,9 +89,9 @@ Not listed here: `simd` (the SSE2 / AVX2 kernel layer, see `lib/simd/README.md`)
 - [datastore](#datastore) -- an embedded journal database: JSON collections, transactions, snapshots, crash recovery, secondary indexes, encryption at rest
   <br>[lib.rs](#datastore-crate-root) · [index.rs](#datastoreindexrs) · [journal.rs](#datastorejournalrs)
 - [netio](#netio) -- HTTP/1.1 server and client, TLS 1.3 subset, X.509 of a private CA, SSH-2, DNS
-  <br>[lib.rs](#netio-crate-root) · [acme.rs](#netioacmers) · [client.rs](#netioclientrs) · [dane.rs](#netiodaners) · [dns/mod.rs](#netiodnsmodrs) · [dns/resolver.rs](#netiodnsresolverrs) · [dns/secure.rs](#netiodnssecurers) · [h2.rs](#netioh2rs) · [http.rs](#netiohttprs) · [mdns/mod.rs](#netiomdnsmodrs) · [mdns/engine.rs](#netiomdnsenginers) · [mdns/run.rs](#netiomdnsrunrs) · [ocsp.rs](#netioocsprs) · [pem.rs](#netiopemrs) · [proxy.rs](#netioproxyrs) · [roots.rs](#netiorootsrs) · [server.rs](#netioserverrs) · [smtp.rs](#netiosmtprs) · [ssh.rs](#netiosshrs) · [tls/mod.rs](#netiotlsmodrs) · [tls/conn.rs](#netiotlsconnrs) · [tls/keysched.rs](#netiotlskeyschedrs) · [tls/kx.rs](#netiotlskxrs) · [tls/record.rs](#netiotlsrecordrs) · [tls/session.rs](#netiotlssessionrs) · [tls/staple.rs](#netiotlsstaplers) · [trust.rs](#netiotrustrs) · [url.rs](#netiourlrs) · [ws.rs](#netiowsrs)
+  <br>[lib.rs](#netio-crate-root) · [acme.rs](#netioacmers) · [client.rs](#netioclientrs) · [dane.rs](#netiodaners) · [dns/mod.rs](#netiodnsmodrs) · [dns/resolver.rs](#netiodnsresolverrs) · [dns/secure.rs](#netiodnssecurers) · [h2.rs](#netioh2rs) · [quic.rs](#netioquicrs) · [h3.rs](#netioh3rs) · [http.rs](#netiohttprs) · [mdns/mod.rs](#netiomdnsmodrs) · [mdns/engine.rs](#netiomdnsenginers) · [mdns/run.rs](#netiomdnsrunrs) · [ocsp.rs](#netioocsprs) · [pem.rs](#netiopemrs) · [proxy.rs](#netioproxyrs) · [roots.rs](#netiorootsrs) · [server.rs](#netioserverrs) · [smtp.rs](#netiosmtprs) · [ssh.rs](#netiosshrs) · [tls/mod.rs](#netiotlsmodrs) · [tls/conn.rs](#netiotlsconnrs) · [tls/keysched.rs](#netiotlskeyschedrs) · [tls/kx.rs](#netiotlskxrs) · [tls/record.rs](#netiotlsrecordrs) · [tls/session.rs](#netiotlssessionrs) · [tls/staple.rs](#netiotlsstaplers) · [trust.rs](#netiotrustrs) · [url.rs](#netiourlrs) · [ws.rs](#netiowsrs)
 - [netpkt](#netpkt) -- network packets byte for byte: addresses, checksums, Ethernet to TCP codecs, DHCP, DNS, NTP, syslog, SNMP, SSH, TLS 1.3, EAP and IMAP without I/O, X.509, cookies, URI references, a dissector, pcapng
-  <br>[lib.rs](#netpkt-crate-root) · [addr.rs](#netpktaddrrs) · [arp.rs](#netpktarprs) · [checksum.rs](#netpktchecksumrs) · [decode.rs](#netpktdecoders) · [dhcp.rs](#netpktdhcprs) · [dns.rs](#netpktdnsrs) · [dnssec.rs](#netpktdnssecrs) · [eth.rs](#netpktethrs) · [icmp.rs](#netpkticmprs) · [ipv4.rs](#netpktipv4rs) · [ipv6.rs](#netpktipv6rs) · [ntp.rs](#netpktntprs) · [pcapng.rs](#netpktpcapngrs) · [pkt.rs](#netpktpktrs) · [syslog.rs](#netpktsyslogrs) · [tcp.rs](#netpkttcprs) · [udp.rs](#netpktudprs) · [http.rs](#netpkthttprs) · [stp.rs](#netpktstprs) · [rip.rs](#netpktriprs) · [nat.rs](#netpktnatrs) · [icmpv6.rs](#netpkticmpv6rs) · [ospf.rs](#netpktospfrs) · [addrsel.rs](#netpktaddrselrs) · [eapol.rs](#netpkteapolrs) · [bgp.rs](#netpktbgprs) · [tftp.rs](#netpkttftprs) · [ftp.rs](#netpktftprs) · [smtp.rs](#netpktsmtprs) · [pop3.rs](#netpktpop3rs) · [imf.rs](#netpktimfrs) · [ber.rs](#netpktberrs) · [snmp.rs](#netpktsnmprs) · [mib.rs](#netpktmibrs) · [telnet.rs](#netpkttelnetrs) · [radius.rs](#netpktradiusrs) · [uri.rs](#netpkturirs) · [ssh.rs](#netpktsshrs) · [snmpv3.rs](#netpktsnmpv3rs) · [eap.rs](#netpkteaprs) · [imap.rs](#netpktimaprs) · [cookie.rs](#netpktcookiers) · [psl.rs](#netpktpslrs) · [x509.rs](#netpktx509rs) · [tls.rs](#netpkttlsrs) · [hpack.rs](#netpkthpackrs) · [h2.rs](#netpkth2rs)
+  <br>[lib.rs](#netpkt-crate-root) · [addr.rs](#netpktaddrrs) · [arp.rs](#netpktarprs) · [checksum.rs](#netpktchecksumrs) · [decode.rs](#netpktdecoders) · [dhcp.rs](#netpktdhcprs) · [dns.rs](#netpktdnsrs) · [dnssec.rs](#netpktdnssecrs) · [eth.rs](#netpktethrs) · [icmp.rs](#netpkticmprs) · [ipv4.rs](#netpktipv4rs) · [ipv6.rs](#netpktipv6rs) · [ntp.rs](#netpktntprs) · [pcapng.rs](#netpktpcapngrs) · [pkt.rs](#netpktpktrs) · [syslog.rs](#netpktsyslogrs) · [tcp.rs](#netpkttcprs) · [udp.rs](#netpktudprs) · [http.rs](#netpkthttprs) · [stp.rs](#netpktstprs) · [rip.rs](#netpktriprs) · [nat.rs](#netpktnatrs) · [icmpv6.rs](#netpkticmpv6rs) · [ospf.rs](#netpktospfrs) · [addrsel.rs](#netpktaddrselrs) · [eapol.rs](#netpkteapolrs) · [bgp.rs](#netpktbgprs) · [tftp.rs](#netpkttftprs) · [ftp.rs](#netpktftprs) · [smtp.rs](#netpktsmtprs) · [pop3.rs](#netpktpop3rs) · [imf.rs](#netpktimfrs) · [ber.rs](#netpktberrs) · [snmp.rs](#netpktsnmprs) · [mib.rs](#netpktmibrs) · [telnet.rs](#netpkttelnetrs) · [radius.rs](#netpktradiusrs) · [uri.rs](#netpkturirs) · [ssh.rs](#netpktsshrs) · [snmpv3.rs](#netpktsnmpv3rs) · [eap.rs](#netpkteaprs) · [imap.rs](#netpktimaprs) · [cookie.rs](#netpktcookiers) · [psl.rs](#netpktpslrs) · [x509.rs](#netpktx509rs) · [tls.rs](#netpkttlsrs) · [hpack.rs](#netpkthpackrs) · [h2.rs](#netpkth2rs) · [qpack.rs](#netpktqpackrs) · [h3.rs](#netpkth3rs) · [quic/mod.rs](#netpktquicmodrs) · [quic/crypto.rs](#netpktquiccryptors) · [quic/endpoint.rs](#netpktquicendpointrs) · [quic/frame.rs](#netpktquicframers) · [quic/packet.rs](#netpktquicpacketrs) · [quic/params.rs](#netpktquicparamsrs) · [quic/recovery.rs](#netpktquicrecoveryrs) · [quic/stream.rs](#netpktquicstreamrs) · [quic/conn.rs](#netpktquicconnrs)
 - [eapm](#eapm) -- EAP-MD5 and EAP-PWD as peer and server state machines without I/O
   <br>[lib.rs](#eapm-crate-root)
 - [cas](#cas) -- content-addressed backup repositories: chunking, packs, signed encrypted snapshots, GC
@@ -47170,9 +47170,16 @@ netio -- network protocols on top of plat::net
              when TLS agrees on h2 or a plain connection begins with its preface
   client     Client::request(...): blocking, timeouts, size limits; Content-Encoding decoded,
              redirects, cookies (netpkt::cookie), a connection pool, proxies; HTTP/2 when the
-             connector agrees on h2 (one connection an origin's requests share), h2c
+             connector agrees on h2 (one connection an origin's requests share), h2c; HTTP/3
+             first with Client::quic
   h2         HTTP/2 over a Stream on netpkt::h2: the client's shared connection, the server's
              loop
+  quic       QUIC over UDP on netpkt::quic with this crate's TLS: Connection (a client's, with
+             its thread), Server (one socket, its connections by connection ID, Retry, Version
+             Negotiation, stateless resets); streams in calls that wait; migration, key updates,
+             resumption and 0-RTT
+  h3         HTTP/3 on netpkt::h3 over quic: H3Client (requests share a connection),
+             H3Server (requests through a server Handler)
   proxy      HTTP proxies (absolute form, CONNECT tunnels), NO_PROXY, from the environment
   tls        TLS 1.3 servers and clients (ChaCha20-Poly1305, AES-GCM; X25519MLKEM768,
              X25519, P-256, P-384; Ed25519, ECDSA, RSA keys; SNI, ALPN, mutual auth;
@@ -47566,6 +47573,13 @@ any number of threads (the server's stream limit waits); a request the server re
 out by GOAWAY, or one on a shared connection that ended before any answer, goes again on a new
 connection when its method is idempotent.  request_on stays HTTP/1.1.
 
+HTTP/3 (crate::h3, over QUIC) with Client::quic (the TLS settings of a QUIC connection to a URL,
+trust::system_quic for public servers): https:// goes over HTTP/3 when the server answers in
+connect_ms (and before the request's deadline), else over TCP as before; not through a proxy.
+An origin that did not answer over QUIC goes over TCP for QUIC_RETRY_MS before QUIC is tried
+again (the client and its clones remember it).  With a pool, one connection an origin's
+requests share, as HTTP/2's.
+
 The fields: connect_ms, timeout_ms (any single read or write), deadline_ms (a whole request,
 its redirects included: see below; 0: none), max_body (the body as it came and after decoding),
 user_agent, redirects (followed at most; 0: a 3xx answer comes back as it is) and decode.
@@ -47643,6 +47657,16 @@ that ends past the deadline, done or failed, is TimedOut).
   - `decode: bool` -- offer gzip and br and decode the body (see the module header)
   - `h2c: bool` -- http:// over HTTP/2 with prior knowledge (RFC 9113 3.3), for servers known to speak it;
     https goes over HTTP/2 whenever the connector agrees on h2 (ALPN)
+  - `quic: Option<QuicTls>` -- https over HTTP/3 (QUIC) first: the TLS settings of a connection to the URL (its trust,
+    server name, sessions; the ALPN becomes "h3").  A server that does not answer over QUIC
+    within connect_ms gets the request over TCP, and so do its next ones for QUIC_RETRY_MS.
+    None: TCP only
+
+```rust
+/// how long an origin that did not answer over QUIC (Client::quic) goes over TCP before QUIC is
+/// tried again
+QUIC_RETRY_MS: u64 = 300_000
+```
 
 - **`struct Pool`**
   connections kept open between requests (Client::with_pool): per origin, proxy and TLS
@@ -47657,7 +47681,7 @@ that ends past the deadline, done or failed, is TimedOut).
   4 per host, 64 in all, 60 s
 - **`fn with_limits(per_host: usize, max_idle: usize, idle_ms: u32) -> Arc<Pool>`**
 - **`fn idle(&self) -> usize`**
-  the connections waiting now (HTTP/2 ones too)
+  the connections waiting now (HTTP/2 and HTTP/3 ones too)
 - **`fn clear(&self)`**
   close them all
 
@@ -47718,6 +47742,9 @@ that ends past the deadline, done or failed, is TimedOut).
 
 - **`fn json_headers(token: &str) -> Headers`**
   "Bearer &lt;token>" headers plus JSON content type
+
+- **`type QuicTls = Arc<dyn Fn(&Url) -> crate::tls::ClientConfig + Send + Sync>`**
+  the TLS settings of a QUIC connection to a URL (Client::quic)
 
 ### `netio/dane.rs`
 
@@ -48182,6 +48209,184 @@ runs.  Too slow for them: GOAWAY, and the connection ends.
 - **`fn serve(s: &dyn Stream, peer: SocketAddr, id: Option<String>, cfg: &ServerConfig, handler: &Handler, stop: &AtomicBool, first: &[u8])`**
   one HTTP/2 connection of the server, its requests in turn through the handler; `first`: bytes
   already read (a plain connection's preface)
+
+### `netio/quic.rs`
+
+Source: [`lib/netio/quic.rs`](../lib/netio/quic.rs)
+
+```text
+quic -- QUIC over UDP (netpkt::quic with netio's TLS): a client's connection with a socket of
+its own and a thread that drives it, a server's socket with the connections it accepts; streams
+read and written in calls that wait
+
+  Connection::connect(addr, tls, options)    a client (tls: ClientConfig with its ALPN names)
+  Server::bind(addr, tls, options)           a server; accept() -> Connection
+  open / write_all / finish / read / read_to_end / accept_stream / reset / stop / close
+  migrate (a client moves to a new local port), key_update, early, resumed, stats
+
+A server's one thread reads the socket, hands each datagram to its connection by the
+Destination Connection ID, and answers the rest as netpkt::quic::endpoint says (Version
+Negotiation, a Retry when Options::retry asks for one, a stateless reset at a limited rate);
+it runs the timers of all its connections.  Calls on a connection send what they can at once;
+what waits (for acknowledgments, for the pacer) goes when the thread is woken by the next
+datagram or timer.
+```
+
+- **`enum QuicError`**
+  why a QUIC call failed
+  - `Net(NetError)`
+  - `Closed { app: bool, code: u64, reason: String, by_peer: bool }` -- the connection ended: by the application (`app`) or the transport, with its code and
+    reason, by the peer or by us
+  - `TimedOut`
+  - `Stream(StreamError)`
+
+- **`struct Options`**
+  the settings of a client or a server
+  - `quic: Config`
+  - `timeout_ms: u32` -- how long a call waits (connecting, a stream that does not move): milliseconds, 0 forever
+  - `connect_ms: u32` -- a client: how long connect waits for the handshake (0: timeout_ms)
+  - `early: bool` -- a client: send 0-RTT when a session allows it (connect returns before the handshake ends)
+  - `retry: bool` -- a server: every client without a token of ours gets a Retry first (RFC 9000 8.1.2)
+  - `max_conns: usize` -- a server: the connections it keeps at once (more are refused)
+  - `new_tokens: bool` -- a server: NEW_TOKEN tokens to its clients, for their next connections
+
+- **`fn to_addr(a: &SocketAddr) -> Addr`**
+
+- **`fn from_addr(a: &Addr, v6: bool) -> SocketAddr`**
+  the address as a socket of this family takes it (an IPv6 socket: IPv4 mapped)
+
+- **`struct Connection`**
+  a QUIC connection (a client's, or one a server accepted)
+
+**`impl Connection`**
+
+- **`fn connect(addr: &SocketAddr, tls: tls::ClientConfig, options: Options) -> Result<Connection, QuicError>`**
+  connects to a server; `tls` names the server and the ALPN protocols (QUIC requires one),
+  with its sessions for resumption and 0-RTT.  Returns once the handshake is complete, or at
+  once when 0-RTT goes (Options::early and a session that allows it)
+- **`fn wait_connected(&self) -> Result<(), QuicError>`**
+  waits until the handshake is complete
+- **`fn is_connected(&self) -> bool`**
+- **`fn peer(&self) -> SocketAddr`**
+  the peer's address now
+- **`fn alpn(&self) -> Option<String>`**
+  the application protocol agreed on (ALPN)
+- **`fn early(&self) -> Early`**
+- **`fn resumed(&self) -> bool`**
+- **`fn stats(&self) -> Stats`**
+- **`fn debug_state(&self) -> String`**
+  (tests) the connection's timers and what waits
+- **`fn tokens(&self) -> Vec<Vec<u8>>`**
+  a client: the NEW_TOKEN tokens of the server so far (Config::token of a later connection)
+- **`fn closed(&self) -> Option<QuicError>`**
+  the end of the connection, once it ended
+- **`fn open(&self, bidi: bool) -> Result<u64, QuicError>`**
+  opens a stream (waits while the peer's limit holds it back)
+- **`fn write_all(&self, id: u64, data: &[u8]) -> Result<(), QuicError>`**
+  writes all of `data` (waits while the stream's buffer is full)
+- **`fn write(&self, id: u64, data: &[u8]) -> Result<usize, QuicError>`**
+  writes what the stream takes now -> the bytes taken
+- **`fn finish(&self, id: u64) -> Result<(), QuicError>`**
+  ends a stream of ours (FIN after its data)
+- **`fn flush(&self, id: u64) -> Result<(), QuicError>`**
+  waits until every byte written to a stream of ours was acknowledged
+- **`fn read(&self, id: u64, buf: &mut [u8]) -> Result<(usize, bool), QuicError>`**
+  reads a stream (waits for data) -> (bytes, the end reached); 0 bytes and false never
+- **`fn read_to_end(&self, id: u64, max: usize) -> Result<Vec<u8>, QuicError>`**
+  reads a stream to its end (at most `max` bytes: more is an error)
+- **`fn accept_stream(&self) -> Result<u64, QuicError>`**
+  the next stream the peer opened (waits up to the connection's timeout)
+- **`fn reset(&self, id: u64, code: u64) -> Result<(), QuicError>`**
+  resets the sending half of a stream
+- **`fn stop(&self, id: u64, code: u64) -> Result<(), QuicError>`**
+  asks the peer to stop sending on a stream
+- **`fn key_update(&self)`**
+  a key update of our own
+- **`fn migrate(&self) -> Result<(), QuicError>`**
+  a client moves to a new local port (a new socket): the path is validated with a new
+  connection ID (RFC 9000 9.2)
+- **`fn migrate_to_preferred(&self) -> Result<bool, QuicError>`**
+  a client: moves to the server's preferred address (RFC 9000 9.6) -> false: none
+- **`fn close(&self, code: u64, reason: &str)`**
+  ends the connection with the application's code
+- **`fn wait_closed(&self)`**
+  waits until the connection is over (closed by either side, idle)
+
+- **`struct Server`**
+  a QUIC server: a socket and the connections it accepted
+
+**`impl Server`**
+
+- **`fn bind(addr: &SocketAddr, tls: tls::ServerConfig, options: Options) -> Result<Server, QuicError>`**
+  a server on `addr` (port 0: any); `tls` with its identities and ALPN protocols (and its
+  tickets and early_data for resumption and 0-RTT)
+- **`fn local_addr(&self) -> SocketAddr`**
+- **`fn accept(&self, timeout_ms: u32) -> Option<Connection>`**
+  the next connection a client opened (its handshake may still run: wait_connected);
+  `timeout_ms` 0: forever.  None: none within it, or the server stopped
+- **`fn connections(&self) -> usize`**
+  the connections it has now
+- **`fn stop(&mut self)`**
+  closes every connection and stops
+
+### `netio/h3.rs`
+
+Source: [`lib/netio/h3.rs`](../lib/netio/h3.rs)
+
+```text
+h3 -- HTTP/3 over QUIC (RFC 9114; netpkt::h3 driven by netio::quic): a client's connection
+that many requests share at once (client::Client takes it with Client::quic), and a server whose
+requests go through a netio::server Handler
+
+  H3Client::connect(addr, tls, options)   open(fields, body, deadline) -> stream;
+                    head(id, deadline) -> (status, headers); body(id, max, deadline, sink);
+                    finish(id); usable()  (the crate's client drives these)
+  H3Server::start(addr, tls, cfg, handler, options)   local_addr(), stop()
+
+The client: its thread reads the socket and keeps each stream's answer; a body is read from
+the stream as the program takes it, so QUIC's windows bound what a server can send ahead.
+connect waits Options::connect_ms for the handshake (0: timeout_ms); each wait of a request
+(a stream, room for its body, the head, the next piece of the body) at most timeout_ms, or
+until its deadline when that comes sooner.  The
+server: a thread per connection takes its requests in turn (a request's body whole, at most
+cfg.max_body; 413 past it), runs the handler and sends the answer as the stream takes it
+(Body::Stream piece by piece); GOAWAY after cfg.max_requests.
+```
+
+- **`struct H3Client`**
+  an HTTP/3 connection a client's requests share
+
+**`impl H3Client`**
+
+- **`fn connect(addr: &SocketAddr, mut tls: tls::ClientConfig, options: Options) -> Result<Arc<H3Client>, QuicError>`**
+  connects (ALPN "h3"; `tls` names the server, its trust and sessions); returns once the
+  handshake is complete, or at once when 0-RTT goes
+- **`fn usable(&self) -> bool`**
+  it takes another request (open, no GOAWAY)
+- **`fn open(&self, fields: &[Field], body: &[u8], deadline: Option<u64>) -> Result<u64, (HttpError, bool)>`**
+  a request: its head, then its body as the stream takes it.  Err with true: nothing of
+  it reached the server (the connection ended, its GOAWAY): it may go again
+- **`fn head(&self, id: u64, deadline: Option<u64>) -> Result<(u16, Headers), (HttpError, bool)>`**
+  the answer's head (1xx skipped); Err with true: the server refused the request
+  (H3_REQUEST_REJECTED, or the connection ended first): it may go again
+- **`fn body(&self, id: u64, max: u64, deadline: Option<u64>, sink: &mut dyn FnMut(&[u8]) -> bool) -> Result<u64, HttpError>`**
+  the body to `sink` as it comes (at most `max` bytes) -> its length
+- **`fn finish(&self, id: u64)`**
+  the request is done with: a stream not read to its end is cancelled
+
+- **`struct H3Server`**
+  an HTTP/3 server: requests through a Handler
+
+**`impl H3Server`**
+
+- **`fn start(addr: &SocketAddr, mut tls: tls::ServerConfig, cfg: ServerConfig, handler: Handler, options: Options) -> Result<H3Server, QuicError>`**
+  a server on `addr` (UDP; port 0: any) for `tls` (its identity, tickets and 0-RTT; ALPN
+  becomes "h3"); `cfg`'s max_body, max_requests and write_ms hold as over TCP
+- **`fn local_addr(&self) -> SocketAddr`**
+- **`fn connections(&self) -> usize`**
+  the connections it has now
+- **`fn stop(&mut self)`**
+  closes every connection and stops
 
 ### `netio/http.rs`
 
@@ -49470,6 +49675,14 @@ data right after its ClientHello, the server takes it only from a fresh ClientHe
 not seen (8.2, 8.3) and hands it apart from the rest (read_early).  No external PSKs, no
 psk_ke, no TLS 1.2 resumption, no renegotiation; post-handshake KeyUpdate is supported.
 Every protocol error ends the connection with the matching alert.
+
+QUIC's mode (RFC 9001; Conn::quic_client / quic_server, netpkt::quic::Handshake): no records,
+the handshake messages go and come per encryption level, the secrets of each level go to QUIC
+as they are made, the transport parameters travel as an extension; TLS 1.3 only, ALPN
+required, no middlebox compatibility (no session ID, no change_cipher_spec), no
+EndOfEarlyData, no KeyUpdate (QUIC updates its own keys); 0-RTT with tickets whose
+max_early_data_size is 0xffffffff, taken only with the same transport parameters and
+application settings as the ticket's; an alert ends the handshake as QUIC's CRYPTO_ERROR.
 ```
 
 ```rust
@@ -49512,6 +49725,12 @@ AL_NO_APPLICATION_PROTOCOL: u8 = 120
   cfg.sessions allows it (as much as the session takes); early_taken() says after the
   handshake what the server took.  Empty: Conn::client
 - **`fn server(cfg: ServerConfig) -> Conn`**
+- **`fn quic_client(cfg: ClientConfig, early: bool) -> Conn`**
+  a client of QUIC (RFC 9001): Handshake::start sends its ClientHello with the transport
+  parameters; `early`: 0-RTT when a session of cfg.sessions allows it (cfg.alpn must name
+  the protocols: QUIC requires ALPN)
+- **`fn quic_server(cfg: ServerConfig) -> Conn`**
+  a server of QUIC (RFC 9001); cfg.alpn must name its protocols
 - **`fn established(&self) -> bool`**
 - **`fn ready(&self) -> bool`**
   the connection carries data: established, or a server that took 0-RTT and sent its
@@ -49956,6 +50175,10 @@ UNTRUSTED: &str = "untrusted-ca"
 - **`fn system_connector_h2(extra: Vec<Cert>) -> Connector`**
   as system_connector, offering HTTP/2 first (ALPN h2, http/1.1): a Client speaks HTTP/2 to a
   server that takes it.  Not for wss:// (a WebSocket upgrade needs HTTP/1.1)
+
+- **`fn system_quic(extra: Vec<Cert>) -> crate::client::QuicTls`**
+  the TLS settings of HTTP/3 to public servers (Client::quic): the system's certificate
+  authorities and `extra`, sessions of the servers it reached before (resumption, no 0-RTT)
 
 - **`fn connector(trust: ServerTrust, identity: Option<Identity>, seen: Arc<Mutex<Option<Presented>>>) -> Connector`**
 
@@ -50444,6 +50667,17 @@ on every target (simulators, packet tools, tests).
             take_events, request / respond / send / trailers / reset / goaway), flow control,
             check_fields; limits against Rapid Reset, MadeYouReset, CONTINUATION and frame
             floods                                                         (RFC 9113)
+  quic      QUIC version 1 without I/O: Conn for a client or a server (datagrams in and out,
+            timers, streams, events) over the trait Handshake (netio's TLS); packets and their
+            protection, frames, transport parameters, loss recovery and NewReno with pacing,
+            flow control, connection IDs, path validation and migration, key updates, Retry,
+            Version Negotiation, stateless resets, 0-RTT; endpoint: a server's datagrams
+            before a connection, its tokens; uses crate crypto        (RFC 9000, 9001, 9002)
+  qpack     HTTP/3's field compression: Encoder and Decoder with dynamic tables, blocked
+            streams, the encoder's and decoder's instructions, the static table  (RFC 9204)
+  h3        HTTP/3 without I/O over quic::Conn: control and QPACK streams, SETTINGS, GOAWAY,
+            requests and responses with bodies, trailers and interim answers, the checks of
+            frames, streams and fields                                     (RFC 9114)
 
 Views (XxxView::parse) check lengths once and then read fields without copying; records
 (XxxHdr, Arp, Icmp) write headers, usually with push_onto / push_v4 into a Pkt.  Multi-byte
@@ -58251,6 +58485,1216 @@ MAX_FRAME_LIMIT: u32 = (1 << 24) - 1
 - **`fn goaway(&mut self, code: u32)`**
   GOAWAY: no stream above the peer's last is taken; NO_ERROR lets the open ones finish
 - **`fn ping(&mut self, data: [u8; 8])`**
+
+### `netpkt/qpack.rs`
+
+Source: [`lib/netpkt/qpack.rs`](../lib/netpkt/qpack.rs)
+
+```text
+qpack -- HTTP/3's field compression (RFC 9204): the static table, the dynamic table of each
+side, field sections with their Required Insert Count and Base, the encoder's and the decoder's
+instructions, blocked streams
+
+  Encoder::new()                      set_peer(capacity, blocked) from the peer's SETTINGS
+    encode(stream, fields, out) -> its encoder stream bytes (take_instructions); on_decoder(bytes)
+  Decoder::new(capacity, blocked, max_list)
+    on_encoder(bytes)   the peer's encoder stream; decode(stream, section) -> fields, or Blocked;
+    unblocked() the streams whose sections can be read now; cancel(stream); take_instructions()
+
+The encoder inserts what is worth it (fields it has sent before or a name it knows, not those of
+Field::secret, which go as never-indexed literals), refers to an entry only while the peer's
+limit of blocked streams allows, and evicts only entries the decoder has acknowledged and no
+unacknowledged section refers to.  The decoder checks every reference against the Required
+Insert Count, the capacity against its own setting, integers and Huffman padding as HPACK does,
+the size of a field section against its limit; errors are QPACK_DECOMPRESSION_FAILED,
+QPACK_ENCODER_STREAM_ERROR or QPACK_DECODER_STREAM_ERROR.
+```
+
+```rust
+QPACK_DECOMPRESSION_FAILED: u64 = 0x200
+QPACK_ENCODER_STREAM_ERROR: u64 = 0x201
+QPACK_DECODER_STREAM_ERROR: u64 = 0x202
+/// the static table (RFC 9204 Appendix A)
+STATIC: [(&str, &str); 99] = [ (":authority", ""), (":path", "/"), ("age", "0"), ("con ...
+```
+
+- **`struct QpackError`**
+  why a field section or an instruction is refused
+  - `code: u64` -- QPACK_DECOMPRESSION_FAILED, QPACK_ENCODER_STREAM_ERROR or QPACK_DECODER_STREAM_ERROR
+  - `why: &'static str`
+
+- **`enum Decoded`**
+  what decode gives
+  - `Fields(Vec<Field>)`
+  - `Blocked` -- the section refers to entries not yet inserted: kept, unblocked() says when it can be read
+
+- **`struct Decoder`**
+  a decoder: the peer's encoder stream into the table, field sections into fields
+
+**`impl Decoder`**
+
+- **`fn new(max_capacity: usize, max_blocked: usize, max_list: usize) -> Decoder`**
+- **`fn take_instructions(&mut self) -> Vec<u8>`**
+  the decoder stream's bytes to send (taken)
+- **`fn insert_count(&self) -> u64`**
+- **`fn on_encoder(&mut self, b: &[u8]) -> Result<(), QpackError>`**
+  bytes of the peer's encoder stream
+- **`fn unblocked(&self) -> Vec<u64>`**
+  the streams whose blocked sections can be read now (decode them again)
+- **`fn cancel(&mut self, stream: u64)`**
+  a stream reset or abandoned: its blocked section goes, the encoder hears of it
+- **`fn decode(&mut self, stream: u64, section: &[u8]) -> Result<Decoded, QpackError>`**
+  a field section of a stream (a section blocked before: `section` empty takes the kept one)
+
+- **`struct Encoder`**
+  an encoder: field sections, with entries of its dynamic table when the peer allows one
+
+**`impl Encoder`**
+
+- **`fn new(max_capacity: usize) -> Encoder`**
+  an encoder that uses at most `max_capacity` bytes of what the peer allows
+- **`fn set_peer(&mut self, capacity: u64, blocked: u64)`**
+  the peer's SETTINGS_QPACK_MAX_TABLE_CAPACITY and SETTINGS_QPACK_BLOCKED_STREAMS
+- **`fn take_instructions(&mut self) -> Vec<u8>`**
+  the encoder stream's bytes to send (taken)
+- **`fn on_decoder(&mut self, b: &[u8]) -> Result<(), QpackError>`**
+  the peer's decoder stream
+- **`fn encode(&mut self, stream: u64, fields: &[Field], out: &mut Vec<u8>)`**
+  a field section for `stream` into `out` (its encoder stream bytes: take_instructions)
+
+### `netpkt/h3.rs`
+
+Source: [`lib/netpkt/h3.rs`](../lib/netpkt/h3.rs)
+
+```text
+h3 -- HTTP/3 without I/O (RFC 9114) on top of netpkt::quic: the control streams with SETTINGS
+and GOAWAY, QPACK's encoder and decoder streams (netpkt::qpack, with a dynamic table both
+ways), request streams with HEADERS, DATA and trailers, interim responses
+
+  Conn::new(quic, server, cfg)          over a QUIC connection whose ALPN is "h3"
+  recv / send / timeout / on_timeout    as netpkt::quic::Conn's, with HTTP/3's work between
+  request(fields, end) -> stream        a client's request (HEADERS)
+  respond / informational / trailers    a server's answer
+  send_body(stream, data, end) -> n     DATA frames as the stream takes them
+  read_body(stream, buf) -> (n, end)    a body as its DATA frames come
+  take_events / reset / goaway / close
+
+Every frame and stream is checked as RFC 9114 says: the first frame of the control stream is
+SETTINGS and no setting of HTTP/2 or twice, one control stream and one QPACK stream of each
+kind per side and none of them closed, no DATA before HEADERS or after trailers, no frame of
+HTTP/2, no push (no MAX_PUSH_ID is sent), content-length against the DATA that came, the
+fields of requests and responses as HTTP/2 checks them (netpkt::h2::check_fields), the size of
+a field section and of a control frame bounded.  Connection errors close the QUIC connection
+with the H3_ code; stream errors reset the stream.
+```
+
+```rust
+H3_NO_ERROR: u64 = 0x100
+H3_GENERAL_PROTOCOL_ERROR: u64 = 0x101
+H3_INTERNAL_ERROR: u64 = 0x102
+H3_STREAM_CREATION_ERROR: u64 = 0x103
+H3_CLOSED_CRITICAL_STREAM: u64 = 0x104
+H3_FRAME_UNEXPECTED: u64 = 0x105
+H3_FRAME_ERROR: u64 = 0x106
+H3_EXCESSIVE_LOAD: u64 = 0x107
+H3_ID_ERROR: u64 = 0x108
+H3_SETTINGS_ERROR: u64 = 0x109
+H3_MISSING_SETTINGS: u64 = 0x10a
+H3_REQUEST_REJECTED: u64 = 0x10b
+H3_REQUEST_CANCELLED: u64 = 0x10c
+H3_REQUEST_INCOMPLETE: u64 = 0x10d
+H3_MESSAGE_ERROR: u64 = 0x10e
+H3_CONNECT_ERROR: u64 = 0x10f
+H3_VERSION_FALLBACK: u64 = 0x110
+// frame types (RFC 9114 7.2)
+DATA: u64 = 0x00
+HEADERS: u64 = 0x01
+CANCEL_PUSH: u64 = 0x03
+SETTINGS: u64 = 0x04
+PUSH_PROMISE: u64 = 0x05
+GOAWAY: u64 = 0x07
+MAX_PUSH_ID: u64 = 0x0d
+// unidirectional stream types (6.2)
+STREAM_CONTROL: u64 = 0x00
+STREAM_PUSH: u64 = 0x01
+STREAM_QPACK_ENCODER: u64 = 0x02
+STREAM_QPACK_DECODER: u64 = 0x03
+// settings (7.2.4.1, RFC 9204 5, RFC 9220)
+SETTINGS_QPACK_MAX_TABLE_CAPACITY: u64 = 0x01
+SETTINGS_MAX_FIELD_SECTION_SIZE: u64 = 0x06
+SETTINGS_QPACK_BLOCKED_STREAMS: u64 = 0x07
+SETTINGS_ENABLE_CONNECT_PROTOCOL: u64 = 0x08
+SETTINGS_H3_DATAGRAM: u64 = 0x33
+/// the ALPN name
+ALPN: &str = "h3"
+```
+
+- **`fn error_name(code: u64) -> &'static str`**
+  the name of an HTTP/3 or QPACK error code
+
+- **`fn reserved(t: u64) -> bool`**
+  a reserved frame or stream type or setting (0x1f \* N + 0x21, 7.2.8): ignored
+
+- **`struct Config`**
+  the settings of a connection
+  - `max_field_section: usize` -- the largest field section we take (SETTINGS_MAX_FIELD_SECTION_SIZE)
+  - `qpack_capacity: usize` -- our QPACK decoder's table and blocked streams (SETTINGS_QPACK_\*)
+  - `qpack_blocked: usize`
+  - `encoder_capacity: usize` -- what our QPACK encoder uses at most of the peer's table
+  - `max_control_frame: usize` -- the largest frame on the control stream
+  - `grease: bool` -- a reserved setting and a reserved frame on the control stream (7.2.4.1, 7.2.8)
+
+- **`struct Settings`**
+  the peer's settings
+  - `qpack_max_table_capacity: u64`
+  - `max_field_section_size: Option<u64>` -- None: no limit announced
+  - `qpack_blocked_streams: u64`
+  - `connect_protocol: bool`
+  - `datagram: bool`
+
+- **`enum Event`**
+  what happened, for the program
+  - `Headers { stream: u64, fields: Vec<Field>, end: bool }` -- the head of a request (a server) or of the final response (a client); `end`: no body
+  - `Informational { stream: u64, fields: Vec<Field> }` -- an interim response (1xx) at a client
+  - `Data { stream: u64 }` -- a body has data or its end to read (read_body)
+  - `Trailers { stream: u64, fields: Vec<Field> }`
+  - `Reset { stream: u64, code: u64, by_peer: bool }` -- the peer reset the stream, or asked us to stop sending on it, or the message was
+    malformed (we reset it): the code
+  - `GoAway { id: u64 }` -- the peer's GOAWAY: the first stream (a server's) it will not take
+  - `Connected` -- the QUIC handshake completed (requests of 1-RTT may go)
+  - `Quic(quic::Event)` -- a QUIC event the embedder may want (connection IDs, migration, tokens, 0-RTT)
+  - `Closed { app: bool, code: u64, reason: String, by_peer: bool }`
+
+- **`enum H3Error`**
+  why a call failed
+  - `Blocked` -- the stream's buffer cannot take the frame now: later
+  - `Stream` -- no such stream, or the call does not fit its state
+  - `Fields(&'static str)` -- fields that make a malformed message
+  - `GoingAway` -- the peer's GOAWAY: no new requests
+  - `StreamLimit` -- QUIC's limit of streams: later
+  - `Stopped` -- the peer asked us to stop sending (a server that answered before the whole request
+    came): the answer may still be read
+  - `Closed`
+
+- **`struct Conn`**
+  an HTTP/3 connection
+  - `q: quic::Conn`
+
+**`impl Conn`**
+
+- **`fn new(q: quic::Conn, cfg: Config) -> Conn`**
+  HTTP/3 over a QUIC connection (its ALPN "h3"); `server` as the QUIC connection's side
+- **`fn is_server(&self) -> bool`**
+- **`fn peer_settings(&self) -> Option<Settings>`**
+  the peer's SETTINGS, once they came
+- **`fn take_events(&mut self) -> Vec<Event>`**
+- **`fn has_events(&self) -> bool`**
+- **`fn streams(&self) -> usize`**
+  the request streams that exist now
+- **`fn is_open(&self, stream: u64) -> bool`**
+  a request stream is still open (not both ways done, not reset)
+- **`fn peer_inserts(&self) -> u64`**
+  the entries the peer's QPACK encoder has inserted into this side's table so far
+- **`fn recv(&mut self, d: &mut [u8], from: Addr, now: u64)`**
+- **`fn send(&mut self, buf: &mut [u8], now: u64) -> Option<(usize, Addr)>`**
+- **`fn timeout(&self) -> Option<u64>`**
+- **`fn on_timeout(&mut self, now: u64)`**
+- **`fn close(&mut self, code: u64, reason: &[u8], now: u64)`**
+- **`fn request(&mut self, fields: &[Field], end: bool) -> Result<u64, H3Error>`**
+  a client's request -> its stream
+- **`fn respond(&mut self, stream: u64, fields: &[Field], end: bool) -> Result<(), H3Error>`**
+  a server's final response
+- **`fn informational(&mut self, stream: u64, fields: &[Field]) -> Result<(), H3Error>`**
+  an interim response (1xx, not 101)
+- **`fn send_body(&mut self, stream: u64, data: &[u8], end: bool) -> Result<usize, H3Error>`**
+  body bytes as DATA frames -> how many the stream took (0: its buffer is full, later)
+- **`fn trailers(&mut self, stream: u64, fields: &[Field]) -> Result<(), H3Error>`**
+  trailers, which end the stream
+- **`fn release(&mut self, stream: u64, code: u64)`**
+  a stream the program is done with: dropped when its answer came whole, else cancelled
+  both ways with `code`
+- **`fn reset(&mut self, stream: u64, code: u64)`**
+  cancels a request stream both ways
+- **`fn goaway(&mut self)`**
+  a server's GOAWAY (no request streams past those it has); a client's says it takes no push
+- **`fn read_body(&mut self, stream: u64, buf: &mut [u8], now: u64) -> Result<(usize, bool), H3Error>`**
+  reads a body -> (bytes, the end reached: no more data, trailers came before if any)
+
+### `netpkt/quic/mod.rs`
+
+Source: [`lib/netpkt/quic/mod.rs`](../lib/netpkt/quic/mod.rs)
+
+```text
+quic -- QUIC version 1 without I/O: packets, their protection, frames, transport parameters,
+loss recovery and congestion control, streams with flow control, and the connection of a client
+or a server on top of them (RFC 9000, 9001, 9002)
+
+  Conn::client(cfg, tls, peer, seed, now) / Conn::server(cfg, tls, first, seed, now)
+  recv(datagram, from, now)          a datagram from the peer
+  send(buf, now) -> (len, to)        the next datagram to send (None: nothing now)
+  timeout() / on_timeout(now)        the next timer (loss detection, ACK delay, idle, closing)
+  open(bidi) / write / read / finish / reset / stop / take_events / close
+  migrate(local) / key_update()      a client's new local address, a key update of our own
+
+The handshake is TLS 1.3 in QUIC's mode: the trait Handshake, which netio's TLS implements
+(handshake messages per encryption level, the secrets of each level, the transport parameters
+as an extension).  Packet protection with AES-128-GCM, AES-256-GCM and ChaCha20-Poly1305 and
+their header protection; Initial keys of version 1; key updates both ways; Retry with its
+integrity tag, Version Negotiation and stateless resets (endpoint.rs has what a server does
+before a connection exists: the first look at a datagram, Retry and NEW_TOKEN tokens, reset
+tokens).  Loss detection and NewReno congestion control as RFC 9002 gives them, with the PTO,
+persistent congestion and pacing; the anti-amplification limit of a server until the client's
+address is validated; path validation and migration (a client's own, a server's peer that
+moved, NAT rebinding), with the old path back when the new one fails; connection IDs issued and
+retired; 0-RTT (the remembered transport parameters, the server's refusal); idle timeout,
+closing and draining.
+
+No I/O, no clock and no randomness of its own: the caller gives the time (microseconds of a
+monotonic clock) and a seed of 32 random bytes per connection, from which every random value
+of the connection comes (ChaCha20).  Every limit is bounded: streams, their buffers (the flow
+control windows), connection IDs, ACK ranges, the frames a packet may carry.
+```
+
+```rust
+/// QUIC version 1 (RFC 9000)
+VERSION: u32 = 1
+/// the smallest datagram a client's Initial travels in (RFC 9000 14.1), and the size this
+/// implementation sends until a larger one is known to pass
+MIN_DATAGRAM: usize = 1200
+/// the connection IDs this implementation issues
+CID_LEN: usize = 8
+/// the longest connection ID of version 1 (RFC 9000 17.2)
+MAX_CID_LEN: usize = 20
+// transport error codes (RFC 9000 20.1)
+NO_ERROR: u64 = 0x0
+INTERNAL_ERROR: u64 = 0x1
+CONNECTION_REFUSED: u64 = 0x2
+FLOW_CONTROL_ERROR: u64 = 0x3
+STREAM_LIMIT_ERROR: u64 = 0x4
+STREAM_STATE_ERROR: u64 = 0x5
+FINAL_SIZE_ERROR: u64 = 0x6
+FRAME_ENCODING_ERROR: u64 = 0x7
+TRANSPORT_PARAMETER_ERROR: u64 = 0x8
+CONNECTION_ID_LIMIT_ERROR: u64 = 0x9
+PROTOCOL_VIOLATION: u64 = 0xa
+INVALID_TOKEN: u64 = 0xb
+APPLICATION_ERROR: u64 = 0xc
+CRYPTO_BUFFER_EXCEEDED: u64 = 0xd
+KEY_UPDATE_ERROR: u64 = 0xe
+AEAD_LIMIT_REACHED: u64 = 0xf
+NO_VIABLE_PATH: u64 = 0x10
+/// CRYPTO_ERROR: 0x100 plus the TLS alert
+CRYPTO_ERROR: u64 = 0x100
+```
+
+- **`fn error_name(code: u64) -> &'static str`**
+  the name of a transport error code
+
+- **`enum Level`**
+  the encryption levels of the handshake (RFC 9001 2.1)
+  - `Initial`
+  - `Early` -- 0-RTT: a client's early data
+  - `Handshake`
+  - `App` -- 1-RTT
+
+**`impl Level`**
+
+- **`fn index(self) -> usize`**
+
+- **`struct Secret`**
+  a secret of the handshake for one level and direction: the packet keys come from it
+  (crypto::Keys::new); wiped when dropped
+  - `level: Level`
+  - `write: bool` -- ours to send with (else to receive)
+  - `suite: u16` -- the TLS cipher suite (TLS_AES_128_GCM_SHA256, ...)
+  - `secret: Vec<u8>`
+
+- **`enum Early`**
+  a client's 0-RTT
+  - `No` -- not attempted (no session that allows it)
+  - `Offered` -- sent, the server has not answered yet
+  - `Accepted`
+  - `Rejected`
+
+- **`trait Handshake: Send`**
+  TLS 1.3 as QUIC uses it (RFC 9001 4): handshake messages per level, with the secrets of each
+  level as they come; netio::tls::Conn in its QUIC mode is the one this crate's users have
+  - `fn start(&mut self, params: Vec<u8>, context: [u8; 32])`
+    begins the handshake with our transport parameters (a client sends its ClientHello
+    now); `context` is what 0-RTT depends on (a server keeps it in its tickets and takes 0-RTT
+    only with the same; zeros: none)
+  - `fn read(&mut self, level: Level, data: &[u8]) -> Result<(), HandshakeError>`
+    handshake bytes the peer sent at `level`, in order
+  - `fn write(&mut self, level: Level) -> Vec<u8>`
+    the handshake bytes to send at `level` (taken)
+  - `fn secret(&mut self) -> Option<Secret>`
+    the next new secret, in the order they came
+  - `fn peer_params(&self) -> Option<Vec<u8>>`
+    the peer's transport parameters, once they came
+  - `fn complete(&self) -> bool`
+    the handshake is complete (a client: the server's Finished checked and its own sent; a
+    server: the client's Finished checked)
+  - `fn alpn(&self) -> Option<Vec<u8>>`
+    the application protocol agreed on (ALPN)
+  - `fn early(&self) -> (Early, Option<Vec<u8>>)`
+    a client's 0-RTT and, while it is offered or taken, the server's transport parameters
+    remembered with the session (RFC 9000 7.4.1)
+  - `fn resumed(&self) -> bool`
+    the handshake took a ticket
+
+- **`struct HandshakeError`**
+  a handshake that failed: the TLS alert to send as CRYPTO_ERROR, and why
+  - `alert: u8`
+  - `why: &'static str`
+
+- **`struct Addr`**
+  a peer's address: IPv4 as ::ffff:a.b.c.d
+  - `ip: [u8; 16]`
+  - `port: u16`
+
+**`impl Addr`**
+
+- **`fn v4(ip: [u8; 4], port: u16) -> Addr`**
+- **`fn v6(ip: [u8; 16], port: u16) -> Addr`**
+- **`fn ipv4(&self) -> Option<[u8; 4]>`**
+  the IPv4 address of a mapped one
+- **`fn same_host(&self, o: &Addr) -> bool`**
+  the same host, perhaps another port (RFC 9000 9.4: a new port alone keeps the congestion
+  state)
+
+*variable-length integers*
+
+```rust
+/// the largest variable-length integer (2^62 - 1)
+MAX_VARINT: u64 = (1 << 62) - 1
+```
+
+- **`fn varint_len(v: u64) -> usize`**
+  the bytes of v as a variable-length integer (RFC 9000 16)
+
+- **`fn put_varint(out: &mut Vec<u8>, v: u64)`**
+  appends v (at most MAX_VARINT; larger values are cut to it)
+
+- **`struct Rd<'a>`**
+  a reader of bytes in network order
+  - `b: &'a [u8]`
+
+**`impl<'a> Rd<'a>`**
+
+- **`fn new(b: &'a [u8]) -> Rd<'a>`**
+- **`fn is_empty(&self) -> bool`**
+- **`fn take(&mut self, n: usize) -> Option<&'a [u8]>`**
+- **`fn u8(&mut self) -> Option<u8>`**
+- **`fn u16(&mut self) -> Option<u16>`**
+- **`fn u32(&mut self) -> Option<u32>`**
+- **`fn varint(&mut self) -> Option<u64>`**
+  a variable-length integer
+- **`fn varint_min(&mut self) -> Option<(u64, bool)>`**
+  a variable-length integer in its shortest form (frame types, RFC 9000 12.4)
+
+- **`struct Ranges`**
+  a set of u64 ranges [start, end) in order, merged; at most `cap` of them (the lowest go when
+  a new one would pass it)
+  - `list: Vec<(u64, u64)>`
+
+**`impl Ranges`**
+
+- **`fn new() -> Ranges`**
+- **`fn is_empty(&self) -> bool`**
+- **`fn len(&self) -> usize`**
+- **`fn insert(&mut self, s: u64, e: u64)`**
+  adds [s, e)
+- **`fn remove(&mut self, s: u64, e: u64)`**
+  removes [s, e)
+- **`fn contains(&self, v: u64) -> bool`**
+- **`fn covers(&self, s: u64, e: u64) -> bool`**
+  the whole of [s, e) is in the set
+- **`fn max(&self) -> Option<u64>`**
+- **`fn min(&self) -> Option<u64>`**
+- **`fn cap(&mut self, cap: usize)`**
+  keeps the `cap` highest ranges
+- **`fn pop_first(&mut self) -> Option<(u64, u64)>`**
+  the first range, removed
+
+### `netpkt/quic/crypto.rs`
+
+Source: [`lib/netpkt/quic/crypto.rs`](../lib/netpkt/quic/crypto.rs)
+
+```text
+crypto -- QUIC's packet protection (RFC 9001 5): the Initial secrets of version 1, the packet
+keys and header protection keys of a TLS secret (AES-128-GCM, AES-256-GCM, ChaCha20-Poly1305),
+the next secret of a key update, the integrity tag of a Retry
+```
+
+```rust
+TLS_AES_128_GCM_SHA256: u16 = 0x1301
+TLS_AES_256_GCM_SHA384: u16 = 0x1302
+TLS_CHACHA20_POLY1305_SHA256: u16 = 0x1303
+/// the packets one key may protect (RFC 9001 6.6): AES-GCM's confidentiality limit; a key update
+/// comes before it
+CONFIDENTIALITY_LIMIT: u64 = 1 << 23
+```
+
+- **`fn hash_of(suite: u16) -> Option<HashAlg>`**
+  the hash of a suite (None: not one of QUIC's)
+
+- **`fn integrity_limit(suite: u16) -> u64`**
+  the packets that fail to open before a key is given up (RFC 9001 6.6): AES-GCM 2^52,
+  ChaCha20-Poly1305 2^36
+
+- **`fn expand_label(h: HashAlg, secret: &[u8], label: &str, out: &mut [u8])`**
+  HKDF-Expand-Label(secret, label, "", out.len()) of TLS 1.3 (RFC 8446 7.1)
+
+- **`fn initial_secrets(dcid: &[u8]) -> (Vec<u8>, Vec<u8>)`**
+  the client's and the server's Initial secrets of a Destination Connection ID (RFC 9001 5.2)
+
+- **`fn next_secret(suite: u16, secret: &[u8]) -> Vec<u8>`**
+  the secret after a key update (RFC 9001 6.1): "quic ku"
+
+- **`struct PacketKey`**
+  the AEAD key and IV of a secret (RFC 9001 5.1, 5.3)
+  - `suite: u16`
+
+**`impl PacketKey`**
+
+- **`fn new(suite: u16, secret: &[u8]) -> Option<PacketKey>`**
+  "quic key" and "quic iv" of the secret (None: a suite QUIC does not use)
+- **`fn seal(&self, pn: u64, header: &[u8], data: &mut [u8]) -> [u8; 16]`**
+  encrypts `data` in place, with the header as the associated data -> the tag
+- **`fn open(&self, pn: u64, header: &[u8], data: &mut [u8], tag: &[u8; 16]) -> bool`**
+  checks the tag and decrypts in place (false: data untouched)
+
+- **`enum HeaderKey`**
+  the header protection key of a secret (RFC 9001 5.4): "quic hp"; it stays across key updates
+  - `Aes(Aes)`
+  - `ChaCha([u8; 32])`
+
+**`impl HeaderKey`**
+
+- **`fn new(suite: u16, secret: &[u8]) -> Option<HeaderKey>`**
+- **`fn mask(&self, sample: &[u8; 16]) -> [u8; 5]`**
+  the 5 bytes of mask of a 16-byte sample (RFC 9001 5.4.3, 5.4.4)
+
+- **`struct Keys`**
+  the packet and header keys of a secret
+  - `packet: PacketKey`
+  - `header: HeaderKey`
+
+**`impl Keys`**
+
+- **`fn new(suite: u16, secret: &[u8]) -> Option<Keys>`**
+- **`fn initial(dcid: &[u8]) -> (Keys, Keys)`**
+  the Initial keys of a Destination Connection ID: (client's, server's)
+
+- **`fn retry_tag(odcid: &[u8], retry: &[u8]) -> [u8; 16]`**
+  the integrity tag of a Retry (RFC 9001 5.8): AES-128-GCM over the pseudo-packet (the client's
+  original Destination Connection ID, then the Retry without its tag)
+
+### `netpkt/quic/endpoint.rs`
+
+Source: [`lib/netpkt/quic/endpoint.rs`](../lib/netpkt/quic/endpoint.rs)
+
+```text
+endpoint -- what a QUIC server does with a datagram no connection takes (RFC 9000 5.2.2, 6, 8.1,
+10.3, 17.2.5): a Version Negotiation for a version it does not speak, a Retry or a new
+connection for a client's first Initial (with its token checked), a stateless reset for a short
+header of a connection it no longer has; the tokens of Retry and NEW_TOKEN, sealed with a key
+of the server's; the stateless reset tokens of connection IDs
+```
+
+- **`fn reset_token(key: &[u8; 32], cid: &[u8]) -> [u8; 16]`**
+  the stateless reset token of one of our connection IDs (RFC 9000 10.3.2): HMAC-SHA256 under
+  the endpoint's key, so a server that lost the connection still knows it
+
+- **`enum TokenKind`**
+  what a token proved
+  - `Retry(Vec<u8>)` -- of our Retry: the client's original Destination Connection ID
+  - `New` -- of NEW_TOKEN on an earlier connection
+
+```rust
+/// a Retry token lasts 10 seconds, a NEW_TOKEN token a day
+RETRY_TOKEN_MS: u64 = 10_000
+NEW_TOKEN_MS: u64 = 86_400_000
+```
+
+- **`struct Tokens`**
+  a server's tokens (RFC 9000 8.1.3, 8.1.4): sealed with ChaCha20-Poly1305 under its key, bound
+  to the client's address (a Retry token to its port too), with the time they were made
+
+**`impl Tokens`**
+
+- **`fn new(key: [u8; 32]) -> Tokens`**
+- **`fn retry_token(&self, addr: &Addr, odcid: &[u8], now_ms: u64, nonce: [u8; 12]) -> Vec<u8>`**
+  a Retry's token for a client at `addr` whose first Initial went to `odcid`
+- **`fn new_token(&self, addr: &Addr, now_ms: u64, nonce: [u8; 12]) -> Vec<u8>`**
+  a token for NEW_TOKEN (its next connections from the same address skip the Retry)
+- **`fn check(&self, token: &[u8], addr: &Addr, now_ms: u64) -> Option<TokenKind>`**
+  a token of ours, fresh, for this address (None: not one, another address, too old)
+
+- **`enum Action`**
+  what to do with a datagram no connection took
+  - `Accept(First)` -- a client's first Initial: make a connection (Conn::server), then give it the datagram
+  - `Answer(Vec<u8>)` -- send this datagram back to the sender
+  - `Drop`
+
+- **`struct Policy<'a>`**
+  the settings of the decision
+  - `tokens: &'a Tokens`
+  - `retry: bool` -- every client without a valid token gets a Retry first (its address proven before work)
+  - `reset_key: &'a [u8; 32]` -- the key of stateless resets (as Config::reset_key)
+  - `may_reset: bool` -- a stateless reset may go (the caller limits their rate)
+
+- **`fn dcid_of(d: &[u8]) -> Option<&[u8]>`**
+  the Destination Connection ID a datagram is for (to look its connection up); None: not a
+  QUIC packet a server reads
+
+- **`fn unknown(d: &[u8], from: &Addr, policy: &Policy, now_ms: u64, random: [u8; 32]) -> Action`**
+  a datagram from `from` that no connection took; `random` gives the unpredictable bytes
+
+### `netpkt/quic/frame.rs`
+
+Source: [`lib/netpkt/quic/frame.rs`](../lib/netpkt/quic/frame.rs)
+
+```text
+frame -- QUIC's frames (RFC 9000 12.4, 19): reading them out of a packet's payload with the
+checks of each (lengths, limits of values, the shortest frame type), writing them, and which
+packets may carry which
+```
+
+```rust
+PADDING: u64 = 0x00
+PING: u64 = 0x01
+ACK: u64 = 0x02
+ACK_ECN: u64 = 0x03
+RESET_STREAM: u64 = 0x04
+STOP_SENDING: u64 = 0x05
+CRYPTO: u64 = 0x06
+NEW_TOKEN: u64 = 0x07
+STREAM: u64 = 0x08
+MAX_DATA: u64 = 0x10
+MAX_STREAM_DATA: u64 = 0x11
+MAX_STREAMS_BIDI: u64 = 0x12
+MAX_STREAMS_UNI: u64 = 0x13
+DATA_BLOCKED: u64 = 0x14
+STREAM_DATA_BLOCKED: u64 = 0x15
+STREAMS_BLOCKED_BIDI: u64 = 0x16
+STREAMS_BLOCKED_UNI: u64 = 0x17
+NEW_CONNECTION_ID: u64 = 0x18
+RETIRE_CONNECTION_ID: u64 = 0x19
+PATH_CHALLENGE: u64 = 0x1a
+PATH_RESPONSE: u64 = 0x1b
+CONNECTION_CLOSE: u64 = 0x1c
+CONNECTION_CLOSE_APP: u64 = 0x1d
+HANDSHAKE_DONE: u64 = 0x1e
+/// the most streams of one kind (2^60, RFC 9000 4.6)
+MAX_STREAMS: u64 = 1 << 60
+/// the ACK ranges this implementation reads of one ACK frame
+MAX_ACK_RANGES: usize = 256
+```
+
+- **`enum Frame<'a>`**
+  a frame of a packet's payload
+  - `Padding(usize)` -- a run of PADDING bytes
+  - `Ping`
+  - `Ack { ranges: Vec<(u64, u64)>, delay: u64, ecn: Option<[u64; 3]> }` -- the ranges acknowledged [low, high], highest first; the ACK Delay field (not yet scaled);
+    the ECN counts of ACK_ECN
+  - `ResetStream { id: u64, code: u64, final_size: u64 }`
+  - `StopSending { id: u64, code: u64 }`
+  - `Crypto { offset: u64, data: &'a [u8] }`
+  - `NewToken(&'a [u8])`
+  - `Stream { id: u64, offset: u64, data: &'a [u8], fin: bool }`
+  - `MaxData(u64)`
+  - `MaxStreamData { id: u64, max: u64 }`
+  - `MaxStreams { bidi: bool, max: u64 }`
+  - `DataBlocked(u64)`
+  - `StreamDataBlocked { id: u64, limit: u64 }`
+  - `StreamsBlocked { bidi: bool, limit: u64 }`
+  - `NewConnectionId { seq: u64, retire_prior_to: u64, cid: &'a [u8], token: [u8; 16] }`
+  - `RetireConnectionId(u64)`
+  - `PathChallenge([u8; 8])`
+  - `PathResponse([u8; 8])`
+  - `Close { app: bool, code: u64, frame_type: u64, reason: &'a [u8] }` -- `app`: the application's (0x1d, no frame type); else a transport error and the frame
+    type that caused it
+  - `HandshakeDone`
+
+**`impl Frame<'_>`**
+
+- **`fn ack_eliciting(&self) -> bool`**
+  it makes the peer acknowledge (RFC 9002 2: all but ACK, PADDING, CONNECTION_CLOSE)
+- **`fn probing(&self) -> bool`**
+  a probing frame (RFC 9000 9.1): a packet of these alone does not move the connection
+- **`fn ty(&self) -> u64`**
+  the frame's type
+
+- **`struct FrameError`**
+  a frame that cannot be read: FRAME_ENCODING_ERROR (or the code given) and its type
+  - `code: u64`
+  - `frame_type: u64`
+
+- **`fn parse<'a>(r: &mut Rd<'a>) -> Result<Frame<'a>, FrameError>`**
+  the next frame of a payload
+
+- **`fn allowed(kind: super::packet::Kind, f: &Frame) -> bool`**
+  may a packet of this kind carry the frame (RFC 9000 12.4, table 3): Initial and Handshake
+  carry PADDING, PING, ACK, CRYPTO and the transport's CONNECTION_CLOSE; 0-RTT neither ACK,
+  CRYPTO, HANDSHAKE_DONE, NEW_TOKEN, PATH_RESPONSE nor RETIRE_CONNECTION_ID
+
+- **`fn put_ack(out: &mut Vec<u8>, ranges: &[(u64, u64)], delay: u64)`**
+  an ACK frame of these ranges [low, high] (highest first), the delay already scaled
+
+- **`fn ack_len(ranges: &[(u64, u64)], delay: u64) -> usize`**
+  the bytes of an ACK frame of these ranges
+
+- **`fn put_crypto_header(out: &mut Vec<u8>, offset: u64, len: usize)`**
+  a CRYPTO frame's header (the data follows)
+
+- **`fn crypto_header_len(offset: u64, len: usize) -> usize`**
+
+- **`fn put_stream_header(out: &mut Vec<u8>, id: u64, offset: u64, len: usize, fin: bool)`**
+  a STREAM frame's header with its offset and length (the data follows)
+
+- **`fn stream_header_len(id: u64, offset: u64, len: usize) -> usize`**
+
+- **`fn put(out: &mut Vec<u8>, f: &Frame)`**
+  any frame but ACK and the data of CRYPTO and STREAM (which have their own writers)
+
+- **`fn len(f: &Frame) -> usize`**
+  the bytes a frame takes when written
+
+- **`fn name(ty: u64) -> &'static str`**
+  the name of a frame type
+
+### `netpkt/quic/packet.rs`
+
+Source: [`lib/netpkt/quic/packet.rs`](../lib/netpkt/quic/packet.rs)
+
+```text
+packet -- QUIC's packets (RFC 9000 17): long headers (Initial, 0-RTT, Handshake, Retry),
+short headers, Version Negotiation; packet numbers, their truncation and recovery (A.2, A.3);
+header protection on and off (RFC 9001 5.4); the Retry and the stateless reset
+```
+
+- **`enum Kind`**
+  the kinds of packets
+  - `Initial`
+  - `ZeroRtt`
+  - `Handshake`
+  - `Retry`
+  - `Short` -- a short header (1-RTT)
+  - `VersionNegotiation`
+  - `Unsupported` -- a long header of a version we do not speak (its connection IDs are read)
+
+- **`struct Header<'a>`**
+  a packet's header as read before its protection comes off
+  - `kind: Kind`
+  - `version: u32`
+  - `dcid: &'a [u8]`
+  - `scid: &'a [u8]`
+  - `token: &'a [u8]` -- an Initial's token, a Retry's token; a Version Negotiation's list of versions
+  - `pn_offset: usize` -- where the packet number begins
+  - `end: usize` -- where this packet ends in its datagram (a short header: the datagram's end)
+
+**`impl Header<'_>`**
+
+- **`fn long(&self) -> bool`**
+
+- **`fn parse(d: &[u8], short_dcid: usize) -> Option<Header<'_>>`**
+  the header of the packet at the start of `d`; `short_dcid` is the length of our connection
+  IDs (short headers do not carry it).  None: not a QUIC packet we can read (cut short, the fixed
+  bit clear, a connection ID longer than 20 bytes)
+
+- **`fn unprotect(d: &mut [u8], pn_offset: usize, end: usize, hp: &HeaderKey) -> Option<(usize, u64)>`**
+  removes header protection in place (RFC 9001 5.4.1): the first byte and the packet number
+  unmasked -> (packet number length, the truncated packet number).  None: too short to sample
+
+- **`fn protect(p: &mut [u8], pn_offset: usize, pn_len: usize, hp: &HeaderKey)`**
+  puts header protection on a packet whose packet number of `pn_len` bytes begins at
+  `pn_offset` (the payload sealed, at least 4 bytes after the packet number's start besides
+  the 16 sampled)
+
+- **`fn decode_pn(largest: Option<u64>, truncated: u64, pn_len: usize) -> u64`**
+  the full packet number of a truncated one (RFC 9000 A.3); `largest` is the largest received
+  in its space
+
+- **`fn pn_len(pn: u64, largest_acked: Option<u64>) -> usize`**
+  the bytes a packet number takes, given the largest the peer acknowledged (RFC 9000 A.2):
+  twice the distance must fit
+
+- **`fn long_type(kind: Kind) -> u8`**
+  the long header type bits
+
+- **`fn long_header(out: &mut Vec<u8>, kind: Kind, dcid: &[u8], scid: &[u8], token: &[u8], pn: u64, pn_len: usize, payload: usize) -> usize`**
+  a long header (Initial, 0-RTT, Handshake) up to its packet number, for a payload (sealed, the
+  tag included) of `payload` bytes -> the offset of the packet number
+
+- **`fn long_header_len(kind: Kind, dcid: usize, scid: usize, token: usize, pn_len: usize, payload: usize) -> usize`**
+  the bytes of a long header before its packet number
+
+- **`fn short_header(out: &mut Vec<u8>, dcid: &[u8], key_phase: bool, pn: u64, pn_len: usize) -> usize`**
+  a short header up to its packet number -> the offset of the packet number
+
+- **`fn version_negotiation(client_dcid: &[u8], client_scid: &[u8], versions: &[u32], random: u8) -> Vec<u8>`**
+  a Version Negotiation packet (RFC 9000 17.2.1) answering a client's long header: its
+  connection IDs swapped, our versions; `random` fills the unused bits
+
+- **`fn versions(list: &[u8]) -> Option<Vec<u32>>`**
+  the versions of a Version Negotiation packet's list (None: not a whole number of them)
+
+- **`fn retry(client_dcid: &[u8], client_scid: &[u8], new_scid: &[u8], token: &[u8], random: u8) -> Vec<u8>`**
+  a Retry (RFC 9000 17.2.5) to a client whose Initial came with `client_dcid` and
+  `client_scid`: the new connection ID the client sends to, the token, the integrity tag
+
+- **`fn retry_valid(p: &[u8], odcid: &[u8]) -> bool`**
+  a Retry's integrity tag is right for the Destination Connection ID the client sent first
+
+```rust
+/// the shortest stateless reset (RFC 9000 10.3): 5 bytes that look random, the 16 of the token
+MIN_RESET: usize = 21
+```
+
+- **`fn stateless_reset(token: &[u8; 16], random: &[u8]) -> Vec<u8>`**
+  a stateless reset of `len` bytes (at least MIN_RESET): what looks like a short header with
+  random bytes, the token last; `random` fills len - 16 bytes
+
+### `netpkt/quic/params.rs`
+
+Source: [`lib/netpkt/quic/params.rs`](../lib/netpkt/quic/params.rs)
+
+```text
+params -- QUIC's transport parameters (RFC 9000 7.4, 18): written and read with their checks
+(each at most once, the limits of each value, the server's alone not from a client)
+```
+
+- **`struct PreferredAddress`**
+  a server's preferred address (RFC 9000 18.2, 9.6)
+  - `v4: ([u8; 4], u16)`
+  - `v6: ([u8; 16], u16)`
+  - `cid: Vec<u8>`
+  - `token: [u8; 16]`
+
+- **`struct Params`**
+  the transport parameters of one side
+  - `original_dcid: Option<Vec<u8>>`
+  - `max_idle_timeout: u64` -- milliseconds, 0: none
+  - `stateless_reset_token: Option<[u8; 16]>`
+  - `max_udp_payload_size: u64`
+  - `initial_max_data: u64`
+  - `initial_max_stream_data_bidi_local: u64`
+  - `initial_max_stream_data_bidi_remote: u64`
+  - `initial_max_stream_data_uni: u64`
+  - `initial_max_streams_bidi: u64`
+  - `initial_max_streams_uni: u64`
+  - `ack_delay_exponent: u64`
+  - `max_ack_delay: u64` -- milliseconds
+  - `disable_active_migration: bool`
+  - `preferred_address: Option<PreferredAddress>`
+  - `active_connection_id_limit: u64`
+  - `initial_scid: Option<Vec<u8>>`
+  - `retry_scid: Option<Vec<u8>>`
+
+- **`struct ParamError(pub &'static str)`**
+  why parameters are refused (TRANSPORT_PARAMETER_ERROR)
+
+**`impl ParamError`**
+
+- **`fn code(&self) -> u64`**
+
+**`impl Params`**
+
+- **`fn encode(&self, grease: Option<u64>) -> Vec<u8>`**
+  the parameters as the extension carries them; values that equal the defaults are left
+  out, `grease` adds a reserved parameter (31 \* N + 27, RFC 9000 18.1)
+- **`fn decode(b: &[u8], from_server: bool) -> Result<Params, ParamError>`**
+  the parameters of the peer; `from_server` says which side sent them (a client must not
+  send the server's own: original_destination_connection_id, stateless_reset_token,
+  preferred_address, retry_source_connection_id)
+- **`fn early_context(&self, app: &[u8]) -> [u8; 32]`**
+  what 0-RTT depends on (RFC 9000 7.4.1): the limits a client remembers, hashed; a server
+  takes 0-RTT only when they are the same as when its ticket was made
+
+### `netpkt/quic/recovery.rs`
+
+Source: [`lib/netpkt/quic/recovery.rs`](../lib/netpkt/quic/recovery.rs)
+
+```text
+recovery -- loss detection and congestion control of QUIC (RFC 9002): the RTT estimate, the
+packets in flight of each packet number space, losses by packet and time threshold, the probe
+timeout with its backoff, NewReno with slow start, recovery periods and persistent congestion,
+and a pacer
+
+Times are microseconds of the caller's monotonic clock.
+```
+
+```rust
+/// the packet number spaces (RFC 9000 12.3)
+INITIAL: usize = 0
+HANDSHAKE: usize = 1
+APP: usize = 2
+/// kGranularity (1 ms)
+GRANULARITY: u64 = 1_000
+/// kInitialRtt (333 ms)
+INITIAL_RTT: u64 = 333_000
+/// the packets of a space kept in flight at most (more ack-eliciting packets wait)
+MAX_IN_FLIGHT_PACKETS: usize = 16_384
+```
+
+- **`enum Sent`**
+  what a packet carried that is sent again when it is lost (or done when it is acknowledged)
+  - `Crypto { level: usize, offset: u64, len: u64 }`
+  - `Stream { id: u64, offset: u64, len: u64, fin: bool }`
+  - `ResetStream(u64)`
+  - `StopSending(u64)`
+  - `MaxData`
+  - `MaxStreamData(u64)`
+  - `MaxStreams(bool)`
+  - `DataBlocked`
+  - `StreamDataBlocked(u64)`
+  - `StreamsBlocked(bool)`
+  - `NewConnectionId(u64)`
+  - `RetireConnectionId(u64)`
+  - `HandshakeDone`
+  - `NewToken`
+  - `Ack(u64)` -- the largest packet number its ACK frame acknowledged (ACKs of ACKs prune the ranges)
+  - `Ping`
+  - `MtuProbe(usize)` -- a probe of a larger datagram size (its loss is no congestion)
+  - `PathChallenge`
+
+- **`struct SentPacket`**
+  a packet sent and not yet acknowledged or lost
+  - `time: u64`
+  - `size: usize`
+  - `ack_eliciting: bool`
+  - `in_flight: bool`
+  - `frames: Vec<Sent>`
+
+- **`struct Space`**
+  one packet number space's packets in flight
+  - `sent: BTreeMap<u64, SentPacket>`
+  - `largest_acked: Option<u64>`
+  - `loss_time: Option<u64>`
+  - `last_ack_eliciting: Option<u64>`
+  - `ack_eliciting_in_flight: usize`
+
+- **`struct Acked`**
+  what an ACK frame did
+  - `acked: Vec<(u64, SentPacket)>`
+  - `lost: Vec<(u64, SentPacket)>`
+  - `rtt_sample: bool` -- the RTT was sampled
+
+- **`struct Rtt`**
+  the RTT estimate (RFC 9002 5)
+  - `latest: u64`
+  - `smoothed: u64`
+  - `var: u64`
+  - `min: u64`
+  - `first: Option<u64>`
+
+**`impl Rtt`**
+
+- **`fn update(&mut self, latest: u64, ack_delay: u64, now: u64)`**
+  a sample: `ack_delay` (already limited by max_ack_delay once the handshake is confirmed)
+- **`fn pto_base(&self) -> u64`**
+  the PTO's base (RFC 9002 6.2.1): smoothed_rtt + max(4 \* rttvar, kGranularity)
+
+- **`struct Congestion`**
+  NewReno (RFC 9002 7) with a pacer
+  - `max_datagram: usize`
+  - `window: usize`
+  - `in_flight: usize`
+  - `ssthresh: usize`
+  - `recovery_start: Option<u64>`
+
+**`impl Congestion`**
+
+- **`fn new(max_datagram: usize) -> Congestion`**
+- **`fn minimum(&self) -> usize`**
+- **`fn reset(&mut self)`**
+  back to the initial values (a new path, RFC 9000 9.4)
+- **`fn can_send(&self, bytes: usize) -> bool`**
+- **`fn on_sent(&mut self, bytes: usize, now: u64, rtt: &Rtt)`**
+- **`fn pace_at(&self) -> u64`**
+  when the pacer lets the next packet go (now or earlier: at once)
+- **`fn on_acked(&mut self, p: &SentPacket)`**
+- **`fn on_congestion(&mut self, sent: u64, now: u64)`**
+  a congestion event of a packet sent at `sent`
+- **`fn on_lost(&mut self, p: &SentPacket)`**
+- **`fn on_persistent(&mut self)`**
+- **`fn on_discarded(&mut self, p: &SentPacket)`**
+  a packet that left the count without being acknowledged or lost (keys dropped)
+
+- **`fn initial_window(max_datagram: usize) -> usize`**
+  RFC 9002 7.2: min(10 \* max_datagram_size, max(14720, 2 \* max_datagram_size))
+
+**`impl Space`**
+
+- **`fn on_sent(&mut self, pn: u64, p: SentPacket)`**
+- **`fn on_ack(&mut self, ranges: &[(u64, u64)], ack_delay: u64, now: u64, rtt: &mut Rtt) -> Acked`**
+  an ACK frame's ranges [low, high] (highest first) -> the packets newly acknowledged, and
+  the RTT sample when the largest of them is new and ack-eliciting
+- **`fn detect_lost(&mut self, now: u64, rtt: &Rtt) -> Vec<(u64, SentPacket)>`**
+  the packets lost by packet threshold or time threshold (RFC 9002 6.1); sets loss_time to
+  when the next packet would be
+- **`fn discard(&mut self) -> Vec<SentPacket>`**
+  every packet, gone (the space's keys are dropped)
+
+- **`fn persistent(lost: &[(u64, SentPacket)], acked_pns: &[u64], rtt: &Rtt, max_ack_delay: u64) -> bool`**
+  persistent congestion (RFC 9002 7.6): ack-eliciting packets lost over a period longer than
+  (smoothed + max(4 var, 1 ms) + max_ack_delay) \* 3 with none acknowledged between them, all
+  sent after the first RTT sample
+
+### `netpkt/quic/stream.rs`
+
+Source: [`lib/netpkt/quic/stream.rs`](../lib/netpkt/quic/stream.rs)
+
+```text
+stream -- the two halves of a QUIC stream (RFC 9000 2, 3, 4): what is sent (the data kept until
+it is acknowledged, the ranges still to send, new and lost ones, the peer's limit, RESET_STREAM)
+and what is received (out of order into place, the final size and its checks, our limit and
+its updates); the CRYPTO stream of a level uses the receiving half too
+```
+
+```rust
+/// the pieces of a stream's data received out of order and not yet read (more: the peer is
+/// refused, no honest one cuts a window into that many)
+MAX_PIECES: usize = 4096
+```
+
+- **`fn is_uni(id: u64) -> bool`**
+  stream IDs (RFC 9000 2.1): bit 0 the side that opened it (1: the server), bit 1 one way
+
+- **`fn by_server(id: u64) -> bool`**
+
+- **`struct SendStream`**
+  the sending half
+  - `fin: bool` -- the program ended the stream
+  - `fin_acked: bool`
+  - `sent_max: u64` -- the highest offset sent so far (bytes past it count against the connection's window)
+  - `max: u64` -- the peer's limit (MAX_STREAM_DATA)
+  - `reset: Option<(u64, u64)>` -- we reset the stream: the code and the final size; acknowledged
+  - `reset_pending: bool`
+  - `reset_acked: bool`
+  - `stopped: Option<u64>` -- the peer asked us to stop (STOP_SENDING): its code
+  - `blocked_at: Option<u64>` -- the limit a STREAM_DATA_BLOCKED was sent at
+  - `blocked_pending: bool`
+
+**`impl SendStream`**
+
+- **`fn new(max: u64) -> SendStream`**
+- **`fn written(&self) -> u64`**
+  the bytes written so far (the next offset)
+- **`fn buffered(&self) -> usize`**
+  the bytes kept (written and not acknowledged)
+- **`fn write(&mut self, data: &[u8], room: usize) -> usize`**
+  takes up to `room` bytes of data from the program -> how many
+- **`fn finish(&mut self)`**
+- **`fn wants_send(&self) -> bool`**
+  something to send: data, a FIN, a reset
+- **`fn pending_blocked(&self) -> bool`**
+  data waits and the peer's limit holds it back
+- **`fn next(&self, max_len: usize, conn_credit: u64) -> Option<(u64, usize, bool)>`**
+  the next piece to send: at most `max_len` bytes, within the peer's limit and, for bytes
+  past sent_max, within `conn_credit` -> (offset, len, fin)
+- **`fn data(&self, offset: u64, len: usize, out: &mut Vec<u8>)`**
+  the bytes of [offset, offset + len)
+- **`fn on_sent(&mut self, offset: u64, len: usize, fin: bool)`**
+  a piece went out
+- **`fn on_lost(&mut self, offset: u64, len: u64, fin: bool)`**
+- **`fn on_acked(&mut self, offset: u64, len: u64, fin: bool) -> usize`**
+  a piece was acknowledged -> bytes freed from the buffer
+- **`fn done(&self) -> bool`**
+  every byte and the FIN acknowledged, or the reset
+- **`fn do_reset(&mut self, code: u64) -> u64`**
+  resets the stream with `code` -> the final size
+
+- **`struct RecvStream`**
+  the receiving half (and a level's CRYPTO stream)
+  - `read: u64` -- what the program has read
+  - `highest: u64` -- the highest offset received (it counts against the connection's window)
+  - `final_size: Option<u64>`
+  - `max: u64` -- our limit (MAX_STREAM_DATA) and the window it moves by
+  - `window: u64`
+  - `max_pending: bool`
+  - `reset: Option<u64>` -- the peer reset the stream: its code
+  - `stop: Option<u64>` -- we asked the peer to stop (STOP_SENDING): our code
+  - `stop_pending: bool`
+  - `done_read: bool` -- the program read the FIN or the reset
+
+**`impl RecvStream`**
+
+- **`fn new(window: u64) -> RecvStream`**
+- **`fn on_data(&mut self, offset: u64, data: &[u8], fin: bool) -> Result<u64, u64>`**
+  data at `offset` -> how far `highest` moved (for the connection's window), or the error
+  code (FLOW_CONTROL_ERROR past our limit, FINAL_SIZE_ERROR against a known final size)
+- **`fn on_reset(&mut self, code: u64, final_size: u64) -> Result<u64, u64>`**
+  RESET_STREAM -> how far `highest` moved, or FINAL_SIZE_ERROR
+- **`fn ready(&self) -> usize`**
+  bytes ready in order
+- **`fn readable(&self) -> bool`**
+  data or the end to read
+- **`fn read(&mut self, out: &mut [u8]) -> (usize, bool)`**
+  reads in order -> (bytes, the FIN reached); a reset stream reads nothing
+- **`fn complete(&self) -> bool`**
+  the whole stream arrived (data and FIN) or was reset
+- **`fn take_ready(&mut self) -> Vec<u8>`**
+  the bytes ready in order, taken out (a CRYPTO stream's)
+
+### `netpkt/quic/conn.rs`
+
+Source: [`lib/netpkt/quic/conn.rs`](../lib/netpkt/quic/conn.rs)
+
+```text
+conn -- a QUIC connection of a client or a server (RFC 9000, 9001, 9002), without I/O: datagrams
+in, datagrams out, timers, streams for the program, events
+```
+
+- **`struct Config`**
+  the settings of a connection
+  - `idle_timeout_ms: u64` -- milliseconds without packets before the connection goes (0: none of ours)
+  - `max_data: u64` -- the connection's receive window (MAX_DATA) and each stream's
+  - `stream_window: u64`
+  - `max_streams_bidi: u64` -- the streams the peer may open at once
+  - `max_streams_uni: u64`
+  - `send_buffer: usize` -- the bytes a stream of ours keeps written and not acknowledged
+  - `max_ack_delay_ms: u64` -- milliseconds an ACK may wait (max_ack_delay)
+  - `disable_migration: bool` -- the peer must not move to another address
+  - `token: Vec<u8>` -- a client: a NEW_TOKEN token of an earlier connection to this server
+  - `reset_key: [u8; 32]` -- the key of the stateless reset tokens of our connection IDs (endpoint::reset_token)
+  - `app_context: Vec<u8>` -- a server: what 0-RTT depends on beyond the transport parameters (HTTP/3's settings)
+  - `preferred_address: Option<(Option<([u8; 4], u16)>, Option<([u8; 16], u16)>)>` -- a server: the address it asks the client to move to (RFC 9000 9.6)
+  - `key_update_packets: u64` -- a key update after this many packets of one key (0: only at the limit of the keys)
+  - `mtu_discovery: bool` -- look for a path that takes datagrams larger than 1200 bytes
+  - `grease: bool` -- a reserved transport parameter and reserved version numbers now and then (RFC 9000 18.1)
+
+- **`enum Event`**
+  what happened on a connection, for the program (take_events)
+  - `Connected` -- the handshake is complete: streams of 1-RTT may go
+  - `EarlyData(Early)` -- a client's 0-RTT was taken or refused (data refused is sent again under 1-RTT)
+  - `Opened(u64)` -- the peer opened a stream
+  - `Readable(u64)` -- a stream has data or its end to read
+  - `Writable(u64)` -- a stream of ours takes more data
+  - `Reset { id: u64, code: u64 }` -- the peer reset its sending half of a stream
+  - `Stopped { id: u64, code: u64 }` -- the peer asked us to stop sending on a stream (we reset it with the same code)
+  - `NewToken(Vec<u8>)` -- a client: a token for a later connection to this server (NEW_TOKEN)
+  - `CidNew(Vec<u8>)` -- a connection ID of ours that packets may come to now, and one they no longer come to
+  - `CidRetired(Vec<u8>)`
+  - `Migrated(Addr)` -- the connection moved to this address of the peer (a server) or of ours (a client's
+    migration validated)
+  - `Closed { app: bool, code: u64, reason: String, by_peer: bool }` -- the connection ended: by the peer or by us (a transport error, the idle timeout, a
+    stateless reset)
+
+- **`enum StreamError`**
+  why a stream call failed
+  - `Unknown` -- no such stream (never opened, or done and gone), or not this direction of it
+  - `Reset(u64)` -- the peer reset it (its code)
+  - `Stopped(u64)` -- the peer asked us to stop (its code)
+  - `Finished` -- it was ended (FIN or reset) by us
+  - `Closed` -- the connection is over
+
+- **`struct Conn`**
+  a QUIC connection
+
+- **`struct Stats`**
+  counts of a connection
+  - `sent_packets: u64`
+  - `recv_packets: u64`
+  - `lost_packets: u64`
+  - `sent_bytes: u64`
+  - `recv_bytes: u64`
+  - `key_updates: u64`
+
+- **`struct First`**
+  what a connection's server knows of the client's first Initial
+  - `dcid: Vec<u8>` -- the Destination Connection ID of the client's Initial (the Initial keys come from it)
+  - `scid: Vec<u8>` -- the client's Source Connection ID
+  - `odcid: Vec<u8>` -- the client's original Destination Connection ID (dcid, or after a Retry the one of its
+    first Initial, from the token)
+  - `retried: bool` -- dcid is the Source Connection ID of our Retry
+  - `validated: bool` -- a token validated the client's address
+  - `from: Addr`
+
+**`impl Conn`**
+
+- **`fn client(cfg: Config, tls: Box<dyn Handshake>, peer: Addr, seed: [u8; 32], now: u64) -> Conn`**
+  a client connecting to `peer`; `tls` is TLS in QUIC's mode for the server's name, with
+  the ALPN protocols and the sessions of 0-RTT
+- **`fn server(cfg: Config, tls: Box<dyn Handshake>, first: &First, seed: [u8; 32], now: u64) -> Conn`**
+  a server's connection for a client's first Initial (endpoint::accept says whether to
+  make one); the datagram itself goes to recv next
+- **`fn is_server(&self) -> bool`**
+- **`fn is_established(&self) -> bool`**
+  the handshake is complete
+- **`fn is_closing(&self) -> bool`**
+  closing, draining or closed
+- **`fn is_closed(&self) -> bool`**
+  over: nothing to send or receive any more
+- **`fn is_confirmed(&self) -> bool`**
+  the handshake is confirmed (RFC 9001 4.1.2)
+- **`fn peer(&self) -> Addr`**
+  the peer's current address
+- **`fn alpn(&self) -> Option<Vec<u8>>`**
+  the application protocol (ALPN)
+- **`fn resumed(&self) -> bool`**
+- **`fn early(&self) -> Early`**
+- **`fn stats(&self) -> Stats`**
+- **`fn rtt_us(&self) -> u64`**
+  the RTT estimate (smoothed, microseconds)
+- **`fn local_cids(&self) -> Vec<Vec<u8>>`**
+  the connection IDs of ours packets may come to now
+- **`fn peer_params(&self) -> Option<&Params>`**
+  the peer's transport parameters
+- **`fn preferred_address(&self) -> Option<&PreferredAddress>`**
+  a client: the server's preferred address (RFC 9000 9.6)
+- **`fn take_events(&mut self) -> Vec<Event>`**
+- **`fn has_events(&self) -> bool`**
+- **`fn send_token(&mut self, token: Vec<u8>)`**
+  a server: a NEW_TOKEN token for the client (endpoint::Tokens::new_token)
+- **`fn key_update(&mut self)`**
+  a key update of our own (RFC 9001 6.1), as soon as the last one was acknowledged
+- **`fn close(&mut self, code: u64, reason: &[u8], now: u64)`**
+  ends the connection with the application's error code (a reason for the peer's logs)
+- **`fn migrate(&mut self, now: u64) -> bool`**
+  a client moves to another local address (its socket changed): the next packets go with a
+  new connection ID of the peer's and validate the path (RFC 9000 9.2); false: not now (the
+  handshake is not confirmed, the server forbids it, no spare connection ID)
+- **`fn migrate_to_preferred(&mut self, to: Addr, now: u64) -> bool`**
+  a client moves to the server's preferred address (RFC 9000 9.6); false: none, or not now
+  (the address stays for a later call)
+- **`fn open(&mut self, bidi: bool) -> Option<u64>`**
+  opens a stream of ours -> its ID (None: the peer's limit is reached; STREAMS_BLOCKED tells it)
+- **`fn can_open(&self, bidi: bool) -> u64`**
+  streams of ours of a kind that may still be opened now
+- **`fn write(&mut self, id: u64, data: &[u8]) -> Result<usize, StreamError>`**
+  writes to a stream -> the bytes taken (0: its buffer is full; Writable comes when it
+  takes more)
+- **`fn finish(&mut self, id: u64) -> Result<(), StreamError>`**
+  ends a stream of ours (FIN after its data)
+- **`fn reset(&mut self, id: u64, code: u64) -> Result<(), StreamError>`**
+  resets the sending half of a stream (RESET_STREAM)
+- **`fn stop(&mut self, id: u64, code: u64) -> Result<(), StreamError>`**
+  asks the peer to stop sending on a stream (STOP_SENDING); what still comes is dropped
+- **`fn read(&mut self, id: u64, buf: &mut [u8]) -> Result<(usize, bool), StreamError>`**
+  reads a stream -> (bytes, the end reached)
+- **`fn readable(&self, id: u64) -> usize`**
+  the bytes a stream has ready to read
+- **`fn writable(&self, id: u64) -> usize`**
+  the bytes a stream of ours takes now
+- **`fn stream_count(&self) -> usize`**
+  the streams that exist now
+- **`fn stream_sent(&self, id: u64) -> bool`**
+  every byte written to a stream of ours was acknowledged (or it was reset)
+- **`fn timeout(&self) -> Option<u64>`**
+  when on_timeout should run next (None: no timer)
+- **`fn test_frames(&mut self, level: Level, payload: &[u8], now: u64)`**
+  (tests, fuzzing) a payload of frames as if a packet of `level` brought it from the peer's
+  current address
+- **`fn debug_state(&self) -> String`**
+  (tests) the timers and what waits, as text
+- **`fn on_timeout(&mut self, now: u64)`**
+- **`fn recv(&mut self, datagram: &mut [u8], from: Addr, now: u64)`**
+  a datagram from `from`
+- **`fn send(&mut self, buf: &mut [u8], now: u64) -> Option<(usize, Addr)>`**
+  the next datagram -> its length in `buf` and the address it goes to (None: nothing now;
+  timeout() says when to look again)
 
 ## eapm
 

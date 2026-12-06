@@ -1,4 +1,4 @@
-# External test suites -- Wycheproof, ACVP, x509-limbo, tlsfuzzer, TLS-Anvil, Pebble, Brotli's test data, http-state, DNS against dig and Unbound, DNSSEC and DANE against delv and OpenSSL, mDNS against Avahi, SSH against OpenSSH and ssh-audit, HTTP/2 against curl, Node, Python's hpack and h2spec, WebSocket against Node's ws, Python's websockets and the Autobahn|Testsuite, SerenityOS's images
+# External test suites -- Wycheproof, ACVP, x509-limbo, tlsfuzzer, TLS-Anvil, Pebble, Brotli's test data, http-state, DNS against dig and Unbound, DNSSEC and DANE against delv and OpenSSL, mDNS against Avahi, SSH against OpenSSH and ssh-audit, HTTP/2 against curl, Node, Python's hpack and h2spec, QUIC and HTTP/3 against aioquic, OpenSSL and pylsqpack, WebSocket against Node's ws, Python's websockets and the Autobahn|Testsuite, SerenityOS's images
 
 Four adversarial suites that found bugs in OpenSSL, Go, Java, BouncyCastle, GnuTLS, NSS and
 others, and NIST's conformance vectors (ACVP, which FIPS validations are tested with), run
@@ -25,6 +25,7 @@ python tools/dnssec_check.py          # DNSSEC against delv (zones of the intern
 python tools/mdns_check.py            # netio::mdns against Avahi (getent through nss-mdns; avahi-browse, avahi-publish)
 python tools/ssh_check.py             # netio::ssh's client against OpenSSH's sshd, OpenSSH's ssh against netpkt::ssh's core, ssh-audit 3.9 (PyPI, 0.3 MB)
 python tools/h2_check.py              # netio's HTTP/2 against curl, Node's http2 (both ways), Python's hpack (PyPI, 0.1 MB), h2spec (Docker, 32 MB)
+python tools/quic_check.py            # netio's QUIC and HTTP/3 against aioquic 1.9.2 (both ways; PyPI with pylsqpack, 14 MB), OpenSSL 3.5's s_client -quic, pylsqpack (QPACK both ways)
 python tools/ws_check.py --autobahn   # netio::ws (permessage-deflate on) against Node's ws, Python's websockets, the Autobahn|Testsuite 25.10.1 (Docker, 390 MB)
 python tools/jp2_check.py             # SerenityOS @ 835d22663feb: its JPEG 2000 test images (49 files, 1.4 MB): lib/img_jp2
 python tools/jbig2_check.py           # SerenityOS @ 835d22663feb: its JBIG2 test files (111 + 5 images, 2.4 MB): lib/img_jbig2
@@ -53,6 +54,7 @@ tlsfuzzer and TLS-Anvil talk to `coretest` over TCP (sections below).
 | mDNS against Avahi (2026-12-03) | 16 | 16 | 0 | 0 | 40 s |
 | SSH against OpenSSH 10.2 and ssh-audit (2026-12-03) | 181 | 181 | 0 | 0 | 5 min |
 | HTTP/2 against curl 8.18, Node 22, Python's hpack and h2spec (2026-12-05) | 25, h2spec 146 + 146 | 25, h2spec 146 + 145 | 0 | 1 known | 40 s |
+| QUIC and HTTP/3 against aioquic 1.9.2, OpenSSL 3.5 and pylsqpack (2026-12-05) | 35 (QPACK: 1 600 lists) | 35 | 0 | 0 | 2 min |
 | WebSocket against Node's ws and Python's websockets (2026-12-03) | 34 pairs of settings, 68 checks | 68 | 0 | 0 | 3 s |
 | Autobahn\|Testsuite (2026-12-03): netio's server, netio's client | 517 + 517 | 510 + 510 (4 + 4 non-strict, 3 + 3 informational) | 0 | 0 | 13 + 8 min |
 
@@ -756,6 +758,39 @@ Found with it and on the way:
   asks curl itself (`%{http_version}`) instead of the test server's guess from that header.
 - **Quad9's and Unbound's DNS over HTTPS** (found in 2f) answer only HTTP/2; netio's DNS over
   HTTPS now offers h2 first.
+
+## QUIC and HTTP/3 against aioquic, OpenSSL and pylsqpack
+
+`python tools/quic_check.py` runs netio's QUIC (netpkt::quic with netio's TLS in QUIC's mode) and
+HTTP/3 (netpkt::h3, netpkt::qpack) against other implementations. aioquic 1.9.2 and pylsqpack 1.1.3
+come from PyPI into `build/py-aioquic` (wheels only) and run with `python -I`; the servers are
+`coretest --quic-serve` (HTTP/0.9 over QUIC, the interop runner's "hq-interop") and
+`coretest --h3-serve` on free UDP ports of 127.0.0.1, aioquic's on others.
+
+| Part | Cases |
+| --- | --- |
+| aioquic | aioquic's client against netio's server: 5 MB, 1 byte and 100 KB; 20 streams at once; a resumption; 0-RTT (taken); a key update during 2 MB; a new connection ID during 500 KB; ChaCha20-Poly1305 only; all through a server that sends a Retry first as well. aioquic's server against netio's client (`coretest --quic-client`): 5 MB, a resumption, 0-RTT (taken), a key update, a migration to a new local port, through aioquic's Retry |
+| openssl | OpenSSL 3.5's `s_client -quic` against netio's server: QUICv1 with ALPN hq-interop and a request, the certificate checked |
+| h3 | aioquic's HTTP/3 client against netio's HTTP/3 server (3 MB, an empty body, 100 B, 50 KB; headers of 300 bytes that QPACK's dynamic table takes); aioquic's HTTP/3 server against netio's client (2 MB, an empty body, 777 B) |
+| qpack | pylsqpack and netpkt::qpack through each other (`coretest --qpack-tool`, line by line), a table of 4096 bytes and 16 blocked streams, 400 random header lists each way and seed: repeats, long values that evict, sections that come before their inserts and in shuffled order, the decoder's acknowledgments back to the encoder |
+
+Results (2026-12-05): 35 of 35. Found with it and on the way:
+
+- **The QPACK encoder evicted an entry it had just referred to.** A field of a section was
+  sent as a reference to an entry, and inserting a later field of the same section evicted that
+  entry, because the encoder counted a section's references only when the section was done;
+  pylsqpack refused the section. References count at once now.
+- **psk_key_exchange_modes only with a ticket.** netio's client listed psk_dhe_ke only when it
+  offered a session, so aioquic's server, which follows RFC 8446 4.2.9, never sent it a ticket
+  and resumption with aioquic never happened. A client that keeps sessions lists it in every
+  ClientHello now, and netio's server sends tickets only to a client that lists it.
+- **In memory first.** Before any of this ran, coretest's `quic` group took the core through
+  itself without a clock or sockets; it found that a stream's credit of unlimited size (the CRYPTO
+  stream's) overflowed, that a server whose Handshake keys went when the handshake was confirmed
+  still wanted to acknowledge the packet that confirmed it (its ACK timer fired with nothing to
+  send), and that netio sent nothing after a write the stream took only part of.
+- **The interop runner** (quic-interop-runner with its network simulator) has not run yet: it
+  needs Docker Compose and tshark, which this machine does not have.
 
 ## WebSocket against Node's ws, Python's websockets and the Autobahn|Testsuite
 

@@ -586,7 +586,7 @@ impl Srv<'_> {
 }
 
 /// the answer's fields: :status, then the headers HTTP/2 carries; content-length when known
-fn response_fields(status: u16, h: &Headers, len: Option<u64>) -> Vec<Field> {
+pub(crate) fn response_fields(status: u16, h: &Headers, len: Option<u64>) -> Vec<Field> {
     let mut f = alloc::vec![Field::new(b":status", format!("{}", status).as_bytes())];
     let mut h = h.clone();
     if let Some(n) = len {
