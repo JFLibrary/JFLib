@@ -439,17 +439,28 @@ pub(crate) fn document(json_bytes: &[u8], bin: Option<&[u8]>, files: &mut dyn Fn
         }
     }
     // (G7i) skins, animations, morph targets: apart, so a file that loaded before still loads the same
-    match crate::rig::read(&mut cx, &doc) {
+    let src = core::mem::take(&mut cx.morph_src);
+    match crate::rig::read(&mut cx, &doc, &src) {
         Ok(r) => {
             doc.skins = r.skins;
             doc.animations = r.animations;
             doc.morphs = r.morphs;
             doc.rigs = r.rigs;
-            doc.vertex_skins = r.vertex_skins;
         }
         Err(e) => {
             cx.note(format!("skins, animations and morph targets were left out: {e}"));
             doc.animation_error = Some(e);
+        }
+    }
+    // (GAME2 wave 2a) the vertices' joints and weights: apart again, so the skins and animations that loaded before still load
+    // (without the skins nothing checks the joints: left out with them)
+    if doc.animation_error.is_none() && src.iter().any(|s| s.skin) {
+        match crate::rig::read_vertex(&mut cx, &doc, &src) {
+            Ok(v) => doc.vertex_skins = v,
+            Err(e) => {
+                cx.note(format!("the joints and weights of the vertices were left out: {e}"));
+                doc.vertex_skin_error = Some(e);
+            }
         }
     }
     doc.notes = cx.notes;

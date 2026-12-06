@@ -163,8 +163,11 @@ pub struct Document {
     /// file loaded): None when they were read, or the file has none
     pub animation_error: Option<Error>,
     /// (GAME2 wave 2a) the joints and weights of the primitives that have them (JOINTS_n, WEIGHTS_n; ascending mesh, then
-    /// primitive): read with the skins, and left out with them
+    /// primitive): read after the skins (left out when they are), checked against them
     pub vertex_skins: Vec<VertexSkin>,
+    /// (GAME2 wave 2a) why the joints and weights were left out (they broke a rule or Limits::animation_values; the skins,
+    /// animations and morph targets loaded as before): None when they were read, or the file has none
+    pub vertex_skin_error: Option<Error>,
 }
 
 /// a mesh: primitives with a material each

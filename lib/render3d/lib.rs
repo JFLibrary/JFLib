@@ -166,6 +166,7 @@ pub const FS_TERRAIN_SPV: &[u32] = spv::FS_TERRAIN;
 pub const VS_TERRAIN_DEPTH_SPV: &[u32] = spv::VS_TERRAIN_DEPTH;
 /// (GAME2 wave 2a) the skinning pass (skin.wgsl): its WGSL, and its entry point compiled
 pub const SKIN_WGSL: &str = include_str!("skin.wgsl");
+#[cfg(not(target_arch = "wasm32"))]
 pub const CS_SKIN_SPV: &[u32] = spv::CS_SKIN;
 #[cfg(not(target_arch = "wasm32"))]
 pub const CULL_VM_SPV: &[u32] = spv::CULL_VM;

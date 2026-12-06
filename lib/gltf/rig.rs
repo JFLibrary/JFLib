@@ -12,7 +12,9 @@
 //   NodeRig       a node's skin and its own morph weights
 //   VertexSkin    (GAME2 wave 2a) a primitive's JOINTS_n and WEIGHTS_n: four joints and weights per vertex and set (sets 0,
 //                 1, ... up to SKIN_SETS_MAX, as the file has them), the joints checked against the skin of every node that
-//                 draws the mesh, the weights not negative and normalised over all sets of a vertex
+//                 draws the mesh, the weights not negative and normalised over all sets of a vertex; read after the rest of
+//                 this part (read_vertex_skins) and apart from it: when they break a rule, Document::vertex_skin_error says so
+//                 and the skins, animations and morph targets stay as they were read before wave 2a
 //
 // The sampler's values are not changed (no normalising of rotations): what the file says, read back exactly.
 
@@ -235,8 +237,6 @@ pub(crate) struct Rigging {
     pub animations: Vec<Animation>,
     pub morphs: Vec<Morph>,
     pub rigs: Vec<NodeRig>,
-    /// (GAME2 wave 2a)
-    pub vertex_skins: Vec<VertexSkin>,
 }
 
 /// numbers read against Limits::animation_values
@@ -278,18 +278,26 @@ fn number_list(v: &Value, key: &str, what: &str) -> Result<Option<Vec<f32>>> {
 }
 
 /// skins, morph targets, the nodes' skins and weights, animations of the file read into doc (which has the rest)
-pub(crate) fn read(cx: &mut Ctx, doc: &Document) -> Result<Rigging> {
+/// (the sources of primitives with morph targets, and (GAME2 wave 2a) with joints and weights: read.rs's, for both readers)
+pub(crate) fn read(cx: &mut Ctx, doc: &Document, src: &[MorphSrc]) -> Result<Rigging> {
     let root = cx.root;
     let mut budget = Budget { used: 0, max: cx.limits.animation_values };
     let skins = read_skins(cx, root, doc, &mut budget)?;
-    // (the sources of primitives with morph targets, and (GAME2 wave 2a) with joints and weights)
-    let src = core::mem::take(&mut cx.morph_src);
-    let morphs = read_morphs(cx, root, doc, &src, &mut budget)?;
-    let vertex_skins = read_vertex_skins(cx, root, &src, &mut budget)?;
+    let morphs = read_morphs(cx, root, doc, src, &mut budget)?;
     let rigs = read_node_rigs(root, doc, skins.len(), &morphs)?;
-    check_joints(doc, &skins, &rigs, &vertex_skins)?;
     let animations = read_animations(cx, root, doc, &morphs, &mut budget)?;
-    Ok(Rigging { skins, animations, morphs, rigs, vertex_skins })
+    Ok(Rigging { skins, animations, morphs, rigs })
+}
+
+/// (GAME2 wave 2a) the joints and weights of the primitives, after the rest of this part (doc has its skins and rigs): their
+/// numbers in a budget of their own (Limits::animation_values), the joints checked against the skins of the nodes that draw
+/// each mesh
+pub(crate) fn read_vertex(cx: &mut Ctx, doc: &Document, src: &[MorphSrc]) -> Result<Vec<VertexSkin>> {
+    let mut budget = Budget { used: 0, max: cx.limits.animation_values };
+    let root = cx.root;
+    let v = read_vertex_skins(cx, root, src, &mut budget)?;
+    check_joints(doc, &doc.skins, &doc.rigs, &v)?;
+    Ok(v)
 }
 
 /// (GAME2 wave 2a) JOINTS_n and WEIGHTS_n of the primitives that have them: sets from 0 up, each joints and weights together,

@@ -244,7 +244,8 @@ pub fn files(t: &mut T) {
         t.ok(false, &format!("skin glTF: the files load: {:?} {:?}", load(&glb_bytes).err(), load(embedded.as_bytes()).err()));
         return;
     };
-    t.ok(doc == doc2 && doc.animation_error.is_none() && doc.skins.len() == 1 && doc.vertex_skins.len() == 3 && !doc.notes.iter().any(|x| x.contains("JOINTS") || x.contains("WEIGHTS")),
+    t.ok(doc == doc2 && doc.animation_error.is_none() && doc.vertex_skin_error.is_none() && doc.skins.len() == 1 && doc.vertex_skins.len() == 3
+         && !doc.notes.iter().any(|x| x.contains("JOINTS") || x.contains("WEIGHTS")),
          &format!("skin glTF: the .glb and the .gltf with a data URI load to the same document: {} skin, {} primitives with joints, notes {:?}", doc.skins.len(), doc.vertex_skins.len(), doc.notes));
     let n = a.geo.pos.len();
     // primitive 0: as written, normalised again
@@ -290,31 +291,39 @@ pub fn files(t: &mut T) {
     // what write_document refuses (it writes no skins yet)
     t.ok(matches!(gltf::write_document(&gltf::Document { vertex_skins: doc.vertex_skins.clone(), meshes: doc.meshes.clone(), ..gltf::Document::default() }), Err(gltf::Error::Unsupported(_))),
          "skin glTF: write_document refuses joints and weights rather than leaving them out");
-    // one broken rule each: the file loads, the rig part is left out with the error
+    // one broken rule each: the file loads with its skin, the joints and weights are left out with the error (the skins and
+    // animations as before wave 2a)
     let mut fine = 0;
     for (f, what) in FAULTS {
         match load(&glb(f)) {
             Ok(d) => {
                 let kind = match f {
-                    Fault::FiveSets => matches!(d.animation_error, Some(gltf::Error::Unsupported(_))),
-                    _ => matches!(d.animation_error, Some(gltf::Error::Invalid(_))),
+                    Fault::FiveSets => matches!(d.vertex_skin_error, Some(gltf::Error::Unsupported(_))),
+                    _ => matches!(d.vertex_skin_error, Some(gltf::Error::Invalid(_))),
                 };
-                let ok = kind && d.vertex_skins.is_empty() && d.skins.is_empty() && d.meshes == doc.meshes;
+                let ok = kind && d.vertex_skins.is_empty() && d.animation_error.is_none() && d.skins == doc.skins && d.meshes == doc.meshes
+                         && d.notes.iter().any(|x| x.starts_with("the joints and weights of the vertices were left out"));
                 if ok {
                     fine += 1;
                 } else {
-                    out(&format!("    {what}: {:?}", d.animation_error));
+                    out(&format!("    {what}: {:?}, {:?}", d.vertex_skin_error, d.animation_error));
                 }
             }
             Err(e) => out(&format!("    {what}: does not load: {e:?}")),
         }
     }
-    t.ok(fine == FAULTS.len(), &format!("skin glTF: {fine} of {} files with a broken rule load without their rig part, the error as expected", FAULTS.len()));
-    // the limit of numbers: below what the joints and weights need
+    t.ok(fine == FAULTS.len(), &format!("skin glTF: {fine} of {} files with a broken rule load with their skin and without their joints and weights, the error as expected",
+                                        FAULTS.len()));
+    // the limit of numbers: below what the joints and weights need (the skin's inverse bind matrices fit)
     let lim = gltf::Limits { animation_values: 16 * 4 + 8 * n as u64, ..gltf::Limits::DEFAULT };
     let limited = gltf::load(&glb_bytes, &mut |_| None, &lim);
-    t.ok(limited.as_ref().is_ok_and(|d| matches!(d.animation_error, Some(gltf::Error::Limit(_))) && d.vertex_skins.is_empty()),
-         &format!("skin glTF: Limits::animation_values below the joints and weights: {:?}", limited.map(|d| d.animation_error)));
+    t.ok(limited.as_ref().is_ok_and(|d| matches!(d.vertex_skin_error, Some(gltf::Error::Limit(_))) && d.vertex_skins.is_empty() && d.skins.len() == 1),
+         &format!("skin glTF: Limits::animation_values below the joints and weights: {:?}", limited.map(|d| d.vertex_skin_error)));
+    // the skins left out (a broken skin): the joints and weights with them
+    let broken = json.replacen("\"skeleton\":0", "\"skeleton\":9", 1);
+    let bd = load(&gltf::write_glb(broken.as_bytes(), Some(&bin)));
+    t.ok(bd.as_ref().is_ok_and(|d| d.animation_error.is_some() && d.vertex_skins.is_empty() && d.vertex_skin_error.is_none()),
+         &format!("skin glTF: a broken skin leaves the joints and weights out with it: {:?}", bd.map(|d| d.animation_error)));
     // every length cut off: none loads
     let mut loads = 0;
     for len in 0..glb_bytes.len() {
