@@ -158,3 +158,41 @@ Keine davon hält Welle 1 auf.
 - **Größe der Welt**: rund 3 × 3 km wie vorgeschlagen, oder größer?
 - **Länge**: wie lange soll die Geschichte tragen (Vorschlag: zwei bis drei Stunden)?
 - **Musik**: keine, oder im Programm berechnete Musik wie die Klänge?
+
+## Welle 1c: Gelände (Stand 2026-12-06)
+
+Gebaut auf dem Zweig `claude/g2w1-terrain` (Basis 9f0f7009), noch nicht gemergt:
+
+- **`lib/geom`, `geom::height`** (neu, [GEOM.md](GEOM.md#höhenfelder-game2-welle-1c)): `Heightfield` (Höhen in `f32` mit
+  Abstand und Ursprung, bilineare Höhe und Normale, die Fläche der Dreiecke, das Netz eines Ausschnitts für die
+  Kollision je Zelle, bis zu acht Gewichtsschichten, Halbieren mit einem Zelt, Prüfsumme) und `Landscape`, die
+  Testlandschaft: Flusstal von Nord nach Süd, Stadtterrasse am Westufer, Schlossberg als Sporn, Felder, Landstraßen,
+  Fels an steilen Hängen; aus einem ganzzahligen Hash, ohne transzendente Funktionen, die Prüfsummen auf Windows, Linux,
+  macOS und in Node gleich.
+- **`render3d`, Gelände** ([RENDER3D.md](RENDER3D.md#gelände-g7j)): Geometry Clipmaps (gewählt statt CDLOD: Speicher
+  unabhängig von der Weltgröße, Nachladen in Streifen, rissfrei mit fester Struktur). `Scene::set_terrain`,
+  `update_terrain(&dyn TerrainSource)` (die Schnittstelle für die Zellen der Welle 2: Rechtecke einer Stufe),
+  `invalidate_terrain`; 1 m nahe der Kamera, sechs Stufen bis 4 km; Morph gegen Springen und Risse, eine Naht aus
+  Dreiecken ohne Fläche; vier Schichten nach Gewichten, geschattet wie das Material der ersten (Cartoon oder PBR);
+  wirft und empfängt die Schatten der Kaskaden; genau 10 km und 1e7 vom Ursprung; Stücke je Ansicht auf der CPU gegen
+  den Kegel geprüft, das Gelände verdeckt Instanzen über die Hi-Z-Pyramide. Voll, Basis und WebGPU.
+- **Tests** (`render3dtest --test landscape`, `terrain`, `validate_terrain.uis`): gegen eine eigene Referenz der
+  Clipmap auf der CPU (Farben, Tiefe, keine Risse, Springen über einen Flug, die Höhen der GPU, Schatten gegen
+  exakte Strahlen, fern vom Ursprung, Streifen); der Bruchtest (die Zeile des Morphs aus) lässt 14 Prüfungen
+  scheitern. Die alten Bilder der Galerie in allen sechs Formaten Byte für Byte gleich.
+- **Bilder** für den Nutzer in `C:\Users\jakob\Documents\JFLib-wip-archiv\g2w1-terrain\`: `valley_from_above.png`,
+  `from_castle_hill.png`, `field_eye_height.png`, `evening_shadows.png`, je auch mit Umrissen (`*_outline.png`,
+  `crease` 3). Häuser, Schloss, Bäume und Wasser darin sind Platzhalter (Würfel, Dächer, Kugeln, Platten).
+
+- **Messung** (1920 × 1080, Release, die Welt der Bilder mit 61 782 Platzhaltern, Schatten und Block nach `Quality`,
+  Umrisse und FXAA; [RENDER3D.md](RENDER3D.md#g7j-gelände)): GPU je Bild mit Gelände gegen dieselben Dinge auf einer
+  Platte: RTX 2070 SUPER 1,0–1,1 gegen 0,6–0,75 ms, T500 3,0 gegen 1,9 ms, Iris Xe 4,4 gegen 3,6–3,7 ms, M2 (Abstand
+  der Bilder) 2,5 gegen 2,4 ms, HD 610 20,8 gegen 19,8 ms (in 1080p zu 100 %; `Quality` gäbe ihr 75 %). Das Gelände
+  allein ohne Schatten und Nachbearbeitung: 0,22 / 2,0 / 0,78 / 6,8 ms (RTX / Iris Xe / M2 / HD 610). Auf der GPU 1 bis
+  3,5 MiB. Entschieden: der Block nach der Klasse der GPU, High 62, Medium 46, Low und Software 30 (spart auf den
+  schwachen 14 bis 18 %). Die UHD 615 war nicht erreichbar.
+
+Offen: ferne Schatten des Geländes über die Schattenweite hinaus, das Abschalten feiner Stufen bei hoher Kamera, die
+Umrisse über fernen Hängen (mit der Vorgabe `crease` 0,5 ziehen streifend gesehene Hänge in der Ferne dunkle Bänder,
+mit 3 kaum: siehe `*_outline.png`), Wasser, Löcher (Keller, Tunnel); die Kollision je Zelle (`Heightfield::mesh` in ein
+`physics::TriMesh`) und das Speisen aus Zellen (`TerrainSource`, `invalidate_terrain`) kommen mit Welle 2.
