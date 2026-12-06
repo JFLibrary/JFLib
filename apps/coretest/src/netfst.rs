@@ -204,6 +204,13 @@ fn faults(t: &mut T, srv: &S3Srv) {
     t.eq("faults: a clock an hour off: the server's time taken (RequestTimeTooSkewed)", skew.get("f/obj").ok().flatten().map(|d| d.len()), Some(data.len()));
     t.check("faults: ... and kept for the next request", skew.put("f/clock", b"c").is_ok());
     srv.set_clock(0);
+    // Config::aws puts region and bucket into the host name: anything else is refused, or the
+    // signed requests could go elsewhere
+    let creds = || Credentials::new(ACCESS, SECRET);
+    t.check("faults: Config::aws: a region and a bucket as S3 names them", Config::aws("eu-central-1", "my-backups.2026", creds()).is_some_and(|c| c.endpoint.host == "s3.eu-central-1.amazonaws.com"));
+    for (region, bucket) in [("evil.example/x", "b-ok"), ("x@host", "b-ok"), ("EU-1", "b-ok"), ("", "b-ok"), ("eu-1", "a/b"), ("eu-1", "u@h"), ("eu-1", "ab"), ("eu-1", "Upper")] {
+        t.check(&format!("faults: Config::aws({:?}, {:?}): refused", region, bucket), Config::aws(region, bucket, creds()).is_none());
+    }
     let wrong = bucket(srv, "not the secret", quick());
     t.check("faults: a wrong secret: Denied", matches!(wrong.get("f/obj"), Err(Error::Denied(c)) if c == "SignatureDoesNotMatch"));
     let mut c = Client::new();

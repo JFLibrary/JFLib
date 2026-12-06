@@ -61,8 +61,8 @@ bucket as it is opens there, and back. Their lock is made of lock objects (`cas:
 a holder writes one and lists the others twice, so of two that start at once at least one sees
 the other; a thread writes it again every five minutes, a lock object that has not been written
 for 30 minutes by the server's clock belongs to a holder that is gone (a listing without the
-server's time takes no lock). A holder that finds its lock object removed or another holder's
-beside it, or could not refresh it for 25 minutes (counting the time the machine slept, and a
+server's time takes no lock). A holder that finds its lock object removed or stale by the
+server's clock, or could not refresh it for 25 minutes (counting the time the machine slept, and a
 refresh that only got through after that), has lost the repository, and every write of its store
 fails from then on. Another store that keeps objects by name (SFTP, a database)
 implements `Store` and can use the same lock through `LockRoom`, or keep a lock the server holds
