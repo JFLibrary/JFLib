@@ -12,6 +12,7 @@
 // (splitmix64's finaliser), + - * / and the correctly rounded square root, no transcendental function, no clock,
 // so the bytes are the same on every target (the checksum folds them).
 
+use alloc::collections::BTreeMap;
 use alloc::string::String;
 use alloc::vec;
 use alloc::vec::Vec;
@@ -103,6 +104,15 @@ pub fn default_tile(kind: &str) -> f64 {
         "hair" => 0.2,
         _ => 1.0,
     }
+}
+
+/// the generated maps of every texture of a run, by its key and size: each made once
+pub type TexCache = BTreeMap<String, TexMaps>;
+
+/// the maps of a texture at `size` texels, generated once per run
+pub fn maps<'c>(cache: &'c mut TexCache, t: &TexSpec, size: usize) -> &'c TexMaps {
+    let key = alloc::format!("{} {}", t.key(), size);
+    cache.entry(key).or_insert_with(|| generate(t, size))
 }
 
 /// the generated maps, rows from the top, 4 bytes a texel
@@ -301,49 +311,56 @@ fn brick(s: &TexSpec, u: f64, v: f64) -> Px {
 fn plaster(s: &TexSpec, u: f64, v: f64) -> Px {
     let seed = s.seed;
     let paint = s.color.unwrap_or([0.91, 0.86, 0.74]);
-    let lime = s.color2.unwrap_or([0.86, 0.84, 0.78]);
-    // the paint: large soft blotches and brush strokes (noise stretched along u)
-    let big = fbm(u, v, 3, 3, 3, seed);
-    let strokes = fbm(u, v, 6, 24, 3, seed ^ 3);
-    let mut c = scale(paint, 0.93 + 0.1 * big + 0.06 * (strokes - 0.5));
-    c = tint(c, 1.0, 1.0 + 0.15 * (big - 0.5), 0.015 * (strokes - 0.5));
-    // weathering: grey-brown streaks running down (noise stretched along v), patches where the paint is gone
-    let streak = fbm(u, v, 24, 3, 3, seed ^ 17);
-    let grime = smoothstep(0.55, 0.85, streak) * s.wear;
-    c = mix(c, tint(paint, 0.7, 0.6, 0.0), grime * 0.45);
-    let (f1, f2, _, _) = worley(u, v, 7, 0.9, seed ^ 23);
-    let chipn = fbm(u, v, 10, 10, 3, seed ^ 29);
-    let chip = smoothstep(0.62, 0.68, chipn + 0.25 * s.wear - 0.25) * smoothstep(0.1, 0.25, f2 - f1 + 0.1);
-    let under = tint(lime, 0.97 + 0.06 * chipn, 0.7, 0.0);
-    let rim = smoothstep(0.55, 0.62, chipn + 0.25 * s.wear - 0.25) * (1.0 - chip);
-    c = mix(c, scale(c, 0.82), rim * 0.6);
-    c = mix(c, under, chip);
-    let fine = fbm(u, v, 64, 64, 2, seed ^ 31);
-    let h = 0.5 + 0.25 * (big - 0.5) + 0.2 * (fine - 0.5) + 0.1 * (strokes - 0.5) - 0.35 * chip;
+    let lime = s.color2.unwrap_or(tint(paint, 1.06, 0.45, 0.0));
+    // the paint: broad soft clouds of value and warmth, brush strokes along u, very little fine grain
+    let big = fbm(u, v, 2, 2, 3, seed);
+    let mid = fbm(u, v, 5, 5, 2, seed ^ 41);
+    let strokes = fbm(u, v, 3, 14, 3, seed ^ 3);
+    let mut c = scale(paint, 0.94 + 0.09 * (big - 0.5) * 2.0 * 0.5 + 0.04 * (mid - 0.5) + 0.035 * (strokes - 0.5));
+    c = tint(c, 1.0, 1.0 + 0.2 * (big - 0.5), 0.012 * (mid - 0.5));
+    // weathering: soft grey-brown rain streaks (noise stretched along v), stronger where `wear`
+    let streak = fbm(u, v, 18, 2, 3, seed ^ 17);
+    let grime = smoothstep(0.55, 0.9, streak) * s.wear * smoothstep(0.35, 0.7, big);
+    c = mix(c, tint(paint, 0.78, 0.55, 0.01), grime * 0.35);
+    // a few places where the paint has flaked off: the lime beneath, lighter and rougher, a soft darker rim
+    let chipn = fbm(u, v, 6, 6, 3, seed ^ 29);
+    let edge = 0.86 - 0.05 * s.wear;
+    let chip = smoothstep(edge, edge + 0.02, chipn);
+    let rim = smoothstep(edge - 0.03, edge, chipn) * (1.0 - chip);
+    c = mix(c, scale(c, 0.93), rim * 0.4);
+    let under = mix(tint(paint, 1.06, 0.55, 0.0), lime, 0.5);
+    c = mix(c, under, chip * 0.85);
+    let fine = fbm(u, v, 48, 48, 2, seed ^ 31);
+    let h = 0.5 + 0.18 * (big - 0.5) + 0.12 * (fine - 0.5) + 0.12 * (strokes - 0.5) - 0.1 * chip;
     Px { c, h, r: 0.9 + 0.05 * chip, m: 0.0, a: 1.0 }
 }
 
 fn oak(s: &TexSpec, u: f64, v: f64) -> Px {
     let seed = s.seed;
     let base = s.color.unwrap_or([0.36, 0.25, 0.16]);
-    // growth rings as stripes along u, wobbling
-    let warp = fbm(u, v, 2, 4, 3, seed);
-    let rings = 9.0;
-    let t = v * rings + 2.5 * (warp - 0.5) + 0.6 * (fbm(u, v, 4, 2, 2, seed ^ 3) - 0.5);
-    let ring = t - floor(t);
-    let late = smoothstep(0.55, 0.95, ring);
+    // growth rings as long streaks along u: many across the width, gently wavering, each its own shade
+    let warp = fbm(u, v, 2, 3, 3, seed) - 0.5;
+    let rings = 26.0;
+    let t = v * rings + 1.6 * warp + 0.35 * (fbm(u, v, 6, 3, 2, seed ^ 3) - 0.5);
+    let ri = floor(t);
+    let ring = t - ri;
+    let late = smoothstep(0.6, 0.9, ring) * (1.0 - smoothstep(0.9, 1.0, ring));
+    let shade = rnd(wrap(ri as i64, 26), 0, seed ^ 8);
     // fibres: fine noise stretched along u
-    let fib = vnoise(u * 8.0, v * 256.0, 8, 256, seed ^ 5);
-    let fib2 = vnoise(u * 16.0, v * 512.0, 16, 512, seed ^ 6);
-    let mut c = scale(base, 1.0 + 0.18 * (1.0 - late) - 0.12 * late + 0.1 * (fib - 0.5) + 0.06 * (fib2 - 0.5));
-    // age: silvery grey patches, dark checks (cracks) along the grain
-    let grey = smoothstep(0.5, 0.8, fbm(u, v, 3, 3, 3, seed ^ 9)) * s.wear;
-    c = mix(c, [0.45, 0.43, 0.40], grey * 0.35);
-    let crack_line = vnoise(u * 3.0, v * 40.0, 3, 40, seed ^ 13);
-    let crack = smoothstep(0.92, 0.97, crack_line) * smoothstep(0.3, 0.6, vnoise(u * 6.0, v * 6.0, 6, 6, seed ^ 15)) * (0.5 + s.wear);
-    c = mix(c, scale(base, 0.25), clamp01(crack));
-    let h = 0.55 + 0.15 * (1.0 - late) + 0.1 * (fib - 0.5) - 0.6 * clamp01(crack);
-    Px { c, h, r: 0.78 + 0.08 * late, m: 0.0, a: 1.0 }
+    let fib = vnoise(u * 6.0, v * 320.0, 6, 320, seed ^ 5);
+    let fib2 = vnoise(u * 12.0, v * 640.0, 12, 640, seed ^ 6);
+    let mut c = scale(base, 1.04 + 0.1 * (shade - 0.5) - 0.18 * late + 0.08 * (fib - 0.5) + 0.05 * (fib2 - 0.5));
+    // large soft patches: a painted beam is never one value
+    let patch = fbm(u, v, 3, 2, 3, seed ^ 12);
+    c = scale(c, 0.9 + 0.2 * patch);
+    // age: silvery grey where weathered, dark checks (cracks) along the grain
+    let grey = smoothstep(0.55, 0.85, fbm(u, v, 3, 3, 3, seed ^ 9)) * s.wear;
+    c = mix(c, tint(base, 1.25, 0.25, 0.0), grey * 0.3);
+    let crack_line = vnoise(u * 3.0, v * 36.0, 3, 36, seed ^ 13);
+    let crack = smoothstep(0.93, 0.975, crack_line) * smoothstep(0.35, 0.65, vnoise(u * 5.0, v * 5.0, 5, 5, seed ^ 15)) * (0.4 + s.wear);
+    c = mix(c, scale(base, 0.22), clamp01(crack));
+    let h = 0.55 - 0.12 * late + 0.08 * (fib - 0.5) - 0.7 * clamp01(crack);
+    Px { c, h, r: 0.8 + 0.06 * late, m: 0.0, a: 1.0 }
 }
 
 fn boards(s: &TexSpec, u: f64, v: f64) -> Px {
@@ -373,42 +390,53 @@ fn sett(s: &TexSpec, u: f64, v: f64) -> Px {
     let seed = s.seed;
     let rows = if s.count > 0 { s.count as i64 } else { 8 };
     let row = floor(v * rows as f64) as i64;
-    let fy = v * rows as f64 - row as f64;
+    let fy0 = v * rows as f64 - row as f64;
     let rw = wrap(row, rows);
     // stones of varying width along a row: 7 or 8 per tile, each row its own split
     let per = 7 + (h2(rw, 0, seed) % 2) as i64;
     let shift = rnd(rw, 1, seed);
     let xb = u * per as f64 + shift;
     let col = floor(xb) as i64;
-    let mut fx = xb - col as f64;
+    let fx0 = xb - col as f64;
     let id = h2(wrap(col, per), rw, seed ^ 3);
-    // a wobble of the joints
-    fx = fx + 0.08 * (rnd_id(id, 5) - 0.5) * (1.0 - fx) * fx * 4.0;
-    let ex = fx.min(1.0 - fx);
-    let ey = fy.min(1.0 - fy);
-    let jx = 0.06 + 0.02 * rnd_id(id, 6);
-    let jy = 0.07;
-    let e = (ex / jx).min(ey / jy);
-    let stone = smoothstep(0.6, 1.6, e);
-    // a cushion: higher in the middle
-    let (dx, dy) = (fx - 0.5, fy - 0.5);
-    let dome = 1.0 - (dx * dx * 2.2 + dy * dy * 2.4);
-    let base = s.color.unwrap_or([0.52, 0.52, 0.55]);
-    let k = rnd_id(id, 1);
-    let mut c = match (k * 7.0) as u32 {
-        0 => tint(base, 0.78, 1.1, 0.03),
-        1 => tint(base, 1.12, 0.8, 0.02),
-        2 => tint(base, 0.9, 1.3, -0.015),
-        _ => tint(base, 0.92 + 0.16 * rnd_id(id, 2), 1.0, 0.01 * (rnd_id(id, 3) - 0.5)),
+    // each stone a little crooked and of its own size: its corners pulled in by up to 12 %
+    let (ax, bx) = (0.03 + 0.09 * rnd_id(id, 5), 0.97 - 0.09 * rnd_id(id, 6));
+    let (ay, by) = (0.04 + 0.08 * rnd_id(id, 7), 0.96 - 0.08 * rnd_id(id, 8));
+    let skew = 0.08 * (rnd_id(id, 9) - 0.5);
+    let fx = (fx0 - ax) / (bx - ax) + skew * (fy0 - 0.5);
+    let fy = (fy0 - ay) / (by - ay);
+    // a rounded square: the distance inside its border, with round corners
+    let dx = (0.5 - geom::math::abs(fx - 0.5)).min(1.0);
+    let dy = (0.5 - geom::math::abs(fy - 0.5)).min(1.0);
+    let corner = 0.18;
+    let inside = if dx < corner && dy < corner {
+        let (cx, cy) = (corner - dx, corner - dy);
+        corner - sqrt(cx * cx + cy * cy)
+    } else {
+        dx.min(dy)
     };
-    let speck = vnoise(u * 256.0, v * 256.0, 256, 256, seed ^ 9);
-    c = scale(c, 0.9 + 0.2 * speck + 0.12 * (dome - 0.7));
-    let joint = s.color2.unwrap_or([0.36, 0.32, 0.27]);
-    let dirt = fbm(u, v, 8, 8, 3, seed ^ 13);
-    let jc = scale(joint, 0.8 + 0.4 * dirt);
+    let stone = smoothstep(-0.01, 0.06, inside);
+    // a worn cushion: flat on top, rounding off to the edges
+    let dome = smoothstep(0.0, 0.22, inside);
+    let base = s.color.unwrap_or([0.52, 0.5, 0.48]);
+    let k = rnd_id(id, 1);
+    let mut c = match (k * 8.0) as u32 {
+        0 => tint(base, 0.8, 1.1, 0.03),
+        1 => tint(base, 1.1, 0.8, 0.015),
+        2 => tint(base, 0.92, 1.25, 0.04),
+        3 => tint(base, 0.88, 1.0, -0.01),
+        _ => tint(base, 0.92 + 0.14 * rnd_id(id, 2), 1.0, 0.012 * (rnd_id(id, 3) - 0.5)),
+    };
+    let speck = vnoise(u * 200.0, v * 200.0, 200, 200, seed ^ 9);
+    let blot = fbm(u, v, 3, 3, 3, seed ^ 19);
+    c = scale(c, 0.88 + 0.12 * speck + 0.12 * dome + 0.1 * (blot - 0.5));
+    // the joints: sand and dirt, warm, not black
+    let joint = s.color2.unwrap_or([0.42, 0.37, 0.3]);
+    let dirt = fbm(u, v, 10, 10, 3, seed ^ 13);
+    let jc = scale(joint, 0.75 + 0.35 * dirt);
     let c = mix(jc, c, stone);
-    let h = stone * (0.55 + 0.45 * clamp01(dome)) + (1.0 - stone) * 0.1 * dirt;
-    Px { c, h, r: lerp(0.95, 0.72 - 0.1 * clamp01(dome), stone), m: 0.0, a: 1.0 }
+    let h = stone * (0.45 + 0.55 * dome) + (1.0 - stone) * 0.12 * dirt;
+    Px { c, h, r: lerp(0.95, 0.7 - 0.08 * dome, stone), m: 0.0, a: 1.0 }
 }
 
 fn cobble(s: &TexSpec, u: f64, v: f64) -> Px {
@@ -422,7 +450,7 @@ fn cobble(s: &TexSpec, u: f64, v: f64) -> Px {
     let k = rnd_id(id, 1);
     let mut c = tint(base, 0.75 + 0.45 * k, 0.7 + 0.6 * rnd_id(id, 2), 0.06 * (rnd_id(id, 3) - 0.5));
     c = scale(c, 0.88 + 0.22 * dome + 0.1 * (vnoise(u * 128.0, v * 128.0, 128, 128, seed ^ 4) - 0.5));
-    let joint = s.color2.unwrap_or([0.33, 0.29, 0.24]);
+    let joint = s.color2.unwrap_or([0.42, 0.37, 0.3]);
     let c = mix(scale(joint, 0.8 + 0.3 * fbm(u, v, 8, 8, 2, seed ^ 6)), c, stone);
     let h = stone * (0.45 + 0.55 * dome);
     Px { c, h, r: lerp(0.95, 0.65, stone * dome), m: 0.0, a: 1.0 }
@@ -529,8 +557,8 @@ fn beaver_tile(s: &TexSpec, u: f64, v: f64) -> Px {
     c = scale(c, 0.92 + 0.12 * (fbm(u, v, 10, 10, 3, seed ^ 5) - 0.5));
     // lichen: yellow-grey dots where weathered
     let lich = vnoise(u * 60.0, v * 60.0, 60, 60, seed ^ 7) * fbm(u, v, 4, 4, 2, seed ^ 8);
-    if lich > 0.62 - 0.2 * s.wear {
-        c = mix(c, [0.68, 0.66, 0.45], 0.55);
+    if lich > 0.7 - 0.12 * s.wear {
+        c = mix(c, [0.62, 0.6, 0.44], 0.4);
     }
     // the outline of the end: dark under the rim
     let rim = smoothstep(0.0, 0.04, end - fy) * if over { 0.0 } else { 1.0 };
@@ -551,16 +579,19 @@ fn slate(s: &TexSpec, u: f64, v: f64) -> Px {
     let col = floor(xb) as i64;
     let fx = xb - col as f64;
     let id = h2(wrap(col, per), rw, seed);
-    let ragged = 0.04 * vnoise(u * 80.0, v * 8.0, 80, 8, seed ^ 2);
-    let e = ((fx.min(1.0 - fx)) / 0.03).min((1.0 - fy - ragged) / 0.05);
-    let face = smoothstep(0.3, 1.0, e);
-    let base = s.color.unwrap_or([0.27, 0.29, 0.33]);
-    let mut c = tint(base, 0.85 + 0.3 * rnd_id(id, 1), 1.0, 0.02 * (rnd_id(id, 2) - 0.5));
-    let cleave = vnoise(u * 12.0, v * 120.0, 12, 120, seed ^ 3);
-    c = scale(c, 0.9 + 0.2 * cleave);
-    let c = mix(scale(base, 0.35), c, face);
-    let h = face * (0.4 + 0.5 * fy + 0.1 * cleave);
-    Px { c, h, r: 0.6 + 0.15 * cleave, m: 0.0, a: 1.0 }
+    // the lower edge: a slanted, slightly ragged cut (old German slating leans its stones)
+    let slant = 0.25 * (fx - 0.5);
+    let ragged = 0.05 * vnoise(u * 60.0, v * 6.0, 60, 6, seed ^ 2);
+    let low = 1.0 - fy - ragged + slant * 0.5 - 0.1;
+    let e = ((fx.min(1.0 - fx)) / 0.025).min(low / 0.06);
+    let face = smoothstep(0.2, 1.0, e);
+    let base = s.color.unwrap_or([0.25, 0.27, 0.31]);
+    let mut c = tint(base, 0.82 + 0.3 * rnd_id(id, 1), 0.9 + 0.3 * rnd_id(id, 3), 0.015 * (rnd_id(id, 2) - 0.5));
+    let cleave = vnoise(u * 10.0, v * 90.0, 10, 90, seed ^ 3);
+    c = scale(c, 0.9 + 0.18 * cleave + 0.15 * fy);
+    let c = mix(scale(base, 0.3), c, face);
+    let h = face * (0.35 + 0.55 * fy + 0.1 * cleave);
+    Px { c, h, r: 0.55 + 0.15 * cleave, m: 0.0, a: 1.0 }
 }
 
 fn cast_iron(s: &TexSpec, u: f64, v: f64) -> Px {
@@ -728,7 +759,7 @@ fn look(kind: &str) -> Look {
         "plaster" => l(0.004, 1.2, 0.3, 0.05),
         "oak" => l(0.004, 1.5, 0.35, 0.01),
         "boards" => l(0.006, 1.4, 0.4, 0.01),
-        "sett" => l(0.02, 1.8, 0.5, 0.025),
+        "sett" => l(0.014, 1.1, 0.5, 0.025),
         "cobble" => l(0.025, 1.8, 0.45, 0.03),
         "slab" => l(0.008, 1.3, 0.35, 0.03),
         "granite" | "sandstone" => l(0.002, 1.0, 0.25, 0.01),

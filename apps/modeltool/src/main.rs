@@ -247,7 +247,8 @@ fn build(file: &str, src: &str, dir: &str, params: &[(String, String)], o: &Opti
         Err(e) => err(&format!("modeltool: {}\n", e)),
     }
     let tr = plat::time_us();
-    let (pics, render_error) = if o.no_images { (None, None) } else { pictures(&r.model, o) };
+    let mut cache = texgen::TexCache::new();
+    let (pics, render_error) = if o.no_images { (None, None) } else { pictures(&r.model, o, &mut cache) };
     let render_us = plat::time_us().saturating_sub(tr);
     let mut files: Vec<(&str, J)> = alloc::vec![("report", J::str("report.json")), ("glb", J::str("model.glb"))];
     let mut views: Vec<(&str, J)> = alloc::vec![("images", J::Bool(pics.is_some())), ("size", J::Int(if o.no_images { 0 } else { o.size as i64 })), ("grid_on", J::Bool(!o.no_grid && !o.no_images))];
@@ -275,21 +276,20 @@ fn build(file: &str, src: &str, dir: &str, params: &[(String, String)], o: &Opti
         return 2;
     }
     out(&summary(&r, &a, Some(dir), grid, render_error.as_deref()));
-    extras(&r.model, dir, o);
+    extras(&r.model, dir, o, &mut cache);
     if a.ok() { 0 } else { 3 }
 }
 
 /// (GAME2 wave 2c) the generated textures into DIR/tex/ (MATERIAL_albedo.png, _normal.png, _orm.png) and, with
 /// --beauty, the pictures for people
 #[cfg(not(target_arch = "wasm32"))]
-fn extras(model: &host::Model, dir: &str, o: &Options) {
+fn extras(model: &host::Model, dir: &str, o: &Options, cache: &mut texgen::TexCache) {
     if model.materials.iter().any(|m| m.texture.is_some()) {
         let tdir = format!("{dir}tex");
         let _ = plat::mkdir(&tdir);
-        let mut cache = beauty::TexCache::new();
         for m in &model.materials {
             if let Some(t) = &m.texture {
-                let maps = beauty::maps(&mut cache, t, o.tex);
+                let maps = texgen::maps(cache, t, o.tex);
                 let n = maps.size as u32;
                 for (k, px) in [("albedo", &maps.albedo), ("normal", &maps.normal), ("orm", &maps.orm)] {
                     let _ = plat::write_file(&format!("{tdir}/{}_{}.png", m.name, k), &render::png(px, n, n));
@@ -299,7 +299,7 @@ fn extras(model: &host::Model, dir: &str, o: &Options) {
         out(&format!("  Texturen ({} Texel): {}tex/\n", o.tex, dir));
     }
     if o.beauty {
-        match beauty::beauty(model, o.size, o.tex, o.cameras_only) {
+        match beauty::beauty(model, o.size, o.tex, o.cameras_only, cache) {
             Ok(b) => {
                 for (n, png) in &b.files {
                     let _ = plat::write_file(&format!("{dir}{n}"), png);
@@ -313,12 +313,12 @@ fn extras(model: &host::Model, dir: &str, o: &Options) {
 }
 
 #[cfg(target_arch = "wasm32")]
-fn extras(_: &host::Model, _: &str, _: &Options) {}
+fn extras(_: &host::Model, _: &str, _: &Options, _: &mut texgen::TexCache) {}
 
 #[cfg(not(target_arch = "wasm32"))]
 #[allow(clippy::type_complexity)]
-fn pictures(model: &host::Model, o: &Options) -> (Option<(Vec<(&'static str, Vec<u8>)>, Vec<u8>, f64, String)>, Option<String>) {
-    match render::pictures(model, o.size, o.no_grid) {
+fn pictures(model: &host::Model, o: &Options, cache: &mut texgen::TexCache) -> (Option<(Vec<(&'static str, Vec<u8>)>, Vec<u8>, f64, String)>, Option<String>) {
+    match render::pictures(model, o.size, o.no_grid, cache, o.tex) {
         Ok(p) => (Some((p.views, p.sheet, p.grid, p.adapter)), None),
         Err(e) => (None, Some(e)),
     }
@@ -326,7 +326,7 @@ fn pictures(model: &host::Model, o: &Options) -> (Option<(Vec<(&'static str, Vec
 
 #[cfg(target_arch = "wasm32")]
 #[allow(clippy::type_complexity)]
-fn pictures(_: &host::Model, _: &Options) -> (Option<(Vec<(&'static str, Vec<u8>)>, Vec<u8>, f64, String)>, Option<String>) {
+fn pictures(_: &host::Model, _: &Options, _: &mut texgen::TexCache) -> (Option<(Vec<(&'static str, Vec<u8>)>, Vec<u8>, f64, String)>, Option<String>) {
     (None, Some(String::from("im Browser zeichnet modeltool nicht")))
 }
 

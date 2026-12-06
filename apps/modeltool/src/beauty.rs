@@ -6,7 +6,6 @@
 // render (ambient occlusion, soft shadows, bloom, GPU skinning) comes with wave 2's other two stages; this is the
 // current render3d.
 
-use alloc::collections::BTreeMap;
 use alloc::format;
 use alloc::string::String;
 use alloc::vec;
@@ -19,19 +18,11 @@ use render3d::{Camera, Instance, Material, MaterialDesc, MaterialId, Renderer, R
 use crate::export::srgb_to_linear;
 use crate::host::Model;
 use crate::render::{Off, bounds_of, png, upload};
-use crate::texgen::{self, TexMaps};
+use crate::texgen::{TexCache, maps};
 
 /// drawn at this many times the size
 const SUPER: u32 = 2;
 
-/// the generated maps of every texture of a run, by its key
-pub type TexCache = BTreeMap<String, TexMaps>;
-
-/// the maps of a material's texture at `size` texels, generated once per key
-pub fn maps<'c>(cache: &'c mut TexCache, t: &texgen::TexSpec, size: usize) -> &'c TexMaps {
-    let key = format!("{} {}", t.key(), size);
-    cache.entry(key).or_insert_with(|| texgen::generate(t, size))
-}
 
 /// render3d's materials for the model's: textured ones with their three maps (albedo sRGB, normal, occlusion /
 /// roughness / metallic), the others by their factors; alpha below 1 blended
@@ -153,19 +144,18 @@ pub struct Beauty {
 
 /// Draw the beauty pictures of a model: the sheet (front | side over three-quarter | close, each `size` pixels) and
 /// every script camera; textures at `tex_size` texels.  Err with the reason when there is no GPU.
-pub fn beauty(model: &Model, size: u32, tex_size: usize, only_cameras: bool) -> core::result::Result<Beauty, String> {
+pub fn beauty(model: &Model, size: u32, tex_size: usize, only_cameras: bool, cache: &mut TexCache) -> core::result::Result<Beauty, String> {
     let inst = gpu::Instance::with(&InstanceDesc { app_name: "modeltool", validate: false }).map_err(|e| format!("keine GPU: {e}"))?;
     let adapter = inst.adapter().map_err(|e| format!("keine GPU: {e}"))?;
     let name = adapter.info().name.clone();
     let dev = adapter.create_device(&DeviceDesc::DEFAULT).map_err(|e| format!("GPU: {e}"))?;
-    let files = draw(&dev, model, size, tex_size, only_cameras).map_err(|e| format!("Zeichnen: {e}"))?;
+    let files = draw(&dev, model, size, tex_size, only_cameras, cache).map_err(|e| format!("Zeichnen: {e}"))?;
     Ok(Beauty { files, adapter: name })
 }
 
-fn draw(dev: &Device, model: &Model, size: u32, tex_size: usize, only_cameras: bool) -> Result<Vec<(String, Vec<u8>)>> {
+fn draw(dev: &Device, model: &Model, size: u32, tex_size: usize, only_cameras: bool, cache: &mut TexCache) -> Result<Vec<(String, Vec<u8>)>> {
     let mut r = Renderer::new(dev, &RendererDesc::new(Format::Rgba8Unorm))?;
-    let mut cache = TexCache::new();
-    let mats = materials(&mut r, model, &mut cache, tex_size)?;
+    let mats = materials(&mut r, model, cache, tex_size)?;
     let posed = crate::skinning::posed_meshes(model);
     let mut parts = Vec::with_capacity(posed.len());
     for (p, m) in model.parts.iter().zip(&posed) {

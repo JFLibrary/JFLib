@@ -1,0 +1,80 @@
+// Die Materialien der Stilprobe (Spiel 2, Welle 2c): eine Palette für eine Kleinstadt im Sommer 1912, gemalt wirkend,
+// aus den erzeugten Texturen von modeltool (texture: die Art, color: die Hauptfarbe, color2: die zweite, tile: Meter
+// je Wiederholung, wear: Verwitterung 0 bis 1).  all() legt alle fest; ein Teil nimmt eins mit seinem Namen.
+
+let _defs = [
+  // Putz: gestrichener Kalkputz in den Farben einer Altstadt
+  ["putz_creme", {texture: "plaster", color: "#ebdcb6", tile: 2.0, wear: 0.45, seed: 1}],
+  ["putz_ocker", {texture: "plaster", color: "#dcb569", tile: 2.0, wear: 0.5, seed: 2}],
+  ["putz_rosa", {texture: "plaster", color: "#e2b29c", tile: 2.0, wear: 0.4, seed: 3}],
+  ["putz_weiss", {texture: "plaster", color: "#ece6d6", tile: 2.0, wear: 0.55, seed: 4}],
+  ["putz_gruen", {texture: "plaster", color: "#c3ccaa", tile: 2.0, wear: 0.45, seed: 5}],
+  // Fachwerk: dunkle Eiche, und ochsenblutrot gestrichen
+  ["eiche", {texture: "oak", color: "#4d3523", tile: 1.0, wear: 0.5, seed: 1}],
+  ["eiche_rot", {texture: "oak", color: "#7a3222", tile: 1.0, wear: 0.35, seed: 2}],
+  ["eiche_hell", {texture: "oak", color: "#8a6440", tile: 1.0, wear: 0.3, seed: 3}],
+  // Mauerwerk, Stein
+  ["quader", {texture: "brick", color: "#b98a64", color2: "#cdbfa6", tile: 2.4, count: 8, wear: 0.5, seed: 7}],
+  ["ziegel", {texture: "brick", color: "#a54a30", color2: "#bdb6a4", tile: 1.0, wear: 0.4, seed: 1}],
+  ["sandstein", {texture: "sandstone", color: "#ad6c51", tile: 1.0, wear: 0.45, seed: 1}],
+  ["sandstein_gelb", {texture: "sandstone", color: "#cfaa74", tile: 1.0, wear: 0.4, seed: 2}],
+  ["granit", {texture: "granite", color: "#8c8a86", tile: 1.0, seed: 1}],
+  // Dächer
+  ["dach", {texture: "beaver_tile", color: "#b0532f", tile: 0.9, wear: 0.45, seed: 1}],
+  ["dach_alt", {texture: "beaver_tile", color: "#8e4630", tile: 0.9, wear: 0.7, seed: 2}],
+  ["schiefer", {texture: "slate", color: "#30353d", tile: 0.8, seed: 1}],
+  // Straße
+  ["pflaster", {texture: "sett", color: "#7e7a74", color2: "#8c7c62", tile: 1.0, wear: 0.5, seed: 1}],
+  ["katzenkopf", {texture: "cobble", color: "#8a7c68", tile: 1.0, seed: 1}],
+  ["gehweg", {texture: "slab", color: "#b8a07e", tile: 2.0, wear: 0.4, seed: 1}],
+  // Holz und Farbe
+  ["laden_gruen", {texture: "boards", color: "#2f5d3e", color2: "#6f5236", tile: 1.0, wear: 0.45, count: 6, seed: 1}],
+  ["laden_rot", {texture: "boards", color: "#7c2d24", color2: "#6f5236", tile: 1.0, wear: 0.45, count: 6, seed: 2}],
+  ["laden_blau", {texture: "boards", color: "#3e5d78", color2: "#6f5236", tile: 1.0, wear: 0.4, count: 6, seed: 3}],
+  ["tuer", {texture: "boards", color: "#5c3b22", color2: "#4a3222", tile: 1.0, wear: 0.3, count: 8, seed: 4}],
+  ["rahmen", {texture: "paint", color: "#ebe7dc", tile: 1.0, wear: 0.3, seed: 1}],
+  ["rahmen_gruen", {texture: "paint", color: "#2e4c37", tile: 1.0, wear: 0.3, seed: 2}],
+  ["schild", {texture: "paint", color: "#283c2e", tile: 1.0, wear: 0.2, seed: 3}],
+  ["gold", {texture: "paint", color: "#d4a640", tile: 0.5, wear: 0.1, roughness: 0.35, seed: 4}],
+  ["glas", {texture: "glass", color: "#1c2528", tile: 1.0, wear: 0.3, seed: 1}],
+  ["laternenglas", {color: "#dfe8ea", roughness: 0.05, alpha: 0.3}],
+  ["gluehstrumpf", {color: "#f6f1e2", roughness: 0.9}],
+  // Metall
+  ["zink", {texture: "zinc", color: "#8f9597", tile: 1.0, wear: 0.5, seed: 1}],
+  ["gusseisen", {texture: "cast_iron", color: "#1f2a25", tile: 0.5, wear: 0.4, seed: 1}],
+  ["messing", {texture: "brass", color: "#d6a648", tile: 0.25, wear: 0.35, seed: 1}],
+  ["eisen", {texture: "cast_iron", color: "#2a2826", tile: 0.5, wear: 0.6, seed: 2}],
+  // das Auto
+  ["lack", {texture: "lacquer", color: "#1f3d2e", tile: 1.0, wear: 0.2, seed: 1}],
+  ["lack_schwarz", {texture: "lacquer", color: "#15171a", tile: 1.0, wear: 0.2, seed: 2}],
+  ["speichen", {texture: "oak", color: "#a87a46", tile: 0.5, wear: 0.2, roughness: 0.4, seed: 4}],
+  ["gummi", {texture: "rubber", color: "#232220", tile: 0.5, wear: 0.4, seed: 1}],
+  ["leder_rot", {texture: "leather", color: "#6a2a1c", tile: 0.3, wear: 0.4, seed: 1}],
+  ["verdeck", {texture: "linen", color: "#2a2723", tile: 0.4, wear: 0.3, count: 64, seed: 2}],
+  // die Figur
+  ["haut", {texture: "skin", color: "#e3ae8c", tile: 0.3, seed: 1}],
+  ["haar", {texture: "hair", color: "#4f3221", tile: 0.2, seed: 1}],
+  ["bart", {texture: "hair", color: "#3d2618", tile: 0.1, seed: 2}],
+  ["hemd", {texture: "linen", color: "#e8e2d2", tile: 0.25, wear: 0.3, seed: 1}],
+  ["weste", {texture: "wool", color: "#3d3a36", tile: 0.25, wear: 0.3, seed: 1}],
+  ["hose", {texture: "wool", color: "#5e4b3a", tile: 0.25, wear: 0.4, seed: 2}],
+  ["muetze", {texture: "wool", color: "#6b604f", color2: "#a89a7c", tile: 0.2, wear: 0.3, count: 64, seed: 3}],
+  ["stiefel", {texture: "leather", color: "#2e1f16", tile: 0.25, wear: 0.4, seed: 2}],
+  ["knopf", {texture: "brass", color: "#b89040", tile: 0.1, wear: 0.5, seed: 2}],
+  ["auge", {color: "#f3efe6", roughness: 0.25}],
+  ["iris", {color: "#5a4632", roughness: 0.3}],
+  ["pupille", {color: "#100c0a", roughness: 0.2}],
+  ["lippe", {texture: "skin", color: "#c8806c", tile: 0.2, seed: 2}],
+]
+
+/// alle Materialien festlegen
+fn all() {
+  for d in _defs {
+    model.material(d[0], d[1])
+  }
+}
+
+/// die Namen in der Reihenfolge oben
+fn names() {
+  return [d[0] for d in _defs]
+}

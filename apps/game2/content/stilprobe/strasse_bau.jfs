@@ -1,0 +1,70 @@
+// Die Straße der Stilprobe: der Gehweg aus Sandsteinplatten vor den Häusern und an der Seitengasse, Bordsteine aus
+// Granit mit einer gerundeten Ecke, eine Rinne aus drei Reihen Pflaster mit einem Gully, der Markt und die Gasse mit
+// Kleinpflaster.  Im Bezug der Szene: die Fronten der Häuser bei z = 0 von x = x0 bis 0, die Seite des Eckhauses bei
+// x = 0 nach hinten bis z = z0; der Gehweg oben bei y = 0, die Fahrbahn 15 cm tiefer.
+
+let ht = import("haus_teile.jfs")
+
+let GW = 2.4            // Breite des Gehwegs vorn
+let GS = 1.8            // an der Gasse
+let BS = 0.2            // Bordstein
+let RI = 0.42           // die Rinne
+let TIEF = 0.15         // Fahrbahn unter dem Gehweg
+let RK = 2.2            // Radius der Bordsteinecke
+
+fn masse() {
+  return {gw: GW, gs: GS, tief: TIEF}
+}
+
+/// der Weg entlang der Bordsteinkante: vorn von links (x0) bis zur Ecke, im Viertelkreis um die Ecke, die Gasse hinauf
+/// (bis z0); a: Abstand von der Hauskante vorn, b: an der Gasse
+fn _kante(x0, z0, a, b, r, n = 12) {
+  let p = [[x0, a]]
+  let cx = b - r
+  let cz = a - r
+  let k = 0
+  while k <= n {
+    let w = 90.0 * k / n
+    p.push([cx + r * math.sin_deg(w), cz + r * math.cos_deg(w)])
+    k += 1
+  }
+  p.push([b, z0])
+  return p
+}
+
+/// die Teile der Straße, x0 < 0 links, z0 < 0 hinten in der Gasse, bis x1 rechts und z1 vorn über den Markt
+fn bauen(x0, z0, x1, z1) {
+  let t = []
+  // der Gehweg: eine Fläche bis zur Bordsteinkante (ein Grundriss), 6 cm stark
+  let kante = _kante(x0, z0, GW, GS, RK)
+  let gehweg = [[x0, 0]]
+  for p in kante { gehweg.push(p) }
+  gehweg.push([0, z0])
+  gehweg.push([0, 0])
+  t.push(ht.teil(geom.prism(gehweg, 0.08).move(0, -0.08, 0).uv(1), "gehweg", "gehweg"))
+  // die Bordsteine: ein Profil (oben gefast) entlang der Kante, außen 15 cm über der Fahrbahn
+  let pfad = [[p[0], -0.0, p[1]] for p in _kante(x0, z0, GW + BS / 2, GS + BS / 2, RK + BS / 2, 16)]
+  let bord = geom.sweep([[-BS / 2, -TIEF - 0.12], [BS / 2, -TIEF - 0.12], [BS / 2, -0.03], [BS / 2 - 0.03, 0.0], [-BS / 2, 0.0]], pfad, false, 20)
+  t.push(ht.teil(bord.uv(1), "granit", "bordstein"))
+  // die Rinne: drei Reihen Pflaster in einer flachen Mulde vor dem Bordstein
+  let pfad_r = [[p[0], 0, p[1]] for p in _kante(x0, z0, GW + BS + RI / 2, GS + BS + RI / 2, RK + BS + RI / 2, 16)]
+  let rinne = geom.sweep([[-RI / 2, -TIEF - 0.1], [RI / 2, -TIEF - 0.1], [RI / 2, -TIEF + 0.005], [0, -TIEF - 0.025], [-RI / 2, -TIEF - 0.005]], pfad_r, false, 30)
+  t.push(ht.teil(rinne.uv(1), "katzenkopf", "rinne"))
+  // ein Gully in der Rinne vorn: ein Gitter aus Gusseisen
+  let gx = x0 * 0.42
+  let gz = GW + BS + RI / 2
+  let gitter = [geom.box(0.5, 0.03, RI - 0.04).move(gx, -TIEF - 0.035, gz)]
+  let k = 0
+  while k < 7 {
+    gitter.push(geom.box(0.035, 0.03, RI - 0.08).move(gx - 0.21 + k * 0.07, -TIEF - 0.02, gz))
+    k += 1
+  }
+  t.push(ht.teil(geom.merge(gitter), "gusseisen", "gully"))
+  // die Fahrbahn: Pflaster über den Markt und die Gasse, unter der Rinne durch
+  let fahr = [[x0, GW + BS + RI - 0.02], [x1, GW + BS + RI - 0.02], [x1, z1], [x0, z1]]
+  let a = geom.prism(fahr, 0.1).move(0, -TIEF - 0.1, 0)
+  let gasse = [[GS + BS + RI - 0.02, z0], [x1, z0], [x1, GW + BS + RI], [GS + BS + RI - 0.02, GW + BS + RI]]
+  let b = geom.prism(gasse, 0.1).move(0, -TIEF - 0.1, 0)
+  t.push(ht.teil(geom.merge(a, b).uv(1), "pflaster", "fahrbahn"))
+  return t
+}

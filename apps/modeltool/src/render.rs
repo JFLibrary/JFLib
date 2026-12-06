@@ -313,16 +313,16 @@ pub fn png(rgba: &[u8], w: u32, h: u32) -> Vec<u8> {
 
 /// Draw the model's four views at `size` pixels a side (with the grid unless `no_grid`).  Err with the
 /// reason when there is no GPU or drawing fails.
-pub fn pictures(model: &Model, size: u32, no_grid: bool) -> core::result::Result<Pictures, String> {
+pub fn pictures(model: &Model, size: u32, no_grid: bool, cache: &mut crate::texgen::TexCache, tex: usize) -> core::result::Result<Pictures, String> {
     let inst = gpu::Instance::with(&InstanceDesc { app_name: "modeltool", validate: false }).map_err(|e| format!("keine GPU: {e}"))?;
     let adapter = inst.adapter().map_err(|e| format!("keine GPU: {e}"))?;
     let name = adapter.info().name.clone();
     let dev = adapter.create_device(&DeviceDesc::DEFAULT).map_err(|e| format!("GPU: {e}"))?;
-    draw(&dev, model, size, no_grid).map(|(views, sheet, grid)| Pictures { views, sheet, grid, adapter: name }).map_err(|e| format!("Zeichnen: {e}"))
+    draw(&dev, model, size, no_grid, cache, tex).map(|(views, sheet, grid)| Pictures { views, sheet, grid, adapter: name }).map_err(|e| format!("Zeichnen: {e}"))
 }
 
 #[allow(clippy::type_complexity)]
-fn draw(dev: &Device, model: &Model, size: u32, no_grid: bool) -> Result<(Vec<(&'static str, Vec<u8>)>, Vec<u8>, f64)> {
+fn draw(dev: &Device, model: &Model, size: u32, no_grid: bool, cache: &mut crate::texgen::TexCache, tex: usize) -> Result<(Vec<(&'static str, Vec<u8>)>, Vec<u8>, f64)> {
     let px = size * SUPER;
     let mut r = Renderer::new(dev, &RendererDesc::new(Format::Rgba8Unorm))?;
     r.set_size(px, px)?;
@@ -331,8 +331,7 @@ fn draw(dev: &Device, model: &Model, size: u32, no_grid: bool) -> Result<(Vec<(&
     // before
     let rich = model.materials.iter().any(|m| m.texture.is_some() || m.alpha < 1.0) || !model.poses.is_empty();
     let mats: Vec<MaterialId> = if rich {
-        let mut cache = crate::beauty::TexCache::new();
-        crate::beauty::materials(&mut r, model, &mut cache, 512)?
+        crate::beauty::materials(&mut r, model, cache, tex)?
     } else {
         model.materials.iter().map(|m| material(&mut r, m.color, m.roughness, m.metallic)).collect::<Result<_>>()?
     };

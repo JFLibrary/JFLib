@@ -1,0 +1,32 @@
+// Die Stilprobe von Spiel 2 (S12): eine Straßenecke am Markt einer Kleinstadt im Sommer 1912.  Links der Laden des
+// Uhrmachers, in der Mitte das schmale Giebelhaus, rechts das Eckhaus mit dem Erker an der Seitengasse; davor der
+// Gehweg, der Bordstein mit der Rinne, das Pflaster des Markts; an der Ecke eine Gaslaterne, vor dem Laden ein
+// Tourenwagen, auf dem Gehweg ein Mann, der grüßt.
+//   modeltool strassenecke.jfs --cameras --tex 1024           die Ansichten für den Nutzer
+// Die Bezüge: die Fronten der Erdgeschosse bei z = 0, die Ecke des Eckhauses bei x = 0, die Gasse rechts (+x), der Markt
+// vorn (+z); der Gehweg oben bei y = 0.
+
+let mat = import("material.jfs")
+let ht = import("haus_teile.jfs")
+let eck = import("eckhaus_bau.jfs")
+let gieb = import("giebelhaus_bau.jfs")
+let laden = import("ladenhaus_bau.jfs")
+let strasse = import("strasse_bau.jfs")
+let lat = import("laterne_bau.jfs")
+
+model.name("Stilprobe: Straßenecke am Markt")
+mat.all()
+let we = eck.masse().w - eck.masse().front
+let wg = gieb.masse().w
+let wl = laden.masse().w
+ht.add(eck.bauen(), fn(m) { return m.move(-we, 0, 0) })
+ht.add(gieb.bauen(), fn(m) { return m.move(-we - wg, 0, 0) })
+ht.add(laden.bauen(), fn(m) { return m.move(-we - wg - wl, 0, 0) })
+let x0 = -we - wg - wl - 1.0
+ht.add(strasse.bauen(x0, -12.0, 12.0, 18.0), fn(m) { return m })
+// die Laterne an der Ecke, auf dem Gehweg vor der Gasse
+ht.add(lat.bauen(), fn(m) { return m.move(1.35, 0, 1.6) })
+
+model.camera("markt", [7.5, 2.4, 17.5], [-7.0, 4.6, 0.0], 48, 1920, 1080)
+model.camera("ecke", [4.6, 1.75, 8.5], [-2.5, 3.2, 0.0], 50, 1920, 1080)
+model.sun([0.62, 0.62, 0.48], 1.0, 1.0)
