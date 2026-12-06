@@ -905,8 +905,9 @@ fn game(c: &mut Ctx, secs: u64) {
     // (the game counted over the same time as the transfer, its last two thirds: a stretch without the
     // bulk load moved the median before; CodeRabbit on #74)
     // (one boundary for both sides, set before the run: a packet sent at it counts as sent and as
-    // received, or neither; CodeRabbit on #74: the reset dropped its send and kept its arrival)
-    net.game[gi].from = net.t0 + (secs / 3) * 1_000_000;
+    // received, or neither; CodeRabbit on #74: the reset dropped its send and kept its arrival.  The
+    // counts start afresh after settle: the game ran while the clients connected, with no boundary)
+    net.game[gi] = Game { from: net.t0 + (secs / 3) * 1_000_000, ..Game::default() };
     net.run(secs, 250);
     let measured = secs - secs / 3;
     let gm = &mut net.game[gi];
