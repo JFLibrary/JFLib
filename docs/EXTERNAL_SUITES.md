@@ -753,7 +753,8 @@ Found with it and on the way:
   trip found it; the encoder now evicts to each size it announces.
 - **PRIORITY that depends on itself.** Priorities are not acted on (RFC 9113 5.3.2), and the
   core only checked the frame's length; h2spec 5.3.1 wants the stream error RFC 9113 still asks
-  for. It is a stream error now.
+  for. On an open stream it is a stream error now; on an idle stream the core sends GOAWAY with
+  PROTOCOL_ERROR (a connection error: an idle stream takes no RST_STREAM).
 - **curl sends no Connection header** over HTTP/1.1, so the check of which protocol curl used
   asks curl itself (`%{http_version}`) instead of the test server's guess from that header.
 - **Quad9's and Unbound's DNS over HTTPS** (found in 2f) answer only HTTP/2; netio's DNS over
@@ -770,11 +771,11 @@ come from PyPI into `build/py-aioquic` (wheels only) and run with `python -I`; t
 | Part | Cases |
 | --- | --- |
 | aioquic | aioquic's client against netio's server: 5 MB, 1 byte and 100 KB; 20 streams at once; a resumption; 0-RTT (taken); a key update after the first answer, then 2 MB under the new keys; a new connection ID after the first answer (checked that it changed), then 500 KB on it; ChaCha20-Poly1305 only; through a server that sends a Retry first only the plain transfer (5 MB, 1 byte, 100 KB). aioquic's server against netio's client (`coretest --quic-client`): 5 MB, a resumption, 0-RTT (taken), a key update, a migration to a new local port; through aioquic's Retry only a plain transfer (100 KB, 1 KB) -- resumption, 0-RTT, key updates and migration run without Retry |
-| openssl | OpenSSL 3.5's `s_client -quic -adv` against netio's server: QUICv1 with ALPN hq-interop, the certificate checked, `GET /1000` with the stream's FIN (`{fin}`) and its 1000 bytes back, `s_client` ending without an error (`--only openssl` without OpenSSL fails) |
+| openssl | OpenSSL 3.5's `s_client -quic -adv -trace` against netio's server: QUICv1 with ALPN hq-interop, the certificate checked, `GET /1000` with the stream's FIN (`{fin}`) and exactly its 1000 bytes back up to the answer's FIN (seen in `-trace`, read through a pseudo-terminal while the session runs; stdin stays open until then), then `{quit}`: `s_client` must end by itself with status 0 -- one the script has to kill after 5 s fails (`--only openssl` without OpenSSL, or without `-trace`, fails) |
 | h3 | aioquic's HTTP/3 client against netio's HTTP/3 server (3 MB, an empty body, 100 B, 50 KB; headers of 300 bytes that QPACK's dynamic table takes); aioquic's HTTP/3 server against netio's client (2 MB, an empty body, 777 B); both times aioquic's encoder uses the dynamic table netio offers (netio's decoder acknowledges on its decoder stream) -- the other way cannot show with aioquic 1.9.2, which offers no table of its own (capacity 0, no blocked streams): netio's encoder is checked against pylsqpack (qpack) and against netio over HTTP/3 (coretest) |
 | qpack | pylsqpack and netpkt::qpack through each other (`coretest --qpack-tool`, line by line), a table of 4096 bytes and 16 blocked streams, 400 random header lists each way and seed: repeats, long values that evict, sections that come before their inserts and in shuffled order, the decoder's acknowledgments back to the encoder |
 
-Results (2026-12-06): 41 of 41. Found with it and on the way:
+Results (2026-12-06): 42 of 42. Found with it and on the way:
 
 - **The QPACK encoder evicted an entry it had just referred to.** A field of a section was
   sent as a reference to an entry, and inserting a later field of the same section evicted that

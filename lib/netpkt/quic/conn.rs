@@ -34,6 +34,11 @@ const MAX_RESPONSES: usize = 8;
 const MAX_FOREIGN: usize = 4;
 /// packets kept until their keys come
 const MAX_UNDECRYPTABLE: usize = 16;
+/// the peer's retired connection IDs remembered (Conn::retired_seqs)
+const MAX_RETIRED_SEQS: usize = 64;
+/// the packets a key keeps for the connection's close when no key update could go before its
+/// confidentiality limit
+const AEAD_CLOSE_ROOM: u64 = 100;
 /// the ack-eliciting packets after which an ACK goes at once (RFC 9000 13.2.2)
 const ACK_EVERY: u32 = 2;
 /// the smallest datagram worth building (less allowance: nothing goes)
@@ -68,7 +73,11 @@ pub struct Config {
     /// connection can still reset it; all zeros (the default): a key of this connection's own
     /// from its seed (unguessable tokens, but no stateless reset after the state is gone)
     pub reset_key: [u8; 32],
-    /// a server: what 0-RTT depends on beyond the transport parameters (HTTP/3's settings)
+    /// a server: what 0-RTT depends on beyond the transport parameters (HTTP/3's settings): a
+    /// ticket is taken for 0-RTT only where this is the same as when it was made.  Empty by
+    /// default (nothing beyond the transport parameters is compared): a program that changes
+    /// settings its 0-RTT depends on puts them here (h3::Config::early_context; netio's
+    /// H3Server adds its own)
     pub app_context: Vec<u8>,
     /// a server: the address it asks the client to move to (RFC 9000 9.6)
     pub preferred_address: Option<(Option<([u8; 4], u16)>, Option<([u8; 16], u16)>)>,
@@ -186,6 +195,24 @@ struct OneRtt {
     tx_first: Option<u64>,
     tx_acked: bool,
     tx_count: u64,
+}
+
+/// a packet sent strictly between the two times was acknowledged (`times`: the send times of
+/// packets acknowledged, in any space) -- or perhaps one: a lost packet between them whose late
+/// ACK a space could not keep track of (`spans`: each space's times let go)
+fn acked_in(times: &Ranges, spans: &[Option<(u64, u64)>; 3], from: u64, to: u64) -> bool {
+    let l = &times.list;
+    l.get(l.partition_point(|r| r.1 <= from.saturating_add(1))).is_some_and(|&(s, _)| s.max(from + 1) < to) || spans.iter().flatten().any(|&(lo, hi)| hi > from && lo < to)
+}
+
+/// a packet kept until its keys come, with what recv knew of its datagram
+struct Kept {
+    packet: Vec<u8>,
+    from: Addr,
+    dgram_len: u64,
+    dgram_seq: u64,
+    /// the datagram counted for its address's budget already
+    counted: bool,
 }
 
 impl Drop for OneRtt {
@@ -373,7 +400,7 @@ pub struct Conn {
     pending_rx: Option<Secret>,
     pending_tx: Option<Secret>,
     spaces: [PnSpace; 3],
-    undecryptable: Vec<(Vec<u8>, Addr)>,
+    undecryptable: Vec<Kept>,
 
     /// connection IDs: ours (seq 0 is the one of the handshake), the peer's
     scid: Vec<u8>,
@@ -390,6 +417,9 @@ pub struct Conn {
     /// before; None once the peer retired that)
     moving: bool,
     retire_prior_to: u64,
+    /// the peer's connection IDs we retired at or above retire_prior_to (MAX_RETIRED_SEQS of the
+    /// latest): a NEW_CONNECTION_ID of one again (late, or sent again) is not taken back
+    retired_seqs: VecDeque<u64>,
     retire_pending: Vec<u64>,
     /// a client: the Destination Connection ID of its first Initial, and Retry's
     odcid: Vec<u8>,
@@ -486,6 +516,8 @@ pub struct Conn {
     sent_since_recv: bool,
     /// the length of the datagram recv works on (a server's move to a new path credits it there)
     dgram_len: u64,
+    /// which datagram that is (packets kept for their keys remember theirs)
+    dgram_seq: u64,
     close: Option<(bool, u64, u64, Vec<u8>)>,
     close_due: bool,
     new_tokens: Vec<Vec<u8>>,
@@ -568,6 +600,7 @@ impl Conn {
             kept_dcid: None,
             moving: false,
             retire_prior_to: 0,
+            retired_seqs: VecDeque::new(),
             retire_pending: Vec::new(),
             odcid: Vec::new(),
             retry_scid: None,
@@ -629,6 +662,7 @@ impl Conn {
             idle_at: now.saturating_add(if idle > 0 { idle.saturating_mul(1000) } else { 30_000_000 }),
             sent_since_recv: false,
             dgram_len: 0,
+            dgram_seq: 0,
             close: None,
             close_due: false,
             new_tokens: Vec::new(),
@@ -698,6 +732,17 @@ impl Conn {
         c.events.push_back(Event::CidNew(scid));
         if let Err(e) = c.handshake_progress(now) {
             c.fail(e.0, e.1, now);
+        }
+        // a token of an earlier connection (NEW_TOKEN, Config::token) only where the first
+        // Initial still takes the ClientHello beside it (half a datagram of it at least): one too
+        // large would leave the handshake no room at all, and the server can do without it
+        if !c.retry_token.is_empty() {
+            let ch = c.spaces[INITIAL].crypto_tx.next(usize::MAX, u64::MAX).map_or(0, |(_, len, _)| len);
+            let crypto = ch.min(MIN_DATAGRAM / 2) + 4;
+            let need = packet::long_header_len(Kind::Initial, c.dcid.len(), c.scid.len(), c.retry_token.len(), 4, crypto + 16) + 4 + crypto + 16;
+            if need > MIN_DATAGRAM {
+                c.retry_token.clear();
+            }
         }
         c
     }
@@ -852,9 +897,10 @@ impl Conn {
     /// new connection ID of the peer's and validate the path (RFC 9000 9.2); false: not now (the
     /// handshake is not confirmed, the server forbids it, no spare connection ID, the last move
     /// not decided yet -- its failure goes back to the path that worked, which a second move
-    /// would replace with one not known to)
+    /// would replace with one not known to -- or a probe of the preferred address running: its
+    /// answer would move the connection from the old socket's path)
     pub fn migrate(&mut self, now: u64) -> bool {
-        if self.server || !self.confirmed || self.peer_no_migration || self.is_closing() || self.path.challenge.is_some() {
+        if self.server || !self.confirmed || self.peer_no_migration || self.is_closing() || self.path.challenge.is_some() || self.probe.is_some() {
             return false;
         }
         if !self.dcid_for_path() {
@@ -869,9 +915,9 @@ impl Conn {
     /// first (PATH_CHALLENGE with its connection ID) while all else stays on the path in use;
     /// its PATH_RESPONSE moves the connection there (Event::Migrated), none within three PTOs
     /// (1 s at least) leaves it where it is.  false: none, or not now (the address stays for a
-    /// later call)
+    /// later call: before the handshake is confirmed, while a move of migrate is undecided)
     pub fn migrate_to_preferred(&mut self, to: Addr, now: u64) -> bool {
-        if self.server || !self.confirmed || self.is_closing() || self.probe.is_some() {
+        if self.server || !self.confirmed || self.is_closing() || self.probe.is_some() || self.path.challenge.is_some() {
             return false;
         }
         let Some(p) = self.preferred.take() else { return false };
@@ -1188,6 +1234,34 @@ impl Conn {
         }
     }
 
+    /// (tests) a space's span of lost send times let go past its limit set, then the space's
+    /// flight discarded as when its keys go
+    #[doc(hidden)]
+    pub fn test_evicted_span(&mut self, space: usize, lo: u64, hi: u64) {
+        self.spaces[space].flight.lost_evicted = Some((lo, hi));
+        self.discard_flight(space);
+    }
+
+    /// (tests) the next packet number of a space (0 Initial, 1 Handshake, 2 1-RTT)
+    #[doc(hidden)]
+    pub fn test_next_pn(&self, space: usize) -> u64 {
+        self.spaces[space].next_pn
+    }
+
+    /// (tests) the 1-RTT key's use: its packets sealed so far and whether one of them was
+    /// acknowledged (a key update may go only then) -> the key's confidentiality limit
+    #[doc(hidden)]
+    pub fn test_key_use(&mut self, count: u64, acked: bool) -> u64 {
+        match self.one_rtt.as_mut() {
+            Some(k) => {
+                k.tx_count = count;
+                k.tx_acked = acked;
+                crypto::confidentiality_limit(k.suite)
+            }
+            None => 0,
+        }
+    }
+
     /// (tests) as test_frames, as if they came in a datagram of `dgram_len` bytes from `from`
     #[doc(hidden)]
     pub fn test_frames_from(&mut self, level: Level, payload: &[u8], from: Addr, dgram_len: u64, now: u64) {
@@ -1198,6 +1272,7 @@ impl Conn {
             Level::App => Kind::Short,
         };
         self.dgram_len = dgram_len;
+        self.dgram_seq += 1;
         self.dgram_counted = false;
         if let Err(e) = self.frames(kind, level, payload, from, now) {
             self.fail(e.0, e.1, now);
@@ -1229,7 +1304,7 @@ impl Conn {
     #[doc(hidden)]
     pub fn debug_state(&self) -> String {
         alloc::format!(
-            "dcid_seq {} remote_seqs {:?} state {:?} idle {} loss {:?} acks {:?} pace {:?} challenge {:?} amp {} allowance {} inflight {:?} cc {} / {} probes {:?} pto_count {} crypto_pending {:?} keys i{} h{} 1rtt {} acked_times {} cc_gen {}",
+            "dcid_seq {} remote_seqs {:?} state {:?} idle {} loss {:?} acks {:?} pace {:?} challenge {:?} amp {} allowance {} inflight {:?} cc {} / {} probes {:?} pto_count {} crypto_pending {:?} keys i{} h{} 1rtt {} acked_times {} cc_gen {} rtt {}",
             self.dcid_seq,
             self.remote_cids.iter().map(|c| c.seq).collect::<Vec<_>>(),
             self.state,
@@ -1250,7 +1325,8 @@ impl Conn {
             self.handshake.is_some(),
             self.one_rtt.is_some(),
             self.acked_times.len(),
-            self.cc_gen
+            self.cc_gen,
+            self.rtt.smoothed
         )
     }
 
@@ -1430,6 +1506,7 @@ impl Conn {
         }
         self.stats.recv_bytes += datagram.len() as u64;
         self.dgram_len = datagram.len() as u64;
+        self.dgram_seq += 1;
         self.dgram_counted = false;
         // bytes from the current path count for its anti-amplification limit (RFC 8.1)
         if from == self.path.addr {
@@ -1733,20 +1810,44 @@ impl Conn {
 
     fn keep_undecryptable(&mut self, p: &[u8], from: Addr) {
         if self.undecryptable.len() < MAX_UNDECRYPTABLE {
-            self.undecryptable.push((Vec::from(p), from));
+            self.undecryptable.push(Kept { packet: Vec::from(p), from, dgram_len: self.dgram_len, dgram_seq: self.dgram_seq, counted: self.dgram_counted });
         }
     }
 
-    /// packets kept for keys that came now
+    /// the datagram recv works on counted for its address's budget: its packets kept for their
+    /// keys say so too (their datagram counts once)
+    fn mark_counted(&mut self) {
+        self.dgram_counted = true;
+        let seq = self.dgram_seq;
+        for k in self.undecryptable.iter_mut().filter(|k| k.dgram_seq == seq) {
+            k.counted = true;
+        }
+    }
+
+    /// packets kept for keys that came now, each in its own datagram's context (its length for
+    /// a move's budget, counted once), the datagram at hand's restored after
     fn retry_undecryptable(&mut self, now: u64) -> Result<(), (u64, &'static str)> {
         if self.undecryptable.is_empty() {
             return Ok(());
         }
         let list = core::mem::take(&mut self.undecryptable);
-        for (mut p, from) in list {
-            self.recv_packet(&mut p, from, now)?;
+        let at_hand = (self.dgram_len, self.dgram_seq, self.dgram_counted);
+        let mut r = Ok(());
+        let mut last = None;
+        for mut k in list {
+            if last != Some(k.dgram_seq) {
+                self.dgram_len = k.dgram_len;
+                self.dgram_seq = k.dgram_seq;
+                self.dgram_counted = k.counted;
+                last = Some(k.dgram_seq);
+            }
+            r = self.recv_packet(&mut k.packet, k.from, now).map(|_| ());
+            if r.is_err() {
+                break;
+            }
         }
-        Ok(())
+        (self.dgram_len, self.dgram_seq, self.dgram_counted) = at_hand;
+        r
     }
 
     /// opens a 1-RTT packet with the keys of its key phase, rolling the keys over when the
@@ -1796,7 +1897,7 @@ impl Conn {
 
     /// our own key update, when the last one was acknowledged
     fn maybe_key_update(&mut self) {
-        let due = self.key_update_due || self.one_rtt.as_ref().is_some_and(|k| (self.cfg.key_update_packets > 0 && k.tx_count >= self.cfg.key_update_packets) || k.tx_count >= crypto::CONFIDENTIALITY_LIMIT - 1000);
+        let due = self.key_update_due || self.one_rtt.as_ref().is_some_and(|k| (self.cfg.key_update_packets > 0 && k.tx_count >= self.cfg.key_update_packets) || k.tx_count >= crypto::confidentiality_limit(k.suite).saturating_sub(1000));
         if !due || !self.confirmed {
             return;
         }
@@ -1958,7 +2059,7 @@ impl Conn {
             Frame::PathChallenge(d) => {
                 // from off the path: the datagram counts once for that address's budget
                 if from != self.path.addr && !self.dgram_counted {
-                    self.dgram_counted = true;
+                    self.mark_counted();
                     let n = self.dgram_len;
                     match self.foreign.iter_mut().find(|f| f.0 == from) {
                         Some(f) => f.1 = f.1.saturating_add(n),
@@ -2069,7 +2170,10 @@ impl Conn {
             Some(_) => true,
             None => false,
         };
-        if !known {
+        // one we retired already (late, or sent again): not taken back, it stays retired (the
+        // frame's Retire Prior To still counts)
+        let retired = !known && self.retired_seqs.contains(&seq);
+        if !known && !retired {
             if self.remote_cids.iter().any(|c| c.cid == cid) {
                 return Err((PROTOCOL_VIOLATION, "NEW_CONNECTION_ID: an ID again with another sequence number"));
             }
@@ -2082,6 +2186,8 @@ impl Conn {
         }
         if retire_prior_to > self.retire_prior_to {
             self.retire_prior_to = retire_prior_to;
+            // below it every one is retired anyway
+            self.retired_seqs.retain(|s| *s >= retire_prior_to);
             // the preferred address's ID (sequence number 1) goes too: an offer not taken up
             // yet ends with it, the ID retired though never used
             if retire_prior_to > 1 && self.preferred.take().is_some() && !self.remote_cids.iter().any(|c| c.seq == 1) {
@@ -2145,6 +2251,12 @@ impl Conn {
     /// retires a connection ID of the peer's (ours to stop using)
     fn retire(&mut self, seq: u64) {
         self.remote_cids.retain(|c| c.seq != seq);
+        if seq >= self.retire_prior_to && !self.retired_seqs.contains(&seq) {
+            if self.retired_seqs.len() >= MAX_RETIRED_SEQS {
+                self.retired_seqs.pop_front();
+            }
+            self.retired_seqs.push_back(seq);
+        }
         let _ = self.queue_retire(seq);
     }
 
@@ -2294,8 +2406,11 @@ impl Conn {
         self.mtu_probe = None;
         if fresh_cc || !same_host {
             // the path that worked keeps its estimates for a failure (one in between, never
-            // decided, has none worth keeping)
-            if checked {
+            // decided, has none worth keeping) -- also when the path left is such a one that
+            // shared the kept path's state (a new port of the same host): that state is the
+            // kept path's still
+            let shared = self.old_path.is_some() && self.old_cc.is_none();
+            if checked || shared {
                 self.old_cc = Some((self.cc.clone(), self.rtt, self.cc_gen));
             }
             self.cc_last += 1;
@@ -2403,7 +2518,8 @@ impl Conn {
             // within the space (its packet numbers), then across all (send times): of packets
             // of this path's congestion state only
             let here: Vec<(u64, SentPacket)> = r.lost.iter().filter(|(_, p)| p.cc_gen == self.cc_gen).cloned().collect();
-            let within = recovery::persistent(&here, &self.spaces[space].flight.acked_rec, &self.rtt, self.peer_max_ack_delay);
+            let spans = self.evicted_spans();
+            let within = recovery::persistent(&here, &self.spaces[space].flight.acked_rec, &self.rtt, self.peer_max_ack_delay, &|a, b| acked_in(&self.acked_times, &spans, a, b));
             let over = self.persistent_over(space, &here);
             let pc = [within, over].into_iter().flatten().any(|(a, b)| !self.acked_between(a, b));
             let lost_from = r.lost.iter().map(|(_, p)| p.time).min();
@@ -2420,9 +2536,12 @@ impl Conn {
 
     /// a packet sent strictly between the two times was acknowledged, in any space
     fn acked_between(&self, from: u64, to: u64) -> bool {
-        let l = &self.acked_times.list;
-        // (or perhaps: a lost packet between them whose late ACK a space could not keep track of)
-        l.get(l.partition_point(|r| r.1 <= from.saturating_add(1))).is_some_and(|&(s, _)| s.max(from + 1) < to) || self.spaces.iter().any(|s| s.flight.lost_unknown_between(from, to))
+        acked_in(&self.acked_times, &self.evicted_spans(), from, to)
+    }
+
+    /// each space's span of lost send times let go (Space::lost_unknown_between)
+    fn evicted_spans(&self) -> [Option<(u64, u64)>; 3] {
+        [self.spaces[0].flight.lost_evicted, self.spaces[1].flight.lost_evicted, self.spaces[2].flight.lost_evicted]
     }
 
     /// acknowledged send times below the earliest packet in flight, the earliest start of a run a
@@ -2436,6 +2555,7 @@ impl Conn {
                 // a late ACK of a packet lost before the floor breaks nothing that counts
                 for s in self.spaces.iter_mut() {
                     s.flight.lost_times.retain(|_, t| *t >= f);
+                    s.flight.run_rest.retain(|_, t| *t >= f);
                     if s.flight.lost_evicted.is_some_and(|(_, hi)| hi < f) {
                         s.flight.lost_evicted = None;
                     }
@@ -2445,6 +2565,7 @@ impl Conn {
                 self.acked_times = Ranges::new();
                 for s in self.spaces.iter_mut() {
                     s.flight.lost_times.clear();
+                    s.flight.run_rest.clear();
                     s.flight.lost_evicted = None;
                 }
             }
@@ -2457,7 +2578,9 @@ impl Conn {
         // max_ack_delay in every space, unlike the PTO's (RFC 9002 7.6.1)
         let duration = recovery::persistent_duration(&self.rtt, self.peer_max_ack_delay);
         let first = self.rtt.first;
-        self.spaces[space].flight.persistent_over(lost, first, duration)
+        let spans = self.evicted_spans();
+        let times = &self.acked_times;
+        self.spaces[space].flight.persistent_over(lost, first, duration, &|a, b| acked_in(times, &spans, a, b))
     }
 
     fn on_frame_acked(&mut self, space: usize, f: &Sent) {
@@ -2887,6 +3010,13 @@ impl Conn {
         stream::by_server(id) == self.server && (id >> 2) >= if stream::is_uni(id) { self.peer_max_uni } else { self.peer_max_bidi }
     }
 
+    /// what a space had in flight goes with its keys (its span of lost times let go stays)
+    fn discard_flight(&mut self, space: usize) {
+        for p in self.spaces[space].flight.discard() {
+            self.cc.on_discarded(&p);
+        }
+    }
+
     /// the keys of a space go, and what it had in flight (RFC 9002 6.4)
     fn drop_space(&mut self, space: usize) {
         let had = match space {
@@ -2897,9 +3027,7 @@ impl Conn {
         if !had {
             return;
         }
-        for p in self.spaces[space].flight.discard() {
-            self.cc.on_discarded(&p);
-        }
+        self.discard_flight(space);
         let s = &mut self.spaces[space];
         s.crypto_tx = SendStream::new(u64::MAX);
         s.unacked = 0;
@@ -2952,6 +3080,11 @@ impl Conn {
                 if !self.server && self.initial.as_ref().is_some_and(|k| k.tx.is_some()) && room < MIN_DATAGRAM {
                     return None;
                 }
+                // a key used up (its confidentiality limit) seals nothing more, a close neither
+                // (RFC 9001 6.6: the connection is not used)
+                if self.one_rtt.as_ref().is_some_and(|k| k.tx_count >= crypto::confidentiality_limit(k.suite)) {
+                    return None;
+                }
                 let d = self.build_close(room);
                 if d.is_empty() || d.len() > room {
                     return None;
@@ -2967,6 +3100,13 @@ impl Conn {
             _ => {}
         }
         self.maybe_key_update();
+        // the key's confidentiality limit (RFC 9001 6.6): a key update comes before it; where
+        // none could go by AEAD_CLOSE_ROOM packets before it, the connection closes with
+        // AEAD_LIMIT_REACHED while the key has room for that close
+        if self.one_rtt.as_ref().is_some_and(|k| k.tx_count >= crypto::confidentiality_limit(k.suite).saturating_sub(AEAD_CLOSE_ROOM)) {
+            self.fail(AEAD_LIMIT_REACHED, "a key at its confidentiality limit, no key update possible", now);
+            return self.send(buf, now);
+        }
         // the probe of a preferred address: its PATH_CHALLENGE alone, with that address's
         // connection ID, once a PTO (padded to 1200 bytes, RFC 9000 8.2.1); in flight as any
         // packet, so within the congestion window (none: it waits for room)

@@ -38,6 +38,7 @@ import pty
 import random
 import re
 import shutil
+import signal
 import socket
 import subprocess
 import sys
@@ -87,7 +88,9 @@ def start(args, ready="ready", wait=20):
         err = tempfile.TemporaryFile(mode="w+")
         p = subprocess.Popen([a.replace("PORT", str(port)) for a in args], stdout=subprocess.PIPE, stderr=err, text=True)
         box = []
-        reader = threading.Thread(target=lambda: box.append(p.stdout.readline()), daemon=True)
+        # (this try's process and box bound now: a reader of an earlier try that runs late reads
+        # its own process, never this one's line)
+        reader = threading.Thread(target=lambda p=p, box=box: box.append(p.stdout.readline()), daemon=True)
         reader.start()
         reader.join(wait)
         line = (box[0] if box else "").strip()
@@ -98,6 +101,25 @@ def start(args, ready="ready", wait=20):
         err.seek(0)
         print(f"  (server did not start: {line!r} {err.read()[-500:]!r})")
     return None, None
+
+
+def lines_until(p, done, secs):
+    """p's stdout lines until done(all read so far) or `secs` pass -> what was read (a reader thread
+    of its own: readline does not wait past the time; a line it reads later is lost, which a
+    check after the deadline does not need)"""
+    got, ready = [], threading.Event()
+
+    def read():
+        for line in iter(p.stdout.readline, ""):
+            got.append(line)
+            if done("".join(got)):
+                ready.set()
+                return
+        ready.set()
+
+    threading.Thread(target=read, daemon=True).start()
+    ready.wait(secs)
+    return "".join(got)
 
 
 def stop(p):
@@ -198,6 +220,9 @@ class EncCount:
                 i += 1
             if b & 0x80:
                 self.qp[1] += 1
+                # said as it comes (the server's runner waits for it): an acknowledgement after
+                # the last answer's line counts too
+                print("qpack", self.qp[0], self.qp[1], flush=True)
             self.buf = self.buf[i:]
         return self.e.feed_decoder(data)
 
@@ -476,10 +501,15 @@ def openssl_side(t, tmp, asked):
     # s_client's -trace names each QUIC frame it takes; written to a terminal (this pty's other
     # side, without the terminal's output processing) it comes line by line, so the answer's end
     # (its STREAM frame with Fin) shows while the session runs
-    master, slave = pty.openpty()
+    master = slave = None
     trace, ended = [], threading.Event()
     p = None
     try:
+        try:
+            master, slave = pty.openpty()
+        except OSError as e:
+            t.check(False, "openssl s_client -quic: a pseudo-terminal for its trace", str(e))
+            return
         attrs = termios.tcgetattr(slave)
         attrs[1] &= ~termios.OPOST
         termios.tcsetattr(slave, termios.TCSANOW, attrs)
@@ -552,8 +582,10 @@ def openssl_side(t, tmp, asked):
         if p is not None and p.poll() is None:
             p.kill()
             p.wait()
-        os.close(slave)
-        os.close(master)
+        # (only what was opened)
+        for fd in (slave, master):
+            if fd is not None:
+                os.close(fd)
         stop(srv)
 
 
@@ -582,10 +614,12 @@ def h3_side(t, tmp):
             r = subprocess.run([str(CORETEST), "--h3-client", f"https://localhost:{port}/2000000", "/0", "/777", "--ca", str(tmp / "pki" / "ca.pem")], capture_output=True, text=True, timeout=120)
             got_all(t, "netio's HTTP/3 client at aioquic: 2 MB, an empty body, 777 B", r, ["/2000000", "/0", "/777"])
             t.check(r.stdout.count("status 200") == 3, "netio's HTTP/3 client at aioquic: status 200 each time", r.stdout[-300:])
+            # the server's lines (after each answer, and as acknowledgements come) until one shows
+            # an acknowledgement of netio's, within 5 s, before it stops
+            said = lines_until(srv, lambda text: qpack_into_netio(text), 5)
         finally:
             stop(srv)
-        # what the server printed after each answer: its decoder streams' bytes by then
-        said = srv.stdout.read() if srv and srv.stdout else ""
+        said += srv.stdout.read() if srv and srv.stdout else ""
         t.check(qpack_into_netio(said), "netio's HTTP/3 client at aioquic: the answers use the dynamic table netio's client offers (acknowledged)", said[-300:])
 
 
@@ -747,7 +781,16 @@ def qpack_side(t, tmp):
     side = tmp / "qpack_side.py"
     side.write_text(QPACK_SIDE)
     for seed in (1, 2):
-        r = subprocess.run([sys.executable, "-I", str(side), str(PY), str(CORETEST), str(seed)], capture_output=True, text=True, timeout=300, check=False)
+        # the driver in a session of its own: past its time the whole group goes (the driver
+        # and the coretest --qpack-tool it started), not the driver alone
+        p = subprocess.Popen([sys.executable, "-I", str(side), str(PY), str(CORETEST), str(seed)], stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, start_new_session=True)
+        try:
+            so, se = p.communicate(timeout=300)
+        except subprocess.TimeoutExpired:
+            os.killpg(p.pid, signal.SIGKILL)
+            p.communicate()
+            raise
+        r = subprocess.CompletedProcess(p.args, p.returncode, so, se)
         out = r.stdout + r.stderr
         t.check(r.returncode == 0 and "pylsqpack->netpkt 400 lists 0 bad" in out.replace(",", ""), f"QPACK: pylsqpack encodes, netpkt decodes (seed {seed})", f"status {r.returncode}: " + out[-500:])
         t.check(r.returncode == 0 and "netpkt->pylsqpack 400 lists 0 bad" in out.replace(",", ""), f"QPACK: netpkt encodes, pylsqpack decodes (seed {seed})", f"status {r.returncode}: " + out[-500:])

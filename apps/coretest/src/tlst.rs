@@ -425,7 +425,7 @@ fn writer_carried_by_another(t: &mut T) {
     use core::sync::atomic::{AtomicBool, AtomicU32, Ordering::SeqCst};
     let p = pki(56);
     let (addr, th, got) = reading_server(&p);
-    let gate = Arc::new(SeqGateState { armed: AtomicBool::new(false), writes: AtomicU32::new(0), entered: [AtomicBool::new(false), AtomicBool::new(false)], open: [AtomicBool::new(false), AtomicBool::new(false)] });
+    let gate = Arc::new(SeqGateState { armed: AtomicBool::new(false), writes: AtomicU32::new(0), entered: [AtomicBool::new(false), AtomicBool::new(false)], open: [AtomicBool::new(false), AtomicBool::new(false)], lens: plat::sync::Mutex::new(Vec::new()) });
     let ccfg = ClientConfig::new(Trust::Anchors(alloc::vec![p.ca.clone()]), "localhost");
     let c = TcpStream::connect(&addr, 2000).ok().and_then(|tcp| {
         tcp.set_read_timeout(Some(5000));
@@ -470,7 +470,11 @@ fn writer_carried_by_another(t: &mut T) {
     let mut want = alloc::vec![0x41u8; 4096];
     want.extend_from_slice(&[0x42u8; 100]);
     let peer = got.lock().clone();
-    t.check(&format!("writers in turn: A done while B's own write is held, B done, C an error, the peer has A's then B's bytes (steps {first} {b_sealed} {second} {c_sealed}, A early {a_early}; A {a:?}, B {b:?}, C {cr:?}, {} bytes)", peer.len()), first && b_sealed && second && c_sealed && a_early && a == Some(true) && b == Some(true) && cr == Some(false) && peer == want);
+    // the transport's calls in turn: A's record (4096 bytes and its overhead), B's, then C's (100
+    // bytes each) -- each writer's records in a call of their own, in the order sealed
+    let lens = gate.lens.lock().clone();
+    let calls = lens.len() == 3 && lens[0] > 4096 && lens[0] < 4200 && lens[1..].iter().all(|&l| l > 100 && l < 200);
+    t.check(&format!("writers in turn: A done while B's own write is held, B done, C an error, the peer has A's then B's bytes (steps {first} {b_sealed} {second} {c_sealed}, A early {a_early}; A {a:?}, B {b:?}, C {cr:?}, {} bytes; calls {lens:?})", peer.len()), first && b_sealed && second && c_sealed && a_early && a == Some(true) && b == Some(true) && cr == Some(false) && peer == want && calls);
 }
 
 /// what SeqGate's writes wait for: the first two each until its `open`, saying so in `entered`;
@@ -480,6 +484,8 @@ struct SeqGateState {
     writes: core::sync::atomic::AtomicU32,
     entered: [core::sync::atomic::AtomicBool; 2],
     open: [core::sync::atomic::AtomicBool; 2],
+    /// the length of each call once armed (the failed ones too)
+    lens: plat::sync::Mutex<Vec<usize>>,
 }
 
 struct SeqGate {
@@ -494,6 +500,7 @@ impl Stream for SeqGate {
     fn write_all(&self, buf: &[u8]) -> plat::net::NetResult<()> {
         use core::sync::atomic::Ordering::SeqCst;
         if self.s.armed.load(SeqCst) {
+            self.s.lens.lock().push(buf.len());
             let k = self.s.writes.fetch_add(1, SeqCst) as usize;
             if k >= 2 {
                 return Err(plat::net::NetError::new(plat::net::NetErrorKind::Reset, 0));

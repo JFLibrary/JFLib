@@ -221,7 +221,8 @@ fn get_str(b: &[u8], n: u32, max: usize) -> Result<Option<(Vec<u8>, usize)>, ()>
     if len > if huff { max.saturating_mul(4) } else { max } {
         return Err(());
     }
-    if b.len() < k + len {
+    // (get_int read within b: k <= b.len(); no sum that may overflow on a 32-bit target)
+    if len > b.len() - k {
         return Ok(None);
     }
     let raw = &b[k..k + len];
@@ -324,6 +325,12 @@ pub struct Decoder {
 impl Decoder {
     pub fn new(max_capacity: usize, max_blocked: usize, max_list: usize) -> Decoder {
         Decoder { table: Table::default(), max_capacity, max_blocked, max_list, acked: 0, blocked: BTreeMap::new(), pending: Vec::new(), out: Vec::new(), failed: false }
+    }
+
+    /// the decoder stream's bytes made and not taken yet (Section Acknowledgments and Stream
+    /// Cancellations: a stream not open yet keeps them here)
+    pub fn waiting(&self) -> usize {
+        self.out.len()
     }
 
     /// the decoder stream's bytes to send (taken)
@@ -497,6 +504,12 @@ impl Decoder {
             if self.blocked.len() >= self.max_blocked.saturating_mul(2).saturating_add(16) {
                 return Err(e("too many sections kept that were not taken"));
             }
+            // a section kept must be one that can decode within the field list's limit: no
+            // longer than its largest encoding (a Huffman code 4 times the decoded bytes, and
+            // the prefixes) -- a caller of decode without HTTP/3's frame bound keeps no more
+            if section.len() > self.max_list.saturating_mul(4).saturating_add(64) {
+                return Err(e("a blocked field section longer than the field list's limit allows"));
+            }
             self.blocked.insert(stream, (ric, Vec::from(section)));
             return Ok(Decoded::Blocked);
         }
@@ -629,6 +642,11 @@ impl Encoder {
             put_int(&mut self.out, 0x20, 5, c as u64);
         }
         true
+    }
+
+    /// the encoder stream's bytes made and not taken yet
+    pub fn waiting(&self) -> usize {
+        self.out.len()
     }
 
     /// the encoder stream's bytes to send (taken)

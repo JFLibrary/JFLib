@@ -22,6 +22,16 @@ const RETRY_NONCE: [u8; 12] = [0x46, 0x15, 0x99, 0xd3, 0x5d, 0x63, 0x2b, 0xf2, 0
 /// comes before it
 pub const CONFIDENTIALITY_LIMIT: u64 = 1 << 23;
 
+/// the packets one key of `suite` may protect (RFC 9001 6.6): AES-GCM's 2^23; ChaCha20-Poly1305's
+/// is past the packets there can be (2^62), so none
+pub fn confidentiality_limit(suite: u16) -> u64 {
+    if suite == TLS_CHACHA20_POLY1305_SHA256 {
+        u64::MAX
+    } else {
+        CONFIDENTIALITY_LIMIT
+    }
+}
+
 /// the hash of a suite (None: not one of QUIC's)
 pub fn hash_of(suite: u16) -> Option<HashAlg> {
     match suite {

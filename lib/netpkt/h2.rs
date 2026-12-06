@@ -1098,6 +1098,9 @@ impl Conn {
                 self.settings_unacked -= 1;
                 // the peer has this side's settings now
                 self.dec.set_max_table(self.cfg.header_table as usize);
+            } else {
+                // an ACK of nothing asked: work for no one, as much noise as a PING
+                self.noise();
             }
             return;
         }
@@ -1121,11 +1124,15 @@ impl Conn {
                     }
                     let delta = v as i64 - self.peer_initial;
                     self.peer_initial = v as i64;
-                    // a stream whose sending side ended sends nothing more: its window may pass
-                    // the limit (RFC 9113 6.9.2 is about windows still used)
+                    // a stream whose sending side ended sends nothing more: its window is left
+                    // as it is (RFC 9113 6.9.2 is about windows still used), as WINDOW_UPDATE
+                    // leaves it
                     for s in self.streams.values_mut() {
+                        if s.local_end {
+                            continue;
+                        }
                         s.send_win += delta;
-                        if s.send_win > MAX_WINDOW && !s.local_end {
+                        if s.send_win > MAX_WINDOW {
                             return self.fail(FLOW_CONTROL_ERROR, "a window past 2^31 - 1");
                         }
                     }

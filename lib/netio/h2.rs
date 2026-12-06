@@ -169,6 +169,8 @@ struct St {
     /// the socket failed (a read's end or error, a write's error): nothing more is written to
     /// it -- a protocol error leaves it to carry its GOAWAY
     sock_dead: bool,
+    /// (tests) the answers that came for this connection's requests (1xx and heads), all told
+    answers: u64,
 }
 
 /// an HTTP/2 connection a client's requests share
@@ -184,7 +186,7 @@ impl H2Client {
     pub fn new(s: Box<dyn Stream>, timeout_ms: u32) -> Result<Arc<H2Client>, HttpError> {
         let mut cfg = core2::Config::default();
         cfg.auto_window = false;
-        let st = St { core: Conn::client(cfg), rx: BTreeMap::new(), err: None, reading: false, out: VecDeque::new(), writing: false, freed_at: plat::time_us(), idle_from: plat::time_us(), leases: 0, sock_dead: false };
+        let st = St { core: Conn::client(cfg), rx: BTreeMap::new(), err: None, reading: false, out: VecDeque::new(), writing: false, freed_at: plat::time_us(), idle_from: plat::time_us(), leases: 0, sock_dead: false, answers: 0 };
         // the write timeout is timeout_ms for good; a reader sets its read timeout each time
         // (the writer never touches it: a reader's shorter slice stays its own)
         s.set_timeouts(Some(SLICE_MS), Some(timeout_ms));
@@ -199,6 +201,13 @@ impl H2Client {
 
     /// the connection lives for requests: no error, no GOAWAY, stream ids left (a server at its
     /// limit of streams leaves it usable: open waits for one of them to end)
+    /// (tests) the answers (1xx and heads) that came for this connection's requests, all told,
+    /// gone requests' too
+    #[doc(hidden)]
+    pub fn test_answers(&self) -> u64 {
+        self.st.lock().answers
+    }
+
     pub fn usable(&self) -> bool {
         let st = self.st.lock();
         st.err.is_none() && st.core.takes_requests()
@@ -249,11 +258,12 @@ impl H2Client {
     }
 
     fn events(st: &mut St, now: u64) {
-        let St { core, rx, err, freed_at, .. } = st;
+        let St { core, rx, err, freed_at, answers, .. } = st;
         for e in core.take_events() {
             match e {
                 Event::Headers { stream, fields, end } => {
                     if let Some(r) = rx.get_mut(&stream) {
+                        *answers += 1;
                         r.at = now;
                         let status = pseudo(&fields, b":status").and_then(|s| s.parse().ok()).unwrap_or(0);
                         match headers_of(&fields) {
@@ -288,6 +298,7 @@ impl H2Client {
                 // 1xx every little while would hold the request without end
                 Event::Informational { stream, .. } => {
                     if let Some(r) = rx.get_mut(&stream) {
+                        *answers += 1;
                         r.interim += 1;
                         if r.interim > crate::client::MAX_INTERIM {
                             r.reset = Some(core2::PROTOCOL_ERROR);
@@ -340,12 +351,16 @@ impl H2Client {
         let start = plat::time_us();
         let mut buf = alloc::vec![0u8; 32 * 1024];
         let mut st = self.st.lock();
+        // the end of quiet that held at the last look: what the server said after it came late,
+        // though another thread read it while this one waited past its time
+        let mut quiet_was: Option<u64> = None;
         loop {
             // past the deadline nothing counts as done, an answer that came late neither
             if deadline.is_some_and(|d| plat::time_us() >= d) {
                 return Err(timed_out());
             }
-            if done(&mut st) {
+            let late = quiet_was.is_some_and(|q| seen(&st) > q);
+            if !late && done(&mut st) {
                 return Ok(st);
             }
             if let Some(e) = &st.err {
@@ -354,9 +369,10 @@ impl H2Client {
             let now = plat::time_us();
             let quiet = start.max(seen(&st)).saturating_add(quiet_ms as u64 * 1000);
             let until = deadline.map_or(quiet, |d| d.min(quiet));
-            if now >= until {
+            if late || now >= until {
                 return Err(timed_out());
             }
+            quiet_was = Some(quiet);
             let slice = (((until - now) / 1000).max(1) as u32).min(SLICE_MS);
             // what another thread left in the queue (its deadline came) goes out
             if !st.out.is_empty() && !st.writing {

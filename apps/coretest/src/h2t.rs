@@ -767,9 +767,14 @@ fn h2_refusals(t: &mut T) {
     s.push(&fr(h2::HEADERS, h2::END_HEADERS, 1, &block(&mut Encoder::new(), &req("POST", "/"))));
     let _ = s.respond(1, &fields(&[(":status", "200")]), true);
     let _ = s.take_out();
+    let _ = s.take_events();
     s.push(&fr(h2::WINDOW_UPDATE, 0, 1, &0x7fff_ffffu32.to_be_bytes()));
     let out = s.take_out();
     t.eq("a WINDOW_UPDATE past 2^31 - 1 for a stream done sending: no RST_STREAM", (codes(&out, h2::RST_STREAM), s.dead()), (Vec::new(), false));
+    // ... and the stream lives on: the request body's end comes through
+    s.push(&fr(h2::DATA, h2::END_STREAM, 1, b"rest"));
+    let ev = s.take_events();
+    t.check(&format!("... the request's last DATA after it reaches the server whole ({} events)", ev.len()), ev.iter().any(|e| matches!(e, Event::Data { stream: 1, data, end: true } if data.as_slice() == b"rest")));
     // after a fatal GOAWAY nothing more is kept to send
     let mut s = raw_server(Config::default());
     s.push(&fr(h2::HEADERS, h2::END_HEADERS, 1, &block(&mut Encoder::new(), &req("POST", "/"))));
@@ -848,6 +853,18 @@ fn h2_refusals(t: &mut T) {
         s.push(&fr(h2::PING, 0x01, 0, &i.to_be_bytes()));
     }
     t.eq("a flood of PING ACKs: ENHANCE_YOUR_CALM", codes(&s.take_out(), h2::GOAWAY), alloc::vec![h2::ENHANCE_YOUR_CALM]);
+    // SETTINGS ACKs of nothing asked are noise too; the one for this side's SETTINGS is not (a
+    // budget of 2, one taken by the client's SETTINGS: the ACK asked for and one more pass, a
+    // second one more does not)
+    let mut cfg = Config::default();
+    cfg.noise_budget = 2;
+    let mut s = raw_server(cfg);
+    s.push(&fr(h2::SETTINGS, h2::ACK, 0, &[]));
+    s.push(&fr(h2::SETTINGS, h2::ACK, 0, &[]));
+    let within = codes(&s.take_out(), h2::GOAWAY).is_empty() && !s.dead();
+    s.push(&fr(h2::SETTINGS, h2::ACK, 0, &[]));
+    let past = codes(&s.take_out(), h2::GOAWAY);
+    t.check(&format!("SETTINGS ACKs of nothing asked count as noise, the one asked for does not (within {within}, then {past:?})"), within && past == alloc::vec![h2::ENHANCE_YOUR_CALM]);
     // past max_concurrent: refused
     let mut cfg = Config::default();
     cfg.max_concurrent = 2;
@@ -994,6 +1011,8 @@ fn h2_fields(t: &mut T) {
     t.check("an empty :scheme", f(&[(":method", "GET"), (":scheme", ""), (":authority", "a"), (":path", "/")], Kind::Request));
     t.check("a :scheme that is not one (1x)", f(&[(":method", "GET"), (":scheme", "1x"), (":authority", "a"), (":path", "/")], Kind::Request));
     t.check("HTTPS in capitals gets the web rules (a fragment refused)", f(&[(":method", "GET"), (":scheme", "HTTPS"), (":authority", "a"), (":path", "/a#b")], Kind::Request));
+    t.check("HTTPS in capitals gets the web rules (a | in :path refused)", f(&[(":method", "GET"), (":scheme", "HTTPS"), (":authority", "a"), (":path", "/a|b")], Kind::Request));
+    t.eq("Http in mixed case: a percent-encoded path taken as it is", h2::check_fields(&fields(&[(":method", "GET"), (":scheme", "Http"), (":authority", "a"), (":path", "/a%7Cb")]), Kind::Request), None);
     t.eq("another scheme of the right syntax (coap+tcp)", h2::check_fields(&fields(&[(":method", "GET"), (":scheme", "coap+tcp"), (":path", "/x")]), Kind::Request), None);
     // the fields Connection names go with it when HTTP/1.1's headers become HTTP/2's
     let mut hop = netio::http::Headers::new();
@@ -1508,12 +1527,20 @@ fn h2_client_waits(t: &mut T) {
                 }
                 for e in core.take_events() {
                     if let Event::Headers { stream, fields, .. } = e {
-                        // /hints16: 16 of them, then the answer; else 17 and nothing more
-                        let sixteen = fields.iter().any(|f| f.name == b":path" && f.value == b"/hints16");
+                        // /plain: the answer at once; /hints16: 16 of them, then (once the
+                        // client had time to take them) the answer; else 17 and nothing more
+                        let path = |p: &[u8]| fields.iter().any(|f| f.name == b":path" && f.value == p);
+                        if path(b"/plain") {
+                            core.respond(stream, &[Field::new(b":status", b"200")], true);
+                            continue;
+                        }
+                        let sixteen = path(b"/hints16");
                         for _ in 0..if sixteen { 16 } else { 17 } {
                             let _ = core.informational(stream, &[Field::new(b":status", b"103")]);
                         }
                         if sixteen {
+                            let _ = s.write_all(&core.take_out());
+                            plat::sleep_ms(100);
                             core.respond(stream, &[Field::new(b":status", b"200")], true);
                         }
                     }
@@ -1521,23 +1548,24 @@ fn h2_client_waits(t: &mut T) {
             }
         }));
         if let Some(h) = h2_client(t, port, 3000) {
-            // the control: 16 103s, then 200 -- answered
-            let rq16 = request_fields("GET", "http", "localhost", "/hints16", &Headers::new());
-            let r16 = h.open(&rq16, &[], None).map_err(|e| e.0).and_then(|id| {
-                let r = h.head(id, None).map(|(s, _)| s).map_err(|e| e.0);
-                h.finish(id);
-                r
-            });
-            t.check(&format!("16 103s, then 200: answered ({:?})", r16.as_ref().map_err(|e| format!("{}", e))), r16.as_ref().ok() == Some(&200));
-            let rq = request_fields("GET", "http", "localhost", "/hints", &Headers::new());
+            let get = |path: &str| {
+                let rq = request_fields("GET", "http", "localhost", path, &Headers::new());
+                h.open(&rq, &[], None).map_err(|e| e.0).and_then(|id| {
+                    let r = h.head(id, None).map(|(s, _)| s).map_err(|e| e.0);
+                    h.finish(id);
+                    r
+                })
+            };
+            // the control: 16 103s, then 200 -- answered, twice on the connection (the count is
+            // each stream's own, the second stream's 103s taken before its answer)
+            let r16 = [get("/hints16"), get("/hints16")];
+            t.check(&format!("16 103s, then 200: answered, twice on one connection ({:?})", r16.iter().map(|r| r.as_ref().map_err(|e| format!("{}", e))).collect::<Vec<_>>()), r16.iter().all(|r| r.as_ref().ok() == Some(&200)));
             let t0 = plat::time_us();
-            let r = h.open(&rq, &[], None).map_err(|e| e.0).and_then(|id| {
-                let r = h.head(id, None).map(|(s, _)| s).map_err(|e| e.0);
-                h.finish(id);
-                r
-            });
+            let r = get("/hints");
             let ms = (plat::time_us() - t0) / 1000;
-            t.check(&format!("a server of 17 103s and no answer: the request ends past 16 of them ({:?}, {ms} ms)", r.as_ref().err().map(|e| format!("{}", e))), r.as_ref().err().is_some_and(|e| !timed_out(e)) && ms < 1500);
+            // the request's end alone: the connection goes on (a request answered at once next)
+            let after = get("/plain");
+            t.check(&format!("a server of 17 103s and no answer: the request ends past 16 of them, the connection lives ({:?}, {ms} ms; then {:?})", r.as_ref().err().map(|e| format!("{}", e)), after.as_ref().map_err(|e| format!("{}", e))), r.as_ref().err().is_some_and(|e| !timed_out(e)) && ms < 1500 && after.as_ref().ok() == Some(&200));
         }
         stop.store(true, core::sync::atomic::Ordering::Relaxed);
         if let Some(th) = th {
@@ -1611,7 +1639,10 @@ fn h2_client_waits(t: &mut T) {
                 h.finish(id);
                 r
             });
-            t.check(&format!("a 103, then the connection's end: an error without the hint to go again ({:?})", r.as_ref().err().map(|e| e.1)), matches!(r, Err((_, false))));
+            // the 103 came (the client took it) and the error is the connection's end, not a
+            // timeout -- then no hint to go again
+            let answers = h.test_answers();
+            t.check(&format!("a 103, then the connection's end: an error without the hint to go again ({:?}, {answers} answers)", r.as_ref().err().map(|e| (format!("{}", e.0), e.1))), answers == 1 && matches!(&r, Err((e, false)) if !timed_out(e)));
         }
         if let Some(th) = th {
             th.join();

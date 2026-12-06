@@ -144,6 +144,9 @@ impl From<NetError> for HttpError {
     }
 }
 
+/// the TLS layer over a TCP connection to the URL's origin (Client::with_connector): the pool
+/// keeps connections per origin and connector, so the layer it makes may depend on the origin
+/// alone, not on the rest of the URL
 pub type Connector = Arc<dyn Fn(&Url, TcpStream) -> Result<Box<dyn Stream>, HttpError> + Send + Sync>;
 
 /// asked before a redirect is followed: (from, to) -> false: the 3xx answer is the result
@@ -191,10 +194,12 @@ pub struct Client {
     /// http:// over HTTP/2 with prior knowledge (RFC 9113 3.3), for servers known to speak it;
     /// https goes over HTTP/2 whenever the connector agrees on h2 (ALPN)
     pub h2c: bool,
-    /// https over HTTP/3 (QUIC) first: the TLS settings of a connection to the URL (its trust,
-    /// server name, sessions; the ALPN becomes "h3").  A server that does not answer over QUIC
-    /// within connect_ms gets the request over TCP, and so do its next ones for QUIC_RETRY_MS.
-    /// None: TCP only
+    /// https over HTTP/3 (QUIC) first: the TLS settings of a connection to an origin (host,
+    /// port: its trust, server name, sessions; the ALPN becomes "h3").  The pool shares one
+    /// connection among all of the origin's requests through the same settings callback, so
+    /// what it gives depends on the origin alone (a client of other settings makes connections
+    /// of its own).  A server that does not answer over QUIC within connect_ms gets the request
+    /// over TCP, and so do its next ones for QUIC_RETRY_MS.  None: TCP only
     pub quic: Option<QuicTls>,
     /// origins that did not answer over QUIC lately ("host:port", until when), shared by clones
     quic_failed: Arc<Mutex<Vec<(String, u64)>>>,
@@ -1168,13 +1173,16 @@ impl Client {
             // the first of two addresses gets half the time left, so a silent one leaves the
             // second its chance before the deadline; each attempt's end is fixed before its TLS
             // settings are made, so the wait keeps to it
-            let left = until.saturating_sub(plat::time_us()) / 1000;
+            // (one reading of the clock for the time left and the attempt's end: a pause between
+            // two would move the end past `until`)
+            let t = plat::time_us();
+            let left = until.saturating_sub(t) / 1000;
             let share = if i + 1 < tries.len() { left / 2 } else { left };
             if share == 0 {
                 break;
             }
-            let end = plat::time_us() + share * 1000;
-            let tls = make(url);
+            let end = t + share * 1000;
+            let tls = make(&url.host, url.port);
             let ms = end.saturating_sub(plat::time_us()) / 1000;
             if ms == 0 {
                 break;
@@ -1526,8 +1534,9 @@ pub fn json_headers(token: &str) -> Headers {
     h
 }
 
-/// the TLS settings of a QUIC connection to a URL (Client::quic)
-pub type QuicTls = Arc<dyn Fn(&Url) -> crate::tls::ClientConfig + Send + Sync>;
+/// the TLS settings of a QUIC connection to an origin, its host and port (Client::quic): the
+/// pool shares a connection among the origin's requests through the same callback
+pub type QuicTls = Arc<dyn Fn(&str, u16) -> crate::tls::ClientConfig + Send + Sync>;
 
 /// a connection many requests share at once: HTTP/2's or HTTP/3's
 pub(crate) trait Mux {

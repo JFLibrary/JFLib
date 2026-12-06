@@ -439,7 +439,16 @@ impl TlsStream {
                 drop(c);
                 return Ok(());
             }
-            let take = if reader { c.owed.filter(|o| o.0 == 0).map_or(0, |o| o.1) } else { c.unsent() };
+            let take = if reader {
+                c.owed.filter(|o| o.0 == 0).map_or(0, |o| o.1)
+            } else if let Some(end) = upto.filter(|_| c.writers > 1) {
+                // other writers wait: this one takes its own records (and what is before them),
+                // theirs are theirs to send -- a transport that stalls on their bytes holds
+                // them, not this call
+                (end.saturating_sub(c.taken()).min(c.unsent() as u64)) as usize
+            } else {
+                c.unsent()
+            };
             if take == 0 {
                 done(&mut c);
                 drop(g.take());
@@ -447,7 +456,7 @@ impl TlsStream {
                 return Ok(());
             }
             let start = c.taken();
-            let out = if reader { c.take_front(take) } else { c.take_out() };
+            let out = if reader || take < c.unsent() { c.take_front(take) } else { c.take_out() };
             drop(c);
             if let Err(e) = self.inner.write_all(&out) {
                 *self.werr.lock() = Some(e.clone());

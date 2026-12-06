@@ -118,7 +118,7 @@ fn system_with(extra: Vec<Cert>, alpn: Vec<String>) -> Connector {
 /// authorities and `extra`, sessions of the servers it reached before (resumption, no 0-RTT)
 pub fn system_quic(extra: Vec<Cert>) -> crate::client::QuicTls {
     let sessions = Arc::new(Sessions::default());
-    Arc::new(move |url: &Url| ClientConfig { alpn: alloc::vec![String::from("h3")], sessions: Some(sessions.clone()), ..ClientConfig::new(Trust::System(extra.clone()), &url.host) })
+    Arc::new(move |host: &str, _port: u16| ClientConfig { alpn: alloc::vec![String::from("h3")], sessions: Some(sessions.clone()), ..ClientConfig::new(Trust::System(extra.clone()), host) })
 }
 
 pub fn connector(trust: ServerTrust, identity: Option<Identity>, seen: Arc<Mutex<Option<Presented>>>) -> Connector {

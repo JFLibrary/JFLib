@@ -47926,6 +47926,9 @@ that ends past the deadline, done or failed, is TimedOut).
   - `Encoding` -- the body does not decode as its Content-Encoding says
 
 - **`type Connector = Arc<dyn Fn(&Url, TcpStream) -> Result<Box<dyn Stream>, HttpError> + Send + Sync>`**
+  the TLS layer over a TCP connection to the URL's origin (Client::with_connector): the pool
+  keeps connections per origin and connector, so the layer it makes may depend on the origin
+  alone, not on the rest of the URL
 
 - **`type RedirectCheck = Arc<dyn Fn(&Url, &Url) -> bool + Send + Sync>`**
   asked before a redirect is followed: (from, to) -> false: the 3xx answer is the result
@@ -47952,10 +47955,12 @@ that ends past the deadline, done or failed, is TimedOut).
   - `decode: bool` -- offer gzip and br and decode the body (see the module header)
   - `h2c: bool` -- http:// over HTTP/2 with prior knowledge (RFC 9113 3.3), for servers known to speak it;
     https goes over HTTP/2 whenever the connector agrees on h2 (ALPN)
-  - `quic: Option<QuicTls>` -- https over HTTP/3 (QUIC) first: the TLS settings of a connection to the URL (its trust,
-    server name, sessions; the ALPN becomes "h3").  A server that does not answer over QUIC
-    within connect_ms gets the request over TCP, and so do its next ones for QUIC_RETRY_MS.
-    None: TCP only
+  - `quic: Option<QuicTls>` -- https over HTTP/3 (QUIC) first: the TLS settings of a connection to an origin (host,
+    port: its trust, server name, sessions; the ALPN becomes "h3").  The pool shares one
+    connection among all of the origin's requests through the same settings callback, so
+    what it gives depends on the origin alone (a client of other settings makes connections
+    of its own).  A server that does not answer over QUIC within connect_ms gets the request
+    over TCP, and so do its next ones for QUIC_RETRY_MS.  None: TCP only
 
 ```rust
 /// how long an origin that did not answer over QUIC (Client::quic) goes over TCP before QUIC is
@@ -48051,8 +48056,9 @@ QUIC_RETRY_MS: u64 = 300_000
 - **`fn json_headers(token: &str) -> Headers`**
   "Bearer &lt;token>" headers plus JSON content type
 
-- **`type QuicTls = Arc<dyn Fn(&Url) -> crate::tls::ClientConfig + Send + Sync>`**
-  the TLS settings of a QUIC connection to a URL (Client::quic)
+- **`type QuicTls = Arc<dyn Fn(&str, u16) -> crate::tls::ClientConfig + Send + Sync>`**
+  the TLS settings of a QUIC connection to an origin, its host and port (Client::quic): the
+  pool shares a connection among the origin's requests through the same callback
 
 ### `netio/dane.rs`
 
@@ -48507,9 +48513,12 @@ runs.  Too slow for them: GOAWAY, and the connection ends.
 
 - **`fn new(s: Box<dyn Stream>, timeout_ms: u32) -> Result<Arc<H2Client>, HttpError>`**
   the connection's preface and SETTINGS go out over s; requests may follow at once
-- **`fn usable(&self) -> bool`**
+- **`fn test_answers(&self) -> u64`**
   the connection lives for requests: no error, no GOAWAY, stream ids left (a server at its
   limit of streams leaves it usable: open waits for one of them to end)
+  (tests) the answers (1xx and heads) that came for this connection's requests, all told,
+  gone requests' too
+- **`fn usable(&self) -> bool`**
 - **`fn idle_since(&self) -> Option<u64>`**
   since when no request is open on it (None: one is, or a caller holds it to open one)
 - **`fn open(&self, fields: &[Field], body: &[u8], deadline: Option<u64>) -> Result<u32, (HttpError, bool)>`**
@@ -48581,6 +48590,12 @@ datagram or timer.
 - **`fn from_addr(a: &Addr, v6: bool) -> SocketAddr`**
   the address as a socket of this family takes it (an IPv6 socket: IPv4 mapped)
 
+- **`fn next_zone(zones: (u32, u32), scope: u32, taken: bool, at_peer: bool, moved: bool) -> (u32, u32)`**
+  a connection's zones (the path's, the one before a move) after a datagram from a link-local
+  address of zone `scope`: only one the connection took (`taken`: a packet of it opened) from
+  its peer's address (`at_peer`) counts; one that moved the connection to that address keeps
+  the zone before for the move's failure
+
 - **`fn out_addr(a: &Addr, v6: bool, zone: u32) -> SocketAddr`**
   where a datagram to `a` goes: from_addr, and a link-local IPv6 address (fe80::/10) with the
   connection's zone (its interface: QUIC's addresses carry none, the socket needs it)
@@ -48631,6 +48646,8 @@ datagram or timer.
   the next stream the peer opened (waits up to the connection's timeout)
 - **`fn reset(&self, id: u64, code: u64) -> Result<(), QuicError>`**
   resets the sending half of a stream
+- **`fn test_moves(&self) -> (u32, u32)`**
+  (tests) a client's moves decided so far: (validated, failed back to the old path)
 - **`fn test_abort_memory(&self, n: usize)`**
   (tests) how many aborted streams it remembers for flush (MAX_ABORTED; at least 1)
 - **`fn stop(&self, id: u64, code: u64) -> Result<(), QuicError>`**
@@ -48649,6 +48666,10 @@ datagram or timer.
   ends the connection with the application's code
 - **`fn wait_closed(&self)`**
   waits until the connection is over (closed by either side, idle)
+
+- **`fn recv_some(sock: &UdpSocket, buf: &mut [u8], max: usize, f: &mut dyn FnMut(&mut [u8], &SocketAddr)) -> usize`**
+  datagrams waiting at `sock`, at most `max` of them, each to `f` -> how many (1 ms waits:
+  plat's 0 would wait without end)
 
 - **`struct Server`**
   a QUIC server: a socket and the connections it accepted
@@ -48707,8 +48728,10 @@ cfg.max_body; 413 past it), runs the handler and sends the answer as the stream 
   and it may go again -- the server refused it (its GOAWAY, H3_REQUEST_REJECTED: not
   processed), or the connection ended before any answer, perhaps during the body (the
   server may have processed it: only an idempotent request should go again).  A final
-  head that came while the body went is the answer (Ok: head reads it); after a 1xx the
-  request reached the server: Err with false
+  head that came while the body went is the answer (Ok: head reads it), also when the body
+  stalled after it; when the connection ends after a 1xx the request reached the server:
+  Err with false (a refusal is true even after a 1xx: H3_REQUEST_REJECTED means not
+  processed)
 - **`fn open_timed(&self, fields: &[Field], body: &[u8], deadline: Option<u64>, timeout_ms: u32) -> Result<u64, (HttpError, bool)>`**
   as open, the request's waits within its own timeout_ms (a client that took the shared
   connection with another timeout than the one that made it)
@@ -48739,7 +48762,7 @@ cfg.max_body; 413 past it), runs the handler and sends the answer as the stream 
   a server on `addr` (UDP; port 0: any) for `tls` (its identity, tickets and 0-RTT; ALPN
   becomes "h3"); `cfg`'s max_body, max_requests, read_ms and write_ms hold as over TCP (a
   body at MIN_BODY_RATE after read_ms, write_ms without the answer moving on)
-- **`fn start_with(addr: &SocketAddr, mut tls: tls::ServerConfig, cfg: ServerConfig, handler: Handler, options: Options, identify: Option<Identify>) -> Result<H3Server, QuicError>`**
+- **`fn start_with(addr: &SocketAddr, mut tls: tls::ServerConfig, cfg: ServerConfig, handler: Handler, mut options: Options, identify: Option<Identify>) -> Result<H3Server, QuicError>`**
   as start; `identify` names a client by its certificate (Request::client_id; None: no
   identity, as without client_auth)
 - **`fn local_addr(&self) -> SocketAddr`**
@@ -58925,6 +58948,9 @@ STATIC: [(&str, &str); 99] = [ (":authority", ""), (":path", "/"), ("age", "0"),
 **`impl Decoder`**
 
 - **`fn new(max_capacity: usize, max_blocked: usize, max_list: usize) -> Decoder`**
+- **`fn waiting(&self) -> usize`**
+  the decoder stream's bytes made and not taken yet (Section Acknowledgments and Stream
+  Cancellations: a stream not open yet keeps them here)
 - **`fn take_instructions(&mut self) -> Vec<u8>`**
   the decoder stream's bytes to send (taken)
 - **`fn table_used(&self) -> usize`**
@@ -58954,6 +58980,8 @@ STATIC: [(&str, &str); 99] = [ (":authority", ""), (":path", "/"), ("age", "0"),
   the peer's SETTINGS_QPACK_MAX_TABLE_CAPACITY and SETTINGS_QPACK_BLOCKED_STREAMS; only the
   first call counts (SETTINGS come once: a capacity that changed under a table in use would
   break the Required Insert Count's encoding) -> false for a later one
+- **`fn waiting(&self) -> usize`**
+  the encoder stream's bytes made and not taken yet
 - **`fn take_instructions(&mut self) -> Vec<u8>`**
   the encoder stream's bytes to send (taken)
 - **`fn on_decoder(&mut self, b: &[u8]) -> Result<(), QpackError>`**
@@ -59045,6 +59073,13 @@ ALPN: &str = "h3"
   - `max_control_frame: usize` -- the largest frame on the control stream
   - `grease: bool` -- a reserved setting and a reserved frame on the control stream (7.2.4.1, 7.2.8)
 
+**`impl Config`**
+
+- **`fn early_context(&self) -> Vec<u8>`**
+  a server: what 0-RTT depends on of these settings, for quic::Config::app_context -- a
+  ticket is taken for 0-RTT only under the same ones (RFC 9114 7.2.4.2: a client keeps to
+  the settings it remembers, which must not be past the server's current ones)
+
 - **`struct Settings`**
   the peer's settings
   - `qpack_max_table_capacity: u64`
@@ -59103,10 +59138,13 @@ ALPN: &str = "h3"
   (set_head_timeout)
 - **`fn on_timeout(&mut self, now: u64)`**
 - **`fn set_head_timeout(&mut self, us: Option<u64>)`**
-  a server: microseconds a request stream's head may take from the stream's opening to the
-  end of its HEADERS (None: no limit) -- past it the stream is reset with
-  H3_REQUEST_INCOMPLETE at on_timeout, whatever the program is doing
+  a server: microseconds a request stream's head may take from the stream's opening until
+  its fields are read (None: no limit): its HEADERS whole and, when they name dynamic
+  entries not inserted yet, those inserts (the peer's encoder stream) -- past it the stream
+  is reset with H3_REQUEST_INCOMPLETE at on_timeout, whatever the program is doing
 - **`fn close(&mut self, code: u64, reason: &[u8], now: u64)`**
+- **`fn test_backlog_limit(&mut self, n: usize)`**
+  (tests) the limit of what our unidirectional streams keep unsent (MAX_UNI_BACKLOG)
 - **`fn request(&mut self, fields: &[Field], end: bool) -> Result<u64, H3Error>`**
   a client's request -> its stream
 - **`fn respond(&mut self, stream: u64, fields: &[Field], end: bool) -> Result<(), H3Error>`**
@@ -59121,8 +59159,9 @@ ALPN: &str = "h3"
   a stream the program is done with: dropped when its answer came whole, else cancelled
   both ways with `code`
 - **`fn heads_waiting(&self) -> Vec<(u64, u64)>`**
-  a server: the request streams whose head has not come whole yet, with when each was
-  opened (set_head_timeout's limit counts from there)
+  a server: the request streams whose head has not been read yet (not whole, or whole and
+  blocked on QPACK inserts), with when each was opened (set_head_timeout's limit counts
+  from there)
 - **`fn reset(&mut self, stream: u64, code: u64)`**
   cancels a request stream both ways
 - **`fn goaway(&mut self)`**
@@ -59356,6 +59395,10 @@ TLS_CHACHA20_POLY1305_SHA256: u16 = 0x1303
 /// comes before it
 CONFIDENTIALITY_LIMIT: u64 = 1 << 23
 ```
+
+- **`fn confidentiality_limit(suite: u16) -> u64`**
+  the packets one key of `suite` may protect (RFC 9001 6.6): AES-GCM's 2^23; ChaCha20-Poly1305's
+  is past the packets there can be (2^62), so none
 
 - **`fn hash_of(suite: u16) -> Option<HashAlg>`**
   the hash of a suite (None: not one of QUIC's)
@@ -59810,6 +59853,8 @@ MAX_IN_FLIGHT_PACKETS: usize = 16_384
     went), and the lowest packet acknowledged since that is above it (it breaks the run for
     any loss above it)
   - `run_acked: Option<u64>`
+  - `run_rest: BTreeMap<u64, u64>` -- the run's later ack-eliciting losses (number -> send time) not acknowledged since: where
+    its first is acknowledged late, the next of them begins the run (at most MAX_LOST_TIMES)
   - `acked_rec: super::Ranges` -- the packets acknowledged, as ranges, down to the lowest that may still be lost or begin a
     run: a run that begins later is broken by one acknowledged above its first packet
     before it began too
@@ -59897,12 +59942,14 @@ MAX_LOST_TIMES: usize = 4096
   a lost packet whose send time lies between `from` and `to` may have been acknowledged
   late without it being seen (its time let go past MAX_LOST_TIMES): no run of losses
   between them is judged persistent on what is not known
-- **`fn persistent_over(&mut self, lost: &[(u64, SentPacket)], first_sample: Option<u64>, duration: u64) -> Option<(u64, u64)>`**
+- **`fn persistent_over(&mut self, lost: &[(u64, SentPacket)], first_sample: Option<u64>, duration: u64, broken: &dyn Fn(u64, u64) -> bool) -> Option<(u64, u64)>`**
   lost packets (of one ACK or one timer) -> persistent congestion over this and earlier
   losses (RFC 9002 7.6): two ack-eliciting packets sent after the first RTT sample more
   than `duration` apart, none acknowledged between them
-  -> the send times of the two that establish it (the caller looks at the other spaces'
-  acknowledgements between them, RFC 9002 7.6.2: across all spaces)
+  -> the send times of the two that establish it.  `broken(from, to)`: a packet of any
+  space sent between the two send times was acknowledged (RFC 9002 7.6.2: across all
+  spaces) -- a run so broken begins anew at the loss after the break, so a later pair
+  may still establish it
 - **`fn on_ack(&mut self, ranges: &[(u64, u64)], ack_delay: u64, now: u64, rtt: &mut Rtt, cc_gen: u64) -> Acked`**
   an ACK frame's ranges [low, high] (highest first) -> the packets newly acknowledged, and
   the RTT sample when the largest of them is new, sent under congestion state `cc_gen` (the
@@ -59918,9 +59965,11 @@ MAX_LOST_TIMES: usize = 4096
   (smoothed + max(4 var, 1 ms) + max_ack_delay) \* 3 with none acknowledged between them, all
   sent after the first RTT sample
 
-- **`fn persistent(lost: &[(u64, SentPacket)], acked: &super::Ranges, rtt: &Rtt, max_ack_delay: u64) -> Option<(u64, u64)>`**
+- **`fn persistent(lost: &[(u64, SentPacket)], acked: &super::Ranges, rtt: &Rtt, max_ack_delay: u64, broken: &dyn Fn(u64, u64) -> bool) -> Option<(u64, u64)>`**
   as persistent_over, within one batch of losses; `acked`: the packets acknowledged, this ACK's
-  and the earlier ones still kept (Space::acked_rec) -- one between two losses breaks their run
+  and the earlier ones still kept (Space::acked_rec) -- one between two losses breaks their run,
+  as one of another space between their send times does (`broken`), and the next run begins
+  at the loss after it
   -> the send times of the two that establish it
 
 ### `netpkt/quic/stream.rs`
@@ -60059,7 +60108,11 @@ in, datagrams out, timers, streams for the program, events
     and random, the same as the endpoint's Policy::reset_key so a server that lost a
     connection can still reset it; all zeros (the default): a key of this connection's own
     from its seed (unguessable tokens, but no stateless reset after the state is gone)
-  - `app_context: Vec<u8>` -- a server: what 0-RTT depends on beyond the transport parameters (HTTP/3's settings)
+  - `app_context: Vec<u8>` -- a server: what 0-RTT depends on beyond the transport parameters (HTTP/3's settings): a
+    ticket is taken for 0-RTT only where this is the same as when it was made.  Empty by
+    default (nothing beyond the transport parameters is compared): a program that changes
+    settings its 0-RTT depends on puts them here (h3::Config::early_context; netio's
+    H3Server adds its own)
   - `preferred_address: Option<(Option<([u8; 4], u16)>, Option<([u8; 16], u16)>)>` -- a server: the address it asks the client to move to (RFC 9000 9.6)
   - `key_update_packets: u64` -- a key update after this many packets of one key (0: only at the limit of the keys)
   - `mtu_discovery: bool` -- look for a path that takes datagrams larger than 1200 bytes
@@ -60163,13 +60216,14 @@ in, datagrams out, timers, streams for the program, events
   new connection ID of the peer's and validate the path (RFC 9000 9.2); false: not now (the
   handshake is not confirmed, the server forbids it, no spare connection ID, the last move
   not decided yet -- its failure goes back to the path that worked, which a second move
-  would replace with one not known to)
+  would replace with one not known to -- or a probe of the preferred address running: its
+  answer would move the connection from the old socket's path)
 - **`fn migrate_to_preferred(&mut self, to: Addr, now: u64) -> bool`**
   a client moves to the server's preferred address (RFC 9000 9.6.1): the address is probed
   first (PATH_CHALLENGE with its connection ID) while all else stays on the path in use;
   its PATH_RESPONSE moves the connection there (Event::Migrated), none within three PTOs
   (1 s at least) leaves it where it is.  false: none, or not now (the address stays for a
-  later call)
+  later call: before the handshake is confirmed, while a move of migrate is undecided)
 - **`fn open(&mut self, bidi: bool) -> Option<u64>`**
   opens a stream of ours -> its ID (None: the peer's limit is reached; STREAMS_BLOCKED tells it)
 - **`fn can_open(&self, bidi: bool) -> u64`**
@@ -60215,6 +60269,14 @@ in, datagrams out, timers, streams for the program, events
 - **`fn test_frames(&mut self, level: Level, payload: &[u8], now: u64)`**
   (tests, fuzzing) a payload of frames as if a packet of `level` brought it from the peer's
   current address
+- **`fn test_evicted_span(&mut self, space: usize, lo: u64, hi: u64)`**
+  (tests) a space's span of lost send times let go past its limit set, then the space's
+  flight discarded as when its keys go
+- **`fn test_next_pn(&self, space: usize) -> u64`**
+  (tests) the next packet number of a space (0 Initial, 1 Handshake, 2 1-RTT)
+- **`fn test_key_use(&mut self, count: u64, acked: bool) -> u64`**
+  (tests) the 1-RTT key's use: its packets sealed so far and whether one of them was
+  acknowledged (a key update may go only then) -> the key's confidentiality limit
 - **`fn test_frames_from(&mut self, level: Level, payload: &[u8], from: Addr, dgram_len: u64, now: u64)`**
   (tests) as test_frames, as if they came in a datagram of `dgram_len` bytes from `from`
 - **`fn test_challenges(&self) -> Vec<([u8; 8], bool)>`**

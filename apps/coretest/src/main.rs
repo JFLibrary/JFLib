@@ -363,6 +363,13 @@ fn server_modes(args: &[String]) -> Option<i32> {
         let Ok(p) = p else { return Some(2) };
         return Some(h3t::serve(p));
     }
+    // a client mode without its URL: said so, status 2 (not the default groups' run)
+    for flag in ["--h3-client", "--quic-client", "--h2-client"] {
+        if args.iter().any(|a| a == flag) && plat::arg_value(flag).is_none() {
+            plat::write_stdout(format!("{} needs a URL\n", flag).as_bytes());
+            return Some(2);
+        }
+    }
     if let Some(u) = plat::arg_value("--h3-client") {
         return Some(h3t::client(&u));
     }

@@ -131,6 +131,19 @@ impl Default for Config {
     }
 }
 
+impl Config {
+    /// a server: what 0-RTT depends on of these settings, for quic::Config::app_context -- a
+    /// ticket is taken for 0-RTT only under the same ones (RFC 9114 7.2.4.2: a client keeps to
+    /// the settings it remembers, which must not be past the server's current ones)
+    pub fn early_context(&self) -> Vec<u8> {
+        let mut v = b"h3 settings ".to_vec();
+        for x in [self.max_field_section, self.qpack_capacity, self.qpack_blocked] {
+            put_varint(&mut v, x as u64);
+        }
+        v
+    }
+}
+
 /// the peer's settings
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct Settings {
@@ -254,6 +267,8 @@ pub struct Conn {
     uni_out: BTreeMap<u64, Vec<u8>>,
     /// uni_out went past MAX_UNI_BACKLOG: the connection ends at the next step that may close it
     backlog_over: bool,
+    /// MAX_UNI_BACKLOG (tests set another)
+    backlog_limit: usize,
     control_out: Vec<u8>,
     /// a client's MAX_PUSH_ID (never lower than before, RFC 9114 7.2.7)
     max_push: Option<u64>,
@@ -306,6 +321,7 @@ impl Conn {
             goaway_sent: None,
             uni_out: BTreeMap::new(),
             backlog_over: false,
+            backlog_limit: MAX_UNI_BACKLOG,
             control_out: Vec::new(),
             max_push: None,
             ctl_skip: 0,
@@ -390,9 +406,10 @@ impl Conn {
         }
     }
 
-    /// a server: microseconds a request stream's head may take from the stream's opening to the
-    /// end of its HEADERS (None: no limit) -- past it the stream is reset with
-    /// H3_REQUEST_INCOMPLETE at on_timeout, whatever the program is doing
+    /// a server: microseconds a request stream's head may take from the stream's opening until
+    /// its fields are read (None: no limit): its HEADERS whole and, when they name dynamic
+    /// entries not inserted yet, those inserts (the peer's encoder stream) -- past it the stream
+    /// is reset with H3_REQUEST_INCOMPLETE at on_timeout, whatever the program is doing
     pub fn set_head_timeout(&mut self, us: Option<u64>) {
         self.head_timeout = us;
     }
@@ -473,7 +490,7 @@ impl Conn {
         let n = self.q.write(id, &buf).unwrap_or(0);
         if n < buf.len() {
             self.uni_out.insert(id, buf.split_off(n));
-            if self.uni_out.values().map(|b| b.len()).sum::<usize>() > MAX_UNI_BACKLOG {
+            if self.uni_out.values().map(|b| b.len()).sum::<usize>() > self.backlog_limit {
                 self.backlog_over = true;
             }
         }
@@ -510,6 +527,19 @@ impl Conn {
                 self.uni_write(id, &d);
             }
         }
+        // instructions whose stream is not open yet (the peer allows no more unidirectional
+        // streams) wait in the encoder or decoder: they count toward the backlog too, as many
+        // requests' Section Acknowledgments would grow without end
+        let held = if self.enc_stream.is_none() { self.enc.waiting() } else { 0 } + if self.dec_stream.is_none() { self.dec.waiting() } else { 0 };
+        if held > 0 && self.uni_out.values().map(|b| b.len()).sum::<usize>() + held > self.backlog_limit {
+            self.backlog_over = true;
+        }
+    }
+
+    /// (tests) the limit of what our unidirectional streams keep unsent (MAX_UNI_BACKLOG)
+    #[doc(hidden)]
+    pub fn test_backlog_limit(&mut self, n: usize) {
+        self.backlog_limit = n;
     }
 
     /// a field section as a HEADERS frame on the stream (whole or not at all)
@@ -695,8 +725,9 @@ impl Conn {
         }
     }
 
-    /// a server: the request streams whose head has not come whole yet, with when each was
-    /// opened (set_head_timeout's limit counts from there)
+    /// a server: the request streams whose head has not been read yet (not whole, or whole and
+    /// blocked on QPACK inserts), with when each was opened (set_head_timeout's limit counts
+    /// from there)
     pub fn heads_waiting(&self) -> Vec<(u64, u64)> {
         if !self.server {
             return Vec::new();
@@ -1124,7 +1155,11 @@ impl Conn {
                     }
                 }
                 HEADERS => {
-                    if len > self.cfg.max_field_section as u64 + 64 {
+                    // the encoded section's bound, from the largest field list this side takes
+                    // (names and values 32 each, decoded): a Huffman code takes up to 30 bits a
+                    // byte, a field line's prefixes fewer bytes than its 32 -- 4 times it and the
+                    // section's prefix; QPACK checks the decoded size
+                    if len > (self.cfg.max_field_section as u64).saturating_mul(4).saturating_add(64) {
                         return self.stream_error(id, H3_EXCESSIVE_LOAD, now);
                     }
                     let need = h + len as usize;

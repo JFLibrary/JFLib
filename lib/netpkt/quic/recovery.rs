@@ -81,6 +81,9 @@ pub struct Space {
     /// any loss above it)
     pub run: Option<(u64, u64)>,
     pub run_acked: Option<u64>,
+    /// the run's later ack-eliciting losses (number -> send time) not acknowledged since: where
+    /// its first is acknowledged late, the next of them begins the run (at most MAX_LOST_TIMES)
+    pub run_rest: BTreeMap<u64, u64>,
     /// the packets acknowledged, as ranges, down to the lowest that may still be lost or begin a
     /// run: a run that begins later is broken by one acknowledged above its first packet
     /// before it began too
@@ -289,12 +292,20 @@ impl Space {
         for &(lo, hi) in ranges {
             self.acked_rec.insert(lo, hi.saturating_add(1));
         }
+        // the run's later losses acknowledged late are none of it any more
+        for &(lo, hi) in ranges {
+            let gone: Vec<u64> = self.run_rest.range(lo..=hi).map(|(pn, _)| *pn).collect();
+            for pn in gone {
+                self.run_rest.remove(&pn);
+            }
+        }
         if let Some((p0, _)) = self.run {
-            // the run's first packet acknowledged late: it was not lost, the run has no start
-            // (RFC 9002 7.6.2 counts two lost packets); the next loss begins another
+            // the run's first packet acknowledged late: it was not lost (RFC 9002 7.6.2 counts
+            // lost packets), so the run begins at its next loss not acknowledged -- none: the
+            // next loss begins another
             if ranges.iter().any(|r| r.0 <= p0 && p0 <= r.1) {
-                self.run = None;
-                self.run_acked = None;
+                self.run = self.run_rest.pop_first();
+                self.run_acked = self.run.and_then(|(pn, _)| self.acked_above(pn));
             } else if let Some(a) = ranges.iter().filter(|r| r.1 > p0).map(|r| r.0.max(p0 + 1)).min() {
                 self.run_acked = Some(self.run_acked.map_or(a, |r| r.min(a)));
             }
@@ -350,25 +361,40 @@ impl Space {
     /// lost packets (of one ACK or one timer) -> persistent congestion over this and earlier
     /// losses (RFC 9002 7.6): two ack-eliciting packets sent after the first RTT sample more
     /// than `duration` apart, none acknowledged between them
-    /// -> the send times of the two that establish it (the caller looks at the other spaces'
-    /// acknowledgements between them, RFC 9002 7.6.2: across all spaces)
-    pub fn persistent_over(&mut self, lost: &[(u64, SentPacket)], first_sample: Option<u64>, duration: u64) -> Option<(u64, u64)> {
+    /// -> the send times of the two that establish it.  `broken(from, to)`: a packet of any
+    /// space sent between the two send times was acknowledged (RFC 9002 7.6.2: across all
+    /// spaces) -- a run so broken begins anew at the loss after the break, so a later pair
+    /// may still establish it
+    pub fn persistent_over(&mut self, lost: &[(u64, SentPacket)], first_sample: Option<u64>, duration: u64, broken: &dyn Fn(u64, u64) -> bool) -> Option<(u64, u64)> {
         let first = first_sample?;
         let mut el: Vec<(u64, u64)> = lost.iter().filter(|(_, p)| p.ack_eliciting && p.time > first).map(|(pn, p)| (*pn, p.time)).collect();
         el.sort_unstable();
         for (pn, time) in el {
             match self.run {
                 Some((p0, t0)) if pn > p0 && self.run_acked.is_none_or(|a| a > pn) => {
-                    if time.saturating_sub(t0) > duration {
+                    if broken(t0, time) {
+                        self.run = Some((pn, time));
+                        self.run_acked = self.acked_above(pn);
+                        self.run_rest.clear();
+                    } else if time.saturating_sub(t0) > duration {
                         self.run = None;
                         self.run_acked = None;
+                        self.run_rest.clear();
                         return Some((t0, time));
+                    } else {
+                        // a later loss of the run: it begins the run where the first turns out
+                        // acknowledged
+                        self.run_rest.insert(pn, time);
+                        if self.run_rest.len() > MAX_LOST_TIMES {
+                            self.run_rest.pop_last();
+                        }
                     }
                 }
                 Some((p0, _)) if pn <= p0 => {}
                 _ => {
                     self.run = Some((pn, time));
                     self.run_acked = self.acked_above(pn);
+                    self.run_rest.clear();
                 }
             }
         }
@@ -465,9 +491,11 @@ pub fn persistent_duration(rtt: &Rtt, max_ack_delay: u64) -> u64 {
 }
 
 /// as persistent_over, within one batch of losses; `acked`: the packets acknowledged, this ACK's
-/// and the earlier ones still kept (Space::acked_rec) -- one between two losses breaks their run
+/// and the earlier ones still kept (Space::acked_rec) -- one between two losses breaks their run,
+/// as one of another space between their send times does (`broken`), and the next run begins
+/// at the loss after it
 /// -> the send times of the two that establish it
-pub fn persistent(lost: &[(u64, SentPacket)], acked: &super::Ranges, rtt: &Rtt, max_ack_delay: u64) -> Option<(u64, u64)> {
+pub fn persistent(lost: &[(u64, SentPacket)], acked: &super::Ranges, rtt: &Rtt, max_ack_delay: u64, broken: &dyn Fn(u64, u64) -> bool) -> Option<(u64, u64)> {
     let first_sample = rtt.first?;
     let el: Vec<&(u64, SentPacket)> = lost.iter().filter(|(_, p)| p.ack_eliciting && p.time > first_sample).collect();
     if el.len() < 2 {
@@ -479,8 +507,8 @@ pub fn persistent(lost: &[(u64, SentPacket)], acked: &super::Ranges, rtt: &Rtt, 
     for i in 1..el.len() {
         let (lo, hi) = (el[i - 1].0, el[i].0);
         let l = &acked.list;
-        let broken = l.get(l.partition_point(|r| r.1 <= lo.saturating_add(1))).is_some_and(|&(s, _)| s.max(lo + 1) < hi);
-        if broken {
+        let cut = l.get(l.partition_point(|r| r.1 <= lo.saturating_add(1))).is_some_and(|&(s, _)| s.max(lo + 1) < hi) || broken(el[i - 1].1.time, el[i].1.time);
+        if cut {
             start = i;
             continue;
         }

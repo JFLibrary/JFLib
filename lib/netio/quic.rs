@@ -108,6 +108,22 @@ pub fn from_addr(a: &Addr, v6: bool) -> SocketAddr {
     }
 }
 
+/// a connection's zones (the path's, the one before a move) after a datagram from a link-local
+/// address of zone `scope`: only one the connection took (`taken`: a packet of it opened) from
+/// its peer's address (`at_peer`) counts; one that moved the connection to that address keeps
+/// the zone before for the move's failure
+#[doc(hidden)]
+pub fn next_zone(zones: (u32, u32), scope: u32, taken: bool, at_peer: bool, moved: bool) -> (u32, u32) {
+    if scope == 0 || !taken || !at_peer {
+        return zones;
+    }
+    if moved {
+        (scope, zones.0)
+    } else {
+        (scope, zones.1)
+    }
+}
+
 /// where a datagram to `a` goes: from_addr, and a link-local IPv6 address (fe80::/10) with the
 /// connection's zone (its interface: QUIC's addresses carry none, the socket needs it)
 #[doc(hidden)]
@@ -183,6 +199,9 @@ pub(crate) struct St<P> {
     /// MAX_FORGOT ranges: past them the lowest two merge (the streams between count as
     /// forgotten too: flush says Unknown for them, never a delivery it does not know of)
     forgot: [Ranges; 4],
+    /// (tests) a client's moves decided so far: validated (Event::Migrated), failed back
+    /// (Event::PathFailed)
+    moves: (u32, u32),
 }
 
 /// the aborted streams a connection remembers for flush
@@ -216,6 +235,10 @@ pub(crate) struct Inner<P> {
     /// and the one again if the move fails
     old_sock: Mutex<Option<Arc<UdpSocket>>>,
     v6: bool,
+    /// the IPv6 zone of the peer's link-local address on the path in use (the one connected to,
+    /// or the client's datagrams came with: next_zone), and on the path before a move (back
+    /// with it when the move fails)
+    zone_before: core::sync::atomic::AtomicU32,
     /// the IPv6 zone of the peer's link-local address (the one connected to, or the client's
     /// datagrams came with): out_addr puts it back
     zone: core::sync::atomic::AtomicU32,
@@ -225,8 +248,8 @@ pub(crate) struct Inner<P> {
 
 impl<P: Proto> Inner<P> {
     fn new(conn: P, sock: Arc<UdpSocket>, v6: bool, zone: u32, timeout_ms: u32) -> Arc<Inner<P>> {
-        let st = St { conn, opened: VecDeque::new(), closed: None, connected: false, tokens: Vec::new(), cids_new: Vec::new(), cids_gone: Vec::new(), out: alloc::vec![0u8; 1500], aborted: VecDeque::new(), max_aborted: MAX_ABORTED, forgot: Default::default() };
-        Arc::new(Inner { st: Mutex::new(st), cv: Condvar::new(), sock: Mutex::new(Some(sock)), old_sock: Mutex::new(None), v6, zone: core::sync::atomic::AtomicU32::new(zone), stop: AtomicBool::new(false), timeout_ms })
+        let st = St { conn, opened: VecDeque::new(), closed: None, connected: false, tokens: Vec::new(), cids_new: Vec::new(), cids_gone: Vec::new(), out: alloc::vec![0u8; 1500], aborted: VecDeque::new(), max_aborted: MAX_ABORTED, forgot: Default::default(), moves: (0, 0) };
+        Arc::new(Inner { st: Mutex::new(st), cv: Condvar::new(), sock: Mutex::new(Some(sock)), old_sock: Mutex::new(None), v6, zone: core::sync::atomic::AtomicU32::new(zone), zone_before: core::sync::atomic::AtomicU32::new(zone), stop: AtomicBool::new(false), timeout_ms })
     }
 
     /// sends what the connection has, takes its events
@@ -267,8 +290,14 @@ impl<P: Proto> Inner<P> {
                 }
                 Event::CidNew(c) => st.cids_new.push(c),
                 // a client's move: validated, the old socket goes; failed, it is the one again
-                Event::Migrated(_) => drop(self.old_sock.lock().take()),
+                Event::Migrated(_) => {
+                    st.moves.0 += 1;
+                    drop(self.old_sock.lock().take());
+                }
                 Event::PathFailed(_) => {
+                    st.moves.1 += 1;
+                    // back on the old path, with its zone
+                    self.zone.store(self.zone_before.load(Ordering::Relaxed), Ordering::Relaxed);
                     if let Some(old) = self.old_sock.lock().take() {
                         *self.sock.lock() = Some(old);
                     }
@@ -293,11 +322,16 @@ impl<P: Proto> Inner<P> {
     }
 
     fn recv(&self, d: &mut [u8], from: &SocketAddr) {
-        if from.scope != 0 {
-            self.zone.store(from.scope, Ordering::Relaxed);
-        }
         let mut st = self.st.lock();
+        let (seen, peer) = (st.conn.conn().stats().recv_packets, st.conn.conn().peer());
         st.conn.recv(d, to_addr(from), now());
+        // the zone a datagram came with counts only when the connection took it (a packet of it
+        // opened) from its peer's address: a forged one through another interface moves nothing
+        let c = st.conn.conn();
+        let zones = (self.zone.load(Ordering::Relaxed), self.zone_before.load(Ordering::Relaxed));
+        let (z, before) = next_zone(zones, from.scope, c.stats().recv_packets > seen, c.peer() == to_addr(from), c.peer() != peer);
+        self.zone.store(z, Ordering::Relaxed);
+        self.zone_before.store(before, Ordering::Relaxed);
         self.pump(&mut st);
         // stream data and acknowledgments wake the calls that wait
         self.cv.notify_all();
@@ -558,6 +592,12 @@ impl Connection {
         r
     }
 
+    /// (tests) a client's moves decided so far: (validated, failed back to the old path)
+    #[doc(hidden)]
+    pub fn test_moves(&self) -> (u32, u32) {
+        self.inner.st.lock().moves
+    }
+
     /// (tests) how many aborted streams it remembers for flush (MAX_ABORTED; at least 1)
     #[doc(hidden)]
     pub fn test_abort_memory(&self, n: usize) {
@@ -673,6 +713,27 @@ pub(crate) fn stop_client<P: Proto>(inner: &Arc<Inner<P>>, driver: &Mutex<Option
     }
 }
 
+/// the datagrams read from the socket before a move per turn of a client's thread, at most:
+/// datagrams that keep coming there leave the current socket, the timers and stop their turn
+const OLD_SOCK_BUDGET: usize = 64;
+
+/// datagrams waiting at `sock`, at most `max` of them, each to `f` -> how many (1 ms waits:
+/// plat's 0 would wait without end)
+#[doc(hidden)]
+pub fn recv_some(sock: &UdpSocket, buf: &mut [u8], max: usize, f: &mut dyn FnMut(&mut [u8], &SocketAddr)) -> usize {
+    let mut n = 0;
+    while n < max {
+        match sock.recv_from(buf, 1) {
+            Ok((k, from)) => {
+                f(&mut buf[..k], &from);
+                n += 1;
+            }
+            Err(_) => break,
+        }
+    }
+    n
+}
+
 /// a client connection's thread: the socket's datagrams and the timers
 fn client_loop<P: Proto>(inner: Arc<Inner<P>>) {
     let mut buf = alloc::vec![0u8; RECV_BUF];
@@ -692,10 +753,7 @@ fn client_loop<P: Proto>(inner: Arc<Inner<P>>) {
         let Some(sock) = inner.sock.lock().clone() else { return };
         let old = inner.old_sock.lock().clone();
         if let Some(o) = old {
-            // (1 ms: plat's 0 would wait without end)
-            while let Ok((n, from)) = o.recv_from(&mut buf, 1) {
-                inner.recv(&mut buf[..n], &from);
-            }
+            recv_some(&o, &mut buf, OLD_SOCK_BUDGET, &mut |d, from| inner.recv(d, from));
         }
         let wait_ms = if inner.old_sock.lock().is_some() { wait_ms.min(20) } else { wait_ms };
         match sock.recv_from(&mut buf, wait_ms) {

@@ -21,6 +21,9 @@ else is installed, no setting changes: the servers run as this user on free port
            negative window runs) every case must pass; h2c on the plain port too, but for 3.5's
            invalid preface (the plain port speaks HTTP/1.1 as well, to which it is an unfinished
            request: no GOAWAY before read_ms)
+
+A process still running after its time is a failed check of its suite; the other suites still
+run, and the run's status is 1.
 """
 import argparse
 import hashlib
@@ -314,7 +317,12 @@ def h2spec_side(t, plain, tls):
         print(f"  (h2spec: pulling {H2SPEC})")
         docker(["pull", "-q", H2SPEC])
     for name, args, known in (("TLS", ["-t", "-k", "-p", str(tls), "-P", "/big"], []), ("h2c", ["-p", str(plain), "-P", "/big"], ["Sends invalid connection preface"])):
-        r = docker(["run", "--rm", "--network", "host", H2SPEC, "-h", "127.0.0.1", "-o", "5"] + args)
+        # a name of its own: a run past its time is removed (killing the docker client leaves the
+        # container running in the daemon, still sending to the server the next run checks)
+        cname = f"h2check-{os.getpid()}-{name.lower()}"
+        r = docker(["run", "--rm", "--name", cname, "--network", "host", H2SPEC, "-h", "127.0.0.1", "-o", "5"] + args)
+        if r.returncode is None:
+            docker(["rm", "-f", cname])
         summary = next((l for l in r.stdout.splitlines() if " tests, " in l), "no summary")
         failed = sorted({l.split("×", 1)[1].split(":", 1)[-1].strip() for l in r.stdout.splitlines() if "×" in l})
         print(f"  h2spec {name}: {summary}")
@@ -330,6 +338,17 @@ def h2spec_side(t, plain, tls):
         status_ok = r.returncode == 0 if nfailed == 0 else (r.returncode == 1 and set(failed) <= set(known))
         ok = whole and not unknown and status_ok
         t.check(ok, f"h2spec {name}: every case ran, all but the known ones passed", "; ".join(unknown) or f"status {r.returncode}: {summary}")
+
+
+def suite(t, name, fn, *args):
+    """one suite: a process of it still running after its time (subprocess's TimeoutExpired that
+    run() did not catch: a server's, the installer's) is a failed check of this suite, and the
+    other suites still run"""
+    try:
+        fn(t, *args)
+    except subprocess.TimeoutExpired as e:
+        cmd = " ".join(str(x) for x in e.cmd) if isinstance(e.cmd, (list, tuple)) else str(e.cmd)
+        t.check(False, f"{name}: every process ended in time", f"{cmd[:200]} still running after {e.timeout} s")
 
 
 def main():
@@ -363,12 +382,12 @@ def main():
         if not t.check(plain_srv is not None and tls_srv is not None, "netio's servers up"):
             return 1
         ca = tmp / "tls" / "ca.pem"
-        curl_side(t, plain, tls, ca)
-        node_side(t, tmp, plain, tls, ca, tmp / "pki")
+        suite(t, "curl", curl_side, plain, tls, ca)
+        suite(t, "node", node_side, tmp, plain, tls, ca, tmp / "pki")
         if not a.no_python:
-            hpack_side(t, tmp)
+            suite(t, "hpack", hpack_side, tmp)
         if not a.no_docker:
-            h2spec_side(t, plain, tls)
+            suite(t, "h2spec", h2spec_side, plain, tls)
     finally:
         for p in (plain_srv, tls_srv):
             if p:

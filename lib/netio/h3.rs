@@ -171,8 +171,10 @@ impl H3Client {
     /// and it may go again -- the server refused it (its GOAWAY, H3_REQUEST_REJECTED: not
     /// processed), or the connection ended before any answer, perhaps during the body (the
     /// server may have processed it: only an idempotent request should go again).  A final
-    /// head that came while the body went is the answer (Ok: head reads it); after a 1xx the
-    /// request reached the server: Err with false
+    /// head that came while the body went is the answer (Ok: head reads it), also when the body
+    /// stalled after it; when the connection ends after a 1xx the request reached the server:
+    /// Err with false (a refusal is true even after a 1xx: H3_REQUEST_REJECTED means not
+    /// processed)
     pub fn open(&self, fields: &[Field], body: &[u8], deadline: Option<u64>) -> Result<u64, (HttpError, bool)> {
         self.open_timed(fields, body, deadline, self.inner.timeout_ms)
     }
@@ -196,37 +198,46 @@ impl H3Client {
                 (http_err(e), again)
             })?;
         let mut off = 0;
-        if !body.is_empty() {
+        while off < body.len() {
+            // each piece the stream takes begins a new wait of timeout_ms (a body taken slowly
+            // but steadily is no timeout); the deadline bounds them all
             let sent = self.inner.wait_until(self.inner.until_ms(deadline, timeout_ms), |st| match st.conn.h.send_body(id, &body[off..], true) {
+                Ok(0) => None,
                 Ok(n) => {
                     off += n;
-                    (off == body.len()).then_some(Ok(()))
+                    Some(Ok(off == body.len()))
                 }
                 // the server answered before it took the whole body: its answer is read
-                Err(H3Error::Stopped) => Some(Ok(())),
+                Err(H3Error::Stopped) => Some(Ok(true)),
                 Err(_) => Some(Err(st.closed.clone().unwrap_or(QuicError::Stream(netpkt::quic::StreamError::Unknown)))),
             });
-            if let Err(e) = sent {
-                // what came before the end (the connection's is seen as the wait ends, after
-                // the last look of the step above): the stream's state says
-                let st = self.inner.st.lock();
-                let rx = st.conn.rx.get(&id);
-                // its final head: that is the answer, read as when the server stops the body
-                // (not after the deadline: head would not read it then)
-                if !matches!(e, QuicError::TimedOut) && rx.is_some_and(|r| r.head.is_some()) {
-                    return Ok(id);
+            match sent {
+                Ok(true) => break,
+                Ok(false) => continue,
+                Err(e) => {
+                    // what came before the end (the connection's is seen as the wait ends,
+                    // after the last look of the step above): the stream's state says
+                    let st = self.inner.st.lock();
+                    let rx = st.conn.rx.get(&id);
+                    // its final head: that is the answer, read as when the server stops the
+                    // body -- also when the body stalled for timeout_ms after it came, but not
+                    // past the deadline (head would not read it then)
+                    let past = deadline.is_some_and(|d| plat::time_us() >= d);
+                    if !past && rx.is_some_and(|r| r.head.is_some()) {
+                        return Ok(id);
+                    }
+                    // the server refused the request while its body went (as head says it:
+                    // H3_REQUEST_REJECTED, not processed even after a 1xx, RFC 9114 4.1.1); the
+                    // connection's end while it went: the request may go again only when no
+                    // answer (not even a 1xx) came; past the deadline neither (no time is left)
+                    let rejected = rx.and_then(|r| r.reset) == Some(core3::H3_REQUEST_REJECTED);
+                    let answered = rx.is_some_and(|r| r.answered);
+                    drop(st);
+                    // the request is given up: its stream and state go (the caller has no id)
+                    self.finish(id);
+                    let again = !matches!(e, QuicError::TimedOut) && (rejected || (!answered && matches!(e, QuicError::Closed { .. })));
+                    return Err((http_err(e), again));
                 }
-                // the server refused the request while its body went (as head says it:
-                // H3_REQUEST_REJECTED, not processed even after a 1xx, RFC 9114 4.1.1); the
-                // connection's end while it went: the request may go again only when no
-                // answer (not even a 1xx) came; past the deadline neither (no time is left)
-                let rejected = rx.and_then(|r| r.reset) == Some(core3::H3_REQUEST_REJECTED);
-                let answered = rx.is_some_and(|r| r.answered);
-                drop(st);
-                // the request is given up: its stream and state go (the caller has no id)
-                self.finish(id);
-                let again = !matches!(e, QuicError::TimedOut) && (rejected || (!answered && matches!(e, QuicError::Closed { .. })));
-                return Err((http_err(e), again));
             }
         }
         Ok(id)
@@ -374,8 +385,11 @@ impl H3Server {
 
     /// as start; `identify` names a client by its certificate (Request::client_id; None: no
     /// identity, as without client_auth)
-    pub fn start_with(addr: &SocketAddr, mut tls: tls::ServerConfig, cfg: ServerConfig, handler: Handler, options: Options, identify: Option<Identify>) -> Result<H3Server, QuicError> {
+    pub fn start_with(addr: &SocketAddr, mut tls: tls::ServerConfig, cfg: ServerConfig, handler: Handler, mut options: Options, identify: Option<Identify>) -> Result<H3Server, QuicError> {
         tls.alpn = alloc::vec![String::from(core3::ALPN)];
+        // 0-RTT only under the HTTP/3 settings its ticket was made with (after the program's own
+        // context): a ticket of another version's settings is no 0-RTT here
+        options.quic.app_context.extend(core3::Config::default().early_context());
         let core = Arc::new(Core::bind(addr, tls, options, H3::new)?);
         let stop = Arc::new(AtomicBool::new(false));
         let workers: Arc<Mutex<Vec<(Arc<AtomicBool>, plat::Thread)>>> = Arc::new(Mutex::new(Vec::new()));
