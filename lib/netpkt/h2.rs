@@ -505,11 +505,11 @@ impl Conn {
         if self.cfg.header_table as usize != DEFAULT_TABLE {
             put(SETTINGS_HEADER_TABLE_SIZE, self.cfg.header_table);
         }
-        frame(&mut self.tx, SETTINGS, 0, 0, &p);
+        self.put(SETTINGS, 0, 0, &p);
         self.settings_unacked += 1;
         let more = self.cfg.conn_window - DEFAULT_WINDOW;
         if more > 0 {
-            frame(&mut self.tx, WINDOW_UPDATE, 0, 0, &more.to_be_bytes());
+            self.put(WINDOW_UPDATE, 0, 0, &more.to_be_bytes());
         }
     }
 
@@ -596,8 +596,11 @@ impl Conn {
         if self.dead {
             return;
         }
+        // the last stream of a GOAWAY sent before stays the limit: a stream that came after it
+        // was not taken and must not seem processed now
+        let last = self.goaway_sent.unwrap_or(self.last_peer);
         let mut p = Vec::new();
-        p.extend_from_slice(&self.last_peer.to_be_bytes());
+        p.extend_from_slice(&last.to_be_bytes());
         p.extend_from_slice(&code.to_be_bytes());
         p.extend_from_slice(why.as_bytes());
         frame(&mut self.tx, GOAWAY, 0, 0, &p);
@@ -605,9 +608,17 @@ impl Conn {
         self.events.push_back(Event::Failed { code, why: String::from(why) });
     }
 
+    /// a frame to send -- none after a connection error (its GOAWAY is the last thing that goes;
+    /// a GOAWAY with NO_ERROR does not end the connection, its streams go on)
+    fn put(&mut self, ty: u8, flags: u8, id: u32, p: &[u8]) {
+        if !self.dead {
+            frame(&mut self.tx, ty, flags, id, p);
+        }
+    }
+
     /// a stream error for the peer's fault: RST_STREAM, the stream gone, the budget charged
     fn stream_error(&mut self, id: u32, code: u32) {
-        frame(&mut self.tx, RST_STREAM, 0, id, &code.to_be_bytes());
+        self.put(RST_STREAM, 0, id, &code.to_be_bytes());
         self.remember(id);
         if self.streams.remove(&id).is_some() {
             self.events.push_back(Event::Reset { stream: id, code, by_peer: false });
@@ -868,13 +879,13 @@ impl Conn {
         }
         if b.self_dep {
             self.remember(id);
-            frame(&mut self.tx, RST_STREAM, 0, id, &PROTOCOL_ERROR.to_be_bytes());
+            self.put(RST_STREAM, 0, id, &PROTOCOL_ERROR.to_be_bytes());
             return self.charge_reset();
         }
         let open = self.streams.values().filter(|s| s.peer_opened).count() as u32;
         if open >= self.cfg.max_concurrent {
             self.remember(id);
-            frame(&mut self.tx, RST_STREAM, 0, id, &REFUSED_STREAM.to_be_bytes());
+            self.put(RST_STREAM, 0, id, &REFUSED_STREAM.to_be_bytes());
             return self.charge_reset();
         }
         let mut s = Stream::new(self.peer_initial, self.cfg.initial_window as i64, true);
@@ -892,13 +903,13 @@ impl Conn {
         let length = content_length(&fields);
         if check_fields(&fields, Kind::Request).is_some() || length.is_err() {
             self.remember(id);
-            frame(&mut self.tx, RST_STREAM, 0, id, &PROTOCOL_ERROR.to_be_bytes());
+            self.put(RST_STREAM, 0, id, &PROTOCOL_ERROR.to_be_bytes());
             return self.charge_reset();
         }
         s.length = length.unwrap_or(None);
         if end && s.length.is_some_and(|l| l != 0) {
             self.remember(id);
-            frame(&mut self.tx, RST_STREAM, 0, id, &PROTOCOL_ERROR.to_be_bytes());
+            self.put(RST_STREAM, 0, id, &PROTOCOL_ERROR.to_be_bytes());
             return self.charge_reset();
         }
         self.streams.insert(id, s);
@@ -1030,7 +1041,7 @@ impl Conn {
                 _ => {}
             }
         }
-        frame(&mut self.tx, SETTINGS, ACK, 0, &[]);
+        self.put(SETTINGS, ACK, 0, &[]);
         self.flush_all();
     }
 
@@ -1051,7 +1062,7 @@ impl Conn {
         if flags & ACK != 0 {
             self.events.push_back(Event::Pong(d));
         } else {
-            frame(&mut self.tx, PING, ACK, 0, &d);
+            self.put(PING, ACK, 0, &d);
         }
     }
 
@@ -1117,7 +1128,7 @@ impl Conn {
             let n = self.conn_freed;
             self.conn_freed = 0;
             self.conn_recv += n as i64;
-            frame(&mut self.tx, WINDOW_UPDATE, 0, 0, &n.to_be_bytes());
+            self.put(WINDOW_UPDATE, 0, 0, &n.to_be_bytes());
         }
     }
 
@@ -1131,7 +1142,7 @@ impl Conn {
             let n = s.freed;
             s.freed = 0;
             s.recv_win += n as i64;
-            frame(&mut self.tx, WINDOW_UPDATE, 0, id, &n.to_be_bytes());
+            self.put(WINDOW_UPDATE, 0, id, &n.to_be_bytes());
         }
     }
 
@@ -1153,10 +1164,10 @@ impl Conn {
         let first = chunks.next().unwrap_or(&[]);
         let one = chunks.peek().is_none();
         let flags = if end { END_STREAM } else { 0 } | if one { END_HEADERS } else { 0 };
-        frame(&mut self.tx, HEADERS, flags, id, first);
+        self.put(HEADERS, flags, id, first);
         while let Some(c) = chunks.next() {
             let flags = if chunks.peek().is_none() { END_HEADERS } else { 0 };
-            frame(&mut self.tx, CONTINUATION, flags, id, c);
+            self.put(CONTINUATION, flags, id, c);
         }
     }
 
@@ -1177,6 +1188,9 @@ impl Conn {
 
     /// a server's final answer head on a stream (end: no body)
     pub fn respond(&mut self, stream: u32, fields: &[Field], end: bool) -> bool {
+        if self.dead {
+            return false;
+        }
         let Some(s) = self.streams.get_mut(&stream) else { return false };
         if self.role != Role::Server || s.local_end || s.head_sent {
             return false;
@@ -1190,7 +1204,7 @@ impl Conn {
 
     /// a server's 1xx head (103 Early Hints, 100 Continue)
     pub fn informational(&mut self, stream: u32, fields: &[Field]) -> bool {
-        if self.role != Role::Server || self.streams.get(&stream).is_none_or(|s| s.local_end || s.head_sent) {
+        if self.dead || self.role != Role::Server || self.streams.get(&stream).is_none_or(|s| s.local_end || s.head_sent) {
             return false;
         }
         self.send_block(stream, fields, false);
@@ -1229,7 +1243,7 @@ impl Conn {
     /// a stream ended from this side (CANCEL, NO_ERROR after a whole answer, ...)
     pub fn reset(&mut self, stream: u32, code: u32) {
         if self.streams.remove(&stream).is_some() {
-            frame(&mut self.tx, RST_STREAM, 0, stream, &code.to_be_bytes());
+            self.put(RST_STREAM, 0, stream, &code.to_be_bytes());
             self.remember(stream);
             self.events.push_back(Event::Closed { stream });
         }
@@ -1252,12 +1266,15 @@ impl Conn {
 
     pub fn ping(&mut self, data: [u8; 8]) {
         if !self.dead {
-            frame(&mut self.tx, PING, 0, 0, &data);
+            self.put(PING, 0, 0, &data);
         }
     }
 
     /// what waits on a stream goes as far as the windows let it; the end and trailers after it
     fn flush(&mut self, id: u32) {
+        if self.dead {
+            return;
+        }
         let max = self.peer_max_frame as i64;
         let Some(s) = self.streams.get_mut(&id) else { return };
         if s.local_end {

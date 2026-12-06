@@ -54,11 +54,13 @@ pub(crate) struct H3 {
     goaway: bool,
     /// when a client's last request was finished (a pool's idle time counts from there)
     idle_from: u64,
+    /// callers holding it to open a request (Pool: not idle meanwhile)
+    leases: usize,
 }
 
 impl H3 {
     fn new(c: Conn) -> H3 {
-        H3 { h: core3::Conn::new(c, core3::Config::default()), rx: BTreeMap::new(), requests: VecDeque::new(), goaway: false, idle_from: plat::time_us() }
+        H3 { h: core3::Conn::new(c, core3::Config::default()), rx: BTreeMap::new(), requests: VecDeque::new(), goaway: false, idle_from: plat::time_us(), leases: 0 }
     }
 }
 
@@ -273,10 +275,23 @@ impl H3Client {
         self.inner.pump(&mut st);
     }
 
-    /// since when no request is open on it (None: one is)
+    /// a caller took it to open a request: not idle until unlease
+    pub(crate) fn lease(&self) {
+        self.inner.st.lock().conn.leases += 1;
+    }
+
+    pub(crate) fn unlease(&self) {
+        let mut st = self.inner.st.lock();
+        st.conn.leases = st.conn.leases.saturating_sub(1);
+        if st.conn.leases == 0 && st.conn.rx.is_empty() {
+            st.conn.idle_from = plat::time_us();
+        }
+    }
+
+    /// since when no request is open on it (None: one is, or a caller holds it to open one)
     pub fn idle_since(&self) -> Option<u64> {
         let st = self.inner.st.lock();
-        st.conn.rx.is_empty().then_some(st.conn.idle_from)
+        (st.conn.rx.is_empty() && st.conn.leases == 0).then_some(st.conn.idle_from)
     }
 }
 
@@ -298,6 +313,9 @@ pub struct H3Server {
     core: Arc<Core<H3>>,
     acceptor: Mutex<Option<plat::Thread>>,
     stop: Arc<AtomicBool>,
+    /// the connections' threads, each with its end flag (stop joins them, as the TCP server
+    /// joins its workers; finished ones are joined as new ones come)
+    workers: Arc<Mutex<Vec<(Arc<AtomicBool>, plat::Thread)>>>,
 }
 
 /// the identity a client's certificate chain proves (leaf first) -> Request::client_id, as a
@@ -318,19 +336,40 @@ impl H3Server {
         tls.alpn = alloc::vec![String::from(core3::ALPN)];
         let core = Arc::new(Core::bind(addr, tls, options, H3::new)?);
         let stop = Arc::new(AtomicBool::new(false));
-        let (c2, s2) = (core.clone(), stop.clone());
+        let workers: Arc<Mutex<Vec<(Arc<AtomicBool>, plat::Thread)>>> = Arc::new(Mutex::new(Vec::new()));
+        let (c2, s2, w2) = (core.clone(), stop.clone(), workers.clone());
         let acceptor = plat::thread_spawn(
             128 * 1024,
             Box::new(move || {
-                while !s2.load(Ordering::Relaxed) {
+                while !s2.load(Ordering::SeqCst) {
                     if let Some(inner) = c2.accept(200) {
                         let (cfg, handler, stop, identify) = (cfg.clone(), handler.clone(), s2.clone(), identify.clone());
                         let kept = inner.clone();
-                        // no thread for it: the connection closes rather than hang unanswered
-                        if plat::thread_spawn(256 * 1024, Box::new(move || serve_conn(inner, cfg, handler, stop, identify))).is_none() {
-                            let mut st = kept.st.lock();
-                            st.conn.h.close(core3::H3_INTERNAL_ERROR, b"no worker", plat::time_us());
-                            kept.pump(&mut st);
+                        let done = Arc::new(AtomicBool::new(false));
+                        let d2 = done.clone();
+                        match plat::thread_spawn(
+                            256 * 1024,
+                            Box::new(move || {
+                                serve_conn(inner, cfg, handler, stop, identify);
+                                d2.store(true, Ordering::Release);
+                            }),
+                        ) {
+                            Some(t) => {
+                                let mut list = w2.lock();
+                                let (gone, live): (Vec<_>, Vec<_>) = core::mem::take(&mut *list).into_iter().partition(|(d, _)| d.load(Ordering::Acquire));
+                                *list = live;
+                                list.push((done, t));
+                                drop(list);
+                                for (_, t) in gone {
+                                    t.join();
+                                }
+                            }
+                            // no thread for it: the connection closes rather than hang unanswered
+                            None => {
+                                let mut st = kept.st.lock();
+                                st.conn.h.close(core3::H3_INTERNAL_ERROR, b"no worker", plat::time_us());
+                                kept.pump(&mut st);
+                            }
                         }
                     }
                 }
@@ -341,7 +380,7 @@ impl H3Server {
             core.stop();
             return Err(QuicError::Net(plat::net::NetError::new(plat::net::NetErrorKind::Other, 0)));
         };
-        Ok(H3Server { core, acceptor: Mutex::new(Some(acceptor)), stop })
+        Ok(H3Server { core, acceptor: Mutex::new(Some(acceptor)), stop, workers })
     }
 
     pub fn local_addr(&self) -> SocketAddr {
@@ -353,14 +392,19 @@ impl H3Server {
         self.core.connections()
     }
 
-    /// closes every connection and stops; no handler starts after it (one already running runs
-    /// out, its answer goes nowhere)
+    /// closes every connection and stops, as the TCP server's stop: it waits for the handlers
+    /// running to finish (their answers go nowhere) and no handler starts after it -- a request
+    /// not yet let through to its handler gets none
     pub fn stop(&mut self) {
         self.stop.store(true, Ordering::SeqCst);
         if let Some(t) = self.acceptor.lock().take() {
             t.join();
         }
         self.core.stop();
+        let workers = core::mem::take(&mut *self.workers.lock());
+        for (_, t) in workers {
+            t.join();
+        }
     }
 }
 

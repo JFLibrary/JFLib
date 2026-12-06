@@ -282,8 +282,9 @@ pub fn retry_valid(p: &[u8], odcid: &[u8]) -> bool {
 /// the shortest stateless reset (RFC 9000 10.3): 5 bytes that look random, the 16 of the token
 pub const MIN_RESET: usize = 21;
 
-/// a stateless reset of `len` bytes (at least MIN_RESET): what looks like a short header with
-/// random bytes, the token last; `random` fills len - 16 bytes
+/// a stateless reset: what looks like a short header with random bytes, the token last;
+/// `random` gives the bytes before the token -- at least MIN_RESET - 16 (5) of them, or what
+/// comes out is shorter than a reset may be and the peer does not take it as one
 pub fn stateless_reset(token: &[u8; 16], random: &[u8]) -> Vec<u8> {
     let mut p = Vec::with_capacity(random.len() + 16);
     p.extend_from_slice(random);

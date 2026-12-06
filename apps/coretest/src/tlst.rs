@@ -203,11 +203,15 @@ fn answers_behind_a_writer(t: &mut T) {
     const BIG: usize = 32 << 20;
     let p = pki(53);
     let go = Arc::new(AtomicBool::new(false));
-    let g2 = go.clone();
+    let ask = Arc::new(AtomicBool::new(false));
+    let (g2, a2) = (go.clone(), ask.clone());
     let (addr, th) = server(ServerConfig::new(p.server.clone()), move |r| {
         let Ok(s) = r else { return };
-        // the client's writer is stuck by now (nobody reads here): its keys are asked to change
-        plat::sleep_ms(300);
+        // once the client's writer is stuck (nobody reads here): its keys are asked to change
+        let t0 = plat::time_us();
+        while !a2.load(SeqCst) && plat::time_us() - t0 < 10_000_000 {
+            plat::sleep_ms(5);
+        }
         let _ = s.test_key_update(true);
         let t0 = plat::time_us();
         while !g2.load(SeqCst) && plat::time_us() - t0 < 10_000_000 {
@@ -231,8 +235,12 @@ fn answers_behind_a_writer(t: &mut T) {
     };
     let c = Arc::new(c);
     let (cw, cr) = (c.clone(), c.clone());
+    let began = Arc::new(AtomicBool::new(false));
+    let b2 = began.clone();
     let writer = plat::thread_spawn(0, Box::new(move || {
-        let _ = cw.write_all(&alloc::vec![0x55u8; BIG]);
+        let data = alloc::vec![0x55u8; BIG];
+        b2.store(true, SeqCst);
+        let _ = cw.write_all(&data);
     }));
     let reader = plat::thread_spawn(0, Box::new(move || {
         let mut b = [0u8; 256];
@@ -242,12 +250,31 @@ fn answers_behind_a_writer(t: &mut T) {
             }
         }
     }));
-    // the reader took the request and sealed the answer while the writer holds the socket
+    // the writer's records sealed and taken (nothing unsent while it writes them): it is in the
+    // socket's write then, stuck there a moment later -- then the server asks
     let t0 = plat::time_us();
-    while c.test_unsent() == 0 && plat::time_us() - t0 < 5_000_000 {
+    while !began.load(SeqCst) && plat::time_us() - t0 < 10_000_000 {
+        plat::sleep_ms(1);
+    }
+    // sealed (32 MB take a while) ...
+    let t0 = plat::time_us();
+    while c.test_unsent() == 0 && plat::time_us() - t0 < 3_000_000 {
+        plat::sleep_ms(1);
+    }
+    // ... and taken into the socket's write
+    let t0 = plat::time_us();
+    while c.test_unsent() != 0 && plat::time_us() - t0 < 10_000_000 {
+        plat::sleep_ms(1);
+    }
+    plat::sleep_ms(200);
+    ask.store(true, SeqCst);
+    // the reader took the request and sealed the answer while the writer holds the socket (the
+    // answer owed, apart from the writer's own records)
+    let t0 = plat::time_us();
+    while !c.test_owed() && plat::time_us() - t0 < 5_000_000 {
         plat::sleep_ms(5);
     }
-    let sealed = c.test_unsent() > 0;
+    let sealed = c.test_owed();
     go.store(true, SeqCst);
     if let Some(w) = writer {
         w.join();

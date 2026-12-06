@@ -1944,7 +1944,8 @@ pub fn targets(seed_dir: &str) -> Vec<(&'static str, Vec<Vec<u8>>, Fun)> {
                     e.encode(&fields, &mut block);
                     assert_eq!(back.decode(&block).as_deref(), Ok(&fields[..]), "HPACK: what was read does not read back the same");
                 }
-                assert!(dec.table_size() <= 4096, "a dynamic table past its size");
+                // what the entries take, within the size in use, within ours
+                assert!(dec.table_used() <= dec.table_size() && dec.table_size() <= 4096, "a dynamic table past its size");
             }
         })),
         // netpkt::h2's core fed a peer's bytes: a server a client's (preface, SETTINGS, requests,
@@ -1956,8 +1957,13 @@ pub fn targets(seed_dir: &str) -> Vec<(&'static str, Vec<Vec<u8>>, Fun)> {
             for part in d.chunks(1500) {
                 s.push(part);
                 assert!(s.footprint() < 8 << 20, "the core holds {} bytes", s.footprint());
+                // a request's end -- its HEADERS, its last DATA, its trailers -- gets the answer
                 for e in s.take_events() {
-                    if let Event::Headers { stream, end: true, .. } = e {
+                    let done = match e {
+                        Event::Headers { stream, end: true, .. } | Event::Data { stream, end: true, .. } | Event::Trailers { stream, .. } => Some(stream),
+                        _ => None,
+                    };
+                    if let Some(stream) = done {
                         s.respond(stream, &[netpkt::hpack::Field::new(b":status", b"200")], false);
                         s.send(stream, b"answer");
                         s.end(stream);
@@ -2047,8 +2053,8 @@ pub fn targets(seed_dir: &str) -> Vec<(&'static str, Vec<Vec<u8>>, Fun)> {
                     let mut block = Vec::new();
                     e.encode(0, &f, &mut block);
                     let _ = back.on_encoder(&e.take_instructions());
-                    let names = |x: &[netpkt::hpack::Field]| x.iter().map(|y| (y.name.clone(), y.value.clone())).collect::<Vec<_>>();
-                    assert!(matches!(back.decode(0, &block), Ok(Decoded::Fields(g)) if names(&g) == names(&f)), "QPACK: what was read does not read back the same");
+                    // the whole fields: never-indexed kept too
+                    assert!(matches!(back.decode(0, &block), Ok(Decoded::Fields(g)) if g == f), "QPACK: what was read does not read back the same");
                 }
                 let _ = dec.take_instructions();
             }

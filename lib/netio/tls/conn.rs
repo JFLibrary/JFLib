@@ -382,6 +382,9 @@ pub struct Conn {
     inbuf: Vec<u8>,
     hs: Vec<u8>,
     out: Vec<u8>,
+    /// TlsStream: out holds what a read sealed (a KeyUpdate's answer, an alert) that no writer
+    /// will send for it -- whoever holds the stream's write lock sends it
+    pub(crate) owed: bool,
     plain: Vec<u8>,
     rd: Option<Cipher>,
     wr: Option<Cipher>,
@@ -530,6 +533,7 @@ impl Conn {
             inbuf: Vec::new(),
             hs: Vec::new(),
             out: Vec::new(),
+            owed: false,
             plain: Vec::new(),
             rd: None,
             wr: None,
@@ -1806,6 +1810,10 @@ impl Conn {
         let c = self.cipher13(&self.s_hs)?;
         self.set_rd(Some(c));
         self.q_secret_of(Level::Handshake, false, |c| c.s_hs.as_slice());
+        // QUIC: our handshake write key too, at once -- the transport acknowledges the server's
+        // Handshake packets before its Finished (a long chain past the server's amplification
+        // budget waits for those ACKs)
+        self.q_secret_of(Level::Handshake, true, |c| c.c_hs.as_slice());
         self.state = State::ClientEe;
         Ok(())
     }
@@ -1904,9 +1912,9 @@ impl Conn {
                 self.out.extend_from_slice(&rec);
             }
         }
-        // our handshake messages go under the client handshake key
+        // our handshake messages go under the client handshake key (QUIC has it since the
+        // ServerHello)
         self.wr = Some(self.cipher13(&self.c_hs)?);
-        self.q_secret_of(Level::Handshake, true, |c| c.c_hs.as_slice());
         if self.cert_requested {
             let id = self.ccfg.as_ref().and_then(|c| c.identity.clone()).filter(|i| our_scheme(&i.key, &self.cr_algs).is_some());
             let chain: Vec<Vec<u8>> = id.as_ref().map(|i| i.chain.clone()).unwrap_or_default();

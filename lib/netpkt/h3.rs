@@ -55,6 +55,11 @@ pub const PUSH_PROMISE: u64 = 0x05;
 pub const GOAWAY: u64 = 0x07;
 pub const MAX_PUSH_ID: u64 = 0x0d;
 
+/// what our unidirectional streams may hold back past what QUIC took (a peer that gives no
+/// credit for them while its requests make QPACK feedback): past it the connection ends
+/// (H3_EXCESSIVE_LOAD) rather than grow, or cut an instruction
+const MAX_UNI_BACKLOG: usize = 256 * 1024;
+
 // unidirectional stream types (6.2)
 pub const STREAM_CONTROL: u64 = 0x00;
 pub const STREAM_PUSH: u64 = 0x01;
@@ -220,8 +225,6 @@ enum Uni {
     Control(Vec<u8>),
     Encoder,
     Decoder,
-    /// ignored (unknown or reserved type)
-    Skip,
 }
 
 /// an HTTP/3 connection
@@ -245,6 +248,8 @@ pub struct Conn {
     /// what our unidirectional streams (control, QPACK) still have to send, in order: QUIC took
     /// less than all of it; and control bytes before the control stream could open (a GOAWAY)
     uni_out: BTreeMap<u64, Vec<u8>>,
+    /// uni_out went past MAX_UNI_BACKLOG: the connection ends at the next step that may close it
+    backlog_over: bool,
     control_out: Vec<u8>,
     /// a client's MAX_PUSH_ID (never lower than before, RFC 9114 7.2.7)
     max_push: Option<u64>,
@@ -295,6 +300,7 @@ impl Conn {
             events: VecDeque::new(),
             goaway_sent: None,
             uni_out: BTreeMap::new(),
+            backlog_over: false,
             control_out: Vec::new(),
             max_push: None,
             ctl_skip: 0,
@@ -347,7 +353,9 @@ impl Conn {
     }
 
     pub fn send(&mut self, buf: &mut [u8], now: u64) -> Option<(usize, Addr)> {
-        self.uni_flush();
+        self.start();
+        self.flush_qpack();
+        self.check_backlog(now);
         self.q.send(buf, now)
     }
 
@@ -374,19 +382,35 @@ impl Conn {
 
     // ------------------------------------------------------------------ our streams
 
-    /// our control stream with SETTINGS, and the QPACK streams (once QUIC lets them open)
+    /// our control stream with SETTINGS first, then the QPACK streams, each as soon as QUIC lets
+    /// it open (a peer that allows one unidirectional stream at first gets the SETTINGS)
     fn start(&mut self) {
         if self.started {
             return;
         }
-        if self.q.can_open(false) < 3 {
-            return;
+        if self.control.is_none() && self.q.can_open(false) > 0 {
+            if let Some(c) = self.q.open(false) {
+                self.control = Some(c);
+                self.send_settings(c);
+            }
         }
-        let (Some(c), Some(e), Some(d)) = (self.q.open(false), self.q.open(false), self.q.open(false)) else { return };
-        self.started = true;
-        self.control = Some(c);
-        self.enc_stream = Some(e);
-        self.dec_stream = Some(d);
+        if self.control.is_some() && self.enc_stream.is_none() && self.q.can_open(false) > 0 {
+            if let Some(e) = self.q.open(false) {
+                self.enc_stream = Some(e);
+                self.uni_write(e, &[STREAM_QPACK_ENCODER as u8]);
+            }
+        }
+        if self.enc_stream.is_some() && self.dec_stream.is_none() && self.q.can_open(false) > 0 {
+            if let Some(d) = self.q.open(false) {
+                self.dec_stream = Some(d);
+                self.uni_write(d, &[STREAM_QPACK_DECODER as u8]);
+            }
+        }
+        self.started = self.dec_stream.is_some();
+    }
+
+    /// the control stream's type, SETTINGS, and what control bytes waited for it (a GOAWAY)
+    fn send_settings(&mut self, c: u64) {
         let mut s = Vec::new();
         for (id, v) in [
             (SETTINGS_QPACK_MAX_TABLE_CAPACITY, self.cfg.qpack_capacity as u64),
@@ -409,8 +433,6 @@ impl Conn {
         // a GOAWAY of before the stream could open follows the SETTINGS
         out.append(&mut self.control_out);
         self.uni_write(c, &out);
-        self.uni_write(e, &[STREAM_QPACK_ENCODER as u8]);
-        self.uni_write(d, &[STREAM_QPACK_DECODER as u8]);
     }
 
     /// bytes for one of our unidirectional streams: after what still waits there, and what QUIC
@@ -422,6 +444,16 @@ impl Conn {
         let n = self.q.write(id, &buf).unwrap_or(0);
         if n < buf.len() {
             self.uni_out.insert(id, buf.split_off(n));
+            if self.uni_out.values().map(|b| b.len()).sum::<usize>() > MAX_UNI_BACKLOG {
+                self.backlog_over = true;
+            }
+        }
+    }
+
+    /// the backlog of our unidirectional streams past its limit ends the connection
+    fn check_backlog(&mut self, now: u64) {
+        if self.backlog_over && !self.failed {
+            self.fail(H3_EXCESSIVE_LOAD, "our unidirectional streams' backlog past its limit", now);
         }
     }
 
@@ -433,16 +465,21 @@ impl Conn {
         }
     }
 
-    /// the QPACK instructions both ways
+    /// the QPACK instructions both ways, each taken only once its stream is open (until then
+    /// they wait in the encoder or decoder, none lost)
     fn flush_qpack(&mut self) {
         self.uni_flush();
-        let e = self.enc.take_instructions();
-        if let (Some(id), false) = (self.enc_stream, e.is_empty()) {
-            self.uni_write(id, &e);
+        if let Some(id) = self.enc_stream {
+            let e = self.enc.take_instructions();
+            if !e.is_empty() {
+                self.uni_write(id, &e);
+            }
         }
-        let d = self.dec.take_instructions();
-        if let (Some(id), false) = (self.dec_stream, d.is_empty()) {
-            self.uni_write(id, &d);
+        if let Some(id) = self.dec_stream {
+            let d = self.dec.take_instructions();
+            if !d.is_empty() {
+                self.uni_write(id, &d);
+            }
         }
     }
 
@@ -701,12 +738,19 @@ impl Conn {
                 // answer is still read (RFC 9114 4.1.1)
                 quic::Event::Stopped { id, code: H3_NO_ERROR } if !self.server && self.streams.contains_key(&id) => {}
                 quic::Event::Reset { id, code } | quic::Event::Stopped { id, code } => {
-                    if [self.peer_control, self.peer_enc, self.peer_dec].contains(&Some(id)) {
-                        self.fail(H3_CLOSED_CRITICAL_STREAM, "a critical stream reset", now);
+                    // a critical stream of the peer's reset, or one of ours stopped (6.2.1)
+                    if [self.peer_control, self.peer_enc, self.peer_dec, self.control, self.enc_stream, self.dec_stream].contains(&Some(id)) {
+                        self.fail(H3_CLOSED_CRITICAL_STREAM, "a critical stream reset or stopped", now);
                     } else if self.streams.contains_key(&id) {
                         self.events.push_back(Event::Reset { stream: id, code, by_peer: true });
+                        // both halves go: the reset read (or the rest stopped) in QUIC too, so
+                        // the stream's place comes free there
                         let _ = self.q.reset(id, H3_REQUEST_CANCELLED);
+                        let _ = self.q.stop(id, H3_REQUEST_CANCELLED);
                         self.forget(id);
+                    } else if quic::stream::is_uni(id) && self.uni.remove(&id).is_some() {
+                        // another unidirectional stream of the peer's that ended in a reset
+                        let _ = self.q.stop(id, H3_NO_ERROR);
                     }
                 }
                 quic::Event::Closed { app, code, reason, by_peer } => self.events.push_back(Event::Closed { app, code, reason, by_peer }),
@@ -738,6 +782,7 @@ impl Conn {
             }
         }
         self.flush_qpack();
+        self.check_backlog(now);
     }
 
     fn read_uni(&mut self, id: u64, now: u64) {
@@ -749,6 +794,7 @@ impl Conn {
                     if [self.peer_control, self.peer_enc, self.peer_dec].contains(&Some(id)) {
                         self.fail(H3_CLOSED_CRITICAL_STREAM, "a critical stream reset", now);
                     }
+                    self.uni.remove(&id);
                     return;
                 }
                 Err(_) => return,
@@ -810,9 +856,10 @@ impl Conn {
                         return self.fail(code, "a push stream", now);
                     }
                     _ => {
-                        // unknown and reserved types: not read (6.2)
+                        // unknown and reserved types: not read (6.2); QUIC takes care of the
+                        // rest of the stream, nothing of it is kept here
                         let _ = self.q.stop(id, H3_STREAM_CREATION_ERROR);
-                        self.uni.insert(id, Uni::Skip);
+                        self.uni.remove(&id);
                         return;
                     }
                 }
@@ -834,7 +881,6 @@ impl Conn {
                     self.fail(e.code, e.why, now);
                 }
             }
-            Uni::Skip => {}
         }
     }
 

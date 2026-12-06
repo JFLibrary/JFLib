@@ -141,10 +141,47 @@ class Hq(QuicConnectionProtocol):
                     self.transmit()
 
 
+class DecCount:
+    # pylsqpack's decoder, counting the decoder stream's bytes it makes (section acknowledgements
+    # of sections that named the dynamic table, insert count increments)
+    def __init__(self, d, qp):
+        self.d, self.qp = d, qp
+
+    def feed_header(self, sid, data):
+        out, h = self.d.feed_header(sid, data)
+        self.qp[0] += len(out)
+        return out, h
+
+    def resume_header(self, sid):
+        out, h = self.d.resume_header(sid)
+        self.qp[0] += len(out)
+        return out, h
+
+    def __getattr__(self, n):
+        return getattr(self.d, n)
+
+
+class EncCount:
+    # pylsqpack's encoder, counting the peer decoder's bytes it takes
+    def __init__(self, e, qp):
+        self.e, self.qp = e, qp
+
+    def feed_decoder(self, data):
+        self.qp[1] += len(data)
+        return self.e.feed_decoder(data)
+
+    def __getattr__(self, n):
+        return getattr(self.e, n)
+
+
 class H3(QuicConnectionProtocol):
     def __init__(self, *a, **kw):
         super().__init__(*a, **kw)
         self.h3 = H3Connection(self._quic)
+        # [our decoder's bytes, the peer decoder's bytes]: the dynamic table in use each way
+        self.qp = [0, 0]
+        self.h3._decoder = DecCount(self.h3._decoder, self.qp)
+        self.h3._encoder = EncCount(self.h3._encoder, self.qp)
         self.waiters, self.bodies, self.heads = {}, {}, {}
 
     async def get(self, authority, path):
@@ -170,6 +207,7 @@ class H3(QuicConnectionProtocol):
                     self.h3.send_headers(e.stream_id, [(b":status", b"200"), (b"content-length", str(len(body)).encode()), (b"server", b"aioquic"), (b"x-long", b"w" * 300)])
                     self.h3.send_data(e.stream_id, body, end_stream=True)
                     self.transmit()
+                    print("qpack", self.qp[0], self.qp[1], flush=True)
             elif isinstance(e, DataReceived) and e.stream_id in self.waiters:
                 self.bodies[e.stream_id].extend(e.data)
                 if e.stream_ended:
@@ -202,13 +240,21 @@ async def client(port, ca, mode, paths):
                 if mode == "keyupdate" and i == 1:
                     c._quic.request_key_update()
                 if mode == "cid" and i == 1:
+                    # aioquic changes nothing without a spare ID of the peer's: the ID in use
+                    # before and after shows whether it moved
+                    before = c._quic._peer_cid.cid
                     c.change_connection_id()
+                    print("cid", "changed" if c._quic._peer_cid.cid != before else "same", flush=True)
                 if mode == "h3":
                     h, d = await c.get("localhost", p)
                     print("status", h.get(b":status", b"").decode(), flush=True)
                     out(p, d)
                 else:
                     out(p, await c.get(p))
+        if mode == "h3":
+            # the decoder streams' bytes: the peer's sections that named the table (acknowledged)
+            # and inserts taken each way -- the dynamic table in use, not only the static one
+            print("qpack", c.qp[0], c.qp[1], flush=True)
         print("suite", c._quic.tls.key_schedule.cipher_suite.name if c._quic.tls.key_schedule else "?", flush=True)
         # a resumption needs the ticket, which comes in a frame of its own: waited for (2 s)
         if mode in ("resume", "early"):
@@ -262,6 +308,16 @@ def lines(text):
     return [l.split() for l in text.splitlines() if l.strip()]
 
 
+def qpack_into_netio(text):
+    """the last "qpack OURS PEERS" line of aioquic's side: netio's decoder sent bytes on its
+    decoder stream (it acknowledged aioquic's inserts or sections that named its dynamic table) --
+    the table netio offers in its SETTINGS is in use.  The other way cannot show with aioquic
+    1.9.2: it offers no table of its own (capacity 0, no blocked streams), so netio's encoder is
+    checked against pylsqpack (the qpack part) and against netio (coretest)"""
+    last = [l.split() for l in text.splitlines() if l.startswith("qpack ")]
+    return bool(last) and len(last[-1]) == 3 and last[-1][2].isdigit() and int(last[-1][2]) > 0
+
+
 def got_all(t, what, r, paths):
     """every path's length and digest in the output of the finished process r, and its exit
     status 0 (a client that printed them and failed after is no success)"""
@@ -298,9 +354,10 @@ def aioquic_side(t, tmp):
             got_all(t, "aioquic client: 0-RTT", r, ["/2000", "/4000"])
             t.check("early True" in r.stdout, "aioquic client: the 0-RTT data was taken", r.stdout[-300:] + r.stderr[-300:])
             r = py("client", port, ca, "keyupdate", "/100000", "/2000000", "/3000")
-            got_all(t, "aioquic client: a key update during 2 MB", r, ["/100000", "/2000000", "/3000"])
+            got_all(t, "aioquic client: a key update after the first answer, 2 MB under the new keys", r, ["/100000", "/2000000", "/3000"])
             r = py("client", port, ca, "cid", "/1000", "/500000")
-            got_all(t, "aioquic client: a new connection ID during the transfer", r, ["/1000", "/500000"])
+            got_all(t, "aioquic client: a new connection ID after the first answer, 500 KB on it", r, ["/1000", "/500000"])
+            t.check("cid changed" in r.stdout, "aioquic client: the connection ID in use did change", r.stdout[-300:])
             r = py("client", port, ca, "chacha", "/1000", "/200000")
             got_all(t, "aioquic client: ChaCha20-Poly1305 only", r, ["/1000", "/200000"])
             t.check("CHACHA20" in r.stdout, "aioquic client: the suite was ChaCha20-Poly1305", r.stdout[-200:])
@@ -337,9 +394,13 @@ def aioquic_side(t, tmp):
             stop(srv)
 
 
-def openssl_side(t, tmp):
+def openssl_side(t, tmp, asked):
     if not shutil.which("openssl"):
-        t.known.append("openssl: not installed")
+        # asked for alone (--only openssl): a run that checked nothing is a failure
+        if asked:
+            t.check(False, "openssl is installed (--only openssl)")
+        else:
+            t.known.append("openssl: not installed")
         return
     srv, port = start([str(CORETEST), "--quic-serve", "PORT", "--tls", str(tmp)])
     if not t.check(srv is not None, "netio's QUIC server starts (openssl)"):
@@ -355,12 +416,17 @@ def openssl_side(t, tmp):
         p.stdin.write(b"{fin}\n")
         p.stdin.flush()
         time.sleep(2)
+        killed = False
         try:
             out, _ = p.communicate(timeout=5)
         except subprocess.TimeoutExpired:
             p.kill()
+            killed = True
             out, _ = p.communicate()
         text = out.decode(errors="replace")
+        # one that ended by itself ended well (its output and then an error is no success); one
+        # this script had to stop is judged by its output alone
+        t.check(killed or p.returncode == 0, "openssl s_client -quic: ended without an error", f"status {p.returncode}: " + text[-300:])
         t.check(pattern(1000) in out, "openssl s_client -quic: GET /1000 answered with its 1000 bytes", text[-300:])
         t.check("Verify return code: 0" in text, "openssl s_client -quic: the handshake and the certificate", text[-600:])
         t.check("ALPN protocol: hq-interop" in text and "Protocol: QUICv1" in text, "openssl s_client -quic: QUICv1 with ALPN hq-interop", text[-300:])
@@ -378,6 +444,7 @@ def h3_side(t, tmp):
             r = py("client", port, tmp / "ca.pem", "h3", "/3000000", "/0", "/100", "/50000")
             got_all(t, "aioquic's HTTP/3 client: 3 MB, an empty body, 100 B, 50 KB", r, ["/3000000", "/0", "/100", "/50000"])
             t.check(r.stdout.count("status 200") == 4, "aioquic's HTTP/3 client: status 200 each time", r.stdout[-300:])
+            t.check(qpack_into_netio(r.stdout), "aioquic's HTTP/3 client: its requests use the dynamic table netio's server offers (acknowledged)", r.stdout[-300:])
         finally:
             stop(srv)
     if not (tmp / "pki" / "server.pem").exists():
@@ -391,6 +458,9 @@ def h3_side(t, tmp):
             t.check(r.stdout.count("status 200") == 3, "netio's HTTP/3 client at aioquic: status 200 each time", r.stdout[-300:])
         finally:
             stop(srv)
+        # what the server printed after each answer: its decoder streams' bytes by then
+        said = srv.stdout.read() if srv and srv.stdout else ""
+        t.check(qpack_into_netio(said), "netio's HTTP/3 client at aioquic: the answers use the dynamic table netio's client offers (acknowledged)", said[-300:])
 
 
 QPACK_SIDE = r'''
@@ -552,7 +622,7 @@ def main():
             aioquic_side(t, tmp)
         if a.only in (None, "openssl"):
             print("openssl")
-            openssl_side(t, tmp)
+            openssl_side(t, tmp, a.only == "openssl")
         if a.only in (None, "h3") and not a.no_python:
             print("h3")
             h3_side(t, tmp)

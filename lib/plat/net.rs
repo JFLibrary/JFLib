@@ -2489,7 +2489,9 @@ fn pktinfo_index(ctl: &[u8]) -> Option<u32> {
 impl UdpSocket {
     /// a socket on addr; a fixed port needs net.listen, port 0 (a client's) does not.  A socket whose address
     /// net.listen allows (a fixed port through the check, port 0 when a rule covers it: checked quietly) may answer
-    /// the addresses it receives datagrams from without a net.connect rule (an [`AnswerSet`] per socket)
+    /// the addresses it receives datagrams from without a net.connect rule (an [`AnswerSet`] per socket).  A
+    /// client's IPv6 socket (the unspecified address, port 0) is dual-stack on every target, as Linux and Apple
+    /// make it by default: it reaches IPv4 addresses too (IPv4-mapped), Windows' too
     pub fn bind(addr: &SocketAddr) -> NetResult<UdpSocket> {
         let listen = if addr.port != 0 {
             if !crate::policy::net_listen_allowed(addr) {
@@ -2500,6 +2502,9 @@ impl UdpSocket {
             crate::policy::net_listen_granted(addr)
         };
         let s = Sock(sys::socket(family(addr), 2, 17)?);
+        if addr.port == 0 && addr.ip == IpAddr::V6([0; 16]) {
+            let _ = sys::set_opt(s.0, sys::IPPROTO_IPV6, sys::IPV6_V6ONLY, 0);
+        }
         sys::bind_to(s.0, &encode_sockaddr(addr))?;
         let answers = (listen && crate::policy::net_restricted()).then(|| crate::sync::Mutex::new(AnswerSet::new(now_ms())));
         Ok(UdpSocket { s, bound: *addr, answers, listen })

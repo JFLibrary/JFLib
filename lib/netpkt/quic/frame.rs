@@ -85,7 +85,8 @@ impl Frame<'_> {
             Frame::StopSending { .. } => STOP_SENDING,
             Frame::Crypto { .. } => CRYPTO,
             Frame::NewToken(_) => NEW_TOKEN,
-            Frame::Stream { .. } => STREAM,
+            // the type put writes: LEN always, OFF and FIN as they are
+            Frame::Stream { offset, fin, .. } => STREAM | 0x02 | if *offset > 0 { 0x04 } else { 0 } | *fin as u64,
             Frame::MaxData(_) => MAX_DATA,
             Frame::MaxStreamData { .. } => MAX_STREAM_DATA,
             Frame::MaxStreams { bidi, .. } => if *bidi { MAX_STREAMS_BIDI } else { MAX_STREAMS_UNI },

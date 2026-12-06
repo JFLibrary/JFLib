@@ -153,6 +153,8 @@ struct St {
     /// the last request was finished (a pool's idle time counts from there)
     freed_at: u64,
     idle_from: u64,
+    /// callers holding it to open a request (Pool: not idle meanwhile)
+    leases: usize,
 }
 
 /// an HTTP/2 connection a client's requests share
@@ -168,7 +170,10 @@ impl H2Client {
     pub fn new(s: Box<dyn Stream>, timeout_ms: u32) -> Result<Arc<H2Client>, HttpError> {
         let mut cfg = core2::Config::default();
         cfg.auto_window = false;
-        let st = St { core: Conn::client(cfg), rx: BTreeMap::new(), err: None, reading: false, out: VecDeque::new(), writing: false, freed_at: plat::time_us(), idle_from: plat::time_us() };
+        let st = St { core: Conn::client(cfg), rx: BTreeMap::new(), err: None, reading: false, out: VecDeque::new(), writing: false, freed_at: plat::time_us(), idle_from: plat::time_us(), leases: 0 };
+        // the write timeout is timeout_ms for good; a reader sets its read timeout each time
+        // (the writer never touches it: a reader's shorter slice stays its own)
+        s.set_timeouts(Some(SLICE_MS), Some(timeout_ms));
         let c = Arc::new(H2Client { s, st: Mutex::new(st), cv: Condvar::new(), timeout_ms });
         let st = c.flush(c.st.lock(), None);
         if let Some(e) = st.err.clone() {
@@ -185,10 +190,24 @@ impl H2Client {
         st.err.is_none() && st.core.takes_requests()
     }
 
-    /// since when no request is open on it (None: one is)
+    /// since when no request is open on it (None: one is, or a caller holds it to open one)
     pub fn idle_since(&self) -> Option<u64> {
         let st = self.st.lock();
-        st.rx.is_empty().then_some(st.idle_from)
+        (st.rx.is_empty() && st.leases == 0).then_some(st.idle_from)
+    }
+
+    /// a caller took it to open a request: not idle until unlease (the pool does not let it go
+    /// meanwhile)
+    pub(crate) fn lease(&self) {
+        self.st.lock().leases += 1;
+    }
+
+    pub(crate) fn unlease(&self) {
+        let mut st = self.st.lock();
+        st.leases = st.leases.saturating_sub(1);
+        if st.leases == 0 && st.rx.is_empty() {
+            st.idle_from = plat::time_us();
+        }
     }
 
     /// the core's bytes join the queue; unless another thread is writing, this one sends the
@@ -202,7 +221,6 @@ impl H2Client {
             let piece: Vec<u8> = st.out.drain(..n).collect();
             st.writing = true;
             drop(st);
-            self.s.set_timeouts(Some(SLICE_MS), Some(self.timeout_ms));
             let r = self.s.write_all(&piece);
             st = self.st.lock();
             st.writing = false;
@@ -369,6 +387,10 @@ impl H2Client {
         // a place that came only after the deadline is not taken
         if deadline.is_some_and(|d| plat::time_us() >= d) {
             return Err((timed_out(), true));
+        }
+        // the connection failed already (another request's read or write): nothing goes
+        if let Some(e) = st.err.clone() {
+            return Err((e, true));
         }
         let Some(id) = st.core.request(fields, body.is_empty()) else {
             return Err((HttpError::Bad, true));
@@ -572,8 +594,12 @@ impl Srv<'_> {
     /// connection ends
     fn read(&mut self) -> bool {
         self.s.set_timeouts(Some(250), Some(self.cfg.write_ms));
+        let mut late = false;
         match self.s.read(&mut self.buf) {
             Ok(0) => self.done = true,
+            // the frame or header block begun before past read_ms when the rest comes: too late,
+            // judged before push finishes it (a request so finished never reaches the handler)
+            Ok(_) if self.late() => late = true,
             Ok(n) => {
                 self.core.push(&self.buf[..n]);
                 self.events();
@@ -581,7 +607,7 @@ impl Srv<'_> {
             Err(e) if e.kind == NetErrorKind::TimedOut => {}
             Err(_) => self.done = true,
         }
-        if !self.done && self.slow() {
+        if !self.done && (late || self.slow()) {
             // as HTTP/1.1 ends a connection too slow for its clocks
             self.core.goaway(core2::NO_ERROR);
             let _ = self.write();
@@ -625,6 +651,13 @@ impl Srv<'_> {
             self.idle_at = now;
         }
         !busy && now.saturating_sub(self.idle_at) >= idle
+    }
+
+    /// the frame unfinished, or the header block begun, before this read is past read_ms now
+    fn late(&self) -> bool {
+        let now = plat::time_us();
+        let read = self.cfg.read_ms as u64 * 1000;
+        self.partial_at.is_some_and(|t| self.core.partial() && now.saturating_sub(t) >= read) || self.block_at.is_some_and(|(b, t)| self.core.block_id() == Some(b) && now.saturating_sub(t) >= read)
     }
 
     /// the clocks stand still while this side works (a handler, a body's producer)

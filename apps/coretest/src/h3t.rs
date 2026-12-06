@@ -132,7 +132,22 @@ fn qpack_part(t: &mut T) {
     t.check("qpack: a secret is never inserted (only the capacity went)", ins.len() <= 3);
     let mut d = Decoder::new(4096, 16, 64 * 1024);
     let r = d.decode(0, &b);
-    t.check("qpack: ... and marked never-indexed", matches!(&r, Ok(Decoded::Fields(g)) if g.iter().all(|x| x.never_index)));
+    let want = alloc::vec![Field::secret(b"authorization", b"Bearer secret"), Field::secret(b"authorization", b"Bearer secret")];
+    t.check("qpack: ... both come back, marked never-indexed", matches!(&r, Ok(Decoded::Fields(g)) if *g == want));
+    // a second blocked section on a stream would replace the first: refused, the first kept
+    let mut e = Encoder::new(4096);
+    e.set_peer(4096, 16);
+    let mut d = Decoder::new(4096, 16, 64 * 1024);
+    let l = fl(&[(":method", "GET"), (":path", "/x"), ("x-blocked", "one")]);
+    let (mut b1, mut b2) = (Vec::new(), Vec::new());
+    e.encode(4, &l, &mut b1);
+    let ins = e.take_instructions();
+    e.encode(8, &l, &mut b2);
+    let first = d.decode(4, &b1);
+    let second = d.decode(4, &b2);
+    let _ = d.on_encoder(&ins);
+    let back = d.decode(4, &[]);
+    t.check("qpack: a second blocked section on a stream is refused, the first still read", matches!(first, Ok(Decoded::Blocked)) && second.is_err() && matches!(&back, Ok(Decoded::Fields(g)) if names(g) == names(&l)));
 }
 
 fn qpack_refusals(t: &mut T) {
@@ -512,6 +527,8 @@ fn h3_part(t: &mut T) {
     }
     let ok = ids.iter().enumerate().all(|(i, id)| done.get(id).is_some_and(|b| *b == pattern(1000 + i)) && ends.contains(id));
     t.check("h3: 50 requests at once, every body right and ended", ids.len() == 50 && ok);
+    // each side's SETTINGS offered a table the other's encoder used: entries inserted both ways
+    t.check("h3: the dynamic table in use both ways over HTTP/3 (each encoder inserted into the other's table)", n.c.peer_inserts() > 0 && n.server().peer_inserts() > 0);
     n.run(20);
     t.eq("h3: ... the server holds none of these bodiless requests after its answers", n.server().streams(), 0);
     t.check("h3: an interim response's fields are checked as a response's (:status 1ab refused)", matches!(n.server().informational(9999, &fl(&[(":status", "1ab")])), Err(h3::H3Error::Fields(_))));
@@ -950,7 +967,8 @@ fn netio_part(t: &mut T) {
                         gate.store(true, core::sync::atomic::Ordering::SeqCst);
                         let ha = a.as_ref().ok().map(|id| c1.head(*id, None).map(|(s, _)| s));
                         let hb = b.as_ref().ok().map(|id| c1.head(*id, None).map(|(s, _)| s));
-                        t.check("h3 netio: max_requests 1: the first of two answered, the second refused to go again", matches!(ha, Some(Ok(200))) && matches!(hb, Some(Err((_, true)))));
+                        // the refusal of the stream (HttpError::Bad), not the connection's end
+                        t.check("h3 netio: max_requests 1: the first of two answered, the second refused to go again", matches!(ha, Some(Ok(200))) && matches!(hb, Some(Err((netio::client::HttpError::Bad, true)))));
                     }
                     Err(e) => t.check(&format!("h3 netio: a client of the max_requests server ({})", e), false),
                 }
@@ -990,8 +1008,11 @@ fn netio_part(t: &mut T) {
                     Ok(c3) => {
                         let rq = netio::h2::request_fields("GET", "https", "localhost", "/10", &netio::http::Headers::new());
                         let deadline = Some(plat::time_us() + 5_000_000);
-                        let r = c3.open(&rq, &[], deadline).and_then(|id| c3.head(id, deadline).map(|(s, _)| s));
-                        t.check("h3 netio: the connection's end (H3_NO_ERROR) before the answer: the request may go again", matches!(r, Err((_, true))));
+                        // opened first, then the head: the connection's end (a network error, not a
+                        // stream's refusal) with the hint to go again
+                        let opened = c3.open(&rq, &[], deadline);
+                        let r = opened.as_ref().ok().map(|id| c3.head(*id, deadline).map(|(s, _)| s));
+                        t.check("h3 netio: the connection's end (H3_NO_ERROR) before the answer: the request may go again", matches!(r, Some(Err((netio::client::HttpError::Net(_), true)))));
                     }
                     Err(e) => t.check(&format!("h3 netio: a client of the closing server ({})", e), false),
                 }
@@ -1042,20 +1063,58 @@ fn netio_part(t: &mut T) {
         let r = url.as_ref().ok_or(HttpError::Bad).and_then(|u| c.get(u, &netio::http::Headers::new()));
         (r.map(|r| r.status), (plat::time_us() - t0) / 1000)
     };
+    // the datagrams the silent port took (the QUIC attempts), counted and gone
+    let drain = |m: &Option<plat::net::UdpSocket>| {
+        let mut b = alloc::vec![0u8; 2048];
+        let mut n = 0;
+        while m.as_ref().is_some_and(|m| m.recv_from(&mut b, 20).is_ok()) {
+            n += 1;
+        }
+        n
+    };
     let c = make(400, 0);
     let (r1, ms1) = timed(&c);
-    let (r2, ms2) = timed(&c);
-    t.check("h3 netio: an origin silent over QUIC: the first request waits connect_ms, then TCP", mute.is_some() && r1.as_ref().ok() == Some(&200) && ms1 >= 350);
-    t.check("h3 netio: ... the next goes over TCP at once (the failure remembered)", r2.as_ref().ok() == Some(&200) && ms2 < 300);
+    let tried1 = drain(&mute);
+    let (r2, _) = timed(&c);
+    let tried2 = drain(&mute);
+    t.check("h3 netio: an origin silent over QUIC: the first request tries QUIC for connect_ms, then TCP", mute.is_some() && r1.as_ref().ok() == Some(&200) && ms1 >= 350 && tried1 > 0);
+    t.check("h3 netio: ... the next goes over TCP without a QUIC attempt (the failure remembered)", r2.as_ref().ok() == Some(&200) && tried2 == 0);
     let (r3, ms3) = timed(&make(5000, 300));
     let timed_out = matches!(&r3, Err(HttpError::Net(e)) if e.kind == plat::net::NetErrorKind::TimedOut);
     t.check("h3 netio: ... a deadline of 300 ms ends the QUIC wait (connect_ms 5000): TimedOut after it", timed_out && (250..1500).contains(&ms3));
     drop(mute);
     tcp_srv.stop();
+    // a QUIC handshake this side's TLS refuses (another CA for QUIC than for TCP): an error, no
+    // TCP fall back under the other trust
+    {
+        let mut strict = netio::client::Client::new();
+        let other = crate::tlst::pki(99).ca;
+        strict.quic = Some(Arc::new(move |url: &netio::Url| netio::tls::ClientConfig::new(netio::tls::Trust::Anchors(alloc::vec![other.clone()]), &url.host)));
+        let u = netio::Url::parse(&format!("https://localhost:{}/10", addr.port));
+        let r = u.as_ref().ok_or(HttpError::Bad).and_then(|u| strict.get(u, &netio::http::Headers::new()));
+        t.check("h3 netio: a QUIC handshake our TLS refuses is an error, not a fall back to TCP", matches!(r, Err(HttpError::Tls(_))));
+    }
     // stop(): the server holds no connection after it (the clients' handles get its end)
     let before = srv.connections();
     srv.stop();
     t.check("h3 netio: stop() leaves no connection in the server's table", before > 0 && srv.connections() == 0);
+    // a raw QUIC server stopped while a handle it gave out lives: its port is free again
+    {
+        use plat::net::{IpAddr, SocketAddr};
+        let mut scfg = netio::tls::ServerConfig::new(p.server.clone());
+        scfg.alpn = alloc::vec![String::from("hq-interop")];
+        if let Ok(mut raw_srv) = netio::quic::Server::bind(&SocketAddr::new(IpAddr::LOCALHOST_V4, 0), scfg, netio::quic::Options::default()) {
+            let at = raw_srv.local_addr();
+            let mut tls = netio::tls::ClientConfig::new(netio::tls::Trust::Anchors(alloc::vec![p.ca.clone()]), "localhost");
+            tls.alpn = alloc::vec![String::from("hq-interop")];
+            let client = netio::quic::Connection::connect(&at, tls, netio::quic::Options::default());
+            let held = raw_srv.accept(3000);
+            raw_srv.stop();
+            drop(raw_srv);
+            let rebound = plat::net::UdpSocket::bind(&at).is_ok();
+            t.check("h3 netio: a stopped QUIC server's port binds again while a handle it gave out lives", client.is_ok() && held.is_some() && rebound);
+        }
+    }
 }
 
 // ------------------------------------------------------------------ tools
@@ -1180,7 +1239,8 @@ pub fn qpack_tool() -> i32 {
             }
         };
         let line: Vec<u8> = pending.drain(..=nl).collect();
-        let line = String::from(String::from_utf8_lossy(&line).trim());
+        // only the line's end goes: "decoder " keeps its empty argument (no bytes)
+        let line = String::from(String::from_utf8_lossy(&line).trim_end_matches(['\n', '\r']));
         let w: Vec<&str> = line.split(' ').collect();
         let mut out = String::new();
         match w.as_slice() {

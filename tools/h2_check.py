@@ -29,7 +29,9 @@ import os
 import random
 import shutil
 import socket
+import re
 import subprocess
+import threading
 import sys
 import tempfile
 import time
@@ -60,16 +62,28 @@ def free_port():
         return s.getsockname()[1]
 
 
+def ready(p, timeout=20):
+    """the process's first line is "ready" within `timeout` seconds; otherwise (silent, ended, another
+    line) it is killed and reaped -> whether it is ready"""
+    box = []
+    th = threading.Thread(target=lambda: box.append(p.stdout.readline()), daemon=True)
+    th.start()
+    th.join(timeout)
+    if box and box[0].strip() == "ready":
+        return True
+    p.kill()
+    p.wait()
+    return False
+
+
 def server(args):
     """coretest in a server mode on a free port; another port when that one was taken meanwhile
     (it says "ready" once it listens) -> (process, port) or (None, None)"""
     for _ in range(3):
         port = free_port()
         p = subprocess.Popen([str(CORETEST)] + [a.replace("PORT", str(port)) for a in args], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
-        if p.stdout.readline().strip() == "ready":
+        if ready(p):
             return p, port
-        p.kill()
-        p.wait()
     return None, None
 
 
@@ -161,7 +175,7 @@ def node_side(t, tmp, plain, tls, ca, pki):
         port = free_port()
         srv = subprocess.Popen(["node", str(tmp / "server.js"), str(port)] + extra, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
         try:
-            if not t.check(srv.stdout.readline().strip() == "ready", f"node server ({name}) up"):
+            if not t.check(ready(srv), f"node server ({name}) up"):
                 continue
             flags = ["--h2c"] if name == "h2c" else ["--ca", str(pki / "ca.pem")]
             r = run([str(CORETEST), "--h2-client", f"{scheme}://{host}:{port}/big"] + flags)
@@ -224,18 +238,21 @@ def hpack_side(t, tmp):
     # Python encodes, netio decodes
     blocks = tmp / "blocks.txt"
     blocks.write_text(py("blocks", n).stdout)
-    got = run([str(CORETEST), "--hpack-tool", str(blocks)]).stdout.decode().splitlines()
-    want = py("expect", n).stdout.splitlines()
+    ours = run([str(CORETEST), "--hpack-tool", str(blocks)])
+    expect = py("expect", n)
+    got, want = ours.stdout.decode().splitlines(), expect.stdout.splitlines()
     same = sum(a == b for a, b in zip(got, want))
-    t.check(len(want) == 300 and same == 300, "hpack: Python encodes 300 lists, netio decodes them", f"{same} of {len(want)} the same")
+    # both processes through, exactly 300 results, all the same (nothing more either)
+    t.check(ours.returncode == 0 and expect.returncode == 0 and len(want) == 300 and got == want, "hpack: Python encodes 300 lists, netio decodes them", f"status {ours.returncode}: {same} of {len(want)} the same, {len(got)} lines")
     # netio encodes, Python decodes
     lists = tmp / "lists.txt"
     lists.write_text(py("lists", n).stdout)
     out = tmp / "ours.txt"
-    out.write_text(run([str(CORETEST), "--hpack-tool", str(lists)]).stdout.decode())
+    enc = run([str(CORETEST), "--hpack-tool", str(lists)])
+    out.write_text(enc.stdout.decode())
     r = py("decode", n, str(out))
     # all 300 blocks read (none missing, the decoder through without an error), none different
-    t.check(r.returncode == 0 and r.stdout.split() == [n, "0"], "hpack: netio encodes 300 lists, Python decodes them", (r.stdout + r.stderr)[-300:])
+    t.check(enc.returncode == 0 and r.returncode == 0 and r.stdout.split() == [n, "0"], "hpack: netio encodes 300 lists, Python decodes them", f"status {enc.returncode}: " + (r.stdout + r.stderr)[-300:])
 
 
 def docker(args):
@@ -257,7 +274,13 @@ def h2spec_side(t, plain, tls):
         print(f"  h2spec {name}: {summary}")
         unknown = [f for f in failed if f not in known]
         t.known += [f"h2spec {name}: {f}" for f in failed if f in known]
-        t.check(" tests, " in summary and not unknown, f"h2spec {name}: every case but the known ones", "; ".join(unknown) or summary)
+        # a whole run: every case ran (none skipped), the failures counted are the ones named;
+        # without known failures the suite's own status is success too
+        m = re.search(r"(\d+) tests, (\d+) passed, (\d+) skipped, (\d+) failed", summary)
+        total, passed, skipped, nfailed = (int(x) for x in m.groups()) if m else (0, 0, 0, -1)
+        whole = total > 0 and skipped == 0 and passed + nfailed == total and nfailed == len(failed)
+        ok = whole and not unknown and (r.returncode == 0 if not known else True)
+        t.check(ok, f"h2spec {name}: every case ran, all but the known ones passed", "; ".join(unknown) or f"status {r.returncode}: {summary}")
 
 
 def main():

@@ -7,7 +7,8 @@
 //   send(buf, now) -> (len, to)        the next datagram to send (None: nothing now)
 //   timeout() / on_timeout(now)        the next timer (loss detection, ACK delay, idle, closing)
 //   open(bidi) / write / read / finish / reset / stop / take_events / close
-//   migrate(local) / key_update()      a client's new local address, a key update of our own
+//   migrate(now) / key_update()        a client's move to a new local address (its socket the
+//                                      caller's to change), a key update of our own
 //
 // The handshake is TLS 1.3 in QUIC's mode: the trait Handshake, which netio's TLS implements
 // (handshake messages per encryption level, the secrets of each level, the transport parameters

@@ -380,6 +380,54 @@ fn h2_netio(t: &mut T) {
         th.join();
     }
     t.eq("... the next one put back: one without a request stays", (plain_get(&h1, "/proto").is_ok(), pool.idle()), (true, 1));
+    // a pooled HTTP/2 connection taken by a request that waits for a place (the server's limit
+    // of streams is 0) has no stream open yet: leased, it is not pushed out for an HTTP/1.1
+    // socket put back meanwhile
+    if let Ok(l) = plat::net::TcpListener::bind(&SocketAddr::new(IpAddr::LOCALHOST_V4, 0)) {
+        let zp = l.local_addr().map_or(0, |a| a.port);
+        let halt = Arc::new(core::sync::atomic::AtomicBool::new(false));
+        let h2 = halt.clone();
+        let zero = plat::thread_spawn(64 * 1024, alloc::boxed::Box::new(move || {
+            let Ok(Some((s, _))) = l.accept_timeout(5000) else { return };
+            // SETTINGS: MAX_CONCURRENT_STREAMS 0, then silence
+            let mut f = alloc::vec![0, 0, 6, 4, 0, 0, 0, 0, 0];
+            f.extend_from_slice(&[0, 3, 0, 0, 0, 0]);
+            let _ = s.write_all(&f);
+            let t0 = plat::time_us();
+            while !h2.load(core::sync::atomic::Ordering::SeqCst) && plat::time_us() - t0 < 10_000_000 {
+                plat::sleep_ms(20);
+            }
+        }));
+        let pool = Pool::with_limits(4, 1, 60_000);
+        let zurl = at(zp, "http", "/");
+        // the first request opens a stream before the limit is known, is not answered, and
+        // leaves the connection in the pool (idle, the limit 0 known by then)
+        let mut quick = Client::new().with_pool(pool.clone());
+        quick.h2c = true;
+        quick.timeout_ms = 400;
+        let first = zurl.as_ref().ok_or(HttpError::Bad).and_then(|u| quick.get(u, &Headers::new()));
+        let mut patient = Client::new().with_pool(pool.clone());
+        patient.h2c = true;
+        patient.timeout_ms = 3000;
+        let waiter = {
+            let (c, u) = (patient.clone(), zurl.clone());
+            plat::thread_spawn(256 * 1024, alloc::boxed::Box::new(move || {
+                let _ = u.map(|u| c.get(&u, &Headers::new()));
+            }))
+        };
+        plat::sleep_ms(500);
+        let h1 = Client::new().with_pool(pool.clone());
+        let put_back = plain_get(&h1, "/proto").map(|r| r.body_bytes().to_vec());
+        let kept = pool.idle();
+        halt.store(true, core::sync::atomic::Ordering::SeqCst);
+        if let Some(w) = waiter {
+            w.join();
+        }
+        if let Some(z) = zero {
+            z.join();
+        }
+        t.check(&format!("max_idle 1: a taken HTTP/2 connection waiting for a place stays beside an HTTP/1.1 socket put back ({kept} kept)"), first.is_err() && put_back.as_deref() == Ok(&b"h1"[..]) && kept == 2);
+    }
     // per_host 0 keeps nothing, an HTTP/2 connection neither
     let none = Pool::with_limits(0, 8, 60_000);
     let mut unpooled = Client::new().with_pool(none.clone());
@@ -566,7 +614,54 @@ fn codes(out: &[u8], ty: u8) -> Vec<u32> {
     v
 }
 
+/// the last stream id of each GOAWAY a side sent
+fn goaway_lasts(out: &[u8]) -> Vec<u32> {
+    let mut v = Vec::new();
+    let mut at = 0;
+    while at + 9 <= out.len() {
+        let len = (out[at] as usize) << 16 | (out[at + 1] as usize) << 8 | out[at + 2] as usize;
+        if out[at + 3] == h2::GOAWAY && at + 9 + len <= out.len() && len >= 8 {
+            let p = &out[at + 9..];
+            v.push(u32::from_be_bytes([p[0], p[1], p[2], p[3]]) & 0x7fff_ffff);
+        }
+        at += 9 + len;
+    }
+    v
+}
+
+/// the frame types in a side's output, in order
+fn frame_types(out: &[u8]) -> Vec<u8> {
+    let mut v = Vec::new();
+    let mut at = 0;
+    while at + 9 <= out.len() {
+        let len = (out[at] as usize) << 16 | (out[at + 1] as usize) << 8 | out[at + 2] as usize;
+        v.push(out[at + 3]);
+        at += 9 + len;
+    }
+    v
+}
+
 fn h2_refusals(t: &mut T) {
+    // a GOAWAY (NO_ERROR) after stream 1, stream 3 coming after it (not taken), then a
+    // connection error: its GOAWAY keeps the first one's last stream, 1
+    let mut s = raw_server(Config::default());
+    let mut e = Encoder::new();
+    s.push(&fr(h2::HEADERS, h2::END_HEADERS | h2::END_STREAM, 1, &block(&mut e, &req("GET", "/"))));
+    s.goaway(h2::NO_ERROR);
+    s.push(&fr(h2::HEADERS, h2::END_HEADERS | h2::END_STREAM, 3, &block(&mut e, &req("GET", "/late"))));
+    s.push(&fr(h2::WINDOW_UPDATE, 0, 0, &[0, 0, 0, 0]));
+    let out = s.take_out();
+    t.eq("a connection error after a GOAWAY: its last stream stays the first GOAWAY's", goaway_lasts(&out), alloc::vec![1, 1]);
+    // after a fatal GOAWAY nothing more goes: an answer to an open stream is refused
+    let mut s = raw_server(Config::default());
+    let mut e = Encoder::new();
+    s.push(&fr(h2::HEADERS, h2::END_HEADERS | h2::END_STREAM, 1, &block(&mut e, &req("GET", "/"))));
+    let _ = s.take_out();
+    s.goaway(h2::INTERNAL_ERROR);
+    let answered = s.respond(1, &fields(&[(":status", "200")]), true);
+    s.send(1, b"late");
+    let types = frame_types(&s.take_out());
+    t.eq("after a fatal GOAWAY: no answer, nothing after it", (answered, types), (false, alloc::vec![h2::GOAWAY]));
     let mut s = Conn::server(Config::default());
     s.push(b"GET / HTTP/1.1\r\nHost: x\r\n\r\n");
     t.eq("HTTP/1.1 instead of the preface: PROTOCOL_ERROR", codes(&s.take_out(), h2::GOAWAY), alloc::vec![h2::PROTOCOL_ERROR]);
@@ -1104,7 +1199,8 @@ fn h2_client_waits(t: &mut T) {
     if let Some(l) = bound(t, TcpListener::bind(&local(0)).ok()) {
         let port = l.local_addr().map_or(0, |a| a.port);
         let th = plat::thread_spawn(64 * 1024, alloc::boxed::Box::new(move || {
-            if let Ok((s, _)) = l.accept() {
+            // a client that never connects (it failed before) leaves the thread in 5 s
+            if let Ok(Some((s, _))) = l.accept_timeout(5000) {
                 plat::sleep_ms(2500);
                 drop(s);
             }
@@ -1150,7 +1246,7 @@ fn h2_client_waits(t: &mut T) {
         let stop = Arc::new(core::sync::atomic::AtomicBool::new(false));
         let halt = stop.clone();
         let th = plat::thread_spawn(256 * 1024, alloc::boxed::Box::new(move || {
-            let Ok((s, _)) = l.accept() else { return };
+            let Ok(Some((s, _))) = l.accept_timeout(5000) else { return };
             let mut one = Config::default();
             one.max_concurrent = 1;
             let mut core = Conn::server(one);
@@ -1203,13 +1299,16 @@ fn h2_client_waits(t: &mut T) {
             // the one stream held again, then the server's GOAWAY: a request waiting for a place
             // gives up at once (it may go on a new connection), not after timeout_ms
             let bye = request_fields("GET", "http", "localhost", "/later-bye", &Headers::new());
-            if let Ok(id) = h.open(&bye, &[], None) {
-                let _ = h.head(id, Some(plat::time_us() + 300_000));
-                let t0 = plat::time_us();
-                let r = h.open(&now, &[], None);
-                let ms = (plat::time_us() - t0) / 1000;
-                t.check("... a GOAWAY while its one stream is held: the waiting request gives up at once, to go again", matches!(r, Err((_, true))) && ms < 500);
-                h.finish(id);
+            match h.open(&bye, &[], None) {
+                Ok(id) => {
+                    let _ = h.head(id, Some(plat::time_us() + 300_000));
+                    let t0 = plat::time_us();
+                    let r = h.open(&now, &[], None);
+                    let ms = (plat::time_us() - t0) / 1000;
+                    t.check("... a GOAWAY while its one stream is held: the waiting request gives up at once, to go again", matches!(r, Err((_, true))) && ms < 500);
+                    h.finish(id);
+                }
+                Err(e) => t.check(&format!("... /later-bye opened on the freed stream ({})", e.0), false),
             }
         }
         stop.store(true, core::sync::atomic::Ordering::Relaxed);
@@ -1222,7 +1321,7 @@ fn h2_client_waits(t: &mut T) {
     if let Some(l) = bound(t, TcpListener::bind(&local(0)).ok()) {
         let port = l.local_addr().map_or(0, |a| a.port);
         let th = plat::thread_spawn(64 * 1024, alloc::boxed::Box::new(move || {
-            let Ok((s, _)) = l.accept() else { return };
+            let Ok(Some((s, _))) = l.accept_timeout(5000) else { return };
             if s.write_all(&fr(h2::SETTINGS, 0, 0, &[0, 3, 0, 0, 0, 0])).is_err() {
                 return;
             }
@@ -1256,7 +1355,7 @@ fn h2_client_waits(t: &mut T) {
         let stop = Arc::new(core::sync::atomic::AtomicBool::new(false));
         let halt = stop.clone();
         let th = plat::thread_spawn(64 * 1024, alloc::boxed::Box::new(move || {
-            let Ok((s, _)) = l.accept() else { return };
+            let Ok(Some((s, _))) = l.accept_timeout(5000) else { return };
             let _ = s.write_all(&fr(h2::SETTINGS, 0, 0, &[]));
             while !halt.load(core::sync::atomic::Ordering::Relaxed) {
                 plat::sleep_ms(20);
@@ -1307,7 +1406,7 @@ fn h2_client_waits(t: &mut T) {
             });
             let ms = (plat::time_us() - t0) / 1000;
             let by_dog = fired.load(core::sync::atomic::Ordering::SeqCst);
-            t.check("one request's write blocked: another keeps its deadline (TimedOut after 500 ms)", !by_dog && entered.load(core::sync::atomic::Ordering::Relaxed) && r.as_ref().err().is_some_and(|e| timed_out(&e.0)) && ms < 1500);
+            t.check(&format!("one request's write blocked: another keeps its deadline (TimedOut after 500 ms: {ms} ms)"), !by_dog && entered.load(core::sync::atomic::Ordering::Relaxed) && r.as_ref().err().is_some_and(|e| timed_out(&e.0)) && (450..1500).contains(&ms));
             open.store(true, core::sync::atomic::Ordering::SeqCst);
             stop.store(true, core::sync::atomic::Ordering::Relaxed);
             if let Some(a) = a {

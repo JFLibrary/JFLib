@@ -49,6 +49,8 @@ pub enum Sent {
     /// (Conn's path generation: an ACK after a move is not the new path's)
     MtuProbe(usize, u64),
     PathChallenge,
+    /// a PATH_RESPONSE (not sent again when lost: the peer's challenge comes again)
+    PathResponse,
 }
 
 /// a packet sent and not yet acknowledged or lost
@@ -119,7 +121,8 @@ impl Rtt {
         }
         self.min = self.min.min(latest);
         let mut adjusted = latest;
-        if latest >= self.min + ack_delay {
+        // latest - min (never negative now) against the delay: no sum that could overflow
+        if latest - self.min >= ack_delay {
             adjusted = latest - ack_delay;
         }
         let diff = self.smoothed.abs_diff(adjusted);
@@ -248,8 +251,8 @@ impl Space {
         } else if self.sent.len() >= MAX_IN_FLIGHT_PACKETS {
             // ACK-only packets are kept only for the ACKs of ACKs: a peer that acknowledges
             // none of them does not make them pile up -- the oldest goes (ack-eliciting ones
-            // are bounded by the congestion window)
-            if let Some(old) = self.sent.iter().find(|(_, q)| !q.ack_eliciting).map(|(k, _)| *k) {
+            // are bounded before they are built; a padded one stays, its bytes in flight)
+            if let Some(old) = self.sent.iter().find(|(_, q)| !q.ack_eliciting && !q.in_flight).map(|(k, _)| *k) {
                 self.sent.remove(&old);
             }
         }
@@ -386,8 +389,9 @@ pub fn persistent_duration(rtt: &Rtt, max_ack_delay: u64) -> u64 {
     (rtt.pto_base() + max_ack_delay) * PERSISTENT_THRESHOLD
 }
 
-/// as persistent_over, within one batch of losses alone
-pub fn persistent(lost: &[(u64, SentPacket)], acked_pns: &[u64], rtt: &Rtt, max_ack_delay: u64) -> bool {
+/// as persistent_over, within one batch of losses; `acked`: the packets acknowledged, this ACK's
+/// and the earlier ones still kept (Space::acked_rec) -- one between two losses breaks their run
+pub fn persistent(lost: &[(u64, SentPacket)], acked: &super::Ranges, rtt: &Rtt, max_ack_delay: u64) -> bool {
     let Some(first_sample) = rtt.first else { return false };
     let el: Vec<&(u64, SentPacket)> = lost.iter().filter(|(_, p)| p.ack_eliciting && p.time > first_sample).collect();
     if el.len() < 2 {
@@ -397,7 +401,9 @@ pub fn persistent(lost: &[(u64, SentPacket)], acked_pns: &[u64], rtt: &Rtt, max_
     // the longest run of lost packets with no acknowledged one between them
     let mut start = 0;
     for i in 1..el.len() {
-        let broken = acked_pns.iter().any(|a| *a > el[i - 1].0 && *a < el[i].0);
+        let (lo, hi) = (el[i - 1].0, el[i].0);
+        let l = &acked.list;
+        let broken = l.get(l.partition_point(|r| r.1 <= lo.saturating_add(1))).is_some_and(|&(s, _)| s.max(lo + 1) < hi);
         if broken {
             start = i;
             continue;

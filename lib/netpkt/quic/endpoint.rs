@@ -26,13 +26,14 @@ pub fn reset_token(key: &[u8; 32], cid: &[u8]) -> [u8; 16] {
 /// what a token proved
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum TokenKind {
-    /// of our Retry: the client's original Destination Connection ID
-    Retry(Vec<u8>),
+    /// of our Retry: the client's original Destination Connection ID, and the Source
+    /// Connection ID the Retry gave (the second Initial's Destination)
+    Retry { odcid: Vec<u8>, retry_scid: Vec<u8> },
     /// of NEW_TOKEN on an earlier connection
     New,
 }
 
-const TOKEN_FORMAT: u8 = 1;
+const TOKEN_FORMAT: u8 = 2;
 /// a Retry token lasts 10 seconds, a NEW_TOKEN token a day
 pub const RETRY_TOKEN_MS: u64 = 10_000;
 pub const NEW_TOKEN_MS: u64 = 86_400_000;
@@ -62,13 +63,15 @@ impl Tokens {
         Tokens { key }
     }
 
-    fn seal(&self, kind: u8, addr: &Addr, odcid: &[u8], now_ms: u64, nonce: [u8; 12]) -> Vec<u8> {
+    fn seal(&self, kind: u8, addr: &Addr, odcid: &[u8], rscid: &[u8], now_ms: u64, nonce: [u8; 12]) -> Vec<u8> {
         let mut plain = Vec::new();
         plain.push(TOKEN_FORMAT);
         plain.push(kind);
         plain.extend_from_slice(&now_ms.to_be_bytes());
         plain.push(odcid.len() as u8);
         plain.extend_from_slice(odcid);
+        plain.push(rscid.len() as u8);
+        plain.extend_from_slice(rscid);
         let sealed = ::crypto::aead::seal(&self.key, &nonce, &aad(addr, kind == b'R'), &plain);
         let mut t = Vec::with_capacity(12 + sealed.len());
         t.push(kind);
@@ -77,14 +80,15 @@ impl Tokens {
         t
     }
 
-    /// a Retry's token for a client at `addr` whose first Initial went to `odcid`
-    pub fn retry_token(&self, addr: &Addr, odcid: &[u8], now_ms: u64, nonce: [u8; 12]) -> Vec<u8> {
-        self.seal(b'R', addr, odcid, now_ms, nonce)
+    /// a Retry's token for a client at `addr` whose first Initial went to `odcid`, the Retry
+    /// giving it `retry_scid` (its second Initial must go to that one)
+    pub fn retry_token(&self, addr: &Addr, odcid: &[u8], retry_scid: &[u8], now_ms: u64, nonce: [u8; 12]) -> Vec<u8> {
+        self.seal(b'R', addr, odcid, retry_scid, now_ms, nonce)
     }
 
     /// a token for NEW_TOKEN (its next connections from the same address skip the Retry)
     pub fn new_token(&self, addr: &Addr, now_ms: u64, nonce: [u8; 12]) -> Vec<u8> {
-        self.seal(b'N', addr, &[], now_ms, nonce)
+        self.seal(b'N', addr, &[], &[], now_ms, nonce)
     }
 
     /// a token of ours, fresh, for this address (None: not one, another address, too old)
@@ -105,11 +109,13 @@ impl Tokens {
         let at = u64::from_be_bytes(plain[2..10].try_into().ok()?);
         let n = plain[10] as usize;
         let odcid = plain.get(11..11 + n)?;
+        let m = *plain.get(11 + n)? as usize;
+        let rscid = plain.get(12 + n..12 + n + m)?;
         let life = if kind == b'R' { RETRY_TOKEN_MS } else { NEW_TOKEN_MS };
         if now_ms < at.saturating_sub(1000) || now_ms - at.min(now_ms) > life {
             return None;
         }
-        Some(if kind == b'R' { TokenKind::Retry(Vec::from(odcid)) } else { TokenKind::New })
+        Some(if kind == b'R' { TokenKind::Retry { odcid: Vec::from(odcid), retry_scid: Vec::from(rscid) } } else { TokenKind::New })
     }
 }
 
@@ -179,7 +185,10 @@ pub fn unknown(d: &[u8], from: &Addr, policy: &Policy, now_ms: u64, random: [u8;
             let checked = if h.token.is_empty() { None } else { policy.tokens.check(h.token, from, now_ms) };
             let first = |odcid: &[u8], retried: bool, validated: bool| First { dcid: Vec::from(h.dcid), scid: Vec::from(h.scid), odcid: Vec::from(odcid), retried, validated, from: *from };
             match checked {
-                Some(TokenKind::Retry(odcid)) => Action::Accept(first(&odcid, true, true)),
+                // the second Initial goes to the ID the Retry gave (RFC 9000 7.3: that ID becomes
+                // retry_source_connection_id); another with the token is refused
+                Some(TokenKind::Retry { odcid, retry_scid }) if retry_scid == h.dcid => Action::Accept(first(&odcid, true, true)),
+                Some(TokenKind::Retry { .. }) => Action::Answer(initial_close(h.dcid, h.scid, &random[8..8 + CID_LEN], INVALID_TOKEN)),
                 Some(TokenKind::New) => Action::Accept(first(h.dcid, false, true)),
                 // a Retry token that does not hold (expired, another address): the client took a
                 // Retry already and would ignore a second one -- INVALID_TOKEN at once instead
@@ -191,7 +200,7 @@ pub fn unknown(d: &[u8], from: &Addr, policy: &Policy, now_ms: u64, random: [u8;
                     scid.copy_from_slice(&random[8..8 + CID_LEN]);
                     let mut nonce = [0u8; 12];
                     nonce.copy_from_slice(&random[16..28]);
-                    let token = policy.tokens.retry_token(from, h.dcid, now_ms, nonce);
+                    let token = policy.tokens.retry_token(from, h.dcid, &scid, now_ms, nonce);
                     Action::Answer(packet::retry(h.dcid, h.scid, &scid, &token, random[5]))
                 }
                 None => Action::Accept(first(h.dcid, false, false)),

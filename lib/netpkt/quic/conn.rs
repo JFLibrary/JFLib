@@ -30,6 +30,8 @@ const MAX_REMOTE_CIDS: u64 = 8;
 const MAX_RETIRE_PENDING: usize = 32;
 /// PATH_RESPONSEs waiting to go (more challenges are not answered)
 const MAX_RESPONSES: usize = 8;
+/// addresses off the path whose PATH_CHALLENGEs are answered, each with its budget (RFC 9000 8.1)
+const MAX_FOREIGN: usize = 4;
 /// packets kept until their keys come
 const MAX_UNDECRYPTABLE: usize = 16;
 /// the ack-eliciting packets after which an ACK goes at once (RFC 9000 13.2.2)
@@ -289,6 +291,8 @@ struct Path {
     /// a PATH_CHALLENGE of ours: its data, until when it waits, whether to send it (again)
     challenge: Option<([u8; 8], u64)>,
     challenge_pending: bool,
+    /// the challenge went in a datagram of 1200 bytes at least
+    challenge_full: bool,
     mtu: usize,
     /// the next PROBE_SIZES entry its MTU search tries (past the end: none, or done)
     mtu_index: usize,
@@ -309,7 +313,7 @@ struct Probe {
 
 impl Path {
     fn new(addr: Addr, validated: bool) -> Path {
-        Path { addr, validated, recv: 0, sent: 0, challenge: None, challenge_pending: false, mtu: MIN_DATAGRAM, mtu_index: PROBE_SIZES.len() }
+        Path { addr, validated, recv: 0, sent: 0, challenge: None, challenge_pending: false, challenge_full: false, mtu: MIN_DATAGRAM, mtu_index: PROBE_SIZES.len() }
     }
 
     /// the bytes it may carry now (3 times what came, until validated)
@@ -384,6 +388,11 @@ pub struct Conn {
     /// goes up with every change of the path in use (an MTU probe's ACK counts for its own)
     path_gen: u64,
     responses: Vec<(Addr, [u8; 8])>,
+    /// addresses off the path that sent PATH_CHALLENGEs: the bytes that came from each and the
+    /// bytes answered to it (at most 3 times as many: RFC 9000 8.1, an address not validated)
+    foreign: Vec<(Addr, u64, u64)>,
+    /// this datagram counted already for its address's budget
+    dgram_counted: bool,
     /// a client: the server's preferred address it may move to
     preferred: Option<PreferredAddress>,
 
@@ -531,6 +540,8 @@ impl Conn {
             probe: None,
             path_gen: 0,
             responses: Vec::new(),
+            foreign: Vec::new(),
+            dgram_counted: false,
             preferred: None,
             rtt: Rtt::default(),
             cc: Congestion::new(MIN_DATAGRAM),
@@ -967,12 +978,14 @@ impl Conn {
         self.streams.get(&id).and_then(|s| s.recv.as_ref()).map_or(0, |r| r.ready())
     }
 
-    /// the bytes a stream of ours takes now
-    /// the most a stream's send buffer holds (Config::send_buffer)
+    /// the most a stream's send buffer holds (Config::send_buffer), full or not: what a stream
+    /// takes now is writable's
     pub fn send_capacity(&self) -> usize {
         self.cfg.send_buffer
     }
 
+    /// the bytes a stream of ours takes now (its buffer's room; 0 once it ended, was reset or
+    /// stopped)
     pub fn writable(&self, id: u64) -> usize {
         self.streams.get(&id).and_then(|s| s.send.as_ref()).map_or(0, |s| if s.fin || s.reset.is_some() || s.stopped.is_some() { 0 } else { self.cfg.send_buffer.saturating_sub(s.buffered()) })
     }
@@ -1075,6 +1088,22 @@ impl Conn {
             Level::App => Kind::Short,
         };
         let from = self.path.addr;
+        if let Err(e) = self.frames(kind, level, payload, from, now) {
+            self.fail(e.0, e.1, now);
+        }
+    }
+
+    /// (tests) as test_frames, as if they came in a datagram of `dgram_len` bytes from `from`
+    #[doc(hidden)]
+    pub fn test_frames_from(&mut self, level: Level, payload: &[u8], from: Addr, dgram_len: u64, now: u64) {
+        let kind = match level {
+            Level::Initial => Kind::Initial,
+            Level::Handshake => Kind::Handshake,
+            Level::Early => Kind::ZeroRtt,
+            Level::App => Kind::Short,
+        };
+        self.dgram_len = dgram_len;
+        self.dgram_counted = false;
         if let Err(e) = self.frames(kind, level, payload, from, now) {
             self.fail(e.0, e.1, now);
         }
@@ -1280,6 +1309,7 @@ impl Conn {
         }
         self.stats.recv_bytes += datagram.len() as u64;
         self.dgram_len = datagram.len() as u64;
+        self.dgram_counted = false;
         // bytes from the current path count for its anti-amplification limit (RFC 8.1)
         if from == self.path.addr {
             self.path.recv += datagram.len() as u64;
@@ -1406,9 +1436,10 @@ impl Conn {
             Kind::Handshake => HANDSHAKE,
             _ => APP,
         };
-        // a server's Initial carries no token (RFC 9000 17.2.2)
+        // a server's Initial carries no token (RFC 9000 17.2.2): dropped, never a connection
+        // error -- nothing has authenticated it yet, and one injected must not end the connection
         if kind == Kind::Initial && !self.server && token_len != 0 {
-            return Err((PROTOCOL_VIOLATION, "a server's Initial with a token"));
+            return Ok(false);
         }
         if kind == Kind::ZeroRtt && !self.server {
             return Ok(false);
@@ -1453,6 +1484,10 @@ impl Conn {
         let mut work = Vec::from(&p[..end]);
         let Some((pn_len, truncated)) = packet::unprotect(&mut work, pn_offset, end, &hp) else { return Ok(false) };
         let pn = packet::decode_pn(self.spaces[space].largest, truncated, pn_len);
+        // past the packet number space (2^62 - 1 the largest): dropped before it is opened
+        if pn > (1u64 << 62) - 1 {
+            return Ok(false);
+        }
         let hdr_end = pn_offset + pn_len;
         if end < hdr_end + 16 {
             return Ok(false);
@@ -1784,6 +1819,20 @@ impl Conn {
             Frame::NewConnectionId { seq, retire_prior_to, cid, token } => self.on_new_cid(seq, retire_prior_to, cid, token)?,
             Frame::RetireConnectionId(seq) => self.on_retire_cid(seq)?,
             Frame::PathChallenge(d) => {
+                // from off the path: the datagram counts once for that address's budget
+                if from != self.path.addr && !self.dgram_counted {
+                    self.dgram_counted = true;
+                    let n = self.dgram_len;
+                    match self.foreign.iter_mut().find(|f| f.0 == from) {
+                        Some(f) => f.1 = f.1.saturating_add(n),
+                        None => {
+                            if self.foreign.len() >= MAX_FOREIGN {
+                                self.foreign.remove(0);
+                            }
+                            self.foreign.push((from, n, 0));
+                        }
+                    }
+                }
                 if self.responses.len() < MAX_RESPONSES {
                     self.responses.push((from, d));
                 }
@@ -1794,13 +1843,23 @@ impl Conn {
                 if self.probe.as_ref().is_some_and(|p| p.data == d) {
                     self.adopt_probe();
                 } else if self.path.challenge.is_some_and(|c| c.0 == d) {
-                    self.path.challenge = None;
-                    self.path.challenge_pending = false;
-                    if !self.path.validated {
-                        self.path.validated = true;
+                    // the address is validated; the path is, with the smallest MTU, only by
+                    // the answer to a challenge of 1200 bytes -- one that went smaller (the
+                    // budget of an address not validated) is followed by one that does, and
+                    // the old path stays until it is answered (RFC 9000 8.2.1, 9.3)
+                    self.path.validated = true;
+                    if self.path.challenge_full {
+                        self.path.challenge = None;
+                        self.path.challenge_pending = false;
+                        self.old_path = None;
+                        self.events.push_back(Event::Migrated(self.path.addr));
+                    } else {
+                        let mut data = [0u8; 8];
+                        self.rng.fill(&mut data);
+                        let wait = (3 * self.pto_duration()).max(1_000_000);
+                        self.path.challenge = Some((data, now + wait));
+                        self.path.challenge_pending = true;
                     }
-                    self.old_path = None;
-                    self.events.push_back(Event::Migrated(self.path.addr));
                 }
             }
             Frame::Close { app, code, reason, .. } => {
@@ -2050,10 +2109,12 @@ impl Conn {
         self.path.challenge_pending = false;
         match self.old_path.take() {
             Some(old) => {
-                // the path it was on, with its MTU and its search as they stood
+                // the path it was on, with its MTU and its search as they stood (the congestion
+                // controller's datagram size its MTU again)
                 self.path = old;
                 self.path_gen += 1;
                 self.mtu_probe = None;
+                self.cc.max_datagram = self.path.mtu;
                 self.events.push_back(Event::Migrated(self.path.addr));
             }
             None if !self.path.validated => self.fail(NO_ERROR, "no path to the peer", now),
@@ -2067,7 +2128,8 @@ impl Conn {
             return Err((PROTOCOL_VIOLATION, "an ACK of a packet never sent"));
         }
         let ack_delay = if space == APP {
-            let d = delay.checked_shl(self.peer_ack_exp as u32).unwrap_or(u64::MAX);
+            // scaled without overflow (a huge field saturates, then the cap holds once confirmed)
+            let d = delay.saturating_mul(1u64 << self.peer_ack_exp.min(63));
             if self.confirmed { d.min(self.peer_max_ack_delay) } else { d }
         } else {
             0
@@ -2098,7 +2160,7 @@ impl Conn {
         }
         self.spaces[space].flight.note_acked(&acked_pns, r.lost.iter().map(|(pn, _)| *pn).min());
         if !r.lost.is_empty() {
-            let pc = recovery::persistent(&r.lost, &acked_pns, &self.rtt, self.peer_max_ack_delay) | self.persistent_over(space, &r.lost);
+            let pc = recovery::persistent(&r.lost, &self.spaces[space].flight.acked_rec, &self.rtt, self.peer_max_ack_delay) | self.persistent_over(space, &r.lost);
             self.on_lost(space, r.lost, now);
             if pc {
                 self.cc.on_persistent();
@@ -2232,7 +2294,7 @@ impl Conn {
                     self.new_tokens.push(t.clone());
                 }
             }
-            Sent::Ack(_) | Sent::Ping => {}
+            Sent::Ack(_) | Sent::Ping | Sent::PathResponse => {}
             Sent::MtuProbe(_, on) if *on != self.path_gen => {}
             Sent::MtuProbe(..) => {
                 if let Some((size, n)) = self.mtu_probe.take() {
@@ -2572,19 +2634,31 @@ impl Conn {
                 return (n > 0).then_some((n, to));
             }
         }
-        // a PATH_RESPONSE to an address that is not the path's goes alone
-        if let Some(i) = self.responses.iter().position(|r| r.0 != self.path.addr) {
+        // PATH_RESPONSEs to an address that is not the path's go alone, all of them to it in one
+        // datagram, padded only within 3 times what came from it (RFC 9000 8.1, 8.2.2); without
+        // that budget none goes
+        if let Some(to) = self.responses.iter().find(|r| r.0 != self.path.addr).map(|r| r.0) {
+            let answers: Vec<[u8; 8]> = self.responses.iter().filter(|r| r.0 == to).map(|r| r.1).collect();
+            self.responses.retain(|r| r.0 != to);
             if self.one_rtt.is_some() {
-                let (to, d) = self.responses.remove(i);
+                let budget = self.foreign.iter().find(|f| f.0 == to).map_or(0, |f| f.1.saturating_mul(3).saturating_sub(f.2));
                 let mut payload = Vec::new();
-                frame::put(&mut payload, &Frame::PathResponse(d));
+                for d in answers {
+                    frame::put(&mut payload, &Frame::PathResponse(d));
+                }
                 let dcid = self.dcid.clone();
-                let dg = self.build_lone(&dcid, payload, buf.len());
-                let n = dg.len().min(buf.len());
-                buf[..n].copy_from_slice(&dg[..n]);
-                return (n > 0).then_some((n, to));
+                // the packet unpadded: header with the longest packet number, frames, tag
+                let least = 1 + dcid.len() + 4 + payload.len() + 16;
+                if budget >= least as u64 && buf.len() >= least {
+                    let dg = self.build_lone(&dcid, payload, buf.len().min(budget.min(usize::MAX as u64) as usize));
+                    let n = dg.len().min(buf.len());
+                    buf[..n].copy_from_slice(&dg[..n]);
+                    if let Some(f) = self.foreign.iter_mut().find(|f| f.0 == to) {
+                        f.2 = f.2.saturating_add(n as u64);
+                    }
+                    return (n > 0).then_some((n, to));
+                }
             }
-            self.responses.remove(i);
         }
         let d = self.build_datagram(buf.len(), now)?;
         let n = d.len();
@@ -2723,7 +2797,10 @@ impl Conn {
         }
         let probe = self.spaces.iter().any(|s| s.probes > 0);
         let paced = now < self.cc.pace_at() && !probe;
-        let cc_ok = probe || (self.cc.can_send(self.path.mtu) && !paced);
+        // the packets that elicit ACKs in flight are bounded too (MAX_IN_FLIGHT_PACKETS: their
+        // records, the work of each ACK and PTO); ACKs and probes still go, an ACK frees room
+        let in_flight: usize = self.spaces.iter().map(|s| s.flight.ack_eliciting_in_flight).sum();
+        let cc_ok = probe || (self.cc.can_send(self.path.mtu) && !paced && in_flight < recovery::MAX_IN_FLIGHT_PACKETS);
         let mut packets: Vec<Building> = Vec::new();
         let mut used = 0;
         let levels: [(Kind, usize); 3] = [(Kind::Initial, INITIAL), (Kind::Handshake, HANDSHAKE), (Kind::Short, APP)];
@@ -2786,8 +2863,11 @@ impl Conn {
             return None;
         }
         // a client's datagram with an Initial, a server's with an ack-eliciting Initial: 1200
-        // bytes (RFC 9000 14.1)
-        let pad = packets.iter().any(|b| b.kind == Kind::Initial && (!self.server || b.ack_eliciting));
+        // bytes (RFC 9000 14.1); one with a PATH_CHALLENGE or PATH_RESPONSE too, as far as the
+        // path's budget lets it (RFC 9000 8.2.1, 8.2.2)
+        let path_frames = packets.iter().any(|b| b.sent.iter().any(|s| matches!(s, Sent::PathChallenge | Sent::PathResponse)));
+        let pad = path_frames || packets.iter().any(|b| b.kind == Kind::Initial && (!self.server || b.ack_eliciting));
+        let mut padded = None;
         if pad {
             let target = MIN_DATAGRAM.min(limit.max(used));
             for _ in 0..3 {
@@ -2798,18 +2878,23 @@ impl Conn {
                 if let Some(last) = packets.last_mut() {
                     let n = last.payload.len() + target - total;
                     last.payload.resize(n, 0);
+                    padded = Some(packets.len() - 1);
                 }
             }
         }
         let mut out = Vec::new();
-        for b in &packets {
+        for (i, b) in packets.iter().enumerate() {
             let before = out.len();
             self.seal(b, &mut out);
             let size = out.len() - before;
-            // ACK-only packets are not in flight (RFC 9002 2)
-            let sp = SentPacket { time: now, size, ack_eliciting: b.ack_eliciting, in_flight: b.ack_eliciting, frames: b.sent.clone() };
-            if b.ack_eliciting {
+            // ACK-only packets are not in flight, padded ones are (RFC 9002 2): their bytes
+            // count for the window, though they set no PTO
+            let in_flight = b.ack_eliciting || padded == Some(i);
+            let sp = SentPacket { time: now, size, ack_eliciting: b.ack_eliciting, in_flight, frames: b.sent.clone() };
+            if in_flight {
                 self.cc.on_sent(size, now, &self.rtt);
+            }
+            if b.ack_eliciting {
                 if !self.sent_since_recv {
                     self.sent_since_recv = true;
                     self.idle_at = self.idle_from(now);
@@ -2827,6 +2912,11 @@ impl Conn {
         }
         if !self.path.validated {
             self.path.sent += out.len() as u64;
+        }
+        // a PATH_CHALLENGE of the path in a datagram of 1200 bytes: its answer proves the
+        // smallest MTU as well as the address
+        if out.len() >= MIN_DATAGRAM && packets.iter().any(|b| b.sent.contains(&Sent::PathChallenge)) {
+            self.path.challenge_full = true;
         }
         self.stats.sent_bytes += out.len() as u64;
         Some(out)
@@ -2911,6 +3001,7 @@ impl Conn {
                 }
                 let (_, d) = self.responses.remove(i);
                 frame::put(&mut b.payload, &Frame::PathResponse(d));
+                b.sent.push(Sent::PathResponse);
                 b.ack_eliciting = true;
             }
         }
@@ -3075,17 +3166,26 @@ impl Conn {
                         let limit = send.max;
                         put!(Frame::StreamDataBlocked { id, limit }, Sent::StreamDataBlocked(id));
                     } else if credit == 0 && self.data_blocked_at != Some(self.tx_max_data) {
-                        self.data_blocked_at = Some(self.tx_max_data);
-                        self.data_blocked_pending = Some(self.tx_max_data);
+                        // in this packet (a packet with nothing else would not go, nor a timer
+                        // bring it); what does not fit goes with the next
+                        let limit = self.tx_max_data;
+                        self.data_blocked_at = Some(limit);
+                        if !put!(Frame::DataBlocked(limit), Sent::DataBlocked) {
+                            self.data_blocked_pending = Some(limit);
+                        }
                     }
                     break;
                 };
                 let hl = frame::stream_header_len(id, off, len);
-                let len = len.min(l.saturating_sub(hl));
+                if hl > l {
+                    break;
+                }
+                // the FIN only with the last byte: a frame cut to nothing without it is none
+                let len = len.min(l - hl);
+                let fin = fin && off + len as u64 == send.written();
                 if len == 0 && !fin {
                     break;
                 }
-                let fin = fin && off + len as u64 == send.written();
                 let before = send.sent_max;
                 frame::put_stream_header(&mut b.payload, id, off, len, fin);
                 send.data(off, len, &mut b.payload);

@@ -426,6 +426,11 @@ impl Decoder {
         self.table.max
     }
 
+    /// the bytes its entries take now (names, values and 32 each: never past table_size)
+    pub fn table_used(&self) -> usize {
+        self.table.size
+    }
+
     /// the fields of one header block (the HEADERS frame's fragment and its CONTINUATIONs)
     pub fn decode(&mut self, block: &[u8]) -> Result<Vec<Field>, HpackError> {
         let mut r = In { b: block, at: 0 };

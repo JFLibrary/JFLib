@@ -189,6 +189,12 @@ fn frames(t: &mut T) {
     sc.sent.remove(&9);
     let b = sc.persistent_over(&lost(9, 200_000), Some(10), 100_000);
     t.check("quic recovery: an ACK above a loss that came before its run began breaks the run too", !a && !b);
+    // a huge ACK Delay: no overflow, the sample taken as it came
+    let mut rtt = netpkt::quic::recovery::Rtt::default();
+    rtt.update(500, 0, 1);
+    // (1003: a sum or difference that wrapped would show in the eighth)
+    rtt.update(1003, u64::MAX, 2);
+    t.eq("quic recovery: an ACK Delay of u64::MAX does not overflow the RTT (the sample taken whole)", rtt.smoothed, (7 * 500 + 1003) / 8);
     // ACK_ECN keeps its counts; a Version Negotiation without versions is none
     let ecn = Frame::Ack { ranges: alloc::vec![(5, 9)], delay: 3, ecn: Some([1, 2, 3]) };
     let mut b = Vec::new();
@@ -707,9 +713,26 @@ fn retry(t: &mut T) {
     t.check("quic Retry: with the token, no Retry and the handshake", m.log.first().map(|s| s.as_str()) == Some("accept") && m.connected());
     // a token for another address is no good
     let tk = Tokens::new([5; 32]);
-    let other = tk.retry_token(&Addr::v4([10, 0, 0, 9], 1), b"12345678", 1000, [0; 12]);
+    let other = tk.retry_token(&Addr::v4([10, 0, 0, 9], 1), b"12345678", b"abcdefgh", 1000, [0; 12]);
     t.check("quic Retry: a token for another address is refused", tk.check(&other, &caddr(), 1000).is_none());
-    t.check("quic Retry: a Retry token after 10 s is refused", tk.check(&tk.retry_token(&caddr(), b"12345678", 1000, [0; 12]), &caddr(), 12_000).is_none());
+    t.check("quic Retry: a Retry token after 10 s is refused", tk.check(&tk.retry_token(&caddr(), b"12345678", b"abcdefgh", 1000, [0; 12]), &caddr(), 12_000).is_none());
+    t.eq("quic Retry: a token holds the original ID and the Retry's", tk.check(&tk.retry_token(&caddr(), b"12345678", b"abcdefgh", 1000, [0; 12]), &caddr(), 1500), Some(netpkt::quic::endpoint::TokenKind::Retry { odcid: b"12345678".to_vec(), retry_scid: b"abcdefgh".to_vec() }));
+    // a second Initial with a good token to another ID than the Retry gave: INVALID_TOKEN
+    {
+        let mut c = Conn::client(Config::default(), client_tls(&p, None, false), saddr(), seed(9), NOW0);
+        let mut buf = alloc::vec![0u8; 1500];
+        let first = c.send(&mut buf, NOW0).map(|(k, _)| buf[..k].to_vec()).unwrap_or_default();
+        let (dcid, scid) = packet::parse(&first, 8).map(|h| (h.dcid.to_vec(), h.scid.to_vec())).unwrap_or_default();
+        let token = tk.retry_token(&caddr(), &dcid, b"retryscd", NOW0 / 1000, [1; 12]);
+        // an Initial with the token, to an ID of its own choosing, 1200 bytes whole
+        let hl = packet::long_header_len(packet::Kind::Initial, 8, scid.len(), token.len(), 1, 1000);
+        let mut pkt = Vec::new();
+        packet::long_header(&mut pkt, packet::Kind::Initial, b"otherdst", &scid, &token, 0, 1, 1200 - hl - 1);
+        pkt.resize(1200, 0);
+        let policy = Policy { tokens: &tk, retry: true, reset_key: &[0; 32], may_reset: true };
+        let r = endpoint::unknown(&pkt, &caddr(), &policy, NOW0 / 1000, [4; 32]);
+        t.check("quic Retry: a token sent with another ID than the Retry's is INVALID_TOKEN, not accepted", !dcid.is_empty() && matches!(r, Action::Answer(_)));
+    }
     // a client whose Retry token went stale before its second Initial: INVALID_TOKEN at once
     // (it would ignore a second Retry, RFC 9000 8.1.2)
     let mut n = Net::new(&p, Config::default(), None, false, None);
@@ -877,6 +900,42 @@ fn migration(t: &mut T) {
     let (_, ok) = exchange(&mut n, 20_000);
     let se = n.server().take_events();
     t.check("quic migration: NAT rebinding, the server validates the new address and moves", ok && has(&se, |e| *e == Event::Migrated(Addr::v4([10, 0, 0, 1], 50001))) && n.server().peer() == n.from);
+    // eight PATH_CHALLENGEs in 100 bytes from an address off the path (a forged source): one
+    // datagram of answers there, within 3 times 100 bytes (RFC 9000 8.1)
+    let mut n = Net::new(&p, Config::default(), None, false, None);
+    n.run(2000);
+    let victim = Addr::v4([192, 0, 2, 7], 4444);
+    let mut f = Vec::new();
+    for i in 0..8u8 {
+        frame::put(&mut f, &Frame::PathChallenge([i; 8]));
+    }
+    let now = n.now;
+    n.server().test_frames_from(netpkt::quic::Level::App, &f, victim, 100, now);
+    let mut buf = alloc::vec![0u8; 1500];
+    let (mut to_victim, mut dgrams) = (0, 0);
+    for _ in 0..20 {
+        match n.server().send(&mut buf, now) {
+            Some((k, to)) if to == victim => {
+                to_victim += k;
+                dgrams += 1;
+            }
+            Some(_) => {}
+            None => break,
+        }
+    }
+    t.check(&format!("quic migration: PATH_CHALLENGEs from an address off the path: answers within 3 times what came ({to_victim} bytes in {dgrams})"), dgrams == 1 && to_victim <= 300);
+    // an Initial with a token injected into a client's connection (its ID seen on the path):
+    // dropped, the connection lives
+    let mut n = Net::new(&p, Config::default(), None, false, None);
+    n.run(2000);
+    let cid = n.c.local_cids().first().cloned().unwrap_or_default();
+    let mut pkt = Vec::new();
+    packet::long_header(&mut pkt, packet::Kind::Initial, &cid, b"attacker", &[1], 0, 1, 40);
+    pkt.resize(pkt.len() + 40, 0x5a);
+    let now = n.now;
+    n.c.recv(&mut pkt, saddr(), now);
+    let (_, ok) = exchange(&mut n, 2000);
+    t.check("quic: an Initial with a token injected into a client's connection is dropped, the connection lives", !n.c.is_closed() && ok);
     // the client's address moves to another host: the server's path there begins at 1200
     // bytes and its MTU search runs again
     let mut n = Net::new(&p, Config::default(), None, false, None);
@@ -1096,15 +1155,30 @@ fn closing(t: &mut T) {
 
 /// the answer of the HTTP/0.9 of the interop runner ("hq-interop"): a file of DIR, or for
 /// /N (a number) N bytes of a pattern
+/// the largest body /N gives (more than any interop transfer asks for)
+const HQ_MAX_BODY: usize = 64 << 20;
+
 fn hq_body(path: &str, www: Option<&str>) -> Option<Vec<u8>> {
     let p = path.trim_start_matches('/');
     if let Some(dir) = www {
-        if p.contains("..") || p.is_empty() {
+        if p.is_empty() || p.contains('\\') {
             return None;
         }
-        return plat::read_file(&plat::fs::join(dir, p));
+        // a file inside the folder only: no "..", no link on the way (one may lead out of it)
+        let mut at = String::from(dir);
+        for part in p.split('/') {
+            if part.is_empty() || part == "." || part == ".." {
+                return None;
+            }
+            at = plat::fs::join(&at, part);
+            if plat::fs::lstat(&at).is_none_or(|m| m.is_symlink()) {
+                return None;
+            }
+        }
+        return plat::read_file(&at);
     }
-    let n: usize = p.parse().ok()?;
+    // a size past the limit is refused before anything is allocated
+    let n: usize = p.parse().ok().filter(|n| *n <= HQ_MAX_BODY)?;
     Some((0..n).map(|i| (i % 251) as u8).collect())
 }
 
@@ -1194,8 +1268,13 @@ pub fn netio_part(t: &mut T) {
     t.check("quic netio: 3 MB over loopback", got.as_ref().is_ok_and(|b| *b == pattern(3_000_000)));
     // flush on a stream kept open: done once its bytes are acknowledged (no FIN needed)
     let t0 = plat::time_us();
-    let flushed = c.open(true).and_then(|id| c.write_all(id, &[1u8; 10_000]).and_then(|_| c.flush(id)));
+    // (3000 bytes: under what the server reads of a request before it stops the stream)
+    let flushed = c.open(true).and_then(|id| c.write_all(id, &[1u8; 3000]).and_then(|_| c.flush(id)));
     t.check("quic netio: flush on a stream kept open returns once its bytes are acknowledged", flushed.is_ok() && plat::time_us() - t0 < 5_000_000);
+    // a stream reset before its bytes were acknowledged: flush says so, not success (our reset,
+    // or the server's STOP_SENDING first: it stops a request past 4096 bytes)
+    let reset = c.open(true).and_then(|id| c.write_all(id, &[2u8; 50_000]).and_then(|_| c.reset(id, 5)).and_then(|_| c.flush(id)));
+    t.check(&format!("quic netio: flush of a stream reset before its bytes were acknowledged is an error ({:?})", reset.as_ref().err()), matches!(reset, Err(netio::quic::QuicError::Stream(StreamError::Reset(5) | StreamError::Stopped(_)))));
     // a server that stops: its accepted connections' wait_closed ends
     if let Some((mut s3, _)) = hq_server(0, &p, Options::default()) {
         let a3 = s3.local_addr();
@@ -1323,6 +1402,11 @@ pub fn client(url: &str) -> i32 {
     let tls = netio::tls::ClientConfig { alpn: alloc::vec![String::from("hq-interop")], sessions: Some(sessions.clone()), ..netio::tls::ClientConfig::new(trust, &u.host) };
     let has = |f: &str| args.iter().any(|a| a == f);
     let resume = has("--resume") || has("--early");
+    // resumption and 0-RTT go on a second connection: they need a second path
+    if resume && paths.len() < 2 {
+        plat::write_stdout(b"error --resume / --early: a second path for the second connection\n");
+        return 2;
+    }
     let mut options = Options::default();
     let first_batch = if resume { 1 } else { paths.len() };
     let mut out = String::new();

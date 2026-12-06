@@ -150,12 +150,27 @@ pub(crate) struct St<P> {
     cids_new: Vec<Vec<u8>>,
     cids_gone: Vec<Vec<u8>>,
     out: Vec<u8>,
+    /// streams of ours whose sending half ended without all of it acknowledged: our reset, the
+    /// peer's STOP_SENDING (the latest MAX_ABORTED: flush tells them from a whole delivery)
+    aborted: VecDeque<(u64, StreamError)>,
+}
+
+/// the aborted streams a connection remembers for flush
+const MAX_ABORTED: usize = 256;
+
+fn note_aborted<P>(st: &mut St<P>, id: u64, e: StreamError) {
+    if st.aborted.len() >= MAX_ABORTED {
+        st.aborted.pop_front();
+    }
+    st.aborted.push_back((id, e));
 }
 
 pub(crate) struct Inner<P> {
     pub(crate) st: Mutex<St<P>>,
     pub(crate) cv: Condvar,
-    sock: Mutex<Arc<UdpSocket>>,
+    /// None once a stopped server let go of its socket (the handles it gave out keep their end,
+    /// not the port)
+    sock: Mutex<Option<Arc<UdpSocket>>>,
     v6: bool,
     stop: AtomicBool,
     pub(crate) timeout_ms: u32,
@@ -163,8 +178,8 @@ pub(crate) struct Inner<P> {
 
 impl<P: Proto> Inner<P> {
     fn new(conn: P, sock: Arc<UdpSocket>, v6: bool, timeout_ms: u32) -> Arc<Inner<P>> {
-        let st = St { conn, opened: VecDeque::new(), closed: None, connected: false, tokens: Vec::new(), cids_new: Vec::new(), cids_gone: Vec::new(), out: alloc::vec![0u8; 1500] };
-        Arc::new(Inner { st: Mutex::new(st), cv: Condvar::new(), sock: Mutex::new(sock), v6, stop: AtomicBool::new(false), timeout_ms })
+        let st = St { conn, opened: VecDeque::new(), closed: None, connected: false, tokens: Vec::new(), cids_new: Vec::new(), cids_gone: Vec::new(), out: alloc::vec![0u8; 1500], aborted: VecDeque::new() };
+        Arc::new(Inner { st: Mutex::new(st), cv: Condvar::new(), sock: Mutex::new(Some(sock)), v6, stop: AtomicBool::new(false), timeout_ms })
     }
 
     /// sends what the connection has, takes its events
@@ -173,7 +188,9 @@ impl<P: Proto> Inner<P> {
         let t = now();
         let mut out = core::mem::take(&mut st.out);
         while let Some((n, to)) = st.conn.conn_mut().send(&mut out, t) {
-            let _ = sock.send_to(&out[..n], &from_addr(&to, self.v6));
+            if let Some(s) = &sock {
+                let _ = s.send_to(&out[..n], &from_addr(&to, self.v6));
+            }
         }
         st.out = out;
         let mut any = false;
@@ -188,6 +205,12 @@ impl<P: Proto> Inner<P> {
                     }
                 }
                 Event::CidNew(c) => st.cids_new.push(c),
+                // the peer stopped a stream of ours before all of it was acknowledged
+                Event::Stopped { id, code } => {
+                    if !st.conn.conn().stream_sent(id) {
+                        note_aborted(st, id, StreamError::Stopped(code));
+                    }
+                }
                 Event::CidRetired(c) => st.cids_gone.push(c),
                 Event::Closed { app, code, reason, by_peer } => {
                     if st.closed.is_none() {
@@ -253,6 +276,11 @@ impl<P: Proto> Inner<P> {
     pub(crate) fn wait_until<R>(&self, deadline: Option<u64>, mut ready: impl FnMut(&mut St<P>) -> Option<Result<R, QuicError>>) -> Result<R, QuicError> {
         let mut st = self.st.lock();
         loop {
+            // past the deadline nothing more is done -- a request not opened, data not taken --
+            // however late the lock came free
+            if deadline.is_some_and(|d| now() >= d) {
+                return Err(QuicError::TimedOut);
+            }
             let r = ready(&mut st);
             // what the call gave the connection goes now (a partial write too)
             self.pump(&mut st);
@@ -385,12 +413,20 @@ impl Connection {
         r
     }
 
-    /// waits until every byte written to a stream of ours was acknowledged
+    /// waits until every byte written to a stream of ours was acknowledged; a stream reset before
+    /// that (by us, or at the peer's STOP_SENDING) is an error, its RESET_STREAM acknowledged or
+    /// not
     pub fn flush(&self, id: u64) -> Result<(), QuicError> {
-        self.inner.wait(|st| st.conn.stream_sent(id).then_some(Ok(())))
+        self.inner.wait(|st| {
+            if let Some((_, e)) = st.aborted.iter().find(|a| a.0 == id) {
+                return Some(Err(QuicError::Stream(*e)));
+            }
+            st.conn.stream_sent(id).then_some(Ok(()))
+        })
     }
 
-    /// reads a stream (waits for data) -> (bytes, the end reached); 0 bytes and false never
+    /// reads a stream (waits for data) -> (bytes, the end reached); 0 bytes and false never with
+    /// a buffer that has room (an empty one gives (0, false) at once)
     pub fn read(&self, id: u64, buf: &mut [u8]) -> Result<(usize, bool), QuicError> {
         self.inner.wait(|st| match st.conn.read(id, buf) {
             Ok((0, false)) if !buf.is_empty() => None,
@@ -424,7 +460,12 @@ impl Connection {
     /// resets the sending half of a stream
     pub fn reset(&self, id: u64, code: u64) -> Result<(), QuicError> {
         let mut st = self.inner.st.lock();
+        // all of it acknowledged already: delivered, the reset changes nothing for flush
+        let delivered = st.conn.stream_sent(id);
         let r = st.conn.reset(id, code).map_err(|e| stream_err(e, &st));
+        if r.is_ok() && !delivered {
+            note_aborted(&mut st, id, StreamError::Reset(code));
+        }
         self.inner.pump(&mut st);
         r
     }
@@ -456,7 +497,7 @@ impl Connection {
         if !st.conn.migrate(now()) {
             return Err(QuicError::Stream(StreamError::Unknown));
         }
-        *self.inner.sock.lock() = sock;
+        *self.inner.sock.lock() = Some(sock);
         self.inner.pump(&mut st);
         Ok(())
     }
@@ -467,6 +508,8 @@ impl Connection {
     pub fn migrate_to_preferred(&self) -> Result<bool, QuicError> {
         let mut st = self.inner.st.lock();
         let Some(p) = st.conn.preferred_address().cloned() else { return Ok(false) };
+        // the IPv6 address for an IPv6 socket, else the IPv4 one (an IPv6 client socket is
+        // dual-stack on every target: plat's UdpSocket::bind)
         let to = if self.inner.v6 && p.v6.1 != 0 { Addr::v6(p.v6.0, p.v6.1) } else if p.v4.1 != 0 { Addr::v4(p.v4.0, p.v4.1) } else { return Ok(false) };
         if !st.conn.migrate_to_preferred(to, now()) {
             return Ok(false);
@@ -547,7 +590,8 @@ fn client_loop<P: Proto>(inner: Arc<Inner<P>>) {
         }
         let t = now();
         let wait_ms = next.map_or(MAX_SLEEP_MS, |n| (n.saturating_sub(t) / 1000).clamp(1, MAX_SLEEP_MS)) as u32;
-        let sock = inner.sock.lock().clone();
+        // a client's socket is always there (only a server's connections let go of theirs)
+        let Some(sock) = inner.sock.lock().clone() else { return };
         match sock.recv_from(&mut buf, wait_ms) {
             Ok((n, from)) => inner.recv(&mut buf[..n], &from),
             Err(e) if e.kind == NetErrorKind::TimedOut => {}
@@ -699,9 +743,11 @@ impl<P: Proto> Core<P> {
             let mut st = c.st.lock();
             st.conn.conn_mut().close(0, b"server stopping", now());
             c.pump(&mut st);
-            // nobody drives it now: it is over for its handles (wait_closed, reads, writes)
+            // nobody drives it now: it is over for its handles (wait_closed, reads, writes),
+            // which no longer hold the server's socket (a new server may bind its port)
             st.closed.get_or_insert(QuicError::Closed { app: false, code: 0, reason: String::from("server stopped"), by_peer: false });
             c.stop.store(true, Ordering::Relaxed);
+            *c.sock.lock() = None;
             drop(st);
             c.cv.notify_all();
         }
@@ -745,7 +791,8 @@ impl<P: Proto> SrvInner<P> {
         r.1 <= 100
     }
 
-    fn datagram(&self, d: &mut [u8], from: &SocketAddr) {
+    /// a datagram to its connection (or a new one, or an answer) -> that connection's next timer
+    fn datagram(&self, d: &mut [u8], from: &SocketAddr) -> Option<u64> {
         let found = endpoint::dcid_of(d).and_then(|dcid| {
             let t = self.table.lock();
             t.by_cid.get(dcid).and_then(|id| t.conns.get(id).map(|c| (*id, c.clone())))
@@ -753,7 +800,7 @@ impl<P: Proto> SrvInner<P> {
         if let Some((id, c)) = found {
             c.recv(d, from);
             self.routes(id, &c);
-            return;
+            return c.st.lock().conn.conn().timeout();
         }
         let full = self.table.lock().conns.len() >= self.options.max_conns;
         let policy = Policy { tokens: &self.tokens, retry: self.options.retry || full, reset_key: &self.reset_key, may_reset: self.may_reset() };
@@ -761,10 +808,11 @@ impl<P: Proto> SrvInner<P> {
         match endpoint::unknown(d, &peer, &policy, now() / 1000, plat::random_bytes()) {
             Action::Answer(a) => {
                 let _ = self.sock.send_to(&a, from);
+                None
             }
             Action::Accept(first) => {
                 if full {
-                    return;
+                    return None;
                 }
                 let hs = Box::new(tls::Conn::quic_server(self.tls.clone()));
                 let mut conn = Conn::server(self.options.quic.clone(), hs, &first, seed(), now());
@@ -783,10 +831,12 @@ impl<P: Proto> SrvInner<P> {
                 };
                 inner.recv(d, from);
                 self.routes(id, &inner);
+                let next = inner.st.lock().conn.conn().timeout();
                 self.accepted.lock().push_back(inner);
                 self.accept_cv.notify_all();
+                next
             }
-            Action::Drop => {}
+            Action::Drop => None,
         }
     }
 
@@ -836,9 +886,11 @@ fn server_loop<P: Proto>(inner: Arc<SrvInner<P>>) {
         let wait_ms = next.map_or(MAX_SLEEP_MS, |n| (n.saturating_sub(t) / 1000).clamp(1, MAX_SLEEP_MS)) as u32;
         match inner.sock.recv_from(&mut buf, wait_ms) {
             Ok((n, from)) => {
-                inner.datagram(&mut buf[..n], &from);
-                // the connection's timers may have moved
-                next = Some(now());
+                // that connection's timer may have come sooner: only it counts, no scan of all
+                // the others before their own timers are due
+                if let Some(t) = inner.datagram(&mut buf[..n], &from) {
+                    next = Some(next.map_or(t, |n| n.min(t)));
+                }
             }
             Err(e) if e.kind == NetErrorKind::TimedOut => next = None,
             Err(_) => plat::sleep_ms(1),

@@ -29869,7 +29869,9 @@ MDNS_V6: IpAddr = IpAddr::V6([0xff, 0x02, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, ...
 - **`fn bind(addr: &SocketAddr) -> NetResult<UdpSocket>`**
   a socket on addr; a fixed port needs net.listen, port 0 (a client's) does not.  A socket whose address
   net.listen allows (a fixed port through the check, port 0 when a rule covers it: checked quietly) may answer
-  the addresses it receives datagrams from without a net.connect rule (an [`AnswerSet`] per socket)
+  the addresses it receives datagrams from without a net.connect rule (an [`AnswerSet`] per socket).  A
+  client's IPv6 socket (the unspecified address, port 0) is dual-stack on every target, as Linux and Apple
+  make it by default: it reaches IPv4 addresses too (IPv4-mapped), Windows' too
 - **`fn bind_shared(addr: &SocketAddr) -> NetResult<UdpSocket>`**
   a socket on addr that shares its port with other sockets and programs (SO_REUSEADDR; on Apple SO_REUSEPORT
   too), as a multicast group's well-known port needs (mDNS 5353, which Avahi or mDNSResponder and other programs
@@ -47832,11 +47834,16 @@ out by GOAWAY, or one on a shared connection that ended before any answer, goes 
 connection when its method is idempotent.  request_on stays HTTP/1.1.
 
 HTTP/3 (crate::h3, over QUIC) with Client::quic (the TLS settings of a QUIC connection to a URL,
-trust::system_quic for public servers): https:// goes over HTTP/3 when the server answers in
-connect_ms (and before the request's deadline), else over TCP as before; not through a proxy.
-An origin that did not answer over QUIC goes over TCP for QUIC_RETRY_MS before QUIC is tried
-again (the client and its clones remember it).  With a pool, one connection an origin's
-requests share, as HTTP/2's.
+trust::system_quic for public servers): https:// goes over HTTP/3 when the QUIC handshake is
+done in connect_ms (and before the request's deadline), else over TCP as before; not through a
+proxy.  The fall back is the handshake's alone: once QUIC is up, a server that then does not
+answer the request is a timeout (timeout_ms, the deadline), not TCP -- except a request it
+refused or a connection that ended before any answer, which goes again over TCP when its
+method is idempotent.  A handshake this side's TLS refused (the server's certificate) is an
+error, never TCP under another trust.  An origin silent over QUIC for all of connect_ms goes
+over TCP for QUIC_RETRY_MS before QUIC is tried again (the client and its clones remember it;
+an error at once is not remembered).  With a pool, one connection an origin's requests share,
+as HTTP/2's.
 
 The fields: connect_ms, timeout_ms (any single read or write), deadline_ms (a whole request,
 its redirects included: see below; 0: none), max_body (the body as it came and after decoding),
@@ -47869,7 +47876,9 @@ that takes a piece byte by byte can still keep that piece's write going past the
 write that runs out of time is TimedOut (over HTTP/2 each wait of a piece's socket write gets
 the connection's timeout_ms, since a piece cut short would break the shared connection for its
 other requests: the writing request stops between pieces at its deadline, a server that keeps
-taking bytes can hold it past that, and waiting requests are never held by its write). Outside
+taking bytes can hold it past that, and a waiting request is never held by another's write --
+but one that takes over the bytes another left in the queue writes them itself, under the same
+rule, and may so pass its own deadline or timeout_ms). Outside
 the deadline: the name lookup (the resolver's
 own timeouts) and the TLS handshake (the connector's: the socket's timeouts are set once, to
 the time left when it begins, and each of its reads and writes may take that long; a handshake
@@ -47933,8 +47942,10 @@ QUIC_RETRY_MS: u64 = 300_000
   with per_host 0: nothing is kept), each `idle_ms` long (an HTTP/2 or HTTP/3 connection
   idle_ms after its last request ended); `max_idle` of every kind together without a request
   on them -- an HTTP/2 or HTTP/3 connection that carries requests stays and does not count.
-  No timer runs: what is past idle_ms or over max_idle goes when the pool is next used (a
-  request takes or puts back a connection), until then it holds its socket
+  No timer runs: what is past idle_ms goes when a request next looks for a connection of its
+  kind (an HTTP/2 one past idle_ms waits for the next HTTP/2 take, HTTP/1.1 sockets for the
+  next HTTP/1.1 take), what is over max_idle at the next take or put of any kind; until then it
+  holds its socket
   - `per_host: usize`
   - `max_idle: usize`
   - `idle_ms: u32`
@@ -48465,7 +48476,7 @@ runs.  Too slow for them: GOAWAY, and the connection ends.
   the connection lives for requests: no error, no GOAWAY, stream ids left (a server at its
   limit of streams leaves it usable: open waits for one of them to end)
 - **`fn idle_since(&self) -> Option<u64>`**
-  since when no request is open on it (None: one is)
+  since when no request is open on it (None: one is, or a caller holds it to open one)
 - **`fn open(&self, fields: &[Field], body: &[u8], deadline: Option<u64>) -> Result<u32, (HttpError, bool)>`**
   a request on a new stream -> its id; Err with true: nothing of it reached the server
   (its GOAWAY, the connection gone before): it may go again on a new connection
@@ -48566,9 +48577,12 @@ datagram or timer.
 - **`fn finish(&self, id: u64) -> Result<(), QuicError>`**
   ends a stream of ours (FIN after its data)
 - **`fn flush(&self, id: u64) -> Result<(), QuicError>`**
-  waits until every byte written to a stream of ours was acknowledged
+  waits until every byte written to a stream of ours was acknowledged; a stream reset before
+  that (by us, or at the peer's STOP_SENDING) is an error, its RESET_STREAM acknowledged or
+  not
 - **`fn read(&self, id: u64, buf: &mut [u8]) -> Result<(usize, bool), QuicError>`**
-  reads a stream (waits for data) -> (bytes, the end reached); 0 bytes and false never
+  reads a stream (waits for data) -> (bytes, the end reached); 0 bytes and false never with
+  a buffer that has room (an empty one gives (0, false) at once)
 - **`fn read_to_end(&self, id: u64, max: usize) -> Result<Vec<u8>, QuicError>`**
   reads a stream to its end (at most `max` bytes: more is an error)
 - **`fn accept_stream(&self) -> Result<u64, QuicError>`**
@@ -48657,7 +48671,7 @@ cfg.max_body; 413 past it), runs the handler and sends the answer as the stream 
 - **`fn finish(&self, id: u64)`**
   the request is done with: a stream not read to its end is cancelled
 - **`fn idle_since(&self) -> Option<u64>`**
-  since when no request is open on it (None: one is)
+  since when no request is open on it (None: one is, or a caller holds it to open one)
 
 - **`struct H3Server`**
   an HTTP/3 server: requests through a Handler
@@ -48679,8 +48693,9 @@ cfg.max_body; 413 past it), runs the handler and sends the answer as the stream 
 - **`fn connections(&self) -> usize`**
   the connections it has now
 - **`fn stop(&mut self)`**
-  closes every connection and stops; no handler starts after it (one already running runs
-  out, its answer goes nowhere)
+  closes every connection and stops, as the TCP server's stop: it waits for the handlers
+  running to finish (their answers go nowhere) and no handler starts after it -- a request
+  not yet let through to its handler gets none
 
 ### `netio/http.rs`
 
@@ -49901,6 +49916,8 @@ conn.rs is the I/O-free core (feed bytes, take bytes); this file drives it over 
   (tests) a KeyUpdate of our own, `request`: the peer's keys too
 - **`fn test_unsent(&self) -> usize`**
   (tests) the bytes sealed and not sent yet
+- **`fn test_owed(&self) -> bool`**
+  (tests) a read sealed something that waits to be sent (a KeyUpdate's answer)
 - **`fn peer_certs(&self) -> Vec<Cert>`**
   the peer's certificate chain (leaf first)
 - **`fn last_error(&self) -> Option<TlsError>`**
@@ -58586,6 +58603,8 @@ STATIC: [(&str, &str); 61] = [ (":authority", ""), (":method", "GET"), (":method
 - **`fn set_max_list(&mut self, n: usize)`**
 - **`fn table_size(&self) -> usize`**
   the dynamic table's size in use (the peer's last update)
+- **`fn table_used(&self) -> usize`**
+  the bytes its entries take now (names, values and 32 each: never past table_size)
 - **`fn decode(&mut self, block: &[u8]) -> Result<Vec<Field>, HpackError>`**
   the fields of one header block (the HEADERS frame's fragment and its CONTINUATIONs)
 
@@ -59043,7 +59062,8 @@ or a server on top of them (RFC 9000, 9001, 9002)
   send(buf, now) -> (len, to)        the next datagram to send (None: nothing now)
   timeout() / on_timeout(now)        the next timer (loss detection, ACK delay, idle, closing)
   open(bidi) / write / read / finish / reset / stop / take_events / close
-  migrate(local) / key_update()      a client's new local address, a key update of our own
+  migrate(now) / key_update()        a client's move to a new local address (its socket the
+                                     caller's to change), a key update of our own
 
 The handshake is TLS 1.3 in QUIC's mode: the trait Handshake, which netio's TLS implements
 (handshake messages per encryption level, the secrets of each level, the transport parameters
@@ -59329,7 +59349,8 @@ of the server's; the stateless reset tokens of connection IDs
 
 - **`enum TokenKind`**
   what a token proved
-  - `Retry(Vec<u8>)` -- of our Retry: the client's original Destination Connection ID
+  - `Retry { odcid: Vec<u8>, retry_scid: Vec<u8> }` -- of our Retry: the client's original Destination Connection ID, and the Source
+    Connection ID the Retry gave (the second Initial's Destination)
   - `New` -- of NEW_TOKEN on an earlier connection
 
 ```rust
@@ -59345,8 +59366,9 @@ NEW_TOKEN_MS: u64 = 86_400_000
 **`impl Tokens`**
 
 - **`fn new(key: [u8; 32]) -> Tokens`**
-- **`fn retry_token(&self, addr: &Addr, odcid: &[u8], now_ms: u64, nonce: [u8; 12]) -> Vec<u8>`**
-  a Retry's token for a client at `addr` whose first Initial went to `odcid`
+- **`fn retry_token(&self, addr: &Addr, odcid: &[u8], retry_scid: &[u8], now_ms: u64, nonce: [u8; 12]) -> Vec<u8>`**
+  a Retry's token for a client at `addr` whose first Initial went to `odcid`, the Retry
+  giving it `retry_scid` (its second Initial must go to that one)
 - **`fn new_token(&self, addr: &Addr, now_ms: u64, nonce: [u8; 12]) -> Vec<u8>`**
   a token for NEW_TOKEN (its next connections from the same address skip the Retry)
 - **`fn check(&self, token: &[u8], addr: &Addr, now_ms: u64) -> Option<TokenKind>`**
@@ -59572,8 +59594,9 @@ MIN_RESET: usize = 21
 ```
 
 - **`fn stateless_reset(token: &[u8; 16], random: &[u8]) -> Vec<u8>`**
-  a stateless reset of `len` bytes (at least MIN_RESET): what looks like a short header with
-  random bytes, the token last; `random` fills len - 16 bytes
+  a stateless reset: what looks like a short header with random bytes, the token last;
+  `random` gives the bytes before the token -- at least MIN_RESET - 16 (5) of them, or what
+  comes out is shorter than a reset may be and the peer does not take it as one
 
 ### `netpkt/quic/params.rs`
 
@@ -59678,6 +59701,7 @@ MAX_IN_FLIGHT_PACKETS: usize = 16_384
   - `MtuProbe(usize, u64)` -- a probe of a larger datagram size (its loss is no congestion), and the path it went on
     (Conn's path generation: an ACK after a move is not the new path's)
   - `PathChallenge`
+  - `PathResponse` -- a PATH_RESPONSE (not sent again when lost: the peer's challenge comes again)
 
 - **`struct SentPacket`**
   a packet sent and not yet acknowledged or lost
@@ -59778,8 +59802,9 @@ MAX_IN_FLIGHT_PACKETS: usize = 16_384
   (smoothed + max(4 var, 1 ms) + max_ack_delay) \* 3 with none acknowledged between them, all
   sent after the first RTT sample
 
-- **`fn persistent(lost: &[(u64, SentPacket)], acked_pns: &[u64], rtt: &Rtt, max_ack_delay: u64) -> bool`**
-  as persistent_over, within one batch of losses alone
+- **`fn persistent(lost: &[(u64, SentPacket)], acked: &super::Ranges, rtt: &Rtt, max_ack_delay: u64) -> bool`**
+  as persistent_over, within one batch of losses; `acked`: the packets acknowledged, this ACK's
+  and the earlier ones still kept (Space::acked_rec) -- one between two losses breaks their run
 
 ### `netpkt/quic/stream.rs`
 
@@ -60032,9 +60057,11 @@ in, datagrams out, timers, streams for the program, events
 - **`fn readable(&self, id: u64) -> usize`**
   the bytes a stream has ready to read
 - **`fn send_capacity(&self) -> usize`**
-  the bytes a stream of ours takes now
-  the most a stream's send buffer holds (Config::send_buffer)
+  the most a stream's send buffer holds (Config::send_buffer), full or not: what a stream
+  takes now is writable's
 - **`fn writable(&self, id: u64) -> usize`**
+  the bytes a stream of ours takes now (its buffer's room; 0 once it ended, was reset or
+  stopped)
 - **`fn stream_count(&self) -> usize`**
   the streams that exist now
 - **`fn stream_sent(&self, id: u64) -> bool`**
@@ -60044,6 +60071,8 @@ in, datagrams out, timers, streams for the program, events
 - **`fn test_frames(&mut self, level: Level, payload: &[u8], now: u64)`**
   (tests, fuzzing) a payload of frames as if a packet of `level` brought it from the peer's
   current address
+- **`fn test_frames_from(&mut self, level: Level, payload: &[u8], from: Addr, dgram_len: u64, now: u64)`**
+  (tests) as test_frames, as if they came in a datagram of `dgram_len` bytes from `from`
 - **`fn debug_state(&self) -> String`**
   (tests) the timers and what waits, as text
 - **`fn on_timeout(&mut self, now: u64)`**

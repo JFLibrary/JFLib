@@ -739,11 +739,11 @@ servers are `coretest --h2-serve` on free ports of 127.0.0.1, plain and with TLS
 | hpack | 300 random header lists (values of printable ASCII 0x20-0x7e and bytes 0x80-0xff -- no control bytes, which HTTP/2 refuses in values anyway --, long ones that evict, repeats the dynamic table takes): Python's hpack 4.2 encodes, netpkt::hpack decodes (`coretest --hpack-tool`), and the other way round, each through one table |
 | h2spec | h2spec (`summerwind/h2spec` in Docker) against netio's server over TLS with `-P /big` (so 6.9.2's negative window has a body to run on) and over h2c |
 
-Results (2026-12-05): 25 of 25 the same; h2spec 146 of 146 over TLS, 145 of 146 over h2c. The one
-h2c case is known: 3.5's invalid preface ("INVALID CONNECTION PREFACE" without a line end) reaches
-a plain port that speaks HTTP/1.1 as well, to which it is an unfinished request, so the
-connection ends after `read_ms` instead of with a GOAWAY; over TLS, where ALPN made the
-connection HTTP/2, the same case gets PROTOCOL_ERROR at once.
+Results (2026-12-06): 25 of 25 the same; h2spec 146 of 146 over TLS, 145 of 146 over h2c. The one
+h2c case is known: 3.5's invalid preface (h2spec 2.6.0 sends "INVALID CONNECTION PREFACE\r\n\r\n")
+reaches a plain port that speaks HTTP/1.1 as well, to which it is a whole HTTP/1.1 head of the
+version "PREFACE": the server answers 505 at once, where h2spec waits for a GOAWAY; over TLS,
+where ALPN made the connection HTTP/2, the same case gets PROTOCOL_ERROR at once.
 
 Found with it and on the way:
 
@@ -769,12 +769,12 @@ come from PyPI into `build/py-aioquic` (wheels only) and run with `python -I`; t
 
 | Part | Cases |
 | --- | --- |
-| aioquic | aioquic's client against netio's server: 5 MB, 1 byte and 100 KB; 20 streams at once; a resumption; 0-RTT (taken); a key update during 2 MB; a new connection ID during 500 KB; ChaCha20-Poly1305 only; through a server that sends a Retry first only the plain transfer (5 MB, 1 byte, 100 KB). aioquic's server against netio's client (`coretest --quic-client`): 5 MB, a resumption, 0-RTT (taken), a key update, a migration to a new local port; through aioquic's Retry only a plain transfer (100 KB, 1 KB) -- resumption, 0-RTT, key updates and migration run without Retry |
-| openssl | OpenSSL 3.5's `s_client -quic -adv` against netio's server: QUICv1 with ALPN hq-interop, the certificate checked, `GET /1000` with the stream's FIN (`{fin}`) and its 1000 bytes back |
-| h3 | aioquic's HTTP/3 client against netio's HTTP/3 server (3 MB, an empty body, 100 B, 50 KB; headers of 300 bytes that QPACK's dynamic table takes); aioquic's HTTP/3 server against netio's client (2 MB, an empty body, 777 B) |
+| aioquic | aioquic's client against netio's server: 5 MB, 1 byte and 100 KB; 20 streams at once; a resumption; 0-RTT (taken); a key update after the first answer, then 2 MB under the new keys; a new connection ID after the first answer (checked that it changed), then 500 KB on it; ChaCha20-Poly1305 only; through a server that sends a Retry first only the plain transfer (5 MB, 1 byte, 100 KB). aioquic's server against netio's client (`coretest --quic-client`): 5 MB, a resumption, 0-RTT (taken), a key update, a migration to a new local port; through aioquic's Retry only a plain transfer (100 KB, 1 KB) -- resumption, 0-RTT, key updates and migration run without Retry |
+| openssl | OpenSSL 3.5's `s_client -quic -adv` against netio's server: QUICv1 with ALPN hq-interop, the certificate checked, `GET /1000` with the stream's FIN (`{fin}`) and its 1000 bytes back, `s_client` ending without an error (`--only openssl` without OpenSSL fails) |
+| h3 | aioquic's HTTP/3 client against netio's HTTP/3 server (3 MB, an empty body, 100 B, 50 KB; headers of 300 bytes that QPACK's dynamic table takes); aioquic's HTTP/3 server against netio's client (2 MB, an empty body, 777 B); both times aioquic's encoder uses the dynamic table netio offers (netio's decoder acknowledges on its decoder stream) -- the other way cannot show with aioquic 1.9.2, which offers no table of its own (capacity 0, no blocked streams): netio's encoder is checked against pylsqpack (qpack) and against netio over HTTP/3 (coretest) |
 | qpack | pylsqpack and netpkt::qpack through each other (`coretest --qpack-tool`, line by line), a table of 4096 bytes and 16 blocked streams, 400 random header lists each way and seed: repeats, long values that evict, sections that come before their inserts and in shuffled order, the decoder's acknowledgments back to the encoder |
 
-Results (2026-12-05): 35 of 35. Found with it and on the way:
+Results (2026-12-06): 41 of 41. Found with it and on the way:
 
 - **The QPACK encoder evicted an entry it had just referred to.** A field of a section was
   sent as a reference to an entry, and inserting a later field of the same section evicted that

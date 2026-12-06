@@ -249,7 +249,8 @@ impl Table {
     }
 
     fn get(&self, abs: u64) -> Option<&(Vec<u8>, Vec<u8>)> {
-        abs.checked_sub(self.base).and_then(|i| self.entries.get(i as usize))
+        // the distance in usize only when it fits (a 32-bit target must not wrap it onto an entry)
+        abs.checked_sub(self.base).and_then(|i| usize::try_from(i).ok()).and_then(|i| self.entries.get(i))
     }
 
     /// evicts from the oldest until `need` more bytes fit (None: they never do)
@@ -467,7 +468,12 @@ impl Decoder {
         };
         let base = if sb & 0x80 == 0 { ric.checked_add(delta) } else { ric.checked_sub(delta + 1) }.ok_or(e("a Base below 0"))?;
         if ric > self.table.insert_count() {
-            if self.blocked.len() >= self.max_blocked && !self.blocked.contains_key(&stream) {
+            // one blocked section per stream: a second would replace the first, which then could
+            // never be read (HTTP/3 holds a stream's next HEADERS back meanwhile)
+            if self.blocked.contains_key(&stream) {
+                return Err(e("a second blocked field section on a stream"));
+            }
+            if self.blocked.len() >= self.max_blocked {
                 return Err(e("more blocked streams than SETTINGS_QPACK_BLOCKED_STREAMS"));
             }
             self.blocked.insert(stream, (ric, Vec::from(section)));
@@ -789,7 +795,8 @@ impl Encoder {
                     *self.refs.entry(abs).or_insert(0) += 1;
                     continue;
                 }
-            } else if !again && self.table.capacity > 0 {
+            } else if !again && self.table.capacity > 0 && size <= self.table.capacity / 4 {
+                // remembered only what could be inserted when it comes again
                 self.seen.push_back((Vec::from(name), Vec::from(value)));
                 if self.seen.len() > 64 {
                     self.seen.pop_front();
