@@ -1,5 +1,5 @@
 # Erzeugt von stencils/make_notations.py (JD43) -- nicht von Hand ändern.
-# Anfangspunkt (SH-282, ROOM): ein Kreis mit einem senkrechten Strich.
+# Anfangspunkt (SH-282, ROOM): ein Kreis mit einem senkrechten Strich; vier Verbindungspunkte auf dem Kreis.
 master: Initial point
 name.de: Anfangspunkt
 name.en: Initial point
@@ -43,7 +43,10 @@ EndArrow = 0
 msvShapeCategories: Value = "ROOM;Point"
 
 [Connection]
-Row  X = Width*0.5; Y = Height*0.5; DirX = 0; DirY = 0
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
 
 [Geometry]
 Ellipse  X = Width*0.5; Y = Height*0.5; A = Width*0.5+Width*0.5; B = Height*0.5; C = Width*0.5; D = Height*0.5+Height*0.5

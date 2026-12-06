@@ -1,0 +1,132 @@
+# Erzeugt von templates/make_notation_templates.py (JD43) -- nicht von Hand ändern.
+# SDL-Startdiagramm (VL-25): der Rahmen PROCESS Zähler, die Deklaration im Textsymbol, ein Übergang je Eingang:
+# Zählen erhöht n und meldet bei n > 9 Voll, Rücksetzen ruft die Prozedur Löschen; Flusslinien von Symbol zu Symbol.
+starter: sample
+name.de: Beispiel: Zähler
+name.en: Sample: Counter
+name.es: Ejemplo: contador
+name.it: Esempio: contatore
+name.fr: Exemple : compteur
+description.de: Ein SDL-Prozess mit Start, Zustand, Eingängen, Task, Entscheidung, Ausgang und Prozeduraufruf.
+description.en: An SDL process with start, state, inputs, task, decision, output and procedure call.
+description.es: Un proceso SDL con inicio, estado, entradas, tarea, decisión, salida y llamada a procedimiento.
+description.it: Un processo SDL con avvio, stato, ingressi, compito, decisione, uscita e chiamata di procedura.
+description.fr: Un processus SDL avec départ, état, entrées, tâche, décision, sortie et appel de procédure.
+
+[Shapes]
+frame: Stencil = "sdl"; Master = "Diagram frame"
+       PinX = 105 mm; PinX.us = 4.2 in; PinY = 150 mm; PinY.us = 6 in
+       Width = 190 mm; Width.us = 7.5 in; Height = 270 mm; Height.us = 10.5 in
+       Text.de = "PROCESS Zähler"
+       Text.en = "PROCESS Counter"
+       Text.es = "PROCESS Contador"
+       Text.it = "PROCESS Contatore"
+       Text.fr = "PROCESS Compteur"
+dcl: Stencil = "sdl"; Master = "Text"
+     PinX = 160 mm; PinX.us = 6.4 in; PinY = 258 mm; PinY.us = 10.32 in
+     Width = 50 mm; Width.us = 2 in; Height = 16 mm; Height.us = 0.65 in
+     Text.de = "DCL n Integer := 0;"
+     Text.en = "DCL n Integer := 0;"
+     Text.es = "DCL n Integer := 0;"
+     Text.it = "DCL n Integer := 0;"
+     Text.fr = "DCL n Integer := 0;"
+start: Stencil = "sdl"; Master = "Start"
+       PinX = 100 mm; PinX.us = 4 in; PinY = 255 mm; PinY.us = 10.2 in
+ready: Stencil = "sdl"; Master = "State"
+       PinX = 100 mm; PinX.us = 4 in; PinY = 230 mm; PinY.us = 9.2 in
+       Text.de = "Bereit"
+       Text.en = "Ready"
+       Text.es = "Listo"
+       Text.it = "Pronto"
+       Text.fr = "Prêt"
+count: Stencil = "sdl"; Master = "Input"
+       PinX = 60 mm; PinX.us = 2.4 in; PinY = 200 mm; PinY.us = 8 in
+       Text.de = "Zählen"
+       Text.en = "Count"
+       Text.es = "Contar"
+       Text.it = "Conta"
+       Text.fr = "Compter"
+reset: Stencil = "sdl"; Master = "Input"
+       PinX = 140 mm; PinX.us = 5.6 in; PinY = 200 mm; PinY.us = 8 in
+       Text.de = "Rücksetzen"
+       Text.en = "Reset"
+       Text.es = "Reiniciar"
+       Text.it = "Azzera"
+       Text.fr = "Réinitialiser"
+inc: Stencil = "sdl"; Master = "Task"
+     PinX = 60 mm; PinX.us = 2.4 in; PinY = 175 mm; PinY.us = 7 in
+     Text.de = "n := n + 1"
+     Text.en = "n := n + 1"
+     Text.es = "n := n + 1"
+     Text.it = "n := n + 1"
+     Text.fr = "n := n + 1"
+full: Stencil = "sdl"; Master = "Decision"
+      PinX = 60 mm; PinX.us = 2.4 in; PinY = 148 mm; PinY.us = 5.92 in
+      Text.de = "n > 9"
+      Text.en = "n > 9"
+      Text.es = "n > 9"
+      Text.it = "n > 9"
+      Text.fr = "n > 9"
+out: Stencil = "sdl"; Master = "Output"
+     PinX = 60 mm; PinX.us = 2.4 in; PinY = 118 mm; PinY.us = 4.72 in
+     Text.de = "Voll"
+     Text.en = "Full"
+     Text.es = "Lleno"
+     Text.it = "Pieno"
+     Text.fr = "Plein"
+next1: Stencil = "sdl"; Master = "State"
+       PinX = 60 mm; PinX.us = 2.4 in; PinY = 90 mm; PinY.us = 3.6 in
+       Text.de = "Bereit"
+       Text.en = "Ready"
+       Text.es = "Listo"
+       Text.it = "Pronto"
+       Text.fr = "Prêt"
+next2: Stencil = "sdl"; Master = "State"
+       PinX = 100 mm; PinX.us = 4 in; PinY = 118 mm; PinY.us = 4.72 in
+       Text.de = "Bereit"
+       Text.en = "Ready"
+       Text.es = "Listo"
+       Text.it = "Pronto"
+       Text.fr = "Prêt"
+clear: Stencil = "sdl"; Master = "Procedure call"
+       PinX = 140 mm; PinX.us = 5.6 in; PinY = 175 mm; PinY.us = 7 in
+       Text.de = "Löschen"
+       Text.en = "Clear"
+       Text.es = "Borrar"
+       Text.it = "Cancella"
+       Text.fr = "Effacer"
+next3: Stencil = "sdl"; Master = "State"
+       PinX = 140 mm; PinX.us = 5.6 in; PinY = 148 mm; PinY.us = 5.92 in
+       Text.de = "Bereit"
+       Text.en = "Ready"
+       Text.es = "Listo"
+       Text.it = "Pronto"
+       Text.fr = "Prêt"
+f1: Stencil = "sdl"; Master = "Flow line"; From = "start"; To = "ready"
+f2: Stencil = "sdl"; Master = "Flow line"; From = "ready"; To = "count"
+f3: Stencil = "sdl"; Master = "Flow line"; From = "ready"; To = "reset"
+f4: Stencil = "sdl"; Master = "Flow line"; From = "count"; To = "inc"
+f5: Stencil = "sdl"; Master = "Flow line"; From = "inc"; To = "full"
+f6: Stencil = "sdl"; Master = "Flow line"; From = "out"; To = "next1"
+f7: Stencil = "sdl"; Master = "Flow line"; From = "reset"; To = "clear"
+f8: Stencil = "sdl"; Master = "Flow line"; From = "clear"; To = "next3"
+yes: Stencil = "sdl"; Master = "Flow line"; From = "full"; To = "out"
+     Text.de = "(true)"
+     Text.en = "(true)"
+     Text.es = "(true)"
+     Text.it = "(true)"
+     Text.fr = "(true)"
+no: Stencil = "sdl"; Master = "Flow line"; From = "full"; To = "next2"
+    Text.de = "(false)"
+    Text.en = "(false)"
+    Text.es = "(false)"
+    Text.it = "(false)"
+    Text.fr = "(false)"
+tip: Stencil = "callouts"; Master = "Tip"; Tip = TRUE
+     PinX = 150 mm; PinX.us = 6 in; PinY = 70 mm; PinY.us = 2.8 in
+     Width = 60 mm; Width.us = 2.4 in; Height = 26 mm; Height.us = 1.04 in
+     Text.de = "Tipp: ein Übergang je Eingang, von oben nach unten; Antworten der Entscheidung in Klammern an den Flusslinien. Diesen Tipp löschen."
+     Text.en = "Tip: one transition per input, from top to bottom; the decision's answers in parentheses on the flow lines. Delete this tip."
+     Text.es = "Consejo: una transición por entrada, de arriba abajo; las respuestas de la decisión entre paréntesis en las líneas. Elimine esta sugerencia."
+     Text.it = "Suggerimento: una transizione per ingresso, dall'alto in basso; le risposte della decisione tra parentesi sulle linee. Elimina questo suggerimento."
+     Text.fr = "Astuce : une transition par entrée, de haut en bas ; les réponses de la décision entre parenthèses sur les lignes. Supprimez cette astuce."

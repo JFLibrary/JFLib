@@ -1,0 +1,48 @@
+# Erzeugt von stencils/make_notations.py (JD43) -- nicht von Hand ändern.
+# Textblock 8 pt (SH-017, IDEF0): Text ohne Linie und Füllung (Formatvorlage Text Only) in fester Größe 8 pt,
+# links oben im Kasten (begründete Ausnahme: die feste Schriftgröße ist der Sinn des Shapes).
+master: Text block 8 pt
+name.de: Textblock 8 pt
+name.en: Text block 8 pt
+name.es: Bloque de texto 8 pt
+name.it: Blocco di testo 8 pt
+name.fr: Bloc de texte 8 pt
+prompt.de: Ein Text ohne Rahmen in 8 pt, etwa für Notizen und ICOM-Kennungen.
+prompt.en: A text without a frame in 8 pt, e.g. for notes and ICOM codes.
+prompt.es: Un texto sin marco en 8 pt, p. ej. para notas y códigos ICOM.
+prompt.it: Un testo senza cornice in 8 pt, ad es. per note e codici ICOM.
+prompt.fr: Un texte sans cadre en 8 pt, p. ex. pour des notes et des codes ICOM.
+keywords.de: Text, Textblock, 8 pt, Notiz, ICOM, IDEF0
+keywords.en: text, text block, 8 pt, note, ICOM, IDEF0
+keywords.es: texto, bloque, 8 pt, nota, IDEF0
+keywords.it: testo, blocco, 8 pt, nota, IDEF0
+keywords.fr: texte, bloc, 8 pt, note, IDEF0
+text.de: Text
+text.en: Text
+text.es: Texto
+text.it: Testo
+text.fr: Texte
+style: Text Only
+
+[Shape]
+Width = 30 mm
+Width.us = 1.25 in
+Height = 8 mm
+Height.us = 0.3 in
+VerticalAlign = 0
+ObjType = 4
+
+[Geometry]
+NoFill = TRUE
+NoLine = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+[Character]
+Row  Size = 8 pt
+
+[Paragraph]
+Row  HorzAlign = 0

@@ -267,6 +267,8 @@ pub fn run(h: &mut H) {
             let want = category_of(folder);
             h.check(&format!("{tag}/masters"), n > 0 && five && st.category == want && st.names.iter().all(|x| !x.is_empty()), format!("{n} masters, five languages {five}, category {} (want {want})", st.category));
             let (cells, written, bad) = crate::stencil_shapes::engine_state(&doc);
+            // the IDEF0 form shows the document's dates: no clock and no saved file here (JD31)
+            let bad: Vec<String> = bad.into_iter().filter(|b| !crate::stencil_plans::env_dependent(b)).collect();
             h.check(&format!("{tag}/engine"), bad.is_empty() && written == 0, format!("{cells} formula cells, {written} changed, kept {bad:?}"));
         }
     }
@@ -304,6 +306,9 @@ fn drop_all(h: &mut H, docs: &[(&str, Document)]) {
     }
     let _ = tx.commit();
     let (_, _, bad) = crate::stencil_shapes::engine_state(&doc);
+    let env = bad.iter().filter(|b| crate::stencil_plans::env_dependent(b)).count();
+    let bad: Vec<String> = bad.into_iter().filter(|b| !crate::stencil_plans::env_dependent(b)).collect();
+    let kept = kept.saturating_sub(env);
     h.check("stencils/notations/drop", fail.is_empty() && placed == want && kept == 0 && bad.is_empty(), format!("{placed} instances of {want}, recalc kept {kept}, errors {bad:?}{fail}"));
 }
 
@@ -382,6 +387,7 @@ fn actions(h: &mut H, docs: &[(&str, Document)]) {
                     right = false;
                 }
                 let (_, _, kept) = crate::stencil_shapes::engine_state(&doc);
+                let kept: Vec<String> = kept.into_iter().filter(|b| !crate::stencil_plans::env_dependent(b)).collect();
                 if !right || !kept.is_empty() {
                     bad.push(format!("{folder}/{nu} {name} {kept:?}"));
                 }

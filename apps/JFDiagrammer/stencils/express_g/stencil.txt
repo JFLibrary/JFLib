@@ -1,6 +1,7 @@
 # Erzeugt von stencils/make_notations.py (JD43) -- nicht von Hand ändern.
 # EXPRESS-G (SH-279, JD43): Schema- und Entitätsdiagramme nach ISO 10303-11 Anhang D, neu gezeichnet;
-# Linien aus der Verbinder-Liste (gestrichelt und durchgezogen in jedem Design unterscheidbar).
+# Linien aus der Verbinder-Liste (gestrichelt und durchgezogen in jedem Design unterscheidbar), Marken an den
+# Linien als Text in der Schrift der Verbinder.
 stencil: EXPRESS-G
 file: express_g
 name.de: EXPRESS-G
@@ -9,5 +10,5 @@ name.es: EXPRESS-G
 name.it: EXPRESS-G
 name.fr: EXPRESS-G
 category: software
-masters: entity, simple_type, defined_type, select_type, enumeration_type, relationship, subtype_relationship, page_reference
+masters: entity, simple_type, defined_type, select_type, enumeration_type, relationship, optional_relationship, subtype_relationship, supertype_mark, cardinality, inverse_cardinality, label, used_entity, referenced_entity, page_reference, from_page_reference, schema
 quick: 4

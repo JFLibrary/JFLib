@@ -212,6 +212,9 @@ pub const SEF_NOSNAP: u32 = 0x4_0000; // moves do not snap to it (the dynamic gr
 /// (JD21) a member of a "members first" group: a second, slow click on it selects its group
 /// (SeShape::parent)
 pub const SEF_UP: u32 = 0x8_0000;
+/// (JD43) ends glue to its connection points only, never to the whole shape (Visio's GlueType 8, the
+/// IDEF0 activity box): a dynamic end dropped inside it takes its nearest connection point
+pub const SEF_POINTS: u32 = 0x10_0000;
 
 /// kinds of SePoint
 pub const SP_CONTROL: u8 = 0;
@@ -1610,7 +1613,8 @@ impl Ui {
         let s = dg.vp.scale() as f32;
         let reach = self.dp(GLUE_DIP) as f32 / s;
         let swap = swap && dynamic;
-        let whole = |k: u64| k != 0 && k != exclude && st.shape(m, k).is_some_and(|sh| sh.flags & (SEF_NOGLUE | SEF_1D) == 0);
+        let whole = |k: u64| k != 0 && k != exclude && st.shape(m, k).is_some_and(|sh| sh.flags & (SEF_NOGLUE | SEF_1D | SEF_POINTS) == 0);
+        let points_only = |k: u64| k != 0 && k != exclude && st.shape(m, k).is_some_and(|sh| sh.flags & (SEF_NOGLUE | SEF_POINTS) == SEF_POINTS);
         // connection points of the shapes near p (those pointing outward only are no target)
         let target = |q: &SePoint| q.kind == SP_CONN && q.flags & SPF_OUTWARD == 0;
         let mut best: Option<(f32, u64, u32, [f32; 2])> = None;
@@ -1655,8 +1659,8 @@ impl Ui {
         }
         if dynamic {
             let k = (m.hit)(p, self.dp(2) as f32 / s, 0);
-            if whole(k) {
-                if swap {
+            if whole(k) || points_only(k) {
+                if swap || points_only(k) {
                     // the shape's nearest connection point
                     let near = st.shape(m, k).and_then(|sh| {
                         range_of(&sh.points, m.points.len()).map(|j| &m.points[j]).filter(|q| target(q)).min_by(|a, b| dist(p, a.at).total_cmp(&dist(p, b.at)))
@@ -1665,7 +1669,9 @@ impl Ui {
                         return (SeGlue::Point { key: k, tag: q.tag }, q.at);
                     }
                 }
-                return (SeGlue::Shape(k), p);
+                if whole(k) {
+                    return (SeGlue::Shape(k), p);
+                }
             }
         }
         (SeGlue::None, p)

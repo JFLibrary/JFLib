@@ -1,0 +1,90 @@
+# Erzeugt von stencils/make_notations.py (JD43) -- nicht von Hand ändern.
+# Diagrammrahmen (SH-020, Z.100 „frame symbol“): ein Rechteck ohne Fläche um das ganze Diagramm, die Überschrift
+# (Art und Name, etwa PROCESS Name) links oben innen.  Ein Container (JD10) ohne Kopfzeile (JFD_HeadingEdge
+# "None"), der mit seinen Symbolen wächst; ein reines Linien-Shape aus der Verbinder-Liste (sichtbar in jedem
+# Design), die Überschrift in der Schrift der Verbinder, fett.  ObjType 4: Verbinder laufen durch.
+master: Diagram frame
+name.de: Diagrammrahmen
+name.en: Diagram frame
+name.es: Marco de diagrama
+name.it: Cornice del diagramma
+name.fr: Cadre de diagramme
+prompt.de: Der Rahmen um ein SDL-Diagramm mit der Überschrift links oben, etwa PROCESS und der Name. Legen Sie die Symbole hinein, er wächst mit.
+prompt.en: The frame around an SDL diagram with the heading at the top left, e.g. PROCESS and the name. Drop the symbols into it and it grows with them.
+prompt.es: El marco alrededor de un diagrama SDL con el encabezado arriba a la izquierda, p. ej. PROCESS y el nombre. Coloque los símbolos dentro y crece con ellos.
+prompt.it: La cornice attorno a un diagramma SDL con l'intestazione in alto a sinistra, ad es. PROCESS e il nome. Rilascia i simboli al suo interno e cresce con essi.
+prompt.fr: Le cadre autour d'un diagramme SDL avec l'en-tête en haut à gauche, p. ex. PROCESS et le nom. Déposez-y les symboles, il s'agrandit avec eux.
+keywords.de: Rahmen, Diagrammrahmen, Prozess, Block, System, Container, SDL, Z.100
+keywords.en: frame, diagram frame, process, block, system, container, SDL, Z.100
+keywords.es: marco, marco de diagrama, proceso, bloque, contenedor, SDL, Z.100
+keywords.it: cornice, cornice del diagramma, processo, blocco, contenitore, SDL, Z.100
+keywords.fr: cadre, cadre de diagramme, processus, bloc, conteneur, SDL, Z.100
+text.de: PROCESS Name
+text.en: PROCESS Name
+text.es: PROCESS Nombre
+text.it: PROCESS Nome
+text.fr: PROCESS Nom
+style: Connector
+
+[Shape]
+Width = 180 mm
+Width.us = 7 in
+Height = 250 mm
+Height.us = 10 in
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleFontMatrix = 100
+QuickStyleFillMatrix = 100
+ObjType = 4
+VerticalAlign = 0
+TxtWidth = Width
+TxtHeight = 10 mm
+TxtHeight.us = 0.4 in
+TxtPinX = Width*0.5
+TxtPinY = Height-TxtHeight*0.5
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+LeftMargin = 2.5 mm
+LeftMargin.us = 0.1 in
+RightMargin = 2.5 mm
+RightMargin.us = 0.1 in
+TopMargin = 2 mm
+TopMargin.us = 0.08 in
+BottomMargin = 0 mm
+BottomMargin.us = 0 in
+BeginArrow = 0
+EndArrow = 0
+
+[User]
+msvStructureType: Value = "Container"
+msvShapeCategories: Value = "SDL;Frame"
+msvSDContainerMargin: Value = 5 mm
+                      Value.us = 0.2 in
+msvSDContainerResize: Value = 1
+msvSDContainerLocked: Value = FALSE
+msvSDContainerNoHighlight: Value = FALSE
+msvSDContainerNoRibbon: Value = FALSE
+msvSDContainerStyle: Value = 1
+msvSDContainerStyleCount: Value = 1
+msvSDHeadingStyle: Value = 1
+msvSDHeadingStyleCount: Value = 1
+msvSDContainerRequiredCategories: Value = ""
+msvSDContainerExcludedCategories: Value = "DoNotContain"
+JFD_HeadingEdge: Value = "None"
+JFD_HeadingSize: Value = 0 mm
+                 Value.us = 0 in
+
+[Character]
+Row  Style = 1
+
+[Paragraph]
+Row  HorzAlign = 0
+
+# der Rahmen
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0

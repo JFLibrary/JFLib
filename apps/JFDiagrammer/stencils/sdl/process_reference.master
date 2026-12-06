@@ -1,0 +1,60 @@
+# Erzeugt von stencils/make_notations.py (JD43) -- nicht von Hand ändern.
+# Prozessreferenz (SH-020, Z.100 „process reference“, ein Agent): ein Kasten mit 45°-Fasen an allen vier Ecken
+# (ein Achteck, Fase User.C).
+master: Process reference
+name.de: Prozessreferenz
+name.en: Process reference
+name.es: Referencia de proceso
+name.it: Riferimento a processo
+name.fr: Référence de processus
+prompt.de: Ein Prozess (Agent) in einem Blockdiagramm; sein Verhalten steht in einem eigenen Prozessdiagramm.
+prompt.en: A process (agent) in a block diagram; its behaviour is in its own process diagram.
+prompt.es: Un proceso (agente) en un diagrama de bloques; su comportamiento está en un diagrama de proceso propio.
+prompt.it: Un processo (agente) in un diagramma di blocchi; il suo comportamento è in un diagramma di processo proprio.
+prompt.fr: Un processus (agent) dans un diagramme de blocs ; son comportement figure dans un diagramme de processus à part.
+keywords.de: Prozess, Agent, Referenz, Achteck, SDL, Z.100
+keywords.en: process, agent, reference, octagon, SDL, Z.100
+keywords.es: proceso, agente, referencia, octógono, SDL, Z.100
+keywords.it: processo, agente, riferimento, ottagono, SDL, Z.100
+keywords.fr: processus, agent, référence, octogone, SDL, Z.100
+text.de: Prozess
+text.en: Process
+text.es: Proceso
+text.it: Processo
+text.fr: Processus
+
+[Shape]
+Width = 40 mm
+Width.us = 1.5 in
+Height = 20 mm
+Height.us = 0.75 in
+TxtWidth = Width*0.9
+TxtHeight = Height
+TxtPinX = Width*0.5
+TxtPinY = Height*0.5
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+ShapeSplit = 1
+ObjType = 1
+
+[User]
+msvShapeCategories: Value = "SDL;Process"
+# die Fase an den Ecken
+C: Value = MIN(Height,Width)*0.2
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Geometry]
+MoveTo  X = User.C; Y = 0
+LineTo  X = Width-User.C; Y = 0
+LineTo  X = Width; Y = User.C
+LineTo  X = Width; Y = Height-User.C
+LineTo  X = Width-User.C; Y = Height
+LineTo  X = User.C; Y = Height
+LineTo  X = 0; Y = Height-User.C
+LineTo  X = 0; Y = User.C
+LineTo  X = User.C; Y = 0

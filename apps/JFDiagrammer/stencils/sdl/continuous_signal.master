@@ -1,0 +1,83 @@
+# Erzeugt von stencils/make_notations.py (JD43) -- nicht von Hand ändern.
+# Stetiges Signal (SH-020, Z.100 „continuous signal“): zwei nach außen gerichtete Winkel < > ohne obere und untere
+# Kante (Ink), die Fläche dazwischen ohne Linie.  Hängt unter einem Zustand statt eines Eingangs; dieselbe Form wie
+# die Freigabebedingung, die einem Eingang folgt.
+master: Continuous signal
+name.de: Stetiges Signal
+name.en: Continuous signal
+name.es: Señal continua
+name.it: Segnale continuo
+name.fr: Signal continu
+prompt.de: Eine Bedingung, die im Zustand darüber ohne Signal einen Übergang auslöst, sobald sie wahr ist.
+prompt.en: A condition that triggers a transition in the state above without a signal as soon as it is true.
+prompt.es: Una condición que dispara una transición en el estado superior sin señal en cuanto es verdadera.
+prompt.it: Una condizione che avvia una transizione nello stato sopra senza segnale non appena è vera.
+prompt.fr: Une condition qui déclenche une transition dans l'état au-dessus sans signal dès qu'elle est vraie.
+keywords.de: stetiges Signal, Bedingung, Zustand, Übergang, SDL, Z.100
+keywords.en: continuous signal, condition, state, transition, SDL, Z.100
+keywords.es: señal continua, condición, estado, transición, SDL, Z.100
+keywords.it: segnale continuo, condizione, stato, transizione, SDL, Z.100
+keywords.fr: signal continu, condition, état, transition, SDL, Z.100
+text.de: Bedingung
+text.en: Condition
+text.es: Condición
+text.it: Condizione
+text.fr: Condition
+
+[Shape]
+Width = 30 mm
+Width.us = 1.25 in
+Height = 15 mm
+Height.us = 0.625 in
+TxtWidth = Width*0.84
+TxtHeight = Height
+TxtPinX = Width*0.5
+TxtPinY = Height*0.5
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+SelectMode = 0
+ShapeSplit = 1
+ObjType = 1
+
+[User]
+msvShapeCategories: Value = "SDL;Flowchart;ContinuousSignal"
+# wie weit die Winkel nach außen reichen
+D: Value = MIN(Height*0.4,Width*0.25)
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Part Body]
+
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Sheet.1!User.D; Y = 0
+LineTo  X = Width-Sheet.1!User.D; Y = 0
+LineTo  X = Width; Y = Height*0.5
+LineTo  X = Width-Sheet.1!User.D; Y = Height
+LineTo  X = Sheet.1!User.D; Y = Height
+LineTo  X = 0; Y = Height*0.5
+LineTo  X = Sheet.1!User.D; Y = 0
+
+[Part Ink]
+
+[Shape]
+LineColor = IF(Sheet.2!LinePattern=0,Sheet.2!Char.Color,Sheet.2!LineColor)
+LineWeight = IF(Sheet.2!LinePattern=0,1 pt,Sheet.2!LineWeight)
+LinePattern = 1
+FillForegnd = LineColor
+FillBkgnd = LineColor
+FillPattern = 1
+FillForegndTrans = 0%
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Sheet.1!User.D; Y = Height
+LineTo  X = 0; Y = Height*0.5
+LineTo  X = Sheet.1!User.D; Y = 0
+MoveTo  X = Width-Sheet.1!User.D; Y = Height
+LineTo  X = Width; Y = Height*0.5
+LineTo  X = Width-Sheet.1!User.D; Y = 0

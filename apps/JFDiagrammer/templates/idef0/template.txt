@@ -1,0 +1,28 @@
+# Erzeugt von templates/make_notation_templates.py (JD43) -- nicht von Hand ändern.
+# IDEF0-Diagramm (VL-24, JD43): die IDEF0-Shapes, A4 bzw. Letter quer, Text 8 pt; ein Startdiagramm im Formblatt.
+template: IDEF0 Diagram
+file: idef0
+name.de: IDEF0-Diagramm
+name.en: IDEF0 Diagram
+name.es: Diagrama IDEF0
+name.it: Diagramma IDEF0
+name.fr: Diagramme IDEF0
+description.de: Funktionsmodelle nach IDEF0 (FIPS 183): Aktivitäten mit Eingaben, Steuerungen, Ausgaben und Mechanismen im Formblatt.
+description.en: Function models in IDEF0 (FIPS 183): activities with inputs, controls, outputs and mechanisms on the diagram form.
+description.es: Modelos funcionales IDEF0 (FIPS 183): actividades con entradas, controles, salidas y mecanismos en el formulario.
+description.it: Modelli funzionali IDEF0 (FIPS 183): attività con input, controlli, output e meccanismi nel modulo.
+description.fr: Modèles fonctionnels IDEF0 (FIPS 183) : activités avec entrées, contrôles, sorties et mécanismes sur le formulaire.
+category: flowchart
+order: 46
+stencils: idef0
+active: idef0
+starters: sample
+
+[PageSheet]
+PrintPageOrientation = 2
+
+[Style Normal]
+Char.Size = 8 pt
+
+[Style Connector]
+Char.Size = 8 pt

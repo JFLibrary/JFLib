@@ -14,9 +14,9 @@ prompt.it: La linea da un ruolo al suo tipo di oggetto; obbligatorio nel menu co
 prompt.fr: La ligne d'un rôle à son type d'objet ; obligatoire dans le menu contextuel.
 keywords.de: Rollenverbinder, Rolle, Linie, Pflicht, ORM
 keywords.en: role connector, role, line, mandatory, ORM
-keywords.es: conector de rol, línea, obligatorio
-keywords.it: connettore di ruolo, linea, obbligatorio
-keywords.fr: connecteur de rôle, ligne, obligatoire
+keywords.es: conector de rol, línea, obligatorio, ORM
+keywords.it: connettore di ruolo, linea, obbligatorio, ORM
+keywords.fr: connecteur de rôle, ligne, obligatoire, ORM
 style: Connector
 
 [Shape]

@@ -1,0 +1,75 @@
+# Erzeugt von stencils/make_notations.py (JD43) -- nicht von Hand ändern.
+# Pfeil, Tunnel am Ziel (SH-017, IDEF0): der Pfeil mit dem Linienende USE("IDEF0 tunnel end"): Spitze und die
+# Klammern (ein fast geschlossener Kreis, Bögen über und unter der Linie) um ihre Basis.
+master: IDEF0 arrow tunneled at end
+name.de: Pfeil, Tunnel am Ziel
+name.en: Arrow tunneled at end
+name.es: Flecha con túnel en el destino
+name.it: Freccia con tunnel alla destinazione
+name.fr: Flèche en tunnel à l'arrivée
+prompt.de: Ein Pfeil, der im Detaildiagramm des Kastens am Ende nicht erscheint (Klammern um die Spitze).
+prompt.en: An arrow that does not appear on the detail diagram of the box at its end (parentheses around the head).
+prompt.es: Una flecha que no aparece en el diagrama de detalle de la caja del extremo (paréntesis alrededor de la punta).
+prompt.it: Una freccia che non compare nel diagramma di dettaglio del riquadro alla fine (parentesi attorno alla punta).
+prompt.fr: Une flèche qui n'apparaît pas dans le diagramme de détail de la boîte d'arrivée (parenthèses autour de la pointe).
+keywords.de: Tunnel, Pfeil, Klammern, verborgen, IDEF0
+keywords.en: tunnel, arrow, parentheses, hidden, IDEF0
+keywords.es: túnel, flecha, paréntesis, IDEF0
+keywords.it: tunnel, freccia, parentesi, IDEF0
+keywords.fr: tunnel, flèche, parenthèses, IDEF0
+style: Connector
+
+[Shape]
+BeginX = 0 mm
+BeginX.us = 0 in
+BeginY = 20 mm
+BeginY.us = 0.75 in
+EndX = 20 mm
+EndX.us = 0.75 in
+EndY = 0 mm
+EndY.us = 0 in
+Width = GUARD(EndX-BeginX)
+Height = GUARD(EndY-BeginY)
+Angle = GUARD(0DA)
+ObjType = 2
+GlueType = 2
+ShapeRouteStyle = 1
+ConLineRouteExt = 0
+ConFixedCode = 0
+NoAlignBox = TRUE
+DynFeedback = 2
+QuickStyleType = 3
+BeginArrow = 0
+EndArrow = USE("IDEF0 tunnel end")
+TxtWidth = 30 mm
+TxtWidth.us = 1.25 in
+TxtHeight = 8 mm
+TxtHeight.us = 0.3 in
+TxtPinX = Controls.TextPosition
+TxtPinY = Controls.TextPosition.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+EndArrowSize = 2
+Rounding = 2.5 mm
+Rounding.us = 0.1 in
+
+[User]
+msvShapeCategories: Value = "IDEF0;Arrow"
+JFD_TunnelEnd: Value = USE("IDEF0 tunnel end")
+
+[Geometry]
+NoFill = TRUE
+RelMoveTo  X = 0; Y = 0
+RelLineTo  X = 0; Y = 0.5
+RelLineTo  X = 1; Y = 0.5
+RelLineTo  X = 1; Y = 1
+
+[Controls]
+TextPosition: X = Width*0.5; Y = Height*0.5
+              XDyn = Controls.TextPosition; YDyn = Controls.TextPosition.Y
+              XCon = IF(OR(STRSAME(SHAPETEXT(TheText),""),HideText),5,0); YCon = 0; CanGlue = FALSE
+              Tip.de = "Text verschieben"
+              Tip.en = "Move the text"
+              Tip.es = "Mover el texto"
+              Tip.it = "Sposta il testo"
+              Tip.fr = "Déplacer le texte"

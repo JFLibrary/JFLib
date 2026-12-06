@@ -1,0 +1,61 @@
+# Erzeugt von stencils/make_notations.py (JD43) -- nicht von Hand ändern.
+# Wertebeschränkung (SH-281, ORM 2): die Werte als kleiner Text in geschweiften Klammern (Text Only, 8 pt)
+# neben dem Objekttyp oder, mit dem Einschränkungsverbinder, an der Rolle.
+master: Value constraint
+name.de: Wertebeschränkung
+name.en: Value constraint
+name.es: Restricción de valores
+name.it: Vincolo di valore
+name.fr: Contrainte de valeurs
+prompt.de: Die erlaubten Werte eines Objekttyps oder einer Rolle in geschweiften Klammern, etwa {'M', 'F'} oder {1..7}.
+prompt.en: The allowed values of an object type or role in braces, such as {'M', 'F'} or {1..7}.
+prompt.es: Los valores permitidos de un tipo de objeto o rol entre llaves, como {'M', 'F'} o {1..7}.
+prompt.it: I valori ammessi di un tipo di oggetto o ruolo tra parentesi graffe, come {'M', 'F'} o {1..7}.
+prompt.fr: Les valeurs admises d'un type d'objet ou d'un rôle entre accolades, comme {'M', 'F'} ou {1..7}.
+keywords.de: Wertebeschränkung, Werte, Aufzählung, Bereich, Klammern, ORM
+keywords.en: value constraint, values, enumeration, range, braces, ORM
+keywords.es: restricción de valores, valores, enumeración, rango, ORM
+keywords.it: vincolo di valore, valori, enumerazione, intervallo, ORM
+keywords.fr: contrainte de valeurs, valeurs, énumération, plage, ORM
+text.de: {'M', 'F'}
+text.en: {'M', 'F'}
+text.es: {'M', 'F'}
+text.it: {'M', 'F'}
+text.fr: {'M', 'F'}
+style: Text Only
+
+[Shape]
+Width = 20 mm
+Width.us = 0.8 in
+Height = 5 mm
+Height.us = 0.2 in
+ObjType = 4
+VerticalAlign = 1
+LeftMargin = 0.5 mm
+RightMargin = 0.5 mm
+TopMargin = 0 mm
+BottomMargin = 0 mm
+
+[User]
+msvShapeCategories: Value = "ORM;Constraint"
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Character]
+Row  Size = 8 pt
+
+[Paragraph]
+Row  HorzAlign = 1
+
+[Geometry]
+NoFill = TRUE
+NoLine = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0

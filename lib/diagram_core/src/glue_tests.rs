@@ -370,6 +370,34 @@ fn dynamic_glue_faces_the_other_shape() {
     assert_eq!(f.formula(c, "EndX"), "_WALKGLUE(EndTrigger,BegTrigger,WalkPreference)");
 }
 
+// (JD43) GlueType 8 (Visio's visGlueTypeNoWalkingTo, the IDEF0 activity box): an end meant for the whole
+// shape glues to its connection point nearest to where it is dropped, statically, and stays there when
+// the shapes move (an arrow keeps its ICOM side); a shape without the flag still takes dynamic glue
+#[test]
+fn points_only_shapes_glue_at_their_nearest_point() {
+    let mut f = fx();
+    let a = f.rect(None, 1, [2.0, 2.0], [1.0, 1.0], 0.0);
+    let b = f.rect(None, 2, [6.0, 2.0], [1.0, 1.0], 0.0);
+    {
+        let mut tx = f.doc.transaction("GlueType");
+        let g = CellAddr::single(tx.intern("GlueType"));
+        tx.set_constant(SheetRef::Shape(b), &g, Value::Num(8.0), None).unwrap();
+        tx.commit();
+    }
+    assert!(points_only(&f.doc, b) && !points_only(&f.doc, a));
+    // dropped near B's top: the top point (row 3), not the whole shape
+    let c = f.connector(([2.0, 2.0], Target::Shape(a)), ([6.1, 2.4], Target::Shape(b)));
+    assert_eq!(glued(&f.doc, c), [Target::Shape(a), Target::Point { shape: b, row: 3 }]);
+    assert_eq!(f.formula(c, "EndX"), "PAR(PNT(Sheet.2!Connections.X4,Sheet.2!Connections.Y4))");
+    let (_, e) = ends(&f.doc, c).unwrap();
+    assert_pt!(e, [6.0, 2.5]);
+    // B moves below A: the end stays on B's top, the way comes from above
+    f.move_to(b, [2.0, -3.0]).unwrap();
+    let (_, e) = ends(&f.doc, c).unwrap();
+    assert_pt!(e, [2.0, -2.5]);
+    assert_eq!(glued(&f.doc, c)[1], Target::Point { shape: b, row: 3 });
+}
+
 // (JD21) a shape a dynamic connector is glued to becomes placeable (ObjType 1) when its ObjType
 // let Visio decide, as Visio does (Visio check visio-run4 [objtype]); one that says otherwise keeps it
 #[test]

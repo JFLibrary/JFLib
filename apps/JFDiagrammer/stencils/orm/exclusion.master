@@ -1,5 +1,5 @@
 # Erzeugt von stencils/make_notations.py (JD43) -- nicht von Hand ändern.
-# Ausschlusseinschränkung (SH-281, ORM 2): ein Kreis mit Kreuz.
+# Ausschlusseinschränkung (SH-281, ORM 2): ein Kreis mit Kreuz, die Arme bis an den Kreis.
 master: Exclusion constraint
 name.de: Ausschlusseinschränkung
 name.en: Exclusion constraint
@@ -13,9 +13,9 @@ prompt.it: I ruoli collegati si escludono (cerchio con croce).
 prompt.fr: Les rôles reliés s'excluent (cercle avec une croix).
 keywords.de: Ausschluss, Einschränkung, Kreis, Kreuz, ORM
 keywords.en: exclusion, constraint, circle, cross, ORM
-keywords.es: exclusión, restricción, círculo
-keywords.it: esclusione, vincolo, cerchio
-keywords.fr: exclusion, contrainte, cercle
+keywords.es: exclusión, restricción, círculo, aspa, ORM
+keywords.it: esclusione, vincolo, cerchio, croce, ORM
+keywords.fr: exclusion, contrainte, cercle, croix, ORM
 line_style: Connector
 fill_style: Normal
 text_style: Normal
@@ -53,7 +53,7 @@ Ellipse  X = Width*0.5; Y = Height*0.5; A = Width*0.5+Width*0.5; B = Height*0.5;
 
 [Geometry]
 NoFill = TRUE
-MoveTo  X = Width*0.2; Y = Height*0.2
-LineTo  X = Width*0.8; Y = Height*0.8
-MoveTo  X = Width*0.2; Y = Height*0.8
-LineTo  X = Width*0.8; Y = Height*0.2
+MoveTo  X = Width*0.1464; Y = Height*0.1464
+LineTo  X = Width*0.8536; Y = Height*0.8536
+MoveTo  X = Width*0.1464; Y = Height*0.8536
+LineTo  X = Width*0.8536; Y = Height*0.1464

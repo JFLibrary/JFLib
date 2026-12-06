@@ -106,6 +106,31 @@ def masters():
                        "proceso, JSD, sistema, especificación", "processo, JSD, sistema, specifica", "processus, JSD, système, spécification"),
                     "Prozess (SH-280, JSD): ein Kasten im Systemspezifikationsdiagramm.",
                     T("Prozess", "Process", "Proceso", "Processo", "Processus"), [c.RECT], size=(30, 15, 1.25, 0.625), cats="JSD;Process"))
+    ms.append(c.sym("data_stream", "Data stream",
+                    T("Datenstrom", "Data stream", "Flujo de datos", "Flusso di dati", "Flux de données"),
+                    T("Ein Datenstrom zwischen zwei Prozessen im JSD-Systemspezifikationsdiagramm: der eine schreibt, der andere liest.",
+                      "A data stream between two processes in a JSD system specification diagram: one writes, the other reads.",
+                      "Un flujo de datos entre dos procesos en un diagrama de especificación del sistema JSD: uno escribe, el otro lee.",
+                      "Un flusso di dati tra due processi in un diagramma di specifica del sistema JSD: uno scrive, l'altro legge.",
+                      "Un flux de données entre deux processus dans un diagramme de spécification du système JSD : l'un écrit, l'autre lit."),
+                    kw("Datenstrom, JSD, Kreis, Nachricht, Puffer", "data stream, JSD, circle, message, buffer",
+                       "flujo de datos, JSD, círculo, mensaje", "flusso di dati, JSD, cerchio, messaggio", "flux de données, JSD, cercle, message"),
+                    "Datenstrom (SH-280, JSD): ein kleiner Kreis (15 mm) mit dem Namen des Stroms zwischen zwei Prozessen.",
+                    c.same("D"), [[ellipse("Width*0.5", "Height*0.5", "Width*0.5", "Height*0.5")]], size=(15, 15, 0.625, 0.625),
+                    txt=(0.1, 0.1, 0.9, 0.9), cats="JSD;DataStream"))
+    ms.append(c.sym("state_vector", "State vector",
+                    T("Zustandsvektor", "State vector", "Vector de estado", "Vettore di stato", "Vecteur d'état"),
+                    T("Ein Zustandsvektor im JSD-Systemspezifikationsdiagramm: ein Prozess liest den inneren Zustand eines anderen.",
+                      "A state vector in a JSD system specification diagram: one process reads the inner state of another.",
+                      "Un vector de estado en un diagrama de especificación del sistema JSD: un proceso lee el estado interno de otro.",
+                      "Un vettore di stato in un diagramma di specifica del sistema JSD: un processo legge lo stato interno di un altro.",
+                      "Un vecteur d'état dans un diagramme de spécification du système JSD : un processus lit l'état interne d'un autre."),
+                    kw("Zustandsvektor, JSD, Raute, Zustand, Inspektion", "state vector, JSD, diamond, state, inspection",
+                       "vector de estado, JSD, rombo, estado", "vettore di stato, JSD, rombo, stato", "vecteur d'état, JSD, losange, état"),
+                    "Zustandsvektor (SH-280, JSD): eine kleine Raute (15 mm) mit dem Namen des Vektors; Verbindungspunkte an den\n"
+                    "Ecken.",
+                    c.same("SV"), [c.DIAMOND], size=(15, 15, 0.625, 0.625), txt=(0.2, 0.2, 0.8, 0.8), conn=c.DIAMOND_CONN,
+                    cats="JSD;StateVector"))
 
     ll = bp.link("logical_link", "Logical link",
                  T("Logischer Verbinder", "Logical link", "Conector lógico", "Connettore logico", "Lien logique"),
@@ -125,9 +150,9 @@ def masters():
     return ms
 
 
-ORDER = ["component", "iteration", "selection", "structure_link", "process", "logical_link"]
+ORDER = ["component", "iteration", "selection", "structure_link", "process", "data_stream", "state_vector", "logical_link"]
 
 HEAD = dict(stencil="Jackson", file=FOLDER, category="software", quick=4,
             name=T("Jackson", "Jackson", "Jackson", "Jackson", "Jackson"),
             comment="Jackson (SH-280, JD43): JSP-Strukturbäume (Komponenten mit Folge, Wiederholung, Auswahl) und\n"
-                    "JSD-Systemspezifikationsdiagramme, neu nach der Notation gezeichnet.")
+                    "JSD-Systemspezifikationsdiagramme (Prozesse, Datenströme, Zustandsvektoren), neu nach der Notation gezeichnet.")

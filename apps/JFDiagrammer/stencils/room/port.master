@@ -1,16 +1,17 @@
 # Erzeugt von stencils/make_notations.py (JD43) -- nicht von Hand ändern.
-# Port (SH-282, ROOM): ein kleines Quadrat, gefüllt in der Linienfarbe; konjugiert hohl (Schalter).
+# Port (SH-282, ROOM): ein kleines Quadrat, gefüllt in der Linienfarbe; konjugiert hohl, vervielfacht mit einem
+# zweiten Quadrat dahinter (Schalter); Art (Endport, Relaisport) im Kontextmenü.
 master: Port
 name.de: Port
 name.en: Port
 name.es: Puerto
 name.it: Porta
 name.fr: Port
-prompt.de: Ein Anschluss auf dem Rand eines Akteurs; Art und konjugiert im Kontextmenü.
-prompt.en: A port on the border of an actor; kind and conjugated in the context menu.
-prompt.es: Un puerto en el borde de un actor; tipo y conjugado en el menú contextual.
-prompt.it: Una porta sul bordo di un attore; tipo e coniugata nel menu contestuale.
-prompt.fr: Un port sur le bord d'un acteur ; type et conjugué dans le menu contextuel.
+prompt.de: Ein Anschluss auf dem Rand eines Akteurs; Art, konjugiert und vervielfacht im Kontextmenü.
+prompt.en: A port on the border of an actor; kind, conjugated and replicated in the context menu.
+prompt.es: Un puerto en el borde de un actor; tipo, conjugado y replicado en el menú contextual.
+prompt.it: Una porta sul bordo di un attore; tipo, coniugata e replicata nel menu contestuale.
+prompt.fr: Un port sur le bord d'un acteur ; type, conjugué et répliqué dans le menu contextuel.
 keywords.de: Port, Anschluss, Schnittstelle, Protokoll, ROOM
 keywords.en: port, interface, protocol, ROOM
 keywords.es: puerto, interfaz, protocolo, ROOM
@@ -68,6 +69,18 @@ Role: Type = 1
       Format.it = "Porta;Porta finale;Porta relè"
       Format.fr = "Port;Port terminal;Port relais"
       Value = INDEX(0,Prop.Role.Format)
+Replicated: Type = 3
+            Label.de = "Vervielfacht"
+            Label.en = "Replicated"
+            Label.es = "Replicado"
+            Label.it = "Replicata"
+            Label.fr = "Répliqué"
+            Prompt.de = "Vervielfachter Port: ein zweites Quadrat dahinter"
+            Prompt.en = "Replicated port: a second square behind it"
+            Prompt.es = "Puerto replicado: un segundo cuadrado detrás"
+            Prompt.it = "Porta replicata: un secondo quadrato dietro"
+            Prompt.fr = "Port répliqué : un second carré derrière"
+            Value = FALSE
 
 [Actions]
 Conjugated: Action = SETF(GETREF(Prop.Conjugated),NOT(Prop.Conjugated))
@@ -104,6 +117,13 @@ Role2: Action = SETF(GETREF(Prop.Role),"INDEX(2,Prop.Role.Format)")
        Menu.es = "Puerto de relé"
        Menu.it = "Porta relè"
        Menu.fr = "Port relais"
+Replicated: Action = SETF(GETREF(Prop.Replicated),NOT(Prop.Replicated))
+            Checked = Prop.Replicated
+            Menu.de = "Vervielfacht"
+            Menu.en = "Replicated"
+            Menu.es = "Replicado"
+            Menu.it = "Replicata"
+            Menu.fr = "Répliqué"
 
 [Connection]
 Row  X = Width*0.5; Y = Height*0.5; DirX = 0; DirY = 0
@@ -151,3 +171,29 @@ LineTo  X = Width*0.7; Y = Height*0.3
 LineTo  X = Width*0.7; Y = Height*0.7
 LineTo  X = Width*0.3; Y = Height*0.7
 LineTo  X = Width*0.3; Y = Height*0.3
+
+[Part Back]
+line_style: Connector
+
+[Shape]
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFontMatrix = 100
+QuickStyleFillMatrix = 100
+FillForegnd = IF(Sheet.1!Prop.Conjugated,THEMEGUARD(THEMEVAL("Light")),LineColor)
+FillBkgnd = FillForegnd
+FillPattern = 1
+BeginArrow = 0
+EndArrow = 0
+
+# vervielfacht: das Quadrat dahinter
+[Geometry]
+NoShow = NOT(Sheet.1!Prop.Replicated)
+MoveTo  X = Width*0.35; Y = Height+Width*0.12
+LineTo  X = Width*0.35; Y = Height+Width*0.35
+LineTo  X = Width+Width*0.35; Y = Height+Width*0.35
+LineTo  X = Width+Width*0.35; Y = Width*0.35
+LineTo  X = Width+Width*0.12; Y = Width*0.35
+LineTo  X = Width+Width*0.12; Y = Height+Width*0.12
+LineTo  X = Width*0.35; Y = Height+Width*0.12

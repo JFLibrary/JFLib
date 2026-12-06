@@ -1,0 +1,39 @@
+# Erzeugt von stencils/make_notations.py (JD43) -- nicht von Hand ändern.
+# Linienende Tunnel (verborgen, line_end): der fast geschlossene Kreis, sein äußerer Rand auf dem Ende der Linie.
+master: IDEF0 tunnel
+name.de: Tunnel
+name.en: Tunnel
+name.es: Túnel
+name.it: Tunnel
+name.fr: Tunnel
+prompt.de: Linienende: Tunnelklammern.
+prompt.en: Line end: tunnel parentheses.
+prompt.es: Extremo de línea: paréntesis de túnel.
+prompt.it: Estremità: parentesi di tunnel.
+prompt.fr: Extrémité : parenthèses de tunnel.
+keywords.de: Tunnel, Linienende, IDEF0
+keywords.en: tunnel, line end, IDEF0
+keywords.es: túnel, extremo de línea, IDEF0
+keywords.it: tunnel, estremità, IDEF0
+keywords.fr: tunnel, extrémité, IDEF0
+hidden: true
+line_end: true
+
+[Shape]
+Width = 6 mm
+Width.us = 0.24 in
+Height = 6 mm
+Height.us = 0.24 in
+LocPinX = Width
+LocPinY = Height*0.5
+FillForegnd = RGB(0,0,0)
+FillPattern = GUARD(1)
+LineColor = RGB(0,0,0)
+
+# die Bögen über und unter der Linie
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.5-Width*0.5*0.9397; Y = Height*0.5+Width*0.5*0.342
+ArcTo  X = Width*0.5+Width*0.5*0.9397; Y = Height*0.5+Width*0.5*0.342; A = -Width*0.5*0.658
+MoveTo  X = Width*0.5+Width*0.5*0.9397; Y = Height*0.5-Width*0.5*0.342
+ArcTo  X = Width*0.5-Width*0.5*0.9397; Y = Height*0.5-Width*0.5*0.342; A = -Width*0.5*0.658

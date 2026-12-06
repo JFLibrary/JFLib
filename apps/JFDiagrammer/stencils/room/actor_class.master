@@ -1,0 +1,75 @@
+# Erzeugt von stencils/make_notations.py (JD43) -- nicht von Hand ändern.
+# Akteurklasse (SH-282, ROOM, wie eTrice): ein Rahmen mit dicker Linie (LineWeight 2,25 pt, begründete Ausnahme:
+# eTrice zeichnet den Rahmen der Klasse dick), innen hell (Tönung 95 %), der Klassenname unter dem Rahmen
+# links.  ObjType 4: ein Rahmen, kein Hindernis.
+master: Actor class
+name.de: Akteurklasse
+name.en: Actor class
+name.es: Clase de actor
+name.it: Classe di attori
+name.fr: Classe d'acteurs
+prompt.de: Der Rahmen einer Akteurklasse mit ihrer inneren Struktur; Ports auf dem Rand, der Name darunter.
+prompt.en: The frame of an actor class with its inner structure; ports on the border, the name below it.
+prompt.es: El marco de una clase de actor con su estructura interna; puertos en el borde, el nombre debajo.
+prompt.it: La cornice di una classe di attori con la sua struttura interna; porte sul bordo, il nome sotto.
+prompt.fr: Le cadre d'une classe d'acteurs avec sa structure interne ; ports sur le bord, le nom en dessous.
+keywords.de: Akteurklasse, Akteur, Klasse, Struktur, Rahmen, Kapsel, ROOM
+keywords.en: actor class, actor, class, structure, frame, capsule, ROOM
+keywords.es: clase de actor, actor, estructura, marco, ROOM
+keywords.it: classe di attori, attore, struttura, cornice, ROOM
+keywords.fr: classe d'acteurs, acteur, structure, cadre, ROOM
+text.de: Klasse
+text.en: ActorClass
+text.es: ClaseActor
+text.it: ClasseAttore
+text.fr: ClasseActeur
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+FillBkgnd = FillForegnd
+FillPattern = 1
+Width = 80 mm
+Width.us = 3 in
+Height = 50 mm
+Height.us = 2 in
+ObjType = 4
+LineWeight = 2.25 pt
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),95))
+TxtWidth = Width
+TxtHeight = 6 mm
+TxtHeight.us = 0.25 in
+TxtPinX = 0
+TxtPinY = -1 mm
+TxtLocPinX = 0
+TxtLocPinY = TxtHeight
+VerticalAlign = 0
+LeftMargin = 0 mm
+BeginArrow = 0
+EndArrow = 0
+
+[User]
+msvShapeCategories: Value = "ROOM;ActorClass"
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Paragraph]
+Row  HorzAlign = 0
+
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0

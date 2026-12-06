@@ -1,0 +1,69 @@
+# Erzeugt von stencils/make_notations.py (JD43) -- nicht von Hand ändern.
+# Rückmeldung (SH-022, eigene Darstellung; Visio: Feedback): eine Fahne am Mast; das Tuch mit gleichlaufenden Wellen
+# oben und unten wie der Lochstreifen; Mast und Tuch zwei Flächen nebeneinander.  Anders als Benutzerdefiniert 3 der
+# Flussdiagramm-Shapes (Rechteck mit Kerbe).
+master: Feedback
+name.de: Rückmeldung
+name.en: Feedback
+name.es: Retroalimentación
+name.it: Feedback
+name.fr: Rétroaction
+prompt.de: Eine Rückmeldung an einen früheren Schritt, als Fahne.
+prompt.en: Feedback to an earlier step, as a flag.
+prompt.es: Una respuesta a un paso anterior, como bandera.
+prompt.it: Un riscontro a una fase precedente, come bandiera.
+prompt.fr: Un retour vers une étape antérieure, sous forme de drapeau.
+keywords.de: Rückmeldung, Feedback, Fahne, Hinweis, Rückkopplung
+keywords.en: feedback, flag, response, notice, loop
+keywords.es: retroalimentación, bandera, respuesta, aviso
+keywords.it: feedback, bandiera, riscontro, avviso
+keywords.fr: rétroaction, drapeau, retour, avis
+text.de: Rückmeldung
+text.en: Feedback
+text.es: Respuesta
+text.it: Feedback
+text.fr: Retour
+
+[Shape]
+Width = 36 mm
+Width.us = 1.5 in
+Height = 24 mm
+Height.us = 1 in
+TxtWidth = Width*0.94
+TxtHeight = Height*0.52
+TxtPinX = Width*0.53
+TxtPinY = Height*0.64
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+ShapeSplit = 1
+ObjType = 1
+
+[User]
+msvShapeCategories: Value = "Flowchart"
+# die Dicke des Masts
+P: Value = MIN(1.5 mm,Width*0.06)
+   Value.us = MIN(0.06 in,Width*0.06)
+# die Auslenkung der Wellen des Tuchs
+Wave: Value = Height*0.08
+
+[Connection]
+Row  X = (User.P+Width)*0.5; Y = Height*0.3; DirX = 0; DirY = 1
+Row  X = Width; Y = (Height*0.3+Height-User.Wave)*0.5; DirX = -1; DirY = 0
+Row  X = (User.P+Width)*0.5; Y = Height-User.Wave; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = User.P; Y = 0
+LineTo  X = User.P; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+[Geometry]
+MoveTo  X = User.P; Y = Height*0.3
+ArcTo  X = (User.P+Width)*0.5; Y = Height*0.3; A = User.Wave
+ArcTo  X = Width; Y = Height*0.3; A = -User.Wave
+LineTo  X = Width; Y = Height-User.Wave
+ArcTo  X = (User.P+Width)*0.5; Y = Height-User.Wave; A = User.Wave
+ArcTo  X = User.P; Y = Height-User.Wave; A = -User.Wave
+LineTo  X = User.P; Y = Height*0.3

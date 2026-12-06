@@ -1,6 +1,8 @@
 # Erzeugt von stencils/make_notations.py (JD43) -- nicht von Hand ändern.
 # Normale Beziehung (SH-279, EXPRESS-G): dynamischer Verbinder, der offene Kreis (Linienende 41) am Ende;
-# die Art (normal durchgezogen, optional gestrichelt, Untertyp dick) im Kontextmenü.
+# die Art (normal durchgezogen, optional gestrichelt, Untertyp dick) im Kontextmenü.  Begründete Ausnahme
+# von „keine Linienstärken im Master“: die Norm unterscheidet die dicke Untertyp-Linie (2.25 pt) von der
+# normalen (0.75 pt).
 master: Relationship
 name.de: Normale Beziehung
 name.en: Relationship

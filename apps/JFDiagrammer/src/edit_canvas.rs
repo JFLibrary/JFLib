@@ -307,6 +307,10 @@ pub(crate) fn model(app: &mut Diagrammer) {
         if s.header().kind == ShapeKind::Group {
             flags |= SEF_GROUP;
         }
+        // (JD43) GlueType 8: ends glue to its points only (an IDEF0 arrow stays on its side)
+        if glue::points_only(doc, r) {
+            flags |= SEF_POINTS;
+        }
         flags |= lock_flags(&ops::locks(eng, doc, r));
         flags |= layered;
         // (JD21 groups) DontMoveChildren, members first, group only (listed for snapping)

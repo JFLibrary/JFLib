@@ -14,9 +14,9 @@ prompt.it: La barra sopra i ruoli la cui combinazione è unica; allungala quanto
 prompt.fr: La barre au-dessus des rôles dont la combinaison est unique ; étirez-la sur la largeur des rôles.
 keywords.de: Eindeutigkeit, Einschränkung, Strich, Schlüssel, ORM
 keywords.en: uniqueness, constraint, bar, key, ORM
-keywords.es: unicidad, restricción, barra
-keywords.it: unicità, vincolo, barra
-keywords.fr: unicité, contrainte, barre
+keywords.es: unicidad, restricción, barra, clave, ORM
+keywords.it: unicità, vincolo, barra, chiave, ORM
+keywords.fr: unicité, contrainte, barre, clé, ORM
 line_style: Connector
 fill_style: Normal
 text_style: Normal

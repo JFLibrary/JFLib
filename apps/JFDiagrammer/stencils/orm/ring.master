@@ -1,0 +1,222 @@
+# Erzeugt von stencils/make_notations.py (JD43) -- nicht von Hand ändern.
+# Ringeinschränkung (SH-281, ORM 2): die Bildzeichen der Ringeinschränkungen, Art im Kontextmenü: irreflexiv
+# (Ring, Punkt links, Strich unten), symmetrisch (Punkte links und rechts), asymmetrisch (dazu der Strich),
+# antisymmetrisch (wie asymmetrisch, der rechte Punkt hohl), azyklisch (drei Punkte und Strich), intransitiv
+# (Dreieck mit Eckpunkten, Strich über der Basis), transitiv (Dreieck mit Eckpunkten).  Punkte als Teile Dot
+# (Linienfarbe) und Hollow (hell).  Kombinationen (azyklisch und intransitiv …) gibt es nicht.
+master: Ring constraint
+name.de: Ringeinschränkung
+name.en: Ring constraint
+name.es: Restricción de anillo
+name.it: Vincolo ad anello
+name.fr: Contrainte d'anneau
+prompt.de: Eine Einschränkung über zwei Rollen desselben Objekttyps (irreflexiv, symmetrisch …); die Art wählen Sie im Kontextmenü.
+prompt.en: A constraint over two roles of the same object type (irreflexive, symmetric …); choose the kind in the context menu.
+prompt.es: Una restricción sobre dos roles del mismo tipo de objeto (irreflexiva, simétrica …); elija el tipo en el menú contextual.
+prompt.it: Un vincolo su due ruoli dello stesso tipo di oggetto (irriflessivo, simmetrico …); scegli il tipo nel menu contestuale.
+prompt.fr: Une contrainte sur deux rôles du même type d'objet (irréflexive, symétrique …) ; choisissez le type dans le menu contextuel.
+keywords.de: Ring, irreflexiv, symmetrisch, azyklisch, transitiv, Einschränkung, ORM
+keywords.en: ring, irreflexive, symmetric, acyclic, transitive, constraint, ORM
+keywords.es: anillo, irreflexiva, simétrica, acíclica, transitiva, ORM
+keywords.it: anello, irriflessivo, simmetrico, aciclico, transitivo, ORM
+keywords.fr: anneau, irréflexive, symétrique, acyclique, transitive, ORM
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+FillPattern = 1
+Width = 6 mm
+Width.us = 0.24 in
+Height = 6 mm
+Height.us = 0.24 in
+ObjType = 1
+HideText = TRUE
+DisplayMode = 1
+BeginArrow = 0
+EndArrow = 0
+
+[User]
+msvShapeCategories: Value = "ORM;Constraint;Ring"
+Ring: Value = MAX(0,LOOKUP(Prop.Ring,Prop.Ring.Format))
+
+[Property]
+Ring: Type = 1
+      Label.de = "Art"
+      Label.en = "Kind"
+      Label.es = "Tipo"
+      Label.it = "Tipo"
+      Label.fr = "Type"
+      Prompt.de = "Die Art der Ringeinschränkung"
+      Prompt.en = "The kind of ring constraint"
+      Prompt.es = "El tipo de restricción de anillo"
+      Prompt.it = "Il tipo di vincolo ad anello"
+      Prompt.fr = "Le type de contrainte d'anneau"
+      Format.de = "Irreflexiv;Symmetrisch;Asymmetrisch;Antisymmetrisch;Azyklisch;Intransitiv;Transitiv"
+      Format.en = "Irreflexive;Symmetric;Asymmetric;Antisymmetric;Acyclic;Intransitive;Transitive"
+      Format.es = "Irreflexiva;Simétrica;Asimétrica;Antisimétrica;Acíclica;Intransitiva;Transitiva"
+      Format.it = "Irriflessivo;Simmetrico;Asimmetrico;Antisimmetrico;Aciclico;Intransitivo;Transitivo"
+      Format.fr = "Irréflexive;Symétrique;Asymétrique;Antisymétrique;Acyclique;Intransitive;Transitive"
+      Value = INDEX(0,Prop.Ring.Format)
+
+[Actions]
+Ring: Action = 0
+      Menu.de = "Art"
+      Menu.en = "Kind"
+      Menu.es = "Tipo"
+      Menu.it = "Tipo"
+      Menu.fr = "Type"
+Ring0: Action = SETF(GETREF(Prop.Ring),"INDEX(0,Prop.Ring.Format)")
+       Checked = User.Ring=0; FlyoutChild = TRUE
+       Menu.de = "Irreflexiv"
+       Menu.en = "Irreflexive"
+       Menu.es = "Irreflexiva"
+       Menu.it = "Irriflessivo"
+       Menu.fr = "Irréflexive"
+Ring1: Action = SETF(GETREF(Prop.Ring),"INDEX(1,Prop.Ring.Format)")
+       Checked = User.Ring=1; FlyoutChild = TRUE
+       Menu.de = "Symmetrisch"
+       Menu.en = "Symmetric"
+       Menu.es = "Simétrica"
+       Menu.it = "Simmetrico"
+       Menu.fr = "Symétrique"
+Ring2: Action = SETF(GETREF(Prop.Ring),"INDEX(2,Prop.Ring.Format)")
+       Checked = User.Ring=2; FlyoutChild = TRUE
+       Menu.de = "Asymmetrisch"
+       Menu.en = "Asymmetric"
+       Menu.es = "Asimétrica"
+       Menu.it = "Asimmetrico"
+       Menu.fr = "Asymétrique"
+Ring3: Action = SETF(GETREF(Prop.Ring),"INDEX(3,Prop.Ring.Format)")
+       Checked = User.Ring=3; FlyoutChild = TRUE
+       Menu.de = "Antisymmetrisch"
+       Menu.en = "Antisymmetric"
+       Menu.es = "Antisimétrica"
+       Menu.it = "Antisimmetrico"
+       Menu.fr = "Antisymétrique"
+Ring4: Action = SETF(GETREF(Prop.Ring),"INDEX(4,Prop.Ring.Format)")
+       Checked = User.Ring=4; FlyoutChild = TRUE
+       Menu.de = "Azyklisch"
+       Menu.en = "Acyclic"
+       Menu.es = "Acíclica"
+       Menu.it = "Aciclico"
+       Menu.fr = "Acyclique"
+Ring5: Action = SETF(GETREF(Prop.Ring),"INDEX(5,Prop.Ring.Format)")
+       Checked = User.Ring=5; FlyoutChild = TRUE
+       Menu.de = "Intransitiv"
+       Menu.en = "Intransitive"
+       Menu.es = "Intransitiva"
+       Menu.it = "Intransitivo"
+       Menu.fr = "Intransitive"
+Ring6: Action = SETF(GETREF(Prop.Ring),"INDEX(6,Prop.Ring.Format)")
+       Checked = User.Ring=6; FlyoutChild = TRUE
+       Menu.de = "Transitiv"
+       Menu.en = "Transitive"
+       Menu.es = "Transitiva"
+       Menu.it = "Transitivo"
+       Menu.fr = "Transitive"
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+# der Ring
+[Geometry]
+NoFill = TRUE
+NoShow = User.Ring>=5
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width*0.5+Width*0.36; B = Height*0.5; C = Width*0.5; D = Height*0.5+Height*0.36
+
+# das Dreieck (intransitiv, transitiv)
+[Geometry]
+NoFill = TRUE
+NoShow = User.Ring<5
+MoveTo  X = Width*0.5; Y = Height*0.88
+LineTo  X = Width*0.1; Y = Height*0.18
+LineTo  X = Width*0.9; Y = Height*0.18
+LineTo  X = Width*0.5; Y = Height*0.88
+
+# der Strich unten am Ring (nicht)
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(OR(User.Ring=0,User.Ring=2,User.Ring=3,User.Ring=4))
+MoveTo  X = Width*0.5; Y = Height*0.02
+LineTo  X = Width*0.5; Y = Height*0.28
+
+# der Strich über der Basis des Dreiecks
+[Geometry]
+NoFill = TRUE
+NoShow = User.Ring<>5
+MoveTo  X = Width*0.5; Y = Height*0.04
+LineTo  X = Width*0.5; Y = Height*0.32
+
+[Part Dot]
+line_style: Connector
+
+[Shape]
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFontMatrix = 100
+QuickStyleFillMatrix = 100
+FillForegnd = LineColor
+FillBkgnd = FillForegnd
+FillPattern = 1
+
+[Geometry]
+NoShow = NOT(OR(Sheet.1!User.Ring=0,Sheet.1!User.Ring=1,Sheet.1!User.Ring=2,Sheet.1!User.Ring=3))
+Ellipse  X = Width*0.14; Y = Height*0.5; A = Width*0.14+Width*0.085; B = Height*0.5; C = Width*0.14; D = Height*0.5+Width*0.085
+
+[Geometry]
+NoShow = NOT(OR(Sheet.1!User.Ring=1,Sheet.1!User.Ring=2))
+Ellipse  X = Width*0.86; Y = Height*0.5; A = Width*0.86+Width*0.085; B = Height*0.5; C = Width*0.86; D = Height*0.5+Width*0.085
+
+[Geometry]
+NoShow = Sheet.1!User.Ring<>4
+Ellipse  X = Width*0.5; Y = Height*0.86; A = Width*0.5+Width*0.085; B = Height*0.86; C = Width*0.5; D = Height*0.86+Width*0.085
+
+[Geometry]
+NoShow = Sheet.1!User.Ring<>4
+Ellipse  X = Width*0.18823; Y = Height*0.32; A = Width*0.18823+Width*0.085; B = Height*0.32; C = Width*0.18823; D = Height*0.32+Width*0.085
+
+[Geometry]
+NoShow = Sheet.1!User.Ring<>4
+Ellipse  X = Width*0.81177; Y = Height*0.32; A = Width*0.81177+Width*0.085; B = Height*0.32; C = Width*0.81177; D = Height*0.32+Width*0.085
+
+[Geometry]
+NoShow = Sheet.1!User.Ring<5
+Ellipse  X = Width*0.5; Y = Height*0.88; A = Width*0.5+Width*0.085; B = Height*0.88; C = Width*0.5; D = Height*0.88+Width*0.085
+
+[Geometry]
+NoShow = Sheet.1!User.Ring<5
+Ellipse  X = Width*0.1; Y = Height*0.18; A = Width*0.1+Width*0.085; B = Height*0.18; C = Width*0.1; D = Height*0.18+Width*0.085
+
+[Geometry]
+NoShow = Sheet.1!User.Ring<5
+Ellipse  X = Width*0.9; Y = Height*0.18; A = Width*0.9+Width*0.085; B = Height*0.18; C = Width*0.9; D = Height*0.18+Width*0.085
+
+[Part Hollow]
+line_style: Connector
+
+[Shape]
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFontMatrix = 100
+QuickStyleFillMatrix = 100
+FillForegnd = THEMEGUARD(THEMEVAL("Light"))
+FillBkgnd = FillForegnd
+FillPattern = 1
+
+[Geometry]
+NoShow = Sheet.1!User.Ring<>3
+Ellipse  X = Width*0.86; Y = Height*0.5; A = Width*0.86+Width*0.085; B = Height*0.5; C = Width*0.86; D = Height*0.5+Width*0.085

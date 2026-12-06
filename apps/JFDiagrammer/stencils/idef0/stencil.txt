@@ -10,5 +10,5 @@ name.es: Formas de diagrama IDEF0
 name.it: Forme per diagrammi IDEF0
 name.fr: Formes de diagramme IDEF0
 category: flowchart
-masters: activity, arrow, arrow_straight, arrow_segment, branch_point, arrow_label, title_block
+masters: activity, arrow, arrow_straight, arrow_segment, arrow_tunnel_end, arrow_tunnel_start, branch_point, arrow_label, text_8pt, title_block, form, tunnel_head, tunnel
 quick: 3

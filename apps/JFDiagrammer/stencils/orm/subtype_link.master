@@ -1,0 +1,70 @@
+# Erzeugt von stencils/make_notations.py (JD43) -- nicht von Hand ändern.
+# Untertypverbinder (SH-281, ORM 2): gerader dynamischer Verbinder, durchgezogen, mit der gefüllten Spitze
+# (Linienende 13) am Obertyp.
+master: Subtype connector
+name.de: Untertypverbinder
+name.en: Subtype connector
+name.es: Conector de subtipo
+name.it: Connettore di sottotipo
+name.fr: Connecteur de sous-type
+prompt.de: Der Pfeil vom Untertyp zum Obertyp.
+prompt.en: The arrow from the subtype to the supertype.
+prompt.es: La flecha del subtipo al supertipo.
+prompt.it: La freccia dal sottotipo al supertipo.
+prompt.fr: La flèche du sous-type au supertype.
+keywords.de: Untertyp, Obertyp, Spezialisierung, Vererbung, Pfeil, ORM
+keywords.en: subtype, supertype, specialization, inheritance, arrow, ORM
+keywords.es: subtipo, supertipo, especialización, herencia, flecha, ORM
+keywords.it: sottotipo, supertipo, specializzazione, ereditarietà, freccia, ORM
+keywords.fr: sous-type, supertype, spécialisation, héritage, flèche, ORM
+style: Connector
+
+[Shape]
+BeginX = 0 mm
+BeginX.us = 0 in
+BeginY = 20 mm
+BeginY.us = 0.75 in
+EndX = 20 mm
+EndX.us = 0.75 in
+EndY = 0 mm
+EndY.us = 0 in
+Width = GUARD(EndX-BeginX)
+Height = GUARD(EndY-BeginY)
+Angle = GUARD(0DA)
+ObjType = 2
+GlueType = 2
+ShapeRouteStyle = 2
+ConLineRouteExt = 0
+ConFixedCode = 0
+NoAlignBox = TRUE
+DynFeedback = 2
+QuickStyleType = 3
+BeginArrow = 0
+EndArrow = 13
+TxtWidth = 30 mm
+TxtWidth.us = 1.25 in
+TxtHeight = 8 mm
+TxtHeight.us = 0.3 in
+TxtPinX = Controls.TextPosition
+TxtPinY = Controls.TextPosition.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+EndArrowSize = 2
+
+[User]
+msvShapeCategories: Value = "ORM;SubtypeConnector"
+
+[Controls]
+TextPosition: X = Width*0.5; Y = Height*0.5
+              XDyn = Controls.TextPosition; YDyn = Controls.TextPosition.Y
+              XCon = IF(OR(STRSAME(SHAPETEXT(TheText),""),HideText),5,0); YCon = 0; CanGlue = FALSE
+              Tip.de = "Text verschieben"
+              Tip.en = "Move the text"
+              Tip.es = "Mover el texto"
+              Tip.it = "Sposta il testo"
+              Tip.fr = "Déplacer le texte"
+
+[Geometry]
+NoFill = TRUE
+RelMoveTo  X = 0; Y = 0
+RelLineTo  X = 1; Y = 1
