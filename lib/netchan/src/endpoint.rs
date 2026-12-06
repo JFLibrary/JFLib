@@ -221,6 +221,9 @@ pub struct ServerStats {
     pub kept: u64,
     /// DATA from addresses without a connection
     pub unknown: u64,
+    /// WHOAMI that could never be answered: the client takes no payload past a chunk's head, or the
+    /// answer is larger than max_message or max_reliable_queued
+    pub unanswered: u64,
 }
 
 struct Peer {
@@ -487,19 +490,23 @@ impl ServerCore {
 
     // the answer to a client's WHOAMI, when its reliable queue takes it (Size: never, it is dropped)
     fn answer_seen(&mut self, id: u32, now: u64) {
+        let cap = self.cfg.max_message.min(self.cfg.max_reliable_queued);
         let Some(p) = self.peers.get_mut(&id).filter(|p| p.seen_due) else { return };
         let Some(a) = p.addr else {
             p.seen_due = false;
             return;
         };
-        // (a client that takes no payload past a chunk's head can never get the answer: none is queued,
-        // the reliable channel would send it for good; CodeRabbit on #74)
-        if p.send_room <= CHUNK_HEAD {
+        let msg = Control::Seen(a).encode();
+        // (an answer that can never go is not tried again: a client that takes no payload past a
+        // chunk's head (the reliable channel would send it for good), or one larger than the whole
+        // queue (Backlog on every tick, also an empty one).  CodeRabbit on #74)
+        if p.send_room <= CHUNK_HEAD || msg.len() > cap {
             p.seen_due = false;
+            self.stats.unanswered += 1;
             return;
         }
         let chunk = p.room.saturating_sub(CHUNK_HEAD);
-        if p.conn.send_control(&Control::Seen(a).encode(), chunk) != Err(Error::Backlog) {
+        if p.conn.send_control(&msg, chunk) != Err(Error::Backlog) {
             p.seen_due = false;
             self.flush(id, now);
         }
@@ -551,8 +558,9 @@ impl ServerCore {
         let to_host = Control::Intro(Intro { id, host: true, key, room, peer_key: None, public: ga, locals: g_locals }).encode();
         let to_guest = Control::Intro(Intro { id, host: false, key, room, peer_key: h_key, public: ha, locals: h_locals }).encode();
         crypto::zeroize(&mut key);
-        // (an INTRO over max_message could never go: Unsupported, not Backlog; CodeRabbit on #74)
-        if to_host.len().max(to_guest.len()) > self.cfg.max_message {
+        // (an INTRO over max_message, or over the whole reliable queue (max_reliable_queued), could
+        // never go: Unsupported, not Backlog; CodeRabbit on #74)
+        if to_host.len().max(to_guest.len()) > self.cfg.max_message.min(self.cfg.max_reliable_queued) {
             return Err(Error::Unsupported);
         }
         if [(host, &to_host), (guest, &to_guest)].iter().any(|(peer, m)| !self.peers.get(peer).is_some_and(|p| p.conn.reliable_fits(m.len()))) {
@@ -1559,8 +1567,9 @@ impl ClientCore {
     /// ask the server which address it sees this client at (ClientEvent::Seen; like STUN)
     pub fn whoami(&mut self, now: u64) -> Result<(), Error> {
         // (Unsupported too when this side takes no payload past a chunk's head: the answer could never
-        // come)
-        if self.own_max() as usize <= CHUNK_HEAD && !self.stream {
+        // come; over a stream as well, the server's room for it follows the same max_payload,
+        // CodeRabbit on #74)
+        if self.own_max() as usize <= CHUNK_HEAD {
             return Err(Error::Unsupported);
         }
         self.send_control(&Control::WhoAmI, now)

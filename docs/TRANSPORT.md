@@ -644,8 +644,16 @@ SDP und ohne fremde Server), kein STUN nach RFC 8489.
   IPv6-Link-Local, höchstens vier). Eine Verbindung, die endet, geht nach ihrem letzten Ereignis (`link(id)` ist dann
   None); eine, die die App selbst beendet, fällt nicht auf das Rendezvous zurück. Eine direkte Verbindung behält die
   Nutzlast aus `HostConfig::peer`, nur die weitergeleitete hält sich an den Raum aus dem INTRO (der Test schickt hinter
-  einem Rendezvous von 300 Bytes direkt 1000 Bytes in einem Paket, ohne Stücke). Eine WHOAMI, deren SEEN
-  nicht in die Warteschlange passt, wird beantwortet, sobald sie Platz hat.
+  einem Rendezvous von 300 Bytes direkt 1000 Bytes in einem Paket, ohne Stücke, und bei einem Host, der weiterleiten
+  darf, 1200 Bytes direkt). Eine WHOAMI, deren SEEN nicht in die Warteschlange passt, wird beantwortet, sobald sie Platz
+  hat; eine, deren SEEN nie passen kann (größer als `max_message` oder `max_reliable_queued`, oder der Client nimmt
+  nichts über den Kopf eines Stücks), wird aufgegeben und in `ServerStats::unanswered` gezählt. Ein INTRO, das nicht in
+  die ganze Warteschlange passt, ist `Unsupported`. WHOAMI bei 5 Bytes Nutzlast ist auch über einen Strom
+  `Unsupported`. Ein Eintrag einer Vorstellung, deren Rendezvous-Verbindung endete, macht Platz für eine neue, auch wenn
+  er gerade weitergeleitet hat; ein RELAYED, das ein Peer verwirft (der Gast hat nur eine direkte Verbindung), hält den
+  Eintrag nicht beschäftigt und zählt nicht als `relayed_in`. In der Matrix werden die Nachrichten Byte für Byte mit
+  den gesendeten verglichen, und jede zuverlässige muss genau einmal kommen; hinter einem NAT müssen sich die Peers über
+  ihre LAN-Adressen treffen.
 - **Kontrollnachrichten** laufen über die bestehende, versiegelte Verbindung zum Server, als zuverlässige Nachrichten mit
   dem neuen Flag 2 an jedem Stück. Sie sind geordnet, wiederholt und unter der Staukontrolle, die App sieht sie nicht.
   Eine Nachricht, deren Stücke beim Flag nicht übereinstimmen, bricht das Protokoll; eine unbekannte Art wird
@@ -681,9 +689,10 @@ SDP und ohne fremde Server), kein STUN nach RFC 8489.
   selbst im INTRO des Rendezvous: Gegen ein Rendezvous, das lügt, schützt die Weiterleitung nichts, und ein Gast ohne
   Schlüssel (kein REGISTER) traut ihm ganz. Der `ServerCore` des Gastgebers sieht den Gast unter `relay_addr(intro)`,
   einer Adresse aus 100::/64 (RFC 6666, nur zum Verwerfen): nie eine echte. RELAYED kostet 37 Bytes (Id, Kopf und Siegel
-  der Verbindung zum Server); ein Host, der weiterleiten darf, begrenzt seine Nutzlast deshalb auf 1163 Bytes
-  (`RELAYABLE_PAYLOAD`). Der weitergeleitete Gast sendet höchstens den Raum aus dem INTRO, auch wenn der Server des
-  Gastgebers mehr nimmt. Ein Peer nimmt RELAYED einer Vorstellung nur vom Rendezvous an, das sie gemacht hat. Für das
+  der Verbindung zum Server); eine weitergeleitete Verbindung hält sich deshalb an den Raum aus dem INTRO: Der Gast
+  bietet dem Server des Gastgebers höchstens diesen Raum an und sendet höchstens ihn, auch wenn der Server mehr nimmt.
+  Direkte Verbindungen und der Server des Gastgebers behalten ihre Nutzlast (bis zum Review deckelte ein Host, der
+  weiterleiten darf, alle auf 1163 Bytes). Ein Peer nimmt RELAYED einer Vorstellung nur vom Rendezvous an, das sie gemacht hat. Für das
   Budget der Handschläge ist jede Adresse aus 100::/64 ein eigenes Präfix, sonst teilten sich alle weitergeleiteten Gäste
   eines; ein Datagramm aus dem Netz mit einer solchen Adresse ist gefälscht und fällt weg.
 - **Was ein NAT daraus macht** (RFC 4787, geprüft in `nettest --test nat`): Mit unabhängiger Zuordnung (Full Cone,
@@ -765,7 +774,7 @@ braucht rund 70 Pakete je Sekunde je Client, 300 lassen Luft für Stöße.
 | reliable | 53 | der zuverlässige Teilkanal auf demselben simulierten Netz (seit U10, siehe unten) |
 | frag | 170 | unzuverlässige Nachrichten in Stücken auf demselben simulierten Netz (seit U28a, siehe unten) |
 | cc | 58 | die Staukontrolle an einem Engpass gegen ein TCP Reno (seit U28b, siehe unten) |
-| nat | 54 | NAT-Traversal in einem simulierten Internet mit NATs (seit U28c, siehe unten) |
+| nat | 59 | NAT-Traversal in einem simulierten Internet mit NATs (seit U28c, siehe unten) |
 | udp | 35 | Kanal über UDP auf Loopback (IPv4, IPv6): 2000 Echos bis 1200 Bytes, alle geliefert, Grenzen der Nutzlast, 12 zuverlässige Nachrichten bis 100 KB hin und zurück, 40 unzuverlässige von 1201 Bytes bis 64 KiB in Stücken hin und zurück, zwei `Host`s, die sich über einen `Server` als Rendezvous treffen (direkt und weitergeleitet, je eine Nachricht hin und zurück und 20 000 Bytes zuverlässig), ein `Host` mit kleinen Configs und einer Verbindung von 1400 Bytes (1000 Bytes kommen an, `core()` und `flush()` senden, an 0.0.0.0 die LAN-Adressen der Schnittstellen), Trennen, Stopp des Servers (`BYE_SHUTDOWN`), Clients ohne `poll` laufen ab, `max_connections`, fremde Protokoll-Id, der statische Schlüssel (der richtige verbindet und hat ein Echo, ein anderer endet mit `ServerKey`), niemand da (`ConnectTimeout`), die Berechtigungen (192.0.2.1 und 0.0.0.0:45678 abgelehnt) |
 | wschan | 26 | Kanal über WebSocket: 2000 Echos bis 8000 Bytes in Reihenfolge, 60 KB am Stück, 12 zuverlässige Nachrichten hin und zurück, Trennen; Nachrichten in Stücken an der Grenze der Warteschlangen (`NotConnected` vor `Connected` und nach dem Ende des WebSockets, bevor `poll` es meldet, `Size` statt `Backlog`, die größte passende hin und zurück); 12 UDP- und 12 WebSocket-Clients an einem Server mit je 200 Echos; falscher Pfad; Berechtigungen; der WebSocket-Typ von `netchan` gegen den Echo-Server von `netio` |
 | fuzz | 11 | 2,57 Mio. Fälle mit festem Seed (siehe unten) |

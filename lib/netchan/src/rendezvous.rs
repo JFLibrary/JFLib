@@ -14,8 +14,10 @@
 //
 // The way (as ICE without its SDP, through netchan's own server):
 // 1. Both peers have a connection to the same netchan server over UDP, from the socket they will
-//    use for each other (HostCore, so the NAT's mapping is the same).  WHOAMI asks the server for
-//    the address it sees (SEEN, like STUN); REGISTER tells it the peer's addresses on its LAN and
+//    use for each other (HostCore).  WHOAMI asks the server for the address it sees (SEEN, like
+//    STUN): the NAT's mapping towards the server, which a NAT with endpoint-independent mapping
+//    also gives the peer; a symmetric one maps each destination apart, and the peer then sees
+//    another address (the punches below find it).  REGISTER tells it the peer's addresses on its LAN and
 //    the public key of the host's static key.
 // 2. The server's app decides who meets whom (a lobby) and calls ServerCore::introduce(host,
 //    guest): both get an INTRO with an id, a random punch key, the other's public and local
@@ -78,9 +80,6 @@ pub const MAX_LOCALS: usize = 4;
 pub const MIN_RELAY_PAYLOAD: usize = 8 + packet::HANDSHAKE_SIZE;
 /// how often a peer punches while it has not met the other (µs)
 pub const PUNCH_EVERY_US: u64 = 50_000;
-/// the payload of a host's own connections when it may relay: what fits a RELAYED packet of a
-/// rendezvous with the default 1200 bytes
-pub const RELAYABLE_PAYLOAD: usize = 1200 - RELAY_OVERHEAD;
 /// the intros a HostCore remembers (the oldest goes)
 const MAX_INTROS: usize = 64;
 /// the addresses a host reports punches from, per intro
@@ -305,8 +304,8 @@ pub struct HostConfig {
     pub peer: ClientConfig,
     /// how long the guest punches before it connects through the rendezvous (ms)
     pub punch_ms: u32,
-    /// connect through the rendezvous when punching fails (its relay_bytes_per_s must allow it);
-    /// then the server's and the peers' payload is at most RELAYABLE_PAYLOAD
+    /// connect through the rendezvous when punching fails (its relay_bytes_per_s must allow it); such
+    /// a link keeps to the payload the intro names, direct links and the server keep theirs
     pub relay: bool,
 }
 
@@ -396,13 +395,9 @@ impl HostCore {
     /// a host; `secret`: 32 random bytes (the server's secret, its static key, the links' random
     /// bytes come from them; fixed in tests)
     pub fn new(cfg: HostConfig, secret: [u8; 32], now: u64) -> HostCore {
-        let mut cfg = cfg;
-        if cfg.relay {
-            if let Some(s) = cfg.server.as_mut() {
-                s.max_payload = s.max_payload.min(RELAYABLE_PAYLOAD);
-            }
-            cfg.peer.max_payload = cfg.peer.max_payload.min(RELAYABLE_PAYLOAD);
-        }
+        // (the payloads stay as configured: a relayed link keeps to the intro's room by itself, its
+        // own max_payload offered to the host's server and its sends capped (start_guest); cutting both
+        // to what a rendezvous of 1200 relays held direct links under it too, CodeRabbit on #74)
         let derive = |label: &[u8]| crypto::hmac::hmac_sha256(&secret, label);
         let server = cfg.server.map(|s| {
             let mut sc = ServerCore::new(s, derive(b"netchan host server"), now);
@@ -720,25 +715,33 @@ impl HostCore {
     // rendezvous may bring it (a review of #74: another server that knew the intro could put packets
     // into it)
     fn relayed_in(&mut self, via: u32, intro: u64, data: &[u8], now: u64) {
-        let Some(p) = self.punches.get_mut(&intro).filter(|p| p.via == via) else {
+        let Some(p) = self.punches.get(&intro).filter(|p| p.via == via) else {
             self.stats.relay_dropped += 1;
             return;
         };
-        p.last_relay = now;
-        let p = &*p;
+        // (where it goes: the host's server, or the guest's relayed link; only a packet handed on keeps
+        // the entry busy and counts as relayed in: one dropped for a guest with a direct link held its
+        // place for RELAY_IDLE_US, CodeRabbit on #74)
+        let to_link = p.link.filter(|l| self.links.get(l).is_some_and(|l| matches!(l.to, Target::Relay { .. })));
+        let to_server = p.host && self.server.is_some();
+        if !to_server && to_link.is_none() {
+            self.stats.relay_dropped += 1;
+            return;
+        }
+        if let Some(p) = self.punches.get_mut(&intro) {
+            p.last_relay = now;
+        }
         self.stats.relayed_in += 1;
-        if p.host {
+        if to_server {
             if let Some(s) = self.server.as_mut() {
                 s.datagram(relay_addr(intro), data, now);
             }
             self.pump_server(now);
-        } else if let Some(id) = p.link.filter(|l| self.links.get(l).is_some_and(|l| matches!(l.to, Target::Relay { .. }))) {
+        } else if let Some(id) = to_link {
             if let Some(l) = self.links.get_mut(&id) {
                 l.core.packet(data, now);
             }
             self.pump_link(id, now);
-        } else {
-            self.stats.relay_dropped += 1;
         }
     }
 

@@ -82768,6 +82768,8 @@ CONTROL_ROOM: usize = 64 * 1024
     without an answer (a client that starts again gets in once its old connection was quiet for
     a second; someone on the path who saw a CHALLENGE ended the connection before)
   - `unknown: u64` -- DATA from addresses without a connection
+  - `unanswered: u64` -- WHOAMI that could never be answered: the client takes no payload past a chunk's head, or the
+    answer is larger than max_message or max_reliable_queued
 
 ```rust
 /// an intro that forwarded nothing for this long is idle: it may go for a new one (µs)
@@ -83379,8 +83381,10 @@ rendezvous, hole punching between two of its clients, and its relaying when that
 
 The way (as ICE without its SDP, through netchan's own server):
 1. Both peers have a connection to the same netchan server over UDP, from the socket they will
-   use for each other (HostCore, so the NAT's mapping is the same).  WHOAMI asks the server for
-   the address it sees (SEEN, like STUN); REGISTER tells it the peer's addresses on its LAN and
+   use for each other (HostCore).  WHOAMI asks the server for the address it sees (SEEN, like
+   STUN): the NAT's mapping towards the server, which a NAT with endpoint-independent mapping
+   also gives the peer; a symmetric one maps each destination apart, and the peer then sees
+   another address (the punches below find it).  REGISTER tells it the peer's addresses on its LAN and
    the public key of the host's static key.
 2. The server's app decides who meets whom (a lobby) and calls ServerCore::introduce(host,
    guest): both get an INTRO with an id, a random punch key, the other's public and local
@@ -83436,9 +83440,6 @@ MAX_LOCALS: usize = 4
 MIN_RELAY_PAYLOAD: usize = 8 + packet::HANDSHAKE_SIZE
 /// how often a peer punches while it has not met the other (µs)
 PUNCH_EVERY_US: u64 = 50_000
-/// the payload of a host's own connections when it may relay: what fits a RELAYED packet of a
-/// rendezvous with the default 1200 bytes
-RELAYABLE_PAYLOAD: usize = 1200 - RELAY_OVERHEAD
 ```
 
 - **`struct Intro`**
@@ -83485,8 +83486,8 @@ RELAYABLE_PAYLOAD: usize = 1200 - RELAY_OVERHEAD
     the one in the intro (the host's REGISTER), and a guest without one connects only through
     the rendezvous
   - `punch_ms: u32` -- how long the guest punches before it connects through the rendezvous (ms)
-  - `relay: bool` -- connect through the rendezvous when punching fails (its relay_bytes_per_s must allow it);
-    then the server's and the peers' payload is at most RELAYABLE_PAYLOAD
+  - `relay: bool` -- connect through the rendezvous when punching fails (its relay_bytes_per_s must allow it); such
+    a link keeps to the payload the intro names, direct links and the server keep theirs
 
 - **`enum HostEvent`**
   what happened on a host

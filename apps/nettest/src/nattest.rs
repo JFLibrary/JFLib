@@ -28,7 +28,7 @@ use netchan::rendezvous::{relay_intro, HostConfig, HostCore, HostEvent};
 use netchan::{Error, Reason};
 use plat::net::{IpAddr, SocketAddr};
 
-use crate::reltest::{body, number};
+use crate::reltest::body;
 use crate::{Ctx, Rng, PROTOCOL};
 
 /// how a NAT maps and filters
@@ -344,6 +344,8 @@ struct Met {
     messages: bool,
     reliable: bool,
     pinned: bool,
+    // the guest went to the host's LAN address and the host's server saw the guest's
+    lan: bool,
 }
 
 /// two peers behind `a` (the host) and `b` (the guest) meet through the rendezvous
@@ -417,31 +419,42 @@ fn meet(seed: u64, a: Kind, b: Kind, same_nat: Option<bool>, relay: u32) -> Opti
     }
     w.flush();
     w.run_until(2000, |_| false);
-    let (mut up_got, mut down_got, mut rel_up, mut rel_down) = (BTreeSet::new(), BTreeSet::new(), false, false);
-    // (a message that comes twice fails it; CodeRabbit on #74)
-    let mut twice = 0;
+    // (each message against what was sent, byte for byte: a valid body of another length or number
+    // passed; one that comes twice fails it, the reliable ones too.  CodeRabbit on #74)
+    let up_sent: BTreeSet<Vec<u8>> = (0..20u64).map(|k| body(k, 50 + k as usize * 40)).collect();
+    let down_sent: BTreeSet<Vec<u8>> = (0..20u64).map(|k| body(100 + k, 30 + k as usize * 50)).collect();
+    let (rel_up_sent, rel_down_sent) = (body(500, 5000), body(600, 7000));
+    let (mut up_got, mut down_got, mut rel_up, mut rel_down) = (BTreeSet::new(), BTreeSet::new(), 0u32, 0u32);
+    let (mut twice, mut foreign) = (0u32, 0u32);
     for e in &w.events[h] {
         match e {
             HostEvent::Server(ServerEvent::Message { data, .. }) => {
-                twice += !up_got.insert(number(data)) as u32;
+                foreign += !up_sent.contains(data) as u32;
+                twice += !up_got.insert(data.clone()) as u32;
             }
-            HostEvent::Server(ServerEvent::Reliable { data, .. }) => rel_up |= number(data) == Some(500),
+            HostEvent::Server(ServerEvent::Reliable { data, .. }) => {
+                if *data == rel_up_sent { rel_up += 1 } else { foreign += 1 }
+            }
             _ => {}
         }
     }
     for e in &w.events[g] {
         match e {
             HostEvent::Link { link, event: ClientEvent::Message { data, .. } } if *link == pl => {
-                twice += !down_got.insert(number(data)) as u32;
+                foreign += !down_sent.contains(data) as u32;
+                twice += !down_got.insert(data.clone()) as u32;
             }
-            HostEvent::Link { link, event: ClientEvent::Reliable(data) } if *link == pl => rel_down |= number(data) == Some(600),
+            HostEvent::Link { link, event: ClientEvent::Reliable(data) } if *link == pl => {
+                if *data == rel_down_sent { rel_down += 1 } else { foreign += 1 }
+            }
             _ => {}
         }
     }
-    let messages = sent_up == 20 && twice == 0 && up_got.len() == 20 && down_got.len() == 20 && !up_got.contains(&None) && !down_got.contains(&None);
+    let messages = sent_up == 20 && twice == 0 && foreign == 0 && up_got.len() == 20 && down_got.len() == 20;
     // the guest pinned the host's key: its link is sealed with it (a server without it is refused)
     let pinned = w.peers[g].2.link(pl).is_some_and(|c| c.state() == State::Connected) && w.peers[h].2.public_key().is_some();
-    Some(Met { direct, consistent, seen_ok, messages, reliable: rel_up && rel_down, pinned })
+    let lan = addr == Some(w.peers[h].0) && host_saw == Some(w.peers[g].0);
+    Some(Met { direct, consistent, seen_ok, messages, reliable: rel_up == 1 && rel_down == 1, pinned, lan })
 }
 
 /// whether two NATs let their peers meet directly (RFC 4787's behaviours with answered punches)
@@ -475,7 +488,9 @@ fn matrix(c: &mut Ctx) {
 fn same_nat(c: &mut Ctx) {
     for (kind, hairpin) in [(Kind::PortRestricted, false), (Kind::Symmetric, false), (Kind::Full, true)] {
         let m = meet(300, kind, kind, Some(hairpin), 1 << 20);
-        c.check(m.as_ref().is_some_and(|m| m.direct && m.messages && m.reliable), || format!("nat: two peers behind one {:?} NAT (hairpin {}) did not meet directly over the LAN", kind, hairpin));
+        // (by their LAN addresses, both ways: with hairpinning they could also meet by the NAT's public
+        // ones; CodeRabbit on #74)
+        c.check(m.as_ref().is_some_and(|m| m.direct && m.lan && m.messages && m.reliable), || format!("nat: two peers behind one {:?} NAT (hairpin {}) did not meet directly over the LAN", kind, hairpin));
     }
 }
 
@@ -551,9 +566,12 @@ fn hostile(c: &mut Ctx) {
             w.peers[g].2.datagram(evil, &b, now);
             w.flush();
         }
-        let up = w.run_until(15_000, |w| w.events[h].iter().any(|e| matches!(e, HostEvent::Server(ServerEvent::Connected { .. }))));
+        // (met: the host's server took the guest, and the guest's relayed link of this intro has its
+        // ACCEPT; CodeRabbit on #74)
+        let relayed_link = |w: &World| w.events[g].iter().find_map(|e| if let HostEvent::Peer { intro: i, addr: None, link } = e { (*i == intro).then_some(*link) } else { None });
+        let up = w.run_until(15_000, |w| w.events[h].iter().any(|e| matches!(e, HostEvent::Server(ServerEvent::Connected { .. }))) && relayed_link(w).is_some_and(|l| link_up(w, g, l)));
         let refused = w.events[g].iter().any(|e| matches!(e, HostEvent::Link { event: ClientEvent::Disconnected(Reason::ServerKey), .. }));
-        let relayed = w.events[g].iter().any(|e| matches!(e, HostEvent::Peer { intro: i, addr: None, .. } if *i == intro));
+        let relayed = relayed_link(&w).is_some();
         c.check(ok_replay && up && refused && relayed, || format!("nat: a replayed punch to someone in the middle: replayed {}, refused by the key {}, relayed after {}, met {}", ok_replay, refused, relayed, up));
     } else {
         c.check(false, || String::from("nat: middle: no intro"));
@@ -1114,6 +1132,92 @@ fn review74d(c: &mut Ctx) {
     let taken = w.run_until(1000, |w| w.events[g].iter().any(|e| matches!(e, HostEvent::Introduced { via, intro, .. } if *via == lb && Some(*intro) == id)));
     c.check(made == 64 && relaying == 64 && up && id.is_some() && taken, || {
         format!("nat: 64 relaying intros of an ended link: {} made, {} relayed, the new link up {}, a new intro {:?} taken {}", made, relaying, up, id, taken)
+    });
+    // a rendezvous whose reliable queue (max_reliable_queued 40: an INTRO has 8 bytes of id and 32 of
+    // key alone) no INTRO fits: Unsupported, not
+    // Backlog, with empty queues; and a WHOAMI whose SEEN (8 bytes and more) a queue of 4 never takes is
+    // given up and counted, not tried on every tick
+    let mut w = World::with(432, ServerConfig { max_reliable_queued: 40, ..rv_server(1 << 20) });
+    let ps = crowd(&mut w, &[(Kind::None, host_cfg(3000)), (Kind::None, host_cfg(3000))], false);
+    let now = w.now;
+    let big = match (w.id_of(ps[0].0), w.id_of(ps[1].0)) {
+        (Some(a), Some(b)) => w.server.introduce(a, b, now),
+        _ => Err(Error::NotConnected),
+    };
+    let mut w2 = World::with(433, ServerConfig { max_reliable_queued: 4, ..rv_server(1 << 20) });
+    let ps2 = crowd(&mut w2, &[(Kind::None, host_cfg(3000))], false);
+    let (p2, l2) = ps2[0];
+    let now2 = w2.now;
+    let asked = w2.peers[p2].2.whoami(l2, now2).is_ok();
+    w2.flush();
+    w2.run_until(500, |_| false);
+    let seen = w2.events[p2].iter().any(|e| matches!(e, HostEvent::Link { event: ClientEvent::Seen(_), .. }));
+    let unanswered = w2.server.server_stats().unanswered;
+    c.check(big == Err(Error::Unsupported) && asked && !seen && unanswered == 1, || {
+        format!("nat: a queue no INTRO fits: {:?}; a SEEN no queue takes: asked {}, answered {}, counted {}", big, asked, seen, unanswered)
+    });
+    // over a stream too, a client that takes 5 bytes gets Unsupported for WHOAMI
+    let mut s = ServerCore::new(rv_server(1 << 20), [9; 32], 0);
+    let mut cl = ClientCore::new(ClientConfig { max_payload: 5, ..rv_client() }, [8; 32], true);
+    let mut now = 1_000_000u64;
+    s.stream_open(3, Some(SocketAddr::new(IpAddr::V4([10, 1, 1, 1]), 5000)), now);
+    cl.start(now);
+    for _ in 0..400 {
+        now += 1000;
+        while let Some(b) = cl.take_out() {
+            s.stream_message(3, &b, now);
+        }
+        while let Some(o) = s.take_out() {
+            if let Out::Send(Route::Stream(3), b) = o {
+                cl.packet(&b, now);
+            }
+        }
+        s.tick(now);
+        cl.tick(now);
+        while s.poll_event().is_some() {}
+        while cl.poll_event().is_some() {}
+        if cl.state() == State::Connected {
+            break;
+        }
+    }
+    let (st, who) = (cl.state(), cl.whoami(now));
+    c.check(st == State::Connected && who == Err(Error::Unsupported), || format!("nat: WHOAMI over a stream at 5 bytes: {:?}, {:?}", st, who));
+    // a host that may relay keeps its payload on a direct link: 1200 bytes go as one packet (the host
+    // cut its server and links to 1163 when relay was on; CodeRabbit on #74)
+    let whole = || {
+        let mut h = host_cfg(3000);
+        h.peer.max_unreliable = 0;
+        if let Some(s) = h.server.as_mut() {
+            s.max_unreliable = 0;
+        }
+        h
+    };
+    let mut w = World::new(434, 1 << 20);
+    let ps = crowd(&mut w, &[(Kind::Full, whole()), (Kind::Full, whole())], true);
+    let ((h, lh), (g, _)) = (ps[0], ps[1]);
+    let now = w.now;
+    let intro = match (w.id_of(h), w.id_of(g)) {
+        (Some(a), Some(b)) => w.server.introduce(a, b, now).ok(),
+        _ => None,
+    };
+    w.flush();
+    let direct = |w: &World| w.events[g].iter().find_map(|e| if let HostEvent::Peer { intro: i, link, addr: Some(_) } = e { (Some(*i) == intro).then_some(*link) } else { None });
+    let met = w.run_until(5000, |w| direct(w).is_some_and(|l| link_up(w, g, l)));
+    let now = w.now;
+    let sent = direct(&w).and_then(|l| w.peers[g].2.link(l)).map(|k| k.send(&[9u8; 1200], now));
+    w.flush();
+    let got = w.run_until(1000, |w| w.events[h].iter().any(|e| matches!(e, HostEvent::Server(ServerEvent::Message { data, .. }) if data.len() == 1200)));
+    // then the host sends a RELAYED of that intro through the rendezvous: the guest has only its direct
+    // link, drops it, and does not count it as relayed in (it kept the intro busy for RELAY_IDLE_US)
+    let before = w.peers[g].2.stats();
+    let now = w.now;
+    let relayed = intro.and_then(|i| w.peers[h].2.link(lh).map(|k| k.send_relayed(i, &[1u8; 40], now).is_ok()));
+    w.flush();
+    w.run_until(300, |_| false);
+    let after = w.peers[g].2.stats();
+    c.check(met && sent.as_ref().is_some_and(|r| r.is_ok()) && got, || format!("nat: 1200 bytes on a direct link of a host that may relay: met {}, sent {:?}, arrived {}", met, sent, got));
+    c.check(relayed == Some(true) && after.relayed_in == before.relayed_in && after.relay_dropped == before.relay_dropped + 1, || {
+        format!("nat: a RELAYED for a guest with a direct link: sent {:?}, relayed in {} -> {}, dropped {} -> {}", relayed, before.relayed_in, after.relayed_in, before.relay_dropped, after.relay_dropped)
     });
 }
 
