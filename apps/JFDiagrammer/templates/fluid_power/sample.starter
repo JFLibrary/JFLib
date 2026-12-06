@@ -55,14 +55,14 @@ fc2: Stencil = "fluid_valves"; Master = "One-way flow control valve"
      Text.it = "1V3"
      Text.fr = "1V3"
 src: Stencil = "fluid_equipment"; Master = "Pressure source"
-     PinX = 40 mm; PinX.us = 1.6 in; PinY = 40 mm; PinY.us = 1.6 in
+     PinX = 30 mm; PinX.us = 1.2 in; PinY = 15 mm; PinY.us = 0.6 in
      Text.de = "0P1"
      Text.en = "0P1"
      Text.es = "0P1"
      Text.it = "0P1"
      Text.fr = "0P1"
 su: Stencil = "fluid_equipment"; Master = "Service unit"
-    PinX = 85 mm; PinX.us = 3.4 in; PinY = 65 mm; PinY.us = 2.6 in
+    PinX = 85 mm; PinX.us = 3.4 in; PinY = 30 mm; PinY.us = 1.2 in
     Text.de = "0Z1"
     Text.en = "0Z1"
     Text.es = "0Z1"
@@ -73,11 +73,11 @@ s5: Stencil = "fluid_equipment"; Master = "Silencer"
 s3: Stencil = "fluid_equipment"; Master = "Silencer"
     PinX = 175 mm; PinX.us = 7 in; PinY = 45 mm; PinY.us = 1.8 in
 l1: Stencil = "fluid_valve_kit"; Master = "Working line"
-    BeginX = 40 mm; BeginX.us = 1.6 in; BeginY = 45 mm; BeginY.us = 1.8 in
-    EndX = 50 mm; EndX.us = 2 in; EndY = 65 mm; EndY.us = 2.6 in
+    BeginX = 30 mm; BeginX.us = 1.2 in; BeginY = 20 mm; BeginY.us = 0.8 in
+    EndX = 50 mm; EndX.us = 2 in; EndY = 30 mm; EndY.us = 1.2 in
     BeginOn = "src"; BeginPoint = 1; EndOn = "su"; EndPoint = 1
 l2: Stencil = "fluid_valve_kit"; Master = "Working line"
-    BeginX = 120 mm; BeginX.us = 4.8 in; BeginY = 65 mm; BeginY.us = 2.6 in
+    BeginX = 120 mm; BeginX.us = 4.8 in; BeginY = 30 mm; BeginY.us = 1.2 in
     EndX = 160 mm; EndX.us = 6.4 in; EndY = 65 mm; EndY.us = 2.6 in
     BeginOn = "su"; BeginPoint = 2; EndOn = "v1"; EndPoint = 1
 l3: Stencil = "fluid_valve_kit"; Master = "Working line"
