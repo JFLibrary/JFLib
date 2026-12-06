@@ -402,6 +402,11 @@ pub fn check_fields(fields: &[Field], kind: Kind) -> Option<&'static str> {
                 if path[0] != b'/' && !(path == b"*" && method == b"OPTIONS") && matches!(get(fields, b":scheme"), Some(b"http") | Some(b"https")) {
                     return Some("a :path that is neither absolute nor * for OPTIONS");
                 }
+                // visible ASCII only (RFC 3986: what is not is percent-encoded): no byte that
+                // would not read as the target given
+                if !path.iter().all(|&c| (0x21..=0x7e).contains(&c)) {
+                    return Some("a :path with a byte no URI has");
+                }
             }
             if let (Some(a), Some(h)) = (get(fields, b":authority"), get(fields, b"host")) {
                 if a != h {
@@ -581,6 +586,11 @@ impl Conn {
         self.frames
     }
 
+    /// a server: the client's preface came whole (a client: true)
+    pub fn preface_done(&self) -> bool {
+        self.preface_seen
+    }
+
     /// the input ends inside a frame (or the preface): bytes wait for the rest of it
     pub fn partial(&self) -> bool {
         !self.rx.is_empty()
@@ -650,8 +660,12 @@ impl Conn {
         !self.is_own(id) && self.goaway_sent.is_some_and(|g| id > g)
     }
 
+    /// a stream this side ended (RST_STREAM): the peer's frames for it under way are dropped --
+    /// remembered for twice the streams that may be open at once either way (at least RECENT,
+    /// at most 8192), so a burst of resets does not push one out while its frames still come
     fn remember(&mut self, id: u32) {
-        if self.recent.len() >= RECENT {
+        let cap = (2 * self.cfg.max_concurrent.max(self.peer_max_concurrent.min(4096)) as usize).clamp(RECENT, 8192);
+        if self.recent.len() >= cap {
             self.recent.pop_front();
         }
         self.recent.push_back(id);
@@ -1053,9 +1067,11 @@ impl Conn {
                     }
                     let delta = v as i64 - self.peer_initial;
                     self.peer_initial = v as i64;
+                    // a stream whose sending side ended sends nothing more: its window may pass
+                    // the limit (RFC 9113 6.9.2 is about windows still used)
                     for s in self.streams.values_mut() {
                         s.send_win += delta;
-                        if s.send_win > MAX_WINDOW {
+                        if s.send_win > MAX_WINDOW && !s.local_end {
                             return self.fail(FLOW_CONTROL_ERROR, "a window past 2^31 - 1");
                         }
                     }

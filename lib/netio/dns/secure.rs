@@ -159,8 +159,15 @@ impl Up {
             addrs.iter().map(|a| Url { host: if a.scope != 0 { format!("{}%{}", a.ip, a.scope) } else { format!("{}", a.ip) }, port: a.port, ..url.clone() }).collect()
         };
         let mut last = NetError::new(NetErrorKind::TimedOut, 0);
+        // a pooled connection the server closed meanwhile (HTTP/2 sees it only when the POST
+        // fails on it): a DNS query is safe to ask again, once, on a new connection -- the
+        // client's rule for other POSTs stays as it is
+        let ask = |u: &Url| match client.request("POST", u, &h, &q) {
+            Err(HttpError::Bad) | Err(HttpError::Net(NetError { kind: NetErrorKind::Reset | NetErrorKind::Eof, .. })) => client.request("POST", u, &h, &q),
+            r => r,
+        };
         for u in &targets {
-            match client.request("POST", u, &h, &q) {
+            match ask(u) {
                 Ok(resp) => {
                     let ctype = resp.headers.get("content-type").unwrap_or("");
                     let ok = resp.status == 200 && ctype.split(';').next().is_some_and(|t| t.trim().eq_ignore_ascii_case("application/dns-message"));

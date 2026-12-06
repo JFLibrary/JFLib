@@ -22,7 +22,7 @@ use alloc::vec::Vec;
 use core::sync::atomic::{AtomicBool, Ordering};
 
 use netpkt::quic::endpoint::{self, Action, Policy, Tokens};
-use netpkt::quic::{Addr, Config, Conn, Early, Event, Stats, StreamError};
+use netpkt::quic::{Addr, Config, Conn, Early, Event, Ranges, Stats, StreamError};
 use plat::net::{IpAddr, NetError, NetErrorKind, SocketAddr, UdpSocket};
 use plat::sync::{Condvar, Mutex};
 
@@ -74,6 +74,9 @@ pub struct Options {
     pub timeout_ms: u32,
     /// a client: how long connect waits for the handshake (0: timeout_ms)
     pub connect_ms: u32,
+    /// a client: when connect gives up at the latest (plat::time_us; None: connect_ms alone) --
+    /// an end fixed before the socket and its thread are set up, which their time does not move
+    pub connect_by: Option<u64>,
     /// a client: send 0-RTT when a session allows it (connect returns before the handshake ends)
     pub early: bool,
     /// a server: every client without a token of ours gets a Retry first (RFC 9000 8.1.2)
@@ -86,7 +89,7 @@ pub struct Options {
 
 impl Default for Options {
     fn default() -> Options {
-        Options { quic: Config::default(), timeout_ms: 30_000, connect_ms: 0, early: false, retry: false, max_conns: 1024, new_tokens: true }
+        Options { quic: Config::default(), timeout_ms: 30_000, connect_ms: 0, connect_by: None, early: false, retry: false, max_conns: 1024, new_tokens: true }
     }
 }
 
@@ -156,21 +159,33 @@ pub(crate) struct St<P> {
     cids_gone: Vec<Vec<u8>>,
     out: Vec<u8>,
     /// streams of ours whose sending half ended without all of it acknowledged: our reset, the
-    /// peer's STOP_SENDING (the latest MAX_ABORTED: flush tells them from a whole delivery)
+    /// peer's STOP_SENDING (the latest max_aborted: flush tells them from a whole delivery once
+    /// the connection no longer has them -- while it has one, its own state says)
     aborted: VecDeque<(u64, StreamError)>,
-    /// per kind of stream ID (its two low bits): the highest one whose abort was forgotten (past
-    /// MAX_ABORTED) -- a stream gone at or below it has no known fate
-    forgot: [Option<u64>; 4],
+    max_aborted: usize,
+    /// per kind of stream ID (its two low bits): the stream numbers (ID >> 2) whose abort was
+    /// forgotten (past max_aborted) -- one gone among them has no known fate.  At most
+    /// MAX_FORGOT ranges: past them the lowest two merge (the streams between count as
+    /// forgotten too: flush says Unknown for them, never a delivery it does not know of)
+    forgot: [Ranges; 4],
 }
 
 /// the aborted streams a connection remembers for flush
 const MAX_ABORTED: usize = 256;
+/// the ranges of forgotten aborts kept per kind of stream
+const MAX_FORGOT: usize = 64;
 
 fn note_aborted<P>(st: &mut St<P>, id: u64, e: StreamError) {
-    if st.aborted.len() >= MAX_ABORTED {
-        if let Some((gone, _)) = st.aborted.pop_front() {
-            let k = (gone & 3) as usize;
-            st.forgot[k] = Some(st.forgot[k].map_or(gone, |f| f.max(gone)));
+    if st.aborted.iter().any(|a| a.0 == id) {
+        return;
+    }
+    while st.aborted.len() >= st.max_aborted {
+        let Some((gone, _)) = st.aborted.pop_front() else { break };
+        let f = &mut st.forgot[(gone & 3) as usize];
+        f.insert(gone >> 2, (gone >> 2) + 1);
+        if f.list.len() > MAX_FORGOT {
+            let end = f.list.remove(1).1;
+            f.list[0].1 = end;
         }
     }
     st.aborted.push_back((id, e));
@@ -192,12 +207,15 @@ pub(crate) struct Inner<P> {
 
 impl<P: Proto> Inner<P> {
     fn new(conn: P, sock: Arc<UdpSocket>, v6: bool, timeout_ms: u32) -> Arc<Inner<P>> {
-        let st = St { conn, opened: VecDeque::new(), closed: None, connected: false, tokens: Vec::new(), cids_new: Vec::new(), cids_gone: Vec::new(), out: alloc::vec![0u8; 1500], aborted: VecDeque::new(), forgot: [None; 4] };
+        let st = St { conn, opened: VecDeque::new(), closed: None, connected: false, tokens: Vec::new(), cids_new: Vec::new(), cids_gone: Vec::new(), out: alloc::vec![0u8; 1500], aborted: VecDeque::new(), max_aborted: MAX_ABORTED, forgot: Default::default() };
         Arc::new(Inner { st: Mutex::new(st), cv: Condvar::new(), sock: Mutex::new(Some(sock)), old_sock: Mutex::new(None), v6, stop: AtomicBool::new(false), timeout_ms })
     }
 
     /// sends what the connection has, takes its events
     pub(crate) fn pump(&self, st: &mut St<P>) {
+        // the events first (a path that failed puts the old socket back before anything goes),
+        // then what goes, then what that brought
+        let mut any = self.take_events(st);
         let sock = self.sock.lock().clone();
         let t = now();
         let mut out = core::mem::take(&mut st.out);
@@ -207,6 +225,17 @@ impl<P: Proto> Inner<P> {
             }
         }
         st.out = out;
+        any |= self.take_events(st);
+        if st.conn.conn().is_closed() && st.closed.is_none() {
+            st.closed = Some(QuicError::Closed { app: false, code: 0, reason: String::from("closed"), by_peer: false });
+        }
+        if any || st.conn.conn().is_closing() {
+            self.cv.notify_all();
+        }
+    }
+
+    /// the connection's events into what the program takes -> whether there were any
+    fn take_events(&self, st: &mut St<P>) -> bool {
         let mut any = false;
         for e in st.conn.events() {
             any = true;
@@ -226,10 +255,11 @@ impl<P: Proto> Inner<P> {
                         *self.sock.lock() = Some(old);
                     }
                 }
-                // the peer stopped a stream of ours before all of it was acknowledged
-                Event::Stopped { id, code } => {
-                    if !st.conn.conn().stream_sent(id) {
-                        note_aborted(st, id, StreamError::Stopped(code));
+                // the peer stopped a stream of ours before all of it was acknowledged (one the
+                // program reset before is noted already)
+                Event::Stopped { id, .. } => {
+                    if let Some(e @ StreamError::Stopped(_)) = st.conn.conn().stream_aborted(id) {
+                        note_aborted(st, id, e);
                     }
                 }
                 Event::CidRetired(c) => st.cids_gone.push(c),
@@ -241,12 +271,7 @@ impl<P: Proto> Inner<P> {
                 _ => {}
             }
         }
-        if st.conn.conn().is_closed() && st.closed.is_none() {
-            st.closed = Some(QuicError::Closed { app: false, code: 0, reason: String::from("closed"), by_peer: false });
-        }
-        if any || st.conn.conn().is_closing() {
-            self.cv.notify_all();
-        }
+        any
     }
 
     fn recv(&self, d: &mut [u8], from: &SocketAddr) {
@@ -287,9 +312,14 @@ impl<P: Proto> Inner<P> {
         }
     }
 
-    /// a client's wait for its handshake: Options::connect_ms, or timeout_ms
-    pub(crate) fn wait_connected(&self, connect_ms: u32) -> Result<(), QuicError> {
+    /// a client's wait for its handshake: Options::connect_ms, or timeout_ms, and connect_by at
+    /// the latest
+    pub(crate) fn wait_connected(&self, connect_ms: u32, by: Option<u64>) -> Result<(), QuicError> {
         let deadline = if connect_ms > 0 { Some(now() + connect_ms as u64 * 1000) } else { self.until(None) };
+        let deadline = match (deadline, by) {
+            (Some(d), Some(b)) => Some(d.min(b)),
+            (d, b) => d.or(b),
+        };
         self.wait_until(deadline, |st| st.connected.then_some(Ok(())))
     }
 
@@ -349,7 +379,7 @@ impl Connection {
         let (inner, driver, early) = connect_with(addr, tls, &options, |c| c)?;
         let c = Connection { inner, driver: Mutex::new(Some(driver)), client: true };
         if !early {
-            c.inner.wait_connected(options.connect_ms)?;
+            c.inner.wait_connected(options.connect_ms, options.connect_by)?;
         }
         Ok(c)
     }
@@ -442,9 +472,14 @@ impl Connection {
             if let Some((_, e)) = st.aborted.iter().find(|a| a.0 == id) {
                 return Some(Err(QuicError::Stream(*e)));
             }
-            // a stream the connection no longer has, whose abort may have been forgotten: its
-            // fate is not known -- an error, never a delivery claimed
-            if !st.conn.has_stream(id) && st.forgot[(id & 3) as usize].is_some_and(|f| id <= f) {
+            // a stream the connection still has: its state says whether a reset came before
+            // all of it was acknowledged (its note may have been forgotten meanwhile)
+            if let Some(e) = st.conn.stream_aborted(id) {
+                return Some(Err(QuicError::Stream(e)));
+            }
+            // a stream the connection no longer has, whose abort was forgotten: its fate is
+            // not known -- an error, never a delivery claimed
+            if !st.conn.has_stream(id) && st.forgot[(id & 3) as usize].contains(id >> 2) {
                 return Some(Err(QuicError::Stream(StreamError::Unknown)));
             }
             st.conn.stream_sent(id).then_some(Ok(()))
@@ -486,14 +521,22 @@ impl Connection {
     /// resets the sending half of a stream
     pub fn reset(&self, id: u64, code: u64) -> Result<(), QuicError> {
         let mut st = self.inner.st.lock();
-        // all of it acknowledged already: delivered, the reset changes nothing for flush
-        let delivered = st.conn.stream_sent(id);
         let r = st.conn.reset(id, code).map_err(|e| stream_err(e, &st));
-        if r.is_ok() && !delivered {
-            note_aborted(&mut st, id, StreamError::Reset(code));
+        // noted when it came before all of it was acknowledged (delivered, the reset changes
+        // nothing for flush; one the peer's STOP_SENDING made is noted already)
+        if r.is_ok() {
+            if let Some(e @ StreamError::Reset(_)) = st.conn.stream_aborted(id) {
+                note_aborted(&mut st, id, e);
+            }
         }
         self.inner.pump(&mut st);
         r
+    }
+
+    /// (tests) how many aborted streams it remembers for flush (MAX_ABORTED; at least 1)
+    #[doc(hidden)]
+    pub fn test_abort_memory(&self, n: usize) {
+        self.inner.st.lock().max_aborted = n.max(1);
     }
 
     /// asks the peer to stop sending on a stream
@@ -512,7 +555,8 @@ impl Connection {
     }
 
     /// a client moves to a new local port (a new socket): the path is validated with a new
-    /// connection ID (RFC 9000 9.2)
+    /// connection ID (RFC 9000 9.2).  Not while the last move is undecided (an error): the socket
+    /// that worked is kept for its failure, a second move would let it go
     pub fn migrate(&self) -> Result<(), QuicError> {
         if !self.client {
             return Err(QuicError::Stream(StreamError::Unknown));
@@ -520,7 +564,7 @@ impl Connection {
         let local = SocketAddr::new(if self.inner.v6 { IpAddr::V6([0; 16]) } else { IpAddr::UNSPECIFIED_V4 }, 0);
         let sock = Arc::new(UdpSocket::bind(&local)?);
         let mut st = self.inner.st.lock();
-        if !st.conn.migrate(now()) {
+        if self.inner.old_sock.lock().is_some() || !st.conn.migrate(now()) {
             return Err(QuicError::Stream(StreamError::Unknown));
         }
         // the old socket kept until the new path is validated (and taken again if it is not)
@@ -646,7 +690,8 @@ struct Table<P> {
 }
 
 struct SrvInner<P> {
-    sock: Arc<UdpSocket>,
+    /// None once stopped (the port free again, whoever still holds the server)
+    sock: Mutex<Option<Arc<UdpSocket>>>,
     v6: bool,
     tls: tls::ServerConfig,
     options: Options,
@@ -708,7 +753,7 @@ impl<P: Proto> Core<P> {
         let reset_key: [u8; 32] = plat::random_bytes();
         options.quic.reset_key = reset_key;
         let inner = Arc::new(SrvInner {
-            sock,
+            sock: Mutex::new(Some(sock)),
             v6: matches!(addr.ip, IpAddr::V6(_)),
             tls,
             options,
@@ -788,6 +833,9 @@ impl<P: Proto> Core<P> {
             drop(st);
             c.cv.notify_all();
         }
+        // the server's own hold of the socket goes last, its closes sent: the port is free
+        // though the server itself lives on
+        *self.inner.sock.lock() = None;
     }
 }
 
@@ -856,7 +904,9 @@ impl<P: Proto> SrvInner<P> {
                 if short {
                     self.reset_budget(true);
                 }
-                let _ = self.sock.send_to(&a, from);
+                if let Some(s) = self.sock.lock().clone() {
+                    let _ = s.send_to(&a, from);
+                }
                 None
             }
             Action::Accept(first) => {
@@ -870,7 +920,8 @@ impl<P: Proto> SrvInner<P> {
                     nonce.copy_from_slice(&plat::random_bytes::<12>());
                     conn.send_token(self.tokens.new_token(&peer, now() / 1000, nonce));
                 }
-                let inner = Inner::new((self.make)(conn), self.sock.clone(), self.v6, self.options.timeout_ms);
+                let Some(sock) = self.sock.lock().clone() else { return None };
+                let inner = Inner::new((self.make)(conn), sock, self.v6, self.options.timeout_ms);
                 let id = {
                     let mut t = self.table.lock();
                     let id = t.next;
@@ -913,6 +964,10 @@ impl<P: Proto> SrvInner<P> {
                 t.by_cid.retain(|_, v| *v != id);
             }
             drop(t);
+            // a closed one's handle the program keeps holds no socket of the server's
+            for c in &over {
+                *c.sock.lock() = None;
+            }
             // and from the queue of those not accepted yet (else it grows past max_conns)
             self.accepted.lock().retain(|c| !over.iter().any(|o| Arc::ptr_eq(o, c)));
         }
@@ -933,7 +988,8 @@ fn server_loop<P: Proto>(inner: Arc<SrvInner<P>>) {
         }
         let t = now();
         let wait_ms = next.map_or(MAX_SLEEP_MS, |n| (n.saturating_sub(t) / 1000).clamp(1, MAX_SLEEP_MS)) as u32;
-        match inner.sock.recv_from(&mut buf, wait_ms) {
+        let Some(sock) = inner.sock.lock().clone() else { return };
+        match sock.recv_from(&mut buf, wait_ms) {
             Ok((n, from)) => {
                 // that connection's timer may have come sooner: only it counts, no scan of all
                 // the others before their own timers are due

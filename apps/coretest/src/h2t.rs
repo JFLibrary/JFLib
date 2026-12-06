@@ -274,6 +274,9 @@ pub fn hpack_tool(file: &str) -> i32 {
             let mut b = Vec::new();
             e.encode(&list, &mut b);
             out.push_str(&format!("{}\n", hexs(&b)));
+        } else if !line.trim().is_empty() {
+            // an answer line for every line, the codec untouched
+            out.push_str(&format!("err unknown command on line {}\n", n + 1));
         }
     }
     plat::write_stdout(out.as_bytes());
@@ -685,6 +688,27 @@ fn h2_refusals(t: &mut T) {
     s.push(&fr(h2::HEADERS, h2::END_HEADERS | h2::END_STREAM, 3, &block(&mut e, &fields(&[("x-trailer", "1")]))));
     let types = frame_types(&s.take_out());
     t.check(&format!("a stream past our GOAWAY: its DATA and trailers dropped, the connection alive ({types:?})"), !s.dead() && !types.contains(&h2::RST_STREAM) && !types.contains(&h2::GOAWAY));
+    // a client that reset 200 streams (the server allows 1000 at once): the server's head for
+    // the first, under way, is dropped -- not a connection error
+    let mut c = Conn::client(Config::default());
+    let _ = c.take_out();
+    c.push(&fr(h2::SETTINGS, 0, 0, &[0, 3, 0, 0, 0x03, 0xe8]));
+    let ids: Vec<u32> = (0..200).filter_map(|i| c.request(&req("GET", &format!("/{}", i)), true)).collect();
+    for &id in &ids {
+        c.reset(id, h2::CANCEL);
+    }
+    let _ = c.take_out();
+    c.push(&fr(h2::HEADERS, h2::END_HEADERS, ids.first().copied().unwrap_or(1), &block(&mut Encoder::new(), &fields(&[(":status", "200")]))));
+    t.check("200 streams reset: a head under way for the first is dropped, no connection error", ids.len() == 200 && !c.dead() && !frame_types(&c.take_out()).contains(&h2::GOAWAY));
+    // a stream whose sending side ended at a window of 2^31 - 1: SETTINGS that raise the
+    // initial window are no error for it
+    let mut c = Conn::client(Config::default());
+    let _ = c.take_out();
+    c.push(&fr(h2::SETTINGS, 0, 0, &[]));
+    let id = c.request(&req("GET", "/"), true).unwrap_or(1);
+    c.push(&fr(h2::WINDOW_UPDATE, 0, id, &(0x7fff_ffffu32 - 65_535).to_be_bytes()));
+    c.push(&fr(h2::SETTINGS, 0, 0, &[0, 4, 0, 1, 0, 0]));
+    t.check("SETTINGS_INITIAL_WINDOW_SIZE past a full window of a stream done sending: no FLOW_CONTROL_ERROR", !c.dead());
     // an error after a GOAWAY of NO_ERROR: a second GOAWAY, fatal, with the same last stream
     let mut s = raw_server(Config::default());
     s.push(&fr(h2::HEADERS, h2::END_HEADERS | h2::END_STREAM, 1, &block(&mut Encoder::new(), &req("GET", "/"))));
@@ -896,6 +920,11 @@ fn h2_fields(t: &mut T) {
     t.check(":status 099", f(&[(":status", "099")], Kind::Response));
     t.check("https without :authority or host", f(&[(":method", "GET"), (":scheme", "https"), (":path", "/")], Kind::Request));
     t.check("an empty :authority", f(&[(":method", "GET"), (":scheme", "https"), (":authority", ""), (":path", "/")], Kind::Request));
+    t.check("a :path with a space", f(&[(":method", "GET"), (":scheme", "https"), (":authority", "a"), (":path", "/a b")], Kind::Request));
+    let mut bad = fields(&[(":method", "GET"), (":scheme", "https"), (":authority", "a")]);
+    bad.push(Field::new(b":path", b"/\xff"));
+    t.check("a :path with a byte past ASCII", h2::check_fields(&bad, Kind::Request).is_some());
+    t.eq("a percent-encoded :path", h2::check_fields(&fields(&[(":method", "GET"), (":scheme", "https"), (":authority", "a"), (":path", "/a%20b?x=%C3%A4")]), Kind::Request), None);
     t.eq("https with host alone", h2::check_fields(&fields(&[(":method", "GET"), (":scheme", "https"), (":path", "/"), ("host", "a")]), Kind::Request), None);
     let connect = netio::h2::request_fields("CONNECT", "https", "proxy.example", "target.example:443", &netio::http::Headers::new());
     t.eq("netio's CONNECT: :method and :authority alone (the target's authority)", show(&connect), String::from(":method: CONNECT, :authority: target.example:443"));
@@ -1057,9 +1086,13 @@ fn hpack_refusals(t: &mut T) {
     let mut e = Encoder::new();
     e.encode(&[Field::new(b"x", &alloc::vec![b'b'; 900])], &mut block);
     t.eq("a large field taken in the table", d.decode(&block).map(|f| f.len()), Ok(1));
-    let bomb = alloc::vec![0xbe; 1000];
+    // 1000 references to it, then a field for the table after the list passed its size: the
+    // block refused, the field still taken (the table stays the peer's)
+    let mut bomb = alloc::vec![0xbe; 1000];
+    bomb.extend_from_slice(&[0x40, 0x04, b'l', b'a', b't', b'e', 0x01, b'v']);
     t.eq("1000 references to it: past the list's size, refused", d.decode(&bomb).err(), Some(HpackError::ListSize));
-    t.eq("... and the table is still the peer's", d.decode(&[0xbe]).map(|f| f.first().map(|x| x.value.len())), Ok(Some(900)));
+    t.eq("... the field inserted after the overflow is index 62 now", d.decode(&[0xbe]).map(|f| f.first().map(|x| (x.name.clone(), x.value.clone()))), Ok(Some((b"late".to_vec(), b"v".to_vec()))));
+    t.eq("... and the large one behind it 63: the table is still the peer's", d.decode(&[0xbf]).map(|f| f.first().map(|x| x.value.len())), Ok(Some(900)));
 }
 
 /// what watch() saw first
@@ -1367,6 +1400,42 @@ fn h2_client_waits(t: &mut T) {
         }
         stop.store(true, core::sync::atomic::Ordering::Relaxed);
         if let Some(th) = th {
+            th.join();
+        }
+    }
+    // a server that sends DATA on stream 0 (a connection error): the client writes its GOAWAY
+    // (PROTOCOL_ERROR) before it gives up the connection
+    if let Some(l) = bound(t, TcpListener::bind(&local(0)).ok()) {
+        let port = l.local_addr().map_or(0, |a| a.port);
+        let saw = Arc::new(plat::sync::Mutex::new(Vec::new()));
+        let s2 = saw.clone();
+        let th = plat::thread_spawn(64 * 1024, alloc::boxed::Box::new(move || {
+            let Ok(Some((s, _))) = l.accept_timeout(5000) else { return };
+            let _ = s.write_all(&fr(h2::SETTINGS, 0, 0, &[]));
+            plat::sleep_ms(100);
+            let _ = s.write_all(&fr(h2::DATA, 0, 0, b"x"));
+            s.set_read_timeout(Some(100));
+            let mut buf = alloc::vec![0u8; 4096];
+            let t0 = plat::time_us();
+            while plat::time_us() - t0 < 2_000_000 {
+                match s.read(&mut buf) {
+                    Ok(0) => break,
+                    Ok(n) => s2.lock().extend_from_slice(&buf[..n]),
+                    Err(_) => {}
+                }
+            }
+        }));
+        if let Some(h) = h2_client(t, port, 2000) {
+            let get = request_fields("GET", "http", "localhost", "/", &Headers::new());
+            let r = h.open(&get, &[], Some(plat::time_us() + 1_000_000)).and_then(|id| h.head(id, Some(plat::time_us() + 1_000_000)));
+            if let Some(th) = th {
+                th.join();
+            }
+            let got = saw.lock().clone();
+            // past the preface: the frames the client sent
+            let frames = got.get(h2::PREFACE.len()..).map(frame_types).unwrap_or_default();
+            t.check(&format!("a connection error from the server's frames: the client sends its GOAWAY ({frames:?})"), r.is_err() && codes(got.get(h2::PREFACE.len()..).unwrap_or(&[]), h2::GOAWAY) == alloc::vec![h2::PROTOCOL_ERROR]);
+        } else if let Some(th) = th {
             th.join();
         }
     }

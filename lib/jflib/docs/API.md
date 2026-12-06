@@ -48541,6 +48541,8 @@ datagram or timer.
   - `quic: Config`
   - `timeout_ms: u32` -- how long a call waits (connecting, a stream that does not move): milliseconds, 0 forever
   - `connect_ms: u32` -- a client: how long connect waits for the handshake (0: timeout_ms)
+  - `connect_by: Option<u64>` -- a client: when connect gives up at the latest (plat::time_us; None: connect_ms alone) --
+    an end fixed before the socket and its thread are set up, which their time does not move
   - `early: bool` -- a client: send 0-RTT when a session allows it (connect returns before the handshake ends)
   - `retry: bool` -- a server: every client without a token of ours gets a Retry first (RFC 9000 8.1.2)
   - `max_conns: usize` -- a server: the connections it keeps at once (more are refused)
@@ -48597,13 +48599,16 @@ datagram or timer.
   the next stream the peer opened (waits up to the connection's timeout)
 - **`fn reset(&self, id: u64, code: u64) -> Result<(), QuicError>`**
   resets the sending half of a stream
+- **`fn test_abort_memory(&self, n: usize)`**
+  (tests) how many aborted streams it remembers for flush (MAX_ABORTED; at least 1)
 - **`fn stop(&self, id: u64, code: u64) -> Result<(), QuicError>`**
   asks the peer to stop sending on a stream
 - **`fn key_update(&self)`**
   a key update of our own
 - **`fn migrate(&self) -> Result<(), QuicError>`**
   a client moves to a new local port (a new socket): the path is validated with a new
-  connection ID (RFC 9000 9.2)
+  connection ID (RFC 9000 9.2).  Not while the last move is undecided (an error): the socket
+  that worked is kept for its failure, a second move would let it go
 - **`fn migrate_to_preferred(&self) -> Result<bool, QuicError>`**
   a client: moves to the server's preferred address (RFC 9000 9.6) -> false: none.  The
   address is probed first from the same socket, all else stays on the path in use; its
@@ -48666,15 +48671,20 @@ cfg.max_body; 413 past it), runs the handler and sends the answer as the stream 
 - **`fn usable(&self) -> bool`**
   it takes another request (open, no GOAWAY)
 - **`fn open(&self, fields: &[Field], body: &[u8], deadline: Option<u64>) -> Result<u64, (HttpError, bool)>`**
-  a request: its head, then its body as the stream takes it.  Err with true: nothing of
-  it reached the server (the connection ended, its GOAWAY): it may go again
+  a request: its head, then its body as the stream takes it.  Err with true: no answer came
+  and it may go again -- the server refused it (its GOAWAY, H3_REQUEST_REJECTED: not
+  processed), or the connection ended before any answer, perhaps during the body (the
+  server may have processed it: only an idempotent request should go again).  A final
+  head that came while the body went is the answer (Ok: head reads it); after a 1xx the
+  request reached the server: Err with false
 - **`fn open_timed(&self, fields: &[Field], body: &[u8], deadline: Option<u64>, timeout_ms: u32) -> Result<u64, (HttpError, bool)>`**
   as open, the request's waits within its own timeout_ms (a client that took the shared
   connection with another timeout than the one that made it)
 - **`fn head(&self, id: u64, deadline: Option<u64>) -> Result<(u16, Headers), (HttpError, bool)>`**
   the answer's head (1xx skipped); Err with true: it may go again -- the server refused the
-  request (H3_REQUEST_REJECTED: not processed), or the connection ended before any answer
-  (processed or not, nobody knows: only an idempotent request should go again)
+  request (H3_REQUEST_REJECTED: not processed), or the connection ended before any answer,
+  a 1xx included (processed or not, nobody knows: only an idempotent request should go
+  again)
 - **`fn body(&self, id: u64, max: u64, deadline: Option<u64>, sink: &mut dyn FnMut(&[u8]) -> bool) -> Result<u64, HttpError>`**
 - **`fn finish(&self, id: u64)`**
   the request is done with: a stream not read to its end is cancelled
@@ -49922,6 +49932,12 @@ conn.rs is the I/O-free core (feed bytes, take bytes); this file drives it over 
   (tests) send an application data record without data
 - **`fn test_key_update(&self, request: bool) -> NetResult<()>`**
   (tests) a KeyUpdate of our own, `request`: the peer's keys too
+- **`fn test_read_seal(&self) -> NetResult<()>`**
+  (tests) as a read that takes a KeyUpdate and seals the answer: owed, not sent yet
+- **`fn test_write_seal(&self, data: &[u8]) -> NetResult<()>`**
+  (tests) as a write before its flush: `data` sealed, not sent yet
+- **`fn test_read_flush(&self) -> NetResult<()>`**
+  (tests) what a reader sends after its read (try_flush: the owed bytes at the front)
 - **`fn test_unsent(&self) -> usize`**
   (tests) the bytes sealed and not sent yet
 - **`fn test_key_updates(&self) -> u32`**
@@ -58795,6 +58811,8 @@ MAX_FRAME_LIMIT: u32 = (1 << 24) - 1
   GOAWAY came, ids are left (the peer's limit of streams aside)
 - **`fn frames_read(&self) -> u64`**
   frames read whole so far (the preface not counted)
+- **`fn preface_done(&self) -> bool`**
+  a server: the client's preface came whole (a client: true)
 - **`fn partial(&self) -> bool`**
   the input ends inside a frame (or the preface): bytes wait for the rest of it
 - **`fn in_block(&self) -> bool`**
@@ -59248,8 +59266,8 @@ MAX_VARINT: u64 = (1 << 62) - 1
   a variable-length integer in its shortest form (frame types, RFC 9000 12.4)
 
 - **`struct Ranges`**
-  a set of u64 ranges [start, end) in order, merged; at most `cap` of them (the lowest go when
-  a new one would pass it)
+  a set of u64 ranges [start, end) in order, merged; bounded only by a call of cap(n) (the
+  lowest go past n) -- insert alone keeps every separate range
   - `list: Vec<(u64, u64)>`
 
 **`impl Ranges`**
@@ -59781,6 +59799,8 @@ MAX_IN_FLIGHT_PACKETS: usize = 16_384
   back to the initial values (a new path, RFC 9000 9.4)
 - **`fn can_send(&self, bytes: usize) -> bool`**
 - **`fn on_sent(&mut self, bytes: usize, now: u64, rtt: &Rtt)`**
+- **`fn test_hold(&mut self, until: u64)`**
+  (tests) no packet before `until`
 - **`fn pace_at(&self) -> u64`**
   when the pacer lets the next packet go (now or earlier: at once)
 - **`fn on_acked(&mut self, p: &SentPacket)`**
@@ -59802,10 +59822,12 @@ MAX_IN_FLIGHT_PACKETS: usize = 16_384
   too (a late acknowledgement breaks a run as well, RFC 9002 7.6.2) -- and the lowest packet
   the same ACK found lost (out of `sent` already, its run not begun yet): a run of losses is
   broken above the lowest of them, a run that begins later too
-- **`fn persistent_over(&mut self, lost: &[(u64, SentPacket)], first_sample: Option<u64>, duration: u64) -> bool`**
+- **`fn persistent_over(&mut self, lost: &[(u64, SentPacket)], first_sample: Option<u64>, duration: u64) -> Option<(u64, u64)>`**
   lost packets (of one ACK or one timer) -> persistent congestion over this and earlier
   losses (RFC 9002 7.6): two ack-eliciting packets sent after the first RTT sample more
   than `duration` apart, none acknowledged between them
+  -> the send times of the two that establish it (the caller looks at the other spaces'
+  acknowledgements between them, RFC 9002 7.6.2: across all spaces)
 - **`fn on_ack(&mut self, ranges: &[(u64, u64)], ack_delay: u64, now: u64, rtt: &mut Rtt) -> Acked`**
   an ACK frame's ranges [low, high] (highest first) -> the packets newly acknowledged, and
   the RTT sample when the largest of them is new and ack-eliciting
@@ -59820,9 +59842,10 @@ MAX_IN_FLIGHT_PACKETS: usize = 16_384
   (smoothed + max(4 var, 1 ms) + max_ack_delay) \* 3 with none acknowledged between them, all
   sent after the first RTT sample
 
-- **`fn persistent(lost: &[(u64, SentPacket)], acked: &super::Ranges, rtt: &Rtt, max_ack_delay: u64) -> bool`**
+- **`fn persistent(lost: &[(u64, SentPacket)], acked: &super::Ranges, rtt: &Rtt, max_ack_delay: u64) -> Option<(u64, u64)>`**
   as persistent_over, within one batch of losses; `acked`: the packets acknowledged, this ACK's
   and the earlier ones still kept (Space::acked_rec) -- one between two losses breaks their run
+  -> the send times of the two that establish it
 
 ### `netpkt/quic/stream.rs`
 
@@ -59855,6 +59878,8 @@ MAX_PIECES: usize = 4096
   - `reset: Option<(u64, u64)>` -- we reset the stream: the code and the final size; acknowledged
   - `reset_pending: bool`
   - `reset_acked: bool`
+  - `delivered_at_reset: bool` -- every byte written (and a FIN written) was acknowledged when the reset came: nothing lost
+  - `reset_by_stop: bool` -- the reset answered the peer's STOP_SENDING (not one of the program's)
   - `stopped: Option<u64>` -- the peer asked us to stop (STOP_SENDING): its code
   - `blocked_at: Option<u64>` -- the limit a STREAM_DATA_BLOCKED was sent at
   - `blocked_pending: bool`
@@ -60052,7 +60077,9 @@ in, datagrams out, timers, streams for the program, events
 - **`fn migrate(&mut self, now: u64) -> bool`**
   a client moves to another local address (its socket changed): the next packets go with a
   new connection ID of the peer's and validate the path (RFC 9000 9.2); false: not now (the
-  handshake is not confirmed, the server forbids it, no spare connection ID)
+  handshake is not confirmed, the server forbids it, no spare connection ID, the last move
+  not decided yet -- its failure goes back to the path that worked, which a second move
+  would replace with one not known to)
 - **`fn migrate_to_preferred(&mut self, to: Addr, now: u64) -> bool`**
   a client moves to the server's preferred address (RFC 9000 9.6.1): the address is probed
   first (PATH_CHALLENGE with its connection ID) while all else stays on the path in use;
@@ -60085,9 +60112,16 @@ in, datagrams out, timers, streams for the program, events
 - **`fn stream_count(&self) -> usize`**
   the streams that exist now
 - **`fn has_stream(&self, id: u64) -> bool`**
-  every byte written to a stream of ours was acknowledged (or it was reset)
-  the stream is still the connection's (not yet gone after both its halves were done)
+  the stream is still the connection's (not yet gone after both its halves were done) --
+  nothing about what of it was acknowledged
+- **`fn stream_aborted(&self, id: u64) -> Option<StreamError>`**
+  a stream of ours the connection still has, its sending half reset before all of it was
+  acknowledged: Reset with the program's code, Stopped with the code of the peer's
+  STOP_SENDING it answered (None: not reset, or reset after everything was acknowledged,
+  or gone)
 - **`fn stream_sent(&self, id: u64) -> bool`**
+  every byte written to a stream of ours was acknowledged (or it was reset; a stream gone:
+  true)
 - **`fn timeout(&self) -> Option<u64>`**
   when on_timeout should run next (None: no timer)
 - **`fn test_frames(&mut self, level: Level, payload: &[u8], now: u64)`**
@@ -60095,6 +60129,8 @@ in, datagrams out, timers, streams for the program, events
   current address
 - **`fn test_frames_from(&mut self, level: Level, payload: &[u8], from: Addr, dgram_len: u64, now: u64)`**
   (tests) as test_frames, as if they came in a datagram of `dgram_len` bytes from `from`
+- **`fn test_hold_pacer(&mut self, until: u64)`**
+  (tests) the pacer holds every packet back until `until`
 - **`fn debug_state(&self) -> String`**
   (tests) the timers and what waits, as text
 - **`fn on_timeout(&mut self, now: u64)`**

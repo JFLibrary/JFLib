@@ -43,6 +43,10 @@ pub struct SendStream {
     pub reset: Option<(u64, u64)>,
     pub reset_pending: bool,
     pub reset_acked: bool,
+    /// every byte written (and a FIN written) was acknowledged when the reset came: nothing lost
+    pub delivered_at_reset: bool,
+    /// the reset answered the peer's STOP_SENDING (not one of the program's)
+    pub reset_by_stop: bool,
     /// the peer asked us to stop (STOP_SENDING): its code
     pub stopped: Option<u64>,
     /// the limit a STREAM_DATA_BLOCKED was sent at
@@ -214,6 +218,7 @@ impl SendStream {
     pub fn do_reset(&mut self, code: u64) -> u64 {
         let fs = self.sent_max;
         if self.reset.is_none() {
+            self.delivered_at_reset = self.all_acked();
             self.reset = Some((code, fs));
             self.reset_pending = true;
             self.pending = Ranges::new();

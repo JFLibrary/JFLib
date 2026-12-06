@@ -136,6 +136,8 @@ class Hq(QuicConnectionProtocol):
                 b = self.bufs.setdefault(ev.stream_id, bytearray())
                 b.extend(ev.data)
                 if ev.end_stream:
+                    # a request whole: its buffer goes (a part of one stays until its end)
+                    del self.bufs[ev.stream_id]
                     path = b.decode().split()[1]
                     self._quic.send_stream_data(ev.stream_id, pattern(int(path.strip("/"))), end_stream=True)
                     self.transmit()
@@ -455,7 +457,10 @@ def h3_side(t, tmp):
             stop(srv)
     if not (tmp / "pki" / "server.pem").exists():
         (tmp / "pki").mkdir(exist_ok=True)
-        subprocess.run([str(CORETEST), "--tls-pki", str(tmp / "pki")], capture_output=True)
+        made = subprocess.run([str(CORETEST), "--tls-pki", str(tmp / "pki")], capture_output=True)
+        # the PKI's failure said as itself, not as a server that does not start later
+        if not t.check(made.returncode == 0 and (tmp / "pki" / "server.pem").exists(), "the test PKI for aioquic's HTTP/3 server (--tls-pki)", f"status {made.returncode}"):
+            return
     srv, port = start([sys.executable, "-I", str(side), str(PY), "server", "PORT", str(tmp / "pki" / "server.pem"), str(tmp / "pki" / "server.key"), "h3"])
     if t.check(srv is not None, "aioquic's HTTP/3 server starts"):
         try:

@@ -480,6 +480,16 @@ impl Decoder {
                 // without (0000)
                 let (prefix, index, never) = if b & 0xc0 == 0x40 { (6, true, false) } else { (4, false, b & 0x10 != 0) };
                 let i = r.int(prefix)?;
+                // the list past max_list and nothing for the table: read on, copy nothing
+                if over && !index {
+                    if i == 0 {
+                        r.str()?;
+                    } else {
+                        self.table.get(i)?;
+                    }
+                    r.str()?;
+                    continue;
+                }
                 let name = if i == 0 { r.str()? } else { self.table.get(i)?.0.to_vec() };
                 let value = r.str()?;
                 if index {

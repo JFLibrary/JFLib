@@ -243,22 +243,24 @@ def hpack_side(t, tmp):
     n = "300"
     # Python encodes, netio decodes
     blocks = tmp / "blocks.txt"
-    blocks.write_text(py("blocks", n).stdout)
+    made = py("blocks", n)
+    blocks.write_text(made.stdout)
     ours = run([str(CORETEST), "--hpack-tool", str(blocks)])
     expect = py("expect", n)
     got, want = ours.stdout.decode().splitlines(), expect.stdout.splitlines()
     same = sum(a == b for a, b in zip(got, want))
-    # both processes through, exactly 300 results, all the same (nothing more either)
-    t.check(ours.returncode == 0 and expect.returncode == 0 and len(want) == 300 and got == want, "hpack: Python encodes 300 lists, netio decodes them", f"status {ours.returncode}: {same} of {len(want)} the same, {len(got)} lines")
+    # every process through (the producer of the input too), exactly 300 results, all the same
+    t.check(made.returncode == 0 and ours.returncode == 0 and expect.returncode == 0 and len(want) == 300 and got == want, "hpack: Python encodes 300 lists, netio decodes them", f"status {made.returncode}/{ours.returncode}: {same} of {len(want)} the same, {len(got)} lines")
     # netio encodes, Python decodes
     lists = tmp / "lists.txt"
-    lists.write_text(py("lists", n).stdout)
+    made = py("lists", n)
+    lists.write_text(made.stdout)
     out = tmp / "ours.txt"
     enc = run([str(CORETEST), "--hpack-tool", str(lists)])
     out.write_text(enc.stdout.decode())
     r = py("decode", n, str(out))
     # all 300 blocks read (none missing, the decoder through without an error), none different
-    t.check(enc.returncode == 0 and r.returncode == 0 and r.stdout.split() == [n, "0"], "hpack: netio encodes 300 lists, Python decodes them", f"status {enc.returncode}: " + (r.stdout + r.stderr)[-300:])
+    t.check(made.returncode == 0 and enc.returncode == 0 and r.returncode == 0 and r.stdout.split() == [n, "0"], "hpack: netio encodes 300 lists, Python decodes them", f"status {enc.returncode}: " + (r.stdout + r.stderr)[-300:])
 
 
 def docker(args):

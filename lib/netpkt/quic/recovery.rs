@@ -182,6 +182,12 @@ impl Congestion {
         self.pace_next = self.pace_next.max(now.saturating_sub(burst)) + interval;
     }
 
+    /// (tests) no packet before `until`
+    #[doc(hidden)]
+    pub fn test_hold(&mut self, until: u64) {
+        self.pace_next = until;
+    }
+
     /// when the pacer lets the next packet go (now or earlier: at once)
     pub fn pace_at(&self) -> u64 {
         self.pace_next
@@ -291,8 +297,10 @@ impl Space {
     /// lost packets (of one ACK or one timer) -> persistent congestion over this and earlier
     /// losses (RFC 9002 7.6): two ack-eliciting packets sent after the first RTT sample more
     /// than `duration` apart, none acknowledged between them
-    pub fn persistent_over(&mut self, lost: &[(u64, SentPacket)], first_sample: Option<u64>, duration: u64) -> bool {
-        let Some(first) = first_sample else { return false };
+    /// -> the send times of the two that establish it (the caller looks at the other spaces'
+    /// acknowledgements between them, RFC 9002 7.6.2: across all spaces)
+    pub fn persistent_over(&mut self, lost: &[(u64, SentPacket)], first_sample: Option<u64>, duration: u64) -> Option<(u64, u64)> {
+        let first = first_sample?;
         let mut el: Vec<(u64, u64)> = lost.iter().filter(|(_, p)| p.ack_eliciting && p.time > first).map(|(pn, p)| (*pn, p.time)).collect();
         el.sort_unstable();
         for (pn, time) in el {
@@ -301,7 +309,7 @@ impl Space {
                     if time.saturating_sub(t0) > duration {
                         self.run = None;
                         self.run_acked = None;
-                        return true;
+                        return Some((t0, time));
                     }
                 }
                 Some((p0, _)) if pn <= p0 => {}
@@ -311,7 +319,7 @@ impl Space {
                 }
             }
         }
-        false
+        None
     }
 
     /// an ACK frame's ranges [low, high] (highest first) -> the packets newly acknowledged, and
@@ -394,11 +402,12 @@ pub fn persistent_duration(rtt: &Rtt, max_ack_delay: u64) -> u64 {
 
 /// as persistent_over, within one batch of losses; `acked`: the packets acknowledged, this ACK's
 /// and the earlier ones still kept (Space::acked_rec) -- one between two losses breaks their run
-pub fn persistent(lost: &[(u64, SentPacket)], acked: &super::Ranges, rtt: &Rtt, max_ack_delay: u64) -> bool {
-    let Some(first_sample) = rtt.first else { return false };
+/// -> the send times of the two that establish it
+pub fn persistent(lost: &[(u64, SentPacket)], acked: &super::Ranges, rtt: &Rtt, max_ack_delay: u64) -> Option<(u64, u64)> {
+    let first_sample = rtt.first?;
     let el: Vec<&(u64, SentPacket)> = lost.iter().filter(|(_, p)| p.ack_eliciting && p.time > first_sample).collect();
     if el.len() < 2 {
-        return false;
+        return None;
     }
     let duration = (rtt.pto_base() + max_ack_delay) * PERSISTENT_THRESHOLD;
     // the longest run of lost packets with no acknowledged one between them
@@ -412,8 +421,8 @@ pub fn persistent(lost: &[(u64, SentPacket)], acked: &super::Ranges, rtt: &Rtt, 
             continue;
         }
         if el[i].1.time - el[start].1.time > duration {
-            return true;
+            return Some((el[start].1.time, el[i].1.time));
         }
     }
-    false
+    None
 }

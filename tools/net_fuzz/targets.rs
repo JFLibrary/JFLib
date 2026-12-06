@@ -1986,7 +1986,7 @@ pub fn targets(seed_dir: &str) -> Vec<(&'static str, Vec<Vec<u8>>, Fun)> {
         })),
         // QUIC's frames (RFC 9000 19): any payload is refused or read, frame by frame; what is
         // read writes and reads back the same
-        ("quic_frames", quic_frame_seeds(), Box::new(|d: &[u8]| {
+        ("quic_frames", quic_frame_raw_seeds(), Box::new(|d: &[u8]| {
             use netpkt::quic::frame;
             let mut r = netpkt::quic::Rd::new(d);
             while !r.is_empty() {
@@ -2038,6 +2038,16 @@ pub fn targets(seed_dir: &str) -> Vec<(&'static str, Vec<Vec<u8>>, Fun)> {
         // its table stays within the capacity, what it reads encodes and reads back the same
         ("qpack", qpack_seeds(), Box::new(|d: &[u8]| {
             use netpkt::qpack::{Decoded, Decoder, Encoder};
+            // what was read encodes and reads back the same, the whole fields (never-indexed
+            // kept too) -- a section read at once or once its inserts came alike
+            let round_trip = |f: &Vec<netpkt::hpack::Field>| {
+                let (mut e, mut back) = (Encoder::new(4096), Decoder::new(4096, 8, 1 << 20));
+                e.set_peer(4096, 8);
+                let mut block = Vec::new();
+                e.encode(0, f, &mut block);
+                let _ = back.on_encoder(&e.take_instructions());
+                assert!(matches!(back.decode(0, &block), Ok(Decoded::Fields(g)) if g == *f), "QPACK: what was read does not read back the same");
+            };
             let mut dec = Decoder::new(4096, 8, 1 << 16);
             for (i, part) in parts(d, 16).into_iter().enumerate() {
                 if i % 2 == 0 {
@@ -2045,16 +2055,12 @@ pub fn targets(seed_dir: &str) -> Vec<(&'static str, Vec<Vec<u8>>, Fun)> {
                         return;
                     }
                     for s in dec.unblocked() {
-                        let _ = dec.decode(s, &[]);
+                        if let Ok(Decoded::Fields(f)) = dec.decode(s, &[]) {
+                            round_trip(&f);
+                        }
                     }
                 } else if let Ok(Decoded::Fields(f)) = dec.decode(i as u64 * 4, part) {
-                    let (mut e, mut back) = (Encoder::new(4096), Decoder::new(4096, 8, 1 << 20));
-                    e.set_peer(4096, 8);
-                    let mut block = Vec::new();
-                    e.encode(0, &f, &mut block);
-                    let _ = back.on_encoder(&e.take_instructions());
-                    // the whole fields: never-indexed kept too
-                    assert!(matches!(back.decode(0, &block), Ok(Decoded::Fields(g)) if g == f), "QPACK: what was read does not read back the same");
+                    round_trip(&f);
                 }
                 let _ = dec.take_instructions();
             }
@@ -2563,18 +2569,27 @@ fn quic_pair(h3: bool) -> (netpkt::quic::Conn, netpkt::quic::Conn, u64) {
     (c, s, now)
 }
 
+/// the datagrams one pump call may move (both ways) before the harness calls it a core that
+/// never stops sending
+const PUMP_SENDS: usize = 100_000;
+
 fn quic_pump(c: &mut netpkt::quic::Conn, s: &mut netpkt::quic::Conn, now: &mut u64, rounds: usize) {
     let (ca, sa) = (netpkt::quic::Addr::v4([10, 0, 0, 1], 5000), netpkt::quic::Addr::v4([10, 0, 0, 2], 443));
     let mut buf = vec![0u8; 1500];
+    let mut sends = 0usize;
     for _ in 0..rounds {
         let mut moved = false;
         while let Some((n, _)) = c.send(&mut buf, *now) {
             s.recv(&mut buf[..n], ca, *now);
             moved = true;
+            sends += 1;
+            assert!(sends < PUMP_SENDS, "harness: a QUIC core sends without end at one time");
         }
         while let Some((n, _)) = s.send(&mut buf, *now) {
             c.recv(&mut buf[..n], sa, *now);
             moved = true;
+            sends += 1;
+            assert!(sends < PUMP_SENDS, "harness: a QUIC core sends without end at one time");
         }
         if !moved {
             *now += 10_000;
@@ -2587,15 +2602,20 @@ fn quic_pump(c: &mut netpkt::quic::Conn, s: &mut netpkt::quic::Conn, now: &mut u
 fn h3_pump(c: &mut netpkt::quic::Conn, s: &mut netpkt::h3::Conn, now: &mut u64, rounds: usize) {
     let (ca, sa) = (netpkt::quic::Addr::v4([10, 0, 0, 1], 5000), netpkt::quic::Addr::v4([10, 0, 0, 2], 443));
     let mut buf = vec![0u8; 1500];
+    let mut sends = 0usize;
     for _ in 0..rounds {
         let mut moved = false;
         while let Some((n, _)) = c.send(&mut buf, *now) {
             s.recv(&mut buf[..n], ca, *now);
             moved = true;
+            sends += 1;
+            assert!(sends < PUMP_SENDS, "harness: a QUIC or HTTP/3 core sends without end at one time");
         }
         while let Some((n, _)) = s.send(&mut buf, *now) {
             c.recv(&mut buf[..n], sa, *now);
             moved = true;
+            sends += 1;
+            assert!(sends < PUMP_SENDS, "harness: a QUIC or HTTP/3 core sends without end at one time");
         }
         let _ = c.take_events();
         if !moved {
@@ -2630,9 +2650,21 @@ fn join(list: &[Vec<u8>]) -> Vec<u8> {
     out
 }
 
+/// payloads of frames as they are (for quic_frames): every kind once, ACKs with gaps
+fn quic_frame_raw_seeds() -> Vec<Vec<u8>> {
+    let (all, acks) = quic_frame_seeds_parts();
+    vec![all, acks]
+}
+
 /// payloads of frames: every kind once, a STREAM run of a stream, ACKs with gaps (parts of a
 /// 2-byte length, for quic_conn)
 fn quic_frame_seeds() -> Vec<Vec<u8>> {
+    let (all, acks) = quic_frame_seeds_parts();
+    let close = vec![0x1c, 0x0a, 0x00, 0x03, b'b', b'y', b'e'];
+    vec![join(&[all.clone()]), join(&[acks]), join(&[all, close])]
+}
+
+fn quic_frame_seeds_parts() -> (Vec<u8>, Vec<u8>) {
     use netpkt::quic::frame::{self, Frame};
     let mut all = Vec::new();
     for f in [
@@ -2654,8 +2686,7 @@ fn quic_frame_seeds() -> Vec<Vec<u8>> {
     }
     let mut acks = Vec::new();
     frame::put_ack(&mut acks, &[(5, 9), (1, 2)], 10);
-    let close = vec![0x1c, 0x0a, 0x00, 0x03, b'b', b'y', b'e'];
-    vec![join(&[all.clone()]), join(&[acks]), join(&[all, close])]
+    (all, acks)
 }
 
 fn quic_param_seeds() -> Vec<Vec<u8>> {

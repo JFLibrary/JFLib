@@ -72,6 +72,7 @@ pub fn run(t: &mut T) {
     loopback(t);
     empty_records(t);
     answers_behind_a_writer(t);
+    answers_of_two_readers(t);
     server_records(t);
     client_extensions(t);
     https(t);
@@ -285,6 +286,54 @@ fn answers_behind_a_writer(t: &mut T) {
     let ok = *wrote.lock();
     let got = seen.load(SeqCst);
     t.check(&format!("answers behind a writer: a KeyUpdate's answer sealed during a held write goes with it (stuck {stuck}, sealed {sealed}, write {ok:?}, {left} bytes left, the server took {got})"), stuck && sealed && ok == Some(true) && left == 0 && got >= 1);
+}
+
+/// two reads that seal answers with a writer's records between them (two reader threads and a
+/// writer can do that before the first reader sends): the second answer does not stretch the
+/// first's owed range over the writer's records -- a reader sends only the answer at the front,
+/// the writer's flush the rest, all in order.  The steps go one by one through the stream's
+/// test hooks (threads could not be made to take them in this order)
+fn answers_of_two_readers(t: &mut T) {
+    use core::sync::atomic::{AtomicUsize, Ordering::SeqCst};
+    const DATA: usize = 3000;
+    let p = pki(54);
+    let got = Arc::new(AtomicUsize::new(0));
+    let g2 = got.clone();
+    let (addr, th) = server(ServerConfig::new(p.server.clone()), move |r| {
+        let Ok(s) = r else { return };
+        let mut b = alloc::vec![0u8; 16 * 1024];
+        let (mut total, mut good) = (0, true);
+        while total < DATA + 1 {
+            match s.read(&mut b) {
+                Ok(0) | Err(_) => break,
+                Ok(n) => {
+                    good &= b[..n].iter().all(|&x| x == 0x66);
+                    total += n;
+                }
+            }
+        }
+        g2.store(if good { total } else { 0 }, SeqCst);
+        s.shutdown();
+    });
+    let ccfg = ClientConfig::new(Trust::Anchors(alloc::vec![p.ca.clone()]), "localhost");
+    let Ok(c) = client(&addr, ccfg) else {
+        th.join();
+        return t.check("answers of two readers: handshake", false);
+    };
+    // reader A seals its answer; a writer seals data; reader B seals its answer; then a reader
+    // sends what it owes
+    let mut steps = c.test_read_seal().is_ok();
+    let front = c.test_unsent();
+    steps = steps && c.test_write_seal(&[0x66; DATA]).is_ok() && c.test_read_seal().is_ok();
+    let all = c.test_unsent();
+    steps = steps && c.test_read_flush().is_ok();
+    let left = c.test_unsent();
+    // the writer's flush sends the rest in order: the server reads the data under the keys both
+    // answers moved to
+    steps = steps && c.write_all(&[0x66]).is_ok();
+    th.join();
+    let total = got.load(SeqCst);
+    t.check(&format!("answers of two readers: a reader sends only the answer at the front, the writer's records and the answer behind them go with the writer ({left} of {all} bytes left after the reader, the first answer {front}; the server read {total})"), steps && front > 0 && left == all - front && left > DATA && total == DATA + 1);
 }
 
 /// a client transport whose writes of 64 KiB and more wait, once armed, until `open` (saying

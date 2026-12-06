@@ -1180,6 +1180,9 @@ impl Client {
                 break;
             }
             options.connect_ms = ms.min(u32::MAX as u64) as u32;
+            // the end itself, down to the handshake's wait: setting up the socket and its thread
+            // takes from it, not adds to it
+            options.connect_by = Some(end);
             tried += 1;
             match H3Client::connect(a, tls, options.clone()) {
                 Ok(c) => {
@@ -1203,6 +1206,10 @@ impl Client {
             }
             return Ok(None);
         };
+        // a handshake done after the request's time for it is no connection to share
+        if plat::time_us() >= until {
+            return Ok(None);
+        }
         let c = Leased::new(c);
         if let (Some(p), Some(k)) = (&self.pool, &key) {
             p.put_h3(k.clone(), c.0.clone(), self.quic.clone());

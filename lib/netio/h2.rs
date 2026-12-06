@@ -162,6 +162,9 @@ struct St {
     idle_from: u64,
     /// callers holding it to open a request (Pool: not idle meanwhile)
     leases: usize,
+    /// the socket failed (a read's end or error, a write's error): nothing more is written to
+    /// it -- a protocol error leaves it to carry its GOAWAY
+    sock_dead: bool,
 }
 
 /// an HTTP/2 connection a client's requests share
@@ -177,7 +180,7 @@ impl H2Client {
     pub fn new(s: Box<dyn Stream>, timeout_ms: u32) -> Result<Arc<H2Client>, HttpError> {
         let mut cfg = core2::Config::default();
         cfg.auto_window = false;
-        let st = St { core: Conn::client(cfg), rx: BTreeMap::new(), err: None, reading: false, out: VecDeque::new(), writing: false, freed_at: plat::time_us(), idle_from: plat::time_us(), leases: 0 };
+        let st = St { core: Conn::client(cfg), rx: BTreeMap::new(), err: None, reading: false, out: VecDeque::new(), writing: false, freed_at: plat::time_us(), idle_from: plat::time_us(), leases: 0, sock_dead: false };
         // the write timeout is timeout_ms for good; a reader sets its read timeout each time
         // (the writer never touches it: a reader's shorter slice stays its own)
         s.set_timeouts(Some(SLICE_MS), Some(timeout_ms));
@@ -223,7 +226,8 @@ impl H2Client {
     fn flush<'a>(&'a self, mut st: MutexGuard<'a, St>, deadline: Option<u64>) -> MutexGuard<'a, St> {
         let out = st.core.take_out();
         st.out.extend(out);
-        while !st.writing && st.err.is_none() && !st.out.is_empty() && deadline.is_none_or(|d| plat::time_us() < d) {
+        // a socket that failed takes nothing more; a protocol error's GOAWAY still goes
+        while !st.writing && !st.sock_dead && !st.out.is_empty() && deadline.is_none_or(|d| plat::time_us() < d) {
             let n = st.out.len().min(WRITE_PIECE);
             let piece: Vec<u8> = st.out.drain(..n).collect();
             st.writing = true;
@@ -232,6 +236,7 @@ impl H2Client {
             st = self.st.lock();
             st.writing = false;
             if let Err(e) = r {
+                st.sock_dead = true;
                 st.err.get_or_insert(HttpError::Net(e));
             }
             self.cv.notify_all();
@@ -361,6 +366,7 @@ impl H2Client {
             st.reading = false;
             match got {
                 Ok(0) => {
+                    st.sock_dead = true;
                     st.err.get_or_insert(HttpError::Bad);
                 }
                 Ok(n) => {
@@ -369,6 +375,7 @@ impl H2Client {
                 }
                 Err(e) if e.kind == NetErrorKind::TimedOut => {}
                 Err(e) => {
+                    st.sock_dead = true;
                     st.err.get_or_insert(HttpError::Net(e));
                 }
             }
@@ -530,6 +537,8 @@ struct Srv<'a> {
     block_at: Option<((u32, u64), u64)>,
     /// a request's body ended slower than MIN_BODY_RATE: the connection ends (as slow())
     body_late: bool,
+    /// the preface came whole (its end is progress for the frame clock, as a frame is)
+    preface: bool,
     /// since when nothing is in progress
     idle_at: u64,
     /// the connection ends (broken, or too slow for the clocks: GOAWAY went)
@@ -612,7 +621,12 @@ impl Srv<'_> {
     /// one read of the socket (250 ms at most), its events, then the clocks -> false: the
     /// connection ends
     fn read(&mut self) -> bool {
-        self.s.set_timeouts(Some(250), Some(self.cfg.write_ms));
+        self.read_for(250)
+    }
+
+    /// as read, waiting at most `ms` (at least 1) for bytes
+    fn read_for(&mut self, ms: u32) -> bool {
+        self.s.set_timeouts(Some(ms.max(1)), Some(self.cfg.write_ms));
         let mut late = false;
         match self.s.read(&mut self.buf) {
             Ok(0) => self.done = true,
@@ -641,8 +655,9 @@ impl Srv<'_> {
     fn slow(&mut self) -> bool {
         let now = plat::time_us();
         let (read, idle) = (self.cfg.read_ms as u64 * 1000, self.cfg.idle_ms as u64 * 1000);
-        if self.core.frames_read() != self.frames {
+        if self.core.frames_read() != self.frames || self.core.preface_done() != self.preface {
             self.frames = self.core.frames_read();
+            self.preface = self.core.preface_done();
             self.partial_at = None;
         }
         if !self.core.partial() {
@@ -730,6 +745,7 @@ pub fn serve(s: &dyn Stream, peer: SocketAddr, id: Option<String>, cfg: &ServerC
         partial_at: None,
         block_at: None,
         body_late: false,
+        preface: false,
         idle_at: now,
         done: false,
         buf: alloc::vec![0u8; 32 * 1024],
@@ -872,13 +888,17 @@ fn drain_to(srv: &mut Srv, stream: u32, upto: usize) -> bool {
             return true;
         }
         let now = plat::time_us();
+        let write_us = srv.cfg.write_ms as u64 * 1000;
         if left < moved.0 {
             moved = (left, now);
-        } else if now.saturating_sub(moved.1) >= srv.cfg.write_ms as u64 * 1000 {
+        } else if now.saturating_sub(moved.1) >= write_us {
             srv.core.reset(stream, core2::CANCEL);
             return false;
         }
-        if !srv.read() {
+        // bytes waited for no longer than write_ms has left: a WINDOW_UPDATE after it is not
+        // taken before the deadline is judged (it could let the rest of the answer go)
+        let rest_ms = (moved.1 + write_us).saturating_sub(now) / 1000;
+        if !srv.read_for(rest_ms.min(250) as u32) {
             return false;
         }
         // what this read let go (a WINDOW_UPDATE) counts only when it came within write_ms

@@ -342,8 +342,8 @@ impl<'a> Rd<'a> {
 
 // ------------------------------------------------------------------ ranges
 
-/// a set of u64 ranges [start, end) in order, merged; at most `cap` of them (the lowest go when
-/// a new one would pass it)
+/// a set of u64 ranges [start, end) in order, merged; bounded only by a call of cap(n) (the
+/// lowest go past n) -- insert alone keeps every separate range
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Ranges {
     pub list: Vec<(u64, u64)>,

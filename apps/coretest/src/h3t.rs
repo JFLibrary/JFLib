@@ -33,14 +33,35 @@ fn names(fields: &[Field]) -> Vec<(String, String)> {
     fields.iter().map(|x| (String::from_utf8_lossy(&x.name).into_owned(), String::from_utf8_lossy(&x.value).into_owned())).collect()
 }
 
+/// simulated networks that ran out of their budget of steps (checked at the end of run)
+static EXHAUSTED: core::sync::atomic::AtomicUsize = core::sync::atomic::AtomicUsize::new(0);
+
+/// a hand-driven send loop's step: past 10,000 at one simulated time it is counted as a run out
+/// of its budget (EXHAUSTED) and stops, rather than hang
+fn spun(n: &mut u32) -> bool {
+    *n += 1;
+    if *n > 10_000 {
+        EXHAUSTED.fetch_add(1, core::sync::atomic::Ordering::Relaxed);
+        return true;
+    }
+    false
+}
+
 pub fn run(t: &mut T) {
     let parts: [(&str, fn(&mut T)); 5] = [("qpack", qpack_part), ("qpack_refusals", qpack_refusals), ("h3", h3_part), ("h3_refusals", h3_refusals), ("netio", netio_part)];
     let only = plat::arg_value("--part");
+    // a part asked for that is none: a failure, not a run that checked nothing
+    if let Some(o) = only.as_deref() {
+        if !parts.iter().any(|(n, _)| *n == o) {
+            return t.check(&format!("h3: --part {} names a part (qpack, qpack_refusals, h3, h3_refusals, netio)", o), false);
+        }
+    }
     for (name, f) in parts {
         if only.as_deref().is_none_or(|o| o == name) {
             f(t);
         }
     }
+    t.eq("h3: no simulated network ran out of its budget of steps", EXHAUSTED.load(core::sync::atomic::Ordering::Relaxed), 0);
 }
 
 // ------------------------------------------------------------------ QPACK
@@ -316,9 +337,17 @@ impl<C: Side> Net<C> {
     fn run(&mut self, ms: u64) {
         let end = self.now + ms * 1000;
         let mut buf = alloc::vec![0u8; 1500];
-        for _ in 0..100_000 {
+        // every send and every step counts against one budget: a side that sends without end
+        // at the same simulated time ends the run, counted (EXHAUSTED) instead of hanging
+        const BUDGET: u64 = 2_000_000;
+        let mut steps = 0u64;
+        'steps: for _ in 0..100_000 {
             let mut moved = false;
             while let Some((n, _)) = self.c.send(&mut buf, self.now) {
+                steps += 1;
+                if steps >= BUDGET {
+                    break 'steps;
+                }
                 moved = true;
                 let mut d = buf[..n].to_vec();
                 if self.s.is_none() {
@@ -337,6 +366,10 @@ impl<C: Side> Net<C> {
             }
             if let Some(s) = self.s.as_mut() {
                 while let Some((n, _)) = s.send(&mut buf, self.now) {
+                    steps += 1;
+                    if steps >= BUDGET {
+                        break 'steps;
+                    }
                     moved = true;
                     let mut d = buf[..n].to_vec();
                     self.c.recv(&mut d, saddr(), self.now);
@@ -360,6 +393,8 @@ impl<C: Side> Net<C> {
                 }
             }
         }
+        EXHAUSTED.fetch_add(1, core::sync::atomic::Ordering::Relaxed);
+        plat::write_stdout(format!("h3 Net::run out of its budget at {}\n", self.now).as_bytes());
     }
 
     fn server(&mut self) -> &mut h3::Conn {
@@ -545,7 +580,11 @@ fn h3_part(t: &mut T) {
         // only the server's datagrams move: the GOAWAY comes, the request on 4 does not leave
         let mut buf = alloc::vec![0u8; 1500];
         let now = g.now;
+        let mut spins = 0u32;
         while let Some((k, _)) = g.server().send(&mut buf, now) {
+            if spun(&mut spins) {
+                break;
+            }
             let mut d = buf[..k].to_vec();
             g.c.recv(&mut d, saddr(), now);
         }
@@ -1065,6 +1104,15 @@ fn netio_part(t: &mut T) {
             Err(e) => t.check(&format!("h3 netio: the closing server ({})", e), false),
         }
     }
+    // an answer that comes while the body goes, then the connection's end: after a 1xx the
+    // request reached the server (not to go again); a final head is the answer (open gives the
+    // request, head reads it)
+    let early = early_answer(&p, headers_frame(&fl(&[(":status", "103")])));
+    t.check(&format!("h3 netio: a 103 during the upload, then the connection's end: an error, not to go again ({:?})", early.0.as_ref().err().map(|e| e.1)), matches!(early.0, Err((_, false))));
+    let mut answer = headers_frame(&fl(&[(":status", "200")]));
+    answer.extend_from_slice(&[0x00, 0x02, b'o', b'k']);
+    let early = early_answer(&p, answer);
+    t.check(&format!("h3 netio: a final head during the upload, then the connection's end: the answer is read ({:?})", early.1), early.0.is_ok() && early.1 == Some(Ok(200)));
     // the crate's Client over HTTP/3
     let mut client = netio::client::Client::new();
     let ca = p.ca.clone();
@@ -1166,6 +1214,53 @@ fn netio_part(t: &mut T) {
 // ------------------------------------------------------------------ tools
 
 /// --h3-serve PORT [--tls DIR]: the routes of `handler` over HTTP/3 for aioquic; the CA to DIR/ca.pem
+/// a POST whose body the server never reads (it stays in flow control) against a raw QUIC
+/// server that writes `answer` on the request's stream, then ends the connection -> what open
+/// gave, and the head's status when it gave the request
+fn early_answer(p: &crate::tlst::Pki, answer: Vec<u8>) -> (Result<u64, (netio::client::HttpError, bool)>, Option<Result<u16, bool>>) {
+    use plat::net::{IpAddr, SocketAddr};
+    let mut scfg = netio::tls::ServerConfig::new(p.server.clone());
+    scfg.alpn = alloc::vec![String::from("h3")];
+    let Ok(raw_srv) = netio::quic::Server::bind(&SocketAddr::new(IpAddr::LOCALHOST_V4, 0), scfg, netio::quic::Options::default()) else {
+        return (Err((netio::client::HttpError::Bad, true)), None);
+    };
+    let at = raw_srv.local_addr();
+    let raw_srv = Arc::new(raw_srv);
+    let s2 = raw_srv.clone();
+    let th = plat::thread_spawn(
+        256 * 1024,
+        alloc::boxed::Box::new(move || {
+            let Some(conn) = s2.accept(5000) else { return };
+            let _ = conn.wait_connected();
+            while let Ok(id) = conn.accept_stream() {
+                if id % 4 == 0 {
+                    let _ = conn.write_all(id, &answer);
+                    // the answer reaches the client first, then the end
+                    plat::sleep_ms(300);
+                    conn.close(h3::H3_NO_ERROR, "bye");
+                    conn.wait_closed();
+                    return;
+                }
+            }
+        }),
+    );
+    let tls3 = netio::tls::ClientConfig::new(netio::tls::Trust::Anchors(alloc::vec![p.ca.clone()]), "localhost");
+    let out = match netio::h3::H3Client::connect(&at, tls3, netio::quic::Options::default()) {
+        Ok(c3) => {
+            let rq = netio::h2::request_fields("POST", "https", "localhost", "/up", &netio::http::Headers::new());
+            let deadline = Some(plat::time_us() + 5_000_000);
+            let opened = c3.open(&rq, &alloc::vec![b'u'; 6 << 20], deadline);
+            let head = opened.as_ref().ok().map(|id| c3.head(*id, deadline).map(|(s, _)| s).map_err(|e| e.1));
+            (opened, head)
+        }
+        Err(_) => (Err((netio::client::HttpError::Bad, true)), None),
+    };
+    if let Some(th) = th {
+        th.join();
+    }
+    out
+}
+
 pub fn serve(port: u16) -> i32 {
     let p = crate::tlst::pki(79);
     if let Some(dir) = plat::arg_value("--tls") {
@@ -1185,7 +1280,8 @@ pub fn serve(port: u16) -> i32 {
 pub fn client(url: &str) -> i32 {
     let Some(u) = netio::Url::parse(url) else { return 2 };
     let args = plat::args();
-    let mut paths: Vec<String> = alloc::vec![String::from(u.path())];
+    // the first request's target with its query (path() would drop it)
+    let mut paths: Vec<String> = alloc::vec![if u.target.is_empty() { String::from("/") } else { u.target.clone() }];
     paths.extend(args.iter().skip_while(|a| a.as_str() != url).skip(1).take_while(|a| a.starts_with('/')).cloned());
     // --ca FILE: its CA or nothing (a file that does not read or hold one is an error, never
     // Trust::Any); without --ca: Trust::Any
@@ -1199,7 +1295,8 @@ pub fn client(url: &str) -> i32 {
         },
         None => netio::tls::Trust::Any,
     };
-    let Ok(addrs) = plat::net::resolve(&u.host, u.port) else { return 3 };
+    // the crate's resolver (plat's alone knows only literals and loopback names on Linux)
+    let Ok(addrs) = netio::dns::resolve(&u.host, u.port) else { return 3 };
     let Some(addr) = addrs.iter().find(|a| matches!(a.ip, plat::net::IpAddr::V4(_))).or(addrs.first()).copied() else { return 3 };
     let tls = netio::tls::ClientConfig::new(trust, &u.host);
     let c = match netio::h3::H3Client::connect(&addr, tls, netio::quic::Options::default()) {
@@ -1290,18 +1387,23 @@ pub fn qpack_tool() -> i32 {
         let w: Vec<&str> = line.split(' ').collect();
         let mut out = String::new();
         match w.as_slice() {
-            ["settings", cap, blocked] => {
-                e.set_peer(cap.parse().unwrap_or(0), blocked.parse().unwrap_or(0));
-                out.push_str(&format!("instr {}\n", hexs(&e.take_instructions())));
-            }
             // input that does not read is an error of the command, the QPACK state untouched
-            ["encode", stream, rest @ ..] => match parse_list(rest.first().copied().unwrap_or("")) {
-                Some(l) => {
+            // (numbers too: none taken as 0)
+            ["settings", cap, blocked] => match (cap.parse::<u64>(), blocked.parse::<u64>()) {
+                (Ok(c), Ok(b)) => {
+                    e.set_peer(c, b);
+                    out.push_str(&format!("instr {}\n", hexs(&e.take_instructions())));
+                }
+                _ => out.push_str("error bad number\n"),
+            },
+            ["encode", stream, rest @ ..] => match (stream.parse::<u64>(), parse_list(rest.first().copied().unwrap_or(""))) {
+                (Ok(sid), Some(l)) => {
                     let mut b = Vec::new();
-                    e.encode(stream.parse().unwrap_or(0), &l, &mut b);
+                    e.encode(sid, &l, &mut b);
                     out.push_str(&format!("instr {}\nblock {}\n", hexs(&e.take_instructions()), hexs(&b)));
                 }
-                None => out.push_str("error bad hex\n"),
+                (Err(_), _) => out.push_str("error bad number\n"),
+                (_, None) => out.push_str("error bad hex\n"),
             },
             ["decoder", h] => match unhex(h) {
                 Some(b) => {
@@ -1329,7 +1431,11 @@ pub fn qpack_tool() -> i32 {
                 }
             },
             ["dec", stream, h] => {
-                let s: u64 = stream.parse().unwrap_or(0);
+                let Ok(s) = stream.parse::<u64>() else {
+                    out.push_str("error bad number\n.\n");
+                    plat::write_stdout(out.as_bytes());
+                    continue;
+                };
                 let Some(bytes) = unhex(h) else {
                     out.push_str("error bad hex\n.\n");
                     plat::write_stdout(out.as_bytes());

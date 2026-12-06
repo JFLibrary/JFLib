@@ -342,6 +342,28 @@ impl TlsStream {
         self.flush().map_err(to_net)
     }
 
+    /// (tests) as a read that takes a KeyUpdate and seals the answer: owed, not sent yet
+    #[doc(hidden)]
+    pub fn test_read_seal(&self) -> NetResult<()> {
+        let mut c = self.conn.lock();
+        let before = c.unsent();
+        c.test_key_update(false).map_err(to_net)?;
+        c.owe(before);
+        Ok(())
+    }
+
+    /// (tests) as a write before its flush: `data` sealed, not sent yet
+    #[doc(hidden)]
+    pub fn test_write_seal(&self, data: &[u8]) -> NetResult<()> {
+        self.conn.lock().write_plain(data).map_err(to_net)
+    }
+
+    /// (tests) what a reader sends after its read (try_flush: the owed bytes at the front)
+    #[doc(hidden)]
+    pub fn test_read_flush(&self) -> NetResult<()> {
+        self.try_flush().map_err(to_net)
+    }
+
     /// (tests) the bytes sealed and not sent yet
     #[doc(hidden)]
     pub fn test_unsent(&self) -> usize {
@@ -571,10 +593,7 @@ impl Stream for TlsStream {
                 let before = c.unsent();
                 let r = c.feed(&raw[..n]);
                 // what the read sealed is owed (marked with the connection locked: see send_out)
-                let after = c.unsent();
-                if after > before {
-                    c.owed = Some(c.owed.map_or((before, after), |(from, _)| (from, after)));
-                }
+                c.owe(before);
                 r
             };
             let _ = self.try_flush(); // KeyUpdate answers, alerts (not waiting on a writer)

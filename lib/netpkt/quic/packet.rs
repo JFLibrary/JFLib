@@ -106,10 +106,11 @@ pub fn parse(d: &[u8], short_dcid: usize) -> Option<Header<'_>> {
 /// removes header protection in place (RFC 9001 5.4.1): the first byte and the packet number
 /// unmasked -> (packet number length, the truncated packet number).  None: too short to sample
 pub fn unprotect(d: &mut [u8], pn_offset: usize, end: usize, hp: &HeaderKey) -> Option<(usize, u64)> {
-    let s = pn_offset + 4;
-    if s + 16 > end || end > d.len() {
+    // the sample within the packet, the sums checked (any offset given: None, never a panic)
+    if end > d.len() || end.checked_sub(pn_offset).is_none_or(|room| room < 20) {
         return None;
     }
+    let s = pn_offset + 4;
     let mut sample = [0u8; 16];
     sample.copy_from_slice(&d[s..s + 16]);
     let mask = hp.mask(&sample);

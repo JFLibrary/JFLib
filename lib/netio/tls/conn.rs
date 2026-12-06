@@ -816,6 +816,21 @@ impl Conn {
         core::mem::take(&mut self.out)
     }
 
+    /// a read sealed out[before..] (a KeyUpdate's answer, an alert): owed to the peer.  Right
+    /// after an owed range it extends it; behind a writer's records (sealed after an owed range,
+    /// or before any) it is not the reader's to send: that writer's flush takes it, and an
+    /// earlier range stays as it was -- a reader sends no writer's records (nor waits on them)
+    pub(crate) fn owe(&mut self, before: usize) {
+        let after = self.out.len();
+        if after > before {
+            self.owed = Some(match self.owed {
+                Some((from, to)) if to != before => (from, to),
+                Some((from, _)) => (from, after),
+                None => (before, after),
+            });
+        }
+    }
+
     /// the first n bytes of what is sealed (a reader's owed records at the front)
     pub(crate) fn take_front(&mut self, n: usize) -> Vec<u8> {
         let n = n.min(self.out.len());
