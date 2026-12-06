@@ -87,8 +87,9 @@ pub struct ServerConfig {
     /// sides must agree, there is no negotiation.  Every piece counts against the receiver's
     /// packets_per_s and bytes_per_s, and one dropped there loses the message: with the defaults
     /// (300 packets and 256 KiB a second, bursts of 2 s) a message of 64 KiB is 55 pieces and about
-    /// 67 KB, so about four a second is the most; over a WebSocket a message over the receiver's
-    /// bursts (2 x bytes_per_s, or more pieces than 2 x packets_per_s) ends the connection
+    /// 67 KB, so about four a second is the most; over a WebSocket pieces that come faster than the
+    /// receiver's budget has room for (bursts of 2 x bytes_per_s and 2 x packets_per_s, refilled at
+    /// those rates; the number of pieces alone does not decide it) end the connection
     /// (RateLimit)
     pub max_unreliable: usize,
     /// nothing received for this long ends a connection
