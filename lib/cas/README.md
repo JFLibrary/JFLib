@@ -88,7 +88,9 @@ removed; a failure on the way moves the old one back. Where even that fails, the
 old version from `tmp/` and the next holder of the lock puts it back. A new version that never
 got into place is never read; a reader that finds neither looks at the place again (the
 replacement may have just finished), a delete removes the old versions aside first, and every
-removal asks the lock before it is sent. Where the
+removal asks the lock before it is sent. What the store does not make in `tmp/` (another name
+than an object's with its suffix) it leaves alone, and a place whose `tmp/` or `locks/` holds
+such a file is no place for a new repository (`NotEmpty`). Where the
 server has locks (class 2) the repository is held by its lock on `LOCK`, renewed like the lock
 objects, which the store uses everywhere else (`DavLock::Auto`, the default). The server's lock
 and lock objects do not see each other: every holder of a repository must take it the same way,
@@ -128,7 +130,8 @@ Every key comes from one random repository key. The repository's `repo.json` kee
 several times: for the server's master key, for each passphrase (Argon2id with 64 MiB) and for a recovery
 kit (an X25519 sealed box), so any of them opens the repository and a lost passphrase is not the
 end. Snapshots can be made immutable for a number of days, during which `delete_snapshot` refuses
-them; the period can be raised but never lowered.
+them; the period can be raised but never lowered, and a deletion goes by the period stored (after
+a change whose answer was lost it reads it again) and waits for a change under way.
 
 `check` verifies every snapshot, its signature and its references, and with `read_data` also reads,
 decrypts and compares every stored chunk. `gc` removes what no snapshot references any more:

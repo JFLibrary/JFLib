@@ -571,7 +571,10 @@ pub fn unix_time_ns() -> i64 {
     ts[0].wrapping_mul(1_000_000_000).wrapping_add(ts[1])
 }
 /// (Android) microseconds since boot, the time the device slept included (Bionic's
-/// CLOCK_BOOTTIME; time_us's monotonic clock stands still in deep sleep)
+/// CLOCK_BOOTTIME; time_us's monotonic clock stands still in deep sleep).  Where Bionic refuses
+/// CLOCK_BOOTTIME (a kernel before 2.6.39, older than any Android this runs on) it is time_us,
+/// and the sleep is not counted: a caller that needs the sleep in a limit of time keeps the
+/// wall clock beside it (cas's lock does).
 #[cfg(target_os = "android")]
 pub fn boot_time_us() -> u64 {
     #[link(name = "c")]

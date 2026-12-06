@@ -4,6 +4,7 @@
 //   Config::new(base, user, password)  Basic authentication when user is not empty: over https,
 //                                      or http to this machine (loopback, localhost); to another
 //                                      machine over http every request is refused unsent
+//                                      (https by netio's own test: "HTTPS" set by hand is http)
 //   Dav::new(config, client) / .with_retry(Retry)
 //   dav.options() -> Caps              the classes of the DAV header (2: locks), the methods
 //   dav.get(path) -> Option<bytes>     dav.get_range(path, off, len)   dav.put(path, data)
@@ -13,7 +14,8 @@
 //                                      again (a MOVE done whose answer was lost would find its
 //                                      source gone); dav.retry() for a caller's own tries
 //   dav.delete(path) / delete_dir(path)   one that is not there is fine; a folder with all in it
-//   dav.delete_if(path, go)            tried again only while go() says so
+//   dav.delete_if(path, go)            sent only while go() says so (before every try, the
+//                                      first too: Stopped)
 //   dav.list(dir) -> Listing           PROPFIND Depth 1: the members of a folder (name, folder or
 //                                      not, size, time, ETag) and the server's clock; NotFound
 //   dav.stat(path) -> Option<Entry>    PROPFIND Depth 0 ("dir/": a folder, asked with its '/')
@@ -29,8 +31,8 @@
 // Answers are checked as netfs checks S3's: a body must come with its length, a range must be the
 // one asked for; a PROPFIND's every entry must lie in the folder asked for and directly in it
 // (a server that answers Depth 1 with deeper entries, or with entries elsewhere, is an error), a
-// file without its size or time, an entry or a property block with an error status, an answer
-// without the folder itself, or XML that does not parse are errors.  What no check can find: an
+// file without its size or time, a name the answer gives twice, an entry or a property block with
+// an error status, an answer without the folder itself, or XML that does not parse are errors.  What no check can find: an
 // answer that leaves members out (Depth 1 says nothing of how many there are) -- a listing is as
 // whole as the server makes it, and a caller that removes what it does not find (gc) relies on
 // that.  The folder asked for must come back as a collection by its resourcetype (an href's '/'
@@ -38,9 +40,9 @@
 // server; a property block with 404 is a property the entry does not have (an error only where
 // size or time of a file are among them).  A DELETE answered 202 (accepted, not done) counts once
 // the file or folder is gone.  A lockdiscovery's time counts only for the lock's own token (or an
-// only active lock that names none).  put_if, delete_if and refresh_if ask before every second
-// try -- but a client with a connection pool sends an unanswered PUT or DELETE once more by itself
-// (netio): a store whose writes check a lock wants a client without one.  The server's clock is the
+// only active lock that names none).  put_if, delete_if and refresh_if ask before every try, the
+// first too -- but a client with a connection pool sends an unanswered PUT or DELETE once more by
+// itself (netio; never a LOCK): a store whose writes check a lock wants a client without one.  The server's clock is the
 // Date of the answer.  Transient failures are tried again (Retry); LOCK and MOVE are the
 // exceptions (a second try after a first that the server did carry out would find its own lock in
 // the way, or the source of the move gone and its target there).  On servers with RFC 2518
@@ -53,6 +55,7 @@
 // 9.9.3), so it is atomic only onto a name that is free; a PUT may write in place.  A store on
 // top of this has to keep that in mind (cas::remote::DavStore does).
 
+use alloc::collections::BTreeSet;
 use alloc::format;
 use alloc::string::String;
 use alloc::vec::Vec;
@@ -182,7 +185,9 @@ impl Dav {
         client.decode = false;
         let base_path = netio::url::percent_decode(cfg.base.path(), false);
         let auth = (!cfg.user.is_empty()).then(|| format!("Basic {}", crypto::b64::encode(format!("{}:{}", cfg.user, cfg.password).as_bytes())));
-        let clear = auth.is_some() && !cfg.base.scheme.eq_ignore_ascii_case("https") && !this_machine(&cfg.base.host);
+        // (TLS by netio's own test, is_https: "https" alone -- an "HTTPS" set by hand in the
+        // public Config would go in the clear)
+        let clear = auth.is_some() && !cfg.base.is_https() && !this_machine(&cfg.base.host);
         Dav { cfg, client, retry: Retry::default(), base_path, auth, clear }
     }
 
@@ -285,7 +290,12 @@ impl Dav {
         self.put_if(path, data, &always)
     }
 
-    /// put, asking `go` before every try after the first (as delete_if)
+    /// put, asking `go` before every try, the first too: a write the caller may no longer make
+    /// (cas: its lock lost meanwhile) is not sent (Stopped) or not tried again (the failure
+    /// before is the answer).  Not asked: a client with a connection pool sends a request once
+    /// more by itself when a kept connection turns out closed before any answer (netio, PUT
+    /// among them), so a caller that must not have a write repeated after its check gives the
+    /// server a client without a pool, as Client::new is.
     pub fn put_if(&self, path: &str, data: &[u8], go: &dyn Fn() -> bool) -> Result<()> {
         let r = self.send_if("PUT", &self.url(path, false), &[("Content-Type", "application/octet-stream")], data, go)?;
         match r.status {
@@ -325,8 +335,10 @@ impl Dav {
         self.delete_if(path, &always)
     }
 
-    /// delete, asking `go` before every try after the first: a removal the caller may no longer
-    /// make (cas: its lock lost meanwhile) is not tried again, and the failure before is the answer
+    /// delete, asking `go` before every try, the first too: a removal the caller may no longer
+    /// make (cas: its lock lost meanwhile) is not sent (Stopped) or not tried again (the failure
+    /// before is the answer).  Not asked: netio's own resend on a pooled connection, DELETE
+    /// among them (as put_if: a client without a pool where that matters).
     pub fn delete_if(&self, path: &str, go: &dyn Fn() -> bool) -> Result<()> {
         let r = self.send_if("DELETE", &self.url(path, false), &[], &[], go)?;
         match r.status {
@@ -370,7 +382,12 @@ impl Dav {
         // (the folder itself must be in the answer: a multistatus without it, empty or not, says
         // nothing about the folder -- never taken for an empty one)
         let mut me = false;
+        // (a name the answer gives twice stands in for one it left out)
+        let mut names: BTreeSet<String> = BTreeSet::new();
         for (e, typed) in self.multistatus_typed(r)? {
+            if !names.insert(e.path.clone()) {
+                return Err(Error::Protocol(format!("PROPFIND of {:?}: {:?} answered twice", dir, e.path)));
+            }
             if e.path == dir {
                 // (its resourcetype read back as a collection: an href's '/' is no proof)
                 if !typed {
@@ -440,8 +457,10 @@ impl Dav {
         self.refresh_if(path, token, timeout_s, &always)
     }
 
-    /// refresh, asking `go` before every try after the first (a holder whose time is up does
-    /// not renew the server's lock for another timeout)
+    /// refresh, asking `go` before every try, the first too (a holder whose time is up does not
+    /// renew the server's lock for another timeout: Stopped).  netio does not send a LOCK again
+    /// by itself on a pooled connection (it is not among the methods netio takes for
+    /// idempotent), so here `go` is asked before every request that goes out.
     pub fn refresh_if(&self, path: &str, token: &str, timeout_s: u32, go: &dyn Fn() -> bool) -> Result<Option<Lock>> {
         let timeout = format!("Second-{}", timeout_s);
         let cond = format!("(<{}>)", token);

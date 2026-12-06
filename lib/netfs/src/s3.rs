@@ -11,8 +11,9 @@
 //   bucket.put(key, data)                      one PUT; the body's SHA-256 is signed, so a body
 //                                              cut short on the way is refused by the server
 //   bucket.delete(key)                         a key that is not there is fine
-//   put_if / delete_if(.., go)                 tried again only while go() says so (a caller
-//                                              whose lock was lost meanwhile stops)
+//   put_if / delete_if(.., go)                 sent only while go() says so, asked before every
+//                                              try, the first too (a caller whose lock was lost
+//                                              meanwhile stops: Stopped)
 //   bucket.list(prefix, delimiter) -> Listing  ListObjectsV2, every page: objects (key, size,
 //                                              time, ETag), common prefixes, the server's clock
 //
@@ -24,7 +25,8 @@
 // to the end of the connection"), a 206 must carry the Content-Range asked for (shorter only
 // where the object's length it names ends), a 416 that names a length must name one the range
 // starts after, a 200 to a ranged GET (a server that ignores Range) is cut here; a listing's
-// page must come with its length, its every key must start with the prefix (and hold no
+// page must come with its length, name the prefix asked for where it names one (decoded as its
+// keys), its every key must start with the prefix (and hold no
 // delimiter beyond it), IsTruncated must be there, a KeyCount must match the entries, a
 // truncated page must name a continuation token that no page before named -- anything else is
 // Error::Protocol.  What no check can find: a page -- any, not only the last -- that leaves keys
@@ -37,7 +39,9 @@
 // names twice -- on a page or across pages -- is an error (it stands in for one left out).  A DELETE answered 202 (accepted, not
 // done) counts once a HEAD finds the object gone.  Signed requests go over https, or plain http
 // to this machine; to another machine only with Config::plain_http (the access key, a session
-// token and the objects would go in the clear -- SigV4 keeps only the secret key).  404 is NotFound for
+// token and the objects would go in the clear -- SigV4 keeps only the secret key) -- judged by
+// the URL that is sent: its host (a bucket's name before a loopback endpoint is another host)
+// and TLS by netio's own test (the scheme "https"; an "HTTPS" set by hand is plain).  404 is NotFound for
 // objects where the server names the key missing (NoSuchKey); NoSuchBucket, or a 404 that says
 // nothing readable, is an error (a bucket that is gone is not an empty one; a HEAD has no body to
 // say which, so a 404 to it is asked again with a GET).  Config::aws keeps to S3's bucket names (a
@@ -205,12 +209,15 @@ impl Bucket {
 
     // one try of a call
     fn once(&self, c: &Call, payload: &str) -> Result<Response> {
-        let e = &self.cfg.endpoint;
-        if !e.scheme.eq_ignore_ascii_case("https") && !crate::this_machine(&e.host) && !self.cfg.plain_http {
-            return Err(Error::Http(netio::client::HttpError::Url(String::from("a signed request over plain http to another machine (the access key, a session token and the objects would go in the clear: use https, or Config::plain_http)"))));
-        }
         let (host, path) = self.place(c.key);
         let url = Url { scheme: self.cfg.endpoint.scheme.clone(), host, port: self.cfg.endpoint.port, target: String::new() };
+        // by the URL that is sent: TLS where netio opens it (is_https: "https" alone -- an
+        // "HTTPS" set by hand would go in the clear), this machine by the host the request goes
+        // to (a bucket's name before a loopback endpoint is no loopback host, and goes through a
+        // proxy)
+        if !url.is_https() && !crate::this_machine(&url.host) && !self.cfg.plain_http {
+            return Err(Error::Http(netio::client::HttpError::Url(String::from("a signed request over plain http to another machine (the access key, a session token and the objects would go in the clear: use https, or Config::plain_http)"))));
+        }
         let now = plat::unix_time_ns().div_euclid(1_000_000_000).saturating_add(*self.skew.lock());
         let date = sigv4::amz_date(now);
         let mut h: Vec<(String, String)> = vec![
@@ -242,6 +249,11 @@ impl Bucket {
     // a call tried again while `go` says so
     fn send_if(&self, c: &Call, go: &dyn Fn() -> bool) -> Result<Response> {
         let payload = if c.body.is_empty() { String::from(sigv4::EMPTY_SHA256) } else { crypto::hex(&crypto::sha256(c.body)) };
+        // (asked before the first try too, after the body's hash: that takes its time, and a
+        // write the caller may no longer make is not sent)
+        if !go() {
+            return Err(Error::Stopped);
+        }
         let mut tries = 0;
         let mut clock_fixed = false;
         loop {
@@ -353,12 +365,13 @@ impl Bucket {
         self.put_if(key, data, &always)
     }
 
-    /// put, asking `go` before every try after the first: a write the caller may no longer make
-    /// (cas: its lock lost meanwhile) is not tried again, and the failure before is the answer.
-    /// (A client with a connection pool sends a request once more by itself, at once, when a
-    /// kept connection turns out closed before any answer -- netio's rule for idempotent
-    /// requests, PUT and DELETE among them: a caller that must not have a write repeated after
-    /// its check gives the bucket a client without a pool, as Client::new is.)
+    /// put, asking `go` before every try, the first too (after the body's hash): a write the
+    /// caller may no longer make (cas: its lock lost meanwhile) is not sent (Stopped) or not
+    /// tried again (the failure before is the answer).  Not asked: a client with a connection
+    /// pool sends a request once more by itself, at once, when a kept connection turns out
+    /// closed before any answer -- netio's rule for idempotent requests, PUT and DELETE among
+    /// them -- so a caller that must not have a write repeated after its check gives the bucket
+    /// a client without a pool, as Client::new is.
     pub fn put_if(&self, key: &str, data: &[u8], go: &dyn Fn() -> bool) -> Result<()> {
         let mut c = Call::new("PUT", Some(key));
         c.headers.push((String::from("Content-Type"), String::from("application/octet-stream")));
@@ -375,7 +388,9 @@ impl Bucket {
         self.delete_if(key, &always)
     }
 
-    /// delete, asking `go` before every try after the first (as put_if)
+    /// delete, asking `go` before every try, the first too: a removal the caller may no longer
+    /// make is not sent (Stopped) or not tried again.  Not asked: netio's own resend on a pooled
+    /// connection (as put_if: a client without a pool where that matters)
     pub fn delete_if(&self, key: &str, go: &dyn Fn() -> bool) -> Result<()> {
         let r = self.send_if(&Call::new("DELETE", Some(key)), go)?;
         match r.status {
@@ -440,6 +455,11 @@ impl Bucket {
         }
         let mut out = Listing { server_time: r.headers.get("date").and_then(http_time), ..Listing::default() };
         let page = parse_list(&body_of(r)?)?;
+        // (a page of another prefix says nothing about this one -- an empty one would pass every
+        // check of its keys)
+        if page.prefix.as_deref().is_some_and(|p| p != prefix) {
+            return Err(Error::Protocol(format!("listing: a page for the prefix {:?}, not {:?}", page.prefix.as_deref().unwrap_or(""), prefix)));
+        }
         // (a key or prefix the page names twice stands in for one it left out)
         let mut names: BTreeSet<&str> = BTreeSet::new();
         for n in page.objects.iter().map(|o| o.key.as_str()).chain(page.prefixes.iter().map(String::as_str)) {
@@ -479,6 +499,8 @@ struct Page {
     prefixes: Vec<String>,
     truncated: bool,
     next: Option<String>,
+    /// the prefix the page says it lists (decoded), where it says one
+    prefix: Option<String>,
 }
 
 fn child<'a>(n: &'a xml::Node, local: &str) -> Option<&'a xml::Node> {
@@ -503,7 +525,7 @@ fn parse_list(body: &[u8]) -> Result<Page> {
         None => None,
         Some(n) => Some(n.text.trim().parse::<usize>().map_err(|_| Error::Protocol(String::from("listing: KeyCount is no number")))?),
     };
-    let mut page = Page { objects: Vec::new(), prefixes: Vec::new(), truncated, next: child(&root, "NextContinuationToken").map(|n| n.text.clone()) };
+    let mut page = Page { objects: Vec::new(), prefixes: Vec::new(), truncated, next: child(&root, "NextContinuationToken").map(|n| n.text.clone()), prefix: child(&root, "Prefix").map(|n| plain(&n.text)) };
     for n in &root.children {
         match n.name.local.as_str() {
             "Contents" => {

@@ -40,8 +40,9 @@
 // holder of a repository must take it the same way (the server's lock and lock objects do not
 // see each other); Auto does on the same server, and mixing them is the operator's to avoid.
 // Taking the lock, the store puts back what was moved aside and is missing, removes what was
-// moved aside of an object that is there, and removes other files of tmp/ older than a day (what
-// a crash left) -- each removal asking the lock first, stopping once it is lost (and then no lock
+// moved aside of an object that is there, and removes uploads in tmp/ older than a day (what a
+// crash left; a file of tmp/ the store does not make -- tmp_name -- is never removed) -- each
+// removal asking the lock first, stopping once it is lost (and then no lock
 // is handed out).  Every removal asks the write's lock before its first try and its tries again;
 // one the server only accepted (202) counts once the file is gone.  The upload to tmp/ goes, and is
 // tried again, only under the write's lock too; a renewal of the server's lock is tried again
@@ -49,8 +50,9 @@
 // interleave (one waits for the other from its first look at the place).  A replacement removes older
 // versions still aside before it moves the one in place aside (where they cannot go, it stops);
 // get_range of repo.json and snapshots sees what get sees.  init takes a place with nothing but
-// the repository's own folders (empty but for locks/ and tmp/) and LOCK for one a create that
-// crashed left.  Listings: PROPFIND with
+// the repository's own folders (empty but for lock objects in locks/ and the store's own files
+// in tmp/) and LOCK for one a create that crashed left; anything else there is somebody's
+// (NotEmpty).  A folder that is there but refuses MKCOL is asked for with its '/'.  Listings: PROPFIND with
 // Depth 1, checked by netfs; one that fails is an error, never a part (gc).  A folder that is not
 // there has no objects, as in Folder.
 use alloc::collections::{BTreeMap, BTreeSet};
@@ -83,6 +85,26 @@ const TMP_STALE_S: i64 = 86_400;
 
 /// what follows the file's name in tmp/ for an old version moved aside ("repo.json.old.<time>")
 const ASIDE: &str = ".old.";
+
+/// A file of tmp/ this store makes, as (the object's file name, whether an old version moved
+/// aside): an upload `<leaf>.<suffix>` or `<leaf>.old.<suffix>`, `leaf` an object's file name
+/// (repo.json, <pack>.pack, <pack>.idx, <id>.snap) and the suffix tmp_suffix's (24 hex digits).
+/// Anything else in tmp/ is not this store's: never removed, and a place that holds it is no
+/// place for a new repository.
+fn tmp_name(name: &str) -> Option<(&str, bool)> {
+    let (head, suffix) = name.rsplit_once('.')?;
+    if suffix.len() != 24 || !suffix.bytes().all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b)) {
+        return None;
+    }
+    let (leaf, aside) = match head.strip_suffix(ASIDE.trim_end_matches('.')) {
+        Some(l) => (l, true),
+        None => (head, false),
+    };
+    let object = [(Kind::Config, ".json"), (Kind::Pack, ".pack"), (Kind::Index, ".idx"), (Kind::Snapshot, ".snap")]
+        .iter()
+        .any(|(k, end)| leaf.strip_suffix(end).is_some_and(|stem| object_path(*k, stem).is_ok_and(|p| p.rsplit('/').next() == Some(leaf))));
+    object.then_some((leaf, aside))
+}
 
 /// the object (kind, name) whose old version lies in tmp/ as `leaf` + ASIDE + ...
 fn aside_of(leaf: &str) -> Option<(Kind, String)> {
@@ -137,9 +159,10 @@ impl Inner {
                 continue;
             }
             // (a folder that is there may still refuse MKCOL with 403, 409 or 423 rather than
-            // 405 -- a share whose parent the user may not write in: there is what counts)
+            // 405 -- a share whose parent the user may not write in: there is what counts, asked
+            // with its '/', which a server that redirects a folder without it answers)
             if let Err(e) = self.dav.mkcol(&at) {
-                if !matches!(self.dav.stat(&at), Ok(Some(d)) if d.dir) {
+                if !matches!(self.dav.stat(&format!("{}/", at)), Ok(Some(d)) if d.dir) {
                     return Err(self.err("cannot make a folder in", e));
                 }
             }
@@ -310,8 +333,7 @@ impl DavStore {
 
     // the old versions of `leaf` moved aside in tmp/, newest first
     fn aside(&self, leaf: &str) -> CasResult<Vec<netfs::dav::Entry>> {
-        let start = format!("{}{}", leaf, ASIDE);
-        Ok(self.tmp_files()?.0.into_iter().filter(|e| e.name().starts_with(&start)).collect())
+        Ok(self.tmp_files()?.0.into_iter().filter(|e| tmp_name(e.name()) == Some((leaf, true))).collect())
     }
 
     // MOVE `from` onto `to` (a file of `size` bytes), the write's lock (`ticket`) asked before
@@ -343,8 +365,9 @@ impl DavStore {
     }
 
     // Once the lock is held: an old version moved aside whose object is missing goes back in
-    // place (the newest), the others of an object that is there go; other files of tmp/ go once
-    // they are a day old (what a crash left).
+    // place (the newest), the others of an object that is there go; uploads go once they are a
+    // day old (what a crash left).  Files of tmp/ this store does not make (tmp_name) are left
+    // alone.
     fn tidy_tmp(&self) {
         let i = &self.inner;
         let Ok((files, now)) = self.tmp_files() else { return };
@@ -355,11 +378,15 @@ impl DavStore {
         // leaf -> whether its other old versions may go
         let mut done: BTreeMap<String, bool> = BTreeMap::new();
         for e in &files {
-            let Some((leaf, _)) = e.name().split_once(ASIDE) else {
-                if now.is_some_and(|n| n.saturating_sub(e.modified) >= TMP_STALE_S) && !remove(&e.path) {
-                    return;
+            let leaf = match tmp_name(e.name()) {
+                None => continue,
+                Some((_, false)) => {
+                    if now.is_some_and(|n| n.saturating_sub(e.modified) >= TMP_STALE_S) && !remove(&e.path) {
+                        return;
+                    }
+                    continue;
                 }
-                continue;
+                Some((leaf, true)) => leaf,
             };
             let Some(key) = aside_of(leaf).and_then(|(kind, n)| self.key(kind, &n).ok()) else { continue };
             let go = match done.get(leaf) {
@@ -397,7 +424,7 @@ impl DavStore {
             }
         }
         for e in files {
-            let Some((leaf, _)) = e.name().split_once(ASIDE) else { continue };
+            let Some((leaf, true)) = tmp_name(e.name()) else { continue };
             if let Some((k, id)) = aside_of(leaf) {
                 if k == kind && !out.iter().any(|(n, _)| *n == id) {
                     out.push((id, e.size));
@@ -445,9 +472,17 @@ impl Store for DavStore {
                     if !own {
                         return Err(CasError::NotEmpty);
                     }
-                    if e.dir && ["data", "index", "snapshots"].contains(&n) {
+                    // (data/, index/ and snapshots/ empty; in locks/ and tmp/ only what this store
+                    // makes there -- anything else is somebody's, and never removed)
+                    let ours: Option<fn(&netfs::dav::Entry) -> bool> = match n {
+                        "data" | "index" | "snapshots" => Some(|_| false),
+                        "locks" => Some(|f| !f.dir && f.name().strip_suffix(".lock").is_some_and(lock::lock_name_ok)),
+                        "tmp" => Some(|f| !f.dir && tmp_name(f.name()).is_some()),
+                        _ => None,
+                    };
+                    if let (true, Some(ours)) = (e.dir, ours) {
                         match i.dav.list(&e.path) {
-                            Ok(sub) if !sub.entries.is_empty() => return Err(CasError::NotEmpty),
+                            Ok(sub) if !sub.entries.iter().all(ours) => return Err(CasError::NotEmpty),
                             Ok(_) | Err(netfs::Error::NotFound) => {}
                             Err(err) => return Err(i.err("cannot list", err)),
                         }

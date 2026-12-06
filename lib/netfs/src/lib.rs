@@ -13,12 +13,16 @@
 //              for MinIO, Ceph, Garage, R2 ...
 //   sigv4      AWS Signature Version 4 on the headers: Credentials, sign, its steps
 //   Error      what a call of this crate ends with (NotFound, Exists, Locked, Denied, Server,
-//              Protocol, Http)
+//              Protocol, Http, Stopped)
 //   Retry      how often an idempotent request is tried again after a transient failure (the
 //              connection, 500 / 502 / 503 / 504, 429, S3's SlowDown) and how long it waits;
-//              the _if calls ask the caller before every second try (a write it may no longer
-//              make, its lock lost meanwhile, is not made) -- except netio's own resend on a
-//              pooled connection: such callers want a client without a pool
+//              the _if calls ask the caller before every try, the first too (a write it may no
+//              longer make, its lock lost meanwhile, is not made) -- except netio's own resend
+//              on a pooled connection: such callers want a client without a pool.  A repeated
+//              write is safe only without another writer of the same name: a put whose answer
+//              was lost and is sent again replaces what another wrote meanwhile (Retry::NONE
+//              and a client without a pool send every request once; its answer lost, what
+//              happened is still not known)
 //   http_time  an HTTP date in the three forms a recipient reads (IMF-fixdate, RFC 850,
 //              asctime), every field in range
 //
@@ -69,6 +73,8 @@ pub enum Error {
     Protocol(String),
     /// the connection, TLS, the HTTP layer (netio's error)
     Http(HttpError),
+    /// the caller's `go` said no before the first try: nothing was sent
+    Stopped,
 }
 
 impl core::fmt::Display for Error {
@@ -82,6 +88,7 @@ impl core::fmt::Display for Error {
             Error::Server { status, code, message } => write!(f, "server error {} {}: {}", status, code, message),
             Error::Protocol(s) => write!(f, "protocol: {}", s),
             Error::Http(e) => write!(f, "{}", e),
+            Error::Stopped => f.write_str("stopped by the caller before it was sent"),
         }
     }
 }
@@ -270,9 +277,13 @@ pub(crate) fn past_end(off: u64, size: u64) -> Result<Vec<u8>> {
 }
 
 /// A request tried again after transient failures (the connection, Retry::status_transient),
-/// each time after `go` says so: a write the caller may no longer make (cas: its lock lost
-/// meanwhile) is not tried again, and the failure before is the answer.
+/// each try, the first too, after `go` says so: a write the caller may no longer make (cas: its
+/// lock lost meanwhile) is not sent (Stopped) or not tried again (the failure before is the
+/// answer).
 pub(crate) fn with_retry(retry: &Retry, go: &dyn Fn() -> bool, mut once: impl FnMut() -> Result<Response>) -> Result<Response> {
+    if !go() {
+        return Err(Error::Stopped);
+    }
     let mut tries = 0;
     loop {
         tries += 1;

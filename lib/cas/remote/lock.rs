@@ -51,8 +51,11 @@
 // itself (a process that was suspended finds out before it writes, not at the thread's next
 // turn).  The time since the last renewal is the largest of three clocks' (Stamp): the
 // monotonic clock (stands still while the machine sleeps on Linux and Android), the clock since
-// boot (plat::boot_time_us: counts the sleep and is never set back) and the wall clock (goes on,
-// but may be set back); a clock that runs ahead only makes the holder renew sooner or give up.
+// boot (plat::boot_time_us: counts the sleep and is never set back -- but on an Android kernel
+// without CLOCK_BOOTTIME it is the monotonic clock, and in the browser the page's) and the wall
+// clock (goes on, but may be set back: where the clock since boot does not count the sleep, a
+// sleep with the wall clock set back meanwhile goes uncounted); a clock that runs ahead only
+// makes the holder renew sooner or give up.
 // A lock whose taking itself took lost_ms (a slow LOCK or listing) is given up, not handed out.
 // A renewal that comes back after its lock was given up (and another taken by the same state)
 // changes nothing of the new one: each lock taken has its own generation, and a guard that is

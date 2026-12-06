@@ -63,6 +63,9 @@ impl LockRoom for Room {
         let mut found: Vec<(String, i64, i64)> = Vec::new();
         let mut token: Option<String> = None;
         let mut seen: BTreeSet<String> = BTreeSet::new();
+        // (a name on two pages: a listing that is broken -- S3 goes on after the last key, so
+        // no key comes twice -- and may have left a fresh lock out in its place)
+        let mut names: BTreeSet<String> = BTreeSet::new();
         let last = loop {
             let (page, next) = self.bucket.list_page(&dir, Some("/"), 0, token.as_deref()).map_err(|e| self.err("cannot list the locks of", e))?;
             // the lock objects' times are the server's: without its clock (Date) they cannot be
@@ -71,6 +74,9 @@ impl LockRoom for Room {
             for o in &page.objects {
                 let Some(name) = o.key[dir.len()..].strip_suffix(".lock") else { continue };
                 if lock::lock_name_ok(name) {
+                    if !names.insert(String::from(name)) {
+                        return Err(CasError::Io(format!("{}: the listing of the locks names the lock {} twice", self.location, name)));
+                    }
                     found.push((String::from(name), o.modified, date));
                 }
             }

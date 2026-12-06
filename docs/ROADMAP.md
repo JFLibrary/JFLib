@@ -3137,9 +3137,20 @@ Crates, die einer JF-App folgen:
   hrefs desselben Servers, ein 202 auf das Löschen eines Ordners zählt erst, wenn er weg ist; `Repo` liest nach
   einem unklaren Schreiben von `repo.json` die Aufbewahrungsfrist neu, bevor es löscht. Dokumentiert: eine
   Serveruhr, die um mehr als die Lease vorspringt, lässt einen Neuling eine noch gehaltene Sperre übernehmen.
+  Aus dem siebten Review (CodeRabbit, 2026-12-06): ein Löschen hält die Sperre von `repo.json` von der
+  Prüfung der Aufbewahrung bis zum DELETE (eine Erhöhung unterwegs, auch mit verlorener Antwort, kommt vorher
+  und zählt oder wartet); `put_if`, `delete_if` und `refresh_if` fragen auch vor dem ersten Versuch
+  (`Error::Stopped`; bei S3 nach dem Hash des Bodys); http nur an diesen Rechner nach dem Host, an den die
+  Anfrage geht (ein Bucket-Name vor einer Loopback-Adresse ist ein anderer), und TLS nur für das Schema
+  „https“, das netio dafür nimmt (auch bei `Dav`); eine Listing-Seite eines anderen Präfixes, ein Sperrname auf
+  zwei Seiten und ein Name zweimal in einer PROPFIND-Antwort sind Fehler; `DavStore` fragt einen vorhandenen
+  Ordner mit '/' ab, räumt in `tmp/` nur seine eigenen Dateien weg (Objektname mit 24 Hex-Ziffern) und nimmt
+  einen Ort mit fremden Dateien in `tmp/` oder `locks/` nicht für ein neues Repository. Dokumentiert: Wiederholungen
+  sind nur ohne zweiten Schreiber desselben Namens sicher (`Retry::NONE`, ein Client ohne Pool), `boot_time_us`
+  ist auf einem Android-Kernel ohne CLOCK_BOOTTIME `time_us`.
   Geprüft in `coretest --only netfs`
-  (176, mit einem WebDAV-Server des Tests, der seine
-  Antworten bricht) und `--only cas` (409: der ganze Ablauf mit Server-Sperre und mit Sperrobjekten, halb
+  (184, mit einem WebDAV-Server des Tests, der seine
+  Antworten bricht) und `--only cas` (418: der ganze Ablauf mit Server-Sperre und mit Sperrobjekten, halb
   gespeicherte PUTs, das gescheiterte Ersetzen von `repo.json` und eines Snapshots, Wiederholungen nach dem
   Verlust der Sperre, gc bei kaputtem PROPFIND; jeder Schutz fiel entfernt durch), mit
   `netfs_interop.py` gegen `rclone serve webdav` (116; rclone beantwortet ein MKCOL auf einen vorhandenen

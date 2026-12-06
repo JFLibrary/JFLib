@@ -215,11 +215,19 @@ fn dav() -> i32 {
     // no proof it is new -- rclone 1.76 answers 201 again -- so it must be empty too)
     // (not there before -- asked first, as a 201 to MKCOL is no proof; empty after; and empty
     // again after the second MKCOL, or nothing is written and nothing removed)
+    // (a stat that fails says nothing: the run ends before MKCOL, which could make the folder
+    // and leave it.  One made by somebody else between stat and MKCOL can still be taken for
+    // new if it is empty -- an empty folder is no proof of being alone; the runs use their own
+    // time-stamped names.)
     let before = d.stat(&format!("{}/", run));
+    if before != Ok(None) {
+        plat::write_stdout(format!("interop dav: {} is there already or cannot be asked for ({:?}): nothing done\n", run, before.map(|e| e.is_some())).as_bytes());
+        return 1;
+    }
     let first = d.mkcol(&run);
     let empty = d.list(&run).is_ok_and(|l| l.entries.is_empty());
-    if before != Ok(None) || first != Ok(true) || !empty {
-        plat::write_stdout(format!("interop dav: {} was there already or cannot be made ({:?}, {:?}, empty {}): nothing done\n", run, before.map(|e| e.is_some()), first, empty).as_bytes());
+    if first != Ok(true) || !empty {
+        plat::write_stdout(format!("interop dav: {} cannot be made ({:?}, empty {}): nothing done\n", run, first, empty).as_bytes());
         return 1;
     }
     // (a second MKCOL: 405 by RFC 4918, false here; rclone 1.76 answers 201 again)
