@@ -171,6 +171,22 @@ impl Sender {
     /// their ids (empty: nothing due, or the bucket is empty).  `resend`: chunks whose packet
     /// went unacknowledged for `rto` µs go again (UDP; a WebSocket loses nothing)
     pub fn fill(&mut self, now: u64, rto: u64, resend: bool, room: usize, out: &mut Vec<u8>) -> Vec<u16> {
+        self.fill_as(now, rto, resend, room, out, false)
+    }
+
+    /// whether a chunk declared lost early (mark_lost) waits to go again
+    pub fn lost_due(&self) -> bool {
+        let Some(base) = self.queue.front().map(|c| c.id) else { return false };
+        self.queue.iter().take_while(|c| c.id.wrapping_sub(base) < WINDOW).any(|c| c.lost && !c.acked)
+    }
+
+    /// as fill, only the chunks declared lost early: the packet that may go past a full window when a
+    /// loss starts a recovery period (RFC 9002 7.3.2); new chunks wait for the window
+    pub fn fill_lost(&mut self, now: u64, room: usize, out: &mut Vec<u8>) -> Vec<u16> {
+        self.fill_as(now, u64::MAX, true, room, out, true)
+    }
+
+    fn fill_as(&mut self, now: u64, rto: u64, resend: bool, room: usize, out: &mut Vec<u8>, only_lost: bool) -> Vec<u16> {
         let mut ids = Vec::new();
         let Some(base) = self.queue.front().map(|c| c.id) else { return ids };
         let mut used = 0;
@@ -178,7 +194,7 @@ impl Sender {
             if c.id.wrapping_sub(base) >= WINDOW {
                 break;
             }
-            if c.acked {
+            if c.acked || (only_lost && !c.lost) {
                 continue;
             }
             let again = match c.sent_at {
@@ -235,8 +251,8 @@ impl Sender {
         }
     }
 
-    /// packet `seq` is declared lost early (congestion control: 3 newer acknowledged, or 9/8 of the
-    /// round trip): its chunks are due again, but the packet stays remembered, so an ack that
+    /// packet `seq` is declared lost early (congestion control: behind the newest acknowledged packet,
+    /// three numbers or more, or sent over 9/8 of the round trip ago): its chunks are due again, but the packet stays remembered, so an ack that
     /// comes after all still marks them done (a review of #72: they went again, and again after it)
     pub fn mark_lost(&mut self, seq: u16) {
         let Some(ids) = self.flights.get(&seq) else { return };

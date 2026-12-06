@@ -175,15 +175,16 @@ impl NewReno {
 
     /// a loss of a packet sent at `sent_at`: the window halves, unless that packet belongs to the
     /// current recovery period
-    pub fn congestion(&mut self, sent_at: u64, now: u64) {
+    pub fn congestion(&mut self, sent_at: u64, now: u64) -> bool {
         if self.in_recovery(sent_at) {
-            return;
+            return false;
         }
         self.events += 1;
         self.recovery_start = Some(now);
         self.ssthresh = (self.cwnd / 2).max(self.min_window());
         self.cwnd = self.ssthresh;
         self.acked = 0;
+        true
     }
 
     /// persistent congestion: the smallest window, slow start up to the threshold again (RFC 9002

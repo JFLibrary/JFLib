@@ -83569,7 +83569,7 @@ window and the pacer allow, under its own reliable_bytes_per_s as before.
   a packet in flight was acknowledged: `sent_at` when it went, `limited` what on_sent said
 - **`fn on_lost(&mut self, bytes: u64)`**
   a packet in flight was declared lost (its bytes leave the flight; congestion() answers)
-- **`fn congestion(&mut self, sent_at: u64, now: u64)`**
+- **`fn congestion(&mut self, sent_at: u64, now: u64) -> bool`**
   a loss of a packet sent at `sent_at`: the window halves, unless that packet belongs to the
   current recovery period
 - **`fn persistent(&mut self)`**
@@ -83711,8 +83711,10 @@ reliable transport (the stream carries it unless the connection ends), lost over
 Lost can name a packet that arrived but whose acks were lost.
 Congestion control (UDP, with_congestion): every packet with a payload counts in flight (cc.rs)
 until an ack names it or it is declared lost.  Declared lost, for the window and the reliable
-channel only, is a packet three numbers behind the newest acknowledged one or sent 9/8 of the
-round trip before it (RFC 9002 §6.1); its reliable chunks go again at once (fast retransmit).  With
+channel only, is a packet behind the newest acknowledged one that is three numbers or more behind
+it, or that went more than 9/8 of the round trip before the look (an ack or a tick; the packet's
+age, not its distance in time to the acknowledged one; RFC 9002 §6.1); its reliable chunks go again
+at once (fast retransmit), a full window letting one packet with them past (§7.3.2).  With
 the window full and a chunk's ack overdue, at most PROBES packets go past it per probe timeout,
 which doubles while no ack comes (RFC 9002 §6.2.4).  Persistent congestion (§7.6): two losses three
 probe timeouts apart, sent after the first round trip was measured, with no acknowledged packet
@@ -83988,7 +83990,7 @@ CONTROL_ROOM: usize = 64 * 1024
     its pacing, under reliable_bytes_per_s; false: at reliable_bytes_per_s alone, as before U28b
   - `congestion_limits_send: bool` -- UDP: send refuses a message that would go past the congestion window while something is in
     flight (Error::Congested); false (the default): the window only advises (congestion()), send
-    never refuses
+    never refuses.  Only with congestion on: without it there is no window, and send never refuses
   - `relay_bytes_per_s: u32` -- the rendezvous: bytes a second it forwards between two clients it introduced (RELAYED, per
     intro, beside the clients' own rate limits); 0: it forwards nothing
 
@@ -84152,7 +84154,7 @@ RELAY_IDLE_US: u64 = 5_000_000
     its pacing, under reliable_bytes_per_s; false: at reliable_bytes_per_s alone, as before U28b
   - `congestion_limits_send: bool` -- UDP: send refuses a message that would go past the congestion window while something is in
     flight (Error::Congested); false (the default): the window only advises (congestion()), send
-    never refuses
+    never refuses.  Only with congestion on: without it there is no window, and send never refuses
 
 - **`enum State`**
   where a client stands
@@ -84597,13 +84599,18 @@ EARLY_MAX: usize = 512 * 1024
   append the records of the chunks that are due to `out`, at most `room` bytes of them ->
   their ids (empty: nothing due, or the bucket is empty).  `resend`: chunks whose packet
   went unacknowledged for `rto` µs go again (UDP; a WebSocket loses nothing)
+- **`fn lost_due(&self) -> bool`**
+  whether a chunk declared lost early (mark_lost) waits to go again
+- **`fn fill_lost(&mut self, now: u64, room: usize, out: &mut Vec<u8>) -> Vec<u16>`**
+  as fill, only the chunks declared lost early: the packet that may go past a full window when a
+  loss starts a recovery period (RFC 9002 7.3.2); new chunks wait for the window
 - **`fn sent(&mut self, seq: u16, ids: Vec<u16>)`**
   the packet `seq` carried these chunks
 - **`fn delivered(&mut self, seq: u16)`**
   the peer has packet `seq`: its chunks are done
 - **`fn mark_lost(&mut self, seq: u16)`**
-  packet `seq` is declared lost early (congestion control: 3 newer acknowledged, or 9/8 of the
-  round trip): its chunks are due again, but the packet stays remembered, so an ack that
+  packet `seq` is declared lost early (congestion control: behind the newest acknowledged packet,
+  three numbers or more, or sent over 9/8 of the round trip ago): its chunks are due again, but the packet stays remembered, so an ack that
   comes after all still marks them done (a review of #72: they went again, and again after it)
 - **`fn lost(&mut self, seq: u16)`**
   packet `seq` did not reach the peer: its chunks are due again (UDP), those whose latest

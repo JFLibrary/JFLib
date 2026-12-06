@@ -105,6 +105,11 @@ impl Pipe {
         }
         self.queue.push_back((now, size, dest, load));
         self.queued += size;
+        // (on an empty wire it starts now: its time is fixed at this rate; a later change of the rate
+        // before the next serve moved it back; CodeRabbit on #72)
+        if self.queue.len() == 1 {
+            self.head_leaves = Some(now.max(self.busy) + (size as f64 * 1e6 / self.rate) as u64);
+        }
     }
 }
 
@@ -754,13 +759,14 @@ fn fairness(c: &mut Ctx, secs: u64) {
 /// the test's bottleneck: a packet on the wire keeps the time it got when its turn came; a rate
 /// that rises meanwhile reaches the next one (CodeRabbit on #74)
 fn pipe_rate(c: &mut Ctx) {
+    // (no serve before the change: a packet that goes on an empty wire gets its time when it is
+    // queued, the one behind it when its turn comes; CodeRabbit on #72)
     let mut rng = Rng::new(1);
     let mut p = Pipe::new(1e6, 5000, 1 << 20);
     let mut out = Vec::new();
     p.admit(0, 10_000, Dest::Server(0), Load::Num(1), &mut rng, &mut out);
-    p.admit(0, 10_000, Dest::Server(0), Load::Num(2), &mut rng, &mut out);
-    p.serve(0, &mut rng, &mut out);
     p.rate = 1e7;
+    p.admit(1000, 10_000, Dest::Server(0), Load::Num(2), &mut rng, &mut out);
     p.serve(2000, &mut rng, &mut out);
     let early = out.len();
     p.serve(10_000, &mut rng, &mut out);
@@ -1158,6 +1164,95 @@ fn conn_rules(c: &mut Ctx) {
     e.on_data(1, q, 0, &[], 760_000);
     let edge = e.congestion().unwrap_or_default();
     c.check(q1 == 1 && q1020 == 1020 && q == 1024 && edge.lost == 2 && edge.window == 2 * mds as u64, || format!("conn: losses at the window's oldest slot: {:?}", edge));
+    // fast retransmit with the window still full after the loss: ten chunks in flight, the ack of the
+    // fourth declares the first lost; one packet goes past the window at once with that chunk alone,
+    // then nothing more until an ack (RFC 9002 7.3.2; CodeRabbit on #72: it waited for the probe
+    // timeout)
+    let fill = || {
+        let mut f = Conn::new(1, false, set, 0).with_congestion(mds);
+        let mut out = Vec::new();
+        let s0 = f.write_data(b"x", 0, &mut out);
+        f.on_data(0, s0, 0, &[], 50_000);
+        let _ = f.send_reliable(&vec![6u8; 40 * (1200 - reliable::CHUNK_HEAD)], 1200 - reliable::CHUNK_HEAD);
+        let mut seqs = Vec::new();
+        while let Some(s) = f.write_reliable(60_000, 1200, &mut out) {
+            seqs.push(s);
+        }
+        (f, seqs)
+    };
+    let (mut f, seqs) = fill();
+    let mut out = Vec::new();
+    let full = seqs.len() >= 8;
+    if let Some(&fourth) = seqs.get(3) {
+        f.on_data(1, fourth, 0, &[], 70_000);
+    }
+    let before = f.stats().resent;
+    let again = f.write_reliable(70_000, 1200, &mut out);
+    let resent = f.stats().resent - before;
+    let more = f.write_reliable(70_000, 1200, &mut out);
+    let st = f.congestion().unwrap_or_default();
+    c.check(full && st.lost == 1 && again.is_some() && resent == 1 && more.is_none(), || {
+        format!("conn: fast retransmit with the window full: {} in flight, {:?}, sent again {:?} ({} chunks), then {:?}", seqs.len(), st, again, resent, more)
+    });
+    // the probes' backoff: no ack after the window filled; the first round when a chunk is a timeout
+    // overdue, the second two timeouts after it, the third four (CodeRabbit on #72: the second came
+    // after one)
+    let (mut f, _) = fill();
+    let rto = netchan::reliable::rto_us(50_000.0, 25_000.0);
+    let mut rounds: Vec<u64> = Vec::new();
+    let mut now = 60_000u64;
+    while now < 60_000 + 10 * rto && rounds.len() < 3 {
+        now += 1000;
+        f.tick(now);
+        let mut sent = false;
+        while f.write_reliable(now, 1200, &mut out).is_some() {
+            sent = true;
+        }
+        if sent {
+            rounds.push(now);
+        }
+    }
+    let gaps: Vec<u64> = rounds.windows(2).map(|w| w[1] - w[0]).collect();
+    c.check(rounds.len() == 3 && rounds[0] - 60_000 >= rto && gaps[0] >= 2 * rto && gaps[1] >= 4 * rto, || {
+        format!("conn: probe rounds at {:?} µs (a timeout of {} µs: the second two after the first, the third four)", rounds, rto)
+    });
+    // a packet sent in the same tick as the first round trip's measure counts for persistent
+    // congestion: it and one 670 ms later lost with no ack between (CodeRabbit on #72: the time alone
+    // left it out)
+    let mut e = Conn::new(1, false, set, 0).with_congestion(mds);
+    let s0 = e.write_data(b"x", 0, &mut out);
+    e.on_data(0, s0, 0, &[], 50_000);
+    let _ = e.write_data(&[2u8; 100], 50_000, &mut out);
+    let _ = e.write_data(&[2u8; 100], 720_000, &mut out);
+    let p3 = e.write_data(&[2u8; 100], 730_000, &mut out);
+    e.on_data(1, p3, 0, &[], 760_000);
+    e.tick(800_000);
+    let tick = e.congestion().unwrap_or_default();
+    c.check(tick.lost == 2 && tick.window == 2 * mds as u64, || format!("conn: a loss sent in the tick of the first round trip: {:?}", tick));
+    // a remembered loss belongs to its packet: after a full turn its slot holds another packet with the
+    // same number, and the old loss is no bound of a new period (CodeRabbit on #72)
+    let mut e = Conn::new(1, false, set, 0).with_congestion(mds);
+    let s0 = e.write_data(b"x", 0, &mut out);
+    e.on_data(0, s0, 0, &[], 50_000);
+    let _ = e.write_data(&[2u8; 100], 100_000, &mut out);
+    let _ = e.write_data(&[], 100_000, &mut out);
+    let _ = e.write_data(&[], 100_000, &mut out);
+    let p4 = e.write_data(&[2u8; 100], 700_000, &mut out);
+    e.on_data(1, p4, 0, &[], 760_000);
+    let first = e.congestion().unwrap_or_default();
+    let mut last = 0;
+    for _ in 0..65_533 {
+        last = e.write_data(&[], 800_000, &mut out);
+    }
+    let mut q = 0;
+    for _ in 0..4 {
+        q = e.write_data(&[2u8; 100], 900_000, &mut out);
+    }
+    e.on_data(2, q, 0, &[], 950_000);
+    let turned = e.congestion().unwrap_or_default();
+    c.check(first.lost == 1 && last == 1 && q == 5 && turned.lost == 2 && turned.window > 2 * mds as u64, || {
+        format!("conn: a loss remembered over a full turn: {:?} first, {:?} after (the old loss must not bound a period)", first, turned)
+    });
     // probes used up; a late ack of a packet declared lost early ends them (CodeRabbit on #74: only
     // an ack of a packet still in flight did)
     let mut g = Conn::new(1, false, set, 0).with_congestion(mds);

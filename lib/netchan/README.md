@@ -140,7 +140,8 @@ message of many.
 ## Congestion control
 
 Over UDP every packet with a payload counts as in flight until it is acknowledged or declared lost
-(three newer packets acknowledged, or 9/8 of the round trip passed), and NewReno (RFC 9002) keeps a
+(behind the newest acknowledged packet and three numbers or more behind it, or sent more than 9/8
+of the round trip ago; without a newer ack none is), and NewReno (RFC 9002) keeps a
 congestion window: slow start, half the window on a loss once per round trip, one datagram more per
 window after that. The reliable channel sends within the window, paced over the round trip, and
 resends a lost chunk at once; with the window full and an ack overdue, at most two packets go past it
@@ -157,7 +158,7 @@ if let Some(c) = client.congestion() {
 }
 ```
 
-`congestion_limits_send: true` in the config makes `send` refuse a message that would go past the
+`congestion_limits_send: true` (with `congestion` on) in the config makes `send` refuse a message that would go past the
 window (`Error::Congested`), except when nothing is in flight: then a message larger than the window
 still goes, all its pieces at once, so that it is not held back for good; `congestion: false` keeps the fixed pace of `reliable_bytes_per_s`
 alone, for a link that is known. Over a WebSocket TCP does all of it.

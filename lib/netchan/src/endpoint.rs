@@ -125,7 +125,7 @@ pub struct ServerConfig {
     pub congestion: bool,
     /// UDP: send refuses a message that would go past the congestion window while something is in
     /// flight (Error::Congested); false (the default): the window only advises (congestion()), send
-    /// never refuses
+    /// never refuses.  Only with congestion on: without it there is no window, and send never refuses
     pub congestion_limits_send: bool,
     /// the rendezvous: bytes a second it forwards between two clients it introduced (RELAYED, per
     /// intro, beside the clients' own rate limits); 0: it forwards nothing
@@ -1172,7 +1172,7 @@ pub struct ClientConfig {
     pub congestion: bool,
     /// UDP: send refuses a message that would go past the congestion window while something is in
     /// flight (Error::Congested); false (the default): the window only advises (congestion()), send
-    /// never refuses
+    /// never refuses.  Only with congestion on: without it there is no window, and send never refuses
     pub congestion_limits_send: bool,
 }
 
