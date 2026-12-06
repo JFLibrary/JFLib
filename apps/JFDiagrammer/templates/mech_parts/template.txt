@@ -1,0 +1,20 @@
+# Erzeugt von templates/make_mech_templates.py (JD41) -- nicht von Hand ändern.
+# Teile und Baugruppen (VL-41, JD41): Normteile, Federn und Lager, Toleranzen, Schweißsymbole, dazu Bemaßung
+# und Titelblöcke aus JD31; A4 bzw. Letter quer, Maßstab 1:1; ein Startdiagramm mit einer Schweißkonsole.
+template: Part and Assembly Drawing
+file: mech_parts
+name.de: Teile und Baugruppen
+name.en: Part and Assembly Drawing
+name.es: Dibujo de piezas y conjuntos
+name.it: Disegno di parti e assiemi
+name.fr: Dessin de pièces et d'ensembles
+description.de: Technische Zeichnungen von Teilen und Baugruppen: Normteile maßstäblich, Form- und Lagetoleranzen, Schweißangaben, Bemaßung und Schriftfelder.
+description.en: Technical drawings of parts and assemblies: standard parts to scale, geometrical tolerances, welding symbols, dimensions and title blocks.
+description.es: Dibujos técnicos de piezas y conjuntos: piezas normalizadas a escala, tolerancias geométricas, soldaduras, cotas y cajetines.
+description.it: Disegni tecnici di parti e assiemi: parti normalizzate in scala, tolleranze geometriche, saldature, quote e cartigli.
+description.fr: Dessins techniques de pièces et d'ensembles : pièces normalisées à l'échelle, tolérances géométriques, soudures, cotes et cartouches.
+category: engineering
+order: 112
+stencils: mech_screws, mech_screws2, mech_springs, mech_tolerances, mech_welding, dimensions, title_blocks
+active: mech_screws
+starters: sample

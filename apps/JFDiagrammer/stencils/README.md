@@ -54,7 +54,7 @@ der App landen sie in `OUT_DIR`; zum Ansehen in Visio schreibt
 | `stencil` | ja | universeller Name der Schablone (NameU-artiger Schlüssel), z. B. `Basic Shapes` |
 | `file` | ja | Dateistamm der Ausgabe, z. B. `standard` → `jfd_standard_m.vssx`, `jfd_standard_u.vssx` |
 | `name.<sprache>` | ja, alle fünf | Titel in der Seitenleiste und im Menü „Weitere Shapes“ |
-| `category` | ja | Kategorie in „Weitere Shapes“: `general`, `flowchart`, `business`, `engineering`, `network`, `maps`, `software`, `schedule`, `extras`, (JD32) `aws` (Untermenü Netzwerk › AWS), (JD35) `electrical` (Untermenü Konstruktion › Elektrotechnik), (JD38) `process` (Untermenü Konstruktion › Verfahrenstechnik), (JD39) `wireframe` und `website` (Untermenüs Software und Datenbank › Drahtmodell, › Webdiagramm) |
+| `category` | ja | Kategorie in „Weitere Shapes“: `general`, `flowchart`, `business`, `engineering`, `network`, `maps`, `software`, `schedule`, `extras`, (JD32) `aws` (Untermenü Netzwerk › AWS), (JD35) `electrical` (Untermenü Konstruktion › Elektrotechnik), (JD38) `process` (Untermenü Konstruktion › Verfahrenstechnik), (JD39) `wireframe` und `website` (Untermenüs Software und Datenbank › Drahtmodell, › Webdiagramm), (JD41) `mechanical` (Untermenü Konstruktion › Maschinenbau) |
 | `masters` | ja | die Master-Dateien (ohne `.master`), durch Komma getrennt, in Anzeigereihenfolge |
 | `quick` | nein | Anzahl der ersten Master, die Schnell-Shapes sind (SH-G04, MS-04); Standard 0 |
 | `language` | nein | Sprache von `Name`, `Prompt` und `ShapeKeywords` in der Datei; Standard `de` |
@@ -1211,6 +1211,58 @@ Formen, die nicht aus dem Normtext stammen, stehen im Kopfkommentar als „Deutu
   Felder, Linienmuster); Ansicht `diagramiotest --write-jd38-overview DIR [--folder F]` (`<ordner>-alle.png`,
   `-alle-kontrast.png`, `-varianten.png`; mit `JFD_SOURCES_DIR=apps/JFDiagrammer` liest diagramiotest die Quellen von der
   Platte statt der eingebauten Kopie), Probeblatt `--write-jd38-probe DIR`, Visio-Gegenprobe `--write-jd38-gegenprobe DIR`.
+
+## Maschinenbau (JD41)
+
+Acht Schablonen der Kategorie `mechanical` (Weitere Shapes › Konstruktion › Maschinenbau, gelesen bei Bedarf wie
+Elektrotechnik; FEATURES 4.6, SH-077 bis SH-084): `fluid_equipment` „Fluidtechnik – Geräte“, `fluid_valve_kit`
+„Fluidtechnik – Ventilbaukasten“ (Visio: Ventilanordnung), `fluid_valves` „Fluidtechnik – Ventile“, `mech_springs` „Federn und
+Lager“, `mech_tolerances` „Form- und Lagetoleranzen“ (Visio: Geometrische Bemaßungen und Toleranzen), `mech_screws`
+„Schrauben und Muttern“ (Visio: Schrauben 1), `mech_screws2` „Gewindestifte, Niete, Scheiben“ (Visio: Schrauben 2),
+`mech_welding` „Schweißsymbole“. Die Master schreibt `make_mech.py` aus den Tabellen `mech_common/sym_*.py` (nach einer Änderung
+dort aufrufen und das Ergebnis committen, die `.master`-Dateien nicht von Hand ändern; `make_mech.py MODUL` schreibt nur dessen
+Master). Normsymbole neu gezeichnet (F2); Formen, die nicht aus dem Normtext stammen, stehen im Kopfkommentar als „Deutung“, die
+abgedeckten Visio-Namen als „Visio: …“. Drei Familien mit je einem Helfermodul:
+
+- **Fluidtechnik nach ISO 1219-1** (`mech_common/fluid.py`, geschrieben über `make_pid.write_master`): Raster und Look wie die
+  Verfahrenstechnik (Kasten in Vielfachen von 10 mm, Anschlüsse im 5-mm-Raster mit Richtung ins Symbol, Linien aus der
+  Verbinder-Liste, Körper getönt, volle Normflächen im Teil `Ink`). **Wegeventile** erzeugt `fluid.valve()` aus ihren
+  Schaltstellungen: Felder 20 mm, Strömungswege als Pfeile, gesperrte Anschlüsse als T, die Anschlüsse auf dem Ruhefeld (zwei
+  Stellungen: rechts, auf der Federseite; drei: das mittlere) mit 5-mm-Stummeln bis zum Kastenrand, Nummern nach ISO 5599-3
+  als Strichschrift (`elec_common/strokes.py`, abschaltbar). Betätigungen links und rechts sind je eine Liste im Kontextmenü
+  (Feder, Elektromagnet, Steuerdruck, vorgesteuert, Muskelkraft, Taster, Hebel, Pedal, Stößel, Rolle; mit Feder übereinander),
+  je 10 mm breit; Ruhe- bzw. Mittelstellung ebenso. Die Verbindungspunkte folgen den Anschlussnummern, dann die Steueranschlüsse
+  links und rechts (12/14), deren Höhe der Betätigung folgt.
+  **Leitungen** sind dynamische Verbinder, deren Enden an den Anschlüssen kleben: Arbeitsleitung durchgezogen (teilbar),
+  Steuer- und Leckleitung gestrichelt und die elektrische Leitung über Linienmuster-Master (`USE(...)`, PatternFlags 81, wie
+  JD38s Wirkungslinien). **Teile in Leitungen** (Rückschlag-, Drossel-, Drosselrückschlagventil, Filter, Wartungseinheit …)
+  setzen sich hinein (`User.JFD_InLine`, `diagram_core::autoconn::insert_inline`): Punkt 1 Eintritt links, Punkt 2 Austritt
+  rechts auf der Mittellinie. Der Ventilbaukasten zeichnet wie die fertigen Ventile: Körper aus Feldern, Feldeinsätze ohne
+  Umriss in Feldgröße, Betätigungen 10 x 20 mm.
+- **Normteile maßstäblich nach ISO 128 und ISO 6410** (`mech_common/parts.py`, Klasse `Part`): echte Maße aus den Normtabellen
+  (Sechskant ISO 4014/4017/4032, Innensechskant ISO 4762, Scheiben ISO 7089 …) für die Gewindegröße aus `Prop.Size` (M3 bis
+  M24, auch als Untermenü) und die Länge aus `Prop.Length` (mm); Lager, Federn und Zahnräder aus ihren Maßen in den Shape-Daten.
+  Die Tabellen sind verschachtelte `IF` über `User.I` (EVALTEXT rechnet die Engine nicht). `Width`/`Height` sind GUARD-Formeln,
+  gesperrt: ein Teil ändert seine Größe über seine Daten und behält auf jeder Seite seine wirkliche Größe (2:1 zeichnet doppelt
+  so groß). Sichtbare Kanten in der Linie des Shapes, Flächen getönt; dünne Linien (Gewindegrund) im Teil `Thin` mit halber
+  Linienbreite, Mittellinien strichpunktiert im Teil `Axis` 2 mm über den Umriss, Wälzkörper über den Ringen im Teil `Cover`.
+  Schrauben liegen waagrecht, Kopf links; Draufsichten sind eigene Master. Die US-Fassung behält die metrischen Größen.
+- **Zeichnungsangaben in Papiermaß** (`mech_common/annot.py`, Klasse `Annot`): Längen in `User.U` (1 mm bzw. 0,04 in mal
+  `ThePage!DrawingScale/ThePage!PageScale`), Text 10 pt, Rahmen 7 mm hoch (ISO 1101: doppelte Schrifthöhe). Werte aus den
+  Shape-Daten stehen als Textfelder in Teilen (`text_part`; ein Teil mit Feldtext hat eine unsichtbare eigene Geometrie);
+  Werte mit Dezimalzeichen stehen je Sprache in den Shape-Daten (`Value.de` … über `JFD_Tr`). **Toleranzrahmen** (ISO 1101):
+  Toleranzart (14 als Zeichnung), Ø, Wert, eingekreistes Zusatzzeichen, bis zu drei Bezüge – eine Bezugszelle nur, wenn ihr
+  Buchstabe nicht leer ist, die Wertzelle so breit wie ihr Text; die Hinweislinie verlässt den Rahmen waagrecht an der Seite
+  zum gelben Punkt und knickt zum Element ab, volle Pfeilspitze. **Bezug** (ISO 5459): Buchstabe im Rahmen, Dreieck am gelben
+  Punkt, die Spitze zum Rahmen. **Schweißangabe** (ISO 2553, System A): Bezugslinie, gestrichelte Kennlinie darunter,
+  Pfeillinie zum gelben Punkt, Nahtsymbol auf der Pfeilseite (über der Volllinie), der Gegenseite (unter der Strichlinie) oder
+  beidseitig, Nahtmaß links, Länge rechts, Gabel mit Prozess, Ringsum-Kreis und Fähnchen am Knick.
+- Vorlagen: `templates/mech_parts` (Teile und Baugruppen) und `templates/fluid_power` (Fluidtechnik), VL-41, geschrieben von
+  `templates/make_mech_templates.py`.
+- Prüfen: `diagramiotest --check --only stencils/mech` (Bauen, Raster der Fluidtechnik, Ablegen, jede Kontextmenü-Zeile,
+  Einsetzen in die Leitung, Kleben, Größen aus den Normtabellen, Textfelder); Ansicht `diagramiotest --write-jd41-overview DIR
+  [--folder F]` (`<ordner>-alle.png`, `-alle-kontrast.png`, `-varianten.png`; mit `JFD_SOURCES_DIR=apps/JFDiagrammer` die
+  Quellen von der Platte), Probeblatt `--write-jd41-probe DIR`, Visio-Gegenprobe `--write-jd41-gegenprobe DIR`.
 
 ## Datengrafiken (JD19)
 

@@ -1,0 +1,114 @@
+# Erzeugt von templates/make_mech_templates.py (JD41) -- nicht von Hand ändern.
+# Startdiagramm „Beispiel: Pneumatische Steuerung“ (VL-41): Druckquelle 0P1, Wartungseinheit 0Z1 in der
+# Zuleitung, 5/2-Wegeventil 1V1 (Elektromagnet, Feder), zwei Drosselrückschlagventile 1V2/1V3 (frei zum
+# Zylinder, gedrosselt zurück) in den Leitungen zum doppelt wirkenden Zylinder 1A1, Schalldämpfer an 3
+# und 5.  Kennzeichnung nach ISO 1219-2 (Anlage 0/1, Bauteilart, Nummer).
+starter: sample
+name.de: Beispiel: Pneumatische Steuerung
+name.en: Sample: Pneumatic control
+name.es: Ejemplo: mando neumático
+name.it: Esempio: comando pneumatico
+name.fr: Exemple : commande pneumatique
+description.de: Ein doppelt wirkender Zylinder, gesteuert über ein 5/2-Magnetventil mit Wartungseinheit und Abluftdrosseln; zum Abwandeln.
+description.en: A double-acting cylinder controlled by a 5/2 solenoid valve with service unit and exhaust throttles; to adapt.
+description.es: Un cilindro de doble efecto mandado por una electroválvula 5/2 con unidad de mantenimiento y estranguladores de escape; para adaptar.
+description.it: Un cilindro a doppio effetto comandato da un'elettrovalvola 5/2 con gruppo trattamento aria e strozzatori allo scarico; da adattare.
+description.fr: Un vérin double effet commandé par un électrodistributeur 5/2 avec unité de conditionnement et réducteurs à l'échappement ; à adapter.
+
+[Shapes]
+title: Stencil = "standard"; Master = "Text box"
+       PinX = 140 mm; PinX.us = 5.6 in; PinY = 192 mm; PinY.us = 7.68 in
+       Width = 250 mm; Width.us = 10 in; Height = 10 mm; Height.us = 0.4 in
+       Text.de = "Pneumatische Steuerung"
+       Text.en = "Pneumatic control"
+       Text.es = "Mando neumático"
+       Text.it = "Comando pneumatico"
+       Text.fr = "Commande pneumatique"
+cyl: Stencil = "fluid_equipment"; Master = "Double-acting cylinder"
+     PinX = 155 mm; PinX.us = 6.2 in; PinY = 165 mm; PinY.us = 6.6 in
+     Text.de = "1A1"
+     Text.en = "1A1"
+     Text.es = "1A1"
+     Text.it = "1A1"
+     Text.fr = "1A1"
+v1: Stencil = "fluid_valves"; Master = "5/2-way valve"
+    PinX = 150 mm; PinX.us = 6 in; PinY = 80 mm; PinY.us = 3.2 in
+    Text.de = "1V1"
+    Text.en = "1V1"
+    Text.es = "1V1"
+    Text.it = "1V1"
+    Text.fr = "1V1"
+fc1: Stencil = "fluid_valves"; Master = "One-way flow control valve"
+     PinX = 135 mm; PinX.us = 5.4 in; PinY = 125 mm; PinY.us = 5 in
+     Angle = 90 deg
+     Text.de = "1V2"
+     Text.en = "1V2"
+     Text.es = "1V2"
+     Text.it = "1V2"
+     Text.fr = "1V2"
+fc2: Stencil = "fluid_valves"; Master = "One-way flow control valve"
+     PinX = 165 mm; PinX.us = 6.6 in; PinY = 125 mm; PinY.us = 5 in
+     Angle = 90 deg
+     Text.de = "1V3"
+     Text.en = "1V3"
+     Text.es = "1V3"
+     Text.it = "1V3"
+     Text.fr = "1V3"
+src: Stencil = "fluid_equipment"; Master = "Pressure source"
+     PinX = 40 mm; PinX.us = 1.6 in; PinY = 40 mm; PinY.us = 1.6 in
+     Text.de = "0P1"
+     Text.en = "0P1"
+     Text.es = "0P1"
+     Text.it = "0P1"
+     Text.fr = "0P1"
+su: Stencil = "fluid_equipment"; Master = "Service unit"
+    PinX = 85 mm; PinX.us = 3.4 in; PinY = 65 mm; PinY.us = 2.6 in
+    Text.de = "0Z1"
+    Text.en = "0Z1"
+    Text.es = "0Z1"
+    Text.it = "0Z1"
+    Text.fr = "0Z1"
+s5: Stencil = "fluid_equipment"; Master = "Silencer"
+    PinX = 145 mm; PinX.us = 5.8 in; PinY = 45 mm; PinY.us = 1.8 in
+s3: Stencil = "fluid_equipment"; Master = "Silencer"
+    PinX = 175 mm; PinX.us = 7 in; PinY = 45 mm; PinY.us = 1.8 in
+l1: Stencil = "fluid_valve_kit"; Master = "Working line"
+    BeginX = 40 mm; BeginX.us = 1.6 in; BeginY = 45 mm; BeginY.us = 1.8 in
+    EndX = 50 mm; EndX.us = 2 in; EndY = 65 mm; EndY.us = 2.6 in
+    BeginOn = "src"; BeginPoint = 1; EndOn = "su"; EndPoint = 1
+l2: Stencil = "fluid_valve_kit"; Master = "Working line"
+    BeginX = 120 mm; BeginX.us = 4.8 in; BeginY = 65 mm; BeginY.us = 2.6 in
+    EndX = 160 mm; EndX.us = 6.4 in; EndY = 65 mm; EndY.us = 2.6 in
+    BeginOn = "su"; BeginPoint = 2; EndOn = "v1"; EndPoint = 1
+l3: Stencil = "fluid_valve_kit"; Master = "Working line"
+    BeginX = 155 mm; BeginX.us = 6.2 in; BeginY = 95 mm; BeginY.us = 3.8 in
+    EndX = 135 mm; EndX.us = 5.4 in; EndY = 110 mm; EndY.us = 4.4 in
+    BeginOn = "v1"; BeginPoint = 4; EndOn = "fc1"; EndPoint = 1
+l4: Stencil = "fluid_valve_kit"; Master = "Working line"
+    BeginX = 135 mm; BeginX.us = 5.4 in; BeginY = 140 mm; BeginY.us = 5.6 in
+    EndX = 135 mm; EndX.us = 5.4 in; EndY = 155 mm; EndY.us = 6.2 in
+    BeginOn = "fc1"; BeginPoint = 2; EndOn = "cyl"; EndPoint = 1
+l5: Stencil = "fluid_valve_kit"; Master = "Working line"
+    BeginX = 165 mm; BeginX.us = 6.6 in; BeginY = 95 mm; BeginY.us = 3.8 in
+    EndX = 165 mm; EndX.us = 6.6 in; EndY = 110 mm; EndY.us = 4.4 in
+    BeginOn = "v1"; BeginPoint = 2; EndOn = "fc2"; EndPoint = 1
+l6: Stencil = "fluid_valve_kit"; Master = "Working line"
+    BeginX = 165 mm; BeginX.us = 6.6 in; BeginY = 140 mm; BeginY.us = 5.6 in
+    EndX = 165 mm; EndX.us = 6.6 in; EndY = 155 mm; EndY.us = 6.2 in
+    BeginOn = "fc2"; BeginPoint = 2; EndOn = "cyl"; EndPoint = 2
+l7: Stencil = "fluid_valve_kit"; Master = "Working line"
+    BeginX = 155 mm; BeginX.us = 6.2 in; BeginY = 65 mm; BeginY.us = 2.6 in
+    EndX = 145 mm; EndX.us = 5.8 in; EndY = 50 mm; EndY.us = 2 in
+    BeginOn = "v1"; BeginPoint = 5; EndOn = "s5"; EndPoint = 1
+l8: Stencil = "fluid_valve_kit"; Master = "Working line"
+    BeginX = 165 mm; BeginX.us = 6.6 in; BeginY = 65 mm; BeginY.us = 2.6 in
+    EndX = 175 mm; EndX.us = 7 in; EndY = 50 mm; EndY.us = 2 in
+    BeginOn = "v1"; BeginPoint = 3; EndOn = "s3"; EndPoint = 1
+tip: Stencil = "callouts"; Master = "Tip"; Tip = TRUE
+     PinX = 235 mm; PinX.us = 9.4 in; PinY = 60 mm; PinY.us = 2.4 in
+     Width = 90 mm; Width.us = 3.6 in; Height = 34 mm; Height.us = 1.36 in
+     Text.de = "Tipp: Leitungen kleben an den Anschlüssen; Ventile auf einer Leitung setzen sich hinein. Betätigungen und Schaltstellungen wählen Sie im Kontextmenü. Diesen Hinweis können Sie löschen."
+     Text.en = "Tip: Lines glue to the ports; valves dropped on a line sit in it. Choose actuators and switching positions in the context menu. You can delete this note."
+     Text.es = "Consejo: las líneas se pegan a las conexiones; las válvulas sobre una línea se insertan en ella. Elija accionamientos y posiciones en el menú contextual. Puede borrar esta nota."
+     Text.it = "Suggerimento: le linee si incollano alle connessioni; le valvole su una linea vi si inseriscono. Scegliete comandi e posizioni nel menu contestuale. Potete eliminare questa nota."
+     Text.fr = "Astuce : les conduites se collent aux orifices ; les valves posées sur une conduite s'y insèrent. Choisissez commandes et positions dans le menu contextuel. Vous pouvez supprimer cette note."
