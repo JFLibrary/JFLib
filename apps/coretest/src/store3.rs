@@ -23,7 +23,8 @@
 // the same seq or without wal.log; the replay of a log written with a larger threshold; a
 // damaged newest slot without wal.log after the first generation; a tie repaired; a unique key
 // kept by a record the transaction changes elsewhere; the replay of a repair bounded too; a kept
-// page file's name taken in another case
+// page file's name taken in another case; a log of 0.2 whose first frame shows its kind; a
+// repair's replay over a damaged overflow chain; check() of index entries against the records
 
 use alloc::format;
 use alloc::string::String;
@@ -96,6 +97,9 @@ pub fn run(t: &mut T) {
     unique_kept_by_changed(t);
     replay_bound_repair(t);
     bad_name_any_case(t);
+    legacy_kind_in_segment(t);
+    replay_over_damaged_chain(t);
+    index_entries_checked(t);
 }
 
 fn wal_of(dir: &str) -> String {
@@ -173,8 +177,10 @@ fn empty_page_file(t: &mut T) {
     rm(&dir);
 }
 
-/// a commit that logs no frame (add_index) torn while its meta page was written: it claims the
-/// seq of the one before, so the open falls back without repair (no transaction is lost)
+/// add_index writes a mark frame (seq 11, after ten transactions) and then its meta page: done
+/// and damaged later, with the log emptied, the open is Corrupt (sealed: repair takes the one
+/// before); torn while it was written -- the mark still in the log, written back here -- the
+/// open falls back to the one before without repair and goes on after the mark
 fn torn_frameless(t: &mut T, key: Option<[u8; 32]>) {
     let dir = tmp(if key.is_some() { "store3-torn-index-sealed" } else { "store3-torn-index" });
     let open = |o: Options| match &key {
@@ -458,7 +464,7 @@ fn damaged_catalog(t: &mut T) {
     let left = kept.len();
     t.check(&format!("damaged catalog: repair keeps all the rest ({left} of 150)"), s.as_ref().is_ok_and(|s| s.recovery().repaired.is_some() && s.check().is_ok() && s.put("new", "x", rec(1)).is_ok()) && kept == want && left < 150);
     drop(s);
-    t.check("damaged catalog: ... and opens as saved", Store::open_with(&dir, opts()).is_ok_and(|s| (0..150).filter(|&i| s.count(&name(i)) == 1).collect::<Vec<u32>>() == want && want.iter().all(|&i| s.list(&name(i)) == [(String::from("x"), rec(i as u64))])));
+    t.check("damaged catalog: ... and opens as saved", Store::open_with(&dir, opts()).is_ok_and(|s| (0..150).filter(|&i| s.count(&name(i)) == 1).collect::<Vec<u32>>() == want && want.iter().all(|&i| s.list(&name(i)) == [(String::from("x"), rec(i as u64))]) && s.get("new", "x") == Some(rec(1))));
     rm(&dir);
 }
 
@@ -1724,21 +1730,29 @@ fn unique_kept_by_changed(t: &mut T) {
     let dir = tmp("store3-unique-kept");
     let Some(s) = opened(t, &dir, Store::open_with(&dir, opts())) else { return };
     let _ = s.add_index("c", "k", Index::field("k").unique());
-    let _ = s.put("c", "a", Value::object([("k", Value::string("x")), ("n", Value::u64(1))]));
+    let a = Value::object([("k", Value::string("x")), ("n", Value::u64(1))]);
+    let _ = s.put("c", "a", a.clone());
+    // (the transaction refused as a whole: a as it was, no b)
+    let untouched = |s: &Store| s.get("c", "a") == Some(a.clone()) && s.get("c", "b").is_none();
     let r = s.write(|_, tx| {
         tx.put("c", "a", Value::object([("k", Value::string("x")), ("n", Value::u64(2))]));
         tx.put("c", "b", Value::object([("k", Value::string("x"))]));
         Ok::<(), StoreError>(())
     });
-    t.check("unique, kept by a changed record: another record with its key is a Conflict", matches!(r, Err(StoreError::Conflict(_))) && s.count("c") == 1);
+    t.check("unique, kept by a changed record: another record with its key is a Conflict", matches!(r, Err(StoreError::Conflict(_))) && untouched(&s));
     // the same after a checkpoint (the holder in the tree, not the overlay)
-    let _ = s.compact();
+    if s.compact().is_err() {
+        t.check("unique, kept by a changed record: (a checkpoint)", false);
+        drop(s);
+        rm(&dir);
+        return;
+    }
     let r = s.write(|_, tx| {
         tx.put("c", "a", Value::object([("k", Value::string("x")), ("n", Value::u64(3))]));
         tx.put("c", "b", Value::object([("k", Value::string("x"))]));
         Ok::<(), StoreError>(())
     });
-    t.check("unique, kept by a changed record: ... also after a checkpoint", matches!(r, Err(StoreError::Conflict(_))) && s.count("c") == 1);
+    t.check("unique, kept by a changed record: ... also after a checkpoint", matches!(r, Err(StoreError::Conflict(_))) && untouched(&s));
     drop(s);
     rm(&dir);
 }
@@ -1792,6 +1806,70 @@ fn bad_name_any_case(t: &mut T) {
     t.check("bad name, any case: repair starts again from the log", s.as_ref().is_ok_and(|s| s.get("c", "late") == Some(rec(99))));
     drop(s);
     let files = files_of(&dir);
-    t.check("bad name, any case: the page file is kept as data.bad.2, DATA.BAD as it was", has(&files, "data.bad.2") && !has(&files, "data.bad") && plat::read_file(&upper).is_some_and(|x| x == b"an older file kept aside"));
+    t.check("bad name, any case: the page file is kept as data.bad.2, DATA.BAD as it was", has(&files, "data.bad.2") && !has(&files, "data.bad") && plat::read_file(&plat::fs::join(&dir, "data.bad.2")).is_some_and(|x| x == b) && plat::read_file(&upper).is_some_and(|x| x == b"an older file kept aside"));
+    rm(&dir);
+}
+
+/// a log of 0.2 without a snapshot: its first frame, read in the clear, shows the store's kind,
+/// so a second frame whose magic says sealed (outside its digest) is damage -- Corrupt, and
+/// repair converts the first -- not another key that repair cannot touch
+fn legacy_kind_in_segment(t: &mut T) {
+    let dir = tmp("store3-legacy-kind");
+    let _ = plat::fs::mkdir_private(&dir);
+    let mut log = raw_frame(b"BCW1", 1, br#"[["put","c","a",{"n":1}]]"#);
+    let mut second = raw_frame(b"BCW1", 2, br#"[["put","c","b",{"n":2}]]"#);
+    second[3] = b'2';
+    log.extend(&second);
+    let _ = plat::write_file(&plat::fs::join(&dir, "wal-0000000000000001.log"), &log);
+    t.check("legacy, kind in a segment: Corrupt, not Key", matches!(Store::open_with(&dir, opts()), Err(StoreError::Corrupt(_))));
+    t.check("legacy, kind in a segment: repair converts the frame before", Store::open_with(&dir, Options { repair: true, ..opts() }).is_ok_and(|s| s.recovery().migrated && s.count("c") == 1 && s.get("c", "a") == Some(Value::object([("n", Value::u64(1))]))));
+    rm(&dir);
+}
+
+/// a record of 40 KB (an overflow chain) replaced by a small one in the log, its chain damaged:
+/// a repair whose replay writes a checkpoint (the threshold tiny) meets the damage when it frees
+/// the chain -- it goes on to the tolerant rewrite and keeps the new value instead of failing
+fn replay_over_damaged_chain(t: &mut T) {
+    let dir = tmp("store3-damaged-chain");
+    let big = Value::object([("s", Value::string("q".repeat(40_000)))]);
+    {
+        let Some(s) = opened(t, &dir, Store::open_with(&dir, Options { snapshot_bytes: 64 << 20, ..opts() })) else { return };
+        let _ = s.put("c", "other", rec(1));
+        let _ = s.put("c", "big", big);
+        let _ = s.compact();
+        let _ = s.put("c", "big", rec(7));
+    }
+    // a page of the chain: kind 3, full of q
+    let path = data_of(&dir);
+    let b = plat::read_file(&path).unwrap_or_default();
+    let page = (2..b.len() / 4096).map(|p| p * 4096).find(|&p| b[p] == 3 && b[p + 200..p + 260].iter().all(|&x| x == b'q'));
+    t.check("damaged chain: (a page of the old value's chain damaged)", page.is_some_and(|at| flip(&path, at + 300)));
+    let s = Store::open_with(&dir, Options { repair: true, snapshot_bytes: 1, ..opts() });
+    t.check("damaged chain: repair keeps the new value", s.as_ref().is_ok_and(|s| s.get("c", "big") == Some(rec(7)) && s.get("c", "other") == Some(rec(1)) && s.check().is_ok()));
+    drop(s);
+    rm(&dir);
+}
+
+/// check() reads the entries of each index against the records (no reader shows an entry
+/// without its record): a store whose indexes match after deletes, updates and checkpoints
+/// passes -- the counterpart, an entry left behind, cannot be made through the API
+fn index_entries_checked(t: &mut T) {
+    let dir = tmp("store3-index-entries");
+    let Some(s) = opened(t, &dir, Store::open_with(&dir, opts())) else { return };
+    let _ = s.add_index("c", "tags", Index::field("tags"));
+    let _ = s.add_index("c", "u", Index::field("u").unique());
+    for i in 0..300u64 {
+        let tags: Vec<Value> = (0..i % 4).map(|k| Value::string(format!("t{}", (i + k) % 7))).collect();
+        let _ = s.put("c", &format!("r{i:03}"), Value::object([("tags", Value::Array(tags)), ("u", Value::u64(i))]));
+    }
+    let _ = s.compact();
+    for i in (0..300u64).step_by(3) {
+        let _ = s.delete("c", &format!("r{i:03}"));
+    }
+    for i in (1..300u64).step_by(5) {
+        let _ = s.put("c", &format!("r{i:03}"), Value::object([("tags", Value::Array(alloc::vec![Value::string("new")])), ("u", Value::u64(1000 + i))]));
+    }
+    t.check("index entries checked: a store whose indexes match passes check()", s.compact().is_ok() && s.check().is_ok());
+    drop(s);
     rm(&dir);
 }

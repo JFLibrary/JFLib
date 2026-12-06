@@ -47389,7 +47389,8 @@ back).
 - **`fn check(&self) -> StoreResult<()>`**
   read the pages of the current trees from the disk (not from the cache) and check them,
   both meta slots (the active one holds the meta page the store runs on, the other no newer
-  one), the stored free list, the order of every tree and the counts -> Corrupt
+  one), the stored free list, the order of every tree, the counts and every index entry
+  against the records (each names a record whose keys hold it) -> Corrupt
   with what is wrong (then also damage()); Io when a read failed and nothing was found
   damaged.  Pages only the checkpoint before still holds (for a repair) are not read
 - **`fn rekey(&self, key: Option<&[u8; 32]>) -> StoreResult<()>`**

@@ -380,9 +380,10 @@ fn old_pages(t: &mut T) {
     }
     let differs = mixed != b;
     let _ = plat::write_file(&path, &mixed);
+    // (damage either way: an I/O error of check() is no finding)
     let found = differs && match Store::open_with(&dir, opts()) {
         Err(StoreError::Corrupt(_)) => true,
-        Ok(s) => s.check().is_err(),
+        Ok(s) => matches!(s.check(), Err(StoreError::Corrupt(_))),
         Err(_) => false,
     };
     t.check("old pages under the newest meta page are found", found);

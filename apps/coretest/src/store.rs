@@ -515,13 +515,16 @@ fn index_model(t: &mut T) {
 // ------------------------------------------------------------------ encryption at rest
 
 /// whether any file below dir holds `needle`
+/// whether a file below dir holds `needle` -- true also when a folder or file cannot be read
+/// (a check for "nothing in the clear" must not pass on what it could not see)
 pub(crate) fn holds(dir: &str, needle: &[u8]) -> bool {
-    plat::fs::read_dir(dir).unwrap_or_default().into_iter().any(|e| {
+    let Some(list) = plat::fs::read_dir(dir) else { return true };
+    list.into_iter().any(|e| {
         let p = plat::fs::join(dir, &e.name);
         if e.kind == plat::fs::FileKind::Dir {
             holds(&p, needle)
         } else {
-            plat::read_file(&p).is_some_and(|b| b.windows(needle.len()).any(|w| w == needle))
+            plat::read_file(&p).is_none_or(|b| b.windows(needle.len()).any(|w| w == needle))
         }
     })
 }
@@ -656,7 +659,13 @@ fn rekey_no_log(t: &mut T) {
             let _ = s.put("secrets", &format!("s{}", i), secret_rec(i));
         }
         let block = plat::fs::join(&dir, "data.new");
-        let _ = plat::fs::mkdir_private(&block);
+        // (the folder that blocks it must be there, else another failure could pass for it)
+        if !plat::fs::mkdir_private(&block) {
+            t.check("rekey without a new page file: (the folder in its place)", false);
+            drop(s);
+            rm(&dir);
+            return;
+        }
         t.check("rekey without a new page file: an error", s.rekey(Some(&k)).is_err() && !s.encrypted());
         t.check("rekey without a new page file: still writes", s.put("secrets", "after", secret_rec(9)).is_ok());
         block

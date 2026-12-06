@@ -122,11 +122,13 @@ pub fn bench() -> i32 {
         say(&format!("ds-bench load: {n} records in {:.0} ms, {} MB on disk, memory {}\n", ms(t0), disk(dir), memory()));
         return 0;
     }
-    // a folder of 0.2's files and no data.jfs: 0.3 converts it at the open (and 0.2 cannot read
-    // the result), so only with --old-store -- the build of 0.2 needs it for its own store too
+    // a folder with files of 0.2: 0.3 converts it at the open, or removes them after a conversion
+    // cut off (and 0.2 cannot read the result), so only with --old-store -- the build of 0.2
+    // needs it for its own store too
     let names: Vec<String> = plat::fs::read_dir(dir).unwrap_or_default().into_iter().map(|e| e.name).collect();
     let old = names.iter().any(|n| (n.starts_with("snap-") && n.ends_with(".bcs")) || (n.starts_with("wal-") && n.ends_with(".log")));
-    if old && !names.iter().any(|n| n == "data.jfs") && !a.iter().any(|x| x == "--old-store") {
+    // (beside data.jfs too: a conversion cut off before it removed them, which the open finishes)
+    if old && !a.iter().any(|x| x == "--old-store") {
         say(&format!("ds-bench: {dir} holds a store of 0.2, which this build would convert: pass --old-store (with a copy, for 0.3)\n"));
         return 2;
     }

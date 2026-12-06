@@ -1022,11 +1022,61 @@ impl State {
             if (out.lost.len(), out.ios) == before && n != c.count {
                 out.lost.push(format!("{}: {} records in the tree, {} in the catalog", name, n, c.count));
             }
-            for ix in c.idx.values() {
+            for (iname, ix) in c.idx.iter() {
+                let before = (out.lost.len(), out.ios);
                 btree::verify(pager, ix.root, out);
+                // (its entries against the records only where both trees read whole)
+                if (out.lost.len(), out.ios) == before {
+                    verify_index(pager, c.root, ix.root, &format!("{}.{}", name, iname), out);
+                }
             }
         }
         out.lost.dedup();
+    }
+}
+
+/// the entries of an index tree against the records of its collection's tree, both of the meta
+/// page in use (the changes in memory are in neither): each forward entry names a record and is
+/// in that record's reverse entry, each reverse entry's keys have their forward entries -- an
+/// entry left behind for a deleted record, or one a record's keys do not hold, is found here
+/// (no reader shows it: find and range pass over an id without a record)
+fn verify_index(pg: &mut Pager, records: Option<Ptr>, root: Option<Ptr>, label: &str, out: &mut Faults) {
+    let mut after: Option<Vec<u8>> = None;
+    let r = (|| -> StoreResult<Option<String>> {
+        loop {
+            let part = chunk(pg, root, after.as_deref())?;
+            let Some(last) = part.last() else { return Ok(None) };
+            after = Some(last.0.clone());
+            for (k, v) in part {
+                match k.first() {
+                    Some(1) => {
+                        let Some(id) = index::fwd_id(&k) else { return Ok(Some(format!("{}: an entry whose id cannot be read", label))) };
+                        if !btree::contains(pg, records, id.as_bytes())? {
+                            return Ok(Some(format!("{}: an entry for {}, which is no record", label, id)));
+                        }
+                        let e = &k[1..k.len() - id.len()];
+                        let keys = btree::get(pg, root, &index::rev_key(id))?;
+                        if !keys.is_some_and(|keys| index::split(&keys).contains(&e)) {
+                            return Ok(Some(format!("{}: an entry of {} that its keys do not hold", label, id)));
+                        }
+                    }
+                    Some(2) => {
+                        let Ok(id) = core::str::from_utf8(&k[1..]) else { return Ok(Some(format!("{}: keys of an id that is no UTF-8", label))) };
+                        for e in index::split(&v) {
+                            if !btree::contains(pg, root, &index::fwd_key(e, id))? {
+                                return Ok(Some(format!("{}: a key of {} without its entry", label, id)));
+                            }
+                        }
+                    }
+                    _ => return Ok(Some(format!("{}: an entry of no kind", label))),
+                }
+            }
+        }
+    })();
+    match r {
+        Ok(None) => {}
+        Ok(Some(why)) => out.lost.push(why),
+        Err(e) => out.push(e),
     }
 }
 
@@ -1837,6 +1887,7 @@ impl Store {
         // as it goes)
         let mut replayed = 0u64;
         let mut failure: Option<StoreError> = None;
+        let unsettled_catalog = (lost_catalog || matches!(claim, Claim::Conflict(true))).then_some(());
         let mut last = seq;
         // (the frames the pass above took: the log up to where it was cut, read again)
         let _ = wal::frames(&wal_bytes[..kept.min(wal_bytes.len())], seq, keys.as_ref(), checked, true, first_free, &mut last, &mut |s, p| {
@@ -1850,12 +1901,18 @@ impl Store {
                     rec.frames_replayed += 1;
                     replayed += p.len() as u64;
                     // (also in a repair, while no damage is known -- with damage the trees cannot
-                    // take a checkpoint, and the changes wait for the tolerant rewrite)
-                    if st.failed.is_none() && st.damage.is_none() && (replayed > opts.snapshot_bytes || st.idx_over as u64 > opts.snapshot_bytes) {
-                        // one that fails ends the open (the log is intact: the next one tries again)
-                        // instead of letting the changes in memory grow past the threshold
-                        if let Err(e) = st.write_checkpoint() {
-                            failure = Some(e);
+                    // take a checkpoint, and the changes wait for the tolerant rewrite; and not
+                    // over a catalog in doubt -- a tie of two meta pages, or one lost: the log may
+                    // have been written against the other one, and its indexes are built anew)
+                    if unsettled_catalog.is_none() && st.failed.is_none() && st.damage.is_none() && (replayed > opts.snapshot_bytes || st.idx_over as u64 > opts.snapshot_bytes) {
+                        match st.write_checkpoint() {
+                            Ok(()) => {}
+                            // damage it met (in a repair): noted by write_checkpoint, the changes
+                            // stay in memory for the tolerant rewrite
+                            Err(StoreError::Corrupt(_)) if opts.repair => {}
+                            // one that fails else ends the open (the log is intact: the next one
+                            // tries again) instead of letting the changes grow past the threshold
+                            Err(e) => failure = Some(e),
                         }
                         replayed = 0;
                     }
@@ -2143,7 +2200,8 @@ impl Store {
 
     /// read the pages of the current trees from the disk (not from the cache) and check them,
     /// both meta slots (the active one holds the meta page the store runs on, the other no newer
-    /// one), the stored free list, the order of every tree and the counts -> Corrupt
+    /// one), the stored free list, the order of every tree, the counts and every index entry
+    /// against the records (each names a record whose keys hold it) -> Corrupt
     /// with what is wrong (then also damage()); Io when a read failed and nothing was found
     /// damaged.  Pages only the checkpoint before still holds (for a repair) are not read
     pub fn check(&self) -> StoreResult<()> {

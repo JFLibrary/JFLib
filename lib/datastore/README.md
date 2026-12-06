@@ -181,7 +181,7 @@ writes. A log that cannot be synced, cut back after a failed write or emptied af
 transaction that failed may be there after the next open). An open that finds frames the meta
 page covers already (a crash cut off the emptying of the log) empties the log before anything
 is written behind them. `writable()` says whether the store still takes commits. `check()` reads the pages of
-the current trees, both meta slots (the active one must hold the meta page the store runs on, the other no newer one and no other page of the same generation) and the stored free list from the disk (not the pages only
+the current trees, both meta slots (the active one must hold the meta page the store runs on, the other no newer one and no other page of the same generation) and the stored free list from the disk, and every index entry against the records (each must name a record whose keys hold it) (not the pages only
 the checkpoint before still holds for a repair), `vacuum()`
 writes the page file anew without its free pages, and `recovery()` reports what was found and
 repaired.

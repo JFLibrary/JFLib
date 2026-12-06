@@ -72,6 +72,8 @@ fn frame_magic(b: &[u8]) -> bool {
 pub(crate) fn frames(bytes: &[u8], after: u64, keys: Option<&Keys>, checked: bool, strict: bool, first_free: bool, last: &mut u64, out: &mut dyn FnMut(u64, Vec<u8>), readable: &dyn Fn(&[u8]) -> bool) -> Scan {
     let mut i = 0usize;
     let mut first = true;
+    // (a frame read with these keys shows the store's kind for the frames after it)
+    let mut checked = checked;
     while i < bytes.len() {
         let rest = &bytes[i..];
         if rest.len() < FRAME_HEAD + FRAME_TAIL || !frame_magic(&rest[..4]) {
@@ -124,6 +126,7 @@ pub(crate) fn frames(bytes: &[u8], after: u64, keys: Option<&Keys>, checked: boo
                 return Scan::Damaged(i as u64, format!("unreadable frame {}", seq));
             }
             out(seq, plain);
+            checked = true;
         }
         *last = (*last).max(seq);
         i += total;

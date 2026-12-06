@@ -133,6 +133,11 @@ def main():
                 ok = False
                 break
             reader.join(timeout=WAIT_S)
+            if reader.is_alive():
+                # it may still take a confirmation in: the boundary is not known
+                print(f"round {r + 1}: the child's output was not read to its end within {WAIT_S} s")
+                ok = False
+                break
             ef.close()
             cur.update(child=None, reader=None, ef=None)
             if not killed(rc) and not seen["error"]:
@@ -145,9 +150,13 @@ def main():
             last = seen["last"]
             if a.keep:
                 # the store as the kill left it, before the verifier's open (its recovery steps and
-                # probe writes change it): kept beside as db-killed
+                # probe writes change it): kept beside as db-killed (none yet after a kill before
+                # the child made it)
                 shutil.rmtree(tmp / "db-killed", ignore_errors=True)
-                shutil.copytree(tmp / "db", tmp / "db-killed")
+                if (tmp / "db").exists():
+                    shutil.copytree(tmp / "db", tmp / "db-killed")
+                else:
+                    print(f"round {r + 1}: no store yet (killed before it was made)")
             # (bounded: an open or check that hangs is a failed round, not a run that never ends;
             # run kills the verifier when the time is up)
             try:
