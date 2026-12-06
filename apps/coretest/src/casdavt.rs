@@ -124,6 +124,30 @@ fn servers(t: &mut T, srv: &DavSrv) {
     srv.set_file(&z, b"zz");
     t.check("dav servers: a snapshot aside: listed and read", none.list(Kind::Snapshot).is_ok_and(|l| l.iter().any(|(n, size)| n == "z" && *size == 2)) && none.get(Kind::Snapshot, "z").ok().flatten().as_deref() == Some(&b"zz"[..]));
     t.check("dav servers: ... deleted with its old version (it would come back)", none.delete(Kind::Snapshot, "z").is_ok() && srv.file(&z).is_none() && none.list(Kind::Snapshot).is_ok_and(|l| !l.iter().any(|(n, _)| n == "z")));
+    // a delete cut off on the way leaves what was read before: the old versions aside go first
+    let y = format!("{}/snapshots/y.snap", p);
+    let y_old = format!("{}/tmp/y.snap.old.0000000000000001aaaaaaaa", p);
+    srv.set_file(&y, b"v2");
+    srv.set_file(&y_old, b"v1");
+    srv.sticky(Fault::DeleteFailTmp);
+    let r = none.delete(Kind::Snapshot, "y");
+    srv.clear();
+    t.check(&format!("dav servers: a delete whose removal of the old version fails: what is read stays the newest ({:?})", r.as_ref().err()), r.is_err() && none.get(Kind::Snapshot, "y").ok().flatten().as_deref() == Some(&b"v2"[..]));
+    t.check("dav servers: ... and goes through when tried again", none.delete(Kind::Snapshot, "y").is_ok() && srv.file(&y).is_none() && srv.file(&y_old).is_none());
+    // a writer that finishes a replacement just between a reader's two looks (the place empty,
+    // then tmp/ with nothing aside any more): the reader looks at the place again
+    let x = format!("{}/snapshots/x.snap", p);
+    let x_old = format!("{}/tmp/x.snap.old.0000000000000001aaaaaaaa", p);
+    let x_new = format!("{}/tmp/x.snap.0000000000000002bbbbbbbb", p);
+    for (what, read) in [("get", true), ("list", false)] {
+        srv.remove(&x);
+        srv.set_file(&x_old, b"old");
+        srv.set_file(&x_new, b"new");
+        srv.on_tmp_list(&x_new, &x, &x_old);
+        let found = if read { none.get(Kind::Snapshot, "x").ok().flatten().as_deref() == Some(&b"new"[..]) } else { none.list(Kind::Snapshot).is_ok_and(|l| l.iter().any(|(n, _)| n == "x")) };
+        t.check(&format!("dav servers: a replacement that finishes between the reader's looks: {} still finds it", what), found && srv.file(&x).is_some() && srv.file(&x_old).is_none());
+    }
+    srv.remove(&x);
     // a server that redirects a folder without its '/': stat of "dir/" asks with it
     srv.set_redirect_dirs(true);
     let d = dav(srv, PASSWORD, quick());
@@ -135,7 +159,8 @@ fn servers(t: &mut T, srv: &DavSrv) {
 fn layout(t: &mut T, srv: &DavSrv) {
     let files = srv.files("repos/one");
     t.check(&format!("dav layout: the files of a folder ({})", files.len()), files.iter().any(|f| f == "repos/one/repo.json") && files.iter().any(|f| f.starts_with("repos/one/snapshots/")) && files.iter().any(|f| f.starts_with("repos/one/index/")));
-    t.check("dav layout: packs below their first two characters", files.iter().filter(|f| f.starts_with("repos/one/data/")).all(|f| f.len() > 23 && f[15..17] == f[18..20] && f.ends_with(".pack")));
+    let packs: Vec<&String> = files.iter().filter(|f| f.starts_with("repos/one/data/")).collect();
+    t.check(&format!("dav layout: packs below their first two characters ({})", packs.len()), !packs.is_empty() && packs.iter().all(|f| f.len() > 23 && f[15..17] == f[18..20] && f.ends_with(".pack")));
     t.check("dav layout: nothing left in tmp/", !files.iter().any(|f| f.starts_with("repos/one/tmp/")));
     t.check("dav layout: the server's lock on LOCK, given up", files.iter().any(|f| f == "repos/one/LOCK") && !srv.locked("repos/one/LOCK"));
     t.check("dav layout: the class 1 repository has no LOCK, its lock objects are gone", !srv.files("repos/two").iter().any(|f| f.ends_with("/LOCK") || f.contains("/locks/")));
@@ -242,6 +267,37 @@ fn locks(t: &mut T, srv: &DavSrv) {
     for f in srv.files(&format!("{}/locks", p)) {
         srv.remove(&f);
     }
+    // a replacement whose lock is lost before its new version goes in place: the old one stays
+    // aside (a holder that lost the lock moves nothing back -- the next one may want the free
+    // name); the next holder puts it back
+    let r1 = format!("{}/snapshots/r1.snap", p);
+    let a = ds(srv, p).with_lock(DavLock::Objects).with_lock_times(every);
+    let g = a.lock();
+    let first = a.put(Kind::Snapshot, "r1", b"old");
+    srv.fault(Fault::MovePass);
+    srv.fault(Fault::MoveLost);
+    let r = a.put(Kind::Snapshot, "r1", b"new");
+    let left = srv.files(&format!("{}/tmp", p));
+    t.check(&format!("dav lock: the lock lost between the two MOVEs of a replacement: InUse, the old one left aside, not moved back ({:?}, {:?})", r.as_ref().err(), left), g.is_ok() && first.is_ok() && matches!(r, Err(CasError::InUse)) && srv.file(&r1).is_none() && left.len() == 1 && srv.file(&left[0]).as_deref() == Some(&b"old"[..]));
+    drop(g);
+    let g = ds(srv, p).with_lock(DavLock::Objects).lock();
+    t.check("dav lock: ... the next holder puts it back", g.is_ok() && srv.file(&r1).as_deref() == Some(&b"old"[..]) && srv.files(&format!("{}/tmp", p)).is_empty());
+    drop(g);
+    // the lock lost while the holder tidies tmp/ (a DELETE answered 503 while somebody took it):
+    // it stops and leaves the rest to the next holder
+    for n in ["a", "b"] {
+        let f = format!("{}/tmp/{}.pack.0011", p, n);
+        srv.set_file(&f, b"x");
+        srv.age(&f, 2 * 86_400);
+    }
+    srv.fault(Fault::DeleteLost);
+    let g = ds(srv, p).with_lock(DavLock::Objects).with_lock_times(every).lock();
+    let left = srv.files(&format!("{}/tmp", p));
+    t.check(&format!("dav lock: tidying tmp/ stops once the lock is lost ({:?})", left), g.is_ok() && srv.faults_used() && left.len() == 2);
+    drop(g);
+    for f in srv.files(&format!("{}/tmp", p)).into_iter().chain(srv.files(&format!("{}/locks", p))) {
+        srv.remove(&f);
+    }
 }
 
 fn faults(t: &mut T, srv: &DavSrv) {
@@ -323,7 +379,7 @@ fn faults(t: &mut T, srv: &DavSrv) {
     let _ = put(&mut w, &r.bytes(200_000));
     let _ = w.finish();
     let before = srv.files(p);
-    for (f, what) in [(Fault::CutXml, "cut short"), (Fault::NoSize, "without sizes"), (Fault::Deep, "too deep")] {
+    for (f, what) in [(Fault::CutXml, "cut short"), (Fault::NoSize, "without sizes"), (Fault::Deep, "too deep"), (Fault::NoSelf, "without the folder itself")] {
         srv.sticky(f);
         let g = repo.gc(&mut |_, _| true);
         srv.clear();

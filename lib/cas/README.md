@@ -59,16 +59,21 @@ let repo = Repo::open_in(S3Store::new(bucket, "office"), Unlock::Master(&key))?;
 The remote stores lay a repository out as `Folder` does, so a folder repository copied to a
 bucket as it is opens there, and back. Their lock is made of lock objects (`cas::remote::lock`):
 a holder writes one and lists the others twice, so of two that start at once at least one sees
-the other; a thread writes it again every five minutes, a lock object that has not been written
-for more than 30 minutes by the server's clock belongs to a holder that is gone (a listing
-without the server's time takes no lock). The name of a lock object carries its holder's time,
-so a newcomer with shorter times waits as long as the holder's lock lives. A holder that finds its lock object removed or stale by the
-server's clock, or could not refresh it for 25 minutes (counting the time the machine slept, and a
-refresh that only got through after that), has lost the repository, and every write of its store
-fails from then on; a write that failed for the moment is only tried again while the lock is
-still held. Nothing on S3 or WebDAV can refuse the writes of a holder that froze for longer than
+the other; a thread writes it again (every five minutes by default), and a lock object that has
+not been written for longer than its holder's lock lives (30 minutes by default; `LockTimes`
+through `with_lock_times` sets other times, up to a day) by the server's clock belongs to a
+holder that is gone (a listing without the server's time takes no lock). The name of a lock
+object carries its holder's time, so a newcomer with shorter times waits as long as the holder's
+lock lives. A holder that finds its lock object removed or stale by the server's clock, or could
+not refresh it for `lost_ms` (25 minutes by default; counting the time the machine slept, also
+with its clock set back, and a refresh that only got through after that), has lost the
+repository, and every write of its store fails from then on; a write that failed for the moment
+is only tried again while the lock is still held. A lock whose taking took that long is not
+handed out. Nothing on S3 or WebDAV can refuse the writes of a holder that froze for longer than
 the lock lives, so the lock keeps apart holders that follow it, not one that was stopped in the
-middle of a write. Another store that keeps objects by name (SFTP, a database)
+middle of a write; nor can it stop a client with a connection pool from sending a write once
+more by itself (give the stores a client without a pool). A listing is as whole as the server
+makes it: one that counts less in `KeyCount` than S3 does can leave keys out unseen. Another store that keeps objects by name (SFTP, a database)
 implements `Store` and can use the same lock through `LockRoom`, or keep a lock the server holds
 itself through `LockKeeper`.
 
@@ -79,9 +84,13 @@ saved again replace a file, and WebDAV removes the target of a move that overwri
 the old version is moved aside into `tmp/` first, the new one onto the free name, and the old one
 removed; a failure on the way moves the old one back. Where even that fails, the store reads the
 old version from `tmp/` and the next holder of the lock puts it back. A new version that never
-got into place is never read. Where the server has locks
-(class 2) the repository is held by its lock on `LOCK`, renewed like the lock objects, which the
-store uses everywhere else.
+got into place is never read; a reader that finds neither looks at the place again (the
+replacement may have just finished), and a delete removes the old versions aside first. Where the
+server has locks (class 2) the repository is held by its lock on `LOCK`, renewed like the lock
+objects, which the store uses everywhere else (`DavLock::Auto`, the default). The server's lock
+and lock objects do not see each other: every holder of a repository must take it the same way,
+so a program that forces `DavLock::Objects` on a server with class 2 must do so for all of
+them.
 
 A store keeps four rules. A `put` is atomic and durable: once it returns, the whole object is
 there, also after a crash, and a failed one leaves the old object or none, never a part of one.

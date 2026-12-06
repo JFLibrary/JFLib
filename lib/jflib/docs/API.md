@@ -28805,7 +28805,8 @@ plat -- the platform layer: one module per OS with the same functions  [src/plat
 
   process: entry point (calls the app's jfgui_main), args(), arg_value(name), exit(code),
            std_start() (feature std: the start of a program with std, from its fn main),
-           write_stdout / write_stderr, time_us(), sleep_ms(ms), date()
+           write_stdout / write_stderr, time_us(), boot_time_us() (the machine's sleep
+           counted), sleep_ms(ms), date()
   environment: env(name) (= getenv), setenv(name, Some / None), config_dir(), temp_dir(), cwd()
   folders: user_dir(DIR_DOCUMENTS ..) (desktop, documents, downloads, pictures, music,
            videos: Known Folders / XDG user dirs), log_dir()                  (dirs.rs)
@@ -34933,6 +34934,10 @@ threads, wake-up: win_thread.rs; the user32/gdi32 windows: win_api.rs)
 
 - **`fn time_us() -> u64`**
 
+- **`fn boot_time_us() -> u64`**
+  microseconds since boot, the time the machine slept or hibernated included (GetTickCount64:
+  milliseconds of the interrupt time, which goes on asleep)
+
 - **`fn sleep_ms(ms: u32)`**
 
 - **`fn to_wide(s: &str) -> Vec<u16>`**
@@ -36335,6 +36340,10 @@ information: linux_thread.rs; windows: linux_disp.rs (Wayland / X11 backends).
 
 - **`fn time_us() -> u64`**
 
+- **`fn boot_time_us() -> u64`**
+  microseconds since boot, the time the machine slept included (CLOCK_BOOTTIME; time_us's
+  CLOCK_MONOTONIC stands still while it sleeps)
+
 - **`fn unix_time_ns() -> i64`**
   wall-clock time: nanoseconds since 1970-01-01 00:00 UTC (CLOCK_REALTIME)
 
@@ -37500,6 +37509,10 @@ _NSGetEnviron, so a program with std reads the same.
 
 - **`fn time_us() -> u64`**
   monotonic time in microseconds (CLOCK_MONOTONIC)
+
+- **`fn boot_time_us() -> u64`**
+  microseconds since boot, the time the machine slept included: Darwin's CLOCK_MONOTONIC goes
+  on while it sleeps (CLOCK_UPTIME_RAW would not), so this is time_us
 
 - **`fn unix_time_ns() -> i64`**
   wall-clock time: nanoseconds since 1970-01-01 00:00 UTC (CLOCK_REALTIME)
@@ -38781,6 +38794,13 @@ REQUEST_UNSAVED: u32 = 22
 
 - **`fn unix_time_ns() -> i64`**
   (Android) wall-clock time: nanoseconds since 1970-01-01 00:00 UTC (Bionic's CLOCK_REALTIME)
+
+- **`fn boot_time_us() -> u64`**
+  (Android) microseconds since boot, the time the device slept included (Bionic's
+  CLOCK_BOOTTIME; time_us's monotonic clock stands still in deep sleep)
+
+- **`fn boot_time_us() -> u64`**
+  (browser) the host's performance clock, as time_us: a page has no clock of the machine's sleep
 
 - **`fn unix_time_ns() -> i64`**
   Wall-clock time from the host calendar: nanoseconds since 1970-01-01 00:00 UTC.
@@ -57976,9 +57996,11 @@ and for WebDAV, on netio's HTTP client
              lock / refresh / unlock, options (its classes); Basic authentication (over https
              or to this machine, never in the clear to another)
   s3         Bucket::new(Config, netio::client::Client): get, get_range, head, put, delete
-             (put_if / delete_if), list (ListObjectsV2, every page, a broken listing is an
-             error, never a part of one), the server's clock; Config::aws(region, bucket, credentials) or
-             Config::path_style(endpoint, ..) for MinIO, Ceph, Garage, R2 ...
+             (put_if / delete_if), list (ListObjectsV2, every page; a listing found broken
+             is an error, never a part of one -- one whose server counts less in KeyCount
+             than S3 can leave keys out unseen, s3's header), the server's clock;
+             Config::aws(region, bucket, credentials) or Config::path_style(endpoint, ..)
+             for MinIO, Ceph, Garage, R2 ...
   sigv4      AWS Signature Version 4 on the headers: Credentials, sign, its steps
   Error      what a call of this crate ends with (NotFound, Exists, Locked, Denied, Server,
              Protocol, Http)
@@ -57997,7 +58019,8 @@ Nothing a server answers is trusted further than it is checked: lengths against
 Content-Length and Content-Range, every page of a listing against the prefix asked for and the
 tokens before it, every entry of a PROPFIND against the folder asked for, sizes and times
 parsed strictly.  A body that ends early, a range that is
-not the one asked for and a listing that is cut short are errors.
+not the one asked for and a listing that is cut short where it can be seen are errors (an S3
+page without KeyCount, or one counting the keys alone, can leave entries out unseen).
 ```
 
 ### `netfs` crate root
@@ -58227,9 +58250,11 @@ starts after, a 200 to a ranged GET (a server that ignores Range) is cut here; a
 page must come with its length, its every key must start with the prefix (and hold no
 delimiter beyond it), IsTruncated must be there, a KeyCount must match the entries, a
 truncated page must name a continuation token that no page before named -- anything else is
-Error::Protocol.  What no check can find: a page that says it is the last (IsTruncated false)
-and leaves keys out without a KeyCount that counts them -- S3 always sends KeyCount, but a
-server may leave it out (rclone serve s3 does on an empty listing), so a missing one is taken.
+Error::Protocol.  What no check can find: a page -- any, not only the last -- that leaves keys
+out without a KeyCount that counts them (S3 always sends KeyCount, but a server may leave it
+out, rclone serve s3 does on an empty listing, so a missing one is taken), and a page with
+common prefixes whose KeyCount counts the keys alone (some servers count so) and leaves a
+prefix out.  A listing from such a server is as whole as the server makes it.
 Keys come URL-encoded (encoding-type=url: a key with characters XML 1.0 cannot carry still
 lists) and are decoded once where the server says it encoded them.  404 is NotFound for
 objects, but NoSuchBucket is an error (a bucket that is gone is not an empty one; a HEAD has no
@@ -58299,7 +58324,11 @@ GET, HEAD, PUT of the same bytes, DELETE).
   store an object (replacing one of the same key)
 - **`fn put_if(&self, key: &str, data: &[u8], go: &dyn Fn() -> bool) -> Result<()>`**
   put, asking `go` before every try after the first: a write the caller may no longer make
-  (cas: its lock lost meanwhile) is not tried again, and the failure before is the answer
+  (cas: its lock lost meanwhile) is not tried again, and the failure before is the answer.
+  (A client with a connection pool sends a request once more by itself, at once, when a
+  kept connection turns out closed before any answer -- netio's rule for idempotent
+  requests, PUT and DELETE among them: a caller that must not have a write repeated after
+  its check gives the bucket a client without a pool, as Client::new is.)
 - **`fn delete(&self, key: &str) -> Result<()>`**
   remove an object; one that is not there is fine
 - **`fn delete_if(&self, key: &str, go: &dyn Fn() -> bool) -> Result<()>`**
@@ -58799,10 +58828,15 @@ write in place.  Packs and indexes never replace anything (their names are new).
 and a snapshot saved again do, and a MOVE that overwrites removes the target first (RFC 4918
 9.9.3) -- cut off in between, neither version would be in place.  So the old one is moved aside
 first (tmp/<file>.old.<time><random>, a rename), the new one moved onto the free name, the old
-one removed; a failure on the way moves the old one back.  Where even that fails, the old one
-lies whole in tmp/: get and list take it from there while the object is missing (the newest,
-for get), and the next holder of the lock puts it back.  A new version that never got in place
-is never read (it was not stored as far as anyone was told).  MOVE is not idempotent, so netfs
+one removed; a failure on the way moves the old one back -- while the lock is held: a holder
+that lost it leaves the old one aside (the next one may want the free name).  Where it stays,
+the old one lies whole in tmp/: get and list take it from there while the object is missing
+(the newest, for get), and the next holder of the lock puts it back.  A reader that finds
+neither looks at the place again (get: after tmp/; list: the place before and after tmp/), so
+a replacement that finishes between its looks is not taken for a missing object.  A delete
+removes the old versions aside first, oldest first: cut off on the way, what was read before is
+still read.  A new version that never got in place is never read (it was not stored as far as
+anyone was told).  MOVE is not idempotent, so netfs
 does not try it again: the store does, while its source is there and the lock still held
 (asked before every try), and knows one the server carried out with its answer lost by the
 source gone and the target there with the size.  Durable as far as the server makes a finished
@@ -58820,7 +58854,8 @@ holder of a repository must take it the same way (the server's lock and lock obj
 see each other); Auto does on the same server, and mixing them is the operator's to avoid.
 Taking the lock, the store puts back what was moved aside and is missing, removes what was
 moved aside of an object that is there, and removes other files of tmp/ older than a day (what
-a crash left).  Deletes are tried again only while the lock is held.  Listings: PROPFIND with
+a crash left) -- each removal asking the lock first, stopping once it is lost.  Deletes are
+tried again only while the lock is held.  Listings: PROPFIND with
 Depth 1, checked by netfs; one that fails is an error, never a part (gc).  A folder that is not
 there has no objects, as in Folder.
 ```
@@ -58900,13 +58935,18 @@ listing) and after them: one that ends after lost_ms counts for nothing (somebod
 taken the stale lock while it was on its way) and the lock is lost.  From then on every write
 of the store is InUse.  A write that comes after check_ms without a renewal renews first
 itself (a process that was suspended finds out before it writes, not at the thread's next
-turn).  The time since the last renewal is the larger of the monotonic
-clock's and the wall clock's (Stamp): the monotonic clock stands still while the machine
-sleeps (Linux, Apple), the wall clock goes on but may be set back; a wall clock set forward
-only makes the holder renew sooner or give up.  What remains: a write already on its way
-when the lock is lost -- a process frozen between that check and its write for longer than
-stale_s - check_ms, a request that takes that long, or a store that keeps a write back that
-long.  None of these stores can refuse the writes of a holder that lost its lock (no fencing
+turn).  The time since the last renewal is the largest of three clocks' (Stamp): the
+monotonic clock (stands still while the machine sleeps on Linux and Android), the clock since
+boot (plat::boot_time_us: counts the sleep and is never set back) and the wall clock (goes on,
+but may be set back); a clock that runs ahead only makes the holder renew sooner or give up.
+A lock whose taking itself took lost_ms (a slow LOCK or listing) is given up, not handed out.
+A renewal that comes back after its lock was given up (and another taken by the same state)
+changes nothing of the new one: each lock taken has its own generation.  What remains: a
+write already on its way when the lock is lost -- a process frozen between that check and its
+write for longer than stale_s - check_ms, a request that takes that long, a store that keeps a
+write back that long, or a client with a connection pool that sends a PUT or DELETE once more
+by itself when a kept connection turns out closed (netio; give such stores a client without a
+pool).  None of these stores can refuse the writes of a holder that lost its lock (no fencing
 token on S3, WebDAV or SFTP): the lock keeps holders that follow the protocol apart, it does
 not stop one that froze.  Lock objects are JSON: host, pid, created (the local clock, for
 people), stale_s, exclusive (true; room for shared locks of several writers later).
@@ -58956,19 +58996,20 @@ MAX_STALE_S: i64 = 86_400
   (at most MAX_STALE_S).
 
 - **`struct Stamp`**
-  A moment on two clocks: the monotonic one (never goes back, but stands still while the
-  machine sleeps on Linux and Apple) and the wall clock (goes on while it sleeps, but may be
-  set back or forward).
+  A moment on three clocks: the monotonic one (never goes back, but stands still while the
+  machine sleeps on Linux and Android), the one since boot (counts the sleep, never goes back)
+  and the wall clock (goes on while it sleeps, but may be set back or forward).
   - `mono_us: u64` -- plat::time_us
+  - `boot_us: u64` -- plat::boot_time_us
   - `wall_ns: i64` -- plat::unix_time_ns
 
 **`impl Stamp`**
 
 - **`fn now() -> Stamp`**
-  this moment on both clocks
+  this moment on all three clocks
 - **`fn since(self, earlier: Stamp) -> u64`**
-  Microseconds from `earlier` to this one: the larger of the two clocks' differences (a
-  sleep of the machine counts, a wall clock set back takes nothing away).
+  Microseconds from `earlier` to this one: the largest of the three clocks' differences (a
+  sleep of the machine counts, also with the wall clock set back meanwhile).
 
 - **`type Clock = fn() -> Stamp`**
   where a LockState reads the time (Stamp::now)
@@ -59034,11 +59075,13 @@ PREFIX/locks/<hex>.lock (remote::lock).  What the Store rules ask and how S3 giv
 is one PUT, atomic on the server, its body's SHA-256 signed (a body cut short is refused);
 durable when the PUT returned.  Reads see every write before them (S3's strong consistency
 since December 2020; a service with weaker consistency can lose the lock's guarantee too).
-A listing that fails or comes back broken is an error, never a part of the objects (gc
-would take the rest for unreferenced).  Puts and deletes check the lock first
-(LockState::check) and again before every try after a transient failure: InUse once it is
-lost.  init finds out with one listing whether the
-prefix holds anything (NotEmpty); S3 has no folders to make.
+A listing found broken is an error, never a part of the objects (gc would take the rest for
+unreferenced) -- as far as netfs can tell: a server whose KeyCount counts less than S3's can
+leave keys out unseen (netfs::s3's header), and gc on such a server is only as safe as its
+listings.  The lock objects are listed page by page, each aged by the Date of its own page.
+Puts and deletes check the lock first (LockState::check) and again before every try after a
+transient failure: InUse once it is lost.  init finds out with one listing whether the prefix
+holds anything (NotEmpty); S3 has no folders to make.
 ```
 
 - **`struct S3Store`**

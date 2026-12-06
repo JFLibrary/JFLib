@@ -15,10 +15,15 @@
 // and a snapshot saved again do, and a MOVE that overwrites removes the target first (RFC 4918
 // 9.9.3) -- cut off in between, neither version would be in place.  So the old one is moved aside
 // first (tmp/<file>.old.<time><random>, a rename), the new one moved onto the free name, the old
-// one removed; a failure on the way moves the old one back.  Where even that fails, the old one
-// lies whole in tmp/: get and list take it from there while the object is missing (the newest,
-// for get), and the next holder of the lock puts it back.  A new version that never got in place
-// is never read (it was not stored as far as anyone was told).  MOVE is not idempotent, so netfs
+// one removed; a failure on the way moves the old one back -- while the lock is held: a holder
+// that lost it leaves the old one aside (the next one may want the free name).  Where it stays,
+// the old one lies whole in tmp/: get and list take it from there while the object is missing
+// (the newest, for get), and the next holder of the lock puts it back.  A reader that finds
+// neither looks at the place again (get: after tmp/; list: the place before and after tmp/), so
+// a replacement that finishes between its looks is not taken for a missing object.  A delete
+// removes the old versions aside first, oldest first: cut off on the way, what was read before is
+// still read.  A new version that never got in place is never read (it was not stored as far as
+// anyone was told).  MOVE is not idempotent, so netfs
 // does not try it again: the store does, while its source is there and the lock still held
 // (asked before every try), and knows one the server carried out with its answer lost by the
 // source gone and the target there with the size.  Durable as far as the server makes a finished
@@ -36,7 +41,8 @@
 // see each other); Auto does on the same server, and mixing them is the operator's to avoid.
 // Taking the lock, the store puts back what was moved aside and is missing, removes what was
 // moved aside of an object that is there, and removes other files of tmp/ older than a day (what
-// a crash left).  Deletes are tried again only while the lock is held.  Listings: PROPFIND with
+// a crash left) -- each removal asking the lock first, stopping once it is lost.  Deletes are
+// tried again only while the lock is held.  Listings: PROPFIND with
 // Depth 1, checked by netfs; one that fails is an error, never a part (gc).  A folder that is not
 // there has no objects, as in Folder.
 use alloc::collections::{BTreeMap, BTreeSet};
@@ -326,12 +332,21 @@ impl DavStore {
     fn tidy_tmp(&self) {
         let i = &self.inner;
         let Ok((files, now)) = self.tmp_files() else { return };
+        // (each removal asks the lock first and before its tries again: a holder that lost it
+        // stops and leaves the rest to the next one)
+        let remove = |path: &str| -> bool {
+            if self.lock.check().is_err() {
+                return false;
+            }
+            let _ = i.dav.delete_if(path, &|| self.lock.check().is_ok());
+            !self.lock.lost()
+        };
         // leaf -> whether its other old versions may go
         let mut done: BTreeMap<String, bool> = BTreeMap::new();
         for e in &files {
             let Some((leaf, _)) = e.name().split_once(ASIDE) else {
-                if now.is_some_and(|n| n.saturating_sub(e.modified) >= TMP_STALE_S) {
-                    let _ = i.dav.delete(&e.path);
+                if now.is_some_and(|n| n.saturating_sub(e.modified) >= TMP_STALE_S) && !remove(&e.path) {
+                    return;
                 }
                 continue;
             };
@@ -351,10 +366,34 @@ impl DavStore {
                     g
                 }
             };
-            if go {
-                let _ = i.dav.delete(&e.path);
+            if go && !remove(&e.path) {
+                return;
             }
         }
+    }
+
+    // The objects of a kind a replacement sets aside (repo.json, snapshots): those in place and
+    // the old versions aside whose object is missing.  The place is listed before and after
+    // tmp/: a replacement under way has its object either aside while tmp/ is listed, or in
+    // place again by the second listing (a reader without the lock never misses one that is
+    // being replaced; one replaced twice within a listing remains possible).
+    fn listed_aside(&self, kind: Kind, dir: &str) -> CasResult<Vec<(String, u64)>> {
+        let mut out = self.listed(kind, dir)?;
+        let (files, _) = self.tmp_files()?;
+        for (n, size) in self.listed(kind, dir)? {
+            if !out.iter().any(|(m, _)| *m == n) {
+                out.push((n, size));
+            }
+        }
+        for e in files {
+            let Some((leaf, _)) = e.name().split_once(ASIDE) else { continue };
+            if let Some((k, id)) = aside_of(leaf) {
+                if k == kind && !out.iter().any(|(n, _)| *n == id) {
+                    out.push((id, e.size));
+                }
+            }
+        }
+        Ok(out)
     }
 
     // InUse once the lock is lost, else `e`
@@ -421,15 +460,21 @@ impl Store for DavStore {
     fn get(&self, kind: Kind, name: &str) -> CasResult<Option<Vec<u8>>> {
         let i = &self.inner;
         let key = self.key(kind, name)?;
-        match i.dav.get(&key).map_err(|e| i.err("cannot read", e))? {
-            Some(b) => Ok(Some(b)),
-            // (a replacement that left its old version in tmp/)
-            None if matches!(kind, Kind::Config | Kind::Snapshot) => match self.aside(key.rsplit('/').next().unwrap_or(""))?.first() {
-                Some(e) => i.dav.get(&e.path).map_err(|err| i.err("cannot read", err)),
-                None => Ok(None),
-            },
-            None => Ok(None),
+        let read = |path: &str| i.dav.get(path).map_err(|e| i.err("cannot read", e));
+        if let Some(b) = read(&key)? {
+            return Ok(Some(b));
         }
+        if !matches!(kind, Kind::Config | Kind::Snapshot) {
+            return Ok(None);
+        }
+        // a replacement that left its old version in tmp/ -- or one under way, whose new
+        // version is in place by the time its old one has gone from tmp/: the place again
+        if let Some(e) = self.aside(key.rsplit('/').next().unwrap_or(""))?.first() {
+            if let Some(b) = read(&e.path)? {
+                return Ok(Some(b));
+            }
+        }
+        read(&key)
     }
 
     fn get_range(&self, kind: Kind, name: &str, off: u64, len: usize) -> CasResult<Vec<u8>> {
@@ -479,7 +524,9 @@ impl Store for DavStore {
         let aside = i.at(&format!("tmp/{}{}{}", leaf, ASIDE, tmp_suffix()));
         self.shift(&key, &aside, old_size, false).map_err(|e| self.lost_or(undo(e)))?;
         if let Err(e) = self.shift(&tmp, &key, size, false) {
-            let _ = i.dav.move_to(&aside, &key, false);
+            // (back only while the lock is held: else it stays in tmp/ for the next holder,
+            // whose own writes may want the free name)
+            let _ = self.shift(&aside, &key, old_size, false);
             return Err(self.lost_or(undo(e)));
         }
         let _ = i.dav.delete(&aside);
@@ -491,33 +538,22 @@ impl Store for DavStore {
         let key = self.key(kind, name)?;
         self.lock.check()?;
         // (the lock asked again before every try: one lost meanwhile removes nothing more)
-        i.dav.delete_if(&key, &|| self.lock.check().is_ok()).map_err(|e| self.lost_or(i.err("cannot delete", e)))?;
-        // an old version left aside would else come back in its place
+        let go = || self.lock.check().is_ok();
+        // old versions left aside first, oldest first (they would else come back in its place):
+        // cut off on the way, what was read before is still what is read
         if matches!(kind, Kind::Config | Kind::Snapshot) {
-            for e in self.aside(key.rsplit('/').next().unwrap_or(""))? {
-                i.dav.delete_if(&e.path, &|| self.lock.check().is_ok()).map_err(|err| self.lost_or(i.err("cannot delete", err)))?;
+            for e in self.aside(key.rsplit('/').next().unwrap_or(""))?.iter().rev() {
+                i.dav.delete_if(&e.path, &go).map_err(|err| self.lost_or(i.err("cannot delete", err)))?;
             }
         }
-        Ok(())
+        i.dav.delete_if(&key, &go).map_err(|e| self.lost_or(i.err("cannot delete", e)))
     }
 
     fn list(&self, kind: Kind) -> CasResult<Vec<(String, u64)>> {
         match kind {
-            Kind::Config => self.listed(kind, ""),
+            Kind::Config => self.listed_aside(kind, ""),
             Kind::Index => self.listed(kind, "index"),
-            Kind::Snapshot => {
-                let mut out = self.listed(kind, "snapshots")?;
-                // a snapshot saved again whose old version is left in tmp/ (newest first)
-                for e in self.tmp_files()?.0 {
-                    let Some((leaf, _)) = e.name().split_once(ASIDE) else { continue };
-                    if let Some((Kind::Snapshot, id)) = aside_of(leaf) {
-                        if !out.iter().any(|(n, _)| *n == id) {
-                            out.push((id, e.size));
-                        }
-                    }
-                }
-                Ok(out)
-            }
+            Kind::Snapshot => self.listed_aside(kind, "snapshots"),
             Kind::Pack => {
                 let i = &self.inner;
                 let (dirs, _) = i.files(&i.at("data"))?;

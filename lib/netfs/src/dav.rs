@@ -163,11 +163,12 @@ pub struct Dav {
     clear: bool,
 }
 
-/// whether a host is this machine (a loopback address, localhost), where http does not leave it
+/// Whether a host is this machine (a loopback address, localhost), where http does not leave it
+/// -- by netio's own rule for going past a proxy (netio::proxy::Proxy::bypass, written the same:
+/// a host it would send through a proxy is never this machine here).
 fn this_machine(host: &str) -> bool {
     let h = host.trim_end_matches('.');
-    let h = h.strip_prefix('[').and_then(|h| h.strip_suffix(']')).unwrap_or(h);
-    plat::net::IpAddr::parse(h.split('%').next().unwrap_or(h)).is_some_and(|a| a.is_loopback()) || h.eq_ignore_ascii_case("localhost") || h.to_ascii_lowercase().ends_with(".localhost")
+    plat::net::IpAddr::parse(h.split('%').next().unwrap_or(h)).is_some_and(|a| a.is_loopback()) || h == "localhost" || h.ends_with(".localhost")
 }
 
 impl Dav {
@@ -267,6 +268,11 @@ impl Dav {
         match ranged(self.send("GET", &self.url(path, false), &[("Range", &range)], &[])?, off, len) {
             Ok(r) => r,
             Err(r) if r.status == 404 => Err(Error::NotFound),
+            // (a 416 without the length: the file's size says whether the range lies past it)
+            Err(r) if r.status == 416 => match self.stat(path)? {
+                Some(e) if !e.dir => crate::past_end(off, e.size),
+                _ => Err(Error::NotFound),
+            },
             Err(r) => Err(fail(&r)),
         }
     }
@@ -343,15 +349,25 @@ impl Dav {
         let server_time = r.headers.get("date").and_then(http_time);
         let dir = dir.trim_matches('/');
         let mut entries = Vec::new();
+        // (the folder itself must be in the answer: a multistatus without it, empty or not, says
+        // nothing about the folder -- never taken for an empty one)
+        let mut me = false;
         for e in self.multistatus(r)? {
             if e.path == dir {
-                continue; // (the folder itself)
+                if !e.dir {
+                    return Err(Error::Protocol(format!("PROPFIND of {:?}: the folder itself is no collection", dir)));
+                }
+                me = true;
+                continue;
             }
             let rest = if dir.is_empty() { Some(e.path.as_str()) } else { e.path.strip_prefix(dir).and_then(|r| r.strip_prefix('/')) };
             match rest {
                 Some(r) if !r.is_empty() && !r.contains('/') => entries.push(e),
                 _ => return Err(Error::Protocol(format!("PROPFIND of {:?}: an entry that is not in it ({:?})", dir, e.path))),
             }
+        }
+        if !me {
+            return Err(Error::Protocol(format!("PROPFIND of {:?}: the answer leaves the folder itself out", dir)));
         }
         Ok(Listing { entries, server_time })
     }

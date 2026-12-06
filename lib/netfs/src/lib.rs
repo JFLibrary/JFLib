@@ -6,9 +6,11 @@
 //              lock / refresh / unlock, options (its classes); Basic authentication (over https
 //              or to this machine, never in the clear to another)
 //   s3         Bucket::new(Config, netio::client::Client): get, get_range, head, put, delete
-//              (put_if / delete_if), list (ListObjectsV2, every page, a broken listing is an
-//              error, never a part of one), the server's clock; Config::aws(region, bucket, credentials) or
-//              Config::path_style(endpoint, ..) for MinIO, Ceph, Garage, R2 ...
+//              (put_if / delete_if), list (ListObjectsV2, every page; a listing found broken
+//              is an error, never a part of one -- one whose server counts less in KeyCount
+//              than S3 can leave keys out unseen, s3's header), the server's clock;
+//              Config::aws(region, bucket, credentials) or Config::path_style(endpoint, ..)
+//              for MinIO, Ceph, Garage, R2 ...
 //   sigv4      AWS Signature Version 4 on the headers: Credentials, sign, its steps
 //   Error      what a call of this crate ends with (NotFound, Exists, Locked, Denied, Server,
 //              Protocol, Http)
@@ -27,7 +29,8 @@
 // Content-Length and Content-Range, every page of a listing against the prefix asked for and the
 // tokens before it, every entry of a PROPFIND against the folder asked for, sizes and times
 // parsed strictly.  A body that ends early, a range that is
-// not the one asked for and a listing that is cut short are errors.
+// not the one asked for and a listing that is cut short where it can be seen are errors (an S3
+// page without KeyCount, or one counting the keys alone, can leave entries out unseen).
 #![no_std]
 #![forbid(unsafe_code)]
 
@@ -188,7 +191,8 @@ fn unsatisfied(v: &str) -> Option<u64> {
 /// the object ends): a 206 must carry exactly that range, shorter only where the object's length
 /// it names ends; a 200 (a server that ignores Range) is the whole object and cut here; a 416 is
 /// a range at or after the end (nothing), unless the length it names says the range starts
-/// inside.  Other statuses are the caller's (Err(response)).
+/// inside.  Other statuses are the caller's (Err(response)), and so is a 416 that names no length
+/// (the caller asks for the object's size: it may lie inside).
 pub(crate) fn ranged(r: Response, off: u64, len: usize) -> core::result::Result<Result<Vec<u8>>, Response> {
     // (as the callers ask for it: off + len - 1, up to u64::MAX)
     let last = off.saturating_add((len as u64).saturating_sub(1));
@@ -209,7 +213,7 @@ pub(crate) fn ranged(r: Response, off: u64, len: usize) -> core::result::Result<
             Vec::from(&body[s..e])
         }),
         416 => match r.headers.get("content-range") {
-            None => Ok(Vec::new()),
+            None => return Err(r),
             Some(v) => match unsatisfied(v) {
                 Some(n) if off >= n => Ok(Vec::new()),
                 _ => protocol("a 416 whose Content-Range does not put the range after the end"),
@@ -217,6 +221,12 @@ pub(crate) fn ranged(r: Response, off: u64, len: usize) -> core::result::Result<
         },
         _ => return Err(r),
     })
+}
+
+/// what a 416 without a length means once the object's `size` is known: nothing for a range from
+/// `off` at or past its end, an error for one that starts inside
+pub(crate) fn past_end(off: u64, size: u64) -> Result<Vec<u8>> {
+    if off >= size { Ok(Vec::new()) } else { protocol("a 416 for a range that starts inside the object") }
 }
 
 /// A request tried again after transient failures (the connection, Retry::status_transient),

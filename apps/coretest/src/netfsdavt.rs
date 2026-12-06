@@ -91,6 +91,14 @@ fn files(t: &mut T, srv: &DavSrv) {
     let far = Config::new("http://192.0.2.1/dav/", USER, PASSWORD).map(|cfg| Dav::new(cfg, c).with_retry(Retry::NONE));
     let r = far.as_ref().map(|d| d.get("x"));
     t.check(&format!("dav: Basic authentication over http to another machine: refused before it is sent ({:?})", r), matches!(r, Some(Err(Error::Http(netio::client::HttpError::Url(_))))));
+    // a host set by hand as "LOCALHOST": netio would send it through a proxy (its rule is the
+    // lower-case name), so it is no host of this machine here either
+    let mut cfg = Config::new(&srv.base(), USER, PASSWORD);
+    if let Some(c) = cfg.as_mut() {
+        c.base.host = String::from("LOCALHOST");
+    }
+    let r = cfg.map(|c| Dav::new(c, Client::new()).with_retry(Retry::NONE).get("x"));
+    t.check(&format!("dav: Basic authentication to \"LOCALHOST\" (not netio's localhost): refused ({:?})", r), matches!(r, Some(Err(Error::Http(netio::client::HttpError::Url(_))))));
 }
 
 fn locks(t: &mut T, srv: &DavSrv) {
@@ -177,8 +185,20 @@ fn faults(t: &mut T, srv: &DavSrv) {
     // MOVE is not tried again: one the server carried out whose answer was lost would find its
     // source gone (NotFound) or, not overwriting, its target there (Exists)
     srv.fault(Fault::MoveDone);
+    let before = srv.requests();
     let r = d.move_to("f/p1", "f/p2", false);
-    t.check(&format!("dav faults: a MOVE done whose answer is lost: the connection's error, not NotFound or Exists ({:?})", r), matches!(r, Err(Error::Http(_))) && srv.file("f/p1").is_none() && srv.file("f/p2").is_some());
+    let sent = srv.requests() - before;
+    t.check(&format!("dav faults: a MOVE done whose answer is lost: the connection's error, not NotFound or Exists, sent once ({:?}, {} requests)", r, sent), matches!(r, Err(Error::Http(_))) && sent == 1 && srv.file("f/p1").is_none() && srv.file("f/p2").is_some());
+    // a PROPFIND that leaves the folder itself out says nothing about it: never an empty folder
+    srv.fault(Fault::NoSelf);
+    let r = d.list("f");
+    t.check(&format!("dav faults: a PROPFIND without the folder itself: an error, not an empty listing ({:?})", r.as_ref().err()), matches!(r, Err(Error::Protocol(_))));
+    // a 416 without its length: the file's size decides
+    let _ = d.put("f/r.bin", &[7u8; 100]);
+    srv.fault(Fault::No416Length);
+    t.check("dav faults: a 416 without its length for a range inside the file: an error", matches!(d.get_range("f/r.bin", 10, 10), Err(Error::Protocol(_))));
+    srv.fault(Fault::No416Length);
+    t.eq("dav faults: ... for a range past its end: nothing", d.get_range("f/r.bin", 200, 10), Ok(Vec::new()));
     srv.fault(Fault::MoveBusy);
     let r = d.move_to("f/p2", "f/p1", false);
     t.check(&format!("dav faults: a MOVE answered 503: not tried again ({:?})", r), matches!(r, Err(Error::Server { status: 503, .. })) && srv.file("f/p2").is_some() && srv.faults_used());

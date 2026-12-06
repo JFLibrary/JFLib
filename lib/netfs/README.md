@@ -37,9 +37,11 @@ credentials carry their session token in `Credentials::session_token`.
 A WebDAV server is a base folder and a login:
 
 ```rust
-use jflib::netfs::dav::{Config, Dav};
+use jflib::netfs::dav::{Config as DavConfig, Dav};
+use jflib::netio::client::Client;
 
-let cfg = Config::new("https://cloud.example.org/remote.php/dav/files/anna/", "anna", &password).ok_or("bad URL")?;
+let client = Client::new().with_connector(jflib::netio::trust::system_connector(Vec::new()));
+let cfg = DavConfig::new("https://cloud.example.org/remote.php/dav/files/anna/", "anna", &password).ok_or("bad URL")?;
 let dav = Dav::new(cfg, client);
 dav.mkcol("Backups")?;
 dav.put("Backups/notes.txt", b"...")?;
@@ -64,9 +66,14 @@ ignores `Range` is handled by cutting the whole object. A listing is read page b
 every page must come with its length, hold only keys below the prefix, as many entries as its
 `KeyCount` says, say whether more follow and name a continuation token no page before named: a
 listing that is cut short, loops or does not parse is an error, never a part of the objects that
-looks like all of them. One gap remains: a last page that leaves keys out and has no `KeyCount`
-to count them. S3 always sends `KeyCount`, but some servers leave it out (rclone's on an empty
-listing), so a missing one has to be taken. Keys come URL-encoded, so a key with characters XML
+looks like all of them. Gaps remain where a server counts less: a page -- any, not only the
+last -- that leaves keys out and has no `KeyCount` to count them, and a page whose `KeyCount`
+counts the keys alone and leaves a common prefix out. S3 always sends `KeyCount` with both
+counted, but some servers leave it out (rclone's on an empty listing) or count only the keys, so
+both have to be taken; a listing from such a server is as whole as the server makes it. A common
+prefix more than one level below the prefix, a `Last-Modified` that is no date and a 416 for a
+range that starts inside the object (asked again by its size where the 416 names none) are
+errors. A PROPFIND answer must name the folder asked for itself, or it says nothing about it. Keys come URL-encoded, so a key with characters XML
 cannot carry still lists. A missing bucket is an error, not an empty one. A PROPFIND answer must list only
 entries directly in the folder asked for, give every file its size and time and carry no error
 status; anything else is an error too.
@@ -77,7 +84,11 @@ repeat, and of a `Dav` every one but taking a lock and MOVE. A MOVE the server c
 answer was lost would find its source gone on a second try, so the caller tries again itself and
 looks at source and target to know (`Dav::retry` gives the waits). `put_if` and `delete_if` ask
 the caller before every second try, so a write it may no longer make (its lock lost meanwhile)
-is not made. `Dav` sends Basic authentication over https, or over http only to this machine: to
+is not made -- but a client with a connection pool sends an unanswered request once more by
+itself when a kept connection turns out closed (netio, for PUT and DELETE too), so a caller whose
+writes must not be repeated after its check gives the store a client without a pool, as
+`Client::new` is. `Dav` sends Basic authentication over https, or over http only to this
+machine (by netio's own rule for going past a proxy: a loopback address, `localhost`): to
 another machine the password would go in the clear, and every request is refused. A server that refuses the local clock
 (`RequestTimeTooSkewed`) gives its own time, and the bucket signs with that from then on.
 

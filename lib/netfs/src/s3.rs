@@ -27,9 +27,11 @@
 // page must come with its length, its every key must start with the prefix (and hold no
 // delimiter beyond it), IsTruncated must be there, a KeyCount must match the entries, a
 // truncated page must name a continuation token that no page before named -- anything else is
-// Error::Protocol.  What no check can find: a page that says it is the last (IsTruncated false)
-// and leaves keys out without a KeyCount that counts them -- S3 always sends KeyCount, but a
-// server may leave it out (rclone serve s3 does on an empty listing), so a missing one is taken.
+// Error::Protocol.  What no check can find: a page -- any, not only the last -- that leaves keys
+// out without a KeyCount that counts them (S3 always sends KeyCount, but a server may leave it
+// out, rclone serve s3 does on an empty listing, so a missing one is taken), and a page with
+// common prefixes whose KeyCount counts the keys alone (some servers count so) and leaves a
+// prefix out.  A listing from such a server is as whole as the server makes it.
 // Keys come URL-encoded (encoding-type=url: a key with characters XML 1.0 cannot carry still
 // lists) and are decoded once where the server says it encoded them.  404 is NotFound for
 // objects, but NoSuchBucket is an error (a bucket that is gone is not an empty one; a HEAD has no
@@ -280,28 +282,48 @@ impl Bucket {
         match crate::ranged(self.send(&c)?, off, len) {
             Ok(r) => r,
             Err(r) if r.status == 404 => missing(&r).and(Err(Error::NotFound)),
+            // (a 416 without the length: the object's size says whether the range lies past it)
+            Err(r) if r.status == 416 => match self.head(key)? {
+                Some(o) => crate::past_end(off, o.size),
+                None => Err(Error::NotFound),
+            },
             Err(r) => Err(fail(&r)),
         }
     }
 
     /// size, time and ETag of an object; None when there is no such key
     pub fn head(&self, key: &str) -> Result<Option<Object>> {
+        self.head_again(key, true)
+    }
+
+    // `again`: a 404 is asked again with a GET (once)
+    fn head_again(&self, key: &str, again: bool) -> Result<Option<Object>> {
         let r = self.send(&Call::new("HEAD", Some(key)))?;
         match r.status {
             200 => {
                 let size = r.headers.content_length().ok().flatten().ok_or_else(|| Error::Protocol(String::from("HEAD without Content-Length")))?;
-                let modified = r.headers.get("last-modified").and_then(http_time).unwrap_or(0);
+                // (no Last-Modified: 0; one that is no HTTP date is an error, never 1970)
+                let modified = match r.headers.get("last-modified") {
+                    None => 0,
+                    Some(v) => http_time(v).ok_or_else(|| Error::Protocol(format!("HEAD with a Last-Modified that is no HTTP date: {:?}", v)))?,
+                };
                 let etag = String::from(r.headers.get("etag").unwrap_or(""));
                 Ok(Some(Object { key: String::from(key), size, modified, etag }))
             }
             // (a HEAD has no body that could name the bucket: a GET of its first byte asks again
-            // whether the key or the bucket is missing)
-            404 => {
+            // whether the key or the bucket is missing -- only an object's 404 is None; the object
+            // there by now is asked for once more, anything else is an error)
+            404 if again => {
                 let mut c = Call::new("GET", Some(key));
                 c.headers.push((String::from("Range"), String::from("bytes=0-0")));
                 let g = self.send(&c)?;
-                if g.status == 404 { missing(&g).map(|_| None) } else { Ok(None) }
+                match g.status {
+                    404 => missing(&g).map(|_| None),
+                    200 | 206 | 416 => self.head_again(key, false),
+                    _ => Err(fail(&g)),
+                }
             }
+            404 => Ok(None),
             _ => Err(fail(&r)),
         }
     }
@@ -312,7 +334,11 @@ impl Bucket {
     }
 
     /// put, asking `go` before every try after the first: a write the caller may no longer make
-    /// (cas: its lock lost meanwhile) is not tried again, and the failure before is the answer
+    /// (cas: its lock lost meanwhile) is not tried again, and the failure before is the answer.
+    /// (A client with a connection pool sends a request once more by itself, at once, when a
+    /// kept connection turns out closed before any answer -- netio's rule for idempotent
+    /// requests, PUT and DELETE among them: a caller that must not have a write repeated after
+    /// its check gives the bucket a client without a pool, as Client::new is.)
     pub fn put_if(&self, key: &str, data: &[u8], go: &dyn Fn() -> bool) -> Result<()> {
         let mut c = Call::new("PUT", Some(key));
         c.headers.push((String::from("Content-Type"), String::from("application/octet-stream")));
@@ -390,7 +416,8 @@ impl Bucket {
             out.objects.push(o);
         }
         for p in page.prefixes {
-            let ok = p.strip_prefix(prefix).is_some_and(|rest| delimiter.is_some_and(|d| !d.is_empty() && rest.ends_with(d)));
+            // (one level below the prefix: the delimiter at the end and nowhere before it)
+            let ok = p.strip_prefix(prefix).is_some_and(|rest| delimiter.is_some_and(|d| !d.is_empty() && rest.strip_suffix(d).is_some_and(|r| !r.is_empty() && !r.contains(d))));
             if !ok {
                 return protocol("listing: a common prefix that is none of this listing");
             }
@@ -455,7 +482,8 @@ fn parse_list(body: &[u8]) -> Result<Page> {
         }
     }
     // a page that names more entries than it holds lost some on the way (KeyCount counts keys
-    // and common prefixes, as S3 does; a server that counts the keys alone is taken too)
+    // and common prefixes, as S3 does; a server that counts the keys alone is taken too -- then
+    // a common prefix left out goes unseen, as do entries left out of a page without KeyCount)
     if let Some(k) = key_count {
         let (o, p) = (page.objects.len(), page.prefixes.len());
         if k != o + p && !(p > 0 && k == o) {

@@ -3014,7 +3014,8 @@ Crates, die einer JF-App folgen:
   weniger Einträgen als ihr `KeyCount`, ein kurzer Bereich vor dem Ende des Objekts und ein 416 für einen
   Bereich mitten im Objekt sind Fehler. Aus dem zweiten Review: als verloren gilt die Sperre, wenn das eigene
   Sperrobjekt nach der Serveruhr verwaist ist (nicht mehr bei einem fremden daneben: ein Neuling, der aufgibt,
-  ließ sonst den Halter verlieren); ein gescheitertes Schreiben der Sperre hinterlässt kein Objekt; der
+  ließ sonst den Halter verlieren); ein gescheitertes Schreiben der Sperre wird wieder entfernt (ein Versuch:
+  scheitert auch das Entfernen, sperrt das Objekt bis zum Ablauf seiner Frist); der
   Auffrisch-Thread hat 256 KiB Stack (eine Auffrischung ist eine ganze Anfrage mit TLS); unsichere
   `LockTimes` lehnt `acquire` ab; `Config::aws` nimmt nur Regionen und Bucket-Namen nach den Regeln von S3
   (beide gehen in den Hostnamen). Geprüft in `coretest --only
@@ -3061,9 +3062,24 @@ Crates, die einer JF-App folgen:
   mit Feldern außerhalb ihres Bereichs sind keine Zeit. Nicht prüfbar bleibt eine letzte Seite ohne `KeyCount`, die
   Schlüssel auslässt (manche Server lassen `KeyCount` weg). `netfs_interop.py` erreicht https-Endpunkte mit dem
   Vertrauen des Systems und schreibt nur an einen leeren Ort.
+  Aus dem vierten Review (CodeRabbit, 2026-12-06): die Zeit seit der letzten Auffrischung zählt den
+  Ruhezustand auch dann, wenn die Wanduhr währenddessen zurückgestellt wurde (neu `plat::boot_time_us`:
+  CLOCK_BOOTTIME unter Linux und Android, wo die monotone Uhr im Ruhezustand steht); eine Sperre, deren
+  Nehmen selbst `lost_ms` dauerte, wird nicht ausgegeben; eine verspätete Auffrischung einer aufgegebenen
+  Sperre lässt die nächste derselben Instanz in Ruhe (Generation je Sperre); `S3Store` bewertet jedes
+  Sperrobjekt nach dem `Date` seiner eigenen Listenseite. `DavStore` legt die alte Fassung nur zurück,
+  solange die Sperre gehalten wird, löscht beim Löschen zuerst die beiseitegelegten Fassungen, schaut als
+  Leser nach einem Fehlgriff noch einmal am Platz nach (eine Ersetzung, die zwischen seinen Blicken fertig
+  wurde) und fragt beim Aufräumen von `tmp/` vor jedem Löschen die Sperre. `netfs`: ein PROPFIND ohne den
+  Ordner selbst ist ein Fehler (sonst galt er als leer, und gc hätte Packs gelöscht), ebenso ein zu tiefes
+  gemeinsames Präfix, ein `Last-Modified`, das kein Datum ist, ein 416 mitten im Objekt (ohne Längenangabe
+  über die Größe nachgefragt) und ein fehlschlagender GET nach dem 404 eines HEAD; „this machine“ folgt
+  genau der Regel, nach der netio einen Proxy umgeht. Bleibt, als Lücke in netio (Bereich der
+  Sicherheits-Sitzung): ein Client mit Verbindungspool sendet ein unbeantwortetes PUT oder DELETE von sich
+  aus noch einmal; Speicher mit Sperre sollen einen Client ohne Pool bekommen (dokumentiert).
   Geprüft in `coretest --only netfs`
-  (144, mit einem WebDAV-Server des Tests, der seine
-  Antworten bricht) und `--only cas` (370: der ganze Ablauf mit Server-Sperre und mit Sperrobjekten, halb
+  (153, mit einem WebDAV-Server des Tests, der seine
+  Antworten bricht) und `--only cas` (382: der ganze Ablauf mit Server-Sperre und mit Sperrobjekten, halb
   gespeicherte PUTs, das gescheiterte Ersetzen von `repo.json` und eines Snapshots, Wiederholungen nach dem
   Verlust der Sperre, gc bei kaputtem PROPFIND; jeder Schutz fiel entfernt durch), mit
   `netfs_interop.py` gegen `rclone serve webdav` (116; rclone beantwortet ein MKCOL auf einen vorhandenen

@@ -58,6 +58,17 @@ pub enum Fault {
     NoDateLater,
     /// a listing: whole, but without Content-Length, the connection closed after it
     ListNoLength,
+    /// a listing page asked with a continuation token: its Date an hour ahead (a page that came
+    /// late)
+    DateAheadLater,
+    /// a GET of an object: 503 SlowDown (HEAD is not hit)
+    GetBusy,
+    /// a listing with a delimiter: one more common prefix two levels down
+    DeepPrefix,
+    /// a HEAD: Last-Modified that is no date
+    BadModified,
+    /// a ranged GET: 416 without Content-Range, also for a range inside the object
+    No416Length,
     /// a PUT of an object (not a lock object): 503 SlowDown, nothing stored, and every lock
     /// object removed (somebody took the stale lock meanwhile)
     PutLost,
@@ -78,6 +89,7 @@ pub enum Fault {
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Op {
     Get,
+    Head,
     Put,
     List,
     Delete,
@@ -91,7 +103,10 @@ impl Fault {
             Fault::DropPut => op == Op::Put,
             Fault::PutLost => op == Op::Put && !lock,
             Fault::DeleteLost => op == Op::Delete && !lock,
-            Fault::NoTokenLater | Fault::NoDateLater | Fault::ListNoLength => op == Op::List,
+            Fault::NoTokenLater | Fault::NoDateLater | Fault::ListNoLength | Fault::DateAheadLater | Fault::DeepPrefix => op == Op::List,
+            Fault::GetBusy => op == Op::Get,
+            Fault::BadModified => op == Op::Head,
+            Fault::No416Length => op == Op::Get && ranged,
             Fault::SlowDown | Fault::Down => true,
             Fault::IgnoreRange | Fault::WrongRange | Fault::ShortRange | Fault::Bad416 | Fault::EchoRange => op == Op::Get && ranged,
             Fault::NoToken | Fault::SameToken | Fault::CutXml | Fault::Outside | Fault::NoTruncated | Fault::ShortCount => op == Op::List,
@@ -337,7 +352,7 @@ fn check_sig(st: &Shared, method: &str, target: &str, h: &Headers, body: &[u8]) 
     if (now(st) - t).abs() > 900 {
         return Some((403, "RequestTimeTooSkewed", String::from("The difference between the request time and the server's time is too large.")));
     }
-    if !date.starts_with(scope[1]) {
+    if date.len() < 8 || scope[1] != &date[..8] {
         return Some((403, "SignatureDoesNotMatch", String::from("scope date")));
     }
     let payload = h.get("x-amz-content-sha256").unwrap_or("");
@@ -399,10 +414,12 @@ fn answer(st: &Shared, s: &TcpStream, method: &str, target: &str, h: &Headers, b
         ("GET", false) => Op::Get,
         ("PUT", false) => Op::Put,
         ("DELETE", false) => Op::Delete,
+        ("HEAD", false) => Op::Head,
         _ => Op::Other,
     };
     let fault = fault_for(st, op, range.is_some(), key.contains("locks/"));
     match fault {
+        Some(Fault::GetBusy) => return error(s, st, 503, "SlowDown", "Please reduce your request rate.", head_only),
         Some(Fault::SlowDown) => return error(s, st, 503, "SlowDown", "Please reduce your request rate.", head_only),
         Some(Fault::PutLost) | Some(Fault::DeleteLost) => {
             st.objs.lock().retain(|k, _| !k.contains("/locks/"));
@@ -421,7 +438,8 @@ fn answer(st: &Shared, s: &TcpStream, method: &str, target: &str, h: &Headers, b
         ("GET", _) | ("HEAD", _) => {
             let found = st.objs.lock().get(&full).map(|o| (o.data.clone(), o.mtime));
             let Some((data, mtime)) = found else { return error(s, st, 404, "NoSuchKey", "The specified key does not exist.", head_only) };
-            let common = [("Last-Modified", netpkt::http::http_date(mtime)), ("ETag", etag(&data)), ("Accept-Ranges", String::from("bytes"))];
+            let modified = if fault == Some(Fault::BadModified) { String::from("nonsense") } else { netpkt::http::http_date(mtime) };
+            let common = [("Last-Modified", modified), ("ETag", etag(&data)), ("Accept-Ranges", String::from("bytes"))];
             if let (Some(r), Some(Fault::EchoRange)) = (range, fault) {
                 let Some((a, b)) = r.strip_prefix("bytes=").and_then(|x| x.split_once('-')).and_then(|(a, b)| Some((a.parse::<u64>().ok()?, b.parse::<u64>().ok()?))) else { return error(s, st, 400, "InvalidRange", r, false) };
                 let n = usize::try_from(b.saturating_sub(a).saturating_add(1)).unwrap_or(0).min(1 << 20);
@@ -430,6 +448,9 @@ fn answer(st: &Shared, s: &TcpStream, method: &str, target: &str, h: &Headers, b
             if let (Some(r), "GET", true) = (range, method, fault != Some(Fault::IgnoreRange)) {
                 let Some((a, b)) = r.strip_prefix("bytes=").and_then(|x| x.split_once('-')) else { return error(s, st, 400, "InvalidRange", r, false) };
                 let (Ok(a), Ok(b)) = (a.parse::<u64>(), b.parse::<u64>()) else { return error(s, st, 400, "InvalidRange", r, false) };
+                if fault == Some(Fault::No416Length) {
+                    return write(s, st, 416, &[], &xml_error("InvalidRange", "The requested range is not satisfiable"), false);
+                }
                 if a >= data.len() as u64 || fault == Some(Fault::Bad416) {
                     return write(s, st, 416, &[("Content-Range", format!("bytes */{}", data.len()))], &xml_error("InvalidRange", "The requested range is not satisfiable"), false);
                 }
@@ -554,7 +575,7 @@ fn list(st: &Shared, s: &TcpStream, bucket: &str, q: &[(String, String)], fault:
     }
     drop(objs);
     // (KeyCount as S3 counts: keys and common prefixes; the extra key of Outside counted too)
-    let count = entries.len() + usize::from(fault == Some(Fault::Outside));
+    let count = entries.len() + usize::from(fault == Some(Fault::Outside)) + usize::from(fault == Some(Fault::DeepPrefix) && delim.is_some());
     let count = if fault == Some(Fault::ShortCount) {
         entries.pop();
         count.max(1)
@@ -586,6 +607,9 @@ fn list(st: &Shared, s: &TcpStream, bucket: &str, q: &[(String, String)], fault:
             None => x.push_str(&format!("<CommonPrefixes><Prefix>{}</Prefix></CommonPrefixes>", enc(k))),
         }
     }
+    if let (Some(Fault::DeepPrefix), Some(d)) = (fault, delim) {
+        x.push_str(&format!("<CommonPrefixes><Prefix>{}</Prefix></CommonPrefixes>", enc(&format!("{}deep{}er{}", prefix, d, d))));
+    }
     if fault == Some(Fault::Outside) {
         x.push_str("<Contents><Key>elsewhere/x</Key><LastModified>2026-01-01T00:00:00.000Z</LastModified><ETag>\"x\"</ETag><Size>1</Size></Contents>");
     }
@@ -608,6 +632,10 @@ fn list(st: &Shared, s: &TcpStream, bucket: &str, q: &[(String, String)], fault:
         b.truncate(b.len() / 2);
     }
     let date = !st.list_no_date.load(Ordering::SeqCst) && !(fault == Some(Fault::NoDateLater) && token.is_some());
+    if fault == Some(Fault::DateAheadLater) && token.is_some() {
+        let ahead = [("Content-Type", String::from("application/xml")), ("Date", netpkt::http::http_date(now(st) + 3600))];
+        return write_dated(s, st, 200, &ahead, &b, false, false);
+    }
     if fault == Some(Fault::ListNoLength) {
         let head = format!("HTTP/1.1 200 OK\r\nDate: {}\r\nContent-Type: application/xml\r\nConnection: close\r\n\r\n", netpkt::http::http_date(now(st)));
         let _ = s.write_all(head.as_bytes());

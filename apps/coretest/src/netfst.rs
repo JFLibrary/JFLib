@@ -132,12 +132,20 @@ fn listings(t: &mut T, srv: &S3Srv) {
     srv.set_page(2);
     let before = srv.lists();
     let l = b.list("l/", None);
-    t.check("s3: a listing in pages of 2", l.as_ref().is_ok_and(|l| l.objects.len() == 10 && l.prefixes.is_empty()));
+    let keys = |l: &netfs::s3::Listing| {
+        let mut k: Vec<String> = l.objects.iter().map(|o| o.key.clone()).collect();
+        k.sort();
+        k
+    };
+    let all: Vec<String> = ["l/d1/a", "l/d1/b", "l/d2/c", "l/k0", "l/k1", "l/k2", "l/k3", "l/k4", "l/k5", "l/k6"].iter().map(|k| String::from(*k)).collect();
+    t.check("s3: a listing in pages of 2", l.as_ref().is_ok_and(|l| keys(l) == all && l.prefixes.is_empty()));
     t.eq("s3: ... five pages", srv.lists() - before, 5);
     t.check("s3: ... sizes and times", l.as_ref().is_ok_and(|l| l.objects.iter().all(|o| (o.size == 1 || o.size == 2) && (o.modified - srv.now()).abs() < 5)));
     t.check("s3: ... the server's clock", l.as_ref().is_ok_and(|l| l.server_time.is_some_and(|s| (s - srv.now()).abs() < 5)));
     let l = b.list("l/", Some("/"));
-    t.check("s3: with a delimiter: keys and common prefixes", l.as_ref().is_ok_and(|l| l.objects.len() == 7 && l.prefixes == ["l/d1/", "l/d2/"]));
+    t.check("s3: with a delimiter: keys and common prefixes", l.as_ref().is_ok_and(|l| keys(l) == all[3..] && l.prefixes == ["l/d1/", "l/d2/"]));
+    srv.fault(Fault::DeepPrefix);
+    t.check("s3: a common prefix two levels down is refused", matches!(b.list("l/", Some("/")), Err(Error::Protocol(_))));
     t.check("s3: a prefix nothing has", b.list("nothing/", None).is_ok_and(|l| l.objects.is_empty()));
     srv.set_page(2);
     srv.sticky(Fault::NoDateLater);
@@ -168,6 +176,13 @@ fn faults(t: &mut T, srv: &S3Srv) {
     t.check("faults: an answer without length (it may have ended early) is refused", matches!(b.get("f/obj"), Err(Error::Protocol(_))));
     srv.fault(Fault::NoLength);
     t.check("faults: ... also a range", matches!(b.get_range("f/obj", 100, 10), Err(Error::Protocol(_))));
+    // a 416 without its length: the object's size decides (inside: an error, past it: nothing)
+    srv.fault(Fault::No416Length);
+    t.check("faults: a 416 without its length for a range inside the object: an error", matches!(b.get_range("f/obj", 100, 10), Err(Error::Protocol(_))));
+    srv.fault(Fault::No416Length);
+    t.eq("faults: ... for a range past its end: nothing", b.get_range("f/obj", 60_000, 10), Ok(Vec::new()));
+    srv.fault(Fault::BadModified);
+    t.check("faults: a HEAD whose Last-Modified is no date: an error, not 1970", matches!(b.head("f/obj"), Err(Error::Protocol(_))));
     srv.fault(Fault::DropPut);
     t.check("faults: a PUT left unanswered is tried again", b.put("f/p1", b"p1").is_ok() && srv.object("f/p1").as_deref() == Some(&b"p1"[..]));
     srv.fault(Fault::DropPut);
@@ -240,4 +255,11 @@ fn faults(t: &mut T, srv: &S3Srv) {
     let gone = Bucket::new(Config::path_style(srv.endpoint(), "us-east-1", "other", Credentials::new(ACCESS, SECRET)), c).with_retry(quick());
     t.check("faults: a bucket that is not there: an error for get, delete and list, not 'no object'", matches!(gone.get("x"), Err(Error::Server { status: 404, .. })) && gone.delete("x").is_err() && gone.list("", None).is_err());
     t.check(&format!("faults: ... and for head and an empty range ({:?})", gone.head("x")), matches!(gone.head("x"), Err(Error::Server { status: 404, .. })) && matches!(gone.get_range("x", 0, 0), Err(Error::Server { status: 404, .. })));
+    // HEAD's 404 asked again by a GET that fails: an error, never "no such key"
+    let mut c = Client::new();
+    c.timeout_ms = 5000;
+    let gone_once = Bucket::new(Config::path_style(srv.endpoint(), "us-east-1", "other", Credentials::new(ACCESS, SECRET)), c).with_retry(Retry::NONE);
+    srv.fault(Fault::GetBusy);
+    let r = gone_once.head("x");
+    t.check(&format!("faults: HEAD's 404, the GET asking again answered 503: an error ({:?})", r), matches!(r, Err(Error::Server { status: 503, .. })));
 }

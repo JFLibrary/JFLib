@@ -180,8 +180,20 @@ fn dav() -> i32 {
     plat::write_stdout(format!("interop dav {}: DAV {:?}\n", url, caps.as_ref().map(|c| c.classes.clone())).as_bytes());
     let class2 = caps.as_ref().is_ok_and(|c| c.locks());
     t.check("dav: OPTIONS", caps.is_ok());
+    // the prefix's folders, one level after the other (MKCOL makes no parents); one that cannot
+    // be made ends the run before anything is written
     if let Some((parent, _)) = run.rsplit_once('/') {
-        let _ = d.mkcol(parent);
+        let mut at = String::new();
+        for part in parent.split('/') {
+            if !at.is_empty() {
+                at.push('/');
+            }
+            at.push_str(part);
+            if let Err(e) = d.mkcol(&at) {
+                plat::write_stdout(format!("interop dav: cannot make {} ({}): nothing done\n", at, e).as_bytes());
+                return 1;
+            }
+        }
     }
     // (a folder that was there already is somebody's: neither written to nor removed; true is
     // no proof it is new -- rclone 1.76 answers 201 again -- so it must be empty too)

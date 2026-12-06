@@ -64,24 +64,29 @@ pub fn run(t: &mut T) {
     crate::casdavt::run(t);
 }
 
-// the clocks of lock_clock, moved by hand: the holder's monotonic and wall clock, the server's
+// the clocks of lock_clock, moved by hand: the holder's monotonic clock, its clock since boot
+// and its wall clock, the server's
 static MONO_US: AtomicU64 = AtomicU64::new(0);
+static BOOT_US: AtomicU64 = AtomicU64::new(0);
 static WALL_NS: AtomicI64 = AtomicI64::new(0);
 static SERVER_S: AtomicI64 = AtomicI64::new(0);
 
 fn fake_clock() -> Stamp {
-    Stamp { mono_us: MONO_US.load(Ordering::SeqCst), wall_ns: WALL_NS.load(Ordering::SeqCst) }
+    Stamp { mono_us: MONO_US.load(Ordering::SeqCst), boot_us: BOOT_US.load(Ordering::SeqCst), wall_ns: WALL_NS.load(Ordering::SeqCst) }
 }
 
 /// time goes by: every clock moves
 fn pass_ms(ms: u64) {
     MONO_US.fetch_add(ms * 1000, Ordering::SeqCst);
+    BOOT_US.fetch_add(ms * 1000, Ordering::SeqCst);
     WALL_NS.fetch_add(ms as i64 * 1_000_000, Ordering::SeqCst);
     SERVER_S.fetch_add(ms as i64 / 1000, Ordering::SeqCst);
 }
 
-/// the holder's machine sleeps: its monotonic clock stands still (Linux, Apple)
+/// the holder's machine sleeps: its monotonic clock stands still (Linux, Android), the clock
+/// since boot goes on
 fn sleep_ms(ms: u64) {
+    BOOT_US.fetch_add(ms * 1000, Ordering::SeqCst);
     WALL_NS.fetch_add(ms as i64 * 1_000_000, Ordering::SeqCst);
     SERVER_S.fetch_add(ms as i64 / 1000, Ordering::SeqCst);
 }
@@ -142,6 +147,7 @@ fn clock_times() -> LockTimes {
 
 fn lock_clock(t: &mut T) {
     MONO_US.store(5_000_000, Ordering::SeqCst);
+    BOOT_US.store(9_000_000, Ordering::SeqCst);
     WALL_NS.store(1_800_000_000_000_000_000, Ordering::SeqCst);
     SERVER_S.store(1_800_000_000, Ordering::SeqCst);
     let take = || {
@@ -157,6 +163,22 @@ fn lock_clock(t: &mut T) {
     sleep_ms(40 * 60_000);
     t.check("lock clock: asleep for 40 minutes (the monotonic clock stood still): the next write is InUse", g.is_ok() && matches!(state.check(), Err(CasError::InUse)));
     t.check("lock clock: ... and its lock object removed", room.ours().is_none());
+    drop(g);
+    // asleep 40 minutes, and the wall clock set back 40 minutes meanwhile: the clock since boot
+    // still counts the sleep
+    let (_room, state, g) = take();
+    pass_ms(1000);
+    sleep_ms(40 * 60_000);
+    WALL_NS.fetch_sub(40 * 60 * 1_000_000_000, Ordering::SeqCst);
+    t.check("lock clock: asleep 40 minutes with the wall clock set back as long: the next write is InUse", g.is_ok() && matches!(state.check(), Err(CasError::InUse)));
+    drop(g);
+    // taking the lock itself took longer than lost_ms (a second listing of 26 minutes): not
+    // handed out, its lock object given up
+    let room = Arc::new(MemRoom::default());
+    let state = LockState::with_clock(fake_clock);
+    room.list_ms.store(26 * 60_000, Ordering::SeqCst);
+    let g = rlock::acquire(&state, room.clone(), clock_times());
+    t.check(&format!("lock clock: taking the lock took longer than lost_ms: refused, no object left ({:?})", g.as_ref().err()), matches!(g, Err(CasError::Io(_))) && room.objs.lock().is_empty() && !state.held());
     drop(g);
     let (room, state, g) = take();
     let before = room.ours().and_then(|n| room.time_of(&n));
@@ -258,6 +280,64 @@ fn lock_clock(t: &mut T) {
         t.check(&format!("lock times: {}: refused, nothing written", what), matches!(g, Err(CasError::Io(_))) && room.writes.load(Ordering::SeqCst) == 0);
     }
     t.check("lock times: the defaults and short() are valid", LockTimes::default().valid() && short().valid() && clock_times().valid());
+    generations(t);
+}
+
+/// lock objects in memory whose listing waits while `hold` is set (a slow renewal)
+#[derive(Default)]
+struct SlowRoom {
+    room: MemRoom,
+    hold: AtomicBool,
+    inside: AtomicBool,
+}
+
+impl LockRoom for SlowRoom {
+    fn locks(&self) -> CasResult<(Vec<(String, i64)>, i64)> {
+        self.inside.store(true, Ordering::SeqCst);
+        while self.hold.load(Ordering::SeqCst) {
+            plat::sleep_ms(5);
+        }
+        self.room.locks()
+    }
+
+    fn write(&self, name: &str, body: &[u8]) -> CasResult<()> {
+        self.room.write(name, body)
+    }
+
+    fn remove(&self, name: &str) -> CasResult<()> {
+        self.room.remove(name)
+    }
+}
+
+// a renewal of lock A that comes back after A was given up and B taken by the same state: it
+// finds A gone, but B stays held and its lock object stays
+fn generations(t: &mut T) {
+    let times = LockTimes { stale_s: 1800, refresh_ms: 600_000, check_ms: 600_000, lost_ms: 900_000 };
+    let room_a = Arc::new(SlowRoom::default());
+    let state = LockState::new();
+    let a = rlock::acquire(&state, room_a.clone(), times);
+    room_a.inside.store(false, Ordering::SeqCst);
+    room_a.hold.store(true, Ordering::SeqCst);
+    let st = state.clone();
+    let renewal = plat::thread_spawn(256 * 1024, Box::new(move || {
+        let _ = st.refresh();
+    }));
+    for _ in 0..400 {
+        if room_a.inside.load(Ordering::SeqCst) {
+            break;
+        }
+        plat::sleep_ms(5);
+    }
+    drop(a);
+    let room_b = Arc::new(MemRoom::default());
+    let b = rlock::acquire(&state, room_b.clone(), times);
+    room_a.hold.store(false, Ordering::SeqCst);
+    let started = renewal.is_some();
+    if let Some(th) = renewal {
+        th.join();
+    }
+    t.check(&format!("lock generations: a late renewal of a lock given up leaves the next one alone ({} objects of B)", room_b.objs.lock().len()), started && b.is_ok() && state.held() && !state.lost() && room_b.objs.lock().len() == 1);
+    drop(b);
 }
 
 /// lock objects in memory whose listing takes 160 KiB of stack (as a TLS handshake and an XML
@@ -471,6 +551,20 @@ fn locks(t: &mut T, srv: &S3Srv) {
     drop(g);
     srv.remove(&other);
     srv.set_clock(0);
+    // the locks listed in pages: each lock object aged by its own page's Date -- a later page
+    // answered an hour later (by the server's clock) must not make a fresh one look stale
+    let other2 = format!("{}/locks/00ffffff.lock", p);
+    srv.set_object(&other, b"{}");
+    srv.set_object(&other2, b"{}");
+    srv.set_page(1);
+    srv.sticky(Fault::DateAheadLater);
+    let g = s3(srv, p).lock();
+    srv.clear();
+    srv.set_page(1000);
+    t.check(&format!("lock: locks listed in pages, the second an hour later: the fresh one on the first page keeps out ({:?})", g.as_ref().err()), matches!(g, Err(CasError::InUse)) && srv.object(&other).is_some());
+    drop(g);
+    srv.remove(&other);
+    srv.remove(&other2);
     // three that take it at once, each trying again after a random wait: never two at a time
     let (holding, twice, taken) = (Arc::new(AtomicU32::new(0)), Arc::new(AtomicU32::new(0)), Arc::new(AtomicU32::new(0)));
     let mut unstarted = 0;
