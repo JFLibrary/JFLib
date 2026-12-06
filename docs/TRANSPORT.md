@@ -473,10 +473,13 @@ ENet und GameNetworkingSockets es machen, keine eigene Methode.
 - **Und die Raten des Empfängers:** Jedes Stück zählt gegen `packets_per_s` und `bytes_per_s` des Empfängers, und ein
   dort verworfenes Stück verliert die Nachricht. Mit den Vorgaben des Servers (300 Pakete und 256 KiB je Sekunde, Stöße
   von 2 s) sind 64 KiB 55 Stücke und rund 67 KB, also höchstens etwa vier je Sekunde (geprüft: eine je Sekunde kommt an,
-  acht je Sekunde verlieren Nachrichten). Über WebSocket beendet eine Nachricht über dem Stoß des Empfängers
-  (2 × `bytes_per_s`) die Verbindung. Wer große Nachrichten schickt, hebt die Raten des Empfängers mit an.
-- **Ältere Gegenüber:** FRAGMENT ist neu. Ein Gegenüber auf 0.2.2 verwirft die Stücke, also geht eine Nachricht über der
-  Nutzlast, die dort vorher `Size` bekam, jetzt verloren (beim Sender `Lost`). Eine neue VERSION hätte jedes DATA
+  acht je Sekunde verlieren Nachrichten). Über WebSocket beendet eine Nachricht über den Stößen des Empfängers
+  (2 × `bytes_per_s`, oder mehr Stücke als 2 × `packets_per_s`: bei 600 Bytes Nutzlast und 50 Paketen je Sekunde sind
+  64 KiB 110 Stücke gegen 100) die Verbindung; vor U28a bekam dieselbe Nachricht `Size`. Wer große Nachrichten schickt,
+  hebt die Raten des Empfängers mit an.
+- **Ältere Gegenüber:** FRAGMENT ist neu. Ein Gegenüber auf 0.2.2 verwirft die Stücke über UDP, also geht eine Nachricht
+  über der Nutzlast, die dort vorher `Size` bekam, jetzt verloren (beim Sender `Lost`); über WebSocket beendet es die
+  Verbindung (`Protocol`). Eine neue VERSION hätte jedes DATA
   geändert, und ausgehandelt wird nichts; Client und Server eines Spiels kommen aus derselben Version.
 - **Gefunden im Review (CodeRabbit, Copilot):** Die Stücke an einen Client mit sehr kleiner Nutzlast richteten sich nach dem Platz
   des zuverlässigen Teilkanals (mindestens 6 Bytes) und wurden verworfen; der Rest einer Nachricht, deren erstes Stück

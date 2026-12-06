@@ -58,7 +58,9 @@ pub const KIND_DATA: u8 = 6;
 pub const KIND_DISCONNECT: u8 = 7;
 /// chunks of the reliable channel, with sequence number and acks as DATA
 pub const KIND_RELIABLE: u8 = 8;
-/// a piece of an unreliable message over one payload, with sequence number and acks as DATA
+/// a piece of an unreliable message over one payload, with sequence number and acks as DATA.  New
+/// after 0.2.2 and not negotiated (VERSION stays): a peer on 0.2.2 drops it over UDP and ends a
+/// WebSocket connection, so both sides need this version before messages over a payload go
 pub const KIND_FRAGMENT: u8 = 9;
 
 /// the bytes of a DATA packet before its payload
