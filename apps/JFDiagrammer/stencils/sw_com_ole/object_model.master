@@ -1,0 +1,438 @@
+# Erzeugt von stencils/make_software.py (JD42) -- nicht von Hand ändern.
+# Objektmodell 150 px breit: Kopf 40 px (Fläche der Gruppe, SHADE 40, ihr Text der Name des Objekts), darunter 1 bis 8
+# Zeilen zu 30 px (Teile mit eigenem Text, 2 px Fuge), wächst nach unten; Mechanik der Leisten aus JD39
+# (wf_controls.bar, extra = Kopf).  Deutung: ein Objekt mit Kopf und den Objekten, die es bereitstellt, wie die
+# Objektmodelle der Automatisierung (Anwendung › Dokumente, Fenster …): jede Zeile kann Ziel eines Pfeils sein; ein
+# Kasten mit eingebetteten Kästen sagte dasselbe wie die Objekthierarchie.  Visio: „Objektmodell“.
+master: Object model
+name.de: Objektmodell
+name.en: Object model
+name.es: Modelo de objetos
+name.it: Modello a oggetti
+name.fr: Modèle objet
+prompt.de: Objektmodell: ein Objekt (Kopf) mit den Objekten und Auflistungen, die es bereitstellt; ihre Zahl steht in den Shape-Daten, die Namen per zweitem Klick.
+prompt.en: Object model: an object (head) with the objects and collections it provides; their number is in the shape data, the names with a second click.
+prompt.es: Modelo de objetos: un objeto (cabecera) con los objetos y colecciones que proporciona; su número está en los datos de forma, los nombres con un segundo clic.
+prompt.it: Modello a oggetti: un oggetto (intestazione) con gli oggetti e le raccolte che fornisce; il numero è nei dati forma, i nomi con un secondo clic.
+prompt.fr: Modèle objet : un objet (en-tête) avec les objets et collections qu'il fournit ; leur nombre est dans les données de forme, les noms par un second clic.
+keywords.de: Objektmodell, Objekt, Auflistung, Unterobjekt, Automatisierung, COM, OLE
+keywords.en: object model, object, collection, child object, automation, COM, OLE
+keywords.es: modelo de objetos, objeto, colección, automatización, COM
+keywords.it: modello a oggetti, oggetto, raccolta, automazione, COM
+keywords.fr: modèle objet, objet, collection, automatisation, COM
+text.de: Objekt
+text.en: Object
+text.es: Objeto
+text.it: Oggetto
+text.fr: Objet
+
+[Shape]
+Width = 30 mm
+Width.us = 1.2 in
+Height = SETATREF(User.IS,SETATREFEVAL((SETATREFEXPR()-User.E)/User.N))*User.N+User.E
+DisplayMode = 1
+LocPinY = Height
+PinY = 26 mm
+PinY.us = 1.04 in
+FillForegnd = THEMEGUARD(SHADE(THEMEVAL("FillColor"),40))
+FillBkgnd = FillForegnd
+TxtPinX = Width*0.5
+TxtPinY = Height-(User.E0-User.P)*0.5
+TxtWidth = Width
+TxtHeight = User.E0-User.P
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+LeftMargin = 1 mm
+RightMargin = 1 mm
+TopMargin = 1 mm
+BottomMargin = 1 mm
+VerticalAlign = 1
+ObjType = 1
+
+[User]
+# ein Pixel: alle Maße der Geometrie in Pixeln (1 px = 0,2 mm, US 0,008 in)
+P:                  Value = 0.2 mm
+                    Value.us = 0.008 in
+# die Zahl der Elemente (1 bis 8, Shape-Daten)
+N:                  Value = MIN(MAX(ROUND(Prop.Count,0),1),8)
+# die Größe eines Elements; Strecken ändert sie (SETATREF)
+IS:                 Value = 6 mm
+                    Value.us = 0.24 in
+# fester Rand vor den Elementen
+E0:                 Value = User.P*40
+# feste Ränder zusammen
+E:                  Value = User.P*40
+# die gezeichnete Größe eines Elements
+S1:                 Value = (Height-User.E)/User.N
+msvShapeCategories: Value = "COM;ObjectModel"
+
+[Property]
+Count:  Type = 2; Format = "0"; Value = 3
+       Label.de = "Anzahl"
+       Label.en = "Count"
+       Label.es = "Número"
+       Label.it = "Numero"
+       Label.fr = "Nombre"
+       Prompt.de = "Zahl der Zeilen (1 bis 8)"
+       Prompt.en = "Number of rows (1 to 8)"
+       Prompt.es = "Número de filas (de 1 a 8)"
+       Prompt.it = "Numero di righe (da 1 a 8)"
+       Prompt.fr = "Nombre de lignes (1 à 8)"
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+# der Kopf
+[Geometry]
+MoveTo  X = 0; Y = Height-User.E0+User.P
+LineTo  X = Width; Y = Height-User.E0+User.P
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = Height-User.E0+User.P
+
+[Part Item1]
+text.de: Unterobjekt 1
+text.en: Child object 1
+text.es: Subobjeto 1
+text.it: Sottooggetto 1
+text.fr: Sous-objet 1
+
+[Shape]
+PinX = GUARD(Sheet.1!Width*0.5)
+PinY = GUARD(Sheet.1!Height-Sheet.1!User.E0-Sheet.1!User.S1*(MIN(1,Sheet.1!User.N)-0.5))
+Width = GUARD(Sheet.1!Width)
+Height = GUARD(Sheet.1!User.S1)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+HideText = Sheet.1!User.N<1
+TxtPinX = User.P*6
+TxtPinY = Height*0.5
+TxtWidth = Width-User.P*8
+TxtHeight = Height
+TxtLocPinX = 0
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = 0 deg
+VerticalAlign = 1
+LeftMargin = 0
+RightMargin = 0
+TopMargin = 0
+BottomMargin = 0
+
+[User]
+# ein Pixel (vom Master)
+P: Value = Sheet.1!User.P
+
+[Paragraph]
+Row  HorzAlign = 0; SpBefore = 0 pt; SpAfter = 0 pt
+
+[Geometry]
+NoShow = Sheet.1!User.N<1
+MoveTo  X = 0; Y = User.P
+LineTo  X = Width; Y = User.P
+LineTo  X = Width; Y = Height-User.P
+LineTo  X = 0; Y = Height-User.P
+LineTo  X = 0; Y = User.P
+
+[Part Item2]
+text.de: Unterobjekt 2
+text.en: Child object 2
+text.es: Subobjeto 2
+text.it: Sottooggetto 2
+text.fr: Sous-objet 2
+
+[Shape]
+PinX = GUARD(Sheet.1!Width*0.5)
+PinY = GUARD(Sheet.1!Height-Sheet.1!User.E0-Sheet.1!User.S1*(MIN(2,Sheet.1!User.N)-0.5))
+Width = GUARD(Sheet.1!Width)
+Height = GUARD(Sheet.1!User.S1)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+HideText = Sheet.1!User.N<2
+TxtPinX = User.P*6
+TxtPinY = Height*0.5
+TxtWidth = Width-User.P*8
+TxtHeight = Height
+TxtLocPinX = 0
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = 0 deg
+VerticalAlign = 1
+LeftMargin = 0
+RightMargin = 0
+TopMargin = 0
+BottomMargin = 0
+
+[User]
+# ein Pixel (vom Master)
+P: Value = Sheet.1!User.P
+
+[Paragraph]
+Row  HorzAlign = 0; SpBefore = 0 pt; SpAfter = 0 pt
+
+[Geometry]
+NoShow = Sheet.1!User.N<2
+MoveTo  X = 0; Y = User.P
+LineTo  X = Width; Y = User.P
+LineTo  X = Width; Y = Height-User.P
+LineTo  X = 0; Y = Height-User.P
+LineTo  X = 0; Y = User.P
+
+[Part Item3]
+text.de: Unterobjekt 3
+text.en: Child object 3
+text.es: Subobjeto 3
+text.it: Sottooggetto 3
+text.fr: Sous-objet 3
+
+[Shape]
+PinX = GUARD(Sheet.1!Width*0.5)
+PinY = GUARD(Sheet.1!Height-Sheet.1!User.E0-Sheet.1!User.S1*(MIN(3,Sheet.1!User.N)-0.5))
+Width = GUARD(Sheet.1!Width)
+Height = GUARD(Sheet.1!User.S1)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+HideText = Sheet.1!User.N<3
+TxtPinX = User.P*6
+TxtPinY = Height*0.5
+TxtWidth = Width-User.P*8
+TxtHeight = Height
+TxtLocPinX = 0
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = 0 deg
+VerticalAlign = 1
+LeftMargin = 0
+RightMargin = 0
+TopMargin = 0
+BottomMargin = 0
+
+[User]
+# ein Pixel (vom Master)
+P: Value = Sheet.1!User.P
+
+[Paragraph]
+Row  HorzAlign = 0; SpBefore = 0 pt; SpAfter = 0 pt
+
+[Geometry]
+NoShow = Sheet.1!User.N<3
+MoveTo  X = 0; Y = User.P
+LineTo  X = Width; Y = User.P
+LineTo  X = Width; Y = Height-User.P
+LineTo  X = 0; Y = Height-User.P
+LineTo  X = 0; Y = User.P
+
+[Part Item4]
+text.de: Unterobjekt 4
+text.en: Child object 4
+text.es: Subobjeto 4
+text.it: Sottooggetto 4
+text.fr: Sous-objet 4
+
+[Shape]
+PinX = GUARD(Sheet.1!Width*0.5)
+PinY = GUARD(Sheet.1!Height-Sheet.1!User.E0-Sheet.1!User.S1*(MIN(4,Sheet.1!User.N)-0.5))
+Width = GUARD(Sheet.1!Width)
+Height = GUARD(Sheet.1!User.S1)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+HideText = Sheet.1!User.N<4
+TxtPinX = User.P*6
+TxtPinY = Height*0.5
+TxtWidth = Width-User.P*8
+TxtHeight = Height
+TxtLocPinX = 0
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = 0 deg
+VerticalAlign = 1
+LeftMargin = 0
+RightMargin = 0
+TopMargin = 0
+BottomMargin = 0
+
+[User]
+# ein Pixel (vom Master)
+P: Value = Sheet.1!User.P
+
+[Paragraph]
+Row  HorzAlign = 0; SpBefore = 0 pt; SpAfter = 0 pt
+
+[Geometry]
+NoShow = Sheet.1!User.N<4
+MoveTo  X = 0; Y = User.P
+LineTo  X = Width; Y = User.P
+LineTo  X = Width; Y = Height-User.P
+LineTo  X = 0; Y = Height-User.P
+LineTo  X = 0; Y = User.P
+
+[Part Item5]
+text.de: Unterobjekt 5
+text.en: Child object 5
+text.es: Subobjeto 5
+text.it: Sottooggetto 5
+text.fr: Sous-objet 5
+
+[Shape]
+PinX = GUARD(Sheet.1!Width*0.5)
+PinY = GUARD(Sheet.1!Height-Sheet.1!User.E0-Sheet.1!User.S1*(MIN(5,Sheet.1!User.N)-0.5))
+Width = GUARD(Sheet.1!Width)
+Height = GUARD(Sheet.1!User.S1)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+HideText = Sheet.1!User.N<5
+TxtPinX = User.P*6
+TxtPinY = Height*0.5
+TxtWidth = Width-User.P*8
+TxtHeight = Height
+TxtLocPinX = 0
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = 0 deg
+VerticalAlign = 1
+LeftMargin = 0
+RightMargin = 0
+TopMargin = 0
+BottomMargin = 0
+
+[User]
+# ein Pixel (vom Master)
+P: Value = Sheet.1!User.P
+
+[Paragraph]
+Row  HorzAlign = 0; SpBefore = 0 pt; SpAfter = 0 pt
+
+[Geometry]
+NoShow = Sheet.1!User.N<5
+MoveTo  X = 0; Y = User.P
+LineTo  X = Width; Y = User.P
+LineTo  X = Width; Y = Height-User.P
+LineTo  X = 0; Y = Height-User.P
+LineTo  X = 0; Y = User.P
+
+[Part Item6]
+text.de: Unterobjekt 6
+text.en: Child object 6
+text.es: Subobjeto 6
+text.it: Sottooggetto 6
+text.fr: Sous-objet 6
+
+[Shape]
+PinX = GUARD(Sheet.1!Width*0.5)
+PinY = GUARD(Sheet.1!Height-Sheet.1!User.E0-Sheet.1!User.S1*(MIN(6,Sheet.1!User.N)-0.5))
+Width = GUARD(Sheet.1!Width)
+Height = GUARD(Sheet.1!User.S1)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+HideText = Sheet.1!User.N<6
+TxtPinX = User.P*6
+TxtPinY = Height*0.5
+TxtWidth = Width-User.P*8
+TxtHeight = Height
+TxtLocPinX = 0
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = 0 deg
+VerticalAlign = 1
+LeftMargin = 0
+RightMargin = 0
+TopMargin = 0
+BottomMargin = 0
+
+[User]
+# ein Pixel (vom Master)
+P: Value = Sheet.1!User.P
+
+[Paragraph]
+Row  HorzAlign = 0; SpBefore = 0 pt; SpAfter = 0 pt
+
+[Geometry]
+NoShow = Sheet.1!User.N<6
+MoveTo  X = 0; Y = User.P
+LineTo  X = Width; Y = User.P
+LineTo  X = Width; Y = Height-User.P
+LineTo  X = 0; Y = Height-User.P
+LineTo  X = 0; Y = User.P
+
+[Part Item7]
+text.de: Unterobjekt 7
+text.en: Child object 7
+text.es: Subobjeto 7
+text.it: Sottooggetto 7
+text.fr: Sous-objet 7
+
+[Shape]
+PinX = GUARD(Sheet.1!Width*0.5)
+PinY = GUARD(Sheet.1!Height-Sheet.1!User.E0-Sheet.1!User.S1*(MIN(7,Sheet.1!User.N)-0.5))
+Width = GUARD(Sheet.1!Width)
+Height = GUARD(Sheet.1!User.S1)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+HideText = Sheet.1!User.N<7
+TxtPinX = User.P*6
+TxtPinY = Height*0.5
+TxtWidth = Width-User.P*8
+TxtHeight = Height
+TxtLocPinX = 0
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = 0 deg
+VerticalAlign = 1
+LeftMargin = 0
+RightMargin = 0
+TopMargin = 0
+BottomMargin = 0
+
+[User]
+# ein Pixel (vom Master)
+P: Value = Sheet.1!User.P
+
+[Paragraph]
+Row  HorzAlign = 0; SpBefore = 0 pt; SpAfter = 0 pt
+
+[Geometry]
+NoShow = Sheet.1!User.N<7
+MoveTo  X = 0; Y = User.P
+LineTo  X = Width; Y = User.P
+LineTo  X = Width; Y = Height-User.P
+LineTo  X = 0; Y = Height-User.P
+LineTo  X = 0; Y = User.P
+
+[Part Item8]
+text.de: Unterobjekt 8
+text.en: Child object 8
+text.es: Subobjeto 8
+text.it: Sottooggetto 8
+text.fr: Sous-objet 8
+
+[Shape]
+PinX = GUARD(Sheet.1!Width*0.5)
+PinY = GUARD(Sheet.1!Height-Sheet.1!User.E0-Sheet.1!User.S1*(MIN(8,Sheet.1!User.N)-0.5))
+Width = GUARD(Sheet.1!Width)
+Height = GUARD(Sheet.1!User.S1)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+HideText = Sheet.1!User.N<8
+TxtPinX = User.P*6
+TxtPinY = Height*0.5
+TxtWidth = Width-User.P*8
+TxtHeight = Height
+TxtLocPinX = 0
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = 0 deg
+VerticalAlign = 1
+LeftMargin = 0
+RightMargin = 0
+TopMargin = 0
+BottomMargin = 0
+
+[User]
+# ein Pixel (vom Master)
+P: Value = Sheet.1!User.P
+
+[Paragraph]
+Row  HorzAlign = 0; SpBefore = 0 pt; SpAfter = 0 pt
+
+[Geometry]
+NoShow = Sheet.1!User.N<8
+MoveTo  X = 0; Y = User.P
+LineTo  X = Width; Y = User.P
+LineTo  X = Width; Y = Height-User.P
+LineTo  X = 0; Y = Height-User.P
+LineTo  X = 0; Y = User.P

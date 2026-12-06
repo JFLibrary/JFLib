@@ -1,0 +1,101 @@
+# Erzeugt von stencils/make_software.py (JD42) -- nicht von Hand ändern.
+# Zeiger: Zelle 10 x 10 mm (US 0,4 x 0,4 in), Punkt 2 mm in der Mitte wie bei den Knoten (Linienfarbe, in Kontrast die
+# Schrift); der Name links als Teil Name (Text der Verbinder-Liste, auch in Kontrast lesbar), die Zelle selbst ohne Text
+# (LockTextEdit); fünfter Verbindungspunkt auf dem Punkt für den Anfang von „Zeiger (1-D)“.  Visio: „Zeiger“.
+master: Pointer cell
+name.de: Zeiger
+name.en: Pointer
+name.es: Puntero
+name.it: Puntatore
+name.fr: Pointeur
+prompt.de: Zeiger: eine Speicherzelle mit einem Punkt, an dem ein Zeigerpfeil beginnt; ihr Name steht links, per zweitem Klick.
+prompt.en: Pointer: a memory cell with a dot where a pointer arrow starts; its name is on the left, with a second click.
+prompt.es: Puntero: una celda de memoria con un punto donde empieza una flecha de puntero; su nombre a la izquierda, con un segundo clic.
+prompt.it: Puntatore: una cella di memoria con un punto da cui parte una freccia; il nome è a sinistra, con un secondo clic.
+prompt.fr: Pointeur : une cellule mémoire avec un point d'où part une flèche ; son nom est à gauche, par un second clic.
+keywords.de: Zeiger, Pointer, Zelle, Adresse, Speicher, Referenz
+keywords.en: pointer, cell, address, memory, reference
+keywords.es: puntero, celda, dirección, memoria
+keywords.it: puntatore, cella, indirizzo, memoria
+keywords.fr: pointeur, cellule, adresse, mémoire
+
+[Shape]
+Width = 10 mm
+Width.us = 0.4 in
+Height = 10 mm
+Height.us = 0.4 in
+LockTextEdit = 1
+ObjType = 1
+DisplayMode = 1
+
+[User]
+msvShapeCategories: Value = "Memory;Pointer"
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+Row  X = Width*0.5; Y = Height*0.5; DirX = 0; DirY = 0
+
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+# der Punkt des Zeigers (Linienfarbe, in Kontrast die Schrift)
+[Part Dot]
+
+[Shape]
+PinX = GUARD(Sheet.1!Width*0.5)
+PinY = GUARD(Sheet.1!Height*0.5)
+Width = GUARD(2 mm)
+Height = GUARD(2 mm)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+FillForegnd = GUARD(IF(Sheet.1!LinePattern=0,Sheet.1!Char.Color,Sheet.1!LineColor))
+FillBkgnd = FillForegnd
+LinePattern = 0
+LockTextEdit = 1
+
+[Geometry]
+NoLine = TRUE
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width*0.5+Width*0.5; B = Height*0.5; C = Width*0.5; D = Height*0.5+Height*0.5
+
+# der Name links neben der Zelle
+[Part Name]
+text.de: Zeiger
+text.en: Pointer
+text.es: Puntero
+text.it: Puntatore
+text.fr: Pointeur
+style: Connector
+
+[Shape]
+PinX = GUARD(-13 mm)
+PinY = GUARD(Sheet.1!Height*0.5)
+Width = GUARD(25 mm)
+Height = GUARD(5 mm)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+BeginArrow = 0
+EndArrow = 0
+TxtPinX = Width*0.5
+TxtPinY = Height*0.5
+TxtWidth = Width
+TxtHeight = Height
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+VerticalAlign = 1
+LeftMargin = 0.5 mm
+RightMargin = 0.5 mm
+TopMargin = 0.5 mm
+BottomMargin = 0.5 mm
+
+[Paragraph]
+Row  HorzAlign = 2

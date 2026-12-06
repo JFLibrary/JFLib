@@ -23,7 +23,6 @@ Width = 25 mm
 Width.us = 1 in
 Height = 10 mm
 Height.us = 0.4 in
-DisplayMode = 1
 LockTextEdit = 1
 ObjType = 1
 

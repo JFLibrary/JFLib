@@ -1,0 +1,126 @@
+# Erzeugt von templates/make_dfd_templates.py (JD42) -- nicht von Hand ändern.
+# Startdiagramm „Beispiel: Yourdon“ (VL-72): eine Bestellabwicklung mit Kreisen, Speichern zwischen zwei Linien
+# und gebogenen Flüssen; Nummer und Name der Prozesse als Shape-Daten.
+starter: yourdon
+name.de: Beispiel: Yourdon
+name.en: Sample: Yourdon
+name.es: Ejemplo: Yourdon
+name.it: Esempio: Yourdon
+name.fr: Exemple : Yourdon
+description.de: Eine Bestellabwicklung nach Yourdon/DeMarco: externe Einheiten, Prozesse mit Nummer und Name, Speicher, gebogene Flüsse.
+description.en: Order processing after Yourdon/DeMarco: external entities, numbered processes, stores, curved flows.
+description.es: Gestión de pedidos según Yourdon/DeMarco: entidades externas, procesos numerados, almacenes, flujos curvos.
+description.it: Gestione ordini secondo Yourdon/DeMarco: entità esterne, processi numerati, archivi, flussi curvi.
+description.fr: Traitement des commandes selon Yourdon/DeMarco : entités externes, processus numérotés, stockages, flux courbes.
+
+[Shapes]
+title:  Stencil = "standard"; Master = "Text box"
+        PinX = 148 mm; PinY = 196 mm; PinX.us = 5.477 in; PinY.us = 7.717 in
+        Width = 200 mm; Height = 10 mm; Width.us = 7.402 in; Height.us = 0.394 in
+        Text.de = "Datenflussdiagramm (Yourdon/DeMarco): Bestellung"
+        Text.en = "Data flow diagram (Yourdon/DeMarco): order processing"
+        Text.es = "Diagrama de flujo de datos (Yourdon/DeMarco): pedidos"
+        Text.it = "Diagramma di flusso dei dati (Yourdon/DeMarco): ordini"
+        Text.fr = "Diagramme de flux de données (Yourdon/DeMarco) : commandes"
+kunde:  Stencil = "sw_dfd"; Master = "DFD external entity"
+        PinX = 35 mm; PinY = 150 mm; PinX.us = 1.295 in; PinY.us = 5.906 in
+        Text.de = "Kunde"
+        Text.en = "Customer"
+        Text.es = "Cliente"
+        Text.it = "Cliente"
+        Text.fr = "Client"
+p1:     Stencil = "sw_dfd"; Master = "DFD process"
+        PinX = 105 mm; PinY = 150 mm; PinX.us = 3.886 in; PinY.us = 5.906 in
+        Prop.Number = "1"
+        Prop.Name.de = "Bestellung prüfen"
+        Prop.Name.en = "Check order"
+        Prop.Name.es = "Comprobar pedido"
+        Prop.Name.it = "Verifica ordine"
+        Prop.Name.fr = "Vérifier la commande"
+p2:     Stencil = "sw_dfd"; Master = "DFD process"
+        PinX = 105 mm; PinY = 75 mm; PinX.us = 3.886 in; PinY.us = 2.953 in
+        Prop.Number = "2"
+        Prop.Name.de = "Rechnung erstellen"
+        Prop.Name.en = "Create invoice"
+        Prop.Name.es = "Crear factura"
+        Prop.Name.it = "Crea fattura"
+        Prop.Name.fr = "Établir la facture"
+p3:     Stencil = "sw_dfd"; Master = "DFD multiple process"
+        PinX = 185 mm; PinY = 75 mm; PinX.us = 6.846 in; PinY.us = 2.953 in
+        Prop.Number = "3"
+        Prop.Name.de = "Ware versenden"
+        Prop.Name.en = "Ship goods"
+        Prop.Name.es = "Enviar mercancía"
+        Prop.Name.it = "Spedisci merce"
+        Prop.Name.fr = "Expédier la marchandise"
+kunden: Stencil = "sw_dfd"; Master = "DFD data store"
+        PinX = 190 mm; PinY = 175 mm; PinX.us = 7.031 in; PinY.us = 6.89 in
+        Text.de = "Kunden"
+        Text.en = "Customers"
+        Text.es = "Clientes"
+        Text.it = "Clienti"
+        Text.fr = "Clients"
+bestell:Stencil = "sw_dfd"; Master = "DFD data store"
+        PinX = 190 mm; PinY = 125 mm; PinX.us = 7.031 in; PinY.us = 4.921 in
+        Text.de = "Bestellungen"
+        Text.en = "Orders"
+        Text.es = "Pedidos"
+        Text.it = "Ordini"
+        Text.fr = "Commandes"
+lager:  Stencil = "sw_dfd"; Master = "DFD object"
+        PinX = 35 mm; PinY = 75 mm; PinX.us = 1.295 in; PinY.us = 2.953 in
+        Text.de = "Lager"
+        Text.en = "Warehouse"
+        Text.es = "Almacén"
+        Text.it = "Magazzino"
+        Text.fr = "Entrepôt"
+f1:     Stencil = "sw_dfd"; Master = "DFD data flow"; From = "kunde"; To = "p1"
+        Text.de = "Bestellung"
+        Text.en = "Order"
+        Text.es = "Pedido"
+        Text.it = "Ordine"
+        Text.fr = "Commande"
+f2:     Stencil = "sw_dfd"; Master = "DFD data flow"; From = "kunden"; To = "p1"
+        Text.de = "Kundendaten"
+        Text.en = "Customer data"
+        Text.es = "Datos del cliente"
+        Text.it = "Dati cliente"
+        Text.fr = "Données client"
+f3:     Stencil = "sw_dfd"; Master = "DFD data flow"; From = "p1"; To = "bestell"
+        Text.de = "geprüfte Bestellung"
+        Text.en = "checked order"
+        Text.es = "pedido comprobado"
+        Text.it = "ordine verificato"
+        Text.fr = "commande vérifiée"
+f4:     Stencil = "sw_dfd"; Master = "DFD data flow"; From = "bestell"; To = "p2"
+        Text.de = "offene Bestellung"
+        Text.en = "open order"
+        Text.es = "pedido pendiente"
+        Text.it = "ordine aperto"
+        Text.fr = "commande en cours"
+f5:     Stencil = "sw_dfd"; Master = "DFD data flow"; From = "p2"; To = "p3"
+        Text.de = "Lieferschein"
+        Text.en = "Delivery note"
+        Text.es = "Albarán"
+        Text.it = "Bolla di consegna"
+        Text.fr = "Bon de livraison"
+f6:     Stencil = "sw_dfd"; Master = "DFD dialog flow"; From = "kunde"; To = "p2"
+        Text.de = "Rechnung / Zahlung"
+        Text.en = "Invoice / payment"
+        Text.es = "Factura / pago"
+        Text.it = "Fattura / pagamento"
+        Text.fr = "Facture / paiement"
+f7:     Stencil = "sw_dfd"; Master = "DFD straight data flow"; From = "lager"; To = "p2"
+        Text.de = "Bestand"
+        Text.en = "Stock"
+        Text.es = "Existencias"
+        Text.it = "Giacenza"
+        Text.fr = "Stock"
+tip:    Stencil = "callouts"; Master = "Tip"; Tip = TRUE
+        PinX = 245 mm; PinY = 28 mm; PinX.us = 9.067 in; PinY.us = 1.102 in
+        Width = 90 mm; Height = 32 mm; Width.us = 3.331 in; Height.us = 1.26 in
+        Text.de = "Tipp: Tippen Sie auf einem Prozess zwei Zeilen, Nummer und Name; beides steht dann in den Shape-Daten. Flüsse kleben an den Shapes. Diesen Hinweis können Sie löschen."
+        Text.en = "Tip: On a process, type two lines, number and name; both then go into the shape data. Flows glue to the shapes. You can delete this note."
+        Text.es = "Consejo: en un proceso escriba dos líneas, número y nombre; ambos pasan a los datos de forma. Los flujos se pegan a las formas. Puede eliminar esta nota."
+        Text.it = "Suggerimento: su un processo digita due righe, numero e nome; entrambi finiscono nei dati della forma. I flussi si incollano alle forme. È possibile eliminare questa nota."
+        Text.fr = "Astuce : sur un processus, tapez deux lignes, numéro et nom ; les deux vont dans les données de forme. Les flux se collent aux formes. Vous pouvez supprimer cette note."

@@ -1,6 +1,6 @@
 # Erzeugt von stencils/make_software.py (JD42) -- nicht von Hand ändern.
 # Wiederholung: 1D-Bogen 25 mm, 6 mm tief, Pfeil 13 am Ende; quer über die Aufrufe unter dem Modul legen.
-# Visio: „Klammer“.
+# Visio hat keinen eigenen Master (seine „Klammer“ ist die Kommentarklammer).
 master: Iteration
 name.de: Wiederholung
 name.en: Iteration

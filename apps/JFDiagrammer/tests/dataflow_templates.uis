@@ -1,0 +1,29 @@
+#!args --no-system-fonts
+# JFDiagrammer, JD42: the software stencils and the template Datenflussdiagramm (VL-72) -- Weitere Shapes ›
+# Software und Datenbank › Software lists the twelve stencils (read when one is opened); Datei › Neu ›
+# Software und Datenbank › Datenflussdiagramm › "Beispiel: Yourdon" opens with the data flow stencils and
+# the sample
+click button:"Weitere Shapes"
+click "Software und Datenbank"
+click "Software"
+expect menuitem:"Datenfluss (Gane-Sarson)" exists
+expect menuitem:"Strukturdiagramm" exists
+expect menuitem:"Steuerelemente" exists
+click "Dialoge"
+expect tab:"Dialoge" selected
+expect button:"Dialogfeld" exists
+click tab:"Datei"
+expect button:"Neu" selected
+click button:"Software und Datenbank"
+expect button:"Datenflussdiagramm" exists
+click button:"Datenflussdiagramm"
+expect button:"Beispiel: Yourdon" exists
+expect button:"Beispiel: Gane-Sarson" exists
+click button:"Beispiel: Yourdon"
+click button:"Erstellen"
+expect tab:"Start" selected
+expect tab:"Datenfluss (Yourdon/DeMarco)" selected
+expect tab:"Datenfluss (Gane-Sarson)" exists
+expect listitem:"Kunde" exists
+expect listitem:"Lager" exists
+shot build/JFDiagrammer-dfd-yourdon.png

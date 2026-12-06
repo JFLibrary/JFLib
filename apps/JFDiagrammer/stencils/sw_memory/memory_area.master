@@ -1,0 +1,557 @@
+# Erzeugt von stencils/make_software.py (JD42) -- nicht von Hand ändern.
+# Speicherbereich 150 px breit: 2 bis 12 Zellen zu 30 px (Teile, 2 px Fuge, leer: Werte per zweitem Klick), die
+# letzte unten, die übrigen oben, dazwischen die Lücke 40 px (Fläche der Gruppe, Seiten gestrichelt, ihr Text „…“);
+# wächst nach unten.  Mechanik der Leisten aus JD39 (wf_controls.bar, extra = Lücke; die letzte Zelle setzt draw()
+# nach unten).  Deutung: ein Bereich, dessen Mitte ausgelassen ist.  Visio: „Datenspeicher“.
+master: Memory area
+name.de: Speicherbereich
+name.en: Memory area
+name.es: Área de memoria
+name.it: Area di memoria
+name.fr: Zone mémoire
+prompt.de: Speicherbereich: eine Folge von Zellen mit einer Auslassung „…“ vor der letzten; die Zahl der Zellen steht in den Shape-Daten, Werte per zweitem Klick.
+prompt.en: Memory area: a run of cells with an ellipsis “…” before the last one; the number of cells is in the shape data, values with a second click.
+prompt.es: Área de memoria: una serie de celdas con puntos suspensivos «…» antes de la última; el número de celdas está en los datos de forma, valores con un segundo clic.
+prompt.it: Area di memoria: una serie di celle con puntini «…» prima dell'ultima; il numero di celle è nei dati forma, valori con un secondo clic.
+prompt.fr: Zone mémoire : une suite de cellules avec des points de suspension « … » avant la dernière ; le nombre de cellules est dans les données de forme, valeurs par un second clic.
+keywords.de: Speicherbereich, Speicher, Zellen, Auslassung, Heap, Puffer
+keywords.en: memory area, memory, cells, ellipsis, heap, buffer
+keywords.es: área de memoria, memoria, celdas, montón
+keywords.it: area di memoria, memoria, celle, heap
+keywords.fr: zone mémoire, mémoire, cellules, tas
+text.de: …
+text.en: …
+text.es: …
+text.it: …
+text.fr: …
+
+[Shape]
+Width = 30 mm
+Width.us = 1.2 in
+Height = SETATREF(User.IS,SETATREFEVAL((SETATREFEXPR()-User.E)/User.N))*User.N+User.E
+DisplayMode = 1
+LocPinY = Height
+PinY = 32 mm
+PinY.us = 1.28 in
+LinePattern = 2
+TxtPinX = Width*0.5
+TxtPinY = User.S1+User.E*0.5
+TxtWidth = Width
+TxtHeight = User.E
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+LeftMargin = 1 mm
+RightMargin = 1 mm
+TopMargin = 1 mm
+BottomMargin = 1 mm
+VerticalAlign = 1
+ObjType = 1
+
+[User]
+# ein Pixel: alle Maße der Geometrie in Pixeln (1 px = 0,2 mm, US 0,008 in)
+P:                  Value = 0.2 mm
+                    Value.us = 0.008 in
+# die Zahl der Elemente (2 bis 12, Shape-Daten)
+N:                  Value = MIN(MAX(ROUND(Prop.Count,0),2),12)
+# die Größe eines Elements; Strecken ändert sie (SETATREF)
+IS:                 Value = 6 mm
+                    Value.us = 0.24 in
+# fester Rand vor den Elementen
+E0:                 Value = 0
+# feste Ränder zusammen
+E:                  Value = User.P*40
+# die gezeichnete Größe eines Elements
+S1:                 Value = (Height-User.E)/User.N
+msvShapeCategories: Value = "Memory;Area"
+
+[Property]
+Count:  Type = 2; Format = "0"; Value = 4
+       Label.de = "Anzahl"
+       Label.en = "Count"
+       Label.es = "Número"
+       Label.it = "Numero"
+       Label.fr = "Nombre"
+       Prompt.de = "Zahl der Zellen (2 bis 12)"
+       Prompt.en = "Number of cells (2 to 12)"
+       Prompt.es = "Número de celdas (de 2 a 12)"
+       Prompt.it = "Numero di celle (da 2 a 12)"
+       Prompt.fr = "Nombre de cellules (2 à 12)"
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+# die Lücke
+[Geometry]
+NoLine = TRUE
+MoveTo  X = 0; Y = User.S1
+LineTo  X = Width; Y = User.S1
+LineTo  X = Width; Y = User.S1+User.E
+LineTo  X = 0; Y = User.S1+User.E
+LineTo  X = 0; Y = User.S1
+
+# ihre Seiten (gestrichelt)
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = User.S1
+LineTo  X = 0; Y = User.S1+User.E
+MoveTo  X = Width; Y = User.S1
+LineTo  X = Width; Y = User.S1+User.E
+
+[Part Item1]
+
+[Shape]
+HideText = Sheet.1!User.N<1
+PinX = GUARD(Sheet.1!Width*0.5)
+PinY = GUARD(IF(Sheet.1!User.N<=1,Sheet.1!User.S1*0.5,Sheet.1!Height-Sheet.1!User.S1*0.5))
+Width = GUARD(Sheet.1!Width)
+Height = GUARD(Sheet.1!User.S1)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+TxtPinX = Width*0.5
+TxtPinY = Height*0.5
+TxtWidth = Width
+TxtHeight = Height
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = 0 deg
+VerticalAlign = 1
+LeftMargin = 0
+RightMargin = 0
+TopMargin = 0
+BottomMargin = 0
+
+[User]
+# ein Pixel (vom Master)
+P: Value = Sheet.1!User.P
+
+[Paragraph]
+Row  HorzAlign = 1; SpBefore = 0 pt; SpAfter = 0 pt
+
+[Geometry]
+NoShow = Sheet.1!User.N<1
+MoveTo  X = 0; Y = User.P
+LineTo  X = Width; Y = User.P
+LineTo  X = Width; Y = Height-User.P
+LineTo  X = 0; Y = Height-User.P
+LineTo  X = 0; Y = User.P
+
+[Part Item2]
+
+[Shape]
+HideText = Sheet.1!User.N<2
+PinX = GUARD(Sheet.1!Width*0.5)
+PinY = GUARD(IF(Sheet.1!User.N<=2,Sheet.1!User.S1*0.5,Sheet.1!Height-Sheet.1!User.S1*1.5))
+Width = GUARD(Sheet.1!Width)
+Height = GUARD(Sheet.1!User.S1)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+TxtPinX = Width*0.5
+TxtPinY = Height*0.5
+TxtWidth = Width
+TxtHeight = Height
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = 0 deg
+VerticalAlign = 1
+LeftMargin = 0
+RightMargin = 0
+TopMargin = 0
+BottomMargin = 0
+
+[User]
+# ein Pixel (vom Master)
+P: Value = Sheet.1!User.P
+
+[Paragraph]
+Row  HorzAlign = 1; SpBefore = 0 pt; SpAfter = 0 pt
+
+[Geometry]
+NoShow = Sheet.1!User.N<2
+MoveTo  X = 0; Y = User.P
+LineTo  X = Width; Y = User.P
+LineTo  X = Width; Y = Height-User.P
+LineTo  X = 0; Y = Height-User.P
+LineTo  X = 0; Y = User.P
+
+[Part Item3]
+
+[Shape]
+HideText = Sheet.1!User.N<3
+PinX = GUARD(Sheet.1!Width*0.5)
+PinY = GUARD(IF(Sheet.1!User.N<=3,Sheet.1!User.S1*0.5,Sheet.1!Height-Sheet.1!User.S1*2.5))
+Width = GUARD(Sheet.1!Width)
+Height = GUARD(Sheet.1!User.S1)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+TxtPinX = Width*0.5
+TxtPinY = Height*0.5
+TxtWidth = Width
+TxtHeight = Height
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = 0 deg
+VerticalAlign = 1
+LeftMargin = 0
+RightMargin = 0
+TopMargin = 0
+BottomMargin = 0
+
+[User]
+# ein Pixel (vom Master)
+P: Value = Sheet.1!User.P
+
+[Paragraph]
+Row  HorzAlign = 1; SpBefore = 0 pt; SpAfter = 0 pt
+
+[Geometry]
+NoShow = Sheet.1!User.N<3
+MoveTo  X = 0; Y = User.P
+LineTo  X = Width; Y = User.P
+LineTo  X = Width; Y = Height-User.P
+LineTo  X = 0; Y = Height-User.P
+LineTo  X = 0; Y = User.P
+
+[Part Item4]
+
+[Shape]
+HideText = Sheet.1!User.N<4
+PinX = GUARD(Sheet.1!Width*0.5)
+PinY = GUARD(IF(Sheet.1!User.N<=4,Sheet.1!User.S1*0.5,Sheet.1!Height-Sheet.1!User.S1*3.5))
+Width = GUARD(Sheet.1!Width)
+Height = GUARD(Sheet.1!User.S1)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+TxtPinX = Width*0.5
+TxtPinY = Height*0.5
+TxtWidth = Width
+TxtHeight = Height
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = 0 deg
+VerticalAlign = 1
+LeftMargin = 0
+RightMargin = 0
+TopMargin = 0
+BottomMargin = 0
+
+[User]
+# ein Pixel (vom Master)
+P: Value = Sheet.1!User.P
+
+[Paragraph]
+Row  HorzAlign = 1; SpBefore = 0 pt; SpAfter = 0 pt
+
+[Geometry]
+NoShow = Sheet.1!User.N<4
+MoveTo  X = 0; Y = User.P
+LineTo  X = Width; Y = User.P
+LineTo  X = Width; Y = Height-User.P
+LineTo  X = 0; Y = Height-User.P
+LineTo  X = 0; Y = User.P
+
+[Part Item5]
+
+[Shape]
+HideText = Sheet.1!User.N<5
+PinX = GUARD(Sheet.1!Width*0.5)
+PinY = GUARD(IF(Sheet.1!User.N<=5,Sheet.1!User.S1*0.5,Sheet.1!Height-Sheet.1!User.S1*4.5))
+Width = GUARD(Sheet.1!Width)
+Height = GUARD(Sheet.1!User.S1)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+TxtPinX = Width*0.5
+TxtPinY = Height*0.5
+TxtWidth = Width
+TxtHeight = Height
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = 0 deg
+VerticalAlign = 1
+LeftMargin = 0
+RightMargin = 0
+TopMargin = 0
+BottomMargin = 0
+
+[User]
+# ein Pixel (vom Master)
+P: Value = Sheet.1!User.P
+
+[Paragraph]
+Row  HorzAlign = 1; SpBefore = 0 pt; SpAfter = 0 pt
+
+[Geometry]
+NoShow = Sheet.1!User.N<5
+MoveTo  X = 0; Y = User.P
+LineTo  X = Width; Y = User.P
+LineTo  X = Width; Y = Height-User.P
+LineTo  X = 0; Y = Height-User.P
+LineTo  X = 0; Y = User.P
+
+[Part Item6]
+
+[Shape]
+HideText = Sheet.1!User.N<6
+PinX = GUARD(Sheet.1!Width*0.5)
+PinY = GUARD(IF(Sheet.1!User.N<=6,Sheet.1!User.S1*0.5,Sheet.1!Height-Sheet.1!User.S1*5.5))
+Width = GUARD(Sheet.1!Width)
+Height = GUARD(Sheet.1!User.S1)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+TxtPinX = Width*0.5
+TxtPinY = Height*0.5
+TxtWidth = Width
+TxtHeight = Height
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = 0 deg
+VerticalAlign = 1
+LeftMargin = 0
+RightMargin = 0
+TopMargin = 0
+BottomMargin = 0
+
+[User]
+# ein Pixel (vom Master)
+P: Value = Sheet.1!User.P
+
+[Paragraph]
+Row  HorzAlign = 1; SpBefore = 0 pt; SpAfter = 0 pt
+
+[Geometry]
+NoShow = Sheet.1!User.N<6
+MoveTo  X = 0; Y = User.P
+LineTo  X = Width; Y = User.P
+LineTo  X = Width; Y = Height-User.P
+LineTo  X = 0; Y = Height-User.P
+LineTo  X = 0; Y = User.P
+
+[Part Item7]
+
+[Shape]
+HideText = Sheet.1!User.N<7
+PinX = GUARD(Sheet.1!Width*0.5)
+PinY = GUARD(IF(Sheet.1!User.N<=7,Sheet.1!User.S1*0.5,Sheet.1!Height-Sheet.1!User.S1*6.5))
+Width = GUARD(Sheet.1!Width)
+Height = GUARD(Sheet.1!User.S1)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+TxtPinX = Width*0.5
+TxtPinY = Height*0.5
+TxtWidth = Width
+TxtHeight = Height
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = 0 deg
+VerticalAlign = 1
+LeftMargin = 0
+RightMargin = 0
+TopMargin = 0
+BottomMargin = 0
+
+[User]
+# ein Pixel (vom Master)
+P: Value = Sheet.1!User.P
+
+[Paragraph]
+Row  HorzAlign = 1; SpBefore = 0 pt; SpAfter = 0 pt
+
+[Geometry]
+NoShow = Sheet.1!User.N<7
+MoveTo  X = 0; Y = User.P
+LineTo  X = Width; Y = User.P
+LineTo  X = Width; Y = Height-User.P
+LineTo  X = 0; Y = Height-User.P
+LineTo  X = 0; Y = User.P
+
+[Part Item8]
+
+[Shape]
+HideText = Sheet.1!User.N<8
+PinX = GUARD(Sheet.1!Width*0.5)
+PinY = GUARD(IF(Sheet.1!User.N<=8,Sheet.1!User.S1*0.5,Sheet.1!Height-Sheet.1!User.S1*7.5))
+Width = GUARD(Sheet.1!Width)
+Height = GUARD(Sheet.1!User.S1)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+TxtPinX = Width*0.5
+TxtPinY = Height*0.5
+TxtWidth = Width
+TxtHeight = Height
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = 0 deg
+VerticalAlign = 1
+LeftMargin = 0
+RightMargin = 0
+TopMargin = 0
+BottomMargin = 0
+
+[User]
+# ein Pixel (vom Master)
+P: Value = Sheet.1!User.P
+
+[Paragraph]
+Row  HorzAlign = 1; SpBefore = 0 pt; SpAfter = 0 pt
+
+[Geometry]
+NoShow = Sheet.1!User.N<8
+MoveTo  X = 0; Y = User.P
+LineTo  X = Width; Y = User.P
+LineTo  X = Width; Y = Height-User.P
+LineTo  X = 0; Y = Height-User.P
+LineTo  X = 0; Y = User.P
+
+[Part Item9]
+
+[Shape]
+HideText = Sheet.1!User.N<9
+PinX = GUARD(Sheet.1!Width*0.5)
+PinY = GUARD(IF(Sheet.1!User.N<=9,Sheet.1!User.S1*0.5,Sheet.1!Height-Sheet.1!User.S1*8.5))
+Width = GUARD(Sheet.1!Width)
+Height = GUARD(Sheet.1!User.S1)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+TxtPinX = Width*0.5
+TxtPinY = Height*0.5
+TxtWidth = Width
+TxtHeight = Height
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = 0 deg
+VerticalAlign = 1
+LeftMargin = 0
+RightMargin = 0
+TopMargin = 0
+BottomMargin = 0
+
+[User]
+# ein Pixel (vom Master)
+P: Value = Sheet.1!User.P
+
+[Paragraph]
+Row  HorzAlign = 1; SpBefore = 0 pt; SpAfter = 0 pt
+
+[Geometry]
+NoShow = Sheet.1!User.N<9
+MoveTo  X = 0; Y = User.P
+LineTo  X = Width; Y = User.P
+LineTo  X = Width; Y = Height-User.P
+LineTo  X = 0; Y = Height-User.P
+LineTo  X = 0; Y = User.P
+
+[Part Item10]
+
+[Shape]
+HideText = Sheet.1!User.N<10
+PinX = GUARD(Sheet.1!Width*0.5)
+PinY = GUARD(IF(Sheet.1!User.N<=10,Sheet.1!User.S1*0.5,Sheet.1!Height-Sheet.1!User.S1*9.5))
+Width = GUARD(Sheet.1!Width)
+Height = GUARD(Sheet.1!User.S1)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+TxtPinX = Width*0.5
+TxtPinY = Height*0.5
+TxtWidth = Width
+TxtHeight = Height
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = 0 deg
+VerticalAlign = 1
+LeftMargin = 0
+RightMargin = 0
+TopMargin = 0
+BottomMargin = 0
+
+[User]
+# ein Pixel (vom Master)
+P: Value = Sheet.1!User.P
+
+[Paragraph]
+Row  HorzAlign = 1; SpBefore = 0 pt; SpAfter = 0 pt
+
+[Geometry]
+NoShow = Sheet.1!User.N<10
+MoveTo  X = 0; Y = User.P
+LineTo  X = Width; Y = User.P
+LineTo  X = Width; Y = Height-User.P
+LineTo  X = 0; Y = Height-User.P
+LineTo  X = 0; Y = User.P
+
+[Part Item11]
+
+[Shape]
+HideText = Sheet.1!User.N<11
+PinX = GUARD(Sheet.1!Width*0.5)
+PinY = GUARD(IF(Sheet.1!User.N<=11,Sheet.1!User.S1*0.5,Sheet.1!Height-Sheet.1!User.S1*10.5))
+Width = GUARD(Sheet.1!Width)
+Height = GUARD(Sheet.1!User.S1)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+TxtPinX = Width*0.5
+TxtPinY = Height*0.5
+TxtWidth = Width
+TxtHeight = Height
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = 0 deg
+VerticalAlign = 1
+LeftMargin = 0
+RightMargin = 0
+TopMargin = 0
+BottomMargin = 0
+
+[User]
+# ein Pixel (vom Master)
+P: Value = Sheet.1!User.P
+
+[Paragraph]
+Row  HorzAlign = 1; SpBefore = 0 pt; SpAfter = 0 pt
+
+[Geometry]
+NoShow = Sheet.1!User.N<11
+MoveTo  X = 0; Y = User.P
+LineTo  X = Width; Y = User.P
+LineTo  X = Width; Y = Height-User.P
+LineTo  X = 0; Y = Height-User.P
+LineTo  X = 0; Y = User.P
+
+[Part Item12]
+
+[Shape]
+HideText = Sheet.1!User.N<12
+PinX = GUARD(Sheet.1!Width*0.5)
+PinY = GUARD(IF(Sheet.1!User.N<=12,Sheet.1!User.S1*0.5,Sheet.1!Height-Sheet.1!User.S1*11.5))
+Width = GUARD(Sheet.1!Width)
+Height = GUARD(Sheet.1!User.S1)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+TxtPinX = Width*0.5
+TxtPinY = Height*0.5
+TxtWidth = Width
+TxtHeight = Height
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = 0 deg
+VerticalAlign = 1
+LeftMargin = 0
+RightMargin = 0
+TopMargin = 0
+BottomMargin = 0
+
+[User]
+# ein Pixel (vom Master)
+P: Value = Sheet.1!User.P
+
+[Paragraph]
+Row  HorzAlign = 1; SpBefore = 0 pt; SpAfter = 0 pt
+
+[Geometry]
+NoShow = Sheet.1!User.N<12
+MoveTo  X = 0; Y = User.P
+LineTo  X = Width; Y = User.P
+LineTo  X = Width; Y = Height-User.P
+LineTo  X = 0; Y = Height-User.P
+LineTo  X = 0; Y = User.P

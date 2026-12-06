@@ -1,0 +1,190 @@
+# Erzeugt von stencils/make_software.py (JD42) -- nicht von Hand ändern.
+# Senkrechte Bildlaufleiste 17 x 200 px: Bahn blass, an den Enden quadratische Pfeilknöpfe, dazwischen der Schieber (Teil Buttons,
+# grau; Pfeile Teil Arrows).  Lage 0 bis 100 % (Prop.Position, Steuerpunkt auf dem Schieber, SETATREF) und Größe
+# in Prozent der Bahn (Prop.Size); Mechanik wie JD39 (wf_nav.scrollbar).  Visio: „Scrollleiste“ (hier zwei Master).
+master: Vertical scroll bar
+name.de: Senkrechte Bildlaufleiste
+name.en: Vertical scroll bar
+name.es: Barra de desplazamiento vertical
+name.it: Barra di scorrimento verticale
+name.fr: Barre de défilement verticale
+prompt.de: Eine senkrechte Bildlaufleiste wie in Windows mit Pfeilknöpfen und Schieber; ziehen Sie den gelben Steuerpunkt, Lage und Größe des Schiebers stehen in den Shape-Daten.
+prompt.en: A vertical scroll bar as in Windows with arrow buttons and a thumb; drag the yellow control handle, position and size of the thumb are in the shape data.
+prompt.es: Una barra de desplazamiento vertical como en Windows con botones de flecha y cuadro; arrastre el controlador amarillo, posición y tamaño del cuadro en los datos de forma.
+prompt.it: Una barra di scorrimento verticale come in Windows con pulsanti freccia e cursore; trascina la maniglia gialla, posizione e dimensione del cursore nei dati forma.
+prompt.fr: Une barre de défilement verticale comme sous Windows avec boutons fléchés et curseur ; faites glisser la poignée jaune, position et taille du curseur dans les données de forme.
+keywords.de: Bildlaufleiste, Scrollleiste, Scrollbar, blättern, senkrechte, Windows
+keywords.en: scroll bar, scrollbar, scroll, vertical, Windows
+keywords.es: barra de desplazamiento, desplazar, vertical, Windows
+keywords.it: barra di scorrimento, scorrere, verticale, Windows
+keywords.fr: barre de défilement, défiler, verticale, Windows
+
+[Shape]
+Width = 3.4 mm
+Width.us = 0.136 in
+Height = 40 mm
+Height.us = 1.6 in
+LineColor = #D9D9D9
+LineWeight = 0.75 pt
+LinePattern = 1
+FillForegnd = #F2F2F2
+FillBkgnd = #F2F2F2
+FillPattern = 1
+ShdwPattern = 0
+Rounding = 0
+LineCap = 0
+LockThemeColors = 1
+LockThemeEffects = 1
+DisplayMode = 1
+
+[User]
+# ein Pixel: alle Maße der Geometrie in Pixeln (1 px = 0,2 mm, US 0,008 in)
+P:                  Value = 0.2 mm
+                    Value.us = 0.008 in
+# die Seite der quadratischen Pfeilknöpfe
+B:                  Value = Width
+# die Bahn zwischen den Knöpfen
+L:                  Value = Height-User.B*2
+# die Länge des Schiebers
+TH:                 Value = MAX(User.P*8,User.L*MIN(MAX(Prop.Size,10),100)/100)
+# der Weg des Schiebers
+F:                  Value = MAX(User.L-User.TH,User.P*0.01)
+# die Mitte des Schiebers
+C:                  Value = Height-User.B-User.TH*0.5-(User.L-User.TH)*MIN(MAX(Prop.Position,0),100)/100
+msvShapeCategories: Value = "Software;Control"
+
+[Property]
+Position:  Type = 2; Format = "0"; Value = 0
+          Label.de = "Lage"
+          Label.en = "Position"
+          Label.es = "Posición"
+          Label.it = "Posizione"
+          Label.fr = "Position"
+          Prompt.de = "Lage des Schiebers von 0 (oben) bis 100 (unten)"
+          Prompt.en = "Position of the thumb from 0 (top) to 100 (bottom)"
+          Prompt.es = "Posición del cuadro de 0 (arriba) a 100 (abajo)"
+          Prompt.it = "Posizione del cursore da 0 (alto) a 100 (basso)"
+          Prompt.fr = "Position du curseur de 0 (haut) à 100 (bas)"
+Size:  Type = 2; Format = "0"; Value = 30
+      Label.de = "Größe"
+      Label.en = "Size"
+      Label.es = "Tamaño"
+      Label.it = "Dimensione"
+      Label.fr = "Taille"
+      Prompt.de = "Größe des Schiebers in Prozent der Bahn (10 bis 100)"
+      Prompt.en = "Size of the thumb in per cent of the track (10 to 100)"
+      Prompt.es = "Tamaño del cuadro en porcentaje de la barra (10 a 100)"
+      Prompt.it = "Dimensione del cursore in percentuale (da 10 a 100)"
+      Prompt.fr = "Taille du curseur en pourcentage de la barre (10 à 100)"
+
+[Controls]
+Position:  X = Width*0.5; Y = Height-User.B-User.TH*0.5-(User.L-User.TH)*SETATREF(Prop.Position,SETATREFEVAL(MIN(MAX(ROUND((Height-User.B-User.TH*0.5-SETATREFEXPR())/User.F*100,0),0),100)))/100
+           XDyn = Controls.Position; YDyn = Controls.Position.Y
+           XCon = 1; YCon = 0; CanGlue = FALSE
+           Tip.de = "Schieber verschieben"
+           Tip.en = "Move the thumb"
+           Tip.es = "Mover el cuadro"
+           Tip.it = "Sposta il cursore"
+           Tip.fr = "Déplacer le curseur"
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Character]
+Row  Color = #404040; Size = 8 pt; Style = 0
+
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+# die Pfeilknöpfe und der Schieber (grau)
+[Part Buttons]
+
+[Shape]
+LineColor = #8C8C8C
+LineWeight = 0.75 pt
+LinePattern = 1
+FillForegnd = #E3E3E3
+FillBkgnd = #E3E3E3
+FillPattern = 1
+ShdwPattern = 0
+Rounding = 0
+LineCap = 0
+LockThemeColors = 1
+LockThemeEffects = 1
+
+[User]
+# ein Pixel (vom Master)
+P: Value = Sheet.1!User.P
+
+[Character]
+Row  Color = #404040; Size = 8 pt; Style = 0
+
+# der Knopf oben
+[Geometry]
+MoveTo  X = 0; Y = Height-Sheet.1!User.B
+LineTo  X = Width; Y = Height-Sheet.1!User.B
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = Height-Sheet.1!User.B
+
+# der Knopf unten
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Sheet.1!User.B
+LineTo  X = 0; Y = Sheet.1!User.B
+LineTo  X = 0; Y = 0
+
+# der Schieber
+[Geometry]
+MoveTo  X = User.P; Y = Sheet.1!User.C-Sheet.1!User.TH*0.5
+LineTo  X = Width-User.P; Y = Sheet.1!User.C-Sheet.1!User.TH*0.5
+LineTo  X = Width-User.P; Y = Sheet.1!User.C+Sheet.1!User.TH*0.5
+LineTo  X = User.P; Y = Sheet.1!User.C+Sheet.1!User.TH*0.5
+LineTo  X = User.P; Y = Sheet.1!User.C-Sheet.1!User.TH*0.5
+
+# die Pfeile auf den Knöpfen (dunkel)
+[Part Arrows]
+
+[Shape]
+LineColor = #595959
+LineWeight = 0.75 pt
+LinePattern = 0
+FillForegnd = #404040
+FillBkgnd = #404040
+FillPattern = 1
+ShdwPattern = 0
+Rounding = 0
+LineCap = 0
+LockThemeColors = 1
+LockThemeEffects = 1
+
+[User]
+# ein Pixel (vom Master)
+P: Value = Sheet.1!User.P
+
+[Character]
+Row  Color = #404040; Size = 8 pt; Style = 0
+
+# nach oben
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.5-User.P*3.5; Y = Height-Sheet.1!User.B*0.5-User.P*2
+LineTo  X = Width*0.5+User.P*3.5; Y = Height-Sheet.1!User.B*0.5-User.P*2
+LineTo  X = Width*0.5; Y = Height-Sheet.1!User.B*0.5+User.P*2
+LineTo  X = Width*0.5-User.P*3.5; Y = Height-Sheet.1!User.B*0.5-User.P*2
+
+# nach unten
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.5-User.P*3.5; Y = Sheet.1!User.B*0.5-(-User.P*2)
+LineTo  X = Width*0.5+User.P*3.5; Y = Sheet.1!User.B*0.5-(-User.P*2)
+LineTo  X = Width*0.5; Y = Sheet.1!User.B*0.5-User.P*2
+LineTo  X = Width*0.5-User.P*3.5; Y = Sheet.1!User.B*0.5-(-User.P*2)

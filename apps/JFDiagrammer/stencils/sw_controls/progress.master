@@ -1,7 +1,7 @@
 # Erzeugt von stencils/make_software.py (JD42) -- nicht von Hand ändern.
 # Statusanzeige 200 x 18 px: Rahmen, gefüllter Teil in der Akzentfarbe bis Prop.Percent (Steuerpunkt wie JD39).
 # Visio: „Statusanzeige“.
-master: Progress bar
+master: Windows progress bar
 name.de: Statusanzeige
 name.en: Progress bar
 name.es: Barra de progreso

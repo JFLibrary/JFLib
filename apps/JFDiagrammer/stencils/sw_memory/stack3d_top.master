@@ -1,0 +1,123 @@
+# Erzeugt von stencils/make_software.py (JD42) -- nicht von Hand ändern.
+# 3D-Stapel oben: Scheibe 35 x 15 mm (US 1,4 x 0,6 in): vorn die Fläche der Gruppe (Text), rechts die Seite (Teil Side,
+# SHADE 50), oben die Deckfläche (Teil Top, TINT 40), beide um die Tiefe 5 mm schräg nach rechts oben (45°).  Die
+# Deckfläche zeigt Prop.Top (Kontextmenü); das Oberteil hat sie, sonst sind beide Master gleich.  Zum Stapeln liegt
+# die Unterkante eines Elements auf der Oberkante der Vorderseite des nächsten (10 mm Versatz, Kästen im 5-mm-Raster).
+# Rounding 0 an allen drei Flächen (begründete Ausnahme wie JD26s 3D-Feld: sonst rundet ein Design jede Fläche einzeln).
+# Visio: „3D-Stapel oben“.
+master: 3-D stack top
+name.de: 3D-Stapel oben
+name.en: 3-D stack top
+name.es: Pila 3D superior
+name.it: Stack 3D superiore
+name.fr: Haut de pile 3D
+prompt.de: 3D-Stapel oben: das oberste Element eines räumlichen Stapels, mit Deckfläche; legen Sie 3D-Stapelelemente darunter. Die Deckfläche schaltet das Kontextmenü.
+prompt.en: 3-D stack top: the topmost item of a stack drawn in 3-D, with its top face; put 3-D stack items below it. The shortcut menu switches the top face.
+prompt.es: Pila 3D superior: el elemento superior de una pila en 3D, con su cara superior; coloque elementos de pila 3D debajo. El menú contextual activa la cara superior.
+prompt.it: Stack 3D superiore: l'elemento in cima a uno stack in 3D, con la faccia superiore; metti elementi di stack 3D sotto. Il menu di scelta rapida attiva la faccia superiore.
+prompt.fr: Haut de pile 3D : l'élément du haut d'une pile en 3D, avec sa face supérieure ; placez des éléments de pile 3D dessous. Le menu contextuel affiche la face supérieure.
+keywords.de: Stapel, 3D, Element, Stack, Speicher, räumlich
+keywords.en: stack, 3-D, item, memory, three-dimensional, layer
+keywords.es: pila, 3D, elemento, memoria
+keywords.it: stack, 3D, elemento, memoria
+keywords.fr: pile, 3D, élément, mémoire
+text.de: Element
+text.en: Item
+text.es: Elemento
+text.it: Elemento
+text.fr: Élément
+
+[Shape]
+Width = 35 mm
+Width.us = 1.4 in
+Height = 15 mm
+Height.us = 0.6 in
+TxtPinX = (Width-User.D)*0.5
+TxtPinY = (Height-User.D)*0.5
+TxtWidth = Width-User.D
+TxtHeight = Height-User.D
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+LeftMargin = 1 mm
+RightMargin = 1 mm
+TopMargin = 1 mm
+BottomMargin = 1 mm
+VerticalAlign = 1
+ObjType = 1
+DisplayMode = 1
+Rounding = 0 mm
+
+[User]
+# die Tiefe (schräg nach rechts oben)
+D:                  Value = MIN(5 mm,Width*0.3,Height*0.45)
+                    Value.us = MIN(0.2 in,Width*0.3,Height*0.45)
+msvShapeCategories: Value = "Memory;Stack"
+
+[Property]
+Top:  Type = 3; Value = TRUE
+     Label.de = "Deckfläche"
+     Label.en = "Top face"
+     Label.es = "Cara superior"
+     Label.it = "Faccia superiore"
+     Label.fr = "Face supérieure"
+     Prompt.de = "Die Deckfläche zeigen (das oberste Element des Stapels)"
+     Prompt.en = "Show the top face (the topmost item of the stack)"
+     Prompt.es = "Mostrar la cara superior (el elemento superior de la pila)"
+     Prompt.it = "Mostra la faccia superiore (l'elemento in cima allo stack)"
+     Prompt.fr = "Afficher la face supérieure (l'élément du haut de la pile)"
+
+[Actions]
+Top:  Action = SETF(GETREF(Prop.Top),NOT(Prop.Top))
+      Checked = Prop.Top
+      Menu.de = "Deckfläche zeigen"
+      Menu.en = "Show top face"
+      Menu.es = "Mostrar cara superior"
+      Menu.it = "Mostra faccia superiore"
+      Menu.fr = "Afficher la face supérieure"
+
+[Connection]
+Row  X = (Width-User.D)*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = IF(Prop.Top,(Width+User.D)*0.5,(Width-User.D)*0.5); Y = IF(Prop.Top,Height,Height-User.D); DirX = 0; DirY = -1
+Row  X = 0; Y = (Height-User.D)*0.5; DirX = 1; DirY = 0
+
+# die Vorderseite
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width-User.D; Y = 0
+LineTo  X = Width-User.D; Y = Height-User.D
+LineTo  X = 0; Y = Height-User.D
+LineTo  X = 0; Y = 0
+
+# die Seite (dunkler)
+[Part Side]
+
+[Shape]
+LockTextEdit = 1
+FillForegnd = THEMEGUARD(SHADE(THEMEVAL("FillColor"),50))
+FillBkgnd = FillForegnd
+Rounding = 0 mm
+
+[Geometry]
+MoveTo  X = Width-Sheet.1!User.D; Y = 0
+LineTo  X = Width; Y = Sheet.1!User.D
+LineTo  X = Width; Y = Height
+LineTo  X = Width-Sheet.1!User.D; Y = Height-Sheet.1!User.D
+LineTo  X = Width-Sheet.1!User.D; Y = 0
+
+# die Deckfläche (heller), nur mit Prop.Top
+[Part Top]
+
+[Shape]
+LockTextEdit = 1
+FillForegnd = THEMEGUARD(TINT(THEMEVAL("FillColor"),40))
+FillBkgnd = FillForegnd
+Rounding = 0 mm
+
+[Geometry]
+NoShow = NOT(Sheet.1!Prop.Top)
+MoveTo  X = 0; Y = Height-Sheet.1!User.D
+LineTo  X = Width-Sheet.1!User.D; Y = Height-Sheet.1!User.D
+LineTo  X = Width; Y = Height
+LineTo  X = Sheet.1!User.D; Y = Height
+LineTo  X = 0; Y = Height-Sheet.1!User.D

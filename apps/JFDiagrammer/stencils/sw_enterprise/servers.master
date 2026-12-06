@@ -1,7 +1,7 @@
 # Erzeugt von stencils/make_software.py (JD42) -- nicht von Hand ändern.
 # Server (mehrere): drei Kopien des Netzwerksymbols symbols/network/server_tower.svg, hintereinander (geschrieben von sw_parts.composite); Größe und Text wie die Netzwerksymbole (net_common/symbol.inc).
 # Visio: „Server.7“.
-master: Application servers
+master: Enterprise servers
 name.de: Server (mehrere)
 name.en: Servers
 name.es: Servidores
@@ -26,6 +26,8 @@ include: ../net_common/symbol.inc
 svg: servers.svg
 
 [Shape]
+QuickStyleFontMatrix = 1
+QuickStyleVariation = 2
 
 [User]
 msvShapeCategories: Value = "Enterprise;Computer"

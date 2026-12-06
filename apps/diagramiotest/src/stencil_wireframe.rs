@@ -541,12 +541,12 @@ pub fn run(h: &mut H) {
 
 // ---------------------------------------------------------------- behaviour
 
-fn lang_of(code: &str) -> usize {
+pub(crate) fn lang_of(code: &str) -> usize {
     diagram_core::instance::lang_index(code).unwrap_or(0)
 }
 
 // an instance of `nu` dropped in language `lang` at p (mm)
-fn drop_lang(tx: &mut Transaction, eng: &mut Engine, src: &Document, page: PageRef, nu: &str, p: (f64, f64), lang: usize) -> Option<ShapeRef> {
+pub(crate) fn drop_lang(tx: &mut Transaction, eng: &mut Engine, src: &Document, page: PageRef, nu: &str, p: (f64, f64), lang: usize) -> Option<ShapeRef> {
     let m = src.masters().find(|&m| diagram_core::instance::MasterTexts::of(src, m).name_u == nu)?;
     let local = diagram_core::instance::import_master(tx, src, m).ok()?;
     let s = diagram_core::instance::place(tx, page, local, p.0 * MM, p.1 * MM, lang).ok()?;
@@ -555,7 +555,7 @@ fn drop_lang(tx: &mut Transaction, eng: &mut Engine, src: &Document, page: PageR
 }
 
 // the shape and every shape inside it
-fn tree(doc: &Document, s: ShapeRef) -> Vec<ShapeRef> {
+pub(crate) fn tree(doc: &Document, s: ShapeRef) -> Vec<ShapeRef> {
     let mut out = Vec::new();
     let mut stack = alloc::vec![s];
     while let Some(c) = stack.pop() {
@@ -575,7 +575,7 @@ fn value(doc: &Document, sheet: SheetRef, sec: Option<(&str, u32)>, row: Option<
     }
 }
 
-fn num(doc: &Document, s: ShapeRef, sec: Option<(&str, u32)>, row: Option<RowKey>, n: &str) -> f64 {
+pub(crate) fn num(doc: &Document, s: ShapeRef, sec: Option<(&str, u32)>, row: Option<RowKey>, n: &str) -> f64 {
     match crate::stencils::cell(doc, SheetRef::Shape(s), sec, row, n).map(|c| c.value) {
         Some(Value::Num(x)) => x,
         _ => f64::NAN,
@@ -584,7 +584,7 @@ fn num(doc: &Document, s: ShapeRef, sec: Option<(&str, u32)>, row: Option<RowKey
 
 // what the shape shows: size, place, colours, lines, text style and every geometry section's switches of
 // the shape and its parts (not its shape data: an action that only writes data changes nothing seen)
-fn fingerprint(doc: &Document, s: ShapeRef) -> String {
+pub(crate) fn fingerprint(doc: &Document, s: ShapeRef) -> String {
     let mut out = String::new();
     for c in tree(doc, s) {
         let sheet = SheetRef::Shape(c);
@@ -609,7 +609,7 @@ fn fingerprint(doc: &Document, s: ShapeRef) -> String {
 }
 
 // the Actions rows of a shape: (name, FlyoutChild, Checked, Disabled)
-fn action_rows(doc: &Document, s: ShapeRef) -> Vec<(String, bool, bool, bool)> {
+pub(crate) fn action_rows(doc: &Document, s: ShapeRef) -> Vec<(String, bool, bool, bool)> {
     let Some(sec) = doc.sym("Actions") else { return Vec::new() };
     doc.section_rows(SheetRef::Shape(s), SecKey::one(sec))
         .into_iter()
@@ -659,8 +659,14 @@ fn copies(h: &mut H, docs: &[(&str, Document)]) {
 // every Actions row that is not a list's parent, not disabled and not already checked changes what the
 // shape shows (run as the context menu does; each on a fresh drop)
 fn actions(h: &mut H, docs: &[(&str, Document)]) {
+    actions_of(h, docs, &FOLDERS, "stencils/wireframe/actions", 100);
+}
+
+/// (JD42) the same for the stencils `folders`: every Actions row changes what the shape shows; at least
+/// `least` rows run
+pub(crate) fn actions_of(h: &mut H, docs: &[(&str, Document)], folders: &[&str], tag: &str, least: usize) {
     let (mut run, mut bad) = (0usize, Vec::new());
-    for (folder, src) in docs.iter().filter(|(f, _)| FOLDERS.contains(f)) {
+    for (folder, src) in docs.iter().filter(|(f, _)| folders.contains(f)) {
         for m in src.masters() {
             let nu = diagram_core::instance::MasterTexts::of(src, m).name_u;
             let mut doc = vsdx::new_document(DocKind::Drawing, Measure::Metric);
@@ -697,7 +703,7 @@ fn actions(h: &mut H, docs: &[(&str, Document)]) {
             }
         }
     }
-    h.check("stencils/wireframe/actions", bad.is_empty() && run > 100, format!("{run} rows run, without a visible change {bad:?}"));
+    h.check(tag, bad.is_empty() && run > least, format!("{run} rows run, without a visible change {bad:?}"));
 }
 
 // the mechanics: bars grow with their count, frames take the usual sizes and turn, sliders and the
@@ -765,13 +771,19 @@ fn behaviour(h: &mut H, docs: &[(&str, Document)]) {
 
 // every master dropped in French on a page and recalculated: no error values, nothing kept
 fn drop_all(h: &mut H, docs: &[(&str, Document)]) {
+    drop_all_of(h, docs, &FOLDERS, "stencils/wireframe/drop");
+}
+
+/// (JD42) every master of the stencils `folders` dropped in French on one page: placed, recalculated
+/// without kept formulas, no error values
+pub(crate) fn drop_all_of(h: &mut H, docs: &[(&str, Document)], folders: &[&str], tag: &str) {
     let mut doc = vsdx::new_document(DocKind::Drawing, Measure::Metric);
     let Some(page) = add_page(&mut doc, true, "drop", 841.0, 594.0) else { return };
     let fr = diagram_core::instance::lang_index("fr").unwrap_or(0);
     let mut tx = doc.transaction("drop");
     let mut eng = Engine::new();
     let (mut placed, mut kept, mut fail, mut want) = (0usize, 0usize, String::new(), 0usize);
-    for (k, (_, src)) in docs.iter().enumerate().filter(|(_, (f, _))| FOLDERS.contains(f)) {
+    for (k, (_, src)) in docs.iter().enumerate().filter(|(_, (f, _))| folders.contains(f)) {
         want += src.masters().count();
         for (i, m) in src.masters().enumerate() {
             let nu = diagram_core::instance::MasterTexts::of(src, m).name_u;
@@ -798,7 +810,7 @@ fn drop_all(h: &mut H, docs: &[(&str, Document)]) {
     let _ = tx.commit();
     let (_, _, bad) = crate::stencil_shapes::engine_state(&doc);
     let bad: Vec<String> = bad.into_iter().filter(|b| !crate::stencil_plans::env_dependent(b)).collect();
-    h.check("stencils/wireframe/drop", fail.is_empty() && placed == want && kept == 0 && bad.is_empty(), format!("{placed} instances of {want}, recalc kept {kept}, errors {bad:?}{fail}"));
+    h.check(tag, fail.is_empty() && placed == want && kept == 0 && bad.is_empty(), format!("{placed} instances of {want}, recalc kept {kept}, errors {bad:?}{fail}"));
 }
 
 // ---------------------------------------------------------------- the Visio counter-check
@@ -806,16 +818,21 @@ fn drop_all(h: &mut H, docs: &[(&str, Document)]) {
 // every master of the fifteen stencils, a page per stencil (A3 landscape at 1:1): the shapes in rows by
 // the size each instance really has
 fn all_shapes_doc(docs: &[(&'static str, Document)]) -> Option<(Document, bool)> {
+    all_shapes_of(docs, &FOLDERS)
+}
+
+/// (JD42) every master of the stencils `folders`, a page per stencil
+pub(crate) fn all_shapes_of(docs: &[(&'static str, Document)], folders: &[&str]) -> Option<(Document, bool)> {
     let mut ok = true;
     let mut doc = vsdx::new_document(DocKind::Drawing, Measure::Metric);
     let mut eng = Engine::new();
     let mut pages = Vec::new();
-    for (k, (folder, src)) in docs.iter().filter(|(f, _)| FOLDERS.contains(f)).enumerate() {
+    for (k, (folder, src)) in docs.iter().filter(|(f, _)| folders.contains(f)).enumerate() {
         let title = String::from(diagram_core::instance::StencilTexts::of(src).name(0));
         pages.push((add_page(&mut doc, k == 0, &title, 420.0, 297.0)?, title, *folder));
     }
     netlab(&mut doc);
-    for ((_, src), (page, title, folder)) in docs.iter().filter(|(f, _)| FOLDERS.contains(f)).zip(pages) {
+    for ((_, src), (page, title, folder)) in docs.iter().filter(|(f, _)| folders.contains(f)).zip(pages) {
         let mut tx = doc.transaction("Alle Shapes");
         let _ = tx.rename_page(page, &title, folder);
         let (mut x, mut y, mut row_h) = (10.0, 287.0, 0.0f64);

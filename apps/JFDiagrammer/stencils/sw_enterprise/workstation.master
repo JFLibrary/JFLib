@@ -26,6 +26,8 @@ include: ../net_common/symbol.inc
 svg: ../../symbols/network/pc.svg
 
 [Shape]
+QuickStyleFontMatrix = 1
+QuickStyleVariation = 2
 
 [User]
 msvShapeCategories: Value = "Enterprise;Computer"

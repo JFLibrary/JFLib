@@ -25,6 +25,8 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 - (JD40) ics: iCalendar events read (decode, read: summary, location, start, end, all-day, a time zone offset); template starters with layout: schedule (timelines configured and their markers attached, a year calendar laid out, loose Gantt rows adopted by the chart above them, PERT nodes linked) and the registers gantt and calendar
 
 - (JD37) Stencil sources: `[SvgColors]` (rows `Color = #RRGGBB; Value = <formula or colour>`) writes a colour of the master's `svg:` drawings as that value wherever they fill or stroke in it, `Sheet.1!` being the master shape (also in included files; without `svg:` or with a colour twice a build error). Template starters: `Controls.<Row>.On = "row"` and `Controls.<Row>.Point = n` glue a control handle of the shape to connection point n (from 1) of the shape of an earlier row, as the app glues a dragged handle (`LOC(PNT(...))`)
+- (JD42) Stencil category `sw` (`stencil::CATEGORIES`): JFDiagrammer's software stencils, the submenu Software und Datenbank › Software
+
 ### Changed
 
 - The readers of .vsdx and .vdx give the field marks of a text the Field rows Visio 16 shows for them (`diagram_core::field::count_marks`): files whose marks are out of order show what Visio shows; those of Visio are in order already

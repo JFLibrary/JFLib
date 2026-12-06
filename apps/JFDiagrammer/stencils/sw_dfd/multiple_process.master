@@ -113,3 +113,29 @@ LockTextEdit = 1
 
 [Geometry]
 Ellipse  X = Width*0.5; Y = Height*0.5; A = Width*0.5+Width*0.5; B = Height*0.5; C = Width*0.5; D = Height*0.5+Height*0.5
+
+# der Rand des vorderen Kreises aus der Verbinder-Liste: in Kontrast weiß, trennt die Kreise
+[Part Seam]
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+LockTextEdit = 1
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleFillMatrix = 100
+QuickStyleFontMatrix = 100
+QuickStyleLineColor = IF(THEMEPROP("Embellishment")=3,1,100)
+BeginArrow = 0
+EndArrow = 0
+PinX = GUARD(Sheet.1!Width*0.45)
+PinY = GUARD(Sheet.1!Height*0.45)
+Width = GUARD(Sheet.1!Width*0.9)
+Height = GUARD(Sheet.1!Height*0.9)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+
+[Geometry]
+NoFill = TRUE
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width*0.5+Width*0.5; B = Height*0.5; C = Width*0.5; D = Height*0.5+Height*0.5

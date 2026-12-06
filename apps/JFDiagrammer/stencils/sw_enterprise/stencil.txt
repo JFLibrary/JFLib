@@ -8,4 +8,4 @@ name.es: Aplicación empresarial
 name.it: Applicazione aziendale
 name.fr: Application d'entreprise
 category: sw
-masters: server, servers, mainframe, mainframes, workstation, workstations, laptop, laptops, user, boundary, app_data_store, app_component, app_interface
+masters: server, servers, mainframe, mainframes, workstation, workstations, laptop, laptops, standby_server, user, boundary, app_data_store, app_object, app_process, app_callout, app_document, app_component, app_interface, app_communication

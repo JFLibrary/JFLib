@@ -1,0 +1,82 @@
+# Erzeugt von stencils/make_software.py (JD42) -- nicht von Hand ändern.
+# Grenze: dieselbe Zeichnung wie sw_enterprise/boundary (Funktion sw_enterprise.boundary, umbenannt mit
+# sw_common.retarget): Container (JD10) 120 x 80 mm, reines Linien-Shape (Linie 2 der Verbinder-Liste, gestrichelt), der
+# Name oben links (Vorgabe „Prozess“).  Visio: „Grenze“.
+master: COM boundary
+name.de: Grenze
+name.en: Boundary
+name.es: Límite
+name.it: Confine
+name.fr: Limite
+prompt.de: Grenze: ein gestrichelter Rahmen um die Objekte eines Prozesses oder Rechners; was Sie darin ablegen, gehört dazu.
+prompt.en: Boundary: a dashed frame around the objects of a process or computer; what you drop into it belongs to it.
+prompt.es: Límite: un marco discontinuo alrededor de los objetos de un proceso o equipo; lo que coloque dentro le pertenece.
+prompt.it: Confine: una cornice tratteggiata intorno agli oggetti di un processo o computer; ciò che vi rilasci ne fa parte.
+prompt.fr: Limite : un cadre en tirets autour des objets d'un processus ou ordinateur ; ce que vous y déposez lui appartient.
+keywords.de: Grenze, Rahmen, Prozess, Container, gestrichelt, COM
+keywords.en: boundary, frame, process, container, dashed, COM
+keywords.es: límite, marco, proceso, contenedor, COM
+keywords.it: confine, cornice, processo, contenitore, COM
+keywords.fr: limite, cadre, processus, conteneur, COM
+text.de: Prozess
+text.en: Process
+text.es: Proceso
+text.it: Processo
+text.fr: Processus
+style: Connector
+
+[Shape]
+Width = 120 mm
+Width.us = 4.75 in
+Height = 80 mm
+Height.us = 3.25 in
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 106
+QuickStyleFontMatrix = 1
+QuickStyleVariation = 2
+BeginArrow = 0
+EndArrow = 0
+LinePattern = 2
+TxtPinX = Width*0.5
+TxtPinY = Height-4 mm
+TxtWidth = Width
+TxtHeight = 8 mm
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+LeftMargin = 2 mm
+RightMargin = 2 mm
+TopMargin = 2 mm
+BottomMargin = 2 mm
+VerticalAlign = 1
+DisplayMode = 1
+ObjType = 4
+
+[User]
+msvStructureType:                 Value = "Container"
+msvSDContainerMargin:             Value = 5 mm
+                                  Value.us = 0.2 in
+msvSDContainerResize:             Value = 1
+msvSDContainerLocked:             Value = FALSE
+msvSDContainerNoHighlight:        Value = FALSE
+msvSDContainerNoRibbon:           Value = FALSE
+msvSDContainerStyle:              Value = 1
+msvSDContainerStyleCount:         Value = 1
+msvSDHeadingStyle:                Value = 1
+msvSDHeadingStyleCount:           Value = 1
+msvSDContainerRequiredCategories: Value = ""
+msvSDContainerExcludedCategories: Value = "DoNotContain"
+JFD_HeadingEdge:                  Value = "Top"
+JFD_HeadingSize:                  Value = 8 mm
+msvShapeCategories:               Value = "COM;Boundary"
+
+[Paragraph]
+Row  HorzAlign = 0
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0

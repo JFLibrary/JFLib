@@ -1,0 +1,58 @@
+# Erzeugt von stencils/make_software.py (JD42) -- nicht von Hand ändern.
+# Entität (Entity-Relationship-Diagramm der strukturierten Analyse nach Yourdon): Rechteck 30 x 15 mm.
+# Visio: „Entität 1“.
+master: DFD entity
+name.de: Entität
+name.en: Entity
+name.es: Entidad
+name.it: Entità
+name.fr: Entité
+prompt.de: Entität eines Datenmodells der strukturierten Analyse: ein Rechteck mit dem Namen.
+prompt.en: Entity of a structured analysis data model: a rectangle with the name.
+prompt.es: Entidad de un modelo de datos del análisis estructurado: un rectángulo con el nombre.
+prompt.it: Entità di un modello dei dati dell'analisi strutturata: un rettangolo con il nome.
+prompt.fr: Entité d'un modèle de données de l'analyse structurée : un rectangle avec le nom.
+keywords.de: Entität, Beziehung, ER, Datenmodell, Yourdon
+keywords.en: entity, relationship, ER, data model, Yourdon
+keywords.es: entidad, relación, ER, modelo de datos
+keywords.it: entità, relazione, ER, modello dei dati
+keywords.fr: entité, relation, ER, modèle de données
+text.de: Kunde
+text.en: Customer
+text.es: Cliente
+text.it: Cliente
+text.fr: Client
+
+[Shape]
+Width = 30 mm
+Width.us = 1.25 in
+Height = 15 mm
+Height.us = 0.6 in
+TxtPinX = Width*0.5
+TxtPinY = Height*0.5
+TxtWidth = Width
+TxtHeight = Height
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+LeftMargin = 1 mm
+RightMargin = 1 mm
+TopMargin = 1 mm
+BottomMargin = 1 mm
+VerticalAlign = 1
+ObjType = 1
+
+[User]
+msvShapeCategories: Value = "DFD;Entity"
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0

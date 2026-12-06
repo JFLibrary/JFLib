@@ -8,4 +8,4 @@ name.es: Controles
 name.it: Controlli
 name.fr: Contrôles
 category: sw
-masters: label, text_box, button, list_box, drop_down, check_box, option_button, slider, progress
+masters: label, text_box, link_label, button, list_box, list_box_item, drop_down, spin_box, check_box, option_button, tree_view, tree_node, slider, progress, month_calendar, chevron_button

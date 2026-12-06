@@ -1,0 +1,205 @@
+# Erzeugt von stencils/make_software.py (JD42) -- nicht von Hand ändern.
+# Statusleiste mit Fortschritt 400 x 24 px: links ein vertieftes Feld mit dem Text (der Text des Shapes, Teil Field),
+# rechts eine Fortschrittsanzeige 120 px (Teile Track und Bar, gefüllter Teil in der Akzentfarbe bis Prop.Percent,
+# Steuerpunkt wie JD39: wf_controls2.value_handle).  Visio: „Statusleiste“ (die Fassung mit Verlauf).
+master: Status bar with progress
+name.de: Statusleiste mit Fortschritt
+name.en: Status bar with progress
+name.es: Barra de estado con progreso
+name.it: Barra di stato con avanzamento
+name.fr: Barre d'état avec progression
+prompt.de: Eine Statusleiste mit Meldung und Fortschrittsanzeige; ziehen Sie den gelben Steuerpunkt oder ändern Sie den Prozentwert in den Shape-Daten.
+prompt.en: A status bar with a message and a progress bar; drag the yellow control handle or change the percentage in the shape data.
+prompt.es: Una barra de estado con un mensaje y una barra de progreso; arrastre el controlador amarillo o cambie el porcentaje en los datos de forma.
+prompt.it: Una barra di stato con un messaggio e una barra di avanzamento; trascina la maniglia gialla o modifica la percentuale nei dati forma.
+prompt.fr: Une barre d'état avec un message et une barre de progression ; faites glisser la poignée jaune ou modifiez le pourcentage dans les données de forme.
+keywords.de: Statusleiste, Fortschritt, Verlauf, Laden, Status, Windows
+keywords.en: status bar, progress, loading, status, Windows
+keywords.es: barra de estado, progreso, carga, Windows
+keywords.it: barra di stato, avanzamento, caricamento, Windows
+keywords.fr: barre d'état, progression, chargement, Windows
+text.de: Wird gespeichert …
+text.en: Saving…
+text.es: Guardando…
+text.it: Salvataggio…
+text.fr: Enregistrement…
+
+[Shape]
+Width = 80 mm
+Width.us = 3.2 in
+Height = 4.8 mm
+Height.us = 0.192 in
+LineColor = #595959
+LineWeight = 0.75 pt
+LinePattern = 1
+FillForegnd = #F0F0F0
+FillBkgnd = #F0F0F0
+FillPattern = 1
+ShdwPattern = 0
+Rounding = 0
+LineCap = 0
+LockThemeColors = 1
+LockThemeEffects = 1
+DisplayMode = 1
+TxtPinX = User.P*8
+TxtPinY = Height*0.5
+TxtWidth = User.X0-User.P*16
+TxtHeight = Height
+TxtLocPinX = 0
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = 0 deg
+VerticalAlign = 1
+LeftMargin = 0
+RightMargin = 0
+TopMargin = 0
+BottomMargin = 0
+
+[User]
+# ein Pixel: alle Maße der Geometrie in Pixeln (1 px = 0,2 mm, US 0,008 in)
+P:                  Value = 0.2 mm
+                    Value.us = 0.008 in
+# der linke Rand der Fortschrittsanzeige (120 px, 4 px vor dem rechten Rand)
+X0:                 Value = Width-User.P*124
+# das Ende des gefüllten Teils
+X:                  Value = User.X0+User.P*2+User.P*116*MIN(MAX(Prop.Percent,0),100)/100
+msvShapeCategories: Value = "Software;Bar"
+
+[Property]
+Percent:  Type = 2; Format = "0"; Value = 40
+         Label.de = "Prozent"
+         Label.en = "Percent"
+         Label.es = "Porcentaje"
+         Label.it = "Percentuale"
+         Label.fr = "Pourcentage"
+         Prompt.de = "Fortschritt von 0 bis 100"
+         Prompt.en = "Progress from 0 to 100"
+         Prompt.es = "Progreso de 0 a 100"
+         Prompt.it = "Avanzamento da 0 a 100"
+         Prompt.fr = "Progression de 0 à 100"
+
+[Controls]
+Percent:  X = SETATREF(Prop.Percent,SETATREFEVAL(MIN(MAX(ROUND((SETATREFEXPR()-(User.X0+User.P*2))/(User.P*116)*100,0),0),100)))/100*(User.P*116)+(User.X0+User.P*2); Y = Height*0.5
+          XDyn = Controls.Percent; YDyn = Controls.Percent.Y
+          XCon = 0; YCon = 1; CanGlue = FALSE
+          Tip.de = "Fortschritt einstellen"
+          Tip.en = "Set the progress"
+          Tip.es = "Ajustar el progreso"
+          Tip.it = "Imposta l'avanzamento"
+          Tip.fr = "Régler la progression"
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Character]
+Row  Color = #404040; Size = 8 pt; Style = 0
+
+[Paragraph]
+Row  HorzAlign = 0; SpBefore = 0 pt; SpAfter = 0 pt
+
+[Geometry]
+NoLine = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+# die Linie oben
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = Height
+LineTo  X = Width; Y = Height
+
+# das vertiefte Feld um den Text
+[Part Field]
+
+[Shape]
+LineColor = #8C8C8C
+LineWeight = 0.75 pt
+LinePattern = 1
+FillForegnd = #F0F0F0
+FillBkgnd = #F0F0F0
+FillPattern = 0
+ShdwPattern = 0
+Rounding = 0
+LineCap = 0
+LockThemeColors = 1
+LockThemeEffects = 1
+
+[User]
+# ein Pixel (vom Master)
+P: Value = Sheet.1!User.P
+
+[Character]
+Row  Color = #404040; Size = 8 pt; Style = 0
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = User.P*2; Y = User.P*3
+LineTo  X = Sheet.1!User.X0-User.P*6; Y = User.P*3
+LineTo  X = Sheet.1!User.X0-User.P*6; Y = Height-User.P*3
+LineTo  X = User.P*2; Y = Height-User.P*3
+LineTo  X = User.P*2; Y = User.P*3
+
+# die Bahn der Fortschrittsanzeige
+[Part Track]
+
+[Shape]
+LineColor = #8C8C8C
+LineWeight = 0.75 pt
+LinePattern = 1
+FillForegnd = #F2F2F2
+FillBkgnd = #F2F2F2
+FillPattern = 1
+ShdwPattern = 0
+Rounding = 0
+LineCap = 0
+LockThemeColors = 1
+LockThemeEffects = 1
+
+[User]
+# ein Pixel (vom Master)
+P: Value = Sheet.1!User.P
+
+[Character]
+Row  Color = #404040; Size = 8 pt; Style = 0
+
+[Geometry]
+MoveTo  X = Sheet.1!User.X0; Y = User.P*5
+LineTo  X = Width-User.P*4; Y = User.P*5
+LineTo  X = Width-User.P*4; Y = Height-User.P*5
+LineTo  X = Sheet.1!User.X0; Y = Height-User.P*5
+LineTo  X = Sheet.1!User.X0; Y = User.P*5
+
+# der gefüllte Teil in der Akzentfarbe
+[Part Bar]
+
+[Shape]
+QuickStyleFillColor = 100
+QuickStyleLineColor = 100
+FillForegnd = THEMEGUARD(THEMEVAL(QuickStyleFillColor,RGB(31,95,168)))
+FillBkgnd = FillForegnd
+FillPattern = 1
+LineColor = FillForegnd
+LineWeight = 0.75 pt
+ShdwPattern = 0
+Rounding = 0
+LinePattern = 0
+
+[User]
+# ein Pixel (vom Master)
+P: Value = Sheet.1!User.P
+
+[Character]
+Row  Color = #FFFFFF; Size = 8 pt; Style = 1
+
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Sheet.1!User.X0+User.P*2; Y = User.P*7
+LineTo  X = MAX(Sheet.1!User.X,Sheet.1!User.X0+User.P*2.5); Y = User.P*7
+LineTo  X = MAX(Sheet.1!User.X,Sheet.1!User.X0+User.P*2.5); Y = Height-User.P*7
+LineTo  X = Sheet.1!User.X0+User.P*2; Y = Height-User.P*7
+LineTo  X = Sheet.1!User.X0+User.P*2; Y = User.P*7

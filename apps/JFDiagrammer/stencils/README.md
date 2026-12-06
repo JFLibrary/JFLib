@@ -54,7 +54,7 @@ der App landen sie in `OUT_DIR`; zum Ansehen in Visio schreibt
 | `stencil` | ja | universeller Name der Schablone (NameU-artiger Schlüssel), z. B. `Basic Shapes` |
 | `file` | ja | Dateistamm der Ausgabe, z. B. `standard` → `jfd_standard_m.vssx`, `jfd_standard_u.vssx` |
 | `name.<sprache>` | ja, alle fünf | Titel in der Seitenleiste und im Menü „Weitere Shapes“ |
-| `category` | ja | Kategorie in „Weitere Shapes“: `general`, `flowchart`, `business`, `engineering`, `network`, `maps`, `software`, `schedule`, `extras`, (JD32) `aws` (Untermenü Netzwerk › AWS), (JD35) `electrical` (Untermenü Konstruktion › Elektrotechnik), (JD38) `process` (Untermenü Konstruktion › Verfahrenstechnik), (JD39) `wireframe` und `website` (Untermenüs Software und Datenbank › Drahtmodell, › Webdiagramm) |
+| `category` | ja | Kategorie in „Weitere Shapes“: `general`, `flowchart`, `business`, `engineering`, `network`, `maps`, `software`, `schedule`, `extras`, (JD32) `aws` (Untermenü Netzwerk › AWS), (JD35) `electrical` (Untermenü Konstruktion › Elektrotechnik), (JD38) `process` (Untermenü Konstruktion › Verfahrenstechnik), (JD39) `wireframe` und `website` (Untermenüs Software und Datenbank › Drahtmodell, › Webdiagramm), (JD42) `sw` (Untermenü Software und Datenbank › Software) |
 | `masters` | ja | die Master-Dateien (ohne `.master`), durch Komma getrennt, in Anzeigereihenfolge |
 | `quick` | nein | Anzahl der ersten Master, die Schnell-Shapes sind (SH-G04, MS-04); Standard 0 |
 | `language` | nein | Sprache von `Name`, `Prompt` und `ShapeKeywords` in der Datei; Standard `de` |
@@ -1211,6 +1211,59 @@ Formen, die nicht aus dem Normtext stammen, stehen im Kopfkommentar als „Deutu
   Felder, Linienmuster); Ansicht `diagramiotest --write-jd38-overview DIR [--folder F]` (`<ordner>-alle.png`,
   `-alle-kontrast.png`, `-varianten.png`; mit `JFD_SOURCES_DIR=apps/JFDiagrammer` liest diagramiotest die Quellen von der
   Platte statt der eingebauten Kopie), Probeblatt `--write-jd38-probe DIR`, Visio-Gegenprobe `--write-jd38-gegenprobe DIR`.
+
+## Software (JD42)
+
+Zwölf Schablonen der Kategorie `sw` (Weitere Shapes › Software und Datenbank › Software, gelesen bei Bedarf wie die
+Drahtmodelle; FEATURES 4.2, SH-241 bis SH-250, SH-259, SH-260; die UML-Schablonen derselben Gruppe sind JD29s):
+`sw_symbols` „Allgemeine Symbole (Software)“, `sw_com_ole` „COM und OLE“, `sw_cursors` „Cursor“, `sw_dfd` „Datenfluss
+(Yourdon/DeMarco)“, `sw_dialogs` „Dialoge“, `sw_gane_sarson` „Datenfluss (Gane-Sarson)“, `sw_memory` „Speicherobjekte“,
+`sw_structure` „Strukturdiagramm“ (Visio: „Sprachebenen-Shapes“), `sw_controls` „Steuerelemente“, `sw_toolbars`
+„Symbolleisten“, `sw_enterprise` „Unternehmensanwendung“, `sw_media` „Web- und Mediensymbole (Software)“. Die Master
+schreibt `make_software.py` aus den Modulen `sw_icons.py`, `sw_dfd.py`, `sw_ui.py`, `sw_struct.py`, `sw_com.py`,
+`sw_memory.py`, `sw_enterprise.py` (Helfer `sw_common.py`, `sw_parts.py`; nach einer Änderung dort aufrufen und das
+Ergebnis committen, die `.master`-, `.svg`- und `stencil.txt`-Dateien nicht von Hand ändern; `make_software.py ORDNER …`
+schreibt nur diese Ordner). Jeder Master-Kommentar nennt Visios Namen („Visio: …“) oder sagt, dass Visio keinen hat.
+
+- **Mit JD39 geteilt:** `wf_common.py` (Master, Teile, Shape-Daten, Kontextmenüs, Pixel), die Leisten aus Teilen
+  (`wf_controls.bar`), die Steuerpunkte für Werte und die Zeichnungen der Symbole und Mauszeiger, deren Motiv gleich ist
+  (`wf_icons_ui.py`, `wf_icons_media.py`); Kontrollkästchen, Optionsfeld, Textfeld und Dropdown sind JD39s Master mit
+  klaren Kanten. NameU und Dateien sind eigene („Back symbol“, „Cursor select“, „Windows check box“), die Prüfung
+  `stencils/sw/names` hält sie von allen anderen Schablonen fern.
+- **Notationen** (F2, normgerecht im NetLab-Stil: Formatvorlage `Normal`, 5-mm-Raster): Datenfluss nach Yourdon/DeMarco
+  (Prozess als Kreis, Mehrfachprozess, externe Einheit, Speicher zwischen zwei Linien, Objekt, gebogene Flüsse
+  `ConLineRouteExt 2`, Dialogfluss, Schleife; dazu Zustandsübergangsdiagramm und Entitäten der strukturierten Analyse und
+  Ward/Mellors Steuerprozess, Ereignisspeicher, Steuerfluss), nach Gane-Sarson (abgerundeter Prozess mit Nummer im
+  Kopfband und Ort im Fußband, externe Einheit mit doppelter Kante, offener Speicher mit Kennung, Kopie-Marke im
+  Kontextmenü, Flüsse mit rechten Winkeln) und Strukturdiagramm nach Yourdon/Constantine (Modul, Bibliotheksmodul,
+  Transaktionszentrum, Informationscluster, eingebettetes Modul, Aufruf, bedingter Aufruf, Sprung, Daten- und
+  Steuerkoppel, Wiederholung, Kommentarklammer).
+- **Nummer und Name als Feldtext:** Prozesse und Gane-Sarson-Speicher tragen `Prop.Number` und `Prop.Name`, der Text
+  zeigt sie als Felder (`{fld 0}\n{fld 1}`, beim Gane-Sarson-Prozess die Nummer im Teil `Id`). `User.JFD_TextProps` nennt
+  die Zeilen in der Reihenfolge der Felder; tippt der Nutzer darüber, schreibt die App die Zeilen zurück (zwei Zeilen:
+  Nummer und Name, eine Zeile: der Name) und setzt die Felder wieder ein (App `software_ui.rs`, aus `edit_text.rs`).
+  Ein Teil schreibt in die Zeilen seiner Gruppe.
+- **Linien auf einer Fläche** (Bänder, Trennlinien, innere Ränder, die Kante zwischen zwei Kreisen) sind Teile mit der
+  Linie der Verbinder-Liste (`sw_common.line_part`, weiß in Kontrast wie JD29s Listenköpfe); eine Gruppe mit eigener
+  Fläche und solchen Teilen hat `DisplayMode 1`, eine Gruppe ohne Fläche mit gefüllten Teilen behält 2 (ihr Text liegt vorn).
+- **Windows-artige Oberflächen** (Dialoge, Steuerelemente, Symbolleisten; vom Nutzer mit dem Probeblatt abgenommen,
+  2026-12-06): JD39s Pixel und Mechanik mit klaren Kanten, feste Graustufen gegen Designs gesperrt (begründete Ausnahme
+  wie die Drahtmodelle) und ein Akzent in der Variantenfarbe des Designs (`THEMEVAL(QuickStyleFillColor)`, ohne Design
+  NetLab-Blau): Titelleiste, Auswahl, Standardschaltfläche, gefüllte Teile. Fenster und Dialog sind Container (JD10),
+  ihre Fläche ein Teil, damit der Titel weiß auf der Titelleiste vorn liegt.
+- **Symbole** (SH-241, SH-260, die Befehle von SH-250): JD39s Zeichnungen in der Variantenfarbe
+  (`sw_common/icon.inc`, `[SvgColors]` macht JD39s Grau zu `GUARD(Sheet.1!FillForegnd)`), 10 mm (Befehle 24 px), die
+  Beschriftung darunter in der Schrift der Verbinder. **Cursor** wie JD39s Zeiger (weiß mit dunklem Umriss, 32 px).
+- **Rechner** der Unternehmensanwendung sind die gemeinsamen Netzwerksymbole (`symbols/network`, JD13), mehrere als drei
+  Kopien hintereinander (`sw_parts.composite` schreibt das SVG in den Ordner), der Name in Schriftstil 1 (in Kontrast
+  sonst weiß auf weiß).
+- Vorlage: `templates/dfd` (VL-72 Datenflussdiagramm, order 92) mit den Startdiagrammen „Beispiel: Yourdon“ und
+  „Beispiel: Gane-Sarson“ und einem Regelsatz (Fluss nicht geklebt, Prozess ohne Eingang oder Ausgang, Speicher oder
+  externe Einheit ohne Fluss), geschrieben von `templates/make_dfd_templates.py`.
+- Prüfen: `diagramiotest --check --only stencils/sw` (beide Fassungen, fünf Sprachen, Engine, NameU, jedes Master auf
+  Französisch abgelegt, jede Kontextmenüzeile ändert die Zeichnung, Felder, Flüsse, Bänder, Symbolfarbe, Leisten); Ansicht
+  `diagramiotest --write-jd42-overview DIR [--folder F]` (mit `JFD_SOURCES_DIR=apps/JFDiagrammer` von der Platte),
+  Probeblatt `--write-jd42-probe DIR`, Visio-Gegenprobe `--write-jd42-gegenprobe DIR`.
 
 ## Datengrafiken (JD19)
 

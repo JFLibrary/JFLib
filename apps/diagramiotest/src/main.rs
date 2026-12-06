@@ -79,6 +79,9 @@
 //                                         Visio counter-check
 //   diagramiotest --write-jd42-overview DIR [--folder F]   (JD42) <folder>-alle.png and -alle-kontrast.png of the
 //                                         software stencils (stencil_sw.rs)
+//   diagramiotest --write-jd42-gegenprobe DIR   (JD42) the twelve stencils, the template dfd, a drawing
+//                                         from each starter, the probe sheet and every master for the
+//                                         Visio counter-check
 //   diagramiotest --write-jd42-probe DIR   (JD42) probeblatt-jd42.vsdx and a PNG per page: data flow,
 //                                         a Windows-like screen, icons, structure chart, COM, memory,
 //                                         enterprise application
@@ -563,6 +566,10 @@ fn run() -> i32 {
         // (JD42) <folder>-alle.png and -alle-kontrast.png of the software stencils
         return stencil_sw::overview(&dir, arg(&args, "--folder").as_deref());
     }
+    if let Some(dir) = arg(&args, "--write-jd42-gegenprobe") {
+        // (JD42) the stencils, the template dfd and drawings for the Visio counter-check
+        return stencil_sw::gegenprobe(&dir);
+    }
     if let Some(dir) = arg(&args, "--write-jd42-probe") {
         // (JD42) probeblatt-jd42.vsdx and a PNG per page
         return stencil_sw::probe(&dir);
@@ -848,6 +855,10 @@ fn run() -> i32 {
         // (JD39) the wireframe and website stencils
         if h.on("stencils/wireframe") {
             stencil_wireframe::run(&mut h);
+        }
+        // (JD42) the software stencils
+        if h.on("stencils/sw") {
+            stencil_sw::run(&mut h);
         }
         // (JD36) audit, fault tree, Six Sigma, House of Quality, TQM, value stream, symbols
         if h.on("stencils/bp") {

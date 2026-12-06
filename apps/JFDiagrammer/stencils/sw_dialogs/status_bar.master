@@ -1,7 +1,7 @@
 # Erzeugt von stencils/make_software.py (JD42) -- nicht von Hand ändern.
 # Statusleiste: 1 bis 6 Felder zu 120 px, 24 px hoch, jedes vertieft (Rand oben und links dunkler), Text links;
 # Mechanik der Leisten aus JD39 (wf_controls.bar).  Visio: „Statusleiste“ (vier Fassungen: hier Felder über die Anzahl).
-master: Status bar
+master: Windows status bar
 name.de: Statusleiste
 name.en: Status bar
 name.es: Barra de estado

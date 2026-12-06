@@ -5,6 +5,11 @@
 //
 //   diagramiotest --write-jd42-overview DIR [--folder F]   <folder>-alle.png and -alle-kontrast.png of the
 //                       stencils; JFD_SOURCES_DIR=apps/JFDiagrammer reads the sources from disk
+//   diagramiotest --write-jd42-gegenprobe DIR  the stencils, the template dfd, a drawing from each starter,
+//                       the probe sheet and every master on a page per stencil, for the check in Visio 16
+//   diagramiotest --check --only stencils/sw   (run()): both measures build and read back, five languages,
+//                       category sw, the engine keeps every value, NameU unique, every master dropped in
+//                       French, every context menu row changes the drawing, fields, flows, bands, icons
 //   diagramiotest --write-jd42-probe DIR      probeblatt-jd42.vsdx and a PNG per page: data flow (Yourdon
 //                       and Gane-Sarson side by side), a Windows-like screen, the icons, structure chart,
 //                       COM, memory and an enterprise application
@@ -21,7 +26,7 @@ use diagram_io::vsdx::{self, Measure};
 
 use crate::stencil_wireframe::{add_page, at, connect, find, label, netlab, prop_num, render_page, run_action};
 use crate::templates::files_of;
-use crate::out;
+use crate::{out, H};
 
 const MM: f64 = 1.0 / 25.4;
 
@@ -244,12 +249,12 @@ fn page_screen(tx: &mut Transaction, eng: &mut Engine, docs: &[(&str, Document)]
     }
     at(tx, eng, c, p, "List box", (130.0, 222.0), (0.0, 0.0), None);
     at(tx, eng, c, p, "Track bar", (45.0, 188.0), (0.0, 0.0), None);
-    at(tx, eng, c, p, "Progress bar", (95.0, 188.0), (0.0, 0.0), None);
+    at(tx, eng, c, p, "Windows progress bar", (95.0, 188.0), (0.0, 0.0), None);
     if let Some(b) = at(tx, eng, c, p, "Command button", (114.0, 178.0), (0.0, 0.0), Some("OK")) {
         run_action(tx, eng, b, "Look1");
     }
     at(tx, eng, c, p, "Command button", (136.0, 178.0), (0.0, 0.0), Some("Abbrechen"));
-    at(tx, eng, d, p, "Status bar", (21.0 + 36.0, 172.4), (0.0, 0.0), None);
+    at(tx, eng, d, p, "Windows status bar", (21.0 + 36.0, 172.4), (0.0, 0.0), None);
     // a dialog with tabs and a message
     at(tx, eng, d, p, "Dialog form", (225.0, 210.0), (0.0, 0.0), Some("Optionen"));
     at(tx, eng, d, p, "Tab bar", (186.0 + 27.0, 231.2), (0.0, 0.0), None);
@@ -281,7 +286,7 @@ fn page_screen(tx: &mut Transaction, eng: &mut Engine, docs: &[(&str, Document)]
     for (folder, title) in [("sw_controls", "Steuerelemente (SH-249)"), ("sw_toolbars", "Symbolleisten (SH-250)")] {
         let Some(src) = find(docs, folder) else { continue };
         label(tx, st, p, (60.0, y + 8.0), (100.0, 5.0), title);
-        y = row_of(tx, eng, src, p, 15.0, y - 10.0, 30.0, 380.0) - 32.0;
+        y = row_of(tx, eng, src, p, 15.0, y - 10.0, 44.0, 395.0) - 48.0;
     }
 }
 
@@ -339,7 +344,7 @@ fn page_parts(tx: &mut Transaction, eng: &mut Engine, docs: &[(&str, Document)],
         at(tx, eng, e, p, "Application boundary", (330.0, 120.0), (0.0, 0.0), Some("Rechenzentrum"));
         let u = at(tx, eng, e, p, "Application user", (230.0, 150.0), (0.0, 0.0), Some("Sachbearbeiter"));
         let w = at(tx, eng, e, p, "Workstation computers", (230.0, 110.0), (0.0, 0.0), Some("Arbeitsplätze"));
-        let s = at(tx, eng, e, p, "Application servers", (305.0, 135.0), (0.0, 0.0), Some("Anwendungsserver"));
+        let s = at(tx, eng, e, p, "Enterprise servers", (305.0, 135.0), (0.0, 0.0), Some("Anwendungsserver"));
         let mf = at(tx, eng, e, p, "Mainframe computer", (360.0, 135.0), (0.0, 0.0), Some("Großrechner"));
         let db = at(tx, eng, e, p, "Application data store", (360.0, 100.0), (0.0, 0.0), Some("Bestand"));
         let cp = at(tx, eng, e, p, "Application component", (305.0, 100.0), (0.0, 0.0), Some("Abrechnung"));
@@ -359,6 +364,217 @@ pub fn probe(dir: &str) -> i32 {
     let pages: Vec<PageRef> = doc.pages().collect();
     for (k, &pg) in pages.iter().enumerate() {
         ok &= render_page(&mut doc, pg, &format!("{dir}/probeblatt-jd42-{}.png", k + 1), 150.0);
+    }
+    if ok { 0 } else { 1 }
+}
+
+// ---------------------------------------------------------------- the checks (stencils/sw)
+
+/// diagramiotest --check --only stencils/sw
+pub fn run(h: &mut H) {
+    use diagram_core::instance::{MasterTexts, StencilTexts};
+    for folder in FOLDERS {
+        for m in [Measure::Metric, Measure::Us] {
+            let tag = format!("stencils/sw/{folder}/{}", if m == Measure::Us { "us" } else { "metric" });
+            let bytes = match stencil::build_vssx(&files_of("stencils", folder), m) {
+                Ok((_, b)) => b,
+                Err(e) => {
+                    h.check(&tag, false, format!("{e}"));
+                    continue;
+                }
+            };
+            let Some(doc) = crate::stencils::read_back(h, &format!("{tag}/roundtrip"), &bytes) else { continue };
+            let n = doc.masters().count();
+            let five = doc.masters().all(|mr| {
+                let t = MasterTexts::of(&doc, mr);
+                t.names.iter().chain(t.prompts.iter()).all(|x| !x.is_empty())
+            });
+            let st = StencilTexts::of(&doc);
+            h.check(&format!("{tag}/masters"), n > 0 && five && st.category == "sw" && st.names.iter().all(|x| !x.is_empty()), format!("{n} masters, five languages {five}, category {}", st.category));
+            let (cells, written, bad) = crate::stencil_shapes::engine_state(&doc);
+            let bad: Vec<String> = bad.into_iter().filter(|b| !crate::stencil_plans::env_dependent(b)).collect();
+            h.check(&format!("{tag}/engine"), bad.is_empty() && written == 0, format!("{cells} formula cells, {written} changed, kept {bad:?}"));
+        }
+    }
+    let docs = all_built();
+    if docs.iter().filter(|(f, _)| FOLDERS.contains(f)).count() != FOLDERS.len() {
+        return;
+    }
+    names(h, &docs);
+    crate::stencil_wireframe::drop_all_of(h, &docs, &FOLDERS, "stencils/sw/drop");
+    crate::stencil_wireframe::actions_of(h, &docs, &FOLDERS, "stencils/sw/actions", 30);
+    behaviour(h, &docs);
+}
+
+// NameU: unique in the twelve stencils (a master in two of them is the same drawing: the user icon) and
+// not the NameU of a master of any other stencil
+fn names(h: &mut H, docs: &[(&str, Document)]) {
+    use alloc::collections::BTreeMap;
+    let mut ours: BTreeMap<String, Vec<&str>> = BTreeMap::new();
+    for (folder, src) in docs.iter().filter(|(f, _)| FOLDERS.contains(f)) {
+        for m in src.masters() {
+            ours.entry(diagram_core::instance::MasterTexts::of(src, m).name_u).or_default().push(folder);
+        }
+    }
+    let twice: Vec<String> = ours.iter().filter(|(n, f)| f.len() > 1 && n.as_str() != "User symbol").map(|(n, f)| format!("{n} {f:?}")).collect();
+    let mut clash = Vec::new();
+    if let Ok(all) = crate::templates::stencils(Measure::Metric) {
+        for b in all.iter().filter(|b| !FOLDERS.contains(&b.file.as_str())) {
+            for m in b.doc.masters() {
+                let nu = diagram_core::instance::MasterTexts::of(&b.doc, m).name_u;
+                if ours.contains_key(&nu) {
+                    clash.push(format!("{nu} ({})", b.file));
+                }
+            }
+        }
+    }
+    h.check("stencils/sw/names", twice.is_empty() && clash.is_empty(), format!("{} NameU, in two stencils {twice:?}, also elsewhere {clash:?}", ours.len()));
+}
+
+fn user_value(doc: &Document, s: ShapeRef, row: &str) -> String {
+    match crate::stencils::cell(doc, diagram_core::SheetRef::Shape(s), Some(("User", 0)), crate::stencils::named(doc, row), "Value").map(|c| c.value) {
+        Some(diagram_core::Value::Text(t)) => String::from(doc.str(t)),
+        Some(diagram_core::Value::Num(x)) => format!("{x}"),
+        _ => String::new(),
+    }
+}
+
+// the mechanics: fields of number and name in five languages, the bands of a Gane-Sarson process,
+// curved Yourdon flows glued at both ends, the icons in the design's colour, a list box that grows
+fn behaviour(h: &mut H, docs: &[(&str, Document)]) {
+    use crate::stencil_wireframe::{drop_lang, lang_of, num};
+    let (Some(y), Some(g), Some(sy), Some(ctl)) = (find(docs, "sw_dfd"), find(docs, "sw_gane_sarson"), find(docs, "sw_symbols"), find(docs, "sw_controls")) else { return };
+    let mut doc = vsdx::new_document(DocKind::Drawing, Measure::Metric);
+    let Some(page) = add_page(&mut doc, true, "behaviour", 420.0, 297.0) else { return };
+    let mut eng = Engine::new();
+    let mut tx = doc.transaction("behaviour");
+    let fr = lang_of("fr");
+    // a process dropped in French: "1" over "Processus", the rows named for the app's write-back
+    let p1 = drop_lang(&mut tx, &mut eng, y, page, "DFD process", (50.0, 200.0), fr);
+    let p2 = drop_lang(&mut tx, &mut eng, y, page, "DFD process", (150.0, 200.0), 0);
+    if let Some(p) = p1 {
+        let shown = diagram_core::field::plain(tx.doc(), p);
+        let props = user_value(tx.doc(), p, "JFD_TextProps");
+        h.check("stencils/sw/fields", shown == "1\nProcessus" && props == "Number;Name", format!("shows {shown:?}, JFD_TextProps {props:?}"));
+    }
+    if let Some(p) = p2 {
+        let _ = diagram_core::orgchart::set_field(&mut tx, &mut eng, p, "Name", "Bestellung prüfen");
+        let _ = diagram_core::orgchart::set_field(&mut tx, &mut eng, p, "Number", "2.1");
+        crate::stencil_wireframe::recalc(&mut tx, &mut eng, p);
+        let shown = diagram_core::field::plain(tx.doc(), p);
+        h.check("stencils/sw/fields/data", shown == "2.1\nBestellung prüfen", format!("after the shape data: {shown:?}"));
+    }
+    // a curved flow between the two, glued at both ends
+    if let (Some(a), Some(b)) = (p1, p2) {
+        if let Some(f) = connect(&mut tx, &mut eng, y, page, "DFD data flow", (a, 1), (b, 3), Some("Daten")) {
+            let ends = glue::glued(tx.doc(), f);
+            let both = ends.iter().all(|t| !matches!(t, Target::None));
+            let st = glue::style(tx.doc(), f);
+            h.check("stencils/sw/flow", both && st == glue::Style::Curved, format!("glued {both}, style {st:?} (want Curved)"));
+        }
+    }
+    // Gane-Sarson: the number in the band, the location band only when shown
+    if let Some(gp) = drop_lang(&mut tx, &mut eng, g, page, "Gane-Sarson process", (250.0, 200.0), 0) {
+        let ch = crate::stencil_business::children(tx.doc(), gp);
+        let id = ch.first().map(|&c| diagram_core::field::plain(tx.doc(), c)).unwrap_or_default();
+        let hidden = |tx: &Transaction| ch.get(2).map_or(f64::NAN, |&c| num(tx.doc(), c, None, None, "HideText"));
+        let before = hidden(&tx);
+        run_action(&mut tx, &mut eng, gp, "ShowLocation");
+        let after = hidden(&tx);
+        let name = diagram_core::field::plain(tx.doc(), gp);
+        h.check("stencils/sw/gane_sarson", id == "1" && before == 1.0 && after == 0.0 && name == "Prozess", format!("band {id:?}, location hidden {before} -> {after}, name {name:?}"));
+    }
+    if let Some(gs) = drop_lang(&mut tx, &mut eng, g, page, "Gane-Sarson data store", (300.0, 150.0), 0) {
+        let ch = crate::stencil_business::children(tx.doc(), gs);
+        let id = ch.first().map(|&c| diagram_core::field::plain(tx.doc(), c)).unwrap_or_default();
+        let name = diagram_core::field::plain(tx.doc(), gs);
+        h.check("stencils/sw/gane_sarson/store", id == "D1" && name == "Kunden", format!("id {id:?}, name {name:?}"));
+    }
+    // a software icon: its lines in the colour of the group, not JD39's grey
+    if let Some(ic) = drop_lang(&mut tx, &mut eng, sy, page, "Back symbol", (50.0, 100.0), 0) {
+        let fill = num(tx.doc(), ic, None, None, "FillForegnd");
+        let lines: Vec<f64> = crate::stencil_wireframe::tree(tx.doc(), ic).into_iter().map(|c| num(tx.doc(), c, None, None, "LineColor")).collect();
+        let ok = !lines.is_empty() && lines.iter().all(|l| l.is_nan() || *l == fill);
+        h.check("stencils/sw/icons", ok, format!("fill {fill}, lines {lines:?}"));
+    }
+    // a list box of 7 items: 7 x 20 px + 4 px
+    if let Some(lb) = drop_lang(&mut tx, &mut eng, ctl, page, "List box", (150.0, 100.0), 0) {
+        prop_num(&mut tx, &mut eng, lb, "Count", 7.0);
+        let ht = num(tx.doc(), lb, None, None, "Height") / MM / 0.2;
+        h.check("stencils/sw/list_box", (ht - 144.0).abs() < 1e-6, format!("height {ht} px (want 144)"));
+    }
+    let _ = tx.commit();
+}
+
+// ---------------------------------------------------------------- the Visio counter-check
+
+/// diagramiotest --write-jd42-gegenprobe DIR: the files for the Visio counter-check of JD42 --
+/// schablonen/: the twelve stencils, metric and US; vorlagen/: the template dfd (both measures, blank
+/// and with its starters) and a drawing made in German from each starter; JD42-Probeblatt.vsdx;
+/// JD42-Alle-Shapes.vsdx (a page per stencil); each with <name>-erwartet.tsv and a PNG of every page
+pub fn gegenprobe(dir: &str) -> i32 {
+    const TEMPLATES: [&str; 1] = ["dfd"];
+    let mut ok = true;
+    let _ = plat::fs::mkdir_private(&format!("{dir}/schablonen"));
+    let _ = plat::fs::mkdir_private(&format!("{dir}/vorlagen"));
+    for folder in FOLDERS {
+        for m in [Measure::Metric, Measure::Us] {
+            match stencil::build_vssx(&files_of("stencils", folder), m) {
+                Ok((b, bytes)) => ok &= plat::write_file(&format!("{dir}/schablonen/{}", b.vssx_name()), &bytes),
+                Err(e) => {
+                    out(&format!("error: stencils/{folder}/{e}\n"));
+                    ok = false;
+                }
+            }
+        }
+    }
+    let save_all = |doc: &mut Document, name: &str| -> bool {
+        let mut ok = crate::stencil_business::save(doc, &format!("{dir}/{name}.vsdx"));
+        ok &= plat::write_file(&format!("{dir}/{name}-erwartet.tsv"), crate::stencil_plans::expected(doc).as_bytes());
+        let pages: Vec<PageRef> = doc.pages().collect();
+        for (k, &p) in pages.iter().enumerate() {
+            ok &= render_page(doc, p, &format!("{dir}/{name}-{}.png", k + 1), 110.0);
+        }
+        ok
+    };
+    for m in [Measure::Metric, Measure::Us] {
+        let Ok(st) = crate::templates::stencils(m) else {
+            out("error: the stencils do not build\n");
+            return 1;
+        };
+        for (folder, r) in crate::templates::build_all(m, &st) {
+            if !TEMPLATES.contains(&folder) {
+                continue;
+            }
+            let Ok(forms) = r else {
+                out(&format!("error: templates/{folder}\n"));
+                ok = false;
+                continue;
+            };
+            for (b, bytes) in forms {
+                ok &= plat::write_file(&format!("{dir}/vorlagen/{}", b.vstx_name()), &bytes);
+                let (Some(starter), Measure::Metric) = (b.starter.as_ref(), m) else { continue };
+                let Ok(l) = vsdx::read(&bytes, &vsdx::Limits::VSDX) else {
+                    ok = false;
+                    continue;
+                };
+                let mut doc = l.doc;
+                diagram_io::template::to_drawing(&mut doc, 0);
+                ok &= save_all(&mut doc, &format!("JD42-{folder}-{starter}"));
+            }
+        }
+    }
+    match probe_doc() {
+        Some(mut doc) => ok &= save_all(&mut doc, "JD42-Probeblatt"),
+        None => ok = false,
+    }
+    let docs = all_built();
+    match crate::stencil_wireframe::all_shapes_of(&docs, &FOLDERS) {
+        Some((mut doc, good)) => {
+            ok &= good;
+            ok &= save_all(&mut doc, "JD42-Alle-Shapes");
+        }
+        None => ok = false,
     }
     if ok { 0 } else { 1 }
 }

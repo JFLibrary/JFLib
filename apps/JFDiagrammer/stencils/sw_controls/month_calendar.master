@@ -1,0 +1,301 @@
+# Erzeugt von stencils/make_software.py (JD42) -- nicht von Hand ändern.
+# Monatskalender 224 x 166 px: Kopf 30 px mit Monat und Jahr (der Text) zwischen zwei Pfeilen (Teil Arrows), die
+# Wochentage (Teil Weekdays), eine Linie, sechs Wochen zu 18 px (Teil Days); Spalten 30 px als Text mit Tabulatoren
+# (DefaultTabStop, wie JD39s Kalender), die Tage der Nachbarmonate grau ({cp 1}).  Der gewählte Tag (Prop.Day,
+# 1 bis 31 im Dezember 2026) hell in der Akzentfarbe mit Rand in der Akzentfarbe (Teil Selected).
+# Visio: „Kalender“.
+master: Month calendar
+name.de: Monatskalender
+name.en: Month calendar
+name.es: Calendario mensual
+name.it: Calendario mensile
+name.fr: Calendrier mensuel
+prompt.de: Ein Monatskalender wie in Windows mit Monat, Pfeilen, Wochentagen und sechs Wochen; den gewählten Tag (in der Akzentfarbe) stellen Sie in den Shape-Daten ein.
+prompt.en: A month calendar as in Windows with month, arrows, weekdays and six weeks; set the selected day (in the accent colour) in the shape data.
+prompt.es: Un calendario mensual como en Windows con mes, flechas, días de la semana y seis semanas; ajuste el día seleccionado (en el color de acento) en los datos de forma.
+prompt.it: Un calendario mensile come in Windows con mese, frecce, giorni della settimana e sei settimane; imposta il giorno selezionato (nel colore d'accento) nei dati forma.
+prompt.fr: Un calendrier mensuel comme sous Windows avec mois, flèches, jours de la semaine et six semaines ; réglez le jour sélectionné (dans la couleur d'accent) dans les données de forme.
+keywords.de: Kalender, Monatskalender, Datum, Monat, Tag, Windows
+keywords.en: calendar, month calendar, date, month, day, Windows
+keywords.es: calendario, fecha, mes, día, Windows
+keywords.it: calendario, data, mese, giorno, Windows
+keywords.fr: calendrier, date, mois, jour, Windows
+text.de: Dezember 2026
+text.en: December 2026
+text.es: diciembre de 2026
+text.it: dicembre 2026
+text.fr: décembre 2026
+
+[Shape]
+Width = 44.8 mm
+Width.us = 1.792 in
+Height = 33.2 mm
+Height.us = 1.328 in
+LineColor = #8C8C8C
+LineWeight = 0.75 pt
+LinePattern = 1
+FillForegnd = #FFFFFF
+FillBkgnd = #FFFFFF
+FillPattern = 1
+ShdwPattern = 0
+Rounding = 0
+LineCap = 0
+LockThemeColors = 1
+LockThemeEffects = 1
+DisplayMode = 1
+TxtPinX = Width*0.5
+TxtPinY = Height-User.P*15
+TxtWidth = Width-User.P*60
+TxtHeight = User.P*30
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = 0 deg
+VerticalAlign = 1
+LeftMargin = 0
+RightMargin = 0
+TopMargin = 0
+BottomMargin = 0
+
+[User]
+# ein Pixel: alle Maße der Geometrie in Pixeln (1 px = 0,2 mm, US 0,008 in)
+P:                  Value = 0.2 mm
+                    Value.us = 0.008 in
+# der gewählte Tag; Index im Raster ab dem 30. November
+D:                  Value = MIN(MAX(ROUND(Prop.Day,0),1),31)
+# seine Woche (Zeile 0 bis 4)
+R:                  Value = INT(User.D/7)
+# sein Wochentag (Spalte 0 bis 6)
+C:                  Value = User.D-User.R*7
+msvShapeCategories: Value = "Software;Control"
+
+[Property]
+Day:  Type = 2; Format = "0"; Value = 5
+     Label.de = "Tag"
+     Label.en = "Day"
+     Label.es = "Día"
+     Label.it = "Giorno"
+     Label.fr = "Jour"
+     Prompt.de = "Der gewählte Tag (1 bis 31)"
+     Prompt.en = "The selected day (1 to 31)"
+     Prompt.es = "El día seleccionado (1 a 31)"
+     Prompt.it = "Il giorno selezionato (da 1 a 31)"
+     Prompt.fr = "Le jour sélectionné (1 à 31)"
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Character]
+Row  Color = #404040; Size = 8 pt; Style = 1
+
+[Paragraph]
+Row  HorzAlign = 1; SpBefore = 0 pt; SpAfter = 0 pt
+
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+# die Linie unter den Wochentagen
+[Geometry]
+NoFill = TRUE
+MoveTo  X = User.P*7; Y = Height-User.P*52
+LineTo  X = Width-User.P*7; Y = Height-User.P*52
+
+# der gewählte Tag
+[Part Selected]
+
+[Shape]
+PinX = GUARD(Sheet.1!User.P*(22+30*Sheet.1!User.C))
+PinY = GUARD(Sheet.1!Height-Sheet.1!User.P*(63+18*Sheet.1!User.R))
+Width = GUARD(Sheet.1!User.P*26)
+Height = GUARD(Sheet.1!User.P*16)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+LineWeight = 0.75 pt
+LinePattern = 1
+FillPattern = 1
+ShdwPattern = 0
+Rounding = 0
+LineCap = 0
+LockThemeColors = 1
+LockThemeEffects = 1
+FillForegnd = MSOTINT(THEMEVAL(QuickStyleFillColor,RGB(31,95,168)),75)
+FillBkgnd = FillForegnd
+LineColor = THEMEVAL(QuickStyleFillColor,RGB(31,95,168))
+QuickStyleFillColor = 100
+
+[User]
+# ein Pixel (vom Master)
+P: Value = Sheet.1!User.P
+
+[Character]
+Row  Color = #404040; Size = 8 pt; Style = 0
+
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+[Part Weekdays]
+text.de: Mo	Di	Mi	Do	Fr	Sa	So
+text.en: Mo	Tu	We	Th	Fr	Sa	Su
+text.es: Lu	Ma	Mi	Ju	Vi	Sá	Do
+text.it: Lu	Ma	Me	Gi	Ve	Sa	Do
+text.fr: Lu	Ma	Me	Je	Ve	Sa	Di
+
+[Shape]
+PinX = GUARD(Sheet.1!Width*0.5)
+PinY = GUARD(Sheet.1!Height-Sheet.1!User.P*40)
+Width = GUARD(Sheet.1!Width)
+Height = GUARD(Sheet.1!User.P*20)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+LineColor = #595959
+LineWeight = 0.75 pt
+LinePattern = 0
+FillForegnd = #F0F0F0
+FillBkgnd = #F0F0F0
+FillPattern = 0
+ShdwPattern = 0
+Rounding = 0
+LineCap = 0
+LockThemeColors = 1
+LockThemeEffects = 1
+TxtPinX = 0
+TxtPinY = Height*0.5
+TxtWidth = Width
+TxtHeight = Height
+TxtLocPinX = 0
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = 0 deg
+VerticalAlign = 1
+RightMargin = 0
+TopMargin = 0
+BottomMargin = 0
+LeftMargin = User.P*15
+DefaultTabStop = User.P*30
+
+[User]
+# ein Pixel (vom Master)
+P: Value = Sheet.1!User.P
+
+[Character]
+Row  Color = #404040; Size = 8 pt; Style = 0
+Row  Color = #A6A6A6; Size = 8 pt; Style = 0
+
+[Paragraph]
+Row  HorzAlign = 0; SpBefore = 0 pt; SpAfter = 0 pt
+
+[Geometry]
+NoFill = TRUE
+NoLine = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+[Part Days]
+text.de: {cp 1}30	{cp 0}1	2	3	4	5	6\n7	8	9	10	11	12	13\n14	15	16	17	18	19	20\n21	22	23	24	25	26	27\n28	29	30	31	{cp 1}1	2	3\n4	5	6	7	8	9	10
+text.en: {cp 1}30	{cp 0}1	2	3	4	5	6\n7	8	9	10	11	12	13\n14	15	16	17	18	19	20\n21	22	23	24	25	26	27\n28	29	30	31	{cp 1}1	2	3\n4	5	6	7	8	9	10
+text.es: {cp 1}30	{cp 0}1	2	3	4	5	6\n7	8	9	10	11	12	13\n14	15	16	17	18	19	20\n21	22	23	24	25	26	27\n28	29	30	31	{cp 1}1	2	3\n4	5	6	7	8	9	10
+text.it: {cp 1}30	{cp 0}1	2	3	4	5	6\n7	8	9	10	11	12	13\n14	15	16	17	18	19	20\n21	22	23	24	25	26	27\n28	29	30	31	{cp 1}1	2	3\n4	5	6	7	8	9	10
+text.fr: {cp 1}30	{cp 0}1	2	3	4	5	6\n7	8	9	10	11	12	13\n14	15	16	17	18	19	20\n21	22	23	24	25	26	27\n28	29	30	31	{cp 1}1	2	3\n4	5	6	7	8	9	10
+
+[Shape]
+PinX = GUARD(Sheet.1!Width*0.5)
+PinY = GUARD(Sheet.1!Height-Sheet.1!User.P*108)
+Width = GUARD(Sheet.1!Width)
+Height = GUARD(Sheet.1!User.P*108)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+LineColor = #595959
+LineWeight = 0.75 pt
+LinePattern = 0
+FillForegnd = #F0F0F0
+FillBkgnd = #F0F0F0
+FillPattern = 0
+ShdwPattern = 0
+Rounding = 0
+LineCap = 0
+LockThemeColors = 1
+LockThemeEffects = 1
+TxtPinX = 0
+TxtPinY = Height
+TxtWidth = Width
+TxtHeight = Height
+TxtLocPinX = 0
+TxtLocPinY = TxtHeight
+TxtAngle = 0 deg
+VerticalAlign = 0
+RightMargin = 0
+TopMargin = 0
+BottomMargin = 0
+LeftMargin = User.P*15
+DefaultTabStop = User.P*30
+
+[User]
+# ein Pixel (vom Master)
+P: Value = Sheet.1!User.P
+
+[Character]
+Row  Color = #404040; Size = 8 pt; Style = 0
+Row  Color = #A6A6A6; Size = 8 pt; Style = 0
+
+[Paragraph]
+Row  HorzAlign = 0; SpLine = User.P*18; SpBefore = 0 pt; SpAfter = 0 pt
+
+[Geometry]
+NoFill = TRUE
+NoLine = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+# vorheriger und nächster Monat
+[Part Arrows]
+
+[Shape]
+LineColor = #595959
+LineWeight = 0.75 pt
+LinePattern = 0
+FillForegnd = #404040
+FillBkgnd = #404040
+FillPattern = 1
+ShdwPattern = 0
+Rounding = 0
+LineCap = 0
+LockThemeColors = 1
+LockThemeEffects = 1
+
+[User]
+# ein Pixel (vom Master)
+P: Value = Sheet.1!User.P
+
+[Character]
+Row  Color = #404040; Size = 8 pt; Style = 0
+
+# zurück
+[Geometry]
+NoLine = TRUE
+MoveTo  X = User.P*17.5; Y = Height-User.P*15+User.P*4
+LineTo  X = User.P*17.5; Y = Height-User.P*15-User.P*4
+LineTo  X = User.P*12.5; Y = Height-User.P*15
+LineTo  X = User.P*17.5; Y = Height-User.P*15+User.P*4
+
+# weiter
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width-User.P*17.5; Y = Height-User.P*15+User.P*4
+LineTo  X = Width-User.P*17.5; Y = Height-User.P*15-User.P*4
+LineTo  X = Width-User.P*12.5; Y = Height-User.P*15
+LineTo  X = Width-User.P*17.5; Y = Height-User.P*15+User.P*4

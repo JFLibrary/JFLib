@@ -8,4 +8,4 @@ name.es: Diagrama de estructura
 name.it: Diagramma di struttura
 name.fr: Diagramme de structure
 category: sw
-masters: module, library_module, sc_cloud, call, conditional_call, iteration, data_couple, control_couple
+masters: module, library_module, transaction_center, information_cluster, sc_cloud, lexical_inclusion, call, conditional_call, jump, data_couple, control_couple, iteration, comment_brace

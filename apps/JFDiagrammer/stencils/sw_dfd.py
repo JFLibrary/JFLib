@@ -46,13 +46,17 @@ def plus5(a, b):
 def bubble(file, nu, names, prompt, kw, comment, dashed=False):
     m = SM(file, nu, names, plus5(prompt, TYPED), kw, comment, mm(30, 1.25), mm(30, 1.25))
     number_name(m, "1", PROCESS, NUM_PROMPT, NAME_PROMPT)
-    m.geom(sec([ellipse_row("Width*0.5", "Height*0.5", "Width*0.5", "Height*0.5")]))
-    if dashed:
-        m.cell("LinePattern", "2")
+    m.geom(sec([ellipse_row("Width*0.5", "Height*0.5", "Width*0.5", "Height*0.5")], noline=dashed))
     text_block(m, w="Width*0.8", h="Height*0.7")
     circle_points(m)
     m.cell("ObjType", "1")
     category(m, "DFD;Process")
+    if dashed:
+        # the dashed ring as a line of the connector list: white on the full face in Kontrast
+        ring = line_part("Ring", [ellipse_row("Width*0.5", "Height*0.5", "Width*0.5", "Height*0.5")], comment="der gestrichelte Rand")
+        ring.cell("LinePattern", "2")
+        m.cell("DisplayMode", "1")
+        m.part(ring)
     return m
 
 
@@ -82,8 +86,9 @@ def control_process():
                   T("Steuerprozess, Steuerung, Echtzeit, Ward, Mellor, gestrichelt, DFD", "control process, control, real time, Ward, Mellor, dashed, DFD",
                     "proceso de control, tiempo real, Ward, Mellor, DFD", "processo di controllo, tempo reale, Ward, Mellor, DFD",
                     "processus de contrôle, temps réel, Ward, Mellor, DFD"),
-                  "Steuerprozess (Erweiterung für Echtzeitsysteme nach Ward/Mellor): gestrichelter Kreis Ø 30 mm\n"
-                  "(LinePattern 2, begründete Ausnahme: die Strichelung ist die Bedeutung).  Bei Visio nicht vorhanden.",
+                  "Steuerprozess (Erweiterung für Echtzeitsysteme nach Ward/Mellor): Kreis Ø 30 mm ohne eigenen Rand, der Rand\n"
+                  "gestrichelt im Teil Ring (LinePattern 2, begründete Ausnahme: die Strichelung ist die Bedeutung; Verbinder-Liste,\n"
+                  "in Kontrast weiß).  Bei Visio nicht vorhanden.",
                   dashed=True)
 
 
@@ -111,6 +116,10 @@ def multiple_process():
         p.cell("LockTextEdit", "1")
         p.geom(sec([ellipse_row("Width*0.5", "Height*0.5", "Width*0.5", "Height*0.5")]))
         m.part(p)
+    seam = line_part("Seam", [ellipse_row("Width*0.5", "Height*0.5", "Width*0.5", "Height*0.5")],
+                     comment="der Rand des vorderen Kreises aus der Verbinder-Liste: in Kontrast weiß, trennt die Kreise")
+    seam.place("Sheet.1!Width*0.45", "Sheet.1!Height*0.45", "Sheet.1!Width*0.9", "Sheet.1!Height*0.9")
+    m.part(seam)
     return m
 
 
@@ -288,11 +297,182 @@ def loop():
     return m
 
 
+# ------------------------------------------------------------------------------- state diagram and entities
+
+def box_master(file, nu, names, prompts, kw, comment, w, h, text, cats, diamond=False):
+    m = SM(file, nu, names, prompts, kw, comment, w, h, text=text)
+    if diamond:
+        m.geom(sec(poly([("Width*0.5", "0"), ("Width", "Height*0.5"), ("Width*0.5", "Height"), ("0", "Height*0.5")])))
+        text_block(m, w="Width*0.7", h="Height*0.7")
+    else:
+        m.geom(sec(rect_rows("0", "0", "Width", "Height")))
+        text_block(m)
+    four_points(m)
+    m.cell("ObjType", "1")
+    category(m, cats)
+    return m
+
+
+STATE = T("Zustand", "State", "Estado", "Stato", "État")
+STATE_KW = T("Zustand, Zustandsdiagramm, Steuerung, Echtzeit, Yourdon", "state, state transition diagram, control, real time, Yourdon",
+             "estado, diagrama de transición de estados, control", "stato, diagramma di transizione di stato, controllo",
+             "état, diagramme de transition d'états, contrôle")
+
+
+def state():
+    return box_master("state", "DFD state", STATE,
+                      T("Zustand eines Zustandsübergangsdiagramms (Yourdon): ein Rechteck mit dem Namen des Zustands.",
+                        "State of a state transition diagram (Yourdon): a rectangle with the name of the state.",
+                        "Estado de un diagrama de transición de estados (Yourdon): un rectángulo con el nombre del estado.",
+                        "Stato di un diagramma di transizione di stato (Yourdon): un rettangolo con il nome dello stato.",
+                        "État d'un diagramme de transition d'états (Yourdon) : un rectangle avec le nom de l'état."),
+                      STATE_KW, "Zustand (Zustandsübergangsdiagramm nach Yourdon): Rechteck 30 x 15 mm (US 1,25 x 0,6 in).  Visio: „Zustand“.",
+                      mm(30, 1.25), mm(15, 0.6), STATE, "DFD;State")
+
+
+def initial_state():
+    m = box_master("initial_state", "DFD initial state", T("Anfangszustand", "Initial state", "Estado inicial", "Stato iniziale", "État initial"),
+                   T("Anfangszustand: ein Zustand, in den ein Pfeil von nirgendwo führt; damit beginnt das System.",
+                     "Initial state: a state an arrow leads into from nowhere; this is where the system starts.",
+                     "Estado inicial: un estado al que llega una flecha desde ninguna parte; ahí empieza el sistema.",
+                     "Stato iniziale: uno stato in cui entra una freccia dal nulla; da qui parte il sistema.",
+                     "État initial : un état dans lequel entre une flèche venant de nulle part ; le système commence là."),
+                   STATE_KW, "Anfangszustand nach Yourdon: Zustand 30 x 15 mm mit einem Pfeil 8 mm von oben in die Mitte der Oberkante\n"
+                   "(Teil Entry, Linie aus der Verbinder-Liste, Linienende 13).  Visio: „Anfangszustand“.",
+                   mm(30, 1.25), mm(15, 0.6), T("Bereit", "Ready", "Listo", "Pronto", "Prêt"), "DFD;State;Initial")
+    m.cell("DisplayMode", "1")
+    e = SPart("Entry", comment="der Pfeil von nirgendwo", line_style="Connector", fill_style="Normal", text_style="Normal")
+    e.cells(LockTextEdit="1", QuickStyleType="3", QuickStyleLineMatrix="2", QuickStyleLineColor="100", QuickStyleFillMatrix="100",
+            BeginArrow="0", EndArrow="13")
+    e.geom(sec([moveto("Width*0.5", "Height+8 mm"), lineto("Width*0.5", "Height")], nofill=True))
+    m.part(e)
+    return m
+
+
+def final_state():
+    m = box_master("final_state", "DFD final state", T("Endzustand", "Final state", "Estado final", "Stato finale", "État final"),
+                   T("Endzustand: ein Zustand ohne Ausgang, mit doppeltem Rand.", "Final state: a state without exit, with a double border.",
+                     "Estado final: un estado sin salida, con doble borde.", "Stato finale: uno stato senza uscita, con doppio bordo.",
+                     "État final : un état sans sortie, à double bordure."),
+                   STATE_KW, "Endzustand: Zustand 30 x 15 mm mit einem inneren Rand 1,5 mm weiter innen (Teil Inner, Verbinder-Liste: weiß in\n"
+                   "Kontrast).  Visio: „Endzustand 1“.", mm(30, 1.25), mm(15, 0.6), T("Beendet", "Done", "Terminado", "Terminato", "Terminé"),
+                   "DFD;State;Final")
+    m.cell("DisplayMode", "1")
+    m.part(line_part("Inner", rect_rows("1.5 mm", "1.5 mm", "Width-1.5 mm", "Height-1.5 mm"), comment="der innere Rand"))
+    return m
+
+
+def final_dot():
+    m = SM("final_state_dot", "DFD final state dot", T("Endzustand (Punkt)", "Final state (dot)", "Estado final (punto)", "Stato finale (punto)",
+                                                       "État final (point)"),
+           T("Endzustand als Kreis mit Punkt: hier endet der Ablauf.", "Final state as a circle with a dot: the flow ends here.",
+             "Estado final como círculo con punto: aquí termina el flujo.", "Stato finale come cerchio con punto: qui finisce il flusso.",
+             "État final en cercle avec point : le flux se termine ici."),
+           STATE_KW, "Endzustand (Punkt): Kreis Ø 10 mm, darin ein Punkt Ø 6 mm in der Linienfarbe (Teil Dot; in Kontrast die Schrift).\n"
+           "Visio: „Endzustand 2“.", mm(10, 0.4), mm(10, 0.4))
+    m.geom(sec([ellipse_row("Width*0.5", "Height*0.5", "Width*0.5", "Height*0.5")]))
+    m.cell("DisplayMode", "1")
+    m.cell("LockTextEdit", "1")
+    four_points(m)
+    m.cell("ObjType", "1")
+    category(m, "DFD;State;Final")
+    d = SPart("Dot", comment="der Punkt in der Linienfarbe des Kreises")
+    d.place("Sheet.1!Width*0.5", "Sheet.1!Height*0.5", "Sheet.1!Width*0.6", "Sheet.1!Height*0.6")
+    d.cells(FillForegnd="GUARD(IF(Sheet.1!LinePattern=0,Sheet.1!Char.Color,Sheet.1!LineColor))", FillBkgnd="FillForegnd", LinePattern="0",
+            LockTextEdit="1")
+    d.geom(sec([ellipse_row("Width*0.5", "Height*0.5", "Width*0.5", "Height*0.5")], noline=True))
+    m.part(d)
+    return m
+
+
+def transition():
+    m = flow("transition", "DFD transition", T("Zustandsübergang", "Transition", "Transición", "Transizione", "Transition"),
+             T("Zustandsübergang: ein Pfeil von Zustand zu Zustand; oben die Bedingung (unterstrichen), darunter die Aktion.",
+               "Transition: an arrow from state to state; the condition on top (underlined), the action below.",
+               "Transición: una flecha de estado a estado; arriba la condición (subrayada), debajo la acción.",
+               "Transizione: una freccia da stato a stato; sopra la condizione (sottolineata), sotto l'azione.",
+               "Transition : une flèche d'état à état ; la condition en haut (soulignée), l'action dessous."),
+             STATE_KW, "Zustandsübergang nach Yourdon: dynamischer Verbinder, gerade, Pfeil 13; der Text zwei Zeilen, die Bedingung\n"
+             "unterstrichen (Yourdons Strich zwischen Bedingung und Aktion).  Visio: kein eigener Master.", end=13, straight=True,
+             categories="DFD;Transition",
+             text=T("Bedingung\n{cp 1}Aktion", "Condition\n{cp 1}Action", "Condición\n{cp 1}Acción", "Condizione\n{cp 1}Azione",
+                    "Condition\n{cp 1}Action"))
+    m.char(Style="4")
+    m.char(Style="0")
+    m.cell("TxtHeight", "10 mm", "0.4 in")
+    return m
+
+
+ENTITY_KW = T("Entität, Beziehung, ER, Datenmodell, Yourdon", "entity, relationship, ER, data model, Yourdon", "entidad, relación, ER, modelo de datos",
+              "entità, relazione, ER, modello dei dati", "entité, relation, ER, modèle de données")
+
+
+def entity():
+    return box_master("entity", "DFD entity", T("Entität", "Entity", "Entidad", "Entità", "Entité"),
+                      T("Entität eines Datenmodells der strukturierten Analyse: ein Rechteck mit dem Namen.",
+                        "Entity of a structured analysis data model: a rectangle with the name.",
+                        "Entidad de un modelo de datos del análisis estructurado: un rectángulo con el nombre.",
+                        "Entità di un modello dei dati dell'analisi strutturata: un rettangolo con il nome.",
+                        "Entité d'un modèle de données de l'analyse structurée : un rectangle avec le nom."),
+                      ENTITY_KW, "Entität (Entity-Relationship-Diagramm der strukturierten Analyse nach Yourdon): Rechteck 30 x 15 mm.\n"
+                      "Visio: „Entität 1“.", mm(30, 1.25), mm(15, 0.6), T("Kunde", "Customer", "Cliente", "Cliente", "Client"), "DFD;Entity")
+
+
+def relationship():
+    return box_master("relationship", "DFD relationship", T("Beziehung", "Relationship", "Relación", "Relazione", "Relation"),
+                      T("Beziehung zwischen Entitäten: eine Raute mit dem Namen der Beziehung.",
+                        "Relationship between entities: a diamond with the name of the relationship.",
+                        "Relación entre entidades: un rombo con el nombre de la relación.",
+                        "Relazione tra entità: un rombo con il nome della relazione.",
+                        "Relation entre entités : un losange avec le nom de la relation."),
+                      ENTITY_KW, "Beziehung: Raute 30 x 20 mm.  Visio: „Entitätsbeziehung“.",
+                      mm(30, 1.25), mm(20, 0.75), T("bestellt", "orders", "pide", "ordina", "commande"), "DFD;Relationship", diamond=True)
+
+
+def associative_entity():
+    m = box_master("associative_entity", "DFD associative entity",
+                   T("Assoziative Entität", "Associative entity", "Entidad asociativa", "Entità associativa", "Entité associative"),
+                   T("Assoziative Entität: eine Beziehung mit eigenen Daten, ein Rechteck mit einer Raute darin.",
+                     "Associative entity: a relationship with data of its own, a rectangle with a diamond inside.",
+                     "Entidad asociativa: una relación con datos propios, un rectángulo con un rombo dentro.",
+                     "Entità associativa: una relazione con dati propri, un rettangolo con un rombo all'interno.",
+                     "Entité associative : une relation avec ses propres données, un rectangle avec un losange à l'intérieur."),
+                   ENTITY_KW, "Assoziative Entität: Rechteck 30 x 20 mm, darin die Raute (Teil Diamond, Verbinder-Liste: weiß in Kontrast).\n"
+                   "Visio: „Entität 2“.", mm(30, 1.25), mm(20, 0.75), T("Bestellung", "Order", "Pedido", "Ordine", "Commande"),
+                   "DFD;Entity;Associative")
+    m.cell("DisplayMode", "1")
+    m.part(line_part("Diamond", poly([("Width*0.5", "0"), ("Width", "Height*0.5"), ("Width*0.5", "Height"), ("0", "Height*0.5")]),
+                     comment="die Raute im Rechteck"))
+    return m
+
+
+def oval_process():
+    m = SM("oval_process", "DFD oval process", T("Ovaler Prozess", "Oval process", "Proceso ovalado", "Processo ovale", "Processus ovale"),
+           plus5(T("Prozess als Ellipse (Platz für längere Namen); Nummer und Name aus den Shape-Daten.",
+                   "Process as an ellipse (room for longer names); number and name from the shape data.",
+                   "Proceso como elipse (espacio para nombres más largos); número y nombre de los datos de forma.",
+                   "Processo come ellisse (spazio per nomi più lunghi); numero e nome dai dati della forma.",
+                   "Processus en ellipse (place pour des noms plus longs) ; numéro et nom issus des données de forme."), TYPED),
+           T("Prozess, Ellipse, oval, Datenfluss, DFD", "process, ellipse, oval, data flow, DFD", "proceso, elipse, óvalo, DFD",
+             "processo, ellisse, ovale, DFD", "processus, ellipse, ovale, DFD"),
+           "Ovaler Prozess: Ellipse 40 x 25 mm (US 1,5 x 1 in), Nummer über dem Namen als Felder.  Visio: „Ovaler Prozess“; Visios\n"
+           "„Ovaler Prozess (Datenübertragung)“ hat kein Gegenstück in der Notation und entfällt.", mm(40, 1.5), mm(25, 1))
+    number_name(m, "1", PROCESS, NUM_PROMPT, NAME_PROMPT)
+    m.geom(sec([ellipse_row("Width*0.5", "Height*0.5", "Width*0.5", "Height*0.5")]))
+    text_block(m, w="Width*0.8", h="Height*0.75")
+    circle_points(m)
+    m.cell("ObjType", "1")
+    category(m, "DFD;Process")
+    return m
+
+
 def yourdon(probe=False):
-    ms = [process(), multiple_process(), external_entity(), data_store(), dfd_object()] + flows()[:3] + [loop()]
+    fl = flows()
+    ms = [process(), multiple_process(), external_entity(), data_store(), dfd_object()] + fl[:3] + [loop()]
     if probe:
         return ms
-    return ms + [control_process(), event_store(), flows()[3]]
+    return ms + [oval_process(), state(), initial_state(), final_state(), final_dot(), transition(), entity(), relationship(),
+                 associative_entity(), control_process(), event_store(), fl[3]]
 
 
 # ------------------------------------------------------------------------------- SH-246 Gane-Sarson
@@ -403,6 +583,11 @@ def gs_entity():
     f.cell("LockTextEdit", "1")
     f.geom(sec(rect_rows("0", "0", "Width", "Height")))
     m.part(f)
+    seam = line_part("Seam", rect_rows("0", "0", "Width", "Height"),
+                     comment="der Rand des vorderen Quadrats aus der Verbinder-Liste: in Kontrast weiß, trennt die Kanten")
+    seam.place("(Sheet.1!Width+Sheet.1!User.D)*0.5", "(Sheet.1!Height-Sheet.1!User.D)*0.5", "Sheet.1!Width-Sheet.1!User.D",
+               "Sheet.1!Height-Sheet.1!User.D")
+    m.part(seam)
     m.part(line_part("Mark", [moveto("Width-Sheet.1!User.D*2.5", "0"), lineto("Width", "Sheet.1!User.D*2.5")],
                      comment="der Schrägstrich einer Kopie", noshow="NOT(Sheet.1!Prop.Duplicate)"))
     return m

@@ -1,0 +1,113 @@
+# Erzeugt von stencils/make_software.py (JD42) -- nicht von Hand ändern.
+# Beschriftung: Kasten 30 x 15 mm (US 1,25 x 0,6 in) mit Leitlinie vom nächsten Punkt des Kastens zur Spitze und einem
+# Punkt (Ø 1,6 mm) dort.  Die Zellen einer Beschriftung wie callouts/callout_box (JD10: msvStructureType "Callout",
+# msvSDCalloutNoHighlight, Steuerpunkt Association mit Ax/Ay/Out/Px/Py); liegt die Spitze im Kasten, ist der Zeiger aus.
+# Leitlinie und Punkt sind der Teil Leader mit der Linie der Verbinder-Liste (Linien auf der Seite), der Punkt in der
+# Linienfarbe; die Gruppe liegt hinter ihm (DisplayMode 1), der Zeiger beginnt am Rand und verdeckt den Text nicht.
+# Visio: „Beschriftung“.
+master: Application callout
+name.de: Beschriftung
+name.en: Callout
+name.es: Llamada
+name.it: Richiamo
+name.fr: Bulle d'annotation
+prompt.de: Beschriftung: ein Hinweis im Kasten mit einem Zeiger auf ein Shape. Ziehen Sie den gelben Punkt auf das Ziel.
+prompt.en: Callout: a note in a box with a pointer to a shape. Drag the yellow handle onto the target.
+prompt.es: Llamada: una nota en un cuadro con un puntero a una forma. Arrastre el punto amarillo hasta el destino.
+prompt.it: Richiamo: una nota in un riquadro con un puntatore a una forma. Trascina il punto giallo sulla destinazione.
+prompt.fr: Bulle d'annotation : une note dans un cadre avec un pointeur vers une forme. Faites glisser la poignée jaune sur la cible.
+keywords.de: Beschriftung, Hinweis, Kommentar, Anmerkung, Zeiger, Leitlinie
+keywords.en: callout, note, comment, annotation, pointer, leader
+keywords.es: llamada, nota, comentario, anotación, puntero
+keywords.it: richiamo, nota, commento, annotazione, puntatore
+keywords.fr: bulle d'annotation, note, commentaire, annotation, pointeur
+text.de: Hinweis
+text.en: Note
+text.es: Nota
+text.it: Nota
+text.fr: Note
+
+[Shape]
+Width = 30 mm
+Width.us = 1.25 in
+Height = 15 mm
+Height.us = 0.6 in
+TxtPinX = Width*0.5
+TxtPinY = Height*0.5
+TxtWidth = Width
+TxtHeight = Height
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+LeftMargin = 1 mm
+RightMargin = 1 mm
+TopMargin = 1 mm
+BottomMargin = 1 mm
+VerticalAlign = 1
+DisplayMode = 1
+
+[User]
+msvStructureType:        Value = "Callout"
+msvShapeCategories:      Value = "Enterprise;Callout"
+msvSDCalloutNoHighlight: Value = FALSE
+# die Spitze des Zeigers
+Ax:                      Value = Controls.Association
+Ay:                      Value = Controls.Association.Y
+# die Spitze liegt außerhalb des Kastens
+Out:                     Value = OR(User.Ax<0,User.Ax>Width,User.Ay<0,User.Ay>Height)
+# der nächste Punkt des Kastens
+Px:                      Value = MIN(MAX(User.Ax,0),Width)
+Py:                      Value = MIN(MAX(User.Ay,0),Height)
+# der Halbmesser des Punkts an der Spitze
+Dot:                     Value = 0.8 mm
+                         Value.us = 0.03 in
+
+[Controls]
+Association:  X = -12 mm; Y = -10 mm
+              X.us = -0.5 in; Y.us = -0.4 in
+              XDyn = User.Px; YDyn = User.Py
+              XCon = 2; YCon = 2; CanGlue = FALSE
+              Tip.de = "Zeiger auf das Ziel ziehen"
+              Tip.en = "Drag the pointer onto the target"
+              Tip.es = "Arrastre el puntero hasta el destino"
+              Tip.it = "Trascina il puntatore sulla destinazione"
+              Tip.fr = "Faites glisser le pointeur sur la cible"
+
+# der Kasten
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+# Leitlinie und Punkt an der Spitze (Verbinder-Liste, Variantenfarbe; der Punkt in der Linienfarbe)
+[Part Leader]
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+LockTextEdit = 1
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 100
+QuickStyleFontMatrix = 100
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = LineColor
+FillBkgnd = FillForegnd
+FillPattern = 1
+
+# die Leitlinie
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(Sheet.1!User.Out)
+MoveTo  X = Sheet.1!User.Px; Y = Sheet.1!User.Py
+LineTo  X = Sheet.1!User.Ax; Y = Sheet.1!User.Ay
+
+# der Punkt an der Spitze
+[Geometry]
+NoLine = TRUE
+NoShow = NOT(Sheet.1!User.Out)
+Ellipse  X = Sheet.1!User.Ax; Y = Sheet.1!User.Ay; A = Sheet.1!User.Ax+Sheet.1!User.Dot; B = Sheet.1!User.Ay; C = Sheet.1!User.Ax; D = Sheet.1!User.Ay+Sheet.1!User.Dot

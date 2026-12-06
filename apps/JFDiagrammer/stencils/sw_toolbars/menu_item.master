@@ -1,0 +1,276 @@
+# Erzeugt von stencils/make_software.py (JD42) -- nicht von Hand ändern.
+# Menübefehl 180 x 22 px wie eine Zeile des Dropdownmenüs: Text ab 28 px, rechts das Tastenkürzel (Teil Shortcut,
+# eigener Text, rechtsbündig), links ein Häkchen und rechts ein Untermenü-Pfeil (Teil Glyphs; der Pfeil ersetzt das
+# Kürzel); hervorgehoben in der Akzentfarbe mit weißer Schrift, deaktiviert grau.  Shape-Daten Shortcut, Check,
+# Submenu, Highlight, Disabled, je eine Zeile im Kontextmenü.  Visio: „Menüelement“.
+master: Menu item
+name.de: Menübefehl
+name.en: Menu item
+name.es: Elemento de menú
+name.it: Voce di menu
+name.fr: Élément de menu
+prompt.de: Eine Zeile eines Menüs mit Befehl und Tastenkürzel; Häkchen, Untermenü-Pfeil, hervorgehoben und deaktiviert schalten Sie im Kontextmenü.
+prompt.en: One row of a menu with a command and its shortcut key; switch the check mark, submenu arrow, highlight and disabled from the shortcut menu.
+prompt.es: Una fila de un menú con un comando y su método abreviado; active la marca, la flecha de submenú, el resaltado y desactivado en el menú contextual.
+prompt.it: Una riga di un menu con un comando e la sua scelta rapida; attiva segno di spunta, freccia del sottomenu, evidenziazione e disattivato dal menu di scelta rapida.
+prompt.fr: Une ligne d'un menu avec une commande et son raccourci ; activez la coche, la flèche de sous-menu, la mise en évidence et désactivé dans le menu contextuel.
+keywords.de: Menübefehl, Menüeintrag, Menü, Befehl, Tastenkürzel, Untermenü, Windows
+keywords.en: menu item, menu command, menu, command, shortcut, submenu, Windows
+keywords.es: elemento de menú, comando, menú, método abreviado, Windows
+keywords.it: voce di menu, comando, menu, scelta rapida, Windows
+keywords.fr: élément de menu, commande, menu, raccourci, Windows
+text.de: Speichern
+text.en: Save
+text.es: Guardar
+text.it: Salva
+text.fr: Enregistrer
+
+[Shape]
+Width = 36 mm
+Width.us = 1.44 in
+Height = 4.4 mm
+Height.us = 0.176 in
+LineColor = #595959
+LineWeight = 0.75 pt
+LinePattern = 0
+FillPattern = 1
+ShdwPattern = 0
+Rounding = 0
+LineCap = 0
+LockThemeColors = 1
+LockThemeEffects = 1
+FillForegnd = IF(Prop.Highlight,THEMEVAL(QuickStyleFillColor,RGB(31,95,168)),RGB(255,255,255))
+FillBkgnd = FillForegnd
+QuickStyleFillColor = 100
+DisplayMode = 1
+TxtPinX = User.P*28
+TxtPinY = Height*0.5
+TxtWidth = Width-User.P*52
+TxtHeight = Height
+TxtLocPinX = 0
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = 0 deg
+VerticalAlign = 1
+LeftMargin = 0
+RightMargin = 0
+TopMargin = 0
+BottomMargin = 0
+
+[User]
+# ein Pixel: alle Maße der Geometrie in Pixeln (1 px = 0,2 mm, US 0,008 in)
+P:                  Value = 0.2 mm
+                    Value.us = 0.008 in
+msvShapeCategories: Value = "Software;Menu"
+
+[Property]
+Shortcut:  Type = 3; Value = TRUE
+          Label.de = "Tastenkürzel"
+          Label.en = "Shortcut key"
+          Label.es = "Método abreviado"
+          Label.it = "Scelta rapida"
+          Label.fr = "Raccourci"
+          Prompt.de = "Ob rechts ein Tastenkürzel steht"
+          Prompt.en = "Whether a shortcut key shows on the right"
+          Prompt.es = "Si se muestra un método abreviado a la derecha"
+          Prompt.it = "Se a destra compare una scelta rapida"
+          Prompt.fr = "Si un raccourci s'affiche à droite"
+Check:  Type = 3; Value = FALSE
+       Label.de = "Häkchen"
+       Label.en = "Check mark"
+       Label.es = "Marca de verificación"
+       Label.it = "Segno di spunta"
+       Label.fr = "Coche"
+       Prompt.de = "Ob links ein Häkchen steht"
+       Prompt.en = "Whether a check mark shows on the left"
+       Prompt.es = "Si se muestra una marca a la izquierda"
+       Prompt.it = "Se a sinistra compare un segno di spunta"
+       Prompt.fr = "Si une coche s'affiche à gauche"
+Submenu:  Type = 3; Value = FALSE
+         Label.de = "Untermenü"
+         Label.en = "Submenu"
+         Label.es = "Submenú"
+         Label.it = "Sottomenu"
+         Label.fr = "Sous-menu"
+         Prompt.de = "Ob der Befehl ein Untermenü öffnet (Pfeil rechts)"
+         Prompt.en = "Whether the command opens a submenu (arrow on the right)"
+         Prompt.es = "Si el comando abre un submenú (flecha a la derecha)"
+         Prompt.it = "Se il comando apre un sottomenu (freccia a destra)"
+         Prompt.fr = "Si la commande ouvre un sous-menu (flèche à droite)"
+Highlight:  Type = 3; Value = FALSE
+           Label.de = "Hervorgehoben"
+           Label.en = "Highlighted"
+           Label.es = "Resaltado"
+           Label.it = "Evidenziato"
+           Label.fr = "Mis en évidence"
+           Prompt.de = "Ob die Zeile hervorgehoben ist (Akzentfarbe)"
+           Prompt.en = "Whether the row is highlighted (accent colour)"
+           Prompt.es = "Si la fila está resaltada (color de acento)"
+           Prompt.it = "Se la riga è evidenziata (colore d'accento)"
+           Prompt.fr = "Si la ligne est mise en évidence (couleur d'accent)"
+Disabled:  Type = 3; Value = FALSE
+          Label.de = "Deaktiviert"
+          Label.en = "Disabled"
+          Label.es = "Desactivado"
+          Label.it = "Disattivato"
+          Label.fr = "Désactivé"
+          Prompt.de = "Ob der Befehl grau (nicht verfügbar) ist"
+          Prompt.en = "Whether the command is grey (not available)"
+          Prompt.es = "Si el comando está en gris (no disponible)"
+          Prompt.it = "Se il comando è grigio (non disponibile)"
+          Prompt.fr = "Si la commande est grisée (non disponible)"
+
+[Actions]
+Shortcut:  Action = SETF(GETREF(Prop.Shortcut),NOT(Prop.Shortcut))
+           Checked = Prop.Shortcut
+           Menu.de = "Tastenkürzel"
+           Menu.en = "Shortcut key"
+           Menu.es = "Método abreviado"
+           Menu.it = "Scelta rapida"
+           Menu.fr = "Raccourci"
+Check:  Action = SETF(GETREF(Prop.Check),NOT(Prop.Check))
+        Checked = Prop.Check
+        Menu.de = "Häkchen"
+        Menu.en = "Check mark"
+        Menu.es = "Marca de verificación"
+        Menu.it = "Segno di spunta"
+        Menu.fr = "Coche"
+Submenu:  Action = SETF(GETREF(Prop.Submenu),NOT(Prop.Submenu))
+          Checked = Prop.Submenu
+          Menu.de = "Untermenü"
+          Menu.en = "Submenu"
+          Menu.es = "Submenú"
+          Menu.it = "Sottomenu"
+          Menu.fr = "Sous-menu"
+Highlight:  Action = SETF(GETREF(Prop.Highlight),NOT(Prop.Highlight))
+            Checked = Prop.Highlight
+            Menu.de = "Hervorgehoben"
+            Menu.en = "Highlighted"
+            Menu.es = "Resaltado"
+            Menu.it = "Evidenziato"
+            Menu.fr = "Mis en évidence"
+Disabled:  Action = SETF(GETREF(Prop.Disabled),NOT(Prop.Disabled))
+           Checked = Prop.Disabled
+           Menu.de = "Deaktiviert"
+           Menu.en = "Disabled"
+           Menu.es = "Desactivado"
+           Menu.it = "Disattivato"
+           Menu.fr = "Désactivé"
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Character]
+Row  Color = IF(Prop.Highlight,RGB(255,255,255),IF(Prop.Disabled,RGB(166,166,166),RGB(64,64,64))); Size = 8 pt; Style = 0
+
+[Paragraph]
+Row  HorzAlign = 0; SpBefore = 0 pt; SpAfter = 0 pt
+
+[Geometry]
+NoLine = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+# das Tastenkürzel (rechtsbündig)
+[Part Shortcut]
+text.de: Strg+S
+text.en: Ctrl+S
+text.es: Ctrl+G
+text.it: Ctrl+S
+text.fr: Ctrl+S
+
+[Shape]
+PinX = GUARD(Sheet.1!Width-Sheet.1!User.P*48)
+PinY = GUARD(Sheet.1!Height*0.5)
+Width = GUARD(Sheet.1!User.P*72)
+Height = GUARD(Sheet.1!Height)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+LineColor = #595959
+LineWeight = 0.75 pt
+LinePattern = 0
+FillForegnd = #F0F0F0
+FillBkgnd = #F0F0F0
+FillPattern = 0
+ShdwPattern = 0
+Rounding = 0
+LineCap = 0
+LockThemeColors = 1
+LockThemeEffects = 1
+HideText = OR(NOT(Sheet.1!Prop.Shortcut),Sheet.1!Prop.Submenu)
+TxtPinX = Width*0.5
+TxtPinY = Height*0.5
+TxtWidth = Width
+TxtHeight = Height
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = 0 deg
+VerticalAlign = 1
+LeftMargin = 0
+RightMargin = 0
+TopMargin = 0
+BottomMargin = 0
+
+[User]
+# ein Pixel (vom Master)
+P: Value = Sheet.1!User.P
+
+[Character]
+Row  Color = IF(Sheet.1!Prop.Highlight,RGB(255,255,255),IF(Sheet.1!Prop.Disabled,RGB(166,166,166),RGB(64,64,64))); Size = 8 pt; Style = 0
+
+[Paragraph]
+Row  HorzAlign = 2; SpBefore = 0 pt; SpAfter = 0 pt
+
+[Geometry]
+NoFill = TRUE
+NoLine = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+# Häkchen links, Untermenü-Pfeil rechts (in der Farbe der Schrift)
+[Part Glyphs]
+
+[Shape]
+LineWeight = 1.25 pt
+LinePattern = 1
+FillPattern = 1
+ShdwPattern = 0
+Rounding = 0
+LineCap = 0
+LockThemeColors = 1
+LockThemeEffects = 1
+FillForegnd = IF(Sheet.1!Prop.Highlight,RGB(255,255,255),IF(Sheet.1!Prop.Disabled,RGB(166,166,166),RGB(64,64,64)))
+FillBkgnd = FillForegnd
+LineColor = FillForegnd
+
+[User]
+# ein Pixel (vom Master)
+P: Value = Sheet.1!User.P
+
+[Character]
+Row  Color = #404040; Size = 8 pt; Style = 0
+
+# das Häkchen
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(Sheet.1!Prop.Check)
+MoveTo  X = User.P*9.5; Y = Height*0.5+User.P*0.5
+LineTo  X = User.P*12.5; Y = Height*0.5-User.P*3.5
+LineTo  X = User.P*18.5; Y = Height*0.5+User.P*4
+
+# der Untermenü-Pfeil
+[Geometry]
+NoLine = TRUE
+NoShow = NOT(Sheet.1!Prop.Submenu)
+MoveTo  X = Width-User.P*13; Y = Height*0.5+User.P*4
+LineTo  X = Width-User.P*13; Y = Height*0.5-User.P*4
+LineTo  X = Width-User.P*9; Y = Height*0.5
+LineTo  X = Width-User.P*13; Y = Height*0.5+User.P*4

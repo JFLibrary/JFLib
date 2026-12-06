@@ -8,4 +8,4 @@ name.es: Cuadros de diálogo
 name.it: Finestre di dialogo
 name.fr: Boîtes de dialogue
 category: sw
-masters: dialog_form, app_form, status_bar, tab_bar, error_icon, warning_icon, information_icon, question_icon
+masters: dialog_form, app_form, group_box, title_bar_button, status_bar, status_bar_progress, tab_bar, tab_top, tab_bottom, scroll_bar_vertical, scroll_bar_horizontal, size_grip, notification_bar, error_icon, warning_icon, information_icon, question_icon

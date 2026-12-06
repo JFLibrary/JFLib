@@ -1,6 +1,7 @@
 # Erzeugt von stencils/make_software.py (JD42) -- nicht von Hand ändern.
 # Bibliotheksmodul (vordefiniertes Modul): Rechteck 30 x 15 mm, innen 2,5 mm von den Seiten je eine senkrechte Linie
-# (Teil Sides, Verbinder-Liste: weiß in Kontrast).  Visio: „Funktion mit Aufruf“.
+# (Teil Sides, Verbinder-Liste: weiß in Kontrast); die Gruppe liegt hinter dem Teil (DisplayMode 1), sonst deckt ihr
+# Kasten die Linien zu.  Visio: „Funktion mit Aufruf“.
 master: Library module
 name.de: Bibliotheksmodul
 name.en: Library module
@@ -40,6 +41,7 @@ TopMargin = 1 mm
 BottomMargin = 1 mm
 VerticalAlign = 1
 ObjType = 1
+DisplayMode = 1
 
 [User]
 msvShapeCategories: Value = "StructureChart;Module"

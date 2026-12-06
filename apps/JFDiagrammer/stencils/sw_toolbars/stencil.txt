@@ -8,4 +8,4 @@ name.es: Barras de herramientas
 name.it: Barre degli strumenti
 name.fr: Barres d'outils
 category: sw
-masters: menu_bar, menu_bar_item, dropdown_menu, cmd_cut, cmd_copy, cmd_paste, cmd_delete, cmd_new, cmd_open, cmd_save, cmd_print, cmd_preview, cmd_edit, cmd_undo, cmd_redo, cmd_move, cmd_view
+masters: menu_bar, menu_bar_item, dropdown_menu, menu_item, menu_separator, cmd_cut, cmd_copy, cmd_paste, cmd_delete, cmd_new, cmd_open, cmd_save, cmd_print, cmd_preview, cmd_edit, cmd_undo, cmd_redo, cmd_move, cmd_view

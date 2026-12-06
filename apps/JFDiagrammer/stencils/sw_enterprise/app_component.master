@@ -1,6 +1,7 @@
 # Erzeugt von stencils/make_software.py (JD42) -- nicht von Hand ändern.
 # Komponente: Kasten 30 x 20 mm, links zwei Laschen 6 x 4 mm halb über dem Rand (Teil Tabs vor dem Kasten, sonst
-# spart Visio die Überdeckung aus).  Visio: „Komponente“.
+# spart Visio die Überdeckung aus; die Gruppe liegt dahinter, DisplayMode 1, die Laschen enden vor dem Text).
+# Visio: „Komponente“.
 master: Application component
 name.de: Komponente
 name.en: Component
@@ -40,6 +41,7 @@ TopMargin = 1 mm
 BottomMargin = 1 mm
 VerticalAlign = 1
 ObjType = 1
+DisplayMode = 1
 
 [User]
 msvShapeCategories: Value = "Enterprise;Component"
