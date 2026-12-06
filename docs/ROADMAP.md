@@ -3050,9 +3050,147 @@ Crates, die einer JF-App folgen:
   (`cas::Folder`, auch auf Mounts wie `mem://`), `Repo::create_in` / `open_in` nehmen jede andere. Behoben: Ließ
   sich der Ordner der Snapshots nicht lesen, nahm gc das für „keine Snapshots“ und löschte jedes Paket; jetzt
   bricht es ab. Geprüft in `coretest --only cas` (der ganze Ablauf im Ordner und in einem Speicher des Tests,
-  dazu ein Speicher, der Fehler macht), mit BackupCraft `http_smoke.py` und `tools/bc_crash.py`. Offen: Speicher
-  für S3, SFTP und WebDAV in der Bibliothek; weiterhin ein Halter je Repository (mehrere Prozesse, die zugleich
-  sichern, bräuchten geteilte Sperren und einen Index, der nachgeladen wird).
+  dazu ein Speicher, der Fehler macht), mit BackupCraft `http_smoke.py` und `tools/bc_crash.py`.
+  Seit U26a (2026-12-05) S3: der neue Crate `netfs` ([`netfs/src/s3.rs`](../lib/netfs/src/s3.rs)) ist ein
+  allgemeiner S3-Client auf dem HTTP-Client von `netio` (SigV4, Bereiche, Listen in Seiten; was der Server
+  antwortet, wird geprüft: ein Body ohne Länge, ein falscher Bereich, eine abgeschnittene, sich wiederholende
+  oder kaputte Liste sind Fehler, nie eine Teilliste; Wiederholungen nach vorübergehenden Fehlern, die Uhr des
+  Servers nach RequestTimeTooSkewed). `cas::remote::S3Store` ([`cas/remote/s3.rs`](../lib/cas/remote/s3.rs))
+  legt ein Repository wie den Ordner ab; die Sperre ([`cas/remote/lock.rs`](../lib/cas/remote/lock.rs)) sind
+  Sperrobjekte, geschrieben und zweimal gelistet (sicher unter der starken Konsistenz von S3), verwaist nach
+  30 Minuten nach der Uhr des Servers, alle 5 Minuten von einem Thread aufgefrischt; wer seine verliert (von
+  außen entfernt, nach der Serveruhr verwaist, 25 Minuten ohne Auffrischung), schreibt nicht mehr (`InUse`).
+  Nach dem Review behoben: die 25 Minuten zählen den Ruhezustand mit (die größere Spanne von monotoner und
+  Wanduhr, `Stamp`; die monotone Uhr steht unter Linux und Apple im Ruhezustand), eine Auffrischung, deren
+  Liste oder Schreiben erst danach fertig wird, gilt nicht; startet der Thread nicht, wird die Sperre nicht
+  genommen; eine Liste ohne Serverzeit (`Date`) nimmt keine Sperre statt der lokalen Uhr; eine Seite mit
+  weniger Einträgen als ihr `KeyCount`, ein kurzer Bereich vor dem Ende des Objekts und ein 416 für einen
+  Bereich mitten im Objekt sind Fehler. Aus dem zweiten Review: als verloren gilt die Sperre, wenn das eigene
+  Sperrobjekt nach der Serveruhr verwaist ist (nicht mehr bei einem fremden daneben: ein Neuling, der aufgibt,
+  ließ sonst den Halter verlieren); ein gescheitertes Schreiben der Sperre wird wieder entfernt (ein Versuch:
+  scheitert auch das Entfernen, sperrt das Objekt bis zum Ablauf seiner Frist); der
+  Auffrisch-Thread hat 256 KiB Stack (eine Auffrischung ist eine ganze Anfrage mit TLS); unsichere
+  `LockTimes` lehnt `acquire` ab; `Config::aws` nimmt nur Regionen und Bucket-Namen nach den Regeln von S3
+  (beide gehen in den Hostnamen). Geprüft in `coretest --only
+  netfs` (70: die vier SigV4-Beispiele der AWS-Doku, ein S3-Server des Tests, der seine Antworten absichtlich
+  bricht) und `--only cas` (der ganze Ablauf in S3, die Sperre bis zu drei gleichzeitigen Anwärtern und
+  verlorenen Sperren, auf einer Uhr des Tests Ruhezustand und verspätete Auffrischungen, ein Thread, der unter
+  `prlimit` nicht startet, gc bricht bei abgeschnittener Liste ohne Löschen ab; jede dieser Prüfungen fiel mit dem
+  jeweils entfernten Schutz durch), mit `tools/netfs_interop.py` (curl `--aws-sigv4` gegen den Testserver,
+  `rclone serve s3` 1.76 gegen netfs und cas: 66 Prüfungen), BackupCraft `http_smoke.py` und
+  `tools/bc_crash.py`.
+  Seit U26b (2026-12-05) WebDAV: `netfs::dav` ([`netfs/src/dav.rs`](../lib/netfs/src/dav.rs)) mit PROPFIND
+  (jeder Eintrag direkt im gefragten Ordner, jede Datei mit Größe und Zeit, sonst ein Fehler), MOVE, LOCK.
+  `cas::remote::DavStore` ([`cas/remote/dav.rs`](../lib/cas/remote/dav.rs)) schreibt nach `tmp/`, fragt die
+  Größe zurück und verschiebt auf den freien Namen (atomar); `repo.json` und ein erneut gespeicherter Snapshot
+  ersetzen eine Datei, und ein überschreibendes MOVE entfernt das Ziel zuerst (RFC 4918): darum wird die alte
+  Fassung erst nach `tmp/` beiseitegeschoben, die neue auf den freien Namen verschoben und die alte entfernt;
+  scheitert das, kommt die alte zurück, und wo auch das scheitert, liest der Speicher sie aus `tmp/`, bis der
+  nächste Halter sie zurücklegt. Gesperrt wird mit dem LOCK des Servers, wo er Klasse 2 hat,
+  sonst mit den Sperrobjekten (dafür bekam `remote::lock` `LockKeeper` und `hold`). Behoben noch vor dem
+  Merge: ein gescheitertes MOVE von `repo.json` löschte die Temp-Datei und damit die letzte vollständige
+  Konfiguration. Aus dem Review von U26a auch hier: ohne `Date` nimmt `DavStore` keine Sperre mit
+  Sperrobjekten (und räumt `tmp/` nicht auf), Bereiche werden wie bei S3 geprüft, `LockKeeper::renew` fragt
+  zwischen seinen Schritten, ob die Auffrischung noch rechtzeitig kommt. Aus dem Review von U26b: ein Server
+  darf seine Sperre kürzer gewähren als erbeten (nginx-dav-ext: eine Minute); `Dav::lock` und `refresh` lesen
+  die gewährte Zeit aus `lockdiscovery`, `DavStore` frischt dann innerhalb dieser Zeit auf (verloren nach
+  drei Vierteln); ohne Angabe, oder bei einer kürzer gewährten Auffrischung, hält er keine Server-Sperre.
+  Ebenfalls aus dem Review: MOVE wird von netfs nicht wiederholt (nicht idempotent), `DavStore` wiederholt es
+  selbst, solange die Quelle da ist, und erkennt ein ausgeführtes MOVE mit verlorener Antwort; Ordner, die
+  da sind, aber MKCOL mit 403 ablehnen, gelten als da; `LOCK` wird vor dem LOCK als Datei geschrieben (keine
+  Lock-null-Ressource wie bei Apache mod_dav_fs, an der jede Liste scheiterte); Namen in `tmp/` tragen die
+  Zeit, damit von zwei beiseitegelegten Fassungen die spätere gelesen wird.
+  Aus dem dritten Review (CodeRabbit, 2026-12-06, nach dem Merge von U26b in U26a): ein gescheitertes Ersetzen
+  hinterlässt die alte Fassung, nie eine nur hochgeladene neue (s. o.; vorher blieb die neue in `tmp/` und wurde
+  gelesen, und ein erneut gespeicherter Snapshot konnte ganz verloren gehen); eine nie veröffentlichte neue
+  Fassung in `tmp/` wird nie gelesen. Sperrobjekte tragen im Namen die Lebensdauer ihres Halters, und ein
+  Neuling mit kürzeren Zeiten wartet die längere ab (sonst übernahm er eine Sperre, die der Halter noch hielt);
+  verwaist erst nach mehr als `stale_s` (die Zeiten des Servers sind abgeschnittene Sekunden); `stale_s`
+  höchstens einen Tag. Ein Schreiben oder Löschen, das nach einem vorübergehenden Fehler wiederholt würde, fragt
+  vorher die Sperre (S3 `put_if` / `delete_if`, WebDAV `delete_if` und die MOVE-Schleife), damit nach dem Verlust
+  nichts mehr geschrieben wird. Was bleibt, steht im Kopf von `lock.rs`: ein Schreiben, das schon unterwegs ist,
+  kann keiner dieser Speicher abweisen (kein Fencing auf S3, WebDAV, SFTP). `Dav` sendet Basic-Zugangsdaten nur
+  über https oder an diesen Rechner; S3-Listen kommen URL-kodiert (jeder Schlüssel lässt sich listen), müssen eine
+  Länge haben, die Serverzeit ist die der letzten Seite, HEAD auf einen fehlenden Bucket ist ein Fehler, HTTP-Daten
+  mit Feldern außerhalb ihres Bereichs sind keine Zeit. Nicht prüfbar bleibt jede Seite ohne `KeyCount`, die
+  Schlüssel auslässt (manche Server lassen `KeyCount` weg). `netfs_interop.py` erreicht https-Endpunkte mit dem
+  Vertrauen des Systems und schreibt nur an einen leeren Ort.
+  Aus dem vierten Review (CodeRabbit, 2026-12-06): die Zeit seit der letzten Auffrischung zählt den
+  Ruhezustand auch dann, wenn die Wanduhr währenddessen zurückgestellt wurde (neu `plat::boot_time_us`:
+  CLOCK_BOOTTIME unter Linux und Android, wo die monotone Uhr im Ruhezustand steht); eine Sperre, deren
+  Nehmen selbst `lost_ms` dauerte, wird nicht ausgegeben; eine verspätete Auffrischung einer aufgegebenen
+  Sperre lässt die nächste derselben Instanz in Ruhe (Generation je Sperre); `S3Store` bewertet jedes
+  Sperrobjekt nach dem `Date` seiner eigenen Listenseite. `DavStore` legt die alte Fassung nur zurück,
+  solange die Sperre gehalten wird, löscht beim Löschen zuerst die beiseitegelegten Fassungen, schaut als
+  Leser nach einem Fehlgriff noch einmal am Platz nach (eine Ersetzung, die zwischen seinen Blicken fertig
+  wurde) und fragt beim Aufräumen von `tmp/` vor jedem Löschen die Sperre. `netfs`: ein PROPFIND ohne den
+  Ordner selbst ist ein Fehler (sonst galt er als leer, und gc hätte Packs gelöscht), ebenso ein zu tiefes
+  gemeinsames Präfix, ein `Last-Modified`, das kein Datum ist, ein 416 mitten im Objekt (ohne Längenangabe
+  über die Größe nachgefragt) und ein fehlschlagender GET nach dem 404 eines HEAD; „this machine“ folgt
+  genau der Regel, nach der netio einen Proxy umgeht. Bleibt, als Lücke in netio (Bereich der
+  Sicherheits-Sitzung): ein Client mit Verbindungspool sendet ein unbeantwortetes PUT oder DELETE von sich
+  aus noch einmal; Speicher mit Sperre sollen einen Client ohne Pool bekommen (dokumentiert).
+  Aus dem fünften Review (CodeRabbit, 2026-12-06): ein fallen gelassener Guard wartet auf eine laufende
+  Auffrischung; ein Schreiben wartet auf eine laufende Auffrischung und startet nach einer gescheiterten erst nach
+  einer gelungenen; Wiederholungen eines Schreibens nur unter der Sperre, unter der es begann
+  (`LockState::ticket` / `still`); eine Auffrischung, die erst nach `lost_ms` scheitert, verliert die Sperre; das
+  eigene Sperrobjekt gilt nach derselben Regel als verwaist wie für Neulinge; das Neuschreiben einer Auffrischung
+  wird nur rechtzeitig wiederholt (`LockRoom::write_if`). `DavStore`: jedes Löschen fragt die Sperre auch vor dem
+  ersten Versuch, ein 202 gilt erst, wenn die Datei weg ist, ältere beiseitegelegte Fassungen gehen vor dem
+  Beiseiteschieben der aktuellen, eine beim Aufräumen verlorene Sperre wird nicht ausgegeben, unsichere Zeiten
+  werden vor dem LOCK abgelehnt, `get_range` sieht, was `get` sieht, und `init` nimmt die Reste eines
+  abgebrochenen Anlegens nicht für ein Repository (ebenso `S3Store` ein verwaistes Sperrobjekt). `netfs`: doppelte
+  Schlüssel in einer Liste sind ein Fehler, signierte Anfragen gehen über http nur an diesen Rechner (sonst
+  `Config::plain_http`), `http_time` prüft die Form vor dem Parsen. `Repo::create_in` schaut unter der Sperre
+  noch einmal nach `repo.json`; Änderungen an `repo.json` bauen auf dem gespeicherten Stand auf. Dokumentiert:
+  fehlende Mitglieder einer PROPFIND-Antwort sind nicht erkennbar, die Grenze ohne Fencing.
+  Aus dem sechsten Review (CodeRabbit, 2026-12-06): Prüfung und Ticket eines Schreibens in einem Schritt
+  (`LockState::begin`), ein Schreiben ohne Sperre endet, sobald inzwischen eine genommen wurde, das Ticket einer
+  früheren Sperre frischt keine spätere auf, eine Sperre erst nach dem Start ihres Threads, die nächste
+  Auffrischung `refresh_ms` nach dem Beginn der letzten; `DavStore` lädt nach `tmp/` nur unter der Sperre hoch,
+  Ersetzungen und Löschungen von `repo.json` und Snapshots einer Instanz laufen nacheinander, die Server-Sperre
+  wird nur innerhalb von `lost_ms` erneut erbeten; `netfs`: eine 404 gilt nur mit `NoSuchKey` als fehlender
+  Schlüssel, doppelte Namen auch innerhalb einer Seite, Bucket-Namen nach den S3-Regeln, `http_time` liest auch
+  RFC 850 und asctime, PROPFIND verlangt den Ordner selbst als bestätigte Collection, dreistellige Statuscodes und
+  hrefs desselben Servers, ein 202 auf das Löschen eines Ordners zählt erst, wenn er weg ist; `Repo` liest nach
+  einem unklaren Schreiben von `repo.json` die Aufbewahrungsfrist neu, bevor es löscht. Dokumentiert: eine
+  Serveruhr, die um mehr als die Lease vorspringt, lässt einen Neuling eine noch gehaltene Sperre übernehmen.
+  Aus dem siebten Review (CodeRabbit, 2026-12-06): ein Löschen hält die Sperre von `repo.json` von der
+  Prüfung der Aufbewahrung bis zum DELETE (eine Erhöhung unterwegs, auch mit verlorener Antwort, kommt vorher
+  und zählt oder wartet); `put_if`, `delete_if` und `refresh_if` fragen auch vor dem ersten Versuch
+  (`Error::Stopped`; bei S3 nach dem Hash des Bodys); http nur an diesen Rechner nach dem Host, an den die
+  Anfrage geht (ein Bucket-Name vor einer Loopback-Adresse ist ein anderer), und TLS nur für das Schema
+  „https“, das netio dafür nimmt (auch bei `Dav`); eine Listing-Seite eines anderen Präfixes, ein Sperrname auf
+  zwei Seiten und ein Name zweimal in einer PROPFIND-Antwort sind Fehler; `DavStore` fragt einen vorhandenen
+  Ordner mit '/' ab, räumt in `tmp/` nur seine eigenen Dateien weg (Objektname mit 24 Hex-Ziffern) und nimmt
+  einen Ort mit fremden Dateien in `tmp/` oder `locks/` nicht für ein neues Repository. Dokumentiert: Wiederholungen
+  sind nur ohne zweiten Schreiber desselben Namens sicher (`Retry::NONE`, ein Client ohne Pool), `boot_time_us`
+  ist auf einem Android-Kernel ohne CLOCK_BOOTTIME `time_us` (auch an `Stamp`). Aus dem achten Review: der
+  Wettlauf-Test gibt den PUT erst frei, wenn das Löschen seinen Snapshot gelesen hat; Fehler der Testserver, die
+  einem Listing gelten, warten auf eines (`DupEntry`, `NoSelf`, `SelfUntyped` nicht beim Depth-0-PROPFIND),
+  `OtherPrefix` nennt stets ein anderes Präfix; `netfs_interop.py` reserviert den Ort eines WebDAV-Laufs auf
+  dem Server (MOVE ohne Überschreiben auf `<Lauf>.claim`), benennt Läufe nach Zeit und 16 Zufallsbytes und
+  meldet ein gescheitertes Listing samt möglicher Reste; das Aufräumen von `tmp/` ist als bestmöglich
+  dokumentiert. Aus dem neunten Review: der zweite Wettlauf-Test sieht den Start der Erhöhung, bevor er das
+  DELETE freigibt; PROPFIND-Fehler des Testservers warten auf einen Pfad innerhalb von `fault_path`;
+  `tmp_name` kennt Altstände nur von `repo.json` und Snapshots; ein Delimiter direkt nach dem Präfix ergibt
+  ein eigenes CommonPrefix (`reports//`); eine Reservierung, deren MOVE-Antwort verloren ging, gilt nur
+  bei fehlender Quelle und vorhandenem Ziel als eigene, sonst wird der mögliche Rest genannt. Aus dem zehnten
+  Review: beide Wettlauf-Tests prüfen direkt, dass die Sperre von `repo.json` während des gehaltenen PUT bzw.
+  DELETE belegt ist (ein Leser kehrt nicht zurück); die Doku trennt `Stopped` vor dem ersten Versuch vom
+  Fehler des Versuchs davor; `netfs_interop.py` nennt auch die eigene Claim-Datei und nach einem unklaren
+  MKCOL den Laufordner als möglichen Rest.
+  Geprüft in `coretest --only netfs`
+  (188, mit einem WebDAV-Server des Tests, der seine
+  Antworten bricht) und `--only cas` (421: der ganze Ablauf mit Server-Sperre und mit Sperrobjekten, halb
+  gespeicherte PUTs, das gescheiterte Ersetzen von `repo.json` und eines Snapshots, Wiederholungen nach dem
+  Verlust der Sperre, gc bei kaputtem PROPFIND; jeder Schutz fiel entfernt durch), mit
+  `netfs_interop.py` gegen `rclone serve webdav` (116; rclone beantwortet ein MKCOL auf einen vorhandenen
+  Ordner mit 201 statt 405), BackupCraft `http_smoke.py` und `tools/bc_crash.py`. Offen: SFTP (U26c;
+  `netio::ssh` fehlt der Request „subsystem“, den die Sicherheits-Sitzung ergänzt); Apache mod_dav und MinIO
+  nicht geprüft (nicht installiert, keine MinIO-Binärdateien mehr); WebDAV nur mit Basic-Anmeldung (kein
+  Digest); BackupCraft bietet die Speicher noch nicht an; weiterhin ein Halter je Repository (mehrere Prozesse, die zugleich sichern, bräuchten
+  geteilte Sperren und einen Index, der nachgeladen wird; das Sperrobjekt hat dafür schon `exclusive`).
 - **P2** · *teilweise* (2026-11-22, U9) · `datastore`: Indizes und Verschlüsselung auf der Platte sind da.
   Indizes ([`datastore/index.rs`](../lib/datastore/index.rs)) liegen im RAM neben den Daten, jeder Commit hält sie
   aktuell: auf einem Feld (`Index::field("owner.id")`, ein Array gibt je Element einen Schlüssel) oder einer
