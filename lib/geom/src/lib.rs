@@ -21,6 +21,10 @@
 //                  decided by snap rounding on an integer grid (exact, the same bits everywhere)
 //   Report         closed, manifold, outward, degenerate triangles, normals, bounds, area, volume, Euler
 //                  characteristic, components; json()
+//   height         (GAME2 wave 1c) Heightfield: a grid of f32 heights with spacing and origin, bilinear height and
+//                  normal, the surface of its triangles, a mesh of a region, material weights in layers, halving with a
+//                  tent filter, checksum; Landscape: game 2's deterministic test landscape (a river valley, a hill,
+//                  fields, roads) from an integer hash
 //   math           Vec3, Aabb, Affine in f64; sqrt correctly rounded, sin / cos / atan2 from rt's portable
 //                  math, sin_cos_deg exact at multiples of 90 degrees
 //
@@ -49,10 +53,13 @@ mod normals;
 pub mod poly;
 /// plane regions with holes: Boolean operations and the decomposition of an overlay (snap rounding)
 pub mod region;
+/// (GAME2 wave 1c) heightfields and the test landscape
+pub mod height;
 
 pub use build::{DEFAULT_SMOOTH_DEG, arch, cone, cuboid, cylinder, extrude, lathe, prism, sphere, stairs, sweep, torus};
 pub use check::{DEGENERATE_RATIO, NORMAL_TOLERANCE, Report, fnum};
 pub use csg::{MAX_CELLS, MAX_PLANES, Plane, Solid, WELD_RATIO, bevel, difference, intersection, union};
+pub use height::{Heightfield, Landscape};
 pub use math::{Aabb, Affine, Axis, Vec3};
 pub use mesh::{Fnv, Mesh};
 

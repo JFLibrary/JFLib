@@ -2523,12 +2523,12 @@ Sicherheit:
   versiegelten Pakete); `gametest --netsum` blieb `4118995e45c0c067`. Kosten: 94 µs Server-Zeit je ACCEPT, die Flut über
   UDP 199 statt 460 MB/s auf einem i7-1165G7. Die Fuzz-Ziele `packet` und `endpoint` für `tools/net_fuzz` gingen an die
   Sicherheits-Sitzung.
-- **P1** · *teilweise* (2026-12-05, U25a bis U25c) · Fuzzing der Datei-Parser. `tools/net_fuzz.py` und
+- **P1** · *erledigt* (2026-12-05, U25a bis U25e) · Fuzzing der Datei-Parser. `tools/net_fuzz.py` und
   `tools/cov_fuzz.py` decken zstd, LZ4, X.509, DNS, HTTP, TLS, die IP-Reassembly und `netpkt` ab, dazu inzwischen
   DEFLATE, zlib, gzip und Brotli (`compress`: die einmaligen Decoder, die Stream-Decoder in Stücken gegen sie und die
   Encoder in Rundreisen), `formats::json`, `formats::xml` (`Reader`, `Lenient`) und die Zeichensätze, seit 2026-11-28
-  auch JPEG 2000 und JBIG2 (`img_jp2`, `img_jbig2`). U25 fuzzt die übrigen Datei-Parser in fünf Teilen: jeder Parser
-  bekommt in seiner Test-App eine Gruppe mit festem Seed, die in der Suite läuft
+  auch JPEG 2000 und JBIG2 (`img_jp2`, `img_jbig2`). U25 hat die übrigen Datei-Parser in fünf Teilen gefuzzt: jeder
+  Parser bekommt in seiner Test-App eine Gruppe mit festem Seed, die in der Suite läuft
   ([`apps/codectest/fuzzkit.rs`](../apps/codectest/fuzzkit.rs): Mutationen auf Byte-Ebene und nach Format, die Zeit
   jedes Aufrufs unter 1 s, der Spitzenspeicher unter 1 GiB; `JFLIB_FUZZ_SCALE=N` für längere Läufe, `JFLIB_FUZZ_TRACE=1`
   nennt jede Eingabe vor ihrem Aufruf, `JFLIB_FUZZ_DUMP=DIR` schreibt die Seeds); gesucht wurde vorher mit libFuzzer
@@ -2585,16 +2585,51 @@ Sicherheit:
   `ShaperFont::new` geht über alle Paarsätze von GPOS, und `text_shape` baut ihn für jedes Skript-Segment jedes Aufrufs
   neu; eine mutierte Schrift von 709 KB braucht so für den Durchgang von `fonttest --fuzz` 2,1 s (den `ShaperFont` je
   `Engine` einmal zu bauen, wäre der Weg). Langsame fontconf-Eingaben des instrumentierten Builds brauchen im Build der
-  Apps höchstens 43 ms. Noch offen: U25d `pdf::read` mit dem Renderer (bisher nur Mutationen in `pdftest`), U25e
-  `diagram_io`, `dxf`, `gltf`, `spell` (`.aff`, `.dic`, Silbentrennung). Für `cov_fuzz` der Sicherheits-Sitzung lohnen
+  Apps höchstens 43 ms. **U25d** (`pdf::read` mit dem Renderer): `pdftest` hat zwei neue Gruppen (`rfuzz.rs`), die an
+  xref, FlateDecode und der Verschlüsselung vorbeikommen, an denen Byte-Mutationen sonst scheitern: eine Seed-Datei (das
+  Sample, das Formular des Writers, die Fixtures mit RC4 und AES-128, Seiten, die viel zeichnen) wird geöffnet, ein oder
+  zwei ihrer Objekte werden geändert (die entpackten Daten eines Streams, ein Content-Stream auf der Ebene seiner
+  Operatoren und Operanden, ein Wert eines Dictionarys durch einen Grenzwert, einen Verweis auf sich selbst, ein
+  riesiges Array oder einen riesigen String) und als inkrementelles Update gespeichert (`pdf::edit::Update`);
+  `read_fuzz` liest dann alles, was der Leser bietet, jede achte Datei schreibt es auch ganz neu und liest sie wieder
+  (5000), `render_fuzz` zeichnet die ersten zwei Seiten bei 36 dpi (600); die ganze Suite von pdftest: 2847 von 2847.
+  libFuzzer: 5 Ziele (`pdf_read` beliebiger Dateien mit Revisionen, inkrementellem und vollem Neuschreiben;
+  `pdf_render`; `pdf_content`, die Eingabe als Content-Stream einer Seite mit Schriften, Bildern, Form, Muster und
+  Shading; `pdf_font`, die Eingabe als eingebettetes TrueType-, Type-1-, CFF-, OpenType- oder CID-Programm; `pdf_image`,
+  die Eingabe als Bilddaten hinter DCT, JPX, JBIG2, CCITT, Flate mit Prädiktoren, LZW, RunLength, ASCIIHex, ASCII85) je
+  30 bis 60 min, zusammen rund 3,8 CPU-Stunden, aber nur 145 000 Läufe: die Ziele sind langsam (die
+  AES-256-Schlüsselableitung, das volle Neuschreiben, das Zeichnen). Gefunden: nichts, das abstürzt oder hängt. Langsame
+  Eingaben des instrumentierten Builds brauchen im Build der Apps unter 0,2 s zum Lesen; ein Content-Stream, der
+  mehrfach mit `50 0 0 50 0 0 cm` vergrößert und dann gestrichelt zeichnet, braucht bei 50 dpi 1,1 s, innerhalb des
+  Arbeitsbudgets des Renderers (`render_budget`: 20 s je Seite). **U25e** (`diagram_io`, `dxf`, `gltf`, `spell`):
+  `diagramiotest --check` hat die Gruppe `fuzz` (`fuzz.rs`): die Muster aller sechs Formate der VSDX-Familie und
+  JFDiagrammers Testzeichnungen, ein XML-Teil (meist eine Seite, das Dokument, die Master) mit Tokens von Visios Schema
+  geändert (Zellen mit Grenzwerten, Zeilen, Abschnitte, Shapes, Connects, Textmarken) und neu gepackt: 2000;
+  VDX-Zeichnung, -Schablone und -Bitmap als Text: 3000; jede gelesen, die Anzeigeliste jeder Seite gebaut, als VSDX
+  geschrieben und wieder gelesen (die binären Schablonen hatten schon abgeschnittene und mutierte Dateien in `vss.rs`).
+  `render2dtest --test dxf`: Zeichnungen paarweise geändert (Wert, Gruppencode, ein Paar entfernt, vervielfacht,
+  verschoben, ein Entity-Typ, ein Abschnittsmarker; FIXTURE, R12, drei von ezdxf, jede dritte durch die Abbildung auf
+  render2d): 400, neben den 600 schon vorhandenen Byte-Mutationen. `render3dtest --test gltf`: Dateien formatbewusst
+  geändert (Zahlen, Namen und Arrays des JSON, die .glb mit stimmigen Chunk-Längen neu gebaut, ihr Binär-Chunk): 3000,
+  neben den 1200 vorhandenen. `spelltest --test fuzz` (`fuzz.rs`): die Wörterbücher von app://hunspell und kleine mit
+  FLAG long, num und UTF-8, Komposita, REP, MAP, ICONV, BREAK zeilenweise und in Bytes geändert, geladen, Wörter
+  geprüft, Vorschläge gesucht: 800; Trennmuster: 3000. libFuzzer: 7 Ziele (vsdx, vdx, vss, dxf, gltf, spell, hyphen) je
+  30 min, zusammen rund 3,5 CPU-Stunden und 21 Mio. Läufe. Gefunden: nichts, das abstürzt oder hängt. Alle neuen Gruppen
+  von U25b bis U25e laufen auch mit Überlaufprüfung durch. Offen zur Entscheidung (nicht geändert): die Standardgrenzen,
+  die eine kleine Datei viel anlegen lassen: `IMG_MAXPX_DEF` = 2^28 Pixel (siehe U25b) und `gltf::Limits::DEFAULT` (1
+  GiB Puffer samt den Nullen von Accessoren ohne bufferView, 64 Mio. Eckpunkte: 385 Byte mit `count: 5e6` ergeben 5 Mio.
+  Eckpunkte eines Dreiecksfächers); HarfRusts `ShaperFont` (siehe U25c). Für `cov_fuzz` der Sicherheits-Sitzung lohnen
   sich als Ziele: `archive::read`, `archive::cfb::File::read` mit `stream`, `archive::opc::Package::read`,
   `sheet_io::xlsx::Workbook::open` mit `sheet`, `sheet_io::csv::read`, `doc_io::clipboard_rtf_decode`,
   `clipboard_html_decode`, `decode_docx` und `DocxFile::open`, `decode_bibliography`, `base::ini::Ini::parse`, die
   Codecs von `img_all` über `img_core::io::decode_ex` mit `ImgDec::maxmem` (das `img_jp2`-Ziel setzt keins) und
   `img_core::exif`, `icc_cms`, `text::Text::load_mem` mit dem Durchgang von `fonttest --fuzz` (eine Zeile von rechts
   nach links eingeschlossen), `img_svg::Svg::parse` mit `rasterize`, `text::fontconf::FontConf::parse`,
-  `FontDb::load_cache` (mit neu berechneter Prüfsumme). Mit `panic = "abort"` beendet jeder Panic in einem Parser die
-  ganze App.
+  `FontDb::load_cache` (mit neu berechneter Prüfsumme), `pdf::read::Document::open_with` mit `render` und `text` (ohne
+  AES-256-Seeds, sonst sehr langsam), Content-Streams, eingebettete Schriftprogramme und Bilddaten in einer festen
+  Seite, `diagram_io::vsdx::read` und `vdx::read` mit dem Bau der Anzeigelisten, `dxf::load`, `gltf::load`,
+  `spell::Dictionary::from_bytes` mit `check` und `suggest`, `spell::Hyphenator::from_dic`. Mit `panic = "abort"`
+  beendet jeder Panic in einem Parser die ganze App.
 - **P2** · *teilweise* (2026-11-21, U6) · `unsafe` außerhalb von `rt` und `simd` prüfen: `plat` hat rund 3000
   Stellen mit `unsafe`, `gpu` rund 300. Durchgesehen sind die Wege, auf denen Daten anderer Programme ankommen
   ([PLAT_INPUTS.md](PLAT_INPUTS.md): Zwischenablage und Drag and Drop unter Windows und Wayland, das Wayland- und das

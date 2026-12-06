@@ -16,7 +16,10 @@
 //                  joints (joint.rs: ball with cone and twist, hinge, fixed, slider, distance; limits,
 //                  motors, springs), the soft step of Box2D v3 with substeps (solver.rs), speculative
 //                  contacts, sweeps of fast bodies, sleeping islands, contact and sensor events; Clone is
-//                  a snapshot that steps on to the same bits
+//                  a snapshot that steps on to the same bits.  Vehicles (vehicle.rs): a dynamic chassis on wheels
+//                  cast along their suspension, springs with a bump stop, tyres (slip ratio and angle in one
+//                  friction ellipse), Ackermann steering, engine, clutch, gears, brakes, drag; optionally the
+//                  bodies' motion reported to the World, so the character controller is pushed and carried
 //   math           Vec3, Quat, Mat3, Iso, Aabb in f64; sqrt correctly rounded, sin / cos / atan2 from rt's
 //                  portable math
 //
@@ -49,6 +52,7 @@ mod shape;
 mod sim;
 mod solver;
 mod tree;
+mod vehicle;
 mod world;
 
 pub use bvh::BvhNode;
@@ -63,4 +67,5 @@ pub use query::{CastHit, Contact, NO_TRIANGLE, PointHit, RayHit, Separation};
 pub use shape::Shape;
 pub use sim::{BodyError, BodyKind, BodyState, ContactEvent, ContactManifold, ContactPoint, RigidBody, SimParams, SimStats, Simulation};
 pub use tree::DynamicTree;
+pub use vehicle::{Engine, Gearbox, MAX_WHEELS, Tyre, Vehicle, VehicleError, VehicleId, VehicleInput, VehicleParams, WheelCast, WheelParams, WheelState};
 pub use world::{Body, BodyId, Filter, World};
