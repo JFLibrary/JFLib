@@ -20,7 +20,7 @@
 // (Limits), and a file that breaks a rule is an Err, never a panic.  A file whose extensionsRequired names
 // anything but KHR_lights_punctual (Draco, meshopt, KTX2 / basisu, quantization, texture transforms, ...) is
 // Error::Unsupported; other extensions and what this model has no place for (cameras, tangents, colours, further
-// uv sets, the vertex attributes JOINTS_n and WEIGHTS_n) are ignored.  KHR_lights_punctual (G5c) is read as
+// uv sets) are ignored.  (GAME2 wave 2a) JOINTS_n and WEIGHTS_n are read with the skins (Document::vertex_skins).  KHR_lights_punctual (G5c) is read as
 // untrusted as the rest: types, colours, intensities, ranges and cone angles checked, the lights limited.  URIs
 // that leave the file's folder (absolute paths, "..", a scheme) are refused before the closure sees them.
 //
@@ -43,7 +43,7 @@ mod read;
 mod rig;
 mod write;
 
-pub use rig::{AnimPath, AnimSampler, Animation, Channel, Interpolation, Morph, MorphTarget, NodeRig, Skin};
+pub use rig::{AnimPath, AnimSampler, Animation, Channel, Interpolation, Morph, MorphTarget, NodeRig, SKIN_SETS_MAX, Skin, VertexSkin};
 pub use write::write_document;
 
 /// what went wrong; the text says where
@@ -162,6 +162,9 @@ pub struct Document {
     /// (G7i) why skins, animations and morph targets were left out (they broke a rule or a limit; the rest of the
     /// file loaded): None when they were read, or the file has none
     pub animation_error: Option<Error>,
+    /// (GAME2 wave 2a) the joints and weights of the primitives that have them (JOINTS_n, WEIGHTS_n; ascending mesh, then
+    /// primitive): read with the skins, and left out with them
+    pub vertex_skins: Vec<VertexSkin>,
 }
 
 /// a mesh: primitives with a material each
