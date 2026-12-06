@@ -613,7 +613,8 @@ impl Conn {
         // its own without the floor made two losses 130 ms apart at 10 ms round trips persistent
         // congestion; CodeRabbit on #72)
         let pc = 3 * reliable::rto_us(self.srtt_us, self.rttvar_us);
-        let (mut run, mut found) = (0usize, false);
+        // (found: the start of the run that reached the threshold)
+        let (mut run, mut found) = (0usize, None);
         for i in 0..lost.len() {
             if i > 0 {
                 // (an acknowledged packet between this loss and the one before starts a new period)
@@ -626,15 +627,18 @@ impl Conn {
                     q = q.wrapping_add(1);
                 }
             }
-            found |= lost[i].1 - lost[run].1 >= pc;
+            if lost[i].1 - lost[run].1 >= pc {
+                found = Some(run);
+            }
         }
-        if found {
-            lost.clear();
-        } else {
-            lost.drain(..run);
+        // (the run that reached it is answered; a later one, after an acknowledged packet, waits for
+        // later looks while it has not; CodeRabbit on #74: clear() dropped it too)
+        match found {
+            Some(f) if run <= f => lost.clear(),
+            _ => drop(lost.drain(..run)),
         }
         self.lost_now = lost;
-        found
+        found.is_some()
     }
 
     // past the numbers no longer in flight
@@ -691,7 +695,14 @@ impl Conn {
         let k = self.next_seq as usize % WINDOW;
         if self.sent_state[k] == WAITING {
             self.sent_state[k] = DONE;
+            let old = self.sent_full[k];
             self.decide(k, self.reliable);
+            // (no loss record for persistent congestion: the slot is written again at once, and the
+            // record would never match; the list grew with every such slot until the next look.
+            // CodeRabbit on #74)
+            if self.lost_now.last().is_some_and(|e| e.2 == old) {
+                self.lost_now.pop();
+            }
         }
         let (pn, seq) = self.take_pn();
         self.sent_group[k] = group;

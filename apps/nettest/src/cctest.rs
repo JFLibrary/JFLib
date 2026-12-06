@@ -775,6 +775,17 @@ fn pipe_rate(c: &mut Ctx) {
     p.serve(11_000, &mut rng, &mut out);
     let at: Vec<u64> = out.iter().map(|o| o.0).collect();
     c.check(early == 0 && at == [15_000, 16_000], || format!("pipe: a rate that rises while a packet is on the wire: {} left by 2 ms, arrivals {:?} (15 000 and 16 000 expected)", early, at));
+    // a packet already waiting when the rate changes takes the new rate when its turn comes (CodeRabbit
+    // on #72: the second packet above is queued after the change)
+    let mut p = Pipe::new(1e6, 5000, 1 << 20);
+    let mut out = Vec::new();
+    p.admit(0, 10_000, Dest::Server(0), Load::Num(1), &mut rng, &mut out);
+    p.admit(0, 10_000, Dest::Server(0), Load::Num(2), &mut rng, &mut out);
+    p.rate = 1e7;
+    p.serve(10_000, &mut rng, &mut out);
+    p.serve(11_000, &mut rng, &mut out);
+    let at: Vec<u64> = out.iter().map(|o| o.0).collect();
+    c.check(at == [15_000, 16_000], || format!("pipe: a packet waiting when the rate rises: arrivals {:?} (15 000 and 16 000 expected)", at));
 }
 
 /// the reference TCP itself (CodeRabbit on #72): a second timeout of the same segment keeps ssthresh
@@ -1224,6 +1235,32 @@ fn conn_rules(c: &mut Ctx) {
     r.on_data(2, p8, 0b11, &[], 260_000);
     let second = r.congestion().unwrap_or_default();
     c.check(p8.wrapping_sub(p5) == 3 && first.events == 1 && second.events == 2 && second.window < first.window, || format!("conn: a loss of a packet sent in the tick of the last: {:?}, then {:?}", first, second));
+    // persistent congestion answered for one run of losses keeps a later run, after an ack, that has not
+    // reached the threshold yet: its next loss makes it persistent too (CodeRabbit on #74: clear()
+    // dropped it).  1 and 2 lost 620 ms apart, 3 acknowledged, 4 lost; then four full packets acked
+    // grow the window, and the same ack declares 5 lost, sent 570 ms after 4: the smallest window again
+    // (without the run kept, the loss only halved the grown window)
+    let mut pr = Conn::new(1, false, set, 0).with_congestion(mds);
+    let s0 = pr.write_data(b"x", 0, &mut out);
+    pr.on_data(0, s0, 0, &[], 50_000);
+    let _ = pr.write_data(&[2u8; 100], 100_000, &mut out);
+    let _ = pr.write_data(&[2u8; 100], 720_000, &mut out);
+    let _ = pr.write_data(&[2u8; 100], 725_000, &mut out);
+    let _ = pr.write_data(&[2u8; 100], 730_000, &mut out);
+    let _ = pr.write_data(&[2u8; 100], 1_300_000, &mut out);
+    let p6 = pr.write_data(&[2u8; 100], 1_305_000, &mut out);
+    // (the ack of 6 names 3 in its bits)
+    pr.on_data(1, p6, 1 << 2, &[], 1_310_000);
+    let first = pr.congestion().unwrap_or_default();
+    let mut g = 0;
+    for _ in 0..4 {
+        g = pr.write_data(&[3u8; 1200], 1_310_000, &mut out);
+    }
+    pr.on_data(2, g, 0b111, &[], 1_340_000);
+    let again = pr.congestion().unwrap_or_default();
+    c.check(first.window == 2 * mds as u64 && again.lost == first.lost + 1 && again.window == 2 * mds as u64, || {
+        format!("conn: a later run of losses kept: {:?} after the first, {:?} after 5 was lost", first, again)
+    });
     // with_congestion a second time keeps the flight it counts (it began a new count, and an ack of an
     // older packet took the newer one's bytes; CodeRabbit on #74)
     let mut w2 = Conn::new(1, false, set, 0).with_congestion(mds);
