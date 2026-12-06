@@ -78,7 +78,8 @@ pub struct ServerConfig {
     /// packets_per_s and bytes_per_s, and one dropped there loses the message: with the defaults
     /// (300 packets and 256 KiB a second, bursts of 2 s) a message of 64 KiB is 55 pieces and about
     /// 67 KB, so about four a second is the most; over a WebSocket a message over the receiver's
-    /// burst (2 x bytes_per_s) ends the connection (RateLimit)
+    /// bursts (2 x bytes_per_s, or more pieces than 2 x packets_per_s) ends the connection
+    /// (RateLimit)
     pub max_unreliable: usize,
     /// nothing received for this long ends a connection
     pub timeout_ms: u32,

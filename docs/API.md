@@ -82668,7 +82668,8 @@ its encryption.
     packets_per_s and bytes_per_s, and one dropped there loses the message: with the defaults
     (300 packets and 256 KiB a second, bursts of 2 s) a message of 64 KiB is 55 pieces and about
     67 KB, so about four a second is the most; over a WebSocket a message over the receiver's
-    burst (2 x bytes_per_s) ends the connection (RateLimit)
+    bursts (2 x bytes_per_s, or more pieces than 2 x packets_per_s) ends the connection
+    (RateLimit)
   - `timeout_ms: u32` -- nothing received for this long ends a connection
   - `keepalive_ms: u32` -- an empty DATA packet after this long without sending (carries the acks)
   - `packets_per_s: u32` -- packets a second from one client (UDP: more are dropped; WebSocket: it is disconnected)
@@ -83059,7 +83060,9 @@ KIND_DATA: u8 = 6
 KIND_DISCONNECT: u8 = 7
 /// chunks of the reliable channel, with sequence number and acks as DATA
 KIND_RELIABLE: u8 = 8
-/// a piece of an unreliable message over one payload, with sequence number and acks as DATA
+/// a piece of an unreliable message over one payload, with sequence number and acks as DATA.  New
+/// after 0.2.2 and not negotiated (VERSION stays): a peer on 0.2.2 drops it over UDP and ends a
+/// WebSocket connection, so both sides need this version before messages over a payload go
 KIND_FRAGMENT: u8 = 9
 /// the bytes of a DATA packet before its payload
 DATA_HEADER: usize = 13

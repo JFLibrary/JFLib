@@ -15,7 +15,7 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 
 ### Changed
 
-- Packets of a message in pieces (FRAGMENT, kind 9) are new in this version: a peer on 0.2.2 drops them, so a message over the payload that it would have refused with Error::Size before is now sent and lost there (Lost at the sender). The DATA format stays as it was (no new VERSION byte, which would change every packet) and nothing is negotiated: a game's client and server should come from the same version (docs/TRANSPORT.md "Unzuverlässige Nachrichten in Stücken")
+- Packets of a message in pieces (FRAGMENT, kind 9) are new in this version: a peer on 0.2.2 drops them over UDP, so a message over the payload that it would have refused with Error::Size before is now sent and lost there (Lost at the sender), and over a WebSocket it ends the connection (Reason::Protocol). Over a WebSocket a message in more pieces than the receiver's packet burst (2 x packets_per_s) or over its byte burst ends the connection (RateLimit) where it used to be Error::Size. The DATA format stays as it was (no new VERSION byte, which would change every packet) and nothing is negotiated: a game's client and server should come from the same version (docs/TRANSPORT.md "Unzuverlässige Nachrichten in Stücken")
 
 ### Fixed
 
