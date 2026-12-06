@@ -82937,7 +82937,8 @@ RELAY_IDLE_US: u64 = 5_000_000
   max_reliable_queued would wait; NotConnected before Connected and after the end)
 - **`fn send_control(&mut self, c: &Control, now: u64) -> Result<(), Error>`**
   the rendezvous: a control message to the server (rendezvous.rs), on the reliable channel in
-  order with the app's messages (NotConnected before Connected)
+  order with the app's messages (NotConnected before Connected; Unsupported: the server takes
+  no payload past a chunk's head, so no chunk could go)
 - **`fn whoami(&mut self, now: u64) -> Result<(), Error>`**
   ask the server which address it sees this client at (ClientEvent::Seen; like STUN)
 - **`fn register(&mut self, locals: &[SocketAddr], key: Option<[u8; 32]>, now: u64) -> Result<(), Error>`**
@@ -83404,10 +83405,11 @@ that never wrote to it: with a PERMISSIONS file that needs net.connect for them 
 docs/TRANSPORT.md).
 
 One socket, many connections: a datagram goes to a link that has not ended, by its kind and token
-(CHALLENGE, ACCEPT and DENY to the newest link of the address, a packet with a token to the link
-with that token); CONNECT, RESPONSE and tokens of no link go to the host's server.  So a link made
-again to the same address works, and a peer that connects from the address of a link out reaches
-the server.
+(CHALLENGE, ACCEPT and DENY to the link whose handshake nonce they answer, else the newest link of
+the address; a packet with a token to the link with that token); CONNECT, RESPONSE and tokens of no
+link go to the host's server.  So two links to one address may start at once, a link made again to
+the same address works, and a peer that connects from the address of a link out reaches the
+server.
 ```
 
 ```rust

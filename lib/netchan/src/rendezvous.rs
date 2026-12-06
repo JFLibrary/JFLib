@@ -53,10 +53,11 @@
 // docs/TRANSPORT.md).
 //
 // One socket, many connections: a datagram goes to a link that has not ended, by its kind and token
-// (CHALLENGE, ACCEPT and DENY to the newest link of the address, a packet with a token to the link
-// with that token); CONNECT, RESPONSE and tokens of no link go to the host's server.  So a link made
-// again to the same address works, and a peer that connects from the address of a link out reaches
-// the server.
+// (CHALLENGE, ACCEPT and DENY to the link whose handshake nonce they answer, else the newest link of
+// the address; a packet with a token to the link with that token); CONNECT, RESPONSE and tokens of no
+// link go to the host's server.  So two links to one address may start at once, a link made again to
+// the same address works, and a peer that connects from the address of a link out reaches the
+// server.
 
 use alloc::collections::{BTreeMap, VecDeque};
 use alloc::vec::Vec;

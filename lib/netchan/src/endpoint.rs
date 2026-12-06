@@ -492,6 +492,12 @@ impl ServerCore {
             p.seen_due = false;
             return;
         };
+        // (a client that takes no payload past a chunk's head can never get the answer: none is queued,
+        // the reliable channel would send it for good; CodeRabbit on #74)
+        if p.send_room <= CHUNK_HEAD {
+            p.seen_due = false;
+            return;
+        }
         let chunk = p.room.saturating_sub(CHUNK_HEAD);
         if p.conn.send_control(&Control::Seen(a).encode(), chunk) != Err(Error::Backlog) {
             p.seen_due = false;
@@ -1532,9 +1538,13 @@ impl ClientCore {
     }
 
     /// the rendezvous: a control message to the server (rendezvous.rs), on the reliable channel in
-    /// order with the app's messages (NotConnected before Connected)
+    /// order with the app's messages (NotConnected before Connected; Unsupported: the server takes
+    /// no payload past a chunk's head, so no chunk could go)
     pub fn send_control(&mut self, c: &Control, now: u64) -> Result<(), Error> {
         let Phase::Connected { conn, max_send } = &mut self.phase else { return Err(Error::NotConnected) };
+        if *max_send <= CHUNK_HEAD {
+            return Err(Error::Unsupported);
+        }
         conn.send_control(&c.encode(), max_send.saturating_sub(CHUNK_HEAD))?;
         self.flush(now);
         self.drain();
@@ -1543,6 +1553,11 @@ impl ClientCore {
 
     /// ask the server which address it sees this client at (ClientEvent::Seen; like STUN)
     pub fn whoami(&mut self, now: u64) -> Result<(), Error> {
+        // (Unsupported too when this side takes no payload past a chunk's head: the answer could never
+        // come)
+        if self.own_max() as usize <= CHUNK_HEAD && !self.stream {
+            return Err(Error::Unsupported);
+        }
         self.send_control(&Control::WhoAmI, now)
     }
 

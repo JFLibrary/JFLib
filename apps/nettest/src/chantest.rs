@@ -296,8 +296,10 @@ fn host_limits(c: &mut Ctx) {
     if let Ok(h0) = Host::bind(&any, hcfg) {
         let port = h0.local_addr().map_or(0, |a| a.port);
         let lan = h0.lan_addrs();
-        let has_v4 = plat::net::interfaces().iter().any(|i| i.up && !i.loopback && i.ipv4().is_some_and(|a| a != [0; 4]));
-        let fine = lan.iter().all(|a| a.port == port && matches!(a.ip, IpAddr::V4(b) if b != [0; 4] && b[0] != 127));
+        // (each one an address of an interface that is up and not loopback, CodeRabbit on #74)
+        let eligible: Vec<IpAddr> = plat::net::interfaces().into_iter().filter(|i| i.up && !i.loopback).flat_map(|i| i.addrs.into_iter().map(|(ip, _)| ip)).filter(|ip| matches!(ip, IpAddr::V4(b) if *b != [0; 4])).collect();
+        let has_v4 = !eligible.is_empty();
+        let fine = lan.iter().all(|a| a.port == port && eligible.contains(&a.ip));
         c.check(fine && (lan.is_empty() != has_v4) && lan.len() <= 4, || format!("host limits: the LAN addresses of a socket on 0.0.0.0: {:?} (an interface with IPv4: {})", lan, has_v4));
     } else {
         c.check(false, || String::from("host limits: bind 0.0.0.0"));
@@ -349,6 +351,9 @@ fn host_meet(c: &mut Ctx, relayed: bool) {
     };
     // (the REGISTERs first, so the guest knows the host's key: a WHOAMI after each, on the same
     // ordered channel, and its SEEN says the REGISTER was taken; CodeRabbit on #74)
+    if !c.check(ra.is_ok() && rb.is_ok(), || format!("{}: register {:?} {:?}", name, ra, rb)) {
+        return;
+    }
     let (wa, wb) = (a.whoami(la), b.whoami(lb));
     let seen = |ev: &[HostEvent], l: u32| ev.iter().any(|e| matches!(e, HostEvent::Link { link, event: ClientEvent::Seen(_) } if *link == l));
     let end = plat::time_us() + 3_000_000;

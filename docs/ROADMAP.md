@@ -2960,7 +2960,7 @@ Crates, die einer JF-App folgen:
   verbindet; ein netchan-Server als Rendezvous (WHOAMI wie STUN, REGISTER, `introduce`), PUNCH mit MAC unter einem
   Stanzschlüssel, beantwortet an die Absenderadresse, die Verbindung mit gepinntem Schlüssel des Gastgebers; ohne Erfolg
   in 3 s oder nach einem Fehlschlag weitergeleitet über den Server (RELAYED, Ende zu Ende versiegelt, unter
-  `relay_bytes_per_s`). Geprüft in `nettest --test nat` (52 Prüfungen) in einem simulierten Internet mit NATs nach RFC
+  `relay_bytes_per_s`). Geprüft in `nettest --test nat` (53 Prüfungen) in einem simulierten Internet mit NATs nach RFC
   4787: alle 25 Paare aus fünf Arten wie erwartet (weitergeleitet nur symmetrisch gegen Port-Restricted oder
   symmetrisch), dasselbe NAT über das LAN, gefälschte und wiederholte PUNCH, jemand in der Mitte, fremde Weiterleitung,
   Fluten; dazu zwei echte `Host`s auf Loopback in `udp`. Gemeldet, nicht geändert: Der Gastgeber braucht mit

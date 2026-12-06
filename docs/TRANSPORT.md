@@ -624,7 +624,9 @@ SDP und ohne fremde Server), kein STUN nach RFC 8489.
   dem neuen Flag 2 an jedem Stück. Sie sind geordnet, wiederholt und unter der Staukontrolle, die App sieht sie nicht.
   Eine Nachricht, deren Stücke beim Flag nicht übereinstimmen, bricht das Protokoll; eine unbekannte Art wird
   übergangen (für spätere Versionen).
-  - WHOAMI → SEEN: die Adresse, die der Server sieht, wie STUN.
+  - WHOAMI → SEEN: die Adresse, die der Server sieht, wie STUN. Nimmt eine Seite keine Nutzlast über den Kopf eines
+    Stücks hinaus (5 Bytes und weniger), sagt der Client `Unsupported`, und der Server reiht kein SEEN ein, das nie
+    ankäme.
   - REGISTER: bis zu vier LAN-Adressen und der öffentliche statische Schlüssel des Gastgebers.
   - INTRO: die Id der Vorstellung, die Rolle, ein frischer Stanzschlüssel, der Raum für eine weitergeleitete Verbindung,
     die öffentliche und die LAN-Adressen des anderen, für den Gast dazu der Schlüssel des Gastgebers.
@@ -686,6 +688,9 @@ SDP und ohne fremde Server), kein STUN nach RFC 8489.
   Warteschlange passte, fiel weg. Eine Vorstellung galt schon als weiterleitend, wenn der Server das Paket danach
   verwarf. Ein Rendezvous mit zu kleiner Nutzlast stellte vor, und dann kam nichts. Jedes hat eine Prüfung in `nat`, die
   ohne die Behebung scheitert; dazu ein falscher, gemeldeter Schlüssel, an dem die weitergeleitete Verbindung scheitert.
+  In der nächsten Runde: Kontrollnachrichten bei einer Nutzlast, die kein Stück trägt (der Client meldete `Ok`, das SEEN
+  kam nie); dazu schärfere Prüfungen (beide Seiten sehen denselben Weg, doppelte Nachrichten scheitern, die verworfenen
+  RELAYED sind gezählt, 103 Bytes geben genau `Unsupported`, die LAN-Adressen gehören einer Schnittstelle).
 - **Gefunden im Review (github-actions):** Eine neue Vorstellung verdrängte eine, über die ein Spiel lief (beim Server
   nach acht, beim Host nach 64). `introduce` konnte dem Gastgeber sein INTRO schicken und dann für den Gast scheitern.
   Die Ids der Vorstellungen getrennter Clients blieben in einer Liste, die ohne Grenze wuchs. Ein Gast ohne Schlüssel
@@ -734,8 +739,8 @@ braucht rund 70 Pakete je Sekunde je Client, 300 lassen Luft für Stöße.
 | reliable | 53 | der zuverlässige Teilkanal auf demselben simulierten Netz (seit U10, siehe unten) |
 | frag | 153 | unzuverlässige Nachrichten in Stücken auf demselben simulierten Netz (seit U28a, siehe unten) |
 | cc | 52 | die Staukontrolle an einem Engpass gegen ein TCP Reno (seit U28b, siehe unten) |
-| nat | 52 | NAT-Traversal in einem simulierten Internet mit NATs (seit U28c, siehe unten) |
-| udp | 33 | Kanal über UDP auf Loopback (IPv4, IPv6): 2000 Echos bis 1200 Bytes, alle geliefert, Grenzen der Nutzlast, 12 zuverlässige Nachrichten bis 100 KB hin und zurück, 40 unzuverlässige von 1201 Bytes bis 64 KiB in Stücken hin und zurück, zwei `Host`s, die sich über einen `Server` als Rendezvous treffen (direkt und weitergeleitet, je eine Nachricht hin und zurück und 20 000 Bytes zuverlässig), ein `Host` mit kleinen Configs und einer Verbindung von 1400 Bytes (1000 Bytes kommen an, `core()` und `flush()` senden, an 0.0.0.0 die LAN-Adressen der Schnittstellen), Trennen, Stopp des Servers (`BYE_SHUTDOWN`), Clients ohne `poll` laufen ab, `max_connections`, fremde Protokoll-Id, der statische Schlüssel (der richtige verbindet und hat ein Echo, ein anderer endet mit `ServerKey`), niemand da (`ConnectTimeout`), die Berechtigungen (192.0.2.1 und 0.0.0.0:45678 abgelehnt) |
+| nat | 53 | NAT-Traversal in einem simulierten Internet mit NATs (seit U28c, siehe unten) |
+| udp | 35 | Kanal über UDP auf Loopback (IPv4, IPv6): 2000 Echos bis 1200 Bytes, alle geliefert, Grenzen der Nutzlast, 12 zuverlässige Nachrichten bis 100 KB hin und zurück, 40 unzuverlässige von 1201 Bytes bis 64 KiB in Stücken hin und zurück, zwei `Host`s, die sich über einen `Server` als Rendezvous treffen (direkt und weitergeleitet, je eine Nachricht hin und zurück und 20 000 Bytes zuverlässig), ein `Host` mit kleinen Configs und einer Verbindung von 1400 Bytes (1000 Bytes kommen an, `core()` und `flush()` senden, an 0.0.0.0 die LAN-Adressen der Schnittstellen), Trennen, Stopp des Servers (`BYE_SHUTDOWN`), Clients ohne `poll` laufen ab, `max_connections`, fremde Protokoll-Id, der statische Schlüssel (der richtige verbindet und hat ein Echo, ein anderer endet mit `ServerKey`), niemand da (`ConnectTimeout`), die Berechtigungen (192.0.2.1 und 0.0.0.0:45678 abgelehnt) |
 | wschan | 25 | Kanal über WebSocket: 2000 Echos bis 8000 Bytes in Reihenfolge, 60 KB am Stück, 12 zuverlässige Nachrichten hin und zurück, Trennen; Nachrichten in Stücken an der Grenze der Warteschlangen (`NotConnected` vor `Connected`, `Size` statt `Backlog`, die größte passende hin und zurück); 12 UDP- und 12 WebSocket-Clients an einem Server mit je 200 Echos; falscher Pfad; Berechtigungen; der WebSocket-Typ von `netchan` gegen den Echo-Server von `netio` |
 | fuzz | 11 | 2,57 Mio. Fälle mit festem Seed (siehe unten) |
 
