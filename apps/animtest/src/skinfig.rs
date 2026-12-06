@@ -614,10 +614,11 @@ fn median(v: &mut [f64]) -> f64 {
     v.get(v.len() / 2).copied().unwrap_or(0.0)
 }
 
-/// what one variant measured: medians per frame (CPU in ms: posing, joints, prepare, record; GPU in ms: uploads with the
-/// skinning pass, the camera's visibility, shadows, the main pass, the frame)
+/// what one variant measured: medians per frame (CPU in ms: posing, joints, prepare, record, then the submit to the GPU's end
+/// by the clock (where the GPU has no timestamps: Metal); GPU in ms: uploads with the skinning pass, the camera's visibility,
+/// shadows, the main pass, the frame)
 struct Bench {
-    cpu: [f64; 4],
+    cpu: [f64; 5],
     gpu: [f64; 5],
     triangles: usize,
     vertices: usize,
@@ -659,7 +660,7 @@ fn bench_one(dev: &Device, d: Detail, n: usize, skinned: bool, frames: usize, w:
     s.set_sun(&Sun { direction: [0.45, 0.85, 0.55], color: [0.85 * core::f32::consts::PI; 3], ambient: [0.32, 0.34, 0.38] });
     s.set_shadows(Some(&Shadows::for_level(dev.level())))?;
     s.set_stats(true);
-    let (mut c_pose, mut c_joints, mut c_prep, mut c_rec) = (Vec::new(), Vec::new(), Vec::new(), Vec::new());
+    let (mut c_pose, mut c_joints, mut c_prep, mut c_rec, mut c_wait) = (Vec::new(), Vec::new(), Vec::new(), Vec::new(), Vec::new());
     for f in 0..frames + 10 {
         let t0 = plat::time_us();
         let mut models = Vec::with_capacity(n);
@@ -676,13 +677,14 @@ fn bench_one(dev: &Device, d: Detail, n: usize, skinned: bool, frames: usize, w:
         let t2 = plat::time_us();
         s.prepare(&mut r)?;
         let t3 = plat::time_us();
-        let (rec, _) = off.draw_timed(&mut r, &mut s)?;
+        let (rec, wait) = off.draw_timed(&mut r, &mut s)?;
         if f >= 10 {
             c_pose.push((t1 - t0) as f64 / 1000.0);
             c_joints.push((t2 - t1) as f64 / 1000.0);
             c_prep.push((t3 - t2) as f64 / 1000.0);
             // (Renderer::record and the encoder's finish, before the submit)
             c_rec.push(rec as f64 / 1000.0);
+            c_wait.push(wait as f64 / 1000.0);
         }
     }
     s.collect_stats();
@@ -699,7 +701,7 @@ fn bench_one(dev: &Device, d: Detail, n: usize, skinned: bool, frames: usize, w:
     }
     let _ = level;
     Ok(Bench {
-        cpu: [median(&mut c_pose), median(&mut c_joints), median(&mut c_prep), median(&mut c_rec)],
+        cpu: [median(&mut c_pose), median(&mut c_joints), median(&mut c_prep), median(&mut c_rec), median(&mut c_wait)],
         gpu: [median(&mut up), median(&mut cull), median(&mut shadow), median(&mut draw), median(&mut all)],
         triangles: parts.iter().map(|p| p.triangles()).sum(),
         vertices: parts.iter().map(|p| p.pos.len()).sum(),
@@ -739,10 +741,10 @@ pub fn bench(runs: usize, w: u32, h: u32, basis: bool) -> i32 {
                 median(&mut v)
             };
             let b = &rs[0];
-            out(&format!("  {label} of {} triangles ({} vertices), {}: CPU posing {:.2} ms, joints {:.2} ms, prepare {:.2} ms, record {:.2} ms; \
+            out(&format!("  {label} of {} triangles ({} vertices), {}: CPU posing {:.2} ms, joints {:.2} ms, prepare {:.2} ms, record {:.2} ms, submit to done {:.2} ms; \
                           GPU uploads+skinning {:.3} ms, visibility {:.3} ms, shadows {:.3} ms, main pass {:.3} ms, frame {:.3} ms\n",
                          b.triangles, b.vertices, if skinned { "skinned" } else { "the same meshes unskinned" }, med(&|x| x.cpu[0]), med(&|x| x.cpu[1]),
-                         med(&|x| x.cpu[2]), med(&|x| x.cpu[3]), med(&|x| x.gpu[0]), med(&|x| x.gpu[1]), med(&|x| x.gpu[2]), med(&|x| x.gpu[3]), med(&|x| x.gpu[4])));
+                         med(&|x| x.cpu[2]), med(&|x| x.cpu[3]), med(&|x| x.cpu[4]), med(&|x| x.gpu[0]), med(&|x| x.gpu[1]), med(&|x| x.gpu[2]), med(&|x| x.gpu[3]), med(&|x| x.gpu[4])));
         }
     }
     0

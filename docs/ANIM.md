@@ -22,6 +22,7 @@ Teil ein Mesh an einem Knochen, je Bild bewegen die Knochen die Instanzen; Stil 
 | Zwei-Knochen-IK, Blick, Ausrichten | [`ik.rs`](../lib/anim/src/ik.rs) |
 | Skelette und Clips aus glTF | [`import.rs`](../lib/anim/src/import.rs); das Lesen: [`lib/gltf/rig.rs`](../lib/gltf/rig.rs) |
 | Figuren aus starren Teilen | [`lib/game_render3d/src/figure.rs`](../lib/game_render3d/src/figure.rs) |
+| (GAME2 Welle 2a) Figuren mit Haut: Pose → Gelenke für das Skinning von `render3d` | [`lib/game_render3d/src/skinned.rs`](../lib/game_render3d/src/skinned.rs); die glatte Demo-Figur: [`apps/animtest/src/skinfig.rs`](../apps/animtest/src/skinfig.rs) |
 | Tests, Prüfsummen, Messung, Bilder, die Demo-Figur | [`apps/animtest`](../apps/animtest/README.md) |
 
 ## Ein Beispiel
@@ -96,6 +97,10 @@ ik::two_bone(&skelett, &mut pose, &mut modell, TwoBone { upper: 10, lower: 11, e
 - **Figuren** (`game_render3d`): `FigurePart { mesh, material, bone, offset }`, `Figure::add(&mut szene, teile, &ort,
   &modell)`, `update(&mut szene, &ort, &modell) -> FigureStats { moved, failed }`, `transforms`, `remove`, `instances`;
   `part_transform(&ort, &knochen, &versatz)`, `placement(&game::Transform)`.
+- **Figuren mit Haut** (`game_render3d`, GAME2 Welle 2a): `SkinnedPart { mesh, material }` (ein gehäutetes Mesh von `render3d`),
+  `SkinnedFigure::add(&mut renderer, &mut szene, teile, knochen_je_gelenk, inverse_bindematrizen, &ort, &modell)`,
+  `update(&mut szene, &ort, &modell)`, `remove(&mut renderer, &mut szene)`, `parts`, `posed_meshes`, `instances`, `palette`;
+  `joint_palette(&modell, &knochen, &inverse_bindematrizen, &mut gelenke)`, `skin_bones(&rig, &skin)`.
 - **Fehler**: `Error::{Skeleton, Clip, Machine, Ik, Gltf}` (`#[non_exhaustive]`) mit einem Text, der sagt wo.
 
 ## Entscheidungen
@@ -187,6 +192,17 @@ Position in `f64` wie `render3d`). Die Brücke liegt in `game_render3d`, das sch
 bleibt ohne `render3d`. Eine Komponente für die Welt von `lib/game` (wie `ModelRef`) gibt es noch nicht: Die Figuren von Spiel 2
 kommen in Welle 3 und mit ihnen die Frage, wer die Posen hält.
 
+### Figuren mit Haut (GAME2 Welle 2a)
+
+Die Figuren von Spiel 2 sind glatte Modelle mit Haut (S11 in [GAME2.md](GAME2.md)): `render3d` skinnt sie auf der GPU
+([RENDER3D.md](RENDER3D.md#skinning-g7i)), `game_render3d::SkinnedFigure` bringt die Pose dorthin. Je Teil der Figur (ein
+gehäutetes Mesh, etwa je Material) macht `add` ein posiertes Mesh und eine Instanz; `update` rechnet je Gelenk des Skins
+Modelllage des Knochens · inverse Bindematrix (`joint_palette`, 4 × 4 in `f64`, nur + − ·, einmal nach `f32` gerundet: auf
+allen Zielen dieselben Bits), setzt sie an jedem Teil (`Scene::set_joints`) und bewegt die Instanzen, wenn der Ort sich
+änderte. Der Ort setzt den Modellraum des Skeletts in die Welt; für ein `Rig` aus glTF ist das Ort · `Rig::base`.
+`skin_bones` ordnet die Gelenke eines glTF-Skins den Knochen des `Rig` zu (`Rig::from_skin`). Die Figuren aus starren Teilen
+bleiben für Dinge mit Gelenken, die sich nicht biegen (Räder, Türen, Uhrwerke, Werkzeug).
+
 ## Die Demo-Figur
 
 [`apps/animtest/src/figure.rs`](../apps/animtest/src/figure.rs): ein Mensch aus Klötzen, 1,85 m, 16 Knochen (eine Wurzel am
@@ -204,6 +220,16 @@ Die Bilder (`animtest --pictures DIR`, Cartoon-Material und Umrisse von Spiel 1,
 `Documents\JFLib-wip-archiv\g2w1-anim\`: `gehen.png` und `laufen.png` (je 8 Bilder eines Zyklus von der Seite und von vorn),
 `extras.png` (stehen, winken, drehen, ein Fuß auf einer Stufe, der Blick), `bewegung.png` (die Figur der Prüfsumme in 8
 Augenblicken).
+
+(GAME2 Welle 2a) **Die glatte Figur** ([`skinfig.rs`](../apps/animtest/src/skinfig.rs)): dasselbe Skelett und vier Gelenke mehr
+(Hals, zwei Zehen, Kiefer; für die Messung 40 mehr: drei je Finger, zehn im Gesicht, zusammen 60), ein Körper aus
+verjüngten Röhren mit runden Enden und Ellipsoiden, die an den Gelenken ineinander übergehen (Haut, Hemd, Hose, Schuhe: vier
+Teile), je Ecke die vier nächsten Knochen ihrer Form, gewichtet mit 1 / (d² + 4 · 10⁻⁴)² des Abstands zum Stück des Knochens.
+Mehr nicht: Die echten Figuren modelliert Welle 2c. Die Bilder (`animtest --skin-pictures DIR`, PBR, Sonne mit Schatten, ohne
+Umrisse) liegen in `Documents\JFLib-wip-archiv\g2w2-skin\`: `haut_gehen.png` und `haut_laufen.png` (je 8 Bilder eines Zyklus von
+der Seite und von vorn), `haut_nah.png` (drei Augenblicke des Gehens, zweimal winken: der Ellbogen in beide Richtungen
+gebeugt). Wo ein erhobener Arm die Seite des Rumpfs mitzog (das Gurtband des Linear Blend Skinning), nimmt der Rumpf jetzt nur
+seine eigenen Knochen.
 
 ## Tests
 
@@ -228,10 +254,12 @@ Bézier-Kurve nach de Casteljau.
 | `interp` | beide Animationen als Clips eines `Rig` der Armatur, an 400 Zeiten von −0,2 bis 1,4 s gegen glTFs Formeln, im Test aus den geschriebenen `f32`-Zahlen gerechnet (Stufe, linear, slerp, Hermite; normierte Ganzzahlen nach glTF umgerechnet) | 4404 Prüfungen, 0 falsch; Drehungen auf 10⁻¹¹ |
 | `rig` | `Rig::from_skin`: Knochen und Eltern, die Basis der Armatur, Basis · Modelllage jedes Knochens gegen die Weltmatrix der Datei (10⁻¹²); ein Skin mit einem Knoten zwischen zwei Gelenken; Gelenke unter verschiedenen Knoten verweigert; `from_node` über alle sechs Knoten | 19 Prüfungen, 0 falsch |
 | `broken` | 46 gebrochene Regeln, je eine (Gelenke leer, fremd, doppelt, negativ; Wurzel fremd, über keinem Gelenk; Bindematrizen falschen Typs, zu wenige, fremd; ein Skin als Zahl; Skin eines Knotens fremd, ohne Mesh; Gewichte falscher Zahl, ohne Morph-Ziele, als Text; Mesh-Gewichte falscher Zahl; ein Ziel falscher Länge, als Text, als Objekt, als `VEC2`; Primitive mit 2 und 0 Zielen; Animationen ohne Sampler oder Kanäle; Interpolation `QUADRATIC`; Zeiten rückwärts, unter 0, gleich, `VEC2`, `short`, NaN; Ausgabe `MAT4`, vier Werte für drei Schlüssel, normierte Bytes für eine Verschiebung, fremd; ohne Eingabe; Kanal mit fremdem Sampler oder Knoten, ohne Ziel, ohne Pfad, Drehung über `VEC3`, Gewichte ohne Morph-Ziele, doppelt, auf einem Knoten mit Matrix; Spline mit einem Wert je Schlüssel; eine Animation als Text; 2 · 10⁹ Werte ohne Pufferansicht): jede lädt, mit der erwarteten Art in `animation_error`, leeren Listen, einer Notiz und dem Rest wie zuvor; `animation_values` 50 gibt `Limit`; 1539 abgeschnittene Dateien; 1500 mit 1 bis 6 geänderten Bytes, was lädt, wird in Clips umgewandelt und abgetastet | 50 Prüfungen, 0 falsch; abgeschnitten keine lädt; geändert 106 laden (26 ohne ihre Animationen), 1394 Fehler, keine Panik |
+| `skin` (GAME2 Welle 2a) | 2000 Fälle: `joint_palette` gegen das Produkt Modelllage · inverse Bindematrix (`refs.rs`, auch Knochen außerhalb der Modelllagen und Gelenke ohne Knochen); `skin_bones` an einem Skin, dessen Gelenke anders geordnet sind als die Knochen; mit GPU: die glatte Figur (20 Gelenke, 10 328 Dreiecke) 1e6 vom Ursprung, 16 Bilder des Gehens über `SkinnedFigure::update`, die Ecken der posierten Meshes zurückgelesen gegen Linear Blend Skinning hier (4 × 4-Produkte aus `refs.rs`), die Lagen der Instanzen, `remove` | 16 068 Prüfungen, 0 falsch; die Ecken auf 6,5 · 10⁻⁶ m (die 16-Bit-Gewichte der GPU) (RTX 2070 SUPER, Apple M2) |
 | `figure` | 2000 Fälle: `part_transform` gegen das Produkt Ort · Knochen · Versatz (Position in `f64` auf 10⁻⁹), die 18 Teile der Demo-Figur nach 37 Schritten gegen die Ecken ihrer Kästen, Knochen für Knochen aus den lokalen Lagen gerechnet; mit GPU: die Figur in einer Szene, die Lagen der Instanzen zurückgelesen (`Scene::transform`) gleich den geschriebenen, ein Update ohne Änderung schreibt nichts, ein bewegter Knochen nur seine Teile, ein Schritt alle; ein Teil an einem fehlenden Knochen am Ort; `remove`; ein NaN-Knochen wird gezählt, der Rest geschrieben | 4044 Prüfungen, 0 falsch (RTX 2070 SUPER, llvmpipe in WSL, Apple M2) |
 
 Zusammen 117 485 Prüfungen in 15 Gruppen, auf Windows, Linux und macOS (M2) alle bestanden; im Browser (Node, ohne
-WebGPU: der GPU-Teil der Gruppe `figure` übersprungen) 117 459, alle bestanden.
+WebGPU: der GPU-Teil der Gruppe `figure` übersprungen) 117 459, alle bestanden. (GAME2 Welle 2a) Mit `skin` 133 553 in 16
+Gruppen auf Windows, alle bestanden; die Prüfsummen unverändert.
 
 ## Prüfsummen
 

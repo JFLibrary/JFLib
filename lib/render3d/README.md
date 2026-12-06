@@ -29,6 +29,11 @@ without the standard library and without a line of `unsafe` code.
   illuminance in lux, point and spot lights in the units of `KHR_lights_punctual`, environment
   light from spherical harmonics and a prefiltered cube made from a procedural sky or six faces,
   then exposure and Khronos PBR Neutral tone mapping in the fragment shader.
+- **Skinned figures**: a skinned mesh has up to four joints and weights per vertex
+  (`Renderer::add_skinned_mesh`); each figure gets a posed mesh of its own (`add_posed_mesh`), whose
+  vertices a compute pass writes at the start of every frame from the bind pose and the joints its
+  instance holds (`Scene::set_joints`). Everything after that pass draws a posed mesh like any
+  other: shadows, the occlusion test and culling with a bounding sphere made from the posed joints.
 - **Shadows** of the sun come from up to four cascades of shadow maps, culled on the GPU and
   snapped to their texel grid. `Shadows::for_level` gives the default for a device's level: fewer
   and smaller maps for the GPUs of level `Basis`, such as phones and the browser.
