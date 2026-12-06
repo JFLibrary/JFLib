@@ -28,6 +28,11 @@ pub(crate) fn run() -> i32 {
         plat::write_stdout(format!("jfWord tables: {passed} passed, {failed} failed\n").as_bytes());
         return i32::from(failed!=0);
     }
+    if args.flag("--self-test-fuzz") {
+        let (passed, failed) = checks::fuzz_checks::run();
+        plat::write_stdout(format!("jfWord fuzz: {passed} passed, {failed} failed\n").as_bytes());
+        return i32::from(failed != 0);
+    }
     if args.flag("--self-test-clipboard-codecs") {
         let (passed, failed) = clipboard_codec_checks::run();
         plat::write_stdout(format!("jfWord clipboard codecs: {passed} passed, {failed} failed\n").as_bytes());

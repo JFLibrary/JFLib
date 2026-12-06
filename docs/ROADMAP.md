@@ -2523,18 +2523,78 @@ Sicherheit:
   versiegelten Pakete); `gametest --netsum` blieb `4118995e45c0c067`. Kosten: 94 µs Server-Zeit je ACCEPT, die Flut über
   UDP 199 statt 460 MB/s auf einem i7-1165G7. Die Fuzz-Ziele `packet` und `endpoint` für `tools/net_fuzz` gingen an die
   Sicherheits-Sitzung.
-- **P1** · *teilweise* (2026-11-27, Sicherheitsplan 2d) · Fuzzing der Datei-Parser. `tools/net_fuzz.py` und
+- **P1** · *teilweise* (2026-12-05, U25a bis U25c) · Fuzzing der Datei-Parser. `tools/net_fuzz.py` und
   `tools/cov_fuzz.py` decken zstd, LZ4, X.509, DNS, HTTP, TLS, die IP-Reassembly und `netpkt` ab, dazu inzwischen
   DEFLATE, zlib, gzip und Brotli (`compress`: die einmaligen Decoder, die Stream-Decoder in Stücken gegen sie und die
-  Encoder in Rundreisen), `formats::json`, `formats::xml` (`Reader`, `Lenient`) und die Zeichensätze, seit
-  2026-11-28 auch JPEG 2000 und JBIG2 (`img_jp2`, `img_jbig2`). Es fehlen `archive` (ZIP, OPC), die übrigen
-  Bild-Decoder und die Schriften (bisher nur abgeschnittene und gekippte Kopien in den
-  Python-Prüfungen, [`tools/imgtest_common.py`](../tools/imgtest_common.py),
-  `tools/font_check.py --fuzz`), `doc_io` (RTF und HTML aus der Zwischenablage, die jedes andere
-  Programm füllen kann), `diagram_io`, `dxf`, `gltf`, `img_svg`, `spell` (`.aff`, `.dic`) und
-  `pdf::read` mit seinem Renderer (bisher nur Mutationen in `pdftest` und Läufe mit festem Seed:
-  Struktur, Filter, CMaps, Type-1-, CFF- und TrueType-Programme, CCITT, Funktionen). Mit
-  `panic = "abort"` beendet jeder Panic in einem Parser die ganze App.
+  Encoder in Rundreisen), `formats::json`, `formats::xml` (`Reader`, `Lenient`) und die Zeichensätze, seit 2026-11-28
+  auch JPEG 2000 und JBIG2 (`img_jp2`, `img_jbig2`). U25 fuzzt die übrigen Datei-Parser in fünf Teilen: jeder Parser
+  bekommt in seiner Test-App eine Gruppe mit festem Seed, die in der Suite läuft
+  ([`apps/codectest/fuzzkit.rs`](../apps/codectest/fuzzkit.rs): Mutationen auf Byte-Ebene und nach Format, die Zeit
+  jedes Aufrufs unter 1 s, der Spitzenspeicher unter 1 GiB; `JFLIB_FUZZ_SCALE=N` für längere Läufe, `JFLIB_FUZZ_TRACE=1`
+  nennt jede Eingabe vor ihrem Aufruf, `JFLIB_FUZZ_DUMP=DIR` schreibt die Seeds); gesucht wurde vorher mit libFuzzer
+  (cargo-fuzz, abdeckungsgeführt, mit Debug-Assertions und Überlaufprüfung, außerhalb des Repos; Seeds wie in den Apps
+  und lokale Dateien). **U25a** (archive, sheet_io, doc_io, base::ini): `codectest --archive --only fuzz` (ZIP: Bytes,
+  Kopffelder nach ihrer Signatur, Datensätze vor dem Bauen geändert, je 10 000; CFB aus diagramiotests `cfbkit.rs` und
+  LibreOffices .doc/.xls in Bytes und Feldern, je 8000; OPC: Teile als Text geändert und neu gepackt, 8000; was gelesen
+  wird, schreibt sich und liest sich gleich zurück), `codectest --sheet --only xlsx_fuzz` (4000) und `csv_fuzz` (6000),
+  jfWord `--self-test-fuzz`, auch Teil von `--self-test` (RTF und HTML der Zwischenablage, DOCX als Modell und als
+  `DocxFile`, Literaturlisten, Fragment, Quellenbibliothek: 10 600; was ein Leser liefert, geht durch alle Writer und
+  zurück), coretest `ini` (6000, mit den Zusagen von `ini.rs`: der geschriebene Text liest sich als dieselben Einträge,
+  `get` nach `set`, die Einstellungen im Schema). Seeds: die eigenen Writer, handgeschriebene Eingaben und Dateien von
+  LibreOffice aus synthetischem Text (`apps/codectest/fixtures/lo`, `apps/jfWord/fixtures/lo`). libFuzzer: 12 Ziele je
+  30 min (RTF und HTML eine Stunde, ZIP nach dem Fix noch einmal 30 min), zusammen rund 7 CPU-Stunden und 48 Mio. Läufe
+  (von 0,43 Mio. bei HTML bis 11,8 Mio. bei der Quellenbibliothek). Gefunden und behoben: ein ZIP64-Locator nahe dem
+  Ende von u64 ließ `archive::read` beim Suchen des Endsatzes überlaufen (Panic mit Überlaufprüfung, wie im Debug-Build
+  eines Nutzers der Library; Test `codectest --archive` `zip64/locator_u64_end`, der ohne den Fix mit Überlaufprüfung
+  abbricht). Alle neuen Gruppen laufen auch mit Überlaufprüfung (`CARGO_PROFILE_DEV_OVERFLOW_CHECKS=true`) durch.
+  **U25b** (die Bild-Decoder): `codectest --fuzz` (`img_fuzz.rs`, in der Suite über `tests/fuzz.uis`; `--fuzz-file NAME
+  DATEI [--maxpx N] [--maxmem M]` für einen Fund): PNG, JPEG, BMP, GIF, TIFF, TGA, DDS, WebP, AVIF, HEIF, JPEG XL, JPEG XR, PDN und
+  PSD, jede Datei durch die Decode-Funktion ihres Codecs (bis zu vier Frames, ICC, EXIF und XMP kopiert, gerade und
+  vormultipliziert), `probe` und `img_core::io::decode_ex` unter 2^22 Pixeln und 256 MiB, dazu `exif` und die ICC-Leser;
+  Seeds aus jedem Encoder in allen Optionen, die er kennt, aus `fixtures/` und handgebaute BMPs (OS/2, Bitfields, RLE8,
+  RLE4, 1 Bit, V5), TGAs (Palette, RLE, Grau) und PSDs; mutiert in Bytes, an Ort und Stelle (die Größen von Boxen,
+  Chunks und Segmenten bleiben stimmig) und nach Format (ein PNG-Chunk mit neuer CRC, die Bilddaten eines PNG entpackt,
+  geändert und neu gepackt, TIFF-Verzeichniseinträge): 58 000 Eingaben in rund 11 s. libFuzzer: 17 Ziele (jeder Codec,
+  `exif`, `icc`, `decode_ex` auf allem) je 20 bis 60 min, zusammen rund 11 CPU-Stunden und 27,5 Mio. Läufe (von 0,1 Mio.
+  bei JPEG XR und PDN bis 6,4 Mio. bei BMP). Gefunden und behoben: `img_core::io::core_decode` (PNG, JPEG, BMP, GIF)
+  rechnete `w * h * 4` auch für einen Kopf, den `dims_check` schon mit `ERR_DIMS` abgelehnt hatte: mit Speicherbudget
+  kam `ERR_LIMIT` statt `ERR_DIMS`, bei 2^32 - 1 × 2^32 - 1 lief das Produkt über (Test `codectest --limits` „core“,
+  schlägt ohne den Fix fehl); `img_jxl` erlaubte ein ICC-Profil von 256 MiB, und 229 Byte, deren Histogramm jedes
+  Profilbyte in null Bits kodiert, ließen schon `probe` 256 MiB anlegen und 3 bis 4 s rechnen; jetzt höchstens 16 MiB
+  (Test `--hostile` `jxl_icc`, ohne den Fix 3 s); `img_jp2`s Prüfung gegen `ImgDec::maxmem` lief bei Köpfen nahe 2^32
+  über (Panic mit Überlaufprüfung; Test `--hostile` `jp2_mem/huge`; die Ziele von `net_fuzz` setzen kein `maxmem`).
+  Andere Eingaben, die im instrumentierten Debug-Build 19 bis über 60 s brauchten (JPEG XL, PDN), brauchen im Build der
+  Apps 18 bis 201 ms. Offen zur Entscheidung: das Standardbudget `IMG_MAXPX_DEF` = 2^28 Pixel lässt eine JPEG von 288
+  Byte über den klassischen Weg (`img_core::io::decode` ohne `ImgDec`) rund 1 GiB anlegen und 1,3 s rechnen. **U25c**
+  (Schriften, SVG, fontconf, der Cache von fontdb): `fonttest --selftest` hat einen Abschnitt mit festem Seed
+  (`mutate.rs`): die 13 Fixtures (TrueType, CFF, CID, TTC, eine Mac-cmap, CBDT, die variablen Fonts, CFF2) in Bytes, an
+  Ort und Stelle in einer Tabelle (die Größen bleiben, die Änderung erreicht den Parser der Tabelle) und in einem
+  Eintrag des Tabellenverzeichnisses (Offset und Länge an Grenzwerten oder auf eine andere Tabelle) geändert, jede durch
+  den Durchgang von `--fuzz` (Metriken, Namen, jedes Glyph, die cmap, Zeichnen, ein synthetischer Stil, jede zweite mit
+  komplexem Textlayout): 1200; variable Fonts an Instanzen: 1000; fontconf-Dateien als Text: 4000; der Cache von fontdb
+  in Bytes, meist mit neu berechneter FNV-Prüfsumme, damit die Änderung die Datensätze dahinter erreicht: 3000. `svgtest
+  --test fuzz` (`fuzz.rs`): die Fixtures und zwei handgeschriebene Dokumente auf der Ebene der SVG-Tokens geändert
+  (Zahlen, Einheiten, Pfaddaten, Transformationen, Verweise auf ids, CSS, Entities, Elemente), gelesen und gezeichnet:
+  10 000. libFuzzer: 6 Ziele (font, font_var, font_shape, svg, fontconf, fontdb_cache) je 30 bis 60 min, zusammen rund
+  4,3 CPU-Stunden und 2,7 Mio. Läufe; Seeds dazu lokal die Schriften unter /usr/share/fonts, Icons und /etc/fonts.
+  Gefunden und behoben: eine Zeile mit Text von rechts nach links ohne Shaping (`text/bidi.rs`) addierte Vorschübe und
+  Kerning mit Überlauf und rechnete die Carets in i32, eine Schrift, deren Kerning den Stift über das Ende von i32
+  schiebt, ließ das überlaufen (Panic mit Überlaufprüfung); jetzt sättigt der Stift wie in geshapten Läufen, die Carets
+  entstehen in i64 (Test: `fonttest --selftest` „bidi kerning past the end of i32“, `mini.ttf` mit 16 Einheiten je Em
+  und jedem Kerning-Paar −32 768; bricht ohne den Fix mit Überlaufprüfung ab). Nicht behoben (fremde Crate): HarfRusts
+  `ShaperFont::new` geht über alle Paarsätze von GPOS, und `text_shape` baut ihn für jedes Skript-Segment jedes Aufrufs
+  neu; eine mutierte Schrift von 709 KB braucht so für den Durchgang von `fonttest --fuzz` 2,1 s (den `ShaperFont` je
+  `Engine` einmal zu bauen, wäre der Weg). Langsame fontconf-Eingaben des instrumentierten Builds brauchen im Build der
+  Apps höchstens 43 ms. Noch offen: U25d `pdf::read` mit dem Renderer (bisher nur Mutationen in `pdftest`), U25e
+  `diagram_io`, `dxf`, `gltf`, `spell` (`.aff`, `.dic`, Silbentrennung). Für `cov_fuzz` der Sicherheits-Sitzung lohnen
+  sich als Ziele: `archive::read`, `archive::cfb::File::read` mit `stream`, `archive::opc::Package::read`,
+  `sheet_io::xlsx::Workbook::open` mit `sheet`, `sheet_io::csv::read`, `doc_io::clipboard_rtf_decode`,
+  `clipboard_html_decode`, `decode_docx` und `DocxFile::open`, `decode_bibliography`, `base::ini::Ini::parse`, die
+  Codecs von `img_all` über `img_core::io::decode_ex` mit `ImgDec::maxmem` (das `img_jp2`-Ziel setzt keins) und
+  `img_core::exif`, `icc_cms`, `text::Text::load_mem` mit dem Durchgang von `fonttest --fuzz` (eine Zeile von rechts
+  nach links eingeschlossen), `img_svg::Svg::parse` mit `rasterize`, `text::fontconf::FontConf::parse`,
+  `FontDb::load_cache` (mit neu berechneter Prüfsumme). Mit `panic = "abort"` beendet jeder Panic in einem Parser die
+  ganze App.
 - **P2** · *teilweise* (2026-11-21, U6) · `unsafe` außerhalb von `rt` und `simd` prüfen: `plat` hat rund 3000
   Stellen mit `unsafe`, `gpu` rund 300. Durchgesehen sind die Wege, auf denen Daten anderer Programme ankommen
   ([PLAT_INPUTS.md](PLAT_INPUTS.md): Zwischenablage und Drag and Drop unter Windows und Wayland, das Wayland- und das
