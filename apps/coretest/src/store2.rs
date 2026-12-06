@@ -170,7 +170,7 @@ fn model(t: &mut T, key: Option<[u8; 32]>) {
     t.check(&format!("pages {what}: 40 rounds against a model ({} records, {reopens} reopens, {pages} pages, {free} free{why})", m.len()), ok);
     drop(s);
     if key.is_some() {
-        t.check("pages sealed: nothing in the clear", !holds(&dir, b"#aaaa") && !holds(&dir, b"k0001"));
+        t.check("pages sealed: nothing in the clear", holds(&dir, b"#aaaa") == Some(false) && holds(&dir, b"k0001") == Some(false));
     }
     rm(&dir);
 }
@@ -245,8 +245,13 @@ fn meta(t: &mut T) {
     if let Ok(s) = Store::open_with(&dir, opts()) {
         let _ = s.compact();
     }
-    // a crash between the meta page and emptying the log
-    let _ = plat::write_file(&wal, &saved);
+    // a crash between the meta page and emptying the log (the old log written back, or there is
+    // nothing to skip)
+    if !plat::write_file(&wal, &saved) {
+        t.check("meta: (the log of before the checkpoint written back)", false);
+        rm(&dir);
+        return;
+    }
     t.check("meta: frames up to the checkpoint are skipped", Store::open_with(&dir, opts()).is_ok_and(|s| s.count("c") == 10 && s.recovery().frames_replayed == 0 && s.recovery().snapshot_seq == 10));
     // ... and the log emptied (a frame written behind them would follow them without a gap)
     t.check("meta: ... and the log emptied by that open", plat::read_file(&wal).is_some_and(|b| b.is_empty()));
@@ -413,8 +418,11 @@ pub(crate) fn old_snapshot(seq: u64, colls: &[(&str, Vec<(String, Value)>)]) -> 
     out
 }
 
+/// the names in a folder, sorted -- the run stops when it cannot be listed (an empty list would
+/// pass every check that a file is gone)
 pub(crate) fn files_of(dir: &str) -> Vec<String> {
-    let mut f: Vec<String> = plat::fs::read_dir(dir).unwrap_or_default().into_iter().map(|e| e.name).collect();
+    let Some(list) = plat::fs::read_dir(dir) else { panic!("coretest: {} cannot be listed", dir) };
+    let mut f: Vec<String> = list.into_iter().map(|e| e.name).collect();
     f.sort();
     f
 }
@@ -449,9 +457,9 @@ fn legacy_plain(t: &mut T) {
     for i in 1..=3u64 {
         log.extend(raw_frame(b"BCW1", i, format!("[[\"put\",\"c\",\"{i}\",{{\"n\":{i}}}]]").as_bytes()));
     }
-    let _ = plat::write_file(&plat::fs::join(&dir, "wal-0000000000000001.log"), &log);
-    let _ = plat::write_file(&data_of(&dir), &[0x5au8; 5000]);
-    t.check("legacy: only a log, after an interrupted conversion", Store::open_with(&dir, opts()).is_ok_and(|s| s.recovery().migrated && s.count("c") == 3 && s.seq() == 3 && s.check().is_ok()));
+    // (both written, or the check would be of a log alone)
+    let made = plat::write_file(&plat::fs::join(&dir, "wal-0000000000000001.log"), &log) && plat::write_file(&data_of(&dir), &[0x5au8; 5000]);
+    t.check("legacy: only a log, after an interrupted conversion", made && Store::open_with(&dir, opts()).is_ok_and(|s| s.recovery().migrated && s.count("c") == 3 && s.seq() == 3 && s.check().is_ok()));
     rm(&dir);
 }
 
@@ -480,7 +488,7 @@ fn legacy_sealed(t: &mut T) {
     t.check("legacy sealed: another key converts nothing", matches!(Store::open_encrypted(&dir, opts(), &[7u8; 32]), Err(StoreError::Key(_))) && files_of(&dir).iter().any(|f| f.starts_with("snap-")));
     t.check("legacy sealed: in the clear neither", matches!(Store::open_with(&dir, opts()), Err(StoreError::Key(_))));
     t.check("legacy sealed: its key converts it", Store::open_encrypted(&dir, opts(), &key).is_ok_and(|s| s.recovery().migrated && s.encrypted() && s.count("secrets") == 3 && s.get("secrets", "s2") == Some(secret_rec(2))));
-    t.check("legacy sealed: sealed again, nothing in the clear", !holds(&dir, b"Geheimnis") && plat::read_file(&data_of(&dir)).is_some_and(|b| b.starts_with(b"JFE1")));
+    t.check("legacy sealed: sealed again, nothing in the clear", holds(&dir, b"Geheimnis") == Some(false) && plat::read_file(&data_of(&dir)).is_some_and(|b| b.starts_with(b"JFE1")));
     rm(&dir);
 }
 
@@ -546,7 +554,7 @@ fn view(t: &mut T) {
         seen.push(view.count("c") == 2 && view.ids("c")? == ["a", "b"]);
         seen.push(view.find_one("c", "n", &Key::from(2u64))?.is_some_and(|(id, _)| id == "b"));
         seen.push(view.range("c", "n", .., Order::Desc, 1)?.first().is_some_and(|(id, _)| id == "b"));
-        seen.push(view.list("c")?.len() == 2);
+        seen.push(view.list("c")? == [(String::from("a"), rec(1)), (String::from("b"), rec(2))]);
         // a scan whose callback reads through the view too; it sees a and b, not c
         let (mut inner, mut visited) = (true, Vec::new());
         view.scan("c", core::ops::Bound::Unbounded, |id, _| {

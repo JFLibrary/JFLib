@@ -100,6 +100,7 @@ pub fn run(t: &mut T) {
     legacy_kind_in_segment(t);
     replay_over_damaged_chain(t);
     index_entries_checked(t);
+    legacy_kept_on_lossy_repair(t);
 }
 
 fn wal_of(dir: &str) -> String {
@@ -934,15 +935,17 @@ fn first_slot_only(t: &mut T) {
     }
     let path = data_of(&dir);
     let mut b = plat::read_file(&path).unwrap_or_default();
-    // create writes slot 1 first: slot 0 still empty, as after a cut
-    if b.len() >= 8192 {
+    // create writes slot 1 first: slot 0 still empty, as after a cut (the whole state made, or
+    // the store as it was would pass)
+    let made = b.len() >= 8192 && {
         b[..4096].fill(0);
-    }
-    let _ = plat::write_file(&path, &b);
-    let _ = plat::delete(&wal_of(&dir));
+        plat::write_file(&path, &b) && plat::delete(&wal_of(&dir))
+    };
+    t.check("first slot only: (slot 0 emptied, wal.log gone)", made);
     let s = Store::open_with(&dir, opts());
     t.check("first slot only: opens, and the other slot written", s.as_ref().is_ok_and(|s| s.check().is_ok() && s.put("c", "a", rec(1)).is_ok()));
     drop(s);
+    t.check("first slot only: ... slot 0 holds a meta page now", plat::read_file(&path).is_some_and(|b| b.get(..4096).is_some_and(|p| p.iter().any(|&x| x != 0))));
     t.check("first slot only: ... and opens again", Store::open_with(&dir, opts()).is_ok_and(|s| s.count("c") == 1 && s.check().is_ok()));
     rm(&dir);
 }
@@ -1241,8 +1244,11 @@ fn legacy_keep_after_crash(t: &mut T) {
     t.check("legacy keep: (converted with repair, the snapshot kept)", Store::open_with(&dir, Options { repair: true, ..opts() }).is_ok_and(|s| s.recovery().migrated && s.count("c") == 1) && plat::read_file(&bad).is_some_and(|b| b == snap));
     t.check("legacy keep: the list is gone after it", !has(&files_of(&dir), "legacy.keep"));
     // the state a crash after the meta page leaves: the snapshot under its old name, the list
-    let _ = plat::rename(&bad, &plat::fs::join(&dir, snap_name));
-    let _ = plat::write_file(&plat::fs::join(&dir, "legacy.keep"), snap_name.as_bytes());
+    if !(plat::rename(&bad, &plat::fs::join(&dir, snap_name)) && plat::write_file(&plat::fs::join(&dir, "legacy.keep"), snap_name.as_bytes())) {
+        t.check("legacy keep: (the state a crash leaves made)", false);
+        rm(&dir);
+        return;
+    }
     t.check("legacy keep: the next open opens", Store::open_with(&dir, opts()).is_ok_and(|s| s.count("c") == 1));
     let files = files_of(&dir);
     t.check("legacy keep: ... and keeps the snapshot as .bad", plat::read_file(&bad).is_some_and(|b| b == snap) && !files.iter().any(|f| datastore_legacy(f)) && !has(&files, "legacy.keep"));
@@ -1856,20 +1862,47 @@ fn replay_over_damaged_chain(t: &mut T) {
 fn index_entries_checked(t: &mut T) {
     let dir = tmp("store3-index-entries");
     let Some(s) = opened(t, &dir, Store::open_with(&dir, opts())) else { return };
-    let _ = s.add_index("c", "tags", Index::field("tags"));
-    let _ = s.add_index("c", "u", Index::field("u").unique());
+    // (each change made, or the check would be of another store)
+    let mut ok = s.add_index("c", "tags", Index::field("tags")).is_ok() && s.add_index("c", "u", Index::field("u").unique()).is_ok();
     for i in 0..300u64 {
         let tags: Vec<Value> = (0..i % 4).map(|k| Value::string(format!("t{}", (i + k) % 7))).collect();
-        let _ = s.put("c", &format!("r{i:03}"), Value::object([("tags", Value::Array(tags)), ("u", Value::u64(i))]));
+        ok &= s.put("c", &format!("r{i:03}"), Value::object([("tags", Value::Array(tags)), ("u", Value::u64(i))])).is_ok();
     }
-    let _ = s.compact();
+    ok &= s.compact().is_ok();
     for i in (0..300u64).step_by(3) {
-        let _ = s.delete("c", &format!("r{i:03}"));
+        ok &= s.delete("c", &format!("r{i:03}")).is_ok();
     }
     for i in (1..300u64).step_by(5) {
-        let _ = s.put("c", &format!("r{i:03}"), Value::object([("tags", Value::Array(alloc::vec![Value::string("new")])), ("u", Value::u64(1000 + i))]));
+        ok &= s.put("c", &format!("r{i:03}"), Value::object([("tags", Value::Array(alloc::vec![Value::string("new")])), ("u", Value::u64(1000 + i))])).is_ok();
     }
+    // (300, a third deleted, 20 of those put again among every fifth)
+    t.check("index entries checked: (the changes made)", ok && s.count("c") == 220);
     t.check("index entries checked: a store whose indexes match passes check()", s.compact().is_ok() && s.check().is_ok());
     drop(s);
+    rm(&dir);
+}
+
+/// a conversion of 0.2 done, cut off before its old files went; the next open is a repair that
+/// leaves records of a damaged page out: the files of 0.2 still hold them, so they are kept as
+/// .bad instead of removed
+fn legacy_kept_on_lossy_repair(t: &mut T) {
+    let dir = tmp("store3-legacy-lossy");
+    let _ = plat::fs::mkdir_private(&dir);
+    let mut log = Vec::new();
+    for i in 0..200u64 {
+        log.extend(raw_frame(b"BCW1", i + 1, format!("[[\"put\",\"c\",\"r{i:03}\",{{\"n\":{i},\"pad\":\"{}\"}}]]", "p".repeat(100)).as_bytes()));
+    }
+    let old = plat::fs::join(&dir, "wal-0000000000000001.log");
+    let converted = plat::write_file(&old, &log) && Store::open_with(&dir, opts()).is_ok_and(|s| s.recovery().migrated && s.count("c") == 200);
+    // the old file back (the crash took its removal), a page of records damaged
+    let path = data_of(&dir);
+    let damaged = converted && plat::write_file(&old, &log) && leaf_with(&path, b"r150").is_some_and(|at| flip(&path, at + 100));
+    t.check("legacy, lossy repair: (converted, the old log back, a record page damaged)", damaged);
+    let s = Store::open_with(&dir, Options { repair: true, ..opts() });
+    t.check("legacy, lossy repair: repair leaves records out", s.as_ref().is_ok_and(|s| s.count("c") < 200 && s.recovery().repaired.is_some()));
+    drop(s);
+    let files = files_of(&dir);
+    t.check("legacy, lossy repair: the old log is kept as .bad, not removed", plat::read_file(&plat::fs::join(&dir, "wal-0000000000000001.log.bad")).is_some_and(|b| b == log) && !files.iter().any(|f| datastore_legacy(f)));
+    t.check("legacy, lossy repair: ... and stays at the next open", Store::open_with(&dir, opts()).is_ok() && plat::read_file(&plat::fs::join(&dir, "wal-0000000000000001.log.bad")).is_some_and(|b| b == log));
     rm(&dir);
 }

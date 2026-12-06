@@ -515,18 +515,16 @@ fn index_model(t: &mut T) {
 // ------------------------------------------------------------------ encryption at rest
 
 /// whether any file below dir holds `needle`
-/// whether a file below dir holds `needle` -- true also when a folder or file cannot be read
-/// (a check for "nothing in the clear" must not pass on what it could not see)
-pub(crate) fn holds(dir: &str, needle: &[u8]) -> bool {
-    let Some(list) = plat::fs::read_dir(dir) else { return true };
-    list.into_iter().any(|e| {
+/// whether a file below dir holds `needle` -> None when a folder or file cannot be read (a check
+/// must not take what it could not see for a finding either way: callers want Some(true) or
+/// Some(false))
+pub(crate) fn holds(dir: &str, needle: &[u8]) -> Option<bool> {
+    let mut found = false;
+    for e in plat::fs::read_dir(dir)? {
         let p = plat::fs::join(dir, &e.name);
-        if e.kind == plat::fs::FileKind::Dir {
-            holds(&p, needle)
-        } else {
-            plat::read_file(&p).is_none_or(|b| b.windows(needle.len()).any(|w| w == needle))
-        }
-    })
+        found |= if e.kind == plat::fs::FileKind::Dir { holds(&p, needle)? } else { plat::read_file(&p)?.windows(needle.len()).any(|w| w == needle) };
+    }
+    Some(found)
 }
 
 pub(crate) fn secret_rec(n: u64) -> Value {
@@ -559,7 +557,7 @@ fn sealed(t: &mut T) {
         let _ = s.delete("secrets", "s03");
     }
     t.check("sealed: a meta page names the key from the start", plat::read_file(&plat::fs::join(&dir, "data.jfs")).is_some_and(|b| b.starts_with(b"JFE1")));
-    t.check("sealed: nothing of the records in the files", !holds(&dir, b"Geheimnis") && !holds(&dir, b"secrets") && !holds(&dir, b"s07"));
+    t.check("sealed: nothing of the records in the files", holds(&dir, b"Geheimnis") == Some(false) && holds(&dir, b"secrets") == Some(false) && holds(&dir, b"s07") == Some(false));
     t.check("sealed: in the clear it does not open", matches!(Store::open_with(&dir, opts()), Err(StoreError::Key(_))));
     t.check("sealed: another key does not open it", matches!(Store::open_encrypted(&dir, opts(), &[8u8; 32]), Err(StoreError::Key(_))));
     t.check("sealed: ... not with repair either", matches!(Store::open_encrypted(&dir, Options { repair: true, ..opts() }, &[8u8; 32]), Err(StoreError::Key(_))));
@@ -570,7 +568,7 @@ fn sealed(t: &mut T) {
         t.check("sealed: compact", s.compact().is_ok() && s.put("secrets", "late", secret_rec(99)).is_ok());
     }
     t.check("sealed: after a checkpoint", Store::open_encrypted(&dir, opts(), &key).is_ok_and(|s| s.count("secrets") == 20 && s.recovery().snapshot_seq == 21 && s.recovery().frames_replayed == 1));
-    t.check("sealed: still nothing in the clear", !holds(&dir, b"Geheimnis"));
+    t.check("sealed: still nothing in the clear", holds(&dir, b"Geheimnis") == Some(false));
     // a torn sealed frame at every byte: opens with the transactions before it
     let wal = wal_of(&dir);
     let full = plat::read_file(&wal).unwrap_or_default();
@@ -630,7 +628,7 @@ fn rekey(t: &mut T) {
         let Some(s) = opened(t, &dir, Store::open_with(&dir, opts())) else { return };
         t.check("rekey: encrypt", s.rekey(Some(&k1)).is_ok() && s.encrypted() && s.put("secrets", "after", secret_rec(50)).is_ok());
     }
-    t.check("rekey: no file in the clear left", !holds(&dir, b"Geheimnis"));
+    t.check("rekey: no file in the clear left", holds(&dir, b"Geheimnis") == Some(false));
     t.check("rekey: the key opens it", Store::open_encrypted(&dir, opts(), &k1).is_ok_and(|s| s.count("secrets") == 11));
     t.check("rekey: in the clear no more", matches!(Store::open_with(&dir, opts()), Err(StoreError::Key(_))));
     {
@@ -643,7 +641,7 @@ fn rekey(t: &mut T) {
         let Some(s) = opened(t, &dir, Store::open_encrypted(&dir, opts(), &k2)) else { return };
         t.check("rekey: decrypt", s.rekey(None).is_ok() && !s.encrypted());
     }
-    t.check("rekey: in the clear again", Store::open_with(&dir, opts()).is_ok_and(|s| s.count("secrets") == 12) && holds(&dir, b"Geheimnis"));
+    t.check("rekey: in the clear again", Store::open_with(&dir, opts()).is_ok_and(|s| s.count("secrets") == 12) && holds(&dir, b"Geheimnis") == Some(true));
     rm(&dir);
     rekey_no_log(t);
 }
@@ -694,7 +692,7 @@ fn journal_sealed(t: &mut T) {
         }
         t.check("journal sealed: read back", j.encrypted() && j.tail("audit", 100).len() == 12 && j.read_month("audit", 202609) == (0..4).map(secret_rec).collect::<Vec<_>>());
     }
-    t.check("journal sealed: nothing in the clear", !holds(&dir, b"Geheimnis"));
+    t.check("journal sealed: nothing in the clear", holds(&dir, b"Geheimnis") == Some(false));
     t.check("journal sealed: in the clear, no entries", Journal::open(&dir, false).is_ok_and(|j| j.tail("audit", 100).is_empty()));
     t.check("journal sealed: another key, no entries", Journal::open_encrypted(&dir, false, &[6u8; 32]).is_ok_and(|j| j.tail("audit", 100).is_empty()));
     // a line in the clear and a line moved to another month are not taken
@@ -714,6 +712,6 @@ fn journal_sealed(t: &mut T) {
     t.check("journal sealed: the new key reads all", Journal::open_encrypted(&dir, false, &k2).is_ok_and(|j| j.tail("audit", 100).len() == 12) && Journal::open_encrypted(&dir, false, &key).is_ok_and(|j| j.tail("audit", 100).is_empty()));
     t.check("journal sealed: to the clear", Journal::rekey(&dir, Some(&k2), None).is_ok_and(|n| n == 2) && Journal::open(&dir, false).is_ok_and(|j| j.tail("audit", 100).len() == 13));
     t.check("journal sealed: the line that opened under no key stays", plat::read_file(&f9).is_some_and(|b| b.split(|&c| c == b'\n').any(|l| l == &line10[..])));
-    t.check("journal sealed: and from the clear", Journal::rekey(&dir, None, Some(&key)).is_ok_and(|n| n == 2) && !holds(&dir, b"Geheimnis") && Journal::open_encrypted(&dir, false, &key).is_ok_and(|j| j.tail("audit", 100).len() == 13));
+    t.check("journal sealed: and from the clear", Journal::rekey(&dir, None, Some(&key)).is_ok_and(|n| n == 2) && holds(&dir, b"Geheimnis") == Some(false) && Journal::open_encrypted(&dir, false, &key).is_ok_and(|j| j.tail("audit", 100).len() == 13));
     rm(&dir);
 }

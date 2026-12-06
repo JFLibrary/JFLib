@@ -3206,7 +3206,7 @@ Crates, die einer JF-App folgen:
   Öffnen liest die Meta-Seite und das WAL seit dem letzten Checkpoint, nicht mehr jeden Datensatz. Kodierung: JSON in Seiten und WAL (nach Abwägung gegen eine Binärkodierung). Indizes sind
   Bäume derselben Datei, die Checkpoints mit den Datensätzen ändern, und passen nach jedem Absturz zu ihnen;
   `Index::field` steht mit dem Pfad im Katalog und wird ab jedem Öffnen ohne `add_index` gepflegt, `Index::by` mit
-  einer Version (`Index::version`); ein neuer Index wird in Stücken gebaut. Die Closure von `write` liest über
+  einer Version (`Index::version`); ein neuer Index wird in Stücken gebaut. Scheitert der Ersatz eines Index mit `Conflict`, bleibt der alte erhalten -- außer bei einem nach dem Öffnen nicht wieder angemeldeten `Index::by`, dessen Sammlung sich geändert hat: den verwirft schon der Checkpoint vor dem Neubau. Die Closure von `write` liest über
   eine `View` statt `&Data` (bricht die API); neu sind `scan` (in Stücken, ohne die Sperre dazwischen),
   `vacuum`, `check`, `damage` und `Options::cache_bytes`. Eine beschädigte Seite lassen die Leser aus (`scan` endet dort mit `Corrupt`), `damage()`
   nennt sie, Commits werden abgelehnt, bis ein Öffnen mit `repair` den lesbaren Rest rettet. Eine beschädigte
@@ -3276,12 +3276,15 @@ Crates, die einer JF-App folgen:
   `check()` prüft jeden Indexeintrag gegen die Datensätze (ein Eintrag zu einem gelöschten Datensatz fiel keinem
   Leser auf); keine Checkpoints beim Einspielen über einem unsicheren Katalog; ein Schaden im Checkpoint einer
   Reparatur führt zum toleranten Neuschreiben statt zum Abbruch; in einem Log von 0.2 bestätigt schon der erste
-  gelesene Rahmen die Art des Speichers.
-  Geprüft in `coretest --only datastore` (366, unter Wine 354: acht Checks schreiben in eine offene Datei, vier erzwingen ein scheiterndes Umbenennen über die Pfadgrenze von Linux; ein Zufallsmodell gegen eine `BTreeMap` mit
+  gelesene Rahmen die Art des Speichers. Aus der vierzehnten Review (CodeRabbit): die Indexprüfung von
+  `check()` liest jeden Rückwärtseintrag einmal (linear, nicht quadratisch je Datensatz); eine Reparatur, die die
+  Indizes ohnehin neu baut, hält beim Einspielen keine Indexschlüssel; Dateien von 0.2 neben einem Speicher, den
+  eine Reparatur mit verlorenen Datensätzen öffnet, bleiben als `.bad`.
+  Geprüft in `coretest --only datastore` (373, unter Wine 361: acht Checks schreiben in eine offene Datei, vier erzwingen ein scheiterndes Umbenennen über die Pfadgrenze von Linux; ein Zufallsmodell gegen eine `BTreeMap` mit
   Teilen, Zusammenlegen, Überlaufseiten, kleinen Checkpoints und Wiederöffnen, im Klartext und versiegelt;
   20 000 Datensätze und einer zu 3 MiB; Meta-Slots, beschädigte und alte Seiten, Umwandlung, `vacuum`; das
-  Index-Zufallsmodell über Wiederöffnen), mit `tools/ds_crash.py` (1485 Kills unter Linux, im Klartext und
-  versiegelt, mit Checkpoint-Schwellen von 64 und 8 KiB, 115 unter Wine: nie eine bestätigte Transaktion verloren)
+  Index-Zufallsmodell über Wiederöffnen), mit `tools/ds_crash.py` (1605 Kills unter Linux, im Klartext und
+  versiegelt, mit Checkpoint-Schwellen von 64 und 8 KiB, 125 unter Wine: nie eine bestätigte Transaktion verloren)
   und mit BackupCraft `http_smoke.py` und `tools/bc_crash.py`. Gemessen mit `coretest --ds-bench` (1 Mio. Datensätze zu
   etwa 150 Bytes mit einem Index, Release-Builds, auf einer Maschine unter der Last anderer Builds, daher
   Spannen): Laden 19–35 s (0.2: 42–64 s); Öffnen, bis die erste Abfrage gehen kann, 0 ms (0.2: 3,6–19 s, mit dem

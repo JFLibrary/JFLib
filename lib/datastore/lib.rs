@@ -573,6 +573,13 @@ impl State {
     /// what a damaged page hides counts as not there, the damage is remembered, and the
     /// tolerant rewrite after the replay counts and indexes the records anew
     fn plan(&mut self, ops: Vec<(String, String, Option<Value>)>, unique: bool, lenient: bool) -> StoreResult<Vec<Rec>> {
+        self.plan_with(ops, unique, lenient, true)
+    }
+
+    /// plan; `indexes` false: the records' changes only, no index keys (a repair whose tolerant
+    /// rewrite builds every index anew from the records: its index changes would be held for
+    /// nothing, a delete's markers too)
+    fn plan_with(&mut self, ops: Vec<(String, String, Option<Value>)>, unique: bool, lenient: bool, indexes: bool) -> StoreResult<Vec<Rec>> {
         let mut last: BTreeMap<(String, String), Option<Value>> = BTreeMap::new();
         for (c, i, v) in ops {
             last.insert((c, i), v);
@@ -611,7 +618,10 @@ impl State {
                     Ok(e) => existed = e,
                     Err(e) => seen(Err(e))?,
                 }
-                for (name, ix) in &c.idx {
+                // (a lenient plan past its budget, damage noted: no more index keys -- the
+                // tolerant rewrite builds the indexes from the records)
+                let indexes = indexes && !(lenient && entries > TX_INDEX_BYTES);
+                for (name, ix) in c.idx.iter().filter(|_| indexes) {
                     let Some(def) = &ix.def else { continue };
                     let old = match ix.keys_now(pager, &id) {
                         Ok(o) => o,
@@ -635,9 +645,10 @@ impl State {
                         if !lenient {
                             return Err(StoreError::TooLarge);
                         }
-                        // (as above: the tolerant rewrite builds the index from the records)
+                        // (as above: the tolerant rewrite builds the index from the records; no
+                        // pair is kept, or a delete's old keys would become markers all the same)
                         seen(Err(StoreError::Corrupt(format!("{}.{}: a transaction of more than {} MiB of index entries in the log", coll, name, TX_INDEX_BYTES >> 20))))?;
-                        new = Vec::new();
+                        continue;
                     }
                     // (keys that stay as they were are not kept: a record with many of them, changed
                     // elsewhere, would hold them twice for nothing -- check_unique still finds it
@@ -1041,37 +1052,37 @@ impl State {
 /// entry left behind for a deleted record, or one a record's keys do not hold, is found here
 /// (no reader shows it: find and range pass over an id without a record)
 fn verify_index(pg: &mut Pager, records: Option<Ptr>, root: Option<Ptr>, label: &str, out: &mut Faults) {
+    // one pass, in key order (the forward entries come first): the forward entries are counted;
+    // each reverse entry -- read once per record -- names a record, and each of its keys has its
+    // forward entry; the forward entries the reverse ones confirm must be all of them, so one
+    // that no record's keys hold (left for a deleted record, say) shows as one too many
     let mut after: Option<Vec<u8>> = None;
+    let (mut forward, mut confirmed) = (0u64, 0u64);
     let r = (|| -> StoreResult<Option<String>> {
         loop {
             let part = chunk(pg, root, after.as_deref())?;
-            let Some(last) = part.last() else { return Ok(None) };
+            let Some(last) = part.last() else { break };
             after = Some(last.0.clone());
             for (k, v) in part {
                 match k.first() {
-                    Some(1) => {
-                        let Some(id) = index::fwd_id(&k) else { return Ok(Some(format!("{}: an entry whose id cannot be read", label))) };
-                        if !btree::contains(pg, records, id.as_bytes())? {
-                            return Ok(Some(format!("{}: an entry for {}, which is no record", label, id)));
-                        }
-                        let e = &k[1..k.len() - id.len()];
-                        let keys = btree::get(pg, root, &index::rev_key(id))?;
-                        if !keys.is_some_and(|keys| index::split(&keys).contains(&e)) {
-                            return Ok(Some(format!("{}: an entry of {} that its keys do not hold", label, id)));
-                        }
-                    }
+                    Some(1) => forward += 1,
                     Some(2) => {
                         let Ok(id) = core::str::from_utf8(&k[1..]) else { return Ok(Some(format!("{}: keys of an id that is no UTF-8", label))) };
+                        if !btree::contains(pg, records, id.as_bytes())? {
+                            return Ok(Some(format!("{}: keys of {}, which is no record", label, id)));
+                        }
                         for e in index::split(&v) {
                             if !btree::contains(pg, root, &index::fwd_key(e, id))? {
                                 return Ok(Some(format!("{}: a key of {} without its entry", label, id)));
                             }
+                            confirmed += 1;
                         }
                     }
                     _ => return Ok(Some(format!("{}: an entry of no kind", label))),
                 }
             }
         }
+        Ok((forward != confirmed).then(|| format!("{}: {} entries, {} of them held by a record's keys", label, forward, confirmed)))
     })();
     match r {
         Ok(None) => {}
@@ -1885,6 +1896,9 @@ impl Store {
         // (the changes in memory stay under the threshold during the replay too: a log written
         // with a larger one, or frames with many index entries, is written into the page file
         // as it goes)
+        // (a tolerant rewrite below may leave records out: then the files of 0.2 still here
+        // are kept, not removed -- they may hold them)
+        let mut lossy = false;
         let mut replayed = 0u64;
         let mut failure: Option<StoreError> = None;
         let unsettled_catalog = (lost_catalog || matches!(claim, Claim::Conflict(true))).then_some(());
@@ -1894,7 +1908,10 @@ impl Store {
             if failure.is_some() {
                 return;
             }
-            match st.plan(legacy::parse_ops(&p).unwrap_or_default(), false, opts.repair) {
+            // (index keys only where they count: in a repair over a catalog in doubt, or with
+            // damage known, the tolerant rewrite builds the indexes anew from the records)
+            let with_indexes = !opts.repair || (unsettled_catalog.is_none() && st.damage.is_none());
+            match st.plan_with(legacy::parse_ops(&p).unwrap_or_default(), false, opts.repair, with_indexes) {
                 Ok(recs) => {
                     st.apply(recs);
                     st.seq = s;
@@ -1955,6 +1972,7 @@ impl Store {
                 found.push(format!("the newest meta page of {} was damaged after the log was written on it: the one before is used, the indexes are built anew", DATA_FILE));
             }
             if !found.is_empty() {
+                lossy = true;
                 let keys = st.pager.keys.clone();
                 let lost = rewrite(&mut st, dir, &opts, keys, true)?;
                 let mut why = found.join("; ");
@@ -1988,7 +2006,18 @@ impl Store {
             // next commit if it fails)
             let _ = st.checkpoint();
         }
-        if clean_legacy || names.iter().any(|n| n == KEEP_FILE) {
+        if clean_legacy && lossy {
+            // every file of 0.2 still here goes into legacy.keep (kept as .bad below and by every
+            // later open), beside those named already
+            let mut keep: Vec<String> = plat::read_file(&join(dir, KEEP_FILE)).map(|b| String::from_utf8_lossy(&b).lines().map(String::from).collect()).unwrap_or_default();
+            if let Some(list) = plat::fs::read_dir(dir) {
+                keep.extend(list.into_iter().map(|e| e.name).filter(|n| legacy::is_legacy(n)));
+            }
+            keep.sort();
+            keep.dedup();
+            write_keep(dir, &keep, &opts)?;
+        }
+        if clean_legacy || lossy || names.iter().any(|n| n == KEEP_FILE) {
             // a converted store that opened: the files of 0.2 go now (a crash or a failure left
             // them behind, or the conversion was this open's), those its repair could not use
             // are kept as .bad
