@@ -294,7 +294,8 @@ impl Pool {
         let buf = dev.create_buffer(&BufferDesc { size: self.size * cap as u64, usage: self.usage, memory: MemoryKind::Device })?;
         if self.used > 0 {
             let mut e = dev.encoder()?;
-            e.barrier(Access::COPY_WRITE, Access::COPY_READ);
+            // ((GAME2 wave 2a) the skinning pass writes posed meshes' vertices into the vertex pool)
+            e.barrier(Access::COPY_WRITE | Access::COMPUTE_WRITE, Access::COPY_READ);
             e.copy_buffer(&self.buf, 0, &buf, 0, self.size * self.used as u64);
             e.barrier(Access::COPY_WRITE, Access::COPY_READ | Access::COPY_WRITE | Access::INDEX_VERTEX | Access::GRAPHICS_READ);
             dev.queue().submit([e.finish()?])?;

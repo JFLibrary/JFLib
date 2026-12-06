@@ -39,6 +39,10 @@ use crate::post::{Antialias, OUTLINE_BYTES, Outline};
 use crate::shadow::{self, CASCADES_MAX, Cascade, Shadows};
 use crate::store::{Use, give, give_all, take};
 use crate::terrain::{Terrain, TerrainDesc, TerrainInfo, TerrainSource, TerrainUpdate};
+
+// (GAME2 wave 2a) skinning: a child of scene, it reads the slots
+#[path = "skin.rs"]
+pub(crate) mod skin;
 use crate::{ALPHA_CLASSES, AlphaClass, BLEND_ARGS, BLEND_AT, BLEND_HEAD, BLEND_ITEM, BLOCK_BYTES, BLOCK_TILE, CASCADE_AT, CASCADE_STRIDE, CHANGE_WORDS, Counts, DRAW_BYTES, INSTANCE_WORDS, Kind, MaterialId,
             LIGHTS_AT, MeshId, PFRAME_AT, PFRAME_BYTES, PHEAD_AT, POST_AT, Renderer, SORT_TILE, STAGE_BYTES, STAMPS, VM_AT, slot};
 
@@ -410,6 +414,8 @@ pub(crate) struct Slot {
     mirrored: bool,
     /// (G7f) the viewmodel's (its transform in the camera's space)
     vm: bool,
+    /// (GAME2 wave 2a) the sphere in place of its mesh's (centre, radius in its own coordinates): the caller's or its joints'
+    bounds: Option<([f64; 3], f64)>,
 }
 
 pub(crate) struct List {
@@ -639,6 +645,8 @@ pub struct Scene {
     pub(crate) particles: Option<Particles>,
     /// (GAME2 wave 1c) the terrain around the camera
     pub(crate) terrain: Option<alloc::boxed::Box<Terrain>>,
+    /// (GAME2 wave 2a) the joints and bounds of its instances, the skinning pass's jobs (skin.rs)
+    pub(crate) skin: skin::SceneSkin,
 }
 
 /// (G7f) an emitter of a scene: its description, its particles' next serial number, how often its place was left, alive
@@ -767,7 +775,7 @@ fn view_lists(dev: &Device, r: &Renderer, list_cap: u32, visible_cap: u32, spher
 /// right, y up, -z forward) taken to the world
 fn records(s: &Slot, r: &Renderer, origin: V3, cam: &Camera) -> ([f32; 4], [u32; INSTANCE_WORDS]) {
     // (G5d) the sphere grown to hold the mesh's detail levels
-    let (mc, mr) = r.bounds[slot(s.mesh)];
+    let (mc, mr) = s.bounds.unwrap_or(r.bounds[slot(s.mesh)]);
     let t = &s.t;
     let rot = math::rotation(t.rot);
     let (sx, sy, sz) = (t.scale[0] as f64, t.scale[1] as f64, t.scale[2] as f64);
@@ -910,6 +918,7 @@ impl Scene {
             time: 0.0,
             particles: None,
             terrain: None,
+            skin: skin::SceneSkin::default(),
             dev,
         })
     }
@@ -1064,7 +1073,7 @@ impl Scene {
             Some(f) => f,
             None => {
                 let f = self.slots.len() as u32;
-                self.slots.push(Slot { t: i.transform, mesh: 0, material: 0, list: NO_LIST, era: 0, live: false, dirty: false, mirrored: false, vm: false });
+                self.slots.push(Slot { t: i.transform, mesh: 0, material: 0, list: NO_LIST, era: 0, live: false, dirty: false, mirrored: false, vm: false, bounds: None });
                 f
             }
         };
@@ -1076,6 +1085,7 @@ impl Scene {
         s.live = true;
         s.mirrored = mirrored;
         s.vm = vm;
+        s.bounds = None;
         let era = s.era;
         if vm {
             self.vm_slots.push(slot);
@@ -1107,6 +1117,8 @@ impl Scene {
         self.free.push(id.slot);
         self.live -= 1;
         self.mark(id.slot);
+        // (GAME2 wave 2a) its joints and bounds go with it
+        self.skin.forget(i);
         Ok(())
     }
 
@@ -2043,6 +2055,8 @@ impl Scene {
                 f.readback = Some(self.dev.create_buffer(&BufferDesc { size, usage: BufferUsage::NONE, memory: MemoryKind::Readback })?);
             }
         }
+        // (GAME2 wave 2a) the spheres of posed instances, the skinning pass's jobs and palettes (skin.rs)
+        self.prepare_skin(r, slot)?;
         let k = self.dirty.len();
         if self.full_dirty || (k > 4096 && k * 8 > self.slots.len()) {
             self.upload_all(r)?;
