@@ -1031,6 +1031,15 @@ fn review74c(c: &mut Ctx) {
     // (the host's server takes the handshake; the guest refuses its key)
     let up = relayed.is_some_and(|l| link_up(&w, g, l));
     c.check(wrong && ok && refused && !up, || format!("nat: a wrong key registered: relayed {:?}, refused by the key {}, connected {}", relayed, refused, up));
+    // a rendezvous whose max_message (32) no INTRO fits: Unsupported, not Backlog, with empty queues
+    let mut w = World::with(431, ServerConfig { max_message: 32, ..rv_server(1 << 20) });
+    let ps = crowd(&mut w, &[(Kind::None, host_cfg(3000)), (Kind::None, host_cfg(3000))], false);
+    let now = w.now;
+    let big = match (w.id_of(ps[0].0), w.id_of(ps[1].0)) {
+        (Some(a), Some(b)) => w.server.introduce(a, b, now),
+        _ => Err(Error::NotConnected),
+    };
+    c.check(big == Err(Error::Unsupported), || format!("nat: an INTRO over max_message 32: {:?}", big));
     // control messages at payloads that carry no chunk: a client that takes 5 bytes gets Unsupported
     // for WHOAMI, and the rendezvous queues no SEEN it could never take; a rendezvous of 5 refuses
     // every control message at the client (CodeRabbit on #74)

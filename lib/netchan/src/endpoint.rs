@@ -514,7 +514,7 @@ impl ServerCore {
     /// RELAY_IDLE_US; one that never forwarded anything is idle at once, also one made a moment ago
     /// whose guest still punches).  NotConnected: no such client; Unsupported: one is a WebSocket
     /// (it cannot punch), or the payloads (the server's, theirs) cannot carry a relayed handshake
-    /// (rendezvous::MIN_RELAY_PAYLOAD) or a chunk of the INTRO; Backlog: one of them is in 8 intros
+    /// (rendezvous::MIN_RELAY_PAYLOAD) or a chunk of the INTRO, or the INTRO is over max_message; Backlog: one of them is in 8 intros
     /// that all relay, or its reliable queue cannot take the INTRO (nothing was sent to either)
     pub fn introduce(&mut self, host: u32, guest: u32, now: u64) -> Result<u64, Error> {
         let (Some(h), Some(g)) = (self.peers.get(&host), self.peers.get(&guest)) else { return Err(Error::NotConnected) };
@@ -551,6 +551,10 @@ impl ServerCore {
         let to_host = Control::Intro(Intro { id, host: true, key, room, peer_key: None, public: ga, locals: g_locals }).encode();
         let to_guest = Control::Intro(Intro { id, host: false, key, room, peer_key: h_key, public: ha, locals: h_locals }).encode();
         crypto::zeroize(&mut key);
+        // (an INTRO over max_message could never go: Unsupported, not Backlog; CodeRabbit on #74)
+        if to_host.len().max(to_guest.len()) > self.cfg.max_message {
+            return Err(Error::Unsupported);
+        }
         if [(host, &to_host), (guest, &to_guest)].iter().any(|(peer, m)| !self.peers.get(peer).is_some_and(|p| p.conn.reliable_fits(m.len()))) {
             return Err(Error::Backlog);
         }

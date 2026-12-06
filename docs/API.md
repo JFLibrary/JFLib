@@ -82796,7 +82796,7 @@ RELAY_IDLE_US: u64 = 5_000_000
   RELAY_IDLE_US; one that never forwarded anything is idle at once, also one made a moment ago
   whose guest still punches).  NotConnected: no such client; Unsupported: one is a WebSocket
   (it cannot punch), or the payloads (the server's, theirs) cannot carry a relayed handshake
-  (rendezvous::MIN_RELAY_PAYLOAD) or a chunk of the INTRO; Backlog: one of them is in 8 intros
+  (rendezvous::MIN_RELAY_PAYLOAD) or a chunk of the INTRO, or the INTRO is over max_message; Backlog: one of them is in 8 intros
   that all relay, or its reliable queue cannot take the INTRO (nothing was sent to either)
 - **`fn datagram(&mut self, from: SocketAddr, data: &[u8], now: u64)`**
   a UDP datagram from `from`
