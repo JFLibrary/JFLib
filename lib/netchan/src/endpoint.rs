@@ -50,6 +50,16 @@ use crate::{Error, Reason, Transport};
 
 /// how long a cookie of a CHALLENGE stays good (seconds)
 const COOKIE_S: u32 = 10;
+/// what an unreliable send over a WebSocket leaves free in the queue (at most a quarter of it) for
+/// the packets of netchan itself: keep-alives, acks, reliable chunks.  One that cannot be queued ends
+/// the connection, so a message that filled the queue to the last byte closed it at the next
+/// keep-alive (CodeRabbit on #70)
+pub const CONTROL_ROOM: usize = 64 * 1024;
+
+/// the bytes of a WebSocket queue of `max` that unreliable sends may fill (CONTROL_ROOM left free)
+pub fn stream_send_budget(max: usize) -> usize {
+    max - CONTROL_ROOM.min(max / 4)
+}
 /// DISCONNECT over UDP goes out this many times (it is not acknowledged)
 const BYE_COPIES: usize = 3;
 /// the share of challenges_per_s one address prefix (IPv4 /24, IPv6 /48) gets: 1 / PREFIX_SHARE
@@ -164,8 +174,8 @@ pub enum ServerEvent {
     Message { id: u32, seq: u16, data: Vec<u8> },
     /// a message of a client's reliable channel, whole and in order
     Reliable { id: u32, data: Vec<u8> },
-    /// a client has a packet the server sent: an ack named it (over a WebSocket also: a whole
-    /// window went without an answer)
+    /// the server counts a packet it sent delivered: an ack named it (over a WebSocket also: a whole
+    /// window went without an answer, which does not mean the client has it yet)
     Delivered { id: u32, seq: u16 },
     /// the server counts a packet it sent lost (UDP): the client's acks passed it by, or a whole
     /// window went without an answer (it may still have arrived)
@@ -977,8 +987,8 @@ pub enum ClientEvent {
     Message { seq: u16, data: Vec<u8> },
     /// a message of the server's reliable channel, whole and in order
     Reliable(Vec<u8>),
-    /// the server has a packet this side sent: an ack named it (over a WebSocket also: a whole
-    /// window went without an answer)
+    /// this side counts a packet it sent delivered: an ack named it (over a WebSocket also: a whole
+    /// window went without an answer, which does not mean the server has it yet)
     Delivered(u16),
     /// this side counts a packet it sent lost (UDP): the server's acks passed it by, or a whole
     /// window went without an answer (it may still have arrived)
