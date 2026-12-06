@@ -3,7 +3,7 @@
 // assembly (libjxl 0.11.1 headers.cc, image_metadata.cc, frame_header.cc, loop_filter.cc,
 // enc_toc.cc; the field order is the one frm.rs / hdr.rs read)          [jxl-plus: no asm]
 //
-//   ImgHdr / write_image(jw, h)      signature .. ICC stream, byte aligned
+//   ImgHdr / write_image(jw, h)      signature .. ICC stream, byte aligned (ERR_LIMIT: see write_icc)
 //   FrameHdr / write_frame(jw, f)    FrameHeader
 //   Frame::layout(w, h, gshift, passes, dclevel)  group / DC group counts (FrameDimensions)
 //   write_toc(jw, sizes)             TOC without permutation (byte aligned before and after)
@@ -47,7 +47,7 @@ pub struct ImgHdr<'a> {
 }
 
 /// the image header: signature, SizeHeader, ImageMetadata, CustomTransformData, ICC
-pub fn write_image(o: &mut Jw, h: &ImgHdr) {
+pub fn write_image(o: &mut Jw, h: &ImgHdr) -> Result<(), i32> {
     o.bits(0x0AFF, 16);
     je_sizehdr(o, h.w, h.h);
     let all_default = h.bits == 8 && !h.alpha && h.xyb && h.colour == Colour::Srgb;
@@ -85,10 +85,11 @@ pub fn write_image(o: &mut Jw, h: &ImgHdr) {
     o.bits(1, 1); // transform data all_default
     if h.colour == Colour::Icc {
         if let Some(p) = h.icc {
-            crate::eicc::write_icc(o, p);
+            crate::eicc::write_icc(o, p)?;
         }
     }
     o.pad();
+    Ok(())
 }
 
 /// passes of a frame (Passes)

@@ -8,6 +8,10 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 
 ## [Unreleased]
 
+### Fixed
+
+- `read` and `ZipFs`: a ZIP64 end-of-central-directory locator naming a record near the end of u64 made the offset of the record's size field overflow (a panic where overflow checks are on, as in a debug build); such a locator now counts as no ZIP64 record. Found by fuzzing (U25)
+
 ## [0.2.2] - 2026-12-02
 
 ### Added

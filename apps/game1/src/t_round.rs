@@ -69,6 +69,7 @@ pub fn run(c: &mut Ctx) {
     spawns(c, &werft);
     choice(c, &werft);
     network(c, &werft);
+    late_joiners(c, &werft);
     practice(c, &werft);
     sizes(c, &werft);
 }
@@ -672,21 +673,25 @@ fn network(c: &mut Ctx, werft: &Arc<Map>) {
         c.check(false, || "the mirrored Werft did not build".into());
         return;
     };
-    network_to(c, werft, &other, "a mirrored Werft");
+    let two = |other: &Arc<Map>| Arc::new(MapSet::new(vec![(0, werft.clone()), (1, other.clone())]).unwrap_or_else(|| MapSet::one(0, werft.clone())));
+    network_to(c, two(&other), [1, 1, 1], "a mirrored Werft");
     // and to the game's second map (map::MAPS), with its own team spawn points
     if let Some(info) = game1_core::map::MAPS.get(1) {
         match game1_core::map::load(info.id) {
-            Some(second) => network_to(c, werft, &second, info.name),
+            Some(second) => network_to(c, two(&second), [1, 1, 1], info.name),
             None => {
                 c.check(false, || format!("map {} does not load", info.id));
             }
         }
     }
+    // the game's maps: from the Werft of the setup to Steinbruch, round 2 on Gassen, round 3 on Steinbruch again (wave 4:
+    // the switches to Steinbruch and between Gassen and Steinbruch)
+    network_to(c, Arc::new(MapSet::all()), [2, 1, 2], "Werft, Steinbruch, Gassen, Steinbruch");
 }
 
-/// the network's rounds with a switch from the Werft to `other` (as id 1 of the room's maps)
-fn network_to(c: &mut Ctx, werft: &Arc<Map>, other: &Arc<Map>, name: &str) {
-    let maps = Arc::new(MapSet::new(vec![(0, werft.clone()), (1, other.clone())]).unwrap_or_else(|| MapSet::one(0, werft.clone())));
+/// the network's rounds with switches: the setup on the set's first map, then rounds 1, 2 and 3 on the maps `rounds`
+/// (ids of the set)
+fn network_to(c: &mut Ctx, maps: Arc<MapSet>, rounds: [u8; 3], name: &str) {
     // a server's room: it waits for its creator's choice; three bots that do not shoot, four clients that walk
     let cfg = MatchConfig { bots: 3, bot_fire: false, setup: SETUP_TICKS, seed: 61, ..MatchConfig::default() };
     let mut l = Local::with_maps(61, ServerOptions::default(), cfg, maps.clone());
@@ -698,7 +703,7 @@ fn network_to(c: &mut Ctx, werft: &Arc<Map>, other: &Arc<Map>, name: &str) {
     let mut first: BTreeMap<(usize, u32), MoveState> = BTreeMap::new();
     let nav = |c: &NetClient<Mover>| -> Arc<Map> {
         let id = c.newest().and_then(Room::of_snapshot).map_or(0, |r| r.map_at(c.tick()));
-        maps.get(id).unwrap_or(werft).clone()
+        maps.get(id).unwrap_or_else(|| maps.first().1).clone()
     };
     let mut run = |l: &mut Local, ms: u32, first: &mut BTreeMap<(usize, u32), MoveState>| {
         for _ in 0..ms {
@@ -720,17 +725,19 @@ fn network_to(c: &mut Ctx, werft: &Arc<Map>, other: &Arc<Map>, name: &str) {
     let from: BTreeMap<usize, u32> = l.clients.iter().enumerate().map(|(k, c)| (k, c.client.tick())).collect();
     let m0 = mism(&l);
     // the creator chooses the mirrored Werft, Team and Schwer: round 1 begins there
-    l.choose(0, Setup { map: 1, mode: MODE_TEAM, difficulty: DIFF_HARD });
+    l.choose(0, Setup { map: rounds[0], mode: MODE_TEAM, difficulty: DIFF_HARD });
     run(&mut l, 3000, &mut first);
     let room = l.room_match().map(|m| *m.room()).unwrap_or_default();
     let follows: Vec<(u8, u32)> = l.clients.iter().map(|c| (c.follow.id, c.follow.switches)).collect();
     let told: Vec<Option<u8>> = l.clients.iter().map(|c| c.follow.room.map(|r| r.difficulty)).collect();
-    c.check(room.round == 1 && room.map == 1 && room.mode == MODE_TEAM && room.difficulty == DIFF_HARD && follows.iter().all(|f| *f == (1, 1)) && told.iter().all(|d| *d == Some(DIFF_HARD)), || format!("{}: the switch: {:?}, the clients' maps (id, switches) {:?}, their difficulty {:?}", name, room, follows, told));
+    let first_map = maps.first().0;
+    c.check(room.round == 1 && room.map == rounds[0] && room.mode == MODE_TEAM && room.difficulty == DIFF_HARD && follows.iter().all(|f| *f == (rounds[0], (rounds[0] != first_map) as u32)) && told.iter().all(|d| *d == Some(DIFF_HARD)), || format!("{}: the switch: {:?}, the clients' maps (id, switches) {:?}, their difficulty {:?}", name, room, follows, told));
     // round 1 ends as at the kill limit (red ahead), a late joiner comes in the end phase
     if let Some(m) = l.room_match_mut() {
         m.room_mut().red = 7;
         m.room_mut().blue = 5;
         m.end_round();
+        m.room_mut().next.map = rounds[1];
     }
     let ended = mism(&l);
     let late = l.add_client("Spät", false, Weather::TYPICAL, 0);
@@ -740,7 +747,7 @@ fn network_to(c: &mut Ctx, werft: &Arc<Map>, other: &Arc<Map>, name: &str) {
     let own = l.clients[late].client.own_id();
     let team = l.clients[late].client.newest().and_then(|s| s.get(own)).map_or(0, |e| info_team(e.state.fields[F_INFO]));
     let want_team = l.room_match().map_or(9, |m| m.team_of(own));
-    c.check(server.is_some() && knows == server && knows.is_some_and(|r| r.phase == PHASE_END && r.winner == TEAM_RED as u16 && (r.red, r.blue) == (7, 5) && r.map == 1 && r.mode == MODE_TEAM && r.difficulty == DIFF_HARD) && l.clients[late].follow.id == 1 && team == want_team && team != 0, || format!("{}: the late joiner knows {:?}, the server {:?}; its map {}, its team {} of {}", name, knows, server, l.clients[late].follow.id, team, want_team));
+    c.check(server.is_some() && knows == server && knows.is_some_and(|r| r.phase == PHASE_END && r.winner == TEAM_RED as u16 && (r.red, r.blue) == (7, 5) && r.map == rounds[0] && r.mode == MODE_TEAM && r.difficulty == DIFF_HARD) && l.clients[late].follow.id == rounds[0] && team == want_team && team != 0, || format!("{}: the late joiner knows {:?}, the server {:?}; its map {}, its team {} of {}", name, knows, server, l.clients[late].follow.id, team, want_team));
     let start = server.map_or(0, |r| r.start_at);
     // the rest of the end phase (until a second before round 2), round 2; its time runs out three seconds on (the
     // clients learn it in time), round 3
@@ -749,17 +756,29 @@ fn network_to(c: &mut Ctx, werft: &Arc<Map>, other: &Arc<Map>, name: &str) {
     }
     let before_start = mism(&l);
     run(&mut l, 2500, &mut first);
+    let in_r2: Vec<u8> = l.clients.iter().map(|c| c.follow.id).collect();
+    c.check(in_r2.iter().all(|id| *id == rounds[1]), || format!("{}: round 2 on map {}, the clients predict on {:?}", name, rounds[1], in_r2));
     if let Some(m) = l.room_match_mut() {
         let now = m.tick();
         let r = m.room_mut();
         r.until = now.wrapping_add(180);
         r.still_from = r.until;
         r.start_at = r.until.wrapping_add(END_TICKS);
+        r.next.map = rounds[2];
     }
     run(&mut l, 3500, &mut first);
     let end_phase = mism(&l);
     run(&mut l, 8000, &mut first);
     let last = mism(&l);
+    // every client on the map of round 3 (the late joiner too), with as many switches as the maps changed
+    let mut want = 0u32;
+    let mut was = first_map;
+    for r in rounds {
+        want += (r != was) as u32;
+        was = r;
+    }
+    let fl: Vec<(u8, u32)> = l.clients.iter().map(|c| (c.follow.id, c.follow.switches)).collect();
+    c.check(fl.len() == 5 && fl.iter().all(|f| *f == (rounds[2], want)), || format!("{}: round 3 on map {}: the clients' maps (id, switches) {:?}, want {} switches", name, rounds[2], fl, want));
     // the server's round starts, and the first predictions against the server's states outside the ticks a placement
     // takes to reach a client
     let rec = l.room_match_mut().map(|m| m.take_events()).unwrap_or_default();
@@ -809,6 +828,88 @@ fn network_to(c: &mut Ctx, werft: &Arc<Map>, other: &Arc<Map>, name: &str) {
         rest - m0.iter().sum::<u64>() - beside as u64,
         beside
     ));
+}
+
+/// late joiners into a room on each of the game's maps (the creator chose it; the set's first is the Werft) and on a
+/// Werft one metre higher: what their first snapshots cost.  Four join one after another in round 1 (at different
+/// phases of the snapshots), over a LAN (a millisecond each way), on a clean line (20 ms) and in typical weather;
+/// counted are each one's corrections in the 30 ticks after its first snapshot and their error, and its resets.  A
+/// client predicts on the set's first map until its first snapshot names the room's; that snapshot resets the
+/// prediction (in the old world), and so does every one older than the first tick it predicted (round.rs): at least
+/// one of those comes after the room is known, so the first comparison is on the room's map
+fn late_joiners(c: &mut Ctx, werft: &Arc<Map>) {
+    let all = Arc::new(MapSet::all());
+    // (and a Werft one metre higher as the room's map: the first map's floor is not where the joiner stands)
+    let lifted = variant(werft, false, 1.0, |x| if x < 0.0 { "rot" } else { "blau" }).map(|m| Arc::new(MapSet::new(vec![(0, werft.clone()), (1, m)]).unwrap_or_else(|| MapSet::one(0, werft.clone()))));
+    let mut rooms: Vec<(Arc<MapSet>, u8, &str)> = all.ids().map(|id| (all.clone(), id, game1_core::map::MAPS.iter().find(|m| m.id == id).map_or("?", |m| m.name))).collect();
+    if let Some(l) = lifted {
+        rooms.push((l, 1, "der Werft 1 m höher"));
+    }
+    for (maps, id, name) in &rooms {
+        let (id, name) = (*id, *name);
+        for (wname, weather) in [("LAN", crate::local::LOCAL), ("klar", Weather::CLEAR), ("typisch", Weather::TYPICAL)] {
+            {
+                let (joined, corr, near, err, resets) = late_run(maps, id, weather);
+                c.check(joined == 4, || format!("late joiners on {} ({}): {} of 4 got a snapshot", name, wname, joined));
+                if weather != Weather::TYPICAL {
+                    c.check(corr == near && resets >= 8, || format!("late joiners on {} ({}): {} corrections after the first snapshot ({} next to another figure, error up to {:.3} m), {} resets", name, wname, corr, near, err, resets));
+                }
+                c.note(&format!(
+                    "late joiners on {} ({}): 4 joined, corrections in the 30 ticks after the first snapshot {} ({} next to another figure), error up to {:.3} m; resets of the prediction {}",
+                    name, wname, corr, near, err, resets
+                ));
+            }
+        }
+    }
+}
+
+/// one room of late_joiners -> (joiners with a snapshot, corrections after it, of those next to another figure, the
+/// largest error, the joiners' resets of their prediction)
+fn late_run(maps: &Arc<MapSet>, id: u8, weather: Weather) -> (usize, u32, u32, f64, u64) {
+    let cfg = MatchConfig { bots: 3, bot_fire: false, setup: SETUP_TICKS, seed: 71, ..MatchConfig::default() };
+    let mut l = Local::with_maps(71, ServerOptions::default(), cfg, maps.clone());
+    l.tick_log = Some(BTreeMap::new());
+    l.add_client("Ersteller", false, Weather::CLEAR, 0);
+    l.choose(0, Setup { map: id, mode: MODE_FFA, difficulty: DIFF_MEDIUM });
+    for k in 0..4u64 {
+        l.add_client(&format!("Spät {}", k + 1), k == 3, weather, 3000 + k * 1517);
+    }
+    let mut d = Drivers::new(5, 71, false);
+    let nav = |cl: &NetClient<Mover>| -> Arc<Map> {
+        let m = cl.newest().and_then(Room::of_snapshot).map_or(maps.first().0, |r| r.map_at(cl.tick()));
+        maps.get(m).unwrap_or_else(|| maps.first().1).clone()
+    };
+    let mut first: Vec<Option<u32>> = vec![None; 5];
+    for _ in 0..10_500 {
+        l.step_ms(&mut |k, cl| {
+            let m = nav(cl);
+            d.input(&m, k, cl)
+        });
+        if let Some(m) = l.room_match_mut() {
+            if !m.recording() {
+                m.set_record(true);
+            }
+        }
+        for (k, f) in first.iter_mut().enumerate().skip(1) {
+            if f.is_none() {
+                *f = l.clients[k].client.newest().map(|s| s.tick);
+            }
+        }
+    }
+    let (mut corr, mut near, mut err, mut resets) = (0u32, 0u32, 0.0f64, 0u64);
+    for (k, f) in first.iter().enumerate().skip(1) {
+        let Some(f) = *f else { continue };
+        let cl = &l.clients[k];
+        resets += cl.client.predictor().stats().resets;
+        let mine: Vec<u32> = l.corrected_at.iter().filter(|(j, t)| *j == k && (0..30).contains(&tick_diff(*t, f))).map(|(_, t)| *t).collect();
+        corr += mine.len() as u32;
+        if let Some(log) = &l.tick_log {
+            near += mine.iter().filter(|t| near_other(log, cl.client.own_id(), **t)).count() as u32;
+        }
+        // (its first corrections are these: none came before its first snapshot)
+        err = cl.client.predictor().stats().errors.iter().take(mine.len()).fold(err, |a, e| a.max(*e as f64));
+    }
+    (first.iter().skip(1).filter(|f| f.is_some()).count(), corr, near, err, resets)
 }
 
 /// the practice in Team: the HUD, the scoreboard by team, the jackets of both teams in the picture

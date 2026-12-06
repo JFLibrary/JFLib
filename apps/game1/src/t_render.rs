@@ -256,7 +256,85 @@ fn weapon_pixels(c: &mut Ctx, dev: &Device, v: &mut View, f: &Frame, gun: u8, (w
     c.note(&format!("{} {} x {}: {} px, all lower right, none within {} px of the crosshair", GUNS[gun as usize].name, w, h, lower_right, r));
 }
 
+/// an adapter as a backend describes it (the tests of the automatic choice)
+fn adapter(name: &str, vendor: &'static str, vendor_id: u32, kind: gpu::AdapterKind, backend: &'static str, arch: &str) -> gpu::AdapterInfo {
+    gpu::AdapterInfo { name: name.into(), vendor_id, device_id: 0, vendor, kind, driver: alloc::string::String::new(), driver_info: arch.into(), driver_version: alloc::string::String::new(),
+                       api_version: (1, 3, 0), backend, missing: None }
+}
+
+/// the settings' "automatic" without a GPU: what the defaults come to on each class of GPU and level (shadows and
+/// resolution), on the GPUs measured (as their backends name them), what the player chose stays as it is, and the
+/// settings file keeps either
+fn automatic(c: &mut Ctx) {
+    use gpu::{AdapterKind as K, Level};
+    use render3d::{GpuClass, Quality, Shadows};
+    let auto = Gfx::default();
+    c.check(auto.shadows == ShadowMode::Auto && auto.scale == crate::scene::SCALE_AUTO && auto.fxaa, || format!("the defaults: {:?}", auto));
+    let at = |g: Gfx, class: GpuClass, level: Level| {
+        let r = g.resolve(&Quality::for_class(class, level));
+        (r.shadows, r.scale)
+    };
+    for (class, level, shadows, scale) in [
+        (GpuClass::High, Level::Voll, Shadows::DEFAULT, 100),
+        (GpuClass::High, Level::Basis, Shadows::BASIS, 100),
+        (GpuClass::Medium, Level::Voll, Shadows::BASIS, 100),
+        (GpuClass::Medium, Level::Basis, Shadows::BASIS, 100),
+        (GpuClass::Low, Level::Voll, Shadows::BASIS, 75),
+        (GpuClass::Software, Level::Voll, Shadows::BASIS, 75),
+    ] {
+        let got = at(auto, class, level);
+        c.check(got == (Some(shadows), scale), || format!("automatic on {:?} / {:?}: {:?}", class, level, got));
+        // what the player chose stays
+        let hand = [(ShadowMode::High, 100, Some(Shadows::DEFAULT), 100), (ShadowMode::Low, 67, Some(Shadows::BASIS), 67), (ShadowMode::Off, 50, None, 50), (ShadowMode::High, 75, Some(Shadows::DEFAULT), 75)];
+        for (mode, pct, want_s, want_p) in hand {
+            let g = Gfx { shadows: mode, scale: pct, fxaa: false };
+            let r = g.resolve(&Quality::for_class(class, level));
+            c.check((r.shadows, r.scale, r.fxaa) == (want_s, want_p, false), || format!("{:?} at {} % on {:?}: {:?}", mode, pct, class, r));
+        }
+        // one automatic, the other chosen
+        c.check(at(Gfx { scale: 50, ..auto }, class, level) == (Some(shadows), 50), || format!("automatic shadows at 50 % on {:?}", class));
+        c.check(at(Gfx { shadows: ShadowMode::Off, ..auto }, class, level) == (None, scale), || format!("no shadows, automatic resolution on {:?}", class));
+    }
+    // the GPUs of the measurements as their backends name them
+    let gpus = [
+        (adapter("NVIDIA GeForce RTX 2070 SUPER", "NVIDIA", 0x10de, K::Discrete, "Vulkan", ""), GpuClass::High),
+        (adapter("NVIDIA T500", "NVIDIA", 0x10de, K::Discrete, "Vulkan", ""), GpuClass::High),
+        (adapter("Intel(R) Xe Graphics (TGL GT2)", "Intel", 0x8086, K::Integrated, "Vulkan", ""), GpuClass::Medium),
+        (adapter("Intel(R) Iris(R) Xe Graphics", "Intel", 0x8086, K::Integrated, "Vulkan", ""), GpuClass::Medium),
+        (adapter("Intel(R) HD Graphics 610 (KBL GT1)", "Intel", 0x8086, K::Integrated, "Vulkan", ""), GpuClass::Low),
+        (adapter("Intel(R) UHD Graphics 615", "Intel", 0x8086, K::Integrated, "Vulkan", ""), GpuClass::Low),
+        (adapter("Apple M2", "Apple", 0x106b, K::Integrated, "Metal", "Apple8"), GpuClass::Medium),
+        (adapter("Intel(R) UHD Graphics 630", "Apple", 0x106b, K::Integrated, "Metal", "Mac2"), GpuClass::Low),
+        (adapter("llvmpipe (LLVM 20.1.2, 256 bits)", "Mesa", 0x10005, K::Cpu, "Vulkan", ""), GpuClass::Software),
+        (adapter("intel gen-9", "Intel", 0, K::Other, "WebGPU", "gen-9"), GpuClass::Low),
+        (adapter("nvidia turing", "NVIDIA", 0, K::Other, "WebGPU", "turing"), GpuClass::High),
+    ];
+    for (info, class) in &gpus {
+        c.check(GpuClass::of(info) == *class, || format!("{} ({}) is {:?}, not {:?}", info.name, info.backend, GpuClass::of(info), class));
+    }
+    // HD 610 and UHD 615: the choice that held 60 frames a second on the HD 610 (wave 3), the RTX: the full picture
+    let full = (Some(Shadows::DEFAULT), 100);
+    let weak = (Some(Shadows::BASIS), 75);
+    let level_of = |i: &gpu::AdapterInfo| if i.backend == "WebGPU" { Level::Basis } else { Level::Voll };
+    let on = |i: &gpu::AdapterInfo| {
+        let r = auto.resolve(&Quality::for_adapter(i, level_of(i)));
+        (r.shadows, r.scale)
+    };
+    c.check(on(&gpus[0].0) == full && on(&gpus[4].0) == weak && on(&gpus[5].0) == weak, || format!("RTX {:?}, HD 610 {:?}, UHD 615 {:?}", on(&gpus[0].0), on(&gpus[4].0), on(&gpus[5].0)));
+    // the settings file: "automatic" is 0, an older file's 100 stays 100 (it may have been chosen), nonsense is automatic
+    let mut ini = base::Ini::new();
+    crate::app::settings::Options::default().store(&mut ini, "game1");
+    let back = crate::app::settings::Options::load(&ini, "game1").gfx;
+    let mut old = base::Ini::new();
+    old.set("game1", "scale", "100");
+    old.set("game1", "shadows", "auto");
+    let was = crate::app::settings::Options::load(&old, "game1").gfx;
+    c.check(ini.get("game1", "scale") == Some("0") && back == auto && was.scale == 100 && was.shadows == ShadowMode::Auto, || format!("through the file: {:?} ({:?}), an older file {:?}", back, ini.get("game1", "scale"), was));
+    c.note(&format!("automatic: {} GPUs named, classes and levels resolved", gpus.len()));
+}
+
 pub fn run(c: &mut Ctx) {
+    automatic(c);
     let v = View::new(game1_core::map::werft());
     for w in 0..WEAPONS as u8 {
         layout(c, &v, w);
@@ -270,6 +348,8 @@ pub fn run(c: &mut Ctx) {
     };
     let (w, h) = (480u32, 270u32);
     let mut v = View::new(game1_core::map::werft());
+    // (the full picture on every GPU, as before the automatic choice by the GPU's class; that one below)
+    v.gfx = Gfx { shadows: ShadowMode::High, fxaa: true, scale: 100 };
     if let Err(e) = v.attach_to(&dev) {
         c.check(false, || format!("attach: {}", e));
         return;
@@ -353,10 +433,20 @@ pub fn run(c: &mut Ctx) {
     let half = choice(&mut v, Gfx { scale: 50, ..full }, c, &mut shot);
     let back = choice(&mut v, full, c, &mut shot);
     let auto = choice(&mut v, Gfx::default(), c, &mut shot);
+    // (what "automatic" is here, chosen by hand: the same pixels)
+    let q = v.quality().unwrap_or(render3d::Quality::for_class(render3d::GpuClass::High, gpu::Level::Voll));
+    let r = Gfx::default().resolve(&q);
+    let mode = match r.shadows {
+        None => ShadowMode::Off,
+        Some(s) if s == render3d::Shadows::BASIS => ShadowMode::Low,
+        _ => ShadowMode::High,
+    };
+    let by_hand = choice(&mut v, Gfx { shadows: mode, scale: r.scale, ..full }, c, &mut shot);
     let sum = |p: &[u8]| p.iter().map(|x| *x as u64).sum::<u64>();
     let d = |p: &[u8]| diff(&base, p, w, [0, 0, w, h]);
     c.check(base == back, || "back to the first choice: other pixels".into());
-    c.check(auto == base || auto == low, || "the automatic shadows are neither the high nor the low ones".into());
+    c.check(auto == by_hand, || format!("the automatic choice ({:?}: {:?} at {} %) is not that choice by hand", q.class, mode, r.scale));
+    c.note(&format!("automatic here: class {:?}, shadows {:?}, {} %", q.class, mode, r.scale));
     c.check(d(&low) > 50 && diff(&low, &none, w, [0, 0, w, h]) > 50 && sum(&none) > sum(&base).max(sum(&low)), || format!("shadows low: {} pixels, off: {}, brightness {} against {}", d(&low), d(&none), sum(&none), sum(&base)));
     c.check(d(&hard) > 200 && d(&hard) < w * h / 4, || format!("without FXAA: {} pixels", d(&hard)));
     // half: other pixels at the edges, the same picture as a whole, and what a half picture is: each 2 x 2 nearly one colour
@@ -373,7 +463,8 @@ pub fn run(c: &mut Ctx) {
     let (a, b) = (sum(&base), sum(&half));
     c.check(d(&half) > 1000 && a.abs_diff(b) < a / 50 && blur(&half) * 5 < blur(&hard) * 4, || format!("half the resolution: {} pixels, brightness {} against {}, steps within pairs {} against {}", d(&half), b, a, blur(&half), blur(&hard)));
     c.note(&format!("graphics, pixels of {} that change: shadows low {}, off {}, no FXAA {}, half the resolution {}", w * h, d(&low), d(&none), d(&hard), d(&half)));
-    v.gfx = Gfx::default();
+    // (the rest as before the automatic choice by the GPU's class: the full picture on every GPU)
+    v.gfx = full;
     // a shell in flight: its model, then its trail; a burst; the figures' weapons differ
     let mut s = test_frame();
     s.time = 30.0;

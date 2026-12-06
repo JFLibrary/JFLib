@@ -5527,8 +5527,8 @@ sheet: `css_shots.uis` (light, dark, high contrast, mirrored), `css_scale.uis` (
 
 ## 33. Sound: streams, short sounds, the system's sounds
 
-[`plat::audio`](../lib/plat/audio.rs) plays sound on Windows, Linux, Android and in the browser
-(macOS and iOS have no backend yet: `AudioError::Unavailable`): **streams** the app fills
+[`plat::audio`](../lib/plat/audio.rs) plays sound on Windows, Linux, macOS, iOS, Android and in
+the browser: **streams** the app fills
 (a synthesizer, a decoder, a tone generator), **short sounds** from memory or files mixed
 together (`play`, `play_file`), and **the system's own sounds** for events (`sound`). The UI
 side is `ui.beep(kind)` and `ui.dialog_sound(kind)` ([`ui/sound.rs`](../lib/ui/sound.rs)).
@@ -5576,14 +5576,16 @@ if ui.dialog_begin(ID_ASK, "Datei überschreiben?", &open) {
   thread. This works on every target with sound alike: the browser's sound runs in an AudioWorklet
   that cannot call into the app's WASM instance, so it is fed from a buffer anyway, and the
   ring keeps the app's code (allocation, locks, the UI's pace) off the real-time thread.
-  `fill` runs on Windows / Linux / Android on the audio thread and in the browser in the
-  worker's pump (every 10 ms): it must not block. `write` never blocks either -- it takes what
+  `fill` runs on Windows / Linux / macOS / iOS / Android on the audio thread (on Apple's
+  systems Core Audio's real-time IO thread) and in the browser in the worker's pump (every
+  10 ms): it must not block. `write` never blocks either -- it takes what
   fits (`writable()`); a stream that runs dry plays silence and counts an underrun
   (`underruns()`), not when the app said `finish()`.
 * **Latency**: `Config::latency_ms` (default 40, 10 ..= 1000) is split between the device's
   buffer (half, 10 ..= 100 ms) and the ring (the rest); a fill stream gives all of it to the
   device. `latency_ms()` is what is queued now plus the device's own latency (WASAPI's stream
-  latency, PulseAudio's sink latency, the AudioContext's base and output latency). An app that
+  latency, PulseAudio's sink latency, Core Audio's device latency and safety offset, the
+  AudioContext's base and output latency). An app that
   writes from UI timers (16 ms frames) wants 50 ms or more; a fill stream reaches 20 ms.
   `played()` counts the frames heard so far.
 * **States**: `Starting` (the browser host has not answered yet), `Playing`, `Paused`,
@@ -5611,6 +5613,8 @@ if ui.dialog_begin(ID_ASK, "Datei überschreiben?", &open) {
 | Linux | the PulseAudio native protocol over its Unix socket (`$PULSE_SERVER`, `$XDG_RUNTIME_DIR/pulse/native`): pipewire-pulse on current desktops, PulseAudio, WSLg's server; a connection and thread per stream, the cookie for auth | the server moves the stream to a new default sink itself (`device()`: the sink's name, `device_changes()` counts the moves); a lost server: `Lost`, reconnected every second | the freedesktop sound theme (`dialog-information`, `-warning`, `-error`, `-question`, `bell`, `message-new-instant`; `.oga` / `.ogg` / `.wav`, `Inherits=`, `.disabled`), the theme and the switch of `org.gnome.desktop.sound` (settings portal); no file: a generated tone |
 | Browser | WebAudio: an AudioWorklet per stream fed from a SharedArrayBuffer ring (cross-origin isolated pages) or posted buffers ([`web/audio.js`](../web/audio.js)) | the browser follows the system's output itself | generated tones |
 | Android | AAudio (shared, low latency) through the host ([`android/audio.c`](../android/audio.c)), its callback renders | a disconnected device reopens the stream on the new default | the notification sound (`SOUND_NOTIFY`), `ToneGenerator` beeps on the system stream |
+| macOS | Core Audio's output unit (AUHAL) on the default output device ([`apple_audio.rs`](../lib/plat/apple_audio.rs)), f32 at the stream's rate and channels (the unit converts to the device's), its render callback renders; an IO buffer of the device's part of the latency; a thread per stream starts, pauses and stops the unit | a listener on the default output device: a new one reopens every stream there (`device_changes()`); `device()` is its name ("Mac mini-Lautsprecher"); none: `Lost`, retried every second | none yet (`false`) |
+| iOS | the same unit as RemoteIO; the app's audio session in the category Ambient (it mixes with other apps' sound and follows the silent switch), active while a stream opens | the system routes the output itself; `device()` is the route's name ("Speaker") | none yet (`false`) |
 
 * **The browser** keeps an AudioContext suspended until the page had a user gesture: a stream
   opened before shows `State::Blocked`; the first pointer or key event resumes it (the host
@@ -5635,7 +5639,10 @@ if ui.dialog_begin(ID_ASK, "Datei überschreiben?", &open) {
   Flatpak package (`tools/package.py`) reaches the sound server through
   `--socket=pulseaudio`, which also allows recording, and gets it only with `audio.output`;
   MSIX, the setup, .deb, .rpm, AppImage and Android need nothing for playing sound.
-* Not there yet: output without a sound server on Linux (raw ALSA), choosing an output device,
+* Not there yet: the system sounds on macOS and iOS (their alert sounds are AIFF files; `sound()`
+  gives `false` there), the audio session's interruptions on iOS beyond starting a unit again
+  that stopped calling back (after 1.5 s), output without a sound server on Linux (raw ALSA),
+  choosing an output device,
   the stream's name in Windows' volume mixer (it names the program), capture (microphone),
   video.
 
@@ -5643,7 +5650,11 @@ Tests: `apps/audiotest` -- the demo (tone generator, the chime as WAV and Ogg Vo
 system sounds, a dialog with its sound) and `--test play` (push and fill streams, pause / stop,
 volume, a device change, the mixer; Windows: WASAPI loopback must hear the tones at their
 frequency), `--test sounds`, `--test pulse` (Linux: the server lists the stream, corks it,
-reports its latency; WSLg's server), `tests/audio_web.mjs` (Chromium and Firefox: an
+reports its latency; WSLg's server), `--test silent` (the real device with zeros only and every
+volume 0, never heard, so it runs on machines with a speaker in the room: how often and how much
+the device pulls, timed, the end after which it asks no more, pause / start / stop, a device
+change, the mixer closing after 2 s and opening again; Windows, Linux, macOS and the iOS
+simulator), `tests/audio_web.mjs` (Chromium and Firefox: an
 AnalyserNode hears the tone through the ring and through posted buffers, `Blocked` until a
 click), `tests/android_audio.py` (an emulator: audioserver plays the app's AAudio track, the
 self-test passes). `plattest --test audio`: WAV formats and damaged files, the ring, the

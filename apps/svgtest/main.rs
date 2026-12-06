@@ -1,6 +1,8 @@
 // svgtest -- SVG images (lib/img_svg) and the image viewer (ui.image_view); for tests/*.uis
 //
 //   build/win/svgtest.exe --test unit     self-checks of img_svg (unit.rs); exit code = failures
+//   build/win/svgtest.exe --test fuzz     (U25c) img_svg fuzzed with a fixed seed at the level of
+//                                         SVG's tokens (fuzz.rs); exit code = failures
 //   build/win/svgtest.exe --render F.svg --to F.png   one SVG at its intrinsic size, no window
 //   build/win/svgtest.exe --script apps/svgtest/tests/gallery.uis
 //   build/win/svgtest.exe                 a window
@@ -18,6 +20,10 @@
 extern crate alloc;
 
 mod unit;
+#[path = "../codectest/fuzzkit.rs"]
+#[allow(dead_code)]
+mod fuzzkit;
+mod fuzz;
 
 use alloc::format;
 use alloc::rc::Rc;
@@ -258,6 +264,9 @@ fn render(src: &str, to: &str) -> i32 {
 fn svgtest() -> i32 {
     if plat::arg_value("--test").as_deref() == Some("unit") {
         return unit::run();
+    }
+    if plat::arg_value("--test").as_deref() == Some("fuzz") {
+        return fuzz::run();
     }
     if let (Some(src), Some(to)) = (plat::arg_value("--render"), plat::arg_value("--to")) {
         return render(&src, &to);
