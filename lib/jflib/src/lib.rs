@@ -72,6 +72,7 @@ pub use pdf;
 pub use diagram_view;
 pub use dxf;
 pub use physics;
+pub use anim;
 pub use game;
 pub use game_render3d;
 pub use geom;
