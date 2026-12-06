@@ -1,0 +1,13 @@
+# Erzeugt von stencils/make_services.py (JD44) -- nicht von Hand ändern.
+# Rohre und Ventile – Ventile 2 (SH-204, JD44): Ventile mit ihren Antrieben (ISO 10628, ISA 5.1).
+# Geschrieben von make_services.py aus svc_common/hs_valves2*.py.
+stencil: Pipes and Valves - Valves 2
+file: piping_valves2
+name.de: Rohre und Ventile – Ventile 2
+name.en: Pipes and Valves – Valves 2
+name.es: Tuberías y válvulas – Válvulas 2
+name.it: Tubi e valvole – Valvole 2
+name.fr: Tuyaux et robinets – Robinets 2
+category: services
+masters: manual_valve, motor_valve, solenoid_valve, diaphragm_actuated_valve
+quick: 4

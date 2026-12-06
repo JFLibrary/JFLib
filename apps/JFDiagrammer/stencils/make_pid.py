@@ -595,6 +595,9 @@ def write_pipe(folder, s):
     prompts = {l: s.desc[l] + (MENU_HINT[l] if s.choices else "") for l in LANGS}
     o.append(tr5("prompt", prompts))
     o.append(tr5("keywords", s.keywords))
+    if s.fields:
+        # (JD44) a text from fields (the medium's code and the nominal size of a building's pipe)
+        o.append(tr5("text", s.fields[0] if isinstance(s.fields[0], dict) else {l: s.fields[0] for l in LANGS}))
     o.append("style: Connector\n")
     o.append("\n[Shape]\n")
     o.append(PIPE_SHAPE)
@@ -634,6 +637,10 @@ def write_pipe(folder, s):
                 o.append(f"{ch.name}{k}:  Action = SETF(GETREF(Prop.{ch.name}),\"INDEX({k},Prop.{ch.name}.Format)\")\n")
                 o.append(f"        Checked = User.{ch.name}={k}; FlyoutChild = TRUE\n")
                 o.append(cells5("Menu", opt))
+    if s.fields and s.fields[1]:
+        o.append("\n[Field]\n")
+        for f in s.fields[1]:
+            o.append(f"Row  {f}\n")
     o.append(PIPE_TAIL)
     _write(folder, s.file, "".join(o))
 

@@ -1,0 +1,57 @@
+# Erzeugt von stencils/make_services.py (JD44) -- nicht von Hand ändern.
+# Waschtisch (SH-205, Visio: Waschbecken): Platte 600 x 480 mm, das Becken als Loch, die Armatur als Loch.
+# Anschlüsse oben: Kaltwasser, Warmwasser, Abwasser.
+master: Washbasin
+name.de: Waschtisch
+name.en: Washbasin
+name.es: Lavabo
+name.it: Lavabo
+name.fr: Lavabo
+prompt.de: Waschtisch in echter Größe (Draufsicht); die Wand oben, dort die Anschlüsse für Kalt-, Warmwasser und Abwasser.
+prompt.en: Washbasin in real size (plan view); the wall at the top, with the connections for cold and hot water and waste.
+prompt.es: Lavabo a tamaño real (vista en planta); la pared arriba, con las conexiones de agua fría, caliente y desagüe.
+prompt.it: Lavabo in grandezza reale (vista in pianta); la parete in alto, con gli attacchi di acqua fredda, calda e scarico.
+prompt.fr: Lavabo en taille réelle (vue en plan) ; le mur en haut, avec les raccords d'eau froide, chaude et d'évacuation.
+keywords.de: Waschtisch, Waschbecken, Handwaschbecken, Sanitär, Bad, Grundriss, DIN 1356
+keywords.en: washbasin, wash basin, sink, plumbing, bathroom, floor plan
+keywords.es: lavabo, lavamanos, sanitario, baño, plano
+keywords.it: lavabo, lavandino, sanitari, bagno, pianta
+keywords.fr: lavabo, vasque, sanitaire, salle de bain, plan
+scale: 1:50
+
+[Shape]
+Width = 600 mm
+Width.us = 24 in
+Height = 480 mm
+Height.us = 19 in
+
+[User]
+# Fuge zwischen Flächen, 1 mm auf dem Papier
+J: Value = 1 mm*ThePage!DrawingScale/ThePage!PageScale
+   Value.us = 0.04 in*ThePage!DrawingScale/ThePage!PageScale
+msvShapeCategories: Value = "Building;Sanitary"
+
+[Connection]
+Row  X = Width*0.4; Y = Height; DirX = 0; DirY = -1
+Row  X = Width*0.6; Y = Height; DirX = 0; DirY = -1
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+
+# Platte
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+# Becken (Loch)
+[Geometry]
+Ellipse  X = Width*0.5; Y = Height*0.42; A = Width*0.5+Width*0.38; B = Height*0.42; C = Width*0.5; D = Height*0.42+Height*0.32
+
+# Armatur (Loch)
+[Geometry]
+MoveTo  X = Width*0.46; Y = Height*0.8
+LineTo  X = Width*0.54; Y = Height*0.8
+LineTo  X = Width*0.54; Y = Height*0.94
+LineTo  X = Width*0.46; Y = Height*0.94
+LineTo  X = Width*0.46; Y = Height*0.8

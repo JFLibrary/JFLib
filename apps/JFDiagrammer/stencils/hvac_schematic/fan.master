@@ -1,0 +1,63 @@
+# Erzeugt von stencils/make_services.py (JD44) -- nicht von Hand ändern.
+# Ventilator (SH-187, Visio: Zentrifugalgebläse): Kreis mit zwei Linien zur Spitze rechts (Deutung).
+master: Fan
+name.de: Ventilator
+name.en: Fan
+name.es: Ventilador
+name.it: Ventilatore
+name.fr: Ventilateur
+prompt.de: Ventilator nach DIN EN 12792: Kreis, die Spitze in Strömungsrichtung. Auf einen Kanal gezogen dockt es hinein und nimmt seine Breite an.
+prompt.en: Fan to EN 12792: a circle, the point in the direction of flow. Dragged onto a duct it docks into it and takes its width.
+prompt.es: Ventilador según EN 12792: un círculo, la punta en el sentido del flujo. Arrastrado sobre un conducto se acopla y toma su ancho.
+prompt.it: Ventilatore secondo EN 12792: un cerchio, la punta nel senso del flusso. Trascinato su un canale vi si aggancia e ne prende la larghezza.
+prompt.fr: Ventilateur selon l'EN 12792 : un cercle, la pointe dans le sens de l'écoulement. Glissé sur une gaine, il s'y insère et prend sa largeur.
+keywords.de: Ventilator, Lüfter, Gebläse, Zuluftventilator, Abluftventilator, RLT, HLK
+keywords.en: fan, blower, supply fan, extract fan, AHU, HVAC
+keywords.es: ventilador, soplante, climatización
+keywords.it: ventilatore, HVAC
+keywords.fr: ventilateur, CVC
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+BeginX = 0 mm
+BeginX.us = 0 in
+BeginY = 15 mm
+BeginY.us = 0.6 in
+EndX = 20 mm
+EndX.us = 0.8 in
+EndY = 15 mm
+EndY.us = 0.6 in
+Height = 20 mm
+Height.us = 0.8 in
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+
+[User]
+# sitzt im Luftkanal, auf den es fällt (diagram_core::plan; Art 1 = Luftkanal)
+JFD_Opening: Value = 3
+JFD_DockKind: Value = 1
+msvShapeCategories: Value = "HVAC;Controls"
+
+[Connection]
+Row  X = 0; Y = Height*0.5; DirX = 0; DirY = 0
+Row  X = Width; Y = Height*0.5; DirX = 0; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+
+[Geometry]
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width*0.5+MIN(Width,Height)*0.45; B = Height*0.5; C = Width*0.5; D = Height*0.5+MIN(Width,Height)*0.45
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.5-MIN(Width,Height)*0.45*0.5; Y = Height*0.5+MIN(Width,Height)*0.45*0.866
+LineTo  X = Width*0.5+MIN(Width,Height)*0.45; Y = Height*0.5
+LineTo  X = Width*0.5-MIN(Width,Height)*0.45*0.5; Y = Height*0.5-MIN(Width,Height)*0.45*0.866

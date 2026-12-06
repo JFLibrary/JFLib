@@ -1,0 +1,76 @@
+# Erzeugt von stencils/make_services.py (JD44) -- nicht von Hand ändern.
+# Wandgitter (SH-206, Visio: Gitter seitl.): 1D quer über die Öffnung wie die Tür (JD31, User.JFD_Opening 3),
+# Height = Wanddicke; Laibung hell, die Lamellen quer zur Wand (Deutung).
+master: Wall grille
+name.de: Wandgitter
+name.en: Wall grille
+name.es: Rejilla de pared
+name.it: Griglia a parete
+name.fr: Grille murale
+prompt.de: Lüftungsgitter in der Wand: auf eine Wand gezogen rastet es ein wie eine Tür und nimmt die Wanddicke an.
+prompt.en: Ventilation grille in a wall: dragged onto a wall it snaps in like a door and takes the wall's thickness.
+prompt.es: Rejilla de ventilación en la pared: arrastrada sobre un muro encaja como una puerta y toma su espesor.
+prompt.it: Griglia di ventilazione nella parete: trascinata su un muro si inserisce come una porta e ne prende lo spessore.
+prompt.fr: Grille de ventilation murale : glissée sur un mur, elle s'insère comme une porte et prend l'épaisseur du mur.
+keywords.de: Wandgitter, Lüftungsgitter, Überströmgitter, Wanddurchlass, Lüftung
+keywords.en: wall grille, ventilation grille, transfer grille, HVAC
+keywords.es: rejilla de pared, rejilla de ventilación
+keywords.it: griglia a parete, griglia di ventilazione
+keywords.fr: grille murale, grille de ventilation
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+scale: 1:50
+
+[Shape]
+BeginX = 120 mm
+BeginX.us = 6 in
+BeginY = 1200 mm
+BeginY.us = 48 in
+EndX = 620 mm
+EndX.us = 26 in
+EndY = 1200 mm
+EndY.us = 48 in
+Height = 240 mm
+Height.us = 6 in
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(THEMEVAL("Light"))
+FillBkgnd = FillForegnd
+
+[User]
+# rastet in eine Wand ein wie eine Öffnung (diagram_core::plan)
+JFD_Opening: Value = 3
+msvShapeCategories: Value = "HVAC;Terminal"
+
+# Laibung
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+# Lamellen
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.125; Y = 0
+LineTo  X = Width*0.125; Y = Height
+MoveTo  X = Width*0.250; Y = 0
+LineTo  X = Width*0.250; Y = Height
+MoveTo  X = Width*0.375; Y = 0
+LineTo  X = Width*0.375; Y = Height
+MoveTo  X = Width*0.500; Y = 0
+LineTo  X = Width*0.500; Y = Height
+MoveTo  X = Width*0.625; Y = 0
+LineTo  X = Width*0.625; Y = Height
+MoveTo  X = Width*0.750; Y = 0
+LineTo  X = Width*0.750; Y = Height
+MoveTo  X = Width*0.875; Y = 0
+LineTo  X = Width*0.875; Y = Height

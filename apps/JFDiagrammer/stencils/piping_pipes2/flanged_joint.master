@@ -1,0 +1,173 @@
+# Erzeugt von stencils/make_services.py (JD44) -- nicht von Hand ändern.
+# Flanschverbindung (ISO 10628-2): zwei Striche 5 mm quer zur Leitung, 2 mm Abstand, die Leitung
+# läuft bis zu ihnen.  Elektrisch (Deutung): leitend überbrückt mit einem Bogen über die Flansche, an
+# beiden Seiten mit einem Punkt an der Leitung; isolierend mit der getönten Dichtung zwischen den
+# Flanschen.  Visio: Geflanscht/Verschraubt, Leitend verbunden, Elektrisch isoliert.
+# Zeichnung geteilt mit JD38 (sym_valves: Flanged joint).
+master: Building flanged joint
+name.de: Flanschverbindung
+name.en: Flanged joint
+name.es: Unión con bridas
+name.it: Giunzione flangiata
+name.fr: Raccord à brides
+prompt.de: Flanschverbindung nach ISO 10628: zwei kurze Striche quer zur Leitung; setzt sich in die Leitung. Varianten im Kontextmenü.
+prompt.en: Flanged joint to ISO 10628: two short strokes across the pipe; sits in the pipe. Variants in the context menu.
+prompt.es: Unión con bridas según ISO 10628: dos trazos cortos transversales a la tubería; se inserta en la tubería. Variantes en el menú contextual.
+prompt.it: Giunzione flangiata secondo ISO 10628: due brevi tratti trasversali alla tubazione; si inserisce nella tubazione. Varianti nel menu contestuale.
+prompt.fr: Raccord à brides selon l'ISO 10628 : deux traits courts en travers de la tuyauterie ; s'insère dans la tuyauterie. Variantes dans le menu contextuel.
+keywords.de: Flansch, Flanschverbindung, Geflanscht, Rohrverbindung, leitend verbunden, elektrisch isoliert, Isolierflansch, ISO 10628
+keywords.en: flange, flanged joint, flanged/bolted, pipe joint, electrically bonded, electrically insulated, insulating flange, ISO 10628
+keywords.es: brida, unión con bridas, unión de tubería, puente eléctrico, brida aislante, ISO 10628
+keywords.it: flangia, giunzione flangiata, giunzione di tubi, cavallotto elettrico, flangia isolante, ISO 10628
+keywords.fr: bride, raccord à brides, raccord de tuyauterie, pontage électrique, bride isolante, ISO 10628
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 10 mm
+Width.us = 0.4 in
+Height = 10 mm
+Height.us = 0.4 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# setzt sich in die Rohrleitung, auf die es fällt (Visios Verbinder teilen; diagram_core::autoconn)
+ShapeSplit = 1
+# Gruppe mit den Teilen Cover/Ink: ein Klick nimmt das ganze Symbol, die eigene Geometrie liegt dahinter
+SelectMode = 0
+DisplayMode = 1
+# die Beschriftung neben dem Symbol, aufrecht; die Breite mit Spielraum für die fette Schrift
+# mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Building;Fitting"
+JFD_InLine:  Value = TRUE
+Electrical:  Value = MAX(0,LOOKUP(Prop.Electrical,Prop.Electrical.Format))
+
+[Property]
+Electrical:  Type = 1
+        Label.de = "Elektrisch"
+        Label.en = "Electrical"
+        Label.es = "Eléctrico"
+        Label.it = "Elettrico"
+        Label.fr = "Électrique"
+        Prompt.de = "Ohne Angabe, leitend überbrückt oder elektrisch isolierend"
+        Prompt.en = "Not stated, electrically bonded or insulating"
+        Prompt.es = "Sin indicación, puenteado eléctricamente o aislante"
+        Prompt.it = "Non indicato, cavallottato elettricamente o isolante"
+        Prompt.fr = "Non indiqué, ponté électriquement ou isolant"
+        Format.de = "Ohne Angabe;Leitend überbrückt;Isolierend"
+        Format.en = "Not stated;Electrically bonded;Insulating"
+        Format.es = "Sin indicación;Puenteado eléctricamente;Aislante"
+        Format.it = "Non indicato;Cavallottato elettricamente;Isolante"
+        Format.fr = "Non indiqué;Ponté électriquement;Isolant"
+        Value = INDEX(0,Prop.Electrical.Format)
+
+[Actions]
+Electrical:  Action = 0
+        Menu.de = "Elektrisch"
+        Menu.en = "Electrical"
+        Menu.es = "Eléctrico"
+        Menu.it = "Elettrico"
+        Menu.fr = "Électrique"
+Electrical0:  Action = SETF(GETREF(Prop.Electrical),"INDEX(0,Prop.Electrical.Format)")
+        Checked = User.Electrical=0; FlyoutChild = TRUE
+        Menu.de = "Ohne Angabe"
+        Menu.en = "Not stated"
+        Menu.es = "Sin indicación"
+        Menu.it = "Non indicato"
+        Menu.fr = "Non indiqué"
+Electrical1:  Action = SETF(GETREF(Prop.Electrical),"INDEX(1,Prop.Electrical.Format)")
+        Checked = User.Electrical=1; FlyoutChild = TRUE
+        Menu.de = "Leitend überbrückt"
+        Menu.en = "Electrically bonded"
+        Menu.es = "Puenteado eléctricamente"
+        Menu.it = "Cavallottato elettricamente"
+        Menu.fr = "Ponté électriquement"
+Electrical2:  Action = SETF(GETREF(Prop.Electrical),"INDEX(2,Prop.Electrical.Format)")
+        Checked = User.Electrical=2; FlyoutChild = TRUE
+        Menu.de = "Isolierend"
+        Menu.en = "Insulating"
+        Menu.es = "Aislante"
+        Menu.it = "Isolante"
+        Menu.fr = "Isolant"
+
+[Controls]
+Row_1:  X = Width*0.5; Y = Height+1 mm+0.5*(ABS(SIN(Angle))*TxtWidth+ABS(COS(Angle))*TxtHeight)
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+
+[Geometry]
+NoShow = NOT(User.Electrical=2)
+MoveTo  X = Width*0.4; Y = Height*0.35
+LineTo  X = Width*0.6; Y = Height*0.35
+LineTo  X = Width*0.6; Y = Height*0.65
+LineTo  X = Width*0.4; Y = Height*0.65
+LineTo  X = Width*0.4; Y = Height*0.35
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*0.5
+LineTo  X = Width*0.4; Y = Height*0.5
+MoveTo  X = Width*0.4; Y = Height*0.25
+LineTo  X = Width*0.4; Y = Height*0.75
+MoveTo  X = Width*0.6; Y = Height*0.25
+LineTo  X = Width*0.6; Y = Height*0.75
+MoveTo  X = Width*0.6; Y = Height*0.5
+LineTo  X = Width; Y = Height*0.5
+
+[Geometry]
+NoShow = NOT(User.Electrical=1)
+NoFill = TRUE
+MoveTo  X = Width*0.15; Y = Height*0.5
+EllipticalArcTo  X = Width*0.85; Y = Height*0.5; A = Width*0.5; B = Height*0.95; C = 0 deg; D = Width/Height
+
+[Part Ink]
+
+[Shape]
+# fest in der Linienfarbe des Symbols (Pfeilspitzen, Punkte, volle Flächen der Norm)
+LineColor = Sheet.1!LineColor
+LineWeight = Sheet.1!LineWeight
+LinePattern = 1
+FillForegnd = Sheet.1!LineColor
+FillBkgnd = Sheet.1!LineColor
+FillPattern = 1
+FillForegndTrans = 0%
+ShdwPattern = 0
+LockTextEdit = 1
+
+[Geometry]
+NoShow = NOT(Sheet.1!User.Electrical=1)
+Ellipse  X = Width*0.15; Y = Height*0.5; A = Width*0.2; B = Height*0.5; C = Width*0.15; D = Height*0.55
+
+[Geometry]
+NoShow = NOT(Sheet.1!User.Electrical=1)
+Ellipse  X = Width*0.85; Y = Height*0.5; A = Width*0.9; B = Height*0.5; C = Width*0.85; D = Height*0.55

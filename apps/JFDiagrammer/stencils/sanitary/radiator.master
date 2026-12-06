@@ -1,0 +1,70 @@
+# Erzeugt von stencils/make_services.py (JD44) -- nicht von Hand ändern.
+# Heizkörper (SH-205, Visio: Radiator): Rechteck 1000 x 100 mm mit Lamellen quer (Deutung); Anschlüsse an den Enden
+# unten (Vorlauf links, Rücklauf rechts).
+master: Radiator
+name.de: Heizkörper
+name.en: Radiator
+name.es: Radiador
+name.it: Radiatore
+name.fr: Radiateur
+prompt.de: Heizkörper in echter Größe (Draufsicht) vor der Wand; Vor- und Rücklauf an den Enden. Ziehen Sie die Länge.
+prompt.en: Radiator in real size (plan view) in front of the wall; flow and return at its ends. Drag its length.
+prompt.es: Radiador a tamaño real (vista en planta) delante de la pared; ida y retorno en los extremos. Arrastre su longitud.
+prompt.it: Radiatore in grandezza reale (vista in pianta) davanti alla parete; mandata e ritorno alle estremità. Trascina la lunghezza.
+prompt.fr: Radiateur en taille réelle (vue en plan) devant le mur ; départ et retour aux extrémités. Faites glisser sa longueur.
+keywords.de: Heizkörper, Radiator, Plattenheizkörper, Heizung, Sanitär, Bad, Grundriss, DIN 1356
+keywords.en: radiator, panel radiator, heater, heating, plumbing, bathroom, floor plan
+keywords.es: radiador, calefacción, sanitario, baño, plano
+keywords.it: radiatore, termosifone, riscaldamento, sanitari, bagno, pianta
+keywords.fr: radiateur, chauffage, sanitaire, salle de bain, plan
+scale: 1:50
+
+[Shape]
+Width = 1000 mm
+Width.us = 40 in
+Height = 100 mm
+Height.us = 4 in
+
+[User]
+# Fuge zwischen Flächen, 1 mm auf dem Papier
+J: Value = 1 mm*ThePage!DrawingScale/ThePage!PageScale
+   Value.us = 0.04 in*ThePage!DrawingScale/ThePage!PageScale
+msvShapeCategories: Value = "Building;Sanitary"
+
+[Connection]
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+
+# Heizkörper
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+# Lamellen
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.0833; Y = 0
+LineTo  X = Width*0.0833; Y = Height
+MoveTo  X = Width*0.1667; Y = 0
+LineTo  X = Width*0.1667; Y = Height
+MoveTo  X = Width*0.2500; Y = 0
+LineTo  X = Width*0.2500; Y = Height
+MoveTo  X = Width*0.3333; Y = 0
+LineTo  X = Width*0.3333; Y = Height
+MoveTo  X = Width*0.4167; Y = 0
+LineTo  X = Width*0.4167; Y = Height
+MoveTo  X = Width*0.5000; Y = 0
+LineTo  X = Width*0.5000; Y = Height
+MoveTo  X = Width*0.5833; Y = 0
+LineTo  X = Width*0.5833; Y = Height
+MoveTo  X = Width*0.6667; Y = 0
+LineTo  X = Width*0.6667; Y = Height
+MoveTo  X = Width*0.7500; Y = 0
+LineTo  X = Width*0.7500; Y = Height
+MoveTo  X = Width*0.8333; Y = 0
+LineTo  X = Width*0.8333; Y = Height
+MoveTo  X = Width*0.9167; Y = 0
+LineTo  X = Width*0.9167; Y = Height

@@ -1,0 +1,245 @@
+# Erzeugt von stencils/make_services.py (JD44) -- nicht von Hand ändern.
+# Abluftdurchlass (SH-206, Visio: Rücklaufdiffusor): wie der Zuluftdurchlass, Luftart Abluft, Pfeile nach innen.
+master: Return diffuser
+name.de: Abluftdurchlass
+name.en: Return diffuser
+name.es: Difusor de retorno
+name.it: Diffusore di ripresa
+name.fr: Diffuseur de reprise
+prompt.de: Deckenluftdurchlass für Abluft in echter Größe: Größe, Luftart und Volumenstrom in den Shape-Daten.
+prompt.en: Ceiling diffuser for extract air in real size: size, kind of air and air flow in the shape data.
+prompt.es: Difusor de techo de extracción a tamaño real: tamaño, tipo de aire y caudal en los datos de forma.
+prompt.it: Diffusore a soffitto di ripresa in grandezza reale: dimensione, tipo di aria e portata nei dati della forma.
+prompt.fr: Diffuseur plafonnier de reprise en taille réelle : taille, type d'air et débit dans les données de forme.
+keywords.de: Luftdurchlass, Deckenluftdurchlass, Diffusor, Zuluft, Abluft, Lüftung, HLK
+keywords.en: air terminal, ceiling diffuser, diffuser, supply, extract, HVAC
+keywords.es: difusor, rejilla, impulsión, extracción, climatización
+keywords.it: diffusore, bocchetta, mandata, ripresa, HVAC
+keywords.fr: diffuseur, bouche, soufflage, reprise, CVC
+text.de: {fld 0} m³/h
+text.en: {fld 0} m³/h
+text.es: {fld 0} m³/h
+text.it: {fld 0} m³/h
+text.fr: {fld 0} m³/h
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+scale: 1:50
+
+[Shape]
+Width = GUARD(Prop.Length)
+Height = GUARD(Prop.Depth)
+LockWidth = 1
+LockHeight = 1
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(IF(User.Air=1,RGB(214,236,206),IF(User.Air=2,RGB(207,225,246),IF(User.Air=3,RGB(250,237,178),IF(User.Air=4,RGB(228,212,195),IF(User.Air=5,RGB(252,221,190),MSOTINT(THEMEVAL(QuickStyleFillColor),85)))))))
+FillBkgnd = FillForegnd
+HideText = Prop.Flow<=0
+TxtWidth = 30 mm*User.S
+TxtHeight = 4 mm*User.S
+TxtPinX = Width*0.5
+TxtPinY = -1 mm*User.S
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight
+LeftMargin = 0 pt
+RightMargin = 0 pt
+TopMargin = 0 pt
+BottomMargin = 0 pt
+VerticalAlign = 0
+
+[User]
+# Papiermaß je Zeichnungseinheit der Seite
+S: Value = ThePage!DrawingScale/ThePage!PageScale
+msvShapeCategories: Value = "HVAC;Terminal"
+Air: Value = MAX(0,LOOKUP(Prop.Air,Prop.Air.Format))
+
+[Property]
+Length: Type = 2
+        Label.de = "Länge"
+        Label.en = "Length"
+        Label.es = "Longitud"
+        Label.it = "Lunghezza"
+        Label.fr = "Longueur"
+        Prompt.de = "Länge des Durchlasses"
+        Prompt.en = "Length of the terminal"
+        Prompt.es = "Longitud del difusor"
+        Prompt.it = "Lunghezza del diffusore"
+        Prompt.fr = "Longueur du diffuseur"
+        Format = "0 u"
+        Format.us = "0.## u"
+        Value = 600 mm
+        Value.us = 24 in
+Depth: Type = 2
+       Label.de = "Breite"
+       Label.en = "Width"
+       Label.es = "Ancho"
+       Label.it = "Larghezza"
+       Label.fr = "Largeur"
+       Prompt.de = "Breite des Durchlasses"
+       Prompt.en = "Width of the terminal"
+       Prompt.es = "Ancho del difusor"
+       Prompt.it = "Larghezza del diffusore"
+       Prompt.fr = "Largeur du diffuseur"
+       Format = "0 u"
+       Format.us = "0.## u"
+       Value = 600 mm
+       Value.us = 24 in
+Air: Type = 1
+     Label.de = "Luftart"
+     Label.en = "Kind of air"
+     Label.es = "Tipo de aire"
+     Label.it = "Tipo di aria"
+     Label.fr = "Type d'air"
+     Prompt.de = "Luftart nach DIN EN 16798-3: färbt das Shape (Außenluft grün, Zuluft blau, Abluft gelb, Fortluft braun, Umluft orange) und stellt das Kürzel vor die Größe"
+     Prompt.en = "Kind of air to EN 16798-3: tints the shape (outdoor air green, supply blue, extract yellow, exhaust brown, recirculation orange) and puts its code before the size"
+     Prompt.es = "Tipo de aire según EN 16798-3: colorea la forma (exterior verde, impulsión azul, extracción amarillo, expulsión marrón, recirculado naranja) y antepone su código al tamaño"
+     Prompt.it = "Tipo di aria secondo EN 16798-3: colora la forma (esterna verde, mandata blu, ripresa giallo, espulsa marrone, ricircolo arancione) e premette il codice alla dimensione"
+     Prompt.fr = "Type d'air selon l'EN 16798-3 : colore la forme (air neuf vert, soufflé bleu, repris jaune, rejeté brun, recyclé orange) et place son code devant la taille"
+     Format.de = "Keine;Außenluft;Zuluft;Abluft;Fortluft;Umluft"
+     Format.en = "None;Outdoor air;Supply air;Extract air;Exhaust air;Recirculation air"
+     Format.es = "Ninguno;Aire exterior;Aire de impulsión;Aire de extracción;Aire de expulsión;Aire recirculado"
+     Format.it = "Nessuno;Aria esterna;Aria di mandata;Aria di ripresa;Aria espulsa;Aria di ricircolo"
+     Format.fr = "Aucun;Air neuf;Air soufflé;Air repris;Air rejeté;Air recyclé"
+     Value = INDEX(3,Prop.Air.Format)
+Flow: Type = 2
+      Label.de = "Volumenstrom"
+      Label.en = "Air flow"
+      Label.es = "Caudal"
+      Label.it = "Portata"
+      Label.fr = "Débit"
+      Prompt.de = "Volumenstrom in m³/h (0: kein Text)"
+      Prompt.en = "Air flow in m³/h (0: no text)"
+      Prompt.es = "Caudal en m³/h (0: sin texto)"
+      Prompt.it = "Portata in m³/h (0: nessun testo)"
+      Prompt.fr = "Débit en m³/h (0 : pas de texte)"
+      Format = "0"
+      Value = 250
+
+[Actions]
+Air: Action = 0
+     Menu.de = "Luftart"
+     Menu.en = "Kind of air"
+     Menu.es = "Tipo de aire"
+     Menu.it = "Tipo di aria"
+     Menu.fr = "Type d'air"
+Air0: Action = SETF(GETREF(Prop.Air),"INDEX(0,Prop.Air.Format)")
+      Checked = User.Air=0; FlyoutChild = TRUE
+      Menu.de = "Keine"
+      Menu.en = "None"
+      Menu.es = "Ninguno"
+      Menu.it = "Nessuno"
+      Menu.fr = "Aucun"
+Air1: Action = SETF(GETREF(Prop.Air),"INDEX(1,Prop.Air.Format)")
+      Checked = User.Air=1; FlyoutChild = TRUE
+      Menu.de = "Außenluft"
+      Menu.en = "Outdoor air"
+      Menu.es = "Aire exterior"
+      Menu.it = "Aria esterna"
+      Menu.fr = "Air neuf"
+Air2: Action = SETF(GETREF(Prop.Air),"INDEX(2,Prop.Air.Format)")
+      Checked = User.Air=2; FlyoutChild = TRUE
+      Menu.de = "Zuluft"
+      Menu.en = "Supply air"
+      Menu.es = "Aire de impulsión"
+      Menu.it = "Aria di mandata"
+      Menu.fr = "Air soufflé"
+Air3: Action = SETF(GETREF(Prop.Air),"INDEX(3,Prop.Air.Format)")
+      Checked = User.Air=3; FlyoutChild = TRUE
+      Menu.de = "Abluft"
+      Menu.en = "Extract air"
+      Menu.es = "Aire de extracción"
+      Menu.it = "Aria di ripresa"
+      Menu.fr = "Air repris"
+Air4: Action = SETF(GETREF(Prop.Air),"INDEX(4,Prop.Air.Format)")
+      Checked = User.Air=4; FlyoutChild = TRUE
+      Menu.de = "Fortluft"
+      Menu.en = "Exhaust air"
+      Menu.es = "Aire de expulsión"
+      Menu.it = "Aria espulsa"
+      Menu.fr = "Air rejeté"
+Air5: Action = SETF(GETREF(Prop.Air),"INDEX(5,Prop.Air.Format)")
+      Checked = User.Air=5; FlyoutChild = TRUE
+      Menu.de = "Umluft"
+      Menu.en = "Recirculation air"
+      Menu.es = "Aire recirculado"
+      Menu.it = "Aria di ricircolo"
+      Menu.fr = "Air recyclé"
+
+[Field]
+Row  Value = Prop.Flow; Type = 2; Format = "0"
+
+[Character]
+Row  Size = 7 pt
+
+[Paragraph]
+Row  HorzAlign = 1
+
+[Connection]
+Row  X = Width*0.5; Y = Height*0.5; DirX = 0; DirY = 0
+
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.3; Y = Height*0.3
+LineTo  X = Width*0.7; Y = Height*0.3
+LineTo  X = Width*0.7; Y = Height*0.7
+LineTo  X = Width*0.3; Y = Height*0.7
+LineTo  X = Width*0.3; Y = Height*0.3
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width*0.3; Y = Height*0.3
+MoveTo  X = Width; Y = 0
+LineTo  X = Width*0.7; Y = Height*0.3
+MoveTo  X = Width; Y = Height
+LineTo  X = Width*0.7; Y = Height*0.7
+MoveTo  X = 0; Y = Height
+LineTo  X = Width*0.3; Y = Height*0.7
+
+# Pfeile nach außen (Zuluft)
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(OR(User.Air=1,User.Air=2,User.Air=5))
+MoveTo  X = Width*0.1731; Y = Height*0.0883
+LineTo  X = Width*0.06; Y = Height*0.06
+LineTo  X = Width*0.0883; Y = Height*0.1731
+MoveTo  X = Width*0.9117; Y = Height*0.1731
+LineTo  X = Width*0.94; Y = Height*0.06
+LineTo  X = Width*0.8269; Y = Height*0.0883
+MoveTo  X = Width*0.8269; Y = Height*0.9117
+LineTo  X = Width*0.94; Y = Height*0.94
+LineTo  X = Width*0.9117; Y = Height*0.8269
+MoveTo  X = Width*0.0883; Y = Height*0.8269
+LineTo  X = Width*0.06; Y = Height*0.94
+LineTo  X = Width*0.1731; Y = Height*0.9117
+
+# Pfeile nach innen (Abluft)
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(OR(User.Air=3,User.Air=4))
+MoveTo  X = Width*0.1269; Y = Height*0.2117
+LineTo  X = Width*0.24; Y = Height*0.24
+LineTo  X = Width*0.2117; Y = Height*0.1269
+MoveTo  X = Width*0.7883; Y = Height*0.1269
+LineTo  X = Width*0.76; Y = Height*0.24
+LineTo  X = Width*0.8731; Y = Height*0.2117
+MoveTo  X = Width*0.8731; Y = Height*0.7883
+LineTo  X = Width*0.76; Y = Height*0.76
+LineTo  X = Width*0.7883; Y = Height*0.8731
+MoveTo  X = Width*0.2117; Y = Height*0.8731
+LineTo  X = Width*0.24; Y = Height*0.76
+LineTo  X = Width*0.1269; Y = Height*0.7883

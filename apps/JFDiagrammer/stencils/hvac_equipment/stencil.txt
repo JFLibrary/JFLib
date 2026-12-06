@@ -1,0 +1,14 @@
+# Erzeugt von stencils/make_services.py (JD44) -- nicht von Hand ändern.
+# HLK-Geräte (SH-184, JD44; Visio: HKL-Elemente): Pumpen, Ventilatoren, Verdichter und Geräte der
+# Lüftungs- und Klimatechnik als Symbole (ISO 10628-2, DIN EN 12792).
+# Geschrieben von make_services.py aus svc_common/hs_equipment*.py.
+stencil: HVAC Equipment
+file: hvac_equipment
+name.de: HLK-Geräte
+name.en: HVAC Equipment
+name.es: Equipos de climatización
+name.it: Apparecchiature HVAC
+name.fr: Équipements CVC
+category: services
+masters: pump, rotary_pump, centrifugal_fan, axial_fan, air_filter, coil, silencer
+quick: 4

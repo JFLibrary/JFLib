@@ -1,0 +1,13 @@
+# Erzeugt von stencils/make_services.py (JD44) -- nicht von Hand ändern.
+# Rohre und Ventile – Ventile 1 (SH-203, JD44): Armaturen nach ISO 10628 und DIN 2429.
+# Geschrieben von make_services.py aus svc_common/hs_valves1*.py.
+stencil: Pipes and Valves - Valves 1
+file: piping_valves1
+name.de: Rohre und Ventile – Ventile 1
+name.en: Pipes and Valves – Valves 1
+name.es: Tuberías y válvulas – Válvulas 1
+name.it: Tubi e valvole – Valvole 1
+name.fr: Tuyaux et robinets – Robinets 1
+category: services
+masters: valve, gate_valve, globe_valve, ball_valve, check_valve, safety_valve
+quick: 4

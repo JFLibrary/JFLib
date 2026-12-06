@@ -1,0 +1,172 @@
+# Erzeugt von stencils/make_services.py (JD44) -- nicht von Hand ändern.
+# Verschlossenes Rohrende (ISO 10628-2; Deutung der drei Formen): Stopfen ein voller Block 2 x 3 mm am
+# Rohrende, Kappe ein getönter Halbkreis r 2,5 mm, Blindflansch ein Flanschstrich und die volle Scheibe
+# 1 x 5 mm im Flanschabstand 2 mm.  Ein Endstück: ein Verbindungspunkt links, kein Einsetzen in Leitungen.
+# Visio: Rohrverschluss 1 / 2.
+# Zeichnung geteilt mit JD38 (sym_valves3: Pipe closure).
+master: Building pipe closure
+name.de: Rohrverschluss
+name.en: Pipe closure
+name.es: Cierre de tubería
+name.it: Chiusura di tubazione
+name.fr: Obturation de tuyauterie
+prompt.de: Verschlossenes Rohrende nach ISO 10628: Stopfen, Kappe oder Blindflansch; die Leitung klebt links am Verbindungspunkt. Varianten im Kontextmenü.
+prompt.en: Closed pipe end to ISO 10628: plug, cap or blind flange; the pipe glues to the connection point on the left. Variants in the context menu.
+prompt.es: Extremo de tubería cerrado según ISO 10628: tapón, casquete o brida ciega; la tubería se pega al punto de conexión a la izquierda. Variantes en el menú contextual.
+prompt.it: Estremità di tubazione chiusa secondo ISO 10628: tappo, calotta o flangia cieca; la tubazione si incolla al punto di connessione a sinistra. Varianti nel menu contestuale.
+prompt.fr: Extrémité de tuyauterie fermée selon l'ISO 10628 : bouchon, calotte ou bride pleine ; la tuyauterie se colle au point de connexion à gauche. Variantes dans le menu contextuel.
+keywords.de: Rohrverschluss, Rohrende, Stopfen, Kappe, Rohrkappe, Blindflansch, ISO 10628
+keywords.en: pipe closure, pipe end, plug, cap, pipe cap, blind flange, ISO 10628
+keywords.es: cierre de tubería, extremo de tubería, tapón, casquete, brida ciega, ISO 10628
+keywords.it: chiusura di tubazione, estremità, tappo, calotta, flangia cieca, ISO 10628
+keywords.fr: obturation, extrémité de tuyauterie, bouchon, calotte, bride pleine, ISO 10628
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 10 mm
+Width.us = 0.4 in
+Height = 10 mm
+Height.us = 0.4 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# Gruppe mit den Teilen Cover/Ink: ein Klick nimmt das ganze Symbol, die eigene Geometrie liegt dahinter
+SelectMode = 0
+DisplayMode = 1
+# die Beschriftung neben dem Symbol, aufrecht; die Breite mit Spielraum für die fette Schrift
+# mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Building;Fitting"
+Form:  Value = MAX(0,LOOKUP(Prop.Form,Prop.Form.Format))
+
+[Property]
+Form:  Type = 1
+        Label.de = "Form"
+        Label.en = "Form"
+        Label.es = "Forma"
+        Label.it = "Forma"
+        Label.fr = "Forme"
+        Prompt.de = "Womit die Leitung verschlossen ist"
+        Prompt.en = "What closes the pipe"
+        Prompt.es = "Con qué se cierra la tubería"
+        Prompt.it = "Con cosa è chiusa la tubazione"
+        Prompt.fr = "Ce qui ferme la tuyauterie"
+        Format.de = "Stopfen;Kappe;Blindflansch"
+        Format.en = "Plug;Cap;Blind flange"
+        Format.es = "Tapón;Casquete;Brida ciega"
+        Format.it = "Tappo;Calotta;Flangia cieca"
+        Format.fr = "Bouchon;Calotte;Bride pleine"
+        Value = INDEX(0,Prop.Form.Format)
+
+[Actions]
+Form:  Action = 0
+        Menu.de = "Form"
+        Menu.en = "Form"
+        Menu.es = "Forma"
+        Menu.it = "Forma"
+        Menu.fr = "Forme"
+Form0:  Action = SETF(GETREF(Prop.Form),"INDEX(0,Prop.Form.Format)")
+        Checked = User.Form=0; FlyoutChild = TRUE
+        Menu.de = "Stopfen"
+        Menu.en = "Plug"
+        Menu.es = "Tapón"
+        Menu.it = "Tappo"
+        Menu.fr = "Bouchon"
+Form1:  Action = SETF(GETREF(Prop.Form),"INDEX(1,Prop.Form.Format)")
+        Checked = User.Form=1; FlyoutChild = TRUE
+        Menu.de = "Kappe"
+        Menu.en = "Cap"
+        Menu.es = "Casquete"
+        Menu.it = "Calotta"
+        Menu.fr = "Calotte"
+Form2:  Action = SETF(GETREF(Prop.Form),"INDEX(2,Prop.Form.Format)")
+        Checked = User.Form=2; FlyoutChild = TRUE
+        Menu.de = "Blindflansch"
+        Menu.en = "Blind flange"
+        Menu.es = "Brida ciega"
+        Menu.it = "Flangia cieca"
+        Menu.fr = "Bride pleine"
+
+[Controls]
+Row_1:  X = Width*0.5; Y = Height+1 mm+0.5*(ABS(SIN(Angle))*TxtWidth+ABS(COS(Angle))*TxtHeight)
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Geometry]
+NoShow = NOT(User.Form=1)
+MoveTo  X = Width*0.5; Y = Height*0.75
+EllipticalArcTo  X = Width*0.5; Y = Height*0.25; A = Width*0.75; B = Height*0.5; C = 0 deg; D = Width/Height
+LineTo  X = Width*0.5; Y = Height*0.75
+
+[Geometry]
+NoShow = NOT(User.Form<2)
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*0.5
+LineTo  X = Width*0.5; Y = Height*0.5
+
+[Geometry]
+NoShow = NOT(User.Form=2)
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*0.5
+LineTo  X = Width*0.4; Y = Height*0.5
+MoveTo  X = Width*0.4; Y = Height*0.25
+LineTo  X = Width*0.4; Y = Height*0.75
+
+[Part Ink]
+
+[Shape]
+# fest in der Linienfarbe des Symbols (Pfeilspitzen, Punkte, volle Flächen der Norm)
+LineColor = Sheet.1!LineColor
+LineWeight = Sheet.1!LineWeight
+LinePattern = 1
+FillForegnd = Sheet.1!LineColor
+FillBkgnd = Sheet.1!LineColor
+FillPattern = 1
+FillForegndTrans = 0%
+ShdwPattern = 0
+LockTextEdit = 1
+
+[Geometry]
+NoShow = NOT(Sheet.1!User.Form=0)
+MoveTo  X = Width*0.5; Y = Height*0.35
+LineTo  X = Width*0.7; Y = Height*0.35
+LineTo  X = Width*0.7; Y = Height*0.65
+LineTo  X = Width*0.5; Y = Height*0.65
+LineTo  X = Width*0.5; Y = Height*0.35
+
+[Geometry]
+NoShow = NOT(Sheet.1!User.Form=2)
+MoveTo  X = Width*0.6; Y = Height*0.25
+LineTo  X = Width*0.7; Y = Height*0.25
+LineTo  X = Width*0.7; Y = Height*0.75
+LineTo  X = Width*0.6; Y = Height*0.75
+LineTo  X = Width*0.6; Y = Height*0.25

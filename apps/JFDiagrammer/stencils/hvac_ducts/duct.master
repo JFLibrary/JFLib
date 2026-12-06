@@ -1,0 +1,264 @@
+# Erzeugt von stencils/make_services.py (JD44) -- nicht von Hand ändern.
+# Luftkanal (SH-185, Visio: Gerade Rohrleitung): 1D auf der Achse wie die Wand (JD31), Height = Prop.Width;
+# Umriss in echter Größe, getönt nach der Luftart (DIN EN 16798-3), Text = Kürzel und Querschnitt (Feld).
+master: Duct
+name.de: Luftkanal
+name.en: Duct
+name.es: Conducto
+name.it: Canale
+name.fr: Gaine
+prompt.de: Gerader Luftkanal in echter Größe: Breite, Höhe und Luftart in den Shape-Daten; ziehen Sie die Enden. Klappen docken in den Kanal.
+prompt.en: Straight duct in real size: width, height and kind of air in the shape data; drag its ends. Dampers dock into the duct.
+prompt.es: Conducto recto a tamaño real: ancho, alto y tipo de aire en los datos de forma; arrastre sus extremos. Las compuertas se acoplan al conducto.
+prompt.it: Canale diritto in grandezza reale: larghezza, altezza e tipo di aria nei dati della forma; trascina le estremità. Le serrande si agganciano al canale.
+prompt.fr: Gaine droite en taille réelle : largeur, hauteur et type d'air dans les données de forme ; faites glisser ses extrémités. Les registres s'insèrent dans la gaine.
+keywords.de: Luftkanal, Kanal, Lüftungskanal, Lüftung, HLK, RLT, Grundriss, DIN EN 12792
+keywords.en: duct, air duct, ductwork, ventilation, HVAC, floor plan
+keywords.es: conducto, conducto de aire, ventilación, climatización, plano
+keywords.it: canale, canale d'aria, condotta, ventilazione, HVAC, pianta
+keywords.fr: gaine, gaine d'air, conduit, ventilation, CVC, plan
+text.de: {fld 0}{fld 1}{fld 2}{fld 3}
+text.en: {fld 0}{fld 1}{fld 2}{fld 3}
+text.es: {fld 0}{fld 1}{fld 2}{fld 3}
+text.it: {fld 0}{fld 1}{fld 2}{fld 3}
+text.fr: {fld 0}{fld 1}{fld 2}{fld 3}
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+scale: 1:50
+
+[Shape]
+BeginX = 0 mm
+BeginX.us = 0 in
+BeginY = 300 mm
+BeginY.us = 12 in
+EndX = 2000 mm
+EndX.us = 80 in
+EndY = 300 mm
+EndY.us = 12 in
+Height = User.JFD_WallThickness
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(IF(User.Air=1,RGB(214,236,206),IF(User.Air=2,RGB(207,225,246),IF(User.Air=3,RGB(250,237,178),IF(User.Air=4,RGB(228,212,195),IF(User.Air=5,RGB(252,221,190),MSOTINT(THEMEVAL(QuickStyleFillColor),85)))))))
+FillBkgnd = FillForegnd
+TxtWidth = Width
+TxtHeight = Height
+TxtPinX = Width*0.5
+TxtPinY = Height*0.5
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(ABS(Angle)>90.5 deg,180 deg,0 deg)
+LeftMargin = 0 pt
+RightMargin = 0 pt
+TopMargin = 0 pt
+BottomMargin = 0 pt
+VerticalAlign = 1
+HideText = User.ShowSize=0
+
+[User]
+# die Breite (diagram_core::plan: was andockt, nimmt sie an)
+JFD_WallThickness: Value = Prop.Width
+# Geometry2 ist die Achse; Art 1 = Luftkanal (Klappen docken hier an, keine Türen)
+JFD_WallAxis: Value = 2
+JFD_DockKind: Value = 1
+Air: Value = MAX(0,LOOKUP(Prop.Air,Prop.Air.Format))
+Section: Value = MAX(0,LOOKUP(Prop.Section,Prop.Section.Format))
+ShowSize: Value = IF(Prop.ShowSize,1,0)
+Codes: Value.de = ";AUL;ZUL;ABL;FOL;UML"
+        Value.en = ";ODA;SUP;ETA;EHA;RCA"
+        Value.es = ";ODA;SUP;ETA;EHA;RCA"
+        Value.it = ";ODA;SUP;ETA;EHA;RCA"
+        Value.fr = ";ODA;SUP;ETA;EHA;RCA"
+
+[Property]
+Width: Type = 2
+       Label.de = "Breite"
+       Label.en = "Width"
+       Label.es = "Ancho"
+       Label.it = "Larghezza"
+       Label.fr = "Largeur"
+       Prompt.de = "Breite des Kanals (beim runden Kanal der Durchmesser)"
+       Prompt.en = "Width of the duct (the diameter of a round duct)"
+       Prompt.es = "Ancho del conducto (el diámetro de un conducto circular)"
+       Prompt.it = "Larghezza del canale (il diametro di un canale circolare)"
+       Prompt.fr = "Largeur de la gaine (le diamètre d'une gaine circulaire)"
+       Format = "0 u"
+       Format.us = "0.## u"
+       Value = 400 mm
+       Value.us = 16 in
+Depth: Type = 2
+       Label.de = "Höhe"
+       Label.en = "Height"
+       Label.es = "Alto"
+       Label.it = "Altezza"
+       Label.fr = "Hauteur"
+       Prompt.de = "Höhe des rechteckigen Kanals (steht in der Beschriftung)"
+       Prompt.en = "Height of the rectangular duct (shown in the label)"
+       Prompt.es = "Alto del conducto rectangular (aparece en la etiqueta)"
+       Prompt.it = "Altezza del canale rettangolare (compare nell'etichetta)"
+       Prompt.fr = "Hauteur de la gaine rectangulaire (figure dans l'étiquette)"
+       Format = "0 u"
+       Format.us = "0.## u"
+       Value = 200 mm
+       Value.us = 8 in
+Section: Type = 1
+         Label.de = "Querschnitt"
+         Label.en = "Cross-section"
+         Label.es = "Sección"
+         Label.it = "Sezione"
+         Label.fr = "Section"
+         Prompt.de = "Rechteckiger oder runder Kanal"
+         Prompt.en = "Rectangular or round duct"
+         Prompt.es = "Conducto rectangular o circular"
+         Prompt.it = "Canale rettangolare o circolare"
+         Prompt.fr = "Gaine rectangulaire ou circulaire"
+         Format.de = "Rechteckig;Rund"
+         Format.en = "Rectangular;Round"
+         Format.es = "Rectangular;Circular"
+         Format.it = "Rettangolare;Circolare"
+         Format.fr = "Rectangulaire;Circulaire"
+         Value = INDEX(0,Prop.Section.Format)
+Air: Type = 1
+     Label.de = "Luftart"
+     Label.en = "Kind of air"
+     Label.es = "Tipo de aire"
+     Label.it = "Tipo di aria"
+     Label.fr = "Type d'air"
+     Prompt.de = "Luftart nach DIN EN 16798-3: färbt das Shape (Außenluft grün, Zuluft blau, Abluft gelb, Fortluft braun, Umluft orange) und stellt das Kürzel vor die Größe"
+     Prompt.en = "Kind of air to EN 16798-3: tints the shape (outdoor air green, supply blue, extract yellow, exhaust brown, recirculation orange) and puts its code before the size"
+     Prompt.es = "Tipo de aire según EN 16798-3: colorea la forma (exterior verde, impulsión azul, extracción amarillo, expulsión marrón, recirculado naranja) y antepone su código al tamaño"
+     Prompt.it = "Tipo di aria secondo EN 16798-3: colora la forma (esterna verde, mandata blu, ripresa giallo, espulsa marrone, ricircolo arancione) e premette il codice alla dimensione"
+     Prompt.fr = "Type d'air selon l'EN 16798-3 : colore la forme (air neuf vert, soufflé bleu, repris jaune, rejeté brun, recyclé orange) et place son code devant la taille"
+     Format.de = "Keine;Außenluft;Zuluft;Abluft;Fortluft;Umluft"
+     Format.en = "None;Outdoor air;Supply air;Extract air;Exhaust air;Recirculation air"
+     Format.es = "Ninguno;Aire exterior;Aire de impulsión;Aire de extracción;Aire de expulsión;Aire recirculado"
+     Format.it = "Nessuno;Aria esterna;Aria di mandata;Aria di ripresa;Aria espulsa;Aria di ricircolo"
+     Format.fr = "Aucun;Air neuf;Air soufflé;Air repris;Air rejeté;Air recyclé"
+     Value = INDEX(0,Prop.Air.Format)
+ShowSize: Type = 3
+          Label.de = "Größe anzeigen"
+          Label.en = "Show size"
+          Label.es = "Mostrar tamaño"
+          Label.it = "Mostra dimensione"
+          Label.fr = "Afficher la taille"
+          Prompt.de = "Luftart und Querschnitt als Text im Kanal"
+          Prompt.en = "Kind of air and cross-section as text in the duct"
+          Prompt.es = "Tipo de aire y sección como texto en el conducto"
+          Prompt.it = "Tipo di aria e sezione come testo nel canale"
+          Prompt.fr = "Type d'air et section en texte dans la gaine"
+          Value = TRUE
+
+[Actions]
+Air: Action = 0
+     Menu.de = "Luftart"
+     Menu.en = "Kind of air"
+     Menu.es = "Tipo de aire"
+     Menu.it = "Tipo di aria"
+     Menu.fr = "Type d'air"
+Air0: Action = SETF(GETREF(Prop.Air),"INDEX(0,Prop.Air.Format)")
+      Checked = User.Air=0; FlyoutChild = TRUE
+      Menu.de = "Keine"
+      Menu.en = "None"
+      Menu.es = "Ninguno"
+      Menu.it = "Nessuno"
+      Menu.fr = "Aucun"
+Air1: Action = SETF(GETREF(Prop.Air),"INDEX(1,Prop.Air.Format)")
+      Checked = User.Air=1; FlyoutChild = TRUE
+      Menu.de = "Außenluft"
+      Menu.en = "Outdoor air"
+      Menu.es = "Aire exterior"
+      Menu.it = "Aria esterna"
+      Menu.fr = "Air neuf"
+Air2: Action = SETF(GETREF(Prop.Air),"INDEX(2,Prop.Air.Format)")
+      Checked = User.Air=2; FlyoutChild = TRUE
+      Menu.de = "Zuluft"
+      Menu.en = "Supply air"
+      Menu.es = "Aire de impulsión"
+      Menu.it = "Aria di mandata"
+      Menu.fr = "Air soufflé"
+Air3: Action = SETF(GETREF(Prop.Air),"INDEX(3,Prop.Air.Format)")
+      Checked = User.Air=3; FlyoutChild = TRUE
+      Menu.de = "Abluft"
+      Menu.en = "Extract air"
+      Menu.es = "Aire de extracción"
+      Menu.it = "Aria di ripresa"
+      Menu.fr = "Air repris"
+Air4: Action = SETF(GETREF(Prop.Air),"INDEX(4,Prop.Air.Format)")
+      Checked = User.Air=4; FlyoutChild = TRUE
+      Menu.de = "Fortluft"
+      Menu.en = "Exhaust air"
+      Menu.es = "Aire de expulsión"
+      Menu.it = "Aria espulsa"
+      Menu.fr = "Air rejeté"
+Air5: Action = SETF(GETREF(Prop.Air),"INDEX(5,Prop.Air.Format)")
+      Checked = User.Air=5; FlyoutChild = TRUE
+      Menu.de = "Umluft"
+      Menu.en = "Recirculation air"
+      Menu.es = "Aire recirculado"
+      Menu.it = "Aria di ricircolo"
+      Menu.fr = "Air recyclé"
+Section: Action = 0
+         Menu.de = "Querschnitt"
+         Menu.en = "Cross-section"
+         Menu.es = "Sección"
+         Menu.it = "Sezione"
+         Menu.fr = "Section"
+Section0: Action = SETF(GETREF(Prop.Section),"INDEX(0,Prop.Section.Format)")
+          Checked = User.Section=0; FlyoutChild = TRUE
+          Menu.de = "Rechteckig"
+          Menu.en = "Rectangular"
+          Menu.es = "Rectangular"
+          Menu.it = "Rettangolare"
+          Menu.fr = "Rectangulaire"
+Section1: Action = SETF(GETREF(Prop.Section),"INDEX(1,Prop.Section.Format)")
+          Checked = User.Section=1; FlyoutChild = TRUE
+          Menu.de = "Rund"
+          Menu.en = "Round"
+          Menu.es = "Circular"
+          Menu.it = "Circolare"
+          Menu.fr = "Circulaire"
+ShowSize: Action = SETF(GETREF(Prop.ShowSize),NOT(Prop.ShowSize))
+          Checked = User.ShowSize=1
+          Menu.de = "Größe anzeigen"
+          Menu.en = "Show size"
+          Menu.es = "Mostrar tamaño"
+          Menu.it = "Mostra dimensione"
+          Menu.fr = "Afficher la taille"
+
+[Field]
+Row  Value = IF(User.Air=0,"",INDEX(User.Air,User.Codes)&" ")&IF(User.Section=1,"Ø",""); Type = 0; Format = "@"
+Row  Value = Prop.Width; Unit = mm; Format = "0"; Type = 2
+     Unit.us = in
+     Format.us = "0.#"
+Row  Value = IF(User.Section=1,"","×"); Type = 0; Format = "@"
+Row  Value = IF(User.Section=1,0 mm,Prop.Depth); Unit = mm; Format = "#"; Type = 2
+     Unit.us = in
+     Format.us = "#.#"
+
+[Character]
+Row  Size = 7 pt
+
+[Connection]
+Row  X = 0; Y = Height*0.5; DirX = 0; DirY = 0
+Row  X = Width; Y = Height*0.5; DirX = 0; DirY = 0
+
+# der Kanal
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+# die Achse
+[Geometry]
+NoFill = TRUE
+NoShow = TRUE
+MoveTo  X = 0; Y = Height*0.5
+LineTo  X = Width; Y = Height*0.5

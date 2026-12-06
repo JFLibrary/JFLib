@@ -1,0 +1,71 @@
+# Erzeugt von stencils/make_services.py (JD44) -- nicht von Hand ändern.
+# Filter (SH-187): Kasten mit den Falten als Zickzack quer zum Kanal (Deutung nach DIN EN 12792).
+master: Air filter
+name.de: Filter
+name.en: Filter
+name.es: Filtro
+name.it: Filtro
+name.fr: Filtre
+prompt.de: Luftfilter nach DIN EN 12792. Auf einen Kanal gezogen dockt es hinein und nimmt seine Breite an.
+prompt.en: Air filter to EN 12792. Dragged onto a duct it docks into it and takes its width.
+prompt.es: Filtro de aire según EN 12792. Arrastrado sobre un conducto se acopla y toma su ancho.
+prompt.it: Filtro dell'aria secondo EN 12792. Trascinato su un canale vi si aggancia e ne prende la larghezza.
+prompt.fr: Filtre à air selon l'EN 12792. Glissé sur une gaine, il s'y insère et prend sa largeur.
+keywords.de: Filter, Luftfilter, Taschenfilter, RLT, HLK
+keywords.en: filter, air filter, bag filter, AHU, HVAC
+keywords.es: filtro, filtro de aire, climatización
+keywords.it: filtro, filtro aria, HVAC
+keywords.fr: filtre, filtre à air, CVC
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+BeginX = 0 mm
+BeginX.us = 0 in
+BeginY = 15 mm
+BeginY.us = 0.6 in
+EndX = 20 mm
+EndX.us = 0.8 in
+EndY = 15 mm
+EndY.us = 0.6 in
+Height = 20 mm
+Height.us = 0.8 in
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+
+[User]
+# sitzt im Luftkanal, auf den es fällt (diagram_core::plan; Art 1 = Luftkanal)
+JFD_Opening: Value = 3
+JFD_DockKind: Value = 1
+msvShapeCategories: Value = "HVAC;Controls"
+
+[Connection]
+Row  X = 0; Y = Height*0.5; DirX = 0; DirY = 0
+Row  X = Width; Y = Height*0.5; DirX = 0; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.35; Y = 0
+LineTo  X = Width*0.65; Y = Height*0.1667
+LineTo  X = Width*0.35; Y = Height*0.3333
+LineTo  X = Width*0.65; Y = Height*0.5
+LineTo  X = Width*0.35; Y = Height*0.6667
+LineTo  X = Width*0.65; Y = Height*0.8333
+LineTo  X = Width*0.35; Y = Height
