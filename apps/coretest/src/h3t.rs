@@ -853,6 +853,51 @@ fn h3_refusals(t: &mut T) {
         let _ = c.write(ctl, &[0x0d, 0x01, 0x05, 0x0d, 0x01, 0x02]);
     });
     t.eq("h3: a MAX_PUSH_ID lower than before is H3_ID_ERROR", code, Some(h3::H3_ID_ERROR));
+    // a request head finished only after its time ran out, before the server's timer ran: the
+    // bytes that finish it find it late (reset, H3_REQUEST_INCOMPLETE), no request handed on
+    let mut n = Net::new(quic_client(&p, "h3"), crate::tlst::pki(97));
+    n.p = crate::tlst::pki(97);
+    n.run(1000);
+    if let Some(s) = n.s.as_mut() {
+        s.set_head_timeout(Some(500_000));
+        let _ = s.take_events();
+    }
+    // datagrams both ways at this time, no timer run
+    let pump = |n: &mut Net<netpkt::quic::Conn>| {
+        let mut buf = alloc::vec![0u8; 1500];
+        for _ in 0..50 {
+            let mut moved = false;
+            while let Some((k, _)) = n.c.send(&mut buf, n.now) {
+                moved = true;
+                let mut d = buf[..k].to_vec();
+                if let Some(s) = n.s.as_mut() {
+                    s.recv(&mut d, caddr(), n.now);
+                }
+            }
+            if let Some(s) = n.s.as_mut() {
+                while let Some((k, _)) = s.send(&mut buf, n.now) {
+                    moved = true;
+                    let mut d = buf[..k].to_vec();
+                    n.c.recv(&mut d, saddr(), n.now);
+                }
+            }
+            if !moved {
+                break;
+            }
+        }
+    };
+    control(&mut n.c, &[]);
+    let late_id = n.c.open(true).unwrap_or(0);
+    let whole = headers_frame(&request("/late", "GET"));
+    let _ = n.c.write(late_id, &whole[..whole.len() / 2]);
+    pump(&mut n);
+    n.now += 600_000;
+    let _ = n.c.write(late_id, &whole[whole.len() / 2..]);
+    pump(&mut n);
+    let se = n.s.as_mut().map(|s| s.take_events()).unwrap_or_default();
+    let handed = se.iter().any(|e| matches!(e, Event::Headers { stream, .. } if *stream == late_id));
+    let reset = se.iter().any(|e| matches!(e, Event::Reset { stream, code: h3::H3_REQUEST_INCOMPLETE, .. } if *stream == late_id));
+    t.check(&format!("h3: a request head finished after its time, before the timer ran: reset, not handed on (handed {handed}, reset {reset})"), !handed && reset);
     // CANCEL_PUSH: one push ID and nothing more (else H3_FRAME_ERROR); any ID is past the limit
     // of a connection that allowed no push (H3_ID_ERROR)
     let (code, _) = raw(&p, &|c| {
@@ -1167,8 +1212,11 @@ fn netio_part(t: &mut T) {
         let mut scfg = netio::tls::ServerConfig::new(p.server.clone());
         scfg.alpn = alloc::vec![String::from("h3")];
         let cfg = netio::server::ServerConfig { read_ms: 500, ..netio::server::ServerConfig::default() };
-        let slow_handler: netio::server::Handler = Arc::new(|r: &netio::http::Request| {
+        let entered = Arc::new(core::sync::atomic::AtomicBool::new(false));
+        let e2 = entered.clone();
+        let slow_handler: netio::server::Handler = Arc::new(move |r: &netio::http::Request| {
             if r.target == "/block" {
+                e2.store(true, core::sync::atomic::Ordering::SeqCst);
                 plat::sleep_ms(3000);
             }
             netio::http::Response::new(200)
@@ -1187,7 +1235,11 @@ fn netio_part(t: &mut T) {
                     let held = c.open(true)?;
                     c.write_all(held, &headers_frame(&request("/block", "GET")))?;
                     c.finish(held)?;
-                    plat::sleep_ms(100);
+                    // the worker in the handler (its signal), then the late head
+                    let t0 = plat::time_us();
+                    while !entered.load(core::sync::atomic::Ordering::SeqCst) && plat::time_us() - t0 < 3_000_000 {
+                        plat::sleep_ms(2);
+                    }
                     let id = c.open(true)?;
                     let whole = headers_frame(&request("/x", "GET"));
                     c.write_all(id, &whole[..whole.len() / 2])?;
@@ -1217,17 +1269,21 @@ fn netio_part(t: &mut T) {
     // request reached the server (not to go again); a final head is the answer (open gives the
     // request, head reads it)
     let early = early_answer(&p, headers_frame(&fl(&[(":status", "103")])), false);
-    t.check(&format!("h3 netio: a 103 during the upload, then the connection's end: an error, not to go again ({:?})", early.as_ref().map(|e| (e.0.as_ref().err().map(|x| x.1), e.2))), matches!(early, Some((Err((_, false)), _, true))));
+    // (the connection's end, not a timeout: with Closed, false comes only after an answer the
+    // client took)
+    let closed = |e: &netio::client::HttpError| matches!(e, netio::client::HttpError::Net(n) if n.kind == plat::net::NetErrorKind::Reset);
+    t.check(&format!("h3 netio: a 103 during the upload (the client took it), then the connection's end: an error, not to go again ({:?})", early.as_ref().map(|e| (e.0.as_ref().err().map(|x| x.1), e.2, e.3))), matches!(&early, Some((Err((e, false)), _, true, 1)) if closed(e)));
     let mut answer = headers_frame(&fl(&[(":status", "200")]));
     answer.extend_from_slice(&[0x00, 0x02, b'o', b'k']);
     let early = early_answer(&p, answer, false);
-    t.check(&format!("h3 netio: a final head during the upload, then the connection's end: the answer is read ({:?})", early.as_ref().map(|e| (e.1, e.2))), matches!(early, Some((Ok(_), Some(Ok(200)), true))));
+    t.check(&format!("h3 netio: a final head during the upload, then the connection's end: the answer is read ({:?})", early.as_ref().map(|e| (e.1, e.2))), matches!(early, Some((Ok(_), Some(Ok(200)), true, _))));
     // a 103, then the server's refusal (H3_REQUEST_REJECTED: not processed, after a 1xx too,
     // RFC 9114 4.1.1): it may go again
     let early = early_answer(&p, headers_frame(&fl(&[(":status", "103")])), true);
-    // the server sent both, and the client saw the refusal: open's hint, or head's (a reset of
-    // REJECTED is the only Err with true there)
-    t.check(&format!("h3 netio: a 103, then H3_REQUEST_REJECTED: the request may go again ({:?})", early.as_ref().map(|e| (e.0.as_ref().err().map(|x| x.1), e.1, e.2))), matches!(early, Some((Err((_, true)), _, true)) | Some((Ok(_), Some(Err(true)), true))));
+    // the server sent both; the client took the 103 (its count of answers) and the refusal: open
+    // ends with Bad and the hint (only the refusal gives that pair -- the connection's end is a
+    // network error), or open gives the request and head ends with the hint
+    t.check(&format!("h3 netio: a 103, then H3_REQUEST_REJECTED: the client took both, the request may go again ({:?})", early.as_ref().map(|e| (e.0.as_ref().err().map(|x| (format!("{}", x.0), x.1)), e.1, e.2, e.3))), matches!(early, Some((Err((netio::client::HttpError::Bad, true)), _, true, 1)) | Some((Ok(_), Some(Err(true)), true, 1))));
     // the crate's Client over HTTP/3
     let mut client = netio::client::Client::new();
     let ca = p.ca.clone();
@@ -1353,7 +1409,7 @@ fn netio_part(t: &mut T) {
 /// (H3_REQUEST_REJECTED both ways), then ends the connection -> what open gave, and the head's
 /// status when it gave the request
 #[allow(clippy::type_complexity)]
-fn early_answer(p: &crate::tlst::Pki, answer: Vec<u8>, reject: bool) -> Option<(Result<u64, (netio::client::HttpError, bool)>, Option<Result<u16, bool>>, bool)> {
+fn early_answer(p: &crate::tlst::Pki, answer: Vec<u8>, reject: bool) -> Option<(Result<u64, (netio::client::HttpError, bool)>, Option<Result<u16, bool>>, bool, u64)> {
     use plat::net::{IpAddr, SocketAddr};
     let mut scfg = netio::tls::ServerConfig::new(p.server.clone());
     scfg.alpn = alloc::vec![String::from("h3")];
@@ -1395,14 +1451,15 @@ fn early_answer(p: &crate::tlst::Pki, answer: Vec<u8>, reject: bool) -> Option<(
             let deadline = Some(plat::time_us() + 5_000_000);
             let opened = c3.open(&rq, &alloc::vec![b'u'; 6 << 20], deadline);
             let head = opened.as_ref().ok().map(|id| c3.head(*id, deadline).map(|(s, _)| s).map_err(|e| e.1));
-            Some((opened, head))
+            // the answers the client itself took (the 103, a final head)
+            Some((opened, head, c3.test_answers()))
         }
         Err(_) => None,
     };
     if let Some(th) = th {
         th.join();
     }
-    out.map(|(o, h)| (o, h, sent.load(core::sync::atomic::Ordering::SeqCst)))
+    out.map(|(o, h, answers)| (o, h, sent.load(core::sync::atomic::Ordering::SeqCst), answers))
 }
 
 pub fn serve(port: u16) -> i32 {

@@ -58,11 +58,13 @@ pub(crate) struct H3 {
     idle_from: u64,
     /// callers holding it to open a request (Pool: not idle meanwhile)
     leases: usize,
+    /// a client: the answers (1xx and heads) that came for its requests, all told (tests)
+    answers: u64,
 }
 
 impl H3 {
     fn new(c: Conn) -> H3 {
-        H3 { h: core3::Conn::new(c, core3::Config::default()), rx: BTreeMap::new(), requests: VecDeque::new(), goaway: false, idle_from: plat::time_us(), leases: 0 }
+        H3 { h: core3::Conn::new(c, core3::Config::default()), rx: BTreeMap::new(), requests: VecDeque::new(), goaway: false, idle_from: plat::time_us(), leases: 0, answers: 0 }
     }
 }
 
@@ -97,6 +99,7 @@ impl Proto for H3 {
                         self.requests.push_back((stream, fields, end));
                     } else if let Some(rx) = self.rx.get_mut(&stream) {
                         rx.answered = true;
+                        self.answers += 1;
                         let status = fields.iter().find(|f| f.name == b":status").and_then(|f| core::str::from_utf8(&f.value).ok()).and_then(|s| s.parse().ok()).unwrap_or(0);
                         match crate::h2::headers_of(&fields) {
                             Some(h) => rx.head = Some((status, h)),
@@ -114,6 +117,7 @@ impl Proto for H3 {
                 E3::Informational { stream, .. } => {
                     if let Some(rx) = self.rx.get_mut(&stream) {
                         rx.answered = true;
+                        self.answers += 1;
                     }
                 }
                 E3::Data { .. } | E3::Trailers { .. } => {}
@@ -291,6 +295,13 @@ impl H3Client {
                 return Ok(total);
             }
         }
+    }
+
+    /// (tests) the answers (1xx and heads) that came for this connection's requests, all told,
+    /// gone requests' too
+    #[doc(hidden)]
+    pub fn test_answers(&self) -> u64 {
+        self.inner.st.lock().conn.answers
     }
 
     /// the request is done with: a stream not read to its end is cancelled

@@ -48714,6 +48714,9 @@ cfg.max_body; 413 past it), runs the handler and sends the answer as the stream 
   a 1xx included (processed or not, nobody knows: only an idempotent request should go
   again)
 - **`fn body(&self, id: u64, max: u64, deadline: Option<u64>, sink: &mut dyn FnMut(&[u8]) -> bool) -> Result<u64, HttpError>`**
+- **`fn test_answers(&self) -> u64`**
+  (tests) the answers (1xx and heads) that came for this connection's requests, all told,
+  gone requests' too
 - **`fn finish(&self, id: u64)`**
   the request is done with: a stream not read to its end is cancelled
 - **`fn idle_since(&self) -> Option<u64>`**
@@ -59809,6 +59812,8 @@ MAX_IN_FLIGHT_PACKETS: usize = 16_384
   - `lost_times: BTreeMap<u64, u64>` -- the send times of packets declared lost (by number): an ACK that names one late still
     breaks a run of losses of another space between (Conn's acknowledged send times); the
     latest MAX_LOST_TIMES, pruned with those times
+  - `lost_evicted: Option<(u64, u64)>` -- the earliest and latest send time of lost packets lost_times let go (past its limit): a
+    late ACK of one of them is not seen, so a run of losses across them is not judged
 
 ```rust
 /// the lost packets' send times a space keeps for late ACKs
@@ -59883,6 +59888,10 @@ MAX_LOST_TIMES: usize = 4096
   an ACK's ranges [low, high] -> the send times of packets among them that were declared
   lost before (taken out of lost_times: an ACK names them late); nothing of the bytes in
   flight changes (they left the count when lost)
+- **`fn lost_unknown_between(&self, from: u64, to: u64) -> bool`**
+  a lost packet whose send time lies between `from` and `to` may have been acknowledged
+  late without it being seen (its time let go past MAX_LOST_TIMES): no run of losses
+  between them is judged persistent on what is not known
 - **`fn persistent_over(&mut self, lost: &[(u64, SentPacket)], first_sample: Option<u64>, duration: u64) -> Option<(u64, u64)>`**
   lost packets (of one ACK or one timer) -> persistent congestion over this and earlier
   losses (RFC 9002 7.6): two ack-eliciting packets sent after the first RTT sample more

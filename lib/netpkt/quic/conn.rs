@@ -2417,7 +2417,8 @@ impl Conn {
     /// a packet sent strictly between the two times was acknowledged, in any space
     fn acked_between(&self, from: u64, to: u64) -> bool {
         let l = &self.acked_times.list;
-        l.get(l.partition_point(|r| r.1 <= from.saturating_add(1))).is_some_and(|&(s, _)| s.max(from + 1) < to)
+        // (or perhaps: a lost packet between them whose late ACK a space could not keep track of)
+        l.get(l.partition_point(|r| r.1 <= from.saturating_add(1))).is_some_and(|&(s, _)| s.max(from + 1) < to) || self.spaces.iter().any(|s| s.flight.lost_unknown_between(from, to))
     }
 
     /// acknowledged send times below the earliest packet in flight, the earliest start of a run a
@@ -2431,12 +2432,16 @@ impl Conn {
                 // a late ACK of a packet lost before the floor breaks nothing that counts
                 for s in self.spaces.iter_mut() {
                     s.flight.lost_times.retain(|_, t| *t >= f);
+                    if s.flight.lost_evicted.is_some_and(|(_, hi)| hi < f) {
+                        s.flight.lost_evicted = None;
+                    }
                 }
             }
             None => {
                 self.acked_times = Ranges::new();
                 for s in self.spaces.iter_mut() {
                     s.flight.lost_times.clear();
+                    s.flight.lost_evicted = None;
                 }
             }
         }

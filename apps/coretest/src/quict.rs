@@ -171,6 +171,16 @@ fn frames(t: &mut T) {
     let late = sl.take_late(&[(1, 1)]);
     let again = sl.take_late(&[(1, 1)]);
     t.check(&format!("quic recovery: a late ACK of a lost packet gives its send time, once, and leaves the packets in flight (lost {lost:?}, {late:?} then {again:?}, in flight {in_flight} then {})", sl.ack_eliciting_in_flight), lost.contains(&1) && late == alloc::vec![101] && again.is_empty() && sl.ack_eliciting_in_flight == in_flight);
+    // more lost packets than lost_times keeps: the times it lets go are known as a span in
+    // which a late ACK may have gone unseen (no run across it judged on that), not forgotten
+    let mut so = netpkt::quic::recovery::Space::default();
+    let many = netpkt::quic::recovery::MAX_LOST_TIMES as u64 + 10;
+    for pn in 0..many + 3 {
+        so.on_sent(pn, sent(1000 + pn));
+    }
+    let r = so.on_ack(&[(many, many + 2)], 0, 1100, &mut netpkt::quic::recovery::Rtt::default(), 0);
+    let kept = so.lost_times.len();
+    t.check(&format!("quic recovery: past MAX_LOST_TIMES the lost times let go are kept as a span ({} lost, {kept} kept, span {:?}): a late ACK there may break a run", r.lost.len(), so.lost_evicted), r.lost.len() as u64 == many && kept == netpkt::quic::recovery::MAX_LOST_TIMES && so.lost_unknown_between(1000, 1003) && !so.lost_unknown_between(1000 + many, 1000 + many + 5));
     // a packet sent under an earlier path's congestion state: acknowledged, no RTT sample for
     // the path in use now
     let mut sg = netpkt::quic::recovery::Space::default();

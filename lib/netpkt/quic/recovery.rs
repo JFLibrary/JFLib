@@ -89,6 +89,9 @@ pub struct Space {
     /// breaks a run of losses of another space between (Conn's acknowledged send times); the
     /// latest MAX_LOST_TIMES, pruned with those times
     pub lost_times: BTreeMap<u64, u64>,
+    /// the earliest and latest send time of lost packets lost_times let go (past its limit): a
+    /// late ACK of one of them is not seen, so a run of losses across them is not judged
+    pub lost_evicted: Option<(u64, u64)>,
 }
 
 /// the lost packets' send times a space keeps for late ACKs
@@ -325,6 +328,13 @@ impl Space {
         out
     }
 
+    /// a lost packet whose send time lies between `from` and `to` may have been acknowledged
+    /// late without it being seen (its time let go past MAX_LOST_TIMES): no run of losses
+    /// between them is judged persistent on what is not known
+    pub fn lost_unknown_between(&self, from: u64, to: u64) -> bool {
+        self.lost_evicted.is_some_and(|(lo, hi)| hi > from && lo < to)
+    }
+
     /// the lowest packet acknowledged above pn
     fn acked_above(&self, pn: u64) -> Option<u64> {
         let l = &self.acked_rec.list;
@@ -414,7 +424,9 @@ impl Space {
                     }
                     self.lost_times.insert(pn, p.time);
                     if self.lost_times.len() > MAX_LOST_TIMES {
-                        self.lost_times.pop_first();
+                        if let Some((_, t)) = self.lost_times.pop_first() {
+                            self.lost_evicted = Some(self.lost_evicted.map_or((t, t), |(lo, hi)| (lo.min(t), hi.max(t))));
+                        }
                     }
                     lost.push((pn, p));
                 }
@@ -431,6 +443,9 @@ impl Space {
         self.loss_time = None;
         self.last_ack_eliciting = None;
         self.ack_eliciting_in_flight = 0;
+        // no ACK of the space comes any more: its lost packets' times say nothing either
+        self.lost_times.clear();
+        self.lost_evicted = None;
         core::mem::take(&mut self.sent).into_values().collect()
     }
 }

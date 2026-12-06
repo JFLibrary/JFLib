@@ -354,6 +354,9 @@ impl Conn {
 
     pub fn recv(&mut self, d: &mut [u8], from: Addr, now: u64) {
         self.q.recv(d, from, now);
+        // heads late by now go before what came is read (bytes that finish one after its time
+        // do not save it, whenever the timer would have run)
+        self.expire_heads(now);
         self.process(now);
     }
 
@@ -373,8 +376,12 @@ impl Conn {
 
     pub fn on_timeout(&mut self, now: u64) {
         self.q.on_timeout(now);
+        self.expire_heads(now);
         self.process(now);
-        // request heads not whole in time: those streams go (the connection stays)
+    }
+
+    /// request heads not whole in time: those streams go (the connection stays)
+    fn expire_heads(&mut self, now: u64) {
         if let Some(to) = self.head_timeout {
             let late: Vec<u64> = self.heads_waiting().into_iter().filter(|(_, since)| now >= since.saturating_add(to)).map(|(id, _)| id).collect();
             for id in late {
