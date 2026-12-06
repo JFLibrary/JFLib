@@ -7,6 +7,7 @@ pub(crate) mod clipboard_codec_checks;
 pub(crate) mod compat_checks;
 pub(crate) mod editor_checks;
 pub(crate) mod fragment_checks;
+pub(crate) mod fuzz_checks;
 pub(crate) mod indent_checks;
 pub(crate) mod library_checks;
 pub(crate) mod library_io_checks;
