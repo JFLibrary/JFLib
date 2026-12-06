@@ -83243,7 +83243,8 @@ EARLY_MAX: usize = 512 * 1024
   round trip): its chunks are due again, but the packet stays remembered, so an ack that
   comes after all still marks them done (a review of #72: they went again, and again after it)
 - **`fn lost(&mut self, seq: u16)`**
-  packet `seq` did not reach the peer: its chunks are due again (UDP)
+  packet `seq` did not reach the peer: its chunks are due again (UDP), those whose latest
+  attempt it was
 
 - **`struct Receiver`**
   what a connection takes in reliably

@@ -559,15 +559,23 @@ beratend, Durchsetzen als Option.
   die Behebung scheitert. Die Behebung der Proben zeigte eine Lücke im TCP Reno des Tests: Es setzte seine Zeitgrenze bei
   jedem teilweisen Ack neu statt nur beim ersten (RFC 6582 3.2) und reparierte nach einem Schwall von Verlusten 20 s lang
   ein Loch je Umlauf; netchans Stöße hatten das verdeckt. Mit der Regel des RFC liegt netchan neben TCP auf sieben
-  Leitungen von 0,5 bis 3 MB/s zwischen 0,84 und 1,23 (mit den alten Proben bei 3 MB/s 2,7; Stand nach der Regel von
-  Karn im TCP des Tests, unten).
+  Leitungen von 0,5 bis 3 MB/s zwischen 0,84 und 1,23 (mit den alten Proben bei 3 MB/s 2,7). Seit beide Seiten genauer
+  sind (netchan schickt ein Stück nicht wieder, weil ein älterer Versuch verloren ist; das TCP des Tests bestätigt ein
+  Segment, das eine Lücke teilweise schließt, sofort), streut es auf neun Leitungen von 0,5 bis 4 MB/s zwischen 0,55 und
+  1,79: Zwei Flüsse an einer Drop-Tail-Warteschlange ohne SACK hängen stark von der Phase ab, in der ihre Verluste
+  fallen.
 - **Gefunden im Review (github-actions):** Ein Paket, das früh als verloren galt, vergaß der zuverlässige Teilkanal; kam
   sein Ack doch noch, schickte er die Stücke trotzdem wieder (bei Umordnung ständig). Proben gingen auch an einem Pacer
   im Minus vorbei, nicht nur an einem vollen Fenster. Beides hat eine Prüfung in `cc`, die ohne die Behebung scheitert.
 - **Gefunden im Review (CodeRabbit, auf #74):** Ein einzelner Verlust eines Acks und einer eines späteren Ticks trafen
   sich nie, also kein anhaltender Stau (geprüft: zwei Blicke, ein Verlust je Blick). Das TCP Reno des Tests maß nach
   einem Go-back-N die Umlaufzeit an wiederholten Segmenten, gegen die Regel von Karn; es misst jetzt nur Segmente, die
-  zum ersten Mal gehen.
+  zum ersten Mal gehen. In der nächsten Runde: Eine Prüfung mit zwei nahen Verlusten vergaß sie, und ein dritter später
+  fand keinen Anfang mehr; ein Verlust, dessen Ack spät kam, blieb Grenze eines Zeitraums; ein spätes Ack eines früh
+  verlorenen Pakets beendete die Proben nicht; der Verlust eines älteren Versuchs machte ein Stück noch einmal fällig,
+  das sein Zeitlimit schon wieder geschickt hatte. Jedes hat eine Prüfung in `cc`, die ohne die Behebung scheitert. Das
+  TCP des Tests bestätigt ein Segment, das eine Lücke teilweise schließt, jetzt sofort (RFC 5681 4.2), und der zweite
+  netchan-Fluss beginnt erst, wenn der erste 5 s allein war.
 - **Was die App sieht:** `congestion()` am Client und `congestion(id)` am Server: Fenster, Bytes unterwegs, die Rate des
   Pacings, Umlaufzeit und kleinste Umlaufzeit, Slow Start, Zahl der beantworteten Verluste und der verlorenen Pakete. Ein
   Spiel kann daran die Größe oder Rate seiner Schnappschüsse ausrichten. `congestion_limits_send` (Vorgabe aus) lässt
@@ -622,7 +630,7 @@ braucht rund 70 Pakete je Sekunde je Client, 300 lassen Luft für Stöße.
 | sim | 226 | der Kanal auf einem simulierten Netz mit virtueller Uhr (siehe unten) |
 | reliable | 53 | der zuverlässige Teilkanal auf demselben simulierten Netz (seit U10, siehe unten) |
 | frag | 153 | unzuverlässige Nachrichten in Stücken auf demselben simulierten Netz (seit U28a, siehe unten) |
-| cc | 47 | die Staukontrolle an einem Engpass gegen ein TCP Reno (seit U28b, siehe unten) |
+| cc | 52 | die Staukontrolle an einem Engpass gegen ein TCP Reno (seit U28b, siehe unten) |
 | udp | 23 | Kanal über UDP auf Loopback (IPv4, IPv6): 2000 Echos bis 1200 Bytes, alle geliefert, Grenzen der Nutzlast, 12 zuverlässige Nachrichten bis 100 KB hin und zurück, 40 unzuverlässige von 1201 Bytes bis 64 KiB in Stücken hin und zurück, Trennen, Stopp des Servers (`BYE_SHUTDOWN`), Clients ohne `poll` laufen ab, `max_connections`, fremde Protokoll-Id, der statische Schlüssel (der richtige verbindet und hat ein Echo, ein anderer endet mit `ServerKey`), niemand da (`ConnectTimeout`), die Berechtigungen (192.0.2.1 und 0.0.0.0:45678 abgelehnt) |
 | wschan | 25 | Kanal über WebSocket: 2000 Echos bis 8000 Bytes in Reihenfolge, 60 KB am Stück, 12 zuverlässige Nachrichten hin und zurück, Trennen; Nachrichten in Stücken an der Grenze der Warteschlangen (`NotConnected` vor `Connected`, `Size` statt `Backlog`, die größte passende hin und zurück); 12 UDP- und 12 WebSocket-Clients an einem Server mit je 200 Echos; falscher Pfad; Berechtigungen; der WebSocket-Typ von `netchan` gegen den Echo-Server von `netio` |
 | fuzz | 10 | 2,22 Mio. Fälle mit festem Seed (siehe unten) |
@@ -672,14 +680,15 @@ Laufzeit, zufälliger Verlust hinter der Warteschlange; 28 Bytes IP und UDP je D
 TCP-Flüsse sich die Leitung teilen. Die unabhängige Referenz ist ein TCP Reno aus dem Lehrbuch im Test: Slow Start und
 Congestion Avoidance nach RFC 5681, Fast Recovery nach RFC 6582 (die Zeitgrenze nur beim ersten teilweisen Ack neu,
 3.2), Zeitgrenze nach RFC 6298 mit Go-back-N (die Umlaufzeit nach Karn nur an Segmenten, die zum ersten Mal gehen), ein Empfänger,
-der jedes zweite Segment oder nach 40 ms bestätigt. Gemessen (je 45 bis 60 s simuliert):
+der jedes zweite Segment oder nach 40 ms bestätigt, ein Segment außer der Reihe oder eines, das eine Lücke ganz oder
+teilweise schließt, sofort (RFC 5681 4.2). Gemessen (je 45 bis 60 s simuliert):
 
 | Fall | Ergebnis |
 | --- | --- |
 | allein, 1 MB/s, 40 ms, Puffer 1 BDP | 946 kB/s Nutzlast (die Leitung voll), Fenster um 65 KB, keine Pakete vom Server verworfen |
 | 64 kB/s mit den Vorgaben | festes Tempo: 56 % an der Warteschlange verloren, 56 kB/s; NewReno: 2,7 %, 60 kB/s |
-| neben TCP Reno, 1 MB/s / 40 ms, 2 MB/s / 80 ms, 3 MB/s / 80 ms | Verhältnis 1,20, 0,76 und 1,15 auf der Leitung (Jain 0,992, 0,981 und 0,995) |
-| zwei netchan-Flüsse, 1 MB/s | 496 und 451 kB/s (Jain 0,998) |
+| neben TCP Reno, 1 MB/s / 40 ms, 2 MB/s / 80 ms, 3 MB/s / 80 ms | Verhältnis 1,05, 0,70 und 0,55 auf der Leitung (Jain 0,999, 0,969 und 0,924) |
+| zwei netchan-Flüsse, 1 MB/s, der zweite 5 s später | 511 und 436 kB/s (Jain 0,994) |
 | Rate 1 → 0,5 → 1 MB/s | 475 kB/s bei der Hälfte (0,3 % Verlust), 945 kB/s danach |
 | 1 % zufälliger Verlust, 40 ms | netchan 378 kB/s, TCP Reno allein 392 kB/s (die Formel von Mathis: 272 bis 325) |
 | 100 MB/s mit den Vorgaben | 130 kB/s (`reliable_bytes_per_s` 131), nichts vom Server verworfen |

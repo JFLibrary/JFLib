@@ -6,7 +6,8 @@
 // 6582 3.2 says, only the first partial ack of a fast recovery resets its timer (RFC 3782's
 // "Impatient" variant): resetting it on every one, as before the review of #72, left the model
 // repairing one hole a round trip for 20 s after a burst of losses.  Only segments sent for the
-// first time are timed (Karn), also after a go-back-N.
+// first time are timed (Karn), also after a go-back-N, and a segment that fills all or part of a gap
+// is acknowledged at once (RFC 5681 4.2).
 //
 //   alone, netchan's reliable channel fills the link; on a slow link NewReno loses far less than
 //   the fixed pace of before; beside a TCP Reno flow each gets a fair share, two netchan flows too;
@@ -275,7 +276,9 @@ impl Tcp {
     fn on_seg(&mut self, seg: u64, now: u64) {
         if seg == self.rcv_nxt {
             self.rcv_nxt += 1;
-            let mut filled = false;
+            // (a segment that fills all or part of a gap is acknowledged at once, RFC 5681 4.2;
+            // CodeRabbit on #74: only one that filled up to a buffered segment was)
+            let mut filled = !self.ooo.is_empty();
             while self.ooo.remove(&self.rcv_nxt) {
                 self.rcv_nxt += 1;
                 filled = true;
@@ -681,11 +684,16 @@ fn fairness(c: &mut Ctx, secs: u64) {
         c.check(nw + tw >= 0.8 * rate, || format!("fair {}: together {:.0} of {:.0} B/s", label, nw + tw, rate));
         crate::out(&format!("  cc fair against TCP Reno, {}: netchan {:.0} kB/s, TCP {:.0} kB/s on the wire (ratio {:.2}, Jain {:.3})\n", label, nw / 1e3, tw / 1e3, ratio, jain(&[nw, tw])));
     }
-    // two netchan flows, one starting later
+    // two netchan flows, the second starting when the first has had the link to itself for 5 s (it
+    // must take its share from a flow that holds the window; CodeRabbit on #74: both started at once)
     let mut net = Net::new(4, 1e6, 20_000, 40_000, bulk_server());
     net.client(bulk_client(), 1 << 20);
-    net.client(bulk_client(), 1 << 20);
     if !c.check(net.settle(), || String::from("two flows: no connection")) {
+        return;
+    }
+    net.run(5, 250);
+    net.client(bulk_client(), 1 << 20);
+    if !c.check(net.settle(), || String::from("two flows: the second did not connect")) {
         return;
     }
     net.run(secs, 250);
@@ -916,6 +924,75 @@ fn conn_rules(c: &mut Ctx) {
     e.tick(800_000);
     let two = e.congestion().unwrap_or_default();
     c.check(one.lost == 1 && two.lost == 2 && two.window == 2 * mds as u64, || format!("conn: losses of two looks: {:?} after the ack, {:?} after the tick", one, two));
+    // a loss acknowledged after all is no bound of a period (CodeRabbit on #74): p1 lost alone, its
+    // ack comes late, then p2 is lost 620 ms after it
+    let mut e = Conn::new(1, false, set, 0).with_congestion(mds);
+    let s0 = e.write_data(b"x", 0, &mut out);
+    e.on_data(0, s0, 0, &[], 50_000);
+    let _ = e.write_data(&[2u8; 100], 100_000, &mut out);
+    let _ = e.write_data(&[2u8; 100], 720_000, &mut out);
+    let p3 = e.write_data(&[2u8; 100], 730_000, &mut out);
+    e.on_data(1, p3, 0, &[], 760_000);
+    e.on_data(2, p3, 0b10, &[], 770_000);
+    e.tick(800_000);
+    let late = e.congestion().unwrap_or_default();
+    c.check(late.window > 2 * mds as u64, || format!("conn: a loss acknowledged late is no bound: {:?}", late));
+    // two close losses in one look, a third 620 ms after the first in the next: persistent (the
+    // period stays open across looks; CodeRabbit on #74: the first look forgot its two)
+    let mut e = Conn::new(1, false, set, 0).with_congestion(mds);
+    let s0 = e.write_data(b"x", 0, &mut out);
+    e.on_data(0, s0, 0, &[], 50_000);
+    let _ = e.write_data(&[2u8; 100], 100_000, &mut out);
+    let _ = e.write_data(&[2u8; 100], 110_000, &mut out);
+    let _ = e.write_data(&[2u8; 100], 720_000, &mut out);
+    let p4 = e.write_data(&[2u8; 100], 730_000, &mut out);
+    e.on_data(1, p4, 0, &[], 760_000);
+    let one = e.congestion().unwrap_or_default();
+    e.tick(800_000);
+    let two = e.congestion().unwrap_or_default();
+    c.check(one.lost == 2 && one.window > 2 * mds as u64 && two.lost == 3 && two.window == 2 * mds as u64, || format!("conn: a period over two looks: {:?} after the ack, {:?} after the tick", one, two));
+    // a chunk sent again by its timeout: the loss of its older packet does not make it due a third
+    // time (CodeRabbit on #74)
+    let mut f = Conn::new(1, false, set, 0).with_congestion(mds);
+    let s0 = f.write_data(b"x", 0, &mut out);
+    f.on_data(0, s0, 0, &[], 50_000);
+    let _ = f.send_reliable(&[4u8; 100], 1200 - reliable::CHUNK_HEAD);
+    let a1 = f.write_reliable(60_000, 1200, &mut out);
+    let b1 = f.write_reliable(400_000, 1200, &mut out);
+    let _ = f.send_reliable(&vec![5u8; 2000], 1200 - reliable::CHUNK_HEAD);
+    let (x1, x2) = (f.write_reliable(400_000, 1200, &mut out), f.write_reliable(400_000, 1200, &mut out));
+    if let Some(x2) = x2 {
+        f.on_data(1, x2, 0b1, &[], 450_000);
+    }
+    let third = f.write_reliable(450_000, 1200, &mut out);
+    c.check(a1.is_some() && b1.is_some() && x1.is_some() && x2.is_some() && third.is_none(), || format!("conn: a chunk sent again by its timeout, its first packet lost: {:?} {:?} {:?} {:?}, a third time {:?}", a1, b1, x1, x2, third));
+    // probes used up; a late ack of a packet declared lost early ends them (CodeRabbit on #74: only
+    // an ack of a packet still in flight did)
+    let mut g = Conn::new(1, false, set, 0).with_congestion(mds);
+    let s0 = g.write_data(b"x", 0, &mut out);
+    g.on_data(0, s0, 0, &[], 50_000);
+    let _ = g.send_reliable(&vec![6u8; 100_000], 1200 - reliable::CHUNK_HEAD);
+    let mut xs = Vec::new();
+    while let Some(s) = g.write_reliable(60_000, 1200, &mut out) {
+        xs.push(s);
+    }
+    if let Some(&last) = xs.last() {
+        g.on_data(1, last, 0, &[], 110_000);
+    }
+    while g.write_reliable(110_000, 1200, &mut out).is_some() {}
+    let t = 1_200_000;
+    g.tick(t);
+    let mut probes = 0;
+    while probes < 10 && g.write_reliable(t, 1200, &mut out).is_some() {
+        probes += 1;
+    }
+    let blocked = g.write_reliable(t, 1200, &mut out).is_none();
+    if let Some(&x0) = xs.first() {
+        g.on_data(2, x0, 0, &[], t);
+    }
+    let freed = g.write_reliable(t, 1200, &mut out).is_some();
+    // (the pacer lets ordinary packets go first, then two probes)
+    c.check(xs.len() >= 10 && probes >= 2 && blocked && freed, || format!("conn: a late ack of a packet lost early: {} sent, {} probes, blocked {}, a probe again after the ack {}", xs.len(), probes, blocked, freed));
     // a packet declared lost early (three newer acknowledged) whose ack comes after all: its chunks
     // are not sent again (a review of #72: the packet was forgotten, the late ack found nothing)
     let mut b = Conn::new(1, false, set, 0).with_congestion(mds);
