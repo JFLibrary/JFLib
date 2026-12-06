@@ -14,9 +14,9 @@ prompt.it: Molla elicoidale di compressione secondo ISO 2162-1 in vista o sempli
 prompt.fr: Ressort hélicoïdal de compression selon l'ISO 2162-1 en vue ou simplifié, à l'échelle selon diamètre extérieur, longueur et nombre de spires.
 keywords.de: Druckfeder, Schraubenfeder, Feder, Spiralfeder, ISO 2162, DIN 2095
 keywords.en: compression spring, helical spring, coil spring, spring, ISO 2162
-keywords.es: resorte de compresión, resorte helicoidal, muelle, ISO 2162
-keywords.it: molla di compressione, molla elicoidale, molla, ISO 2162
-keywords.fr: ressort de compression, ressort hélicoïdal, ressort, ISO 2162
+keywords.es: resorte de compresión, resorte helicoidal, muelle, ISO 2162, ingeniería mecánica
+keywords.it: molla di compressione, molla elicoidale, molla, ISO 2162, ingegneria meccanica
+keywords.fr: ressort de compression, ressort hélicoïdal, ressort, ISO 2162, construction mécanique
 line_style: Connector
 fill_style: Normal
 text_style: Normal

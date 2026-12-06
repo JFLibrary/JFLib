@@ -14,9 +14,9 @@ prompt.it: Grano con intaglio a punta piana secondo ISO 4766 in vista laterale, 
 prompt.fr: Vis sans tête fendue à bout plat selon l'ISO 4766 en vue de côté, à l'échelle selon filetage et longueur.
 keywords.de: Gewindestift, Madenschraube, Schlitz, ISO 4766, DIN 551, Normteil
 keywords.en: set screw, grub screw, slotted, ISO 4766, standard part
-keywords.es: prisionero, tornillo sin cabeza, ranurado, ISO 4766
-keywords.it: grano, vite senza testa, intaglio, ISO 4766
-keywords.fr: vis sans tête, vis pointeau, fendue, ISO 4766
+keywords.es: prisionero, tornillo sin cabeza, ranurado, ISO 4766, pieza normalizada
+keywords.it: grano, vite senza testa, intaglio, ISO 4766, parte normalizzata
+keywords.fr: vis sans tête, vis pointeau, fendue, ISO 4766, pièce normalisée
 line_style: Connector
 fill_style: Normal
 text_style: Normal

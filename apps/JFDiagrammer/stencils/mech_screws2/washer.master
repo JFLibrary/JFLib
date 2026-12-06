@@ -13,9 +13,9 @@ prompt.it: Rondella piana secondo ISO 7089 in vista laterale, in scala; la filet
 prompt.fr: Rondelle plate selon l'ISO 7089 en vue de côté, à l'échelle ; le filetage de la vis dans les données.
 keywords.de: Scheibe, Unterlegscheibe, U-Scheibe, ISO 7089, DIN 125, Normteil
 keywords.en: washer, plain washer, flat washer, ISO 7089, standard part
-keywords.es: arandela, arandela plana, ISO 7089, pieza normalizada
-keywords.it: rondella, rondella piana, ISO 7089, parte normalizzata
-keywords.fr: rondelle, rondelle plate, ISO 7089, pièce normalisée
+keywords.es: arandela, arandela plana, ISO 7089, pieza normalizada, elemento de unión
+keywords.it: rondella, rondella piana, ISO 7089, parte normalizzata, elemento di collegamento
+keywords.fr: rondelle, rondelle plate, ISO 7089, pièce normalisée, élément de fixation
 line_style: Connector
 fill_style: Normal
 text_style: Normal

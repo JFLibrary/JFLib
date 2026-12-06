@@ -8,7 +8,7 @@
 # ISO 4032 (nut) and ISO 4762 (socket head), tables in parts.py.
 
 from make_pid import T, Choice
-from parts import Part, table, HEX_S, HEX_K, HEX_E, NUT_M, CAP_DK, LANGS
+from parts import KW_PARTS, fill_keywords, Part, table, HEX_S, HEX_K, HEX_E, NUT_M, CAP_DK, LANGS
 
 SYMBOLS = []
 
@@ -146,3 +146,4 @@ cap = Part(
 cap.body([(0, 0), ("User.D", 0), ("User.D", "Height"), (0, "Height")])
 shank(cap, "User.D", "User.B")
 add(cap)
+fill_keywords(SYMBOLS, KW_PARTS)

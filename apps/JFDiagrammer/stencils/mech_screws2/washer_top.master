@@ -14,9 +14,9 @@ prompt.it: Rondella piana secondo ISO 7089 vista dall'alto, in scala: anello con
 prompt.fr: Rondelle plate selon l'ISO 7089 vue de dessus, à l'échelle : anneau avec son trou et les axes.
 keywords.de: Scheibe, Unterlegscheibe, Draufsicht, ISO 7089, Normteil
 keywords.en: washer, plain washer, top view, ISO 7089, standard part
-keywords.es: arandela, vista superior, ISO 7089
-keywords.it: rondella, vista dall'alto, ISO 7089
-keywords.fr: rondelle, vue de dessus, ISO 7089
+keywords.es: arandela, vista superior, ISO 7089, pieza normalizada, elemento de unión
+keywords.it: rondella, vista dall'alto, ISO 7089, parte normalizzata, elemento di collegamento
+keywords.fr: rondelle, vue de dessus, ISO 7089, pièce normalisée, élément de fixation
 line_style: Connector
 fill_style: Normal
 text_style: Normal

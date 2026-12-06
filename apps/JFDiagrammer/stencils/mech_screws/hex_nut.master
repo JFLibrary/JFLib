@@ -14,9 +14,9 @@ prompt.it: Dado esagonale secondo ISO 4032 visto sugli spigoli, in scala; la fil
 prompt.fr: Écrou hexagonal selon l'ISO 4032 vu sur les angles, à l'échelle ; le filetage dans les données.
 keywords.de: Sechskantmutter, Mutter, Sechskant, ISO 4032, DIN 934, Normteil
 keywords.en: hexagon nut, nut, hex nut, ISO 4032, standard part
-keywords.es: tuerca hexagonal, tuerca, ISO 4032, pieza normalizada
-keywords.it: dado esagonale, dado, ISO 4032, parte normalizzata
-keywords.fr: écrou hexagonal, écrou, ISO 4032, pièce normalisée
+keywords.es: tuerca hexagonal, tuerca, ISO 4032, pieza normalizada, elemento de unión
+keywords.it: dado esagonale, dado, ISO 4032, parte normalizzata, elemento di collegamento
+keywords.fr: écrou hexagonal, écrou, ISO 4032, pièce normalisée, élément de fixation
 line_style: Connector
 fill_style: Normal
 text_style: Normal

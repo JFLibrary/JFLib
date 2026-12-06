@@ -1,0 +1,230 @@
+# Erzeugt von stencils/make_mech.py (JD41) -- nicht von Hand ändern.
+# Bruchkante (ISO 128-2 Linie 01.1: dünne Freihandlinie oder dünne Linie mit Zickzack; S-Bruch einer Vollwelle als
+# herkömmliche Darstellung): Stab d x Länge, die Kanten sichtbar, die Bruchlinie dünn; die Zickzacklinie ragt 2 mm
+# über den Umriss.  Der S-Bruch: zwei Bögen und die innere Linse (Deutung, ohne Schraffur).  Visio: Ausschnitt.
+master: Break line
+name.de: Bruchkante
+name.en: Break line
+name.es: Línea de rotura
+name.it: Linea di interruzione
+name.fr: Ligne de rupture
+prompt.de: Abgebrochenes Werkstück nach ISO 128 mit Bruchlinie als Freihandlinie, Zickzacklinie oder S-Bruch einer Welle, maßstäblich aus Durchmesser und Länge.
+prompt.en: Broken-off part to ISO 128 with the break as a freehand line, a zigzag line or the S break of a shaft, to scale from diameter and length.
+prompt.es: Pieza interrumpida según ISO 128 con línea de rotura a mano alzada, en zigzag o rotura en S de un eje, a escala según diámetro y longitud.
+prompt.it: Pezzo interrotto secondo ISO 128 con linea a mano libera, a zigzag o rottura a S di un albero, in scala da diametro e lunghezza.
+prompt.fr: Pièce interrompue selon l'ISO 128 avec ligne de rupture à main levée, en zigzag ou rupture en S d'un arbre, à l'échelle.
+keywords.de: Bruchkante, Bruchlinie, Ausbruch, Freihandlinie, Zickzacklinie, ISO 128, Ausschnitt
+keywords.en: break line, break, partial view, freehand line, zigzag line, ISO 128
+keywords.es: línea de rotura, rotura, vista parcial, línea a mano alzada, zigzag, ISO 128
+keywords.it: linea di interruzione, rottura, vista parziale, linea a mano libera, zigzag, ISO 128
+keywords.fr: ligne de rupture, rupture, vue partielle, trait à main levée, zigzag, ISO 128
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = GUARD(User.LL)
+Height = GUARD(User.DD)
+LockWidth = 1
+LockHeight = 1
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+SelectMode = 0
+DisplayMode = 1
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories: Value = "Mechanical;Part"
+# 0 Freihand, 1 Zickzack, 2 S-Bruch
+V: Value = MAX(0,LOOKUP(Prop.View,Prop.View.Format))
+# Durchmesser oder Höhe
+DD: Value = MAX(Prop.Diam*1 mm,1 mm)
+# Länge
+LL: Value = MAX(Prop.SLength*1 mm,2 mm)
+# Zacke
+Z: Value = MIN(Height*0.15,2.5 mm)
+# Ausbauchung des S-Bruchs
+SB: Value = Height*0.18
+
+[Property]
+Diam: Type = 2
+      Label.de = "Durchmesser / Höhe (mm)"
+      Label.en = "Diameter / height (mm)"
+      Label.es = "Diámetro / altura (mm)"
+      Label.it = "Diametro / altezza (mm)"
+      Label.fr = "Diamètre / hauteur (mm)"
+      Prompt.de = "Durchmesser der Welle"
+      Prompt.en = "Diameter of the shaft"
+      Prompt.es = "Diámetro del eje"
+      Prompt.it = "Diametro dell'albero"
+      Prompt.fr = "Diamètre de l'arbre"
+      Value = 20
+SLength: Type = 2
+         Label.de = "Länge (mm)"
+         Label.en = "Length (mm)"
+         Label.es = "Longitud (mm)"
+         Label.it = "Lunghezza (mm)"
+         Label.fr = "Longueur (mm)"
+         Prompt.de = "Gezeichnete Länge des Wellenstücks"
+         Prompt.en = "Drawn length of the shaft piece"
+         Prompt.es = "Longitud dibujada del tramo de eje"
+         Prompt.it = "Lunghezza disegnata del tratto d'albero"
+         Prompt.fr = "Longueur dessinée du tronçon d'arbre"
+         Value = 40
+View: Type = 1
+      Label.de = "Darstellung"
+      Label.en = "Representation"
+      Label.es = "Representación"
+      Label.it = "Rappresentazione"
+      Label.fr = "Représentation"
+      Prompt.de = "Schnitt mit Ringen und Wälzkörper, oder vereinfacht nach ISO 8826-1 (Kreuz)"
+      Prompt.en = "Section with rings and rolling element, or simplified to ISO 8826-1 (cross)"
+      Prompt.es = "Sección con anillos y elemento rodante, o simplificada según ISO 8826-1 (cruz)"
+      Prompt.it = "Sezione con anelli e corpo volvente, o semplificata secondo ISO 8826-1 (croce)"
+      Prompt.fr = "Coupe avec bagues et élément roulant, ou simplifiée selon l'ISO 8826-1 (croix)"
+      Format.de = "Freihand;Zickzack;Welle (S-Bruch)"
+      Format.en = "Freehand;Zigzag;Round shaft (S break)"
+      Format.es = "A mano alzada;Zigzag;Eje redondo (rotura en S)"
+      Format.it = "A mano libera;Zigzag;Albero tondo (rottura a S)"
+      Format.fr = "À main levée;Zigzag;Arbre rond (rupture en S)"
+      Value = INDEX(0,Prop.View.Format)
+
+[Actions]
+View: Action = 0
+      Menu.de = "Darstellung"
+      Menu.en = "Representation"
+      Menu.es = "Representación"
+      Menu.it = "Rappresentazione"
+      Menu.fr = "Représentation"
+View0: Action = SETF(GETREF(Prop.View),"INDEX(0,Prop.View.Format)")
+       Checked = User.V=0; FlyoutChild = TRUE
+       Menu.de = "Freihand"
+       Menu.en = "Freehand"
+       Menu.es = "A mano alzada"
+       Menu.it = "A mano libera"
+       Menu.fr = "À main levée"
+View1: Action = SETF(GETREF(Prop.View),"INDEX(1,Prop.View.Format)")
+       Checked = User.V=1; FlyoutChild = TRUE
+       Menu.de = "Zickzack"
+       Menu.en = "Zigzag"
+       Menu.es = "Zigzag"
+       Menu.it = "Zigzag"
+       Menu.fr = "Zigzag"
+View2: Action = SETF(GETREF(Prop.View),"INDEX(2,Prop.View.Format)")
+       Checked = User.V=2; FlyoutChild = TRUE
+       Menu.de = "Welle (S-Bruch)"
+       Menu.en = "Round shaft (S break)"
+       Menu.es = "Eje redondo (rotura en S)"
+       Menu.it = "Albero tondo (rottura a S)"
+       Menu.fr = "Arbre rond (rupture en S)"
+
+[Controls]
+Row_1: X = Width*0.5; Y = Height+1 mm+0.5*(ABS(SIN(Angle))*TxtWidth+ABS(COS(Angle))*TxtHeight)
+       XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+       XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0); YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+       Tip.de = "Beschriftung verschieben"
+       Tip.en = "Move the label"
+       Tip.es = "Mover la etiqueta"
+       Tip.it = "Sposta l'etichetta"
+       Tip.fr = "Déplacer l'étiquette"
+
+[Geometry]
+NoLine = TRUE
+NoShow = NOT(User.V=0)
+MoveTo  X = 0 mm; Y = 0 mm
+LineTo  X = Width; Y = 0 mm
+EllipticalArcTo  X = Width; Y = 0+(Height-(0))*0.38; A = Width+MIN(Height*0.06,1.5 mm); B = 0+(Height-(0))*0.18; C = 0 deg; D = 1
+EllipticalArcTo  X = Width; Y = 0+(Height-(0))*0.75; A = Width-MIN(Height*0.06,1.5 mm)*0.8; B = 0+(Height-(0))*0.57; C = 0 deg; D = 1
+EllipticalArcTo  X = Width; Y = Height; A = Width+MIN(Height*0.06,1.5 mm)*0.6; B = 0+(Height-(0))*0.88; C = 0 deg; D = 1
+LineTo  X = 0 mm; Y = Height
+LineTo  X = 0 mm; Y = 0 mm
+
+[Geometry]
+NoLine = TRUE
+NoShow = NOT(User.V=1)
+MoveTo  X = 0 mm; Y = 0 mm
+LineTo  X = Width; Y = 0 mm
+LineTo  X = Width; Y = Height
+LineTo  X = 0 mm; Y = Height
+LineTo  X = 0 mm; Y = 0 mm
+
+[Geometry]
+NoLine = TRUE
+NoShow = NOT(User.V=2)
+MoveTo  X = 0 mm; Y = 0 mm
+LineTo  X = Width; Y = 0 mm
+EllipticalArcTo  X = Width; Y = Height*0.5; A = Width-User.SB; B = Height*0.25; C = 0 deg; D = 1
+EllipticalArcTo  X = Width; Y = Height; A = Width+User.SB; B = Height*0.75; C = 0 deg; D = 1
+LineTo  X = 0 mm; Y = Height
+LineTo  X = 0 mm; Y = 0 mm
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width; Y = Height
+LineTo  X = 0 mm; Y = Height
+LineTo  X = 0 mm; Y = 0 mm
+LineTo  X = Width; Y = 0 mm
+
+[Part Thin]
+# dünne Linien (ISO 128: Gewindegrund, ISO 6410) in halber Linienbreite
+[Shape]
+LineColor = Sheet.1!LineColor
+LineWeight = Sheet.1!LineWeight*0.5
+LinePattern = 1
+ShdwPattern = 0
+LockTextEdit = 1
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(Sheet.1!User.V=0)
+MoveTo  X = Sheet.1!Width; Y = 0 mm
+EllipticalArcTo  X = Sheet.1!Width; Y = 0+(Sheet.1!Height-(0))*0.38; A = Sheet.1!Width+MIN(Sheet.1!Height*0.06,1.5 mm); B = 0+(Sheet.1!Height-(0))*0.18; C = 0 deg; D = 1
+EllipticalArcTo  X = Sheet.1!Width; Y = 0+(Sheet.1!Height-(0))*0.75; A = Sheet.1!Width-MIN(Sheet.1!Height*0.06,1.5 mm)*0.8; B = 0+(Sheet.1!Height-(0))*0.57; C = 0 deg; D = 1
+EllipticalArcTo  X = Sheet.1!Width; Y = Sheet.1!Height; A = Sheet.1!Width+MIN(Sheet.1!Height*0.06,1.5 mm)*0.6; B = 0+(Sheet.1!Height-(0))*0.88; C = 0 deg; D = 1
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(Sheet.1!User.V=1)
+MoveTo  X = Sheet.1!Width; Y = -2 mm
+LineTo  X = Sheet.1!Width; Y = Sheet.1!Height*0.5-Sheet.1!User.Z*1.2
+LineTo  X = Sheet.1!Width-Sheet.1!User.Z; Y = Sheet.1!Height*0.5-Sheet.1!User.Z*0.4
+LineTo  X = Sheet.1!Width+Sheet.1!User.Z; Y = Sheet.1!Height*0.5+Sheet.1!User.Z*0.4
+LineTo  X = Sheet.1!Width; Y = Sheet.1!Height*0.5+Sheet.1!User.Z*1.2
+LineTo  X = Sheet.1!Width; Y = Sheet.1!Height+2 mm
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(Sheet.1!User.V=2)
+MoveTo  X = Sheet.1!Width; Y = 0 mm
+EllipticalArcTo  X = Sheet.1!Width; Y = Sheet.1!Height*0.5; A = Sheet.1!Width-Sheet.1!User.SB; B = Sheet.1!Height*0.25; C = 0 deg; D = 1
+EllipticalArcTo  X = Sheet.1!Width; Y = Sheet.1!Height; A = Sheet.1!Width+Sheet.1!User.SB; B = Sheet.1!Height*0.75; C = 0 deg; D = 1
+MoveTo  X = Sheet.1!Width; Y = Sheet.1!Height*0.5
+EllipticalArcTo  X = Sheet.1!Width; Y = Sheet.1!Height; A = Sheet.1!Width-Sheet.1!User.SB*0.45; B = Sheet.1!Height*0.75; C = 0 deg; D = 1
+
+[Part Axis]
+# Mittellinien strichpunktiert (ISO 128), dünn
+[Shape]
+LineColor = Sheet.1!LineColor
+LineWeight = Sheet.1!LineWeight*0.5
+LinePattern = 4
+ShdwPattern = 0
+LockTextEdit = 1
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = -2 mm; Y = Sheet.1!Height*0.5
+LineTo  X = Sheet.1!Width+2 mm; Y = Sheet.1!Height*0.5

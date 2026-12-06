@@ -4,7 +4,7 @@
 # (flat point), simplified after ISO 6410.
 
 from make_pid import T
-from parts import Part, table, WASH_D1, WASH_D2, WASH_H
+from parts import KW_PARTS, fill_keywords, Part, table, WASH_D1, WASH_D2, WASH_H
 
 SYMBOLS = []
 
@@ -90,3 +90,4 @@ ss.body([("User.C", lo), ("Width-User.C", lo), ("Width", rlo), ("Width", rhi), (
 ss.thin([("User.C", rlo), ("Width-User.C", rlo)], [("User.C", rhi), ("Width-User.C", rhi)])
 ss.axis([("-2 mm", MID), ("Width+2 mm", MID)])
 add(ss)
+fill_keywords(SYMBOLS, KW_PARTS)

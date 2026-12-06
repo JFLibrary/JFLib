@@ -10,5 +10,5 @@ name.es: Prisioneros, remaches, arandelas
 name.it: Grani, rivetti, rondelle
 name.fr: Vis sans tête, rivets, rondelles
 category: mechanical
-masters: washer, washer_top, set_screw_slotted
-quick: 3
+masters: washer, washer_top, set_screw_slotted, set_screw_square, set_screw_square_top, set_screw_slotted_top, set_screw_socket, set_screw_socket_top, knurled_screw, knurled_screw_top, set_screw_hex, set_screw_hex_top, rivet_round, rivet_mushroom, rivet_flat_round, rivet_flat_countersunk, rivet_countersunk, washer_chamfered, washer_chamfered_top, spring_washer, spring_washer_top, taper_pin, clevis_pin, ball_plunger
+quick: 4

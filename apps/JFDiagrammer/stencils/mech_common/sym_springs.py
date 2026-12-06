@@ -8,7 +8,7 @@
 # (a free-standing upright cross in each half).  Springs lie along x.
 
 from make_pid import T
-from parts import Part, table, D, P
+from parts import KW_FORMS, fill_keywords, Part, table, D, P
 
 SYMBOLS = []
 
@@ -212,3 +212,4 @@ r = "User.D*0.5"
 th.thin_arc("Width*0.5", f"{MID}+{r}", "Width*0.5+User.D*0.5", MID, f"Width*0.5-{r}*0.7071", f"{MID}-{r}*0.7071")
 th.axis([("-2 mm", MID), ("Width+2 mm", MID)], [("Width*0.5", "-2 mm"), ("Width*0.5", "Height+2 mm")])
 add(th)
+fill_keywords(SYMBOLS, KW_FORMS)
