@@ -80,7 +80,11 @@ pub struct ServerConfig {
     /// most frag::MAX_PIECES pieces (FRAGMENT; max_unreliable(id) is the actual limit), and a
     /// client's larger one in pieces is dropped whole.  A message of one payload goes as DATA
     /// whatever this says, and is not checked against it (0 or at most a payload: no pieces).  Both
-    /// sides must agree, there is no negotiation
+    /// sides must agree, there is no negotiation.  Every piece counts against the receiver's
+    /// packets_per_s and bytes_per_s, and one dropped there loses the message: with the defaults
+    /// (300 packets and 256 KiB a second, bursts of 2 s) a message of 64 KiB is 55 pieces and about
+    /// 67 KB, so about four a second is the most; over a WebSocket a message over the receiver's
+    /// burst (2 x bytes_per_s) ends the connection (RateLimit)
     pub max_unreliable: usize,
     /// nothing received for this long ends a connection
     pub timeout_ms: u32,
@@ -1081,7 +1085,9 @@ pub struct ClientConfig {
     /// most frag::MAX_PIECES pieces (FRAGMENT; max_unreliable() is the actual limit), and the
     /// server's larger one in pieces is dropped whole.  A message of one payload goes as DATA
     /// whatever this says, and is not checked against it (0 or at most a payload: no pieces).  Both
-    /// sides must agree, there is no negotiation
+    /// sides must agree, there is no negotiation.  Every piece counts against the receiver's rate
+    /// limits (ServerConfig::packets_per_s and bytes_per_s at the server), and one dropped there loses
+    /// the message
     pub max_unreliable: usize,
     /// nothing received for this long ends the connection
     pub timeout_ms: u32,
@@ -1359,11 +1365,20 @@ impl ClientCore {
         let max = self.cfg.max_payload;
         let Phase::Connected { conn, .. } = &mut self.phase else { return };
         let tag = if conn.sealed() { TAG } else { 0 };
+        // (a stream loses nothing: a packet dropped here would leave a gap that the server's acks
+        // count as delivered; as the server does with a client, the connection ends.  A review of
+        // #70 found Delivered for pieces this side had dropped)
         if plen > max + tag {
+            if self.stream {
+                return self.abort_as(packet::BYE_PROTOCOL, Reason::Protocol);
+            }
             conn.count_dropped();
             return;
         }
         if !conn.rate_ok(data.len(), now) {
+            if self.stream {
+                return self.abort_as(packet::BYE_RATE, Reason::RateLimit);
+            }
             return;
         }
         let Some(plain) = conn.open(data, DATA_HEADER, seq) else { return };
@@ -1529,14 +1544,19 @@ impl ClientCore {
 
     // the server broke the protocol: a DISCONNECT and the end
     fn abort(&mut self) {
+        self.abort_as(packet::BYE_PROTOCOL, Reason::Protocol);
+    }
+
+    // end the connection with a DISCONNECT of `bye` (BYE_*) and `reason`
+    fn abort_as(&mut self, bye: u8, reason: Reason) {
         if let Phase::Connected { conn, .. } = &mut self.phase {
             let mut b = Vec::new();
-            conn.write_disconnect(packet::BYE_PROTOCOL, &mut b);
+            conn.write_disconnect(bye, &mut b);
             for _ in 0..if self.stream { 1 } else { BYE_COPIES } {
                 self.out.push_back(b.clone());
             }
         }
-        self.end(Reason::Protocol);
+        self.end(reason);
     }
 
     /// end the connection (DISCONNECT goes out; UDP several times)

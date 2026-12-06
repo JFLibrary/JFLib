@@ -226,6 +226,20 @@ impl Sender {
         }
     }
 
+    /// packet `seq` is declared lost early (congestion control: 3 newer acknowledged, or 9/8 of the
+    /// round trip): its chunks are due again, but the packet stays remembered, so an ack that
+    /// comes after all still marks them done (a review of #72: they went again, and again after it)
+    pub fn mark_lost(&mut self, seq: u16) {
+        let Some(ids) = self.flights.get(&seq) else { return };
+        let Some(base) = self.queue.front().map(|c| c.id) else { return };
+        for &id in ids {
+            let at = id.wrapping_sub(base) as usize;
+            if let Some(c) = self.queue.get_mut(at).filter(|c| c.id == id && !c.acked) {
+                c.lost = true;
+            }
+        }
+    }
+
     /// packet `seq` did not reach the peer: its chunks are due again (UDP)
     pub fn lost(&mut self, seq: u16) {
         let Some(ids) = self.flights.remove(&seq) else { return };

@@ -122,7 +122,13 @@ impl NewReno {
     /// has a token
     pub fn can_send(&mut self, now: u64, srtt_us: f64, own: u64) -> bool {
         self.refill(now, srtt_us);
-        (self.in_flight < self.cwnd || own < self.cwnd / 2) && self.tokens >= 0.0
+        self.window_open(own) && self.tokens >= 0.0
+    }
+
+    /// whether the window has room for the reliable channel (its own bytes in flight `own`), the
+    /// pacer aside
+    pub fn window_open(&self, own: u64) -> bool {
+        self.in_flight < self.cwnd || own < self.cwnd / 2
     }
 
     /// a packet of `bytes` counted in flight (`paced`: the reliable channel's, which takes the

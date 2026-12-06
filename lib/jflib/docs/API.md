@@ -82293,6 +82293,9 @@ window and the pacer allow, under its own reliable_bytes_per_s as before.
   whether a reliable packet may go now: the window has room (it may go past it by this one
   packet), or `own` (the reliable channel's bytes in flight) is under half of it; and the pacer
   has a token
+- **`fn window_open(&self, own: u64) -> bool`**
+  whether the window has room for the reliable channel (its own bytes in flight `own`), the
+  pacer aside
 - **`fn on_sent(&mut self, bytes: u64, paced: bool, now: u64, srtt_us: f64) -> bool`**
   a packet of `bytes` counted in flight (`paced`: the reliable channel's, which takes the
   pacer's tokens) -> whether the window was what limited the sender (slow start: half of it in
@@ -82475,8 +82478,9 @@ PROBES: u8 = 2
 
 - **`struct Stats`**
   what a connection counted
-  - `sent: u64` -- DATA packets sent (keep-alives included)
-  - `received: u64` -- DATA packets taken in (duplicates and stale ones not counted)
+  - `sent: u64` -- packets sent with a number: DATA (keep-alives included), RELIABLE and every FRAGMENT piece
+    (a message in pieces counts each; delivered and lost count it once: not a ratio of these)
+  - `received: u64` -- packets taken in (duplicates and stale ones not counted), every piece too
   - `delivered: u64` -- sent packets an ack named, over a reliable transport also those a whole window passed
     without an answer (a message in pieces: once, when every piece is)
   - `lost: u64` -- sent packets the acks passed by, over UDP also those a whole window passed without an answer
@@ -82679,7 +82683,11 @@ its encryption.
     most frag::MAX_PIECES pieces (FRAGMENT; max_unreliable(id) is the actual limit), and a
     client's larger one in pieces is dropped whole.  A message of one payload goes as DATA
     whatever this says, and is not checked against it (0 or at most a payload: no pieces).  Both
-    sides must agree, there is no negotiation
+    sides must agree, there is no negotiation.  Every piece counts against the receiver's
+    packets_per_s and bytes_per_s, and one dropped there loses the message: with the defaults
+    (300 packets and 256 KiB a second, bursts of 2 s) a message of 64 KiB is 55 pieces and about
+    67 KB, so about four a second is the most; over a WebSocket a message over the receiver's
+    burst (2 x bytes_per_s) ends the connection (RateLimit)
   - `timeout_ms: u32` -- nothing received for this long ends a connection
   - `keepalive_ms: u32` -- an empty DATA packet after this long without sending (carries the acks)
   - `packets_per_s: u32` -- packets a second from one client (UDP: more are dropped; WebSocket: it is disconnected)
@@ -82835,7 +82843,9 @@ RELAY_IDLE_US: u64 = 5_000_000
     most frag::MAX_PIECES pieces (FRAGMENT; max_unreliable() is the actual limit), and the
     server's larger one in pieces is dropped whole.  A message of one payload goes as DATA
     whatever this says, and is not checked against it (0 or at most a payload: no pieces).  Both
-    sides must agree, there is no negotiation
+    sides must agree, there is no negotiation.  Every piece counts against the receiver's rate
+    limits (ServerConfig::packets_per_s and bytes_per_s at the server), and one dropped there loses
+    the message
   - `timeout_ms: u32` -- nothing received for this long ends the connection
   - `keepalive_ms: u32` -- an empty DATA packet after this long without sending
   - `connect_ms: u32` -- the handshake within this long
@@ -82972,8 +82982,8 @@ reserved for what `count` promises), a message over max_message dropped as a who
 must agree on max_unreliable, as on max_message; there is no negotiation).  An honest sender cuts
 equal pieces but the last, so a piece before the last that says the message will be over
 max_message drops it at once.  The oldest message under way goes first when there is no room.  A
-message dropped is remembered (the last GONE of them, until the timeout or until its last
-possible piece fell behind the receive window): its later pieces are dropped without starting it
+message dropped is remembered (the last GONE of them, until its last possible piece fell behind
+the receive window): its later pieces are dropped without starting it
 again, and it is counted once.  A piece whose message began behind the receive window (its first
 piece never came, the window moved on) starts nothing either: the message is counted as dropped
 and remembered at once.  A malformed head (index >= count, count < 2, an
@@ -83292,6 +83302,10 @@ EARLY_MAX: usize = 512 * 1024
   the packet `seq` carried these chunks
 - **`fn delivered(&mut self, seq: u16)`**
   the peer has packet `seq`: its chunks are done
+- **`fn mark_lost(&mut self, seq: u16)`**
+  packet `seq` is declared lost early (congestion control: 3 newer acknowledged, or 9/8 of the
+  round trip): its chunks are due again, but the packet stays remembered, so an ack that
+  comes after all still marks them done (a review of #72: they went again, and again after it)
 - **`fn lost(&mut self, seq: u16)`**
   packet `seq` did not reach the peer: its chunks are due again (UDP)
 

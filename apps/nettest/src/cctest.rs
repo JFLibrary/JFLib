@@ -13,7 +13,8 @@
 //   stays within reliable_bytes_per_s and the server's limits; a game's traffic alone does not grow
 //   the window and arrives beside a bulk transfer; congestion() and congestion_limits_send; one
 //   connection by hand: at most two probes a timeout, a second without an ack is persistent
-//   congestion, an ack between the losses is not
+//   congestion, an ack between the losses is not, a late ack of a packet declared lost sends
+//   nothing again, a pacer in debt with room in the window lets no probe past
 
 use alloc::collections::{BTreeMap, BTreeSet, BinaryHeap, VecDeque};
 use alloc::format;
@@ -880,6 +881,73 @@ fn conn_rules(c: &mut Ctx) {
     let (all, mid) = (blackout(false), blackout(true));
     c.check(all.window == 2 * mds as u64 && all.lost >= 39, || format!("conn: a second without an ack is persistent congestion: {:?}", all));
     c.check(mid.window > 2 * mds as u64 && mid.lost >= 38, || format!("conn: an ack between the losses is no persistent congestion: {:?}", mid));
+    // a packet declared lost early (three newer acknowledged) whose ack comes after all: its chunks
+    // are not sent again (a review of #72: the packet was forgotten, the late ack found nothing)
+    let mut b = Conn::new(1, false, set, 0).with_congestion(mds);
+    let s0 = b.write_data(b"x", 0, &mut out);
+    b.on_data(0, s0, 0, &[], 50_000);
+    let _ = b.send_reliable(&vec![2u8; 6000], 1200 - reliable::CHUNK_HEAD);
+    let mut seqs = Vec::new();
+    while let Some(s) = b.write_reliable(50_000, 1200, &mut out) {
+        seqs.push(s);
+    }
+    let last = seqs.last().copied().unwrap_or(0);
+    b.on_data(1, last, 0b111, &[], 100_000);
+    let lost = b.congestion().map_or(0, |g| g.lost);
+    b.on_data(2, last, 0b11111, &[], 101_000);
+    let again = b.write_reliable(101_000, 1200, &mut out);
+    c.check(seqs.len() == 6 && lost == 2 && again.is_none(), || format!("conn: a late ack of two packets declared lost: {} packets, {} declared lost, sent again {:?}", seqs.len(), lost, again));
+    // a pacer in debt with room in the window and chunks overdue: no probes past the pacer, the next
+    // packet waits for its tokens (at most one packet's worth; two probes made it two or more).  A
+    // link without loss and a round trip of 200 ms first (every packet acknowledged a round trip
+    // after it went), so the window grows past the pacer's burst
+    let limits = reliable::Limits { max_message: 1 << 20, max_queued: 64 << 20, bytes_per_s: 1 << 30 };
+    let mut d = Conn::new(1, false, set, 0).with_congestion(mds).with_reliable(limits);
+    let rtt = 200_000u64;
+    let mut peer = 0u16;
+    let s0 = d.write_data(b"x", 0, &mut out);
+    d.on_data(peer, s0, 0, &[], rtt);
+    peer += 1;
+    for _ in 0..4 {
+        let _ = d.send_reliable(&vec![3u8; 1 << 20], 1200 - reliable::CHUNK_HEAD);
+    }
+    let mut t = rtt;
+    let mut q: VecDeque<(u64, u16)> = VecDeque::new();
+    while t < rtt + 2_000_000 {
+        while let Some(s) = d.write_reliable(t, 1200, &mut out) {
+            q.push_back((t + rtt, s));
+        }
+        while q.front().is_some_and(|x| x.0 <= t) {
+            if let Some((_, s)) = q.pop_front() {
+                d.on_data(peer, s, u32::MAX, &[], t);
+                peer = peer.wrapping_add(1);
+            }
+        }
+        t += 1000;
+    }
+    // what is in flight is acknowledged, nothing new goes; then the link falls silent: two bursts
+    // 30 ms apart that are never acknowledged, and well past their timeout one more
+    while let Some((at, s)) = q.pop_front() {
+        d.on_data(peer, s, u32::MAX, &[], at);
+        peer = peer.wrapping_add(1);
+        t = t.max(at);
+    }
+    let mut burst = |d: &mut Conn, t: u64| {
+        let mut n = 0;
+        while n < 400 && d.write_reliable(t, 1200, &mut out).is_some() {
+            n += 1;
+        }
+        n
+    };
+    let (n1, n2) = (burst(&mut d, t), burst(&mut d, t + 30_000));
+    t += 630_000;
+    let at = burst(&mut d, t);
+    let g = d.congestion().unwrap_or_default();
+    let pkt = 1213.0 * 1e6 / g.rate_bytes_per_s.max(1) as f64;
+    let wait = (20..50_000u64).step_by(20).find(|&dt| d.write_reliable(t + dt, 1200, &mut out).is_some());
+    c.check(g.in_flight < g.window && at > 0 && wait.is_some_and(|w| (w as f64) < 1.5 * pkt), || {
+        format!("conn: a pacer in debt with room in the window: {} + {} overdue, {} sent then, window {} in flight {}, the next after {:?} µs (one packet's tokens: {:.0} µs)", n1, n2, at, g.window, g.in_flight, wait, pkt)
+    });
 }
 
 pub fn run(quick: bool) -> Ctx {
