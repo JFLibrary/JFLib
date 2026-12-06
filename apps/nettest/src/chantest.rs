@@ -450,10 +450,19 @@ fn ws_limits(c: &mut Ctx) {
     c.check(a.is_ok() && b.is_ok() && whole && seen[0].end.is_none(), || format!("ws limits: the largest that fit: sent {:?} {:?}, back whole {}, ended {:?}", a, b, whole, seen[0].end));
     // the WebSocket closed and poll has not seen it yet: send says NotConnected before the core
     // numbers a message (in pieces it was Ok, the pieces dropped by flush; CodeRabbit on #70)
+    // (waits for the transport, not a fixed time: one byte over cmax is Size while the WebSocket is
+    // open and sends nothing, NotConnected once it is not; poll would end the core; CodeRabbit on #72)
     drop(server);
-    plat::sleep_ms(500);
+    let end = plat::time_us() + 5_000_000;
+    let mut closed = false;
+    while !closed && plat::time_us() < end {
+        closed = cls[0].send(&alloc::vec![5u8; cmax + 1]) == Err(Error::NotConnected);
+        if !closed {
+            plat::sleep_ms(10);
+        }
+    }
     let late = (cls[0].state(), cls[0].send(&alloc::vec![5u8; 40_000]), cls[0].send(&[5u8; 10]));
-    c.check(late.0 == State::Connected && late.1 == Err(Error::NotConnected) && late.2 == Err(Error::NotConnected), || format!("ws limits: send after the WebSocket closed, before poll: {:?}", late));
+    c.check(closed && late.0 == State::Connected && late.1 == Err(Error::NotConnected) && late.2 == Err(Error::NotConnected), || format!("ws limits: send after the WebSocket closed, before poll: seen closed {}, {:?}", closed, late));
 }
 
 pub fn run_ws(quick: bool) -> Ctx {
