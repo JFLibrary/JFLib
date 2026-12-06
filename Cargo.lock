@@ -347,6 +347,7 @@ dependencies = [
  "jflib-datetime",
  "jflib-eapm",
  "jflib-formats",
+ "jflib-netfs",
  "jflib-netio",
  "jflib-netpkt",
  "jflib-plat",
@@ -732,6 +733,7 @@ dependencies = [
  "jflib-img-tiff",
  "jflib-img-webp",
  "jflib-netchan",
+ "jflib-netfs",
  "jflib-netio",
  "jflib-netpkt",
  "jflib-pdf",
@@ -825,6 +827,7 @@ dependencies = [
  "jflib-compress",
  "jflib-crypto",
  "jflib-formats",
+ "jflib-netfs",
  "jflib-plat",
  "jflib-rt",
 ]
@@ -1313,6 +1316,19 @@ version = "0.2.2"
 dependencies = [
  "jflib-crypto",
  "jflib-netio",
+ "jflib-plat",
+ "jflib-rt",
+]
+
+[[package]]
+name = "jflib-netfs"
+version = "0.2.2"
+dependencies = [
+ "jflib-crypto",
+ "jflib-datetime",
+ "jflib-formats",
+ "jflib-netio",
+ "jflib-netpkt",
  "jflib-plat",
  "jflib-rt",
 ]

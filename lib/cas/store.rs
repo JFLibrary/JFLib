@@ -10,7 +10,9 @@
 // What the repository asks of a store (Repo::create_in / open_in):
 //   - put is atomic and durable: once it returns Ok, get and list see the whole object, also
 //     after a crash, and a put that failed leaves the old object or none (the commit order of a
-//     backup -- packs, indexes, snapshot -- rests on it)
+//     backup -- packs, indexes, snapshot -- rests on it); never a part of one.  A store on a
+//     server cannot always know: a write whose answer was lost on the way may have been carried
+//     out, so after an error the new object may be there whole too (read it back to know)
 //   - a delete that returned Ok stays done; deleting what is not there is Ok
 //   - get and list see every put that returned before them (read after write)
 //   - lock keeps a second holder out, also one of another process or host, until the guard
@@ -183,7 +185,7 @@ impl Folder {
 
     // the folder of an object below the repository's ("": the repository's own, "data/ab") and
     // its file name there
-    fn place(kind: Kind, name: &str) -> CasResult<(String, String)> {
+    pub(crate) fn place(kind: Kind, name: &str) -> CasResult<(String, String)> {
         // (a pack goes into the folder of its first two bytes: they must be whole letters,
         // name_ok lets "€a" through, and &name[..2] cut the euro sign in two)
         if !name_ok(name) || (kind == Kind::Pack && !name.is_char_boundary(2)) {

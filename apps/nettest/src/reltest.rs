@@ -9,6 +9,7 @@
 //   rate limits; Size and Backlog; a peer that breaks the protocol (a malformed chunk, a message
 //   over max_message, chunks far ahead beyond the early buffer) is disconnected
 
+use alloc::collections::BTreeSet;
 use alloc::format;
 use alloc::string::String;
 use alloc::vec::Vec;
@@ -39,10 +40,11 @@ pub fn number(d: &[u8]) -> Option<u64> {
     (d.len() == len.max(12) && body(n, len) == d).then_some(n)
 }
 
-/// a size: mostly small, some of several packets, a few large ones and exact chunk borders
-fn size(rng: &mut Rng, chunk: usize) -> usize {
+/// a size: mostly small, some of several packets, a few large ones (up to `big`) and exact chunk
+/// borders
+fn size(rng: &mut Rng, chunk: usize, big: usize) -> usize {
     match rng.below(20) {
-        0 => 1 + rng.below(200_000),
+        0 => 1 + rng.below(big),
         1 => chunk * (1 + rng.below(4)),
         2 => chunk * (1 + rng.below(4)) + 1,
         3..=6 => 1 + rng.below(chunk * 3),
@@ -53,14 +55,23 @@ fn size(rng: &mut Rng, chunk: usize) -> usize {
 /// what one direction carried: the numbers in the order they came, damaged or unknown ones
 #[derive(Default)]
 struct Got {
+    // every message in the order it came, copies too (the final check finds them)
     order: Vec<u64>,
     bad: u64,
+    // the numbers that came, and when the last one came for the first time
+    seen: BTreeSet<u64>,
+    last_new: u64,
 }
 
 impl Got {
-    fn take(&mut self, d: &[u8]) {
+    fn take(&mut self, d: &[u8], now: u64) {
         match number(d) {
-            Some(n) => self.order.push(n),
+            Some(n) => {
+                self.order.push(n);
+                if self.seen.insert(n) {
+                    self.last_new = now;
+                }
+            }
             None => self.bad += 1,
         }
     }
@@ -74,6 +85,18 @@ fn generous_client(c: ClientConfig) -> ClientConfig {
     ClientConfig { packets_per_s: 1_000_000, bytes_per_s: 1 << 30, timeout_ms: 30_000, connect_ms: 30_000, reliable_bytes_per_s: 4 << 20, max_reliable_queued: 64 << 20, ..c }
 }
 
+/// how an exchange runs: the largest message, congestion control on or off, the simulated time
+#[derive(Clone, Copy)]
+struct Run {
+    big: usize,
+    congestion: bool,
+    limit_s: u64,
+}
+
+/// (NewReno under random loss sends as TCP would, a few KB a second at 20 %: smaller messages and
+/// more time there; the full sizes at the fixed pace of before U28b)
+const FULL: Run = Run { big: 200_000, congestion: true, limit_s: 120 };
+
 /// a connected client on a sim -> (sim, client index, server id)
 fn connect(seed: u64, w: Weather, scfg: ServerConfig, ccfg: ClientConfig) -> Option<(Sim, usize, u32)> {
     let mut sim = Sim::new(seed, w, scfg);
@@ -84,8 +107,10 @@ fn connect(seed: u64, w: Weather, scfg: ServerConfig, ccfg: ClientConfig) -> Opt
 }
 
 /// `n` reliable messages each way, unreliable ones beside them, under `w`
-fn exchange(c: &mut Ctx, name: &str, seed: u64, w: Weather, n: usize) {
-    let Some((mut sim, ci, sid)) = connect(seed, w, generous(server_cfg()), generous_client(client_cfg())) else {
+fn exchange(c: &mut Ctx, name: &str, seed: u64, w: Weather, n: usize, run: Run) {
+    let scfg = ServerConfig { congestion: run.congestion, ..generous(server_cfg()) };
+    let ccfg = ClientConfig { congestion: run.congestion, ..generous_client(client_cfg()) };
+    let Some((mut sim, ci, sid)) = connect(seed, w, scfg, ccfg) else {
         c.check(false, || format!("{}: no connection", name));
         return;
     };
@@ -95,9 +120,9 @@ fn exchange(c: &mut Ctx, name: &str, seed: u64, w: Weather, n: usize) {
     let (mut sent_up, mut sent_down) = (0u64, 0u64);
     let (mut bytes, mut refused) = (0usize, 0u32);
     let t0 = sim.now;
-    while sim.now < t0 + 120_000_000 && (up.order.len() < n || down.order.len() < n) {
+    while sim.now < t0 + run.limit_s * 1_000_000 && (up.seen.len() < n || down.seen.len() < n) {
         if sent_up < n as u64 && rng.below(4) == 0 {
-            let len = size(&mut rng, chunk);
+            let len = size(&mut rng, chunk, run.big);
             match sim.clients[ci].1.send_reliable(&body(sent_up, len), sim.now) {
                 Ok(()) => {
                     sent_up += 1;
@@ -107,7 +132,7 @@ fn exchange(c: &mut Ctx, name: &str, seed: u64, w: Weather, n: usize) {
             }
         }
         if sent_down < n as u64 && rng.below(4) == 0 {
-            let len = size(&mut rng, chunk);
+            let len = size(&mut rng, chunk, run.big);
             match sim.server.send_reliable(sid, &body(sent_down, len), sim.now) {
                 Ok(()) => {
                     sent_down += 1;
@@ -125,7 +150,7 @@ fn exchange(c: &mut Ctx, name: &str, seed: u64, w: Weather, n: usize) {
         sim.step(500);
         for e in sim.server_events() {
             match e {
-                ServerEvent::Reliable { data, .. } => up.take(&data),
+                ServerEvent::Reliable { data, .. } => up.take(&data, sim.now),
                 ServerEvent::Disconnected { reason, .. } => {
                     c.check(false, || format!("{}: the server lost the client: {:?}", name, reason));
                 }
@@ -134,7 +159,7 @@ fn exchange(c: &mut Ctx, name: &str, seed: u64, w: Weather, n: usize) {
         }
         for e in sim.client_events(ci) {
             match e {
-                ClientEvent::Reliable(data) => down.take(&data),
+                ClientEvent::Reliable(data) => down.take(&data, sim.now),
                 ClientEvent::Disconnected(r) => {
                     c.check(false, || format!("{}: the client was disconnected: {:?}", name, r));
                 }
@@ -142,22 +167,25 @@ fn exchange(c: &mut Ctx, name: &str, seed: u64, w: Weather, n: usize) {
             }
         }
     }
-    let secs = (sim.now - t0) as f64 / 1e6;
+    // (limit_s ends the sending; what still comes in the ten seconds after it counts, and secs is the
+    // time to the last message that came for the first time, a copy later moves nothing.  CodeRabbit
+    // on #74)
     // ten seconds more: the last acks come (resends back off up to a second), and nothing may
     // arrive a second time
     for _ in 0..20_000 {
         sim.step(500);
         for e in sim.server_events() {
             if let ServerEvent::Reliable { data, .. } = e {
-                up.take(&data);
+                up.take(&data, sim.now);
             }
         }
         for e in sim.client_events(ci) {
             if let ClientEvent::Reliable(data) = e {
-                down.take(&data);
+                down.take(&data, sim.now);
             }
         }
     }
+    let secs = (up.last_new.max(down.last_new).max(t0) - t0) as f64 / 1e6;
     for (dir, g, sent) in [("up", &up, sent_up), ("down", &down, sent_down)] {
         let in_order = g.order.iter().enumerate().all(|(i, &k)| k == i as u64);
         c.check(g.bad == 0 && in_order && g.order.len() as u64 == sent && sent == n as u64, || {
@@ -168,7 +196,8 @@ fn exchange(c: &mut Ctx, name: &str, seed: u64, w: Weather, n: usize) {
     let lossy = w.loss > 0.0;
     c.check(lossy == (resent > 0), || format!("{}: {} chunks sent again (loss {})", name, resent, w.loss));
     c.check(sim.clients[ci].1.stats().reliable_queued == 0 && sim.server.stats(sid).is_some_and(|s| s.reliable_queued == 0), || format!("{}: nothing left queued", name));
-    crate::out(&format!("  reliable {}: {} messages each way, {:.1} MB, {:.1} s simulated, {} chunks again\n", name, n, bytes as f64 / 1e6, secs, resent));
+    let cg = sim.clients[ci].1.congestion().map_or(0, |g| g.events);
+    crate::out(&format!("  reliable {}: {} messages each way, {:.1} MB, {:.1} s simulated, {} chunks again, {} congestion events at the client\n", name, n, bytes as f64 / 1e6, secs, resent, cg));
 }
 
 /// a 1 MiB message within the server's default limits (300 packets and 256 KiB a second)
@@ -250,11 +279,11 @@ fn stream(c: &mut Ctx, n: usize) {
         }
         while let Some(e) = cl.poll_event() {
             if let ClientEvent::Reliable(d) = e {
-                got.take(&d);
+                got.take(&d, now);
             }
         }
         if let Some(id) = sid {
-            if sent < n as u64 && server.send_reliable(id, &body(sent, size(&mut rng, 8000)), now).is_ok() {
+            if sent < n as u64 && server.send_reliable(id, &body(sent, size(&mut rng, 8000, 200_000)), now).is_ok() {
                 sent += 1;
             }
         }
@@ -327,14 +356,17 @@ fn protocol(c: &mut Ctx) {
 pub fn run(quick: bool) -> Ctx {
     let mut c = Ctx::new("reliable", quick);
     let n = c.n(600).max(120);
-    exchange(&mut c, "clear", 1, CLEAR, n);
+    exchange(&mut c, "clear", 1, CLEAR, n, FULL);
     let rough = Weather { loss: 0.2, dup: 0.1, reorder: 0.2, extra_us: 30_000, delay_us: 20_000, jitter_us: 5_000 };
+    let lossy = Run { big: 20_000, congestion: true, limit_s: 300 };
     for seed in 0..if quick { 1 } else { 3 } {
-        exchange(&mut c, "rough", 10 + seed, rough, n);
+        exchange(&mut c, "rough", 10 + seed, rough, n, lossy);
     }
+    exchange(&mut c, "rough, fixed pace", 13, rough, n, Run { congestion: false, ..FULL });
     let storm = Weather { loss: 0.5, dup: 0.2, reorder: 0.3, extra_us: 60_000, delay_us: 40_000, jitter_us: 20_000 };
-    exchange(&mut c, "storm", 30, storm, n / 3);
-    exchange(&mut c, "duplicates", 31, Weather { dup: 0.5, ..CLEAR }, n);
+    exchange(&mut c, "storm", 30, storm, n / 3, Run { big: 3000, congestion: true, limit_s: 300 });
+    exchange(&mut c, "storm, fixed pace", 30, storm, n / 3, Run { congestion: false, ..FULL });
+    exchange(&mut c, "duplicates", 31, Weather { dup: 0.5, ..CLEAR }, n, FULL);
     pace(&mut c);
     limits(&mut c);
     stream(&mut c, n);
@@ -360,7 +392,7 @@ fn wrap(c: &mut Ctx, n: usize) {
         sim.step(500);
         for e in sim.server_events() {
             if let ServerEvent::Reliable { data, .. } = e {
-                got.take(&data);
+                got.take(&data, sim.now);
             }
         }
     }

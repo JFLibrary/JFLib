@@ -1,5 +1,5 @@
 // coretest -- self-checks of the foundation crates (datetime, crypto, compress, datastore,
-// cas, netio incl. TLS and SSH, netpkt incl. DHCP, DNS, NTP, syslog, RIP and OSPF, base::rng,
+// cas with its stores on servers, netfs (S3 against a test server of its own, s3srv.rs), netio incl. TLS and SSH, netpkt incl. DHCP, DNS, NTP, syslog, RIP and OSPF, base::rng,
 // base::metrics, base::cmdtree, base::hashring, base::lru, agent_core::jmap, the BPDUs of netpkt::stp, ICMPv6 and Neighbor Discovery of
 // netpkt::icmpv6, the address selection of netpkt::addrsel, the BGP messages of netpkt::bgp,
 // TFTP and FTP of netpkt::tftp and netpkt::ftp, BER, SNMP and the MIB of netpkt::ber, snmp and
@@ -25,6 +25,7 @@
 //   build/linux/coretest --ds-bench DIR [--load] [--records N]   lib/datastore with many records
 //                                     (dsbench.rs)
 //   (build_rs.py test runs it through tests/all.uis; --script is ignored)
+//   build/linux/coretest --s3-serve PORT | --netfs-against s3 ...   tools/netfs_interop.py (netfsx.rs)
 //   Android (docs/ANDROID.md, AN0): a program without a UI, python tools/android_console.py coretest;
 //   the groups and parts that need what plat lacks there so far (processes: ssh) say "not on
 //   Android yet" instead (the network groups since AN2; fs, watch, datastore and cas since AN3)
@@ -38,6 +39,8 @@ use alloc::format;
 use alloc::string::String;
 
 mod cast;
+mod casdavt;
+mod casremt;
 mod cmst;
 mod crypto;
 mod dhcpt;
@@ -57,10 +60,15 @@ mod inifuzz;
 mod lz;
 mod lzs;
 mod metricst;
+mod davsrv;
+mod netfsdavt;
+mod netfst;
+mod netfsx;
 mod netpktt;
 mod ntpt;
 mod platx;
 mod rngt;
+mod s3srv;
 #[cfg(not(target_os = "android"))]
 mod sshd;
 mod dsbench;
@@ -203,6 +211,7 @@ fn run() -> i32 {
         ("http", Some(httpt::run)),
         ("httpclient", Some(httpclientt::run)),
         ("cas", Some(cast::run)),
+        ("netfs", Some(netfst::run)),
         ("tls", Some(tlst::run)),
         ("tlsweb", Some(tlsweb::run)),
         ("systrust", Some(systrust::run)),
@@ -303,6 +312,23 @@ fn server_modes(args: &[String]) -> Option<i32> {
     }
     if args.iter().any(|a| a == "--dane-tool") {
         return Some(dnsrt::dane_tool(args));
+    }
+    if let Some(p) = port_arg(args, "--s3-serve") {
+        let Ok(p) = p else { return Some(2) };
+        return Some(netfsx::serve(p));
+    }
+    if args.iter().any(|a| a == "--lock-nothread") {
+        return Some(casremt::nothread());
+    }
+    if args.iter().any(|a| a == "--lock-deep-stack") {
+        return Some(casremt::deep_stack());
+    }
+    if args.iter().any(|a| a == "--netfs-against") {
+        let Some(k) = plat::arg_value("--netfs-against") else {
+            plat::write_stdout(b"--netfs-against needs a kind (s3, dav)\n");
+            return Some(2);
+        };
+        return Some(netfsx::against(&k));
     }
     if args.iter().any(|a| a == "--mdns-tool") {
         return Some(mdnst::tool(args));

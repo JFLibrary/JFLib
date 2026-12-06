@@ -94,8 +94,10 @@ Not listed here: `simd` (the SSE2 / AVX2 kernel layer, see `lib/simd/README.md`)
   <br>[lib.rs](#netpkt-crate-root) · [addr.rs](#netpktaddrrs) · [arp.rs](#netpktarprs) · [checksum.rs](#netpktchecksumrs) · [decode.rs](#netpktdecoders) · [dhcp.rs](#netpktdhcprs) · [dns.rs](#netpktdnsrs) · [dnssec.rs](#netpktdnssecrs) · [eth.rs](#netpktethrs) · [icmp.rs](#netpkticmprs) · [ipv4.rs](#netpktipv4rs) · [ipv6.rs](#netpktipv6rs) · [ntp.rs](#netpktntprs) · [pcapng.rs](#netpktpcapngrs) · [pkt.rs](#netpktpktrs) · [syslog.rs](#netpktsyslogrs) · [tcp.rs](#netpkttcprs) · [udp.rs](#netpktudprs) · [http.rs](#netpkthttprs) · [stp.rs](#netpktstprs) · [rip.rs](#netpktriprs) · [nat.rs](#netpktnatrs) · [icmpv6.rs](#netpkticmpv6rs) · [ospf.rs](#netpktospfrs) · [addrsel.rs](#netpktaddrselrs) · [eapol.rs](#netpkteapolrs) · [bgp.rs](#netpktbgprs) · [tftp.rs](#netpkttftprs) · [ftp.rs](#netpktftprs) · [smtp.rs](#netpktsmtprs) · [pop3.rs](#netpktpop3rs) · [imf.rs](#netpktimfrs) · [ber.rs](#netpktberrs) · [snmp.rs](#netpktsnmprs) · [mib.rs](#netpktmibrs) · [telnet.rs](#netpkttelnetrs) · [radius.rs](#netpktradiusrs) · [uri.rs](#netpkturirs) · [ssh.rs](#netpktsshrs) · [snmpv3.rs](#netpktsnmpv3rs) · [eap.rs](#netpkteaprs) · [imap.rs](#netpktimaprs) · [cookie.rs](#netpktcookiers) · [psl.rs](#netpktpslrs) · [x509.rs](#netpktx509rs) · [tls.rs](#netpkttlsrs)
 - [eapm](#eapm) -- EAP-MD5 and EAP-PWD as peer and server state machines without I/O
   <br>[lib.rs](#eapm-crate-root)
+- [netfs](#netfs) -- files on servers: S3 (SigV4) and WebDAV clients on netio, ranges, checked listings
+  <br>[lib.rs](#netfs-crate-root) · [src/dav.rs](#netfssrcdavrs) · [src/s3.rs](#netfssrcs3rs) · [src/sigv4.rs](#netfssrcsigv4rs)
 - [cas](#cas) -- content-addressed backup repositories: chunking, packs, signed encrypted snapshots, GC
-  <br>[lib.rs](#cas-crate-root) · [chunker.rs](#caschunkerrs) · [pack.rs](#caspackrs) · [snapshot.rs](#cassnapshotrs) · [store.rs](#casstorers)
+  <br>[lib.rs](#cas-crate-root) · [chunker.rs](#caschunkerrs) · [pack.rs](#caspackrs) · [remote/mod.rs](#casremotemodrs) · [remote/dav.rs](#casremotedavrs) · [remote/lock.rs](#casremotelockrs) · [remote/s3.rs](#casremotes3rs) · [snapshot.rs](#cassnapshotrs) · [store.rs](#casstorers)
 - [update](#update) -- signed app updates: check, download, apply at the next start, health marker, rollback
   <br>[lib.rs](#update-crate-root) · [appimage.rs](#updateappimagers) · [apply.rs](#updateapplyrs) · [fetch.rs](#updatefetchrs) · [manifest.rs](#updatemanifestrs)
 - [archive](#archive) -- bounded ZIP32 containers (stored and DEFLATE)
@@ -131,7 +133,7 @@ Not listed here: `simd` (the SSE2 / AVX2 kernel layer, see `lib/simd/README.md`)
 - [geom](#geom) -- Deterministic modelling kernel: meshes from primitives, profiles and operations, with checks
   <br>[lib.rs](#geom-crate-root) · [src/build.rs](#geomsrcbuildrs) · [src/check.rs](#geomsrccheckrs) · [src/csg.rs](#geomsrccsgrs) · [src/exact.rs](#geomsrcexactrs) · [src/math.rs](#geomsrcmathrs) · [src/mesh.rs](#geomsrcmeshrs) · [src/normals.rs](#geomsrcnormalsrs) · [src/poly.rs](#geomsrcpolyrs) · [src/region.rs](#geomsrcregionrs) · [src/height.rs](#geomsrcheightrs)
 - [netchan](#netchan) -- Message channels for games: UDP with sequence numbers and acks, WebSocket, the browser's network
-  <br>[lib.rs](#netchan-crate-root) · [src/client.rs](#netchansrcclientrs) · [src/conn.rs](#netchansrcconnrs) · [src/endpoint.rs](#netchansrcendpointrs) · [src/frag.rs](#netchansrcfragrs) · [src/packet.rs](#netchansrcpacketrs) · [src/reliable.rs](#netchansrcreliablers) · [src/seal.rs](#netchansrcsealrs) · [src/server.rs](#netchansrcserverrs) · [src/ws.rs](#netchansrcwsrs)
+  <br>[lib.rs](#netchan-crate-root) · [src/cc.rs](#netchansrcccrs) · [src/client.rs](#netchansrcclientrs) · [src/conn.rs](#netchansrcconnrs) · [src/endpoint.rs](#netchansrcendpointrs) · [src/frag.rs](#netchansrcfragrs) · [src/packet.rs](#netchansrcpacketrs) · [src/reliable.rs](#netchansrcreliablers) · [src/seal.rs](#netchansrcsealrs) · [src/server.rs](#netchansrcserverrs) · [src/ws.rs](#netchansrcwsrs)
 - [sheet_io](#sheet_io) -- XLSX and CSV import: workbooks and delimited text as typed tables
   <br>[lib.rs](#sheet_io-crate-root) · [src/csv.rs](#sheet_iosrccsvrs) · [src/xlsx.rs](#sheet_iosrcxlsxrs) · [src/xlsx_write.rs](#sheet_iosrcxlsx_writers)
 - [img_jp2](#img_jp2) -- JPEG 2000 decoder
@@ -143,7 +145,7 @@ Not listed here: `simd` (the SSE2 / AVX2 kernel layer, see `lib/simd/README.md`)
 
 ## ui
 
-*the immediate-mode UI: runtime, layout, widgets, windows, style contract* -- crate root [`lib/ui/lib.rs`](../lib/ui/lib.rs)
+*the immediate-mode UI: runtime, layout, widgets, windows, style contract* -- crate root [`lib/ui/lib.rs`](../../../lib/ui/lib.rs)
 
 ```text
 ui -- the immediate-mode runtime: one Ui context instead of ASMLIB's g_* globals  [src/ui]
@@ -221,7 +223,7 @@ hclip_text_* / open_folder / open_url (ui-edit).
 
 #### `ui/lib.rs`
 
-Source: [`lib/ui/lib.rs`](../lib/ui/lib.rs)
+Source: [`lib/ui/lib.rs`](../../../lib/ui/lib.rs)
 
 Re-exports: `img_svg::Svg`
 
@@ -410,7 +412,7 @@ Re-exports: `plat::screen::{Monitor, ScreenError}`
 
 #### `ui/runtime.rs`
 
-Source: [`lib/ui/runtime.rs`](../lib/ui/runtime.rs)
+Source: [`lib/ui/runtime.rs`](../../../lib/ui/runtime.rs)
 
 ```text
 runtime -- the command line, window or headless run, event loop, passes, rendering
@@ -510,7 +512,7 @@ event carries its window (Event::win).
 
 #### `ui/tasks.rs`
 
-Source: [`lib/ui/tasks.rs`](../lib/ui/tasks.rs)
+Source: [`lib/ui/tasks.rs`](../../../lib/ui/tasks.rs)
 
 ```text
 tasks -- async tasks on the UI thread (plat::task): spawned by App code, polled between
@@ -546,7 +548,7 @@ wake-ups not taken yet) -- so scripts with async work stay deterministic.
 
 ### Layout
 
-Source: [`lib/ui/layout.rs`](../lib/ui/layout.rs)
+Source: [`lib/ui/layout.rs`](../../../lib/ui/layout.rs)
 
 ```text
 layout -- box layout (flex-like, measured over passes)              [src/ui/ui_layout.s]
@@ -643,7 +645,7 @@ natural size.
 
 ### Context: input, focus, timers, commands, semantics
 
-Source: [`lib/ui/ctx.rs`](../lib/ui/ctx.rs)
+Source: [`lib/ui/ctx.rs`](../../../lib/ui/ctx.rs)
 
 ```text
 ctx -- UI context: input state, passes, hit testing, hot / active / focus, state slots and
@@ -905,7 +907,7 @@ uiw_pass_begin / uiw_pass_end (one window), input_event, input_clear_edges, hot_
 
 ### Keyboard: Tab order, focus groups, panes and windows (F6), splitters (F8)
 
-Source: [`lib/ui/kbnav.rs`](../lib/ui/kbnav.rs)
+Source: [`lib/ui/kbnav.rs`](../../../lib/ui/kbnav.rs)
 
 ```text
 kbnav -- keyboard navigation between widgets: the Tab order with focus groups, panes and
@@ -965,7 +967,7 @@ the others on (kb_take_rest).
 
 ### Widgets
 
-Source: [`lib/ui/basic.rs`](../lib/ui/basic.rs)
+Source: [`lib/ui/basic.rs`](../../../lib/ui/basic.rs)
 
 ```text
 basic -- the basic widgets                                           [src/ui/ui_basic.s]
@@ -1070,7 +1072,7 @@ Label strings are copied, so they may live in scratch buffers.
 
 ### Popups, menus, command table, tooltips
 
-Source: [`lib/ui/popup.rs`](../lib/ui/popup.rs)
+Source: [`lib/ui/popup.rs`](../../../lib/ui/popup.rs)
 
 ```text
 popup -- popups, flyouts, menus, menu bar, command table and accelerators, drop-down / split buttons, combo boxes, tooltips
@@ -1310,7 +1312,7 @@ numbers for them.  (JD27) The submenu of a Mi::List row has a popup id of its ow
 
 #### `ui/edit.rs`
 
-Source: [`lib/ui/edit.rs`](../lib/ui/edit.rs)
+Source: [`lib/ui/edit.rs`](../../../lib/ui/edit.rs)
 
 ```text
 edit -- text input: single-line and multi-line text boxes, number boxes, the clipboard for
@@ -1453,7 +1455,7 @@ same; an owner that is never drawn again keeps its old value.
 
 #### `ui/edit_spell.rs`
 
-Source: [`lib/ui/edit_spell.rs`](../lib/ui/edit_spell.rs)
+Source: [`lib/ui/edit_spell.rs`](../../../lib/ui/edit_spell.rs)
 
 ```text
 edit_spell -- spell checking in text boxes and rich-text editors (edit.rs includes it as
@@ -1549,7 +1551,7 @@ and keep the personal list in memory, so scripts never depend on the machine.
 
 #### `ui/ed_core.rs`
 
-Source: [`lib/ui/ed_core.rs`](../lib/ui/ed_core.rs)
+Source: [`lib/ui/ed_core.rs`](../../../lib/ui/ed_core.rs)
 
 ```text
 ed_core -- the editing core of the editors with a text model of their own: richtext
@@ -1614,7 +1616,7 @@ arrows follow the text (rtl_text_key, applied by the caller).
 
 #### `ui/rich_doc.rs`
 
-Source: [`lib/ui/rich_doc.rs`](../lib/ui/rich_doc.rs)
+Source: [`lib/ui/rich_doc.rs`](../../../lib/ui/rich_doc.rs)
 
 ```text
 rich_doc -- the document of ui.richtext: paragraphs of formatted runs, the selection and the
@@ -1881,7 +1883,7 @@ LEVEL_MAX: u8 = 8
 
 #### `ui/rich_html.rs`
 
-Source: [`lib/ui/rich_html.rs`](../lib/ui/rich_html.rs)
+Source: [`lib/ui/rich_html.rs`](../../../lib/ui/rich_html.rs)
 
 ```text
 rich_html -- RichDoc as HTML and back
@@ -1946,7 +1948,7 @@ lists: deeper tags count as text-level), so no input costs more than linear time
 
 #### `ui/rich_edit.rs`
 
-Source: [`lib/ui/rich_edit.rs`](../lib/ui/rich_edit.rs)
+Source: [`lib/ui/rich_edit.rs`](../../../lib/ui/rich_edit.rs)
 
 ```text
 rich_edit -- ui.richtext: a rich-text editor over a RichDoc (rich_doc.rs), and its toolbar
@@ -2053,7 +2055,7 @@ RTB_ALL: u32 = 255
 
 #### `ui/code_doc.rs`
 
-Source: [`lib/ui/code_doc.rs`](../lib/ui/code_doc.rs)
+Source: [`lib/ui/code_doc.rs`](../../../lib/ui/code_doc.rs)
 
 ```text
 code_doc -- the document of ui.code_editor: lines of text, the selection, undo (ui::History),
@@ -2350,7 +2352,7 @@ BP_COND: u8 = 2
 
 #### `ui/highlight.rs`
 
-Source: [`lib/ui/highlight.rs`](../lib/ui/highlight.rs)
+Source: [`lib/ui/highlight.rs`](../../../lib/ui/highlight.rs)
 
 ```text
 highlight -- syntax highlighting for ui.code_editor: a small engine of token rules, the
@@ -2605,7 +2607,7 @@ SY_COUNT: usize = 17
 
 #### `ui/code_edit.rs`
 
-Source: [`lib/ui/code_edit.rs`](../lib/ui/code_edit.rs)
+Source: [`lib/ui/code_edit.rs`](../../../lib/ui/code_edit.rs)
 
 ```text
 code_edit -- ui.code_editor: a code editor over a CodeDoc (code_doc.rs) with syntax
@@ -2773,7 +2775,7 @@ CE_FOLDS: u32 = 128
 
 ### Lists, scrolling, tabs, expanders
 
-Source: [`lib/ui/list.rs`](../lib/ui/list.rs)
+Source: [`lib/ui/list.rs`](../../../lib/ui/list.rs)
 
 ```text
 list -- scroll views, scroll bars, lists, tabs and expanders (WinUI 3 style)
@@ -2899,7 +2901,7 @@ Widget ids used internally: (id << 3 | k) | 0x80000000 for sub parts (k = 1..7),
 
 ### Data views: grid, tree, badges, meters
 
-Source: [`lib/ui/data.rs`](../lib/ui/data.rs)
+Source: [`lib/ui/data.rs`](../../../lib/ui/data.rs)
 
 ```text
 data -- data views: grid (table with columns), tree, badges, status dots, meters
@@ -3031,7 +3033,7 @@ rows' scroll view id (its bars (id << 3 | 1 / 2) | 0x80000000); rows id + 1 + i;
 
 ### Shell parts: navigation, command bar, splitter, breadcrumb, wizard steps
 
-Source: [`lib/ui/shell.rs`](../lib/ui/shell.rs)
+Source: [`lib/ui/shell.rs`](../../../lib/ui/shell.rs)
 
 ```text
 shell -- the parts of an application shell: navigation pane, command bar, splitter,
@@ -3122,7 +3124,7 @@ Ids: parts (id << 3 | k) | 0x80000000; items of segmented / wizard / breadcrumb 
 
 ### Docking: panels at the sides, tab groups, floating tool windows
 
-Source: [`lib/ui/dock.rs`](../lib/ui/dock.rs)
+Source: [`lib/ui/dock.rs`](../../../lib/ui/dock.rs)
 
 ```text
 dock -- a docking area: the app's panels at the sides of a document area (left, right,
@@ -3319,7 +3321,7 @@ DOCK_TAB_HOLD: u32 = 1
 
 ### Charts
 
-Source: [`lib/ui/chart.rs`](../lib/ui/chart.rs)
+Source: [`lib/ui/chart.rs`](../../../lib/ui/chart.rs)
 
 ```text
 chart -- small charts for dashboards: sparkline, bar chart (grouped or stacked), donut,
@@ -3616,7 +3618,7 @@ LC_NO_HOVER: u32 = 4  // no crosshair, card and keyboard cursor (no focus stop)
 
 ### Toasts, spinners, progress
 
-Source: [`lib/ui/notify.rs`](../lib/ui/notify.rs)
+Source: [`lib/ui/notify.rs`](../../../lib/ui/notify.rs)
 
 ```text
 notify -- transient feedback: toasts, spinner, indeterminate progress
@@ -3655,7 +3657,7 @@ The animations keep the window repainting while they are shown.
 
 ### Date and time input
 
-Source: [`lib/ui/datepick.rs`](../lib/ui/datepick.rs)
+Source: [`lib/ui/datepick.rs`](../../../lib/ui/datepick.rs)
 
 ```text
 datepick -- date and time input
@@ -3728,7 +3730,7 @@ CAL_MONTH: u32 = 2
 
 ### Languages
 
-Source: [`lib/ui/i18n.rs`](../lib/ui/i18n.rs)
+Source: [`lib/ui/i18n.rs`](../../../lib/ui/i18n.rs)
 
 ```text
 i18n -- languages, translation catalogues, regional formats and messages
@@ -3885,7 +3887,7 @@ LANG_EN: u32 = 1
 
 ### Vector icons
 
-Source: [`lib/ui/vicon.rs`](../lib/ui/vicon.rs)
+Source: [`lib/ui/vicon.rs`](../../../lib/ui/vicon.rs)
 
 ```text
 vicon -- vector icons from SVG path data, for styles (Style::paint_icon) and app icon hooks
@@ -3917,7 +3919,7 @@ units instead of `stroke`) in any order before the first path command.
 
 #### `ui/value.rs`
 
-Source: [`lib/ui/value.rs`](../lib/ui/value.rs)
+Source: [`lib/ui/value.rs`](../../../lib/ui/value.rs)
 
 ```text
 value -- decimal values, gradient tracks, angle dial and pan control (U1)
@@ -4039,7 +4041,7 @@ NO_DEFAULT: i32 = i32::MIN
 
 #### `ui/color.rs`
 
-Source: [`lib/ui/color.rs`](../lib/ui/color.rs)
+Source: [`lib/ui/color.rs`](../../../lib/ui/color.rs)
 
 ```text
 color -- colour swatches, the colour picker and the HSV colour wheel
@@ -4132,7 +4134,7 @@ edits its own hex text.
 
 ### Windows
 
-Source: [`lib/ui/win.rs`](../lib/ui/win.rs)
+Source: [`lib/ui/win.rs`](../../../lib/ui/win.rs)
 
 ```text
 win -- multi-window runtime: tool windows and dialog windows built by the same App::frame
@@ -4242,7 +4244,7 @@ Shared<T> (Rc<Cell<T>>) and the record keeps a clone of it.
 
 ### Chrome: title bar, dialogs, info and status bars
 
-Source: [`lib/ui/chrome.rs`](../lib/ui/chrome.rs)
+Source: [`lib/ui/chrome.rs`](../../../lib/ui/chrome.rs)
 
 ```text
 chrome -- window chrome and overlays: content dialog, info bar, status bar, title bar,
@@ -4321,7 +4323,7 @@ close +3); status bar 0xFFFF7410 .. 0xFFFF7412; edge grips 0xFFFF7430..
 
 ### File dialog
 
-Source: [`lib/ui/filedlg.rs`](../lib/ui/filedlg.rs)
+Source: [`lib/ui/filedlg.rs`](../../../lib/ui/filedlg.rs)
 
 ```text
 filedlg -- Open / Save file dialog (ContentDialog with a folder list), both OS
@@ -4369,7 +4371,7 @@ alone.  The folder used last and the paths of the last confirmed dialog are the 
 
 ### Drawing commands
 
-Source: [`lib/ui/cmd.rs`](../lib/ui/cmd.rs)
+Source: [`lib/ui/cmd.rs`](../../../lib/ui/cmd.rs)
 
 ```text
 cmd -- per-layer draw command lists, recorded during a UI pass and replayed into the
@@ -4487,7 +4489,7 @@ and its box (cmd_bbox).
 
 ### Scripts and the widget dump
 
-Source: [`lib/ui/auto.rs`](../lib/ui/auto.rs)
+Source: [`lib/ui/auto.rs`](../../../lib/ui/auto.rs)
 
 ```text
 auto -- UI automation for headless tests: scripts and the widget dump  [src/ui/ui_auto.s]
@@ -4724,7 +4726,7 @@ NUL ends the script.
 
 ### Theme
 
-Source: [`lib/ui/theme.rs`](../lib/ui/theme.rs)
+Source: [`lib/ui/theme.rs`](../../../lib/ui/theme.rs)
 
 ```text
 theme -- colour tokens, accent colour and type ramp of the linked style  [src/ui/ui_theme.s]
@@ -4864,7 +4866,7 @@ The values come from the style (Style::tokens, accent, ts_size / ts_line / ts_fo
 
 #### `ui/cursor.rs`
 
-Source: [`lib/ui/cursor.rs`](../lib/ui/cursor.rs)
+Source: [`lib/ui/cursor.rs`](../../../lib/ui/cursor.rs)
 
 ```text
 cursor -- custom pointer cursors drawn by the app, at the dpi of the window
@@ -4921,7 +4923,7 @@ cursors, e.g. headless runs).
 
 #### `ui/drop.rs`
 
-Source: [`lib/ui/drop.rs`](../lib/ui/drop.rs)
+Source: [`lib/ui/drop.rs`](../../../lib/ui/drop.rs)
 
 ```text
 drop -- (K1) dropped files and other content for apps, the clipboard format probe, the
@@ -4992,7 +4994,7 @@ Internal:
 
 #### `ui/dnd.rs`
 
-Source: [`lib/ui/dnd.rs`](../lib/ui/dnd.rs)
+Source: [`lib/ui/dnd.rs`](../../../lib/ui/dnd.rs)
 
 ```text
 dnd -- drag and drop: widgets as drag sources and drop targets, the hover of a drag over a
@@ -5159,7 +5161,7 @@ way in like every pointer event; the label next to the pointer is drawn through 
 
 #### `ui/clipimg.rs`
 
-Source: [`lib/ui/clipimg.rs`](../lib/ui/clipimg.rs)
+Source: [`lib/ui/clipimg.rs`](../../../lib/ui/clipimg.rs)
 
 ```text
 clipimg -- (K1) images on the clipboard                            [src/ui/ui_clipimg.s]
@@ -5197,7 +5199,7 @@ plat::clip_set(CLIP_IMAGE, ..) takes this record.
 
 #### `ui/dirty.rs`
 
-Source: [`lib/ui/dirty.rs`](../lib/ui/dirty.rs)
+Source: [`lib/ui/dirty.rs`](../../../lib/ui/dirty.rs)
 
 ```text
 dirty -- dirty regions: only redraw and present what changed        [src/ui/ui_dirty.s]
@@ -5238,7 +5240,7 @@ it lies: what it shows there is the GPU's.
 
 ### Style contract
 
-Source: [`lib/ui/style.rs`](../lib/ui/style.rs)
+Source: [`lib/ui/style.rs`](../../../lib/ui/style.rs)
 
 ```text
 style -- the contract between the core and a style                (ASMLIB/inc/style.inc)
@@ -5607,7 +5609,7 @@ the widget families are being ported; a finished style overrides every function.
 
 ### Stock painters of the data and shell parts
 
-Source: [`lib/ui/stock.rs`](../lib/ui/stock.rs)
+Source: [`lib/ui/stock.rs`](../../../lib/ui/stock.rs)
 
 ```text
 stock -- the default painters of the data views and the app shell parts: drawn from the
@@ -5635,7 +5637,7 @@ override to extend them).
 
 ### Constants
 
-Source: [`lib/ui/consts.rs`](../lib/ui/consts.rs)
+Source: [`lib/ui/consts.rs`](../../../lib/ui/consts.rs)
 
 ```text
 consts -- public constants of the immediate-mode UI                (ASMLIB/inc/ui.inc)
@@ -6470,7 +6472,7 @@ UIC_FULLSCREEN: u32 = 0x7FFF_001A  // arg = window id (0 main): the platform or 
 
 ### Key codes
 
-Source: [`lib/ui/keys.rs`](../lib/ui/keys.rs)
+Source: [`lib/ui/keys.rs`](../../../lib/ui/keys.rs)
 
 ```text
 keys -- VK_* key codes (Win32 numbering on every OS) and the IC_* icon code points of the
@@ -7278,7 +7280,7 @@ IC_OFFICE_DOCUMENT: u32 = 0xF904
 
 #### `ui/a11y.rs`
 
-Source: [`lib/ui/a11y.rs`](../lib/ui/a11y.rs)
+Source: [`lib/ui/a11y.rs`](../../../lib/ui/a11y.rs)
 
 ```text
 a11y -- the semantic records as the platform's accessibility tree (plat::a11y): after the
@@ -7438,7 +7440,7 @@ parent or a loop leaves the record to its rectangle.
 
 #### `ui/agent.rs`
 
-Source: [`lib/ui/agent.rs`](../lib/ui/agent.rs)
+Source: [`lib/ui/agent.rs`](../../../lib/ui/agent.rs)
 
 ```text
 Universal application automation through the existing input, command and render paths.
@@ -7463,7 +7465,7 @@ Domain semantics remain in App::actions/action; no screen-coordinate inference i
 
 #### `ui/assoc.rs`
 
-Source: [`lib/ui/assoc.rs`](../lib/ui/assoc.rs)
+Source: [`lib/ui/assoc.rs`](../../../lib/ui/assoc.rs)
 
 ```text
 assoc -- the app's file types and URL schemes at start-up (plat::assoc): the switches every
@@ -7519,7 +7521,7 @@ the program: exit code 0 done, 1 failed, 2 not possible here or nothing declared
 
 #### `ui/diagram.rs`
 
-Source: [`lib/ui/diagram.rs`](../lib/ui/diagram.rs)
+Source: [`lib/ui/diagram.rs`](../../../lib/ui/diagram.rs)
 
 ```text
 diagram -- a node / edge canvas: zoom and pan, grid and snapping, a spatial index, hit
@@ -7898,7 +7900,7 @@ DPT_USED: u32 = 2  // shown filled (connected)
 
 #### `ui/shape_edit.rs`
 
-Source: [`lib/ui/shape_edit.rs`](../lib/ui/shape_edit.rs)
+Source: [`lib/ui/shape_edit.rs`](../../../lib/ui/shape_edit.rs)
 
 ```text
 shape_edit -- editing shapes on a ui.diagram canvas (DG_EDIT): selection by click, marquee,
@@ -8315,7 +8317,7 @@ SPF_FREE: u32 = 4
 
 #### `ui/ruler.rs`
 
-Source: [`lib/ui/ruler.rs`](../lib/ui/ruler.rs)
+Source: [`lib/ui/ruler.rs`](../../../lib/ui/ruler.rs)
 
 ```text
 ruler -- a ruler along a canvas (ZF-02): ticks and numbers in the document's units for the
@@ -8396,7 +8398,7 @@ ui.ruler and rulers without origin_drag make a guide either way.
 
 #### `ui/tab_ruler.rs`
 
-Source: [`lib/ui/tab_ruler.rs`](../lib/ui/tab_ruler.rs)
+Source: [`lib/ui/tab_ruler.rs`](../../../lib/ui/tab_ruler.rs)
 
 ```text
 tab_ruler -- (JFDiagrammer JD22, TX-10) a text ruler with tab stops over a text being edited:
@@ -8454,7 +8456,7 @@ set elsewhere).  The ruler has a semantic record (K_BOX "Textlineal") so scripts
 
 #### `ui/md_doc.rs`
 
-Source: [`lib/ui/md_doc.rs`](../lib/ui/md_doc.rs)
+Source: [`lib/ui/md_doc.rs`](../../../lib/ui/md_doc.rs)
 
 ```text
 md_doc -- the document of the Markdown / HTML viewer (md_view.rs): blocks of formatted text,
@@ -8762,7 +8764,7 @@ MF_BUTTON: u8 = 9
 
 #### `ui/md_dom.rs`
 
-Source: [`lib/ui/md_dom.rs`](../lib/ui/md_dom.rs)
+Source: [`lib/ui/md_dom.rs`](../../../lib/ui/md_dom.rs)
 
 ```text
 md_dom -- the elements of an HTML document of the viewer (MdDoc::html, md_doc.rs): a tree whose
@@ -8911,7 +8913,7 @@ the nearest ancestor that takes it), a query at most a budget proportional to th
 
 #### `ui/md_view.rs`
 
-Source: [`lib/ui/md_view.rs`](../lib/ui/md_view.rs)
+Source: [`lib/ui/md_view.rs`](../../../lib/ui/md_view.rs)
 
 ```text
 md_view -- ui.markdown_view / ui.html_view: a read-only document view over an MdDoc
@@ -9146,7 +9148,7 @@ MI_APP: u8 = 2
 
 #### `ui/vlist.rs`
 
-Source: [`lib/ui/vlist.rs`](../lib/ui/vlist.rs)
+Source: [`lib/ui/vlist.rs`](../../../lib/ui/vlist.rs)
 
 ```text
 vlist -- lists whose rows have different heights, virtualized: only the rows in view are
@@ -9243,7 +9245,7 @@ scrolls its blocks with it.
 
 #### `ui/code_long.rs`
 
-Source: [`lib/ui/code_long.rs`](../lib/ui/code_long.rs)
+Source: [`lib/ui/code_long.rs`](../../../lib/ui/code_long.rs)
 
 ```text
 code_long -- what ui.code_editor (code_edit.rs) keeps of the long lines it shows: checkpoints
@@ -9274,7 +9276,7 @@ whole line is scanned: a change of its start state, another grammar.
 
 #### `ui/text_surface.rs`
 
-Source: [`lib/ui/text_surface.rs`](../lib/ui/text_surface.rs)
+Source: [`lib/ui/text_surface.rs`](../../../lib/ui/text_surface.rs)
 
 ```text
 Input/selection overlay for externally laid out rich text. New opt-in UI API.
@@ -9302,7 +9304,7 @@ The caller paints content; the existing textbox engine handles Unicode, clipboar
 
 #### `ui/fontpick.rs`
 
-Source: [`lib/ui/fontpick.rs`](../lib/ui/fontpick.rs)
+Source: [`lib/ui/fontpick.rs`](../../../lib/ui/fontpick.rs)
 
 ```text
 fontpick -- the system's fonts in the UI: the font database and its rules, loading a
@@ -9398,7 +9400,7 @@ box), "opsz_auto" (ids.rs).
 
 #### `ui/form.rs`
 
-Source: [`lib/ui/form.rs`](../lib/ui/form.rs)
+Source: [`lib/ui/form.rs`](../../../lib/ui/form.rs)
 
 ```text
 form -- the kind of device the app runs on: a desktop, a tablet or a phone
@@ -9437,7 +9439,7 @@ Apps ask form_factor() for what only they know: which panels a phone shows, whic
 
 #### `ui/grid.rs`
 
-Source: [`lib/ui/grid.rs`](../lib/ui/grid.rs)
+Source: [`lib/ui/grid.rs`](../../../lib/ui/grid.rs)
 
 ```text
 grid -- a grid box: rows and columns with spans and alignment (a box with its own placing
@@ -9486,7 +9488,7 @@ width its cell gives it (avail_width), so its row grows with its lines.
 
 #### `ui/hexview.rs`
 
-Source: [`lib/ui/hexview.rs`](../lib/ui/hexview.rs)
+Source: [`lib/ui/hexview.rs`](../../../lib/ui/hexview.rs)
 
 ```text
 hexview -- bytes as hex and ASCII side by side, with marked ranges (a packet inspector)
@@ -9554,7 +9556,7 @@ tooltip is a K_TEXT too.  The rows keep their left-to-right order in mirrored wi
 
 #### `ui/imgview.rs`
 
-Source: [`lib/ui/imgview.rs`](../lib/ui/imgview.rs)
+Source: [`lib/ui/imgview.rs`](../../../lib/ui/imgview.rs)
 
 ```text
 imgview -- SVG pictures and the image viewer (ROADMAP §6)
@@ -9658,7 +9660,7 @@ IV_TEXT_COLOR: u32 = 32  // an SVG's currentColor is the text colour (else black
 
 #### `ui/history.rs`
 
-Source: [`lib/ui/history.rs`](../lib/ui/history.rs)
+Source: [`lib/ui/history.rs`](../../../lib/ui/history.rs)
 
 ```text
 history -- undo / redo for an app's own state
@@ -9758,7 +9760,7 @@ all back.  Text fields keep their own undo; the edits here are the app's.
 
 #### `ui/hyph.rs`
 
-Source: [`lib/ui/hyph.rs`](../lib/ui/hyph.rs)
+Source: [`lib/ui/hyph.rs`](../../../lib/ui/hyph.rs)
 
 ```text
 hyph -- hyphenation of wrapped texts and text boxes (spell::Hyphenator, text::segment)
@@ -9801,7 +9803,7 @@ some 40 ms); a language without one keeps texts unhyphenated (soft hyphens still
 
 #### `ui/i18n_locale.rs`
 
-Source: [`lib/ui/i18n_locale.rs`](../lib/ui/i18n_locale.rs)
+Source: [`lib/ui/i18n_locale.rs`](../../../lib/ui/i18n_locale.rs)
 
 ```text
 i18n_locale -- regional formats (a compact subset of CLDR) and plural categories
@@ -9939,7 +9941,7 @@ DATE_LONG: u32 = 1
 
 #### `ui/i18n_msg.rs`
 
-Source: [`lib/ui/i18n_msg.rs`](../lib/ui/i18n_msg.rs)
+Source: [`lib/ui/i18n_msg.rs`](../../../lib/ui/i18n_msg.rs)
 
 ```text
 i18n_msg -- messages with named, numbered and plural placeholders (a subset of ICU
@@ -9975,7 +9977,7 @@ broken syntax prints the rest of the text as it is.
 
 #### `ui/i18n_collate.rs`
 
-Source: [`lib/ui/i18n_collate.rs`](../lib/ui/i18n_collate.rs)
+Source: [`lib/ui/i18n_collate.rs`](../../../lib/ui/i18n_collate.rs)
 
 ```text
 i18n_collate -- sorting by language (collation) and Unicode case mapping
@@ -10089,7 +10091,7 @@ COLL_IDENTICAL: u32 = 4
 
 #### `ui/ids.rs`
 
-Source: [`lib/ui/ids.rs`](../lib/ui/ids.rs)
+Source: [`lib/ui/ids.rs`](../../../lib/ui/ids.rs)
 
 ```text
 ids -- widget ids from names: hashing and a stack of scopes
@@ -10147,7 +10149,7 @@ ID_HASH_BASE: u32 = 0x0800_0000
 
 #### `ui/gpu_out.rs`
 
-Source: [`lib/ui/gpu_out.rs`](../lib/ui/gpu_out.rs)
+Source: [`lib/ui/gpu_out.rs`](../../../lib/ui/gpu_out.rs)
 
 ```text
 gpu_out -- UI windows on the screen through a swapchain (Windows; Linux in programs against glibc;
@@ -10401,7 +10403,7 @@ GPU_OUT_FS_VEIL: &[u32] = spv::FS_VEIL
 
 #### `ui/gpu_out_off.rs`
 
-Source: [`lib/ui/gpu_out_off.rs`](../lib/ui/gpu_out_off.rs)
+Source: [`lib/ui/gpu_out_off.rs`](../../../lib/ui/gpu_out_off.rs)
 
 ```text
 gpu_out_off -- the UI's GPU output on targets without it (gpu_out.rs: Windows, Linux programs
@@ -10431,7 +10433,7 @@ against glibc, Android, the browser): every frame takes the platform's path, no 
 
 #### `ui/canvas.rs`
 
-Source: [`lib/ui/canvas.rs`](../lib/ui/canvas.rs)
+Source: [`lib/ui/canvas.rs`](../../../lib/ui/canvas.rs)
 
 ```text
 canvas -- a canvas whose zoom and pan go through GPU textures (G3c; docs/GPU.md "Leinwände")
@@ -10504,7 +10506,7 @@ frame; the widget's code stays the same on every target.
 
 #### `ui/gpu_view.rs`
 
-Source: [`lib/ui/gpu_view.rs`](../lib/ui/gpu_view.rs)
+Source: [`lib/ui/gpu_view.rs`](../../../lib/ui/gpu_view.rs)
 
 ```text
 gpu_view -- GPU content in a window: a 3D view between widgets (G5e1; docs/GPU.md "3D-Ansicht")
@@ -10617,7 +10619,7 @@ GPU_VIEW_FORMAT: gpu::Format = gpu::Format::Bgra8Unorm
 
 #### `ui/inspect.rs`
 
-Source: [`lib/ui/inspect.rs`](../lib/ui/inspect.rs)
+Source: [`lib/ui/inspect.rs`](../../../lib/ui/inspect.rs)
 
 ```text
 inspect -- the live inspector: an overlay in the app's windows and the tool window
@@ -10685,7 +10687,7 @@ inspect editor "C"|none, inspect open [dry], inspect expect source|sources|opene
 
 #### `ui/minibar.rs`
 
-Source: [`lib/ui/minibar.rs`](../lib/ui/minibar.rs)
+Source: [`lib/ui/minibar.rs`](../../../lib/ui/minibar.rs)
 
 ```text
 minibar -- (JD22) a mini toolbar: a small bar of formatting commands floating over the content
@@ -10741,7 +10743,7 @@ MB_FAR: u32 = 4
 
 #### `ui/office_gallery.rs`
 
-Source: [`lib/ui/office_gallery.rs`](../lib/ui/office_gallery.rs)
+Source: [`lib/ui/office_gallery.rs`](../../../lib/ui/office_gallery.rs)
 
 ```text
 Reusable document-theme thumbnails drawn with the shared UI rasterizer.
@@ -10770,7 +10772,7 @@ This is a visual chooser, independent of an application's document commands or f
 
 #### `ui/perm.rs`
 
-Source: [`lib/ui/perm.rs`](../lib/ui/perm.rs)
+Source: [`lib/ui/perm.rs`](../../../lib/ui/perm.rs)
 
 ```text
 perm -- what build_rs.py builds into an app, set up before it starts, and the app's
@@ -10825,7 +10827,7 @@ their own questions.
 
 #### `ui/recent.rs`
 
-Source: [`lib/ui/recent.rs`](../lib/ui/recent.rs)
+Source: [`lib/ui/recent.rs`](../../../lib/ui/recent.rs)
 
 ```text
 recent -- the app's list of recent files ("Zuletzt geöffnet") and the system's (plat::recent)
@@ -10897,7 +10899,7 @@ RECENT_KEEP: usize = 20
 
 #### `ui/ribbon.rs`
 
-Source: [`lib/ui/ribbon.rs`](../lib/ui/ribbon.rs)
+Source: [`lib/ui/ribbon.rs`](../../../lib/ui/ribbon.rs)
 
 ```text
 Ribbon groups and typography tiles. Additive native UI component by office_ribbon;
@@ -11024,7 +11026,7 @@ no legacy counterpart. Uses normal focus, semantics, popups and style tokens.
 
 #### `ui/ribbon_shell.rs`
 
-Source: [`lib/ui/ribbon_shell.rs`](../lib/ui/ribbon_shell.rs)
+Source: [`lib/ui/ribbon_shell.rs`](../../../lib/ui/ribbon_shell.rs)
 
 ```text
 ribbon_shell -- the window parts around a ribbon: the register row with its context sets,
@@ -11133,7 +11135,7 @@ BS_SEP: u32 = 1 << 22
 
 #### `ui/settings_page.rs`
 
-Source: [`lib/ui/settings_page.rs`](../lib/ui/settings_page.rs)
+Source: [`lib/ui/settings_page.rs`](../../../lib/ui/settings_page.rs)
 
 ```text
 settings_page -- the settings page of a typed schema (base::settings)
@@ -11168,7 +11170,7 @@ then the key's name ("value", "reset", "swatch", "pick" inside it; ids.rs).
 
 #### `ui/slider.rs`
 
-Source: [`lib/ui/slider.rs`](../lib/ui/slider.rs)
+Source: [`lib/ui/slider.rs`](../../../lib/ui/slider.rs)
 
 **`impl Range`**
 
@@ -11183,7 +11185,7 @@ Source: [`lib/ui/slider.rs`](../lib/ui/slider.rs)
 
 #### `ui/stencil.rs`
 
-Source: [`lib/ui/stencil.rs`](../lib/ui/stencil.rs)
+Source: [`lib/ui/stencil.rs`](../../../lib/ui/stencil.rs)
 
 ```text
 stencil -- the Shapes window of a diagram editor (Visio's Shapes pane), generic: the app hands
@@ -11379,7 +11381,7 @@ SK_SEARCH: u32 = 0xFFFF_FFFF
 
 #### `ui/sound.rs`
 
-Source: [`lib/ui/sound.rs`](../lib/ui/sound.rs)
+Source: [`lib/ui/sound.rs`](../../../lib/ui/sound.rs)
 
 ```text
 sound -- the system's sounds from the UI (plat::audio::sound)
@@ -11418,7 +11420,7 @@ the script command `expect sound KIND|none` checks the last sound requested (aut
 
 #### `ui/rtl.rs`
 
-Source: [`lib/ui/rtl.rs`](../lib/ui/rtl.rs)
+Source: [`lib/ui/rtl.rs`](../../../lib/ui/rtl.rs)
 
 ```text
 rtl -- right-to-left layout: every window mirrored as a whole (as Windows' WS_EX_LAYOUTRTL)
@@ -11463,7 +11465,7 @@ popup windows, the platform's hit tests, resize edges and the IME caret.
 
 #### `ui/screen.rs`
 
-Source: [`lib/ui/screen.rs`](../lib/ui/screen.rs)
+Source: [`lib/ui/screen.rs`](../../../lib/ui/screen.rs)
 
 ```text
 screen -- the monitors, global shortcuts, a colour from anywhere on the screen and pictures of
@@ -11525,7 +11527,7 @@ Unavailable.
 
 #### `ui/pads.rs`
 
-Source: [`lib/ui/pads.rs`](../lib/ui/pads.rs)
+Source: [`lib/ui/pads.rs`](../../../lib/ui/pads.rs)
 
 ```text
 pads -- (G7a part 2) the game pads for the app and the test scripts (plat::pads)
@@ -11565,7 +11567,7 @@ the same list.  plat reports pads as nothing held while no window of the app is 
 
 #### `ui/scrollcopy.rs`
 
-Source: [`lib/ui/scrollcopy.rs`](../lib/ui/scrollcopy.rs)
+Source: [`lib/ui/scrollcopy.rs`](../../../lib/ui/scrollcopy.rs)
 
 ```text
 scrollcopy -- scroll copies: when only a scroll view's content moved, the pixels that stay
@@ -11622,7 +11624,7 @@ jfgui_DEBUG=1 prints them.
 
 #### `ui/symbol.rs`
 
-Source: [`lib/ui/symbol.rs`](../lib/ui/symbol.rs)
+Source: [`lib/ui/symbol.rs`](../../../lib/ui/symbol.rs)
 
 ```text
 symbol -- multi-colour vector symbols (device pictures for diagrams and palettes): vicon's
@@ -11738,7 +11740,7 @@ SYM_CACHE_MAX_W: i32 = 256
 
 #### `ui/taskbar.rs`
 
-Source: [`lib/ui/taskbar.rs`](../lib/ui/taskbar.rs)
+Source: [`lib/ui/taskbar.rs`](../../../lib/ui/taskbar.rs)
 
 ```text
 taskbar -- the app's taskbar / dock button (plat::taskbar): progress, a badge, jump list tasks
@@ -11766,7 +11768,7 @@ Call from the UI thread (frame / command), as everything of Ui.
 
 #### `ui/term.rs`
 
-Source: [`lib/ui/term.rs`](../lib/ui/term.rs)
+Source: [`lib/ui/term.rs`](../../../lib/ui/term.rs)
 
 ```text
 term -- a terminal / console widget: a scrollback ring with an ANSI subset, the input line on
@@ -11915,7 +11917,7 @@ TK_KEY: u32 = 0x8000_0000  // TermEv::Raw: a key (VK | MOD_* << 16), not a chara
 
 #### `ui/touch.rs`
 
-Source: [`lib/ui/touch.rs`](../lib/ui/touch.rs)
+Source: [`lib/ui/touch.rs`](../../../lib/ui/touch.rs)
 
 ```text
 touch -- the finger: one gesture recogniser for every host
@@ -12028,7 +12030,7 @@ cursor, touch_grab).
 
 #### `ui/theme_app.rs`
 
-Source: [`lib/ui/theme_app.rs`](../lib/ui/theme_app.rs)
+Source: [`lib/ui/theme_app.rs`](../../../lib/ui/theme_app.rs)
 
 ```text
 theme_app -- app themes: the active style's tokens overridden from a small text file
@@ -12126,7 +12128,7 @@ TS_NAMES: [&str; TS_COUNT as usize] = ["caption", "body", "body_strong", "subtit
 
 #### `ui/timeline.rs`
 
-Source: [`lib/ui/timeline.rs`](../lib/ui/timeline.rs)
+Source: [`lib/ui/timeline.rs`](../../../lib/ui/timeline.rs)
 
 ```text
 timeline -- a scrubber for recorded events: a time axis, one lane of event ticks per track
@@ -12189,7 +12191,7 @@ Everything keeps its left-to-right order in mirrored windows (ltr_begin).
 
 #### `ui/tray.rs`
 
-Source: [`lib/ui/tray.rs`](../lib/ui/tray.rs)
+Source: [`lib/ui/tray.rs`](../../../lib/ui/tray.rs)
 
 ```text
 tray -- the app's symbol in the notification area and system notifications (plat::tray)
@@ -12228,7 +12230,7 @@ Events (E_WAKE): a chosen menu row runs App::command(id, 0) like a row of the wi
 
 #### `ui/winstate.rs`
 
-Source: [`lib/ui/winstate.rs`](../lib/ui/winstate.rs)
+Source: [`lib/ui/winstate.rs`](../../../lib/ui/winstate.rs)
 
 ```text
 winstate -- the placement of the windows kept between runs (AF_SAVE_STATE)
@@ -12264,7 +12266,7 @@ WF_MODAL) are kept; sections of windows that did not run this time stay in the f
 
 #### `ui/desk.rs`
 
-Source: [`lib/ui/desk.rs`](../lib/ui/desk.rs)
+Source: [`lib/ui/desk.rs`](../../../lib/ui/desk.rs)
 
 ```text
 desk -- windows inside an area of a window: the app's programs in windows of their own
@@ -12467,7 +12469,7 @@ DTB_ICONS: u32 = 1
 
 #### `ui/code_assist.rs`
 
-Source: [`lib/ui/code_assist.rs`](../lib/ui/code_assist.rs)
+Source: [`lib/ui/code_assist.rs`](../../../lib/ui/code_assist.rs)
 
 ```text
 code_assist -- what a language gives ui.code_editor beyond highlighting: completion, hover
@@ -12571,7 +12573,7 @@ POP_ROWS: usize = 10
 
 #### `ui/action_card.rs`
 
-Source: [`lib/ui/action_card.rs`](../lib/ui/action_card.rs)
+Source: [`lib/ui/action_card.rs`](../../../lib/ui/action_card.rs)
 
 ```text
 action_card -- a card or a list row that does one thing when it is chosen: a template on a
@@ -12611,7 +12613,7 @@ The card is one Tab stop; a button of its own (remove from a list) goes beside i
 
 ## agent_core
 
-*transport-independent actions, schema validation, JSON-RPC, MCP and tasks* -- crate root [`lib/agent_core/src/lib.rs`](../lib/agent_core/src/lib.rs)
+*transport-independent actions, schema validation, JSON-RPC, MCP and tasks* -- crate root [`lib/agent_core/src/lib.rs`](../../../lib/agent_core/src/lib.rs)
 
 ```text
 Transport-independent action contracts. New shared implementation; no corresponding module
@@ -12639,7 +12641,7 @@ Re-exports: `formats::{record, wire_enum}`
 
 ### `agent_core/src/action.rs`
 
-Source: [`lib/agent_core/src/action.rs`](../lib/agent_core/src/action.rs)
+Source: [`lib/agent_core/src/action.rs`](../../../lib/agent_core/src/action.rs)
 
 ```text
 Shared semantic action dispatch. GUI adapters and all external transports call this core.
@@ -12860,7 +12862,7 @@ New library code, independent of native windows, document types and language mod
 
 ### `agent_core/src/rpc.rs`
 
-Source: [`lib/agent_core/src/rpc.rs`](../lib/agent_core/src/rpc.rs)
+Source: [`lib/agent_core/src/rpc.rs`](../../../lib/agent_core/src/rpc.rs)
 
 ```text
 Versioned newline JSON-RPC plus MCP adapters. No I/O: transports supply complete lines.
@@ -12908,7 +12910,7 @@ MCP_LEGACY_VERSION: &str = "2025-11-25"
 
 ### `agent_core/src/schema.rs`
 
-Source: [`lib/agent_core/src/schema.rs`](../lib/agent_core/src/schema.rs)
+Source: [`lib/agent_core/src/schema.rs`](../../../lib/agent_core/src/schema.rs)
 
 ```text
 Statically registered input/output schemas and runtime validation. New shared code.
@@ -12965,7 +12967,7 @@ Statically registered input/output schemas and runtime validation. New shared co
 
 ### `agent_core/src/task.rs`
 
-Source: [`lib/agent_core/src/task.rs`](../lib/agent_core/src/task.rs)
+Source: [`lib/agent_core/src/task.rs`](../../../lib/agent_core/src/task.rs)
 
 ```text
 Bounded cooperative tasks for long native/browser operations. New shared implementation.
@@ -13032,7 +13034,7 @@ Bounded cooperative tasks for long native/browser operations. New shared impleme
 
 ## agent_io
 
-*explicitly enabled stdio and current-user native agent transports* -- crate root [`lib/agent_io/src/lib.rs`](../lib/agent_io/src/lib.rs)
+*explicitly enabled stdio and current-user native agent transports* -- crate root [`lib/agent_io/src/lib.rs`](../../../lib/agent_io/src/lib.rs)
 
 ```text
 Explicitly activated transports for the shared agent_core dispatcher. New library.
@@ -13066,7 +13068,7 @@ LINE_LIMIT: usize = 1_048_576
 
 ### `agent_io/src/ipc.rs`
 
-Source: [`lib/agent_io/src/ipc.rs`](../lib/agent_io/src/ipc.rs)
+Source: [`lib/agent_io/src/ipc.rs`](../../../lib/agent_io/src/ipc.rs)
 
 ```text
 Nonblocking per-instance local agent sessions. Framing and RPC semantics stay shared.
@@ -13092,7 +13094,7 @@ Nonblocking per-instance local agent sessions. Framing and RPC semantics stay sh
 
 ## gfx
 
-*surfaces, the draw context, blend kernels, paths, strokes, masks, gradients* -- crate root [`lib/gfx/lib.rs`](../lib/gfx/lib.rs)
+*surfaces, the draw context, blend kernels, paths, strokes, masks, gradients* -- crate root [`lib/gfx/lib.rs`](../../../lib/gfx/lib.rs)
 
 ```text
 gfx -- surfaces and the draw context (clip, origin, colour), fills, blits  [src/gfx/surface.s]
@@ -13253,7 +13255,7 @@ COPY_STREAM_MIN: usize = 12 << 20
 
 ### `gfx/blend.rs`
 
-Source: [`lib/gfx/blend.rs`](../lib/gfx/blend.rs)
+Source: [`lib/gfx/blend.rs`](../../../lib/gfx/blend.rs)
 
 ```text
 blend -- pixel row kernels (premultiplied 0xAARRGGBB, bytes B G R A)   [src/gfx/blend.s, raster.s]
@@ -13293,7 +13295,7 @@ Re-exports: `simd::{copy_stream, copy_stream_rows, stream_fence}`
 
 ### `gfx/blendmode.rs`
 
-Source: [`lib/gfx/blendmode.rs`](../lib/gfx/blendmode.rs)
+Source: [`lib/gfx/blendmode.rs`](../../../lib/gfx/blendmode.rs)
 
 ```text
 blendmode -- paint.net layer blend modes on straight-alpha BGRA rows (FMT_ARGB)  [src/gfx/blendmode.s]
@@ -13358,7 +13360,7 @@ BM_OPAC_SHIFT: u32 = 8
 
 ### `gfx/dash.rs`
 
-Source: [`lib/gfx/dash.rs`](../lib/gfx/dash.rs)
+Source: [`lib/gfx/dash.rs`](../../../lib/gfx/dash.rs)
 
 ```text
 dash -- dashed strokes with caps (flat / round / square / arrow / filled arrow) as a path:
@@ -13419,7 +13421,7 @@ DASH_MAXPAT: usize = 32  // entries of a custom pattern
 
 ### `gfx/flood.rs`
 
-Source: [`lib/gfx/flood.rs`](../lib/gfx/flood.rs)
+Source: [`lib/gfx/flood.rs`](../../../lib/gfx/flood.rs)
 
 ```text
 flood -- flood fill (magic wand / paint bucket region) into a tiled mask   [src/gfx/flood.s]
@@ -13451,7 +13453,7 @@ FF_GLOBAL: u32 = 1  // every matching pixel, not only the connected ones
 
 ### `gfx/gradient.rs`
 
-Source: [`lib/gfx/gradient.rs`](../lib/gfx/gradient.rs)
+Source: [`lib/gfx/gradient.rs`](../../../lib/gfx/gradient.rs)
 
 ```text
 gradient -- paint.net style gradients (7 shapes x 3 repeat modes)       [src/gfx/gradient.s]
@@ -13515,7 +13517,7 @@ GT_ONE: i32 = 16384
 
 ### `gfx/path.rs`
 
-Source: [`lib/gfx/path.rs`](../lib/gfx/path.rs)
+Source: [`lib/gfx/path.rs`](../../../lib/gfx/path.rs)
 
 ```text
 path -- vector paths: build, flatten (tolerance 0.2 px), fill        [src/gfx/path.s]
@@ -13571,7 +13573,7 @@ The origin is taken from the Dc at begin() (set_origin changes it).
 
 ### `gfx/panel.rs`
 
-Source: [`lib/gfx/panel.rs`](../lib/gfx/panel.rs)
+Source: [`lib/gfx/panel.rs`](../../../lib/gfx/panel.rs)
 
 ```text
 Fractional UI panels: compose fill and border coverage once, avoiding a dark
@@ -13589,7 +13591,7 @@ halo from drawing two antialiased shapes on top of the same boundary pixel.
 
 ### `gfx/pathdata.rs`
 
-Source: [`lib/gfx/pathdata.rs`](../lib/gfx/pathdata.rs)
+Source: [`lib/gfx/pathdata.rs`](../../../lib/gfx/pathdata.rs)
 
 ```text
 pathdata -- path data: a growable list of absolute path commands, the SVG / XAML path
@@ -13671,7 +13673,7 @@ PDE_RANGE: i32 = -42  // a number / coordinate out of range (NaN, > COORD_MAX)
 
 ### `gfx/raster.rs`
 
-Source: [`lib/gfx/raster.rs`](../lib/gfx/raster.rs)
+Source: [`lib/gfx/raster.rs`](../../../lib/gfx/raster.rs)
 
 ```text
 raster -- anti-aliased scanline rasterizer (signed-area accumulation)  [src/gfx/raster.s]
@@ -13700,7 +13702,7 @@ coverage bytes are identical (see raster.s for the clip-determinism argument).
 
 ### `gfx/shapes.rs`
 
-Source: [`lib/gfx/shapes.rs`](../lib/gfx/shapes.rs)
+Source: [`lib/gfx/shapes.rs`](../../../lib/gfx/shapes.rs)
 
 ```text
 shapes -- anti-aliased convenience shapes (current colour)            [src/gfx/shapes.s]
@@ -13734,7 +13736,7 @@ r), fill_ellipse_fx, line_fx (round caps).
 
 ### `gfx/straight.rs`
 
-Source: [`lib/gfx/straight.rs`](../lib/gfx/straight.rs)
+Source: [`lib/gfx/straight.rs`](../../../lib/gfx/straight.rs)
 
 ```text
 straight -- row kernels on straight (not premultiplied) 0xAARRGGBB pixels  [src/gfx/straight.s]
@@ -13810,7 +13812,7 @@ shortcuts of these per-pixel formulas, so the results are the same bytes.
 
 ### `gfx/stroke.rs`
 
-Source: [`lib/gfx/stroke.rs`](../lib/gfx/stroke.rs)
+Source: [`lib/gfx/stroke.rs`](../../../lib/gfx/stroke.rs)
 
 ```text
 stroke -- stroke outlines of a path                                     [src/gfx/stroke.s]
@@ -13838,7 +13840,7 @@ assembly one by one (0 - x instead of -x, comparisons with its NaN behaviour).
 
 ### `gfx/tmask.rs`
 
-Source: [`lib/gfx/tmask.rs`](../lib/gfx/tmask.rs)
+Source: [`lib/gfx/tmask.rs`](../../../lib/gfx/tmask.rs)
 
 ```text
 tmask -- sparse tiled A8 masks                                          [src/gfx/tmask.s]
@@ -13952,7 +13954,7 @@ TM_TRACE_LEVEL: u8 = 128
 
 ### `gfx/xform.rs`
 
-Source: [`lib/gfx/xform.rs`](../lib/gfx/xform.rs)
+Source: [`lib/gfx/xform.rs`](../../../lib/gfx/xform.rs)
 
 ```text
 xform -- affine matrices and the sine / cosine of the transform code     [src/img/xform.s]
@@ -13985,7 +13987,7 @@ on the same functions.  f64 operations in the order of the assembly.
 
 ## text
 
-*fonts (SGF1, TrueType, CFF, COLR), glyph cache, text runs* -- crate root [`lib/text/lib.rs`](../lib/text/lib.rs)
+*fonts (SGF1, TrueType, CFF, COLR), glyph cache, text runs* -- crate root [`lib/text/lib.rs`](../../../lib/text/lib.rs)
 
 ```text
 text -- fonts (embedded SGF1 / TrueType, runtime OpenType / collections, synthetic styles,
@@ -14090,7 +14092,7 @@ FONT_ICON: u32 = 3
 
 ### `text/bidi.rs`
 
-Source: [`lib/text/bidi.rs`](../lib/text/bidi.rs)
+Source: [`lib/text/bidi.rs`](../../../lib/text/bidi.rs)
 
 ```text
 bidi -- lines with right-to-left characters in their visual order, also without set_shaping
@@ -14126,7 +14128,7 @@ pixels.
 
 ### `text/cff.rs`
 
-Source: [`lib/text/cff.rs`](../lib/text/cff.rs)
+Source: [`lib/text/cff.rs`](../../../lib/text/cff.rs)
 
 ```text
 cff -- CFF and CFF2 ('CFF ' / 'CFF2' tables of OpenType fonts): Type 2 charstrings -> cubic
@@ -14194,7 +14196,7 @@ variation data, a vsindex after a blend is an error.  Advances come from hmtx + 
 
 ### `text/colr.rs`
 
-Source: [`lib/text/colr.rs`](../lib/text/colr.rs)
+Source: [`lib/text/colr.rs`](../../../lib/text/colr.rs)
 
 ```text
 colr -- colour glyphs: COLR v0 / CPAL layers and CBDT / CBLC PNG bitmaps  [src/text/colr.s]
@@ -14241,7 +14243,7 @@ LAYER_FG: u32 = 0x8000_0000
 
 ### `text/fallback.rs`
 
-Source: [`lib/text/fallback.rs`](../lib/text/fallback.rs)
+Source: [`lib/text/fallback.rs`](../../../lib/text/fallback.rs)
 
 ```text
 fallback -- characters a font lacks, drawn with another font (font fallback)
@@ -14286,7 +14288,7 @@ pixel size of the run; ascent, descent and line height stay the first font's.
 
 ### `text/font.rs`
 
-Source: [`lib/text/font.rs`](../lib/text/font.rs)
+Source: [`lib/text/font.rs`](../../../lib/text/font.rs)
 
 ```text
 font -- embedded SGF1 fonts (tools/ttf2bin.py, ASMLIB/docs/FONTS.md), the font header and
@@ -14451,7 +14453,7 @@ FMF_KERN: i32 = 4096
 
 ### `text/fontconf.rs`
 
-Source: [`lib/text/fontconf.rs`](../lib/text/fontconf.rs)
+Source: [`lib/text/fontconf.rs`](../../../lib/text/fontconf.rs)
 
 ```text
 fontconf -- generic families, substitutes and choices per language: a light fontconfig
@@ -14556,7 +14558,7 @@ GENERICS: [&str; 10] = ["sans-serif", "serif", "monospace", "cursive", "fantasy"
 
 ### `text/fontdb.rs`
 
-Source: [`lib/text/fontdb.rs`](../lib/text/fontdb.rs)
+Source: [`lib/text/fontdb.rs`](../../../lib/text/fontdb.rs)
 
 ```text
 fontdb -- system font database: enumerate the installed fonts, group them into families,
@@ -14701,7 +14703,7 @@ FDFF_NOLATIN: u16 = 256
 
 ### `text/glyphcache.rs`
 
-Source: [`lib/text/glyphcache.rs`](../lib/text/glyphcache.rs)
+Source: [`lib/text/glyphcache.rs`](../../../lib/text/glyphcache.rs)
 
 ```text
 glyphcache -- rasterized glyph masks, cached by (font, glyph, size, x phase)
@@ -14769,7 +14771,7 @@ full.
 
 ### `text/lcd.rs`
 
-Source: [`lib/text/lcd.rs`](../lib/text/lcd.rs)
+Source: [`lib/text/lcd.rs`](../../../lib/text/lcd.rs)
 
 ```text
 lcd -- subpixel (LCD, ClearType-like) glyph smoothing
@@ -14829,7 +14831,7 @@ SUBPIXEL_VBGR: u8 = 4
 
 ### `text/outline.rs`
 
-Source: [`lib/text/outline.rs`](../lib/text/outline.rs)
+Source: [`lib/text/outline.rs`](../../../lib/text/outline.rs)
 
 ```text
 outline -- glyph outline buffer, path emitter and the operations of synthetic styles
@@ -14911,7 +14913,7 @@ F_INV30: f32 = 0.033333335
 
 ### `text/record.rs`
 
-Source: [`lib/text/record.rs`](../lib/text/record.rs)
+Source: [`lib/text/record.rs`](../../../lib/text/record.rs)
 
 ```text
 record -- glyphs placed now and blended later from the glyph cache, by any thread (the row
@@ -14970,7 +14972,7 @@ blending them later, clipped, gives the pixels of drawing them now.
 
 ### `text/rendering.rs`
 
-Source: [`lib/text/rendering.rs`](../lib/text/rendering.rs)
+Source: [`lib/text/rendering.rs`](../../../lib/text/rendering.rs)
 
 ```text
 Per-face raster policy. Layout advances, document fonts and legacy renderers
@@ -14992,7 +14994,7 @@ keep their original contracts; styles opt in only for their own UI faces.
 
 ### `text/registry.rs`
 
-Source: [`lib/text/registry.rs`](../lib/text/registry.rs)
+Source: [`lib/text/registry.rs`](../../../lib/text/registry.rs)
 
 ```text
 registry -- the font registry: embedded SGF1 fonts, runtime fonts (ttf.rs) and the derived
@@ -15113,7 +15115,7 @@ FONT_MAX_IDS: u32 = 4096  // registry capacity
 
 ### `text/segment.rs`
 
-Source: [`lib/text/segment.rs`](../lib/text/segment.rs)
+Source: [`lib/text/segment.rs`](../../../lib/text/segment.rs)
 
 ```text
 segment -- Unicode text segmentation: grapheme clusters and words (UAX #29), line break
@@ -15229,7 +15231,7 @@ WK_PUNCT: u32 = 2
 
 ### `text/ttf.rs`
 
-Source: [`lib/text/ttf.rs`](../lib/text/ttf.rs)
+Source: [`lib/text/ttf.rs`](../../../lib/text/ttf.rs)
 
 ```text
 ttf -- sfnt loader for runtime fonts: TrueType (glyf), OpenType (CFF and CFF2 outlines via
@@ -15385,7 +15387,7 @@ TFF_MACCMAP: u32 = 32
 
 ### `text/shaping.rs`
 
-Source: [`lib/text/shaping.rs`](../lib/text/shaping.rs)
+Source: [`lib/text/shaping.rs`](../../../lib/text/shaping.rs)
 
 **`impl Text`**
 
@@ -15399,7 +15401,7 @@ Source: [`lib/text/shaping.rs`](../lib/text/shaping.rs)
 
 ### `text/var.rs`
 
-Source: [`lib/text/var.rs`](../lib/text/var.rs)
+Source: [`lib/text/var.rs`](../../../lib/text/var.rs)
 
 ```text
 var -- OpenType font variations: fvar (axes, named instances), avar (segment maps), gvar
@@ -15457,7 +15459,7 @@ INSTANCES_MAX: usize = 1024
 
 ## spell
 
-*spell checking: Hunspell dictionaries, the system's checker, a personal word list* -- crate root [`lib/spell/lib.rs`](../lib/spell/lib.rs)
+*spell checking: Hunspell dictionaries, the system's checker, a personal word list* -- crate root [`lib/spell/lib.rs`](../../../lib/spell/lib.rs)
 
 ```text
 spell -- spell checking: Hunspell dictionaries read by the library itself, the system's
@@ -15557,7 +15559,7 @@ checker never learns them (Windows' own word list stays untouched).
 
 ### `spell/autocorrect.rs`
 
-Source: [`lib/spell/autocorrect.rs`](../lib/spell/autocorrect.rs)
+Source: [`lib/spell/autocorrect.rs`](../../../lib/spell/autocorrect.rs)
 
 ```text
 autocorrect -- (JD20) corrections while typing, as an office suite's AutoCorrect makes them: a
@@ -15628,7 +15630,7 @@ case, except the plural of an abbreviation ("PCs").
 
 ### `spell/hyphen.rs`
 
-Source: [`lib/spell/hyphen.rs`](../lib/spell/hyphen.rs)
+Source: [`lib/spell/hyphen.rs`](../../../lib/spell/hyphen.rs)
 
 ```text
 hyphen -- hyphenation: Liang's algorithm on TeX patterns and on the dictionaries of
@@ -15721,7 +15723,7 @@ tag like a Hunspell file NAME.aff: the tag ("de_DE"), the bare language, another
 
 ### `spell/speller.rs`
 
-Source: [`lib/spell/speller.rs`](../lib/spell/speller.rs)
+Source: [`lib/spell/speller.rs`](../../../lib/spell/speller.rs)
 
 ```text
 speller -- finding a language's checker and the Speller the UI uses (see lib.rs)
@@ -15833,7 +15835,7 @@ SRC_ALL: u32 = 7
 
 ### `spell/token.rs`
 
-Source: [`lib/spell/token.rs`](../lib/spell/token.rs)
+Source: [`lib/spell/token.rs`](../../../lib/spell/token.rs)
 
 ```text
 token -- the words of a text that are worth checking
@@ -15884,7 +15886,7 @@ twice ("der der", "the the": the same word without regard to case, only blanks b
 
 ## img_core
 
-*image I/O dispatch, records, metadata, colour, resampling, image operations* -- crate root [`lib/img_core/lib.rs`](../lib/img_core/lib.rs)
+*image I/O dispatch, records, metadata, colour, resampling, image operations* -- crate root [`lib/img_core/lib.rs`](../../../lib/img_core/lib.rs)
 
 ```text
 img_core -- the shared part of the image codecs: records of img.inc (decode options,
@@ -16251,7 +16253,7 @@ TXF_LEGACY: u8 = 32
 
 ### `img_core/bits.rs`
 
-Source: [`lib/img_core/bits.rs`](../lib/img_core/bits.rs)
+Source: [`lib/img_core/bits.rs`](../../../lib/img_core/bits.rs)
 
 ```text
 bits -- the bit readers of the codecs (MSB-first and LSB-first)  [ASMLIB/inc/img_int.inc]
@@ -16312,7 +16314,7 @@ zero padding bytes consumed than bits are left.  Values of n: 1..56 (get / peek 
 
 ### `img_core/checksum.rs`
 
-Source: [`lib/img_core/checksum.rs`](../lib/img_core/checksum.rs)
+Source: [`lib/img_core/checksum.rs`](../../../lib/img_core/checksum.rs)
 
 ```text
 checksum -- CRC-32 (zlib / PNG polynomial) and Adler-32
@@ -16328,7 +16330,7 @@ Re-exports: `compress::{adler32, crc32}`
 
 ### `img_core/deflate.rs`
 
-Source: [`lib/img_core/deflate.rs`](../lib/img_core/deflate.rs)
+Source: [`lib/img_core/deflate.rs`](../../../lib/img_core/deflate.rs)
 
 ```text
 deflate -- DEFLATE (RFC 1951) / zlib (RFC 1950) compression with img_core's error codes
@@ -16380,7 +16382,7 @@ Re-exports: `compress::deflate::DeflateState`
 
 ### `img_core/exif.rs`
 
-Source: [`lib/img_core/exif.rs`](../lib/img_core/exif.rs)
+Source: [`lib/img_core/exif.rs`](../../../lib/img_core/exif.rs)
 
 ```text
 exif -- TIFF IFD reader (EXIF blocks; shared with the TIFF codec) and EXIF helpers
@@ -16490,7 +16492,7 @@ TIFR_MAXDEPTH: u32 = 3  // sub-IFD nesting callers must respect
 
 ### `img_core/gzip.rs`
 
-Source: [`lib/img_core/gzip.rs`](../lib/img_core/gzip.rs)
+Source: [`lib/img_core/gzip.rs`](../../../lib/img_core/gzip.rs)
 
 ```text
 gzip -- gzip (RFC 1952) members with img_core's error codes
@@ -16529,7 +16531,7 @@ the same bytes and codes.  New code calls compress directly.
 
 ### `img_core/icc.rs`
 
-Source: [`lib/img_core/icc.rs`](../lib/img_core/icc.rs)
+Source: [`lib/img_core/icc.rs`](../../../lib/img_core/icc.rs)
 
 ```text
 icc -- ICC profile container helpers (no colour conversion: that is icc_xform)
@@ -16565,7 +16567,7 @@ APP2 segments (FF E2, length, header, <= 65519 data bytes each); more than 255 s
 
 ### `img_core/icc_bi.rs`
 
-Source: [`lib/img_core/icc_bi.rs`](../lib/img_core/icc_bi.rs)
+Source: [`lib/img_core/icc_bi.rs`](../../../lib/img_core/icc_bi.rs)
 
 ```text
 icc_bi -- the built-in ICC profiles and the profile description of icc_xform
@@ -16594,7 +16596,7 @@ start and every thread may ask for them.
 
 ### `img_core/icc_cms.rs`
 
-Source: [`lib/img_core/icc_cms.rs`](../lib/img_core/icc_cms.rs)
+Source: [`lib/img_core/icc_cms.rs`](../../../lib/img_core/icc_cms.rs)
 
 ```text
 icc_cms -- ICC colour transforms for every device space: one colour in f64, many pixels
@@ -16706,7 +16708,7 @@ MAX_CHANNELS: usize = 15
 
 ### `img_core/icc_xform.rs`
 
-Source: [`lib/img_core/icc_xform.rs`](../lib/img_core/icc_xform.rs)
+Source: [`lib/img_core/icc_xform.rs`](../../../lib/img_core/icc_xform.rs)
 
 ```text
 icc_xform -- ICC colour transforms                  [src/img/icc_xform.s, inc/icc.inc]
@@ -16795,7 +16797,7 @@ ICC_MON_PRIMARY: i32 = -1  // plat::monitor_icc: the primary monitor
 
 ### `img_core/inflate.rs`
 
-Source: [`lib/img_core/inflate.rs`](../lib/img_core/inflate.rs)
+Source: [`lib/img_core/inflate.rs`](../../../lib/img_core/inflate.rs)
 
 ```text
 inflate -- DEFLATE (RFC 1951) and zlib (RFC 1950) decompression with img_core's error codes
@@ -16836,7 +16838,7 @@ Re-exports: `compress::deflate::InflateState`
 
 ### `img_core/io.rs`
 
-Source: [`lib/img_core/io.rs`](../lib/img_core/io.rs)
+Source: [`lib/img_core/io.rs`](../../../lib/img_core/io.rs)
 
 ```text
 io -- image files: format detection, codec dispatch, load and save; the format table and
@@ -17005,7 +17007,7 @@ PNG_SIG: [u8; 8] = [0x89, b'P', b'N', b'G', 0x0D, 0x0A, 0x1A, 0x0A]
 
 ### `img_core/meta.rs`
 
-Source: [`lib/img_core/meta.rs`](../lib/img_core/meta.rs)
+Source: [`lib/img_core/meta.rs`](../../../lib/img_core/meta.rs)
 
 ```text
 meta -- shared helpers of the codecs: metadata blobs, size limits, straight <->
@@ -17139,7 +17141,7 @@ exactly these rules).
 
 ### `img_core/mip.rs`
 
-Source: [`lib/img_core/mip.rs`](../lib/img_core/mip.rs)
+Source: [`lib/img_core/mip.rs`](../../../lib/img_core/mip.rs)
 
 ```text
 mip -- display mip levels: 2 x 2 box filter in premultiplied space        [src/img/mip.s]
@@ -17197,7 +17199,7 @@ MIP_MAX: u32 = 16  // levels below the base (65535 -> 1 needs 16)
 
 ### `img_core/ops.rs`
 
-Source: [`lib/img_core/ops.rs`](../lib/img_core/ops.rs)
+Source: [`lib/img_core/ops.rs`](../../../lib/img_core/ops.rs)
 
 ```text
 ops -- whole-image operations on 32-bit surfaces (PARGB / ARGB / XRGB)  [src/img/imgops.s]
@@ -17283,7 +17285,7 @@ flips copy whole pixels).
 
 ### `img_core/quantize.rs`
 
-Source: [`lib/img_core/quantize.rs`](../lib/img_core/quantize.rs)
+Source: [`lib/img_core/quantize.rs`](../../../lib/img_core/quantize.rs)
 
 ```text
 quantize -- colour quantization: palette + index image (the 8-bit encoders: GIF, BMP 8 bit,
@@ -17348,7 +17350,7 @@ IQF_WHITE: u32 = 1 << 21  // composite over white first (no transparent entry)
 
 ### `img_core/resample.rs`
 
-Source: [`lib/img_core/resample.rs`](../lib/img_core/resample.rs)
+Source: [`lib/img_core/resample.rs`](../../../lib/img_core/resample.rs)
 
 ```text
 resample -- separable image resampling (resize) of 32-bit surfaces       [src/img/resample.s]
@@ -17475,7 +17477,7 @@ RS_PONE: i32 = 16320  // working value of a full channel (255 * 64)
 
 ### `img_core/xform.rs`
 
-Source: [`lib/img_core/xform.rs`](../lib/img_core/xform.rs)
+Source: [`lib/img_core/xform.rs`](../../../lib/img_core/xform.rs)
 
 ```text
 xform -- affine resampling (move / rotate / scale / skew) and 2 x 3 matrix helpers
@@ -17579,7 +17581,7 @@ XF_EDGE_MASK: u32 = 0x300
 
 ### `img_core/yuv.rs`
 
-Source: [`lib/img_core/yuv.rs`](../lib/img_core/yuv.rs)
+Source: [`lib/img_core/yuv.rs`](../../../lib/img_core/yuv.rs)
 
 ```text
 yuv -- YUV -> RGB conversion for HEIC / AVIF (u16 sample planes)       [src/img/yuv.s]
@@ -17660,7 +17662,7 @@ YPF_NEAREST: u32 = 1  // nearest-neighbour chroma upsampling (default: linear)
 
 ## img_all
 
-*registration of every codec* -- crate root [`lib/img_all/lib.rs`](../lib/img_all/lib.rs)
+*registration of every codec* -- crate root [`lib/img_all/lib.rs`](../../../lib/img_all/lib.rs)
 
 ```text
 img_all -- registration of the codec crates in the format table  [src/img/imgreg.s, imgio.s]
@@ -17685,7 +17687,7 @@ registration line for their crate below.
 
 ### `img_all/psd/mod.rs`
 
-Source: [`lib/img_all/psd/mod.rs`](../lib/img_all/psd/mod.rs)
+Source: [`lib/img_all/psd/mod.rs`](../../../lib/img_all/psd/mod.rs)
 
 - **`static CODEC: Codec`**
 
@@ -17699,7 +17701,7 @@ Source: [`lib/img_all/psd/mod.rs`](../lib/img_all/psd/mod.rs)
 
 ### `img_all/psd/document.rs`
 
-Source: [`lib/img_all/psd/document.rs`](../lib/img_all/psd/document.rs)
+Source: [`lib/img_all/psd/document.rs`](../../../lib/img_all/psd/document.rs)
 
 - **`struct Layer`**
   - `pixels: Surface`
@@ -17728,7 +17730,7 @@ Source: [`lib/img_all/psd/document.rs`](../lib/img_all/psd/document.rs)
 
 ## img_png
 
-*PNG* -- crate root [`lib/img_png/lib.rs`](../lib/img_png/lib.rs)
+*PNG* -- crate root [`lib/img_png/lib.rs`](../../../lib/img_png/lib.rs)
 
 ```text
 img_png -- the PNG codec                                  [src/img/png.s, imgcore.s PNG parts]
@@ -17756,13 +17758,13 @@ img_png -- the PNG codec                                  [src/img/png.s, imgcor
   the PNG file of w x h pixels: 32-bit B, G, R, x rows (RGB) or, with `grey`, 8-bit rows;
   `stride` = bytes per row (png_encode of an XRGB / A8 surface)
 
-From [`lib/img_png/dec.rs`](../lib/img_png/dec.rs) (`img_png::dec`):
+From [`lib/img_png/dec.rs`](../../../lib/img_png/dec.rs) (`img_png::dec`):
 
 - **`fn decode_fl(data: &[u8], out: &mut Surface, flags: u32) -> i32`**
   decode a PNG file into a new surface: FMT_PARGB, or FMT_ARGB with JDF_STRAIGHT; on an
   error out is left as it is  [png_decode_fl]
 
-From [`lib/img_png/enc.rs`](../lib/img_png/enc.rs) (`img_png::enc`):
+From [`lib/img_png/enc.rs`](../../../lib/img_png/enc.rs) (`img_png::enc`):
 
 ```rust
 /// PngCfg::depth: png_encode's rule (A8 grey, XRGB RGB, else RGB when opaque / RGBA)
@@ -17789,13 +17791,13 @@ The codec's building blocks (public for the codec test app `codectest`; see thei
 
 | Module | Content |
 |---|---|
-| [`img_png::dec`](../lib/img_png/dec.rs) | the PNG decoder |
-| [`img_png::enc`](../lib/img_png/enc.rs) | the PNG encoder |
-| [`img_png::glue`](../lib/img_png/glue.rs) | PNG behind the codec interface: metadata scanner, probe, decode_ex, encode_opt |
+| [`img_png::dec`](../../../lib/img_png/dec.rs) | the PNG decoder |
+| [`img_png::enc`](../../../lib/img_png/enc.rs) | the PNG encoder |
+| [`img_png::glue`](../../../lib/img_png/glue.rs) | PNG behind the codec interface: metadata scanner, probe, decode_ex, encode_opt |
 
 ## img_jpeg
 
-*JPEG* -- crate root [`lib/img_jpeg/lib.rs`](../lib/img_jpeg/lib.rs)
+*JPEG* -- crate root [`lib/img_jpeg/lib.rs`](../../../lib/img_jpeg/lib.rs)
 
 ```text
 img_jpeg -- JPEG decoder and encoder  [src/img/jpeg_dec.s, jpeg_enc.s, jpeg_dsp.s,
@@ -17826,7 +17828,7 @@ Re-exports: `img_core::{JDF_CMYK, JDF_NO_ORIENT, JDF_RAW_CMYK, JDF_RGB, JDF_STRA
   the codec descriptor (jpeg_codec); scan / decode_fl / save serve img_core::io's classic
   paths (img_decode, img_save) and the BMP / TIFF embeddings
 
-From [`lib/img_jpeg/dec.rs`](../lib/img_jpeg/dec.rs) (`img_jpeg::dec`):
+From [`lib/img_jpeg/dec.rs`](../../../lib/img_jpeg/dec.rs) (`img_jpeg::dec`):
 
 - **`fn decode_fl(data: &[u8], flags: u32) -> Result<Surface, i32>`**
   jpeg_decode_fl
@@ -17842,7 +17844,7 @@ From [`lib/img_jpeg/dec.rs`](../lib/img_jpeg/dec.rs) (`img_jpeg::dec`):
 - **`fn decode_abbrev_max(tables: &[u8], data: &[u8], flags: u32, maxw: u32, maxh: u32) -> Result<Surface, i32>`**
   decode_abbrev with a limit on the frame size (see decode_fl_max)
 
-From [`lib/img_jpeg/enc.rs`](../lib/img_jpeg/enc.rs) (`img_jpeg::enc`):
+From [`lib/img_jpeg/enc.rs`](../../../lib/img_jpeg/enc.rs) (`img_jpeg::enc`):
 
 - **`struct EncCfg`**
   JENCCFG: chroma subsampling 0 (4:4:4 from quality 90, else 4:2:0) / 444 / 422 / 420 / 400;
@@ -17858,7 +17860,7 @@ From [`lib/img_jpeg/enc.rs`](../lib/img_jpeg/enc.rs) (`img_jpeg::enc`):
 - **`fn encode_ex(sf: &Surface, quality: i32, cfg: Option<&EncCfg>) -> Option<Vec<u8>>`**
   jpeg_encode_ex: jpeg_encode with an EncCfg (None = defaults)
 
-From [`lib/img_jpeg/glue.rs`](../lib/img_jpeg/glue.rs) (`img_jpeg::glue`):
+From [`lib/img_jpeg/glue.rs`](../../../lib/img_jpeg/glue.rs) (`img_jpeg::glue`):
 
 - **`fn meta(data: &[u8], m: &mut ImgMeta, flags: u32) -> i32`**
   jpeg_meta: scan the marker segments up to the first SOS (see the file header)
@@ -17880,14 +17882,14 @@ The codec's building blocks (public for the codec test app `codectest`; see thei
 
 | Module | Content |
 |---|---|
-| [`img_jpeg::dec`](../lib/img_jpeg/dec.rs) | JPEG decoder |
-| [`img_jpeg::dsp`](../lib/img_jpeg/dsp.rs) | JPEG signal processing kernels and tables (shared by dec / enc) |
-| [`img_jpeg::enc`](../lib/img_jpeg/enc.rs) | JPEG encoder (baseline JFIF) |
-| [`img_jpeg::glue`](../lib/img_jpeg/glue.rs) | JPEG behind the codec interface: metadata scan, IMGDEC / IMGOPT glue |
+| [`img_jpeg::dec`](../../../lib/img_jpeg/dec.rs) | JPEG decoder |
+| [`img_jpeg::dsp`](../../../lib/img_jpeg/dsp.rs) | JPEG signal processing kernels and tables (shared by dec / enc) |
+| [`img_jpeg::enc`](../../../lib/img_jpeg/enc.rs) | JPEG encoder (baseline JFIF) |
+| [`img_jpeg::glue`](../../../lib/img_jpeg/glue.rs) | JPEG behind the codec interface: metadata scan, IMGDEC / IMGOPT glue |
 
 ## img_bmp
 
-*BMP* -- crate root [`lib/img_bmp/lib.rs`](../lib/img_bmp/lib.rs)
+*BMP* -- crate root [`lib/img_bmp/lib.rs`](../../../lib/img_bmp/lib.rs)
 
 ```text
 img_bmp -- Windows bitmap (BMP) decoder and encoder, and the BMP parts of the core-format
@@ -17976,7 +17978,7 @@ BMPD_CLASSIC: u32 = 0xFFFF_FFFF  // BmpCfg::depth: encode's rule
 
 ## img_gif
 
-*GIF* -- crate root [`lib/img_gif/lib.rs`](../lib/img_gif/lib.rs)
+*GIF* -- crate root [`lib/img_gif/lib.rs`](../../../lib/img_gif/lib.rs)
 
 ```text
 img_gif -- GIF decoder and encoder, and the GIF parts of the core-format glue
@@ -18061,7 +18063,7 @@ profile from an "ICCRGBG1" "012" application extension (IMGD_ICC).
 
 ## img_tga
 
-*TGA* -- crate root [`lib/img_tga/lib.rs`](../lib/img_tga/lib.rs)
+*TGA* -- crate root [`lib/img_tga/lib.rs`](../../../lib/img_tga/lib.rs)
 
 ```text
 img_tga -- Truevision TGA reader / writer                            [src/img/tga.s]
@@ -18122,7 +18124,7 @@ ERR_DIMS.  Codec iom: IOM_RLE | IOM_BITDEPTH.
 
 ## img_tiff
 
-*TIFF* -- crate root [`lib/img_tiff/lib.rs`](../lib/img_tiff/lib.rs)
+*TIFF* -- crate root [`lib/img_tiff/lib.rs`](../../../lib/img_tiff/lib.rs)
 
 ```text
 img_tiff -- TIFF decoder and encoder (+ CCITT)          [src/img/tiff.s, tiff_ccitt.s]
@@ -18149,12 +18151,12 @@ The codec's building blocks (public for the codec test app `codectest`; see thei
 
 | Module | Content |
 |---|---|
-| [`img_tiff::dec`](../lib/img_tiff/dec.rs) | the TIFF reader: directory, setup, strips / tiles (in parallel for big images), decompressors, predictors, sample conversion, YCbCr / CIELab, JPEG strips, ... |
-| [`img_tiff::enc`](../lib/img_tiff/enc.rs) | the TIFF writer |
+| [`img_tiff::dec`](../../../lib/img_tiff/dec.rs) | the TIFF reader: directory, setup, strips / tiles (in parallel for big images), decompressors, predictors, sample conversion, YCbCr / CIELab, JPEG strips, ... |
+| [`img_tiff::enc`](../../../lib/img_tiff/enc.rs) | the TIFF writer |
 
 ## img_webp
 
-*WebP* -- crate root [`lib/img_webp/lib.rs`](../lib/img_webp/lib.rs)
+*WebP* -- crate root [`lib/img_webp/lib.rs`](../../../lib/img_webp/lib.rs)
 
 ```text
 img_webp -- WebP: VP8 (lossy) and VP8L (lossless) decoder and encoders
@@ -18233,16 +18235,16 @@ The codec's building blocks (public for the codec test app `codectest`; see thei
 
 | Module | Content |
 |---|---|
-| [`img_webp::container`](../lib/img_webp/container.rs) | WebP container (RIFF "WEBP") reader and writer: simple VP8 / VP8L, extended VP8X (ALPH, ICCP, EXIF, XMP, ANIM / ANMF) |
-| [`img_webp::tab`](../lib/img_webp/tab.rs) | the big lookup tables of the WebP codec, generated by tools/gen_webp_tab.py from the .rodata of ASMLIB/src/img/webp_vp8.s and webp_vp8_enc.s (do not edit by ... |
-| [`img_webp::vp8`](../lib/img_webp/vp8.rs) | WebP lossy (VP8 key frame) decoder, bit-exact with libwebp 1.3 |
-| [`img_webp::vp8_enc`](../lib/img_webp/vp8_enc.rs) | WebP lossy (VP8 key frame) encoder |
-| [`img_webp::vp8l`](../lib/img_webp/vp8l.rs) | WebP lossless (VP8L) bitstream decoder, bit-exact with libwebp 1.3 |
-| [`img_webp::vp8l_enc`](../lib/img_webp/vp8l_enc.rs) | WebP lossless (VP8L) encoder |
+| [`img_webp::container`](../../../lib/img_webp/container.rs) | WebP container (RIFF "WEBP") reader and writer: simple VP8 / VP8L, extended VP8X (ALPH, ICCP, EXIF, XMP, ANIM / ANMF) |
+| [`img_webp::tab`](../../../lib/img_webp/tab.rs) | the big lookup tables of the WebP codec, generated by tools/gen_webp_tab.py from the .rodata of ASMLIB/src/img/webp_vp8.s and webp_vp8_enc.s (do not edit by ... |
+| [`img_webp::vp8`](../../../lib/img_webp/vp8.rs) | WebP lossy (VP8 key frame) decoder, bit-exact with libwebp 1.3 |
+| [`img_webp::vp8_enc`](../../../lib/img_webp/vp8_enc.rs) | WebP lossy (VP8 key frame) encoder |
+| [`img_webp::vp8l`](../../../lib/img_webp/vp8l.rs) | WebP lossless (VP8L) bitstream decoder, bit-exact with libwebp 1.3 |
+| [`img_webp::vp8l_enc`](../../../lib/img_webp/vp8l_enc.rs) | WebP lossless (VP8L) encoder |
 
 ## img_heif
 
-*HEIF container (HEIC)* -- crate root [`lib/img_heif/lib.rs`](../lib/img_heif/lib.rs)
+*HEIF container (HEIC)* -- crate root [`lib/img_heif/lib.rs`](../../../lib/img_heif/lib.rs)
 
 ```text
 img_heif -- HEIF: the ISO BMFF reader, the HEIF reader (HEIC + AVIF items, grids, alpha,
@@ -18270,7 +18272,7 @@ HEIC_IOM: u32 = IOM_QUALITY | IOM_LOSSLESS | IOM_CHROMA | IOM_ICC | IOM_E ...
 - **`static CODEC: Codec`**
   the codec descriptor  [heic_codec]
 
-From [`lib/img_heif/dec.rs`](../lib/img_heif/dec.rs):
+From [`lib/img_heif/dec.rs`](../../../lib/img_heif/dec.rs):
 
 - **`fn probe(data: &[u8], meta: &mut ImgMeta) -> bool`**
   heic_probe: container walk and image properties into meta
@@ -18278,14 +18280,14 @@ From [`lib/img_heif/dec.rs`](../lib/img_heif/dec.rs):
 - **`fn decode(data: &[u8], sf: &mut Surface, dec: &ImgDec, meta: &mut ImgMeta) -> i32`**
   heic_decode: decode the primary image (see the file header) into sf
 
-From [`lib/img_heif/enc.rs`](../lib/img_heif/enc.rs):
+From [`lib/img_heif/enc.rs`](../../../lib/img_heif/enc.rs):
 
 - **`fn encode<'m>(sf: &Surface, opt: &ImgOpt<'m>, out: &mut Vec<u8>) -> i32`**
   heic_encode: the HEIC file of sf (see the file header)
 
 ## img_hevc
 
-*HEVC (H.265) intra coding* -- crate root [`lib/img_hevc/lib.rs`](../lib/img_hevc/lib.rs)
+*HEVC (H.265) intra coding* -- crate root [`lib/img_hevc/lib.rs`](../../../lib/img_hevc/lib.rs)
 
 ```text
 img_hevc -- HEVC (H.265) intra decoder and encoder for HEIC still images
@@ -18305,7 +18307,7 @@ hevc_enc.s).  Model of both: tools/hevc_ref.py / tools/hevc_enc_ref.py (bit-exac
 
 ### `img_hevc` API
 
-From [`lib/img_hevc/dec.rs`](../lib/img_hevc/dec.rs):
+From [`lib/img_hevc/dec.rs`](../../../lib/img_hevc/dec.rs):
 
 *flags (hevc_new)*
 
@@ -18354,7 +18356,7 @@ HVF_NOSAO: u32 = 2  // skip SAO (test hook)
 - **`fn finish(&mut self) -> Result<Pic<'_>, i32>`**
   hevc_finish: deblocking, SAO and the picture (see the file header)
 
-From [`lib/img_hevc/enc.rs`](../lib/img_hevc/enc.rs) (`img_hevc::enc`):
+From [`lib/img_hevc/enc.rs`](../../../lib/img_hevc/enc.rs) (`img_hevc::enc`):
 
 ```rust
 HEF_LOSSLESS: u32 = 1  // cu_transquant_bypass for every CU (QP ignored)
@@ -18387,11 +18389,11 @@ The codec's building blocks (public for the codec test app `codectest`; see thei
 
 | Module | Content |
 |---|---|
-| [`img_hevc::enc`](../lib/img_hevc/enc.rs) | HEVC intra encoder for HEIC (model: tools/hevc_enc_ref.py, byte-exact) |
+| [`img_hevc::enc`](../../../lib/img_hevc/enc.rs) | HEVC intra encoder for HEIC (model: tools/hevc_enc_ref.py, byte-exact) |
 
 ## img_av1
 
-*AV1 intra coding* -- crate root [`lib/img_av1/lib.rs`](../lib/img_av1/lib.rs)
+*AV1 intra coding* -- crate root [`lib/img_av1/lib.rs`](../../../lib/img_av1/lib.rs)
 
 ```text
 img_av1 -- AV1 intra decoder and encoder for AVIF still images (AV1 bitstream specification; model:
@@ -18454,7 +18456,7 @@ AVS_LR: u32 = 5  // after loop restoration (film grain not applied)
   - `rw: u32` -- render size
   - `rh: u32`
 
-From [`lib/img_av1/dec.rs`](../lib/img_av1/dec.rs):
+From [`lib/img_av1/dec.rs`](../../../lib/img_av1/dec.rs):
 
 - **`struct Av1Dec<'a>`**
   the AV1 intra decoder (AV)
@@ -18476,7 +18478,7 @@ From [`lib/img_av1/dec.rs`](../lib/img_av1/dec.rs):
 - **`fn finish(&mut self) -> Result<Pic<'_>, i32>`**
   av1_finish: the decoded frame
 
-From [`lib/img_av1/enc.rs`](../lib/img_av1/enc.rs) (`img_av1::enc`):
+From [`lib/img_av1/enc.rs`](../../../lib/img_av1/enc.rs) (`img_av1::enc`):
 
 - **`struct EncIn<'a>`**
   av1_encode's input (A1E)
@@ -18508,13 +18510,13 @@ The codec's building blocks (public for the codec test app `codectest`; see thei
 
 | Module | Content |
 |---|---|
-| [`img_av1::eec`](../lib/img_av1/eec.rs) | AV1 encoder: range encoder (libaom's od_ec_enc, the inverse of the specification's symbol decoder) and symbol output / cost estimation of the tile encoder |
-| [`img_av1::enc`](../lib/img_av1/enc.rs) | AV1 intra encoder: one key frame with a reduced still picture header (AVIF items) |
-| [`img_av1::ftx`](../lib/img_av1/ftx.rs) | forward DCT4 .. DCT64, ADST8 and ADST16 butterflies of the AV1 encoder as straight-line code, and the encoder's tables |
+| [`img_av1::eec`](../../../lib/img_av1/eec.rs) | AV1 encoder: range encoder (libaom's od_ec_enc, the inverse of the specification's symbol decoder) and symbol output / cost estimation of the tile encoder |
+| [`img_av1::enc`](../../../lib/img_av1/enc.rs) | AV1 intra encoder: one key frame with a reduced still picture header (AVIF items) |
+| [`img_av1::ftx`](../../../lib/img_av1/ftx.rs) | forward DCT4 .. DCT64, ADST8 and ADST16 butterflies of the AV1 encoder as straight-line code, and the encoder's tables |
 
 ## img_avif
 
-*AVIF* -- crate root [`lib/img_avif/lib.rs`](../lib/img_avif/lib.rs)
+*AVIF* -- crate root [`lib/img_avif/lib.rs`](../../../lib/img_avif/lib.rs)
 
 ```text
 img_avif -- AVIF (AV1 still images in HEIF): the codec entry points and the writer
@@ -18550,11 +18552,11 @@ The codec's building blocks (public for the codec test app `codectest`; see thei
 
 | Module | Content |
 |---|---|
-| [`img_avif::enc`](../lib/img_avif/enc.rs) | AVIF writer (AV1 still image in HEIF: one coded colour item, optional alpha) |
+| [`img_avif::enc`](../../../lib/img_avif/enc.rs) | AVIF writer (AV1 still image in HEIF: one coded colour item, optional alpha) |
 
 ## img_jxl
 
-*JPEG XL* -- crate root [`lib/img_jxl/lib.rs`](../lib/img_jxl/lib.rs)
+*JPEG XL* -- crate root [`lib/img_jxl/lib.rs`](../../../lib/img_jxl/lib.rs)
 
 ```text
 img_jxl -- JPEG XL reader (ISO/IEC 18181) and writer (lossless modular, lossy VarDCT)
@@ -18701,7 +18703,7 @@ helpers.
 - **`static CODEC: Codec`**
   the codec descriptor  [jxl_codec]
 
-From [`lib/img_jxl/jpeg.rs`](../lib/img_jxl/jpeg.rs) (`img_jxl::jpeg`):
+From [`lib/img_jxl/jpeg.rs`](../../../lib/img_jxl/jpeg.rs) (`img_jxl::jpeg`):
 
 - **`fn has_jbrd(data: &[u8]) -> bool`**
   has_jbrd: whether data is a container with a JPEG reconstruction box
@@ -18709,7 +18711,7 @@ From [`lib/img_jxl/jpeg.rs`](../lib/img_jxl/jpeg.rs) (`img_jxl::jpeg`):
 - **`fn reconstruct(data: &[u8]) -> Result<Vec<u8>, i32>`**
   reconstruct: the JPEG file of a JPEG transcode (see the module header)
 
-From [`lib/img_jxl/writer.rs`](../lib/img_jxl/writer.rs) (`img_jxl::writer`):
+From [`lib/img_jxl/writer.rs`](../../../lib/img_jxl/writer.rs) (`img_jxl::writer`):
 
 ```rust
 /// IO_FLAGS bit: the assembly-compatible writer (byte-identical to the asm reference)
@@ -18781,37 +18783,37 @@ The codec's building blocks (public for the codec test app `codectest`; see thei
 
 | Module | Content |
 |---|---|
-| [`img_jxl::bits`](../lib/img_jxl/bits.rs) | JPEG XL bit reader and field coding (fields.cc; model: tools/jxl_ref.py Bits) |
-| [`img_jxl::blend`](../lib/img_jxl/blend.rs) | JPEG XL reference frames, frame blending and patches (blending.cc, stage_blending.cc, dec_patch_dictionary.cc; model: tools/jxl_ref.py perform_blending, ... |
-| [`img_jxl::brotli`](../lib/img_jxl/brotli.rs) | Brotli decompression (RFC 7932) of the JPEG reconstruction data (jbrd box) of JPEG transcodes, with img_core's error codes |
-| [`img_jxl::dct`](../lib/img_jxl/dct.rs) | JPEG XL VarDCT transforms (dct-inl.h IDCT1DImpl / DCT1DImpl, dec_transforms-inl.h TransformToPixels / LowestFrequenciesFromDC; model: tools/jxl_ref.py ... |
-| [`img_jxl::dec`](../lib/img_jxl/dec.rs) | JPEG XL frame decoding driver (dec_frame.cc, dec_modular.cc; model: tools/jxl_ref.py Frame.decode, decode_global_modular, decode_group, pass_bracket) |
-| [`img_jxl::emath`](../lib/img_jxl/emath.rs) | float helpers of the new encoder (libjxl base/fast_math-inl.h, rational_polynomial-inl.h) |
-| [`img_jxl::enc`](../lib/img_jxl/enc.rs) | JPEG XL writer, lossless modular (model: tools/jxl_enc_ref.py encode_lossless; byte-exact) |
-| [`img_jxl::ent`](../lib/img_jxl/ent.rs) | JPEG XL entropy decoding (dec_ans.cc, ans_common.cc, dec_huffman.cc, dec_context_map.cc; model: tools/jxl_ref.py read_histogram .. Reader) |
-| [`img_jxl::epf`](../lib/img_jxl/epf.rs) | JPEG XL edge preserving filter (stage_epf.cc; model: tools/jxl_ref.py epf0, epf1, epf2, epf_sigma_pixels, epf_weight, epf_finish) |
-| [`img_jxl::ewr`](../lib/img_jxl/ewr.rs) | JPEG XL writer: bit writer, hybrid uint tokens, length-limited Huffman codes, prefix codes and histogram sets (model: tools/jxl_enc_ref.py BW, hybrid_token, ... |
-| [`img_jxl::frm`](../lib/img_jxl/frm.rs) | JPEG XL frame header, loop filter, TOC (frame_header.cc, loop_filter.cc, toc.cc; model: tools/jxl_ref.py Blending, LoopFilter, FrameHeader, read_toc) |
-| [`img_jxl::hdr`](../lib/img_jxl/hdr.rs) | JPEG XL image headers (headers.cc, image_metadata.cc, color_encoding_internal.cc; model: tools/jxl_ref.py SizeHeader .. TransformData, read_headers) |
-| [`img_jxl::icc`](../lib/img_jxl/icc.rs) | JPEG XL ICC profile decoding (icc_codec.cc, icc_codec_common.cc; model: tools/jxl_ref.py read_icc, unpredict_icc) |
-| [`img_jxl::jpeg`](../lib/img_jxl/jpeg.rs) | JPEG reconstruction: the original JPEG file of a JPEG XL JPEG transcode, from its jbrd box and the quantized DCT coefficients of its VarDCT frame (libjxl ... |
-| [`img_jxl::modular`](../lib/img_jxl/modular.rs) | JPEG XL modular image decoding (modular/encoding/\*.cc; model: tools/jxl_ref.py WPHeader .. decode_channel) |
-| [`img_jxl::mtr`](../lib/img_jxl/mtr.rs) | JPEG XL modular inverse transforms (modular/transform/rct.cc, palette.cc, squeeze.cc; model: tools/jxl_ref.py ModImage.undo_transforms, inv_rct, ... |
-| [`img_jxl::noise`](../lib/img_jxl/noise.rs) | JPEG XL noise synthesis (dec_noise.cc, stage_noise.cc; model: tools/jxl_ref.py Xorshift128Plus, random_rect, noise_planes, convolve_noise, noise_strength, ... |
-| [`img_jxl::par`](../lib/img_jxl/par.rs) | the worker-pool helpers of the JPEG XL reader and writer (jxl-plus / jxl-speed; moved out of the writer's emod.rs by jxl-module: the decoder uses them too) |
-| [`img_jxl::rnd`](../lib/img_jxl/rnd.rs) | JPEG XL render pipeline (render_pipeline/stage_\*.cc; model: tools/jxl_ref.py Frame.render, modular_color, ec_planes, chroma_up_h/v, gaborish, upsample, ... |
-| [`img_jxl::spline`](../lib/img_jxl/spline.rs) | JPEG XL splines: the bundle of a frame's LfGlobal section and their rendering (libjxl 0.7 splines.cc: Splines::Decode, QuantizedSpline::Decode / Dequantize, ... |
-| [`img_jxl::tab`](../lib/img_jxl/tab.rs) | JPEG XL tables (GENERATED by tools/gen_jxl.py from ASMLIB/src/img/jxl_tab.s, which tools/jxl_gen.py derives from the model tools/jxl_ref.py; do not edit) |
-| [`img_jxl::vac`](../lib/img_jxl/vac.rs) | JPEG XL VarDCT AC side: quantization encodings, coefficient orders, AC histograms and coefficients (quant_weights.cc Decode, coeff_order.cc, dec_group.cc ... |
-| [`img_jxl::vdc`](../lib/img_jxl/vdc.rs) | JPEG XL VarDCT DC side (quantizer.cc, entropy_coder.cc DecodeBlockCtxMap, chroma_from_luma.cc, dec_modular.cc DecodeVarDCTDC / DecodeAcMetadata, ... |
-| [`img_jxl::venc`](../lib/img_jxl/venc.rs) | JPEG XL writer, lossy VarDCT (model: tools/jxl_enc_ref.py encode_vardct; byte-exact) |
-| [`img_jxl::vqt`](../lib/img_jxl/vqt.rs) | JPEG XL dequantization tables (quant_weights.cc ComputeQuantTable, GetQuantWeights; fast_math-inl.h FastPowf; model: tools/jxl_ref.py quant_weights, ... |
-| [`img_jxl::vrc`](../lib/img_jxl/vrc.rs) | JPEG XL VarDCT reconstruction of a group: dequantization with colour correlation, LLF from the DC image and inverse transforms into the pixel planes ... |
-| [`img_jxl::writer`](../lib/img_jxl/writer.rs) | the interface of the new JPEG XL writer (jxl-plus) as the decoder crate sees it: its options, the image samples it reads, and which writer runs (jxl-module) |
+| [`img_jxl::bits`](../../../lib/img_jxl/bits.rs) | JPEG XL bit reader and field coding (fields.cc; model: tools/jxl_ref.py Bits) |
+| [`img_jxl::blend`](../../../lib/img_jxl/blend.rs) | JPEG XL reference frames, frame blending and patches (blending.cc, stage_blending.cc, dec_patch_dictionary.cc; model: tools/jxl_ref.py perform_blending, ... |
+| [`img_jxl::brotli`](../../../lib/img_jxl/brotli.rs) | Brotli decompression (RFC 7932) of the JPEG reconstruction data (jbrd box) of JPEG transcodes, with img_core's error codes |
+| [`img_jxl::dct`](../../../lib/img_jxl/dct.rs) | JPEG XL VarDCT transforms (dct-inl.h IDCT1DImpl / DCT1DImpl, dec_transforms-inl.h TransformToPixels / LowestFrequenciesFromDC; model: tools/jxl_ref.py ... |
+| [`img_jxl::dec`](../../../lib/img_jxl/dec.rs) | JPEG XL frame decoding driver (dec_frame.cc, dec_modular.cc; model: tools/jxl_ref.py Frame.decode, decode_global_modular, decode_group, pass_bracket) |
+| [`img_jxl::emath`](../../../lib/img_jxl/emath.rs) | float helpers of the new encoder (libjxl base/fast_math-inl.h, rational_polynomial-inl.h) |
+| [`img_jxl::enc`](../../../lib/img_jxl/enc.rs) | JPEG XL writer, lossless modular (model: tools/jxl_enc_ref.py encode_lossless; byte-exact) |
+| [`img_jxl::ent`](../../../lib/img_jxl/ent.rs) | JPEG XL entropy decoding (dec_ans.cc, ans_common.cc, dec_huffman.cc, dec_context_map.cc; model: tools/jxl_ref.py read_histogram .. Reader) |
+| [`img_jxl::epf`](../../../lib/img_jxl/epf.rs) | JPEG XL edge preserving filter (stage_epf.cc; model: tools/jxl_ref.py epf0, epf1, epf2, epf_sigma_pixels, epf_weight, epf_finish) |
+| [`img_jxl::ewr`](../../../lib/img_jxl/ewr.rs) | JPEG XL writer: bit writer, hybrid uint tokens, length-limited Huffman codes, prefix codes and histogram sets (model: tools/jxl_enc_ref.py BW, hybrid_token, ... |
+| [`img_jxl::frm`](../../../lib/img_jxl/frm.rs) | JPEG XL frame header, loop filter, TOC (frame_header.cc, loop_filter.cc, toc.cc; model: tools/jxl_ref.py Blending, LoopFilter, FrameHeader, read_toc) |
+| [`img_jxl::hdr`](../../../lib/img_jxl/hdr.rs) | JPEG XL image headers (headers.cc, image_metadata.cc, color_encoding_internal.cc; model: tools/jxl_ref.py SizeHeader .. TransformData, read_headers) |
+| [`img_jxl::icc`](../../../lib/img_jxl/icc.rs) | JPEG XL ICC profile decoding (icc_codec.cc, icc_codec_common.cc; model: tools/jxl_ref.py read_icc, unpredict_icc) |
+| [`img_jxl::jpeg`](../../../lib/img_jxl/jpeg.rs) | JPEG reconstruction: the original JPEG file of a JPEG XL JPEG transcode, from its jbrd box and the quantized DCT coefficients of its VarDCT frame (libjxl ... |
+| [`img_jxl::modular`](../../../lib/img_jxl/modular.rs) | JPEG XL modular image decoding (modular/encoding/\*.cc; model: tools/jxl_ref.py WPHeader .. decode_channel) |
+| [`img_jxl::mtr`](../../../lib/img_jxl/mtr.rs) | JPEG XL modular inverse transforms (modular/transform/rct.cc, palette.cc, squeeze.cc; model: tools/jxl_ref.py ModImage.undo_transforms, inv_rct, ... |
+| [`img_jxl::noise`](../../../lib/img_jxl/noise.rs) | JPEG XL noise synthesis (dec_noise.cc, stage_noise.cc; model: tools/jxl_ref.py Xorshift128Plus, random_rect, noise_planes, convolve_noise, noise_strength, ... |
+| [`img_jxl::par`](../../../lib/img_jxl/par.rs) | the worker-pool helpers of the JPEG XL reader and writer (jxl-plus / jxl-speed; moved out of the writer's emod.rs by jxl-module: the decoder uses them too) |
+| [`img_jxl::rnd`](../../../lib/img_jxl/rnd.rs) | JPEG XL render pipeline (render_pipeline/stage_\*.cc; model: tools/jxl_ref.py Frame.render, modular_color, ec_planes, chroma_up_h/v, gaborish, upsample, ... |
+| [`img_jxl::spline`](../../../lib/img_jxl/spline.rs) | JPEG XL splines: the bundle of a frame's LfGlobal section and their rendering (libjxl 0.7 splines.cc: Splines::Decode, QuantizedSpline::Decode / Dequantize, ... |
+| [`img_jxl::tab`](../../../lib/img_jxl/tab.rs) | JPEG XL tables (GENERATED by tools/gen_jxl.py from ASMLIB/src/img/jxl_tab.s, which tools/jxl_gen.py derives from the model tools/jxl_ref.py; do not edit) |
+| [`img_jxl::vac`](../../../lib/img_jxl/vac.rs) | JPEG XL VarDCT AC side: quantization encodings, coefficient orders, AC histograms and coefficients (quant_weights.cc Decode, coeff_order.cc, dec_group.cc ... |
+| [`img_jxl::vdc`](../../../lib/img_jxl/vdc.rs) | JPEG XL VarDCT DC side (quantizer.cc, entropy_coder.cc DecodeBlockCtxMap, chroma_from_luma.cc, dec_modular.cc DecodeVarDCTDC / DecodeAcMetadata, ... |
+| [`img_jxl::venc`](../../../lib/img_jxl/venc.rs) | JPEG XL writer, lossy VarDCT (model: tools/jxl_enc_ref.py encode_vardct; byte-exact) |
+| [`img_jxl::vqt`](../../../lib/img_jxl/vqt.rs) | JPEG XL dequantization tables (quant_weights.cc ComputeQuantTable, GetQuantWeights; fast_math-inl.h FastPowf; model: tools/jxl_ref.py quant_weights, ... |
+| [`img_jxl::vrc`](../../../lib/img_jxl/vrc.rs) | JPEG XL VarDCT reconstruction of a group: dequantization with colour correlation, LLF from the DC image and inverse transforms into the pixel planes ... |
+| [`img_jxl::writer`](../../../lib/img_jxl/writer.rs) | the interface of the new JPEG XL writer (jxl-plus) as the decoder crate sees it: its options, the image samples it reads, and which writer runs (jxl-module) |
 
 ## img_jxl_enc
 
-*the new JPEG XL writer (linked into codectest, and the module jxlenc that codectest --jxlenc loads)* -- crate root [`lib/img_jxl_enc/lib.rs`](../lib/img_jxl_enc/lib.rs)
+*the new JPEG XL writer (linked into codectest, and the module jxlenc that codectest --jxlenc loads)* -- crate root [`lib/img_jxl_enc/lib.rs`](../../../lib/img_jxl_enc/lib.rs)
 
 ```text
 img_jxl_enc -- the new JPEG XL writer (jxl-plus: a port of libjxl 0.11.1's encoder; jxl-tools,
@@ -18850,7 +18852,7 @@ Re-exports: `img_jxl::{decode_linear, Recon}`
 - **`fn use_static()`**
   save JPEG XL with this writer, linked into the app (instead of the module file)
 
-From [`lib/img_jxl_enc/enew.rs`](../lib/img_jxl_enc/enew.rs) (`img_jxl_enc::enew`):
+From [`lib/img_jxl_enc/enew.rs`](../../../lib/img_jxl_enc/enew.rs) (`img_jxl_enc::enew`):
 
 - **`fn encode(sf: &Surface, o: &Opts) -> Result<Vec<u8>, i32>`**
   encode (see the module header)
@@ -18868,29 +18870,29 @@ The codec's building blocks (public for the codec test app `codectest`; see thei
 
 | Module | Content |
 |---|---|
-| [`img_jxl_enc::dctk`](../lib/img_jxl_enc/dctk.rs) | the VarDCT transforms as simd kernels: ComputeScaledDCT / ComputeScaledIDCT of rows x cols blocks (4, 8, 16, 32, 64 each) |
-| [`img_jxl_enc::eacs`](../lib/img_jxl_enc/eacs.rs) | AC strategy selection of the VarDCT writer (libjxl 0.11.1 enc_ac_strategy.cc: EstimateEntropy, FindBest8x8Transform, TryMergeAcs, ... |
-| [`img_jxl_enc::eans`](../lib/img_jxl_enc/eans.rs) | entropy coding of the new encoder: tokens, hybrid uint configs, histogram clustering, ANS histograms with a chosen precision, prefix codes, context maps, ... |
-| [`img_jxl_enc::eaq`](../lib/img_jxl_enc/eaq.rs) | adaptive quantization, inverse gaborish and the quantizer of the VarDCT writer (libjxl 0.11.1 enc_adaptive_quantization.cc InitialQuantField / ... |
-| [`img_jxl_enc::ebq`](../lib/img_jxl_enc/ebq.rs) | the writer's Butteraugli quantization loop at efforts 8 and 9 (libjxl 0.11.1 enc_adaptive_quantization.cc FindBestQuantization, quantizer.cc SetQuantField): ... |
-| [`img_jxl_enc::ebutter`](../lib/img_jxl_enc/ebutter.rs) | Butteraugli, the perceptual distance the writer's effort 8 / 9 quantization loop minimizes (libjxl 0.7 lib/jxl/butteraugli/butteraugli.cc: ... |
-| [`img_jxl_enc::ecfl`](../lib/img_jxl_enc/ecfl.rs) | chroma from luma of the VarDCT writer: the Y-to-X / Y-to-B factor of every 64x64 tile (libjxl 0.11.1 enc_chroma_from_luma.cc FindBestMultiplier, ComputeTile) |
-| [`img_jxl_enc::edots`](../lib/img_jxl_enc/edots.rs) | dots for the patch dictionary: small Gaussian-like spots (stars, specks) of the XYB image go into the reference frame as the image minus a strongly smoothed ... |
-| [`img_jxl_enc::efeat`](../lib/img_jxl_enc/efeat.rs) | the image features a frame of the new writer may carry, written at the start of its LfGlobal section in the order the decoder reads them: patches ... |
-| [`img_jxl_enc::efrm`](../lib/img_jxl_enc/efrm.rs) | headers of the new encoder: image header (size, metadata, colour encoding or ICC, transform data), frame header (all frame kinds the new encoder writes), ... |
-| [`img_jxl_enc::eicc`](../lib/img_jxl_enc/eicc.rs) | ICC profile encoding of the image header (libjxl 0.11.1 enc_icc_codec.cc PredictICC, WriteICC; icc_codec_common.cc); the inverse of icc.rs |
-| [`img_jxl_enc::ema`](../lib/img_jxl_enc/ema.rs) | MA tree learning of the new encoder (libjxl 0.11.1 modular/encoding/enc_ma.cc, enc_encoding.cc PredefinedTree / MakeFixedTree, enc_modular.cc MergeTrees) |
-| [`img_jxl_enc::emod`](../lib/img_jxl_enc/emod.rs) | modular encoding of the new encoder: predictors and properties, tree data gathering, channel tokens, forward transforms (RCT, palette, squeeze), cost ... |
-| [`img_jxl_enc::enew`](../lib/img_jxl_enc/enew.rs) | the new JPEG XL writer (jxl-plus): options, effort mapping, the lossless modular frame (libjxl 0.11.1 enc_modular.cc ComputeEncodingData / ... |
-| [`img_jxl_enc::enoise`](../lib/img_jxl_enc/enoise.rs) | photon noise for the new lossy writer: the noise LUT of a simulated camera sensor at an ISO setting, written into the frame (libjxl 0.11.1 ... |
-| [`img_jxl_enc::epatch`](../lib/img_jxl_enc/epatch.rs) | patches for the new writer: repeated small content (text glyphs, icons) found in the image goes once into a reference-only frame and is added back at every ... |
-| [`img_jxl_enc::espline`](../lib/img_jxl_enc/espline.rs) | the test-only spline writer: a frame's spline bundle from given quantized splines (libjxl enc_splines.cc EncodeSplines / QuantizedSplineEncoder::Tokenize; ... |
-| [`img_jxl_enc::etx`](../lib/img_jxl_enc/etx.rs) | forward transforms of the VarDCT writer (libjxl 0.11.1 enc_transforms-inl.h TransformFromPixels, DCFromLowestFrequencies; dct-inl.h ComputeScaledDCT) and ... |
-| [`img_jxl_enc::evdct`](../lib/img_jxl_enc/evdct.rs) | the new lossy writer: one VarDCT frame in XYB, as libjxl 0.11.1 at the same effort (enc_frame.cc ComputeVarDCTEncodingData / EncodeGroups, enc_heuristics.cc ... |
+| [`img_jxl_enc::dctk`](../../../lib/img_jxl_enc/dctk.rs) | the VarDCT transforms as simd kernels: ComputeScaledDCT / ComputeScaledIDCT of rows x cols blocks (4, 8, 16, 32, 64 each) |
+| [`img_jxl_enc::eacs`](../../../lib/img_jxl_enc/eacs.rs) | AC strategy selection of the VarDCT writer (libjxl 0.11.1 enc_ac_strategy.cc: EstimateEntropy, FindBest8x8Transform, TryMergeAcs, ... |
+| [`img_jxl_enc::eans`](../../../lib/img_jxl_enc/eans.rs) | entropy coding of the new encoder: tokens, hybrid uint configs, histogram clustering, ANS histograms with a chosen precision, prefix codes, context maps, ... |
+| [`img_jxl_enc::eaq`](../../../lib/img_jxl_enc/eaq.rs) | adaptive quantization, inverse gaborish and the quantizer of the VarDCT writer (libjxl 0.11.1 enc_adaptive_quantization.cc InitialQuantField / ... |
+| [`img_jxl_enc::ebq`](../../../lib/img_jxl_enc/ebq.rs) | the writer's Butteraugli quantization loop at efforts 8 and 9 (libjxl 0.11.1 enc_adaptive_quantization.cc FindBestQuantization, quantizer.cc SetQuantField): ... |
+| [`img_jxl_enc::ebutter`](../../../lib/img_jxl_enc/ebutter.rs) | Butteraugli, the perceptual distance the writer's effort 8 / 9 quantization loop minimizes (libjxl 0.7 lib/jxl/butteraugli/butteraugli.cc: ... |
+| [`img_jxl_enc::ecfl`](../../../lib/img_jxl_enc/ecfl.rs) | chroma from luma of the VarDCT writer: the Y-to-X / Y-to-B factor of every 64x64 tile (libjxl 0.11.1 enc_chroma_from_luma.cc FindBestMultiplier, ComputeTile) |
+| [`img_jxl_enc::edots`](../../../lib/img_jxl_enc/edots.rs) | dots for the patch dictionary: small Gaussian-like spots (stars, specks) of the XYB image go into the reference frame as the image minus a strongly smoothed ... |
+| [`img_jxl_enc::efeat`](../../../lib/img_jxl_enc/efeat.rs) | the image features a frame of the new writer may carry, written at the start of its LfGlobal section in the order the decoder reads them: patches ... |
+| [`img_jxl_enc::efrm`](../../../lib/img_jxl_enc/efrm.rs) | headers of the new encoder: image header (size, metadata, colour encoding or ICC, transform data), frame header (all frame kinds the new encoder writes), ... |
+| [`img_jxl_enc::eicc`](../../../lib/img_jxl_enc/eicc.rs) | ICC profile encoding of the image header (libjxl 0.11.1 enc_icc_codec.cc PredictICC, WriteICC; icc_codec_common.cc); the inverse of icc.rs |
+| [`img_jxl_enc::ema`](../../../lib/img_jxl_enc/ema.rs) | MA tree learning of the new encoder (libjxl 0.11.1 modular/encoding/enc_ma.cc, enc_encoding.cc PredefinedTree / MakeFixedTree, enc_modular.cc MergeTrees) |
+| [`img_jxl_enc::emod`](../../../lib/img_jxl_enc/emod.rs) | modular encoding of the new encoder: predictors and properties, tree data gathering, channel tokens, forward transforms (RCT, palette, squeeze), cost ... |
+| [`img_jxl_enc::enew`](../../../lib/img_jxl_enc/enew.rs) | the new JPEG XL writer (jxl-plus): options, effort mapping, the lossless modular frame (libjxl 0.11.1 enc_modular.cc ComputeEncodingData / ... |
+| [`img_jxl_enc::enoise`](../../../lib/img_jxl_enc/enoise.rs) | photon noise for the new lossy writer: the noise LUT of a simulated camera sensor at an ISO setting, written into the frame (libjxl 0.11.1 ... |
+| [`img_jxl_enc::epatch`](../../../lib/img_jxl_enc/epatch.rs) | patches for the new writer: repeated small content (text glyphs, icons) found in the image goes once into a reference-only frame and is added back at every ... |
+| [`img_jxl_enc::espline`](../../../lib/img_jxl_enc/espline.rs) | the test-only spline writer: a frame's spline bundle from given quantized splines (libjxl enc_splines.cc EncodeSplines / QuantizedSplineEncoder::Tokenize; ... |
+| [`img_jxl_enc::etx`](../../../lib/img_jxl_enc/etx.rs) | forward transforms of the VarDCT writer (libjxl 0.11.1 enc_transforms-inl.h TransformFromPixels, DCFromLowestFrequencies; dct-inl.h ComputeScaledDCT) and ... |
+| [`img_jxl_enc::evdct`](../../../lib/img_jxl_enc/evdct.rs) | the new lossy writer: one VarDCT frame in XYB, as libjxl 0.11.1 at the same effort (enc_frame.cc ComputeVarDCTEncodingData / EncodeGroups, enc_heuristics.cc ... |
 
 ## img_jxr
 
-*JPEG XR* -- crate root [`lib/img_jxr/lib.rs`](../lib/img_jxr/lib.rs)
+*JPEG XR* -- crate root [`lib/img_jxr/lib.rs`](../../../lib/img_jxr/lib.rs)
 
 ```text
 img_jxr -- JPEG XR (ITU-T T.832 / ISO 29199-2, HD Photo) decoder and encoder: tag-based
@@ -18933,11 +18935,11 @@ The codec's building blocks (public for the codec test app `codectest`; see thei
 
 | Module | Content |
 |---|---|
-| [`img_jxr::enc`](../lib/img_jxr/enc.rs) | JPEG XR encoder (ITU-T T.832); the bit-exact model is tools/jxr_enc_ref.py |
+| [`img_jxr::enc`](../../../lib/img_jxr/enc.rs) | JPEG XR encoder (ITU-T T.832); the bit-exact model is tools/jxr_enc_ref.py |
 
 ## img_dds
 
-*DDS and BC1..BC7 block compression* -- crate root [`lib/img_dds/lib.rs`](../lib/img_dds/lib.rs)
+*DDS and BC1..BC7 block compression* -- crate root [`lib/img_dds/lib.rs`](../../../lib/img_dds/lib.rs)
 
 ```text
 img_dds -- DirectDraw Surface reader / writer and the BC1..BC7 block codecs
@@ -18999,7 +19001,7 @@ IOF_DDS_UNIFORM: u32 = 0x10000
 - **`static CODEC: Codec`**
   the codec descriptor  [dds_codec]
 
-From [`lib/img_dds/dec.rs`](../lib/img_dds/dec.rs) (`img_dds::dec`):
+From [`lib/img_dds/dec.rs`](../../../lib/img_dds/dec.rs) (`img_dds::dec`):
 
 - **`fn block_bytes(fmt: u32) -> usize`**
   bytes of one block of bcfmt (0 = unknown format)  [bc_block_bytes]
@@ -19022,7 +19024,7 @@ From [`lib/img_dds/dec.rs`](../lib/img_dds/dec.rs) (`img_dds::dec`):
   decode one BC6H block (signed: SF16, else UF16) into 16 x (r, g, b, a) IEEE halves
   (a = 1.0); reserved modes -> 0  [bc6h_decode_half]
 
-From [`lib/img_dds/enc.rs`](../lib/img_dds/enc.rs) (`img_dds::enc`):
+From [`lib/img_dds/enc.rs`](../../../lib/img_dds/enc.rs) (`img_dds::enc`):
 
 **`impl Scratch`**
 
@@ -19043,7 +19045,7 @@ From [`lib/img_dds/enc.rs`](../lib/img_dds/enc.rs) (`img_dds::enc`):
   encode_to into a new buffer -> Ok(blocks) / Err(ERR_DIMS / ERR_UNSUPPORTED / ERR_NOMEM /
   ERR_CANCEL)  [bc_encode]
 
-From [`lib/img_dds/read.rs`](../lib/img_dds/read.rs) (`img_dds::read`):
+From [`lib/img_dds/read.rs`](../../../lib/img_dds/read.rs) (`img_dds::read`):
 
 - **`fn probe(data: &[u8], meta: &mut ImgMeta) -> bool`**
   recognised (meta: size, depth, model, alpha, mips): the header is valid (the pixel
@@ -19052,7 +19054,7 @@ From [`lib/img_dds/read.rs`](../lib/img_dds/read.rs) (`img_dds::read`):
 - **`fn decode(data: &[u8], sf: &mut Surface, dec: &ImgDec, meta: &mut ImgMeta) -> i32`**
   decode mip dec.frame (see the module header)  [dds_decode]
 
-From [`lib/img_dds/write.rs`](../lib/img_dds/write.rs) (`img_dds::write`):
+From [`lib/img_dds/write.rs`](../../../lib/img_dds/write.rs) (`img_dds::write`):
 
 - **`fn encode(sf: &Surface, opt: &ImgOpt, out: &mut Vec<u8>) -> i32`**
   the DDS file of sf (see the module header)  [dds_encode]
@@ -19063,17 +19065,17 @@ The codec's building blocks (public for the codec test app `codectest`; see thei
 
 | Module | Content |
 |---|---|
-| [`img_dds::bc6h`](../lib/img_dds/bc6h.rs) | BC6H block encoder |
-| [`img_dds::bc7`](../lib/img_dds/bc7.rs) | BC7 block encoder |
-| [`img_dds::dec`](../lib/img_dds/dec.rs) | BC1..BC7 block decoders (DDS reader; verification helper of the encoders) |
-| [`img_dds::enc`](../lib/img_dds/enc.rs) | BCn block encoders BC1..BC5, the surface driver (block rows in parallel on the thread pool) and the float "pixel set" helpers shared with bc7 / bc6h |
-| [`img_dds::read`](../lib/img_dds/read.rs) | DirectDraw Surface reader |
-| [`img_dds::tables`](../lib/img_dds/tables.rs) | literal tables of the BC codecs (extracted from the assembly by tools/gen_dds.py) |
-| [`img_dds::write`](../lib/img_dds/write.rs) | DirectDraw Surface writer |
+| [`img_dds::bc6h`](../../../lib/img_dds/bc6h.rs) | BC6H block encoder |
+| [`img_dds::bc7`](../../../lib/img_dds/bc7.rs) | BC7 block encoder |
+| [`img_dds::dec`](../../../lib/img_dds/dec.rs) | BC1..BC7 block decoders (DDS reader; verification helper of the encoders) |
+| [`img_dds::enc`](../../../lib/img_dds/enc.rs) | BCn block encoders BC1..BC5, the surface driver (block rows in parallel on the thread pool) and the float "pixel set" helpers shared with bc7 / bc6h |
+| [`img_dds::read`](../../../lib/img_dds/read.rs) | DirectDraw Surface reader |
+| [`img_dds::tables`](../../../lib/img_dds/tables.rs) | literal tables of the BC codecs (extracted from the assembly by tools/gen_dds.py) |
+| [`img_dds::write`](../../../lib/img_dds/write.rs) | DirectDraw Surface writer |
 
 ## img_pdn
 
-*paint.net documents (.pdn)* -- crate root [`lib/img_pdn/lib.rs`](../lib/img_pdn/lib.rs)
+*paint.net documents (.pdn)* -- crate root [`lib/img_pdn/lib.rs`](../../../lib/img_pdn/lib.rs)
 
 ```text
 img_pdn -- paint.net documents (.pdn): read and write, compatible with paint.net 5.1, and
@@ -19210,7 +19212,7 @@ PDNE_BLENDOP: u32 = 1  // encode_ex: BitmapLayerProperties.blendOp = the UserBle
   and opacity, k_bm_row); layers of any surface format with the document's size (ERR_DIMS
   otherwise)  [pdn_flatten]
 
-From [`lib/img_pdn/dec.rs`](../lib/img_pdn/dec.rs):
+From [`lib/img_pdn/dec.rs`](../../../lib/img_pdn/dec.rs):
 
 - **`fn decode(data: &[u8], dec: Option<&ImgDec>) -> Result<PdnDoc, i32>`**
   read a .pdn: every layer  [pdn_decode]
@@ -19227,7 +19229,7 @@ From [`lib/img_pdn/dec.rs`](../lib/img_pdn/dec.rs):
   img_decode_ex's entry: the composite of the visible layers (FMT_ARGB); IMGD_PROBE:
   metadata only; IMGD_ICC: the profile of the document metadata  [pdn_decode_flat]
 
-From [`lib/img_pdn/enc.rs`](../lib/img_pdn/enc.rs):
+From [`lib/img_pdn/enc.rs`](../../../lib/img_pdn/enc.rs):
 
 - **`fn encode(doc: &DocRef, opt: Option<&ImgOpt>) -> Result<Vec<u8>, i32>`**
   write the document as a .pdn file (opt: IO_EFFORT = deflate level 1..9, default 1)
@@ -19248,11 +19250,11 @@ The codec's building blocks (public for the codec test app `codectest`; see thei
 
 | Module | Content |
 |---|---|
-| [`img_pdn::nrbf`](../lib/img_pdn/nrbf.rs) | MS-NRBF (.NET BinaryFormatter) reader and template-driven writer |
+| [`img_pdn::nrbf`](../../../lib/img_pdn/nrbf.rs) | MS-NRBF (.NET BinaryFormatter) reader and template-driven writer |
 
 ## img_svg
 
-*SVG images and icons: parsed once, drawn at any size through gfx's paths (the format IMGF_SVG)* -- crate root [`lib/img_svg/lib.rs`](../lib/img_svg/lib.rs)
+*SVG images and icons: parsed once, drawn at any size through gfx's paths (the format IMGF_SVG)* -- crate root [`lib/img_svg/lib.rs`](../../../lib/img_svg/lib.rs)
 
 ```text
 img_svg -- SVG images and icons: a practical SVG 1.1 / SVG Tiny subset parsed once and drawn
@@ -19328,7 +19330,7 @@ MAX_INPUT: usize = 32 << 20
 
 ### `img_svg/doc.rs`
 
-Source: [`lib/img_svg/doc.rs`](../lib/img_svg/doc.rs)
+Source: [`lib/img_svg/doc.rs`](../../../lib/img_svg/doc.rs)
 
 ```text
 doc -- the parsed document: elements with their kind, attributes, cascaded properties,
@@ -19362,7 +19364,7 @@ because `use` makes an element inherit from the referencing element.
 
 ### `img_svg/render.rs`
 
-Source: [`lib/img_svg/render.rs`](../lib/img_svg/render.rs)
+Source: [`lib/img_svg/render.rs`](../../../lib/img_svg/render.rs)
 
 ```text
 render -- draw a parsed document through gfx: styles with inheritance, the element walk
@@ -19421,7 +19423,7 @@ least MIN_WORK: a use DAG multiplies visits, each may cover the whole surface.
 
 ## fx
 
-*effects and adjustments* -- crate root [`lib/fx/lib.rs`](../lib/fx/lib.rs)
+*effects and adjustments* -- crate root [`lib/fx/lib.rs`](../../../lib/fx/lib.rs)
 
 ```text
 fx -- the effect and adjustment kernels: the FXDESC registry, prepare / render on ROIs from
@@ -19733,7 +19735,7 @@ ERR_LIMIT: i32 = -15
 
 ### `fx/adj.rs`
 
-Source: [`lib/fx/adj.rs`](../lib/fx/adj.rs)
+Source: [`lib/fx/adj.rs`](../../../lib/fx/adj.rs)
 
 ```text
 adj -- the 13 adjustments (Korrekturen) of paint.net 5.1 as pure kernels    [src/fx/fx_adj.s]
@@ -19765,7 +19767,7 @@ colour of transparent pixels like any other.  Intensity I = (7471 B + 38470 G + 
 
 ### `fx/artistic.rs`
 
-Source: [`lib/fx/artistic.rs`](../lib/fx/artistic.rs)
+Source: [`lib/fx/artistic.rs`](../../../lib/fx/artistic.rs)
 
 ```text
 artistic -- effect group "artistic" (Künstlerisch): ink_sketch, oil_painting, pencil_sketch
@@ -19789,7 +19791,7 @@ artistic -- effect group "artistic" (Künstlerisch): ink_sketch, oil_painting, p
 
 ### `fx/enhance.rs`
 
-Source: [`lib/fx/enhance.rs`](../lib/fx/enhance.rs)
+Source: [`lib/fx/enhance.rs`](../../../lib/fx/enhance.rs)
 
 ```text
 Native equivalents of the additional photographic and object operations used by
@@ -19814,7 +19816,7 @@ PORTRAIT: u32 = 98
 
 ### `fx/blur.rs`
 
-Source: [`lib/fx/blur.rs`](../lib/fx/blur.rs)
+Source: [`lib/fx/blur.rs`](../../../lib/fx/blur.rs)
 
 ```text
 blur -- effect group "blur" (Weichzeichnen)                              [src/fx/fx_blur.s]
@@ -19844,7 +19846,7 @@ sketch_blur, square_blur, surface_blur, unfocus, zoom_blur
 
 ### `fx/color.rs`
 
-Source: [`lib/fx/color.rs`](../lib/fx/color.rs)
+Source: [`lib/fx/color.rs`](../../../lib/fx/color.rs)
 
 ```text
 color -- Farbe: Quantize                                                 [src/fx/fx_color.s]
@@ -19875,7 +19877,7 @@ the result image in aux; render copies rows (so tiles / threads cannot change th
 
 ### `fx/conv.rs`
 
-Source: [`lib/fx/conv.rs`](../lib/fx/conv.rs)
+Source: [`lib/fx/conv.rs`](../../../lib/fx/conv.rs)
 
 ```text
 conv -- shared convolution helpers of the fx kernels                     [src/fx/fx_conv.s]
@@ -20073,7 +20075,7 @@ DSF_F32: u32 = 1  // disc: accumulate the per-row sums in f32
 
 ### `fx/distort.rs`
 
-Source: [`lib/fx/distort.rs`](../lib/fx/distort.rs)
+Source: [`lib/fx/distort.rs`](../../../lib/fx/distort.rs)
 
 ```text
 distort -- effect group "distort" (Verzerren): Bulge, Crystalize, Dents, Frosted Glass,
@@ -20103,7 +20105,7 @@ Morphology have their own loops.  Every pixel depends only on (source, parameter
 
 ### `fx/hist.rs`
 
-Source: [`lib/fx/hist.rs`](../lib/fx/hist.rs)
+Source: [`lib/fx/hist.rs`](../../../lib/fx/hist.rs)
 
 ```text
 hist -- histogram helpers of the effect kernels (thread safe, explicit buffers)  [src/fx/fx_hist.s]
@@ -20143,7 +20145,7 @@ FX_LOCHIST_MAX: i32 = 1024
 
 ### `fx/lochist.rs`
 
-Source: [`lib/fx/lochist.rs`](../lib/fx/lochist.rs)
+Source: [`lib/fx/lochist.rs`](../../../lib/fx/lochist.rs)
 
 ```text
 lochist -- sliding local histograms for median / percentile / oil / surface style effects
@@ -20203,7 +20205,7 @@ LHS_SQUARE: u32 = 1
 
 ### `fx/lut.rs`
 
-Source: [`lib/fx/lut.rs`](../lib/fx/lut.rs)
+Source: [`lib/fx/lut.rs`](../../../lib/fx/lut.rs)
 
 ```text
 lut -- shared helpers of the effect kernels: per-channel tables, intensity, sRGB, Levels
@@ -20274,7 +20276,7 @@ FX_SPLINE_MAX: usize = 64
 
 ### `fx/noise.rs`
 
-Source: [`lib/fx/noise.rs`](../lib/fx/noise.rs)
+Source: [`lib/fx/noise.rs`](../../../lib/fx/noise.rs)
 
 ```text
 noise -- effect group "noise" (Rauschen): add_noise, reduce_noise         [src/fx/fx_noise.s]
@@ -20296,7 +20298,7 @@ noise -- effect group "noise" (Rauschen): add_noise, reduce_noise         [src/f
 
 ### `fx/object.rs`
 
-Source: [`lib/fx/object.rs`](../lib/fx/object.rs)
+Source: [`lib/fx/object.rs`](../../../lib/fx/object.rs)
 
 ```text
 object -- effect group "object" (Objekt): drop_shadow                    [src/fx/fx_object.s]
@@ -20316,7 +20318,7 @@ object -- effect group "object" (Objekt): drop_shadow                    [src/fx
 
 ### `fx/perlin.rs`
 
-Source: [`lib/fx/perlin.rs`](../lib/fx/perlin.rs)
+Source: [`lib/fx/perlin.rs`](../../../lib/fx/perlin.rs)
 
 ```text
 perlin -- deterministic 2-D gradient noise for the fx kernels (Clouds, Turbulence, Dents,
@@ -20356,7 +20358,7 @@ perlin and perlin_row give bit-identical values.
 
 ### `fx/photo.rs`
 
-Source: [`lib/fx/photo.rs`](../lib/fx/photo.rs)
+Source: [`lib/fx/photo.rs`](../../../lib/fx/photo.rs)
 
 ```text
 photo -- effect group "photo" (Foto): glow, red_eye_removal, sharpen, soften_portrait,
@@ -20381,7 +20383,7 @@ straighten, vignette                                                      [src/f
 
 ### `fx/render.rs`
 
-Source: [`lib/fx/render.rs`](../lib/fx/render.rs)
+Source: [`lib/fx/render.rs`](../../../lib/fx/render.rs)
 
 ```text
 render -- effect group "render" (Rendern): Clouds, Julia Fractal, Mandelbrot Fractal,
@@ -20409,7 +20411,7 @@ All four are per-pixel functions of (x, y, image size, parameters).
 
 ### `fx/stylize.rs`
 
-Source: [`lib/fx/stylize.rs`](../lib/fx/stylize.rs)
+Source: [`lib/fx/stylize.rs`](../../../lib/fx/stylize.rs)
 
 ```text
 stylize -- Stilisieren: Edge Detect, Emboss, Outline, Relief           [src/fx/fx_stylize.s]
@@ -20438,7 +20440,7 @@ independent); taps outside the image count as 0.  Per channel v = trunc(sum wq *
 
 ### `fx/warp.rs`
 
-Source: [`lib/fx/warp.rs`](../lib/fx/warp.rs)
+Source: [`lib/fx/warp.rs`](../../../lib/fx/warp.rs)
 
 ```text
 warp -- warp framework of the distort effects: inverse mapping per destination pixel, n x n
@@ -20535,7 +20537,7 @@ FXW_NEDGE: i32 = 7
 
 ## gpu
 
-*the GPU layer: adapters, devices, buffers, textures, pipelines, command lists, timestamps, swapchains (Vulkan, Metal, WebGPU)* -- crate root [`lib/gpu/lib.rs`](../lib/gpu/lib.rs)
+*the GPU layer: adapters, devices, buffers, textures, pipelines, command lists, timestamps, swapchains (Vulkan, Metal, WebGPU)* -- crate root [`lib/gpu/lib.rs`](../../../lib/gpu/lib.rs)
 
 ```text
 gpu -- GPU access for the UI, 2D CAD and 3D games: an explicit API in the manner of Vulkan
@@ -21211,7 +21213,7 @@ QUAD: u32 = 0x80
 
 ### `gpu/vk_cmd.rs`
 
-Source: [`lib/gpu/vk_cmd.rs`](../lib/gpu/vk_cmd.rs)
+Source: [`lib/gpu/vk_cmd.rs`](../../../lib/gpu/vk_cmd.rs)
 
 ```text
 vk_cmd -- command recording: CommandEncoder -> CommandBuffer
@@ -21313,7 +21315,7 @@ layout or of Access flags fall away there.
 
 ### `gpu/vk_dev.rs`
 
-Source: [`lib/gpu/vk_dev.rs`](../lib/gpu/vk_dev.rs)
+Source: [`lib/gpu/vk_dev.rs`](../../../lib/gpu/vk_dev.rs)
 
 ```text
 vk_dev -- Vulkan device and queue: creation, the timeline, deferred destruction, command
@@ -21469,7 +21471,7 @@ Pending uploads run on the device's queue: a compute submission flushes them fir
 
 ### `gpu/vk_inst.rs`
 
-Source: [`lib/gpu/vk_inst.rs`](../lib/gpu/vk_inst.rs)
+Source: [`lib/gpu/vk_inst.rs`](../../../lib/gpu/vk_inst.rs)
 
 ```text
 vk_inst -- Vulkan instance and adapters
@@ -21554,7 +21556,7 @@ messages, info level and up).
 
 ### `gpu/vk_res.rs`
 
-Source: [`lib/gpu/vk_res.rs`](../lib/gpu/vk_res.rs)
+Source: [`lib/gpu/vk_res.rs`](../../../lib/gpu/vk_res.rs)
 
 ```text
 vk_res -- Vulkan resources, bindings and pipelines
@@ -21744,7 +21746,7 @@ GPU has finished the submissions made before it was dropped (vk_dev.rs).
 
 ### `gpu/vk_swap.rs`
 
-Source: [`lib/gpu/vk_swap.rs`](../lib/gpu/vk_swap.rs)
+Source: [`lib/gpu/vk_swap.rs`](../../../lib/gpu/vk_swap.rs)
 
 ```text
 vk_swap -- window surfaces and swapchains
@@ -21868,7 +21870,7 @@ nothing here: a new size is seen in window_size (a surface there never says OUT_
 
 ### `gpu/vk_dmabuf.rs`
 
-Source: [`lib/gpu/vk_dmabuf.rs`](../lib/gpu/vk_dmabuf.rs)
+Source: [`lib/gpu/vk_dmabuf.rs`](../../../lib/gpu/vk_dmabuf.rs)
 
 ```text
 vk_dmabuf -- the swapchain of a Linux program: images without a VkSurface (programs against glibc;
@@ -21989,7 +21991,7 @@ rebuild and any drop only note the buffers that go (RETIRED), try_acquire and fl
 
 ### `gpu/web_cmd.rs`
 
-Source: [`lib/gpu/web_cmd.rs`](../lib/gpu/web_cmd.rs)
+Source: [`lib/gpu/web_cmd.rs`](../../../lib/gpu/web_cmd.rs)
 
 ```text
 web_cmd -- command recording in the browser: CommandEncoder -> CommandBuffer
@@ -22066,7 +22068,7 @@ The level Voll's commands are Invalid.
 
 ### `gpu/web_dev.rs`
 
-Source: [`lib/gpu/web_dev.rs`](../lib/gpu/web_dev.rs)
+Source: [`lib/gpu/web_dev.rs`](../../../lib/gpu/web_dev.rs)
 
 ```text
 web_dev -- WebGPU in the browser: instance, adapter, device and queue, through web/gpu.js
@@ -22204,7 +22206,7 @@ them from the compute workers of the threads bundle (docs/GPU.md "Ausgabe im Bro
 
 ### `gpu/web_res.rs`
 
-Source: [`lib/gpu/web_res.rs`](../lib/gpu/web_res.rs)
+Source: [`lib/gpu/web_res.rs`](../../../lib/gpu/web_res.rs)
 
 ```text
 web_res -- WebGPU resources, bindings and pipelines in the browser (through web/gpu.js)
@@ -22359,7 +22361,7 @@ A browser's errors come later than the call (web_dev.rs); what can be known here
 
 ### `gpu/web_swap.rs`
 
-Source: [`lib/gpu/web_swap.rs`](../lib/gpu/web_swap.rs)
+Source: [`lib/gpu/web_swap.rs`](../../../lib/gpu/web_swap.rs)
 
 ```text
 web_swap -- a canvas as a swapchain in the browser (through web/gpu.js)
@@ -22449,7 +22451,7 @@ A swapchain cannot be read back into this turn: Buffer::read later (web_res.rs).
 
 ### `gpu/mtl_cmd.rs` (Apple)
 
-Source: [`lib/gpu/mtl_cmd.rs`](../lib/gpu/mtl_cmd.rs)
+Source: [`lib/gpu/mtl_cmd.rs`](../../../lib/gpu/mtl_cmd.rs)
 
 ```text
 mtl_cmd -- command recording on Metal (AP6, docs/APPLE.md): CommandEncoder -> CommandBuffer
@@ -22526,7 +22528,7 @@ The checks are those of the Vulkan backend (vk_cmd.rs); finish() returns the fir
 
 ### `gpu/mtl_dev.rs` (Apple)
 
-Source: [`lib/gpu/mtl_dev.rs`](../lib/gpu/mtl_dev.rs)
+Source: [`lib/gpu/mtl_dev.rs`](../../../lib/gpu/mtl_dev.rs)
 
 ```text
 mtl_dev -- Metal on macOS and iOS (AP6, docs/APPLE.md): instance, adapters, device and queue
@@ -22652,7 +22654,7 @@ later call gives DeviceLost, as on Vulkan after a driver reset.
 
 ### `gpu/mtl_res.rs` (Apple)
 
-Source: [`lib/gpu/mtl_res.rs`](../lib/gpu/mtl_res.rs)
+Source: [`lib/gpu/mtl_res.rs`](../../../lib/gpu/mtl_res.rs)
 
 ```text
 mtl_res -- Metal resources (AP6, docs/APPLE.md): buffers, textures and views, samplers, shader
@@ -22804,7 +22806,7 @@ built yet (level Basis; Features says so).
 
 ### `gpu/mtl_swap.rs` (Apple)
 
-Source: [`lib/gpu/mtl_swap.rs`](../lib/gpu/mtl_swap.rs)
+Source: [`lib/gpu/mtl_swap.rs`](../../../lib/gpu/mtl_swap.rs)
 
 ```text
 mtl_swap -- swapchains on Metal (AP6c, docs/APPLE.md): a CAMetalLayer on a plat window
@@ -22897,7 +22899,7 @@ transaction, so a swapchain may live on another thread than the window (the UI's
 
 ## render3d
 
-*the core of the 3D engine: meshes, textured materials, scenes of instances (mirrored ones too), visibility on the GPU, glTF scenes on the GPU* -- crate root [`lib/render3d/lib.rs`](../lib/render3d/lib.rs)
+*the core of the 3D engine: meshes, textured materials, scenes of instances (mirrored ones too), visibility on the GPU, glTF scenes on the GPU* -- crate root [`lib/render3d/lib.rs`](../../../lib/render3d/lib.rs)
 
 ```text
 render3d -- the core of the 3D engine on lib/gpu (G5a to G5d; docs/RENDER3D.md): meshes in shared buffers,
@@ -23242,7 +23244,7 @@ FS_SHADOW_SPV: &[u32] = spv::FS_SHADOW
 
 ### `render3d/dfg.rs`
 
-Source: [`lib/render3d/dfg.rs`](../lib/render3d/dfg.rs)
+Source: [`lib/render3d/dfg.rs`](../../../lib/render3d/dfg.rs)
 
 ```text
 dfg -- the second sum of the split-sum approximation for draw.wgsl's BRDF (G5c; docs/RENDER3D.md "PBR"): a
@@ -23267,7 +23269,7 @@ DFG: [[f32; 2]; DFG_N * DFG_N] = { let mut out = [[0.0f32; 2]; DFG_N * DFG_N]; l
 
 ### `render3d/env.rs`
 
-Source: [`lib/render3d/env.rs`](../lib/render3d/env.rs)
+Source: [`lib/render3d/env.rs`](../../../lib/render3d/env.rs)
 
 ```text
 env -- the environment's light (G5c; docs/RENDER3D.md "Umgebungslicht"): diffuse through 9 spherical harmonics
@@ -23330,7 +23332,7 @@ SKY_SIZE: u32 = 64
 
 ### `render3d/gltf.rs`
 
-Source: [`lib/render3d/gltf.rs`](../lib/render3d/gltf.rs)
+Source: [`lib/render3d/gltf.rs`](../../../lib/render3d/gltf.rs)
 
 ```text
 gltf -- a jflib-gltf Document into a Renderer (G5b; docs/GLTF.md): each primitive as a mesh, each image as a
@@ -23362,7 +23364,7 @@ notes: uv sets other than 0, world matrices with shear (drawn without it).
 
 ### `render3d/math.rs`
 
-Source: [`lib/render3d/math.rs`](../lib/render3d/math.rs)
+Source: [`lib/render3d/math.rs`](../../../lib/render3d/math.rs)
 
 ```text
 math -- what the scene computes on the CPU, in f64 (no libm in no_std; the matrices are in scene.rs)
@@ -23411,7 +23413,7 @@ math -- what the scene computes on the CPU, in f64 (no libm in no_std; the matri
 
 ### `render3d/particles.rs`
 
-Source: [`lib/render3d/particles.rs`](../lib/render3d/particles.rs)
+Source: [`lib/render3d/particles.rs`](../../../lib/render3d/particles.rs)
 
 ```text
 particles -- (G7f) billboards from a buffer (docs/RENDER3D.md "Partikel"): emitters on the CPU, a ring of particles on
@@ -23482,7 +23484,7 @@ LIFE_MAX: f32 = 4000.0
 
 ### `render3d/post.rs`
 
-Source: [`lib/render3d/post.rs`](../lib/render3d/post.rs)
+Source: [`lib/render3d/post.rs`](../../../lib/render3d/post.rs)
 
 ```text
 post -- (G7f) what comes after the scene's passes (post.wgsl; docs/RENDER3D.md "Umrisse", "Kantenglättung") and the
@@ -23513,7 +23515,7 @@ group.  Scene::prepare drops those not used lately.
 
 ### `render3d/quality.rs`
 
-Source: [`lib/render3d/quality.rs`](../lib/render3d/quality.rs)
+Source: [`lib/render3d/quality.rs`](../../../lib/render3d/quality.rs)
 
 ```text
 quality -- (G7h) what a GPU can afford by default (docs/RENDER3D.md "Qualität nach der GPU"): a class from what the
@@ -23564,7 +23566,7 @@ time; discrete GPUs (an NVIDIA T500 at the low end) stay far above.
 
 ### `render3d/scene.rs`
 
-Source: [`lib/render3d/scene.rs`](../lib/render3d/scene.rs)
+Source: [`lib/render3d/scene.rs`](../../../lib/render3d/scene.rs)
 
 ```text
 scene -- a scene's instances, camera and sun (lib.rs has the overview, docs/RENDER3D.md the reasons)
@@ -23896,7 +23898,7 @@ cuts it into blocks of one number of vertices (blend_k, block_vertices below), o
 
 ### `render3d/shadow.rs`
 
-Source: [`lib/render3d/shadow.rs`](../lib/render3d/shadow.rs)
+Source: [`lib/render3d/shadow.rs`](../../../lib/render3d/shadow.rs)
 
 ```text
 shadow -- the sun's cascaded shadow maps (G5c; docs/RENDER3D.md "Schatten"): one Depth32Float array of
@@ -23956,7 +23958,7 @@ CASCADES_MAX: usize = 4
 
 ### `render3d/terrain.rs`
 
-Source: [`lib/render3d/terrain.rs`](../lib/render3d/terrain.rs)
+Source: [`lib/render3d/terrain.rs`](../../../lib/render3d/terrain.rs)
 
 ```text
 terrain -- (GAME2 wave 1c, the first part of G7j; docs/RENDER3D.md "Gelände (G7j)") a heightfield drawn as geometry
@@ -24062,7 +24064,7 @@ TERRAIN_BLOCK_MIN: u32 = 4
 
 ### `render3d/texture.rs`
 
-Source: [`lib/render3d/texture.rs`](../lib/render3d/texture.rs)
+Source: [`lib/render3d/texture.rs`](../../../lib/render3d/texture.rs)
 
 ```text
 texture -- the textures of a Renderer (G5b; docs/RENDER3D.md "Texturen"): one texture array per size class
@@ -24155,7 +24157,7 @@ CLASS_MAX: u32 = CLASS_MIN << (CLASSES - 1)
 
 ## render2d
 
-*the core of the 2D renderer for CAD: a retained scene of lines, polylines, arcs and circles, curves, fills and hatches with layers and styles, dash patterns, blocks inserted many times, transparency, text from an atlas of multi-channel distance fields, strokes with analytic coverage, f64 coordinates relative to the camera, visibility on the GPU* -- crate root [`lib/render2d/lib.rs`](../lib/render2d/lib.rs)
+*the core of the 2D renderer for CAD: a retained scene of lines, polylines, arcs and circles, curves, fills and hatches with layers and styles, dash patterns, blocks inserted many times, transparency, text from an atlas of multi-channel distance fields, strokes with analytic coverage, f64 coordinates relative to the camera, visibility on the GPU* -- crate root [`lib/render2d/lib.rs`](../../../lib/render2d/lib.rs)
 
 ```text
 render2d -- the core of the 2D renderer for CAD on lib/gpu (G6a, G6b; docs/RENDER2D.md): a retained scene of
@@ -24285,7 +24287,7 @@ WRITE_HL_SPV: &[u32] = spv::WRITE_HL
 
 ### `render2d/curve.rs`
 
-Source: [`lib/render2d/curve.rs`](../lib/render2d/curve.rs)
+Source: [`lib/render2d/curve.rs`](../../../lib/render2d/curve.rs)
 
 ```text
 curve -- curves on the CPU (decision 25; docs/RENDER2D.md "Kurven"): Bézier chains, ellipses and splines (B-splines up
@@ -24375,7 +24377,7 @@ CURVE_MAX: usize = 16384
 
 ### `render2d/dxf.rs`
 
-Source: [`lib/render2d/dxf.rs`](../lib/render2d/dxf.rs)
+Source: [`lib/render2d/dxf.rs`](../../../lib/render2d/dxf.rs)
 
 ```text
 dxf -- a DXF drawing into a Scene (G6e2; docs/RENDER2D.md "DXF"): lib/dxf reads the file (streaming, bounded), this
@@ -24469,7 +24471,7 @@ Re-exports: `::dxf::Family`
 
 ### `render2d/fill.rs`
 
-Source: [`lib/render2d/fill.rs`](../lib/render2d/fill.rs)
+Source: [`lib/render2d/fill.rs`](../../../lib/render2d/fill.rs)
 
 ```text
 fill -- a fill's rings on the CPU (decision 26; docs/RENDER2D.md "Flächen"): cleaned, nested (even-odd: a ring inside
@@ -24520,7 +24522,7 @@ EDGE_NEAR: usize = 4
 
 ### `render2d/math.rs`
 
-Source: [`lib/render2d/math.rs`](../lib/render2d/math.rs)
+Source: [`lib/render2d/math.rs`](../../../lib/render2d/math.rs)
 
 ```text
 math -- what the scene computes on the CPU in f64 (no libm in no_std; render3d's math.rs has the same)
@@ -24537,7 +24539,7 @@ math -- what the scene computes on the CPU in f64 (no libm in no_std; render3d's
 
 ### `render2d/msdf.rs`
 
-Source: [`lib/render2d/msdf.rs`](../lib/render2d/msdf.rs)
+Source: [`lib/render2d/msdf.rs`](../../../lib/render2d/msdf.rs)
 
 ```text
 msdf -- multi-channel signed distance fields of glyph outlines on the CPU (G6c, decision 27; docs/RENDER2D.md "Text").
@@ -24628,7 +24630,7 @@ CORNER_CROSS: f64 = 0.141_120_008_059_867_22
 
 ### `render2d/scene.rs`
 
-Source: [`lib/render2d/scene.rs`](../lib/render2d/scene.rs)
+Source: [`lib/render2d/scene.rs`](../../../lib/render2d/scene.rs)
 
 ```text
 scene -- a scene's entities, layers, styles and camera, and what goes up of them (lib.rs has the overview,
@@ -25042,7 +25044,7 @@ TEXT_BAR_BELOW: f64 = 7.0
 
 ### `render2d/hl.rs`
 
-Source: [`lib/render2d/hl.rs`](../lib/render2d/hl.rs)
+Source: [`lib/render2d/hl.rs`](../../../lib/render2d/hl.rs)
 
 ```text
 hl -- highlighting selected and hovered entities (G6d, decision 30; docs/RENDER2D.md "Hervorheben").  A child of
@@ -25095,7 +25097,7 @@ HL_ALPHA: u32 = 0xB0
 
 ### `render2d/overlay.rs`
 
-Source: [`lib/render2d/overlay.rs`](../lib/render2d/overlay.rs)
+Source: [`lib/render2d/overlay.rs`](../../../lib/render2d/overlay.rs)
 
 ```text
 overlay -- an immediate-mode layer over the scene, made anew every frame (G6d, decision 24; docs/RENDER2D.md
@@ -25193,7 +25195,7 @@ CROSSING_FILL: u32 = 0x3020_C040
 
 ### `render2d/pick.rs`
 
-Source: [`lib/render2d/pick.rs`](../lib/render2d/pick.rs)
+Source: [`lib/render2d/pick.rs`](../../../lib/render2d/pick.rs)
 
 ```text
 pick -- a scene's spatial index, picking, area selection and object snaps on the CPU in f64 (G6d, decisions 24 and 30;
@@ -25360,7 +25362,7 @@ SNAP_ALL: u32 = 511
 
 ### `render2d/cpu.rs`
 
-Source: [`lib/render2d/cpu.rs`](../lib/render2d/cpu.rs)
+Source: [`lib/render2d/cpu.rs`](../../../lib/render2d/cpu.rs)
 
 ```text
 cpu -- the CPU path (G6e1, decision 29; docs/RENDER2D.md "Der CPU-Weg"): a scene drawn through lib/gfx's rasterizer
@@ -25415,7 +25417,7 @@ per em; highlights and the overlay as G6d draws them.
 
 ### `render2d/text.rs`
 
-Source: [`lib/render2d/text.rs`](../lib/render2d/text.rs)
+Source: [`lib/render2d/text.rs`](../../../lib/render2d/text.rs)
 
 ```text
 text -- fonts, text styles and the layout of text (G6c; docs/RENDER2D.md "Text"): what a scene draws of a text, and
@@ -25621,7 +25623,7 @@ LINE_SPACING: f64 = 5.0 / 3.0
 
 ## gltf
 
-*glTF 2.0 import (.gltf, .glb): meshes, materials, textures, decoded images, nodes in f64, without a GPU* -- crate root [`lib/gltf/lib.rs`](../lib/gltf/lib.rs)
+*glTF 2.0 import (.gltf, .glb): meshes, materials, textures, decoded images, nodes in f64, without a GPU* -- crate root [`lib/gltf/lib.rs`](../../../lib/gltf/lib.rs)
 
 ```text
 gltf -- glTF 2.0 import (G5b; docs/GLTF.md): .gltf (JSON with external files or data URIs) and .glb, read
@@ -25895,7 +25897,7 @@ IDENTITY: [f64; 16] = [1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0 
 
 ### `gltf/rig.rs`
 
-Source: [`lib/gltf/rig.rs`](../lib/gltf/rig.rs)
+Source: [`lib/gltf/rig.rs`](../../../lib/gltf/rig.rs)
 
 ```text
 rig -- (G7i) skins, animations and morph targets of a glTF file: read as strictly as the rest (every index, count
@@ -25995,7 +25997,7 @@ The sampler's values are not changed (no normalising of rotations): what the fil
 
 ### `gltf/write.rs`
 
-Source: [`lib/gltf/write.rs`](../lib/gltf/write.rs)
+Source: [`lib/gltf/write.rs`](../../../lib/gltf/write.rs)
 
 ```text
 write -- a Document as a .glb (G7g): meshes with positions, normals and one uv set, materials by their
@@ -26016,7 +26018,7 @@ Error::Unsupported rather than written without them.
 
 ## shader
 
-*SPIR-V: module builder, disassembler, validator, std140 / std430 layouts, the benchmark shaders* -- crate root [`lib/shader/lib.rs`](../lib/shader/lib.rs)
+*SPIR-V: module builder, disassembler, validator, std140 / std430 layouts, the benchmark shaders* -- crate root [`lib/shader/lib.rs`](../../../lib/shader/lib.rs)
 
 ```text
 shader -- SPIR-V for JFLib's GPU code: a module builder, a disassembler, a structural
@@ -26051,7 +26053,7 @@ VOLL: u32 = 6
 
 ### `shader/bench.rs`
 
-Source: [`lib/shader/bench.rs`](../lib/shader/bench.rs)
+Source: [`lib/shader/bench.rs`](../../../lib/shader/bench.rs)
 
 ```text
 bench -- the GPU benchmark scene: 100 000 to 1 000 000 instanced cubes, moved, culled and
@@ -26253,7 +26255,7 @@ PUSH_OFF: [u32; 5] = [0, 4, 8, 12, 16]
 
 ### `shader/dis.rs`
 
-Source: [`lib/shader/dis.rs`](../lib/shader/dis.rs)
+Source: [`lib/shader/dis.rs`](../../../lib/shader/dis.rs)
 
 ```text
 dis -- SPIR-V words as text in the style of spirv-dis (friendly names, the result column
@@ -26278,7 +26280,7 @@ Opcodes shader does not know print as OpUnknown(N) with their words.
 
 ### `shader/layout.rs`
 
-Source: [`lib/shader/layout.rs`](../lib/shader/layout.rs)
+Source: [`lib/shader/layout.rs`](../../../lib/shader/layout.rs)
 
 ```text
 layout -- std140 / std430 offsets, sizes and strides (Vulkan "Offset and Stride Assignment")
@@ -26318,7 +26320,7 @@ have no size (the last member of a buffer block); bool, images and pointers have
 
 ### `shader/module.rs`
 
-Source: [`lib/shader/module.rs`](../lib/shader/module.rs)
+Source: [`lib/shader/module.rs`](../../../lib/shader/module.rs)
 
 ```text
 module -- the SPIR-V module builder: Module collects capabilities, types, constants,
@@ -26693,7 +26695,7 @@ types beyond what it needs to infer result types: val::validate does.
 
 ### `shader/msl.rs`
 
-Source: [`lib/shader/msl.rs`](../lib/shader/msl.rs)
+Source: [`lib/shader/msl.rs`](../../../lib/shader/msl.rs)
 
 ```text
 msl -- SPIR-V to the Metal Shading Language (AP6 in docs/APPLE.md): the Metal backend of
@@ -26793,7 +26795,7 @@ DRAW_INDEX_AT: u32 = FIRST_VERTEX_SLOT
 
 ### `shader/parse.rs`
 
-Source: [`lib/shader/parse.rs`](../lib/shader/parse.rs)
+Source: [`lib/shader/parse.rs`](../../../lib/shader/parse.rs)
 
 ```text
 parse -- SPIR-V words into instructions and operands (the grammar of spv::OPS)
@@ -26834,7 +26836,7 @@ parse -- SPIR-V words into instructions and operands (the grammar of spv::OPS)
 
 ### `shader/reflect.rs`
 
-Source: [`lib/shader/reflect.rs`](../lib/shader/reflect.rs)
+Source: [`lib/shader/reflect.rs`](../../../lib/shader/reflect.rs)
 
 ```text
 reflect -- what a pipeline needs to know of a SPIR-V module: its entry points, its
@@ -26901,7 +26903,7 @@ default: the scalar's bits in the low bits of the u64 (bool 0 / 1).
 
 ### `shader/samples.rs`
 
-Source: [`lib/shader/samples.rs`](../lib/shader/samples.rs)
+Source: [`lib/shader/samples.rs`](../../../lib/shader/samples.rs)
 
 ```text
 samples -- small shaders that exercise what the WGSL compiler will need, built with the
@@ -27072,7 +27074,7 @@ QUERY_SAMPLED: u32 = 6
 
 ### `shader/spv.rs`
 
-Source: [`lib/shader/spv.rs`](../lib/shader/spv.rs)
+Source: [`lib/shader/spv.rs`](../../../lib/shader/spv.rs)
 
 ```text
 spv -- the numbers of SPIR-V 1.6 (unified1 grammar) that shader uses, with their names
@@ -27247,7 +27249,7 @@ Reflect: u32 = 71
 
 ### `shader/val.rs`
 
-Source: [`lib/shader/val.rs`](../lib/shader/val.rs)
+Source: [`lib/shader/val.rs`](../../../lib/shader/val.rs)
 
 ```text
 val -- a structural validator for SPIR-V modules as Vulkan consumes them.  It checks what
@@ -27345,7 +27347,7 @@ Rules (Rule::*):
 
 ## wgsl
 
-*the WGSL compiler: lexer, parser, semantic checker, constant evaluation, the typed IR, the SPIR-V back end, pipeline constants and checks, the benchmark shaders as WGSL* -- crate root [`lib/wgsl/lib.rs`](../lib/wgsl/lib.rs)
+*the WGSL compiler: lexer, parser, semantic checker, constant evaluation, the typed IR, the SPIR-V back end, pipeline constants and checks, the benchmark shaders as WGSL* -- crate root [`lib/wgsl/lib.rs`](../../../lib/wgsl/lib.rs)
 
 ```text
 wgsl -- JFLib's WGSL compiler: source text -> a checked, fully typed module (the front end,
@@ -27519,7 +27521,7 @@ NAMES: &[(&str, u32, bool)] = &[ ("readonly_and_readwrite_storage_textures", REA
 
 ### `wgsl/ast.rs`
 
-Source: [`lib/wgsl/ast.rs`](../lib/wgsl/ast.rs)
+Source: [`lib/wgsl/ast.rs`](../../../lib/wgsl/ast.rs)
 
 ```text
 ast -- the syntax tree of a WGSL module, every node with its byte span
@@ -27801,7 +27803,7 @@ Literals keep their text (the printer writes it back unchanged) and their decode
 
 ### `wgsl/bench.rs`
 
-Source: [`lib/wgsl/bench.rs`](../lib/wgsl/bench.rs)
+Source: [`lib/wgsl/bench.rs`](../../../lib/wgsl/bench.rs)
 
 ```text
 bench -- the six shaders of the GPU benchmark scene as WGSL (lib/wgsl/bench/*.wgsl): the
@@ -27836,7 +27838,7 @@ ALL: [(&str, &str); 6] = [ ("move", MOVE), ("cull", CULL), ("cull_reset", CULL_R
 
 ### `wgsl/check.rs`
 
-Source: [`lib/wgsl/check.rs`](../lib/wgsl/check.rs)
+Source: [`lib/wgsl/check.rs`](../../../lib/wgsl/check.rs)
 
 ```text
 check -- the semantic checker, module level: directives, the module-scope declarations in
@@ -27860,7 +27862,7 @@ and yields E; whatever depends on it fails silently.  At most MAX_ERRORS errors 
 
 ### `wgsl/ir.rs`
 
-Source: [`lib/wgsl/ir.rs`](../lib/wgsl/ir.rs)
+Source: [`lib/wgsl/ir.rs`](../../../lib/wgsl/ir.rs)
 
 ```text
 ir -- the checked module: what the back end (G2c) lowers to SPIR-V without re-deriving
@@ -28567,7 +28569,7 @@ BUILTIN_VALUES: [(&str, BuiltinValue); 20] = [ ("vertex_index", BuiltinValue::Ve
 
 ### `wgsl/lex.rs`
 
-Source: [`lib/wgsl/lex.rs`](../lib/wgsl/lex.rs)
+Source: [`lib/wgsl/lex.rs`](../../../lib/wgsl/lex.rs)
 
 ```text
 lex -- the tokens of WGSL (spec section 3) and template list discovery (3.9)
@@ -28746,7 +28748,7 @@ RESERVED: &[&str] = &[ "NULL", "Self", "abstract", "active", "alignas", "alig ..
 
 ### `wgsl/parse.rs`
 
-Source: [`lib/wgsl/parse.rs`](../lib/wgsl/parse.rs)
+Source: [`lib/wgsl/parse.rs`](../../../lib/wgsl/parse.rs)
 
 ```text
 parse -- the WGSL parser: recursive descent over the tokens of lex.rs (the grammar of spec
@@ -28784,7 +28786,7 @@ MAX_ERRORS: usize = 25
 
 ### `wgsl/pipeline.rs`
 
-Source: [`lib/wgsl/pipeline.rs`](../lib/wgsl/pipeline.rs)
+Source: [`lib/wgsl/pipeline.rs`](../../../lib/wgsl/pipeline.rs)
 
 ```text
 pipeline -- what WebGPU checks when it creates a pipeline from a compiled entry point
@@ -28849,7 +28851,7 @@ pipeline -- what WebGPU checks when it creates a pipeline from a compiled entry 
 
 ### `wgsl/print.rs`
 
-Source: [`lib/wgsl/print.rs`](../lib/wgsl/print.rs)
+Source: [`lib/wgsl/print.rs`](../../../lib/wgsl/print.rs)
 
 ```text
 print -- the AST as WGSL text: four-space indentation, one statement per line, literals as
@@ -28864,7 +28866,7 @@ the same tree, spans aside; comments are not kept)
 
 ### `wgsl/spirv.rs`
 
-Source: [`lib/wgsl/spirv.rs`](../lib/wgsl/spirv.rs)
+Source: [`lib/wgsl/spirv.rs`](../../../lib/wgsl/spirv.rs)
 
 ```text
 spirv -- the back end (step G2c of the GPU plan; docs/WGSL.md "Back-End"): the checked IR
@@ -29028,7 +29030,7 @@ HIDDEN_BASE: u32 = 0x2_0000
 
 ### `wgsl/xid.rs`
 
-Source: [`lib/wgsl/xid.rs`](../lib/wgsl/xid.rs)
+Source: [`lib/wgsl/xid.rs`](../../../lib/wgsl/xid.rs)
 
 ```text
 xid -- XID_Start / XID_Continue for WGSL identifiers (UAX #31), generated by
@@ -29053,14 +29055,17 @@ UNICODE_VERSION: &str = "15.1.0"
 
 ## plat
 
-*the platform layer: windows, input, files, threads, network, processes, desktop services* -- crate root [`lib/plat/lib.rs`](../lib/plat/lib.rs)
+*the platform layer: windows, input, files, threads, network, processes, desktop services* -- crate root [`lib/plat/lib.rs`](../../../lib/plat/lib.rs)
 
 ```text
 plat -- the platform layer: one module per OS with the same functions  [src/plat]
 
   process: entry point (calls the app's jfgui_main), args(), arg_value(name), exit(code),
            std_start() (feature std: the start of a program with std, from its fn main),
-           write_stdout / write_stderr, time_us(), sleep_ms(ms), date()
+           write_stdout / write_stderr, time_us(), boot_time_us() (the machine's sleep
+           counted; on Android time_us where the kernel has no CLOCK_BOOTTIME, sleep not
+           counted then; in the browser the page's clock: from the page's time origin, no
+           promise about sleep), sleep_ms(ms), date()
   environment: env(name) (= getenv), setenv(name, Some / None), config_dir(), temp_dir(), cwd()
   folders: user_dir(DIR_DOCUMENTS ..) (desktop, documents, downloads, pictures, music,
            videos: Known Folders / XDG user dirs), log_dir()                  (dirs.rs)
@@ -29311,7 +29316,7 @@ VALUE_OPTS: &[&str] = &[ "--size", "--scale", "--auto-close", "--anim", "--them 
 
 ### `plat/process.rs`
 
-Source: [`lib/plat/process.rs`](../lib/plat/process.rs)
+Source: [`lib/plat/process.rs`](../../../lib/plat/process.rs)
 
 ```text
 Native child processes for tools and application helpers; no assembly counterpart.
@@ -29369,7 +29374,7 @@ ENOTSUP (95), so apps build for every target without a cfg of their own.
 
 ### `plat/process_win.rs` (Windows)
 
-Source: [`lib/plat/process_win.rs`](../lib/plat/process_win.rs)
+Source: [`lib/plat/process_win.rs`](../../../lib/plat/process_win.rs)
 
 ```text
 Windows child pipes and job ownership; no console window and only explicit handles inherited.
@@ -29397,7 +29402,7 @@ Windows child pipes and job ownership; no console window and only explicit handl
 
 ### `plat/process_linux.rs` (Linux)
 
-Source: [`lib/plat/process_linux.rs`](../lib/plat/process_linux.rs)
+Source: [`lib/plat/process_linux.rs`](../../../lib/plat/process_linux.rs)
 
 ```text
 Linux child pipes, exec and owned process groups. All allocations precede fork.
@@ -29425,7 +29430,7 @@ Linux child pipes, exec and owned process groups. All allocations precede fork.
 
 ### `plat/process_apple.rs` (Apple)
 
-Source: [`lib/plat/process_apple.rs`](../lib/plat/process_apple.rs)
+Source: [`lib/plat/process_apple.rs`](../../../lib/plat/process_apple.rs)
 
 ```text
 macOS and iOS child processes through posix_spawn (docs/APPLE.md): no fork in a process with threads.
@@ -29457,7 +29462,7 @@ processes: there every start fails with the system's error.
 
 ### `plat/process_android.rs`
 
-Source: [`lib/plat/process_android.rs`](../lib/plat/process_android.rs)
+Source: [`lib/plat/process_android.rs`](../../../lib/plat/process_android.rs)
 
 ```text
 Android has no child processes for an app (docs/ANDROID.md, "Bewusst nicht", decision 8): from
@@ -29494,7 +29499,7 @@ ENOTSUP: u32 = 95
 
 ### `plat/sync.rs`
 
-Source: [`lib/plat/sync.rs`](../lib/plat/sync.rs)
+Source: [`lib/plat/sync.rs`](../../../lib/plat/sync.rs)
 
 ```text
 sync -- blocking primitives for worker threads (servers, background jobs)
@@ -29593,7 +29598,7 @@ replaced).
 
 ### `plat/net.rs`
 
-Source: [`lib/plat/net.rs`](../lib/plat/net.rs)
+Source: [`lib/plat/net.rs`](../../../lib/plat/net.rs)
 
 ```text
 net -- TCP, UDP and Unix domain sockets (IPv4 and IPv6) with timeouts
@@ -29942,7 +29947,7 @@ MDNS_V6: IpAddr = IpAddr::V6([0xff, 0x02, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, ...
 
 ### `plat/web_net.rs`
 
-Source: [`lib/plat/web_net.rs`](../lib/plat/web_net.rs)
+Source: [`lib/plat/web_net.rs`](../../../lib/plat/web_net.rs)
 
 ```text
 web_net -- the browser's WebSocket (G7d): plat::net::WebSocket through the JS host
@@ -30038,7 +30043,7 @@ WS_MAX_SOCKETS: usize = 64
 
 ### `plat/fs.rs`
 
-Source: [`lib/plat/fs.rs`](../lib/plat/fs.rs)
+Source: [`lib/plat/fs.rs`](../../../lib/plat/fs.rs)
 
 ```text
 fs -- file system access for backup and restore
@@ -30280,7 +30285,7 @@ modes or free space.
 
 ### `plat/service.rs`
 
-Source: [`lib/plat/service.rs`](../lib/plat/service.rs)
+Source: [`lib/plat/service.rs`](../../../lib/plat/service.rs)
 
 ```text
 service -- programs that run as a system service
@@ -30343,7 +30348,7 @@ service -- programs that run as a system service
 
 ### `plat/watch.rs`
 
-Source: [`lib/plat/watch.rs`](../lib/plat/watch.rs)
+Source: [`lib/plat/watch.rs`](../../../lib/plat/watch.rs)
 
 ```text
 watch -- changes below folders, as they happen (continuous data protection)
@@ -30394,7 +30399,7 @@ caller that walks the tree again.
 
 ### `plat/certs.rs`
 
-Source: [`lib/plat/certs.rs`](../lib/plat/certs.rs)
+Source: [`lib/plat/certs.rs`](../../../lib/plat/certs.rs)
 
 ```text
 certs -- the operating system's trusted certificate authorities
@@ -30493,7 +30498,7 @@ ANDROID_CA_DIRS: [&str; 2] = ["/apex/com.android.conscrypt/cacerts", "/system/et
 
 ### `plat/rand.rs`
 
-Source: [`lib/plat/rand.rs`](../lib/plat/rand.rs)
+Source: [`lib/plat/rand.rs`](../../../lib/plat/rand.rs)
 
 ```text
 rand -- the operating system's cryptographic random number generator
@@ -30519,7 +30524,7 @@ randomness is worse than no key).
 
 ### `plat/pid.rs`
 
-Source: [`lib/plat/pid.rs`](../lib/plat/pid.rs)
+Source: [`lib/plat/pid.rs`](../../../lib/plat/pid.rs)
 
 ```text
 Whether a process runs (process_alive) and this process's id (process_id), on every target:
@@ -30541,7 +30546,7 @@ Android libc's kill; the browser has no processes.
 
 ### `plat/hosted.rs`
 
-Source: [`lib/plat/hosted.rs`](../lib/plat/hosted.rs)
+Source: [`lib/plat/hosted.rs`](../../../lib/plat/hosted.rs)
 
 ```text
 hosted -- a program with the standard library (feature std, docs/CRATES.md CR6); the only file
@@ -30568,7 +30573,7 @@ rt::main! and ui::main! write that fn main.
 
 ### `plat/cpu.rs`
 
-Source: [`lib/plat/cpu.rs`](../lib/plat/cpu.rs)
+Source: [`lib/plat/cpu.rs`](../../../lib/plat/cpu.rs)
 
 ```text
 cpu -- CPU feature detection for SIMD dispatch                             [src/core/cpu.s]
@@ -30623,7 +30628,7 @@ applies `--simd sse2` before the app starts.
 
 ### `plat/capabilities.rs`
 
-Source: [`lib/plat/capabilities.rs`](../lib/plat/capabilities.rs)
+Source: [`lib/plat/capabilities.rs`](../../../lib/plat/capabilities.rs)
 
 ```text
 Platform service availability, shared by app commands, agent schemas and browser hosts.
@@ -30678,7 +30683,7 @@ CAP_SHARE: u64 = 1 << 13
 
 ### `plat/policy.rs`
 
-Source: [`lib/plat/policy.rs`](../lib/plat/policy.rs)
+Source: [`lib/plat/policy.rs`](../../../lib/plat/policy.rs)
 
 ```text
 policy -- the app's permissions (apps/NAME/PERMISSIONS, docs/PERMISSIONS.md): parsed once at
@@ -31134,7 +31139,7 @@ MDNS_ANNOUNCE: u32 = 2
 
 ### `plat/sandbox.rs`
 
-Source: [`lib/plat/sandbox.rs`](../lib/plat/sandbox.rs)
+Source: [`lib/plat/sandbox.rs`](../../../lib/plat/sandbox.rs)
 
 ```text
 sandbox -- OS-level confinement that mirrors the permission manifest (docs/PERMISSIONS.md
@@ -31194,7 +31199,7 @@ nothing there.
 
 ### `plat/boot.rs`
 
-Source: [`lib/plat/boot.rs`](../lib/plat/boot.rs)
+Source: [`lib/plat/boot.rs`](../../../lib/plat/boot.rs)
 
 ```text
 boot -- what build_rs.py builds into every program of an app, set up before the program's
@@ -31232,7 +31237,7 @@ rules.  A refused bundle or manifest is reported on stderr: exit code 2.
 
 ### `plat/vfs.rs`
 
-Source: [`lib/plat/vfs.rs`](../lib/plat/vfs.rs)
+Source: [`lib/plat/vfs.rs`](../../../lib/plat/vfs.rs)
 
 ```text
 vfs -- one file namespace on every platform: "scheme://path" reaches a mounted provider,
@@ -31483,7 +31488,7 @@ APP_LOG: u32 = 3
 
 ### `plat/content.rs`
 
-Source: [`lib/plat/content.rs`](../lib/plat/content.rs)
+Source: [`lib/plat/content.rs`](../../../lib/plat/content.rs)
 
 ```text
 content -- the documents of other apps as files: Android's Storage Access Framework
@@ -31618,7 +31623,7 @@ CACHE_TTL_US: u64 = 60_000_000
 
 ### `plat/secret.rs`
 
-Source: [`lib/plat/secret.rs`](../lib/plat/secret.rs)
+Source: [`lib/plat/secret.rs`](../../../lib/plat/secret.rs)
 
 ```text
 secret -- passwords, tokens and keys in the system's secret store instead of files
@@ -31695,7 +31700,7 @@ PROMPT_SECONDS: u32 = 300
 
 ### `plat/instance.rs`
 
-Source: [`lib/plat/instance.rs`](../lib/plat/instance.rs)
+Source: [`lib/plat/instance.rs`](../../../lib/plat/instance.rs)
 
 ```text
 instance -- one running instance per app and user (ui: AppDesc AF_SINGLE_INSTANCE): a later
@@ -31755,7 +31760,7 @@ version refuses the block, then the request goes again without it); answer "OK".
 
 ### `plat/spell.rs`
 
-Source: [`lib/plat/spell.rs`](../lib/plat/spell.rs)
+Source: [`lib/plat/spell.rs`](../../../lib/plat/spell.rs)
 
 ```text
 spell -- the system's spell checker
@@ -31817,7 +31822,7 @@ dictionaries are files the spell crate reads itself.
 
 ### `plat/tray.rs`
 
-Source: [`lib/plat/tray.rs`](../lib/plat/tray.rs)
+Source: [`lib/plat/tray.rs`](../../../lib/plat/tray.rs)
 
 ```text
 tray -- the app's symbol in the notification area (system tray) and system notifications
@@ -31920,7 +31925,7 @@ TI_SEPARATOR: u32 = 4
 
 ### `plat/sysmenu.rs`
 
-Source: [`lib/plat/sysmenu.rs`](../lib/plat/sysmenu.rs)
+Source: [`lib/plat/sysmenu.rs`](../../../lib/plat/sysmenu.rs)
 
 ```text
 sysmenu -- the app's menus in the system's own menu bar (macOS: between the app menu and the Window
@@ -31969,7 +31974,7 @@ Command is held; Insert has no key there.
 
 ### `plat/power.rs`
 
-Source: [`lib/plat/power.rs`](../lib/plat/power.rs)
+Source: [`lib/plat/power.rs`](../../../lib/plat/power.rs)
 
 ```text
 power -- keep the computer awake while the app works: no standby, no screen saver
@@ -32032,7 +32037,7 @@ INHIBIT_IDLE: u32 = 2
 
 ### `plat/apple_power_ios.rs`
 
-Source: [`lib/plat/apple_power_ios.rs`](../lib/plat/apple_power_ios.rs)
+Source: [`lib/plat/apple_power_ios.rs`](../../../lib/plat/apple_power_ios.rs)
 
 ```text
 apple_power_ios -- (power.rs) keep an iPhone or iPad awake: UIApplication's idle timer
@@ -32057,7 +32062,7 @@ hold still answers: the request is noted for an app that starts later in the pro
 
 ### `plat/scan.rs`
 
-Source: [`lib/plat/scan.rs`](../lib/plat/scan.rs)
+Source: [`lib/plat/scan.rs`](../../../lib/plat/scan.rs)
 
 ```text
 scan -- pictures from a scanner through the system's own dialog
@@ -32111,7 +32116,7 @@ Android and iOS.
 
 ### `plat/share.rs`
 
-Source: [`lib/plat/share.rs`](../lib/plat/share.rs)
+Source: [`lib/plat/share.rs`](../../../lib/plat/share.rs)
 
 ```text
 share -- the system's share sheet: hand a text, a link or files to another app (mail, messages,
@@ -32196,7 +32201,7 @@ SHARE_FAILED: i32 = -2
 
 ### `plat/win_share.rs` (Windows)
 
-Source: [`lib/plat/win_share.rs`](../lib/plat/win_share.rs)
+Source: [`lib/plat/win_share.rs`](../../../lib/plat/win_share.rs)
 
 ```text
 win_share -- (share.rs) Windows' share sheet: the DataTransferManager of a window through
@@ -32227,7 +32232,7 @@ A failure inside DataRequested answers SHARE_FAILED (the sheet then says it cann
 
 ### `plat/sensors.rs`
 
-Source: [`lib/plat/sensors.rs`](../lib/plat/sensors.rs)
+Source: [`lib/plat/sensors.rs`](../../../lib/plat/sensors.rs)
 
 ```text
 sensors -- the device's motion sensors and its location for the app
@@ -32414,7 +32419,7 @@ SENSOR_ALL: u32 = 31
 
 ### `plat/autostart.rs`
 
-Source: [`lib/plat/autostart.rs`](../lib/plat/autostart.rs)
+Source: [`lib/plat/autostart.rs`](../../../lib/plat/autostart.rs)
 
 ```text
 autostart -- start the app when the user logs in
@@ -32473,7 +32478,7 @@ AUTOSTART_WAIT_MS: i32 = 120_000
 
 ### `plat/pkg.rs`
 
-Source: [`lib/plat/pkg.rs`](../lib/plat/pkg.rs)
+Source: [`lib/plat/pkg.rs`](../../../lib/plat/pkg.rs)
 
 ```text
 pkg -- the package the running program comes from, and what its package system offers for
@@ -32562,7 +32567,7 @@ Elsewhere (web, Android) packaged() is Plain and the rest answers "not available
 
 ### `plat/linux_flatpak.rs` (Linux)
 
-Source: [`lib/plat/linux_flatpak.rs`](../lib/plat/linux_flatpak.rs)
+Source: [`lib/plat/linux_flatpak.rs`](../../../lib/plat/linux_flatpak.rs)
 
 ```text
 linux_flatpak -- (pkg.rs) the updates of a Flatpak app through org.freedesktop.portal.Flatpak
@@ -32598,7 +32603,7 @@ version that asks for no more permissions than the running one.
 
 ### `plat/taskbar.rs`
 
-Source: [`lib/plat/taskbar.rs`](../lib/plat/taskbar.rs)
+Source: [`lib/plat/taskbar.rs`](../../../lib/plat/taskbar.rs)
 
 ```text
 taskbar -- the app's button in the taskbar or dock: progress, a badge, the jump list's tasks
@@ -32698,7 +32703,7 @@ one reaches the app as UIC_OPEN, without a second start).  Web and Android: noth
 
 ### `plat/assoc.rs`
 
-Source: [`lib/plat/assoc.rs`](../lib/plat/assoc.rs)
+Source: [`lib/plat/assoc.rs`](../../../lib/plat/assoc.rs)
 
 ```text
 assoc -- the app's file types and URL schemes (apps/NAME/PACKAGE filetypes= / schemes=)
@@ -32946,7 +32951,7 @@ RV_DEFAULT: u8 = 2
 
 ### `plat/recent.rs`
 
-Source: [`lib/plat/recent.rs`](../lib/plat/recent.rs)
+Source: [`lib/plat/recent.rs`](../../../lib/plat/recent.rs)
 
 ```text
 recent -- the system's list of recently used files
@@ -33015,7 +33020,7 @@ then.  Web and Android: false / empty.
 
 ### `plat/audio.rs`
 
-Source: [`lib/plat/audio.rs`](../lib/plat/audio.rs)
+Source: [`lib/plat/audio.rs`](../../../lib/plat/audio.rs)
 
 ```text
 audio -- sound output: streams the app fills, short sounds from memory or files, the
@@ -33299,7 +33304,7 @@ SOUND_NOTIFY: u32 = 5
 
 ### `plat/win_audio.rs` (Windows)
 
-Source: [`lib/plat/win_audio.rs`](../lib/plat/win_audio.rs)
+Source: [`lib/plat/win_audio.rs`](../../../lib/plat/win_audio.rs)
 
 ```text
 win_audio -- (audio.rs) WASAPI in shared mode: one thread per stream, event-driven
@@ -33338,7 +33343,7 @@ stream's name is not shown: the volume mixer names the program.
 
 ### `plat/linux_audio.rs` (Linux)
 
-Source: [`lib/plat/linux_audio.rs`](../lib/plat/linux_audio.rs)
+Source: [`lib/plat/linux_audio.rs`](../../../lib/plat/linux_audio.rs)
 
 ```text
 linux_audio -- (audio.rs) sound through a PulseAudio server (pipewire-pulse on current
@@ -33391,7 +33396,7 @@ ALSA (/dev/snd) is not used: without a sound server there is no output (Unavaila
 
 ### `plat/screen.rs`
 
-Source: [`lib/plat/screen.rs`](../lib/plat/screen.rs)
+Source: [`lib/plat/screen.rs`](../../../lib/plat/screen.rs)
 
 ```text
 screen -- the monitors, the colour of any pixel on the screen, pictures of the screen
@@ -33503,7 +33508,7 @@ before CGWindowListCreateImage), which need the user's screen recording right fo
 
 ### `plat/hotkey.rs`
 
-Source: [`lib/plat/hotkey.rs`](../lib/plat/hotkey.rs)
+Source: [`lib/plat/hotkey.rs`](../../../lib/plat/hotkey.rs)
 
 ```text
 hotkey -- global keyboard shortcuts: chords that reach the app while another program has the
@@ -33600,7 +33605,7 @@ Unavailable.
 
 ### `plat/present_copy.rs`
 
-Source: [`lib/plat/present_copy.rs`](../lib/plat/present_copy.rs)
+Source: [`lib/plat/present_copy.rs`](../../../lib/plat/present_copy.rs)
 
 ```text
 present_copy -- the copy of a present's dirty rectangles into the window's own pixels:
@@ -33631,7 +33636,7 @@ simd's kernels and its compute-crate build, for one loop of 30 lines.
 
 ### `plat/log.rs`
 
-Source: [`lib/plat/log.rs`](../lib/plat/log.rs)
+Source: [`lib/plat/log.rs`](../../../lib/plat/log.rs)
 
 ```text
 log -- the process's log: levels, a ring of the newest lines for crash reports, stderr
@@ -33715,7 +33720,7 @@ LOG_TRACE: u32 = 5
 
 ### `plat/a11y.rs`
 
-Source: [`lib/plat/a11y.rs`](../lib/plat/a11y.rs)
+Source: [`lib/plat/a11y.rs`](../../../lib/plat/a11y.rs)
 
 ```text
 a11y -- the accessibility tree for screen readers and other assistive technology
@@ -34168,7 +34173,7 @@ SUB_TEXTS: [&str; SUB_COUNT] = [ "", "Tabelle", "Tabellenzeile", "Tabellenzelle"
 
 ### `plat/a11y_wire.rs`
 
-Source: [`lib/plat/a11y_wire.rs`](../lib/plat/a11y_wire.rs)
+Source: [`lib/plat/a11y_wire.rs`](../../../lib/plat/a11y_wire.rs)
 
 ```text
 a11y_wire -- the accessibility tree for hosts that keep a mirror of it (the browser's ARIA
@@ -34255,7 +34260,7 @@ E_ANNOUNCE: u8 = 9
 
 ### `plat/settings.rs`
 
-Source: [`lib/plat/settings.rs`](../lib/plat/settings.rs)
+Source: [`lib/plat/settings.rs`](../../../lib/plat/settings.rs)
 
 ```text
 settings -- the user's system settings the UI follows
@@ -34399,7 +34404,7 @@ WHEEL_PAGE: u32 = u32::MAX
 
 ### `plat/locale.rs`
 
-Source: [`lib/plat/locale.rs`](../lib/plat/locale.rs)
+Source: [`lib/plat/locale.rs`](../../../lib/plat/locale.rs)
 
 ```text
 locale -- the user's languages and regional format as BCP 47 tags ("de-DE", "en-US")
@@ -34443,7 +34448,7 @@ LC_ALL / LC_TIME / LC_NUMERIC set by hand win (LANG alone does not).
 
 ### `plat/guarded.rs`
 
-Source: [`lib/plat/guarded.rs`](../lib/plat/guarded.rs)
+Source: [`lib/plat/guarded.rs`](../../../lib/plat/guarded.rs)
 
 ```text
 guarded -- the public file functions: a name with a scheme goes to its vfs provider
@@ -34555,7 +34560,7 @@ in place by commit (aio.rs builds the async writes and copies on it).
 
 ### `plat/dirs.rs`
 
-Source: [`lib/plat/dirs.rs`](../lib/plat/dirs.rs)
+Source: [`lib/plat/dirs.rs`](../../../lib/plat/dirs.rs)
 
 ```text
 dirs -- the user's own folders (documents, downloads, pictures ...) and the folder of logs
@@ -34618,7 +34623,7 @@ DIR_COUNT: u32 = 6
 
 ### `plat/control_stream.rs`
 
-Source: [`lib/plat/control_stream.rs`](../lib/plat/control_stream.rs)
+Source: [`lib/plat/control_stream.rs`](../../../lib/plat/control_stream.rs)
 
 ```text
 Bounded control-channel IO primitives. Only explicitly enabled callers read stdin.
@@ -34638,7 +34643,7 @@ Bounded control-channel IO primitives. Only explicitly enabled callers read stdi
 
 ### `plat/control_ipc_win.rs` (Windows)
 
-Source: [`lib/plat/control_ipc_win.rs`](../lib/plat/control_ipc_win.rs)
+Source: [`lib/plat/control_ipc_win.rs`](../../../lib/plat/control_ipc_win.rs)
 
 ```text
 Nonblocking byte-mode named pipes with an explicit current-user DACL and remote denial.
@@ -34669,7 +34674,7 @@ Security APIs are loaded dynamically from advapi32; no additional static DLL dep
 
 ### `plat/control_ipc_linux.rs` (Linux)
 
-Source: [`lib/plat/control_ipc_linux.rs`](../lib/plat/control_ipc_linux.rs)
+Source: [`lib/plat/control_ipc_linux.rs`](../../../lib/plat/control_ipc_linux.rs)
 
 ```text
 Nonblocking Unix sockets restricted to the effective user. Linux raw syscalls.
@@ -34700,7 +34705,7 @@ New code; socket paths never accept external directory or filename input.
 
 ### `plat/control_ipc_apple.rs` (Apple)
 
-Source: [`lib/plat/control_ipc_apple.rs`](../lib/plat/control_ipc_apple.rs)
+Source: [`lib/plat/control_ipc_apple.rs`](../../../lib/plat/control_ipc_apple.rs)
 
 ```text
 Nonblocking Unix sockets restricted to the effective user on macOS and iOS (libSystem; the same
@@ -34733,7 +34738,7 @@ one (nobody answers) is replaced.  Socket paths never accept external directory 
 
 ### `plat/pool.rs`
 
-Source: [`lib/plat/pool.rs`](../lib/plat/pool.rs)
+Source: [`lib/plat/pool.rs`](../../../lib/plat/pool.rs)
 
 ```text
 pool -- the worker thread pool: parallel loops and background jobs     [src/core/thread.s]
@@ -34826,7 +34831,7 @@ THR_MAX: usize = 64
 
 ### `plat/task.rs`
 
-Source: [`lib/plat/task.rs`](../lib/plat/task.rs)
+Source: [`lib/plat/task.rs`](../../../lib/plat/task.rs)
 
 ```text
 task -- async execution: core::future on the thread that owns an executor, blocking work on
@@ -35073,7 +35078,7 @@ PROGRESS_WAKE_MS: u64 = 30
 
 ### `plat/aio.rs`
 
-Source: [`lib/plat/aio.rs`](../lib/plat/aio.rs)
+Source: [`lib/plat/aio.rs`](../../../lib/plat/aio.rs)
 
 ```text
 aio -- files without blocking the calling thread: the work runs on the blocking pool
@@ -35171,7 +35176,7 @@ CHUNK: usize = 256 * 1024
 
 ### `plat/win.rs` (Windows)
 
-Source: [`lib/plat/win.rs`](../lib/plat/win.rs)
+Source: [`lib/plat/win.rs`](../../../lib/plat/win.rs)
 
 ```text
 win -- Windows platform: entry, time, arguments, UTF-16 (files, environment: win_sys.rs;
@@ -35188,6 +35193,10 @@ threads, wake-up: win_thread.rs; the user32/gdi32 windows: win_api.rs)
 
 - **`fn time_us() -> u64`**
 
+- **`fn boot_time_us() -> u64`**
+  microseconds since boot, the time the machine slept or hibernated included (GetTickCount64:
+  milliseconds of the interrupt time, which goes on asleep)
+
 - **`fn sleep_ms(ms: u32)`**
 
 - **`fn to_wide(s: &str) -> Vec<u16>`**
@@ -35198,7 +35207,7 @@ threads, wake-up: win_thread.rs; the user32/gdi32 windows: win_api.rs)
 
 ### `plat/win_api.rs` (Windows)
 
-Source: [`lib/plat/win_api.rs`](../lib/plat/win_api.rs)
+Source: [`lib/plat/win_api.rs`](../../../lib/plat/win_api.rs)
 
 ```text
 win_api -- the window-indexed platform API on Windows: windows (records), input, the event
@@ -35402,7 +35411,7 @@ callbacks (refresh, hit hook) never hold a reference across a Win32 call.
 
 ### `plat/win_clip.rs` (Windows)
 
-Source: [`lib/plat/win_clip.rs`](../lib/plat/win_clip.rs)
+Source: [`lib/plat/win_clip.rs`](../../../lib/plat/win_clip.rs)
 
 ```text
 win_clip -- Windows clipboard, file drops (WM_DROPFILES) and the IME caret position
@@ -35453,7 +35462,7 @@ program holds it.  Every block of another program is checked (sizes, NUL, surrog
 
 ### `plat/win_filedlg.rs` (Windows)
 
-Source: [`lib/plat/win_filedlg.rs`](../lib/plat/win_filedlg.rs)
+Source: [`lib/plat/win_filedlg.rs`](../../../lib/plat/win_filedlg.rs)
 
 ```text
 win_filedlg -- the system Open / Save dialog (comdlg32 + ole32, loaded at run time)
@@ -35484,7 +35493,7 @@ procedures of our windows keep running).
 
 ### `plat/win_pen.rs` (Windows)
 
-Source: [`lib/plat/win_pen.rs`](../lib/plat/win_pen.rs)
+Source: [`lib/plat/win_pen.rs`](../../../lib/plat/win_pen.rs)
 
 ```text
 win_pen -- (PN1) pen input on Windows: WM_POINTER* of pen pointers (Windows 8+)
@@ -35545,7 +35554,7 @@ PEN_HIST: usize = 16  // samples per WM_POINTERUPDATE
 
 ### `plat/win_touch.rs` (Windows)
 
-Source: [`lib/plat/win_touch.rs`](../lib/plat/win_touch.rs)
+Source: [`lib/plat/win_touch.rs`](../../../lib/plat/win_touch.rs)
 
 ```text
 win_touch -- fingers on Windows: WM_POINTER* / WM_NCPOINTER* of touch pointers (Windows 8+)
@@ -35617,7 +35626,7 @@ itself cancels comes through as FingerPhase::Cancel.
 
 ### `plat/win_popup.rs` (Windows)
 
-Source: [`lib/plat/win_popup.rs`](../lib/plat/win_popup.rs)
+Source: [`lib/plat/win_popup.rs`](../../../lib/plat/win_popup.rs)
 
 ```text
 win_popup -- OS popup windows on Windows (U3)                    [src/plat/win/win_popup.s]
@@ -35652,7 +35661,7 @@ coordinates, so the UI hit-tests them like the rest of the window.
 
 ### `plat/win_gpuout.rs` (Windows)
 
-Source: [`lib/plat/win_gpuout.rs`](../lib/plat/win_gpuout.rs)
+Source: [`lib/plat/win_gpuout.rs`](../../../lib/plat/win_gpuout.rs)
 
 ```text
 win_gpuout -- the child window a window's GPU output draws on (lib/ui's presenter, docs/GPU.md)
@@ -35722,7 +35731,7 @@ the focus.  It is destroyed together with its parent.
 
 ### `plat/win_plock.rs` (Windows)
 
-Source: [`lib/plat/win_plock.rs`](../lib/plat/win_plock.rs)
+Source: [`lib/plat/win_plock.rs`](../../../lib/plat/win_plock.rs)
 
 ```text
 win_plock -- (G7a) the pointer lock on Windows (the shared part: plock.rs)
@@ -35752,7 +35761,7 @@ cursor back where it was before the lock.
 
 ### `plat/win_shell.rs` (Windows)
 
-Source: [`lib/plat/win_shell.rs`](../lib/plat/win_shell.rs)
+Source: [`lib/plat/win_shell.rs`](../../../lib/plat/win_shell.rs)
 
 ```text
 win_shell -- the shell and process level: open a folder / a URL, the system theme, the home
@@ -35800,7 +35809,7 @@ folder, the drives, start this program again
 
 ### `plat/win_test.rs` (Windows)
 
-Source: [`lib/plat/win_test.rs`](../lib/plat/win_test.rs)
+Source: [`lib/plat/win_test.rs`](../../../lib/plat/win_test.rs)
 
 ```text
 win_test -- test aids of the Windows platform layer (plattest --test window): they look at
@@ -35908,7 +35917,7 @@ WT_OS_BUILD: u32 = 20
 
 ### `plat/win_inst.rs` (Windows)
 
-Source: [`lib/plat/win_inst.rs`](../lib/plat/win_inst.rs)
+Source: [`lib/plat/win_inst.rs`](../../../lib/plat/win_inst.rs)
 
 ```text
 win_inst -- the Windows calls of the setup (apps/installer): the own exe path, known
@@ -36076,7 +36085,7 @@ PATH_CAP: usize = 520
 
 ### `plat/win_screen.rs` (Windows)
 
-Source: [`lib/plat/win_screen.rs`](../lib/plat/win_screen.rs)
+Source: [`lib/plat/win_screen.rs`](../../../lib/plat/win_screen.rs)
 
 ```text
 win_screen -- (screen.rs) the monitors, pictures of the screen and the colour pick on Windows
@@ -36125,7 +36134,7 @@ thread: its messages are dispatched by wait().
 
 ### `plat/win_hotkey.rs` (Windows)
 
-Source: [`lib/plat/win_hotkey.rs`](../lib/plat/win_hotkey.rs)
+Source: [`lib/plat/win_hotkey.rs`](../../../lib/plat/win_hotkey.rs)
 
 ```text
 win_hotkey -- (hotkey.rs) global shortcuts on Windows: RegisterHotKey on a message-only window
@@ -36150,7 +36159,7 @@ applications).  MOD_NOREPEAT: a held chord reports once.  ERROR_HOTKEY_ALREADY_R
 
 ### `plat/win_uia.rs` (Windows)
 
-Source: [`lib/plat/win_uia.rs`](../lib/plat/win_uia.rs)
+Source: [`lib/plat/win_uia.rs`](../../../lib/plat/win_uia.rs)
 
 ```text
 win_uia -- (a11y.rs) the accessibility tree as UI Automation providers
@@ -36290,7 +36299,7 @@ for a11y::announce.
 
 ### `plat/win_dnd.rs` (Windows)
 
-Source: [`lib/plat/win_dnd.rs`](../lib/plat/win_dnd.rs)
+Source: [`lib/plat/win_dnd.rs`](../../../lib/plat/win_dnd.rs)
 
 ```text
 win_dnd -- (dnd.rs) drag and drop through OLE: every window is an IDropTarget; DoDragDrop
@@ -36361,7 +36370,7 @@ it on.  ole32 / shell32 are loaded on the first window.
 
 ### `plat/win_sys.rs` (Windows)
 
-Source: [`lib/plat/win_sys.rs`](../lib/plat/win_sys.rs)
+Source: [`lib/plat/win_sys.rs`](../../../lib/plat/win_sys.rs)
 
 ```text
 win_sys -- Windows files, directories, environment, well-known paths, the date
@@ -36408,7 +36417,7 @@ threads may use one File at the same time.
 
 ### `plat/win_thread.rs` (Windows)
 
-Source: [`lib/plat/win_thread.rs`](../lib/plat/win_thread.rs)
+Source: [`lib/plat/win_thread.rs`](../../../lib/plat/win_thread.rs)
 
 ```text
 win_thread -- Windows threads, semaphores, the wake-up of the UI thread, system information
@@ -36460,7 +36469,7 @@ thread safe.
 
 ### `plat/win_print.rs` (Windows)
 
-Source: [`lib/plat/win_print.rs`](../lib/plat/win_print.rs)
+Source: [`lib/plat/win_print.rs`](../../../lib/plat/win_print.rs)
 
 ```text
 win_print -- printing on Windows: PrintDlgExW (comdlg32, loaded at run time) and GDI
@@ -36492,7 +36501,7 @@ GetDefaultPrinterW (winspool.drv) and CoInitializeEx (ole32) are loaded at run t
 
 ### `plat/win_lib.rs` (Windows)
 
-Source: [`lib/plat/win_lib.rs`](../lib/plat/win_lib.rs)
+Source: [`lib/plat/win_lib.rs`](../../../lib/plat/win_lib.rs)
 
 ```text
 win_lib -- plugin libraries and the crash guard: the Windows part
@@ -36525,7 +36534,7 @@ handler (win_crash.rs).
 
 ### `plat/win_pad.rs` (Windows)
 
-Source: [`lib/plat/win_pad.rs`](../lib/plat/win_pad.rs)
+Source: [`lib/plat/win_pad.rs`](../../../lib/plat/win_pad.rs)
 
 ```text
 win_pad -- (G7a part 2) game pads on Windows: XInput (the shared part: pad.rs)
@@ -36557,7 +36566,7 @@ state is neutral while the app is not active (pad.rs).
 
 ### `plat/win_clr.rs` (Windows)
 
-Source: [`lib/plat/win_clr.rs`](../lib/plat/win_clr.rs)
+Source: [`lib/plat/win_clr.rs`](../../../lib/plat/win_clr.rs)
 
 ```text
 win_clr -- run a managed program on the CoreCLR another application ships
@@ -36578,7 +36587,7 @@ win_clr -- run a managed program on the CoreCLR another application ships
 
 ### `plat/linux.rs` (Linux)
 
-Source: [`lib/plat/linux.rs`](../lib/plat/linux.rs)
+Source: [`lib/plat/linux.rs`](../../../lib/plat/linux.rs)
 
 ```text
 linux -- Linux platform: raw syscalls, no libc (the build for GPU drivers: linux_glibc.rs)        [src/plat/linux/plat_linux.s, lx_sys.s]
@@ -36589,6 +36598,10 @@ information: linux_thread.rs; windows: linux_disp.rs (Wayland / X11 backends).
 ```
 
 - **`fn time_us() -> u64`**
+
+- **`fn boot_time_us() -> u64`**
+  microseconds since boot, the time the machine slept included (CLOCK_BOOTTIME; time_us's
+  CLOCK_MONOTONIC stands still while it sleeps)
 
 - **`fn unix_time_ns() -> i64`**
   wall-clock time: nanoseconds since 1970-01-01 00:00 UTC (CLOCK_REALTIME)
@@ -36608,7 +36621,7 @@ information: linux_thread.rs; windows: linux_disp.rs (Wayland / X11 backends).
 
 ### `plat/linux_disp.rs` (Linux)
 
-Source: [`lib/plat/linux_disp.rs`](../lib/plat/linux_disp.rs)
+Source: [`lib/plat/linux_disp.rs`](../../../lib/plat/linux_disp.rs)
 
 ```text
 linux_disp -- display backend dispatch on Linux: Wayland (linux_wl*.rs) or X11 (linux_x11*.rs)
@@ -36819,7 +36832,7 @@ BK_X11: u32 = 2
 
 ### `plat/linux_wl.rs` (Linux)
 
-Source: [`lib/plat/linux_wl.rs`](../lib/plat/linux_wl.rs)
+Source: [`lib/plat/linux_wl.rs`](../../../lib/plat/linux_wl.rs)
 
 ```text
 linux_wl -- the Wayland display backend behind linux_disp::Display
@@ -36906,7 +36919,7 @@ UI thread calls in; wake() from other threads goes through the eventfd of linux_
 
 ### `plat/linux_xkb.rs` (Linux)
 
-Source: [`lib/plat/linux_xkb.rs`](../lib/plat/linux_xkb.rs)
+Source: [`lib/plat/linux_xkb.rs`](../../../lib/plat/linux_xkb.rs)
 
 ```text
 linux_xkb -- minimal XKB keymap parser and key translation (Wayland keyboard; the X11
@@ -37017,7 +37030,7 @@ KV_MODSHIFT: u32 = 24
 
 ### `plat/linux_x11.rs` (Linux)
 
-Source: [`lib/plat/linux_x11.rs`](../lib/plat/linux_x11.rs)
+Source: [`lib/plat/linux_x11.rs`](../../../lib/plat/linux_x11.rs)
 
 ```text
 linux_x11 -- the X11 display backend: our own X11 protocol client over a Unix socket (no
@@ -37152,7 +37165,7 @@ the X11 state other plat modules read (plat-shared)
 
 ### `plat/linux_portal.rs` (Linux)
 
-Source: [`lib/plat/linux_portal.rs`](../lib/plat/linux_portal.rs)
+Source: [`lib/plat/linux_portal.rs`](../../../lib/plat/linux_portal.rs)
 
 ```text
 linux_portal -- xdg-desktop-portal over a minimal D-Bus client (raw socket, SASL EXTERNAL,
@@ -37201,7 +37214,7 @@ PATH_CAP: usize = 1040
 
 ### `plat/linux_ibus.rs` (Linux)
 
-Source: [`lib/plat/linux_ibus.rs`](../lib/plat/linux_ibus.rs)
+Source: [`lib/plat/linux_ibus.rs`](../../../lib/plat/linux_ibus.rs)
 
 ```text
 linux_ibus -- input methods on X11: IBus (and fcitx5's IBus frontend) through the session
@@ -37246,7 +37259,7 @@ IBUS_RELEASE: u32 = 1 << 30
 
 ### `plat/linux_life.rs` (Linux)
 
-Source: [`lib/plat/linux_life.rs`](../lib/plat/linux_life.rs)
+Source: [`lib/plat/linux_life.rs`](../../../lib/plat/linux_life.rs)
 
 ```text
 linux_life -- lifecycle events on Linux
@@ -37279,7 +37292,7 @@ a bus and without inotify the thread ends quietly; jfgui_LIFE=0 turns it off.
 
 ### `plat/linux_pad.rs` (Linux)
 
-Source: [`lib/plat/linux_pad.rs`](../lib/plat/linux_pad.rs)
+Source: [`lib/plat/linux_pad.rs`](../../../lib/plat/linux_pad.rs)
 
 ```text
 linux_pad -- (G7a part 2) game pads on Linux: evdev (the shared part and the parser: pad.rs)
@@ -37323,7 +37336,7 @@ Older Flatpak refuses to build with it and ignores it in an installed app (no /d
 
 ### `plat/linux_sys.rs` (Linux)
 
-Source: [`lib/plat/linux_sys.rs`](../lib/plat/linux_sys.rs)
+Source: [`lib/plat/linux_sys.rs`](../../../lib/plat/linux_sys.rs)
 
 ```text
 linux_sys -- Linux files, directories, well-known paths   [src/plat/linux/lx_sys.s, plat_linux.s]
@@ -37353,7 +37366,7 @@ pread / pwrite, so several threads may use one File at the same time.
 
 ### `plat/linux_thread.rs` (Linux)
 
-Source: [`lib/plat/linux_thread.rs`](../lib/plat/linux_thread.rs)
+Source: [`lib/plat/linux_thread.rs`](../../../lib/plat/linux_thread.rs)
 
 ```text
 linux_thread -- Linux threads (clone + futex; linked against glibc: pthread_create, at the end of this file), semaphores, the wake-up of the UI thread,
@@ -37415,7 +37428,7 @@ socket, wait_events polls it alone (headless).
 
 ### `plat/linux_print.rs` (Linux)
 
-Source: [`lib/plat/linux_print.rs`](../lib/plat/linux_print.rs)
+Source: [`lib/plat/linux_print.rs`](../../../lib/plat/linux_print.rs)
 
 ```text
 linux_print -- printing on Linux: xdg-desktop-portal Print with a PDF of the job
@@ -37441,7 +37454,7 @@ linux_print -- printing on Linux: xdg-desktop-portal Print with a PDF of the job
 
 ### `plat/linux_elfload.rs` (Linux)
 
-Source: [`lib/plat/linux_elfload.rs`](../lib/plat/linux_elfload.rs)
+Source: [`lib/plat/linux_elfload.rs`](../../../lib/plat/linux_elfload.rs)
 
 ```text
 linux_elfload -- plugin libraries on Linux: a small ELF loader without libc
@@ -37475,7 +37488,7 @@ the assembly's checks); lib_sym reads the protected image like the assembly.
 
 ### `plat/linux_glibc.rs` (Linux)
 
-Source: [`lib/plat/linux_glibc.rs`](../lib/plat/linux_glibc.rs)
+Source: [`lib/plat/linux_glibc.rs`](../../../lib/plat/linux_glibc.rs)
 
 ```text
 linux_glibc -- a program linked against glibc (--cfg jfgui_glibc; build_rs.py section "glibc",
@@ -37556,7 +37569,7 @@ a driver's getenv reads the start environment.
 
 ### `plat/linux_gpuout.rs` (Linux)
 
-Source: [`lib/plat/linux_gpuout.rs`](../lib/plat/linux_gpuout.rs)
+Source: [`lib/plat/linux_gpuout.rs`](../../../lib/plat/linux_gpuout.rs)
 
 ```text
 linux_gpuout -- what lib/gpu's images need from the window system: dmabuf buffers on a window,
@@ -37724,7 +37737,7 @@ WT_SHOW: u32 = 18
 
 ### `plat/apple.rs` (Apple)
 
-Source: [`lib/plat/apple.rs`](../lib/plat/apple.rs)
+Source: [`lib/plat/apple.rs`](../../../lib/plat/apple.rs)
 
 ```text
 apple -- macOS and iOS through libSystem (docs/APPLE.md)
@@ -37756,6 +37769,10 @@ _NSGetEnviron, so a program with std reads the same.
 - **`fn time_us() -> u64`**
   monotonic time in microseconds (CLOCK_MONOTONIC)
 
+- **`fn boot_time_us() -> u64`**
+  microseconds since boot, the time the machine slept included: Darwin's CLOCK_MONOTONIC goes
+  on while it sleeps (CLOCK_UPTIME_RAW would not), so this is time_us
+
 - **`fn unix_time_ns() -> i64`**
   wall-clock time: nanoseconds since 1970-01-01 00:00 UTC (CLOCK_REALTIME)
 
@@ -37780,7 +37797,7 @@ _NSGetEnviron, so a program with std reads the same.
 
 ### `plat/apple_sys.rs` (Apple)
 
-Source: [`lib/plat/apple_sys.rs`](../lib/plat/apple_sys.rs)
+Source: [`lib/plat/apple_sys.rs`](../../../lib/plat/apple_sys.rs)
 
 ```text
 apple_sys -- files, directories and well-known paths on macOS and iOS (libSystem; the same
@@ -37812,7 +37829,7 @@ plain fsync leaves the data in the drive's cache.
 
 ### `plat/apple_thread.rs` (Apple)
 
-Source: [`lib/plat/apple_thread.rs`](../lib/plat/apple_thread.rs)
+Source: [`lib/plat/apple_thread.rs`](../../../lib/plat/apple_thread.rs)
 
 ```text
 apple_thread -- threads (pthreads), semaphores (libdispatch), the wake-up of the UI thread, system
@@ -37868,7 +37885,7 @@ own events (AP4).
 
 ### `plat/apple_disp.rs` (Apple)
 
-Source: [`lib/plat/apple_disp.rs`](../lib/plat/apple_disp.rs)
+Source: [`lib/plat/apple_disp.rs`](../../../lib/plat/apple_disp.rs)
 
 ```text
 apple_disp -- what macOS and iOS share of the window-level API (home, drives, printing, the file
@@ -37906,7 +37923,7 @@ macOS's windows: apple_mac.rs.
 
 ### `plat/apple_ios_services.rs` (Apple)
 
-Source: [`lib/plat/apple_ios_services.rs`](../lib/plat/apple_ios_services.rs)
+Source: [`lib/plat/apple_ios_services.rs`](../../../lib/plat/apple_ios_services.rs)
 
 ```text
 apple_ios_services -- iOS's system services of AP5b (docs/APPLE.md): the clipboard (UIPasteboard),
@@ -37974,7 +37991,7 @@ pasteboard has does not.
 
 ### `plat/apple_ios_share.rs` (Apple)
 
-Source: [`lib/plat/apple_ios_share.rs`](../lib/plat/apple_ios_share.rs)
+Source: [`lib/plat/apple_ios_share.rs`](../../../lib/plat/apple_ios_share.rs)
 
 ```text
 apple_ios_share -- (share.rs) iOS's share sheet: UIActivityViewController over the scene's window
@@ -38003,7 +38020,7 @@ completed, SHARE_FAILED with an error, SHARE_CANCELLED otherwise (the sheet or t
 
 ### `plat/apple_ios_a11y.rs` (Apple)
 
-Source: [`lib/plat/apple_ios_a11y.rs`](../lib/plat/apple_ios_a11y.rs)
+Source: [`lib/plat/apple_ios_a11y.rs`](../../../lib/plat/apple_ios_a11y.rs)
 
 ```text
 apple_ios_a11y -- (a11y.rs) the accessibility tree as UIAccessibility elements (VoiceOver on the
@@ -38090,7 +38107,7 @@ semantic groups with their names.
 
 ### `plat/apple_ios_pad.rs` (Apple)
 
-Source: [`lib/plat/apple_ios_pad.rs`](../lib/plat/apple_ios_pad.rs)
+Source: [`lib/plat/apple_ios_pad.rs`](../../../lib/plat/apple_ios_pad.rs)
 
 ```text
 apple_ios_pad -- the iPad's parts of iOS's host (docs/APPLE.md AP9): the app's menus in the menu bar
@@ -38220,7 +38237,7 @@ trackpad's pinch into Ctrl + wheel (as macOS).  None of them takes or delays a f
 
 ### `plat/apple_mac.rs` (Apple)
 
-Source: [`lib/plat/apple_mac.rs`](../lib/plat/apple_mac.rs)
+Source: [`lib/plat/apple_mac.rs`](../../../lib/plat/apple_mac.rs)
 
 ```text
 apple_mac -- windows on macOS: AppKit through the Objective-C runtime (docs/APPLE.md AP4)
@@ -38369,7 +38386,7 @@ that never span a call into AppKit (AppKit calls back into the view and the dele
 
 ### `plat/apple_mac_test.rs` (Apple)
 
-Source: [`lib/plat/apple_mac_test.rs`](../lib/plat/apple_mac_test.rs)
+Source: [`lib/plat/apple_mac_test.rs`](../../../lib/plat/apple_mac_test.rs)
 
 ```text
 apple_mac_test -- test aids of the macOS window backend (plattest --test window).  Events made here
@@ -38461,7 +38478,7 @@ TS_PINCH: i32 = 7
 
 ### `plat/apple_mac_dnd.rs` (Apple)
 
-Source: [`lib/plat/apple_mac_dnd.rs`](../lib/plat/apple_mac_dnd.rs)
+Source: [`lib/plat/apple_mac_dnd.rs`](../../../lib/plat/apple_mac_dnd.rs)
 
 ```text
 apple_mac_dnd -- (dnd.rs) drag and drop on macOS: every window's view is a dragging destination;
@@ -38503,7 +38520,7 @@ is bounded by dnd.rs / clipdrop.rs (drop_add, drop_set_*).
 
 ### `plat/apple_mac_app.rs` (Apple)
 
-Source: [`lib/plat/apple_mac_app.rs`](../lib/plat/apple_mac_app.rs)
+Source: [`lib/plat/apple_mac_app.rs`](../../../lib/plat/apple_mac_app.rs)
 
 ```text
 apple_mac_app -- the app in macOS (docs/APPLE.md AP7a): its menu, its delegate, the system's events,
@@ -38537,7 +38554,7 @@ tool windows as panels, the print dialog
 
 ### `plat/apple_mac_pad.rs` (Apple)
 
-Source: [`lib/plat/apple_mac_pad.rs`](../lib/plat/apple_mac_pad.rs)
+Source: [`lib/plat/apple_mac_pad.rs`](../../../lib/plat/apple_mac_pad.rs)
 
 ```text
 apple_mac_pad -- (G7a part 2) game pads on macOS: GameController (the shared part: pad.rs)
@@ -38572,7 +38589,7 @@ the main queue, inside the window loop's run loop, which a wake-up (wake_app) le
 
 ### `plat/apple_mac_gpu.rs` (Apple)
 
-Source: [`lib/plat/apple_mac_gpu.rs`](../lib/plat/apple_mac_gpu.rs)
+Source: [`lib/plat/apple_mac_gpu.rs`](../../../lib/plat/apple_mac_gpu.rs)
 
 ```text
 apple_mac_gpu -- the GPU's layer in a window on macOS (AP6, docs/APPLE.md): a CAMetalLayer as a
@@ -38655,7 +38672,7 @@ as all of AppKit; lib/gpu may use the layer on its own thread (nextDrawable, dra
 
 ### `plat/apple_mac_scan.rs` (Apple)
 
-Source: [`lib/plat/apple_mac_scan.rs`](../lib/plat/apple_mac_scan.rs)
+Source: [`lib/plat/apple_mac_scan.rs`](../../../lib/plat/apple_mac_scan.rs)
 
 ```text
 apple_mac_scan -- (scan.rs) macOS's scan dialog: ImageKit over ImageCaptureCore
@@ -38684,7 +38701,7 @@ process.
 
 ### `plat/apple_mac_screen.rs` (Apple)
 
-Source: [`lib/plat/apple_mac_screen.rs`](../lib/plat/apple_mac_screen.rs)
+Source: [`lib/plat/apple_mac_screen.rs`](../../../lib/plat/apple_mac_screen.rs)
 
 ```text
 apple_mac_screen -- (screen.rs) macOS: the colour pick and pictures of the screen
@@ -38716,7 +38733,7 @@ the conversion through the display's profile).
 
 ### `plat/apple_mac_share.rs` (Apple)
 
-Source: [`lib/plat/apple_mac_share.rs`](../lib/plat/apple_mac_share.rs)
+Source: [`lib/plat/apple_mac_share.rs`](../../../lib/plat/apple_mac_share.rs)
 
 ```text
 apple_mac_share -- (share.rs) macOS's share sheet: NSSharingServicePicker at the anchor in the key
@@ -38743,7 +38760,7 @@ business (Android's chooser says as little).
 
 ### `plat/apple_mac_a11y.rs` (Apple)
 
-Source: [`lib/plat/apple_mac_a11y.rs`](../lib/plat/apple_mac_a11y.rs)
+Source: [`lib/plat/apple_mac_a11y.rs`](../../../lib/plat/apple_mac_a11y.rs)
 
 ```text
 apple_mac_a11y -- (a11y.rs) the accessibility tree as NSAccessibility elements (VoiceOver on the
@@ -38865,7 +38882,7 @@ Roles (role / subrole; where the name goes: T title, L label (AXDescription), V 
 
 ### `plat/web.rs`
 
-Source: [`lib/plat/web.rs`](../lib/plat/web.rs)
+Source: [`lib/plat/web.rs`](../../../lib/plat/web.rs)
 
 ```text
 Shared browser/Android/iOS host adapter. The host exchanges bounded buffers and queued events;
@@ -39036,6 +39053,16 @@ REQUEST_UNSAVED: u32 = 22
 
 - **`fn unix_time_ns() -> i64`**
   (Android) wall-clock time: nanoseconds since 1970-01-01 00:00 UTC (Bionic's CLOCK_REALTIME)
+
+- **`fn boot_time_us() -> u64`**
+  (Android) microseconds since boot, the time the device slept included (Bionic's
+  CLOCK_BOOTTIME; time_us's monotonic clock stands still in deep sleep).  Where Bionic refuses
+  CLOCK_BOOTTIME (a kernel before 2.6.39, older than any Android this runs on) it is time_us,
+  and the sleep is not counted: a caller that needs the sleep in a limit of time keeps the
+  wall clock beside it (cas's lock does).
+
+- **`fn boot_time_us() -> u64`**
+  (browser) the host's performance clock, as time_us: a page has no clock of the machine's sleep
 
 - **`fn unix_time_ns() -> i64`**
   Wall-clock time from the host calendar: nanoseconds since 1970-01-01 00:00 UTC.
@@ -39233,7 +39260,7 @@ REQUEST_UNSAVED: u32 = 22
 
 ### `plat/android_files.rs`
 
-Source: [`lib/plat/android_files.rs`](../lib/plat/android_files.rs)
+Source: [`lib/plat/android_files.rs`](../../../lib/plat/android_files.rs)
 
 ```text
 Android's files: the virtual names of the host adapter (/config, /data, /cache, /tmp,
@@ -39283,7 +39310,7 @@ are content:// names (content.rs, android_host.rs), not paths.
 
 ### `plat/web_files.rs`
 
-Source: [`lib/plat/web_files.rs`](../lib/plat/web_files.rs)
+Source: [`lib/plat/web_files.rs`](../../../lib/plat/web_files.rs)
 
 ```text
 Worker-local virtual files. File codecs use their existing byte and streaming APIs;
@@ -39319,7 +39346,7 @@ AtomicFile's commit, rename onto it, a File stream's sync and drop); imports nev
 
 ### `plat/android_host.rs`
 
-Source: [`lib/plat/android_host.rs`](../lib/plat/android_host.rs)
+Source: [`lib/plat/android_host.rs`](../../../lib/plat/android_host.rs)
 
 ```text
 android_host -- what Android's Java host does for plat while Rust waits: the
@@ -39381,7 +39408,7 @@ provider when the manifest has one (else only inside the app).
 
 ### `plat/web_windows.rs`
 
-Source: [`lib/plat/web_windows.rs`](../lib/plat/web_windows.rs)
+Source: [`lib/plat/web_windows.rs`](../../../lib/plat/web_windows.rs)
 
 ```text
 Library windows and popups composited into one browser canvas. Every surface is drawn
@@ -39520,7 +39547,7 @@ REQUEST_FULLSCREEN: u32 = 23
 
 ### `plat/web_screen.rs`
 
-Source: [`lib/plat/web_screen.rs`](../lib/plat/web_screen.rs)
+Source: [`lib/plat/web_screen.rs`](../../../lib/plat/web_screen.rs)
 
 ```text
 web_screen -- (screen.rs) the monitors the browser / Android host reports, the browser's
@@ -39560,7 +39587,7 @@ REQUEST_PICK_COLOR: u32 = 21
 
 ### `plat/web_system.rs`
 
-Source: [`lib/plat/web_system.rs`](../lib/plat/web_system.rs)
+Source: [`lib/plat/web_system.rs`](../../../lib/plat/web_system.rs)
 
 ```text
 web_system -- what the browser / Android host says about the system: the user's settings
@@ -39620,7 +39647,7 @@ into UIC_SUSPEND.
 
 ### `plat/web_sensors.rs`
 
-Source: [`lib/plat/web_sensors.rs`](../lib/plat/web_sensors.rs)
+Source: [`lib/plat/web_sensors.rs`](../../../lib/plat/web_sensors.rs)
 
 ```text
 web_sensors -- (sensors.rs) the sensors and the location in the browser, on Android and on iOS
@@ -39656,7 +39683,7 @@ the host's nativeEvent(E_WAKE)), the UI's UIC_SENSOR / UIC_LOCATION follow.
 
 ### `plat/android_gpu.rs`
 
-Source: [`lib/plat/android_gpu.rs`](../lib/plat/android_gpu.rs)
+Source: [`lib/plat/android_gpu.rs`](../../../lib/plat/android_gpu.rs)
 
 ```text
 android_gpu -- what the GPU layer and the UI's output through the GPU need of Android
@@ -39758,7 +39785,7 @@ WT_FROM_POINT: u32 = 0
 
 ### `plat/apple_ios_gpu.rs`
 
-Source: [`lib/plat/apple_ios_gpu.rs`](../lib/plat/apple_ios_gpu.rs)
+Source: [`lib/plat/apple_ios_gpu.rs`](../../../lib/plat/apple_ios_gpu.rs)
 
 ```text
 apple_ios_gpu -- the GPU's layer of the only window on iOS (AP6e, docs/APPLE.md): a CAMetalLayer as a
@@ -39845,7 +39872,7 @@ WT_FROM_POINT: u32 = 17
 
 ### `plat/web_gpu.rs`
 
-Source: [`lib/plat/web_gpu.rs`](../lib/plat/web_gpu.rs)
+Source: [`lib/plat/web_gpu.rs`](../../../lib/plat/web_gpu.rs)
 
 ```text
 web_gpu -- what the UI's output through the GPU needs of the browser (lib/ui/gpu_out.rs, lib/gpu
@@ -39945,7 +39972,7 @@ WT_FROM_POINT: u32 = 0
 
 ### `plat/android_ime.rs`
 
-Source: [`lib/plat/android_ime.rs`](../lib/plat/android_ime.rs)
+Source: [`lib/plat/android_ime.rs`](../../../lib/plat/android_ime.rs)
 
 ```text
 Android editor snapshots and edits. UTF-8 byte offsets cross JNI; Java owns UTF-16.
@@ -39972,7 +39999,7 @@ This adapter shares the host's single UI thread and never invokes Android under 
 
 ### `plat/android_edges.rs`
 
-Source: [`lib/plat/android_edges.rs`](../lib/plat/android_edges.rs)
+Source: [`lib/plat/android_edges.rs`](../../../lib/plat/android_edges.rs)
 
 ```text
 android_edges -- the colours at the app's edges for Android's system bars (form.rs)
@@ -39992,7 +40019,7 @@ may keep its own theme).  iOS does the same in its host (apple_ios.rs edge_color
 
 ### `plat/web_threads.rs`
 
-Source: [`lib/plat/web_threads.rs`](../lib/plat/web_threads.rs)
+Source: [`lib/plat/web_threads.rs`](../../../lib/plat/web_threads.rs)
 
 ```text
 OS primitives for the existing pool.rs scheduler. Each Worker instantiates the
@@ -40025,7 +40052,7 @@ enters the UI. LLD's atomic memory initializer runs once across all instances.
 
 ### `plat/android_thread.rs`
 
-Source: [`lib/plat/android_thread.rs`](../lib/plat/android_thread.rs)
+Source: [`lib/plat/android_thread.rs`](../../../lib/plat/android_thread.rs)
 
 ```text
 android_thread -- threads (Bionic's pthreads), semaphores (futex), the UI thread's wake-up (an
@@ -40091,7 +40118,7 @@ that leaves a thread ends the program with exit code 3, rt::abort_on_unwind).
 
 ### `plat/android_print.rs`
 
-Source: [`lib/plat/android_print.rs`](../lib/plat/android_print.rs)
+Source: [`lib/plat/android_print.rs`](../../../lib/plat/android_print.rs)
 
 ```text
 android_print -- printing on Android: the job as our PDF (print.rs) to the system's PrintManager
@@ -40125,7 +40152,7 @@ system took the job), -4 (cancelled in the dialog) or a failure.
 
 ### `plat/clipdrop.rs`
 
-Source: [`lib/plat/clipdrop.rs`](../lib/plat/clipdrop.rs)
+Source: [`lib/plat/clipdrop.rs`](../../../lib/plat/clipdrop.rs)
 
 ```text
 clipdrop -- the shared helpers of the clipboard image formats and file drops (every OS)
@@ -40175,7 +40202,7 @@ list keeps raw bytes (a decoded URI need not be UTF-8); drop_take converts lossi
 
 ### `plat/fuzz.rs`
 
-Source: [`lib/plat/fuzz.rs`](../lib/plat/fuzz.rs)
+Source: [`lib/plat/fuzz.rs`](../../../lib/plat/fuzz.rs)
 
 ```text
 fuzz -- the decoders of other programs' data, callable with any bytes: the entry points of
@@ -40209,7 +40236,7 @@ way other programs' data comes in.
 
 ### `plat/dnd.rs`
 
-Source: [`lib/plat/dnd.rs`](../lib/plat/dnd.rs)
+Source: [`lib/plat/dnd.rs`](../../../lib/plat/dnd.rs)
 
 ```text
 dnd -- drag and drop between programs: what a drag carries, the target hook, the pending
@@ -40416,7 +40443,7 @@ DE_ALL: u32 = 7  // every effect
 
 ### `plat/cliprich.rs`
 
-Source: [`lib/plat/cliprich.rs`](../lib/plat/cliprich.rs)
+Source: [`lib/plat/cliprich.rs`](../../../lib/plat/cliprich.rs)
 
 ```text
 cliprich -- bounded rich clipboard records and Windows CF_HTML framing.
@@ -40441,7 +40468,7 @@ CLIP_RICH_MAX: usize = 64 << 20
 
 ### `plat/consts.rs`
 
-Source: [`lib/plat/consts.rs`](../lib/plat/consts.rs)
+Source: [`lib/plat/consts.rs`](../../../lib/plat/consts.rs)
 
 ```text
 consts -- the platform constants of jfgui.inc / ui.inc shared by every OS layer and the UI
@@ -40748,7 +40775,7 @@ WCMD_LOWER: u32 = 7
 
 ### `plat/evq.rs`
 
-Source: [`lib/plat/evq.rs`](../lib/plat/evq.rs)
+Source: [`lib/plat/evq.rs`](../../../lib/plat/evq.rs)
 
 ```text
 evq -- the platform event ring (shared by every platform and the script runner)
@@ -40834,7 +40861,7 @@ PRESSURE_ONE: i32 = 65535
 
 ### `plat/keycode.rs`
 
-Source: [`lib/plat/keycode.rs`](../lib/plat/keycode.rs)
+Source: [`lib/plat/keycode.rs`](../../../lib/plat/keycode.rs)
 
 ```text
 keycode -- (G7a) where a key sits on the keyboard, the same number on every platform: the USB
@@ -41043,7 +41070,7 @@ KC_META_RIGHT: u32 = 0xE7
 
 ### `plat/plock.rs`
 
-Source: [`lib/plat/plock.rs`](../lib/plat/plock.rs)
+Source: [`lib/plat/plock.rs`](../../../lib/plat/plock.rs)
 
 ```text
 plock -- (G7a) the pointer lock of a window and the raw relative motion while it holds it,
@@ -41149,7 +41176,7 @@ asking for another lets the first go.
 
 ### `plat/pad.rs`
 
-Source: [`lib/plat/pad.rs`](../lib/plat/pad.rs)
+Source: [`lib/plat/pad.rs`](../../../lib/plat/pad.rs)
 
 ```text
 pad -- (G7a part 2) game pads: one snapshot per pad in the W3C standard layout and their connect
@@ -41449,7 +41476,7 @@ EVDEV_ABS_MAPPED: usize = 18
 
 ### `plat/ime.rs`
 
-Source: [`lib/plat/ime.rs`](../lib/plat/ime.rs)
+Source: [`lib/plat/ime.rs`](../../../lib/plat/ime.rs)
 
 - **`struct Preedit`**
   - `text: String`
@@ -41506,7 +41533,7 @@ IP_SEARCH: u32 = 6
 
 ### `plat/icc.rs`
 
-Source: [`lib/plat/icc.rs`](../lib/plat/icc.rs)
+Source: [`lib/plat/icc.rs`](../../../lib/plat/icc.rs)
 
 ```text
 icc -- the colour profile of the monitor a window is on
@@ -41546,7 +41573,7 @@ ICC_MON_PRIMARY: i32 = -1
 
 ### `plat/pwin0.rs`
 
-Source: [`lib/plat/pwin0.rs`](../lib/plat/pwin0.rs)
+Source: [`lib/plat/pwin0.rs`](../../../lib/plat/pwin0.rs)
 
 ```text
 pwin0 -- the single-window platform API on top of the window-indexed win_* functions
@@ -41639,7 +41666,7 @@ The OS layers (win_api.rs; linux_disp.rs -> Wayland / X11) implement the win_* c
 
 ### `plat/plib.rs`
 
-Source: [`lib/plat/plib.rs`](../lib/plat/plib.rs)
+Source: [`lib/plat/plib.rs`](../../../lib/plat/plib.rs)
 
 ```text
 plib -- plugin libraries and the crash guard: the portable part
@@ -41773,7 +41800,7 @@ GT_MAX: usize = 128
 
 ### `plat/print.rs`
 
-Source: [`lib/plat/print.rs`](../lib/plat/print.rs)
+Source: [`lib/plat/print.rs`](../../../lib/plat/print.rs)
 
 ```text
 print -- printing, the OS-independent part: paper sizes, page layout, rows over white, the
@@ -42005,7 +42032,7 @@ PRW_OPAQUE: u32 = 8  // alpha ignored (XRGB)
 
 ### `plat/modhost.rs`
 
-Source: [`lib/plat/modhost.rs`](../lib/plat/modhost.rs)
+Source: [`lib/plat/modhost.rs`](../../../lib/plat/modhost.rs)
 
 ```text
 modhost -- loadable modules, the host side (jxl-module): the JPEG XL writer module jxlenc
@@ -42074,7 +42101,7 @@ JXLENC_FILE: &str = "jxlenc.so"
 
 ### `plat/modabi.rs`
 
-Source: [`lib/plat/modabi.rs`](../lib/plat/modabi.rs)
+Source: [`lib/plat/modabi.rs`](../../../lib/plat/modabi.rs)
 
 ```text
 modabi -- the ABI of loadable modules (jxl-module): the records the host (modhost.rs) and a
@@ -42179,7 +42206,7 @@ JXT_FAULT: u32 = 2
 
 ## base
 
-*UTF-8, command line, settings files, numbers and text* -- crate root [`lib/base/lib.rs`](../lib/base/lib.rs)
+*UTF-8, command line, settings files, numbers and text* -- crate root [`lib/base/lib.rs`](../../../lib/base/lib.rs)
 
 ```text
 base -- portable basics above the runtime and the platform     [src/core/str.s, args.s, ini.s]
@@ -42227,7 +42254,7 @@ Re-exports: `formats::xml`
 
 ### `base/ini.rs`
 
-Source: [`lib/base/ini.rs`](../lib/base/ini.rs)
+Source: [`lib/base/ini.rs`](../../../lib/base/ini.rs)
 
 ```text
 ini -- settings files: UTF-8 "[section]" / "key=value" text              [src/core/ini.s]
@@ -42313,7 +42340,7 @@ a value are dropped (reading drops them too): get after set gives what a reload 
 
 ### `base/num.rs`
 
-Source: [`lib/base/num.rs`](../lib/base/num.rs)
+Source: [`lib/base/num.rs`](../../../lib/base/num.rs)
 
 ```text
 num -- numbers <-> text                                                  [src/core/ini.s]
@@ -42343,7 +42370,7 @@ does the same steps without it.
 
 ### `base/settings.rs`
 
-Source: [`lib/base/settings.rs`](../lib/base/settings.rs)
+Source: [`lib/base/settings.rs`](../../../lib/base/settings.rs)
 
 ```text
 settings -- typed settings: a schema of keys (type, default, limits, label) over a settings
@@ -42560,7 +42587,7 @@ KF_RESTART: u32 = 2
 
 ### `base/rng.rs`
 
-Source: [`lib/base/rng.rs`](../lib/base/rng.rs)
+Source: [`lib/base/rng.rs`](../../../lib/base/rng.rs)
 
 ```text
 rng -- deterministic pseudo-random numbers for simulations, tests and games (NOT for keys:
@@ -42613,7 +42640,7 @@ those come from plat::fill_random)
 
 ### `base/metrics.rs`
 
-Source: [`lib/base/metrics.rs`](../lib/base/metrics.rs)
+Source: [`lib/base/metrics.rs`](../../../lib/base/metrics.rs)
 
 ```text
 metrics -- measurements of running systems without keeping single values: counters, gauges,
@@ -42736,7 +42763,7 @@ HIST_BITS: u8 = 5
 
 ### `base/cmdtree.rs`
 
-Source: [`lib/base/cmdtree.rs`](../lib/base/cmdtree.rs)
+Source: [`lib/base/cmdtree.rs`](../../../lib/base/cmdtree.rs)
 
 ```text
 cmdtree -- command trees for IOS-like command lines: unique prefix abbreviations ("sh ip int
@@ -42952,7 +42979,7 @@ F_HIDDEN: u8 = 2
 
 ### `base/hashring.rs`
 
-Source: [`lib/base/hashring.rs`](../lib/base/hashring.rs)
+Source: [`lib/base/hashring.rs`](../../../lib/base/hashring.rs)
 
 ```text
 hashring -- consistent hashing: a ring of tokens with virtual nodes per member; a key belongs
@@ -43002,7 +43029,7 @@ device that knows the members builds the same ring.
 
 ### `base/lru.rs`
 
-Source: [`lib/base/lru.rs`](../lib/base/lru.rs)
+Source: [`lib/base/lru.rs`](../../../lib/base/lru.rs)
 
 ```text
 lru -- a map that forgets the least recently used entries: a limit on the number of entries
@@ -43052,7 +43079,7 @@ limits hold.  Costs are O(log n) per call.
 
 ### `base/pattern.rs`
 
-Source: [`lib/base/pattern.rs`](../lib/base/pattern.rs)
+Source: [`lib/base/pattern.rs`](../../../lib/base/pattern.rs)
 
 ```text
 pattern -- shell wildcards and a small engine for regular expressions (the shells of
@@ -43129,7 +43156,7 @@ forms.
 
 ## formats
 
-*bounded JSON with exact numbers, typed JSON records, an XML subset, the text encodings of the web* -- crate root [`lib/formats/src/lib.rs`](../lib/formats/src/lib.rs)
+*bounded JSON with exact numbers, typed JSON records, an XML subset, the text encodings of the web* -- crate root [`lib/formats/src/lib.rs`](../../../lib/formats/src/lib.rs)
 
 ```text
 formats -- data formats as text: JSON, typed JSON records, an XML subset, Unicode encodings
@@ -43165,7 +43192,7 @@ jmap, record!, wire_enum!} and base::{xml, encoding} remain as re-exports of the
 
 ### `formats/src/charsets.rs`
 
-Source: [`lib/formats/src/charsets.rs`](../lib/formats/src/charsets.rs)
+Source: [`lib/formats/src/charsets.rs`](../../../lib/formats/src/charsets.rs)
 
 ```text
 charsets -- the single-byte character sets of formats::encoding (generated by tools/gen_encodings.py,
@@ -43242,7 +43269,7 @@ the standard's tables: Copyright © WHATWG (Apple, Google, Mozilla, Microsoft), 
 
 ### `formats/src/decode.rs`
 
-Source: [`lib/formats/src/decode.rs`](../lib/formats/src/decode.rs)
+Source: [`lib/formats/src/decode.rs`](../../../lib/formats/src/decode.rs)
 
 ```text
 decode -- formats::encoding's Decoder: the decoders of the WHATWG Encoding Standard for input in pieces,
@@ -43278,7 +43305,7 @@ They wait in a small queue here, so a sequence may end in one piece of input and
 
 ### `formats/src/encoding.rs`
 
-Source: [`lib/formats/src/encoding.rs`](../lib/formats/src/encoding.rs)
+Source: [`lib/formats/src/encoding.rs`](../../../lib/formats/src/encoding.rs)
 
 ```text
 encoding -- text encodings: strict Unicode interchange, every encoding of the WHATWG Encoding Standard
@@ -43374,7 +43401,7 @@ codecs, made the standard's indexes where they differ (checked against the stand
 
 ### `formats/src/jmap.rs`
 
-Source: [`lib/formats/src/jmap.rs`](../lib/formats/src/jmap.rs)
+Source: [`lib/formats/src/jmap.rs`](../../../lib/formats/src/jmap.rs)
 
 ```text
 jmap -- typed JSON mapping for records and string enums over json::Value: the Field trait
@@ -43431,7 +43458,7 @@ JSON token here: store fixed-point integers instead.
 
 ### `formats/src/json.rs`
 
-Source: [`lib/formats/src/json.rs`](../lib/formats/src/json.rs)
+Source: [`lib/formats/src/json.rs`](../../../lib/formats/src/json.rs)
 
 ```text
 Strict, bounded UTF-8 JSON (RFC 8259): settings and project files, manifests, protocols,
@@ -43520,7 +43547,7 @@ the agent interface's control channels. New shared code (agent_core::json until 
 
 ### `formats/src/multibyte.rs`
 
-Source: [`lib/formats/src/multibyte.rs`](../lib/formats/src/multibyte.rs)
+Source: [`lib/formats/src/multibyte.rs`](../../../lib/formats/src/multibyte.rs)
 
 ```text
 multibyte -- the multi-byte encodings of the WHATWG Encoding Standard for formats::encoding: Shift_JIS,
@@ -43576,7 +43603,7 @@ compute the bytes from it.
 
 ### `formats/src/xml/mod.rs`
 
-Source: [`lib/formats/src/xml/mod.rs`](../lib/formats/src/xml/mod.rs)
+Source: [`lib/formats/src/xml/mod.rs`](../../../lib/formats/src/xml/mod.rs)
 
 ```text
 xml -- XML for JFLib, one reader in two kinds, and a bounded tree on top. New native functionality;
@@ -43650,7 +43677,7 @@ text's fontconfig files): one place to fuzz, one set of limits per caller.
 
 ### `formats/src/xml/lenient.rs`
 
-Source: [`lib/formats/src/xml/lenient.rs`](../lib/formats/src/xml/lenient.rs)
+Source: [`lib/formats/src/xml/lenient.rs`](../../../lib/formats/src/xml/lenient.rs)
 
 ```text
 lenient -- the forgiving reader of formats::xml: what a browser or an editor would still show
@@ -43716,7 +43743,7 @@ EXPAND: usize = 32 << 20
 
 ### `formats/src/xml/reader.rs`
 
-Source: [`lib/formats/src/xml/reader.rs`](../lib/formats/src/xml/reader.rs)
+Source: [`lib/formats/src/xml/reader.rs`](../../../lib/formats/src/xml/reader.rs)
 
 ```text
 reader -- the strict pull reader of formats::xml: well-formed XML 1.0 with namespaces, without a DTD
@@ -43809,7 +43836,7 @@ NS_XMLNS: &str = "http://www.w3.org/2000/xmlns/"
 
 ## datetime
 
-*timestamps, civil dates, RFC 3339, IANA time zones with DST, cron schedules* -- crate root [`lib/datetime/lib.rs`](../lib/datetime/lib.rs)
+*timestamps, civil dates, RFC 3339, IANA time zones with DST, cron schedules* -- crate root [`lib/datetime/lib.rs`](../../../lib/datetime/lib.rs)
 
 ```text
 datetime -- calendar time: timestamps, civil dates, RFC 3339, time zones, cron schedules
@@ -43925,7 +43952,7 @@ No clock here: plat::unix_time_ns gives "now"; datetime only computes.
 
 ### `datetime/cron.rs`
 
-Source: [`lib/datetime/cron.rs`](../lib/datetime/cron.rs)
+Source: [`lib/datetime/cron.rs`](../../../lib/datetime/cron.rs)
 
 ```text
 cron -- 5-field cron schedules evaluated in a time zone
@@ -43987,7 +44014,7 @@ cron -- 5-field cron schedules evaluated in a time zone
 
 ### `datetime/tz.rs`
 
-Source: [`lib/datetime/tz.rs`](../lib/datetime/tz.rs)
+Source: [`lib/datetime/tz.rs`](../../../lib/datetime/tz.rs)
 
 ```text
 tz -- time zones from POSIX TZ rules ("CET-1CEST,M3.5.0,M10.5.0/3")
@@ -44052,7 +44079,7 @@ times before that change use today's rule.
 
 ## crypto
 
-*hashes, MACs, KDFs, Argon2id, AEAD, X25519, Ed25519, sealed boxes (no randomness inside)* -- crate root [`lib/crypto/lib.rs`](../lib/crypto/lib.rs)
+*hashes, MACs, KDFs, Argon2id, AEAD, X25519, Ed25519, sealed boxes (no randomness inside)* -- crate root [`lib/crypto/lib.rs`](../../../lib/crypto/lib.rs)
 
 ```text
 crypto -- the primitives BackupCraft (and anything else) builds on, in plain Rust
@@ -44151,7 +44178,7 @@ from secret data passes ct_mask, so the optimizer cannot turn a select back into
 
 ### `crypto/aead.rs`
 
-Source: [`lib/crypto/aead.rs`](../lib/crypto/aead.rs)
+Source: [`lib/crypto/aead.rs`](../../../lib/crypto/aead.rs)
 
 ```text
 aead -- ChaCha20-Poly1305 (RFC 8439) and XChaCha20-Poly1305 (192-bit nonces: random nonces
@@ -44195,7 +44222,7 @@ TAG_LEN: usize = 16
 
 ### `crypto/aes.rs`
 
-Source: [`lib/crypto/aes.rs`](../lib/crypto/aes.rs)
+Source: [`lib/crypto/aes.rs`](../../../lib/crypto/aes.rs)
 
 ```text
 aes -- AES-128 / AES-192 / AES-256 (FIPS 197) in constant time
@@ -44229,7 +44256,7 @@ before the same inversion; InvMixColumns is MixColumns after a_r ^= 4 (a_r ^ a_(
 
 ### `crypto/argon2.rs`
 
-Source: [`lib/crypto/argon2.rs`](../lib/crypto/argon2.rs)
+Source: [`lib/crypto/argon2.rs`](../../../lib/crypto/argon2.rs)
 
 ```text
 argon2 -- Argon2id (RFC 9106, version 0x13) and PHC strings
@@ -44282,7 +44309,7 @@ VERIFY_WORK: u64 = 1 << 24
 
 ### `crypto/b64.rs`
 
-Source: [`lib/crypto/b64.rs`](../lib/crypto/b64.rs)
+Source: [`lib/crypto/b64.rs`](../../../lib/crypto/b64.rs)
 
 ```text
 b64 -- Base64 (RFC 4648): the standard and the URL-safe alphabet, with or without padding
@@ -44305,7 +44332,7 @@ b64 -- Base64 (RFC 4648): the standard and the URL-safe alphabet, with or withou
 
 ### `crypto/blake2b.rs`
 
-Source: [`lib/crypto/blake2b.rs`](../lib/crypto/blake2b.rs)
+Source: [`lib/crypto/blake2b.rs`](../../../lib/crypto/blake2b.rs)
 
 ```text
 blake2b -- BLAKE2b (RFC 7693): 1..64 byte digests, optional key of up to 64 bytes;
@@ -44332,7 +44359,7 @@ Argon2 builds on it (with its long-output variant `long`)
 
 ### `crypto/blake3.rs`
 
-Source: [`lib/crypto/blake3.rs`](../lib/crypto/blake3.rs)
+Source: [`lib/crypto/blake3.rs`](../../../lib/crypto/blake3.rs)
 
 ```text
 blake3 -- BLAKE3: hash, keyed hash, key derivation, extendable output
@@ -44375,7 +44402,7 @@ merged by the number of finished chunks.  Portable code (no SIMD).
 
 ### `crypto/blowfish.rs`
 
-Source: [`lib/crypto/blowfish.rs`](../lib/crypto/blowfish.rs)
+Source: [`lib/crypto/blowfish.rs`](../../../lib/crypto/blowfish.rs)
 
 ```text
 blowfish -- Blowfish (Schneier, 1993) and OpenBSD's bcrypt_pbkdf (2013): the key derivation of
@@ -44414,7 +44441,7 @@ The initial P-array and S-boxes are the hexadecimal digits of pi's fraction.
 
 ### `crypto/bn.rs`
 
-Source: [`lib/crypto/bn.rs`](../lib/crypto/bn.rs)
+Source: [`lib/crypto/bn.rs`](../../../lib/crypto/bn.rs)
 
 ```text
 bn -- unsigned big integers for checking signatures (RSA, ECDSA)
@@ -44472,7 +44499,7 @@ it for secrets -- except pow_ct, which neither branches on nor indexes by the ex
 
 ### `crypto/chacha.rs`
 
-Source: [`lib/crypto/chacha.rs`](../lib/crypto/chacha.rs)
+Source: [`lib/crypto/chacha.rs`](../../../lib/crypto/chacha.rs)
 
 ```text
 chacha -- the ChaCha20 stream cipher (RFC 8439: 256-bit key, 96-bit nonce, 32-bit block
@@ -44496,7 +44523,7 @@ counter), HChaCha20 and XChaCha20 (192-bit nonce; draft-irtf-cfrg-xchacha)
 
 ### `crypto/ecdsa.rs`
 
-Source: [`lib/crypto/ecdsa.rs`](../lib/crypto/ecdsa.rs)
+Source: [`lib/crypto/ecdsa.rs`](../../../lib/crypto/ecdsa.rs)
 
 ```text
 ecdsa -- ECDSA on NIST P-256 and P-384 (FIPS 186-5, SEC 1, RFC 6979)
@@ -44558,7 +44585,7 @@ a nonce was refused, nothing of the one taken).
 
 ### `crypto/ed25519.rs`
 
-Source: [`lib/crypto/ed25519.rs`](../lib/crypto/ed25519.rs)
+Source: [`lib/crypto/ed25519.rs`](../../../lib/crypto/ed25519.rs)
 
 ```text
 ed25519 -- Ed25519 signatures (RFC 8032), strict verification
@@ -44592,7 +44619,7 @@ Scalar multiplication: double and add-always with masked selects (no branches on
 
 ### `crypto/ed448.rs`
 
-Source: [`lib/crypto/ed448.rs`](../lib/crypto/ed448.rs)
+Source: [`lib/crypto/ed448.rs`](../../../lib/crypto/ed448.rs)
 
 ```text
 ed448 -- Ed448 signatures (RFC 8032 5.2), strict verification
@@ -44640,7 +44667,7 @@ decoded from its encoding (RFC 7748's X(P), Y(P)), which checks it is on the cur
 
 ### `crypto/gcm.rs`
 
-Source: [`lib/crypto/gcm.rs`](../lib/crypto/gcm.rs)
+Source: [`lib/crypto/gcm.rs`](../../../lib/crypto/gcm.rs)
 
 ```text
 gcm -- AES-GCM (NIST SP 800-38D) with 12-byte nonces and 16-byte tags, in constant time
@@ -44666,7 +44693,7 @@ partial products meet in one position, so no carry reaches the next used bit).
 
 ### `crypto/hmac.rs`
 
-Source: [`lib/crypto/hmac.rs`](../lib/crypto/hmac.rs)
+Source: [`lib/crypto/hmac.rs`](../../../lib/crypto/hmac.rs)
 
 ```text
 hmac -- HMAC (RFC 2104) over any Hash, HKDF (RFC 5869), PBKDF2 (RFC 8018); HMAC-SHA1 and
@@ -44720,7 +44747,7 @@ Message-Authenticator of RFC 3579)
 
 ### `crypto/p256.rs`
 
-Source: [`lib/crypto/p256.rs`](../lib/crypto/p256.rs)
+Source: [`lib/crypto/p256.rs`](../../../lib/crypto/p256.rs)
 
 ```text
 p256 -- Diffie-Hellman on NIST P-256 (SEC 1, RFC 8446 4.2.8.2) in constant time
@@ -44786,7 +44813,7 @@ multiplication by four-bit windows with a table read in full for every window.
 
 ### `crypto/p384.rs`
 
-Source: [`lib/crypto/p384.rs`](../lib/crypto/p384.rs)
+Source: [`lib/crypto/p384.rs`](../../../lib/crypto/p384.rs)
 
 ```text
 p384 -- Diffie-Hellman on NIST P-384 (SEC 1, RFC 8446 4.2.8.2) in constant time
@@ -44811,7 +44838,7 @@ four-bit windows that read the whole table.
 
 ### `crypto/poly1305.rs`
 
-Source: [`lib/crypto/poly1305.rs`](../lib/crypto/poly1305.rs)
+Source: [`lib/crypto/poly1305.rs`](../../../lib/crypto/poly1305.rs)
 
 ```text
 poly1305 -- the Poly1305 one-time authenticator (RFC 8439), 44/44/42-bit limbs
@@ -44833,7 +44860,7 @@ poly1305 -- the Poly1305 one-time authenticator (RFC 8439), 44/44/42-bit limbs
 
 ### `crypto/rsa.rs`
 
-Source: [`lib/crypto/rsa.rs`](../lib/crypto/rsa.rs)
+Source: [`lib/crypto/rsa.rs`](../../../lib/crypto/rsa.rs)
 
 ```text
 rsa -- RSA signatures (RFC 8017): PKCS #1 v1.5 and PSS verification with MGF1, PKCS #1 v1.5
@@ -44914,7 +44941,7 @@ variable time and meant for simulators and tests, where the random bytes are no 
 
 ### `crypto/sealbox.rs`
 
-Source: [`lib/crypto/sealbox.rs`](../lib/crypto/sealbox.rs)
+Source: [`lib/crypto/sealbox.rs`](../../../lib/crypto/sealbox.rs)
 
 ```text
 sealbox -- anonymous public-key encryption: whoever holds the recipient's X25519 public key
@@ -44940,7 +44967,7 @@ OVERHEAD: usize = 32 + 24 + 16
 
 ### `crypto/sha2.rs`
 
-Source: [`lib/crypto/sha2.rs`](../lib/crypto/sha2.rs)
+Source: [`lib/crypto/sha2.rs`](../../../lib/crypto/sha2.rs)
 
 ```text
 sha2 -- SHA-224, SHA-256, SHA-384 and SHA-512 (FIPS 180-4), streaming and one-shot
@@ -44996,7 +45023,7 @@ sha2 -- SHA-224, SHA-256, SHA-384 and SHA-512 (FIPS 180-4), streaming and one-sh
 
 ### `crypto/sha3.rs`
 
-Source: [`lib/crypto/sha3.rs`](../lib/crypto/sha3.rs)
+Source: [`lib/crypto/sha3.rs`](../../../lib/crypto/sha3.rs)
 
 ```text
 sha3 -- SHA-3 and SHAKE (FIPS 202), streaming and one-shot
@@ -45020,7 +45047,7 @@ overwritten when a hash is dropped (ML-KEM and HMAC put secrets through it).
 
 ### `crypto/x25519.rs`
 
-Source: [`lib/crypto/x25519.rs`](../lib/crypto/x25519.rs)
+Source: [`lib/crypto/x25519.rs`](../../../lib/crypto/x25519.rs)
 
 ```text
 x25519 -- Diffie-Hellman on Curve25519 (RFC 7748): Montgomery ladder with masked swaps
@@ -45041,7 +45068,7 @@ x25519 -- Diffie-Hellman on Curve25519 (RFC 7748): Montgomery ladder with masked
 
 ### `crypto/sha1.rs`
 
-Source: [`lib/crypto/sha1.rs`](../lib/crypto/sha1.rs)
+Source: [`lib/crypto/sha1.rs`](../../../lib/crypto/sha1.rs)
 
 ```text
 sha1 -- SHA-1 (FIPS 180-4), streaming and one-shot: only for protocols that are defined with
@@ -45063,7 +45090,7 @@ new designs take SHA-256
 
 ### `crypto/keywrap.rs`
 
-Source: [`lib/crypto/keywrap.rs`](../lib/crypto/keywrap.rs)
+Source: [`lib/crypto/keywrap.rs`](../../../lib/crypto/keywrap.rs)
 
 ```text
 keywrap -- the AES key wrap of RFC 3394 (the default initial value A6A6A6A6A6A6A6A6): keys
@@ -45086,7 +45113,7 @@ kek is a 16-, 24- or 32-byte AES key.
 
 ### `crypto/cmac.rs`
 
-Source: [`lib/crypto/cmac.rs`](../lib/crypto/cmac.rs)
+Source: [`lib/crypto/cmac.rs`](../../../lib/crypto/cmac.rs)
 
 ```text
 cmac -- AES-CMAC (RFC 4493, NIST SP 800-38B): a message authentication code from the AES
@@ -45100,7 +45127,7 @@ block cipher, as the MIC of WPA3-Personal's 4-way handshake (AKM 8) and of 802.1
 
 ### `crypto/md5.rs`
 
-Source: [`lib/crypto/md5.rs`](../lib/crypto/md5.rs)
+Source: [`lib/crypto/md5.rs`](../../../lib/crypto/md5.rs)
 
 ```text
 md5 -- MD5 (RFC 1321), streaming and one-shot: only for protocols that are defined with it
@@ -45132,7 +45159,7 @@ Message-Authenticator of RFC 3579); it is broken for collisions, so new designs 
 
 ### `crypto/mlkem.rs`
 
-Source: [`lib/crypto/mlkem.rs`](../lib/crypto/mlkem.rs)
+Source: [`lib/crypto/mlkem.rs`](../../../lib/crypto/mlkem.rs)
 
 ```text
 mlkem -- ML-KEM (FIPS 203), the module-lattice key encapsulation: ML-KEM-512, -768 and -1024
@@ -45182,7 +45209,7 @@ sampling may branch.
 
 ### `crypto/eappwd.rs`
 
-Source: [`lib/crypto/eappwd.rs`](../lib/crypto/eappwd.rs)
+Source: [`lib/crypto/eappwd.rs`](../../../lib/crypto/eappwd.rs)
 
 ```text
 eappwd -- the sums of EAP-PWD (RFC 5931) on group 19 (P-256) with HMAC-SHA-256 as the random
@@ -45249,7 +45276,7 @@ ROUNDS: u8 = 40
 
 ## x509
 
-*X.509 certificates: strict parsing, path validation with name constraints, a private Ed25519 CA's builder, the DER reader and writer (netio::x509 and netpkt::x509 are this crate)* -- crate root [`lib/x509/lib.rs`](../lib/x509/lib.rs)
+*X.509 certificates: strict parsing, path validation with name constraints, a private Ed25519 CA's builder, the DER reader and writer (netio::x509 and netpkt::x509 are this crate)* -- crate root [`lib/x509/lib.rs`](../../../lib/x509/lib.rs)
 
 ```text
 x509 -- certificates (RFC 5280) for all of JFLib: netio's TLS and https, netpkt's TLS core and
@@ -45489,7 +45516,7 @@ KU_NON_REPUDIATION: u8 = 0x40
 
 ### `x509/cms.rs`
 
-Source: [`lib/x509/cms.rs`](../lib/x509/cms.rs)
+Source: [`lib/x509/cms.rs`](../../../lib/x509/cms.rs)
 
 ```text
 cms -- CMS SignedData (RFC 5652) over detached or attached content: what document signatures
@@ -45729,7 +45756,7 @@ OID_REVOCATION_INFO_ARCHIVAL: &[u64] = &[1, 2, 840, 113583, 1, 1, 8]
 
 ### `x509/csr.rs`
 
-Source: [`lib/x509/csr.rs`](../lib/x509/csr.rs)
+Source: [`lib/x509/csr.rs`](../../../lib/x509/csr.rs)
 
 ```text
 csr -- certificate requests (PKCS #10, RFC 2986): what ACME's finalize sends (RFC 8555 7.4)
@@ -45781,7 +45808,7 @@ name is optional (ACME's CAs take the names from the extension).
 
 ### `x509/der.rs`
 
-Source: [`lib/x509/der.rs`](../lib/x509/der.rs)
+Source: [`lib/x509/der.rs`](../../../lib/x509/der.rs)
 
 ```text
 der -- the DER subset X.509 needs: a bounded reader (definite lengths, no indefinite
@@ -45862,7 +45889,7 @@ SET: u8 = 0x31
 
 ### `x509/ip.rs`
 
-Source: [`lib/x509/ip.rs`](../lib/x509/ip.rs)
+Source: [`lib/x509/ip.rs`](../../../lib/x509/ip.rs)
 
 ```text
 ip -- the IP addresses of certificates (subject alternative names, name constraints), as
@@ -45895,7 +45922,7 @@ plain octets with a parser and the text form of RFC 5952; the same shape as plat
 
 ### `x509/key.rs`
 
-Source: [`lib/x509/key.rs`](../lib/x509/key.rs)
+Source: [`lib/x509/key.rs`](../../../lib/x509/key.rs)
 
 ```text
 key -- private keys that sign: Ed25519, ECDSA on P-256 / P-384 and RSA
@@ -45961,7 +45988,7 @@ each other in variable time, as a program does at start), then signs in constant
 
 ### `x509/ocsp.rs`
 
-Source: [`lib/x509/ocsp.rs`](../lib/x509/ocsp.rs)
+Source: [`lib/x509/ocsp.rs`](../../../lib/x509/ocsp.rs)
 
 ```text
 ocsp -- the Online Certificate Status Protocol (RFC 6960, the lightweight profile of RFC
@@ -46104,7 +46131,7 @@ UNAUTHORIZED: u8 = 6
 
 ### `x509/pkcs12.rs`
 
-Source: [`lib/x509/pkcs12.rs`](../lib/x509/pkcs12.rs)
+Source: [`lib/x509/pkcs12.rs`](../../../lib/x509/pkcs12.rs)
 
 ```text
 pkcs12 -- PKCS #12 files (.p12, .pfx; RFC 7292): a private key with its certificate and chain,
@@ -46164,7 +46191,7 @@ MAX_ITERATIONS: u64 = 2_000_000
 
 ## compress
 
-*DEFLATE, zlib, gzip, Brotli, LZ4, Zstandard, CRC-32, Adler-32 and xxHash, codec ids* -- crate root [`lib/compress/lib.rs`](../lib/compress/lib.rs)
+*DEFLATE, zlib, gzip, Brotli, LZ4, Zstandard, CRC-32, Adler-32 and xxHash, codec ids* -- crate root [`lib/compress/lib.rs`](../../../lib/compress/lib.rs)
 
 ```text
 compress -- lossless compression: DEFLATE, zlib, gzip, Brotli, LZ4 and Zstandard
@@ -46223,7 +46250,7 @@ format's window (stream.rs).
 
 ### `compress/brotli/mod.rs`
 
-Source: [`lib/compress/brotli/mod.rs`](../lib/compress/brotli/mod.rs)
+Source: [`lib/compress/brotli/mod.rs`](../../../lib/compress/brotli/mod.rs)
 
 ```text
 brotli -- Brotli (RFC 7932) both ways, the Content-Encoding "br" of the web and the
@@ -46274,7 +46301,7 @@ LEVEL_MAX: i32 = 11
 
 ### `compress/brotli/enc.rs`
 
-Source: [`lib/compress/brotli/enc.rs`](../lib/compress/brotli/enc.rs)
+Source: [`lib/compress/brotli/enc.rs`](../../../lib/compress/brotli/enc.rs)
 
 ```text
 brotli::enc -- Brotli compression (RFC 7932): compress(), and the parts brotli::Encoder
@@ -46305,7 +46332,7 @@ same way.  A meta-block that would come out larger than its input is stored.
 
 ### `compress/brotli/sdec.rs`
 
-Source: [`lib/compress/brotli/sdec.rs`](../lib/compress/brotli/sdec.rs)
+Source: [`lib/compress/brotli/sdec.rs`](../../../lib/compress/brotli/sdec.rs)
 
 ```text
 brotli::sdec -- brotli::Decoder, a Brotli stream in pieces
@@ -46341,7 +46368,7 @@ more than twice that.  Distances beyond it are static dictionary words, as in mo
 
 ### `compress/brotli/senc.rs`
 
-Source: [`lib/compress/brotli/senc.rs`](../lib/compress/brotli/senc.rs)
+Source: [`lib/compress/brotli/senc.rs`](../../../lib/compress/brotli/senc.rs)
 
 ```text
 brotli::senc -- brotli::Encoder, a Brotli stream in pieces
@@ -46373,7 +46400,7 @@ once it holds that much more than the window; the tables move with it.
 
 ### `compress/checksum.rs`
 
-Source: [`lib/compress/checksum.rs`](../lib/compress/checksum.rs)
+Source: [`lib/compress/checksum.rs`](../../../lib/compress/checksum.rs)
 
 ```text
 checksum -- CRC-32 (zlib / PNG polynomial) and Adler-32 (until 0.2 img_core::checksum)
@@ -46399,7 +46426,7 @@ assembly's psadbw / pmaddwd loop.
 
 ### `compress/deflate/mod.rs`
 
-Source: [`lib/compress/deflate/mod.rs`](../lib/compress/deflate/mod.rs)
+Source: [`lib/compress/deflate/mod.rs`](../../../lib/compress/deflate/mod.rs)
 
 ```text
 deflate -- raw DEFLATE data (RFC 1951), the compressed format inside zlib, gzip, ZIP and PNG
@@ -46492,7 +46519,7 @@ LEVEL_MAX: i32 = 9
 
 ### `compress/deflate/dec.rs`
 
-Source: [`lib/compress/deflate/dec.rs`](../lib/compress/deflate/dec.rs)
+Source: [`lib/compress/deflate/dec.rs`](../../../lib/compress/deflate/dec.rs)
 
 ```text
 deflate::dec -- the DEFLATE (RFC 1951) and zlib (RFC 1950) decoder behind compress::deflate,
@@ -46539,7 +46566,7 @@ condition fails; both follow the assembly's loop step by step.
 
 ### `compress/deflate/enc.rs`
 
-Source: [`lib/compress/deflate/enc.rs`](../lib/compress/deflate/enc.rs)
+Source: [`lib/compress/deflate/enc.rs`](../../../lib/compress/deflate/enc.rs)
 
 ```text
 deflate::enc -- the DEFLATE (RFC 1951) / zlib (RFC 1950) encoder behind compress::deflate,
@@ -46581,7 +46608,7 @@ dependent loads; the early load overlaps it) -- the same candidates in the same 
 
 ### `compress/deflate/sdec.rs`
 
-Source: [`lib/compress/deflate/sdec.rs`](../lib/compress/deflate/sdec.rs)
+Source: [`lib/compress/deflate/sdec.rs`](../../../lib/compress/deflate/sdec.rs)
 
 ```text
 deflate::sdec -- deflate::Decoder, raw DEFLATE data in pieces (zlib::Decoder and
@@ -46620,7 +46647,7 @@ and the last 32 KiB afterwards: the same checks as for a whole input.
 
 ### `compress/gzip.rs`
 
-Source: [`lib/compress/gzip.rs`](../lib/compress/gzip.rs)
+Source: [`lib/compress/gzip.rs`](../../../lib/compress/gzip.rs)
 
 ```text
 gzip -- the gzip format (RFC 1952): members of a header, DEFLATE data, CRC-32 and size
@@ -46699,7 +46726,7 @@ errors.
 
 ### `compress/lz4.rs`
 
-Source: [`lib/compress/lz4.rs`](../lib/compress/lz4.rs)
+Source: [`lib/compress/lz4.rs`](../../../lib/compress/lz4.rs)
 
 ```text
 lz4 -- the LZ4 block and frame formats
@@ -46781,7 +46808,7 @@ LEVEL_HC_DEFAULT: i32 = 9
 
 ### `compress/stream.rs`
 
-Source: [`lib/compress/stream.rs`](../lib/compress/stream.rs)
+Source: [`lib/compress/stream.rs`](../../../lib/compress/stream.rs)
 
 ```text
 stream -- compression and decompression in pieces, with bounded memory
@@ -46874,7 +46901,7 @@ the input or memory beyond the format's window.
 
 ### `compress/xxh.rs`
 
-Source: [`lib/compress/xxh.rs`](../lib/compress/xxh.rs)
+Source: [`lib/compress/xxh.rs`](../../../lib/compress/xxh.rs)
 
 ```text
 xxh -- xxHash32 (the checksum of LZ4 frames) and xxHash64 (zstd frames); not cryptographic.
@@ -46910,7 +46937,7 @@ Xxh32 / Xxh64 give the same values for data that comes in pieces (the streams us
 
 ### `compress/zlib.rs`
 
-Source: [`lib/compress/zlib.rs`](../lib/compress/zlib.rs)
+Source: [`lib/compress/zlib.rs`](../../../lib/compress/zlib.rs)
 
 ```text
 zlib -- the zlib format (RFC 1950): a two-byte header, DEFLATE data and an Adler-32
@@ -46969,7 +46996,7 @@ A preset dictionary (FDICT) is refused as Error::Header.
 
 ### `compress/zstd/mod.rs`
 
-Source: [`lib/compress/zstd/mod.rs`](../lib/compress/zstd/mod.rs)
+Source: [`lib/compress/zstd/mod.rs`](../../../lib/compress/zstd/mod.rs)
 
 ```text
 zstd -- the Zstandard format (RFC 8878), interoperable with the zstd tool both ways
@@ -46996,7 +47023,7 @@ LEVEL_MAX: i32 = 19
 
 ### `compress/zstd/dec.rs`
 
-Source: [`lib/compress/zstd/dec.rs`](../lib/compress/zstd/dec.rs)
+Source: [`lib/compress/zstd/dec.rs`](../../../lib/compress/zstd/dec.rs)
 
 ```text
 dec -- the zstd frame decoder (RFC 8878): frames and skippable frames, raw / RLE /
@@ -47023,7 +47050,7 @@ bytes.
 
 ### `compress/zstd/dict.rs`
 
-Source: [`lib/compress/zstd/dict.rs`](../lib/compress/zstd/dict.rs)
+Source: [`lib/compress/zstd/dict.rs`](../../../lib/compress/zstd/dict.rs)
 
 ```text
 dict -- Zstandard dictionaries (RFC 8878 section 5)
@@ -47068,7 +47095,7 @@ frame's would be: a damaged dictionary is refused, never a panic.
 
 ### `compress/zstd/enc.rs`
 
-Source: [`lib/compress/zstd/enc.rs`](../lib/compress/zstd/enc.rs)
+Source: [`lib/compress/zstd/enc.rs`](../../../lib/compress/zstd/enc.rs)
 
 ```text
 enc -- the zstd encoder: one frame with content size and checksum, blocks of 128 KiB.
@@ -47098,7 +47125,7 @@ can reach into it.
 
 ### `compress/zstd/sdec.rs`
 
-Source: [`lib/compress/zstd/sdec.rs`](../lib/compress/zstd/sdec.rs)
+Source: [`lib/compress/zstd/sdec.rs`](../../../lib/compress/zstd/sdec.rs)
 
 ```text
 zstd::sdec -- zstd::Decoder, Zstandard frames in pieces
@@ -47139,7 +47166,7 @@ dictionary (with_dictionary), its content stands before the frame's output (not 
 
 ### `compress/zstd/senc.rs`
 
-Source: [`lib/compress/zstd/senc.rs`](../lib/compress/zstd/senc.rs)
+Source: [`lib/compress/zstd/senc.rs`](../../../lib/compress/zstd/senc.rs)
 
 ```text
 zstd::senc -- zstd::Encoder, one Zstandard frame in pieces
@@ -47171,7 +47198,7 @@ window and 4 MiB; the tables move with it.
 
 ## datastore
 
-*an embedded journal database: JSON collections, transactions, snapshots, crash recovery, secondary indexes, encryption at rest* -- crate root [`lib/datastore/lib.rs`](../lib/datastore/lib.rs)
+*an embedded journal database: JSON collections, transactions, snapshots, crash recovery, secondary indexes, encryption at rest* -- crate root [`lib/datastore/lib.rs`](../../../lib/datastore/lib.rs)
 
 ```text
 datastore -- an embedded, crash-safe store for one server process: collections of JSON
@@ -47395,7 +47422,7 @@ open).
 
 ### `datastore/index.rs`
 
-Source: [`lib/datastore/index.rs`](../lib/datastore/index.rs)
+Source: [`lib/datastore/index.rs`](../../../lib/datastore/index.rs)
 
 ```text
 index -- secondary indexes of a collection: keys of a record (a field, or a function of the
@@ -47469,7 +47496,7 @@ none (the record is not in the index).
 
 ### `datastore/journal.rs`
 
-Source: [`lib/datastore/journal.rs`](../lib/datastore/journal.rs)
+Source: [`lib/datastore/journal.rs`](../../../lib/datastore/journal.rs)
 
 ```text
 journal -- append-only logs of JSON lines, one file per name and month
@@ -47513,7 +47540,7 @@ Journal::rekey rewrites the files for another key, or none.
 
 ## netio
 
-*HTTP/1.1 server and client, TLS 1.3 subset, X.509 of a private CA, SSH-2, DNS* -- crate root [`lib/netio/lib.rs`](../lib/netio/lib.rs)
+*HTTP/1.1 server and client, TLS 1.3 subset, X.509 of a private CA, SSH-2, DNS* -- crate root [`lib/netio/lib.rs`](../../../lib/netio/lib.rs)
 
 ```text
 netio -- network protocols on top of plat::net
@@ -47584,7 +47611,7 @@ Re-exports: `x509::der`
 
 ### `netio/acme.rs`
 
-Source: [`lib/netio/acme.rs`](../lib/netio/acme.rs)
+Source: [`lib/netio/acme.rs`](../../../lib/netio/acme.rs)
 
 ```text
 acme -- certificates from a CA that speaks ACME (RFC 8555): Let's Encrypt, ZeroSSL, Google
@@ -47897,7 +47924,7 @@ MAX_CHAIN: usize = 1 << 20
 
 ### `netio/client.rs`
 
-Source: [`lib/netio/client.rs`](../lib/netio/client.rs)
+Source: [`lib/netio/client.rs`](../../../lib/netio/client.rs)
 
 ```text
 client -- a blocking HTTP/1.1 client
@@ -48067,7 +48094,7 @@ that ends past the deadline, done or failed, is TimedOut).
 
 ### `netio/dane.rs`
 
-Source: [`lib/netio/dane.rs`](../lib/netio/dane.rs)
+Source: [`lib/netio/dane.rs`](../../../lib/netio/dane.rs)
 
 ```text
 dane -- TLS servers authenticated by TLSA records that DNSSEC vouches for (RFC 6698, 7671)
@@ -48168,7 +48195,7 @@ MATCH_SHA512: u8 = 2
 
 ### `netio/dns/mod.rs`
 
-Source: [`lib/netio/dns/mod.rs`](../lib/netio/dns/mod.rs)
+Source: [`lib/netio/dns/mod.rs`](../../../lib/netio/dns/mod.rs)
 
 ```text
 dns -- host names to addresses, and the records of any type
@@ -48385,7 +48412,7 @@ BOGUS: i32 = -6
 
 ### `netio/dns/resolver.rs`
 
-Source: [`lib/netio/dns/resolver.rs`](../lib/netio/dns/resolver.rs)
+Source: [`lib/netio/dns/resolver.rs`](../../../lib/netio/dns/resolver.rs)
 
 ```text
 the resolver: queries over UDP and TCP and the encrypted transports, answers bound to their
@@ -48429,7 +48456,7 @@ question (read_reply), the search list, the cache
 
 ### `netio/dns/secure.rs`
 
-Source: [`lib/netio/dns/secure.rs`](../lib/netio/dns/secure.rs)
+Source: [`lib/netio/dns/secure.rs`](../../../lib/netio/dns/secure.rs)
 
 ```text
 encrypted name servers: DNS over TLS (RFC 7858) and over HTTPS (RFC 8484)
@@ -48455,7 +48482,7 @@ encrypted name servers: DNS over TLS (RFC 7858) and over HTTPS (RFC 8484)
 
 ### `netio/http.rs`
 
-Source: [`lib/netio/http.rs`](../lib/netio/http.rs)
+Source: [`lib/netio/http.rs`](../../../lib/netio/http.rs)
 
 ```text
 http -- HTTP/1.1 messages and their wire format
@@ -48610,7 +48637,7 @@ MAX_HEADERS: usize = 100
 
 ### `netio/mdns/mod.rs`
 
-Source: [`lib/netio/mdns/mod.rs`](../lib/netio/mdns/mod.rs)
+Source: [`lib/netio/mdns/mod.rs`](../../../lib/netio/mdns/mod.rs)
 
 ```text
 mdns -- Multicast DNS (RFC 6762) and DNS-Based Service Discovery (RFC 6763) on the local link
@@ -48771,7 +48798,7 @@ MAX_HEARD: usize = 4096
 
 ### `netio/mdns/engine.rs`
 
-Source: [`lib/netio/mdns/engine.rs`](../lib/netio/mdns/engine.rs)
+Source: [`lib/netio/mdns/engine.rs`](../../../lib/netio/mdns/engine.rs)
 
 ```text
 engine -- mDNS (RFC 6762) and the records of DNS-SD (RFC 6763) without I/O: what a responder
@@ -48947,7 +48974,7 @@ SERVICES: &str = "_services._dns-sd._udp.local"
 
 ### `netio/mdns/run.rs`
 
-Source: [`lib/netio/mdns/run.rs`](../lib/netio/mdns/run.rs)
+Source: [`lib/netio/mdns/run.rs`](../../../lib/netio/mdns/run.rs)
 
 ```text
 run -- the engine on plat's sockets: port 5353 shared, both groups joined on every interface,
@@ -49014,7 +49041,7 @@ one thread per family that receives and runs the timers (see mod.rs)
 
 ### `netio/ocsp.rs`
 
-Source: [`lib/netio/ocsp.rs`](../lib/netio/ocsp.rs)
+Source: [`lib/netio/ocsp.rs`](../../../lib/netio/ocsp.rs)
 
 ```text
 ocsp -- OCSP over HTTP (RFC 6960 A.1, RFC 5019): a certificate's status from its CA's
@@ -49054,7 +49081,7 @@ RETRY_S: i64 = 3600
 
 ### `netio/pem.rs`
 
-Source: [`lib/netio/pem.rs`](../lib/netio/pem.rs)
+Source: [`lib/netio/pem.rs`](../../../lib/netio/pem.rs)
 
 ```text
 pem -- "-----BEGIN LABEL-----" blocks (RFC 7468): each marker on a line of its own
@@ -49073,7 +49100,7 @@ pem -- "-----BEGIN LABEL-----" blocks (RFC 7468): each marker on a line of its o
 
 ### `netio/proxy.rs`
 
-Source: [`lib/netio/proxy.rs`](../lib/netio/proxy.rs)
+Source: [`lib/netio/proxy.rs`](../../../lib/netio/proxy.rs)
 
 ```text
 proxy -- which HTTP proxy a request goes through (Client::with_proxy)
@@ -49142,7 +49169,7 @@ may end in ":port".
 
 ### `netio/roots.rs`
 
-Source: [`lib/netio/roots.rs`](../lib/netio/roots.rs)
+Source: [`lib/netio/roots.rs`](../../../lib/netio/roots.rs)
 
 ```text
 roots -- the system's certificate authorities for TLS clients of public servers
@@ -49200,7 +49227,7 @@ Re-exports: `plat::certs::{Reason, Refused}`
 
 ### `netio/server.rs`
 
-Source: [`lib/netio/server.rs`](../lib/netio/server.rs)
+Source: [`lib/netio/server.rs`](../../../lib/netio/server.rs)
 
 ```text
 server -- a blocking HTTP/1.1 server: one accept thread, a pool of worker threads, each
@@ -49258,7 +49285,7 @@ MIN_BODY_RATE: u32 = 1024
 
 ### `netio/smtp.rs`
 
-Source: [`lib/netio/smtp.rs`](../lib/netio/smtp.rs)
+Source: [`lib/netio/smtp.rs`](../../../lib/netio/smtp.rs)
 
 ```text
 smtp -- sending mail (RFC 5321) for notifications
@@ -49314,7 +49341,7 @@ for a company's own); after STARTTLS nothing the server sent before the switch i
 
 ### `netio/ssh.rs`
 
-Source: [`lib/netio/ssh.rs`](../lib/netio/ssh.rs)
+Source: [`lib/netio/ssh.rs`](../../../lib/netio/ssh.rs)
 
 ```text
 ssh -- an SSH-2 client on a socket, on netpkt::ssh's core (RFC 4251 to 4254, 8308, 8709, 8731,
@@ -49503,7 +49530,7 @@ Re-exports: `netpkt::ssh::{fingerprint, known_host_name, HostStatus, KeyFileErro
 
 ### `netio/tls/mod.rs`
 
-Source: [`lib/netio/tls/mod.rs`](../lib/netio/tls/mod.rs)
+Source: [`lib/netio/tls/mod.rs`](../../../lib/netio/tls/mod.rs)
 
 ```text
 tls -- TLS 1.3 servers and clients, and TLS 1.2 towards public servers (RFC 8446, 5246)
@@ -49705,7 +49732,7 @@ conn.rs is the I/O-free core (feed bytes, take bytes); this file drives it over 
 
 ### `netio/tls/conn.rs`
 
-Source: [`lib/netio/tls/conn.rs`](../lib/netio/tls/conn.rs)
+Source: [`lib/netio/tls/conn.rs`](../../../lib/netio/tls/conn.rs)
 
 ```text
 conn -- the TLS handshake and the record stream, without I/O
@@ -49833,7 +49860,7 @@ AL_NO_APPLICATION_PROTOCOL: u8 = 120
 
 ### `netio/tls/keysched.rs`
 
-Source: [`lib/netio/tls/keysched.rs`](../lib/netio/tls/keysched.rs)
+Source: [`lib/netio/tls/keysched.rs`](../../../lib/netio/tls/keysched.rs)
 
 ```text
 keysched -- the TLS 1.3 key schedule (RFC 8446 7.1) with the hash of the cipher suite (SHA-256
@@ -49907,7 +49934,7 @@ SHA-256 and SHA-384, and the Transcript keeps those two only
 
 ### `netio/tls/kx.rs`
 
-Source: [`lib/netio/tls/kx.rs`](../lib/netio/tls/kx.rs)
+Source: [`lib/netio/tls/kx.rs`](../../../lib/netio/tls/kx.rs)
 
 ```text
 kx -- the key exchange groups of TLS: X25519, P-256 and P-384 (ECDHE: RFC 8446 4.2.8.2, RFC
@@ -49960,7 +49987,7 @@ GROUPS: [u16; 6] = [X25519_MLKEM768, X25519, SECP256R1, SECP384R1, SECP256R1 ...
 
 ### `netio/tls/record.rs`
 
-Source: [`lib/netio/tls/record.rs`](../lib/netio/tls/record.rs)
+Source: [`lib/netio/tls/record.rs`](../../../lib/netio/tls/record.rs)
 
 ```text
 record -- the TLS record layer: TLS 1.3 (RFC 8446) and, for public servers, TLS 1.2 (RFC
@@ -50028,7 +50055,7 @@ ECDHE_ECDSA_CHACHA20: u16 = 0xCCA9
 
 ### `netio/tls/session.rs`
 
-Source: [`lib/netio/tls/session.rs`](../lib/netio/tls/session.rs)
+Source: [`lib/netio/tls/session.rs`](../../../lib/netio/tls/session.rs)
 
 ```text
 session -- TLS 1.3 resumption (RFC 8446 2.2, 4.6.1): a server's tickets, a client's sessions,
@@ -50120,7 +50147,7 @@ FRESH_WINDOW_MS: i64 = 10_000
 
 ### `netio/tls/staple.rs`
 
-Source: [`lib/netio/tls/staple.rs`](../lib/netio/tls/staple.rs)
+Source: [`lib/netio/tls/staple.rs`](../../../lib/netio/tls/staple.rs)
 
 ```text
 staple -- the OCSP responses a server staples (RFC 6066 8, RFC 8446 4.4.2.1)
@@ -50170,7 +50197,7 @@ MAX_STAPLE: usize = 32 * 1024
 
 ### `netio/trust.rs`
 
-Source: [`lib/netio/trust.rs`](../lib/netio/trust.rs)
+Source: [`lib/netio/trust.rs`](../../../lib/netio/trust.rs)
 
 ```text
 trust -- https to a server with its own private CA (Ed25519): the client either has the CA
@@ -50224,7 +50251,7 @@ UNTRUSTED: &str = "untrusted-ca"
 
 ### `netio/url.rs`
 
-Source: [`lib/netio/url.rs`](../lib/netio/url.rs)
+Source: [`lib/netio/url.rs`](../../../lib/netio/url.rs)
 
 ```text
 url -- absolute http(s) URLs, references resolved against them, percent encoding, query
@@ -50287,7 +50314,7 @@ dropped (it never goes to a server).
 
 ### `netio/ws.rs`
 
-Source: [`lib/netio/ws.rs`](../lib/netio/ws.rs)
+Source: [`lib/netio/ws.rs`](../../../lib/netio/ws.rs)
 
 ```text
 ws -- WebSocket (RFC 6455): the frame codec, the server side in netio's HTTP server, a client (G7d);
@@ -50593,7 +50620,7 @@ CLOSE_INTERNAL: u16 = 1011
 
 ## netpkt
 
-*network packets byte for byte: addresses, checksums, Ethernet to TCP codecs, DHCP, DNS, NTP, syslog, SNMP, SSH, TLS 1.3, EAP and IMAP without I/O, X.509, cookies, URI references, a dissector, pcapng* -- crate root [`lib/netpkt/lib.rs`](../lib/netpkt/lib.rs)
+*network packets byte for byte: addresses, checksums, Ethernet to TCP codecs, DHCP, DNS, NTP, syslog, SNMP, SSH, TLS 1.3, EAP and IMAP without I/O, X.509, cookies, URI references, a dissector, pcapng* -- crate root [`lib/netpkt/lib.rs`](../../../lib/netpkt/lib.rs)
 
 ```text
 netpkt -- network packets byte for byte: addresses, checksums, header codecs, a dissector
@@ -50723,7 +50750,7 @@ fields are big endian (network order); be16 / be32 / put16 / put32 below read an
 
 ### `netpkt/addr.rs`
 
-Source: [`lib/netpkt/addr.rs`](../lib/netpkt/addr.rs)
+Source: [`lib/netpkt/addr.rs`](../../../lib/netpkt/addr.rs)
 
 ```text
 addr -- link and network addresses: MAC, IPv4, IPv6, prefixes
@@ -50919,7 +50946,7 @@ These are value types for packets, not OS socket addresses (those are plat::net'
 
 ### `netpkt/arp.rs`
 
-Source: [`lib/netpkt/arp.rs`](../lib/netpkt/arp.rs)
+Source: [`lib/netpkt/arp.rs`](../../../lib/netpkt/arp.rs)
 
 ```text
 arp -- the Address Resolution Protocol for IPv4 over Ethernet (RFC 826, 5227)
@@ -50975,7 +51002,7 @@ OP_REPLY: u16 = 2
 
 ### `netpkt/checksum.rs`
 
-Source: [`lib/netpkt/checksum.rs`](../lib/netpkt/checksum.rs)
+Source: [`lib/netpkt/checksum.rs`](../../../lib/netpkt/checksum.rs)
 
 ```text
 checksum -- the Internet checksum (RFC 1071, 1624) and the Ethernet CRC-32
@@ -51026,7 +51053,7 @@ checksum -- the Internet checksum (RFC 1071, 1624) and the Ethernet CRC-32
 
 ### `netpkt/decode.rs`
 
-Source: [`lib/netpkt/decode.rs`](../lib/netpkt/decode.rs)
+Source: [`lib/netpkt/decode.rs`](../../../lib/netpkt/decode.rs)
 
 ```text
 decode -- dissects a frame into layers for packet inspectors and event filters
@@ -51241,7 +51268,7 @@ P_TELNET: u32 = 1 << 29
 
 ### `netpkt/dhcp.rs`
 
-Source: [`lib/netpkt/dhcp.rs`](../lib/netpkt/dhcp.rs)
+Source: [`lib/netpkt/dhcp.rs`](../../../lib/netpkt/dhcp.rs)
 
 ```text
 dhcp -- the Dynamic Host Configuration Protocol for IPv4 (RFC 2131; options RFC 2132, long
@@ -51440,7 +51467,7 @@ RELAY_REMOTE_ID: u8 = 2
 
 ### `netpkt/dns.rs`
 
-Source: [`lib/netpkt/dns.rs`](../lib/netpkt/dns.rs)
+Source: [`lib/netpkt/dns.rs`](../../../lib/netpkt/dns.rs)
 
 ```text
 dns -- the Domain Name System message format (RFC 1035; AAAA RFC 3596; negative answers
@@ -51814,7 +51841,7 @@ RCODE_BADVERS: u16 = 16
 
 ### `netpkt/dnssec.rs`
 
-Source: [`lib/netpkt/dnssec.rs`](../lib/netpkt/dnssec.rs)
+Source: [`lib/netpkt/dnssec.rs`](../../../lib/netpkt/dnssec.rs)
 
 ```text
 dnssec -- DNSSEC's checks without I/O (RFC 4033-4035, 5155, 6840, 8624, 9276, 9824, 9905):
@@ -52031,7 +52058,7 @@ NSEC3_MAX_RECORDS: usize = 32
 
 ### `netpkt/eth.rs`
 
-Source: [`lib/netpkt/eth.rs`](../lib/netpkt/eth.rs)
+Source: [`lib/netpkt/eth.rs`](../../../lib/netpkt/eth.rs)
 
 ```text
 eth -- Ethernet II frames, IEEE 802.1Q tags and 802.2 LLC
@@ -52154,7 +52181,7 @@ SAP_STP: u8 = 0x42
 
 ### `netpkt/icmp.rs`
 
-Source: [`lib/netpkt/icmp.rs`](../lib/netpkt/icmp.rs)
+Source: [`lib/netpkt/icmp.rs`](../../../lib/netpkt/icmp.rs)
 
 ```text
 icmp -- ICMP for IPv4 (RFC 792, 1191, 1812)
@@ -52232,7 +52259,7 @@ EXCEEDED_REASSEMBLY: u8 = 1
 
 ### `netpkt/ipv4.rs`
 
-Source: [`lib/netpkt/ipv4.rs`](../lib/netpkt/ipv4.rs)
+Source: [`lib/netpkt/ipv4.rs`](../../../lib/netpkt/ipv4.rs)
 
 ```text
 ipv4 -- the IPv4 header (RFC 791), fragmentation and reassembly
@@ -52356,7 +52383,7 @@ PROTO_VRRP: u8 = 112
 
 ### `netpkt/ipv6.rs`
 
-Source: [`lib/netpkt/ipv6.rs`](../lib/netpkt/ipv6.rs)
+Source: [`lib/netpkt/ipv6.rs`](../../../lib/netpkt/ipv6.rs)
 
 ```text
 ipv6 -- the IPv6 fixed header (RFC 8200), the walk over extension headers, the fragment
@@ -52512,7 +52539,7 @@ NH_DSTOPTS: u8 = 60
 
 ### `netpkt/ntp.rs`
 
-Source: [`lib/netpkt/ntp.rs`](../lib/netpkt/ntp.rs)
+Source: [`lib/netpkt/ntp.rs`](../../../lib/netpkt/ntp.rs)
 
 ```text
 ntp -- the Network Time Protocol packet (RFC 5905: the 48-byte header; extension fields and
@@ -52610,7 +52637,7 @@ LI_ALARM: u8 = 3
 
 ### `netpkt/pcapng.rs`
 
-Source: [`lib/netpkt/pcapng.rs`](../lib/netpkt/pcapng.rs)
+Source: [`lib/netpkt/pcapng.rs`](../../../lib/netpkt/pcapng.rs)
 
 ```text
 pcapng -- capture files in the pcapng format (IETF draft-ietf-opsawg-pcapng), as Wireshark
@@ -52683,7 +52710,7 @@ LINKTYPE_C_HDLC: u16 = 104
 
 ### `netpkt/pkt.rs`
 
-Source: [`lib/netpkt/pkt.rs`](../lib/netpkt/pkt.rs)
+Source: [`lib/netpkt/pkt.rs`](../../../lib/netpkt/pkt.rs)
 
 ```text
 pkt -- a packet buffer with headroom: headers are prepended in place
@@ -52731,7 +52758,7 @@ HEADROOM: usize = 144
 
 ### `netpkt/syslog.rs`
 
-Source: [`lib/netpkt/syslog.rs`](../lib/netpkt/syslog.rs)
+Source: [`lib/netpkt/syslog.rs`](../../../lib/netpkt/syslog.rs)
 
 ```text
 syslog -- syslog messages over UDP as BSD and Linux systems (RFC 3164) and Cisco IOS send
@@ -52797,7 +52824,7 @@ FAC_LOCAL7: u8 = 23
 
 ### `netpkt/tcp.rs`
 
-Source: [`lib/netpkt/tcp.rs`](../lib/netpkt/tcp.rs)
+Source: [`lib/netpkt/tcp.rs`](../../../lib/netpkt/tcp.rs)
 
 ```text
 tcp -- the TCP header and its options (RFC 9293, 7323, 2018)
@@ -52913,7 +52940,7 @@ OPT_TS: u8 = 8
 
 ### `netpkt/udp.rs`
 
-Source: [`lib/netpkt/udp.rs`](../lib/netpkt/udp.rs)
+Source: [`lib/netpkt/udp.rs`](../../../lib/netpkt/udp.rs)
 
 ```text
 udp -- the User Datagram Protocol (RFC 768, RFC 8200 8.1)
@@ -52973,7 +53000,7 @@ PORT_DHCPV6_SERVER: u16 = 547
 
 ### `netpkt/http.rs`
 
-Source: [`lib/netpkt/http.rs`](../lib/netpkt/http.rs)
+Source: [`lib/netpkt/http.rs`](../../../lib/netpkt/http.rs)
 
 ```text
 http -- HTTP/1.1 messages byte for byte without I/O: an incremental parser that takes the
@@ -53193,7 +53220,7 @@ LAST_CHUNK: &[u8] = b"0\r\n\r\n"
 
 ### `netpkt/stp.rs`
 
-Source: [`lib/netpkt/stp.rs`](../lib/netpkt/stp.rs)
+Source: [`lib/netpkt/stp.rs`](../../../lib/netpkt/stp.rs)
 
 ```text
 stp -- Bridge Protocol Data Units of the spanning tree protocols: Configuration and Topology
@@ -53374,7 +53401,7 @@ F_TCA: u8 = 0x80
 
 ### `netpkt/rip.rs`
 
-Source: [`lib/netpkt/rip.rs`](../lib/netpkt/rip.rs)
+Source: [`lib/netpkt/rip.rs`](../../../lib/netpkt/rip.rs)
 
 ```text
 rip -- Routing Information Protocol messages (UDP port 520): version 2 after RFC 2453 and
@@ -53510,7 +53537,7 @@ GROUP: Ipv4 = Ipv4([224, 0, 0, 9])
 
 ### `netpkt/nat.rs`
 
-Source: [`lib/netpkt/nat.rs`](../lib/netpkt/nat.rs)
+Source: [`lib/netpkt/nat.rs`](../../../lib/netpkt/nat.rs)
 
 ```text
 nat -- address and port translation of IPv4 packets in place (RFC 3022): addresses, TCP and
@@ -53589,7 +53616,7 @@ covers, so the old and new words are enough (checksum::update).
 
 ### `netpkt/icmpv6.rs`
 
-Source: [`lib/netpkt/icmpv6.rs`](../lib/netpkt/icmpv6.rs)
+Source: [`lib/netpkt/icmpv6.rs`](../../../lib/netpkt/icmpv6.rs)
 
 ```text
 icmpv6 -- ICMP for IPv6 (RFC 4443) and the messages of Neighbor Discovery (RFC 4861)
@@ -53821,7 +53848,7 @@ INFINITE: u32 = 0xFFFF_FFFF
 
 ### `netpkt/ospf.rs`
 
-Source: [`lib/netpkt/ospf.rs`](../lib/netpkt/ospf.rs)
+Source: [`lib/netpkt/ospf.rs`](../../../lib/netpkt/ospf.rs)
 
 ```text
 ospf -- OSPF version 2 packets and LSAs byte for byte (RFC 2328 appendix A): the 24-byte
@@ -54149,7 +54176,7 @@ MAX_SEQ: u32 = 0x7FFF_FFFF
 
 ### `netpkt/addrsel.rs`
 
-Source: [`lib/netpkt/addrsel.rs`](../lib/netpkt/addrsel.rs)
+Source: [`lib/netpkt/addrsel.rs`](../../../lib/netpkt/addrsel.rs)
 
 ```text
 addrsel -- destination address selection after RFC 6724: the scope of an address, the
@@ -54217,7 +54244,7 @@ SCOPE_GLOBAL: u8 = 14
 
 ### `netpkt/eapol.rs`
 
-Source: [`lib/netpkt/eapol.rs`](../lib/netpkt/eapol.rs)
+Source: [`lib/netpkt/eapol.rs`](../../../lib/netpkt/eapol.rs)
 
 ```text
 eapol -- EAPOL frames (IEEE 802.1X-2004 clause 11) with the EAPOL-Key body of IEEE 802.11-2020
@@ -54397,7 +54424,7 @@ KDE_IGTK: u8 = 9
 
 ### `netpkt/bgp.rs`
 
-Source: [`lib/netpkt/bgp.rs`](../lib/netpkt/bgp.rs)
+Source: [`lib/netpkt/bgp.rs`](../../../lib/netpkt/bgp.rs)
 
 ```text
 bgp -- BGP-4 messages byte for byte (RFC 4271): the 19-byte header with its marker, OPEN with
@@ -54763,7 +54790,7 @@ CE_RESOURCES: u8 = 8
 
 ### `netpkt/tftp.rs`
 
-Source: [`lib/netpkt/tftp.rs`](../lib/netpkt/tftp.rs)
+Source: [`lib/netpkt/tftp.rs`](../../../lib/netpkt/tftp.rs)
 
 ```text
 tftp -- Trivial File Transfer Protocol packets (UDP port 69, RFC 1350) with the option
@@ -54893,7 +54920,7 @@ ERR_OPTION: u16 = 8
 
 ### `netpkt/ftp.rs`
 
-Source: [`lib/netpkt/ftp.rs`](../lib/netpkt/ftp.rs)
+Source: [`lib/netpkt/ftp.rs`](../../../lib/netpkt/ftp.rs)
 
 ```text
 ftp -- the control connection of the File Transfer Protocol (TCP port 21, RFC 959): command
@@ -55004,7 +55031,7 @@ PORT_FTP_DATA: u16 = 20
 
 ### `netpkt/smtp.rs`
 
-Source: [`lib/netpkt/smtp.rs`](../lib/netpkt/smtp.rs)
+Source: [`lib/netpkt/smtp.rs`](../../../lib/netpkt/smtp.rs)
 
 ```text
 smtp -- the Simple Mail Transfer Protocol (RFC 5321) with the service extensions of EHLO that
@@ -55192,7 +55219,7 @@ LOGIN_PASS: &str = "UGFzc3dvcmQ6"
 
 ### `netpkt/pop3.rs`
 
-Source: [`lib/netpkt/pop3.rs`](../lib/netpkt/pop3.rs)
+Source: [`lib/netpkt/pop3.rs`](../../../lib/netpkt/pop3.rs)
 
 ```text
 pop3 -- the Post Office Protocol version 3 (RFC 1939) with its optional commands UIDL, TOP
@@ -55281,7 +55308,7 @@ PORT_POP3: u16 = 110
 
 ### `netpkt/imf.rs`
 
-Source: [`lib/netpkt/imf.rs`](../lib/netpkt/imf.rs)
+Source: [`lib/netpkt/imf.rs`](../../../lib/netpkt/imf.rs)
 
 ```text
 imf -- Internet messages (RFC 5322) with the part of MIME (RFC 2045, 2046, 2047) that plain
@@ -55476,7 +55503,7 @@ part, other parts (attachments) are named but not decoded.
 
 ### `netpkt/ber.rs`
 
-Source: [`lib/netpkt/ber.rs`](../lib/netpkt/ber.rs)
+Source: [`lib/netpkt/ber.rs`](../../../lib/netpkt/ber.rs)
 
 ```text
 ber -- the Basic Encoding Rules of ASN.1 (X.690) as SNMP uses them (RFC 3417 section 8): the
@@ -55713,7 +55740,7 @@ OID_MAX: usize = 128
 
 ### `netpkt/snmp.rs`
 
-Source: [`lib/netpkt/snmp.rs`](../lib/netpkt/snmp.rs)
+Source: [`lib/netpkt/snmp.rs`](../../../lib/netpkt/snmp.rs)
 
 ```text
 snmp -- SNMP messages of version 1 (RFC 1157) and version 2c (RFC 1901, RFC 3416): the
@@ -55947,7 +55974,7 @@ IF_OPER_STATUS: [u32; 10] = [1, 3, 6, 1, 2, 1, 2, 2, 1, 8]
 
 ### `netpkt/mib.rs`
 
-Source: [`lib/netpkt/mib.rs`](../lib/netpkt/mib.rs)
+Source: [`lib/netpkt/mib.rs`](../../../lib/netpkt/mib.rs)
 
 ```text
 mib -- a small built-in MIB: the objects of SNMPv2-MIB (system, snmp, the notifications of
@@ -56075,7 +56102,7 @@ OBJECTS: &[Obj] = &[ node(SMI, "zeroDotZero", &[0, 0]), node(SMI, "iso", &[ ...
 
 ### `netpkt/telnet.rs`
 
-Source: [`lib/netpkt/telnet.rs`](../lib/netpkt/telnet.rs)
+Source: [`lib/netpkt/telnet.rs`](../../../lib/netpkt/telnet.rs)
 
 ```text
 telnet -- the bytes of the Telnet protocol (TCP port 23, RFC 854): commands after IAC, option
@@ -56234,7 +56261,7 @@ PORT: u16 = 23
 
 ### `netpkt/radius.rs`
 
-Source: [`lib/netpkt/radius.rs`](../lib/netpkt/radius.rs)
+Source: [`lib/netpkt/radius.rs`](../../../lib/netpkt/radius.rs)
 
 ```text
 radius -- RADIUS packets: authentication (RFC 2865), accounting (RFC 2866) and the
@@ -56586,7 +56613,7 @@ TERM_NAS_REBOOT: u32 = 11
 
 ### `netpkt/uri.rs`
 
-Source: [`lib/netpkt/uri.rs`](../lib/netpkt/uri.rs)
+Source: [`lib/netpkt/uri.rs`](../../../lib/netpkt/uri.rs)
 
 ```text
 uri -- URI references as RFC 3986 reads them: the generic parts of an address and the
@@ -56663,7 +56690,7 @@ rules (http's default port, say) and no I/O; netio::url is the socket side's abs
 
 ### `netpkt/ssh.rs`
 
-Source: [`lib/netpkt/ssh.rs`](../lib/netpkt/ssh.rs)
+Source: [`lib/netpkt/ssh.rs`](../../../lib/netpkt/ssh.rs)
 
 ```text
 ssh -- SSH version 2 without I/O (RFC 4250 to 4254, 4344, 5647, 5656, 8308, 8332, 8709, 8731,
@@ -57208,7 +57235,7 @@ MAX_BCRYPT_ROUNDS: u32 = 10_000
 
 ### `netpkt/snmpv3.rs`
 
-Source: [`lib/netpkt/snmpv3.rs`](../lib/netpkt/snmpv3.rs)
+Source: [`lib/netpkt/snmpv3.rs`](../../../lib/netpkt/snmpv3.rs)
 
 ```text
 snmpv3 -- SNMPv3 messages with the User-based Security Model (RFC 3412, RFC 3414), AES-128 for
@@ -57392,7 +57419,7 @@ UNKNOWN_CONTEXTS: [u32; 10] = [1, 3, 6, 1, 6, 3, 12, 1, 5, 0]
 
 ### `netpkt/eap.rs`
 
-Source: [`lib/netpkt/eap.rs`](../lib/netpkt/eap.rs)
+Source: [`lib/netpkt/eap.rs`](../../../lib/netpkt/eap.rs)
 
 ```text
 eap -- EAP packets (RFC 3748): Request, Response, Success and Failure with the types Identity,
@@ -57531,7 +57558,7 @@ PWD_SCALAR: usize = 32
 
 ### `netpkt/imap.rs`
 
-Source: [`lib/netpkt/imap.rs`](../lib/netpkt/imap.rs)
+Source: [`lib/netpkt/imap.rs`](../../../lib/netpkt/imap.rs)
 
 ```text
 imap -- IMAP without I/O (a subset of RFC 9051 and RFC 3501): command and response lines with
@@ -57776,7 +57803,7 @@ RECENT: &str = "\\Recent"
 
 ### `netpkt/cookie.rs`
 
-Source: [`lib/netpkt/cookie.rs`](../lib/netpkt/cookie.rs)
+Source: [`lib/netpkt/cookie.rs`](../../../lib/netpkt/cookie.rs)
 
 ```text
 cookie -- HTTP cookies as RFC 6265 reads them: what a Set-Cookie header says, what a user agent
@@ -57945,7 +57972,7 @@ MAX_COOKIES: usize = 500
 
 ### `netpkt/psl.rs`
 
-Source: [`lib/netpkt/psl.rs`](../lib/netpkt/psl.rs)
+Source: [`lib/netpkt/psl.rs`](../../../lib/netpkt/psl.rs)
 
 ```text
 psl -- the Public Suffix List (publicsuffix.org): where a name stops being one that a single
@@ -57983,7 +58010,7 @@ LIST_DATE: &str = data::DATE
 
 ### `netpkt/x509.rs`
 
-Source: [`lib/netpkt/x509.rs`](../lib/netpkt/x509.rs)
+Source: [`lib/netpkt/x509.rs`](../../../lib/netpkt/x509.rs)
 
 ```text
 x509 -- netpkt's view of JFLib's certificates: the crate jflib-x509, which netio uses as well
@@ -58023,7 +58050,7 @@ F_BAD_SIGNATURE: u32 = 1 << 5
 
 ### `netpkt/tls.rs`
 
-Source: [`lib/netpkt/tls.rs`](../lib/netpkt/tls.rs)
+Source: [`lib/netpkt/tls.rs`](../../../lib/netpkt/tls.rs)
 
 ```text
 tls -- TLS 1.3 without I/O (RFC 8446): a core for both sides of a connection: feed it the bytes
@@ -58224,7 +58251,7 @@ MAX_RECORD: usize = MAX_PLAIN + 256
 
 ## eapm
 
-*EAP-MD5 and EAP-PWD as peer and server state machines without I/O* -- crate root [`lib/eapm/lib.rs`](../lib/eapm/lib.rs)
+*EAP-MD5 and EAP-PWD as peer and server state machines without I/O* -- crate root [`lib/eapm/lib.rs`](../../../lib/eapm/lib.rs)
 
 ```text
 eapm -- EAP methods as state machines without I/O: the peer and the server of EAP-MD5 and
@@ -58323,9 +58350,501 @@ goes on to the one a Nak names if it has it; with none left, it answers with Fai
 - **`fn on_packet(&mut self, b: &[u8], lookup: &dyn Fn(&str) -> Option<String>, rnd: Rnd) -> ServerOut`**
   a Response; `lookup` gives a user's password, `rnd` the random bytes
 
+## netfs
+
+*files on servers: S3 (SigV4) and WebDAV clients on netio, ranges, checked listings* -- crate root [`lib/netfs/src/lib.rs`](../../../lib/netfs/src/lib.rs)
+
+```text
+netfs -- remote files: clients for S3 and the other object stores that speak its API (SigV4)
+and for WebDAV, on netio's HTTP client
+
+  dav        Dav::new(Config, netio::client::Client): get, get_range, put, mkcol, move_to,
+             delete (delete_if), list (PROPFIND Depth 1, checked like S3's listings), stat,
+             lock / refresh / unlock, options (its classes); Basic authentication (over https
+             or to this machine, never in the clear to another)
+  s3         Bucket::new(Config, netio::client::Client): get, get_range, head, put, delete
+             (put_if / delete_if), list (ListObjectsV2, every page; a listing found broken
+             is an error, never a part of one -- one whose server counts less in KeyCount
+             than S3 can leave keys out unseen, s3's header), the server's clock;
+             Config::aws(region, bucket, credentials) or Config::path_style(endpoint, ..)
+             for MinIO, Ceph, Garage, R2 ...
+  sigv4      AWS Signature Version 4 on the headers: Credentials, sign, its steps
+  Error      what a call of this crate ends with (NotFound, Exists, Locked, Denied, Server,
+             Protocol, Http, Stopped)
+  Retry      how often an idempotent request is tried again after a transient failure (the
+             connection, 500 / 502 / 503 / 504, 429, S3's SlowDown) and how long it waits;
+             the _if calls ask the caller before every try, the first too (a write it may no
+             longer make, its lock lost meanwhile, is not made: Stopped before the first try,
+             the error of the try before after a failed one) -- except netio's own resend
+             on a pooled connection: such callers want a client without a pool.  A repeated
+             write is safe only without another writer of the same name: a put whose answer
+             was lost and is sent again replaces what another wrote meanwhile (Retry::NONE
+             and a client without a pool send every request once; its answer lost, what
+             happened is still not known)
+  http_time  an HTTP date in the three forms a recipient reads (IMF-fixdate, RFC 850,
+             asctime), every field in range
+
+The client is the caller's: TLS trust (netio::trust::system_connector), proxies, the
+connection pool and the timeouts and deadline of each request are set there.  A client of
+this crate turns off its redirects and the decoding of Content-Encoding (bytes stay as they
+are stored) and keeps its max_body: an answer larger than that is Error::Http(TooLarge).
+
+Nothing a server answers is trusted further than it is checked: lengths against
+Content-Length and Content-Range, every page of a listing against the prefix asked for and the
+tokens before it, every entry of a PROPFIND against the folder asked for, sizes and times
+parsed strictly.  A body that ends early, a range that is
+not the one asked for and a listing that is cut short where it can be seen are errors (an S3
+page without KeyCount, or one counting the keys alone, can leave entries out unseen).
+```
+
+### `netfs` crate root
+
+- **`enum Error`**
+  how a call of this crate fails
+  - `NotFound` -- the object (file) is not there
+  - `Exists` -- what is to be made is there already (WebDAV: MOVE without overwriting, 412)
+  - `Locked` -- another holds a lock on it (WebDAV 423)
+  - `Denied(String)` -- the credentials were refused or do not allow this (401, 403: the server's code)
+  - `Server { status: u16, code: String, message: String }` -- any other refusal of the server: its status and, where it sent them, its error code and
+    message
+  - `Protocol(String)` -- an answer that breaks the protocol: a listing cut short, a range that is not the one
+    asked for, a length that does not match, XML that does not parse
+  - `Http(HttpError)` -- the connection, TLS, the HTTP layer (netio's error)
+  - `Stopped` -- the caller's `go` said no before the first try: nothing was sent
+
+- **`type Result<T> = core::result::Result<T, Error>`**
+
+- **`struct Retry`**
+  Tries of an idempotent request after a transient failure: the connection (refused, reset,
+  timed out, an answer cut short), 500, 502, 503, 504, 429 and the codes a server names for
+  it (S3: SlowDown, InternalError, RequestTimeout).  The waits double from `first_ms` up to
+  `max_ms`, with a random part of up to a quarter, so clients that failed together do not
+  come back together.
+  - `attempts: u32` -- tries in all (1: none again)
+  - `first_ms: u32`
+  - `max_ms: u32`
+
+**`impl Retry`**
+
+- **`const NONE: Retry = Retry { attempts: 1, first_ms: 0, max_ms: 0 }`**
+  no second try
+- **`fn wait_ms(&self, n: u32) -> u32`**
+  the wait before try `n` (1 for the second one)
+- **`fn net_transient(e: &HttpError) -> bool`**
+  whether a failure of the connection is worth a second try
+- **`fn status_transient(status: u16) -> bool`**
+  whether a status is worth a second try
+
+- **`fn http_time(s: &str) -> Option<i64>`**
+  The seconds since 1970 of an HTTP date in one of the three forms a recipient reads (RFC 9110
+  5.6.7): IMF-fixdate ("Sun, 06 Nov 1994 08:49:37 GMT"), RFC 850 ("Sunday, 06-Nov-94 08:49:37
+  GMT", the year in 1970..2069) and asctime ("Sun Nov  6 08:49:37 1994").  None for anything
+  else -- also for a field out of range ("24:00:00", "30 Feb"), which would else count as a
+  moment after it.  Every field is read by its fixed width, so no number of any length reaches
+  any arithmetic; the weekday's name is not checked against the date.
+
+### `netfs/src/dav.rs`
+
+Source: [`lib/netfs/src/dav.rs`](../../../lib/netfs/src/dav.rs)
+
+```text
+dav -- a WebDAV client (RFC 4918) on netio's HTTP client: files and folders below a base URL
+(Nextcloud, ownCloud, Apache mod_dav, nginx, rclone serve webdav, a NAS, ...)
+
+  Config::new(base, user, password)  Basic authentication when user is not empty: over https,
+                                     or http to this machine (loopback, localhost); to another
+                                     machine over http every request is refused unsent
+                                     (https by netio's own test: "HTTPS" set by hand is http)
+  Dav::new(config, client) / .with_retry(Retry)
+  dav.options() -> Caps              the classes of the DAV header (2: locks), the methods
+  dav.get(path) -> Option<bytes>     dav.get_range(path, off, len)   dav.put(path, data)
+  dav.mkcol(path) -> bool            false: there already (true: made, or a server that does
+                                     not say)
+  dav.move_to(from, to, overwrite)   Exists when not overwriting and `to` is there; not tried
+                                     again (a MOVE done whose answer was lost would find its
+                                     source gone); dav.retry() for a caller's own tries
+  dav.delete(path) / delete_dir(path)   one that is not there is fine; a folder with all in it
+  dav.delete_if(path, go)            sent only while go() says so (before every try, the
+                                     first too: Stopped before the first, the error of the
+                                     try before after a failed one) -- not netio's own resend
+                                     of an unanswered DELETE on a pooled connection
+  dav.list(dir) -> Listing           PROPFIND Depth 1: the members of a folder (name, folder or
+                                     not, size, time, ETag) and the server's clock; NotFound
+  dav.stat(path) -> Option<Entry>    PROPFIND Depth 0 ("dir/": a folder, asked with its '/')
+  dav.lock(path, timeout_s, owner) -> Lock   an exclusive write lock (Depth 0): its token and
+                                     the time the server granted; Locked while another holds one
+  dav.refresh(path, token, timeout_s) -> Option<Lock>  None: the server no longer has it
+  dav.unlock(path, token)
+
+Paths are relative to the base ("data/ab/x.pack"), letters of any kind, encoded here; the
+base is a folder (a missing '/' at its end is added).  Folders are addressed with a '/' at the
+end (servers answer the plain name of one with a redirect, which is not followed).
+
+Answers are checked as netfs checks S3's: a body must come with its length, a range must be the
+one asked for; a PROPFIND's every entry must lie in the folder asked for and directly in it
+(a server that answers Depth 1 with deeper entries, or with entries elsewhere, is an error), a
+file without its size or time, a name the answer gives twice, an entry or a property block with
+an error status, an answer without the folder itself, or XML that does not parse are errors.  What no check can find: an
+answer that leaves members out (Depth 1 says nothing of how many there are) -- a listing is as
+whole as the server makes it, and a caller that removes what it does not find (gc) relies on
+that.  The folder asked for must come back as a collection by its resourcetype (an href's '/'
+is no proof); a status code must be three digits; an absolute href must name the base's
+server; a property block with 404 is a property the entry does not have (an error only where
+size or time of a file are among them).  A DELETE answered 202 (accepted, not done) counts once
+the file or folder is gone.  A lockdiscovery's time counts only for the lock's own token (or an
+only active lock that names none).  put_if, delete_if and refresh_if ask before every try, the
+first too -- but a client with a connection pool sends an unanswered PUT or DELETE once more by
+itself (netio; never a LOCK): a store whose writes check a lock wants a client without one.  The server's clock is the
+Date of the answer.  Transient failures are tried again (Retry); LOCK and MOVE are the
+exceptions (a second try after a first that the server did carry out would find its own lock in
+the way, or the source of the move gone and its target there).  On servers with RFC 2518
+lock-null resources (Apache mod_dav_fs) a LOCK on a name that is not there makes a resource that
+PROPFIND lists without size or time, which a listing refuses: lock a file that is there.
+A server may grant a lock for less time than asked (RFC 4918 10.7; nginx's dav-ext keeps its
+own timeout, a minute unless set): Lock::timeout_s is what its lockdiscovery says it granted.
+
+What WebDAV does not promise: a MOVE that overwrites removes the target first (RFC 4918
+9.9.3), so it is atomic only onto a name that is free; a PUT may write in place.  A store on
+top of this has to keep that in mind (cas::remote::DavStore does).
+```
+
+- **`struct Config`**
+  where the files are and who logs in
+  - `base: Url` -- a folder ("https://cloud.example.org/remote.php/dav/files/anna/Backups/")
+  - `user: String` -- Basic authentication when not empty: over https, or http to this machine (a loopback
+    address, localhost) -- over http to anywhere else every request is refused before it is
+    sent (the password would go in the clear)
+  - `password: String`
+
+**`impl Config`**
+
+- **`fn new(base: &str, user: &str, password: &str) -> Option<Config>`**
+  a base URL ("https://host/dav/"); None when it is no http(s) URL (a user over http to
+  another machine is refused by Dav, request by request)
+
+- **`struct Caps`**
+  what OPTIONS tells of a server
+  - `classes: Vec<String>` -- the classes of the DAV header ("1", "2", "3", URIs)
+  - `methods: Vec<String>` -- the methods of the Allow header
+
+**`impl Caps`**
+
+- **`fn locks(&self) -> bool`**
+  class 2: LOCK and UNLOCK
+
+- **`struct Entry`**
+  a file or folder as PROPFIND shows it
+  - `path: String` -- relative to the base, without a '/' at the end
+  - `dir: bool`
+  - `size: u64` -- bytes (0 for a folder)
+  - `modified: i64` -- seconds since 1970 by the server's clock (0 for a folder that does not say)
+  - `etag: String`
+
+**`impl Entry`**
+
+- **`fn name(&self) -> &str`**
+  the last part of the path
+
+- **`struct Listing`**
+  the members of a folder
+  - `entries: Vec<Entry>`
+  - `server_time: Option<i64>` -- the server's clock (the answer's Date), seconds since 1970
+
+- **`struct Lock`**
+  a lock the server granted
+  - `token: String` -- its token (opaquelocktoken:..., without the angle brackets)
+  - `timeout_s: Option<u32>` -- how long the server keeps it without a refresh, in seconds (u32::MAX: Infinite); None
+    when its answer does not say (a server may grant less than asked, RFC 4918 10.7)
+
+- **`struct Dav`**
+  a WebDAV server below a base folder
+
+**`impl Dav`**
+
+- **`fn new(cfg: Config, mut client: Client) -> Dav`**
+  a server over `client` (its redirects and its decoding of Content-Encoding are turned
+  off; TLS, proxy, pool, timeouts and max_body stay the caller's)
+- **`fn retry(&self) -> Retry`**
+  the tries of this client (for a caller that tries a MOVE again itself)
+- **`fn with_retry(mut self, r: Retry) -> Dav`**
+- **`fn config(&self) -> &Config`**
+- **`fn location(&self) -> String`**
+  the base URL (for messages)
+- **`fn options(&self) -> Result<Caps>`**
+  the server's classes and methods (OPTIONS on the base)
+- **`fn get(&self, path: &str) -> Result<Option<Vec<u8>>>`**
+  a whole file; None when there is none
+- **`fn get_range(&self, path: &str, off: u64, len: usize) -> Result<Vec<u8>>`**
+  `len` bytes from `off` on, fewer only where the file ends; NotFound when there is none
+- **`fn put(&self, path: &str, data: &[u8]) -> Result<()>`**
+  store a file (its folder must be there)
+- **`fn put_if(&self, path: &str, data: &[u8], go: &dyn Fn() -> bool) -> Result<()>`**
+  put, asking `go` before every try, the first too: a write the caller may no longer make
+  (cas: its lock lost meanwhile) is not sent (Stopped) or not tried again (the failure
+  before is the answer).  Not asked: a client with a connection pool sends a request once
+  more by itself when a kept connection turns out closed before any answer (netio, PUT
+  among them), so a caller that must not have a write repeated after its check gives the
+  server a client without a pool, as Client::new is.
+- **`fn mkcol(&self, path: &str) -> Result<bool>`**
+  make a folder (its parent must be there) -> false when the server says it is there already
+  (405; some answer 201 again, rclone serve webdav 1.76 among them: true is no proof it was new)
+- **`fn move_to(&self, from: &str, to: &str, overwrite: bool) -> Result<()>`**
+  Move a file (onto a free name it is atomic; overwriting removes the target first).  Not
+  tried again: after a MOVE the server carried out but whose answer was lost, a second try
+  would find the source gone (NotFound) or the target there (Exists).
+- **`fn delete(&self, path: &str) -> Result<()>`**
+  remove a file; one that is not there is fine
+- **`fn delete_if(&self, path: &str, go: &dyn Fn() -> bool) -> Result<()>`**
+  delete, asking `go` before every try, the first too: a removal the caller may no longer
+  make (cas: its lock lost meanwhile) is not sent (Stopped) or not tried again (the failure
+  before is the answer).  Not asked: netio's own resend on a pooled connection, DELETE
+  among them (as put_if: a client without a pool where that matters).
+- **`fn delete_dir(&self, path: &str) -> Result<()>`**
+  remove a folder with everything in it; one that is not there is fine
+- **`fn list(&self, dir: &str) -> Result<Listing>`**
+  the members of a folder (not the folder itself); NotFound when it is not there
+- **`fn stat(&self, path: &str) -> Result<Option<Entry>>`**
+  a file or folder; None when it is not there ("dir/" asks for a folder as one, with the '/'
+  a server would else answer with a redirect)
+- **`fn lock(&self, path: &str, timeout_s: u32, owner: &str) -> Result<Lock>`**
+  Take an exclusive write lock on a file (Depth 0; one that is not there is made, empty --
+  or, on servers with lock-null resources, made as one that listings refuse: lock a file that
+  is there) for `timeout_s` -> its token and the time the server granted (which may be less).
+  Locked while another holds one.  Not tried again.
+- **`fn refresh(&self, path: &str, token: &str, timeout_s: u32) -> Result<Option<Lock>>`**
+  renew a lock for `timeout_s` -> the time the server granted now; None when it no longer
+  has the lock
+- **`fn refresh_if(&self, path: &str, token: &str, timeout_s: u32, go: &dyn Fn() -> bool) -> Result<Option<Lock>>`**
+  refresh, asking `go` before every try, the first too (a holder whose time is up does not
+  renew the server's lock for another timeout: Stopped before the first try, the failure
+  before after a failed one).  netio does not send a LOCK again
+  by itself on a pooled connection (it is not among the methods netio takes for
+  idempotent), so here `go` is asked before every request that goes out.
+- **`fn unlock(&self, path: &str, token: &str) -> Result<()>`**
+  give a lock up (one the server no longer has is fine)
+
+### `netfs/src/s3.rs`
+
+Source: [`lib/netfs/src/s3.rs`](../../../lib/netfs/src/s3.rs)
+
+```text
+s3 -- a bucket of Amazon S3 or of a service with its API (MinIO, Ceph RGW, Garage, Cloudflare
+R2, rclone serve s3, ...), signed with SigV4
+
+  Config::aws(region, bucket, credentials)   https://BUCKET.s3.REGION.amazonaws.com (path
+                                             style for bucket names with a '.': TLS)
+  Config::path_style(endpoint, region, bucket, credentials)   ENDPOINT/BUCKET/KEY
+  Bucket::new(config, client) / .with_retry(Retry) / .with_page(max_keys)
+  bucket.get(key) -> Option<bytes>           None: no such key
+  bucket.get_range(key, off, len) -> bytes   fewer only where the object ends; NotFound
+  bucket.head(key) -> Option<Object>         size, modification time, ETag
+  bucket.put(key, data)                      one PUT; the body's SHA-256 is signed, so a body
+                                             cut short on the way is refused by the server
+  bucket.delete(key)                         a key that is not there is fine
+  put_if / delete_if(.., go)                 sent only while go() says so, asked before every
+                                             try, the first too (a caller whose lock was lost
+                                             meanwhile stops: Stopped before the first try,
+                                             the error of the try before after a failed one)
+                                             -- but a client with a connection pool sends an
+                                             unanswered PUT or DELETE once more by itself
+                                             (netio), without asking go: a client without a
+                                             pool where that matters
+  bucket.list(prefix, delimiter) -> Listing  ListObjectsV2, every page: objects (key, size,
+                                             time, ETag), common prefixes, the server's clock
+
+What S3 promises and this relies on: a PUT is atomic (a reader sees the old object or the
+whole new one, never a part) and S3 has strong read-after-write consistency for PUT, DELETE
+and LIST since December 2020 (a listing after a PUT or a DELETE that returned shows it).
+
+Answers are checked: a GET body must have its length (Content-Length or chunked, never "up
+to the end of the connection"), a 206 must carry the Content-Range asked for (shorter only
+where the object's length it names ends), a 416 that names a length must name one the range
+starts after, a 200 to a ranged GET (a server that ignores Range) is cut here; a listing's
+page must come with its length, name the prefix asked for where it names one (decoded as its
+keys), its every key must start with the prefix (and hold no
+delimiter beyond it), IsTruncated must be there, a KeyCount must match the entries, a
+truncated page must name a continuation token that no page before named -- anything else is
+Error::Protocol.  What no check can find: a page -- any, not only the last -- that leaves keys
+out without a KeyCount that counts them (S3 always sends KeyCount, but a server may leave it
+out, rclone serve s3 does on an empty listing, so a missing one is taken), and a page with
+common prefixes whose KeyCount counts the keys alone (some servers count so) and leaves a
+prefix out.  A listing from such a server is as whole as the server makes it.
+Keys come URL-encoded (encoding-type=url: a key with characters XML 1.0 cannot carry still
+lists) and are decoded once where the server says it encoded them; a key or prefix a listing
+names twice -- on a page or across pages -- is an error (it stands in for one left out).  A DELETE answered 202 (accepted, not
+done) counts once a HEAD finds the object gone.  Signed requests go over https, or plain http
+to this machine; to another machine only with Config::plain_http (the access key, a session
+token and the objects would go in the clear -- SigV4 keeps only the secret key) -- judged by
+the URL that is sent: its host (a bucket's name before a loopback endpoint is another host)
+and TLS by netio's own test (the scheme "https"; an "HTTPS" set by hand is plain).  404 is NotFound for
+objects where the server names the key missing (NoSuchKey); NoSuchBucket, or a 404 that says
+nothing readable, is an error (a bucket that is gone is not an empty one; a HEAD has no body to
+say which, so a 404 to it is asked again with a GET).  Config::aws keeps to S3's bucket names (a
+letter or digit first and last, no "..", no IPv4 address).
+
+Time: requests carry x-amz-date from the local clock.  A server that refuses it
+(RequestTimeTooSkewed) gives its own in Date; the bucket keeps the difference and tries again.
+Transient failures are tried again by the bucket's Retry (all of its requests are idempotent:
+GET, HEAD, PUT of the same bytes, DELETE).
+```
+
+- **`struct Config`**
+  where a bucket is and how to sign for it
+  - `endpoint: Url` -- the service: scheme, host and port ("https://s3.eu-central-1.amazonaws.com",
+    "http://127.0.0.1:9000"); its path is not used
+  - `region: String` -- the region signed for ("us-east-1" where the service has no regions)
+  - `bucket: String`
+  - `path_style: bool` -- ENDPOINT/BUCKET/KEY; false: BUCKET.ENDPOINT/KEY (virtual-hosted)
+  - `credentials: Credentials`
+  - `plain_http: bool` -- Send over plain http to another machine too.  Off by default: SigV4 keeps the secret
+    key, but not the access key, a session token, the objects and the names, from whoever is
+    on the way -- every request to such an endpoint is refused before it is sent.  Plain http
+    to this machine (a loopback address, localhost: test servers, a local MinIO) needs no
+    opt-in.
+
+**`impl Config`**
+
+- **`fn aws(region: &str, bucket: &str, credentials: Credentials) -> Option<Config>`**
+  A bucket of Amazon S3 in a region.  None for a region that is not lower-case letters,
+  digits and '-' or a bucket name outside S3's rules (3 to 63 lower-case letters, digits,
+  '.' and '-'): both go into the host name, and anything else could send the signed
+  requests elsewhere.
+- **`fn path_style(endpoint: Url, region: &str, bucket: &str, credentials: Credentials) -> Config`**
+  a bucket addressed as ENDPOINT/BUCKET/KEY (MinIO, Ceph, Garage, local test servers);
+  over https, or http to this machine (plain_http for another one)
+
+- **`struct Object`**
+  an object as a listing or a HEAD shows it
+  - `key: String`
+  - `size: u64`
+  - `modified: i64` -- when it was written, seconds since 1970 by the server's clock
+  - `etag: String`
+
+- **`struct Listing`**
+  what list found
+  - `objects: Vec<Object>`
+  - `prefixes: Vec<String>` -- the common prefixes (with a delimiter: the "folders" below the prefix)
+  - `server_time: Option<i64>` -- the server's clock when the last page was answered (its Date), seconds since 1970; None
+    when that page came without one
+
+- **`struct Bucket`**
+  a bucket: every call is a signed request over the client
+
+**`impl Bucket`**
+
+- **`fn new(cfg: Config, mut client: Client) -> Bucket`**
+  a bucket over `client` (its redirects and its decoding of Content-Encoding are turned
+  off; TLS, proxy, pool, timeouts and max_body stay the caller's)
+- **`fn with_retry(mut self, r: Retry) -> Bucket`**
+- **`fn with_page(mut self, max_keys: u32) -> Bucket`**
+  the keys a page of a listing asks for (0: the server's choice)
+- **`fn config(&self) -> &Config`**
+- **`fn location(&self) -> String`**
+  "s3://bucket" (for messages)
+- **`fn get(&self, key: &str) -> Result<Option<Vec<u8>>>`**
+  the whole object; None when there is no such key
+- **`fn get_range(&self, key: &str, off: u64, len: usize) -> Result<Vec<u8>>`**
+  `len` bytes from `off` on, fewer only where the object ends; NotFound when there is no
+  such key
+- **`fn head(&self, key: &str) -> Result<Option<Object>>`**
+  size, time and ETag of an object; None when there is no such key
+- **`fn put(&self, key: &str, data: &[u8]) -> Result<()>`**
+  store an object (replacing one of the same key)
+- **`fn put_if(&self, key: &str, data: &[u8], go: &dyn Fn() -> bool) -> Result<()>`**
+  put, asking `go` before every try, the first too (after the body's hash): a write the
+  caller may no longer make (cas: its lock lost meanwhile) is not sent (Stopped) or not
+  tried again (the failure before is the answer).  Not asked: a client with a connection
+  pool sends a request once more by itself, at once, when a kept connection turns out
+  closed before any answer -- netio's rule for idempotent requests, PUT and DELETE among
+  them -- so a caller that must not have a write repeated after its check gives the bucket
+  a client without a pool, as Client::new is.
+- **`fn delete(&self, key: &str) -> Result<()>`**
+  remove an object; one that is not there is fine
+- **`fn delete_if(&self, key: &str, go: &dyn Fn() -> bool) -> Result<()>`**
+  delete, asking `go` before every try, the first too: a removal the caller may no longer
+  make is not sent (Stopped) or not tried again (the failure before is the answer).  Not asked: netio's own resend on a pooled
+  connection (as put_if: a client without a pool where that matters)
+- **`fn list(&self, prefix: &str, delimiter: Option<&str>) -> Result<Listing>`**
+  every object whose key starts with `prefix`; with a delimiter ("/") only those with no
+  delimiter after the prefix, the others as common prefixes
+- **`fn list_page(&self, prefix: &str, delimiter: Option<&str>, max_keys: u32, token: Option<&str>) -> Result<(Listing, Option<String>)>`**
+  One page of a listing (`max_keys` 0: the server's choice) and the token of the next one
+  (None: this was the last).  The page is checked as list checks it, but a token is only
+  compared with the one asked with: a caller that goes through the pages itself keeps the
+  tokens before and stops at one that comes again (list does).
+
+### `netfs/src/sigv4.rs`
+
+Source: [`lib/netfs/src/sigv4.rs`](../../../lib/netfs/src/sigv4.rs)
+
+```text
+sigv4 -- AWS Signature Version 4 in the Authorization header (S3 and the services that sign
+the same way); no presigned URLs, no chunked payload signing
+
+  Credentials { access_key, secret_key, session_token }   (Debug leaves the secret out)
+  sign(&Credentials, &Request, amz_date, region, service) -> the Authorization value
+  canonical_request(&Request) / string_to_sign(..) / signing_key(..)   its steps
+  uri_encode(text, keep_slash)   RFC 3986's unreserved characters stay, every other byte is
+                                 %XX in upper-case hex (a space is %20, never '+')
+  amz_date(unix seconds) -> "20130524T000000Z"
+  EMPTY_SHA256                   the payload hash of an empty body
+
+The path is taken as it goes on the wire (encoded once by the caller): S3 signs it that way,
+the other services encode it a second time for the signature, which the caller does then.
+The query is given decoded and encoded here, sorted by name and value.  Header names are
+signed in lower case, sorted, values trimmed with runs of spaces made one; a header named
+twice is signed as one with its values joined by ','.  The derived keys are zeroed after use.
+```
+
+```rust
+/// the hex SHA-256 of nothing (the payload hash of a request without a body)
+EMPTY_SHA256: &str = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b ...
+```
+
+- **`struct Credentials`**
+  an access key, its secret and, for temporary credentials (STS), the session token
+  - `access_key: String`
+  - `secret_key: String`
+  - `session_token: Option<String>`
+
+**`impl Credentials`**
+
+- **`fn new(access_key: &str, secret_key: &str) -> Credentials`**
+
+- **`struct Request<'a>`**
+  a request as it is signed
+  - `method: &'a str`
+  - `path: &'a str` -- the path as it goes on the wire, encoded ("/bucket/a%20b")
+  - `query: &'a [(String, String)]` -- the query's pairs, decoded
+  - `headers: &'a [(String, String)]` -- the headers to sign (host and x-amz-date at least), names in any case
+  - `payload_hash: &'a str` -- the hex SHA-256 of the body, or "UNSIGNED-PAYLOAD"
+
+- **`fn uri_encode(s: &str, keep_slash: bool) -> String`**
+  RFC 3986's unreserved characters as they are, every other byte %XX (upper hex); '/' too
+  unless `keep_slash` (a path)
+
+- **`fn canonical_query(query: &[(String, String)]) -> String`**
+  the query as it is signed and sent: names and values encoded, sorted, "a=1&b=2"
+
+- **`fn canonical_request(r: &Request) -> String`**
+  the canonical request (task 1 of the signature)
+
+- **`fn string_to_sign(canonical: &str, amz_date: &str, region: &str, service: &str) -> String`**
+  the string to sign (task 2): the date of `amz_date` and the scope date/region/service
+
+- **`fn signing_key(secret: &str, day: &str, region: &str, service: &str) -> [u8; 32]`**
+  the signing key of a day ("20130524"), region and service (task 3)
+
+- **`fn sign(c: &Credentials, r: &Request, amz_date: &str, region: &str, service: &str) -> String`**
+  the value of the Authorization header for a request (its headers must include host and
+  x-amz-date with `amz_date`, and x-amz-security-token when there is a session token)
+
+- **`fn amz_date(unix: i64) -> String`**
+  "YYYYMMDDTHHMMSSZ" of a time in seconds since 1970 (UTC)
+
 ## cas
 
-*content-addressed backup repositories: chunking, packs, signed encrypted snapshots, GC* -- crate root [`lib/cas/lib.rs`](../lib/cas/lib.rs)
+*content-addressed backup repositories: chunking, packs, signed encrypted snapshots, GC* -- crate root [`lib/cas/lib.rs`](../../../lib/cas/lib.rs)
 
 ```text
 cas -- a content-addressed, deduplicating, encrypted chunk store (BackupCraft's repository
@@ -58336,6 +58855,10 @@ format "bcrepo-1")
   Repo::create_in(store, ..) / open_in(store, ..)   in any Store (store.rs: objects by kind
                                         and name, the way S3, SFTP or WebDAV keep them);
                                         one holder at a time (Store::lock)
+  remote::S3Store::new(bucket, prefix)  a repository in an S3 bucket (netfs::s3), the
+                                        layout of a folder, lock objects (remote/lock.rs)
+  remote::DavStore::new(dav, prefix)    in a WebDAV folder (netfs::dav): files written to tmp/
+                                        and moved into place, the server's LOCK or lock objects
   repo.writer() -> Writer               put(kind, bytes) / put_stream(reader) -> chunk ids,
                                         finish() (packs and indexes are durable);
                                         finish_unsaved() -> (stats, Unsaved): the same, and
@@ -58577,7 +59100,7 @@ KIND_TREE: u8 = 1
 
 ### `cas/chunker.rs`
 
-Source: [`lib/cas/chunker.rs`](../lib/cas/chunker.rs)
+Source: [`lib/cas/chunker.rs`](../../../lib/cas/chunker.rs)
 
 ```text
 chunker -- content-defined chunking (FastCDC with normalized chunking, level 2)
@@ -58604,7 +59127,7 @@ repository without its key.
 
 ### `cas/pack.rs`
 
-Source: [`lib/cas/pack.rs`](../lib/cas/pack.rs)
+Source: [`lib/cas/pack.rs`](../../../lib/cas/pack.rs)
 
 ```text
 pack -- blobs, pack files and their indexes
@@ -58676,9 +59199,392 @@ BLOB_OVERHEAD: usize = 2 + 24 + 16
 
 - **`fn parse_pack(s: &str) -> Option<PackId>`**
 
+### `cas/remote/mod.rs`
+
+Source: [`lib/cas/remote/mod.rs`](../../../lib/cas/remote/mod.rs)
+
+```text
+remote -- stores for repositories on servers: S3 (and services with its API) and WebDAV, on
+netfs's clients
+
+  S3Store::new(bucket, prefix)    a repository below a prefix of an S3 bucket
+                                  (netfs::s3::Bucket over the caller's netio client)
+  DavStore::new(dav, prefix)      a repository in a folder of a WebDAV server (netfs::dav)
+  lock                            the lock of a repository in such a store: lock objects
+                                  under locks/, written and listed (LockRoom, acquire), or
+                                  a lock the server keeps (LockKeeper, hold); LockState,
+                                  LockTimes
+  object_path(kind, name)         where an object of a repository lies below its place:
+                                  "repo.json", "data/ab/<pack>.pack", "index/<pack>.idx",
+                                  "snapshots/<id>.snap" -- the layout of Folder
+  name_at(kind, path)             the name of the object of a kind at such a path (None for
+                                  anything else)
+
+One layout for all stores: a folder repository copied to a bucket as it is (rclone, aws s3
+sync) opens there, and back.  The lock is the exception: Folder's LOCK file is the file
+system's lock, a remote store's are lock objects under locks/ (lock.rs) or, on a WebDAV server
+with class 2, the server's own lock on LOCK.  What a store sees
+and what it is trusted with: the header of store.rs.
+```
+
+- **`fn object_path(kind: Kind, name: &str) -> CasResult<String>`**
+  where an object of a repository lies below the repository's place (Folder's layout):
+  "repo.json", "data/ab/&lt;pack>.pack", "index/&lt;pack>.idx", "snapshots/&lt;id>.snap"; an
+  invalid name is an error
+
+- **`fn name_at(kind: Kind, path: &str) -> Option<String>`**
+  the name of the object of `kind` at `path` (below the repository's place), None when
+  nothing of that kind lies there (another suffix, an invalid name, a pack outside the folder
+  of its first two characters, a temporary file)
+
+### `cas/remote/dav.rs`
+
+Source: [`lib/cas/remote/dav.rs`](../../../lib/cas/remote/dav.rs)
+
+```text
+dav -- DavStore: a repository in a folder of a WebDAV server (Nextcloud, Apache mod_dav,
+nginx, rclone serve webdav, a NAS, ...), through netfs::dav::Dav
+
+  DavStore::new(dav, "backups/office")   prefix "" is the base folder itself
+  .with_lock_times(LockTimes) / .with_lock(DavLock::Auto | Objects | Server)
+  store.dav()
+
+Objects as Folder lays them out (remote::object_path) below PREFIX/; tmp/ for files on their
+way, locks/ for lock objects, LOCK for a server's lock.
+
+A put: PUT to tmp/<file>.<time><random>, its size asked back (a server that stored less is an
+error), then MOVE onto the object's name (folders made as needed, data/<xx> on first use).
+Onto a free name MOVE is a rename on the server, atomic; a PUT straight onto the name may
+write in place.  Packs and indexes never replace anything (their names are new).  repo.json
+and a snapshot saved again do, and a MOVE that overwrites removes the target first (RFC 4918
+9.9.3) -- cut off in between, neither version would be in place.  So the old one is moved aside
+first (tmp/<file>.old.<time><random>, a rename), the new one moved onto the free name, the old
+one removed; a failure on the way moves the old one back -- while the lock is held: a holder
+that lost it leaves the old one aside (the next one may want the free name).  Where it stays,
+the old one lies whole in tmp/: get and list take it from there while the object is missing
+(the newest, for get), and the next holder of the lock puts it back.  A reader that finds
+neither looks at the place again (get: after tmp/; list: the place before and after tmp/), so
+a replacement that finishes between its looks is not taken for a missing object.  A delete
+removes the old versions aside first, oldest first: cut off on the way, what was read before is
+still read.  A new version that never got in place is never read (it was not stored as far as
+anyone was told).  MOVE is not idempotent, so netfs
+does not try it again: the store does, while its source is there and the lock still held
+(asked before every try), and knows one the server carried out with its answer lost by the
+source gone and the target there with the size.  Durable as far as the server makes a finished
+PUT and MOVE durable.
+
+The lock: DavLock::Auto takes the server's own lock where OPTIONS names class 2 -- an
+exclusive write lock on PREFIX/LOCK for stale_s, renewed with its token, Locked while another
+holds it, lost when the server no longer knows the token -- and lock objects under locks/
+otherwise (remote::lock, as S3Store).  A server may grant its lock for less than asked (nginx's
+dav-ext: a minute unless set): the time its answer names is what counts -- shorter than
+lost_ms, the lock is renewed every quarter of it, checked before a write after half and lost
+after three quarters (before the server lets it go); a server that does not name it, or a
+renewal granted for less than that, holds no lock (DavLock::Objects takes lock objects).  Every
+holder of a repository must take it the same way (the server's lock and lock objects do not
+see each other); Auto does on the same server, and mixing them is the operator's to avoid.
+Taking the lock, the store puts back what was moved aside and is missing, removes what was
+moved aside of an object that is there, and removes uploads in tmp/ older than a day (what a
+crash left; a file of tmp/ the store does not make -- tmp_name -- is never removed) -- each
+removal asking the lock first, stopping once it is lost (and then no lock is handed out).
+Tidying is best effort: where tmp/ cannot be listed it ends, a removal that fails for another
+reason than the lock is passed over, and the lock is handed out all the same -- a lock taken
+says nothing of a tidy tmp/ (what is left waits for the next holder; get and list read old
+versions aside meanwhile).  Every removal asks the write's lock before its first try and its
+tries again; one the server only accepted (202) counts once the file is gone.  The upload to tmp/ goes, and is
+tried again, only under the write's lock too; a renewal of the server's lock is tried again
+only within lost_ms.  Two puts or deletes of repo.json or a snapshot through one store never
+interleave (one waits for the other from its first look at the place).  A replacement removes older
+versions still aside before it moves the one in place aside (where they cannot go, it stops);
+get_range of repo.json and snapshots sees what get sees.  init takes a place with nothing but
+the repository's own folders (empty but for lock objects in locks/ and the store's own files
+in tmp/) and LOCK for one a create that crashed left; anything else there is somebody's
+(NotEmpty).  A folder that is there but refuses MKCOL is asked for with its '/'.  Listings: PROPFIND with
+Depth 1, checked by netfs; one that fails is an error, never a part (gc).  A folder that is not
+there has no objects, as in Folder.
+```
+
+- **`enum DavLock`**
+  how a DavStore locks its repository
+  - `Auto` -- the server's own lock where it has class 2, else lock objects
+  - `Objects` -- lock objects under locks/ (remote::lock)
+  - `Server` -- the server's own lock on PREFIX/LOCK
+
+- **`struct DavStore`**
+  a repository in a folder of a WebDAV server
+
+**`impl DavStore`**
+
+- **`fn new(dav: Dav, prefix: &str) -> DavStore`**
+  the repository in the folder `prefix` ("backups/office"; "" for the base) of `dav`
+- **`fn with_lock_times(mut self, t: LockTimes) -> DavStore`**
+  the times of the lock (LockTimes::default: 30 minutes)
+- **`fn with_lock(mut self, how: DavLock) -> DavStore`**
+  how the repository is locked (DavLock::Auto by default)
+- **`fn dav(&self) -> &Dav`**
+
+### `cas/remote/lock.rs`
+
+Source: [`lib/cas/remote/lock.rs`](../../../lib/cas/remote/lock.rs)
+
+```text
+lock -- the lock of a repository in a store that keeps objects by name (S3, WebDAV, SFTP):
+lock objects, written and listed, safe on S3's consistency model; or a lock the server keeps
+itself (WebDAV LOCK), held and checked the same way
+
+  LockRoom             what the lock objects need of a store: list them with the time each
+                       was written and the server's clock, write one, remove one
+  acquire(state, room, times) -> StoreLock   by lock objects; InUse while another holder is
+                       fresh
+  LockKeeper           how a lock that is held is renewed and given up (lock objects: written
+                       again; WebDAV: LOCK with its token)
+  hold(state, keeper, token, times) -> StoreLock   a lock taken another way, kept like those
+  LockState            shared by a store and its guard: held, lost, the last renewal;
+                       state.check() before every write of the store
+  LockTimes            stale_s (30 min), refresh_ms (5 min), check_ms (10 min),
+                       lost_ms (25 min); valid(): 0 < refresh_ms < lost_ms, check_ms <=
+                       lost_ms < stale_s * 1000, stale_s at most a day (acquire and hold
+                       refuse others)
+  Stamp, Clock         the holder's time (LockState::with_clock: another clock, for tests)
+
+Taking it by lock objects: list them -- one of another holder that is fresh (written no more
+than its lease ago by the server's clock) means InUse; write our own (a random name); list
+again -- ours must be there (the store reads its own writes), and another fresh one means two
+holders started at once: ours is removed again and this one is InUse too.  Of two that run
+at once at least one sees the other, as long as a listing shows every write that returned
+before it (S3 since December 2020, every file system behind WebDAV or SFTP): the later of the
+two second listings shows both locks.  Both may give up; nobody holds the repository twice.
+
+Holding it: a thread renews it every refresh_ms (a lock object is written again), so it
+stays fresh also while a long upload runs.  A lock object older than its lease is one of a
+holder that is gone (a crash, a machine switched off): it is passed over, not removed first,
+so no two newcomers race to remove it (the one that took the repository removes it
+afterwards).  The times are the server's (its Date and the time it gives each object), never
+the local clock against the server's: a machine whose clock is wrong neither takes a fresh
+lock nor keeps out a stale one.  The lease is the longer of the newcomer's stale_s and the
+holder's, which its object's name carries (8 hex digits before the random part; a name
+without them counts as LockTimes::default's 30 minutes): a newcomer with shorter times does
+not take a lock its holder still keeps by its own.  The server's times are whole seconds, each
+cut down, so an age of N seconds may be N - 1 and a bit: an object is stale once its age is
+more than the lease, never at it.  A server's own lock (WebDAV) has its timeout instead.
+
+Losing it: the holder finds its lock gone when it renews it (a lock object removed by hand or
+by a holder that found it stale, our lock object stale itself by the server's clock --
+somebody may have found it so and taken over; a newcomer's object beside it is no sign of
+that, one that gives up writes its own before it sees ours --, a WebDAV lock the server let
+go), or no renewal succeeded for lost_ms (the process slept, the network was gone) -- lost_ms
+is shorter than stale_s and than a server lock's timeout, so it gives up before anyone else
+may take over.  A renewal looks at the time again between its steps (lock objects: after the
+listing) and after them: one that ends after lost_ms counts for nothing (somebody may have
+taken the stale lock while it was on its way) and the lock is lost.  From then on every write
+of the store is InUse.  A write that comes after check_ms without a renewal renews first
+itself (a process that was suspended finds out before it writes, not at the thread's next
+turn).  The time since the last renewal is the largest of three clocks' (Stamp): the
+monotonic clock (stands still while the machine sleeps on Linux and Android), the clock since
+boot (plat::boot_time_us: counts the sleep and is never set back -- but on an Android kernel
+without CLOCK_BOOTTIME it is the monotonic clock, and in the browser the page's) and the wall
+clock (goes on, but may be set back: where the clock since boot does not count the sleep, a
+sleep with the wall clock set back meanwhile goes uncounted); a clock that runs ahead only
+makes the holder renew sooner or give up.
+A lock whose taking itself took lost_ms (a slow LOCK or listing) is given up, not handed out.
+A renewal that comes back after its lock was given up (and another taken by the same state)
+changes nothing of the new one: each lock taken has its own generation, and a guard that is
+dropped waits for a renewal on its way.  A write never starts while a renewal is on its way
+(the server may grant less, or have let the lock go: the write waits for its answer), nor
+after a renewal that failed (whether the lock still holds is not known) before one succeeds.
+A write takes its ticket in the same step as its check (LockState::begin), and its tries again
+go only under that lock (still, guard): a lock given up meanwhile, or another taken -- also for
+a write that began without one -- stops them, and an earlier lock's ticket never renews a later
+lock.  A lock is handed to the state only once its thread runs.  The times are the server's:
+a server whose clock jumps ahead by more than the lease lets a newcomer take a lock its holder
+still keeps (the holder finds out at its next renewal) -- no store here has a clock or a lock
+of its own the protocol could go by instead.  What remains: a
+write already on its way when the lock is lost -- a process frozen between that check and its
+write for longer than stale_s - check_ms, a request that takes that long, a store that keeps a
+write back that long, or a client with a connection pool that sends a PUT or DELETE once more
+by itself when a kept connection turns out closed (netio; give such stores a client without a
+pool).  None of these stores can refuse the writes of a holder that lost its lock (no fencing
+token on S3, WebDAV or SFTP): the lock keeps holders that follow the protocol apart, it does
+not stop one that froze.  Lock objects are JSON: host, pid, created (the local clock, for
+people), stale_s, exclusive (true; room for shared locks of several writers later).
+```
+
+- **`trait LockRoom: Send + Sync`**
+  What the lock objects need of a store: the lock objects of the repository by name (a name
+  is lower-case hex, the store adds its folder and suffix), the time each was last written and
+  the server's clock -- both in seconds since 1970 by the server's clock.
+  - `fn locks(&self) -> CasResult<(Vec<(String, i64)>, i64)>`
+    the lock objects (name, when written) and the server's clock now
+  - `fn write(&self, name: &str, body: &[u8]) -> CasResult<()>`
+    write (or rewrite) a lock object
+  - `fn write_if(&self, name: &str, body: &[u8], go: &dyn Fn() -> bool) -> CasResult<()>`
+    write, tried again after a transient failure only while `go` says so (a renewal: not
+    after lost_ms, when the lock may have been taken); a store whose writes are not tried
+    again keeps the default
+  - `fn remove(&self, name: &str) -> CasResult<()>`
+    remove a lock object; one that is not there is fine
+
+- **`trait LockKeeper: Send + Sync`**
+  How a lock that is held is kept: renewed while it is held, given up at the end.
+  - `fn renew(&self, token: &str, in_time: &dyn Fn() -> bool) -> CasResult<bool>`
+    Renew the lock `token` -> Ok(true) it is still ours, Ok(false) it is gone (or another's);
+    an error: the server could not be asked (the lock stays held until lost_ms).  A keeper
+    of several steps asks `in_time` between them and gives Ok(false) when it says no (the
+    renewal came too late to count); the state asks it again after renew.
+  - `fn release(&self, token: &str)`
+    give it up (as far as the server can be reached)
+
+```rust
+/// the longest lease a lock object's name may say (a day): one that says more counts as a day
+MAX_STALE_S: i64 = 86_400
+```
+
+- **`struct LockTimes`**
+  how long a lock lives
+  - `stale_s: i64` -- a lock object written longer ago than this (by the server's clock, and by the holder's
+    own stale_s if that is longer) is a holder that is gone; a server's own lock (WebDAV) is
+    asked for this long; at most MAX_STALE_S
+  - `refresh_ms: u32` -- the holder renews its lock this often
+  - `check_ms: u32` -- a write of the store after this long without a renewal renews first
+  - `lost_ms: u32` -- no renewal for this long (shorter than stale_s): the lock is lost
+
+**`impl LockTimes`**
+
+- **`fn valid(&self) -> bool`**
+  Whether the lock is safe with these times: refreshed (refresh_ms > 0) before it is lost,
+  a write checks before it could be lost (check_ms &lt;= lost_ms), the holder gives up before
+  anyone may take it for stale (lost_ms &lt; stale_s \* 1000), and its name can carry stale_s
+  (at most MAX_STALE_S).
+
+- **`struct Stamp`**
+  A moment on three clocks: the monotonic one (never goes back, but stands still while the
+  machine sleeps on Linux and Android), the one since boot (counts the sleep, never goes back
+  -- except on an Android kernel without CLOCK_BOOTTIME, where it is the monotonic one, and in
+  the browser, where it is the page's clock) and the wall clock (goes on while it sleeps, but
+  may be set back or forward).
+  - `mono_us: u64` -- plat::time_us
+  - `boot_us: u64` -- plat::boot_time_us
+  - `wall_ns: i64` -- plat::unix_time_ns
+
+**`impl Stamp`**
+
+- **`fn now() -> Stamp`**
+  this moment on all three clocks
+- **`fn since(self, earlier: Stamp) -> u64`**
+  Microseconds from `earlier` to this one: the largest of the three clocks' differences (a
+  sleep of the machine counts, also with the wall clock set back meanwhile -- where the
+  clock since boot counts the sleep: on an Android kernel without CLOCK_BOOTTIME and in the
+  browser a sleep with the wall clock set back meanwhile goes uncounted).
+
+- **`type Clock = fn() -> Stamp`**
+  where a LockState reads the time (Stamp::now)
+
+- **`struct Ticket`**
+  The lock a write began under (LockState::begin): its generation, and whether one was held.
+  A write without a lock gets one too -- a lock taken meanwhile changes the generation.
+  - `generation: u64`
+  - `held: bool`
+
+- **`struct LockState`**
+  The state of a store's lock, shared by the store and the guard acquire / hold hand out: a
+  store calls check before each of its writes.
+
+**`impl LockState`**
+
+- **`fn new() -> Arc<LockState>`**
+- **`fn with_clock(clock: Clock) -> Arc<LockState>`**
+  a state that reads the time from `clock` (tests: a machine that sleeps, a slow server)
+- **`fn now(&self) -> Stamp`**
+  the time on this state's clock (what hold's `started` is measured on)
+- **`fn held(&self) -> bool`**
+  whether the lock is held and not lost
+- **`fn lost(&self) -> bool`**
+  whether the lock was lost (InUse for every write from then on)
+- **`fn begin(&self) -> CasResult<Ticket>`**
+  Begin a write: the check (as check) and the lock it starts under, taken in one step (a
+  lock given up and another taken between the two would else hand the write the other's
+  ticket).  `still(ticket)` before every try again of that write.
+- **`fn same(&self, ticket: Ticket) -> bool`**
+  Whether the lock a write began under (`ticket`) is still the state's lock: the same
+  generation, held as it was then -- no network, no renewal.
+- **`fn still(&self, ticket: Ticket) -> bool`**
+  Whether a write that began with `ticket` may try again: under the same lock, still held
+  and checked (renewed first where due -- never a later lock's renewal for an earlier
+  ticket); a write without a lock, while still none is held and none was taken meanwhile.
+- **`fn guard(&self, ticket: Ticket) -> CasResult<()>`**
+  `still(ticket)` as a result: InUse when no more
+- **`fn check(&self) -> CasResult<()>`**
+  Before a write of the store: InUse once the lock is lost; after check_ms without a
+  renewal, or after a renewal that failed, a renewal first (its error is the write's); and
+  never while a renewal is on its way (the server may grant less than before, or have
+  let the lock go): the write waits for it.  A store that never took the lock writes freely
+  (a new repository's place before Repo takes it, tools).
+- **`fn refresh(&self) -> CasResult<()>`**
+  renew the lock now (InUse when it is lost; an error of the store leaves it held until
+  lost_ms, but no write starts before a renewal succeeds)
+
+- **`fn lease(name: &str, own: i64) -> i64`**
+  The lease of the lock object `name`: the longer of `own` and the stale_s its name carries (a
+  name without it: LockTimes::default's), that at most MAX_STALE_S.
+
+- **`fn owner() -> String`**
+  "host H, process P": who holds a lock, for people (the owner of a WebDAV lock)
+
+- **`fn acquire(state: &Arc<LockState>, room: Arc<dyn LockRoom>, times: LockTimes) -> CasResult<StoreLock>`**
+  Take the repository's lock in `room` by lock objects (the module header has the protocol):
+  InUse while another holder is fresh or took it at the same moment.  `state` is the store's,
+  which checks it before each write; a second acquire while it is held is InUse.
+
+- **`fn hold(state: &Arc<LockState>, keeper: Arc<dyn LockKeeper>, token: String, started: Stamp, times: LockTimes) -> CasResult<StoreLock>`**
+  Hold a lock taken another way (a WebDAV LOCK and its token, asked for at `started`,
+  `state.now()`): renewed, checked and lost as lock objects are.  InUse when `state` holds one
+  already (the keeper gives the new one up).
+
+- **`fn lock_name_ok(name: &str) -> bool`**
+  a lock object's name as the lock writes them (lower-case hex: 8 digits of the holder's stale_s,
+  32 random ones)
+
+### `cas/remote/s3.rs`
+
+Source: [`lib/cas/remote/s3.rs`](../../../lib/cas/remote/s3.rs)
+
+```text
+s3 -- S3Store: a repository below a prefix of an S3 bucket (Amazon S3, MinIO, Ceph RGW,
+Garage, R2, ...), through netfs::s3::Bucket
+
+  S3Store::new(bucket, "backups/office")   prefix "" is the whole bucket
+  .with_lock_times(LockTimes)              the lock's times (tests: seconds)
+  store.bucket()
+
+Objects as Folder lays them out (remote::object_path) below PREFIX/; lock objects as
+PREFIX/locks/<hex>.lock (remote::lock).  What the Store rules ask and how S3 gives it: a put
+is one PUT, atomic on the server, its body's SHA-256 signed (a body cut short is refused);
+durable when the PUT returned.  Reads see every write before them (S3's strong consistency
+since December 2020; a service with weaker consistency can lose the lock's guarantee too).
+A listing found broken is an error, never a part of the objects (gc would take the rest for
+unreferenced) -- as far as netfs can tell: a server whose KeyCount counts less than S3's can
+leave keys out unseen (netfs::s3's header), and gc on such a server is only as safe as its
+listings.  The lock objects are listed page by page, each aged by the Date of its own page.
+Puts and deletes check the lock first (LockState::check) and again before every try after a
+transient failure, under the lock they started with: InUse once it is lost or given up.  init
+finds out whether the prefix holds anything but lock objects (NotEmpty; the lock decides about
+those -- a stale one of a create that crashed is passed over); S3 has no folders to make.
+```
+
+- **`struct S3Store`**
+  a repository below a prefix of a bucket
+
+**`impl S3Store`**
+
+- **`fn new(bucket: Bucket, prefix: &str) -> S3Store`**
+  the repository below `prefix` ("backups/office"; "" for the whole bucket) of `bucket`
+- **`fn with_lock_times(mut self, t: LockTimes) -> S3Store`**
+  the times of the lock (LockTimes::default: 30 minutes until a lock is stale)
+- **`fn bucket(&self) -> &Bucket`**
+
 ### `cas/snapshot.rs`
 
-Source: [`lib/cas/snapshot.rs`](../lib/cas/snapshot.rs)
+Source: [`lib/cas/snapshot.rs`](../../../lib/cas/snapshot.rs)
 
 ```text
 snapshot -- what a restore point holds: a tree of nodes per backed-up root, stored as
@@ -58777,7 +59683,7 @@ SNAP_MAGIC: &[u8; 4] = b"BCN1"
 
 ### `cas/store.rs`
 
-Source: [`lib/cas/store.rs`](../lib/cas/store.rs)
+Source: [`lib/cas/store.rs`](../../../lib/cas/store.rs)
 
 ```text
 store -- where a repository keeps its objects: the Store trait and Folder, a folder of the
@@ -58792,7 +59698,9 @@ file system (plat::fs, so also a vfs mount such as mem://)
 What the repository asks of a store (Repo::create_in / open_in):
   - put is atomic and durable: once it returns Ok, get and list see the whole object, also
     after a crash, and a put that failed leaves the old object or none (the commit order of a
-    backup -- packs, indexes, snapshot -- rests on it)
+    backup -- packs, indexes, snapshot -- rests on it); never a part of one.  A store on a
+    server cannot always know: a write whose answer was lost on the way may have been carried
+    out, so after an error the new object may be there whole too (read it back to know)
   - a delete that returned Ok stays done; deleting what is not there is Ok
   - get and list see every put that returned before them (read after write)
   - lock keeps a second holder out, also one of another process or host, until the guard
@@ -58857,7 +59765,7 @@ and index names are random, snapshot names are the ids given to save_snapshot.
 
 ## update
 
-*signed app updates: check, download, apply at the next start, health marker, rollback* -- crate root [`lib/update/lib.rs`](../lib/update/lib.rs)
+*signed app updates: check, download, apply at the next start, health marker, rollback* -- crate root [`lib/update/lib.rs`](../../../lib/update/lib.rs)
 
 ```text
 update -- signed updates of an app: check, download, put in place at the next start, roll
@@ -59092,7 +60000,7 @@ Re-exports: `plat::pkg::Packaged`
 
 ### `update/appimage.rs`
 
-Source: [`lib/update/appimage.rs`](../lib/update/appimage.rs)
+Source: [`lib/update/appimage.rs`](../../../lib/update/appimage.rs)
 
 ```text
 appimage -- an AppImage file as an update: the type-2 header, its embedded signature (the
@@ -59121,7 +60029,7 @@ the same).  The armored signature and key stand NUL-padded in their sections.
 
 ### `update/apply.rs`
 
-Source: [`lib/update/apply.rs`](../lib/update/apply.rs)
+Source: [`lib/update/apply.rs`](../../../lib/update/apply.rs)
 
 ```text
 apply -- the state of an update in cfg.dir, putting a staged update in place, the trial of
@@ -59172,7 +60080,7 @@ one removed; the rollback exchanges the copy back the same way.
 
 ### `update/fetch.rs`
 
-Source: [`lib/update/fetch.rs`](../lib/update/fetch.rs)
+Source: [`lib/update/fetch.rs`](../../../lib/update/fetch.rs)
 
 ```text
 fetch -- the updater's HTTP(S), public for an app's other downloads: small files with
@@ -59212,7 +60120,7 @@ Size, Hash, Incomplete (the part stays for the next call), Cancelled, Io.
 
 ### `update/manifest.rs`
 
-Source: [`lib/update/manifest.rs`](../lib/update/manifest.rs)
+Source: [`lib/update/manifest.rs`](../../../lib/update/manifest.rs)
 
 ```text
 manifest -- update.json: parse, check the signature, pick the package of this system,
@@ -59298,7 +60206,7 @@ MAX_SIG: usize = 4096
 
 ## archive
 
-*bounded ZIP32 containers (stored and DEFLATE)* -- crate root [`lib/archive/lib.rs`](../lib/archive/lib.rs)
+*bounded ZIP32 containers (stored and DEFLATE)* -- crate root [`lib/archive/lib.rs`](../../../lib/archive/lib.rs)
 
 ```text
 In-memory ZIP interchange (ZIP32, ZIP64 when it is needed). New native library code,
@@ -59377,7 +60285,7 @@ ZipFs shows an archive as a read-only plat::vfs tree:
 
 ### `archive/cfb.rs`
 
-Source: [`lib/archive/cfb.rs`](../lib/archive/cfb.rs)
+Source: [`lib/archive/cfb.rs`](../../../lib/archive/cfb.rs)
 
 ```text
 Compound files ("OLE", "structured storage") as Microsoft's open specification [MS-CFB]
@@ -59451,7 +60359,7 @@ SIGNATURE: [u8; 8] = [0xD0, 0xCF, 0x11, 0xE0, 0xA1, 0xB1, 0x1A, 0xE1]
 
 ### `archive/opc.rs`
 
-Source: [`lib/archive/opc.rs`](../lib/archive/opc.rs)
+Source: [`lib/archive/opc.rs`](../../../lib/archive/opc.rs)
 
 ```text
 Open Packaging Conventions (ECMA-376 Part 2) over this crate's ZIP reader and writer: a
@@ -59632,7 +60540,7 @@ OFFICE_DOCUMENT_STRICT: &str = "http://purl.oclc.org/ooxml/officeDocument/relati
 
 ## doc_core
 
-*structured documents, sources, citations and undo/redo* -- crate root [`lib/doc_core/lib.rs`](../lib/doc_core/lib.rs)
+*structured documents, sources, citations and undo/redo* -- crate root [`lib/doc_core/lib.rs`](../../../lib/doc_core/lib.rs)
 
 ```text
 Structured document and source model, with atomic edits and bounded undo/redo.
@@ -59812,7 +60720,7 @@ New native functionality, independent of UI, file formats and operating system.
 
 ### `doc_core/citation.rs`
 
-Source: [`lib/doc_core/citation.rs`](../lib/doc_core/citation.rs)
+Source: [`lib/doc_core/citation.rs`](../../../lib/doc_core/citation.rs)
 
 ```text
 Structured multi-source citation fields, rendering and source-usage lookup.
@@ -59862,7 +60770,7 @@ New shared document functionality, independent of external citation processors.
 
 ### `doc_core/format.rs`
 
-Source: [`lib/doc_core/format.rs`](../lib/doc_core/format.rs)
+Source: [`lib/doc_core/format.rs`](../../../lib/doc_core/format.rs)
 
 ```text
 Document formatting in typographic units; independent of pixels, GUI styles and codecs.
@@ -59978,7 +60886,7 @@ Document formatting in typographic units; independent of pixels, GUI styles and 
 
 ### `doc_core/tabs.rs`
 
-Source: [`lib/doc_core/tabs.rs`](../lib/doc_core/tabs.rs)
+Source: [`lib/doc_core/tabs.rs`](../../../lib/doc_core/tabs.rs)
 
 - **`enum TabAlignment`**
   Tab alignment. `Clear` removes an inherited stop at the same position.
@@ -60038,7 +60946,7 @@ Source: [`lib/doc_core/tabs.rs`](../lib/doc_core/tabs.rs)
 
 ### `doc_core/tables.rs`
 
-Source: [`lib/doc_core/tables.rs`](../lib/doc_core/tables.rs)
+Source: [`lib/doc_core/tables.rs`](../../../lib/doc_core/tables.rs)
 
 - **`enum CellAlignment`**
   - `Top`
@@ -60126,7 +61034,7 @@ Source: [`lib/doc_core/tables.rs`](../lib/doc_core/tables.rs)
 
 ### `doc_core/table_grid.rs`
 
-Source: [`lib/doc_core/table_grid.rs`](../lib/doc_core/table_grid.rs)
+Source: [`lib/doc_core/table_grid.rs`](../../../lib/doc_core/table_grid.rs)
 
 **`impl TableCell`**
 
@@ -60143,7 +61051,7 @@ Source: [`lib/doc_core/table_grid.rs`](../lib/doc_core/table_grid.rs)
 
 ### `doc_core/table_tree.rs`
 
-Source: [`lib/doc_core/table_tree.rs`](../lib/doc_core/table_tree.rs)
+Source: [`lib/doc_core/table_tree.rs`](../../../lib/doc_core/table_tree.rs)
 
 ```rust
 /// Maximum table nesting, including the outermost table.
@@ -60163,7 +61071,7 @@ MAX_TABLE_DEPTH: usize = 8
 
 ### `doc_core/table_position.rs`
 
-Source: [`lib/doc_core/table_position.rs`](../lib/doc_core/table_position.rs)
+Source: [`lib/doc_core/table_position.rs`](../../../lib/doc_core/table_position.rs)
 
 - **`enum TableHorizontal`**
   - `Page`
@@ -60191,7 +61099,7 @@ Source: [`lib/doc_core/table_position.rs`](../lib/doc_core/table_position.rs)
 
 ### `doc_core/table_styles.rs`
 
-Source: [`lib/doc_core/table_styles.rs`](../lib/doc_core/table_styles.rs)
+Source: [`lib/doc_core/table_styles.rs`](../../../lib/doc_core/table_styles.rs)
 
 - **`struct TableLook`**
   Conditional regions enabled on a table. Header styling and repeated rows are independent.
@@ -60281,7 +61189,7 @@ Source: [`lib/doc_core/table_styles.rs`](../lib/doc_core/table_styles.rs)
 
 ### `doc_core/cell_borders.rs`
 
-Source: [`lib/doc_core/cell_borders.rs`](../lib/doc_core/cell_borders.rs)
+Source: [`lib/doc_core/cell_borders.rs`](../../../lib/doc_core/cell_borders.rs)
 
 - **`enum BorderStyle`**
   - `Nil`
@@ -60337,7 +61245,7 @@ Source: [`lib/doc_core/cell_borders.rs`](../lib/doc_core/cell_borders.rs)
 
 ### `doc_core/character.rs`
 
-Source: [`lib/doc_core/character.rs`](../lib/doc_core/character.rs)
+Source: [`lib/doc_core/character.rs`](../../../lib/doc_core/character.rs)
 
 ```text
 Portable character properties shared by editing, styles and interchange.
@@ -60388,7 +61296,7 @@ Portable character properties shared by editing, styles and interchange.
 
 ### `doc_core/formula/mod.rs`
 
-Source: [`lib/doc_core/formula/mod.rs`](../lib/doc_core/formula/mod.rs)
+Source: [`lib/doc_core/formula/mod.rs`](../../../lib/doc_core/formula/mod.rs)
 
 - **`struct Formula`**
   A live calculation field. Expressions use Word's invariant English function names.
@@ -60434,7 +61342,7 @@ Source: [`lib/doc_core/formula/mod.rs`](../lib/doc_core/formula/mod.rs)
 
 ### `doc_core/styles.rs`
 
-Source: [`lib/doc_core/styles.rs`](../lib/doc_core/styles.rs)
+Source: [`lib/doc_core/styles.rs`](../../../lib/doc_core/styles.rs)
 
 ```text
 Document font names and style inheritance. No platform or UI dependencies.
@@ -60482,7 +61390,7 @@ Document font names and style inheritance. No platform or UI dependencies.
 
 ### `doc_core/fragment.rs`
 
-Source: [`lib/doc_core/fragment.rs`](../lib/doc_core/fragment.rs)
+Source: [`lib/doc_core/fragment.rs`](../../../lib/doc_core/fragment.rs)
 
 ```text
 Structured clipboard ranges, independent of platform clipboard ownership and file codecs.
@@ -60517,7 +61425,7 @@ Structured clipboard ranges, independent of platform clipboard ownership and fil
 
 ### `doc_core/table_fragment.rs`
 
-Source: [`lib/doc_core/table_fragment.rs`](../lib/doc_core/table_fragment.rs)
+Source: [`lib/doc_core/table_fragment.rs`](../../../lib/doc_core/table_fragment.rs)
 
 **`impl Document`**
 
@@ -60527,7 +61435,7 @@ Source: [`lib/doc_core/table_fragment.rs`](../lib/doc_core/table_fragment.rs)
 
 ### `doc_core/notes.rs`
 
-Source: [`lib/doc_core/notes.rs`](../lib/doc_core/notes.rs)
+Source: [`lib/doc_core/notes.rs`](../../../lib/doc_core/notes.rs)
 
 ```text
 Footnotes and endnotes with stable identities, anchored once in a body or table-cell story.
@@ -60566,7 +61474,7 @@ New shared model functionality, independent of pagination and external formats.
 
 ### `doc_core/paragraph_edit.rs`
 
-Source: [`lib/doc_core/paragraph_edit.rs`](../lib/doc_core/paragraph_edit.rs)
+Source: [`lib/doc_core/paragraph_edit.rs`](../../../lib/doc_core/paragraph_edit.rs)
 
 ```text
 Atomic paragraph structure edits with stable field/note references. New native model code.
@@ -60587,7 +61495,7 @@ Atomic paragraph structure edits with stable field/note references. New native m
 
 ### `doc_core/text_range.rs`
 
-Source: [`lib/doc_core/text_range.rs`](../lib/doc_core/text_range.rs)
+Source: [`lib/doc_core/text_range.rs`](../../../lib/doc_core/text_range.rs)
 
 ```text
 Paragraph-wide UTF-8 coordinates for continuous editing across formatting runs.
@@ -60622,7 +61530,7 @@ Paragraph-wide UTF-8 coordinates for continuous editing across formatting runs.
 
 ### `doc_core/story_range.rs`
 
-Source: [`lib/doc_core/story_range.rs`](../lib/doc_core/story_range.rs)
+Source: [`lib/doc_core/story_range.rs`](../../../lib/doc_core/story_range.rs)
 
 ```text
 Continuous story coordinates; paragraph structure never lives in the GUI's text buffer.
@@ -60662,7 +61570,7 @@ Continuous story coordinates; paragraph structure never lives in the GUI's text 
 
 ### `doc_core/search.rs`
 
-Source: [`lib/doc_core/search.rs`](../lib/doc_core/search.rs)
+Source: [`lib/doc_core/search.rs`](../../../lib/doc_core/search.rs)
 
 ```text
 Literal Unicode search over adjacent text runs, without searching generated citation fields.
@@ -60691,7 +61599,7 @@ Literal Unicode search over adjacent text runs, without searching generated cita
 
 ### `doc_core/source.rs`
 
-Source: [`lib/doc_core/source.rs`](../lib/doc_core/source.rs)
+Source: [`lib/doc_core/source.rs`](../../../lib/doc_core/source.rs)
 
 ```text
 Native scientific source records and the deliberately simple author/year formatter.
@@ -60760,7 +61668,7 @@ Native scientific source records and the deliberately simple author/year formatt
 
 ### `doc_core/source_audit.rs`
 
-Source: [`lib/doc_core/source_audit.rs`](../lib/doc_core/source_audit.rs)
+Source: [`lib/doc_core/source_audit.rs`](../../../lib/doc_core/source_audit.rs)
 
 ```text
 Advisory bibliography completeness checks; new native functionality without a reference.
@@ -60792,7 +61700,7 @@ Advisory bibliography completeness checks; new native functionality without a re
 
 ### `doc_core/source_import.rs`
 
-Source: [`lib/doc_core/source_import.rs`](../lib/doc_core/source_import.rs)
+Source: [`lib/doc_core/source_import.rs`](../../../lib/doc_core/source_import.rs)
 
 ```text
 Source-list review and filtering, shared by bibliography UIs and headless consumers.
@@ -60825,7 +61733,7 @@ Source-list review and filtering, shared by bibliography UIs and headless consum
 
 ### `doc_core/source_library.rs`
 
-Source: [`lib/doc_core/source_library.rs`](../lib/doc_core/source_library.rs)
+Source: [`lib/doc_core/source_library.rs`](../../../lib/doc_core/source_library.rs)
 
 ```text
 Reusable source-library transactions and identity allocation; new native functionality.
@@ -60880,7 +61788,7 @@ Storage belongs to doc_io: this model never accesses a filesystem or a document.
 
 ### `doc_core/source_merge.rs`
 
-Source: [`lib/doc_core/source_merge.rs`](../lib/doc_core/source_merge.rs)
+Source: [`lib/doc_core/source_merge.rs`](../../../lib/doc_core/source_merge.rs)
 
 ```text
 Explicit source reconciliation with complete citation remapping; new native functionality.
@@ -60954,7 +61862,7 @@ Explicit source reconciliation with complete citation remapping; new native func
 
 ## doc_layout
 
-*typographic paragraph flow and page layout* -- crate root [`lib/doc_layout/lib.rs`](../lib/doc_layout/lib.rs)
+*typographic paragraph flow and page layout* -- crate root [`lib/doc_layout/lib.rs`](../../../lib/doc_layout/lib.rs)
 
 ```text
 Bounded paragraph flow and pagination in twips. New native functionality; no legacy counterpart.
@@ -61056,7 +61964,7 @@ Font measurement is supplied by the caller, so pagination is independent of zoom
 
 ### `doc_layout/table_fit.rs`
 
-Source: [`lib/doc_layout/table_fit.rs`](../lib/doc_layout/table_fit.rs)
+Source: [`lib/doc_layout/table_fit.rs`](../../../lib/doc_layout/table_fit.rs)
 
 - **`enum TableFit`**
   - `Contents`
@@ -61069,7 +61977,7 @@ Source: [`lib/doc_layout/table_fit.rs`](../lib/doc_layout/table_fit.rs)
 
 ### `doc_layout/table_borders.rs`
 
-Source: [`lib/doc_layout/table_borders.rs`](../lib/doc_layout/table_borders.rs)
+Source: [`lib/doc_layout/table_borders.rs`](../../../lib/doc_layout/table_borders.rs)
 
 - **`struct CellEdge`**
   - `side:BorderSide`
@@ -61079,7 +61987,7 @@ Source: [`lib/doc_layout/table_borders.rs`](../lib/doc_layout/table_borders.rs)
 
 ## doc_view
 
-*shared document fonts, page painting, thumbnails and page coordinates* -- crate root [`lib/doc_view/src/lib.rs`](../lib/doc_view/src/lib.rs)
+*shared document fonts, page painting, thumbnails and page coordinates* -- crate root [`lib/doc_view/src/lib.rs`](../../../lib/doc_view/src/lib.rs)
 
 ```text
 Shared document presentation: stable fonts, pagination measurement and page drawing.
@@ -61100,7 +62008,7 @@ SCROLL_GUTTER: i32 = 14
 
 ### `doc_view/src/coords.rs`
 
-Source: [`lib/doc_view/src/coords.rs`](../lib/doc_view/src/coords.rs)
+Source: [`lib/doc_view/src/coords.rs`](../../../lib/doc_view/src/coords.rs)
 
 ```text
 Shared page coordinate conversion. Rendering, pointer input and thumbnails use one scale.
@@ -61132,7 +62040,7 @@ Shared page coordinate conversion. Rendering, pointer input and thumbnails use o
 
 ### `doc_view/src/fonts.rs`
 
-Source: [`lib/doc_view/src/fonts.rs`](../lib/doc_view/src/fonts.rs)
+Source: [`lib/doc_view/src/fonts.rs`](../../../lib/doc_view/src/fonts.rs)
 
 ```text
 Document-owned fallback fonts. GUI themes and styles never select a document face.
@@ -61172,7 +62080,7 @@ The SGF1 assets are DejaVu Sans 2.37, byte-identical to jfWord's previous defaul
 
 ### `doc_view/src/measure.rs`
 
-Source: [`lib/doc_view/src/measure.rs`](../lib/doc_view/src/measure.rs)
+Source: [`lib/doc_view/src/measure.rs`](../../../lib/doc_view/src/measure.rs)
 
 ```text
 Font measurement adapter between doc_layout's twips and the shared text engine.
@@ -61202,7 +62110,7 @@ Operation order matches the previous jfWord measurement to preserve pagination.
 
 ### `doc_view/src/page.rs`
 
-Source: [`lib/doc_view/src/page.rs`](../lib/doc_view/src/page.rs)
+Source: [`lib/doc_view/src/page.rs`](../../../lib/doc_view/src/page.rs)
 
 ```text
 Shared page paint adapter and bounded thumbnails. Colors belong to the document.
@@ -61235,7 +62143,7 @@ Extracted unchanged in operation order from jfWord's original preview renderer.
 
 ### `doc_view/src/cell_border_editor.rs`
 
-Source: [`lib/doc_view/src/cell_border_editor.rs`](../lib/doc_view/src/cell_border_editor.rs)
+Source: [`lib/doc_view/src/cell_border_editor.rs`](../../../lib/doc_view/src/cell_border_editor.rs)
 
 - **`struct CellBorderEditor`**
 
@@ -61248,7 +62156,7 @@ Source: [`lib/doc_view/src/cell_border_editor.rs`](../lib/doc_view/src/cell_bord
 
 ### `doc_view/src/table.rs`
 
-Source: [`lib/doc_view/src/table.rs`](../lib/doc_view/src/table.rs)
+Source: [`lib/doc_view/src/table.rs`](../../../lib/doc_view/src/table.rs)
 
 - **`fn table_cell_at(page: &Page, x: i32, y: i32) -> Option<&CellBox>`**
 
@@ -61270,7 +62178,7 @@ Source: [`lib/doc_view/src/table.rs`](../lib/doc_view/src/table.rs)
 
 ### `doc_view/src/table_editor.rs`
 
-Source: [`lib/doc_view/src/table_editor.rs`](../lib/doc_view/src/table_editor.rs)
+Source: [`lib/doc_view/src/table_editor.rs`](../../../lib/doc_view/src/table_editor.rs)
 
 - **`struct TableProperties`**
 
@@ -61283,7 +62191,7 @@ Source: [`lib/doc_view/src/table_editor.rs`](../lib/doc_view/src/table_editor.rs
 
 ### `doc_view/src/formula_editor.rs`
 
-Source: [`lib/doc_view/src/formula_editor.rs`](../lib/doc_view/src/formula_editor.rs)
+Source: [`lib/doc_view/src/formula_editor.rs`](../../../lib/doc_view/src/formula_editor.rs)
 
 - **`struct FormulaEditor`**
   Calculation draft with an explicit revision and stable field/caret target.
@@ -61302,7 +62210,7 @@ Source: [`lib/doc_view/src/formula_editor.rs`](../lib/doc_view/src/formula_edito
 
 ### `doc_view/src/table_style_editor.rs`
 
-Source: [`lib/doc_view/src/table_style_editor.rs`](../lib/doc_view/src/table_style_editor.rs)
+Source: [`lib/doc_view/src/table_style_editor.rs`](../../../lib/doc_view/src/table_style_editor.rs)
 
 - **`struct TableStyleEditor`**
   Draft preserves every unexposed text property and distinguishes inheritance from explicit values.
@@ -61316,7 +62224,7 @@ Source: [`lib/doc_view/src/table_style_editor.rs`](../lib/doc_view/src/table_sty
 
 ### `doc_view/src/table_position_editor.rs`
 
-Source: [`lib/doc_view/src/table_position_editor.rs`](../lib/doc_view/src/table_position_editor.rs)
+Source: [`lib/doc_view/src/table_position_editor.rs`](../../../lib/doc_view/src/table_position_editor.rs)
 
 - **`struct TablePositionEditor`**
 
@@ -61329,7 +62237,7 @@ Source: [`lib/doc_view/src/table_position_editor.rs`](../lib/doc_view/src/table_
 
 ### `doc_view/src/ruler.rs`
 
-Source: [`lib/doc_view/src/ruler.rs`](../lib/doc_view/src/ruler.rs)
+Source: [`lib/doc_view/src/ruler.rs`](../../../lib/doc_view/src/ruler.rs)
 
 ```text
 Physical page rulers shared by document editors. Geometry uses twips, never text pixels.
@@ -61382,7 +62290,7 @@ PAGE_GAP: i32 = 18
 
 ### `doc_view/src/ruler_input.rs`
 
-Source: [`lib/doc_view/src/ruler_input.rs`](../lib/doc_view/src/ruler_input.rs)
+Source: [`lib/doc_view/src/ruler_input.rs`](../../../lib/doc_view/src/ruler_input.rs)
 
 - **`enum RulerHandle`**
   - `FirstLine`
@@ -61420,7 +62328,7 @@ Source: [`lib/doc_view/src/ruler_input.rs`](../lib/doc_view/src/ruler_input.rs)
 
 ### `doc_view/src/tab_editor.rs`
 
-Source: [`lib/doc_view/src/tab_editor.rs`](../lib/doc_view/src/tab_editor.rs)
+Source: [`lib/doc_view/src/tab_editor.rs`](../../../lib/doc_view/src/tab_editor.rs)
 
 - **`struct TabEditor`**
 
@@ -61441,7 +62349,7 @@ ALIGNMENTS: [&str; 6] = ["Links", "Zentriert", "Rechts", "Dezimal", "Vertikale L
 
 ## doc_io
 
-*conservative DOCX interchange and bounded file I/O* -- crate root [`lib/doc_io/lib.rs`](../lib/doc_io/lib.rs)
+*conservative DOCX interchange and bounded file I/O* -- crate root [`lib/doc_io/lib.rs`](../../../lib/doc_io/lib.rs)
 
 ```text
 Conservative DOCX interchange for the initial document model. New native library code.
@@ -61481,7 +62389,7 @@ Unrepresentable content is rejected before exposing an editable document. No VBA
 
 ### `doc_io/bibliography.rs`
 
-Source: [`lib/doc_io/bibliography.rs`](../lib/doc_io/bibliography.rs)
+Source: [`lib/doc_io/bibliography.rs`](../../../lib/doc_io/bibliography.rs)
 
 ```text
 Shared Word bibliography XML codec: used by DOCX and standalone source lists.
@@ -61507,7 +62415,7 @@ Shared Word bibliography XML codec: used by DOCX and standalone source lists.
 
 ### `doc_io/bibtex.rs`
 
-Source: [`lib/doc_io/bibtex.rs`](../lib/doc_io/bibtex.rs)
+Source: [`lib/doc_io/bibtex.rs`](../../../lib/doc_io/bibtex.rs)
 
 ```text
 Bounded, explicit Unicode BibTeX interchange subset. New native library code.
@@ -61533,7 +62441,7 @@ This is a metadata codec, not a TeX interpreter or a BibLaTeX style processor.
 
 ### `doc_io/clipboard.rs`
 
-Source: [`lib/doc_io/clipboard.rs`](../lib/doc_io/clipboard.rs)
+Source: [`lib/doc_io/clipboard.rs`](../../../lib/doc_io/clipboard.rs)
 
 ```text
 Bounded rich clipboard interchange. New native code, no assembly counterpart.
@@ -61574,7 +62482,7 @@ not a general RTF file editor. Internal structured fragments use the DOCX codec 
 
 ### `doc_io/html_import.rs`
 
-Source: [`lib/doc_io/html_import.rs`](../lib/doc_io/html_import.rs)
+Source: [`lib/doc_io/html_import.rs`](../../../lib/doc_io/html_import.rs)
 
 - **`fn clipboard_html_decode(bytes:&[u8])->Result<Document,Error>`**
   Decode a UTF-8 HTML clipboard fragment into editable paragraphs and nested tables.
@@ -61586,7 +62494,7 @@ Source: [`lib/doc_io/html_import.rs`](../lib/doc_io/html_import.rs)
 
 ### `doc_io/fragment.rs`
 
-Source: [`lib/doc_io/fragment.rs`](../lib/doc_io/fragment.rs)
+Source: [`lib/doc_io/fragment.rs`](../../../lib/doc_io/fragment.rs)
 
 ```text
 Versioned, self-contained clipboard transport. Payload is the validated native DOCX profile.
@@ -61607,7 +62515,7 @@ Versioned, self-contained clipboard transport. Payload is the validated native D
 
 ### `doc_io/exchange.rs`
 
-Source: [`lib/doc_io/exchange.rs`](../lib/doc_io/exchange.rs)
+Source: [`lib/doc_io/exchange.rs`](../../../lib/doc_io/exchange.rs)
 
 ```text
 Format dispatch for standalone bibliography exchange; codecs remain independent of the app.
@@ -61640,7 +62548,7 @@ Format dispatch for standalone bibliography exchange; codecs remain independent 
 
 ### `doc_io/library.rs`
 
-Source: [`lib/doc_io/library.rs`](../lib/doc_io/library.rs)
+Source: [`lib/doc_io/library.rs`](../../../lib/doc_io/library.rs)
 
 ```text
 Native source-library persistence: strict XML, optimistic conflict detection and recovery.
@@ -61709,7 +62617,7 @@ New shared functionality; no user-profile policy or application UI belongs in th
 
 ### `doc_io/preservation.rs`
 
-Source: [`lib/doc_io/preservation.rs`](../lib/doc_io/preservation.rs)
+Source: [`lib/doc_io/preservation.rs`](../../../lib/doc_io/preservation.rs)
 
 ```text
 Bounded OPC inspection and original-byte preservation for foreign Word documents.
@@ -61786,7 +62694,7 @@ The package itself (content types, relationships, part names) is archive::opc's.
 
 ### `doc_io/preserved_text.rs`
 
-Source: [`lib/doc_io/preserved_text.rs`](../lib/doc_io/preserved_text.rs)
+Source: [`lib/doc_io/preserved_text.rs`](../../../lib/doc_io/preserved_text.rs)
 
 ```text
 Provenance-preserving edits of individual Word text leaves, independent of the model.
@@ -61804,7 +62712,7 @@ Original XML syntax, run properties and every unrelated package payload are reta
 
 ### `doc_io/ris.rs`
 
-Source: [`lib/doc_io/ris.rs`](../lib/doc_io/ris.rs)
+Source: [`lib/doc_io/ris.rs`](../../../lib/doc_io/ris.rs)
 
 ```text
 Bounded RIS bibliography interchange. New native codec, no legacy counterpart.
@@ -61835,7 +62743,7 @@ Tag semantics: Clarivate RIS / primary Zotero RIS translator mapping; see public
 
 ### `doc_io/preserved_stories.rs`
 
-Source: [`lib/doc_io/preserved_stories.rs`](../lib/doc_io/preserved_stories.rs)
+Source: [`lib/doc_io/preserved_stories.rs`](../../../lib/doc_io/preserved_stories.rs)
 
 ```text
 Related Word stories resolved by OPC identity, never guessed from ZIP file names.
@@ -61851,7 +62759,7 @@ Related Word stories resolved by OPC identity, never guessed from ZIP file names
 
 ## diagram_core
 
-*the diagram model: ShapeSheet cells, formulas, geometry, routing and layout* -- crate root [`lib/diagram_core/src/lib.rs`](../lib/diagram_core/src/lib.rs)
+*the diagram model: ShapeSheet cells, formulas, geometry, routing and layout* -- crate root [`lib/diagram_core/src/lib.rs`](../../../lib/diagram_core/src/lib.rs)
 
 ```text
 diagram_core -- the diagram model: ShapeSheet cells, formulas, geometry, routing and layout
@@ -61984,7 +62892,7 @@ formula with an unknown function keeps its cached value instead of failing.
 
 ### `diagram_core/src/a11y.rs`
 
-Source: [`lib/diagram_core/src/a11y.rs`](../lib/diagram_core/src/a11y.rs)
+Source: [`lib/diagram_core/src/a11y.rs`](../../../lib/diagram_core/src/a11y.rs)
 
 ```text
 a11y -- (JD20) accessibility of a drawing: a shape's alternative text, its reading order and its
@@ -62136,7 +63044,7 @@ MIN_CONTRAST_LARGE: f64 = 3.0
 
 ### `diagram_core/src/autoconn.rs`
 
-Source: [`lib/diagram_core/src/autoconn.rs`](../lib/diagram_core/src/autoconn.rs)
+Source: [`lib/diagram_core/src/autoconn.rs`](../../../lib/diagram_core/src/autoconn.rs)
 
 ```text
 autoconn -- (JD21) connectors that look after the shapes they join: a 2-D shape dropped on a
@@ -62282,7 +63190,7 @@ Angenommen (the user's check in Visio may correct it):
 
 ### `diagram_core/src/background.rs`
 
-Source: [`lib/diagram_core/src/background.rs`](../lib/diagram_core/src/background.rs)
+Source: [`lib/diagram_core/src/background.rs`](../../../lib/diagram_core/src/background.rs)
 
 ```text
 background -- (JD22, PG-09, PG-10) backgrounds and borders with titles on a page's background
@@ -62397,7 +63305,7 @@ Visio's rules (Visio 16 itself, its Make Background add-on driven by a script, 2
 
 ### `diagram_core/src/cell.rs`
 
-Source: [`lib/diagram_core/src/cell.rs`](../lib/diagram_core/src/cell.rs)
+Source: [`lib/diagram_core/src/cell.rs`](../../../lib/diagram_core/src/cell.rs)
 
 ```text
 cell -- one ShapeSheet cell as the file keeps it: name, formula, cached value, unit, error
@@ -62499,7 +63407,7 @@ strings, NURBS(...) and POLYLINE(...) results, "1.#INF".
 
 ### `diagram_core/src/comments.rs`
 
-Source: [`lib/diagram_core/src/comments.rs`](../lib/diagram_core/src/comments.rs)
+Source: [`lib/diagram_core/src/comments.rs`](../../../lib/diagram_core/src/comments.rs)
 
 ```text
 comments -- (JD20) the review comments of a document (HL-04, DF-11): on a page or on a shape,
@@ -62634,7 +63542,7 @@ shape's ID on that page, as the file does.
 
 ### `diagram_core/src/data.rs`
 
-Source: [`lib/diagram_core/src/data.rs`](../lib/diagram_core/src/data.rs)
+Source: [`lib/diagram_core/src/data.rs`](../../../lib/diagram_core/src/data.rs)
 
 ```text
 data -- (JD18) external data in a document: connections, recordsets with their rows, rows
@@ -62979,7 +63887,7 @@ CURRENCY: u16 = 7
 
 ### `diagram_core/src/datagraphic.rs`
 
-Source: [`lib/diagram_core/src/datagraphic.rs`](../lib/diagram_core/src/datagraphic.rs)
+Source: [`lib/diagram_core/src/datagraphic.rs`](../../../lib/diagram_core/src/datagraphic.rs)
 
 ```text
 datagraphic -- (JD19) data graphics: callouts, data bars, icon sets and colours that show a
@@ -63339,7 +64247,7 @@ V_ABOVE: u8 = 6
 
 ### `diagram_core/src/datagraphic/legend.rs`
 
-Source: [`lib/diagram_core/src/datagraphic/legend.rs`](../lib/diagram_core/src/datagraphic/legend.rs)
+Source: [`lib/diagram_core/src/datagraphic/legend.rs`](../../../lib/diagram_core/src/datagraphic/legend.rs)
 
 ```text
 legend -- (JD19, ST-08, RD-07) the legend of the data graphics on a page
@@ -63398,7 +64306,7 @@ masters (an icon with its number fixed, a bar half full) and small rectangles in
 
 ### `diagram_core/src/design/mod.rs`
 
-Source: [`lib/diagram_core/src/design/mod.rs`](../lib/diagram_core/src/design/mod.rs)
+Source: [`lib/diagram_core/src/design/mod.rs`](../../../lib/diagram_core/src/design/mod.rs)
 
 ```text
 design -- typed designs: a DrawingML theme with Visio's extensions (TH-01, TH-03, TH-04)
@@ -63636,7 +64544,7 @@ VARIANT_STYLES: &str = "{494CE47F-D151-47DC-95E8-85652EA8A67E}"
 
 ### `diagram_core/src/design/apply.rs`
 
-Source: [`lib/diagram_core/src/design/apply.rs`](../lib/diagram_core/src/design/apply.rs)
+Source: [`lib/diagram_core/src/design/apply.rs`](../../../lib/diagram_core/src/design/apply.rs)
 
 ```text
 apply -- a design or a variant on a page or on every page (TH-02, TH-04)
@@ -63744,7 +64652,7 @@ VARIANT_CELLS: [&str; 2] = ["VariationColorIndex", "VariationStyleIndex"]
 
 ### `diagram_core/src/design/catalog.rs`
 
-Source: [`lib/diagram_core/src/design/catalog.rs`](../lib/diagram_core/src/design/catalog.rs)
+Source: [`lib/diagram_core/src/design/catalog.rs`](../../../lib/diagram_core/src/design/catalog.rs)
 
 ```text
 catalog -- JFDiagrammer's own designs (V3, TH-03): NetLab first
@@ -63807,7 +64715,7 @@ CONTRAST: u32 = FIRST_ID + 2
 
 ### `diagram_core/src/design/parts.rs`
 
-Source: [`lib/diagram_core/src/design/parts.rs`](../lib/diagram_core/src/design/parts.rs)
+Source: [`lib/diagram_core/src/design/parts.rs`](../../../lib/diagram_core/src/design/parts.rs)
 
 ```text
 parts -- (JD22 designs) one component of another design on the pages, an own colour set,
@@ -63949,7 +64857,7 @@ MIX_MARK: &str = "<!--JFDiagrammer: mixed design-->"
 
 ### `diagram_core/src/dock.rs`
 
-Source: [`lib/diagram_core/src/dock.rs`](../lib/diagram_core/src/dock.rs)
+Source: [`lib/diagram_core/src/dock.rs`](../../../lib/diagram_core/src/dock.rs)
 
 ```text
 dock -- 2-D shapes that snap onto connection points (JD13; SP-12, CN-04 "Andocken und
@@ -63996,7 +64904,7 @@ keeps a device with its rack, in JFDiagrammer as in Visio.
 
 ### `diagram_core/src/document.rs`
 
-Source: [`lib/diagram_core/src/document.rs`](../lib/diagram_core/src/document.rs)
+Source: [`lib/diagram_core/src/document.rs`](../../../lib/diagram_core/src/document.rs)
 
 ```text
 document -- the document: pages, masters, styles, the document sheet, themes and parts
@@ -64269,7 +65177,7 @@ instance "<master's NameU>.<ID>"; without Name it shows its NameU.
 
 ### `diagram_core/src/edit.rs`
 
-Source: [`lib/diagram_core/src/edit.rs`](../lib/diagram_core/src/edit.rs)
+Source: [`lib/diagram_core/src/edit.rs`](../../../lib/diagram_core/src/edit.rs)
 
 ```text
 edit -- changing a document in transactions that can be undone and redone (DM-02)
@@ -64588,7 +65496,7 @@ a Del="1" mark; restore_row and restore_section remove it again.
 
 ### `diagram_core/src/field.rs`
 
-Source: [`lib/diagram_core/src/field.rs`](../lib/diagram_core/src/field.rs)
+Source: [`lib/diagram_core/src/field.rs`](../../../lib/diagram_core/src/field.rs)
 
 ```text
 field -- text fields (TX-06): a <fld IX='n'/> mark in a shape's text shows Field row n of the
@@ -64842,7 +65750,7 @@ CP_OPEN: &str = "{cp "
 
 ### `diagram_core/src/formula/cellkind.rs`
 
-Source: [`lib/diagram_core/src/formula/cellkind.rs`](../lib/diagram_core/src/formula/cellkind.rs)
+Source: [`lib/diagram_core/src/formula/cellkind.rs`](../../../lib/diagram_core/src/formula/cellkind.rs)
 
 ```text
 cellkind -- what a cell holds (a length, an angle, a number, a colour, anything) and how a text
@@ -64868,7 +65776,7 @@ events, fonts, languages, NURBS and POLYLINE data, unknown names -- keep the tex
 
 ### `diagram_core/src/formula/color.rs`
 
-Source: [`lib/diagram_core/src/formula/color.rs`](../lib/diagram_core/src/formula/color.rs)
+Source: [`lib/diagram_core/src/formula/color.rs`](../../../lib/diagram_core/src/formula/color.rs)
 
 ```text
 color -- colours as formulas see them: indices of the document's colour table and RGB, the
@@ -64905,7 +65813,7 @@ The 24 built-in indices are Visio's default colour table; a document's Colors el
 
 ### `diagram_core/src/formula/engine.rs`
 
-Source: [`lib/diagram_core/src/formula/engine.rs`](../lib/diagram_core/src/formula/engine.rs)
+Source: [`lib/diagram_core/src/formula/engine.rs`](../../../lib/diagram_core/src/formula/engine.rs)
 
 ```text
 engine -- recalculation over the cells of a document (FX-02, FX-04)
@@ -65094,7 +66002,7 @@ LOCKS: &[&str] = &[ "LockWidth", "LockHeight", "LockAspect", "LockMoveX", ...
 
 ### `diagram_core/src/formula/eval.rs`
 
-Source: [`lib/diagram_core/src/formula/eval.rs`](../lib/diagram_core/src/formula/eval.rs)
+Source: [`lib/diagram_core/src/formula/eval.rs`](../../../lib/diagram_core/src/formula/eval.rs)
 
 ```text
 eval -- evaluating a parsed formula for one cell of one sheet (FX-02, FX-03)
@@ -65124,7 +66032,7 @@ kept (engine::Read), and only ISERR and its like see the error (Ev::held).
 
 ### `diagram_core/src/formula/funcs.rs`
 
-Source: [`lib/diagram_core/src/formula/funcs.rs`](../lib/diagram_core/src/formula/funcs.rs)
+Source: [`lib/diagram_core/src/formula/funcs.rs`](../../../lib/diagram_core/src/formula/funcs.rs)
 
 ```text
 funcs -- the functions (FX-04, FX-06 .. FX-11, FX-14, FX-15)
@@ -65146,7 +66054,7 @@ add-ons other than the app's own are reported, never run (FX-15).
 
 ### `diagram_core/src/formula/math.rs`
 
-Source: [`lib/diagram_core/src/formula/math.rs`](../lib/diagram_core/src/formula/math.rs)
+Source: [`lib/diagram_core/src/formula/math.rs`](../../../lib/diagram_core/src/formula/math.rs)
 
 ```text
 math -- the float functions formulas need, without std and without libm
@@ -65225,7 +66133,7 @@ digits are not good enough; these keep about 15 significant digits.
 
 ### `diagram_core/src/formula/parse.rs`
 
-Source: [`lib/diagram_core/src/formula/parse.rs`](../lib/diagram_core/src/formula/parse.rs)
+Source: [`lib/diagram_core/src/formula/parse.rs`](../../../lib/diagram_core/src/formula/parse.rs)
 
 ```text
 parse -- the universal formula syntax of a ShapeSheet cell into a small tree (FX-01)
@@ -65353,7 +66261,7 @@ engine binds the names to a document's string table once per formula text.
 
 ### `diagram_core/src/formula/textnum.rs`
 
-Source: [`lib/diagram_core/src/formula/textnum.rs`](../lib/diagram_core/src/formula/textnum.rs)
+Source: [`lib/diagram_core/src/formula/textnum.rs`](../../../lib/diagram_core/src/formula/textnum.rs)
 
 ```text
 textnum -- a text as a number, where a formula or a cell needs one ("1pt" is 1/72 inch)
@@ -65387,7 +66295,7 @@ always taken here, so that a drawing computes the same in every language.
 
 ### `diagram_core/src/formula/theme.rs`
 
-Source: [`lib/diagram_core/src/formula/theme.rs`](../lib/diagram_core/src/formula/theme.rs)
+Source: [`lib/diagram_core/src/formula/theme.rs`](../../../lib/diagram_core/src/formula/theme.rs)
 
 ```text
 theme -- THEMEVAL and its relatives over the document's themes (FX-08, TH-01)
@@ -65498,7 +66406,7 @@ MASTER_ROWS: [&str; 9] = [ "msvThemeDarkColor", "msvThemeLightColor", "msvThemeA
 
 ### `diagram_core/src/formula/val.rs`
 
-Source: [`lib/diagram_core/src/formula/val.rs`](../lib/diagram_core/src/formula/val.rs)
+Source: [`lib/diagram_core/src/formula/val.rs`](../../../lib/diagram_core/src/formula/val.rs)
 
 ```text
 val -- what a formula computes: typed values and how they meet cells (FX-02)
@@ -65583,7 +66491,7 @@ leaves V alone and sets E.
 
 ### `diagram_core/src/formula/xml.rs`
 
-Source: [`lib/diagram_core/src/formula/xml.rs`](../lib/diagram_core/src/formula/xml.rs)
+Source: [`lib/diagram_core/src/formula/xml.rs`](../../../lib/diagram_core/src/formula/xml.rs)
 
 ```text
 xml -- a small element tree of a theme part (DrawingML with Visio's extensions)
@@ -65625,7 +66533,7 @@ second root element or a limit ends the tree there.
 
 ### `diagram_core/src/geometry.rs`
 
-Source: [`lib/diagram_core/src/geometry.rs`](../lib/diagram_core/src/geometry.rs)
+Source: [`lib/diagram_core/src/geometry.rs`](../../../lib/diagram_core/src/geometry.rs)
 
 ```text
 geometry -- the Geometry sections of a shape as paths, and the transforms of shapes (JD4)
@@ -65833,7 +66741,7 @@ INFINITE: f64 = 1000.0
 
 ### `diagram_core/src/glue.rs`
 
-Source: [`lib/diagram_core/src/glue.rs`](../lib/diagram_core/src/glue.rs)
+Source: [`lib/diagram_core/src/glue.rs`](../../../lib/diagram_core/src/glue.rs)
 
 ```text
 glue -- connection points, glue and the dynamic connector (CN-01..05, CN-12, CN-15)
@@ -66036,7 +66944,7 @@ Nothing happens on its own: opening a file routes nothing, only the shapes hande
 
 ### `diagram_core/src/groups.rs`
 
-Source: [`lib/diagram_core/src/groups.rs`](../lib/diagram_core/src/groups.rs)
+Source: [`lib/diagram_core/src/groups.rs`](../../../lib/diagram_core/src/groups.rs)
 
 ```text
 groups -- (JD21) how groups behave (SS-17, SP-06, SP-17, RS-27): the cells of the Group
@@ -66184,7 +67092,7 @@ topmost top-level shape under it and that shape is a group taking drops.
 
 ### `diagram_core/src/hit.rs`
 
-Source: [`lib/diagram_core/src/hit.rs`](../lib/diagram_core/src/hit.rs)
+Source: [`lib/diagram_core/src/hit.rs`](../../../lib/diagram_core/src/hit.rs)
 
 ```text
 hit -- hit tests on a page's display list: the shape under a point, shapes in a rectangle (JD7)
@@ -66243,7 +67151,7 @@ looks at the items near the point or rectangle, not at the whole page.
 
 ### `diagram_core/src/inherit.rs`
 
-Source: [`lib/diagram_core/src/inherit.rs`](../lib/diagram_core/src/inherit.rs)
+Source: [`lib/diagram_core/src/inherit.rs`](../../../lib/diagram_core/src/inherit.rs)
 
 ```text
 inherit -- reading cells with inheritance: shape -> master shape -> styles -> default
@@ -66332,7 +67240,7 @@ the sheet's own, Row_1, Row_2 ..., and reads a file with one named row as having
 
 ### `diagram_core/src/instance.rs`
 
-Source: [`lib/diagram_core/src/instance.rs`](../lib/diagram_core/src/instance.rs)
+Source: [`lib/diagram_core/src/instance.rs`](../../../lib/diagram_core/src/instance.rs)
 
 ```text
 instance -- masters from stencils onto pages (JD9): a master taken into a document, an
@@ -66489,7 +67397,7 @@ JFD_TR: &str = "JFD_Tr"
 
 ### `diagram_core/src/instance/detach.rs`
 
-Source: [`lib/diagram_core/src/instance/detach.rs`](../lib/diagram_core/src/instance/detach.rs)
+Source: [`lib/diagram_core/src/instance/detach.rs`](../../../lib/diagram_core/src/instance/detach.rs)
 
 ```text
 instance::detach -- (JD21, SP-06) an instance of a master made plain shapes: what it inherits
@@ -66514,7 +67422,7 @@ instance of another master passes on only what it holds itself (Visio's masters 
 
 ### `diagram_core/src/jumps.rs`
 
-Source: [`lib/diagram_core/src/jumps.rs`](../lib/diagram_core/src/jumps.rs)
+Source: [`lib/diagram_core/src/jumps.rs`](../../../lib/diagram_core/src/jumps.rs)
 
 ```text
 jumps -- (JD21, CN-06) line jumps: where two dynamic connectors of a page cross, one of them
@@ -66664,7 +67572,7 @@ side of its crossings than on the other (a merged jump that lost one), is laid a
 
 ### `diagram_core/src/lang.rs`
 
-Source: [`lib/diagram_core/src/lang.rs`](../lib/diagram_core/src/lang.rs)
+Source: [`lib/diagram_core/src/lang.rs`](../../../lib/diagram_core/src/lang.rs)
 
 ```text
 lang -- (JD20) the language of a shape's text and whether it is proofed: LangID per run of
@@ -66767,7 +67675,7 @@ DEFAULTS: [(&str, f64, Option<crate::Unit>); 15] = [ ("Style", 0.0, None), ("Cas
 
 ### `diagram_core/src/layout.rs`
 
-Source: [`lib/diagram_core/src/layout.rs`](../lib/diagram_core/src/layout.rs)
+Source: [`lib/diagram_core/src/layout.rs`](../../../lib/diagram_core/src/layout.rs)
 
 ```text
 layout -- (JD21) a page laid out anew (Seitenlayout neu anordnen: CN-13, RW-09), connected
@@ -67021,7 +67929,7 @@ BLOCK: f64 = 5.0 / 25.4
 
 ### `diagram_core/src/layout/adjust.rs`
 
-Source: [`lib/diagram_core/src/layout/adjust.rs`](../lib/diagram_core/src/layout/adjust.rs)
+Source: [`lib/diagram_core/src/layout/adjust.rs`](../../../lib/diagram_core/src/layout/adjust.rs)
 
 ```text
 layout/adjust -- (JD21) small adjustments of connected shapes: Automatische Ausrichtung und
@@ -67069,7 +67977,7 @@ connectors follow with layout::reroute, all in the caller's transaction.
 
 ### `diagram_core/src/names.rs`
 
-Source: [`lib/diagram_core/src/names.rs`](../lib/diagram_core/src/names.rs)
+Source: [`lib/diagram_core/src/names.rs`](../../../lib/diagram_core/src/names.rs)
 
 ```text
 names -- the section, row and cell names the model itself refers to, and the style categories
@@ -67107,7 +68015,7 @@ test, since every style in them names one style for all three (JD6).
 
 ### `diagram_core/src/navorder.rs`
 
-Source: [`lib/diagram_core/src/navorder.rs`](../lib/diagram_core/src/navorder.rs)
+Source: [`lib/diagram_core/src/navorder.rs`](../../../lib/diagram_core/src/navorder.rs)
 
 ```text
 navorder -- (JD22) the reading order of a page's shapes: the order a screen reader and the
@@ -67173,7 +68081,7 @@ ROW: &str = "visNavOrder"
 
 ### `diagram_core/src/ops.rs`
 
-Source: [`lib/diagram_core/src/ops.rs`](../lib/diagram_core/src/ops.rs)
+Source: [`lib/diagram_core/src/ops.rs`](../../../lib/diagram_core/src/ops.rs)
 
 ```text
 ops -- the editing gestures on shapes: move, size, turn, flip, pin, control points, vertices,
@@ -67407,7 +68315,7 @@ vertical flip toggles FlipY and makes it 2φ - a.
 
 ### `diagram_core/src/ops/arcs.rs`
 
-Source: [`lib/diagram_core/src/ops/arcs.rs`](../lib/diagram_core/src/ops/arcs.rs)
+Source: [`lib/diagram_core/src/ops/arcs.rs`](../../../lib/diagram_core/src/ops/arcs.rs)
 
 ```text
 ops::arcs -- (JD21, SP-05) the handles of arcs in vertex editing: an arc's control point and
@@ -67456,7 +68364,7 @@ geometry afterwards (shapeops::fit_frame), as after every vertex edit.
 
 ### `diagram_core/src/ops/clip.rs`
 
-Source: [`lib/diagram_core/src/ops/clip.rs`](../lib/diagram_core/src/ops/clip.rs)
+Source: [`lib/diagram_core/src/ops/clip.rs`](../../../lib/diagram_core/src/ops/clip.rs)
 
 ```text
 ops::clip -- copy and paste of shapes inside the app
@@ -67503,7 +68411,7 @@ was copied from (an app with several documents copies across them through a file
 
 ### `diagram_core/src/ops/draw.rs`
 
-Source: [`lib/diagram_core/src/ops/draw.rs`](../lib/diagram_core/src/ops/draw.rs)
+Source: [`lib/diagram_core/src/ops/draw.rs`](../../../lib/diagram_core/src/ops/draw.rs)
 
 ```text
 ops::draw -- the freeform and arc tools (RS-16, KB-09): a stroke smoothed into a NURBS curve,
@@ -67591,7 +68499,7 @@ direction, LocPinX Width*0.5, Begin and End constants until glued.
 
 ### `diagram_core/src/ops/picture.rs`
 
-Source: [`lib/diagram_core/src/ops/picture.rs`](../lib/diagram_core/src/ops/picture.rs)
+Source: [`lib/diagram_core/src/ops/picture.rs`](../../../lib/diagram_core/src/ops/picture.rs)
 
 ```text
 ops::picture -- a picture file as a shape (RE-02 "Bild aus Datei", SP-09): its format, size
@@ -67661,7 +68569,7 @@ written for it here, Annahme from [MS-VSDX]'s list of compression types).
 
 ### `diagram_core/src/ops/points.rs`
 
-Source: [`lib/diagram_core/src/ops/points.rs`](../lib/diagram_core/src/ops/points.rs)
+Source: [`lib/diagram_core/src/ops/points.rs`](../../../lib/diagram_core/src/ops/points.rs)
 
 ```text
 ops::points -- control points (SP-04) and vertices (SP-05) of a shape
@@ -67749,7 +68657,7 @@ Visio does after a vertex edit.
 
 ### `diagram_core/src/orgchart.rs`
 
-Source: [`lib/diagram_core/src/orgchart.rs`](../lib/diagram_core/src/orgchart.rs)
+Source: [`lib/diagram_core/src/orgchart.rs`](../../../lib/diagram_core/src/orgchart.rs)
 
 ```text
 orgchart -- (JD28) organization charts (Organigramm: DA-11, RK-04, the core of the
@@ -68124,7 +69032,7 @@ EXPAND: &str = "JFD_OrgExpand"
 
 ### `diagram_core/src/orgchart/data.rs`
 
-Source: [`lib/diagram_core/src/orgchart/data.rs`](../lib/diagram_core/src/orgchart/data.rs)
+Source: [`lib/diagram_core/src/orgchart/data.rs`](../../../lib/diagram_core/src/orgchart/data.rs)
 
 ```text
 orgchart::data -- (JD28) the persons of an organization chart as a table: read and checked
@@ -68330,7 +69238,7 @@ PHOTO_EXTS: [&str; 4] = ["jpg", "jpeg", "png", "gif"]
 
 ### `diagram_core/src/page.rs`
 
-Source: [`lib/diagram_core/src/page.rs`](../lib/diagram_core/src/page.rs)
+Source: [`lib/diagram_core/src/page.rs`](../../../lib/diagram_core/src/page.rs)
 
 ```text
 page -- pages, masters and styles: the containers of sheets and shapes
@@ -68443,7 +69351,7 @@ the sheets are shape IDs of the same page or master.
 
 ### `diagram_core/src/pagesetup.rs`
 
-Source: [`lib/diagram_core/src/pagesetup.rs`](../lib/diagram_core/src/pagesetup.rs)
+Source: [`lib/diagram_core/src/pagesetup.rs`](../../../lib/diagram_core/src/pagesetup.rs)
 
 ```text
 pagesetup -- a page's size against its drawing and its printer paper (PG-04, PG-05, RW-01 ..
@@ -68629,7 +69537,7 @@ MIN_SIZE: f64 = 0.1
 
 ### `diagram_core/src/plan.rs`
 
-Source: [`lib/diagram_core/src/plan.rs`](../lib/diagram_core/src/plan.rs)
+Source: [`lib/diagram_core/src/plan.rs`](../../../lib/diagram_core/src/plan.rs)
 
 ```text
 plan -- (JD31) walls, rooms and the doors, windows and openings in them (SH-213, FEATURES 4.12
@@ -68735,7 +69643,7 @@ or over others).
 
 ### `diagram_core/src/pointglue.rs`
 
-Source: [`lib/diagram_core/src/pointglue.rs`](../lib/diagram_core/src/pointglue.rs)
+Source: [`lib/diagram_core/src/pointglue.rs`](../../../lib/diagram_core/src/pointglue.rs)
 
 ```text
 pointglue -- (JD21) glue beyond the ends of 1-D shapes: control points that glue (SP-04,
@@ -68881,7 +69789,7 @@ target (SPF_OUTWARD).
 
 ### `diagram_core/src/render/mod.rs`
 
-Source: [`lib/diagram_core/src/render/mod.rs`](../lib/diagram_core/src/render/mod.rs)
+Source: [`lib/diagram_core/src/render/mod.rs`](../../../lib/diagram_core/src/render/mod.rs)
 
 ```text
 render -- a page as a display list (JD4, milestone "viewer"): what is drawn where, in which
@@ -69095,7 +70003,7 @@ inches (geometry times PageScale / DrawingScale).
 
 ### `diagram_core/src/render/index.rs`
 
-Source: [`lib/diagram_core/src/render/index.rs`](../lib/diagram_core/src/render/index.rs)
+Source: [`lib/diagram_core/src/render/index.rs`](../../../lib/diagram_core/src/render/index.rs)
 
 ```text
 index -- a uniform grid over a drawing's items: which items touch a rectangle, without
@@ -69127,7 +70035,7 @@ the grid was built for lies in the cells at the edge, where a query outside look
 
 ### `diagram_core/src/render/rebuild.rs`
 
-Source: [`lib/diagram_core/src/render/rebuild.rs`](../lib/diagram_core/src/render/rebuild.rs)
+Source: [`lib/diagram_core/src/render/rebuild.rs`](../../../lib/diagram_core/src/render/rebuild.rs)
 
 ```text
 rebuild -- the items of some top-level shapes made anew in their place (JD7: a shape that
@@ -69157,7 +70065,7 @@ the connectors' Geometry: a connector whose jumps changed is a changed shape lik
 
 ### `diagram_core/src/render/shadow.rs`
 
-Source: [`lib/diagram_core/src/render/shadow.rs`](../lib/diagram_core/src/render/shadow.rs)
+Source: [`lib/diagram_core/src/render/shadow.rs`](../../../lib/diagram_core/src/render/shadow.rs)
 
 ```text
 shadow -- (JD22, FM-04) what casts a shape's shadow, where it lies and how soft it is
@@ -69236,7 +70144,7 @@ An inner shadow (3) is drawn as a simple one (Note::SimpleShadow).
 
 ### `diagram_core/src/render/style.rs`
 
-Source: [`lib/diagram_core/src/render/style.rs`](../lib/diagram_core/src/render/style.rs)
+Source: [`lib/diagram_core/src/render/style.rs`](../../../lib/diagram_core/src/render/style.rs)
 
 ```text
 style -- the tables behind lines and fills (JD4): Visio's 24 colours, line patterns, fill
@@ -69308,7 +70216,7 @@ PALETTE: [u32; 24] = [ 0x000000, 0xFFFFFF, 0xFF0000, 0x00FF00, 0x0000FF, 0xFFF .
 
 ### `diagram_core/src/render/text.rs`
 
-Source: [`lib/diagram_core/src/render/text.rs`](../lib/diagram_core/src/render/text.rs)
+Source: [`lib/diagram_core/src/render/text.rs`](../../../lib/diagram_core/src/render/text.rs)
 
 ```text
 text -- a shape's text laid out in its text block (JD4): runs of characters, paragraphs,
@@ -69412,7 +70320,7 @@ MAX_TABS: usize = 60
 
 ### `diagram_core/src/render/theme.rs`
 
-Source: [`lib/diagram_core/src/render/theme.rs`](../lib/diagram_core/src/render/theme.rs)
+Source: [`lib/diagram_core/src/render/theme.rs`](../../../lib/diagram_core/src/render/theme.rs)
 
 ```text
 theme -- what the viewer needs of a DrawingML theme with Visio's extensions (JD4)
@@ -69464,7 +70372,7 @@ attributes, nothing else; anything it does not understand is skipped.
 
 ### `diagram_core/src/replace.rs`
 
-Source: [`lib/diagram_core/src/replace.rs`](../lib/diagram_core/src/replace.rs)
+Source: [`lib/diagram_core/src/replace.rs`](../../../lib/diagram_core/src/replace.rs)
 
 ```text
 replace -- (JD21) Shape ändern (SP-11, RS-28, SH-G05): shapes replaced by instances of a master,
@@ -69532,7 +70440,7 @@ deleting the old one would take them.
 
 ### `diagram_core/src/report.rs`
 
-Source: [`lib/diagram_core/src/report.rs`](../lib/diagram_core/src/report.rs)
+Source: [`lib/diagram_core/src/report.rs`](../../../lib/diagram_core/src/report.rs)
 
 ```text
 report -- (JD19) shape reports (DA-09, DA-13, AS-05, EX-12): Visio's report definitions as a
@@ -69793,7 +70701,7 @@ CONDITIONS: [(Condition, u32); 8] = [ (Condition::Eq, 1), (Condition::Ne, 2), (C
 
 ### `diagram_core/src/report/run.rs`
 
-Source: [`lib/diagram_core/src/report/run.rs`](../lib/diagram_core/src/report/run.rs)
+Source: [`lib/diagram_core/src/report/run.rs`](../../../lib/diagram_core/src/report/run.rs)
 
 ```text
 run -- a report definition run against a drawing: the shapes it takes, their values, the
@@ -69895,7 +70803,7 @@ the field.  Every criterion must hold, one with AndOr 0 is an "or" with the ones
 
 ### `diagram_core/src/report/shape.rs`
 
-Source: [`lib/diagram_core/src/report/shape.rs`](../lib/diagram_core/src/report/shape.rs)
+Source: [`lib/diagram_core/src/report/shape.rs`](../../../lib/diagram_core/src/report/shape.rs)
 
 ```text
 shape -- (NO-22, DA-13) a report's table on the page: a group of cell shapes instead of
@@ -69962,7 +70870,7 @@ MAX_ROWS: usize = 2000
 
 ### `diagram_core/src/route.rs`
 
-Source: [`lib/diagram_core/src/route.rs`](../lib/diagram_core/src/route.rs)
+Source: [`lib/diagram_core/src/route.rs`](../../../lib/diagram_core/src/route.rs)
 
 ```text
 route -- the ways of connectors on the page: right angles around obstacles, straight, curved
@@ -70079,7 +70987,7 @@ PASS_Y: u8 = 2
 
 ### `diagram_core/src/route_edit.rs`
 
-Source: [`lib/diagram_core/src/route_edit.rs`](../lib/diagram_core/src/route_edit.rs)
+Source: [`lib/diagram_core/src/route_edit.rs`](../../../lib/diagram_core/src/route_edit.rs)
 
 ```text
 route_edit -- (JD21, CN-04) the way of a dynamic connector by hand: the handles of a selected
@@ -70188,7 +71096,7 @@ Angenommen (the user's check in Visio may correct it):
 
 ### `diagram_core/src/route_styles.rs`
 
-Source: [`lib/diagram_core/src/route_styles.rs`](../lib/diagram_core/src/route_styles.rs)
+Source: [`lib/diagram_core/src/route_styles.rs`](../../../lib/diagram_core/src/route_styles.rs)
 
 ```text
 route_styles -- (JD21, CN-05, SS-40, SS-19) the routing styles of a page and of a connector with
@@ -70350,7 +71258,7 @@ avoided it), here both are routed again.
 
 ### `diagram_core/src/shapeops.rs`
 
-Source: [`lib/diagram_core/src/shapeops.rs`](../lib/diagram_core/src/shapeops.rs)
+Source: [`lib/diagram_core/src/shapeops.rs`](../../../lib/diagram_core/src/shapeops.rs)
 
 ```text
 shapeops -- (JD21) Visio's shape operations (SP-08: Vereinigen, Kombinieren, Fragmentieren,
@@ -70439,7 +71347,7 @@ details in the JD21 notes):
 
 ### `diagram_core/src/shapeops/frame.rs`
 
-Source: [`lib/diagram_core/src/shapeops/frame.rs`](../lib/diagram_core/src/shapeops/frame.rs)
+Source: [`lib/diagram_core/src/shapeops/frame.rs`](../../../lib/diagram_core/src/shapeops/frame.rs)
 
 ```text
 shapeops::frame -- (JD21) a frame that follows its geometry (SP-05, "Rahmen folgt der Geometrie")
@@ -70486,7 +71394,7 @@ extremes (not their control points), arcs with theirs.
 
 ### `diagram_core/src/timeline.rs`
 
-Source: [`lib/diagram_core/src/timeline.rs`](../lib/diagram_core/src/timeline.rs)
+Source: [`lib/diagram_core/src/timeline.rs`](../../../lib/diagram_core/src/timeline.rs)
 
 ```text
 timeline -- (JD33) timelines (SH-266, RK-06, AS-08 in part): a timeline from a begin to an end
@@ -70784,7 +71692,7 @@ TICK_MASTER: &str = "Timeline tick"
 
 ### `diagram_core/src/shape.rs`
 
-Source: [`lib/diagram_core/src/shape.rs`](../lib/diagram_core/src/shape.rs)
+Source: [`lib/diagram_core/src/shape.rs`](../../../lib/diagram_core/src/shape.rs)
 
 ```text
 shape -- shapes and their tree on a page or in a master
@@ -70954,7 +71862,7 @@ NO_ID: u32 = u32::MAX
 
 ### `diagram_core/src/structure.rs`
 
-Source: [`lib/diagram_core/src/structure.rs`](../lib/diagram_core/src/structure.rs)
+Source: [`lib/diagram_core/src/structure.rs`](../../../lib/diagram_core/src/structure.rs)
 
 ```text
 structure -- containers, lists and callouts (JD10: ST-01, ST-02, ST-04 .. ST-06)
@@ -71270,7 +72178,7 @@ MAX_START_ITEMS: usize = 32
 
 ### `diagram_core/src/structure/cff.rs`
 
-Source: [`lib/diagram_core/src/structure/cff.rs`](../lib/diagram_core/src/structure/cff.rs)
+Source: [`lib/diagram_core/src/structure/cff.rs`](../../../lib/diagram_core/src/structure/cff.rs)
 
 ```text
 structure::cff -- the cross-functional flowchart (ST-05): lanes and phases in a pool
@@ -71380,7 +72288,7 @@ M_PHASE_LIST: &str = "Phase List"
 
 ### `diagram_core/src/structure/edge.rs`
 
-Source: [`lib/diagram_core/src/structure/edge.rs`](../lib/diagram_core/src/structure/edge.rs)
+Source: [`lib/diagram_core/src/structure/edge.rs`](../../../lib/diagram_core/src/structure/edge.rs)
 
 ```text
 structure::edge -- (JD21, ST-03) boundary members: shapes that sit on a container's edge (tabs on
@@ -71443,7 +72351,7 @@ REL_BOTTOM: u32 = 10
 
 ### `diagram_core/src/structure/rel.rs`
 
-Source: [`lib/diagram_core/src/structure/rel.rs`](../lib/diagram_core/src/structure/rel.rs)
+Source: [`lib/diagram_core/src/structure/rel.rs`](../../../lib/diagram_core/src/structure/rel.rs)
 
 ```text
 structure::rel -- the Relationships cell: which shapes a shape is structurally tied to
@@ -71527,7 +72435,7 @@ REL_CALLOUT: u32 = 6
 
 ### `diagram_core/src/sheet.rs`
 
-Source: [`lib/diagram_core/src/sheet.rs`](../lib/diagram_core/src/sheet.rs)
+Source: [`lib/diagram_core/src/sheet.rs`](../../../lib/diagram_core/src/sheet.rs)
 
 ```text
 sheet -- the ShapeSheet store: sheets of single cells and sections of rows (decision V1)
@@ -71702,7 +72610,7 @@ attributes).  The model never looks into them.
 
 ### `diagram_core/src/strings.rs`
 
-Source: [`lib/diagram_core/src/strings.rs`](../lib/diagram_core/src/strings.rs)
+Source: [`lib/diagram_core/src/strings.rs`](../../../lib/diagram_core/src/strings.rs)
 
 ```text
 strings -- the document's string table: names, formulas and texts kept once, as Sym
@@ -71752,7 +72660,7 @@ flooded with texts that all fall on one slot).
 
 ### `diagram_core/src/tools.rs`
 
-Source: [`lib/diagram_core/src/tools.rs`](../lib/diagram_core/src/tools.rs)
+Source: [`lib/diagram_core/src/tools.rs`](../../../lib/diagram_core/src/tools.rs)
 
 ```text
 tools -- (JD21) shape tools in place of Visio's add-ons (AS-11, RA-09): numbering shapes, arrays
@@ -71783,7 +72691,7 @@ keeps and draws as they are.
 
 ### `diagram_core/src/tools/array.rs`
 
-Source: [`lib/diagram_core/src/tools/array.rs`](../lib/diagram_core/src/tools/array.rs)
+Source: [`lib/diagram_core/src/tools/array.rs`](../../../lib/diagram_core/src/tools/array.rs)
 
 ```text
 tools::array -- Array (AS-11, RA-09): copies of shapes in rows and columns
@@ -71825,7 +72733,7 @@ MAX_CELLS: u32 = 10_000
 
 ### `diagram_core/src/tools/dimension.rs`
 
-Source: [`lib/diagram_core/src/tools/dimension.rs`](../lib/diagram_core/src/tools/dimension.rs)
+Source: [`lib/diagram_core/src/tools/dimension.rs`](../../../lib/diagram_core/src/tools/dimension.rs)
 
 ```text
 tools::dimension -- Maßlinien (AS-11): the ends of a dimension shape on points and shapes
@@ -71903,7 +72811,7 @@ target), a shape without any offers the middles of its four sides.
 
 ### `diagram_core/src/tools/number.rs`
 
-Source: [`lib/diagram_core/src/tools/number.rs`](../lib/diagram_core/src/tools/number.rs)
+Source: [`lib/diagram_core/src/tools/number.rs`](../../../lib/diagram_core/src/tools/number.rs)
 
 ```text
 tools::number -- Shapes nummerieren (AS-11, RA-09): numbers in the shapes' texts
@@ -72008,7 +72916,7 @@ DROP_PLACE_CELL: &str = "JFD_NumberDropPlace"
 
 ### `diagram_core/src/units.rs`
 
-Source: [`lib/diagram_core/src/units.rs`](../lib/diagram_core/src/units.rs)
+Source: [`lib/diagram_core/src/units.rs`](../../../lib/diagram_core/src/units.rs)
 
 ```text
 units -- the unit codes of a cell (attribute U) and conversion to the internal units
@@ -72126,7 +73034,7 @@ A didot is 0.375 mm and a cicero 12 of them, as Visio 16 computes "1d" and "1c" 
 
 ### `diagram_core/src/views.rs`
 
-Source: [`lib/diagram_core/src/views.rs`](../lib/diagram_core/src/views.rs)
+Source: [`lib/diagram_core/src/views.rs`](../../../lib/diagram_core/src/views.rs)
 
 ```text
 views -- rows of a sheet as the user knows them: shape data, user cells, hyperlinks, layers
@@ -72191,7 +73099,7 @@ pages and the document alike.
 
 ## diagram_io
 
-*Visio file formats (the VSDX family) and diagram exports* -- crate root [`lib/diagram_io/src/lib.rs`](../lib/diagram_io/src/lib.rs)
+*Visio file formats (the VSDX family) and diagram exports* -- crate root [`lib/diagram_io/src/lib.rs`](../../../lib/diagram_io/src/lib.rs)
 
 ```text
 diagram_io -- Visio file formats (the VSDX family) and diagram exports
@@ -72271,7 +73179,7 @@ nothing in a file is ever run (the macro project of a .vsdm is kept as bytes).
 
 ### `diagram_io/src/blank.rs`
 
-Source: [`lib/diagram_io/src/blank.rs`](../lib/diagram_io/src/blank.rs)
+Source: [`lib/diagram_io/src/blank.rs`](../../../lib/diagram_io/src/blank.rs)
 
 ```text
 blank -- new documents from scratch: drawing, template, stencil (vsdx::new_document)
@@ -72335,7 +73243,7 @@ and shows the design NetLab, variant 1 (design::catalog).
 
 ### `diagram_io/src/comments.rs`
 
-Source: [`lib/diagram_io/src/comments.rs`](../lib/diagram_io/src/comments.rs)
+Source: [`lib/diagram_io/src/comments.rs`](../../../lib/diagram_io/src/comments.rs)
 
 ```text
 comments -- (JD20) the comments part of a VSDX package and diagram_core's comments::Comments
@@ -72374,7 +73282,7 @@ and attribute limits and `items` entries; nothing recurses.
 
 ### `diagram_io/src/data.rs`
 
-Source: [`lib/diagram_io/src/data.rs`](../lib/diagram_io/src/data.rs)
+Source: [`lib/diagram_io/src/data.rs`](../../../lib/diagram_io/src/data.rs)
 
 ```text
 data -- (JD18) the external data parts of a VSDX package and diagram_core's data::DataSets
@@ -72427,7 +73335,7 @@ are looked up in maps (no search through all of them for each one).
 
 ### `diagram_io/src/header_footer.rs`
 
-Source: [`lib/diagram_io/src/header_footer.rs`](../lib/diagram_io/src/header_footer.rs)
+Source: [`lib/diagram_io/src/header_footer.rs`](../../../lib/diagram_io/src/header_footer.rs)
 
 ```text
 header_footer -- (JD22, PR-04) the headers and footers of printed sheets: the HeaderFooter
@@ -72536,7 +73444,7 @@ DEFAULT_MARGIN: f64 = 0.25
 
 ### `diagram_io/src/props.rs`
 
-Source: [`lib/diagram_io/src/props.rs`](../lib/diagram_io/src/props.rs)
+Source: [`lib/diagram_io/src/props.rs`](../../../lib/diagram_io/src/props.rs)
 
 ```text
 props -- the document properties of a drawing (DF-09): docProps/core.xml, app.xml, custom.xml
@@ -72604,7 +73512,7 @@ CT_CUSTOM: &str = "application/vnd.openxmlformats-officedocument.custom-pro ...
 
 ### `diagram_io/src/report.rs`
 
-Source: [`lib/diagram_io/src/report.rs`](../lib/diagram_io/src/report.rs)
+Source: [`lib/diagram_io/src/report.rs`](../../../lib/diagram_io/src/report.rs)
 
 ```text
 report -- (JD19, DA-09) shape report definitions as Visio keeps them: the XML of
@@ -72697,7 +73605,7 @@ ROW_PREFIX: &str = "visPropRpt"
 
 ### `diagram_io/src/stencil.rs`
 
-Source: [`lib/diagram_io/src/stencil.rs`](../lib/diagram_io/src/stencil.rs)
+Source: [`lib/diagram_io/src/stencil.rs`](../../../lib/diagram_io/src/stencil.rs)
 
 ```text
 stencil -- the stencil build tool (JD9): the text sources of a stencil into a stencil document
@@ -72828,7 +73736,7 @@ BUILD_CLOCK: f64 = 46_023.0
 
 ### `diagram_io/src/template.rs`
 
-Source: [`lib/diagram_io/src/template.rs`](../lib/diagram_io/src/template.rs)
+Source: [`lib/diagram_io/src/template.rs`](../../../lib/diagram_io/src/template.rs)
 
 ```text
 template -- the template build tool (JD13): the text sources of a template into template
@@ -73001,7 +73909,7 @@ REGISTERS: [&str; 2] = ["cff", "orgchart"]
 
 ### `diagram_io/src/textdraw.rs`
 
-Source: [`lib/diagram_io/src/textdraw.rs`](../lib/diagram_io/src/textdraw.rs)
+Source: [`lib/diagram_io/src/textdraw.rs`](../../../lib/diagram_io/src/textdraw.rs)
 
 ```text
 textdraw -- (JD18, IM-08) a connected drawing from a text file: records of the types "Shape"
@@ -73235,7 +74143,7 @@ bounded (Limits); the walks of the layout use explicit stacks (no recursion over
 
 ### `diagram_io/src/vdx/mod.rs`
 
-Source: [`lib/diagram_io/src/vdx/mod.rs`](../lib/diagram_io/src/vdx/mod.rs)
+Source: [`lib/diagram_io/src/vdx/mod.rs`](../../../lib/diagram_io/src/vdx/mod.rs)
 
 ```text
 vdx -- the XML formats of Visio 2003-2010 ("DatadiagramML": .vdx drawing, .vsx stencil,
@@ -73311,7 +74219,7 @@ reference that names nothing is a warning.  No DOCTYPE, no external anything, no
 
 ### `diagram_io/src/vss/mod.rs`
 
-Source: [`lib/diagram_io/src/vss/mod.rs`](../lib/diagram_io/src/vss/mod.rs)
+Source: [`lib/diagram_io/src/vss/mod.rs`](../../../lib/diagram_io/src/vss/mod.rs)
 
 ```text
 vss -- the binary formats of Visio 2003-2010 (.vss stencil; .vsd drawing and .vst template
@@ -73366,7 +74274,7 @@ recursion deeper than the format's fixed levels.
 
 ### `diagram_io/src/vsdx.rs`
 
-Source: [`lib/diagram_io/src/vsdx.rs`](../lib/diagram_io/src/vsdx.rs)
+Source: [`lib/diagram_io/src/vsdx.rs`](../../../lib/diagram_io/src/vsdx.rs)
 
 ```text
 vsdx -- the VSDX family (.vsdx .vsdm .vstx .vstm .vssx .vssm) and diagram_core's model
@@ -73555,7 +74463,7 @@ never stack.
 
 ### `diagram_io/src/windows.rs`
 
-Source: [`lib/diagram_io/src/windows.rs`](../lib/diagram_io/src/windows.rs)
+Source: [`lib/diagram_io/src/windows.rs`](../../../lib/diagram_io/src/windows.rs)
 
 ```text
 windows -- the drawing window of a document's windows part (DF-10): the page it shows, the
@@ -73592,7 +74500,7 @@ corner.  The stencil windows are template.rs's (stencil_windows, set_stencil_win
 
 ### `diagram_io/src/xml.rs`
 
-Source: [`lib/diagram_io/src/xml.rs`](../lib/diagram_io/src/xml.rs)
+Source: [`lib/diagram_io/src/xml.rs`](../../../lib/diagram_io/src/xml.rs)
 
 ```text
 xml -- the XML parts of the VSDX family: formats::xml's strict pull reader with the namespaces it knows
@@ -73624,7 +74532,7 @@ prefix, a duplicate attribute, more nesting than `depth` and more attributes on 
 
 ## rt
 
-*the runtime parts apps use: SSE / x87 float semantics, CPU features, locks, crash records* -- crate root [`lib/rt/lib.rs`](../lib/rt/lib.rs)
+*the runtime parts apps use: SSE / x87 float semantics, CPU features, locks, crash records* -- crate root [`lib/rt/lib.rs`](../../../lib/rt/lib.rs)
 
 ```text
 rt -- the runtime under everything: allocator, memory intrinsics, exact SSE float
@@ -73738,7 +74646,7 @@ Portable arithmetic, available on native targets for exact backend comparisons.
 
 ### `rt/boot.rs`
 
-Source: [`lib/rt/boot.rs`](../lib/rt/boot.rs)
+Source: [`lib/rt/boot.rs`](../../../lib/rt/boot.rs)
 
 ```text
 boot -- what build_rs.py builds into a program, handed to the platform layer before the
@@ -73773,7 +74681,7 @@ start-up as ui::main! without the UI crate.
 
 ### `rt/cpu.rs`
 
-Source: [`lib/rt/cpu.rs`](../lib/rt/cpu.rs)
+Source: [`lib/rt/cpu.rs`](../../../lib/rt/cpu.rs)
 
 ```text
 cpu -- CPU feature detection for SIMD dispatch                             [src/core/cpu.s]
@@ -73806,7 +74714,7 @@ CPU_BMI2: u32 = 16
 
 ### `rt/crash.rs`
 
-Source: [`lib/rt/crash.rs`](../lib/rt/crash.rs)
+Source: [`lib/rt/crash.rs`](../../../lib/rt/crash.rs)
 
 ```text
 crash -- crash reports: the hook an app installs, the record the platform fills  [docs/modules/CRASH.md]
@@ -73880,7 +74788,7 @@ FRAMES_MAX: usize = 32
 
 ### `rt/fx.rs`
 
-Source: [`lib/rt/fx.rs`](../lib/rt/fx.rs)
+Source: [`lib/rt/fx.rs`](../../../lib/rt/fx.rs)
 
 ```text
 fx -- scalar SSE float operations with exactly the semantics the assembly uses
@@ -73934,7 +74842,7 @@ are bit-identical to ASMLIB.  Rust never fuses a multiply and an add into an FMA
 
 ### `rt/kernel.rs`
 
-Source: [`lib/rt/kernel.rs`](../lib/rt/kernel.rs)
+Source: [`lib/rt/kernel.rs`](../../../lib/rt/kernel.rs)
 
 ```text
 kernel -- the Linux kernel ABI, one table per architecture: system call numbers, open flags,
@@ -73961,7 +74869,7 @@ AT_FDCWD: usize = -100isize as usize
 
 ### `rt/sync.rs`
 
-Source: [`lib/rt/sync.rs`](../lib/rt/sync.rs)
+Source: [`lib/rt/sync.rs`](../../../lib/rt/sync.rs)
 
 ```text
 sync -- a spin lock for short critical sections (allocator-free, usable in statics)
@@ -73987,7 +74895,7 @@ queue); long waits belong on a semaphore (plat::Sem).
 
 ### `rt/x87.rs`
 
-Source: [`lib/rt/x87.rs`](../lib/rt/x87.rs)
+Source: [`lib/rt/x87.rs`](../../../lib/rt/x87.rs)
 
 ```text
 x87 -- the extended-precision steps of the decimal <-> double conversions   [src/core/ini.s]
@@ -74038,7 +74946,7 @@ double is written as and the double a text reads as are bit-identical to the ass
 
 ### `rt/portable/fx.rs`
 
-Source: [`lib/rt/portable/fx.rs`](../lib/rt/portable/fx.rs)
+Source: [`lib/rt/portable/fx.rs`](../../../lib/rt/portable/fx.rs)
 
 ```text
 Scalar IEEE-754 operations matching the native SSE conversion and operand-selection
@@ -74113,7 +75021,7 @@ integer root, binary64 by Newton's method with an integer correction (sqrt_porta
 
 ### `rt/portable/math.rs`
 
-Source: [`lib/rt/portable/math.rs`](../lib/rt/portable/math.rs)
+Source: [`lib/rt/portable/math.rs`](../../../lib/rt/portable/math.rs)
 
 ```text
 Portable replacement for the native x87 entry points. Decimal scaling emulates the x87
@@ -74164,7 +75072,7 @@ Portable replacement for the native x87 entry points. Decimal scaling emulates t
 
 ### `rt/hosted.rs`
 
-Source: [`lib/rt/hosted.rs`](../lib/rt/hosted.rs)
+Source: [`lib/rt/hosted.rs`](../../../lib/rt/hosted.rs)
 
 ```text
 hosted -- what rt has for a program with the standard library (feature std, docs/CRATES.md
@@ -74202,7 +75110,7 @@ callback such as a window procedure: core panics once more there, with one of NO
 
 ## pdf
 
-*PDF writer (vector pages, font subsets, links, outlines) and reader (encryption, text, outlines, forms, attachments, drawing pages)* -- crate root [`lib/pdf/src/lib.rs`](../lib/pdf/src/lib.rs)
+*PDF writer (vector pages, font subsets, links, outlines) and reader (encryption, text, outlines, forms, attachments, drawing pages)* -- crate root [`lib/pdf/src/lib.rs`](../../../lib/pdf/src/lib.rs)
 
 ```text
 pdf -- a vector PDF writer: pages of their own size drawn on a canvas (paths, fills with the
@@ -74401,7 +75309,7 @@ PAGE_MAX: f64 = 14_400.0
 
 ### `pdf/src/canvas.rs`
 
-Source: [`lib/pdf/src/canvas.rs`](../lib/pdf/src/canvas.rs)
+Source: [`lib/pdf/src/canvas.rs`](../../../lib/pdf/src/canvas.rs)
 
 ```text
 canvas -- drawing on one page: paths, paint, transforms, clipping, images, text, links
@@ -74530,7 +75438,7 @@ buffered until it is painted, so no state operator ever lands inside a path obje
 
 ### `pdf/src/edit/mod.rs`
 
-Source: [`lib/pdf/src/edit/mod.rs`](../lib/pdf/src/edit/mod.rs)
+Source: [`lib/pdf/src/edit/mod.rs`](../../../lib/pdf/src/edit/mod.rs)
 
 ```text
 pdf::edit -- changing a document that pdf::read opened, saved as an incremental update (ISO
@@ -74608,7 +75516,7 @@ the file when it stays the same object (its key is its number), else decrypted f
 
 ### `pdf/src/edit/form.rs`
 
-Source: [`lib/pdf/src/edit/form.rs`](../lib/pdf/src/edit/form.rs)
+Source: [`lib/pdf/src/edit/form.rs`](../../../lib/pdf/src/edit/form.rs)
 
 ```text
 edit::form -- filling in the fields of an interactive form (ISO 32000-1, 12.7) and flattening
@@ -74678,7 +75586,7 @@ holds it.
 
 ### `pdf/src/edit/full.rs`
 
-Source: [`lib/pdf/src/edit/full.rs`](../lib/pdf/src/edit/full.rs)
+Source: [`lib/pdf/src/edit/full.rs`](../../../lib/pdf/src/edit/full.rs)
 
 ```text
 edit::full -- a document written again in full (Update::save_full): every object the trailer
@@ -74729,7 +75637,7 @@ file stays out of them (ISO 32000-2, 7.5.7).
 
 ### `pdf/src/encrypt.rs`
 
-Source: [`lib/pdf/src/encrypt.rs`](../lib/pdf/src/encrypt.rs)
+Source: [`lib/pdf/src/encrypt.rs`](../../../lib/pdf/src/encrypt.rs)
 
 ```text
 encrypt -- how a document is encrypted when it is written (Document::set_encryption) or
@@ -74823,7 +75731,7 @@ nothing in the format enforces them.
 
 ### `pdf/src/font.rs`
 
-Source: [`lib/pdf/src/font.rs`](../lib/pdf/src/font.rs)
+Source: [`lib/pdf/src/font.rs`](../../../lib/pdf/src/font.rs)
 
 ```text
 font -- TrueType / OpenType fonts for a document: their metrics, the glyphs a document uses,
@@ -74849,7 +75757,7 @@ almost nothing.
 
 ### `pdf/src/form.rs`
 
-Source: [`lib/pdf/src/form.rs`](../lib/pdf/src/form.rs)
+Source: [`lib/pdf/src/form.rs`](../../../lib/pdf/src/form.rs)
 
 ```text
 form -- the fields of an interactive form the writer makes (ISO 32000-1, 12.7): text fields,
@@ -74934,7 +75842,7 @@ set, every widget has its appearance.
 
 ### `pdf/src/geom.rs`
 
-Source: [`lib/pdf/src/geom.rs`](../lib/pdf/src/geom.rs)
+Source: [`lib/pdf/src/geom.rs`](../../../lib/pdf/src/geom.rs)
 
 ```text
 geom -- matrices, colours, paths and the stroke parameters of a canvas
@@ -75044,7 +75952,7 @@ geom -- matrices, colours, paths and the stroke parameters of a canvas
 
 ### `pdf/src/image.rs`
 
-Source: [`lib/pdf/src/image.rs`](../lib/pdf/src/image.rs)
+Source: [`lib/pdf/src/image.rs`](../../../lib/pdf/src/image.rs)
 
 ```text
 image -- raster images for a document: JPEG files as they are (DCTDecode), all other pixels
@@ -75080,7 +75988,7 @@ FlateDecode with PNG predictors and their alpha as a soft mask (SMask)
 
 ### `pdf/src/read/mod.rs`
 
-Source: [`lib/pdf/src/read/mod.rs`](../lib/pdf/src/read/mod.rs)
+Source: [`lib/pdf/src/read/mod.rs`](../../../lib/pdf/src/read/mod.rs)
 
 ```text
 pdf::read -- a PDF reader: the objects of a file, its pages, information, outlines, links and
@@ -75221,7 +76129,7 @@ flattened); pdf::sign signs it and checks its signatures.
 
 ### `pdf/src/read/content.rs`
 
-Source: [`lib/pdf/src/read/content.rs`](../lib/pdf/src/read/content.rs)
+Source: [`lib/pdf/src/read/content.rs`](../../../lib/pdf/src/read/content.rs)
 
 ```text
 The operators of a content stream (ISO 32000-1, 7.8.2): operands, then the operator.  An
@@ -75244,7 +76152,7 @@ operands beyond MAX_OPERANDS are dropped, and the stream ends where the bytes en
 
 ### `pdf/src/read/nav.rs`
 
-Source: [`lib/pdf/src/read/nav.rs`](../lib/pdf/src/read/nav.rs)
+Source: [`lib/pdf/src/read/nav.rs`](../../../lib/pdf/src/read/nav.rs)
 
 ```text
 What a document holds besides its pages' content (ISO 32000-1, 12): the outline
@@ -75361,7 +76269,7 @@ walked with a set of the objects seen and a budget, so a loop or a huge tree end
 
 ### `pdf/src/read/object.rs`
 
-Source: [`lib/pdf/src/read/object.rs`](../lib/pdf/src/read/object.rs)
+Source: [`lib/pdf/src/read/object.rs`](../../../lib/pdf/src/read/object.rs)
 
 ```text
 The objects of a PDF file as the reader gives them (ISO 32000-1, 7.3): null, booleans,
@@ -75457,7 +76365,7 @@ where its data lies in the file; Document::decode gives the data with the filter
 
 ### `pdf/src/read/render/mod.rs`
 
-Source: [`lib/pdf/src/read/render/mod.rs`](../lib/pdf/src/read/render/mod.rs)
+Source: [`lib/pdf/src/read/render/mod.rs`](../../../lib/pdf/src/read/render/mod.rs)
 
 ```text
 Drawing pages (ISO 32000-1, 8 to 11): Document::render gives the page as pixels (sRGB).  The
@@ -75533,7 +76441,7 @@ a page that needs more gives Error::Limit.
 
 ### `pdf/src/read/render/shade.rs`
 
-Source: [`lib/pdf/src/read/render/shade.rs`](../lib/pdf/src/read/render/shade.rs)
+Source: [`lib/pdf/src/read/render/shade.rs`](../../../lib/pdf/src/read/render/shade.rs)
 
 ```text
 Shadings and patterns (ISO 32000-1, 8.7): function-based, axial and radial shadings by pixel
@@ -75553,7 +76461,7 @@ the colour of the scn) that repeats with the pattern's steps.
 
 ### `pdf/src/read/text.rs`
 
-Source: [`lib/pdf/src/read/text.rs`](../lib/pdf/src/read/text.rs)
+Source: [`lib/pdf/src/read/text.rs`](../../../lib/pdf/src/read/text.rs)
 
 ```text
 The text of a page (ISO 32000-1, 9.4): the content stream is interpreted for its text
@@ -75601,7 +76509,7 @@ left to right in reading order.
 
 ### `pdf/src/sign/mod.rs`
 
-Source: [`lib/pdf/src/sign/mod.rs`](../lib/pdf/src/sign/mod.rs)
+Source: [`lib/pdf/src/sign/mod.rs`](../../../lib/pdf/src/sign/mod.rs)
 
 ```text
 pdf::sign -- signing PDF documents (ISO 32000-2, 12.8; PAdES, ETSI EN 319 142-1) in an
@@ -75775,7 +76683,7 @@ Re-exports: `x509::{Cert, PrivateKey, SigAlg}`
 
 ### `pdf/src/sign/verify.rs`
 
-Source: [`lib/pdf/src/sign/verify.rs`](../lib/pdf/src/sign/verify.rs)
+Source: [`lib/pdf/src/sign/verify.rs`](../../../lib/pdf/src/sign/verify.rs)
 
 ```text
 sign::verify -- the signatures of a document checked (ISO 32000-2, 12.8; PAdES)
@@ -75917,7 +76825,7 @@ CLOCK_SKEW: i64 = 300
 
 ### `pdf/src/shading.rs`
 
-Source: [`lib/pdf/src/shading.rs`](../lib/pdf/src/shading.rs)
+Source: [`lib/pdf/src/shading.rs`](../../../lib/pdf/src/shading.rs)
 
 ```text
 shading -- gradients (axial and radial shadings, ISO 32000-1 8.7.4.5) and hatches for
@@ -75976,7 +76884,7 @@ alpha applies once).
 
 ## diagram_view
 
-*draws diagram pages (the display list of diagram_core) on render2d and gfx* -- crate root [`lib/diagram_view/src/lib.rs`](../lib/diagram_view/src/lib.rs)
+*draws diagram pages (the display list of diagram_core) on render2d and gfx* -- crate root [`lib/diagram_view/src/lib.rs`](../../../lib/diagram_view/src/lib.rs)
 
 ```text
 diagram_view -- draws diagram pages (the display list of diagram_core) on render2d and gfx
@@ -76011,7 +76919,7 @@ corner (render2d's camera has y up too).
 
 ### `diagram_view/src/export/mod.rs`
 
-Source: [`lib/diagram_view/src/export/mod.rs`](../lib/diagram_view/src/export/mod.rs)
+Source: [`lib/diagram_view/src/export/mod.rs`](../../../lib/diagram_view/src/export/mod.rs)
 
 ```text
 export -- the pages of a diagram as files (JD12: EX-01 PDF, EX-03 SVG, EX-04 PNG, EX-05 JPEG)
@@ -76081,7 +76989,7 @@ measured: the PDF scales each run horizontally to it, the SVG gives textLength.
 
 ### `diagram_view/src/export/pdf.rs`
 
-Source: [`lib/diagram_view/src/export/pdf.rs`](../lib/diagram_view/src/export/pdf.rs)
+Source: [`lib/diagram_view/src/export/pdf.rs`](../../../lib/diagram_view/src/export/pdf.rs)
 
 ```text
 pdf -- pages as a vector PDF through lib/pdf (EX-01), and drawings placed on sheets of paper
@@ -76151,7 +77059,7 @@ Pages larger than PDF allows (200 inches a side) are scaled down to fit.
 
 ### `diagram_view/src/export/raster.rs`
 
-Source: [`lib/diagram_view/src/export/raster.rs`](../lib/diagram_view/src/export/raster.rs)
+Source: [`lib/diagram_view/src/export/raster.rs`](../../../lib/diagram_view/src/export/raster.rs)
 
 ```text
 raster -- a page as pixels (EX-04 PNG, EX-05 JPEG) through the CPU path
@@ -76209,7 +77117,7 @@ MAX_PIXELS: u64 = 200_000_000
 
 ### `diagram_view/src/export/svg.rs`
 
-Source: [`lib/diagram_view/src/export/svg.rs`](../lib/diagram_view/src/export/svg.rs)
+Source: [`lib/diagram_view/src/export/svg.rs`](../../../lib/diagram_view/src/export/svg.rs)
 
 ```text
 svg -- a page as an SVG document (EX-03)
@@ -76248,7 +77156,7 @@ a picture floods its alpha with the shadow's colour.
 
 ### `diagram_view/src/fonts.rs`
 
-Source: [`lib/diagram_view/src/fonts.rs`](../lib/diagram_view/src/fonts.rs)
+Source: [`lib/diagram_view/src/fonts.rs`](../../../lib/diagram_view/src/fonts.rs)
 
 ```text
 fonts -- the fonts a diagram's texts are drawn with, and the substitution of missing ones
@@ -76317,7 +77225,7 @@ SAMPLE_WIDTHS: &[(&str, f64, f64)] = &[ ("Calibri", 23.4209, 23.8364), ("Calibri
 
 ### `diagram_view/src/image.rs`
 
-Source: [`lib/diagram_view/src/image.rs`](../lib/diagram_view/src/image.rs)
+Source: [`lib/diagram_view/src/image.rs`](../../../lib/diagram_view/src/image.rs)
 
 ```text
 image -- the pictures of Foreign shapes: bytes from the package or inline base64, decoded
@@ -76360,7 +77268,7 @@ MAX_SIDE: u32 = 8192
 
 ### `diagram_view/src/measure.rs`
 
-Source: [`lib/diagram_view/src/measure.rs`](../lib/diagram_view/src/measure.rs)
+Source: [`lib/diagram_view/src/measure.rs`](../../../lib/diagram_view/src/measure.rs)
 
 ```text
 measure -- text measured with the fonts it is drawn with: the display list's Measure of a
@@ -76397,7 +77305,7 @@ faces resolved and the widths measured are kept (at most WIDTHS_MAX widths).
 
 ### `diagram_view/src/view.rs`
 
-Source: [`lib/diagram_view/src/view.rs`](../lib/diagram_view/src/view.rs)
+Source: [`lib/diagram_view/src/view.rs`](../../../lib/diagram_view/src/view.rs)
 
 ```text
 view -- a page of a diagram as a render2d scene plus what the scene cannot hold
@@ -76488,7 +77396,7 @@ PIC_BUDGET: u64 = 1 << 26
 
 ## dxf
 
-*DXF import (ASCII): tables, blocks and entities of model space, without a GPU* -- crate root [`lib/dxf/src/lib.rs`](../lib/dxf/src/lib.rs)
+*DXF import (ASCII): tables, blocks and entities of model space, without a GPU* -- crate root [`lib/dxf/src/lib.rs`](../../../lib/dxf/src/lib.rs)
 
 ```text
 dxf -- DXF import (G6e2; docs/RENDER2D.md "DXF"): the ASCII format of AutoCAD R12 to 2018 read into a data model
@@ -76937,7 +77845,7 @@ AC1021 on UTF-8; \U+XXXX and \M+NXXXX are decoded everywhere, %% codes and MTEXT
 
 ### `dxf/src/fonts.rs`
 
-Source: [`lib/dxf/src/fonts.rs`](../lib/dxf/src/fonts.rs)
+Source: [`lib/dxf/src/fonts.rs`](../../../lib/dxf/src/fonts.rs)
 
 ```text
 fonts -- which font of the repository stands in for a text style's font (decision 31: SHX fonts belong to Autodesk,
@@ -76974,7 +77882,7 @@ SAMPLE: &str = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123 ...
 
 ### `dxf/src/mtext.rs`
 
-Source: [`lib/dxf/src/mtext.rs`](../lib/dxf/src/mtext.rs)
+Source: [`lib/dxf/src/mtext.rs`](../../../lib/dxf/src/mtext.rs)
 
 ```text
 mtext -- MTEXT's inline format codes (G6e2): a text as paragraphs of runs, each run with its format.
@@ -77064,7 +77972,7 @@ GROUP_DEPTH: usize = 64
 
 ### `dxf/src/strings.rs`
 
-Source: [`lib/dxf/src/strings.rs`](../lib/dxf/src/strings.rs)
+Source: [`lib/dxf/src/strings.rs`](../../../lib/dxf/src/strings.rs)
 
 ```text
 strings -- a DXF's bytes as text: UTF-8 from AutoCAD 2007 (AC1021) on, before that the header's code page
@@ -77090,7 +77998,7 @@ version; TEXT's %% codes (specials).
 
 ## physics
 
-*Collision, deterministic queries and rigid bodies with joints for games* -- crate root [`lib/physics/src/lib.rs`](../lib/physics/src/lib.rs)
+*Collision, deterministic queries and rigid bodies with joints for games* -- crate root [`lib/physics/src/lib.rs`](../../../lib/physics/src/lib.rs)
 
 ```text
 physics -- collision and rigid bodies for games: shapes, broad phase, queries, a character controller,
@@ -77128,7 +78036,7 @@ measurements.
 
 ### `physics/src/bvh.rs`
 
-Source: [`lib/physics/src/bvh.rs`](../lib/physics/src/bvh.rs)
+Source: [`lib/physics/src/bvh.rs`](../../../lib/physics/src/bvh.rs)
 
 ```text
 bvh -- the fixed bounding volume hierarchy of a triangle mesh: binned SAH, built once
@@ -77156,7 +78064,7 @@ any input.  Every choice has a tie-break by axis, bin or index: the same tree on
 
 ### `physics/src/character.rs`
 
-Source: [`lib/physics/src/character.rs`](../lib/physics/src/character.rs)
+Source: [`lib/physics/src/character.rs`](../../../lib/physics/src/character.rs)
 
 ```text
 character -- the kinematic character controller: an upright capsule that walks, runs, jumps and crouches
@@ -77322,7 +78230,7 @@ MAX_WALL_TOUCHES: usize = 4
 
 ### `physics/src/gjk.rs`
 
-Source: [`lib/physics/src/gjk.rs`](../lib/physics/src/gjk.rs)
+Source: [`lib/physics/src/gjk.rs`](../../../lib/physics/src/gjk.rs)
 
 ```text
 gjk -- distance, penetration and time of impact between two convex shapes given as support functions
@@ -77349,7 +78257,7 @@ CAST_SKIN: f64 = 1e-6
 
 ### `physics/src/hull.rs`
 
-Source: [`lib/physics/src/hull.rs`](../lib/physics/src/hull.rs)
+Source: [`lib/physics/src/hull.rs`](../../../lib/physics/src/hull.rs)
 
 ```text
 hull -- a convex hull from points (quickhull in 3D) and its support function
@@ -77399,7 +78307,7 @@ MAX_HULL_POINTS: usize = 1 << 16
 
 ### `physics/src/joint.rs`
 
-Source: [`lib/physics/src/joint.rs`](../lib/physics/src/joint.rs)
+Source: [`lib/physics/src/joint.rs`](../../../lib/physics/src/joint.rs)
 
 ```text
 joint -- constraints between two bodies: ball (with a swing cone and a twist range, for ragdolls),
@@ -77483,7 +78391,7 @@ substep.  The impulses are kept from step to step (warm start).
 
 ### `physics/src/mass.rs`
 
-Source: [`lib/physics/src/mass.rs`](../lib/physics/src/mass.rs)
+Source: [`lib/physics/src/mass.rs`](../../../lib/physics/src/mass.rs)
 
 ```text
 mass -- the mass, the centre of mass and the inertia tensor of a shape of uniform density
@@ -77530,7 +78438,7 @@ parallel axis theorem.  A mesh has none: it is static.
 
 ### `physics/src/math.rs`
 
-Source: [`lib/physics/src/math.rs`](../lib/physics/src/math.rs)
+Source: [`lib/physics/src/math.rs`](../../../lib/physics/src/math.rs)
 
 ```text
 math -- the vectors, rotations and boxes of the crate, in f64, with operations that give the same bits on
@@ -77784,7 +78692,7 @@ the same code on every target.
 
 ### `physics/src/mesh.rs`
 
-Source: [`lib/physics/src/mesh.rs`](../lib/physics/src/mesh.rs)
+Source: [`lib/physics/src/mesh.rs`](../../../lib/physics/src/mesh.rs)
 
 ```text
 mesh -- a static triangle mesh: vertices in f32 (as render3d's meshes), a fixed BVH, the active edges,
@@ -77852,7 +78760,7 @@ ACTIVE_EDGE_COS: f64 = 0.996_194_698_091_745_5
 
 ### `physics/src/query.rs`
 
-Source: [`lib/physics/src/query.rs`](../lib/physics/src/query.rs)
+Source: [`lib/physics/src/query.rs`](../../../lib/physics/src/query.rs)
 
 ```text
 query -- one shape against one placed shape, without a world: rays, casts, distance and contacts, the
@@ -77962,7 +78870,7 @@ for checking a mesh that behaves oddly; for convex shapes they are the queries a
 
 ### `physics/src/shape.rs`
 
-Source: [`lib/physics/src/shape.rs`](../lib/physics/src/shape.rs)
+Source: [`lib/physics/src/shape.rs`](../../../lib/physics/src/shape.rs)
 
 ```text
 shape -- the collision shapes: sphere, capsule, box, convex hull (convex, solid) and the static triangle
@@ -78005,7 +78913,7 @@ mesh (two-sided triangles)
 
 ### `physics/src/sim.rs`
 
-Source: [`lib/physics/src/sim.rs`](../lib/physics/src/sim.rs)
+Source: [`lib/physics/src/sim.rs`](../../../lib/physics/src/sim.rs)
 
 ```text
 sim -- rigid bodies: a world of static, kinematic and dynamic bodies that move under gravity, forces,
@@ -78308,7 +79216,7 @@ target as the queries (checked by physicstest's checksums).
 
 ### `physics/src/tree.rs`
 
-Source: [`lib/physics/src/tree.rs`](../lib/physics/src/tree.rs)
+Source: [`lib/physics/src/tree.rs`](../../../lib/physics/src/tree.rs)
 
 ```text
 tree -- the dynamic AABB tree of a world's bodies: leaves with (fattened) boxes, inserted where the
@@ -78349,7 +79257,7 @@ one.  Deterministic: the same sequence of inserts, moves and removes gives the s
 
 ### `physics/src/vehicle.rs`
 
-Source: [`lib/physics/src/vehicle.rs`](../lib/physics/src/vehicle.rs)
+Source: [`lib/physics/src/vehicle.rs`](../../../lib/physics/src/vehicle.rs)
 
 ```text
 vehicle -- wheeled vehicles of a Simulation: a dynamic chassis on wheels that are casts along their
@@ -78541,7 +79449,7 @@ MAX_WHEELS: usize = 16
 
 ### `physics/src/world.rs`
 
-Source: [`lib/physics/src/world.rs`](../lib/physics/src/world.rs)
+Source: [`lib/physics/src/world.rs`](../../../lib/physics/src/world.rs)
 
 ```text
 world -- bodies (a shape, a placement, layers) in three dynamic AABB trees, and the queries over all of them
@@ -78669,7 +79577,7 @@ shape and no place, so a shape that grows into another body overlaps it (docs/PH
 
 ## anim
 
-*Skeletal animation for games: skeletons, clips, blending, a state machine, root motion, IK* -- crate root [`lib/anim/src/lib.rs`](../lib/anim/src/lib.rs)
+*Skeletal animation for games: skeletons, clips, blending, a state machine, root motion, IK* -- crate root [`lib/anim/src/lib.rs`](../../../lib/anim/src/lib.rs)
 
 ```text
 anim -- skeletal animation for games (docs/ANIM.md; G7i for game 2): the CPU side, without a GPU, the same bits on
@@ -78711,7 +79619,7 @@ Re-exports: `physics::{Quat, Vec3}`
 
 ### `anim/src/blend.rs`
 
-Source: [`lib/anim/src/blend.rs`](../lib/anim/src/blend.rs)
+Source: [`lib/anim/src/blend.rs`](../../../lib/anim/src/blend.rs)
 
 ```text
 blend -- poses mixed: two by a weight (positions and scales straight, rotations by nlerp on the shorter way), many
@@ -78777,7 +79685,7 @@ Nothing here allocates once the output pose has its size.
 
 ### `anim/src/clip.rs`
 
-Source: [`lib/anim/src/clip.rs`](../lib/anim/src/clip.rs)
+Source: [`lib/anim/src/clip.rs`](../../../lib/anim/src/clip.rs)
 
 ```text
 clip -- keys over time: tracks of a bone's translation, rotation or scale with step, linear or cubic-spline
@@ -78912,7 +79820,7 @@ MAX_EVENT_ROUNDS: u64 = 1024
 
 ### `anim/src/ik.rs`
 
-Source: [`lib/anim/src/ik.rs`](../lib/anim/src/ik.rs)
+Source: [`lib/anim/src/ik.rs`](../../../lib/anim/src/ik.rs)
 
 ```text
 ik -- inverse kinematics on a posed skeleton, in model space, writing the bones' local rotations:
@@ -78977,7 +79885,7 @@ changed and every bone after them.  Rotations only: lengths come from the pose. 
 
 ### `anim/src/import.rs`
 
-Source: [`lib/anim/src/import.rs`](../lib/anim/src/import.rs)
+Source: [`lib/anim/src/import.rs`](../../../lib/anim/src/import.rs)
 
 ```text
 import -- skeletons and clips from a glTF file (lib/gltf's Document):
@@ -79015,7 +79923,7 @@ roots of the scene), so a model placement times base is the node's world matrix.
 
 ### `anim/src/machine.rs`
 
-Source: [`lib/anim/src/machine.rs`](../lib/anim/src/machine.rs)
+Source: [`lib/anim/src/machine.rs`](../../../lib/anim/src/machine.rs)
 
 ```text
 machine -- a state machine of motions: states play a clip or a 1D blend space; transitions fire on conditions
@@ -79116,7 +80024,7 @@ that moment and fades from it: no jump.  Deterministic like the rest: + - * / an
 
 ### `anim/src/skeleton.rs`
 
-Source: [`lib/anim/src/skeleton.rs`](../lib/anim/src/skeleton.rs)
+Source: [`lib/anim/src/skeleton.rs`](../../../lib/anim/src/skeleton.rs)
 
 ```text
 skeleton -- bones in an order where every parent comes before its children, each with a name and a rest
@@ -79189,7 +80097,7 @@ MAX_BONES: usize = 4096
 
 ### `anim/src/xform.rs`
 
-Source: [`lib/anim/src/xform.rs`](../lib/anim/src/xform.rs)
+Source: [`lib/anim/src/xform.rs`](../../../lib/anim/src/xform.rs)
 
 ```text
 xform -- a bone's placement (Transform: translation, rotation, scale per axis, glTF's T * R * S) and the rotation
@@ -79262,7 +80170,7 @@ target.
 
 ## game
 
-*The game core: a world of entities and components, a fixed tick, input actions, cameras* -- crate root [`lib/game/src/lib.rs`](../lib/game/src/lib.rs)
+*The game core: a world of entities and components, a fixed tick, input actions, cameras* -- crate root [`lib/game/src/lib.rs`](../../../lib/game/src/lib.rs)
 
 ```text
 game -- the core of the game engine (docs/GAME.md, G7b): a world of entities and components, a fixed
@@ -79300,7 +80208,7 @@ Re-exports: `physics::{Quat, Vec3}`
 
 ### `game/src/assets.rs`
 
-Source: [`lib/game/src/assets.rs`](../lib/game/src/assets.rs)
+Source: [`lib/game/src/assets.rs`](../../../lib/game/src/assets.rs)
 
 ```text
 assets -- (G7b part 2) files through the VFS, decoded in the background, behind handles with states, reference
@@ -79434,7 +80342,7 @@ the same frames on every target loads with Loading::Frames.
 
 ### `game/src/audio.rs`
 
-Source: [`lib/game/src/audio.rs`](../lib/game/src/audio.rs)
+Source: [`lib/game/src/audio.rs`](../../../lib/game/src/audio.rs)
 
 ```text
 audio -- (G7b part 2) spatial audio over plat::audio's mixer: a listener (the camera), sounds on entities and at
@@ -79562,7 +80470,7 @@ PAN_RADIUS: f64 = 0.5
 
 ### `game/src/camera.rs`
 
-Source: [`lib/game/src/camera.rs`](../lib/game/src/camera.rs)
+Source: [`lib/game/src/camera.rs`](../../../lib/game/src/camera.rs)
 
 ```text
 camera -- camera controllers in f64: first person (yaw and pitch, the pitch held within a limit),
@@ -79688,7 +80596,7 @@ PITCH_LIMIT: f64 = 89.0 * core::f64::consts::PI / 180.0
 
 ### `game/src/input.rs`
 
-Source: [`lib/game/src/input.rs`](../lib/game/src/input.rs)
+Source: [`lib/game/src/input.rs`](../../../lib/game/src/input.rs)
 
 ```text
 input -- named actions bound to keys by where they sit, mouse buttons, the wheel, the raw motion of
@@ -80135,7 +81043,7 @@ PAD_DIR_RELEASE: f64 = 0.4
 
 ### `game/src/net/arena.rs`
 
-Source: [`lib/game/src/net/arena.rs`](../lib/game/src/net/arena.rs)
+Source: [`lib/game/src/net/arena.rs`](../../../lib/game/src/net/arena.rs)
 
 ```text
 arena -- the netcode's reference game: a square arena with walls and crates, walking figures
@@ -80262,7 +81170,7 @@ RANGE: f64 = 100.0
 
 ### `game/src/net/bits.rs`
 
-Source: [`lib/game/src/net/bits.rs`](../lib/game/src/net/bits.rs)
+Source: [`lib/game/src/net/bits.rs`](../../../lib/game/src/net/bits.rs)
 
 ```text
 bits -- a bit stream for the netcode's messages: values of any width up to 32 bits, little-endian
@@ -80350,7 +81258,7 @@ field is not written at all (the field mask of the snapshot says which are).
 
 ### `game/src/net/bot.rs`
 
-Source: [`lib/game/src/net/bot.rs`](../lib/game/src/net/bot.rs)
+Source: [`lib/game/src/net/bot.rs`](../../../lib/game/src/net/bot.rs)
 
 ```text
 bot -- a player without a person for tests and load: it wanders the arena, turns, strafes, runs and
@@ -80389,7 +81297,7 @@ deterministic from its seed
 
 ### `game/src/net/client.rs`
 
-Source: [`lib/game/src/net/client.rs`](../lib/game/src/net/client.rs)
+Source: [`lib/game/src/net/client.rs`](../../../lib/game/src/net/client.rs)
 
 ```text
 client -- the client side of the netcode, without I/O: netchan's events in, messages out
@@ -80551,7 +81459,7 @@ take_event().
 
 ### `game/src/net/clock.rs`
 
-Source: [`lib/game/src/net/clock.rs`](../lib/game/src/net/clock.rs)
+Source: [`lib/game/src/net/clock.rs`](../../../lib/game/src/net/clock.rs)
 
 ```text
 clock -- a client's two clocks: the ticks it predicts and sends inputs for (ahead of the server by the
@@ -80616,7 +81524,7 @@ the own figure); docs/NETCODE.md, "Zeit".
 
 ### `game/src/net/event.rs`
 
-Source: [`lib/game/src/net/event.rs`](../lib/game/src/net/event.rs)
+Source: [`lib/game/src/net/event.rs`](../../../lib/game/src/net/event.rs)
 
 ```text
 event -- reliable events over the netcode's own packets: each delivered once and in order, over UDP and over a
@@ -80735,7 +81643,7 @@ ACK_PACKETS: u32 = 32
 
 ### `game/src/net/input.rs`
 
-Source: [`lib/game/src/net/input.rs`](../lib/game/src/net/input.rs)
+Source: [`lib/game/src/net/input.rs`](../../../lib/game/src/net/input.rs)
 
 ```text
 input -- what a client sends every tick, the redundancy that makes a lost datagram cost nothing, and
@@ -80811,7 +81719,7 @@ BUFFER: usize = 64
 
 ### `game/src/net/lagcomp.rs`
 
-Source: [`lib/game/src/net/lagcomp.rs`](../lib/game/src/net/lagcomp.rs)
+Source: [`lib/game/src/net/lagcomp.rs`](../../../lib/game/src/net/lagcomp.rs)
 
 ```text
 lagcomp -- hits with lag compensation: the server keeps where the figures were over the last ticks and,
@@ -80860,7 +81768,7 @@ the client blended snapshots two apart (docs/NETCODE.md, "Treffer").
 
 ### `game/src/net/link.rs`
 
-Source: [`lib/game/src/net/link.rs`](../lib/game/src/net/link.rs)
+Source: [`lib/game/src/net/link.rs`](../../../lib/game/src/net/link.rs)
 
 ```text
 link -- the netcode on real sockets: netchan's Server and Client under NetServer and NetClient
@@ -80904,7 +81812,7 @@ link.game.step(map, input), link.flush().
 
 ### `game/src/net/predict.rs`
 
-Source: [`lib/game/src/net/predict.rs`](../lib/game/src/net/predict.rs)
+Source: [`lib/game/src/net/predict.rs`](../../../lib/game/src/net/predict.rs)
 
 ```text
 predict -- the client predicts its own figure: every tick it applies its input at once, and when the
@@ -81015,7 +81923,7 @@ the server's state and the client's later inputs lead.
 
 ### `game/src/net/proto.rs`
 
-Source: [`lib/game/src/net/proto.rs`](../lib/game/src/net/proto.rs)
+Source: [`lib/game/src/net/proto.rs`](../../../lib/game/src/net/proto.rs)
 
 ```text
 proto -- the netcode's messages over a netchan channel (one message a packet; byte 0 is the type, the
@@ -81187,7 +82095,7 @@ REFUSE_PROTOCOL: u8 = 7
 
 ### `game/src/net/quant.rs`
 
-Source: [`lib/game/src/net/quant.rs`](../lib/game/src/net/quant.rs)
+Source: [`lib/game/src/net/quant.rs`](../../../lib/game/src/net/quant.rs)
 
 ```text
 quant -- quantisation: the netcode keeps what it predicts and sends on fixed grids, so the server's
@@ -81258,7 +82166,7 @@ ROT_BITS: u32 = 12
 
 ### `game/src/net/room.rs`
 
-Source: [`lib/game/src/net/room.rs`](../lib/game/src/net/room.rs)
+Source: [`lib/game/src/net/room.rs`](../../../lib/game/src/net/room.rs)
 
 ```text
 room -- rooms by a code or a link, players by a name, no accounts
@@ -81311,7 +82219,7 @@ MAX_NAME: usize = 16
 
 ### `game/src/net/server.rs`
 
-Source: [`lib/game/src/net/server.rs`](../lib/game/src/net/server.rs)
+Source: [`lib/game/src/net/server.rs`](../../../lib/game/src/net/server.rs)
 
 ```text
 server -- the server-authoritative side of the netcode, without I/O: netchan's events in, messages out
@@ -81508,7 +82416,7 @@ ticket is sent to its client, and a seeded xorshift gives its state away with on
 
 ### `game/src/net/sim.rs`
 
-Source: [`lib/game/src/net/sim.rs`](../lib/game/src/net/sim.rs)
+Source: [`lib/game/src/net/sim.rs`](../../../lib/game/src/net/sim.rs)
 
 ```text
 sim -- a simulated network in the process: netchan's protocol (endpoint::ServerCore, ClientCore) on a
@@ -81618,7 +82526,7 @@ simulation of G7d.
 
 ### `game/src/net/snapshot.rs`
 
-Source: [`lib/game/src/net/snapshot.rs`](../lib/game/src/net/snapshot.rs)
+Source: [`lib/game/src/net/snapshot.rs`](../../../lib/game/src/net/snapshot.rs)
 
 ```text
 snapshot -- the replicated world of one tick and its delta encoding
@@ -81737,7 +82645,7 @@ MAX_ENTITIES: usize = 8192
 
 ### `game/src/net/walker.rs`
 
-Source: [`lib/game/src/net/walker.rs`](../lib/game/src/net/walker.rs)
+Source: [`lib/game/src/net/walker.rs`](../../../lib/game/src/net/walker.rs)
 
 ```text
 walker -- the netcode's reference movement: a kinematic capsule that walks, runs, jumps, falls and
@@ -81811,7 +82719,7 @@ FLAG_GROUND: u32 = 1
 
 ### `game/src/pose.rs`
 
-Source: [`lib/game/src/pose.rs`](../lib/game/src/pose.rs)
+Source: [`lib/game/src/pose.rs`](../../../lib/game/src/pose.rs)
 
 ```text
 pose -- where an entity is: position (f64), rotation, scale; now and at the end of the tick before,
@@ -81875,7 +82783,7 @@ correctly rounded square root of lib/physics: the same bits on every target.
 
 ### `game/src/sparse.rs`
 
-Source: [`lib/game/src/sparse.rs`](../lib/game/src/sparse.rs)
+Source: [`lib/game/src/sparse.rs`](../../../lib/game/src/sparse.rs)
 
 ```text
 sparse -- a component column: the values of one type in dense arrays, found by entity through a
@@ -81973,7 +82881,7 @@ gone ones.
 
 ### `game/src/tick.rs`
 
-Source: [`lib/game/src/tick.rs`](../lib/game/src/tick.rs)
+Source: [`lib/game/src/tick.rs`](../../../lib/game/src/tick.rs)
 
 ```text
 tick -- the fixed simulation rate: an accumulator over time that comes from outside, a cap on the
@@ -82083,7 +82991,7 @@ DEFAULT_MAX_STEPS: u32 = 8
 
 ### `game/src/world.rs`
 
-Source: [`lib/game/src/world.rs`](../lib/game/src/world.rs)
+Source: [`lib/game/src/world.rs`](../../../lib/game/src/world.rs)
 
 ```text
 world -- entities with a generation and their components, one column per component type
@@ -82208,7 +83116,7 @@ nothing iterates in that order), entities and values iterate in index and column
 
 ## game_render3d
 
-*The bridge from the game core to render3d: entities with a mesh as scene instances* -- crate root [`lib/game_render3d/src/lib.rs`](../lib/game_render3d/src/lib.rs)
+*The bridge from the game core to render3d: entities with a mesh as scene instances* -- crate root [`lib/game_render3d/src/lib.rs`](../../../lib/game_render3d/src/lib.rs)
 
 ```text
 game_render3d -- the bridge from the game core (lib/game) to render3d: entities with a mesh are
@@ -82326,7 +83234,7 @@ ORIGIN_STEP: f64 = 512.0
 
 ### `game_render3d/src/figure.rs`
 
-Source: [`lib/game_render3d/src/figure.rs`](../lib/game_render3d/src/figure.rs)
+Source: [`lib/game_render3d/src/figure.rs`](../../../lib/game_render3d/src/figure.rs)
 
 ```text
 figure -- (G7i, game 2 wave 1) figures of rigid parts on lib/anim's skeletons (style 1, no skinning on the GPU):
@@ -82380,7 +83288,7 @@ as the models of models.rs.  A part whose bone the model placements lack hangs a
 
 ### `game_render3d/src/models.rs`
 
-Source: [`lib/game_render3d/src/models.rs`](../lib/game_render3d/src/models.rs)
+Source: [`lib/game_render3d/src/models.rs`](../../../lib/game_render3d/src/models.rs)
 
 ```text
 models -- (G7b part 2) assets for render3d: glTF models and images through lib/game's Assets, on the GPU once
@@ -82497,7 +83405,7 @@ IMAGE_PIXELS: u64 = 1 << 26
 
 ## geom
 
-*Deterministic modelling kernel: meshes from primitives, profiles and operations, with checks* -- crate root [`lib/geom/src/lib.rs`](../lib/geom/src/lib.rs)
+*Deterministic modelling kernel: meshes from primitives, profiles and operations, with checks* -- crate root [`lib/geom/src/lib.rs`](../../../lib/geom/src/lib.rs)
 
 ```text
 geom -- the modelling kernel of the game engine (docs/GEOM.md, GAME.md stage G7g): indexed triangle meshes
@@ -82564,7 +83472,7 @@ MAX_COPIES: usize = 100_000
 
 ### `geom/src/build.rs`
 
-Source: [`lib/geom/src/build.rs`](../lib/geom/src/build.rs)
+Source: [`lib/geom/src/build.rs`](../../../lib/geom/src/build.rs)
 
 ```text
 build -- the generators: primitives (box, cylinder, cone, sphere, torus, stairs, arch) and the operations
@@ -82630,7 +83538,7 @@ DEFAULT_SMOOTH_DEG: f64 = 30.0
 
 ### `geom/src/check.rs`
 
-Source: [`lib/geom/src/check.rs`](../lib/geom/src/check.rs)
+Source: [`lib/geom/src/check.rs`](../../../lib/geom/src/check.rs)
 
 ```text
 check -- what a model must be, measured: closed and manifold (every edge between exactly two triangles,
@@ -82695,7 +83603,7 @@ NORMAL_TOLERANCE: f64 = 1e-6
 
 ### `geom/src/csg.rs`
 
-Source: [`lib/geom/src/csg.rs`](../lib/geom/src/csg.rs)
+Source: [`lib/geom/src/csg.rs`](../../../lib/geom/src/csg.rs)
 
 ```text
 csg -- Boolean operations on convex solids, as brushes in a map editor (docs/GEOM.md, "Boolesche
@@ -82798,7 +83706,7 @@ MAX_PLANES: usize = 4096
 
 ### `geom/src/exact.rs`
 
-Source: [`lib/geom/src/exact.rs`](../lib/geom/src/exact.rs)
+Source: [`lib/geom/src/exact.rs`](../../../lib/geom/src/exact.rs)
 
 ```text
 exact -- arithmetic without rounding error for the decisions of the Boolean operations (docs/GEOM.md,
@@ -82881,7 +83789,7 @@ result is farther from 0 than its error bound; only near 0 (and exactly at 0) it
 
 ### `geom/src/math.rs`
 
-Source: [`lib/geom/src/math.rs`](../lib/geom/src/math.rs)
+Source: [`lib/geom/src/math.rs`](../../../lib/geom/src/math.rs)
 
 ```text
 math -- the vectors and affine maps of the crate, in f64, with operations that give the same bits on every
@@ -83055,7 +83963,7 @@ MAX_DEGREES: f64 = 1e12
 
 ### `geom/src/mesh.rs`
 
-Source: [`lib/geom/src/mesh.rs`](../lib/geom/src/mesh.rs)
+Source: [`lib/geom/src/mesh.rs`](../../../lib/geom/src/mesh.rs)
 
 ```text
 mesh -- the indexed triangle mesh of the crate and the operations that keep its topology: moves,
@@ -83164,7 +84072,7 @@ its bits.  Normals and UV are in normals.rs, the checks in check.rs.
 
 ### `geom/src/normals.rs`
 
-Source: [`lib/geom/src/normals.rs`](../lib/geom/src/normals.rs)
+Source: [`lib/geom/src/normals.rs`](../../../lib/geom/src/normals.rs)
 
 ```text
 normals -- vertex normals and texture coordinates: flat (each triangle its own normal), smooth with an
@@ -83193,7 +84101,7 @@ their first corner, so the result is the same on every target.
 
 ### `geom/src/poly.rs`
 
-Source: [`lib/geom/src/poly.rs`](../lib/geom/src/poly.rs)
+Source: [`lib/geom/src/poly.rs`](../../../lib/geom/src/poly.rs)
 
 ```text
 poly -- 2D profiles: signed area, orientation, cleaning, triangulation by ear clipping, and the profiles
@@ -83253,7 +84161,7 @@ MERGE_RATIO: f64 = 1e-9
 
 ### `geom/src/region.rs`
 
-Source: [`lib/geom/src/region.rs`](../lib/geom/src/region.rs)
+Source: [`lib/geom/src/region.rs`](../../../lib/geom/src/region.rs)
 
 ```text
 region -- Boolean operations on plane regions (docs/GEOM.md, "Ebene Regionen"): sets given as contours
@@ -83392,7 +84300,7 @@ MAX_HOT: usize = 1 << 22
 
 ### `geom/src/height.rs`
 
-Source: [`lib/geom/src/height.rs`](../lib/geom/src/height.rs)
+Source: [`lib/geom/src/height.rs`](../../../lib/geom/src/height.rs)
 
 ```text
 height -- heightfields (docs/GEOM.md "Höhenfelder", GAME2.md wave 1c): a grid of heights with spacing and origin,
@@ -83521,7 +84429,7 @@ ROCK: usize = 3
 
 ## netchan
 
-*Message channels for games: UDP with sequence numbers and acks, WebSocket, the browser's network* -- crate root [`lib/netchan/src/lib.rs`](../lib/netchan/src/lib.rs)
+*Message channels for games: UDP with sequence numbers and acks, WebSocket, the browser's network* -- crate root [`lib/netchan/src/lib.rs`](../../../lib/netchan/src/lib.rs)
 
 ```text
 netchan -- message channels for games (G7d, docs/TRANSPORT.md)
@@ -83547,10 +84455,13 @@ ordered over a WebSocket (the browser's only way, docs/GAME.md E8; wss:// encryp
 sequence number per packet and acks of the newest 33 received, so the netcode (G7e) learns
 which packets arrived over either.  Beside the packets, a reliable, ordered channel on both
 (send_reliable, reliable.rs): messages up to max_message (1 MiB), over UDP in chunks of a
-packet, resent until acknowledged, sent at a fixed pace.  Unreliable messages over one payload go
+packet, resent until acknowledged, paced by the congestion control below over UDP (at most
+reliable_bytes_per_s; a fixed pace with ServerConfig/ClientConfig::congestion off), over a
+WebSocket at that fixed pace.  Unreliable messages over one payload go
 in pieces (frag.rs) and arrive whole or not at all.  Limits everywhere: payload sizes,
 packets and bytes a second per connection, connections per server and per address, handshake
-answers a second, the reliable channel's message size, queue and pace.
+answers a second, the reliable channel's message size, queue and pace.  Over UDP NewReno (cc.rs)
+counts what is in flight and paces the reliable channel to the network; send it only advises.
 
 Why a crate of its own and not netio: netio is not built for the browser and Android (plat had
 no sockets there), and the client side must run in the browser; the WebSocket client type
@@ -83589,10 +84500,103 @@ it at the same time; the transport has no game in it).
   - `Size` -- an empty payload, or one over the limit of the connection
   - `Backlog` -- more waits to be sent than the WebSocket's queue takes (WsOptions::max_unsent)
   - `NotConnected` -- not connected (yet, or any more)
+  - `Congested` -- the message would go past the congestion window (only with congestion_limits_send)
+
+### `netchan/src/cc.rs`
+
+Source: [`lib/netchan/src/cc.rs`](../../../lib/netchan/src/cc.rs)
+
+```text
+cc -- congestion control of a UDP connection (docs/TRANSPORT.md "Staukontrolle"), without I/O:
+NewReno as QUIC has it (RFC 9002 §7, Appendix B), with pacing (§7.7)
+
+  NewReno::new(mds, now)                 mds: the largest datagram (header, payload, tag)
+  cc.on_sent(bytes, paced, now, srtt_us) -> limited   a packet counted in flight (paced: the
+                                         reliable channel's, which takes the pacer's tokens); whether the window was what
+                                         limited the sender then (only such packets grow it)
+  cc.on_acked(bytes, full, limited)      an ack of a packet in flight (`full`: its full packet
+                                         number, seal::full_pn's, not a time)
+  cc.on_lost(bytes) / congestion(full, next) / persistent()   a packet declared lost, the window's
+                                         answer once per recovery period (by full numbers: `next`
+                                         the number the next packet gets), persistent congestion
+  cc.can_send(now, srtt_us, own)         the window has room (or `own`, the reliable channel's
+                                         bytes in flight, is under half of it) and the pacer a token
+  cc.state(srtt_us, min_rtt_us) -> Congestion   what the app may read (Conn::congestion)
+
+The window starts at min(10 x mds, max(14720, 2 x mds)) bytes and grows by every byte acked in slow
+start, by one datagram per window acked after it (congestion avoidance).  A loss ends slow start:
+the window halves, once per recovery period (only a packet sent after the period began halves it
+again), never below 2 x mds; persistent congestion (every packet over three probe timeouts lost)
+takes it to that minimum, and slow start begins again up to the threshold, which it keeps (none
+when the threshold is the minimum too).  The window grows only while it is what limits the
+sender (§7.8): a game's 60 packets a second leave it as it is.  The pacer spreads the window over
+the round trip at 1.25 x window / srtt (QUIC's N), bursts up to 10 x mds plus 25 ms of the rate
+(and one packet over: a sender with tokens left may send): a caller that polls 60 times a second
+still reaches the rate; only the reliable channel's packets take its tokens (send goes at once).  Bytes in flight are those of packets with
+a payload (DATA, RELIABLE, FRAGMENT); empty DATA (keep-alives and acks) do not count, as QUIC's
+ack-only packets do not.  Unreliable packets take room from the reliable channel, but never more
+than half the window: an app that sends more than the window allows (it only advises send) does
+not starve the reliable channel, which then keeps to half of it.  conn.rs declares losses (a packet behind
+the newest acknowledged one, three numbers or more behind it or sent more than 9/8 of the round trip
+ago; without a newer ack none is) and reports them here; the reliable channel sends what the
+window and the pacer allow, under its own reliable_bytes_per_s as before.
+```
+
+- **`struct Congestion`**
+  what the congestion control of a UDP connection says (Conn::congestion, Client::congestion)
+  - `window: u64` -- the congestion window: bytes that may be in flight
+  - `in_flight: u64` -- bytes in flight now (packets with a payload, neither acknowledged nor declared lost)
+  - `rate_bytes_per_s: u64` -- the pacing rate, 1.25 x window / smoothed round trip (0 before the first round trip)
+  - `srtt_ms: f32` -- the smoothed round-trip time (0 before the first)
+  - `min_rtt_ms: f32` -- the smallest round-trip time seen
+  - `slow_start: bool` -- whether the connection is in slow start (window below the threshold)
+  - `events: u64` -- losses the window answered (at most one per round trip)
+  - `lost: u64` -- packets declared lost (behind the newest acknowledged one, and three numbers or more behind
+    it or sent more than 9/8 of the round trip ago)
+
+- **`struct NewReno`**
+  NewReno with pacing (see the top of this file)
+
+**`impl NewReno`**
+
+- **`fn new(mds: usize, now: u64) -> NewReno`**
+  the control of a connection whose largest datagram has `mds` bytes
+- **`fn window(&self) -> u64`**
+  the window in bytes
+- **`fn in_flight(&self) -> u64`**
+  bytes in flight
+- **`fn full(&self, bytes: u64) -> bool`**
+  whether `bytes` more would go past the window (with nothing in flight never: a message larger
+  than the window still goes, alone)
+- **`fn can_send(&mut self, now: u64, srtt_us: f64, own: u64) -> bool`**
+  whether a reliable packet may go now: the window has room (it may go past it by this one
+  packet), or `own` (the reliable channel's bytes in flight) is under half of it; and the pacer
+  has a token
+- **`fn window_open(&self, own: u64) -> bool`**
+  whether the window has room for the reliable channel (its own bytes in flight `own`), the
+  pacer aside
+- **`fn on_sent(&mut self, bytes: u64, paced: bool, now: u64, srtt_us: f64) -> bool`**
+  a packet of `bytes` counted in flight (`paced`: the reliable channel's, which takes the
+  pacer's tokens) -> whether the window was what limited the sender (slow start: half of it in
+  flight; after it: within a datagram of it)
+- **`fn on_acked(&mut self, bytes: u64, full: u64, limited: bool)`**
+  a packet in flight was acknowledged: `full` its full number, `limited` what on_sent said
+- **`fn on_lost(&mut self, bytes: u64)`**
+  a packet in flight was declared lost (its bytes leave the flight; congestion() answers)
+- **`fn congestion(&mut self, full: u64, next: u64) -> bool`**
+  a loss of the packet with full number `full` (`next`: the full number the next packet gets) ->
+  whether a recovery period began: the window halves, unless that packet went before the current
+  period began
+- **`fn persistent(&mut self)`**
+  persistent congestion: the smallest window, slow start up to the threshold again (RFC 9002
+  B.8 keeps the threshold: when it is the smallest window too, the window grows by congestion
+  avoidance from there)
+- **`fn state(&self, srtt_us: f64, min_rtt_us: f64) -> Congestion`**
+  what the app may read
 
 ### `netchan/src/client.rs`
 
-Source: [`lib/netchan/src/client.rs`](../lib/netchan/src/client.rs)
+Source: [`lib/netchan/src/client.rs`](../../../lib/netchan/src/client.rs)
 
 ```text
 client -- a game client's channel to its server (G7d)
@@ -83602,7 +84606,8 @@ client -- a game client's channel to its server (G7d)
   client.send(payload) -> Result<u16, Error>    the message's sequence number
   client.send_reliable(message) -> Result<(), Error>    the reliable channel (ClientEvent::Reliable
                                           on the other side); poll() sends what is due
-  client.state() / reliable() / max_payload() / max_unreliable() / stats() / rtt_ms() / disconnect()
+  client.state() / reliable() / max_payload() / max_unreliable() / congestion() / stats() / rtt_ms()
+  / disconnect()
 
 Nothing blocks.  UDP (Windows, Linux, Apple): a thread of its own reads the socket, keeps only
 the server's datagrams (a bounded queue) and wakes the UI (plat::wake); sends go out at once.
@@ -83653,6 +84658,10 @@ In the browser only Endpoint::WebSocket exists; on Android nothing yet (Unsuppor
   ClientConfig::max_unreliable (0 before Connected)
 - **`fn stats(&self) -> Stats`**
   the connection's counts
+- **`fn congestion(&self) -> Option<crate::Congestion>`**
+  the congestion control over UDP: window, bytes in flight, pacing rate (None before
+  Connected, over a WebSocket, or with ClientConfig::congestion off).  A game can size what it
+  sends by it; send refuses only with ClientConfig::congestion_limits_send (Error::Congested)
 - **`fn rtt_ms(&self) -> f32`**
   the smoothed round-trip time in ms (0 before the first ack)
 - **`fn disconnect(&mut self)`**
@@ -83660,7 +84669,7 @@ In the browser only Endpoint::WebSocket exists; on Android nothing yet (Unsuppor
 
 ### `netchan/src/conn.rs`
 
-Source: [`lib/netchan/src/conn.rs`](../lib/netchan/src/conn.rs)
+Source: [`lib/netchan/src/conn.rs`](../../../lib/netchan/src/conn.rs)
 
 ```text
 conn -- one connection's sequence numbers and acks, without I/O (docs/TRANSPORT.md "Folgenummern")
@@ -83682,6 +84691,9 @@ conn -- one connection's sequence numbers and acks, without I/O (docs/TRANSPORT.
   conn.on_fragment(seq, ack, bits, payload, now)     FRAGMENT packets (frag.rs) -> the first's
                                                      seq; what came (Event::Message once whole);
                                                      with_fragments(max), expire_fragments(now)
+  Conn::new(..).with_congestion(mds)                 UDP: NewReno (cc.rs) over the packets with a
+  conn.congestion() / window_full(bytes) / tick(now)   payload; the reliable channel sends within
+                                                     its window and pacing; tick: losses by time
 
 Every DATA packet has its own sequence number (u16, wrapping) and acknowledges the newest
 number received plus the 32 before it as bits.  Unreliable (UDP): packets may come late, twice
@@ -83712,6 +84724,19 @@ Delivered and Lost are this side's decision from the acks, not a receipt: a pack
 its slot is written again (a whole WINDOW without an answer) is decided then, delivered over a
 reliable transport (the stream carries it unless the connection ends), lost over UDP; and over UDP
 Lost can name a packet that arrived but whose acks were lost.
+Congestion control (UDP, with_congestion): every packet with a payload counts in flight (cc.rs)
+until an ack names it or it is declared lost.  Declared lost, for the window and the reliable
+channel only, is a packet behind the newest acknowledged one that is three numbers or more behind
+it, or that went more than 9/8 of the round trip before the look (an ack or a tick; the packet's
+age, not its distance in time to the acknowledged one; RFC 9002 §6.1); its reliable chunks go again
+at once (fast retransmit), a full window letting one packet with them past (§7.3.2).  With
+the window full and a chunk's ack overdue, at most PROBES packets go past it per probe timeout,
+which doubles while no ack comes (RFC 9002 §6.2.4).  Persistent congestion (§7.6): two losses three
+probe timeouts apart, sent after the first round trip was measured, with no acknowledged packet
+between them (persistent_congestion).  The app's Lost stays as it was (the acks 32 past): what the
+netcode sees does not change.  The round
+trip's smallest sample and the newest one join the smoothed one; the peer's ack delay stays in
+them (DATA has no field for it).
 ```
 
 ```rust
@@ -83724,6 +84749,11 @@ ACK_EVERY: u32 = 16
 ACK_EVERY_RELIABLE: u32 = 2
 /// (unreliable) the longest a RELIABLE packet waits for its ack (keepalive_due then holds)
 ACK_DELAY_US: u64 = 10_000
+/// (congestion control) a packet this many numbers behind the newest acknowledged one is lost
+LOSS_PACKETS: u16 = 3
+/// (congestion control) packets the reliable channel may send past a full window when a chunk's ack
+/// is overdue, per probe timeout (RFC 9002 §6.2.4: one or two)
+PROBES: u8 = 2
 ```
 
 - **`struct Settings`**
@@ -83780,6 +84810,17 @@ MAX_UNRELIABLE: usize = 64 * 1024
 
 - **`fn new(token: u32, reliable: bool, set: Settings, now_us: u64) -> Conn`**
   a connection with the token both sides put into DATA (0 over a WebSocket)
+- **`fn with_congestion(mut self, mds: usize) -> Conn`**
+  congestion control (UDP): NewReno for datagrams of at most `mds` bytes (header, payload and
+  tag); the reliable channel then sends within its window and pacing (cc.rs)
+- **`fn congestion(&self) -> Option<Congestion>`**
+  what the congestion control says (None: a WebSocket, or without with_congestion)
+- **`fn window_full(&self, bytes: usize) -> bool`**
+  whether `bytes` more in flight would go past the congestion window (false without one, and
+  with nothing in flight)
+- **`fn tick(&mut self, now: u64)`**
+  what the clock does to a connection: messages under way that waited too long for a piece,
+  packets lost by time (congestion control)
 - **`fn with_fragments(mut self, max: usize) -> Conn`**
   unreliable messages of the peer up to `max` bytes put together from pieces (instead of
   MAX_UNRELIABLE; 0: none, every piece is dropped)
@@ -83862,7 +84903,7 @@ MAX_UNRELIABLE: usize = 64 * 1024
 
 ### `netchan/src/endpoint.rs`
 
-Source: [`lib/netchan/src/endpoint.rs`](../lib/netchan/src/endpoint.rs)
+Source: [`lib/netchan/src/endpoint.rs`](../../../lib/netchan/src/endpoint.rs)
 
 ```text
 endpoint -- the server's and the client's protocol without I/O (docs/TRANSPORT.md "Handschlag")
@@ -83874,13 +84915,14 @@ endpoint -- the server's and the client's protocol without I/O (docs/TRANSPORT.m
     .tick(now)                         keep-alives, timeouts, streams that never said CONNECT
     .send(conn, payload, now) -> seq   .disconnect(conn, now); over one payload (up to
                                        max_unreliable) in pieces, whole or not at all (frag.rs)
+    .congestion(conn)                  UDP: NewReno's window, flight and rate (cc.rs)
     .send_reliable(conn, message, now) the reliable channel: any size up to max_message, in
                                        order, resent until it arrives (reliable.rs)
     .take_out() -> Out (what to send where, streams to close)   .poll_event() -> ServerEvent
     .set_static_key(secret) / .public_key()   a long-lived X25519 key clients may pin
   ClientCore::new(ClientConfig, random [32], stream)
     .start(now) / .packet(bytes, now) / .tick(now) / .send(payload, now) / .disconnect(now)
-    .send_reliable(message, now) / .max_unreliable()
+    .send_reliable(message, now) / .max_unreliable() / .congestion()
     .transport_closed(code) / .take_out() -> bytes / .poll_event() -> ClientEvent
 
 Time and randomness are the caller's (microseconds; the server's secret, the client's 32 random
@@ -83925,8 +84967,9 @@ CONTROL_ROOM: usize = 64 * 1024
     sides must agree, there is no negotiation.  Every piece counts against the receiver's
     packets_per_s and bytes_per_s, and one dropped there loses the message: with the defaults
     (300 packets and 256 KiB a second, bursts of 2 s) a message of 64 KiB is 55 pieces and about
-    67 KB, so about four a second is the most; over a WebSocket a message over the receiver's
-    bursts (2 x bytes_per_s, or more pieces than 2 x packets_per_s) ends the connection
+    67 KB, so about four a second is the most; over a WebSocket pieces that come faster than the
+    receiver's budget has room for (bursts of 2 x bytes_per_s and 2 x packets_per_s, refilled at
+    those rates; the number of pieces alone does not decide it) end the connection
     (RateLimit)
   - `timeout_ms: u32` -- nothing received for this long ends a connection
   - `keepalive_ms: u32` -- an empty DATA packet after this long without sending (carries the acks)
@@ -83941,6 +84984,11 @@ CONTROL_ROOM: usize = 64 * 1024
     connection)
   - `max_reliable_queued: usize` -- bytes of reliable messages queued for one client before send_reliable says Backlog
   - `reliable_bytes_per_s: u32` -- bytes a second of reliable chunks to one client (below what its bytes_per_s takes)
+  - `congestion: bool` -- UDP: congestion control (NewReno, cc.rs): the reliable channel sends within the window and
+    its pacing, under reliable_bytes_per_s; false: at reliable_bytes_per_s alone, as before U28b
+  - `congestion_limits_send: bool` -- UDP: send refuses a message that would go past the congestion window while something is in
+    flight (Error::Congested); false (the default): the window only advises (congestion()), send
+    never refuses.  Only with congestion on: without it there is no window, and send never refuses
 
 - **`enum Route`**
   where a packet goes
@@ -84036,6 +85084,9 @@ CONTROL_ROOM: usize = 64 * 1024
 - **`fn max_unreliable(&self, id: u32) -> Option<usize>`**
   the largest unreliable message send takes for a connection (one payload, more in pieces up
   to max_unreliable)
+- **`fn congestion(&self, id: u32) -> Option<Congestion>`**
+  a UDP connection's congestion control: window, bytes in flight, pacing rate (None: no such
+  connection, a WebSocket, or ServerConfig::congestion off)
 - **`fn peer(&self, id: u32) -> Option<(Transport, Option<SocketAddr>)>`**
   a connection's transport and address
 - **`fn route(&self, id: u32) -> Option<Route>`**
@@ -84070,6 +85121,11 @@ CONTROL_ROOM: usize = 64 * 1024
     connection)
   - `max_reliable_queued: usize` -- bytes of reliable messages queued before send_reliable says Backlog
   - `reliable_bytes_per_s: u32` -- bytes a second of reliable chunks to the server (below its bytes_per_s)
+  - `congestion: bool` -- UDP: congestion control (NewReno, cc.rs): the reliable channel sends within the window and
+    its pacing, under reliable_bytes_per_s; false: at reliable_bytes_per_s alone, as before U28b
+  - `congestion_limits_send: bool` -- UDP: send refuses a message that would go past the congestion window while something is in
+    flight (Error::Congested); false (the default): the window only advises (congestion()), send
+    never refuses.  Only with congestion on: without it there is no window, and send never refuses
 
 - **`enum State`**
   where a client stands
@@ -84129,6 +85185,9 @@ CONTROL_ROOM: usize = 64 * 1024
   where it stands
 - **`fn max_payload(&self) -> usize`**
   the largest payload the server takes (0 before Connected)
+- **`fn congestion(&self) -> Option<Congestion>`**
+  the congestion control over UDP: window, bytes in flight, pacing rate (None before Connected,
+  over a WebSocket, or with ClientConfig::congestion off)
 - **`fn max_unreliable(&self) -> usize`**
   the largest unreliable message send takes (one payload, more in pieces up to
   max_unreliable; 0 before Connected)
@@ -84139,7 +85198,7 @@ CONTROL_ROOM: usize = 64 * 1024
 
 ### `netchan/src/frag.rs`
 
-Source: [`lib/netchan/src/frag.rs`](../lib/netchan/src/frag.rs)
+Source: [`lib/netchan/src/frag.rs`](../../../lib/netchan/src/frag.rs)
 
 ```text
 frag -- unreliable messages over one payload (docs/TRANSPORT.md "Unzuverlässige Nachrichten in
@@ -84247,7 +85306,7 @@ GONE: usize = 64
 
 ### `netchan/src/packet.rs`
 
-Source: [`lib/netchan/src/packet.rs`](../lib/netchan/src/packet.rs)
+Source: [`lib/netchan/src/packet.rs`](../../../lib/netchan/src/packet.rs)
 
 ```text
 packet -- the channel's wire format, version 2 (docs/TRANSPORT.md "Paketformat")
@@ -84395,7 +85454,7 @@ BYE_SHUTDOWN: u8 = 5
 
 ### `netchan/src/reliable.rs`
 
-Source: [`lib/netchan/src/reliable.rs`](../lib/netchan/src/reliable.rs)
+Source: [`lib/netchan/src/reliable.rs`](../../../lib/netchan/src/reliable.rs)
 
 ```text
 reliable -- the reliable, ordered channel beside the packets (docs/TRANSPORT.md "Zuverlässige
@@ -84461,16 +85520,29 @@ EARLY_MAX: usize = 512 * 1024
   bytes queued that the peer does not have yet
 - **`fn pending(&self) -> bool`**
   whether a chunk is waiting to go out (now or after a timeout)
+- **`fn probe_due(&self, now: u64, rto: u64) -> bool`**
+  whether a chunk in the window went `rto` µs ago (doubled per retry, as fill counts it) without
+  an ack: it may go as a probe even when the congestion window is full (QUIC's probe timeout)
 - **`fn fill(&mut self, now: u64, rto: u64, resend: bool, room: usize, out: &mut Vec<u8>) -> Vec<u16>`**
   append the records of the chunks that are due to `out`, at most `room` bytes of them ->
   their ids (empty: nothing due, or the bucket is empty).  `resend`: chunks whose packet
   went unacknowledged for `rto` µs go again (UDP; a WebSocket loses nothing)
+- **`fn lost_due(&self) -> bool`**
+  whether a chunk declared lost early (mark_lost) waits to go again
+- **`fn fill_lost(&mut self, now: u64, room: usize, out: &mut Vec<u8>) -> Vec<u16>`**
+  as fill, only the chunks declared lost early: the packet that may go past a full window when a
+  loss starts a recovery period (RFC 9002 7.3.2); new chunks wait for the window
 - **`fn sent(&mut self, seq: u16, ids: Vec<u16>)`**
   the packet `seq` carried these chunks
 - **`fn delivered(&mut self, seq: u16)`**
   the peer has packet `seq`: its chunks are done
+- **`fn mark_lost(&mut self, seq: u16)`**
+  packet `seq` is declared lost early (congestion control: behind the newest acknowledged packet,
+  three numbers or more, or sent over 9/8 of the round trip ago): its chunks are due again, but the packet stays remembered, so an ack that
+  comes after all still marks them done (a review of #72: they went again, and again after it)
 - **`fn lost(&mut self, seq: u16)`**
-  packet `seq` did not reach the peer: its chunks are due again (UDP)
+  packet `seq` did not reach the peer: its chunks are due again (UDP), those whose latest
+  attempt it was
 
 - **`struct Receiver`**
   what a connection takes in reliably
@@ -84486,7 +85558,7 @@ EARLY_MAX: usize = 512 * 1024
 
 ### `netchan/src/seal.rs`
 
-Source: [`lib/netchan/src/seal.rs`](../lib/netchan/src/seal.rs)
+Source: [`lib/netchan/src/seal.rs`](../../../lib/netchan/src/seal.rs)
 
 ```text
 seal -- the keys of the UDP handshake and the sealing of its packets (docs/TRANSPORT.md
@@ -84567,7 +85639,7 @@ by the receive window of conn.rs.
 
 ### `netchan/src/server.rs`
 
-Source: [`lib/netchan/src/server.rs`](../lib/netchan/src/server.rs)
+Source: [`lib/netchan/src/server.rs`](../../../lib/netchan/src/server.rs)
 
 ```text
 server -- a game server's channels (G7d): UDP and WebSocket clients in one table
@@ -84581,7 +85653,8 @@ server -- a game server's channels (G7d): UDP and WebSocket clients in one table
   server.poll() -> Option<ServerEvent>   send(id, payload) -> seq   disconnect(id)
   server.send_reliable(id, message)      the reliable channel (ClientEvent::Reliable at the client)
   server.wait(ms)                        sleep until something arrives (a loop without a tick)
-  connections() / ids() / stats(id) / peer(id) / max_unreliable(id) / server_stats() / stop()
+  connections() / ids() / stats(id) / peer(id) / max_unreliable(id) / congestion(id) /
+  server_stats() / stop()
   set_static_key(secret) / public_key()  the key clients may pin (ClientConfig::server_key)
 
 Threads: one reads the UDP socket; each WebSocket has a reading one (netio's thread of the
@@ -84661,6 +85734,9 @@ LINK_UNSENT: usize = 1 << 20
 - **`fn max_unreliable(&self, id: u32) -> Option<usize>`**
   the largest unreliable message send takes for a client: one payload, more in pieces up to
   ServerConfig::max_unreliable
+- **`fn congestion(&self, id: u32) -> Option<crate::Congestion>`**
+  a UDP client's congestion control: window, bytes in flight, pacing rate (None over a
+  WebSocket or with ServerConfig::congestion off)
 - **`fn server_stats(&self) -> ServerStats`**
   what the server counted beyond its connections
 - **`fn stop(self)`**
@@ -84668,7 +85744,7 @@ LINK_UNSENT: usize = 1 << 20
 
 ### `netchan/src/ws.rs`
 
-Source: [`lib/netchan/src/ws.rs`](../lib/netchan/src/ws.rs)
+Source: [`lib/netchan/src/ws.rs`](../../../lib/netchan/src/ws.rs)
 
 ```text
 ws -- one WebSocket client type for every target, which never blocks (G7d)
@@ -84734,7 +85810,7 @@ anything else (Error::Net with NetErrorKind::Denied).
 
 ## sheet_io
 
-*XLSX and CSV import: workbooks and delimited text as typed tables* -- crate root [`lib/sheet_io/src/lib.rs`](../lib/sheet_io/src/lib.rs)
+*XLSX and CSV import: workbooks and delimited text as typed tables* -- crate root [`lib/sheet_io/src/lib.rs`](../../../lib/sheet_io/src/lib.rs)
 
 ```text
 sheet_io -- XLSX and CSV import and export: workbooks and delimited text as typed tables
@@ -84914,7 +85990,7 @@ MAX_COLS: u32 = 16_384
 
 ### `sheet_io/src/csv.rs`
 
-Source: [`lib/sheet_io/src/csv.rs`](../lib/sheet_io/src/csv.rs)
+Source: [`lib/sheet_io/src/csv.rs`](../../../lib/sheet_io/src/csv.rs)
 
 ```text
 csv -- delimited text: RFC 4180 and what Excel writes
@@ -85098,7 +86174,7 @@ bytes of one field; nothing recurses.
 
 ### `sheet_io/src/xlsx.rs`
 
-Source: [`lib/sheet_io/src/xlsx.rs`](../lib/sheet_io/src/xlsx.rs)
+Source: [`lib/sheet_io/src/xlsx.rs`](../../../lib/sheet_io/src/xlsx.rs)
 
 ```text
 xlsx -- Office Open XML workbooks: .xlsx, .xlsm (the macros are never read), .xltx, .xltm, in
@@ -85276,7 +86352,7 @@ their sheet in a map, each worksheet part and each table part is read once.
 
 ### `sheet_io/src/xlsx_write.rs`
 
-Source: [`lib/sheet_io/src/xlsx_write.rs`](../lib/sheet_io/src/xlsx_write.rs)
+Source: [`lib/sheet_io/src/xlsx_write.rs`](../../../lib/sheet_io/src/xlsx_write.rs)
 
 ```text
 xlsx_write -- typed rows as an XLSX workbook (JFDiagrammer JD19, FEATURES.md EX-12 "Shape-Bericht
@@ -85406,7 +86482,7 @@ MAX_SHEET_NAME: usize = 31
 
 ## img_jp2
 
-*JPEG 2000 decoder* -- crate root [`lib/img_jp2/src/lib.rs`](../lib/img_jp2/src/lib.rs)
+*JPEG 2000 decoder* -- crate root [`lib/img_jp2/src/lib.rs`](../../../lib/img_jp2/src/lib.rs)
 
 ```text
 img_jp2 -- JPEG 2000 decoder (ITU-T T.800 | ISO/IEC 15444-1, the JP2 file format and the parts
@@ -85499,7 +86575,7 @@ of it) refuse hostile files before they cost memory or time.
 
 ## img_jbig2
 
-*JBIG2 decoder* -- crate root [`lib/img_jbig2/src/lib.rs`](../lib/img_jbig2/src/lib.rs)
+*JBIG2 decoder* -- crate root [`lib/img_jbig2/src/lib.rs`](../../../lib/img_jbig2/src/lib.rs)
 
 ```text
 img_jbig2 -- JBIG2 decoder (ITU-T T.88 | ISO/IEC 14492): bilevel images as PDF embeds them
@@ -85582,7 +86658,7 @@ has run out (mq.rs).
 
 ## cidmap
 
-*a JFLib library crate* -- crate root [`lib/cidmap/src/lib.rs`](../lib/cidmap/src/lib.rs)
+*a JFLib library crate* -- crate root [`lib/cidmap/src/lib.rs`](../../../lib/cidmap/src/lib.rs)
 
 ```text
 cidmap -- the predefined CMaps of Adobe's Chinese, Japanese and Korean character collections
