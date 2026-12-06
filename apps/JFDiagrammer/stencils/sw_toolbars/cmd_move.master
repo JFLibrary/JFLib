@@ -1,0 +1,52 @@
+# Erzeugt von stencils/make_software.py (JD42) -- nicht von Hand ändern.
+# Verschieben: Kreuz aus vier Pfeilen.
+# Symbol 4.8 x 4.8 mm (US 0.192 in), Zeichnung im Raster 24 in der Variantenfarbe (sw_common/icon.inc), 24 px wie die Befehle einer Symbolleiste.
+# Visio: „Verschieben“.
+master: Move command
+name.de: Verschieben
+name.en: Move
+name.es: Mover
+name.it: Sposta
+name.fr: Déplacer
+prompt.de: Befehlssymbol „Verschieben“ für Symbolleisten in Oberflächenentwürfen, in der Farbe des Designs.
+prompt.en: “Move” command icon for toolbars in screen mock-ups, in the theme's colour.
+prompt.es: Icono de comando «Mover» para barras de herramientas en maquetas de pantalla, en el color del tema.
+prompt.it: Icona di comando «Sposta» per barre degli strumenti nelle bozze di schermate, nel colore del tema.
+prompt.fr: Icône de commande « Déplacer » pour barres d'outils dans les maquettes d'écran, dans la couleur du thème.
+keywords.de: Verschieben, Vierfachpfeil, bewegen, Befehl
+keywords.en: move, four-headed arrow, drag, command
+keywords.es: mover, flecha de cuatro puntas, comando
+keywords.it: sposta, freccia a quattro punte, comando
+keywords.fr: déplacer, flèche à quatre pointes, commande
+include: ../sw_common/icon.inc
+svg: cmd_move.svg
+
+[Shape]
+Width = 4.8 mm
+Width.us = 0.192 in
+Height = 4.8 mm
+Height.us = 0.192 in
+TxtHeight = 5 mm
+TxtHeight.us = 0.2 in
+TxtPinX = Width*0.5
+TxtPinY = 0
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight
+VerticalAlign = 0
+LeftMargin = 0
+RightMargin = 0
+TopMargin = 0
+BottomMargin = 0
+TxtWidth = Width*4
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Character]
+Row  Size = 7 pt
+
+[Paragraph]
+Row  HorzAlign = 1; SpBefore = 0 pt; SpAfter = 0 pt

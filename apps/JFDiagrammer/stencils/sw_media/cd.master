@@ -1,0 +1,52 @@
+# Erzeugt von stencils/make_software.py (JD42) -- nicht von Hand ändern.
+# CD: Scheibe mit Loch und Glanzbogen (JD39 cd).
+# Symbol 10 x 10 mm (US 0.4 in), Zeichnung im Raster 24 in der Variantenfarbe (sw_common/icon.inc).
+# Visio: „CD“.
+master: CD symbol
+name.de: CD
+name.en: CD
+name.es: CD
+name.it: CD
+name.fr: CD
+prompt.de: Symbol „CD“ für Oberflächen und Softwarebilder, in der Farbe des Designs. Die Beschriftung darunter ist leer, bis Sie tippen.
+prompt.en: “CD” icon for user interfaces and software diagrams, in the theme's colour. The label below stays empty until you type.
+prompt.es: Icono «CD» para interfaces y diagramas de software, en el color del tema. La etiqueta de abajo queda vacía hasta que escriba.
+prompt.it: Icona «CD» per interfacce e diagrammi software, nel colore del tema. L'etichetta sotto resta vuota finché non si digita.
+prompt.fr: Icône « CD » pour interfaces et schémas logiciels, dans la couleur du thème. L'étiquette dessous reste vide jusqu'à la saisie.
+keywords.de: CD, Compact Disc, Scheibe, Musik, Datenträger
+keywords.en: CD, compact disc, disc, music, media
+keywords.es: CD, disco compacto, disco, música
+keywords.it: CD, compact disc, disco, musica
+keywords.fr: CD, disque compact, disque, musique
+include: ../sw_common/icon.inc
+svg: cd.svg
+
+[Shape]
+Width = 10 mm
+Width.us = 0.4 in
+Height = 10 mm
+Height.us = 0.4 in
+TxtWidth = Width*3
+TxtHeight = 5 mm
+TxtHeight.us = 0.2 in
+TxtPinX = Width*0.5
+TxtPinY = 0
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight
+VerticalAlign = 0
+LeftMargin = 0
+RightMargin = 0
+TopMargin = 0
+BottomMargin = 0
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Character]
+Row  Size = 7 pt
+
+[Paragraph]
+Row  HorzAlign = 1; SpBefore = 0 pt; SpAfter = 0 pt

@@ -1,0 +1,57 @@
+# Erzeugt von stencils/make_software.py (JD42) -- nicht von Hand ändern.
+# Modul: Rechteck 30 x 15 mm (US 1,25 x 0,6 in).  Visio: „Funktion/Subroutine“.
+master: Module
+name.de: Modul
+name.en: Module
+name.es: Módulo
+name.it: Modulo
+name.fr: Module
+prompt.de: Modul (Strukturdiagramm nach Yourdon/Constantine): eine Funktion oder Prozedur; der Text ist ihr Name.
+prompt.en: Module (structure chart after Yourdon/Constantine): a function or procedure; the text is its name.
+prompt.es: Módulo (diagrama de estructura según Yourdon/Constantine): una función o procedimiento; el texto es su nombre.
+prompt.it: Modulo (diagramma di struttura secondo Yourdon/Constantine): una funzione o procedura; il testo è il suo nome.
+prompt.fr: Module (diagramme de structure selon Yourdon/Constantine) : une fonction ou procédure ; le texte est son nom.
+keywords.de: Modul, Funktion, Prozedur, Unterprogramm, Strukturdiagramm
+keywords.en: module, function, procedure, subroutine, structure chart
+keywords.es: módulo, función, procedimiento, subrutina
+keywords.it: modulo, funzione, procedura, subroutine
+keywords.fr: module, fonction, procédure, sous-programme
+text.de: Modul
+text.en: Module
+text.es: Módulo
+text.it: Modulo
+text.fr: Module
+
+[Shape]
+Width = 30 mm
+Width.us = 1.25 in
+Height = 15 mm
+Height.us = 0.6 in
+TxtPinX = Width*0.5
+TxtPinY = Height*0.5
+TxtWidth = Width
+TxtHeight = Height
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+LeftMargin = 1 mm
+RightMargin = 1 mm
+TopMargin = 1 mm
+BottomMargin = 1 mm
+VerticalAlign = 1
+ObjType = 1
+
+[User]
+msvShapeCategories: Value = "StructureChart;Module"
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0

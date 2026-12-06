@@ -1,0 +1,83 @@
+# Erzeugt von stencils/make_software.py (JD42) -- nicht von Hand ändern.
+# Endzustand: Zustand 30 x 15 mm mit einem inneren Rand 1,5 mm weiter innen (Teil Inner, Verbinder-Liste: weiß in
+# Kontrast).  Visio: „Endzustand 1“.
+master: DFD final state
+name.de: Endzustand
+name.en: Final state
+name.es: Estado final
+name.it: Stato finale
+name.fr: État final
+prompt.de: Endzustand: ein Zustand ohne Ausgang, mit doppeltem Rand.
+prompt.en: Final state: a state without exit, with a double border.
+prompt.es: Estado final: un estado sin salida, con doble borde.
+prompt.it: Stato finale: uno stato senza uscita, con doppio bordo.
+prompt.fr: État final : un état sans sortie, à double bordure.
+keywords.de: Zustand, Zustandsdiagramm, Steuerung, Echtzeit, Yourdon
+keywords.en: state, state transition diagram, control, real time, Yourdon
+keywords.es: estado, diagrama de transición de estados, control
+keywords.it: stato, diagramma di transizione di stato, controllo
+keywords.fr: état, diagramme de transition d'états, contrôle
+text.de: Beendet
+text.en: Done
+text.es: Terminado
+text.it: Terminato
+text.fr: Terminé
+
+[Shape]
+Width = 30 mm
+Width.us = 1.25 in
+Height = 15 mm
+Height.us = 0.6 in
+TxtPinX = Width*0.5
+TxtPinY = Height*0.5
+TxtWidth = Width
+TxtHeight = Height
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+LeftMargin = 1 mm
+RightMargin = 1 mm
+TopMargin = 1 mm
+BottomMargin = 1 mm
+VerticalAlign = 1
+ObjType = 1
+DisplayMode = 1
+
+[User]
+msvShapeCategories: Value = "DFD;State;Final"
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+# der innere Rand
+[Part Inner]
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+LockTextEdit = 1
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleFillMatrix = 100
+QuickStyleFontMatrix = 100
+QuickStyleLineColor = IF(THEMEPROP("Embellishment")=3,1,100)
+BeginArrow = 0
+EndArrow = 0
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 1.5 mm; Y = 1.5 mm
+LineTo  X = Width-1.5 mm; Y = 1.5 mm
+LineTo  X = Width-1.5 mm; Y = Height-1.5 mm
+LineTo  X = 1.5 mm; Y = Height-1.5 mm
+LineTo  X = 1.5 mm; Y = 1.5 mm

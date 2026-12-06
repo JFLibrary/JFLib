@@ -31,8 +31,8 @@ Leseschlüssel:
   (Pläne, Bemaßung, Titelblöcke), JD32 (AWS-Architektur), JD33 (Zeitachse) und aus JD34 C4, Kubernetes sowie Gebäude und Netz (SH-E05, SH-E08, SH-E13) sind eingetragen; P3-Zeilen (erlaubt, nicht Pflicht) aus JD36 (Geschäftsprozess: SH-034 bis SH-044, VL-34 bis VL-37) und JD37 (3D und Perspektive: SH-001, SH-005, SH-010, SH-024, SH-026, SH-141,
   SH-143, SH-148, SH-152, SH-154, SH-155, SH-157, SH-159).
   Aus P3 dazu JD38 (Verfahrenstechnik, SH-085 bis SH-092, VL-42), JD39 (Drahtmodelle und Webdiagramm: SH-228 bis
-  SH-240, SH-261, SH-262, VL-73, VL-74) und JD40 (Terminplan: SH-263 bis SH-265, VL-80 bis VL-82, RK-07, RK-12, AS-07, AS-08) und JD41 (Maschinenbau: SH-077 bis SH-084,
-  VL-41).
+  SH-240, SH-261, SH-262, VL-73, VL-74), JD40 (Terminplan: SH-263 bis SH-265, VL-80 bis VL-82, RK-07, RK-12, AS-07, AS-08),
+  JD41 (Maschinenbau: SH-077 bis SH-084, VL-41) und JD42 (Software und Datenfluss: SH-241 bis SH-250, SH-259, SH-260, VL-72).
 
 ## Zusammenfassung
 
@@ -75,16 +75,16 @@ Leseschlüssel:
 | 3.16 Tastenkürzel | 9 | 6 | 0 | 1 | 1 | 1 | 0 | 0 | 0 |
 | 3.17 Sprachen und Regionen | 7 | 1 | 0 | 2 | 0 | 1 | 0 | 0 | 0 |
 | 4.0 Regeln für alle Schablonen | 4 | 2 | 0 | 1 | 0 | 1 | 0 | 0 | 0 |
-| 4.2 Übersicht aller Schablonen | 16 | 0 | 0 | 62 | 1 | 2 | 70 | 0 | 4 |
+| 4.2 Übersicht aller Schablonen | 16 | 0 | 0 | 62 | 1 | 2 | 74 | 0 | 4 |
 | 4.14 Vorschläge für eigene Kategorien | 0 | 0 | 0 | 6 | 0 | 0 | 0 | 0 | 0 |
 | 5.1 Vorlagen-Infrastruktur | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | 5.2 Vorlagen nach Kategorie | 7 | 0 | 0 | 13 | 0 | 0 | 11 | 0 | 0 |
 | 5.3 Assistenten und Generatoren | 0 | 0 | 0 | 5 | 1 | 1 | 1 | 1 | 0 |
-| **zusammen** | **201** | **79** | **1** | **178** | **39** | **40** | **83** | **2** | **4** |
+| **zusammen** | **201** | **79** | **1** | **178** | **39** | **40** | **87** | **2** | **4** |
 
 P2-Zeilen, die schon fertig sind (178): DF-04, DF-05, DF-07, DF-11, DF-12, DF-20, DF-21, EX-16, IM-05, IM-08, IM-10, PG-08, PG-09, PG-10, PG-12, PG-13, PG-14, LY-05, MS-07, SP-13, SP-15, SP-16, FM-04, FM-09, TX-07, CN-06, CN-08, CN-09, CN-10, CN-14, ST-03, ST-08, ST-09, DA-05, DA-08, DA-11, DA-13, HL-02, HL-03, HL-04, TH-05, TH-06, SS-08, SS-11, SS-21, SS-22, SS-26, SS-31, SS-33, SS-36, FX-10, FX-11, FX-12, UI-14, UI-17, UI-33, RS-17, RS-28, RW-07, RW-08, RW-09, RD-02, RD-03, RD-04, RD-05, RD-07, RD-09, RD-10, RU-01, RU-03, RU-04, RU-05, RU-06, RA-01, RA-04, RA-09, ZF-11, ZF-16, ZF-17, ZF-19, ZF-20, ZF-21, AB-07, AB-09, AB-10, AB-12, SB-03, PR-04, KB-18, LG-05, LG-09, SH-G06, SH-003, SH-004, SH-007, SH-009, SH-015, SH-023, SH-025, SH-031, SH-032, SH-033, SH-036, SH-041, SH-049, SH-061, SH-063, SH-095, SH-097, SH-098, SH-099, SH-100, SH-101, SH-102, SH-103, SH-104, SH-105, SH-106, SH-107, SH-108, SH-109, SH-110, SH-111, SH-112, SH-113, SH-114, SH-115, SH-116, SH-118, SH-119, SH-120, SH-121, SH-171, SH-192, SH-213, SH-222, SH-223, SH-224, SH-225, SH-226, SH-227, SH-251, SH-252, SH-253, SH-254, SH-255, SH-256, SH-257, SH-258, SH-266, SH-267, SH-268, SH-274, SH-276, SH-E01, SH-E02, SH-E03, SH-E05, SH-E08, SH-E13, VL-12, VL-22, VL-23, VL-30, VL-32, VL-33, VL-38, VL-40, VL-54, VL-60, VL-61, VL-70, VL-71, AS-03, AS-04, AS-05, AS-11, AS-20.
 
-P3-Zeilen, die schon fertig sind (83): RK-07, SH-001, SH-005, SH-010, SH-024, SH-026, SH-034, SH-035, SH-037, SH-038, SH-039, SH-040, SH-042, SH-043, SH-044, SH-057, SH-058, SH-059, SH-064, SH-065, SH-066, SH-067, SH-068, SH-070, SH-071, SH-072, SH-073, SH-074, SH-075, SH-077, SH-078, SH-079, SH-080, SH-081, SH-082, SH-083, SH-084, SH-085, SH-086, SH-087, SH-088, SH-089, SH-090, SH-091, SH-092, SH-141, SH-143, SH-148, SH-152, SH-154, SH-155, SH-157, SH-159, SH-228, SH-229, SH-230, SH-231, SH-232, SH-233, SH-234, SH-235, SH-236, SH-237, SH-238, SH-239, SH-240, SH-261, SH-262, SH-263, SH-264, SH-265, VL-34, VL-35, VL-36, VL-37, VL-41, VL-42, VL-73, VL-74, VL-80, VL-81, VL-82, AS-08.
+P3-Zeilen, die schon fertig sind (87): RK-07, SH-001, SH-005, SH-010, SH-024, SH-026, SH-034, SH-035, SH-037, SH-038, SH-039, SH-040, SH-042, SH-043, SH-044, SH-057, SH-058, SH-059, SH-064, SH-065, SH-066, SH-067, SH-068, SH-070, SH-071, SH-072, SH-073, SH-074, SH-075, SH-085, SH-086, SH-087, SH-088, SH-089, SH-090, SH-091, SH-092, SH-141, SH-143, SH-148, SH-152, SH-154, SH-155, SH-157, SH-159, SH-228, SH-229, SH-230, SH-231, SH-232, SH-233, SH-234, SH-235, SH-236, SH-237, SH-238, SH-239, SH-240, SH-241, SH-242, SH-243, SH-244, SH-245, SH-246, SH-247, SH-248, SH-249, SH-250, SH-259, SH-260, SH-261, SH-262, SH-263, SH-264, SH-265, VL-34, VL-35, VL-36, VL-37, VL-42, VL-72, VL-73, VL-74, VL-80, VL-81, VL-82, AS-08.
 <!-- summary:end -->
 
 ## Offene Entscheidungen des Nutzers
@@ -916,6 +916,16 @@ Enter/Umschalt+Enter-Auswahl, SS-39 UIVisibility (die SP-12-Trennlinie BeginGrou
 | SH-238 | Webmedien (`wf_web_media`, 12) | P3 | fertig | dio stencils/wireframe/copies | – |
 | SH-239 | Websteuerelemente (`wf_web_controls`, 20) | P3 | fertig | dio stencils/wireframe/actions, dio stencils/wireframe/copies, wireframe_templates.uis | – |
 | SH-240 | Webtext und -anmerkungen (`wf_web_text`, 17) | P3 | fertig | dio stencils/wireframe/actions, dio stencils/wireframe/copies | – |
+| SH-241 | Allgemeine Symbole (Software) (`sw_symbols`, 22) | P3 | fertig | dio stencils/sw, dataflow_templates.uis | – (JD39s Zeichnungen der UI-Symbole in der Variantenfarbe des Designs) |
+| SH-242 | COM und OLE (`sw_com_ole`, 16) | P3 | fertig | dio stencils/sw/actions | – |
+| SH-243 | Cursor (`sw_cursors`, 14) | P3 | fertig | dio stencils/sw | – (JD39s Zeiger unter eigenen Namen, QuickInfo neu) |
+| SH-244 | Datenflussdiagramm-Shapes (`sw_dfd`, 21; Titel „Datenfluss (Yourdon/DeMarco)“) | P3 | fertig | dio stencils/sw/fields, dio stencils/sw/flow, dataflow_templates.uis | – (Visios „Variabler Zustand“, „Objektbeschriftung“ und „Ovaler Prozess (Datenübertragung)“ ohne Gegenstück in der Notation entfallen; Ward/Mellors Steuerprozess, Ereignisspeicher und Steuerfluss dazu) |
+| SH-245 | Dialoge (`sw_dialogs`, 17) | P3 | fertig | dio stencils/sw/actions, dataflow_templates.uis | – (Statusleiste „schlicht“ = Statusleiste mit einem Feld; eine senkrechte Statusleiste kennt Windows nicht) |
+| SH-246 | Gane-Sarson (`sw_gane_sarson`, 4; Titel „Datenfluss (Gane-Sarson)“) | P3 | fertig | dio stencils/sw/gane_sarson, dataflow_templates.uis | – |
+| SH-247 | Speicherobjekte (`sw_memory`, 14) | P3 | fertig | dio stencils/sw/actions | – |
+| SH-248 | Sprachebenen-Shapes (`sw_structure`, 13; Titel „Strukturdiagramm“) | P3 | fertig | dio stencils/sw/actions | – (Visios „Programmstruktur“ und „Flussdiagramm-Symbole“ ohne Gegenstück in der Notation entfallen; Transaktionszentrum, Informationscluster dazu) |
+| SH-249 | Steuerelemente (`sw_controls`, 16) | P3 | fertig | dio stencils/sw/list_box, dio stencils/sw/actions | – |
+| SH-250 | Symbolleisten (`sw_toolbars`, 19) | P3 | fertig | dio stencils/sw/actions | – |
 | SH-251 | UML-Aktivität (`uml_activity`, 10) | P2 | fertig | dio stencils/software | – |
 | SH-252 | UML-Anwendungsfall (`uml_use_case`, 8) | P2 | fertig | dio templates/starter, software_templates.uis | – |
 | SH-253 | UML-Klasse (`uml_class`, 15) | P2 | fertig | dio stencils/software/lists, dio stencils/software/composite, software_lists.uis | – |
@@ -924,6 +934,8 @@ Enter/Umschalt+Enter-Auswahl, SS-39 UIVisibility (die SP-12-Trennlinie BeginGrou
 | SH-256 | UML-Sequenz (`uml_sequence`, 13) | P2 | fertig | dio stencils/software, dio templates/starter | – |
 | SH-257 | UML-Statuscomputer (`uml_state`, 9; Titel „UML-Zustandsautomat“) | P2 | fertig | dio stencils/software | – |
 | SH-258 | UML-Verteilung (`uml_deployment`, 18) | P2 | fertig | dio stencils/software | – |
+| SH-259 | Unternehmensanwendung (`sw_enterprise`, 19) | P3 | fertig | dio stencils/sw | – (Rechner aus den gemeinsamen Netzwerksymbolen) |
+| SH-260 | Web- und Mediensymbole (Software) (`sw_media`, 36) | P3 | fertig | dio stencils/sw/icons | – |
 | SH-261 | Konzeptionelle Website-Shapes (`web_concept`, 14) | P3 | fertig | dio stencils/wireframe, wireframe_templates.uis | – (Start/Homepage, die zwei Seitenelemente und die zwei Siteübersichtsrahmen sind je ein Master mit Wahl im Kontextmenü) |
 | SH-262 | Websiteübersicht-Shapes (`web_sitemap`, 42) | P3 | fertig | dio stencils/wireframe, wireframe_templates.uis | – (eigene Zeichnungen; Visios vier farbige Markierungen, darunter „Blaues Dreieck“, sind ein Master mit Formwahl im Kontextmenü; ergänzt: Verzeichnis, Server, Weiterleitung, externer und fehlerhafter Link, unbekanntes Protokoll) |
 | SH-263 | Gantt-Diagramm-Shapes (`gantt`, 14) | P3 | fertig | dit stencils/schedule/gantt, dit stencils/schedule; gantt.uis; core gantt::tests; in Visio 16 geprüft (JD40-Probe) | – |
@@ -989,6 +1001,7 @@ Enter/Umschalt+Enter-Auswahl, SS-39 UIVisibility (die SP-12-Trennlinie BeginGrou
 | VL-61 | Elektro- und Telekommunikationsplan (`electrical_plan`) | P2 | fertig | dio templates; in Visio 16 geprüft (JD31-Gegenprobe) | – |
 | VL-70 | UML (Klasse, Sequenz, Anwendungsfall, Aktivität, Komponente, Verteilung, Zustand, Kommunikation) | P2 | fertig | software_templates.uis, dio templates | – |
 | VL-71 | Datenbankmodell (Krähenfuß, Chen, IDEF1X, UML-Datenbank, objektrelational) | P2 | fertig | software_templates.uis, dio templates | – |
+| VL-72 | Datenflussdiagramm (Gane-Sarson, Yourdon) (`dfd`, Startdiagramme Yourdon und Gane-Sarson, Regelsatz) | P3 | fertig | dataflow_templates.uis, dio templates | – |
 | VL-73 | Wireframe (Web, Mobil) (`wireframe_web`, `wireframe_mobile`) | P3 | fertig | wireframe_templates.uis, dio templates | – |
 | VL-74 | Websiteübersicht, konzeptionelle Website (`website_map`, `website_concept`) | P3 | fertig | wireframe_templates.uis, dio templates | – (eine Übersicht aus einer bestehenden Website erzeugen ist nicht Teil der Zeile) |
 | VL-80 | Zeitachse | P3 | fertig | dio templates; timeline.uis | – |

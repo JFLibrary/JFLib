@@ -321,6 +321,8 @@ fn end(app: &mut Diagrammer, ui: &mut Ui) {
             crate::orgchart_ui::text_edited(tx, eng, s)?;
             // (JD38) an instrument typed over: Letters and Number from its lines, the fields back
             crate::pid_ui::text_edited(tx, eng, s)?;
+            // (JD42) a data flow process or store typed over: its number and name from its lines
+            crate::software_ui::text_edited(tx, eng, s)?;
             // (JD29) an item whose height follows its text, a list whose heading does: the list
             // laid out again
             crate::structures::changed(tx, eng, owner, &[s])?;

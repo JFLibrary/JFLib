@@ -1,0 +1,369 @@
+# Erzeugt von stencils/make_software.py (JD42) -- nicht von Hand ändern.
+# Informationscluster (Page-Jones; bei Yourdon/Constantine ein Modul mit mehreren Eintrittspunkten): 2 bis 6
+# Eintrittspunkte zu 100 px (20 mm) nebeneinander (Teile mit eigenem Text, 2 px Fuge) über dem Datenkasten der Gruppe
+# (45 px = 9 mm hoch, ihr Text: die verborgenen Daten); 25 mm hoch.  Mechanik der Leisten aus JD39 (sw_parts.cells_bar,
+# Prop.Count, gelber Punkt rechts); die Gruppe liegt hinter den Teilen, die ihren Text nicht verdecken.  Verbindungspunkte
+# unten, rechts, oben, links und oben auf jedem Eintrittspunkt.  Visio: kein Gegenstück (Ergänzung nach der Norm).
+master: Information cluster
+name.de: Informationscluster
+name.en: Information cluster
+name.es: Clúster de información
+name.it: Cluster informativo
+name.fr: Grappe d'information
+prompt.de: Informationscluster: Module mit eigenen Eintrittspunkten, die gemeinsame Daten verbergen; die Daten stehen unten. Die Zahl der Eintrittspunkte steht in den Shape-Daten, der gelbe Punkt rechts fügt welche hinzu, Namen per zweitem Klick.
+prompt.en: Information cluster: modules with their own entry points that hide shared data; the data is at the bottom. The number of entry points is in the shape data, the yellow handle on the right adds some, names with a second click.
+prompt.es: Clúster de información: módulos con sus propios puntos de entrada que ocultan datos comunes; los datos están abajo. El número de puntos de entrada está en los datos de forma, el controlador amarillo de la derecha añade más, nombres con un segundo clic.
+prompt.it: Cluster informativo: moduli con propri punti di ingresso che nascondono dati comuni; i dati sono in basso. Il numero di punti di ingresso è nei dati forma, la maniglia gialla a destra ne aggiunge, nomi con un secondo clic.
+prompt.fr: Grappe d'information : des modules avec leurs propres points d'entrée qui cachent des données communes ; les données sont en bas. Le nombre de points d'entrée est dans les données de forme, la poignée jaune à droite en ajoute, noms par un second clic.
+keywords.de: Informationscluster, Datenmodul, Eintrittspunkt, Kapselung, Geheimnisprinzip, Strukturdiagramm
+keywords.en: information cluster, data module, entry point, encapsulation, information hiding, structure chart
+keywords.es: clúster de información, módulo de datos, punto de entrada, encapsulación, ocultación
+keywords.it: cluster informativo, modulo dati, punto di ingresso, incapsulamento, occultamento
+keywords.fr: grappe d'information, module de données, point d'entrée, encapsulation, masquage
+text.de: Daten
+text.en: Data
+text.es: Datos
+text.it: Dati
+text.fr: Données
+
+[Shape]
+Height = 25 mm
+Height.us = 1 in
+Width = SETATREF(User.IS,SETATREFEVAL((SETATREFEXPR()-User.E)/User.N))*User.N+User.E
+DisplayMode = 1
+TxtPinX = Width*0.5
+TxtPinY = User.DH*0.5
+TxtWidth = Width-User.P*2
+TxtHeight = User.DH
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = 0 deg
+VerticalAlign = 1
+LeftMargin = User.P*4
+RightMargin = User.P*4
+TopMargin = User.P*4
+BottomMargin = User.P*4
+ObjType = 1
+
+[User]
+# ein Pixel: alle Maße der Geometrie in Pixeln (1 px = 0,2 mm, US 0,008 in)
+P:                  Value = 0.2 mm
+                    Value.us = 0.008 in
+# die Zahl der Elemente (2 bis 6, Shape-Daten)
+N:                  Value = MIN(MAX(ROUND(Prop.Count,0),2),6)
+# die Größe eines Elements; Strecken ändert sie (SETATREF)
+IS:                 Value = 20 mm
+                    Value.us = 0.8 in
+# fester Rand vor den Elementen
+E0:                 Value = 0
+# feste Ränder zusammen
+E:                  Value = 0
+# die gezeichnete Größe eines Elements
+S1:                 Value = (Width-User.E)/User.N
+# die Höhe des Datenkastens
+DH:                 Value = User.P*45
+msvShapeCategories: Value = "StructureChart;Module"
+
+[Property]
+Count:  Type = 2; Format = "0"; Value = 3
+       Label.de = "Anzahl"
+       Label.en = "Count"
+       Label.es = "Número"
+       Label.it = "Numero"
+       Label.fr = "Nombre"
+       Prompt.de = "Zahl der Elemente (2 bis 6)"
+       Prompt.en = "Number of items (2 to 6)"
+       Prompt.es = "Número de elementos (de 2 a 6)"
+       Prompt.it = "Numero di elementi (da 2 a 6)"
+       Prompt.fr = "Nombre d'éléments (2 à 6)"
+
+[Controls]
+Count:  X = SETATREF(Prop.Count,SETATREFEVAL(MIN(MAX(ROUND((SETATREFEXPR()-User.E)/User.IS,0),2),6)))*User.IS+User.E; Y = Height
+        XDyn = Controls.Count; YDyn = Controls.Count.Y
+        XCon = 0; YCon = 1; CanGlue = FALSE
+        Tip.de = "Elemente hinzufügen oder entfernen"
+        Tip.en = "Add or remove items"
+        Tip.es = "Agregar o quitar elementos"
+        Tip.it = "Aggiungi o togli elementi"
+        Tip.fr = "Ajouter ou supprimer des éléments"
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+Row  X = User.E0+User.S1*(MIN(1,User.N)-0.5); Y = Height; DirX = 0; DirY = -1
+Row  X = User.E0+User.S1*(MIN(2,User.N)-0.5); Y = Height; DirX = 0; DirY = -1
+Row  X = User.E0+User.S1*(MIN(3,User.N)-0.5); Y = Height; DirX = 0; DirY = -1
+Row  X = User.E0+User.S1*(MIN(4,User.N)-0.5); Y = Height; DirX = 0; DirY = -1
+Row  X = User.E0+User.S1*(MIN(5,User.N)-0.5); Y = Height; DirX = 0; DirY = -1
+Row  X = User.E0+User.S1*(MIN(6,User.N)-0.5); Y = Height; DirX = 0; DirY = -1
+
+[Paragraph]
+Row  HorzAlign = 1; SpBefore = 0 pt; SpAfter = 0 pt
+
+# der Datenkasten
+[Geometry]
+MoveTo  X = User.P; Y = 0
+LineTo  X = Width-User.P; Y = 0
+LineTo  X = Width-User.P; Y = User.DH
+LineTo  X = User.P; Y = User.DH
+LineTo  X = User.P; Y = 0
+
+[Part Item1]
+text.de: Anlegen
+text.en: Create
+text.es: Crear
+text.it: Crea
+text.fr: Créer
+
+[Shape]
+PinX = GUARD(Sheet.1!User.E0+Sheet.1!User.S1*(MIN(1,Sheet.1!User.N)-0.5))
+Width = GUARD(Sheet.1!User.S1)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+HideText = Sheet.1!User.N<1
+TxtPinX = Width*0.5
+TxtPinY = Height*0.5
+TxtWidth = Width
+TxtHeight = Height
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = 0 deg
+VerticalAlign = 1
+LeftMargin = 0
+RightMargin = 0
+TopMargin = 0
+BottomMargin = 0
+PinY = GUARD((Sheet.1!Height+Sheet.1!User.DH+Sheet.1!User.P*2)*0.5)
+Height = GUARD(Sheet.1!Height-Sheet.1!User.DH-Sheet.1!User.P*2)
+
+[User]
+# ein Pixel (vom Master)
+P: Value = Sheet.1!User.P
+
+[Paragraph]
+Row  HorzAlign = 1; SpBefore = 0 pt; SpAfter = 0 pt
+
+[Geometry]
+NoShow = Sheet.1!User.N<1
+MoveTo  X = User.P; Y = 0
+LineTo  X = Width-User.P; Y = 0
+LineTo  X = Width-User.P; Y = Height
+LineTo  X = User.P; Y = Height
+LineTo  X = User.P; Y = 0
+
+[Part Item2]
+text.de: Lesen
+text.en: Read
+text.es: Leer
+text.it: Leggi
+text.fr: Lire
+
+[Shape]
+PinX = GUARD(Sheet.1!User.E0+Sheet.1!User.S1*(MIN(2,Sheet.1!User.N)-0.5))
+Width = GUARD(Sheet.1!User.S1)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+HideText = Sheet.1!User.N<2
+TxtPinX = Width*0.5
+TxtPinY = Height*0.5
+TxtWidth = Width
+TxtHeight = Height
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = 0 deg
+VerticalAlign = 1
+LeftMargin = 0
+RightMargin = 0
+TopMargin = 0
+BottomMargin = 0
+PinY = GUARD((Sheet.1!Height+Sheet.1!User.DH+Sheet.1!User.P*2)*0.5)
+Height = GUARD(Sheet.1!Height-Sheet.1!User.DH-Sheet.1!User.P*2)
+
+[User]
+# ein Pixel (vom Master)
+P: Value = Sheet.1!User.P
+
+[Paragraph]
+Row  HorzAlign = 1; SpBefore = 0 pt; SpAfter = 0 pt
+
+[Geometry]
+NoShow = Sheet.1!User.N<2
+MoveTo  X = User.P; Y = 0
+LineTo  X = Width-User.P; Y = 0
+LineTo  X = Width-User.P; Y = Height
+LineTo  X = User.P; Y = Height
+LineTo  X = User.P; Y = 0
+
+[Part Item3]
+text.de: Ändern
+text.en: Update
+text.es: Modificar
+text.it: Modifica
+text.fr: Modifier
+
+[Shape]
+PinX = GUARD(Sheet.1!User.E0+Sheet.1!User.S1*(MIN(3,Sheet.1!User.N)-0.5))
+Width = GUARD(Sheet.1!User.S1)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+HideText = Sheet.1!User.N<3
+TxtPinX = Width*0.5
+TxtPinY = Height*0.5
+TxtWidth = Width
+TxtHeight = Height
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = 0 deg
+VerticalAlign = 1
+LeftMargin = 0
+RightMargin = 0
+TopMargin = 0
+BottomMargin = 0
+PinY = GUARD((Sheet.1!Height+Sheet.1!User.DH+Sheet.1!User.P*2)*0.5)
+Height = GUARD(Sheet.1!Height-Sheet.1!User.DH-Sheet.1!User.P*2)
+
+[User]
+# ein Pixel (vom Master)
+P: Value = Sheet.1!User.P
+
+[Paragraph]
+Row  HorzAlign = 1; SpBefore = 0 pt; SpAfter = 0 pt
+
+[Geometry]
+NoShow = Sheet.1!User.N<3
+MoveTo  X = User.P; Y = 0
+LineTo  X = Width-User.P; Y = 0
+LineTo  X = Width-User.P; Y = Height
+LineTo  X = User.P; Y = Height
+LineTo  X = User.P; Y = 0
+
+[Part Item4]
+text.de: Löschen
+text.en: Delete
+text.es: Borrar
+text.it: Elimina
+text.fr: Supprimer
+
+[Shape]
+PinX = GUARD(Sheet.1!User.E0+Sheet.1!User.S1*(MIN(4,Sheet.1!User.N)-0.5))
+Width = GUARD(Sheet.1!User.S1)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+HideText = Sheet.1!User.N<4
+TxtPinX = Width*0.5
+TxtPinY = Height*0.5
+TxtWidth = Width
+TxtHeight = Height
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = 0 deg
+VerticalAlign = 1
+LeftMargin = 0
+RightMargin = 0
+TopMargin = 0
+BottomMargin = 0
+PinY = GUARD((Sheet.1!Height+Sheet.1!User.DH+Sheet.1!User.P*2)*0.5)
+Height = GUARD(Sheet.1!Height-Sheet.1!User.DH-Sheet.1!User.P*2)
+
+[User]
+# ein Pixel (vom Master)
+P: Value = Sheet.1!User.P
+
+[Paragraph]
+Row  HorzAlign = 1; SpBefore = 0 pt; SpAfter = 0 pt
+
+[Geometry]
+NoShow = Sheet.1!User.N<4
+MoveTo  X = User.P; Y = 0
+LineTo  X = Width-User.P; Y = 0
+LineTo  X = Width-User.P; Y = Height
+LineTo  X = User.P; Y = Height
+LineTo  X = User.P; Y = 0
+
+[Part Item5]
+text.de: Suchen
+text.en: Find
+text.es: Buscar
+text.it: Cerca
+text.fr: Chercher
+
+[Shape]
+PinX = GUARD(Sheet.1!User.E0+Sheet.1!User.S1*(MIN(5,Sheet.1!User.N)-0.5))
+Width = GUARD(Sheet.1!User.S1)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+HideText = Sheet.1!User.N<5
+TxtPinX = Width*0.5
+TxtPinY = Height*0.5
+TxtWidth = Width
+TxtHeight = Height
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = 0 deg
+VerticalAlign = 1
+LeftMargin = 0
+RightMargin = 0
+TopMargin = 0
+BottomMargin = 0
+PinY = GUARD((Sheet.1!Height+Sheet.1!User.DH+Sheet.1!User.P*2)*0.5)
+Height = GUARD(Sheet.1!Height-Sheet.1!User.DH-Sheet.1!User.P*2)
+
+[User]
+# ein Pixel (vom Master)
+P: Value = Sheet.1!User.P
+
+[Paragraph]
+Row  HorzAlign = 1; SpBefore = 0 pt; SpAfter = 0 pt
+
+[Geometry]
+NoShow = Sheet.1!User.N<5
+MoveTo  X = User.P; Y = 0
+LineTo  X = Width-User.P; Y = 0
+LineTo  X = Width-User.P; Y = Height
+LineTo  X = User.P; Y = Height
+LineTo  X = User.P; Y = 0
+
+[Part Item6]
+text.de: Prüfen
+text.en: Check
+text.es: Comprobar
+text.it: Verifica
+text.fr: Vérifier
+
+[Shape]
+PinX = GUARD(Sheet.1!User.E0+Sheet.1!User.S1*(MIN(6,Sheet.1!User.N)-0.5))
+Width = GUARD(Sheet.1!User.S1)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+HideText = Sheet.1!User.N<6
+TxtPinX = Width*0.5
+TxtPinY = Height*0.5
+TxtWidth = Width
+TxtHeight = Height
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = 0 deg
+VerticalAlign = 1
+LeftMargin = 0
+RightMargin = 0
+TopMargin = 0
+BottomMargin = 0
+PinY = GUARD((Sheet.1!Height+Sheet.1!User.DH+Sheet.1!User.P*2)*0.5)
+Height = GUARD(Sheet.1!Height-Sheet.1!User.DH-Sheet.1!User.P*2)
+
+[User]
+# ein Pixel (vom Master)
+P: Value = Sheet.1!User.P
+
+[Paragraph]
+Row  HorzAlign = 1; SpBefore = 0 pt; SpAfter = 0 pt
+
+[Geometry]
+NoShow = Sheet.1!User.N<6
+MoveTo  X = User.P; Y = 0
+LineTo  X = Width-User.P; Y = 0
+LineTo  X = Width-User.P; Y = Height
+LineTo  X = User.P; Y = Height
+LineTo  X = User.P; Y = 0

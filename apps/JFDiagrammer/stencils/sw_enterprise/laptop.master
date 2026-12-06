@@ -1,0 +1,33 @@
+# Erzeugt von stencils/make_software.py (JD42) -- nicht von Hand ändern.
+# Laptop: das gemeinsame Netzwerksymbol symbols/network/laptop.svg (JD13); Größe und Text wie die Netzwerksymbole (net_common/symbol.inc).
+# Visio: „Laptop“.
+master: Laptop computer
+name.de: Laptop
+name.en: Laptop
+name.es: Portátil
+name.it: Portatile
+name.fr: Ordinateur portable
+prompt.de: „Laptop“ in einem Architekturbild einer Anwendung; der Name steht darunter.
+prompt.en: “Laptop” in an architecture picture of an application; the name is below.
+prompt.es: «Portátil» en un esquema de arquitectura de una aplicación; el nombre está debajo.
+prompt.it: «Portatile» in uno schema dell'architettura di un'applicazione; il nome è sotto.
+prompt.fr: « Ordinateur portable » dans un schéma d'architecture d'une application ; le nom est dessous.
+keywords.de: Laptop, Notebook, tragbar, Client
+keywords.en: laptop, notebook, portable, client
+keywords.es: portátil, notebook, cliente
+keywords.it: portatile, notebook, client
+keywords.fr: ordinateur portable, client
+text.de: Laptop
+text.en: Laptop
+text.es: Portátil
+text.it: Portatile
+text.fr: Ordinateur portable
+include: ../net_common/symbol.inc
+svg: ../../symbols/network/laptop.svg
+
+[Shape]
+QuickStyleFontMatrix = 1
+QuickStyleVariation = 2
+
+[User]
+msvShapeCategories: Value = "Enterprise;Computer"

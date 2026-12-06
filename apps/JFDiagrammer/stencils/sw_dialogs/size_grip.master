@@ -1,0 +1,110 @@
+# Erzeugt von stencils/make_software.py (JD42) -- nicht von Hand ändern.
+# Größenziehpunkt 16 x 16 px: sechs Punkte 2 x 2 px als Dreieck in der rechten unteren Ecke (fest, EDGE), am
+# rechten unteren Rand verankert.  Visio: „Größenziehpunkt“.
+master: Size grip
+name.de: Größenziehpunkt
+name.en: Size grip
+name.es: Control de tamaño
+name.it: Maniglia di ridimensionamento
+name.fr: Poignée de redimensionnement
+prompt.de: Die Punkte in der rechten unteren Ecke eines Fensters, an denen man seine Größe zieht.
+prompt.en: The dots in the lower right corner of a window where you drag its size.
+prompt.es: Los puntos de la esquina inferior derecha de una ventana desde los que se cambia su tamaño.
+prompt.it: I punti nell'angolo inferiore destro di una finestra da cui se ne trascinano le dimensioni.
+prompt.fr: Les points dans le coin inférieur droit d'une fenêtre, par lesquels on en tire la taille.
+keywords.de: Größenziehpunkt, Größe ändern, Ecke, Griff, Fenster, Windows
+keywords.en: size grip, resize, corner, grip, window, Windows
+keywords.es: control de tamaño, redimensionar, esquina, Windows
+keywords.it: maniglia, ridimensionare, angolo, Windows
+keywords.fr: poignée, redimensionner, coin, Windows
+
+[Shape]
+Width = 3.2 mm
+Width.us = 0.128 in
+Height = 3.2 mm
+Height.us = 0.128 in
+LineColor = #595959
+LineWeight = 0.75 pt
+LinePattern = 0
+FillForegnd = #8C8C8C
+FillBkgnd = #8C8C8C
+FillPattern = 1
+ShdwPattern = 0
+Rounding = 0
+LineCap = 0
+LockThemeColors = 1
+LockThemeEffects = 1
+LockAspect = 1
+
+[User]
+# ein Pixel: alle Maße der Geometrie in Pixeln (1 px = 0,2 mm, US 0,008 in)
+P:                  Value = 0.2 mm
+                    Value.us = 0.008 in
+msvShapeCategories: Value = "Software;Control"
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Character]
+Row  Color = #404040; Size = 8 pt; Style = 0
+
+# der Kasten (unsichtbar)
+[Geometry]
+NoFill = TRUE
+NoLine = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width-User.P*4; Y = User.P*2
+LineTo  X = Width-User.P*2; Y = User.P*2
+LineTo  X = Width-User.P*2; Y = User.P*4
+LineTo  X = Width-User.P*4; Y = User.P*4
+LineTo  X = Width-User.P*4; Y = User.P*2
+
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width-User.P*8; Y = User.P*2
+LineTo  X = Width-User.P*6; Y = User.P*2
+LineTo  X = Width-User.P*6; Y = User.P*4
+LineTo  X = Width-User.P*8; Y = User.P*4
+LineTo  X = Width-User.P*8; Y = User.P*2
+
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width-User.P*12; Y = User.P*2
+LineTo  X = Width-User.P*10; Y = User.P*2
+LineTo  X = Width-User.P*10; Y = User.P*4
+LineTo  X = Width-User.P*12; Y = User.P*4
+LineTo  X = Width-User.P*12; Y = User.P*2
+
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width-User.P*4; Y = User.P*6
+LineTo  X = Width-User.P*2; Y = User.P*6
+LineTo  X = Width-User.P*2; Y = User.P*8
+LineTo  X = Width-User.P*4; Y = User.P*8
+LineTo  X = Width-User.P*4; Y = User.P*6
+
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width-User.P*8; Y = User.P*6
+LineTo  X = Width-User.P*6; Y = User.P*6
+LineTo  X = Width-User.P*6; Y = User.P*8
+LineTo  X = Width-User.P*8; Y = User.P*8
+LineTo  X = Width-User.P*8; Y = User.P*6
+
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width-User.P*4; Y = User.P*10
+LineTo  X = Width-User.P*2; Y = User.P*10
+LineTo  X = Width-User.P*2; Y = User.P*12
+LineTo  X = Width-User.P*4; Y = User.P*12
+LineTo  X = Width-User.P*4; Y = User.P*10

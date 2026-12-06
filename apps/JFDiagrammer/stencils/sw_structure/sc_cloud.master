@@ -1,0 +1,60 @@
+# Erzeugt von stencils/make_software.py (JD42) -- nicht von Hand ändern.
+# Wolke 30 x 20 mm aus acht Bögen (wie sw_dfd.cloud_rows).  Visio: „Cloud“.
+master: Structure chart cloud
+name.de: Wolke
+name.en: Cloud
+name.es: Nube
+name.it: Nuvola
+name.fr: Nuage
+prompt.de: Wolke: ein Teil des Programms, der noch nicht ausgearbeitet ist.
+prompt.en: Cloud: a part of the program not yet worked out.
+prompt.es: Nube: una parte del programa aún no elaborada.
+prompt.it: Nuvola: una parte del programma non ancora elaborata.
+prompt.fr: Nuage : une partie du programme pas encore élaborée.
+keywords.de: Wolke, offen, unbestimmt, Strukturdiagramm
+keywords.en: cloud, open, undefined, structure chart
+keywords.es: nube, indefinido, diagrama de estructura
+keywords.it: nuvola, indefinito, diagramma di struttura
+keywords.fr: nuage, indéfini, diagramme de structure
+text.de: Offen
+text.en: Open
+text.es: Abierto
+text.it: Aperto
+text.fr: Ouvert
+
+[Shape]
+Width = 30 mm
+Width.us = 1.25 in
+Height = 20 mm
+Height.us = 0.75 in
+TxtPinX = Width*0.5
+TxtPinY = Height*0.5
+TxtWidth = Width*0.7
+TxtHeight = Height*0.6
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+LeftMargin = 1 mm
+RightMargin = 1 mm
+TopMargin = 1 mm
+BottomMargin = 1 mm
+VerticalAlign = 1
+
+[User]
+msvShapeCategories: Value = "StructureChart;Cloud"
+
+[Connection]
+Row  X = Width*0.5; Y = Height*0.06; DirX = 0; DirY = 1
+Row  X = Width*0.95; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height*0.94; DirX = 0; DirY = -1
+Row  X = Width*0.05; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Geometry]
+MoveTo  X = Width*0.5695; Y = Height*0.1455
+ArcTo  X = Width*0.8277; Y = Height*0.2935; A = MIN(Width,Height)*0.11
+ArcTo  X = Width*0.8939; Y = Height*0.5625; A = MIN(Width,Height)*0.11
+ArcTo  X = Width*0.7294; Y = Height*0.7949; A = MIN(Width,Height)*0.11
+ArcTo  X = Width*0.4305; Y = Height*0.8545; A = MIN(Width,Height)*0.11
+ArcTo  X = Width*0.1723; Y = Height*0.7065; A = MIN(Width,Height)*0.11
+ArcTo  X = Width*0.1061; Y = Height*0.4375; A = MIN(Width,Height)*0.11
+ArcTo  X = Width*0.2706; Y = Height*0.2051; A = MIN(Width,Height)*0.11
+ArcTo  X = Width*0.5695; Y = Height*0.1455; A = MIN(Width,Height)*0.11

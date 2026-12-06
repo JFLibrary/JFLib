@@ -1,0 +1,52 @@
+# Erzeugt von stencils/make_software.py (JD42) -- nicht von Hand ändern.
+# Einkaufswagen: Wagen mit Korb und zwei Rädern (JD39 shopping_cart).
+# Symbol 10 x 10 mm (US 0.4 in), Zeichnung im Raster 24 in der Variantenfarbe (sw_common/icon.inc).
+# Visio: „Einkaufswagen“.
+master: Shopping cart symbol
+name.de: Einkaufswagen
+name.en: Shopping cart
+name.es: Carrito
+name.it: Carrello
+name.fr: Panier
+prompt.de: Symbol „Einkaufswagen“ für Oberflächen und Softwarebilder, in der Farbe des Designs. Die Beschriftung darunter ist leer, bis Sie tippen.
+prompt.en: “Shopping cart” icon for user interfaces and software diagrams, in the theme's colour. The label below stays empty until you type.
+prompt.es: Icono «Carrito» para interfaces y diagramas de software, en el color del tema. La etiqueta de abajo queda vacía hasta que escriba.
+prompt.it: Icona «Carrello» per interfacce e diagrammi software, nel colore del tema. L'etichetta sotto resta vuota finché non si digita.
+prompt.fr: Icône « Panier » pour interfaces et schémas logiciels, dans la couleur du thème. L'étiquette dessous reste vide jusqu'à la saisie.
+keywords.de: Einkaufswagen, Warenkorb, Einkauf, Shop
+keywords.en: shopping cart, basket, purchase, shop
+keywords.es: carrito, cesta, compra, tienda
+keywords.it: carrello, acquisto, negozio, spesa
+keywords.fr: panier, chariot, achat, boutique
+include: ../sw_common/icon.inc
+svg: shopping_cart.svg
+
+[Shape]
+Width = 10 mm
+Width.us = 0.4 in
+Height = 10 mm
+Height.us = 0.4 in
+TxtWidth = Width*3
+TxtHeight = 5 mm
+TxtHeight.us = 0.2 in
+TxtPinX = Width*0.5
+TxtPinY = 0
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight
+VerticalAlign = 0
+LeftMargin = 0
+RightMargin = 0
+TopMargin = 0
+BottomMargin = 0
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Character]
+Row  Size = 7 pt
+
+[Paragraph]
+Row  HorzAlign = 1; SpBefore = 0 pt; SpAfter = 0 pt

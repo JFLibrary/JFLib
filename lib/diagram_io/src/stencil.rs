@@ -166,12 +166,14 @@ impl fmt::Display for SourceError {
 
 /// the categories of "Weitere Shapes" a stencil may name; (JD32) `aws`: the AWS architecture
 /// stencils, a submenu of Netzwerk in JFDiagrammer; (JD35) `electrical`: the electrical stencils
-/// (IEC 60617), a submenu of Konstruktion; (JD38) `process`: the process engineering stencils
-/// (ISO 10628, ISA 5.1), the submenu Konstruktion › Verfahrenstechnik; (JD39) `wireframe` and
-/// `website`: the wireframe and website stencils, submenus of Software und Datenbank; (JD41)
-/// `mechanical`: the mechanical engineering stencils (fluid power after ISO 1219-1, standard parts,
-/// geometrical tolerances, welding symbols), the submenu Konstruktion › Maschinenbau
-pub const CATEGORIES: [&str; 15] = ["general", "flowchart", "business", "engineering", "network", "maps", "software", "schedule", "extras", "aws", "electrical", "process", "wireframe", "website", "mechanical"];
+/// (IEC 60617), a submenu of Konstruktion; (JD38) `process`: the process engineering stencils (ISO
+/// 10628, ISA 5.1), the submenu Konstruktion › Verfahrenstechnik; (JD39) `wireframe` and `website`:
+/// the wireframe and website stencils, submenus of Software und Datenbank; (JD41) `mechanical`: the
+/// mechanical engineering stencils (fluid power after ISO 1219-1, standard parts, geometrical
+/// tolerances, welding symbols), the submenu Konstruktion › Maschinenbau; (JD42) `sw`: the software
+/// stencils (data flow, structure chart, COM, memory, Windows-like screens), the submenu Software
+/// und Datenbank › Software
+pub const CATEGORIES: [&str; 16] = ["general", "flowchart", "business", "engineering", "network", "maps", "software", "schedule", "extras", "aws", "electrical", "process", "wireframe", "website", "mechanical", "sw"];
 
 // the version of the tool, part of every UniqueID: a change of what the tool writes gives every
 // master a new one

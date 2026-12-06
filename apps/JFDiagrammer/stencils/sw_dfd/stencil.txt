@@ -1,0 +1,12 @@
+# Erzeugt von stencils/make_software.py (JD42) -- nicht von Hand ändern.
+# SH-244 Datenflussdiagramm-Shapes (DFD nach Yourdon/DeMarco)
+stencil: Data flow Yourdon DeMarco
+file: sw_dfd
+name.de: Datenfluss (Yourdon/DeMarco)
+name.en: Data flow (Yourdon/DeMarco)
+name.es: Flujo de datos (Yourdon/DeMarco)
+name.it: Flusso di dati (Yourdon/DeMarco)
+name.fr: Flux de données (Yourdon/DeMarco)
+category: sw
+masters: process, multiple_process, external_entity, data_store, object, data_flow, data_flow_straight, dialog_flow, loop, oval_process, state, initial_state, final_state, final_state_dot, transition, entity, relationship, associative_entity, control_process, event_store, control_flow
+quick: 4

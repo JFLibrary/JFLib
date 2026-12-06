@@ -160,6 +160,10 @@ Tabloid) mit ihren Startdiagrammen.
 (JD38) `make_pid_templates.py` schreibt die Vorlagen `pid` (R&I-Fließbild, VL-42) und `process_flow`
 (Verfahrensfließbild) mit je einem Startdiagramm; die Leitungen kleben an den Stutzen (`BeginOn`/`EndOn`), Armaturen sitzen
 zwischen zwei Leitungen, wie sie die App nach dem Ablegen auf eine Leitung hinterlässt.
+(JD42) `make_dfd_templates.py` schreibt die Vorlage `dfd` (Datenflussdiagramm, VL-72) mit dem Regelsatz für
+Datenflussdiagramme und den Startdiagrammen „Beispiel: Yourdon“ und „Beispiel: Gane-Sarson“: dieselbe Bestellabwicklung in
+beiden Notationen, Nummer und Name der Prozesse und Speicher als `Prop.<Zeile>` in fünf Sprachen, die Flüsse als
+Verbinder-Master mit `From`/`To`.
 
 (JD41) `make_mech_templates.py` schreibt die Vorlagen `mech_parts` (Teile und Baugruppen, VL-41: Normteile, Toleranzen,
 Schweißsymbole, Bemaßung und Titelblöcke; Startdiagramm in echten Maßen, die US-Fassung mit 25,4 mm je Zoll) und `fluid_power`

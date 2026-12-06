@@ -299,6 +299,8 @@ mod rack;
 // (JD31) walls, doors and windows
 mod pid_ui;
 mod plan_ui;
+// (JD42) number and name of the data flow shapes typed over
+mod software_ui;
 mod ribbon;
 mod select_type;
 // (JD21) Vorgänge: Gesamtmenge, Kombinieren, In Einzelmengen zerlegen, Schnittmenge bilden,

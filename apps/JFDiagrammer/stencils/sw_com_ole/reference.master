@@ -1,0 +1,29 @@
+# Erzeugt von stencils/make_software.py (JD42) -- nicht von Hand ändern.
+# Referenz: dynamischer Verbinder, gerade, Pfeil 13.  Visio: „Referenz“.
+master: COM reference
+name.de: Referenz
+name.en: Reference
+name.es: Referencia
+name.it: Riferimento
+name.fr: Référence
+prompt.de: Referenz: ein Pfeil von einem Objekt zu einem, auf das es verweist.
+prompt.en: Reference: an arrow from an object to one it refers to.
+prompt.es: Referencia: una flecha de un objeto a otro al que hace referencia.
+prompt.it: Riferimento: una freccia da un oggetto a quello a cui fa riferimento.
+prompt.fr: Référence : une flèche d'un objet vers celui auquel il fait référence.
+keywords.de: Referenz, Verweis, Zeiger, Pfeil, COM
+keywords.en: reference, pointer, arrow, COM
+keywords.es: referencia, puntero, flecha, COM
+keywords.it: riferimento, puntatore, freccia, COM
+keywords.fr: référence, pointeur, flèche, COM
+style: Connector
+include: ../sw_common/flow.inc
+
+[Shape]
+BeginArrow = 0
+EndArrow = 13
+LinePattern = 1
+ShapeRouteStyle = 2
+
+[User]
+msvShapeCategories: Value = "COM;Reference"

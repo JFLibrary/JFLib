@@ -256,6 +256,10 @@ pub(crate) const AWS: &str = "aws";
 /// read like the AWS stencils only when one is opened or the search first looks
 pub(crate) const WIREFRAME: &str = "wireframe";
 pub(crate) const WEBSITE: &str = "website";
+/// (JD42) the category of the software stencils (data flow, structure chart, COM and OLE, memory,
+/// enterprise application, Windows-like dialogs, controls and toolbars, icons): the submenu
+/// Software und Datenbank › Software, read like the wireframes when needed (12 stencils)
+pub(crate) const SW: &str = "sw";
 
 /// (JD35) the category of the electrical stencils (IEC 60617): the submenu Konstruktion ›
 /// Elektrotechnik, read when one is opened or the search first looks (15 stencils, some 400 masters)
@@ -270,9 +274,9 @@ pub(crate) const PROCESS: &str = "process";
 /// opened or the search first looks (8 stencils)
 pub(crate) const MECHANICAL: &str = "mechanical";
 
-// (JD32, JD35, JD38, JD39, JD41) the categories read only when needed (init leaves them to load_lazy)
+// (JD32, JD35, JD38, JD39, JD41, JD42) the categories read only when needed (init leaves them to load_lazy)
 fn lazy(category: &str) -> bool {
-    category == AWS || category == ELECTRICAL || category == PROCESS || category == WIREFRAME || category == WEBSITE || category == MECHANICAL
+    category == AWS || category == ELECTRICAL || category == PROCESS || category == WIREFRAME || category == WEBSITE || category == MECHANICAL || category == SW
 }
 
 /// read the built-in stencils (the region's variant): the search looks into them, the panel
@@ -645,6 +649,8 @@ const ML_WIREFRAME: u32 = 0x74C0;
 const ML_WEBSITE: u32 = 0x7500;
 /// (JD41) the rows of Konstruktion › Maschinenbau (the stencils of category mechanical)
 const ML_MECHANICAL: u32 = 0x7540;
+/// (JD42) the rows of Software und Datenbank › Software (0x7540 is JD41's, 0x75C0 JD43's)
+const ML_SW: u32 = 0x7580;
 
 /// the categories of "Weitere Shapes" (FEATURES 4.1) by their key in stencil.txt, in the order
 /// of MORE_MENU's submenus (their labels are there)
@@ -662,7 +668,13 @@ pub(crate) static MORE_MENU: [Mi; 15] = [
     Mi::Sub("Pläne und Grundrisse", &[Mi::List(ML_CATEGORY + 0x140, ML_ROWS, "Folgt in einer späteren Version")]),
     Mi::Sub(
         "Software und Datenbank",
-        &[Mi::List(ML_CATEGORY + 0x180, ML_ROWS, "Folgt in einer späteren Version"), Mi::Sep, Mi::Sub("Drahtmodell", &[Mi::List(ML_WIREFRAME, ML_ROWS, "")]), Mi::Sub("Webdiagramm", &[Mi::List(ML_WEBSITE, ML_ROWS, "")])],
+        &[
+            Mi::List(ML_CATEGORY + 0x180, ML_ROWS, "Folgt in einer späteren Version"),
+            Mi::Sep,
+            Mi::Sub("Software", &[Mi::List(ML_SW, ML_ROWS, "")]),
+            Mi::Sub("Drahtmodell", &[Mi::List(ML_WIREFRAME, ML_ROWS, "")]),
+            Mi::Sub("Webdiagramm", &[Mi::List(ML_WEBSITE, ML_ROWS, "")]),
+        ],
     ),
     Mi::Sub("Terminplan", &[Mi::List(ML_CATEGORY + 0x1C0, ML_ROWS, "Folgt in einer späteren Version")]),
     Mi::Sub("Extras", &[Mi::List(ML_CATEGORY + 0x200, ML_ROWS, "Folgt in einer späteren Version")]),
@@ -732,6 +744,8 @@ pub(crate) fn menu_rows(app: &mut Diagrammer, ui: &mut Ui) {
     // (JD39) Software und Datenbank › Drahtmodell and › Webdiagramm
     list_rows(app, ui, ML_WIREFRAME, &of_key(WIREFRAME));
     list_rows(app, ui, ML_WEBSITE, &of_key(WEBSITE));
+    // (JD42) Software und Datenbank › Software
+    list_rows(app, ui, ML_SW, &of_key(SW));
 }
 
 /// App::command for the rows of "Weitere Shapes" and of a tile's menu -> handled
@@ -777,6 +791,8 @@ pub(crate) fn command(app: &mut Diagrammer, ui: &mut Ui, id: u32) -> bool {
         Some(of_key(WIREFRAME).get((id - ML_WIREFRAME) as usize).copied())
     } else if (ML_WEBSITE..ML_WEBSITE + ML_ROWS as u32).contains(&id) {
         Some(of_key(WEBSITE).get((id - ML_WEBSITE) as usize).copied())
+    } else if (ML_SW..ML_SW + ML_ROWS as u32).contains(&id) {
+        Some(of_key(SW).get((id - ML_SW) as usize).copied())
     } else {
         None
     };

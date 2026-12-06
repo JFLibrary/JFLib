@@ -1,0 +1,20 @@
+# Erzeugt von templates/make_dfd_templates.py (JD42) -- nicht von Hand ändern.
+# Datenflussdiagramm (VL-72, JD42): Datenflussdiagramme nach Yourdon/DeMarco und Gane-Sarson, A4 bzw. Letter quer, mit dem
+# Regelsatz für Datenflussdiagramme.  Zwei Startdiagramme: dieselbe Bestellabwicklung in beiden Notationen.
+template: Data Flow Diagram
+file: dfd
+name.de: Datenflussdiagramm
+name.en: Data flow diagram
+name.es: Diagrama de flujo de datos
+name.it: Diagramma di flusso dei dati
+name.fr: Diagramme de flux de données
+description.de: Datenflussdiagramme nach Yourdon/DeMarco oder Gane-Sarson: Prozesse mit Nummer und Name, externe Einheiten, Speicher und Flüsse.
+description.en: Data flow diagrams after Yourdon/DeMarco or Gane-Sarson: numbered processes, external entities, stores and flows.
+description.es: Diagramas de flujo de datos según Yourdon/DeMarco o Gane-Sarson: procesos numerados, entidades externas, almacenes y flujos.
+description.it: Diagrammi di flusso dei dati secondo Yourdon/DeMarco o Gane-Sarson: processi numerati, entità esterne, archivi e flussi.
+description.fr: Diagrammes de flux de données selon Yourdon/DeMarco ou Gane-Sarson : processus numérotés, entités externes, stockages et flux.
+category: software
+order: 92
+stencils: sw_dfd, sw_gane_sarson
+rules: rules.txt
+starters: yourdon, gane_sarson

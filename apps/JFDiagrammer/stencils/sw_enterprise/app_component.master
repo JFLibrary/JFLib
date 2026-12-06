@@ -1,0 +1,79 @@
+# Erzeugt von stencils/make_software.py (JD42) -- nicht von Hand ändern.
+# Komponente: Kasten 30 x 20 mm, links zwei Laschen 6 x 4 mm halb über dem Rand (Teil Tabs vor dem Kasten, sonst
+# spart Visio die Überdeckung aus; die Gruppe liegt dahinter, DisplayMode 1, die Laschen enden vor dem Text).
+# Visio: „Komponente“.
+master: Application component
+name.de: Komponente
+name.en: Component
+name.es: Componente
+name.it: Componente
+name.fr: Composant
+prompt.de: Komponente: ein Kasten mit zwei kleinen Laschen links, ein austauschbarer Teil der Anwendung.
+prompt.en: Component: a box with two small tabs on the left, a replaceable part of the application.
+prompt.es: Componente: un cuadro con dos pestañas a la izquierda, una parte reemplazable de la aplicación.
+prompt.it: Componente: un riquadro con due linguette a sinistra, una parte sostituibile dell'applicazione.
+prompt.fr: Composant : une boîte avec deux languettes à gauche, une partie remplaçable de l'application.
+keywords.de: Komponente, Modul, Baustein, Bibliothek
+keywords.en: component, module, building block, library
+keywords.es: componente, módulo, biblioteca
+keywords.it: componente, modulo, libreria
+keywords.fr: composant, module, bibliothèque
+text.de: Komponente
+text.en: Component
+text.es: Componente
+text.it: Componente
+text.fr: Composant
+
+[Shape]
+Width = 30 mm
+Width.us = 1.25 in
+Height = 20 mm
+Height.us = 0.75 in
+TxtPinX = Width*0.5+1.5 mm
+TxtPinY = Height*0.5
+TxtWidth = Width-6 mm
+TxtHeight = Height
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+LeftMargin = 1 mm
+RightMargin = 1 mm
+TopMargin = 1 mm
+BottomMargin = 1 mm
+VerticalAlign = 1
+ObjType = 1
+DisplayMode = 1
+
+[User]
+msvShapeCategories: Value = "Enterprise;Component"
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+[Part Tabs]
+
+[Shape]
+LockTextEdit = 1
+
+[Geometry]
+MoveTo  X = -3 mm; Y = Height*0.7-2 mm
+LineTo  X = 3 mm; Y = Height*0.7-2 mm
+LineTo  X = 3 mm; Y = Height*0.7+2 mm
+LineTo  X = -3 mm; Y = Height*0.7+2 mm
+LineTo  X = -3 mm; Y = Height*0.7-2 mm
+
+[Geometry]
+MoveTo  X = -3 mm; Y = Height*0.3-2 mm
+LineTo  X = 3 mm; Y = Height*0.3-2 mm
+LineTo  X = 3 mm; Y = Height*0.3+2 mm
+LineTo  X = -3 mm; Y = Height*0.3+2 mm
+LineTo  X = -3 mm; Y = Height*0.3-2 mm

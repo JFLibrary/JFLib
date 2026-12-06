@@ -1,0 +1,59 @@
+# Erzeugt von stencils/make_software.py (JD42) -- nicht von Hand ändern.
+# Horizontal skalieren: waagrechter Doppelpfeil (Zeichnung aus JD39 pointer_resize_h).
+# Mauszeiger 32 x 32 px, weiß mit dunklem Umriss, gegen Designs gesperrt wie JD39s Zeiger.
+# Visio: „Horizontal skalieren“.
+master: Cursor horizontal resize
+name.de: Horizontal skalieren
+name.en: Horizontal resize
+name.es: Cambiar tamaño horizontal
+name.it: Ridimensionamento orizzontale
+name.fr: Redimensionnement horizontal
+prompt.de: Mauszeiger „Horizontal skalieren“ für Bildschirmentwürfe im Windows-Stil, 32 px wie die Steuerelemente.
+prompt.en: “Horizontal resize” mouse pointer for Windows-style screen mock-ups, 32 px like the controls.
+prompt.es: Puntero «Cambiar tamaño horizontal» para maquetas de pantalla de estilo Windows, 32 px como los controles.
+prompt.it: Puntatore «Ridimensionamento orizzontale» per bozze di schermate in stile Windows, 32 px come i controlli.
+prompt.fr: Pointeur « Redimensionnement horizontal » pour maquettes d'écran de style Windows, 32 px comme les contrôles.
+keywords.de: Mauszeiger, horizontal skalieren, Größe ändern, Doppelpfeil, waagrecht
+keywords.en: mouse pointer, horizontal resize, resize, double arrow, left and right
+keywords.es: puntero, cambiar tamaño horizontal, cambiar tamaño, flecha doble, horizontal
+keywords.it: puntatore, ridimensionamento orizzontale, ridimensiona, freccia doppia, orizzontale
+keywords.fr: pointeur, redimensionnement horizontal, redimensionner, double flèche, horizontal
+svg: cursor_resize_h.svg
+
+[Shape]
+Width = 6.4 mm
+Width.us = 0.256 in
+Height = 6.4 mm
+Height.us = 0.256 in
+LockAspect = 1
+LockThemeColors = 1
+LockThemeEffects = 1
+ShdwPattern = 0
+TxtWidth = Width*3
+TxtHeight = User.P*16
+TxtPinX = Width*0.5
+TxtPinY = 0
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight
+VerticalAlign = 0
+LeftMargin = 0
+RightMargin = 0
+TopMargin = 0
+BottomMargin = 0
+
+[User]
+# ein Pixel: alle Maße der Geometrie in Pixeln (1 px = 0,2 mm, US 0,008 in)
+P: Value = 0.2 mm
+   Value.us = 0.008 in
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Character]
+Row  Color = #404040; Size = 7 pt; Style = 0
+
+[Paragraph]
+Row  HorzAlign = 1; SpBefore = 0 pt; SpAfter = 0 pt

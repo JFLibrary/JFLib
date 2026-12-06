@@ -1,0 +1,57 @@
+# Erzeugt von stencils/make_software.py (JD42) -- nicht von Hand ändern.
+# Beziehung: Raute 30 x 20 mm.  Visio: „Entitätsbeziehung“.
+master: DFD relationship
+name.de: Beziehung
+name.en: Relationship
+name.es: Relación
+name.it: Relazione
+name.fr: Relation
+prompt.de: Beziehung zwischen Entitäten: eine Raute mit dem Namen der Beziehung.
+prompt.en: Relationship between entities: a diamond with the name of the relationship.
+prompt.es: Relación entre entidades: un rombo con el nombre de la relación.
+prompt.it: Relazione tra entità: un rombo con il nome della relazione.
+prompt.fr: Relation entre entités : un losange avec le nom de la relation.
+keywords.de: Entität, Beziehung, ER, Datenmodell, Yourdon
+keywords.en: entity, relationship, ER, data model, Yourdon
+keywords.es: entidad, relación, ER, modelo de datos
+keywords.it: entità, relazione, ER, modello dei dati
+keywords.fr: entité, relation, ER, modèle de données
+text.de: bestellt
+text.en: orders
+text.es: pide
+text.it: ordina
+text.fr: commande
+
+[Shape]
+Width = 30 mm
+Width.us = 1.25 in
+Height = 20 mm
+Height.us = 0.75 in
+TxtPinX = Width*0.5
+TxtPinY = Height*0.5
+TxtWidth = Width*0.7
+TxtHeight = Height*0.7
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+LeftMargin = 1 mm
+RightMargin = 1 mm
+TopMargin = 1 mm
+BottomMargin = 1 mm
+VerticalAlign = 1
+ObjType = 1
+
+[User]
+msvShapeCategories: Value = "DFD;Relationship"
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Geometry]
+MoveTo  X = Width*0.5; Y = 0
+LineTo  X = Width; Y = Height*0.5
+LineTo  X = Width*0.5; Y = Height
+LineTo  X = 0; Y = Height*0.5
+LineTo  X = Width*0.5; Y = 0

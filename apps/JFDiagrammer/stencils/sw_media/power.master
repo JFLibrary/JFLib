@@ -1,0 +1,52 @@
+# Erzeugt von stencils/make_software.py (JD42) -- nicht von Hand ändern.
+# Ein/Aus: Netzschalter: ein oben offener Kreis mit einem senkrechten Strich (JD39 power).
+# Symbol 10 x 10 mm (US 0.4 in), Zeichnung im Raster 24 in der Variantenfarbe (sw_common/icon.inc).
+# Visio: „Ein/Aus“.
+master: Power symbol
+name.de: Ein/Aus
+name.en: Power
+name.es: Encendido/apagado
+name.it: Accensione/spegnimento
+name.fr: Marche/Arrêt
+prompt.de: Symbol „Ein/Aus“ für Oberflächen und Softwarebilder, in der Farbe des Designs. Die Beschriftung darunter ist leer, bis Sie tippen.
+prompt.en: “Power” icon for user interfaces and software diagrams, in the theme's colour. The label below stays empty until you type.
+prompt.es: Icono «Encendido/apagado» para interfaces y diagramas de software, en el color del tema. La etiqueta de abajo queda vacía hasta que escriba.
+prompt.it: Icona «Accensione/spegnimento» per interfacce e diagrammi software, nel colore del tema. L'etichetta sotto resta vuota finché non si digita.
+prompt.fr: Icône « Marche/Arrêt » pour interfaces et schémas logiciels, dans la couleur du thème. L'étiquette dessous reste vide jusqu'à la saisie.
+keywords.de: Ein/Aus, Netzschalter, einschalten, ausschalten, Strom
+keywords.en: power, on/off, power button, switch on, shut down
+keywords.es: encendido, apagado, botón de encendido, encender, apagar
+keywords.it: accensione, spegnimento, pulsante di accensione, on/off
+keywords.fr: marche, arrêt, bouton d'alimentation, allumer, éteindre
+include: ../sw_common/icon.inc
+svg: power.svg
+
+[Shape]
+Width = 10 mm
+Width.us = 0.4 in
+Height = 10 mm
+Height.us = 0.4 in
+TxtWidth = Width*3
+TxtHeight = 5 mm
+TxtHeight.us = 0.2 in
+TxtPinX = Width*0.5
+TxtPinY = 0
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight
+VerticalAlign = 0
+LeftMargin = 0
+RightMargin = 0
+TopMargin = 0
+BottomMargin = 0
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Character]
+Row  Size = 7 pt
+
+[Paragraph]
+Row  HorzAlign = 1; SpBefore = 0 pt; SpAfter = 0 pt
