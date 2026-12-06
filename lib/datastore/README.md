@@ -139,7 +139,9 @@ a checkpoint writes them into the page file and empties the log.
 The page file holds B+ trees in pages of 4 KiB: one per collection (an id to the record's JSON),
 one per index, and a catalog of them. A checkpoint writes the pages it changes to free places
 only, syncs, and then writes a meta page into the other of two slots and syncs again, so the trees
-before it stay whole until the new ones are durable. Every pointer to a page holds the page's
+before it stay whole until the new ones are durable (with `Options::durable` off neither sync is
+made: after a power cut the page file may hold any mix of what was written, so a checkpoint is
+durable only with `durable` on). Every pointer to a page holds the page's
 check (in the clear xxHash64, twice, which finds damage and pages from another time but not a
 deliberate change; the tag of a sealed page, which finds that too): a damaged page, and one put
 back from an earlier state, are found when they are read. Opening reads the newest meta page, the

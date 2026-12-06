@@ -3253,12 +3253,20 @@ Crates, die einer JF-App folgen:
   alten an (jetzt gesperrt bis zum nächsten Öffnen); `check()` übersah im anderen Slot eine andere Meta-Seite
   derselben Generation; ein Rahmen der anderen Art (versiegelt im Klartext-Speicher oder umgekehrt, die Magic
   liegt außerhalb der Prüfsumme) galt trotz gültiger Meta-Seite als falscher Schlüssel, so dass auch
-  `repair` nicht half (jetzt Schaden); `drop_index` ließ den Katalogeintrag einer leeren Sammlung stehen.
-  Geprüft in `coretest --only datastore` (320, unter Wine 309: acht Checks schreiben in eine offene Datei, drei erzwingen ein scheiterndes Umbenennen über die Pfadgrenze von Linux; ein Zufallsmodell gegen eine `BTreeMap` mit
+  `repair` nicht half (jetzt Schaden); `drop_index` ließ den Katalogeintrag einer leeren Sammlung stehen. Aus der zehnten Review (CodeRabbit): zwei
+  verschiedene Meta-Seiten derselben Generation öffnete der Speicher still mit Slot 0 (jetzt wie ein beschädigter
+  Slot: ohne anschließendes Log `Corrupt`); ein Indexbau hielt die Einträge eines ganzen Stücks Datensätze im
+  Speicher (jetzt höchstens 16 MiB) und ließ nach einem Fehler in einer Reparatur seine Seiten unerreichbar in der
+  Datei liegen (im Test 7152 statt 2525 belegte Seiten); die Aufräumarbeit an Dateien von 0.2 hielt einen
+  fehlgeschlagenen `stat` für eine fehlende Datei; ohne `durable` synchronisierte der Speicher trotzdem Ordner. Dazu: ein kleiner Rahmen konnte
+  über die ids in jedem Vorwärtsschlüssel ein Vielfaches an Indexeinträgen im Speicher erzeugen, ohne dass die
+  Log-Schwelle einen Checkpoint auslöste (jetzt höchstens 64 MiB Einträge je Transaktion, und die Einträge im
+  Speicher zählen zur Schwelle `snapshot_bytes`).
+  Geprüft in `coretest --only datastore` (333, unter Wine 321: acht Checks schreiben in eine offene Datei, vier erzwingen ein scheiterndes Umbenennen über die Pfadgrenze von Linux; ein Zufallsmodell gegen eine `BTreeMap` mit
   Teilen, Zusammenlegen, Überlaufseiten, kleinen Checkpoints und Wiederöffnen, im Klartext und versiegelt;
   20 000 Datensätze und einer zu 3 MiB; Meta-Slots, beschädigte und alte Seiten, Umwandlung, `vacuum`; das
-  Index-Zufallsmodell über Wiederöffnen), mit `tools/ds_crash.py` (1005 Kills unter Linux, im Klartext und
-  versiegelt, mit Checkpoint-Schwellen von 64 und 8 KiB, 75 unter Wine: nie eine bestätigte Transaktion verloren)
+  Index-Zufallsmodell über Wiederöffnen), mit `tools/ds_crash.py` (1125 Kills unter Linux, im Klartext und
+  versiegelt, mit Checkpoint-Schwellen von 64 und 8 KiB, 85 unter Wine: nie eine bestätigte Transaktion verloren)
   und mit BackupCraft `http_smoke.py` und `tools/bc_crash.py`. Gemessen mit `coretest --ds-bench` (1 Mio. Datensätze zu
   etwa 150 Bytes mit einem Index, Release-Builds, auf einer Maschine unter der Last anderer Builds, daher
   Spannen): Laden 19–35 s (0.2: 42–64 s); Öffnen, bis die erste Abfrage gehen kann, 0 ms (0.2: 3,6–19 s, mit dem

@@ -54,7 +54,11 @@ fn disk(dir: &str) -> f64 {
 
 pub fn bench() -> i32 {
     let a: Vec<String> = plat::args().into_iter().skip_while(|a| a != "--ds-bench").skip(1).collect();
-    let Some(dir) = a.first() else { return 2 };
+    // the folder first ("--load" there is a missing folder, not one to fill: ./--load names one)
+    let Some(dir) = a.first().filter(|d| !d.starts_with("--")) else {
+        say("ds-bench: the folder comes first: coretest --ds-bench DIR [--load] [--records N]\n");
+        return 2;
+    };
     // --records: a number above 0 when given (not the default for a wrong one)
     let given: Option<u64> = match (a.iter().any(|x| x == "--records"), plat::arg_value("--records")) {
         (false, _) => None,

@@ -7,8 +7,9 @@
 //       --key), and prints "ok <k>" for every one that returned
 //   coretest --ds-crash-verify DIR SEED LAST [--key]
 //       opens the store: its count is LAST or LAST + 1 (the transaction in flight may have
-//       landed), its records and every index equal the model recomputed from SEED, every page
-//       checks out, and it writes on (a checkpoint)
+//       landed), its records and every stored index (entries and definition) equal the model
+//       recomputed from SEED -- else it stops before it adds any index again -- it writes on (a
+//       checkpoint), and then every page of the current trees and both meta slots check out
 
 use alloc::collections::{BTreeMap, BTreeSet};
 use alloc::format;
@@ -88,7 +89,15 @@ pub fn crash_child() -> i32 {
     let a = args_after("--ds-crash-child");
     let (Some(dir), Some(seed)) = (a.first(), a.get(1).and_then(|s| s.parse::<u64>().ok())) else { return 2 };
     let key = a.iter().any(|x| x == "--key");
-    let snap = plat::arg_value("--snap").and_then(|s| s.parse().ok()).unwrap_or(64 << 10);
+    // --snap: the default only when it is not given (a wrong one is no run of that threshold)
+    let snap = match (a.iter().any(|x| x == "--snap"), plat::arg_value("--snap").map(|s| s.parse::<u64>())) {
+        (false, _) => 64 << 10,
+        (true, Some(Ok(n))) => n,
+        (true, _) => {
+            say("error: --snap needs a number of bytes\n");
+            return 2;
+        }
+    };
     let s = match open(dir, key, snap) {
         Ok(s) => s,
         Err(e) => {
@@ -262,16 +271,25 @@ pub(crate) fn verify_dir(dir: &str, seed: u64, last: u64, key: bool) -> Result<S
     // definition the same nothing): a probe that only the right ones find, a second one with its
     // uid that a unique uid refuses -- both gone again before indexes()
     check_definitions(&s, &present, &mut bad);
+    if !bad.is_empty() {
+        // before indexes() could build a wrong index anew: the store stays as it was found
+        // (ds_crash.py --keep)
+        return Err(format!("seq {seq}: {}", bad.join("; ")));
+    }
     if let Err(e) = indexes(&s) {
         bad.push(format!("indexes: {e}"));
     }
     // and all three after indexes() (tag built anew when it was gone)
     compare(&s, &m, &touched, &s.index_names("m"), "after add_index", &mut bad);
-    if let Err(e) = s.check() {
-        bad.push(format!("check: {e}"));
-    }
+    // a checkpoint before check(): an open that fell back past a meta page torn while it was
+    // written (its log goes on) leaves that slot as it is until the next meta page -- a crash
+    // the store survived, which the checkpoint writes over; check() then reads the trees and
+    // the free list of the new meta page and both slots
     if let Err(e) = s.compact() {
         bad.push(format!("compact: {e}"));
+    }
+    if let Err(e) = s.check() {
+        bad.push(format!("check: {e}"));
     }
     if bad.is_empty() {
         let r = s.recovery();
@@ -284,8 +302,8 @@ pub(crate) fn verify_dir(dir: &str, seed: u64, last: u64, key: bool) -> Result<S
 /// the stored definitions of the indexes in `present`, by what they find of a probe record
 fn check_definitions(s: &Store, present: &[String], bad: &mut Vec<String>) {
     let has = |n: &str| present.iter().any(|x| x == n);
-    let probe = |tag: &str| Value::object([("uid", Value::string(PROBE_UID)), ("n", Value::u64(PROBE_N)), ("tag", Value::Array(alloc::vec![Value::string(tag)])), ("s", Value::string(""))]);
-    if let Err(e) = s.put("m", PROBE, probe(PROBE_TAG)) {
+    let probe = |uid: &str, n: u64, tag: &str| Value::object([("uid", Value::string(uid)), ("n", Value::u64(n)), ("tag", Value::Array(alloc::vec![Value::string(tag)])), ("s", Value::string(""))]);
+    if let Err(e) = s.put("m", PROBE, probe(PROBE_UID, PROBE_N, PROBE_TAG)) {
         bad.push(format!("probe: {e}"));
         return;
     }
@@ -296,13 +314,22 @@ fn check_definitions(s: &Store, present: &[String], bad: &mut Vec<String>) {
     if has("tag") && !only_probe(s.find("m", "tag", &Key::from(PROBE_TAG))) {
         bad.push(String::from("stored: index tag does not index the field tag"));
     }
-    if has("uid") {
-        if !only_probe(s.find("m", "uid", &Key::from(PROBE_UID))) {
-            bad.push(String::from("stored: index uid does not index the field uid"));
+    if has("uid") && !only_probe(s.find("m", "uid", &Key::from(PROBE_UID))) {
+        bad.push(String::from("stored: index uid does not index the field uid"));
+    }
+    // n and tag take duplicates: a second probe with the same n and tag and another uid
+    let same = format!("{PROBE}-same");
+    match s.put("m", &same, probe(&format!("{PROBE_UID}-same"), PROBE_N, PROBE_TAG)) {
+        Ok(_) => {
+            let _ = s.delete("m", &same);
         }
-        // (the same uid, another tag: only uniqueness on uid refuses it)
-        let twin = format!("{PROBE}2");
-        match s.put("m", &twin, probe(&format!("{PROBE_TAG}2"))) {
+        Err(StoreError::Conflict(why)) => bad.push(format!("stored: index n or tag is unique ({why})")),
+        Err(e) => bad.push(format!("probe: {e}")),
+    }
+    if has("uid") {
+        // the same uid, another n and tag: only uniqueness on uid can refuse it
+        let twin = format!("{PROBE}-twin");
+        match s.put("m", &twin, probe(PROBE_UID, PROBE_N + 1, &format!("{PROBE_TAG}-twin"))) {
             Err(StoreError::Conflict(_)) => {}
             Ok(_) => {
                 bad.push(String::from("stored: index uid is not unique"));

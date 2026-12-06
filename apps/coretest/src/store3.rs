@@ -16,7 +16,9 @@
 // files of 0.2 to keep, named before the conversion's meta page; check() of another meta page of
 // the current generation; a frame of the other kind in a store whose kind is known; an empty
 // collection gone from the catalog with its last index; the crash verifier (dstool.rs) against
-// stored index definitions that are wrong
+// stored index definitions that are wrong; an open of two different meta pages of one
+// generation; the pages of an index build that failed in a repair go back to the free ones; the
+// index entries of a transaction and of the overlays are bounded, not by the log's size
 
 use alloc::format;
 use alloc::string::String;
@@ -79,6 +81,9 @@ pub fn run(t: &mut T) {
     frame_kind(t);
     empty_collection_dropped(t);
     crash_verify_definitions(t);
+    same_generation_open(t);
+    failed_build_freed(t);
+    index_entry_budget(t);
 }
 
 fn wal_of(dir: &str) -> String {
@@ -1230,7 +1235,8 @@ fn same_generation_slot(t: &mut T) {
     if cfg!(windows) {
         return;
     }
-    let (dir, other) = (tmp("store3-same-generation"), tmp("store3-same-generation-other"));
+    // (each folder reserved only when it is needed: a failed open leaves no other behind)
+    let other = tmp("store3-same-generation-other");
     // both: generation 1 in both slots, then generation 2 in slot 1
     {
         let Some(o) = opened(t, &other, Store::open_with(&other, opts())) else { return };
@@ -1239,6 +1245,7 @@ fn same_generation_slot(t: &mut T) {
     }
     let page = plat::read_file(&data_of(&other)).and_then(|b| b.get(4096..8192).map(Vec::from)).unwrap_or_default();
     rm(&other);
+    let dir = tmp("store3-same-generation");
     let Some(s) = opened(t, &dir, Store::open_with(&dir, opts())) else { return };
     let _ = s.put("c", "a", rec(1));
     let _ = s.compact();
@@ -1280,7 +1287,7 @@ fn frame_kind(t: &mut T) {
 /// so the catalog does not grow with every collection there ever was (pages in use against a
 /// store that never had them)
 fn empty_collection_dropped(t: &mut T) {
-    let (dir, plain) = (tmp("store3-empty-coll"), tmp("store3-empty-coll-none"));
+    let dir = tmp("store3-empty-coll");
     let name = |i: u32| format!("a-short-lived-collection-with-a-long-name-{i:03}");
     {
         let Some(s) = opened(t, &dir, Store::open_with(&dir, opts())) else { return };
@@ -1308,6 +1315,8 @@ fn empty_collection_dropped(t: &mut T) {
         let (pages, free) = s.pages();
         pages - free
     });
+    // (reserved only now: a failed open above leaves it out)
+    let plain = tmp("store3-empty-coll-none");
     let none = {
         let _ = Store::open_with(&plain, opts()).map(|s| s.put("other", "y", rec(1)));
         used(&plain)
@@ -1321,11 +1330,13 @@ fn empty_collection_dropped(t: &mut T) {
 
 /// the rename of a file to keep fails at run time (and the removal of the others would work):
 /// the open succeeds, removes no file of 0.2 and keeps legacy.keep, so the next open tries again.
-/// Linux and Android only: the store's folder is made so long (PATH_MAX, 4096 with the end) that
+/// Linux only: the store's folder is made so long (PATH_MAX, 4096 with the end) that
 /// the snapshot's path fits and its .bad name is 4 bytes too long -- ENAMETOOLONG for the
 /// rename, while a delete of the snapshot would go through
 fn legacy_keep_rename_fails(t: &mut T) {
-    if !cfg!(any(target_os = "linux", target_os = "android")) {
+    // (not on Android: plat puts the app's cache folder in front of /tmp before the path goes to
+    // the system, so the length would not be the one counted here)
+    if !cfg!(target_os = "linux") {
         return;
     }
     let root = tmp("store3-legacy-long");
@@ -1357,7 +1368,14 @@ fn legacy_keep_rename_fails(t: &mut T) {
     drop(s);
     let files = files_of(&dir);
     t.check("legacy keep, rename fails: ... removes no file of 0.2 and keeps the list", plat::read_file(&old).is_some_and(|b| b == snap) && has(&files, "wal-0000000000000003.log") && has(&files, "legacy.keep"));
-    t.check("legacy keep, rename fails: ... and the next open tries again, losing nothing", Store::open_with(&dir, opts()).is_ok_and(|s| s.count("c") == 1) && plat::read_file(&old).is_some_and(|b| b == snap) && has(&files_of(&dir), "legacy.keep"));
+    t.check("legacy keep, rename fails: ... and the next open there loses nothing", Store::open_with(&dir, opts()).is_ok_and(|s| s.count("c") == 1) && plat::read_file(&old).is_some_and(|b| b == snap) && has(&files_of(&dir), "legacy.keep"));
+    // the store moved (closed) to a short path: the next open does the keeping it could not
+    let short = tmp("store3-legacy-short");
+    let moved = plat::rename(&dir, &short);
+    let opened_ok = moved && Store::open_with(&short, opts()).is_ok_and(|s| s.count("c") == 1);
+    let files = files_of(&short);
+    t.check("legacy keep, rename fails: ... moved, the next open keeps it as .bad", opened_ok && plat::read_file(&plat::fs::join(&short, &format!("{snap_name}.bad"))).is_some_and(|b| b == snap) && !files.iter().any(|f| datastore_legacy(f)) && !has(&files, "legacy.keep"));
+    rm(&short);
     rm(&root);
 }
 
@@ -1386,5 +1404,116 @@ fn crash_verify_definitions(t: &mut T) {
     // tag on the field uid: the probe's uid and tag differ, so it does not find the probe
     let (dir, ok) = made_tag(Index::field("uid"));
     t.check("crash verifier: tag on the field uid fails, with no records", ok && crate::dstool::verify_dir(&dir, 4, 0, false).is_err_and(|e| e.contains("index tag does not index the field tag")));
+    rm(&dir);
+    // n unique and uid not: the conflict on n must not pass for uniqueness on uid
+    let (dir, ok) = made(Index::field("n").unique(), Index::field("uid"));
+    t.check("crash verifier: n unique and uid not fails on both", ok && crate::dstool::verify_dir(&dir, 4, 0, false).is_err_and(|e| e.contains("index uid is not unique") && e.contains("index n or tag is unique")));
+    rm(&dir);
+}
+
+/// both slots hold a valid meta page of the same generation, and they differ (here another
+/// store's in slot 0): the open took slot 0 without a word -- now neither proves it is the newer,
+/// so with an empty log the open is Corrupt, and repair takes the one with the higher seq
+fn same_generation_open(t: &mut T) {
+    let other = tmp("store3-same-gen-open-other");
+    // an empty store at generation 2 (seq 2) ...
+    {
+        let Some(o) = opened(t, &other, Store::open_with(&other, opts())) else { return };
+        let _ = o.put("x", "a", rec(1));
+        let _ = o.delete("x", "a");
+        let _ = o.compact();
+    }
+    let page = plat::read_file(&data_of(&other)).and_then(|b| b.get(4096..8192).map(Vec::from)).unwrap_or_default();
+    rm(&other);
+    // ... in slot 0 of a store with records at generation 2 (seq 3, in slot 1)
+    let dir = tmp("store3-same-gen-open");
+    {
+        let Some(s) = opened(t, &dir, Store::open_with(&dir, opts())) else { return };
+        for i in 0..3u64 {
+            let _ = s.put("c", &format!("r{i}"), rec(i));
+        }
+        let _ = s.compact();
+    }
+    let path = data_of(&dir);
+    let mut b = plat::read_file(&path).unwrap_or_default();
+    let copied = page.len() == 4096 && b.len() >= 4096 && {
+        b[..4096].copy_from_slice(&page);
+        plat::write_file(&path, &b)
+    };
+    t.check("same generation: (another meta page of it in slot 0)", copied);
+    t.check("same generation: the open is Corrupt, not slot 0", matches!(Store::open_with(&dir, opts()), Err(StoreError::Corrupt(_))));
+    let s = Store::open_with(&dir, Options { repair: true, ..opts() });
+    t.check("same generation: repair takes the higher seq", s.as_ref().is_ok_and(|s| s.count("c") == 3 && s.recovery().repaired.is_some() && s.check().is_ok()));
+    drop(s);
+    t.check("same generation: ... and opens so", Store::open_with(&dir, opts()).is_ok_and(|s| s.count("c") == 3));
+    rm(&dir);
+}
+
+/// a unique index rebuilt by a repair fails at a duplicate late in the records, after its build
+/// wrote a batch of entries (16 MiB) into its tree: the repair leaves the index out, and the
+/// pages that batch took go back to the free ones instead of staying in the file, used by
+/// nothing (pages in use against the same store after vacuum, which copies what is reachable)
+fn failed_build_freed(t: &mut T) {
+    let dir = tmp("store3-failed-build");
+    let key = |i: u32| format!("{}{i:05}", "k".repeat(900));
+    {
+        let Some(s) = opened(t, &dir, Store::open_with(&dir, opts())) else { return };
+        let _ = s.write(|_, tx| {
+            for i in 0..10_000u32 {
+                tx.put("c", &format!("r{i:05}"), Value::object([("k", Value::string(key(i)))]));
+            }
+            Ok::<(), StoreError>(())
+        });
+        let added = s.add_index("c", "k", Index::field("k").unique()).is_ok() && s.compact().is_ok();
+        // the unique index dropped, a duplicate of the first key last in id order
+        let dup = s.drop_index("c", "k").is_ok_and(|b| b) && s.put("c", "z-last", Value::object([("k", Value::string(key(0)))])).is_ok();
+        t.check("failed build: (indexed, dropped, a duplicate)", added && dup);
+    }
+    // the drop's meta page is the newest: damaged, so repair builds the indexes anew
+    let path = data_of(&dir);
+    let b = plat::read_file(&path).unwrap_or_default();
+    let generation = |slot: usize| b.get(slot * 4096 + 12..slot * 4096 + 20).map_or(0, |g| u64::from_le_bytes([g[0], g[1], g[2], g[3], g[4], g[5], g[6], g[7]]));
+    let newest = if generation(0) > generation(1) { 0 } else { 1 };
+    drop(b);
+    t.check("failed build: (its meta page damaged)", flip(&path, newest * 4096 + 64));
+    let s = Store::open_with(&dir, Options { repair: true, ..opts() });
+    let ok = s.as_ref().is_ok_and(|s| s.count("c") == 10_001 && !s.index_names("c").iter().any(|n| n == "k") && s.check().is_ok());
+    let used = |s: &Store| {
+        let (pages, free) = s.pages();
+        pages - free
+    };
+    let before = s.as_ref().map_or(u64::MAX, used);
+    let after = s.as_ref().ok().filter(|s| s.vacuum().is_ok()).map_or(0, used);
+    t.check(&format!("failed build: the repair leaves the index out, its pages free ({before} pages in use, {after} after vacuum)"), ok && before <= after + 64);
+    drop(s);
+    rm(&dir);
+}
+
+/// index entries carry the record's id: a small frame can make far more entry bytes than it
+/// holds. A transaction of more than 64 MiB of them is TooLarge before its frame is written, and
+/// the entries the overlays hold call for a checkpoint like the log does (snapshot_bytes)
+fn index_entry_budget(t: &mut T) {
+    let dir = tmp("store3-entry-budget");
+    let o = Options { snapshot_bytes: 1 << 20, ..opts() };
+    let Some(s) = opened(t, &dir, Store::open_with(&dir, o)) else { return };
+    let _ = s.add_index("c", "a", Index::field("a"));
+    let wide = |i: u32, n: u32| (format!("{}{i:05}", "x".repeat(990)), Value::Array((0..n).map(|k| Value::u64(k as u64)).collect()));
+    // 8 records of 10 000 keys with ids of 995 bytes: about 80 MB of entries in a frame of 400 KB
+    let before = s.seq();
+    let r = s.write(|_, tx| {
+        for i in 0..8 {
+            let (id, a) = wide(i, 10_000);
+            tx.put("c", &id, Value::object([("a", a)]));
+        }
+        Ok::<(), StoreError>(())
+    });
+    t.check("index entries: a transaction over 64 MiB of them is TooLarge", matches!(r, Err(StoreError::TooLarge)) && s.seq() == before && s.count("c") == 0);
+    // one record of 1 200 keys: about 1.2 MB of entries, the frame 7 KB -- past snapshot_bytes
+    // (1 MiB) by its entries alone: a checkpoint empties the log
+    let (id, a) = wide(0, 1_200);
+    t.check("index entries: (a record of many keys)", s.put("c", &id, Value::object([("a", a)])).is_ok() && s.count("c") == 1);
+    drop(s);
+    t.check("index entries: ... their bytes in memory call for a checkpoint", plat::read_file(&wal_of(&dir)).is_some_and(|b| b.is_empty()));
+    t.check("index entries: ... and the store opens with them", Store::open_with(&dir, o).is_ok_and(|s| s.find("c", "a", &Key::from(1199u64)).is_ok_and(|r| r.len() == 1) && s.check().is_ok()));
     rm(&dir);
 }

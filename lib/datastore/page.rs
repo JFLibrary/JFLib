@@ -369,6 +369,15 @@ impl Pager {
         for slot in 0..2u32 {
             let b = pg.read_raw(slot)?;
             match pg.parse_meta(&b) {
+                // two different meta pages of one generation (a copy of the same page is what a
+                // new file and vacuum write): neither proves it is the newer one -- the one with
+                // the higher seq is taken as a suspect, like one beside a damaged slot
+                Ok(Some(m)) if best.is_some_and(|(o, _)| m.generation == o.generation && m != o) => {
+                    claims = Some((u64::MAX, None));
+                    if best.is_some_and(|(o, _)| m.seq > o.seq) {
+                        best = Some((m, slot));
+                    }
+                }
                 Ok(Some(m)) if best.is_none_or(|(o, _)| m.generation > o.generation) => best = Some((m, slot)),
                 Ok(Some(_)) => {}
                 Ok(None) => {

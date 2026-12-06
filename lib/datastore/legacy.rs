@@ -53,8 +53,9 @@ pub(crate) fn is_legacy(name: &str) -> bool {
     parse_hex_name(name, "snap-", ".bcs").is_some() || parse_hex_name(name, "wal-", ".log").is_some()
 }
 
-/// remove the files of 0.2 (after they were converted) -> whether all went
-pub(crate) fn remove(dir: &str) -> bool {
+/// remove the files of 0.2 (after they were converted) -> whether all went (the folder synced
+/// after it with `durable`)
+pub(crate) fn remove(dir: &str, durable: bool) -> bool {
     // (a folder that cannot be listed may hold them still)
     let Some(entries) = plat::fs::read_dir(dir) else { return false };
     let mut ok = true;
@@ -63,7 +64,9 @@ pub(crate) fn remove(dir: &str) -> bool {
             ok &= plat::delete(&join(dir, &e.name));
         }
     }
-    plat::fs::sync_dir(dir);
+    if durable {
+        plat::fs::sync_dir(dir);
+    }
     ok
 }
 
@@ -215,9 +218,12 @@ pub(crate) fn load(dir: &str, opts: &Options, keys: Option<&Keys>) -> StoreResul
     }
     // without a snapshot that checked the key, each log is asked before its frames count: under
     // another key every sealed frame looks damaged, and a repair would cut them all away
-    let key_of = |w: u64| -> StoreResult<()> {
+    // (whether each log read held bytes: what the end keeps when nothing checked the key)
+    let mut held: BTreeMap<u64, bool> = BTreeMap::new();
+    let mut key_of = |w: u64| -> StoreResult<()> {
         let path = join(dir, &wal_name(w));
         let bytes = plat::read_file(&path).ok_or_else(|| StoreError::Io(format!("cannot read {}", path)))?;
+        held.insert(w, !bytes.is_empty());
         match wal::key_check(&bytes, keys) {
             Some(why) => Err(StoreError::Key(why)),
             None => Ok(()),
@@ -225,9 +231,11 @@ pub(crate) fn load(dir: &str, opts: &Options, keys: Option<&Keys>) -> StoreResul
     };
     let mut last = snap_seq;
     let n = wals.len();
+    let mut read: BTreeMap<u64, bool> = BTreeMap::new();
     for (k, &w) in wals.iter().enumerate() {
         let path = join(dir, &wal_name(w));
         let bytes = plat::read_file(&path).ok_or_else(|| StoreError::Io(format!("cannot read {}", path)))?;
+        read.insert(w, !bytes.is_empty());
         if !confirmed {
             if let Some(why) = wal::key_check(&bytes, keys) {
                 return Err(StoreError::Key(why));
@@ -269,9 +277,13 @@ pub(crate) fn load(dir: &str, opts: &Options, keys: Option<&Keys>) -> StoreResul
     // readable under another one -- a log whose last frame is torn too -- so the conversion
     // keeps every log with bytes in it
     if !confirmed {
+        read.extend(held);
         for &w in &wals {
             let name = wal_name(w);
-            if !unused.contains(&name) && plat::fs::stat(&join(dir, &name)).is_some_and(|m| m.size > 0) {
+            // what a read saw; a log not read (left out after a cut) by its size, and one whose
+            // size cannot be read is kept too (a failed stat is no empty file)
+            let bytes = read.get(&w).copied().unwrap_or_else(|| plat::fs::stat(&join(dir, &name)).is_none_or(|m| m.size > 0));
+            if bytes && !unused.contains(&name) {
                 unused.push(name);
             }
         }

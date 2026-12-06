@@ -39,7 +39,8 @@
 // instead), Store::damage names it and every later commit of this Store is refused; an open
 // with repair saves what can be read, an open without it starts with no damage known until a
 // read finds it again (legacy.rs converts the snapshots and logs of a store of 0.2 at its first
-// open).
+// open; 0.2 cannot read the result, so keep a copy of the folder from before that open to go
+// back).
 #![no_std]
 #![forbid(unsafe_code)]
 
@@ -98,6 +99,9 @@ const CHUNK_BYTES: usize = 8 << 20;
 /// the last change of each), values in all
 pub(crate) const FRAME_RECS: usize = 400_000;
 pub(crate) const FRAME_VALUES: usize = 4_000_000;
+/// the index entries one transaction may make (each forward key holds the record's id: a small
+/// frame can give far more entry bytes than it holds), checked before its frame is written
+const TX_INDEX_BYTES: usize = 64 << 20;
 
 /// the values of a JSON value as the parser counts them (each one, containers too)
 fn json_values(v: &Value) -> usize {
@@ -159,7 +163,7 @@ pub type StoreResult<T> = Result<T, StoreError>;
 #[derive(Clone, Copy, Debug)]
 pub struct Options {
     /// write a checkpoint (the changes into the page file) and empty the log when the log grows
-    /// beyond this; the changes since the last one are held in memory
+    /// beyond this, or the index entries of the changes since the last one (held in memory)
     pub snapshot_bytes: u64,
     /// cut a damaged log at the damage instead of refusing to open, and save what can be read of
     /// a damaged page file (damaged pages and the records on them are lost).  A page file with
@@ -174,7 +178,9 @@ pub struct Options {
     /// hold (an id over 1000 bytes, a collection name over 255, a record over 16 MiB of JSON),
     /// named in Recovery::repaired; the files of 0.2 it could not use (a damaged snapshot, a log
     /// cut and the logs after it) are kept as <name>.bad.
-    /// Keep a copy of the folder before a repair
+    /// Keep a copy of the folder before a repair -- and before the first open of a store of 0.2
+    /// with this version, which converts it: 0.2 cannot read the result, so going back needs
+    /// that copy
     pub repair: bool,
     /// fsync every transaction and checkpoint (off only for tests and bulk imports)
     pub durable: bool,
@@ -409,6 +415,8 @@ struct State {
     /// durably, the page file not opened again after a rename): no more writes until an open
     failed: Option<String>,
     durable: bool,
+    /// the bytes of the index entries the overlays hold (since the last checkpoint)
+    idx_over: usize,
 }
 
 impl State {
@@ -583,6 +591,7 @@ impl State {
         let mut recs = Vec::with_capacity(last.len());
         // the values of the frame's JSON: the array, and per record its array and three strings
         let mut values = 1usize;
+        let mut entries = 0usize;
         for ((coll, id), v) in last {
             if coll.len() > MAX_NAME || id.len() > MAX_ID {
                 return Err(StoreError::TooLarge);
@@ -620,6 +629,15 @@ impl State {
                         seen(Err(StoreError::Corrupt(format!("{}.{}: a key over 1 KiB in the log", coll, name))))?;
                         new = Vec::new();
                     }
+                    entries += entry_bytes(&id, &new);
+                    if entries > TX_INDEX_BYTES {
+                        if !lenient {
+                            return Err(StoreError::TooLarge);
+                        }
+                        // (as above: the tolerant rewrite builds the index from the records)
+                        seen(Err(StoreError::Corrupt(format!("{}.{}: a transaction of more than {} MiB of index entries in the log", coll, name, TX_INDEX_BYTES >> 20))))?;
+                        new = Vec::new();
+                    }
                     keys.push((name.clone(), old, new));
                 }
             }
@@ -638,11 +656,18 @@ impl State {
             c.delta += r.text.is_some() as i64 - r.existed as i64;
             for (name, old, new) in r.keys {
                 if let Some(ix) = c.idx.get_mut(&name) {
+                    self.idx_over += entry_bytes(&r.id, &new);
                     ix.set(&r.id, &old, new);
                 }
             }
             c.over.insert(r.id, r.text);
         }
+    }
+
+    /// whether the changes in memory call for a checkpoint: the log past the threshold, or the
+    /// index entries of the overlays (a small frame can give many of them)
+    fn over_threshold(&self, bytes: u64) -> bool {
+        self.wal_len > bytes || self.idx_over as u64 > bytes
     }
 
     /// whether a checkpoint has something to write (also frames without changes -- marks --
@@ -786,6 +811,7 @@ impl State {
     /// the trees of a checkpoint or rewrite are the store's now
     fn take(&mut self, catalog: Option<Ptr>, done: Vec<Done>) {
         self.catalog = catalog;
+        self.idx_over = 0;
         for d in done {
             let Some(c) = self.colls.get_mut(&d.name) else { continue };
             c.root = d.root;
@@ -1037,16 +1063,35 @@ fn chunk(pg: &mut Pager, root: Option<Ptr>, after: Option<&[u8]>) -> StoreResult
     Ok(out)
 }
 
-/// the tree of an index over the records of the tree at src (in the same page file)
+/// the entries an index build holds in memory before it writes them into its tree: a chunk of
+/// records can give far more entry bytes than it holds (short keys, long ids in every entry)
+const BUILD_BYTES: usize = 16 << 20;
+
+/// the tree of an index over the records of the tree at src (in the same page file).  One that
+/// fails frees what it built (a repair's rewrite publishes the file without that index, and
+/// the pages would be neither in a tree nor free)
 fn build_tree(pg: &mut Pager, src: Option<Ptr>, def: &Index, label: &str) -> StoreResult<Option<Ptr>> {
     let mut root = None;
+    match build_into(pg, src, def, label, &mut root) {
+        Ok(()) => Ok(root),
+        Err(e) => {
+            // (pages written in this transaction go straight back to the free ones)
+            let _ = btree::free_tree(pg, root);
+            Err(e)
+        }
+    }
+}
+
+fn build_into(pg: &mut Pager, src: Option<Ptr>, def: &Index, label: &str, root: &mut Option<Ptr>) -> StoreResult<()> {
     let mut after: Option<Vec<u8>> = None;
+    let mut batch: BTreeMap<Vec<u8>, Option<Vec<u8>>> = BTreeMap::new();
+    let mut bytes = 0usize;
+    // the unique keys of the batch not written yet (those written are found in the tree)
+    let mut claimed: BTreeMap<Vec<u8>, String> = BTreeMap::new();
     loop {
         let recs = chunk(pg, src, after.as_deref())?;
         let Some(last) = recs.last() else { break };
         after = Some(last.0.clone());
-        let mut batch: BTreeMap<Vec<u8>, Option<Vec<u8>>> = BTreeMap::new();
-        let mut claimed: BTreeMap<Vec<u8>, String> = BTreeMap::new();
         for (id, text) in recs {
             let id = String::from_utf8(id).map_err(|_| corrupt("an id that is no UTF-8"))?;
             let v = parse(core::str::from_utf8(&text).map_err(|_| corrupt("a record that is no UTF-8"))?)?;
@@ -1059,12 +1104,12 @@ fn build_tree(pg: &mut Pager, src: Option<Ptr>, def: &Index, label: &str) -> Sto
                     if let Some(o) = claimed.get(e) {
                         return Err(conflict_at(label, e, o, &id));
                     }
-                    // a record of an earlier chunk
+                    // a record of a batch written already
                     let mut other = None;
                     let lo = index::fwd_key(e, "");
                     let mut hi = lo.clone();
                     hi.push(0xFF);
-                    btree::scan(pg, root, Bound::Included(&lo), Bound::Excluded(&hi), &mut Walk { rev: false, values: false, lost: None, skip: None }, &mut |k: &[u8], _: &[u8]| {
+                    btree::scan(pg, *root, Bound::Included(&lo), Bound::Excluded(&hi), &mut Walk { rev: false, values: false, lost: None, skip: None }, &mut |k: &[u8], _: &[u8]| {
                         other = index::fwd_id(k).map(String::from);
                         Ok(false)
                     })?;
@@ -1073,16 +1118,37 @@ fn build_tree(pg: &mut Pager, src: Option<Ptr>, def: &Index, label: &str) -> Sto
                     }
                     claimed.insert(e.to_vec(), id.clone());
                 }
-                batch.insert(index::fwd_key(e, &id), Some(Vec::new()));
+                let k = index::fwd_key(e, &id);
+                bytes += k.len();
+                batch.insert(k, Some(Vec::new()));
             }
             if !encs.is_empty() {
-                batch.insert(index::rev_key(&id), Some(encs));
+                let k = index::rev_key(&id);
+                bytes += k.len() + encs.len();
+                batch.insert(k, Some(encs));
+            }
+            if bytes >= BUILD_BYTES {
+                let ch: Vec<Change> = core::mem::take(&mut batch).into_iter().collect();
+                *root = btree::apply(pg, *root, &ch)?;
+                claimed.clear();
+                bytes = 0;
             }
         }
-        let ch: Vec<Change> = batch.into_iter().collect();
-        root = btree::apply(pg, root, &ch)?;
     }
-    Ok(root)
+    if !batch.is_empty() {
+        let ch: Vec<Change> = batch.into_iter().collect();
+        *root = btree::apply(pg, *root, &ch)?;
+    }
+    Ok(())
+}
+
+/// what the index entries of a record's keys (encs) take: a forward key per key, with the id,
+/// and the reverse entry with all of them
+fn entry_bytes(id: &str, encs: &[u8]) -> usize {
+    if encs.is_empty() {
+        return 0;
+    }
+    index::split(encs).len() * (1 + id.len()) + encs.len() + 1 + id.len() + encs.len()
 }
 
 fn conflict_at(label: &str, e: &[u8], a: &str, b: &str) -> StoreError {
@@ -1208,7 +1274,8 @@ fn rewrite(st: &mut State, dir: &str, opts: &Options, keys: Option<Keys>, tolera
         plat::delete(&new_path);
         return Err(io("cannot rename", &new_path));
     }
-    let synced = plat::fs::sync_dir(dir);
+    // (synced only with Options::durable, as every other write)
+    let synced = !opts.durable || plat::fs::sync_dir(dir);
     if let Err(e) = np.reopen(&data_path) {
         // data.jfs is the new file (maybe under a new key), the state here the old one's: a
         // frame written now could not be read with it
@@ -1382,12 +1449,16 @@ fn settle_legacy(dir: &str, opts: &Options) -> Result<Vec<String>, String> {
     synced("are removed")?;
     let path = join(dir, KEEP_FILE);
     let mut kept = Vec::new();
-    if plat::fs::stat(&path).is_some() {
+    // what is there, from a listing: a stat that fails says nothing, and a file to keep taken
+    // for gone would be removed below
+    let names: Vec<String> = plat::fs::read_dir(dir).ok_or_else(|| format!("{} cannot be listed: the files of 0.2 stay until the next open", dir))?.into_iter().map(|e| e.name).collect();
+    let there = |n: &str| names.iter().any(|x| x == n);
+    if there(KEEP_FILE) {
         let list = plat::read_file(&path).ok_or_else(|| format!("{} cannot be read: the files of 0.2 stay until the next open", KEEP_FILE))?;
         // (only names of 0.2: nothing else in the folder is moved)
         for name in String::from_utf8_lossy(&list).lines().filter(|n| legacy::is_legacy(n)) {
             let from = join(dir, name);
-            if plat::fs::stat(&from).is_none() {
+            if !there(name) {
                 // kept by an open before
                 continue;
             }
@@ -1399,10 +1470,10 @@ fn settle_legacy(dir: &str, opts: &Options) -> Result<Vec<String>, String> {
         }
         synced("are kept and removed")?;
     }
-    if !legacy::remove(dir) {
+    if !legacy::remove(dir, opts.durable) {
         return Err(String::from("some files of 0.2 could not be removed: tried again at the next open"));
     }
-    if plat::fs::stat(&path).is_some() && !plat::delete(&path) {
+    if there(KEEP_FILE) && !plat::delete(&path) {
         return Err(format!("{} could not be removed", KEEP_FILE));
     }
     Ok(kept)
@@ -1525,7 +1596,9 @@ impl Store {
                 if !plat::rename(&new_path, &data_path) {
                     return Err(io("cannot rename", &new_path));
                 }
-                plat::fs::sync_dir(dir);
+                if opts.durable {
+                    plat::fs::sync_dir(dir);
+                }
             }
         }
         let legacy = names.iter().any(|n| legacy::is_legacy(n));
@@ -1569,7 +1642,9 @@ impl Store {
             // removed), so a folder that has one held a store
             Found::Damaged(size, claim) if size <= 2 * PAGE as u64 && !had_wal && claim.is_none_or(|g| g <= 1) => {
                 pager.create()?;
-                plat::fs::sync_dir(dir);
+                if opts.durable {
+                    plat::fs::sync_dir(dir);
+                }
                 (0, None)
             }
             Found::Damaged(size, claim) => {
@@ -1584,7 +1659,9 @@ impl Store {
                 // the next open refuses instead of taking it for a new store
                 if !had_wal {
                     plat::File::open(&wal_path, plat::FO_RW).ok_or_else(|| io("cannot create", &wal_path))?;
-                    plat::fs::sync_dir(dir);
+                    if opts.durable {
+                        plat::fs::sync_dir(dir);
+                    }
                 }
                 if claim.is_some() || size > 2 * PAGE as u64 {
                     // the old file stays beside, under a name nothing else holds (an earlier
@@ -1604,7 +1681,9 @@ impl Store {
                 // no meta page until the replayed records are durable (settle below): a repair
                 // cut off is done again from the same log
                 pager.blank()?;
-                plat::fs::sync_dir(dir);
+                if opts.durable {
+                    plat::fs::sync_dir(dir);
+                }
                 strict = false;
                 (0, None)
             }
@@ -1619,14 +1698,18 @@ impl Store {
                 }
                 rec.repaired = Some(format!("{} was empty: the store starts again from the log", DATA_FILE));
                 pager.blank()?;
-                plat::fs::sync_dir(dir);
+                if opts.durable {
+                    plat::fs::sync_dir(dir);
+                }
                 strict = false;
                 (0, None)
             }
             _ => {
                 // new, or a crash while it was created (no commit can have followed)
                 pager.create()?;
-                plat::fs::sync_dir(dir);
+                if opts.durable {
+                    plat::fs::sync_dir(dir);
+                }
                 (0, None)
             }
         };
@@ -1690,7 +1773,7 @@ impl Store {
         // the folder synced before anything is written: a rename an earlier run could not make
         // durable (rekey, vacuum) is durable now, or the store takes no writes
         let failed = (opts.durable && !plat::fs::sync_dir(dir)).then(|| format!("the folder {} cannot be synced, so its files may not be durable", dir));
-        let mut st = State { pager, catalog, colls, seq, meta_seq: seq, wal, wal_path, wal_len, drops: Vec::new(), damage: None, failed, durable: opts.durable };
+        let mut st = State { pager, catalog, colls, seq, meta_seq: seq, wal, wal_path, wal_len, drops: Vec::new(), damage: None, failed, durable: opts.durable, idx_over: 0 };
         rec.snapshot_seq = seq;
         let newer = !payloads.is_empty();
         for (s, p) in payloads {
@@ -1749,6 +1832,12 @@ impl Store {
             if let Err(e) = r {
                 st.failed.get_or_insert_with(|| format!("{} holds frames of the last checkpoint and could not be emptied: {}", WAL_FILE, e));
             }
+        }
+        if st.failed.is_none() && st.damage.is_none() && st.wal_len > 0 && st.over_threshold(opts.snapshot_bytes) {
+            // a log replayed past the threshold (written with a larger one, or its index
+            // entries): the changes in memory go into the page file now (tried again by the
+            // next commit if it fails)
+            let _ = st.checkpoint();
         }
         if clean_legacy || names.iter().any(|n| n == KEEP_FILE) {
             // a converted store that opened: the files of 0.2 go now (a crash or a failure left
@@ -1905,7 +1994,7 @@ impl Store {
 
     fn commit(&self, st: &mut State, tx: Tx) -> StoreResult<u64> {
         st.ready()?;
-        if st.wal_len > self.opts.snapshot_bytes {
+        if st.over_threshold(self.opts.snapshot_bytes) {
             // the checkpoint after an earlier commit failed: the changes in memory grow with
             // the log, so it is tried again before the log grows (and refuses this one if it
             // fails again; the ones before stay in the log)
@@ -1933,7 +2022,7 @@ impl Store {
         }
         st.append(magic, seq, &body)?;
         st.apply(recs);
-        if st.wal_len > self.opts.snapshot_bytes {
+        if st.over_threshold(self.opts.snapshot_bytes) {
             // the transaction is durable already; a failed checkpoint is tried again next time
             let _ = st.checkpoint();
         }

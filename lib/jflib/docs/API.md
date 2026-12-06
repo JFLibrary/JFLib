@@ -47242,7 +47242,8 @@ damage: the readers of Store leave it out (Store::scan and the View stop with Co
 instead), Store::damage names it and every later commit of this Store is refused; an open
 with repair saves what can be read, an open without it starts with no damage known until a
 read finds it again (legacy.rs converts the snapshots and logs of a store of 0.2 at its first
-open).
+open; 0.2 cannot read the result, so keep a copy of the folder from before that open to go
+back).
 ```
 
 ### `datastore` crate root
@@ -47267,7 +47268,7 @@ open).
 
 - **`struct Options`**
   - `snapshot_bytes: u64` -- write a checkpoint (the changes into the page file) and empty the log when the log grows
-    beyond this; the changes since the last one are held in memory
+    beyond this, or the index entries of the changes since the last one (held in memory)
   - `repair: bool` -- cut a damaged log at the damage instead of refusing to open, and save what can be read of
     a damaged page file (damaged pages and the records on them are lost).  A page file with
     no valid meta page at all is kept as data.bad (data.bad.2, .3, ... when the name is
@@ -47281,7 +47282,9 @@ open).
     hold (an id over 1000 bytes, a collection name over 255, a record over 16 MiB of JSON),
     named in Recovery::repaired; the files of 0.2 it could not use (a damaged snapshot, a log
     cut and the logs after it) are kept as &lt;name>.bad.
-    Keep a copy of the folder before a repair
+    Keep a copy of the folder before a repair -- and before the first open of a store of 0.2
+    with this version, which converts it: 0.2 cannot read the result, so going back needs
+    that copy
   - `durable: bool` -- fsync every transaction and checkpoint (off only for tests and bulk imports)
   - `cache_bytes: usize` -- the pages kept in memory, in bytes (at least 64 pages, about 256 KiB, also for 0)
 

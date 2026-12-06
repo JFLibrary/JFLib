@@ -34,6 +34,9 @@ def command(target):
     return [str(ROOT / "build" / "linux" / "coretest")]
 
 
+# the time one verification may take (a store of a few MiB: seconds; Wine adds its start)
+VERIFY_S = 300
+
 # the exit code the kill gives the child on Windows (TerminateProcess), none the child uses
 KILL_CODE = 0xD5C
 
@@ -54,7 +57,7 @@ def killed(rc):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--rounds", type=int, default=30)
-    ap.add_argument("--target", default="win" if os.name == "nt" else "linux")
+    ap.add_argument("--target", choices=["linux", "win"], default="win" if os.name == "nt" else "linux")
     ap.add_argument("--key", action="store_true", help="an encrypted store")
     ap.add_argument("--seed", type=int, default=1)
     ap.add_argument("--snap", type=int, default=64 << 10, help="checkpoint threshold in bytes")
@@ -84,7 +87,13 @@ def main():
                 for line in child.stdout:
                     t = line.decode(errors="replace").strip()
                     if t.startswith("ok "):
-                        seen["last"] = int(t[3:])
+                        k = int(t[3:])
+                        # confirmations only rise: one at or below the boundary means the child
+                        # started from a store that lost confirmed transactions
+                        if k <= seen["last"]:
+                            seen["error"] = seen["error"] or f"confirmed {k} after {seen['last']}: a confirmed transaction is gone"
+                        else:
+                            seen["last"] = k
                     elif t.startswith("error"):
                         seen["error"] = t
 
@@ -106,7 +115,14 @@ def main():
                 ok = False
                 break
             last = seen["last"]
-            v = subprocess.run(cmd + ["--ds-crash-verify", "db", str(a.seed), str(last)] + extra, cwd=tmp, capture_output=True, env=env)
+            # (bounded: an open or check that hangs is a failed round, not a run that never ends;
+            # run kills the verifier when the time is up)
+            try:
+                v = subprocess.run(cmd + ["--ds-crash-verify", "db", str(a.seed), str(last)] + extra, cwd=tmp, capture_output=True, env=env, timeout=VERIFY_S + slow)
+            except subprocess.TimeoutExpired:
+                print(f"round {r + 1}: confirmed {last}: the verifier did not end within {VERIFY_S + slow:.0f} s")
+                ok = False
+                break
             out = (v.stdout + v.stderr).decode(errors="replace").strip()
             print(f"round {r + 1}: confirmed {last}: {out}")
             if v.returncode != 0:

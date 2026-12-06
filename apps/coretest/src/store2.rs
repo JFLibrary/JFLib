@@ -71,10 +71,8 @@ fn model(t: &mut T, key: Option<[u8; 32]>) {
     let what = if key.is_some() { "sealed" } else { "plain" };
     let dir = tmp("store-model");
     let o = Options { snapshot_bytes: 48 << 10, cache_bytes: 0, ..opts() };
-    let Ok(mut s) = open_with(&dir, o, &key) else {
-        t.check(&format!("pages {what}: open"), false);
-        return;
-    };
+    // (a failed open counted, its folder removed unless another process holds it)
+    let Some(mut s) = opened(t, &dir, open_with(&dir, o, &key)) else { return };
     let mut m: BTreeMap<String, Value> = BTreeMap::new();
     let mut r = Rng(0x9e37_79b9_7f4a_7c15 ^ key.map_or(0, |k| k[0] as u64));
     let (mut ok, mut reopens, mut first_bad) = (true, 0, String::new());
@@ -291,12 +289,12 @@ fn meta(t: &mut T) {
     rm(&dir);
 }
 
-/// the offset of the page that holds `needle` in a page file in the clear
-fn page_with(path: &str, needle: &[u8]) -> Option<usize> {
-    let b = plat::read_file(path)?;
+/// the offset of the page that holds `needle` in the bytes of a page file in the clear
+fn page_in(b: &[u8], needle: &[u8]) -> Option<usize> {
     let at = b.windows(needle.len()).position(|w| w == needle)?;
     Some(at / 4096 * 4096)
 }
+
 
 /// a page that does not match its check: the readers leave it out, commits are refused, repair
 /// saves the rest
@@ -313,14 +311,14 @@ fn damaged(t: &mut T) {
         let _ = s.compact();
     }
     let path = data_of(&dir);
-    let Some(at) = page_with(&path, b"r150") else {
-        t.check("damaged: the page of a record", false);
+    // found and changed in one read of the file, the write checked
+    let mut b = plat::read_file(&path).unwrap_or_default();
+    let changed = page_in(&b, b"r150").is_some_and(|at| b.get_mut(at + 100).map(|x| *x ^= 0x01).is_some()) && plat::write_file(&path, &b);
+    if !changed {
+        t.check("damaged: the page of a record changed", false);
         rm(&dir);
         return;
-    };
-    let mut b = plat::read_file(&path).unwrap_or_default();
-    b[at + 100] ^= 0x01;
-    let _ = plat::write_file(&path, &b);
+    }
     // what can be read before the repair: the repair keeps exactly that
     let readable;
     {
