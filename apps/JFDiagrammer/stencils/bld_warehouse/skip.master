@@ -1,0 +1,88 @@
+# Erzeugt von stencils/make_building.py (JD45) -- nicht von Hand ändern.
+# Absetzmulde (SH-191; Visio: „Kippmulde“): 7 m³, 3,60 x 1,90 m; der Rand als Fläche mit der Öffnung (Loch), darin mit Fuge
+# der Boden, die schrägen Stirnwände als Linien zu den Ecken, die Aufnahmezapfen links und rechts der Längsseiten.
+master: Skip
+name.de: Absetzmulde
+name.en: Skip
+name.es: Contenedor de escombros
+name.it: Benna per rifiuti
+name.fr: Benne
+prompt.de: Absetzmulde von oben: Rand, schräge Stirnwände, Boden und die beiden Aufnahmezapfen, in echter Größe.
+prompt.en: Skip from above: rim, sloping end walls, floor and the two lifting lugs, in real size.
+prompt.es: Contenedor de escombros visto desde arriba: borde, paredes inclinadas, fondo y los dos muñones, a tamaño real.
+prompt.it: Benna per rifiuti vista dall'alto: bordo, pareti inclinate, fondo e i due perni, in scala reale.
+prompt.fr: Benne vue de dessus : bord, parois inclinées, fond et les deux tourillons, en taille réelle.
+keywords.de: Absetzmulde, Mulde, Kippmulde, Abfall, Container, Lager, Logistik, Versand, Warenannahme, Halle
+keywords.en: skip, skip container, dumpster, waste, warehouse, logistics, shipping, receiving, hall
+keywords.es: contenedor, volquete, residuos, almacén, logística, expedición, recepción
+keywords.it: benna, cassone, rifiuti, magazzino, logistica, spedizione, ricevimento
+keywords.fr: benne, conteneur à déchets, déchets, entrepôt, logistique, expédition, réception
+scale: 1:50
+
+[Shape]
+Width = 3600 mm
+Width.us = 141.73228 in
+Height = 1900 mm
+Height.us = 74.80315 in
+
+[User]
+# Zeichnungseinheiten je Papiereinheit (Marken in Papiergröße)
+S: Value = ThePage!DrawingScale/ThePage!PageScale
+# Fuge zwischen Flächen, 1 mm auf dem Papier
+J: Value = 1 mm*User.S
+   Value.us = 0.04 in*User.S
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 0
+Row  X = Width; Y = Height*0.5; DirX = 0; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = 0
+Row  X = 0; Y = Height*0.5; DirX = 0; DirY = 0
+
+# Rand mit Öffnung
+[Geometry]
+MoveTo  X = 0; Y = Height*0.08
+LineTo  X = Width; Y = Height*0.08
+LineTo  X = Width; Y = Height*0.92
+LineTo  X = 0; Y = Height*0.92
+LineTo  X = 0; Y = Height*0.08
+MoveTo  X = Width*0.03; Y = Height*0.135
+LineTo  X = Width*0.97; Y = Height*0.135
+LineTo  X = Width*0.97; Y = Height*0.865
+LineTo  X = Width*0.03; Y = Height*0.865
+LineTo  X = Width*0.03; Y = Height*0.135
+
+# Boden
+[Geometry]
+MoveTo  X = Width*0.2; Y = Height*0.17
+LineTo  X = Width*0.8; Y = Height*0.17
+LineTo  X = Width*0.8; Y = Height*0.83
+LineTo  X = Width*0.2; Y = Height*0.83
+LineTo  X = Width*0.2; Y = Height*0.17
+
+# Zapfen unten
+[Geometry]
+MoveTo  X = Width*0.46; Y = 0
+LineTo  X = Width*0.54; Y = 0
+LineTo  X = Width*0.54; Y = Height*0.05
+LineTo  X = Width*0.46; Y = Height*0.05
+LineTo  X = Width*0.46; Y = 0
+
+# Zapfen oben
+[Geometry]
+MoveTo  X = Width*0.46; Y = Height*0.95
+LineTo  X = Width*0.54; Y = Height*0.95
+LineTo  X = Width*0.54; Y = Height
+LineTo  X = Width*0.46; Y = Height
+LineTo  X = Width*0.46; Y = Height*0.95
+
+# Stirnwände (Kanten)
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.03; Y = Height*0.135
+LineTo  X = Width*0.2; Y = Height*0.17
+MoveTo  X = Width*0.03; Y = Height*0.865
+LineTo  X = Width*0.2; Y = Height*0.83
+MoveTo  X = Width*0.97; Y = Height*0.135
+LineTo  X = Width*0.8; Y = Height*0.17
+MoveTo  X = Width*0.97; Y = Height*0.865
+LineTo  X = Width*0.8; Y = Height*0.83

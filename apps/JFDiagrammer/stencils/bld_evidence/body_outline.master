@@ -17,6 +17,9 @@ keywords.en: body outline, outline, person, body, victim, crime scene, crime sce
 keywords.es: silueta, cuerpo, víctima, escena del crimen, croquis, pruebas, policía científica
 keywords.it: sagoma, corpo, vittima, scena del crimine, schizzo, prove, rilievi
 keywords.fr: silhouette, corps, victime, scène de crime, croquis, preuves, police scientifique
+line_style: Connector
+fill_style: Normal
+text_style: Normal
 scale: 1:50
 
 [Shape]
@@ -24,6 +27,13 @@ Width = 1800 mm
 Width.us = 70.86614 in
 Height = 900 mm
 Height.us = 35.43307 in
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
 
 [User]
 # Zeichnungseinheiten je Papiereinheit (Marken in Papiergröße)

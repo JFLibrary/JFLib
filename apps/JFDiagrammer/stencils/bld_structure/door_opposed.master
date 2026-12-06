@@ -1,0 +1,70 @@
+# Erzeugt von stencils/make_building.py (JD45) -- nicht von Hand ändern.
+# Gegenläufige Doppeltür (SH-212; Visio: „Gegenüberl…“): zwei gleiche Flügel, der linke schlägt zur einen, der rechte zur
+# anderen Wandseite auf (DIN 1356-1), je mit Viertelkreis.
+master: Opposed double door
+name.de: Gegenläufige Doppeltür
+name.en: Opposed double door
+name.es: Puerta doble contrapuesta
+name.it: Porta doppia contrapposta
+name.fr: Porte double opposée
+prompt.de: Zweiflügelige Tür, deren Flügel zu verschiedenen Seiten der Wand aufschlagen; rastet in eine Wand ein.
+prompt.en: Two-leaf door whose leaves open to different sides of the wall; snaps into a wall.
+prompt.es: Puerta de dos hojas que abren hacia lados distintos del muro; encaja en un muro.
+prompt.it: Porta a due ante che si aprono verso lati diversi del muro; si inserisce in un muro.
+prompt.fr: Porte à deux vantaux qui s'ouvrent de part et d'autre du mur ; s'insère dans un mur.
+keywords.de: gegenläufig, Doppeltür, zweiflügelig, Tür, Öffnung, Grundriss, Rohbau, DIN 1356
+keywords.en: opposed, double door, two-leaf, door, opening, floor plan, shell
+keywords.es: contrapuesta, puerta doble, puerta, hueco, plano
+keywords.it: contrapposta, porta doppia, porta, vano, pianta
+keywords.fr: opposée, porte double, porte, baie, plan
+scale: 1:50
+
+[Shape]
+BeginX = 120 mm
+BeginX.us = 6 in
+BeginY = 1200 mm
+BeginY.us = 48 in
+EndX = 1630 mm
+EndX.us = 65 in
+EndY = 1200 mm
+EndY.us = 48 in
+Height = 240 mm
+Height.us = 6 in
+FillForegnd = THEMEGUARD(THEMEVAL("Light"))
+FillPattern = 1
+ShdwPattern = 0
+BeginArrow = 0
+EndArrow = 0
+
+[User]
+# 1 Tür, 2 Fenster, 3 Öffnung (diagram_core::plan)
+JFD_Opening: Value = 1
+# für Türen- und Fensterplan
+msvShapeCategories: Value = "Door"
+
+# deckt die Wand in der Öffnung ab
+[Geometry]
+NoLine = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+# Laibungen
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = 0; Y = Height
+MoveTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+
+# zwei Flügel zu beiden Seiten
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = Height
+LineTo  X = 0; Y = Height+Width*0.5
+EllipticalArcTo  X = Width*0.5; Y = Height; A = Width*0.5*0.70711; B = Height+Width*0.5*0.70711; C = 0 deg; D = 1
+MoveTo  X = Width; Y = 0
+LineTo  X = Width; Y = -Width*0.5
+EllipticalArcTo  X = Width-Width*0.5; Y = 0; A = Width-Width*0.5*0.70711; B = -Width*0.5*0.70711; C = 0 deg; D = 1

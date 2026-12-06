@@ -1,0 +1,70 @@
+# Erzeugt von stencils/make_building.py (JD45) -- nicht von Hand ändern.
+# Pendeltür (SH-212; Visio: „Doppelkipp…“): ein Flügel, quer über beide Wandflächen gezeichnet, mit Viertelkreisen zu
+# beiden Seiten (Deutung von DIN 1356-1).
+master: Double-acting door
+name.de: Pendeltür
+name.en: Double-acting door
+name.es: Puerta de vaivén
+name.it: Porta a vento
+name.fr: Porte va-et-vient
+prompt.de: Pendeltür nach DIN 1356: der Flügel schlägt zu beiden Seiten auf; rastet in eine Wand ein.
+prompt.en: Double-acting door after DIN 1356: the leaf swings to both sides; snaps into a wall.
+prompt.es: Puerta de vaivén según DIN 1356: la hoja abre hacia ambos lados; encaja en un muro.
+prompt.it: Porta a vento secondo DIN 1356: l'anta si apre da entrambi i lati; si inserisce in un muro.
+prompt.fr: Porte va-et-vient selon DIN 1356 : le vantail s'ouvre des deux côtés ; s'insère dans un mur.
+keywords.de: Pendeltür, Schwingtür, Doppelkipp, zu beiden Seiten, Tür, Öffnung, Grundriss, Rohbau, DIN 1356
+keywords.en: double-acting door, swing door, both ways, door, opening, floor plan, shell
+keywords.es: puerta de vaivén, batiente doble, puerta, hueco, plano
+keywords.it: porta a vento, va e vieni, porta, vano, pianta
+keywords.fr: porte va-et-vient, battante, porte, baie, plan
+scale: 1:50
+
+[Shape]
+BeginX = 120 mm
+BeginX.us = 6 in
+BeginY = 1200 mm
+BeginY.us = 48 in
+EndX = 1130 mm
+EndX.us = 46 in
+EndY = 1200 mm
+EndY.us = 48 in
+Height = 240 mm
+Height.us = 6 in
+FillForegnd = THEMEGUARD(THEMEVAL("Light"))
+FillPattern = 1
+ShdwPattern = 0
+BeginArrow = 0
+EndArrow = 0
+
+[User]
+# 1 Tür, 2 Fenster, 3 Öffnung (diagram_core::plan)
+JFD_Opening: Value = 1
+# für Türen- und Fensterplan
+msvShapeCategories: Value = "Door"
+
+# deckt die Wand in der Öffnung ab
+[Geometry]
+NoLine = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+# Laibungen
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = 0; Y = Height
+MoveTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+
+# Flügel und beide Aufschläge
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = -Width
+LineTo  X = 0; Y = Height+Width
+MoveTo  X = Width; Y = Height
+EllipticalArcTo  X = 0; Y = Height+Width; A = Width*0.70711; B = Height+Width*0.70711; C = 0 deg; D = 1
+MoveTo  X = Width; Y = 0
+EllipticalArcTo  X = 0; Y = -Width; A = Width*0.70711; B = -Width*0.70711; C = 0 deg; D = 1

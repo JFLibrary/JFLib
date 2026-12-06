@@ -1,0 +1,69 @@
+# Erzeugt von stencils/make_building.py (JD45) -- nicht von Hand ändern.
+# Ladebrücke (SH-191; Visio: „Ladedeck“): Grube 2,10 x 3,00 m (Rahmen als Linie, vorn offen), die Plattform (2,00 x 2,46 m)
+# mit der Scharnierleiste hinten (Linie), vorn mit Fuge das Vorschubblech (0,42 m); die Hallenseite oben.
+master: Dock leveller
+name.de: Ladebrücke
+name.en: Dock leveller
+name.es: Rampa niveladora
+name.it: Rampa di carico livellabile
+name.fr: Niveleur de quai
+prompt.de: Ladebrücke von oben: Plattform in der Grube, vorn das Vorschubblech; die Hallenseite oben, in echter Größe.
+prompt.en: Dock leveller from above: platform in its pit, the lip at the front; the hall side at the top, in real size.
+prompt.es: Rampa niveladora vista desde arriba: plataforma en el foso, el labio delante; la nave arriba, a tamaño real.
+prompt.it: Rampa di carico livellabile vista dall'alto: piattaforma nella fossa, il labbro davanti; il capannone in alto, in scala reale.
+prompt.fr: Niveleur de quai vu de dessus : plateforme dans la fosse, la lèvre devant ; le bâtiment en haut, en taille réelle.
+keywords.de: Ladebrücke, Ladedeck, Überladebrücke, Lager, Logistik, Versand, Warenannahme, Halle
+keywords.en: dock leveller, dock leveler, dock plate, warehouse, logistics, shipping, receiving, hall
+keywords.es: rampa niveladora, nivelador de muelle, almacén, logística, expedición, recepción
+keywords.it: rampa livellabile, pedana di carico, magazzino, logistica, spedizione, ricevimento
+keywords.fr: niveleur de quai, pont de chargement, entrepôt, logistique, expédition, réception
+scale: 1:50
+
+[Shape]
+Width = 2100 mm
+Width.us = 82.67717 in
+Height = 3000 mm
+Height.us = 118.11024 in
+
+[User]
+# Zeichnungseinheiten je Papiereinheit (Marken in Papiergröße)
+S: Value = ThePage!DrawingScale/ThePage!PageScale
+# Fuge zwischen Flächen, 1 mm auf dem Papier
+J: Value = 1 mm*User.S
+   Value.us = 0.04 in*User.S
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 0
+Row  X = Width; Y = Height*0.5; DirX = 0; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = 0
+Row  X = 0; Y = Height*0.5; DirX = 0; DirY = 0
+
+# Plattform
+[Geometry]
+MoveTo  X = Width*0.03; Y = Height*0.16
+LineTo  X = Width*0.97; Y = Height*0.16
+LineTo  X = Width*0.97; Y = Height*0.98
+LineTo  X = Width*0.03; Y = Height*0.98
+LineTo  X = Width*0.03; Y = Height*0.16
+
+# Vorschubblech
+[Geometry]
+MoveTo  X = Width*0.12; Y = 0
+LineTo  X = Width*0.88; Y = 0
+LineTo  X = Width*0.88; Y = Height*0.14
+LineTo  X = Width*0.12; Y = Height*0.14
+LineTo  X = Width*0.12; Y = 0
+
+# Grube (Rahmen), vorn offen
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*0.16
+LineTo  X = 0; Y = Height
+LineTo  X = Width; Y = Height
+LineTo  X = Width; Y = Height*0.16
+
+# Scharnierleiste
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.03; Y = Height*0.94
+LineTo  X = Width*0.97; Y = Height*0.94

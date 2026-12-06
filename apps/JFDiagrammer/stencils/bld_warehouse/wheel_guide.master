@@ -1,0 +1,49 @@
+# Erzeugt von stencils/make_building.py (JD45) -- nicht von Hand ändern.
+# Radabweiser (SH-191; Visio: „Radschutz“): 2,50 x 0,40 m, Rohr 11 cm, gerade 1,70 m, links die Einführschräge nach unten
+# (weg von der Fahrspur oben), als eine Fläche.
+master: Wheel guide
+name.de: Radabweiser
+name.en: Wheel guide
+name.es: Guía de ruedas
+name.it: Guida ruote
+name.fr: Guide-roues
+prompt.de: Radabweiser vor der Laderampe von oben: Stahlrohr mit Einführschräge, führt die Räder des Lkw, in echter Größe.
+prompt.en: Wheel guide in front of the loading dock from above: steel tube with a flared entry that guides the truck's wheels, in real size.
+prompt.es: Guía de ruedas delante del muelle vista desde arriba: tubo de acero con entrada abocinada, a tamaño real.
+prompt.it: Guida ruote davanti alla banchina vista dall'alto: tubo d'acciaio con invito, in scala reale.
+prompt.fr: Guide-roues devant le quai vu de dessus : tube d'acier avec entrée évasée, en taille réelle.
+keywords.de: Radabweiser, Radführung, Radschutz, Einfahrhilfe, Lager, Logistik, Versand, Warenannahme, Halle
+keywords.en: wheel guide, truck guide, wheel guard, warehouse, logistics, shipping, receiving, hall
+keywords.es: guía de ruedas, guía de camión, almacén, logística, expedición, recepción
+keywords.it: guida ruote, guida camion, magazzino, logistica, spedizione, ricevimento
+keywords.fr: guide-roues, guidage camion, entrepôt, logistique, expédition, réception
+scale: 1:50
+
+[Shape]
+Width = 2500 mm
+Width.us = 98.4252 in
+Height = 400 mm
+Height.us = 15.74803 in
+
+[User]
+# Zeichnungseinheiten je Papiereinheit (Marken in Papiergröße)
+S: Value = ThePage!DrawingScale/ThePage!PageScale
+# Fuge zwischen Flächen, 1 mm auf dem Papier
+J: Value = 1 mm*User.S
+   Value.us = 0.04 in*User.S
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 0
+Row  X = Width; Y = Height*0.5; DirX = 0; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = 0
+Row  X = 0; Y = Height*0.5; DirX = 0; DirY = 0
+
+# Rohr mit Einführschräge
+[Geometry]
+MoveTo  X = Width; Y = Height*0.6875
+LineTo  X = Width*0.32373; Y = Height*0.6875
+LineTo  X = Width*0.03526; Y = Height*0.05769
+LineTo  X = Width*0.02074; Y = Height*0.31731
+LineTo  X = Width*0.31627; Y = Height*0.9625
+LineTo  X = Width; Y = Height*0.9625
+LineTo  X = Width; Y = Height*0.6875

@@ -1,0 +1,63 @@
+# Erzeugt von stencils/make_building.py (JD45) -- nicht von Hand ändern.
+# Baseballschläger (SH-167): 84 x 6,8 cm, Knauf links, dünner Griff, dicker Schlag mit rundem Ende rechts, eine Fläche.
+master: Baseball bat
+name.de: Baseballschläger
+name.en: Baseball bat
+name.es: Bate de béisbol
+name.it: Mazza da baseball
+name.fr: Batte de baseball
+prompt.de: Baseballschläger (Umriss), in echter Größe.
+prompt.en: Baseball bat (outline), in real size.
+prompt.es: Bate de béisbol (silueta), a tamaño real.
+prompt.it: Mazza da baseball (sagoma), in scala reale.
+prompt.fr: Batte de baseball (silhouette), en taille réelle.
+keywords.de: Baseballschläger, Schläger, Schlagwaffe, Waffe, Tatort, Beweismittel
+keywords.en: baseball bat, bat, club, blunt weapon, crime scene, evidence
+keywords.es: bate, bate de béisbol, arma, escena del crimen, pruebas
+keywords.it: mazza, mazza da baseball, arma, scena del crimine, prove
+keywords.fr: batte, batte de baseball, arme, scène de crime, preuves
+scale: 1:50
+
+[Shape]
+Width = 840 mm
+Width.us = 33.07087 in
+Height = 68 mm
+Height.us = 2.67717 in
+
+[User]
+# Zeichnungseinheiten je Papiereinheit (Marken in Papiergröße)
+S: Value = ThePage!DrawingScale/ThePage!PageScale
+# Fuge zwischen Flächen, 1 mm auf dem Papier
+J: Value = 1 mm*User.S
+   Value.us = 0.04 in*User.S
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 0
+Row  X = Width; Y = Height*0.5; DirX = 0; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = 0
+Row  X = 0; Y = Height*0.5; DirX = 0; DirY = 0
+
+# Schläger
+[Geometry]
+MoveTo  X = 0; Y = Height*0.85294
+LineTo  X = Width*0.01429; Y = Height*0.85294
+LineTo  X = Width*0.02143; Y = Height*0.69118
+LineTo  X = Width*0.34524; Y = Height*0.70588
+LineTo  X = Width*0.66667; Y = Height*0.94118
+LineTo  X = Width*0.95952; Y = Height
+LineTo  X = Width*0.97203; Y = Height*0.97553
+LineTo  X = Width*0.98332; Y = Height*0.90451
+LineTo  X = Width*0.99227; Y = Height*0.79389
+LineTo  X = Width*0.99802; Y = Height*0.65451
+LineTo  X = Width; Y = Height*0.5
+LineTo  X = Width*0.99802; Y = Height*0.34549
+LineTo  X = Width*0.99227; Y = Height*0.20611
+LineTo  X = Width*0.98332; Y = Height*0.09549
+LineTo  X = Width*0.97203; Y = Height*0.02447
+LineTo  X = Width*0.95952; Y = 0
+LineTo  X = Width*0.66667; Y = Height*0.05882
+LineTo  X = Width*0.34524; Y = Height*0.29412
+LineTo  X = Width*0.02143; Y = Height*0.30882
+LineTo  X = Width*0.01429; Y = Height*0.14706
+LineTo  X = 0; Y = Height*0.14706
+LineTo  X = 0; Y = Height*0.85294

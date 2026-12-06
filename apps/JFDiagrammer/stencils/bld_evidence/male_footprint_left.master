@@ -1,0 +1,59 @@
+# Erzeugt von stencils/make_building.py (JD45) -- nicht von Hand ändern.
+# Schuhspur Mann links (SH-167): 11 x 29 cm, eine Sohle aus Ballen und Absatz wie die Schuhspuren Mann, Spitze oben.
+master: Male footprint left
+name.de: Schuhspur Mann links
+name.en: Male footprint left
+name.es: Huella de hombre izquierda
+name.it: Impronta da uomo sinistra
+name.fr: Empreinte d'homme gauche
+prompt.de: Abdruck eines linken Herrenschuhs (Spitze oben), in echter Größe.
+prompt.en: Print of a man's left shoe (toe up), in real size.
+prompt.es: Huella de un zapato izquierdo de hombre, a tamaño real.
+prompt.it: Impronta di una scarpa sinistra da uomo, in scala reale.
+prompt.fr: Empreinte d'une chaussure gauche d'homme, en taille réelle.
+keywords.de: Schuhspur, Fußspur, Abdruck, Mann, Herrenschuh, links, Tatort, Beweismittel
+keywords.en: footprint, shoe print, track, man, men's shoe, left, crime scene, evidence
+keywords.es: huella, pisada, rastro, hombre, izquierda, escena del crimen, pruebas
+keywords.it: impronta, orma, traccia, uomo, sinistra, scena del crimine, prove
+keywords.fr: empreinte, trace de pas, homme, gauche, scène de crime, preuves
+scale: 1:50
+
+[Shape]
+Width = 110 mm
+Width.us = 4.33071 in
+Height = 290 mm
+Height.us = 11.41732 in
+
+[User]
+# Zeichnungseinheiten je Papiereinheit (Marken in Papiergröße)
+S: Value = ThePage!DrawingScale/ThePage!PageScale
+# Fuge zwischen Flächen, 1 mm auf dem Papier
+J: Value = 1 mm*User.S
+   Value.us = 0.04 in*User.S
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 0
+Row  X = Width; Y = Height*0.5; DirX = 0; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = 0
+Row  X = 0; Y = Height*0.5; DirX = 0; DirY = 0
+
+# Ballen
+[Geometry]
+MoveTo  X = Width*0.1; Y = Height*0.42
+LineTo  X = Width*0.9; Y = Height*0.42
+LineTo  X = Width; Y = Height*0.7
+LineTo  X = Width*0.85; Y = Height*0.96
+LineTo  X = Width*0.4; Y = Height
+LineTo  X = Width*0.08; Y = Height*0.82
+LineTo  X = 0; Y = Height*0.6
+LineTo  X = Width*0.1; Y = Height*0.42
+
+# Absatz
+[Geometry]
+MoveTo  X = Width*0.2; Y = 0
+LineTo  X = Width*0.8; Y = 0
+LineTo  X = Width*0.9; Y = Height*0.12
+LineTo  X = Width*0.88; Y = Height*0.34
+LineTo  X = Width*0.16; Y = Height*0.34
+LineTo  X = Width*0.1; Y = Height*0.12
+LineTo  X = Width*0.2; Y = 0

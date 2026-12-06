@@ -218,8 +218,10 @@ def grid_line():
 
 def probe():
     """the probe sheet's part of SH-212"""
-    return [copy_of(MW.wall(), NOTE), outer_wall(), categorised(copy_of(MW.door(), NOTE), "Door"), revolving_door(), sliding_door(),
-            folding_door(), categorised(copy_of(MW.window(), NOTE), "Window"), column(False), column(True), beam(), grid_line()]
+    # the quick shapes first: wall, door, window, exterior wall
+    return [copy_of(MW.wall(), "Kopie aus make_walls.py (JD31) für SH-212 (JD45)."), categorised(copy_of(MW.door(), NOTE), "Door"),
+            categorised(copy_of(MW.window(), NOTE), "Window"), outer_wall(), revolving_door(), sliding_door(), folding_door(), column(False),
+            column(True), beam(), grid_line()]
 
 
 SYMBOLS = probe()

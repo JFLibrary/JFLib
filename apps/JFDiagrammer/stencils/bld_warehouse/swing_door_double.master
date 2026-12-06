@@ -1,0 +1,79 @@
+# Erzeugt von stencils/make_building.py (JD45) -- nicht von Hand ändern.
+# Pendeltür zweiflügelig (SH-191; Visio: „Schwingtür 2“): 1D quer über die Öffnung (2,01 m, Durchfahrt für Hubwagen);
+# zwei Flügel mit halber Breite, jeder als Strich senkrecht zur Wand über beide Wandflächen, je zwei Viertelkreise bis zur
+# Mitte (Deutung von DIN 1356-1).
+master: Double-acting double door
+name.de: Pendeltür zweiflügelig
+name.en: Double-acting double door
+name.es: Puerta de vaivén de dos hojas
+name.it: Porta a vento a due ante
+name.fr: Porte va-et-vient à deux vantaux
+prompt.de: Zweiflügelige Pendeltür nach DIN 1356: beide Flügel schlagen zu beiden Seiten auf; rastet in eine Wand ein.
+prompt.en: Two-leaf double-acting door after DIN 1356: both leaves swing to both sides; snaps into a wall.
+prompt.es: Puerta de vaivén de dos hojas según DIN 1356: ambas hojas abren hacia los dos lados; encaja en un muro.
+prompt.it: Porta a vento a due ante secondo DIN 1356: entrambe le ante si aprono dai due lati; si inserisce in un muro.
+prompt.fr: Porte va-et-vient à deux vantaux selon DIN 1356 : les deux vantaux s'ouvrent des deux côtés ; s'insère dans un mur.
+keywords.de: zweiflügelig, Doppeltür, Pendeltür, Schwingtür, Tür, Grundriss, Lager, Logistik, Versand, Warenannahme, Halle
+keywords.en: two-leaf, double door, double-acting door, swing door, door, floor plan, warehouse, logistics, shipping, receiving, hall
+keywords.es: dos hojas, puerta de vaivén, puerta, plano, almacén, logística, expedición, recepción
+keywords.it: due ante, porta a vento, porta va e vieni, porta, pianta, magazzino, logistica, spedizione, ricevimento
+keywords.fr: deux vantaux, porte va-et-vient, porte battante, porte, plan, entrepôt, logistique, expédition, réception
+scale: 1:50
+
+[Shape]
+BeginX = 120 mm
+BeginX.us = 6 in
+BeginY = 1200 mm
+BeginY.us = 48 in
+EndX = 2130 mm
+EndX.us = 85 in
+EndY = 1200 mm
+EndY.us = 48 in
+Height = 240 mm
+Height.us = 6 in
+FillForegnd = THEMEGUARD(THEMEVAL("Light"))
+FillPattern = 1
+ShdwPattern = 0
+BeginArrow = 0
+EndArrow = 0
+
+[User]
+# 1 Tür, 2 Fenster, 3 Öffnung (diagram_core::plan)
+JFD_Opening: Value = 1
+# Türenplan
+msvShapeCategories: Value = "Door"
+# Zeichnungseinheiten je Papiereinheit (Marken in Papiergröße)
+S: Value = ThePage!DrawingScale/ThePage!PageScale
+
+# deckt die Wand in der Öffnung ab
+[Geometry]
+NoLine = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+# Laibungen
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = 0; Y = Height
+MoveTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+
+# zwei Flügel (Striche über beide Seiten) und vier Aufschläge
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = -Width*0.5
+LineTo  X = 0; Y = Height+Width*0.5
+MoveTo  X = Width; Y = -Width*0.5
+LineTo  X = Width; Y = Height+Width*0.5
+MoveTo  X = Width*0.5; Y = Height
+EllipticalArcTo  X = 0; Y = Height+Width*0.5; A = Width*0.5*0.70711; B = Height+Width*0.5*0.70711; C = 0 deg; D = 1
+MoveTo  X = Width*0.5; Y = Height
+EllipticalArcTo  X = Width; Y = Height+Width*0.5; A = Width-Width*0.5*0.70711; B = Height+Width*0.5*0.70711; C = 0 deg; D = 1
+MoveTo  X = Width*0.5; Y = 0
+EllipticalArcTo  X = 0; Y = -Width*0.5; A = Width*0.5*0.70711; B = -Width*0.5*0.70711; C = 0 deg; D = 1
+MoveTo  X = Width*0.5; Y = 0
+EllipticalArcTo  X = Width; Y = -Width*0.5; A = Width-Width*0.5*0.70711; B = -Width*0.5*0.70711; C = 0 deg; D = 1

@@ -1,0 +1,95 @@
+# Erzeugt von templates/make_bld_templates.py (JD45) -- nicht von Hand ändern.
+# Startdiagramm „Beispiel: Büro“ (VL-63, JD45): ein Büro 9,00 x 6,00 m (Wände aus Wände, Rohbau und Tragwerk),
+# die Decke von unten gesehen: Leuchten im Raster 1,80 x 1,50 m, Notleuchte über der Tür, zwei Rauchmelder, ein Schacht.
+starter: sample
+name.de: Beispiel: Büro
+name.en: Sample: Office
+name.es: Ejemplo: oficina
+name.it: Esempio: ufficio
+name.fr: Exemple : bureau
+description.de: Ein Deckenspiegel eines Büros im Maßstab 1:50: Leuchten im Raster, Notleuchte, Rauchmelder und ein Schacht, zum Abwandeln.
+description.en: A reflected ceiling plan of an office at 1:50: luminaires on a grid, an emergency luminaire, smoke detectors and a shaft, to adapt.
+description.es: Un plano de techo de una oficina a escala 1:50: luminarias, luz de emergencia, detectores y un patinillo.
+description.it: Una pianta del controsoffitto di un ufficio in scala 1:50: corpi illuminanti, lampada di emergenza, rivelatori e un cavedio.
+description.fr: Un plan de plafond d'un bureau à l'échelle 1:50 : luminaires, bloc de secours, détecteurs et une gaine.
+
+[Shapes]
+wall1: Stencil = "bld_structure"; Master = "Wall"
+       BeginX = 3000 mm; BeginX.us = 106.299 in; BeginY = 3000 mm; BeginY.us = 106.299 in
+       EndX = 12000 mm; EndX.us = 425.197 in; EndY = 3000 mm; EndY.us = 106.299 in
+       Prop.Thickness = 240 mm; Prop.Thickness.us = 9.5 in
+wall2: Stencil = "bld_structure"; Master = "Wall"
+       BeginX = 12000 mm; BeginX.us = 425.197 in; BeginY = 3000 mm; BeginY.us = 106.299 in
+       EndX = 12000 mm; EndX.us = 425.197 in; EndY = 9000 mm; EndY.us = 318.898 in
+       Prop.Thickness = 240 mm; Prop.Thickness.us = 9.5 in
+wall3: Stencil = "bld_structure"; Master = "Wall"
+       BeginX = 12000 mm; BeginX.us = 425.197 in; BeginY = 9000 mm; BeginY.us = 318.898 in
+       EndX = 3000 mm; EndX.us = 106.299 in; EndY = 9000 mm; EndY.us = 318.898 in
+       Prop.Thickness = 240 mm; Prop.Thickness.us = 9.5 in
+wall4: Stencil = "bld_structure"; Master = "Wall"
+       BeginX = 3000 mm; BeginX.us = 106.299 in; BeginY = 9000 mm; BeginY.us = 318.898 in
+       EndX = 3000 mm; EndX.us = 106.299 in; EndY = 3000 mm; EndY.us = 106.299 in
+       Prop.Thickness = 240 mm; Prop.Thickness.us = 9.5 in
+door: Stencil = "bld_structure"; Master = "Door"
+      BeginX = 3800 mm; BeginX.us = 134.646 in; BeginY = 3000 mm; BeginY.us = 106.299 in
+      EndX = 4810 mm; EndX.us = 170.433 in; EndY = 3000 mm; EndY.us = 106.299 in
+win1: Stencil = "bld_structure"; Master = "Window"
+      BeginX = 4500 mm; BeginX.us = 159.449 in; BeginY = 9000 mm; BeginY.us = 318.898 in
+      EndX = 6500 mm; EndX.us = 230.315 in; EndY = 9000 mm; EndY.us = 318.898 in
+win2: Stencil = "bld_structure"; Master = "Window"
+      BeginX = 8500 mm; BeginX.us = 301.181 in; BeginY = 9000 mm; BeginY.us = 318.898 in
+      EndX = 10500 mm; EndX.us = 372.047 in; EndY = 9000 mm; EndY.us = 318.898 in
+lum1: Stencil = "electrical_install"; Master = "Fluorescent luminaire"
+      PinX = 4800 mm; PinX.us = 170.079 in; PinY = 4500 mm; PinY.us = 159.449 in
+lum2: Stencil = "electrical_install"; Master = "Fluorescent luminaire"
+      PinX = 4800 mm; PinX.us = 170.079 in; PinY = 6000 mm; PinY.us = 212.598 in
+lum3: Stencil = "electrical_install"; Master = "Fluorescent luminaire"
+      PinX = 4800 mm; PinX.us = 170.079 in; PinY = 7500 mm; PinY.us = 265.748 in
+lum4: Stencil = "electrical_install"; Master = "Fluorescent luminaire"
+      PinX = 6600 mm; PinX.us = 233.858 in; PinY = 4500 mm; PinY.us = 159.449 in
+lum5: Stencil = "electrical_install"; Master = "Fluorescent luminaire"
+      PinX = 6600 mm; PinX.us = 233.858 in; PinY = 6000 mm; PinY.us = 212.598 in
+lum6: Stencil = "electrical_install"; Master = "Fluorescent luminaire"
+      PinX = 6600 mm; PinX.us = 233.858 in; PinY = 7500 mm; PinY.us = 265.748 in
+lum7: Stencil = "electrical_install"; Master = "Fluorescent luminaire"
+      PinX = 8400 mm; PinX.us = 297.638 in; PinY = 4500 mm; PinY.us = 159.449 in
+lum8: Stencil = "electrical_install"; Master = "Fluorescent luminaire"
+      PinX = 8400 mm; PinX.us = 297.638 in; PinY = 6000 mm; PinY.us = 212.598 in
+lum9: Stencil = "electrical_install"; Master = "Fluorescent luminaire"
+      PinX = 8400 mm; PinX.us = 297.638 in; PinY = 7500 mm; PinY.us = 265.748 in
+lum10: Stencil = "electrical_install"; Master = "Fluorescent luminaire"
+       PinX = 10200 mm; PinX.us = 361.417 in; PinY = 4500 mm; PinY.us = 159.449 in
+lum11: Stencil = "electrical_install"; Master = "Fluorescent luminaire"
+       PinX = 10200 mm; PinX.us = 361.417 in; PinY = 6000 mm; PinY.us = 212.598 in
+lum12: Stencil = "electrical_install"; Master = "Fluorescent luminaire"
+       PinX = 10200 mm; PinX.us = 361.417 in; PinY = 7500 mm; PinY.us = 265.748 in
+emergency: Stencil = "electrical_install"; Master = "Emergency luminaire"
+           PinX = 4300 mm; PinX.us = 152.362 in; PinY = 3600 mm; PinY.us = 127.559 in
+smoke1: Stencil = "bld_fire"; Master = "Smoke detector"
+        PinX = 5700 mm; PinX.us = 201.969 in; PinY = 6000 mm; PinY.us = 212.598 in
+        Prop.Name = "1/1"
+smoke2: Stencil = "bld_fire"; Master = "Smoke detector"
+        PinX = 9300 mm; PinX.us = 329.528 in; PinY = 6000 mm; PinY.us = 212.598 in
+        Prop.Name = "1/2"
+shaft: Stencil = "bld_core"; Master = "Shaft"
+       PinX = 11500 mm; PinX.us = 407.48 in; PinY = 3500 mm; PinY.us = 124.016 in
+north: Stencil = "annotations"; Master = "North arrow 1"
+       PinX = 17500 mm; PinX.us = 620.079 in; PinY = 11500 mm; PinY.us = 407.48 in
+scale: Stencil = "annotations"; Master = "Drawing scale"
+       PinX = 15500 mm; PinX.us = 549.213 in; PinY = 2000 mm; PinY.us = 70.866 in
+title: Stencil = "standard"; Master = "Text box"
+       PinX = 7500 mm; PinX.us = 265.748 in; PinY = 10200 mm; PinY.us = 361.417 in
+       Width = 9000 mm; Width.us = 318.898 in; Height = 600 mm; Height.us = 21.26 in
+       Text.de = "Deckenspiegel Büro 1.01 – Ansicht von unten"
+       Text.en = "Reflected ceiling plan office 1.01 – seen from below"
+       Text.es = "Plano de techo oficina 1.01 – visto desde abajo"
+       Text.it = "Controsoffitto ufficio 1.01 – vista dal basso"
+       Text.fr = "Plan de plafond bureau 1.01 – vu de dessous"
+tip: Stencil = "callouts"; Master = "Tip"; Tip = TRUE
+     PinX = 16500 mm; PinX.us = 584.646 in; PinY = 6000 mm; PinY.us = 212.598 in
+     Width = 7000 mm; Width.us = 248.031 in; Height = 2600 mm; Height.us = 92.126 in
+     Text.de = "Tipp: Ein Deckenspiegel zeigt die Decke von unten gesehen. Leuchten kommen aus Elektro-Hausinstallation, Melder aus Brandmelder und Feuerwehr. Diesen Hinweis können Sie löschen."
+     Text.en = "Tip: a reflected ceiling plan shows the ceiling seen from below. Luminaires come from Electrical House Installation, detectors from Fire Detection. You can delete this note."
+     Text.es = "Consejo: el plano de techo muestra el techo visto desde abajo. Puede eliminar esta nota."
+     Text.it = "Suggerimento: la pianta del controsoffitto mostra il soffitto visto dal basso. È possibile eliminare questa nota."
+     Text.fr = "Astuce : le plan de plafond montre le plafond vu de dessous. Vous pouvez supprimer cette note."

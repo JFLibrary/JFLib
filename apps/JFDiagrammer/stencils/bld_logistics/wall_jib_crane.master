@@ -1,0 +1,82 @@
+# Erzeugt von stencils/make_building.py (JD45) -- nicht von Hand ändern.
+# Wandschwenkkran (SH-198): Ausladung 4,00 m; die Wandkonsole (0,30 x 0,64 m) links an der Wand (Verbindungspunkt 1), der
+# Ausleger mit dem Kettenzug, nebeneinander mit Fugen; Drehpunkt (Kreis) und Zugstange über dem Ausleger als Linien.
+master: Wall jib crane
+name.de: Wandschwenkkran
+name.en: Wall jib crane
+name.es: Grúa de pared
+name.it: Gru a bandiera a parete
+name.fr: Potence murale
+prompt.de: Wandschwenkkran von oben: Konsole an der Wand links, Ausleger mit Kettenzug nach rechts, die Zugstange darüber, in echter Größe.
+prompt.en: Wall jib crane from above: bracket on the wall on the left, jib with chain hoist to the right, the tie rod above, in real size.
+prompt.es: Grúa giratoria de pared vista desde arriba: consola en la pared, pluma con polipasto, tirante, a tamaño real.
+prompt.it: Gru a bandiera a parete vista dall'alto: mensola a muro, braccio con paranco, tirante, in scala reale.
+prompt.fr: Potence murale vue de dessus : console au mur, flèche avec palan, tirant, en taille réelle.
+keywords.de: Wandschwenkkran, Schwenkkran, Wandkran, Konsolkran, Lager, Intralogistik, Fabrik, Halle, Fabrikplan
+keywords.en: wall jib crane, wall-mounted jib crane, slewing crane, warehouse, intralogistics, plant, factory, hall, plant layout
+keywords.es: grúa de pared, pluma, almacén, logística interna, fábrica, nave
+keywords.it: gru a parete, braccio, magazzino, logistica interna, fabbrica, capannone
+keywords.fr: potence murale, grue pivotante, entrepôt, intralogistique, usine, hall
+scale: 1:50
+
+[Shape]
+Width = 4300 mm
+Width.us = 169.29134 in
+Height = 800 mm
+Height.us = 31.49606 in
+
+[User]
+# Zeichnungseinheiten je Papiereinheit (Marken in Papiergröße)
+S: Value = ThePage!DrawingScale/ThePage!PageScale
+# Fuge zwischen Flächen, 1 mm auf dem Papier
+J: Value = 1 mm*User.S
+   Value.us = 0.04 in*User.S
+
+[Connection]
+Row  X = 0; Y = Height*0.5; DirX = 0; DirY = 0
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 0
+Row  X = Width; Y = Height*0.5; DirX = 0; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = 0
+
+# Wandkonsole
+[Geometry]
+MoveTo  X = 0; Y = Height*0.1
+LineTo  X = Width*0.07; Y = Height*0.1
+LineTo  X = Width*0.07; Y = Height*0.9
+LineTo  X = 0; Y = Height*0.9
+LineTo  X = 0; Y = Height*0.1
+
+# Ausleger
+[Geometry]
+MoveTo  X = Width*0.08; Y = Height*0.375
+LineTo  X = Width*0.69; Y = Height*0.375
+LineTo  X = Width*0.69; Y = Height*0.625
+LineTo  X = Width*0.08; Y = Height*0.625
+LineTo  X = Width*0.08; Y = Height*0.375
+
+# Kettenzug
+[Geometry]
+MoveTo  X = Width*0.7; Y = Height*0.19
+LineTo  X = Width*0.79; Y = Height*0.19
+LineTo  X = Width*0.79; Y = Height*0.81
+LineTo  X = Width*0.7; Y = Height*0.81
+LineTo  X = Width*0.7; Y = Height*0.19
+
+# Ausleger, Spitze
+[Geometry]
+MoveTo  X = Width*0.8; Y = Height*0.375
+LineTo  X = Width; Y = Height*0.375
+LineTo  X = Width; Y = Height*0.625
+LineTo  X = Width*0.8; Y = Height*0.625
+LineTo  X = Width*0.8; Y = Height*0.375
+
+# Drehpunkt
+[Geometry]
+NoFill = TRUE
+Ellipse  X = Width*0.035; Y = Height*0.5; A = Width*0.035+Width*0.02; B = Height*0.5; C = Width*0.035; D = Height*0.5+Width*0.02
+
+# Zugstange
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.035; Y = Height*0.5
+LineTo  X = Width*0.6; Y = Height*0.5

@@ -9,5 +9,5 @@ name.es: Núcleo del edificio
 name.it: Nucleo dell'edificio
 name.fr: Noyau du bâtiment
 category: building
-masters: stair_straight, stair_spiral, lift, ramp, landing, shaft, toilet, washbasin, urinal
+masters: stair_straight, stair_spiral, lift, ramp, landing, shaft, toilet, washbasin, urinal, stair_curved, stair_u, landing_corner, walking_line, escalator, lift_freight, lift_panorama, loading_ramp, handrail, handrail_corner, guard_rail, sink, vanity, cubicles, washroom_1, washroom_2, bathtub, shower
 quick: 4

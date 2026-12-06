@@ -54,7 +54,7 @@ der App landen sie in `OUT_DIR`; zum Ansehen in Visio schreibt
 | `stencil` | ja | universeller Name der Schablone (NameU-artiger Schlüssel), z. B. `Basic Shapes` |
 | `file` | ja | Dateistamm der Ausgabe, z. B. `standard` → `jfd_standard_m.vssx`, `jfd_standard_u.vssx` |
 | `name.<sprache>` | ja, alle fünf | Titel in der Seitenleiste und im Menü „Weitere Shapes“ |
-| `category` | ja | Kategorie in „Weitere Shapes“: `general`, `flowchart`, `business`, `engineering`, `network`, `maps`, `software`, `schedule`, `extras`, (JD32) `aws` (Untermenü Netzwerk › AWS), (JD35) `electrical` (Untermenü Konstruktion › Elektrotechnik), (JD38) `process` (Untermenü Konstruktion › Verfahrenstechnik), (JD39) `wireframe` und `website` (Untermenüs Software und Datenbank › Drahtmodell, › Webdiagramm), (JD41) `mechanical` (Untermenü Konstruktion › Maschinenbau), (JD42) `sw` (Untermenü Software und Datenbank › Software) |
+| `category` | ja | Kategorie in „Weitere Shapes“: `general`, `flowchart`, `business`, `engineering`, `network`, `maps`, `software`, `schedule`, `extras`, (JD32) `aws` (Untermenü Netzwerk › AWS), (JD35) `electrical` (Untermenü Konstruktion › Elektrotechnik), (JD38) `process` (Untermenü Konstruktion › Verfahrenstechnik), (JD39) `wireframe` und `website` (Untermenüs Software und Datenbank › Drahtmodell, › Webdiagramm), (JD41) `mechanical` (Untermenü Konstruktion › Maschinenbau), (JD42) `sw` (Untermenü Software und Datenbank › Software), (JD45) `building` (Untermenü Pläne und Grundrisse › Gebäude und Sicherheit) |
 | `masters` | ja | die Master-Dateien (ohne `.master`), durch Komma getrennt, in Anzeigereihenfolge |
 | `quick` | nein | Anzahl der ersten Master, die Schnell-Shapes sind (SH-G04, MS-04); Standard 0 |
 | `language` | nein | Sprache von `Name`, `Prompt` und `ShapeKeywords` in der Datei; Standard `de` |
@@ -1371,6 +1371,56 @@ angesehen oder übernommen. Formen ohne sichere Normquelle stehen im Kopfkomment
 - Prüfen: `diagramiotest --check --only stencils/notations` (beide Fassungen, fünf Sprachen, Engine, jedes Master auf
   Französisch abgelegt, jede Kontextmenü-Zeile, ICOM-Punkte, Rollen); Ansicht `--write-jd43-overview DIR`, Probeblatt
   `--write-jd43-probe DIR`, Visio-Gegenprobe `--write-jd43-gegenprobe DIR`.
+
+## Gebäude, Sicherheit und Fabrik (JD45)
+
+Elf Schablonen der Kategorie `building` (Weitere Shapes › Pläne und Grundrisse › Gebäude und Sicherheit, gelesen bei Bedarf
+wie Elektrotechnik; FEATURES 4.2 und 4.8): `bld_structure` „Wände, Rohbau und Tragwerk“ (SH-212), `bld_core` „Gebäudekern“
+(SH-180), `bld_access` „Alarm und Zutrittskontrolle“ (SH-160), `bld_fire` „Brandmelder und Feuerwehr“ (SH-163; Visio: Auslöser
+und Melder), `bld_video` „Videoüberwachung“ (SH-211), `bld_evidence` „Beweismittel“ (SH-167), `bld_warehouse` „Lager – Versand
+und Warenannahme“ (SH-191), `bld_logistics` „Fabrik – Lager und Verteilung“ (SH-198), `bld_machines` „Fabrik – Maschinen und
+Einrichtungen“ (SH-199), `bld_resources` „Ressourcen“ (SH-200) und `bld_poi` „Interessante Punkte“ (SH-189). Die älteren
+„Visio 2013“-Fassungen SH-181 und SH-190 entfallen (gleicher Inhalt). Die Master schreibt `make_building.py` aus den Tabellen
+`bld_common/sym_*.py` (erster Teil = Probeblatt, `*2.py` = der Rest; nach einer Änderung dort aufrufen und das Ergebnis
+committen, die `.master`-Dateien nicht von Hand ändern; `make_building.py MODUL` schreibt nur dessen Master). Helfer und Arten in
+`bld_common/common.py`:
+
+- **Echte Größe** (`real`, `obj`): Dinge in Draufsicht auf Masterseiten 1:50 wie die Möbel von JD31 – Treppen, Aufzüge,
+  Sanitärobjekte, Maschinen, Regale, Flurförderzeuge, Krane, Beweismittel. Füllung, Linie und Schrift aus dem Design; Flächen
+  nebeneinander mit Fuge, Löcher für kleine Innenformen; was in Papiergröße bleiben soll (Pfeile, Lauflinien-Kreis), rechnet
+  mit `User.S`.
+- **Papiergröße** (`paper`): Plansymbole der Zutrittskontrolle, Videotechnik, Ressourcen, Spurenmarke wie die Installations-
+  symbole von JD31 (Linie aus der Verbinder-Liste, Marken in der Linienfarbe), die Wandseite unten (Verbindungspunkt 1), der
+  Name aus `Prop.Name` als Feld darunter. Eigene Zeichen, keine verbindliche Norm.
+- **Brandmelder** (`fire`): Plansymbole in Sicherheitsrot auf Weiß (fest: Feuerwehrpläne nach DIN 14095 zeigen den Brandschutz
+  rot) nach der Art von DIN 14034-6 – die Norm lag nicht vor, die Formen sind eine Deutung (Kommentar der Master): automatische
+  Melder als Kreis mit dem Zeichen der Kenngröße, Handfeuermelder als rotes Quadrat mit Knopf, Einrichtungen der Feuerwehr als
+  Rechteck mit ihrer Abkürzung (BMZ, FBF, FAT, FSD …). Einbauort Raum/Zwischendecke/Doppelboden in den Shape-Daten.
+  Die Gruppe trägt den weißen Grund (`DisplayMode 1`), das Teil „Sign“ die roten Marken.
+- **Pins** (`sym_poi.pin`): Kachel 10 mm auf einer Spitze, die der Ort ist (`LocPin`), Variantenfarbe, Piktogramm im Teil
+  „Pictogram“ in der hellen Designfarbe; Rettung grün, Brandschutz rot (ISO 3864-1, fest). Eigene Piktogramme (Entscheidung des
+  Nutzers, keine Nachzeichnung von ISO 7001/7010), soweit vorhanden die von JD31 (`make_signs.py`) und JD34 (`make_escape_plan.py`).
+- **Wände, Türen, Fenster** (SH-212): die Grundteile von JD31 (`make_walls.py`) als Kopien, dazu Außenwand, Türen und Fenster
+  nach DIN 1356-1 im selben Modell (1D quer über die Öffnung, `User.JFD_Opening`, rasten in Wände ein; `diagram_core::plan`),
+  Räume mit schraffierter Bodenfläche (Teil „Floor“), Stützen, Unterzug, Rasterachse und -ursprung, Bodenplatte. Türen und
+  Fenster dieser Schablone tragen `msvShapeCategories` Door bzw. Window: die Türen- und Fensterliste füllt die App wie JD38s
+  Listen (`User.JFD_List`, `legend.rs`).
+- **Treppen** (SH-180, DIN 1356-1): Stufen als Linien, die Lauflinie vom Kreis am Antritt zum Pfeil am Austritt (nach oben); die
+  Zahl der Steigungen in den Shape-Daten (`Prop.Steps`, 2 bis 30), überzählige Stufenlinien liegen deckungsgleich auf der letzten;
+  der Text „16 Stg. 17,5/26,3“ (Steigungen, Steigungshöhe und Auftritt in cm). Aufzug und Schacht mit beiden Diagonalen.
+- **Kameras** (SH-211) wie die WLAN-Ausleuchtung von JD34: echte Größe, der Kasten ist das Blickfeld aus `Prop.Range` und
+  `Prop.ViewAngle` (Kreisausschnitt, Schwenkkamera: Kreis), die Kamera selbst in Papiergröße im Teil „Camera“; gedreht wird um
+  die Kamera, `Prop.ShowView` blendet das Blickfeld aus. Das Feld ist durchscheinend (begründete Durchsicht wie JD34s
+  Planausschnitt).
+- **Listen** (Raumbericht, Inventarbericht, Umzugsliste, Türen- und Fensterliste): Textfelder mit `User.JFD_List` = Room, Asset,
+  Person, Door, Window; die App schreibt je Shape der Seite mit dieser Kategorie eine Zeile „Text – Name“.
+- **Was Visio anders liest** (gemessen): `ArcTo` wölbt bei positivem `A` nach rechts der Laufrichtung.
+- Vorlagen: `templates/ceiling_plan`, `site_plan`, `space_plan`, `plant_layout`, `security_plan` (VL-63), geschrieben von
+  `templates/make_bld_templates.py`.
+- Prüfen: `diagramiotest --check --only stencils/bld` (Bauen, Ablegen, Kontextmenüs, Papier- und echte Größe, Blickfeld,
+  Treppentext, Einrasten aller Türen und Fenster); Ansicht `diagramiotest --write-jd45-overview DIR [--folder F]` (mit
+  `JFD_SOURCES_DIR=apps/JFDiagrammer` die Quellen von der Platte), Probeblatt `--write-jd45-probe DIR`, Visio-Gegenprobe
+  `--write-jd45-gegenprobe DIR`.
 
 ## Datengrafiken (JD19)
 

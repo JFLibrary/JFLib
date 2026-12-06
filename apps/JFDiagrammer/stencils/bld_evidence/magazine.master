@@ -1,0 +1,64 @@
+# Erzeugt von stencils/make_building.py (JD45) -- nicht von Hand ändern.
+# Magazin (SH-167; Visio: Pistolenclip): 5,4 x 13,3 cm, von der Seite: Bodenplatte, schräger Körper und die oberste
+# Patrone, jedes eine Fläche mit Fuge.
+master: Magazine
+name.de: Magazin
+name.en: Magazine
+name.es: Cargador
+name.it: Caricatore
+name.fr: Chargeur
+prompt.de: Pistolenmagazin von der Seite mit der obersten Patrone, in echter Größe.
+prompt.en: Pistol magazine from the side with the top round, in real size.
+prompt.es: Cargador de pistola de lado con el cartucho superior, a tamaño real.
+prompt.it: Caricatore di pistola di lato con la cartuccia superiore, in scala reale.
+prompt.fr: Chargeur de pistolet de profil avec la cartouche du dessus, en taille réelle.
+keywords.de: Magazin, Pistolenmagazin, Pistolenclip, Munition, Tatort, Beweismittel
+keywords.en: magazine, pistol magazine, clip, ammunition, crime scene, evidence
+keywords.es: cargador, peine, munición, escena del crimen, pruebas
+keywords.it: caricatore, munizioni, pistola, scena del crimine, prove
+keywords.fr: chargeur, munitions, pistolet, scène de crime, preuves
+scale: 1:50
+
+[Shape]
+Width = 54 mm
+Width.us = 2.12598 in
+Height = 133 mm
+Height.us = 5.23622 in
+
+[User]
+# Zeichnungseinheiten je Papiereinheit (Marken in Papiergröße)
+S: Value = ThePage!DrawingScale/ThePage!PageScale
+# Fuge zwischen Flächen, 1 mm auf dem Papier
+J: Value = 1 mm*User.S
+   Value.us = 0.04 in*User.S
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 0
+Row  X = Width; Y = Height*0.5; DirX = 0; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = 0
+Row  X = 0; Y = Height*0.5; DirX = 0; DirY = 0
+
+# Bodenplatte
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width*0.77778; Y = 0
+LineTo  X = Width*0.77778; Y = Height*0.03759
+LineTo  X = 0; Y = Height*0.03759
+LineTo  X = 0; Y = 0
+
+# Körper
+[Geometry]
+MoveTo  X = Width*0.07407; Y = Height*0.07519
+LineTo  X = Width*0.7037; Y = Height*0.07519
+LineTo  X = Width; Y = Height*0.88722
+LineTo  X = Width*0.37037; Y = Height*0.88722
+LineTo  X = Width*0.07407; Y = Height*0.07519
+
+# oberste Patrone
+[Geometry]
+MoveTo  X = Width*0.40741; Y = Height*0.92481
+LineTo  X = Width*0.85185; Y = Height*0.92481
+LineTo  X = Width; Y = Height*0.96241
+LineTo  X = Width*0.85185; Y = Height
+LineTo  X = Width*0.40741; Y = Height
+LineTo  X = Width*0.40741; Y = Height*0.92481

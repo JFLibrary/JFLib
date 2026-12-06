@@ -174,6 +174,12 @@ Leitungen, die Drosselrückschlagventile um 90° gedreht).
 Pfeile mit `BeginOn`/`EndOn` an den ICOM-Punkten; `glue::glue` verlegt an Punkte geklebte Verbinder selbst) und `sdl`
 (SDL-Diagramm, VL-25, A4/Letter hoch: Rahmen, Deklaration, zwei Übergänge mit Flusslinien als Verbinder-Master).
 
+(JD45) `make_bld_templates.py` schreibt die Vorlagen von VL-63 (Kategorie `maps`, A3/Tabloid quer, je mit Startdiagramm):
+`ceiling_plan` (Deckenspiegel 1:50, US 1/4" = 1'), `site_plan` (Lageplan 1:200, US 1/16" = 1'), `space_plan` (Raumplan 1:100),
+`plant_layout` (Fabrikplan 1:100) und `security_plan` (Sicherheits- und Zutrittsplan 1:100, US 1/8" = 1'). Der Flucht- und
+Rettungsplan von VL-63 ist JD34s `escape_plan`. Wände und Türen der Startdiagramme rasten wie in JD31 ein; Kameras bekommen
+Reichweite und Blickwinkel über `Prop.Range`/`Prop.ViewAngle`.
+
 (JD31) Nach den Shapes kleben Wände, deren freies Ende auf einer anderen Wand liegt, dort an, und Türen und
 Fenster, die auf einer Wand liegen, rasten in sie ein, wie beim Ablegen in der App (`diagram_core::plan`;
 Beispiel: `floor_plan/sample.starter`, geschrieben von `make_plan_templates.py`).

@@ -9,5 +9,5 @@ name.es: Recursos
 name.it: Risorse
 name.fr: Ressources
 category: building
-masters: space, boundary, asset, person, room_report
+masters: space, boundary, asset, person, room_report, computer, printer, asset_report, move_list
 quick: 4

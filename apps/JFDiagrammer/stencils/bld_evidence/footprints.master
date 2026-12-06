@@ -1,21 +1,21 @@
 # Erzeugt von stencils/make_building.py (JD45) -- nicht von Hand ändern.
-# Schuhspuren (SH-167): 30 x 37 cm, zwei Sohlen aus Ballen und Absatz, die rechte einen halben Schritt voraus.
+# Schuhspuren Mann (SH-167): 30 x 37 cm, zwei Sohlen aus Ballen und Absatz, die rechte einen halben Schritt voraus.
 master: Footprints
-name.de: Schuhspuren
-name.en: Footprints
-name.es: Huellas de calzado
-name.it: Impronte di scarpe
-name.fr: Empreintes de pas
-prompt.de: Schuhspuren, ein Paar (Spitze oben), in echter Größe.
-prompt.en: Footprints, a pair (toe up), in real size.
-prompt.es: Huellas de calzado, un par, a tamaño real.
-prompt.it: Impronte di scarpe, un paio, in scala reale.
-prompt.fr: Empreintes de pas, une paire, en taille réelle.
-keywords.de: Schuhspur, Fußspur, Spur, Abdruck, Tatort, Tatortskizze, Spurensicherung, Beweis, Beweismittel
-keywords.en: footprint, shoe print, trace, track, crime scene, crime scene sketch, forensics, evidence
-keywords.es: huella, pisada, rastro, escena del crimen, croquis, pruebas, policía científica
-keywords.it: impronta, orma, traccia, scena del crimine, schizzo, prove, rilievi
-keywords.fr: empreinte, trace de pas, scène de crime, croquis, preuves, police scientifique
+name.de: Schuhspuren Mann
+name.en: Male footprints
+name.es: Huellas de hombre
+name.it: Impronte da uomo
+name.fr: Empreintes d'homme
+prompt.de: Schuhspuren eines Mannes, ein Paar (Spitze oben), in echter Größe.
+prompt.en: Footprints of a man's shoes, a pair (toe up), in real size.
+prompt.es: Huellas de zapatos de hombre, un par, a tamaño real.
+prompt.it: Impronte di scarpe da uomo, un paio, in scala reale.
+prompt.fr: Empreintes de chaussures d'homme, une paire, en taille réelle.
+keywords.de: Schuhspur, Fußspur, Abdruck, Herrenschuh, Tatort, Tatortskizze, Spurensicherung, Beweis, Beweismittel
+keywords.en: footprint, shoe print, track, men's shoe, crime scene, crime scene sketch, forensics, evidence
+keywords.es: huella, pisada, rastro, hombre, escena del crimen, croquis, pruebas, policía científica
+keywords.it: impronta, orma, traccia, uomo, scena del crimine, schizzo, prove, rilievi
+keywords.fr: empreinte, trace de pas, homme, scène de crime, croquis, preuves, police scientifique
 scale: 1:50
 
 [Shape]

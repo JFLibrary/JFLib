@@ -50,12 +50,13 @@ def pistol():
 
 
 def knife():
-    return obj("knife", "Knife", kw("Messer", "Knife", "Cuchillo", "Coltello", "Couteau"),
-               kw("Messer (Griff und Klinge)", "Knife (handle and blade)", "Cuchillo (mango y hoja)", "Coltello (manico e lama)",
-                  "Couteau (manche et lame)"),
-               more(kw("Messer, Klinge, Stichwaffe", "knife, blade, edged weapon", "cuchillo, hoja, arma blanca", "coltello, lama, arma bianca",
-                       "couteau, lame, arme blanche"), EV_KW),
-               "Messer (SH-167): 25 x 3 cm, Griff und Klinge nebeneinander mit Fuge, die Klinge mit Spitze oben rechts.", 250, 30,
+    return obj("knife", "Knife", kw("Großes Messer", "Large knife", "Cuchillo grande", "Coltello grande", "Grand couteau"),
+               kw("Großes Messer mit breiter Klinge (Griff und Klinge)", "Large knife with a broad blade (handle and blade)",
+                  "Cuchillo grande de hoja ancha (mango y hoja)", "Coltello grande a lama larga (manico e lama)",
+                  "Grand couteau à lame large (manche et lame)"),
+               more(kw("großes Messer, Messer, Stichwaffe", "large knife, knife, blade, edged weapon", "cuchillo grande, cuchillo, hoja, arma blanca",
+                       "coltello grande, coltello, lama, arma bianca", "grand couteau, couteau, lame, arme blanche"), EV_KW),
+               "Großes Messer (SH-167): 25 x 3 cm, Griff und Klinge nebeneinander mit Fuge, die Klinge mit Spitze oben rechts.", 250, 30,
                filled=[(R(0.0, 0.15, 0.38, 0.85), "Griff"), (P([(0.4, 0.15), (0.84, 0.15), (1.0, 0.85), (0.4, 0.85)]), "Klinge")])
 
 
@@ -75,12 +76,12 @@ def footprints():
     pieces = sole(0.0, 0.0, 0.36, 0.78, True) + sole(0.64, 0.22, 1.0, 1.0, False)
     pieces[0] = (pieces[0][0], "linker Schuh: Ballen und Absatz")
     pieces[2] = (pieces[2][0], "rechter Schuh, einen halben Schritt voraus")
-    return obj("footprints", "Footprints", kw("Schuhspuren", "Footprints", "Huellas de calzado", "Impronte di scarpe", "Empreintes de pas"),
-               kw("Schuhspuren, ein Paar (Spitze oben)", "Footprints, a pair (toe up)", "Huellas de calzado, un par", "Impronte di scarpe, un paio",
-                  "Empreintes de pas, une paire"),
-               more(kw("Schuhspur, Fußspur, Spur, Abdruck", "footprint, shoe print, trace, track", "huella, pisada, rastro", "impronta, orma, traccia",
-                       "empreinte, trace de pas"), EV_KW),
-               "Schuhspuren (SH-167): 30 x 37 cm, zwei Sohlen aus Ballen und Absatz, die rechte einen halben Schritt voraus.", 300, 370,
+    return obj("footprints", "Footprints", kw("Schuhspuren Mann", "Male footprints", "Huellas de hombre", "Impronte da uomo", "Empreintes d'homme"),
+               kw("Schuhspuren eines Mannes, ein Paar (Spitze oben)", "Footprints of a man's shoes, a pair (toe up)",
+                  "Huellas de zapatos de hombre, un par", "Impronte di scarpe da uomo, un paio", "Empreintes de chaussures d'homme, une paire"),
+               more(kw("Schuhspur, Fußspur, Abdruck, Herrenschuh", "footprint, shoe print, track, men's shoe",
+                       "huella, pisada, rastro, hombre", "impronta, orma, traccia, uomo", "empreinte, trace de pas, homme"), EV_KW),
+               "Schuhspuren Mann (SH-167): 30 x 37 cm, zwei Sohlen aus Ballen und Absatz, die rechte einen halben Schritt voraus.", 300, 370,
                filled=pieces)
 
 
@@ -135,4 +136,6 @@ def camera_position():
     return m
 
 
-SYMBOLS = [marker(), camera_position(), footprints(), body_outline(), blood_pool(), pistol(), knife()]
+from common import line_only  # noqa: E402
+
+SYMBOLS = [marker(), camera_position(), footprints(), line_only(body_outline()), blood_pool(), pistol(), knife()]

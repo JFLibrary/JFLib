@@ -9,5 +9,5 @@ name.es: Almacén – Expedición y recepción
 name.it: Magazzino – Spedizione e ricevimento
 name.fr: Entrepôt – Expédition et réception
 category: building
-masters: loading_bay, roller_shutter, container_20, oil_tank
+masters: loading_bay, roller_shutter, container_20, oil_tank, dock_leveller, dock_lift, container_ramp, swing_door, swing_door_double, cold_room_door, sliding_gate, dock_seal, wheel_guide, safety_barrier, bollard, skip, gas_tank, container_40, container_crane, harbour_crane
 quick: 4

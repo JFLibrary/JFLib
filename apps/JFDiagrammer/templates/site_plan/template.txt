@@ -1,0 +1,33 @@
+# Erzeugt von templates/make_bld_templates.py (JD45) -- nicht von Hand ändern.
+# Lageplan (VL-63, JD45): A3 quer 1:200 (US: Tabloid, 1/16" = 1'-0"), Wände, Interessante Punkte, Ressourcen (Grenze),
+# Zutritt (Schranke), Lager und Anmerkungen; die Außenanlagen folgen in einer späteren Welle.
+template: Site Plan
+file: site_plan
+name.de: Lageplan
+name.en: Site Plan
+name.es: Plano de situación
+name.it: Planimetria
+name.fr: Plan de masse
+description.de: Lagepläne im Maßstab 1:200: Grundstück, Gebäude, Zufahrten, Pins für Orte und Nordpfeil.
+description.en: Site plans at 1:200: plot, buildings, entrances, pins for places and a north arrow.
+description.es: Planos de situación a escala 1:200: parcela, edificios, accesos, puntos de interés y norte.
+description.it: Planimetrie in scala 1:200: lotto, edifici, accessi, punti di interesse e nord.
+description.fr: Plans de masse à l'échelle 1:200 : parcelle, bâtiments, accès, points d'intérêt et nord.
+category: maps
+order: 86
+stencils: bld_structure, bld_poi, bld_resources, bld_access, bld_warehouse, annotations
+active: bld_poi
+starters: sample
+
+[PageSheet]
+PageWidth = 84000 mm
+PageHeight = 59400 mm
+PageScale = 1 mm
+DrawingScale = 200 mm
+DrawingScaleType = 4
+PageWidth.us = 3264 in
+PageHeight.us = 2112 in
+PageScale.us = 0.0625 in
+DrawingScale.us = 12 in
+DrawingScaleType.us = 1
+PrintPageOrientation = 2

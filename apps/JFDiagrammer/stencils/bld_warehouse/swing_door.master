@@ -1,0 +1,100 @@
+# Erzeugt von stencils/make_building.py (JD45) -- nicht von Hand ändern.
+# Pendeltür einflügelig (SH-191; Visio: „Schwingtür 1“): 1D quer über die Öffnung (1,26 m), Height = Wanddicke; der Flügel
+# als Strich senkrecht zur Wand über beide Wandflächen hinaus, je ein Viertelkreis zur anderen Laibung (Deutung von
+# DIN 1356-1, wie die Pendeltür in SH-212); Anschlag im Kontextmenü.
+master: Double-acting door
+name.de: Pendeltür einflügelig
+name.en: Double-acting door
+name.es: Puerta de vaivén
+name.it: Porta a vento
+name.fr: Porte va-et-vient
+prompt.de: Einflügelige Pendeltür nach DIN 1356: der Flügel schlägt zu beiden Seiten auf; rastet in eine Wand ein. Anschlag im Kontextmenü.
+prompt.en: Single-leaf double-acting door after DIN 1356: the leaf swings to both sides; snaps into a wall. Hinges in the context menu.
+prompt.es: Puerta de vaivén de una hoja según DIN 1356: abre hacia ambos lados; encaja en un muro. Bisagras en el menú contextual.
+prompt.it: Porta a vento a un'anta secondo DIN 1356: si apre da entrambi i lati; si inserisce in un muro. Cerniere nel menu contestuale.
+prompt.fr: Porte va-et-vient à un vantail selon DIN 1356 : s'ouvre des deux côtés ; s'insère dans un mur. Charnières dans le menu contextuel.
+keywords.de: Pendeltür, Schwingtür, Tür, Grundriss, Lager, Logistik, Versand, Warenannahme, Halle
+keywords.en: double-acting door, swing door, door, floor plan, warehouse, logistics, shipping, receiving, hall
+keywords.es: puerta de vaivén, puerta, plano, almacén, logística, expedición, recepción
+keywords.it: porta a vento, porta va e vieni, porta, pianta, magazzino, logistica, spedizione, ricevimento
+keywords.fr: porte va-et-vient, porte battante, porte, plan, entrepôt, logistique, expédition, réception
+scale: 1:50
+
+[Shape]
+BeginX = 120 mm
+BeginX.us = 6 in
+BeginY = 1200 mm
+BeginY.us = 48 in
+EndX = 1380 mm
+EndX.us = 56 in
+EndY = 1200 mm
+EndY.us = 48 in
+Height = 240 mm
+Height.us = 6 in
+FillForegnd = THEMEGUARD(THEMEVAL("Light"))
+FillPattern = 1
+ShdwPattern = 0
+BeginArrow = 0
+EndArrow = 0
+
+[User]
+# 1 Tür, 2 Fenster, 3 Öffnung (diagram_core::plan)
+JFD_Opening: Value = 1
+# Türenplan
+msvShapeCategories: Value = "Door"
+# Zeichnungseinheiten je Papiereinheit (Marken in Papiergröße)
+S: Value = ThePage!DrawingScale/ThePage!PageScale
+# Bänder am Ende (rechts) oder am Anfang
+Hx: Value = IF(Prop.HingeRight,Width,0)
+# Richtung von den Bändern zur anderen Laibung
+Sx: Value = IF(Prop.HingeRight,-1,1)
+
+# deckt die Wand in der Öffnung ab
+[Geometry]
+NoLine = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+# Laibungen
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = 0; Y = Height
+MoveTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+
+[Property]
+HingeRight: Type = 3
+            Label.de = "Anschlag rechts"
+            Label.en = "Hinges on the right"
+            Label.es = "Bisagras a la derecha"
+            Label.it = "Cerniere a destra"
+            Label.fr = "Charnières à droite"
+            Prompt.de = "Ja: die Bänder sitzen am Ende der Öffnung, sonst am Anfang"
+            Prompt.en = "Yes: the hinges sit at the end of the opening, else at its start"
+            Prompt.es = "Sí: las bisagras están al final de la abertura, si no al principio"
+            Prompt.it = "Sì: le cerniere sono alla fine dell'apertura, altrimenti all'inizio"
+            Prompt.fr = "Oui : les charnières sont à la fin de l'ouverture, sinon au début"
+            Value = FALSE
+
+[Actions]
+HingeRight: Action = SETF(GETREF(Prop.HingeRight),NOT(Prop.HingeRight))
+            Checked = Prop.HingeRight
+            Menu.de = "Anschlag wechseln"
+            Menu.en = "Flip hinges"
+            Menu.es = "Cambiar bisagras"
+            Menu.it = "Inverti cerniere"
+            Menu.fr = "Inverser les charnières"
+
+# Flügel (Strich über beide Seiten) und beide Aufschläge
+[Geometry]
+NoFill = TRUE
+MoveTo  X = User.Hx; Y = -Width
+LineTo  X = User.Hx; Y = Height+Width
+MoveTo  X = Width-User.Hx; Y = Height
+EllipticalArcTo  X = User.Hx; Y = Height+Width; A = User.Hx+User.Sx*Width*0.70711; B = Height+Width*0.70711; C = 0 deg; D = 1
+MoveTo  X = Width-User.Hx; Y = 0
+EllipticalArcTo  X = User.Hx; Y = -Width; A = User.Hx+User.Sx*Width*0.70711; B = -Width*0.70711; C = 0 deg; D = 1

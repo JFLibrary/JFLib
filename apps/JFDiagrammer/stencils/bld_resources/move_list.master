@@ -1,0 +1,81 @@
+# Erzeugt von stencils/make_building.py (JD45) -- nicht von Hand ändern.
+# Umzugsliste (SH-200): Textfeld, das die App aus den Personen (msvShapeCategories Person) der Seite füllt, eine
+# Zeile je Person mit ihrem Text (Name); auf dem Plan des neuen Stands zeigt sie, wer wohin zieht.  Visio zeigt den
+# zuletzt geschriebenen Text.
+master: Move list
+name.de: Umzugsliste
+name.en: Move list
+name.es: Lista de mudanza
+name.it: Elenco trasloco
+name.fr: Liste de déménagement
+prompt.de: Umzugsliste: Liste aller Personen der Seite mit Namen, etwa für einen Umzug; JFDiagrammer füllt sie beim Ablegen und Ändern.
+prompt.en: Move list: a list of all persons on the page by name, e.g. for a move; JFDiagrammer fills it when shapes are dropped or changed.
+prompt.es: Lista de mudanza: lista de todas las personas de la página; JFDiagrammer la rellena.
+prompt.it: Elenco trasloco: elenco di tutte le persone della pagina; JFDiagrammer lo compila.
+prompt.fr: Liste de déménagement: liste de toutes les personnes de la page ; JFDiagrammer la remplit.
+keywords.de: Umzugsliste, Bericht, Liste, Flächenplanung, Raumplan, Belegung, Inventar, Umzug
+keywords.en: Move list, report, list, space planning, room plan, occupancy, inventory, move
+keywords.es: Lista de mudanza, informe, lista, planificación de espacios, inventario, mudanza
+keywords.it: Elenco trasloco, rapporto, elenco, pianificazione degli spazi, inventario, trasloco
+keywords.fr: Liste de déménagement, rapport, liste, planification des espaces, inventaire, déménagement
+text.de: Umzugsliste
+text.en: Move list
+text.es: Lista de mudanza
+text.it: Elenco trasloco
+text.fr: Liste de déménagement
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 60 mm
+Width.us = 2.4 in
+Height = 20 mm
+Height.us = 0.8 in
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFontMatrix = 1
+ShdwPattern = 0
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+TxtHeight = Height
+TxtWidth = Width*0.9
+TxtPinX = Width*0.5
+TxtPinY = Height*0.5
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TopMargin = 1.5 mm
+TopMargin.us = 0.06 in
+LeftMargin = 2 mm
+LeftMargin.us = 0.08 in
+RightMargin = 2 mm
+RightMargin.us = 0.08 in
+BottomMargin = 0 pt
+VerticalAlign = 0
+BeginArrow = 0
+EndArrow = 0
+
+[Connection]
+Row  X = 0; Y = Height; DirX = 0; DirY = 0
+Row  X = Width; Y = Height; DirX = 0; DirY = 0
+
+[User]
+msvShapeCategories: Value = "Report"
+# die App füllt die Liste (legend.rs, lists)
+JFD_List: Value = "Person"
+
+[Character]
+Row  Size = 8 pt
+
+[Paragraph]
+Row  HorzAlign = 0
+
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0

@@ -1,21 +1,21 @@
 # Erzeugt von stencils/make_building.py (JD45) -- nicht von Hand ändern.
-# Messer (SH-167): 25 x 3 cm, Griff und Klinge nebeneinander mit Fuge, die Klinge mit Spitze oben rechts.
+# Großes Messer (SH-167): 25 x 3 cm, Griff und Klinge nebeneinander mit Fuge, die Klinge mit Spitze oben rechts.
 master: Knife
-name.de: Messer
-name.en: Knife
-name.es: Cuchillo
-name.it: Coltello
-name.fr: Couteau
-prompt.de: Messer (Griff und Klinge), in echter Größe.
-prompt.en: Knife (handle and blade), in real size.
-prompt.es: Cuchillo (mango y hoja), a tamaño real.
-prompt.it: Coltello (manico e lama), in scala reale.
-prompt.fr: Couteau (manche et lame), en taille réelle.
-keywords.de: Messer, Klinge, Stichwaffe, Tatort, Tatortskizze, Spurensicherung, Beweis, Beweismittel
-keywords.en: knife, blade, edged weapon, crime scene, crime scene sketch, forensics, evidence
-keywords.es: cuchillo, hoja, arma blanca, escena del crimen, croquis, pruebas, policía científica
-keywords.it: coltello, lama, arma bianca, scena del crimine, schizzo, prove, rilievi
-keywords.fr: couteau, lame, arme blanche, scène de crime, croquis, preuves, police scientifique
+name.de: Großes Messer
+name.en: Large knife
+name.es: Cuchillo grande
+name.it: Coltello grande
+name.fr: Grand couteau
+prompt.de: Großes Messer mit breiter Klinge (Griff und Klinge), in echter Größe.
+prompt.en: Large knife with a broad blade (handle and blade), in real size.
+prompt.es: Cuchillo grande de hoja ancha (mango y hoja), a tamaño real.
+prompt.it: Coltello grande a lama larga (manico e lama), in scala reale.
+prompt.fr: Grand couteau à lame large (manche et lame), en taille réelle.
+keywords.de: großes Messer, Messer, Stichwaffe, Tatort, Tatortskizze, Spurensicherung, Beweis, Beweismittel
+keywords.en: large knife, knife, blade, edged weapon, crime scene, crime scene sketch, forensics, evidence
+keywords.es: cuchillo grande, cuchillo, hoja, arma blanca, escena del crimen, croquis, pruebas, policía científica
+keywords.it: coltello grande, coltello, lama, arma bianca, scena del crimine, schizzo, prove, rilievi
+keywords.fr: grand couteau, couteau, lame, arme blanche, scène de crime, croquis, preuves, police scientifique
 scale: 1:50
 
 [Shape]

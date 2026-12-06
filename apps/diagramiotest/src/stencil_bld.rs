@@ -11,7 +11,9 @@
 //   stencils/bld/camera the camera's box is its field of view (range, angle) and only the camera without it
 //   stencils/bld/stairs the straight stair's text gives its risers and going from the shape data
 //   stencils/bld/dock   a door of SH-212 dropped on a wall snaps into it
-//   stencils/bld/report the room report lists the rooms of the page
+//
+//   diagramiotest --write-jd45-gegenprobe DIR   the files of the Visio counter-check: the stencils, the templates of
+//                       VL-63 and their starters, the probe sheet, every master (a page per stencil at 1:50)
 //
 //   diagramiotest --write-jd45-probe DIR      probeblatt-jd45.vsdx and a PNG per page: structure and building
 //                       core at 1:50, warehouse and plant at 1:50, a crime scene at 1:20, the plan symbols, a
@@ -535,7 +537,339 @@ pub fn run(h: &mut H) {
         return;
     }
     drop_all(h, &docs);
+    actions(h, &docs);
+    paper_real(h, &docs);
+    camera(h, &docs);
+    stairs(h, &docs);
+    dock(h, &docs);
 }
+
+// ---------------------------------------------------------------- behaviour
+
+fn master_shape(doc: &Document, m: diagram_core::MasterRef) -> Option<ShapeRef> {
+    doc.master(m).and_then(|x| x.master_shape()).map(|slot| ShapeRef { owner: Owner::Master(m), slot })
+}
+
+// the rows of a shape's Actions section that do something (not a list's parent row with Action 0)
+fn action_rows(doc: &Document, s: ShapeRef) -> Vec<String> {
+    let mut out = Vec::new();
+    let (Some(sec), Some(act)) = (doc.sym("Actions"), doc.sym("Action")) else { return out };
+    for r in doc.rows(SheetRef::Shape(s), SecKey::one(sec)) {
+        let RowKey::Named(n) = r.key else { continue };
+        let a = CellAddr::row(SecKey::one(sec), r.key, act);
+        let r = doc.resolve(SheetRef::Shape(s), &a);
+        if !r.cell.is_some_and(|c| matches!(c.formula, diagram_core::Formula::Expr(f) if doc.str(f).contains("SETF"))) {
+            continue;
+        }
+        out.push(String::from(doc.str(n)));
+    }
+    out
+}
+
+fn user_num(doc: &Document, s: ShapeRef, n: &str) -> Option<f64> {
+    let (sec, row, val) = (doc.sym("User")?, doc.sym(n)?, doc.sym("Value")?);
+    doc.resolve(SheetRef::Shape(s), &CellAddr::row(SecKey::one(sec), RowKey::Named(row), val)).num()
+}
+
+// a page at 1:scale (A3) with one instance of `nu` from `src` at (x, y) drawing mm
+fn one_at(src: &Document, nu: &str, scale: f64) -> Option<(Document, PageRef, ShapeRef)> {
+    let (mut doc, page) = sheet_doc(420.0 * scale, 297.0 * scale)?;
+    {
+        let mut tx = doc.transaction("scale");
+        set_single(&mut tx, SheetRef::Page(page), "DrawingScale", scale * MM, Some(Unit::Millimeters));
+        set_single(&mut tx, SheetRef::Page(page), "DrawingScaleType", if scale == 1.0 { 0.0 } else { 4.0 }, None);
+        let _ = tx.commit();
+    }
+    let mut tx = doc.transaction("one");
+    let mut eng = crate::stencil_software::metrics_engine();
+    let s = at(&mut tx, &mut eng, src, page, nu, (210.0 * scale, 148.0 * scale), (0.0, 0.0), None)?;
+    let _ = tx.commit();
+    Some((doc, page, s))
+}
+
+// every context menu row on a fresh instance: no error values
+fn actions(h: &mut H, docs: &[(&str, Document)]) {
+    let mut n = 0;
+    let mut bad_rows = Vec::new();
+    for (folder, src) in docs {
+        if !FOLDERS.contains(folder) {
+            continue;
+        }
+        for m in src.masters() {
+            let nu = MasterTexts::of(src, m).name_u;
+            let Some(ms) = master_shape(src, m) else { continue };
+            let rows = action_rows(src, ms);
+            if rows.is_empty() {
+                continue;
+            }
+            let Some((doc0, _, s)) = one_at(src, &nu, 50.0) else { continue };
+            for row in rows {
+                n += 1;
+                let mut doc = doc0.clone();
+                let mut tx = doc.transaction("act");
+                let mut eng = crate::stencil_software::metrics_engine();
+                act(&mut tx, &mut eng, s, &row);
+                let _ = tx.commit();
+                let (_, _, bad) = crate::stencil_shapes::engine_state(&doc);
+                let bad: Vec<String> = bad.into_iter().filter(|b| !crate::stencil_plans::env_dependent(b)).collect();
+                if !bad.is_empty() {
+                    bad_rows.push(format!("{nu}/{row}: {bad:?}"));
+                }
+            }
+        }
+    }
+    h.check("stencils/bld/actions", bad_rows.is_empty() && n >= 10, format!("{n} context menu rows, errors {bad_rows:?}"));
+}
+
+// a paper symbol keeps its size on paper at 1:100, a real thing its real size
+fn paper_real(h: &mut H, docs: &[(&str, Document)]) {
+    let (Some(fire), Some(core)) = (find(docs, "bld_fire"), find(docs, "bld_core")) else { return };
+    let w_sym = one_at(fire, "Smoke detector", 100.0).map(|(d, _, s)| single(&d, s, "Width") / MM).unwrap_or(0.0);
+    let w_lift = one_at(core, "Lift", 100.0).map(|(d, _, s)| single(&d, s, "Width") / MM).unwrap_or(0.0);
+    h.check("stencils/bld/paper", (w_sym - 800.0).abs() < 1.0 && (w_lift - 1600.0).abs() < 1.0, format!("smoke detector {w_sym:.0} mm (want 800 = 8 mm on paper), lift {w_lift:.0} mm (want 1600)"));
+}
+
+// the camera's box is its field of view; without it only the camera
+fn camera(h: &mut H, docs: &[(&str, Document)]) {
+    let Some(v) = find(docs, "bld_video") else { return };
+    let Some((mut doc, _, s)) = one_at(v, "Camera", 100.0) else {
+        h.check("stencils/bld/camera", false, String::from("no camera"));
+        return;
+    };
+    let mut tx = doc.transaction("camera");
+    let mut eng = crate::stencil_software::metrics_engine();
+    prop_num(&mut tx, &mut eng, s, "Range", 12000.0 * MM, Some(Unit::Meters));
+    prop_num(&mut tx, &mut eng, s, "ViewAngle", 60.0, None);
+    let (w1, h1) = (single(tx.doc(), s, "Width") / MM, single(tx.doc(), s, "Height") / MM);
+    act(&mut tx, &mut eng, s, "ShowView");
+    let (w2, h2) = (single(tx.doc(), s, "Width") / MM, single(tx.doc(), s, "Height") / MM);
+    let _ = tx.commit();
+    // 7 mm and 4 mm of camera on paper at 1:100; the field 12 m long and 2 x 12 m x sin 30° = 12 m wide
+    let ok = (w1 - 12700.0).abs() < 2.0 && (h1 - 12000.0).abs() < 2.0 && (w2 - 700.0).abs() < 2.0 && (h2 - 400.0).abs() < 2.0;
+    h.check("stencils/bld/camera", ok, format!("with the field {w1:.0} x {h1:.0} mm (want 12700 x 12000), without {w2:.0} x {h2:.0} mm (want 700 x 400)"));
+}
+
+// the straight stair's text gives its risers, riser and going
+fn stairs(h: &mut H, docs: &[(&str, Document)]) {
+    let Some(c) = find(docs, "bld_core") else { return };
+    let Some((mut doc, _, s)) = one_at(c, "Straight stair", 50.0) else { return };
+    let mut tx = doc.transaction("stairs");
+    let mut eng = crate::stencil_software::metrics_engine();
+    prop_num(&mut tx, &mut eng, s, "Steps", 12.0, None);
+    let t = diagram_core::field::plain(tx.doc(), s);
+    let n = user_num(tx.doc(), s, "N").unwrap_or(0.0);
+    let _ = tx.commit();
+    // 4.20 m / 12 = 35 cm going
+    h.check("stencils/bld/stairs", n == 12.0 && t.contains("12") && t.contains("17") && t.contains("35"), format!("N {n}, text {t:?}"));
+}
+
+// a door of SH-212 dropped on a wall snaps into it and takes its thickness
+fn dock(h: &mut H, docs: &[(&str, Document)]) {
+    let Some(sx) = find(docs, "bld_structure") else { return };
+    let Some((mut doc, page)) = sheet_doc(420.0 * 50.0, 297.0 * 50.0) else { return };
+    {
+        let mut tx = doc.transaction("scale");
+        set_single(&mut tx, SheetRef::Page(page), "DrawingScale", 50.0 * MM, Some(Unit::Millimeters));
+        set_single(&mut tx, SheetRef::Page(page), "DrawingScaleType", 4.0, None);
+        let _ = tx.commit();
+    }
+    let mut tx = doc.transaction("dock");
+    let mut eng = crate::stencil_software::metrics_engine();
+    let mut fails = Vec::new();
+    let Some(wall) = line(&mut tx, &mut eng, sx, page, "Exterior wall", (1000.0, 5000.0), (25000.0, 5000.0)) else { return };
+    let mut x = 1500.0;
+    let names: Vec<String> = sx
+        .masters()
+        .filter_map(|m| {
+            let ms = master_shape(sx, m)?;
+            user_num(sx, ms, "JFD_Opening").map(|_| MasterTexts::of(sx, m).name_u)
+        })
+        .collect();
+    for nu in &names {
+        let Some(o) = line(&mut tx, &mut eng, sx, page, nu, (x, 5000.0), (x + 1000.0, 5000.0)) else {
+            fails.push(format!("{nu}: no drop"));
+            continue;
+        };
+        let fit = plan::dock(&mut tx, &mut eng, Owner::Page(page), o, 50.0 * MM);
+        recalc(&mut tx, &mut eng, o);
+        let thick = single(tx.doc(), o, "Height") / MM;
+        if !matches!(fit, Ok(Some(_))) || (thick - 365.0).abs() > 0.5 {
+            fails.push(format!("{nu}: docked {:?}, height {thick:.1}", fit.map(|f| f.is_some())));
+        }
+        x += 1100.0;
+    }
+    let _ = wall;
+    let _ = tx.commit();
+    h.check("stencils/bld/dock", fails.is_empty() && names.len() >= 15, format!("{} openings, failed {fails:?}", names.len()));
+}
+
+// ---------------------------------------------------------------- the Visio counter-check
+
+/// every master of the stencils at 1:50 (A2 landscape), a page per stencil and further pages where one is full; a
+/// door or window in a short wall
+fn all_shapes_doc(docs: &[(&'static str, Document)]) -> Option<(Document, bool, Vec<String>)> {
+    let mut ok = true;
+    let st = crate::stencil_business::built("standard").ok()?;
+    let sx = find(docs, "bld_structure")?;
+    // the layout first (paper mm): per master its page (of its stencil), the middle of its box and its size
+    struct Item {
+        folder: &'static str,
+        sheet: usize,
+        m: diagram_core::MasterRef,
+        c: (f64, f64),
+        w: f64,
+        hh: f64,
+        top: f64,
+    }
+    let (left, right, top0) = (12.0, 582.0, 405.0);
+    let mut items: Vec<Item> = Vec::new();
+    let mut sheets: Vec<(&'static str, usize)> = Vec::new();
+    for (folder, src) in docs.iter() {
+        if !FOLDERS.contains(folder) {
+            continue;
+        }
+        let (mut x, mut top, mut row_h, mut sheet) = (left, top0, 0.0f64, 0usize);
+        sheets.push((*folder, 0));
+        for m in src.masters() {
+            let Some(ms) = master_shape(src, m) else { continue };
+            let one_d = glue::is_one_d(src, ms);
+            let scale = 1.0 / master_scale(src, m);
+            let (w, hh) = if one_d { (60.0, 12.0) } else { (single(src, ms, "Width") / MM * scale, single(src, ms, "Height") / MM * scale) };
+            let (w, hh) = (w.clamp(12.0, 220.0), hh.clamp(8.0, 140.0));
+            if x + w > right {
+                x = left;
+                top -= row_h + 16.0;
+                row_h = 0.0;
+            }
+            if top - hh - 8.0 < 5.0 {
+                sheet += 1;
+                sheets.push((*folder, sheet));
+                x = left;
+                top = top0;
+                row_h = 0.0;
+            }
+            items.push(Item { folder, sheet, m, c: (x + w * 0.5, top - hh * 0.5), w, hh, top });
+            x += w.max(40.0) + 10.0;
+            row_h = row_h.max(hh);
+        }
+    }
+    // the pages
+    let mut doc = vsdx::new_document(DocKind::Drawing, Measure::Metric);
+    let mut tags = Vec::new();
+    let mut pages: Vec<((&'static str, usize), PageRef)> = Vec::new();
+    for (k, &(folder, sheet)) in sheets.iter().enumerate() {
+        let Some(src) = find(docs, folder) else { continue };
+        let title = String::from(diagram_core::instance::StencilTexts::of(src).name(0));
+        let (name, tag) = if sheet == 0 { (title, String::from(folder)) } else { (format!("{title} {}", sheet + 1), format!("{folder}-{}", sheet + 1)) };
+        let Some(p) = add_page(&mut doc, k == 0, &name, 594.0, 420.0, 50.0) else {
+            ok = false;
+            continue;
+        };
+        tags.push(tag);
+        pages.push(((folder, sheet), p));
+    }
+    netlab(&mut doc);
+    let mut tx = doc.transaction("Alle Shapes");
+    let mut eng = crate::stencil_software::metrics_engine();
+    for it in &items {
+        let Some(src) = find(docs, it.folder) else { continue };
+        let Some(&(_, page)) = pages.iter().find(|(k, _)| *k == (it.folder, it.sheet)) else { continue };
+        let Some(ms) = master_shape(src, it.m) else { continue };
+        let t = MasterTexts::of(src, it.m);
+        let one_d = glue::is_one_d(src, ms);
+        let opening = user_num(src, ms, "JFD_Opening").is_some();
+        let (cx, cy) = it.c;
+        let s = if one_d {
+            if opening {
+                line(&mut tx, &mut eng, sx, page, "Wall", ((cx - 30.0) * 50.0, cy * 50.0), ((cx + 30.0) * 50.0, cy * 50.0));
+            }
+            line(&mut tx, &mut eng, src, page, &t.name_u, ((cx - 20.0) * 50.0, cy * 50.0), ((cx + 20.0) * 50.0, cy * 50.0))
+        } else {
+            at(&mut tx, &mut eng, src, page, &t.name_u, (cx * 50.0, cy * 50.0), (0.0, 0.0), None)
+        };
+        let Some(s) = s else {
+            ok = false;
+            continue;
+        };
+        if opening {
+            let _ = plan::dock(&mut tx, &mut eng, Owner::Page(page), s, 50.0 * MM);
+            recalc(&mut tx, &mut eng, s);
+        }
+        put(&mut tx, &st, page, "Text box", (cx * 50.0, (it.top - it.hh - 5.0) * 50.0), (it.w.max(40.0) * 50.0, 250.0), Some(&t.names[0]), &crate::stencil_business::centred);
+    }
+    let _ = tx.commit();
+    Some((doc, ok, tags))
+}
+
+// the master's scale for the layout: real things (wider than 100 mm, master pages at 1:50) or paper symbols
+fn master_scale(src: &Document, m: diagram_core::MasterRef) -> f64 {
+    let w = master_shape(src, m).map(|s| single(src, s, "Width") / MM).unwrap_or(0.0);
+    if w > 100.0 { 50.0 } else { 1.0 }
+}
+
+/// diagramiotest --write-jd45-gegenprobe DIR
+pub fn gegenprobe(dir: &str) -> i32 {
+    let mut ok = true;
+    let _ = plat::fs::mkdir_private(&format!("{dir}/schablonen"));
+    for folder in FOLDERS {
+        for m in [Measure::Metric, Measure::Us] {
+            match stencil::build_vssx(&files_of("stencils", folder), m) {
+                Ok((b, bytes)) => ok &= plat::write_file(&format!("{dir}/schablonen/{}", b.vssx_name()), &bytes),
+                Err(e) => {
+                    out(&format!("error: stencils/{folder}/{e}\n"));
+                    ok = false;
+                }
+            }
+        }
+    }
+    let _ = plat::fs::mkdir_private(&format!("{dir}/vorlagen"));
+    for m in [Measure::Metric, Measure::Us] {
+        let Ok(st) = crate::templates::stencils(m) else {
+            out("error: the stencils do not build\n");
+            return 1;
+        };
+        for (folder, r) in crate::templates::build_all(m, &st) {
+            if !TEMPLATES.contains(&folder) {
+                continue;
+            }
+            let Ok(forms) = r else {
+                out(&format!("error: templates/{folder}\n"));
+                ok = false;
+                continue;
+            };
+            for (b, bytes) in forms {
+                ok &= plat::write_file(&format!("{dir}/vorlagen/{}", b.vstx_name()), &bytes);
+                let (Some(starter), Measure::Metric) = (b.starter.as_ref(), m) else { continue };
+                let Ok(l) = diagram_io::vsdx::read(&bytes, &diagram_io::vsdx::Limits::VSDX) else {
+                    ok = false;
+                    continue;
+                };
+                let mut doc = l.doc;
+                diagram_io::template::to_drawing(&mut doc, 0);
+                let Some(page) = doc.pages().next() else { continue };
+                let name = format!("JD45-{folder}-{starter}");
+                ok &= crate::stencil_business::save(&doc, &format!("{dir}/{name}.vsdx"));
+                ok &= render_page(&mut doc, page, &format!("{dir}/{name}.png"), 110.0);
+            }
+        }
+    }
+    match probe_doc() {
+        Some(doc) => ok &= crate::stencil_business::save(&doc, &format!("{dir}/JD45-Probeblatt.vsdx")),
+        None => ok = false,
+    }
+    let docs = all_built();
+    let Some((mut doc, good, tags)) = all_shapes_doc(&docs) else { return 1 };
+    ok &= good;
+    ok &= crate::stencil_business::save(&doc, &format!("{dir}/JD45-Alle-Shapes.vsdx"));
+    let pages: Vec<PageRef> = doc.pages().collect();
+    for (&p, tag) in pages.iter().zip(&tags) {
+        ok &= render_page(&mut doc, p, &format!("{dir}/JD45-Alle-Shapes-{tag}.png"), 110.0);
+    }
+    if ok { 0 } else { 1 }
+}
+
+/// the templates of VL-63 (JD45)
+pub(crate) const TEMPLATES: [&str; 5] = ["ceiling_plan", "site_plan", "space_plan", "plant_layout", "security_plan"];
 
 // every master dropped in French at 1:50 and recalculated: no error values, nothing kept
 fn drop_all(h: &mut H, docs: &[(&str, Document)]) {

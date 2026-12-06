@@ -1,0 +1,70 @@
+# Erzeugt von stencils/make_building.py (JD45) -- nicht von Hand ändern.
+# Waschtisch mit Unterschrank (SH-180; Visio: „Unterbausp…“): 80 x 50 cm, Platte mit Becken (Loch, darin der Ablauf
+# als Linie), vorn der Unterschrank als Streifen mit Fuge.
+master: Vanity unit
+name.de: Waschtisch mit Unterschrank
+name.en: Vanity unit
+name.es: Mueble de lavabo
+name.it: Mobile lavabo
+name.fr: Meuble vasque
+prompt.de: Waschtisch mit Unterschrank an der Wand (oben), in echter Größe.
+prompt.en: Vanity unit at the wall (top), in real size.
+prompt.es: Mueble de lavabo junto a la pared, a tamaño real.
+prompt.it: Mobile lavabo a parete, in scala reale.
+prompt.fr: Meuble vasque contre le mur, en taille réelle.
+keywords.de: Waschtisch, Unterschrank, Waschbecken, Bad, Sanitär, Bad, WC-Anlage, Gebäudekern, DIN 18022
+keywords.en: vanity, washbasin cabinet, basin, bathroom, sanitary, bathroom, washroom, building core
+keywords.es: mueble de lavabo, lavabo, sanitario, baño, aseos
+keywords.it: mobile lavabo, lavabo, sanitario, bagno, servizi
+keywords.fr: meuble vasque, lavabo, sanitaire, salle de bains, toilettes
+scale: 1:50
+
+[Shape]
+Width = 800 mm
+Width.us = 31.49606 in
+Height = 500 mm
+Height.us = 19.68504 in
+
+[User]
+# Zeichnungseinheiten je Papiereinheit (Marken in Papiergröße)
+S: Value = ThePage!DrawingScale/ThePage!PageScale
+# Fuge zwischen Flächen, 1 mm auf dem Papier
+J: Value = 1 mm*User.S
+   Value.us = 0.04 in*User.S
+
+[Connection]
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = Width*0.5; Y = Height*0.5; DirX = 0; DirY = 0
+
+# Platte mit Becken
+[Geometry]
+MoveTo  X = 0; Y = Height*0.12
+LineTo  X = Width; Y = Height*0.12
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = Height*0.12
+MoveTo  X = Width*0.22; Y = Height*0.3
+LineTo  X = Width*0.78; Y = Height*0.3
+LineTo  X = Width*0.82; Y = Height*0.55
+LineTo  X = Width*0.78; Y = Height*0.8
+LineTo  X = Width*0.22; Y = Height*0.8
+LineTo  X = Width*0.18; Y = Height*0.55
+LineTo  X = Width*0.22; Y = Height*0.3
+
+# Unterschrank (Front)
+[Geometry]
+MoveTo  X = Width*0.04; Y = 0
+LineTo  X = Width*0.96; Y = 0
+LineTo  X = Width*0.96; Y = Height*0.09
+LineTo  X = Width*0.04; Y = Height*0.09
+LineTo  X = Width*0.04; Y = 0
+
+# Ablauf
+[Geometry]
+NoFill = TRUE
+Ellipse  X = Width*0.5; Y = Height*0.55; A = Width*0.5+Width*0.03; B = Height*0.55; C = Width*0.5; D = Height*0.55+Width*0.03
+
+# Armatur
+[Geometry]
+NoFill = TRUE
+Ellipse  X = Width*0.5; Y = Height*0.9; A = Width*0.5+Width*0.03; B = Height*0.9; C = Width*0.5; D = Height*0.9+Width*0.03

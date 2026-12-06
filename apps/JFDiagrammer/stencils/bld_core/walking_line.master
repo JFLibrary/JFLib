@@ -1,0 +1,63 @@
+# Erzeugt von stencils/make_building.py (JD45) -- nicht von Hand ändern.
+# Lauflinie (SH-180; Visio: „Treppenric…“): 1D-Linie in echter Länge, am Anfang ein Kreis, am Ende ein offener Pfeil in
+# Papiergröße (User.S); Linie aus der Verbinder-Liste wie die Plansymbole.
+master: Walking line
+name.de: Lauflinie
+name.en: Walking line
+name.es: Línea de huella
+name.it: Linea di passo
+name.fr: Ligne de foulée
+prompt.de: Lauflinie einer Treppe nach DIN 1356: Kreis am Antritt, Pfeil am Austritt (nach oben); ziehen Sie die Enden.
+prompt.en: Walking line of a stair after DIN 1356: circle at the first step, arrow at the last (upwards); drag the ends.
+prompt.es: Línea de huella según DIN 1356: círculo al inicio, flecha al final.
+prompt.it: Linea di passo secondo DIN 1356: cerchio all'inizio, freccia alla fine.
+prompt.fr: Ligne de foulée selon DIN 1356 : cercle au départ, flèche à l'arrivée.
+keywords.de: Lauflinie, Laufrichtung, Treppenrichtung, Pfeil, Treppe, Stufen, Lauflinie, Treppenhaus, Gebäudekern, DIN 1356
+keywords.en: walking line, direction of travel, stair arrow, stairs, staircase, steps, walking line, building core
+keywords.es: línea de huella, dirección, escalera, peldaños, línea de huella, núcleo
+keywords.it: linea di passo, direzione, scala, gradini, linea di passo, nucleo
+keywords.fr: ligne de foulée, sens de montée, escalier, marches, ligne de foulée, noyau
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+scale: 1:50
+
+[Shape]
+BeginX = 120 mm
+BeginX.us = 6 in
+BeginY = 200 mm
+BeginY.us = 8 in
+EndX = 3120 mm
+EndX.us = 126 in
+EndY = 200 mm
+EndY.us = 8 in
+Height = 0 mm
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+
+[User]
+# Zeichnungseinheiten je Papiereinheit (Marken in Papiergröße)
+S: Value = ThePage!DrawingScale/ThePage!PageScale
+
+# Linie
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0.8 mm*User.S; Y = 0
+LineTo  X = Width; Y = 0
+
+# Antritt
+[Geometry]
+NoFill = TRUE
+Ellipse  X = 0; Y = 0; A = 0+0.8 mm*User.S; B = 0; C = 0; D = 0+0.8 mm*User.S
+
+# Austritt
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width-1.6 mm*User.S*(1)+1.6 mm*User.S*0.45*(0); Y = 0-1.6 mm*User.S*(0)+1.6 mm*User.S*0.45*(1)
+LineTo  X = Width; Y = 0
+LineTo  X = Width-1.6 mm*User.S*(1)-1.6 mm*User.S*0.45*(0); Y = 0-1.6 mm*User.S*(0)-1.6 mm*User.S*0.45*(1)

@@ -1,0 +1,103 @@
+# Erzeugt von stencils/make_building.py (JD45) -- nicht von Hand ändern.
+# Kommissionierwagen (SH-198; Visio: „Sammelhubwagen“; Deutung: Horizontal-Kommissionierer, ein Niederhubwagen mit
+# Fahrerstand): 3,70 x 0,80 m; Antrieb, Fahrerstand mit Standfläche (Linie), Lastschutzgitter und die Gabel (2,40 m) für
+# zwei Paletten hintereinander, die Teilung als Linie; nebeneinander mit Fugen.
+master: Low-level order picker
+name.de: Kommissionierwagen
+name.en: Low-level order picker
+name.es: Recogepedidos de bajo nivel
+name.it: Commissionatore orizzontale
+name.fr: Préparateur de commandes au sol
+prompt.de: Horizontal-Kommissionierer von oben: Antrieb, Fahrerstand, Lastschutzgitter und lange Gabel für zwei Paletten rechts, in echter Größe.
+prompt.en: Low-level order picker from above: drive unit, operator platform, load backrest and long forks for two pallets on the right, in real size.
+prompt.es: Recogepedidos de bajo nivel visto desde arriba: motor, plataforma, respaldo de carga, horquillas largas para dos palés, a tamaño real.
+prompt.it: Commissionatore orizzontale visto dall'alto: trazione, pedana, griglia reggicarico, forche lunghe per due pallet, in scala reale.
+prompt.fr: Préparateur de commandes au sol vu de dessus : moteur, plateforme, dosseret, longues fourches pour deux palettes, en taille réelle.
+keywords.de: Kommissionierwagen, Sammelhubwagen, Horizontalkommissionierer, Kommissionierung, Lager, Intralogistik, Fabrik, Halle, Fabrikplan
+keywords.en: order picker, low-level picker, picking truck, warehouse, intralogistics, plant, factory, hall, plant layout
+keywords.es: recogepedidos, preparación de pedidos, almacén, logística interna, fábrica, nave
+keywords.it: commissionatore, preparazione ordini, magazzino, logistica interna, fabbrica, capannone
+keywords.fr: préparateur, préparation de commandes, entrepôt, intralogistique, usine, hall
+scale: 1:50
+
+[Shape]
+Width = 3700 mm
+Width.us = 145.66929 in
+Height = 800 mm
+Height.us = 31.49606 in
+
+[User]
+# Zeichnungseinheiten je Papiereinheit (Marken in Papiergröße)
+S: Value = ThePage!DrawingScale/ThePage!PageScale
+# Fuge zwischen Flächen, 1 mm auf dem Papier
+J: Value = 1 mm*User.S
+   Value.us = 0.04 in*User.S
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 0
+Row  X = Width; Y = Height*0.5; DirX = 0; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = 0
+Row  X = 0; Y = Height*0.5; DirX = 0; DirY = 0
+
+# Antrieb
+[Geometry]
+MoveTo  X = 0; Y = Height*0.15
+LineTo  X = Width*0.04; Y = 0
+LineTo  X = Width*0.17; Y = 0
+LineTo  X = Width*0.17; Y = Height
+LineTo  X = Width*0.04; Y = Height
+LineTo  X = 0; Y = Height*0.85
+LineTo  X = 0; Y = Height*0.15
+
+# Fahrerstand
+[Geometry]
+MoveTo  X = Width*0.184; Y = Height*0.04
+LineTo  X = Width*0.3; Y = Height*0.04
+LineTo  X = Width*0.3; Y = Height*0.96
+LineTo  X = Width*0.184; Y = Height*0.96
+LineTo  X = Width*0.184; Y = Height*0.04
+
+# Lastschutzgitter
+[Geometry]
+MoveTo  X = Width*0.314; Y = 0
+LineTo  X = Width*0.334; Y = 0
+LineTo  X = Width*0.334; Y = Height
+LineTo  X = Width*0.314; Y = Height
+LineTo  X = Width*0.314; Y = 0
+
+# Zinke
+[Geometry]
+MoveTo  X = Width*0.348; Y = Height*0.11
+LineTo  X = Width*0.988; Y = Height*0.11
+LineTo  X = Width; Y = Height*0.176
+LineTo  X = Width; Y = Height*0.264
+LineTo  X = Width*0.988; Y = Height*0.33
+LineTo  X = Width*0.348; Y = Height*0.33
+LineTo  X = Width*0.348; Y = Height*0.11
+
+# Zinke
+[Geometry]
+MoveTo  X = Width*0.348; Y = Height*0.67
+LineTo  X = Width*0.988; Y = Height*0.67
+LineTo  X = Width; Y = Height*0.736
+LineTo  X = Width; Y = Height*0.824
+LineTo  X = Width*0.988; Y = Height*0.89
+LineTo  X = Width*0.348; Y = Height*0.89
+LineTo  X = Width*0.348; Y = Height*0.67
+
+# Standfläche
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.2; Y = Height*0.2
+LineTo  X = Width*0.285; Y = Height*0.2
+LineTo  X = Width*0.285; Y = Height*0.8
+LineTo  X = Width*0.2; Y = Height*0.8
+LineTo  X = Width*0.2; Y = Height*0.2
+
+# Teilung für zwei Paletten
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.674; Y = Height*0.11
+LineTo  X = Width*0.674; Y = Height*0.33
+MoveTo  X = Width*0.674; Y = Height*0.67
+LineTo  X = Width*0.674; Y = Height*0.89

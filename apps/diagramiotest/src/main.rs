@@ -54,6 +54,8 @@
 //                                         engineering stencils, a pneumatic circuit and a part drawing
 //   diagramiotest --write-jd45-overview DIR [--folder F]   (JD45) every master of the building, security
 //                                         and factory stencils (stencil_bld.rs)
+//   diagramiotest --write-jd45-gegenprobe DIR   (JD45) the stencils, the templates of VL-63, the probe sheet and
+//                                         every master for the Visio counter-check (stencil_bld.rs)
 //   diagramiotest --write-jd45-probe DIR   (JD45) probeblatt-jd45.vsdx and a PNG per page: things at 1:50,
 //                                         plan symbols, a floor plan at 1:100 (stencil_bld.rs)
 //   diagramiotest --write-jd30-probe DIR   (JD30) probeblatt-jd30.png and .vsdx: the electrical
@@ -680,6 +682,10 @@ fn run() -> i32 {
     if let Some(dir) = arg(&args, "--write-jd45-overview") {
         // (JD45) <folder>-alle.png and -alle-kontrast.png of the building stencils
         return stencil_bld::overview(&dir, arg(&args, "--folder").as_deref());
+    }
+    if let Some(dir) = arg(&args, "--write-jd45-gegenprobe") {
+        // (JD45) the files of the Visio counter-check of the building stencils
+        return stencil_bld::gegenprobe(&dir);
     }
     if let Some(dir) = arg(&args, "--write-jd45-probe") {
         // (JD45) probeblatt-jd45.vsdx and a PNG per page

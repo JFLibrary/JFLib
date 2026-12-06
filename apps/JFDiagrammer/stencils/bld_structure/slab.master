@@ -1,0 +1,71 @@
+# Erzeugt von stencils/make_building.py (JD45) -- nicht von Hand ändern.
+# Bodenplatte (SH-212; Visio: „Platte“): Rechteck in echter Größe, gestrichelt (verdeckt unter der Schnittebene,
+# DIN 1356-1), ohne Füllung; Text „Platte d = 25 cm“ aus Prop.Thickness.
+master: Slab
+name.de: Bodenplatte
+name.en: Slab
+name.es: Losa
+name.it: Platea
+name.fr: Dalle
+prompt.de: Bodenplatte oder Fundament unter der Schnittebene: gestrichelter Umriss, der Text nennt die Dicke.
+prompt.en: Slab or foundation below the section plane: dashed outline, the text gives the thickness.
+prompt.es: Losa o cimentación bajo el plano de corte: contorno discontinuo, el texto indica el espesor.
+prompt.it: Platea o fondazione sotto il piano di sezione: contorno tratteggiato, il testo indica lo spessore.
+prompt.fr: Dalle ou fondation sous le plan de coupe : contour en tirets, le texte indique l'épaisseur.
+keywords.de: Bodenplatte, Platte, Fundament, Gründung, Rohbau
+keywords.en: slab, base plate, foundation, raft, shell
+keywords.es: losa, cimentación, platea
+keywords.it: platea, fondazione, soletta
+keywords.fr: dalle, radier, fondation
+text.de: Platte d = {fld 0} cm
+text.en: Slab d = {fld 0} cm
+text.es: Losa e = {fld 0} cm
+text.it: Platea s = {fld 0} cm
+text.fr: Dalle e = {fld 0} cm
+scale: 1:50
+
+[Shape]
+Width = 6000 mm
+Width.us = 236.22047 in
+Height = 4000 mm
+Height.us = 157.48031 in
+LinePattern = 2
+FillPattern = 0
+
+[User]
+# Zeichnungseinheiten je Papiereinheit (Marken in Papiergröße)
+S: Value = ThePage!DrawingScale/ThePage!PageScale
+
+[Property]
+Thickness: Type = 2
+           Label.de = "Dicke"
+           Label.en = "Thickness"
+           Label.es = "Espesor"
+           Label.it = "Spessore"
+           Label.fr = "Épaisseur"
+           Prompt.de = "Dicke der Platte"
+           Prompt.en = "Thickness of the slab"
+           Prompt.es = "Espesor de la losa"
+           Prompt.it = "Spessore della platea"
+           Prompt.fr = "Épaisseur de la dalle"
+           Format = "0 u"
+           Value = 250 mm
+           Value.us = 10 in
+
+[Field]
+Row  Value = Prop.Thickness; Unit = cm; Format = "0"; Type = 2
+     Unit.us = in
+
+[Connection]
+Row  X = 0; Y = 0; DirX = 0; DirY = 0
+Row  X = Width; Y = 0; DirX = 0; DirY = 0
+Row  X = Width; Y = Height; DirX = 0; DirY = 0
+Row  X = 0; Y = Height; DirX = 0; DirY = 0
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0

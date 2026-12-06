@@ -165,7 +165,7 @@ def fire(file, name_u, names, prompts, keywords, comment, w=8, h=8, text=None, p
 def symbol_text_below(m, width=24, size="6 pt", color=None):
     """the shape's text under the symbol (paper size, centred)"""
     m.cells(TxtPinX="Width*0.5", TxtPinY=("-0.5 mm", "-0.02 in"), TxtWidth=PL(width), TxtHeight=PL(4),
-            TxtLocPinX="TxtWidth*0.5", TxtLocPinY="TxtHeight", VerticalAlign="0")
+            TxtLocPinX="TxtWidth*0.5", TxtLocPinY="TxtHeight", VerticalAlign="0", TxtAngle="IF(BITXOR(FlipX,FlipY),1,-1)*Angle")
     m.chars([{"Size": size, "Color": color} if color else {"Size": size}])
 
 
@@ -294,6 +294,14 @@ def copy_of(m, note, file=None, name_u=None, names=None):
         m.name_u = name_u
     if names:
         m.names = names
+    return m
+
+
+def line_only(m):
+    """a shape of lines only (a body outline): its line from the connector list of the design, so it shows in
+    designs without shape lines (Kontrast), like the pure line shapes of JD26 (stencils/README.md, Stilregeln)"""
+    m.line_style, m.fill_style, m.text_style = "Connector", "Normal", "Normal"
+    m.cells(QuickStyleType="3", QuickStyleLineMatrix="2", QuickStyleLineColor="100", QuickStyleFillMatrix="100", QuickStyleFontMatrix="1")
     return m
 
 

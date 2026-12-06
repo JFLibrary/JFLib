@@ -59,7 +59,7 @@ def boundary():
              more(kw("Grenze, Bereich, Zone, Abteilung", "boundary, area, zone, department", "límite, zona", "confine, area, zona", "limite, zone"), RS_KW),
              "Grenze (SH-200): Rechteck ohne Füllung, gestrichelt (Muster 2), der Name als Text oben links innen.", 8000, 5000, joint=False,
              text=kw("Bereich", "Area", "Zona", "Area", "Zone"))
-    m.cells(LinePattern="2", FillPattern="0", TxtPinX="0 mm", TxtPinY="Height", TxtWidth=("40 mm*User.S", "1.6 in*User.S"),
+    m.cells(LinePattern="2", FillPattern="0", TxtPinX="0 mm", TxtPinY="Height", TxtWidth=("80 mm*User.S", "3.2 in*User.S"),
             TxtHeight=("6 mm*User.S", "0.24 in*User.S"), TxtLocPinX="0 mm", TxtLocPinY="TxtHeight", VerticalAlign="0")
     m.paras([{"HorzAlign": "0"}])
     m.connections([("0", "0"), ("Width", "0"), ("Width", "Height"), ("0", "Height")])
