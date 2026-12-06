@@ -15,7 +15,7 @@ description.fr: Le même traitement des commandes selon Gane-Sarson : processus 
 
 [Shapes]
 title:  Stencil = "standard"; Master = "Text box"
-        PinX = 148 mm; PinY = 196 mm; PinX.us = 5.477 in; PinY.us = 7.717 in
+        PinX = 148 mm; PinY = 202 mm; PinX.us = 5.477 in; PinY.us = 7.953 in
         Width = 200 mm; Height = 10 mm; Width.us = 7.402 in; Height.us = 0.394 in
         Text.de = "Datenflussdiagramm (Gane-Sarson): Bestellung"
         Text.en = "Data flow diagram (Gane-Sarson): order processing"
@@ -38,7 +38,7 @@ p1:     Stencil = "sw_gane_sarson"; Master = "Gane-Sarson process"
         Prop.Name.it = "Verifica ordine"
         Prop.Name.fr = "Vérifier la commande"
 p2:     Stencil = "sw_gane_sarson"; Master = "Gane-Sarson process"
-        PinX = 110 mm; PinY = 70 mm; PinX.us = 4.071 in; PinY.us = 2.756 in
+        PinX = 200 mm; PinY = 80 mm; PinX.us = 7.402 in; PinY.us = 3.15 in
         Prop.Number = "2"
         Prop.Name.de = "Rechnung erstellen"
         Prop.Name.en = "Create invoice"
@@ -52,7 +52,7 @@ p2:     Stencil = "sw_gane_sarson"; Master = "Gane-Sarson process"
         Prop.Location.fr = "Comptabilité"
         Actions = "ShowLocation"
 d1:     Stencil = "sw_gane_sarson"; Master = "Gane-Sarson data store"
-        PinX = 200 mm; PinY = 175 mm; PinX.us = 7.402 in; PinY.us = 6.89 in
+        PinX = 110 mm; PinY = 190 mm; PinX.us = 4.071 in; PinY.us = 7.48 in
         Prop.Number = "D1"
         Prop.Name.de = "Kunden"
         Prop.Name.en = "Customers"
@@ -60,7 +60,7 @@ d1:     Stencil = "sw_gane_sarson"; Master = "Gane-Sarson data store"
         Prop.Name.it = "Clienti"
         Prop.Name.fr = "Clients"
 d2:     Stencil = "sw_gane_sarson"; Master = "Gane-Sarson data store"
-        PinX = 200 mm; PinY = 120 mm; PinX.us = 7.402 in; PinY.us = 4.724 in
+        PinX = 210 mm; PinY = 150 mm; PinX.us = 7.772 in; PinY.us = 5.906 in
         Prop.Number = "D2"
         Prop.Name.de = "Bestellungen"
         Prop.Name.en = "Orders"
@@ -68,7 +68,7 @@ d2:     Stencil = "sw_gane_sarson"; Master = "Gane-Sarson data store"
         Prop.Name.it = "Ordini"
         Prop.Name.fr = "Commandes"
 kunde2: Stencil = "sw_gane_sarson"; Master = "Gane-Sarson external entity"
-        PinX = 35 mm; PinY = 70 mm; PinX.us = 1.295 in; PinY.us = 2.756 in
+        PinX = 110 mm; PinY = 80 mm; PinX.us = 4.071 in; PinY.us = 3.15 in
         Text.de = "Kunde"
         Text.en = "Customer"
         Text.es = "Cliente"
@@ -106,7 +106,7 @@ f5:     Stencil = "sw_gane_sarson"; Master = "Gane-Sarson data flow"; From = "p2
         Text.it = "Fattura"
         Text.fr = "Facture"
 tip:    Stencil = "callouts"; Master = "Tip"; Tip = TRUE
-        PinX = 245 mm; PinY = 28 mm; PinX.us = 9.067 in; PinY.us = 1.102 in
+        PinX = 60 mm; PinY = 28 mm; PinX.us = 2.22 in; PinY.us = 1.102 in
         Width = 90 mm; Height = 32 mm; Width.us = 3.331 in; Height.us = 1.26 in
         Text.de = "Tipp: Die Nummer steht oben im Prozess, der Ort unten (Kontextmenü „Ort zeigen“). Eine Einheit oder ein Speicher, die mehrmals vorkommen, bekommen im Kontextmenü die Kopie-Marke. Diesen Hinweis können Sie löschen."
         Text.en = "Tip: The number is at the top of a process, the location at the bottom (shortcut menu “Show location”). An entity or store that appears more than once gets the duplicate mark from the shortcut menu. You can delete this note."

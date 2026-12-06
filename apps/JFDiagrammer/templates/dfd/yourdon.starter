@@ -15,7 +15,7 @@ description.fr: Traitement des commandes selon Yourdon/DeMarco : entités extern
 
 [Shapes]
 title:  Stencil = "standard"; Master = "Text box"
-        PinX = 148 mm; PinY = 196 mm; PinX.us = 5.477 in; PinY.us = 7.717 in
+        PinX = 148 mm; PinY = 202 mm; PinX.us = 5.477 in; PinY.us = 7.953 in
         Width = 200 mm; Height = 10 mm; Width.us = 7.402 in; Height.us = 0.394 in
         Text.de = "Datenflussdiagramm (Yourdon/DeMarco): Bestellung"
         Text.en = "Data flow diagram (Yourdon/DeMarco): order processing"
@@ -30,7 +30,7 @@ kunde:  Stencil = "sw_dfd"; Master = "DFD external entity"
         Text.it = "Cliente"
         Text.fr = "Client"
 p1:     Stencil = "sw_dfd"; Master = "DFD process"
-        PinX = 105 mm; PinY = 150 mm; PinX.us = 3.886 in; PinY.us = 5.906 in
+        PinX = 110 mm; PinY = 150 mm; PinX.us = 4.071 in; PinY.us = 5.906 in
         Prop.Number = "1"
         Prop.Name.de = "Bestellung prüfen"
         Prop.Name.en = "Check order"
@@ -38,7 +38,7 @@ p1:     Stencil = "sw_dfd"; Master = "DFD process"
         Prop.Name.it = "Verifica ordine"
         Prop.Name.fr = "Vérifier la commande"
 p2:     Stencil = "sw_dfd"; Master = "DFD process"
-        PinX = 105 mm; PinY = 75 mm; PinX.us = 3.886 in; PinY.us = 2.953 in
+        PinX = 200 mm; PinY = 85 mm; PinX.us = 7.402 in; PinY.us = 3.346 in
         Prop.Number = "2"
         Prop.Name.de = "Rechnung erstellen"
         Prop.Name.en = "Create invoice"
@@ -46,7 +46,7 @@ p2:     Stencil = "sw_dfd"; Master = "DFD process"
         Prop.Name.it = "Crea fattura"
         Prop.Name.fr = "Établir la facture"
 p3:     Stencil = "sw_dfd"; Master = "DFD multiple process"
-        PinX = 185 mm; PinY = 75 mm; PinX.us = 6.846 in; PinY.us = 2.953 in
+        PinX = 262 mm; PinY = 85 mm; PinX.us = 9.696 in; PinY.us = 3.346 in
         Prop.Number = "3"
         Prop.Name.de = "Ware versenden"
         Prop.Name.en = "Ship goods"
@@ -54,21 +54,21 @@ p3:     Stencil = "sw_dfd"; Master = "DFD multiple process"
         Prop.Name.it = "Spedisci merce"
         Prop.Name.fr = "Expédier la marchandise"
 kunden: Stencil = "sw_dfd"; Master = "DFD data store"
-        PinX = 190 mm; PinY = 175 mm; PinX.us = 7.031 in; PinY.us = 6.89 in
+        PinX = 110 mm; PinY = 186 mm; PinX.us = 4.071 in; PinY.us = 7.323 in
         Text.de = "Kunden"
         Text.en = "Customers"
         Text.es = "Clientes"
         Text.it = "Clienti"
         Text.fr = "Clients"
 bestell:Stencil = "sw_dfd"; Master = "DFD data store"
-        PinX = 190 mm; PinY = 125 mm; PinX.us = 7.031 in; PinY.us = 4.921 in
+        PinX = 200 mm; PinY = 150 mm; PinX.us = 7.402 in; PinY.us = 5.906 in
         Text.de = "Bestellungen"
         Text.en = "Orders"
         Text.es = "Pedidos"
         Text.it = "Ordini"
         Text.fr = "Commandes"
 lager:  Stencil = "sw_dfd"; Master = "DFD object"
-        PinX = 35 mm; PinY = 75 mm; PinX.us = 1.295 in; PinY.us = 2.953 in
+        PinX = 200 mm; PinY = 32 mm; PinX.us = 7.402 in; PinY.us = 1.26 in
         Text.de = "Lager"
         Text.en = "Warehouse"
         Text.es = "Almacén"
@@ -117,7 +117,7 @@ f7:     Stencil = "sw_dfd"; Master = "DFD straight data flow"; From = "lager"; T
         Text.it = "Giacenza"
         Text.fr = "Stock"
 tip:    Stencil = "callouts"; Master = "Tip"; Tip = TRUE
-        PinX = 245 mm; PinY = 28 mm; PinX.us = 9.067 in; PinY.us = 1.102 in
+        PinX = 60 mm; PinY = 28 mm; PinX.us = 2.22 in; PinY.us = 1.102 in
         Width = 90 mm; Height = 32 mm; Width.us = 3.331 in; Height.us = 1.26 in
         Text.de = "Tipp: Tippen Sie auf einem Prozess zwei Zeilen, Nummer und Name; beides steht dann in den Shape-Daten. Flüsse kleben an den Shapes. Diesen Hinweis können Sie löschen."
         Text.en = "Tip: On a process, type two lines, number and name; both then go into the shape data. Flows glue to the shapes. You can delete this note."

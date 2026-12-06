@@ -117,11 +117,11 @@ TIP_G = T("Tipp: Die Nummer steht oben im Prozess, der Ort unten (Kontextmenü �
 
 
 def title(s, text):
-    s.shape("title", "standard", "Text box", 148, 196, text=text, size=(200, 10))
+    s.shape("title", "standard", "Text box", 148, 202, text=text, size=(200, 10))
 
 
 def tip(s, text):
-    s.shape("tip", "callouts", "Tip", 245, 28, text=text, size=(90, 32))
+    s.shape("tip", "callouts", "Tip", 60, 28, text=text, size=(90, 32))
     s.rows[-1] = s.rows[-1].replace('Master = "Tip"', 'Master = "Tip"; Tip = TRUE')
 
 
@@ -131,12 +131,12 @@ def yourdon():
                "Diagrama de flujo de datos (Yourdon/DeMarco): pedidos", "Diagramma di flusso dei dati (Yourdon/DeMarco): ordini",
                "Diagramme de flux de données (Yourdon/DeMarco) : commandes"))
     s.shape("kunde", "sw_dfd", "DFD external entity", 35, 150, text=KUNDE)
-    s.shape("p1", "sw_dfd", "DFD process", 105, 150, props={"Number": "1", "Name": P1})
-    s.shape("p2", "sw_dfd", "DFD process", 105, 75, props={"Number": "2", "Name": P2})
-    s.shape("p3", "sw_dfd", "DFD multiple process", 185, 75, props={"Number": "3", "Name": P3})
-    s.shape("kunden", "sw_dfd", "DFD data store", 190, 175, text=KUNDEN)
-    s.shape("bestell", "sw_dfd", "DFD data store", 190, 125, text=BESTELLUNGEN)
-    s.shape("lager", "sw_dfd", "DFD object", 35, 75, text=LAGER)
+    s.shape("p1", "sw_dfd", "DFD process", 110, 150, props={"Number": "1", "Name": P1})
+    s.shape("p2", "sw_dfd", "DFD process", 200, 85, props={"Number": "2", "Name": P2})
+    s.shape("p3", "sw_dfd", "DFD multiple process", 262, 85, props={"Number": "3", "Name": P3})
+    s.shape("kunden", "sw_dfd", "DFD data store", 110, 186, text=KUNDEN)
+    s.shape("bestell", "sw_dfd", "DFD data store", 200, 150, text=BESTELLUNGEN)
+    s.shape("lager", "sw_dfd", "DFD object", 200, 32, text=LAGER)
     s.flow("f1", "sw_dfd", "DFD data flow", "kunde", "p1", F_ORDER)
     s.flow("f2", "sw_dfd", "DFD data flow", "kunden", "p1", F_CUSTOMER)
     s.flow("f3", "sw_dfd", "DFD data flow", "p1", "bestell", F_CHECKED)
@@ -166,11 +166,11 @@ def gane_sarson():
                "Diagramme de flux de données (Gane-Sarson) : commandes"))
     s.shape("kunde", "sw_gane_sarson", "Gane-Sarson external entity", 35, 150, text=KUNDE)
     s.shape("p1", "sw_gane_sarson", "Gane-Sarson process", 110, 150, props={"Number": "1", "Name": P1})
-    s.shape("p2", "sw_gane_sarson", "Gane-Sarson process", 110, 70, props={"Number": "2", "Name": P2, "Location": ACCOUNTING},
+    s.shape("p2", "sw_gane_sarson", "Gane-Sarson process", 200, 80, props={"Number": "2", "Name": P2, "Location": ACCOUNTING},
             actions="ShowLocation")
-    s.shape("d1", "sw_gane_sarson", "Gane-Sarson data store", 200, 175, props={"Number": "D1", "Name": KUNDEN})
-    s.shape("d2", "sw_gane_sarson", "Gane-Sarson data store", 200, 120, props={"Number": "D2", "Name": BESTELLUNGEN})
-    s.shape("kunde2", "sw_gane_sarson", "Gane-Sarson external entity", 35, 70, text=KUNDE, actions="Duplicate")
+    s.shape("d1", "sw_gane_sarson", "Gane-Sarson data store", 110, 190, props={"Number": "D1", "Name": KUNDEN})
+    s.shape("d2", "sw_gane_sarson", "Gane-Sarson data store", 210, 150, props={"Number": "D2", "Name": BESTELLUNGEN})
+    s.shape("kunde2", "sw_gane_sarson", "Gane-Sarson external entity", 110, 80, text=KUNDE, actions="Duplicate")
     s.flow("f1", "sw_gane_sarson", "Gane-Sarson data flow", "kunde", "p1", F_ORDER)
     s.flow("f2", "sw_gane_sarson", "Gane-Sarson data flow", "d1", "p1", F_CUSTOMER)
     s.flow("f3", "sw_gane_sarson", "Gane-Sarson data flow", "p1", "d2", F_CHECKED)
