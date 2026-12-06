@@ -95,6 +95,8 @@ struct Chunk {
     /// a packet that carried it was Lost: due at once
     lost: bool,
     acked: bool,
+    /// the packet of its latest attempt (a loss of an older one does not make it due again)
+    last: Option<u16>,
 }
 
 /// what a connection sends reliably
@@ -141,7 +143,7 @@ impl Sender {
         let chunk_max = chunk_max.clamp(1, u16::MAX as usize);
         let n = msg.len().div_ceil(chunk_max);
         for (i, piece) in msg.chunks(chunk_max).enumerate() {
-            self.queue.push_back(Chunk { id: self.next_id, more: i + 1 < n, control, data: Vec::from(piece), sent_at: None, retries: 0, lost: false, acked: false });
+            self.queue.push_back(Chunk { id: self.next_id, more: i + 1 < n, control, data: Vec::from(piece), sent_at: None, retries: 0, lost: false, acked: false, last: None });
             self.next_id = self.next_id.wrapping_add(1);
         }
         self.queued += msg.len();
@@ -206,6 +208,13 @@ impl Sender {
 
     /// the packet `seq` carried these chunks
     pub fn sent(&mut self, seq: u16, ids: Vec<u16>) {
+        if let Some(base) = self.queue.front().map(|c| c.id) {
+            for &id in &ids {
+                if let Some(c) = self.queue.get_mut(id.wrapping_sub(base) as usize).filter(|c| c.id == id) {
+                    c.last = Some(seq);
+                }
+            }
+        }
         self.flights.insert(seq, ids);
     }
 
@@ -234,19 +243,22 @@ impl Sender {
         let Some(base) = self.queue.front().map(|c| c.id) else { return };
         for &id in ids {
             let at = id.wrapping_sub(base) as usize;
-            if let Some(c) = self.queue.get_mut(at).filter(|c| c.id == id && !c.acked) {
+            // (only if this packet was its latest attempt: one sent again since is not due because
+            // an older one is lost; CodeRabbit on #74)
+            if let Some(c) = self.queue.get_mut(at).filter(|c| c.id == id && !c.acked && c.last == Some(seq)) {
                 c.lost = true;
             }
         }
     }
 
-    /// packet `seq` did not reach the peer: its chunks are due again (UDP)
+    /// packet `seq` did not reach the peer: its chunks are due again (UDP), those whose latest
+    /// attempt it was
     pub fn lost(&mut self, seq: u16) {
         let Some(ids) = self.flights.remove(&seq) else { return };
         let Some(base) = self.queue.front().map(|c| c.id) else { return };
         for id in ids {
             let at = id.wrapping_sub(base) as usize;
-            if let Some(c) = self.queue.get_mut(at).filter(|c| c.id == id && !c.acked) {
+            if let Some(c) = self.queue.get_mut(at).filter(|c| c.id == id && !c.acked && c.last == Some(seq)) {
                 c.lost = true;
             }
         }

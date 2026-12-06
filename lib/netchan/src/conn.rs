@@ -239,6 +239,9 @@ pub struct Conn {
     sent_limited: Vec<bool>,
     // whether a packet in flight is the reliable channel's, and their bytes in flight
     sent_rel: Vec<bool>,
+    // whether the packet was counted in flight when it went (a late ack of one declared lost early
+    // still ends the probes)
+    sent_counted: Vec<bool>,
     rel_flight: u64,
     // whether an ack named the packet (persistent congestion needs none between two losses)
     sent_acked: Vec<bool>,
@@ -300,6 +303,7 @@ impl Conn {
             sent_bytes: vec![0; WINDOW],
             sent_limited: vec![false; WINDOW],
             sent_rel: vec![false; WINDOW],
+            sent_counted: vec![false; WINDOW],
             rel_flight: 0,
             sent_acked: vec![false; WINDOW],
             cc: None,
@@ -489,12 +493,15 @@ impl Conn {
     fn settle(&mut self, k: usize, acked: bool, now: u64) {
         let b = self.take_flight(k);
         self.sent_acked[k] = acked;
+        // (an ack of a packet that was in flight, also one declared lost early: the probes start
+        // afresh; CodeRabbit on #74)
+        if acked && core::mem::take(&mut self.sent_counted[k]) {
+            self.probes = 0;
+            self.probe_rounds = 0;
+        }
         let Some(cc) = self.cc.as_mut().filter(|_| b > 0) else { return };
         if acked {
             cc.on_acked(b, self.sent_time[k], self.sent_limited[k]);
-            // (an ack: the probes start afresh)
-            self.probes = 0;
-            self.probe_rounds = 0;
         } else {
             cc.on_lost(b);
             cc.congestion(self.sent_time[k], now);
@@ -562,39 +569,39 @@ impl Conn {
         let mut lost = core::mem::take(&mut self.lost_now);
         // (before the first round trip nothing counts)
         let Some(since) = self.rtt_since else { return false };
-        // (a loss waits for a second one in a later look, while its number is in the window: the
-        // acknowledged ones between them are still known.  CodeRabbit on #74: one loss of an ack and
-        // one of a tick never met)
+        // (the losses of the period still open wait for later looks, while their numbers are in the
+        // window: the acknowledged ones between them are still known; one acknowledged after all is
+        // no bound of a period.  CodeRabbit on #74: one loss of an ack and one of a tick never met, a
+        // look with two close losses forgot them, a late ack left a bound)
         let next = self.next_seq;
-        lost.retain(|&(s, _)| (next.wrapping_sub(s) as usize) < WINDOW);
-        if lost.len() < 2 {
-            self.lost_now = lost;
-            return false;
-        }
+        let acked = |c: &Conn, s: u16| {
+            let j = s as usize % WINDOW;
+            c.sent_seq[j] == s && c.sent_acked[j]
+        };
+        lost.retain(|&(s, t)| (next.wrapping_sub(s) as usize) < WINDOW && t > since && !acked(self, s));
         // (oldest first: the farthest behind next_seq)
         lost.sort_unstable_by_key(|&(s, _)| core::cmp::Reverse(next.wrapping_sub(s)));
         let pc = (3.0 * (self.srtt_us + (4.0 * self.rttvar_us).max(1000.0) + ACK_DELAY_US as f64)) as u64;
-        let (mut start, mut prev, mut found) = (None, None::<u16>, false);
-        for &(s, t) in &lost {
-            if t <= since {
-                continue;
-            }
-            if let Some(p) = prev {
-                let mut q = p.wrapping_add(1);
-                while q != s {
-                    let j = q as usize % WINDOW;
-                    if self.sent_seq[j] == q && self.sent_acked[j] {
-                        start = None;
+        let (mut run, mut found) = (0usize, false);
+        for i in 0..lost.len() {
+            if i > 0 {
+                // (an acknowledged packet between this loss and the one before starts a new period)
+                let mut q = lost[i - 1].0.wrapping_add(1);
+                while q != lost[i].0 {
+                    if acked(self, q) {
+                        run = i;
                         break;
                     }
                     q = q.wrapping_add(1);
                 }
             }
-            let t0 = *start.get_or_insert(t);
-            found |= t - t0 >= pc;
-            prev = Some(s);
+            found |= lost[i].1 - lost[run].1 >= pc;
         }
-        lost.clear();
+        if found {
+            lost.clear();
+        } else {
+            lost.drain(..run);
+        }
         self.lost_now = lost;
         found
     }
@@ -657,6 +664,7 @@ impl Conn {
         self.sent_group[k] = group;
         self.sent_seq[k] = seq;
         self.sent_bytes[k] = 0;
+        self.sent_counted[k] = false;
         self.sent_acked[k] = false;
         self.sent_time[k] = now;
         self.sent_state[k] = WAITING;
@@ -679,6 +687,7 @@ impl Conn {
                 let rel = kind == KIND_RELIABLE;
                 self.sent_limited[k] = cc.on_sent(size, rel, now, self.srtt_us);
                 self.sent_bytes[k] = size as u32;
+                self.sent_counted[k] = true;
                 self.sent_rel[k] = rel;
                 if rel {
                     self.rel_flight += size;
