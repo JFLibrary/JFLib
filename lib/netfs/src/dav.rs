@@ -16,7 +16,8 @@
 //   dav.delete(path) / delete_dir(path)   one that is not there is fine; a folder with all in it
 //   dav.delete_if(path, go)            sent only while go() says so (before every try, the
 //                                      first too: Stopped before the first, the error of the
-//                                      try before after a failed one)
+//                                      try before after a failed one) -- not netio's own resend
+//                                      of an unanswered DELETE on a pooled connection
 //   dav.list(dir) -> Listing           PROPFIND Depth 1: the members of a folder (name, folder or
 //                                      not, size, time, ETag) and the server's clock; NotFound
 //   dav.stat(path) -> Option<Entry>    PROPFIND Depth 0 ("dir/": a folder, asked with its '/')

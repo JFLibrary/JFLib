@@ -58366,7 +58366,8 @@ dav -- a WebDAV client (RFC 4918) on netio's HTTP client: files and folders belo
   dav.delete(path) / delete_dir(path)   one that is not there is fine; a folder with all in it
   dav.delete_if(path, go)            sent only while go() says so (before every try, the
                                      first too: Stopped before the first, the error of the
-                                     try before after a failed one)
+                                     try before after a failed one) -- not netio's own resend
+                                     of an unanswered DELETE on a pooled connection
   dav.list(dir) -> Listing           PROPFIND Depth 1: the members of a folder (name, folder or
                                      not, size, time, ETag) and the server's clock; NotFound
   dav.stat(path) -> Option<Entry>    PROPFIND Depth 0 ("dir/": a folder, asked with its '/')
@@ -58544,6 +58545,10 @@ R2, rclone serve s3, ...), signed with SigV4
                                              try, the first too (a caller whose lock was lost
                                              meanwhile stops: Stopped before the first try,
                                              the error of the try before after a failed one)
+                                             -- but a client with a connection pool sends an
+                                             unanswered PUT or DELETE once more by itself
+                                             (netio), without asking go: a client without a
+                                             pool where that matters
   bucket.list(prefix, delimiter) -> Listing  ListObjectsV2, every page: objects (key, size,
                                              time, ETag), common prefixes, the server's clock
 

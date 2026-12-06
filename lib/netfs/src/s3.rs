@@ -15,6 +15,10 @@
 //                                              try, the first too (a caller whose lock was lost
 //                                              meanwhile stops: Stopped before the first try,
 //                                              the error of the try before after a failed one)
+//                                              -- but a client with a connection pool sends an
+//                                              unanswered PUT or DELETE once more by itself
+//                                              (netio), without asking go: a client without a
+//                                              pool where that matters
 //   bucket.list(prefix, delimiter) -> Listing  ListObjectsV2, every page: objects (key, size,
 //                                              time, ETag), common prefixes, the server's clock
 //
