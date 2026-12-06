@@ -3261,12 +3261,19 @@ Crates, die einer JF-App folgen:
   fehlgeschlagenen `stat` für eine fehlende Datei; ohne `durable` synchronisierte der Speicher trotzdem Ordner. Dazu: ein kleiner Rahmen konnte
   über die ids in jedem Vorwärtsschlüssel ein Vielfaches an Indexeinträgen im Speicher erzeugen, ohne dass die
   Log-Schwelle einen Checkpoint auslöste (jetzt höchstens 64 MiB Einträge je Transaktion, und die Einträge im
-  Speicher zählen zur Schwelle `snapshot_bytes`).
-  Geprüft in `coretest --only datastore` (333, unter Wine 321: acht Checks schreiben in eine offene Datei, vier erzwingen ein scheiterndes Umbenennen über die Pfadgrenze von Linux; ein Zufallsmodell gegen eine `BTreeMap` mit
+  Speicher zählen zur Schwelle `snapshot_bytes`). Aus der elften Review (CodeRabbit): auch die
+  Einträge, die ein Löschen wegnimmt, und die eines wieder angemeldeten `Index::by` zählen zu diesen Grenzen;
+  der Name einer `.bad`-Datei kommt aus einem Listing statt aus einem `stat`, der fehlschlagen kann. Auf
+  Nachfrage: das Öffnen schreibt beim Wiedereinspielen Checkpoints, sobald die Änderungen im Speicher die
+  Schwelle überschreiten (ein Log, das mit einer größeren geschrieben wurde); der Indexbau prüft seine 16 MiB
+  auch innerhalb eines Datensatzes; zwei verschiedene Meta-Seiten einer Generation mit gleicher Seq oder ohne
+  `wal.log` sind `Corrupt`; `plat` liefert unter macOS und iOS kein Listing mehr, das nach einem
+  `readdir`-Fehler Einträge auslässt (dort nicht gebaut: das Apple-Target ist hier nicht installiert).
+  Geprüft in `coretest --only datastore` (348, unter Wine 336: acht Checks schreiben in eine offene Datei, vier erzwingen ein scheiterndes Umbenennen über die Pfadgrenze von Linux; ein Zufallsmodell gegen eine `BTreeMap` mit
   Teilen, Zusammenlegen, Überlaufseiten, kleinen Checkpoints und Wiederöffnen, im Klartext und versiegelt;
   20 000 Datensätze und einer zu 3 MiB; Meta-Slots, beschädigte und alte Seiten, Umwandlung, `vacuum`; das
-  Index-Zufallsmodell über Wiederöffnen), mit `tools/ds_crash.py` (1125 Kills unter Linux, im Klartext und
-  versiegelt, mit Checkpoint-Schwellen von 64 und 8 KiB, 85 unter Wine: nie eine bestätigte Transaktion verloren)
+  Index-Zufallsmodell über Wiederöffnen), mit `tools/ds_crash.py` (1245 Kills unter Linux, im Klartext und
+  versiegelt, mit Checkpoint-Schwellen von 64 und 8 KiB, 95 unter Wine: nie eine bestätigte Transaktion verloren)
   und mit BackupCraft `http_smoke.py` und `tools/bc_crash.py`. Gemessen mit `coretest --ds-bench` (1 Mio. Datensätze zu
   etwa 150 Bytes mit einem Index, Release-Builds, auf einer Maschine unter der Last anderer Builds, daher
   Spannen): Laden 19–35 s (0.2: 42–64 s); Öffnen, bis die erste Abfrage gehen kann, 0 ms (0.2: 3,6–19 s, mit dem

@@ -188,8 +188,11 @@ repaired.
 
 A record may be up to 16 MiB of JSON, a transaction up to 64 MiB, 400 000 records and 4 000 000
 JSON values (what an open reads in one frame), an id up to 1000 bytes, the name of a collection or
-an index up to 255. The pages kept in memory are bounded by
-`Options::cache_bytes` (32 MiB), the changes since the last checkpoint by the size of the log.
+an index up to 255; a transaction may change at most 64 MiB of index entries (each forward key
+holds the record's id, so a small frame can make far more). The pages kept in memory are bounded by
+`Options::cache_bytes` (32 MiB), the changes since the last checkpoint by `Options::snapshot_bytes`
+(16 MiB): a checkpoint comes when the log or the index entries of the changes in memory pass it
+(the records' JSON is held as text, the index entries beside it).
 
 An encrypted store seals each page and the payload of each frame; a frame's checksum stays outside
 the seal, so a torn frame is still found and cut without the key. The meta pages carry the key's id:

@@ -66,9 +66,13 @@ fn open(dir: &str, key: bool, snap: u64) -> Result<Store, StoreError> {
     }
 }
 
-/// the transactions the store holds (the record c/k each of them writes)
-fn count(s: &Store) -> u64 {
-    s.get("c", "k").and_then(|v| v.as_u64()).unwrap_or(0)
+/// the transactions the store holds (the record c/k each of them writes; none before the
+/// first) -> Err for a record there that holds no number (no proof of an empty store)
+fn count(s: &Store) -> Result<u64, String> {
+    match s.get("c", "k") {
+        None => Ok(0),
+        Some(v) => v.as_u64().ok_or_else(|| format!("the record c/k holds {:?}, not a number of transactions", v)),
+    }
 }
 
 fn indexes(s: &Store) -> Result<(), StoreError> {
@@ -87,7 +91,8 @@ fn args_after(flag: &str) -> Vec<String> {
 
 pub fn crash_child() -> i32 {
     let a = args_after("--ds-crash-child");
-    let (Some(dir), Some(seed)) = (a.first(), a.get(1).and_then(|s| s.parse::<u64>().ok())) else { return 2 };
+    // (a folder, not a flag: "--x" there is a missing argument)
+    let (Some(dir), Some(seed)) = (a.first().filter(|d| !d.starts_with("--")), a.get(1).and_then(|s| s.parse::<u64>().ok())) else { return 2 };
     let key = a.iter().any(|x| x == "--key");
     // --snap: the default only when it is not given (a wrong one is no run of that threshold)
     let snap = match (a.iter().any(|x| x == "--snap"), plat::arg_value("--snap").map(|s| s.parse::<u64>())) {
@@ -110,7 +115,13 @@ pub fn crash_child() -> i32 {
         return 1;
     }
     loop {
-        let k = count(&s) + 1;
+        let k = match count(&s) {
+            Ok(n) => n + 1,
+            Err(e) => {
+                say(&format!("error: {e}\n"));
+                return 1;
+            }
+        };
         let ops = txn(seed, k);
         let r = s.write(|_, tx| {
             for (id, v) in &ops {
@@ -203,7 +214,7 @@ fn compare(s: &Store, m: &BTreeMap<String, Value>, touched: &BTreeSet<String>, p
 
 pub fn crash_verify() -> i32 {
     let a = args_after("--ds-crash-verify");
-    let (Some(dir), Some(seed), Some(last)) = (a.first(), a.get(1).and_then(|s| s.parse::<u64>().ok()), a.get(2).and_then(|s| s.parse::<u64>().ok())) else { return 2 };
+    let (Some(dir), Some(seed), Some(last)) = (a.first().filter(|d| !d.starts_with("--")), a.get(1).and_then(|s| s.parse::<u64>().ok()), a.get(2).and_then(|s| s.parse::<u64>().ok())) else { return 2 };
     match verify_dir(dir, seed, last, a.iter().any(|x| x == "--key")) {
         Ok(line) => {
             say(&format!("{line}\n"));
@@ -227,7 +238,7 @@ const PROBE_N: u64 = 9999;
 /// is wrong); coretest's datastore group runs it on stores made wrong on purpose
 pub(crate) fn verify_dir(dir: &str, seed: u64, last: u64, key: bool) -> Result<String, String> {
     let s = open(dir, key, 64 << 10).map_err(|e| format!("open: {e}"))?;
-    let seq = count(&s);
+    let seq = count(&s)?;
     if seq < last || seq > last + 1 {
         return Err(format!("transaction {seq}, the child confirmed {last}"));
     }
@@ -267,6 +278,10 @@ pub(crate) fn verify_dir(dir: &str, seed: u64, last: u64, key: bool) -> Result<S
     // without add_index): indexes() would build one with another definition anew
     let present = s.index_names("m");
     compare(&s, &m, &touched, &present, "stored", &mut bad);
+    if !bad.is_empty() {
+        // before the probes write anything: the store stays as it was found (ds_crash.py --keep)
+        return Err(format!("seq {seq}: {}", bad.join("; ")));
+    }
     // their definitions, which entries alone do not show (an empty collection gives every
     // definition the same nothing): a probe that only the right ones find, a second one with its
     // uid that a unique uid refuses -- both gone again before indexes()

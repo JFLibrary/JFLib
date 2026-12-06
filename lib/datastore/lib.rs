@@ -128,8 +128,9 @@ pub enum StoreError {
     /// a page or meta page that does not check out (open with repair to save what can be read)
     Corrupt(String),
     /// a record or transaction over the size limits (a transaction: 64 MiB, 400 000 records,
-    /// 4 000 000 JSON values), an id over 1000 bytes, a name of a collection or index over 255,
-    /// the path or version of an index over 1000, an index key that makes an entry over 1 KiB
+    /// 4 000 000 JSON values, 64 MiB of index changes), an id over 1000 bytes, a name of a
+    /// collection or index over 255, the path or version of an index over 1000, an index key that
+    /// makes an entry over 1 KiB
     TooLarge,
     /// a transaction or a new index that would give two records the key of a unique index
     Conflict(String),
@@ -629,7 +630,7 @@ impl State {
                         seen(Err(StoreError::Corrupt(format!("{}.{}: a key over 1 KiB in the log", coll, name))))?;
                         new = Vec::new();
                     }
-                    entries += entry_bytes(&id, &new);
+                    entries += IdxState::change_bytes(&id, &old, &new);
                     if entries > TX_INDEX_BYTES {
                         if !lenient {
                             return Err(StoreError::TooLarge);
@@ -656,7 +657,7 @@ impl State {
             c.delta += r.text.is_some() as i64 - r.existed as i64;
             for (name, old, new) in r.keys {
                 if let Some(ix) = c.idx.get_mut(&name) {
-                    self.idx_over += entry_bytes(&r.id, &new);
+                    self.idx_over += IdxState::change_bytes(&r.id, &old, &new);
                     ix.set(&r.id, &old, new);
                 }
             }
@@ -720,6 +721,14 @@ impl State {
 
     /// write the overlay into the trees, a meta page, and empty the log
     fn checkpoint(&mut self) -> StoreResult<()> {
+        self.write_checkpoint()?;
+        self.empty_log()
+    }
+
+    /// the overlay into the trees and a meta page, the log left as it is: the next open skips
+    /// its frames up to the meta page's seq (the replay of an open writes these when the changes
+    /// in memory pass the threshold, with the rest of the log still to come)
+    fn write_checkpoint(&mut self) -> StoreResult<()> {
         self.ready()?;
         if self.busy() {
             self.mark()?;
@@ -739,7 +748,7 @@ impl State {
                 }
             }
         }
-        self.empty_log()
+        Ok(())
     }
 
     /// a checkpoint, and a meta page even when nothing changed
@@ -905,12 +914,14 @@ impl State {
     }
 
     /// a stored Index::by is added again: its keys for the records changed since the checkpoint,
-    /// worked out and checked on a copy of its changes; it is taken only when all went well
-    fn attach(&mut self, coll: &str, name: &str, def: Index) -> StoreResult<()> {
-        let State { pager, colls, drops, .. } = self;
+    /// worked out and checked on a copy of its changes; it is taken only when all went well.
+    /// Some(def) back: its changes would be more than a transaction may make (build it anew)
+    fn attach(&mut self, coll: &str, name: &str, def: Index) -> StoreResult<Option<Index>> {
+        let State { pager, colls, drops, idx_over, .. } = self;
         let Some(c) = colls.get_mut(coll) else { return Err(no_index(coll, name)) };
         let Some(ix) = c.idx.get(name) else { return Err(no_index(coll, name)) };
         let mut changes = Vec::new();
+        let mut bytes = 0usize;
         for (id, t) in &c.over {
             let old = ix.keys_now(pager, id)?;
             let new = match t {
@@ -919,6 +930,12 @@ impl State {
             };
             if index::split(&new).iter().any(|e| 1 + e.len() + id.len() > MAX_KEY) {
                 return Err(StoreError::TooLarge);
+            }
+            bytes += IdxState::change_bytes(id, &old, &new);
+            if bytes > TX_INDEX_BYTES {
+                // more entries than a transaction may make: not in memory -- the caller builds
+                // the index anew (bounded) after a checkpoint, which drops this one
+                return Ok(Some(def));
             }
             changes.push((id.clone(), old, new));
         }
@@ -950,7 +967,8 @@ impl State {
         }
         next.def = Some(def);
         c.idx.insert(String::from(name), next);
-        Ok(())
+        *idx_over += bytes;
+        Ok(None)
     }
 
     /// build an index from the records (the overlay is empty: a checkpoint ran) and store it in
@@ -1082,6 +1100,18 @@ fn build_tree(pg: &mut Pager, src: Option<Ptr>, def: &Index, label: &str) -> Sto
     }
 }
 
+/// write the batch of an index build into its tree once it holds BUILD_BYTES (the unique keys
+/// of the batch are found in the tree from then on)
+fn flush_at(pg: &mut Pager, root: &mut Option<Ptr>, batch: &mut BTreeMap<Vec<u8>, Option<Vec<u8>>>, claimed: &mut BTreeMap<Vec<u8>, String>, bytes: &mut usize) -> StoreResult<()> {
+    if *bytes >= BUILD_BYTES {
+        let ch: Vec<Change> = core::mem::take(batch).into_iter().collect();
+        *root = btree::apply(pg, *root, &ch)?;
+        claimed.clear();
+        *bytes = 0;
+    }
+    Ok(())
+}
+
 fn build_into(pg: &mut Pager, src: Option<Ptr>, def: &Index, label: &str, root: &mut Option<Ptr>) -> StoreResult<()> {
     let mut after: Option<Vec<u8>> = None;
     let mut batch: BTreeMap<Vec<u8>, Option<Vec<u8>>> = BTreeMap::new();
@@ -1121,17 +1151,14 @@ fn build_into(pg: &mut Pager, src: Option<Ptr>, def: &Index, label: &str, root: 
                 let k = index::fwd_key(e, &id);
                 bytes += k.len();
                 batch.insert(k, Some(Vec::new()));
+                // (within a record too: one record can hold a great many keys)
+                flush_at(pg, root, &mut batch, &mut claimed, &mut bytes)?;
             }
             if !encs.is_empty() {
                 let k = index::rev_key(&id);
                 bytes += k.len() + encs.len();
                 batch.insert(k, Some(encs));
-            }
-            if bytes >= BUILD_BYTES {
-                let ch: Vec<Change> = core::mem::take(&mut batch).into_iter().collect();
-                *root = btree::apply(pg, *root, &ch)?;
-                claimed.clear();
-                bytes = 0;
+                flush_at(pg, root, &mut batch, &mut claimed, &mut bytes)?;
             }
         }
     }
@@ -1140,15 +1167,6 @@ fn build_into(pg: &mut Pager, src: Option<Ptr>, def: &Index, label: &str, root: 
         *root = btree::apply(pg, *root, &ch)?;
     }
     Ok(())
-}
-
-/// what the index entries of a record's keys (encs) take: a forward key per key, with the id,
-/// and the reverse entry with all of them
-fn entry_bytes(id: &str, encs: &[u8]) -> usize {
-    if encs.is_empty() {
-        return 0;
-    }
-    index::split(encs).len() * (1 + id.len()) + encs.len() + 1 + id.len() + encs.len()
 }
 
 fn conflict_at(label: &str, e: &[u8], a: &str, b: &str) -> StoreError {
@@ -1410,12 +1428,13 @@ fn migrate(dir: &str, pager: &mut Pager, opts: &Options) -> StoreResult<(u64, Op
     }
 }
 
-/// a name in dir for a damaged file kept aside that nothing holds yet: <base>.bad, then
-/// <base>.bad.2, .3, ... (nothing is overwritten)
-fn bad_name(dir: &str, base: &str) -> String {
+/// a name for a damaged file kept aside that no file in `names` (a listing of the folder, under
+/// the store's lock) holds: <base>.bad, then <base>.bad.2, .3, ... -- nothing is overwritten (a
+/// stat that fails would make a name that is taken look free, and a rename replaces its target)
+fn bad_name(names: &[String], base: &str) -> String {
     (1..)
         .map(|n: u32| if n == 1 { format!("{}.bad", base) } else { format!("{}.bad.{}", base, n) })
-        .find(|b| plat::fs::stat(&join(dir, b)).is_none())
+        .find(|b| !names.iter().any(|x| x == b))
         .unwrap_or_else(|| format!("{}.bad", base))
 }
 
@@ -1462,7 +1481,7 @@ fn settle_legacy(dir: &str, opts: &Options) -> Result<Vec<String>, String> {
                 // kept by an open before
                 continue;
             }
-            let bad = bad_name(dir, name);
+            let bad = bad_name(&names, name);
             if !plat::rename(&from, &join(dir, &bad)) {
                 return Err(format!("{} could not be renamed to {}: the files of 0.2 stay until the next open", name, bad));
             }
@@ -1666,7 +1685,9 @@ impl Store {
                 if claim.is_some() || size > 2 * PAGE as u64 {
                     // the old file stays beside, under a name nothing else holds (an earlier
                     // repair's data.bad stays as it is): its pages may hold more than the log
-                    let bad = bad_name(dir, "data");
+                    // (a listing now: the one at the start of the open holds no file made since)
+                    let now: Vec<String> = plat::fs::read_dir(dir).ok_or_else(|| io("cannot list", dir))?.into_iter().map(|e| e.name).collect();
+                    let bad = bad_name(&now, "data");
                     pager.close();
                     let moved = plat::rename(&data_path, &join(dir, &bad));
                     pager.reopen(&data_path)?;
@@ -1720,14 +1741,14 @@ impl Store {
         let mut last = seq;
         let mut payloads = Vec::new();
         // (after a suspect newer meta page the first frame may start late: looked at below)
-        let scan = wal::frames(&wal_bytes, seq, pager.keys.as_ref(), found_meta.is_some(), true, !strict || claim == Claim::Newer, &mut last, &mut |s, p| payloads.push((s, p)), &|p| legacy::parse_ops(p).is_some());
+        let scan = wal::frames(&wal_bytes, seq, pager.keys.as_ref(), found_meta.is_some(), true, !strict || claim != Claim::None, &mut last, &mut |s, p| payloads.push((s, p)), &|p| legacy::parse_ops(p).is_some());
         // frames the meta page covers already, at the start of what stays of the log: its
         // emptying after that meta page was cut off (see below)
         let kept = match &scan {
             Scan::Torn(at) | Scan::Damaged(at, _) => *at as usize,
             _ => wal_bytes.len(),
         };
-        let stale = wal::first_seq(&wal_bytes[..kept.min(wal_bytes.len())]).is_some_and(|f| f <= seq);
+        let first_frame = wal::first_seq(&wal_bytes[..kept.min(wal_bytes.len())]);
         match scan {
             Scan::Clean => {}
             Scan::Key(why) => return Err(StoreError::Key(why)),
@@ -1749,11 +1770,18 @@ impl Store {
         // (the log was emptied on it) and frames were written on it, checked against its
         // catalog (a dropped unique index, say) -- the one before lacks what it changed, so
         // repair rebuilds the indexes from the records below
-        let lost_catalog = claim == Claim::Newer && payloads.first().is_some_and(|(s, _)| *s > seq + 1);
+        let lost_catalog = claim != Claim::None && payloads.first().is_some_and(|(s, _)| *s > seq + 1);
         if lost_catalog && !opts.repair {
             return Err(StoreError::Corrupt(format!("the newest meta page of {} is damaged and the log was written on it (open with repair to use the one before and build the indexes anew)", DATA_FILE)));
         }
-        let suspect = claim == Claim::Newer;
+        let suspect = claim != Claim::None;
+        // two valid meta pages of one generation that differ: with the same seq no log decides
+        // between them, and without wal.log neither may be taken for a first open cut off
+        if let Claim::Conflict(tie) = claim {
+            if (tie || !had_wal) && !opts.repair {
+                return Err(StoreError::Corrupt(format!("the two meta pages of {} are different pages of one generation (open with repair to take one)", DATA_FILE)));
+            }
+        }
         if suspect && payloads.is_empty() && had_wal {
             if !opts.repair {
                 return Err(StoreError::Corrupt(format!("the newest meta page of {} is damaged (open with repair to use the one before)", DATA_FILE)));
@@ -1775,12 +1803,21 @@ impl Store {
         let failed = (opts.durable && !plat::fs::sync_dir(dir)).then(|| format!("the folder {} cannot be synced, so its files may not be durable", dir));
         let mut st = State { pager, catalog, colls, seq, meta_seq: seq, wal, wal_path, wal_len, drops: Vec::new(), damage: None, failed, durable: opts.durable, idx_over: 0 };
         rec.snapshot_seq = seq;
-        let newer = !payloads.is_empty();
+        // (the changes in memory stay under the threshold during the replay too: a log written
+        // with a larger one, or frames with many index entries, is written into the page file
+        // as it goes -- not in a repair, whose rewrite comes after)
+        let mut replayed = 0u64;
         for (s, p) in payloads {
             let recs = st.plan(legacy::parse_ops(&p).unwrap_or_default(), false, opts.repair)?;
             st.apply(recs);
             st.seq = s;
             rec.frames_replayed += 1;
+            replayed += p.len() as u64;
+            if !opts.repair && st.failed.is_none() && (replayed > opts.snapshot_bytes || st.idx_over as u64 > opts.snapshot_bytes) {
+                // (one that fails is tried again by the next commit; the log is intact)
+                let _ = st.write_checkpoint();
+                replayed = 0;
+            }
         }
         if opts.repair {
             // the meta slots: a damaged one is written over by the meta page of settle below
@@ -1822,13 +1859,15 @@ impl Store {
                 st.settle()?;
             }
         }
+        // (against the meta page the open ends with: the replay may have written newer ones)
+        let stale = first_frame.is_some_and(|f| f <= st.meta_seq);
         if stale && st.wal_len > 0 && st.failed.is_none() {
             // the log still holds frames the meta page covers (its emptying was cut off): a frame
             // written behind them would follow them without a gap, and with the meta page lost
             // later the open would replay it against the catalog before (a unique index dropped,
             // say) -- so the log is emptied first, durably, and a later loss of the meta page
             // shows as a gap.  With frames after them too, a checkpoint takes those first
-            let r = if newer { st.checkpoint() } else { st.empty_log() };
+            let r = st.checkpoint();
             if let Err(e) = r {
                 st.failed.get_or_insert_with(|| format!("{} holds frames of the last checkpoint and could not be emptied: {}", WAL_FILE, e));
             }
@@ -1936,12 +1975,14 @@ impl Store {
     }
 
     /// the records of a collection from `from` on, ordered by id, without holding them all;
-    /// f(id, value) -> go on.  It reads a few hundred at a time (a few MiB at most) and calls f
+    /// f(id, value) -> go on.  It reads a few hundred at a time and calls f
     /// without the lock in between (f may use the store; a record a commit adds or changes
     /// meanwhile may or may not be seen, each comes at most once).  Unlike list and filter it
     /// does not leave out a damaged page: it stops with Corrupt there; f saw the records of the
     /// chunks before, not those of the chunk that holds the page.  A chunk ends after the record
-    /// that passes 4 MiB of JSON: up to 4 MiB and that last record (of up to 16 MiB) at once
+    /// that passes 4 MiB of JSON (ids and the JSON text): up to 4 MiB and that last record (of up
+    /// to 16 MiB) at once -- as text.  In memory the values take more than their JSON (an array of
+    /// many nulls, say, takes several times its text)
     pub fn scan(&self, coll: &str, from: Bound<&str>, f: impl FnMut(&str, &Value) -> bool) -> StoreResult<()> {
         scan_with(from, f, |from| self.st.lock().scan_chunk(coll, from))
     }
@@ -2111,7 +2152,17 @@ impl Store {
                 ix.def = Some(def);
                 return Ok(());
             }
-            Some((true, _)) => st.attach(coll, name, def),
+            Some((true, _)) => match st.attach(coll, name, def) {
+                Ok(None) => {
+                    // its changes count towards the threshold like a transaction's
+                    if st.over_threshold(self.opts.snapshot_bytes) {
+                        let _ = st.checkpoint();
+                    }
+                    Ok(())
+                }
+                Ok(Some(def)) => st.checkpoint().and_then(|_| st.build(coll, name, def)),
+                Err(e) => Err(e),
+            },
             // another definition: built anew in place of this one (which stays when the build
             // fails -- unless it is an Index::by not added since the open whose collection
             // changed: the checkpoint before the build drops it, as any checkpoint would)

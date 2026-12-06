@@ -429,13 +429,15 @@ fn legacy_plain(t: &mut T) {
     let _ = plat::write_file(&plat::fs::join(&dir, "wal-0000000000000004.log"), &log);
     {
         let s = Store::open_with(&dir, opts());
-        t.check("legacy: converted", s.as_ref().is_ok_and(|s| s.recovery().migrated && s.seq() == 5 && s.count("jobs") == 2 && s.get("jobs", "b") == Some(rec(2)) && s.get("users", "u1") == Some(rec(3)) && s.get("jobs", "a").is_none()));
+        // (the log's put by its id and value: {"n":4})
+        let c4 = Value::object([("n", Value::u64(4))]);
+        t.check("legacy: converted", s.as_ref().is_ok_and(|s| s.recovery().migrated && s.seq() == 5 && s.count("jobs") == 2 && s.get("jobs", "b") == Some(rec(2)) && s.get("jobs", "c") == Some(c4.clone()) && s.get("users", "u1") == Some(rec(3)) && s.get("jobs", "a").is_none()));
         t.eq("legacy: the old files are gone", files_of(&dir), alloc::vec![String::from("LOCK"), String::from("data.jfs"), String::from("wal.log")]);
         if let Ok(s) = s {
             t.check("legacy: and it writes", s.put("jobs", "d", rec(5)).is_ok());
         }
     }
-    t.check("legacy: once", Store::open_with(&dir, opts()).is_ok_and(|s| !s.recovery().migrated && s.count("jobs") == 3 && s.seq() == 6));
+    t.check("legacy: once", Store::open_with(&dir, opts()).is_ok_and(|s| !s.recovery().migrated && s.count("jobs") == 3 && s.seq() == 6 && s.get("jobs", "c") == Some(Value::object([("n", Value::u64(4))]))));
     rm(&dir);
     // only a log, and a page file left half written by a conversion that was cut off
     let dir = tmp("store-legacy-log");

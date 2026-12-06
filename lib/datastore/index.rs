@@ -393,6 +393,17 @@ impl IdxState {
     }
 
     /// a record has the keys `new` now instead of `old` (encoded)
+    /// what set() adds to the overlay for a record: the forward keys that go and come (each
+    /// with the id) and its reverse entry -- nothing when its keys stay as they are
+    pub fn change_bytes(id: &str, old: &[u8], new: &[u8]) -> usize {
+        if old == new {
+            return 0;
+        }
+        let (o, n) = (split(old), split(new));
+        let keys: usize = added(&n, &o).iter().chain(added(&o, &n).iter()).map(|e| 1 + e.len() + id.len()).sum();
+        keys + 1 + id.len() + new.len()
+    }
+
     pub fn set(&mut self, id: &str, old: &[u8], new: Vec<u8>) {
         if old == &new[..] {
             return;

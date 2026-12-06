@@ -18,7 +18,9 @@
 // collection gone from the catalog with its last index; the crash verifier (dstool.rs) against
 // stored index definitions that are wrong; an open of two different meta pages of one
 // generation; the pages of an index build that failed in a repair go back to the free ones; the
-// index entries of a transaction and of the overlays are bounded, not by the log's size
+// index entries of a transaction and of the overlays are bounded, not by the log's size (also a
+// delete's, also an Index::by added again); two different meta pages of one generation with
+// the same seq or without wal.log; the replay of a log written with a larger threshold
 
 use alloc::format;
 use alloc::string::String;
@@ -84,6 +86,8 @@ pub fn run(t: &mut T) {
     same_generation_open(t);
     failed_build_freed(t);
     index_entry_budget(t);
+    conflict_cases(t);
+    replay_bound(t);
 }
 
 fn wal_of(dir: &str) -> String {
@@ -1185,13 +1189,16 @@ fn stale_mark(t: &mut T) {
     }
     // the emptying of the log cut off: the drop's mark frame is still there
     let _ = plat::write_file(&wal_of(&dir), &raw_frame(b"BCW1", mark, b"[]"));
-    // (the log read with the store closed: Windows lets no one read a file it holds open)
-    let opened_ok = Store::open_with(&dir, opts()).is_ok();
-    t.check("stale mark: the open empties the log", opened_ok && plat::read_file(&wal_of(&dir)).is_some_and(|b| b.is_empty()));
+    // the duplicate written by the very Store whose open found the mark; the log read once it is
+    // closed (Windows lets no one read a file it holds open): the new frame alone, at mark + 1
     {
         let s = Store::open_with(&dir, opts());
         t.check("stale mark: (a duplicate, the index dropped)", s.is_ok_and(|s| s.put("c", "b", Value::object([("k", Value::string("same"))])).is_ok()));
     }
+    let log = plat::read_file(&wal_of(&dir)).unwrap_or_default();
+    let frames = log.windows(4).filter(|w| *w == b"BCW1").count();
+    let first = log.get(8..16).map(|b| u64::from_le_bytes([b[0], b[1], b[2], b[3], b[4], b[5], b[6], b[7]]));
+    t.check("stale mark: the open emptied the log before the frame behind it", frames == 1 && first == Some(mark + 1));
     // the drop's meta page is the newest: damaged behind its header
     let path = data_of(&dir);
     let b = plat::read_file(&path).unwrap_or_default();
@@ -1508,6 +1515,10 @@ fn index_entry_budget(t: &mut T) {
         Ok::<(), StoreError>(())
     });
     t.check("index entries: a transaction over 64 MiB of them is TooLarge", matches!(r, Err(StoreError::TooLarge)) && s.seq() == before && s.count("c") == 0);
+    // ... with nothing in the log: read right after, the store closed (add_index emptied it)
+    drop(s);
+    t.check("index entries: ... and nothing went into the log", plat::read_file(&wal_of(&dir)).is_some_and(|b| b.is_empty()));
+    let Some(s) = opened(t, &dir, Store::open_with(&dir, o)) else { return };
     // one record of 1 200 keys: about 1.2 MB of entries, the frame 7 KB -- past snapshot_bytes
     // (1 MiB) by its entries alone: a checkpoint empties the log
     let (id, a) = wide(0, 1_200);
@@ -1515,5 +1526,120 @@ fn index_entry_budget(t: &mut T) {
     drop(s);
     t.check("index entries: ... their bytes in memory call for a checkpoint", plat::read_file(&wal_of(&dir)).is_some_and(|b| b.is_empty()));
     t.check("index entries: ... and the store opens with them", Store::open_with(&dir, o).is_ok_and(|s| s.find("c", "a", &Key::from(1199u64)).is_ok_and(|r| r.len() == 1) && s.check().is_ok()));
+    // deleting it: 1 200 forward entries go -- they count too, and call for a checkpoint
+    t.check("index entries: (the record deleted)", Store::open_with(&dir, o).is_ok_and(|s| s.delete("c", &id).is_ok()));
+    t.check("index entries: ... the entries a delete takes away count too", plat::read_file(&wal_of(&dir)).is_some_and(|b| b.is_empty()) && Store::open_with(&dir, o).is_ok_and(|s| s.count("c") == 0 && s.find("c", "a", &Key::from(1u64)).is_ok_and(|r| r.is_empty())));
+    rm(&dir);
+    attach_budget(t);
+}
+
+/// a stored Index::by added again after records changed: its keys for them, over 64 MiB of
+/// entries here, are not worked out in memory -- add_index builds the index anew after a
+/// checkpoint (bounded), so the log is empty after it; the index finds every record
+fn attach_budget(t: &mut T) {
+    let dir = tmp("store3-attach-budget");
+    let many = || Index::by(|_, v| v.get("n").and_then(Value::as_u64).map_or(Vec::new(), |n| (0..12_000u64).map(|k| Key::from(n * 100_000 + k)).collect())).version("1");
+    let id = |i: u32| format!("{}{i:03}", "y".repeat(500));
+    {
+        let Some(s) = opened(t, &dir, Store::open_with(&dir, opts())) else { return };
+        t.check("attach budget: (an Index::by stored)", s.add_index("c", "many", many()).is_ok() && s.compact().is_ok());
+    }
+    {
+        // after an open, not added: eleven records, about 68 MB of entries for it
+        let Some(s) = opened(t, &dir, Store::open_with(&dir, opts())) else { return };
+        let mut ok = true;
+        for i in 0..11u32 {
+            ok &= s.put("c", &id(i), Value::object([("n", Value::u64(i as u64))])).is_ok();
+        }
+        t.check("attach budget: (records changed while it was not added)", ok);
+        t.check("attach budget: add_index takes it", s.add_index("c", "many", many()).is_ok() && s.find("c", "many", &Key::from(10u64 * 100_000 + 11_999)).is_ok_and(|r| r.len() == 1 && r[0].0 == id(10)));
+    }
+    t.check("attach budget: ... built anew after a checkpoint, not in memory", plat::read_file(&wal_of(&dir)).is_some_and(|b| b.is_empty()));
+    rm(&dir);
+}
+
+/// the generation of the meta page in a slot of a page file in the clear
+fn slot_generation(b: &[u8], slot: usize) -> u64 {
+    b.get(slot * 4096 + 12..slot * 4096 + 20).map_or(0, |g| u64::from_le_bytes([g[0], g[1], g[2], g[3], g[4], g[5], g[6], g[7]]))
+}
+
+/// a store with one record at generation 2 (seq 1, in slot 1) -> its folder, and the meta page
+/// of slot 1 of an empty store at generation 2 with seq `other_seq` (no catalog: the open has
+/// no page of it to read, so only the choice between the slots decides what opens)
+fn twin_stores(t: &mut T, name: &str, other_seq: u64) -> Option<(String, Vec<u8>)> {
+    let other = tmp("store3-conflict-other");
+    {
+        let o = opened(t, &other, Store::open_with(&other, opts()))?;
+        // (deletes of a record that is not there: seqs, and no catalog)
+        for _ in 0..other_seq {
+            let _ = o.delete("x", "none");
+        }
+        let _ = o.compact();
+    }
+    let page = plat::read_file(&data_of(&other)).and_then(|b| b.get(4096..8192).map(Vec::from)).unwrap_or_default();
+    rm(&other);
+    let dir = tmp(name);
+    {
+        let s = opened(t, &dir, Store::open_with(&dir, opts()))?;
+        let _ = s.put("c", "a", rec(1));
+        let _ = s.compact();
+    }
+    Some((dir, page))
+}
+
+/// two different meta pages of one generation: with the same seq a log that goes on proves
+/// nothing (both pages claim that seq), and without wal.log neither is a first open cut off
+/// whose other slot the open may write over -- Corrupt without repair in both
+fn conflict_cases(t: &mut T) {
+    // the same seq, and a frame that goes on from it
+    let Some((dir, page)) = twin_stores(t, "store3-conflict-tie", 1) else { return };
+    let path = data_of(&dir);
+    let mut b = plat::read_file(&path).unwrap_or_default();
+    let ok = page.len() == 4096 && b.len() >= 8192 && slot_generation(&b, 1) == slot_generation(&page, 0) && {
+        b[..4096].copy_from_slice(&page);
+        plat::write_file(&path, &b) && plat::write_file(&wal_of(&dir), &raw_frame(b"BCW1", 2, br#"[["put","c","b",{"n":2}]]"#))
+    };
+    t.check("conflict, tie: (another page of generation 2 and seq 1 in slot 0, frame 2 in the log)", ok);
+    t.check("conflict, tie: the open is Corrupt though the log goes on", matches!(Store::open_with(&dir, opts()), Err(StoreError::Corrupt(_))));
+    rm(&dir);
+    // without wal.log
+    // (the other page's seq is the higher one: the open would take it and write it over this one)
+    let Some((dir, page)) = twin_stores(t, "store3-conflict-nowal", 2) else { return };
+    let path = data_of(&dir);
+    let mut b = plat::read_file(&path).unwrap_or_default();
+    let ok = page.len() == 4096 && b.len() >= 8192 && {
+        b[..4096].copy_from_slice(&page);
+        plat::write_file(&path, &b) && plat::delete(&wal_of(&dir))
+    };
+    t.check("conflict, no log: (another page of the generation in slot 0, wal.log gone)", ok);
+    t.check("conflict, no log: the open is Corrupt", matches!(Store::open_with(&dir, opts()), Err(StoreError::Corrupt(_))));
+    t.check("conflict, no log: ... and wrote over neither page", plat::read_file(&path).is_some_and(|after| after.get(..8192) == b.get(..8192)));
+    rm(&dir);
+}
+
+/// a log written with a larger threshold (64 MiB) opened with 1 MiB: the replay writes the
+/// changes into the page file as they pass it, not all at its end (generations of meta pages
+/// the open wrote)
+fn replay_bound(t: &mut T) {
+    let dir = tmp("store3-replay-bound");
+    let big = Options { snapshot_bytes: 64 << 20, ..opts() };
+    let wide = |i: u32| (format!("{}{i:02}", "w".repeat(900)), Value::Array((0..1_500u64).map(Value::u64).collect()));
+    {
+        let Some(s) = opened(t, &dir, Store::open_with(&dir, big)) else { return };
+        let _ = s.add_index("c", "a", Index::field("a"));
+        let mut ok = true;
+        // six records of 1 500 keys: about 1.4 MB of entries each, 8 MB in all -- no checkpoint
+        for i in 0..6 {
+            let (id, a) = wide(i);
+            ok &= s.put("c", &id, Value::object([("a", a)])).is_ok();
+        }
+        t.check("replay bound: (six transactions in the log)", ok);
+    }
+    let before = plat::read_file(&data_of(&dir)).map_or(0, |b| slot_generation(&b, 0).max(slot_generation(&b, 1)));
+    let small = Options { snapshot_bytes: 1 << 20, ..opts() };
+    let opened_ok = Store::open_with(&dir, small).is_ok_and(|s| s.count("c") == 6 && s.find("c", "a", &Key::from(1_499u64)).is_ok_and(|r| r.len() == 6) && s.check().is_ok());
+    let after = plat::read_file(&data_of(&dir)).map_or(0, |b| slot_generation(&b, 0).max(slot_generation(&b, 1)));
+    t.check(&format!("replay bound: the replay writes checkpoints as it goes (generation {before} -> {after})"), opened_ok && after >= before + 3);
+    t.check("replay bound: ... and the log is empty after the open", plat::read_file(&wal_of(&dir)).is_some_and(|b| b.is_empty()));
     rm(&dir);
 }

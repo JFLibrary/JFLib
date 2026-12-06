@@ -117,6 +117,12 @@ pub(crate) enum Claim {
     /// where the log goes on from the one before without a gap (every meta page has a seq of
     /// its own: lib.rs marks the ones no transaction leads up to)
     Newer,
+    /// another valid meta page of the same generation that differs (a copy of the same page is
+    /// what a new file and vacuum write): neither proves it is the newer -- the one with the
+    /// higher seq is taken as Newer would be; `true` for a tie (the same seq too), where not
+    /// even a log that goes on decides between them, and neither page may be written over by
+    /// the copy of a first open
+    Conflict(bool),
 }
 
 fn damaged(what: String) -> StoreError {
@@ -366,6 +372,7 @@ impl Pager {
         // whatever it claims (a damaged generation proves no order)
         let mut claims: Option<(u64, Option<u64>)> = None;
         let mut empty = false;
+        let mut conflict: Option<bool> = None;
         for slot in 0..2u32 {
             let b = pg.read_raw(slot)?;
             match pg.parse_meta(&b) {
@@ -373,8 +380,9 @@ impl Pager {
                 // new file and vacuum write): neither proves it is the newer one -- the one with
                 // the higher seq is taken as a suspect, like one beside a damaged slot
                 Ok(Some(m)) if best.is_some_and(|(o, _)| m.generation == o.generation && m != o) => {
-                    claims = Some((u64::MAX, None));
-                    if best.is_some_and(|(o, _)| m.seq > o.seq) {
+                    let o = best.map_or(m, |(o, _)| o);
+                    conflict = Some(m.seq == o.seq);
+                    if m.seq > o.seq {
                         best = Some((m, slot));
                     }
                 }
@@ -404,7 +412,11 @@ impl Pager {
                 pg.slot = slot;
                 pg.generation = m.generation;
                 pg.active = Some(m);
-                let claim = if claims.is_some() { Claim::Newer } else { Claim::None };
+                let claim = match (conflict, claims.is_some()) {
+                    (Some(tie), _) => Claim::Conflict(tie),
+                    (None, true) => Claim::Newer,
+                    (None, false) => Claim::None,
+                };
                 Ok((pg, Found::Meta(m, claim)))
             }
             (None, Some(e)) => Err(e),

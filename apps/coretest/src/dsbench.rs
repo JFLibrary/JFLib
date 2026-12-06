@@ -48,8 +48,18 @@ fn memory() -> String {
     }
 }
 
-fn disk(dir: &str) -> f64 {
-    plat::fs::read_dir(dir).unwrap_or_default().iter().map(|e| plat::fs::stat(&plat::fs::join(dir, &e.name)).map_or(0, |m| m.size)).sum::<u64>() as f64 / 1e6
+/// the size of the folder's files in MB, "?" when the folder or one of them cannot be measured
+/// (a size left out would pass for a measurement)
+fn disk(dir: &str) -> String {
+    let Some(list) = plat::fs::read_dir(dir) else { return String::from("?") };
+    let mut total = 0u64;
+    for e in list {
+        match plat::fs::stat(&plat::fs::join(dir, &e.name)) {
+            Some(m) => total += m.size,
+            None => return String::from("?"),
+        }
+    }
+    format!("{:.0}", total as f64 / 1e6)
 }
 
 pub fn bench() -> i32 {
@@ -107,7 +117,7 @@ pub fn bench() -> i32 {
         if let Err(e) = s.add_index("u", "owner", Index::field("owner")).and_then(|_| s.compact()) {
             return fail("index and checkpoint", e);
         }
-        say(&format!("ds-bench load: {n} records in {:.0} ms, {:.0} MB on disk, memory {}\n", ms(t0), disk(dir), memory()));
+        say(&format!("ds-bench load: {n} records in {:.0} ms, {} MB on disk, memory {}\n", ms(t0), disk(dir), memory()));
         return 0;
     }
     let t0 = plat::time_us();
@@ -193,7 +203,7 @@ pub fn bench() -> i32 {
         return 1;
     }
     say(&format!(
-        "ds-bench query: {n} records: open {opened:.0} ms, ready to query {ready:.0} ms; get {get:.1} us ({hits} of 10000); find {find:.2} ms ({} records each); range of 20 {range:.0} us; filter over all {filter:.0} ms ({matched}); {:.0} MB on disk; memory {}\n",
+        "ds-bench query: {n} records: open {opened:.0} ms, ready to query {ready:.0} ms; get {get:.1} us ({hits} of 10000); find {find:.2} ms ({} records each); range of 20 {range:.0} us; filter over all {filter:.0} ms ({matched}); {} MB on disk; memory {}\n",
         found / 200,
         disk(dir),
         mem

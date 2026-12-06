@@ -189,14 +189,14 @@ fn run() -> i32 {
         let rest: alloc::vec::Vec<String> = args.iter().skip_while(|a| a.as_str() != "--encoding").skip(2).cloned().collect();
         return charsett::cli(&op, &rest);
     }
-    if args.iter().any(|a| a == "--ds-crash-child") {
-        return dstool::crash_child();
-    }
-    if args.iter().any(|a| a == "--ds-crash-verify") {
-        return dstool::crash_verify();
-    }
-    if args.iter().any(|a| a == "--ds-bench") {
-        return dsbench::bench();
+    // the datastore tools: the one whose flag comes first -- a flag of another after it is an
+    // argument of the first (which refuses one that starts with --), never a second mode
+    if let Some(i) = args.iter().position(|a| matches!(a.as_str(), "--ds-crash-child" | "--ds-crash-verify" | "--ds-bench")) {
+        return match args[i].as_str() {
+            "--ds-crash-child" => dstool::crash_child(),
+            "--ds-crash-verify" => dstool::crash_verify(),
+            _ => dsbench::bench(),
+        };
     }
     if let Some(code) = server_modes(&args) {
         return code;

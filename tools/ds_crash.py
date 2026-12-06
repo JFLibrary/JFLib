@@ -41,12 +41,32 @@ VERIFY_S = 300
 KILL_CODE = 0xD5C
 
 
+# how long a child may take to end after its kill
+WAIT_S = 30
+
+
 def kill(child):
+    """kill the child -> whether the kill went out (False on Windows when TerminateProcess
+    failed: a child that ended by itself already is no failure of it, its status tells)"""
     if os.name == "nt":
         import ctypes
-        ctypes.windll.kernel32.TerminateProcess(int(child._handle), KILL_CODE)
-    else:
-        child.kill()
+        from ctypes import wintypes
+        k32 = ctypes.WinDLL("kernel32", use_last_error=True)
+        k32.TerminateProcess.argtypes = [wintypes.HANDLE, wintypes.UINT]
+        k32.TerminateProcess.restype = wintypes.BOOL
+        return bool(k32.TerminateProcess(wintypes.HANDLE(int(child._handle)), KILL_CODE))
+    child.kill()
+    return True
+
+
+def end(child):
+    """kill the child and wait for it, bounded -> its exit status, None when it did not end"""
+    if not kill(child) and child.poll() is None:
+        return None
+    try:
+        return child.wait(timeout=WAIT_S)
+    except subprocess.TimeoutExpired:
+        return None
 
 
 def killed(rc):
@@ -84,27 +104,35 @@ def main():
             seen = {"last": last, "error": None}
 
             def read():
-                for line in child.stdout:
-                    t = line.decode(errors="replace").strip()
-                    if t.startswith("ok "):
-                        k = int(t[3:])
-                        # confirmations only rise: one at or below the boundary means the child
-                        # started from a store that lost confirmed transactions
-                        if k <= seen["last"]:
-                            seen["error"] = seen["error"] or f"confirmed {k} after {seen['last']}: a confirmed transaction is gone"
-                        else:
-                            seen["last"] = k
-                    elif t.startswith("error"):
-                        seen["error"] = t
+                # (a line that cannot be read or parsed fails the round: the confirmations after
+                # it would be missing; the end of the output after the kill is no error)
+                try:
+                    for line in child.stdout:
+                        t = line.decode(errors="replace").strip()
+                        if t.startswith("ok "):
+                            k = int(t[3:])
+                            # confirmations only rise: one at or below the boundary means the
+                            # child started from a store that lost confirmed transactions
+                            if k <= seen["last"]:
+                                seen["error"] = seen["error"] or f"confirmed {k} after {seen['last']}: a confirmed transaction is gone"
+                            else:
+                                seen["last"] = k
+                        elif t.startswith("error"):
+                            seen["error"] = t
+                except (OSError, ValueError) as e:
+                    seen["error"] = seen["error"] or f"reading the child: {e}"
 
             reader = cur["reader"] = threading.Thread(target=read, daemon=True)
             reader.start()
             time.sleep(slow + rnd.uniform(0.05, 1.5))
             # it runs until it is killed: one that ended before -- also between a look and the
             # kill, so its final status decides -- is a failure, not a kill
-            kill(child)
-            rc = child.wait()
-            reader.join()
+            rc = end(child)
+            if rc is None:
+                print(f"round {r + 1}: the child could not be killed (or did not end within {WAIT_S} s)")
+                ok = False
+                break
+            reader.join(timeout=WAIT_S)
             ef.close()
             cur.update(child=None, reader=None, ef=None)
             if not killed(rc) and not seen["error"]:
@@ -134,10 +162,8 @@ def main():
                 last = int(out.split("verified seq ")[1].split()[0])
     finally:
         try:
-            if cur["child"] is not None:
-                if cur["child"].poll() is None:
-                    kill(cur["child"])
-                cur["child"].wait()
+            if cur["child"] is not None and cur["child"].poll() is None and end(cur["child"]) is None:
+                print("the last child could not be killed: it may still run")
             # (a thread that never started cannot be joined)
             if cur["reader"] is not None and cur["reader"].ident is not None:
                 cur["reader"].join(timeout=10)

@@ -47257,8 +47257,9 @@ back).
   - `Corrupt(String)` -- damage: a log frame with intact data behind it (open with repair to cut the log there),
     a page or meta page that does not check out (open with repair to save what can be read)
   - `TooLarge` -- a record or transaction over the size limits (a transaction: 64 MiB, 400 000 records,
-    4 000 000 JSON values), an id over 1000 bytes, a name of a collection or index over 255,
-    the path or version of an index over 1000, an index key that makes an entry over 1 KiB
+    4 000 000 JSON values, 64 MiB of index changes), an id over 1000 bytes, a name of a
+    collection or index over 255, the path or version of an index over 1000, an index key that
+    makes an entry over 1 KiB
   - `Conflict(String)` -- a transaction or a new index that would give two records the key of a unique index
   - `Key(String)` -- the store is encrypted and no key was given, it is not and one was, or it is sealed
     with another key
@@ -47361,12 +47362,14 @@ back).
 - **`fn count(&self, coll: &str) -> usize`**
 - **`fn scan(&self, coll: &str, from: Bound<&str>, f: impl FnMut(&str, &Value) -> bool) -> StoreResult<()>`**
   the records of a collection from `from` on, ordered by id, without holding them all;
-  f(id, value) -> go on.  It reads a few hundred at a time (a few MiB at most) and calls f
+  f(id, value) -> go on.  It reads a few hundred at a time and calls f
   without the lock in between (f may use the store; a record a commit adds or changes
   meanwhile may or may not be seen, each comes at most once).  Unlike list and filter it
   does not leave out a damaged page: it stops with Corrupt there; f saw the records of the
   chunks before, not those of the chunk that holds the page.  A chunk ends after the record
-  that passes 4 MiB of JSON: up to 4 MiB and that last record (of up to 16 MiB) at once
+  that passes 4 MiB of JSON (ids and the JSON text): up to 4 MiB and that last record (of up
+  to 16 MiB) at once -- as text.  In memory the values take more than their JSON (an array of
+  many nulls, say, takes several times its text)
 - **`fn write<E: From<StoreError>>(&self, f: impl FnOnce(&View<'_>, &mut Tx) -> Result<(), E>) -> Result<u64, E>`**
   run a transaction: the changes `f` records become durable (synced, unless
   Options::durable is off) and visible together (f sees the records as they are before it;
