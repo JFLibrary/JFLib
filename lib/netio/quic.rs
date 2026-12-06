@@ -128,14 +128,18 @@ impl Zones {
     }
 
     /// a datagram from `from` by zone `scope` (0: none) -- only a `proven` one counts, with a
-    /// packet under keys only the peer has: anybody can send the rest from any interface
-    pub fn note(&mut self, from: Addr, scope: u32, proven: bool) {
+    /// packet under keys only the peer has: anybody can send the rest from any interface.  Past
+    /// MAX_ZONES the oldest goes, never one of `paths` (the path in use, the one a move goes back
+    /// to)
+    pub fn note(&mut self, from: Addr, scope: u32, proven: bool, paths: &[Addr]) {
         if scope == 0 || !proven {
             return;
         }
         self.list.retain(|z| z.0 != from);
         if self.list.len() >= MAX_ZONES {
-            self.list.remove(0);
+            if let Some(i) = self.list.iter().position(|z| !paths.contains(&z.0)) {
+                self.list.remove(i);
+            }
         }
         self.list.push((from, scope));
     }
@@ -339,8 +343,10 @@ impl<P: Proto> Inner<P> {
         let mut st = self.st.lock();
         let seen = st.conn.conn().stats().recv_proven;
         st.conn.recv(d, to_addr(from), now());
-        let proven = st.conn.conn().stats().recv_proven > seen;
-        st.zones.note(to_addr(from), from.scope, proven);
+        let c = st.conn.conn();
+        let (proven, peer) = (c.stats().recv_proven > seen, c.peer());
+        let paths = [peer, c.fallback().unwrap_or(peer)];
+        st.zones.note(to_addr(from), from.scope, proven, &paths);
         self.pump(&mut st);
         // stream data and acknowledgments wake the calls that wait
         self.cv.notify_all();

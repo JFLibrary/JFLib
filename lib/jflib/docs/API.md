@@ -48602,9 +48602,11 @@ datagram or timer.
 **`impl Zones`**
 
 - **`fn new(first: u32) -> Zones`**
-- **`fn note(&mut self, from: Addr, scope: u32, proven: bool)`**
+- **`fn note(&mut self, from: Addr, scope: u32, proven: bool, paths: &[Addr])`**
   a datagram from `from` by zone `scope` (0: none) -- only a `proven` one counts, with a
-  packet under keys only the peer has: anybody can send the rest from any interface
+  packet under keys only the peer has: anybody can send the rest from any interface.  Past
+  MAX_ZONES the oldest goes, never one of `paths` (the path in use, the one a move goes back
+  to)
 - **`fn of(&self, to: &Addr) -> u32`**
   the zone of a datagram to `to`
 
@@ -60156,8 +60158,10 @@ in, datagrams out, timers, streams for the program, events
   counts of a connection
   - `sent_packets: u64`
   - `recv_packets: u64`
-  - `recv_proven: u64` -- of them, those under keys only the peer has (Handshake, 1-RTT): an Initial's keys come
-    from its connection ID, which whoever saw it knows
+  - `recv_proven: u64` -- of them, those that prove the datagram they came in is the peer's: under keys only the
+    peer has (Handshake, 1-RTT; an Initial's come from its connection ID, which whoever saw
+    it knows) and read as it came (one kept for its keys and opened with another datagram's
+    says nothing of that one)
   - `lost_packets: u64`
   - `sent_bytes: u64`
   - `recv_bytes: u64`
@@ -60192,6 +60196,8 @@ in, datagrams out, timers, streams for the program, events
   the handshake is confirmed (RFC 9001 4.1.2)
 - **`fn peer(&self) -> Addr`**
   the peer's current address
+- **`fn fallback(&self) -> Option<Addr>`**
+  the peer's address a move in progress goes back to when the new path fails
 - **`fn path_mtu(&self) -> usize`**
   the datagram size the path in use takes now (1200 until its MTU search found more)
 - **`fn peer_certs(&self) -> Vec<Vec<u8>>`**
