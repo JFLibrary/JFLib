@@ -157,11 +157,14 @@ fn exchange(c: &mut Ctx, name: &str, seed: u64, w: Weather, n: usize, run: Run) 
             }
         }
     }
-    let secs = (sim.now - t0) as f64 / 1e6;
+    // (limit_s ends the sending; what still comes in the ten seconds after it counts, and secs is the
+    // time to the last message that came for the first time.  CodeRabbit on #74)
+    let mut last = sim.now;
     // ten seconds more: the last acks come (resends back off up to a second), and nothing may
     // arrive a second time
     for _ in 0..20_000 {
         sim.step(500);
+        let before = up.order.len() + down.order.len();
         for e in sim.server_events() {
             if let ServerEvent::Reliable { data, .. } = e {
                 up.take(&data);
@@ -172,7 +175,11 @@ fn exchange(c: &mut Ctx, name: &str, seed: u64, w: Weather, n: usize, run: Run) 
                 down.take(&data);
             }
         }
+        if up.order.len() + down.order.len() > before {
+            last = sim.now;
+        }
     }
+    let secs = (last - t0) as f64 / 1e6;
     for (dir, g, sent) in [("up", &up, sent_up), ("down", &down, sent_down)] {
         let in_order = g.order.iter().enumerate().all(|(i, &k)| k == i as u64);
         c.check(g.bad == 0 && in_order && g.order.len() as u64 == sent && sent == n as u64, || {
