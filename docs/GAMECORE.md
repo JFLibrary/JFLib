@@ -303,6 +303,9 @@ gibt eine Richtung auf dem Boden aus zwei Achsen, höchstens 1 lang (schräg ist
   verlassen), gibt es mit `retire_mesh` / `retire_material` frei; `collect` ruft die neuen `Renderer::remove_mesh` und
   `remove_material` (G7f), sobald keine Instanz der Brücke sie mehr nutzt, nach dem `sync` und vor dem nächsten `prepare`. Was
   render3d verweigert (eine andere Szene nutzt es, ein Mesh nimmt es als Detailstufe), bleibt vorgemerkt.
+- **(G7i, Spiel 2) Figuren aus starren Teilen**: `Figure` hält je Teil einer Figur (ein Mesh an einem Knochen von `lib/anim`)
+  eine Instanz; `update(&mut szene, &ort, &modell)` schreibt Ort · Knochen · Versatz, nur wo sich etwas geändert hat. Noch ohne
+  Komponente für die Welt: Das Spiel hält seine Figuren selbst ([ANIM.md](ANIM.md#figuren-aus-starren-teilen)).
 
 ### Die Demo
 

@@ -1,0 +1,4 @@
+#!args --test terrain --validate
+#!timeout 1800
+# (GAME2 wave 1c) a part of the validation (validate.uis): the terrain under VK_LAYER_KHRONOS_validation and
+# synchronization validation; a validation error fails

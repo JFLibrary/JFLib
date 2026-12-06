@@ -8,7 +8,8 @@
 // than allowed, DATA longer than asked, a RENAME that closes the connection unanswered (before or
 // after it is done) or fails (RenamePass lets one through, so the next fault hits the rename
 // after it), names of a READDIR without their times, a rename or a REMOVE cut off while the lock
-// objects go.  Its clock can be put forward, files aged or given a time.
+// objects go, a REMOVE in tmp/ that fails, a clock that jumps while locks/ is listed; a writer
+// that finishes a replacement just when tmp/ is opened (on_tmp_list).  Its clock can be put forward, files aged or given a time.
 
 use alloc::boxed::Box;
 use alloc::collections::BTreeMap;
@@ -57,6 +58,11 @@ pub enum Fault {
     /// a REMOVE of a file that is no lock object and no clock probe: as RenameLost, nothing
     /// removed
     RemoveLost,
+    /// a REMOVE of a file in tmp/ that is no clock probe: SSH_FX_FAILURE, nothing removed
+    RemoveFailTmp,
+    /// an OPENDIR of a locks/ folder: the server's clock jumps an hour ahead (a listing that took
+    /// that long)
+    ClockJumpLocks,
 }
 
 struct Node {
@@ -81,6 +87,8 @@ struct Shared {
     stop: AtomicBool,
     connections: AtomicU32,
     fsyncs: AtomicU32,
+    /// (from, to, gone): when a tmp/ folder is opened next, `from` moved to `to`, `gone` removed
+    on_tmp_list: Mutex<Option<(String, String, String)>>,
 }
 
 /// the server; stopped when dropped
@@ -105,6 +113,7 @@ impl SftpSrv {
             stop: AtomicBool::new(false),
             connections: AtomicU32::new(0),
             fsyncs: AtomicU32::new(0),
+            on_tmp_list: Mutex::new(None),
         });
         let s2 = st.clone();
         plat::thread_spawn(64 * 1024, Box::new(move || {
@@ -153,6 +162,12 @@ impl SftpSrv {
 
     pub fn fsyncs(&self) -> u32 {
         self.st.fsyncs.load(Ordering::SeqCst)
+    }
+
+    /// the next opening of a tmp/ folder first moves `from` to `to` and removes `gone` (a writer
+    /// finishing a replacement between a reader's two looks)
+    pub fn on_tmp_list(&self, from: &str, to: &str, gone: &str) {
+        *self.st.on_tmp_list.lock() = Some((String::from(from), String::from(to), String::from(gone)));
     }
 
     pub fn set_clock(&self, ahead_s: i64) {
@@ -389,6 +404,18 @@ fn answer(st: &Shared, handles: &mut BTreeMap<Vec<u8>, Open>, next: &mut u32, re
         Request::Setstat { .. } | Request::Fsetstat { .. } => status(codes::OK),
         Request::Opendir(path) => {
             let p = norm(path);
+            if p == "tmp" || p.ends_with("/tmp") {
+                if let Some((from, to, gone)) = st.on_tmp_list.lock().take() {
+                    let mut nodes = st.nodes.lock();
+                    nodes.remove(&gone);
+                    if let Some(n) = nodes.remove(&from) {
+                        nodes.insert(to, n);
+                    }
+                }
+            }
+            if (p == "locks" || p.ends_with("/locks")) && fault_for(st, &[Fault::ClockJumpLocks]).is_some() {
+                *st.clock.lock() += 3600;
+            }
             let nodes = st.nodes.lock();
             if !nodes.get(&p).is_some_and(|n| n.dir) {
                 return Some(status(codes::NO_SUCH_FILE));
@@ -434,6 +461,9 @@ fn answer(st: &Shared, handles: &mut BTreeMap<Vec<u8>, Open>, next: &mut u32, re
             if !p.contains("locks/") && !p.contains("tmp/clock.") && fault_for(st, &[Fault::RemoveLost]).is_some() {
                 lose_locks(st);
                 return None;
+            }
+            if p.contains("tmp/") && !p.contains("tmp/clock.") && fault_for(st, &[Fault::RemoveFailTmp]).is_some() {
+                return Some(status(codes::FAILURE));
             }
             let mut nodes = st.nodes.lock();
             match nodes.get(&p) {

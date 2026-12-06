@@ -8,6 +8,10 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 
 ## [Unreleased]
 
+### Added
+
+- `Figure` and `FigurePart` (G7i): a figure of rigid parts on an anim skeleton, its parts render3d instances moved by the posed bones (`part_transform`, `placement`, `FigureStats`)
+
 ## [0.2.2] - 2026-12-02
 
 First release on crates.io.

@@ -38,6 +38,7 @@ use crate::particles::{self, Emitter, EmitterId, PARTICLE_BYTES};
 use crate::post::{Antialias, OUTLINE_BYTES, Outline};
 use crate::shadow::{self, CASCADES_MAX, Cascade, Shadows};
 use crate::store::{Use, give, give_all, take};
+use crate::terrain::{Terrain, TerrainDesc, TerrainInfo, TerrainSource, TerrainUpdate};
 use crate::{ALPHA_CLASSES, AlphaClass, BLEND_ARGS, BLEND_AT, BLEND_HEAD, BLEND_ITEM, BLOCK_BYTES, BLOCK_TILE, CASCADE_AT, CASCADE_STRIDE, CHANGE_WORDS, Counts, DRAW_BYTES, INSTANCE_WORDS, Kind, MaterialId,
             LIGHTS_AT, MeshId, PFRAME_AT, PFRAME_BYTES, PHEAD_AT, POST_AT, Renderer, SORT_TILE, STAGE_BYTES, STAMPS, VM_AT, slot};
 
@@ -636,6 +637,8 @@ pub struct Scene {
     emitters: Vec<EmitterSlot>,
     time: f64,
     pub(crate) particles: Option<Particles>,
+    /// (GAME2 wave 1c) the terrain around the camera
+    pub(crate) terrain: Option<alloc::boxed::Box<Terrain>>,
 }
 
 /// (G7f) an emitter of a scene: its description, its particles' next serial number, how often its place was left, alive
@@ -906,6 +909,7 @@ impl Scene {
             emitters: Vec::new(),
             time: 0.0,
             particles: None,
+            terrain: None,
             dev,
         })
     }
@@ -2138,9 +2142,78 @@ impl Scene {
             f.stage.write(PFRAME_AT, &words)?;
             f.stage.write(PHEAD_AT, &[6u32, 0, 0, 0])?;
         }
+        // (GAME2 wave 1c) the terrain: its pipelines, its groups, its uniform block and every view's patches (the frustum of
+        // the camera and of each cascade, relative to the origin)
+        if self.terrain.is_some() {
+            r.terrain_pipelines()?;
+            let planes_of = |b: &[f32; 60]| {
+                let mut p = [[0f32; 4]; 6];
+                for (k, q) in p.iter_mut().enumerate() {
+                    q.copy_from_slice(&b[16 + 4 * k..20 + 4 * k]);
+                }
+                p
+            };
+            let mut planes = vec![planes_of(&view)];
+            for c in &self.cascade_info {
+                planes.push(planes_of(&c.view_block(self.origin, lod, view[56])));
+            }
+            let ubos: Vec<&Buffer> = core::iter::once(&self.view.ubo).chain(self.cascades.iter().map(|v| &v.ubo)).collect();
+            if let Some(t) = &mut self.terrain {
+                t.groups(r, &ubos, &self.lights, &self.punctual_buf, self.punctual_cap)?;
+                t.prepare(r, slot, self.camera.eye, self.origin, &planes)?;
+            }
+        }
         self.upload.bytes += crate::VIEW_BYTES * (1 + self.cascade_info.len() as u64) + crate::LIGHTS_BYTES;
         self.prepared = true;
         Ok(())
+    }
+
+    // ------------------------------------------------------------ the terrain (GAME2 wave 1c)
+
+    /// A terrain around the camera (docs/RENDER3D.md "Gelände (G7j)"): geometry clipmaps of `levels` windows, its
+    /// samples pulled from a TerrainSource by update_terrain, drawn in the camera's first pass (after its lists; in the
+    /// occlusion test's pyramid) and in the cascades of the sun.  Textures and buffers are made here (on the GPU: two texture
+    /// arrays of texture_size() squared texels per level, 8 bytes each); None: no terrain.  Invalid for a description out of
+    /// range (TerrainDesc's fields)
+    pub fn set_terrain(&mut self, desc: Option<&TerrainDesc>) -> Result<()> {
+        self.terrain = match desc {
+            Some(d) => Some(alloc::boxed::Box::new(Terrain::new(&self.dev, d, self.frames.len())?)),
+            None => None,
+        };
+        Ok(())
+    }
+
+    /// (GAME2 wave 1c) the terrain's description
+    pub fn terrain(&self) -> Option<TerrainDesc> {
+        self.terrain.as_ref().map(|t| t.desc)
+    }
+
+    /// (GAME2 wave 1c) After set_camera, before prepare: the terrain's windows follow the camera; the samples that came into
+    /// a window, and those invalidated in it, are asked from `source` and written to the textures (before the next
+    /// submission; frames still on the GPU finish first).  The first call fills every window.  Invalid without a terrain;
+    /// Unsupported for a camera so far from the terrain's origin that a level's cells leave 32-bit integers
+    pub fn update_terrain(&mut self, source: &dyn TerrainSource) -> Result<TerrainUpdate> {
+        let Some(t) = &mut self.terrain else { return Err(GpuError::Invalid("Scene::update_terrain: no terrain (set_terrain)")) };
+        t.update(&self.dev, self.camera.eye, source)
+    }
+
+    /// (GAME2 wave 1c) the samples in the world's rectangle min ..= max (x, z) changed (a cell came in, an editor drew): every
+    /// level asks the source for them again with the next update_terrain
+    pub fn invalidate_terrain(&mut self, min: [f64; 2], max: [f64; 2]) {
+        if let Some(t) = &mut self.terrain {
+            t.invalidate(min, max);
+        }
+    }
+
+    /// (GAME2 wave 1c; tests, tools) the windows, the morph and what the last prepare drew
+    pub fn terrain_info(&self) -> Option<TerrainInfo> {
+        self.terrain.as_ref().map(|t| t.info())
+    }
+
+    /// (GAME2 wave 1c; tests) the heights (R32Float) and the weights (Rgba8Unorm): one layer per level, sample (x, z) at texel
+    /// (x, z) modulo the size, in Layout::Sampled (they can be copied from: TextureUsage::COPY_SRC)
+    pub fn terrain_textures(&self) -> Option<(&Texture, &Texture)> {
+        self.terrain.as_ref().map(|t| t.textures())
     }
 
     /// (G7f) the particles born since the last prepare into this frame's upload buffer, and where they go in the ring (two

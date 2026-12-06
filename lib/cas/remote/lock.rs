@@ -49,13 +49,18 @@
 // taken the stale lock while it was on its way) and the lock is lost.  From then on every write
 // of the store is InUse.  A write that comes after check_ms without a renewal renews first
 // itself (a process that was suspended finds out before it writes, not at the thread's next
-// turn).  The time since the last renewal is the larger of the monotonic
-// clock's and the wall clock's (Stamp): the monotonic clock stands still while the machine
-// sleeps (Linux, Apple), the wall clock goes on but may be set back; a wall clock set forward
-// only makes the holder renew sooner or give up.  What remains: a write already on its way
-// when the lock is lost -- a process frozen between that check and its write for longer than
-// stale_s - check_ms, a request that takes that long, or a store that keeps a write back that
-// long.  None of these stores can refuse the writes of a holder that lost its lock (no fencing
+// turn).  The time since the last renewal is the largest of three clocks' (Stamp): the
+// monotonic clock (stands still while the machine sleeps on Linux and Android), the clock since
+// boot (plat::boot_time_us: counts the sleep and is never set back) and the wall clock (goes on,
+// but may be set back); a clock that runs ahead only makes the holder renew sooner or give up.
+// A lock whose taking itself took lost_ms (a slow LOCK or listing) is given up, not handed out.
+// A renewal that comes back after its lock was given up (and another taken by the same state)
+// changes nothing of the new one: each lock taken has its own generation.  What remains: a
+// write already on its way when the lock is lost -- a process frozen between that check and its
+// write for longer than stale_s - check_ms, a request that takes that long, a store that keeps a
+// write back that long, or a client with a connection pool that sends a PUT or DELETE once more
+// by itself when a kept connection turns out closed (netio; give such stores a client without a
+// pool).  None of these stores can refuse the writes of a holder that lost its lock (no fencing
 // token on S3, WebDAV or SFTP): the lock keeps holders that follow the protocol apart, it does
 // not stop one that froze.  Lock objects are JSON: host, pid, created (the local clock, for
 // people), stale_s, exclusive (true; room for shared locks of several writers later).
@@ -128,29 +133,32 @@ impl Default for LockTimes {
     }
 }
 
-/// A moment on two clocks: the monotonic one (never goes back, but stands still while the
-/// machine sleeps on Linux and Apple) and the wall clock (goes on while it sleeps, but may be
-/// set back or forward).
+/// A moment on three clocks: the monotonic one (never goes back, but stands still while the
+/// machine sleeps on Linux and Android), the one since boot (counts the sleep, never goes back)
+/// and the wall clock (goes on while it sleeps, but may be set back or forward).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct Stamp {
     /// plat::time_us
     pub mono_us: u64,
+    /// plat::boot_time_us
+    pub boot_us: u64,
     /// plat::unix_time_ns
     pub wall_ns: i64,
 }
 
 impl Stamp {
-    /// this moment on both clocks
+    /// this moment on all three clocks
     pub fn now() -> Stamp {
-        Stamp { mono_us: plat::time_us(), wall_ns: plat::unix_time_ns() }
+        Stamp { mono_us: plat::time_us(), boot_us: plat::boot_time_us(), wall_ns: plat::unix_time_ns() }
     }
 
-    /// Microseconds from `earlier` to this one: the larger of the two clocks' differences (a
-    /// sleep of the machine counts, a wall clock set back takes nothing away).
+    /// Microseconds from `earlier` to this one: the largest of the three clocks' differences (a
+    /// sleep of the machine counts, also with the wall clock set back meanwhile).
     pub fn since(self, earlier: Stamp) -> u64 {
         let mono = self.mono_us.saturating_sub(earlier.mono_us);
+        let boot = self.boot_us.saturating_sub(earlier.boot_us);
         let wall = (self.wall_ns.saturating_sub(earlier.wall_ns).max(0) / 1000) as u64;
-        mono.max(wall)
+        mono.max(boot).max(wall)
     }
 }
 
@@ -166,6 +174,8 @@ struct St {
     last_ok: Stamp,
     stop: bool,
     times: LockTimes,
+    /// which lock taken this is (a renewal of an earlier one changes nothing of it)
+    generation: u64,
 }
 
 /// The state of a store's lock, shared by the store and the guard acquire / hold hand out: a
@@ -180,7 +190,7 @@ pub struct LockState {
 
 impl Default for LockState {
     fn default() -> Self {
-        LockState { st: Mutex::new(St { held: None, keeper: None, lost: false, last_ok: Stamp::default(), stop: false, times: LockTimes::default() }), cv: Condvar::new(), renewing: Mutex::new(()), clock: Stamp::now }
+        LockState { st: Mutex::new(St { held: None, keeper: None, lost: false, last_ok: Stamp::default(), stop: false, times: LockTimes::default(), generation: 0 }), cv: Condvar::new(), renewing: Mutex::new(()), clock: Stamp::now }
     }
 }
 
@@ -230,9 +240,13 @@ impl LockState {
         Ok(())
     }
 
-    fn set_lost(&self) -> CasError {
+    // the lock of generation `generation` lost (a later one of this state stays as it is)
+    fn set_lost(&self, generation: u64) -> CasError {
         let (token, keeper) = {
             let mut st = self.st.lock();
+            if st.generation != generation || st.held.is_none() {
+                return CasError::InUse;
+            }
             st.lost = true;
             (st.held.clone(), st.keeper.clone())
         };
@@ -247,27 +261,27 @@ impl LockState {
     /// lost_ms)
     pub fn refresh(&self) -> CasResult<()> {
         let _one = self.renewing.lock();
-        let (token, keeper, last_ok, times) = {
+        let (token, keeper, last_ok, times, generation) = {
             let st = self.st.lock();
             match (&st.held, &st.keeper) {
                 (None, _) | (_, None) => return Ok(()),
                 _ if st.lost => return Err(CasError::InUse),
-                (Some(t), Some(k)) => (t.clone(), k.clone(), st.last_ok, st.times),
+                (Some(t), Some(k)) => (t.clone(), k.clone(), st.last_ok, st.times, st.generation),
             }
         };
         let lost_us = times.lost_ms as u64 * 1000;
         let started = (self.clock)();
         if started.since(last_ok) >= lost_us {
-            return Err(self.set_lost());
+            return Err(self.set_lost(generation));
         }
         // asked by the keeper between its steps and here after them: a renewal that ends after
         // lost_ms counts for nothing (the lock may have gone stale and been taken meanwhile)
         let in_time = || (self.clock)().since(last_ok) < lost_us;
         if !keeper.renew(&token, &in_time)? || !in_time() {
-            return Err(self.set_lost());
+            return Err(self.set_lost(generation));
         }
         let mut st = self.st.lock();
-        if st.held.as_deref() == Some(token.as_str()) && !st.lost {
+        if st.generation == generation && st.held.as_deref() == Some(token.as_str()) && !st.lost {
             st.last_ok = started;
         }
         Ok(())
@@ -434,6 +448,11 @@ pub fn hold(state: &Arc<LockState>, keeper: Arc<dyn LockKeeper>, token: String, 
 }
 
 fn start(state: &Arc<LockState>, keeper: Arc<dyn LockKeeper>, token: String, started: Stamp, times: LockTimes) -> CasResult<StoreLock> {
+    // (taking it took lost_ms already: it may be stale on the server -- not handed out)
+    if (state.clock)().since(started) >= u64::from(times.lost_ms) * 1000 {
+        keeper.release(&token);
+        return Err(CasError::Io(String::from("taking the lock took longer than lost_ms (a slow server): given up")));
+    }
     {
         let mut st = state.st.lock();
         if st.held.is_some() {
@@ -441,7 +460,8 @@ fn start(state: &Arc<LockState>, keeper: Arc<dyn LockKeeper>, token: String, sta
             keeper.release(&token);
             return Err(CasError::InUse);
         }
-        *st = St { held: Some(token.clone()), keeper: Some(keeper.clone()), lost: false, last_ok: started, stop: false, times };
+        let generation = st.generation.wrapping_add(1);
+        *st = St { held: Some(token.clone()), keeper: Some(keeper.clone()), lost: false, last_ok: started, stop: false, times, generation };
     }
     let s = state.clone();
     // (a renewal is a whole request: HTTP, TLS, XML -- the stack netio's own such threads get)

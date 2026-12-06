@@ -8,7 +8,9 @@
 // with a file without size or time, an entry outside the folder or below it, an error status,
 // a MOVE that fails, answers 503, is cut off after it removed the target or loses its answer
 // after it was done (MovePass lets one through, so the next fault hits the MOVE after it), a
-// MOVE or DELETE answered 503 while the lock objects go.  Like some servers it can grant locks for less than asked, leave the
+// MOVE or DELETE answered 503 while the lock objects go, a DELETE in tmp/ that fails, a PROPFIND
+// that leaves the folder itself out, a 416 without its length; a writer that finishes a
+// replacement just when tmp/ is listed (on_tmp_list).  Like some servers it can grant locks for less than asked, leave the
 // lockdiscovery out of LOCK answers, keep RFC 2518 lock-null resources (Apache mod_dav_fs),
 // refuse MKCOL on a folder that is there with 403, answer without Date, redirect a folder asked
 // for without its '/'.  Its clock can be put forward, files aged or given a time, locks
@@ -77,6 +79,12 @@ pub enum Fault {
     MoveLost,
     /// a DELETE of a file that is no lock object: as MoveLost, nothing removed
     DeleteLost,
+    /// a PROPFIND with Depth 1: the folder itself left out of the answer
+    NoSelf,
+    /// a DELETE of a file in tmp/: 500, nothing removed
+    DeleteFailTmp,
+    /// a ranged GET: 416 without Content-Range, also for a range inside the file
+    No416Length,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -99,7 +107,9 @@ impl Fault {
             Fault::IgnoreRange | Fault::WrongRange => op == Op::Get && ranged,
             Fault::CutXml | Fault::NoSize | Fault::NoTime | Fault::Outside | Fault::Deep | Fault::BadStatus | Fault::PropDenied => op == Op::Propfind,
             Fault::MoveFail | Fault::MoveCrash | Fault::MoveDone | Fault::MoveBusy | Fault::MovePass | Fault::MoveLost => op == Op::Move,
-            Fault::DeleteLost => op == Op::Delete,
+            Fault::DeleteLost | Fault::DeleteFailTmp => op == Op::Delete,
+            Fault::NoSelf => op == Op::Propfind,
+            Fault::No416Length => op == Op::Get && ranged,
         }
     }
 }
@@ -142,6 +152,9 @@ struct Shared {
     mkcol_denied: AtomicBool,
     /// a folder asked for without its '/' is answered with a redirect (as most servers do)
     redirect_dirs: AtomicBool,
+    /// (from, to, gone): when tmp/ of a folder is listed next, `from` is moved to `to` and `gone`
+    /// removed first -- a writer that finishes a replacement just then
+    on_tmp_list: Mutex<Option<(String, String, String)>>,
 }
 
 /// the server; stopped when dropped
@@ -178,6 +191,7 @@ impl DavSrv {
             nulls: Mutex::new(BTreeSet::new()),
             mkcol_denied: AtomicBool::new(false),
             redirect_dirs: AtomicBool::new(false),
+            on_tmp_list: Mutex::new(None),
         });
         let s2 = st.clone();
         plat::thread_spawn(64 * 1024, Box::new(move || {
@@ -242,6 +256,12 @@ impl DavSrv {
     }
 
     /// MKCOL on a folder that is there answers 403 instead of 405
+    /// the next listing of a tmp/ folder first moves `from` to `to` and removes `gone` (a writer
+    /// finishing a replacement between a reader's two looks)
+    pub fn on_tmp_list(&self, from: &str, to: &str, gone: &str) {
+        *self.st.on_tmp_list.lock() = Some((String::from(from), String::from(to), String::from(gone)));
+    }
+
     /// a folder asked for without its '/' answered with 301 to the name with it
     pub fn set_redirect_dirs(&self, on: bool) {
         self.st.redirect_dirs.store(on, Ordering::SeqCst);
@@ -454,6 +474,9 @@ fn answer(st: &Shared, s: &TcpStream, method: &str, target: &str, h: &Headers, b
             if let (Some(r), "GET", true) = (range, method, fault != Some(Fault::IgnoreRange)) {
                 let Some((a, b)) = r.strip_prefix("bytes=").and_then(|x| x.split_once('-')) else { return plain(s, st, 400, false) };
                 let (Ok(a), Ok(b)) = (a.parse::<u64>(), b.parse::<u64>()) else { return plain(s, st, 400, false) };
+                if fault == Some(Fault::No416Length) {
+                    return write(s, st, 416, &[], b"", false);
+                }
                 if a >= data.len() as u64 {
                     return write(s, st, 416, &[("Content-Range", format!("bytes */{}", data.len()))], b"", false);
                 }
@@ -513,6 +536,9 @@ fn answer(st: &Shared, s: &TcpStream, method: &str, target: &str, h: &Headers, b
             plain(s, st, 201, false)
         }
         "DELETE" => {
+            if fault == Some(Fault::DeleteFailTmp) && p.contains("/tmp/") {
+                return plain(s, st, 500, false);
+            }
             if kept_out(st, &p, h) {
                 return plain(s, st, 423, false);
             }
@@ -648,10 +674,22 @@ fn propfind(st: &Shared, s: &TcpStream, p: &str, h: &Headers, fault: Option<Faul
     if depth != "0" && depth != "1" {
         return plain(s, st, 403, false);
     }
+    if p == "tmp" || p.ends_with("/tmp") {
+        if let Some((from, to, gone)) = st.on_tmp_list.lock().take() {
+            let mut nodes = st.nodes.lock();
+            nodes.remove(&gone);
+            if let Some(n) = nodes.remove(&from) {
+                nodes.insert(to, n);
+            }
+        }
+    }
     let nulls = st.nulls.lock().clone();
     let nodes = st.nodes.lock();
     let Some(me) = nodes.get(p) else { return plain(s, st, 404, false) };
     let mut list: Vec<(String, bool, u64, i64, String)> = alloc::vec![(String::from(p), me.dir, me.data.len() as u64, me.mtime, etag(&me.data))];
+    if fault == Some(Fault::NoSelf) && depth == "1" {
+        list.clear();
+    }
     if depth == "1" && me.dir {
         let sub = if p.is_empty() { String::new() } else { format!("{}/", p) };
         for (k, n) in nodes.range(sub.clone()..) {

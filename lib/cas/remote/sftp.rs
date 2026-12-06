@@ -16,9 +16,10 @@
 // free name: a file that is there (repo.json and a snapshot saved again, the files a repository
 // replaces) is then replaced as DavStore replaces those two -- the old version moved aside
 // (tmp/<file>.old.<time><random>), the new one renamed onto the free name, the old one removed; a
-// failure moves the old one back, and where that fails too, get and list read repo.json and
-// snapshots from tmp/ while they are missing and the next holder of the lock puts any of them
-// back.  A new version that never got in place is never read.  A
+// failure moves the old one back (only while the lock is held), and where it stays, get and list
+// read repo.json and snapshots from tmp/ while they are missing and the next holder of the lock
+// puts any of them back.  As in DavStore, a reader that finds neither looks at the place again,
+// and a delete removes the old versions aside first.  A new version that never got in place is never read.  A
 // rename is not idempotent, so netfs does not try it again: the store does, while its source is
 // there and the lock still held (asked before every try).  SFTP has no fsync of a folder: a
 // rename survives a crash of the server as far as its file system keeps it.
@@ -26,9 +27,10 @@
 // The lock: lock objects under locks/ (remote::lock), each written whole again to renew it.  SFTP
 // tells no time of the server's: its clock is the modification time of a small file written to
 // tmp/ for each listing of the locks (and removed again), so the times compared are the server's
-// file system's on both sides.  Taking the lock, the store puts back what was moved aside and is
+// file system's on both sides; it is asked before the lock objects are listed (a slow listing
+// makes nothing older).  Taking the lock, the store puts back what was moved aside and is
 // missing, removes what was moved aside of an object that is there, and removes other files of
-// tmp/ older than a day.  Deletes are tried again only while the lock is held.  Listings are
+// tmp/ older than a day -- each removal asking the lock first, stopping once it is lost.  Deletes are tried again only while the lock is held.  Listings are
 // READDIR to the end; one that breaks off is an error, never a part (gc).  A folder that is not
 // there has no objects, as in Folder.
 use alloc::collections::{BTreeMap, BTreeSet};
@@ -132,6 +134,9 @@ struct Objects(Arc<Inner>);
 impl LockRoom for Objects {
     fn locks(&self) -> CasResult<(Vec<(String, i64)>, i64)> {
         let i = &self.0;
+        // (the clock asked before the listing: a listing that takes long must not make the
+        // objects it lists older than they were)
+        let now = i.clock()?;
         let mut out = Vec::new();
         for e in i.entries("locks")?.iter().filter(|e| e.attrs.is_file()) {
             if let Some(n) = e.name.strip_suffix(".lock").filter(|n| lock::lock_name_ok(n)) {
@@ -141,7 +146,7 @@ impl LockRoom for Objects {
                 out.push((String::from(n), t));
             }
         }
-        Ok((out, i.clock()?))
+        Ok((out, now))
     }
 
     fn write(&self, name: &str, body: &[u8]) -> CasResult<()> {
@@ -233,12 +238,21 @@ impl SftpStore {
         let i = &self.inner;
         let Ok(files) = self.tmp_files() else { return };
         let now = i.clock().ok();
+        // (each removal asks the lock first and before its tries again: a holder that lost it
+        // stops and leaves the rest to the next one)
+        let remove = |path: &str| -> bool {
+            if self.lock.check().is_err() {
+                return false;
+            }
+            let _ = i.sftp.remove_if(path, &|| self.lock.check().is_ok());
+            !self.lock.lost()
+        };
         let mut done: BTreeMap<String, bool> = BTreeMap::new();
         for (name, size, t) in &files {
             let path = i.at(&format!("tmp/{}", name));
             let Some((leaf, _)) = name.split_once(ASIDE) else {
-                if now.is_some_and(|n| *t != 0 && n.saturating_sub(*t) >= TMP_STALE_S) {
-                    let _ = i.sftp.remove(&path);
+                if now.is_some_and(|n| *t != 0 && n.saturating_sub(*t) >= TMP_STALE_S) && !remove(&path) {
+                    return;
                 }
                 continue;
             };
@@ -258,10 +272,33 @@ impl SftpStore {
                     g
                 }
             };
-            if go {
-                let _ = i.sftp.remove(&path);
+            if go && !remove(&path) {
+                return;
             }
         }
+    }
+
+    // The objects of a kind a replacement sets aside (repo.json, snapshots): those in place and
+    // the old versions aside whose object is missing -- the place listed before and after tmp/,
+    // as DavStore does (a replacement under way is aside while tmp/ is listed, or in place again
+    // by the second listing).
+    fn listed_aside(&self, kind: Kind, dir: &str) -> CasResult<Vec<(String, u64)>> {
+        let mut out = self.listed(kind, dir)?;
+        let files = self.tmp_files()?;
+        for (n, size) in self.listed(kind, dir)? {
+            if !out.iter().any(|(m, _)| *m == n) {
+                out.push((n, size));
+            }
+        }
+        for (n, size, _) in files {
+            let Some((leaf, _)) = n.split_once(ASIDE) else { continue };
+            if let Some((k, id)) = aside_of(leaf) {
+                if k == kind && !out.iter().any(|(m, _)| *m == id) {
+                    out.push((id, size));
+                }
+            }
+        }
+        Ok(out)
     }
 
     // InUse once the lock is lost, else `e`
@@ -295,15 +332,21 @@ impl Store for SftpStore {
     fn get(&self, kind: Kind, name: &str) -> CasResult<Option<Vec<u8>>> {
         let i = &self.inner;
         let key = self.key(kind, name)?;
-        match i.sftp.read_file(&key).map_err(|e| i.err("cannot read", e))? {
-            Some(b) => Ok(Some(b)),
-            // (a replacement that left its old version in tmp/)
-            None if matches!(kind, Kind::Config | Kind::Snapshot) => match self.aside(key.rsplit('/').next().unwrap_or(""))?.first() {
-                Some(n) => i.sftp.read_file(&i.at(&format!("tmp/{}", n))).map_err(|e| i.err("cannot read", e)),
-                None => Ok(None),
-            },
-            None => Ok(None),
+        let read = |path: &str| i.sftp.read_file(path).map_err(|e| i.err("cannot read", e));
+        if let Some(b) = read(&key)? {
+            return Ok(Some(b));
         }
+        if !matches!(kind, Kind::Config | Kind::Snapshot) {
+            return Ok(None);
+        }
+        // a replacement that left its old version in tmp/ -- or one under way, whose new
+        // version is in place by the time its old one has gone from tmp/: the place again
+        if let Some(n) = self.aside(key.rsplit('/').next().unwrap_or(""))?.first() {
+            if let Some(b) = read(&i.at(&format!("tmp/{}", n)))? {
+                return Ok(Some(b));
+            }
+        }
+        read(&key)
     }
 
     fn get_range(&self, kind: Kind, name: &str, off: u64, len: usize) -> CasResult<Vec<u8>> {
@@ -350,7 +393,8 @@ impl Store for SftpStore {
         let aside = i.at(&format!("tmp/{}{}{}", leaf, ASIDE, super::tmp_suffix()));
         self.shift(&key, &aside, old_size, false).map_err(|e| self.lost_or(undo(e)))?;
         if let Err(e) = self.shift(&tmp, &key, size, false) {
-            let _ = i.sftp.rename(&aside, &key, false);
+            // (back only while the lock is held: else it stays in tmp/ for the next holder)
+            let _ = self.shift(&aside, &key, old_size, false);
             return Err(self.lost_or(undo(e)));
         }
         let _ = i.sftp.remove(&aside);
@@ -362,33 +406,22 @@ impl Store for SftpStore {
         let key = self.key(kind, name)?;
         self.lock.check()?;
         // (the lock asked again before every try: one lost meanwhile removes nothing more)
-        i.sftp.remove_if(&key, &|| self.lock.check().is_ok()).map_err(|e| self.lost_or(i.err("cannot delete", e)))?;
-        // an old version left aside would else come back in its place
+        let go = || self.lock.check().is_ok();
+        // old versions left aside first, oldest first (they would else come back in its place):
+        // cut off on the way, what was read before is still what is read
         if matches!(kind, Kind::Config | Kind::Snapshot) {
-            for n in self.aside(key.rsplit('/').next().unwrap_or(""))? {
-                i.sftp.remove_if(&i.at(&format!("tmp/{}", n)), &|| self.lock.check().is_ok()).map_err(|e| self.lost_or(i.err("cannot delete", e)))?;
+            for n in self.aside(key.rsplit('/').next().unwrap_or(""))?.iter().rev() {
+                i.sftp.remove_if(&i.at(&format!("tmp/{}", n)), &go).map_err(|e| self.lost_or(i.err("cannot delete", e)))?;
             }
         }
-        Ok(())
+        i.sftp.remove_if(&key, &go).map_err(|e| self.lost_or(i.err("cannot delete", e)))
     }
 
     fn list(&self, kind: Kind) -> CasResult<Vec<(String, u64)>> {
         match kind {
-            Kind::Config => self.listed(kind, ""),
+            Kind::Config => self.listed_aside(kind, ""),
             Kind::Index => self.listed(kind, "index"),
-            Kind::Snapshot => {
-                let mut out = self.listed(kind, "snapshots")?;
-                // a snapshot saved again whose old version is left in tmp/ (newest first)
-                for (n, size, _) in self.tmp_files()? {
-                    let Some((leaf, _)) = n.split_once(ASIDE) else { continue };
-                    if let Some((Kind::Snapshot, id)) = aside_of(leaf) {
-                        if !out.iter().any(|(m, _)| *m == id) {
-                            out.push((id, size));
-                        }
-                    }
-                }
-                Ok(out)
-            }
+            Kind::Snapshot => self.listed_aside(kind, "snapshots"),
             Kind::Pack => {
                 let mut out = Vec::new();
                 for d in self.inner.entries("data")?.iter().filter(|e| e.attrs.is_dir()) {

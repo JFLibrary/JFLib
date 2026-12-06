@@ -1,0 +1,5 @@
+#!args --check
+# animtest is a console program: every test group of lib/anim (xform hierarchy sample events blend space machine root
+# ik look), of the skins and animations of lib/gltf (gltf interp rig broken) and of lib/game_render3d's figures of rigid
+# parts (figure; its GPU part SKIPs without a GPU) against their references; exit code 1 when a check fails.  The
+# determinism checksums (--checksum) are compared across the targets by hand (docs/ANIM.md, "Prüfsummen").

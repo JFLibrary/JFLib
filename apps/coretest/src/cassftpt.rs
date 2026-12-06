@@ -125,6 +125,51 @@ fn locks(t: &mut T, srv: &SftpSrv) {
     for f in srv.files(&format!("{}/locks", p)) {
         srv.remove(&f);
     }
+    // the server's clock asked before the lock objects are listed: a listing that takes an hour
+    // (the clock jumps meanwhile) does not make another holder's fresh lock look stale
+    let other = format!("{}/locks/00aa11bb.lock", p);
+    srv.set_file(&other, b"{}");
+    srv.fault(Fault::ClockJumpLocks);
+    let g = ss(srv, p).lock();
+    srv.set_clock(0);
+    t.check(&format!("sftp lock: the clock jumps an hour while the locks are listed: the fresh one still keeps out ({:?})", g.as_ref().err()), matches!(g, Err(CasError::InUse)) && srv.faults_used() && srv.file(&other).is_some());
+    drop(g);
+    srv.remove(&other);
+    // a replacement (no posix-rename) whose lock is lost before its new version goes in place:
+    // the old one stays aside, not moved back; the next holder puts it back
+    srv.set_extensions(false, true);
+    let r1 = format!("{}/snapshots/r1.snap", p);
+    if let Some(a) = store_of(srv, p, quick()) {
+        let a = a.with_lock_times(every);
+        let g = a.lock();
+        let first = a.put(Kind::Snapshot, "r1", b"old");
+        srv.fault(Fault::RenamePass);
+        srv.fault(Fault::RenameLost);
+        let r = a.put(Kind::Snapshot, "r1", b"new");
+        let left = srv.files(&format!("{}/tmp", p));
+        t.check(&format!("sftp lock: the lock lost between the two renames of a replacement: InUse, the old one left aside, not moved back ({:?}, {:?})", r.as_ref().err(), left), g.is_ok() && first.is_ok() && matches!(r, Err(CasError::InUse)) && srv.file(&r1).is_none() && left.len() == 1 && srv.file(&left[0]).as_deref() == Some(&b"old"[..]));
+        drop(g);
+    }
+    srv.set_extensions(true, true);
+    let g = ss(srv, p).lock();
+    t.check("sftp lock: ... the next holder puts it back", g.is_ok() && srv.file(&r1).as_deref() == Some(&b"old"[..]) && srv.files(&format!("{}/tmp", p)).is_empty());
+    drop(g);
+    // the lock lost while the holder tidies tmp/: it stops and leaves the rest
+    for n in ["a", "b"] {
+        let f = format!("{}/tmp/{}.pack.0011", p, n);
+        srv.set_file(&f, b"x");
+        srv.age(&f, 2 * 86_400);
+    }
+    if let Some(a) = store_of(srv, p, quick()) {
+        srv.fault(Fault::RemoveLost);
+        let g = a.with_lock_times(every).lock();
+        let left: Vec<String> = srv.files(&format!("{}/tmp", p)).into_iter().filter(|f| f.ends_with(".pack.0011")).collect();
+        t.check(&format!("sftp lock: tidying tmp/ stops once the lock is lost ({:?})", left), g.is_ok() && srv.faults_used() && left.len() == 2);
+        drop(g);
+    }
+    for f in srv.files(&format!("{}/tmp", p)).into_iter().chain(srv.files(&format!("{}/locks", p))) {
+        srv.remove(&f);
+    }
 }
 
 fn faults(t: &mut T, srv: &SftpSrv) {
@@ -248,6 +293,26 @@ fn faults(t: &mut T, srv: &SftpSrv) {
         srv.set_file(z, b"zz");
         t.check("sftp faults: a snapshot aside: listed and read", none.list(Kind::Snapshot).is_ok_and(|l| l.iter().any(|(n, size)| n == "z" && *size == 2)) && none.get(Kind::Snapshot, "z").ok().flatten().as_deref() == Some(&b"zz"[..]));
         t.check("sftp faults: ... deleted with its old version (it would come back)", none.delete(Kind::Snapshot, "z").is_ok() && srv.file(z).is_none() && none.list(Kind::Snapshot).is_ok_and(|l| !l.iter().any(|(n, _)| n == "z")));
+        // a delete cut off on the way leaves what was read before: the old versions aside first
+        let (y, y_old) = ("repos/leftovers/snapshots/y.snap", "repos/leftovers/tmp/y.snap.old.0000000000000001aaaaaaaa");
+        srv.set_file(y, b"v2");
+        srv.set_file(y_old, b"v1");
+        srv.sticky(Fault::RemoveFailTmp);
+        let r = none.delete(Kind::Snapshot, "y");
+        srv.clear();
+        t.check(&format!("sftp faults: a delete whose removal of the old version fails: what is read stays the newest ({:?})", r.as_ref().err()), r.is_err() && none.get(Kind::Snapshot, "y").ok().flatten().as_deref() == Some(&b"v2"[..]));
+        t.check("sftp faults: ... and goes through when tried again", none.delete(Kind::Snapshot, "y").is_ok() && srv.file(y).is_none() && srv.file(y_old).is_none());
+        // a writer that finishes a replacement between a reader's two looks: the place again
+        let (x, x_old, x_new) = ("repos/leftovers/snapshots/x.snap", "repos/leftovers/tmp/x.snap.old.0000000000000001aaaaaaaa", "repos/leftovers/tmp/x.snap.0000000000000002bbbbbbbb");
+        for (what, read) in [("get", true), ("list", false)] {
+            srv.remove(x);
+            srv.set_file(x_old, b"old");
+            srv.set_file(x_new, b"new");
+            srv.on_tmp_list(x_new, x, x_old);
+            let found = if read { none.get(Kind::Snapshot, "x").ok().flatten().as_deref() == Some(&b"new"[..]) } else { none.list(Kind::Snapshot).is_ok_and(|l| l.iter().any(|(n, _)| n == "x")) };
+            t.check(&format!("sftp faults: a replacement that finishes between the reader's looks: {} still finds it", what), found && srv.file(x).is_some() && srv.file(x_old).is_none());
+        }
+        srv.remove(x);
     }
     srv.set_extensions(true, true);
     // leftovers older than a day are swept by the next holder, old versions aside of objects
