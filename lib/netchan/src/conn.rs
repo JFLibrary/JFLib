@@ -159,7 +159,7 @@ pub enum Event {
     Reliable(Vec<u8>),
     /// a control message of the peer's netchan on the reliable channel (rendezvous.rs)
     Control(Vec<u8>),
-    /// the peer has a packet this side sent: an ack named it (over a reliable transport also: a
+    /// this side counts a packet delivered: an ack named it (over a reliable transport also: a
     /// whole window went without an answer)
     Delivered(u16),
     /// this side counts a packet lost: the peer's acks passed it by, or over UDP a whole window went

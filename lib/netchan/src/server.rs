@@ -373,8 +373,8 @@ impl Server {
 
     /// send a message to a client -> its sequence number (over a payload in pieces up to
     /// max_unreliable(id), the first piece's number).  Size: empty, or over max_unreliable(id)
-    /// (ServerConfig::max_unreliable, 255 pieces, for a WebSocket client what an empty link takes):
-    /// it can never go.  Backlog: a WebSocket client has bytes waiting and the message does not fit
+    /// (ServerConfig::max_unreliable, 255 pieces, for a WebSocket client what an empty link takes,
+    /// endpoint::CONTROL_ROOM left free): it can never go.  Backlog: a WebSocket client has bytes waiting and the message does not fit
     /// beside them in LINK_UNSENT, nothing was sent; it fits an empty link, send it again later
     pub fn send(&mut self, id: u32, payload: &[u8]) -> Result<u16, Error> {
         if let Some(Route::Stream(s)) = self.core.route(id) {
@@ -387,7 +387,8 @@ impl Server {
             // check below sees it
             self.flush();
             let link = self.sh.links.lock().get(&s).cloned();
-            if link.is_some_and(|l| l.unsent() + wire > LINK_UNSENT) {
+            // (room left for netchan's own packets: one the link cannot take closes it)
+            if link.is_some_and(|l| l.unsent() + wire > crate::endpoint::stream_send_budget(LINK_UNSENT)) {
                 return Err(Error::Backlog);
             }
         }
@@ -456,8 +457,8 @@ impl Server {
     pub fn max_unreliable(&self, id: u32) -> Option<usize> {
         let most = self.core.max_unreliable(id)?;
         Some(match self.core.route(id) {
-            // (a WebSocket client: also what an empty link takes, LINK_UNSENT)
-            Some(Route::Stream(_)) => most.min(crate::frag::largest_within(LINK_UNSENT, self.core.max_payload(id).unwrap_or(0))),
+            // (a WebSocket client: also what an empty link takes, LINK_UNSENT, CONTROL_ROOM left free)
+            Some(Route::Stream(_)) => most.min(crate::frag::largest_within(crate::endpoint::stream_send_budget(LINK_UNSENT), self.core.max_payload(id).unwrap_or(0))),
             _ => most,
         })
     }

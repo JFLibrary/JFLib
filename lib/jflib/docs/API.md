@@ -82359,8 +82359,9 @@ In the browser only Endpoint::WebSocket exists; on Android nothing yet (Unsuppor
   send a message -> its sequence number (Delivered / Lost name it later; over max_payload in
   pieces up to max_unreliable(), whole or not at all: the first piece's number).  Size: empty,
   or over max_unreliable() (ClientConfig::max_unreliable, 255 pieces, over a WebSocket what an
-  empty queue takes): it can never go.  Backlog: the WebSocket has bytes waiting and the message
-  does not fit beside them, nothing was sent; it fits an empty queue, send it again later.
+  empty queue takes, endpoint::CONTROL_ROOM left free): it can never go.  Backlog: the WebSocket
+  has bytes waiting and the message does not fit beside them, nothing was sent; it fits an empty
+  queue, send it again later.
   NotConnected before Connected (nothing else checked: the limits come with the connection)
   and after the end
 - **`fn send_reliable(&mut self, payload: &[u8]) -> Result<(), Error>`**
@@ -82512,7 +82513,7 @@ PROBES: u8 = 2
   - `Message { seq: u16, data: Vec<u8> }` -- a message of the peer with its sequence number
   - `Reliable(Vec<u8>)` -- a message of the peer's reliable channel, whole and in order
   - `Control(Vec<u8>)` -- a control message of the peer's netchan on the reliable channel (rendezvous.rs)
-  - `Delivered(u16)` -- the peer has a packet this side sent: an ack named it (over a reliable transport also: a
+  - `Delivered(u16)` -- this side counts a packet delivered: an ack named it (over a reliable transport also: a
     whole window went without an answer)
   - `Lost(u16)` -- this side counts a packet lost: the peer's acks passed it by, or over UDP a whole window went
     without an answer (it may still have arrived)
@@ -82677,6 +82678,17 @@ sends CONNECT and gets ACCEPT (token 0, no keys); TCP has proved the address, an
 its encryption.
 ```
 
+```rust
+/// what an unreliable send over a WebSocket leaves free in the queue (at most a quarter of it) for
+/// the packets of netchan itself: keep-alives, acks, reliable chunks.  One that cannot be queued ends
+/// the connection, so a message that filled the queue to the last byte closed it at the next
+/// keep-alive (CodeRabbit on #70)
+CONTROL_ROOM: usize = 64 * 1024
+```
+
+- **`fn stream_send_budget(max: usize) -> usize`**
+  the bytes of a WebSocket queue of `max` that unreliable sends may fill (CONTROL_ROOM left free)
+
 - **`struct ServerConfig`**
   a server's limits and timing
   - `protocol: u32` -- the app's protocol id: clients with another one are refused (another game, another version)
@@ -82730,8 +82742,8 @@ its encryption.
   - `Connected { id: u32, transport: Transport, addr: Option<SocketAddr> }` -- a client came (`addr`: its address, if the transport knows it)
   - `Message { id: u32, seq: u16, data: Vec<u8> }` -- a message of a client
   - `Reliable { id: u32, data: Vec<u8> }` -- a message of a client's reliable channel, whole and in order
-  - `Delivered { id: u32, seq: u16 }` -- a client has a packet the server sent: an ack named it (over a WebSocket also: a whole
-    window went without an answer)
+  - `Delivered { id: u32, seq: u16 }` -- the server counts a packet it sent delivered: an ack named it (over a WebSocket also: a whole
+    window went without an answer, which does not mean the client has it yet)
   - `Lost { id: u32, seq: u16 }` -- the server counts a packet it sent lost (UDP): the client's acks passed it by, or a whole
     window went without an answer (it may still have arrived)
   - `Disconnected { id: u32, reason: Reason }` -- a client is gone
@@ -82885,8 +82897,8 @@ RELAY_IDLE_US: u64 = 5_000_000
   - `Connected` -- the server took the connection
   - `Message { seq: u16, data: Vec<u8> }` -- a message of the server
   - `Reliable(Vec<u8>)` -- a message of the server's reliable channel, whole and in order
-  - `Delivered(u16)` -- the server has a packet this side sent: an ack named it (over a WebSocket also: a whole
-    window went without an answer)
+  - `Delivered(u16)` -- this side counts a packet it sent delivered: an ack named it (over a WebSocket also: a whole
+    window went without an answer, which does not mean the server has it yet)
   - `Lost(u16)` -- this side counts a packet it sent lost (UDP): the server's acks passed it by, or a whole
     window went without an answer (it may still have arrived)
   - `Disconnected(Reason)` -- the connection ended
@@ -83722,8 +83734,8 @@ LINK_UNSENT: usize = 1 << 20
 - **`fn send(&mut self, id: u32, payload: &[u8]) -> Result<u16, Error>`**
   send a message to a client -> its sequence number (over a payload in pieces up to
   max_unreliable(id), the first piece's number).  Size: empty, or over max_unreliable(id)
-  (ServerConfig::max_unreliable, 255 pieces, for a WebSocket client what an empty link takes):
-  it can never go.  Backlog: a WebSocket client has bytes waiting and the message does not fit
+  (ServerConfig::max_unreliable, 255 pieces, for a WebSocket client what an empty link takes,
+  endpoint::CONTROL_ROOM left free): it can never go.  Backlog: a WebSocket client has bytes waiting and the message does not fit
   beside them in LINK_UNSENT, nothing was sent; it fits an empty link, send it again later
 - **`fn send_reliable(&mut self, id: u32, payload: &[u8]) -> Result<(), Error>`**
   send a message on a client's reliable channel: any size up to ServerConfig::max_message,
