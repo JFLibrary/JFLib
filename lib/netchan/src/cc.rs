@@ -65,6 +65,7 @@ pub struct NewReno {
     // bytes acked in congestion avoidance since the window last grew
     acked: u64,
     // a packet sent at or before this time (µs) is of the current recovery period
+    // the full number of the first packet sent in the current recovery period
     recovery_start: Option<u64>,
     // the pacer's tokens (bytes, below 0: a debt) and when they were last filled
     tokens: f64,
@@ -146,14 +147,16 @@ impl NewReno {
         if self.cwnd < self.ssthresh { self.in_flight * 2 >= self.cwnd } else { self.in_flight + self.mds > self.cwnd }
     }
 
-    fn in_recovery(&self, sent_at: u64) -> bool {
-        self.recovery_start.is_some_and(|t| sent_at <= t)
+    // (by the packets' full numbers, not their times: a packet sent in the tick a recovery period began
+    // belongs to it, one before it with the same time does not; CodeRabbit on #74)
+    fn in_recovery(&self, full: u64) -> bool {
+        self.recovery_start.is_some_and(|first| full < first)
     }
 
-    /// a packet in flight was acknowledged: `sent_at` when it went, `limited` what on_sent said
-    pub fn on_acked(&mut self, bytes: u64, sent_at: u64, limited: bool) {
+    /// a packet in flight was acknowledged: `full` its full number, `limited` what on_sent said
+    pub fn on_acked(&mut self, bytes: u64, full: u64, limited: bool) {
         self.in_flight = self.in_flight.saturating_sub(bytes);
-        if !limited || self.in_recovery(sent_at) {
+        if !limited || self.in_recovery(full) {
             return;
         }
         if self.cwnd < self.ssthresh {
@@ -173,14 +176,15 @@ impl NewReno {
         self.lost += 1;
     }
 
-    /// a loss of a packet sent at `sent_at`: the window halves, unless that packet belongs to the
-    /// current recovery period
-    pub fn congestion(&mut self, sent_at: u64, now: u64) -> bool {
-        if self.in_recovery(sent_at) {
+    /// a loss of the packet with full number `full` (`next`: the full number the next packet gets) ->
+    /// whether a recovery period began: the window halves, unless that packet went before the current
+    /// period began
+    pub fn congestion(&mut self, full: u64, next: u64) -> bool {
+        if self.in_recovery(full) {
             return false;
         }
         self.events += 1;
-        self.recovery_start = Some(now);
+        self.recovery_start = Some(next);
         self.ssthresh = (self.cwnd / 2).max(self.min_window());
         self.cwnd = self.ssthresh;
         self.acked = 0;

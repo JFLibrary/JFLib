@@ -577,7 +577,7 @@ impl Net {
                 self.game_next[i] = now + every;
                 let mut m = vec![0u8; size.max(8)];
                 m[..8].copy_from_slice(&now.to_le_bytes());
-                if self.clients[i].1.send(&m, now).is_ok() {
+                if self.clients[i].1.send(&m, now).is_ok() && now >= self.game[i].from {
                     self.game[i].sent += 1;
                 }
             }
@@ -891,8 +891,9 @@ fn game(c: &mut Ctx, secs: u64) {
     }
     // (the game counted over the same time as the transfer, its last two thirds: a stretch without the
     // bulk load moved the median before; CodeRabbit on #74)
-    net.run(secs / 3, 250);
-    net.game[gi] = Game { from: net.now, ..Game::default() };
+    // (one boundary for both sides, set before the run: a packet sent at it counts as sent and as
+    // received, or neither; CodeRabbit on #74: the reset dropped its send and kept its arrival)
+    net.game[gi].from = net.t0 + (secs / 3) * 1_000_000;
     net.run(secs, 250);
     let measured = secs - secs / 3;
     let gm = &mut net.game[gi];
@@ -914,6 +915,7 @@ fn game(c: &mut Ctx, secs: u64) {
 fn api(c: &mut Ctx) {
     let mut net = Net::new(10, 1e6, 20_000, 40_000, bulk_server());
     let a = net.client(ClientConfig { congestion_limits_send: true, ..bulk_client() }, 0);
+    let s = net.client(ClientConfig { congestion_limits_send: true, ..bulk_client() }, 0);
     let b = net.client(ClientConfig { congestion: false, ..bulk_client() }, 0);
     let d = net.client(bulk_client(), 0);
     if !c.check(net.settle(), || String::from("api: no connection")) {
@@ -939,8 +941,15 @@ fn api(c: &mut Ctx) {
         }
     }
     c.check(stream.state() == State::Connected && stream.congestion().is_none(), || format!("api: congestion() over a connected stream ({:?})", stream.state()));
-    // a full window: Congested with the option, never without
+    // two messages that fit the window together, without an ack between: both go with the option (a
+    // limit that refused anything with bytes in flight would pass the check below; CodeRabbit on #74)
     let now = net.now;
+    let small = vec![2u8; 1000];
+    let one = net.clients[s].1.send(&small, now);
+    let flying = net.clients[s].1.congestion().map_or(0, |g| g.in_flight);
+    let two = net.clients[s].1.send(&small, now);
+    c.check(one.is_ok() && flying > 0 && two.is_ok(), || format!("api: two small sends with the option: {:?}, {} in flight, {:?}", one, flying, two));
+    // a full window: Congested with the option, never without
     let big = vec![1u8; 30_000];
     let (mut refused_a, mut refused_d) = (None, 0);
     for k in 0..10 {
@@ -1194,6 +1203,36 @@ fn conn_rules(c: &mut Ctx) {
     c.check(full && st.lost == 1 && again.is_some() && resent == 1 && more.is_none(), || {
         format!("conn: fast retransmit with the window full: {} in flight, {:?}, sent again {:?} ({} chunks), then {:?}", seqs.len(), st, again, resent, more)
     });
+    // a recovery period begins with the packets sent after it, by full number: a packet sent in the
+    // tick of the loss and lost later halves the window again (CodeRabbit on #74: by time it counted as
+    // the old period's)
+    let mut r = Conn::new(1, false, set, 0).with_congestion(mds);
+    let s0 = r.write_data(b"x", 0, &mut out);
+    r.on_data(0, s0, 0, &[], 50_000);
+    let mut q = 0;
+    for _ in 0..4 {
+        q = r.write_data(&[2u8; 100], 100_000, &mut out);
+    }
+    r.on_data(1, q, 0, &[], 160_000);
+    let first = r.congestion().unwrap_or_default();
+    let p5 = r.write_data(&[2u8; 100], 160_000, &mut out);
+    let mut p8 = 0;
+    for _ in 0..3 {
+        p8 = r.write_data(&[2u8; 100], 200_000, &mut out);
+    }
+    // (the ack of p8 names p6 and p7 in its bits: only p5 is lost)
+    r.on_data(2, p8, 0b11, &[], 260_000);
+    let second = r.congestion().unwrap_or_default();
+    c.check(p8.wrapping_sub(p5) == 3 && first.events == 1 && second.events == 2 && second.window < first.window, || format!("conn: a loss of a packet sent in the tick of the last: {:?}, then {:?}", first, second));
+    // with_congestion a second time keeps the flight it counts (it began a new count, and an ack of an
+    // older packet took the newer one's bytes; CodeRabbit on #74)
+    let mut w2 = Conn::new(1, false, set, 0).with_congestion(mds);
+    let a1 = w2.write_data(&[3u8; 100], 0, &mut out);
+    let mut w2 = w2.with_congestion(mds);
+    let _ = w2.write_data(&[3u8; 100], 0, &mut out);
+    w2.on_data(0, a1, 0, &[], 50_000);
+    let left = w2.congestion().map_or(0, |g| g.in_flight);
+    c.check(left > 100, || format!("conn: with_congestion twice, one of two packets acknowledged: {} bytes in flight", left));
     // the probes' backoff: no ack after the window filled; the first round when a chunk is a timeout
     // overdue, the second two timeouts after it, the third four (CodeRabbit on #72: the second came
     // after one)
