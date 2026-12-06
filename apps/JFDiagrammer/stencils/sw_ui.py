@@ -1091,8 +1091,10 @@ CAL_ROWS = [[30] + list(range(1, 7))] + [list(range(s, s + 7)) for s in (7, 14, 
 
 def cal_days():
     rows = ["\t".join(str(d) for d in r) for r in CAL_ROWS]
-    rows[0] = "{cp 1}30\t{cp 0}" + rows[0][3:]
-    rows[4] = "28\t29\t30\t31\t{cp 1}1\t2\t3"
+    # (Visio-Gegenprobe) one Character row per run in the order of the text: Visio 16 gives a row that two runs
+    # name to one of them only (the grey of 30 and 31 moved); grey, ink, grey
+    rows[0] = "{cp 0}30\t{cp 1}" + rows[0][3:]
+    rows[4] = "28\t29\t30\t31\t{cp 2}1\t2\t3"
     return "\n".join(rows)
 
 
@@ -1107,7 +1109,7 @@ def month_calendar():
              "calendario, fecha, mes, día, Windows", "calendario, data, mese, giorno, Windows", "calendrier, date, mois, jour, Windows"),
            "Monatskalender 224 x 166 px: Kopf 30 px mit Monat und Jahr (der Text) zwischen zwei Pfeilen (Teil Arrows), die\n"
            "Wochentage (Teil Weekdays), eine Linie, sechs Wochen zu 18 px (Teil Days); Spalten 30 px als Text mit Tabulatoren\n"
-           "(DefaultTabStop, wie JD39s Kalender), die Tage der Nachbarmonate grau ({cp 1}).  Der gewählte Tag (Prop.Day,\n"
+           "(DefaultTabStop, wie JD39s Kalender), die Tage der Nachbarmonate grau ({cp 0} und {cp 2}).  Der gewählte Tag (Prop.Day,\n"
            "1 bis 31 im Dezember 2026) hell in der Akzentfarbe mit Rand in der Akzentfarbe (Teil Selected).\n"
            "Visio: „Kalender“.", 224, 166, text=MONTH)
     prop_num(m, "Day", T("Tag", "Day", "Día", "Giorno", "Jour"), T("Der gewählte Tag (1 bis 31)", "The selected day (1 to 31)",
@@ -1137,7 +1139,11 @@ def month_calendar():
         hh = 20 if rows == 1 else 18 * rows
         p.place("Sheet.1!Width*0.5", f"Sheet.1!Height-Sheet.1!User.P*{n(top + hh / 2)}", "Sheet.1!Width", f"Sheet.1!User.P*{hh}")
         face_look(p, nofill=True, noline=True)
-        p.char_rows = [{"Color": INK, "Size": "8 pt", "Style": "0"}, {"Color": MID, "Size": "8 pt", "Style": "0"}]
+        # (Visio-Gegenprobe) a second Character row only where the text marks it with {cp 1}: Visio 16 drew the
+        # weekdays (no marks, two rows) huge and over each other
+        p.char_rows = [{"Color": INK, "Size": "8 pt", "Style": "0"}]
+        if rows > 1:
+            p.char_rows = [{"Color": c, "Size": "8 pt", "Style": "0"} for c in (MID, INK, MID)]
         if rows == 1:
             p.text_box("0", "Height*0.5", "Width", "Height", locx="0", halign=0)
         else:

@@ -1,7 +1,7 @@
 # Erzeugt von stencils/make_software.py (JD42) -- nicht von Hand ändern.
 # Monatskalender 224 x 166 px: Kopf 30 px mit Monat und Jahr (der Text) zwischen zwei Pfeilen (Teil Arrows), die
 # Wochentage (Teil Weekdays), eine Linie, sechs Wochen zu 18 px (Teil Days); Spalten 30 px als Text mit Tabulatoren
-# (DefaultTabStop, wie JD39s Kalender), die Tage der Nachbarmonate grau ({cp 1}).  Der gewählte Tag (Prop.Day,
+# (DefaultTabStop, wie JD39s Kalender), die Tage der Nachbarmonate grau ({cp 0} und {cp 2}).  Der gewählte Tag (Prop.Day,
 # 1 bis 31 im Dezember 2026) hell in der Akzentfarbe mit Rand in der Akzentfarbe (Teil Selected).
 # Visio: „Kalender“.
 master: Month calendar
@@ -188,7 +188,6 @@ P: Value = Sheet.1!User.P
 
 [Character]
 Row  Color = #404040; Size = 8 pt; Style = 0
-Row  Color = #A6A6A6; Size = 8 pt; Style = 0
 
 [Paragraph]
 Row  HorzAlign = 0; SpBefore = 0 pt; SpAfter = 0 pt
@@ -203,11 +202,11 @@ LineTo  X = 0; Y = Height
 LineTo  X = 0; Y = 0
 
 [Part Days]
-text.de: {cp 1}30	{cp 0}1	2	3	4	5	6\n7	8	9	10	11	12	13\n14	15	16	17	18	19	20\n21	22	23	24	25	26	27\n28	29	30	31	{cp 1}1	2	3\n4	5	6	7	8	9	10
-text.en: {cp 1}30	{cp 0}1	2	3	4	5	6\n7	8	9	10	11	12	13\n14	15	16	17	18	19	20\n21	22	23	24	25	26	27\n28	29	30	31	{cp 1}1	2	3\n4	5	6	7	8	9	10
-text.es: {cp 1}30	{cp 0}1	2	3	4	5	6\n7	8	9	10	11	12	13\n14	15	16	17	18	19	20\n21	22	23	24	25	26	27\n28	29	30	31	{cp 1}1	2	3\n4	5	6	7	8	9	10
-text.it: {cp 1}30	{cp 0}1	2	3	4	5	6\n7	8	9	10	11	12	13\n14	15	16	17	18	19	20\n21	22	23	24	25	26	27\n28	29	30	31	{cp 1}1	2	3\n4	5	6	7	8	9	10
-text.fr: {cp 1}30	{cp 0}1	2	3	4	5	6\n7	8	9	10	11	12	13\n14	15	16	17	18	19	20\n21	22	23	24	25	26	27\n28	29	30	31	{cp 1}1	2	3\n4	5	6	7	8	9	10
+text.de: {cp 0}30	{cp 1}1	2	3	4	5	6\n7	8	9	10	11	12	13\n14	15	16	17	18	19	20\n21	22	23	24	25	26	27\n28	29	30	31	{cp 2}1	2	3\n4	5	6	7	8	9	10
+text.en: {cp 0}30	{cp 1}1	2	3	4	5	6\n7	8	9	10	11	12	13\n14	15	16	17	18	19	20\n21	22	23	24	25	26	27\n28	29	30	31	{cp 2}1	2	3\n4	5	6	7	8	9	10
+text.es: {cp 0}30	{cp 1}1	2	3	4	5	6\n7	8	9	10	11	12	13\n14	15	16	17	18	19	20\n21	22	23	24	25	26	27\n28	29	30	31	{cp 2}1	2	3\n4	5	6	7	8	9	10
+text.it: {cp 0}30	{cp 1}1	2	3	4	5	6\n7	8	9	10	11	12	13\n14	15	16	17	18	19	20\n21	22	23	24	25	26	27\n28	29	30	31	{cp 2}1	2	3\n4	5	6	7	8	9	10
+text.fr: {cp 0}30	{cp 1}1	2	3	4	5	6\n7	8	9	10	11	12	13\n14	15	16	17	18	19	20\n21	22	23	24	25	26	27\n28	29	30	31	{cp 2}1	2	3\n4	5	6	7	8	9	10
 
 [Shape]
 PinX = GUARD(Sheet.1!Width*0.5)
@@ -246,6 +245,7 @@ DefaultTabStop = User.P*30
 P: Value = Sheet.1!User.P
 
 [Character]
+Row  Color = #A6A6A6; Size = 8 pt; Style = 0
 Row  Color = #404040; Size = 8 pt; Style = 0
 Row  Color = #A6A6A6; Size = 8 pt; Style = 0
 

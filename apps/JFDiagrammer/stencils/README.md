@@ -1251,6 +1251,11 @@ schreibt nur diese Ordner). Jeder Master-Kommentar nennt Visios Namen („Visio:
   wie die Drahtmodelle) und ein Akzent in der Variantenfarbe des Designs (`THEMEVAL(QuickStyleFillColor)`, ohne Design
   NetLab-Blau): Titelleiste, Auswahl, Standardschaltfläche, gefüllte Teile. Fenster und Dialog sind Container (JD10),
   ihre Fläche ein Teil, damit der Titel weiß auf der Titelleiste vorn liegt.
+- **Formatmarken `{cp N}` in Textreihenfolge** (Visio-Gegenprobe 2026-12-06): Visio 16 gibt jedem Lauf eine eigene Zeile
+  von `[Character]`; nennen zwei Läufe dieselbe Zeile, bekommt sie nur einer, und die übrigen Läufe verrutschen (im
+  Monatskalender war 30 schwarz und 31 grau). Läufe deshalb `{cp 0}`, `{cp 1}`, `{cp 2}` … der Reihe nach, gleiche
+  Formate als gleiche Zeilen wiederholt; eine zweite Zeile nur, wo der Text sie mit einer Marke nennt (sonst zeichnete
+  Visio die Wochentage riesig übereinander).
 - **Symbole** (SH-241, SH-260, die Befehle von SH-250): JD39s Zeichnungen in der Variantenfarbe
   (`sw_common/icon.inc`, `[SvgColors]` macht JD39s Grau zu `GUARD(Sheet.1!FillForegnd)`), 10 mm (Befehle 24 px), die
   Beschriftung darunter in der Schrift der Verbinder. **Cursor** wie JD39s Zeiger (weiß mit dunklem Umriss, 32 px).
