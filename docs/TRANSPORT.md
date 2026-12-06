@@ -669,7 +669,7 @@ SDP und ohne fremde Server), kein STUN nach RFC 8489.
   Nutzlast aus `HostConfig::peer`, nur die weitergeleitete hält sich an den Raum aus dem INTRO (der Test schickt hinter
   einem Rendezvous von 300 Bytes direkt 1000 Bytes in einem Paket, ohne Stücke, und bei einem Host, der weiterleiten
   darf, 1200 Bytes direkt). Eine WHOAMI, deren SEEN nicht in die Warteschlange passt, wird beantwortet, sobald sie Platz
-  hat; eine, deren SEEN nie passen kann (größer als `max_message` oder `max_reliable_queued`, oder der Client nimmt
+  hat; eine, deren SEEN nie passen kann (größer als `reliable::CONTROL_MAX` oder `max_reliable_queued`, oder der Client nimmt
   nichts über den Kopf eines Stücks), wird aufgegeben und in `ServerStats::unanswered` gezählt. Ein INTRO, das nicht in
   die ganze Warteschlange passt, ist `Unsupported`. RELAYED über einen Strom ist `Unsupported` (der Server beendet einen
   Strom, der eines trägt). Ein gültiges PUNCH nach `punch_ms` führt zur Weiterleitung, auch wenn es vor dem Tick kommt,
