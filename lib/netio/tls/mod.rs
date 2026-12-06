@@ -412,9 +412,17 @@ impl TlsStream {
     /// records it took along) fails after them: its records went.
     fn send_out(&self, g: plat::sync::MutexGuard<'_, ()>, reader: bool, upto: Option<u64>) -> Result<(), TlsError> {
         let mut g = Some(g);
+        // a writer's send ends here, counted off with the connection locked (where the next
+        // writer looks)
+        let done = |c: &mut Conn| {
+            if upto.is_some() {
+                c.writers = c.writers.saturating_sub(1);
+            }
+        };
         if let Some(e) = self.werr.lock().clone() {
             let mut c = self.conn.lock();
             drop(c.take_out());
+            done(&mut c);
             // another writer's writes took this one's records along and went before theirs failed
             if upto.is_some_and(|end| c.sent_ok() >= end) {
                 return Ok(());
@@ -423,8 +431,17 @@ impl TlsStream {
         }
         loop {
             let mut c = self.conn.lock();
+            // this writer's records went, another writer's come after them: that one sends the
+            // rest (its own and what is owed behind them) -- this call waits for no later write
+            if upto.is_some_and(|end| c.taken() >= end) && c.writers > 1 {
+                done(&mut c);
+                drop(g.take());
+                drop(c);
+                return Ok(());
+            }
             let take = if reader { c.owed.filter(|o| o.0 == 0).map_or(0, |o| o.1) } else { c.unsent() };
             if take == 0 {
+                done(&mut c);
                 drop(g.take());
                 drop(c);
                 return Ok(());
@@ -434,7 +451,9 @@ impl TlsStream {
             drop(c);
             if let Err(e) = self.inner.write_all(&out) {
                 *self.werr.lock() = Some(e.clone());
-                drop(self.conn.lock().take_out());
+                let mut c = self.conn.lock();
+                drop(c.take_out());
+                done(&mut c);
                 // this writer's records were all in earlier writes, which went
                 if upto.is_some_and(|end| start >= end) {
                     return Ok(());
@@ -627,6 +646,7 @@ impl Stream for TlsStream {
         let end = {
             let mut c = self.conn.lock();
             c.write_plain(data).map_err(to_net)?;
+            c.writers += 1;
             c.sealed_end()
         };
         self.send_out(self.wlock.lock(), false, Some(end)).map_err(to_net)

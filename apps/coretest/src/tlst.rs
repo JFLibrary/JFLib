@@ -350,13 +350,10 @@ fn answers_of_two_readers(t: &mut T) {
     t.check(&format!("answers of two readers: a reader sends only the answer at the front, the writer's records and the answer behind them go with the writer ({left} of {all} bytes left after the reader, the first answer {front}; the server read {total})"), steps && front > 0 && written > front + DATA && all > written && left == all - front && total == DATA + 1);
 }
 
-/// two writers: A's records go (its transport write held, then let through), B's records sealed
-/// meanwhile go in A's next write, which fails -- A's write_all succeeds (its records went), B's
-/// fails (its did not)
-fn writer_results_apart(t: &mut T) {
-    use core::sync::atomic::{AtomicBool, Ordering::SeqCst};
-    const BIG: usize = 128 << 10;
-    let p = pki(55);
+/// a server that keeps every byte it reads until the end (for the writer tests' checks)
+fn reading_server(p: &crate::tlst::Pki) -> (SocketAddr, plat::Thread, Arc<plat::sync::Mutex<Vec<u8>>>) {
+    let got = Arc::new(plat::sync::Mutex::new(Vec::new()));
+    let g2 = got.clone();
     let (addr, th) = server(ServerConfig::new(p.server.clone()), move |r| {
         let Ok(s) = r else { return };
         let mut b = alloc::vec![0u8; 64 * 1024];
@@ -364,8 +361,20 @@ fn writer_results_apart(t: &mut T) {
             if n == 0 {
                 break;
             }
+            g2.lock().extend_from_slice(&b[..n]);
         }
     });
+    (addr, th, got)
+}
+
+/// two writers: A's write held, B seals meanwhile; A's write lets through and A is done (B's
+/// records are B's to send), B's own write then fails -- A succeeds, B fails, and the peer has
+/// A's bytes alone
+fn writer_results_apart(t: &mut T) {
+    use core::sync::atomic::{AtomicBool, Ordering::SeqCst};
+    const BIG: usize = 128 << 10;
+    let p = pki(55);
+    let (addr, th, got) = reading_server(&p);
     let (armed, entered, open, fail) = (Arc::new(AtomicBool::new(false)), Arc::new(AtomicBool::new(false)), Arc::new(AtomicBool::new(false)), Arc::new(AtomicBool::new(false)));
     let ccfg = ClientConfig::new(Trust::Anchors(alloc::vec![p.ca.clone()]), "localhost");
     let c = TcpStream::connect(&addr, 2000).ok().and_then(|tcp| {
@@ -405,24 +414,17 @@ fn writer_results_apart(t: &mut T) {
     c.shutdown();
     th.join();
     let (a_ok, b_ok) = (*ra.lock(), *rb.lock());
-    t.check(&format!("writer results: A's records went, B's sealed after them failed in A's next write: A Ok, B an error (held {held}, sealed {sealed}, A {a_ok:?}, B {b_ok:?})"), held && sealed && a_ok == Some(true) && b_ok == Some(false));
+    let peer = got.lock().clone();
+    t.check(&format!("writer results: A's records went, B's own write failed: A Ok, B an error, the peer has A's bytes alone (held {held}, sealed {sealed}, A {a_ok:?}, B {b_ok:?}, {} bytes)", peer.len()), held && sealed && a_ok == Some(true) && b_ok == Some(false) && peer == alloc::vec![0x41u8; BIG]);
 }
 
-/// writer B's held write; A seals and waits; B's next write takes A's records and goes (held
-/// meanwhile while C seals); B's third write, of C's records, fails -- A's write_all succeeds
-/// though it finds the stream broken (its records went in B's write), C's fails, B's succeeds
+/// writer A's held write; B seals and waits; A's write lets through: A is done while B's own
+/// write is held (no later write of B's records waited for); C seals meanwhile, B lets through
+/// and is done, C's write fails -- the peer has A's bytes, then B's
 fn writer_carried_by_another(t: &mut T) {
     use core::sync::atomic::{AtomicBool, AtomicU32, Ordering::SeqCst};
     let p = pki(56);
-    let (addr, th) = server(ServerConfig::new(p.server.clone()), move |r| {
-        let Ok(s) = r else { return };
-        let mut b = alloc::vec![0u8; 64 * 1024];
-        while let Ok(n) = s.read(&mut b) {
-            if n == 0 {
-                break;
-            }
-        }
-    });
+    let (addr, th, got) = reading_server(&p);
     let gate = Arc::new(SeqGateState { armed: AtomicBool::new(false), writes: AtomicU32::new(0), entered: [AtomicBool::new(false), AtomicBool::new(false)], open: [AtomicBool::new(false), AtomicBool::new(false)] });
     let ccfg = ClientConfig::new(Trust::Anchors(alloc::vec![p.ca.clone()]), "localhost");
     let c = TcpStream::connect(&addr, 2000).ok().and_then(|tcp| {
@@ -431,7 +433,7 @@ fn writer_carried_by_another(t: &mut T) {
     });
     let Some(c) = c else {
         th.join();
-        return t.check("writer carried by another: handshake", false);
+        return t.check("writers in turn: handshake", false);
     };
     gate.armed.store(true, SeqCst);
     let c = Arc::new(c);
@@ -447,22 +449,28 @@ fn writer_carried_by_another(t: &mut T) {
         let r2 = r.clone();
         (plat::thread_spawn(0, Box::new(move || *r2.lock() = Some(cc.write_all(&data).is_ok()))), r)
     };
-    let (tb, rb) = write(alloc::vec![0x42u8; 4096]);
+    let (ta, ra) = write(alloc::vec![0x41u8; 4096]);
     let first = wait(&|| gate.entered[0].load(SeqCst));
-    let (ta, ra) = write(alloc::vec![0x41u8; 100]);
-    let a_sealed = wait(&|| c.test_unsent() > 0);
+    let (tb, rb) = write(alloc::vec![0x42u8; 100]);
+    let b_sealed = wait(&|| c.test_unsent() > 0);
     gate.open[0].store(true, SeqCst);
     let second = wait(&|| gate.entered[1].load(SeqCst));
+    // A is done while B's write is held
+    let a_done = wait(&|| ra.lock().is_some());
+    let a_early = a_done && !gate.open[1].load(SeqCst);
     let (tc, rc) = write(alloc::vec![0x43u8; 100]);
     let c_sealed = wait(&|| c.test_unsent() > 0);
     gate.open[1].store(true, SeqCst);
-    for th in [tb, ta, tc].into_iter().flatten() {
+    for th in [ta, tb, tc].into_iter().flatten() {
         th.join();
     }
     c.shutdown();
     th.join();
     let (a, b, cr) = (*ra.lock(), *rb.lock(), *rc.lock());
-    t.check(&format!("writer carried by another: A's records went in B's write before B's next failed: A Ok, B Ok, C an error (steps {first} {a_sealed} {second} {c_sealed}; A {a:?}, B {b:?}, C {cr:?})"), first && a_sealed && second && c_sealed && a == Some(true) && b == Some(true) && cr == Some(false));
+    let mut want = alloc::vec![0x41u8; 4096];
+    want.extend_from_slice(&[0x42u8; 100]);
+    let peer = got.lock().clone();
+    t.check(&format!("writers in turn: A done while B's own write is held, B done, C an error, the peer has A's then B's bytes (steps {first} {b_sealed} {second} {c_sealed}, A early {a_early}; A {a:?}, B {b:?}, C {cr:?}, {} bytes)", peer.len()), first && b_sealed && second && c_sealed && a_early && a == Some(true) && b == Some(true) && cr == Some(false) && peer == want);
 }
 
 /// what SeqGate's writes wait for: the first two each until its `open`, saying so in `entered`;

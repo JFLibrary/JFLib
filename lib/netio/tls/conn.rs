@@ -390,6 +390,9 @@ pub struct Conn {
     /// far the transport took them (its writes that went)
     taken: u64,
     sent_ok: u64,
+    /// TlsStream: the writers whose records are sealed and whose send is not over (one that
+    /// finds its records gone and another still to come leaves the rest to that one)
+    pub(crate) writers: u32,
     plain: Vec<u8>,
     rd: Option<Cipher>,
     wr: Option<Cipher>,
@@ -541,6 +544,7 @@ impl Conn {
             owed: None,
             taken: 0,
             sent_ok: 0,
+            writers: 0,
             plain: Vec::new(),
             rd: None,
             wr: None,

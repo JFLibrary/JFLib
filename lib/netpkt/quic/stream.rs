@@ -338,8 +338,9 @@ impl RecvStream {
 
     /// bytes ready in order
     pub fn ready(&self) -> usize {
+        // never past what the buffer holds (bytes let go by discard are known, not kept)
         match self.have.list.first() {
-            Some(&(s, e)) if s == self.read => (e - s) as usize,
+            Some(&(s, e)) if s == self.read => ((e - s) as usize).min(self.buf.len()),
             _ => 0,
         }
     }

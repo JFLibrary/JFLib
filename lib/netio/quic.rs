@@ -108,6 +108,17 @@ pub fn from_addr(a: &Addr, v6: bool) -> SocketAddr {
     }
 }
 
+/// where a datagram to `a` goes: from_addr, and a link-local IPv6 address (fe80::/10) with the
+/// connection's zone (its interface: QUIC's addresses carry none, the socket needs it)
+#[doc(hidden)]
+pub fn out_addr(a: &Addr, v6: bool, zone: u32) -> SocketAddr {
+    let mut s = from_addr(a, v6);
+    if matches!(s.ip, IpAddr::V6(v) if v[0] == 0xfe && v[1] & 0xc0 == 0x80) {
+        s.scope = zone;
+    }
+    s
+}
+
 fn now() -> u64 {
     plat::time_us()
 }
@@ -205,14 +216,17 @@ pub(crate) struct Inner<P> {
     /// and the one again if the move fails
     old_sock: Mutex<Option<Arc<UdpSocket>>>,
     v6: bool,
+    /// the IPv6 zone of the peer's link-local address (the one connected to, or the client's
+    /// datagrams came with): out_addr puts it back
+    zone: core::sync::atomic::AtomicU32,
     stop: AtomicBool,
     pub(crate) timeout_ms: u32,
 }
 
 impl<P: Proto> Inner<P> {
-    fn new(conn: P, sock: Arc<UdpSocket>, v6: bool, timeout_ms: u32) -> Arc<Inner<P>> {
+    fn new(conn: P, sock: Arc<UdpSocket>, v6: bool, zone: u32, timeout_ms: u32) -> Arc<Inner<P>> {
         let st = St { conn, opened: VecDeque::new(), closed: None, connected: false, tokens: Vec::new(), cids_new: Vec::new(), cids_gone: Vec::new(), out: alloc::vec![0u8; 1500], aborted: VecDeque::new(), max_aborted: MAX_ABORTED, forgot: Default::default() };
-        Arc::new(Inner { st: Mutex::new(st), cv: Condvar::new(), sock: Mutex::new(Some(sock)), old_sock: Mutex::new(None), v6, stop: AtomicBool::new(false), timeout_ms })
+        Arc::new(Inner { st: Mutex::new(st), cv: Condvar::new(), sock: Mutex::new(Some(sock)), old_sock: Mutex::new(None), v6, zone: core::sync::atomic::AtomicU32::new(zone), stop: AtomicBool::new(false), timeout_ms })
     }
 
     /// sends what the connection has, takes its events
@@ -225,7 +239,7 @@ impl<P: Proto> Inner<P> {
         let mut out = core::mem::take(&mut st.out);
         while let Some((n, to)) = st.conn.send(&mut out, t) {
             if let Some(s) = &sock {
-                let _ = s.send_to(&out[..n], &from_addr(&to, self.v6));
+                let _ = s.send_to(&out[..n], &out_addr(&to, self.v6, self.zone.load(Ordering::Relaxed)));
             }
         }
         st.out = out;
@@ -279,6 +293,9 @@ impl<P: Proto> Inner<P> {
     }
 
     fn recv(&self, d: &mut [u8], from: &SocketAddr) {
+        if from.scope != 0 {
+            self.zone.store(from.scope, Ordering::Relaxed);
+        }
         let mut st = self.st.lock();
         st.conn.recv(d, to_addr(from), now());
         self.pump(&mut st);
@@ -631,7 +648,7 @@ pub(crate) fn connect_with<P: Proto>(addr: &SocketAddr, tls: tls::ClientConfig, 
     let hs = Box::new(tls::Conn::quic_client(tls, options.early));
     let conn = Conn::client(options.quic.clone(), hs, to_addr(addr), seed(), now());
     let early = conn.early() == Early::Offered;
-    let inner = Inner::new(make(conn), sock, v6, options.timeout_ms);
+    let inner = Inner::new(make(conn), sock, v6, addr.scope, options.timeout_ms);
     {
         let mut st = inner.st.lock();
         inner.pump(&mut st);
@@ -929,7 +946,7 @@ impl<P: Proto> SrvInner<P> {
                     conn.send_token(self.tokens.new_token(&peer, now() / 1000, nonce));
                 }
                 let Some(sock) = self.sock.lock().clone() else { return None };
-                let inner = Inner::new((self.make)(conn), sock, self.v6, self.options.timeout_ms);
+                let inner = Inner::new((self.make)(conn), sock, self.v6, from.scope, self.options.timeout_ms);
                 let id = {
                     let mut t = self.table.lock();
                     let id = t.next;

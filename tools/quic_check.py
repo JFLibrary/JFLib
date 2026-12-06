@@ -14,23 +14,35 @@ changes: the servers run as this user on free ports of 127.0.0.1.
             against netio's client (coretest --quic-client): the same, and a migration of the
             client to a new port
   openssl   OpenSSL's s_client -quic against netio's server: the handshake with ALPN hq-interop
-            and a request
+            and a request, its answer exactly to the stream's end (s_client's -trace, read
+            through a pseudo-terminal, shows the FIN; an OpenSSL built without ssl-trace is
+            reported as known)
   h3        aioquic's HTTP/3 client against netio's HTTP/3 server and aioquic's HTTP/3 server
-            against netio's client (QPACK with a dynamic table both ways)
+            against netio's client.  aioquic 1.9.2 offers no dynamic table of its own (capacity
+            0 in both roles), so these runs check QPACK's dynamic table one way only: aioquic's
+            encoder names the table netio offers and netio's decoder acknowledges those
+            sections; netio's encoder against a dynamic table is the qpack part's
   qpack     pylsqpack (aioquic's QPACK) and netpkt::qpack through each other, both ways, with a
             dynamic table of 4096 bytes and 16 blocked streams: 400 random header lists each way
             (repeats the table takes, long values that evict, blocked sections and their inserts
-            in another order), every list read back as it went
+            in another order), every list read back as it went, and each way with sections
+            that name the dynamic table (a Required Insert Count other than 0)
+
+A process of a suite still running after its time is a failed check of that suite; the other
+suites still run, and the run's status is 1.
 """
 import argparse
 import hashlib
 import os
+import pty
 import random
+import re
 import shutil
 import socket
 import subprocess
 import sys
 import tempfile
+import termios
 import threading
 import time
 from pathlib import Path
@@ -414,28 +426,86 @@ def aioquic_side(t, tmp):
             t.check("early Accepted" in r.stdout, "netio client: aioquic took the 0-RTT", r.stdout[-200:])
             r = cli("/100000", "/1000000", "/2000", "--keyupdate")
             got_all(t, "netio client: a key update at aioquic", r, ["/100000", "/1000000", "/2000"])
+            # the update itself went (the core notes one asked for until it may go): netio's own
+            # count of key updates (aioquic starts none), beside the answers under the new keys
+            ku = [l for l in lines(r.stdout) if l[0] == "key_updates"]
+            t.check(len(ku) == 1 and len(ku[0]) == 2 and ku[0][1].isdigit() and int(ku[0][1]) >= 1, "netio client: its key update went (key_updates >= 1)", r.stdout[-200:])
             r = cli("/100000", "/1000000", "/2000", "--migrate")
             got_all(t, "netio client: a migration to a new port at aioquic", r, ["/100000", "/1000000", "/2000"])
         finally:
             stop(srv)
 
 
+def stream_end(trace):
+    """the final size of stream 0's answer in s_client's -trace output (Offset + Len of the first
+    STREAM frame with Fin received on it), None before one came"""
+    m = re.search(r"Received Frame: Stream \([^)]*Fin[^)]*\)\r?\n\s+Stream id: 0\r?\n\s+Offset: (\d+)\r?\n\s+Len: (\d+)\r?\n", trace.decode(errors="replace"))
+    return int(m[1]) + int(m[2]) if m else None
+
+
+def after_info(out):
+    """what s_client wrote to stdout after its session information (whose last line is "---"):
+    the answer's bytes"""
+    i = out.rfind(b"\n---\n")
+    return out[i + 5:] if i >= 0 else b""
+
+
+def drain(f, box):
+    """everything f gives, into box (a thread of its own: no pipe fills while the script waits)"""
+    while True:
+        chunk = f.read1(65536)
+        if not chunk:
+            return
+        box.append(chunk)
+
+
 def openssl_side(t, tmp, asked):
-    if not shutil.which("openssl"):
-        # asked for alone (--only openssl): a run that checked nothing is a failure
+    # an OpenSSL without s_client -quic -trace (not installed, or built without ssl-trace):
+    # asked for alone (--only openssl), a run that checked nothing is a failure
+    helped = subprocess.run(["openssl", "s_client", "-help"], capture_output=True, text=True) if shutil.which("openssl") else None
+    if helped is None or "-quic" not in helped.stderr + helped.stdout or "-trace" not in helped.stderr + helped.stdout:
+        why = "not installed" if helped is None else "no s_client -quic -trace"
         if asked:
-            t.check(False, "openssl is installed (--only openssl)")
+            t.check(False, f"openssl with s_client -quic -trace (--only openssl): {why}")
         else:
-            t.known.append("openssl: not installed")
+            t.known.append(f"openssl: {why}")
         return
     srv, port = start([str(CORETEST), "--quic-serve", "PORT", "--tls", str(tmp)])
     if not t.check(srv is not None, "netio's QUIC server starts (openssl)"):
         return
+    # s_client's -trace names each QUIC frame it takes; written to a terminal (this pty's other
+    # side, without the terminal's output processing) it comes line by line, so the answer's end
+    # (its STREAM frame with Fin) shows while the session runs
+    master, slave = pty.openpty()
+    trace, ended = [], threading.Event()
+    p = None
     try:
-        # -adv: {fin} ends the request's stream (stdin's end would close the connection, and
-        # netio's server reads a request to its stream's end)
-        p = subprocess.Popen(["openssl", "s_client", "-quic", "-adv", "-alpn", "hq-interop", "-connect", f"127.0.0.1:{port}", "-servername", "localhost", "-CAfile", str(tmp / "ca.pem"), "-verify_return_error"],
-                             stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+        attrs = termios.tcgetattr(slave)
+        attrs[1] &= ~termios.OPOST
+        termios.tcsetattr(slave, termios.TCSANOW, attrs)
+
+        def read_trace():
+            while True:
+                try:
+                    chunk = os.read(master, 65536)
+                except OSError:
+                    # EIO: the terminal's side closed
+                    return
+                if not chunk:
+                    return
+                trace.append(chunk)
+                if stream_end(b"".join(trace)) is not None:
+                    ended.set()
+
+        threading.Thread(target=read_trace, daemon=True).start()
+        # -adv: {fin} ends the request's stream and {quit} the session, both keeping stdin open
+        # (its end of file would close the connection, maybe before the answer came)
+        p = subprocess.Popen(["openssl", "s_client", "-quic", "-adv", "-trace", "-msgfile", os.ttyname(slave), "-alpn", "hq-interop", "-connect", f"127.0.0.1:{port}", "-servername", "localhost", "-CAfile", str(tmp / "ca.pem"), "-verify_return_error"],
+                             stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+        out, err = [], []
+        readers = [threading.Thread(target=drain, args=(p.stdout, out), daemon=True), threading.Thread(target=drain, args=(p.stderr, err), daemon=True)]
+        for th in readers:
+            th.start()
         # a client that ended before it read everything (a broken pipe): its output and status
         # judged as any other, the other suites go on
         try:
@@ -446,22 +516,44 @@ def openssl_side(t, tmp, asked):
             p.stdin.flush()
         except BrokenPipeError:
             pass
-        time.sleep(2)
+        # the answer's end seen (within 15 s), then its bytes up to that size on stdout (s_client
+        # writes them after the frame's trace)
+        deadline = time.monotonic() + 15
+        ended.wait(15)
+        size = stream_end(b"".join(trace))
+        while size is not None and len(after_info(b"".join(out))) < size and p.poll() is None and time.monotonic() < deadline:
+            time.sleep(0.05)
+        # then the session's orderly end: {quit} closes the connection, s_client ends with 0
+        try:
+            p.stdin.write(b"{quit}\n")
+            p.stdin.flush()
+        except BrokenPipeError:
+            pass
         killed = False
         try:
-            out, _ = p.communicate(timeout=5)
+            p.wait(timeout=5)
         except subprocess.TimeoutExpired:
             p.kill()
+            p.wait()
             killed = True
-            out, _ = p.communicate()
-        text = out.decode(errors="replace")
-        # one that ended by itself ended well (its output and then an error is no success); one
-        # this script had to stop is judged by its output alone
-        t.check(killed or p.returncode == 0, "openssl s_client -quic: ended without an error", f"status {p.returncode}: " + text[-300:])
-        t.check(pattern(1000) in out, "openssl s_client -quic: GET /1000 answered with its 1000 bytes", text[-300:])
+        for th in readers:
+            th.join(5)
+        stdout = b"".join(out)
+        body = after_info(stdout)
+        text = stdout.decode(errors="replace") + b"".join(err).decode(errors="replace")
+        # one this script had to stop is no success, whatever it wrote before
+        t.check(not killed and p.returncode == 0, "openssl s_client -quic: ended by {quit} without an error", f"status {p.returncode}" + (" (killed after 5 s)" if killed else "") + ": " + text[-300:])
+        # the whole answer and nothing more: its bytes after the session information, and the
+        # stream's final size in its FIN
+        t.check(size == 1000 and body == pattern(1000), "openssl s_client -quic: GET /1000 answered with exactly its 1000 bytes, then the stream's end", f"{len(body)} bytes, stream end at {size}: " + text[-300:])
         t.check("Verify return code: 0" in text, "openssl s_client -quic: the handshake and the certificate", text[-600:])
         t.check("ALPN protocol: hq-interop" in text and "Protocol: QUICv1" in text, "openssl s_client -quic: QUICv1 with ALPN hq-interop", text[-300:])
     finally:
+        if p is not None and p.poll() is None:
+            p.kill()
+            p.wait()
+        os.close(slave)
+        os.close(master)
         stop(srv)
 
 
@@ -565,11 +657,14 @@ def deliver(held):
         if es2:
             answer(ask("enc %s" % es2.hex()), "encoder stream error")
 
+dynamic1 = 0
 for i in range(400):
     sid = i * 4
     h = lst()
     lists[sid] = h
     es, block = enc.encode(sid, h)
+    if block and block[0] != 0:
+        dynamic1 += 1
     held.append((sid, es, block))
     if len(held) >= rnd.randrange(1, 6):
         deliver(held)
@@ -577,7 +672,12 @@ for i in range(400):
 # what is still held goes too; then every list must have been read, each once and right
 deliver(held)
 bad += 400 - len(read)
-print("pylsqpack->netpkt", 400, "lists", bad, "bad")
+# sections that name the dynamic table (a Required Insert Count other than 0, the prefix's first
+# byte): the table netpkt offers is in use, not literals and static entries alone
+if dynamic1 == 0:
+    bad += 1
+    print("pylsqpack's encoder named no dynamic entry in 400 sections")
+print("pylsqpack->netpkt", 400, "lists", bad, "bad", dynamic1, "with dynamic entries")
 
 # netpkt encodes, pylsqpack decodes
 bad2 = 0
@@ -653,6 +753,17 @@ def qpack_side(t, tmp):
         t.check(r.returncode == 0 and "netpkt->pylsqpack 400 lists 0 bad" in out.replace(",", ""), f"QPACK: netpkt encodes, pylsqpack decodes (seed {seed})", f"status {r.returncode}: " + out[-500:])
 
 
+def suite(t, name, fn, *args):
+    """one suite: a process of it still running after its time (subprocess's TimeoutExpired, the
+    process killed) is a failed check of this suite, and the other suites still run"""
+    print(name)
+    try:
+        fn(t, *args)
+    except subprocess.TimeoutExpired as e:
+        cmd = " ".join(str(x) for x in e.cmd) if isinstance(e.cmd, (list, tuple)) else str(e.cmd)
+        t.check(False, f"{name}: every process ended in time", f"{cmd[:200]} still running after {e.timeout} s")
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--only", choices=["aioquic", "openssl", "h3", "qpack"])
@@ -669,17 +780,13 @@ def main():
             if not ensure_aioquic():
                 sys.exit("could not install aioquic")
         if a.only in (None, "aioquic") and not a.no_python:
-            print("aioquic")
-            aioquic_side(t, tmp)
+            suite(t, "aioquic", aioquic_side, tmp)
         if a.only in (None, "openssl"):
-            print("openssl")
-            openssl_side(t, tmp, a.only == "openssl")
+            suite(t, "openssl", openssl_side, tmp, a.only == "openssl")
         if a.only in (None, "h3") and not a.no_python:
-            print("h3")
-            h3_side(t, tmp)
+            suite(t, "h3", h3_side, tmp)
         if a.only in (None, "qpack") and not a.no_python:
-            print("qpack")
-            qpack_side(t, tmp)
+            suite(t, "qpack", qpack_side, tmp)
     print(f"{t.ok} passed, {len(t.bad)} failed" + (f", known: {'; '.join(t.known)}" if t.known else ""))
     # a run that checked nothing (no suite could run) is no success
     if t.ok == 0 and not t.bad:

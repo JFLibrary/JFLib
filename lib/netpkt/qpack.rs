@@ -412,8 +412,9 @@ impl Decoder {
             at += used;
         }
         // whole instructions are taken however many come at once; what waits for its rest is one
-        // instruction, bounded
-        if buf.len() - at > self.max_capacity.max(4096).saturating_add(64 * 1024) {
+        // instruction, bounded by the most a valid one takes encoded: name and value within the
+        // capacity decoded, Huffman codes up to 4 times that, their prefixes
+        if buf.len() - at > self.max_capacity.max(4096).saturating_mul(4).saturating_add(64) {
             return Err(e("an encoder instruction too long"));
         }
         self.pending = buf.split_off(at);
@@ -486,8 +487,15 @@ impl Decoder {
             if self.blocked.contains_key(&stream) {
                 return Err(e("a second blocked field section on a stream"));
             }
-            if self.blocked.len() >= self.max_blocked {
+            // the protocol's limit counts the sections still waiting for inserts (one readable
+            // now but not taken yet waits for the program, not the encoder); the memory of all
+            // kept is bounded apart
+            let n = self.table.insert_count();
+            if self.blocked.values().filter(|(r, _)| *r > n).count() >= self.max_blocked {
                 return Err(e("more blocked streams than SETTINGS_QPACK_BLOCKED_STREAMS"));
+            }
+            if self.blocked.len() >= self.max_blocked.saturating_mul(2).saturating_add(16) {
+                return Err(e("too many sections kept that were not taken"));
             }
             self.blocked.insert(stream, (ric, Vec::from(section)));
             return Ok(Decoded::Blocked);

@@ -474,7 +474,12 @@ fn serve_conn(inner: Arc<Inner<H3>>, cfg: ServerConfig, handler: Handler, stop: 
             return;
         }
         let deadline = Some(plat::time_us() + 1_000_000);
-        let next = inner.wait_until(deadline, |st| st.conn.requests.pop_front().map(Ok));
+        // a connection that ended lets no request it buffered through (a GOAWAY's last ones do
+        // run out: the connection lives)
+        let next = inner.wait_until(deadline, |st| match &st.closed {
+            Some(e) => Some(Err(e.clone())),
+            None => st.conn.requests.pop_front().map(Ok),
+        });
         let (stream, fields, end) = match next {
             Ok(r) => r,
             Err(QuicError::TimedOut) => continue,
@@ -607,7 +612,7 @@ fn answer(inner: &Inner<H3>, stream: u64, fields: Vec<Field>, end: bool, peer: S
     let req = Request { method: method.clone(), target, headers, body, peer: Some(peer), client_id };
     // a request is let through to its handler here, once: after stop() none is (one already
     // through runs out); stop() sets the flag before it closes the connections
-    if stop.load(Ordering::SeqCst) {
+    if stop.load(Ordering::SeqCst) || inner.st.lock().closed.is_some() {
         return;
     }
     let Response { status, mut headers, body } = handler(&req);
@@ -620,8 +625,10 @@ fn answer(inner: &Inner<H3>, stream: u64, fields: Vec<Field>, end: bool, peer: S
         return;
     }
     match body {
+        // HEAD: the handler's content-length stays (a GET's length, RFC 9110 9.3.2), none added
         Body::Empty => {
-            respond(inner, stream, &crate::h2::response_fields(status, &headers, (status >= 200 && status != 204 && status != 304).then_some(0)), true, cfg);
+            let len = if head { None } else { (status >= 200 && status != 204 && status != 304).then_some(0) };
+            respond(inner, stream, &crate::h2::response_fields(status, &headers, len), true, cfg);
         }
         Body::Bytes(b) => {
             let none = head || b.is_empty();

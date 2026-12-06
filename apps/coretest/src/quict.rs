@@ -231,6 +231,13 @@ fn frames(t: &mut T) {
     sb.note_acked(&[(7, 7)], None);
     let broken = sb.persistent_over(&lost(9, 200_000), Some(10), 100_000).is_some();
     t.check("quic recovery: persistent congestion over two losses apart, broken by an ACK between them", !first && second && !broken);
+    // the run's first packet (5) acknowledged late: no run begins there, 9 lost later is the
+    // start of another, not persistent congestion with 5
+    let mut sl5 = netpkt::quic::recovery::Space::default();
+    let _ = sl5.persistent_over(&lost(5, 1_000), Some(10), 100_000);
+    sl5.note_acked(&[(5, 5)], None);
+    let late5 = sl5.persistent_over(&lost(9, 200_000), Some(10), 100_000).is_some();
+    t.check("quic recovery: a run whose first loss is acknowledged late is no run (the next loss begins another)", !late5);
     // 7 acknowledged before the timer finds 5 lost (no run yet): 9 lost later is no run with 5
     let mut sc = netpkt::quic::recovery::Space::default();
     for (pn, time) in [(5u64, 1_000u64), (7, 2_000), (9, 200_000)] {
@@ -600,21 +607,54 @@ fn handshake(t: &mut T) {
     let mut hp = Net::new(&p, Config::default(), None, false, None);
     let now = hp.now;
     let mut buf = alloc::vec![0u8; 1500];
+    let mut spins = 0u32;
     while let Some((k, _)) = hp.c.send(&mut buf, now) {
+        if spun(&mut spins) {
+            break;
+        }
         let mut d = buf[..k].to_vec();
         hp.to_server(&mut d);
     }
     let mut flight = Vec::new();
+    let mut spins = 0u32;
     while let Some((k, _)) = hp.server().send(&mut buf, now) {
+        if spun(&mut spins) {
+            break;
+        }
         flight.push(buf[..k].to_vec());
     }
     hp.c.test_hold_pacer(now + 300);
     for d in flight.iter_mut() {
         hp.c.recv(d, saddr(), now);
     }
-    while hp.c.send(&mut buf, now).is_some() {}
+    let mut spins = 0u32;
+    while hp.c.send(&mut buf, now).is_some() {
+        if spun(&mut spins) {
+            break;
+        }
+    }
     let timer = hp.c.timeout();
     t.check(&format!("quic: the client's Finished held back by the pacer: the pacer's timer for it ({timer:?}, now {now})"), timer == Some(now + 300));
+    // a client's close before the handshake goes in an Initial of 1200 bytes: into a buffer of
+    // 512 none, and it stays due for the next call with room
+    let mut cl = Conn::client(Config::default(), client_tls(&p, None, false), saddr(), seed(1), NOW0);
+    cl.close(0, b"bye", NOW0);
+    let mut cb = alloc::vec![0u8; 1500];
+    let small = cl.send(&mut cb[..512], NOW0).map(|(k, _)| k);
+    let roomy = cl.send(&mut cb, NOW0).map(|(k, _)| k);
+    t.check(&format!("quic: a client's close in an Initial waits for 1200 bytes of room ({small:?} into 512, then {roomy:?})"), small.is_none() && roomy.is_some_and(|k| k >= 1200));
+    // a link-local IPv6 address takes the connection's zone on the way out, others none
+    let ll = netio::quic::out_addr(&Addr::v6([0xfe, 0x80, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1], 443), true, 3);
+    let gl = netio::quic::out_addr(&Addr::v6([0x20, 0x01, 0x0d, 0xb8, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1], 443), true, 3);
+    let v4 = netio::quic::out_addr(&Addr::v4([10, 0, 0, 1], 443), false, 3);
+    t.check(&format!("quic netio: a link-local peer's zone goes with its datagrams (fe80::1 {}, 2001:db8::1 {}, IPv4 {})", ll.scope, gl.scope, v4.scope), ll.scope == 3 && gl.scope == 0 && v4.scope == 0);
+    // a receiving half whose bytes were let go (discard) reads nothing more, no panic
+    let mut rd = netpkt::quic::stream::RecvStream::new(100);
+    let _ = rd.on_data(0, b"ab", false);
+    rd.discard();
+    let mut out = [0u8; 8];
+    let got = rd.read(&mut out);
+    t.check(&format!("quic streams: after discard nothing is ready, a read takes nothing ({}, {got:?})", rd.ready()), rd.ready() == 0 && got == (0, false));
     // an idle timeout of the largest varint: its first deadline saturates (not a wrapped one in
     // the past)
     let big = Conn::client(qcfg(|c| c.idle_timeout_ms = (1 << 62) - 1), client_tls(&p, None, false), saddr(), seed(1), NOW0);
@@ -1191,7 +1231,11 @@ fn migration(t: &mut T) {
     for d in kept.iter_mut() {
         n.c.recv(d, saddr(), at);
     }
+    let mut spins = 0u32;
     while let Some((k, _)) = n.c.send(&mut buf, at) {
+        if spun(&mut spins) {
+            break;
+        }
         let mut d = buf[..k].to_vec();
         n.to_server(&mut d);
     }
@@ -1230,6 +1274,70 @@ fn migration(t: &mut T) {
     n.run(3000);
     let after = n.server().path_mtu();
     t.eq("quic migration: the MTU search found 1452, and again on a path to another host", (before, ok, n.server().peer() == n.from, after), (1452, true, true, 1452));
+    // the server's MTU search found 1452 on the old path; a new path to another host begins at
+    // 1200 and its congestion window at 1200's initial one (12000), not 1452's
+    let mut n = Net::new(&p, Config::default(), None, false, None);
+    n.run(3000);
+    let mtu_before = n.server().path_mtu();
+    n.from = Addr::v4([10, 9, 9, 8], 50006);
+    if let Some(id) = n.c.open(true) {
+        let _ = n.c.write(id, b"from elsewhere");
+    }
+    let mut buf = alloc::vec![0u8; 1500];
+    let now = n.now;
+    if let Some((k, _)) = n.c.send(&mut buf, now) {
+        let mut d = buf[..k].to_vec();
+        n.to_server(&mut d);
+    }
+    let win = n.server().debug_state().split(" cc ").nth(1).and_then(|r| r.split(" probes").next()).and_then(|c| c.split(" / ").nth(1)).and_then(|w| w.trim().parse::<u64>().ok());
+    t.check(&format!("quic migration: a path to another host starts with the congestion window of 1200 bytes ({win:?}; the old path's MTU {mtu_before})"), mtu_before == 1452 && n.server().peer() == n.from && win == Some(12_000));
+    // a path whose address alone was validated (its 1200-byte check still running), then a move
+    // to a third host that fails: back to the path whose check was done, not that one
+    let mut n = Net::new(&p, Config::default(), None, false, None);
+    n.run(2000);
+    let _ = n.server().take_events();
+    let bp = Addr::v4([10, 7, 7, 7], 50030);
+    n.from = bp;
+    if let Some(id) = n.c.open(true) {
+        let _ = n.c.write(id, &[1u8; 100]);
+    }
+    let now = n.now;
+    if let Some((k, _)) = n.c.send(&mut buf[..300], now) {
+        let mut d = buf[..k].to_vec();
+        n.to_server(&mut d);
+    }
+    let mut spins = 0u32;
+    while n.server().send(&mut buf, now).is_some() {
+        if spun(&mut spins) {
+            break;
+        }
+    }
+    let small = n.server().test_challenges().iter().find(|t| !t.1).map(|t| t.0);
+    if let Some(d) = small {
+        let mut f = Vec::new();
+        frame::put(&mut f, &Frame::PathResponse(d));
+        n.server().test_frames_from(netpkt::quic::Level::App, &f, bp, 100, now);
+    }
+    let on_b = n.server().peer() == bp && n.server().debug_state().contains("challenge Some");
+    n.from = Addr::v4([10, 6, 6, 6], 50031);
+    if let Some(id) = n.c.open(true) {
+        let _ = n.c.write(id, &[2u8; 100]);
+    }
+    if let Some((k, _)) = n.c.send(&mut buf, now) {
+        let mut d = buf[..k].to_vec();
+        n.to_server(&mut d);
+    }
+    n.drop = |c, _| c;
+    let mut failed = false;
+    for _ in 0..100 {
+        n.run(100);
+        if has(&n.server().take_events(), |e| matches!(e, Event::PathFailed(_))) {
+            failed = true;
+            break;
+        }
+    }
+    let back = n.server().peer();
+    t.check(&format!("quic migration: a third host's path fails back to the checked path A, not B whose check still ran (small answered {}, on B {on_b}, failed {failed}, back on {back:?})", small.is_some()), small.is_some() && on_b && failed && back == caddr());
     // the client seen at another host once, then silent: the server's check of that path fails,
     // and it is back on the old one with its congestion window as it was (not the new path's
     // initial one)
@@ -1297,14 +1405,28 @@ fn migration(t: &mut T) {
         let mut d = buf[..k].to_vec();
         n.to_server(&mut d);
     }
-    while n.server().send(&mut buf, now).is_some() {}
+    let mut spins = 0u32;
+    while n.server().send(&mut buf, now).is_some() {
+        if spun(&mut spins) {
+            break;
+        }
+    }
     let _ = n.c.write(sid, &[2u8; 3000]);
+    let mut spins = 0u32;
     while let Some((k, _)) = n.c.send(&mut buf, now) {
+        if spun(&mut spins) {
+            break;
+        }
         let mut d = buf[..k].to_vec();
         n.to_server(&mut d);
     }
     n.server().test_rechallenge();
-    while n.server().send(&mut buf, now).is_some() {}
+    let mut spins = 0u32;
+    while n.server().send(&mut buf, now).is_some() {
+        if spun(&mut spins) {
+            break;
+        }
+    }
     let tokens = n.server().test_challenges();
     let (small, full) = (tokens.iter().find(|t| !t.1).map(|t| t.0), tokens.iter().find(|t| t.1).map(|t| t.0));
     let mut moved_small = false;
@@ -1405,7 +1527,8 @@ fn migration(t: &mut T) {
     let have = seqs(&n.c.debug_state()).len();
     let now = n.now;
     let mut f = Vec::new();
-    for i in 0..(8 - have - 1) as u64 {
+    // (more held than leaves room for the preferred one: the check below fails, no frames made)
+    for i in 0..(7usize.saturating_sub(have)) as u64 {
         frame::put(&mut f, &Frame::NewConnectionId { seq: 40 + i, retire_prior_to: 0, cid: &[0x60 + i as u8; 8], token: [i as u8; 16] });
     }
     n.c.test_frames(netpkt::quic::Level::App, &f, now);
@@ -1461,6 +1584,57 @@ fn migration(t: &mut T) {
             t.check("quic migration: the preferred address silent: no move at any time, data goes on", started && ok && !has(&ce, |e| matches!(e, Event::Migrated(_))) && n.c.peer() == saddr());
         }
     }
+    // the client's MTU search found 1452 on the old path; the preferred address's path begins
+    // at 1200 and its congestion window at 1200's initial one (12000), read as the move happens
+    // (the server's datagrams one at a time: no ACK of the new path counted yet)
+    let mut n = Net::new(&p, pref.clone(), None, false, None);
+    n.alias = Some(Addr::v4([10, 0, 0, 9], 4433));
+    n.run(3000);
+    let _ = n.c.take_events();
+    let mtu_before = n.c.path_mtu();
+    let started = n.c.migrate_to_preferred(Addr::v4([10, 0, 0, 9], 4433), n.now);
+    let window = |c: &Conn| c.debug_state().split(" cc ").nth(1).and_then(|r| r.split(" probes").next()).and_then(|c| c.split(" / ").nth(1)).and_then(|w| w.trim().parse::<u64>().ok());
+    let (mut win, mut spins) = (None, 0u32);
+    let mut buf = alloc::vec![0u8; 1500];
+    'moved: for _ in 0..64 {
+        while let Some((k, _)) = n.c.send(&mut buf, n.now) {
+            if spun(&mut spins) {
+                break 'moved;
+            }
+            let mut d = buf[..k].to_vec();
+            n.to_server(&mut d);
+        }
+        let now = n.now;
+        let mut answers = Vec::new();
+        if let Some(s) = n.s.as_mut() {
+            while let Some((k, _)) = s.send(&mut buf, now) {
+                if spun(&mut spins) {
+                    break;
+                }
+                answers.push(buf[..k].to_vec());
+            }
+        }
+        for mut d in answers {
+            n.c.recv(&mut d, saddr(), now);
+            if has(&n.c.take_events(), |e| matches!(e, Event::Migrated(_))) {
+                win = window(&n.c);
+                break 'moved;
+            }
+        }
+        // nothing to send: the next timer (the probe's own among them)
+        match [n.c.timeout(), n.s.as_ref().and_then(|s| s.timeout())].into_iter().flatten().min() {
+            Some(at) => {
+                n.now = n.now.max(at);
+                let now = n.now;
+                n.c.on_timeout(now);
+                if let Some(s) = n.s.as_mut() {
+                    s.on_timeout(now);
+                }
+            }
+            None => break,
+        }
+    }
+    t.check(&format!("quic migration: the preferred address's path starts with the congestion window of 1200 bytes ({win:?}; the old path's MTU {mtu_before})"), started && mtu_before == 1452 && win == Some(12_000) && n.c.peer() == Addr::v4([10, 0, 0, 9], 4433));
     // the probe's connection ID retired by the server meanwhile: the probe ends, no move to it
     let mut n = Net::new(&p, pref.clone(), None, false, None);
     n.alias = Some(Addr::v4([10, 0, 0, 9], 4433));
@@ -1963,7 +2137,9 @@ pub fn serve(port: u16) -> i32 {
 }
 
 /// --quic-client https://host:port/path [more paths] [--ca FILE] [--resume] [--early]
-/// [--keyupdate] [--migrate]: hq-interop requests; prints "path len sha256" per answer
+/// [--keyupdate] [--migrate]: hq-interop requests; prints "path len sha256" per answer, and with
+/// --keyupdate "key_updates N" per connection (the key updates that went: the core only notes
+/// one asked for until it may go)
 pub fn client(url: &str) -> i32 {
     use netio::quic::{Connection, Options};
     let Some(u) = netio::Url::parse(url) else { return 2 };
@@ -2026,6 +2202,9 @@ pub fn client(url: &str) -> i32 {
         }
     };
     let mut ok = fetch(&c, &paths[..first_batch], &mut out);
+    if has("--keyupdate") {
+        out.push_str(&format!("key_updates {}\n", c.stats().key_updates));
+    }
     let tokens = c.tokens();
     if resume {
         // a ticket may come after the answer: a moment for it
@@ -2045,6 +2224,9 @@ pub fn client(url: &str) -> i32 {
         match Connection::connect(&addr, tls, options) {
             Ok(c) => {
                 ok = fetch(&c, &paths[1..], &mut out);
+                if has("--keyupdate") {
+                    out.push_str(&format!("key_updates {}\n", c.stats().key_updates));
+                }
                 out.push_str(&format!("resumed {} early {:?}\n", c.resumed(), c.early()));
             }
             Err(e) => {

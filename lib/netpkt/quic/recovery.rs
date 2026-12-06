@@ -290,7 +290,12 @@ impl Space {
             self.acked_rec.insert(lo, hi.saturating_add(1));
         }
         if let Some((p0, _)) = self.run {
-            if let Some(a) = ranges.iter().filter(|r| r.1 > p0).map(|r| r.0.max(p0 + 1)).min() {
+            // the run's first packet acknowledged late: it was not lost, the run has no start
+            // (RFC 9002 7.6.2 counts two lost packets); the next loss begins another
+            if ranges.iter().any(|r| r.0 <= p0 && p0 <= r.1) {
+                self.run = None;
+                self.run_acked = None;
+            } else if let Some(a) = ranges.iter().filter(|r| r.1 > p0).map(|r| r.0.max(p0 + 1)).min() {
                 self.run_acked = Some(self.run_acked.map_or(a, |r| r.min(a)));
             }
         }

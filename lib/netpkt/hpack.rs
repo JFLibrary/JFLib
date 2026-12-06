@@ -243,38 +243,42 @@ pub fn huffman_encode(data: &[u8], out: &mut Vec<u8>) {
 
 /// the length of data Huffman-coded
 pub fn huffman_len(data: &[u8]) -> usize {
-    let bits: usize = data.iter().map(|&b| HUFFMAN[b as usize].1 as usize).sum();
-    bits.div_ceil(8)
+    // the bits summed in 64 bits (a 32-bit target's usize may not hold them, the bytes it does)
+    let bits: u64 = data.iter().map(|&b| HUFFMAN[b as usize].1 as u64).sum();
+    usize::try_from(bits.div_ceil(8)).unwrap_or(usize::MAX)
 }
 
 /// Huffman-coded bytes back -> None for padding of more than 7 bits or not of ones, or EOS
 pub fn huffman_decode(data: &[u8]) -> Option<Vec<u8>> {
     let mut out = Vec::with_capacity(data.len() * 8 / 5);
+    huffman_walk(data, |b| out.push(b)).then_some(out)
+}
+
+/// Huffman-coded bytes, each symbol to `emit` -> false as huffman_decode's None (the padding,
+/// EOS, a code past 30 bits); a check without output emits nowhere
+fn huffman_walk(data: &[u8], mut emit: impl FnMut(u8)) -> bool {
     let (mut code, mut len) = (0u32, 0usize);
     for &byte in data {
         for i in (0..8).rev() {
             code = (code << 1) | ((byte >> i) & 1) as u32;
             len += 1;
             if len > 30 {
-                return None;
+                return false;
             }
             let (first, count) = (CANON.first[len], CANON.count[len] as u32);
             if count > 0 && code >= first && code - first < count {
                 let sym = CANON.syms[CANON.offset[len] as usize + (code - first) as usize];
                 if sym == 256 {
-                    return None;
+                    return false;
                 }
-                out.push(sym as u8);
+                emit(sym as u8);
                 code = 0;
                 len = 0;
             }
         }
     }
     // the padding: fewer than 8 bits, all ones (the start of EOS)
-    if len > 7 || code != (1u32 << len) - 1 {
-        return None;
-    }
-    Some(out)
+    len <= 7 && code == (1u32 << len) - 1
 }
 
 /// an integer with an n-bit prefix (5.1); `first` holds the bits above the prefix
@@ -341,6 +345,18 @@ impl In<'_> {
         let s = self.b.get(self.at..self.at.checked_add(len).ok_or(HpackError::Truncated)?).ok_or(HpackError::Truncated)?;
         self.at += len;
         if huff { huffman_decode(s).ok_or(HpackError::Huffman) } else { Ok(s.to_vec()) }
+    }
+    /// a string read past and checked as str() checks it (its length, its Huffman code: padding
+    /// and EOS), nothing kept
+    fn skip_str(&mut self) -> Result<(), HpackError> {
+        let huff = self.b.get(self.at).ok_or(HpackError::Truncated)? & 0x80 != 0;
+        let len = self.int(7)?;
+        let s = self.b.get(self.at..self.at.checked_add(len).ok_or(HpackError::Truncated)?).ok_or(HpackError::Truncated)?;
+        self.at += len;
+        if huff && !huffman_walk(s, |_| {}) {
+            return Err(HpackError::Huffman);
+        }
+        Ok(())
     }
 }
 
@@ -483,11 +499,11 @@ impl Decoder {
                 // the list past max_list and nothing for the table: read on, copy nothing
                 if over && !index {
                     if i == 0 {
-                        r.str()?;
+                        r.skip_str()?;
                     } else {
                         self.table.get(i)?;
                     }
-                    r.str()?;
+                    r.skip_str()?;
                     continue;
                 }
                 let name = if i == 0 { r.str()? } else { self.table.get(i)?.0.to_vec() };

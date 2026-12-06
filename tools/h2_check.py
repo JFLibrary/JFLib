@@ -89,12 +89,31 @@ def server(args):
     return None, None
 
 
-def run(args, data=None, timeout=60):
-    return subprocess.run(args, input=data, capture_output=True, timeout=timeout)
+def run(args, data=None, timeout=60, text=False):
+    """the process's result; one still running after `timeout` seconds is killed and comes back
+    with status None and the timeout in its stderr: a failed check, and the other checks go on"""
+    try:
+        return subprocess.run(args, input=data, capture_output=True, timeout=timeout, text=text)
+    except subprocess.TimeoutExpired as e:
+        # what it wrote before (bytes, text=True or not)
+        raw = lambda x: x if isinstance(x, bytes) else (x or "").encode()
+        out, err = raw(e.stdout), raw(e.stderr) + f" (killed after {timeout} s)".encode()
+        if text:
+            out, err = out.decode(errors="replace"), err.decode(errors="replace")
+        return subprocess.CompletedProcess(args, None, out, err)
 
 
 def pattern(n):
     return bytes(i % 251 for i in range(n))
+
+
+# the bodies of coretest's /big (2 MB of 'x') and /stream (64 pieces of 16 KiB, piece n all n)
+BIG = b"x" * 2_000_000
+STREAM = b"".join(bytes([n]) * 16384 for n in range(64))
+
+
+def sha(b):
+    return hashlib.sha256(b).hexdigest()
 
 
 def curl_side(t, plain, tls, ca):
@@ -106,26 +125,36 @@ def curl_side(t, plain, tls, ca):
         # stream's end would end in curl's error
         r = run(base + flags + ["-o", "/dev/null", "-w", "%{http_version}", url + "/proto"])
         t.check(r.returncode == 0 and r.stdout == b"2", f"curl {name}: HTTP/2", r.stdout[:80] + r.stderr[-200:])
-        r = run(base + flags + ["-o", "/dev/null", "-w", "%{http_version} %{size_download}", url + "/big"])
-        t.check(r.returncode == 0 and r.stdout == b"2 2000000", f"curl {name}: 2 MB down", r.stdout + r.stderr[-200:])
+        def fetch(extra, path):
+            """status and version as curl saw them, and the body"""
+            with tempfile.NamedTemporaryFile() as body:
+                r = run(base + extra + ["-o", body.name, "-w", "%{http_code} %{http_version}", url + path])
+                return r, Path(body.name).read_bytes()
+
+        # the bodies themselves, not their lengths alone: wrong bytes of the right length fail
+        r, got = fetch(flags, "/big")
+        t.check(r.returncode == 0 and r.stdout == b"200 2" and got == BIG, f"curl {name}: 2 MB down", f"{len(got)} bytes, sha256 {sha(got)[:16]}, {r.stdout[:40]!r}, status {r.returncode} " + r.stderr[-200:].decode(errors="replace"))
         up = pattern(1_500_000)
         # the body back, with status 200 over HTTP/2 for this very transfer
         with tempfile.NamedTemporaryFile() as body:
             r = run(base + flags + ["--data-binary", "@-", "-H", "Content-Type: application/octet-stream", "-o", body.name, "-w", "%{http_code} %{http_version}", url + "/echo"], data=up)
             back = Path(body.name).read_bytes()
         t.check(r.returncode == 0 and r.stdout == b"200 2" and back == up, f"curl {name}: 1.5 MB up and back", f"{len(back)} bytes, {r.stdout[:40]!r}, status {r.returncode} " + r.stderr[-200:].decode(errors="replace"))
-        r = run(base + flags + ["-o", "/dev/null", "-w", "%{http_version} %{size_download}", url + "/stream"])
-        t.check(r.returncode == 0 and r.stdout == b"2 1048576", f"curl {name}: a streamed answer", r.stdout + r.stderr[-200:])
+        r, got = fetch(flags, "/stream")
+        t.check(r.returncode == 0 and r.stdout == b"200 2" and got == STREAM, f"curl {name}: a streamed answer", f"{len(got)} bytes, sha256 {sha(got)[:16]}, {r.stdout[:40]!r}, status {r.returncode} " + r.stderr[-200:].decode(errors="replace"))
         r = run(base + flags + ["-I", url + "/big"])
         t.check(r.returncode == 0 and b"HTTP/2 200" in r.stdout and b"content-length: 2000000" in r.stdout.lower(), f"curl {name}: HEAD", r.stdout[:200] + r.stderr[-200:])
         old = ["--http1.1"] + [f for f in flags if f not in ("--http2", "--http2-prior-knowledge")]
-        r = run(base + old + ["-o", "/dev/null", "-w", "%{http_version} %{size_download}", url + "/big"])
-        t.check(r.returncode == 0 and r.stdout == b"1.1 2000000", f"curl {name}: HTTP/1.1 on the same port", r.stdout[:80] + r.stderr[-200:])
+        r, got = fetch(old, "/big")
+        t.check(r.returncode == 0 and r.stdout == b"200 1.1" and got == BIG, f"curl {name}: HTTP/1.1 on the same port", f"{len(got)} bytes, {r.stdout[:40]!r}, status {r.returncode} " + r.stderr[-200:].decode(errors="replace"))
 
 
 NODE_CLIENT = r"""
-const http2 = require('http2'); const fs = require('fs');
+const http2 = require('http2'); const fs = require('fs'); const crypto = require('crypto');
 const [url, ca] = process.argv.slice(2);
+const sha = b => crypto.createHash('sha256').update(b).digest('hex');
+// coretest's /stream: 64 pieces of 16 KiB, piece n all n
+const stream = Buffer.concat(Array.from({ length: 64 }, (_, n) => Buffer.alloc(16384, n)));
 const s = http2.connect(url, ca ? { ca: fs.readFileSync(ca) } : {});
 function req(path, method, body) {
   return new Promise((res, rej) => {
@@ -141,12 +170,13 @@ function req(path, method, body) {
 (async () => {
   const out = {};
   out.proto = (await req('/proto')).body.toString();
-  out.big = (await req('/big')).body.length;
+  const big = await req('/big');
+  out.big = `${big.status} ${sha(big.body)}`;
   const up = Buffer.alloc(700000); for (let i = 0; i < up.length; i++) up[i] = i % 251;
   const echoed = await req('/echo', 'POST', up);
   out.echo = echoed.status === 200 && Buffer.compare(echoed.body, up) === 0;
   const many = await Promise.all(Array.from({ length: 50 }, () => req('/stream')));
-  out.many = many.every(r => r.body.length === 1 << 20);
+  out.many = many.every(r => r.status === 200 && Buffer.compare(r.body, stream) === 0);
   out.empty = (await req('/empty')).status;
   console.log(JSON.stringify(out)); s.close();
 })().catch(e => { console.log(JSON.stringify({ error: String(e) })); process.exit(1); });
@@ -170,12 +200,13 @@ def node_side(t, tmp, plain, tls, ca, pki):
     (tmp / "client.js").write_text(NODE_CLIENT)
     (tmp / "server.js").write_text(NODE_SERVER)
     for name, args in (("h2c", [f"http://127.0.0.1:{plain}"]), ("TLS", [f"https://localhost:{tls}", str(ca)])):
+        # a client that hangs is killed after 120 s: this variant's check fails, the others run
         r = run(["node", str(tmp / "client.js")] + args, timeout=120)
         try:
             got = json.loads(r.stdout.decode().strip().splitlines()[-1])
         except (ValueError, IndexError):
             got = {"error": r.stderr.decode()[-300:]}
-        want = {"proto": "h2", "big": 2000000, "echo": True, "many": True, "empty": 204}
+        want = {"proto": "h2", "big": f"200 {sha(BIG)}", "echo": True, "many": True, "empty": 204}
         # the process ended well too (output first and a failure after is no success)
         t.check(r.returncode == 0 and got == want, f"node client -> netio server ({name}): bodies both ways, 50 streams at once, 204", f"status {r.returncode}: " + json.dumps(got))
     for name, extra, scheme, host in (("h2c", [], "http", "127.0.0.1"), ("TLS", [str(pki)], "https", "localhost")):
@@ -240,7 +271,7 @@ def hpack_side(t, tmp):
         subprocess.run([sys.executable, "-m", "pip", "install", "-q", "--target", str(PY), "h2"], check=True)
     side = tmp / "hpack_side.py"
     side.write_text(HPACK_SIDE)
-    py = lambda *a: subprocess.run([sys.executable, "-I", str(side), str(PY)] + list(a), capture_output=True, text=True, timeout=120)
+    py = lambda *a: run([sys.executable, "-I", str(side), str(PY)] + list(a), timeout=120, text=True)
     n = "300"
     # Python encodes, netio decodes
     blocks = tmp / "blocks.txt"
@@ -273,8 +304,8 @@ def docker(args):
     except subprocess.TimeoutExpired:
         return subprocess.CompletedProcess(["docker"] + args, 125, "", "docker info: no answer within 20 s")
     if direct:
-        return subprocess.run(["docker"] + args, capture_output=True, text=True, timeout=600)
-    return subprocess.run(["sg", "docker", "-c", " ".join(["docker"] + args)], capture_output=True, text=True, timeout=600)
+        return run(["docker"] + args, timeout=600, text=True)
+    return run(["sg", "docker", "-c", " ".join(["docker"] + args)], timeout=600, text=True)
 
 
 def h2spec_side(t, plain, tls):

@@ -91,9 +91,11 @@ pub fn request_fields(method: &str, scheme: &str, authority: &str, target: &str,
 }
 
 fn fields_of(h: &Headers, f: &mut Vec<Field>) {
+    // the fields Connection names are this connection's too (RFC 9110 7.6.1): they go with it
+    let named: Vec<String> = h.0.iter().filter(|(k, _)| k.eq_ignore_ascii_case("connection")).flat_map(|(_, v)| v.split(',').map(|x| x.trim().to_ascii_lowercase())).filter(|x| !x.is_empty()).collect();
     for (k, v) in &h.0 {
         let k = k.to_ascii_lowercase();
-        if DROPPED.contains(&k.as_str()) || (k == "te" && !v.trim().eq_ignore_ascii_case("trailers")) {
+        if DROPPED.contains(&k.as_str()) || named.contains(&k) || (k == "te" && !v.trim().eq_ignore_ascii_case("trailers")) {
             continue;
         }
         // TE: the one value HTTP/2 carries, as the token it is (a caller's "Trailers" too)
@@ -407,10 +409,14 @@ impl H2Client {
         // one did (a limit of 0 that stays, however much else comes); a GOAWAY ends the wait
         // (no stream will come on this connection); the lock kept from there on, so no other
         // request takes the place
-        let mut st = self.wait(deadline, timeout_ms, &|st| st.freed_at, &mut |st| st.core.can_request() || !st.core.takes_requests()).map_err(|e| (e, true))?;
+        // (a wait that timed out: the same may come on a new connection, no hint to go again)
+        let mut st = self.wait(deadline, timeout_ms, &|st| st.freed_at, &mut |st| st.core.can_request() || !st.core.takes_requests()).map_err(|e| {
+            let late = matches!(&e, HttpError::Net(n) if n.kind == NetErrorKind::TimedOut);
+            (e, !late)
+        })?;
         // a place that came only after the deadline is not taken
         if deadline.is_some_and(|d| plat::time_us() >= d) {
-            return Err((timed_out(), true));
+            return Err((timed_out(), false));
         }
         // the connection failed already (another request's read or write): nothing goes
         if let Some(e) = st.err.clone() {

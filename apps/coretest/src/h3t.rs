@@ -195,6 +195,52 @@ fn qpack_part(t: &mut T) {
     let _ = d.on_encoder(&ins);
     let back = d.decode(4, &[]);
     t.check("qpack: a second blocked section on a stream is refused, the first (not the second) still read", matches!(first, Ok(Decoded::Blocked)) && second.is_err() && matches!(&back, Ok(Decoded::Fields(g)) if names(g) == names(&l) && names(g) != names(&l2)));
+    // a limit of one blocked stream: A's section, readable once its insert came but not taken
+    // yet, waits no more -- B may block on the next insert
+    let mut e = Encoder::new(4096);
+    e.set_peer(4096, 1);
+    let mut d = Decoder::new(4096, 1, 64 * 1024);
+    let (la, lb) = (fl(&[("x-a", "1")]), fl(&[("x-b", "2")]));
+    // (the encoder inserts a field the second time it comes: each list once before, read at once)
+    let (mut s0, mut s1, mut sa, mut sb) = (Vec::new(), Vec::new(), Vec::new(), Vec::new());
+    e.encode(0, &la, &mut s0);
+    e.encode(12, &lb, &mut s1);
+    let _ = (d.decode(0, &s0), d.decode(12, &s1));
+    e.encode(4, &la, &mut sa);
+    let ia = e.take_instructions();
+    let a = d.decode(4, &sa);
+    let _ = d.on_encoder(&ia);
+    let _ = e.on_decoder(&d.take_instructions());
+    e.encode(8, &lb, &mut sb);
+    let b = d.decode(8, &sb);
+    t.check(&format!("qpack: a blocked section readable but not taken counts no more toward the limit of blocked streams (A {a:?}, B {b:?})"), matches!(a, Ok(Decoded::Blocked)) && matches!(b, Ok(Decoded::Blocked)));
+    // an insert of a value that fits the table (96 KiB of 128 KiB) Huffman-coded to more than
+    // the old bound of what may wait (bytes of 30-bit codes: 360 KiB), in two pieces: taken
+    let int = |out: &mut Vec<u8>, first: u8, n: u32, v: usize| {
+        let max = (1usize << n) - 1;
+        if v < max {
+            out.push(first | v as u8);
+        } else {
+            out.push(first | max as u8);
+            let mut r = v - max;
+            while r >= 128 {
+                out.push((r as u8 & 0x7f) | 0x80);
+                r >>= 7;
+            }
+            out.push(r as u8);
+        }
+    };
+    let mut hv = Vec::new();
+    netpkt::hpack::huffman_encode(&alloc::vec![0x16u8; 96 << 10], &mut hv);
+    let mut ins = Vec::new();
+    int(&mut ins, 0x20, 5, 128 << 10);
+    ins.extend_from_slice(&[0x41, b'x']);
+    int(&mut ins, 0x80, 7, hv.len());
+    ins.extend_from_slice(&hv);
+    let mut big = Decoder::new(128 << 10, 0, 1 << 20);
+    let cut = 200 << 10;
+    let parts = (big.on_encoder(&ins[..cut]), big.on_encoder(&ins[cut..]));
+    t.check(&format!("qpack: an insert Huffman-coded past the old bound ({} bytes) comes in two pieces and is taken ({parts:?}, {} inserted)", ins.len(), big.insert_count()), ins.len() > 300 << 10 && parts.0.is_ok() && parts.1.is_ok() && big.insert_count() == 1);
 }
 
 fn qpack_refusals(t: &mut T) {
@@ -865,9 +911,14 @@ fn h3_refusals(t: &mut T) {
     // datagrams both ways at this time, no timer run
     let pump = |n: &mut Net<netpkt::quic::Conn>| {
         let mut buf = alloc::vec![0u8; 1500];
+        // every send of both sides counted (a side that sends without end at one time ends it)
+        let mut spins = 0u32;
         for _ in 0..50 {
             let mut moved = false;
             while let Some((k, _)) = n.c.send(&mut buf, n.now) {
+                if spun(&mut spins) {
+                    return;
+                }
                 moved = true;
                 let mut d = buf[..k].to_vec();
                 if let Some(s) = n.s.as_mut() {
@@ -876,6 +927,9 @@ fn h3_refusals(t: &mut T) {
             }
             if let Some(s) = n.s.as_mut() {
                 while let Some((k, _)) = s.send(&mut buf, n.now) {
+                    if spun(&mut spins) {
+                        return;
+                    }
                     moved = true;
                     let mut d = buf[..k].to_vec();
                     n.c.recv(&mut d, saddr(), n.now);
@@ -1265,6 +1319,68 @@ fn netio_part(t: &mut T) {
             Err(e) => t.check(&format!("h3 netio: the server of read_ms 500 ({})", e), false),
         }
     }
+    // a server whose handler counts its calls: HEAD with an empty body keeps the handler's
+    // content-length (a GET's length); a request buffered while a handler runs is not let through
+    // once the connection ended
+    {
+        use plat::net::{IpAddr, SocketAddr};
+        let b_calls = Arc::new(core::sync::atomic::AtomicU32::new(0));
+        let (bc, entered) = (b_calls.clone(), Arc::new(core::sync::atomic::AtomicBool::new(false)));
+        let e2 = entered.clone();
+        let counting: netio::server::Handler = Arc::new(move |r: &netio::http::Request| {
+            if r.target == "/block" {
+                e2.store(true, core::sync::atomic::Ordering::SeqCst);
+                plat::sleep_ms(1000);
+            }
+            if r.target == "/b" {
+                bc.fetch_add(1, core::sync::atomic::Ordering::SeqCst);
+            }
+            let mut h = netio::http::Headers::new();
+            if r.target == "/len" {
+                h.set("Content-Length", "4096");
+            }
+            netio::http::Response { status: 200, headers: h, body: netio::http::Body::Empty }
+        });
+        let mut scfg = netio::tls::ServerConfig::new(p.server.clone());
+        scfg.alpn = alloc::vec![String::from("h3")];
+        match netio::h3::H3Server::start(&SocketAddr::new(IpAddr::LOCALHOST_V4, 0), scfg, netio::server::ServerConfig::default(), counting, netio::quic::Options::default()) {
+            Ok(mut cs) => {
+                let tls3 = netio::tls::ClientConfig::new(netio::tls::Trust::Anchors(alloc::vec![p.ca.clone()]), "localhost");
+                let len = netio::h3::H3Client::connect(&cs.local_addr(), tls3.clone(), netio::quic::Options::default()).ok().and_then(|c3| {
+                    let rq = netio::h2::request_fields("HEAD", "https", "localhost", "/len", &netio::http::Headers::new());
+                    let id = c3.open(&rq, &[], None).ok()?;
+                    let h = c3.head(id, None).ok()?;
+                    c3.finish(id);
+                    h.1.get("content-length").map(String::from)
+                });
+                t.eq("h3 netio: HEAD with an empty body keeps the handler's content-length", len.as_deref(), Some("4096"));
+                // A holds the worker, B comes whole, then the connection's end
+                let tls4 = netio::tls::ClientConfig { alpn: alloc::vec![String::from("h3")], ..tls3 };
+                let sent = netio::quic::Connection::connect(&cs.local_addr(), tls4, netio::quic::Options::default()).and_then(|c| {
+                    let ctl = c.open(false)?;
+                    c.write_all(ctl, &[0x00, 0x04, 0x00])?;
+                    let a = c.open(true)?;
+                    c.write_all(a, &headers_frame(&request("/block", "GET")))?;
+                    c.finish(a)?;
+                    let t0 = plat::time_us();
+                    while !entered.load(core::sync::atomic::Ordering::SeqCst) && plat::time_us() - t0 < 3_000_000 {
+                        plat::sleep_ms(2);
+                    }
+                    let b = c.open(true)?;
+                    c.write_all(b, &headers_frame(&request("/b", "GET")))?;
+                    c.finish(b)?;
+                    let _ = c.flush(b);
+                    c.close(0x100, "bye");
+                    Ok(())
+                });
+                // A's handler ends (1 s), the worker looks for the next request
+                plat::sleep_ms(1500);
+                cs.stop();
+                t.check(&format!("h3 netio: a request buffered while a handler ran is not let through after the connection's end ({sent:?}, {} calls)", b_calls.load(core::sync::atomic::Ordering::SeqCst)), sent.is_ok() && b_calls.load(core::sync::atomic::Ordering::SeqCst) == 0);
+            }
+            Err(e) => t.check(&format!("h3 netio: the counting server ({})", e), false),
+        }
+    }
     // an answer that comes while the body goes, then the connection's end: after a 1xx the
     // request reached the server (not to go again); a final head is the answer (open gives the
     // request, head reads it)
@@ -1575,7 +1691,17 @@ pub fn qpack_tool() -> i32 {
     loop {
         let Some(nl) = pending.iter().position(|b| *b == b'\n') else {
             match plat::read_stdin(&mut buf) {
-                Ok(0) | Err(_) => return 0,
+                Ok(0) if pending.is_empty() => return 0,
+                // a last line without its end: read as one
+                Ok(0) => {
+                    pending.push(b'\n');
+                    continue;
+                }
+                // a broken input is no clean end: the caller sees an error status
+                Err(_) => {
+                    plat::write_stdout(b"error reading stdin\n");
+                    return 1;
+                }
                 Ok(n) => {
                     pending.extend_from_slice(&buf[..n]);
                     continue;

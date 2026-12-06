@@ -916,8 +916,8 @@ impl Conn {
         self.old_cc = None;
         self.cc_last += 1;
         self.cc_gen = self.cc_last;
-        self.cc.reset();
         self.cc.max_datagram = self.path.mtu;
+        self.cc.reset();
         self.rtt = Rtt::default();
         self.events.push_back(Event::Migrated(p.addr));
     }
@@ -2277,7 +2277,10 @@ impl Conn {
         let same_host = addr.same_host(&self.path.addr);
         let old = core::mem::replace(&mut self.path, Path::new(addr, false));
         self.path_gen += 1;
-        if old.validated {
+        // the path to fall back to: one whose check is done (its address and its 1200 bytes); a
+        // path whose address alone was validated, its check still running, leaves the one kept
+        let checked = old.validated && old.challenge.is_none();
+        if checked {
             self.old_path = Some(old.clone());
         }
         // the same host: its MTU and search go on; another: both anew (RFC 8899 / 9000 14.2.1)
@@ -2292,13 +2295,14 @@ impl Conn {
         if fresh_cc || !same_host {
             // the path that worked keeps its estimates for a failure (one in between, never
             // decided, has none worth keeping)
-            if old.validated {
+            if checked {
                 self.old_cc = Some((self.cc.clone(), self.rtt, self.cc_gen));
             }
             self.cc_last += 1;
             self.cc_gen = self.cc_last;
-            self.cc.reset();
+            // the new path's datagram size first: the initial window comes from it
             self.cc.max_datagram = self.path.mtu;
+            self.cc.reset();
             self.rtt = Rtt::default();
         }
         let mut d = [0u8; 8];
@@ -2943,6 +2947,11 @@ impl Conn {
                 // on a path not validated yet the close keeps to the anti-amplification budget
                 // too (RFC 9000 8.1): one that does not fit waits for the peer's next datagram
                 let room = buf.len().min(self.path.allowance());
+                // a client's close in an Initial goes only in 1200 bytes (RFC 9000 14.1): into
+                // a smaller buffer none, and it stays due for a call with room
+                if !self.server && self.initial.as_ref().is_some_and(|k| k.tx.is_some()) && room < MIN_DATAGRAM {
+                    return None;
+                }
                 let d = self.build_close(room);
                 if d.is_empty() || d.len() > room {
                     return None;

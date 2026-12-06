@@ -48581,6 +48581,10 @@ datagram or timer.
 - **`fn from_addr(a: &Addr, v6: bool) -> SocketAddr`**
   the address as a socket of this family takes it (an IPv6 socket: IPv4 mapped)
 
+- **`fn out_addr(a: &Addr, v6: bool, zone: u32) -> SocketAddr`**
+  where a datagram to `a` goes: from_addr, and a link-local IPv6 address (fe80::/10) with the
+  connection's zone (its interface: QUIC's addresses carry none, the socket needs it)
+
 - **`struct Connection`**
   a QUIC connection (a client's, or one a server accepted)
 

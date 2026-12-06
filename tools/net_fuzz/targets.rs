@@ -2000,8 +2000,10 @@ pub fn targets(seed_dir: &str) -> Vec<(&'static str, Vec<Vec<u8>>, Fun)> {
                 frame::put(&mut out, &f);
                 let mut back = netpkt::quic::Rd::new(&out);
                 let again = frame::parse(&mut back);
-                // every frame as written, an ACK with all its ranges and its ECN counts
+                // every frame as written, an ACK with all its ranges and its ECN counts, and nothing
+                // more written than that one frame
                 assert_eq!(again.as_ref(), Ok(&f), "QUIC: a frame that does not read back the same");
+                assert!(back.is_empty(), "QUIC: a frame written with bytes after it");
             }
         })),
         // transport parameters (RFC 9000 18): refused or read; what is read encodes and reads back

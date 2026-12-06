@@ -516,10 +516,17 @@ fn encrypted(t: &mut T, p: &crate::tlst::Pki, plain: SocketAddr) {
     // an HTTP/2 server that refuses every stream of the first connection (REFUSED_STREAM, the
     // connection left usable) and answers on another: the query asked again goes on a new
     // connection, not the refusing one the pool would give
-    if let Ok(l) = TcpListener::bind(&SocketAddr::new(IpAddr::LOCALHOST_V4, 0)) {
+    let refuser = TcpListener::bind(&SocketAddr::new(IpAddr::LOCALHOST_V4, 0));
+    if refuser.is_err() {
+        t.check("DoH: the refusing server's listener", false);
+    }
+    if let Ok(l) = refuser {
         let h2_port = l.local_addr().map(|a| a.port).unwrap_or(0);
         let conns = Arc::new(AtomicU32::new(0));
         let c2 = conns.clone();
+        // the first connection's worker wrote its REFUSED_STREAM out
+        let refused = Arc::new(core::sync::atomic::AtomicBool::new(false));
+        let r2 = refused.clone();
         let mut scfg = netio::tls::ServerConfig::new(p.server.clone());
         scfg.alpn = vec![String::from("h2")];
         let acceptor = plat::thread_spawn(64 * 1024, Box::new(move || {
@@ -527,15 +534,20 @@ fn encrypted(t: &mut T, p: &crate::tlst::Pki, plain: SocketAddr) {
             while let Ok(Some((tcp, _))) = l.accept_timeout(3000) {
                 let k = c2.fetch_add(1, Ordering::SeqCst);
                 let scfg = scfg.clone();
+                let r3 = r2.clone();
                 workers.push(plat::thread_spawn(256 * 1024, Box::new(move || {
                     let Ok(s) = netio::tls::accept(Box::new(tcp), scfg) else { return };
                     let mut core = netpkt::h2::Conn::server(netpkt::h2::Config::default());
                     let mut bodies: alloc::collections::BTreeMap<u32, Vec<u8>> = alloc::collections::BTreeMap::new();
                     let mut buf = vec![0u8; 16 * 1024];
                     let t0 = plat::time_us();
+                    let mut owed = false;
                     while plat::time_us() - t0 < 3_000_000 {
                         if netio::Stream::write_all(&s, &core.take_out()).is_err() {
                             break;
+                        }
+                        if owed {
+                            r3.store(true, Ordering::SeqCst);
                         }
                         netio::Stream::set_timeouts(&s, Some(50), None);
                         match netio::Stream::read(&s, &mut buf) {
@@ -546,7 +558,10 @@ fn encrypted(t: &mut T, p: &crate::tlst::Pki, plain: SocketAddr) {
                         }
                         for e in core.take_events() {
                             match e {
-                                netpkt::h2::Event::Headers { stream, .. } if k == 0 => core.reset(stream, netpkt::h2::REFUSED_STREAM),
+                                netpkt::h2::Event::Headers { stream, .. } if k == 0 => {
+                                    core.reset(stream, netpkt::h2::REFUSED_STREAM);
+                                    owed = true;
+                                }
                                 netpkt::h2::Event::Data { stream, data, end } => {
                                     bodies.entry(stream).or_default().extend_from_slice(&data);
                                     if end {
@@ -579,7 +594,7 @@ fn encrypted(t: &mut T, p: &crate::tlst::Pki, plain: SocketAddr) {
         if let Some(a) = acceptor {
             a.join();
         }
-        t.check(&format!("DoH: a stream refused on a pooled HTTP/2 connection: asked again on a new one ({got:?}, {} connections)", conns.load(Ordering::SeqCst)), got == Ok(vec![String::from("10 mail.test")]) && conns.load(Ordering::SeqCst) == 2);
+        t.check(&format!("DoH: a stream refused on a pooled HTTP/2 connection: asked again on a new one ({got:?}, {} connections, refused {})", conns.load(Ordering::SeqCst), refused.load(Ordering::SeqCst)), got == Ok(vec![String::from("10 mail.test")]) && conns.load(Ordering::SeqCst) == 2 && refused.load(Ordering::SeqCst));
     }
     // Server::Https built by hand with an http URL: refused before anything is sent
     if let Ok(l) = TcpListener::bind(&SocketAddr::new(IpAddr::LOCALHOST_V4, 0)) {

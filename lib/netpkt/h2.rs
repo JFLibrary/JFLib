@@ -390,6 +390,14 @@ pub fn check_fields(fields: &[Field], kind: Kind) -> Option<&'static str> {
         Kind::Request => {
             let method = get(fields, b":method");
             let Some(method) = method else { return Some("a request without :method") };
+            // a scheme of RFC 3986's syntax (3.1); http and https in any case get the rules of
+            // web requests below
+            let scheme = get(fields, b":scheme");
+            if scheme.is_some_and(|s| !s.first().is_some_and(u8::is_ascii_alphabetic) || !s.iter().all(|&c| c.is_ascii_alphanumeric() || b"+-.".contains(&c))) {
+                return Some("a :scheme that is not one");
+            }
+            let https = scheme.is_some_and(|s| s.eq_ignore_ascii_case(b"https"));
+            let web = https || scheme.is_some_and(|s| s.eq_ignore_ascii_case(b"http"));
             // a token (RFC 9110 9.1, 5.6.2), its case kept
             if method.is_empty() || !method.iter().all(|&c| c.is_ascii_alphanumeric() || b"!#$%&'*+-.^_`|~".contains(&c)) {
                 return Some("a :method that is not a token");
@@ -403,7 +411,7 @@ pub fn check_fields(fields: &[Field], kind: Kind) -> Option<&'static str> {
                 if !seen[1] || path.is_empty() {
                     return Some("a request without :scheme or :path");
                 }
-                if path[0] != b'/' && !(path == b"*" && method == b"OPTIONS") && matches!(get(fields, b":scheme"), Some(b"http") | Some(b"https")) {
+                if path[0] != b'/' && !(path == b"*" && method == b"OPTIONS") && web {
                     return Some("a :path that is neither absolute nor * for OPTIONS");
                 }
                 // visible ASCII only (RFC 3986: what is not is percent-encoded): no byte that
@@ -415,7 +423,7 @@ pub fn check_fields(fields: &[Field], kind: Kind) -> Option<&'static str> {
                 // 9114 4.3.1), of the characters RFC 3986 lets them have (pchar, / and ?:
                 // unreserved, sub-delims, : and @; everything else percent-encoded), every %
                 // followed by two hex digits (2.1)
-                if matches!(get(fields, b":scheme"), Some(b"http") | Some(b"https")) {
+                if web {
                     if path.contains(&b'#') {
                         return Some("a :path with a fragment");
                     }
@@ -431,10 +439,12 @@ pub fn check_fields(fields: &[Field], kind: Kind) -> Option<&'static str> {
             // the same authority, normalized (RFC 9113 8.3.1, RFC 3986 6.2): the host in any
             // case, the scheme's default port written or not
             if let (Some(a), Some(h)) = (get(fields, b":authority"), get(fields, b"host")) {
-                let default = match get(fields, b":scheme") {
-                    Some(b"https") => &b":443"[..],
-                    Some(b"http") => &b":80"[..],
-                    _ => &b""[..],
+                let default = if https {
+                    &b":443"[..]
+                } else if web {
+                    &b":80"[..]
+                } else {
+                    &b""[..]
                 };
                 let norm = |x: &[u8]| -> Vec<u8> {
                     let x = if !default.is_empty() { x.strip_suffix(default).unwrap_or(x) } else { x };
@@ -446,10 +456,14 @@ pub fn check_fields(fields: &[Field], kind: Kind) -> Option<&'static str> {
             }
             // http and https name a host: :authority or host, not empty (RFC 9113 8.3.1, RFC 9114
             // 4.3.1)
-            if matches!(get(fields, b":scheme"), Some(b"http" | b"https")) {
+            if web {
                 let authority = get(fields, b":authority").or_else(|| get(fields, b"host"));
                 if authority.is_none_or(|a| a.is_empty()) || get(fields, b":authority").is_some_and(|a| a.is_empty()) {
                     return Some("an http or https request without an authority");
+                }
+                // no userinfo (RFC 9113 8.3.1, RFC 9114 4.3.1): host and port alone
+                if get(fields, b":authority").is_some_and(|a| a.contains(&b'@')) {
+                    return Some("an http or https :authority with userinfo");
                 }
             }
         }
@@ -458,6 +472,10 @@ pub fn check_fields(fields: &[Field], kind: Kind) -> Option<&'static str> {
             let status = get(fields, b":status").unwrap_or(b"");
             if status.len() != 3 || !status.iter().all(u8::is_ascii_digit) || !(b'1'..=b'5').contains(&status[0]) {
                 return Some("a response without a :status of three digits from 100 to 599");
+            }
+            // a 1xx or a 204 carries no content-length (RFC 9110 8.6); HEAD's and 304's may
+            if (status[0] == b'1' || status == b"204") && get(fields, b"content-length").is_some() {
+                return Some("a content-length in a 1xx or 204 response");
             }
         }
         Kind::Trailers => {}
@@ -695,7 +713,8 @@ impl Conn {
     /// remembered for twice the streams that may be open at once either way (at least RECENT,
     /// at most 8192), so a burst of resets does not push one out while its frames still come
     fn remember(&mut self, id: u32) {
-        let cap = (2 * self.cfg.max_concurrent.max(self.peer_max_concurrent.min(4096)) as usize).clamp(RECENT, 8192);
+        // (bounded before it doubles: no overflow on a 32-bit target)
+        let cap = (self.cfg.max_concurrent.max(self.peer_max_concurrent).min(4096) as usize * 2).clamp(RECENT, 8192);
         if self.recent.len() >= cap {
             self.recent.pop_front();
         }
@@ -1194,6 +1213,11 @@ impl Conn {
         if inc == 0 {
             return self.stream_error(id, PROTOCOL_ERROR);
         }
+        // a stream done sending (half-closed local) may take late updates without heed (RFC
+        // 9113 5.1): its window is used no more, so no overflow of it is an error either
+        if s.local_end {
+            return;
+        }
         s.send_win += inc;
         if s.send_win > MAX_WINDOW {
             return self.stream_error(id, FLOW_CONTROL_ERROR);
@@ -1295,6 +1319,10 @@ impl Conn {
 
     /// data on a stream (what the windows do not take waits)
     pub fn send(&mut self, stream: u32, data: &[u8]) {
+        // a dead connection sends nothing more: nothing is kept for it either
+        if self.dead {
+            return;
+        }
         if let Some(s) = self.streams.get_mut(&stream) {
             if !s.local_end && !s.end_after {
                 s.pending.extend(data);

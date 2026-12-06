@@ -60,14 +60,21 @@ fn h2_server_limits(t: &mut T) {
     use netio::server::{Server, ServerConfig};
     use plat::net::{IpAddr, SocketAddr};
     let cfg = ServerConfig { threads: 2, max_requests: 1, ..ServerConfig::default() };
-    let Ok(srv) = Server::start(&SocketAddr::new(IpAddr::LOCALHOST_V4, 0), cfg, Arc::new(handler)) else {
+    // the handler's calls, by target: the refused request reaches it not at all
+    let calls = Arc::new(plat::sync::Mutex::new(Vec::new()));
+    let c2 = calls.clone();
+    let counting = Arc::new(move |r: &netio::http::Request| {
+        c2.lock().push(r.target.clone());
+        handler(r)
+    });
+    let Ok(srv) = Server::start(&SocketAddr::new(IpAddr::LOCALHOST_V4, 0), cfg, counting) else {
         return t.check("HTTP/2 limits: the server", false);
     };
     let port = srv.local_addr().port;
     if let Some((tcp, mut c)) = raw_client(t, port, Config::default()) {
         // two requests in one write: the first handled, the second refused
-        c.request(&req("GET", "/proto"), true);
-        c.request(&req("GET", "/proto"), true);
+        c.request(&req("GET", "/proto?first"), true);
+        c.request(&req("GET", "/proto?second"), true);
         let first = core::cell::Cell::new(false);
         let refused = |e: &Event| {
             if matches!(e, Event::Headers { stream: 1, .. }) {
@@ -76,7 +83,8 @@ fn h2_server_limits(t: &mut T) {
             matches!(e, Event::Reset { stream: 3, code: h2::REFUSED_STREAM, .. })
         };
         let seen = watch(&tcp, &mut c, 3000, &mut |_, _| {}, &refused);
-        t.check("max_requests 1, two requests at once: the first answered, the second REFUSED_STREAM", matches!(seen, Seen::Event(_)) && first.get());
+        let called = calls.lock().clone();
+        t.check(&format!("max_requests 1, two requests at once: the first answered, the second REFUSED_STREAM without its handler ({called:?})"), matches!(seen, Seen::Event(_)) && first.get() && called == alloc::vec![String::from("/proto?first")]);
     }
     srv.stop();
     let Ok(plain) = Server::start(&SocketAddr::new(IpAddr::LOCALHOST_V4, 0), ServerConfig { threads: 2, ..ServerConfig::default() }, Arc::new(handler)) else {
@@ -574,13 +582,15 @@ fn h2_flow(t: &mut T) {
     c.send(id, &blob);
     c.end(id);
     let mut got = Vec::new();
+    let mut ended = false;
     for _ in 0..200 {
         pump(&mut c, &mut s, &mut ce, &mut se);
         let mut took = 0;
         for e in se.drain(..) {
-            if let Event::Data { data, .. } = e {
+            if let Event::Data { stream, data, end } = e {
                 took += data.len();
                 got.extend_from_slice(&data);
+                ended |= end && stream == id;
             }
         }
         if took == 0 && c.pending(id) == 0 {
@@ -588,7 +598,7 @@ fn h2_flow(t: &mut T) {
         }
         s.consumed(id, took);
     }
-    t.check(&format!("3 MB through windows opened as taken ({} bytes)", got.len()), got == blob);
+    t.check(&format!("3 MB through windows opened as taken, to the stream's end ({} bytes, end {ended})", got.len()), got == blob && ended);
     // without taking: the client stops at the windows (256 KiB a stream)
     let (mut c, mut s) = (Conn::client(Config::default()), Conn::server({
         let mut x = Config::default();
@@ -751,6 +761,25 @@ fn h2_refusals(t: &mut T) {
     s.push(&fr(h2::PRIORITY, 0, 9, &[0, 0, 0, 9, 16]));
     let out = s.take_out();
     t.eq("PRIORITY on itself: RST_STREAM PROTOCOL_ERROR on the open stream, GOAWAY PROTOCOL_ERROR for an idle one (no RST_STREAM)", (open, codes(&out, h2::RST_STREAM), codes(&out, h2::GOAWAY)), (alloc::vec![h2::PROTOCOL_ERROR], Vec::new(), alloc::vec![h2::PROTOCOL_ERROR]));
+    // a WINDOW_UPDATE for a stream done sending (half-closed local) that would take its unused
+    // window past 2^31 - 1: taken without heed, no reset while the request still comes
+    let mut s = raw_server(Config::default());
+    s.push(&fr(h2::HEADERS, h2::END_HEADERS, 1, &block(&mut Encoder::new(), &req("POST", "/"))));
+    let _ = s.respond(1, &fields(&[(":status", "200")]), true);
+    let _ = s.take_out();
+    s.push(&fr(h2::WINDOW_UPDATE, 0, 1, &0x7fff_ffffu32.to_be_bytes()));
+    let out = s.take_out();
+    t.eq("a WINDOW_UPDATE past 2^31 - 1 for a stream done sending: no RST_STREAM", (codes(&out, h2::RST_STREAM), s.dead()), (Vec::new(), false));
+    // after a fatal GOAWAY nothing more is kept to send
+    let mut s = raw_server(Config::default());
+    s.push(&fr(h2::HEADERS, h2::END_HEADERS, 1, &block(&mut Encoder::new(), &req("POST", "/"))));
+    let _ = s.respond(1, &fields(&[(":status", "200")]), false);
+    let _ = s.take_out();
+    s.goaway(h2::INTERNAL_ERROR);
+    let _ = s.take_out();
+    let before = s.footprint();
+    s.send(1, &[0u8; 100_000]);
+    t.check(&format!("after a fatal GOAWAY: data to send is not kept ({} bytes held, {before} before)", s.footprint()), s.dead() && s.footprint() <= before);
     let mut s = Conn::server(Config::default());
     s.push(b"GET / HTTP/1.1\r\nHost: x\r\n\r\n");
     t.eq("HTTP/1.1 instead of the preface: PROTOCOL_ERROR", codes(&s.take_out(), h2::GOAWAY), alloc::vec![h2::PROTOCOL_ERROR]);
@@ -958,6 +987,24 @@ fn h2_fields(t: &mut T) {
     t.eq("https with host alone", h2::check_fields(&fields(&[(":method", "GET"), (":scheme", "https"), (":path", "/"), ("host", "a")]), Kind::Request), None);
     t.check("a :method that is not a token (G ET)", f(&[(":method", "G ET"), (":scheme", "https"), (":authority", "a"), (":path", "/")], Kind::Request));
     t.eq("an extension method, its case kept (PROPFIND)", h2::check_fields(&fields(&[(":method", "PROPFIND"), (":scheme", "https"), (":authority", "a"), (":path", "/")]), Kind::Request), None);
+    t.check("a 103 with content-length", f(&[(":status", "103"), ("content-length", "0")], Kind::Response));
+    t.check("a 204 with content-length", f(&[(":status", "204"), ("content-length", "0")], Kind::Response));
+    t.eq("a 304 with content-length (allowed)", h2::check_fields(&fields(&[(":status", "304"), ("content-length", "10")]), Kind::Response), None);
+    t.check("an https :authority with userinfo", f(&[(":method", "GET"), (":scheme", "https"), (":authority", "user@example.test"), (":path", "/")], Kind::Request));
+    t.check("an empty :scheme", f(&[(":method", "GET"), (":scheme", ""), (":authority", "a"), (":path", "/")], Kind::Request));
+    t.check("a :scheme that is not one (1x)", f(&[(":method", "GET"), (":scheme", "1x"), (":authority", "a"), (":path", "/")], Kind::Request));
+    t.check("HTTPS in capitals gets the web rules (a fragment refused)", f(&[(":method", "GET"), (":scheme", "HTTPS"), (":authority", "a"), (":path", "/a#b")], Kind::Request));
+    t.eq("another scheme of the right syntax (coap+tcp)", h2::check_fields(&fields(&[(":method", "GET"), (":scheme", "coap+tcp"), (":path", "/x")]), Kind::Request), None);
+    // the fields Connection names go with it when HTTP/1.1's headers become HTTP/2's
+    let mut hop = netio::http::Headers::new();
+    hop.add("Connection", "X-Hop, keep-alive");
+    hop.add("X-Hop", "local");
+    hop.add("X-Kept", "1");
+    let fl2 = netio::h2::request_fields("GET", "https", "a", "/", &hop);
+    let mut plain = netio::http::Headers::new();
+    plain.add("X-Hop", "local");
+    let fl3 = netio::h2::request_fields("GET", "https", "a", "/", &plain);
+    t.check("the fields Connection names are left out (x-hop), others kept; without Connection x-hop stays", !fl2.iter().any(|x| x.name == b"x-hop") && fl2.iter().any(|x| x.name == b"x-kept") && fl3.iter().any(|x| x.name == b"x-hop"));
     t.eq("host and :authority the same once normalized (the host's case, https's port 443 written)", h2::check_fields(&fields(&[(":method", "GET"), (":scheme", "https"), (":authority", "Example.com"), (":path", "/"), ("host", "example.com:443")]), Kind::Request), None);
     t.check("host and :authority of other hosts", f(&[(":method", "GET"), (":scheme", "https"), (":authority", "a.example"), (":path", "/"), ("host", "b.example")], Kind::Request));
     t.check("host and :authority of other ports", f(&[(":method", "GET"), (":scheme", "https"), (":authority", "a.example:8443"), (":path", "/"), ("host", "a.example")], Kind::Request));
@@ -1460,15 +1507,28 @@ fn h2_client_waits(t: &mut T) {
                     Err(_) => break,
                 }
                 for e in core.take_events() {
-                    if let Event::Headers { stream, .. } = e {
-                        for _ in 0..17 {
+                    if let Event::Headers { stream, fields, .. } = e {
+                        // /hints16: 16 of them, then the answer; else 17 and nothing more
+                        let sixteen = fields.iter().any(|f| f.name == b":path" && f.value == b"/hints16");
+                        for _ in 0..if sixteen { 16 } else { 17 } {
                             let _ = core.informational(stream, &[Field::new(b":status", b"103")]);
+                        }
+                        if sixteen {
+                            core.respond(stream, &[Field::new(b":status", b"200")], true);
                         }
                     }
                 }
             }
         }));
         if let Some(h) = h2_client(t, port, 3000) {
+            // the control: 16 103s, then 200 -- answered
+            let rq16 = request_fields("GET", "http", "localhost", "/hints16", &Headers::new());
+            let r16 = h.open(&rq16, &[], None).map_err(|e| e.0).and_then(|id| {
+                let r = h.head(id, None).map(|(s, _)| s).map_err(|e| e.0);
+                h.finish(id);
+                r
+            });
+            t.check(&format!("16 103s, then 200: answered ({:?})", r16.as_ref().map_err(|e| format!("{}", e))), r16.as_ref().ok() == Some(&200));
             let rq = request_fields("GET", "http", "localhost", "/hints", &Headers::new());
             let t0 = plat::time_us();
             let r = h.open(&rq, &[], None).map_err(|e| e.0).and_then(|id| {
@@ -1480,6 +1540,33 @@ fn h2_client_waits(t: &mut T) {
             t.check(&format!("a server of 17 103s and no answer: the request ends past 16 of them ({:?}, {ms} ms)", r.as_ref().err().map(|e| format!("{}", e))), r.as_ref().err().is_some_and(|e| !timed_out(e)) && ms < 1500);
         }
         stop.store(true, core::sync::atomic::Ordering::Relaxed);
+        if let Some(th) = th {
+            th.join();
+        }
+    }
+    // a server whose limit of streams is 0 and stays: the wait for a place times out, with no
+    // hint to go again (a new connection would wait the same)
+    if let Some(l) = bound(t, TcpListener::bind(&local(0)).ok()) {
+        let port = l.local_addr().map_or(0, |a| a.port);
+        let th = plat::thread_spawn(64 * 1024, alloc::boxed::Box::new(move || {
+            let Ok(Some((s, _))) = l.accept_timeout(5000) else { return };
+            // SETTINGS: MAX_CONCURRENT_STREAMS 0, then silence
+            let mut f = alloc::vec![0, 0, 6, 4, 0, 0, 0, 0, 0];
+            f.extend_from_slice(&[0, 3, 0, 0, 0, 0]);
+            let _ = s.write_all(&f);
+            plat::sleep_ms(1500);
+        }));
+        if let Some(h) = h2_client(t, port, 300) {
+            // (a first request goes before the server's SETTINGS are read; its head's short wait
+            // reads them: the next request waits for a place)
+            let rq = request_fields("GET", "http", "localhost", "/never", &Headers::new());
+            let mut r = h.open(&rq, &[], None);
+            if let Ok(id) = r {
+                let _ = h.head(id, Some(plat::time_us() + 200_000));
+                r = h.open(&rq, &[], None);
+            }
+            t.check(&format!("a server of no streams: the wait for one times out without the hint to go again ({:?})", r.as_ref().err().map(|e| (format!("{}", e.0), e.1))), matches!(&r, Err((e, false)) if timed_out(e)));
+        }
         if let Some(th) = th {
             th.join();
         }
