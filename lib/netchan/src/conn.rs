@@ -106,9 +106,9 @@ pub struct Stats {
     /// sealed packets with this connection's token whose tag did not check (forged or damaged;
     /// nothing else was done with them)
     pub forged: u64,
-    /// bytes of DATA packets sent (headers included)
+    /// bytes of numbered packets sent: DATA, RELIABLE and FRAGMENT (headers and seal included)
     pub bytes_sent: u64,
-    /// bytes of DATA packets taken in (headers included)
+    /// bytes of numbered packets taken in: DATA, RELIABLE and FRAGMENT (headers and seal included)
     pub bytes_received: u64,
     /// chunks of the reliable channel sent again (UDP: lost, or no ack within the timeout)
     pub resent: u64,

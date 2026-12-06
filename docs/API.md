@@ -82268,7 +82268,9 @@ In the browser only Endpoint::WebSocket exists; on Android nothing yet (Unsuppor
   or over max_unreliable() (ClientConfig::max_unreliable, 255 pieces, over a WebSocket what an
   empty queue takes, endpoint::CONTROL_ROOM left free): it can never go.  Backlog: the WebSocket
   has bytes waiting and the message does not fit beside them, nothing was sent; it fits an empty
-  queue, send it again later.
+  queue, send it again later.  In the browser no Backlog comes: the page's WebSocket buffers what
+  it is given and does not say how much waits (unsent() is 0 there), so an app that sends faster
+  than the link carries fills the browser's memory.
   NotConnected before Connected (nothing else checked: the limits come with the connection)
   and after the end, also when the WebSocket has closed and poll has not reported it yet
 - **`fn send_reliable(&mut self, payload: &[u8]) -> Result<(), Error>`**
@@ -82380,8 +82382,8 @@ ACK_DELAY_US: u64 = 10_000
   - `dropped: u64` -- packets dropped for the rate limits or their size
   - `forged: u64` -- sealed packets with this connection's token whose tag did not check (forged or damaged;
     nothing else was done with them)
-  - `bytes_sent: u64` -- bytes of DATA packets sent (headers included)
-  - `bytes_received: u64` -- bytes of DATA packets taken in (headers included)
+  - `bytes_sent: u64` -- bytes of numbered packets sent: DATA, RELIABLE and FRAGMENT (headers and seal included)
+  - `bytes_received: u64` -- bytes of numbered packets taken in: DATA, RELIABLE and FRAGMENT (headers and seal included)
   - `resent: u64` -- chunks of the reliable channel sent again (UDP: lost, or no ack within the timeout)
   - `reliable_queued: u64` -- bytes of reliable messages the peer does not have yet
   - `fragmented: u64` -- unreliable messages sent in pieces (FRAGMENT)
