@@ -524,6 +524,12 @@ impl Conn {
             self.lost_now.clear();
             return;
         };
+        // (the oldest number that may be in flight is at most a window back: older ones were decided
+        // when their slot was written again; after a long gap without acks the half circle kept an
+        // old one, and the scan below never ran, CodeRabbit on #74)
+        if self.next_seq.wrapping_sub(self.cc_oldest) as usize > WINDOW {
+            self.cc_oldest = self.next_seq.wrapping_sub(WINDOW as u16);
+        }
         let delay = (1.125 * self.srtt_us.max(self.latest_rtt_us)).max(1000.0) as u64;
         let (mut first, mut last) = (u64::MAX, 0u64);
         let mut s = self.cc_oldest;
@@ -890,7 +896,9 @@ impl Conn {
     fn on_ack(&mut self, ack: u16, bits: u32, now: u64) {
         // an ack of a number this side never sent (or forgot) says nothing
         let Some(k) = self.mine(ack) else { return };
-        if self.largest_acked.is_none_or(|l| seq_newer(ack, l)) {
+        // (one no longer remembered, past the window, counts as older: after a long gap without acks
+        // the half circle kept an old largest for good, CodeRabbit on #74)
+        if self.largest_acked.is_none_or(|l| seq_newer(ack, l) || self.next_seq.wrapping_sub(l) as usize > WINDOW) {
             self.largest_acked = Some(ack);
         }
         if self.sent_state[k] == WAITING {
