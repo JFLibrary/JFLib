@@ -11,7 +11,8 @@
 //                                 page file compactly / read every page
 //   add_index(coll, name, Index::field("owner").unique()) / find / find_one / range
 //                                 secondary indexes (index.rs), stored; unique ones refuse a
-//                                 transaction that breaks them (StoreError::Conflict)
+//                                 transaction that breaks them (StoreError::Conflict) -- an
+//                                 Index::by once add_index added it again after an open
 //   Store::open_encrypted(dir, opts, &key) / rekey(Some(&key) | None)   encryption at rest
 //                                 (seal.rs): pages and log sealed, rekey encrypts, changes the
 //                                 key or decrypts
@@ -391,6 +392,8 @@ struct State {
     catalog: Option<Ptr>,
     colls: BTreeMap<String, Coll>,
     seq: u64,
+    /// the seq of the newest meta page
+    meta_seq: u64,
     wal: plat::File,
     wal_path: String,
     wal_len: u64,
@@ -603,9 +606,15 @@ impl State {
                             Vec::new()
                         }
                     };
-                    let new = v.as_ref().map_or_else(Vec::new, |v| def.encs(&id, v));
+                    let mut new = v.as_ref().map_or_else(Vec::new, |v| def.encs(&id, v));
                     if index::split(&new).iter().any(|e| 1 + e.len() + id.len() > MAX_KEY) {
-                        return Err(StoreError::TooLarge);
+                        if !lenient {
+                            return Err(StoreError::TooLarge);
+                        }
+                        // (a replay over a catalog the frame was not checked against: the
+                        // index is built anew from the records, which leaves it out if need be)
+                        seen(Err(StoreError::Corrupt(format!("{}.{}: a key over 1 KiB in the log", coll, name))))?;
+                        new = Vec::new();
                     }
                     keys.push((name.clone(), old, new));
                 }
@@ -632,17 +641,53 @@ impl State {
         }
     }
 
+    /// whether a checkpoint has something to write (also frames without changes -- marks --
+    /// whose seq the meta page does not cover yet)
     fn busy(&self) -> bool {
-        !self.drops.is_empty() || self.colls.values().any(Coll::changed)
+        self.seq != self.meta_seq || !self.drops.is_empty() || self.colls.values().any(Coll::changed)
+    }
+
+    /// a frame of its own, without changes, before a meta page the log does not lead up to
+    /// (add_index, drop_index, a checkpoint of drops only): such a meta page gets a seq of its
+    /// own.  Torn while it is written, the frame is still in the log and the open falls back
+    /// safely; lost later (damaged, the log emptied), the open finds an empty log or a gap
+    /// after the meta page before and refuses, instead of bringing back the catalog before
+    fn mark(&mut self) -> StoreResult<()> {
+        if self.seq != self.meta_seq {
+            // frames of transactions lead up to it already
+            return Ok(());
+        }
+        let seq = self.seq + 1;
+        let (magic, body) = match &self.pager.keys {
+            Some(k) => (WAL_SEALED, k.seal_frame(seq, b"[]")),
+            None => (WAL_MAGIC, b"[]".to_vec()),
+        };
+        let f = wal::frame(magic, seq, &body);
+        let off = self.wal_len;
+        if self.wal.write_at(off, &f) != Some(f.len()) {
+            self.wal.set_len(off);
+            return Err(io("cannot write", &self.wal_path));
+        }
+        if self.durable && !self.wal.sync() {
+            self.wal.set_len(off);
+            return Err(io("cannot sync", &self.wal_path));
+        }
+        self.wal_len = off + f.len() as u64;
+        self.seq = seq;
+        Ok(())
     }
 
     /// write the overlay into the trees, a meta page, and empty the log
     fn checkpoint(&mut self) -> StoreResult<()> {
         self.ready()?;
         if self.busy() {
+            self.mark()?;
             self.pager.begin();
             match self.checkpoint_write() {
-                Ok((catalog, done)) => self.take(catalog, done),
+                Ok((catalog, done)) => {
+                    self.take(catalog, done);
+                    self.meta_seq = self.seq;
+                }
                 Err(e) => {
                     self.pager.abort();
                     self.failed_commit(&e);
@@ -662,12 +707,14 @@ impl State {
             return self.checkpoint();
         }
         self.ready()?;
+        self.mark()?;
         self.pager.begin();
         if let Err(e) = self.pager.commit(self.seq, self.catalog) {
             self.pager.abort();
             self.failed_commit(&e);
             return Err(e);
         }
+        self.meta_seq = self.seq;
         self.empty_log()
     }
 
@@ -772,6 +819,7 @@ impl State {
         self.checkpoint()?;
         // (the checkpoint may have dropped an Index::by that missed changes)
         let Some(root) = self.colls.get(coll).and_then(|c| c.idx.get(name)).map(|ix| ix.root) else { return Ok(true) };
+        self.mark()?;
         self.pager.begin();
         let r = btree::free_tree(&mut self.pager, root).and_then(|_| {
             let cat = btree::apply(&mut self.pager, self.catalog, &[(idx_key(coll, name), None)])?;
@@ -785,6 +833,9 @@ impl State {
                     c.idx.remove(name);
                 }
                 self.colls.retain(|_, c| c.len() > 0 || !c.idx.is_empty() || !c.over.is_empty());
+                self.meta_seq = self.seq;
+                // (the mark is covered: a log left with it would let a lost meta page pass)
+                self.empty_log()?;
                 Ok(true)
             }
             Err(e) => {
@@ -848,6 +899,7 @@ impl State {
     /// place of one of the name: in one commit, so a build that fails (Conflict) leaves the one
     /// before as it was
     fn build(&mut self, coll: &str, name: &str, def: Index) -> StoreResult<()> {
+        self.mark()?;
         self.pager.begin();
         let src = self.colls.get(coll).and_then(|c| c.root);
         let before = self.colls.get(coll).and_then(|c| c.idx.get(name)).map(|ix| ix.root);
@@ -863,7 +915,8 @@ impl State {
             Ok((root, cat)) => {
                 self.catalog = cat;
                 self.colls.entry(String::from(coll)).or_insert_with(Coll::new).idx.insert(String::from(name), IdxState::new(def, root));
-                Ok(())
+                self.meta_seq = self.seq;
+                self.empty_log()
             }
             Err(e) => {
                 self.pager.abort();
@@ -1139,6 +1192,7 @@ fn rewrite(st: &mut State, dir: &str, opts: &Options, keys: Option<Keys>, tolera
         }
     }
     st.take(catalog, done);
+    st.meta_seq = st.seq;
     if !synced && opts.durable {
         // after a crash the folder may hold the old file again (under the old key): nothing may
         // be written that needs the new one
@@ -1408,7 +1462,10 @@ impl Store {
                 }
                 (m.seq, m.catalog)
             }
-            _ if legacy => {
+            // a conversion cut off before its meta page: done again.  Not beside wal.log: that
+            // comes after the converted store's first open, so old files that could not be
+            // removed are not imported again over a newer store
+            _ if legacy && !had_wal => {
                 let (seq, catalog, r) = migrate(dir, &mut pager, &opts)?;
                 rec = r;
                 (seq, catalog)
@@ -1489,7 +1546,8 @@ impl Store {
         // the frames after the meta page's seq
         let mut last = seq;
         let mut payloads = Vec::new();
-        let scan = wal::frames(&wal_bytes, seq, pager.keys.as_ref(), strict, &mut last, &mut payloads, &|p| legacy::parse_ops(p).is_some());
+        // (after a suspect newer meta page the first frame may start late: looked at below)
+        let scan = wal::frames(&wal_bytes, seq, pager.keys.as_ref(), true, !strict || claim == Claim::Newer, &mut last, &mut payloads, &|p| legacy::parse_ops(p).is_some());
         match scan {
             Scan::Clean => {}
             Scan::Key(why) => return Err(StoreError::Key(why)),
@@ -1507,10 +1565,11 @@ impl Store {
         // that goes on from the one before; without such a log the newer one held more (an older
         // meta page would be a silent rollback)
         // (without wal.log the first meta page of the store was cut off: nothing was committed)
-        // a newer meta page of the same seq lost after frames were written on it: they were
-        // checked against its catalog (a dropped unique index, say), which the one before does
-        // not have -- repair rebuilds the indexes from the records below
-        let lost_catalog = claim == Claim::SameSeq && !payloads.is_empty();
+        // a suspect newer meta page and the log starting after a gap: that meta page was durable
+        // (the log was emptied on it) and frames were written on it, checked against its
+        // catalog (a dropped unique index, say) -- the one before lacks what it changed, so
+        // repair rebuilds the indexes from the records below
+        let lost_catalog = claim == Claim::Newer && payloads.first().is_some_and(|(s, _)| *s > seq + 1);
         if lost_catalog && !opts.repair {
             return Err(StoreError::Corrupt(format!("the newest meta page of {} is damaged and the log was written on it (open with repair to use the one before and build the indexes anew)", DATA_FILE)));
         }
@@ -1534,7 +1593,7 @@ impl Store {
         // the folder synced before anything is written: a rename an earlier run could not make
         // durable (rekey, vacuum) is durable now, or the store takes no writes
         let failed = (opts.durable && !plat::fs::sync_dir(dir)).then(|| format!("the folder {} cannot be synced, so its files may not be durable", dir));
-        let mut st = State { pager, catalog, colls, seq, wal, wal_path, wal_len, drops: Vec::new(), damage: None, failed, durable: opts.durable };
+        let mut st = State { pager, catalog, colls, seq, meta_seq: seq, wal, wal_path, wal_len, drops: Vec::new(), damage: None, failed, durable: opts.durable };
         rec.snapshot_seq = seq;
         for (s, p) in payloads {
             let recs = st.plan(legacy::parse_ops(&p).unwrap_or_default(), false, opts.repair)?;
@@ -1575,9 +1634,10 @@ impl Store {
                     why.push_str(&format!("; left out: {}", lost.join("; ")));
                 }
                 rec.repaired = Some(why);
-            } else if rec.repaired.is_some() {
+            } else if rec.repaired.is_some() && !rec.migrated {
                 // what the repair settled on is made durable: a meta page with the seq of the
-                // log replayed (a store started again from the log), over a damaged slot
+                // log replayed (a store started again from the log), over a damaged slot (a
+                // store just converted has fresh ones)
                 st.settle()?;
             }
         }
@@ -1607,7 +1667,7 @@ impl Store {
         self.st.lock().damage.clone()
     }
 
-    /// the sequence number of the last transaction
+    /// the sequence number of the last transaction (add_index and drop_index take one too)
     pub fn seq(&self) -> u64 {
         self.st.lock().seq
     }
@@ -1676,9 +1736,9 @@ impl Store {
         scan_with(from, f, |from| self.st.lock().scan_chunk(coll, from))
     }
 
-    /// run a transaction: the changes `f` records become durable and visible together (f sees
-    /// the records as they are before it; nothing is written when it returns Err or records
-    /// nothing)
+    /// run a transaction: the changes `f` records become durable (synced, unless
+    /// Options::durable is off) and visible together (f sees the records as they are before it;
+    /// nothing is written when it returns Err or records nothing)
     pub fn write<E: From<StoreError>>(&self, f: impl FnOnce(&View<'_>, &mut Tx) -> Result<(), E>) -> Result<u64, E> {
         let mut st = self.st.lock();
         let mut tx = Tx { ops: Vec::new() };

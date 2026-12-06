@@ -1,11 +1,12 @@
 // dstool -- lib/datastore killed at any moment (tools/ds_crash.py drives it)
 //
 //   coretest --ds-crash-child DIR SEED [--key] [--snap BYTES]
-//       commits deterministic transactions (transaction k is a function of SEED and k) for as
-//       long as it lives, with checkpoints, vacuums, an index dropped and built again (and
-//       rekeys with --key), and prints "ok <seq>" for every one that returned
+//       commits deterministic transactions (transaction k is a function of SEED and k; each
+//       keeps k in the record c/k, since index changes take seqs of their own) for as long as
+//       it lives, with checkpoints, vacuums, an index dropped and built again (and rekeys with
+//       --key), and prints "ok <k>" for every one that returned
 //   coretest --ds-crash-verify DIR SEED LAST [--key]
-//       opens the store: its seq is LAST or LAST + 1 (the transaction in flight may have
+//       opens the store: its count is LAST or LAST + 1 (the transaction in flight may have
 //       landed), its records and every index equal the model recomputed from SEED, every page
 //       checks out, and it writes on (a checkpoint)
 
@@ -64,6 +65,11 @@ fn open(dir: &str, key: bool, snap: u64) -> Result<Store, StoreError> {
     }
 }
 
+/// the transactions the store holds (the record c/k each of them writes)
+fn count(s: &Store) -> u64 {
+    s.get("c", "k").and_then(|v| v.as_u64()).unwrap_or(0)
+}
+
 fn indexes(s: &Store) -> Result<(), StoreError> {
     s.add_index("m", "n", Index::field("n"))?;
     s.add_index("m", "tag", Index::field("tag"))?;
@@ -95,7 +101,7 @@ pub fn crash_child() -> i32 {
         return 1;
     }
     loop {
-        let k = s.seq() + 1;
+        let k = count(&s) + 1;
         let ops = txn(seed, k);
         let r = s.write(|_, tx| {
             for (id, v) in &ops {
@@ -104,14 +110,11 @@ pub fn crash_child() -> i32 {
                     None => tx.delete("m", id),
                 }
             }
+            tx.put("c", "k", Value::u64(k));
             Ok::<(), StoreError>(())
         });
         match r {
-            Ok(seq) if seq == k => say(&format!("ok {seq}\n")),
-            Ok(seq) => {
-                say(&format!("error: transaction {k} got seq {seq}\n"));
-                return 1;
-            }
+            Ok(_) => say(&format!("ok {k}\n")),
             Err(e) => {
                 say(&format!("error: transaction {k}: {e}\n"));
                 return 1;
@@ -146,9 +149,9 @@ pub fn crash_verify() -> i32 {
             return 1;
         }
     };
-    let seq = s.seq();
+    let seq = count(&s);
     if seq < last || seq > last + 1 {
-        say(&format!("FAIL seq {seq}, the child confirmed {last}\n"));
+        say(&format!("FAIL transaction {seq}, the child confirmed {last}\n"));
         return 1;
     }
     let mut m: BTreeMap<String, Value> = BTreeMap::new();

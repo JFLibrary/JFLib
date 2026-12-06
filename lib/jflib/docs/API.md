@@ -47187,7 +47187,8 @@ for logs that grow without bound (audit, session logs)
                                 page file compactly / read every page
   add_index(coll, name, Index::field("owner").unique()) / find / find_one / range
                                 secondary indexes (index.rs), stored; unique ones refuse a
-                                transaction that breaks them (StoreError::Conflict)
+                                transaction that breaks them (StoreError::Conflict) -- an
+                                Index::by once add_index added it again after an open
   Store::open_encrypted(dir, opts, &key) / rekey(Some(&key) | None)   encryption at rest
                                 (seal.rs): pages and log sealed, rekey encrypts, changes the
                                 key or decrypts
@@ -47313,7 +47314,7 @@ open).
   the readers that return a Result return it, get and contains give None and false, list,
   filter and ids what they read before it
 - **`fn seq(&self) -> u64`**
-  the sequence number of the last transaction
+  the sequence number of the last transaction (add_index and drop_index take one too)
 - **`fn pages(&self) -> (u64, u64)`**
   the page file: its pages (of 4 KiB) and how many of them are free
 - **`fn get(&self, coll: &str, id: &str) -> Option<Value>`**
@@ -47334,9 +47335,9 @@ open).
   chunks before, not those of the chunk that holds the page.  A chunk ends after the record
   that passes 4 MiB of JSON: up to 4 MiB and that last record (of up to 16 MiB) at once
 - **`fn write<E: From<StoreError>>(&self, f: impl FnOnce(&View<'_>, &mut Tx) -> Result<(), E>) -> Result<u64, E>`**
-  run a transaction: the changes `f` records become durable and visible together (f sees
-  the records as they are before it; nothing is written when it returns Err or records
-  nothing)
+  run a transaction: the changes `f` records become durable (synced, unless
+  Options::durable is off) and visible together (f sees the records as they are before it;
+  nothing is written when it returns Err or records nothing)
 - **`fn put(&self, coll: &str, id: &str, v: Value) -> StoreResult<u64>`**
   put one record
 - **`fn delete(&self, coll: &str, id: &str) -> StoreResult<u64>`**

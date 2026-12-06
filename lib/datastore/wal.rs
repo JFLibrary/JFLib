@@ -63,9 +63,12 @@ fn frame_magic(b: &[u8]) -> bool {
 /// read the frames of a log file: the plain payloads of those with seq > after go to `out`
 /// (`readable` says whether one can be applied).  `last` is the seq before them: a frame after
 /// `after` must follow it, the first one too when `strict` (else a store without a snapshot
-/// starts anywhere)
-pub(crate) fn frames(bytes: &[u8], after: u64, keys: Option<&Keys>, strict: bool, last: &mut u64, out: &mut Vec<(u64, Vec<u8>)>, readable: &dyn Fn(&[u8]) -> bool) -> Scan {
+/// starts anywhere) -- unless `first_free`: then the first one may start anywhere (the caller
+/// looks at where), the ones after it must follow
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn frames(bytes: &[u8], after: u64, keys: Option<&Keys>, strict: bool, first_free: bool, last: &mut u64, out: &mut Vec<(u64, Vec<u8>)>, readable: &dyn Fn(&[u8]) -> bool) -> Scan {
     let mut i = 0usize;
+    let mut first = true;
     while i < bytes.len() {
         let rest = &bytes[i..];
         if rest.len() < FRAME_HEAD + FRAME_TAIL || !frame_magic(&rest[..4]) {
@@ -98,9 +101,10 @@ pub(crate) fn frames(bytes: &[u8], after: u64, keys: Option<&Keys>, strict: bool
             };
         }
         if seq > after {
-            if seq != last.saturating_add(1) && (strict || *last != 0) {
+            if seq != last.saturating_add(1) && !(first_free && first) && (strict || *last != 0) {
                 return Scan::Damaged(i as u64, format!("sequence gap {} -> {}", last, seq));
             }
+            first = false;
             let sealed = &rest[..4] == WAL_SEALED;
             let plain = match (keys, sealed) {
                 (None, false) => payload.to_vec(),

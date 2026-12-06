@@ -3052,7 +3052,7 @@ Crates, die einer JF-App folgen:
 
   Auf der Platte (U27a): Die Datensätze liegen in B+-Bäumen aus Seiten zu 4 KiB in `data.jfs`
   ([`datastore/page.rs`](../lib/datastore/page.rs), [`btree.rs`](../lib/datastore/btree.rs)), das WAL davor bleibt
-  (ein fsync je Commit, Rahmen wie bisher). Ein Checkpoint schreibt die geänderten Seiten per Copy-on-Write an
+  (ein fsync je Commit mit `Options::durable`, ohne keiner; Rahmen wie bisher). Ein Checkpoint schreibt die geänderten Seiten per Copy-on-Write an
   freie Stellen, synct und schreibt dann die Meta-Seite in den anderen von zwei Slots; jeder Zeiger trägt die
   Prüfsumme seiner Seite (im Klartext zweimal xxHash64: gegen Schaden und Seiten aus anderer Zeit, nicht gegen
   Absicht; versiegelt das AEAD-Tag), so fallen eine beschädigte und eine aus früherem Stand zurückgelegte Seite
@@ -3091,7 +3091,7 @@ Crates, die einer JF-App folgen:
   nicht. Ein Meta-Write ohne Sync, ein nicht dauerhaft geleertes Log oder eine
   nach dem Umbenennen nicht wieder geöffnete Seitendatei sperren jetzt weitere Writes bis zum nächsten Öffnen
   (ohne Fehlerinjektion in `plat` nicht testbar).
-  Geprüft in `coretest --only datastore` (265, unter Wine 260: fünf Checks schreiben in eine offene Datei; ein Zufallsmodell gegen eine `BTreeMap` mit
+  Geprüft in `coretest --only datastore` (273, unter Wine 268: fünf Checks schreiben in eine offene Datei; ein Zufallsmodell gegen eine `BTreeMap` mit
   Teilen, Zusammenlegen, Überlaufseiten, kleinen Checkpoints und Wiederöffnen, im Klartext und versiegelt;
   20 000 Datensätze und einer zu 3 MiB; Meta-Slots, beschädigte und alte Seiten, Umwandlung, `vacuum`; das
   Index-Zufallsmodell über Wiederöffnen), mit `tools/ds_crash.py` (430 Kills unter Linux, im Klartext und

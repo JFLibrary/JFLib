@@ -557,14 +557,19 @@ fn sealed(t: &mut T) {
     let forged = raw_frame(b"BCW2", 22, &payload);
     let _ = plat::write_file(&wal, &forged);
     t.check("sealed: a changed frame is refused", matches!(Store::open_encrypted(&dir, opts(), &key), Err(StoreError::Corrupt(_))));
-    t.check("sealed: ... cut with repair", Store::open_encrypted(&dir, Options { repair: true, ..opts() }, &key).is_ok_and(|s| s.count("secrets") == 19 && s.recovery().repaired.is_some()));
-    // a frame in the clear put into the log of an encrypted store is not taken
-    let plain = raw_frame(b"BCW1", 22, br#"[["put","secrets","planted",{"n":1}]]"#);
+    let mut after = 0;
+    t.check("sealed: ... cut with repair", Store::open_encrypted(&dir, Options { repair: true, ..opts() }, &key).is_ok_and(|s| {
+        after = s.seq();
+        s.count("secrets") == 19 && s.recovery().repaired.is_some()
+    }));
+    // a frame in the clear put into the log of an encrypted store is not taken (the next seq:
+    // the repair wrote a meta page with a mark of its own)
+    let plain = raw_frame(b"BCW1", after + 1, br#"[["put","secrets","planted",{"n":1}]]"#);
     let _ = plat::write_file(&wal_of(&dir), &plain);
     t.check("sealed: a frame in the clear is refused", matches!(Store::open_encrypted(&dir, Options { repair: true, ..opts() }, &key), Err(StoreError::Key(_))));
     let _ = plat::write_file(&wal_of(&dir), b"");
-    // the generation in a meta page's header is bound to it: changed, the slot does not count
-    // (the other one, of the same seq, is taken; check() names the damaged one)
+    // the generation in a meta page's header is bound to it: changed, the slot does not count,
+    // and with an empty log the other one would be a silent rollback
     let data = plat::fs::join(&dir, "data.jfs");
     let db = plat::read_file(&data).unwrap_or_default();
     let mut moved = db.clone();
@@ -572,7 +577,7 @@ fn sealed(t: &mut T) {
         moved[4096 + 27] ^= 0x40;
     }
     let _ = plat::write_file(&data, &moved);
-    t.check("sealed: a meta page with another generation in its header is damaged", Store::open_encrypted(&dir, opts(), &key).is_ok_and(|s| s.count("secrets") == 19 && matches!(s.check(), Err(StoreError::Corrupt(_)))));
+    t.check("sealed: a meta page with another generation in its header is damaged", matches!(Store::open_encrypted(&dir, opts(), &key), Err(StoreError::Corrupt(_))));
     let _ = plat::write_file(&data, &db);
     t.check("sealed: and opens again", Store::open_encrypted(&dir, opts(), &key).is_ok_and(|s| s.count("secrets") == 19));
     rm(&dir);

@@ -8,7 +8,8 @@
 //               the page (damage and pages from another time, not a deliberate change: anyone
 //               could compute a hash again; BLAKE3 took 20 us a page), sealed: the tag.  Page 0
 //               is "none": a meta slot is never a page of a tree
-//   meta slot   pages 0 and 1, written in turn (the first meta page of a file into both); open
+//   meta slot   pages 0 and 1, written in turn (the first meta page of a file into both); a
+//               slot that does not check out says nothing (its generation neither); open
 //               takes the valid one with the higher
 //               generation
 //               plain:  "JFS1" | body | BLAKE3("JFS1" | body)
@@ -109,15 +110,13 @@ pub(crate) enum Found {
 /// what the other meta slot says beside the newest valid one
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(crate) enum Claim {
-    /// nothing against it (older, or valid)
+    /// nothing against it: a valid older one
     None,
-    /// bytes that do not check out and claim to be newer with another seq, or say nothing
-    /// readable (damage, or a crash while it was written): a fallback only where the log goes on
+    /// bytes that do not check out, or an empty slot: nothing in them can be trusted, so they
+    /// may be a newer meta page (damage, or a crash while it was written) -- a fallback only
+    /// where the log goes on from the one before without a gap (every meta page has a seq of
+    /// its own: lib.rs marks the ones no transaction leads up to)
     Newer,
-    /// a newer meta page of the same seq that does not check out: a commit that logged no frame
-    /// (add_index, drop_index) -- torn, nothing is lost; lost after frames were written on it,
-    /// those frames were checked against a catalog that falling back would not have
-    SameSeq,
 }
 
 fn damaged(what: String) -> StoreError {
@@ -359,8 +358,9 @@ impl Pager {
         }
         let mut best: Option<(Meta, u32)> = None;
         let mut key_err = None;
-        // the generation and seq a slot that does not check out claims (unchecked; u64::MAX and
-        // None when it says nothing readable: a damaged magic, another key)
+        // the generation and seq a slot that does not check out claims -- unchecked, so for
+        // Found::Damaged's first-create test only; beside a valid slot such a slot is Newer,
+        // whatever it claims (a damaged generation proves no order)
         let mut claims: Option<(u64, Option<u64>)> = None;
         let mut empty = false;
         for slot in 0..2u32 {
@@ -391,11 +391,7 @@ impl Pager {
             (Some((m, slot)), _) => {
                 pg.slot = slot;
                 pg.generation = m.generation;
-                let claim = match claims {
-                    Some((g, seq)) if g > m.generation && seq == Some(m.seq) => Claim::SameSeq,
-                    Some((g, _)) if g > m.generation => Claim::Newer,
-                    _ => Claim::None,
-                };
+                let claim = if claims.is_some() { Claim::Newer } else { Claim::None };
                 Ok((pg, Found::Meta(m, claim)))
             }
             (None, Some(e)) => Err(e),

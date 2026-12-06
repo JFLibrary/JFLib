@@ -56,6 +56,10 @@ pub fn run(t: &mut T) {
     legacy_kept_on_damage(t);
     first_slot_only(t);
     lost_drop(t);
+    no_second_migration(t);
+    done_drop_damaged(t);
+    lost_drop_long_key(t);
+    generation_flipped(t);
 }
 
 fn wal_of(dir: &str) -> String {
@@ -151,15 +155,31 @@ fn torn_frameless(t: &mut T, key: Option<[u8; 32]>) {
         t.check(&format!("torn add_index, {label}: (the index added)"), s.add_index("c", "n", Index::field("n")).is_ok());
     }
     t.check(&format!("torn add_index, {label}: (stored: found after an open)"), open(opts()).is_ok_and(|s| s.find("c", "n", &Key::from(3u64)).is_ok_and(|r| r.len() == 1)));
-    // generations 1, 2 (the checkpoint), 3 (the index): the newest in slot 0, its body damaged
-    // behind the header
-    t.check(&format!("torn add_index, {label}: (the meta page damaged)"), flip(&data_of(&dir), 64));
-    let s = open(opts());
-    t.check(&format!("torn add_index, {label}: opens with the one before"), s.as_ref().is_ok_and(|s| s.count("c") == 10 && s.seq() == 10 && !s.index_names("c").iter().any(|n| n == "n")));
-    if let Ok(s) = &s {
-        t.check(&format!("torn add_index, {label}: ... and the index is built again"), s.add_index("c", "n", Index::field("n")).is_ok() && s.find("c", "n", &Key::from(3u64)).is_ok_and(|r| r.len() == 1) && s.check().is_ok());
+    // generations 1, 2 (the checkpoint), 3 (the index, with its mark: seq 11): the newest in
+    // slot 0, its body damaged behind the header.  Done and then damaged, the log empty: the
+    // index might have been in use -- Corrupt; repair takes the one before
+    let path = data_of(&dir);
+    let clean = plat::read_file(&path).unwrap_or_default();
+    t.check(&format!("torn add_index, {label}: (the meta page damaged)"), flip(&path, 64));
+    t.check(&format!("torn add_index, {label}: done, then damaged: refused"), matches!(open(opts()), Err(StoreError::Corrupt(_))));
+    if key.is_none() {
+        // torn while it was written: its mark is still in the log, and the open falls back
+        let _ = plat::write_file(&path, &clean);
+        let _ = flip(&path, 64);
+        let _ = plat::write_file(&wal_of(&dir), &raw_frame(b"BCW1", 11, b"[]"));
+        let s = open(opts());
+        t.check(&format!("torn add_index, {label}: torn, opens with the one before"), s.as_ref().is_ok_and(|s| s.count("c") == 10 && s.seq() == 11 && !s.index_names("c").iter().any(|n| n == "n")));
+        if let Ok(s) = &s {
+            // (a transaction now goes after the mark: the next open needs no repair either)
+            t.check(&format!("torn add_index, {label}: ... and writes on"), s.put("c", "late", rec(99)).is_ok());
+        }
+        drop(s);
+        t.check(&format!("torn add_index, {label}: ... and opens again"), open(opts()).is_ok_and(|s| s.count("c") == 11 && s.add_index("c", "n", Index::field("n")).is_ok() && s.find("c", "n", &Key::from(3u64)).is_ok_and(|r| r.len() == 1)));
+    } else {
+        let s = open(Options { repair: true, ..opts() });
+        t.check(&format!("torn add_index, {label}: repair takes the one before"), s.as_ref().is_ok_and(|s| s.count("c") == 10 && !s.index_names("c").iter().any(|n| n == "n") && s.check().is_ok()));
+        drop(s);
     }
-    drop(s);
     rm(&dir);
 }
 
@@ -425,13 +445,13 @@ fn newest_meta_unreadable(t: &mut T, key: Option<[u8; 32]>) {
         let _ = plat::write_file(&path, &b);
         t.check(&format!("newest meta, {label}: another key's id is refused"), matches!(open(opts()), Err(StoreError::Corrupt(_))));
     }
-    // the older slot damaged: the newest is taken, but check() names the damage
+    // the older slot damaged: nothing in a slot that does not check out tells it is the older
+    // one (a damaged generation proves no order), so with an empty log that is Corrupt too;
+    // repair takes the valid one and writes over the damaged one
     let _ = plat::write_file(&path, &clean);
     let _ = flip(&path, 4096 + 40);
-    let s = open(opts());
-    t.check(&format!("newest meta, {label}: a damaged older one opens"), s.as_ref().is_ok_and(|s| s.count("c") == 2));
-    t.check(&format!("newest meta, {label}: ... and check() finds it"), s.as_ref().is_ok_and(|s| matches!(s.check(), Err(StoreError::Corrupt(_)))));
-    drop(s);
+    t.check(&format!("newest meta, {label}: a damaged older one is refused too"), matches!(open(opts()), Err(StoreError::Corrupt(_))));
+    t.check(&format!("newest meta, {label}: ... repair keeps the newest"), open(Options { repair: true, ..opts() }).is_ok_and(|s| s.count("c") == 2 && s.check().is_ok()));
     rm(&dir);
 }
 
@@ -896,5 +916,91 @@ fn lost_drop(t: &mut T) {
     let s = Store::open_with(&dir, Options { repair: true, ..opts() });
     t.check("lost drop: repair keeps both records, not the unique index", s.as_ref().is_ok_and(|s| s.count("c") == 2 && !s.index_names("c").iter().any(|n| n == "k") && s.find("c", "n", &Key::from(1u64)).is_ok_and(|r| r.len() == 1) && s.check().is_ok()));
     drop(s);
+    rm(&dir);
+}
+
+
+/// a converted store with old files a crash left beside it, its meta pages lost later: not
+/// converted again over the newer store (wal.log is there) -- Corrupt
+fn no_second_migration(t: &mut T) {
+    let dir = tmp("store3-no-second-migration");
+    let _ = plat::fs::mkdir_private(&dir);
+    let log = raw_frame(b"BCW1", 1, br#"[["put","c","a",{"n":1}]]"#);
+    let old = plat::fs::join(&dir, "wal-0000000000000001.log");
+    let _ = plat::write_file(&old, &log);
+    {
+        let Some(s) = opened(t, &dir, Store::open_with(&dir, opts())) else { return };
+        let _ = s.put("c", "b", rec(2));
+        let _ = s.compact();
+    }
+    let _ = plat::write_file(&old, &log);
+    let path = data_of(&dir);
+    let _ = flip(&path, 40) && flip(&path, 4096 + 40);
+    t.check("no second migration: refused, not converted again", matches!(Store::open_with(&dir, opts()), Err(StoreError::Corrupt(_))));
+    rm(&dir);
+}
+
+/// a drop_index that returned, then its meta page damaged, the log empty: falling back would
+/// bring the index back without a word -- Corrupt
+fn done_drop_damaged(t: &mut T) {
+    let dir = tmp("store3-done-drop");
+    {
+        let Some(s) = opened(t, &dir, Store::open_with(&dir, opts())) else { return };
+        let _ = s.put("c", "a", rec(1));
+        let _ = s.add_index("c", "n", Index::field("n").unique());
+        let _ = s.compact();
+        t.check("done drop: (dropped)", s.drop_index("c", "n").is_ok_and(|b| b));
+    }
+    let path = data_of(&dir);
+    let b = plat::read_file(&path).unwrap_or_default();
+    let generation = |slot: usize| b.get(slot * 4096 + 12..slot * 4096 + 20).map_or(0, |g| u64::from_le_bytes([g[0], g[1], g[2], g[3], g[4], g[5], g[6], g[7]]));
+    let newest = if generation(0) > generation(1) { 0 } else { 1 };
+    let _ = flip(&path, newest * 4096 + 64);
+    t.check("done drop: refused", matches!(Store::open_with(&dir, opts()), Err(StoreError::Corrupt(_))));
+    rm(&dir);
+}
+
+/// the repair after a lost drop of a field index replays a record whose key that index could
+/// not hold: the record is saved, the index built anew without it
+fn lost_drop_long_key(t: &mut T) {
+    let dir = tmp("store3-lost-drop-key");
+    {
+        let Some(s) = opened(t, &dir, Store::open_with(&dir, opts())) else { return };
+        let _ = s.put("c", "a", Value::object([("owner", Value::string("x"))]));
+        let _ = s.add_index("c", "owner", Index::field("owner"));
+        let _ = s.compact();
+        let _ = s.drop_index("c", "owner");
+        t.check("lost drop, long key: (a long owner after the drop)", s.put("c", "b", Value::object([("owner", Value::string("o".repeat(2000)))])).is_ok());
+    }
+    let path = data_of(&dir);
+    let b = plat::read_file(&path).unwrap_or_default();
+    let generation = |slot: usize| b.get(slot * 4096 + 12..slot * 4096 + 20).map_or(0, |g| u64::from_le_bytes([g[0], g[1], g[2], g[3], g[4], g[5], g[6], g[7]]));
+    let newest = if generation(0) > generation(1) { 0 } else { 1 };
+    let _ = flip(&path, newest * 4096 + 64);
+    let s = Store::open_with(&dir, Options { repair: true, ..opts() });
+    t.check("lost drop, long key: repair saves the record", s.as_ref().is_ok_and(|s| s.count("c") == 2 && s.get("c", "b").is_some() && s.check().is_ok()));
+    drop(s);
+    rm(&dir);
+}
+
+/// a bit of the newest slot's generation flipped (3 -> 1): what a slot that does not check out
+/// claims proves no order -- Corrupt with an empty log
+fn generation_flipped(t: &mut T) {
+    let dir = tmp("store3-generation-flipped");
+    {
+        let Some(s) = opened(t, &dir, Store::open_with(&dir, opts())) else { return };
+        let _ = s.put("c", "a", rec(1));
+        let _ = s.compact();
+        let _ = s.put("c", "b", rec(2));
+        let _ = s.compact();
+    }
+    // generation 3 in slot 0: its low byte at 12
+    let path = data_of(&dir);
+    let mut b = plat::read_file(&path).unwrap_or_default();
+    if b.len() > 12 {
+        b[12] ^= 0x02;
+    }
+    let _ = plat::write_file(&path, &b);
+    t.check("generation flipped: refused", matches!(Store::open_with(&dir, opts()), Err(StoreError::Corrupt(_))));
     rm(&dir);
 }

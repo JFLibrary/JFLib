@@ -150,12 +150,14 @@ is damage, or a first open that was cut off (then there is no `wal.log` yet).
 
 A frame torn by a crash at the very end of the log is cut off; other damage in the log stops the
 open with `StoreError::Corrupt`, unless `Options::repair` allows cutting the log at the damage. A
-damaged newest meta page (or one whose generation cannot be read) is taken for a crash while it
-was written only when the log goes on from the one before, or when it claims the seq of the one
-before (a commit that logs no frame, such as `add_index` or `drop_index`, torn: no transaction is
-lost; but lost after transactions were logged on it, it is `Corrupt`, as they were checked against
-its catalog, and repair builds the indexes anew); otherwise it is `Corrupt` too (repair takes the one before, whose pages stay in the file
-until the next checkpoint). An empty `data.jfs` beside a log is `Corrupt` as well (repair starts
+meta slot that does not check out -- the newest or the older one: nothing in it can be trusted,
+not even its generation -- is taken for a crash while it was written only when the log goes on
+from the valid one without a gap. Every meta page has a seq of its own for that: one no
+transaction leads up to (`add_index`, `drop_index`, a checkpoint of drops only) is preceded by an
+empty frame in the log, which a crash while it is written leaves there. With an empty log the open
+is `Corrupt` (repair takes the valid one, whose pages stay in the file until the next checkpoint);
+with a gap after it the lost meta page had transactions logged on it, checked against its catalog,
+so the open is `Corrupt` and repair builds the indexes anew from the records. An empty `data.jfs` beside a log is `Corrupt` as well (repair starts
 again from the log). A damaged page found
 while reading is left out by `get`, `list`, `filter` and `ids` (`scan` stops with `Corrupt`),
 `damage()` names it, and this `Store` refuses every later commit; an open with `Options::repair`

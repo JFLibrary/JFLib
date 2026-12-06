@@ -4,7 +4,8 @@
 
 A coretest child (coretest --ds-crash-child, apps/coretest/src/dstool.rs) commits deterministic
 transactions as fast as it can -- with checkpoints, vacuums, an index dropped and built again,
-and with --key also rekeys -- and prints every seq a commit returned.  It is killed (SIGKILL /
+and with --key also rekeys -- and prints the number of every transaction that returned (kept in
+the store itself: index changes take seqs of their own).  It is killed (SIGKILL /
 TerminateProcess) at a random moment, N times, on one store.  After every kill
 coretest --ds-crash-verify opens the store and checks that no confirmed transaction is lost, that
 the records and every index equal the model recomputed from the seed, that every page checks out

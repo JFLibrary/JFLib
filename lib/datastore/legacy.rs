@@ -208,7 +208,7 @@ pub(crate) fn load(dir: &str, opts: &Options, keys: Option<&Keys>) -> StoreResul
         let bytes = plat::read_file(&path).ok_or_else(|| StoreError::Io(format!("cannot read {}", path)))?;
         let is_last = k + 1 == n;
         let mut payloads = Vec::new();
-        let scan = wal::frames(&bytes, snap_seq, keys, false, &mut last, &mut payloads, &|p| parse_ops(p).is_some());
+        let scan = wal::frames(&bytes, snap_seq, keys, false, false, &mut last, &mut payloads, &|p| parse_ops(p).is_some());
         for (_, p) in &payloads {
             apply(&mut data, p);
             rec.frames_replayed += 1;
