@@ -84003,9 +84003,10 @@ CONTROL_ROOM: usize = 64 * 1024
   - `intro_grace_ms: u32` -- the rendezvous: how long an intro cannot be idle after it was made, also when it relays nothing
     (ms): the guest may still fall back to it (punch_ms, then a direct handshake that fails within
     connect_ms).  Idle is an intro older than this and, if it ever forwarded a packet, quiet for
-    RELAY_IDLE_US; a client's ninth intro pushes out its oldest idle one, and is Backlog only when
-    none of the eight is idle.  An idle intro stays until a new one needs its place (or a client
-    leaves); 0: one that relays nothing is idle at once, not gone at once
+    RELAY_IDLE_US; a client's ninth intro pushes out its oldest idle one, and the intro limit says
+    Backlog only when none of its eight is idle (introduce is Backlog too when the other client's
+    eight are not, or a reliable queue has no room now).  An idle intro stays until a new one needs
+    its place (or a client leaves); 0: one that relays nothing is idle at once, not gone at once
 
 - **`enum Route`**
   where a packet goes
