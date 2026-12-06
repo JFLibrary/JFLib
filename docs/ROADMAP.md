@@ -2956,14 +2956,19 @@ Crates, die einer JF-App folgen:
   legt ein Repository wie den Ordner ab; die Sperre ([`cas/remote/lock.rs`](../lib/cas/remote/lock.rs)) sind
   Sperrobjekte, geschrieben und zweimal gelistet (sicher unter der starken Konsistenz von S3), verwaist nach
   30 Minuten nach der Uhr des Servers, alle 5 Minuten von einem Thread aufgefrischt; wer seine verliert (von
-  außen entfernt, eine fremde frische daneben, 25 Minuten ohne Auffrischung), schreibt nicht mehr (`InUse`).
+  außen entfernt, nach der Serveruhr verwaist, 25 Minuten ohne Auffrischung), schreibt nicht mehr (`InUse`).
   Nach dem Review behoben: die 25 Minuten zählen den Ruhezustand mit (die größere Spanne von monotoner und
   Wanduhr, `Stamp`; die monotone Uhr steht unter Linux und Apple im Ruhezustand), eine Auffrischung, deren
   Liste oder Schreiben erst danach fertig wird, gilt nicht; startet der Thread nicht, wird die Sperre nicht
   genommen; eine Liste ohne Serverzeit (`Date`) nimmt keine Sperre statt der lokalen Uhr; eine Seite mit
   weniger Einträgen als ihr `KeyCount`, ein kurzer Bereich vor dem Ende des Objekts und ein 416 für einen
-  Bereich mitten im Objekt sind Fehler. Geprüft in `coretest --only
-  netfs` (61: die vier SigV4-Beispiele der AWS-Doku, ein S3-Server des Tests, der seine Antworten absichtlich
+  Bereich mitten im Objekt sind Fehler. Aus dem zweiten Review: als verloren gilt die Sperre, wenn das eigene
+  Sperrobjekt nach der Serveruhr verwaist ist (nicht mehr bei einem fremden daneben: ein Neuling, der aufgibt,
+  ließ sonst den Halter verlieren); ein gescheitertes Schreiben der Sperre hinterlässt kein Objekt; der
+  Auffrisch-Thread hat 256 KiB Stack (eine Auffrischung ist eine ganze Anfrage mit TLS); unsichere
+  `LockTimes` lehnt `acquire` ab; `Config::aws` nimmt nur Regionen und Bucket-Namen nach den Regeln von S3
+  (beide gehen in den Hostnamen). Geprüft in `coretest --only
+  netfs` (70: die vier SigV4-Beispiele der AWS-Doku, ein S3-Server des Tests, der seine Antworten absichtlich
   bricht) und `--only cas` (der ganze Ablauf in S3, die Sperre bis zu drei gleichzeitigen Anwärtern und
   verlorenen Sperren, auf einer Uhr des Tests Ruhezustand und verspätete Auffrischungen, ein Thread, der unter
   `prlimit` nicht startet, gc bricht bei abgeschnittener Liste ohne Löschen ab; jede dieser Prüfungen fiel mit dem
@@ -2990,8 +2995,8 @@ Crates, die einer JF-App folgen:
   Lock-null-Ressource wie bei Apache mod_dav_fs, an der jede Liste scheiterte); Namen in `tmp/` tragen die
   Zeit, damit von zwei Resten von `repo.json` der spätere gelesen wird.
   Geprüft in `coretest --only netfs`
-  (121, mit einem WebDAV-Server des Tests, der seine
-  Antworten bricht) und `--only cas` (345: der ganze Ablauf mit Server-Sperre und mit Sperrobjekten, halb
+  (130, mit einem WebDAV-Server des Tests, der seine
+  Antworten bricht) und `--only cas` (353: der ganze Ablauf mit Server-Sperre und mit Sperrobjekten, halb
   gespeicherte PUTs, das abgebrochene MOVE, gc bei kaputtem PROPFIND; jeder Schutz fiel entfernt durch), mit
   `netfs_interop.py` gegen `rclone serve webdav` (116; rclone beantwortet ein MKCOL auf einen vorhandenen
   Ordner mit 201 statt 405), BackupCraft `http_smoke.py` und `tools/bc_crash.py`.
@@ -3006,9 +3011,9 @@ Crates, die einer JF-App folgen:
   `Sftp::rename` wird nach abgerissener Verbindung nicht wiederholt (nicht idempotent), `SftpStore` wiederholt
   selbst, solange die Quelle da ist, und erkennt ein ausgeführtes; Namen in `tmp/` tragen die Zeit. Behoben noch vor dem Merge:
   ohne posix-rename ersetzte `put` nur `repo.json`, andere Objekte nicht (der Store-Vertrag verlangt es;
-  die Bit-Kipp-Probe des Ablaufs fiel). Geprüft in `coretest --only netfs` (174: Codec in beide Richtungen,
+  die Bit-Kipp-Probe des Ablaufs fiel). Geprüft in `coretest --only netfs` (183: Codec in beide Richtungen,
   ein SFTP-Server des Tests, der Verbindungen abreißt, kurz antwortet, halb speichert, falsche IDs und zu
-  große Pakete schickt) und `--only cas` (461; die Schutzmechanismen fielen entfernt durch), mit
+  große Pakete schickt) und `--only cas` (469; die Schutzmechanismen fielen entfernt durch), mit
   `netfs_interop.py` gegen OpenSSH 10.2 (sshd + sftp-server über `netio::ssh`, 66 Prüfungen; OpenSSHs `sftp`
   und curls `sftp://` daneben), BackupCraft `http_smoke.py` und `tools/bc_crash.py`. Gestartet wird
   sftp-server bis auf Weiteres per Exec (Pfad nötig); der PR wird geöffnet, sobald die Sicherheits-Sitzung

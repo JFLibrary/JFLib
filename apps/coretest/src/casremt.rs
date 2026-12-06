@@ -6,9 +6,11 @@
 // (by the thread and by a write that checks first), a server down for longer than lost_ms
 // loses it too and it stays lost, a listing without the server's time takes no lock.  The lock
 // on a clock of the test (lock objects in memory): a machine that slept counts the sleep, a
-// refresh whose listing or write ends after lost_ms and another holder's fresh lock object lose
-// it, a refresher thread that cannot start takes no lock (coretest --lock-nothread under
-// prlimit).  Then faults under a repository: a listing that breaks while gc lists stops gc with
+// refresh whose listing or write ends after lost_ms and our own lock object stale by the
+// server's clock lose it (a newcomer's object beside ours does not), a lock write that failed
+// leaves no object, unsafe times are refused, the refresher has room for a deep refresh
+// (coretest --lock-deep-stack), a refresher thread that cannot start takes no lock (coretest
+// --lock-nothread under prlimit).  Then faults under a repository: a listing that breaks while gc lists stops gc with
 // nothing removed, a dropped PUT and a body cut short in the middle of a backup are tried again.
 
 use alloc::boxed::Box;
@@ -17,7 +19,7 @@ use alloc::format;
 use alloc::string::String;
 use alloc::sync::Arc;
 use alloc::vec::Vec;
-use core::sync::atomic::{AtomicI64, AtomicU32, AtomicU64, Ordering};
+use core::sync::atomic::{AtomicBool, AtomicI64, AtomicU32, AtomicU64, Ordering};
 
 use cas::remote::lock::{self as rlock, LockRoom, LockState, LockTimes, Stamp};
 use cas::remote::S3Store;
@@ -42,7 +44,7 @@ fn s3(srv: &S3Srv, prefix: &str) -> S3Store {
 
 /// times for the lock checks: a thread that refreshes every 100 ms, lost after 800 ms without
 pub fn short() -> LockTimes {
-    LockTimes { stale_s: 1800, refresh_ms: 100, check_ms: 60_000, lost_ms: 800 }
+    LockTimes { stale_s: 1800, refresh_ms: 100, check_ms: 600, lost_ms: 800 }
 }
 
 pub fn run(t: &mut T) {
@@ -55,6 +57,7 @@ pub fn run(t: &mut T) {
     locks(t, &srv);
     lock_clock(t);
     no_thread(t);
+    deep_stack_check(t);
     faults(t, &srv);
     drop(srv);
     // the WebDAV and SFTP stores
@@ -92,6 +95,8 @@ struct MemRoom {
     list_ms: AtomicU64,
     write_ms: AtomicU64,
     writes: AtomicU32,
+    /// a write that stores the object, then fails (its answer lost, a try after it failed)
+    fail_write: AtomicBool,
 }
 
 impl MemRoom {
@@ -117,6 +122,9 @@ impl LockRoom for MemRoom {
         pass_ms(self.write_ms.load(Ordering::SeqCst));
         self.writes.fetch_add(1, Ordering::SeqCst);
         self.objs.lock().insert(String::from(name), SERVER_S.load(Ordering::SeqCst));
+        if self.fail_write.load(Ordering::SeqCst) {
+            return Err(CasError::Io(String::from("the answer was lost, the next try failed")));
+        }
         Ok(())
     }
 
@@ -126,9 +134,10 @@ impl LockRoom for MemRoom {
     }
 }
 
-/// the default times, but a thread that never comes round during the check
+/// the default times, but a thread that never comes round during the check (it waits on the
+/// real clock, the check moves the fake one)
 fn clock_times() -> LockTimes {
-    LockTimes { refresh_ms: 3_600_000, ..LockTimes::default() }
+    LockTimes { refresh_ms: 24 * 60_000, ..LockTimes::default() }
 }
 
 fn lock_clock(t: &mut T) {
@@ -185,39 +194,86 @@ fn lock_clock(t: &mut T) {
     pass_ms(20 * 60_000);
     t.check("lock clock: ... and the time counts from that refresh", state.check().is_ok() && state.held());
     drop(g);
-    // another holder's fresh lock object beside ours: it took the repository
+    // a newcomer's lock object beside ours (it listed before ours was there, wrote its own,
+    // will see ours and give up): no sign of a takeover, the holder keeps the lock
     let (room, state, g) = take();
     room.objs.lock().insert(String::from("00aa11bb"), SERVER_S.load(Ordering::SeqCst));
     pass_ms(6 * 60_000);
-    t.check("lock clock: another holder's fresh lock object beside ours: lost", g.is_ok() && matches!(state.refresh(), Err(CasError::InUse)));
-    t.check("lock clock: ... its object left alone, ours removed", room.time_of("00aa11bb").is_some() && room.ours().is_none());
+    t.check("lock clock: a newcomer's lock object beside ours (one that gives up): still held", g.is_ok() && state.refresh().is_ok() && state.held() && room.ours().is_some());
     drop(g);
+    // ours stale by the server's clock (its clock jumped ahead): somebody may have taken it
+    let (room, state, g) = take();
+    SERVER_S.fetch_add(31 * 60, Ordering::SeqCst);
+    pass_ms(6 * 60_000);
+    t.check("lock clock: our own lock object stale by the server's clock: lost", g.is_ok() && matches!(state.refresh(), Err(CasError::InUse)) && state.lost() && room.ours().is_none());
+    drop(g);
+    // a lock write that reached the server but failed: no object of nobody's is left
+    let room = Arc::new(MemRoom::default());
+    room.fail_write.store(true, Ordering::SeqCst);
+    let g = rlock::acquire(&LockState::with_clock(fake_clock), room.clone(), clock_times());
+    t.check(&format!("lock clock: a lock write that reached the server, then failed: not taken, no object left ({} left)", room.objs.lock().len()), g.is_err() && room.objs.lock().is_empty());
+    drop(g);
+    // times that are not safe are refused before anything is written
+    let unsafe_times = [
+        ("lost_ms not before stale_s", LockTimes { stale_s: 60, refresh_ms: 1000, check_ms: 1000, lost_ms: 60_000 }),
+        ("check_ms after lost_ms", LockTimes { stale_s: 1800, refresh_ms: 100, check_ms: 60_000, lost_ms: 800 }),
+        ("refresh_ms 0", LockTimes { stale_s: 1800, refresh_ms: 0, check_ms: 600, lost_ms: 800 }),
+        ("refresh_ms not before lost_ms", LockTimes { stale_s: 1800, refresh_ms: 900, check_ms: 600, lost_ms: 800 }),
+    ];
+    for (what, times) in unsafe_times {
+        let room = Arc::new(MemRoom::default());
+        let g = rlock::acquire(&LockState::new(), room.clone(), times);
+        t.check(&format!("lock times: {}: refused, nothing written", what), matches!(g, Err(CasError::Io(_))) && room.writes.load(Ordering::SeqCst) == 0);
+    }
+    t.check("lock times: the defaults and short() are valid", LockTimes::default().valid() && short().valid() && clock_times().valid());
 }
 
-/// coretest --lock-nothread (run by no_thread under prlimit --nproc=1, where no thread can
-/// start): the lock is not taken and leaves no lock object behind
-pub fn nothread() -> i32 {
-    let room = Arc::new(MemRoom::default());
+/// lock objects in memory whose listing takes 160 KiB of stack (as a TLS handshake and an XML
+/// listing on the refresher thread may)
+#[derive(Default)]
+struct DeepRoom(MemRoom);
+
+impl LockRoom for DeepRoom {
+    fn locks(&self) -> CasResult<(Vec<(String, i64)>, i64)> {
+        let mut deep = [0u8; 160 * 1024];
+        core::hint::black_box(&mut deep);
+        deep[deep.len() - 1] = deep[0].wrapping_add(1);
+        core::hint::black_box(&deep);
+        self.0.locks()
+    }
+
+    fn write(&self, name: &str, body: &[u8]) -> CasResult<()> {
+        self.0.write(name, body)
+    }
+
+    fn remove(&self, name: &str) -> CasResult<()> {
+        self.0.remove(name)
+    }
+}
+
+/// coretest --lock-deep-stack (run by deep_stack): the refresher thread has room for a refresh
+/// that takes 160 KiB of stack (it had 64 KiB, and a stack overflow ends the process)
+pub fn deep_stack() -> i32 {
+    let room = Arc::new(DeepRoom::default());
     let state = LockState::new();
-    let g = rlock::acquire(&state, room.clone(), LockTimes::default());
-    let left = room.objs.lock().len();
-    let ok = matches!(g, Err(CasError::Io(_))) && left == 0 && !state.held();
-    plat::write_stdout(format!("nothread: {} ({:?}, {} lock objects left)\n", if ok { "ok" } else { "FAILED" }, g.as_ref().err(), left).as_bytes());
+    let g = rlock::acquire(&state, room.clone(), LockTimes { stale_s: 1800, refresh_ms: 50, check_ms: 1000, lost_ms: 60_000 });
+    plat::sleep_ms(400);
+    let writes = room.0.writes.load(Ordering::SeqCst);
+    let ok = g.is_ok() && writes >= 3 && state.held();
+    drop(g);
+    plat::write_stdout(format!("deepstack: {} ({} writes)\n", if ok { "ok" } else { "FAILED" }, writes).as_bytes());
     if ok { 0 } else { 1 }
 }
 
-// the refresher thread cannot start (prlimit lets the process start no thread): no lock
-fn no_thread(t: &mut T) {
-    if !cfg!(target_os = "linux") || plat::process::find("prlimit").is_none() {
-        plat::write_stdout(b"SKIP cas: lock without its thread: needs prlimit (Linux)\n");
-        return;
-    }
+/// run coretest itself (`args` after the program) -> its exit code and what it wrote
+fn run_self(prefix: &[&str], args: &[&str]) -> Option<(Option<i32>, String)> {
     let me = plat::args().first().cloned().unwrap_or_default();
-    let c = plat::process::Command { program: "prlimit", args: &["--nproc=1:1", "--", &me, "--lock-nothread"], cwd: None, env: &[] };
-    let Ok(mut ch) = c.spawn() else {
-        t.check("lock without its thread: prlimit starts", false);
-        return;
-    };
+    let mut all: Vec<&str> = prefix.to_vec();
+    all.push(&me);
+    all.extend_from_slice(args);
+    let (program, rest) = all.split_first()?;
+    let c = plat::process::Command { program, args: rest, cwd: None, env: &[] };
+    let mut ch = c.spawn().ok()?;
     let (mut out, mut buf) = (Vec::new(), [0u8; 4096]);
     let mut code = None;
     for _ in 0..2000 {
@@ -239,8 +295,39 @@ fn no_thread(t: &mut T) {
         }
         plat::sleep_ms(10);
     }
-    let text = String::from_utf8_lossy(&out);
-    t.check(&format!("lock without its thread (prlimit --nproc=1): not taken, no lock object left ({:?}: {})", code, text.trim()), code == Some(0) && text.contains("nothread: ok"));
+    Some((code, String::from(String::from_utf8_lossy(&out).trim())))
+}
+
+// the refresher thread does a whole request per refresh: room for 160 KiB of stack (in a child,
+// as an overflow ends the process)
+fn deep_stack_check(t: &mut T) {
+    let r = run_self(&[], &["--lock-deep-stack"]);
+    t.check(&format!("lock: the refresher thread has room for a deep refresh (160 KiB of stack) ({:?})", r), r.as_ref().is_some_and(|(code, text)| *code == Some(0) && text.contains("deepstack: ok")));
+}
+
+/// coretest --lock-nothread (run by no_thread under prlimit --nproc=1, where no thread can
+/// start): the lock is not taken and leaves no lock object behind
+pub fn nothread() -> i32 {
+    let room = Arc::new(MemRoom::default());
+    let state = LockState::new();
+    let g = rlock::acquire(&state, room.clone(), LockTimes::default());
+    let left = room.objs.lock().len();
+    let ok = matches!(g, Err(CasError::Io(_))) && left == 0 && !state.held();
+    plat::write_stdout(format!("nothread: {} ({:?}, {} lock objects left)\n", if ok { "ok" } else { "FAILED" }, g.as_ref().err(), left).as_bytes());
+    if ok { 0 } else { 1 }
+}
+
+// the refresher thread cannot start (prlimit lets the process start no thread): no lock
+fn no_thread(t: &mut T) {
+    if !cfg!(target_os = "linux") || plat::process::find("prlimit").is_none() {
+        plat::write_stdout(b"SKIP cas: lock without its thread: needs prlimit (Linux)\n");
+        return;
+    }
+    let Some((code, text)) = run_self(&["prlimit", "--nproc=1:1", "--"], &["--lock-nothread"]) else {
+        t.check("lock without its thread: prlimit starts", false);
+        return;
+    };
+    t.check(&format!("lock without its thread (prlimit --nproc=1): not taken, no lock object left ({:?}: {})", code, text), code == Some(0) && text.contains("nothread: ok"));
 }
 
 fn layout(t: &mut T, srv: &S3Srv) {

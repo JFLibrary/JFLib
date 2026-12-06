@@ -59,7 +59,7 @@ fn layout(t: &mut T, srv: &SftpSrv) {
 }
 
 fn short() -> LockTimes {
-    LockTimes { stale_s: 1800, refresh_ms: 100, check_ms: 60_000, lost_ms: 1500 }
+    LockTimes { stale_s: 1800, refresh_ms: 100, check_ms: 1000, lost_ms: 1500 }
 }
 
 fn locks(t: &mut T, srv: &SftpSrv) {

@@ -111,7 +111,7 @@ fn layout(t: &mut T, srv: &DavSrv) {
 }
 
 fn short() -> LockTimes {
-    LockTimes { stale_s: 2, refresh_ms: 100, check_ms: 60_000, lost_ms: 1500 }
+    LockTimes { stale_s: 2, refresh_ms: 100, check_ms: 1000, lost_ms: 1500 }
 }
 
 fn locks(t: &mut T, srv: &DavSrv) {
@@ -146,6 +146,10 @@ fn locks(t: &mut T, srv: &DavSrv) {
     t.check("dav lock: a renewal granted for less than lost_ms: lost, the next write is InUse", g.is_ok() && matches!(a.put(Kind::Snapshot, "g2", b"2"), Err(CasError::InUse)));
     drop(g);
     srv.set_grant(None);
+    // unsafe times are refused for the server's lock too, and the lock taken is given up
+    let g = ds(srv, p).with_lock_times(LockTimes { stale_s: 2, refresh_ms: 100, check_ms: 60_000, lost_ms: 1500 }).lock();
+    t.check(&format!("dav lock: unsafe times: the server's lock refused and given up ({:?})", g.as_ref().err()), matches!(g, Err(CasError::Io(_))) && !srv.locked(&format!("{}/LOCK", p)));
+    drop(g);
     // a server whose LOCK answer does not say for how long: no server lock (it might run out)
     srv.set_discovery(false);
     let g = ds(srv, p).lock();
