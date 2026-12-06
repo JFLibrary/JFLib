@@ -8,7 +8,10 @@ hits), swept shapes with time of impact, normal and contact point, overlap tests
 penetration depth and the nearest point; a kinematic character controller; static, kinematic and
 dynamic rigid bodies with friction, restitution and rolling resistance, ball, hinge, fixed, slider and
 distance joints with limits, motors and springs (enough for ragdolls), sleeping islands, continuous
-collision for fast bodies, contact and sensor events. It needs no GPU and no operating system: a game
+collision for fast bodies, contact and sensor events; wheeled vehicles on a dynamic body (wheels cast along
+their suspension, springs and dampers, a tyre model with slip and a friction ellipse, Ackermann steering, an
+engine, gears and brakes), and the bodies' motion reported to the character controller, which then is pushed
+and carried by them. It needs no GPU and no operating system: a game
 server runs it headless. It is plain Rust, without the standard library and without a line of
 `unsafe` code.
 

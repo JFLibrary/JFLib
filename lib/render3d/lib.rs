@@ -32,6 +32,10 @@
 //        set_time (billboards moved in a compute shader, sorted, one draw): particles.rs, particles.wgsl
 //   (G7h) Quality::of(&device): the GPU's class (GpuClass: Software, Low, Medium, High from the adapter's kind, vendor
 //        and name) and the defaults that follow, shadows and the scene's size, for an app's automatic settings (quality.rs)
+//   (GAME2 wave 1c, G7j) scene.set_terrain(Some(&TerrainDesc)), update_terrain(&source), invalidate_terrain(min, max): a
+//        heightfield as geometry clipmaps around the camera, levels of doubling spacing, their samples pulled from a
+//        TerrainSource as the camera moves, a morph towards each window's edge, four material layers blended by weights,
+//        in the camera's first pass and the sun's cascades (terrain.rs, terrain.wgsl)
 //
 // Conventions: reverse Z (depth 1 at the near plane, compare Greater, clear with DEPTH_CLEAR; a far plane
 // of f64::INFINITY is the default), right-handed world, faces counter-clockwise from outside, light in the
@@ -63,6 +67,7 @@ mod quality;
 mod scene;
 mod shadow;
 mod store;
+mod terrain;
 mod texture;
 
 pub(crate) use store::{Counts, Ids, Kind, Pool, slot};
@@ -73,6 +78,7 @@ pub use shadow::{CASCADES_MAX, Cascade, Shadows};
 pub use particles::{Emitter, EmitterId, ParticleBlend, ParticleShape};
 pub use post::{Antialias, Outline};
 pub use quality::{GpuClass, Quality};
+pub use terrain::{TERRAIN_BLOCK_MAX, TERRAIN_BLOCK_MIN, TERRAIN_LAYERS, TERRAIN_LEVELS_MAX, TerrainDesc, TerrainInfo, TerrainLayer, TerrainSource, TerrainUpdate};
 pub use scene::{Camera, FrameStats, Instance, InstanceId, Light, LightKind, ListInfo, ListKind, Scene, Sun, Tonemap, Transform, UploadInfo, Viewmodel};
 pub use texture::{CLASSES, CLASS_MAX, CLASS_MIN, Mip, Sampling, TextureData, TextureId, TextureInfo, TextureRef, Wrap, class_of, mip_chain};
 
@@ -145,6 +151,14 @@ pub const BLOCKS_WGSL: &str = include_str!("blocks.wgsl");
 /// (G7f) outlines and FXAA; the particles
 pub const POST_WGSL: &str = include_str!("post.wgsl");
 pub const PARTICLES_WGSL: &str = include_str!("particles.wgsl");
+/// (GAME2 wave 1c) the terrain's shaders: draw.wgsl with terrain.wgsl appended (they shade as the instances do)
+pub const TERRAIN_WGSL: &str = concat!(include_str!("draw.wgsl"), include_str!("terrain.wgsl"));
+#[cfg(not(target_arch = "wasm32"))]
+pub const VS_TERRAIN_SPV: &[u32] = spv::VS_TERRAIN;
+#[cfg(not(target_arch = "wasm32"))]
+pub const FS_TERRAIN_SPV: &[u32] = spv::FS_TERRAIN;
+#[cfg(not(target_arch = "wasm32"))]
+pub const VS_TERRAIN_DEPTH_SPV: &[u32] = spv::VS_TERRAIN_DEPTH;
 #[cfg(not(target_arch = "wasm32"))]
 pub const CULL_VM_SPV: &[u32] = spv::CULL_VM;
 #[cfg(not(target_arch = "wasm32"))]
@@ -617,6 +631,8 @@ pub struct Renderer {
     material_up_done: Cell<bool>,
     depth: Option<Texture>,
     depth_used: Cell<bool>,
+    /// (GAME2 wave 1c) the terrains' layout and pipelines, made with the first terrain
+    pub(crate) terrain: Option<alloc::boxed::Box<terrain::Pipelines>>,
 }
 
 struct Modules {
@@ -837,6 +853,7 @@ impl Renderer {
             material_up_done: Cell::new(true),
             depth: None,
             depth_used: Cell::new(false),
+            terrain: None,
             dev: dev.clone(),
             desc: *desc,
             multi,
@@ -907,6 +924,14 @@ impl Renderer {
 
     pub fn device(&self) -> &Device {
         &self.dev
+    }
+
+    /// (GAME2 wave 1c) the terrains' pipelines, made with the first terrain a scene prepares
+    pub(crate) fn terrain_pipelines(&mut self) -> Result<()> {
+        if self.terrain.is_none() {
+            self.terrain = Some(terrain::Pipelines::new(self)?);
+        }
+        Ok(())
     }
 
     /// what it was made with (G5e2: desc().encodes_srgb(), whether its fragment shaders encode sRGB)
@@ -1509,6 +1534,10 @@ impl Renderer {
         }
         e.copy_buffer(&f.stage, 0, &s.view.ubo, 0, VIEW_BYTES);
         e.copy_buffer(&f.stage, LIGHTS_AT, &s.lights, 0, LIGHTS_BYTES);
+        // (GAME2 wave 1c) the terrain's uniform block and patches
+        if let Some(t) = &s.terrain {
+            t.copies(e, s.slot);
+        }
         for k in 0..cascades {
             e.copy_buffer(&f.stage, CASCADE_AT + k as u64 * CASCADE_STRIDE, &s.cascades[k].ubo, 0, VIEW_BYTES);
         }
@@ -1655,6 +1684,10 @@ impl Renderer {
                 let layer = DepthAttachment { view: &self.shadow.layers[k], load: Load::Clear, clear: DEPTH_CLEAR, store: true, before: Layout::Sampled, after: Layout::Sampled };
                 e.begin_render(&RenderPassDesc { color: &[], depth: Some(layer) });
                 self.draw_shadow(e, s, &s.cascades[k]);
+                // (GAME2 wave 1c) the terrain casts
+                if let Some(t) = &s.terrain {
+                    t.draw(e, self, 1 + k, true);
+                }
                 e.end_render();
             }
             if let Some(ts) = ts {
@@ -1686,6 +1719,11 @@ impl Renderer {
         };
         e.begin_render(&RenderPassDesc { color: &[cat(0)], depth: Some(dat(0)) });
         self.draw_lists(e, s, &s.view, false);
+        // (GAME2 wave 1c) the terrain after the camera's first lists (what they cover it skips at the depth test), in the
+        // occlusion test's pyramid
+        if let Some(t) = &s.terrain {
+            t.draw(e, self, 0, false);
+        }
         // (G7f) the viewmodel, in front of the world (its depth 0.5 ..= 1); with phase 1 (it hides what lies behind it from
         // phase 2)
         if let Some(v) = vm {
