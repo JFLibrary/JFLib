@@ -625,7 +625,10 @@ beratend, Durchsetzen als Option.
   begann eine neue Zählung der Bytes unterwegs. Danach: Das Paket, das den Platz eines entschiedenen übernahm, gehörte
   zur Erholungsphase, die diese Entscheidung begann (die Grenze war die Nummer danach); die Schwelle für anhaltenden Stau
   hatte eine eigene Formel ohne die Untergrenze der Probe-Timeouts (jetzt 3 × `reliable::rto_us`); die Pause vor der
-  nächsten Runde von Proben lief ab dem Beginn der Runde statt ab der letzten Probe. Jedes hat eine Prüfung in `cc`. Die
+  nächsten Runde von Proben lief ab dem Beginn der Runde statt ab der letzten Probe; war ein Lauf von Verlusten anhaltender
+  Stau, fiel ein späterer Lauf (nach einem bestätigten Paket) mit weg, der die Schwelle noch nicht erreicht hatte. Jedes
+  hat eine Prüfung in `cc`. Ein Platz, den ein neues Paket übernimmt, legt keinen Verlust für den anhaltenden Stau mehr an
+  (der Eintrag passte nie und wuchs bis zum nächsten Blick). Die
   Fairness misst den Goodput mit den Köpfen der Pakete, Wiederholungen zählen nicht. Danach: Das neueste bestätigte Paket blieb nach einem vollen Umlauf der Bezugspunkt (ein
   Ack von 65 535 zählte 65 533 zu früh als verloren; es verfällt jetzt beim Schreiben, sobald es das Fenster verlässt).
   Im Test: Ein Paket auf der Leitung behält die Abgangszeit, die es bekam, als es an der Reihe war (eigene Prüfung), und
@@ -805,7 +808,7 @@ braucht rund 70 Pakete je Sekunde je Client, 300 lassen Luft für Stöße.
 | sim | 233 | der Kanal auf einem simulierten Netz mit virtueller Uhr (siehe unten) |
 | reliable | 53 | der zuverlässige Teilkanal auf demselben simulierten Netz (seit U10, siehe unten) |
 | frag | 170 | unzuverlässige Nachrichten in Stücken auf demselben simulierten Netz (seit U28a, siehe unten) |
-| cc | 71 | die Staukontrolle an einem Engpass gegen ein TCP Reno (seit U28b, siehe unten) |
+| cc | 73 | die Staukontrolle an einem Engpass gegen ein TCP Reno (seit U28b, siehe unten) |
 | nat | 66 | NAT-Traversal in einem simulierten Internet mit NATs (seit U28c, siehe unten) |
 | udp | 35 | Kanal über UDP auf Loopback (IPv4, IPv6): 2000 Echos bis 1200 Bytes, alle geliefert, Grenzen der Nutzlast, 12 zuverlässige Nachrichten bis 100 KB hin und zurück, 40 unzuverlässige von 1201 Bytes bis 64 KiB in Stücken hin und zurück, zwei `Host`s, die sich über einen `Server` als Rendezvous treffen (direkt und weitergeleitet, je eine Nachricht hin und zurück und 20 000 Bytes zuverlässig), ein `Host` mit kleinen Configs und einer Verbindung von 1400 Bytes (1000 Bytes kommen an, `core()` und `flush()` senden, an 0.0.0.0 die LAN-Adressen der Schnittstellen), Trennen, Stopp des Servers (`BYE_SHUTDOWN`), Clients ohne `poll` laufen ab, `max_connections`, fremde Protokoll-Id, der statische Schlüssel (der richtige verbindet und hat ein Echo, ein anderer endet mit `ServerKey`), niemand da (`ConnectTimeout`), die Berechtigungen (192.0.2.1 und 0.0.0.0:45678 abgelehnt) |
 | wschan | 26 | Kanal über WebSocket: 2000 Echos bis 8000 Bytes in Reihenfolge, 60 KB am Stück, 12 zuverlässige Nachrichten hin und zurück, Trennen; Nachrichten in Stücken an der Grenze der Warteschlangen (`NotConnected` vor `Connected` und nach dem Ende des WebSockets, bevor `poll` es meldet, `Size` statt `Backlog`, die größte passende hin und zurück); 12 UDP- und 12 WebSocket-Clients an einem Server mit je 200 Echos; falscher Pfad; Berechtigungen; der WebSocket-Typ von `netchan` gegen den Echo-Server von `netio` |
