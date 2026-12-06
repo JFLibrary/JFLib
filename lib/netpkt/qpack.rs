@@ -2,8 +2,9 @@
 // side, field sections with their Required Insert Count and Base, the encoder's and the decoder's
 // instructions, blocked streams
 //
-//   Encoder::new()                      set_peer(capacity, blocked) from the peer's SETTINGS
-//     encode(stream, fields, out) -> its encoder stream bytes (take_instructions); on_decoder(bytes)
+//   Encoder::new(max_capacity)          set_peer(capacity, blocked) from the peer's SETTINGS (once)
+//     encode(stream, fields, out): the field section into out; take_instructions() the encoder
+//     stream's bytes; on_decoder(bytes) the peer's decoder stream
 //   Decoder::new(capacity, blocked, max_list)
 //     on_encoder(bytes)   the peer's encoder stream; decode(stream, section) -> fields, or Blocked;
 //     unblocked() the streams whose sections can be read now; cancel(stream); take_instructions()
@@ -353,9 +354,6 @@ impl Decoder {
 
     fn encoder_bytes(&mut self, b: &[u8]) -> Result<(), QpackError> {
         let e = |why| err(QPACK_ENCODER_STREAM_ERROR, why);
-        if self.pending.len() + b.len() > self.max_capacity.max(4096) + 64 * 1024 {
-            return Err(e("an encoder instruction too long"));
-        }
         let mut buf = core::mem::take(&mut self.pending);
         buf.extend_from_slice(b);
         let mut at = 0;
@@ -368,7 +366,7 @@ impl Decoder {
                 let Some((idx, k)) = get_int(rest, 6).map_err(|_| e("an integer too long"))? else { break };
                 let Some((value, m)) = get_str(&rest[k..], 7, limit).map_err(|_| e("a value that cannot be read"))? else { break };
                 let name = if first & 0x40 != 0 {
-                    Vec::from(STATIC.get(idx as usize).ok_or(e("a static index past the table"))?.0.as_bytes())
+                    Vec::from(usize::try_from(idx).ok().and_then(|i| STATIC.get(i)).ok_or(e("a static index past the table"))?.0.as_bytes())
                 } else {
                     let abs = self.table.insert_count().checked_sub(1 + idx).ok_or(e("a dynamic index past the table"))?;
                     self.table.get(abs).ok_or(e("an evicted entry"))?.0.clone()
@@ -399,6 +397,11 @@ impl Decoder {
             };
             at += used;
         }
+        // whole instructions are taken however many come at once; what waits for its rest is one
+        // instruction, bounded
+        if buf.len() - at > self.max_capacity.max(4096) + 64 * 1024 {
+            return Err(e("an encoder instruction too long"));
+        }
         self.pending = buf.split_off(at);
         Ok(())
     }
@@ -420,7 +423,12 @@ impl Decoder {
 
     /// a field section of a stream (a section blocked before: `section` empty takes the kept one)
     pub fn decode(&mut self, stream: u64, section: &[u8]) -> Result<Decoded, QpackError> {
-        let kept = if section.is_empty() { self.blocked.remove(&stream).map(|(_, s)| s) } else { None };
+        // a section blocked before keeps the Required Insert Count it was read with: inserts
+        // since would wrap its encoded value to another one
+        let (kept_ric, kept) = match section.is_empty().then(|| self.blocked.remove(&stream)).flatten() {
+            Some((r, s)) => (Some(r), Some(s)),
+            None => (None, None),
+        };
         let section = kept.as_deref().unwrap_or(section);
         let e = |why| err(QPACK_DECOMPRESSION_FAILED, why);
         let (enc_ric, k) = get_int(section, 8).map_err(|_| e("an integer too long"))?.ok_or(e("a section cut short"))?;
@@ -429,7 +437,9 @@ impl Decoder {
         let (delta, k2) = get_int(rest, 7).map_err(|_| e("an integer too long"))?.ok_or(e("a section cut short"))?;
         let lines = &rest[k2..];
         // the Required Insert Count (4.5.1.1)
-        let ric = if enc_ric == 0 {
+        let ric = if let Some(r) = kept_ric {
+            r
+        } else if enc_ric == 0 {
             0
         } else {
             let me = max_entries(self.max_capacity);
@@ -485,7 +495,7 @@ impl Decoder {
                 // Indexed Field Line
                 let (idx, k) = int(b, 6)?;
                 let (n, v) = if first & 0x40 != 0 {
-                    let (n, v) = STATIC.get(idx as usize).ok_or(e("a static index past the table"))?;
+                    let (n, v) = usize::try_from(idx).ok().and_then(|i| STATIC.get(i)).ok_or(e("a static index past the table"))?;
                     (Vec::from(n.as_bytes()), Vec::from(v.as_bytes()))
                 } else {
                     dynamic(base.checked_sub(1 + idx).ok_or(e("a relative index past the Base"))?, &mut max_ref, &self.table)?
@@ -495,7 +505,7 @@ impl Decoder {
                 // Literal Field Line with Name Reference
                 let (idx, k) = int(b, 4)?;
                 let name = if first & 0x10 != 0 {
-                    Vec::from(STATIC.get(idx as usize).ok_or(e("a static index past the table"))?.0.as_bytes())
+                    Vec::from(usize::try_from(idx).ok().and_then(|i| STATIC.get(i)).ok_or(e("a static index past the table"))?.0.as_bytes())
                 } else {
                     dynamic(base.checked_sub(1 + idx).ok_or(e("a relative index past the Base"))?, &mut max_ref, &self.table)?.0
                 };

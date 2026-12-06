@@ -155,7 +155,8 @@ def node_side(t, tmp, plain, tls, ca, pki):
         except (ValueError, IndexError):
             got = {"error": r.stderr.decode()[-300:]}
         want = {"proto": "h2", "big": 2000000, "echo": True, "many": True, "empty": 204}
-        t.check(got == want, f"node client -> netio server ({name}): bodies both ways, 50 streams at once, 204", json.dumps(got))
+        # the process ended well too (output first and a failure after is no success)
+        t.check(r.returncode == 0 and got == want, f"node client -> netio server ({name}): bodies both ways, 50 streams at once, 204", f"status {r.returncode}: " + json.dumps(got))
     for name, extra, scheme, host in (("h2c", [], "http", "127.0.0.1"), ("TLS", [str(pki)], "https", "localhost")):
         port = free_port()
         srv = subprocess.Popen(["node", str(tmp / "server.js"), str(port)] + extra, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
@@ -165,10 +166,10 @@ def node_side(t, tmp, plain, tls, ca, pki):
             flags = ["--h2c"] if name == "h2c" else ["--ca", str(pki / "ca.pem")]
             r = run([str(CORETEST), "--h2-client", f"{scheme}://{host}:{port}/big"] + flags)
             want = f"200 3000000 {hashlib.sha256(b'a' * 3000000).hexdigest()} {'h2c' if name == 'h2c' else 'h2'}"
-            t.check(r.stdout.decode().strip() == want, f"netio client -> node server ({name}): 3 MB down", r.stdout.decode().strip())
+            t.check(r.returncode == 0 and r.stdout.decode().strip() == want, f"netio client -> node server ({name}): 3 MB down", f"status {r.returncode}: " + r.stdout.decode().strip())
             r = run([str(CORETEST), "--h2-client", f"{scheme}://{host}:{port}/echo", "--post", "1000000"] + flags)
             want = f"200 1000000 {hashlib.sha256(pattern(1000000)).hexdigest()}"
-            t.check(r.stdout.decode().startswith(want), f"netio client -> node server ({name}): 1 MB up and back", r.stdout.decode().strip())
+            t.check(r.returncode == 0 and r.stdout.decode().startswith(want), f"netio client -> node server ({name}): 1 MB up and back", f"status {r.returncode}: " + r.stdout.decode().strip())
         finally:
             srv.kill()
             srv.wait()

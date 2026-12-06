@@ -25,7 +25,7 @@ python tools/dnssec_check.py          # DNSSEC against delv (zones of the intern
 python tools/mdns_check.py            # netio::mdns against Avahi (getent through nss-mdns; avahi-browse, avahi-publish)
 python tools/ssh_check.py             # netio::ssh's client against OpenSSH's sshd, OpenSSH's ssh against netpkt::ssh's core, ssh-audit 3.9 (PyPI, 0.3 MB)
 python tools/h2_check.py              # netio's HTTP/2 against curl, Node's http2 (both ways), Python's hpack (PyPI, 0.1 MB), h2spec (Docker, 32 MB)
-python tools/quic_check.py            # netio's QUIC and HTTP/3 against aioquic 1.9.2 (both ways; PyPI with pylsqpack, 14 MB), OpenSSL 3.5's s_client -quic, pylsqpack (QPACK both ways)
+python tools/quic_check.py            # netio's QUIC and HTTP/3 against aioquic 1.9.2 (both ways; PyPI with pylsqpack 1.1.3, pinned, into build/py-aioquic: delete it for a fresh install; 14 MB), OpenSSL 3.5's s_client -quic, pylsqpack (QPACK both ways)
 python tools/ws_check.py --autobahn   # netio::ws (permessage-deflate on) against Node's ws, Python's websockets, the Autobahn|Testsuite 25.10.1 (Docker, 390 MB)
 python tools/jp2_check.py             # SerenityOS @ 835d22663feb: its JPEG 2000 test images (49 files, 1.4 MB): lib/img_jp2
 python tools/jbig2_check.py           # SerenityOS @ 835d22663feb: its JBIG2 test files (111 + 5 images, 2.4 MB): lib/img_jbig2
@@ -769,8 +769,8 @@ come from PyPI into `build/py-aioquic` (wheels only) and run with `python -I`; t
 
 | Part | Cases |
 | --- | --- |
-| aioquic | aioquic's client against netio's server: 5 MB, 1 byte and 100 KB; 20 streams at once; a resumption; 0-RTT (taken); a key update during 2 MB; a new connection ID during 500 KB; ChaCha20-Poly1305 only; all through a server that sends a Retry first as well. aioquic's server against netio's client (`coretest --quic-client`): 5 MB, a resumption, 0-RTT (taken), a key update, a migration to a new local port, through aioquic's Retry |
-| openssl | OpenSSL 3.5's `s_client -quic` against netio's server: QUICv1 with ALPN hq-interop and a request, the certificate checked |
+| aioquic | aioquic's client against netio's server: 5 MB, 1 byte and 100 KB; 20 streams at once; a resumption; 0-RTT (taken); a key update during 2 MB; a new connection ID during 500 KB; ChaCha20-Poly1305 only; through a server that sends a Retry first only the plain transfer (5 MB, 1 byte, 100 KB). aioquic's server against netio's client (`coretest --quic-client`): 5 MB, a resumption, 0-RTT (taken), a key update, a migration to a new local port; through aioquic's Retry only a plain transfer (100 KB, 1 KB) -- resumption, 0-RTT, key updates and migration run without Retry |
+| openssl | OpenSSL 3.5's `s_client -quic -adv` against netio's server: QUICv1 with ALPN hq-interop, the certificate checked, `GET /1000` with the stream's FIN (`{fin}`) and its 1000 bytes back |
 | h3 | aioquic's HTTP/3 client against netio's HTTP/3 server (3 MB, an empty body, 100 B, 50 KB; headers of 300 bytes that QPACK's dynamic table takes); aioquic's HTTP/3 server against netio's client (2 MB, an empty body, 777 B) |
 | qpack | pylsqpack and netpkt::qpack through each other (`coretest --qpack-tool`, line by line), a table of 4096 bytes and 16 blocked streams, 400 random header lists each way and seed: repeats, long values that evict, sections that come before their inserts and in shuffled order, the decoder's acknowledgments back to the encoder |
 

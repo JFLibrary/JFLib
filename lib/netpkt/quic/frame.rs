@@ -316,7 +316,23 @@ pub fn put(out: &mut Vec<u8>, f: &Frame) {
     match f {
         Frame::Padding(n) => out.resize(out.len() + n, 0),
         Frame::Ping => put_varint(out, PING),
-        Frame::Ack { ranges, delay, .. } => put_ack(out, ranges, *delay),
+        Frame::Ack { ranges, delay, ecn } => {
+            // ACK_ECN with its three counts when it has them (this side sends none of its own)
+            match ecn {
+                Some(c) => {
+                    let mut b = Vec::new();
+                    put_ack(&mut b, ranges, *delay);
+                    if !b.is_empty() {
+                        put_varint(out, ACK_ECN);
+                        out.extend_from_slice(&b[1..]);
+                        for v in c {
+                            put_varint(out, *v);
+                        }
+                    }
+                }
+                None => put_ack(out, ranges, *delay),
+            }
+        }
         Frame::ResetStream { id, code, final_size } => {
             put_varint(out, RESET_STREAM);
             put_varint(out, *id);

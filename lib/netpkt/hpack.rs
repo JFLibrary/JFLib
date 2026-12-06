@@ -457,10 +457,19 @@ impl Decoder {
             }
             started = true;
             let field = if b & 0x80 != 0 {
-                // indexed (6.1)
+                // indexed (6.1): its size from the table's entry first, a copy only for a list
+                // still within max_list (a bomb of references costs no copying)
                 let i = r.int(7)?;
                 let (n, v) = self.table.get(i)?;
-                Field::new(n, v)
+                list = list.saturating_add(n.len() + v.len() + 32);
+                if list > self.max_list {
+                    over = true;
+                    out.clear();
+                }
+                if !over {
+                    out.push(Field::new(n, v));
+                }
+                continue;
             } else {
                 // a literal (6.2): with incremental indexing (01), never indexed (0001) or
                 // without (0000)

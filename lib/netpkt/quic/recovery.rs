@@ -42,11 +42,12 @@ pub enum Sent {
     HandshakeDone,
     /// a NEW_TOKEN's token (sent again when its packet is lost)
     NewToken(Vec<u8>),
-    /// the largest packet number its ACK frame acknowledged (ACKs of ACKs prune the ranges)
-    Ack(u64),
+    /// the ranges its ACK frame reported (an ACK of it: they need no ACK any more)
+    Ack(Vec<(u64, u64)>),
     Ping,
-    /// a probe of a larger datagram size (its loss is no congestion)
-    MtuProbe(usize),
+    /// a probe of a larger datagram size (its loss is no congestion), and the path it went on
+    /// (Conn's path generation: an ACK after a move is not the new path's)
+    MtuProbe(usize, u64),
     PathChallenge,
 }
 
@@ -68,6 +69,12 @@ pub struct Space {
     pub loss_time: Option<u64>,
     pub last_ack_eliciting: Option<u64>,
     pub ack_eliciting_in_flight: usize,
+    /// persistent congestion across the losses of several ACKs and timers (RFC 9002 7.6.2):
+    /// the first ack-eliciting packet of the current run of lost ones (its number, when it
+    /// went), and the lowest packet acknowledged since that is above it (it breaks the run for
+    /// any loss above it)
+    pub run: Option<(u64, u64)>,
+    pub run_acked: Option<u64>,
 }
 
 /// what an ACK frame did
@@ -234,8 +241,50 @@ impl Space {
         if p.ack_eliciting {
             self.last_ack_eliciting = Some(p.time);
             self.ack_eliciting_in_flight += 1;
+        } else if self.sent.len() >= MAX_IN_FLIGHT_PACKETS {
+            // ACK-only packets are kept only for the ACKs of ACKs: a peer that acknowledges
+            // none of them does not make them pile up -- the oldest goes (ack-eliciting ones
+            // are bounded by the congestion window)
+            if let Some(old) = self.sent.iter().find(|(_, q)| !q.ack_eliciting).map(|(k, _)| *k) {
+                self.sent.remove(&old);
+            }
         }
         self.sent.insert(pn, p);
+    }
+
+    /// packets acknowledged: a run of losses is broken above the lowest of them
+    pub fn note_acked(&mut self, pns: &[u64]) {
+        if let Some((p0, _)) = self.run {
+            if let Some(a) = pns.iter().copied().filter(|a| *a > p0).min() {
+                self.run_acked = Some(self.run_acked.map_or(a, |r| r.min(a)));
+            }
+        }
+    }
+
+    /// lost packets (of one ACK or one timer) -> persistent congestion over this and earlier
+    /// losses (RFC 9002 7.6): two ack-eliciting packets sent after the first RTT sample more
+    /// than `duration` apart, none acknowledged between them
+    pub fn persistent_over(&mut self, lost: &[(u64, SentPacket)], first_sample: Option<u64>, duration: u64) -> bool {
+        let Some(first) = first_sample else { return false };
+        let mut el: Vec<(u64, u64)> = lost.iter().filter(|(_, p)| p.ack_eliciting && p.time > first).map(|(pn, p)| (*pn, p.time)).collect();
+        el.sort_unstable();
+        for (pn, time) in el {
+            match self.run {
+                Some((p0, t0)) if pn > p0 && self.run_acked.is_none_or(|a| a > pn) => {
+                    if time.saturating_sub(t0) > duration {
+                        self.run = None;
+                        self.run_acked = None;
+                        return true;
+                    }
+                }
+                Some((p0, _)) if pn <= p0 => {}
+                _ => {
+                    self.run = Some((pn, time));
+                    self.run_acked = None;
+                }
+            }
+        }
+        false
     }
 
     /// an ACK frame's ranges [low, high] (highest first) -> the packets newly acknowledged, and
@@ -312,6 +361,11 @@ impl Space {
 /// persistent congestion (RFC 9002 7.6): ack-eliciting packets lost over a period longer than
 /// (smoothed + max(4 var, 1 ms) + max_ack_delay) * 3 with none acknowledged between them, all
 /// sent after the first RTT sample
+pub fn persistent_duration(rtt: &Rtt, max_ack_delay: u64) -> u64 {
+    (rtt.pto_base() + max_ack_delay) * PERSISTENT_THRESHOLD
+}
+
+/// as persistent_over, within one batch of losses alone
 pub fn persistent(lost: &[(u64, SentPacket)], acked_pns: &[u64], rtt: &Rtt, max_ack_delay: u64) -> bool {
     let Some(first_sample) = rtt.first else { return false };
     let el: Vec<&(u64, SentPacket)> = lost.iter().filter(|(_, p)| p.ack_eliciting && p.time > first_sample).collect();

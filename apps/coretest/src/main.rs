@@ -346,6 +346,7 @@ fn server_modes(args: &[String]) -> Option<i32> {
     if let Some(u) = plat::arg_value("--quic-client") {
         return Some(quict::client(&u));
     }
+    #[cfg(not(target_os = "android"))]
     if let Some(u) = plat::arg_value("--h2-client") {
         return Some(h2t::client(&u));
     }

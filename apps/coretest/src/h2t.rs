@@ -86,6 +86,23 @@ fn h2_server_limits(t: &mut T) {
     h2c.h2c = true;
     let r = netio::Url::parse(&format!("http://localhost:{}/nocontent", plain.local_addr().port)).ok_or(netio::client::HttpError::Bad).and_then(|u| h2c.get(&u, &netio::http::Headers::new()));
     t.eq("a handler's 204 with a body: 204 without it (no content-length either)", r.map(|r| (r.status, r.body_bytes().len(), r.headers.get("content-length").is_none())).map_err(|e| format!("{}", e)), Ok((204, 0, true)));
+    let pp = plain.local_addr().port;
+    // a streamed answer: its head out before the producer's slow second piece
+    if let Some(h) = h2_client(t, pp, 3000) {
+        let f = netio::h2::request_fields("GET", "http", "localhost", "/slowstream", &netio::http::Headers::new());
+        let deadline = Some(plat::time_us() + 500_000);
+        let head = h.open(&f, &[], deadline).and_then(|id| {
+            let r = h.head(id, deadline);
+            h.finish(id);
+            r
+        });
+        t.check("a streamed answer's head goes before its producer's next piece", head.is_ok_and(|(s, _)| s == 200));
+    }
+    // a caller's Content-Length that is not the body's: the body's goes
+    let mut hd = netio::http::Headers::new();
+    hd.add("Content-Length", "8");
+    let r = netio::Url::parse(&format!("http://localhost:{}/echo", pp)).ok_or(netio::client::HttpError::Bad).and_then(|u| h2c.request("POST", &u, &hd, b"abc"));
+    t.eq("a POST whose Content-Length says 8 for 3 bytes: the body's length goes, echoed", r.map(|r| r.body_bytes().to_vec()).map_err(|e| format!("{}", e)), Ok(b"abc".to_vec()));
     plain.stop();
 }
 
@@ -110,6 +127,21 @@ pub(crate) fn handler(r: &netio::http::Request) -> netio::http::Response {
         "/empty" => Response::new(204),
         // a handler that gives a 204 a body: none goes
         "/nocontent" => Response { status: 204, headers: Headers::new(), body: Body::Bytes(b"oops!".to_vec()) },
+        // a streamed answer whose producer takes a second for its second piece: the head and
+        // the first piece go before
+        "/slowstream" => {
+            let mut n = 0u32;
+            Response { status: 200, headers: Headers::new(), body: Body::Stream { len: None, next: alloc::boxed::Box::new(move |out: &mut Vec<u8>| {
+                n += 1;
+                if n == 1 {
+                    out.extend_from_slice(b"first");
+                    return true;
+                }
+                plat::sleep_ms(1000);
+                out.extend_from_slice(b"second");
+                false
+            }) } }
+        }
         _ => Response::text(404, "no"),
     }
 }
@@ -152,7 +184,18 @@ pub fn client(url: &str) -> i32 {
     use netio::http::Headers;
     use plat::net::TcpStream;
     let Some(u) = netio::Url::parse(url) else { return 2 };
-    let ca = plat::arg_value("--ca").and_then(|f| plat::read_file(&f)).and_then(|b| netio::pem::decode_all(&String::from_utf8_lossy(&b), "CERTIFICATE").into_iter().next());
+    // --ca FILE: its CA or nothing (a file that does not read or hold one is an error, never
+    // Trust::Any); without --ca: Trust::Any
+    let ca = match plat::arg_value("--ca") {
+        Some(f) => match plat::read_file(&f).and_then(|b| netio::pem::decode_all(&String::from_utf8_lossy(&b), "CERTIFICATE").into_iter().next()).filter(|d| netio::x509::Cert::parse(d).is_some()) {
+            Some(der) => Some(der),
+            None => {
+                plat::write_stdout(format!("error --ca {}: no certificate read\n", f).as_bytes());
+                return 2;
+            }
+        },
+        None => None,
+    };
     let agreed: Arc<plat::sync::Mutex<String>> = Arc::new(plat::sync::Mutex::new(String::from("http/1.1")));
     let seen = agreed.clone();
     let mut c = Client::new().with_pool(Pool::new()).with_connector(Arc::new(move |url: &netio::Url, tcp: TcpStream| {
@@ -549,6 +592,14 @@ fn h2_refusals(t: &mut T) {
     t.eq("content-length +5, a HEADERS depending on its own stream: two resets", codes(&out, h2::RST_STREAM), alloc::vec![h2::PROTOCOL_ERROR; 2]);
     let ev = s.take_events();
     t.check("... the connection lives, the next request (its block naming the table's entries) taken", !s.dead() && codes(&out, h2::GOAWAY).is_empty() && ev.iter().any(|e| matches!(e, Event::Headers { stream: 5, fields, .. } if fields.iter().any(|f| f.value == b"in the table"))));
+    // PING ACKs are as much noise as PINGs: a flood of them ends the connection
+    let mut cfg = Config::default();
+    cfg.noise_budget = 10;
+    let mut s = raw_server(cfg);
+    for i in 0..20u64 {
+        s.push(&fr(h2::PING, 0x01, 0, &i.to_be_bytes()));
+    }
+    t.eq("a flood of PING ACKs: ENHANCE_YOUR_CALM", codes(&s.take_out(), h2::GOAWAY), alloc::vec![h2::ENHANCE_YOUR_CALM]);
     // past max_concurrent: refused
     let mut cfg = Config::default();
     cfg.max_concurrent = 2;
@@ -670,6 +721,7 @@ fn h2_fields(t: &mut T) {
     t.check("a pseudo-header in trailers", f(&[(":status", "200")], Kind::Trailers));
     t.check("a pseudo-header twice", f(&[(":method", "GET"), (":method", "GET"), (":scheme", "https"), (":path", "/")], Kind::Request));
     t.check("a field name with a parenthesis (not a token)", f(&[(":status", "200"), ("x(y)", "1")], Kind::Response));
+    t.eq("te: Trailers (the token in any case)", h2::check_fields(&fields(&[(":method", "GET"), (":scheme", "https"), (":path", "/"), ("te", "Trailers")]), Kind::Request), None);
     let mut te = netio::http::Headers::new();
     te.add("TE", "Trailers");
     let fl = netio::h2::request_fields("GET", "https", "a", "/", &te);
@@ -997,6 +1049,12 @@ fn h2_clocks(t: &mut T) {
 /// netio's H2Client: a silent server (TimedOut after timeout_ms, no deadline), the connection's
 /// window back from requests left unread, a server at its limit of streams (usable, open waits,
 /// finish frees), a write that blocks (a waiting request keeps its deadline)
+/// a listener for a test's own server (one that cannot bind is a failed check, not a skipped one)
+fn bound(t: &mut T, l: Option<plat::net::TcpListener>) -> Option<plat::net::TcpListener> {
+    t.check("HTTP/2 tests: a listener for a test server", l.is_some());
+    l
+}
+
 fn h2_client_waits(t: &mut T) {
     use netio::client::{Client, HttpError};
     use netio::h2::request_fields;
@@ -1006,7 +1064,7 @@ fn h2_client_waits(t: &mut T) {
     let local = |port: u16| SocketAddr::new(IpAddr::LOCALHOST_V4, port);
     let timed_out = |e: &HttpError| matches!(e, HttpError::Net(n) if n.kind == NetErrorKind::TimedOut);
     // a server that takes the connection and says nothing
-    if let Ok(l) = TcpListener::bind(&local(0)) {
+    if let Some(l) = bound(t, TcpListener::bind(&local(0)).ok()) {
         let port = l.local_addr().map_or(0, |a| a.port);
         let th = plat::thread_spawn(64 * 1024, alloc::boxed::Box::new(move || {
             if let Ok((s, _)) = l.accept() {
@@ -1050,7 +1108,7 @@ fn h2_client_waits(t: &mut T) {
     }
     plain.stop();
     // a server of one stream at a time: /now answered, /later never
-    if let Ok(l) = TcpListener::bind(&local(0)) {
+    if let Some(l) = bound(t, TcpListener::bind(&local(0)).ok()) {
         let port = l.local_addr().map_or(0, |a| a.port);
         let stop = Arc::new(core::sync::atomic::AtomicBool::new(false));
         let halt = stop.clone();
@@ -1124,7 +1182,7 @@ fn h2_client_waits(t: &mut T) {
     }
     // a server whose limit of streams is 0 and that sends a PING every 100 ms: a request waits
     // timeout_ms for a stream, however much else comes
-    if let Ok(l) = TcpListener::bind(&local(0)) {
+    if let Some(l) = bound(t, TcpListener::bind(&local(0)).ok()) {
         let port = l.local_addr().map_or(0, |a| a.port);
         let th = plat::thread_spawn(64 * 1024, alloc::boxed::Box::new(move || {
             let Ok((s, _)) = l.accept() else { return };
@@ -1154,34 +1212,42 @@ fn h2_client_waits(t: &mut T) {
             th.join();
         }
     }
-    // a server that grants every window and then reads nothing: one request's upload blocks in
-    // its write, another request keeps its deadline all the same
-    if let Ok(l) = TcpListener::bind(&local(0)) {
+    // one request's upload blocked in its write (a stream whose writes of a body piece stop until
+    // released, so it surely blocks): another request keeps its deadline all the same
+    if let Some(l) = bound(t, TcpListener::bind(&local(0)).ok()) {
         let port = l.local_addr().map_or(0, |a| a.port);
         let stop = Arc::new(core::sync::atomic::AtomicBool::new(false));
         let halt = stop.clone();
         let th = plat::thread_spawn(64 * 1024, alloc::boxed::Box::new(move || {
             let Ok((s, _)) = l.accept() else { return };
-            let mut hello = fr(h2::SETTINGS, 0, 0, &[0, 4, 0x7f, 0xff, 0xff, 0xff]);
-            hello.extend(fr(h2::WINDOW_UPDATE, 0, 0, &(0x7fff_ffffu32 - 65_535).to_be_bytes()));
-            let _ = s.write_all(&hello);
+            let _ = s.write_all(&fr(h2::SETTINGS, 0, 0, &[]));
             while !halt.load(core::sync::atomic::Ordering::Relaxed) {
                 plat::sleep_ms(20);
             }
             drop(s);
         }));
-        if let Some(h) = h2_client(t, port, 6000) {
+        let entered = Arc::new(core::sync::atomic::AtomicBool::new(false));
+        let open = Arc::new(core::sync::atomic::AtomicBool::new(false));
+        let gate = plat::net::TcpStream::connect(&local(port), 3000).ok().map(|tcp| Gate { tcp, entered: entered.clone(), open: open.clone() });
+        let h = gate.and_then(|g| netio::h2::H2Client::new(alloc::boxed::Box::new(g), 6000).ok());
+        t.check("HTTP/2 tests: an H2Client over the gated stream", h.is_some());
+        if let Some(h) = h {
             let up = request_fields("POST", "http", "localhost", "/up", &Headers::new());
             let get = request_fields("GET", "http", "localhost", "/get", &Headers::new());
             let writer = h.clone();
             let a = plat::thread_spawn(256 * 1024, alloc::boxed::Box::new(move || {
-                let body = alloc::vec![5u8; 32 << 20];
+                let body = alloc::vec![5u8; 1 << 20];
                 if let Ok(id) = writer.open(&up, &body, None) {
-                    let _ = writer.head(id, None);
+                    let _ = writer.head(id, Some(plat::time_us() + 1_000_000));
                     writer.finish(id);
                 }
             }));
-            plat::sleep_ms(700);
+            // the upload's thread in its blocked write
+            let mut waited = 0;
+            while !entered.load(core::sync::atomic::Ordering::Relaxed) && waited < 3000 {
+                plat::sleep_ms(10);
+                waited += 10;
+            }
             let t0 = plat::time_us();
             let deadline = Some(t0 + 500_000);
             let r = h.open(&get, &[], deadline).and_then(|id| {
@@ -1190,7 +1256,8 @@ fn h2_client_waits(t: &mut T) {
                 r
             });
             let ms = (plat::time_us() - t0) / 1000;
-            t.check("one request's write blocked: another keeps its deadline (TimedOut after 500 ms)", r.as_ref().err().is_some_and(|e| timed_out(&e.0)) && ms < 1500);
+            t.check("one request's write blocked: another keeps its deadline (TimedOut after 500 ms)", entered.load(core::sync::atomic::Ordering::Relaxed) && r.as_ref().err().is_some_and(|e| timed_out(&e.0)) && ms < 1500);
+            open.store(true, core::sync::atomic::Ordering::Relaxed);
             stop.store(true, core::sync::atomic::Ordering::Relaxed);
             if let Some(a) = a {
                 a.join();
@@ -1201,5 +1268,35 @@ fn h2_client_waits(t: &mut T) {
         if let Some(th) = th {
             th.join();
         }
+    }
+}
+
+/// a TCP stream whose writes of 8 KiB and more (a body's pieces, not a preface or a head) stop
+/// until `open`, saying so in `entered`: a write that surely blocks
+struct Gate {
+    tcp: plat::net::TcpStream,
+    entered: Arc<core::sync::atomic::AtomicBool>,
+    open: Arc<core::sync::atomic::AtomicBool>,
+}
+
+impl netio::Stream for Gate {
+    fn read(&self, buf: &mut [u8]) -> plat::net::NetResult<usize> {
+        self.tcp.read(buf)
+    }
+    fn write_all(&self, buf: &[u8]) -> plat::net::NetResult<()> {
+        if buf.len() >= 8 * 1024 {
+            self.entered.store(true, core::sync::atomic::Ordering::Relaxed);
+            while !self.open.load(core::sync::atomic::Ordering::Relaxed) {
+                plat::sleep_ms(5);
+            }
+        }
+        self.tcp.write_all(buf)
+    }
+    fn set_timeouts(&self, read_ms: Option<u32>, write_ms: Option<u32>) {
+        self.tcp.set_read_timeout(read_ms);
+        self.tcp.set_write_timeout(write_ms);
+    }
+    fn shutdown(&self) {
+        let _ = self.tcp.shutdown_write();
     }
 }

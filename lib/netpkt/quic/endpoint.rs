@@ -183,8 +183,9 @@ pub fn unknown(d: &[u8], from: &Addr, policy: &Policy, now_ms: u64, random: [u8;
                 Some(TokenKind::New) => Action::Accept(first(h.dcid, false, true)),
                 // a Retry token that does not hold (expired, another address): the client took a
                 // Retry already and would ignore a second one -- INVALID_TOKEN at once instead
-                // of its handshake timing out (RFC 9000 8.1.2)
-                None if policy.retry && h.token.first() == Some(&b'R') => Action::Answer(initial_close(h.dcid, h.scid, &random[8..8 + CID_LEN], INVALID_TOKEN)),
+                // of its handshake timing out (RFC 9000 8.1.2), whatever the policy says now (a
+                // server that asked for Retry when its table was full may not now)
+                None if h.token.first() == Some(&b'R') => Action::Answer(initial_close(h.dcid, h.scid, &random[8..8 + CID_LEN], INVALID_TOKEN)),
                 None if policy.retry => {
                     let mut scid = [0u8; CID_LEN];
                     scid.copy_from_slice(&random[8..8 + CID_LEN]);

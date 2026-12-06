@@ -300,8 +300,9 @@ pub struct Conn {
     resets_left: i64,
     noise_left: i64,
     dead: bool,
-    /// frames read whole
+    /// frames read whole, header blocks begun
     frames: u64,
+    blocks: u64,
 }
 
 /// a frame's bytes
@@ -369,7 +370,8 @@ pub fn check_fields(fields: &[Field], kind: Kind) -> Option<&'static str> {
             if [&b"connection"[..], b"proxy-connection", b"keep-alive", b"transfer-encoding", b"upgrade"].contains(&&f.name[..]) {
                 return Some("a connection-specific field");
             }
-            if f.name == b"te" && f.value != b"trailers" {
+            // the token trailers in any case (RFC 9110 5.6.2: tokens are case-insensitive)
+            if f.name == b"te" && !f.value.eq_ignore_ascii_case(b"trailers") {
                 return Some("te other than trailers");
             }
         }
@@ -478,6 +480,7 @@ impl Conn {
             noise_left: noise,
             dead: false,
             frames: 0,
+            blocks: 0,
             cfg,
         }
     }
@@ -568,6 +571,12 @@ impl Conn {
     /// a header block waits for its CONTINUATIONs
     pub fn in_block(&self) -> bool {
         self.block.is_some()
+    }
+
+    /// the stream of the header block that waits for its CONTINUATIONs, and how many header
+    /// blocks began before it (a new block has another count, even on the same stream)
+    pub fn block_id(&self) -> Option<(u32, u64)> {
+        self.block.as_ref().map(|b| (b.stream, self.blocks))
     }
 
     fn is_own(&self, id: u32) -> bool {
@@ -795,6 +804,7 @@ impl Conn {
             b = &b[5..];
         }
         let block = Block { stream: id, bytes: b.to_vec(), end: flags & END_STREAM != 0, frames: 1, self_dep };
+        self.blocks += 1;
         if block.bytes.len() > self.cfg.max_header_list as usize {
             return self.fail(ENHANCE_YOUR_CALM, "a header block larger than allowed");
         }
@@ -1032,11 +1042,15 @@ impl Conn {
         }
         let mut d = [0u8; 8];
         d.copy_from_slice(p);
+        // an ACK is as much noise as a PING (it carries no work either): both count
+        self.noise();
+        if self.dead {
+            return;
+        }
         if flags & ACK != 0 {
             self.events.push_back(Event::Pong(d));
         } else {
             frame(&mut self.tx, PING, ACK, 0, &d);
-            self.noise();
         }
     }
 

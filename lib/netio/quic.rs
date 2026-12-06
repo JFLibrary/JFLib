@@ -158,7 +158,7 @@ pub(crate) struct Inner<P> {
     sock: Mutex<Arc<UdpSocket>>,
     v6: bool,
     stop: AtomicBool,
-    timeout_ms: u32,
+    pub(crate) timeout_ms: u32,
 }
 
 impl<P: Proto> Inner<P> {
@@ -231,7 +231,12 @@ impl<P: Proto> Inner<P> {
 
     /// a wait's end: timeout_ms from now (0: none), or the deadline when it comes sooner
     pub(crate) fn until(&self, deadline: Option<u64>) -> Option<u64> {
-        let t = (self.timeout_ms > 0).then(|| now() + self.timeout_ms as u64 * 1000);
+        self.until_ms(deadline, self.timeout_ms)
+    }
+
+    /// as until with another timeout (a request's own, on a connection others share)
+    pub(crate) fn until_ms(&self, deadline: Option<u64>, ms: u32) -> Option<u64> {
+        let t = (ms > 0).then(|| now() + ms as u64 * 1000);
         match (deadline, t) {
             (Some(d), Some(t)) => Some(d.min(t)),
             (d, t) => d.or(t),
@@ -456,17 +461,16 @@ impl Connection {
         Ok(())
     }
 
-    /// a client: moves to the server's preferred address (RFC 9000 9.6) -> false: none
+    /// a client: moves to the server's preferred address (RFC 9000 9.6) -> false: none.  The
+    /// address is probed first from the same socket, all else stays on the path in use; its
+    /// answer moves the connection, none leaves it where it is
     pub fn migrate_to_preferred(&self) -> Result<bool, QuicError> {
         let mut st = self.inner.st.lock();
         let Some(p) = st.conn.preferred_address().cloned() else { return Ok(false) };
         let to = if self.inner.v6 && p.v6.1 != 0 { Addr::v6(p.v6.0, p.v6.1) } else if p.v4.1 != 0 { Addr::v4(p.v4.0, p.v4.1) } else { return Ok(false) };
-        let local = SocketAddr::new(if self.inner.v6 { IpAddr::V6([0; 16]) } else { IpAddr::UNSPECIFIED_V4 }, 0);
-        let sock = Arc::new(UdpSocket::bind(&local)?);
         if !st.conn.migrate_to_preferred(to, now()) {
             return Ok(false);
         }
-        *self.inner.sock.lock() = sock;
         self.inner.pump(&mut st);
         Ok(true)
     }
@@ -677,16 +681,22 @@ impl<P: Proto> Core<P> {
     }
 
     pub(crate) fn stop(&self) {
+        // the driver first: no connection comes after the table is taken
+        self.inner.stop.store(true, Ordering::Relaxed);
+        self.inner.accept_cv.notify_all();
+        if let Some(t) = self.thread.lock().take() {
+            t.join();
+        }
         let conns: Vec<Arc<Inner<P>>> = self.inner.table.lock().conns.values().cloned().collect();
         for c in conns {
             let mut st = c.st.lock();
             st.conn.conn_mut().close(0, b"server stopping", now());
             c.pump(&mut st);
-        }
-        self.inner.stop.store(true, Ordering::Relaxed);
-        self.inner.accept_cv.notify_all();
-        if let Some(t) = self.thread.lock().take() {
-            t.join();
+            // nobody drives it now: it is over for its handles (wait_closed, reads, writes)
+            st.closed.get_or_insert(QuicError::Closed { app: false, code: 0, reason: String::from("server stopped"), by_peer: false });
+            c.stop.store(true, Ordering::Relaxed);
+            drop(st);
+            c.cv.notify_all();
         }
     }
 }
@@ -791,10 +801,14 @@ impl<P: Proto> SrvInner<P> {
         }
         if !gone.is_empty() {
             let mut t = self.table.lock();
+            let mut over = Vec::new();
             for id in gone {
-                t.conns.remove(&id);
+                over.extend(t.conns.remove(&id));
                 t.by_cid.retain(|_, v| *v != id);
             }
+            drop(t);
+            // and from the queue of those not accepted yet (else it grows past max_conns)
+            self.accepted.lock().retain(|c| !over.iter().any(|o| Arc::ptr_eq(o, c)));
         }
         next
     }

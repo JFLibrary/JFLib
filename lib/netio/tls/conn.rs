@@ -2434,8 +2434,7 @@ impl Conn {
         self.send_hs(&m);
         self.app_secrets();
         self.wr = Some(self.cipher13(&self.s_ap)?);
-        let (suite, sap) = (self.suite, self.s_ap.clone());
-        self.q_secret(Level::App, true, suite, &sap);
+        self.q_secret_of(Level::App, true, |c| c.s_ap.as_slice());
         self.state = if self.early == Early::Accepted && self.quic.is_none() {
             State::ServerEarly
         } else if want_client {
@@ -3006,5 +3005,9 @@ impl netpkt::quic::Handshake for Conn {
 
     fn resumed(&self) -> bool {
         self.resumed
+    }
+
+    fn peer_certs(&self) -> Vec<Vec<u8>> {
+        self.peer.iter().map(|c| c.der.clone()).collect()
     }
 }

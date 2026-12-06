@@ -343,6 +343,18 @@ impl TlsStream {
         self.inner.write_all(&out).map_err(TlsError::Net)
     }
 
+    /// as flush, unless another thread is writing now: a reader never waits on a writer that
+    /// blocks (its deadline would pass); what it sealed meanwhile (a KeyUpdate's answer, an
+    /// alert) goes with the next flush, still in order
+    fn try_flush(&self) -> Result<(), TlsError> {
+        let Some(_g) = self.wlock.try_lock() else { return Ok(()) };
+        let out = self.conn.lock().take_out();
+        if out.is_empty() {
+            return Ok(());
+        }
+        self.inner.write_all(&out).map_err(TlsError::Net)
+    }
+
     /// run until the handshake is done
     fn handshake(&self) -> Result<(), TlsError> {
         let mut buf = alloc::vec![0u8; 16 * 1024 + 512];
@@ -500,7 +512,7 @@ impl Stream for TlsStream {
                 return Ok(0);
             }
             let r = self.conn.lock().feed(&raw[..n]);
-            let _ = self.flush(); // KeyUpdate answers, alerts
+            let _ = self.try_flush(); // KeyUpdate answers, alerts (not waiting on a writer)
             if let Err(e) = r {
                 *self.last_error.lock() = Some(e);
                 return Err(to_net(e));

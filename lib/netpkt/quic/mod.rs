@@ -166,6 +166,11 @@ pub trait Handshake: Send {
     fn early(&self) -> (Early, Option<Vec<u8>>);
     /// the handshake took a ticket
     fn resumed(&self) -> bool;
+    /// the peer's certificate chain as it came (DER, leaf first; empty: none, as from a client
+    /// that was not asked for one)
+    fn peer_certs(&self) -> Vec<Vec<u8>> {
+        Vec::new()
+    }
 }
 
 /// a handshake that failed: the TLS alert to send as CRYPTO_ERROR, and why; `transport`: a QUIC

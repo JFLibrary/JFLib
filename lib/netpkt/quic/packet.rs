@@ -247,7 +247,8 @@ pub fn version_negotiation(client_dcid: &[u8], client_scid: &[u8], versions: &[u
 
 /// the versions of a Version Negotiation packet's list (None: not a whole number of them)
 pub fn versions(list: &[u8]) -> Option<Vec<u32>> {
-    if list.len() % 4 != 0 {
+    // at least one version, whole ones (an empty list is no Version Negotiation)
+    if list.is_empty() || list.len() % 4 != 0 {
         return None;
     }
     Some(list.chunks(4).map(|c| u32::from_be_bytes([c[0], c[1], c[2], c[3]])).collect())

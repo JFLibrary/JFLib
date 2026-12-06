@@ -5,7 +5,8 @@
 //   H3Client::connect(addr, tls, options)   open(fields, body, deadline) -> stream;
 //                     head(id, deadline) -> (status, headers); body(id, max, deadline, sink);
 //                     finish(id); usable()  (the crate's client drives these)
-//   H3Server::start(addr, tls, cfg, handler, options)   local_addr(), stop()
+//   H3Server::start(addr, tls, cfg, handler, options)   local_addr(), stop(); start_with(...,
+//                     identify): the identity a client's certificate proves, as TCP's Wrap gives it
 //
 // The client: its thread reads the socket and keeps each stream's answer; a body is read from
 // the stream as the program takes it, so QUIC's windows bound what a server can send ahead.
@@ -32,7 +33,7 @@ use plat::sync::Mutex;
 use crate::client::HttpError;
 use crate::http::{Body, Headers, Request, Response};
 use crate::quic::{self as q, Core, Inner, Options, Proto, QuicError};
-use crate::server::{Handler, ServerConfig};
+use crate::server::{Handler, ServerConfig, MIN_BODY_RATE};
 use crate::tls;
 
 /// an answer as it comes (the client's)
@@ -40,6 +41,8 @@ use crate::tls;
 struct Rx {
     head: Option<(u16, Headers)>,
     reset: Option<u64>,
+    /// the request's own timeout (a client that took the shared connection with another one)
+    timeout_ms: u32,
 }
 
 /// HTTP/3 as netio::quic drives it: the core and what the program has not taken yet
@@ -49,11 +52,13 @@ pub(crate) struct H3 {
     /// a server's request heads in the order they came
     requests: VecDeque<(u64, Vec<Field>, bool)>,
     goaway: bool,
+    /// when a client's last request was finished (a pool's idle time counts from there)
+    idle_from: u64,
 }
 
 impl H3 {
     fn new(c: Conn) -> H3 {
-        H3 { h: core3::Conn::new(c, core3::Config::default()), rx: BTreeMap::new(), requests: VecDeque::new(), goaway: false }
+        H3 { h: core3::Conn::new(c, core3::Config::default()), rx: BTreeMap::new(), requests: VecDeque::new(), goaway: false, idle_from: plat::time_us() }
     }
 }
 
@@ -145,11 +150,17 @@ impl H3Client {
     /// a request: its head, then its body as the stream takes it.  Err with true: nothing of
     /// it reached the server (the connection ended, its GOAWAY): it may go again
     pub fn open(&self, fields: &[Field], body: &[u8], deadline: Option<u64>) -> Result<u64, (HttpError, bool)> {
+        self.open_timed(fields, body, deadline, self.inner.timeout_ms)
+    }
+
+    /// as open, the request's waits within its own timeout_ms (a client that took the shared
+    /// connection with another timeout than the one that made it)
+    pub fn open_timed(&self, fields: &[Field], body: &[u8], deadline: Option<u64>, timeout_ms: u32) -> Result<u64, (HttpError, bool)> {
         let id = self
             .inner
-            .wait_until(self.inner.until(deadline), |st| match st.conn.h.request(fields, body.is_empty()) {
+            .wait_until(self.inner.until_ms(deadline, timeout_ms), |st| match st.conn.h.request(fields, body.is_empty()) {
                 Ok(id) => {
-                    st.conn.rx.insert(id, Rx::default());
+                    st.conn.rx.insert(id, Rx { timeout_ms, ..Rx::default() });
                     Some(Ok(id))
                 }
                 Err(H3Error::StreamLimit) | Err(H3Error::Blocked) => None,
@@ -162,29 +173,36 @@ impl H3Client {
             })?;
         let mut off = 0;
         if !body.is_empty() {
+            let mut rejected = false;
             self.inner
-                .wait_until(self.inner.until(deadline), |st| match st.conn.h.send_body(id, &body[off..], true) {
+                .wait_until(self.inner.until_ms(deadline, timeout_ms), |st| match st.conn.h.send_body(id, &body[off..], true) {
                     Ok(n) => {
                         off += n;
                         (off == body.len()).then_some(Ok(()))
                     }
                     // the server answered before it took the whole body: its answer is read
                     Err(H3Error::Stopped) => Some(Ok(())),
-                    Err(_) => Some(Err(QuicError::Stream(netpkt::quic::StreamError::Unknown))),
+                    Err(_) => {
+                        // the server refused the request while its body went (as head says it)
+                        rejected = st.conn.rx.get(&id).and_then(|r| r.reset) == Some(core3::H3_REQUEST_REJECTED);
+                        Some(Err(QuicError::Stream(netpkt::quic::StreamError::Unknown)))
+                    }
                 })
                 .map_err(|e| {
                     // the request is given up: its stream and state go (the caller has no id)
                     self.finish(id);
-                    (http_err(e), false)
+                    (http_err(e), rejected)
                 })?;
         }
         Ok(id)
     }
 
-    /// the answer's head (1xx skipped); Err with true: the server refused the request
-    /// (H3_REQUEST_REJECTED, or the connection ended first): it may go again
+    /// the answer's head (1xx skipped); Err with true: it may go again -- the server refused the
+    /// request (H3_REQUEST_REJECTED: not processed), or the connection ended before any answer
+    /// (processed or not, nobody knows: only an idempotent request should go again)
     pub fn head(&self, id: u64, deadline: Option<u64>) -> Result<(u16, Headers), (HttpError, bool)> {
-        let r = self.inner.wait_until(self.inner.until(deadline), |st| match st.conn.rx.get_mut(&id) {
+        let quiet = self.timeout_of(id);
+        let r = self.inner.wait_until(self.inner.until_ms(deadline, quiet), |st| match st.conn.rx.get_mut(&id) {
             None => Some(Err(QuicError::Stream(netpkt::quic::StreamError::Unknown))),
             Some(rx) => {
                 if let Some(h) = rx.head.take() {
@@ -204,13 +222,19 @@ impl H3Client {
     }
 
     /// the body to `sink` as it comes (at most `max` bytes) -> its length
+    /// the timeout of stream id's request
+    fn timeout_of(&self, id: u64) -> u32 {
+        self.inner.st.lock().conn.rx.get(&id).map_or(self.inner.timeout_ms, |r| r.timeout_ms)
+    }
+
     pub fn body(&self, id: u64, max: u64, deadline: Option<u64>, sink: &mut dyn FnMut(&[u8]) -> bool) -> Result<u64, HttpError> {
+        let quiet = self.timeout_of(id);
         let mut total = 0u64;
         let mut buf = alloc::vec![0u8; 64 * 1024];
         loop {
             let (n, end) = self
                 .inner
-                .wait_until(self.inner.until(deadline), |st| {
+                .wait_until(self.inner.until_ms(deadline, quiet), |st| {
                     let now = plat::time_us();
                     if st.conn.rx.get(&id).is_some_and(|r| r.reset.is_some()) {
                         return Some(Err(QuicError::Stream(netpkt::quic::StreamError::Reset(0))));
@@ -241,7 +265,16 @@ impl H3Client {
         if st.conn.rx.remove(&id).is_some() {
             st.conn.h.release(id, core3::H3_REQUEST_CANCELLED);
         }
+        if st.conn.rx.is_empty() {
+            st.conn.idle_from = plat::time_us();
+        }
         self.inner.pump(&mut st);
+    }
+
+    /// since when no request is open on it (None: one is)
+    pub fn idle_since(&self) -> Option<u64> {
+        let st = self.inner.st.lock();
+        st.conn.rx.is_empty().then_some(st.conn.idle_from)
     }
 }
 
@@ -265,10 +298,21 @@ pub struct H3Server {
     stop: Arc<AtomicBool>,
 }
 
+/// the identity a client's certificate chain proves (leaf first) -> Request::client_id, as a
+/// TCP server's Wrap gives it (tls::ServerConfig::client_auth asks for the certificate)
+pub type Identify = Arc<dyn Fn(&[crate::x509::Cert]) -> Option<String> + Send + Sync>;
+
 impl H3Server {
     /// a server on `addr` (UDP; port 0: any) for `tls` (its identity, tickets and 0-RTT; ALPN
-    /// becomes "h3"); `cfg`'s max_body, max_requests and write_ms hold as over TCP
-    pub fn start(addr: &SocketAddr, mut tls: tls::ServerConfig, cfg: ServerConfig, handler: Handler, options: Options) -> Result<H3Server, QuicError> {
+    /// becomes "h3"); `cfg`'s max_body, max_requests, read_ms and write_ms hold as over TCP (a
+    /// body at MIN_BODY_RATE after read_ms, write_ms without the answer moving on)
+    pub fn start(addr: &SocketAddr, tls: tls::ServerConfig, cfg: ServerConfig, handler: Handler, options: Options) -> Result<H3Server, QuicError> {
+        H3Server::start_with(addr, tls, cfg, handler, options, None)
+    }
+
+    /// as start; `identify` names a client by its certificate (Request::client_id; None: no
+    /// identity, as without client_auth)
+    pub fn start_with(addr: &SocketAddr, mut tls: tls::ServerConfig, cfg: ServerConfig, handler: Handler, options: Options, identify: Option<Identify>) -> Result<H3Server, QuicError> {
         tls.alpn = alloc::vec![String::from(core3::ALPN)];
         let core = Arc::new(Core::bind(addr, tls, options, H3::new)?);
         let stop = Arc::new(AtomicBool::new(false));
@@ -278,10 +322,10 @@ impl H3Server {
             Box::new(move || {
                 while !s2.load(Ordering::Relaxed) {
                     if let Some(inner) = c2.accept(200) {
-                        let (cfg, handler, stop) = (cfg.clone(), handler.clone(), s2.clone());
+                        let (cfg, handler, stop, identify) = (cfg.clone(), handler.clone(), s2.clone(), identify.clone());
                         let kept = inner.clone();
                         // no thread for it: the connection closes rather than hang unanswered
-                        if plat::thread_spawn(256 * 1024, Box::new(move || serve_conn(inner, cfg, handler, stop))).is_none() {
+                        if plat::thread_spawn(256 * 1024, Box::new(move || serve_conn(inner, cfg, handler, stop, identify))).is_none() {
                             let mut st = kept.st.lock();
                             st.conn.h.close(core3::H3_INTERNAL_ERROR, b"no worker", plat::time_us());
                             kept.pump(&mut st);
@@ -328,8 +372,10 @@ fn pseudo<'a>(fields: &'a [Field], name: &[u8]) -> Option<&'a str> {
 }
 
 /// one connection's requests in turn
-fn serve_conn(inner: Arc<Inner<H3>>, cfg: ServerConfig, handler: Handler, stop: Arc<AtomicBool>) {
+fn serve_conn(inner: Arc<Inner<H3>>, cfg: ServerConfig, handler: Handler, stop: Arc<AtomicBool>, identify: Option<Identify>) {
     let mut served = 0usize;
+    // the client's identity, once its handshake is done (its first request)
+    let mut client_id: Option<Option<String>> = None;
     let peer = {
         let st = inner.st.lock();
         q::from_addr(&st.conn.h.q.peer(), false)
@@ -353,7 +399,12 @@ fn serve_conn(inner: Arc<Inner<H3>>, cfg: ServerConfig, handler: Handler, stop: 
             inner.pump(&mut st);
             continue;
         }
-        answer(&inner, stream, fields, end, peer, &cfg, &handler);
+        if client_id.is_none() {
+            let certs: Vec<crate::x509::Cert> = inner.st.lock().conn.h.q.peer_certs().iter().filter_map(|d| crate::x509::Cert::parse(d)).collect();
+            client_id = Some(identify.as_ref().and_then(|f| if certs.is_empty() { None } else { f(&certs) }));
+        }
+        let id = client_id.clone().flatten();
+        answer(&inner, stream, fields, end, peer, id, &cfg, &handler);
         settle(&inner, stream);
         served += 1;
         if served >= cfg.max_requests {
@@ -377,18 +428,27 @@ fn settle(inner: &Inner<H3>, stream: u64) {
 
 /// writes a whole answer's body piece as the stream takes it -> false: the stream or the
 /// connection ended, or write_ms passed
+/// write_ms counts from the last piece the stream took (a long answer that keeps moving is not
+/// cut, as over TCP where each write has write_ms)
 fn send_all(inner: &Inner<H3>, stream: u64, data: &[u8], end: bool, cfg: &ServerConfig) -> bool {
     let mut off = 0;
-    let deadline = Some(plat::time_us() + cfg.write_ms as u64 * 1000);
-    inner
-        .wait_until(deadline, |st| match st.conn.h.send_body(stream, &data[off..], end) {
+    loop {
+        let deadline = Some(plat::time_us() + cfg.write_ms as u64 * 1000);
+        let r = inner.wait_until(deadline, |st| match st.conn.h.send_body(stream, &data[off..], end) {
+            Ok(0) if off < data.len() => None,
             Ok(n) => {
                 off += n;
-                (off == data.len()).then_some(Ok(()))
+                Some(Ok(()))
             }
             Err(_) => Some(Err(QuicError::Stream(netpkt::quic::StreamError::Unknown))),
-        })
-        .is_ok()
+        });
+        if r.is_err() {
+            return false;
+        }
+        if off == data.len() {
+            return true;
+        }
+    }
 }
 
 fn respond(inner: &Inner<H3>, stream: u64, fields: &[Field], end: bool, cfg: &ServerConfig) -> bool {
@@ -403,7 +463,7 @@ fn respond(inner: &Inner<H3>, stream: u64, fields: &[Field], end: bool, cfg: &Se
 }
 
 #[allow(clippy::too_many_arguments)]
-fn answer(inner: &Inner<H3>, stream: u64, fields: Vec<Field>, end: bool, peer: SocketAddr, cfg: &ServerConfig, handler: &Handler) {
+fn answer(inner: &Inner<H3>, stream: u64, fields: Vec<Field>, end: bool, peer: SocketAddr, client_id: Option<String>, cfg: &ServerConfig, handler: &Handler) {
     let method = String::from(pseudo(&fields, b":method").unwrap_or(""));
     let target = String::from(pseudo(&fields, b":path").unwrap_or(""));
     let Some(mut headers) = crate::h2::headers_of(&fields) else {
@@ -428,8 +488,11 @@ fn answer(inner: &Inner<H3>, stream: u64, fields: Vec<Field>, end: bool, peer: S
             inner.pump(&mut st);
         }
         let mut buf = alloc::vec![0u8; 64 * 1024];
-        let deadline = Some(plat::time_us() + cfg.read_ms as u64 * 1000);
+        // as over TCP: the body at MIN_BODY_RATE on average after a first read_ms (its clock
+        // moves with what came, not a fixed end for the whole body)
+        let start = plat::time_us();
         loop {
+            let deadline = Some(start + cfg.read_ms as u64 * 1000 + body.len() as u64 * 1_000_000 / MIN_BODY_RATE.max(1) as u64);
             let r = inner.wait_until(deadline, |st| match st.conn.h.read_body(stream, &mut buf, plat::time_us()) {
                 Ok((0, false)) => None,
                 Ok(r) => Some(Ok(r)),
@@ -447,7 +510,7 @@ fn answer(inner: &Inner<H3>, stream: u64, fields: Vec<Field>, end: bool, peer: S
             }
         }
     }
-    let req = Request { method: method.clone(), target, headers, body, peer: Some(peer), client_id: None };
+    let req = Request { method: method.clone(), target, headers, body, peer: Some(peer), client_id };
     let Response { status, mut headers, body } = handler(&req);
     let head = method == "HEAD";
     // 204 and 304 carry no content (RFC 9110 15.3.5, 15.4.5), whatever the handler gave, and a

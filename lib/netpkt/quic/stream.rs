@@ -200,6 +200,16 @@ impl SendStream {
         }
     }
 
+    /// every byte written so far acknowledged, the FIN too when it was written (a stream kept
+    /// open counts once its bytes are); a reset stream: its RESET_STREAM acknowledged
+    pub fn all_acked(&self) -> bool {
+        if self.reset.is_some() {
+            self.reset_acked
+        } else {
+            self.buf.is_empty() && (!self.fin || self.fin_acked)
+        }
+    }
+
     /// resets the stream with `code` -> the final size
     pub fn do_reset(&mut self, code: u64) -> u64 {
         let fs = self.sent_max;
@@ -259,6 +269,17 @@ impl RecvStream {
         if end > self.max {
             return Err(FLOW_CONTROL_ERROR);
         }
+        // the buffer's offsets as usize before anything changes (a window past what a 32-bit
+        // target can hold is a flow-control error, not a cut offset)
+        let keep = self.reset.is_none() && self.stop.is_none() && end > self.read;
+        let (skip, at, need) = if keep {
+            let skip = usize::try_from(self.read.saturating_sub(offset)).map_err(|_| FLOW_CONTROL_ERROR)?;
+            let at = usize::try_from(offset.max(self.read) - self.read).map_err(|_| FLOW_CONTROL_ERROR)?;
+            let need = usize::try_from(end - self.read).map_err(|_| FLOW_CONTROL_ERROR)?;
+            (skip, at, need)
+        } else {
+            (0, 0, 0)
+        };
         if fin {
             self.final_size = Some(end);
         }
@@ -268,14 +289,11 @@ impl RecvStream {
             return Ok(grew); // counted, not kept
         }
         // the part not read yet
-        if end > self.read {
-            let skip = self.read.saturating_sub(offset) as usize;
+        if keep {
             let s = offset.max(self.read);
-            let need = (end - self.read) as usize;
             if self.buf.len() < need {
                 self.buf.resize(need, 0);
             }
-            let at = (s - self.read) as usize;
             for (i, b) in data[skip..].iter().enumerate() {
                 self.buf[at + i] = *b;
             }
@@ -338,8 +356,9 @@ impl RecvStream {
         if fin {
             self.done_read = true;
         }
-        // the limit moves when half of the window is read
-        if self.final_size.is_none() && self.max - self.read < self.window / 2 {
+        // the limit moves when half of the window is read (a window of one byte: when it is used
+        // up; a window of 0 never)
+        if self.final_size.is_none() && self.max - self.read < (self.window / 2).max(self.window.min(1)) {
             self.max = self.read + self.window;
             self.max_pending = true;
         }

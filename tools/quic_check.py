@@ -31,6 +31,8 @@ import socket
 import subprocess
 import sys
 import tempfile
+import threading
+import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -65,18 +67,24 @@ def digest(n):
     return hashlib.sha256(pattern(n)).hexdigest()
 
 
-def start(args, ready="ready"):
-    """a server on a free UDP port (its first line says ready) -> (process, port)"""
+def start(args, ready="ready", wait=20):
+    """a server on a free UDP port (its first line says ready, within `wait` seconds) ->
+    (process, port); its stderr goes to a file (a pipe nobody reads could fill and stop it)"""
     for _ in range(3):
         port = free_udp_port()
-        p = subprocess.Popen([a.replace("PORT", str(port)) for a in args], stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
-        line = p.stdout.readline().strip()
+        err = tempfile.TemporaryFile(mode="w+")
+        p = subprocess.Popen([a.replace("PORT", str(port)) for a in args], stdout=subprocess.PIPE, stderr=err, text=True)
+        box = []
+        reader = threading.Thread(target=lambda: box.append(p.stdout.readline()), daemon=True)
+        reader.start()
+        reader.join(wait)
+        line = (box[0] if box else "").strip()
         if line.startswith(ready):
             return p, port
         p.kill()
         p.wait()
-        err = p.stderr.read()
-        print(f"  (server did not start: {line!r} {err[-500:]!r})")
+        err.seek(0)
+        print(f"  (server did not start: {line!r} {err.read()[-500:]!r})")
     return None, None
 
 
@@ -202,6 +210,15 @@ async def client(port, ca, mode, paths):
                 else:
                     out(p, await c.get(p))
         print("suite", c._quic.tls.key_schedule.cipher_suite.name if c._quic.tls.key_schedule else "?", flush=True)
+        # a resumption needs the ticket, which comes in a frame of its own: waited for (2 s)
+        if mode in ("resume", "early"):
+            for _ in range(40):
+                if tickets:
+                    break
+                await asyncio.sleep(0.05)
+    if mode in ("resume", "early") and not tickets:
+        print("no session ticket came", flush=True)
+        sys.exit(1)
     if mode in ("resume", "early") and tickets:
         c2 = cfg()
         c2.session_ticket = tickets[-1]
@@ -235,7 +252,9 @@ def ensure_aioquic():
     if (PY / "aioquic").is_dir():
         return True
     print("  (aioquic: installing from PyPI into build/py-aioquic, wheels only)")
-    r = subprocess.run([sys.executable, "-m", "pip", "install", "--quiet", "--only-binary", ":all:", "--target", str(PY), "aioquic"], capture_output=True, text=True)
+    # the versions of the documented runs (docs/EXTERNAL_SUITES.md); delete build/py-aioquic for
+    # them anew
+    r = subprocess.run([sys.executable, "-m", "pip", "install", "--quiet", "--only-binary", ":all:", "--target", str(PY), "aioquic==1.9.2", "pylsqpack==1.1.3"], capture_output=True, text=True)
     return r.returncode == 0
 
 
@@ -243,10 +262,12 @@ def lines(text):
     return [l.split() for l in text.splitlines() if l.strip()]
 
 
-def got_all(t, what, text, paths):
-    ls = {l[0]: l for l in lines(text) if l and l[0].startswith("/")}
-    ok = all(p in ls and ls[p][1] == str(int(p[1:])) and ls[p][2] == digest(int(p[1:])) for p in paths)
-    return t.check(ok, what, text[-400:])
+def got_all(t, what, r, paths):
+    """every path's length and digest in the output of the finished process r, and its exit
+    status 0 (a client that printed them and failed after is no success)"""
+    ls = {l[0]: l for l in lines(r.stdout) if l and l[0].startswith("/")}
+    ok = r.returncode == 0 and all(p in ls and ls[p][1] == str(int(p[1:])) and ls[p][2] == digest(int(p[1:])) for p in paths)
+    return t.check(ok, what, f"status {r.returncode}: " + (r.stdout + r.stderr)[-400:])
 
 
 def aioquic_side(t, tmp):
@@ -264,24 +285,24 @@ def aioquic_side(t, tmp):
         ca = tmp / "ca.pem"
         try:
             r = py("client", port, ca, "plain", "/5000000", "/1", "/100000")
-            got_all(t, "aioquic client: 5 MB, 1 byte, 100 KB" + tag, r.stdout + r.stderr, ["/5000000", "/1", "/100000"])
+            got_all(t, "aioquic client: 5 MB, 1 byte, 100 KB" + tag, r, ["/5000000", "/1", "/100000"])
             if retry:
                 continue
             paths = ["/%d" % (1000 * (i + 1)) for i in range(20)]
             r = py("client", port, ca, "parallel", *paths)
-            got_all(t, "aioquic client: 20 streams at once", r.stdout + r.stderr, paths)
+            got_all(t, "aioquic client: 20 streams at once", r, paths)
             r = py("client", port, ca, "resume", "/2000", "/3000")
-            got_all(t, "aioquic client: a resumption", r.stdout + r.stderr, ["/2000", "/3000"])
+            got_all(t, "aioquic client: a resumption", r, ["/2000", "/3000"])
             t.check("resumed True" in r.stdout, "aioquic client: the session was resumed", r.stdout[-300:])
             r = py("client", port, ca, "early", "/2000", "/4000")
-            got_all(t, "aioquic client: 0-RTT", r.stdout + r.stderr, ["/2000", "/4000"])
+            got_all(t, "aioquic client: 0-RTT", r, ["/2000", "/4000"])
             t.check("early True" in r.stdout, "aioquic client: the 0-RTT data was taken", r.stdout[-300:] + r.stderr[-300:])
             r = py("client", port, ca, "keyupdate", "/100000", "/2000000", "/3000")
-            got_all(t, "aioquic client: a key update during 2 MB", r.stdout + r.stderr, ["/100000", "/2000000", "/3000"])
+            got_all(t, "aioquic client: a key update during 2 MB", r, ["/100000", "/2000000", "/3000"])
             r = py("client", port, ca, "cid", "/1000", "/500000")
-            got_all(t, "aioquic client: a new connection ID during the transfer", r.stdout + r.stderr, ["/1000", "/500000"])
+            got_all(t, "aioquic client: a new connection ID during the transfer", r, ["/1000", "/500000"])
             r = py("client", port, ca, "chacha", "/1000", "/200000")
-            got_all(t, "aioquic client: ChaCha20-Poly1305 only", r.stdout + r.stderr, ["/1000", "/200000"])
+            got_all(t, "aioquic client: ChaCha20-Poly1305 only", r, ["/1000", "/200000"])
             t.check("CHACHA20" in r.stdout, "aioquic client: the suite was ChaCha20-Poly1305", r.stdout[-200:])
         finally:
             stop(srv)
@@ -298,20 +319,20 @@ def aioquic_side(t, tmp):
         try:
             if mode == "retry":
                 r = cli("/100000", "/1000")
-                got_all(t, "netio client: through aioquic's Retry", r.stdout, ["/100000", "/1000"])
+                got_all(t, "netio client: through aioquic's Retry", r, ["/100000", "/1000"])
                 continue
             r = cli("/5000000", "/1", "/300000")
-            got_all(t, "netio client: 5 MB, 1 byte, 300 KB from aioquic", r.stdout, ["/5000000", "/1", "/300000"])
+            got_all(t, "netio client: 5 MB, 1 byte, 300 KB from aioquic", r, ["/5000000", "/1", "/300000"])
             r = cli("/1000", "/2000", "--resume")
-            got_all(t, "netio client: a resumption at aioquic", r.stdout, ["/1000", "/2000"])
+            got_all(t, "netio client: a resumption at aioquic", r, ["/1000", "/2000"])
             t.check("resumed true" in r.stdout, "netio client: resumed", r.stdout[-200:])
             r = cli("/1000", "/2000", "--early")
-            got_all(t, "netio client: 0-RTT at aioquic", r.stdout, ["/1000", "/2000"])
+            got_all(t, "netio client: 0-RTT at aioquic", r, ["/1000", "/2000"])
             t.check("early Accepted" in r.stdout, "netio client: aioquic took the 0-RTT", r.stdout[-200:])
             r = cli("/100000", "/1000000", "/2000", "--keyupdate")
-            got_all(t, "netio client: a key update at aioquic", r.stdout, ["/100000", "/1000000", "/2000"])
+            got_all(t, "netio client: a key update at aioquic", r, ["/100000", "/1000000", "/2000"])
             r = cli("/100000", "/1000000", "/2000", "--migrate")
-            got_all(t, "netio client: a migration to a new port at aioquic", r.stdout, ["/100000", "/1000000", "/2000"])
+            got_all(t, "netio client: a migration to a new port at aioquic", r, ["/100000", "/1000000", "/2000"])
         finally:
             stop(srv)
 
@@ -324,17 +345,23 @@ def openssl_side(t, tmp):
     if not t.check(srv is not None, "netio's QUIC server starts (openssl)"):
         return
     try:
-        p = subprocess.Popen(["openssl", "s_client", "-quic", "-alpn", "hq-interop", "-connect", f"127.0.0.1:{port}", "-servername", "localhost", "-CAfile", str(tmp / "ca.pem"), "-verify_return_error"],
+        # -adv: {fin} ends the request's stream (stdin's end would close the connection, and
+        # netio's server reads a request to its stream's end)
+        p = subprocess.Popen(["openssl", "s_client", "-quic", "-adv", "-alpn", "hq-interop", "-connect", f"127.0.0.1:{port}", "-servername", "localhost", "-CAfile", str(tmp / "ca.pem"), "-verify_return_error"],
                              stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
         p.stdin.write(b"GET /1000\r\n")
         p.stdin.flush()
+        time.sleep(0.5)
+        p.stdin.write(b"{fin}\n")
+        p.stdin.flush()
+        time.sleep(2)
         try:
-            out, _ = p.communicate(timeout=3)
+            out, _ = p.communicate(timeout=5)
         except subprocess.TimeoutExpired:
-            p.stdin.close()
             p.kill()
             out, _ = p.communicate()
         text = out.decode(errors="replace")
+        t.check(pattern(1000) in out, "openssl s_client -quic: GET /1000 answered with its 1000 bytes", text[-300:])
         t.check("Verify return code: 0" in text, "openssl s_client -quic: the handshake and the certificate", text[-600:])
         t.check("ALPN protocol: hq-interop" in text and "Protocol: QUICv1" in text, "openssl s_client -quic: QUICv1 with ALPN hq-interop", text[-300:])
     finally:
@@ -349,7 +376,7 @@ def h3_side(t, tmp):
     if t.check(srv is not None, "netio's HTTP/3 server starts"):
         try:
             r = py("client", port, tmp / "ca.pem", "h3", "/3000000", "/0", "/100", "/50000")
-            got_all(t, "aioquic's HTTP/3 client: 3 MB, an empty body, 100 B, 50 KB", r.stdout + r.stderr, ["/3000000", "/0", "/100", "/50000"])
+            got_all(t, "aioquic's HTTP/3 client: 3 MB, an empty body, 100 B, 50 KB", r, ["/3000000", "/0", "/100", "/50000"])
             t.check(r.stdout.count("status 200") == 4, "aioquic's HTTP/3 client: status 200 each time", r.stdout[-300:])
         finally:
             stop(srv)
@@ -360,7 +387,8 @@ def h3_side(t, tmp):
     if t.check(srv is not None, "aioquic's HTTP/3 server starts"):
         try:
             r = subprocess.run([str(CORETEST), "--h3-client", f"https://localhost:{port}/2000000", "/0", "/777", "--ca", str(tmp / "pki" / "ca.pem")], capture_output=True, text=True, timeout=120)
-            got_all(t, "netio's HTTP/3 client at aioquic: 2 MB, an empty body, 777 B", r.stdout, ["/2000000", "/0", "/777"])
+            got_all(t, "netio's HTTP/3 client at aioquic: 2 MB, an empty body, 777 B", r, ["/2000000", "/0", "/777"])
+            t.check(r.stdout.count("status 200") == 3, "netio's HTTP/3 client at aioquic: status 200 each time", r.stdout[-300:])
         finally:
             stop(srv)
 
@@ -484,7 +512,10 @@ for i in range(400):
         if list(got2) != pending.pop(s2):
             bad2 += 1
     if dinstr:
-        ask("decoder %s" % dinstr.hex())
+        refused = [l for l in ask("decoder %s" % dinstr.hex()) if l.startswith("error")]
+        if refused:
+            bad2 += 1
+            print("decoder instructions refused, seed", sys.argv[3], "stream", sid, refused)
 bad2 += len(pending)
 print("netpkt->pylsqpack", 400, "lists", bad2, "bad")
 tool.stdin.close()
@@ -495,17 +526,19 @@ def qpack_side(t, tmp):
     side = tmp / "qpack_side.py"
     side.write_text(QPACK_SIDE)
     for seed in (1, 2):
-        r = subprocess.run([sys.executable, "-I", str(side), str(PY), str(CORETEST), str(seed)], capture_output=True, text=True, timeout=300)
+        r = subprocess.run([sys.executable, "-I", str(side), str(PY), str(CORETEST), str(seed)], capture_output=True, text=True, timeout=300, check=False)
         out = r.stdout + r.stderr
-        t.check("pylsqpack->netpkt 400 lists 0 bad" in out.replace(",", ""), f"QPACK: pylsqpack encodes, netpkt decodes (seed {seed})", out[-500:])
-        t.check("netpkt->pylsqpack 400 lists 0 bad" in out.replace(",", ""), f"QPACK: netpkt encodes, pylsqpack decodes (seed {seed})", out[-500:])
+        t.check(r.returncode == 0 and "pylsqpack->netpkt 400 lists 0 bad" in out.replace(",", ""), f"QPACK: pylsqpack encodes, netpkt decodes (seed {seed})", f"status {r.returncode}: " + out[-500:])
+        t.check(r.returncode == 0 and "netpkt->pylsqpack 400 lists 0 bad" in out.replace(",", ""), f"QPACK: netpkt encodes, pylsqpack decodes (seed {seed})", f"status {r.returncode}: " + out[-500:])
 
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--only")
+    ap.add_argument("--only", choices=["aioquic", "openssl", "h3", "qpack"])
     ap.add_argument("--no-python", action="store_true")
     a = ap.parse_args()
+    if a.no_python and a.only in ("aioquic", "h3", "qpack"):
+        ap.error(f"--only {a.only} needs Python's packages (not with --no-python)")
     if not CORETEST.exists():
         sys.exit("build/linux/coretest is missing: python build_rs.py app coretest --target linux")
     t = Tally()

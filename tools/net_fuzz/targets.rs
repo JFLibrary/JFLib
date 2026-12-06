@@ -1992,12 +1992,8 @@ pub fn targets(seed_dir: &str) -> Vec<(&'static str, Vec<Vec<u8>>, Fun)> {
                 frame::put(&mut out, &f);
                 let mut back = netpkt::quic::Rd::new(&out);
                 let again = frame::parse(&mut back);
-                // every frame as written; an ACK with all its ranges and its delay (its ECN counts
-                // are read, but this side writes none back: it sends no ECN)
-                match (&f, again.as_ref()) {
-                    (frame::Frame::Ack { ranges, delay, .. }, Ok(frame::Frame::Ack { ranges: r2, delay: d2, .. })) => assert!(ranges == r2 && delay == d2, "QUIC: an ACK whose ranges do not read back the same"),
-                    _ => assert_eq!(again.as_ref(), Ok(&f), "QUIC: a frame that does not read back the same"),
-                }
+                // every frame as written, an ACK with all its ranges and its ECN counts
+                assert_eq!(again.as_ref(), Ok(&f), "QUIC: a frame that does not read back the same");
             }
         })),
         // transport parameters (RFC 9000 18): refused or read; what is read encodes and reads back

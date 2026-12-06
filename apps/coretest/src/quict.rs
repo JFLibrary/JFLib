@@ -154,6 +154,35 @@ fn frames(t: &mut T) {
     let before = st.done();
     st.reset_acked = true;
     t.check("quic streams: a reset stream is done when its RESET_STREAM is acknowledged, not its FIN", !before && st.done());
+    // a receive window of one byte: read, it is renewed
+    let mut rs = netpkt::quic::stream::RecvStream::new(1);
+    let _ = rs.on_data(0, b"a", false);
+    let mut one = [0u8; 4];
+    let _ = rs.read(&mut one);
+    t.check("quic streams: a window of one byte, read: MAX_STREAM_DATA again", rs.max_pending && rs.max == 2);
+    // ACK-only packets the peer never acknowledges do not pile up
+    let mut sp = netpkt::quic::recovery::Space::default();
+    for pn in 0..(netpkt::quic::recovery::MAX_IN_FLIGHT_PACKETS as u64 + 100) {
+        sp.on_sent(pn, netpkt::quic::recovery::SentPacket { time: pn, size: 30, ack_eliciting: false, in_flight: false, frames: Vec::new() });
+    }
+    t.check("quic recovery: ACK-only packets kept at most MAX_IN_FLIGHT_PACKETS", sp.sent.len() <= netpkt::quic::recovery::MAX_IN_FLIGHT_PACKETS);
+    // persistent congestion over two losses (an ACK's, then a timer's) with none acknowledged
+    // between them; an acknowledged one between breaks it
+    let lost = |pn: u64, time: u64| alloc::vec![(pn, netpkt::quic::recovery::SentPacket { time, size: 1200, ack_eliciting: true, in_flight: true, frames: Vec::new() })];
+    let mut sp = netpkt::quic::recovery::Space::default();
+    let first = sp.persistent_over(&lost(5, 1_000), Some(10), 100_000);
+    let second = sp.persistent_over(&lost(9, 200_000), Some(10), 100_000);
+    let mut sb = netpkt::quic::recovery::Space::default();
+    let _ = sb.persistent_over(&lost(5, 1_000), Some(10), 100_000);
+    sb.note_acked(&[7]);
+    let broken = sb.persistent_over(&lost(9, 200_000), Some(10), 100_000);
+    t.check("quic recovery: persistent congestion over two losses apart, broken by an ACK between them", !first && second && !broken);
+    // ACK_ECN keeps its counts; a Version Negotiation without versions is none
+    let ecn = Frame::Ack { ranges: alloc::vec![(5, 9)], delay: 3, ecn: Some([1, 2, 3]) };
+    let mut b = Vec::new();
+    frame::put(&mut b, &ecn);
+    t.check("quic frames: ACK_ECN written with its three counts", frame::parse(&mut netpkt::quic::Rd::new(&b)).as_ref() == Ok(&ecn));
+    t.check("quic packets: a Version Negotiation with no version is refused", packet::versions(&[]).is_none() && packet::versions(&[0, 0, 0, 1]).is_some());
     let all = [
         Frame::Ping,
         Frame::ResetStream { id: 4, code: 9, final_size: 1000 },
@@ -670,16 +699,19 @@ fn retry(t: &mut T) {
     let mut n = Net::new(&p, Config::default(), None, false, None);
     n.run(2000);
     DROP_S.store(n.sent_s + 1, core::sync::atomic::Ordering::Relaxed);
-    n.drop = |server, k| server && k == DROP_S.load(core::sync::atomic::Ordering::Relaxed);
+    // Net::run asks drop(from_client, n): the server's datagram is the one with false
+    n.drop = |from_client, k| !from_client && k == DROP_S.load(core::sync::atomic::Ordering::Relaxed) && { DROPPED.fetch_add(1, core::sync::atomic::Ordering::Relaxed); true };
     let tok = n.tokens.new_token(&caddr(), n.now / 1000, [2; 12]);
     n.server().send_token(tok);
     n.run(3000);
     let ce = n.c.take_events();
-    t.check("quic: a NEW_TOKEN whose packet was lost reaches the client all the same", has(&ce, |e| matches!(e, Event::NewToken(_))) && n.sent_s > DROP_S.load(core::sync::atomic::Ordering::Relaxed));
+    t.check("quic: a NEW_TOKEN whose packet was lost reaches the client all the same", has(&ce, |e| matches!(e, Event::NewToken(_))) && DROPPED.load(core::sync::atomic::Ordering::Relaxed) == 1);
 }
 
 /// the server datagram a test drops (Net::drop is a plain fn)
 static DROP_S: core::sync::atomic::AtomicUsize = core::sync::atomic::AtomicUsize::new(0);
+/// how many datagrams that drop took (it must have taken the one it aims at)
+static DROPPED: core::sync::atomic::AtomicUsize = core::sync::atomic::AtomicUsize::new(0);
 
 fn zero_rtt(t: &mut T) {
     let p = pki();
@@ -758,6 +790,21 @@ fn zero_rtt(t: &mut T) {
     }
     t.check("quic 0-RTT: a server whose limits went down refuses it, and the connection lives", has(&ce, |e| *e == Event::EarlyData(Early::Rejected)) && m.connected());
     t.check("quic 0-RTT: ... the three streams' data came within the new limits", opened.len() == 3 && opened.iter().all(|id| got.get(id).map(|v: &Vec<u8>| v.len()) == Some(3000)));
+    // a stream reset under 0-RTT that the server refuses: its final size is 0 then (not the
+    // 3000 bytes 0-RTT had sent, past the server's new window of 1024)
+    let cfg = qcfg(|c| {
+        c.stream_window = 1024;
+        c.max_streams_bidi = 10;
+    });
+    let mut m = Net::new(&p, Config::default(), Some(sessions.clone()), true, Some(tickets.clone()));
+    m.qcfg = cfg;
+    if let Some(id) = m.c.open(true) {
+        let _ = m.c.write(id, &alloc::vec![b'r'; 3000]);
+        let _ = m.c.reset(id, 7);
+    }
+    m.run(3000);
+    let ce = m.c.take_events();
+    t.check("quic 0-RTT: a stream reset in refused 0-RTT: final size 0, the connection lives", has(&ce, |e| *e == Event::EarlyData(Early::Rejected)) && m.connected());
 }
 
 fn key_updates(t: &mut T) {
@@ -860,6 +907,19 @@ fn migration(t: &mut T) {
             t.check("quic migration: the preferred address silent: no move at any time, data goes on", started && ok && !has(&ce, |e| matches!(e, Event::Migrated(_))) && n.c.peer() == saddr());
         }
     }
+    // the probe's connection ID retired by the server meanwhile: the probe ends, no move to it
+    let mut n = Net::new(&p, pref.clone(), None, false, None);
+    n.alias = Some(Addr::v4([10, 0, 0, 9], 4433));
+    n.run(2000);
+    let _ = n.c.take_events();
+    let started = n.c.migrate_to_preferred(Addr::v4([10, 0, 0, 9], 4433), n.now);
+    let mut f = Vec::new();
+    frame::put(&mut f, &Frame::NewConnectionId { seq: 30, retire_prior_to: 2, cid: &[8; 8], token: [2; 16] });
+    let now = n.now;
+    n.c.test_frames(netpkt::quic::Level::App, &f, now);
+    n.run(2000);
+    let ce = n.c.take_events();
+    t.check("quic migration: the probe's connection ID retired meanwhile: no move to it", started && !has(&ce, |e| *e == Event::Migrated(Addr::v4([10, 0, 0, 9], 4433))));
     // a NEW_CONNECTION_ID sent again with a higher Retire Prior To: the IDs below it go
     let mut n = Net::new(&p, Config::default(), None, false, None);
     n.run(2000);
@@ -891,8 +951,25 @@ fn closing(t: &mut T) {
     n.run(3000);
     let ce = n.c.take_events();
     t.check("quic close: the idle timeout ends a silent connection", n.c.is_closed() && has(&ce, |e| matches!(e, Event::Closed { by_peer: false, .. })));
-    // a stateless reset from a server that lost the connection
-    let mut n = Net::new(&p, Config::default(), None, false, None);
+    // no reset_key given: the connection's own (from its seed), so an endpoint's zero key does
+    // not forge a reset of it
+    let mut z = Net::new(&p, Config::default(), None, false, None);
+    z.run(2000);
+    let _ = z.c.take_events();
+    z.s = None;
+    let id = z.c.open(true).unwrap_or(0);
+    let _ = z.c.write(id, b"anyone?");
+    let mut buf = alloc::vec![0u8; 1500];
+    if let Some((len, _)) = z.c.send(&mut buf, z.now) {
+        let policy = Policy { tokens: &z.tokens, retry: false, reset_key: &[0; 32], may_reset: true };
+        if let Action::Answer(mut a) = endpoint::unknown(&buf[..len], &caddr(), &policy, 0, [8; 32]) {
+            z.c.recv(&mut a, saddr(), z.now);
+        }
+    }
+    t.check("quic: no reset_key given: a reset made with the zero key is not taken", !z.c.is_closed() && !has(&z.c.take_events(), |e| matches!(e, Event::Closed { .. })));
+    // a stateless reset from a server that lost the connection (its connections' reset key the
+    // endpoint's too, as a server sets it: the default is a key of each connection's own)
+    let mut n = Net::new(&p, qcfg(|c| { c.reset_key = [7; 32]; }), None, false, None);
     n.run(2000);
     let _ = n.c.take_events();
     n.s = None; // the server forgot it; its endpoint answers with a reset
@@ -1027,6 +1104,25 @@ pub fn netio_part(t: &mut T) {
         plat::write_stdout(format!("DEBUG 3MB: {} stats {:?}\n{}\n", e, c.stats(), c.debug_state()).as_bytes());
     }
     t.check("quic netio: 3 MB over loopback", got.as_ref().is_ok_and(|b| *b == pattern(3_000_000)));
+    // flush on a stream kept open: done once its bytes are acknowledged (no FIN needed)
+    let t0 = plat::time_us();
+    let flushed = c.open(true).and_then(|id| c.write_all(id, &[1u8; 10_000]).and_then(|_| c.flush(id)));
+    t.check("quic netio: flush on a stream kept open returns once its bytes are acknowledged", flushed.is_ok() && plat::time_us() - t0 < 5_000_000);
+    // a server that stops: its accepted connections' wait_closed ends
+    if let Some((mut s3, _)) = hq_server(0, &p, Options::default()) {
+        let a3 = s3.local_addr();
+        // without the session cache (its ticket is for the 0-RTT check further on)
+        let cl = Connection::connect(&a3, netio::tls::ClientConfig { sessions: None, ..tls.clone() }, Options::default());
+        let acc = s3.accept(3000);
+        s3.stop();
+        let t0 = plat::time_us();
+        if let Some(a) = &acc {
+            a.wait_closed();
+        }
+        t.check("quic netio: a stopped server: wait_closed of its connections ends", cl.is_ok() && acc.is_some() && plat::time_us() - t0 < 2_000_000);
+    } else {
+        t.check("quic netio: the server to stop", false);
+    }
     // 20 streams at once from 4 threads
     let c = Arc::new(c);
     let ok = Arc::new(plat::sync::Mutex::new(0usize));
@@ -1121,8 +1217,16 @@ pub fn client(url: &str) -> i32 {
     let args = plat::args();
     let mut paths: Vec<String> = alloc::vec![if u.path().is_empty() { String::from("/") } else { String::from(u.path()) }];
     paths.extend(args.iter().skip_while(|a| a.as_str() != url).skip(1).take_while(|a| a.starts_with('/')).cloned());
-    let trust = match plat::arg_value("--ca").and_then(|f| plat::read_file(&f)).and_then(|b| netio::pem::decode_all(&String::from_utf8_lossy(&b), "CERTIFICATE").into_iter().next().and_then(|d| netio::x509::Cert::parse(&d))) {
-        Some(ca) => netio::tls::Trust::Anchors(alloc::vec![ca]),
+    // --ca FILE: its CA or nothing (a file that does not read or hold one is an error, never
+    // Trust::Any); without --ca: Trust::Any
+    let trust = match plat::arg_value("--ca") {
+        Some(f) => match plat::read_file(&f).and_then(|b| netio::pem::decode_all(&String::from_utf8_lossy(&b), "CERTIFICATE").into_iter().next().and_then(|d| netio::x509::Cert::parse(&d))) {
+            Some(ca) => netio::tls::Trust::Anchors(alloc::vec![ca]),
+            None => {
+                plat::write_stdout(format!("error --ca {}: no certificate read\n", f).as_bytes());
+                return 2;
+            }
+        },
         None => netio::tls::Trust::Any,
     };
     let Ok(addrs) = plat::net::resolve(&u.host, u.port) else { return 3 };

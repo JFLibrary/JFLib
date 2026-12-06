@@ -248,6 +248,8 @@ pub struct Conn {
     control_out: Vec<u8>,
     /// a client's MAX_PUSH_ID (never lower than before, RFC 9114 7.2.7)
     max_push: Option<u64>,
+    /// bytes of an unknown frame on the peer's control stream still to drop
+    ctl_skip: u64,
     goaway_recv: Option<u64>,
     /// the largest request stream a server has seen (for its GOAWAY)
     max_request: Option<u64>,
@@ -295,6 +297,7 @@ impl Conn {
             uni_out: BTreeMap::new(),
             control_out: Vec::new(),
             max_push: None,
+            ctl_skip: 0,
             goaway_recv: None,
             max_request: None,
             started: false,
@@ -508,6 +511,10 @@ impl Conn {
         if let Some(why) = check_fields(fields, Kind::Response) {
             return Err(H3Error::Fields(why));
         }
+        // the final answer: 1xx goes through informational
+        if fields.iter().any(|f| f.name == b":status" && f.value.first() == Some(&b'1')) {
+            return Err(H3Error::Fields("a final response with a 1xx status"));
+        }
         let r = self.streams.get(&stream).ok_or(H3Error::Stream)?;
         if !self.server || r.sent_head {
             return Err(H3Error::Stream);
@@ -718,8 +725,12 @@ impl Conn {
                 self.pull(id, now);
             }
         }
-        // sections the encoder stream unblocked
+        // sections the encoder stream unblocked -- none once the connection failed (a bad
+        // instruction after the insert that unblocked them)
         for id in self.dec.unblocked() {
+            if self.failed {
+                break;
+            }
             if let Some(r) = self.streams.get_mut(&id) {
                 r.blocked = false;
                 self.headers(id, &[], now);
@@ -824,6 +835,16 @@ impl Conn {
 
     fn control_frames(&mut self, id: u64, now: u64) {
         loop {
+            // the rest of an unknown frame: dropped as it comes
+            if self.ctl_skip > 0 {
+                let Some(Uni::Control(b)) = self.uni.get_mut(&id) else { return };
+                let n = self.ctl_skip.min(b.len() as u64);
+                b.drain(..n as usize);
+                self.ctl_skip -= n;
+                if self.ctl_skip > 0 {
+                    return;
+                }
+            }
             let Some(Uni::Control(buf)) = self.uni.get(&id) else { return };
             let Some((t, len, h)) = frame_header(buf) else {
                 if buf.len() > 16 {
@@ -831,6 +852,17 @@ impl Conn {
                 }
                 return;
             };
+            // after SETTINGS an unknown or reserved frame of any length is dropped as it comes
+            // (7.2.8); the size limit holds for the frames this side reads
+            let known = [SETTINGS, GOAWAY, MAX_PUSH_ID, CANCEL_PUSH, DATA, HEADERS, PUSH_PROMISE, 0x02, 0x06, 0x08, 0x09].contains(&t);
+            if !known && self.peer_settings.is_some() {
+                let n = (buf.len() - h).min(len.min(usize::MAX as u64) as usize);
+                if let Some(Uni::Control(b)) = self.uni.get_mut(&id) {
+                    b.drain(..h + n);
+                }
+                self.ctl_skip = len - n as u64;
+                continue;
+            }
             if len > self.cfg.max_control_frame as u64 {
                 return self.fail(H3_EXCESSIVE_LOAD, "a control frame too large", now);
             }
@@ -1163,7 +1195,19 @@ impl Conn {
 
     /// reads a body -> (bytes, the end reached: no more data, trailers came before if any)
     pub fn read_body(&mut self, stream: u64, buf: &mut [u8], now: u64) -> Result<(usize, bool), H3Error> {
+        // a failed connection gives no body, nor its end (a frame cut short made it fail)
+        if self.failed {
+            return Err(H3Error::Closed);
+        }
+        // no room to read into: nothing read, nothing judged (a DATA frame is not cut short
+        // because the caller's buffer is empty)
+        if buf.is_empty() {
+            return Ok((0, false));
+        }
         loop {
+            if self.failed {
+                return Err(H3Error::Closed);
+            }
             let r = self.streams.get_mut(&stream).ok_or(H3Error::Stream)?;
             r.told_data = false;
             if r.phase == In::Done && r.data_left == 0 && r.fin && r.inbuf.is_empty() {
@@ -1172,7 +1216,8 @@ impl Conn {
                 return Ok((0, true));
             }
             if r.data_left > 0 {
-                let want = (r.data_left as usize).min(buf.len());
+                // the smaller of the two in u64 first (a DATA frame past 4 GiB on a 32-bit target)
+                let want = r.data_left.min(buf.len() as u64) as usize;
                 let mut n = r.inbuf.len().min(want);
                 buf[..n].copy_from_slice(&r.inbuf[..n]);
                 r.inbuf.drain(..n);

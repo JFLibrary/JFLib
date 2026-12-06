@@ -523,17 +523,30 @@ struct Idle {
 }
 
 /// connections kept open between requests (Client::with_pool): per origin, proxy and TLS
-/// layer, at most `per_host` of them and `idle_ms` long
+/// layer, at most `per_host` of them and `idle_ms` long (an HTTP/2 or HTTP/3 connection
+/// idle_ms after its last request ended), `max_idle` of every kind together
 pub struct Pool {
-    idle: Mutex<Vec<Idle>>,
-    /// HTTP/2 connections, one an origin's requests share (with the TLS layer they were made
-    /// with, as Idle holds it)
-    shared: Mutex<Vec<(String, Arc<H2Client>, Option<Connector>)>>,
-    /// HTTP/3 connections, likewise
-    shared3: Mutex<Vec<(String, Arc<H3Client>, Option<QuicTls>)>>,
+    /// the three kinds under one lock: a place under max_idle is counted and taken at once
+    lists: Mutex<Lists>,
     pub per_host: usize,
     pub max_idle: usize,
     pub idle_ms: u32,
+}
+
+#[derive(Default)]
+struct Lists {
+    idle: Vec<Idle>,
+    /// HTTP/2 connections, one an origin's requests share (with the TLS layer they were made
+    /// with, as Idle holds it)
+    shared: Vec<(String, Arc<H2Client>, Option<Connector>)>,
+    /// HTTP/3 connections, likewise
+    shared3: Vec<(String, Arc<H3Client>, Option<QuicTls>)>,
+}
+
+impl Lists {
+    fn len(&self) -> usize {
+        self.idle.len() + self.shared.len() + self.shared3.len()
+    }
 }
 
 impl Pool {
@@ -543,72 +556,112 @@ impl Pool {
     }
 
     pub fn with_limits(per_host: usize, max_idle: usize, idle_ms: u32) -> Arc<Pool> {
-        Arc::new(Pool { idle: Mutex::new(Vec::new()), shared: Mutex::new(Vec::new()), shared3: Mutex::new(Vec::new()), per_host, max_idle, idle_ms })
+        Arc::new(Pool { lists: Mutex::new(Lists::default()), per_host, max_idle, idle_ms })
     }
 
     /// the connections waiting now (HTTP/2 and HTTP/3 ones too)
     pub fn idle(&self) -> usize {
-        self.idle.lock().len() + self.shared.lock().len() + self.shared3.lock().len()
+        self.lists.lock().len()
     }
 
     /// close them all
     pub fn clear(&self) {
-        self.idle.lock().clear();
-        self.shared.lock().clear();
-        self.shared3.lock().clear();
+        // the connections go after the lock (an HTTP/2 one writes its GOAWAY as it goes)
+        let gone = core::mem::take(&mut *self.lists.lock());
+        drop(gone);
+    }
+
+    /// an HTTP/2 or HTTP/3 connection that has been without requests for idle_ms goes
+    fn stale(&self, idle_since: Option<u64>, now: u64) -> bool {
+        idle_since.is_some_and(|t| now.saturating_sub(t) >= self.idle_ms as u64 * 1000)
+    }
+
+    /// entries go until there is a place under max_idle: HTTP/1.1 sockets first, oldest first
+    /// (each carries one request at a time), then HTTP/2 and HTTP/3 connections, oldest first
+    /// -> their connections, to be dropped after the lock
+    fn make_room(&self, l: &mut Lists) -> Vec<Gone> {
+        let mut gone = Vec::new();
+        while l.len() > 0 && l.len() >= self.max_idle {
+            if !l.idle.is_empty() {
+                gone.push(Gone::H1(l.idle.remove(0)));
+            } else if !l.shared.is_empty() {
+                gone.push(Gone::H2(l.shared.remove(0).1));
+            } else {
+                gone.push(Gone::H3(l.shared3.remove(0).1));
+            }
+        }
+        gone
     }
 
     fn take_h3(&self, key: &str) -> Option<Arc<H3Client>> {
-        let mut v = self.shared3.lock();
-        v.retain(|(_, c, _)| c.usable());
-        v.iter().find(|(k, _, _)| k == key).map(|(_, c, _)| c.clone())
+        let now = plat::time_us();
+        let mut gone = Vec::new();
+        let found = {
+            let mut l = self.lists.lock();
+            let (keep, drop_): (Vec<_>, Vec<_>) = core::mem::take(&mut l.shared3).into_iter().partition(|(_, c, _)| c.usable() && !self.stale(c.idle_since(), now));
+            l.shared3 = keep;
+            gone.extend(drop_.into_iter().map(|e| Gone::H3(e.1)));
+            l.shared3.iter().find(|(k, _, _)| k == key).map(|(_, c, _)| c.clone())
+        };
+        drop(gone);
+        found
     }
 
     fn put_h3(&self, key: String, c: Arc<H3Client>, tls: Option<QuicTls>) {
         if self.max_idle == 0 {
             return;
         }
-        // max_idle counts every kind together (the others' lists counted first, each lock alone)
-        let others = self.idle.lock().len() + self.shared.lock().len();
-        let mut v = self.shared3.lock();
-        v.retain(|(k, c, _)| k != &key && c.usable());
-        while !v.is_empty() && v.len() + others >= self.max_idle {
-            v.remove(0);
-        }
-        if others < self.max_idle {
-            v.push((key, c, tls));
-        }
+        let gone = {
+            let mut l = self.lists.lock();
+            let (keep, mut gone): (Vec<_>, Vec<_>) = core::mem::take(&mut l.shared3).into_iter().partition(|(k, c, _)| k != &key && c.usable());
+            l.shared3 = keep;
+            let mut gone: Vec<Gone> = gone.drain(..).map(|e| Gone::H3(e.1)).collect();
+            gone.extend(self.make_room(&mut l));
+            l.shared3.push((key, c, tls));
+            gone
+        };
+        drop(gone);
     }
 
     /// the HTTP/2 connection to share for the key, if one lives (one at the server's limit of
-    /// streams too: its open waits for a stream to end); dead ones and those a GOAWAY closed go
+    /// streams too: its open waits for a stream to end); dead ones, those a GOAWAY closed and
+    /// those idle for idle_ms go
     fn take_h2(&self, key: &str) -> Option<Arc<H2Client>> {
-        let mut v = self.shared.lock();
-        v.retain(|(_, c, _)| c.usable());
-        v.iter().find(|(k, _, _)| k == key).map(|(_, c, _)| c.clone())
+        let now = plat::time_us();
+        let mut gone = Vec::new();
+        let found = {
+            let mut l = self.lists.lock();
+            let (keep, drop_): (Vec<_>, Vec<_>) = core::mem::take(&mut l.shared).into_iter().partition(|(_, c, _)| c.usable() && !self.stale(c.idle_since(), now));
+            l.shared = keep;
+            gone.extend(drop_.into_iter().map(|e| Gone::H2(e.1)));
+            l.shared.iter().find(|(k, _, _)| k == key).map(|(_, c, _)| c.clone())
+        };
+        drop(gone);
+        found
     }
 
     fn put_h2(&self, key: String, c: Arc<H2Client>, tls: Option<Connector>) {
         if self.max_idle == 0 {
             return;
         }
-        let others = self.idle.lock().len() + self.shared3.lock().len();
-        let mut v = self.shared.lock();
-        v.retain(|(k, c, _)| k != &key && c.usable());
-        while !v.is_empty() && v.len() + others >= self.max_idle {
-            v.remove(0);
-        }
-        if others < self.max_idle {
-            v.push((key, c, tls));
-        }
+        let gone = {
+            let mut l = self.lists.lock();
+            let (keep, mut gone): (Vec<_>, Vec<_>) = core::mem::take(&mut l.shared).into_iter().partition(|(k, c, _)| k != &key && c.usable());
+            l.shared = keep;
+            let mut gone: Vec<Gone> = gone.drain(..).map(|e| Gone::H2(e.1)).collect();
+            gone.extend(self.make_room(&mut l));
+            l.shared.push((key, c, tls));
+            gone
+        };
+        drop(gone);
     }
 
     fn take(&self, key: &str) -> Option<(Box<dyn Stream>, Option<Endpoint>)> {
         let now = plat::time_us();
-        let mut v = self.idle.lock();
-        v.retain(|c| now.saturating_sub(c.since_us) < self.idle_ms as u64 * 1000);
-        while let Some(i) = v.iter().rposition(|c| c.key == key) {
-            let c = v.remove(i);
+        let mut l = self.lists.lock();
+        l.idle.retain(|c| now.saturating_sub(c.since_us) < self.idle_ms as u64 * 1000);
+        while let Some(i) = l.idle.iter().rposition(|c| c.key == key) {
+            let c = l.idle.remove(i);
             // bytes or an end while idle: the server closed it, or sent what nobody asked for
             if !c.conn.wait_readable(0) {
                 return Some((c.conn, c.via));
@@ -621,20 +674,28 @@ impl Pool {
         if self.per_host == 0 || self.max_idle == 0 {
             return;
         }
-        let others = self.shared.lock().len() + self.shared3.lock().len();
-        let mut v = self.idle.lock();
-        if v.iter().filter(|c| c.key == key).count() >= self.per_host {
-            if let Some(i) = v.iter().position(|c| c.key == key) {
-                v.remove(i);
+        let gone = {
+            let mut l = self.lists.lock();
+            let mut gone = Vec::new();
+            if l.idle.iter().filter(|c| c.key == key).count() >= self.per_host {
+                if let Some(i) = l.idle.iter().position(|c| c.key == key) {
+                    gone.push(Gone::H1(l.idle.remove(i)));
+                }
             }
-        }
-        while !v.is_empty() && v.len() + others >= self.max_idle {
-            v.remove(0);
-        }
-        if others < self.max_idle {
-            v.push(Idle { key, conn, via, _tls: tls, since_us: plat::time_us() });
-        }
+            gone.extend(self.make_room(&mut l));
+            l.idle.push(Idle { key, conn, via, _tls: tls, since_us: plat::time_us() });
+            gone
+        };
+        drop(gone);
     }
+}
+
+/// a connection the pool let go (dropped after its lock)
+#[allow(dead_code)]
+enum Gone {
+    H1(Idle),
+    H2(Arc<H2Client>),
+    H3(Arc<H3Client>),
 }
 
 impl Client {
@@ -881,10 +942,15 @@ impl Client {
     // body.  -> the answer, or the error and whether nothing of it reached the server (the
     // stream refused, the GOAWAY: worth a retry on a new connection)
     fn on_h2(&self, c: &dyn Mux, req: &Hop, deadline: Option<u64>, read: ReadFn) -> Result<Response, (HttpError, bool)> {
-        let (h, decode, target) = self.prepare(req, None, None);
+        let (mut h, decode, target) = self.prepare(req, None, None);
+        // Content-Length as HTTP/1.1's writer sets it: the body's own length (a caller's other
+        // value would make the server reset the stream)
+        if !req.body.is_empty() || matches!(req.method, "POST" | "PUT" | "PATCH") {
+            h.set("content-length", &format!("{}", req.body.len()));
+        }
         let authority = String::from(h.get("host").unwrap_or(""));
         let fields = h2::request_fields(req.method, &req.url.scheme, &authority, &target, &h);
-        let id = c.open(&fields, req.body, deadline)?;
+        let id = c.open(&fields, req.body, deadline, self.timeout_ms)?;
         let r = (|| {
             let (status, raw) = c.head(id, deadline)?;
             self.store_cookies(req.url, &raw);
@@ -947,7 +1013,10 @@ impl Client {
         if !url.is_https() || self.proxy.as_ref().and_then(|p| p.for_url(url)).is_some() {
             return None;
         }
-        if let (Some(p), Some(k)) = (&self.pool, key) {
+        // a pooled connection only for the same QUIC trust settings (the key names them): a
+        // client of stricter ones never takes one made under looser ones
+        let key = key.as_ref().map(|k| format!("{}|quic:{:x}", k, Arc::as_ptr(make) as *const () as usize));
+        if let (Some(p), Some(k)) = (&self.pool, &key) {
             if let Some(c) = p.take_h3(k) {
                 return Some(c);
             }
@@ -963,7 +1032,9 @@ impl Client {
         }
         let full = now + self.connect_ms as u64 * 1000;
         let until = deadline.map_or(full, |d| d.min(full));
-        let addrs = plat::net::resolve(&url.host, url.port).ok()?;
+        // the crate's resolver, as TCP's (plat's alone knows only literals and loopback names
+        // on Linux)
+        let addrs = crate::dns::resolve(&url.host, url.port).ok()?;
         let mut options = crate::quic::Options::default();
         options.timeout_ms = self.timeout_ms.max(1);
         let mut got = None;
@@ -983,12 +1054,14 @@ impl Client {
             }
         }
         let Some(c) = got else {
-            if until == full {
+            // remembered only when the server had the whole connect_ms and stayed silent (not
+            // cut by the deadline, not an error at once on this side)
+            if until == full && plat::time_us() + 50_000 >= full {
                 self.quic_failed.lock().push((origin, plat::time_us() + QUIC_RETRY_MS * 1000));
             }
             return None;
         };
-        if let (Some(p), Some(k)) = (&self.pool, key) {
+        if let (Some(p), Some(k)) = (&self.pool, &key) {
             p.put_h3(k.clone(), c.clone(), self.quic.clone());
         }
         Some(c)
@@ -1299,15 +1372,16 @@ pub type QuicTls = Arc<dyn Fn(&Url) -> crate::tls::ClientConfig + Send + Sync>;
 
 /// a connection many requests share at once: HTTP/2's or HTTP/3's
 pub(crate) trait Mux {
-    fn open(&self, fields: &[Field], body: &[u8], deadline: Option<u64>) -> Result<u64, (HttpError, bool)>;
+    /// a request whose waits keep to `timeout_ms` (the client's own on a shared connection)
+    fn open(&self, fields: &[Field], body: &[u8], deadline: Option<u64>, timeout_ms: u32) -> Result<u64, (HttpError, bool)>;
     fn head(&self, id: u64, deadline: Option<u64>) -> Result<(u16, Headers), (HttpError, bool)>;
     fn body(&self, id: u64, max: u64, deadline: Option<u64>, sink: &mut dyn FnMut(&[u8]) -> bool) -> Result<u64, HttpError>;
     fn finish(&self, id: u64);
 }
 
 impl Mux for H2Client {
-    fn open(&self, fields: &[Field], body: &[u8], deadline: Option<u64>) -> Result<u64, (HttpError, bool)> {
-        H2Client::open(self, fields, body, deadline).map(|id| id as u64)
+    fn open(&self, fields: &[Field], body: &[u8], deadline: Option<u64>, timeout_ms: u32) -> Result<u64, (HttpError, bool)> {
+        H2Client::open_timed(self, fields, body, deadline, timeout_ms).map(|id| id as u64)
     }
     fn head(&self, id: u64, deadline: Option<u64>) -> Result<(u16, Headers), (HttpError, bool)> {
         H2Client::head(self, id as u32, deadline)
@@ -1321,8 +1395,8 @@ impl Mux for H2Client {
 }
 
 impl Mux for H3Client {
-    fn open(&self, fields: &[Field], body: &[u8], deadline: Option<u64>) -> Result<u64, (HttpError, bool)> {
-        H3Client::open(self, fields, body, deadline)
+    fn open(&self, fields: &[Field], body: &[u8], deadline: Option<u64>, timeout_ms: u32) -> Result<u64, (HttpError, bool)> {
+        H3Client::open_timed(self, fields, body, deadline, timeout_ms)
     }
     fn head(&self, id: u64, deadline: Option<u64>) -> Result<(u16, Headers), (HttpError, bool)> {
         H3Client::head(self, id, deadline)

@@ -13,13 +13,15 @@
 // deadline, and find their stream's data in its buffer); a stream's window opens as its body is
 // read, so a server cannot fill memory faster than the program reads, and what a request leaves
 // unread gives the connection's window back when it is finished.  Writes queue in order and one
-// thread at a time sends them, outside the lock, in pieces of 16 KiB: the others go on waiting
-// within their own deadlines, and the writing thread stops between pieces at its deadline (a
-// piece gets timeout_ms: cut short, it would break the connection for every request on it).  A
-// request waits at most timeout_ms without a word from the server for its stream (frames for it,
-// its body taken by the windows), whatever else comes on the connection; with a deadline, at
-// most until then.  usable(): the connection lives and takes requests (open waits for the
-// server's limit of streams).
+// thread at a time sends them, outside the lock, in pieces of 16 KiB: a request that does not
+// write waits within its own deadline.  The writing thread -- a request's own, or a waiting one
+// that takes over what another left -- looks at its deadline between pieces only: a piece gets
+// timeout_ms (cut short, it would break the connection for every request on it), so a peer that
+// reads slowly can keep the writer up to one piece's timeout_ms past its deadline.  A request
+// waits at most its client's timeout_ms without a word from the server for its stream (frames
+// for it, a 1xx, its body taken by the windows), whatever else comes on the connection; with a
+// deadline, at most until then, and nothing that comes after the deadline counts.  usable():
+// the connection lives and takes requests (open waits for the server's limit of streams).
 //
 // The server: handlers run one after another on the connection's worker thread, while every
 // stream's frames are read (multiplexed input and output, but a slow handler holds the streams
@@ -64,7 +66,9 @@ fn timed_out() -> HttpError {
 }
 
 /// a request's fields: the pseudo-headers, then the headers in lowercase without those HTTP/2
-/// does not carry; credentials never indexed (RFC 7541 7.1.3)
+/// does not carry; Authorization, Proxy-Authorization and Cookie values under 20 bytes never
+/// indexed (RFC 7541 7.1.3) -- a longer cookie or another header that carries a secret may enter
+/// the HPACK table (as its compression wants)
 pub fn request_fields(method: &str, scheme: &str, authority: &str, target: &str, h: &Headers) -> Vec<Field> {
     let mut f = alloc::vec![
         Field::new(b":method", method.as_bytes()),
@@ -128,8 +132,10 @@ struct Rx {
     at: u64,
     /// its request body waiting for the server's windows, when last looked at
     pending: usize,
-    /// the request's deadline (finish's writes keep to it too)
+    /// the request's deadline (finish's writes keep to it too), and its own timeout (the client
+    /// that made it: a shared connection serves clients of other timeouts)
     deadline: Option<u64>,
+    timeout_ms: u32,
 }
 
 struct St {
@@ -140,8 +146,10 @@ struct St {
     /// the bytes for the socket, in order, and whether a thread is writing them now
     out: VecDeque<u8>,
     writing: bool,
-    /// when one of this side's streams last ended (a place under the server's limit)
+    /// when one of this side's streams last ended (a place under the server's limit), and when
+    /// the last request was finished (a pool's idle time counts from there)
     freed_at: u64,
+    idle_from: u64,
 }
 
 /// an HTTP/2 connection a client's requests share
@@ -157,7 +165,7 @@ impl H2Client {
     pub fn new(s: Box<dyn Stream>, timeout_ms: u32) -> Result<Arc<H2Client>, HttpError> {
         let mut cfg = core2::Config::default();
         cfg.auto_window = false;
-        let st = St { core: Conn::client(cfg), rx: BTreeMap::new(), err: None, reading: false, out: VecDeque::new(), writing: false, freed_at: plat::time_us() };
+        let st = St { core: Conn::client(cfg), rx: BTreeMap::new(), err: None, reading: false, out: VecDeque::new(), writing: false, freed_at: plat::time_us(), idle_from: plat::time_us() };
         let c = Arc::new(H2Client { s, st: Mutex::new(st), cv: Condvar::new(), timeout_ms });
         let st = c.flush(c.st.lock(), None);
         if let Some(e) = st.err.clone() {
@@ -172,6 +180,12 @@ impl H2Client {
     pub fn usable(&self) -> bool {
         let st = self.st.lock();
         st.err.is_none() && st.core.takes_requests()
+    }
+
+    /// since when no request is open on it (None: one is)
+    pub fn idle_since(&self) -> Option<u64> {
+        let st = self.st.lock();
+        st.rx.is_empty().then_some(st.idle_from)
     }
 
     /// the core's bytes join the queue; unless another thread is writing, this one sends the
@@ -232,6 +246,12 @@ impl H2Client {
                         r.end = true;
                     }
                 }
+                // a 1xx (103 Early Hints): a word from the server for the stream, no answer yet
+                Event::Informational { stream, .. } => {
+                    if let Some(r) = rx.get_mut(&stream) {
+                        r.at = now;
+                    }
+                }
                 Event::Reset { stream, code, .. } => {
                     if let Some(r) = rx.get_mut(&stream) {
                         r.at = now;
@@ -263,14 +283,23 @@ impl H2Client {
         st.rx.get(&id).map_or(0, |r| r.at)
     }
 
+    /// the timeout of stream id's request
+    fn timeout_of(&self, id: u32) -> u32 {
+        self.st.lock().rx.get(&id).map_or(self.timeout_ms, |r| r.timeout_ms)
+    }
+
     /// reads the socket (one thread at a time) until done says so -> the state, done still true;
     /// TimedOut at the deadline or timeout_ms after both the call and `seen` (when the server
     /// last said something for this caller); the connection's error
-    fn wait<'a>(&'a self, deadline: Option<u64>, seen: &dyn Fn(&St) -> u64, done: &mut dyn FnMut(&mut St) -> bool) -> Result<MutexGuard<'a, St>, HttpError> {
+    fn wait<'a>(&'a self, deadline: Option<u64>, quiet_ms: u32, seen: &dyn Fn(&St) -> u64, done: &mut dyn FnMut(&mut St) -> bool) -> Result<MutexGuard<'a, St>, HttpError> {
         let start = plat::time_us();
         let mut buf = alloc::vec![0u8; 32 * 1024];
         let mut st = self.st.lock();
         loop {
+            // past the deadline nothing counts as done, an answer that came late neither
+            if deadline.is_some_and(|d| plat::time_us() >= d) {
+                return Err(timed_out());
+            }
             if done(&mut st) {
                 return Ok(st);
             }
@@ -278,7 +307,7 @@ impl H2Client {
                 return Err(e.clone());
             }
             let now = plat::time_us();
-            let quiet = start.max(seen(&st)).saturating_add(self.timeout_ms as u64 * 1000);
+            let quiet = start.max(seen(&st)).saturating_add(quiet_ms as u64 * 1000);
             let until = deadline.map_or(quiet, |d| d.min(quiet));
             if now >= until {
                 return Err(timed_out());
@@ -323,11 +352,17 @@ impl H2Client {
     /// a request on a new stream -> its id; Err with true: nothing of it reached the server
     /// (its GOAWAY, the connection gone before): it may go again on a new connection
     pub fn open(&self, fields: &[Field], body: &[u8], deadline: Option<u64>) -> Result<u32, (HttpError, bool)> {
+        self.open_timed(fields, body, deadline, self.timeout_ms)
+    }
+
+    /// as open, the request's waits within its own timeout_ms (a client that took the shared
+    /// connection with another timeout than the one that made it)
+    pub fn open_timed(&self, fields: &[Field], body: &[u8], deadline: Option<u64>, timeout_ms: u32) -> Result<u32, (HttpError, bool)> {
         // the server's limit of streams: wait for one to end, timeout_ms at most after the last
         // one did (a limit of 0 that stays, however much else comes); a GOAWAY ends the wait
         // (no stream will come on this connection); the lock kept from there on, so no other
         // request takes the place
-        let mut st = self.wait(deadline, &|st| st.freed_at, &mut |st| st.core.can_request() || !st.core.takes_requests()).map_err(|e| (e, true))?;
+        let mut st = self.wait(deadline, timeout_ms, &|st| st.freed_at, &mut |st| st.core.can_request() || !st.core.takes_requests()).map_err(|e| (e, true))?;
         // a place that came only after the deadline is not taken
         if deadline.is_some_and(|d| plat::time_us() >= d) {
             return Err((timed_out(), true));
@@ -340,15 +375,17 @@ impl H2Client {
             st.core.end(id);
         }
         let pending = st.core.pending(id);
-        st.rx.insert(id, Rx { at: plat::time_us(), pending, deadline, ..Rx::default() });
+        st.rx.insert(id, Rx { at: plat::time_us(), pending, deadline, timeout_ms, ..Rx::default() });
         drop(self.flush(st, deadline));
         Ok(id)
     }
 
-    /// the answer's head (1xx skipped); Err with true: the server did not take the stream
-    /// (REFUSED_STREAM, its GOAWAY): it may go again
+    /// the answer's head (1xx skipped); Err with true: it may go again -- the server refused the
+    /// stream (REFUSED_STREAM, its GOAWAY: not processed), or the connection ended before any
+    /// answer (processed or not, nobody knows: only an idempotent request should go again)
     pub fn head(&self, id: u32, deadline: Option<u64>) -> Result<(u16, Headers), (HttpError, bool)> {
-        let (r, mut st) = match self.wait(deadline, &|st| H2Client::seen(st, id), &mut |st| st.rx.get(&id).is_none_or(|r| r.head.is_some() || r.reset.is_some())) {
+        let quiet = self.timeout_of(id);
+        let (r, mut st) = match self.wait(deadline, quiet, &|st| H2Client::seen(st, id), &mut |st| st.rx.get(&id).is_none_or(|r| r.head.is_some() || r.reset.is_some())) {
             Ok(st) => (Ok(()), st),
             Err(e) => (Err(e), self.st.lock()),
         };
@@ -376,9 +413,10 @@ impl H2Client {
     /// the body piece by piece to sink (false from it: stop) -> its length; past max: TooLarge
     pub fn body(&self, id: u32, max: u64, deadline: Option<u64>, sink: &mut dyn FnMut(&[u8]) -> bool) -> Result<u64, HttpError> {
         let mut total = 0u64;
+        let quiet = self.timeout_of(id);
         loop {
             let (piece, end) = {
-                let mut st = self.wait(deadline, &|st| H2Client::seen(st, id), &mut |st| st.rx.get(&id).is_none_or(|r| !r.data.is_empty() || r.end || r.reset.is_some()))?;
+                let mut st = self.wait(deadline, quiet, &|st| H2Client::seen(st, id), &mut |st| st.rx.get(&id).is_none_or(|r| !r.data.is_empty() || r.end || r.reset.is_some()))?;
                 let Some(rx) = st.rx.get_mut(&id) else { return Err(HttpError::Bad) };
                 if rx.data.is_empty() && rx.reset.is_some() && !rx.end {
                     return Err(HttpError::Bad);
@@ -413,6 +451,9 @@ impl H2Client {
             st.core.reset(id, core2::CANCEL);
         }
         st.freed_at = plat::time_us();
+        if st.rx.is_empty() {
+            st.idle_from = st.freed_at;
+        }
         st.core.consumed(id, rx.data.len());
         drop(self.flush(st, rx.deadline));
     }
@@ -454,8 +495,8 @@ struct Srv<'a> {
     /// by every frame read whole)
     frames: u64,
     partial_at: Option<u64>,
-    /// since when a header block waits for its CONTINUATIONs
-    block_at: Option<u64>,
+    /// the header block that waits for its CONTINUATIONs (its identity) and since when
+    block_at: Option<((u32, u64), u64)>,
     /// since when nothing is in progress
     idle_at: u64,
     /// the connection ends (broken, or too slow for the clocks: GOAWAY went)
@@ -562,11 +603,16 @@ impl Srv<'_> {
         } else if now.saturating_sub(*self.partial_at.get_or_insert(now)) >= read {
             return true;
         }
-        match (self.core.in_block(), self.block_at) {
-            (false, _) => self.block_at = None,
-            (true, None) => self.block_at = Some(now),
-            (true, Some(t)) if now.saturating_sub(t) >= read => return true,
-            _ => {}
+        // each header block its own clock: one that ends and the next that begins in the same
+        // read do not share it
+        match (self.core.block_id(), self.block_at) {
+            (None, _) => self.block_at = None,
+            (Some(b), Some((was, t))) if b == was => {
+                if now.saturating_sub(t) >= read {
+                    return true;
+                }
+            }
+            (Some(b), _) => self.block_at = Some((b, now)),
         }
         let rate = MIN_BODY_RATE.max(1) as u64;
         if self.reqs.values().any(|r| !r.end && now > r.since + read + r.body.len() as u64 * 1_000_000 / rate) {
@@ -582,7 +628,10 @@ impl Srv<'_> {
     /// the clocks stand still while this side works (a handler, a body's producer)
     fn pause(&mut self, us: u64) {
         self.idle_at += us;
-        for t in [&mut self.partial_at, &mut self.block_at].into_iter().flatten() {
+        if let Some(t) = &mut self.partial_at {
+            *t += us;
+        }
+        if let Some((_, t)) = &mut self.block_at {
             *t += us;
         }
         for r in self.reqs.values_mut() {
@@ -716,6 +765,11 @@ fn answer(srv: &mut Srv, stream: u32, r: Incoming, peer: SocketAddr, id: &Option
                 if !more {
                     srv.core.end(stream);
                     break;
+                }
+                // what the windows took goes out now (the head with it): a producer that waits
+                // for its next piece does not hold back what is ready
+                if !srv.write() {
+                    return;
                 }
                 if srv.core.pending(stream) > SEND_AHEAD && !drain_to(srv, stream, SEND_AHEAD) {
                     return;
