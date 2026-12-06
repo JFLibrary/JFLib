@@ -230,8 +230,8 @@ Bézier-Kurve nach de Casteljau.
 | `broken` | 46 gebrochene Regeln, je eine (Gelenke leer, fremd, doppelt, negativ; Wurzel fremd, über keinem Gelenk; Bindematrizen falschen Typs, zu wenige, fremd; ein Skin als Zahl; Skin eines Knotens fremd, ohne Mesh; Gewichte falscher Zahl, ohne Morph-Ziele, als Text; Mesh-Gewichte falscher Zahl; ein Ziel falscher Länge, als Text, als Objekt, als `VEC2`; Primitive mit 2 und 0 Zielen; Animationen ohne Sampler oder Kanäle; Interpolation `QUADRATIC`; Zeiten rückwärts, unter 0, gleich, `VEC2`, `short`, NaN; Ausgabe `MAT4`, vier Werte für drei Schlüssel, normierte Bytes für eine Verschiebung, fremd; ohne Eingabe; Kanal mit fremdem Sampler oder Knoten, ohne Ziel, ohne Pfad, Drehung über `VEC3`, Gewichte ohne Morph-Ziele, doppelt, auf einem Knoten mit Matrix; Spline mit einem Wert je Schlüssel; eine Animation als Text; 2 · 10⁹ Werte ohne Pufferansicht): jede lädt, mit der erwarteten Art in `animation_error`, leeren Listen, einer Notiz und dem Rest wie zuvor; `animation_values` 50 gibt `Limit`; 1539 abgeschnittene Dateien; 1500 mit 1 bis 6 geänderten Bytes, was lädt, wird in Clips umgewandelt und abgetastet | 50 Prüfungen, 0 falsch; abgeschnitten keine lädt; geändert 106 laden (26 ohne ihre Animationen), 1394 Fehler, keine Panik |
 | `figure` | 2000 Fälle: `part_transform` gegen das Produkt Ort · Knochen · Versatz (Position in `f64` auf 10⁻⁹), die 18 Teile der Demo-Figur nach 37 Schritten gegen die Ecken ihrer Kästen, Knochen für Knochen aus den lokalen Lagen gerechnet; mit GPU: die Figur in einer Szene, die Lagen der Instanzen zurückgelesen (`Scene::transform`) gleich den geschriebenen, ein Update ohne Änderung schreibt nichts, ein bewegter Knochen nur seine Teile, ein Schritt alle; ein Teil an einem fehlenden Knochen am Ort; `remove`; ein NaN-Knochen wird gezählt, der Rest geschrieben | 4044 Prüfungen, 0 falsch (RTX 2070 SUPER, llvmpipe in WSL, Apple M2) |
 
-Zusammen 117 485 Prüfungen in 15 Gruppen, auf Windows, Linux und macOS (M2) alle bestanden; im Browser (Node) lief
-`--check --quick` (12 164 Prüfungen; die GPU-Teile ohne Gerät übersprungen).
+Zusammen 117 485 Prüfungen in 15 Gruppen, auf Windows, Linux und macOS (M2) alle bestanden; im Browser (Node, ohne
+WebGPU: der GPU-Teil der Gruppe `figure` übersprungen) 117 459, alle bestanden.
 
 ## Prüfsummen
 
@@ -248,10 +248,10 @@ Modelllage jedes Knochens, Ort, Richtung, die Bewegung aus der Wurzel und die Er
 | Windows x86-64 (Ryzen 5 3600), Rust 1.100 | Entwicklung und Release | `2f9d553c89116990` | `6bad68ba2a7e6aa1` | 117 485 bestanden |
 | Linux x86-64 (glibc, WSL Ubuntu 24.04), Rust 1.100 | Entwicklung | `2f9d553c89116990` | `6bad68ba2a7e6aa1` | 117 485 bestanden (GPU: llvmpipe) |
 | macOS ARM64 (Mac mini M2, macOS 27.2.1), Rust 1.98.1 | Entwicklung und Release | `2f9d553c89116990` | `6bad68ba2a7e6aa1` | 117 485 bestanden (GPU: Apple M2) |
-| WebAssembly in Node 22 (V8): einfach, SIMD, Threads | Entwicklung | `2f9d553c89116990` | `6bad68ba2a7e6aa1` | `--quick`: 12 164 bestanden |
+| WebAssembly in Node 22 (V8): einfach, SIMD, Threads | Entwicklung | `2f9d553c89116990` | `6bad68ba2a7e6aa1` | 117 459 bestanden (ohne GPU) |
 
 Zwei Prozessorarchitekturen, zwei Rust-Versionen, zwei Optimierungsstufen und WebAssembly geben dieselben Bits. Nicht gelaufen:
-Android (gebaut wird die Fassade mit `cargo check` für `aarch64-linux-android`), iOS, Windows auf ARM64.
+Android (`animtest` gebaut für arm64-v8a, nicht gestartet), iOS, Windows auf ARM64.
 
 ## Messwerte
 
@@ -278,8 +278,8 @@ seltener zu posieren oder sie ohne IK zu lassen, spart das meiste.
 
 ## Was nicht getestet ist
 
-- Die Ziele, die nicht liefen: Android (nur `cargo check` der Fassade), iOS, Windows auf ARM64, andere JavaScript-Engines
-  als V8; `--check` in voller Länge im Browser.
+- Die Ziele, die nicht liefen: Android (gebaut, nicht gestartet), iOS, Windows auf ARM64, andere JavaScript-Engines
+  als V8; der GPU-Teil von `figure` im Browser (Node hat kein WebGPU).
 - Nicht gleichförmige Skalierung über gedrehten Kindern: Lagen setzen sich ohne Scherung zusammen, geprüft ist der genaue
   Fall (gleichförmig, ungleichförmig nur an Blättern). Gespiegelte Knochen (negative Skalierung).
 - Echte Dateien aus Blender oder anderen Werkzeugen: die glTF-Tests nehmen nur selbst geschriebene Dateien (keine Downloads).
