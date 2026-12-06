@@ -1,0 +1,92 @@
+# Erzeugt von stencils/make_building.py (JD45) -- nicht von Hand ändern.
+# Unterzug (SH-212): 1D auf der Achse des Balkens, Height = Breite (Prop.Width); die beiden Kanten gestrichelt
+# (über der Schnittebene, Deutung von DIN 1356-1), der Text „UZ b/h“ in cm aus den Shape-Daten.
+master: Beam
+name.de: Unterzug
+name.en: Beam
+name.es: Viga
+name.it: Trave
+name.fr: Poutre
+prompt.de: Unterzug (Trägerbalken) über der Schnittebene, gestrichelt nach DIN 1356-1; der Text nennt Breite und Höhe.
+prompt.en: Beam above the section plane, dashed after DIN 1356-1; the text gives width and depth.
+prompt.es: Viga sobre el plano de corte, discontinua según DIN 1356-1; el texto indica ancho y canto.
+prompt.it: Trave sopra il piano di sezione, tratteggiata secondo DIN 1356-1; il testo indica larghezza e altezza.
+prompt.fr: Poutre au-dessus du plan de coupe, en tirets selon DIN 1356-1 ; le texte indique largeur et hauteur.
+keywords.de: Unterzug, Träger, Balken, Tragwerk, Decke, Grundriss
+keywords.en: beam, girder, downstand beam, structure, ceiling, floor plan
+keywords.es: viga, jácena, estructura, forjado, plano
+keywords.it: trave, travatura, struttura, solaio, pianta
+keywords.fr: poutre, retombée, structure, plancher, plan
+text.de: UZ {fld 0}/{fld 1}
+text.en: B {fld 0}/{fld 1}
+text.es: V {fld 0}/{fld 1}
+text.it: T {fld 0}/{fld 1}
+text.fr: P {fld 0}/{fld 1}
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+scale: 1:50
+
+[Shape]
+BeginX = 120 mm
+BeginX.us = 6 in
+BeginY = 400 mm
+BeginY.us = 16 in
+EndX = 5120 mm
+EndX.us = 198 in
+EndY = 400 mm
+EndY.us = 16 in
+Height = GUARD(Prop.Width)
+LinePattern = 2
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 100
+QuickStyleFontMatrix = 1
+TxtAngle = 0 deg
+BeginArrow = 0
+EndArrow = 0
+
+[Property]
+Width: Type = 2
+       Label.de = "Breite"
+       Label.en = "Width"
+       Label.es = "Ancho"
+       Label.it = "Larghezza"
+       Label.fr = "Largeur"
+       Prompt.de = "Breite des Unterzugs"
+       Prompt.en = "Width of the beam"
+       Prompt.es = "Ancho de la viga"
+       Prompt.it = "Larghezza della trave"
+       Prompt.fr = "Largeur de la poutre"
+       Format = "0 u"
+       Value = 300 mm
+       Value.us = 12 in
+Depth: Type = 2
+       Label.de = "Höhe"
+       Label.en = "Depth"
+       Label.es = "Canto"
+       Label.it = "Altezza"
+       Label.fr = "Hauteur"
+       Prompt.de = "Höhe des Unterzugs"
+       Prompt.en = "Depth of the beam"
+       Prompt.es = "Canto de la viga"
+       Prompt.it = "Altezza della trave"
+       Prompt.fr = "Hauteur de la poutre"
+       Format = "0 u"
+       Value = 500 mm
+       Value.us = 20 in
+
+[Field]
+Row  Value = Prop.Width; Unit = cm; Format = "0"; Type = 2
+     Unit.us = in
+Row  Value = Prop.Depth; Unit = cm; Format = "0"; Type = 2
+     Unit.us = in
+
+# Kanten
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+MoveTo  X = 0; Y = Height
+LineTo  X = Width; Y = Height

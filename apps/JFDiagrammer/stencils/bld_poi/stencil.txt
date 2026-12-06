@@ -1,0 +1,13 @@
+# Erzeugt von stencils/make_building.py (JD45) -- nicht von Hand ändern.
+# Interessante Punkte (SH-189, JD45): Karten-Pins mit eigenen Piktogrammen für Gebäude-, Messe- und
+# Lagepläne.  Geschrieben von make_building.py aus bld_common/sym_poi*.py.
+stencil: Points of Interest
+file: bld_poi
+name.de: Interessante Punkte
+name.en: Points of Interest
+name.es: Puntos de interés
+name.it: Punti di interesse
+name.fr: Points d'intérêt
+category: building
+masters: poi_you_are_here, poi_toilets, poi_men, poi_women, poi_accessible, poi_escape_route, poi_first_aid, poi_fire_extinguisher, poi_information, poi_restaurant, poi_coffee, poi_parking, poi_telephone, poi_post
+quick: 4

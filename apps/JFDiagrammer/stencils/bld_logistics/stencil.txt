@@ -1,0 +1,14 @@
+# Erzeugt von stencils/make_building.py (JD45) -- nicht von Hand ändern.
+# Fabrik – Lager und Verteilung (SH-198, JD45; Visio: Produktionsstätte - Lagerhaltung und Verteilung):
+# Flurförderzeuge, Förderer, Krane und Regale in echter Größe.  Geschrieben von make_building.py aus
+# bld_common/sym_logistics*.py.
+stencil: Plant - Storage and Distribution
+file: bld_logistics
+name.de: Fabrik – Lager und Verteilung
+name.en: Plant – Storage and Distribution
+name.es: Planta – Almacenamiento y distribución
+name.it: Stabilimento – Stoccaggio e distribuzione
+name.fr: Usine – Stockage et distribution
+category: building
+masters: forklift_electric, pallet, pallet_rack, roller_conveyor, bridge_crane
+quick: 4

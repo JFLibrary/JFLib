@@ -1,0 +1,13 @@
+# Erzeugt von stencils/make_building.py (JD45) -- nicht von Hand ändern.
+# Beweismittel (SH-167, JD45; Visio: Beweis): Spurenmarken, Gegenstände, Spuren und Körperumrisse für
+# Tatortskizzen in echter Größe.  Geschrieben von make_building.py aus bld_common/sym_evidence*.py.
+stencil: Evidence
+file: bld_evidence
+name.de: Beweismittel
+name.en: Evidence
+name.es: Pruebas
+name.it: Prove
+name.fr: Pièces à conviction
+category: building
+masters: evidence_marker, camera_position, footprints, body_outline, blood_pool, pistol, knife
+quick: 4

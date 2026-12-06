@@ -1,0 +1,13 @@
+# Erzeugt von stencils/make_building.py (JD45) -- nicht von Hand ändern.
+# Videoüberwachung (SH-211, JD45): Kameras mit Blickfeld in echter Größe, Melder und Videotechnik als eigene
+# Plansymbole.  Geschrieben von make_building.py aus bld_common/sym_video*.py.
+stencil: Video Surveillance
+file: bld_video
+name.de: Videoüberwachung
+name.en: Video Surveillance
+name.es: Videovigilancia
+name.it: Videosorveglianza
+name.fr: Vidéosurveillance
+category: building
+masters: camera, camera_ptz, motion_detector, glass_break, monitor, recorder
+quick: 4

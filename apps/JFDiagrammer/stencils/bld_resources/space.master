@@ -1,0 +1,117 @@
+# Erzeugt von stencils/make_building.py (JD45) -- nicht von Hand ändern.
+# Raum (SH-200): Fläche in echter Größe (4,00 x 3,00 m) mit leichter Schraffur aus dem Design (Muster 22 wie die
+# Fläche aus make_walls.py); der Text: Name, Nummer und Fläche (Feld in m², US ft²).
+master: Space
+name.de: Raum
+name.en: Space
+name.es: Espacio
+name.it: Spazio
+name.fr: Espace
+prompt.de: Raumfläche mit Shape-Daten (Name, Nummer, Abteilung, Plätze); der Text zeigt Name, Nummer und Fläche.
+prompt.en: Room area with shape data (name, number, department, seats); the text shows name, number and area.
+prompt.es: Superficie de una sala con datos (nombre, número, departamento, puestos); el texto muestra nombre, número y superficie.
+prompt.it: Superficie di un locale con dati (nome, numero, reparto, posti); il testo mostra nome, numero e superficie.
+prompt.fr: Surface d'une pièce avec données (nom, numéro, service, postes) ; le texte montre nom, numéro et surface.
+keywords.de: Raum, Fläche, Raumbelegung, Büro, Raumnummer, Flächenplanung, Raumplan, Belegung, Inventar, Umzug
+keywords.en: space, room, area, occupancy, office, room number, space planning, room plan, occupancy, inventory, move
+keywords.es: espacio, sala, superficie, planificación de espacios, inventario, mudanza
+keywords.it: spazio, locale, superficie, pianificazione degli spazi, inventario, trasloco
+keywords.fr: espace, pièce, surface, planification des espaces, inventaire, déménagement
+text.de: {fld 0}\n{fld 1}\n{fld 2}
+text.en: {fld 0}\n{fld 1}\n{fld 2}
+text.es: {fld 0}\n{fld 1}\n{fld 2}
+text.it: {fld 0}\n{fld 1}\n{fld 2}
+text.fr: {fld 0}\n{fld 1}\n{fld 2}
+scale: 1:50
+
+[Shape]
+Width = 4000 mm
+Width.us = 157.48031 in
+Height = 3000 mm
+Height.us = 118.11024 in
+FillForegnd = THEMEGUARD(THEMEVAL("LineColor"))
+FillBkgnd = THEMEGUARD(THEMEVAL("Light"))
+FillPattern = 22
+QuickStyleFontMatrix = 1
+QuickStyleVariation = 2
+
+[User]
+# Zeichnungseinheiten je Papiereinheit (Marken in Papiergröße)
+S: Value = ThePage!DrawingScale/ThePage!PageScale
+# Raumbericht (legend.rs, lists)
+msvShapeCategories: Value = "Room"
+
+[Property]
+Name: Type = 0
+      Label.de = "Name"
+      Label.en = "Name"
+      Label.es = "Nombre"
+      Label.it = "Nome"
+      Label.fr = "Nom"
+      Prompt.de = "Name des Raums"
+      Prompt.en = "Name of the room"
+      Prompt.es = "Nombre de la sala"
+      Prompt.it = "Nome del locale"
+      Prompt.fr = "Nom de la pièce"
+      Value.de = "Büro"
+      Value.en = "Office"
+      Value.es = "Oficina"
+      Value.it = "Ufficio"
+      Value.fr = "Bureau"
+Number: Type = 0
+        Label.de = "Raumnummer"
+        Label.en = "Room number"
+        Label.es = "Número"
+        Label.it = "Numero"
+        Label.fr = "Numéro"
+        Prompt.de = "Nummer des Raums"
+        Prompt.en = "Number of the room"
+        Prompt.es = "Número de la sala"
+        Prompt.it = "Numero del locale"
+        Prompt.fr = "Numéro de la pièce"
+        Value = "1.01"
+Department: Type = 0
+            Label.de = "Abteilung"
+            Label.en = "Department"
+            Label.es = "Departamento"
+            Label.it = "Reparto"
+            Label.fr = "Service"
+            Prompt.de = "Abteilung, die den Raum nutzt"
+            Prompt.en = "Department using the room"
+            Prompt.es = "Departamento que usa la sala"
+            Prompt.it = "Reparto che usa il locale"
+            Prompt.fr = "Service qui occupe la pièce"
+            Value = ""
+Seats: Type = 2
+       Label.de = "Arbeitsplätze"
+       Label.en = "Workplaces"
+       Label.es = "Puestos"
+       Label.it = "Postazioni"
+       Label.fr = "Postes"
+       Prompt.de = "Anzahl der Arbeitsplätze"
+       Prompt.en = "Number of workplaces"
+       Prompt.es = "Número de puestos"
+       Prompt.it = "Numero di postazioni"
+       Prompt.fr = "Nombre de postes"
+       Format = "0"
+       Value = 2
+
+[Field]
+Row  Value = Prop.Name; Format = "@"; Type = 0
+Row  Value = Prop.Number; Format = "@"; Type = 0
+Row  Value = Width/(1000 mm)*(Height/(1000 mm)); Format = "0.00 ""m²"""; Type = 2
+     Value.us = Width/(12 in)*(Height/(12 in))
+     Format.us = "0.0 ""ft²"""
+
+[Connection]
+Row  X = 0; Y = 0; DirX = 0; DirY = 0
+Row  X = Width; Y = 0; DirX = 0; DirY = 0
+Row  X = Width; Y = Height; DirX = 0; DirY = 0
+Row  X = 0; Y = Height; DirX = 0; DirY = 0
+
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0

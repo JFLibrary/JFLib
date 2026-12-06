@@ -1,0 +1,13 @@
+# Erzeugt von stencils/make_building.py (JD45) -- nicht von Hand ändern.
+# Gebäudekern (SH-180, JD45): Treppen, Rampen, Aufzüge und Schächte nach DIN 1356-1 in echter Größe, Stufenzahl
+# aus den Shape-Daten; Sanitärobjekte und Kabinen.  Geschrieben von make_building.py aus bld_common/sym_core*.py.
+stencil: Building Core
+file: bld_core
+name.de: Gebäudekern
+name.en: Building Core
+name.es: Núcleo del edificio
+name.it: Nucleo dell'edificio
+name.fr: Noyau du bâtiment
+category: building
+masters: stair_straight, stair_spiral, lift, ramp, landing, shaft, toilet, washbasin, urinal
+quick: 4

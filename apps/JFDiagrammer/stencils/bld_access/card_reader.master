@@ -1,0 +1,106 @@
+# Erzeugt von stencils/make_building.py (JD45) -- nicht von Hand ändern.
+# Kartenleser (SH-160): Gehäuse hochkant, darin eine Karte mit Magnetstreifen, unten eine Leuchtanzeige.
+master: Card reader
+name.de: Kartenleser
+name.en: Card reader
+name.es: Lector de tarjetas
+name.it: Lettore di badge
+name.fr: Lecteur de badges
+prompt.de: Kartenleser: liest Ausweiskarten an der Tür; die flache Seite zur Wand.
+prompt.en: Card reader: reads access cards at the door; the flat side towards the wall.
+prompt.es: Lector de tarjetas: lee tarjetas de acceso junto a la puerta; el lado plano hacia la pared.
+prompt.it: Lettore di badge: legge i badge alla porta; il lato piatto verso la parete.
+prompt.fr: Lecteur de badges: lit les badges à la porte ; le côté plat vers le mur.
+keywords.de: Kartenleser, Ausweisleser, Leser, Karte, RFID, Zutrittskontrolle, Zutritt, Sicherheit, Sicherheitsplan
+keywords.en: card reader, badge reader, reader, card, RFID, access control, access, security, security plan
+keywords.es: lector de tarjetas, lector, tarjeta, RFID, control de acceso, acceso, seguridad
+keywords.it: lettore di badge, lettore, tessera, RFID, controllo accessi, accesso, sicurezza
+keywords.fr: lecteur de badges, lecteur, carte, RFID, contrôle d'accès, accès, sécurité
+text.de: {fld 0}
+text.en: {fld 0}
+text.es: {fld 0}
+text.it: {fld 0}
+text.fr: {fld 0}
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 8 mm
+Width.us = 0.32 in
+Height = 8 mm
+Height.us = 0.32 in
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 100
+QuickStyleFontMatrix = 1
+FillForegnd = LineColor
+FillBkgnd = LineColor
+ShdwPattern = 0
+TxtPinX = Width*0.5
+TxtPinY = -0.5 mm
+TxtPinY.us = -0.02 in
+TxtWidth = 24 mm
+TxtWidth.us = 0.96 in
+TxtHeight = 4 mm
+TxtHeight.us = 0.16 in
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight
+VerticalAlign = 0
+BeginArrow = 0
+EndArrow = 0
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width*0.5; Y = Height*0.5; DirX = 0; DirY = 0
+
+[Character]
+Row  Size = 6 pt
+
+[Property]
+Name: Type = 0
+      Label.de = "Name"
+      Label.en = "Name"
+      Label.es = "Nombre"
+      Label.it = "Nome"
+      Label.fr = "Nom"
+      Prompt.de = "Bezeichnung des Geräts im Plan (der Text unter dem Symbol)"
+      Prompt.en = "Label of the device in the plan (the text under the symbol)"
+      Prompt.es = "Nombre del equipo en el plano (texto bajo el símbolo)"
+      Prompt.it = "Nome del dispositivo nel piano (testo sotto il simbolo)"
+      Prompt.fr = "Nom de l'appareil sur le plan (texte sous le symbole)"
+      Value = "Z1"
+
+[Field]
+Row  Value = Prop.Name; Format = "@"; Type = 0
+
+# Gehäuse
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.22; Y = Height*0.04
+LineTo  X = Width*0.78; Y = Height*0.04
+LineTo  X = Width*0.78; Y = Height*0.96
+LineTo  X = Width*0.22; Y = Height*0.96
+LineTo  X = Width*0.22; Y = Height*0.04
+
+# Karte
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.32; Y = Height*0.42
+LineTo  X = Width*0.68; Y = Height*0.42
+LineTo  X = Width*0.68; Y = Height*0.78
+LineTo  X = Width*0.32; Y = Height*0.78
+LineTo  X = Width*0.32; Y = Height*0.42
+
+# Magnetstreifen
+[Geometry]
+MoveTo  X = Width*0.32; Y = Height*0.64
+LineTo  X = Width*0.68; Y = Height*0.64
+LineTo  X = Width*0.68; Y = Height*0.7
+LineTo  X = Width*0.32; Y = Height*0.7
+LineTo  X = Width*0.32; Y = Height*0.64
+
+# Leuchtanzeige
+[Geometry]
+Ellipse  X = Width*0.5; Y = Height*0.2; A = Width*0.5+Width*0.06; B = Height*0.2; C = Width*0.5; D = Height*0.2+Width*0.06

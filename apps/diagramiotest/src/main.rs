@@ -52,6 +52,10 @@
 //                                         every variant for the Visio counter-check
 //   diagramiotest --write-jd41-probe DIR   (JD41) probeblatt-jd41.png and .vsdx: the mechanical
 //                                         engineering stencils, a pneumatic circuit and a part drawing
+//   diagramiotest --write-jd45-overview DIR [--folder F]   (JD45) every master of the building, security
+//                                         and factory stencils (stencil_bld.rs)
+//   diagramiotest --write-jd45-probe DIR   (JD45) probeblatt-jd45.vsdx and a PNG per page: things at 1:50,
+//                                         plan symbols, a floor plan at 1:100 (stencil_bld.rs)
 //   diagramiotest --write-jd30-probe DIR   (JD30) probeblatt-jd30.png and .vsdx: the electrical
 //                                         stencils and a small circuit (stencil_electrical.rs)
 //   diagramiotest --write-jd35-overview DIR   (JD35) <folder>-alle.png of every electrical stencil
@@ -382,6 +386,8 @@ mod stencil_electrical2;
 mod stencil_pid;
 // (JD41) the mechanical engineering stencils
 mod stencil_mech;
+// (JD45) the building, security and factory stencils
+mod stencil_bld;
 mod stencil_process;
 mod stencil_network;
 mod stencil_orgchart;
@@ -671,6 +677,14 @@ fn run() -> i32 {
         // (JD41) probeblatt-jd41.png and .vsdx: the mechanical engineering stencils
         return stencil_mech::previews(&dir);
     }
+    if let Some(dir) = arg(&args, "--write-jd45-overview") {
+        // (JD45) <folder>-alle.png and -alle-kontrast.png of the building stencils
+        return stencil_bld::overview(&dir, arg(&args, "--folder").as_deref());
+    }
+    if let Some(dir) = arg(&args, "--write-jd45-probe") {
+        // (JD45) probeblatt-jd45.vsdx and a PNG per page
+        return stencil_bld::probe(&dir);
+    }
     if let Some(dir) = arg(&args, "--write-jd30-probe") {
         // (JD30) probeblatt-jd30.png and .vsdx: the electrical stencils
         return stencil_electrical::previews(&dir);
@@ -876,6 +890,10 @@ fn run() -> i32 {
         // (JD41) the mechanical engineering stencils
         if h.on("stencils/mech") {
             stencil_mech::run(&mut h);
+        }
+        // (JD45) the building, security and factory stencils
+        if h.on("stencils/bld") {
+            stencil_bld::run(&mut h);
         }
         // (JD30) the electrical stencils
         if h.on("stencils/electrical") {

@@ -1,0 +1,209 @@
+# Erzeugt von stencils/make_building.py (JD45) -- nicht von Hand ändern.
+# Wendeltreppe (SH-180): Durchmesser 1,80 m, Spindel 20 cm; N Stufen über 330° (der Rest ist der Austritt),
+# strahlenförmige Stufenlinien (über N deckungsgleich), Lauflinie als Bogen auf 60 % des Radius.
+master: Spiral stair
+name.de: Wendeltreppe
+name.en: Spiral stair
+name.es: Escalera de caracol
+name.it: Scala a chiocciola
+name.fr: Escalier hélicoïdal
+prompt.de: Wendeltreppe nach DIN 1356 in echter Größe: Spindel, Stufen strahlenförmig, Lauflinie im Bogen gegen den Uhrzeigersinn nach oben.
+prompt.en: Spiral stair after DIN 1356 in real size: newel, radial treads, walking line in an arc counter-clockwise upwards.
+prompt.es: Escalera de caracol según DIN 1356 a tamaño real: núcleo, peldaños radiales, línea de huella en arco.
+prompt.it: Scala a chiocciola secondo DIN 1356 in scala reale: anima, gradini radiali, linea di passo ad arco.
+prompt.fr: Escalier hélicoïdal selon DIN 1356 en taille réelle : noyau, marches rayonnantes, ligne de foulée en arc.
+keywords.de: Wendeltreppe, Spindeltreppe, Spirale, Treppe, Stufen, Lauflinie, Treppenhaus, Gebäudekern, DIN 1356
+keywords.en: spiral stair, helical stair, newel, stairs, staircase, steps, walking line, building core
+keywords.es: escalera de caracol, escalera, peldaños, línea de huella, núcleo
+keywords.it: scala a chiocciola, scala, gradini, linea di passo, nucleo
+keywords.fr: escalier hélicoïdal, colimaçon, escalier, marches, ligne de foulée, noyau
+text.de: {fld 0} Stg. {fld 1}/{fld 2}
+text.en: {fld 0} risers {fld 1}/{fld 2}
+text.es: {fld 0} peld. {fld 1}/{fld 2}
+text.it: {fld 0} alz. {fld 1}/{fld 2}
+text.fr: {fld 0} marches {fld 1}/{fld 2}
+scale: 1:50
+
+[Shape]
+Width = 1800 mm
+Width.us = 70.86614 in
+Height = 1800 mm
+Height.us = 70.86614 in
+TxtPinX = Width*0.5
+TxtPinY = -1 mm*User.S
+TxtWidth = 30 mm*User.S
+TxtWidth.us = 1.2 in*User.S
+TxtHeight = 4 mm*User.S
+TxtHeight.us = 0.16 in*User.S
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight
+
+[User]
+# Zeichnungseinheiten je Papiereinheit (Marken in Papiergröße)
+S: Value = ThePage!DrawingScale/ThePage!PageScale
+# Fuge zwischen Flächen, 1 mm auf dem Papier
+J: Value = 1 mm*User.S
+   Value.us = 0.04 in*User.S
+# Steigungen, begrenzt
+N: Value = MIN(MAX(INT(Prop.Steps),2),30)
+
+[Property]
+Steps: Type = 2
+       Label.de = "Steigungen"
+       Label.en = "Risers"
+       Label.es = "Contrahuellas"
+       Label.it = "Alzate"
+       Label.fr = "Contremarches"
+       Prompt.de = "Anzahl der Steigungen (2 bis 30)"
+       Prompt.en = "Number of risers (2 to 30)"
+       Prompt.es = "Número de contrahuellas (2 a 30)"
+       Prompt.it = "Numero di alzate (da 2 a 30)"
+       Prompt.fr = "Nombre de contremarches (2 à 30)"
+       Format = "0"
+       Value = 14
+Riser: Type = 2
+       Label.de = "Steigungshöhe"
+       Label.en = "Riser height"
+       Label.es = "Altura de contrahuella"
+       Label.it = "Altezza dell'alzata"
+       Label.fr = "Hauteur de marche"
+       Prompt.de = "Höhe einer Steigung"
+       Prompt.en = "Height of one riser"
+       Prompt.es = "Altura de una contrahuella"
+       Prompt.it = "Altezza di un'alzata"
+       Prompt.fr = "Hauteur d'une contremarche"
+       Format = "0.0 u"
+       Value = 175 mm
+       Value.us = 7 in
+
+[Field]
+Row  Value = User.N; Format = "0"; Type = 2
+Row  Value = Prop.Riser; Unit = cm; Format = "0.#"; Type = 2
+     Unit.us = in
+Row  Value = PI()*Width*0.6*(330/360)/User.N; Unit = cm; Format = "0.#"; Type = 2
+     Unit.us = in
+
+[Character]
+Row  Size = 6 pt
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 0
+Row  X = Width; Y = Height*0.5; DirX = 0; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = 0
+Row  X = 0; Y = Height*0.5; DirX = 0; DirY = 0
+
+# Treppenauge (Umriss)
+[Geometry]
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width*0.5+Width*0.5; B = Height*0.5; C = Width*0.5; D = Height*0.5+Height*0.5
+
+# Spindel
+[Geometry]
+NoFill = TRUE
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width*0.5+Width*0.055; B = Height*0.5; C = Width*0.5; D = Height*0.5+Height*0.055
+
+# Stufenlinien (über N deckungsgleich mit der letzten)
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.5+Width*0.055*COS((-90+330*MIN(0,User.N)/User.N)*PI()/180); Y = Height*0.5+Height*0.055*SIN((-90+330*MIN(0,User.N)/User.N)*PI()/180)
+LineTo  X = Width*0.5+Width*0.5*COS((-90+330*MIN(0,User.N)/User.N)*PI()/180); Y = Height*0.5+Height*0.5*SIN((-90+330*MIN(0,User.N)/User.N)*PI()/180)
+MoveTo  X = Width*0.5+Width*0.055*COS((-90+330*MIN(1,User.N)/User.N)*PI()/180); Y = Height*0.5+Height*0.055*SIN((-90+330*MIN(1,User.N)/User.N)*PI()/180)
+LineTo  X = Width*0.5+Width*0.5*COS((-90+330*MIN(1,User.N)/User.N)*PI()/180); Y = Height*0.5+Height*0.5*SIN((-90+330*MIN(1,User.N)/User.N)*PI()/180)
+MoveTo  X = Width*0.5+Width*0.055*COS((-90+330*MIN(2,User.N)/User.N)*PI()/180); Y = Height*0.5+Height*0.055*SIN((-90+330*MIN(2,User.N)/User.N)*PI()/180)
+LineTo  X = Width*0.5+Width*0.5*COS((-90+330*MIN(2,User.N)/User.N)*PI()/180); Y = Height*0.5+Height*0.5*SIN((-90+330*MIN(2,User.N)/User.N)*PI()/180)
+MoveTo  X = Width*0.5+Width*0.055*COS((-90+330*MIN(3,User.N)/User.N)*PI()/180); Y = Height*0.5+Height*0.055*SIN((-90+330*MIN(3,User.N)/User.N)*PI()/180)
+LineTo  X = Width*0.5+Width*0.5*COS((-90+330*MIN(3,User.N)/User.N)*PI()/180); Y = Height*0.5+Height*0.5*SIN((-90+330*MIN(3,User.N)/User.N)*PI()/180)
+MoveTo  X = Width*0.5+Width*0.055*COS((-90+330*MIN(4,User.N)/User.N)*PI()/180); Y = Height*0.5+Height*0.055*SIN((-90+330*MIN(4,User.N)/User.N)*PI()/180)
+LineTo  X = Width*0.5+Width*0.5*COS((-90+330*MIN(4,User.N)/User.N)*PI()/180); Y = Height*0.5+Height*0.5*SIN((-90+330*MIN(4,User.N)/User.N)*PI()/180)
+MoveTo  X = Width*0.5+Width*0.055*COS((-90+330*MIN(5,User.N)/User.N)*PI()/180); Y = Height*0.5+Height*0.055*SIN((-90+330*MIN(5,User.N)/User.N)*PI()/180)
+LineTo  X = Width*0.5+Width*0.5*COS((-90+330*MIN(5,User.N)/User.N)*PI()/180); Y = Height*0.5+Height*0.5*SIN((-90+330*MIN(5,User.N)/User.N)*PI()/180)
+MoveTo  X = Width*0.5+Width*0.055*COS((-90+330*MIN(6,User.N)/User.N)*PI()/180); Y = Height*0.5+Height*0.055*SIN((-90+330*MIN(6,User.N)/User.N)*PI()/180)
+LineTo  X = Width*0.5+Width*0.5*COS((-90+330*MIN(6,User.N)/User.N)*PI()/180); Y = Height*0.5+Height*0.5*SIN((-90+330*MIN(6,User.N)/User.N)*PI()/180)
+MoveTo  X = Width*0.5+Width*0.055*COS((-90+330*MIN(7,User.N)/User.N)*PI()/180); Y = Height*0.5+Height*0.055*SIN((-90+330*MIN(7,User.N)/User.N)*PI()/180)
+LineTo  X = Width*0.5+Width*0.5*COS((-90+330*MIN(7,User.N)/User.N)*PI()/180); Y = Height*0.5+Height*0.5*SIN((-90+330*MIN(7,User.N)/User.N)*PI()/180)
+MoveTo  X = Width*0.5+Width*0.055*COS((-90+330*MIN(8,User.N)/User.N)*PI()/180); Y = Height*0.5+Height*0.055*SIN((-90+330*MIN(8,User.N)/User.N)*PI()/180)
+LineTo  X = Width*0.5+Width*0.5*COS((-90+330*MIN(8,User.N)/User.N)*PI()/180); Y = Height*0.5+Height*0.5*SIN((-90+330*MIN(8,User.N)/User.N)*PI()/180)
+MoveTo  X = Width*0.5+Width*0.055*COS((-90+330*MIN(9,User.N)/User.N)*PI()/180); Y = Height*0.5+Height*0.055*SIN((-90+330*MIN(9,User.N)/User.N)*PI()/180)
+LineTo  X = Width*0.5+Width*0.5*COS((-90+330*MIN(9,User.N)/User.N)*PI()/180); Y = Height*0.5+Height*0.5*SIN((-90+330*MIN(9,User.N)/User.N)*PI()/180)
+MoveTo  X = Width*0.5+Width*0.055*COS((-90+330*MIN(10,User.N)/User.N)*PI()/180); Y = Height*0.5+Height*0.055*SIN((-90+330*MIN(10,User.N)/User.N)*PI()/180)
+LineTo  X = Width*0.5+Width*0.5*COS((-90+330*MIN(10,User.N)/User.N)*PI()/180); Y = Height*0.5+Height*0.5*SIN((-90+330*MIN(10,User.N)/User.N)*PI()/180)
+MoveTo  X = Width*0.5+Width*0.055*COS((-90+330*MIN(11,User.N)/User.N)*PI()/180); Y = Height*0.5+Height*0.055*SIN((-90+330*MIN(11,User.N)/User.N)*PI()/180)
+LineTo  X = Width*0.5+Width*0.5*COS((-90+330*MIN(11,User.N)/User.N)*PI()/180); Y = Height*0.5+Height*0.5*SIN((-90+330*MIN(11,User.N)/User.N)*PI()/180)
+MoveTo  X = Width*0.5+Width*0.055*COS((-90+330*MIN(12,User.N)/User.N)*PI()/180); Y = Height*0.5+Height*0.055*SIN((-90+330*MIN(12,User.N)/User.N)*PI()/180)
+LineTo  X = Width*0.5+Width*0.5*COS((-90+330*MIN(12,User.N)/User.N)*PI()/180); Y = Height*0.5+Height*0.5*SIN((-90+330*MIN(12,User.N)/User.N)*PI()/180)
+MoveTo  X = Width*0.5+Width*0.055*COS((-90+330*MIN(13,User.N)/User.N)*PI()/180); Y = Height*0.5+Height*0.055*SIN((-90+330*MIN(13,User.N)/User.N)*PI()/180)
+LineTo  X = Width*0.5+Width*0.5*COS((-90+330*MIN(13,User.N)/User.N)*PI()/180); Y = Height*0.5+Height*0.5*SIN((-90+330*MIN(13,User.N)/User.N)*PI()/180)
+MoveTo  X = Width*0.5+Width*0.055*COS((-90+330*MIN(14,User.N)/User.N)*PI()/180); Y = Height*0.5+Height*0.055*SIN((-90+330*MIN(14,User.N)/User.N)*PI()/180)
+LineTo  X = Width*0.5+Width*0.5*COS((-90+330*MIN(14,User.N)/User.N)*PI()/180); Y = Height*0.5+Height*0.5*SIN((-90+330*MIN(14,User.N)/User.N)*PI()/180)
+MoveTo  X = Width*0.5+Width*0.055*COS((-90+330*MIN(15,User.N)/User.N)*PI()/180); Y = Height*0.5+Height*0.055*SIN((-90+330*MIN(15,User.N)/User.N)*PI()/180)
+LineTo  X = Width*0.5+Width*0.5*COS((-90+330*MIN(15,User.N)/User.N)*PI()/180); Y = Height*0.5+Height*0.5*SIN((-90+330*MIN(15,User.N)/User.N)*PI()/180)
+MoveTo  X = Width*0.5+Width*0.055*COS((-90+330*MIN(16,User.N)/User.N)*PI()/180); Y = Height*0.5+Height*0.055*SIN((-90+330*MIN(16,User.N)/User.N)*PI()/180)
+LineTo  X = Width*0.5+Width*0.5*COS((-90+330*MIN(16,User.N)/User.N)*PI()/180); Y = Height*0.5+Height*0.5*SIN((-90+330*MIN(16,User.N)/User.N)*PI()/180)
+MoveTo  X = Width*0.5+Width*0.055*COS((-90+330*MIN(17,User.N)/User.N)*PI()/180); Y = Height*0.5+Height*0.055*SIN((-90+330*MIN(17,User.N)/User.N)*PI()/180)
+LineTo  X = Width*0.5+Width*0.5*COS((-90+330*MIN(17,User.N)/User.N)*PI()/180); Y = Height*0.5+Height*0.5*SIN((-90+330*MIN(17,User.N)/User.N)*PI()/180)
+MoveTo  X = Width*0.5+Width*0.055*COS((-90+330*MIN(18,User.N)/User.N)*PI()/180); Y = Height*0.5+Height*0.055*SIN((-90+330*MIN(18,User.N)/User.N)*PI()/180)
+LineTo  X = Width*0.5+Width*0.5*COS((-90+330*MIN(18,User.N)/User.N)*PI()/180); Y = Height*0.5+Height*0.5*SIN((-90+330*MIN(18,User.N)/User.N)*PI()/180)
+MoveTo  X = Width*0.5+Width*0.055*COS((-90+330*MIN(19,User.N)/User.N)*PI()/180); Y = Height*0.5+Height*0.055*SIN((-90+330*MIN(19,User.N)/User.N)*PI()/180)
+LineTo  X = Width*0.5+Width*0.5*COS((-90+330*MIN(19,User.N)/User.N)*PI()/180); Y = Height*0.5+Height*0.5*SIN((-90+330*MIN(19,User.N)/User.N)*PI()/180)
+MoveTo  X = Width*0.5+Width*0.055*COS((-90+330*MIN(20,User.N)/User.N)*PI()/180); Y = Height*0.5+Height*0.055*SIN((-90+330*MIN(20,User.N)/User.N)*PI()/180)
+LineTo  X = Width*0.5+Width*0.5*COS((-90+330*MIN(20,User.N)/User.N)*PI()/180); Y = Height*0.5+Height*0.5*SIN((-90+330*MIN(20,User.N)/User.N)*PI()/180)
+MoveTo  X = Width*0.5+Width*0.055*COS((-90+330*MIN(21,User.N)/User.N)*PI()/180); Y = Height*0.5+Height*0.055*SIN((-90+330*MIN(21,User.N)/User.N)*PI()/180)
+LineTo  X = Width*0.5+Width*0.5*COS((-90+330*MIN(21,User.N)/User.N)*PI()/180); Y = Height*0.5+Height*0.5*SIN((-90+330*MIN(21,User.N)/User.N)*PI()/180)
+MoveTo  X = Width*0.5+Width*0.055*COS((-90+330*MIN(22,User.N)/User.N)*PI()/180); Y = Height*0.5+Height*0.055*SIN((-90+330*MIN(22,User.N)/User.N)*PI()/180)
+LineTo  X = Width*0.5+Width*0.5*COS((-90+330*MIN(22,User.N)/User.N)*PI()/180); Y = Height*0.5+Height*0.5*SIN((-90+330*MIN(22,User.N)/User.N)*PI()/180)
+MoveTo  X = Width*0.5+Width*0.055*COS((-90+330*MIN(23,User.N)/User.N)*PI()/180); Y = Height*0.5+Height*0.055*SIN((-90+330*MIN(23,User.N)/User.N)*PI()/180)
+LineTo  X = Width*0.5+Width*0.5*COS((-90+330*MIN(23,User.N)/User.N)*PI()/180); Y = Height*0.5+Height*0.5*SIN((-90+330*MIN(23,User.N)/User.N)*PI()/180)
+MoveTo  X = Width*0.5+Width*0.055*COS((-90+330*MIN(24,User.N)/User.N)*PI()/180); Y = Height*0.5+Height*0.055*SIN((-90+330*MIN(24,User.N)/User.N)*PI()/180)
+LineTo  X = Width*0.5+Width*0.5*COS((-90+330*MIN(24,User.N)/User.N)*PI()/180); Y = Height*0.5+Height*0.5*SIN((-90+330*MIN(24,User.N)/User.N)*PI()/180)
+MoveTo  X = Width*0.5+Width*0.055*COS((-90+330*MIN(25,User.N)/User.N)*PI()/180); Y = Height*0.5+Height*0.055*SIN((-90+330*MIN(25,User.N)/User.N)*PI()/180)
+LineTo  X = Width*0.5+Width*0.5*COS((-90+330*MIN(25,User.N)/User.N)*PI()/180); Y = Height*0.5+Height*0.5*SIN((-90+330*MIN(25,User.N)/User.N)*PI()/180)
+MoveTo  X = Width*0.5+Width*0.055*COS((-90+330*MIN(26,User.N)/User.N)*PI()/180); Y = Height*0.5+Height*0.055*SIN((-90+330*MIN(26,User.N)/User.N)*PI()/180)
+LineTo  X = Width*0.5+Width*0.5*COS((-90+330*MIN(26,User.N)/User.N)*PI()/180); Y = Height*0.5+Height*0.5*SIN((-90+330*MIN(26,User.N)/User.N)*PI()/180)
+MoveTo  X = Width*0.5+Width*0.055*COS((-90+330*MIN(27,User.N)/User.N)*PI()/180); Y = Height*0.5+Height*0.055*SIN((-90+330*MIN(27,User.N)/User.N)*PI()/180)
+LineTo  X = Width*0.5+Width*0.5*COS((-90+330*MIN(27,User.N)/User.N)*PI()/180); Y = Height*0.5+Height*0.5*SIN((-90+330*MIN(27,User.N)/User.N)*PI()/180)
+MoveTo  X = Width*0.5+Width*0.055*COS((-90+330*MIN(28,User.N)/User.N)*PI()/180); Y = Height*0.5+Height*0.055*SIN((-90+330*MIN(28,User.N)/User.N)*PI()/180)
+LineTo  X = Width*0.5+Width*0.5*COS((-90+330*MIN(28,User.N)/User.N)*PI()/180); Y = Height*0.5+Height*0.5*SIN((-90+330*MIN(28,User.N)/User.N)*PI()/180)
+MoveTo  X = Width*0.5+Width*0.055*COS((-90+330*MIN(29,User.N)/User.N)*PI()/180); Y = Height*0.5+Height*0.055*SIN((-90+330*MIN(29,User.N)/User.N)*PI()/180)
+LineTo  X = Width*0.5+Width*0.5*COS((-90+330*MIN(29,User.N)/User.N)*PI()/180); Y = Height*0.5+Height*0.5*SIN((-90+330*MIN(29,User.N)/User.N)*PI()/180)
+MoveTo  X = Width*0.5+Width*0.055*COS((-90+330*MIN(30,User.N)/User.N)*PI()/180); Y = Height*0.5+Height*0.055*SIN((-90+330*MIN(30,User.N)/User.N)*PI()/180)
+LineTo  X = Width*0.5+Width*0.5*COS((-90+330*MIN(30,User.N)/User.N)*PI()/180); Y = Height*0.5+Height*0.5*SIN((-90+330*MIN(30,User.N)/User.N)*PI()/180)
+
+# Lauflinie (Bogen)
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.5+Width*0.3*COS(((-90+165/User.N)+((240-165/User.N)-(-90+165/User.N))*0)*PI()/180); Y = Height*0.5+Height*0.3*SIN(((-90+165/User.N)+((240-165/User.N)-(-90+165/User.N))*0)*PI()/180)
+LineTo  X = Width*0.5+Width*0.3*COS(((-90+165/User.N)+((240-165/User.N)-(-90+165/User.N))*0.04167)*PI()/180); Y = Height*0.5+Height*0.3*SIN(((-90+165/User.N)+((240-165/User.N)-(-90+165/User.N))*0.04167)*PI()/180)
+LineTo  X = Width*0.5+Width*0.3*COS(((-90+165/User.N)+((240-165/User.N)-(-90+165/User.N))*0.08333)*PI()/180); Y = Height*0.5+Height*0.3*SIN(((-90+165/User.N)+((240-165/User.N)-(-90+165/User.N))*0.08333)*PI()/180)
+LineTo  X = Width*0.5+Width*0.3*COS(((-90+165/User.N)+((240-165/User.N)-(-90+165/User.N))*0.125)*PI()/180); Y = Height*0.5+Height*0.3*SIN(((-90+165/User.N)+((240-165/User.N)-(-90+165/User.N))*0.125)*PI()/180)
+LineTo  X = Width*0.5+Width*0.3*COS(((-90+165/User.N)+((240-165/User.N)-(-90+165/User.N))*0.16667)*PI()/180); Y = Height*0.5+Height*0.3*SIN(((-90+165/User.N)+((240-165/User.N)-(-90+165/User.N))*0.16667)*PI()/180)
+LineTo  X = Width*0.5+Width*0.3*COS(((-90+165/User.N)+((240-165/User.N)-(-90+165/User.N))*0.20833)*PI()/180); Y = Height*0.5+Height*0.3*SIN(((-90+165/User.N)+((240-165/User.N)-(-90+165/User.N))*0.20833)*PI()/180)
+LineTo  X = Width*0.5+Width*0.3*COS(((-90+165/User.N)+((240-165/User.N)-(-90+165/User.N))*0.25)*PI()/180); Y = Height*0.5+Height*0.3*SIN(((-90+165/User.N)+((240-165/User.N)-(-90+165/User.N))*0.25)*PI()/180)
+LineTo  X = Width*0.5+Width*0.3*COS(((-90+165/User.N)+((240-165/User.N)-(-90+165/User.N))*0.29167)*PI()/180); Y = Height*0.5+Height*0.3*SIN(((-90+165/User.N)+((240-165/User.N)-(-90+165/User.N))*0.29167)*PI()/180)
+LineTo  X = Width*0.5+Width*0.3*COS(((-90+165/User.N)+((240-165/User.N)-(-90+165/User.N))*0.33333)*PI()/180); Y = Height*0.5+Height*0.3*SIN(((-90+165/User.N)+((240-165/User.N)-(-90+165/User.N))*0.33333)*PI()/180)
+LineTo  X = Width*0.5+Width*0.3*COS(((-90+165/User.N)+((240-165/User.N)-(-90+165/User.N))*0.375)*PI()/180); Y = Height*0.5+Height*0.3*SIN(((-90+165/User.N)+((240-165/User.N)-(-90+165/User.N))*0.375)*PI()/180)
+LineTo  X = Width*0.5+Width*0.3*COS(((-90+165/User.N)+((240-165/User.N)-(-90+165/User.N))*0.41667)*PI()/180); Y = Height*0.5+Height*0.3*SIN(((-90+165/User.N)+((240-165/User.N)-(-90+165/User.N))*0.41667)*PI()/180)
+LineTo  X = Width*0.5+Width*0.3*COS(((-90+165/User.N)+((240-165/User.N)-(-90+165/User.N))*0.45833)*PI()/180); Y = Height*0.5+Height*0.3*SIN(((-90+165/User.N)+((240-165/User.N)-(-90+165/User.N))*0.45833)*PI()/180)
+LineTo  X = Width*0.5+Width*0.3*COS(((-90+165/User.N)+((240-165/User.N)-(-90+165/User.N))*0.5)*PI()/180); Y = Height*0.5+Height*0.3*SIN(((-90+165/User.N)+((240-165/User.N)-(-90+165/User.N))*0.5)*PI()/180)
+LineTo  X = Width*0.5+Width*0.3*COS(((-90+165/User.N)+((240-165/User.N)-(-90+165/User.N))*0.54167)*PI()/180); Y = Height*0.5+Height*0.3*SIN(((-90+165/User.N)+((240-165/User.N)-(-90+165/User.N))*0.54167)*PI()/180)
+LineTo  X = Width*0.5+Width*0.3*COS(((-90+165/User.N)+((240-165/User.N)-(-90+165/User.N))*0.58333)*PI()/180); Y = Height*0.5+Height*0.3*SIN(((-90+165/User.N)+((240-165/User.N)-(-90+165/User.N))*0.58333)*PI()/180)
+LineTo  X = Width*0.5+Width*0.3*COS(((-90+165/User.N)+((240-165/User.N)-(-90+165/User.N))*0.625)*PI()/180); Y = Height*0.5+Height*0.3*SIN(((-90+165/User.N)+((240-165/User.N)-(-90+165/User.N))*0.625)*PI()/180)
+LineTo  X = Width*0.5+Width*0.3*COS(((-90+165/User.N)+((240-165/User.N)-(-90+165/User.N))*0.66667)*PI()/180); Y = Height*0.5+Height*0.3*SIN(((-90+165/User.N)+((240-165/User.N)-(-90+165/User.N))*0.66667)*PI()/180)
+LineTo  X = Width*0.5+Width*0.3*COS(((-90+165/User.N)+((240-165/User.N)-(-90+165/User.N))*0.70833)*PI()/180); Y = Height*0.5+Height*0.3*SIN(((-90+165/User.N)+((240-165/User.N)-(-90+165/User.N))*0.70833)*PI()/180)
+LineTo  X = Width*0.5+Width*0.3*COS(((-90+165/User.N)+((240-165/User.N)-(-90+165/User.N))*0.75)*PI()/180); Y = Height*0.5+Height*0.3*SIN(((-90+165/User.N)+((240-165/User.N)-(-90+165/User.N))*0.75)*PI()/180)
+LineTo  X = Width*0.5+Width*0.3*COS(((-90+165/User.N)+((240-165/User.N)-(-90+165/User.N))*0.79167)*PI()/180); Y = Height*0.5+Height*0.3*SIN(((-90+165/User.N)+((240-165/User.N)-(-90+165/User.N))*0.79167)*PI()/180)
+LineTo  X = Width*0.5+Width*0.3*COS(((-90+165/User.N)+((240-165/User.N)-(-90+165/User.N))*0.83333)*PI()/180); Y = Height*0.5+Height*0.3*SIN(((-90+165/User.N)+((240-165/User.N)-(-90+165/User.N))*0.83333)*PI()/180)
+LineTo  X = Width*0.5+Width*0.3*COS(((-90+165/User.N)+((240-165/User.N)-(-90+165/User.N))*0.875)*PI()/180); Y = Height*0.5+Height*0.3*SIN(((-90+165/User.N)+((240-165/User.N)-(-90+165/User.N))*0.875)*PI()/180)
+LineTo  X = Width*0.5+Width*0.3*COS(((-90+165/User.N)+((240-165/User.N)-(-90+165/User.N))*0.91667)*PI()/180); Y = Height*0.5+Height*0.3*SIN(((-90+165/User.N)+((240-165/User.N)-(-90+165/User.N))*0.91667)*PI()/180)
+LineTo  X = Width*0.5+Width*0.3*COS(((-90+165/User.N)+((240-165/User.N)-(-90+165/User.N))*0.95833)*PI()/180); Y = Height*0.5+Height*0.3*SIN(((-90+165/User.N)+((240-165/User.N)-(-90+165/User.N))*0.95833)*PI()/180)
+LineTo  X = Width*0.5+Width*0.3*COS(((-90+165/User.N)+((240-165/User.N)-(-90+165/User.N))*1)*PI()/180); Y = Height*0.5+Height*0.3*SIN(((-90+165/User.N)+((240-165/User.N)-(-90+165/User.N))*1)*PI()/180)
+
+# Antritt (Kreis)
+[Geometry]
+NoFill = TRUE
+Ellipse  X = Width*0.5+Width*0.3*COS(((-90+165/User.N)+((240-165/User.N)-(-90+165/User.N))*0)*PI()/180); Y = Height*0.5+Height*0.3*SIN(((-90+165/User.N)+((240-165/User.N)-(-90+165/User.N))*0)*PI()/180); A = Width*0.5+Width*0.3*COS(((-90+165/User.N)+((240-165/User.N)-(-90+165/User.N))*0)*PI()/180)+0.8 mm*User.S; B = Height*0.5+Height*0.3*SIN(((-90+165/User.N)+((240-165/User.N)-(-90+165/User.N))*0)*PI()/180); C = Width*0.5+Width*0.3*COS(((-90+165/User.N)+((240-165/User.N)-(-90+165/User.N))*0)*PI()/180); D = Height*0.5+Height*0.3*SIN(((-90+165/User.N)+((240-165/User.N)-(-90+165/User.N))*0)*PI()/180)+0.8 mm*User.S
+
+# Austritt (Pfeil)
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.5+Width*0.3*COS(((-90+165/User.N)+((240-165/User.N)-(-90+165/User.N))*1)*PI()/180)-1.6 mm*User.S*(-SIN((240-165/User.N)*PI()/180))+1.6 mm*User.S*0.45*COS((240-165/User.N)*PI()/180); Y = Height*0.5+Height*0.3*SIN(((-90+165/User.N)+((240-165/User.N)-(-90+165/User.N))*1)*PI()/180)-1.6 mm*User.S*COS((240-165/User.N)*PI()/180)+1.6 mm*User.S*0.45*SIN((240-165/User.N)*PI()/180)
+LineTo  X = Width*0.5+Width*0.3*COS(((-90+165/User.N)+((240-165/User.N)-(-90+165/User.N))*1)*PI()/180); Y = Height*0.5+Height*0.3*SIN(((-90+165/User.N)+((240-165/User.N)-(-90+165/User.N))*1)*PI()/180)
+LineTo  X = Width*0.5+Width*0.3*COS(((-90+165/User.N)+((240-165/User.N)-(-90+165/User.N))*1)*PI()/180)-1.6 mm*User.S*(-SIN((240-165/User.N)*PI()/180))-1.6 mm*User.S*0.45*COS((240-165/User.N)*PI()/180); Y = Height*0.5+Height*0.3*SIN(((-90+165/User.N)+((240-165/User.N)-(-90+165/User.N))*1)*PI()/180)-1.6 mm*User.S*COS((240-165/User.N)*PI()/180)-1.6 mm*User.S*0.45*SIN((240-165/User.N)*PI()/180)

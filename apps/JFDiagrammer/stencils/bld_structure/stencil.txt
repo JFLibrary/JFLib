@@ -1,0 +1,14 @@
+# Erzeugt von stencils/make_building.py (JD45) -- nicht von Hand ändern.
+# Wände, Rohbau und Tragwerk (SH-212, JD45; Visio: Wände, Rohbau und Strukturen): Wände, Räume, Türen und Fenster
+# nach DIN 1356-1 (die Grundteile aus make_walls.py als Kopien), Stützen, Unterzüge, Rasterachsen, Türen- und
+# Fensterplan.  Geschrieben von make_building.py aus bld_common/sym_structure*.py.
+stencil: Walls, Shell and Structure
+file: bld_structure
+name.de: Wände, Rohbau und Tragwerk
+name.en: Walls, Shell and Structure
+name.es: Muros, obra gruesa y estructura
+name.it: Muri, rustico e struttura
+name.fr: Murs, gros œuvre et structure
+category: building
+masters: wall, outer_wall, door, revolving_door, sliding_door, folding_door, window, column_rect, column_round, beam, grid_line
+quick: 4

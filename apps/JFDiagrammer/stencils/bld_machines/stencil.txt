@@ -1,0 +1,14 @@
+# Erzeugt von stencils/make_building.py (JD45) -- nicht von Hand ändern.
+# Fabrik – Maschinen und Einrichtungen (SH-199, JD45; Visio: Produktionsstätte - Maschinen und Einrichtungen):
+# Werkzeugmaschinen und Werkstatteinrichtung in echter Größe.  Geschrieben von make_building.py aus
+# bld_common/sym_machines*.py.
+stencil: Plant - Machines and Equipment
+file: bld_machines
+name.de: Fabrik – Maschinen und Einrichtungen
+name.en: Plant – Machines and Equipment
+name.es: Planta – Máquinas y equipos
+name.it: Stabilimento – Macchine e attrezzature
+name.fr: Usine – Machines et équipements
+category: building
+masters: cnc_lathe, pillar_drill, workbench, compressor, operator
+quick: 4
