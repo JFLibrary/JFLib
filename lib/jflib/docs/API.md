@@ -63,7 +63,7 @@ Not listed here: `simd` (the SSE2 / AVX2 kernel layer, see `lib/simd/README.md`)
 - [gpu](#gpu) -- the GPU layer: adapters, devices, buffers, textures, pipelines, command lists, timestamps, swapchains (Vulkan, Metal, WebGPU)
   <br>[lib.rs](#gpu-crate-root) · [vk_cmd.rs](#gpuvk_cmdrs) · [vk_dev.rs](#gpuvk_devrs) · [vk_inst.rs](#gpuvk_instrs) · [vk_res.rs](#gpuvk_resrs) · [vk_swap.rs](#gpuvk_swaprs) · [vk_dmabuf.rs](#gpuvk_dmabufrs) · [web_cmd.rs](#gpuweb_cmdrs) · [web_dev.rs](#gpuweb_devrs) · [web_res.rs](#gpuweb_resrs) · [web_swap.rs](#gpuweb_swaprs) · [mtl_cmd.rs (Apple)](#gpumtl_cmdrs-apple) · [mtl_dev.rs (Apple)](#gpumtl_devrs-apple) · [mtl_res.rs (Apple)](#gpumtl_resrs-apple) · [mtl_swap.rs (Apple)](#gpumtl_swaprs-apple)
 - [render3d](#render3d) -- the core of the 3D engine: meshes, textured materials, scenes of instances (mirrored ones too), visibility on the GPU, glTF scenes on the GPU
-  <br>[lib.rs](#render3d-crate-root) · [dfg.rs](#render3ddfgrs) · [env.rs](#render3denvrs) · [gltf.rs](#render3dgltfrs) · [math.rs](#render3dmathrs) · [particles.rs](#render3dparticlesrs) · [post.rs](#render3dpostrs) · [quality.rs](#render3dqualityrs) · [scene.rs](#render3dsceners) · [shadow.rs](#render3dshadowrs) · [texture.rs](#render3dtexturers)
+  <br>[lib.rs](#render3d-crate-root) · [dfg.rs](#render3ddfgrs) · [env.rs](#render3denvrs) · [gltf.rs](#render3dgltfrs) · [math.rs](#render3dmathrs) · [particles.rs](#render3dparticlesrs) · [post.rs](#render3dpostrs) · [quality.rs](#render3dqualityrs) · [scene.rs](#render3dsceners) · [shadow.rs](#render3dshadowrs) · [terrain.rs](#render3dterrainrs) · [texture.rs](#render3dtexturers)
 - [render2d](#render2d) -- the core of the 2D renderer for CAD: a retained scene of lines, polylines, arcs and circles, curves, fills and hatches with layers and styles, dash patterns, blocks inserted many times, transparency, text from an atlas of multi-channel distance fields, strokes with analytic coverage, f64 coordinates relative to the camera, visibility on the GPU
   <br>[lib.rs](#render2d-crate-root) · [curve.rs](#render2dcurvers) · [dxf.rs](#render2ddxfrs) · [fill.rs](#render2dfillrs) · [math.rs](#render2dmathrs) · [msdf.rs](#render2dmsdfrs) · [scene.rs](#render2dsceners) · [hl.rs](#render2dhlrs) · [overlay.rs](#render2doverlayrs) · [pick.rs](#render2dpickrs) · [cpu.rs](#render2dcpurs) · [text.rs](#render2dtextrs)
 - [gltf](#gltf) -- glTF 2.0 import (.gltf, .glb): meshes, materials, textures, decoded images, nodes in f64, without a GPU
@@ -127,7 +127,7 @@ Not listed here: `simd` (the SSE2 / AVX2 kernel layer, see `lib/simd/README.md`)
 - [game_render3d](#game_render3d) -- The bridge from the game core to render3d: entities with a mesh as scene instances
   <br>[lib.rs](#game_render3d-crate-root) · [src/models.rs](#game_render3dsrcmodelsrs)
 - [geom](#geom) -- Deterministic modelling kernel: meshes from primitives, profiles and operations, with checks
-  <br>[lib.rs](#geom-crate-root) · [src/build.rs](#geomsrcbuildrs) · [src/check.rs](#geomsrccheckrs) · [src/csg.rs](#geomsrccsgrs) · [src/exact.rs](#geomsrcexactrs) · [src/math.rs](#geomsrcmathrs) · [src/mesh.rs](#geomsrcmeshrs) · [src/normals.rs](#geomsrcnormalsrs) · [src/poly.rs](#geomsrcpolyrs) · [src/region.rs](#geomsrcregionrs)
+  <br>[lib.rs](#geom-crate-root) · [src/build.rs](#geomsrcbuildrs) · [src/check.rs](#geomsrccheckrs) · [src/csg.rs](#geomsrccsgrs) · [src/exact.rs](#geomsrcexactrs) · [src/math.rs](#geomsrcmathrs) · [src/mesh.rs](#geomsrcmeshrs) · [src/normals.rs](#geomsrcnormalsrs) · [src/poly.rs](#geomsrcpolyrs) · [src/region.rs](#geomsrcregionrs) · [src/height.rs](#geomsrcheightrs)
 - [netchan](#netchan) -- Message channels for games: UDP with sequence numbers and acks, WebSocket, the browser's network
   <br>[lib.rs](#netchan-crate-root) · [src/client.rs](#netchansrcclientrs) · [src/conn.rs](#netchansrcconnrs) · [src/endpoint.rs](#netchansrcendpointrs) · [src/packet.rs](#netchansrcpacketrs) · [src/reliable.rs](#netchansrcreliablers) · [src/seal.rs](#netchansrcsealrs) · [src/server.rs](#netchansrcserverrs) · [src/ws.rs](#netchansrcwsrs)
 - [sheet_io](#sheet_io) -- XLSX and CSV import: workbooks and delimited text as typed tables
@@ -22931,6 +22931,10 @@ ahead (shaders_spv.rs) on Vulkan, handed to the browser as text on WebGPU.
        set_time (billboards moved in a compute shader, sorted, one draw): particles.rs, particles.wgsl
   (G7h) Quality::of(&device): the GPU's class (GpuClass: Software, Low, Medium, High from the adapter's kind, vendor
        and name) and the defaults that follow, shadows and the scene's size, for an app's automatic settings (quality.rs)
+  (GAME2 wave 1c, G7j) scene.set_terrain(Some(&TerrainDesc)), update_terrain(&source), invalidate_terrain(min, max): a
+       heightfield as geometry clipmaps around the camera, levels of doubling spacing, their samples pulled from a
+       TerrainSource as the camera moves, a morph towards each window's edge, four material layers blended by weights,
+       in the camera's first pass and the sun's cascades (terrain.rs, terrain.wgsl)
 
 Conventions: reverse Z (depth 1 at the near plane, compare Greater, clear with DEPTH_CLEAR; a far plane
 of f64::INFINITY is the default), right-handed world, faces counter-clockwise from outside, light in the
@@ -22964,6 +22968,11 @@ BLOCKS_WGSL: &str = include_str!("blocks.wgsl")
 /// (G7f) outlines and FXAA; the particles
 POST_WGSL: &str = include_str!("post.wgsl")
 PARTICLES_WGSL: &str = include_str!("particles.wgsl")
+/// (GAME2 wave 1c) the terrain's shaders: draw.wgsl with terrain.wgsl appended (they shade as the instances do)
+TERRAIN_WGSL: &str = concat!(include_str!("draw.wgsl"), include_str!("terrain. ...
+VS_TERRAIN_SPV: &[u32] = spv::VS_TERRAIN
+FS_TERRAIN_SPV: &[u32] = spv::FS_TERRAIN
+VS_TERRAIN_DEPTH_SPV: &[u32] = spv::VS_TERRAIN_DEPTH
 CULL_VM_SPV: &[u32] = spv::CULL_VM
 VS_FULL_SPV: &[u32] = spv::VS_FULL
 FS_OUTLINE_SPV: &[u32] = spv::FS_OUTLINE
@@ -23858,6 +23867,27 @@ cuts it into blocks of one number of vertices (blend_k, block_vertices below), o
   after Device::wait_idle: the stats of what was still in flight
 - **`fn prepare(&mut self, r: &mut Renderer) -> Result<()>`**
   the frame's data for Renderer::record: waits for this slot's last frame, sends what changed
+- **`fn set_terrain(&mut self, desc: Option<&TerrainDesc>) -> Result<()>`**
+  A terrain around the camera (docs/RENDER3D.md "Gelände (G7j)"): geometry clipmaps of `levels` windows, its
+  samples pulled from a TerrainSource by update_terrain, drawn in the camera's first pass (after its lists; in the
+  occlusion test's pyramid) and in the cascades of the sun.  Textures and buffers are made here (on the GPU: two texture
+  arrays of texture_size() squared texels per level, 8 bytes each); None: no terrain.  Invalid for a description out of
+  range (TerrainDesc's fields)
+- **`fn terrain(&self) -> Option<TerrainDesc>`**
+  (GAME2 wave 1c) the terrain's description
+- **`fn update_terrain(&mut self, source: &dyn TerrainSource) -> Result<TerrainUpdate>`**
+  (GAME2 wave 1c) After set_camera, before prepare: the terrain's windows follow the camera; the samples that came into
+  a window, and those invalidated in it, are asked from `source` and written to the textures (before the next
+  submission; frames still on the GPU finish first).  The first call fills every window.  Invalid without a terrain;
+  Unsupported for a camera so far from the terrain's origin that a level's cells leave 32-bit integers
+- **`fn invalidate_terrain(&mut self, min: [f64; 2], max: [f64; 2])`**
+  (GAME2 wave 1c) the samples in the world's rectangle min ..= max (x, z) changed (a cell came in, an editor drew): every
+  level asks the source for them again with the next update_terrain
+- **`fn terrain_info(&self) -> Option<TerrainInfo>`**
+  (GAME2 wave 1c; tests, tools) the windows, the morph and what the last prepare drew
+- **`fn terrain_textures(&self) -> Option<(&Texture, &Texture)>`**
+  (GAME2 wave 1c; tests) the heights (R32Float) and the weights (Rgba8Unorm): one layer per level, sample (x, z) at texel
+  (x, z) modulo the size, in Layout::Sampled (they can be copied from: TextureUsage::COPY_SRC)
 - **`fn submitted(&mut self, id: SubmitId)`**
   the frame went to the GPU: Queue::submit's or Swapchain::present's answer
 
@@ -23920,6 +23950,112 @@ CASCADES_MAX: usize = 4
   - `axes: [[f64; 3]; 3]` -- the light's basis: x and y of the map, z towards the sun
   - `z_far: f64` -- the depth range along z (world, absolute): far side, near side
   - `z_near: f64`
+
+### `render3d/terrain.rs`
+
+Source: [`lib/render3d/terrain.rs`](../lib/render3d/terrain.rs)
+
+```text
+terrain -- (GAME2 wave 1c, the first part of G7j; docs/RENDER3D.md "Gelände (G7j)") a heightfield drawn as geometry
+clipmaps (Losasso and Hoppe 2004, in the GPU form of Asirvatham and Hoppe 2005): around the camera `levels` square
+windows of S = 4 block + 2 cells, the cells of level k spacing 2^k times the finest; level k + 1 has a hole where level k
+lies.  Each level's samples (a height and four layer weights) lie in layer k of two texture arrays of T x T texels that
+wrap (texel = sample & (T - 1)): when the camera moves, a window moves by two of its cells and only the strips that came
+in are asked for (TerrainSource) and written.  The shaders (terrain.wgsl, appended to draw.wgsl) build every vertex from
+a patch and its vertex index; the morph towards a window's edge, the seam of zero-area triangles and the exact positions
+are explained there.
+
+  Scene::set_terrain(Some(&TerrainDesc))      the windows, textures and buffers (pipelines: the renderer's, made with the
+                                              first terrain); None: no terrain
+  Scene::update_terrain(&source)              after set_camera: the windows follow the camera, what came in is pulled
+  Scene::invalidate_terrain(min, max)         a region of the world changed: pulled again by the next update
+  Scene::prepare                              per view (camera, cascades) the patches in it (frustum, on the CPU against
+                                              each patch's box: its cells, its heights and the coarser level's), the
+                                              uniform block; Renderer::record draws them after the camera's lists in
+                                              the first pass (they are in the occlusion test's pyramid) and in every
+                                              cascade's depth pass
+
+A window's pieces (in its cells; M = block): the columns and rows [0, M), [M, 2M), [2M, 2M + 2), [2M + 2, 3M + 2),
+[3M + 2, 4M + 2) cut it into blocks of M x M, fix-ups of 2 x M and M x 2 and a centre of 2 x 2.  The finest level draws
+all 25 of them; a coarser one the 16 outer ones and an L-shaped trim one cell wide around the hole (its side depends on
+how the finer window lies in it: one column, one row).  Each level but the last has a seam: degenerate triangles along
+its outer edge, both windings (one of them is front-facing wherever rounding makes them a sliver).  One instanced draw
+per kind of piece and view; a patch is 16 bytes (first sample x, z; level; vertices per row).
+```
+
+```rust
+/// the most levels of a terrain
+TERRAIN_LEVELS_MAX: usize = 16
+/// the layers a terrain blends
+TERRAIN_LAYERS: usize = 4
+/// the largest block (cells a side): the window (4 block + 2) and its border of one sample fit 256 texels, and its
+/// vertices 16-bit indices
+TERRAIN_BLOCK_MAX: u32 = 62
+/// the smallest block
+TERRAIN_BLOCK_MIN: u32 = 4
+```
+
+- **`struct TerrainLayer`**
+  a layer of a terrain: a material of the renderer (its base colour and texture; the first layer's material also says
+  how the terrain is shaded) and how many metres its texture's uv take
+  - `material: MaterialId`
+  - `scale: f32` -- metres of the world per unit of uv (finite, above 0)
+
+**`impl TerrainLayer`**
+
+- **`const fn new(material: MaterialId, scale: f32) -> TerrainLayer`**
+
+- **`struct TerrainDesc`**
+  a terrain (Scene::set_terrain).  Made with `new` and changed field by field (it may grow)
+  - `origin: [f64; 3]` -- where sample (0, 0) of every level lies; heights add to its y
+  - `spacing: f64` -- the finest level's spacing in metres: a power of two from 1/16 to 64
+  - `levels: u32` -- levels, 1 ..= TERRAIN_LEVELS_MAX: level k's spacing is spacing 2^k, its window (4 block + 2) cells of it
+  - `block: u32` -- cells a side of a block, TERRAIN_BLOCK_MIN ..= TERRAIN_BLOCK_MAX (the window: 4 block + 2 cells)
+  - `morph: u32` -- cells of the morph towards a window's edge, 2 ..= block - 1 (0: block / 2)
+  - `sharpness: f32` -- 0 ..= 1: how much of the strongest weight the other layers lose before the weights are normalised (0: the weights
+    as they come, smooth; towards 1: the strongest layer alone, hard edges)
+  - `layers: [Option<TerrainLayer>; TERRAIN_LAYERS]` -- the layers; the first one is needed, a missing one is drawn as the first
+
+**`impl TerrainDesc`**
+
+- **`const fn new(layer: TerrainLayer) -> TerrainDesc`**
+  one layer, the finest level 1 m, 6 levels of block 62 (windows of 250 m to 8 km), the morph over 31 cells
+- **`fn for_class(self, class: GpuClass) -> TerrainDesc`**
+  (G7h) the block for a GPU's class, with as many levels as reach as far as before (see docs/RENDER3D.md "Gelände"):
+  High 62, Medium 46, Low and Software 30; the morph back to its default
+- **`const fn window(&self) -> u32`**
+  cells a side of a window
+- **`fn reach(&self) -> f64`**
+  how far the outermost window reaches from its middle (metres)
+- **`const fn texture_size(&self) -> u32`**
+  texels a side of the textures: the window and a border of one sample, rounded up to a power of two
+- **`const fn morph_width(&self) -> u32`**
+  the morph's width in cells (TerrainDesc::morph, or block / 2)
+
+- **`trait TerrainSource`**
+  where a terrain's samples come from (Scene::update_terrain): the cell system of a game, a heightfield, a test
+  - `fn samples(&self, level: u32, x0: i64, z0: i64, w: u32, h: u32, heights: &mut [f32], weights: &mut [[u8; 4]])`
+    The heights (metres, added to the terrain's origin y) and the four layers' weights (0 ..= 255) of the samples
+    (x0 + i, z0 + j) of `level`, i &lt; w, j &lt; h, row by row (j outer): sample (x, z) of level k lies at the terrain's origin
+    plus (x, z) spacing 2^k.  `heights` and `weights` hold w h entries.  Coarser levels may be point samples of the
+    finest or filtered (the morph takes the coarser level's own samples)
+
+- **`struct TerrainUpdate`**
+  what an update pulled and wrote
+  - `rects: u32` -- rectangles asked for
+  - `samples: u64` -- samples asked for
+  - `bytes: u64` -- bytes written to the textures
+
+- **`struct TerrainInfo`**
+  (tests, tools) a terrain as the last update and prepare left it
+  - `window: u32` -- cells a side of a window, texels a side of the textures
+  - `texture: u32`
+  - `morph_start: f64` -- the morph: from start cells from the camera (Chebyshev) over width cells to 1
+  - `morph_width: f64`
+  - `starts: Vec<[i64; 2]>` -- per level the window's first sample (x, z) on its level; empty before the first update
+  - `patches: [u32; VIEWS]` -- per view (the camera, cascade 0 ..) the patches and triangles the last prepare drew
+  - `triangles: [u64; VIEWS]`
+  - `gpu_bytes: u64` -- bytes of the textures and buffers on the GPU
 
 ### `render3d/texture.rs`
 
@@ -81511,6 +81647,10 @@ built from primitives, profiles and operations, checked, the same bits on every 
                  decided by snap rounding on an integer grid (exact, the same bits everywhere)
   Report         closed, manifold, outward, degenerate triangles, normals, bounds, area, volume, Euler
                  characteristic, components; json()
+  height         (GAME2 wave 1c) Heightfield: a grid of f32 heights with spacing and origin, bilinear height and
+                 normal, the surface of its triangles, a mesh of a region, material weights in layers, halving with a
+                 tent filter, checksum; Landscape: game 2's deterministic test landscape (a river valley, a hill,
+                 fields, roads) from an integer hash
   math           Vec3, Aabb, Affine in f64; sqrt correctly rounded, sin / cos / atan2 from rt's portable
                  math, sin_cos_deg exact at multiples of 90 degrees
 
@@ -82373,6 +82513,135 @@ MAX_HOT: usize = 1 << 22
   The faces of the overlay that at least one closed operand covers, each with the operands covering it
   (by `rule`) and its boundary.  Neighbouring faces with the same cover are one piece unless a cutter (an
   open operand) runs between them.  Pieces in a fixed order (the order their edges were found).
+
+### `geom/src/height.rs`
+
+Source: [`lib/geom/src/height.rs`](../lib/geom/src/height.rs)
+
+```text
+height -- heightfields (docs/GEOM.md "Höhenfelder", GAME2.md wave 1c): a grid of heights with spacing and origin,
+bilinear height and normal at (x, z), the surface of the triangles a renderer and a collision mesh take, a triangle
+mesh of a region, material weights in layers, a halving with a tent filter (the coarser levels of a clipmap), and a
+deterministic test landscape: a river valley with a hill and gentle fields, from an integer hash.
+
+Sample (i, j) lies at (origin.x + i spacing, origin.z + j spacing); heights are f32 (what a GPU gets, half the memory
+of f64), every computation is f64 with + - * / and correctly rounded square roots only (the crate's rule), so the same
+calls give the same bits on every target.  Outside the grid a heightfield holds its border's values (clamped).
+
+The triangles: every cell (i, j) .. (i + 1, j + 1) is split along the diagonal from (i, j) to (i + 1, j + 1), both
+counter-clockwise seen from above (+y): (i, j), (i + 1, j + 1), (i + 1, j) and (i, j), (i, j + 1), (i + 1, j + 1).
+render3d's terrain splits its grids the same way at every level, so a coarse cell's diagonal runs through the finer
+level's vertices.
+```
+
+```rust
+/// the most material layers a heightfield holds (render3d's terrain blends the first four)
+MAX_LAYERS: usize = 8
+/// the most samples a heightfield holds (2^28: 16384 x 16384, a world of 16 km at 1 m)
+MAX_SAMPLES: usize = 1 << 28
+```
+
+- **`struct Heightfield`**
+  A grid of heights (f32, metres) with `layers` material weights (0 ..= 255) per sample.
+
+**`impl Heightfield`**
+
+- **`fn new(nx: usize, nz: usize, spacing: f64, origin: [f64; 2], layers: usize) -> Result<Heightfield, Error>`**
+  a flat heightfield (all heights 0, all weights 0) of nx x nz samples (at least 2 x 2), `spacing` metres apart
+  (finite, above 0), sample (0, 0) at origin (x, z), with 0 ..= MAX_LAYERS layers
+- **`fn nx(&self) -> usize`**
+  samples along x
+- **`fn nz(&self) -> usize`**
+  samples along z
+- **`fn spacing(&self) -> f64`**
+  metres between samples
+- **`fn origin(&self) -> [f64; 2]`**
+  where sample (0, 0) lies (x, z)
+- **`fn layers(&self) -> usize`**
+  material layers per sample
+- **`fn heights(&self) -> &[f32]`**
+  the heights, row by row (z outer, x inner)
+- **`fn weights(&self) -> &[u8]`**
+  the weights, `layers` per sample, samples as the heights
+- **`fn at(&self, i: i64, j: i64) -> f64`**
+  the height of sample (i, j), clamped into the grid
+- **`fn weight_at(&self, i: i64, j: i64, layer: usize) -> u8`**
+  the weight of `layer` at sample (i, j), clamped into the grid (0 for a layer it does not have)
+- **`fn set(&mut self, i: usize, j: usize, h: f64)`**
+  set sample (i, j) (inside the grid; rounded to f32)
+- **`fn set_weights(&mut self, i: usize, j: usize, w: &[u8])`**
+  set the weights of sample (i, j) (inside the grid; as many as it has layers, the rest of w ignored, missing ones 0)
+- **`fn height(&self, x: f64, z: f64) -> f64`**
+  the bilinear height at (x, z)
+- **`fn normal(&self, x: f64, z: f64) -> Vec3`**
+  the normal of the bilinear surface at (x, z) (a unit vector, up); on a border between cells the cell above and
+  to the right of it
+- **`fn surface(&self, x: f64, z: f64) -> (f64, Vec3)`**
+  the surface of the triangles at (x, z): the height and the triangle's normal (the diagonal from (i, j) to
+  (i + 1, j + 1); on the diagonal the triangle towards +x)
+- **`fn layer_weights(&self, x: f64, z: f64) -> [f64; MAX_LAYERS]`**
+  the bilinear weights of the layers at (x, z), 0 ..= 1 (255 is 1); layers it does not have are 0
+- **`fn mesh(&self, i0: usize, j0: usize, i1: usize, j1: usize) -> Result<Mesh, Error>`**
+  The triangle mesh of the cells i0 .. i1 x j0 .. j1 (vertices i0 ..= i1, j0 ..= j1), the triangles as in the module's
+  head (counter-clockwise from above), every vertex a point of the surface, smooth normals from central differences
+  (one-sided at the grid's border), UV the vertex's (x, z) in metres.  For a collision mesh per cell (lib/physics'
+  TriMesh takes positions and indices) and a renderer.  Err for an empty or out-of-range region or too many triangles
+- **`fn vertex_normal(&self, i: usize, j: usize) -> Vec3`**
+  the vertex normal of sample (i, j): central differences, one-sided at the border
+- **`fn downsampled(&self) -> Option<Heightfield>`**
+  Half the resolution: (nx - 1) / 2 + 1 by (nz - 1) / 2 + 1 samples (rounded up), twice the spacing, the same
+  origin; sample (i, j) is the tent filter [1 2 1] / 4 in both directions around sample (2i, 2j) (clamped at the
+  border), the weights too.  The coarser levels of a clipmap; None when it is 2 samples wide or deep already
+- **`fn checksum(&self) -> u64`**
+  FNV-1a over the sizes, the spacing and origin's bits, every height's f32 bits and every weight (the same on
+  every target for the same calls)
+
+- **`struct Landscape`**
+  The test landscape of game 2 (Landscape::generate): a river valley running north to south with a small town on its
+  west bank, a castle hill east of it, country roads, gentle fields, hills at the rim.  Four layers: 0 meadow, 1 path
+  (roads, the river's bed), 2 field, 3 rock (steep slopes).  Everything is placed in fractions of `size`, so a smaller
+  one (tests) is the same landscape in miniature.  Made with `new` and changed field by field (it may grow)
+  - `seed: u32` -- what the noise and the fields are drawn from
+  - `size: f64` -- the side of the square in metres (3072: a world of about 3 x 3 km)
+  - `spacing: f64` -- metres between samples (1: 3073 x 3073 samples for 3072 m)
+  - `origin: [f64; 2]` -- where its corner (x, z) lies
+
+```rust
+/// the layers of the test landscape
+MEADOW: usize = 0
+/// roads and the river's bed
+PATH: usize = 1
+/// ploughed or sown fields
+FIELD: usize = 2
+/// steep slopes
+ROCK: usize = 3
+```
+
+**`impl Landscape`**
+
+- **`const fn new(seed: u32) -> Landscape`**
+  3072 m at 1 m, corner at (0, 0)
+- **`fn river_x(&self, z: f64) -> f64`**
+  where the river runs at z (its centre line's x, relative to the corner)
+- **`fn hill(&self) -> ([f64; 2], f64, f64)`**
+  the castle hill's centre (x, z) relative to the corner, its radius and height (a spur east of the river)
+- **`fn town(&self) -> ([f64; 2], f64)`**
+  the town's centre relative to the corner and its radius
+- **`fn roads(&self) -> Vec<Vec<[f64; 2]>>`**
+  the country roads, polylines relative to the corner
+- **`fn height_at(&self, x: f64, z: f64) -> f64`**
+  the height at (x, z) relative to the corner, before rounding to f32
+- **`fn weights_at(&self, x: f64, z: f64, slope: f64) -> [f64; 4]`**
+  the layers' weights at (x, z) relative to the corner (0 ..= 1 each; meadow is what the others leave), with the
+  slope there (tan of its angle)
+- **`fn generate(&self) -> Result<Heightfield, Error>`**
+  the heightfield: size / spacing + 1 samples a side, four layers; Err when that is more than MAX_SAMPLES
+
+- **`fn hash(x: i64, z: i64, seed: u32) -> u32`**
+  a 32-bit hash of a lattice point and a seed (splitmix64's finaliser)
+
+- **`fn noise2(x: f64, z: f64, seed: u32) -> f64`**
+  value noise on the integer lattice, -1 .. 1, faded between the four corners
 
 ## netchan
 

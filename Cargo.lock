@@ -1847,6 +1847,7 @@ name = "render3dtest"
 version = "0.1.0"
 dependencies = [
  "jflib-build",
+ "jflib-geom",
  "jflib-gfx",
  "jflib-gltf",
  "jflib-gpu",
