@@ -1,0 +1,219 @@
+// dstool -- lib/datastore killed at any moment (tools/ds_crash.py drives it)
+//
+//   coretest --ds-crash-child DIR SEED [--key] [--snap BYTES]
+//       commits deterministic transactions (transaction k is a function of SEED and k; each
+//       keeps k in the record c/k, since index changes take seqs of their own) for as long as
+//       it lives, with checkpoints, vacuums, an index dropped and built again (and rekeys with
+//       --key), and prints "ok <k>" for every one that returned
+//   coretest --ds-crash-verify DIR SEED LAST [--key]
+//       opens the store: its count is LAST or LAST + 1 (the transaction in flight may have
+//       landed), its records and every index equal the model recomputed from SEED, every page
+//       checks out, and it writes on (a checkpoint)
+
+use alloc::collections::BTreeMap;
+use alloc::format;
+use alloc::string::String;
+use alloc::vec::Vec;
+
+use agent_core::json::Value;
+use datastore::{Index, Key, Options, Store, StoreError};
+
+const KEY: [u8; 32] = [0x42; 32];
+
+struct Rng(u64);
+
+impl Rng {
+    fn next(&mut self, n: u64) -> u64 {
+        self.0 ^= self.0 << 13;
+        self.0 ^= self.0 >> 7;
+        self.0 ^= self.0 << 17;
+        self.0 % n.max(1)
+    }
+}
+
+/// the changes of transaction k
+fn txn(seed: u64, k: u64) -> Vec<(String, Option<Value>)> {
+    let mut r = Rng((seed ^ k.wrapping_mul(0x9e37_79b9_7f4a_7c15)) | 1);
+    let mut out = Vec::new();
+    for _ in 0..1 + r.next(4) {
+        let mut id = format!("k{:05}", r.next(4000));
+        if r.next(20) == 0 {
+            id.push_str(&"-".repeat(r.next(300) as usize));
+        }
+        if r.next(4) == 0 {
+            out.push((id, None));
+            continue;
+        }
+        let len = match r.next(10) {
+            0 | 1 => 1000 + r.next(7000),
+            2..=4 => 300 + r.next(500),
+            _ => r.next(80),
+        } as usize;
+        let tags: Vec<Value> = (0..r.next(3)).map(|_| Value::string(format!("t{}", r.next(8)))).collect();
+        let v = Value::object([("uid", Value::string(id.clone())), ("n", Value::u64(r.next(50))), ("tag", Value::Array(tags)), ("s", Value::string("s".repeat(len)))]);
+        out.push((id, Some(v)));
+    }
+    out
+}
+
+fn open(dir: &str, key: bool, snap: u64) -> Result<Store, StoreError> {
+    let o = Options { snapshot_bytes: snap, cache_bytes: 256 << 10, ..Options::default() };
+    if key {
+        Store::open_encrypted(dir, o, &KEY)
+    } else {
+        Store::open_with(dir, o)
+    }
+}
+
+/// the transactions the store holds (the record c/k each of them writes)
+fn count(s: &Store) -> u64 {
+    s.get("c", "k").and_then(|v| v.as_u64()).unwrap_or(0)
+}
+
+fn indexes(s: &Store) -> Result<(), StoreError> {
+    s.add_index("m", "n", Index::field("n"))?;
+    s.add_index("m", "tag", Index::field("tag"))?;
+    s.add_index("m", "uid", Index::field("uid").unique())
+}
+
+fn say(s: &str) {
+    plat::write_stdout(s.as_bytes());
+}
+
+fn args_after(flag: &str) -> Vec<String> {
+    plat::args().into_iter().skip_while(|a| a != flag).skip(1).collect()
+}
+
+pub fn crash_child() -> i32 {
+    let a = args_after("--ds-crash-child");
+    let (Some(dir), Some(seed)) = (a.first(), a.get(1).and_then(|s| s.parse::<u64>().ok())) else { return 2 };
+    let key = a.iter().any(|x| x == "--key");
+    let snap = plat::arg_value("--snap").and_then(|s| s.parse().ok()).unwrap_or(64 << 10);
+    let s = match open(dir, key, snap) {
+        Ok(s) => s,
+        Err(e) => {
+            say(&format!("error: open: {e}\n"));
+            return 1;
+        }
+    };
+    if let Err(e) = indexes(&s) {
+        say(&format!("error: indexes: {e}\n"));
+        return 1;
+    }
+    loop {
+        let k = count(&s) + 1;
+        let ops = txn(seed, k);
+        let r = s.write(|_, tx| {
+            for (id, v) in &ops {
+                match v {
+                    Some(v) => tx.put("m", id, v.clone()),
+                    None => tx.delete("m", id),
+                }
+            }
+            tx.put("c", "k", Value::u64(k));
+            Ok::<(), StoreError>(())
+        });
+        match r {
+            Ok(_) => say(&format!("ok {k}\n")),
+            Err(e) => {
+                say(&format!("error: transaction {k}: {e}\n"));
+                return 1;
+            }
+        }
+        let step = match k {
+            k if k % 499 == 0 => s.vacuum(),
+            k if k % 307 == 0 => s.drop_index("m", "tag").and_then(|_| s.add_index("m", "tag", Index::field("tag"))),
+            k if key && k % 701 == 0 => s.rekey(Some(&KEY)),
+            k if k % 97 == 0 => s.compact(),
+            _ => Ok(()),
+        };
+        if let Err(e) = step {
+            say(&format!("error: after transaction {k}: {e}\n"));
+            return 1;
+        }
+    }
+}
+
+fn ids_where(m: &BTreeMap<String, Value>, f: impl Fn(&Value) -> bool) -> Vec<String> {
+    m.iter().filter(|(_, v)| f(v)).map(|(k, _)| k.clone()).collect()
+}
+
+pub fn crash_verify() -> i32 {
+    let a = args_after("--ds-crash-verify");
+    let (Some(dir), Some(seed), Some(last)) = (a.first(), a.get(1).and_then(|s| s.parse::<u64>().ok()), a.get(2).and_then(|s| s.parse::<u64>().ok())) else { return 2 };
+    let key = a.iter().any(|x| x == "--key");
+    let s = match open(dir, key, 64 << 10) {
+        Ok(s) => s,
+        Err(e) => {
+            say(&format!("FAIL open: {e}\n"));
+            return 1;
+        }
+    };
+    let seq = count(&s);
+    if seq < last || seq > last + 1 {
+        say(&format!("FAIL transaction {seq}, the child confirmed {last}\n"));
+        return 1;
+    }
+    let mut m: BTreeMap<String, Value> = BTreeMap::new();
+    for k in 1..=seq {
+        for (id, v) in txn(seed, k) {
+            match v {
+                Some(v) => m.insert(id, v),
+                None => m.remove(&id),
+            };
+        }
+    }
+    let mut bad = Vec::new();
+    // the child added n and uid before its first transaction and never drops them: they must
+    // be there before indexes() could build them anew (tag may be gone between drop and add)
+    if seq > 0 {
+        let names = s.index_names("m");
+        for n in ["n", "uid"] {
+            if !names.iter().any(|x| x == n) {
+                bad.push(format!("index {n} lost"));
+            }
+        }
+    }
+    if let Err(e) = indexes(&s) {
+        bad.push(format!("indexes: {e}"));
+    }
+    if s.count("m") != m.len() {
+        bad.push(format!("count {} for {}", s.count("m"), m.len()));
+    }
+    let list = s.list("m");
+    if list.len() != m.len() || list.iter().zip(m.iter()).any(|((a, x), (b, y))| a != b || x != y) {
+        bad.push(String::from("the records differ from the model"));
+    }
+    let ids = |r: Result<Vec<(String, Value)>, StoreError>| r.map(|v| v.into_iter().map(|(i, _)| i).collect::<Vec<_>>()).unwrap_or_default();
+    for n in 0..50u64 {
+        if ids(s.find("m", "n", &Key::from(n))) != ids_where(&m, |v| v.get("n").and_then(Value::as_u64) == Some(n)) {
+            bad.push(format!("index n, key {n}"));
+        }
+    }
+    for t in 0..8 {
+        let tag = format!("t{t}");
+        let want = ids_where(&m, |v| v.get("tag").and_then(Value::as_array).is_some_and(|a| a.iter().any(|x| x.as_str() == Some(tag.as_str()))));
+        if ids(s.find("m", "tag", &Key::from(tag.as_str()))) != want {
+            bad.push(format!("index tag, key {tag}"));
+        }
+    }
+    for id in m.keys() {
+        if s.find_one("m", "uid", &Key::from(id.as_str())).ok().flatten().map(|(i, _)| i).as_ref() != Some(id) {
+            bad.push(format!("index uid, key {id}"));
+        }
+    }
+    if let Err(e) = s.check() {
+        bad.push(format!("check: {e}"));
+    }
+    if let Err(e) = s.compact() {
+        bad.push(format!("compact: {e}"));
+    }
+    if bad.is_empty() {
+        let r = s.recovery();
+        say(&format!("verified seq {seq} ({} records, {} frames replayed, {} bytes cut)\n", m.len(), r.frames_replayed, r.truncated_bytes));
+        0
+    } else {
+        say(&format!("FAIL seq {seq}: {}\n", bad.join("; ")));
+        1
+    }
+}

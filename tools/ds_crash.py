@@ -1,0 +1,106 @@
+"""ds_crash.py -- lib/datastore survives being killed at any moment.
+
+    python tools/ds_crash.py [--rounds N] [--target linux|win] [--key] [--seed S] [--snap BYTES]
+
+A coretest child (coretest --ds-crash-child, apps/coretest/src/dstool.rs) commits deterministic
+transactions as fast as it can -- with checkpoints, vacuums, an index dropped and built again,
+and with --key also rekeys -- and prints the number of every transaction that returned (kept in
+the store itself: index changes take seqs of their own).  It is killed (SIGKILL /
+TerminateProcess) at a random moment, N times, on one store.  After every kill
+coretest --ds-crash-verify opens the store and checks that no confirmed transaction is lost, that
+the records and every index equal the model recomputed from the seed, that every page checks out
+and that the store writes on.  --target win runs build/win/coretest.exe (under Wine on Linux).
+A small --snap (the checkpoint threshold) puts more kills into checkpoints."""
+import argparse
+import os
+import random
+import shutil
+import subprocess
+import sys
+import tempfile
+import threading
+import time
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+
+
+def command(target):
+    if target == "win":
+        exe = str(ROOT / "build" / "win" / "coretest.exe")
+        return [exe] if os.name == "nt" else ["wine", exe]
+    return [str(ROOT / "build" / "linux" / "coretest")]
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--rounds", type=int, default=30)
+    ap.add_argument("--target", default="win" if os.name == "nt" else "linux")
+    ap.add_argument("--key", action="store_true", help="an encrypted store")
+    ap.add_argument("--seed", type=int, default=1)
+    ap.add_argument("--snap", type=int, default=64 << 10, help="checkpoint threshold in bytes")
+    ap.add_argument("--keep", action="store_true", help="keep the store's folder")
+    a = ap.parse_args()
+    cmd = command(a.target)
+    tmp = Path(tempfile.mkdtemp(prefix="ds-crash-"))
+    rnd = random.Random(a.seed)
+    extra = (["--key"] if a.key else [])
+    # Wine needs a while to start a program (and says things on stderr when it is killed)
+    slow = 3.0 if a.target == "win" and os.name != "nt" else 0.0
+    ok, last = True, 0
+    env = dict(os.environ, WINEDEBUG="-all")
+    try:
+        for r in range(a.rounds):
+            # the child's stderr goes to a file: shown when it ends by itself (a panic), not
+            # read otherwise (Wine writes there when it is killed)
+            err = tmp / "child.err"
+            ef = open(err, "wb")
+            child = subprocess.Popen(cmd + ["--ds-crash-child", "db", str(a.seed)] + extra + ["--snap", str(a.snap)], cwd=tmp, stdout=subprocess.PIPE, stderr=ef, env=env)
+            seen = {"last": last, "error": None}
+
+            def read():
+                for line in child.stdout:
+                    t = line.decode(errors="replace").strip()
+                    if t.startswith("ok "):
+                        seen["last"] = int(t[3:])
+                    elif t.startswith("error"):
+                        seen["error"] = t
+
+            reader = threading.Thread(target=read)
+            reader.start()
+            time.sleep(slow + rnd.uniform(0.05, 1.5))
+            # it runs until it is killed: one that ended before is a failure, not a kill
+            early = child.poll()
+            child.kill()
+            child.wait()
+            reader.join()
+            ef.close()
+            if early is not None and not seen["error"]:
+                tail = err.read_bytes().decode(errors="replace").strip().splitlines()[-5:]
+                seen["error"] = f"it ended by itself with {early} before the kill: " + (" / ".join(tail) or "nothing on stderr")
+            if seen["error"]:
+                print(f"round {r + 1}: the child failed: {seen['error']}")
+                ok = False
+                break
+            last = seen["last"]
+            v = subprocess.run(cmd + ["--ds-crash-verify", "db", str(a.seed), str(last)] + extra, cwd=tmp, capture_output=True, env=env)
+            out = (v.stdout + v.stderr).decode(errors="replace").strip()
+            print(f"round {r + 1}: confirmed {last}: {out}")
+            if v.returncode != 0:
+                ok = False
+                break
+            # the verify's open may have taken the transaction in flight: the next child goes on
+            # from the store's seq, which the next confirmation counts from
+            if "verified seq " in out:
+                last = int(out.split("verified seq ")[1].split()[0])
+    finally:
+        if a.keep:
+            print("store kept in", tmp)
+        else:
+            shutil.rmtree(tmp, ignore_errors=True)
+    print(f"{'ok' if ok else 'FAILED'}: {a.rounds} kills, the last confirmed seq {last}")
+    return 0 if ok else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -99,18 +99,24 @@ impl Ops {
     }
 
     /// mark the operations of a previous run that never finished
-    pub fn interrupt_stale(db: &datastore::Store) {
+    /// in one transaction, through the view: a page that cannot be read ends it with an error
+    /// (a list read leniently would leave operations out)
+    pub fn interrupt_stale(db: &datastore::Store) -> Result<(), datastore::StoreError> {
         let t = now();
-        for (id, v) in db.list(C_OPS) {
-            if let Some(mut op) = Operation::from_json(&v) {
-                if !op.status.finished() {
-                    op.status = OpStatus::Interrupted;
-                    op.finished = t;
-                    op.error = String::from("Der Server wurde beendet, während der Vorgang lief");
-                    let _ = db.put(C_OPS, &id, op.to_json());
+        db.write(|view, tx| {
+            for (id, v) in view.list(C_OPS)? {
+                if let Some(mut op) = Operation::from_json(&v) {
+                    if !op.status.finished() {
+                        op.status = OpStatus::Interrupted;
+                        op.finished = t;
+                        op.error = String::from("Der Server wurde beendet, während der Vorgang lief");
+                        tx.put(C_OPS, &id, op.to_json());
+                    }
                 }
             }
-        }
+            Ok::<(), datastore::StoreError>(())
+        })
+        .map(|_| ())
     }
 
     /// start an operation -> its id
