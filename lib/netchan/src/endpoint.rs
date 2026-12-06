@@ -130,6 +130,11 @@ pub struct ServerConfig {
     /// the rendezvous: bytes a second it forwards between two clients it introduced (RELAYED, per
     /// intro, beside the clients' own rate limits); 0: it forwards nothing
     pub relay_bytes_per_s: u32,
+    /// the rendezvous: how long an intro is kept after it was made, also when it relays nothing (ms):
+    /// the guest may still fall back to it (punch_ms, then a direct handshake that fails within
+    /// connect_ms).  Within it a client's ninth intro is Backlog instead of pushing one out; 0: an
+    /// intro that relays nothing goes at once
+    pub intro_grace_ms: u32,
 }
 
 impl Default for ServerConfig {
@@ -153,6 +158,7 @@ impl Default for ServerConfig {
             congestion: true,
             congestion_limits_send: false,
             relay_bytes_per_s: 64 * 1024,
+            intro_grace_ms: 10_000,
         }
     }
 }
@@ -223,7 +229,8 @@ pub struct ServerStats {
     /// DATA from addresses without a connection
     pub unknown: u64,
     /// WHOAMI that could never be answered: the client takes no payload past a chunk's head, or the
-    /// answer is larger than max_message or max_reliable_queued
+    /// answer is larger than reliable::CONTROL_MAX or max_reliable_queued (a control message:
+    /// max_message does not bound it)
     pub unanswered: u64,
 }
 
@@ -252,8 +259,9 @@ struct Pair {
     host: u32,
     guest: u32,
     bucket: Bucket,
-    // when it last forwarded a packet (0: never)
+    // when it last forwarded a packet (0: never); when it was made
     last: u64,
+    made: u64,
 }
 
 /// the intros one client may be in at once (the oldest idle one goes)
@@ -518,12 +526,14 @@ impl ServerCore {
     /// address as this server sees it, its LAN addresses (REGISTER), a fresh punch key and the payload
     /// a relayed connection has room for; the guest also the host's static public key.  RELAYED
     /// packets of the intro are forwarded between them from now on (relay_bytes_per_s).  A client
-    /// is in at most 8 intros: a new one makes room by its oldest idle one (nothing forwarded for
-    /// RELAY_IDLE_US; one that never forwarded anything is idle at once, also one made a moment ago
-    /// whose guest still punches).  NotConnected: no such client; Unsupported: one is a WebSocket
-    /// (it cannot punch), or the payloads (the server's, theirs) cannot carry a relayed handshake
-    /// (rendezvous::MIN_RELAY_PAYLOAD) or a chunk of the INTRO, or the INTRO is over max_message; Backlog: one of them is in 8 intros
-    /// that all relay, or its reliable queue cannot take the INTRO (nothing was sent to either)
+    /// is in at most 8 intros: a new one makes room by its oldest idle one (older than
+    /// intro_grace_ms and nothing forwarded for RELAY_IDLE_US).  NotConnected: no such client;
+    /// Unsupported: one is a WebSocket (it cannot punch), or the payloads (the server's, theirs)
+    /// cannot carry a relayed handshake (rendezvous::MIN_RELAY_PAYLOAD) or a chunk of the INTRO, or
+    /// the INTRO could never be queued (larger than reliable::CONTROL_MAX or max_reliable_queued; an
+    /// INTRO is a control message, max_message does not bound it); Backlog: one of them is in 8
+    /// intros none of which is idle, or its reliable queue has no room for the INTRO now (nothing
+    /// was sent to either; try again later)
     pub fn introduce(&mut self, host: u32, guest: u32, now: u64) -> Result<u64, Error> {
         let (Some(h), Some(g)) = (self.peers.get(&host), self.peers.get(&guest)) else { return Err(Error::NotConnected) };
         let (Some(ha), Some(ga)) = (h.addr.filter(|_| matches!(h.route, Route::Udp(_))), g.addr.filter(|_| matches!(g.route, Route::Udp(_)))) else {
@@ -541,7 +551,11 @@ impl ServerCore {
         let (h_locals, g_locals, h_key) = (h.locals.clone(), g.locals.clone(), h.host_key);
         // (a review of #74: an intro that relays a game is not pushed out by a new one; and both INTROs
         // fit their queues before either goes, so no side gets one the other lacks)
-        let idle = |p: &Pair| p.last == 0 || now.saturating_sub(p.last) >= RELAY_IDLE_US;
+        // (and only once intro_grace_ms has passed: the guest's fallback to the rendezvous may still
+        // come; pushed out, it got a relay with an intro the rendezvous no longer knew.  CodeRabbit on
+        // #74)
+        let grace = self.cfg.intro_grace_ms as u64 * 1000;
+        let idle = |p: &Pair| (p.last == 0 || now.saturating_sub(p.last) >= RELAY_IDLE_US) && now.saturating_sub(p.made) >= grace;
         for peer in [host, guest] {
             let mine = |p: &&Pair| p.host == peer || p.guest == peer;
             if self.pairs.values().filter(mine).count() >= INTROS_PER_PEER && !self.pairs.values().filter(mine).any(idle) {
@@ -583,7 +597,7 @@ impl ServerCore {
                 self.intro_order.retain(|&i| i != old);
             }
         }
-        self.pairs.insert(id, Pair { host, guest, bucket: Bucket::new(self.cfg.relay_bytes_per_s, now), last: 0 });
+        self.pairs.insert(id, Pair { host, guest, bucket: Bucket::new(self.cfg.relay_bytes_per_s, now), last: 0, made: now });
         self.intro_order.push_back(id);
         self.stats.intros += 1;
         Ok(id)

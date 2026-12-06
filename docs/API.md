@@ -84000,6 +84000,10 @@ CONTROL_ROOM: usize = 64 * 1024
     never refuses.  Only with congestion on: without it there is no window, and send never refuses
   - `relay_bytes_per_s: u32` -- the rendezvous: bytes a second it forwards between two clients it introduced (RELAYED, per
     intro, beside the clients' own rate limits); 0: it forwards nothing
+  - `intro_grace_ms: u32` -- the rendezvous: how long an intro is kept after it was made, also when it relays nothing (ms):
+    the guest may still fall back to it (punch_ms, then a direct handshake that fails within
+    connect_ms).  Within it a client's ninth intro is Backlog instead of pushing one out; 0: an
+    intro that relays nothing goes at once
 
 - **`enum Route`**
   where a packet goes
@@ -84039,7 +84043,8 @@ CONTROL_ROOM: usize = 64 * 1024
     a second; someone on the path who saw a CHALLENGE ended the connection before)
   - `unknown: u64` -- DATA from addresses without a connection
   - `unanswered: u64` -- WHOAMI that could never be answered: the client takes no payload past a chunk's head, or the
-    answer is larger than max_message or max_reliable_queued
+    answer is larger than reliable::CONTROL_MAX or max_reliable_queued (a control message:
+    max_message does not bound it)
 
 ```rust
 /// an intro that forwarded nothing for this long is idle: it may go for a new one (µs)
@@ -84068,12 +84073,14 @@ RELAY_IDLE_US: u64 = 5_000_000
   address as this server sees it, its LAN addresses (REGISTER), a fresh punch key and the payload
   a relayed connection has room for; the guest also the host's static public key.  RELAYED
   packets of the intro are forwarded between them from now on (relay_bytes_per_s).  A client
-  is in at most 8 intros: a new one makes room by its oldest idle one (nothing forwarded for
-  RELAY_IDLE_US; one that never forwarded anything is idle at once, also one made a moment ago
-  whose guest still punches).  NotConnected: no such client; Unsupported: one is a WebSocket
-  (it cannot punch), or the payloads (the server's, theirs) cannot carry a relayed handshake
-  (rendezvous::MIN_RELAY_PAYLOAD) or a chunk of the INTRO, or the INTRO is over max_message; Backlog: one of them is in 8 intros
-  that all relay, or its reliable queue cannot take the INTRO (nothing was sent to either)
+  is in at most 8 intros: a new one makes room by its oldest idle one (older than
+  intro_grace_ms and nothing forwarded for RELAY_IDLE_US).  NotConnected: no such client;
+  Unsupported: one is a WebSocket (it cannot punch), or the payloads (the server's, theirs)
+  cannot carry a relayed handshake (rendezvous::MIN_RELAY_PAYLOAD) or a chunk of the INTRO, or
+  the INTRO could never be queued (larger than reliable::CONTROL_MAX or max_reliable_queued; an
+  INTRO is a control message, max_message does not bound it); Backlog: one of them is in 8
+  intros none of which is idle, or its reliable queue has no room for the INTRO now (nothing
+  was sent to either; try again later)
 - **`fn datagram(&mut self, from: SocketAddr, data: &[u8], now: u64)`**
   a UDP datagram from `from`
 - **`fn stream_open(&mut self, stream: u32, addr: Option<SocketAddr>, now: u64)`**

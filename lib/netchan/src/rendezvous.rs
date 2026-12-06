@@ -370,7 +370,9 @@ struct Punch {
     // when it last punched (None: not yet; a first punch near the clock's zero waited 50 ms, past a
     // short punch_ms; CodeRabbit on #74)
     last: Option<u64>,
-    last_answer: u64,
+    // when it last answered a punch (None: not yet; at a clock near zero the first answer was held
+    // back as if one had gone at zero; CodeRabbit on #74)
+    last_answer: Option<u64>,
     seen: Vec<SocketAddr>,
     // (the guest) its link to the peer; done: punching is over; relayed: through the rendezvous
     // already (a direct link that fails falls back to it once)
@@ -620,9 +622,9 @@ impl HostCore {
             self.stats.bad_punches += 1;
             return;
         }
-        let answer = flags & PUNCH_ANSWER == 0 && now.saturating_sub(p.last_answer) >= 10_000;
+        let answer = flags & PUNCH_ANSWER == 0 && p.last_answer.is_none_or(|t| now.saturating_sub(t) >= 10_000);
         if answer {
-            p.last_answer = now;
+            p.last_answer = Some(now);
         }
         let new = !p.seen.contains(&from) && p.seen.len() < MAX_SEEN;
         if new {
@@ -708,7 +710,7 @@ impl HostCore {
         let (guest_unpinned, id, host) = (!i.host && i.peer_key.is_none(), i.id, i.host);
         self.punches.insert(
             i.id,
-            Punch { via, host: i.host, key: i.key, room: i.room as usize, peer_key: i.peer_key, cands, started: now, last: None, last_answer: 0, seen: Vec::new(), link: None, done: false, relayed: false, last_relay: 0 },
+            Punch { via, host: i.host, key: i.key, room: i.room as usize, peer_key: i.peer_key, cands, started: now, last: None, last_answer: None, seen: Vec::new(), link: None, done: false, relayed: false, last_relay: 0 },
         );
         self.order.push_back(id);
         self.events.push_back(HostEvent::Introduced { via, intro: id, host });

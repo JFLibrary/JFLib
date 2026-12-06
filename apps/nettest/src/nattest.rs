@@ -802,7 +802,8 @@ fn review74b(c: &mut Ctx) {
         format!("nat: eight relayed guests: intros {}, met {}, a ninth intro {:?}, the first still relays {} ({:?})", intros_ok, all, ninth, still, sent)
     });
     // a host with one relayed guest and 64 later intros: its own entry for the relayed one stays
-    let mut w = World::new(411, 1 << 20);
+    // (no grace for intros at the rendezvous: the 64 later ones push out each other, CodeRabbit on #74)
+    let mut w = World::with(411, ServerConfig { intro_grace_ms: 0, ..rv_server(1 << 20) });
     let ps = crowd(&mut w, &[(Kind::Symmetric, relayer()), (Kind::Symmetric, relayer()), (Kind::Symmetric, passive())], true);
     let (h, g1) = (ps[0].0, ps[1].0);
     let (ih, ig, ix) = (w.id_of(h), w.id_of(g1), w.id_of(ps[2].0));
@@ -1003,7 +1004,7 @@ fn review74c(c: &mut Ctx) {
     c.check(full && asked && seen, || format!("nat: WHOAMI on a full queue: full {}, asked {}, SEEN came {}", full, asked, seen));
     // eight intros whose RELAYED the rendezvous could not pass on (the host's link takes 600): they
     // relay nothing, so a ninth intro makes room
-    let mut w = World::new(425, 1 << 20);
+    let mut w = World::with(425, ServerConfig { intro_grace_ms: 0, ..rv_server(1 << 20) });
     let hn = w.nat(Kind::Symmetric, false);
     let h = w.peer(hn, host_cfg(3000));
     let (rv, now) = (w.rv, w.now);
@@ -1124,8 +1125,9 @@ fn review74d(c: &mut Ctx) {
     // a guest with MAX_INTROS (64) intros that all sent through the rendezvous a moment ago (their
     // relayed handshakes; the host registered no key, so the guest goes through the rendezvous at
     // once); the app ends that link and connects again: a new intro over the new link is taken.  The
-    // old entries have no way to the peer any more (they kept every place, and the intro was dropped)
-    let mut w = World::new(429, 1 << 20);
+    // old entries have no way to the peer any more (they kept every place, and the intro was dropped).
+    // (No grace at the rendezvous, so that it makes all 64)
+    let mut w = World::with(429, ServerConfig { intro_grace_ms: 0, ..rv_server(1 << 20) });
     let ps = crowd(&mut w, &[(Kind::Symmetric, relayer()), (Kind::Symmetric, relayer())], false);
     let ((h, _), (g, la)) = (ps[0], ps[1]);
     let (ih, ig) = (w.id_of(h), w.id_of(g));
@@ -1258,7 +1260,9 @@ fn review74d(c: &mut Ctx) {
     // unanswered (the host's punch replayed from an address where nobody listens), and after
     // connect_ms the guest falls back to the rendezvous (CodeRabbit on #74: the entry was pushed out,
     // and the fallback found nothing)
-    if let Some((mut w, h, g, intro, _)) = introduced(436, Kind::Symmetric, Kind::Symmetric, 1 << 20, 3000) {
+    // (no grace at the rendezvous: the host's own table is what this checks; with the grace, the
+    // rendezvous holds the 64 back, see below)
+    if let Some((mut w, h, g, intro, _)) = introduced_in(World::with(436, ServerConfig { intro_grace_ms: 0, ..rv_server(1 << 20) }), Kind::Symmetric, Kind::Symmetric, 3000) {
         let x = w.peer(None, HostConfig { relay: false, ..host_cfg(3000) });
         let (rv, now) = (w.rv, w.now);
         let lx = w.peers[x].2.connect(rv, rv_client(), now);
@@ -1283,6 +1287,67 @@ fn review74d(c: &mut Ctx) {
     } else {
         c.check(false, || String::from("nat: protected attempt: no intro"));
     }
+    // the rendezvous keeps an intro for intro_grace_ms: a guest's direct attempt that goes unanswered
+    // falls back to it and connects, though eight new intros came for the guest meanwhile (the
+    // rendezvous says Backlog to those past eight; CodeRabbit on #74: it pushed out the intro, and
+    // the relayed link never connected)
+    if let Some((mut w, h, g, intro, _)) = introduced(441, Kind::Symmetric, Kind::Symmetric, 1 << 20, 3000) {
+        let x = w.peer(None, HostConfig { relay: false, ..host_cfg(3000) });
+        let (rv, now) = (w.rv, w.now);
+        let lx = w.peers[x].2.connect(rv, rv_client(), now);
+        w.flush();
+        w.run_until(500, |w| link_up(w, x, lx));
+        let hp = |w: &World| w.tap.iter().find(|t| t.0 == w.peers[h].0 && matches!(packet::parse(&t.2), Some(Packet::Punch { .. }))).map(|t| t.2.clone());
+        w.run_until(200, |w| hp(w).is_some());
+        if let Some(b) = hp(&w) {
+            let now = w.now;
+            w.peers[g].2.datagram(SocketAddr::new(IpAddr::V4([192, 0, 2, 89]), 4444), &b, now);
+            w.flush();
+        }
+        let (mut made, mut held) = (0, 0);
+        for _ in 0..8 {
+            let now = w.now;
+            match (w.id_of(g), w.id_of(x)) {
+                (Some(a), Some(b)) => match w.server.introduce(a, b, now) {
+                    Ok(_) => made += 1,
+                    Err(Error::Backlog) => held += 1,
+                    Err(_) => {}
+                },
+                _ => {}
+            }
+        }
+        w.flush();
+        let relayed = |w: &World| w.events[g].iter().find_map(|e| if let HostEvent::Peer { intro: i, addr: None, link } = e { (*i == intro).then_some(*link) } else { None });
+        let up = w.run_until(10_000, |w| relayed(w).is_some_and(|l| link_up(w, g, l)));
+        c.check(made == 7 && held == 1 && up, || format!("nat: the rendezvous keeps an intro under eight new ones: {} made, {} held back, the fallback connected {}", made, held, up));
+    } else {
+        c.check(false, || String::from("nat: grace: no intro"));
+    }
+    // the first answer to a punch goes at once, also near the clock's zero: a host behind an
+    // address-restricted NAT, a symmetric guest, punch_ms 8 and no relay; only the host's answer reaches
+    // the guest (CodeRabbit on #74: it was held back as if one had gone at zero)
+    let mut w = World::at(442, rv_server(1 << 20), 0);
+    w.delay = 100;
+    let quick = || HostConfig { relay: false, ..host_cfg(8) };
+    let (hn, gn) = (w.nat(Kind::Restricted, false), w.nat(Kind::Symmetric, false));
+    let (h, g) = (w.peer(hn, quick()), w.peer(gn, quick()));
+    let (rv, now) = (w.rv, w.now);
+    let (lh, lg) = (w.peers[h].2.connect(rv, rv_client(), now), w.peers[g].2.connect(rv, rv_client(), now));
+    w.flush();
+    let up = w.run_until(20, |w| link_up(w, h, lh) && link_up(w, g, lg));
+    let now = w.now;
+    let _ = w.peers[h].2.register(lh, &[], now);
+    w.flush();
+    w.run_until(1, |_| false);
+    let now = w.now;
+    let intro = match (w.id_of(h), w.id_of(g)) {
+        (Some(a), Some(b)) => w.server.introduce(a, b, now).ok(),
+        _ => None,
+    };
+    w.flush();
+    let at = w.now;
+    let met = w.run_until(500, |w| w.events[g].iter().any(|e| matches!(e, HostEvent::Peer { addr: Some(_), link, .. } if link_up(w, g, *link))));
+    c.check(up && intro.is_some() && at < 8_000 && met, || format!("nat: the first punch answer near the clock's zero: up {}, intro {:?} at {} µs, met directly {}", up, intro, at, met));
     // the pair's relay budget pays only for what goes on: 1000 bytes the host's link (600) cannot take
     // are dropped without it, and 500 bytes after them still go (budget 1200; CodeRabbit on #74: the
     // dropped ones took it first)

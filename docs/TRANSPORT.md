@@ -695,18 +695,21 @@ SDP und ohne fremde Server), kein STUN nach RFC 8489.
   übergangen (für spätere Versionen).
   - WHOAMI → SEEN: die Adresse, die der Server sieht, wie STUN. Nimmt eine Seite keine Nutzlast über den Kopf eines
     Stücks hinaus (5 Bytes und weniger), sagt der Client `Unsupported`, und der Server reiht kein SEEN ein, das nie
-    ankäme.
+    ankäme; ebenso eines über `reliable::CONTROL_MAX` oder `max_reliable_queued` (nicht `max_message`: Kontrollnachrichten
+    haben ihre eigene Grenze).
   - REGISTER: bis zu vier LAN-Adressen und der öffentliche statische Schlüssel des Gastgebers.
   - INTRO: die Id der Vorstellung, die Rolle, ein frischer Stanzschlüssel, der Raum für eine weitergeleitete Verbindung,
     die öffentliche und die LAN-Adressen des anderen, für den Gast dazu der Schlüssel des Gastgebers.
 - **Vorstellen:** Wer wen trifft, entscheidet die App des Servers (eine Lobby): `ServerCore::introduce(host, guest)`
   oder `Server::introduce`. Nur zwei UDP-Clients; ein WebSocket kann nicht stanzen (`Unsupported`). Ein Client ist in
-  höchstens acht Vorstellungen zugleich: Eine neue verdrängt seine älteste, die seit 5 s nichts weitergeleitet hat (eine,
-  die noch nie etwas weiterleitete, sofort: auch eine eben gemachte, deren Gast noch stanzt); leiten alle acht weiter,
-  sagt `introduce` `Backlog`. Als weitergeleitet zählt nur ein Paket, das der Server tatsächlich weitergab. Reicht die
-  Nutzlast eines der beiden oder des Rendezvous nicht für einen weitergeleiteten Handschlag (`MIN_RELAY_PAYLOAD`, 104
-  Bytes) oder für ein Stück des INTRO, oder ist das INTRO größer als `max_message`, sagt `introduce` `Unsupported`. Ebenso, wenn die Warteschlange eines der beiden das INTRO nicht nimmt: Dann
-  bekommt keiner eines. Getrennt verliert ein Client alle (`ServerCore::intros` zählt, was der Server hält). Der Host
+  höchstens acht Vorstellungen zugleich: Eine neue verdrängt seine älteste untätige, also eine, die älter ist als
+  `intro_grace_ms` (Vorgabe 10 s: so lange kann der Gast noch auf das Rendezvous zurückfallen) und seit 5 s nichts
+  weitergeleitet hat; ist keine untätig, sagt `introduce` `Backlog`. Als weitergeleitet zählt nur ein Paket, das der
+  Server tatsächlich weitergab. Reicht die Nutzlast eines der beiden oder des Rendezvous nicht für einen weitergeleiteten
+  Handschlag (`MIN_RELAY_PAYLOAD`, 104 Bytes) oder für ein Stück des INTRO, oder passt das INTRO nie (größer als
+  `reliable::CONTROL_MAX` oder `max_reliable_queued`; `max_message` begrenzt es nicht), sagt `introduce` `Unsupported`.
+  Hat die Warteschlange eines der beiden gerade keinen Platz dafür, sagt es `Backlog` (später noch einmal versuchen):
+  Dann bekommt keiner eines. Getrennt verliert ein Client alle (`ServerCore::intros` zählt, was der Server hält). Der Host
   hält höchstens 64 Vorstellungen und verdrängt dabei keine, über die gerade weitergeleitet wird.
 - **Stanzen:** Beide schicken alle 50 ms ein PUNCH (26 Bytes, die MAC sind die ersten 16 Bytes von HMAC-SHA256 unter
   dem Stanzschlüssel über die Id und die Flags) an jede Adresse des anderen. Ein PUNCH, das ankommt, wird einmal dorthin
@@ -716,7 +719,8 @@ SDP und ohne fremde Server), kein STUN nach RFC 8489.
   statische Schlüssel des Gastgebers gepinnt, ein anderer an dieser Adresse endet mit `ServerKey`.
 - **Weiterleiten (wie TURN):** Kommt binnen `punch_ms` (3 s) kein PUNCH, oder endet die direkte Verbindung, bevor sie
   stand (ein wiederholtes PUNCH führte den Gast woandershin, der Schlüssel stimmte nicht, die Zuordnung änderte sich),
-  verbindet sich der Gast einmal über den Server. Seine Pakete fahren in RELAYED auf seiner eigenen Verbindung zum
+  verbindet sich der Gast einmal über den Server, sofern `HostConfig::relay` an ist und seine Verbindung zum Rendezvous
+  noch besteht (sonst bleibt es bei keiner Verbindung). Seine Pakete fahren in RELAYED auf seiner eigenen Verbindung zum
   Server, mit deren Siegel, Folgenummern und Acks. Der Server prüft, dass die Vorstellung die des Absenders ist, und
   schickt sie auf der Verbindung des anderen weiter, unter `relay_bytes_per_s` je Vorstellung (Vorgabe 64 KiB/s, 0 heißt
   keine Weiterleitung) und den Raten der Clients. Darin liegt die Verbindung der Peers selbst, Ende zu Ende versiegelt
@@ -809,7 +813,7 @@ braucht rund 70 Pakete je Sekunde je Client, 300 lassen Luft für Stöße.
 | reliable | 53 | der zuverlässige Teilkanal auf demselben simulierten Netz (seit U10, siehe unten) |
 | frag | 170 | unzuverlässige Nachrichten in Stücken auf demselben simulierten Netz (seit U28a, siehe unten) |
 | cc | 73 | die Staukontrolle an einem Engpass gegen ein TCP Reno (seit U28b, siehe unten) |
-| nat | 66 | NAT-Traversal in einem simulierten Internet mit NATs (seit U28c, siehe unten) |
+| nat | 68 | NAT-Traversal in einem simulierten Internet mit NATs (seit U28c, siehe unten) |
 | udp | 35 | Kanal über UDP auf Loopback (IPv4, IPv6): 2000 Echos bis 1200 Bytes, alle geliefert, Grenzen der Nutzlast, 12 zuverlässige Nachrichten bis 100 KB hin und zurück, 40 unzuverlässige von 1201 Bytes bis 64 KiB in Stücken hin und zurück, zwei `Host`s, die sich über einen `Server` als Rendezvous treffen (direkt und weitergeleitet, je eine Nachricht hin und zurück und 20 000 Bytes zuverlässig), ein `Host` mit kleinen Configs und einer Verbindung von 1400 Bytes (1000 Bytes kommen an, `core()` und `flush()` senden, an 0.0.0.0 die LAN-Adressen der Schnittstellen), Trennen, Stopp des Servers (`BYE_SHUTDOWN`), Clients ohne `poll` laufen ab, `max_connections`, fremde Protokoll-Id, der statische Schlüssel (der richtige verbindet und hat ein Echo, ein anderer endet mit `ServerKey`), niemand da (`ConnectTimeout`), die Berechtigungen (192.0.2.1 und 0.0.0.0:45678 abgelehnt) |
 | wschan | 26 | Kanal über WebSocket: 2000 Echos bis 8000 Bytes in Reihenfolge, 60 KB am Stück, 12 zuverlässige Nachrichten hin und zurück, Trennen; Nachrichten in Stücken an der Grenze der Warteschlangen (`NotConnected` vor `Connected` und nach dem Ende des WebSockets, bevor `poll` es meldet, `Size` statt `Backlog`, die größte passende hin und zurück); 12 UDP- und 12 WebSocket-Clients an einem Server mit je 200 Echos; falscher Pfad; Berechtigungen; der WebSocket-Typ von `netchan` gegen den Echo-Server von `netio` |
 | fuzz | 11 | 2,57 Mio. Fälle mit festem Seed (siehe unten) |
