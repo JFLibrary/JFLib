@@ -304,7 +304,9 @@ pub struct HostConfig {
     /// the one in the intro (the host's REGISTER), and a guest without one connects only through
     /// the rendezvous
     pub peer: ClientConfig,
-    /// how long the guest punches before it connects through the rendezvous (ms)
+    /// how long the guest punches before it connects through the rendezvous (ms); with the peer's
+    /// connect_ms it should stay under the rendezvous's ServerConfig::intro_grace_ms, or the intro may
+    /// be gone when the guest falls back
     pub punch_ms: u32,
     /// connect through the rendezvous when punching fails (its relay_bytes_per_s must allow it); such
     /// a link keeps to the payload the intro names, direct links and the server keep theirs

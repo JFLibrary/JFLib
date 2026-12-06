@@ -84002,7 +84002,10 @@ CONTROL_ROOM: usize = 64 * 1024
     intro, beside the clients' own rate limits); 0: it forwards nothing
   - `intro_grace_ms: u32` -- the rendezvous: how long an intro cannot be idle after it was made, also when it relays nothing
     (ms): the guest may still fall back to it (punch_ms, then a direct handshake that fails within
-    connect_ms).  Idle is an intro older than this and, if it ever forwarded a packet, quiet for
+    connect_ms).  It counts from the intro, the guest's window from the INTRO's arrival: keep it
+    above the guests' punch_ms plus HostConfig::peer's connect_ms and the INTRO's way (the
+    defaults: 3 s + 5 s against 10 s); past it a new intro may take the slot, and a later fallback
+    names an intro the rendezvous no longer knows.  Idle is an intro older than this and, if it ever forwarded a packet, quiet for
     RELAY_IDLE_US; a client's ninth intro pushes out its oldest idle one, and the intro limit says
     Backlog only when none of its eight is idle (introduce is Backlog too when the other client's
     eight are not, or a reliable queue has no room now).  An idle intro stays until a new one needs
@@ -84781,7 +84784,9 @@ PUNCH_EVERY_US: u64 = 50_000
   - `peer: ClientConfig` -- the links to peers (protocol, limits); its server_key is not used: a peer's pinned key is
     the one in the intro (the host's REGISTER), and a guest without one connects only through
     the rendezvous
-  - `punch_ms: u32` -- how long the guest punches before it connects through the rendezvous (ms)
+  - `punch_ms: u32` -- how long the guest punches before it connects through the rendezvous (ms); with the peer's
+    connect_ms it should stay under the rendezvous's ServerConfig::intro_grace_ms, or the intro may
+    be gone when the guest falls back
   - `relay: bool` -- connect through the rendezvous when punching fails (its relay_bytes_per_s must allow it); such
     a link keeps to the payload the intro names, direct links and the server keep theirs
 

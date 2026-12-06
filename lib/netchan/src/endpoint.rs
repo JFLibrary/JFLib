@@ -132,7 +132,10 @@ pub struct ServerConfig {
     pub relay_bytes_per_s: u32,
     /// the rendezvous: how long an intro cannot be idle after it was made, also when it relays nothing
     /// (ms): the guest may still fall back to it (punch_ms, then a direct handshake that fails within
-    /// connect_ms).  Idle is an intro older than this and, if it ever forwarded a packet, quiet for
+    /// connect_ms).  It counts from the intro, the guest's window from the INTRO's arrival: keep it
+    /// above the guests' punch_ms plus HostConfig::peer's connect_ms and the INTRO's way (the
+    /// defaults: 3 s + 5 s against 10 s); past it a new intro may take the slot, and a later fallback
+    /// names an intro the rendezvous no longer knows.  Idle is an intro older than this and, if it ever forwarded a packet, quiet for
     /// RELAY_IDLE_US; a client's ninth intro pushes out its oldest idle one, and the intro limit says
     /// Backlog only when none of its eight is idle (introduce is Backlog too when the other client's
     /// eight are not, or a reliable queue has no room now).  An idle intro stays until a new one needs
