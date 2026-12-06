@@ -399,11 +399,13 @@ impl Pager {
         }
     }
 
-    /// a new, empty page file at `path` (an old one there is emptied)
+    /// a new page file at `path` with both meta slots empty (an old one there is emptied): its
+    /// first commit goes into both slots (vacuum, rekey; with create's empty store in one slot
+    /// a damaged other one fell back to no records at all)
     pub fn create_at(path: &str, keys: Option<Keys>, cache: usize, durable: bool) -> StoreResult<Pager> {
         let file = plat::File::open(path, plat::FO_WRITE).ok_or_else(|| StoreError::Io(format!("cannot create {}", path)))?;
         let mut pg = Pager::new(file, path, keys, cache, durable);
-        pg.create()?;
+        pg.blank()?;
         Ok(pg)
     }
 

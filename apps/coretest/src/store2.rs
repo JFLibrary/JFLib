@@ -391,7 +391,7 @@ fn put_str(out: &mut Vec<u8>, s: &str) {
 }
 
 /// a snapshot as a store of 0.2 wrote it ("BCS1")
-fn old_snapshot(seq: u64, colls: &[(&str, Vec<(String, Value)>)]) -> Vec<u8> {
+pub(crate) fn old_snapshot(seq: u64, colls: &[(&str, Vec<(String, Value)>)]) -> Vec<u8> {
     let mut out = Vec::from(&b"BCS1"[..]);
     out.extend_from_slice(&seq.to_le_bytes());
     out.extend_from_slice(&(colls.len() as u32).to_le_bytes());

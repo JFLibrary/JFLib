@@ -75,7 +75,6 @@ use wal::{Scan, MAX_FRAME, WAL_MAGIC};
 const DATA_FILE: &str = "data.jfs";
 const NEW_FILE: &str = "data.new";
 /// a page file without a valid meta page, kept by an open with repair
-const BAD_FILE: &str = "data.bad";
 const WAL_FILE: &str = "wal.log";
 /// the longest name of a collection or an index
 const MAX_NAME: usize = 255;
@@ -169,7 +168,8 @@ pub struct Options {
     /// the folder (a new store cut off while its first meta page was written: wal.log comes
     /// after it) is made anew, without data.bad and also without repair.  A store of 0.2 is converted without what 0.3 cannot
     /// hold (an id over 1000 bytes, a collection name over 255, a record over 16 MiB of JSON),
-    /// named in Recovery::repaired.
+    /// named in Recovery::repaired; the files of 0.2 it could not use (a damaged snapshot, a log
+    /// cut and the logs after it) are kept as <name>.bad.
     /// Keep a copy of the folder before a repair
     pub repair: bool,
     /// fsync every transaction and checkpoint (off only for tests and bulk imports)
@@ -1244,7 +1244,7 @@ fn load_catalog(pg: &mut Pager, root: Option<Ptr>, lost: Option<&mut Vec<String>
 /// (Pager::blank): a conversion cut off before is done again at the next open, and the old files
 /// go only after it
 fn migrate(dir: &str, pager: &mut Pager, opts: &Options) -> StoreResult<(u64, Option<Ptr>, Recovery)> {
-    let (data, seq, mut rec) = legacy::load(dir, opts, pager.keys.as_ref())?;
+    let (data, seq, mut rec, unused) = legacy::load(dir, opts, pager.keys.as_ref())?;
     rec.migrated = true;
     pager.blank()?;
     pager.begin();
@@ -1292,9 +1292,33 @@ fn migrate(dir: &str, pager: &mut Pager, opts: &Options) -> StoreResult<(u64, Op
     })();
     match r {
         Ok(catalog) => {
-            remove_legacy(dir, opts);
+            // what the repair could not use stays beside, under a name that is no file of 0.2
+            // (else the removal below, or the next open's, takes it)
+            let mut kept = Vec::new();
+            let mut all_kept = true;
+            for name in &unused {
+                let bad = bad_name(dir, name);
+                if plat::rename(&join(dir, name), &join(dir, &bad)) {
+                    kept.push(bad);
+                } else {
+                    all_kept = false;
+                }
+            }
+            let mut notes = Vec::new();
             if !left.is_empty() {
-                let why = format!("converted without what 0.3 cannot hold: {}", left.join("; "));
+                notes.push(format!("converted without what 0.3 cannot hold: {}", left.join("; ")));
+            }
+            if !kept.is_empty() {
+                notes.push(format!("the files of 0.2 it could not use are kept as {}", kept.join(", ")));
+            }
+            if all_kept {
+                remove_legacy(dir, opts);
+            } else {
+                // (the next open removes the files of 0.2, the one that could not be renamed too)
+                notes.push(String::from("a file of 0.2 it could not use could not be renamed: the files of 0.2 stay for now"));
+            }
+            if !notes.is_empty() {
+                let why = notes.join("; ");
                 rec.repaired = Some(match rec.repaired.take() {
                     Some(before) => format!("{}; {}", before, why),
                     None => why,
@@ -1307,6 +1331,15 @@ fn migrate(dir: &str, pager: &mut Pager, opts: &Options) -> StoreResult<(u64, Op
             Err(e)
         }
     }
+}
+
+/// a name in dir for a damaged file kept aside that nothing holds yet: <base>.bad, then
+/// <base>.bad.2, .3, ... (nothing is overwritten)
+fn bad_name(dir: &str, base: &str) -> String {
+    (1..)
+        .map(|n: u32| if n == 1 { format!("{}.bad", base) } else { format!("{}.bad.{}", base, n) })
+        .find(|b| plat::fs::stat(&join(dir, b)).is_none())
+        .unwrap_or_else(|| format!("{}.bad", base))
 }
 
 /// remove the files of 0.2 once data.jfs is converted -- only after its name is durable in the
@@ -1496,10 +1529,7 @@ impl Store {
                 if claim.is_some() || size > 2 * PAGE as u64 {
                     // the old file stays beside, under a name nothing else holds (an earlier
                     // repair's data.bad stays as it is): its pages may hold more than the log
-                    let bad = (1..)
-                        .map(|n: u32| if n == 1 { String::from(BAD_FILE) } else { format!("{}.{}", BAD_FILE, n) })
-                        .find(|b| plat::fs::stat(&join(dir, b)).is_none())
-                        .unwrap_or_else(|| String::from(BAD_FILE));
+                    let bad = bad_name(dir, "data");
                     pager.close();
                     let moved = plat::rename(&data_path, &join(dir, &bad));
                     pager.reopen(&data_path)?;
@@ -1547,7 +1577,7 @@ impl Store {
         let mut last = seq;
         let mut payloads = Vec::new();
         // (after a suspect newer meta page the first frame may start late: looked at below)
-        let scan = wal::frames(&wal_bytes, seq, pager.keys.as_ref(), true, !strict || claim == Claim::Newer, &mut last, &mut payloads, &|p| legacy::parse_ops(p).is_some());
+        let scan = wal::frames(&wal_bytes, seq, pager.keys.as_ref(), true, !strict || claim == Claim::Newer, &mut last, &mut |s, p| payloads.push((s, p)), &|p| legacy::parse_ops(p).is_some());
         match scan {
             Scan::Clean => {}
             Scan::Key(why) => return Err(StoreError::Key(why)),

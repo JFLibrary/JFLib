@@ -3236,12 +3236,17 @@ Crates, die einer JF-App folgen:
   lesbarer Setup-Eintrag konnte neue Schlüssel anlegen lassen, das Entfernen eines Hosts prüfte den Commit
   nicht. Ein Meta-Write ohne Sync, ein nicht dauerhaft geleertes Log oder eine
   nach dem Umbenennen nicht wieder geöffnete Seitendatei sperren jetzt weitere Writes bis zum nächsten Öffnen
-  (ohne Fehlerinjektion in `plat` nicht testbar).
-  Geprüft in `coretest --only datastore` (273, unter Wine 268: fünf Checks schreiben in eine offene Datei; ein Zufallsmodell gegen eine `BTreeMap` mit
+  (ohne Fehlerinjektion in `plat` nicht testbar). Aus der siebten Review (CodeRabbit): nach `vacuum` und
+  `rekey` stand im anderen Meta-Slot die leere erste Meta-Seite der neuen Datei, und eine Reparatur nach
+  einem beschädigten Slot fiel auf einen leeren Speicher zurück (jetzt geht die Meta-Seite in beide Slots);
+  ein Speicher von 0.2 ohne lesbaren Snapshot wurde mit einem falschen Schlüssel und `repair` leer
+  umgewandelt und sein Log gelöscht (jetzt prüfen die Rahmen den Schlüssel, und was eine Reparatur nicht
+  nutzen konnte, bleibt als `<Name>.bad`); die Umwandlung hält keine Kopie des Logs mehr.
+  Geprüft in `coretest --only datastore` (291, unter Wine 286: fünf Checks schreiben in eine offene Datei; ein Zufallsmodell gegen eine `BTreeMap` mit
   Teilen, Zusammenlegen, Überlaufseiten, kleinen Checkpoints und Wiederöffnen, im Klartext und versiegelt;
   20 000 Datensätze und einer zu 3 MiB; Meta-Slots, beschädigte und alte Seiten, Umwandlung, `vacuum`; das
-  Index-Zufallsmodell über Wiederöffnen), mit `tools/ds_crash.py` (430 Kills unter Linux, im Klartext und
-  versiegelt, mit Checkpoint-Schwellen von 64 und 8 KiB, 25 unter Wine: nie eine bestätigte Transaktion verloren)
+  Index-Zufallsmodell über Wiederöffnen), mit `tools/ds_crash.py` (550 Kills unter Linux, im Klartext und
+  versiegelt, mit Checkpoint-Schwellen von 64 und 8 KiB, 35 unter Wine: nie eine bestätigte Transaktion verloren)
   und mit BackupCraft `http_smoke.py` und `tools/bc_crash.py`. Gemessen mit `coretest --ds-bench` (1 Mio. Datensätze zu
   etwa 150 Bytes mit einem Index, Release-Builds, auf einer Maschine unter der Last anderer Builds, daher
   Spannen): Laden 19–35 s (0.2: 42–64 s); Öffnen, bis die erste Abfrage gehen kann, 0 ms (0.2: 3,6–19 s, mit dem

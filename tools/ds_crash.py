@@ -6,7 +6,8 @@ A coretest child (coretest --ds-crash-child, apps/coretest/src/dstool.rs) commit
 transactions as fast as it can -- with checkpoints, vacuums, an index dropped and built again,
 and with --key also rekeys -- and prints the number of every transaction that returned (kept in
 the store itself: index changes take seqs of their own).  It is killed (SIGKILL /
-TerminateProcess) at a random moment, N times, on one store.  After every kill
+TerminateProcess) at a random moment, N times, on one store; a child that ended by itself (its
+exit status is not the kill's) fails the run.  After every kill
 coretest --ds-crash-verify opens the store and checks that no confirmed transaction is lost, that
 the records and every index equal the model recomputed from the seed, that every page checks out
 and that the store writes on.  --target win runs build/win/coretest.exe (under Wine on Linux).
@@ -15,6 +16,7 @@ import argparse
 import os
 import random
 import shutil
+import signal
 import subprocess
 import sys
 import tempfile
@@ -30,6 +32,23 @@ def command(target):
         exe = str(ROOT / "build" / "win" / "coretest.exe")
         return [exe] if os.name == "nt" else ["wine", exe]
     return [str(ROOT / "build" / "linux" / "coretest")]
+
+
+# the exit code the kill gives the child on Windows (TerminateProcess), none the child uses
+KILL_CODE = 0xD5C
+
+
+def kill(child):
+    if os.name == "nt":
+        import ctypes
+        ctypes.windll.kernel32.TerminateProcess(int(child._handle), KILL_CODE)
+    else:
+        child.kill()
+
+
+def killed(rc):
+    """whether an exit status is the kill's (SIGKILL on POSIX, for wine too), not the child's"""
+    return rc == (KILL_CODE if os.name == "nt" else -signal.SIGKILL)
 
 
 def main():
@@ -69,15 +88,15 @@ def main():
             reader = threading.Thread(target=read)
             reader.start()
             time.sleep(slow + rnd.uniform(0.05, 1.5))
-            # it runs until it is killed: one that ended before is a failure, not a kill
-            early = child.poll()
-            child.kill()
-            child.wait()
+            # it runs until it is killed: one that ended before -- also between a look and the
+            # kill, so its final status decides -- is a failure, not a kill
+            kill(child)
+            rc = child.wait()
             reader.join()
             ef.close()
-            if early is not None and not seen["error"]:
+            if not killed(rc) and not seen["error"]:
                 tail = err.read_bytes().decode(errors="replace").strip().splitlines()[-5:]
-                seen["error"] = f"it ended by itself with {early} before the kill: " + (" / ".join(tail) or "nothing on stderr")
+                seen["error"] = f"it ended by itself with {rc} before the kill: " + (" / ".join(tail) or "nothing on stderr")
             if seen["error"]:
                 print(f"round {r + 1}: the child failed: {seen['error']}")
                 ok = False

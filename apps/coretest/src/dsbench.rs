@@ -10,7 +10,8 @@
 // Run the two in separate processes: the memory of the second is the one of opening and
 // querying; it measures the records the store holds (--records, when given, must match).  Only
 // API that 0.2 has too, so the same file measures the store before U27: the results are checked
-// against what the records must give (count, filter), not with Store::check.
+// against what the records must give (count, filter and the records it saw), not with
+// Store::check.
 
 use alloc::format;
 use alloc::string::String;
@@ -82,6 +83,12 @@ pub fn bench() -> i32 {
             Ok(s) => s,
             Err(e) => return fail("open", e),
         };
+        // and again under the store's lock, which the check above did not hold: a second load
+        // into the same new folder that opens after the first closed finds its records
+        if s.count("u") != 0 {
+            say(&format!("ds-bench: {dir} holds a store already: load into a new folder\n"));
+            return 2;
+        }
         for b in 0..n.div_ceil(1000) {
             let r = s.write(|_, tx| {
                 for i in b * 1000..((b + 1) * 1000).min(n) {
@@ -149,14 +156,21 @@ pub fn bench() -> i32 {
     }
     let range = ms(t3) * 1000.0 / 1000.0;
     let t4 = plat::time_us();
-    let matched = s.filter("u", |_, v| v.get("owner").and_then(Value::as_u64) == Some(7)).len();
+    let mut visited = 0u64;
+    let matched = s
+        .filter("u", |_, v| {
+            visited += 1;
+            v.get("owner").and_then(Value::as_u64) == Some(7)
+        })
+        .len();
     let filter = ms(t4);
     let mem = memory();
-    // filter leaves a damaged page out: its result must be what the records give (owner i %
-    // 1000), else nothing was measured
+    // filter leaves a damaged page out (and stops at a read that fails): it must have seen every
+    // record, and its result must be what the records give (owner i % 1000), else nothing was
+    // measured
     let want = n / 1000 + (n % 1000 > 7) as u64;
-    if matched as u64 != want {
-        say(&format!("ds-bench: filter found {matched} records, the store must hold {want}\n"));
+    if visited != n || matched as u64 != want {
+        say(&format!("ds-bench: filter saw {visited} of {n} records and found {matched}, the store must hold {want}\n"));
         return 1;
     }
     say(&format!(

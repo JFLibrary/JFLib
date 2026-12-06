@@ -47277,7 +47277,8 @@ open).
     the folder (a new store cut off while its first meta page was written: wal.log comes
     after it) is made anew, without data.bad and also without repair.  A store of 0.2 is converted without what 0.3 cannot
     hold (an id over 1000 bytes, a collection name over 255, a record over 16 MiB of JSON),
-    named in Recovery::repaired.
+    named in Recovery::repaired; the files of 0.2 it could not use (a damaged snapshot, a log
+    cut and the logs after it) are kept as &lt;name>.bad.
     Keep a copy of the folder before a repair
   - `durable: bool` -- fsync every transaction and checkpoint (off only for tests and bulk imports)
   - `cache_bytes: usize` -- the pages kept in memory, in bytes (at least 64 pages, about 256 KiB, also for 0)

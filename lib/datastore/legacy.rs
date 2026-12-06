@@ -9,7 +9,10 @@
 // load() is the open of 0.2: the newest snapshot that checks out, the frames after it; a torn
 // frame at the very end is cut off, other damage is StoreError::Corrupt unless Options::repair
 // cuts the log there (or falls back to an older snapshot).  A store opened with the wrong key,
-// or one of the other kind, is StoreError::Key, never repaired.
+// or one of the other kind, is StoreError::Key, never repaired: without a snapshot that checks
+// the key, the logs' frames do (under another key every sealed frame looks damaged).  What a
+// repair could not use is named for the conversion, which keeps it as <name>.bad.  The frames
+// are applied as they are read: no copy of a log is held beside it.
 
 use alloc::collections::BTreeMap;
 use alloc::format;
@@ -166,8 +169,10 @@ fn apply(data: &mut Data, payload: &[u8]) {
     }
 }
 
-/// open a store of 0.2 in dir -> its data, the seq of its last transaction and what was found
-pub(crate) fn load(dir: &str, opts: &Options, keys: Option<&Keys>) -> StoreResult<(Data, u64, Recovery)> {
+/// open a store of 0.2 in dir -> its data, the seq of its last transaction, what was found and
+/// (with repair) the files it could not use: damaged snapshots, the log cut and the logs after
+/// it (the conversion keeps them as <name>.bad)
+pub(crate) fn load(dir: &str, opts: &Options, keys: Option<&Keys>) -> StoreResult<(Data, u64, Recovery, Vec<String>)> {
     let entries = plat::fs::read_dir(dir).ok_or_else(|| StoreError::Io(format!("cannot list {}", dir)))?;
     let mut snaps: Vec<u64> = entries.iter().filter_map(|e| parse_hex_name(&e.name, "snap-", ".bcs")).collect();
     let mut wals: Vec<u64> = entries.iter().filter_map(|e| parse_hex_name(&e.name, "wal-", ".log")).collect();
@@ -177,6 +182,9 @@ pub(crate) fn load(dir: &str, opts: &Options, keys: Option<&Keys>) -> StoreResul
     let mut data = Data::new();
     let mut snap_seq = 0u64;
     let mut skipped = None;
+    let mut unused = Vec::new();
+    // whether something read checked the key (or that there is none): a snapshot, a frame
+    let mut confirmed = false;
     for &s in snaps.iter().rev() {
         // (one that cannot be read is no damaged one: an older snapshot would be a rollback)
         let path = join(dir, &snap_name(s));
@@ -185,6 +193,7 @@ pub(crate) fn load(dir: &str, opts: &Options, keys: Option<&Keys>) -> StoreResul
         if let Some((seq, d)) = loaded {
             data = d;
             snap_seq = seq;
+            confirmed = true;
             break;
         }
         // the logs before a newer snapshot are gone, so an older one is a silent rollback
@@ -192,6 +201,7 @@ pub(crate) fn load(dir: &str, opts: &Options, keys: Option<&Keys>) -> StoreResul
             return Err(StoreError::Corrupt(format!("{} is damaged (open with repair to use an older snapshot)", snap_name(s))));
         }
         skipped.get_or_insert(snap_name(s));
+        unused.push(snap_name(s));
     }
     let mut rec = Recovery { snapshot_seq: snap_seq, ..Recovery::default() };
     if let Some(s) = skipped {
@@ -201,18 +211,33 @@ pub(crate) fn load(dir: &str, opts: &Options, keys: Option<&Keys>) -> StoreResul
     if snap_seq == 0 && !opts.repair && wals.first().is_some_and(|&w| w > 1) {
         return Err(StoreError::Corrupt(format!("{} needs a snapshot that is missing (open with repair to use what is left)", wal_name(wals[0]))));
     }
+    // without a snapshot that checked the key, each log is asked before its frames count: under
+    // another key every sealed frame looks damaged, and a repair would cut them all away
+    let key_of = |w: u64| -> StoreResult<()> {
+        let path = join(dir, &wal_name(w));
+        let bytes = plat::read_file(&path).ok_or_else(|| StoreError::Io(format!("cannot read {}", path)))?;
+        match wal::key_check(&bytes, keys) {
+            Some(why) => Err(StoreError::Key(why)),
+            None => Ok(()),
+        }
+    };
     let mut last = snap_seq;
     let n = wals.len();
     for (k, &w) in wals.iter().enumerate() {
         let path = join(dir, &wal_name(w));
         let bytes = plat::read_file(&path).ok_or_else(|| StoreError::Io(format!("cannot read {}", path)))?;
-        let is_last = k + 1 == n;
-        let mut payloads = Vec::new();
-        let scan = wal::frames(&bytes, snap_seq, keys, false, false, &mut last, &mut payloads, &|p| parse_ops(p).is_some());
-        for (_, p) in &payloads {
-            apply(&mut data, p);
-            rec.frames_replayed += 1;
+        if !confirmed {
+            if let Some(why) = wal::key_check(&bytes, keys) {
+                return Err(StoreError::Key(why));
+            }
         }
+        let is_last = k + 1 == n;
+        // (each frame applied as soon as it is checked: no copy of the log is held)
+        let scan = wal::frames(&bytes, snap_seq, keys, false, false, &mut last, &mut |_, p| {
+            apply(&mut data, &p);
+            rec.frames_replayed += 1;
+        }, &|p| parse_ops(p).is_some());
+        confirmed |= rec.frames_replayed > 0;
         match scan {
             Scan::Clean => {}
             Scan::Key(why) => return Err(StoreError::Key(why)),
@@ -222,13 +247,21 @@ pub(crate) fn load(dir: &str, opts: &Options, keys: Option<&Keys>) -> StoreResul
                 rec.truncated_bytes = bytes.len() as u64 - at;
             }
             Scan::Torn(at) | Scan::Damaged(at, _) if opts.repair => {
+                // the logs left out may still say that the key is another (a log without a
+                // whole frame says nothing)
+                if !confirmed {
+                    for &w2 in &wals[k + 1..] {
+                        key_of(w2)?;
+                    }
+                }
                 rec.repaired = Some(format!("{} cut at {}", wal_name(w), at));
                 // later logs depend on the lost frames: they are left out
+                unused.extend(wals[k..].iter().map(|&w| wal_name(w)));
                 break;
             }
             Scan::Torn(at) => return Err(StoreError::Corrupt(format!("{}: incomplete frame at {} before later logs", wal_name(w), at))),
             Scan::Damaged(_, why) => return Err(StoreError::Corrupt(format!("{}: {}", wal_name(w), why))),
         }
     }
-    Ok((data, last, rec))
+    Ok((data, last, rec, unused))
 }

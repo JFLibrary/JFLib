@@ -114,7 +114,7 @@ pages and frames, anchored outside the folder).
 
 `rekey(Some(&key))` encrypts a store that was in the clear or gives it another key, and
 `rekey(None)` decrypts it. It writes the page file anew under the new key (as `data.new`, renamed
-onto `data.jfs`) and empties the log. A crash before the rename leaves the store under the old key,
+onto `data.jfs`; its meta page goes into both slots) and empties the log. A crash before the rename leaves the store under the old key,
 one after it under the new key. Where a rename deletes the target first (Android's documents,
 `content://`), a crash between the two leaves only `data.new`, which is whole by then: the next
 open renames it, and the store is under the new key. Keep both keys until an open with the new
@@ -195,7 +195,11 @@ and has opened (a conversion cut off is done again, and one that fails changes n
 `Options::durable` off nothing is synced: a power cut can then lose the old files and the
 converted ones -- convert with `durable` on, or keep a copy. Ids over 1000 bytes, collection names over 255 and records over
 16 MiB of JSON, which 0.2 allowed, stop the conversion with `StoreError::TooLarge`; an open with
-`Options::repair` converts without them and names them in `recovery()`. Version 0.2 does not read `data.jfs`: it would open the
+`Options::repair` converts without them and names them in `recovery()`. A repair also converts
+what it can read past a damaged snapshot or log and keeps the files it could not use as
+`<name>.bad` (`snap-….bcs.bad`, `wal-….log.bad`), which no later open removes. Without a snapshot
+that checks the key, the logs' frames check it before a repair cuts anything: another key is
+`StoreError::Key`, never an empty store. Version 0.2 does not read `data.jfs`: it would open the
 converted folder as an empty store and write a log of its own there, which the next open of 0.3
 removes as a leftover. Go back to 0.2 only with a copy of the folder made before the conversion.
 

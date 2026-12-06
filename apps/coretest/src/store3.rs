@@ -9,7 +9,9 @@
 // stored Index::by is not taken when its check fails; the length of an index definition; a
 // data.jfs lost with a log after a checkpoint; a torn meta page of add_index falls back; a
 // record of 0.2 over 16 MiB; add_index over damage; an emptied or small damaged meta slot; a
-// repair cut off in its replay; check() of the free list and the active slot
+// repair cut off in its replay; check() of the free list and the active slot; vacuum and rekey
+// write their meta page into both slots; a sealed store of 0.2 without a snapshot that checks
+// the key (its log checks it, the files a repair could not use are kept as .bad)
 
 use alloc::format;
 use alloc::string::String;
@@ -18,8 +20,8 @@ use alloc::vec::Vec;
 use agent_core::json::Value;
 use datastore::{Index, Key, Options, Store, StoreError};
 
-use crate::store::{opened, opts, raw_frame, rec, rm, tmp};
-use crate::store2::{data_of, files_of};
+use crate::store::{opened, opts, raw_frame, rec, rm, secret_rec, tmp};
+use crate::store2::{data_of, files_of, old_snapshot};
 use crate::T;
 
 pub fn run(t: &mut T) {
@@ -60,6 +62,10 @@ pub fn run(t: &mut T) {
     done_drop_damaged(t);
     lost_drop_long_key(t);
     generation_flipped(t);
+    rewrite_slots(t, false);
+    rewrite_slots(t, true);
+    legacy_unconfirmed_key(t, false);
+    legacy_unconfirmed_key(t, true);
 }
 
 fn wal_of(dir: &str) -> String {
@@ -323,6 +329,7 @@ fn replay_over_damage(t: &mut T) {
     let path = data_of(&dir);
     let Some(at) = leaf_with(&path, b"r050") else {
         t.check("replay over damage: the page of a record", false);
+        rm(&dir);
         return;
     };
     let _ = flip(&path, at + 100);
@@ -401,17 +408,27 @@ fn damaged_catalog(t: &mut T) {
     needle.extend_from_slice(name(75).as_bytes());
     let Some(at) = leaf_with(&path, &needle) else {
         t.check("damaged catalog: its page", false);
+        rm(&dir);
         return;
     };
+    // what must be kept, from the intact file: every collection but those whose catalog entries
+    // are on the page damaged
+    let page = plat::read_file(&path).and_then(|b| b.get(at..at + 4096).map(Vec::from)).unwrap_or_default();
+    let on_page = |i: u32| {
+        let mut n = Vec::from(&b"c"[..]);
+        n.extend_from_slice(name(i).as_bytes());
+        page.windows(n.len()).any(|w| w == n.as_slice())
+    };
+    let want: Vec<u32> = (0..150).filter(|&i| !on_page(i)).collect();
     let _ = flip(&path, at + 60);
     t.check("damaged catalog: refused without repair", matches!(Store::open_with(&dir, opts()), Err(StoreError::Corrupt(_))));
     let s = Store::open_with(&dir, Options { repair: true, ..opts() });
     // the collections kept, and their records
     let kept: Vec<u32> = s.as_ref().map_or(Vec::new(), |s| (0..150).filter(|&i| s.get(&name(i), "x") == Some(rec(i as u64))).collect());
     let left = kept.len();
-    t.check(&format!("damaged catalog: repair keeps the rest ({left} of 150)"), s.as_ref().is_ok_and(|s| s.recovery().repaired.is_some() && s.check().is_ok() && s.put("new", "x", rec(1)).is_ok()) && left >= 75 && left < 150);
+    t.check(&format!("damaged catalog: repair keeps all the rest ({left} of 150)"), s.as_ref().is_ok_and(|s| s.recovery().repaired.is_some() && s.check().is_ok() && s.put("new", "x", rec(1)).is_ok()) && kept == want && left < 150);
     drop(s);
-    t.check("damaged catalog: ... and opens as saved", Store::open_with(&dir, opts()).is_ok_and(|s| (0..150).filter(|&i| s.count(&name(i)) == 1).collect::<Vec<u32>>() == kept && kept.iter().all(|&i| s.list(&name(i)) == [(String::from("x"), rec(i as u64))])));
+    t.check("damaged catalog: ... and opens as saved", Store::open_with(&dir, opts()).is_ok_and(|s| (0..150).filter(|&i| s.count(&name(i)) == 1).collect::<Vec<u32>>() == want && want.iter().all(|&i| s.list(&name(i)) == [(String::from("x"), rec(i as u64))])));
     rm(&dir);
 }
 
@@ -506,6 +523,7 @@ fn attach_checked(t: &mut T) {
     let path = data_of(&dir);
     let Some(at) = leaf_with(&path, b"\x01\x30C0010") else {
         t.check("attach: the page of an index key", false);
+        rm(&dir);
         return;
     };
     let _ = flip(&path, at + 60);
@@ -1003,4 +1021,102 @@ fn generation_flipped(t: &mut T) {
     let _ = plat::write_file(&path, &b);
     t.check("generation flipped: refused", matches!(Store::open_with(&dir, opts()), Err(StoreError::Corrupt(_))));
     rm(&dir);
+}
+
+/// after vacuum (or rekey) both meta slots hold the new file's meta page: either one damaged,
+/// repair keeps every record (the new file's empty first meta page stood in the other slot, and
+/// repair fell back to it)
+fn rewrite_slots(t: &mut T, rekey: bool) {
+    let what = if rekey { "rekey" } else { "vacuum" };
+    let key = [5u8; 32];
+    let dir = tmp("store3-rewrite-slots");
+    {
+        let Some(s) = opened(t, &dir, Store::open_with(&dir, opts())) else { return };
+        for i in 0..40u64 {
+            let _ = s.put("c", &format!("r{i:02}"), rec(i));
+        }
+        let _ = s.compact();
+        for i in 40..50u64 {
+            let _ = s.put("c", &format!("r{i:02}"), rec(i));
+        }
+        let r = if rekey { s.rekey(Some(&key)) } else { s.vacuum() };
+        t.check(&format!("{what}, slots: done"), r.is_ok());
+    }
+    let (data, wal) = (plat::read_file(&data_of(&dir)).unwrap_or_default(), plat::read_file(&wal_of(&dir)).unwrap_or_default());
+    for slot in 0..2usize {
+        let d = tmp("store3-rewrite-slot");
+        let _ = plat::fs::mkdir_private(&d);
+        let mut b = data.clone();
+        if let Some(x) = b.get_mut(slot * 4096 + 100) {
+            *x ^= 0x10;
+        }
+        let _ = plat::write_file(&data_of(&d), &b) && plat::write_file(&wal_of(&d), &wal);
+        let o = Options { repair: true, ..opts() };
+        let s = if rekey { Store::open_encrypted(&d, o, &key) } else { Store::open_with(&d, o) };
+        let all = |s: &Store| s.count("c") == 50 && (0..50u64).all(|i| s.get("c", &format!("r{i:02}")) == Some(rec(i)));
+        t.check(&format!("{what}, slot {slot} damaged: repair keeps every record"), s.as_ref().is_ok_and(|s| all(s) && s.check().is_ok()));
+        drop(s);
+        let s = if rekey { Store::open_encrypted(&d, opts(), &key) } else { Store::open_with(&d, opts()) };
+        t.check(&format!("{what}, slot {slot} damaged: ... and opens so"), s.as_ref().is_ok_and(all));
+        drop(s);
+        rm(&d);
+    }
+    rm(&dir);
+}
+
+/// a sealed store of 0.2 whose only snapshot has a damaged header (it cannot check the key):
+/// another key with repair is refused by the log's frames before anything changes (every sealed
+/// frame looked damaged under it, and the repair cut them all); its own key converts the log,
+/// and the snapshot it could not use is kept as .bad.  `torn`: the log holds no whole frame
+/// either -- nothing checks the key, and the snapshot is kept all the same
+fn legacy_unconfirmed_key(t: &mut T, torn: bool) {
+    let what = if torn { "legacy, no key check, log torn" } else { "legacy, no key check" };
+    let dir = tmp("store3-legacy-key");
+    let _ = plat::fs::mkdir_private(&dir);
+    let key = [6u8; 32];
+    let d = |c: &str| crypto::blake3::derive_key(c, &key);
+    let (snapk, logk, id) = (d("jflib datastore 1 snapshot"), d("jflib datastore 1 log"), d("jflib datastore 1 key id"));
+    let plain = old_snapshot(2, &[("secrets", (0..2).map(|i| (format!("s{i}"), secret_rec(i))).collect())]);
+    let mut snap = Vec::from(&b"BCE1"[..]);
+    snap.extend_from_slice(&id[..16]);
+    snap.extend_from_slice(&2u64.to_le_bytes());
+    let sealed = crypto::aead::x_seal(&snapk, &[9u8; 24], &snap[..28], &plain);
+    snap.extend_from_slice(&[9u8; 24]);
+    snap.extend_from_slice(&sealed);
+    // the header damaged: its magic
+    snap[1] ^= 0x10;
+    let (snap_name, wal_name) = ("snap-0000000000000002.bcs", "wal-0000000000000003.log");
+    let _ = plat::write_file(&plat::fs::join(&dir, snap_name), &snap);
+    let mut aad = Vec::from(&b"BCW2"[..]);
+    aad.extend_from_slice(&3u64.to_le_bytes());
+    let body = format!("[[\"put\",\"secrets\",\"s2\",{}]]", agent_core::json::stringify(&secret_rec(2)).unwrap_or_default());
+    let mut payload = Vec::from(&[8u8; 24][..]);
+    payload.extend(crypto::aead::x_seal(&logk, &[8u8; 24], &aad, body.as_bytes()));
+    let mut log = raw_frame(b"BCW2", 3, &payload);
+    if torn {
+        log.truncate(log.len() - 5);
+    }
+    let _ = plat::write_file(&plat::fs::join(&dir, wal_name), &log);
+    let repair = Options { repair: true, ..opts() };
+    let kept = |dir: &str| plat::read_file(&plat::fs::join(dir, &format!("{snap_name}.bad"))).is_some_and(|b| b == snap);
+    if !torn {
+        t.check(&format!("{what}: another key with repair is Key"), matches!(Store::open_encrypted(&dir, repair, &[7u8; 32]), Err(StoreError::Key(_))));
+        t.check(&format!("{what}: ... and touched no file"), plat::read_file(&plat::fs::join(&dir, snap_name)).is_some_and(|b| b == snap) && plat::read_file(&plat::fs::join(&dir, wal_name)).is_some_and(|b| b == log));
+        let s = Store::open_encrypted(&dir, repair, &key);
+        t.check(&format!("{what}: its key converts the log"), s.as_ref().is_ok_and(|s| s.recovery().migrated && s.recovery().repaired.is_some() && s.count("secrets") == 1 && s.get("secrets", "s2") == Some(secret_rec(2))));
+        drop(s);
+    } else {
+        let s = Store::open_encrypted(&dir, repair, &[7u8; 32]);
+        t.check(&format!("{what}: converted to an empty store"), s.as_ref().is_ok_and(|s| s.recovery().migrated && s.count("secrets") == 0));
+        drop(s);
+    }
+    let files = files_of(&dir);
+    t.check(&format!("{what}: the snapshot is kept as .bad"), kept(&dir) && !files.iter().any(|f| datastore_legacy(f)));
+    t.check(&format!("{what}: ... and stays at the next open"), Store::open_encrypted(&dir, opts(), if torn { &[7u8; 32] } else { &key }).is_ok() && kept(&dir));
+    rm(&dir);
+}
+
+/// a file name of a store of 0.2
+fn datastore_legacy(f: &str) -> bool {
+    (f.starts_with("snap-") && f.ends_with(".bcs")) || (f.starts_with("wal-") && f.ends_with(".log"))
 }

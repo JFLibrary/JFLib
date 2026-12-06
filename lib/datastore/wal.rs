@@ -60,13 +60,14 @@ fn frame_magic(b: &[u8]) -> bool {
     b == WAL_MAGIC || b == WAL_SEALED
 }
 
-/// read the frames of a log file: the plain payloads of those with seq > after go to `out`
-/// (`readable` says whether one can be applied).  `last` is the seq before them: a frame after
+/// read the frames of a log file: the plain payloads of those with seq > after go to `out`, each
+/// as soon as it is checked (`readable` says whether one can be applied; the conversion of 0.2
+/// applies them at once instead of holding a copy of the log).  `last` is the seq before them: a frame after
 /// `after` must follow it, the first one too when `strict` (else a store without a snapshot
 /// starts anywhere) -- unless `first_free`: then the first one may start anywhere (the caller
 /// looks at where), the ones after it must follow
 #[allow(clippy::too_many_arguments)]
-pub(crate) fn frames(bytes: &[u8], after: u64, keys: Option<&Keys>, strict: bool, first_free: bool, last: &mut u64, out: &mut Vec<(u64, Vec<u8>)>, readable: &dyn Fn(&[u8]) -> bool) -> Scan {
+pub(crate) fn frames(bytes: &[u8], after: u64, keys: Option<&Keys>, strict: bool, first_free: bool, last: &mut u64, out: &mut dyn FnMut(u64, Vec<u8>), readable: &dyn Fn(&[u8]) -> bool) -> Scan {
     let mut i = 0usize;
     let mut first = true;
     while i < bytes.len() {
@@ -119,7 +120,7 @@ pub(crate) fn frames(bytes: &[u8], after: u64, keys: Option<&Keys>, strict: bool
             if !readable(&plain) {
                 return Scan::Damaged(i as u64, format!("unreadable frame {}", seq));
             }
-            out.push((seq, plain));
+            out(seq, plain);
         }
         *last = (*last).max(seq);
         i += total;

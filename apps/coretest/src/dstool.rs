@@ -16,7 +16,7 @@ use alloc::string::String;
 use alloc::vec::Vec;
 
 use agent_core::json::Value;
-use datastore::{Index, Key, Options, Store, StoreError};
+use datastore::{Index, Key, Options, Order, Store, StoreError};
 
 const KEY: [u8; 32] = [0x42; 32];
 
@@ -164,12 +164,14 @@ pub fn crash_verify() -> i32 {
         }
     }
     let mut bad = Vec::new();
-    // the child added n and uid before its first transaction and never drops them: they must
-    // be there before indexes() could build them anew (tag may be gone between drop and add)
+    // the child added the indexes before its first transaction and drops only tag, between
+    // drop_index and add_index after a transaction k with k % 307 == 0 (vacuum's 499 comes
+    // first): they must be there before indexes() could build them anew
     if seq > 0 {
         let names = s.index_names("m");
-        for n in ["n", "uid"] {
-            if !names.iter().any(|x| x == n) {
+        let tag_may_miss = seq % 307 == 0 && seq % 499 != 0;
+        for n in ["n", "uid", "tag"] {
+            if !(n == "tag" && tag_may_miss) && !names.iter().any(|x| x == n) {
                 bad.push(format!("index {n} lost"));
             }
         }
@@ -184,24 +186,26 @@ pub fn crash_verify() -> i32 {
     if list.len() != m.len() || list.iter().zip(m.iter()).any(|((a, x), (b, y))| a != b || x != y) {
         bad.push(String::from("the records differ from the model"));
     }
-    let ids = |r: Result<Vec<(String, Value)>, StoreError>| r.map(|v| v.into_iter().map(|(i, _)| i).collect::<Vec<_>>()).unwrap_or_default();
+    // (an index that fails to read is a failure, never an empty result)
+    let mut same = |what: String, r: Result<Vec<(String, Value)>, StoreError>, want: Vec<String>| match r {
+        Ok(v) if v.iter().map(|(i, _)| i).eq(want.iter()) => {}
+        Ok(_) => bad.push(what),
+        Err(e) => bad.push(format!("{what}: {e}")),
+    };
     for n in 0..50u64 {
-        if ids(s.find("m", "n", &Key::from(n))) != ids_where(&m, |v| v.get("n").and_then(Value::as_u64) == Some(n)) {
-            bad.push(format!("index n, key {n}"));
-        }
+        same(format!("index n, key {n}"), s.find("m", "n", &Key::from(n)), ids_where(&m, |v| v.get("n").and_then(Value::as_u64) == Some(n)));
     }
     for t in 0..8 {
         let tag = format!("t{t}");
         let want = ids_where(&m, |v| v.get("tag").and_then(Value::as_array).is_some_and(|a| a.iter().any(|x| x.as_str() == Some(tag.as_str()))));
-        if ids(s.find("m", "tag", &Key::from(tag.as_str()))) != want {
-            bad.push(format!("index tag, key {tag}"));
-        }
+        same(format!("index tag, key {tag}"), s.find("m", "tag", &Key::from(tag.as_str())), want);
     }
     for id in m.keys() {
-        if s.find_one("m", "uid", &Key::from(id.as_str())).ok().flatten().map(|(i, _)| i).as_ref() != Some(id) {
-            bad.push(format!("index uid, key {id}"));
-        }
+        same(format!("index uid, key {id}"), s.find("m", "uid", &Key::from(id.as_str())), alloc::vec![id.clone()]);
     }
+    // the whole of uid, in key order (uid is the id): a stale key left beside a record's right
+    // one shows as one entry too many
+    same(String::from("index uid, all of it"), s.range("m", "uid", .., Order::Asc, usize::MAX), m.keys().cloned().collect());
     if let Err(e) = s.check() {
         bad.push(format!("check: {e}"));
     }
