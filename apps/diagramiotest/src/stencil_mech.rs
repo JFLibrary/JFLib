@@ -966,29 +966,39 @@ fn all_shapes_doc(docs: &[(&str, Document)], variants: bool) -> Option<(Document
             continue;
         };
         page = p;
-        let mut i = 0usize;
-        let mut sheet = 0usize;
+        // what goes on the pages: (master, menu row or 0 for as dropped, its height in mm); eight to a
+        // row, a row as high as its highest shape (the standard parts are real size)
+        let mut items: Vec<(MasterRef, usize, f64)> = Vec::new();
         for m in src.masters().filter(|&m| !hidden(src, m)) {
-            let t = MasterTexts::of(src, m);
             let Some(ms) = master_shape(src, m) else { continue };
-            let rows = if variants { action_rows(src, ms) } else { Vec::new() };
-            for k in 0..=rows.len() {
-                if variants && k == 0 && !rows.is_empty() {
-                    continue;
+            let n = if variants { action_rows(src, ms).len() } else { 0 };
+            let h = if glue::is_one_d(src, ms) { 10.0 } else { num(src, ms, "Height") / MM };
+            for k in 0..=n {
+                if !(variants && k == 0 && n > 0) {
+                    items.push((m, k, h.clamp(8.0, 120.0)));
                 }
-                if i >= 64 {
-                    sheet += 1;
-                    i = 0;
-                    match new_page(&mut tx, sheet) {
-                        Some(p) => page = p,
-                        None => {
-                            ok = false;
-                            continue;
-                        }
+            }
+        }
+        let mut sheet = 0usize;
+        let mut top = 405.0;
+        for chunk in items.chunks(8) {
+            let hmax = chunk.iter().map(|c| c.2).fold(8.0f64, f64::max);
+            if top - hmax - 24.0 < 5.0 {
+                sheet += 1;
+                top = 405.0;
+                match new_page(&mut tx, sheet) {
+                    Some(p) => page = p,
+                    None => {
+                        ok = false;
+                        continue;
                     }
                 }
-                let (x, y) = (37.0 + 70.0 * (i % 8) as f64, 385.0 - 48.0 * (i / 8) as f64);
-                i += 1;
+            }
+            let y = top - hmax * 0.5;
+            for (i, &(m, k, _)) in chunk.iter().enumerate() {
+                let t = MasterTexts::of(src, m);
+                let rows = if k > 0 { master_shape(src, m).map(|ms| action_rows(src, ms)).unwrap_or_default() } else { Vec::new() };
+                let x = 37.0 + 70.0 * i as f64;
                 let local = instance::import_master(&mut tx, src, m);
                 let Ok(s) = local.and_then(|l| instance::place(&mut tx, page, l, x * MM, y * MM, 0)) else {
                     ok = false;
@@ -1004,8 +1014,9 @@ fn all_shapes_doc(docs: &[(&str, Document)], variants: bool) -> Option<(Document
                     act(&mut tx, &mut eng, s, &rows[k - 1]);
                 }
                 let cap = if k > 0 { format!("{} {}", t.names[0], rows[k - 1]) } else { t.names[0].clone() };
-                put(&mut tx, &st, page, "Text box", (x, y - 22.0), (66.0, 5.0), Some(&cap), &crate::stencil_business::centred);
+                put(&mut tx, &st, page, "Text box", (x, top - hmax - 8.0), (66.0, 5.0), Some(&cap), &crate::stencil_business::centred);
             }
+            top -= hmax + 24.0;
         }
     }
     let _ = page;
