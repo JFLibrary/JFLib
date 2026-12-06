@@ -17,6 +17,10 @@ without the standard library and without a line of `unsafe` code.
   once, over UDP in chunks that are sent again until they arrive.
 - **Large unreliable messages:** `send` takes up to 64 KiB; over one payload it goes in pieces that
   arrive whole or not at all, with bounded memory at the receiver.
+- **Congestion control** over UDP: NewReno as QUIC has it, with pacing, for the reliable channel
+  (beside TCP on the tests' links, see below); for the game's own packets it advises (`congestion()`).
+- **NAT traversal:** two players behind NATs meet through a netchan server as rendezvous: directly
+  by hole punching, or through the server when their NATs do not allow it.
 - **Limits:** the payload of a packet (1200 bytes over UDP, 64 KiB over a WebSocket), the largest
   unreliable message, packets and bytes a second per connection, connections per server and per
   address, handshake answers a second, the size, queue and pace of reliable messages, the
@@ -119,8 +123,9 @@ receiver still knows the message (under way, or remembered as dropped; one hande
 remembered). Every piece counts against the receiver's `packets_per_s` and `bytes_per_s`, and one
 dropped there loses the message: with the server's defaults (300 packets and 256 KiB a second,
 bursts of 2 s) a message of 64 KiB is 55 pieces and about 67 KB, so about four a second at most;
-over a WebSocket one over the receiver's bursts (2 × `bytes_per_s`, or more pieces than 2 ×
-`packets_per_s`) ends the connection. Over a WebSocket a message under way waits for its next piece
+over a WebSocket pieces that come faster than the receiver's budget has room for (bursts of 2 ×
+`bytes_per_s` and 2 × `packets_per_s`, refilled at those rates; the number of pieces alone does not
+decide it) end the connection. Over a WebSocket a message under way waits for its next piece
 as long as it takes (nothing is lost there; over UDP a second). Pieces are new in this version and
 nothing is negotiated: a peer on 0.2.2 drops them over UDP (the sender counts the message `Lost`
 once the acks pass it by); over a WebSocket a 0.2.2 server ends the connection (`Protocol`, the open
@@ -131,6 +136,76 @@ quarter of the queue); in the browser the page's WebSocket buffers by itself and
 nothing, so no `Backlog` comes there. For game state that changes every tick, a snapshot that
 fits one packet is still the better choice: one lost packet then costs one snapshot, not a whole
 message of many.
+
+## Congestion control
+
+Over UDP every packet with a payload counts as in flight until it is acknowledged or declared lost
+(behind the newest acknowledged packet and three numbers or more behind it, or sent more than 9/8
+of the round trip ago; without a newer ack none is), and NewReno (RFC 9002) keeps a
+congestion window: slow start, half the window on a loss once per round trip, one datagram more per
+window after that. The reliable channel sends within the window, paced over the round trip, and
+resends a lost chunk at once; with the window full and an ack overdue, at most two packets go past it
+as probes per timeout; `reliable_bytes_per_s` stays its upper limit. Beside a TCP Reno flow of
+the textbook on the tests' simulated bottleneck, netchan's goodput against TCP's was 1.00, 0.90 and
+0.77 at 1 MB/s / 40 ms, 2 MB/s / 80 ms and 3 MB/s / 80 ms, between 0.77 and 1.46 on nine links from
+0.5 to 4 MB/s, and 3.59 on the smallest of them (0.5 MB/s, 20 ms: netchan takes more there).
+
+`send` is not held back: a game's 60 packets a second do not grow the window, and random loss on a
+radio link would shrink it and drop inputs. The game reads it instead and sizes what it sends:
+
+```rust
+if let Some(c) = client.congestion() {
+    // c.window, c.in_flight, c.rate_bytes_per_s, c.srtt_ms, c.min_rtt_ms
+}
+```
+
+`congestion_limits_send: true` (with `congestion` on) in the config makes `send` refuse a message that would go past the
+window (`Error::Congested`), except when nothing is in flight: then a message larger than the window
+still goes, all its pieces at once, so that it is not held back for good; `congestion: false` keeps the fixed pace of `reliable_bytes_per_s`
+alone, for a link that is known. Over a WebSocket TCP does all of it.
+
+## Players meeting through their NATs
+
+A `Host` is one UDP socket that both accepts connections and makes them. Two players each run one
+and connect it to the same netchan `Server`, which serves as rendezvous; the server's app decides
+who meets whom and introduces them. The rest happens by itself.
+
+```rust
+use jflib::netchan::{ClientConfig, ClientEvent, Host, HostConfig, HostEvent, ServerEvent};
+
+let mut host = Host::bind(&any_addr, HostConfig::default())?;
+let rv = host.connect(rendezvous_addr, ClientConfig { protocol: GAME, ..Default::default() });
+// every frame (poll is None until something has come):
+while let Some(e) = host.poll() {
+    match e {
+        HostEvent::Link { link, event: ClientEvent::Connected } if link == rv => {
+            host.register(rv)?;      // the LAN addresses and the key the guest will pin
+            host.whoami(rv)?;        // answered once the REGISTER is in
+        }
+        HostEvent::Link { link, event: ClientEvent::Seen(_) } if link == rv => {
+            // tell the rendezvous's app, which then calls server.introduce(host_id, guest_id)
+        }
+        HostEvent::Server(ServerEvent::Connected { id, .. }) => { /* the guest came (we host) */ }
+        HostEvent::Peer { link, addr, .. } => { /* our link to the host; addr None: relayed */ }
+        _ => {}
+    }
+}
+```
+
+Both send small PUNCH packets to each other's public and LAN addresses, so each NAT opens for the
+other, and a punch that arrives is answered to where it came from (the mapping a symmetric NAT made
+for this peer). The guest connects to the first address a valid punch came from, with the host's
+static key pinned. Without a punch within three seconds, or if that direct connection fails before it
+is up (with `relay` on and the link to the rendezvous still there; a direct link that ends later, or
+one the app ends, does not fall back), the guest connects through the rendezvous: its packets are forwarded inside its own sealed connection to the
+server, and the peers' connection inside is sealed end to end as long as the guest pins the
+host's key (which itself comes through the rendezvous: the relay keeps nothing from a rendezvous
+that lies). The rendezvous's app introduces once the host's REGISTER is in (a WHOAMI after it
+answers once it is). Simulated against every kind of NAT
+(RFC 4787), the pairs meet directly unless one is symmetric and the other port-restricted or
+symmetric; those are relayed. Without `register` (the host's key) the guest connects only through
+the rendezvous: it could not pin the host on a direct link. A host that sends punches needs
+`net.connect` for its peers when the app has a `PERMISSIONS` file.
 
 ## Security over UDP
 

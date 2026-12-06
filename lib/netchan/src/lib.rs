@@ -9,6 +9,8 @@
 //            poll() -> ServerEvent, send(id, payload) -> seq, send_reliable(id, message),
 //            disconnect(id), stats(id)
 //            (Windows, Linux, Apple: it needs netio's HTTP server)
+//   Host::bind(addr, HostConfig): one UDP socket that accepts and connects; with a Server as
+//            rendezvous (introduce) two players meet directly through their NATs, or relayed
 //   WebSocket::connect(url): one non-blocking client type for the browser and the desktop
 //   packet / conn / endpoint / seal / reliable / frag: the wire format, the sequence numbers and
 //            acks, the handshake, its keys, the reliable channel, the pieces of large unreliable
@@ -21,10 +23,13 @@
 // sequence number per packet and acks of the newest 33 received, so the netcode (G7e) learns
 // which packets arrived over either.  Beside the packets, a reliable, ordered channel on both
 // (send_reliable, reliable.rs): messages up to max_message (1 MiB), over UDP in chunks of a
-// packet, resent until acknowledged, sent at a fixed pace.  Unreliable messages over one payload go
+// packet, resent until acknowledged, paced by the congestion control below over UDP (at most
+// reliable_bytes_per_s; a fixed pace with ServerConfig/ClientConfig::congestion off), over a
+// WebSocket at that fixed pace.  Unreliable messages over one payload go
 // in pieces (frag.rs) and arrive whole or not at all.  Limits everywhere: payload sizes,
 // packets and bytes a second per connection, connections per server and per address, handshake
-// answers a second, the reliable channel's message size, queue and pace.
+// answers a second, the reliable channel's message size, queue and pace.  Over UDP NewReno (cc.rs)
+// counts what is in flight and paces the reliable channel to the network; send it only advises.
 //
 // Why a crate of its own and not netio: netio is not built for the browser and Android (plat had
 // no sockets there), and the client side must run in the browser; the WebSocket client type
@@ -38,6 +43,8 @@ extern crate alloc;
 
 use alloc::string::String;
 
+/// congestion control of a UDP connection: NewReno with pacing
+pub mod cc;
 /// a game client's channel to its server (UDP or WebSocket, never blocking)
 pub mod client;
 /// one connection's sequence numbers, acks, keep-alives and round-trip time, without I/O
@@ -50,8 +57,13 @@ pub mod frag;
 pub mod packet;
 /// the reliable, ordered channel beside the packets: chunks, their resends, the reassembly
 pub mod reliable;
+/// NAT traversal: a server as rendezvous, hole punching, relaying; one socket that accepts and connects
+pub mod rendezvous;
 /// the handshake's keys and the sealing of UDP packets
 pub mod seal;
+#[cfg(any(windows, target_os = "linux", target_vendor = "apple"))]
+/// one UDP socket that accepts and connects: hole punching and relaying through a rendezvous
+pub mod host;
 #[cfg(any(windows, target_os = "linux", target_vendor = "apple"))]
 mod reap;
 #[cfg(any(windows, target_os = "linux", target_vendor = "apple"))]
@@ -60,9 +72,13 @@ pub mod server;
 /// one WebSocket client type for every target
 pub mod ws;
 
+pub use cc::Congestion;
 pub use client::{Client, Endpoint};
 pub use conn::Stats;
 pub use endpoint::{ClientConfig, ClientEvent, ServerConfig, ServerEvent, State};
+#[cfg(any(windows, target_os = "linux", target_vendor = "apple"))]
+pub use host::Host;
+pub use rendezvous::{HostConfig, HostEvent};
 #[cfg(any(windows, target_os = "linux", target_vendor = "apple"))]
 pub use server::{Server, WsEndpoint};
 pub use ws::{WebSocket, WsMessage, WsOptions, WsState};
@@ -119,6 +135,8 @@ pub enum Error {
     Backlog,
     /// not connected (yet, or any more)
     NotConnected,
+    /// the message would go past the congestion window (only with congestion_limits_send)
+    Congested,
 }
 
 impl core::fmt::Display for Error {
@@ -130,6 +148,7 @@ impl core::fmt::Display for Error {
             Error::Size => f.write_str("payload empty or too large"),
             Error::Backlog => f.write_str("too much waits to be sent"),
             Error::NotConnected => f.write_str("not connected"),
+            Error::Congested => f.write_str("the congestion window is full"),
         }
     }
 }

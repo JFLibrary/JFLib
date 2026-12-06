@@ -131,7 +131,7 @@ Not listed here: `simd` (the SSE2 / AVX2 kernel layer, see `lib/simd/README.md`)
 - [geom](#geom) -- Deterministic modelling kernel: meshes from primitives, profiles and operations, with checks
   <br>[lib.rs](#geom-crate-root) · [src/build.rs](#geomsrcbuildrs) · [src/check.rs](#geomsrccheckrs) · [src/csg.rs](#geomsrccsgrs) · [src/exact.rs](#geomsrcexactrs) · [src/math.rs](#geomsrcmathrs) · [src/mesh.rs](#geomsrcmeshrs) · [src/normals.rs](#geomsrcnormalsrs) · [src/poly.rs](#geomsrcpolyrs) · [src/region.rs](#geomsrcregionrs) · [src/height.rs](#geomsrcheightrs)
 - [netchan](#netchan) -- Message channels for games: UDP with sequence numbers and acks, WebSocket, the browser's network
-  <br>[lib.rs](#netchan-crate-root) · [src/client.rs](#netchansrcclientrs) · [src/conn.rs](#netchansrcconnrs) · [src/endpoint.rs](#netchansrcendpointrs) · [src/frag.rs](#netchansrcfragrs) · [src/packet.rs](#netchansrcpacketrs) · [src/reliable.rs](#netchansrcreliablers) · [src/seal.rs](#netchansrcsealrs) · [src/server.rs](#netchansrcserverrs) · [src/ws.rs](#netchansrcwsrs)
+  <br>[lib.rs](#netchan-crate-root) · [src/cc.rs](#netchansrcccrs) · [src/client.rs](#netchansrcclientrs) · [src/conn.rs](#netchansrcconnrs) · [src/endpoint.rs](#netchansrcendpointrs) · [src/frag.rs](#netchansrcfragrs) · [src/packet.rs](#netchansrcpacketrs) · [src/reliable.rs](#netchansrcreliablers) · [src/rendezvous.rs](#netchansrcrendezvousrs) · [src/seal.rs](#netchansrcsealrs) · [src/host.rs](#netchansrchostrs) · [src/server.rs](#netchansrcserverrs) · [src/ws.rs](#netchansrcwsrs)
 - [sheet_io](#sheet_io) -- XLSX and CSV import: workbooks and delimited text as typed tables
   <br>[lib.rs](#sheet_io-crate-root) · [src/csv.rs](#sheet_iosrccsvrs) · [src/xlsx.rs](#sheet_iosrcxlsxrs) · [src/xlsx_write.rs](#sheet_iosrcxlsx_writers)
 - [img_jp2](#img_jp2) -- JPEG 2000 decoder
@@ -83430,6 +83430,8 @@ netchan -- message channels for games (G7d, docs/TRANSPORT.md)
            poll() -> ServerEvent, send(id, payload) -> seq, send_reliable(id, message),
            disconnect(id), stats(id)
            (Windows, Linux, Apple: it needs netio's HTTP server)
+  Host::bind(addr, HostConfig): one UDP socket that accepts and connects; with a Server as
+           rendezvous (introduce) two players meet directly through their NATs, or relayed
   WebSocket::connect(url): one non-blocking client type for the browser and the desktop
   packet / conn / endpoint / seal / reliable / frag: the wire format, the sequence numbers and
            acks, the handshake, its keys, the reliable channel, the pieces of large unreliable
@@ -83442,10 +83444,13 @@ ordered over a WebSocket (the browser's only way, docs/GAME.md E8; wss:// encryp
 sequence number per packet and acks of the newest 33 received, so the netcode (G7e) learns
 which packets arrived over either.  Beside the packets, a reliable, ordered channel on both
 (send_reliable, reliable.rs): messages up to max_message (1 MiB), over UDP in chunks of a
-packet, resent until acknowledged, sent at a fixed pace.  Unreliable messages over one payload go
+packet, resent until acknowledged, paced by the congestion control below over UDP (at most
+reliable_bytes_per_s; a fixed pace with ServerConfig/ClientConfig::congestion off), over a
+WebSocket at that fixed pace.  Unreliable messages over one payload go
 in pieces (frag.rs) and arrive whole or not at all.  Limits everywhere: payload sizes,
 packets and bytes a second per connection, connections per server and per address, handshake
-answers a second, the reliable channel's message size, queue and pace.
+answers a second, the reliable channel's message size, queue and pace.  Over UDP NewReno (cc.rs)
+counts what is in flight and paces the reliable channel to the network; send it only advises.
 
 Why a crate of its own and not netio: netio is not built for the browser and Android (plat had
 no sockets there), and the client side must run in the browser; the WebSocket client type
@@ -83484,6 +83489,99 @@ it at the same time; the transport has no game in it).
   - `Size` -- an empty payload, or one over the limit of the connection
   - `Backlog` -- more waits to be sent than the WebSocket's queue takes (WsOptions::max_unsent)
   - `NotConnected` -- not connected (yet, or any more)
+  - `Congested` -- the message would go past the congestion window (only with congestion_limits_send)
+
+### `netchan/src/cc.rs`
+
+Source: [`lib/netchan/src/cc.rs`](../lib/netchan/src/cc.rs)
+
+```text
+cc -- congestion control of a UDP connection (docs/TRANSPORT.md "Staukontrolle"), without I/O:
+NewReno as QUIC has it (RFC 9002 §7, Appendix B), with pacing (§7.7)
+
+  NewReno::new(mds, now)                 mds: the largest datagram (header, payload, tag)
+  cc.on_sent(bytes, paced, now, srtt_us) -> limited   a packet counted in flight (paced: the
+                                         reliable channel's, which takes the pacer's tokens); whether the window was what
+                                         limited the sender then (only such packets grow it)
+  cc.on_acked(bytes, full, limited)      an ack of a packet in flight (`full`: its full packet
+                                         number, seal::full_pn's, not a time)
+  cc.on_lost(bytes) / congestion(full, next) / persistent()   a packet declared lost, the window's
+                                         answer once per recovery period (by full numbers: `next`
+                                         the number the next packet gets), persistent congestion
+  cc.can_send(now, srtt_us, own)         the window has room (or `own`, the reliable channel's
+                                         bytes in flight, is under half of it) and the pacer a token
+  cc.state(srtt_us, min_rtt_us) -> Congestion   what the app may read (Conn::congestion)
+
+The window starts at min(10 x mds, max(14720, 2 x mds)) bytes and grows by every byte acked in slow
+start, by one datagram per window acked after it (congestion avoidance).  A loss ends slow start:
+the window halves, once per recovery period (only a packet sent after the period began halves it
+again), never below 2 x mds; persistent congestion (every packet over three probe timeouts lost)
+takes it to that minimum, and slow start begins again up to the threshold, which it keeps (none
+when the threshold is the minimum too).  The window grows only while it is what limits the
+sender (§7.8): a game's 60 packets a second leave it as it is.  The pacer spreads the window over
+the round trip at 1.25 x window / srtt (QUIC's N), bursts up to 10 x mds plus 25 ms of the rate
+(and one packet over: a sender with tokens left may send): a caller that polls 60 times a second
+still reaches the rate; only the reliable channel's packets take its tokens (send goes at once).  Bytes in flight are those of packets with
+a payload (DATA, RELIABLE, FRAGMENT); empty DATA (keep-alives and acks) do not count, as QUIC's
+ack-only packets do not.  Unreliable packets take room from the reliable channel, but never more
+than half the window: an app that sends more than the window allows (it only advises send) does
+not starve the reliable channel, which then keeps to half of it.  conn.rs declares losses (a packet behind
+the newest acknowledged one, three numbers or more behind it or sent more than 9/8 of the round trip
+ago; without a newer ack none is) and reports them here; the reliable channel sends what the
+window and the pacer allow, under its own reliable_bytes_per_s as before.
+```
+
+- **`struct Congestion`**
+  what the congestion control of a UDP connection says (Conn::congestion, Client::congestion)
+  - `window: u64` -- the congestion window: bytes that may be in flight
+  - `in_flight: u64` -- bytes in flight now (packets with a payload, neither acknowledged nor declared lost)
+  - `rate_bytes_per_s: u64` -- the pacing rate, 1.25 x window / smoothed round trip (0 before the first round trip)
+  - `srtt_ms: f32` -- the smoothed round-trip time (0 before the first)
+  - `min_rtt_ms: f32` -- the smallest round-trip time seen
+  - `slow_start: bool` -- whether the connection is in slow start (window below the threshold)
+  - `events: u64` -- losses the window answered (at most one per round trip)
+  - `lost: u64` -- packets declared lost (behind the newest acknowledged one, and three numbers or more behind
+    it or sent more than 9/8 of the round trip ago)
+
+- **`struct NewReno`**
+  NewReno with pacing (see the top of this file)
+
+**`impl NewReno`**
+
+- **`fn new(mds: usize, now: u64) -> NewReno`**
+  the control of a connection whose largest datagram has `mds` bytes
+- **`fn window(&self) -> u64`**
+  the window in bytes
+- **`fn in_flight(&self) -> u64`**
+  bytes in flight
+- **`fn full(&self, bytes: u64) -> bool`**
+  whether `bytes` more would go past the window (with nothing in flight never: a message larger
+  than the window still goes, alone)
+- **`fn can_send(&mut self, now: u64, srtt_us: f64, own: u64) -> bool`**
+  whether a reliable packet may go now: the window has room (it may go past it by this one
+  packet), or `own` (the reliable channel's bytes in flight) is under half of it; and the pacer
+  has a token
+- **`fn window_open(&self, own: u64) -> bool`**
+  whether the window has room for the reliable channel (its own bytes in flight `own`), the
+  pacer aside
+- **`fn on_sent(&mut self, bytes: u64, paced: bool, now: u64, srtt_us: f64) -> bool`**
+  a packet of `bytes` counted in flight (`paced`: the reliable channel's, which takes the
+  pacer's tokens) -> whether the window was what limited the sender (slow start: half of it in
+  flight; after it: within a datagram of it)
+- **`fn on_acked(&mut self, bytes: u64, full: u64, limited: bool)`**
+  a packet in flight was acknowledged: `full` its full number, `limited` what on_sent said
+- **`fn on_lost(&mut self, bytes: u64)`**
+  a packet in flight was declared lost (its bytes leave the flight; congestion() answers)
+- **`fn congestion(&mut self, full: u64, next: u64) -> bool`**
+  a loss of the packet with full number `full` (`next`: the full number the next packet gets) ->
+  whether a recovery period began: the window halves, unless that packet went before the current
+  period began
+- **`fn persistent(&mut self)`**
+  persistent congestion: the smallest window, slow start up to the threshold again (RFC 9002
+  B.8 keeps the threshold: when it is the smallest window too, the window grows by congestion
+  avoidance from there)
+- **`fn state(&self, srtt_us: f64, min_rtt_us: f64) -> Congestion`**
+  what the app may read
 
 ### `netchan/src/client.rs`
 
@@ -83497,7 +83595,8 @@ client -- a game client's channel to its server (G7d)
   client.send(payload) -> Result<u16, Error>    the message's sequence number
   client.send_reliable(message) -> Result<(), Error>    the reliable channel (ClientEvent::Reliable
                                           on the other side); poll() sends what is due
-  client.state() / reliable() / max_payload() / max_unreliable() / stats() / rtt_ms() / disconnect()
+  client.state() / reliable() / max_payload() / max_unreliable() / congestion() / stats() / rtt_ms()
+  / disconnect()
 
 Nothing blocks.  UDP (Windows, Linux, Apple): a thread of its own reads the socket, keeps only
 the server's datagrams (a bounded queue) and wakes the UI (plat::wake); sends go out at once.
@@ -83548,6 +83647,10 @@ In the browser only Endpoint::WebSocket exists; on Android nothing yet (Unsuppor
   ClientConfig::max_unreliable (0 before Connected)
 - **`fn stats(&self) -> Stats`**
   the connection's counts
+- **`fn congestion(&self) -> Option<crate::Congestion>`**
+  the congestion control over UDP: window, bytes in flight, pacing rate (None before
+  Connected, over a WebSocket, or with ClientConfig::congestion off).  A game can size what it
+  sends by it; send refuses only with ClientConfig::congestion_limits_send (Error::Congested)
 - **`fn rtt_ms(&self) -> f32`**
   the smoothed round-trip time in ms (0 before the first ack)
 - **`fn disconnect(&mut self)`**
@@ -83577,6 +83680,9 @@ conn -- one connection's sequence numbers and acks, without I/O (docs/TRANSPORT.
   conn.on_fragment(seq, ack, bits, payload, now)     FRAGMENT packets (frag.rs) -> the first's
                                                      seq; what came (Event::Message once whole);
                                                      with_fragments(max), expire_fragments(now)
+  Conn::new(..).with_congestion(mds)                 UDP: NewReno (cc.rs) over the packets with a
+  conn.congestion() / window_full(bytes) / tick(now)   payload; the reliable channel sends within
+                                                     its window and pacing; tick: losses by time
 
 Every DATA packet has its own sequence number (u16, wrapping) and acknowledges the newest
 number received plus the 32 before it as bits.  Unreliable (UDP): packets may come late, twice
@@ -83607,6 +83713,19 @@ Delivered and Lost are this side's decision from the acks, not a receipt: a pack
 its slot is written again (a whole WINDOW without an answer) is decided then, delivered over a
 reliable transport (the stream carries it unless the connection ends), lost over UDP; and over UDP
 Lost can name a packet that arrived but whose acks were lost.
+Congestion control (UDP, with_congestion): every packet with a payload counts in flight (cc.rs)
+until an ack names it or it is declared lost.  Declared lost, for the window and the reliable
+channel only, is a packet behind the newest acknowledged one that is three numbers or more behind
+it, or that went more than 9/8 of the round trip before the look (an ack or a tick; the packet's
+age, not its distance in time to the acknowledged one; RFC 9002 §6.1); its reliable chunks go again
+at once (fast retransmit), a full window letting one packet with them past (§7.3.2).  With
+the window full and a chunk's ack overdue, at most PROBES packets go past it per probe timeout,
+which doubles while no ack comes (RFC 9002 §6.2.4).  Persistent congestion (§7.6): two losses three
+probe timeouts apart, sent after the first round trip was measured, with no acknowledged packet
+between them (persistent_congestion).  The app's Lost stays as it was (the acks 32 past): what the
+netcode sees does not change.  The round
+trip's smallest sample and the newest one join the smoothed one; the peer's ack delay stays in
+them (DATA has no field for it).
 ```
 
 ```rust
@@ -83619,6 +83738,11 @@ ACK_EVERY: u32 = 16
 ACK_EVERY_RELIABLE: u32 = 2
 /// (unreliable) the longest a RELIABLE packet waits for its ack (keepalive_due then holds)
 ACK_DELAY_US: u64 = 10_000
+/// (congestion control) a packet this many numbers behind the newest acknowledged one is lost
+LOSS_PACKETS: u16 = 3
+/// (congestion control) packets the reliable channel may send past a full window when a chunk's ack
+/// is overdue, per probe timeout (RFC 9002 §6.2.4: one or two)
+PROBES: u8 = 2
 ```
 
 - **`struct Settings`**
@@ -83658,6 +83782,7 @@ ACK_DELAY_US: u64 = 10_000
   what a connection reports
   - `Message { seq: u16, data: Vec<u8> }` -- a message of the peer with its sequence number
   - `Reliable(Vec<u8>)` -- a message of the peer's reliable channel, whole and in order
+  - `Control(Vec<u8>)` -- a control message of the peer's netchan on the reliable channel (rendezvous.rs)
   - `Delivered(u16)` -- this side counts a packet delivered: an ack named it (over a reliable transport also: a
     whole window went without an answer)
   - `Lost(u16)` -- this side counts a packet lost: the peer's acks passed it by, or over UDP a whole window went
@@ -83675,6 +83800,17 @@ MAX_UNRELIABLE: usize = 64 * 1024
 
 - **`fn new(token: u32, reliable: bool, set: Settings, now_us: u64) -> Conn`**
   a connection with the token both sides put into DATA (0 over a WebSocket)
+- **`fn with_congestion(mut self, mds: usize) -> Conn`**
+  congestion control (UDP): NewReno for datagrams of at most `mds` bytes (header, payload and
+  tag); the reliable channel then sends within its window and pacing (cc.rs)
+- **`fn congestion(&self) -> Option<Congestion>`**
+  what the congestion control says (None: a WebSocket, or without with_congestion)
+- **`fn window_full(&self, bytes: usize) -> bool`**
+  whether `bytes` more in flight would go past the congestion window (false without one, and
+  with nothing in flight)
+- **`fn tick(&mut self, now: u64)`**
+  what the clock does to a connection: messages under way that waited too long for a piece,
+  packets lost by time (congestion control)
 - **`fn with_fragments(mut self, max: usize) -> Conn`**
   unreliable messages of the peer up to `max` bytes put together from pieces (instead of
   MAX_UNRELIABLE; 0: none, every piece is dropped)
@@ -83716,6 +83852,14 @@ MAX_UNRELIABLE: usize = 64 * 1024
   queue a message on the reliable channel, cut into chunks of at most `chunk_max` bytes
   (the room of a packet less reliable::CHUNK_HEAD); Size: empty or over Limits::max_message,
   Backlog: more than Limits::max_queued would wait
+- **`fn send_control(&mut self, msg: &[u8], chunk_max: usize) -> Result<(), Error>`**
+  queue a control message of netchan itself on the reliable channel (rendezvous.rs): in order
+  with the app's messages, taken by the peer's netchan (Event::Control)
+- **`fn reliable_fits(&self, len: usize) -> bool`**
+  whether the reliable channel would queue a message of `len` bytes now
+- **`fn control_fits(&self, len: usize) -> bool`**
+  whether the reliable channel would queue a control message of `len` bytes now
+  (reliable::CONTROL_MAX, not max_message)
 - **`fn write_reliable(&mut self, now: u64, room: usize, out: &mut Vec<u8>) -> Option<u16>`**
   append a RELIABLE packet with the chunks that are due (new ones, and over UDP those whose
   packet was lost or went unacknowledged past the timeout), at most `room` bytes of
@@ -83727,6 +83871,12 @@ MAX_UNRELIABLE: usize = 64 * 1024
 - **`fn on_reliable(&mut self, seq: u16, ack: u16, bits: u32, payload: &[u8], now: u64) -> bool`**
   a RELIABLE packet of the peer (its token checked, opened) -> false when its chunks break
   the protocol (malformed, a message over max_message): the caller ends the connection
+- **`fn write_relayed(&mut self, payload: &[u8], now: u64, out: &mut Vec<u8>) -> u16`**
+  append a RELAYED packet (rendezvous.rs: intro u64, then a packet between two peers), sealed
+  if the connection is -> its sequence number (Delivered / Lost name it as a keep-alive's)
+- **`fn on_relayed(&mut self, seq: u16, ack: u16, bits: u32, payload_len: usize, now: u64) -> bool`**
+  a RELAYED packet of the peer (its token checked, opened) into the receive window -> whether
+  it was new (the caller then forwards or takes its payload)
 - **`fn on_fragment(&mut self, seq: u16, ack: u16, bits: u32, payload: &[u8], now: u64) -> bool`**
   a FRAGMENT packet of the peer (its token checked, opened) -> false when its head breaks the
   protocol (malformed, a count that differs from the message's other pieces, also in a copy
@@ -83769,13 +83919,19 @@ endpoint -- the server's and the client's protocol without I/O (docs/TRANSPORT.m
     .tick(now)                         keep-alives, timeouts, streams that never said CONNECT
     .send(conn, payload, now) -> seq   .disconnect(conn, now); over one payload (up to
                                        max_unreliable) in pieces, whole or not at all (frag.rs)
+    .congestion(conn)                  UDP: NewReno's window, flight and rate (cc.rs)
+    .introduce(host, guest, now) -> id the rendezvous (rendezvous.rs): two UDP clients get each
+                                       other's addresses and punch; RELAYED packets between them
+                                       are forwarded under relay_bytes_per_s; WHOAMI answered
     .send_reliable(conn, message, now) the reliable channel: any size up to max_message, in
                                        order, resent until it arrives (reliable.rs)
     .take_out() -> Out (what to send where, streams to close)   .poll_event() -> ServerEvent
     .set_static_key(secret) / .public_key()   a long-lived X25519 key clients may pin
   ClientCore::new(ClientConfig, random [32], stream)
     .start(now) / .packet(bytes, now) / .tick(now) / .send(payload, now) / .disconnect(now)
-    .send_reliable(message, now) / .max_unreliable()
+    .send_reliable(message, now) / .max_unreliable() / .congestion()
+    .whoami(now) / .register(locals, key, now) / .send_control(control, now)   the rendezvous
+    .send_relayed(intro, packet, now)  (rendezvous.rs; ClientEvent::Seen, Introduced, Relayed)
     .transport_closed(code) / .take_out() -> bytes / .poll_event() -> ClientEvent
 
 Time and randomness are the caller's (microseconds; the server's secret, the client's 32 random
@@ -83820,8 +83976,9 @@ CONTROL_ROOM: usize = 64 * 1024
     sides must agree, there is no negotiation.  Every piece counts against the receiver's
     packets_per_s and bytes_per_s, and one dropped there loses the message: with the defaults
     (300 packets and 256 KiB a second, bursts of 2 s) a message of 64 KiB is 55 pieces and about
-    67 KB, so about four a second is the most; over a WebSocket a message over the receiver's
-    bursts (2 x bytes_per_s, or more pieces than 2 x packets_per_s) ends the connection
+    67 KB, so about four a second is the most; over a WebSocket pieces that come faster than the
+    receiver's budget has room for (bursts of 2 x bytes_per_s and 2 x packets_per_s, refilled at
+    those rates; the number of pieces alone does not decide it) end the connection
     (RateLimit)
   - `timeout_ms: u32` -- nothing received for this long ends a connection
   - `keepalive_ms: u32` -- an empty DATA packet after this long without sending (carries the acks)
@@ -83836,6 +83993,23 @@ CONTROL_ROOM: usize = 64 * 1024
     connection)
   - `max_reliable_queued: usize` -- bytes of reliable messages queued for one client before send_reliable says Backlog
   - `reliable_bytes_per_s: u32` -- bytes a second of reliable chunks to one client (below what its bytes_per_s takes)
+  - `congestion: bool` -- UDP: congestion control (NewReno, cc.rs): the reliable channel sends within the window and
+    its pacing, under reliable_bytes_per_s; false: at reliable_bytes_per_s alone, as before U28b
+  - `congestion_limits_send: bool` -- UDP: send refuses a message that would go past the congestion window while something is in
+    flight (Error::Congested); false (the default): the window only advises (congestion()), send
+    never refuses.  Only with congestion on: without it there is no window, and send never refuses
+  - `relay_bytes_per_s: u32` -- the rendezvous: bytes a second it forwards between two clients it introduced (RELAYED, per
+    intro, beside the clients' own rate limits); 0: it forwards nothing
+  - `intro_grace_ms: u32` -- the rendezvous: how long an intro cannot be idle after it was made, also when it relays nothing
+    (ms): the guest may still fall back to it (punch_ms, then a direct handshake that fails within
+    connect_ms).  It counts from the intro, the guest's window from the INTRO's arrival: keep it
+    above the guests' punch_ms plus HostConfig::peer's connect_ms and the INTRO's way (the
+    defaults: 3 s + 5 s against 10 s); past it a new intro may take the slot, and a later fallback
+    names an intro the rendezvous no longer knows.  Idle is an intro older than this and, if it ever forwarded a packet, quiet for
+    RELAY_IDLE_US; a client's ninth intro pushes out its oldest idle one, and the intro limit says
+    Backlog only when none of its eight is idle (introduce is Backlog too when the other client's
+    eight are not, or a reliable queue has no room now).  An idle intro stays until a new one needs
+    its place (or a client leaves); 0: one that relays nothing is idle at once, not gone at once
 
 - **`enum Route`**
   where a packet goes
@@ -83866,10 +84040,24 @@ CONTROL_ROOM: usize = 64 * 1024
   - `bad: u64` -- packets that were no packet, a wrong kind, a wrong cookie or token, or a handshake with a
     key that gives no shared secret (forged DATA of a connection: its Stats::forged)
   - `throttled: u64` -- handshakes over challenges_per_s, left without an answer
+  - `relayed: u64` -- RELAYED packets forwarded between introduced clients
+  - `relay_dropped: u64` -- RELAYED packets not forwarded: an intro that is not the sender's, over relay_bytes_per_s,
+    too large for the other's connection
+  - `intros: u64` -- intros made (ServerCore::introduce)
   - `kept: u64` -- RESPONSEs with another nonce or key from an address whose connection is still alive, left
     without an answer (a client that starts again gets in once its old connection was quiet for
     a second; someone on the path who saw a CHALLENGE ended the connection before)
   - `unknown: u64` -- DATA from addresses without a connection
+  - `unanswered: u64` -- WHOAMI that could never be answered: the client takes no payload past a chunk's head, or the
+    answer is larger than reliable::CONTROL_MAX or max_reliable_queued (a control message:
+    max_message does not bound it)
+
+```rust
+/// an intro that has forwarded a packet is idle once it forwarded nothing for this long, and older
+/// than ServerConfig::intro_grace_ms: it may go for a new one (µs).  One that never forwarded is idle
+/// once intro_grace_ms has passed
+RELAY_IDLE_US: u64 = 5_000_000
+```
 
 - **`struct ServerCore`**
   the server's protocol (see the top of this file)
@@ -83887,6 +84075,21 @@ CONTROL_ROOM: usize = 64 * 1024
   bytes, made once); clients without the key still connect with ephemeral keys only
 - **`fn public_key(&self) -> Option<[u8; 32]>`**
   the public key of set_static_key (for the clients' ClientConfig::server_key)
+- **`fn introduce(&mut self, host: u32, guest: u32, now: u64) -> Result<u64, Error>`**
+  the rendezvous: introduce two UDP clients, `host` to accept the other's connection and
+  `guest` to make it (rendezvous.rs) -> the intro's id.  Both get an INTRO with the other's
+  address as this server sees it, its LAN addresses (REGISTER), a fresh punch key and the payload
+  a relayed connection has room for; the guest also the host's static public key.  RELAYED
+  packets of the intro are forwarded between them from now on (relay_bytes_per_s).  A client
+  is in at most 8 intros: a new one makes room by its oldest idle one: older than
+  intro_grace_ms, and, if it ever forwarded a packet, nothing forwarded for RELAY_IDLE_US (one
+  that never forwarded anything is idle once intro_grace_ms has passed).  NotConnected: no such client;
+  Unsupported: one is a WebSocket (it cannot punch), or the payloads (the server's, theirs)
+  cannot carry a relayed handshake (rendezvous::MIN_RELAY_PAYLOAD) or a chunk of the INTRO, or
+  the INTRO could never be queued (larger than reliable::CONTROL_MAX or max_reliable_queued; an
+  INTRO is a control message, max_message does not bound it); Backlog: one of them is in 8
+  intros none of which is idle, or its reliable queue has no room for the INTRO now (nothing
+  was sent to either; try again later)
 - **`fn datagram(&mut self, from: SocketAddr, data: &[u8], now: u64)`**
   a UDP datagram from `from`
 - **`fn stream_open(&mut self, stream: u32, addr: Option<SocketAddr>, now: u64)`**
@@ -83923,6 +84126,8 @@ CONTROL_ROOM: usize = 64 * 1024
   connections now
 - **`fn ids(&self) -> Vec<u32>`**
   the ids of the connections
+- **`fn intros(&self) -> usize`**
+  the intros this server keeps (each forwards RELAYED between its two clients)
 - **`fn stats(&self, id: u32) -> Option<Stats>`**
   a connection's counts and round-trip time
 - **`fn max_payload(&self, id: u32) -> Option<usize>`**
@@ -83931,6 +84136,9 @@ CONTROL_ROOM: usize = 64 * 1024
 - **`fn max_unreliable(&self, id: u32) -> Option<usize>`**
   the largest unreliable message send takes for a connection (one payload, more in pieces up
   to max_unreliable)
+- **`fn congestion(&self, id: u32) -> Option<Congestion>`**
+  a UDP connection's congestion control: window, bytes in flight, pacing rate (None: no such
+  connection, a WebSocket, or ServerConfig::congestion off)
 - **`fn peer(&self, id: u32) -> Option<(Transport, Option<SocketAddr>)>`**
   a connection's transport and address
 - **`fn route(&self, id: u32) -> Option<Route>`**
@@ -83965,6 +84173,11 @@ CONTROL_ROOM: usize = 64 * 1024
     connection)
   - `max_reliable_queued: usize` -- bytes of reliable messages queued before send_reliable says Backlog
   - `reliable_bytes_per_s: u32` -- bytes a second of reliable chunks to the server (below its bytes_per_s)
+  - `congestion: bool` -- UDP: congestion control (NewReno, cc.rs): the reliable channel sends within the window and
+    its pacing, under reliable_bytes_per_s; false: at reliable_bytes_per_s alone, as before U28b
+  - `congestion_limits_send: bool` -- UDP: send refuses a message that would go past the congestion window while something is in
+    flight (Error::Congested); false (the default): the window only advises (congestion()), send
+    never refuses.  Only with congestion on: without it there is no window, and send never refuses
 
 - **`enum State`**
   where a client stands
@@ -83982,6 +84195,9 @@ CONTROL_ROOM: usize = 64 * 1024
   - `Lost(u16)` -- this side counts a packet it sent lost (UDP): the server's acks passed it by, or a whole
     window went without an answer (it may still have arrived)
   - `Disconnected(Reason)` -- the connection ended
+  - `Seen(SocketAddr)` -- the rendezvous: the address the server sees this client at (the answer to whoami)
+  - `Introduced(Intro)` -- the rendezvous introduced a peer (ServerCore::introduce; HostCore punches with it)
+  - `Relayed { intro: u64, data: Vec<u8> }` -- the rendezvous forwarded a packet of the intro's peer (HostCore takes it)
 
 - **`struct ClientCore`**
   the client's protocol (see the top of this file)
@@ -84012,6 +84228,18 @@ CONTROL_ROOM: usize = 64 * 1024
   a packet each, in order, over UDP sent again until the server has it; it goes out at
   reliable_bytes_per_s (Size: empty or over max_message; Backlog: more than
   max_reliable_queued would wait; NotConnected before Connected and after the end)
+- **`fn send_control(&mut self, c: &Control, now: u64) -> Result<(), Error>`**
+  the rendezvous: a control message to the server (rendezvous.rs), on the reliable channel in
+  order with the app's messages (NotConnected before Connected; Unsupported: the server takes
+  no payload past a chunk's head, so no chunk could go)
+- **`fn whoami(&mut self, now: u64) -> Result<(), Error>`**
+  ask the server which address it sees this client at (ClientEvent::Seen; like STUN)
+- **`fn register(&mut self, locals: &[SocketAddr], key: Option<[u8; 32]>, now: u64) -> Result<(), Error>`**
+  tell the rendezvous this client's LAN addresses (at most rendezvous::MAX_LOCALS) and the static
+  public key of the server it hosts peers with (the guests it is introduced to pin it)
+- **`fn send_relayed(&mut self, intro: u64, packet: &[u8], now: u64) -> Result<(), Error>`**
+  a packet for the peer of intro `intro` through the server (RELAYED; Size: it does not fit
+  a packet to the server with the intro's 8 bytes; NotConnected)
 - **`fn disconnect(&mut self)`**
   end the connection (DISCONNECT goes out; UDP several times)
 - **`fn transport_closed(&mut self, code: u16)`**
@@ -84024,6 +84252,9 @@ CONTROL_ROOM: usize = 64 * 1024
   where it stands
 - **`fn max_payload(&self) -> usize`**
   the largest payload the server takes (0 before Connected)
+- **`fn congestion(&self) -> Option<Congestion>`**
+  the congestion control over UDP: window, bytes in flight, pacing rate (None before Connected,
+  over a WebSocket, or with ClientConfig::congestion off)
 - **`fn max_unreliable(&self) -> usize`**
   the largest unreliable message send takes (one payload, more in pieces up to
   max_unreliable; 0 before Connected)
@@ -84163,6 +84394,10 @@ packet -- the channel's wire format, version 2 (docs/TRANSPORT.md "Paketformat")
                                 (reliable.rs: id u16, flags u8, len u16, bytes)
   FRAGMENT    both              as DATA; the payload: index u8, count u8, a piece of an
                                 unreliable message over one payload (frag.rs)
+  PUNCH       peer -> peer      intro u64, flags u8, mac [16]          26 bytes (UDP only, not
+                                sealed: rendezvous.rs, the MAC under the intro's punch key)
+  RELAYED     client <-> server as DATA; the payload: intro u64, a packet of a connection between
+                                two peers the server forwards (rendezvous.rs)
   DISCONNECT  both              token u32, seq u16, reason u8          8 bytes (UDP: + 16)
 
 Over UDP the handshake agrees on keys (RESPONSE: the client's ephemeral X25519 key; ACCEPT: the
@@ -84210,6 +84445,17 @@ KIND_RELIABLE: u8 = 8
 /// server ends a WebSocket connection, a 0.2.2 client drops it over a WebSocket too (a later ack may
 /// count it delivered), so both sides need this version before messages over a payload go
 KIND_FRAGMENT: u8 = 9
+/// a peer opens its NAT towards another one the rendezvous introduced (rendezvous.rs)
+KIND_PUNCH: u8 = 10
+/// a packet between two peers that the rendezvous server forwards, with sequence number and acks
+/// as DATA on the connection to the server
+KIND_RELAYED: u8 = 11
+/// the bytes of a PUNCH
+PUNCH_SIZE: usize = 26
+/// PUNCH flags: the sender is the intro's host
+PUNCH_HOST: u8 = 1
+/// PUNCH flags: an answer to a punch that came (not answered again)
+PUNCH_ANSWER: u8 = 2
 /// the bytes of a DATA packet before its payload
 DATA_HEADER: usize = 13
 /// the bytes of a DISCONNECT packet before its tag
@@ -84269,6 +84515,10 @@ BYE_SHUTDOWN: u8 = 5
     `payload` is the ciphertext and its tag
   - `Fragment { token: u32, seq: u16, ack: u16, bits: u32, payload: &'a [u8] }` -- a piece of an unreliable message over one payload (frag.rs: index u8, count u8, bytes),
     numbered and acknowledged as DATA; over UDP `payload` is the ciphertext and its tag
+  - `Punch { intro: u64, flags: u8, mac: [u8; 16] }` -- a peer's punch towards another one (rendezvous.rs): the intro's id, PUNCH_\* flags and the
+    MAC under the intro's punch key
+  - `Relayed { token: u32, seq: u16, ack: u16, bits: u32, payload: &'a [u8] }` -- a packet between two peers that the server forwards (rendezvous.rs: intro u64, the packet),
+    numbered and acknowledged as DATA; over UDP `payload` is the ciphertext and its tag
   - `Disconnect { token: u32, seq: u16, reason: u8, tag: &'a [u8] }` -- one side ends the connection (BYE_\*) under the sequence number it took; over UDP `tag`
     holds the 16 bytes of the seal, over a WebSocket nothing
 
@@ -84297,14 +84547,19 @@ reliable -- the reliable, ordered channel beside the packets (docs/TRANSPORT.md 
 Nachrichten"), without I/O
 
   Sender::push(message, chunk_max) -> Size / Backlog     a message cut into chunks
+  Sender::push_control(message, chunk_max)               one of the channel itself (rendezvous.rs)
   Sender::fill(now, rto, resend, room, bucket, out) -> ids   the chunks a RELIABLE packet carries
   Sender::sent(seq, ids) / delivered(seq) / lost(seq)     the fate of the packets that carried them
   Receiver::take(payload) -> Err(protocol) / Ok             the chunks of a packet that came
-  Receiver::message() -> Option<Vec<u8>>                  the next whole message, in order
+  Receiver::message() -> Option<(bool, Vec<u8>)>          the next whole message, in order (true:
+                                                          a control message)
 
 A message is cut into chunks of at most `chunk_max` bytes, each with a number of its own (u16,
 wrapping) and a flag "more chunks of this message follow".  A RELIABLE packet carries one or
-more chunk records:  id u16 | flags u8 (1: more) | len u16 | len bytes.  The packet is
+more chunk records:  id u16 | flags u8 (1: more, 2: control) | len u16 | len bytes.  A control
+message (U28c: the rendezvous of rendezvous.rs) goes in the same order with flag 2 on every chunk;
+the receiver hands it to netchan, not to the app, and a message whose chunks disagree on the flag
+breaks the protocol.  The packet is
 acknowledged as every packet (conn.rs); a chunk is done when a packet that carried it is
 Delivered.  Over UDP a chunk goes again when a packet that carried it is Lost, or when no ack
 came within the retransmission timeout (the round-trip time, four times its variation and the
@@ -84329,6 +84584,10 @@ CHUNK_HEAD: usize = 5
 /// the bytes of chunks a receiver keeps before their turn (a sender within the window over UDP
 /// has at most WINDOW * MAX_UDP_PAYLOAD in flight; over a WebSocket chunks come in order)
 EARLY_MAX: usize = 512 * 1024
+/// the largest control message of the channel itself (the rendezvous's INTRO, SEEN, REGISTER):
+/// its own bound on both sides, not the app's max_message (a client with a small max_message ended
+/// the link at an INTRO, Protocol; CodeRabbit on #74)
+CONTROL_MAX: usize = 1024
 ```
 
 - **`struct Limits`**
@@ -84352,20 +84611,39 @@ EARLY_MAX: usize = 512 * 1024
 - **`fn push(&mut self, msg: &[u8], chunk_max: usize) -> Result<(), Error>`**
   queue a message, cut into chunks of at most `chunk_max` bytes (Size: empty or over
   max_message; Backlog: more than max_queued would wait)
+- **`fn fits(&self, len: usize) -> bool`**
+  whether a message of `len` bytes would be queued now (not Size, not Backlog)
+- **`fn push_control(&mut self, msg: &[u8], chunk_max: usize) -> Result<(), Error>`**
+  queue a control message of the channel itself (the receiver's netchan takes it, not its app)
+- **`fn fits_control(&self, len: usize) -> bool`**
+  whether a control message of `len` bytes would be queued now
 - **`fn queued(&self) -> usize`**
   bytes queued that the peer does not have yet
 - **`fn pending(&self) -> bool`**
   whether a chunk is waiting to go out (now or after a timeout)
+- **`fn probe_due(&self, now: u64, rto: u64) -> bool`**
+  whether a chunk in the window went `rto` µs ago (doubled per retry, as fill counts it) without
+  an ack: it may go as a probe even when the congestion window is full (QUIC's probe timeout)
 - **`fn fill(&mut self, now: u64, rto: u64, resend: bool, room: usize, out: &mut Vec<u8>) -> Vec<u16>`**
   append the records of the chunks that are due to `out`, at most `room` bytes of them ->
   their ids (empty: nothing due, or the bucket is empty).  `resend`: chunks whose packet
   went unacknowledged for `rto` µs go again (UDP; a WebSocket loses nothing)
+- **`fn lost_due(&self) -> bool`**
+  whether a chunk declared lost early (mark_lost) waits to go again
+- **`fn fill_lost(&mut self, now: u64, room: usize, out: &mut Vec<u8>) -> Vec<u16>`**
+  as fill, only the chunks declared lost early: the packet that may go past a full window when a
+  loss starts a recovery period (RFC 9002 7.3.2); new chunks wait for the window
 - **`fn sent(&mut self, seq: u16, ids: Vec<u16>)`**
   the packet `seq` carried these chunks
 - **`fn delivered(&mut self, seq: u16)`**
   the peer has packet `seq`: its chunks are done
+- **`fn mark_lost(&mut self, seq: u16)`**
+  packet `seq` is declared lost early (congestion control: behind the newest acknowledged packet,
+  three numbers or more, or sent over 9/8 of the round trip ago): its chunks are due again, but the packet stays remembered, so an ack that
+  comes after all still marks them done (a review of #72: they went again, and again after it)
 - **`fn lost(&mut self, seq: u16)`**
-  packet `seq` did not reach the peer: its chunks are due again (UDP)
+  packet `seq` did not reach the peer: its chunks are due again (UDP), those whose latest
+  attempt it was
 
 - **`struct Receiver`**
   what a connection takes in reliably
@@ -84376,8 +84654,193 @@ EARLY_MAX: usize = 512 * 1024
 - **`fn take(&mut self, mut b: &[u8]) -> Result<(), ()>`**
   the chunk records of a RELIABLE packet that came (authentic, not a duplicate) -> Err when
   they are malformed or a message grows past max_message (the peer breaks the protocol)
-- **`fn message(&mut self) -> Option<Vec<u8>>`**
-  the next whole message, in the order they were sent
+- **`fn message(&mut self) -> Option<(bool, Vec<u8>)>`**
+  the next whole message, in the order they were sent, and whether it is a control message
+
+### `netchan/src/rendezvous.rs`
+
+Source: [`lib/netchan/src/rendezvous.rs`](../lib/netchan/src/rendezvous.rs)
+
+```text
+rendezvous -- NAT traversal (docs/TRANSPORT.md "NAT-Traversal"), without I/O: a netchan server as
+rendezvous, hole punching between two of its clients, and its relaying when that fails
+
+  Control::{WhoAmI, Seen, Register, Intro}, encode() / decode()   the control messages between a
+                                   client and its server, on the reliable channel (FLAG_CONTROL)
+  punch_mac(key, intro, flags), relay_addr(intro) / relay_intro(addr)
+  HostCore::new(HostConfig, secret, now)   one UDP socket's protocol: a ServerCore for the peers
+                                   (and clients) that come, ClientCores for links that go out (to
+                                   a rendezvous, to a peer)
+    .connect(addr, cfg, now) -> link   .register(via, locals, now)   .whoami(via, now)
+    .datagram(from, bytes, now)   .tick(now)   .take_out() -> (addr, bytes)   .poll_event()
+    .link(id) / .server()          the cores, to send and read; .pump(now) moves what they queued
+                                   to take_out
+
+The way (as ICE without its SDP, through netchan's own server):
+1. Both peers have a connection to the same netchan server over UDP, from the socket they will
+   use for each other (HostCore).  WHOAMI asks the server for the address it sees (SEEN, like
+   STUN): the NAT's mapping towards the server, which a NAT with endpoint-independent mapping
+   also gives the peer; a symmetric one maps each destination apart, and the peer then sees
+   another address: the punches below find it when the other side's NAT lets the first punch in
+   (against a port-restricted or symmetric NAT it does not, and the guest goes through the
+   rendezvous).  REGISTER tells it the peer's addresses on its LAN and
+   the public key of the host's static key.
+2. The server's app decides who meets whom (a lobby) and calls ServerCore::introduce(host,
+   guest): both get an INTRO with an id, a random punch key, the other's public and local
+   addresses and the payload a relayed connection has room for; the guest also the host's static
+   key, which it pins.
+3. Both send PUNCH (26 bytes, its MAC under the punch key) every PUNCH_EVERY_US to every address
+   of the other; a punch that comes is answered once to where it came from (an address the
+   server could not see: a symmetric NAT's mapping for this peer).  Each side's NAT opens for the
+   other with its own punches.  The guest takes the first address a valid punch came from and
+   connects there with an ordinary netchan handshake; the host's ServerCore takes it as any
+   client, the keys pinned to the host's static key.
+4. No punch within punch_ms, or the direct link ended before it connected (a replayed punch led
+   the guest elsewhere, the pinned key did not check, the NAT's mapping changed): the guest
+   connects through the server, once.  Its packets go in RELAYED
+   packets on its own connection to the server (sealed with those keys), the server checks that
+   the intro is the sender's and forwards them on the other's connection, under relay_bytes_per_s
+   per intro and the clients' rate limits.  A peer takes RELAYED packets of an intro only from the
+   rendezvous that made it, and the guest sends within the intro's room, whatever the host's
+   server takes.  Inside is the peers' own connection, sealed end to end under keys the server
+   does not have, as long as the guest pins the host's key: that key itself comes in the
+   rendezvous's INTRO, so against a rendezvous that lies the relay protects nothing, and a guest
+   without the key (no REGISTER) trusts the rendezvous outright.  The host's ServerCore sees the
+   guest at relay_addr(intro) (an address of 100::/64, the discard prefix: never a real one).
+   An intro too small for the relayed handshake (MIN_RELAY_PAYLOAD) is refused (Unsupported), so
+   is one whose INTRO no chunk could carry.
+
+What a NAT does to this (tested in apps/nettest --test nat): endpoint-independent mappings (full
+cone, restricted, port-restricted) always meet directly; a symmetric NAT meets a full cone or a
+restricted one through the answered punch; symmetric against port-restricted or symmetric is
+relayed.  Behind the same NAT the LAN addresses meet.  A punch proves that its sender has the
+intro's key; a replayed one can only lead the guest to the wrong address, where the pinned key
+fails (Reason::ServerKey).  A guest without the host's key (it did not REGISTER) therefore never
+connects directly, only through the rendezvous.  The host's socket sends punches to addresses
+that never wrote to it: with a PERMISSIONS file that needs net.connect for them (plat::policy;
+docs/TRANSPORT.md).
+
+One socket, many connections: a datagram goes to a link that has not ended, by its kind and token
+(CHALLENGE, ACCEPT and DENY to the link whose handshake nonce they answer, else the newest link of
+the address; a packet with a token to the link with that token); CONNECT, RESPONSE and tokens of no
+link go to the host's server.  So two links to one address may start at once, a link made again to
+the same address works, and a peer that connects from the address of a link out reaches the
+server.
+```
+
+```rust
+/// what a RELAYED packet adds to the packet it carries: the intro's id, and the header and tag of
+/// the connection to the server
+RELAY_OVERHEAD: usize = 8 + DATA_HEADER + TAG
+/// the most LAN addresses a client registers
+MAX_LOCALS: usize = 4
+/// the smallest payload a rendezvous (and the links to it) may have for an intro: a RELAYED packet
+/// must carry the peers' largest handshake packet and the intro's id
+MIN_RELAY_PAYLOAD: usize = 8 + packet::HANDSHAKE_SIZE
+/// how often a peer punches while it has not met the other (µs)
+PUNCH_EVERY_US: u64 = 50_000
+```
+
+- **`struct Intro`**
+  an introduction of two peers by their server (ClientEvent::Introduced)
+  - `id: u64` -- the intro's id: the PUNCH and RELAYED packets name it
+  - `host: bool` -- whether this side hosts (accepts the other's connection) or is the guest (connects)
+  - `key: [u8; 32]` -- the key of the punches' MAC
+  - `room: u16` -- the largest payload the peers' connection may have if it is relayed
+  - `peer_key: Option<[u8; 32]>` -- (the guest) the host's static public key to pin, if it registered one
+  - `public: SocketAddr` -- the other's address as the server sees it
+  - `locals: Vec<SocketAddr>` -- the other's addresses on its LAN
+
+- **`enum Control`**
+  a control message between a client and its server (on the reliable channel, FLAG_CONTROL)
+  - `WhoAmI` -- the client asks which address the server sees
+  - `Seen(SocketAddr)` -- the server's answer
+  - `Register { locals: Vec<SocketAddr>, key: Option<[u8; 32]> }` -- the client's LAN addresses and its static public key (for the guests it will host)
+  - `Intro(Intro)` -- the server introduces a peer
+
+**`impl Control`**
+
+- **`fn encode(&self) -> Vec<u8>`**
+  the message's bytes
+- **`fn decode(b: &[u8]) -> Option<Control>`**
+  read a message: None for anything that is not exactly one (an unknown kind too: a later
+  version's message is ignored)
+
+- **`fn punch_mac(key: &[u8; 32], intro: u64, flags: u8) -> [u8; 16]`**
+  the MAC of a PUNCH: the first 16 bytes of HMAC-SHA256 under the intro's key over the intro's id
+  and the flags
+
+- **`fn relay_addr(intro: u64) -> SocketAddr`**
+  the address a host's ServerCore sees a relayed guest at: 100::/64 (RFC 6666, discard-only) with
+  the intro's id, port 0
+
+- **`fn relay_intro(a: &SocketAddr) -> Option<u64>`**
+  the intro of a relay_addr (None: a real address)
+
+- **`struct HostConfig`**
+  a host's settings
+  - `server: Option<ServerConfig>` -- take connections on the socket (peers the rendezvous introduces, and any client): the
+    server's settings; None: links that go out only
+  - `peer: ClientConfig` -- the links to peers (protocol, limits); its server_key is not used: a peer's pinned key is
+    the one in the intro (the host's REGISTER), and a guest without one connects only through
+    the rendezvous
+  - `punch_ms: u32` -- how long the guest punches before it connects through the rendezvous (ms); with the peer's
+    connect_ms it should stay under the rendezvous's ServerConfig::intro_grace_ms, or the intro may
+    be gone when the guest falls back
+  - `relay: bool` -- connect through the rendezvous when punching fails (its relay_bytes_per_s must allow it); such
+    a link keeps to the payload the intro names, direct links and the server keep theirs
+
+- **`enum HostEvent`**
+  what happened on a host
+  - `Server(ServerEvent)` -- an event of the server on the socket: peers (and clients) that connected here
+  - `Link { link: u32, event: ClientEvent }` -- an event of a link that goes out (to a rendezvous, to a peer)
+  - `Introduced { via: u32, intro: u64, host: bool }` -- the rendezvous on link `via` introduced a peer: this side hosts it, or connects to it
+  - `Punched { intro: u64, addr: SocketAddr }` -- a valid punch of the intro's peer came from `addr` (the host: its guest may connect from there)
+  - `Peer { intro: u64, link: u32, addr: Option<SocketAddr> }` -- (the guest) the link to the introduced peer began: straight to `addr`, or relayed (None)
+
+- **`struct HostStats`**
+  what a host counted
+  - `punches: u64` -- punches sent (answers included)
+  - `bad_punches: u64` -- punches that came for no intro, with a wrong MAC or from the wrong side
+  - `relayed_out: u64` -- packets that went through the rendezvous, out and in
+  - `relayed_in: u64`
+  - `relay_dropped: u64` -- relayed packets that did not fit or had nowhere to go
+
+- **`struct HostCore`**
+  one UDP socket's protocol (see the top of this file)
+
+**`impl HostCore`**
+
+- **`fn new(cfg: HostConfig, secret: [u8; 32], now: u64) -> HostCore`**
+  a host; `secret`: 32 random bytes (the server's secret, its static key, the links' random
+  bytes come from them; fixed in tests)
+- **`fn public_key(&self) -> Option<[u8; 32]>`**
+  the public half of the server's static key (the guests pin it; REGISTER tells the rendezvous)
+- **`fn server(&mut self) -> Option<&mut ServerCore>`**
+  the server on the socket (None without HostConfig::server)
+- **`fn link(&mut self, id: u32) -> Option<&mut ClientCore>`**
+  a link that goes out (None once it ended and its Disconnected was passed on)
+- **`fn links(&self) -> Vec<u32>`**
+  the ids of the links
+- **`fn stats(&self) -> HostStats`**
+  what the host counted
+- **`fn connect(&mut self, addr: SocketAddr, cfg: ClientConfig, now: u64) -> u32`**
+  a link to `addr` (a rendezvous, or any netchan server) -> its id; the handshake starts now
+- **`fn whoami(&mut self, via: u32, now: u64) -> Result<(), crate::Error>`**
+  ask the server of link `via` which address it sees (ClientEvent::Seen on that link)
+- **`fn register(&mut self, via: u32, locals: &[SocketAddr], now: u64) -> Result<(), crate::Error>`**
+  tell the rendezvous of link `via` this socket's LAN addresses and the server's public key
+- **`fn datagram(&mut self, from: SocketAddr, data: &[u8], now: u64)`**
+  a datagram that came to the socket
+- **`fn pump(&mut self, now: u64)`**
+  move what the links and the server queued (sends through link() and server()) to take_out,
+  without ticking them
+- **`fn tick(&mut self, now: u64)`**
+  keep-alives, timeouts, resends, punches, the fall back to relaying
+- **`fn take_out(&mut self) -> Option<(SocketAddr, Vec<u8>)>`**
+  the next datagram to send and where
+- **`fn poll_event(&mut self) -> Option<HostEvent>`**
+  the next event
 
 ### `netchan/src/seal.rs`
 
@@ -84460,6 +84923,63 @@ by the receive window of conn.rs.
 - **`fn next_secret(&mut self) -> [u8; 32]`**
   the next 32 secret bytes
 
+### `netchan/src/host.rs`
+
+Source: [`lib/netchan/src/host.rs`](../lib/netchan/src/host.rs)
+
+```text
+host -- one UDP socket that accepts and connects (U28c, docs/TRANSPORT.md "NAT-Traversal"):
+rendezvous::HostCore on a socket
+
+  Host::bind(&addr, HostConfig) -> Result<Host, Error>     the socket and its reading thread
+  host.connect(addr, ClientConfig) -> link                 a link out (a rendezvous, a server)
+  host.register(link) / host.whoami(link)                  the rendezvous: LAN address and key,
+                                                           the address the server sees
+  host.poll() -> Option<HostEvent>                         every frame until None
+  host.send(link, payload) / host.send_to_peer(id, payload) / host.core() + host.flush() (flush
+                                                           sends what went to the cores too)
+  host.local_addr()
+
+A game that lets its players meet without a server of its own between them: both run a Host,
+connect it to the same rendezvous (a netchan Server, which introduces them), and once
+HostEvent::Introduced came, punching and the connection go by themselves (rendezvous.rs): the
+host sees its guest as HostEvent::Server(ServerEvent::Connected), the guest gets
+HostEvent::Peer and then its link's Connected.  Nothing blocks; the reading thread keeps at
+most UDP_QUEUE datagrams of up to a packet's size (each core keeps to its own limit) and wakes the
+UI (plat::wake), as the client's does.
+```
+
+- **`struct Host`**
+  one UDP socket that accepts and connects (see the top of this file).  Dropping it stops it
+
+**`impl Host`**
+
+- **`fn bind(addr: &SocketAddr, cfg: HostConfig) -> Result<Host, Error>`**
+  a socket on `addr` (port 0: a free one) with its reading thread
+- **`fn local_addr(&self) -> Option<SocketAddr>`**
+  the socket's address
+- **`fn core(&mut self) -> &mut HostCore`**
+  the protocol under it, to send and read (call flush() after what sends)
+- **`fn flush(&mut self)`**
+  send what the protocol has queued, also what went to a link or the server through core()
+- **`fn connect(&mut self, addr: SocketAddr, cfg: ClientConfig) -> u32`**
+  a link to `addr`: a rendezvous, or any netchan server over UDP -> its id
+- **`fn lan_addrs(&self) -> Vec<SocketAddr>`**
+  this socket's addresses on the LAN: its own, or bound to 0.0.0.0 / :: the addresses of the
+  interfaces that are up (not loopback, not IPv6 link-local), of its family, at its port; at
+  most rendezvous::MAX_LOCALS
+- **`fn register(&mut self, link: u32) -> Result<(), Error>`**
+  tell the rendezvous of `link` this socket's LAN addresses (lan_addrs) and the static key of
+  the host's server
+- **`fn whoami(&mut self, link: u32) -> Result<(), Error>`**
+  ask the server of `link` which address it sees (HostEvent::Link with ClientEvent::Seen)
+- **`fn send(&mut self, link: u32, payload: &[u8]) -> Result<u16, Error>`**
+  send a message on a link -> its sequence number
+- **`fn send_to_peer(&mut self, id: u32, payload: &[u8]) -> Result<u16, Error>`**
+  send a message to a peer that connected to this host's server -> its sequence number
+- **`fn poll(&mut self) -> Option<HostEvent>`**
+  the next event; call it until None every frame (it reads, punches, sends keep-alives)
+
 ### `netchan/src/server.rs`
 
 Source: [`lib/netchan/src/server.rs`](../lib/netchan/src/server.rs)
@@ -84476,8 +84996,10 @@ server -- a game server's channels (G7d): UDP and WebSocket clients in one table
   server.poll() -> Option<ServerEvent>   send(id, payload) -> seq   disconnect(id)
   server.send_reliable(id, message)      the reliable channel (ClientEvent::Reliable at the client)
   server.wait(ms)                        sleep until something arrives (a loop without a tick)
-  connections() / ids() / stats(id) / peer(id) / max_unreliable(id) / server_stats() / stop()
+  connections() / ids() / stats(id) / peer(id) / max_unreliable(id) / congestion(id) /
+  server_stats() / stop()
   set_static_key(secret) / public_key()  the key clients may pin (ClientConfig::server_key)
+  introduce(host, guest)                 the rendezvous: two UDP clients (Hosts) meet (rendezvous.rs)
 
 Threads: one reads the UDP socket; each WebSocket has a reading one (netio's thread of the
 upgrade) and a writing one, so neither a full socket buffer nor a slow client holds the
@@ -84553,9 +85075,17 @@ LINK_UNSENT: usize = 1 << 20
   a connection's counts and round-trip time
 - **`fn peer(&self, id: u32) -> Option<(Transport, Option<SocketAddr>)>`**
   a connection's transport and address
+- **`fn introduce(&mut self, host: u32, guest: u32) -> Result<u64, Error>`**
+  the rendezvous: introduce two UDP clients, `host` to accept the other's connection and
+  `guest` to make it -> the intro's id (endpoint::ServerCore::introduce, rendezvous.rs).  Ok
+  says both INTROs are queued, not that they arrived; an INTRO is a control message, bounded by
+  reliable::CONTROL_MAX on both sides, not by the clients' max_message
 - **`fn max_unreliable(&self, id: u32) -> Option<usize>`**
   the largest unreliable message send takes for a client: one payload, more in pieces up to
   ServerConfig::max_unreliable
+- **`fn congestion(&self, id: u32) -> Option<crate::Congestion>`**
+  a UDP client's congestion control: window, bytes in flight, pacing rate (None over a
+  WebSocket or with ServerConfig::congestion off)
 - **`fn server_stats(&self) -> ServerStats`**
   what the server counted beyond its connections
 - **`fn stop(self)`**
