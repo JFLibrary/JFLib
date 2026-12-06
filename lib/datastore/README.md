@@ -162,8 +162,10 @@ again from the log, which after a checkpoint holds only the transactions since: 
 folder before repairing. (Only a file of no more than its two slots, with no log and nothing that
 claims more than the first generation -- a new store cut off while its first meta page was
 written -- is made anew without a word.) A repair writes no meta page before the records of the
-log are in the page file, so one that is cut off starts again from the same log. `writable()`
-says whether the store still takes commits. `check()` reads every page, both meta slots and the
+log are in the page file, so one that is cut off starts again from the same log. An open
+syncs the folder before anything is written (with `Options::durable`): a rename an earlier run
+could not make durable is durable then, and where the folder cannot be synced the store takes no
+writes. `writable()` says whether the store still takes commits. `check()` reads every page, both meta slots and the
 stored free list from the disk, `vacuum()`
 writes the page file anew without its free pages, and `recovery()` reports what was found and
 repaired.

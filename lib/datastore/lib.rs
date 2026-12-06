@@ -161,7 +161,10 @@ pub struct Options {
     /// a damaged page file (damaged pages and the records on them are lost).  A page file with
     /// no valid meta page at all is kept as data.bad (an older one is replaced) and the store
     /// starts again from the log (so does one whose data.jfs is empty): after a checkpoint that
-    /// is the transactions since it only.  A store of 0.2 is converted without what 0.3 cannot
+    /// is the transactions since it only.  The one exception: a file of no more than its two
+    /// meta slots, with no log and nothing that claims more than the first generation (a new
+    /// store cut off while its first meta page was written) is made anew, without data.bad and
+    /// also without repair.  A store of 0.2 is converted without what 0.3 cannot
     /// hold (an id over 1000 bytes, a collection name over 255, a record over 16 MiB of JSON),
     /// named in Recovery::repaired.
     /// Keep a copy of the folder before a repair
@@ -1481,11 +1484,12 @@ impl Store {
             rec.repaired = Some(format!("the newest meta page of {} was damaged: the one before is used", DATA_FILE));
         }
         let wal = plat::File::open(&wal_path, plat::FO_RW).ok_or_else(|| io("cannot open", &wal_path))?;
-        let wal_len = wal.size().unwrap_or(0);
-        if !had_wal {
-            plat::fs::sync_dir(dir);
-        }
-        let mut st = State { pager, catalog, colls, seq, wal, wal_path, wal_len, drops: Vec::new(), damage: None, failed: None, durable: opts.durable };
+        // (a length that cannot be read is no empty log: the next frame would go over it)
+        let wal_len = wal.size().ok_or_else(|| io("cannot read the size of", &wal_path))?;
+        // the folder synced before anything is written: a rename an earlier run could not make
+        // durable (rekey, vacuum) is durable now, or the store takes no writes
+        let failed = (opts.durable && !plat::fs::sync_dir(dir)).then(|| format!("the folder {} cannot be synced, so its files may not be durable", dir));
+        let mut st = State { pager, catalog, colls, seq, wal, wal_path, wal_len, drops: Vec::new(), damage: None, failed, durable: opts.durable };
         rec.snapshot_seq = seq;
         for (s, p) in payloads {
             let recs = st.plan(legacy::parse_ops(&p).unwrap_or_default(), false, opts.repair)?;
