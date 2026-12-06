@@ -3126,9 +3126,20 @@ Crates, die einer JF-App folgen:
   `Config::plain_http`), `http_time` prüft die Form vor dem Parsen. `Repo::create_in` schaut unter der Sperre
   noch einmal nach `repo.json`; Änderungen an `repo.json` bauen auf dem gespeicherten Stand auf. Dokumentiert:
   fehlende Mitglieder einer PROPFIND-Antwort sind nicht erkennbar, die Grenze ohne Fencing.
+  Aus dem sechsten Review (CodeRabbit, 2026-12-06): Prüfung und Ticket eines Schreibens in einem Schritt
+  (`LockState::begin`), ein Schreiben ohne Sperre endet, sobald inzwischen eine genommen wurde, das Ticket einer
+  früheren Sperre frischt keine spätere auf, eine Sperre erst nach dem Start ihres Threads, die nächste
+  Auffrischung `refresh_ms` nach dem Beginn der letzten; `DavStore` lädt nach `tmp/` nur unter der Sperre hoch,
+  Ersetzungen und Löschungen von `repo.json` und Snapshots einer Instanz laufen nacheinander, die Server-Sperre
+  wird nur innerhalb von `lost_ms` erneut erbeten; `netfs`: eine 404 gilt nur mit `NoSuchKey` als fehlender
+  Schlüssel, doppelte Namen auch innerhalb einer Seite, Bucket-Namen nach den S3-Regeln, `http_time` liest auch
+  RFC 850 und asctime, PROPFIND verlangt den Ordner selbst als bestätigte Collection, dreistellige Statuscodes und
+  hrefs desselben Servers, ein 202 auf das Löschen eines Ordners zählt erst, wenn er weg ist; `Repo` liest nach
+  einem unklaren Schreiben von `repo.json` die Aufbewahrungsfrist neu, bevor es löscht. Dokumentiert: eine
+  Serveruhr, die um mehr als die Lease vorspringt, lässt einen Neuling eine noch gehaltene Sperre übernehmen.
   Geprüft in `coretest --only netfs`
-  (160, mit einem WebDAV-Server des Tests, der seine
-  Antworten bricht) und `--only cas` (402: der ganze Ablauf mit Server-Sperre und mit Sperrobjekten, halb
+  (176, mit einem WebDAV-Server des Tests, der seine
+  Antworten bricht) und `--only cas` (409: der ganze Ablauf mit Server-Sperre und mit Sperrobjekten, halb
   gespeicherte PUTs, das gescheiterte Ersetzen von `repo.json` und eines Snapshots, Wiederholungen nach dem
   Verlust der Sperre, gc bei kaputtem PROPFIND; jeder Schutz fiel entfernt durch), mit
   `netfs_interop.py` gegen `rclone serve webdav` (116; rclone beantwortet ein MKCOL auf einen vorhandenen

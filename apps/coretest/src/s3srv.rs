@@ -77,6 +77,10 @@ pub enum Fault {
     /// a PUT of an object (not a lock object): 503 SlowDown, nothing stored, and the hook run
     /// (a caller that gives its lock up meanwhile)
     PutBusyHook,
+    /// a GET or DELETE of an object: 404 with no body (no error code to read)
+    Bare404,
+    /// a listing page: its first entry twice, KeyCount counting both
+    DupInPage,
     /// a PUT of an object (not a lock object): 503 SlowDown, nothing stored, and every lock
     /// object removed (somebody took the stale lock meanwhile)
     PutLost,
@@ -113,6 +117,8 @@ impl Fault {
             Fault::DeleteLost => op == Op::Delete && !lock,
             Fault::NoTokenLater | Fault::NoDateLater | Fault::ListNoLength | Fault::DateAheadLater | Fault::DeepPrefix | Fault::DupLater => op == Op::List,
             Fault::DeleteAccepted => op == Op::Delete && !lock,
+            Fault::Bare404 => (op == Op::Get || op == Op::Delete) && !lock,
+            Fault::DupInPage => op == Op::List,
             Fault::PutBusyHook => op == Op::Put && !lock,
             Fault::GetBusy => op == Op::Get,
             Fault::BadModified => op == Op::Head,
@@ -443,10 +449,12 @@ fn answer(st: &Shared, s: &TcpStream, method: &str, target: &str, h: &Headers, b
         ("HEAD", false) => Op::Head,
         _ => Op::Other,
     };
-    let fault = fault_for(st, op, range.is_some(), key.contains("locks/"));
+    // (a lock object: a key with the path segment locks)
+    let fault = fault_for(st, op, range.is_some(), key.starts_with("locks/") || key.contains("/locks/"));
     match fault {
         Some(Fault::GetBusy) => return error(s, st, 503, "SlowDown", "Please reduce your request rate.", head_only),
         Some(Fault::SlowDown) => return error(s, st, 503, "SlowDown", "Please reduce your request rate.", head_only),
+        Some(Fault::Bare404) => return write(s, st, 404, &[], b"", head_only),
         Some(Fault::PutBusyHook) => {
             let hook = st.hook.lock().take();
             if let Some(h) = hook {
@@ -621,6 +629,11 @@ fn list(st: &Shared, s: &TcpStream, bucket: &str, q: &[(String, String)], fault:
     if fault == Some(Fault::DupLater) {
         if let (Some(a), Some(first)) = (&after, entries.first_mut()) {
             first.0 = a.clone();
+        }
+    }
+    if fault == Some(Fault::DupInPage) {
+        if let Some(first) = entries.first().cloned() {
+            entries.insert(0, first);
         }
     }
     // (KeyCount as S3 counts: keys and common prefixes; the extra key of Outside counted too)

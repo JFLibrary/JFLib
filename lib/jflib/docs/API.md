@@ -29063,7 +29063,8 @@ plat -- the platform layer: one module per OS with the same functions  [src/plat
   process: entry point (calls the app's jfgui_main), args(), arg_value(name), exit(code),
            std_start() (feature std: the start of a program with std, from its fn main),
            write_stdout / write_stderr, time_us(), boot_time_us() (the machine's sleep
-           counted; in the browser the page's clock, no such promise), sleep_ms(ms), date()
+           counted; in the browser the page's clock: from the page's time origin, no promise
+           about sleep), sleep_ms(ms), date()
   environment: env(name) (= getenv), setenv(name, Some / None), config_dir(), temp_dir(), cwd()
   folders: user_dir(DIR_DOCUMENTS ..) (desktop, documents, downloads, pictures, music,
            videos: Known Folders / XDG user dirs), log_dir()                  (dirs.rs)
@@ -58264,8 +58265,10 @@ and for WebDAV, on netio's HTTP client
   Retry      how often an idempotent request is tried again after a transient failure (the
              connection, 500 / 502 / 503 / 504, 429, S3's SlowDown) and how long it waits;
              the _if calls ask the caller before every second try (a write it may no longer
-             make, its lock lost meanwhile, is not made)
-  http_time  an HTTP date as a sender must write it (IMF-fixdate), every field in range
+             make, its lock lost meanwhile, is not made) -- except netio's own resend on a
+             pooled connection: such callers want a client without a pool
+  http_time  an HTTP date in the three forms a recipient reads (IMF-fixdate, RFC 850,
+             asctime), every field in range
 
 The client is the caller's: TLS trust (netio::trust::system_connector), proxies, the
 connection pool and the timeouts and deadline of each request are set there.  A client of
@@ -58318,9 +58321,12 @@ page without KeyCount, or one counting the keys alone, can leave entries out uns
   whether a status is worth a second try
 
 - **`fn http_time(s: &str) -> Option<i64>`**
-  The seconds since 1970 of an HTTP date in the form a sender must use (IMF-fixdate, RFC 9110
-  5.6.7: "Sun, 06 Nov 1994 08:49:37 GMT"); None for anything else -- also for a time or day
-  out of range ("24:00:00", "30 Feb"), which would else count as a moment after it.
+  The seconds since 1970 of an HTTP date in one of the three forms a recipient reads (RFC 9110
+  5.6.7): IMF-fixdate ("Sun, 06 Nov 1994 08:49:37 GMT"), RFC 850 ("Sunday, 06-Nov-94 08:49:37
+  GMT", the year in 1970..2069) and asctime ("Sun Nov  6 08:49:37 1994").  None for anything
+  else -- also for a field out of range ("24:00:00", "30 Feb"), which would else count as a
+  moment after it.  Every field is read by its fixed width, so no number of any length reaches
+  any arithmetic; the weekday's name is not checked against the date.
 
 ### `netfs/src/dav.rs`
 
@@ -58362,7 +58368,14 @@ file without its size or time, an entry or a property block with an error status
 without the folder itself, or XML that does not parse are errors.  What no check can find: an
 answer that leaves members out (Depth 1 says nothing of how many there are) -- a listing is as
 whole as the server makes it, and a caller that removes what it does not find (gc) relies on
-that.  A DELETE answered 202 (accepted, not done) counts once the file is gone.  The server's clock is the
+that.  The folder asked for must come back as a collection by its resourcetype (an href's '/'
+is no proof); a status code must be three digits; an absolute href must name the base's
+server; a property block with 404 is a property the entry does not have (an error only where
+size or time of a file are among them).  A DELETE answered 202 (accepted, not done) counts once
+the file or folder is gone.  A lockdiscovery's time counts only for the lock's own token (or an
+only active lock that names none).  put_if, delete_if and refresh_if ask before every second
+try -- but a client with a connection pool sends an unanswered PUT or DELETE once more by itself
+(netio): a store whose writes check a lock wants a client without one.  The server's clock is the
 Date of the answer.  Transient failures are tried again (Retry); LOCK and MOVE are the
 exceptions (a second try after a first that the server did carry out would find its own lock in
 the way, or the source of the move gone and its target there).  On servers with RFC 2518
@@ -58475,6 +58488,9 @@ top of this has to keep that in mind (cas::remote::DavStore does).
 - **`fn refresh(&self, path: &str, token: &str, timeout_s: u32) -> Result<Option<Lock>>`**
   renew a lock for `timeout_s` -> the time the server granted now; None when it no longer
   has the lock
+- **`fn refresh_if(&self, path: &str, token: &str, timeout_s: u32, go: &dyn Fn() -> bool) -> Result<Option<Lock>>`**
+  refresh, asking `go` before every try after the first (a holder whose time is up does
+  not renew the server's lock for another timeout)
 - **`fn unlock(&self, path: &str, token: &str) -> Result<()>`**
   give a lock up (one the server no longer has is fine)
 
@@ -58519,12 +58535,14 @@ common prefixes whose KeyCount counts the keys alone (some servers count so) and
 prefix out.  A listing from such a server is as whole as the server makes it.
 Keys come URL-encoded (encoding-type=url: a key with characters XML 1.0 cannot carry still
 lists) and are decoded once where the server says it encoded them; a key or prefix a listing
-names twice is an error (it stands in for one left out).  A DELETE answered 202 (accepted, not
+names twice -- on a page or across pages -- is an error (it stands in for one left out).  A DELETE answered 202 (accepted, not
 done) counts once a HEAD finds the object gone.  Signed requests go over https, or plain http
 to this machine; to another machine only with Config::plain_http (the access key, a session
 token and the objects would go in the clear -- SigV4 keeps only the secret key).  404 is NotFound for
-objects, but NoSuchBucket is an error (a bucket that is gone is not an empty one; a HEAD has no
-body to say which, so a 404 to it is asked again with a GET).
+objects where the server names the key missing (NoSuchKey); NoSuchBucket, or a 404 that says
+nothing readable, is an error (a bucket that is gone is not an empty one; a HEAD has no body to
+say which, so a 404 to it is asked again with a GET).  Config::aws keeps to S3's bucket names (a
+letter or digit first and last, no "..", no IPv4 address).
 
 Time: requests carry x-amz-date from the local clock.  A server that refuses it
 (RequestTimeTooSkewed) gives its own in Date; the bucket keeps the difference and tries again.
@@ -59128,7 +59146,10 @@ Taking the lock, the store puts back what was moved aside and is missing, remove
 moved aside of an object that is there, and removes other files of tmp/ older than a day (what
 a crash left) -- each removal asking the lock first, stopping once it is lost (and then no lock
 is handed out).  Every removal asks the write's lock before its first try and its tries again;
-one the server only accepted (202) counts once the file is gone.  A replacement removes older
+one the server only accepted (202) counts once the file is gone.  The upload to tmp/ goes, and is
+tried again, only under the write's lock too; a renewal of the server's lock is tried again
+only within lost_ms.  Two puts or deletes of repo.json or a snapshot through one store never
+interleave (one waits for the other from its first look at the place).  A replacement removes older
 versions still aside before it moves the one in place aside (where they cannot go, it stops);
 get_range of repo.json and snapshots sees what get sees.  init takes a place with nothing but
 the repository's own folders (empty but for locks/ and tmp/) and LOCK for one a create that
@@ -59222,8 +59243,13 @@ changes nothing of the new one: each lock taken has its own generation, and a gu
 dropped waits for a renewal on its way.  A write never starts while a renewal is on its way
 (the server may grant less, or have let the lock go: the write waits for its answer), nor
 after a renewal that failed (whether the lock still holds is not known) before one succeeds.
-A write's tries again go only under the lock it started with (LockState::ticket, still): a
-lock given up meanwhile, or another taken, stops them.  What remains: a
+A write takes its ticket in the same step as its check (LockState::begin), and its tries again
+go only under that lock (still, guard): a lock given up meanwhile, or another taken -- also for
+a write that began without one -- stops them, and an earlier lock's ticket never renews a later
+lock.  A lock is handed to the state only once its thread runs.  The times are the server's:
+a server whose clock jumps ahead by more than the lease lets a newcomer take a lock its holder
+still keeps (the holder finds out at its next renewal) -- no store here has a clock or a lock
+of its own the protocol could go by instead.  What remains: a
 write already on its way when the lock is lost -- a process frozen between that check and its
 write for longer than stale_s - check_ms, a request that takes that long, a store that keeps a
 write back that long, or a client with a connection pool that sends a PUT or DELETE once more
@@ -59300,6 +59326,12 @@ MAX_STALE_S: i64 = 86_400
 - **`type Clock = fn() -> Stamp`**
   where a LockState reads the time (Stamp::now)
 
+- **`struct Ticket`**
+  The lock a write began under (LockState::begin): its generation, and whether one was held.
+  A write without a lock gets one too -- a lock taken meanwhile changes the generation.
+  - `generation: u64`
+  - `held: bool`
+
 - **`struct LockState`**
   The state of a store's lock, shared by the store and the guard acquire / hold hand out: a
   store calls check before each of its writes.
@@ -59315,14 +59347,18 @@ MAX_STALE_S: i64 = 86_400
   whether the lock is held and not lost
 - **`fn lost(&self) -> bool`**
   whether the lock was lost (InUse for every write from then on)
-- **`fn ticket(&self) -> Option<u64>`**
-  Which lock a write starts under: Some(its generation), None when none is held (a store
-  that never took the lock).  `still(ticket)` before each try again of that write.
-- **`fn still(&self, ticket: Option<u64>) -> bool`**
-  Whether a write that started with `ticket` may try again: under the same lock, still
-  held and checked (a lock given up and another taken meanwhile is not the same one); a
-  write without a lock, while still none is held.
-- **`fn guard(&self, ticket: Option<u64>) -> CasResult<()>`**
+- **`fn begin(&self) -> CasResult<Ticket>`**
+  Begin a write: the check (as check) and the lock it starts under, taken in one step (a
+  lock given up and another taken between the two would else hand the write the other's
+  ticket).  `still(ticket)` before every try again of that write.
+- **`fn same(&self, ticket: Ticket) -> bool`**
+  Whether the lock a write began under (`ticket`) is still the state's lock: the same
+  generation, held as it was then -- no network, no renewal.
+- **`fn still(&self, ticket: Ticket) -> bool`**
+  Whether a write that began with `ticket` may try again: under the same lock, still held
+  and checked (renewed first where due -- never a later lock's renewal for an earlier
+  ticket); a write without a lock, while still none is held and none was taken meanwhile.
+- **`fn guard(&self, ticket: Ticket) -> CasResult<()>`**
   `still(ticket)` as a result: InUse when no more
 - **`fn check(&self) -> CasResult<()>`**
   Before a write of the store: InUse once the lock is lost; after check_ms without a

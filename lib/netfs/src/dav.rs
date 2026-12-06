@@ -33,7 +33,14 @@
 // without the folder itself, or XML that does not parse are errors.  What no check can find: an
 // answer that leaves members out (Depth 1 says nothing of how many there are) -- a listing is as
 // whole as the server makes it, and a caller that removes what it does not find (gc) relies on
-// that.  A DELETE answered 202 (accepted, not done) counts once the file is gone.  The server's clock is the
+// that.  The folder asked for must come back as a collection by its resourcetype (an href's '/'
+// is no proof); a status code must be three digits; an absolute href must name the base's
+// server; a property block with 404 is a property the entry does not have (an error only where
+// size or time of a file are among them).  A DELETE answered 202 (accepted, not done) counts once
+// the file or folder is gone.  A lockdiscovery's time counts only for the lock's own token (or an
+// only active lock that names none).  put_if, delete_if and refresh_if ask before every second
+// try -- but a client with a connection pool sends an unanswered PUT or DELETE once more by itself
+// (netio): a store whose writes check a lock wants a client without one.  The server's clock is the
 // Date of the answer.  Transient failures are tried again (Retry); LOCK and MOVE are the
 // exceptions (a second try after a first that the server did carry out would find its own lock in
 // the way, or the source of the move gone and its target there).  On servers with RFC 2518
@@ -338,7 +345,12 @@ impl Dav {
     pub fn delete_dir(&self, path: &str) -> Result<()> {
         let r = self.send("DELETE", &self.url(path, true), &[], &[])?;
         match r.status {
-            200 | 202 | 204 | 404 => Ok(()),
+            200 | 204 | 404 => Ok(()),
+            // (accepted, not done: done only once the folder is gone)
+            202 => match self.stat(&format!("{}/", path.trim_matches('/')))? {
+                None => Ok(()),
+                Some(_) => Err(Error::Server { status: 202, code: String::new(), message: String::from("the removal was accepted, not done") }),
+            },
             423 => Err(Error::Locked),
             _ => Err(fail(&r)),
         }
@@ -358,10 +370,11 @@ impl Dav {
         // (the folder itself must be in the answer: a multistatus without it, empty or not, says
         // nothing about the folder -- never taken for an empty one)
         let mut me = false;
-        for e in self.multistatus(r)? {
+        for (e, typed) in self.multistatus_typed(r)? {
             if e.path == dir {
-                if !e.dir {
-                    return Err(Error::Protocol(format!("PROPFIND of {:?}: the folder itself is no collection", dir)));
+                // (its resourcetype read back as a collection: an href's '/' is no proof)
+                if !typed {
+                    return Err(Error::Protocol(format!("PROPFIND of {:?}: the folder itself is not answered as a collection", dir)));
                 }
                 me = true;
                 continue;
@@ -424,9 +437,15 @@ impl Dav {
     /// renew a lock for `timeout_s` -> the time the server granted now; None when it no longer
     /// has the lock
     pub fn refresh(&self, path: &str, token: &str, timeout_s: u32) -> Result<Option<Lock>> {
+        self.refresh_if(path, token, timeout_s, &always)
+    }
+
+    /// refresh, asking `go` before every try after the first (a holder whose time is up does
+    /// not renew the server's lock for another timeout)
+    pub fn refresh_if(&self, path: &str, token: &str, timeout_s: u32, go: &dyn Fn() -> bool) -> Result<Option<Lock>> {
         let timeout = format!("Second-{}", timeout_s);
         let cond = format!("(<{}>)", token);
-        let r = self.send("LOCK", &self.url(path, false), &[("Timeout", &timeout), ("If", &cond)], &[])?;
+        let r = self.send_if("LOCK", &self.url(path, false), &[("Timeout", &timeout), ("If", &cond)], &[], go)?;
         match r.status {
             200 | 201 => Ok(Some(Lock { token: String::from(token), timeout_s: granted(r.body_bytes(), token) })),
             404 | 409 | 412 | 423 => Ok(None),
@@ -446,6 +465,12 @@ impl Dav {
 
     // the entries of a 207 multistatus, relative to the base, checked
     fn multistatus(&self, r: Response) -> Result<Vec<Entry>> {
+        Ok(self.multistatus_typed(r)?.into_iter().map(|(e, _)| e).collect())
+    }
+
+    // multistatus with, for each entry, whether its resourcetype came back as a collection (not
+    // only an href ending with '/')
+    fn multistatus_typed(&self, r: Response) -> Result<Vec<(Entry, bool)>> {
         let body = body_of(r)?;
         let text = core::str::from_utf8(&body).map_err(|_| Error::Protocol(String::from("PROPFIND: not UTF-8")))?;
         let root = xml::parse_with(text, PROPFIND_LIMITS).map_err(|e| Error::Protocol(format!("PROPFIND: XML {:?}", e)))?;
@@ -462,10 +487,10 @@ impl Dav {
                 }
             }
             let mut e = Entry { path: String::from(path.trim_end_matches('/')), dir: href.ends_with('/'), ..Entry::default() };
-            let (mut size, mut modified) = (None, None);
+            let (mut size, mut modified, mut typed) = (None, None, false);
             for ps in resp.children.iter().filter(|c| c.is("DAV:", "propstat")) {
                 let st = child(ps, "status").map(|s| s.text.as_str()).unwrap_or("");
-                if st.split_whitespace().nth(1) == Some("404") {
+                if status_code(st) == Some(404) {
                     continue; // (properties it does not have)
                 }
                 if !status_ok(st) {
@@ -477,7 +502,10 @@ impl Dav {
                         continue;
                     }
                     match p.name.local.as_str() {
-                        "resourcetype" => e.dir = p.children.iter().any(|c| c.is("DAV:", "collection")),
+                        "resourcetype" => {
+                            e.dir = p.children.iter().any(|c| c.is("DAV:", "collection"));
+                            typed = e.dir;
+                        }
                         "getcontentlength" => size = Some(p.text.trim().parse::<u64>().map_err(|_| Error::Protocol(format!("PROPFIND: a size of {:?} that is no number", e.path)))?),
                         "getlastmodified" => modified = Some(http_time(&p.text).ok_or_else(|| Error::Protocol(format!("PROPFIND: a time of {:?} that is no date", e.path)))?),
                         "getetag" => e.etag = String::from(p.text.trim()),
@@ -491,17 +519,27 @@ impl Dav {
             } else {
                 e.modified = modified.unwrap_or(0);
             }
-            out.push(e);
+            out.push((e, typed));
         }
         Ok(out)
     }
 
-    // an href (a path or a URL, encoded) relative to the base; an error outside it
+    // an href (a path or a URL, encoded) relative to the base; an error outside it -- a URL of
+    // another origin (scheme, host, port) too, whatever its path
     fn relative(&self, href: &str) -> Result<String> {
         let path = match href.split_once("://") {
-            Some((_, rest)) => rest.find('/').map_or("/", |i| &rest[i..]),
-            None => href,
+            Some(_) => {
+                let u = Url::parse(href).ok_or_else(|| Error::Protocol(format!("PROPFIND: an href that is no URL ({:?})", href)))?;
+                let b = &self.cfg.base;
+                if !u.scheme.eq_ignore_ascii_case(&b.scheme) || !u.host.eq_ignore_ascii_case(&b.host) || u.port != b.port {
+                    return Err(Error::Protocol(format!("PROPFIND: an entry of another server ({:?})", href)));
+                }
+                let (p, _) = netio::url::split_target(&u.target);
+                String::from(p)
+            }
+            None => String::from(href),
         };
+        let path = path.as_str();
         let path = netio::url::percent_decode(path, false);
         let rel = path.strip_prefix(self.base_path.as_str()).or_else(|| (path.as_str() == self.base_path.trim_end_matches('/')).then_some(""));
         match rel {
@@ -521,10 +559,13 @@ fn granted(body: &[u8], token: &str) -> Option<u32> {
     let root = xml::parse_with(core::str::from_utf8(body).ok()?, LOCK_LIMITS).ok()?;
     let disc = if root.is("DAV:", "prop") { child(&root, "lockdiscovery")? } else { return None };
     let active: Vec<&xml::Node> = disc.children.iter().filter(|c| c.is("DAV:", "activelock")).collect();
-    let ours = active.iter().find(|a| child(a, "locktoken").and_then(|t| child(t, "href")).is_some_and(|h| h.text.trim() == token));
+    let token_of = |a: &xml::Node| child(a, "locktoken").and_then(|t| child(t, "href")).map(|h| String::from(h.text.trim()));
+    let ours = active.iter().find(|a| token_of(a).as_deref() == Some(token));
+    // (the only active lock, but only where it names no token: one that names another's is not
+    // this lock's time)
     let a = match ours {
         Some(a) => *a,
-        None if active.len() == 1 => active[0],
+        None if active.len() == 1 && token_of(active[0]).is_none() => active[0],
         None => return None,
     };
     timeout_value(&child(a, "timeout")?.text)
@@ -544,9 +585,15 @@ fn timeout_value(v: &str) -> Option<u32> {
     Some(digits.parse::<u64>().map_or(u32::MAX - 1, |n| n.min(u64::from(u32::MAX - 1)) as u32))
 }
 
-/// "HTTP/1.1 2xx ..."
+/// the code of "HTTP/1.1 NNN reason": three digits
+fn status_code(s: &str) -> Option<u16> {
+    let c = s.split_whitespace().nth(1)?;
+    (c.len() == 3 && c.bytes().all(|b| b.is_ascii_digit())).then(|| c.parse().ok()).flatten()
+}
+
+/// "HTTP/1.1 2xx ..." with a code of three digits from 200 to 299
 fn status_ok(s: &str) -> bool {
-    s.split_whitespace().nth(1).is_some_and(|c| c.len() == 3 && c.starts_with('2'))
+    status_code(s).is_some_and(|c| (200..300).contains(&c))
 }
 
 fn fail(r: &Response) -> Error {

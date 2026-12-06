@@ -213,15 +213,22 @@ fn dav() -> i32 {
     }
     // (a folder that was there already is somebody's: neither written to nor removed; true is
     // no proof it is new -- rclone 1.76 answers 201 again -- so it must be empty too)
+    // (not there before -- asked first, as a 201 to MKCOL is no proof; empty after; and empty
+    // again after the second MKCOL, or nothing is written and nothing removed)
+    let before = d.stat(&format!("{}/", run));
     let first = d.mkcol(&run);
     let empty = d.list(&run).is_ok_and(|l| l.entries.is_empty());
-    if first != Ok(true) || !empty {
-        plat::write_stdout(format!("interop dav: {} was there already or cannot be made ({:?}, empty {}): nothing done\n", run, first, empty).as_bytes());
+    if before != Ok(None) || first != Ok(true) || !empty {
+        plat::write_stdout(format!("interop dav: {} was there already or cannot be made ({:?}, {:?}, empty {}): nothing done\n", run, before.map(|e| e.is_some()), first, empty).as_bytes());
         return 1;
     }
     // (a second MKCOL: 405 by RFC 4918, false here; rclone 1.76 answers 201 again)
     let second = d.mkcol(&run);
-    t.check(&format!("dav: a folder, and again ({:?}, {:?})", first, second), second.is_ok() && d.list(&run).is_ok_and(|l| l.entries.is_empty()));
+    if !d.list(&run).is_ok_and(|l| l.entries.is_empty()) {
+        plat::write_stdout(format!("interop dav: {} is no longer empty: nothing done\n", run).as_bytes());
+        return 1;
+    }
+    t.check(&format!("dav: a folder, and again ({:?}, {:?})", first, second), second.is_ok());
     let k = |s: &str| format!("{}/{}", run, s);
     let data = crate::cast::Rng(78).bytes(1 << 20);
     t.check("dav: put 1 MiB", d.put(&k("obj.bin"), &data).is_ok());

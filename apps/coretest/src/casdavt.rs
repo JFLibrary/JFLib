@@ -17,13 +17,16 @@
 use alloc::boxed::Box;
 use alloc::format;
 use alloc::string::String;
+use alloc::sync::Arc;
 use alloc::vec::Vec;
+use core::sync::atomic::{AtomicBool, Ordering};
 
 use cas::remote::lock::LockTimes;
 use cas::remote::{DavLock, DavStore};
 use cas::store::{Kind, Store};
 use cas::{CasError, Repo, Unlock};
 use crypto::ed25519::Keypair;
+use plat::sync::Mutex;
 use netfs::Retry;
 
 use crate::cast::{content, dir_of, file, opts, put, snap, store, Rng};
@@ -351,10 +354,62 @@ fn locks(t: &mut T, srv: &DavSrv) {
     let r = a.delete(Kind::Snapshot, "v");
     t.check(&format!("dav lock: the lock lost while a delete lists tmp/: nothing removed ({:?})", r.as_ref().err()), g.is_ok() && matches!(r, Err(CasError::InUse)) && srv.file(&v).is_some() && srv.file(&v_old).is_some());
     drop(g);
+    // the upload to tmp/ goes, and is tried again, only under the write's lock: a PUT answered
+    // 503 while somebody took the lock is not sent again
+    let a = ds(srv, p).with_lock(DavLock::Objects).with_lock_times(every);
+    let g = a.lock();
+    srv.fault(Fault::PutLost);
+    let r = a.put(Kind::Snapshot, "u1", b"1");
+    t.check(&format!("dav lock: the upload to tmp/ answered 503 while the lock was taken: not sent again ({:?})", r.as_ref().err()), g.is_ok() && matches!(r, Err(CasError::InUse)) && srv.faults_used() && srv.files(&format!("{}/tmp", p)).is_empty());
+    drop(g);
+    for f in srv.files(&format!("{}/locks", p)) {
+        srv.remove(&f);
+    }
+    // two replacements of one snapshot through the same store never interleave: the second waits
+    // until the first is done (a MOVE of the first paused: the second does not finish meanwhile)
+    let a = Arc::new(ds(srv, p).with_lock(DavLock::Objects));
+    let g = a.lock();
+    let _ = a.put(Kind::Snapshot, "q", b"v1");
+    let second_done = Arc::new(AtomicBool::new(false));
+    let (a2, done2) = (a.clone(), second_done.clone());
+    let during = Arc::new(AtomicBool::new(false));
+    let during2 = during.clone();
+    let worker: Arc<Mutex<Option<plat::Thread>>> = Arc::new(Mutex::new(None));
+    let w2 = worker.clone();
+    srv.set_hook(Box::new(move || {
+        let (a3, done3) = (a2.clone(), done2.clone());
+        *w2.lock() = plat::thread_spawn(256 * 1024, Box::new(move || {
+            let _ = a3.put(Kind::Snapshot, "q", b"v3");
+            done3.store(true, Ordering::SeqCst);
+        }));
+        plat::sleep_ms(400);
+        during2.store(done2.load(Ordering::SeqCst), Ordering::SeqCst);
+    }));
+    srv.fault(Fault::MoveHook);
+    let first = a.put(Kind::Snapshot, "q", b"v2");
+    if let Some(th) = worker.lock().take() {
+        th.join();
+    }
+    let last = a.get(Kind::Snapshot, "q").ok().flatten();
+    t.check(&format!("dav lock: two replacements of one snapshot: the second waits for the first ({:?}, {:?})", first.as_ref().err(), last.as_ref().map(|b| String::from_utf8_lossy(b).into_owned())), g.is_ok() && first.is_ok() && !during.load(Ordering::SeqCst) && second_done.load(Ordering::SeqCst) && last.as_deref() == Some(&b"v3"[..]));
+    drop(g);
+    // a renewal of the server's lock answered 503 is tried again only within lost_ms: one more
+    // LOCK after it might keep the server's lock for another timeout
+    let pr = "repos/lockbusy";
+    let slow = DavStore::new(dav(srv, PASSWORD, Retry { attempts: 3, first_ms: 1000, max_ms: 1000 }), pr).with_lock(DavLock::Server).with_lock_times(short());
+    let g = slow.lock();
+    let before = srv.lock_renewals();
+    srv.sticky(Fault::LockBusy);
+    plat::sleep_ms(3500);
+    srv.clear();
+    let renewals = srv.lock_renewals() - before;
+    t.check(&format!("dav lock: a renewal answered 503 is not tried again after lost_ms ({} renewals asked)", renewals), g.is_ok() && renewals == 2);
+    drop(g);
     // unsafe times are refused before the server's lock is asked for or anything is written
     let pb = "repos/badtimes";
+    let requests = srv.requests();
     let g = ds(srv, pb).with_lock(DavLock::Server).with_lock_times(LockTimes { stale_s: 86_401, refresh_ms: 1000, check_ms: 1000, lost_ms: 60_000 }).lock();
-    t.check(&format!("dav lock: stale_s over a day: refused before LOCK or any write ({:?})", g.as_ref().err()), matches!(g, Err(CasError::Io(_))) && srv.files(pb).is_empty() && !srv.locked(&format!("{}/LOCK", pb)));
+    t.check(&format!("dav lock: stale_s over a day: refused before LOCK or any request ({:?})", g.as_ref().err()), matches!(g, Err(CasError::Io(_))) && srv.files(pb).is_empty() && !srv.locked(&format!("{}/LOCK", pb)) && srv.requests() == requests);
     drop(g);
     for f in srv.files(&format!("{}/tmp", p)).into_iter().chain(srv.files(&format!("{}/locks", p))).chain([v.clone()]) {
         srv.remove(&f);

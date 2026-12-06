@@ -26,7 +26,7 @@ use alloc::vec::Vec;
 
 use netfs::s3::Bucket;
 
-use super::lock::{self, LockRoom, LockState, LockTimes};
+use super::lock::{self, LockRoom, LockState, LockTimes, Ticket};
 use super::{io_err, name_at, object_path};
 use crate::store::{Kind, Store, StoreLock};
 use crate::{CasError, CasResult};
@@ -117,8 +117,8 @@ impl S3Store {
     }
 
     // InUse once the write's lock (`ticket`) is lost or given up (it stopped trying), else `e`
-    fn lost_or(&self, ticket: Option<u64>, e: CasError) -> CasError {
-        if self.lock.lost() || self.lock.ticket() != ticket { CasError::InUse } else { e }
+    fn lost_or(&self, ticket: Ticket, e: CasError) -> CasError {
+        if self.lock.lost() || !self.lock.same(ticket) { CasError::InUse } else { e }
     }
 
     // the objects of a kind below `dir` (with or without the folders below it)
@@ -175,17 +175,15 @@ impl Store for S3Store {
     fn put(&self, kind: Kind, name: &str, data: &[u8]) -> CasResult<()> {
         let r = &self.room;
         let key = r.key(kind, name)?;
-        self.lock.check()?;
-        // (tried again only under the lock it started with, still held)
-        let ticket = self.lock.ticket();
+        // (tried again only under the lock it began with, still held)
+        let ticket = self.lock.begin()?;
         r.bucket.put_if(&key, data, &|| self.lock.still(ticket)).map_err(|e| self.lost_or(ticket, r.err("cannot write", e)))
     }
 
     fn delete(&self, kind: Kind, name: &str) -> CasResult<()> {
         let r = &self.room;
         let key = r.key(kind, name)?;
-        self.lock.check()?;
-        let ticket = self.lock.ticket();
+        let ticket = self.lock.begin()?;
         r.bucket.delete_if(&key, &|| self.lock.still(ticket)).map_err(|e| self.lost_or(ticket, r.err("cannot delete", e)))
     }
 
