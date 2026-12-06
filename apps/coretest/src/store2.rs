@@ -193,10 +193,11 @@ fn many(t: &mut T) {
     }
     t.check("pages: 20000 records", ok && s.count("r") == 20_000 && s.get("r", "r012345").and_then(|v| v.get("n").and_then(Value::as_u64)) == Some(12_345));
     let mut five = Vec::new();
-    let _ = s.scan("r", core::ops::Bound::Excluded("r010000"), |id, _| {
+    let r = s.scan("r", core::ops::Bound::Excluded("r010000"), |id, _| {
         five.push(String::from(id));
         five.len() < 5
     });
+    t.check("pages: a scan stopped by its callback is Ok", r.is_ok());
     t.eq("pages: a scan from an id", five, (10_001..10_006).map(|n| format!("r{:06}", n)).collect::<Vec<_>>());
     drop(s);
     let Some(s) = opened(t, &dir, Store::open_with(&dir, o)) else { return };
@@ -308,6 +309,7 @@ fn damaged(t: &mut T) {
     let path = data_of(&dir);
     let Some(at) = page_with(&path, b"r150") else {
         t.check("damaged: the page of a record", false);
+        rm(&dir);
         return;
     };
     let mut b = plat::read_file(&path).unwrap_or_default();
@@ -316,6 +318,7 @@ fn damaged(t: &mut T) {
     {
         let Ok(s) = Store::open_with(&dir, opts()) else {
             t.check("damaged: opens (the page is read later)", false);
+            rm(&dir);
             return;
         };
         t.check("damaged: check finds it", matches!(s.check(), Err(StoreError::Corrupt(_))) && s.damage().is_some());
@@ -552,9 +555,10 @@ fn view(t: &mut T) {
         }
         Ok::<(), StoreError>(())
     });
-    let (mut n, mut fine, mut put) = (0, true, false);
+    let (mut n, mut fine, mut put, mut seen) = (0, true, false, Vec::new());
     let r = s.scan("many", core::ops::Bound::Unbounded, |id, v| {
         n += 1;
+        seen.push(String::from(id));
         fine &= s.get("many", id).as_ref() == Some(v);
         if n == 300 {
             put = s.put("many", "m9999", rec(9)).is_ok();
@@ -563,7 +567,12 @@ fn view(t: &mut T) {
     });
     t.check("view: a put from a scan's callback", put && s.get("many", "m9999") == Some(rec(9)));
     // (a record written during the scan may or may not be seen)
-    t.check(&format!("view: a scan whose callback uses the store ({n} records)"), r.is_ok() && fine && (n == 1000 || n == 1001));
+    // every id once, in order; m9999 at the end or not at all
+    let mut want: Vec<String> = (0..1000u64).map(|i| format!("m{i:04}")).collect();
+    if seen.len() == 1001 {
+        want.push(String::from("m9999"));
+    }
+    t.check(&format!("view: a scan whose callback uses the store ({n} records)"), r.is_ok() && fine && seen == want);
     drop(s);
     rm(&dir);
 }

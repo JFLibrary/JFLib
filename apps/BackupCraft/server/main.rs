@@ -301,11 +301,14 @@ fn serve() -> i32 {
     if let Some(r) = &db.recovery().repaired {
         out(&format!("Datenbank repariert: {}\n", r));
     }
-    let set_up = db.get(ctx::C_META, "server").and_then(|v| v.get("setup").and_then(|x| x.as_bool())).unwrap_or(false);
-    // a record on a damaged page reads as missing: that must not pass for a server not set up,
-    // which may make new keys
-    if let Some(d) = db.damage() {
-        return fail(&format!("damaged store: {} (Datenbank {}; mit --repair wird gerettet, was sich lesen lässt)", d, plat::fs::join(&data, "db")));
+    // read so that a page that cannot be read is an error (Store::get gives None): it must not
+    // pass for a server not set up, which may make new keys
+    let mut set_up = false;
+    if let Err(e) = db.write(|view, _| {
+        set_up = view.get(ctx::C_META, "server")?.and_then(|v| v.get("setup").and_then(|x| x.as_bool())).unwrap_or(false);
+        Ok::<(), datastore::StoreError>(())
+    }) {
+        return fail(&format!("{} (Datenbank {}; mit --repair wird gerettet, was sich lesen lässt)", e, plat::fs::join(&data, "db")));
     }
     let keys = match Keys::load(&keydir, !set_up) {
         Ok(k) => k,

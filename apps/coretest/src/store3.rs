@@ -49,6 +49,9 @@ pub fn run(t: &mut T) {
     check_disk_slots(t);
     emptied_store(t);
     zeroed_slots_kept(t);
+    replaced_overflow(t);
+    repair_older_slot(t);
+    first_checkpoint_zeroed(t);
 }
 
 fn wal_of(dir: &str) -> String {
@@ -266,9 +269,9 @@ fn repair_other_key(t: &mut T) {
             let _ = s.put("c", &format!("{i}"), rec(i));
         }
     }
-    // the one meta page (the store's first): its magic damaged
+    // both meta pages (the store's first, in both slots): their magic damaged
     let path = data_of(&dir);
-    let _ = flip(&path, 0);
+    let _ = flip(&path, 0) && flip(&path, 4096);
     let (data, wal) = (plat::read_file(&path).unwrap_or_default(), plat::read_file(&wal_of(&dir)).unwrap_or_default());
     t.check("repair, other key: Key", matches!(Store::open_encrypted(&dir, Options { repair: true, ..opts() }, &k2), Err(StoreError::Key(_))));
     t.check("repair, other key: no file touched", plat::read_file(&path).unwrap_or_default() == data && plat::read_file(&wal_of(&dir)).unwrap_or_default() == wal && !has(&files_of(&dir), "data.bad"));
@@ -482,6 +485,7 @@ fn attach_checked(t: &mut T) {
     let Some(s) = opened(t, &dir, Store::open_with(&dir, opts())) else { return };
     if !s.put("c", "new", Value::object([("code", Value::string("C0010"))])).is_ok_and(|_| s.get("c", "new").is_some()) {
         t.check("attach: (a record written before the index is added)", false);
+        drop(s);
         rm(&dir);
         return;
     }
@@ -722,5 +726,79 @@ fn zeroed_slots_kept(t: &mut T) {
     t.check("zeroed slots: repair starts again from the log", s.as_ref().is_ok_and(|s| s.get("c", "late") == Some(rec(1)) && s.recovery().repaired.as_ref().is_some_and(|r| r.contains("data.bad.2"))));
     drop(s);
     t.check("zeroed slots: ... and keeps the file, the earlier data.bad untouched", plat::read_file(&plat::fs::join(&dir, "data.bad.2")).is_some_and(|k| k == b) && plat::read_file(&earlier).is_some_and(|e| e == b"an earlier repair"));
+    rm(&dir);
+}
+
+
+/// a long record (overflow pages) replaced by a short one since the checkpoint, its old chain
+/// damaged: a scan does not read the value nobody sees any more
+fn replaced_overflow(t: &mut T) {
+    let dir = tmp("store3-replaced-overflow");
+    {
+        let Some(s) = opened(t, &dir, Store::open_with(&dir, opts())) else { return };
+        let _ = s.put("c", "a", rec(1));
+        let _ = s.put("c", "big", Value::object([("s", Value::string("o".repeat(9000)))]));
+        let _ = s.put("c", "z", rec(3));
+        let _ = s.compact();
+    }
+    let path = data_of(&dir);
+    let b = plat::read_file(&path).unwrap_or_default();
+    let over = (2..b.len() / 4096).map(|p| p * 4096).find(|&p| b[p] == 3);
+    t.check("replaced overflow: (a page of the old chain damaged)", over.is_some_and(|at| flip(&path, at + 200)));
+    let Some(s) = opened(t, &dir, Store::open_with(&dir, opts())) else { return };
+    t.check("replaced overflow: (replaced by a short value)", s.put("c", "big", rec(2)).is_ok());
+    let mut seen = Vec::new();
+    let r = s.scan("c", core::ops::Bound::Unbounded, |id, v| {
+        seen.push((String::from(id), v.clone()));
+        true
+    });
+    t.check("replaced overflow: a scan sees the new value", r.is_ok() && seen == [(String::from("a"), rec(1)), (String::from("big"), rec(2)), (String::from("z"), rec(3))]);
+    let mut n = 0;
+    let r = s.write(|view, _| {
+        view.scan("c", core::ops::Bound::Unbounded, |_, _| {
+            n += 1;
+            true
+        })
+    });
+    t.check("replaced overflow: ... a view's scan too, no damage", r.is_ok() && n == 3 && s.damage().is_none());
+    drop(s);
+    rm(&dir);
+}
+
+/// an open with repair also writes over a damaged older meta slot: check() is clean after it
+fn repair_older_slot(t: &mut T) {
+    let dir = tmp("store3-repair-older");
+    {
+        let Some(s) = opened(t, &dir, Store::open_with(&dir, opts())) else { return };
+        let _ = s.put("c", "a", rec(1));
+        let _ = s.compact();
+        let _ = s.put("c", "b", rec(2));
+        let _ = s.compact();
+    }
+    // generations 1 (both slots), 2 (slot 1), 3 (slot 0): the older one damaged
+    let _ = flip(&data_of(&dir), 4096 + 40);
+    let s = Store::open_with(&dir, Options { repair: true, ..opts() });
+    t.check("repair, older slot: repaired, and check() clean after it", s.as_ref().is_ok_and(|s| s.recovery().repaired.is_some() && s.count("c") == 2 && s.check().is_ok()));
+    drop(s);
+    rm(&dir);
+}
+
+/// the first checkpoint's slot zeroed: the slot beside it holds the new store's empty first
+/// meta page, and taking that would lose the checkpoint -- Corrupt
+fn first_checkpoint_zeroed(t: &mut T) {
+    let dir = tmp("store3-first-zeroed");
+    {
+        let Some(s) = opened(t, &dir, Store::open_with(&dir, opts())) else { return };
+        let _ = s.put("c", "a", rec(1));
+        let _ = s.compact();
+    }
+    // generation 2, the first checkpoint, in slot 1
+    let path = data_of(&dir);
+    let mut b = plat::read_file(&path).unwrap_or_default();
+    if b.len() >= 8192 {
+        b[4096..8192].fill(0);
+    }
+    let _ = plat::write_file(&path, &b);
+    t.check("first checkpoint zeroed: refused", matches!(Store::open_with(&dir, opts()), Err(StoreError::Corrupt(_))));
     rm(&dir);
 }

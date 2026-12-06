@@ -141,8 +141,10 @@ check (in the clear xxHash64, twice, which finds damage and pages from another t
 deliberate change; the tag of a sealed page, which finds that too): a damaged page, and one put
 back from an earlier state, are found when they are read. Opening reads the newest meta page, the
 catalog and the free list and replays the frames after the meta page, so its time grows with the
-number of collections and indexes and with the log (bounded by the checkpoint size), not with the
-records.
+number of collections and indexes, the length of the free list and the log (which a checkpoint
+empties once it passes its threshold; a checkpoint that failed leaves it longer), not with the
+records. A new store writes its first meta page into both slots: an empty slot beside a valid one
+is damage, or a first open that was cut off (then there is no `wal.log` yet).
 
 A frame torn by a crash at the very end of the log is cut off; other damage in the log stops the
 open with `StoreError::Corrupt`, unless `Options::repair` allows cutting the log at the damage. A

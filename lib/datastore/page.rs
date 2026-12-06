@@ -8,7 +8,8 @@
 //               the page (damage and pages from another time, not a deliberate change: anyone
 //               could compute a hash again; BLAKE3 took 20 us a page), sealed: the tag.  Page 0
 //               is "none": a meta slot is never a page of a tree
-//   meta slot   pages 0 and 1, written in turn; open takes the valid one with the higher
+//   meta slot   pages 0 and 1, written in turn (the first meta page of a file into both); open
+//               takes the valid one with the higher
 //               generation
 //               plain:  "JFS1" | body | BLAKE3("JFS1" | body)
 //               sealed: "JFE1" | key id:16 | generation:u64 | seq:u64 | nonce:24 | sealed(body),
@@ -371,8 +372,9 @@ impl Pager {
                 }
             }
         }
-        // both slots are written from generation 2 on: an empty one then was emptied
-        if empty && best.as_ref().is_some_and(|(m, _)| m.generation >= 2) {
+        // both slots are written from the first meta page on: an empty one beside a valid one
+        // was emptied, or the first meta page was cut off (lib.rs tells by wal.log)
+        if empty && best.is_some() {
             claims = claims.max(Some((u64::MAX, None)));
         }
         match (best, key_err) {
@@ -514,10 +516,14 @@ impl Pager {
         Ok(())
     }
 
-    /// make the file a new, empty store: generation 1, seq 0, no trees
+    /// make the file a new, empty store: generation 1, seq 0, no trees -- in both slots (slot 1
+    /// first), so that a slot is empty only in a file whose first meta page was cut off
     pub fn create(&mut self) -> StoreResult<()> {
         self.blank()?;
-        self.write_meta(&Meta { generation: 1, seq: 0, pages: 2, catalog: None, free: None })
+        let m = Meta { generation: 1, seq: 0, pages: 2, catalog: None, free: None };
+        self.slot = 0;
+        self.write_meta(&m)?;
+        self.write_meta(&m)
     }
 
     /// empty the file and leave both meta slots empty: it holds no store until the first commit
@@ -545,14 +551,13 @@ impl Pager {
         self.cache.clear();
     }
 
-    /// what is wrong with the meta slots on the disk now (an empty slot is fine only as the
-    /// other one of a store at generation 1)
+    /// what is wrong with the meta slots on the disk now (an empty one too: both are written
+    /// from the first meta page on)
     pub fn check_meta(&self, out: &mut Faults) {
         for slot in 0..2u32 {
             match self.read_raw(slot) {
                 Ok(b) => match self.parse_meta(&b) {
                     Ok(Some(_)) => {}
-                    Ok(None) if b.iter().all(|&x| x == 0) && slot != self.slot && self.generation <= 1 => {}
                     Ok(None) => out.lost.push(format!("{}: meta slot {} does not check out", self.path, slot)),
                     Err(e) => out.lost.push(format!("{}: meta slot {}: {}", self.path, slot, e)),
                 },
@@ -615,7 +620,8 @@ impl Pager {
         })();
         match r {
             Ok(()) => Ok(None),
-            Err(e) if lenient => {
+            // (an I/O error ends the open: an open again reads the free list)
+            Err(e @ StoreError::Corrupt(_)) if lenient => {
                 self.free = Runs::default();
                 self.chain.clear();
                 self.free_root = None;
@@ -765,11 +771,16 @@ impl Pager {
             next = Some(self.write(ids[j], &c)?);
         }
         self.sync()?;
-        if let Err(e) = self.write_meta(&Meta { generation: self.generation + 1, seq, pages, catalog, free: next }) {
-            // written in part, or written and not synced: the disk may hold it all the same,
-            // and the pages it uses must stay as they are
-            self.broken = true;
-            return Err(e);
+        let meta = Meta { generation: self.generation + 1, seq, pages, catalog, free: next };
+        // the first meta page of a blank file goes into both slots (as create's)
+        let first = self.generation == 0;
+        for _ in 0..1 + first as usize {
+            if let Err(e) = self.write_meta(&meta) {
+                // written in part, or written and not synced: the disk may hold it all the
+                // same, and the pages it uses must stay as they are
+                self.broken = true;
+                return Err(e);
+            }
         }
         // durable: the pages released are free now, the end of the file goes
         let before = self.pages.max(ids.iter().map(|i| i + 1).max().unwrap_or(0));

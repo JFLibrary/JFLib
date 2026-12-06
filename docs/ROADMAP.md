@@ -3026,7 +3026,7 @@ Crates, die einer JF-App folgen:
   `Index::field` steht mit dem Pfad im Katalog und wird ab jedem Öffnen ohne `add_index` gepflegt, `Index::by` mit
   einer Version (`Index::version`); ein neuer Index wird in Stücken gebaut. Die Closure von `write` liest über
   eine `View` statt `&Data` (bricht die API); neu sind `scan` (in Stücken, ohne die Sperre dazwischen),
-  `vacuum`, `check`, `damage` und `Options::cache_bytes`. Eine beschädigte Seite lassen die Leser aus, `damage()`
+  `vacuum`, `check`, `damage` und `Options::cache_bytes`. Eine beschädigte Seite lassen die Leser aus (`scan` endet dort mit `Corrupt`), `damage()`
   nennt sie, Commits werden abgelehnt, bis ein Öffnen mit `repair` den lesbaren Rest rettet. Eine beschädigte
   neueste Meta-Seite gilt nur dann als Absturz beim Schreiben, wenn das WAL lückenlos an die vorige anschließt,
   sonst `Corrupt` (ein stilles Zurückfallen auf die vorige fand der erste Testlauf). Ein Speicher von 0.2 wird
@@ -3055,7 +3055,7 @@ Crates, die einer JF-App folgen:
   nicht. Ein Meta-Write ohne Sync, ein nicht dauerhaft geleertes Log oder eine
   nach dem Umbenennen nicht wieder geöffnete Seitendatei sperren jetzt weitere Writes bis zum nächsten Öffnen
   (ohne Fehlerinjektion in `plat` nicht testbar).
-  Geprüft in `coretest --only datastore` (245, unter Wine 240: fünf Checks schreiben in eine offene Datei; ein Zufallsmodell gegen eine `BTreeMap` mit
+  Geprüft in `coretest --only datastore` (252, unter Wine 247: fünf Checks schreiben in eine offene Datei; ein Zufallsmodell gegen eine `BTreeMap` mit
   Teilen, Zusammenlegen, Überlaufseiten, kleinen Checkpoints und Wiederöffnen, im Klartext und versiegelt;
   20 000 Datensätze und einer zu 3 MiB; Meta-Slots, beschädigte und alte Seiten, Umwandlung, `vacuum`; das
   Index-Zufallsmodell über Wiederöffnen), mit `tools/ds_crash.py` (430 Kills unter Linux, im Klartext und

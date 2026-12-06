@@ -46924,7 +46924,7 @@ for logs that grow without bound (audit, session logs)
 
   Store::open(dir) / open_with(dir, Options) -> Result<Store, StoreError>
   get(coll, id) / list(coll) / count(coll) / ids(coll) / filter / scan   (copies of the values)
-  write(|view, tx| { view.get(..)?; tx.put(coll, id, v); tx.delete(coll, id); }) -> Result<seq>
+  write(|view, tx| { view.get(..)?; tx.put(coll, id, v); tx.delete(coll, id); Ok(()) }) -> Result<seq>
   update(coll, id, |v| ...)                                     read-modify-write in one txn
   compact() / vacuum() / check()                                checkpoint now / rewrite the
                                 page file compactly / read every page

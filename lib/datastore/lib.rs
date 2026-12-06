@@ -5,7 +5,7 @@
 //
 //   Store::open(dir) / open_with(dir, Options) -> Result<Store, StoreError>
 //   get(coll, id) / list(coll) / count(coll) / ids(coll) / filter / scan   (copies of the values)
-//   write(|view, tx| { view.get(..)?; tx.put(coll, id, v); tx.delete(coll, id); }) -> Result<seq>
+//   write(|view, tx| { view.get(..)?; tx.put(coll, id, v); tx.delete(coll, id); Ok(()) }) -> Result<seq>
 //   update(coll, id, |v| ...)                                     read-modify-write in one txn
 //   compact() / vacuum() / check()                                checkpoint now / rewrite the
 //                                 page file compactly / read every page
@@ -330,7 +330,11 @@ impl Coll {
         }
         let range = self.over.range::<str, _>((lo, hi));
         let mut it: Box<dyn Iterator<Item = (&[u8], Option<&[u8]>)>> = if w.rev { Box::new(range.rev().map(conv)) } else { Box::new(range.map(conv)) };
-        btree::merged(pg, self.root, lo.map(str::as_bytes), hi.map(str::as_bytes), w, &mut *it, &mut |k: &[u8], v: &[u8]| match (core::str::from_utf8(k), core::str::from_utf8(v)) {
+        // a long value of the tree that the overlay replaces is not read
+        let over = &self.over;
+        let replaced = |k: &[u8]| core::str::from_utf8(k).is_ok_and(|id| over.contains_key(id));
+        let mut inner = Walk { rev: w.rev, values: w.values, lost: w.lost.as_deref_mut(), skip: Some(&replaced) };
+        btree::merged(pg, self.root, lo.map(str::as_bytes), hi.map(str::as_bytes), &mut inner, &mut *it, &mut |k: &[u8], v: &[u8]| match (core::str::from_utf8(k), core::str::from_utf8(v)) {
             (Ok(id), Ok(t)) => f(id, t),
             _ => Err(corrupt("a record that is no UTF-8")),
         })
@@ -457,7 +461,7 @@ impl State {
         let mut out = Vec::new();
         let (mut bytes, mut full) = (0usize, false);
         let r = match colls.get(coll) {
-            Some(c) => c.walk(pager, from, Bound::Unbounded, &mut Walk { rev: false, values: true, lost: None }, &mut |id, t| {
+            Some(c) => c.walk(pager, from, Bound::Unbounded, &mut Walk { rev: false, values: true, lost: None, skip: None }, &mut |id, t| {
                 out.push((String::from(id), parse(t)?));
                 bytes += id.len() + t.len();
                 full = out.len() >= SCAN_CHUNK || bytes >= SCAN_BYTES;
@@ -472,7 +476,7 @@ impl State {
         let State { pager, colls, .. } = self;
         let mut out = Vec::new();
         let r = match colls.get(coll) {
-            Some(c) => c.walk(pager, Bound::Unbounded, Bound::Unbounded, &mut Walk { rev: false, values: false, lost: None }, &mut |id, _| {
+            Some(c) => c.walk(pager, Bound::Unbounded, Bound::Unbounded, &mut Walk { rev: false, values: false, lost: None, skip: None }, &mut |id, _| {
                 out.push(String::from(id));
                 Ok(true)
             }),
@@ -487,7 +491,7 @@ impl State {
         let State { pager, colls, damage, .. } = self;
         let Some(c) = colls.get(coll) else { return };
         let mut lost = Vec::new();
-        let r = c.walk(pager, Bound::Unbounded, Bound::Unbounded, &mut Walk { rev: false, values, lost: Some(&mut lost) }, &mut |id, t| Ok(f(id, t)));
+        let r = c.walk(pager, Bound::Unbounded, Bound::Unbounded, &mut Walk { rev: false, values, lost: Some(&mut lost), skip: None }, &mut |id, t| Ok(f(id, t)));
         // (an I/O error ends the walk with what was read before it, and refuses no commit)
         if let Err(e @ StoreError::Corrupt(_)) = r {
             lost.push(e.to_string());
@@ -562,7 +566,8 @@ impl State {
         }
         let State { pager, colls, damage, .. } = self;
         let mut seen = |r: StoreResult<()>| match r {
-            Err(e) if lenient => {
+            // (an I/O error ends the open: an open again replays the same frames)
+            Err(e @ StoreError::Corrupt(_)) if lenient => {
                 damage.get_or_insert_with(|| e.to_string());
                 Ok(())
             }
@@ -939,7 +944,7 @@ fn chunk(pg: &mut Pager, root: Option<Ptr>, after: Option<&[u8]>) -> StoreResult
     let mut out = Vec::new();
     let mut bytes = 0;
     let lo = after.map_or(Bound::Unbounded, Bound::Excluded);
-    btree::scan(pg, root, lo, Bound::Unbounded, &mut Walk { rev: false, values: true, lost: None }, &mut |k: &[u8], v: &[u8]| {
+    btree::scan(pg, root, lo, Bound::Unbounded, &mut Walk { rev: false, values: true, lost: None, skip: None }, &mut |k: &[u8], v: &[u8]| {
         bytes += k.len() + v.len();
         out.push((k.to_vec(), v.to_vec()));
         Ok(out.len() < CHUNK_RECS && bytes < CHUNK_BYTES)
@@ -974,7 +979,7 @@ fn build_tree(pg: &mut Pager, src: Option<Ptr>, def: &Index, label: &str) -> Sto
                     let lo = index::fwd_key(e, "");
                     let mut hi = lo.clone();
                     hi.push(0xFF);
-                    btree::scan(pg, root, Bound::Included(&lo), Bound::Excluded(&hi), &mut Walk { rev: false, values: false, lost: None }, &mut |k: &[u8], _: &[u8]| {
+                    btree::scan(pg, root, Bound::Included(&lo), Bound::Excluded(&hi), &mut Walk { rev: false, values: false, lost: None, skip: None }, &mut |k: &[u8], _: &[u8]| {
                         other = index::fwd_id(k).map(String::from);
                         Ok(false)
                     })?;
@@ -1024,7 +1029,7 @@ fn copy_records(pg: &mut Pager, c: &Coll, np: &mut Pager, mut lost: Option<&mut 
         let mut part: Vec<Change> = Vec::new();
         let mut bytes = 0;
         let lo = after.as_deref().map_or(Bound::Unbounded, Bound::Excluded);
-        let mut w = Walk { rev: false, values: true, lost: lost.as_deref_mut() };
+        let mut w = Walk { rev: false, values: true, lost: lost.as_deref_mut(), skip: None };
         c.walk(pg, lo, Bound::Unbounded, &mut w, &mut |id, t| {
             bytes += id.len() + t.len();
             part.push((id.as_bytes().to_vec(), Some(t.as_bytes().to_vec())));
@@ -1051,6 +1056,8 @@ fn copy_all(st: &mut State, np: &mut Pager, tolerant: bool, lost: &mut Vec<Strin
                 (_, false) => Some(copy_tree(pager, ix.root, np)?),
                 (Some(def), true) => match build_tree(np, root, def, &format!("{}.{}", name, iname)) {
                     Ok(r) => Some(r),
+                    // (an I/O error drops data.new: no index is lost to a read that may pass)
+                    Err(e @ StoreError::Io(_)) => return Err(e),
                     Err(e) => {
                         lost.push(format!("index {}.{}: {}", name, iname, e));
                         None
@@ -1151,7 +1158,7 @@ fn rewrite(st: &mut State, dir: &str, opts: &Options, keys: Option<Keys>, tolera
 /// could not be read goes there)
 fn load_catalog(pg: &mut Pager, root: Option<Ptr>, lost: Option<&mut Vec<String>>) -> StoreResult<BTreeMap<String, Coll>> {
     let mut entries = Vec::new();
-    btree::scan(pg, root, Bound::Unbounded, Bound::Unbounded, &mut Walk { rev: false, values: true, lost }, &mut |k: &[u8], v: &[u8]| {
+    btree::scan(pg, root, Bound::Unbounded, Bound::Unbounded, &mut Walk { rev: false, values: true, lost, skip: None }, &mut |k: &[u8], v: &[u8]| {
         entries.push((k.to_vec(), v.to_vec()));
         Ok(true)
     })?;
@@ -1489,7 +1496,8 @@ impl Store {
         // a newer meta page that does not check out: a crash while it was written leaves the log
         // that goes on from the one before; without such a log the newer one held more (an older
         // meta page would be a silent rollback)
-        if suspect && payloads.is_empty() {
+        // (without wal.log the first meta page of the store was cut off: nothing was committed)
+        if suspect && payloads.is_empty() && had_wal {
             if !opts.repair {
                 return Err(StoreError::Corrupt(format!("the newest meta page of {} is damaged (open with repair to use the one before)", DATA_FILE)));
             }
@@ -1510,11 +1518,17 @@ impl Store {
             rec.frames_replayed += 1;
         }
         if opts.repair {
+            // the meta slots: a damaged one is written over by the meta page of settle below
+            let mut slots = Faults::default();
+            st.pager.check_meta(&mut slots);
             let mut faults = Faults::default();
             st.verify(&mut faults);
-            if let Some(e) = faults.io {
+            if let Some(e) = slots.io.or(faults.io) {
                 // a read that failed is no damage to cut away
                 return Err(e);
+            }
+            if !slots.lost.is_empty() && rec.repaired.is_none() {
+                rec.repaired = Some(slots.lost.join("; "));
             }
             let mut found = faults.lost;
             // what the catalog and the replay could not read (verify finds most of it again)

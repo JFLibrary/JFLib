@@ -251,6 +251,9 @@ pub(crate) struct Walk<'a> {
     pub values: bool,
     /// skip what cannot be read and name it here, instead of failing
     pub lost: Option<&'a mut Vec<String>>,
+    /// keys whose long value is not read (the overlay replaces them: a damaged chain of a value
+    /// no reader sees is no damage to report)
+    pub skip: Option<&'a dyn Fn(&[u8]) -> bool>,
 }
 
 impl Walk<'_> {
@@ -318,7 +321,7 @@ fn walk(pg: &mut Pager, p: Ptr, lo: &Bound<&[u8]>, hi: &Bound<&[u8]>, w: &mut Wa
                 let owned;
                 let v: &[u8] = match leaf_val(&c, i) {
                     VRef::In(b) => b,
-                    VRef::Over(len, op) if w.values => match read_over(pg, op, len) {
+                    VRef::Over(len, op) if w.values && !w.skip.is_some_and(|s| s(leaf_key(&c, i))) => match read_over(pg, op, len) {
                         Ok(b) => {
                             owned = b;
                             &owned

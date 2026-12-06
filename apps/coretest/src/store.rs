@@ -17,8 +17,15 @@ use datastore::{Index, Journal, Key, Options, Order, Store, StoreError};
 
 use crate::T;
 
+/// a folder for one check: a name no other run holds (a folder already there is not taken)
 pub(crate) fn tmp(name: &str) -> String {
-    plat::fs::join(&plat::temp_dir().unwrap_or_else(|| String::from(".")), &format!("coretest-{}-{}", name, plat::random_u64() % 1_000_000_000))
+    let base = plat::temp_dir().unwrap_or_else(|| String::from("."));
+    loop {
+        let p = plat::fs::join(&base, &format!("coretest-{}-{}", name, plat::random_u64() % 1_000_000_000));
+        if plat::fs::stat(&p).is_none() {
+            return p;
+        }
+    }
 }
 
 /// a store a check goes on with: one that does not open is a failed check, and its folder goes
@@ -27,7 +34,10 @@ pub(crate) fn opened(t: &mut T, dir: &str, r: Result<Store, StoreError>) -> Opti
         Ok(s) => Some(s),
         Err(e) => {
             t.check(&format!("open {dir} ({e})"), false);
-            rm(dir);
+            // (a folder another process holds is not this check's to remove)
+            if e != StoreError::Locked {
+                rm(dir);
+            }
             None
         }
     }
@@ -433,7 +443,8 @@ fn index_model(t: &mut T) {
             }
         }
         let check = |field: &str, k: u64| {
-            let by_index = s.find("r", field, &Key::from(k)).map(|r| ids_of(&r)).unwrap_or_default();
+            // (an error is no empty answer: it never equals the scan)
+            let Ok(by_index) = s.find("r", field, &Key::from(k)).map(|r| ids_of(&r)) else { return false };
             let by_scan = ids_of(&s.filter("r", |_, v| match v.get(field) {
                 Some(Value::Array(a)) => a.iter().any(|e| e.as_u64() == Some(k)),
                 Some(e) => e.as_u64() == Some(k),
@@ -457,7 +468,8 @@ fn index_model(t: &mut T) {
     }
     // (the last round ended with a reopen: the answers once more, from the page file)
     let check = |field: &str, k: u64| {
-        let by_index = s.find("r", field, &Key::from(k)).map(|r| ids_of(&r)).unwrap_or_default();
+        // (an error is no empty answer: it never equals the scan)
+            let Ok(by_index) = s.find("r", field, &Key::from(k)).map(|r| ids_of(&r)) else { return false };
         let by_scan = ids_of(&s.filter("r", |_, v| match v.get(field) {
             Some(Value::Array(a)) => a.iter().any(|e| e.as_u64() == Some(k)),
             Some(e) => e.as_u64() == Some(k),

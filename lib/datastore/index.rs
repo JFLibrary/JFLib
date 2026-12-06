@@ -428,7 +428,7 @@ impl IdxState {
         } else {
             Box::new(over.map(|(k, &t)| (&k[..], t.then_some(&[][..]))))
         };
-        btree::merged(pg, self.root, lo, hi, &mut Walk { rev, values: false, lost: None }, &mut *it, &mut |k: &[u8], _: &[u8]| Ok(f(k)))
+        btree::merged(pg, self.root, lo, hi, &mut Walk { rev, values: false, lost: None, skip: None }, &mut *it, &mut |k: &[u8], _: &[u8]| Ok(f(k)))
     }
 
     /// visit the ids that have the encoded key e now; f(id) -> go on
