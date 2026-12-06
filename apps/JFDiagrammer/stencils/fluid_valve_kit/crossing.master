@@ -1,0 +1,122 @@
+# Erzeugt von stencils/make_mech.py (JD41) -- nicht von Hand ändern.
+# Leitungskreuzung (ISO 1219-1): zwei Linien 20 mm, verbunden mit vollem Punkt Ø 2 mm (Kontextmenü); vier
+# Verbindungspunkte an den Enden.  Visio: Verbind./Kreuzung.
+master: Line crossing
+name.de: Leitungskreuzung
+name.en: Line crossing
+name.es: Cruce de líneas
+name.it: Incrocio di linee
+name.fr: Croisement de conduites
+prompt.de: Kreuzung zweier Leitungen nach ISO 1219-1, ohne oder mit Verbindung; kleben Sie die Leitungen an die vier Enden. Varianten im Kontextmenü.
+prompt.en: Crossing of two lines to ISO 1219-1, without or with a connection; glue the lines to the four ends. Variants in the context menu.
+prompt.es: Cruce de dos líneas según ISO 1219-1, sin o con unión; pegue las líneas a los cuatro extremos. Variantes en el menú contextual.
+prompt.it: Incrocio di due linee secondo ISO 1219-1, senza o con collegamento; incolla le linee alle quattro estremità. Varianti nel menu contestuale.
+prompt.fr: Croisement de deux conduites selon l'ISO 1219-1, sans ou avec jonction ; collez les conduites aux quatre extrémités. Variantes dans le menu contextuel.
+keywords.de: Kreuzung, Leitungskreuzung, Verbindung, Abzweig, Knoten, Leitung, ISO 1219
+keywords.en: crossing, line crossing, connection, junction, node, line, ISO 1219
+keywords.es: cruce, cruce de líneas, unión, derivación, nodo, ISO 1219
+keywords.it: incrocio, incrocio di linee, collegamento, derivazione, nodo, ISO 1219
+keywords.fr: croisement, croisement de conduites, jonction, dérivation, nœud, ISO 1219
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 20 mm
+Width.us = 0.8 in
+Height = 20 mm
+Height.us = 0.8 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# Gruppe mit den Teilen Cover/Ink: ein Klick nimmt das ganze Symbol, die eigene Geometrie liegt dahinter
+SelectMode = 0
+DisplayMode = 1
+# die Beschriftung neben dem Symbol, aufrecht; die Breite mit Spielraum für die fette Schrift
+# mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Fluid;Line"
+Connected:  Value = IF(Prop.Connected,1,0)
+
+[Property]
+Connected:  Type = 3
+        Label.de = "Verbunden"
+        Label.en = "Connected"
+        Label.es = "Conectadas"
+        Label.it = "Collegate"
+        Label.fr = "Reliées"
+        Prompt.de = "Ja: die Leitungen sind an der Kreuzung verbunden (voller Punkt)"
+        Prompt.en = "Yes: the lines are connected at the crossing (solid dot)"
+        Prompt.es = "Sí: las líneas están unidas en el cruce (punto lleno)"
+        Prompt.it = "Sì: le linee sono collegate all'incrocio (punto pieno)"
+        Prompt.fr = "Oui : les conduites sont reliées au croisement (point plein)"
+        Value = FALSE
+
+[Actions]
+Connected:  Action = SETF(GETREF(Prop.Connected),NOT(Prop.Connected))
+        Checked = User.Connected=1
+        Menu.de = "Verbunden"
+        Menu.en = "Connected"
+        Menu.es = "Conectadas"
+        Menu.it = "Collegate"
+        Menu.fr = "Reliées"
+
+[Controls]
+Row_1:  X = Width+1 mm+0.5*(ABS(SIN(Angle))*TxtHeight+ABS(COS(Angle))*TxtWidth); Y = Height*0.5
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*0.5
+LineTo  X = Width; Y = Height*0.5
+MoveTo  X = Width*0.5; Y = 0
+LineTo  X = Width*0.5; Y = Height
+
+[Part Ink]
+
+[Shape]
+# fest in der Linienfarbe des Symbols (Pfeilspitzen, Punkte, volle Flächen der Norm)
+LineColor = Sheet.1!LineColor
+LineWeight = Sheet.1!LineWeight
+LinePattern = 1
+FillForegnd = Sheet.1!LineColor
+FillBkgnd = Sheet.1!LineColor
+FillPattern = 1
+FillForegndTrans = 0%
+ShdwPattern = 0
+LockTextEdit = 1
+
+[Geometry]
+NoShow = NOT(Sheet.1!User.Connected=1)
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width*0.55; B = Height*0.5; C = Width*0.5; D = Height*0.55

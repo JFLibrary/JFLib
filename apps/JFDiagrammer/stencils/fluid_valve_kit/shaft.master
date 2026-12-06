@@ -1,0 +1,174 @@
+# Erzeugt von stencils/make_mech.py (JD41) -- nicht von Hand ändern.
+# Welle (ISO 1219-1): Doppellinie (1,6 mm Abstand), Drehrichtung als Bogenpfeil quer darüber (Kontextmenü);
+# Verbindungspunkte an den Enden.  Visio: Schaft.
+master: Shaft
+name.de: Welle
+name.en: Shaft
+name.es: Eje
+name.it: Albero
+name.fr: Arbre
+prompt.de: Welle nach ISO 1219-1: mechanische Verbindung als Doppellinie, etwa zwischen Motor und Pumpe. Varianten im Kontextmenü.
+prompt.en: Shaft to ISO 1219-1: a mechanical connection as a double line, e.g. between motor and pump. Variants in the context menu.
+prompt.es: Eje según ISO 1219-1: unión mecánica como doble línea, p. ej. entre motor y bomba. Variantes en el menú contextual.
+prompt.it: Albero secondo ISO 1219-1: collegamento meccanico come doppia linea, ad es. tra motore e pompa. Varianti nel menu contestuale.
+prompt.fr: Arbre selon l'ISO 1219-1 : liaison mécanique en double trait, par ex. entre moteur et pompe. Variantes dans le menu contextuel.
+keywords.de: Welle, Antriebswelle, Schaft, mechanische Verbindung, Drehrichtung, ISO 1219
+keywords.en: shaft, drive shaft, mechanical connection, rotation, ISO 1219
+keywords.es: eje, árbol de transmisión, unión mecánica, sentido de giro, ISO 1219
+keywords.it: albero, albero di trasmissione, collegamento meccanico, senso di rotazione, ISO 1219
+keywords.fr: arbre, arbre d'entraînement, liaison mécanique, sens de rotation, ISO 1219
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 30 mm
+Width.us = 1.2 in
+Height = 10 mm
+Height.us = 0.4 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# Gruppe mit den Teilen Cover/Ink: ein Klick nimmt das ganze Symbol, die eigene Geometrie liegt dahinter
+SelectMode = 0
+DisplayMode = 1
+# die Beschriftung neben dem Symbol, aufrecht; die Breite mit Spielraum für die fette Schrift
+# mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Fluid;Line"
+Rotation:  Value = MAX(0,LOOKUP(Prop.Rotation,Prop.Rotation.Format))
+
+[Property]
+Rotation:  Type = 1
+        Label.de = "Drehrichtung"
+        Label.en = "Rotation"
+        Label.es = "Sentido de giro"
+        Label.it = "Senso di rotazione"
+        Label.fr = "Sens de rotation"
+        Prompt.de = "Ein Drehpfeil über der Welle: keiner, eine Richtung oder beide Richtungen"
+        Prompt.en = "A rotation arrow across the shaft: none, one direction or both directions"
+        Prompt.es = "Una flecha de giro sobre el eje: ninguna, un sentido o ambos"
+        Prompt.it = "Una freccia di rotazione sull'albero: nessuna, un senso o entrambi"
+        Prompt.fr = "Une flèche de rotation sur l'arbre : aucune, un sens ou les deux"
+        Format.de = "Ohne;Eine Richtung;Beide Richtungen"
+        Format.en = "None;One direction;Both directions"
+        Format.es = "Ninguno;Un sentido;Ambos sentidos"
+        Format.it = "Nessuno;Un senso;Entrambi i sensi"
+        Format.fr = "Aucun;Un sens;Les deux sens"
+        Value = INDEX(0,Prop.Rotation.Format)
+
+[Actions]
+Rotation:  Action = 0
+        Menu.de = "Drehrichtung"
+        Menu.en = "Rotation"
+        Menu.es = "Sentido de giro"
+        Menu.it = "Senso di rotazione"
+        Menu.fr = "Sens de rotation"
+Rotation0:  Action = SETF(GETREF(Prop.Rotation),"INDEX(0,Prop.Rotation.Format)")
+        Checked = User.Rotation=0; FlyoutChild = TRUE
+        Menu.de = "Ohne"
+        Menu.en = "None"
+        Menu.es = "Ninguno"
+        Menu.it = "Nessuno"
+        Menu.fr = "Aucun"
+Rotation1:  Action = SETF(GETREF(Prop.Rotation),"INDEX(1,Prop.Rotation.Format)")
+        Checked = User.Rotation=1; FlyoutChild = TRUE
+        Menu.de = "Eine Richtung"
+        Menu.en = "One direction"
+        Menu.es = "Un sentido"
+        Menu.it = "Un senso"
+        Menu.fr = "Un sens"
+Rotation2:  Action = SETF(GETREF(Prop.Rotation),"INDEX(2,Prop.Rotation.Format)")
+        Checked = User.Rotation=2; FlyoutChild = TRUE
+        Menu.de = "Beide Richtungen"
+        Menu.en = "Both directions"
+        Menu.es = "Ambos sentidos"
+        Menu.it = "Entrambi i sensi"
+        Menu.fr = "Les deux sens"
+
+[Controls]
+Row_1:  X = Width*0.5; Y = Height+1 mm+0.5*(ABS(SIN(Angle))*TxtWidth+ABS(COS(Angle))*TxtHeight)
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*0.42
+LineTo  X = Width; Y = Height*0.42
+MoveTo  X = 0; Y = Height*0.58
+LineTo  X = Width; Y = Height*0.58
+
+[Geometry]
+NoShow = NOT(User.Rotation=1)
+NoFill = TRUE
+MoveTo  X = Width*0.45; Y = Height*0.08
+EllipticalArcTo  X = Width*0.45; Y = Height*0.92; A = Width*(8/15); B = Height*0.5; C = 0 deg; D = Width/Height*(1/3)
+
+[Geometry]
+NoShow = NOT(User.Rotation=2)
+NoFill = TRUE
+MoveTo  X = Width*0.45; Y = Height*0.08
+EllipticalArcTo  X = Width*0.45; Y = Height*0.92; A = Width*(8/15); B = Height*0.5; C = 0 deg; D = Width/Height*(1/3)
+
+[Part Ink]
+
+[Shape]
+# fest in der Linienfarbe des Symbols (Pfeilspitzen, Punkte, volle Flächen der Norm)
+LineColor = Sheet.1!LineColor
+LineWeight = Sheet.1!LineWeight
+LinePattern = 1
+FillForegnd = Sheet.1!LineColor
+FillBkgnd = Sheet.1!LineColor
+FillPattern = 1
+FillForegndTrans = 0%
+ShdwPattern = 0
+LockTextEdit = 1
+
+[Geometry]
+NoShow = NOT(Sheet.1!User.Rotation=1)
+MoveTo  X = Width*0.45; Y = Height*0.92
+LineTo  X = Width*0.5044; Y = Height*0.7177
+LineTo  X = Width*0.5362; Y = Height*0.8935
+LineTo  X = Width*0.45; Y = Height*0.92
+
+[Geometry]
+NoShow = NOT(Sheet.1!User.Rotation=2)
+MoveTo  X = Width*0.45; Y = Height*0.92
+LineTo  X = Width*0.5044; Y = Height*0.7177
+LineTo  X = Width*0.5362; Y = Height*0.8935
+LineTo  X = Width*0.45; Y = Height*0.92
+
+[Geometry]
+NoShow = NOT(Sheet.1!User.Rotation=2)
+MoveTo  X = Width*0.45; Y = Height*0.08
+LineTo  X = Width*0.5362; Y = Height*0.1065
+LineTo  X = Width*0.5044; Y = Height*0.2823
+LineTo  X = Width*0.45; Y = Height*0.08

@@ -1,0 +1,186 @@
+# Erzeugt von stencils/make_mech.py (JD41) -- nicht von Hand ändern.
+# Drosselventil (ISO 1219-1): Drossel (zwei Bögen) oder Blende (zwei Spitzen) auf der durchgehenden Leitung,
+# einstellbar mit dem Schrägpfeil (Kontextmenü, voreingestellt nicht einstellbar).  Visio: Reduzierve…
+master: Throttle valve
+name.de: Drosselventil
+name.en: Throttle valve
+name.es: Válvula de estrangulación
+name.it: Valvola di strozzamento
+name.fr: Valve d'étranglement
+prompt.de: Drosselventil nach ISO 1219-1: drosselt den Durchfluss in beiden Richtungen; setzt sich in die Leitung, auf die es fällt. Varianten im Kontextmenü.
+prompt.en: Throttle valve to ISO 1219-1: it restricts the flow in both directions; sits in the line it is dropped on. Variants in the context menu.
+prompt.es: Válvula de estrangulación según ISO 1219-1: restringe el caudal en ambos sentidos; se inserta en la línea sobre la que cae. Variantes en el menú contextual.
+prompt.it: Valvola di strozzamento secondo ISO 1219-1: strozza il flusso nei due sensi; si inserisce nella linea su cui cade. Varianti nel menu contestuale.
+prompt.fr: Valve d'étranglement selon l'ISO 1219-1 : elle étrangle le débit dans les deux sens ; s'insère dans la ligne où elle est déposée. Variantes dans le menu contextuel.
+keywords.de: Drosselventil, Drossel, Blende, Stromventil, Reduzierventil, Durchfluss, ISO 1219
+keywords.en: throttle valve, throttle, orifice, needle valve, flow control, restrictor, ISO 1219
+keywords.es: válvula de estrangulación, estrangulador, diafragma, regulación de caudal, ISO 1219
+keywords.it: valvola di strozzamento, strozzatore, diaframma, regolazione di portata, ISO 1219
+keywords.fr: valve d'étranglement, étrangleur, diaphragme, régleur de débit, ISO 1219
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 20 mm
+Width.us = 0.8 in
+Height = 20 mm
+Height.us = 0.8 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# setzt sich in die Rohrleitung, auf die es fällt (Visios Verbinder teilen; diagram_core::autoconn)
+ShapeSplit = 1
+# Gruppe mit den Teilen Cover/Ink: ein Klick nimmt das ganze Symbol, die eigene Geometrie liegt dahinter
+SelectMode = 0
+DisplayMode = 1
+# die Beschriftung neben dem Symbol, aufrecht; die Breite mit Spielraum für die fette Schrift
+# mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Fluid;Valve"
+JFD_InLine:  Value = TRUE
+Restriction:  Value = MAX(0,LOOKUP(Prop.Restriction,Prop.Restriction.Format))
+Adjustable:  Value = IF(Prop.Adjustable,1,0)
+
+[Property]
+Restriction:  Type = 1
+        Label.de = "Drosselstelle"
+        Label.en = "Restriction"
+        Label.es = "Restricción"
+        Label.it = "Strozzatura"
+        Label.fr = "Restriction"
+        Prompt.de = "Drossel (zwei Bögen, abhängig von der Viskosität) oder Blende (zwei Spitzen, weitgehend unabhängig davon), ISO 1219-1"
+        Prompt.en = "Throttle (two arcs, dependent on viscosity) or orifice (two points, largely independent of it), ISO 1219-1"
+        Prompt.es = "Estrangulador (dos arcos, depende de la viscosidad) o diafragma (dos puntas, casi independiente), ISO 1219-1"
+        Prompt.it = "Strozzatore (due archi, dipende dalla viscosità) o diaframma (due punte, quasi indipendente), ISO 1219-1"
+        Prompt.fr = "Étrangleur (deux arcs, dépend de la viscosité) ou diaphragme (deux pointes, presque indépendant), ISO 1219-1"
+        Format.de = "Drossel;Blende"
+        Format.en = "Throttle;Orifice"
+        Format.es = "Estrangulador;Diafragma"
+        Format.it = "Strozzatore;Diaframma"
+        Format.fr = "Étrangleur;Diaphragme"
+        Value = INDEX(0,Prop.Restriction.Format)
+Adjustable:  Type = 3
+        Label.de = "Einstellbar"
+        Label.en = "Adjustable"
+        Label.es = "Regulable"
+        Label.it = "Regolabile"
+        Label.fr = "Réglable"
+        Prompt.de = "Ja: der Pfeil der Einstellbarkeit quer über die Drossel"
+        Prompt.en = "Yes: the arrow of adjustability across the throttle"
+        Prompt.es = "Sí: la flecha de regulación cruza el estrangulador"
+        Prompt.it = "Sì: la freccia di regolazione attraversa lo strozzatore"
+        Prompt.fr = "Oui : la flèche de réglage traverse l'étrangleur"
+        Value = FALSE
+
+[Actions]
+Restriction:  Action = 0
+        Menu.de = "Drosselstelle"
+        Menu.en = "Restriction"
+        Menu.es = "Restricción"
+        Menu.it = "Strozzatura"
+        Menu.fr = "Restriction"
+Restriction0:  Action = SETF(GETREF(Prop.Restriction),"INDEX(0,Prop.Restriction.Format)")
+        Checked = User.Restriction=0; FlyoutChild = TRUE
+        Menu.de = "Drossel"
+        Menu.en = "Throttle"
+        Menu.es = "Estrangulador"
+        Menu.it = "Strozzatore"
+        Menu.fr = "Étrangleur"
+Restriction1:  Action = SETF(GETREF(Prop.Restriction),"INDEX(1,Prop.Restriction.Format)")
+        Checked = User.Restriction=1; FlyoutChild = TRUE
+        Menu.de = "Blende"
+        Menu.en = "Orifice"
+        Menu.es = "Diafragma"
+        Menu.it = "Diaframma"
+        Menu.fr = "Diaphragme"
+Adjustable:  Action = SETF(GETREF(Prop.Adjustable),NOT(Prop.Adjustable))
+        Checked = User.Adjustable=1
+        Menu.de = "Einstellbar"
+        Menu.en = "Adjustable"
+        Menu.es = "Regulable"
+        Menu.it = "Regolabile"
+        Menu.fr = "Réglable"
+
+[Controls]
+Row_1:  X = Width*0.5; Y = Height+1 mm+0.5*(ABS(SIN(Angle))*TxtWidth+ABS(COS(Angle))*TxtHeight)
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*0.5
+LineTo  X = Width; Y = Height*0.5
+
+[Geometry]
+NoShow = NOT(User.Restriction=0)
+NoFill = TRUE
+MoveTo  X = Width*0.375; Y = Height*0.62
+EllipticalArcTo  X = Width*0.625; Y = Height*0.62; A = Width*0.5; B = Height*0.55; C = 0 deg; D = Width/Height
+MoveTo  X = Width*0.375; Y = Height*0.38
+EllipticalArcTo  X = Width*0.625; Y = Height*0.38; A = Width*0.5; B = Height*0.45; C = 0 deg; D = Width/Height
+
+[Geometry]
+NoShow = NOT(User.Restriction=1)
+NoFill = TRUE
+MoveTo  X = Width*0.4; Y = Height*0.625
+LineTo  X = Width*0.5; Y = Height*0.54
+LineTo  X = Width*0.6; Y = Height*0.625
+MoveTo  X = Width*0.4; Y = Height*0.375
+LineTo  X = Width*0.5; Y = Height*0.46
+LineTo  X = Width*0.6; Y = Height*0.375
+
+[Geometry]
+NoShow = NOT(User.Adjustable=1)
+NoFill = TRUE
+MoveTo  X = Width*0.225; Y = Height*0.225
+LineTo  X = Width*0.6972; Y = Height*0.6972
+
+[Part Ink]
+
+[Shape]
+# fest in der Linienfarbe des Symbols (Pfeilspitzen, Punkte, volle Flächen der Norm)
+LineColor = Sheet.1!LineColor
+LineWeight = Sheet.1!LineWeight
+LinePattern = 1
+FillForegnd = Sheet.1!LineColor
+FillBkgnd = Sheet.1!LineColor
+FillPattern = 1
+FillForegndTrans = 0%
+ShdwPattern = 0
+LockTextEdit = 1
+
+[Geometry]
+NoShow = NOT(Sheet.1!User.Adjustable=1)
+MoveTo  X = Width*0.775; Y = Height*0.775
+LineTo  X = Width*0.6477; Y = Height*0.7184
+LineTo  X = Width*0.7184; Y = Height*0.6477
+LineTo  X = Width*0.775; Y = Height*0.775

@@ -1,0 +1,76 @@
+# Erzeugt von stencils/make_mech.py (JD41) -- nicht von Hand ändern.
+# Behälter belüftet (ISO 1219-1): offenes Rechteck 20 x 8 mm, die Leitung endet unter dem Spiegel.
+# Visio: Belüfteter Behälter, Abfluss.
+master: Tank
+name.de: Behälter, belüftet
+name.en: Vented tank
+name.es: Depósito abierto
+name.it: Serbatoio aperto
+name.fr: Réservoir à l'air libre
+prompt.de: Hydraulikbehälter mit Atmosphärendruck nach ISO 1219-1: die Leitung kommt von oben.
+prompt.en: Hydraulic tank at atmospheric pressure to ISO 1219-1: the line enters from above.
+prompt.es: Depósito hidráulico a presión atmosférica según ISO 1219-1: la línea entra por arriba.
+prompt.it: Serbatoio idraulico a pressione atmosferica secondo ISO 1219-1: la linea entra dall'alto.
+prompt.fr: Réservoir hydraulique à la pression atmosphérique selon l'ISO 1219-1 : la ligne entre par le haut.
+keywords.de: Behälter, Tank, Ölbehälter, Rücklauf, Hydraulik, ISO 1219
+keywords.en: tank, reservoir, oil tank, return, hydraulics, ISO 1219
+keywords.es: depósito, tanque, retorno, hidráulica, ISO 1219
+keywords.it: serbatoio, tanica, ritorno, oleodinamica, ISO 1219
+keywords.fr: réservoir, bâche, retour, hydraulique, ISO 1219
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 20 mm
+Width.us = 0.8 in
+Height = 10 mm
+Height.us = 0.4 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# die Beschriftung neben dem Symbol, aufrecht; die Breite mit Spielraum für die fette Schrift
+# mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Fluid;Tank"
+
+[Controls]
+Row_1:  X = Width+1 mm+0.5*(ABS(SIN(Angle))*TxtHeight+ABS(COS(Angle))*TxtWidth); Y = Height*0.5
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*0.8
+LineTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height*0.8
+MoveTo  X = Width*0.5; Y = Height
+LineTo  X = Width*0.5; Y = Height*0.2

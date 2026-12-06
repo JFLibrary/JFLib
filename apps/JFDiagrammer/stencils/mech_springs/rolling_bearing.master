@@ -1,0 +1,149 @@
+# Erzeugt von stencils/make_mech.py (JD41) -- nicht von Hand ändern.
+# Wälzlager allgemein (ISO 8826-1, allgemeine vereinfachte Darstellung): je Hälfte das Rechteck aus Querschnittshöhe
+# (D - d) / 2 und Breite B mit einem freistehenden aufrechten Kreuz, die Achse strichpunktiert.  Voreinstellung
+# 25 x 52 x 15 (Reihe 62 nach DIN 625).  Visio: Allgemein.
+master: Rolling bearing
+name.de: Wälzlager allgemein
+name.en: Rolling bearing
+name.es: Rodamiento (general)
+name.it: Cuscinetto volvente (generico)
+name.fr: Roulement (général)
+prompt.de: Wälzlager in der allgemeinen vereinfachten Darstellung nach ISO 8826-1: je Hälfte Umriss und freistehendes Kreuz, maßstäblich aus d, D und B.
+prompt.en: Rolling bearing in the general simplified representation to ISO 8826-1: outline and free-standing cross in each half, to scale from d, D and B.
+prompt.es: Rodamiento en la representación simplificada general según ISO 8826-1: contorno y cruz libre en cada mitad, a escala según d, D y B.
+prompt.it: Cuscinetto volvente nella rappresentazione semplificata generale secondo ISO 8826-1: contorno e croce libera in ogni metà, in scala da d, D e B.
+prompt.fr: Roulement en représentation simplifiée générale selon l'ISO 8826-1 : contour et croix libre dans chaque moitié, à l'échelle selon d, D et B.
+keywords.de: Wälzlager, Lager, allgemein, vereinfacht, ISO 8826-1, Kreuz, Allgemein
+keywords.en: rolling bearing, bearing, general, simplified, ISO 8826-1, cross
+keywords.es: rodamiento, cojinete, general, simplificado, ISO 8826-1, cruz
+keywords.it: cuscinetto volvente, cuscinetto, generico, semplificato, ISO 8826-1, croce
+keywords.fr: roulement, palier, général, simplifié, ISO 8826-1, croix
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = GUARD(User.B)
+Height = GUARD(User.DA)
+LockWidth = 1
+LockHeight = 1
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+SelectMode = 0
+DisplayMode = 1
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories: Value = "Mechanical;Part"
+# Bohrung d
+DI: Value = Prop.Bore*1 mm
+# Außendurchmesser D
+DA: Value = MAX(Prop.Outer*1 mm,User.DI+2 mm)
+# Breite
+B: Value = MAX(Prop.BWidth*1 mm,1 mm)
+# Querschnittshöhe
+H: Value = (User.DA-User.DI)*0.5
+
+[Property]
+Bore: Type = 2
+      Label.de = "Bohrung d (mm)"
+      Label.en = "Bore d (mm)"
+      Label.es = "Agujero d (mm)"
+      Label.it = "Foro d (mm)"
+      Label.fr = "Alésage d (mm)"
+      Prompt.de = "Innendurchmesser"
+      Prompt.en = "Inside diameter"
+      Prompt.es = "Diámetro interior"
+      Prompt.it = "Diametro interno"
+      Prompt.fr = "Diamètre intérieur"
+      Value = 25
+Outer: Type = 2
+       Label.de = "Außendurchmesser D (mm)"
+       Label.en = "Outside diameter D (mm)"
+       Label.es = "Diámetro exterior D (mm)"
+       Label.it = "Diametro esterno D (mm)"
+       Label.fr = "Diamètre extérieur D (mm)"
+       Prompt.de = "Außendurchmesser"
+       Prompt.en = "Outside diameter"
+       Prompt.es = "Diámetro exterior"
+       Prompt.it = "Diametro esterno"
+       Prompt.fr = "Diamètre extérieur"
+       Value = 52
+BWidth: Type = 2
+        Label.de = "Breite B (mm)"
+        Label.en = "Width B (mm)"
+        Label.es = "Anchura B (mm)"
+        Label.it = "Larghezza B (mm)"
+        Label.fr = "Largeur B (mm)"
+        Prompt.de = "Breite des Lagers"
+        Prompt.en = "Width of the bearing"
+        Prompt.es = "Anchura del rodamiento"
+        Prompt.it = "Larghezza del cuscinetto"
+        Prompt.fr = "Largeur du roulement"
+        Value = 15
+
+[Controls]
+Row_1: X = Width*0.5; Y = Height+1 mm+0.5*(ABS(SIN(Angle))*TxtWidth+ABS(COS(Angle))*TxtHeight)
+       XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+       XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0); YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+       Tip.de = "Beschriftung verschieben"
+       Tip.en = "Move the label"
+       Tip.es = "Mover la etiqueta"
+       Tip.it = "Sposta l'etichetta"
+       Tip.fr = "Déplacer l'étiquette"
+
+[Geometry]
+MoveTo  X = 0 mm; Y = User.H
+LineTo  X = Width; Y = User.H
+LineTo  X = Width; Y = 0
+LineTo  X = 0 mm; Y = 0
+LineTo  X = 0 mm; Y = User.H
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.5; Y = User.H-User.H*0.2
+LineTo  X = Width*0.5; Y = User.H-User.H*0.8
+MoveTo  X = Width*0.5-MIN(User.H,Width)*0.3; Y = User.H-User.H*0.5
+LineTo  X = Width*0.5+MIN(User.H,Width)*0.3; Y = User.H-User.H*0.5
+
+[Geometry]
+MoveTo  X = 0 mm; Y = Height*0.5+User.DI*0.5
+LineTo  X = Width; Y = Height*0.5+User.DI*0.5
+LineTo  X = Width; Y = Height
+LineTo  X = 0 mm; Y = Height
+LineTo  X = 0 mm; Y = Height*0.5+User.DI*0.5
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.5; Y = Height*0.5+User.DI*0.5+User.H*0.2
+LineTo  X = Width*0.5; Y = Height*0.5+User.DI*0.5+User.H*0.8
+MoveTo  X = Width*0.5-MIN(User.H,Width)*0.3; Y = Height*0.5+User.DI*0.5+User.H*0.5
+LineTo  X = Width*0.5+MIN(User.H,Width)*0.3; Y = Height*0.5+User.DI*0.5+User.H*0.5
+
+[Part Axis]
+# Mittellinien strichpunktiert (ISO 128), dünn
+[Shape]
+LineColor = Sheet.1!LineColor
+LineWeight = Sheet.1!LineWeight*0.5
+LinePattern = 4
+ShdwPattern = 0
+LockTextEdit = 1
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = -2 mm; Y = Sheet.1!Height*0.5
+LineTo  X = Sheet.1!Width+2 mm; Y = Sheet.1!Height*0.5

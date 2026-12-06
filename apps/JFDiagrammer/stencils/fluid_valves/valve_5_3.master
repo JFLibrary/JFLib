@@ -1,0 +1,988 @@
+# Erzeugt von stencils/make_mech.py (JD41) -- nicht von Hand ändern.
+# 5/3-Wegeventil (ISO 1219-1): Anschlüsse auf dem mittleren Feld; Mittelstellung gesperrt, entlüftet oder belüftet
+# (Kontextmenü).  Voreingestellt federzentriert mit Elektromagneten auf beiden Seiten.  Visio: 5/3-Ventil.
+master: 5/3-way valve
+name.de: 5/3-Wegeventil
+name.en: 5/3-way valve
+name.es: Válvula 5/3 vías
+name.it: Valvola 5/3 vie
+name.fr: Distributeur 5/3
+prompt.de: 5/3-Wegeventil nach ISO 1219-1: fünf Anschlüsse, drei Schaltstellungen. Varianten im Kontextmenü.
+prompt.en: 5/3-way directional valve to ISO 1219-1: five ports, three positions. Variants in the context menu.
+prompt.es: Válvula distribuidora 5/3 según ISO 1219-1: cinco conexiones, tres posiciones. Variantes en el menú contextual.
+prompt.it: Valvola distributrice 5/3 secondo ISO 1219-1: cinque connessioni, tre posizioni. Varianti nel menu contestuale.
+prompt.fr: Distributeur 5/3 selon l'ISO 1219-1 : cinq orifices, trois positions . Variantes dans le menu contextuel.
+keywords.de: 5/3-Wegeventil, Wegeventil, Mittelstellung, Ventil, Pneumatik, ISO 1219
+keywords.en: 5/3-way valve, directional control valve, centre position, valve, pneumatics, ISO 1219
+keywords.es: válvula 5/3, válvula distribuidora, posición central, válvula, neumática, ISO 1219
+keywords.it: valvola 5/3, valvola distributrice, posizione centrale, valvola, pneumatica, ISO 1219
+keywords.fr: distributeur 5/3, distributeur, position centrale, valve, pneumatique, ISO 1219
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 80 mm
+Width.us = 3.2 in
+Height = 30 mm
+Height.us = 1.2 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# Gruppe mit den Teilen Cover/Ink: ein Klick nimmt das ganze Symbol, die eigene Geometrie liegt dahinter
+SelectMode = 0
+DisplayMode = 1
+# die Beschriftung neben dem Symbol, aufrecht; die Breite mit Spielraum für die fette Schrift
+# mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Fluid;Valve"
+Centre:  Value = MAX(0,LOOKUP(Prop.Centre,Prop.Centre.Format))
+ActLeft:  Value = MAX(0,LOOKUP(Prop.ActLeft,Prop.ActLeft.Format))
+ActRight:  Value = MAX(0,LOOKUP(Prop.ActRight,Prop.ActRight.Format))
+Numbers:  Value = IF(Prop.Numbers,1,0)
+
+[Property]
+Centre:  Type = 1
+        Label.de = "Mittelstellung"
+        Label.en = "Centre position"
+        Label.es = "Posición central"
+        Label.it = "Posizione centrale"
+        Label.fr = "Position centrale"
+        Prompt.de = "Was die Mittelstellung verbindet (ISO 1219-1)"
+        Prompt.en = "What the centre position connects (ISO 1219-1)"
+        Prompt.es = "Lo que conecta la posición central (ISO 1219-1)"
+        Prompt.it = "Cosa collega la posizione centrale (ISO 1219-1)"
+        Prompt.fr = "Ce que relie la position centrale (ISO 1219-1)"
+        Format.de = "Gesperrt;Entlüftet;Belüftet"
+        Format.en = "Closed;Exhausted;Pressurized"
+        Format.es = "Cerrada;En escape;Presurizada"
+        Format.it = "Chiusa;In scarico;In pressione"
+        Format.fr = "Fermée;À l'échappement;Sous pression"
+        Value = INDEX(0,Prop.Centre.Format)
+ActLeft:  Type = 1
+        Label.de = "Betätigung links"
+        Label.en = "Left actuator"
+        Label.es = "Accionamiento izquierdo"
+        Label.it = "Comando sinistro"
+        Label.fr = "Commande gauche"
+        Prompt.de = "Wie das Ventil links betätigt wird (ISO 1219-1)"
+        Prompt.en = "How the valve is operated at its left end (ISO 1219-1)"
+        Prompt.es = "Cómo se acciona la válvula por la izquierda (ISO 1219-1)"
+        Prompt.it = "Come si comanda la valvola a sinistra (ISO 1219-1)"
+        Prompt.fr = "Comment le distributeur est commandé à gauche (ISO 1219-1)"
+        Format.de = "Keine;Feder;Elektromagnet;Elektromagnet und Feder;Steuerdruck;Steuerdruck und Feder;Elektromagnet, vorgesteuert;Muskelkraft;Druckknopf;Hebel;Pedal;Stößel;Rolle"
+        Format.en = "None;Spring;Solenoid;Solenoid and spring;Pilot pressure;Pilot pressure and spring;Solenoid, pilot operated;Manual;Push button;Lever;Pedal;Plunger;Roller"
+        Format.es = "Ninguno;Resorte;Electroimán;Electroimán y resorte;Presión de pilotaje;Presión de pilotaje y resorte;Electroimán, pilotado;Manual;Pulsador;Palanca;Pedal;Empujador;Rodillo"
+        Format.it = "Nessuno;Molla;Elettromagnete;Elettromagnete e molla;Pressione di pilotaggio;Pressione di pilotaggio e molla;Elettromagnete, pilotato;Manuale;Pulsante;Leva;Pedale;Tastatore;Rullo"
+        Format.fr = "Aucun;Ressort;Électroaimant;Électroaimant et ressort;Pression de pilotage;Pression de pilotage et ressort;Électroaimant, piloté;Manuel;Bouton-poussoir;Levier;Pédale;Poussoir;Galet"
+        Value = INDEX(3,Prop.ActLeft.Format)
+ActRight:  Type = 1
+        Label.de = "Betätigung rechts"
+        Label.en = "Right actuator"
+        Label.es = "Accionamiento derecho"
+        Label.it = "Comando destro"
+        Label.fr = "Commande droite"
+        Prompt.de = "Wie das Ventil rechts betätigt wird (ISO 1219-1)"
+        Prompt.en = "How the valve is operated at its right end (ISO 1219-1)"
+        Prompt.es = "Cómo se acciona la válvula por la derecha (ISO 1219-1)"
+        Prompt.it = "Come si comanda la valvola a destra (ISO 1219-1)"
+        Prompt.fr = "Comment le distributeur est commandé à droite (ISO 1219-1)"
+        Format.de = "Keine;Feder;Elektromagnet;Elektromagnet und Feder;Steuerdruck;Steuerdruck und Feder;Elektromagnet, vorgesteuert;Muskelkraft;Druckknopf;Hebel;Pedal;Stößel;Rolle"
+        Format.en = "None;Spring;Solenoid;Solenoid and spring;Pilot pressure;Pilot pressure and spring;Solenoid, pilot operated;Manual;Push button;Lever;Pedal;Plunger;Roller"
+        Format.es = "Ninguno;Resorte;Electroimán;Electroimán y resorte;Presión de pilotaje;Presión de pilotaje y resorte;Electroimán, pilotado;Manual;Pulsador;Palanca;Pedal;Empujador;Rodillo"
+        Format.it = "Nessuno;Molla;Elettromagnete;Elettromagnete e molla;Pressione di pilotaggio;Pressione di pilotaggio e molla;Elettromagnete, pilotato;Manuale;Pulsante;Leva;Pedale;Tastatore;Rullo"
+        Format.fr = "Aucun;Ressort;Électroaimant;Électroaimant et ressort;Pression de pilotage;Pression de pilotage et ressort;Électroaimant, piloté;Manuel;Bouton-poussoir;Levier;Pédale;Poussoir;Galet"
+        Value = INDEX(3,Prop.ActRight.Format)
+Numbers:  Type = 3
+        Label.de = "Anschlussnummern"
+        Label.en = "Port numbers"
+        Label.es = "Números de conexión"
+        Label.it = "Numeri delle connessioni"
+        Label.fr = "Numéros des orifices"
+        Prompt.de = "Ja: die Nummern der Anschlüsse nach ISO 5599-3 stehen an den Anschlüssen"
+        Prompt.en = "Yes: the port numbers to ISO 5599-3 stand at the ports"
+        Prompt.es = "Sí: los números de conexión según ISO 5599-3 figuran junto a las conexiones"
+        Prompt.it = "Sì: i numeri delle connessioni secondo ISO 5599-3 sono accanto alle connessioni"
+        Prompt.fr = "Oui : les numéros d'orifice selon l'ISO 5599-3 figurent aux orifices"
+        Value = TRUE
+
+[Actions]
+Centre:  Action = 0
+        Menu.de = "Mittelstellung"
+        Menu.en = "Centre position"
+        Menu.es = "Posición central"
+        Menu.it = "Posizione centrale"
+        Menu.fr = "Position centrale"
+Centre0:  Action = SETF(GETREF(Prop.Centre),"INDEX(0,Prop.Centre.Format)")
+        Checked = User.Centre=0; FlyoutChild = TRUE
+        Menu.de = "Gesperrt"
+        Menu.en = "Closed"
+        Menu.es = "Cerrada"
+        Menu.it = "Chiusa"
+        Menu.fr = "Fermée"
+Centre1:  Action = SETF(GETREF(Prop.Centre),"INDEX(1,Prop.Centre.Format)")
+        Checked = User.Centre=1; FlyoutChild = TRUE
+        Menu.de = "Entlüftet"
+        Menu.en = "Exhausted"
+        Menu.es = "En escape"
+        Menu.it = "In scarico"
+        Menu.fr = "À l'échappement"
+Centre2:  Action = SETF(GETREF(Prop.Centre),"INDEX(2,Prop.Centre.Format)")
+        Checked = User.Centre=2; FlyoutChild = TRUE
+        Menu.de = "Belüftet"
+        Menu.en = "Pressurized"
+        Menu.es = "Presurizada"
+        Menu.it = "In pressione"
+        Menu.fr = "Sous pression"
+ActLeft:  Action = 0
+        Menu.de = "Betätigung links"
+        Menu.en = "Left actuator"
+        Menu.es = "Accionamiento izquierdo"
+        Menu.it = "Comando sinistro"
+        Menu.fr = "Commande gauche"
+ActLeft0:  Action = SETF(GETREF(Prop.ActLeft),"INDEX(0,Prop.ActLeft.Format)")
+        Checked = User.ActLeft=0; FlyoutChild = TRUE
+        Menu.de = "Keine"
+        Menu.en = "None"
+        Menu.es = "Ninguno"
+        Menu.it = "Nessuno"
+        Menu.fr = "Aucun"
+ActLeft1:  Action = SETF(GETREF(Prop.ActLeft),"INDEX(1,Prop.ActLeft.Format)")
+        Checked = User.ActLeft=1; FlyoutChild = TRUE
+        Menu.de = "Feder"
+        Menu.en = "Spring"
+        Menu.es = "Resorte"
+        Menu.it = "Molla"
+        Menu.fr = "Ressort"
+ActLeft2:  Action = SETF(GETREF(Prop.ActLeft),"INDEX(2,Prop.ActLeft.Format)")
+        Checked = User.ActLeft=2; FlyoutChild = TRUE
+        Menu.de = "Elektromagnet"
+        Menu.en = "Solenoid"
+        Menu.es = "Electroimán"
+        Menu.it = "Elettromagnete"
+        Menu.fr = "Électroaimant"
+ActLeft3:  Action = SETF(GETREF(Prop.ActLeft),"INDEX(3,Prop.ActLeft.Format)")
+        Checked = User.ActLeft=3; FlyoutChild = TRUE
+        Menu.de = "Elektromagnet und Feder"
+        Menu.en = "Solenoid and spring"
+        Menu.es = "Electroimán y resorte"
+        Menu.it = "Elettromagnete e molla"
+        Menu.fr = "Électroaimant et ressort"
+ActLeft4:  Action = SETF(GETREF(Prop.ActLeft),"INDEX(4,Prop.ActLeft.Format)")
+        Checked = User.ActLeft=4; FlyoutChild = TRUE
+        Menu.de = "Steuerdruck"
+        Menu.en = "Pilot pressure"
+        Menu.es = "Presión de pilotaje"
+        Menu.it = "Pressione di pilotaggio"
+        Menu.fr = "Pression de pilotage"
+ActLeft5:  Action = SETF(GETREF(Prop.ActLeft),"INDEX(5,Prop.ActLeft.Format)")
+        Checked = User.ActLeft=5; FlyoutChild = TRUE
+        Menu.de = "Steuerdruck und Feder"
+        Menu.en = "Pilot pressure and spring"
+        Menu.es = "Presión de pilotaje y resorte"
+        Menu.it = "Pressione di pilotaggio e molla"
+        Menu.fr = "Pression de pilotage et ressort"
+ActLeft6:  Action = SETF(GETREF(Prop.ActLeft),"INDEX(6,Prop.ActLeft.Format)")
+        Checked = User.ActLeft=6; FlyoutChild = TRUE
+        Menu.de = "Elektromagnet, vorgesteuert"
+        Menu.en = "Solenoid, pilot operated"
+        Menu.es = "Electroimán, pilotado"
+        Menu.it = "Elettromagnete, pilotato"
+        Menu.fr = "Électroaimant, piloté"
+ActLeft7:  Action = SETF(GETREF(Prop.ActLeft),"INDEX(7,Prop.ActLeft.Format)")
+        Checked = User.ActLeft=7; FlyoutChild = TRUE
+        Menu.de = "Muskelkraft"
+        Menu.en = "Manual"
+        Menu.es = "Manual"
+        Menu.it = "Manuale"
+        Menu.fr = "Manuel"
+ActLeft8:  Action = SETF(GETREF(Prop.ActLeft),"INDEX(8,Prop.ActLeft.Format)")
+        Checked = User.ActLeft=8; FlyoutChild = TRUE
+        Menu.de = "Druckknopf"
+        Menu.en = "Push button"
+        Menu.es = "Pulsador"
+        Menu.it = "Pulsante"
+        Menu.fr = "Bouton-poussoir"
+ActLeft9:  Action = SETF(GETREF(Prop.ActLeft),"INDEX(9,Prop.ActLeft.Format)")
+        Checked = User.ActLeft=9; FlyoutChild = TRUE
+        Menu.de = "Hebel"
+        Menu.en = "Lever"
+        Menu.es = "Palanca"
+        Menu.it = "Leva"
+        Menu.fr = "Levier"
+ActLeft10:  Action = SETF(GETREF(Prop.ActLeft),"INDEX(10,Prop.ActLeft.Format)")
+        Checked = User.ActLeft=10; FlyoutChild = TRUE
+        Menu.de = "Pedal"
+        Menu.en = "Pedal"
+        Menu.es = "Pedal"
+        Menu.it = "Pedale"
+        Menu.fr = "Pédale"
+ActLeft11:  Action = SETF(GETREF(Prop.ActLeft),"INDEX(11,Prop.ActLeft.Format)")
+        Checked = User.ActLeft=11; FlyoutChild = TRUE
+        Menu.de = "Stößel"
+        Menu.en = "Plunger"
+        Menu.es = "Empujador"
+        Menu.it = "Tastatore"
+        Menu.fr = "Poussoir"
+ActLeft12:  Action = SETF(GETREF(Prop.ActLeft),"INDEX(12,Prop.ActLeft.Format)")
+        Checked = User.ActLeft=12; FlyoutChild = TRUE
+        Menu.de = "Rolle"
+        Menu.en = "Roller"
+        Menu.es = "Rodillo"
+        Menu.it = "Rullo"
+        Menu.fr = "Galet"
+ActRight:  Action = 0
+        Menu.de = "Betätigung rechts"
+        Menu.en = "Right actuator"
+        Menu.es = "Accionamiento derecho"
+        Menu.it = "Comando destro"
+        Menu.fr = "Commande droite"
+ActRight0:  Action = SETF(GETREF(Prop.ActRight),"INDEX(0,Prop.ActRight.Format)")
+        Checked = User.ActRight=0; FlyoutChild = TRUE
+        Menu.de = "Keine"
+        Menu.en = "None"
+        Menu.es = "Ninguno"
+        Menu.it = "Nessuno"
+        Menu.fr = "Aucun"
+ActRight1:  Action = SETF(GETREF(Prop.ActRight),"INDEX(1,Prop.ActRight.Format)")
+        Checked = User.ActRight=1; FlyoutChild = TRUE
+        Menu.de = "Feder"
+        Menu.en = "Spring"
+        Menu.es = "Resorte"
+        Menu.it = "Molla"
+        Menu.fr = "Ressort"
+ActRight2:  Action = SETF(GETREF(Prop.ActRight),"INDEX(2,Prop.ActRight.Format)")
+        Checked = User.ActRight=2; FlyoutChild = TRUE
+        Menu.de = "Elektromagnet"
+        Menu.en = "Solenoid"
+        Menu.es = "Electroimán"
+        Menu.it = "Elettromagnete"
+        Menu.fr = "Électroaimant"
+ActRight3:  Action = SETF(GETREF(Prop.ActRight),"INDEX(3,Prop.ActRight.Format)")
+        Checked = User.ActRight=3; FlyoutChild = TRUE
+        Menu.de = "Elektromagnet und Feder"
+        Menu.en = "Solenoid and spring"
+        Menu.es = "Electroimán y resorte"
+        Menu.it = "Elettromagnete e molla"
+        Menu.fr = "Électroaimant et ressort"
+ActRight4:  Action = SETF(GETREF(Prop.ActRight),"INDEX(4,Prop.ActRight.Format)")
+        Checked = User.ActRight=4; FlyoutChild = TRUE
+        Menu.de = "Steuerdruck"
+        Menu.en = "Pilot pressure"
+        Menu.es = "Presión de pilotaje"
+        Menu.it = "Pressione di pilotaggio"
+        Menu.fr = "Pression de pilotage"
+ActRight5:  Action = SETF(GETREF(Prop.ActRight),"INDEX(5,Prop.ActRight.Format)")
+        Checked = User.ActRight=5; FlyoutChild = TRUE
+        Menu.de = "Steuerdruck und Feder"
+        Menu.en = "Pilot pressure and spring"
+        Menu.es = "Presión de pilotaje y resorte"
+        Menu.it = "Pressione di pilotaggio e molla"
+        Menu.fr = "Pression de pilotage et ressort"
+ActRight6:  Action = SETF(GETREF(Prop.ActRight),"INDEX(6,Prop.ActRight.Format)")
+        Checked = User.ActRight=6; FlyoutChild = TRUE
+        Menu.de = "Elektromagnet, vorgesteuert"
+        Menu.en = "Solenoid, pilot operated"
+        Menu.es = "Electroimán, pilotado"
+        Menu.it = "Elettromagnete, pilotato"
+        Menu.fr = "Électroaimant, piloté"
+ActRight7:  Action = SETF(GETREF(Prop.ActRight),"INDEX(7,Prop.ActRight.Format)")
+        Checked = User.ActRight=7; FlyoutChild = TRUE
+        Menu.de = "Muskelkraft"
+        Menu.en = "Manual"
+        Menu.es = "Manual"
+        Menu.it = "Manuale"
+        Menu.fr = "Manuel"
+ActRight8:  Action = SETF(GETREF(Prop.ActRight),"INDEX(8,Prop.ActRight.Format)")
+        Checked = User.ActRight=8; FlyoutChild = TRUE
+        Menu.de = "Druckknopf"
+        Menu.en = "Push button"
+        Menu.es = "Pulsador"
+        Menu.it = "Pulsante"
+        Menu.fr = "Bouton-poussoir"
+ActRight9:  Action = SETF(GETREF(Prop.ActRight),"INDEX(9,Prop.ActRight.Format)")
+        Checked = User.ActRight=9; FlyoutChild = TRUE
+        Menu.de = "Hebel"
+        Menu.en = "Lever"
+        Menu.es = "Palanca"
+        Menu.it = "Leva"
+        Menu.fr = "Levier"
+ActRight10:  Action = SETF(GETREF(Prop.ActRight),"INDEX(10,Prop.ActRight.Format)")
+        Checked = User.ActRight=10; FlyoutChild = TRUE
+        Menu.de = "Pedal"
+        Menu.en = "Pedal"
+        Menu.es = "Pedal"
+        Menu.it = "Pedale"
+        Menu.fr = "Pédale"
+ActRight11:  Action = SETF(GETREF(Prop.ActRight),"INDEX(11,Prop.ActRight.Format)")
+        Checked = User.ActRight=11; FlyoutChild = TRUE
+        Menu.de = "Stößel"
+        Menu.en = "Plunger"
+        Menu.es = "Empujador"
+        Menu.it = "Tastatore"
+        Menu.fr = "Poussoir"
+ActRight12:  Action = SETF(GETREF(Prop.ActRight),"INDEX(12,Prop.ActRight.Format)")
+        Checked = User.ActRight=12; FlyoutChild = TRUE
+        Menu.de = "Rolle"
+        Menu.en = "Roller"
+        Menu.es = "Rodillo"
+        Menu.it = "Rullo"
+        Menu.fr = "Galet"
+Numbers:  Action = SETF(GETREF(Prop.Numbers),NOT(Prop.Numbers))
+        Checked = User.Numbers=1
+        Menu.de = "Anschlussnummern zeigen"
+        Menu.en = "Show port numbers"
+        Menu.es = "Mostrar números de conexión"
+        Menu.it = "Mostra numeri delle connessioni"
+        Menu.fr = "Afficher les numéros d'orifice"
+
+[Controls]
+Row_1:  X = -1 mm-0.5*(ABS(SIN(Angle))*TxtHeight+ABS(COS(Angle))*TxtWidth); Y = Height*0.5
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width*0.5625; Y = Height; DirX = 0; DirY = -1
+Row  X = Width*0.5625; Y = 0; DirX = 0; DirY = 1
+Row  X = Width*0.4375; Y = Height; DirX = 0; DirY = -1
+Row  X = Width*0.4375; Y = 0; DirX = 0; DirY = 1
+Row  X = 0; Y = IF(User.ActLeft=5,Height*(1/3),Height*0.5); DirX = 1; DirY = 0
+Row  X = Width; Y = IF(User.ActRight=5,Height*(1/3),Height*0.5); DirX = -1; DirY = 0
+
+[Geometry]
+MoveTo  X = Width*0.125; Y = Height*(1/6)
+LineTo  X = Width*0.375; Y = Height*(1/6)
+LineTo  X = Width*0.375; Y = Height*(5/6)
+LineTo  X = Width*0.125; Y = Height*(5/6)
+LineTo  X = Width*0.125; Y = Height*(1/6)
+
+[Geometry]
+MoveTo  X = Width*0.375; Y = Height*(1/6)
+LineTo  X = Width*0.625; Y = Height*(1/6)
+LineTo  X = Width*0.625; Y = Height*(5/6)
+LineTo  X = Width*0.375; Y = Height*(5/6)
+LineTo  X = Width*0.375; Y = Height*(1/6)
+
+[Geometry]
+MoveTo  X = Width*0.625; Y = Height*(1/6)
+LineTo  X = Width*0.875; Y = Height*(1/6)
+LineTo  X = Width*0.875; Y = Height*(5/6)
+LineTo  X = Width*0.625; Y = Height*(5/6)
+LineTo  X = Width*0.625; Y = Height*(1/6)
+
+[Geometry]
+NoShow = NOT(User.ActLeft=2)
+MoveTo  X = Width*0.075; Y = Height*(11/30)
+LineTo  X = Width*0.125; Y = Height*(11/30)
+LineTo  X = Width*0.125; Y = Height*(19/30)
+LineTo  X = Width*0.075; Y = Height*(19/30)
+LineTo  X = Width*0.075; Y = Height*(11/30)
+
+[Geometry]
+NoShow = NOT(User.ActRight=2)
+MoveTo  X = Width*0.925; Y = Height*(11/30)
+LineTo  X = Width*0.875; Y = Height*(11/30)
+LineTo  X = Width*0.875; Y = Height*(19/30)
+LineTo  X = Width*0.925; Y = Height*(19/30)
+LineTo  X = Width*0.925; Y = Height*(11/30)
+
+[Geometry]
+NoShow = NOT(User.ActLeft=3)
+MoveTo  X = Width*0.075; Y = Height*0.2
+LineTo  X = Width*0.125; Y = Height*0.2
+LineTo  X = Width*0.125; Y = Height*(7/15)
+LineTo  X = Width*0.075; Y = Height*(7/15)
+LineTo  X = Width*0.075; Y = Height*0.2
+
+[Geometry]
+NoShow = NOT(User.ActRight=3)
+MoveTo  X = Width*0.925; Y = Height*0.2
+LineTo  X = Width*0.875; Y = Height*0.2
+LineTo  X = Width*0.875; Y = Height*(7/15)
+LineTo  X = Width*0.925; Y = Height*(7/15)
+LineTo  X = Width*0.925; Y = Height*0.2
+
+[Geometry]
+NoShow = NOT(User.ActLeft=4)
+MoveTo  X = Width*0.0625; Y = Height*(11/30)
+LineTo  X = Width*0.125; Y = Height*(11/30)
+LineTo  X = Width*0.125; Y = Height*(19/30)
+LineTo  X = Width*0.0625; Y = Height*(19/30)
+LineTo  X = Width*0.0625; Y = Height*(11/30)
+
+[Geometry]
+NoShow = NOT(User.ActRight=4)
+MoveTo  X = Width*0.9375; Y = Height*(11/30)
+LineTo  X = Width*0.875; Y = Height*(11/30)
+LineTo  X = Width*0.875; Y = Height*(19/30)
+LineTo  X = Width*0.9375; Y = Height*(19/30)
+LineTo  X = Width*0.9375; Y = Height*(11/30)
+
+[Geometry]
+NoShow = NOT(User.ActLeft=5)
+MoveTo  X = Width*0.0625; Y = Height*0.2
+LineTo  X = Width*0.125; Y = Height*0.2
+LineTo  X = Width*0.125; Y = Height*(7/15)
+LineTo  X = Width*0.0625; Y = Height*(7/15)
+LineTo  X = Width*0.0625; Y = Height*0.2
+
+[Geometry]
+NoShow = NOT(User.ActRight=5)
+MoveTo  X = Width*0.9375; Y = Height*0.2
+LineTo  X = Width*0.875; Y = Height*0.2
+LineTo  X = Width*0.875; Y = Height*(7/15)
+LineTo  X = Width*0.9375; Y = Height*(7/15)
+LineTo  X = Width*0.9375; Y = Height*0.2
+
+[Geometry]
+NoShow = NOT(User.ActLeft=6)
+MoveTo  X = Width*0.0125; Y = Height*(11/30)
+LineTo  X = Width*0.0625; Y = Height*(11/30)
+LineTo  X = Width*0.0625; Y = Height*(19/30)
+LineTo  X = Width*0.0125; Y = Height*(19/30)
+LineTo  X = Width*0.0125; Y = Height*(11/30)
+
+[Geometry]
+NoShow = NOT(User.ActLeft=6)
+MoveTo  X = Width*0.0625; Y = Height*(11/30)
+LineTo  X = Width*0.125; Y = Height*(11/30)
+LineTo  X = Width*0.125; Y = Height*(19/30)
+LineTo  X = Width*0.0625; Y = Height*(19/30)
+LineTo  X = Width*0.0625; Y = Height*(11/30)
+
+[Geometry]
+NoShow = NOT(User.ActRight=6)
+MoveTo  X = Width*0.9875; Y = Height*(11/30)
+LineTo  X = Width*0.9375; Y = Height*(11/30)
+LineTo  X = Width*0.9375; Y = Height*(19/30)
+LineTo  X = Width*0.9875; Y = Height*(19/30)
+LineTo  X = Width*0.9875; Y = Height*(11/30)
+
+[Geometry]
+NoShow = NOT(User.ActRight=6)
+MoveTo  X = Width*0.9375; Y = Height*(11/30)
+LineTo  X = Width*0.875; Y = Height*(11/30)
+LineTo  X = Width*0.875; Y = Height*(19/30)
+LineTo  X = Width*0.9375; Y = Height*(19/30)
+LineTo  X = Width*0.9375; Y = Height*(11/30)
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.25; Y = Height*(1/6)
+LineTo  X = Width*0.1942; Y = Height*0.7622
+MoveTo  X = Width*0.3125; Y = Height*(5/6)
+LineTo  X = Width*0.3125; Y = Height*0.24
+MoveTo  X = Width*0.1875; Y = Height*(1/6)
+LineTo  X = Width*0.1875; Y = Height*0.3
+MoveTo  X = Width*0.1625; Y = Height*0.3
+LineTo  X = Width*0.2125; Y = Height*0.3
+
+[Geometry]
+NoShow = NOT(User.Centre=0)
+NoFill = TRUE
+MoveTo  X = Width*0.4375; Y = Height*(1/6)
+LineTo  X = Width*0.4375; Y = Height*0.3
+MoveTo  X = Width*0.4125; Y = Height*0.3
+LineTo  X = Width*0.4625; Y = Height*0.3
+MoveTo  X = Width*0.5; Y = Height*(1/6)
+LineTo  X = Width*0.5; Y = Height*0.3
+MoveTo  X = Width*0.475; Y = Height*0.3
+LineTo  X = Width*0.525; Y = Height*0.3
+MoveTo  X = Width*0.5625; Y = Height*(1/6)
+LineTo  X = Width*0.5625; Y = Height*0.3
+MoveTo  X = Width*0.5375; Y = Height*0.3
+LineTo  X = Width*0.5875; Y = Height*0.3
+MoveTo  X = Width*0.4375; Y = Height*(5/6)
+LineTo  X = Width*0.4375; Y = Height*0.7
+MoveTo  X = Width*0.4125; Y = Height*0.7
+LineTo  X = Width*0.4625; Y = Height*0.7
+MoveTo  X = Width*0.5625; Y = Height*(5/6)
+LineTo  X = Width*0.5625; Y = Height*0.7
+MoveTo  X = Width*0.5375; Y = Height*0.7
+LineTo  X = Width*0.5875; Y = Height*0.7
+
+[Geometry]
+NoShow = NOT(User.Centre=1)
+NoFill = TRUE
+MoveTo  X = Width*0.4375; Y = Height*(5/6)
+LineTo  X = Width*0.4375; Y = Height*0.24
+MoveTo  X = Width*0.5625; Y = Height*(5/6)
+LineTo  X = Width*0.5625; Y = Height*0.24
+MoveTo  X = Width*0.5; Y = Height*(1/6)
+LineTo  X = Width*0.5; Y = Height*0.3
+MoveTo  X = Width*0.475; Y = Height*0.3
+LineTo  X = Width*0.525; Y = Height*0.3
+
+[Geometry]
+NoShow = NOT(User.Centre=2)
+NoFill = TRUE
+MoveTo  X = Width*0.5; Y = Height*(1/6)
+LineTo  X = Width*0.4442; Y = Height*0.7622
+MoveTo  X = Width*0.5; Y = Height*(1/6)
+LineTo  X = Width*0.5558; Y = Height*0.7622
+MoveTo  X = Width*0.4375; Y = Height*(1/6)
+LineTo  X = Width*0.4375; Y = Height*0.3
+MoveTo  X = Width*0.4125; Y = Height*0.3
+LineTo  X = Width*0.4625; Y = Height*0.3
+MoveTo  X = Width*0.5625; Y = Height*(1/6)
+LineTo  X = Width*0.5625; Y = Height*0.3
+MoveTo  X = Width*0.5375; Y = Height*0.3
+LineTo  X = Width*0.5875; Y = Height*0.3
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.75; Y = Height*(1/6)
+LineTo  X = Width*0.8058; Y = Height*0.7622
+MoveTo  X = Width*0.6875; Y = Height*(5/6)
+LineTo  X = Width*0.6875; Y = Height*0.24
+MoveTo  X = Width*0.8125; Y = Height*(1/6)
+LineTo  X = Width*0.8125; Y = Height*0.3
+MoveTo  X = Width*0.7875; Y = Height*0.3
+LineTo  X = Width*0.8375; Y = Height*0.3
+MoveTo  X = Width*0.5; Y = 0
+LineTo  X = Width*0.5; Y = Height*(1/6)
+
+[Geometry]
+NoShow = NOT(User.Numbers=1)
+NoFill = TRUE
+MoveTo  X = Width*0.5155; Y = Height*0.1007
+LineTo  X = Width*0.5215; Y = Height*(7/60)
+LineTo  X = Width*0.5215; Y = Height*0.05
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.5625; Y = Height*(5/6)
+LineTo  X = Width*0.5625; Y = Height
+
+[Geometry]
+NoShow = NOT(User.Numbers=1)
+NoFill = TRUE
+MoveTo  X = Width*0.5777; Y = Height*0.9372
+EllipticalArcTo  X = Width*0.5831; Y = Height*0.9498; A = Width*0.5797; B = Height*0.9456; C = 0 deg; D = Width/Height*0.375
+EllipticalArcTo  X = Width*0.5895; Y = Height*0.9418; A = Width*0.5867; B = Height*0.9484; C = 0 deg; D = Width/Height*0.375
+EllipticalArcTo  X = Width*0.5893; Y = Height*0.9227; A = Width*0.5905; B = Height*0.9322; C = 0 deg; D = Width/Height*0.375
+LineTo  X = Width*0.5775; Y = Height*(53/60)
+LineTo  X = Width*0.5905; Y = Height*(53/60)
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.5625; Y = 0
+LineTo  X = Width*0.5625; Y = Height*(1/6)
+
+[Geometry]
+NoShow = NOT(User.Numbers=1)
+NoFill = TRUE
+MoveTo  X = Width*0.5786; Y = Height*0.1074
+EllipticalArcTo  X = Width*0.5857; Y = Height*0.116; A = Width*0.5815; B = Height*0.1153; C = 0 deg; D = Width/Height*0.375
+EllipticalArcTo  X = Width*0.5899; Y = Height*0.0983; A = Width*0.5891; B = Height*0.1093; C = 0 deg; D = Width/Height*0.375
+EllipticalArcTo  X = Width*0.584; Y = Height*0.0847; A = Width*0.5879; B = Height*0.0886; C = 0 deg; D = Width/Height*0.375
+EllipticalArcTo  X = Width*0.5904; Y = Height*0.0698; A = Width*0.5883; B = Height*0.0804; C = 0 deg; D = Width/Height*0.375
+EllipticalArcTo  X = Width*0.5859; Y = Height*0.0507; A = Width*0.5895; B = Height*0.058; C = 0 deg; D = Width/Height*0.375
+EllipticalArcTo  X = Width*0.5781; Y = Height*0.06; A = Width*0.5813; B = Height*0.0515; C = 0 deg; D = Width/Height*0.375
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.4375; Y = Height*(5/6)
+LineTo  X = Width*0.4375; Y = Height
+
+[Geometry]
+NoShow = NOT(User.Numbers=1)
+NoFill = TRUE
+MoveTo  X = Width*0.463; Y = Height*(53/60)
+LineTo  X = Width*0.463; Y = Height*0.95
+LineTo  X = Width*0.4525; Y = Height*0.9033
+LineTo  X = Width*0.4665; Y = Height*0.9033
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.4375; Y = 0
+LineTo  X = Width*0.4375; Y = Height*(1/6)
+
+[Geometry]
+NoShow = NOT(User.Numbers=1)
+NoFill = TRUE
+MoveTo  X = Width*0.4645; Y = Height*(7/60)
+LineTo  X = Width*0.4545; Y = Height*(7/60)
+LineTo  X = Width*0.4553; Y = Height*0.0873
+EllipticalArcTo  X = Width*0.4655; Y = Height*0.08; A = Width*0.4609; B = Height*0.0893; C = 0 deg; D = Width/Height*0.375
+EllipticalArcTo  X = Width*0.4628; Y = Height*0.0527; A = Width*0.4662; B = Height*0.0648; C = 0 deg; D = Width/Height*0.375
+EllipticalArcTo  X = Width*0.4525; Y = Height*0.06; A = Width*0.4571; B = Height*0.0507; C = 0 deg; D = Width/Height*0.375
+
+[Geometry]
+NoShow = NOT(User.ActLeft=1)
+NoFill = TRUE
+MoveTo  X = Width*0.125; Y = Height*0.5
+LineTo  X = Width*0.1172; Y = Height*0.5733
+LineTo  X = Width*0.1016; Y = Height*0.4267
+LineTo  X = Width*0.0859; Y = Height*0.5733
+LineTo  X = Width*0.0703; Y = Height*0.4267
+LineTo  X = Width*0.0547; Y = Height*0.5733
+LineTo  X = Width*0.0391; Y = Height*0.4267
+LineTo  X = Width*(1/32); Y = Height*0.5
+
+[Geometry]
+NoShow = NOT(User.ActRight=1)
+NoFill = TRUE
+MoveTo  X = Width*0.875; Y = Height*0.5
+LineTo  X = Width*0.8828; Y = Height*0.5733
+LineTo  X = Width*0.8984; Y = Height*0.4267
+LineTo  X = Width*0.9141; Y = Height*0.5733
+LineTo  X = Width*0.9297; Y = Height*0.4267
+LineTo  X = Width*0.9453; Y = Height*0.5733
+LineTo  X = Width*0.9609; Y = Height*0.4267
+LineTo  X = Width*(31/32); Y = Height*0.5
+
+[Geometry]
+NoShow = NOT(User.ActLeft=2)
+NoFill = TRUE
+MoveTo  X = Width*0.075; Y = Height*(11/30)
+LineTo  X = Width*0.125; Y = Height*(19/30)
+
+[Geometry]
+NoShow = NOT(User.ActRight=2)
+NoFill = TRUE
+MoveTo  X = Width*0.925; Y = Height*(11/30)
+LineTo  X = Width*0.875; Y = Height*(19/30)
+
+[Geometry]
+NoShow = NOT(User.ActLeft=3)
+NoFill = TRUE
+MoveTo  X = Width*0.125; Y = Height*(2/3)
+LineTo  X = Width*0.1172; Y = Height*0.74
+LineTo  X = Width*0.1016; Y = Height*0.5933
+LineTo  X = Width*0.0859; Y = Height*0.74
+LineTo  X = Width*0.0703; Y = Height*0.5933
+LineTo  X = Width*0.0547; Y = Height*0.74
+LineTo  X = Width*0.0391; Y = Height*0.5933
+LineTo  X = Width*(1/32); Y = Height*(2/3)
+MoveTo  X = Width*0.075; Y = Height*0.2
+LineTo  X = Width*0.125; Y = Height*(7/15)
+
+[Geometry]
+NoShow = NOT(User.ActRight=3)
+NoFill = TRUE
+MoveTo  X = Width*0.875; Y = Height*(2/3)
+LineTo  X = Width*0.8828; Y = Height*0.74
+LineTo  X = Width*0.8984; Y = Height*0.5933
+LineTo  X = Width*0.9141; Y = Height*0.74
+LineTo  X = Width*0.9297; Y = Height*0.5933
+LineTo  X = Width*0.9453; Y = Height*0.74
+LineTo  X = Width*0.9609; Y = Height*0.5933
+LineTo  X = Width*(31/32); Y = Height*(2/3)
+MoveTo  X = Width*0.925; Y = Height*0.2
+LineTo  X = Width*0.875; Y = Height*(7/15)
+
+[Geometry]
+NoShow = NOT(User.ActLeft=4)
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*0.5
+LineTo  X = Width*0.0625; Y = Height*0.5
+MoveTo  X = Width*0.115; Y = Height*0.5
+LineTo  X = Width*0.075; Y = Height*(17/30)
+LineTo  X = Width*0.075; Y = Height*(13/30)
+LineTo  X = Width*0.115; Y = Height*0.5
+
+[Geometry]
+NoShow = NOT(User.ActRight=4)
+NoFill = TRUE
+MoveTo  X = Width; Y = Height*0.5
+LineTo  X = Width*0.9375; Y = Height*0.5
+MoveTo  X = Width*0.885; Y = Height*0.5
+LineTo  X = Width*0.925; Y = Height*(17/30)
+LineTo  X = Width*0.925; Y = Height*(13/30)
+LineTo  X = Width*0.885; Y = Height*0.5
+
+[Geometry]
+NoShow = NOT(User.ActLeft=5)
+NoFill = TRUE
+MoveTo  X = Width*0.125; Y = Height*(2/3)
+LineTo  X = Width*0.1172; Y = Height*0.74
+LineTo  X = Width*0.1016; Y = Height*0.5933
+LineTo  X = Width*0.0859; Y = Height*0.74
+LineTo  X = Width*0.0703; Y = Height*0.5933
+LineTo  X = Width*0.0547; Y = Height*0.74
+LineTo  X = Width*0.0391; Y = Height*0.5933
+LineTo  X = Width*(1/32); Y = Height*(2/3)
+MoveTo  X = 0; Y = Height*(1/3)
+LineTo  X = Width*0.0625; Y = Height*(1/3)
+MoveTo  X = Width*0.115; Y = Height*(1/3)
+LineTo  X = Width*0.075; Y = Height*0.4
+LineTo  X = Width*0.075; Y = Height*(4/15)
+LineTo  X = Width*0.115; Y = Height*(1/3)
+
+[Geometry]
+NoShow = NOT(User.ActRight=5)
+NoFill = TRUE
+MoveTo  X = Width*0.875; Y = Height*(2/3)
+LineTo  X = Width*0.8828; Y = Height*0.74
+LineTo  X = Width*0.8984; Y = Height*0.5933
+LineTo  X = Width*0.9141; Y = Height*0.74
+LineTo  X = Width*0.9297; Y = Height*0.5933
+LineTo  X = Width*0.9453; Y = Height*0.74
+LineTo  X = Width*0.9609; Y = Height*0.5933
+LineTo  X = Width*(31/32); Y = Height*(2/3)
+MoveTo  X = Width; Y = Height*(1/3)
+LineTo  X = Width*0.9375; Y = Height*(1/3)
+MoveTo  X = Width*0.885; Y = Height*(1/3)
+LineTo  X = Width*0.925; Y = Height*0.4
+LineTo  X = Width*0.925; Y = Height*(4/15)
+LineTo  X = Width*0.885; Y = Height*(1/3)
+
+[Geometry]
+NoShow = NOT(User.ActLeft=6)
+NoFill = TRUE
+MoveTo  X = Width*0.0125; Y = Height*(11/30)
+LineTo  X = Width*0.0625; Y = Height*(19/30)
+MoveTo  X = Width*0.115; Y = Height*0.5
+LineTo  X = Width*0.075; Y = Height*(17/30)
+LineTo  X = Width*0.075; Y = Height*(13/30)
+LineTo  X = Width*0.115; Y = Height*0.5
+
+[Geometry]
+NoShow = NOT(User.ActRight=6)
+NoFill = TRUE
+MoveTo  X = Width*0.9875; Y = Height*(11/30)
+LineTo  X = Width*0.9375; Y = Height*(19/30)
+MoveTo  X = Width*0.885; Y = Height*0.5
+LineTo  X = Width*0.925; Y = Height*(17/30)
+LineTo  X = Width*0.925; Y = Height*(13/30)
+LineTo  X = Width*0.885; Y = Height*0.5
+
+[Geometry]
+NoShow = NOT(User.ActLeft=7)
+NoFill = TRUE
+MoveTo  X = Width*0.125; Y = Height*0.5
+LineTo  X = Width*0.05; Y = Height*0.5
+MoveTo  X = Width*0.05; Y = Height*(23/60)
+LineTo  X = Width*0.05; Y = Height*(37/60)
+
+[Geometry]
+NoShow = NOT(User.ActRight=7)
+NoFill = TRUE
+MoveTo  X = Width*0.875; Y = Height*0.5
+LineTo  X = Width*0.95; Y = Height*0.5
+MoveTo  X = Width*0.95; Y = Height*(23/60)
+LineTo  X = Width*0.95; Y = Height*(37/60)
+
+[Geometry]
+NoShow = NOT(User.ActLeft=8)
+NoFill = TRUE
+MoveTo  X = Width*0.125; Y = Height*0.5
+LineTo  X = Width*0.0625; Y = Height*0.5
+MoveTo  X = Width*0.0625; Y = Height*(23/60)
+EllipticalArcTo  X = Width*0.0625; Y = Height*(37/60); A = Width*0.0187; B = Height*0.5; C = 0 deg; D = Width/Height*0.375
+
+[Geometry]
+NoShow = NOT(User.ActRight=8)
+NoFill = TRUE
+MoveTo  X = Width*0.875; Y = Height*0.5
+LineTo  X = Width*0.9375; Y = Height*0.5
+MoveTo  X = Width*0.9375; Y = Height*(23/60)
+EllipticalArcTo  X = Width*0.9375; Y = Height*(37/60); A = Width*0.9812; B = Height*0.5; C = 0 deg; D = Width/Height*0.375
+
+[Geometry]
+NoShow = NOT(User.ActLeft=9)
+NoFill = TRUE
+MoveTo  X = Width*0.125; Y = Height*0.5
+LineTo  X = Width*0.075; Y = Height*0.5
+LineTo  X = Width*(1/32); Y = Height*(19/30)
+Ellipse  X = Width*(1/32); Y = Height*(19/30); A = Width*0.0412; B = Height*(19/30); C = Width*(1/32); D = Height*0.66
+
+[Geometry]
+NoShow = NOT(User.ActRight=9)
+NoFill = TRUE
+MoveTo  X = Width*0.875; Y = Height*0.5
+LineTo  X = Width*0.925; Y = Height*0.5
+LineTo  X = Width*(31/32); Y = Height*(19/30)
+Ellipse  X = Width*(31/32); Y = Height*(19/30); A = Width*0.9788; B = Height*(19/30); C = Width*(31/32); D = Height*0.66
+
+[Geometry]
+NoShow = NOT(User.ActLeft=10)
+NoFill = TRUE
+MoveTo  X = Width*0.125; Y = Height*0.5
+LineTo  X = Width*0.075; Y = Height*0.5
+MoveTo  X = Width*(3/32); Y = Height*(23/60)
+LineTo  X = Width*0.0375; Y = Height*0.55
+
+[Geometry]
+NoShow = NOT(User.ActRight=10)
+NoFill = TRUE
+MoveTo  X = Width*0.875; Y = Height*0.5
+LineTo  X = Width*0.925; Y = Height*0.5
+MoveTo  X = Width*(29/32); Y = Height*(23/60)
+LineTo  X = Width*0.9625; Y = Height*0.55
+
+[Geometry]
+NoShow = NOT(User.ActLeft=11)
+NoFill = TRUE
+MoveTo  X = Width*0.125; Y = Height*0.5
+LineTo  X = Width*0.0625; Y = Height*0.5
+MoveTo  X = Width*0.0625; Y = Height*(13/30)
+LineTo  X = Width*0.0625; Y = Height*(17/30)
+LineTo  X = Width*0.0437; Y = Height*(17/30)
+LineTo  X = Width*0.0437; Y = Height*(13/30)
+LineTo  X = Width*0.0625; Y = Height*(13/30)
+
+[Geometry]
+NoShow = NOT(User.ActRight=11)
+NoFill = TRUE
+MoveTo  X = Width*0.875; Y = Height*0.5
+LineTo  X = Width*0.9375; Y = Height*0.5
+MoveTo  X = Width*0.9375; Y = Height*(13/30)
+LineTo  X = Width*0.9375; Y = Height*(17/30)
+LineTo  X = Width*0.9563; Y = Height*(17/30)
+LineTo  X = Width*0.9563; Y = Height*(13/30)
+LineTo  X = Width*0.9375; Y = Height*(13/30)
+
+[Geometry]
+NoShow = NOT(User.ActLeft=12)
+NoFill = TRUE
+MoveTo  X = Width*0.125; Y = Height*0.5
+LineTo  X = Width*0.075; Y = Height*0.5
+Ellipse  X = Width*0.05; Y = Height*0.5; A = Width*0.075; B = Height*0.5; C = Width*0.05; D = Height*(17/30)
+
+[Geometry]
+NoShow = NOT(User.ActRight=12)
+NoFill = TRUE
+MoveTo  X = Width*0.875; Y = Height*0.5
+LineTo  X = Width*0.925; Y = Height*0.5
+Ellipse  X = Width*0.95; Y = Height*0.5; A = Width*0.975; B = Height*0.5; C = Width*0.95; D = Height*(17/30)
+
+[Geometry]
+NoShow = NOT(AND(User.Numbers=1,User.ActLeft=4))
+NoFill = TRUE
+MoveTo  X = Width*0.0067; Y = Height*0.4356
+LineTo  X = Width*0.0121; Y = Height*0.45
+LineTo  X = Width*0.0121; Y = Height*0.39
+MoveTo  X = Width*0.027; Y = Height*0.39
+LineTo  X = Width*0.027; Y = Height*0.45
+LineTo  X = Width*0.0175; Y = Height*0.408
+LineTo  X = Width*0.0301; Y = Height*0.408
+
+[Geometry]
+NoShow = NOT(AND(User.Numbers=1,User.ActRight=4))
+NoFill = TRUE
+MoveTo  X = Width*0.9713; Y = Height*0.4356
+LineTo  X = Width*0.9767; Y = Height*0.45
+LineTo  X = Width*0.9767; Y = Height*0.39
+MoveTo  X = Width*0.9822; Y = Height*0.4384
+EllipticalArcTo  X = Width*0.987; Y = Height*0.4498; A = Width*0.984; B = Height*0.4461; C = 0 deg; D = Width/Height*0.375
+EllipticalArcTo  X = Width*0.9929; Y = Height*0.4426; A = Width*0.9904; B = Height*0.4485; C = 0 deg; D = Width/Height*0.375
+EllipticalArcTo  X = Width*0.9927; Y = Height*0.4255; A = Width*0.9938; B = Height*0.4339; C = 0 deg; D = Width/Height*0.375
+LineTo  X = Width*0.982; Y = Height*0.39
+LineTo  X = Width*0.9938; Y = Height*0.39
+
+[Geometry]
+NoShow = NOT(AND(User.Numbers=1,User.ActLeft=5))
+NoFill = TRUE
+MoveTo  X = Width*0.0067; Y = Height*0.2689
+LineTo  X = Width*0.0121; Y = Height*(17/60)
+LineTo  X = Width*0.0121; Y = Height*0.2233
+MoveTo  X = Width*0.027; Y = Height*0.2233
+LineTo  X = Width*0.027; Y = Height*(17/60)
+LineTo  X = Width*0.0175; Y = Height*0.2413
+LineTo  X = Width*0.0301; Y = Height*0.2413
+
+[Geometry]
+NoShow = NOT(AND(User.Numbers=1,User.ActRight=5))
+NoFill = TRUE
+MoveTo  X = Width*0.9713; Y = Height*0.2689
+LineTo  X = Width*0.9767; Y = Height*(17/60)
+LineTo  X = Width*0.9767; Y = Height*0.2233
+MoveTo  X = Width*0.9822; Y = Height*0.2718
+EllipticalArcTo  X = Width*0.987; Y = Height*0.2832; A = Width*0.984; B = Height*0.2794; C = 0 deg; D = Width/Height*0.375
+EllipticalArcTo  X = Width*0.9929; Y = Height*0.2759; A = Width*0.9904; B = Height*0.2819; C = 0 deg; D = Width/Height*0.375
+EllipticalArcTo  X = Width*0.9927; Y = Height*0.2588; A = Width*0.9938; B = Height*0.2673; C = 0 deg; D = Width/Height*0.375
+LineTo  X = Width*0.982; Y = Height*0.2233
+LineTo  X = Width*0.9938; Y = Height*0.2233
+
+[Part Ink]
+
+[Shape]
+# fest in der Linienfarbe des Symbols (Pfeilspitzen, Punkte, volle Flächen der Norm)
+LineColor = Sheet.1!LineColor
+LineWeight = Sheet.1!LineWeight
+LinePattern = 1
+FillForegnd = Sheet.1!LineColor
+FillBkgnd = Sheet.1!LineColor
+FillPattern = 1
+FillForegndTrans = 0%
+ShdwPattern = 0
+LockTextEdit = 1
+
+[Geometry]
+MoveTo  X = Width*0.1875; Y = Height*(5/6)
+LineTo  X = Width*0.1833; Y = Height*0.7412
+LineTo  X = Width*0.2075; Y = Height*0.7573
+LineTo  X = Width*0.1875; Y = Height*(5/6)
+
+[Geometry]
+MoveTo  X = Width*0.3125; Y = Height*(1/6)
+LineTo  X = Width*0.325; Y = Height*0.2533
+LineTo  X = Width*0.3; Y = Height*0.2533
+LineTo  X = Width*0.3125; Y = Height*(1/6)
+
+[Geometry]
+NoShow = NOT(Sheet.1!User.Centre=1)
+MoveTo  X = Width*0.4375; Y = Height*(1/6)
+LineTo  X = Width*0.45; Y = Height*0.2533
+LineTo  X = Width*0.425; Y = Height*0.2533
+LineTo  X = Width*0.4375; Y = Height*(1/6)
+
+[Geometry]
+NoShow = NOT(Sheet.1!User.Centre=1)
+MoveTo  X = Width*0.5625; Y = Height*(1/6)
+LineTo  X = Width*0.575; Y = Height*0.2533
+LineTo  X = Width*0.55; Y = Height*0.2533
+LineTo  X = Width*0.5625; Y = Height*(1/6)
+
+[Geometry]
+NoShow = NOT(Sheet.1!User.Centre=2)
+MoveTo  X = Width*0.4375; Y = Height*(5/6)
+LineTo  X = Width*0.4333; Y = Height*0.7412
+LineTo  X = Width*0.4575; Y = Height*0.7573
+LineTo  X = Width*0.4375; Y = Height*(5/6)
+
+[Geometry]
+NoShow = NOT(Sheet.1!User.Centre=2)
+MoveTo  X = Width*0.5625; Y = Height*(5/6)
+LineTo  X = Width*0.5425; Y = Height*0.7573
+LineTo  X = Width*0.5667; Y = Height*0.7412
+LineTo  X = Width*0.5625; Y = Height*(5/6)
+
+[Geometry]
+MoveTo  X = Width*0.8125; Y = Height*(5/6)
+LineTo  X = Width*0.7925; Y = Height*0.7573
+LineTo  X = Width*0.8167; Y = Height*0.7412
+LineTo  X = Width*0.8125; Y = Height*(5/6)
+
+[Geometry]
+MoveTo  X = Width*0.6875; Y = Height*(1/6)
+LineTo  X = Width*0.7; Y = Height*0.2533
+LineTo  X = Width*0.675; Y = Height*0.2533
+LineTo  X = Width*0.6875; Y = Height*(1/6)

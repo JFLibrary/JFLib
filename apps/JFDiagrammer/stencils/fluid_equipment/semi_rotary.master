@@ -1,0 +1,174 @@
+# Erzeugt von stencils/make_mech.py (JD41) -- nicht von Hand ändern.
+# Schwenkantrieb (ISO 1219-1): Halbkreis Ø 20 mm (begrenzter Drehwinkel), Anschlüsse unten mit Energiedreiecken
+# nach innen (hohl pneumatisch, voll hydraulisch; Kontextmenü), Welle als Doppellinie oben (Punkt 3).
+# Visio: Stellglied (halbdr.).
+master: Semi-rotary actuator
+name.de: Schwenkantrieb
+name.en: Semi-rotary actuator
+name.es: Actuador de giro limitado
+name.it: Attuatore rotante a settore
+name.fr: Vérin rotatif
+prompt.de: Schwenkantrieb (Schwenkmotor) nach ISO 1219-1: Halbkreis für begrenzten Drehwinkel, doppelt wirkend mit zwei Anschlüssen unten, die Welle oben. Varianten im Kontextmenü.
+prompt.en: Semi-rotary actuator to ISO 1219-1: a half circle for a limited angle of rotation, double-acting with two ports at the bottom, the shaft at the top. Variants in the context menu.
+prompt.es: Actuador de giro limitado según ISO 1219-1: semicírculo para un ángulo de giro limitado, de doble efecto con dos conexiones abajo, el eje arriba. Variantes en el menú contextual.
+prompt.it: Attuatore rotante a settore secondo ISO 1219-1: semicerchio per un angolo di rotazione limitato, a doppio effetto con due connessioni in basso, l'albero in alto. Varianti nel menu contestuale.
+prompt.fr: Vérin rotatif selon l'ISO 1219-1 : demi-cercle pour un angle de rotation limité, double effet avec deux orifices en bas, l'arbre en haut. Variantes dans le menu contextuel.
+keywords.de: Schwenkantrieb, Schwenkmotor, Drehantrieb, Stellglied halbdrehend, Drehzylinder, ISO 1219
+keywords.en: semi-rotary actuator, rotary actuator, limited rotation, swivel drive, oscillating motor, ISO 1219
+keywords.es: actuador de giro, actuador rotativo, giro limitado, motor oscilante, ISO 1219
+keywords.it: attuatore rotante, cilindro rotante, rotazione limitata, motore oscillante, ISO 1219
+keywords.fr: vérin rotatif, actionneur rotatif, rotation limitée, moteur oscillant, ISO 1219
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 20 mm
+Width.us = 0.8 in
+Height = 20 mm
+Height.us = 0.8 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# Gruppe mit den Teilen Cover/Ink: ein Klick nimmt das ganze Symbol, die eigene Geometrie liegt dahinter
+SelectMode = 0
+DisplayMode = 1
+# die Beschriftung neben dem Symbol, aufrecht; die Breite mit Spielraum für die fette Schrift
+# mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Fluid;Actuator"
+Medium:  Value = MAX(0,LOOKUP(Prop.Medium,Prop.Medium.Format))
+
+[Property]
+Medium:  Type = 1
+        Label.de = "Medium"
+        Label.en = "Medium"
+        Label.es = "Fluido"
+        Label.it = "Fluido"
+        Label.fr = "Fluide"
+        Prompt.de = "Hydraulisch (volles Dreieck) oder pneumatisch (hohles Dreieck), ISO 1219-1"
+        Prompt.en = "Hydraulic (solid triangle) or pneumatic (hollow triangle), ISO 1219-1"
+        Prompt.es = "Hidráulico (triángulo lleno) o neumático (triángulo hueco), ISO 1219-1"
+        Prompt.it = "Idraulico (triangolo pieno) o pneumatico (triangolo vuoto), ISO 1219-1"
+        Prompt.fr = "Hydraulique (triangle plein) ou pneumatique (triangle creux), ISO 1219-1"
+        Format.de = "Pneumatisch;Hydraulisch"
+        Format.en = "Pneumatic;Hydraulic"
+        Format.es = "Neumático;Hidráulico"
+        Format.it = "Pneumatico;Idraulico"
+        Format.fr = "Pneumatique;Hydraulique"
+        Value = INDEX(0,Prop.Medium.Format)
+
+[Actions]
+Medium:  Action = 0
+        Menu.de = "Medium"
+        Menu.en = "Medium"
+        Menu.es = "Fluido"
+        Menu.it = "Fluido"
+        Menu.fr = "Fluide"
+Medium0:  Action = SETF(GETREF(Prop.Medium),"INDEX(0,Prop.Medium.Format)")
+        Checked = User.Medium=0; FlyoutChild = TRUE
+        Menu.de = "Pneumatisch"
+        Menu.en = "Pneumatic"
+        Menu.es = "Neumático"
+        Menu.it = "Pneumatico"
+        Menu.fr = "Pneumatique"
+Medium1:  Action = SETF(GETREF(Prop.Medium),"INDEX(1,Prop.Medium.Format)")
+        Checked = User.Medium=1; FlyoutChild = TRUE
+        Menu.de = "Hydraulisch"
+        Menu.en = "Hydraulic"
+        Menu.es = "Hidráulico"
+        Menu.it = "Idraulico"
+        Menu.fr = "Hydraulique"
+
+[Controls]
+Row_1:  X = Width+1 mm+0.5*(ABS(SIN(Angle))*TxtHeight+ABS(COS(Angle))*TxtWidth); Y = Height*0.5
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = Width*0.25; Y = 0; DirX = 0; DirY = 1
+Row  X = Width*0.75; Y = 0; DirX = 0; DirY = 1
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+
+[Geometry]
+MoveTo  X = 0; Y = Height*0.25
+EllipticalArcTo  X = Width; Y = Height*0.25; A = Width*0.5; B = Height*0.75; C = 0 deg; D = Width/Height
+LineTo  X = 0; Y = Height*0.25
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.25; Y = 0
+LineTo  X = Width*0.25; Y = Height*0.25
+MoveTo  X = Width*0.75; Y = 0
+LineTo  X = Width*0.75; Y = Height*0.25
+
+[Geometry]
+NoShow = NOT(User.Medium=0)
+NoFill = TRUE
+MoveTo  X = Width*0.25; Y = Height*0.46
+LineTo  X = Width*0.16; Y = Height*0.28
+LineTo  X = Width*0.34; Y = Height*0.28
+LineTo  X = Width*0.25; Y = Height*0.46
+MoveTo  X = Width*0.75; Y = Height*0.46
+LineTo  X = Width*0.66; Y = Height*0.28
+LineTo  X = Width*0.84; Y = Height*0.28
+LineTo  X = Width*0.75; Y = Height*0.46
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.46; Y = Height*0.748
+LineTo  X = Width*0.46; Y = Height
+MoveTo  X = Width*0.54; Y = Height*0.748
+LineTo  X = Width*0.54; Y = Height
+
+[Part Ink]
+
+[Shape]
+# fest in der Linienfarbe des Symbols (Pfeilspitzen, Punkte, volle Flächen der Norm)
+LineColor = Sheet.1!LineColor
+LineWeight = Sheet.1!LineWeight
+LinePattern = 1
+FillForegnd = Sheet.1!LineColor
+FillBkgnd = Sheet.1!LineColor
+FillPattern = 1
+FillForegndTrans = 0%
+ShdwPattern = 0
+LockTextEdit = 1
+
+[Geometry]
+NoShow = NOT(Sheet.1!User.Medium=1)
+MoveTo  X = Width*0.25; Y = Height*0.46
+LineTo  X = Width*0.16; Y = Height*0.28
+LineTo  X = Width*0.34; Y = Height*0.28
+LineTo  X = Width*0.25; Y = Height*0.46
+
+[Geometry]
+NoShow = NOT(Sheet.1!User.Medium=1)
+MoveTo  X = Width*0.75; Y = Height*0.46
+LineTo  X = Width*0.66; Y = Height*0.28
+LineTo  X = Width*0.84; Y = Height*0.28
+LineTo  X = Width*0.75; Y = Height*0.46

@@ -1,0 +1,102 @@
+# Erzeugt von stencils/make_mech.py (JD41) -- nicht von Hand ändern.
+# Kegelverjüngung (ISO 3040): gleichschenkliges Dreieck 3,2 x 1,8 mm, die Spitze zum kleinen Durchmesser (Liste rechts/
+# links), vor dem Verjüngungsverhältnis (etwa 1:5).  Visio: Konischer Kegel.
+master: Taper symbol
+name.de: Kegelverjüngung
+name.en: Taper symbol
+name.es: Símbolo de conicidad
+name.it: Simbolo di conicità
+name.fr: Symbole de conicité
+prompt.de: Zeichen für die Kegelverjüngung nach ISO 3040; die Spitze zeigt zum kleinen Durchmesser; in Texthöhe (10 pt), zum Setzen vor die Maßzahl.
+prompt.en: Taper symbol to ISO 3040; the apex points to the small diameter; in text height (10 pt), to put in front of the value.
+prompt.es: Símbolo de conicidad según ISO 3040; el vértice señala el diámetro menor; a la altura del texto (10 pt), para poner delante de la cifra.
+prompt.it: Simbolo di conicità secondo ISO 3040; il vertice indica il diametro minore; all'altezza del testo (10 pt), da mettere davanti alla quota.
+prompt.fr: Symbole de conicité selon l'ISO 3040 ; le sommet indique le petit diamètre ; à la hauteur du texte (10 pt), à placer devant la cote.
+keywords.de: Kegel, Kegelverjüngung, Verjüngung, Konizität, Konischer Kegel, Maßzeichen, Symbol, ISO 3040
+keywords.en: taper, conical taper, cone, conicity, dimensioning symbol, sign, ISO 3040
+keywords.es: cono, conicidad, símbolo de cota, signo, ISO 3040
+keywords.it: cono, conicità, simbolo di quotatura, segno, ISO 3040
+keywords.fr: cône, conicité, symbole de cotation, signe, ISO 3040
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = GUARD(3.8*User.U)
+Height = GUARD(3*User.U)
+LockWidth = 1
+LockHeight = 1
+FillForegnd = LineColor
+FillPattern = 1
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+LinePattern = 1
+ShdwPattern = 0
+
+[User]
+msvShapeCategories: Value = "Mechanical;Annotation"
+# ein Papiermillimeter (US 0,04 in) im Maßstab der Seite
+U: Value = 1 mm*ThePage!DrawingScale/ThePage!PageScale
+   Value.us = 0.04 in*ThePage!DrawingScale/ThePage!PageScale
+D: Value = MAX(0,LOOKUP(Prop.Apex,Prop.Apex.Format))
+
+[Property]
+Apex: Type = 1
+      Label.de = "Spitze"
+      Label.en = "Apex"
+      Label.es = "Vértice"
+      Label.it = "Vertice"
+      Label.fr = "Sommet"
+      Prompt.de = "Wohin die Spitze zeigt (zum kleinen Durchmesser)"
+      Prompt.en = "Where the apex points (to the small diameter)"
+      Prompt.es = "Hacia dónde apunta el vértice"
+      Prompt.it = "Dove punta il vertice"
+      Prompt.fr = "Où pointe le sommet"
+      Format.de = "Spitze rechts;Spitze links"
+      Format.en = "Apex to the right;Apex to the left"
+      Format.es = "Vértice a la derecha;Vértice a la izquierda"
+      Format.it = "Vertice a destra;Vertice a sinistra"
+      Format.fr = "Sommet à droite;Sommet à gauche"
+      Value = INDEX(0,Prop.Apex.Format)
+
+[Actions]
+Apex: Action = 0
+      Menu.de = "Spitze"
+      Menu.en = "Apex"
+      Menu.es = "Vértice"
+      Menu.it = "Vertice"
+      Menu.fr = "Sommet"
+Apex0: Action = SETF(GETREF(Prop.Apex),"INDEX(0,Prop.Apex.Format)")
+       Checked = User.D=0; FlyoutChild = TRUE
+       Menu.de = "Spitze rechts"
+       Menu.en = "Apex to the right"
+       Menu.es = "Vértice a la derecha"
+       Menu.it = "Vertice a destra"
+       Menu.fr = "Sommet à droite"
+Apex1: Action = SETF(GETREF(Prop.Apex),"INDEX(1,Prop.Apex.Format)")
+       Checked = User.D=1; FlyoutChild = TRUE
+       Menu.de = "Spitze links"
+       Menu.en = "Apex to the left"
+       Menu.es = "Vértice a la izquierda"
+       Menu.it = "Vertice a sinistra"
+       Menu.fr = "Sommet à gauche"
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(User.D=0)
+MoveTo  X = 0.3*User.U; Y = 0.6*User.U
+LineTo  X = 0.3*User.U; Y = 2.4*User.U
+LineTo  X = 3.5*User.U; Y = 1.5*User.U
+LineTo  X = 0.3*User.U; Y = 0.6*User.U
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(User.D=1)
+MoveTo  X = 3.5*User.U; Y = 0.6*User.U
+LineTo  X = 3.5*User.U; Y = 2.4*User.U
+LineTo  X = 0.3*User.U; Y = 1.5*User.U
+LineTo  X = 3.5*User.U; Y = 0.6*User.U

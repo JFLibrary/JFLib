@@ -1,0 +1,70 @@
+#!args --no-system-fonts
+# JFDiagrammer, JD41: the mechanical engineering stencils and VL-41 -- Weitere Shapes › Konstruktion ›
+# Maschinenbau lists the eight stencils (read when one is opened, not at start-up); Fluidtechnik –
+# Ventile opens and a 5/2-way valve is dropped; Datei › Neu › Konstruktion offers Fluidtechnik and
+# Teile und Baugruppen; the sample of Fluidtechnik opens with its stencils and its circuit; the
+# valve's context menu offers its actuators (Elektromagnet checked on the left); the sample of Teile
+# und Baugruppen opens; the screw's thread size (M10 checked) changes to M12 from the context menu
+click button:"Weitere Shapes"
+click "Konstruktion"
+click "Maschinenbau"
+expect menuitem:"Fluidtechnik – Geräte" exists
+expect menuitem:"Form- und Lagetoleranzen" exists
+expect menuitem:"Schweißsymbole" exists
+click "Fluidtechnik – Ventile"
+expect tab:"Fluidtechnik – Ventile" selected
+expect button:"5/2-Wegeventil" exists
+drag button:"5/2-Wegeventil" 560,300
+wait 600
+expect listitem:"5/2-Wegeventil" exists
+shot build/JFDiagrammer-mech-drop.png
+# the forms of VL-41
+click tab:"Datei"
+expect button:"Neu" selected
+click button:"Konstruktion"
+expect button:"Teile und Baugruppen" exists
+click button:"Fluidtechnik"
+expect button:"Beispiel: Pneumatische Steuerung" exists
+click button:"Beispiel: Pneumatische Steuerung"
+click button:"Erstellen"
+# the drawing with the dropped valve asks first
+click button:"Nicht speichern"
+expect tab:"Start" selected
+expect tab:"Fluidtechnik – Ventile" selected
+expect tab:"Fluidtechnik – Geräte" exists
+expect tab:"Fluidtechnik – Ventilbaukasten" exists
+expect listitem:"1V1" exists
+expect listitem:"1A1" exists
+expect listitem:"0Z1" exists
+shot build/JFDiagrammer-mech-fluid-sample.png
+# the valve's actuators in its context menu
+rclick listitem:"1V1"
+move menuitem:"Betätigung links"
+expect menuitem:"Elektromagnet" checked
+expect menuitem:"Feder" unchecked
+key esc
+key esc
+# Teile und Baugruppen
+click tab:"Datei"
+expect button:"Neu" selected
+click button:"Konstruktion"
+click button:"Teile und Baugruppen"
+expect button:"Beispiel: Schweißkonsole" exists
+click button:"Beispiel: Schweißkonsole"
+click button:"Erstellen"
+expect tab:"Schrauben und Muttern" selected
+expect tab:"Schweißsymbole" exists
+expect tab:"Form- und Lagetoleranzen" exists
+expect listitem:"1" exists
+rclick listitem:"1"
+move menuitem:"Gewindegröße"
+expect menuitem:"M10" checked
+expect menuitem:"M12" unchecked
+click menuitem:"M12"
+move 900,650
+rclick listitem:"1"
+move menuitem:"Gewindegröße"
+expect menuitem:"M12" checked
+key esc
+key esc
+shot build/JFDiagrammer-mech-parts-sample.png

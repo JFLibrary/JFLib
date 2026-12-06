@@ -1,0 +1,252 @@
+# Erzeugt von stencils/make_mech.py (JD41) -- nicht von Hand ändern.
+# Treibkeil (DIN 6886, Form B, Größen b x h wie DIN 6885-1): Seitenansicht, Höhe h am dicken Ende links, Rücken mit
+# 1:100 fallend; die Neigungsangabe ist die Beschriftung "1:100" auf einer dünnen Bezugslinie mit dem Neigungssymbol
+# davor (rechtwinkliges Dreieck, fallend wie der Rücken: Deutung) und einer Hinweislinie mit Pfeil auf den Rücken.
+# Visio: Treibkeil.
+master: Taper key
+name.de: Treibkeil
+name.en: Taper key
+name.es: Chaveta de cuña
+name.it: Chiavetta a cuneo
+name.fr: Clavette inclinée
+prompt.de: Treibkeil nach DIN 6886 in Seitenansicht mit der Neigung 1:100 und ihrer Angabe (Neigungssymbol und Verhältnis), maßstäblich aus Größe b × h und Länge.
+prompt.en: Taper key to DIN 6886 in side view with its 1:100 slope and the slope indication (symbol and ratio), to scale from size b × h and length.
+prompt.es: Chaveta de cuña según DIN 6886 en vista lateral con la inclinación 1:100 y su indicación, a escala según b × h y longitud.
+prompt.it: Chiavetta a cuneo secondo DIN 6886 in vista laterale con l'inclinazione 1:100 e la sua indicazione, in scala da b × h e lunghezza.
+prompt.fr: Clavette inclinée selon la DIN 6886 en vue de côté avec la pente 1:100 et son indication, à l'échelle selon b × h et longueur.
+keywords.de: Treibkeil, Keil, Neigung, 1:100, DIN 6886, Keilverbindung
+keywords.en: taper key, key, slope, 1:100, DIN 6886, keyed joint
+keywords.es: chaveta de cuña, chaveta, inclinación, 1:100, DIN 6886
+keywords.it: chiavetta a cuneo, chiavetta, inclinazione, 1:100, DIN 6886
+keywords.fr: clavette inclinée, clavette, pente, 1:100, DIN 6886
+text.de: 1:100
+text.en: 1:100
+text.es: 1:100
+text.it: 1:100
+text.fr: 1:100
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = GUARD(User.L)
+Height = GUARD(User.HK)
+LockWidth = 1
+LockHeight = 1
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+SelectMode = 0
+DisplayMode = 1
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories: Value = "Mechanical;Part"
+# Index in der Größenliste
+I: Value = MAX(0,LOOKUP(Prop.Size,Prop.Size.Format))
+# Länge l
+L: Value = Prop.Length*1 mm
+# Breite b
+B: Value = (IF(User.I=0,4,IF(User.I=1,5,IF(User.I=2,6,IF(User.I=3,8,IF(User.I=4,10,IF(User.I=5,12,IF(User.I=6,14,IF(User.I=7,16,IF(User.I=8,18,IF(User.I=9,20,IF(User.I=10,22,25))))))))))))*1 mm
+# Höhe h (am dicken Ende)
+HK: Value = (IF(User.I=0,4,IF(User.I=1,5,IF(User.I=2,6,IF(User.I=3,7,IF(User.I=4,8,IF(User.I=5,8,IF(User.I=6,9,IF(User.I=7,10,IF(User.I=8,11,IF(User.I=9,12,IF(User.I=10,14,14))))))))))))*1 mm
+# Platz des Neigungssymbols
+SW: Value = TxtHeight*1.3
+# linkes Ende der Bezugslinie (Platz für das Symbol)
+RL: Value = Controls.Row_1-TxtWidth*0.5-(User.SW)
+# Höhe der Bezugslinie unter dem Text
+RY: Value = Controls.Row_1.Y-TxtHeight*0.5
+# Anfang der Hinweislinie
+RX: Value = IF(Width*0.5<Controls.Row_1,User.RL,Controls.Row_1+TxtWidth*0.5)
+# Richtung der Hinweislinie
+RA: Value = ATAN2((Height-User.L/200)-User.RY,(Width*0.5)-User.RX)
+
+[Property]
+Size: Type = 1
+      Label.de = "Größe b × h"
+      Label.en = "Size b × h"
+      Label.es = "Tamaño b × h"
+      Label.it = "Dimensione b × h"
+      Label.fr = "Taille b × h"
+      Prompt.de = "Breite × Höhe der Feder bzw. des Keils (DIN 6885-1, DIN 6886)"
+      Prompt.en = "Width × height of the key (DIN 6885-1, DIN 6886)"
+      Prompt.es = "Anchura × altura de la chaveta (DIN 6885-1, DIN 6886)"
+      Prompt.it = "Larghezza × altezza della chiavetta (DIN 6885-1, DIN 6886)"
+      Prompt.fr = "Largeur × hauteur de la clavette (DIN 6885-1, DIN 6886)"
+      Format = "4×4;5×5;6×6;8×7;10×8;12×8;14×9;16×10;18×11;20×12;22×14;25×14"
+      Value = INDEX(3,Prop.Size.Format)
+Length: Type = 2
+        Label.de = "Länge l (mm)"
+        Label.en = "Length l (mm)"
+        Label.es = "Longitud l (mm)"
+        Label.it = "Lunghezza l (mm)"
+        Label.fr = "Longueur l (mm)"
+        Prompt.de = "Nennlänge in Millimetern"
+        Prompt.en = "Nominal length in millimetres"
+        Prompt.es = "Longitud nominal en milímetros"
+        Prompt.it = "Lunghezza nominale in millimetri"
+        Prompt.fr = "Longueur nominale en millimètres"
+        Value = 45
+
+[Actions]
+Size: Action = 0
+      Menu.de = "Größe b × h"
+      Menu.en = "Size b × h"
+      Menu.es = "Tamaño b × h"
+      Menu.it = "Dimensione b × h"
+      Menu.fr = "Taille b × h"
+Size0: Action = SETF(GETREF(Prop.Size),"INDEX(0,Prop.Size.Format)")
+       Checked = User.I=0; FlyoutChild = TRUE
+       Menu.de = "4×4"
+       Menu.en = "4×4"
+       Menu.es = "4×4"
+       Menu.it = "4×4"
+       Menu.fr = "4×4"
+Size1: Action = SETF(GETREF(Prop.Size),"INDEX(1,Prop.Size.Format)")
+       Checked = User.I=1; FlyoutChild = TRUE
+       Menu.de = "5×5"
+       Menu.en = "5×5"
+       Menu.es = "5×5"
+       Menu.it = "5×5"
+       Menu.fr = "5×5"
+Size2: Action = SETF(GETREF(Prop.Size),"INDEX(2,Prop.Size.Format)")
+       Checked = User.I=2; FlyoutChild = TRUE
+       Menu.de = "6×6"
+       Menu.en = "6×6"
+       Menu.es = "6×6"
+       Menu.it = "6×6"
+       Menu.fr = "6×6"
+Size3: Action = SETF(GETREF(Prop.Size),"INDEX(3,Prop.Size.Format)")
+       Checked = User.I=3; FlyoutChild = TRUE
+       Menu.de = "8×7"
+       Menu.en = "8×7"
+       Menu.es = "8×7"
+       Menu.it = "8×7"
+       Menu.fr = "8×7"
+Size4: Action = SETF(GETREF(Prop.Size),"INDEX(4,Prop.Size.Format)")
+       Checked = User.I=4; FlyoutChild = TRUE
+       Menu.de = "10×8"
+       Menu.en = "10×8"
+       Menu.es = "10×8"
+       Menu.it = "10×8"
+       Menu.fr = "10×8"
+Size5: Action = SETF(GETREF(Prop.Size),"INDEX(5,Prop.Size.Format)")
+       Checked = User.I=5; FlyoutChild = TRUE
+       Menu.de = "12×8"
+       Menu.en = "12×8"
+       Menu.es = "12×8"
+       Menu.it = "12×8"
+       Menu.fr = "12×8"
+Size6: Action = SETF(GETREF(Prop.Size),"INDEX(6,Prop.Size.Format)")
+       Checked = User.I=6; FlyoutChild = TRUE
+       Menu.de = "14×9"
+       Menu.en = "14×9"
+       Menu.es = "14×9"
+       Menu.it = "14×9"
+       Menu.fr = "14×9"
+Size7: Action = SETF(GETREF(Prop.Size),"INDEX(7,Prop.Size.Format)")
+       Checked = User.I=7; FlyoutChild = TRUE
+       Menu.de = "16×10"
+       Menu.en = "16×10"
+       Menu.es = "16×10"
+       Menu.it = "16×10"
+       Menu.fr = "16×10"
+Size8: Action = SETF(GETREF(Prop.Size),"INDEX(8,Prop.Size.Format)")
+       Checked = User.I=8; FlyoutChild = TRUE
+       Menu.de = "18×11"
+       Menu.en = "18×11"
+       Menu.es = "18×11"
+       Menu.it = "18×11"
+       Menu.fr = "18×11"
+Size9: Action = SETF(GETREF(Prop.Size),"INDEX(9,Prop.Size.Format)")
+       Checked = User.I=9; FlyoutChild = TRUE
+       Menu.de = "20×12"
+       Menu.en = "20×12"
+       Menu.es = "20×12"
+       Menu.it = "20×12"
+       Menu.fr = "20×12"
+Size10: Action = SETF(GETREF(Prop.Size),"INDEX(10,Prop.Size.Format)")
+        Checked = User.I=10; FlyoutChild = TRUE
+        Menu.de = "22×14"
+        Menu.en = "22×14"
+        Menu.es = "22×14"
+        Menu.it = "22×14"
+        Menu.fr = "22×14"
+Size11: Action = SETF(GETREF(Prop.Size),"INDEX(11,Prop.Size.Format)")
+        Checked = User.I=11; FlyoutChild = TRUE
+        Menu.de = "25×14"
+        Menu.en = "25×14"
+        Menu.es = "25×14"
+        Menu.it = "25×14"
+        Menu.fr = "25×14"
+
+[Controls]
+Row_1: X = Width*0.7; Y = Height+4 mm+TxtHeight*0.5
+       XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+       XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0); YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+       Tip.de = "Beschriftung verschieben"
+       Tip.en = "Move the label"
+       Tip.es = "Mover la etiqueta"
+       Tip.it = "Sposta l'etichetta"
+       Tip.fr = "Déplacer l'étiquette"
+
+[Geometry]
+MoveTo  X = 0 mm; Y = 0 mm
+LineTo  X = Width; Y = 0 mm
+LineTo  X = Width; Y = Height-User.L/100
+LineTo  X = 0 mm; Y = Height
+LineTo  X = 0 mm; Y = 0 mm
+
+[Part Thin]
+# dünne Linien (ISO 128: Gewindegrund, ISO 6410) in halber Linienbreite
+[Shape]
+LineColor = Sheet.1!LineColor
+LineWeight = Sheet.1!LineWeight*0.5
+LinePattern = 1
+ShdwPattern = 0
+LockTextEdit = 1
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Sheet.1!User.RL; Y = Sheet.1!User.RY
+LineTo  X = Sheet.1!Controls.Row_1+Sheet.1!TxtWidth*0.5; Y = Sheet.1!User.RY
+MoveTo  X = Sheet.1!User.RX; Y = Sheet.1!User.RY
+LineTo  X = Sheet.1!Width*0.5; Y = Sheet.1!Height-Sheet.1!User.L/200
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Sheet.1!User.RL+Sheet.1!User.SW*0.1; Y = Sheet.1!User.RY+Sheet.1!TxtHeight*0.4
+LineTo  X = Sheet.1!User.RL+Sheet.1!User.SW*0.85; Y = Sheet.1!User.RY
+LineTo  X = Sheet.1!User.RL+Sheet.1!User.SW*0.1; Y = Sheet.1!User.RY
+LineTo  X = Sheet.1!User.RL+Sheet.1!User.SW*0.1; Y = Sheet.1!User.RY+Sheet.1!TxtHeight*0.4
+
+[Part Ink]
+# volle Flächen in der Linienfarbe (Pfeilspitzen der Hinweislinien)
+[Shape]
+LineColor = Sheet.1!LineColor
+LinePattern = 1
+FillForegnd = Sheet.1!LineColor
+FillBkgnd = Sheet.1!LineColor
+FillPattern = 1
+ShdwPattern = 0
+LockTextEdit = 1
+
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Sheet.1!Width*0.5; Y = Sheet.1!Height-Sheet.1!User.L/200
+LineTo  X = Sheet.1!Width*0.5-COS(Sheet.1!User.RA)*2.5 mm*ThePage!DrawingScale/ThePage!PageScale+SIN(Sheet.1!User.RA)*0.6 mm*ThePage!DrawingScale/ThePage!PageScale; Y = Sheet.1!Height-Sheet.1!User.L/200-SIN(Sheet.1!User.RA)*2.5 mm*ThePage!DrawingScale/ThePage!PageScale-COS(Sheet.1!User.RA)*0.6 mm*ThePage!DrawingScale/ThePage!PageScale
+LineTo  X = Sheet.1!Width*0.5-COS(Sheet.1!User.RA)*2.5 mm*ThePage!DrawingScale/ThePage!PageScale-SIN(Sheet.1!User.RA)*0.6 mm*ThePage!DrawingScale/ThePage!PageScale; Y = Sheet.1!Height-Sheet.1!User.L/200-SIN(Sheet.1!User.RA)*2.5 mm*ThePage!DrawingScale/ThePage!PageScale+COS(Sheet.1!User.RA)*0.6 mm*ThePage!DrawingScale/ThePage!PageScale
+LineTo  X = Sheet.1!Width*0.5; Y = Sheet.1!Height-Sheet.1!User.L/200

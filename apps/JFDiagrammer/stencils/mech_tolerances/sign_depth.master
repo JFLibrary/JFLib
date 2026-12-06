@@ -1,0 +1,60 @@
+# Erzeugt von stencils/make_mech.py (JD41) -- nicht von Hand ändern.
+# Tiefenzeichen (ISO 15786, gleich ASME Y14.5): senkrechter Pfeil nach unten auf einen Querstrich, 2,5 mm hoch, vor
+# dem Tiefenmaß.  Visio: Tiefe.
+master: Depth symbol
+name.de: Tiefenzeichen
+name.en: Depth symbol
+name.es: Símbolo de profundidad
+name.it: Simbolo di profondità
+name.fr: Symbole de profondeur
+prompt.de: Zeichen für die Tiefe einer Bohrung oder Senkung nach ISO 15786; in Texthöhe (10 pt), zum Setzen vor die Maßzahl.
+prompt.en: Depth symbol of a hole or counterbore to ISO 15786; in text height (10 pt), to put in front of the value.
+prompt.es: Símbolo de profundidad de un agujero según ISO 15786; a la altura del texto (10 pt), para poner delante de la cifra.
+prompt.it: Simbolo di profondità di un foro secondo ISO 15786; all'altezza del testo (10 pt), da mettere davanti alla quota.
+prompt.fr: Symbole de profondeur d'un trou selon l'ISO 15786 ; à la hauteur du texte (10 pt), à placer devant la cote.
+keywords.de: Tiefe, Tiefenzeichen, Bohrtiefe, Bohrung, Maßzeichen, Symbol, ISO 15786
+keywords.en: depth, deep, hole depth, dimensioning symbol, sign, ISO 15786
+keywords.es: profundidad, agujero, símbolo de cota, signo, ISO 15786
+keywords.it: profondità, foro, simbolo di quotatura, segno, ISO 15786
+keywords.fr: profondeur, trou, symbole de cotation, signe, ISO 15786
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = GUARD(2*User.U)
+Height = GUARD(3*User.U)
+LockWidth = 1
+LockHeight = 1
+FillForegnd = LineColor
+FillPattern = 1
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+LinePattern = 1
+ShdwPattern = 0
+
+[User]
+msvShapeCategories: Value = "Mechanical;Annotation"
+# ein Papiermillimeter (US 0,04 in) im Maßstab der Seite
+U: Value = 1 mm*ThePage!DrawingScale/ThePage!PageScale
+   Value.us = 0.04 in*ThePage!DrawingScale/ThePage!PageScale
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 1*User.U; Y = 2.75*User.U
+LineTo  X = 1*User.U; Y = 0.3*User.U
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0.55*User.U; Y = 1.1*User.U
+LineTo  X = 1*User.U; Y = 0.3*User.U
+LineTo  X = 1.45*User.U; Y = 1.1*User.U
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0.2*User.U; Y = 0.3*User.U
+LineTo  X = 1.8*User.U; Y = 0.3*User.U

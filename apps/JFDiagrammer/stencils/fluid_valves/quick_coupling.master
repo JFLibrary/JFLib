@@ -1,0 +1,192 @@
+# Erzeugt von stencils/make_mech.py (JD41) -- nicht von Hand ändern.
+# Schnellkupplung (ISO 1219-1, liegend): beide Hälften mit Sitz (V); gekuppelt durchgehend mit Trennfuge, getrennt
+# jede Hälfte mit Abschlussstrich und Lücke; selbstabsperrend mit Kugel im Sitz (Kontextmenü).
+# Visio: Kupplung (verb.), Kupplung (gelöst).
+master: Quick coupling
+name.de: Schnellkupplung
+name.en: Quick coupling
+name.es: Acoplamiento rápido
+name.it: Innesto rapido
+name.fr: Raccord rapide
+prompt.de: Schnellkupplung nach ISO 1219-1, gekuppelt oder getrennt, auf Wunsch selbstabsperrend; setzt sich in die Leitung, auf die sie fällt. Varianten im Kontextmenü.
+prompt.en: Quick coupling to ISO 1219-1, coupled or uncoupled, self-sealing if chosen; sits in the line it is dropped on. Variants in the context menu.
+prompt.es: Acoplamiento rápido según ISO 1219-1, acoplado o desacoplado, autoobturante si se desea; se inserta en la línea sobre la que cae. Variantes en el menú contextual.
+prompt.it: Innesto rapido secondo ISO 1219-1, accoppiato o separato, autobloccante a scelta; si inserisce nella linea su cui cade. Varianti nel menu contestuale.
+prompt.fr: Raccord rapide selon l'ISO 1219-1, accouplé ou désaccouplé, autobturant au choix ; s'insère dans la ligne où il est déposé. Variantes dans le menu contextuel.
+keywords.de: Schnellkupplung, Kupplung, Steckkupplung, Kupplungsstecker, Schlauchkupplung, ISO 1219
+keywords.en: quick coupling, coupling, quick release coupling, plug, hose coupling, ISO 1219
+keywords.es: acoplamiento rápido, acoplamiento, enchufe rápido, racor, ISO 1219
+keywords.it: innesto rapido, giunto, attacco rapido, raccordo, ISO 1219
+keywords.fr: raccord rapide, coupleur, accouplement, raccord de tuyau, ISO 1219
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 30 mm
+Width.us = 1.2 in
+Height = 10 mm
+Height.us = 0.4 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# setzt sich in die Rohrleitung, auf die es fällt (Visios Verbinder teilen; diagram_core::autoconn)
+ShapeSplit = 1
+# die Beschriftung neben dem Symbol, aufrecht; die Breite mit Spielraum für die fette Schrift
+# mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Fluid;Line"
+JFD_InLine:  Value = TRUE
+State:  Value = MAX(0,LOOKUP(Prop.State,Prop.State.Format))
+Check:  Value = IF(Prop.Check,1,0)
+
+[Property]
+State:  Type = 1
+        Label.de = "Zustand"
+        Label.en = "State"
+        Label.es = "Estado"
+        Label.it = "Stato"
+        Label.fr = "État"
+        Prompt.de = "Gekuppelt (beide Hälften verbunden) oder getrennt"
+        Prompt.en = "Coupled (both halves joined) or uncoupled"
+        Prompt.es = "Acoplado (ambas mitades unidas) o desacoplado"
+        Prompt.it = "Accoppiato (le due metà unite) o separato"
+        Prompt.fr = "Accouplé (les deux moitiés réunies) ou désaccouplé"
+        Format.de = "Gekuppelt;Getrennt"
+        Format.en = "Coupled;Uncoupled"
+        Format.es = "Acoplado;Desacoplado"
+        Format.it = "Accoppiato;Separato"
+        Format.fr = "Accouplé;Désaccouplé"
+        Value = INDEX(0,Prop.State.Format)
+Check:  Type = 3
+        Label.de = "Selbstabsperrend"
+        Label.en = "Self-sealing"
+        Label.es = "Autoobturante"
+        Label.it = "Autobloccante"
+        Label.fr = "Autobturant"
+        Prompt.de = "Ja: in beiden Hälften ein Rückschlagventil, das beim Trennen schließt"
+        Prompt.en = "Yes: a non-return valve in both halves that closes when uncoupled"
+        Prompt.es = "Sí: una válvula antirretorno en cada mitad que se cierra al desacoplar"
+        Prompt.it = "Sì: una valvola di non ritorno in ogni metà che si chiude alla separazione"
+        Prompt.fr = "Oui : un clapet dans chaque moitié qui se ferme au désaccouplement"
+        Value = FALSE
+
+[Actions]
+State:  Action = 0
+        Menu.de = "Zustand"
+        Menu.en = "State"
+        Menu.es = "Estado"
+        Menu.it = "Stato"
+        Menu.fr = "État"
+State0:  Action = SETF(GETREF(Prop.State),"INDEX(0,Prop.State.Format)")
+        Checked = User.State=0; FlyoutChild = TRUE
+        Menu.de = "Gekuppelt"
+        Menu.en = "Coupled"
+        Menu.es = "Acoplado"
+        Menu.it = "Accoppiato"
+        Menu.fr = "Accouplé"
+State1:  Action = SETF(GETREF(Prop.State),"INDEX(1,Prop.State.Format)")
+        Checked = User.State=1; FlyoutChild = TRUE
+        Menu.de = "Getrennt"
+        Menu.en = "Uncoupled"
+        Menu.es = "Desacoplado"
+        Menu.it = "Separato"
+        Menu.fr = "Désaccouplé"
+Check:  Action = SETF(GETREF(Prop.Check),NOT(Prop.Check))
+        Checked = User.Check=1
+        Menu.de = "Mit Rückschlagventilen"
+        Menu.en = "With non-return valves"
+        Menu.es = "Con antirretornos"
+        Menu.it = "Con valvole di non ritorno"
+        Menu.fr = "Avec clapets"
+
+[Controls]
+Row_1:  X = Width*0.5; Y = Height+1 mm+0.5*(ABS(SIN(Angle))*TxtWidth+ABS(COS(Angle))*TxtHeight)
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*(1/3); Y = Height*0.75
+LineTo  X = Width*(5/12); Y = Height*0.5
+LineTo  X = Width*(1/3); Y = Height*0.25
+
+[Geometry]
+NoShow = NOT(User.Check=0)
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*0.5
+LineTo  X = Width*(5/12); Y = Height*0.5
+
+[Geometry]
+NoShow = NOT(User.Check=1)
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*0.5
+LineTo  X = Width*0.288; Y = Height*0.5
+Ellipse  X = Width*0.3413; Y = Height*0.5; A = Width*0.3947; B = Height*0.5; C = Width*0.3413; D = Height*0.66
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*(2/3); Y = Height*0.75
+LineTo  X = Width*(7/12); Y = Height*0.5
+LineTo  X = Width*(2/3); Y = Height*0.25
+
+[Geometry]
+NoShow = NOT(User.Check=0)
+NoFill = TRUE
+MoveTo  X = Width; Y = Height*0.5
+LineTo  X = Width*(7/12); Y = Height*0.5
+
+[Geometry]
+NoShow = NOT(User.Check=1)
+NoFill = TRUE
+MoveTo  X = Width; Y = Height*0.5
+LineTo  X = Width*0.712; Y = Height*0.5
+Ellipse  X = Width*0.6587; Y = Height*0.5; A = Width*0.712; B = Height*0.5; C = Width*0.6587; D = Height*0.66
+
+[Geometry]
+NoShow = NOT(User.State=0)
+NoFill = TRUE
+MoveTo  X = Width*(5/12); Y = Height*0.5
+LineTo  X = Width*(7/12); Y = Height*0.5
+MoveTo  X = Width*0.5; Y = Height*0.25
+LineTo  X = Width*0.5; Y = Height*0.75
+
+[Geometry]
+NoShow = NOT(User.State=1)
+NoFill = TRUE
+MoveTo  X = Width*0.45; Y = Height*0.25
+LineTo  X = Width*0.45; Y = Height*0.75
+MoveTo  X = Width*(5/12); Y = Height*0.5
+LineTo  X = Width*0.45; Y = Height*0.5
+MoveTo  X = Width*0.55; Y = Height*0.25
+LineTo  X = Width*0.55; Y = Height*0.75
+MoveTo  X = Width*0.55; Y = Height*0.5
+LineTo  X = Width*(7/12); Y = Height*0.5

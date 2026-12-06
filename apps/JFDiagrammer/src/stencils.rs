@@ -265,9 +265,14 @@ pub(crate) const ELECTRICAL: &str = "electrical";
 /// Konstruktion › Verfahrenstechnik, read when one is opened or the search first looks (8 stencils)
 pub(crate) const PROCESS: &str = "process";
 
-// (JD32, JD35, JD38, JD39) the categories read only when needed (init leaves them to load_lazy)
+/// (JD41) the category of the mechanical engineering stencils (fluid power after ISO 1219-1, standard
+/// parts, tolerances, welding symbols): the submenu Konstruktion › Maschinenbau, read when one is
+/// opened or the search first looks (8 stencils)
+pub(crate) const MECHANICAL: &str = "mechanical";
+
+// (JD32, JD35, JD38, JD39, JD41) the categories read only when needed (init leaves them to load_lazy)
 fn lazy(category: &str) -> bool {
-    category == AWS || category == ELECTRICAL || category == PROCESS || category == WIREFRAME || category == WEBSITE
+    category == AWS || category == ELECTRICAL || category == PROCESS || category == WIREFRAME || category == WEBSITE || category == MECHANICAL
 }
 
 /// read the built-in stencils (the region's variant): the search looks into them, the panel
@@ -638,6 +643,8 @@ const ML_PROCESS: u32 = 0x7480;
 /// (JD39) the rows of Software und Datenbank › Drahtmodell and › Webdiagramm
 const ML_WIREFRAME: u32 = 0x74C0;
 const ML_WEBSITE: u32 = 0x7500;
+/// (JD41) the rows of Konstruktion › Maschinenbau (the stencils of category mechanical)
+const ML_MECHANICAL: u32 = 0x7540;
 
 /// the categories of "Weitere Shapes" (FEATURES 4.1) by their key in stencil.txt, in the order
 /// of MORE_MENU's submenus (their labels are there)
@@ -650,7 +657,7 @@ pub(crate) static MORE_MENU: [Mi; 15] = [
     Mi::Sub("Allgemein", &[Mi::List(ML_CATEGORY, ML_ROWS, "Folgt in einer späteren Version")]),
     Mi::Sub("Flussdiagramm", &[Mi::List(ML_CATEGORY + 0x40, ML_ROWS, "Folgt in einer späteren Version")]),
     Mi::Sub("Geschäft", &[Mi::List(ML_CATEGORY + 0x80, ML_ROWS, "Folgt in einer späteren Version")]),
-    Mi::Sub("Konstruktion", &[Mi::List(ML_CATEGORY + 0xC0, ML_ROWS, "Folgt in einer späteren Version"), Mi::Sep, Mi::Sub("Elektrotechnik", &[Mi::List(ML_ELECTRICAL, ML_ROWS, "")]), Mi::Sub("Verfahrenstechnik", &[Mi::List(ML_PROCESS, ML_ROWS, "")])]),
+    Mi::Sub("Konstruktion", &[Mi::List(ML_CATEGORY + 0xC0, ML_ROWS, "Folgt in einer späteren Version"), Mi::Sep, Mi::Sub("Elektrotechnik", &[Mi::List(ML_ELECTRICAL, ML_ROWS, "")]), Mi::Sub("Verfahrenstechnik", &[Mi::List(ML_PROCESS, ML_ROWS, "")]), Mi::Sub("Maschinenbau", &[Mi::List(ML_MECHANICAL, ML_ROWS, "")])]),
     Mi::Sub("Netzwerk", &[Mi::List(ML_CATEGORY + 0x100, ML_ROWS, "Folgt in einer späteren Version"), Mi::Sep, Mi::Sub("AWS", &[Mi::List(ML_AWS, ML_ROWS, "")])]),
     Mi::Sub("Pläne und Grundrisse", &[Mi::List(ML_CATEGORY + 0x140, ML_ROWS, "Folgt in einer späteren Version")]),
     Mi::Sub(
@@ -720,6 +727,8 @@ pub(crate) fn menu_rows(app: &mut Diagrammer, ui: &mut Ui) {
     list_rows(app, ui, ML_ELECTRICAL, &of_key(ELECTRICAL));
     // (JD38) Konstruktion › Verfahrenstechnik
     list_rows(app, ui, ML_PROCESS, &of_key(PROCESS));
+    // (JD41) Konstruktion › Maschinenbau
+    list_rows(app, ui, ML_MECHANICAL, &of_key(MECHANICAL));
     // (JD39) Software und Datenbank › Drahtmodell and › Webdiagramm
     list_rows(app, ui, ML_WIREFRAME, &of_key(WIREFRAME));
     list_rows(app, ui, ML_WEBSITE, &of_key(WEBSITE));
@@ -762,6 +771,8 @@ pub(crate) fn command(app: &mut Diagrammer, ui: &mut Ui, id: u32) -> bool {
         Some(of_key(ELECTRICAL).get((id - ML_ELECTRICAL) as usize).copied())
     } else if (ML_PROCESS..ML_PROCESS + ML_ROWS as u32).contains(&id) {
         Some(of_key(PROCESS).get((id - ML_PROCESS) as usize).copied())
+    } else if (ML_MECHANICAL..ML_MECHANICAL + ML_ROWS as u32).contains(&id) {
+        Some(of_key(MECHANICAL).get((id - ML_MECHANICAL) as usize).copied())
     } else if (ML_WIREFRAME..ML_WIREFRAME + ML_ROWS as u32).contains(&id) {
         Some(of_key(WIREFRAME).get((id - ML_WIREFRAME) as usize).copied())
     } else if (ML_WEBSITE..ML_WEBSITE + ML_ROWS as u32).contains(&id) {

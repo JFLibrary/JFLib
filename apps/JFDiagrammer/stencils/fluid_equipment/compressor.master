@@ -1,0 +1,83 @@
+# Erzeugt von stencils/make_mech.py (JD41) -- nicht von Hand ändern.
+# Verdichter (ISO 1219-1): Kreis Ø 20 mm, hohles Energiedreieck am Austritt (oben, nach außen), Antriebswelle als
+# Doppellinie nach links; Ansaugung unten (Punkt 1), Austritt oben (Punkt 2).  Zeichnet wie „Pumpe oder Motor“
+# pneumatisch, eigener Master zum Finden.  Visio: Luftkompre…
+master: Compressor
+name.de: Verdichter
+name.en: Compressor
+name.es: Compresor
+name.it: Compressore
+name.fr: Compresseur
+prompt.de: Verdichter (Luftkompressor) nach ISO 1219-1: Kreis mit hohlem Energiedreieck am Austritt oben, Antriebswelle links.
+prompt.en: Compressor (air compressor) to ISO 1219-1: a circle with the hollow energy triangle at the outlet at the top, the drive shaft on the left.
+prompt.es: Compresor (de aire) según ISO 1219-1: círculo con el triángulo de energía hueco en la salida superior, el eje a la izquierda.
+prompt.it: Compressore (d'aria) secondo ISO 1219-1: cerchio con il triangolo dell'energia vuoto all'uscita in alto, l'albero a sinistra.
+prompt.fr: Compresseur (d'air) selon l'ISO 1219-1 : cercle avec le triangle d'énergie creux à la sortie en haut, l'arbre à gauche.
+keywords.de: Verdichter, Kompressor, Luftkompressor, Drucklufterzeugung, Druckluft, Pneumatik, ISO 1219
+keywords.en: compressor, air compressor, compressed air supply, compressed air, pneumatics, ISO 1219
+keywords.es: compresor, compresor de aire, aire comprimido, neumática, ISO 1219
+keywords.it: compressore, compressore d'aria, aria compressa, pneumatica, ISO 1219
+keywords.fr: compresseur, compresseur d'air, air comprimé, pneumatique, ISO 1219
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 30 mm
+Width.us = 1.2 in
+Height = 20 mm
+Height.us = 0.8 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# die Beschriftung neben dem Symbol, aufrecht; die Breite mit Spielraum für die fette Schrift
+# mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Fluid;Source"
+
+[Controls]
+Row_1:  X = Width+1 mm+0.5*(ABS(SIN(Angle))*TxtHeight+ABS(COS(Angle))*TxtWidth); Y = Height*0.5
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = Width*(2/3); Y = 0; DirX = 0; DirY = 1
+Row  X = Width*(2/3); Y = Height; DirX = 0; DirY = -1
+
+[Geometry]
+Ellipse  X = Width*(2/3); Y = Height*0.5; A = Width; B = Height*0.5; C = Width*(2/3); D = Height
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*0.46
+LineTo  X = Width*(1/3); Y = Height*0.46
+MoveTo  X = 0; Y = Height*0.54
+LineTo  X = Width*(1/3); Y = Height*0.54
+MoveTo  X = Width*(2/3); Y = Height
+LineTo  X = Width*0.58; Y = Height*0.77
+LineTo  X = Width*0.7533; Y = Height*0.77
+LineTo  X = Width*(2/3); Y = Height

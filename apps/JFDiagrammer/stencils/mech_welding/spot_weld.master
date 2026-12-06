@@ -1,0 +1,48 @@
+# Erzeugt von stencils/make_mech.py (JD41) -- nicht von Hand ändern.
+# Punktnaht, Widerstand (Nr. 12, System A auch Buckelschweißen): Kreis r 2,2 mm mittig auf der Bezugslinie (ohne Seite);
+# der Master hat die Linie auf halber Höhe.  Visio: Punkt.
+master: Spot weld
+name.de: Punktnaht
+name.en: Spot weld
+name.es: Soldadura por puntos
+name.it: Saldatura a punti
+name.fr: Soudure par points
+prompt.de: Grundsymbol Punktnaht nach ISO 2553; setzen Sie es mittig auf eine Bezugslinie.
+prompt.en: Elementary symbol spot weld to ISO 2553; centre it on a reference line.
+prompt.es: Símbolo elemental soldadura por puntos según ISO 2553; céntrelo sobre una línea de referencia.
+prompt.it: Simbolo elementare saldatura a punti secondo ISO 2553; centralo su una linea di riferimento.
+prompt.fr: Symbole élémentaire soudure par points selon l'ISO 2553 ; centrez-le sur une ligne de référence.
+keywords.de: Punktnaht, Widerstandspunktschweißung, Punktschweißung, Punkt, Nahtsymbol, Grundsymbol, ISO 2553
+keywords.en: spot weld, resistance spot weld, spot, weld symbol, elementary symbol, ISO 2553
+keywords.es: soldadura por puntos, soldadura por resistencia, puntos, símbolo de soldadura, símbolo elemental, ISO 2553
+keywords.it: saldatura a punti, saldatura a resistenza, punti, simbolo di saldatura, simbolo elementare, ISO 2553
+keywords.fr: soudure par points, soudage par résistance, points, symbole de soudure, symbole élémentaire, ISO 2553
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = GUARD(8*User.U)
+Height = GUARD(6*User.U)
+LockWidth = 1
+LockHeight = 1
+FillForegnd = LineColor
+FillPattern = 1
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+LinePattern = 1
+ShdwPattern = 0
+
+[User]
+msvShapeCategories: Value = "Mechanical;Annotation"
+# ein Papiermillimeter (US 0,04 in) im Maßstab der Seite
+U: Value = 1 mm*ThePage!DrawingScale/ThePage!PageScale
+   Value.us = 0.04 in*ThePage!DrawingScale/ThePage!PageScale
+
+[Geometry]
+NoFill = TRUE
+Ellipse  X = 4*User.U; Y = 3*User.U; A = 4*User.U+2.2*User.U; B = 3*User.U; C = 4*User.U; D = 3*User.U+2.2*User.U

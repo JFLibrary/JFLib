@@ -1,0 +1,173 @@
+# Erzeugt von stencils/make_mech.py (JD41) -- nicht von Hand ändern.
+# Wasserabscheider (ISO 1219-1): Raute 20 x 20 mm, Kondensatspiegel als Querlinie in der unteren Hälfte, Ablass als
+# Stich unten; automatischer Ablass mit innerem V (Schwimmer), auf Wunsch mit Filtereinsatz (Kontextmenü).
+# Visio: Trennzeichen (Fehlübersetzung von Separator).
+master: Water separator
+name.de: Wasserabscheider
+name.en: Water separator
+name.es: Separador de agua
+name.it: Separatore d'acqua
+name.fr: Séparateur d'eau
+prompt.de: Wasserabscheider nach ISO 1219-1: scheidet Kondensat aus der Druckluft ab, unten der Ablass; setzt sich in die Leitung, auf die er fällt. Varianten im Kontextmenü.
+prompt.en: Water separator to ISO 1219-1: it separates condensate from the compressed air, the drain at the bottom; sits in the line it is dropped on. Variants in the context menu.
+prompt.es: Separador de agua según ISO 1219-1: separa el condensado del aire comprimido, la purga abajo; se inserta en la línea sobre la que cae. Variantes en el menú contextual.
+prompt.it: Separatore d'acqua secondo ISO 1219-1: separa la condensa dall'aria compressa, lo scarico in basso; si inserisce nella linea su cui cade. Varianti nel menu contestuale.
+prompt.fr: Séparateur d'eau selon l'ISO 1219-1 : il sépare le condensat de l'air comprimé, la purge en bas ; s'insère dans la ligne où il est déposé. Variantes dans le menu contextuel.
+keywords.de: Wasserabscheider, Abscheider, Kondensatabscheider, Kondensatablass, Filter, Aufbereitung, ISO 1219
+keywords.en: water separator, separator, condensate separator, drain, filter, air preparation, ISO 1219
+keywords.es: separador de agua, separador, condensado, purga, filtro, ISO 1219
+keywords.it: separatore d'acqua, separatore, condensa, scarico, filtro, ISO 1219
+keywords.fr: séparateur d'eau, séparateur, condensat, purge, filtre, ISO 1219
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 20 mm
+Width.us = 0.8 in
+Height = 30 mm
+Height.us = 1.2 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# setzt sich in die Rohrleitung, auf die es fällt (Visios Verbinder teilen; diagram_core::autoconn)
+ShapeSplit = 1
+# die Beschriftung neben dem Symbol, aufrecht; die Breite mit Spielraum für die fette Schrift
+# mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Fluid;Conditioning"
+JFD_InLine:  Value = TRUE
+Drain:  Value = MAX(0,LOOKUP(Prop.Drain,Prop.Drain.Format))
+Filter:  Value = IF(Prop.Filter,1,0)
+
+[Property]
+Drain:  Type = 1
+        Label.de = "Ablass"
+        Label.en = "Drain"
+        Label.es = "Purga"
+        Label.it = "Scarico"
+        Label.fr = "Purge"
+        Prompt.de = "Kondensat von Hand oder automatisch ablassen (ISO 1219-1)"
+        Prompt.en = "Drain the condensate by hand or automatically (ISO 1219-1)"
+        Prompt.es = "Purgar el condensado a mano o automáticamente (ISO 1219-1)"
+        Prompt.it = "Scaricare la condensa a mano o automaticamente (ISO 1219-1)"
+        Prompt.fr = "Purger le condensat à la main ou automatiquement (ISO 1219-1)"
+        Format.de = "Handablass;Automatischer Ablass"
+        Format.en = "Manual drain;Automatic drain"
+        Format.es = "Purga manual;Purga automática"
+        Format.it = "Scarico manuale;Scarico automatico"
+        Format.fr = "Purge manuelle;Purge automatique"
+        Value = INDEX(0,Prop.Drain.Format)
+Filter:  Type = 3
+        Label.de = "Mit Filter"
+        Label.en = "With filter"
+        Label.es = "Con filtro"
+        Label.it = "Con filtro"
+        Label.fr = "Avec filtre"
+        Prompt.de = "Ja: Filter und Wasserabscheider in einem Gerät (Filtereinsatz gestrichelt)"
+        Prompt.en = "Yes: filter and water separator in one device (filter element dashed)"
+        Prompt.es = "Sí: filtro y separador de agua en un aparato (elemento filtrante discontinuo)"
+        Prompt.it = "Sì: filtro e separatore d'acqua in un apparecchio (elemento filtrante tratteggiato)"
+        Prompt.fr = "Oui : filtre et séparateur d'eau en un appareil (élément filtrant en tirets)"
+        Value = FALSE
+
+[Actions]
+Drain:  Action = 0
+        Menu.de = "Ablass"
+        Menu.en = "Drain"
+        Menu.es = "Purga"
+        Menu.it = "Scarico"
+        Menu.fr = "Purge"
+Drain0:  Action = SETF(GETREF(Prop.Drain),"INDEX(0,Prop.Drain.Format)")
+        Checked = User.Drain=0; FlyoutChild = TRUE
+        Menu.de = "Handablass"
+        Menu.en = "Manual drain"
+        Menu.es = "Purga manual"
+        Menu.it = "Scarico manuale"
+        Menu.fr = "Purge manuelle"
+Drain1:  Action = SETF(GETREF(Prop.Drain),"INDEX(1,Prop.Drain.Format)")
+        Checked = User.Drain=1; FlyoutChild = TRUE
+        Menu.de = "Automatischer Ablass"
+        Menu.en = "Automatic drain"
+        Menu.es = "Purga automática"
+        Menu.it = "Scarico automatico"
+        Menu.fr = "Purge automatique"
+Filter:  Action = SETF(GETREF(Prop.Filter),NOT(Prop.Filter))
+        Checked = User.Filter=1
+        Menu.de = "Mit Filter"
+        Menu.en = "With filter"
+        Menu.es = "Con filtro"
+        Menu.it = "Con filtro"
+        Menu.fr = "Avec filtre"
+
+[Controls]
+Row_1:  X = Width*0.5; Y = Height+1 mm+0.5*(ABS(SIN(Angle))*TxtWidth+ABS(COS(Angle))*TxtHeight)
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+
+[Geometry]
+MoveTo  X = 0; Y = Height*0.5
+LineTo  X = Width*0.5; Y = Height*(5/6)
+LineTo  X = Width; Y = Height*0.5
+LineTo  X = Width*0.5; Y = Height*(1/6)
+LineTo  X = 0; Y = Height*0.5
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.2; Y = Height*(11/30)
+LineTo  X = Width*0.8; Y = Height*(11/30)
+MoveTo  X = Width*0.5; Y = Height*(1/6)
+LineTo  X = Width*0.5; Y = Height*(1/15)
+
+[Geometry]
+NoShow = NOT(User.Drain=1)
+NoFill = TRUE
+MoveTo  X = Width*0.35; Y = Height*(11/30)
+LineTo  X = Width*0.5; Y = Height*(4/15)
+LineTo  X = Width*0.65; Y = Height*(11/30)
+
+[Geometry]
+NoShow = NOT(User.Filter=1)
+NoFill = TRUE
+MoveTo  X = Width*0.5; Y = Height*(5/6)
+LineTo  X = Width*0.5; Y = Height*0.8
+MoveTo  X = Width*0.5; Y = Height*0.7644
+LineTo  X = Width*0.5; Y = Height*0.7311
+MoveTo  X = Width*0.5; Y = Height*0.6956
+LineTo  X = Width*0.5; Y = Height*0.6622
+MoveTo  X = Width*0.5; Y = Height*0.6267
+LineTo  X = Width*0.5; Y = Height*0.5933
+MoveTo  X = Width*0.5; Y = Height*0.5578
+LineTo  X = Width*0.5; Y = Height*0.5244
+MoveTo  X = Width*0.5; Y = Height*0.4889
+LineTo  X = Width*0.5; Y = Height*0.4556
+MoveTo  X = Width*0.5; Y = Height*0.42
+LineTo  X = Width*0.5; Y = Height*0.3867

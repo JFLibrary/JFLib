@@ -1,0 +1,54 @@
+# Erzeugt von stencils/make_mech.py (JD41) -- nicht von Hand ändern.
+# Aufgeweitete Y-Naht (Nr. 8, flare-V; der deutsche Name nach DIN EN ISO 2553:2019, Abschnitt 5.4.4): zwei Viertelkreise
+# r 2,6 mm Rücken an Rücken, wie die Fuge zwischen zwei Rundungen.  Visio: V-Fuge, Bördel.
+master: Flare-V butt weld
+name.de: Aufgeweitete Y-Naht (Bördel-V)
+name.en: Flare-V butt weld
+name.es: Soldadura en V abocinada
+name.it: Saldatura a V svasata
+name.fr: Soudure en V évasée
+prompt.de: Grundsymbol Aufgeweitete Y-Naht (Bördel-V) nach ISO 2553; setzen Sie es mit der Unterkante auf eine Bezugslinie.
+prompt.en: Elementary symbol flare-V butt weld to ISO 2553; put its lower edge on a reference line.
+prompt.es: Símbolo elemental soldadura en V abocinada según ISO 2553; ponga su borde inferior sobre una línea de referencia.
+prompt.it: Simbolo elementare saldatura a V svasata secondo ISO 2553; posa il bordo inferiore su una linea di riferimento.
+prompt.fr: Symbole élémentaire soudure en V évasée selon l'ISO 2553 ; posez son bord inférieur sur une ligne de référence.
+keywords.de: Aufgeweitete Y-Naht (Bördel-V), Bördel-V-Naht, aufgeweitete Naht, Rohr, V-Fuge Bördel, Nahtsymbol, Grundsymbol, ISO 2553
+keywords.en: flare-V butt weld, flare V, flare groove, tube, weld symbol, elementary symbol, ISO 2553
+keywords.es: soldadura en V abocinada, soldadura abocinada, tubo, símbolo de soldadura, símbolo elemental, ISO 2553
+keywords.it: saldatura a V svasata, saldatura svasata, tubo, simbolo di saldatura, simbolo elementare, ISO 2553
+keywords.fr: soudure en V évasée, soudure évasée, tube, symbole de soudure, symbole élémentaire, ISO 2553
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = GUARD(8*User.U)
+Height = GUARD(6*User.U)
+LockWidth = 1
+LockHeight = 1
+FillForegnd = LineColor
+FillPattern = 1
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+LinePattern = 1
+ShdwPattern = 0
+
+[User]
+msvShapeCategories: Value = "Mechanical;Annotation"
+# ein Papiermillimeter (US 0,04 in) im Maßstab der Seite
+U: Value = 1 mm*ThePage!DrawingScale/ThePage!PageScale
+   Value.us = 0.04 in*ThePage!DrawingScale/ThePage!PageScale
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 3.6*User.U; Y = 0
+EllipticalArcTo  X = 1*User.U; Y = 2.6*User.U; A = 2.8385*User.U; B = 1.8385*User.U; C = 0 deg; D = 1
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 4.4*User.U; Y = 0
+EllipticalArcTo  X = 7*User.U; Y = 2.6*User.U; A = 5.1615*User.U; B = 1.8385*User.U; C = 0 deg; D = 1

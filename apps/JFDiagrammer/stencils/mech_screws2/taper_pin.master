@@ -1,0 +1,117 @@
+# Erzeugt von stencils/make_mech.py (JD41) -- nicht von Hand ändern.
+# Kegelstift (ISO 2339 Form A/B, Kegel 1:50): kleiner Durchmesser d links, großer d + l/50 rechts; die Enden als
+# Kugelkappen mit dem Radius des jeweiligen Durchmessers (Deutung: r ≈ d), Mittellinie.  Visio: Kegelstift.
+master: Taper pin
+name.de: Kegelstift
+name.en: Taper pin
+name.es: Pasador cónico
+name.it: Spina conica
+name.fr: Goupille conique
+prompt.de: Kegelstift nach ISO 2339 (Kegel 1:50, gewölbte Enden) in Ansicht, maßstäblich aus dem kleinen Durchmesser d und der Länge.
+prompt.en: Taper pin to ISO 2339 (taper 1:50, rounded ends) in side view, to scale from the small diameter d and the length.
+prompt.es: Pasador cónico según ISO 2339 (conicidad 1:50, extremos abombados) en vista, a escala según el diámetro menor d y la longitud.
+prompt.it: Spina conica secondo ISO 2339 (conicità 1:50, estremità bombate) in vista, in scala dal diametro minore d e dalla lunghezza.
+prompt.fr: Goupille conique selon l'ISO 2339 (conicité 1:50, bouts bombés) en vue, à l'échelle selon le petit diamètre d et la longueur.
+keywords.de: Kegelstift, Stift, Kegel 1:50, ISO 2339, DIN 1, Kegelstift
+keywords.en: taper pin, pin, taper 1:50, ISO 2339, dowel
+keywords.es: pasador cónico, pasador, conicidad 1:50, ISO 2339, pieza normalizada
+keywords.it: spina conica, spina, conicità 1:50, ISO 2339, parte normalizzata
+keywords.fr: goupille conique, goupille, conicité 1:50, ISO 2339, pièce normalisée
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = GUARD(User.L)
+Height = GUARD(User.DL)
+LockWidth = 1
+LockHeight = 1
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+SelectMode = 0
+DisplayMode = 1
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories: Value = "Mechanical;Part"
+# Länge l
+L: Value = Prop.Length*1 mm
+# kleiner Durchmesser d
+DS: Value = MAX(Prop.Diam*1 mm,0.6 mm)
+# großer Durchmesser
+DL: Value = User.DS+User.L/50
+# Höhe der Kappe am kleinen Ende
+A1: Value = User.DS*0.134
+# Höhe der Kappe am großen Ende
+A2: Value = User.DL*0.134
+
+[Property]
+Length: Type = 2
+        Label.de = "Länge l (mm)"
+        Label.en = "Length l (mm)"
+        Label.es = "Longitud l (mm)"
+        Label.it = "Lunghezza l (mm)"
+        Label.fr = "Longueur l (mm)"
+        Prompt.de = "Nennlänge in Millimetern"
+        Prompt.en = "Nominal length in millimetres"
+        Prompt.es = "Longitud nominal en milímetros"
+        Prompt.it = "Lunghezza nominale in millimetri"
+        Prompt.fr = "Longueur nominale en millimètres"
+        Value = 40
+Diam: Type = 2
+      Label.de = "Durchmesser d (mm)"
+      Label.en = "Diameter d (mm)"
+      Label.es = "Diámetro d (mm)"
+      Label.it = "Diametro d (mm)"
+      Label.fr = "Diamètre d (mm)"
+      Prompt.de = "Kleiner Durchmesser nach ISO 2339 (0,6 bis 50 mm)"
+      Prompt.en = "Small diameter to ISO 2339 (0.6 to 50 mm)"
+      Prompt.es = "Diámetro menor según ISO 2339 (0,6 a 50 mm)"
+      Prompt.it = "Diametro minore secondo ISO 2339 (da 0,6 a 50 mm)"
+      Prompt.fr = "Petit diamètre selon l'ISO 2339 (0,6 à 50 mm)"
+      Value = 6
+
+[Controls]
+Row_1: X = Width*0.5; Y = Height+1 mm+0.5*(ABS(SIN(Angle))*TxtWidth+ABS(COS(Angle))*TxtHeight)
+       XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+       XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0); YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+       Tip.de = "Beschriftung verschieben"
+       Tip.en = "Move the label"
+       Tip.es = "Mover la etiqueta"
+       Tip.it = "Sposta l'etichetta"
+       Tip.fr = "Déplacer l'étiquette"
+
+[Geometry]
+MoveTo  X = User.A1; Y = Height*0.5-User.DS*0.5
+LineTo  X = Width-User.A2; Y = Height*0.5-User.DL*0.5
+EllipticalArcTo  X = Width-User.A2; Y = Height*0.5+User.DL*0.5; A = Width; B = Height*0.5; C = 0 deg; D = 1
+LineTo  X = User.A1; Y = Height*0.5+User.DS*0.5
+EllipticalArcTo  X = User.A1; Y = Height*0.5-User.DS*0.5; A = 0 mm; B = Height*0.5; C = 0 deg; D = 1
+
+[Part Axis]
+# Mittellinien strichpunktiert (ISO 128), dünn
+[Shape]
+LineColor = Sheet.1!LineColor
+LineWeight = Sheet.1!LineWeight*0.5
+LinePattern = 4
+ShdwPattern = 0
+LockTextEdit = 1
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = -2 mm; Y = Sheet.1!Height*0.5
+LineTo  X = Sheet.1!Width+2 mm; Y = Sheet.1!Height*0.5

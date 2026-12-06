@@ -1,0 +1,259 @@
+# Erzeugt von stencils/make_mech.py (JD41) -- nicht von Hand ändern.
+# Passfeder Form A rundstirnig (DIN 6885-1, b x h und Länge l): Draufsicht als Langloch b x l mit Halbkreisen an den
+# Stirnseiten und Mittellinie, Seitenansicht als Rechteck l x h.  Visio: Runder Keil.
+master: Parallel key round ends
+name.de: Passfeder rundstirnig
+name.en: Parallel key, round ends
+name.es: Chaveta paralela de extremos redondos
+name.it: Linguetta a estremità arrotondate
+name.fr: Clavette parallèle à bouts ronds
+prompt.de: Passfeder Form A (rundstirnig) nach DIN 6885-1 in Draufsicht oder Seitenansicht, maßstäblich aus Größe b × h und Länge.
+prompt.en: Parallel key form A (round ends) to DIN 6885-1, top or side view, to scale from size b × h and length.
+prompt.es: Chaveta paralela forma A (extremos redondos) según DIN 6885-1, vista superior o lateral, a escala según b × h y longitud.
+prompt.it: Linguetta forma A (estremità arrotondate) secondo DIN 6885-1, vista dall'alto o laterale, in scala da b × h e lunghezza.
+prompt.fr: Clavette parallèle forme A (bouts ronds) selon la DIN 6885-1, vue de dessus ou de côté, à l'échelle selon b × h et longueur.
+keywords.de: Passfeder, rundstirnig, Form A, DIN 6885, ISO 2491, Runder Keil
+keywords.en: parallel key, feather key, round ends, form A, DIN 6885, key
+keywords.es: chaveta paralela, chaveta, extremos redondos, forma A, DIN 6885
+keywords.it: linguetta, chiavetta, estremità arrotondate, forma A, DIN 6885
+keywords.fr: clavette parallèle, clavette, bouts ronds, forme A, DIN 6885
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = GUARD(User.LL)
+Height = GUARD(IF(User.V=0,User.B,User.HK))
+LockWidth = 1
+LockHeight = 1
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+SelectMode = 0
+DisplayMode = 1
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories: Value = "Mechanical;Part"
+# Index in der Größenliste
+I: Value = MAX(0,LOOKUP(Prop.Size,Prop.Size.Format))
+# Länge l
+L: Value = Prop.Length*1 mm
+# 0 Draufsicht, 1 Seitenansicht
+V: Value = MAX(0,LOOKUP(Prop.View,Prop.View.Format))
+# Breite b
+B: Value = (IF(User.I=0,4,IF(User.I=1,5,IF(User.I=2,6,IF(User.I=3,8,IF(User.I=4,10,IF(User.I=5,12,IF(User.I=6,14,IF(User.I=7,16,IF(User.I=8,18,IF(User.I=9,20,IF(User.I=10,22,25))))))))))))*1 mm
+# Höhe h
+HK: Value = (IF(User.I=0,4,IF(User.I=1,5,IF(User.I=2,6,IF(User.I=3,7,IF(User.I=4,8,IF(User.I=5,8,IF(User.I=6,9,IF(User.I=7,10,IF(User.I=8,11,IF(User.I=9,12,IF(User.I=10,14,14))))))))))))*1 mm
+# Länge, mindestens b
+LL: Value = MAX(User.L,User.B)
+
+[Property]
+Size: Type = 1
+      Label.de = "Größe b × h"
+      Label.en = "Size b × h"
+      Label.es = "Tamaño b × h"
+      Label.it = "Dimensione b × h"
+      Label.fr = "Taille b × h"
+      Prompt.de = "Breite × Höhe der Feder bzw. des Keils (DIN 6885-1, DIN 6886)"
+      Prompt.en = "Width × height of the key (DIN 6885-1, DIN 6886)"
+      Prompt.es = "Anchura × altura de la chaveta (DIN 6885-1, DIN 6886)"
+      Prompt.it = "Larghezza × altezza della chiavetta (DIN 6885-1, DIN 6886)"
+      Prompt.fr = "Largeur × hauteur de la clavette (DIN 6885-1, DIN 6886)"
+      Format = "4×4;5×5;6×6;8×7;10×8;12×8;14×9;16×10;18×11;20×12;22×14;25×14"
+      Value = INDEX(3,Prop.Size.Format)
+Length: Type = 2
+        Label.de = "Länge l (mm)"
+        Label.en = "Length l (mm)"
+        Label.es = "Longitud l (mm)"
+        Label.it = "Lunghezza l (mm)"
+        Label.fr = "Longueur l (mm)"
+        Prompt.de = "Nennlänge in Millimetern"
+        Prompt.en = "Nominal length in millimetres"
+        Prompt.es = "Longitud nominal en milímetros"
+        Prompt.it = "Lunghezza nominale in millimetri"
+        Prompt.fr = "Longueur nominale en millimètres"
+        Value = 32
+View: Type = 1
+      Label.de = "Darstellung"
+      Label.en = "Representation"
+      Label.es = "Representación"
+      Label.it = "Rappresentazione"
+      Label.fr = "Représentation"
+      Prompt.de = "Schnitt mit Ringen und Wälzkörper, oder vereinfacht nach ISO 8826-1 (Kreuz)"
+      Prompt.en = "Section with rings and rolling element, or simplified to ISO 8826-1 (cross)"
+      Prompt.es = "Sección con anillos y elemento rodante, o simplificada según ISO 8826-1 (cruz)"
+      Prompt.it = "Sezione con anelli e corpo volvente, o semplificata secondo ISO 8826-1 (croce)"
+      Prompt.fr = "Coupe avec bagues et élément roulant, ou simplifiée selon l'ISO 8826-1 (croix)"
+      Format.de = "Draufsicht;Seitenansicht"
+      Format.en = "Top view;Side view"
+      Format.es = "Vista superior;Vista lateral"
+      Format.it = "Vista dall'alto;Vista laterale"
+      Format.fr = "Vue de dessus;Vue de côté"
+      Value = INDEX(0,Prop.View.Format)
+
+[Actions]
+Size: Action = 0
+      Menu.de = "Größe b × h"
+      Menu.en = "Size b × h"
+      Menu.es = "Tamaño b × h"
+      Menu.it = "Dimensione b × h"
+      Menu.fr = "Taille b × h"
+Size0: Action = SETF(GETREF(Prop.Size),"INDEX(0,Prop.Size.Format)")
+       Checked = User.I=0; FlyoutChild = TRUE
+       Menu.de = "4×4"
+       Menu.en = "4×4"
+       Menu.es = "4×4"
+       Menu.it = "4×4"
+       Menu.fr = "4×4"
+Size1: Action = SETF(GETREF(Prop.Size),"INDEX(1,Prop.Size.Format)")
+       Checked = User.I=1; FlyoutChild = TRUE
+       Menu.de = "5×5"
+       Menu.en = "5×5"
+       Menu.es = "5×5"
+       Menu.it = "5×5"
+       Menu.fr = "5×5"
+Size2: Action = SETF(GETREF(Prop.Size),"INDEX(2,Prop.Size.Format)")
+       Checked = User.I=2; FlyoutChild = TRUE
+       Menu.de = "6×6"
+       Menu.en = "6×6"
+       Menu.es = "6×6"
+       Menu.it = "6×6"
+       Menu.fr = "6×6"
+Size3: Action = SETF(GETREF(Prop.Size),"INDEX(3,Prop.Size.Format)")
+       Checked = User.I=3; FlyoutChild = TRUE
+       Menu.de = "8×7"
+       Menu.en = "8×7"
+       Menu.es = "8×7"
+       Menu.it = "8×7"
+       Menu.fr = "8×7"
+Size4: Action = SETF(GETREF(Prop.Size),"INDEX(4,Prop.Size.Format)")
+       Checked = User.I=4; FlyoutChild = TRUE
+       Menu.de = "10×8"
+       Menu.en = "10×8"
+       Menu.es = "10×8"
+       Menu.it = "10×8"
+       Menu.fr = "10×8"
+Size5: Action = SETF(GETREF(Prop.Size),"INDEX(5,Prop.Size.Format)")
+       Checked = User.I=5; FlyoutChild = TRUE
+       Menu.de = "12×8"
+       Menu.en = "12×8"
+       Menu.es = "12×8"
+       Menu.it = "12×8"
+       Menu.fr = "12×8"
+Size6: Action = SETF(GETREF(Prop.Size),"INDEX(6,Prop.Size.Format)")
+       Checked = User.I=6; FlyoutChild = TRUE
+       Menu.de = "14×9"
+       Menu.en = "14×9"
+       Menu.es = "14×9"
+       Menu.it = "14×9"
+       Menu.fr = "14×9"
+Size7: Action = SETF(GETREF(Prop.Size),"INDEX(7,Prop.Size.Format)")
+       Checked = User.I=7; FlyoutChild = TRUE
+       Menu.de = "16×10"
+       Menu.en = "16×10"
+       Menu.es = "16×10"
+       Menu.it = "16×10"
+       Menu.fr = "16×10"
+Size8: Action = SETF(GETREF(Prop.Size),"INDEX(8,Prop.Size.Format)")
+       Checked = User.I=8; FlyoutChild = TRUE
+       Menu.de = "18×11"
+       Menu.en = "18×11"
+       Menu.es = "18×11"
+       Menu.it = "18×11"
+       Menu.fr = "18×11"
+Size9: Action = SETF(GETREF(Prop.Size),"INDEX(9,Prop.Size.Format)")
+       Checked = User.I=9; FlyoutChild = TRUE
+       Menu.de = "20×12"
+       Menu.en = "20×12"
+       Menu.es = "20×12"
+       Menu.it = "20×12"
+       Menu.fr = "20×12"
+Size10: Action = SETF(GETREF(Prop.Size),"INDEX(10,Prop.Size.Format)")
+        Checked = User.I=10; FlyoutChild = TRUE
+        Menu.de = "22×14"
+        Menu.en = "22×14"
+        Menu.es = "22×14"
+        Menu.it = "22×14"
+        Menu.fr = "22×14"
+Size11: Action = SETF(GETREF(Prop.Size),"INDEX(11,Prop.Size.Format)")
+        Checked = User.I=11; FlyoutChild = TRUE
+        Menu.de = "25×14"
+        Menu.en = "25×14"
+        Menu.es = "25×14"
+        Menu.it = "25×14"
+        Menu.fr = "25×14"
+View: Action = 0
+      Menu.de = "Darstellung"
+      Menu.en = "Representation"
+      Menu.es = "Representación"
+      Menu.it = "Rappresentazione"
+      Menu.fr = "Représentation"
+View0: Action = SETF(GETREF(Prop.View),"INDEX(0,Prop.View.Format)")
+       Checked = User.V=0; FlyoutChild = TRUE
+       Menu.de = "Draufsicht"
+       Menu.en = "Top view"
+       Menu.es = "Vista superior"
+       Menu.it = "Vista dall'alto"
+       Menu.fr = "Vue de dessus"
+View1: Action = SETF(GETREF(Prop.View),"INDEX(1,Prop.View.Format)")
+       Checked = User.V=1; FlyoutChild = TRUE
+       Menu.de = "Seitenansicht"
+       Menu.en = "Side view"
+       Menu.es = "Vista lateral"
+       Menu.it = "Vista laterale"
+       Menu.fr = "Vue de côté"
+
+[Controls]
+Row_1: X = Width*0.5; Y = Height+1 mm+0.5*(ABS(SIN(Angle))*TxtWidth+ABS(COS(Angle))*TxtHeight)
+       XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+       XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0); YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+       Tip.de = "Beschriftung verschieben"
+       Tip.en = "Move the label"
+       Tip.es = "Mover la etiqueta"
+       Tip.it = "Sposta l'etichetta"
+       Tip.fr = "Déplacer l'étiquette"
+
+[Geometry]
+NoShow = NOT(User.V=0)
+MoveTo  X = Height*0.5; Y = 0 mm
+LineTo  X = Width-Height*0.5; Y = 0 mm
+EllipticalArcTo  X = Width-Height*0.5; Y = Height; A = Width; B = Height*0.5; C = 0 deg; D = 1
+LineTo  X = Height*0.5; Y = Height
+EllipticalArcTo  X = Height*0.5; Y = 0 mm; A = 0 mm; B = Height*0.5; C = 0 deg; D = 1
+
+[Geometry]
+NoShow = NOT(User.V=1)
+MoveTo  X = 0 mm; Y = 0 mm
+LineTo  X = Width; Y = 0 mm
+LineTo  X = Width; Y = Height
+LineTo  X = 0 mm; Y = Height
+LineTo  X = 0 mm; Y = 0 mm
+
+[Part Axis]
+# Mittellinien strichpunktiert (ISO 128), dünn
+[Shape]
+LineColor = Sheet.1!LineColor
+LineWeight = Sheet.1!LineWeight*0.5
+LinePattern = 4
+ShdwPattern = 0
+LockTextEdit = 1
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(Sheet.1!User.V=0)
+MoveTo  X = -2 mm; Y = Sheet.1!Height*0.5
+LineTo  X = Sheet.1!Width+2 mm; Y = Sheet.1!Height*0.5

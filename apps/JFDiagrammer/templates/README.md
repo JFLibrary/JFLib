@@ -161,6 +161,11 @@ Tabloid) mit ihren Startdiagrammen.
 (Verfahrensfließbild) mit je einem Startdiagramm; die Leitungen kleben an den Stutzen (`BeginOn`/`EndOn`), Armaturen sitzen
 zwischen zwei Leitungen, wie sie die App nach dem Ablegen auf eine Leitung hinterlässt.
 
+(JD41) `make_mech_templates.py` schreibt die Vorlagen `mech_parts` (Teile und Baugruppen, VL-41: Normteile, Toleranzen,
+Schweißsymbole, Bemaßung und Titelblöcke; Startdiagramm in echten Maßen, die US-Fassung mit 25,4 mm je Zoll) und `fluid_power`
+(Fluidtechnik, VL-41; die Leitungen kleben an den Anschlüssen, Wartungseinheit und Drosselrückschlagventile sitzen zwischen zwei
+Leitungen, die Drosselrückschlagventile um 90° gedreht).
+
 (JD31) Nach den Shapes kleben Wände, deren freies Ende auf einer anderen Wand liegt, dort an, und Türen und
 Fenster, die auf einer Wand liegen, rasten in sie ein, wie beim Ablegen in der App (`diagram_core::plan`;
 Beispiel: `floor_plan/sample.starter`, geschrieben von `make_plan_templates.py`).
