@@ -34,12 +34,14 @@
 // prefix out.  A listing from such a server is as whole as the server makes it.
 // Keys come URL-encoded (encoding-type=url: a key with characters XML 1.0 cannot carry still
 // lists) and are decoded once where the server says it encoded them; a key or prefix a listing
-// names twice is an error (it stands in for one left out).  A DELETE answered 202 (accepted, not
+// names twice -- on a page or across pages -- is an error (it stands in for one left out).  A DELETE answered 202 (accepted, not
 // done) counts once a HEAD finds the object gone.  Signed requests go over https, or plain http
 // to this machine; to another machine only with Config::plain_http (the access key, a session
 // token and the objects would go in the clear -- SigV4 keeps only the secret key).  404 is NotFound for
-// objects, but NoSuchBucket is an error (a bucket that is gone is not an empty one; a HEAD has no
-// body to say which, so a 404 to it is asked again with a GET).
+// objects where the server names the key missing (NoSuchKey); NoSuchBucket, or a 404 that says
+// nothing readable, is an error (a bucket that is gone is not an empty one; a HEAD has no body to
+// say which, so a 404 to it is asked again with a GET).  Config::aws keeps to S3's bucket names (a
+// letter or digit first and last, no "..", no IPv4 address).
 //
 // Time: requests carry x-amz-date from the local clock.  A server that refuses it
 // (RequestTimeTooSkewed) gives its own in Date; the bucket keeps the difference and tries again.
@@ -88,7 +90,10 @@ impl Config {
     /// requests elsewhere.
     pub fn aws(region: &str, bucket: &str, credentials: Credentials) -> Option<Config> {
         let label = |s: &str, dot: bool| s.bytes().all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-' || (dot && b == b'.'));
-        if region.is_empty() || !label(region, false) || !(3..=63).contains(&bucket.len()) || !label(bucket, true) {
+        // (S3's rules: a letter or digit first and last, no two dots in a row, not an IPv4 address)
+        let ends = |s: &str| s.bytes().next().is_some_and(|b| b.is_ascii_alphanumeric()) && s.bytes().last().is_some_and(|b| b.is_ascii_alphanumeric());
+        let bucket_ok = (3..=63).contains(&bucket.len()) && label(bucket, true) && ends(bucket) && !bucket.contains("..") && plat::net::IpAddr::parse(bucket).is_none();
+        if region.is_empty() || !label(region, false) || !bucket_ok {
             return None;
         }
         let endpoint = Url::parse(&format!("https://s3.{}.amazonaws.com/", region))?;
@@ -435,6 +440,13 @@ impl Bucket {
         }
         let mut out = Listing { server_time: r.headers.get("date").and_then(http_time), ..Listing::default() };
         let page = parse_list(&body_of(r)?)?;
+        // (a key or prefix the page names twice stands in for one it left out)
+        let mut names: BTreeSet<&str> = BTreeSet::new();
+        for n in page.objects.iter().map(|o| o.key.as_str()).chain(page.prefixes.iter().map(String::as_str)) {
+            if !names.insert(n) {
+                return Err(Error::Protocol(format!("listing: {:?} named twice on a page", n)));
+            }
+        }
         for o in page.objects {
             let rest = o.key.strip_prefix(prefix).ok_or_else(|| Error::Protocol(format!("listing: key {:?} outside the prefix {:?}", o.key, prefix)))?;
             if delimiter.is_some_and(|d| !d.is_empty() && rest.contains(d)) {
@@ -539,7 +551,8 @@ fn fail(r: &Response) -> Error {
     }
 }
 
-/// a 404 for an object: fine, unless the bucket is what is missing
+/// a 404 for an object: fine where the server names the key missing (NoSuchKey); a missing
+/// bucket, or a 404 that says nothing readable, is an error (it could be the bucket)
 fn missing(r: &Response) -> Result<()> {
-    if error_of(r).0 == "NoSuchBucket" { Err(fail(r)) } else { Ok(()) }
+    if error_of(r).0 == "NoSuchKey" { Ok(()) } else { Err(fail(r)) }
 }

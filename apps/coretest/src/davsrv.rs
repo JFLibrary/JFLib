@@ -87,6 +87,22 @@ pub enum Fault {
     No416Length,
     /// a DELETE of a file that is no lock object: 202 Accepted, nothing removed
     DeleteAccepted,
+    /// a PROPFIND with Depth 1: the folder's own resourcetype in a 404 property block (its href
+    /// still ends with '/')
+    SelfUntyped,
+    /// a PROPFIND: every 200 property block's status written "HTTP/1.1 2xx Broken"
+    BadStatusCode,
+    /// a PROPFIND: one more entry with an absolute href of another server (its path inside the
+    /// base)
+    ForeignHref,
+    /// a LOCK (new or renewed): the lockdiscovery names another token
+    OtherToken,
+    /// a renewal of a LOCK: 503, nothing renewed (counted: lock_renewals)
+    LockBusy,
+    /// a PUT of a file that is no lock object: 503, nothing stored, every lock object removed
+    PutLost,
+    /// a MOVE: the hook runs first, then the MOVE as asked
+    MoveHook,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -97,6 +113,9 @@ enum Op {
     Move,
     /// a DELETE of anything but a lock object
     Delete,
+    /// a PUT of anything but a lock object
+    PutNoLock,
+    Lock,
     Other,
 }
 
@@ -104,12 +123,16 @@ impl Fault {
     fn fits(self, op: Op, ranged: bool) -> bool {
         match self {
             Fault::CutGet | Fault::NoLength => op == Op::Get,
-            Fault::DropPut | Fault::PutShort => op == Op::Put,
+            Fault::DropPut | Fault::PutShort => op == Op::Put || op == Op::PutNoLock,
             Fault::Busy | Fault::Down => true,
             Fault::IgnoreRange | Fault::WrongRange => op == Op::Get && ranged,
             Fault::CutXml | Fault::NoSize | Fault::NoTime | Fault::Outside | Fault::Deep | Fault::BadStatus | Fault::PropDenied => op == Op::Propfind,
             Fault::MoveFail | Fault::MoveCrash | Fault::MoveDone | Fault::MoveBusy | Fault::MovePass | Fault::MoveLost => op == Op::Move,
             Fault::DeleteLost | Fault::DeleteFailTmp | Fault::DeleteAccepted => op == Op::Delete,
+            Fault::SelfUntyped | Fault::BadStatusCode | Fault::ForeignHref => op == Op::Propfind,
+            Fault::OtherToken | Fault::LockBusy => op == Op::Lock,
+            Fault::PutLost => op == Op::PutNoLock,
+            Fault::MoveHook => op == Op::Move,
             Fault::NoSelf => op == Op::Propfind,
             Fault::No416Length => op == Op::Get && ranged,
         }
@@ -137,6 +160,10 @@ struct Shared {
     sticky: Mutex<Vec<Fault>>,
     stop: AtomicBool,
     requests: AtomicU32,
+    /// renewals of a LOCK asked for (LockBusy ones too)
+    lock_renewals: AtomicU32,
+    /// what MoveHook runs (once)
+    hook: Mutex<Option<Box<dyn Fn() + Send>>>,
     /// hrefs as absolute URLs (else paths)
     abs_href: AtomicBool,
     port: Mutex<u16>,
@@ -188,6 +215,8 @@ impl DavSrv {
             sticky: Mutex::new(Vec::new()),
             stop: AtomicBool::new(false),
             requests: AtomicU32::new(0),
+            lock_renewals: AtomicU32::new(0),
+            hook: Mutex::new(None),
             abs_href: AtomicBool::new(false),
             port: Mutex::new(port),
             no_date: AtomicBool::new(false),
@@ -295,6 +324,16 @@ impl DavSrv {
 
     pub fn now(&self) -> i64 {
         now(&self.st)
+    }
+
+    /// renewals of a LOCK asked for so far
+    pub fn lock_renewals(&self) -> u32 {
+        self.st.lock_renewals.load(Ordering::SeqCst)
+    }
+
+    /// what MoveHook runs (once)
+    pub fn set_hook(&self, f: Box<dyn Fn() + Send>) {
+        *self.st.hook.lock() = Some(f);
     }
 
     pub fn requests(&self) -> u32 {
@@ -455,9 +494,11 @@ fn answer(st: &Shared, s: &TcpStream, method: &str, target: &str, h: &Headers, b
     let range = h.get("range");
     let op = match method {
         "GET" => Op::Get,
+        "PUT" if !p.contains("/locks/") => Op::PutNoLock,
         "PUT" => Op::Put,
         "PROPFIND" => Op::Propfind,
         "MOVE" => Op::Move,
+        "LOCK" => Op::Lock,
         "DELETE" if !p.contains("/locks/") => Op::Delete,
         _ => Op::Other,
     };
@@ -466,6 +507,16 @@ fn answer(st: &Shared, s: &TcpStream, method: &str, target: &str, h: &Headers, b
         Some(Fault::Busy) => return plain(s, st, 503, head_only),
         Some(Fault::Down) => return plain(s, st, 500, head_only),
         Some(Fault::DropPut) => return false,
+        Some(Fault::PutLost) => {
+            st.nodes.lock().retain(|k, n| n.dir || !k.contains("/locks/"));
+            return plain(s, st, 503, false);
+        }
+        Some(Fault::MoveHook) => {
+            let hook = st.hook.lock().take();
+            if let Some(h) = hook {
+                h();
+            }
+        }
         Some(Fault::MoveLost) | Some(Fault::DeleteLost) => {
             st.nodes.lock().retain(|k, n| n.dir || !k.contains("/locks/"));
             return plain(s, st, 503, false);
@@ -506,6 +557,12 @@ fn answer(st: &Shared, s: &TcpStream, method: &str, target: &str, h: &Headers, b
                 if fault == Some(Fault::CutGet) {
                     hs.push(("Content-Length", format!("{}", b + 1 - a)));
                     let _ = write(s, st, 206, &hs, &data[a..a + (b + 1 - a) / 2], false);
+                    return false;
+                }
+                if fault == Some(Fault::NoLength) {
+                    let head = format!("HTTP/1.1 206 Partial Content\r\nContent-Range: bytes {}-{}/{}\r\nConnection: close\r\n\r\n", a, b, data.len());
+                    let _ = s.write_all(head.as_bytes());
+                    let _ = s.write_all(&data[a..a + (b + 1 - a) / 2]);
                     return false;
                 }
                 return write(s, st, 206, &hs, &data[a..=b], false);
@@ -554,7 +611,7 @@ fn answer(st: &Shared, s: &TcpStream, method: &str, target: &str, h: &Headers, b
             plain(s, st, 201, false)
         }
         "DELETE" => {
-            if fault == Some(Fault::DeleteFailTmp) && p.contains("/tmp/") {
+            if fault == Some(Fault::DeleteFailTmp) && (p.contains("/tmp/") || p.starts_with("tmp/")) {
                 return plain(s, st, 500, false);
             }
             if fault == Some(Fault::DeleteAccepted) {
@@ -580,6 +637,11 @@ fn answer(st: &Shared, s: &TcpStream, method: &str, target: &str, h: &Headers, b
                 return plain(s, st, 503, false);
             }
             let Some(dest) = h.get("destination").and_then(rel_of) else { return plain(s, st, 502, false) };
+            // (a folder is never moved here: refused, nothing changed -- rather than a MOVE that
+            // would leave what is in it behind)
+            if st.nodes.lock().get(&p).is_some_and(|n| n.dir) {
+                return plain(s, st, 403, false);
+            }
             let overwrite = h.get("overwrite").map(|o| o.trim()) != Some("F");
             if kept_out(st, &p, h) || kept_out(st, &dest, h) {
                 return plain(s, st, 423, false);
@@ -627,6 +689,11 @@ fn answer(st: &Shared, s: &TcpStream, method: &str, target: &str, h: &Headers, b
             locks.retain(|_, l| l.until > t);
             if let Some(tok) = token_in(h.get("if")) {
                 // a renewal
+                st.lock_renewals.fetch_add(1, Ordering::SeqCst);
+                if fault == Some(Fault::LockBusy) {
+                    return plain(s, st, 503, false);
+                }
+                let disc = |t: &str| if fault == Some(Fault::OtherToken) { disc("opaquelocktoken:another") } else { disc(t) };
                 return match locks.get_mut(&p) {
                     Some(l) if l.token == tok => {
                         l.until = t + timeout;
@@ -656,7 +723,8 @@ fn answer(st: &Shared, s: &TcpStream, method: &str, target: &str, h: &Headers, b
             let tok = format!("opaquelocktoken:{}", crypto::hex(&plat::random_bytes::<16>()));
             locks.insert(p, DavLock { token: tok.clone(), until: t + timeout });
             drop(locks);
-            write(s, st, if created { 201 } else { 200 }, &[("Lock-Token", format!("<{}>", tok)), ("Content-Type", String::from("application/xml"))], disc(&tok).as_bytes(), false)
+            let shown = if fault == Some(Fault::OtherToken) { String::from("opaquelocktoken:another") } else { tok.clone() };
+            write(s, st, if created { 201 } else { 200 }, &[("Lock-Token", format!("<{}>", tok)), ("Content-Type", String::from("application/xml"))], disc(&shown).as_bytes(), false)
         }
         "UNLOCK" => {
             let tok = token_in(h.get("lock-token"));
@@ -705,7 +773,8 @@ fn propfind(st: &Shared, s: &TcpStream, p: &str, h: &Headers, fault: Option<Faul
     if depth != "0" && depth != "1" {
         return plain(s, st, 403, false);
     }
-    if p == "tmp" || p.ends_with("/tmp") {
+    // (the listing of tmp/ only, Depth 1 -- not a stat of it)
+    if (p == "tmp" || p.ends_with("/tmp")) && depth == "1" {
         if st.lose_on_tmp_list.swap(false, Ordering::SeqCst) {
             st.nodes.lock().retain(|k, n| n.dir || !k.contains("/locks/"));
         }
@@ -744,9 +813,13 @@ fn propfind(st: &Shared, s: &TcpStream, p: &str, h: &Headers, fault: Option<Faul
         if st.abs_href.load(Ordering::SeqCst) { format!("http://127.0.0.1:{}{}", port, x) } else { x }
     };
     let mut x = String::from("<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<D:multistatus xmlns:D=\"DAV:\">\n");
+    let ok_status = if fault == Some(Fault::BadStatusCode) { "HTTP/1.1 2xx Broken" } else { "HTTP/1.1 200 OK" };
+    let untyped = |path: &str| fault == Some(Fault::SelfUntyped) && path == p;
     let entry = |x: &mut String, path: &str, dir: bool, size: u64, mtime: i64, tag: &str| {
         x.push_str(&format!("  <D:response>\n    <D:href>{}</D:href>\n    <D:propstat>\n      <D:prop>\n", esc(&href(path, dir))));
-        if dir {
+        if dir && untyped(path) {
+            // (its resourcetype in a 404 block below)
+        } else if dir {
             x.push_str("        <D:resourcetype><D:collection/></D:resourcetype>\n");
         } else if nulls.contains(path) {
             // a lock-null resource (RFC 2518 7.4, as Apache mod_dav_fs answers): no size, no time
@@ -761,7 +834,10 @@ fn propfind(st: &Shared, s: &TcpStream, p: &str, h: &Headers, fault: Option<Faul
             }
             x.push_str(&format!("        <D:getetag>{}</D:getetag>\n", esc(tag)));
         }
-        x.push_str("      </D:prop>\n      <D:status>HTTP/1.1 200 OK</D:status>\n    </D:propstat>\n");
+        x.push_str(&format!("      </D:prop>\n      <D:status>{}</D:status>\n    </D:propstat>\n", ok_status));
+        if dir && untyped(path) {
+            x.push_str("    <D:propstat><D:prop><D:resourcetype/></D:prop><D:status>HTTP/1.1 404 Not Found</D:status></D:propstat>\n");
+        }
         if !dir && nulls.contains(path) {
             x.push_str("    <D:propstat><D:prop><D:getcontentlength/><D:getlastmodified/><D:getetag/></D:prop><D:status>HTTP/1.1 404 Not Found</D:status></D:propstat>\n");
         }
@@ -782,6 +858,7 @@ fn propfind(st: &Shared, s: &TcpStream, p: &str, h: &Headers, fault: Option<Faul
             let deep = if p.is_empty() { String::from("a/b/c") } else { format!("{}/a/b", p) };
             entry(&mut x, &deep, false, 1, now(st), "\"x\"");
         }
+        Some(Fault::ForeignHref) => x.push_str(&format!("  <D:response><D:href>http://other.example:80{}</D:href><D:propstat><D:prop><D:resourcetype/><D:getcontentlength>1</D:getcontentlength><D:getlastmodified>Sat, 05 Dec 2026 10:00:00 GMT</D:getlastmodified></D:prop><D:status>HTTP/1.1 200 OK</D:status></D:propstat></D:response>\n", esc(&format!("{}{}", BASE, netfs::sigv4::uri_encode(&format!("{}{}zz", p, if p.is_empty() { "" } else { "/" }), true))))),
         Some(Fault::BadStatus) => x.push_str(&format!("  <D:response><D:href>{}</D:href><D:status>HTTP/1.1 500 Internal Server Error</D:status></D:response>\n", esc(&href(&format!("{}{}zz", p, if p.is_empty() { "" } else { "/" }), false)))),
         _ => {}
     }

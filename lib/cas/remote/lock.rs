@@ -59,8 +59,13 @@
 // dropped waits for a renewal on its way.  A write never starts while a renewal is on its way
 // (the server may grant less, or have let the lock go: the write waits for its answer), nor
 // after a renewal that failed (whether the lock still holds is not known) before one succeeds.
-// A write's tries again go only under the lock it started with (LockState::ticket, still): a
-// lock given up meanwhile, or another taken, stops them.  What remains: a
+// A write takes its ticket in the same step as its check (LockState::begin), and its tries again
+// go only under that lock (still, guard): a lock given up meanwhile, or another taken -- also for
+// a write that began without one -- stops them, and an earlier lock's ticket never renews a later
+// lock.  A lock is handed to the state only once its thread runs.  The times are the server's:
+// a server whose clock jumps ahead by more than the lease lets a newcomer take a lock its holder
+// still keeps (the holder finds out at its next renewal) -- no store here has a clock or a lock
+// of its own the protocol could go by instead.  What remains: a
 // write already on its way when the lock is lost -- a process frozen between that check and its
 // write for longer than stale_s - check_ms, a request that takes that long, a store that keeps a
 // write back that long, or a client with a connection pool that sends a PUT or DELETE once more
@@ -177,6 +182,14 @@ impl Stamp {
 /// where a LockState reads the time (Stamp::now)
 pub type Clock = fn() -> Stamp;
 
+/// The lock a write began under (LockState::begin): its generation, and whether one was held.
+/// A write without a lock gets one too -- a lock taken meanwhile changes the generation.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Ticket {
+    pub generation: u64,
+    pub held: bool,
+}
+
 struct St {
     /// the token (a lock object's name, a server's lock token) while it is held
     held: Option<String>,
@@ -235,28 +248,31 @@ impl LockState {
         self.st.lock().lost
     }
 
-    /// Which lock a write starts under: Some(its generation), None when none is held (a store
-    /// that never took the lock).  `still(ticket)` before each try again of that write.
-    pub fn ticket(&self) -> Option<u64> {
-        let st = self.st.lock();
-        st.held.as_ref().map(|_| st.generation)
+    /// Begin a write: the check (as check) and the lock it starts under, taken in one step (a
+    /// lock given up and another taken between the two would else hand the write the other's
+    /// ticket).  `still(ticket)` before every try again of that write.
+    pub fn begin(&self) -> CasResult<Ticket> {
+        let _one = self.renewing.lock();
+        self.check_locked(None)
     }
 
-    /// Whether a write that started with `ticket` may try again: under the same lock, still
-    /// held and checked (a lock given up and another taken meanwhile is not the same one); a
-    /// write without a lock, while still none is held.
-    pub fn still(&self, ticket: Option<u64>) -> bool {
-        match ticket {
-            None => self.st.lock().held.is_none(),
-            Some(g) => self.st.lock().generation == g && self.check().is_ok() && {
-                let st = self.st.lock();
-                st.generation == g && st.held.is_some() && !st.lost
-            },
-        }
+    /// Whether the lock a write began under (`ticket`) is still the state's lock: the same
+    /// generation, held as it was then -- no network, no renewal.
+    pub fn same(&self, ticket: Ticket) -> bool {
+        let st = self.st.lock();
+        st.generation == ticket.generation && st.held.is_some() == ticket.held && !st.lost
+    }
+
+    /// Whether a write that began with `ticket` may try again: under the same lock, still held
+    /// and checked (renewed first where due -- never a later lock's renewal for an earlier
+    /// ticket); a write without a lock, while still none is held and none was taken meanwhile.
+    pub fn still(&self, ticket: Ticket) -> bool {
+        let _one = self.renewing.lock();
+        self.check_locked(Some(ticket)).is_ok()
     }
 
     /// `still(ticket)` as a result: InUse when no more
-    pub fn guard(&self, ticket: Option<u64>) -> CasResult<()> {
+    pub fn guard(&self, ticket: Ticket) -> CasResult<()> {
         if self.still(ticket) { Ok(()) } else { Err(CasError::InUse) }
     }
 
@@ -266,21 +282,33 @@ impl LockState {
     /// let the lock go): the write waits for it.  A store that never took the lock writes freely
     /// (a new repository's place before Repo takes it, tools).
     pub fn check(&self) -> CasResult<()> {
-        let _one = self.renewing.lock();
-        let (last_ok, check_ms, unsure) = {
+        self.begin().map(|_| ())
+    }
+
+    // check, `renewing` held: for `want` only the lock it names (InUse for another), renewed
+    // where due; the ticket of the lock checked
+    fn check_locked(&self, want: Option<Ticket>) -> CasResult<Ticket> {
+        let (last_ok, check_ms, unsure, ticket) = {
             let st = self.st.lock();
+            let ticket = Ticket { generation: st.generation, held: st.held.is_some() };
+            if want.is_some_and(|w| w != ticket) {
+                return Err(CasError::InUse);
+            }
             if st.held.is_none() {
-                return Ok(());
+                return Ok(ticket);
             }
             if st.lost {
                 return Err(CasError::InUse);
             }
-            (st.last_ok, st.times.check_ms, st.unsure)
+            (st.last_ok, st.times.check_ms, st.unsure, ticket)
         };
         if unsure || (self.clock)().since(last_ok) >= check_ms as u64 * 1000 {
             self.renew_now()?;
+            if !self.same(ticket) {
+                return Err(CasError::InUse);
+            }
         }
-        Ok(())
+        Ok(ticket)
     }
 
     // the lock of generation `generation` lost (a later one of this state stays as it is)
@@ -390,7 +418,7 @@ fn lock_name(stale_s: i64) -> String {
 /// The lease of the lock object `name`: the longer of `own` and the stale_s its name carries (a
 /// name without it: LockTimes::default's), that at most MAX_STALE_S.
 pub fn lease(name: &str, own: i64) -> i64 {
-    let theirs = if name.len() == 40 { i64::from_str_radix(&name[..8], 16).ok() } else { None };
+    let theirs = if name.len() == 40 { name.get(..8).and_then(|h| i64::from_str_radix(h, 16).ok()) } else { None };
     theirs.unwrap_or(LockTimes::default().stale_s).min(MAX_STALE_S).max(own)
 }
 
@@ -518,29 +546,28 @@ fn start(state: &Arc<LockState>, keeper: Arc<dyn LockKeeper>, token: String, sta
         keeper.release(&token);
         return Err(CasError::Io(String::from("taking the lock took longer than lost_ms (a slow server): given up")));
     }
-    {
-        let mut st = state.st.lock();
-        if st.held.is_some() {
-            drop(st);
-            keeper.release(&token);
-            return Err(CasError::InUse);
-        }
-        let generation = st.generation.wrapping_add(1);
-        *st = St { held: Some(token.clone()), keeper: Some(keeper.clone()), lost: false, last_ok: started, stop: false, times, generation, unsure: false };
+    // (the state stays locked while the thread starts: nobody renews or writes under a lock
+    // that is given up again because its thread did not start; the thread waits for it)
+    let mut st = state.st.lock();
+    if st.held.is_some() {
+        drop(st);
+        keeper.release(&token);
+        return Err(CasError::InUse);
     }
+    let generation = st.generation.wrapping_add(1);
+    *st = St { held: Some(token.clone()), keeper: Some(keeper.clone()), lost: false, last_ok: started, stop: false, times, generation, unsure: false };
     let s = state.clone();
     // (a renewal is a whole request: HTTP, TLS, XML -- the stack netio's own such threads get)
     let Some(thread) = plat::thread_spawn(256 * 1024, Box::new(move || refresher(&s))) else {
         // without the thread the lock would go stale while the guard lives: not taken
-        {
-            let mut st = state.st.lock();
-            st.held = None;
-            st.keeper = None;
-            st.lost = false;
-        }
+        st.held = None;
+        st.keeper = None;
+        st.lost = false;
+        drop(st);
         keeper.release(&token);
         return Err(CasError::Io(String::from("cannot start the thread that keeps the lock fresh")));
     };
+    drop(st);
     Ok(Box::new(Holder { state: state.clone(), thread: Mutex::new(Some(thread)) }))
 }
 
@@ -549,6 +576,14 @@ fn start(state: &Arc<LockState>, keeper: Arc<dyn LockKeeper>, token: String, sta
 fn refresher(state: &LockState) {
     let mut wait = state.st.lock().times.refresh_ms;
     loop {
+        // (the next renewal refresh_ms after the last one that began, not after it ended)
+        {
+            let st = state.st.lock();
+            let since_ms = (state.clock)().since(st.last_ok) / 1000;
+            if wait == st.times.refresh_ms {
+                wait = u32::try_from(u64::from(wait).saturating_sub(since_ms)).unwrap_or(0).max(1);
+            }
+        }
         {
             let mut st = state.st.lock();
             if !st.stop {

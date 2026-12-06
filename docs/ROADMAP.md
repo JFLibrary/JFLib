@@ -3126,9 +3126,20 @@ Crates, die einer JF-App folgen:
   `Config::plain_http`), `http_time` prüft die Form vor dem Parsen. `Repo::create_in` schaut unter der Sperre
   noch einmal nach `repo.json`; Änderungen an `repo.json` bauen auf dem gespeicherten Stand auf. Dokumentiert:
   fehlende Mitglieder einer PROPFIND-Antwort sind nicht erkennbar, die Grenze ohne Fencing.
+  Aus dem sechsten Review (CodeRabbit, 2026-12-06): Prüfung und Ticket eines Schreibens in einem Schritt
+  (`LockState::begin`), ein Schreiben ohne Sperre endet, sobald inzwischen eine genommen wurde, das Ticket einer
+  früheren Sperre frischt keine spätere auf, eine Sperre erst nach dem Start ihres Threads, die nächste
+  Auffrischung `refresh_ms` nach dem Beginn der letzten; `DavStore` lädt nach `tmp/` nur unter der Sperre hoch,
+  Ersetzungen und Löschungen von `repo.json` und Snapshots einer Instanz laufen nacheinander, die Server-Sperre
+  wird nur innerhalb von `lost_ms` erneut erbeten; `netfs`: eine 404 gilt nur mit `NoSuchKey` als fehlender
+  Schlüssel, doppelte Namen auch innerhalb einer Seite, Bucket-Namen nach den S3-Regeln, `http_time` liest auch
+  RFC 850 und asctime, PROPFIND verlangt den Ordner selbst als bestätigte Collection, dreistellige Statuscodes und
+  hrefs desselben Servers, ein 202 auf das Löschen eines Ordners zählt erst, wenn er weg ist; `Repo` liest nach
+  einem unklaren Schreiben von `repo.json` die Aufbewahrungsfrist neu, bevor es löscht. Dokumentiert: eine
+  Serveruhr, die um mehr als die Lease vorspringt, lässt einen Neuling eine noch gehaltene Sperre übernehmen.
   Geprüft in `coretest --only netfs`
-  (160, mit einem WebDAV-Server des Tests, der seine
-  Antworten bricht) und `--only cas` (402: der ganze Ablauf mit Server-Sperre und mit Sperrobjekten, halb
+  (176, mit einem WebDAV-Server des Tests, der seine
+  Antworten bricht) und `--only cas` (409: der ganze Ablauf mit Server-Sperre und mit Sperrobjekten, halb
   gespeicherte PUTs, das gescheiterte Ersetzen von `repo.json` und eines Snapshots, Wiederholungen nach dem
   Verlust der Sperre, gc bei kaputtem PROPFIND; jeder Schutz fiel entfernt durch), mit
   `netfs_interop.py` gegen `rclone serve webdav` (116; rclone beantwortet ein MKCOL auf einen vorhandenen
@@ -3151,11 +3162,13 @@ Crates, die einer JF-App folgen:
   Aufräumen nur mit Sperre), dazu fragt `SftpStore` die Uhr des Servers vor dem Listen der Sperren statt
   danach; aus dem fünften Review ebenso wie bei `DavStore` (Löschen nur mit Sperre auch vor dem ersten Versuch,
   ältere beiseitegelegte Fassungen zuerst, keine Sperre nach Verlust beim Aufräumen, `get_range` und `init`),
-  dazu `Sftp::write_file_if` für das Neuschreiben der Sperrobjekte. Behoben noch vor dem Merge:
+  dazu `Sftp::write_file_if` für das Neuschreiben der Sperrobjekte; aus dem sechsten Review die Tickets aus
+  `LockState::begin`, der Upload nach `tmp/` nur unter der Sperre und nacheinander laufende Ersetzungen. Behoben
+  noch vor dem Merge:
   ohne posix-rename ersetzte `put` nur `repo.json`, andere Objekte nicht (der Store-Vertrag verlangt es;
   die Bit-Kipp-Probe des Ablaufs fiel). Geprüft in `coretest --only netfs` (183: Codec in beide Richtungen,
   ein SFTP-Server des Tests, der Verbindungen abreißt, kurz antwortet, halb speichert, falsche IDs und zu
-  große Pakete schickt; mit U26a und U26b 213) und `--only cas` (539; die Schutzmechanismen fielen entfernt
+  große Pakete schickt; mit U26a und U26b 229) und `--only cas` (546; die Schutzmechanismen fielen entfernt
   durch), mit
   `netfs_interop.py` gegen OpenSSH 10.2 (sshd + sftp-server über `netio::ssh`, 66 Prüfungen; OpenSSHs `sftp`
   und curls `sftp://` daneben), BackupCraft `http_smoke.py` und `tools/bc_crash.py`. Gestartet wird

@@ -21,8 +21,10 @@
 //   Retry      how often an idempotent request is tried again after a transient failure (the
 //              connection, 500 / 502 / 503 / 504, 429, S3's SlowDown) and how long it waits;
 //              the _if calls ask the caller before every second try (a write it may no longer
-//              make, its lock lost meanwhile, is not made)
-//   http_time  an HTTP date as a sender must write it (IMF-fixdate), every field in range
+//              make, its lock lost meanwhile, is not made) -- except netio's own resend on a
+//              pooled connection: such callers want a client without a pool
+//   http_time  an HTTP date in the three forms a recipient reads (IMF-fixdate, RFC 850,
+//              asctime), every field in range
 //
 // The client is the caller's: TLS trust (netio::trust::system_connector), proxies, the
 // connection pool and the timeouts and deadline of each request are set there.  A client of
@@ -150,25 +152,55 @@ pub(crate) fn status_text(status: u16) -> String {
     format!("{} {}", status, netio::http::reason(status))
 }
 
-/// The seconds since 1970 of an HTTP date in the form a sender must use (IMF-fixdate, RFC 9110
-/// 5.6.7: "Sun, 06 Nov 1994 08:49:37 GMT"); None for anything else -- also for a time or day
-/// out of range ("24:00:00", "30 Feb"), which would else count as a moment after it.
+/// The seconds since 1970 of an HTTP date in one of the three forms a recipient reads (RFC 9110
+/// 5.6.7): IMF-fixdate ("Sun, 06 Nov 1994 08:49:37 GMT"), RFC 850 ("Sunday, 06-Nov-94 08:49:37
+/// GMT", the year in 1970..2069) and asctime ("Sun Nov  6 08:49:37 1994").  None for anything
+/// else -- also for a field out of range ("24:00:00", "30 Feb"), which would else count as a
+/// moment after it.  Every field is read by its fixed width, so no number of any length reaches
+/// any arithmetic; the weekday's name is not checked against the date.
 pub fn http_time(s: &str) -> Option<i64> {
     let s = s.trim();
-    // (the form's fixed widths first: digits where digits go, so no number of any length
-    // reaches the parser's arithmetic)
     let b = s.as_bytes();
-    let digits = |r: core::ops::Range<usize>| b.get(r).is_some_and(|d| d.iter().all(u8::is_ascii_digit));
-    let shape = b.len() == 29 && b[3] == b',' && b[4] == b' ' && digits(5..7) && b[7] == b' ' && b[11] == b' ' && digits(12..16) && b[16] == b' ' && digits(17..19) && b[19] == b':' && digits(20..22) && b[22] == b':' && digits(23..25) && &b[25..] == b" GMT";
-    if !shape {
+    let num = |r: core::ops::Range<usize>| -> Option<i64> {
+        let d = b.get(r)?;
+        d.iter().all(u8::is_ascii_digit).then(|| d.iter().fold(0i64, |n, c| n * 10 + i64::from(c - b'0')))
+    };
+    let month = |r: core::ops::Range<usize>| -> Option<i64> {
+        const M: [&[u8]; 12] = [b"Jan", b"Feb", b"Mar", b"Apr", b"May", b"Jun", b"Jul", b"Aug", b"Sep", b"Oct", b"Nov", b"Dec"];
+        M.iter().position(|m| b.get(r.clone()) == Some(*m)).map(|i| i as i64 + 1)
+    };
+    let alpha = |r: core::ops::Range<usize>| b.get(r).is_some_and(|d| !d.is_empty() && d.iter().all(u8::is_ascii_alphabetic));
+    // (day, month, year, hour, minute, second)
+    let f = if b.len() == 29 && b[3] == b',' {
+        // Sun, 06 Nov 1994 08:49:37 GMT
+        (alpha(0..3) && b[4] == b' ' && b[7] == b' ' && b[11] == b' ' && b[16] == b' ' && b[19] == b':' && b[22] == b':' && &b[25..] == b" GMT").then_some(())?;
+        (num(5..7)?, month(8..11)?, num(12..16)?, num(17..19)?, num(20..22)?, num(23..25)?)
+    } else if b.len() == 24 && b[3] == b' ' {
+        // Sun Nov  6 08:49:37 1994 (the day padded with a space)
+        (alpha(0..3) && b[7] == b' ' && b[10] == b' ' && b[13] == b':' && b[16] == b':' && b[19] == b' ').then_some(())?;
+        let day = if b[8] == b' ' { num(9..10)? } else { num(8..10)? };
+        (day, month(4..7)?, num(20..24)?, num(11..13)?, num(14..16)?, num(17..19)?)
+    } else {
+        // Sunday, 06-Nov-94 08:49:37 GMT
+        let comma = s.find(", ")?;
+        let r = comma + 2;
+        (b.len() == r + 22 && alpha(0..comma) && b[r + 2] == b'-' && b[r + 6] == b'-' && b[r + 9] == b' ' && b[r + 12] == b':' && b[r + 15] == b':' && &b[r + 18..] == b" GMT").then_some(())?;
+        let yy = num(r + 7..r + 9)?;
+        (num(r..r + 2)?, month(r + 3..r + 6)?, if yy < 70 { 2000 + yy } else { 1900 + yy }, num(r + 10..r + 12)?, num(r + 13..r + 15)?, num(r + 16..r + 18)?)
+    };
+    let (d, m, y, hh, mm, ss) = f;
+    let leap = (y % 4 == 0 && y % 100 != 0) || y % 400 == 0;
+    let days_in = [31, if leap { 29 } else { 28 }, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][(m - 1) as usize];
+    if !(1..=days_in).contains(&d) || hh > 23 || mm > 59 || ss > 59 {
         return None;
     }
-    let t = netpkt::imf::parse_date(s)?;
-    // (written back, it must be what was read: every field in range; the weekday's name is not
-    // checked, only that there is one)
-    let back = netpkt::http::http_date(t);
-    let (day, rest) = s.split_once(", ")?;
-    (day.len() == 3 && day.bytes().all(|b| b.is_ascii_alphabetic()) && rest.len() == back.len() - 5 && rest == &back[5..]).then_some(t)
+    // days since 1970 of a civil date (Howard Hinnant's days_from_civil)
+    let (y2, m2) = if m <= 2 { (y - 1, m + 9) } else { (y, m - 3) };
+    let era = y2.div_euclid(400);
+    let yoe = y2 - era * 400;
+    let doy = (153 * m2 + 2) / 5 + d - 1;
+    let days = era * 146_097 + yoe * 365 + yoe / 4 - yoe / 100 + doy - 719_468;
+    Some(days * 86_400 + hh * 3600 + mm * 60 + ss)
 }
 
 /// the body of an answer that must have come with its length (Content-Length or chunked, never

@@ -138,6 +138,13 @@ fn locks(t: &mut T, srv: &DavSrv) {
     t.check("dav lock: run out by the server's clock: taken by the next", d.refresh("l/LOCK", &tok, 60) == Ok(None) && d.lock("l/LOCK", 60, "next").is_ok());
     srv.set_clock(0);
     srv.forget_locks();
+    // a LOCK whose lockdiscovery names another token: that is not this lock's time
+    srv.fault(Fault::OtherToken);
+    let l = d.lock("l/OTHER", 60, "coretest");
+    t.check(&format!("dav lock: a lockdiscovery of another token: no time granted for ours ({:?})", l.as_ref().map(|l| l.timeout_s)), l.as_ref().is_ok_and(|l| l.timeout_s.is_none()));
+    if let Ok(l) = l {
+        let _ = d.unlock("l/OTHER", &l.token);
+    }
 }
 
 fn faults(t: &mut T, srv: &DavSrv) {
@@ -198,6 +205,18 @@ fn faults(t: &mut T, srv: &DavSrv) {
     srv.fault(Fault::NoSelf);
     let r = d.list("f");
     t.check(&format!("dav faults: a PROPFIND without the folder itself: an error, not an empty listing ({:?})", r.as_ref().err()), matches!(r, Err(Error::Protocol(_))));
+    // the folder itself answered without a collection resourcetype (only its href's '/'), a status
+    // code that is no number, an entry of another server: errors, never a listing
+    for (f, what) in [(Fault::SelfUntyped, "the folder itself not answered as a collection"), (Fault::BadStatusCode, "a status code that is no number"), (Fault::ForeignHref, "an entry of another server")] {
+        srv.fault(f);
+        let r = d.list("f");
+        t.check(&format!("dav faults: a PROPFIND with {}: an error ({:?})", what, r.as_ref().err()), matches!(r, Err(Error::Protocol(_))));
+    }
+    // a folder's removal only accepted (202) with the folder still there: not taken for done
+    let _ = d.mkcol("acc");
+    srv.fault(Fault::DeleteAccepted);
+    let r = d.delete_dir("acc");
+    t.check(&format!("dav faults: a folder's DELETE answered 202 with the folder still there: an error ({:?})", r), matches!(r, Err(Error::Server { status: 202, .. })));
     // a 416 without its length: the file's size decides
     let _ = d.put("f/r.bin", &[7u8; 100]);
     srv.fault(Fault::No416Length);

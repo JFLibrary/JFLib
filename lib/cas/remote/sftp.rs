@@ -33,7 +33,9 @@
 // tmp/ older than a day -- each removal asking the lock first, stopping once it is lost (and
 // then no lock is handed out).  As in DavStore, every removal asks the write's lock before its
 // first try, a replacement removes older versions aside first, get_range of repo.json and
-// snapshots sees what get sees, and init takes a crashed create's leftovers for no repository.  Deletes are tried again only while the lock is held.  Listings are
+// snapshots sees what get sees, and init takes a crashed create's leftovers for no repository;
+// the upload to tmp/ goes, and is tried again, only under the write's lock, and puts and deletes
+// of repo.json and snapshots through one store never interleave.  Deletes are tried again only while the lock is held.  Listings are
 // READDIR to the end; one that breaks off is an error, never a part (gc).  A folder that is not
 // there has no objects, as in Folder.
 use alloc::collections::{BTreeMap, BTreeSet};
@@ -45,7 +47,7 @@ use alloc::vec::Vec;
 use netfs::sftp::{Sftp, Write};
 use plat::sync::Mutex;
 
-use super::lock::{self, LockRoom, LockState, LockTimes};
+use super::lock::{self, LockRoom, LockState, LockTimes, Ticket};
 use super::{aside_of, io_err, name_at, object_path, ASIDE};
 use crate::store::{Kind, Store, StoreLock};
 use crate::{CasError, CasResult};
@@ -67,6 +69,8 @@ struct Inner {
     location: String,
     /// folders known to be there (relative to the root, without '/' at the end)
     made: Mutex<BTreeSet<String>>,
+    /// held by a put or delete of repo.json or a snapshot from its first look to its last step
+    replacing: Mutex<()>,
 }
 
 impl Inner {
@@ -180,7 +184,7 @@ impl SftpStore {
             (false, false) => format!("{}/", r),
         };
         let location = format!("sftp:{}", if root.is_empty() { "." } else { root.trim_end_matches('/') });
-        SftpStore { inner: Arc::new(Inner { sftp, root, location, made: Mutex::new(BTreeSet::new()) }), lock: LockState::new(), times: LockTimes::default() }
+        SftpStore { inner: Arc::new(Inner { sftp, root, location, made: Mutex::new(BTreeSet::new()), replacing: Mutex::new(()) }), lock: LockState::new(), times: LockTimes::default() }
     }
 
     /// the times of the lock (LockTimes::default: 30 minutes)
@@ -218,7 +222,7 @@ impl SftpStore {
     // rename `from` onto `to` (a file of `size` bytes; `replace`: posix-rename), the lock asked
     // before every try: tried again after a broken connection while `from` is there; one the
     // server carried out with its answer lost is known by `from` gone and `to` there with the size
-    fn shift(&self, from: &str, to: &str, size: u64, replace: bool, ticket: Option<u64>) -> CasResult<()> {
+    fn shift(&self, from: &str, to: &str, size: u64, replace: bool, ticket: Ticket) -> CasResult<()> {
         let i = &self.inner;
         let retry = i.sftp.retry();
         let mut tries = 0;
@@ -247,7 +251,7 @@ impl SftpStore {
         let now = i.clock().ok();
         // (each removal asks the lock first and before its tries again: a holder that lost it
         // stops and leaves the rest to the next one)
-        let ticket = self.lock.ticket();
+        let Ok(ticket) = self.lock.begin() else { return };
         let remove = |path: &str| -> bool { !matches!(self.remove_under(path, ticket), Err(CasError::InUse)) };
         let mut done: BTreeMap<String, bool> = BTreeMap::new();
         for (name, size, t) in &files {
@@ -304,13 +308,13 @@ impl SftpStore {
     }
 
     // InUse once the write's lock (`ticket`) is lost or given up, else `e`
-    fn lost_or(&self, ticket: Option<u64>, e: CasError) -> CasError {
-        if self.lock.lost() || self.lock.ticket() != ticket { CasError::InUse } else { e }
+    fn lost_or(&self, ticket: Ticket, e: CasError) -> CasError {
+        if self.lock.lost() || !self.lock.same(ticket) { CasError::InUse } else { e }
     }
 
     // a removal under the write's lock, asked before its first try and its tries again (InUse,
     // nothing sent, once it is gone)
-    fn remove_under(&self, path: &str, ticket: Option<u64>) -> CasResult<()> {
+    fn remove_under(&self, path: &str, ticket: Ticket) -> CasResult<()> {
         let i = &self.inner;
         self.lock.guard(ticket)?;
         i.sftp.remove_if(path, &|| self.lock.still(ticket)).map_err(|e| self.lost_or(ticket, i.err("cannot delete", e)))
@@ -395,9 +399,10 @@ impl Store for SftpStore {
         let i = &self.inner;
         let rel = object_path(kind, name)?;
         let key = i.at(&rel);
-        self.lock.check()?;
-        // (every step after this under the lock it started with, still held)
-        let ticket = self.lock.ticket();
+        // (every step after this under the lock it began with, still held)
+        let ticket = self.lock.begin()?;
+        // (a replacement of repo.json or a snapshot: one of this store at a time)
+        let _one = matches!(kind, Kind::Config | Kind::Snapshot).then(|| i.replacing.lock());
         let (dir, leaf) = rel.rsplit_once('/').unwrap_or(("", rel.as_str()));
         i.folder(dir)?;
         i.folder("tmp")?;
@@ -407,7 +412,9 @@ impl Store for SftpStore {
             let _ = self.remove_under(&tmp, ticket);
             e
         };
-        i.sftp.write_file(&tmp, data, Write { exclusive: true, fsync: true }).map_err(|e| undo(i.err("cannot write", e)))?;
+        // (sent, and tried again, only under the write's lock)
+        self.lock.guard(ticket)?;
+        i.sftp.write_file_if(&tmp, data, Write { exclusive: true, fsync: true }, &|| self.lock.still(ticket)).map_err(|e| undo(self.lost_or(ticket, i.err("cannot write", e))))?;
         let size = data.len() as u64;
         // (posix-rename replaces atomically)
         let atomic = i.sftp.has(netfs::sftp::proto::EXT_POSIX_RENAME).unwrap_or(false);
@@ -444,9 +451,9 @@ impl Store for SftpStore {
     fn delete(&self, kind: Kind, name: &str) -> CasResult<()> {
         let i = &self.inner;
         let key = self.key(kind, name)?;
-        self.lock.check()?;
-        // (every removal asks the lock it started with, before its first try and its tries again)
-        let ticket = self.lock.ticket();
+        // (every removal asks the lock it began with, before its first try and its tries again)
+        let ticket = self.lock.begin()?;
+        let _one = matches!(kind, Kind::Config | Kind::Snapshot).then(|| i.replacing.lock());
         // old versions left aside first, oldest first (they would else come back in its place):
         // cut off on the way, what was read before is still what is read
         if matches!(kind, Kind::Config | Kind::Snapshot) {

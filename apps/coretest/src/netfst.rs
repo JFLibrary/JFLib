@@ -147,6 +147,8 @@ fn listings(t: &mut T, srv: &S3Srv) {
     t.check("s3: with a delimiter: keys and common prefixes", l.as_ref().is_ok_and(|l| keys(l) == all[3..] && l.prefixes == ["l/d1/", "l/d2/"]));
     srv.fault(Fault::DeepPrefix);
     t.check("s3: a common prefix two levels down is refused", matches!(b.list("l/", Some("/")), Err(Error::Protocol(_))));
+    srv.fault(Fault::DupInPage);
+    t.check("s3: a page that names a key twice (KeyCount counting both): an error", matches!(b.list_page("l/", None, 0, None), Err(Error::Protocol(_))));
     // a later page that names a key of the page before again (in place of one it leaves out):
     // an error, though every page's KeyCount matches
     srv.sticky(Fault::DupLater);
@@ -170,7 +172,10 @@ fn listings(t: &mut T, srv: &S3Srv) {
     // HTTP dates as a sender must write them; a field out of range is no time
     let good = netfs::http_time("Sun, 06 Nov 1994 08:49:37 GMT");
     t.eq("s3: an HTTP date", good, Some(784_111_777));
-    for bad in ["Sun, 06 Nov 1994 9223372036854775807:00:00 GMT", "Sun, 06 Nov 99999999999999999999 08:49:37 GMT", "Sun, 06 Nov 1994 24:00:00 GMT", "Sun, 06 Nov 1994 08:60:00 GMT", "Sun, 06 Nov 1994 08:49:60 GMT", "Mon, 30 Feb 2026 08:00:00 GMT", "Sunday, 06-Nov-94 08:49:37 GMT", "Sun, 6 Nov 1994 08:49:37 GMT", "Sun, 06 Nov 1994 08:49:37 +0100"] {
+    // (the two older forms a recipient reads too, RFC 9110 5.6.7)
+    t.eq("s3: an HTTP date in RFC 850's form", netfs::http_time("Sunday, 06-Nov-94 08:49:37 GMT"), Some(784_111_777));
+    t.eq("s3: an HTTP date in asctime's form", netfs::http_time("Sun Nov  6 08:49:37 1994"), Some(784_111_777));
+    for bad in ["Sun, 06 Nov 1994 9223372036854775807:00:00 GMT", "Sun, 06 Nov 99999999999999999999 08:49:37 GMT", "Sun, 06 Nov 1994 24:00:00 GMT", "Sun, 06 Nov 1994 08:60:00 GMT", "Sun, 06 Nov 1994 08:49:60 GMT", "Mon, 30 Feb 2026 08:00:00 GMT", "Sunday, 06-Nov-94 24:49:37 GMT", "Sun Nov 31 08:49:37 1994", "Sun Nov  6 08:49:37 19940", "Sun, 6 Nov 1994 08:49:37 GMT", "Sun, 06 Nov 1994 08:49:37 +0100"] {
         t.eq(&format!("s3: no HTTP date: {:?}", bad), netfs::http_time(bad), None);
     }
     let first = b.list_page("l/", None, 3, None);
@@ -198,6 +203,11 @@ fn faults(t: &mut T, srv: &S3Srv) {
     t.eq("faults: ... for a range past its end: nothing", b.get_range("f/obj", 60_000, 10), Ok(Vec::new()));
     srv.fault(Fault::BadModified);
     t.check("faults: a HEAD whose Last-Modified is no date: an error, not 1970", matches!(b.head("f/obj"), Err(Error::Protocol(_))));
+    // a 404 with no body says nothing of which is missing, the key or the bucket: an error
+    srv.fault(Fault::Bare404);
+    t.check("faults: a GET answered 404 without an error code: an error, not 'no such key'", matches!(b.get("f/none"), Err(Error::Server { status: 404, .. })));
+    srv.fault(Fault::Bare404);
+    t.check("faults: ... a DELETE too", matches!(b.delete("f/none"), Err(Error::Server { status: 404, .. })));
     // a DELETE only accepted (202) with the object still there: not taken for done
     let _ = b.put("f/acc", b"a");
     srv.fault(Fault::DeleteAccepted);
@@ -272,7 +282,7 @@ fn faults(t: &mut T, srv: &S3Srv) {
     // signed requests could go elsewhere
     let creds = || Credentials::new(ACCESS, SECRET);
     t.check("faults: Config::aws: a region and a bucket as S3 names them", Config::aws("eu-central-1", "my-backups.2026", creds()).is_some_and(|c| c.endpoint.host == "s3.eu-central-1.amazonaws.com"));
-    for (region, bucket) in [("evil.example/x", "b-ok"), ("x@host", "b-ok"), ("EU-1", "b-ok"), ("", "b-ok"), ("eu-1", "a/b"), ("eu-1", "u@h"), ("eu-1", "ab"), ("eu-1", "Upper")] {
+    for (region, bucket) in [("evil.example/x", "b-ok"), ("x@host", "b-ok"), ("EU-1", "b-ok"), ("", "b-ok"), ("eu-1", "a/b"), ("eu-1", "u@h"), ("eu-1", "ab"), ("eu-1", "Upper"), ("eu-1", "a..bc"), ("eu-1", "-abc"), ("eu-1", "abc-"), ("eu-1", "192.168.1.1")] {
         t.check(&format!("faults: Config::aws({:?}, {:?}): refused", region, bucket), Config::aws(region, bucket, creds()).is_none());
     }
     let wrong = bucket(srv, "not the secret", quick());

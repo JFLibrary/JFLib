@@ -373,6 +373,27 @@ impl LockRoom for SlowRoom {
     }
 }
 
+/// lock objects in memory whose writes take `write_ms` on the real clock (a slow renewal)
+struct DelayRoom {
+    room: MemRoom,
+    write_ms: u32,
+}
+
+impl LockRoom for DelayRoom {
+    fn locks(&self) -> CasResult<(Vec<(String, i64)>, i64)> {
+        self.room.locks()
+    }
+
+    fn write(&self, name: &str, body: &[u8]) -> CasResult<()> {
+        plat::sleep_ms(self.write_ms);
+        self.room.write(name, body)
+    }
+
+    fn remove(&self, name: &str) -> CasResult<()> {
+        self.room.remove(name)
+    }
+}
+
 /// wait (at most 2 s) until `flag` is set
 fn until(flag: &AtomicBool) -> bool {
     for _ in 0..400 {
@@ -433,12 +454,44 @@ fn generations(t: &mut T) {
         plat::sleep_ms(150);
         rc.hold.store(false, Ordering::SeqCst);
     }));
-    let w = state.check();
+    // (no releaser: the renewal is let go here, the check counts as failed -- never a hang)
+    let w = if releaser.is_some() { state.check() } else {
+        room_c.hold.store(false, Ordering::SeqCst);
+        Ok(())
+    };
     for th in [renewal, releaser].into_iter().flatten() {
         th.join();
     }
     t.check(&format!("lock generations: a write while a renewal is on its way waits for it, InUse when it finds the lock gone ({:?})", w), entered && c.is_ok() && matches!(w, Err(CasError::InUse)));
     drop(c);
+    // a write without a lock began under no lock: a lock taken (and given up) meanwhile ends its
+    // tries again -- it might remove what was written under that lock
+    let state = LockState::new();
+    let none = state.begin();
+    let room = Arc::new(MemRoom::default());
+    drop(rlock::acquire(&state, room.clone(), times));
+    t.check(&format!("lock tickets: a write begun without a lock, a lock taken and given up meanwhile: no more tries ({:?})", none), none.as_ref().is_ok_and(|t| !t.held && !state.still(*t)));
+    // an earlier lock's ticket never renews a later lock (a renewal it cannot stand behind)
+    let every = LockTimes { stale_s: 1800, refresh_ms: 600_000, check_ms: 0, lost_ms: 900_000 };
+    let state = LockState::new();
+    let room_a = Arc::new(MemRoom::default());
+    let a = rlock::acquire(&state, room_a.clone(), every);
+    let ta = state.begin();
+    drop(a);
+    let room_b = Arc::new(MemRoom::default());
+    let b = rlock::acquire(&state, room_b.clone(), every);
+    let writes = room_b.writes.load(Ordering::SeqCst);
+    let still = ta.as_ref().is_ok_and(|t| state.still(*t));
+    t.check(&format!("lock tickets: an earlier lock's ticket: no more tries, and no renewal of the later lock ({} writes before, {} after)", writes, room_b.writes.load(Ordering::SeqCst)), b.is_ok() && ta.is_ok() && !still && room_b.writes.load(Ordering::SeqCst) == writes);
+    drop(b);
+    // the next renewal comes refresh_ms after the last one began, not after it ended: renewals
+    // that take 400 ms each, every 1000 ms, stay within lost_ms (1700) for 4 s
+    let room = Arc::new(DelayRoom { room: MemRoom::default(), write_ms: 400 });
+    let state = LockState::new();
+    let g = rlock::acquire(&state, room.clone(), LockTimes { stale_s: 1800, refresh_ms: 1000, check_ms: 1700, lost_ms: 1700 });
+    plat::sleep_ms(4000);
+    t.check(&format!("lock timing: renewals of 400 ms every 1000 ms keep the lock (lost_ms 1700) ({} writes)", room.room.writes.load(Ordering::SeqCst)), g.is_ok() && state.held() && !state.lost());
+    drop(g);
 }
 
 /// lock objects in memory whose listing takes 160 KiB of stack (as a TLS handshake and an XML
@@ -914,10 +967,15 @@ fn faults(t: &mut T, srv: &S3Srv) {
     if let Ok(repo) = Repo::open_in(Wrapped { inner: s3(srv, p), skip_init: false, lose_cfg_answer: lose.clone() }, Unlock::Master(&master)) {
         lose.store(true, Ordering::SeqCst);
         let first = repo.set_immutable_days(30);
-        let second = repo.trust_signer(&[9u8; 32]);
+        // (a deletion right after goes by what is stored: 30 days, not the 0 in memory)
+        let early = repo.delete_snapshot("f1", 1_800_000_000 + 86_400);
+        let other = Keypair::from_seed(&[9u8; 32]);
+        let second = repo.trust_signer(&other.public);
         drop(repo);
         let back = Repo::open_in(s3(srv, p), Unlock::Master(&master));
-        t.check(&format!("s3 faults: a config change whose answer was lost, then another: both kept ({:?}, {:?})", first.as_ref().err(), second.as_ref().err()), first.is_err() && second.is_ok() && back.as_ref().is_ok_and(|r| r.immutable_days() == 30));
+        let saved = back.as_ref().is_ok_and(|r| r.save_snapshot(&snap("f9", alloc::vec![], 0), &other).is_ok());
+        t.check(&format!("s3 faults: a config change whose answer was lost: a deletion after it goes by the stored retention ({:?})", early.as_ref().err()), first.is_err() && matches!(early, Err(CasError::Immutable(_))));
+        t.check(&format!("s3 faults: ... then another change: both kept, the new signer saves ({:?}, {:?})", first.as_ref().err(), second.as_ref().err()), second.is_ok() && back.as_ref().is_ok_and(|r| r.immutable_days() == 30) && saved);
     } else {
         t.check("s3 faults: reopen through the wrapper", false);
     }

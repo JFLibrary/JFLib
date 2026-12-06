@@ -3,7 +3,8 @@
 //   process: entry point (calls the app's jfgui_main), args(), arg_value(name), exit(code),
 //            std_start() (feature std: the start of a program with std, from its fn main),
 //            write_stdout / write_stderr, time_us(), boot_time_us() (the machine's sleep
-//            counted; in the browser the page's clock, no such promise), sleep_ms(ms), date()
+//            counted; in the browser the page's clock: from the page's time origin, no promise
+//            about sleep), sleep_ms(ms), date()
 //   environment: env(name) (= getenv), setenv(name, Some / None), config_dir(), temp_dir(), cwd()
 //   folders: user_dir(DIR_DOCUMENTS ..) (desktop, documents, downloads, pictures, music,
 //            videos: Known Folders / XDG user dirs), log_dir()                  (dirs.rs)
