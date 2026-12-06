@@ -18,6 +18,9 @@
 //                      up (models.rs)
 //   (G7i) Figure       a figure of rigid parts on lib/anim's skeleton: each part a mesh on a bone at an offset, one
 //                      instance; update(scene, place, model) moves the instances by the posed bones (figure.rs)
+//   (GAME2 wave 2a) SkinnedFigure   a figure of skinned meshes on lib/anim's skeleton: a posed mesh and an instance per
+//                      part, update(scene, place, model) sets the joints (model placements times the skin's inverse bind
+//                      matrices, joint_palette) for render3d's skinning on the GPU (skinned.rs)
 //
 // Why a crate of its own and not a module of lib/game behind a feature: a game's server is built from the
 // same workspace as its client, and Cargo unifies a crate's features over everything one `cargo build`
@@ -46,7 +49,9 @@ use render3d::{Camera, Instance, InstanceId, MaterialId, MeshId, Renderer, Scene
 
 mod figure;
 mod models;
+mod skinned;
 pub use figure::{Figure, FigurePart, FigureStats, part_transform, placement};
+pub use skinned::{SkinnedFigure, SkinnedPart, joint_palette, skin_bones};
 pub use models::{Image, Model, ModelRef, ModelStats, Models, Part, Textures, IMAGE_PIXELS};
 
 /// what an entity looks like: a mesh and a material of the renderer the scene belongs to
