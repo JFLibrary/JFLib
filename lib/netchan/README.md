@@ -17,8 +17,8 @@ without the standard library and without a line of `unsafe` code.
   once, over UDP in chunks that are sent again until they arrive.
 - **Large unreliable messages:** `send` takes up to 64 KiB; over one payload it goes in pieces that
   arrive whole or not at all, with bounded memory at the receiver.
-- **Congestion control** over UDP: NewReno as QUIC has it, with pacing, so the reliable channel
-  shares a link fairly with TCP; for the game's own packets it advises (`congestion()`).
+- **Congestion control** over UDP: NewReno as QUIC has it, with pacing, for the reliable channel
+  (beside TCP on the tests' links, see below); for the game's own packets it advises (`congestion()`).
 - **Limits:** the payload of a packet (1200 bytes over UDP, 64 KiB over a WebSocket), the largest
   unreliable message, packets and bytes a second per connection, connections per server and per
   address, handshake answers a second, the size, queue and pace of reliable messages, the
@@ -143,9 +143,10 @@ of the round trip ago; without a newer ack none is), and NewReno (RFC 9002) keep
 congestion window: slow start, half the window on a loss once per round trip, one datagram more per
 window after that. The reliable channel sends within the window, paced over the round trip, and
 resends a lost chunk at once; with the window full and an ack overdue, at most two packets go past it
-as probes per timeout; `reliable_bytes_per_s` stays its upper limit. Beside a TCP Reno flow
-on the same link each gets about half (the tests' simulated bottleneck, against a TCP of the
-textbook).
+as probes per timeout; `reliable_bytes_per_s` stays its upper limit. Beside a TCP Reno flow of
+the textbook on the tests' simulated bottleneck, netchan's goodput against TCP's was 1.00, 0.90 and
+0.77 at 1 MB/s / 40 ms, 2 MB/s / 80 ms and 3 MB/s / 80 ms, between 0.77 and 1.46 on nine links from
+0.5 to 4 MB/s, and 3.59 on the smallest of them (0.5 MB/s, 20 ms: netchan takes more there).
 
 `send` is not held back: a game's 60 packets a second do not grow the window, and random loss on a
 radio link would shrink it and drop inputs. The game reads it instead and sizes what it sends:
