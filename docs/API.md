@@ -82781,9 +82781,11 @@ RELAY_IDLE_US: u64 = 5_000_000
   a relayed connection has room for; the guest also the host's static public key.  RELAYED
   packets of the intro are forwarded between them from now on (relay_bytes_per_s).  A client
   is in at most 8 intros: a new one makes room by its oldest idle one (nothing forwarded for
-  RELAY_IDLE_US).  NotConnected: no such client; Unsupported: one is a WebSocket (it cannot
-  punch); Backlog: one of them is in 8 intros that all relay, or its reliable queue cannot take
-  the INTRO (nothing was sent to either)
+  RELAY_IDLE_US; one that never forwarded anything is idle at once, also one made a moment ago
+  whose guest still punches).  NotConnected: no such client; Unsupported: one is a WebSocket
+  (it cannot punch), or the payloads (the server's, theirs) cannot carry a relayed handshake
+  (rendezvous::MIN_RELAY_PAYLOAD) or a chunk of the INTRO; Backlog: one of them is in 8 intros
+  that all relay, or its reliable queue cannot take the INTRO (nothing was sent to either)
 - **`fn datagram(&mut self, from: SocketAddr, data: &[u8], now: u64)`**
   a UDP datagram from `from`
 - **`fn stream_open(&mut self, stream: u32, addr: Option<SocketAddr>, now: u64)`**
@@ -83370,9 +83372,13 @@ The way (as ICE without its SDP, through netchan's own server):
    the intro is the sender's and forwards them on the other's connection, under relay_bytes_per_s
    per intro and the clients' rate limits.  A peer takes RELAYED packets of an intro only from the
    rendezvous that made it, and the guest sends within the intro's room, whatever the host's
-   server takes.  Inside is the peers' own connection, sealed end to end
-   under keys the server does not have; the host's ServerCore sees the guest at relay_addr(intro)
-   (an address of 100::/64, the discard prefix: never a real one).
+   server takes.  Inside is the peers' own connection, sealed end to end under keys the server
+   does not have, as long as the guest pins the host's key: that key itself comes in the
+   rendezvous's INTRO, so against a rendezvous that lies the relay protects nothing, and a guest
+   without the key (no REGISTER) trusts the rendezvous outright.  The host's ServerCore sees the
+   guest at relay_addr(intro) (an address of 100::/64, the discard prefix: never a real one).
+   An intro too small for the relayed handshake (MIN_RELAY_PAYLOAD) is refused (Unsupported), so
+   is one whose INTRO no chunk could carry.
 
 What a NAT does to this (tested in apps/nettest --test nat): endpoint-independent mappings (full
 cone, restricted, port-restricted) always meet directly; a symmetric NAT meets a full cone or a
@@ -83397,6 +83403,9 @@ the server.
 RELAY_OVERHEAD: usize = 8 + DATA_HEADER + TAG
 /// the most LAN addresses a client registers
 MAX_LOCALS: usize = 4
+/// the smallest payload a rendezvous (and the links to it) may have for an intro: a RELAYED packet
+/// must carry the peers' largest handshake packet and the intro's id
+MIN_RELAY_PAYLOAD: usize = 8 + packet::HANDSHAKE_SIZE
 /// how often a peer punches while it has not met the other (µs)
 PUNCH_EVERY_US: u64 = 50_000
 /// the payload of a host's own connections when it may relay: what fits a RELAYED packet of a
@@ -83480,7 +83489,7 @@ RELAYABLE_PAYLOAD: usize = 1200 - RELAY_OVERHEAD
 - **`fn server(&mut self) -> Option<&mut ServerCore>`**
   the server on the socket (None without HostConfig::server)
 - **`fn link(&mut self, id: u32) -> Option<&mut ClientCore>`**
-  a link that goes out
+  a link that goes out (None once it ended and its Disconnected was passed on)
 - **`fn links(&self) -> Vec<u32>`**
   the ids of the links
 - **`fn stats(&self) -> HostStats`**

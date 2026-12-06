@@ -566,7 +566,7 @@ fn hostile(c: &mut Ctx) {
         w.flush();
         w.run_until(200, |_| false);
         let st = w.server.server_stats();
-        c.check(sent == Some(Ok(())) && st.relay_dropped == before.1 + 1, || format!("nat: RELAYED of another's intro: sent {:?}, dropped {} -> {}, relayed {} -> {}", sent, before.1, st.relay_dropped, before.0, st.relayed));
+        c.check(sent == Some(Ok(())) && st.relay_dropped == before.1 + 1 && st.relayed == before.0, || format!("nat: RELAYED of another's intro: sent {:?}, dropped {} -> {}, relayed {} -> {}", sent, before.1, st.relay_dropped, before.0, st.relayed));
         // intros of a client that is gone, of one with itself
         let id3 = w.server.ids().into_iter().max().unwrap_or(0);
         let now = w.now;
@@ -653,6 +653,8 @@ fn review74(c: &mut Ctx) {
     }
     w.flush();
     let ended = w.run_until(500, |w| w.events[p].iter().any(|e| matches!(e, HostEvent::Link { link, event: ClientEvent::Disconnected(_) } if *link == l1)));
+    // (and the ended link is gone, CodeRabbit on #74: every link stayed for good)
+    let ended = ended && !w.peers[p].2.links().contains(&l1);
     let now = w.now;
     let l2 = w.peers[p].2.connect(rv, rv_client(), now);
     w.flush();
@@ -878,10 +880,153 @@ fn review74b(c: &mut Ctx) {
     });
 }
 
+/// CodeRabbit's review of #74: the host's current key, handshake answers by nonce, the intro's room
+/// only when relayed, no fallback after the app's own disconnect, a WHOAMI on a full queue, a relay
+/// that dropped a packet does not count as relaying, intros a relay could not carry, a wrong key
+/// on the relayed link
+fn review74c(c: &mut Ctx) {
+    let passive = || HostConfig { relay: false, ..host_cfg(3000) };
+    let host_up = |w: &World, h: usize| w.events[h].iter().any(|e| matches!(e, HostEvent::Server(ServerEvent::Connected { .. })));
+    let peer_of = |w: &World, g: usize, direct: bool| w.events[g].iter().rev().find_map(|e| if let HostEvent::Peer { link, addr, .. } = e { (addr.is_some() == direct).then_some(*link) } else { None });
+    // a key the app set on the host's server after new(): REGISTER sends it, the guest meets directly
+    let mut w = World::new(420, 1 << 20);
+    let ps = crowd(&mut w, &[(Kind::Full, host_cfg(3000)), (Kind::Full, host_cfg(3000))], false);
+    let (h, g) = (ps[0].0, ps[1].0);
+    if let Some(s) = w.peers[h].2.server() {
+        s.set_static_key([77; 32]);
+    }
+    let same = w.peers[h].2.public_key() == w.peers[h].2.server().and_then(|s| s.public_key());
+    let now = w.now;
+    for &(i, l) in &ps {
+        let _ = w.peers[i].2.register(l, &[], now);
+    }
+    w.flush();
+    w.run_until(200, |_| false);
+    let now = w.now;
+    let ok = matches!((w.id_of(h), w.id_of(g)), (Some(a), Some(b)) if w.server.introduce(a, b, now).is_ok());
+    w.flush();
+    let met = w.run_until(5000, |w| host_up(w, h) && peer_of(w, g, true).is_some_and(|l| link_up(w, g, l)));
+    let refused = w.events[g].iter().any(|e| matches!(e, HostEvent::Link { event: ClientEvent::Disconnected(Reason::ServerKey), .. }));
+    c.check(same && ok && met && !refused, || format!("nat: a key set after new(): the same {}, met directly {}, refused by the key {}", same, met, refused));
+    // two links to one address started together: each gets the answers of its own handshake
+    let mut w = World::new(421, 1 << 20);
+    let p = w.peer(None, host_cfg(3000));
+    let (rv, now) = (w.rv, w.now);
+    let la = w.peers[p].2.connect(rv, rv_client(), now);
+    let lb = w.peers[p].2.connect(rv, rv_client(), now);
+    w.flush();
+    w.run_until(2000, |_| false);
+    // (the rendezvous keeps one connection an address and lets the second handshake go unanswered;
+    // the first link must get the answers to its own: they went to the newest link before)
+    let (ua, ub) = (link_up(&w, p, la), link_up(&w, p, lb));
+    c.check(ua && !ub, || format!("nat: two links to one address at once: the first connected {}, the second {}", ua, ub));
+    // a rendezvous of 300 bytes: a direct link keeps its payload (the intro's 263 are the relay's)
+    let w = World::with(422, ServerConfig { max_payload: 300, ..rv_server(1 << 20) });
+    if let Some((mut w, h, g, _, _)) = introduced_in(w, Kind::Full, Kind::Full, 3000) {
+        let met = w.run_until(5000, |w| host_up(w, h) && peer_of(w, g, true).is_some_and(|l| link_up(w, g, l)));
+        let gid = w.events[h].iter().find_map(|e| if let HostEvent::Server(ServerEvent::Connected { id, .. }) = e { Some(*id) } else { None });
+        let room = gid.and_then(|id| w.peers[h].2.server().and_then(|s| s.max_payload(id)));
+        c.check(met && room.is_some_and(|r| r > 1000), || format!("nat: direct behind a rendezvous of 300: met {}, the host sends the guest {:?} a packet", met, room));
+    } else {
+        c.check(false, || String::from("nat: rendezvous of 300: no intro"));
+    }
+    // the app ends the guest's direct link while it connects: no relayed one follows
+    if let Some((mut w, _h, g, _, _)) = introduced(423, Kind::Full, Kind::Full, 1 << 20, 3000) {
+        let started = w.run_until(3000, |w| peer_of(w, g, true).is_some());
+        if let Some(l) = peer_of(&w, g, true) {
+            if let Some(k) = w.peers[g].2.link(l) {
+                k.disconnect();
+            }
+        }
+        w.run_until(5000, |_| false);
+        let relayed = peer_of(&w, g, false).is_some();
+        c.check(started && !relayed, || format!("nat: the app's own disconnect of the direct link: started {}, relayed after it {}", started, relayed));
+    } else {
+        c.check(false, || String::from("nat: local disconnect: no intro"));
+    }
+    // WHOAMI while the client's reliable queue at the rendezvous is full: SEEN comes once it has room
+    let mut w = World::with(424, ServerConfig { max_reliable_queued: 64 << 10, ..rv_server(1 << 20) });
+    let ps = crowd(&mut w, &[(Kind::Full, host_cfg(3000))], false);
+    let (p, l) = ps[0];
+    let id = w.id_of(p);
+    let now = w.now;
+    let full = id.is_some_and(|id| w.server.send_reliable(id, &alloc::vec![1u8; 64 << 10], now).is_ok() && w.server.send_reliable(id, &[1u8; 10], now) == Err(Error::Backlog));
+    let asked = w.peers[p].2.whoami(l, now).is_ok();
+    w.flush();
+    let seen = w.run_until(5000, |w| w.events[p].iter().any(|e| matches!(e, HostEvent::Link { event: ClientEvent::Seen(_), .. })));
+    c.check(full && asked && seen, || format!("nat: WHOAMI on a full queue: full {}, asked {}, SEEN came {}", full, asked, seen));
+    // eight intros whose RELAYED the rendezvous could not pass on (the host's link takes 600): they
+    // relay nothing, so a ninth intro makes room
+    let mut w = World::new(425, 1 << 20);
+    let hn = w.nat(Kind::Symmetric, false);
+    let h = w.peer(hn, host_cfg(3000));
+    let (rv, now) = (w.rv, w.now);
+    let lh = w.peers[h].2.connect(rv, ClientConfig { max_payload: 600, ..rv_client() }, now);
+    let mut gs = Vec::new();
+    for _ in 0..9 {
+        let n = w.nat(Kind::Symmetric, false);
+        let i = w.peer(n, passive());
+        let l = w.peers[i].2.connect(rv, rv_client(), now);
+        gs.push((i, l));
+    }
+    w.flush();
+    w.run_until(2000, |_| false);
+    let now = w.now;
+    let _ = w.peers[h].2.register(lh, &[], now);
+    w.flush();
+    w.run_until(200, |_| false);
+    let ih = w.id_of(h);
+    let mut sent = 0;
+    for &(i, l) in &gs[..8] {
+        let now = w.now;
+        if let (Some(a), Some(b)) = (ih, w.id_of(i)) {
+            if let Ok(intro) = w.server.introduce(a, b, now) {
+                sent += w.peers[i].2.link(l).is_some_and(|k| k.send_relayed(intro, &[0u8; 900], now).is_ok()) as u32;
+            }
+        }
+    }
+    w.flush();
+    w.run_until(300, |_| false);
+    let now = w.now;
+    let ninth = match (ih, w.id_of(gs[8].0)) {
+        (Some(a), Some(b)) => w.server.introduce(a, b, now),
+        _ => Err(Error::NotConnected),
+    };
+    c.check(sent == 8 && ninth.is_ok(), || format!("nat: eight intros whose RELAYED was dropped: {} sent, a ninth intro {:?}", sent, ninth));
+    // a rendezvous whose payload cannot carry the peers' handshake relayed: no intro (103); at 104
+    // the relayed handshake fits and they meet
+    let w = World::with(426, ServerConfig { max_payload: 103, ..rv_server(1 << 20) });
+    let small = match introduced_in(w, Kind::Symmetric, Kind::Symmetric, 3000) {
+        None => true,
+        Some(_) => false,
+    };
+    let w = World::with(427, ServerConfig { max_payload: 104, ..rv_server(1 << 20) });
+    let fits = introduced_in(w, Kind::Symmetric, Kind::Symmetric, 3000).is_some_and(|(mut w, h, g, _, _)| w.run_until(10_000, |w| host_up(w, h) && peer_of(w, g, false).is_some_and(|l| link_up(w, g, l))));
+    c.check(small && fits, || format!("nat: a rendezvous of 103 refuses the intro {}, one of 104 relays the handshake {}", small, fits));
+    // a key registered for the host that is not its server's: the relayed link pins it and fails
+    let mut w = World::new(428, 1 << 20);
+    let ps = crowd(&mut w, &[(Kind::Symmetric, host_cfg(3000)), (Kind::Symmetric, host_cfg(3000))], false);
+    let ((h, lh), (g, _)) = (ps[0], ps[1]);
+    let now = w.now;
+    let wrong = w.peers[h].2.link(lh).is_some_and(|k| k.register(&[], Some([9; 32]), now).is_ok());
+    w.flush();
+    w.run_until(200, |_| false);
+    let now = w.now;
+    let ok = matches!((w.id_of(h), w.id_of(g)), (Some(a), Some(b)) if w.server.introduce(a, b, now).is_ok());
+    w.flush();
+    w.run_until(10_000, |_| false);
+    let relayed = peer_of(&w, g, false);
+    let refused = relayed.is_some_and(|l| w.events[g].iter().any(|e| matches!(e, HostEvent::Link { link, event: ClientEvent::Disconnected(Reason::ServerKey) } if *link == l)));
+    // (the host's server takes the handshake; the guest refuses its key)
+    let up = relayed.is_some_and(|l| link_up(&w, g, l));
+    c.check(wrong && ok && refused && !up, || format!("nat: a wrong key registered: relayed {:?}, refused by the key {}, connected {}", relayed, refused, up));
+}
+
 pub fn run(quick: bool) -> Ctx {
     let mut c = Ctx::new("nat", quick);
     review74(&mut c);
     review74b(&mut c);
+    review74c(&mut c);
     matrix(&mut c);
     same_nat(&mut c);
     hostile(&mut c);

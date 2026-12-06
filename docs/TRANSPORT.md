@@ -595,14 +595,19 @@ SDP und ohne fremde Server), kein STUN nach RFC 8489.
 
 - **Ein Socket für alles:** `Host` (ohne Ein- und Ausgabe `HostCore`) hat einen UDP-Socket mit einem `ServerCore` für
   Gegenüber, die kommen, und `ClientCore`s für Verbindungen, die gehen: zum Rendezvous und zu einem Peer. Weil es derselbe
-  Socket ist, gilt die Zuordnung des NAT, die das Rendezvous sieht, auch für den Peer. Ein PUNCH geht ans Stanzen. Sonst
-  entscheiden Art und Token unter den Verbindungen der Absenderadresse, die nicht geendet haben: CHALLENGE, ACCEPT und
-  DENY an die neueste, ein Paket mit Token an die mit diesem Token; CONNECT, RESPONSE und fremde Token an den Server. So
+  Socket ist, gilt die Zuordnung des NAT, die das Rendezvous sieht, auch für den Peer, solange das NAT unabhängig vom Ziel
+  zuordnet; ein symmetrisches NAT gibt dem Peer eine andere, die das beantwortete PUNCH findet (unten). Ein PUNCH geht ans
+  Stanzen. Sonst entscheiden Art und Token unter den Verbindungen der Absenderadresse, die nicht geendet haben:
+  CHALLENGE, ACCEPT und DENY an die mit der Nonce des Handschlags (sonst die neueste), ein Paket mit Token an die mit
+  diesem Token; CONNECT, RESPONSE und fremde Token an den Server. So
   verbindet eine neue Verbindung zur selben Adresse, und ein Peer, der von der Adresse einer ausgehenden Verbindung kommt,
   erreicht den Server. `Host::flush` schickt auch, was über `core()` an eine Verbindung oder den Server ging
   (`HostCore::pump`), und der Lese-Thread nimmt jedes Datagramm bis zur Größe eines Pakets. `Host::register` meldet die
   Adresse des Sockets, an 0.0.0.0 oder :: die Adressen der Schnittstellen (`Host::lan_addrs`, ohne Loopback und
-  IPv6-Link-Local, höchstens vier).
+  IPv6-Link-Local, höchstens vier). Eine Verbindung, die endet, geht nach ihrem letzten Ereignis (`link(id)` ist dann
+  None); eine, die die App selbst beendet, fällt nicht auf das Rendezvous zurück. Eine direkte Verbindung behält die
+  Nutzlast aus `HostConfig::peer`, nur die weitergeleitete hält sich an den Raum aus dem INTRO. Eine WHOAMI, deren SEEN
+  nicht in die Warteschlange passt, wird beantwortet, sobald sie Platz hat.
 - **Kontrollnachrichten** laufen über die bestehende, versiegelte Verbindung zum Server, als zuverlässige Nachrichten mit
   dem neuen Flag 2 an jedem Stück. Sie sind geordnet, wiederholt und unter der Staukontrolle, die App sieht sie nicht.
   Eine Nachricht, deren Stücke beim Flag nicht übereinstimmen, bricht das Protokoll; eine unbekannte Art wird
@@ -613,8 +618,11 @@ SDP und ohne fremde Server), kein STUN nach RFC 8489.
     die öffentliche und die LAN-Adressen des anderen, für den Gast dazu der Schlüssel des Gastgebers.
 - **Vorstellen:** Wer wen trifft, entscheidet die App des Servers (eine Lobby): `ServerCore::introduce(host, guest)`
   oder `Server::introduce`. Nur zwei UDP-Clients; ein WebSocket kann nicht stanzen (`Unsupported`). Ein Client ist in
-  höchstens acht Vorstellungen zugleich: Eine neue verdrängt seine älteste, die seit 5 s nichts weiterleitet; leiten alle
-  acht weiter, sagt `introduce` `Backlog`. Ebenso, wenn die Warteschlange eines der beiden das INTRO nicht nimmt: Dann
+  höchstens acht Vorstellungen zugleich: Eine neue verdrängt seine älteste, die seit 5 s nichts weitergeleitet hat (eine,
+  die noch nie etwas weiterleitete, sofort: auch eine eben gemachte, deren Gast noch stanzt); leiten alle acht weiter,
+  sagt `introduce` `Backlog`. Als weitergeleitet zählt nur ein Paket, das der Server tatsächlich weitergab. Reicht die
+  Nutzlast eines der beiden oder des Rendezvous nicht für einen weitergeleiteten Handschlag (`MIN_RELAY_PAYLOAD`, 104
+  Bytes) oder für ein Stück des INTRO, sagt `introduce` `Unsupported`. Ebenso, wenn die Warteschlange eines der beiden das INTRO nicht nimmt: Dann
   bekommt keiner eines. Getrennt verliert ein Client alle (`ServerCore::intros` zählt, was der Server hält). Der Host
   hält höchstens 64 Vorstellungen und verdrängt dabei keine, über die gerade weitergeleitet wird.
 - **Stanzen:** Beide schicken alle 50 ms ein PUNCH (26 Bytes, die MAC sind die ersten 16 Bytes von HMAC-SHA256 unter
@@ -629,7 +637,9 @@ SDP und ohne fremde Server), kein STUN nach RFC 8489.
   Server, mit deren Siegel, Folgenummern und Acks. Der Server prüft, dass die Vorstellung die des Absenders ist, und
   schickt sie auf der Verbindung des anderen weiter, unter `relay_bytes_per_s` je Vorstellung (Vorgabe 64 KiB/s, 0 heißt
   keine Weiterleitung) und den Raten der Clients. Darin liegt die Verbindung der Peers selbst, Ende zu Ende versiegelt
-  unter Schlüsseln, die der Server nicht hat. Der `ServerCore` des Gastgebers sieht den Gast unter `relay_addr(intro)`,
+  unter Schlüsseln, die der Server nicht hat, sofern der Gast den Schlüssel des Gastgebers pinnt. Dieser Schlüssel kommt
+  selbst im INTRO des Rendezvous: Gegen ein Rendezvous, das lügt, schützt die Weiterleitung nichts, und ein Gast ohne
+  Schlüssel (kein REGISTER) traut ihm ganz. Der `ServerCore` des Gastgebers sieht den Gast unter `relay_addr(intro)`,
   einer Adresse aus 100::/64 (RFC 6666, nur zum Verwerfen): nie eine echte. RELAYED kostet 37 Bytes (Id, Kopf und Siegel
   der Verbindung zum Server); ein Host, der weiterleiten darf, begrenzt seine Nutzlast deshalb auf 1163 Bytes
   (`RELAYABLE_PAYLOAD`). Der weitergeleitete Gast sendet höchstens den Raum aus dem INTRO, auch wenn der Server des
@@ -657,6 +667,13 @@ SDP und ohne fremde Server), kein STUN nach RFC 8489.
   auf eine Verbindung, deren `max_payload` größer war als die Configs des Hosts, und `flush` schickte nicht, was über
   `core()` gesendet war. Der Test der gefälschten PUNCH schickte sie vor dem INTRO, wo jedes PUNCH ohne Prüfung der MAC
   wegfällt. Jedes hat eine Prüfung in `nat` oder `udp`, die ohne die Behebung scheitert.
+- **Gefunden im Review (CodeRabbit, auf #74):** Ein Schlüssel, den die App später am Server des Hosts setzte, wurde nicht
+  gemeldet (eine Kopie aus `new`). Antworten auf einen Handschlag gingen an die neueste Verbindung der Adresse statt an
+  die mit ihrer Nonce. Eine direkte Verbindung hielt sich an den Raum des Rendezvous. Eine Verbindung, die die App
+  beendete, fiel auf das Rendezvous zurück, und beendete Verbindungen blieben für immer. Ein SEEN, das nicht in die
+  Warteschlange passte, fiel weg. Eine Vorstellung galt schon als weiterleitend, wenn der Server das Paket danach
+  verwarf. Ein Rendezvous mit zu kleiner Nutzlast stellte vor, und dann kam nichts. Jedes hat eine Prüfung in `nat`, die
+  ohne die Behebung scheitert; dazu ein falscher, gemeldeter Schlüssel, an dem die weitergeleitete Verbindung scheitert.
 - **Gefunden im Review (github-actions):** Eine neue Vorstellung verdrängte eine, über die ein Spiel lief (beim Server
   nach acht, beim Host nach 64). `introduce` konnte dem Gastgeber sein INTRO schicken und dann für den Gast scheitern.
   Die Ids der Vorstellungen getrennter Clients blieben in einer Liste, die ohne Grenze wuchs. Ein Gast ohne Schlüssel
@@ -705,8 +722,8 @@ braucht rund 70 Pakete je Sekunde je Client, 300 lassen Luft für Stöße.
 | reliable | 53 | der zuverlässige Teilkanal auf demselben simulierten Netz (seit U10, siehe unten) |
 | frag | 153 | unzuverlässige Nachrichten in Stücken auf demselben simulierten Netz (seit U28a, siehe unten) |
 | cc | 47 | die Staukontrolle an einem Engpass gegen ein TCP Reno (seit U28b, siehe unten) |
-| nat | 44 | NAT-Traversal in einem simulierten Internet mit NATs (seit U28c, siehe unten) |
-| udp | 31 | Kanal über UDP auf Loopback (IPv4, IPv6): 2000 Echos bis 1200 Bytes, alle geliefert, Grenzen der Nutzlast, 12 zuverlässige Nachrichten bis 100 KB hin und zurück, 40 unzuverlässige von 1201 Bytes bis 64 KiB in Stücken hin und zurück, zwei `Host`s, die sich über einen `Server` als Rendezvous treffen (direkt und weitergeleitet, je eine Nachricht hin und zurück und 20 000 Bytes zuverlässig), ein `Host` mit kleinen Configs und einer Verbindung von 1400 Bytes (1000 Bytes kommen an, `core()` und `flush()` senden, an 0.0.0.0 die LAN-Adressen der Schnittstellen), Trennen, Stopp des Servers (`BYE_SHUTDOWN`), Clients ohne `poll` laufen ab, `max_connections`, fremde Protokoll-Id, der statische Schlüssel (der richtige verbindet und hat ein Echo, ein anderer endet mit `ServerKey`), niemand da (`ConnectTimeout`), die Berechtigungen (192.0.2.1 und 0.0.0.0:45678 abgelehnt) |
+| nat | 52 | NAT-Traversal in einem simulierten Internet mit NATs (seit U28c, siehe unten) |
+| udp | 33 | Kanal über UDP auf Loopback (IPv4, IPv6): 2000 Echos bis 1200 Bytes, alle geliefert, Grenzen der Nutzlast, 12 zuverlässige Nachrichten bis 100 KB hin und zurück, 40 unzuverlässige von 1201 Bytes bis 64 KiB in Stücken hin und zurück, zwei `Host`s, die sich über einen `Server` als Rendezvous treffen (direkt und weitergeleitet, je eine Nachricht hin und zurück und 20 000 Bytes zuverlässig), ein `Host` mit kleinen Configs und einer Verbindung von 1400 Bytes (1000 Bytes kommen an, `core()` und `flush()` senden, an 0.0.0.0 die LAN-Adressen der Schnittstellen), Trennen, Stopp des Servers (`BYE_SHUTDOWN`), Clients ohne `poll` laufen ab, `max_connections`, fremde Protokoll-Id, der statische Schlüssel (der richtige verbindet und hat ein Echo, ein anderer endet mit `ServerKey`), niemand da (`ConnectTimeout`), die Berechtigungen (192.0.2.1 und 0.0.0.0:45678 abgelehnt) |
 | wschan | 25 | Kanal über WebSocket: 2000 Echos bis 8000 Bytes in Reihenfolge, 60 KB am Stück, 12 zuverlässige Nachrichten hin und zurück, Trennen; Nachrichten in Stücken an der Grenze der Warteschlangen (`NotConnected` vor `Connected`, `Size` statt `Backlog`, die größte passende hin und zurück); 12 UDP- und 12 WebSocket-Clients an einem Server mit je 200 Echos; falscher Pfad; Berechtigungen; der WebSocket-Typ von `netchan` gegen den Echo-Server von `netio` |
 | fuzz | 11 | 2,57 Mio. Fälle mit festem Seed (siehe unten) |
 

@@ -347,10 +347,16 @@ fn host_meet(c: &mut Ctx, relayed: bool) {
         c.check(false, || format!("{}: the hosts did not reach the rendezvous ({:?})", name, ids));
         return;
     };
-    // (the REGISTERs first, so the guest knows the host's key)
-    let end = plat::time_us() + 300_000;
-    while plat::time_us() < end {
+    // (the REGISTERs first, so the guest knows the host's key: a WHOAMI after each, on the same
+    // ordered channel, and its SEEN says the REGISTER was taken; CodeRabbit on #74)
+    let (wa, wb) = (a.whoami(la), b.whoami(lb));
+    let seen = |ev: &[HostEvent], l: u32| ev.iter().any(|e| matches!(e, HostEvent::Link { link, event: ClientEvent::Seen(_) } if *link == l));
+    let end = plat::time_us() + 3_000_000;
+    while plat::time_us() < end && !(seen(&ea, la) && seen(&eb, lb)) {
         pump(&mut rv, &mut a, &mut b, &mut ea, &mut eb, &mut ids);
+    }
+    if !c.check(wa.is_ok() && wb.is_ok() && seen(&ea, la) && seen(&eb, lb), || format!("{}: no SEEN after the REGISTERs", name)) {
+        return;
     }
     let intro = rv.introduce(ia, ib);
     let peer = |eb: &[HostEvent]| eb.iter().rev().find_map(|e| if let HostEvent::Peer { link, addr, .. } = e { Some((*link, *addr)) } else { None });
@@ -371,7 +377,7 @@ fn host_meet(c: &mut Ctx, relayed: bool) {
     let got = |ea: &[HostEvent], eb: &[HostEvent]| {
         let x = ea.iter().any(|e| matches!(e, HostEvent::Server(ServerEvent::Message { data, .. }) if data == b"to the host"));
         let y = eb.iter().any(|e| matches!(e, HostEvent::Link { link, event: ClientEvent::Message { data, .. } } if *link == pl && data == b"to the guest"));
-        let z = eb.iter().any(|e| matches!(e, HostEvent::Link { link, event: ClientEvent::Reliable(d) } if *link == pl && d.len() == 20_000));
+        let z = eb.iter().any(|e| matches!(e, HostEvent::Link { link, event: ClientEvent::Reliable(d) } if *link == pl && *d == [3u8; 20_000]));
         x && y && z
     };
     let end = plat::time_us() + 5_000_000;

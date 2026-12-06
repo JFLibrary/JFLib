@@ -161,14 +161,16 @@ and connect it to the same netchan `Server`, which serves as rendezvous; the ser
 who meets whom and introduces them. The rest happens by itself.
 
 ```rust
-use jflib::netchan::{ClientConfig, Host, HostConfig, HostEvent, ServerEvent};
+use jflib::netchan::{ClientConfig, ClientEvent, Host, HostConfig, HostEvent, ServerEvent};
 
 let mut host = Host::bind(&any_addr, HostConfig::default())?;
 let rv = host.connect(rendezvous_addr, ClientConfig { protocol: GAME, ..Default::default() });
-host.register(rv)?;                  // the LAN address and the key the guest will pin
-// on the rendezvous: server.introduce(host_id, guest_id)?
 while let Some(e) = host.poll() {
     match e {
+        HostEvent::Link { link, event: ClientEvent::Connected } if link == rv => {
+            host.register(rv)?;      // the LAN addresses and the key the guest will pin
+            // tell the rendezvous's app, which then calls server.introduce(host_id, guest_id)
+        }
         HostEvent::Server(ServerEvent::Connected { id, .. }) => { /* the guest came (we host) */ }
         HostEvent::Peer { link, addr, .. } => { /* our link to the host; addr None: relayed */ }
         _ => {}
@@ -181,7 +183,10 @@ other, and a punch that arrives is answered to where it came from (the mapping a
 for this peer). The guest connects to the first address a valid punch came from, with the host's
 static key pinned. Without a punch within three seconds, or if that connection fails, the guest
 connects through the rendezvous: its packets are forwarded inside its own sealed connection to the
-server, and the peers' connection inside is sealed end to end. Simulated against every kind of NAT
+server, and the peers' connection inside is sealed end to end as long as the guest pins the
+host's key (which itself comes through the rendezvous: the relay keeps nothing from a rendezvous
+that lies). The rendezvous's app introduces once the host's REGISTER is in (a WHOAMI after it
+answers once it is). Simulated against every kind of NAT
 (RFC 4787), the pairs meet directly unless one is symmetric and the other port-restricted or
 symmetric; those are relayed. Without `register` (the host's key) the guest connects only through
 the rendezvous: it could not pin the host on a direct link. A host that sends punches needs

@@ -34,9 +34,13 @@
 //    the intro is the sender's and forwards them on the other's connection, under relay_bytes_per_s
 //    per intro and the clients' rate limits.  A peer takes RELAYED packets of an intro only from the
 //    rendezvous that made it, and the guest sends within the intro's room, whatever the host's
-//    server takes.  Inside is the peers' own connection, sealed end to end
-//    under keys the server does not have; the host's ServerCore sees the guest at relay_addr(intro)
-//    (an address of 100::/64, the discard prefix: never a real one).
+//    server takes.  Inside is the peers' own connection, sealed end to end under keys the server
+//    does not have, as long as the guest pins the host's key: that key itself comes in the
+//    rendezvous's INTRO, so against a rendezvous that lies the relay protects nothing, and a guest
+//    without the key (no REGISTER) trusts the rendezvous outright.  The host's ServerCore sees the
+//    guest at relay_addr(intro) (an address of 100::/64, the discard prefix: never a real one).
+//    An intro too small for the relayed handshake (MIN_RELAY_PAYLOAD) is refused (Unsupported), so
+//    is one whose INTRO no chunk could carry.
 //
 // What a NAT does to this (tested in apps/nettest --test nat): endpoint-independent mappings (full
 // cone, restricted, port-restricted) always meet directly; a symmetric NAT meets a full cone or a
@@ -68,6 +72,9 @@ use crate::seal::Generator;
 pub const RELAY_OVERHEAD: usize = 8 + DATA_HEADER + TAG;
 /// the most LAN addresses a client registers
 pub const MAX_LOCALS: usize = 4;
+/// the smallest payload a rendezvous (and the links to it) may have for an intro: a RELAYED packet
+/// must carry the peers' largest handshake packet and the intro's id
+pub const MIN_RELAY_PAYLOAD: usize = 8 + packet::HANDSHAKE_SIZE;
 /// how often a peer punches while it has not met the other (µs)
 pub const PUNCH_EVERY_US: u64 = 50_000;
 /// the payload of a host's own connections when it may relay: what fits a RELAYED packet of a
@@ -374,7 +381,6 @@ struct Punch {
 pub struct HostCore {
     cfg: HostConfig,
     server: Option<ServerCore>,
-    public_key: Option<[u8; 32]>,
     links: BTreeMap<u32, Link>,
     next_link: u32,
     seeds: Generator,
@@ -397,18 +403,15 @@ impl HostCore {
             cfg.peer.max_payload = cfg.peer.max_payload.min(RELAYABLE_PAYLOAD);
         }
         let derive = |label: &[u8]| crypto::hmac::hmac_sha256(&secret, label);
-        let mut public_key = None;
         let server = cfg.server.map(|s| {
             let mut sc = ServerCore::new(s, derive(b"netchan host server"), now);
             sc.set_static_key(derive(b"netchan host static"));
-            public_key = sc.public_key();
             sc
         });
         let seeds = Generator::new(&derive(b"netchan host links"));
         HostCore {
             cfg,
             server,
-            public_key,
             links: BTreeMap::new(),
             next_link: 1,
             seeds,
@@ -422,7 +425,9 @@ impl HostCore {
 
     /// the public half of the server's static key (the guests pin it; REGISTER tells the rendezvous)
     pub fn public_key(&self) -> Option<[u8; 32]> {
-        self.public_key
+        // (the server's own: one set later with server().set_static_key counts; CodeRabbit on #74
+        // found a copy taken at new() registered)
+        self.server.as_ref().and_then(|s| s.public_key())
     }
 
     /// the server on the socket (None without HostConfig::server)
@@ -430,7 +435,7 @@ impl HostCore {
         self.server.as_mut()
     }
 
-    /// a link that goes out
+    /// a link that goes out (None once it ended and its Disconnected was passed on)
     pub fn link(&mut self, id: u32) -> Option<&mut ClientCore> {
         self.links.get_mut(&id).map(|l| &mut l.core)
     }
@@ -474,7 +479,7 @@ impl HostCore {
 
     /// tell the rendezvous of link `via` this socket's LAN addresses and the server's public key
     pub fn register(&mut self, via: u32, locals: &[SocketAddr], now: u64) -> Result<(), crate::Error> {
-        let key = self.public_key;
+        let key = self.public_key();
         let l = self.links.get_mut(&via).ok_or(crate::Error::NotConnected)?;
         l.core.register(locals, key, now)?;
         self.pump_link(via, now);
@@ -503,7 +508,10 @@ impl HostCore {
         };
         let link = match p {
             Some(Packet::Connect { .. } | Packet::Response { .. }) => None,
-            Some(Packet::Challenge { .. } | Packet::Accept { .. } | Packet::Deny { .. }) => live.first().copied(),
+            // (by the nonce of the attempt they answer, CodeRabbit on #74; else the newest)
+            Some(Packet::Challenge { nonce, .. } | Packet::Accept { nonce, .. } | Packet::Deny { nonce, .. }) => {
+                live.iter().copied().find(|id| self.links.get(id).is_some_and(|l| l.core.handshake_nonce() == Some(nonce))).or(live.first().copied())
+            }
             _ => match token {
                 Some(t) => live.iter().copied().find(|id| self.links.get(id).is_some_and(|l| l.core.token() == Some(t))),
                 None => live.first().copied(),
@@ -640,7 +648,11 @@ impl HostCore {
         let mut cfg = self.cfg.peer;
         // (only the intro's key: HostConfig::peer may be the rendezvous's config with its key)
         cfg.server_key = p.peer_key;
-        cfg.max_payload = cfg.max_payload.min(p.room.max(1));
+        // (the intro's room only through the rendezvous: a direct link keeps its payload;
+        // CodeRabbit on #74)
+        if addr.is_none() {
+            cfg.max_payload = cfg.max_payload.min(p.room.max(1));
+        }
         let (to, cap) = match addr {
             Some(a) => (Target::Udp(a), None),
             None => {
@@ -770,7 +782,8 @@ impl HostCore {
                 ClientEvent::Introduced(i) => self.on_intro(id, i, now),
                 ClientEvent::Relayed { intro, data } => self.relayed_in(id, intro, &data, now),
                 event => {
-                    let ended = matches!(event, ClientEvent::Disconnected(_));
+                    // (a link the app ended itself does not fall back; CodeRabbit on #74)
+                    let ended = matches!(event, ClientEvent::Disconnected(ref r) if *r != crate::Reason::Local);
                     if matches!(event, ClientEvent::Connected) {
                         if let Some(l) = self.links.get_mut(&id) {
                             l.connected = true;
@@ -788,13 +801,19 @@ impl HostCore {
         while let Some(b) = l.core.take_out() {
             outs.push(b);
         }
-        match l.to {
+        let (to, ended) = (l.to, matches!(l.core.state(), State::Disconnected(_)));
+        match to {
             Target::Udp(a) => self.out.extend(outs.into_iter().map(|b| (a, b))),
             Target::Relay { via, intro } => {
                 for b in outs {
                     self.relay_out(via, intro, &b, now);
                 }
             }
+        }
+        // (an ended link goes once its last events and datagrams are passed on; CodeRabbit on #74
+        // found every link kept for good)
+        if ended {
+            self.links.remove(&id);
         }
     }
 
