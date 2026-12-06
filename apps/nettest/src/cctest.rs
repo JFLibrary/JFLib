@@ -136,6 +136,8 @@ struct Tcp {
     nxt: u64,
     // one past the highest segment ever sent (after go-back-N, segments below it go again)
     high: u64,
+    // the segment of the last timeout (another timeout of it keeps ssthresh, RFC 5681 3.1)
+    timed_out: Option<u64>,
     dup: u32,
     fr: bool,
     recover: i64,
@@ -162,6 +164,7 @@ impl Tcp {
             una: 0,
             nxt: 0,
             high: 0,
+            timed_out: None,
             dup: 0,
             fr: false,
             recover: -1,
@@ -308,10 +311,15 @@ impl Tcp {
             self.ack_now();
         }
         if self.deadline.is_some_and(|d| now >= d) {
-            let flight = (self.nxt - self.una) as f64;
-            self.ssthresh = (flight / 2.0).max(2.0);
+            // (a second timeout of the same segment keeps ssthresh, RFC 5681 3.1; recover is the
+            // highest segment ever sent, RFC 6582; CodeRabbit on #72)
+            if self.timed_out != Some(self.una) {
+                let flight = (self.nxt - self.una) as f64;
+                self.ssthresh = (flight / 2.0).max(2.0);
+            }
+            self.timed_out = Some(self.una);
             self.cwnd = 1.0;
-            self.recover = self.nxt as i64 - 1;
+            self.recover = self.high.max(self.nxt) as i64 - 1;
             self.fr = false;
             self.dup = 0;
             self.rto = (self.rto * 2).min(60_000_000);
@@ -1022,9 +1030,12 @@ fn conn_rules(c: &mut Ctx) {
     let last = seqs.last().copied().unwrap_or(0);
     b.on_data(1, last, 0b111, &[], 100_000);
     let lost = b.congestion().map_or(0, |g| g.lost);
+    let open = b.stats().reliable_queued;
     b.on_data(2, last, 0b11111, &[], 101_000);
     let again = b.write_reliable(101_000, 1200, &mut out);
-    c.check(seqs.len() == 6 && lost == 2 && again.is_none(), || format!("conn: a late ack of two packets declared lost: {} packets, {} declared lost, sent again {:?}", seqs.len(), lost, again));
+    // (and nothing is left queued: the transfer is done, not only put off; CodeRabbit on #72)
+    let left = b.stats().reliable_queued;
+    c.check(seqs.len() == 6 && lost == 2 && open > 0 && again.is_none() && left == 0, || format!("conn: a late ack of two packets declared lost: {} packets, {} declared lost, {} -> {} queued, sent again {:?}", seqs.len(), lost, open, left, again));
     // a pacer in debt with room in the window and chunks overdue: no probes past the pacer, the next
     // packet waits for its tokens (at most one packet's worth; two probes made it two or more).  A
     // link without loss and a round trip of 200 ms first (every packet acknowledged a round trip

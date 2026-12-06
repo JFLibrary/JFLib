@@ -584,7 +584,10 @@ beratend, Durchsetzen als Option.
   verlorenen Pakets beendete die Proben nicht; der Verlust eines älteren Versuchs machte ein Stück noch einmal fällig,
   das sein Zeitlimit schon wieder geschickt hatte. Jedes hat eine Prüfung in `cc`, die ohne die Behebung scheitert. Das
   TCP des Tests bestätigt ein Segment, das eine Lücke teilweise schließt, jetzt sofort (RFC 5681 4.2), und der zweite
-  netchan-Fluss beginnt erst, wenn der erste 5 s allein war. Danach: Nach einer langen Lücke ohne Acks (33 000 Pakete)
+  netchan-Fluss beginnt erst, wenn der erste 5 s allein war. Danach im TCP des Tests: Ein zweites Ablaufen der
+  Zeitgrenze für dasselbe Segment senkte die Schwelle erneut, und `recover` fiel nach dem Go-back-N zurück (RFC 5681
+  3.1, RFC 6582); der Test des späten Acks prüft auch die leere Warteschlange, das Fuzzing die Invarianten des Fensters
+  nach jedem Schritt. Danach: Nach einer langen Lücke ohne Acks (33 000 Pakete)
   blieben das neueste bestätigte Paket und der Anfang der Suche auf dem Halbkreis stehen, und Verluste wurden nicht mehr
   gefunden; beide gehen jetzt höchstens ein Fenster zurück.
 - **Was die App sieht:** `congestion()` am Client und `congestion(id)` am Server: Fenster, Bytes unterwegs, die Rate des
@@ -690,7 +693,9 @@ Die Staukontrolle (`cc`, seit U28b): ein eigenes Netz mit einem Engpass je Richt
 Laufzeit, zufälliger Verlust hinter der Warteschlange; 28 Bytes IP und UDP je Datagramm), auf dem netchans Kerne und
 TCP-Flüsse sich die Leitung teilen. Die unabhängige Referenz ist ein TCP Reno aus dem Lehrbuch im Test: Slow Start und
 Congestion Avoidance nach RFC 5681, Fast Recovery nach RFC 6582 (die Zeitgrenze nur beim ersten teilweisen Ack neu,
-3.2), Zeitgrenze nach RFC 6298 mit Go-back-N (die Umlaufzeit nach Karn nur an Segmenten, die zum ersten Mal gehen), ein Empfänger,
+3.2), Zeitgrenze nach RFC 6298 mit Go-back-N (die Umlaufzeit nach Karn nur an Segmenten, die zum ersten Mal gehen; ein
+zweites Ablaufen für dasselbe Segment lässt die Schwelle, RFC 5681 3.1; `recover` ist das höchste je gesendete Segment,
+RFC 6582), ein Empfänger,
 der jedes zweite Segment oder nach 40 ms bestätigt, ein Segment außer der Reihe oder eines, das eine Lücke ganz oder
 teilweise schließt, sofort (RFC 5681 4.2). Gemessen (je 45 bis 60 s simuliert):
 
