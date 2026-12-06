@@ -941,6 +941,9 @@ fn h2_fields(t: &mut T) {
     bad.push(Field::new(b":path", b"/\xff"));
     t.check("a :path with a byte past ASCII", h2::check_fields(&bad, Kind::Request).is_some());
     t.eq("a percent-encoded :path", h2::check_fields(&fields(&[(":method", "GET"), (":scheme", "https"), (":authority", "a"), (":path", "/a%20b?x=%C3%A4")]), Kind::Request), None);
+    for (path, what) in [("/%ZZ", "a % before no hex digits"), ("/a%2", "a % cut short"), ("/a%", "a % at the end"), ("/a#b", "a fragment")] {
+        t.check(&format!("an https :path with {what} ({path})"), f(&[(":method", "GET"), (":scheme", "https"), (":authority", "a"), (":path", path)], Kind::Request));
+    }
     t.eq("https with host alone", h2::check_fields(&fields(&[(":method", "GET"), (":scheme", "https"), (":path", "/"), ("host", "a")]), Kind::Request), None);
     let connect = netio::h2::request_fields("CONNECT", "https", "proxy.example", "target.example:443", &netio::http::Headers::new());
     t.eq("netio's CONNECT: :method and :authority alone (the target's authority)", show(&connect), String::from(":method: CONNECT, :authority: target.example:443"));

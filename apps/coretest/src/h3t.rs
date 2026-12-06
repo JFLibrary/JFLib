@@ -383,6 +383,11 @@ impl<C: Side> Net<C> {
                 continue;
             }
             let next = [self.c.timeout(), self.s.as_ref().and_then(|s| s.timeout())].into_iter().flatten().min();
+            // a timer step counts too (one that comes at the same time without end)
+            steps += 1;
+            if steps >= BUDGET {
+                break 'steps;
+            }
             match next {
                 Some(at) if at <= end => {
                     self.now = self.now.max(at);
@@ -1111,12 +1116,16 @@ fn netio_part(t: &mut T) {
     // an answer that comes while the body goes, then the connection's end: after a 1xx the
     // request reached the server (not to go again); a final head is the answer (open gives the
     // request, head reads it)
-    let early = early_answer(&p, headers_frame(&fl(&[(":status", "103")])));
+    let early = early_answer(&p, headers_frame(&fl(&[(":status", "103")])), false);
     t.check(&format!("h3 netio: a 103 during the upload, then the connection's end: an error, not to go again ({:?})", early.0.as_ref().err().map(|e| e.1)), matches!(early.0, Err((_, false))));
     let mut answer = headers_frame(&fl(&[(":status", "200")]));
     answer.extend_from_slice(&[0x00, 0x02, b'o', b'k']);
-    let early = early_answer(&p, answer);
+    let early = early_answer(&p, answer, false);
     t.check(&format!("h3 netio: a final head during the upload, then the connection's end: the answer is read ({:?})", early.1), early.0.is_ok() && early.1 == Some(Ok(200)));
+    // a 103, then the server's refusal (H3_REQUEST_REJECTED: not processed, after a 1xx too,
+    // RFC 9114 4.1.1): it may go again
+    let early = early_answer(&p, headers_frame(&fl(&[(":status", "103")])), true);
+    t.check(&format!("h3 netio: a 103, then H3_REQUEST_REJECTED: the request may go again ({:?}, {:?})", early.0.as_ref().err().map(|e| e.1), early.1), matches!(early.0, Err((_, true))) || early.1 == Some(Err(true)));
     // the crate's Client over HTTP/3
     let mut client = netio::client::Client::new();
     let ca = p.ca.clone();
@@ -1219,9 +1228,10 @@ fn netio_part(t: &mut T) {
 
 /// --h3-serve PORT [--tls DIR]: the routes of `handler` over HTTP/3 for aioquic; the CA to DIR/ca.pem
 /// a POST whose body the server never reads (it stays in flow control) against a raw QUIC
-/// server that writes `answer` on the request's stream, then ends the connection -> what open
-/// gave, and the head's status when it gave the request
-fn early_answer(p: &crate::tlst::Pki, answer: Vec<u8>) -> (Result<u64, (netio::client::HttpError, bool)>, Option<Result<u16, bool>>) {
+/// server that writes `answer` on the request's stream, then (`reject`) refuses the request
+/// (H3_REQUEST_REJECTED both ways), then ends the connection -> what open gave, and the head's
+/// status when it gave the request
+fn early_answer(p: &crate::tlst::Pki, answer: Vec<u8>, reject: bool) -> (Result<u64, (netio::client::HttpError, bool)>, Option<Result<u16, bool>>) {
     use plat::net::{IpAddr, SocketAddr};
     let mut scfg = netio::tls::ServerConfig::new(p.server.clone());
     scfg.alpn = alloc::vec![String::from("h3")];
@@ -1239,8 +1249,13 @@ fn early_answer(p: &crate::tlst::Pki, answer: Vec<u8>) -> (Result<u64, (netio::c
             while let Ok(id) = conn.accept_stream() {
                 if id % 4 == 0 {
                     let _ = conn.write_all(id, &answer);
-                    // the answer reaches the client first, then the end
+                    // the answer reaches the client first, then the refusal, then the end
                     plat::sleep_ms(300);
+                    if reject {
+                        let _ = conn.stop(id, h3::H3_REQUEST_REJECTED);
+                        let _ = conn.reset(id, h3::H3_REQUEST_REJECTED);
+                        plat::sleep_ms(300);
+                    }
                     conn.close(h3::H3_NO_ERROR, "bye");
                     conn.wait_closed();
                     return;

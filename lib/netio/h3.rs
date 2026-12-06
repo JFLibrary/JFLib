@@ -209,15 +209,16 @@ impl H3Client {
                 if !matches!(e, QuicError::TimedOut) && rx.is_some_and(|r| r.head.is_some()) {
                     return Ok(id);
                 }
-                // the server refused the request while its body went (as head says it); the
+                // the server refused the request while its body went (as head says it:
+                // H3_REQUEST_REJECTED, not processed even after a 1xx, RFC 9114 4.1.1); the
                 // connection's end while it went: the request may go again only when no
-                // answer (not even a 1xx) came; a timeout not
+                // answer (not even a 1xx) came; past the deadline neither (no time is left)
                 let rejected = rx.and_then(|r| r.reset) == Some(core3::H3_REQUEST_REJECTED);
                 let answered = rx.is_some_and(|r| r.answered);
                 drop(st);
                 // the request is given up: its stream and state go (the caller has no id)
                 self.finish(id);
-                let again = rejected || (!answered && matches!(e, QuicError::Closed { .. }));
+                let again = !matches!(e, QuicError::TimedOut) && (rejected || (!answered && matches!(e, QuicError::Closed { .. })));
                 return Err((http_err(e), again));
             }
         }
