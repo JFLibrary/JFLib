@@ -1,0 +1,88 @@
+# Erzeugt von stencils/make_mech.py (JD41) -- nicht von Hand ändern.
+# Temperaturkennzeichen (ISO 1219-1): senkrechter Strich 5 mm mit vollem Punkt Ø 2 mm.  Visio: Temperatur.
+master: Temperature mark
+name.de: Temperaturkennzeichen
+name.en: Temperature mark
+name.es: Marca de temperatura
+name.it: Segno di temperatura
+name.fr: Marque de température
+prompt.de: Temperaturkennzeichen nach ISO 1219-1: Strich mit Punkt, legen Sie es in ein Symbol, das Temperatur misst oder regelt.
+prompt.en: Temperature mark to ISO 1219-1: a stroke with a dot; put it into a symbol that measures or controls temperature.
+prompt.es: Marca de temperatura según ISO 1219-1: un trazo con un punto; colóquela en un símbolo que mide o regula la temperatura.
+prompt.it: Segno di temperatura secondo ISO 1219-1: un tratto con un punto; mettilo in un simbolo che misura o regola la temperatura.
+prompt.fr: Marque de température selon l'ISO 1219-1 : un trait avec un point ; placez-la dans un symbole qui mesure ou règle la température.
+keywords.de: Temperatur, Temperaturkennzeichen, Thermometer, Thermostat, Kennzeichen, ISO 1219
+keywords.en: temperature, temperature mark, thermometer, thermostat, mark, ISO 1219
+keywords.es: temperatura, marca de temperatura, termómetro, termostato, ISO 1219
+keywords.it: temperatura, segno di temperatura, termometro, termostato, ISO 1219
+keywords.fr: température, marque de température, thermomètre, thermostat, ISO 1219
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 10 mm
+Width.us = 0.4 in
+Height = 10 mm
+Height.us = 0.4 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# Gruppe mit den Teilen Cover/Ink: ein Klick nimmt das ganze Symbol, die eigene Geometrie liegt dahinter
+SelectMode = 0
+DisplayMode = 1
+# die Beschriftung neben dem Symbol, aufrecht; die Breite mit Spielraum für die fette Schrift
+# mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Fluid;Line"
+
+[Controls]
+Row_1:  X = Width+1 mm+0.5*(ABS(SIN(Angle))*TxtHeight+ABS(COS(Angle))*TxtWidth); Y = Height*0.5
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.5; Y = Height*0.9
+LineTo  X = Width*0.5; Y = Height*0.4
+
+[Part Ink]
+
+[Shape]
+# fest in der Linienfarbe des Symbols (Pfeilspitzen, Punkte, volle Flächen der Norm)
+LineColor = Sheet.1!LineColor
+LineWeight = Sheet.1!LineWeight
+LinePattern = 1
+FillForegnd = Sheet.1!LineColor
+FillBkgnd = Sheet.1!LineColor
+FillPattern = 1
+FillForegndTrans = 0%
+ShdwPattern = 0
+LockTextEdit = 1
+
+[Geometry]
+Ellipse  X = Width*0.5; Y = Height*0.32; A = Width*0.6; B = Height*0.32; C = Width*0.5; D = Height*0.42

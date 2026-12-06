@@ -1,0 +1,106 @@
+# Erzeugt von stencils/make_mech.py (JD41) -- nicht von Hand ändern.
+# Zylinder mit Druckübersetzer (ISO 1219-1, Deutung von Visios „Stellglied/Verstärker“): Übersetzer (Raum 25 x 20 mm,
+# Tauchkolben in einer Bohrung 15 x 8 mm) vor dem Arbeitszylinder 30 x 15 mm mit Stange nach rechts; Anschlüsse unten:
+# Übersetzer vor und hinter dem Kolben (x 5, 15), Arbeitszylinder Stangenseite (x 60).  Visio: Stellglied/Verstärker.
+master: Cylinder with intensifier
+name.de: Zylinder mit Druckübersetzer
+name.en: Cylinder with intensifier
+name.es: Cilindro con multiplicador
+name.it: Cilindro con moltiplicatore
+name.fr: Vérin avec multiplicateur
+prompt.de: Antrieb mit Druckübersetzer nach ISO 1219-1: ein Übersetzer drückt mit seinem Tauchkolben auf den Arbeitszylinder rechts (Kraftpaket).
+prompt.en: Actuator with intensifier to ISO 1219-1: an intensifier pushes with its plunger onto the working cylinder on the right (power package).
+prompt.es: Accionamiento con multiplicador según ISO 1219-1: un multiplicador empuja con su émbolo buzo sobre el cilindro de trabajo de la derecha.
+prompt.it: Attuatore con moltiplicatore secondo ISO 1219-1: un moltiplicatore spinge con il suo pistone tuffante sul cilindro di lavoro a destra.
+prompt.fr: Actionneur avec multiplicateur selon l'ISO 1219-1 : un multiplicateur pousse avec son plongeur sur le vérin de travail à droite.
+keywords.de: Druckübersetzer, Kraftpaket, Zylinder, Stellglied, Verstärker, Luft-Öl, ISO 1219
+keywords.en: intensifier, power package, cylinder, actuator, booster, air-oil, ISO 1219
+keywords.es: multiplicador, cilindro, accionamiento, aire-aceite, ISO 1219
+keywords.it: moltiplicatore, cilindro, attuatore, aria-olio, ISO 1219
+keywords.fr: multiplicateur, vérin, actionneur, air-huile, ISO 1219
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 80 mm
+Width.us = 3.2 in
+Height = 20 mm
+Height.us = 0.8 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# die Beschriftung neben dem Symbol, aufrecht; die Breite mit Spielraum für die fette Schrift
+# mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Fluid;Actuator"
+
+[Controls]
+Row_1:  X = Width*0.5; Y = Height+1 mm+0.5*(ABS(SIN(Angle))*TxtWidth+ABS(COS(Angle))*TxtHeight)
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = Width*0.0625; Y = 0; DirX = 0; DirY = 1
+Row  X = Width*0.1875; Y = 0; DirX = 0; DirY = 1
+Row  X = Width*0.75; Y = 0; DirX = 0; DirY = 1
+
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width*0.3125; Y = 0
+LineTo  X = Width*0.3125; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+[Geometry]
+MoveTo  X = Width*0.3125; Y = Height*0.3
+LineTo  X = Width*0.5; Y = Height*0.3
+LineTo  X = Width*0.5; Y = Height*0.7
+LineTo  X = Width*0.3125; Y = Height*0.7
+LineTo  X = Width*0.3125; Y = Height*0.3
+
+[Geometry]
+MoveTo  X = Width*0.5; Y = Height*0.125
+LineTo  X = Width*0.875; Y = Height*0.125
+LineTo  X = Width*0.875; Y = Height*0.875
+LineTo  X = Width*0.5; Y = Height*0.875
+LineTo  X = Width*0.5; Y = Height*0.125
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.1; Y = 0
+LineTo  X = Width*0.1; Y = Height
+MoveTo  X = Width*0.1; Y = Height*0.5
+LineTo  X = Width*0.4125; Y = Height*0.5
+MoveTo  X = Width*0.4125; Y = Height*0.3
+LineTo  X = Width*0.4125; Y = Height*0.7
+MoveTo  X = Width*0.65; Y = Height*0.125
+LineTo  X = Width*0.65; Y = Height*0.875
+MoveTo  X = Width*0.65; Y = Height*0.5
+LineTo  X = Width; Y = Height*0.5
+MoveTo  X = Width*0.75; Y = 0
+LineTo  X = Width*0.75; Y = Height*0.125

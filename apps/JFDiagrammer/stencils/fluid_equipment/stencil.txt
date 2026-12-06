@@ -10,5 +10,5 @@ name.es: Neumática e hidráulica – Equipos
 name.it: Oleodinamica e pneumatica – Apparecchi
 name.fr: Hydraulique et pneumatique – Appareils
 category: mechanical
-masters: pressure_source, service_unit, cylinder_double, cylinder_single, pump_motor, filter, silencer, pressure_gauge, tank
+masters: pressure_source, service_unit, cylinder_double, cylinder_single, pump_motor, filter, silencer, pressure_gauge, tank, compressor, semi_rotary, drive, cylinder_through_rod, cylinder_telescopic, cylinder_rodless, intensifier, cylinder_intensifier, accumulator, air_receiver, tank_closed, water_separator, dryer, lubricator, heat_exchanger, thermometer, flow_meter, tachometer, pressure_switch, pulse_counter, shock_absorber
 quick: 4

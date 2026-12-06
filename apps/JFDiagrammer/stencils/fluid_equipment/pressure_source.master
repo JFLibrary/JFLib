@@ -116,10 +116,11 @@ Ellipse  X = Width*0.5; Y = Height*0.4; A = Width*0.9; B = Height*0.4; C = Width
 
 [Geometry]
 NoShow = NOT(User.Medium=0)
-MoveTo  X = Width*0.3; Y = Height*0.2545
+NoFill = TRUE
+MoveTo  X = Width*0.5; Y = Height*0.6009
+LineTo  X = Width*0.3; Y = Height*0.2545
 LineTo  X = Width*0.7; Y = Height*0.2545
 LineTo  X = Width*0.5; Y = Height*0.6009
-LineTo  X = Width*0.3; Y = Height*0.2545
 
 [Geometry]
 NoFill = TRUE

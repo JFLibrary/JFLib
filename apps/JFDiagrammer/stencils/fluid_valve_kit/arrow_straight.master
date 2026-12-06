@@ -1,0 +1,148 @@
+# Erzeugt von stencils/make_mech.py (JD41) -- nicht von Hand ändern.
+# Richtungspfeil (ISO 1219-1): gerader Pfeil 18 mm mit voller Spitze, auf Wunsch an beiden Enden (Kontextmenü).
+# Visio: Pfeil.
+master: Straight arrow
+name.de: Richtungspfeil
+name.en: Straight arrow
+name.es: Flecha recta
+name.it: Freccia diritta
+name.fr: Flèche droite
+prompt.de: Gerader Pfeil nach ISO 1219-1: zeigt eine Richtung, eine Bewegung oder einen Strömungsweg. Varianten im Kontextmenü.
+prompt.en: Straight arrow to ISO 1219-1: it shows a direction, a motion or a flow path. Variants in the context menu.
+prompt.es: Flecha recta según ISO 1219-1: indica una dirección, un movimiento o una vía de flujo. Variantes en el menú contextual.
+prompt.it: Freccia diritta secondo ISO 1219-1: indica una direzione, un movimento o una via di flusso. Varianti nel menu contestuale.
+prompt.fr: Flèche droite selon l'ISO 1219-1 : elle indique une direction, un mouvement ou une voie d'écoulement. Variantes dans le menu contextuel.
+keywords.de: Richtungspfeil, Pfeil, Richtung, Bewegung, Strömungsweg, ISO 1219
+keywords.en: straight arrow, arrow, direction, motion, flow path, ISO 1219
+keywords.es: flecha recta, flecha, dirección, movimiento, ISO 1219
+keywords.it: freccia diritta, freccia, direzione, movimento, ISO 1219
+keywords.fr: flèche droite, flèche, direction, mouvement, ISO 1219
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 20 mm
+Width.us = 0.8 in
+Height = 10 mm
+Height.us = 0.4 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# Gruppe mit den Teilen Cover/Ink: ein Klick nimmt das ganze Symbol, die eigene Geometrie liegt dahinter
+SelectMode = 0
+DisplayMode = 1
+# die Beschriftung neben dem Symbol, aufrecht; die Breite mit Spielraum für die fette Schrift
+# mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Fluid;Line"
+Heads:  Value = MAX(0,LOOKUP(Prop.Heads,Prop.Heads.Format))
+
+[Property]
+Heads:  Type = 1
+        Label.de = "Pfeilspitzen"
+        Label.en = "Arrowheads"
+        Label.es = "Puntas de flecha"
+        Label.it = "Punte di freccia"
+        Label.fr = "Pointes de flèche"
+        Prompt.de = "Eine Spitze (eine Richtung) oder zwei Spitzen (beide Richtungen)"
+        Prompt.en = "One head (one direction) or two heads (both directions)"
+        Prompt.es = "Una punta (un sentido) o dos puntas (ambos sentidos)"
+        Prompt.it = "Una punta (un senso) o due punte (entrambi i sensi)"
+        Prompt.fr = "Une pointe (un sens) ou deux pointes (les deux sens)"
+        Format.de = "Eine Richtung;Beide Richtungen"
+        Format.en = "One direction;Both directions"
+        Format.es = "Un sentido;Ambos sentidos"
+        Format.it = "Un senso;Entrambi i sensi"
+        Format.fr = "Un sens;Les deux sens"
+        Value = INDEX(0,Prop.Heads.Format)
+
+[Actions]
+Heads:  Action = 0
+        Menu.de = "Pfeilspitzen"
+        Menu.en = "Arrowheads"
+        Menu.es = "Puntas de flecha"
+        Menu.it = "Punte di freccia"
+        Menu.fr = "Pointes de flèche"
+Heads0:  Action = SETF(GETREF(Prop.Heads),"INDEX(0,Prop.Heads.Format)")
+        Checked = User.Heads=0; FlyoutChild = TRUE
+        Menu.de = "Eine Richtung"
+        Menu.en = "One direction"
+        Menu.es = "Un sentido"
+        Menu.it = "Un senso"
+        Menu.fr = "Un sens"
+Heads1:  Action = SETF(GETREF(Prop.Heads),"INDEX(1,Prop.Heads.Format)")
+        Checked = User.Heads=1; FlyoutChild = TRUE
+        Menu.de = "Beide Richtungen"
+        Menu.en = "Both directions"
+        Menu.es = "Ambos sentidos"
+        Menu.it = "Entrambi i sensi"
+        Menu.fr = "Les deux sens"
+
+[Controls]
+Row_1:  X = Width*0.5; Y = Height+1 mm+0.5*(ABS(SIN(Angle))*TxtWidth+ABS(COS(Angle))*TxtHeight)
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Geometry]
+NoShow = NOT(User.Heads=0)
+NoFill = TRUE
+MoveTo  X = Width*0.05; Y = Height*0.5
+LineTo  X = Width*0.84; Y = Height*0.5
+
+[Geometry]
+NoShow = NOT(User.Heads=1)
+NoFill = TRUE
+MoveTo  X = Width*0.16; Y = Height*0.5
+LineTo  X = Width*0.84; Y = Height*0.5
+
+[Part Ink]
+
+[Shape]
+# fest in der Linienfarbe des Symbols (Pfeilspitzen, Punkte, volle Flächen der Norm)
+LineColor = Sheet.1!LineColor
+LineWeight = Sheet.1!LineWeight
+LinePattern = 1
+FillForegnd = Sheet.1!LineColor
+FillBkgnd = Sheet.1!LineColor
+FillPattern = 1
+FillForegndTrans = 0%
+ShdwPattern = 0
+LockTextEdit = 1
+
+[Geometry]
+MoveTo  X = Width*0.95; Y = Height*0.5
+LineTo  X = Width*0.82; Y = Height*0.6
+LineTo  X = Width*0.82; Y = Height*0.4
+LineTo  X = Width*0.95; Y = Height*0.5
+
+[Geometry]
+NoShow = NOT(Sheet.1!User.Heads=1)
+MoveTo  X = Width*0.05; Y = Height*0.5
+LineTo  X = Width*0.18; Y = Height*0.4
+LineTo  X = Width*0.18; Y = Height*0.6
+LineTo  X = Width*0.05; Y = Height*0.5

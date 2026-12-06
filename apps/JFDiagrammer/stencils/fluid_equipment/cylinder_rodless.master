@@ -1,0 +1,240 @@
+# Erzeugt von stencils/make_mech.py (JD41) -- nicht von Hand ändern.
+# Kolbenstangenloser Zylinder (ISO 1219-1; die Norm zeigt keine eigene Form, Deutung): Rohr 50 x 10 mm, Kolben in der
+# Mitte, mit ihm verbunden der Schlitten oben; Anschlüsse an beiden Enden unten; Dämpfung und Magnetkolben im
+# Kontextmenü.  Visio: Stellglied (Linearantrieb).
+master: Rodless cylinder
+name.de: Kolbenstangenloser Zylinder
+name.en: Rodless cylinder
+name.es: Cilindro sin vástago
+name.it: Cilindro senza stelo
+name.fr: Vérin sans tige
+prompt.de: Kolbenstangenloser Zylinder (Linearantrieb) nach ISO 1219-1: der Schlitten oben läuft mit dem Kolben, Anschlüsse an beiden Enden unten. Varianten im Kontextmenü.
+prompt.en: Rodless cylinder (linear drive) to ISO 1219-1: the slide on top moves with the piston, ports at both ends at the bottom. Variants in the context menu.
+prompt.es: Cilindro sin vástago (actuador lineal) según ISO 1219-1: el carro superior se mueve con el émbolo, conexiones en ambos extremos abajo. Variantes en el menú contextual.
+prompt.it: Cilindro senza stelo (attuatore lineare) secondo ISO 1219-1: il carrello in alto si muove con il pistone, connessioni alle due estremità in basso. Varianti nel menu contestuale.
+prompt.fr: Vérin sans tige (actionneur linéaire) selon l'ISO 1219-1 : le chariot en haut suit le piston, orifices aux deux extrémités en bas. Variantes dans le menu contextuel.
+keywords.de: kolbenstangenloser Zylinder, Linearantrieb, Stellglied, Bandzylinder, Schlitten, ISO 1219
+keywords.en: rodless cylinder, linear drive, linear actuator, band cylinder, slide, ISO 1219
+keywords.es: cilindro sin vástago, actuador lineal, accionamiento lineal, carro, ISO 1219
+keywords.it: cilindro senza stelo, attuatore lineare, azionamento lineare, carrello, ISO 1219
+keywords.fr: vérin sans tige, actionneur linéaire, entraînement linéaire, chariot, ISO 1219
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 50 mm
+Width.us = 2 in
+Height = 20 mm
+Height.us = 0.8 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# Gruppe mit den Teilen Cover/Ink: ein Klick nimmt das ganze Symbol, die eigene Geometrie liegt dahinter
+SelectMode = 0
+DisplayMode = 1
+# die Beschriftung neben dem Symbol, aufrecht; die Breite mit Spielraum für die fette Schrift
+# mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Fluid;Actuator"
+Cushion:  Value = MAX(0,LOOKUP(Prop.Cushion,Prop.Cushion.Format))
+Magnet:  Value = IF(Prop.Magnet,1,0)
+
+[Property]
+Cushion:  Type = 1
+        Label.de = "Endlagendämpfung"
+        Label.en = "Cushioning"
+        Label.es = "Amortiguación"
+        Label.it = "Ammortizzamento"
+        Label.fr = "Amortissement"
+        Prompt.de = "Dämpfung in den Endlagen: keine, fest oder einstellbar (ISO 1219-1)"
+        Prompt.en = "Cushioning at the end positions: none, fixed or adjustable (ISO 1219-1)"
+        Prompt.es = "Amortiguación en los finales de carrera: ninguna, fija o regulable (ISO 1219-1)"
+        Prompt.it = "Ammortizzamento di fine corsa: nessuno, fisso o regolabile (ISO 1219-1)"
+        Prompt.fr = "Amortissement de fin de course : aucun, fixe ou réglable (ISO 1219-1)"
+        Format.de = "Keine;Fest;Einstellbar"
+        Format.en = "None;Fixed;Adjustable"
+        Format.es = "Ninguna;Fija;Regulable"
+        Format.it = "Nessuno;Fisso;Regolabile"
+        Format.fr = "Aucun;Fixe;Réglable"
+        Value = INDEX(0,Prop.Cushion.Format)
+Magnet:  Type = 3
+        Label.de = "Magnetkolben"
+        Label.en = "Magnetic piston"
+        Label.es = "Émbolo magnético"
+        Label.it = "Pistone magnetico"
+        Label.fr = "Piston magnétique"
+        Prompt.de = "Ja: der Kolben trägt einen Magneten für Näherungsschalter"
+        Prompt.en = "Yes: the piston carries a magnet for proximity switches"
+        Prompt.es = "Sí: el émbolo lleva un imán para detectores"
+        Prompt.it = "Sì: il pistone porta un magnete per sensori"
+        Prompt.fr = "Oui : le piston porte un aimant pour détecteurs"
+        Value = FALSE
+
+[Actions]
+Cushion:  Action = 0
+        Menu.de = "Endlagendämpfung"
+        Menu.en = "Cushioning"
+        Menu.es = "Amortiguación"
+        Menu.it = "Ammortizzamento"
+        Menu.fr = "Amortissement"
+Cushion0:  Action = SETF(GETREF(Prop.Cushion),"INDEX(0,Prop.Cushion.Format)")
+        Checked = User.Cushion=0; FlyoutChild = TRUE
+        Menu.de = "Keine"
+        Menu.en = "None"
+        Menu.es = "Ninguna"
+        Menu.it = "Nessuno"
+        Menu.fr = "Aucun"
+Cushion1:  Action = SETF(GETREF(Prop.Cushion),"INDEX(1,Prop.Cushion.Format)")
+        Checked = User.Cushion=1; FlyoutChild = TRUE
+        Menu.de = "Fest"
+        Menu.en = "Fixed"
+        Menu.es = "Fija"
+        Menu.it = "Fisso"
+        Menu.fr = "Fixe"
+Cushion2:  Action = SETF(GETREF(Prop.Cushion),"INDEX(2,Prop.Cushion.Format)")
+        Checked = User.Cushion=2; FlyoutChild = TRUE
+        Menu.de = "Einstellbar"
+        Menu.en = "Adjustable"
+        Menu.es = "Regulable"
+        Menu.it = "Regolabile"
+        Menu.fr = "Réglable"
+Magnet:  Action = SETF(GETREF(Prop.Magnet),NOT(Prop.Magnet))
+        Checked = User.Magnet=1
+        Menu.de = "Magnetkolben"
+        Menu.en = "Magnetic piston"
+        Menu.es = "Émbolo magnético"
+        Menu.it = "Pistone magnetico"
+        Menu.fr = "Piston magnétique"
+
+[Controls]
+Row_1:  X = Width*0.5; Y = Height+1 mm+0.5*(ABS(SIN(Angle))*TxtWidth+ABS(COS(Angle))*TxtHeight)
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = Width*0.1; Y = 0; DirX = 0; DirY = 1
+Row  X = Width*0.9; Y = 0; DirX = 0; DirY = 1
+
+[Geometry]
+MoveTo  X = 0; Y = Height*0.25
+LineTo  X = Width; Y = Height*0.25
+LineTo  X = Width; Y = Height*0.75
+LineTo  X = 0; Y = Height*0.75
+LineTo  X = 0; Y = Height*0.25
+
+[Geometry]
+MoveTo  X = Width*0.36; Y = Height*0.75
+LineTo  X = Width*0.64; Y = Height*0.75
+LineTo  X = Width*0.64; Y = Height*0.975
+LineTo  X = Width*0.36; Y = Height*0.975
+LineTo  X = Width*0.36; Y = Height*0.75
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.5; Y = Height*0.25
+LineTo  X = Width*0.5; Y = Height*0.975
+MoveTo  X = Width*0.1; Y = 0
+LineTo  X = Width*0.1; Y = Height*0.25
+MoveTo  X = Width*0.9; Y = 0
+LineTo  X = Width*0.9; Y = Height*0.25
+
+[Geometry]
+NoShow = NOT(User.Cushion=1)
+NoFill = TRUE
+MoveTo  X = Width*0.5; Y = Height*0.4
+LineTo  X = Width*0.56; Y = Height*0.4
+LineTo  X = Width*0.56; Y = Height*0.6
+LineTo  X = Width*0.5; Y = Height*0.6
+LineTo  X = Width*0.5; Y = Height*0.4
+MoveTo  X = Width*0.44; Y = Height*0.4
+LineTo  X = Width*0.5; Y = Height*0.4
+LineTo  X = Width*0.5; Y = Height*0.6
+LineTo  X = Width*0.44; Y = Height*0.6
+LineTo  X = Width*0.44; Y = Height*0.4
+
+[Geometry]
+NoShow = NOT(User.Cushion=2)
+NoFill = TRUE
+MoveTo  X = Width*0.5; Y = Height*0.4
+LineTo  X = Width*0.56; Y = Height*0.4
+LineTo  X = Width*0.56; Y = Height*0.6
+LineTo  X = Width*0.5; Y = Height*0.6
+LineTo  X = Width*0.5; Y = Height*0.4
+MoveTo  X = Width*0.44; Y = Height*0.4
+LineTo  X = Width*0.5; Y = Height*0.4
+LineTo  X = Width*0.5; Y = Height*0.6
+LineTo  X = Width*0.44; Y = Height*0.6
+LineTo  X = Width*0.44; Y = Height*0.4
+MoveTo  X = Width*0.04; Y = Height*0.05
+LineTo  X = Width*0.1302; Y = Height*0.2942
+MoveTo  X = Width*0.84; Y = Height*0.05
+LineTo  X = Width*0.9302; Y = Height*0.2942
+
+[Part Ink]
+
+[Shape]
+# fest in der Linienfarbe des Symbols (Pfeilspitzen, Punkte, volle Flächen der Norm)
+LineColor = Sheet.1!LineColor
+LineWeight = Sheet.1!LineWeight
+LinePattern = 1
+FillForegnd = Sheet.1!LineColor
+FillBkgnd = Sheet.1!LineColor
+FillPattern = 1
+FillForegndTrans = 0%
+ShdwPattern = 0
+LockTextEdit = 1
+
+[Geometry]
+NoShow = NOT(Sheet.1!User.Cushion=2)
+MoveTo  X = Width*0.16; Y = Height*0.375
+LineTo  X = Width*0.11; Y = Height*0.3134
+LineTo  X = Width*0.1394; Y = Height*0.2456
+LineTo  X = Width*0.16; Y = Height*0.375
+
+[Geometry]
+NoShow = NOT(Sheet.1!User.Cushion=2)
+MoveTo  X = Width*0.96; Y = Height*0.375
+LineTo  X = Width*0.91; Y = Height*0.3134
+LineTo  X = Width*0.9394; Y = Height*0.2456
+LineTo  X = Width*0.96; Y = Height*0.375
+
+[Geometry]
+NoShow = NOT(Sheet.1!User.Magnet=1)
+MoveTo  X = Width*0.484; Y = Height*0.25
+LineTo  X = Width*0.516; Y = Height*0.25
+LineTo  X = Width*0.516; Y = Height*0.375
+LineTo  X = Width*0.484; Y = Height*0.375
+LineTo  X = Width*0.484; Y = Height*0.25
+
+[Geometry]
+NoShow = NOT(Sheet.1!User.Magnet=1)
+MoveTo  X = Width*0.484; Y = Height*0.625
+LineTo  X = Width*0.516; Y = Height*0.625
+LineTo  X = Width*0.516; Y = Height*0.75
+LineTo  X = Width*0.484; Y = Height*0.75
+LineTo  X = Width*0.484; Y = Height*0.625

@@ -1,0 +1,212 @@
+# Erzeugt von stencils/make_mech.py (JD41) -- nicht von Hand ändern.
+# Druckschalter (ISO 1219-1): Druckanschluss links; mechanisch als Gehäuse mit Schaltkontakt und einstellbarer Feder,
+# elektronisch als Wandlerquadrat mit Diagonale, P und Schaltkontakt, Messumformer mit Analogzeichen (Kontextmenü).
+# Visio: Schalter/Messgröße…
+master: Pressure switch
+name.de: Druckschalter
+name.en: Pressure switch
+name.es: Presostato
+name.it: Pressostato
+name.fr: Pressostat
+prompt.de: Druckschalter nach ISO 1219-1: schaltet einen elektrischen Kontakt, wenn der Druck am Anschluss links den Sollwert erreicht; als Messumformer mit Analogsignal. Varianten im Kontextmenü.
+prompt.en: Pressure switch to ISO 1219-1: it switches an electric contact when the pressure at the port on the left reaches the set value; as a transducer with an analogue signal. Variants in the context menu.
+prompt.es: Presostato según ISO 1219-1: conmuta un contacto eléctrico cuando la presión en la conexión izquierda alcanza el valor ajustado; como transductor con señal analógica. Variantes en el menú contextual.
+prompt.it: Pressostato secondo ISO 1219-1: commuta un contatto elettrico quando la pressione alla connessione a sinistra raggiunge il valore impostato; come trasduttore con segnale analogico. Varianti nel menu contestuale.
+prompt.fr: Pressostat selon l'ISO 1219-1 : il commute un contact électrique quand la pression à l'orifice de gauche atteint la consigne ; en capteur à signal analogique. Variantes dans le menu contextuel.
+keywords.de: Druckschalter, Druckwächter, Druck-Elektro-Wandler, Messumformer, Drucksensor, ISO 1219
+keywords.en: pressure switch, pressure monitor, pressure-electric converter, transducer, pressure sensor, ISO 1219
+keywords.es: presostato, interruptor de presión, convertidor, transductor, sensor de presión, ISO 1219
+keywords.it: pressostato, interruttore a pressione, convertitore, trasduttore, sensore di pressione, ISO 1219
+keywords.fr: pressostat, contacteur de pression, convertisseur, capteur de pression, ISO 1219
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 30 mm
+Width.us = 1.2 in
+Height = 20 mm
+Height.us = 0.8 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# Gruppe mit den Teilen Cover/Ink: ein Klick nimmt das ganze Symbol, die eigene Geometrie liegt dahinter
+SelectMode = 0
+DisplayMode = 1
+# die Beschriftung neben dem Symbol, aufrecht; die Breite mit Spielraum für die fette Schrift
+# mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Fluid;Measuring"
+Kind:  Value = MAX(0,LOOKUP(Prop.Kind,Prop.Kind.Format))
+
+[Property]
+Kind:  Type = 1
+        Label.de = "Art"
+        Label.en = "Kind"
+        Label.es = "Tipo"
+        Label.it = "Tipo"
+        Label.fr = "Type"
+        Prompt.de = "Druckschalter mechanisch (Feder), elektronisch oder Messumformer mit analogem Signal (ISO 1219-1)"
+        Prompt.en = "Pressure switch mechanical (spring), electronic, or transducer with an analogue signal (ISO 1219-1)"
+        Prompt.es = "Presostato mecánico (resorte), electrónico o transductor con señal analógica (ISO 1219-1)"
+        Prompt.it = "Pressostato meccanico (molla), elettronico o trasduttore con segnale analogico (ISO 1219-1)"
+        Prompt.fr = "Pressostat mécanique (ressort), électronique ou capteur à signal analogique (ISO 1219-1)"
+        Format.de = "Druckschalter, mechanisch;Druckschalter, elektronisch;Drucksensor, analog"
+        Format.en = "Pressure switch, mechanical;Pressure switch, electronic;Pressure transducer, analogue"
+        Format.es = "Presostato mecánico;Presostato electrónico;Transductor de presión analógico"
+        Format.it = "Pressostato meccanico;Pressostato elettronico;Trasduttore di pressione analogico"
+        Format.fr = "Pressostat mécanique;Pressostat électronique;Capteur de pression analogique"
+        Value = INDEX(0,Prop.Kind.Format)
+
+[Actions]
+Kind:  Action = 0
+        Menu.de = "Art"
+        Menu.en = "Kind"
+        Menu.es = "Tipo"
+        Menu.it = "Tipo"
+        Menu.fr = "Type"
+Kind0:  Action = SETF(GETREF(Prop.Kind),"INDEX(0,Prop.Kind.Format)")
+        Checked = User.Kind=0; FlyoutChild = TRUE
+        Menu.de = "Druckschalter, mechanisch"
+        Menu.en = "Pressure switch, mechanical"
+        Menu.es = "Presostato mecánico"
+        Menu.it = "Pressostato meccanico"
+        Menu.fr = "Pressostat mécanique"
+Kind1:  Action = SETF(GETREF(Prop.Kind),"INDEX(1,Prop.Kind.Format)")
+        Checked = User.Kind=1; FlyoutChild = TRUE
+        Menu.de = "Druckschalter, elektronisch"
+        Menu.en = "Pressure switch, electronic"
+        Menu.es = "Presostato electrónico"
+        Menu.it = "Pressostato elettronico"
+        Menu.fr = "Pressostat électronique"
+Kind2:  Action = SETF(GETREF(Prop.Kind),"INDEX(2,Prop.Kind.Format)")
+        Checked = User.Kind=2; FlyoutChild = TRUE
+        Menu.de = "Drucksensor, analog"
+        Menu.en = "Pressure transducer, analogue"
+        Menu.es = "Transductor de presión analógico"
+        Menu.it = "Trasduttore di pressione analogico"
+        Menu.fr = "Capteur de pression analogique"
+
+[Controls]
+Row_1:  X = Width*0.5; Y = Height+1 mm+0.5*(ABS(SIN(Angle))*TxtWidth+ABS(COS(Angle))*TxtHeight)
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Geometry]
+NoShow = NOT(User.Kind=0)
+MoveTo  X = Width*(1/6); Y = Height*0.25
+LineTo  X = Width*(2/3); Y = Height*0.25
+LineTo  X = Width*(2/3); Y = Height*0.75
+LineTo  X = Width*(1/6); Y = Height*0.75
+LineTo  X = Width*(1/6); Y = Height*0.25
+
+[Geometry]
+NoShow = NOT(User.Kind>0)
+MoveTo  X = Width*(1/6); Y = Height*0.125
+LineTo  X = Width*(2/3); Y = Height*0.125
+LineTo  X = Width*(2/3); Y = Height*0.875
+LineTo  X = Width*(1/6); Y = Height*0.875
+LineTo  X = Width*(1/6); Y = Height*0.125
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*0.5
+LineTo  X = Width*(1/6); Y = Height*0.5
+
+[Geometry]
+NoShow = NOT(User.Kind=0)
+NoFill = TRUE
+MoveTo  X = Width*0.25; Y = Height*0.5
+LineTo  X = Width*0.35; Y = Height*0.5
+MoveTo  X = Width*0.35; Y = Height*0.5
+LineTo  X = Width*(29/60); Y = Height*0.64
+MoveTo  X = Width*(29/60); Y = Height*0.5
+LineTo  X = Width*(7/12); Y = Height*0.5
+MoveTo  X = Width*(2/3); Y = Height*0.5
+LineTo  X = Width*0.6889; Y = Height*0.6
+LineTo  X = Width*(11/15); Y = Height*0.4
+LineTo  X = Width*0.7778; Y = Height*0.6
+LineTo  X = Width*0.8222; Y = Height*0.4
+LineTo  X = Width*(13/15); Y = Height*0.6
+LineTo  X = Width*0.9111; Y = Height*0.4
+LineTo  X = Width*(14/15); Y = Height*0.5
+MoveTo  X = Width*0.7; Y = Height*0.25
+LineTo  X = Width*0.8913; Y = Height*0.6599
+
+[Geometry]
+NoShow = NOT(User.Kind>0)
+NoFill = TRUE
+MoveTo  X = Width*(1/6); Y = Height*0.875
+LineTo  X = Width*(2/3); Y = Height*0.125
+MoveTo  X = Width*0.2752; Y = Height*0.25
+LineTo  X = Width*0.2752; Y = Height*0.43
+LineTo  X = Width*0.3136; Y = Height*0.43
+EllipticalArcTo  X = Width*0.3448; Y = Height*0.3832; A = Width*0.3357; B = Height*0.4163; C = 0 deg; D = Width/Height*(2/3)
+EllipticalArcTo  X = Width*0.3136; Y = Height*0.3364; A = Width*0.3357; B = Height*0.3501; C = 0 deg; D = Width/Height*(2/3)
+LineTo  X = Width*0.2752; Y = Height*0.3364
+
+[Geometry]
+NoShow = NOT(User.Kind=1)
+NoFill = TRUE
+MoveTo  X = Width*0.4; Y = Height*0.68
+LineTo  X = Width*0.46; Y = Height*0.68
+LineTo  X = Width*0.54; Y = Height*0.77
+MoveTo  X = Width*(8/15); Y = Height*0.68
+LineTo  X = Width*0.6; Y = Height*0.68
+
+[Geometry]
+NoShow = NOT(User.Kind=2)
+NoFill = TRUE
+MoveTo  X = Width*0.4901; Y = Height*0.59
+LineTo  X = Width*0.4901; Y = Height*0.67
+EllipticalArcTo  X = Width*0.52; Y = Height*0.7148; A = Width*0.4989; B = Height*0.7017; C = 0 deg; D = Width/Height*(2/3)
+EllipticalArcTo  X = Width*0.5499; Y = Height*0.67; A = Width*0.5411; B = Height*0.7017; C = 0 deg; D = Width/Height*(2/3)
+LineTo  X = Width*0.5499; Y = Height*0.59
+
+[Part Ink]
+
+[Shape]
+# fest in der Linienfarbe des Symbols (Pfeilspitzen, Punkte, volle Flächen der Norm)
+LineColor = Sheet.1!LineColor
+LineWeight = Sheet.1!LineWeight
+LinePattern = 1
+FillForegnd = Sheet.1!LineColor
+FillBkgnd = Sheet.1!LineColor
+FillPattern = 1
+FillForegndTrans = 0%
+ShdwPattern = 0
+LockTextEdit = 1
+
+[Geometry]
+NoShow = NOT(Sheet.1!User.Kind=0)
+MoveTo  X = Width*(14/15); Y = Height*0.75
+LineTo  X = Width*0.8563; Y = Height*0.6722
+LineTo  X = Width*0.9109; Y = Height*0.6148
+LineTo  X = Width*(14/15); Y = Height*0.75

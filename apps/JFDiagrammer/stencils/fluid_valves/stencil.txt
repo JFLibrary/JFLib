@@ -10,5 +10,5 @@ name.es: Neumática e hidráulica – Válvulas
 name.it: Oleodinamica e pneumatica – Valvole
 name.fr: Hydraulique et pneumatique – Distributeurs et valves
 category: mechanical
-masters: valve_3_2, valve_5_2, valve_5_3, non_return_valve, one_way_flow_control, shuttle_valve
+masters: valve_3_2, valve_5_2, valve_5_3, non_return_valve, one_way_flow_control, shuttle_valve, valve_2_2, valve_4_2, valve_4_3, throttle_valve, shutoff_valve, flow_control_valve, flow_divider, quick_coupling, quick_exhaust_valve, pilot_check_valve, pressure_relief_valve, pressure_regulator
 quick: 4

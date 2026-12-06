@@ -1,6 +1,6 @@
 # Erzeugt von stencils/make_mech.py (JD41) -- nicht von Hand ändern.
 # Leitungsverbindung (ISO 1219-1): voller Punkt Ø 2 mm in der Linienfarbe, ein Verbindungspunkt in der Mitte.
-# Visio: Verbindung…, Verbind./Kreuzung.
+# Visio: Verbindung… (Verbind./Kreuzung: Master „Line crossing“).
 master: Junction
 name.de: Leitungsverbindung
 name.en: Line junction

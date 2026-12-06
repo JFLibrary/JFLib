@@ -8,8 +8,8 @@
 # kind "inline": point 1 inlet left, point 2 outlet right on the middle line.
 
 from make_pid import T, Sym, Choice, line, body, ink, rect, circle, path, arc
-from fluid import (MEDIUM, flow, spring_zz, dashed, dashdot_rect, triangle, triangle_to, adjustable, inline_pins,
-                   arrowhead)
+from fluid import (MEDIUM, flow, spring_zz, dashed, dashdot_rect, triangle, triangle_to, triangle_line, adjustable,
+                   inline_pins, arrowhead)
 
 SYMBOLS = []
 
@@ -34,7 +34,8 @@ add(Sym(
       "fonte di pressione, alimentazione aria compressa, fonte di energia, ISO 1219",
       "source de pression, alimentation en air comprimé, source d'énergie, ISO 1219"),
     [(5, 10, "U")],
-    [circle(5, 4, 4), triangle(5, 3.7, 4.0, show="User.Medium=0"), triangle(5, 3.7, 4.0, solid=True, show="User.Medium=1"),
+    [circle(5, 4, 4), triangle_line((5, 6.0094), (5, 2.5453), 4.0, show="User.Medium=0"),
+     triangle(5, 3.7, 4.0, solid=True, show="User.Medium=1"),
      line((5, 8), (5, 10))],
     text="right", choices=[MEDIUM], categories="Fluid;Source",
     comment="Druckquelle (ISO 1219-1): Kreis Ø 8 mm, Energiedreieck 4 mm, hohl = pneumatisch, voll = hydraulisch.\n"
@@ -206,7 +207,8 @@ MEDIUM_H = Choice(MEDIUM.name, MEDIUM.label, MEDIUM.prompt, MEDIUM.options, 1)
 
 
 def energy(cx, cy, tip, base, w, show):
-    return [triangle_to(tip, base, w, show=f"AND({show},User.Medium=0)"), triangle_to(tip, base, w, solid=True, show=f"AND({show},User.Medium=1)")]
+    # hollow: an outline inside the circle (no second fill), solid: in the part Ink
+    return [triangle_line(tip, base, w, show=f"AND({show},User.Medium=0)"), triangle_to(tip, base, w, solid=True, show=f"AND({show},User.Medium=1)")]
 
 
 add(Sym(
@@ -229,8 +231,8 @@ add(Sym(
      adjustable(12, 2, 28.5, 18.5, show="User.Variable=1")],
     text="right", choices=[KIND, MEDIUM_H, VAR, BOTH], categories="Fluid;Pump",
     comment="Pumpe oder Motor (ISO 1219-1): Kreis Ø 20 mm, Energiedreieck am Rand (Pumpe nach außen, Motor nach innen),\n"
-            "Antriebswelle als Doppellinie nach links, Anschlüsse oben und unten.  Visio: Pumpe/Mo… (einfach), Pumpe/Motor 1 / 2,\n"
-            "Luftkompre… (Pumpe pneumatisch).",
+            "Antriebswelle als Doppellinie nach links, Anschlüsse oben und unten.  Visio: Pumpe/Mo… (einfach), Pumpe/Motor 1 / 2\n"
+            "(Luftkompre…: eigener Master „Compressor“).",
 ))
 
 # ---------------------------------------------------------------- filter

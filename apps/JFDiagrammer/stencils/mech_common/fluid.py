@@ -63,6 +63,46 @@ def spring_zz(x0, x1, y, amp=2.0, peaks=3, show=None):
     return line(*pts, show=show)
 
 
+def spring_v(x, y0, y1, amp=2.0, peaks=3, show=None):
+    """a spring as a zigzag from (x, y0) to (x, y1), upright (the spring of a pressure valve)"""
+    pts = [(x, y0)]
+    k = 2 * peaks
+    for i in range(k):
+        pts.append((round(x + (amp if i % 2 == 0 else -amp), 4), round(y0 + (y1 - y0) * (i + 0.5) / k, 4)))
+    pts.append((x, y1))
+    return line(*pts, show=show)
+
+
+def triangle_line(tip, base_mid, width, show=None):
+    """the outline of a triangle (tip, middle of the base, width): a hollow triangle inside a
+    tinted body, without a second fill (Visio fills one shape's figures by the even-odd rule)"""
+    dx, dy = tip[0] - base_mid[0], tip[1] - base_mid[1]
+    d = math.hypot(dx, dy)
+    ux, uy = dx / d, dy / d
+    h = width / 2
+    a = (round(base_mid[0] - uy * h, 4), round(base_mid[1] + ux * h, 4))
+    b = (round(base_mid[0] + uy * h, 4), round(base_mid[1] - ux * h, 4))
+    return line(tip, a, b, tip, show=show)
+
+
+def energy_mark(tip, base_mid, width, show=None, medium="User.Medium"):
+    """an energy triangle inside a body after the choice Medium: an outline (0, pneumatic) or solid
+    in the part Ink (1, hydraulic)"""
+    s0 = f"{medium}=0" if show is None else f"AND({show},{medium}=0)"
+    s1 = f"{medium}=1" if show is None else f"AND({show},{medium}=1)"
+    return [triangle_line(tip, base_mid, width, show=s0), triangle_to(tip, base_mid, width, solid=True, show=s1)]
+
+
+def orifice(cx, cy, show=None, vertical=False):
+    """an orifice (Blende, nearly independent of viscosity, ISO 1219-1) on the line y = cy (or the
+    line x = cx with vertical=True): two V pointing at the line from both sides"""
+    if vertical:
+        return [line((cx - 2.5, cy + 2.0), (cx - 0.8, cy), (cx - 2.5, cy - 2.0), show=show),
+                line((cx + 2.5, cy + 2.0), (cx + 0.8, cy), (cx + 2.5, cy - 2.0), show=show)]
+    return [line((cx - 2.0, cy + 2.5), (cx, cy + 0.8), (cx + 2.0, cy + 2.5), show=show),
+            line((cx - 2.0, cy - 2.5), (cx, cy - 0.8), (cx + 2.0, cy - 2.5), show=show)]
+
+
 def dashdot(p0, p1, dash=3.0, gap=1.0, dot=0.4, show=None):
     """a dash-dot line (the outline of an assembly, ISO 1219-1) as strokes"""
     dx, dy = p1[0] - p0[0], p1[1] - p0[1]
@@ -183,9 +223,9 @@ def _solenoid(cy, x0, show):
 
 
 def _pilot(cy, x0, show):
-    # pilot pressure: a small rectangle with the energy triangle pointing at the valve; the pilot
-    # line arrives from outside
-    return [rect(x0, cy - 4, x0 + 5, cy + 4, show=show), triangle_to((x0 + 4.2, cy), (x0 + 1.0, cy), 4.0, show=show)]
+    # pilot pressure: a small rectangle with the energy triangle pointing at the valve (an outline:
+    # no second fill inside the rectangle); the pilot line arrives from outside
+    return [rect(x0, cy - 4, x0 + 5, cy + 4, show=show), triangle_line((x0 + 4.2, cy), (x0 + 1.0, cy), 4.0, show=show)]
 
 
 def actuator(kind, cy, show):
@@ -320,6 +360,11 @@ def position(spec, show=None):
                 out.append(line(p, (p[0], ys), show=show))
             if len(xs) > 1:
                 out.append(line((xs[0], ys), (xs[-1], ys), show=show))
+            # a dot where three or more lines meet (a junction inside the square, ISO 1219-1)
+            for x in sorted(set(xs)):
+                k = xs.count(x) + (2 if xs[0] < x < xs[-1] else (1 if len(set(xs)) > 1 else 0))
+                if k >= 3:
+                    out.append(circle(x, ys, 0.8, kind="ink", show=show))
         else:
             raise SystemExit(f"fluid: unbekanntes Element {el}")
     return out

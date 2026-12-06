@@ -1,7 +1,7 @@
 # Erzeugt von stencils/make_mech.py (JD41) -- nicht von Hand ändern.
 # Pumpe oder Motor (ISO 1219-1): Kreis Ø 20 mm, Energiedreieck am Rand (Pumpe nach außen, Motor nach innen),
-# Antriebswelle als Doppellinie nach links, Anschlüsse oben und unten.  Visio: Pumpe/Mo… (einfach), Pumpe/Motor 1 / 2,
-# Luftkompre… (Pumpe pneumatisch).
+# Antriebswelle als Doppellinie nach links, Anschlüsse oben und unten.  Visio: Pumpe/Mo… (einfach), Pumpe/Motor 1 / 2
+# (Luftkompre…: eigener Master „Compressor“).
 master: Pump or motor
 name.de: Pumpe oder Motor
 name.en: Pump or motor
@@ -195,7 +195,15 @@ Row  X = Width*(2/3); Y = Height; DirX = 0; DirY = -1
 Ellipse  X = Width*(2/3); Y = Height*0.5; A = Width; B = Height*0.5; C = Width*(2/3); D = Height
 
 [Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*0.46
+LineTo  X = Width*(1/3); Y = Height*0.46
+MoveTo  X = 0; Y = Height*0.54
+LineTo  X = Width*(1/3); Y = Height*0.54
+
+[Geometry]
 NoShow = NOT(AND(User.Kind=0,User.Medium=0))
+NoFill = TRUE
 MoveTo  X = Width*(2/3); Y = Height
 LineTo  X = Width*0.58; Y = Height*0.77
 LineTo  X = Width*0.7533; Y = Height*0.77
@@ -203,6 +211,7 @@ LineTo  X = Width*(2/3); Y = Height
 
 [Geometry]
 NoShow = NOT(AND(User.Kind=1,User.Medium=0))
+NoFill = TRUE
 MoveTo  X = Width*(2/3); Y = Height*0.74
 LineTo  X = Width*0.7533; Y = Height*0.97
 LineTo  X = Width*0.58; Y = Height*0.97
@@ -210,6 +219,7 @@ LineTo  X = Width*(2/3); Y = Height*0.74
 
 [Geometry]
 NoShow = NOT(AND(AND(User.Kind=0,User.BothWays=1),User.Medium=0))
+NoFill = TRUE
 MoveTo  X = Width*(2/3); Y = 0
 LineTo  X = Width*0.7533; Y = Height*0.23
 LineTo  X = Width*0.58; Y = Height*0.23
@@ -217,17 +227,11 @@ LineTo  X = Width*(2/3); Y = 0
 
 [Geometry]
 NoShow = NOT(AND(AND(User.Kind=1,User.BothWays=1),User.Medium=0))
+NoFill = TRUE
 MoveTo  X = Width*(2/3); Y = Height*0.26
 LineTo  X = Width*0.58; Y = Height*0.03
 LineTo  X = Width*0.7533; Y = Height*0.03
 LineTo  X = Width*(2/3); Y = Height*0.26
-
-[Geometry]
-NoFill = TRUE
-MoveTo  X = 0; Y = Height*0.46
-LineTo  X = Width*(1/3); Y = Height*0.46
-MoveTo  X = 0; Y = Height*0.54
-LineTo  X = Width*(1/3); Y = Height*0.54
 
 [Geometry]
 NoShow = NOT(User.Variable=1)

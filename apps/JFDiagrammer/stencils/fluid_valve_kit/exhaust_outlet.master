@@ -1,0 +1,108 @@
+# Erzeugt von stencils/make_mech.py (JD41) -- nicht von Hand ändern.
+# Abluftauslass (ISO 1219-1): Stich mit hohlem Dreieck, Spitze vom Anschluss weg; mit Gewindeanschluss geht der
+# Stich durch das Dreieck (Kontextmenü).  Visio: Abluftauslass.
+master: Exhaust outlet
+name.de: Abluftauslass
+name.en: Exhaust outlet
+name.es: Salida de escape
+name.it: Uscita di scarico
+name.fr: Sortie d'échappement
+prompt.de: Abluftauslass nach ISO 1219-1: Luft strömt am Anschluss oben ins Freie (hohles Dreieck). Varianten im Kontextmenü.
+prompt.en: Exhaust outlet to ISO 1219-1: air flows to atmosphere at the port at the top (hollow triangle). Variants in the context menu.
+prompt.es: Salida de escape según ISO 1219-1: el aire sale a la atmósfera en la conexión superior (triángulo hueco). Variantes en el menú contextual.
+prompt.it: Uscita di scarico secondo ISO 1219-1: l'aria esce in atmosfera dalla connessione in alto (triangolo vuoto). Varianti nel menu contestuale.
+prompt.fr: Sortie d'échappement selon l'ISO 1219-1 : l'air s'échappe à l'air libre à l'orifice du haut (triangle creux). Variantes dans le menu contextuel.
+keywords.de: Abluftauslass, Abluft, Entlüftung, Auslass, Pneumatik, ISO 1219
+keywords.en: exhaust outlet, exhaust, vent, outlet, pneumatics, ISO 1219
+keywords.es: salida de escape, escape, venteo, neumática, ISO 1219
+keywords.it: uscita di scarico, scarico, sfiato, pneumatica, ISO 1219
+keywords.fr: sortie d'échappement, échappement, évent, pneumatique, ISO 1219
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 10 mm
+Width.us = 0.4 in
+Height = 10 mm
+Height.us = 0.4 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# die Beschriftung neben dem Symbol, aufrecht; die Breite mit Spielraum für die fette Schrift
+# mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Fluid;Line"
+Thread:  Value = IF(Prop.Thread,1,0)
+
+[Property]
+Thread:  Type = 3
+        Label.de = "Mit Anschluss"
+        Label.en = "Threaded"
+        Label.es = "Con conexión"
+        Label.it = "Con attacco"
+        Label.fr = "Avec raccord"
+        Prompt.de = "Ja: der Auslass hat ein Gewinde für einen Schalldämpfer oder eine Leitung"
+        Prompt.en = "Yes: the outlet has a thread for a silencer or a line"
+        Prompt.es = "Sí: la salida tiene una rosca para un silenciador o una línea"
+        Prompt.it = "Sì: l'uscita ha una filettatura per un silenziatore o una linea"
+        Prompt.fr = "Oui : la sortie a un filetage pour un silencieux ou une conduite"
+        Value = FALSE
+
+[Actions]
+Thread:  Action = SETF(GETREF(Prop.Thread),NOT(Prop.Thread))
+        Checked = User.Thread=1
+        Menu.de = "Mit Anschluss"
+        Menu.en = "Threaded"
+        Menu.es = "Con conexión"
+        Menu.it = "Con attacco"
+        Menu.fr = "Avec raccord"
+
+[Controls]
+Row_1:  X = Width+1 mm+0.5*(ABS(SIN(Angle))*TxtHeight+ABS(COS(Angle))*TxtWidth); Y = Height*0.5
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+
+[Geometry]
+MoveTo  X = Width*0.5; Y = Height*0.15
+LineTo  X = Width*0.73; Y = Height*0.55
+LineTo  X = Width*0.27; Y = Height*0.55
+LineTo  X = Width*0.5; Y = Height*0.15
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.5; Y = Height
+LineTo  X = Width*0.5; Y = Height*0.55
+
+[Geometry]
+NoShow = NOT(User.Thread=1)
+NoFill = TRUE
+MoveTo  X = Width*0.5; Y = Height*0.55
+LineTo  X = Width*0.5; Y = 0

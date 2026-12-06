@@ -1,0 +1,69 @@
+# Erzeugt von stencils/make_mech.py (JD41) -- nicht von Hand ändern.
+# Rolle (ISO 1219-1): Stößel mit Kreis Ø 4 mm.  Visio: Walze.
+master: Roller
+name.de: Rolle
+name.en: Roller
+name.es: Rodillo
+name.it: Rullo
+name.fr: Galet
+prompt.de: Rolle (Betätigung) nach ISO 1219-1: ein Stößel mit Rolle, von einer Nocke betätigt; legen Sie sie mit der rechten Kante an das Ende eines Ventilkörpers.
+prompt.en: Roller (actuator) to ISO 1219-1: a plunger with a roller, operated by a cam; put it with its right edge at the end of a valve body.
+prompt.es: Rodillo (accionamiento) según ISO 1219-1: un empujador con rodillo, accionado por una leva; colóquelo con su borde derecho en el extremo de un cuerpo.
+prompt.it: Rullo (comando) secondo ISO 1219-1: un tastatore con rullo, azionato da una camma; mettilo con il bordo destro all'estremità di un corpo valvola.
+prompt.fr: Galet (commande) selon l'ISO 1219-1 : un poussoir à galet, actionné par une came ; placez-la, bord droit contre l'extrémité d'un corps.
+keywords.de: Rolle, Rollenstößel, mechanisch, Nocke, Betätigung, Baukasten, Wegeventil, ISO 1219
+keywords.en: roller, roller plunger, mechanical, cam, actuator, kit, directional valve, ISO 1219
+keywords.es: rodillo, mecánico, leva, accionamiento, kit, válvula distribuidora, ISO 1219
+keywords.it: rullo, meccanico, camma, comando, kit, valvola distributrice, ISO 1219
+keywords.fr: galet, mécanique, came, commande, kit, distributeur, ISO 1219
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 10 mm
+Width.us = 0.4 in
+Height = 20 mm
+Height.us = 0.8 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# die Beschriftung neben dem Symbol, aufrecht; die Breite mit Spielraum für die fette Schrift
+# mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Fluid;Actuator"
+
+[Controls]
+Row_1:  X = Width*0.5; Y = Height+1 mm+0.5*(ABS(SIN(Angle))*TxtWidth+ABS(COS(Angle))*TxtHeight)
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width; Y = Height*0.5
+LineTo  X = Width*0.6; Y = Height*0.5
+Ellipse  X = Width*0.4; Y = Height*0.5; A = Width*0.6; B = Height*0.5; C = Width*0.4; D = Height*0.6

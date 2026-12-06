@@ -8,8 +8,8 @@
 # actuators 10 x 20 mm whose right edge touches the body.  Lines glue to the ports of every symbol;
 # valves and other inline parts dropped on a working line sit in it.
 
-from make_pid import T, Sym, line, rect, circle
-from fluid import fluid_line, pattern, position, at, shift, actuator_with
+from make_pid import T, Sym, Choice, line, rect, circle, n
+from fluid import fluid_line, pattern, position, at, shift, actuator_with, PORTS, digits, NUMBERS
 
 SYMBOLS = []
 
@@ -116,32 +116,77 @@ add(Sym(
       "jonction, dérivation, nœud, point, ISO 1219"),
     [(5, 5, "C")], [circle(5, 5, 1.0, kind="ink")], text="right", categories="Fluid;Line",
     comment="Leitungsverbindung (ISO 1219-1): voller Punkt Ø 2 mm in der Linienfarbe, ein Verbindungspunkt in der Mitte.\n"
-            "Visio: Verbindung…, Verbind./Kreuzung.",
+            "Visio: Verbindung… (Verbind./Kreuzung: Master „Line crossing“).",
 ))
 
 # ---------------------------------------------------------------- valve body, square, insert, actuators
-add(Sym(
-    "Valve body 2 positions", "body_2",
-    50, 30,
+PORT_COUNT = Choice(
+    "Ports", T("Anschlüsse", "Ports", "Conexiones", "Connessioni", "Orifices"),
+    T("Wie viele Anschlüsse der Ventilkörper hat (ISO 5599-3: 1 Zuluft, 2 und 4 Arbeitsanschlüsse, 3 und 5 Entlüftung)",
+      "How many ports the valve body has (ISO 5599-3: 1 supply, 2 and 4 working ports, 3 and 5 exhausts)",
+      "Cuántas conexiones tiene el cuerpo (ISO 5599-3: 1 alimentación, 2 y 4 utilización, 3 y 5 escape)",
+      "Quante connessioni ha il corpo valvola (ISO 5599-3: 1 alimentazione, 2 e 4 utilizzi, 3 e 5 scarichi)",
+      "Combien d'orifices a le corps (ISO 5599-3 : 1 alimentation, 2 et 4 utilisation, 3 et 5 échappement)"),
+    [T("2 Anschlüsse", "2 ports", "2 conexiones", "2 connessioni", "2 orifices"),
+     T("3 Anschlüsse", "3 ports", "3 conexiones", "3 connessioni", "3 orifices"),
+     T("4 Anschlüsse", "4 ports", "4 conexiones", "4 connessioni", "4 orifices"),
+     T("5 Anschlüsse", "5 ports", "5 conexiones", "5 connessioni", "5 orifices")], 3)
+# where a port that the chosen count lacks lies: on port 1 (bottom) or port 2 (top)
+_STAND_IN = {"3": "1", "4": "2", "5": "1"}
+
+
+def valve_body(npos, nameu, file, names, desc, keywords, comment, ports=3):
+    """a valve body of the kit: `npos` squares of 20 mm side by side (no room for actuators: put
+    them against its ends), the port lines (5 mm) on the square of the rest position (2 and 3
+    positions: the second from the left), their count chosen in the context menu; the connection
+    points in the order of the port numbers 1 to 5 (a port the chosen count lacks lies on port 1 or
+    2), port numbers after ISO 5599-3 (switch)"""
+    w, h = 20 * npos, 30
+    x0 = 20
+    draw = [rect(20 * i, 5, 20 * i + 20, 25) for i in range(npos)]
+    where = []      # per option: {number: (x, edge)}
+    for k, nports in enumerate((2, 3, 4, 5)):
+        pos = {}
+        for px, e, num in PORTS[nports]:
+            x = x0 + px
+            pos[num] = (x, e)
+            show = f"User.Ports={k}"
+            if e == "b":
+                draw.append(line((x, 0), (x, 5), show=show))
+                draw += digits(num, x + 1.2, 2.5, show=f"AND(User.Numbers=1,{show})")
+            else:
+                draw.append(line((x, 25), (x, 30), show=show))
+                draw += digits(num, x + 1.2, 27.5, show=f"AND(User.Numbers=1,{show})")
+        where.append(pos)
+    pins = []
+    for num in "12345":
+        xs = [p[num][0] if num in p else p[_STAND_IN[num]][0] for p in where]
+        edge = "t" if num in "24" else "b"
+        fx = "IF(User.Ports=0,{},IF(User.Ports=1,{},IF(User.Ports=2,{},{})))".format(*(f"Width*{n(x / w)}" for x in xs))
+        pins.append(("raw", fx, "Height" if edge == "t" else "0", 0, -1 if edge == "t" else 1))
+    ch = Choice(PORT_COUNT.name, PORT_COUNT.label, PORT_COUNT.prompt, PORT_COUNT.options, ports)
+    return Sym(nameu, file, w, h, names, desc, keywords, pins, draw, text="left", choices=[ch, NUMBERS],
+               categories="Fluid;Valve", comment=comment)
+
+
+add(valve_body(
+    2, "Valve body 2 positions", "body_2",
     T("Ventilkörper 2 Stellungen", "Valve body 2 positions", "Cuerpo de válvula 2 posiciones", "Corpo valvola 2 posizioni",
       "Corps de distributeur 2 positions"),
-    T("Ventilkörper mit zwei Schaltstellungen nach ISO 1219-1 für bis zu fünf Anschlüsse: legen Sie Feldeinsätze in die Felder und Betätigungen an die Enden.",
-      "Valve body with two positions to ISO 1219-1 for up to five ports: put position inserts into the squares and actuators at the ends.",
-      "Cuerpo de válvula de dos posiciones según ISO 1219-1 para hasta cinco conexiones: coloque insertos en las casillas y accionamientos en los extremos.",
-      "Corpo valvola a due posizioni secondo ISO 1219-1 per fino a cinque connessioni: metti gli inserti nelle caselle e i comandi alle estremità.",
-      "Corps de distributeur à deux positions selon l'ISO 1219-1 pour jusqu'à cinq orifices : placez les inserts dans les cases et les commandes aux extrémités."),
+    T("Ventilkörper mit zwei Schaltstellungen nach ISO 1219-1 für zwei bis fünf Anschlüsse: legen Sie Feldeinsätze in die Felder und Betätigungen an die Enden.",
+      "Valve body with two positions to ISO 1219-1 for two to five ports: put position inserts into the squares and actuators at the ends.",
+      "Cuerpo de válvula de dos posiciones según ISO 1219-1 para dos a cinco conexiones: coloque insertos en las casillas y accionamientos en los extremos.",
+      "Corpo valvola a due posizioni secondo ISO 1219-1 per da due a cinque connessioni: metti gli inserti nelle caselle e i comandi alle estremità.",
+      "Corps de distributeur à deux positions selon l'ISO 1219-1 pour deux à cinq orifices : placez les inserts dans les cases et les commandes aux extrémités."),
     T("Ventilkörper, Wegeventil, Schaltstellung, Baukasten, Ventilanordnung, ISO 1219",
       "valve body, directional valve, switching position, kit, valve assembly, ISO 1219",
       "cuerpo de válvula, válvula distribuidora, posición, kit, ISO 1219",
       "corpo valvola, valvola distributrice, posizione, kit, ISO 1219",
       "corps de distributeur, distributeur, position, kit, ISO 1219"),
-    [(30, 0, "D"), (25, 0, "D"), (35, 0, "D"), (25, 30, "U"), (35, 30, "U")],
-    [rect(5, 5, 25, 25), rect(25, 5, 45, 25), line((25, 0), (25, 5)), line((30, 0), (30, 5)), line((35, 0), (35, 5)),
-     line((25, 25), (25, 30)), line((35, 25), (35, 30))],
-    text="left", categories="Fluid;Valve",
-    comment="Ventilkörper 2 Stellungen (ISO 1219-1): zwei Felder 20 mm, die Anschlussleitungen am rechten Feld (5/2-Lage:\n"
-            "unten 5, 1, 3, oben 4, 2), 5 mm Platz an den Enden für Betätigungen aus dem Baukasten.  Visio: 2 Stellung 2,3,4\n"
-            "Anschl., 2 Stellungen 5 Anschl.",
+    "Ventilkörper 2 Stellungen (ISO 1219-1): zwei Felder 20 mm nebeneinander, die Anschlussleitungen am rechten Feld\n"
+    "(Ruhestellung) bei 5, 10 und 15 mm wie die fertigen Wegeventile; Anschlusszahl 2 bis 5 im Kontextmenü (voreingestellt\n"
+    "5: unten 5, 1, 3, oben 4, 2), Anschlussnummern nach ISO 5599-3.  Betätigungen aus dem Baukasten liegen außen an den\n"
+    "Enden.  Visio: 2 Stellung 2,3,4 Anschl., 2 Stellungen 5 Anschl.",
 ))
 
 add(Sym(

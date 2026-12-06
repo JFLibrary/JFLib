@@ -1,0 +1,116 @@
+# Erzeugt von stencils/make_mech.py (JD41) -- nicht von Hand ändern.
+# Druckluftbehälter (ISO 1219-1): liegende Kapsel 26 x 8 mm, Anschlüsse an den Enden, auf Wunsch Kondensatablass unten
+# (Kontextmenü).  Visio: Luftbehälter.
+master: Air receiver
+name.de: Druckluftbehälter
+name.en: Air receiver
+name.es: Depósito de aire comprimido
+name.it: Serbatoio d'aria compressa
+name.fr: Réservoir d'air comprimé
+prompt.de: Druckluftbehälter (Windkessel) nach ISO 1219-1: liegende Kapsel zwischen Verdichter und Netz; setzt sich in die Leitung, auf die er fällt. Varianten im Kontextmenü.
+prompt.en: Air receiver to ISO 1219-1: a horizontal capsule between compressor and network; sits in the line it is dropped on. Variants in the context menu.
+prompt.es: Depósito de aire comprimido según ISO 1219-1: cápsula horizontal entre compresor y red; se inserta en la línea sobre la que cae. Variantes en el menú contextual.
+prompt.it: Serbatoio d'aria compressa secondo ISO 1219-1: capsula orizzontale tra compressore e rete; si inserisce nella linea su cui cade. Varianti nel menu contestuale.
+prompt.fr: Réservoir d'air comprimé selon l'ISO 1219-1 : capsule horizontale entre compresseur et réseau ; s'insère dans la ligne où il est déposé. Variantes dans le menu contextuel.
+keywords.de: Druckluftbehälter, Luftbehälter, Windkessel, Druckbehälter, Druckluftspeicher, ISO 1219
+keywords.en: air receiver, air tank, compressed air tank, pressure vessel, receiver, ISO 1219
+keywords.es: depósito de aire, calderín, recipiente a presión, ISO 1219
+keywords.it: serbatoio d'aria, polmone, recipiente in pressione, ISO 1219
+keywords.fr: réservoir d'air, ballon d'air, réservoir sous pression, ISO 1219
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 30 mm
+Width.us = 1.2 in
+Height = 20 mm
+Height.us = 0.8 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# setzt sich in die Rohrleitung, auf die es fällt (Visios Verbinder teilen; diagram_core::autoconn)
+ShapeSplit = 1
+# die Beschriftung neben dem Symbol, aufrecht; die Breite mit Spielraum für die fette Schrift
+# mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Fluid;Tank"
+JFD_InLine:  Value = TRUE
+Drain:  Value = IF(Prop.Drain,1,0)
+
+[Property]
+Drain:  Type = 3
+        Label.de = "Kondensatablass"
+        Label.en = "Drain"
+        Label.es = "Purga de condensado"
+        Label.it = "Scarico condensa"
+        Label.fr = "Purge de condensat"
+        Prompt.de = "Ja: unten ein Ablass für das Kondensat"
+        Prompt.en = "Yes: a drain for the condensate at the bottom"
+        Prompt.es = "Sí: una purga del condensado abajo"
+        Prompt.it = "Sì: uno scarico della condensa in basso"
+        Prompt.fr = "Oui : une purge du condensat en bas"
+        Value = FALSE
+
+[Actions]
+Drain:  Action = SETF(GETREF(Prop.Drain),NOT(Prop.Drain))
+        Checked = User.Drain=1
+        Menu.de = "Kondensatablass"
+        Menu.en = "Drain"
+        Menu.es = "Purga de condensado"
+        Menu.it = "Scarico condensa"
+        Menu.fr = "Purge de condensat"
+
+[Controls]
+Row_1:  X = Width*0.5; Y = Height+1 mm+0.5*(ABS(SIN(Angle))*TxtWidth+ABS(COS(Angle))*TxtHeight)
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+
+[Geometry]
+MoveTo  X = Width*0.2; Y = Height*0.3
+LineTo  X = Width*0.8; Y = Height*0.3
+EllipticalArcTo  X = Width*0.8; Y = Height*0.7; A = Width*(14/15); B = Height*0.5; C = 0 deg; D = Width/Height*(2/3)
+LineTo  X = Width*0.2; Y = Height*0.7
+EllipticalArcTo  X = Width*0.2; Y = Height*0.3; A = Width*(1/15); B = Height*0.5; C = 0 deg; D = Width/Height*(2/3)
+LineTo  X = Width*0.2; Y = Height*0.3
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*0.5
+LineTo  X = Width*(1/15); Y = Height*0.5
+MoveTo  X = Width*(14/15); Y = Height*0.5
+LineTo  X = Width; Y = Height*0.5
+
+[Geometry]
+NoShow = NOT(User.Drain=1)
+NoFill = TRUE
+MoveTo  X = Width*0.5; Y = Height*0.3
+LineTo  X = Width*0.5; Y = Height*0.1
