@@ -44,14 +44,18 @@ const ACK_WIRE: usize = 40;
 // ------------------------------------------------------------------ the network
 
 /// one direction of a bottleneck: packets wait in a drop-tail queue of `cap` bytes, leave at `rate`
-/// bytes a second, arrive `delay` µs later; `loss` drops at random after the queue
+/// bytes a second, arrive `delay` µs later; `loss` drops at random after the queue.  A packet's time
+/// to leave is reckoned when its turn comes, at the rate of that moment (a change of the rate reaches
+/// the packets already waiting; CodeRabbit on #74: it was fixed when they were queued)
 struct Pipe {
     rate: f64,
     delay: u64,
     cap: usize,
     loss: f64,
+    // when the last packet left
     busy: u64,
-    queue: VecDeque<(u64, usize)>,
+    // waiting: when queued, size, where to, what
+    queue: VecDeque<(u64, usize, Dest, Load)>,
     queued: usize,
     /// bytes that left the queue (the link's use)
     carried: u64,
@@ -64,28 +68,33 @@ impl Pipe {
         Pipe { rate, delay, cap, loss: 0.0, busy: 0, queue: VecDeque::new(), queued: 0, carried: 0, admitted: 0, dropped: 0 }
     }
 
-    /// a packet of `size` bytes at `now` -> when it arrives (None: dropped)
-    fn admit(&mut self, now: u64, size: usize, rng: &mut Rng) -> Option<u64> {
-        while self.queue.front().is_some_and(|q| q.0 <= now) {
-            if let Some((_, n)) = self.queue.pop_front() {
-                self.queued -= n;
+    /// the packets that have left by `now` -> (when they arrive, where to, what) into `out`
+    fn serve(&mut self, now: u64, rng: &mut Rng, out: &mut Vec<(u64, Dest, Load)>) {
+        while let Some(&(at, size, _, _)) = self.queue.front() {
+            let leaves = at.max(self.busy) + (size as f64 * 1e6 / self.rate) as u64;
+            if leaves > now {
+                break;
+            }
+            let Some((_, _, dest, load)) = self.queue.pop_front() else { break };
+            self.busy = leaves;
+            self.queued -= size;
+            self.carried += size as u64;
+            if !rng.chance(self.loss) {
+                out.push((leaves + self.delay, dest, load));
             }
         }
+    }
+
+    /// a packet of `size` bytes at `now` (dropped when the queue has no room for it)
+    fn admit(&mut self, now: u64, size: usize, dest: Dest, load: Load, rng: &mut Rng, out: &mut Vec<(u64, Dest, Load)>) {
+        self.serve(now, rng, out);
         self.admitted += 1;
         if self.queued + size > self.cap {
             self.dropped += 1;
-            return None;
+            return;
         }
-        let start = now.max(self.busy);
-        let leaves = start + (size as f64 * 1e6 / self.rate) as u64;
-        self.busy = leaves;
-        self.queue.push_back((leaves, size));
+        self.queue.push_back((now, size, dest, load));
         self.queued += size;
-        self.carried += size as u64;
-        if rng.chance(self.loss) {
-            return None;
-        }
-        Some(leaves + self.delay)
     }
 }
 
@@ -251,6 +260,11 @@ impl Tcp {
                     self.partial = true;
                 }
             } else if self.cwnd < self.ssthresh {
+                // (appropriate byte counting with L = 2 segments, RFC 3465 2.1, which RFC 5681 3.1 names:
+                // an ack of two segments opens two.  Deployed stacks count every acknowledged segment
+                // (Linux tcp_slow_start: cwnd + acked); the strict one segment an ack of RFC 5681 makes the
+                // reference slower than the TCP netchan meets: at 3 MB/s and 80 ms netchan then got 2.19
+                // times its share, here 0.55.  Reviews of #72 and #74 asked for one)
                 self.cwnd += acked.min(2.0);
             } else {
                 self.cwnd += acked / self.cwnd;
@@ -426,26 +440,32 @@ impl Net {
         self.tcp_flows.push(Flow::default());
     }
 
-    fn push(&mut self, at: Option<u64>, dest: Dest, load: Load) {
-        if let Some(at) = at {
+    fn push_all(&mut self, left: Vec<(u64, Dest, Load)>) {
+        for (at, dest, load) in left {
             self.order += 1;
             self.heap.push(Reverse(Ev { at, order: self.order, dest, load }));
         }
+    }
+
+    // a packet into one direction's queue: up (to the server, TCP's receiver) or down
+    fn send(&mut self, up: bool, size: usize, dest: Dest, load: Load) {
+        let mut left = Vec::new();
+        let pipe = if up { &mut self.up } else { &mut self.down };
+        pipe.admit(self.now, size, dest, load, &mut self.rng, &mut left);
+        self.push_all(left);
     }
 
     fn flush_netchan(&mut self) {
         while let Some(o) = self.server.take_out() {
             if let Out::Send(Route::Udp(a), b) = o {
                 if let Some(i) = self.clients.iter().position(|c| c.0 == a) {
-                    let at = self.down.admit(self.now, b.len() + UDP_IP, &mut self.rng);
-                    self.push(at, Dest::Client(i), Load::Bytes(b));
+                    self.send(false, b.len() + UDP_IP, Dest::Client(i), Load::Bytes(b));
                 }
             }
         }
         for i in 0..self.clients.len() {
             while let Some(b) = self.clients[i].1.take_out() {
-                let at = self.up.admit(self.now, b.len() + UDP_IP, &mut self.rng);
-                self.push(at, Dest::Server(i), Load::Bytes(b));
+                self.send(true, b.len() + UDP_IP, Dest::Server(i), Load::Bytes(b));
             }
         }
     }
@@ -453,12 +473,10 @@ impl Net {
     fn flush_tcp(&mut self) {
         for i in 0..self.tcp.len() {
             for seg in core::mem::take(&mut self.tcp[i].out) {
-                let at = self.up.admit(self.now, SEG_WIRE, &mut self.rng);
-                self.push(at, Dest::TcpRx(i), Load::Num(seg));
+                self.send(true, SEG_WIRE, Dest::TcpRx(i), Load::Num(seg));
             }
             for ack in core::mem::take(&mut self.tcp[i].acks) {
-                let at = self.down.admit(self.now, ACK_WIRE, &mut self.rng);
-                self.push(at, Dest::TcpTx(i), Load::Num(ack));
+                self.send(false, ACK_WIRE, Dest::TcpTx(i), Load::Num(ack));
             }
         }
     }
@@ -479,6 +497,11 @@ impl Net {
         self.now += dt;
         self.step_n += 1;
         let now = self.now;
+        // (what left the queues by now goes on its way)
+        let mut left = Vec::new();
+        self.up.serve(now, &mut self.rng, &mut left);
+        self.down.serve(now, &mut self.rng, &mut left);
+        self.push_all(left);
         while self.heap.peek().is_some_and(|e| e.0.at <= now) {
             let Some(Reverse(e)) = self.heap.pop() else { break };
             match (e.dest, e.load) {
@@ -708,7 +731,33 @@ fn fairness(c: &mut Ctx, secs: u64) {
     let from = (secs / 3) as usize;
     let (a, b) = (net.flows[0].rate(from, secs as usize), net.flows[1].rate(from, secs as usize));
     c.check(jain(&[a, b]) >= 0.95, || format!("two netchan flows: {:.0} and {:.0} B/s (Jain {:.3})", a, b, jain(&[a, b])));
+    // (and together they use the link: fair shares of almost nothing would pass the index; CodeRabbit
+    // on #72)
+    c.check(a + b >= 0.8 * 1e6 * PAYLOAD_SHARE, || format!("two netchan flows: together {:.0} B/s of payload on 1 MB/s", a + b));
     crate::out(&format!("  cc two netchan flows on 1 MB/s: {:.0} and {:.0} kB/s (Jain {:.3})\n", a / 1e3, b / 1e3, jain(&[a, b])));
+}
+
+/// the reference TCP itself (CodeRabbit on #72): a second timeout of the same segment keeps ssthresh
+/// (RFC 5681 3.1), and recover is the highest segment ever sent (RFC 6582 3.2 step 4): after the
+/// go-back-N an ack of the old flight and three duplicates below that segment start no fast recovery
+fn tcp_model(c: &mut Ctx) {
+    let mut t = Tcp::new();
+    t.send_more(0);
+    let first = (t.nxt, t.high, t.out.len());
+    t.out.clear();
+    t.tick(1_000_000);
+    let one = (t.ssthresh, t.recover, t.nxt);
+    t.out.clear();
+    t.tick(3_000_000);
+    let two = (t.ssthresh, t.recover, t.nxt);
+    // (segments 0 to 4 of the first flight arrive late: an ack of 5, then three duplicates of it)
+    t.on_ack(5, 3_100_000);
+    for _ in 0..3 {
+        t.on_ack(5, 3_100_000);
+    }
+    c.check(first == (10, 10, 10) && one == (5.0, 9, 1) && two == (5.0, 9, 1) && !t.fr && t.una == 5, || {
+        format!("tcp model: 10 sent {:?}, after a timeout {:?}, after a second {:?}, fast recovery after the late ack {}", first, one, two, t.fr)
+    });
 }
 
 /// the link's rate halves at a third and comes back at two thirds
@@ -797,7 +846,7 @@ fn game(c: &mut Ctx, secs: u64) {
     // beside a bulk transfer of another client
     let mut net = Net::new(9, 1e6, 20_000, 40_000, bulk_server());
     let gi = net.client(bulk_client(), 0);
-    net.client(bulk_client(), 1 << 20);
+    let bi = net.client(bulk_client(), 1 << 20);
     net.game_every[gi] = (16_667, 200);
     if !c.check(net.settle(), || String::from("game beside bulk: no connection")) {
         return;
@@ -809,7 +858,12 @@ fn game(c: &mut Ctx, secs: u64) {
     let p50 = gm.delays.get(gm.delays.len() / 2).copied().unwrap_or(0);
     // (NewReno fills the queue: a game's packet waits behind it, at most 40 ms here)
     let sent = gm.sent;
-    c.check(sent >= 50 * secs && loss < 0.05 && p50 <= 20_000 + 45_000, || format!("game beside bulk: {} sent, {:.1} % lost, median {} µs one way", sent, loss * 100.0, p50));
+    // (and the bulk transfer keeps the link busy over the same time: a game beside a stalled one proves
+    // nothing; CodeRabbit on #74)
+    let bulk = net.flows[bi].rate((secs / 3) as usize, secs as usize);
+    c.check(sent >= 50 * secs && loss < 0.05 && p50 <= 20_000 + 45_000 && bulk >= 0.7 * 1e6 * PAYLOAD_SHARE, || {
+        format!("game beside bulk: {} sent, {:.1} % lost, median {} µs one way, the bulk transfer {:.0} B/s", sent, loss * 100.0, p50, bulk)
+    });
     crate::out(&format!("  cc game traffic: alone the window stays at {} B; beside a bulk transfer {:.1} % lost, median {:.1} ms one way (20 ms + the queue)\n", w0, loss * 100.0, p50 as f64 / 1e3));
 }
 
@@ -990,6 +1044,67 @@ fn conn_rules(c: &mut Ctx) {
     h.on_data(1, lastp, 0, &[], 100_000);
     let found = h.congestion().map_or(0, |g| g.lost);
     c.check(found == 3, || format!("conn: losses after 33 000 packets without an ack: {} found (3 expected)", found));
+    // a full turn of the numbers: after the ack of 0 exactly 65 536 packets, no ack and no tick between,
+    // then the ack of the newest: the three behind it are lost (CodeRabbit on #74: the oldest number in
+    // flight and the next were equal again, and the look found nothing)
+    let mut h = Conn::new(1, false, set, 0).with_congestion(mds);
+    let s0 = h.write_data(b"x", 0, &mut out);
+    h.on_data(0, s0, 0, &[], 50_000);
+    for _ in 0..65_530 {
+        let _ = h.write_data(&[], 60_000, &mut out);
+    }
+    let mut lastp = 0;
+    for _ in 0..6 {
+        lastp = h.write_data(&[3u8; 100], 60_000, &mut out);
+    }
+    h.on_data(1, lastp, 0, &[], 100_000);
+    let found = h.congestion().map_or(0, |g| g.lost);
+    c.check(lastp == s0 && found == 3, || format!("conn: losses after a full turn of the numbers: the newest {}, {} found (3 expected)", lastp, found));
+    // an ack after the decision: p1 and p2 pass out of the bits (lost), a late ack of p2 comes, then p34
+    // is lost 620 ms after p1: p2 acknowledged is a bound, no persistent congestion (CodeRabbit on #72
+    // and #74: the ack of a packet already decided was not kept)
+    let late_after = |ack_p2: bool| {
+        let mut e = Conn::new(1, false, set, 0).with_congestion(mds);
+        let mut out = Vec::new();
+        let s0 = e.write_data(b"x", 0, &mut out);
+        e.on_data(0, s0, 0, &[], 50_000);
+        let p1 = e.write_data(&[2u8; 100], 100_000, &mut out);
+        let p2 = e.write_data(&[2u8; 100], 110_000, &mut out);
+        for _ in 0..31 {
+            let _ = e.write_data(&[], 120_000, &mut out);
+        }
+        let _ = e.write_data(&[2u8; 100], 720_000, &mut out);
+        let p35 = e.write_data(&[2u8; 100], 730_000, &mut out);
+        e.on_data(1, p35, 0, &[], 760_000);
+        let one = e.congestion().unwrap_or_default();
+        if ack_p2 {
+            e.on_data(2, p2, 0, &[], 770_000);
+        }
+        e.tick(800_000);
+        (p1, p35, one, e.congestion().unwrap_or_default())
+    };
+    let ((p1, p35, one, acked), (_, _, _, not)) = (late_after(true), late_after(false));
+    c.check(p35.wrapping_sub(p1) == 34 && one.lost == 2 && acked.lost == 3 && acked.window > 2 * mds as u64 && not.window == 2 * mds as u64, || {
+        format!("conn: an ack after the decision: {:?} after the ack, {:?} with the late ack of p2, {:?} without", one, acked, not)
+    });
+    // the oldest slot of the window: next_seq 1025, packet 1 still in its slot; the ack of 1024 decides
+    // it lost with 1020 sent 620 ms later: persistent congestion (CodeRabbit on #74: the distance
+    // WINDOW counted as gone)
+    let mut e = Conn::new(1, false, set, 0).with_congestion(mds);
+    let s0 = e.write_data(b"x", 0, &mut out);
+    e.on_data(0, s0, 0, &[], 50_000);
+    let q1 = e.write_data(&[2u8; 100], 100_000, &mut out);
+    for _ in 2..1020 {
+        let _ = e.write_data(&[], 110_000, &mut out);
+    }
+    let q1020 = e.write_data(&[2u8; 100], 720_000, &mut out);
+    let mut q = 0;
+    for _ in 1021..=1024 {
+        q = e.write_data(&[], 730_000, &mut out);
+    }
+    e.on_data(1, q, 0, &[], 760_000);
+    let edge = e.congestion().unwrap_or_default();
+    c.check(q1 == 1 && q1020 == 1020 && q == 1024 && edge.lost == 2 && edge.window == 2 * mds as u64, || format!("conn: losses at the window's oldest slot: {:?}", edge));
     // probes used up; a late ack of a packet declared lost early ends them (CodeRabbit on #74: only
     // an ack of a packet still in flight did)
     let mut g = Conn::new(1, false, set, 0).with_congestion(mds);
@@ -1092,6 +1207,7 @@ fn conn_rules(c: &mut Ctx) {
 pub fn run(quick: bool) -> Ctx {
     let mut c = Ctx::new("cc", quick);
     conn_rules(&mut c);
+    tcp_model(&mut c);
     let secs = if quick { 20 } else { 45 };
     alone(&mut c, secs);
     slow_link(&mut c, secs);

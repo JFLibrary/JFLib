@@ -590,7 +590,17 @@ beratend, Durchsetzen als Option.
   3.1, RFC 6582); der Test des späten Acks prüft auch die leere Warteschlange, das Fuzzing die Invarianten des Fensters
   nach jedem Schritt. Danach: Nach einer langen Lücke ohne Acks (33 000 Pakete)
   blieben das neueste bestätigte Paket und der Anfang der Suche auf dem Halbkreis stehen, und Verluste wurden nicht mehr
-  gefunden; beide gehen jetzt höchstens ein Fenster zurück.
+  gefunden; beide gehen jetzt höchstens ein Fenster zurück. Danach: Nach genau 65 536 Paketen ohne Ack und ohne Tick
+  waren der Anfang der Suche und die nächste Nummer wieder gleich (er wird jetzt schon beim Schreiben höchstens ein
+  Fenster zurück gehalten); ein Ack eines Pakets, das schon als verloren entschieden war, galt nicht als Grenze eines
+  Zeitraums; ein Verlust am ältesten Platz des Fensters (genau 1024 hinter der nächsten Nummer) fiel aus der Suche nach
+  anhaltendem Stau. Jedes hat eine Prüfung in `cc`, die ohne die Behebung scheitert. Im Test: Der Engpass rechnet die
+  Abgangszeit eines Pakets erst, wenn es an der Reihe ist (ein Ratenwechsel trifft auch die wartenden), das TCP des Tests
+  hat eine eigene Prüfung für zwei Zeitgrenzen und ein spätes Ack, zwei netchan-Flüsse müssen zusammen die Leitung
+  nutzen, das Spiel neben einem Transfer verlangt auch dessen Rate, und `reltest` misst bis zur letzten ersten
+  Zustellung. Ein Slow Start mit höchstens einem Segment je Ack (RFC 5681 streng) brachte bei 3 MB/s und 80 ms das
+  Verhältnis 2,19 statt 0,55; das TCP des Tests bleibt bei der Byte-Zählung mit L = 2 Segmenten (RFC 3465), wie
+  verbreitete Stacks zählen.
 - **Was die App sieht:** `congestion()` am Client und `congestion(id)` am Server: Fenster, Bytes unterwegs, die Rate des
   Pacings, Umlaufzeit und kleinste Umlaufzeit, Slow Start, Zahl der beantworteten Verluste und der verlorenen Pakete. Ein
   Spiel kann daran die Größe oder Rate seiner Schnappschüsse ausrichten. `congestion_limits_send` (Vorgabe aus) lässt
@@ -645,7 +655,7 @@ braucht rund 70 Pakete je Sekunde je Client, 300 lassen Luft für Stöße.
 | sim | 233 | der Kanal auf einem simulierten Netz mit virtueller Uhr (siehe unten) |
 | reliable | 53 | der zuverlässige Teilkanal auf demselben simulierten Netz (seit U10, siehe unten) |
 | frag | 170 | unzuverlässige Nachrichten in Stücken auf demselben simulierten Netz (seit U28a, siehe unten) |
-| cc | 53 | die Staukontrolle an einem Engpass gegen ein TCP Reno (seit U28b, siehe unten) |
+| cc | 58 | die Staukontrolle an einem Engpass gegen ein TCP Reno (seit U28b, siehe unten) |
 | udp | 23 | Kanal über UDP auf Loopback (IPv4, IPv6): 2000 Echos bis 1200 Bytes, alle geliefert, Grenzen der Nutzlast, 12 zuverlässige Nachrichten bis 100 KB hin und zurück, 40 unzuverlässige von 1201 Bytes bis 64 KiB in Stücken hin und zurück, Trennen, Stopp des Servers (`BYE_SHUTDOWN`), Clients ohne `poll` laufen ab, `max_connections`, fremde Protokoll-Id, der statische Schlüssel (der richtige verbindet und hat ein Echo, ein anderer endet mit `ServerKey`), niemand da (`ConnectTimeout`), die Berechtigungen (192.0.2.1 und 0.0.0.0:45678 abgelehnt) |
 | wschan | 26 | Kanal über WebSocket: 2000 Echos bis 8000 Bytes in Reihenfolge, 60 KB am Stück, 12 zuverlässige Nachrichten hin und zurück, Trennen; Nachrichten in Stücken an der Grenze der Warteschlangen (`NotConnected` vor `Connected` und nach dem Ende des WebSockets, bevor `poll` es meldet, `Size` statt `Backlog`, die größte passende hin und zurück); 12 UDP- und 12 WebSocket-Clients an einem Server mit je 200 Echos; falscher Pfad; Berechtigungen; der WebSocket-Typ von `netchan` gegen den Echo-Server von `netio` |
 | fuzz | 10 | 2,22 Mio. Fälle mit festem Seed (siehe unten) |
@@ -696,7 +706,7 @@ Speicher).
 Die Staukontrolle (`cc`, seit U28b): ein eigenes Netz mit einem Engpass je Richtung (Rate, Warteschlange mit Drop-Tail,
 Laufzeit, zufälliger Verlust hinter der Warteschlange; 28 Bytes IP und UDP je Datagramm), auf dem netchans Kerne und
 TCP-Flüsse sich die Leitung teilen. Die unabhängige Referenz ist ein TCP Reno aus dem Lehrbuch im Test: Slow Start und
-Congestion Avoidance nach RFC 5681, Fast Recovery nach RFC 6582 (die Zeitgrenze nur beim ersten teilweisen Ack neu,
+Congestion Avoidance nach RFC 5681 (im Slow Start Byte-Zählung mit L = 2 Segmenten je Ack, RFC 3465), Fast Recovery nach RFC 6582 (die Zeitgrenze nur beim ersten teilweisen Ack neu,
 3.2), Zeitgrenze nach RFC 6298 mit Go-back-N (die Umlaufzeit nach Karn nur an Segmenten, die zum ersten Mal gehen; ein
 zweites Ablaufen für dasselbe Segment lässt die Schwelle, RFC 5681 3.1; `recover` ist das höchste je gesendete Segment,
 RFC 6582), ein Empfänger,

@@ -82182,7 +82182,9 @@ ordered over a WebSocket (the browser's only way, docs/GAME.md E8; wss:// encryp
 sequence number per packet and acks of the newest 33 received, so the netcode (G7e) learns
 which packets arrived over either.  Beside the packets, a reliable, ordered channel on both
 (send_reliable, reliable.rs): messages up to max_message (1 MiB), over UDP in chunks of a
-packet, resent until acknowledged, sent at a fixed pace.  Unreliable messages over one payload go
+packet, resent until acknowledged, paced by the congestion control below over UDP (at most
+reliable_bytes_per_s; a fixed pace with ServerConfig/ClientConfig::congestion off), over a
+WebSocket at that fixed pace.  Unreliable messages over one payload go
 in pieces (frag.rs) and arrive whole or not at all.  Limits everywhere: payload sizes,
 packets and bytes a second per connection, connections per server and per address, handshake
 answers a second, the reliable channel's message size, queue and pace.  Over UDP NewReno (cc.rs)

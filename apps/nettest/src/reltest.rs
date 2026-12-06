@@ -9,6 +9,7 @@
 //   rate limits; Size and Backlog; a peer that breaks the protocol (a malformed chunk, a message
 //   over max_message, chunks far ahead beyond the early buffer) is disconnected
 
+use alloc::collections::BTreeSet;
 use alloc::format;
 use alloc::string::String;
 use alloc::vec::Vec;
@@ -54,14 +55,23 @@ fn size(rng: &mut Rng, chunk: usize, big: usize) -> usize {
 /// what one direction carried: the numbers in the order they came, damaged or unknown ones
 #[derive(Default)]
 struct Got {
+    // every message in the order it came, copies too (the final check finds them)
     order: Vec<u64>,
     bad: u64,
+    // the numbers that came, and when the last one came for the first time
+    seen: BTreeSet<u64>,
+    last_new: u64,
 }
 
 impl Got {
-    fn take(&mut self, d: &[u8]) {
+    fn take(&mut self, d: &[u8], now: u64) {
         match number(d) {
-            Some(n) => self.order.push(n),
+            Some(n) => {
+                self.order.push(n);
+                if self.seen.insert(n) {
+                    self.last_new = now;
+                }
+            }
             None => self.bad += 1,
         }
     }
@@ -110,7 +120,7 @@ fn exchange(c: &mut Ctx, name: &str, seed: u64, w: Weather, n: usize, run: Run) 
     let (mut sent_up, mut sent_down) = (0u64, 0u64);
     let (mut bytes, mut refused) = (0usize, 0u32);
     let t0 = sim.now;
-    while sim.now < t0 + run.limit_s * 1_000_000 && (up.order.len() < n || down.order.len() < n) {
+    while sim.now < t0 + run.limit_s * 1_000_000 && (up.seen.len() < n || down.seen.len() < n) {
         if sent_up < n as u64 && rng.below(4) == 0 {
             let len = size(&mut rng, chunk, run.big);
             match sim.clients[ci].1.send_reliable(&body(sent_up, len), sim.now) {
@@ -140,7 +150,7 @@ fn exchange(c: &mut Ctx, name: &str, seed: u64, w: Weather, n: usize, run: Run) 
         sim.step(500);
         for e in sim.server_events() {
             match e {
-                ServerEvent::Reliable { data, .. } => up.take(&data),
+                ServerEvent::Reliable { data, .. } => up.take(&data, sim.now),
                 ServerEvent::Disconnected { reason, .. } => {
                     c.check(false, || format!("{}: the server lost the client: {:?}", name, reason));
                 }
@@ -149,7 +159,7 @@ fn exchange(c: &mut Ctx, name: &str, seed: u64, w: Weather, n: usize, run: Run) 
         }
         for e in sim.client_events(ci) {
             match e {
-                ClientEvent::Reliable(data) => down.take(&data),
+                ClientEvent::Reliable(data) => down.take(&data, sim.now),
                 ClientEvent::Disconnected(r) => {
                     c.check(false, || format!("{}: the client was disconnected: {:?}", name, r));
                 }
@@ -158,28 +168,24 @@ fn exchange(c: &mut Ctx, name: &str, seed: u64, w: Weather, n: usize, run: Run) 
         }
     }
     // (limit_s ends the sending; what still comes in the ten seconds after it counts, and secs is the
-    // time to the last message that came for the first time.  CodeRabbit on #74)
-    let mut last = sim.now;
+    // time to the last message that came for the first time, a copy later moves nothing.  CodeRabbit
+    // on #74)
     // ten seconds more: the last acks come (resends back off up to a second), and nothing may
     // arrive a second time
     for _ in 0..20_000 {
         sim.step(500);
-        let before = up.order.len() + down.order.len();
         for e in sim.server_events() {
             if let ServerEvent::Reliable { data, .. } = e {
-                up.take(&data);
+                up.take(&data, sim.now);
             }
         }
         for e in sim.client_events(ci) {
             if let ClientEvent::Reliable(data) = e {
-                down.take(&data);
+                down.take(&data, sim.now);
             }
         }
-        if up.order.len() + down.order.len() > before {
-            last = sim.now;
-        }
     }
-    let secs = (last - t0) as f64 / 1e6;
+    let secs = (up.last_new.max(down.last_new).max(t0) - t0) as f64 / 1e6;
     for (dir, g, sent) in [("up", &up, sent_up), ("down", &down, sent_down)] {
         let in_order = g.order.iter().enumerate().all(|(i, &k)| k == i as u64);
         c.check(g.bad == 0 && in_order && g.order.len() as u64 == sent && sent == n as u64, || {
@@ -273,7 +279,7 @@ fn stream(c: &mut Ctx, n: usize) {
         }
         while let Some(e) = cl.poll_event() {
             if let ClientEvent::Reliable(d) = e {
-                got.take(&d);
+                got.take(&d, now);
             }
         }
         if let Some(id) = sid {
@@ -386,7 +392,7 @@ fn wrap(c: &mut Ctx, n: usize) {
         sim.step(500);
         for e in sim.server_events() {
             if let ServerEvent::Reliable { data, .. } = e {
-                got.take(&data);
+                got.take(&data, sim.now);
             }
         }
     }
