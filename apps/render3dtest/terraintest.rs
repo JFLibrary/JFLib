@@ -22,7 +22,9 @@ use alloc::vec::Vec;
 
 use geom::height::{Heightfield, Landscape};
 use gpu::*;
-use render3d::{Camera, Material, MaterialDesc, MaterialId, Renderer, RendererDesc, Scene, Sun, TerrainDesc, TerrainLayer, TerrainSource, Tonemap, Toon};
+use render3d::{Camera, Material, MaterialDesc, MaterialId, Renderer, Scene, Sun, TerrainDesc, TerrainLayer, TerrainSource, Toon};
+#[cfg(not(target_arch = "wasm32"))]
+use render3d::{RendererDesc, Tonemap};
 
 use crate::common::*;
 use crate::cpu::{self, RefCamera};
