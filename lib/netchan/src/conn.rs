@@ -409,6 +409,11 @@ impl Conn {
         if self.next_seq.wrapping_sub(self.cc_oldest) as usize > WINDOW {
             self.cc_oldest = self.next_seq.wrapping_sub(WINDOW as u16);
         }
+        // (and the newest acknowledged number is forgotten once it leaves the window: after a full turn
+        // the old one looked current again, and an ack just behind it moved nothing; CodeRabbit on #74)
+        if self.largest_acked.is_some_and(|l| self.next_seq.wrapping_sub(l) as usize > WINDOW) {
+            self.largest_acked = None;
+        }
         (pn, seq)
     }
 
