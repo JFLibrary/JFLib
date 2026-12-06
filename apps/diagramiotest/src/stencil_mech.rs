@@ -287,7 +287,17 @@ fn variants(h: &mut H, docs: &[(&str, Document)]) {
                 // a list's row (FlyoutChild) that is checked draws the same; a switch always changes
                 let child = doc0.sym("FlyoutChild").is_some_and(|f| doc0.resolve(SheetRef::Shape(s), &CellAddr::row(SecKey::one(sec), RowKey::Named(r), f)).num() == Some(1.0));
                 let changed = before != after;
-                h.check(&format!("stencils/mech/variants/{nu}/{row}"), ok && bad.is_empty() && changed == !(checked && child), format!("ran {ok}, errors {bad:?}, checked before {checked}, list row {child}, drawing changed {changed}"));
+                // a fluid symbol keeps its ports on the 5 mm grid of its box in every variant (the
+                // valve bodies' points follow the number of ports by formula)
+                let off: Vec<String> = if FLUID.contains(folder) && !glue::is_one_d(&doc, s) {
+                    let (w, hh) = (num(&doc, s, "Width"), num(&doc, s, "Height"));
+                    let (px, py) = (num(&doc, s, "PinX") - w * 0.5, num(&doc, s, "PinY") - hh * 0.5);
+                    let on = |v: f64| ((v / (5.0 * MM)) - rnd(v / (5.0 * MM))).abs() < 1e-6;
+                    glue::connection_points(&doc, s).into_iter().filter(|p| !on(p.at[0] - px) || !on(p.at[1] - py)).map(|p| format!("{}", p.row)).collect()
+                } else {
+                    Vec::new()
+                };
+                h.check(&format!("stencils/mech/variants/{nu}/{row}"), ok && bad.is_empty() && changed == !(checked && child) && off.is_empty(), format!("ran {ok}, errors {bad:?}, checked before {checked}, list row {child}, drawing changed {changed}, points off the grid {off:?}"));
             }
         }
     }
@@ -392,6 +402,33 @@ fn glue_follow(h: &mut H, docs: &[(&str, Document)]) {
     let g = glue::glued(&doc, w);
     let glued = matches!(g[0], Target::Point { shape, row: 1 } if shape == v) && matches!(g[1], Target::Point { shape, row: 1 } if shape == c);
     h.check("stencils/mech/glue", follows && glued, format!("glued {glued} ({g:?}), end {end:?}, port B {pb:?}"));
+    // the hose (a 1-D master with its own arc) between two junctions: glued at both ends, its end
+    // follows the junction it is glued to
+    let Some((mut doc, page)) = sheet_doc(300.0, 200.0) else { return };
+    let Some(hose) = kit.masters().map(|m| MasterTexts::of(kit, m).name_u).find(|n| n == "Flexible line") else {
+        h.check("stencils/mech/glue/hose", false, String::from("no master Flexible line"));
+        return;
+    };
+    let mut tx = doc.transaction("hose");
+    let mut eng = metrics_engine();
+    let (Some(a), Some(b)) = (put(&mut tx, kit, page, "Junction", (40.0, 50.0), (0.0, 0.0), None, &none), put(&mut tx, kit, page, "Junction", (120.0, 50.0), (0.0, 0.0), None, &none)) else { return };
+    recalc_shape(&mut tx, &mut eng, a);
+    recalc_shape(&mut tx, &mut eng, b);
+    let hs = pipe(&mut tx, &mut eng, kit, page, &hose, (a, 0), (b, 0));
+    let Some(hs) = hs else {
+        h.check("stencils/mech/glue/hose", false, String::from("not glued"));
+        return;
+    };
+    let along = diagram_core::structure::carried(tx.doc(), &[b]);
+    let _ = ops::move_shapes(&mut tx, &mut eng, &along, [10.0 * MM, 20.0 * MM]);
+    let _ = glue::update(&mut tx, &mut eng, &[hs]);
+    let _ = tx.commit();
+    let g = glue::glued(&doc, hs);
+    let end = glue::ends(&doc, hs).map(|e| e.1);
+    let pb = glue::connection_points(&doc, b).first().map(|p| p.at);
+    let follows = matches!((end, pb), (Some(e), Some(p)) if (e[0] - p[0]).abs() < 1e-6 && (e[1] - p[1]).abs() < 1e-6);
+    let glued = matches!(g[0], Target::Point { shape, .. } if shape == a) && matches!(g[1], Target::Point { shape, .. } if shape == b);
+    h.check("stencils/mech/glue/hose", follows && glued, format!("glued {glued} ({g:?}), end {end:?}, junction {pb:?}"));
 }
 
 fn set_prop_num(doc: &mut Document, s: ShapeRef, name: &str, v: f64) {
@@ -883,15 +920,14 @@ pub fn gegenprobe(dir: &str) -> i32 {
     }
     let docs = all_built();
     for (variants, name) in [(false, "JD41-Alle-Shapes"), (true, "JD41-Alle-Varianten")] {
-        let Some((mut doc, good)) = all_shapes_doc(&docs, variants) else { return 1 };
+        let Some((mut doc, good, tags)) = all_shapes_doc(&docs, variants) else { return 1 };
         ok &= good;
         ok &= crate::stencil_business::save(&doc, &format!("{dir}/{name}.vsdx"));
         if !variants {
+            // a PNG per page, named after its stencil (a stencil of more than 64 masters: -2, -3 ...)
             let pages: Vec<PageRef> = doc.pages().collect();
-            for (k, &p) in pages.iter().enumerate() {
-                if let Some((f, _)) = docs.get(k) {
-                    ok &= render_page(&mut doc, p, &format!("{dir}/{name}-{f}.png"), 150.0);
-                }
+            for (&p, tag) in pages.iter().zip(&tags) {
+                ok &= render_page(&mut doc, p, &format!("{dir}/{name}-{tag}.png"), 150.0);
             }
         }
     }
@@ -901,7 +937,7 @@ pub fn gegenprobe(dir: &str) -> i32 {
 // every shown master of the stencils, a page per stencil (594 x 420 mm), eight to a row 70 mm apart
 // with its German name as text (1-D: a line 40 mm long); with `variants` each master once more per
 // context menu row (run on it), the row's name as text; a page that is full continues on the next
-fn all_shapes_doc(docs: &[(&str, Document)], variants: bool) -> Option<(Document, bool)> {
+fn all_shapes_doc(docs: &[(&str, Document)], variants: bool) -> Option<(Document, bool, Vec<String>)> {
     let mut ok = true;
     let st = crate::stencil_business::built("standard").ok()?;
     let (mut doc, first) = sheet_doc(594.0, 420.0)?;
@@ -909,11 +945,13 @@ fn all_shapes_doc(docs: &[(&str, Document)], variants: bool) -> Option<(Document
     let mut eng = metrics_engine();
     let mut page = first;
     let mut pages = 0usize;
+    let mut tags: Vec<String> = Vec::new();
     for (folder, src) in docs.iter() {
         let title = String::from(diagram_core::instance::StencilTexts::of(src).name(0));
         let mut new_page = |tx: &mut Transaction, k: usize| -> Option<PageRef> {
             let t = if k == 0 { title.clone() } else { format!("{title} {}", k + 1) };
-            let u = if k == 0 { String::from(*folder) } else { format!("{folder} {}", k + 1) };
+            let u = if k == 0 { String::from(*folder) } else { format!("{folder}-{}", k + 1) };
+            tags.push(u.clone());
             if pages == 0 {
                 let _ = tx.rename_page(first, &t, &u);
                 pages += 1;
@@ -972,5 +1010,5 @@ fn all_shapes_doc(docs: &[(&str, Document)], variants: bool) -> Option<(Document
     }
     let _ = page;
     let _ = tx.commit();
-    Some((doc, ok))
+    Some((doc, ok, tags))
 }
