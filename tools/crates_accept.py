@@ -6,7 +6,8 @@
                                                  only the docs as docs.rs builds them (below)
     python tools/crates_accept.py --template     write the files of lib/jflib/template that
                                                  come from apps/template and the copies of
-                                                 docs/GUIDE.md and docs/API.md in lib/jflib/docs
+                                                 docs/GUIDE.md and docs/API.md in lib/jflib/docs,
+                                                 their relative links rebased for that folder
                                                  (build_rs.py check compares them)
 
 The acceptance test of docs/CRATES.md (CR2), run by the full suite (`build_rs.py test` without
@@ -66,6 +67,8 @@ import argparse
 import hashlib
 import json
 import os
+import posixpath
+import re
 import shutil
 import subprocess
 import sys
@@ -113,8 +116,8 @@ def template_problems():
         if not p.is_file() or p.read_bytes().decode("utf-8").replace("\r\n", "\n") != text:
             bad.append(f"lib/jflib/template/{rel}: differs from apps/template: python tools/crates_accept.py --template")
     for name in FACADE_DOC_NAMES:
-        copy, source = FACADE_DOCS / name, ROOT / "docs" / name
-        if not copy.is_file() or copy.read_bytes().replace(b"\r\n", b"\n") != source.read_bytes().replace(b"\r\n", b"\n"):
+        copy = FACADE_DOCS / name
+        if not copy.is_file() or copy.read_bytes().decode("utf-8").replace("\r\n", "\n") != facade_doc(name).replace("\r\n", "\n"):
             bad.append(f"lib/jflib/docs/{name}: differs from docs/{name}: python tools/crates_accept.py --template")
     return bad
 
@@ -135,7 +138,54 @@ def facade_docs():
     include names it), where an agent finds them below ~/.cargo/registry/src"""
     FACADE_DOCS.mkdir(exist_ok=True)
     for name in FACADE_DOC_NAMES:
-        shutil.copyfile(ROOT / "docs" / name, FACADE_DOCS / name)
+        (FACADE_DOCS / name).write_bytes(facade_doc(name).encode("utf-8"))
+
+
+def facade_doc(name, text=None):
+    """lib/jflib/docs/NAME: docs/NAME (or `text`, its new content) with its relative links rebased"""
+    if text is None:
+        text = (ROOT / "docs" / name).read_bytes().decode("utf-8")
+    return rebase_links(text, "docs", FACADE_DOCS.relative_to(ROOT).as_posix(), FACADE_DOC_NAMES)
+
+
+FENCE = re.compile(r"\s*(`{3,}|~{3,})")
+CODE_OR_LINK = re.compile(r"(`+).+?(?<!`)\1(?!`)|\]\(([^()\s]+)\)")
+
+
+def rebase_links(text, src, dst, beside=()):
+    """Markdown `text` of a file in the folder `src` (relative to the repository) for a file in `dst`:
+    every relative link `](path)` rebased through the repository's root, so `../lib/x.rs` from docs/
+    becomes `../../../lib/x.rs` from lib/jflib/docs.  A link to a file of `beside` in `src` (copied into
+    `dst` as well) stays; anchors, URLs, absolute paths and whatever stands in code (fenced blocks,
+    `spans`) stay as they are."""
+    up = "../" * len(dst.split("/"))
+
+    def target(t):
+        path, hash_, frag = t.partition("#")
+        if not path or path.startswith("/") or re.match(r"[A-Za-z][A-Za-z0-9+.-]*:", path):
+            return t
+        full = posixpath.normpath(posixpath.join(src, path))
+        if posixpath.dirname(full) == src and posixpath.basename(full) in beside:
+            new = posixpath.basename(full)
+        else:
+            new = up + full + ("/" if path.endswith("/") else "")
+        return new + hash_ + frag
+
+    def link(m):
+        return m.group(0) if m.group(2) is None else f"]({target(m.group(2))})"
+
+    out, fence = [], None
+    for ln in text.splitlines(keepends=True):
+        f = FENCE.match(ln)
+        if fence is None:
+            if f:
+                fence = f.group(1)
+            else:
+                ln = CODE_OR_LINK.sub(link, ln)
+        elif f and f.group(1)[0] == fence[0] and len(f.group(1)) >= len(fence) and not ln[f.end():].strip():
+            fence = None
+        out.append(ln)
+    return "".join(out)
 
 
 class Run:
