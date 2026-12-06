@@ -235,7 +235,7 @@ pub(crate) fn load(dir: &str, opts: &Options, keys: Option<&Keys>) -> StoreResul
         }
         let is_last = k + 1 == n;
         // (each frame applied as soon as it is checked: no copy of the log is held)
-        let scan = wal::frames(&bytes, snap_seq, keys, false, false, &mut last, &mut |_, p| {
+        let scan = wal::frames(&bytes, snap_seq, keys, confirmed, false, false, &mut last, &mut |_, p| {
             apply(&mut data, &p);
             rec.frames_replayed += 1;
         }, &|p| parse_ops(p).is_some());

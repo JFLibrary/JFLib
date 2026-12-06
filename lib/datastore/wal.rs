@@ -65,9 +65,11 @@ fn frame_magic(b: &[u8]) -> bool {
 /// applies them at once instead of holding a copy of the log).  `last` is the seq before them: a frame after
 /// `after` must follow it, the first one too when `strict` (else a store without a snapshot
 /// starts anywhere) -- unless `first_free`: then the first one may start anywhere (the caller
-/// looks at where), the ones after it must follow
+/// looks at where), the ones after it must follow.  `checked`: a meta page or snapshot has
+/// shown the store's kind (sealed with these keys, or in the clear) -- a frame of the other kind
+/// is damage then (its magic is outside the digest), else Key
 #[allow(clippy::too_many_arguments)]
-pub(crate) fn frames(bytes: &[u8], after: u64, keys: Option<&Keys>, strict: bool, first_free: bool, last: &mut u64, out: &mut dyn FnMut(u64, Vec<u8>), readable: &dyn Fn(&[u8]) -> bool) -> Scan {
+pub(crate) fn frames(bytes: &[u8], after: u64, keys: Option<&Keys>, checked: bool, strict: bool, first_free: bool, last: &mut u64, out: &mut dyn FnMut(u64, Vec<u8>), readable: &dyn Fn(&[u8]) -> bool) -> Scan {
     let mut i = 0usize;
     let mut first = true;
     while i < bytes.len() {
@@ -114,6 +116,7 @@ pub(crate) fn frames(bytes: &[u8], after: u64, keys: Option<&Keys>, strict: bool
                     // its checksum holds: changed, not torn
                     None => return Scan::Damaged(i as u64, format!("frame {} does not authenticate", seq)),
                 },
+                (None, true) | (Some(_), false) if checked => return Scan::Damaged(i as u64, format!("frame {} is of the other kind than the store", seq)),
                 (None, true) => return Scan::Key(String::from(ENCRYPTED)),
                 (Some(_), false) => return Scan::Key(String::from(NOT_ENCRYPTED)),
             };

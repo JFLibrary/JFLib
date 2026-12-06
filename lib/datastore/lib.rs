@@ -8,7 +8,9 @@
 //   write(|view, tx| { view.get(..)?; tx.put(coll, id, v); tx.delete(coll, id); Ok(()) }) -> Result<seq>
 //   update(coll, id, |v| ...)                                     read-modify-write in one txn
 //   compact() / vacuum() / check()                                checkpoint now / rewrite the
-//                                 page file compactly / read every page
+//                                 page file compactly / read the pages of the current trees,
+//                                 both meta slots and the free list from the disk (not the
+//                                 pages only the checkpoint before still holds)
 //   add_index(coll, name, Index::field("owner").unique()) / find / find_one / range
 //                                 secondary indexes (index.rs), stored; unique ones refuse a
 //                                 transaction that breaks them (StoreError::Conflict) -- an
@@ -811,8 +813,13 @@ impl State {
             return Ok(());
         }
         if !self.wal.set_len(0) {
-            // as it was: the next frames go after the old ones, which the open skips
-            return Err(io("cannot empty", &self.wal_path));
+            // the old frames stay, the meta page covers them: a frame written behind them would
+            // follow them without a gap, and with that meta page lost later the open would replay
+            // it against the catalog before (a unique index dropped, say) -- so nothing more is
+            // written before an open, which empties such a log first
+            let e = io("cannot empty", &self.wal_path);
+            self.failed.get_or_insert_with(|| e.to_string());
+            return Err(e);
         }
         self.wal_len = 0;
         if self.durable && !self.wal.sync() {
@@ -833,10 +840,21 @@ impl State {
         self.checkpoint()?;
         // (the checkpoint may have dropped an Index::by that missed changes)
         let Some(root) = self.colls.get(coll).and_then(|c| c.idx.get(name)).map(|ix| ix.root) else { return Ok(true) };
+        // a collection without records whose last index this is goes from the catalog with it
+        // (else every open would load its entry again); the checkpoint above left no changes
+        let empty = self.colls.get(coll).filter(|c| c.len() == 0 && c.idx.len() == 1 && c.over.is_empty()).map(|c| c.root);
         self.mark()?;
         self.pager.begin();
         let r = btree::free_tree(&mut self.pager, root).and_then(|_| {
-            let cat = btree::apply(&mut self.pager, self.catalog, &[(idx_key(coll, name), None)])?;
+            // (in key order: "c..." before "i...")
+            let mut changes = Vec::new();
+            if let Some(records) = empty {
+                btree::free_tree(&mut self.pager, records)?;
+                changes.push((coll_key(coll), None));
+            }
+            changes.push((idx_key(coll, name), None));
+            changes.sort_by(|a: &Change, b: &Change| a.0.cmp(&b.0));
+            let cat = btree::apply(&mut self.pager, self.catalog, &changes)?;
             self.pager.commit(self.seq, cat)?;
             Ok(cat)
         });
@@ -1619,7 +1637,7 @@ impl Store {
         let mut last = seq;
         let mut payloads = Vec::new();
         // (after a suspect newer meta page the first frame may start late: looked at below)
-        let scan = wal::frames(&wal_bytes, seq, pager.keys.as_ref(), true, !strict || claim == Claim::Newer, &mut last, &mut |s, p| payloads.push((s, p)), &|p| legacy::parse_ops(p).is_some());
+        let scan = wal::frames(&wal_bytes, seq, pager.keys.as_ref(), found_meta.is_some(), true, !strict || claim == Claim::Newer, &mut last, &mut |s, p| payloads.push((s, p)), &|p| legacy::parse_ops(p).is_some());
         // frames the meta page covers already, at the start of what stays of the log: its
         // emptying after that meta page was cut off (see below)
         let kept = match &scan {

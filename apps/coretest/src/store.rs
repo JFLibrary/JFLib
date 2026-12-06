@@ -21,7 +21,8 @@ use crate::T;
 pub(crate) fn tmp(name: &str) -> String {
     let base = plat::temp_dir().unwrap_or_else(|| String::from("."));
     loop {
-        let p = plat::fs::join(&base, &format!("coretest-{}-{}", name, plat::random_u64() % 1_000_000_000));
+        // (64 random bits: plat creates no folder exclusively, so two runs must not pick one name)
+        let p = plat::fs::join(&base, &format!("coretest-{}-{:016x}", name, plat::random_u64()));
         if plat::fs::stat(&p).is_none() {
             return p;
         }
@@ -460,7 +461,10 @@ fn index_model(t: &mut T) {
                 Ok(again) => s = again,
                 Err(e) => {
                     t.check(&format!("index: reopen in the model ({e})"), false);
-                    rm(&dir);
+                    // (a folder another process holds is not this check's to remove)
+                    if e != StoreError::Locked {
+                        rm(&dir);
+                    }
                     return;
                 }
             }
@@ -563,10 +567,12 @@ fn sealed(t: &mut T) {
         s.count("secrets") == 19 && s.recovery().repaired.is_some()
     }));
     // a frame in the clear put into the log of an encrypted store is not taken (the next seq:
-    // the repair wrote a meta page with a mark of its own)
+    // the repair wrote a meta page with a mark of its own): the meta page shows the store is
+    // sealed, so it is damage -- refused, and cut by repair
     let plain = raw_frame(b"BCW1", after + 1, br#"[["put","secrets","planted",{"n":1}]]"#);
     let _ = plat::write_file(&wal_of(&dir), &plain);
-    t.check("sealed: a frame in the clear is refused", matches!(Store::open_encrypted(&dir, Options { repair: true, ..opts() }, &key), Err(StoreError::Key(_))));
+    t.check("sealed: a frame in the clear is refused", matches!(Store::open_encrypted(&dir, opts(), &key), Err(StoreError::Corrupt(_))));
+    t.check("sealed: ... and repair cuts it, never takes it", Store::open_encrypted(&dir, Options { repair: true, ..opts() }, &key).is_ok_and(|s| s.get("secrets", "planted").is_none() && s.count("secrets") == 19 && s.recovery().repaired.is_some()));
     let _ = plat::write_file(&wal_of(&dir), b"");
     // the generation in a meta page's header is bound to it: changed, the slot does not count,
     // and with an empty log the other one would be a silent rollback

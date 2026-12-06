@@ -10,8 +10,8 @@
 // Run the two in separate processes: the memory of the second is the one of opening and
 // querying; it measures the records the store holds (--records, when given, must match).  Only
 // API that 0.2 has too, so the same file measures the store before U27: the results are checked
-// against what the records must give (count, filter and the records it saw), not with
-// Store::check.
+// against what the records must give (count, the hits of find and range, filter and the
+// records it saw), not with Store::check.
 
 use alloc::format;
 use alloc::string::String;
@@ -139,19 +139,34 @@ pub fn bench() -> i32 {
         say(&format!("ds-bench: {hits} of 10000 gets found their record\n"));
         return 1;
     }
+    // what the index must give (owner = i % 1000, a stored index that is wrong or empty is no
+    // measurement): the records of an owner, and those of owners from k up
+    let of_owner = |k: u64| n / 1000 + (n % 1000 > k) as u64;
+    let from_owner = |k: u64| n - k * (n / 1000) - k.min(n % 1000);
     let t2 = plat::time_us();
     let mut found = 0;
     for _ in 0..200 {
-        match s.find("u", "owner", &Key::from(next(1000))) {
-            Ok(r) => found += r.len(),
+        let k = next(1000);
+        match s.find("u", "owner", &Key::from(k)) {
+            Ok(r) if r.len() as u64 == of_owner(k) => found += r.len(),
+            Ok(r) => {
+                say(&format!("ds-bench: find of owner {k} gave {} records, the store must hold {}\n", r.len(), of_owner(k)));
+                return 1;
+            }
             Err(e) => return fail("find", e),
         }
     }
     let find = ms(t2) / 200.0;
     let t3 = plat::time_us();
     for _ in 0..1000 {
-        if let Err(e) = s.range("u", "owner", Key::from(next(1000)).., Order::Desc, 20) {
-            return fail("range", e);
+        let k = next(1000);
+        match s.range("u", "owner", Key::from(k).., Order::Desc, 20) {
+            Ok(r) if r.len() as u64 == from_owner(k).min(20) => {}
+            Ok(r) => {
+                say(&format!("ds-bench: range from owner {k} gave {} records, not {}\n", r.len(), from_owner(k).min(20)));
+                return 1;
+            }
+            Err(e) => return fail("range", e),
         }
     }
     let range = ms(t3) * 1000.0 / 1000.0;

@@ -103,7 +103,8 @@ let store = Store::open_encrypted("data://db", Options::default(), &key)?;
 ```
 
 A store sealed with another key, an encrypted store opened without one and a store in the clear
-opened with one are all `StoreError::Key`, which `Options::repair` never cuts away. Every change
+opened with one are all `StoreError::Key`, which `Options::repair` never cuts away. (A single
+frame of the other kind in a store whose meta page shows its kind is damage, not a key error.) Every change
 of a sealed file is found: a frame of the log, a page, also a page put back from an earlier state,
 a line moved to another journal or month. What encryption cannot find is someone who can write the
 folder putting back an earlier state as a whole: the page file together with its log, or the meta
@@ -174,11 +175,11 @@ page was written, before the open made `wal.log` -- is made anew without a word.
 log are in the page file, so one that is cut off starts again from the same log. An open
 syncs the folder before anything is written (with `Options::durable`): a rename an earlier run
 could not make durable is durable then, and where the folder cannot be synced the store takes no
-writes. A log that cannot be synced, or cut back after a failed write, stops writes too (the
+writes. A log that cannot be synced, cut back after a failed write or emptied after a checkpoint stops writes too (the
 transaction that failed may be there after the next open). An open that finds frames the meta
 page covers already (a crash cut off the emptying of the log) empties the log before anything
 is written behind them. `writable()` says whether the store still takes commits. `check()` reads the pages of
-the current trees, both meta slots (the active one must hold the meta page the store runs on) and the stored free list from the disk (not the pages only
+the current trees, both meta slots (the active one must hold the meta page the store runs on, the other no newer one and no other page of the same generation) and the stored free list from the disk (not the pages only
 the checkpoint before still holds for a repair), `vacuum()`
 writes the page file anew without its free pages, and `recovery()` reports what was found and
 repaired.

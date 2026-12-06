@@ -117,18 +117,26 @@ def main():
             if "verified seq " in out:
                 last = int(out.split("verified seq ")[1].split()[0])
     finally:
-        if cur["child"] is not None:
-            if cur["child"].poll() is None:
-                kill(cur["child"])
-            cur["child"].wait()
-        if cur["reader"] is not None:
-            cur["reader"].join(timeout=10)
-        if cur["ef"] is not None:
-            cur["ef"].close()
-        if a.keep:
-            print("store kept in", tmp)
-        else:
-            shutil.rmtree(tmp, ignore_errors=True)
+        try:
+            if cur["child"] is not None:
+                if cur["child"].poll() is None:
+                    kill(cur["child"])
+                cur["child"].wait()
+            # (a thread that never started cannot be joined)
+            if cur["reader"] is not None and cur["reader"].ident is not None:
+                cur["reader"].join(timeout=10)
+        finally:
+            if cur["ef"] is not None:
+                cur["ef"].close()
+            if a.keep:
+                print("store kept in", tmp)
+            else:
+                shutil.rmtree(tmp, ignore_errors=True)
+    # a run in which no transaction landed checked no recovery at all (every child killed before
+    # its first commit, or --rounds 0): no result
+    if ok and last == 0:
+        print(f"FAILED: {a.rounds} kills, and no transaction was confirmed or found: nothing was checked")
+        return 1
     print(f"{'ok' if ok else 'FAILED'}: {a.rounds} kills, the last confirmed seq {last}")
     return 0 if ok else 1
 

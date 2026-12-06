@@ -10,7 +10,7 @@
 //       landed), its records and every index equal the model recomputed from SEED, every page
 //       checks out, and it writes on (a checkpoint)
 
-use alloc::collections::BTreeMap;
+use alloc::collections::{BTreeMap, BTreeSet};
 use alloc::format;
 use alloc::string::String;
 use alloc::vec::Vec;
@@ -138,6 +138,60 @@ fn ids_where(m: &BTreeMap<String, Value>, f: impl Fn(&Value) -> bool) -> Vec<Str
     m.iter().filter(|(_, v)| f(v)).map(|(k, _)| k.clone()).collect()
 }
 
+/// the indexes in `present` against the model (`when` names the moment in what is wrong)
+fn compare(s: &Store, m: &BTreeMap<String, Value>, touched: &BTreeSet<String>, present: &[String], when: &str, bad: &mut Vec<String>) {
+    let has = |n: &str| present.iter().any(|x| x == n);
+    // (an index that fails to read is a failure, never an empty result)
+    let mut same = |what: String, r: Result<Vec<(String, Value)>, StoreError>, want: Vec<String>| match r {
+        Ok(v) if v.iter().map(|(i, _)| i).eq(want.iter()) => {}
+        Ok(_) => bad.push(format!("{when}: {what}")),
+        Err(e) => bad.push(format!("{when}: {what}: {e}")),
+    };
+    let tagged = |v: &Value, tag: &str| v.get("tag").and_then(Value::as_array).is_some_and(|a| a.iter().any(|x| x.as_str() == Some(tag)));
+    if has("n") {
+        for n in 0..50u64 {
+            same(format!("index n, key {n}"), s.find("m", "n", &Key::from(n)), ids_where(m, |v| v.get("n").and_then(Value::as_u64) == Some(n)));
+        }
+    }
+    if has("tag") {
+        for t in 0..8 {
+            let tag = format!("t{t}");
+            same(format!("index tag, key {tag}"), s.find("m", "tag", &Key::from(tag.as_str())), ids_where(m, |v| tagged(v, &tag)));
+        }
+    }
+    if has("uid") {
+        for id in m.keys() {
+            same(format!("index uid, key {id}"), s.find("m", "uid", &Key::from(id.as_str())), alloc::vec![id.clone()]);
+        }
+        // the whole of uid, in key order (uid is the id): a stale key left beside a record's
+        // right one shows as one entry too many
+        same(String::from("index uid, all of it"), s.range("m", "uid", .., Order::Asc, usize::MAX), m.keys().cloned().collect());
+    }
+    // find and range read the records an index names and pass over an id without one: count_key
+    // counts the entries themselves, so one left for a deleted record shows there
+    let mut count = |what: String, r: Result<usize, StoreError>, want: usize| match r {
+        Ok(n) if n == want => {}
+        Ok(n) => bad.push(format!("{when}: {what}: {n} entries for {want}")),
+        Err(e) => bad.push(format!("{when}: {what}: {e}")),
+    };
+    if has("n") {
+        for n in 0..50u64 {
+            count(format!("index n, entries of key {n}"), s.count_key("m", "n", &Key::from(n)), m.values().filter(|v| v.get("n").and_then(Value::as_u64) == Some(n)).count());
+        }
+    }
+    if has("tag") {
+        for t in 0..8 {
+            let tag = format!("t{t}");
+            count(format!("index tag, entries of key {tag}"), s.count_key("m", "tag", &Key::from(tag.as_str())), m.values().filter(|v| tagged(v, &tag)).count());
+        }
+    }
+    if has("uid") {
+        for id in touched {
+            count(format!("index uid, entries of key {id}"), s.count_key("m", "uid", &Key::from(id.as_str())), m.contains_key(id) as usize);
+        }
+    }
+}
+
 pub fn crash_verify() -> i32 {
     let a = args_after("--ds-crash-verify");
     let (Some(dir), Some(seed), Some(last)) = (a.first(), a.get(1).and_then(|s| s.parse::<u64>().ok()), a.get(2).and_then(|s| s.parse::<u64>().ok())) else { return 2 };
@@ -156,7 +210,7 @@ pub fn crash_verify() -> i32 {
     }
     let mut m: BTreeMap<String, Value> = BTreeMap::new();
     // every id a transaction touched, the deleted ones too
-    let mut touched: alloc::collections::BTreeSet<String> = alloc::collections::BTreeSet::new();
+    let mut touched: BTreeSet<String> = BTreeSet::new();
     for k in 1..=seq {
         for (id, v) in txn(seed, k) {
             touched.insert(id.clone());
@@ -179,9 +233,6 @@ pub fn crash_verify() -> i32 {
             }
         }
     }
-    if let Err(e) = indexes(&s) {
-        bad.push(format!("indexes: {e}"));
-    }
     if s.count("m") != m.len() {
         bad.push(format!("count {} for {}", s.count("m"), m.len()));
     }
@@ -189,44 +240,15 @@ pub fn crash_verify() -> i32 {
     if list.len() != m.len() || list.iter().zip(m.iter()).any(|((a, x), (b, y))| a != b || x != y) {
         bad.push(String::from("the records differ from the model"));
     }
-    // (an index that fails to read is a failure, never an empty result)
-    let mut same = |what: String, r: Result<Vec<(String, Value)>, StoreError>, want: Vec<String>| match r {
-        Ok(v) if v.iter().map(|(i, _)| i).eq(want.iter()) => {}
-        Ok(_) => bad.push(what),
-        Err(e) => bad.push(format!("{what}: {e}")),
-    };
-    for n in 0..50u64 {
-        same(format!("index n, key {n}"), s.find("m", "n", &Key::from(n)), ids_where(&m, |v| v.get("n").and_then(Value::as_u64) == Some(n)));
+    // the stored indexes first, as the open found them (an Index::field is kept up to date
+    // without add_index): indexes() would build one with another definition anew
+    let present = s.index_names("m");
+    compare(&s, &m, &touched, &present, "stored", &mut bad);
+    if let Err(e) = indexes(&s) {
+        bad.push(format!("indexes: {e}"));
     }
-    for t in 0..8 {
-        let tag = format!("t{t}");
-        let want = ids_where(&m, |v| v.get("tag").and_then(Value::as_array).is_some_and(|a| a.iter().any(|x| x.as_str() == Some(tag.as_str()))));
-        same(format!("index tag, key {tag}"), s.find("m", "tag", &Key::from(tag.as_str())), want);
-    }
-    for id in m.keys() {
-        same(format!("index uid, key {id}"), s.find("m", "uid", &Key::from(id.as_str())), alloc::vec![id.clone()]);
-    }
-    // the whole of uid, in key order (uid is the id): a stale key left beside a record's right
-    // one shows as one entry too many
-    same(String::from("index uid, all of it"), s.range("m", "uid", .., Order::Asc, usize::MAX), m.keys().cloned().collect());
-    // find and range read the records an index names and pass over an id without one: count_key
-    // counts the entries themselves, so one left for a deleted record shows there
-    let mut count = |what: String, r: Result<usize, StoreError>, want: usize| match r {
-        Ok(n) if n == want => {}
-        Ok(n) => bad.push(format!("{what}: {n} entries for {want}")),
-        Err(e) => bad.push(format!("{what}: {e}")),
-    };
-    for n in 0..50u64 {
-        count(format!("index n, entries of key {n}"), s.count_key("m", "n", &Key::from(n)), m.values().filter(|v| v.get("n").and_then(Value::as_u64) == Some(n)).count());
-    }
-    for t in 0..8 {
-        let tag = format!("t{t}");
-        let want = m.values().filter(|v| v.get("tag").and_then(Value::as_array).is_some_and(|a| a.iter().any(|x| x.as_str() == Some(tag.as_str())))).count();
-        count(format!("index tag, entries of key {tag}"), s.count_key("m", "tag", &Key::from(tag.as_str())), want);
-    }
-    for id in &touched {
-        count(format!("index uid, entries of key {id}"), s.count_key("m", "uid", &Key::from(id.as_str())), m.contains_key(id) as usize);
-    }
+    // and all three after indexes() (tag built anew when it was gone)
+    compare(&s, &m, &touched, &s.index_names("m"), "after add_index", &mut bad);
     if let Err(e) = s.check() {
         bad.push(format!("check: {e}"));
     }

@@ -583,10 +583,13 @@ impl Pager {
                 Ok(b) => match self.parse_meta(&b) {
                     // the active slot must hold the meta page the store runs on (an older one that
                     // checks out there would be the next open's fallback without a word), the
-                    // other one no newer generation (the next open would take that)
+                    // other one no newer generation (the next open would take that) and no other
+                    // page of the same one (the open takes slot 0 of two equal generations; a
+                    // copy of the same page, as a new file and vacuum write, is fine)
                     Ok(Some(m)) => match self.active {
                         Some(a) if slot == self.slot && m != a => out.lost.push(format!("{}: meta slot {} holds generation {}, not the current {}", self.path, slot, m.generation, a.generation)),
                         Some(a) if slot != self.slot && m.generation > a.generation => out.lost.push(format!("{}: meta slot {} holds generation {}, newer than the current {}", self.path, slot, m.generation, a.generation)),
+                        Some(a) if slot != self.slot && m.generation == a.generation && m != a => out.lost.push(format!("{}: meta slot {} holds another meta page of the current generation {}", self.path, slot, a.generation)),
                         _ => {}
                     },
                     Ok(None) => out.lost.push(format!("{}: meta slot {} does not check out", self.path, slot)),

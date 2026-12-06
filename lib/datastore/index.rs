@@ -1,7 +1,9 @@
 // index -- secondary indexes of a collection: keys of a record (a field, or a function of the
 // record) -> the ids that have them.  Each index is a tree of its own in the page file
 // (btree.rs), changed by the checkpoints like the records, so it is there after an open and
-// matches the records after every crash; the changes since the last checkpoint stay in memory
+// matches the records after every crash -- an Index::by only while it is added again after
+// each open before its collection changes: a checkpoint drops one that missed changes (below),
+// and the next open finds it gone; the changes since the last checkpoint stay in memory
 // beside it (fwd, rev).  A unique index refuses a transaction that would give two records one
 // key (StoreError::Conflict) before anything is written.
 //

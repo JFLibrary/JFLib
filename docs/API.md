@@ -47211,7 +47211,9 @@ for logs that grow without bound (audit, session logs)
   write(|view, tx| { view.get(..)?; tx.put(coll, id, v); tx.delete(coll, id); Ok(()) }) -> Result<seq>
   update(coll, id, |v| ...)                                     read-modify-write in one txn
   compact() / vacuum() / check()                                checkpoint now / rewrite the
-                                page file compactly / read every page
+                                page file compactly / read the pages of the current trees,
+                                both meta slots and the free list from the disk (not the
+                                pages only the checkpoint before still holds)
   add_index(coll, name, Index::field("owner").unique()) / find / find_one / range
                                 secondary indexes (index.rs), stored; unique ones refuse a
                                 transaction that breaks them (StoreError::Conflict) -- an
@@ -47431,7 +47433,9 @@ Source: [`lib/datastore/index.rs`](../lib/datastore/index.rs)
 index -- secondary indexes of a collection: keys of a record (a field, or a function of the
 record) -> the ids that have them.  Each index is a tree of its own in the page file
 (btree.rs), changed by the checkpoints like the records, so it is there after an open and
-matches the records after every crash; the changes since the last checkpoint stay in memory
+matches the records after every crash -- an Index::by only while it is added again after
+each open before its collection changes: a checkpoint drops one that missed changes (below),
+and the next open finds it gone; the changes since the last checkpoint stay in memory
 beside it (fwd, rev).  A unique index refuses a transaction that would give two records one
 key (StoreError::Conflict) before anything is written.
 

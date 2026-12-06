@@ -13,7 +13,9 @@
 // write their meta page into both slots; a sealed store of 0.2 without a snapshot that checks
 // the key (its log checks it, the files a repair could not use are kept as .bad); check() of an
 // older meta page in the active slot; a log whose emptying after drop_index was cut off; the
-// files of 0.2 to keep, named before the conversion's meta page
+// files of 0.2 to keep, named before the conversion's meta page; check() of another meta page of
+// the current generation; a frame of the other kind in a store whose kind is known; an empty
+// collection gone from the catalog with its last index
 
 use alloc::format;
 use alloc::string::String;
@@ -71,6 +73,10 @@ pub fn run(t: &mut T) {
     check_active_slot(t);
     stale_mark(t);
     legacy_keep_after_crash(t);
+    legacy_keep_rename_fails(t);
+    same_generation_slot(t);
+    frame_kind(t);
+    empty_collection_dropped(t);
 }
 
 fn wal_of(dir: &str) -> String {
@@ -1213,4 +1219,142 @@ fn legacy_keep_after_crash(t: &mut T) {
     let files = files_of(&dir);
     t.check("legacy keep: ... and keeps the snapshot as .bad", plat::read_file(&bad).is_some_and(|b| b == snap) && !files.iter().any(|f| datastore_legacy(f)) && !has(&files, "legacy.keep"));
     rm(&dir);
+}
+
+/// the other meta slot holding another valid meta page of the current generation (here another
+/// store's): check() finds it -- the next open would take slot 0 of two equal generations (not
+/// on Windows: no other handle may write a file the store holds open)
+fn same_generation_slot(t: &mut T) {
+    if cfg!(windows) {
+        return;
+    }
+    let (dir, other) = (tmp("store3-same-generation"), tmp("store3-same-generation-other"));
+    // both: generation 1 in both slots, then generation 2 in slot 1
+    {
+        let Some(o) = opened(t, &other, Store::open_with(&other, opts())) else { return };
+        let _ = o.put("x", "other", rec(7));
+        let _ = o.compact();
+    }
+    let page = plat::read_file(&data_of(&other)).and_then(|b| b.get(4096..8192).map(Vec::from)).unwrap_or_default();
+    rm(&other);
+    let Some(s) = opened(t, &dir, Store::open_with(&dir, opts())) else { return };
+    let _ = s.put("c", "a", rec(1));
+    let _ = s.compact();
+    t.check("check from the disk: (both slots fine before)", s.check().is_ok());
+    let path = data_of(&dir);
+    let copied = page.len() == 4096 && plat::File::open(&path, plat::FO_RW).is_some_and(|f| f.write_at(0, &page) == Some(4096));
+    t.check("check from the disk: finds another meta page of the current generation", copied && matches!(s.check(), Err(StoreError::Corrupt(_))));
+    drop(s);
+    rm(&dir);
+}
+
+/// the magic of a frame changed to the other kind's (outside its digest) in a store whose meta
+/// page shows its kind: damage, not another key -- repair keeps the frames before it
+fn frame_kind(t: &mut T) {
+    let dir = tmp("store3-frame-kind");
+    {
+        let Some(s) = opened(t, &dir, Store::open_with(&dir, opts())) else { return };
+        for i in 0..3u64 {
+            let _ = s.put("c", &format!("r{i}"), rec(i));
+        }
+    }
+    // the second frame's magic: BCW1 -> BCW2
+    let wal = plat::read_file(&wal_of(&dir)).unwrap_or_default();
+    let second = wal.windows(4).enumerate().filter(|(_, w)| *w == b"BCW1").nth(1).map(|(i, _)| i);
+    let changed = second.is_some_and(|at| {
+        let mut b = wal.clone();
+        b[at + 3] = b'2';
+        plat::write_file(&wal_of(&dir), &b)
+    });
+    t.check("frame of the other kind: (changed)", changed);
+    t.check("frame of the other kind: Corrupt, not Key", matches!(Store::open_with(&dir, opts()), Err(StoreError::Corrupt(_))));
+    let s = Store::open_with(&dir, Options { repair: true, ..opts() });
+    t.check("frame of the other kind: repair keeps the frame before it", s.as_ref().is_ok_and(|s| s.count("c") == 1 && s.get("c", "r0") == Some(rec(0)) && s.recovery().repaired.is_some()));
+    drop(s);
+    rm(&dir);
+}
+
+/// collections that had an index, emptied, their index dropped: their catalog entries go too,
+/// so the catalog does not grow with every collection there ever was (pages in use against a
+/// store that never had them)
+fn empty_collection_dropped(t: &mut T) {
+    let (dir, plain) = (tmp("store3-empty-coll"), tmp("store3-empty-coll-none"));
+    let name = |i: u32| format!("a-short-lived-collection-with-a-long-name-{i:03}");
+    {
+        let Some(s) = opened(t, &dir, Store::open_with(&dir, opts())) else { return };
+        let _ = s.write(|_, tx| {
+            for i in 0..200 {
+                tx.put(&name(i), "x", rec(i as u64));
+            }
+            Ok::<(), StoreError>(())
+        });
+        for i in 0..200 {
+            let _ = s.add_index(&name(i), "n", Index::field("n"));
+        }
+        let _ = s.write(|_, tx| {
+            for i in 0..200 {
+                tx.delete(&name(i), "x");
+            }
+            Ok::<(), StoreError>(())
+        });
+        let _ = s.compact();
+        let dropped = (0..200).all(|i| s.drop_index(&name(i), "n").is_ok_and(|b| b));
+        t.check("empty collections: (indexes dropped)", dropped && s.compact().is_ok());
+    }
+    let used = |dir: &str| Store::open_with(dir, opts()).map(|s| {
+        let _ = s.compact();
+        let (pages, free) = s.pages();
+        pages - free
+    });
+    let none = {
+        let _ = Store::open_with(&plain, opts()).map(|s| s.put("other", "y", rec(1)));
+        used(&plain)
+    };
+    let (had, never) = (used(&dir).unwrap_or(u64::MAX), none.unwrap_or(0));
+    t.check(&format!("empty collections: gone from the catalog ({had} pages in use, {never} without them)"), had <= never + 1);
+    t.check("empty collections: ... and none counts", Store::open_with(&dir, opts()).is_ok_and(|s| (0..200).all(|i| s.count(&name(i)) == 0 && s.index_names(&name(i)).is_empty()) && s.check().is_ok()));
+    rm(&dir);
+    rm(&plain);
+}
+
+/// the rename of a file to keep fails at run time (and the removal of the others would work):
+/// the open succeeds, removes no file of 0.2 and keeps legacy.keep, so the next open tries again.
+/// Linux and Android only: the store's folder is made so long (PATH_MAX, 4096 with the end) that
+/// the snapshot's path fits and its .bad name is 4 bytes too long -- ENAMETOOLONG for the
+/// rename, while a delete of the snapshot would go through
+fn legacy_keep_rename_fails(t: &mut T) {
+    if !cfg!(any(target_os = "linux", target_os = "android")) {
+        return;
+    }
+    let root = tmp("store3-legacy-long");
+    let snap_name = "snap-0000000000000002.bcs";
+    // the folder: as long as the snapshot's path is 4095 bytes
+    let want = 4095 - 1 - snap_name.len();
+    let mut dir = root.clone();
+    while want - dir.len() > 256 {
+        dir = plat::fs::join(&dir, &"d".repeat(250));
+    }
+    dir = plat::fs::join(&dir, &"e".repeat(want - dir.len() - 1));
+    if dir.len() != want || !plat::fs::mkdir_private(&dir) {
+        t.check("legacy keep, rename fails: (the long folder)", false);
+        rm(&root);
+        return;
+    }
+    let mut snap = old_snapshot(2, &[("c", alloc::vec![(String::from("a"), rec(1))])]);
+    snap[1] ^= 0x10;
+    let old = plat::fs::join(&dir, snap_name);
+    // (written in place: plat::write_file goes through a longer temporary name)
+    let put = |path: &str, b: &[u8]| plat::File::open(path, plat::FO_WRITE).is_some_and(|f| f.write_at(0, b) == Some(b.len()));
+    let made = put(&old, &snap) && put(&plat::fs::join(&dir, "wal-0000000000000003.log"), &raw_frame(b"BCW1", 3, br#"[["put","c","b",{"n":2}]]"#));
+    let s = Store::open_with(&dir, Options { repair: true, ..opts() });
+    let why = match &s {
+        Ok(s) => format!("{:?}", s.recovery().repaired),
+        Err(e) => format!("{e}"),
+    };
+    t.check(&format!("legacy keep, rename fails: the conversion opens (made {made}: {why})"), made && s.as_ref().is_ok_and(|s| s.recovery().migrated && s.count("c") == 1 && s.recovery().repaired.as_deref().is_some_and(|r| r.contains("could not be renamed"))));
+    drop(s);
+    let files = files_of(&dir);
+    t.check("legacy keep, rename fails: ... removes no file of 0.2 and keeps the list", plat::read_file(&old).is_some_and(|b| b == snap) && has(&files, "wal-0000000000000003.log") && has(&files, "legacy.keep"));
+    t.check("legacy keep, rename fails: ... and the next open tries again, losing nothing", Store::open_with(&dir, opts()).is_ok_and(|s| s.count("c") == 1) && plat::read_file(&old).is_some_and(|b| b == snap) && has(&files_of(&dir), "legacy.keep"));
+    rm(&root);
 }

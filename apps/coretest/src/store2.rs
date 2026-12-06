@@ -149,7 +149,10 @@ fn model(t: &mut T, key: Option<[u8; 32]>) {
                 Ok(again) => s = again,
                 Err(e) => {
                     t.check(&format!("pages {what}: reopen ({e})"), false);
-                    rm(&dir);
+                    // (a folder another process holds is not this check's to remove)
+                    if e != StoreError::Locked {
+                        rm(&dir);
+                    }
                     return;
                 }
             }
