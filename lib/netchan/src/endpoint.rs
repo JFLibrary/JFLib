@@ -1586,6 +1586,11 @@ impl ClientCore {
     /// a packet to the server with the intro's 8 bytes; NotConnected)
     pub fn send_relayed(&mut self, intro: u64, packet: &[u8], now: u64) -> Result<(), Error> {
         let Phase::Connected { conn, max_send } = &mut self.phase else { return Err(Error::NotConnected) };
+        // (RELAYED is UDP's: a server ends a stream that carries one (Protocol); it was numbered and
+        // queued, and Ok.  CodeRabbit on #74)
+        if self.stream {
+            return Err(Error::Unsupported);
+        }
         if packet.is_empty() || packet.len() + 8 > *max_send {
             return Err(Error::Size);
         }

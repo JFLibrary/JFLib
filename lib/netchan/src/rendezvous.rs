@@ -17,7 +17,9 @@
 //    use for each other (HostCore).  WHOAMI asks the server for the address it sees (SEEN, like
 //    STUN): the NAT's mapping towards the server, which a NAT with endpoint-independent mapping
 //    also gives the peer; a symmetric one maps each destination apart, and the peer then sees
-//    another address (the punches below find it).  REGISTER tells it the peer's addresses on its LAN and
+//    another address: the punches below find it when the other side's NAT lets the first punch in
+//    (against a port-restricted or symmetric NAT it does not, and the guest goes through the
+//    rendezvous).  REGISTER tells it the peer's addresses on its LAN and
 //    the public key of the host's static key.
 // 2. The server's app decides who meets whom (a lobby) and calls ServerCore::introduce(host,
 //    guest): both get an INTRO with an id, a random punch key, the other's public and local
@@ -625,6 +627,9 @@ impl HostCore {
             p.seen.push(from);
         }
         let (host, start) = (p.host, !p.host && p.link.is_none() && !p.done);
+        // (past punch_ms the guest goes through the rendezvous, also when the punch comes before the
+        // tick that would decide it; CodeRabbit on #74)
+        let late = now.saturating_sub(p.started) >= self.cfg.punch_ms as u64 * 1000;
         if answer {
             let f = PUNCH_ANSWER | if host { PUNCH_HOST } else { 0 };
             self.send_punch(from, intro, f);
@@ -632,7 +637,9 @@ impl HostCore {
         if new {
             self.events.push_back(HostEvent::Punched { intro, addr: from });
         }
-        if start {
+        if start && late {
+            self.punch_step(intro, now);
+        } else if start {
             self.start_guest(intro, Some(from), now);
         }
     }
@@ -674,8 +681,11 @@ impl HostCore {
         // rendezvous link has ended relays nothing any more, however lately it sent (a link to the
         // peer that is up already stays: it is not an entry here; CodeRabbit on #74)
         while self.order.len() >= MAX_INTROS {
+            // (a guest's direct attempt still connecting keeps its entry: fall_back needs it when the
+            // handshake fails, unless its rendezvous link has gone too; CodeRabbit on #74)
+            let trying = |p: &Punch| !p.relayed && p.link.is_some_and(|l| self.links.get(&l).is_some_and(|k| !k.connected && matches!(k.to, Target::Udp(_))));
             let idle = self.order.iter().position(|o| {
-                self.punches.get(o).is_none_or(|p| p.last_relay == 0 || now.saturating_sub(p.last_relay) >= RELAY_IDLE_US || !self.links.contains_key(&p.via))
+                self.punches.get(o).is_none_or(|p| !self.links.contains_key(&p.via) || (!trying(p) && (p.last_relay == 0 || now.saturating_sub(p.last_relay) >= RELAY_IDLE_US)))
             });
             let Some(k) = idle else {
                 self.stats.relay_dropped += 1;
@@ -747,9 +757,6 @@ impl HostCore {
 
     // a packet for the intro's peer through the rendezvous on link `via`
     fn relay_out(&mut self, via: u32, intro: u64, data: &[u8], now: u64) {
-        if let Some(p) = self.punches.get_mut(&intro) {
-            p.last_relay = now;
-        }
         let Some(l) = self.links.get_mut(&via) else {
             self.stats.relay_dropped += 1;
             return;
@@ -758,6 +765,12 @@ impl HostCore {
             self.stats.relay_dropped += 1;
             return;
         }
+        // (busy only once a packet went: one refused by send_relayed kept the entry for RELAY_IDLE_US;
+        // CodeRabbit on #74)
+        if let Some(p) = self.punches.get_mut(&intro) {
+            p.last_relay = now;
+        }
+        let Some(l) = self.links.get_mut(&via) else { return };
         self.stats.relayed_out += 1;
         if let Target::Udp(a) = l.to {
             while let Some(b) = l.core.take_out() {

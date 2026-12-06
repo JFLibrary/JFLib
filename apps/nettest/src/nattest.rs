@@ -863,9 +863,12 @@ fn review74b(c: &mut Ctx) {
         _ => false,
     };
     w.flush();
-    let up = w.run_until(10_000, |w| met(w, h, 1));
+    // (met: the host's server took the guest and the guest's relayed link has its ACCEPT; CodeRabbit on
+    // #74: the host's side alone passed)
+    let relayed_link = |w: &World| w.events[g].iter().find_map(|e| if let HostEvent::Peer { addr: None, link, .. } = e { Some(*link) } else { None });
+    let up = w.run_until(10_000, |w| met(w, h, 1) && relayed_link(w).is_some_and(|l| link_up(w, g, l)));
     let direct = w.events[g].iter().any(|e| matches!(e, HostEvent::Peer { addr: Some(_), .. }));
-    let relayed = w.events[g].iter().any(|e| matches!(e, HostEvent::Peer { addr: None, .. }));
+    let relayed = relayed_link(&w).is_some();
     c.check(r && up && relayed && !direct, || format!("nat: no REGISTER of the host's key: met {}, relayed {}, direct {}", up, relayed, direct));
     // relayed guests at a host's server: each its own prefix of the handshake budget (32 a second,
     // a sixteenth for a prefix: twelve handshakes from 100::/64 at once went over it)
@@ -1182,6 +1185,84 @@ fn review74d(c: &mut Ctx) {
     }
     let (st, who) = (cl.state(), cl.whoami(now));
     c.check(st == State::Connected && who == Err(Error::Unsupported), || format!("nat: WHOAMI over a stream at 5 bytes: {:?}, {:?}", st, who));
+    // RELAYED over a stream: Unsupported before anything is numbered (the server ends a stream that
+    // carries one, Reason::Protocol; CodeRabbit on #74)
+    let mut cl = ClientCore::new(rv_client(), [7; 32], true);
+    let mut s = ServerCore::new(rv_server(1 << 20), [6; 32], 0);
+    s.stream_open(4, Some(SocketAddr::new(IpAddr::V4([10, 1, 1, 2]), 5000)), now);
+    cl.start(now);
+    for _ in 0..400 {
+        now += 1000;
+        while let Some(b) = cl.take_out() {
+            s.stream_message(4, &b, now);
+        }
+        while let Some(o) = s.take_out() {
+            if let Out::Send(Route::Stream(4), b) = o {
+                cl.packet(&b, now);
+            }
+        }
+        s.tick(now);
+        cl.tick(now);
+        while s.poll_event().is_some() {}
+        while cl.poll_event().is_some() {}
+        if cl.state() == State::Connected {
+            break;
+        }
+    }
+    let sent_before = cl.stats().sent;
+    let relayed = cl.send_relayed(1, &[1u8; 40], now);
+    let numbered = cl.stats().sent - sent_before;
+    c.check(cl.state() == State::Connected && relayed == Err(Error::Unsupported) && numbered == 0, || format!("nat: RELAYED over a stream: {:?}, {} packets numbered", relayed, numbered));
+    // a valid PUNCH that comes after punch_ms, before the guest's next tick: the guest goes through the
+    // rendezvous, not to a direct link (CodeRabbit on #74: on_punch skipped the deadline)
+    if let Some((mut w, h, g, intro, _)) = introduced(435, Kind::Symmetric, Kind::Symmetric, 1 << 20, 300) {
+        let hp = |w: &World| w.tap.iter().find(|t| t.0 == w.peers[h].0 && matches!(packet::parse(&t.2), Some(Packet::Punch { .. }))).map(|t| t.2.clone());
+        w.run_until(200, |w| hp(w).is_some());
+        let punch = hp(&w);
+        let before = w.events[g].iter().any(|e| matches!(e, HostEvent::Peer { intro: i, .. } if *i == intro));
+        let late = w.now + 1_000_000;
+        if let Some(b) = punch.as_ref() {
+            w.peers[g].2.datagram(SocketAddr::new(IpAddr::V4([192, 0, 2, 77]), 5555), b, late);
+        }
+        let mut evs = Vec::new();
+        while let Some(e) = w.peers[g].2.poll_event() {
+            evs.push(e);
+        }
+        let direct = evs.iter().any(|e| matches!(e, HostEvent::Peer { intro: i, addr: Some(_), .. } if *i == intro));
+        let relayed = evs.iter().any(|e| matches!(e, HostEvent::Peer { intro: i, addr: None, .. } if *i == intro));
+        c.check(punch.is_some() && !before && !direct && relayed, || format!("nat: a PUNCH after punch_ms: captured {}, a link before {}, direct {}, relayed {}", punch.is_some(), before, direct, relayed));
+    } else {
+        c.check(false, || String::from("nat: late punch: no intro"));
+    }
+    // a direct attempt still connecting keeps its intro when 64 new ones come: its handshake goes
+    // unanswered (the host's punch replayed from an address where nobody listens), and after
+    // connect_ms the guest falls back to the rendezvous (CodeRabbit on #74: the entry was pushed out,
+    // and the fallback found nothing)
+    if let Some((mut w, h, g, intro, _)) = introduced(436, Kind::Symmetric, Kind::Symmetric, 1 << 20, 3000) {
+        let x = w.peer(None, HostConfig { relay: false, ..host_cfg(3000) });
+        let (rv, now) = (w.rv, w.now);
+        let lx = w.peers[x].2.connect(rv, rv_client(), now);
+        w.flush();
+        w.run_until(500, |w| link_up(w, x, lx));
+        let hp = |w: &World| w.tap.iter().find(|t| t.0 == w.peers[h].0 && matches!(packet::parse(&t.2), Some(Packet::Punch { .. }))).map(|t| t.2.clone());
+        w.run_until(200, |w| hp(w).is_some());
+        if let Some(b) = hp(&w) {
+            let now = w.now;
+            w.peers[g].2.datagram(SocketAddr::new(IpAddr::V4([192, 0, 2, 88]), 4444), &b, now);
+            w.flush();
+        }
+        let started = w.run_until(100, |w| w.events[g].iter().any(|e| matches!(e, HostEvent::Peer { intro: i, addr: Some(_), .. } if *i == intro)));
+        let mut more = 0;
+        for _ in 0..64 {
+            let now = w.now;
+            more += matches!((w.id_of(g), w.id_of(x)), (Some(a), Some(b)) if w.server.introduce(a, b, now).is_ok()) as u32;
+        }
+        w.flush();
+        let fell = w.run_until(8000, |w| w.events[g].iter().any(|e| matches!(e, HostEvent::Peer { intro: i, addr: None, .. } if *i == intro)));
+        c.check(started && more == 64 && fell, || format!("nat: a direct attempt under 64 new intros: started {}, {} intros, fell back to the rendezvous {}", started, more, fell));
+    } else {
+        c.check(false, || String::from("nat: protected attempt: no intro"));
+    }
     // a host that may relay keeps its payload on a direct link: 1200 bytes go as one packet (the host
     // cut its server and links to 1163 when relay was on; CodeRabbit on #74)
     let whole = || {

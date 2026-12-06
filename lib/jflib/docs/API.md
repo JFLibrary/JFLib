@@ -84652,7 +84652,9 @@ The way (as ICE without its SDP, through netchan's own server):
    use for each other (HostCore).  WHOAMI asks the server for the address it sees (SEEN, like
    STUN): the NAT's mapping towards the server, which a NAT with endpoint-independent mapping
    also gives the peer; a symmetric one maps each destination apart, and the peer then sees
-   another address (the punches below find it).  REGISTER tells it the peer's addresses on its LAN and
+   another address: the punches below find it when the other side's NAT lets the first punch in
+   (against a port-restricted or symmetric NAT it does not, and the guest goes through the
+   rendezvous).  REGISTER tells it the peer's addresses on its LAN and
    the public key of the host's static key.
 2. The server's app decides who meets whom (a lobby) and calls ServerCore::introduce(host,
    guest): both get an INTRO with an id, a random punch key, the other's public and local
