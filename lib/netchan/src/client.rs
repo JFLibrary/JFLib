@@ -5,7 +5,7 @@
 //   client.send(payload) -> Result<u16, Error>    the message's sequence number
 //   client.send_reliable(message) -> Result<(), Error>    the reliable channel (ClientEvent::Reliable
 //                                           on the other side); poll() sends what is due
-//   client.state() / reliable() / max_payload() / stats() / rtt_ms() / disconnect()
+//   client.state() / reliable() / max_payload() / max_unreliable() / stats() / rtt_ms() / disconnect()
 //
 // Nothing blocks.  UDP (Windows, Linux, Apple): a thread of its own reads the socket, keeps only
 // the server's datagrams (a bounded queue) and wakes the UI (plat::wake); sends go out at once.
@@ -201,16 +201,36 @@ impl Client {
         self.core.poll_event()
     }
 
-    /// send a message -> its sequence number (Delivered / Lost name it later; Backlog: the
-    /// WebSocket has WsOptions::max_unsent bytes waiting, nothing was sent)
+    /// send a message -> its sequence number (Delivered / Lost name it later; over max_payload in
+    /// pieces up to max_unreliable(), whole or not at all: the first piece's number).  Size: empty,
+    /// or over max_unreliable() (ClientConfig::max_unreliable, 255 pieces, over a WebSocket what an
+    /// empty queue takes, endpoint::CONTROL_ROOM left free): it can never go.  Backlog: the WebSocket
+    /// has bytes waiting and the message does not fit beside them, nothing was sent; it fits an empty
+    /// queue, send it again later.  In the browser no Backlog comes: the page's WebSocket buffers what
+    /// it is given and does not say how much waits (unsent() is 0 there), so an app that sends faster
+    /// than the link carries fills the browser's memory.
+    /// NotConnected before Connected (nothing else checked: the limits come with the connection)
+    /// and after the end, also when the WebSocket has closed and poll has not reported it yet
     pub fn send(&mut self, payload: &[u8]) -> Result<u16, Error> {
-        let backlog = match &self.io {
-            Io::Ws { ws, max_unsent, .. } => ws.unsent() + payload.len() + DATA_HEADER > *max_unsent,
-            #[cfg(any(windows, target_os = "linux", target_vendor = "apple"))]
-            Io::Udp(_) => false,
-        };
-        if backlog {
-            return Err(Error::Backlog);
+        if let Io::Ws { ws, max_unsent, .. } = &self.io
+            && self.core.state() == State::Connected
+        {
+            // (before the core numbers it: flush drops what a closed WebSocket does not take, and
+            // the number was Ok for a message nobody sent; CodeRabbit on #70)
+            if ws.state() != WsState::Open {
+                return Err(Error::NotConnected);
+            }
+            // (Size before Backlog: a message that can never go is not one to send again later)
+            if payload.is_empty() || payload.len() > self.max_unreliable() {
+                return Err(Error::Size);
+            }
+            let wire = crate::frag::wire_len(payload.len(), self.core.max_payload());
+            // (room left for netchan's own packets: one of them that cannot be queued ends it.  In the
+            // browser unsent() is 0: the page's WebSocket buffers by itself and does not tell, so no
+            // Backlog comes there and a burst of pieces waits in the browser; CodeRabbit on #72)
+            if ws.unsent() + wire > crate::endpoint::stream_send_budget(*max_unsent) {
+                return Err(Error::Backlog);
+            }
         }
         let seq = self.core.send(payload, now())?;
         self.flush();
@@ -239,6 +259,18 @@ impl Client {
     /// the largest payload the server takes (0 before Connected)
     pub fn max_payload(&self) -> usize {
         self.core.max_payload()
+    }
+
+    /// the largest unreliable message send takes: one payload, more in pieces up to
+    /// ClientConfig::max_unreliable (0 before Connected)
+    pub fn max_unreliable(&self) -> usize {
+        match &self.io {
+            // (over a WebSocket also what an empty queue takes: WsOptions::max_unsent, CONTROL_ROOM
+            // left free)
+            Io::Ws { max_unsent, .. } => self.core.max_unreliable().min(crate::frag::largest_within(crate::endpoint::stream_send_budget(*max_unsent), self.core.max_payload())),
+            #[cfg(any(windows, target_os = "linux", target_vendor = "apple"))]
+            Io::Udp(_) => self.core.max_unreliable(),
+        }
     }
 
     /// the connection's counts
