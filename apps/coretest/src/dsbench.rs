@@ -71,16 +71,17 @@ pub fn bench() -> i32 {
     let o = Options { durable: false, ..Options::default() };
     if a.iter().any(|x| x == "--load") {
         let n = given.unwrap_or(1_000_000);
+        // a new or empty folder only, checked before the open (which would convert a store of
+        // 0.2 in it): records of an earlier load would stay, and this empties nothing
+        if plat::fs::read_dir(dir).is_some_and(|e| !e.is_empty()) {
+            say(&format!("ds-bench: {dir} is not empty: load into a new folder\n"));
+            return 2;
+        }
         let t0 = plat::time_us();
         let s = match Store::open_with(dir, o) {
             Ok(s) => s,
             Err(e) => return fail("open", e),
         };
-        // (records of an earlier load would stay: a new folder, which this does not empty)
-        if s.count("u") > 0 {
-            say(&format!("ds-bench: {dir} holds a store already: load into a new folder\n"));
-            return 2;
-        }
         for b in 0..n.div_ceil(1000) {
             let r = s.write(|_, tx| {
                 for i in b * 1000..((b + 1) * 1000).min(n) {
@@ -126,6 +127,11 @@ pub fn bench() -> i32 {
         hits += s.get("u", &format!("u{:08}", next(n))).is_some() as u32;
     }
     let get = ms(t1) * 1000.0 / 10_000.0;
+    // (every id of the load is there: a miss means the store is not the one loaded)
+    if hits != 10_000 {
+        say(&format!("ds-bench: {hits} of 10000 gets found their record\n"));
+        return 1;
+    }
     let t2 = plat::time_us();
     let mut found = 0;
     for _ in 0..200 {

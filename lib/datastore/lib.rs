@@ -67,7 +67,7 @@ pub use journal::Journal;
 
 use btree::{Change, Faults, Walk, MAX_KEY};
 use index::IdxState;
-use page::{Found, Pager, Ptr, PAGE, PTR};
+use page::{Claim, Found, Meta, Pager, Ptr, PAGE, PTR};
 use seal::{Keys, WAL_SEALED};
 use wal::{Scan, MAX_FRAME, WAL_MAGIC};
 
@@ -173,7 +173,7 @@ pub struct Options {
     pub repair: bool,
     /// fsync every transaction and checkpoint (off only for tests and bulk imports)
     pub durable: bool,
-    /// the pages kept in memory, in bytes
+    /// the pages kept in memory, in bytes (at least 64 pages, about 256 KiB, also for 0)
     pub cache_bytes: usize,
 }
 
@@ -1388,17 +1388,21 @@ impl Store {
         let wal_bytes = if had_wal { plat::read_file(&wal_path).ok_or_else(|| io("cannot read", &wal_path))? } else { Vec::new() };
         let (mut pager, found) = Pager::open(&data_path, keys, opts.cache_bytes, opts.durable)?;
         let mut rec = Recovery::default();
-        let mut suspect = false;
+        let mut claim = Claim::None;
+        // the newest meta page found (a first open cut off after one slot copies it), and files
+        // of 0.2 to remove once the converted store opened
+        let mut found_meta: Option<Meta> = None;
+        let mut clean_legacy = false;
         // the first frame must follow the meta page's seq, unless the store starts again from
         // the log (after a checkpoint that is any seq)
         let mut strict = true;
         let (seq, catalog) = match found {
-            Found::Meta(m, newer_damaged) => {
-                suspect = newer_damaged;
-                if legacy {
-                    // converted, and a crash took the removal of the old files
-                    remove_legacy(dir, &opts);
-                }
+            Found::Meta(m, c) => {
+                claim = c;
+                found_meta = Some(m);
+                // converted, and a crash took the removal of the old files (removed below, once
+                // the store opened)
+                clean_legacy = legacy;
                 if let Some(why) = pager.load(&m, opts.repair)? {
                     rec.repaired = Some(why);
                 }
@@ -1425,6 +1429,12 @@ impl Store {
                 // no meta page checks the key: the log must take it before anything changes
                 if let Some(why) = wal::key_check(&wal_bytes, pager.keys.as_ref()) {
                     return Err(StoreError::Key(why));
+                }
+                // wal.log first: a repair cut off below leaves a blank page file beside it, which
+                // the next open refuses instead of taking it for a new store
+                if !had_wal {
+                    plat::File::open(&wal_path, plat::FO_RW).ok_or_else(|| io("cannot create", &wal_path))?;
+                    plat::fs::sync_dir(dir);
                 }
                 if claim.is_some() || size > 2 * PAGE as u64 {
                     // the old file stays beside, under a name nothing else holds (an earlier
@@ -1497,11 +1507,26 @@ impl Store {
         // that goes on from the one before; without such a log the newer one held more (an older
         // meta page would be a silent rollback)
         // (without wal.log the first meta page of the store was cut off: nothing was committed)
+        // a newer meta page of the same seq lost after frames were written on it: they were
+        // checked against its catalog (a dropped unique index, say), which the one before does
+        // not have -- repair rebuilds the indexes from the records below
+        let lost_catalog = claim == Claim::SameSeq && !payloads.is_empty();
+        if lost_catalog && !opts.repair {
+            return Err(StoreError::Corrupt(format!("the newest meta page of {} is damaged and the log was written on it (open with repair to use the one before and build the indexes anew)", DATA_FILE)));
+        }
+        let suspect = claim == Claim::Newer;
         if suspect && payloads.is_empty() && had_wal {
             if !opts.repair {
                 return Err(StoreError::Corrupt(format!("the newest meta page of {} is damaged (open with repair to use the one before)", DATA_FILE)));
             }
             rec.repaired = Some(format!("the newest meta page of {} was damaged: the one before is used", DATA_FILE));
+        }
+        // a first open cut off after one slot (no wal.log yet): the other slot gets the same meta
+        // page before anything is written
+        if claim == Claim::Newer && !had_wal {
+            if let Some(m) = &found_meta {
+                pager.copy_meta(m)?;
+            }
         }
         let wal = plat::File::open(&wal_path, plat::FO_RW).ok_or_else(|| io("cannot open", &wal_path))?;
         // (a length that cannot be read is no empty log: the next frame would go over it)
@@ -1537,6 +1562,11 @@ impl Store {
                     found.push(d);
                 }
             }
+            if lost_catalog {
+                // the tolerant rewrite builds every index anew from the records (a unique one the
+                // log does not fit is left out and named)
+                found.push(format!("the newest meta page of {} was damaged after the log was written on it: the one before is used, the indexes are built anew", DATA_FILE));
+            }
             if !found.is_empty() {
                 let keys = st.pager.keys.clone();
                 let lost = rewrite(&mut st, dir, &opts, keys, true)?;
@@ -1550,6 +1580,10 @@ impl Store {
                 // log replayed (a store started again from the log), over a damaged slot
                 st.settle()?;
             }
+        }
+        if clean_legacy {
+            // a converted store that opened: the files of 0.2 a crash left behind go now
+            remove_legacy(dir, &opts);
         }
         Ok(Store { dir: String::from(dir), opts, st: Mutex::new(st), _lock: lock, recovery: rec })
     }
@@ -1637,7 +1671,7 @@ impl Store {
     /// meanwhile may or may not be seen, each comes at most once).  Unlike list and filter it
     /// does not leave out a damaged page: it stops with Corrupt there; f saw the records of the
     /// chunks before, not those of the chunk that holds the page.  A chunk ends after the record
-    /// that passes 4 MiB of JSON, so one record of up to 16 MiB is held at once
+    /// that passes 4 MiB of JSON: up to 4 MiB and that last record (of up to 16 MiB) at once
     pub fn scan(&self, coll: &str, from: Bound<&str>, f: impl FnMut(&str, &Value) -> bool) -> StoreResult<()> {
         scan_with(from, f, |from| self.st.lock().scan_chunk(coll, from))
     }
@@ -1745,7 +1779,8 @@ impl Store {
     }
 
     /// write the page file anew without its free pages (data.new, then renamed onto data.jfs:
-    /// a crash in between leaves the old one)
+    /// a crash in between leaves the old one; where a rename deletes the target first --
+    /// Android's documents -- only data.new, whole, which the next open takes)
     pub fn vacuum(&self) -> StoreResult<()> {
         let mut st = self.st.lock();
         st.ready()?;
@@ -1754,9 +1789,10 @@ impl Store {
         st.note(r)
     }
 
-    /// read every page from the disk (not from the cache) and check it, the meta slots, the
-    /// stored free list, the order of every tree and the counts -> Corrupt with what is wrong
-    /// (then also damage()); Io when a read failed and nothing was found damaged
+    /// read the pages of the current trees from the disk (not from the cache) and check them,
+    /// both meta slots, the stored free list, the order of every tree and the counts -> Corrupt
+    /// with what is wrong (then also damage()); Io when a read failed and nothing was found
+    /// damaged.  Pages only the checkpoint before still holds (for a repair) are not read
     pub fn check(&self) -> StoreResult<()> {
         let mut st = self.st.lock();
         st.pager.drop_cache();
@@ -1794,9 +1830,12 @@ impl Store {
     /// index the records of a collection.  The index is stored and every commit keeps it up to
     /// date; an Index::field is there after every open without add_index (again with the same
     /// definition: nothing to do), an Index::by is taken again by add_index with the same
-    /// version.  Another definition under the name builds it anew.  A unique index over records
-    /// that share a key is refused (Conflict), and from then on every transaction that would
-    /// make two share one
+    /// version -- until then it does nothing (a unique one refuses nothing: add it before the
+    /// first write).  Another definition under the name is built before it replaces the old
+    /// index (a Conflict keeps the old one -- unless it is an Index::by not added since the open
+    /// whose collection changed, which the checkpoint before the build drops).  A unique index
+    /// over records that share a key is refused (Conflict), and from then on every transaction
+    /// that would make two share one
     pub fn add_index(&self, coll: &str, name: &str, def: Index) -> StoreResult<()> {
         if coll.len() > MAX_NAME || name.len() > MAX_NAME {
             return Err(StoreError::TooLarge);
@@ -1814,7 +1853,9 @@ impl Store {
                 return Ok(());
             }
             Some((true, _)) => st.attach(coll, name, def),
-            // another definition: built anew in place of this one (which stays when it fails)
+            // another definition: built anew in place of this one (which stays when the build
+            // fails -- unless it is an Index::by not added since the open whose collection
+            // changed: the checkpoint before the build drops it, as any checkpoint would)
             Some((false, _)) | None => st.checkpoint().and_then(|_| st.build(coll, name, def)),
         };
         // (damage the build or the check read stops the commits, as any read's)

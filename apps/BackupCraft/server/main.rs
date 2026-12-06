@@ -337,10 +337,9 @@ fn serve() -> i32 {
         out(&format!("SHA-256: {}\n", pki.ca_fingerprint()));
         return 0;
     }
-    Ops::interrupt_stale(&db);
     // a damaged page found here, or a write whose outcome is unknown, would refuse every later
     // write: stop before serving
-    if let Err(e) = interrupt_sessions(&db).and_then(|_| db.writable()) {
+    if let Err(e) = Ops::interrupt_stale(&db).and_then(|_| interrupt_sessions(&db)).and_then(|_| db.writable()) {
         return fail(&format!("{} (Datenbank {}; mit --repair wird gerettet, was sich lesen lässt)", e, plat::fs::join(&data, "db")));
     }
     let ctx = Arc::new(Ctx {

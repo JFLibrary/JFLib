@@ -99,15 +99,25 @@ pub(crate) struct Meta {
 pub(crate) enum Found {
     /// no file or an empty one
     New,
-    /// the newest valid meta page; whether the other slot holds bytes that do not check out
-    /// and claim to be newer with another seq, or say nothing readable (damage, or a crash while
-    /// it was written).  An empty slot is no such thing, nor a torn meta page of a commit that
-    /// logged no frame (add_index, drop_index): it claims the seq of the one before, so falling
-    /// back loses no transaction
-    Meta(Meta, bool),
+    /// the newest valid meta page, and what the other slot says (Claim)
+    Meta(Meta, Claim),
     /// bytes but no valid meta page: the size of the file and the highest generation a slot
     /// claims (None: both slots empty -- a conversion or repair that did not finish)
     Damaged(u64, Option<u64>),
+}
+
+/// what the other meta slot says beside the newest valid one
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Claim {
+    /// nothing against it (older, or valid)
+    None,
+    /// bytes that do not check out and claim to be newer with another seq, or say nothing
+    /// readable (damage, or a crash while it was written): a fallback only where the log goes on
+    Newer,
+    /// a newer meta page of the same seq that does not check out: a commit that logged no frame
+    /// (add_index, drop_index) -- torn, nothing is lost; lost after frames were written on it,
+    /// those frames were checked against a catalog that falling back would not have
+    SameSeq,
 }
 
 fn damaged(what: String) -> StoreError {
@@ -381,7 +391,12 @@ impl Pager {
             (Some((m, slot)), _) => {
                 pg.slot = slot;
                 pg.generation = m.generation;
-                Ok((pg, Found::Meta(m, claims.is_some_and(|(g, seq)| g > m.generation && seq != Some(m.seq)))))
+                let claim = match claims {
+                    Some((g, seq)) if g > m.generation && seq == Some(m.seq) => Claim::SameSeq,
+                    Some((g, _)) if g > m.generation => Claim::Newer,
+                    _ => Claim::None,
+                };
+                Ok((pg, Found::Meta(m, claim)))
             }
             (None, Some(e)) => Err(e),
             (None, None) => Ok((pg, Found::Damaged(size, claims.map(|(g, _)| g)))),
@@ -514,6 +529,11 @@ impl Pager {
         self.slot = slot;
         self.generation = m.generation;
         Ok(())
+    }
+
+    /// write the newest meta page into the other slot too (a first open cut off after one slot)
+    pub fn copy_meta(&mut self, m: &Meta) -> StoreResult<()> {
+        self.write_meta(m)
     }
 
     /// make the file a new, empty store: generation 1, seq 0, no trees -- in both slots (slot 1

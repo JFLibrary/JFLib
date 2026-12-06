@@ -3003,7 +3003,8 @@ Crates, die einer JF-App folgen:
 - **P2** · *teilweise* (2026-11-22, U9; 2026-12-05, U27a) · `datastore`: Indizes und Verschlüsselung (U9), die
   Datensätze in einer Seitendatei auf der Platte statt im RAM (U27a). Indizes ([`datastore/index.rs`](../lib/datastore/index.rs)):
   jeder Commit hält sie aktuell, auf einem Feld (`Index::field("owner.id")`, ein Array gibt je Element einen
-  Schlüssel) oder einer Funktion des Datensatzes (`Index::by`), auf Wunsch eindeutig (`unique()`: eine
+  Schlüssel) oder einer Funktion des Datensatzes (`Index::by`; nach einem Öffnen erst, wenn `add_index` ihn
+  wieder anmeldet, also vor dem ersten Schreiben), auf Wunsch eindeutig (`unique()`: eine
   Transaktion, die das bräche, wird vor dem Schreiben abgelehnt, `StoreError::Conflict`); `find`, `find_one`,
   `range` in beide Richtungen mit Grenze, `count_key`. Schlüssel sind Strings, Wahrheitswerte und ganze Zahlen,
   genau. Verschlüsselung ([`datastore/seal.rs`](../lib/datastore/seal.rs)): `Store::open_encrypted` und
@@ -3055,7 +3056,7 @@ Crates, die einer JF-App folgen:
   nicht. Ein Meta-Write ohne Sync, ein nicht dauerhaft geleertes Log oder eine
   nach dem Umbenennen nicht wieder geöffnete Seitendatei sperren jetzt weitere Writes bis zum nächsten Öffnen
   (ohne Fehlerinjektion in `plat` nicht testbar).
-  Geprüft in `coretest --only datastore` (252, unter Wine 247: fünf Checks schreiben in eine offene Datei; ein Zufallsmodell gegen eine `BTreeMap` mit
+  Geprüft in `coretest --only datastore` (265, unter Wine 260: fünf Checks schreiben in eine offene Datei; ein Zufallsmodell gegen eine `BTreeMap` mit
   Teilen, Zusammenlegen, Überlaufseiten, kleinen Checkpoints und Wiederöffnen, im Klartext und versiegelt;
   20 000 Datensätze und einer zu 3 MiB; Meta-Slots, beschädigte und alte Seiten, Umwandlung, `vacuum`; das
   Index-Zufallsmodell über Wiederöffnen), mit `tools/ds_crash.py` (430 Kills unter Linux, im Klartext und

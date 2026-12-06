@@ -74,7 +74,9 @@ answers `StoreError::NoIndex` and a unique one refuses nothing, so add it before
 A stored `Index::by` that is not added while its collection changes is dropped at the next
 checkpoint and built anew by the next `add_index`. A new index is built in pieces, so its
 collection need not fit in memory, and `add_index` with another definition under a name builds the
-new one before it replaces the old one (a `Conflict` leaves the old one in place). `find`,
+new one before it replaces the old one (a `Conflict` leaves the old one in place -- unless it is
+an `Index::by` not added since the open whose collection changed, which the checkpoint before the
+build drops, as any checkpoint would). `find`,
 `find_one`, `range` and `count_key` read through them. `drop_index` is durable when it returns
 (with `Options::durable` off, once the system has written it).
 An index key and the id together are at most 1 KiB, the path of an `Index::field` and the version
@@ -151,7 +153,8 @@ open with `StoreError::Corrupt`, unless `Options::repair` allows cutting the log
 damaged newest meta page (or one whose generation cannot be read) is taken for a crash while it
 was written only when the log goes on from the one before, or when it claims the seq of the one
 before (a commit that logs no frame, such as `add_index` or `drop_index`, torn: no transaction is
-lost); otherwise it is `Corrupt` too (repair takes the one before, whose pages stay in the file
+lost; but lost after transactions were logged on it, it is `Corrupt`, as they were checked against
+its catalog, and repair builds the indexes anew); otherwise it is `Corrupt` too (repair takes the one before, whose pages stay in the file
 until the next checkpoint). An empty `data.jfs` beside a log is `Corrupt` as well (repair starts
 again from the log). A damaged page found
 while reading is left out by `get`, `list`, `filter` and `ids` (`scan` stops with `Corrupt`),
@@ -169,8 +172,9 @@ page was written, before the open made `wal.log` -- is made anew without a word.
 log are in the page file, so one that is cut off starts again from the same log. An open
 syncs the folder before anything is written (with `Options::durable`): a rename an earlier run
 could not make durable is durable then, and where the folder cannot be synced the store takes no
-writes. `writable()` says whether the store still takes commits. `check()` reads every page, both meta slots and the
-stored free list from the disk, `vacuum()`
+writes. `writable()` says whether the store still takes commits. `check()` reads the pages of
+the current trees, both meta slots and the stored free list from the disk (not the pages only
+the checkpoint before still holds for a repair), `vacuum()`
 writes the page file anew without its free pages, and `recovery()` reports what was found and
 repaired.
 
@@ -185,7 +189,9 @@ it tells a wrong key from damage.
 
 A store of 0.2 (snapshots `snap-*.bcs` and logs `wal-*.log`) is converted at its first open, which
 holds its records in memory once; the old files go only once the converted page file is durable
-(a conversion cut off is done again). Ids over 1000 bytes, collection names over 255 and records over
+and has opened (a conversion cut off is done again, and one that fails changes no old file). With
+`Options::durable` off nothing is synced: a power cut can then lose the old files and the
+converted ones -- convert with `durable` on, or keep a copy. Ids over 1000 bytes, collection names over 255 and records over
 16 MiB of JSON, which 0.2 allowed, stop the conversion with `StoreError::TooLarge`; an open with
 `Options::repair` converts without them and names them in `recovery()`. Version 0.2 does not read `data.jfs`: it would open the
 converted folder as an empty store and write a log of its own there, which the next open of 0.3

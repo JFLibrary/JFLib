@@ -51,8 +51,10 @@ pub(crate) fn is_legacy(name: &str) -> bool {
 
 /// remove the files of 0.2 (after they were converted) -> whether all went
 pub(crate) fn remove(dir: &str) -> bool {
+    // (a folder that cannot be listed may hold them still)
+    let Some(entries) = plat::fs::read_dir(dir) else { return false };
     let mut ok = true;
-    for e in plat::fs::read_dir(dir).unwrap_or_default() {
+    for e in entries {
         if is_legacy(&e.name) {
             ok &= plat::delete(&join(dir, &e.name));
         }
@@ -214,17 +216,14 @@ pub(crate) fn load(dir: &str, opts: &Options, keys: Option<&Keys>) -> StoreResul
         match scan {
             Scan::Clean => {}
             Scan::Key(why) => return Err(StoreError::Key(why)),
+            // (nothing is cut or deleted here: the conversion removes the old files once it is
+            // done, and one that fails leaves them as they were for the next try)
             Scan::Torn(at) if is_last => {
-                wal::cut(&path, at)?;
                 rec.truncated_bytes = bytes.len() as u64 - at;
             }
             Scan::Torn(at) | Scan::Damaged(at, _) if opts.repair => {
-                wal::cut(&path, at)?;
                 rec.repaired = Some(format!("{} cut at {}", wal_name(w), at));
-                // later logs depend on the lost frames
-                for &later in &wals[k + 1..] {
-                    plat::delete(&join(dir, &wal_name(later)));
-                }
+                // later logs depend on the lost frames: they are left out
                 break;
             }
             Scan::Torn(at) => return Err(StoreError::Corrupt(format!("{}: incomplete frame at {} before later logs", wal_name(w), at))),

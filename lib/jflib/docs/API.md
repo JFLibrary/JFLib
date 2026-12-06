@@ -46995,7 +46995,7 @@ open).
     named in Recovery::repaired.
     Keep a copy of the folder before a repair
   - `durable: bool` -- fsync every transaction and checkpoint (off only for tests and bulk imports)
-  - `cache_bytes: usize` -- the pages kept in memory, in bytes
+  - `cache_bytes: usize` -- the pages kept in memory, in bytes (at least 64 pages, about 256 KiB, also for 0)
 
 - **`struct Recovery`**
   what open() found
@@ -47075,7 +47075,7 @@ open).
   meanwhile may or may not be seen, each comes at most once).  Unlike list and filter it
   does not leave out a damaged page: it stops with Corrupt there; f saw the records of the
   chunks before, not those of the chunk that holds the page.  A chunk ends after the record
-  that passes 4 MiB of JSON, so one record of up to 16 MiB is held at once
+  that passes 4 MiB of JSON: up to 4 MiB and that last record (of up to 16 MiB) at once
 - **`fn write<E: From<StoreError>>(&self, f: impl FnOnce(&View<'_>, &mut Tx) -> Result<(), E>) -> Result<u64, E>`**
   run a transaction: the changes `f` records become durable and visible together (f sees
   the records as they are before it; nothing is written when it returns Err or records
@@ -47090,11 +47090,13 @@ open).
   write a checkpoint now: the changes into the page file, the log emptied
 - **`fn vacuum(&self) -> StoreResult<()>`**
   write the page file anew without its free pages (data.new, then renamed onto data.jfs:
-  a crash in between leaves the old one)
+  a crash in between leaves the old one; where a rename deletes the target first --
+  Android's documents -- only data.new, whole, which the next open takes)
 - **`fn check(&self) -> StoreResult<()>`**
-  read every page from the disk (not from the cache) and check it, the meta slots, the
-  stored free list, the order of every tree and the counts -> Corrupt with what is wrong
-  (then also damage()); Io when a read failed and nothing was found damaged
+  read the pages of the current trees from the disk (not from the cache) and check them,
+  both meta slots, the stored free list, the order of every tree and the counts -> Corrupt
+  with what is wrong (then also damage()); Io when a read failed and nothing was found
+  damaged.  Pages only the checkpoint before still holds (for a repair) are not read
 - **`fn rekey(&self, key: Option<&[u8; 32]>) -> StoreResult<()>`**
   encrypt the store with `key`, change its key, or (None) keep it in the clear again: the
   page file written anew under the new key (data.new, renamed onto data.jfs), the log
@@ -47107,9 +47109,12 @@ open).
   index the records of a collection.  The index is stored and every commit keeps it up to
   date; an Index::field is there after every open without add_index (again with the same
   definition: nothing to do), an Index::by is taken again by add_index with the same
-  version.  Another definition under the name builds it anew.  A unique index over records
-  that share a key is refused (Conflict), and from then on every transaction that would
-  make two share one
+  version -- until then it does nothing (a unique one refuses nothing: add it before the
+  first write).  Another definition under the name is built before it replaces the old
+  index (a Conflict keeps the old one -- unless it is an Index::by not added since the open
+  whose collection changed, which the checkpoint before the build drops).  A unique index
+  over records that share a key is refused (Conflict), and from then on every transaction
+  that would make two share one
 - **`fn drop_index(&self, coll: &str, name: &str) -> StoreResult<bool>`**
   remove an index -> whether there was one.  It is durable when this returns (a commit of
   its own, after a checkpoint; with Options::durable off only once the system wrote it): a

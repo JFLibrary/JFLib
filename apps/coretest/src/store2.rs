@@ -315,21 +315,27 @@ fn damaged(t: &mut T) {
     let mut b = plat::read_file(&path).unwrap_or_default();
     b[at + 100] ^= 0x01;
     let _ = plat::write_file(&path, &b);
+    // what can be read before the repair: the repair keeps exactly that
+    let readable;
     {
         let Ok(s) = Store::open_with(&dir, opts()) else {
             t.check("damaged: opens (the page is read later)", false);
             rm(&dir);
             return;
         };
+        readable = s.list("m");
         t.check("damaged: check finds it", matches!(s.check(), Err(StoreError::Corrupt(_))) && s.damage().is_some());
         t.check("damaged: the readers leave it out", s.get("m", "r150").is_none() && s.list("m").len() < 300 && s.get("m", "r000").is_some());
         t.check("damaged: commits are refused", matches!(s.put("m", "new", rec(1)), Err(StoreError::Corrupt(_))));
     }
     let s = Store::open_with(&dir, Options { repair: true, ..opts() });
     let n = s.as_ref().map_or(0, |s| s.count("m"));
-    t.check(&format!("damaged: repair saves the rest ({n} of 300)"), s.as_ref().is_ok_and(|s| s.recovery().repaired.is_some() && n > 250 && n < 300 && s.check().is_ok() && s.list("m").len() == n && s.put("m", "new", rec(1)).is_ok()));
+    t.check(&format!("damaged: repair saves the rest ({n} of 300)"), s.as_ref().is_ok_and(|s| s.recovery().repaired.is_some() && n > 250 && n < 300 && s.check().is_ok() && s.list("m") == readable && s.put("m", "new", rec(1)).is_ok()));
     drop(s);
-    t.check("damaged: ... and opens as it was saved", Store::open_with(&dir, opts()).is_ok_and(|s| s.count("m") == n + 1 && s.check().is_ok()));
+    let mut saved = readable.clone();
+    saved.push((String::from("new"), rec(1)));
+    saved.sort_by(|a, b| a.0.cmp(&b.0));
+    t.check("damaged: ... and opens as it was saved", Store::open_with(&dir, opts()).is_ok_and(|s| s.list("m") == saved && s.check().is_ok()));
     rm(&dir);
 }
 
@@ -543,11 +549,14 @@ fn view(t: &mut T) {
         Ok::<(), StoreError>(())
     });
     t.check("view: the records before the transaction", r.is_ok() && seen.iter().all(|&x| x) && s.get("c", "a").is_none() && s.get("c", "c") == Some(rec(3)));
-    let e = s.write(|view, _| {
+    // (a change recorded before the error is not written)
+    let seq = s.seq();
+    let e = s.write(|view, tx| {
+        tx.put("c", "pending", rec(9));
         view.find("c", "nope", &Key::from(1u64))?;
         Ok::<(), StoreError>(())
     });
-    t.check("view: its errors end the transaction", matches!(e, Err(StoreError::NoIndex(_))));
+    t.check("view: its errors end the transaction", matches!(e, Err(StoreError::NoIndex(_))) && s.get("c", "pending").is_none() && s.seq() == seq);
     // Store::scan lets go of the lock between its chunks: its callback may use the store
     let _ = s.write(|_, tx| {
         for i in 0..1000u64 {
