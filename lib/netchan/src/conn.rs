@@ -13,6 +13,10 @@
 //   conn.write_reliable(now, room, &mut out) -> seq    RELIABLE packets of the chunks due,
 //   conn.on_reliable(seq, ack, bits, payload, now)     what came (Event::Reliable: whole
 //                                                      messages in order); with_reliable(Limits)
+//   conn.write_fragments(message, room, now, &mut out)  an unreliable message over one payload as
+//   conn.on_fragment(seq, ack, bits, payload, now)     FRAGMENT packets (frag.rs) -> the first's
+//                                                      seq; what came (Event::Message once whole);
+//                                                      with_fragments(max), expire_fragments(now)
 //
 // Every DATA packet has its own sequence number (u16, wrapping) and acknowledges the newest
 // number received plus the 32 before it as bits.  Unreliable (UDP): packets may come late, twice
@@ -32,13 +36,26 @@
 // receive window above then drops a replayed packet as a duplicate or stale: only after the tag.
 // RELIABLE packets take numbers and acks from the same sequence as DATA; their Delivered and
 // Lost come as events like those of keep-alives, and tell the reliable sender which chunks the
-// peer has.
+// peer has.  FRAGMENT packets too, but the pieces of one message are one send: the message gets one
+// event under the number of its first piece, Delivered once every piece is, Lost as soon as this
+// side counts any piece lost (and nothing after it), none for the other pieces' numbers.  Delivered
+// says every piece was acknowledged, or over a reliable transport decided as delivered by a full
+// window (below); the peer's reassembly may still have dropped the message for its limits (frag.rs,
+// Stats::fragments_dropped on that side).  A connection that ends (Disconnected)
+// ends what is still open without an event of its own, a single packet as a message in pieces.
+// Delivered and Lost are this side's decision from the acks, not a receipt: a packet still open when
+// its slot is written again (a whole WINDOW without an answer) is decided then, delivered over a
+// reliable transport (the stream carries it unless the connection ends), lost over UDP; and over UDP
+// Lost can name a packet that arrived but whose acks were lost.
 
 use alloc::collections::VecDeque;
 use alloc::vec;
 use alloc::vec::Vec;
 
-use crate::packet::{seq_newer, Packet, DATA_HEADER, DISCONNECT_HEADER, TAG};
+use alloc::collections::BTreeMap;
+
+use crate::frag::{self, Reassembly, FRAG_HEAD};
+use crate::packet::{seq_newer, Packet, DATA_HEADER, DISCONNECT_HEADER, KIND_DATA, KIND_FRAGMENT, KIND_RELIABLE, TAG};
 use crate::reliable::{self, Limits, Receiver, Sender};
 use crate::seal::{self, Keys};
 use crate::Error;
@@ -69,13 +86,16 @@ pub struct Settings {
 /// what a connection counted
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct Stats {
-    /// DATA packets sent (keep-alives included)
+    /// packets sent with a number: DATA (keep-alives included), RELIABLE and every FRAGMENT piece
+    /// (a message in pieces counts each; delivered and lost count it once: not a ratio of these)
     pub sent: u64,
-    /// DATA packets taken in (duplicates and stale ones not counted)
+    /// packets taken in (duplicates and stale ones not counted), every piece too
     pub received: u64,
-    /// sent packets an ack named
+    /// sent packets an ack named, over a reliable transport also those a whole window passed
+    /// without an answer (a message in pieces: once, when every piece is)
     pub delivered: u64,
-    /// sent packets the acks passed by
+    /// sent packets the acks passed by, over UDP also those a whole window passed without an answer
+    /// (a message in pieces: once, as soon as any piece is counted lost)
     pub lost: u64,
     /// packets that came a second time
     pub duplicates: u64,
@@ -86,14 +106,23 @@ pub struct Stats {
     /// sealed packets with this connection's token whose tag did not check (forged or damaged;
     /// nothing else was done with them)
     pub forged: u64,
-    /// bytes of DATA packets sent (headers included)
+    /// bytes of numbered packets sent: DATA, RELIABLE and FRAGMENT (headers and seal included)
     pub bytes_sent: u64,
-    /// bytes of DATA packets taken in (headers included)
+    /// bytes of numbered packets taken in: DATA, RELIABLE and FRAGMENT (headers and seal included)
     pub bytes_received: u64,
     /// chunks of the reliable channel sent again (UDP: lost, or no ack within the timeout)
     pub resent: u64,
     /// bytes of reliable messages the peer does not have yet
     pub reliable_queued: u64,
+    /// unreliable messages sent in pieces (FRAGMENT)
+    pub fragmented: u64,
+    /// unreliable messages of the peer put together from pieces
+    pub reassembled: u64,
+    /// unreliable messages of the peer dropped before they were whole: a piece did not come in
+    /// time, newer ones needed the room, or the message was over max_unreliable
+    pub fragments_dropped: u64,
+    /// bytes of pieces held now for messages under way
+    pub reassembly_bytes: u64,
     /// the smoothed round-trip time (0 before the first sample)
     pub rtt_ms: f32,
     /// its variation
@@ -108,9 +137,11 @@ pub enum Event {
     Message { seq: u16, data: Vec<u8> },
     /// a message of the peer's reliable channel, whole and in order
     Reliable(Vec<u8>),
-    /// the peer has a packet this side sent
+    /// this side counts a packet delivered: an ack named it (over a reliable transport also: a
+    /// whole window went without an answer)
     Delivered(u16),
-    /// the peer's acks passed this packet by
+    /// this side counts a packet lost: the peer's acks passed it by, or over UDP a whole window went
+    /// without an answer (it may still have arrived)
     Lost(u16),
 }
 
@@ -155,6 +186,15 @@ const EMPTY: u8 = 0;
 const WAITING: u8 = 1;
 const DONE: u8 = 2;
 
+/// the unreliable messages of the reassembly's default (max_unreliable of the configs)
+pub const MAX_UNRELIABLE: usize = 64 * 1024;
+
+// a message sent in pieces: the pieces not decided yet, whether one was lost (its event went)
+struct Group {
+    open: u16,
+    lost: bool,
+}
+
 /// the state of one connection (see the top of this file)
 pub struct Conn {
     token: u32,
@@ -169,6 +209,9 @@ pub struct Conn {
     sent_seq: Vec<u16>,
     sent_time: Vec<u64>,
     sent_state: Vec<u8>,
+    // the first piece's number of a FRAGMENT packet sent (None: a packet of its own)
+    sent_group: Vec<Option<u16>>,
+    groups: BTreeMap<u16, Group>,
     // the oldest sent number whose fate is open
     oldest: u16,
     recv_seq: Vec<u16>,
@@ -190,6 +233,7 @@ pub struct Conn {
     events: VecDeque<Event>,
     rel_tx: Sender,
     rel_rx: Receiver,
+    frag_rx: Reassembly,
 }
 
 impl Conn {
@@ -206,6 +250,8 @@ impl Conn {
             sent_seq: vec![0; WINDOW],
             sent_time: vec![0; WINDOW],
             sent_state: vec![EMPTY; WINDOW],
+            sent_group: vec![None; WINDOW],
+            groups: BTreeMap::new(),
             oldest: 0,
             recv_seq: vec![0; WINDOW],
             recv_have: vec![false; WINDOW],
@@ -224,7 +270,15 @@ impl Conn {
             events: VecDeque::new(),
             rel_tx: Sender::new(Limits::default(), now_us),
             rel_rx: Receiver::new(Limits::default().max_message),
+            frag_rx: Reassembly::new(MAX_UNRELIABLE).on_stream(reliable),
         }
+    }
+
+    /// unreliable messages of the peer up to `max` bytes put together from pieces (instead of
+    /// MAX_UNRELIABLE; 0: none, every piece is dropped)
+    pub fn with_fragments(mut self, max: usize) -> Conn {
+        self.frag_rx = Reassembly::new(max).on_stream(self.reliable);
+        self
     }
 
     /// the reliable channel with these limits (instead of Limits::default())
@@ -317,11 +371,54 @@ impl Conn {
     /// append a DATA packet with `payload` (empty: a keep-alive), sealed if the connection is
     /// -> its sequence number
     pub fn write_data(&mut self, payload: &[u8], now: u64, out: &mut Vec<u8>) -> u16 {
-        self.write_packet(false, payload, now, out)
+        self.write_packet(KIND_DATA, payload, None, now, out)
     }
 
-    // the fate of a packet this side sent: the event, and the reliable chunks it carried
-    fn decide(&mut self, seq: u16, delivered: bool) {
+    /// an unreliable message over one payload as FRAGMENT packets of at most `room` bytes of
+    /// payload, one datagram each in `out`, sealed if the connection is -> the sequence number of
+    /// the first piece (Delivered / Lost name it once for the whole message).  None: it fits one
+    /// packet or needs more than frag::MAX_PIECES (nothing written)
+    pub fn write_fragments(&mut self, msg: &[u8], room: usize, now: u64, out: &mut Vec<Vec<u8>>) -> Option<u16> {
+        let count = frag::pieces(msg.len(), room)?;
+        let first = self.next_seq;
+        // (every slot is decided before it is used again, so no group of 65536 numbers ago is open)
+        self.groups.insert(first, Group { open: count as u16, lost: false });
+        let mut payload = Vec::with_capacity(room);
+        for (i, piece) in msg.chunks(room - FRAG_HEAD).enumerate() {
+            payload.clear();
+            payload.push(i as u8);
+            payload.push(count as u8);
+            payload.extend_from_slice(piece);
+            let mut b = Vec::with_capacity(DATA_HEADER + payload.len() + TAG);
+            self.write_packet(KIND_FRAGMENT, &payload, Some(first), now, &mut b);
+            out.push(b);
+        }
+        self.stats.fragmented += 1;
+        Some(first)
+    }
+
+    // the fate of the packet in slot k: the event, and the reliable chunks it carried; a piece of a
+    // message counts towards the message's one event
+    fn decide(&mut self, k: usize, delivered: bool) {
+        let seq = self.sent_seq[k];
+        if let Some(first) = self.sent_group[k] {
+            let Some(g) = self.groups.get_mut(&first) else { return };
+            g.open = g.open.saturating_sub(1);
+            if !delivered && !g.lost {
+                g.lost = true;
+                self.stats.lost += 1;
+                self.events.push_back(Event::Lost(first));
+            }
+            if g.open == 0 {
+                let lost = g.lost;
+                self.groups.remove(&first);
+                if !lost {
+                    self.stats.delivered += 1;
+                    self.events.push_back(Event::Delivered(first));
+                }
+            }
+            return;
+        }
         if delivered {
             self.stats.delivered += 1;
             self.events.push_back(Event::Delivered(seq));
@@ -333,16 +430,17 @@ impl Conn {
         }
     }
 
-    // a DATA or RELIABLE packet with the next number and the acks
-    fn write_packet(&mut self, reliable: bool, payload: &[u8], now: u64, out: &mut Vec<u8>) -> u16 {
+    // a DATA, RELIABLE or FRAGMENT packet (KIND_*) with the next number and the acks; `group`: the
+    // first piece's number of a FRAGMENT
+    fn write_packet(&mut self, kind: u8, payload: &[u8], group: Option<u16>, now: u64, out: &mut Vec<u8>) -> u16 {
         let (pn, seq) = self.take_pn();
         let k = seq as usize % WINDOW;
         if self.sent_state[k] == WAITING {
             // a whole window without an answer: decided now
-            let old = self.sent_seq[k];
             self.sent_state[k] = DONE;
-            self.decide(old, self.reliable);
+            self.decide(k, self.reliable);
         }
+        self.sent_group[k] = group;
         self.sent_seq[k] = seq;
         self.sent_time[k] = now;
         self.sent_state[k] = WAITING;
@@ -350,7 +448,11 @@ impl Conn {
         let (ack, bits) = self.ack_fields();
         let before = out.len();
         let token = self.token;
-        let p = if reliable { Packet::Reliable { token, seq, ack, bits, payload } } else { Packet::Data { token, seq, ack, bits, payload } };
+        let p = match kind {
+            KIND_RELIABLE => Packet::Reliable { token, seq, ack, bits, payload },
+            KIND_FRAGMENT => Packet::Fragment { token, seq, ack, bits, payload },
+            _ => Packet::Data { token, seq, ack, bits, payload },
+        };
         p.write(out, false);
         self.seal_tail(pn, out, before, DATA_HEADER);
         self.last_send_us = now;
@@ -402,7 +504,7 @@ impl Conn {
         if ids.is_empty() {
             return None;
         }
-        let seq = self.write_packet(true, &payload, now, out);
+        let seq = self.write_packet(KIND_RELIABLE, &payload, None, now, out);
         self.rel_tx.sent(seq, ids);
         Some(seq)
     }
@@ -438,6 +540,33 @@ impl Conn {
         true
     }
 
+    /// a FRAGMENT packet of the peer (its token checked, opened) -> false when its head breaks the
+    /// protocol (malformed, a count that differs from the message's other pieces, also in a copy
+    /// the receive window drops while the message is still known: under way, or remembered as
+    /// dropped; a message already handed out is not remembered): the caller ends the connection.  The message comes as
+    /// Event::Message under its first piece's number once every piece is there
+    pub fn on_fragment(&mut self, seq: u16, ack: u16, bits: u32, payload: &[u8], now: u64) -> bool {
+        if frag::header(payload).is_none() {
+            return false;
+        }
+        if !self.take_in(seq, ack, bits, payload.len(), now) {
+            return self.frag_rx.check_copy(seq, payload, self.latest, now).is_ok();
+        }
+        match self.frag_rx.take(seq, payload, self.latest, now) {
+            Err(()) => false,
+            Ok(Some((first, data))) => {
+                self.events.push_back(Event::Message { seq: first, data });
+                true
+            }
+            Ok(None) => true,
+        }
+    }
+
+    /// drop the peer's messages under way that waited too long for a piece (frag::FRAG_TIMEOUT_US)
+    pub fn expire_fragments(&mut self, now: u64) {
+        self.frag_rx.expire(self.latest, now);
+    }
+
     // a packet of the peer into the receive window and its acks -> whether it was new
     fn take_in(&mut self, seq: u16, ack: u16, bits: u32, payload_len: usize, now: u64) -> bool {
         let k = seq as usize % WINDOW;
@@ -452,6 +581,9 @@ impl Conn {
                     }
                 }
                 self.latest = seq;
+                // (pieces under way whose first number the window passed go now, before a new message
+                // with the same first number can meet them after the numbers wrapped)
+                self.frag_rx.expire(self.latest, now);
             } else {
                 let age = self.latest.wrapping_sub(seq) as usize;
                 if age >= WINDOW {
@@ -486,7 +618,7 @@ impl Conn {
     fn deliver(&mut self, k: usize) {
         if self.sent_state[k] == WAITING {
             self.sent_state[k] = DONE;
-            self.decide(self.sent_seq[k], true);
+            self.decide(k, true);
         }
     }
 
@@ -520,7 +652,7 @@ impl Conn {
             let k = self.oldest as usize % WINDOW;
             if self.sent_state[k] == WAITING && self.sent_seq[k] == self.oldest {
                 self.sent_state[k] = DONE;
-                self.decide(self.oldest, self.reliable);
+                self.decide(k, self.reliable);
             }
             self.oldest = self.oldest.wrapping_add(1);
         }
@@ -569,7 +701,14 @@ impl Conn {
 
     /// what the connection counted
     pub fn stats(&self) -> Stats {
-        Stats { resent: self.rel_tx.resent, reliable_queued: self.rel_tx.queued() as u64, ..self.stats }
+        Stats {
+            resent: self.rel_tx.resent,
+            reliable_queued: self.rel_tx.queued() as u64,
+            reassembled: self.frag_rx.completed,
+            fragments_dropped: self.frag_rx.dropped,
+            reassembly_bytes: self.frag_rx.bytes() as u64,
+            ..self.stats
+        }
     }
 
     /// the smoothed round-trip time in ms (0 before the first ack)
