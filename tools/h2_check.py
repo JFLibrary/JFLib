@@ -265,8 +265,14 @@ def hpack_side(t, tmp):
 
 
 def docker(args):
-    """docker, directly or through sg docker while the group is not active in this session"""
-    if subprocess.run(["docker", "info"], capture_output=True).returncode == 0:
+    """docker, directly or through sg docker while the group is not active in this session; a
+    daemon that does not answer `docker info` within 20 s is an error of the setup (status 125),
+    not a wait without end"""
+    try:
+        direct = subprocess.run(["docker", "info"], capture_output=True, timeout=20).returncode == 0
+    except subprocess.TimeoutExpired:
+        return subprocess.CompletedProcess(["docker"] + args, 125, "", "docker info: no answer within 20 s")
+    if direct:
         return subprocess.run(["docker"] + args, capture_output=True, text=True, timeout=600)
     return subprocess.run(["sg", "docker", "-c", " ".join(["docker"] + args)], capture_output=True, text=True, timeout=600)
 

@@ -431,7 +431,8 @@ impl H2Client {
 
     /// the answer's head (1xx skipped); Err with true: it may go again -- the server refused the
     /// stream (REFUSED_STREAM, its GOAWAY: not processed), or the connection ended before any
-    /// answer (processed or not, nobody knows: only an idempotent request should go again)
+    /// answer, a 1xx included (processed or not, nobody knows: only an idempotent request should
+    /// go again)
     pub fn head(&self, id: u32, deadline: Option<u64>) -> Result<(u16, Headers), (HttpError, bool)> {
         let quiet = self.timeout_of(id);
         let (r, mut st) = match self.wait(deadline, quiet, &|st| H2Client::seen(st, id), &mut |st| st.rx.get(&id).is_none_or(|r| r.head.is_some() || r.reset.is_some())) {
@@ -452,8 +453,9 @@ impl H2Client {
         }
         match r {
             // the connection ended before any answer (a shared one the server closed): as
-            // HTTP/1.1's kept connection, the request may go again
-            Err(e) => Err((e, true)),
+            // HTTP/1.1's kept connection, the request may go again -- not after a 1xx (the
+            // request reached the server, as HTTP/1.1's read_head judges it)
+            Err(e) => Err((e, rx.interim == 0)),
             Ok(()) => Err((HttpError::Bad, false)),
         }
     }
@@ -819,6 +821,9 @@ fn answer(srv: &mut Srv, stream: u32, r: Incoming, peer: SocketAddr, id: &Option
     let req = Request { method: String::from(method), target: String::from(target), headers, body: r.body, peer: Some(peer), client_id: id.clone() };
     let t0 = plat::time_us();
     let resp = handler(&req);
+    // the request body goes now: drain_to may read further requests while the answer goes,
+    // and srv.buffered no longer counts this one
+    drop(req);
     srv.pause(plat::time_us() - t0);
     let head = method == "HEAD";
     let Response { status, mut headers, body } = resp;

@@ -386,6 +386,8 @@ pub struct Conn {
     /// and no writer will send for them; at the front a reader sends them, behind a writer's
     /// records that writer's flush does
     pub(crate) owed: Option<(usize, usize)>,
+    /// the bytes taken out of `out` so far (TlsStream: where a writer's records end)
+    taken: u64,
     plain: Vec<u8>,
     rd: Option<Cipher>,
     wr: Option<Cipher>,
@@ -535,6 +537,7 @@ impl Conn {
             hs: Vec::new(),
             out: Vec::new(),
             owed: None,
+            taken: 0,
             plain: Vec::new(),
             rd: None,
             wr: None,
@@ -813,7 +816,18 @@ impl Conn {
 
     pub fn take_out(&mut self) -> Vec<u8> {
         self.owed = None;
+        self.taken += self.out.len() as u64;
         core::mem::take(&mut self.out)
+    }
+
+    /// the bytes taken out so far, and with what is sealed and waits: where the records sealed
+    /// so far end in the stream of all
+    pub(crate) fn taken(&self) -> u64 {
+        self.taken
+    }
+
+    pub(crate) fn sealed_end(&self) -> u64 {
+        self.taken + self.out.len() as u64
     }
 
     /// a read sealed out[before..] (a KeyUpdate's answer, an alert): owed to the peer.  Right
@@ -836,6 +850,7 @@ impl Conn {
         let n = n.min(self.out.len());
         let rest = self.out.split_off(n);
         self.owed = None;
+        self.taken += n as u64;
         core::mem::replace(&mut self.out, rest)
     }
 

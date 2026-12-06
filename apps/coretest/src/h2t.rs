@@ -741,6 +741,16 @@ fn h2_refusals(t: &mut T) {
     s.push(&fr(h2::PRIORITY, 0, 9, &[0, 0, 0, 0]));
     let out = s.take_out();
     t.eq("PRIORITY of 4 bytes: RST_STREAM FRAME_SIZE_ERROR on the open stream, nothing on an idle one, no GOAWAY", (codes(&out, h2::RST_STREAM), codes(&out, h2::GOAWAY), s.dead()), (alloc::vec![h2::FRAME_SIZE_ERROR], Vec::new(), false));
+    // PRIORITY on itself: a stream error on an open stream; an idle one takes no RST_STREAM, the
+    // connection's error then
+    let mut s = raw_server(Config::default());
+    s.push(&fr(h2::HEADERS, h2::END_HEADERS, 1, &block(&mut Encoder::new(), &req("POST", "/"))));
+    let _ = s.take_out();
+    s.push(&fr(h2::PRIORITY, 0, 1, &[0, 0, 0, 1, 16]));
+    let open = codes(&s.take_out(), h2::RST_STREAM);
+    s.push(&fr(h2::PRIORITY, 0, 9, &[0, 0, 0, 9, 16]));
+    let out = s.take_out();
+    t.eq("PRIORITY on itself: RST_STREAM PROTOCOL_ERROR on the open stream, GOAWAY PROTOCOL_ERROR for an idle one (no RST_STREAM)", (open, codes(&out, h2::RST_STREAM), codes(&out, h2::GOAWAY)), (alloc::vec![h2::PROTOCOL_ERROR], Vec::new(), alloc::vec![h2::PROTOCOL_ERROR]));
     let mut s = Conn::server(Config::default());
     s.push(b"GET / HTTP/1.1\r\nHost: x\r\n\r\n");
     t.eq("HTTP/1.1 instead of the preface: PROTOCOL_ERROR", codes(&s.take_out(), h2::GOAWAY), alloc::vec![h2::PROTOCOL_ERROR]);
@@ -945,6 +955,11 @@ fn h2_fields(t: &mut T) {
         t.check(&format!("an https :path with {what} ({path})"), f(&[(":method", "GET"), (":scheme", "https"), (":authority", "a"), (":path", path)], Kind::Request));
     }
     t.eq("https with host alone", h2::check_fields(&fields(&[(":method", "GET"), (":scheme", "https"), (":path", "/"), ("host", "a")]), Kind::Request), None);
+    t.check("a :method that is not a token (G ET)", f(&[(":method", "G ET"), (":scheme", "https"), (":authority", "a"), (":path", "/")], Kind::Request));
+    t.eq("an extension method, its case kept (PROPFIND)", h2::check_fields(&fields(&[(":method", "PROPFIND"), (":scheme", "https"), (":authority", "a"), (":path", "/")]), Kind::Request), None);
+    t.eq("host and :authority the same once normalized (the host's case, https's port 443 written)", h2::check_fields(&fields(&[(":method", "GET"), (":scheme", "https"), (":authority", "Example.com"), (":path", "/"), ("host", "example.com:443")]), Kind::Request), None);
+    t.check("host and :authority of other hosts", f(&[(":method", "GET"), (":scheme", "https"), (":authority", "a.example"), (":path", "/"), ("host", "b.example")], Kind::Request));
+    t.check("host and :authority of other ports", f(&[(":method", "GET"), (":scheme", "https"), (":authority", "a.example:8443"), (":path", "/"), ("host", "a.example")], Kind::Request));
     let connect = netio::h2::request_fields("CONNECT", "https", "proxy.example", "target.example:443", &netio::http::Headers::new());
     t.eq("netio's CONNECT: :method and :authority alone (the target's authority)", show(&connect), String::from(":method: CONNECT, :authority: target.example:443"));
     t.check("te: trailers in trailers", f(&[("te", "trailers")], Kind::Trailers));
@@ -1062,7 +1077,7 @@ fn hpack_encoder(t: &mut T) {
     let mut out = Vec::new();
     e.encode(&[Field::secret(b"authorization", b"Bearer abc"), Field::secret(b"x-key", b"k")], &mut out);
     t.eq("a secret: a literal never indexed (0001)", out.first().map(|b| b & 0xf0), Some(0x10));
-    t.eq("... read back as one", d.decode(&out).map(|f| f.iter().all(|x| x.never_index)), Ok(true));
+    t.eq("... read back as one: both fields, never indexed", d.decode(&out), Ok(alloc::vec![Field::secret(b"authorization", b"Bearer abc"), Field::secret(b"x-key", b"k")]));
     let mut again = Vec::new();
     e.encode(&[Field::secret(b"authorization", b"Bearer abc")], &mut again);
     t.check("... and not taken from the table the next time", again.first().is_some_and(|b| b & 0x80 == 0));
@@ -1464,6 +1479,52 @@ fn h2_client_waits(t: &mut T) {
             t.check(&format!("a server of 17 103s and no answer: the request ends past 16 of them ({:?}, {ms} ms)", r.as_ref().err().map(|e| format!("{}", e))), r.as_ref().err().is_some_and(|e| !timed_out(e)) && ms < 1500);
         }
         stop.store(true, core::sync::atomic::Ordering::Relaxed);
+        if let Some(th) = th {
+            th.join();
+        }
+    }
+    // a server that answers with one 103 and then ends the connection: no hint to go again (the
+    // request reached the server)
+    if let Some(l) = bound(t, TcpListener::bind(&local(0)).ok()) {
+        let port = l.local_addr().map_or(0, |a| a.port);
+        let th = plat::thread_spawn(256 * 1024, alloc::boxed::Box::new(move || {
+            let Ok(Some((s, _))) = l.accept_timeout(5000) else { return };
+            let mut core = Conn::server(Config::default());
+            let mut buf = alloc::vec![0u8; 32 * 1024];
+            let t0 = plat::time_us();
+            while plat::time_us() - t0 < 5_000_000 {
+                if s.write_all(&core.take_out()).is_err() {
+                    break;
+                }
+                s.set_read_timeout(Some(50));
+                match s.read(&mut buf) {
+                    Ok(0) => break,
+                    Ok(n) => core.push(&buf[..n]),
+                    Err(e) if e.kind == NetErrorKind::TimedOut => continue,
+                    Err(_) => break,
+                }
+                let mut hinted = false;
+                for e in core.take_events() {
+                    if let Event::Headers { stream, .. } = e {
+                        hinted |= core.informational(stream, &[Field::new(b":status", b"103")]);
+                    }
+                }
+                if hinted {
+                    let _ = s.write_all(&core.take_out());
+                    plat::sleep_ms(200);
+                    break;
+                }
+            }
+        }));
+        if let Some(h) = h2_client(t, port, 3000) {
+            let rq = request_fields("PUT", "http", "localhost", "/hint-then-bye", &Headers::new());
+            let r = h.open(&rq, b"x", None).and_then(|id| {
+                let r = h.head(id, None).map(|(s, _)| s);
+                h.finish(id);
+                r
+            });
+            t.check(&format!("a 103, then the connection's end: an error without the hint to go again ({:?})", r.as_ref().err().map(|e| e.1)), matches!(r, Err((_, false))));
+        }
         if let Some(th) = th {
             th.join();
         }

@@ -164,12 +164,29 @@ class DecCount:
 
 
 class EncCount:
-    # pylsqpack's encoder, counting the peer decoder's bytes it takes
+    # pylsqpack's encoder, counting the Section Acknowledgments among the peer decoder's
+    # instructions it takes: one comes for each field section that named the dynamic table
+    # (RFC 9204 4.4.1) -- Insert Count Increments alone prove no reference
     def __init__(self, e, qp):
-        self.e, self.qp = e, qp
+        self.e, self.qp, self.buf = e, qp, b""
 
     def feed_decoder(self, data):
-        self.qp[1] += len(data)
+        self.buf += data
+        while self.buf:
+            b = self.buf[0]
+            # Section Acknowledgment 1xxxxxxx (7-bit stream ID), Stream Cancellation 01xxxxxx,
+            # Insert Count Increment 00xxxxxx (6-bit integers)
+            n = 7 if b & 0x80 else 6
+            i = 1
+            if b & ((1 << n) - 1) == (1 << n) - 1:
+                while i < len(self.buf) and self.buf[i] & 0x80:
+                    i += 1
+                if i >= len(self.buf):
+                    break  # the integer's rest comes with the next bytes
+                i += 1
+            if b & 0x80:
+                self.qp[1] += 1
+            self.buf = self.buf[i:]
         return self.e.feed_decoder(data)
 
     def __getattr__(self, n):
@@ -254,8 +271,8 @@ async def client(port, ca, mode, paths):
                 else:
                     out(p, await c.get(p))
         if mode == "h3":
-            # the decoder streams' bytes: the peer's sections that named the table (acknowledged)
-            # and inserts taken each way -- the dynamic table in use, not only the static one
+            # our decoder's bytes, and the peer decoder's Section Acknowledgments (sections of
+            # ours that named its table) -- the dynamic table in use, not only the static one
             print("qpack", c.qp[0], c.qp[1], flush=True)
         print("suite", c._quic.tls.key_schedule.cipher_suite.name if c._quic.tls.key_schedule else "?", flush=True)
         # a resumption needs the ticket, which comes in a frame of its own: waited for (2 s)
@@ -311,9 +328,9 @@ def lines(text):
 
 
 def qpack_into_netio(text):
-    """the last "qpack OURS PEERS" line of aioquic's side: netio's decoder sent bytes on its
-    decoder stream (it acknowledged aioquic's inserts or sections that named its dynamic table) --
-    the table netio offers in its SETTINGS is in use.  The other way cannot show with aioquic
+    """the last "qpack OURS PEERS" line of aioquic's side: netio's decoder acknowledged field
+    sections of aioquic's that named its dynamic table (PEERS: Section Acknowledgments) -- aioquic's
+    encoder uses the table netio offers in its SETTINGS.  The other way cannot show with aioquic
     1.9.2: it offers no table of its own (capacity 0, no blocked streams), so netio's encoder is
     checked against pylsqpack (the qpack part) and against netio (coretest)"""
     last = [l.split() for l in text.splitlines() if l.startswith("qpack ")]
@@ -329,8 +346,9 @@ def got_all(t, what, r, paths):
     for l in rows:
         count[l[0]] = count.get(l[0], 0) + 1
     ls = {l[0]: l for l in rows}
-    # path, length and digest each (a line short of them is a failure, not an exception)
-    ok = r.returncode == 0 and all(count.get(p) == 1 and len(ls[p]) >= 3 and ls[p][1] == str(int(p[1:])) and ls[p][2] == digest(int(p[1:])) for p in paths)
+    # the paths asked for and no others; path, length and digest each (a line short of them is
+    # a failure, not an exception)
+    ok = r.returncode == 0 and set(count) == set(paths) and all(count.get(p) == 1 and len(ls[p]) >= 3 and ls[p][1] == str(int(p[1:])) and ls[p][2] == digest(int(p[1:])) for p in paths)
     return t.check(ok, what, f"status {r.returncode}: " + (r.stdout + r.stderr)[-400:])
 
 

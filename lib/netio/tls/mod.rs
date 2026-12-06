@@ -386,7 +386,7 @@ impl TlsStream {
     /// sends what the connection has sealed; taking it and writing it happen under wlock, so
     /// records leave in the order of their sequence numbers
     fn flush(&self) -> Result<(), TlsError> {
-        self.send_out(self.wlock.lock(), false)
+        self.send_out(self.wlock.lock(), false, None)
     }
 
     /// after a read that sealed something (a KeyUpdate's answer, an alert): owed to the peer,
@@ -395,7 +395,7 @@ impl TlsStream {
     /// wlock (send_out), still in order
     fn try_flush(&self) -> Result<(), TlsError> {
         match self.wlock.try_lock() {
-            Some(g) => self.send_out(g, true),
+            Some(g) => self.send_out(g, true, None),
             None => Ok(()),
         }
     }
@@ -408,7 +408,9 @@ impl TlsStream {
     /// finds wlock free (a reader's try_flush sends it, a writer's flush waits for it), what was
     /// owed before goes here or with the writer whose records come first.  A failed write breaks
     /// the stream for every writer (werr): what is sealed then goes nowhere, nothing more is.
-    fn send_out(&self, g: plat::sync::MutexGuard<'_, ()>, reader: bool) -> Result<(), TlsError> {
+    /// A writer whose own records end at `upto` succeeds when a later write (of others'
+    /// records it took along) fails after them: its records went.
+    fn send_out(&self, g: plat::sync::MutexGuard<'_, ()>, reader: bool, upto: Option<u64>) -> Result<(), TlsError> {
         let mut g = Some(g);
         if let Some(e) = self.werr.lock().clone() {
             drop(self.conn.lock().take_out());
@@ -422,11 +424,16 @@ impl TlsStream {
                 drop(c);
                 return Ok(());
             }
+            let start = c.taken();
             let out = if reader { c.take_front(take) } else { c.take_out() };
             drop(c);
             if let Err(e) = self.inner.write_all(&out) {
                 *self.werr.lock() = Some(e.clone());
                 drop(self.conn.lock().take_out());
+                // this writer's records were all in earlier writes, which went
+                if upto.is_some_and(|end| start >= end) {
+                    return Ok(());
+                }
                 return Err(TlsError::Net(e));
             }
         }
@@ -609,8 +616,14 @@ impl Stream for TlsStream {
         if let Some(e) = self.werr.lock().clone() {
             return Err(e);
         }
-        self.conn.lock().write_plain(data).map_err(to_net)?;
-        self.flush().map_err(to_net)
+        // where this call's records end: its result is theirs, not that of records sealed after
+        // them that its flush takes along
+        let end = {
+            let mut c = self.conn.lock();
+            c.write_plain(data).map_err(to_net)?;
+            c.sealed_end()
+        };
+        self.send_out(self.wlock.lock(), false, Some(end)).map_err(to_net)
     }
 
     fn set_timeouts(&self, read_ms: Option<u32>, write_ms: Option<u32>) {

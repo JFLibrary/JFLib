@@ -155,6 +155,28 @@ fn qpack_part(t: &mut T) {
     let r = d.decode(0, &b);
     let want = alloc::vec![Field::secret(b"authorization", b"Bearer secret"), Field::secret(b"authorization", b"Bearer secret")];
     t.check("qpack: ... both come back, marked never-indexed", matches!(&r, Ok(Decoded::Fields(g)) if *g == want));
+    // a field that fits the list's limit decoded, though its Huffman code is longer than it
+    // (95 tildes: 13 bits each)
+    let tildes = fl(&[("x", &"~".repeat(95))]);
+    let mut hv = Vec::new();
+    netpkt::hpack::huffman_encode(&[b'~'; 95], &mut hv);
+    // the section by hand (an encoder would send the shorter literal): no table, a literal name
+    // "x", the value Huffman-coded with its length as a 7-bit prefix integer
+    let mut sec = alloc::vec![0x00, 0x00, 0x21, b'x'];
+    if hv.len() < 127 {
+        sec.push(0x80 | hv.len() as u8);
+    } else {
+        sec.push(0xff);
+        let mut r = hv.len() - 127;
+        while r >= 128 {
+            sec.push((r as u8 & 0x7f) | 0x80);
+            r >>= 7;
+        }
+        sec.push(r as u8);
+    }
+    sec.extend_from_slice(&hv);
+    let mut small = Decoder::new(0, 0, 128);
+    t.check(&format!("qpack: a field within the list's limit decoded, its Huffman code longer than that ({} bytes)", sec.len()), sec.len() > 128 && matches!(small.decode(0, &sec), Ok(Decoded::Fields(g)) if names(&g) == names(&tildes)));
     // a second blocked section on a stream would replace the first: refused, the first kept
     let mut e = Encoder::new(4096);
     e.set_peer(4096, 16);
@@ -491,6 +513,13 @@ fn serve_all(n: &mut Net<h3::Conn>, pending: &mut Vec<(u64, Vec<u8>, usize)>) {
 
 fn h3_part(t: &mut T) {
     let p = crate::tlst::pki(97);
+    // a request's empty last piece on a connection already closing: Closed (no FIN goes), not Ok
+    let mut q = Net::new(h3_client(&p), crate::tlst::pki(97));
+    q.run(1000);
+    let qid = q.c.request(&request("/up", "POST"), false).unwrap_or(0);
+    let now = q.now;
+    q.c.close(0x100, b"bye", now);
+    t.eq("h3: send_body on a closing connection: Closed", q.c.send_body(qid, &[], true), Err(h3::H3Error::Closed));
     let mut n = Net::new(h3_client(&p), p);
     n.run(1000);
     let ce = n.c.take_events();
@@ -687,7 +716,7 @@ fn h3_part(t: &mut T) {
         serve_all(&mut n, &mut pending);
         for e in n.c.take_events() {
             match e {
-                Event::Headers { stream, end, .. } if stream == id => head_end = Some(end),
+                Event::Headers { stream, end, fields } if stream == id => head_end = Some((end, fields.iter().find(|x| x.name == b"content-length").map(|x| x.value.clone()))),
                 Event::Informational { stream, fields } if stream == interim_id && interim_final.is_none() => interim = fields.iter().any(|x| x.value == b"103"),
                 Event::Headers { stream, fields, .. } if stream == interim_id => interim_final = fields.iter().find(|x| x.name == b":status").map(|x| x.value.clone()),
                 Event::Trailers { stream, fields } if stream == tr_id => trailers = Some(fields),
@@ -704,7 +733,7 @@ fn h3_part(t: &mut T) {
             break;
         }
     }
-    t.eq("h3: HEAD's answer ends with its head (content-length 5000, no body)", head_end, Some(true));
+    t.eq("h3: HEAD's answer ends with its head (content-length 5000, no body)", head_end, Some((true, Some(b"5000".to_vec()))));
     t.check("h3: an interim response (103), then the final one (200) to its end", interim && interim_final.as_deref() == Some(&b"200"[..]) && interim_end);
     t.check("h3: trailers after the body", trailers.as_ref().is_some_and(|t| t.iter().any(|x| x.name == b"x-checksum")));
     // the server's GOAWAY: no new requests
@@ -824,6 +853,23 @@ fn h3_refusals(t: &mut T) {
         let _ = c.write(ctl, &[0x0d, 0x01, 0x05, 0x0d, 0x01, 0x02]);
     });
     t.eq("h3: a MAX_PUSH_ID lower than before is H3_ID_ERROR", code, Some(h3::H3_ID_ERROR));
+    // CANCEL_PUSH: one push ID and nothing more (else H3_FRAME_ERROR); any ID is past the limit
+    // of a connection that allowed no push (H3_ID_ERROR)
+    let (code, _) = raw(&p, &|c| {
+        let ctl = control(c, &[]);
+        let _ = c.write(ctl, &[0x03, 0x00]);
+    });
+    t.eq("h3: an empty CANCEL_PUSH is H3_FRAME_ERROR", code, Some(h3::H3_FRAME_ERROR));
+    let (code, _) = raw(&p, &|c| {
+        let ctl = control(c, &[]);
+        let _ = c.write(ctl, &[0x03, 0x02, 0x00, 0x00]);
+    });
+    t.eq("h3: a CANCEL_PUSH with a byte after its ID is H3_FRAME_ERROR", code, Some(h3::H3_FRAME_ERROR));
+    let (code, _) = raw(&p, &|c| {
+        let ctl = control(c, &[]);
+        let _ = c.write(ctl, &[0x03, 0x01, 0x00]);
+    });
+    t.eq("h3: a CANCEL_PUSH of a push never allowed is H3_ID_ERROR", code, Some(h3::H3_ID_ERROR));
     // an unknown frame of 100 KB before the HEADERS (padding, RFC 9114 7.2.8): dropped as it comes
     let (code, se) = raw(&p, &|c| {
         control(c, &[]);
@@ -1113,6 +1159,48 @@ fn netio_part(t: &mut T) {
             Err(e) => t.check(&format!("h3 netio: the closing server ({})", e), false),
         }
     }
+    // a request head begun and not finished: past read_ms (500 ms here) that stream is reset
+    // (H3_REQUEST_INCOMPLETE), though the connection stays busy with other traffic
+    {
+        use plat::net::{IpAddr, SocketAddr};
+        let mut scfg = netio::tls::ServerConfig::new(p.server.clone());
+        scfg.alpn = alloc::vec![String::from("h3")];
+        let cfg = netio::server::ServerConfig { read_ms: 500, ..netio::server::ServerConfig::default() };
+        match netio::h3::H3Server::start(&SocketAddr::new(IpAddr::LOCALHOST_V4, 0), scfg, cfg, Arc::new(handler), netio::quic::Options::default()) {
+            Ok(mut slow) => {
+                let tls3 = netio::tls::ClientConfig { alpn: alloc::vec![String::from("h3")], ..netio::tls::ClientConfig::new(netio::tls::Trust::Anchors(alloc::vec![p.ca.clone()]), "localhost") };
+                // reads that give up after 200 ms (the loop looks again)
+                let mut o = netio::quic::Options::default();
+                o.timeout_ms = 200;
+                let r = netio::quic::Connection::connect(&slow.local_addr(), tls3, o).and_then(|c| {
+                    // the control stream with its SETTINGS, then a HEADERS frame cut short
+                    let ctl = c.open(false)?;
+                    c.write_all(ctl, &[0x00, 0x04, 0x00])?;
+                    let id = c.open(true)?;
+                    let whole = headers_frame(&request("/x", "GET"));
+                    c.write_all(id, &whole[..whole.len() / 2])?;
+                    let t0 = plat::time_us();
+                    let mut b = [0u8; 64];
+                    let mut res = Err(netio::quic::QuicError::TimedOut);
+                    // other traffic meanwhile: a key update now and then
+                    while plat::time_us() - t0 < 4_000_000 {
+                        c.key_update();
+                        match c.read(id, &mut b) {
+                            Err(netio::quic::QuicError::TimedOut) => continue,
+                            other => {
+                                res = other.map(|_| ());
+                                break;
+                            }
+                        }
+                    }
+                    Ok((res, (plat::time_us() - t0) / 1000))
+                });
+                slow.stop();
+                t.check(&format!("h3 netio: a request head not finished within read_ms: its stream is reset ({r:?})"), matches!(r, Ok((Err(netio::quic::QuicError::Stream(netpkt::quic::StreamError::Reset(h3::H3_REQUEST_INCOMPLETE))), ms)) if ms < 3000));
+            }
+            Err(e) => t.check(&format!("h3 netio: the server of read_ms 500 ({})", e), false),
+        }
+    }
     // an answer that comes while the body goes, then the connection's end: after a 1xx the
     // request reached the server (not to go again); a final head is the answer (open gives the
     // request, head reads it)
@@ -1190,12 +1278,31 @@ fn netio_part(t: &mut T) {
     // a QUIC handshake this side's TLS refuses (another CA for QUIC than for TCP): an error, no
     // TCP fall back under the other trust
     {
+        // a TCP listener on the same port counts every connection: one of ours first (it is
+        // reachable), then none of the client's
+        let seen = Arc::new(core::sync::atomic::AtomicU32::new(0));
+        let listener = plat::net::TcpListener::bind(&SocketAddr::new(IpAddr::LOCALHOST_V4, addr.port)).ok();
+        let watch = listener.map(|l| {
+            let s2 = seen.clone();
+            plat::thread_spawn(64 * 1024, alloc::boxed::Box::new(move || {
+                while let Ok(Some(_)) = l.accept_timeout(1500) {
+                    s2.fetch_add(1, core::sync::atomic::Ordering::SeqCst);
+                }
+            }))
+        });
+        let reachable = TcpStream::connect(&SocketAddr::new(IpAddr::LOCALHOST_V4, addr.port), 1000).is_ok();
+        plat::sleep_ms(100);
+        let before = seen.load(core::sync::atomic::Ordering::SeqCst);
         let mut strict = netio::client::Client::new();
         let other = crate::tlst::pki(99).ca;
         strict.quic = Some(Arc::new(move |url: &netio::Url| netio::tls::ClientConfig::new(netio::tls::Trust::Anchors(alloc::vec![other.clone()]), &url.host)));
         let u = netio::Url::parse(&format!("https://localhost:{}/10", addr.port));
         let r = u.as_ref().ok_or(HttpError::Bad).and_then(|u| strict.get(u, &netio::http::Headers::new()));
-        t.check("h3 netio: a QUIC handshake our TLS refuses is an error, not a fall back to TCP", matches!(r, Err(HttpError::Tls(_))));
+        if let Some(Some(w)) = watch {
+            w.join();
+        }
+        let after = seen.load(core::sync::atomic::Ordering::SeqCst);
+        t.check(&format!("h3 netio: a QUIC handshake our TLS refuses is an error, not a fall back to TCP (a listener there: reachable {reachable}, {before} then {after} connections)"), matches!(r, Err(HttpError::Tls(_))) && reachable && before == 1 && after == 1);
     }
     // stop(): the server holds no connection after it (the clients' handles get its end)
     let before = srv.connections();

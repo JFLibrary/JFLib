@@ -472,6 +472,10 @@ impl Connection {
             if let Some((_, e)) = st.aborted.iter().find(|a| a.0 == id) {
                 return Some(Err(QuicError::Stream(*e)));
             }
+            // never opened (or not one we send on): nothing of it was delivered
+            if !st.conn.stream_known(id) {
+                return Some(Err(QuicError::Stream(StreamError::Unknown)));
+            }
             // a stream the connection still has: its state says whether a reset came before
             // all of it was acknowledged (its note may have been forgotten meanwhile)
             if let Some(e) = st.conn.stream_aborted(id) {
@@ -978,13 +982,17 @@ impl<P: Proto> SrvInner<P> {
 fn server_loop<P: Proto>(inner: Arc<SrvInner<P>>) {
     let mut buf = alloc::vec![0u8; RECV_BUF];
     let mut next: Option<u64> = None;
+    let mut scanned = 0u64;
     loop {
         if inner.stop.load(Ordering::Relaxed) {
             return;
         }
         let t = now();
-        if next.is_none_or(|n| n <= t) {
+        // due, or MAX_SLEEP_MS since the last scan: a program's send sets a sooner timer on its
+        // connection (a PTO) that this loop does not hear of while datagrams keep coming
+        if next.is_none_or(|n| n <= t) || t.saturating_sub(scanned) >= MAX_SLEEP_MS * 1000 {
             next = inner.timers();
+            scanned = t;
         }
         let t = now();
         let wait_ms = next.map_or(MAX_SLEEP_MS, |n| (n.saturating_sub(t) / 1000).clamp(1, MAX_SLEEP_MS)) as u32;

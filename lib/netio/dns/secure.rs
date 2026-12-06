@@ -67,11 +67,14 @@ impl Server {
 }
 
 /// a server with what the resolver keeps for it: the TLS connection, the HTTPS client and pool
+/// (and a client of the same settings that keeps no connection: a query asked again goes on a
+/// new one)
 pub(super) struct Up {
     server: Server,
     ms: u32,
     conn: Mutex<Option<Box<dyn Stream>>>,
     client: Option<Client>,
+    fresh: Option<Client>,
 }
 
 /// a handshake that failed (a certificate refused, a protocol error)
@@ -81,11 +84,11 @@ fn tls_error(_: tls::TlsError) -> NetError {
 
 impl Up {
     pub(super) fn new(server: Server, ms: u32) -> Up {
-        let client = match &server {
+        let make = |pool: Arc<Pool>| match &server {
             Server::Https { tls, .. } => {
                 let cfg = tls.clone();
                 let mut c = Client::new()
-                    .with_pool(Pool::new())
+                    .with_pool(pool)
                     .with_redirects(0)
                     .with_connector(Arc::new(move |_url: &Url, tcp: TcpStream| {
                         tls::connect(Box::new(tcp), cfg.clone()).map(|s| Box::new(s) as Box<dyn Stream>).map_err(|e| HttpError::Tls(format!("{}", e)))
@@ -98,7 +101,9 @@ impl Up {
             }
             _ => None,
         };
-        Up { server, ms, conn: Mutex::new(None), client }
+        // per_host 0: no connection kept, each request on a new one
+        let (client, fresh) = (make(Pool::new()), make(Pool::with_limits(0, 0, 0)));
+        Up { server, ms, conn: Mutex::new(None), client, fresh }
     }
 
     /// one name and type
@@ -141,7 +146,7 @@ impl Up {
     }
 
     fn over_https(&self, url: &Url, addrs: &[SocketAddr], name: &str, rtype: u16, dnssec: bool) -> NetResult<Answer> {
-        let Some(client) = &self.client else { return Err(NetError::new(NetErrorKind::Other, 0)) };
+        let (Some(client), Some(fresh)) = (&self.client, &self.fresh) else { return Err(NetError::new(NetErrorKind::Other, 0)) };
         // Server::Https can be built without Server::https: nothing goes out unencrypted
         if !url.is_https() {
             return Err(NetError::new(NetErrorKind::Other, 0));
@@ -160,10 +165,12 @@ impl Up {
         };
         let mut last = NetError::new(NetErrorKind::TimedOut, 0);
         // a pooled connection the server closed meanwhile (HTTP/2 sees it only when the POST
-        // fails on it): a DNS query is safe to ask again, once, on a new connection -- the
-        // client's rule for other POSTs stays as it is
+        // fails on it), or a stream it refused (REFUSED_STREAM: the connection may still be
+        // usable, and the pool would hand it out again): a DNS query is safe to ask again, once,
+        // on a new connection of its own -- the pool and the client's rule for other POSTs stay
+        // as they are
         let ask = |u: &Url| match client.request("POST", u, &h, &q) {
-            Err(HttpError::Bad) | Err(HttpError::Net(NetError { kind: NetErrorKind::Reset | NetErrorKind::Eof, .. })) => client.request("POST", u, &h, &q),
+            Err(HttpError::Bad) | Err(HttpError::Net(NetError { kind: NetErrorKind::Reset | NetErrorKind::Eof, .. })) => fresh.request("POST", u, &h, &q),
             r => r,
         };
         for u in &targets {

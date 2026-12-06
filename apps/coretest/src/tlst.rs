@@ -73,6 +73,7 @@ pub fn run(t: &mut T) {
     empty_records(t);
     answers_behind_a_writer(t);
     answers_of_two_readers(t);
+    writer_results_apart(t);
     server_records(t);
     client_extensions(t);
     https(t);
@@ -216,9 +217,11 @@ fn answers_behind_a_writer(t: &mut T) {
     };
     let (addr, th) = server(ServerConfig::new(p.server.clone()), move |r| {
         let Ok(s) = r else { return };
-        // the client's writer is in its write by now: its keys are asked to change
+        // the client's writer is in its write by now: its keys are asked to change, then a few
+        // bytes of data follow (the client's reader returns them while the writer is held)
         wait(&a2);
         let _ = s.test_key_update(true);
+        let _ = s.write_all(b"ping");
         wait(&g2);
         let mut b = alloc::vec![0u8; 64 * 1024];
         let mut total = 0;
@@ -255,12 +258,15 @@ fn answers_behind_a_writer(t: &mut T) {
     let writer = plat::thread_spawn(0, Box::new(move || {
         *w2.lock() = Some(cw.write_all(&alloc::vec![0x55u8; BIG]).is_ok());
     }));
+    let got = Arc::new(AtomicBool::new(false));
+    let got2 = got.clone();
     let reader = plat::thread_spawn(0, Box::new(move || {
         let mut b = [0u8; 256];
         while let Ok(n) = cr.read(&mut b) {
             if n == 0 {
                 break;
             }
+            got2.store(true, SeqCst);
         }
     }));
     // the writer in the transport's write (held there), then the server asks
@@ -273,6 +279,11 @@ fn answers_behind_a_writer(t: &mut T) {
         plat::sleep_ms(5);
     }
     let sealed = c.test_owed();
+    // the reader went on past its answer (it read the data after the KeyUpdate) while the
+    // writer is still held: it did not wait on the writer to send its answer
+    wait(&got);
+    let progressed = got.load(SeqCst);
+    // the gate opens whatever came (a join that waits on it would hang)
     open.store(true, SeqCst);
     go.store(true, SeqCst);
     if let Some(w) = writer {
@@ -285,7 +296,7 @@ fn answers_behind_a_writer(t: &mut T) {
     }
     let ok = *wrote.lock();
     let got = seen.load(SeqCst);
-    t.check(&format!("answers behind a writer: a KeyUpdate's answer sealed during a held write goes with it (stuck {stuck}, sealed {sealed}, write {ok:?}, {left} bytes left, the server took {got})"), stuck && sealed && ok == Some(true) && left == 0 && got >= 1);
+    t.check(&format!("answers behind a writer: a KeyUpdate's answer sealed during a held write goes with it, the reader not held (stuck {stuck}, sealed {sealed}, read on {progressed}, write {ok:?}, {left} bytes left, the server took {got})"), stuck && sealed && progressed && ok == Some(true) && left == 0 && got >= 1);
 }
 
 /// two reads that seal answers with a writer's records between them (two reader threads and a
@@ -336,6 +347,90 @@ fn answers_of_two_readers(t: &mut T) {
     th.join();
     let total = got.load(SeqCst);
     t.check(&format!("answers of two readers: a reader sends only the answer at the front, the writer's records and the answer behind them go with the writer ({left} of {all} bytes left after the reader, the first answer {front}; the server read {total})"), steps && front > 0 && written > front + DATA && all > written && left == all - front && total == DATA + 1);
+}
+
+/// two writers: A's records go (its transport write held, then let through), B's records sealed
+/// meanwhile go in A's next write, which fails -- A's write_all succeeds (its records went), B's
+/// fails (its did not)
+fn writer_results_apart(t: &mut T) {
+    use core::sync::atomic::{AtomicBool, Ordering::SeqCst};
+    const BIG: usize = 128 << 10;
+    let p = pki(55);
+    let (addr, th) = server(ServerConfig::new(p.server.clone()), move |r| {
+        let Ok(s) = r else { return };
+        let mut b = alloc::vec![0u8; 64 * 1024];
+        while let Ok(n) = s.read(&mut b) {
+            if n == 0 {
+                break;
+            }
+        }
+    });
+    let (armed, entered, open, fail) = (Arc::new(AtomicBool::new(false)), Arc::new(AtomicBool::new(false)), Arc::new(AtomicBool::new(false)), Arc::new(AtomicBool::new(false)));
+    let ccfg = ClientConfig::new(Trust::Anchors(alloc::vec![p.ca.clone()]), "localhost");
+    let c = TcpStream::connect(&addr, 2000).ok().and_then(|tcp| {
+        tcp.set_read_timeout(Some(5000));
+        tls::connect(Box::new(FailGate { gate: Gate { tcp, armed: armed.clone(), entered: entered.clone(), open: open.clone() }, fail: fail.clone() }), ccfg).ok()
+    });
+    let Some(c) = c else {
+        th.join();
+        return t.check("writer results: handshake", false);
+    };
+    armed.store(true, SeqCst);
+    let c = Arc::new(c);
+    let wait = |f: &dyn Fn() -> bool| {
+        let t0 = plat::time_us();
+        while !f() && plat::time_us() - t0 < 5_000_000 {
+            plat::sleep_ms(2);
+        }
+        f()
+    };
+    let (ra, rb) = (Arc::new(plat::sync::Mutex::new(None)), Arc::new(plat::sync::Mutex::new(None)));
+    let (ca, ra2) = (c.clone(), ra.clone());
+    let a = plat::thread_spawn(0, Box::new(move || {
+        *ra2.lock() = Some(ca.write_all(&alloc::vec![0x41u8; BIG]).is_ok());
+    }));
+    let held = wait(&|| entered.load(SeqCst));
+    let (cb, rb2) = (c.clone(), rb.clone());
+    let b = plat::thread_spawn(0, Box::new(move || {
+        *rb2.lock() = Some(cb.write_all(&[0x42u8; 100]).is_ok());
+    }));
+    // B's records sealed, waiting behind A's held write
+    let sealed = wait(&|| c.test_unsent() > 0);
+    fail.store(true, SeqCst);
+    open.store(true, SeqCst);
+    for th in [a, b].into_iter().flatten() {
+        th.join();
+    }
+    c.shutdown();
+    th.join();
+    let (a_ok, b_ok) = (*ra.lock(), *rb.lock());
+    t.check(&format!("writer results: A's records went, B's sealed after them failed in A's next write: A Ok, B an error (held {held}, sealed {sealed}, A {a_ok:?}, B {b_ok:?})"), held && sealed && a_ok == Some(true) && b_ok == Some(false));
+}
+
+/// a Gate whose writes fail once `fail` is set (but for the held one, which then goes)
+struct FailGate {
+    gate: Gate,
+    fail: Arc<core::sync::atomic::AtomicBool>,
+}
+
+impl Stream for FailGate {
+    fn read(&self, buf: &mut [u8]) -> plat::net::NetResult<usize> {
+        self.gate.read(buf)
+    }
+    fn write_all(&self, buf: &[u8]) -> plat::net::NetResult<()> {
+        use core::sync::atomic::Ordering::SeqCst;
+        let held = self.gate.armed.load(SeqCst) && buf.len() >= 64 * 1024;
+        if !held && self.fail.load(SeqCst) {
+            return Err(plat::net::NetError::new(plat::net::NetErrorKind::Reset, 0));
+        }
+        self.gate.write_all(buf)
+    }
+    fn set_timeouts(&self, read_ms: Option<u32>, write_ms: Option<u32>) {
+        self.gate.set_timeouts(read_ms, write_ms);
+    }
+    fn shutdown(&self) {
+        self.gate.shutdown();
+    }
 }
 
 /// a client transport whose writes of 64 KiB and more wait, once armed, until `open` (saying

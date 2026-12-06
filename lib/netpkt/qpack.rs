@@ -216,7 +216,9 @@ fn get_str(b: &[u8], n: u32, max: usize) -> Result<Option<(Vec<u8>, usize)>, ()>
     let huff = first & (1 << n) != 0;
     let Some((len, k)) = get_int(b, n)? else { return Ok(None) };
     let len = usize::try_from(len).map_err(|_| ())?;
-    if len > max {
+    // the limit is the decoded string's: a Huffman code may be longer than what it stands for
+    // (up to 30 bits a byte), so its encoded length may be up to 4 times it
+    if len > if huff { max.saturating_mul(4) } else { max } {
         return Err(());
     }
     if b.len() < k + len {

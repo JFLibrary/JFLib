@@ -330,7 +330,8 @@ impl RecvStream {
         if self.reset.is_none() {
             self.reset = Some(code);
         }
-        self.buf.clear();
+        // the bytes go, their memory too (the connection's credit came back at once)
+        self.buf = VecDeque::new();
         self.have = Ranges::new();
         Ok(grew)
     }
@@ -377,6 +378,12 @@ impl RecvStream {
     pub fn all_in(&self) -> bool {
         let from = if self.stop.is_some() { self.stop_at } else { self.read };
         self.reset.is_some() || self.final_size.is_some_and(|f| self.have.covers(from, f))
+    }
+
+    /// the program stopped reading (STOP_SENDING): the bytes kept go with their memory; what
+    /// came stays known (all_in)
+    pub fn discard(&mut self) {
+        self.buf = VecDeque::new();
     }
 
     /// the whole stream arrived (data and FIN) or was reset

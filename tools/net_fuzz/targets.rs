@@ -1969,6 +1969,8 @@ pub fn targets(seed_dir: &str) -> Vec<(&'static str, Vec<Vec<u8>>, Fun)> {
                         s.end(stream);
                     }
                 }
+                // what the answers left in the core counts too
+                assert!(s.footprint() < 8 << 20, "the core holds {} bytes with its answers", s.footprint());
                 let _ = s.take_out();
             }
         })),
@@ -2051,7 +2053,10 @@ pub fn targets(seed_dir: &str) -> Vec<(&'static str, Vec<Vec<u8>>, Fun)> {
             let mut dec = Decoder::new(4096, 8, 1 << 16);
             for (i, part) in parts(d, 16).into_iter().enumerate() {
                 if i % 2 == 0 {
-                    if dec.on_encoder(part).is_err() {
+                    // instructions taken before a refused one count for the table's bound too
+                    let refused = dec.on_encoder(part).is_err();
+                    assert!(dec.table_used() <= dec.table_capacity() && dec.table_capacity() <= 4096, "QPACK: the table past its capacity");
+                    if refused {
                         return;
                     }
                     for s in dec.unblocked() {

@@ -457,6 +457,19 @@ fn serve_conn(inner: Arc<Inner<H3>>, cfg: ServerConfig, handler: Handler, stop: 
         }
         let deadline = Some(plat::time_us() + 1_000_000);
         let next = inner.wait_until(deadline, |st| st.conn.requests.pop_front().map(Ok));
+        // a request head begun and not whole within read_ms (as over TCP): that stream goes
+        // (H3_REQUEST_INCOMPLETE), the connection stays for the others
+        {
+            let mut st = inner.st.lock();
+            let t = plat::time_us();
+            let late: Vec<u64> = st.conn.h.heads_waiting().into_iter().filter(|(_, since)| t.saturating_sub(*since) > cfg.read_ms as u64 * 1000).map(|(id, _)| id).collect();
+            if !late.is_empty() {
+                for id in late {
+                    st.conn.h.reset(id, core3::H3_REQUEST_INCOMPLETE);
+                }
+                inner.pump(&mut st);
+            }
+        }
         let (stream, fields, end) = match next {
             Ok(r) => r,
             Err(QuicError::TimedOut) => continue,

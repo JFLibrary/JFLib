@@ -85,7 +85,14 @@ pub struct Space {
     /// run: a run that begins later is broken by one acknowledged above its first packet
     /// before it began too
     pub acked_rec: super::Ranges,
+    /// the send times of packets declared lost (by number): an ACK that names one late still
+    /// breaks a run of losses of another space between (Conn's acknowledged send times); the
+    /// latest MAX_LOST_TIMES, pruned with those times
+    pub lost_times: BTreeMap<u64, u64>,
 }
+
+/// the lost packets' send times a space keeps for late ACKs
+pub const MAX_LOST_TIMES: usize = 4096;
 
 /// what an ACK frame did
 #[derive(Default)]
@@ -141,6 +148,7 @@ impl Rtt {
 }
 
 /// NewReno (RFC 9002 7) with a pacer
+#[derive(Clone)]
 pub struct Congestion {
     pub max_datagram: usize,
     pub window: usize,
@@ -389,6 +397,10 @@ impl Space {
                 if let Some(p) = self.sent.remove(&pn) {
                     if p.ack_eliciting {
                         self.ack_eliciting_in_flight -= 1;
+                    }
+                    self.lost_times.insert(pn, p.time);
+                    if self.lost_times.len() > MAX_LOST_TIMES {
+                        self.lost_times.pop_first();
                     }
                     lost.push((pn, p));
                 }

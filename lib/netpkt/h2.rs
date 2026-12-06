@@ -390,6 +390,10 @@ pub fn check_fields(fields: &[Field], kind: Kind) -> Option<&'static str> {
         Kind::Request => {
             let method = get(fields, b":method");
             let Some(method) = method else { return Some("a request without :method") };
+            // a token (RFC 9110 9.1, 5.6.2), its case kept
+            if method.is_empty() || !method.iter().all(|&c| c.is_ascii_alphanumeric() || b"!#$%&'*+-.^_`|~".contains(&c)) {
+                return Some("a :method that is not a token");
+            }
             if method == b"CONNECT" {
                 if seen[1] || seen[3] || !seen[2] {
                     return Some("CONNECT with :scheme or :path, or without :authority");
@@ -419,8 +423,19 @@ pub fn check_fields(fields: &[Field], kind: Kind) -> Option<&'static str> {
                     }
                 }
             }
+            // the same authority, normalized (RFC 9113 8.3.1, RFC 3986 6.2): the host in any
+            // case, the scheme's default port written or not
             if let (Some(a), Some(h)) = (get(fields, b":authority"), get(fields, b"host")) {
-                if a != h {
+                let default = match get(fields, b":scheme") {
+                    Some(b"https") => &b":443"[..],
+                    Some(b"http") => &b":80"[..],
+                    _ => &b""[..],
+                };
+                let norm = |x: &[u8]| -> Vec<u8> {
+                    let x = if !default.is_empty() { x.strip_suffix(default).unwrap_or(x) } else { x };
+                    x.to_ascii_lowercase()
+                };
+                if norm(a) != norm(h) {
                     return Some("host and :authority differ");
                 }
             }
@@ -773,6 +788,10 @@ impl Conn {
                 // priorities are not acted on (RFC 9113 5.3.2), but a stream may not depend on
                 // itself (5.3.1)
                 if be32(p) & 0x7fff_ffff == id {
+                    // an idle stream takes no RST_STREAM (5.1): the connection's error then
+                    if self.is_idle(id) {
+                        return self.fail(PROTOCOL_ERROR, "PRIORITY of an idle stream on itself");
+                    }
                     self.stream_error(id, PROTOCOL_ERROR);
                 }
             }

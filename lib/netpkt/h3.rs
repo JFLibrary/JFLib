@@ -195,6 +195,8 @@ struct Req {
     inbuf: Vec<u8>,
     fin: bool,
     phase: In,
+    /// when the peer opened it (a server's request stream; 0: ours)
+    since: u64,
     data_left: u64,
     blocked: bool,
     content_length: Option<u64>,
@@ -214,7 +216,7 @@ struct Req {
 
 impl Req {
     fn new() -> Req {
-        Req { inbuf: Vec::new(), fin: false, phase: In::Head, data_left: 0, blocked: false, content_length: None, body: 0, head: false, told_data: false, sent_head: false, sent_end: false, told_end: false, read_end: false, skip: 0 }
+        Req { inbuf: Vec::new(), fin: false, phase: In::Head, since: 0, data_left: 0, blocked: false, content_length: None, body: 0, head: false, told_data: false, sent_head: false, sent_end: false, told_end: false, read_end: false, skip: 0 }
     }
 }
 
@@ -589,8 +591,12 @@ impl Conn {
         if !r.sent_head || r.sent_end {
             return Err(H3Error::Stream);
         }
-        if let Err(StreamError::Stopped(_)) = self.q.write(stream, &[]) {
-            return Err(H3Error::Stopped);
+        // asked to stop: the answer may still be read; the connection ending: nothing goes, a
+        // FIN neither (no Ok for an empty last piece)
+        match self.q.write(stream, &[]) {
+            Err(StreamError::Stopped(_)) => return Err(H3Error::Stopped),
+            Err(StreamError::Closed) => return Err(H3Error::Closed),
+            _ => {}
         }
         let room = self.q.writable(stream);
         let mut n = 0;
@@ -663,6 +669,15 @@ impl Conn {
     }
 
     /// cancels a request stream both ways
+    /// a server: the request streams whose head has not come whole yet, with when each was
+    /// opened (a client too slow with it: its read_ms over, the stream is reset)
+    pub fn heads_waiting(&self) -> Vec<(u64, u64)> {
+        if !self.server {
+            return Vec::new();
+        }
+        self.streams.iter().filter(|(_, r)| r.phase == In::Head).map(|(id, r)| (*id, r.since)).collect()
+    }
+
     pub fn reset(&mut self, stream: u64, code: u64) {
         let _ = self.q.reset(stream, code);
         let _ = self.q.stop(stream, code);
@@ -726,7 +741,7 @@ impl Conn {
                             continue;
                         }
                         self.max_request = Some(self.max_request.map_or(id, |m| m.max(id)));
-                        self.streams.insert(id, Req::new());
+                        self.streams.insert(id, Req { since: now, ..Req::new() });
                     } else {
                         // servers open no bidirectional streams (6.1)
                         self.fail(H3_STREAM_CREATION_ERROR, "a bidirectional stream opened by the server", now);
@@ -974,7 +989,12 @@ impl Conn {
                     self.max_push = Some(m);
                 }
                 CANCEL_PUSH => {
-                    // no push was ever allowed: any push ID is past the limit
+                    // one push ID and nothing more (else the frame is malformed); no push was
+                    // ever allowed: any ID is past the limit
+                    let mut r = Rd::new(&payload);
+                    if r.varint().filter(|_| r.is_empty()).is_none() {
+                        return self.fail(H3_FRAME_ERROR, "CANCEL_PUSH", now);
+                    }
                     return self.fail(H3_ID_ERROR, "CANCEL_PUSH without push", now);
                 }
                 _ => {} // unknown and reserved frames are ignored

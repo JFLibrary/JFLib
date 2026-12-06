@@ -48521,7 +48521,8 @@ runs.  Too slow for them: GOAWAY, and the connection ends.
 - **`fn head(&self, id: u32, deadline: Option<u64>) -> Result<(u16, Headers), (HttpError, bool)>`**
   the answer's head (1xx skipped); Err with true: it may go again -- the server refused the
   stream (REFUSED_STREAM, its GOAWAY: not processed), or the connection ended before any
-  answer (processed or not, nobody knows: only an idempotent request should go again)
+  answer, a 1xx included (processed or not, nobody knows: only an idempotent request should
+  go again)
 - **`fn body(&self, id: u32, max: u64, deadline: Option<u64>, sink: &mut dyn FnMut(&[u8]) -> bool) -> Result<u64, HttpError>`**
   the body piece by piece to sink (false from it: stop) -> its length; past max: TooLarge
 - **`fn finish(&self, id: u32)`**
@@ -59106,8 +59107,11 @@ ALPN: &str = "h3"
 - **`fn release(&mut self, stream: u64, code: u64)`**
   a stream the program is done with: dropped when its answer came whole, else cancelled
   both ways with `code`
-- **`fn reset(&mut self, stream: u64, code: u64)`**
+- **`fn heads_waiting(&self) -> Vec<(u64, u64)>`**
   cancels a request stream both ways
+  a server: the request streams whose head has not come whole yet, with when each was
+  opened (a client too slow with it: its read_ms over, the stream is reset)
+- **`fn reset(&mut self, stream: u64, code: u64)`**
 - **`fn goaway(&mut self)`**
   a server's GOAWAY (no request streams past those it has); a client's says it takes no push
 - **`fn read_body(&mut self, stream: u64, buf: &mut [u8], now: u64) -> Result<(usize, bool), H3Error>`**
@@ -59796,6 +59800,14 @@ MAX_IN_FLIGHT_PACKETS: usize = 16_384
   - `acked_rec: super::Ranges` -- the packets acknowledged, as ranges, down to the lowest that may still be lost or begin a
     run: a run that begins later is broken by one acknowledged above its first packet
     before it began too
+  - `lost_times: BTreeMap<u64, u64>` -- the send times of packets declared lost (by number): an ACK that names one late still
+    breaks a run of losses of another space between (Conn's acknowledged send times); the
+    latest MAX_LOST_TIMES, pruned with those times
+
+```rust
+/// the lost packets' send times a space keeps for late ACKs
+MAX_LOST_TIMES: usize = 4096
+```
 
 - **`struct Acked`**
   what an ACK frame did
@@ -59990,6 +60002,9 @@ MAX_PIECES: usize = 4096
   every byte up to the final size came, read or not (after a stop: what had come by then,
   later pieces are not kept), or the peer reset the stream -- a STOP_SENDING says nothing
   more then
+- **`fn discard(&mut self)`**
+  the program stopped reading (STOP_SENDING): the bytes kept go with their memory; what
+  came stays known (all_in)
 - **`fn complete(&self) -> bool`**
   the whole stream arrived (data and FIN) or was reset
 - **`fn take_ready(&mut self) -> Vec<u8>`**
@@ -60081,8 +60096,8 @@ in, datagrams out, timers, streams for the program, events
   a client connecting to `peer`; `tls` is TLS in QUIC's mode for the server's name, with
   the ALPN protocols and the sessions of 0-RTT
 - **`fn server(cfg: Config, tls: Box<dyn Handshake>, first: &First, seed: [u8; 32], now: u64) -> Conn`**
-  a server's connection for a client's first Initial (endpoint::accept says whether to
-  make one); the datagram itself goes to recv next
+  a server's connection for a client's first Initial (endpoint::unknown says whether to
+  make one: its Action::Accept carries `first`); the datagram itself goes to recv next
 - **`fn is_server(&self) -> bool`**
 - **`fn is_established(&self) -> bool`**
   the handshake is complete
@@ -60159,6 +60174,10 @@ in, datagrams out, timers, streams for the program, events
 - **`fn has_stream(&self, id: u64) -> bool`**
   the stream is still the connection's (not yet gone after both its halves were done) --
   nothing about what of it was acknowledged
+- **`fn stream_known(&self, id: u64) -> bool`**
+  a stream with a sending half of ours that was ever open: one of ours opened (open), or
+  a bidirectional one the peer opened -- gone since or not; not one never opened, nor a
+  unidirectional one of the peer's
 - **`fn stream_aborted(&self, id: u64) -> Option<StreamError>`**
   a stream of ours the connection still has, its sending half reset before all of it was
   acknowledged: Reset with the program's code, Stopped with the code of the peer's
@@ -60174,6 +60193,11 @@ in, datagrams out, timers, streams for the program, events
   current address
 - **`fn test_frames_from(&mut self, level: Level, payload: &[u8], from: Addr, dgram_len: u64, now: u64)`**
   (tests) as test_frames, as if they came in a datagram of `dgram_len` bytes from `from`
+- **`fn test_challenges(&self) -> Vec<([u8; 8], bool)>`**
+  (tests) the data of the path's PATH_CHALLENGEs sent, each with whether it went in 1200
+  bytes
+- **`fn test_rechallenge(&mut self)`**
+  (tests) the path's PATH_CHALLENGE goes again, as when a packet with it was lost
 - **`fn test_hold_pacer(&mut self, until: u64)`**
   (tests) the pacer holds every packet back until `until`
 - **`fn debug_state(&self) -> String`**
