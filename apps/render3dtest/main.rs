@@ -88,7 +88,10 @@
 //                                            for tests/engine_web.mjs (linear Rgba8Unorm; --format: renderers and targets
 //                                            of that format, as RendererDesc::new has them; --linear: encode_srgb false)
 //   render3dtest --toon-sheet DIR [--res WxH]   (G7f part 2) the arena in the four cartoon looks (and PBR) as PNGs and a sheet
-//   render3dtest --terrain-shots DIR [--res WxH]   (GAME2 wave 1c) the test landscape (3 x 3 km) from four places as PNGs
+//   render3dtest --landscape                 (GAME2 wave 1c) the test landscapes' checksums, no GPU (also the browser's build in
+//                                            Node: tests/landscape_node.mjs)
+//   render3dtest --terrain-shots DIR [--res WxH] [--outline C]   (GAME2 wave 1c) the test landscape (3 x 3 km) from four places
+//                                            as PNGs (outlines of crease C: files NAME_outline.png)
 //   render3dtest --bench-terrain [--res 1080p] [--frames F] [--basis] [--block M] [--scene N]   (GAME2 wave 1c) GPU time of the
 //                                            terrain alone and with a scene of N boxes like game 1's (terraintest.rs)
 //   render3dtest --shadow-shots DIR [--res WxH]   (G5e3) the shadow gallery on Basis, 4 x 2048 and the Basis default

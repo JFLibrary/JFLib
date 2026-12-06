@@ -460,7 +460,9 @@ impl Terrain {
     pub(crate) fn update(&mut self, dev: &Device, cam: V3, src: &dyn TerrainSource) -> Result<TerrainUpdate> {
         let d = self.desc;
         let starts = window_starts(&d, [cam[0] - d.origin[0], cam[2] - d.origin[2]]);
-        let limit = (1i64 << 29) >> (d.levels - 1);
+        // (a vertex's place is (x 2^k - anchor) in i32 and its level's cells are i32 in the uniform block: the finest level's
+        // cells within 2^30 leave room for a window of every level)
+        let limit = 1i64 << 30;
         if starts[0].iter().any(|v| v.abs() > limit) {
             return Err(GpuError::Unsupported("Scene::update_terrain: the camera is too far from the terrain's origin"));
         }

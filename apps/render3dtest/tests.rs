@@ -1399,6 +1399,9 @@ pub fn run() -> i32 {
     if args.iter().any(|a| a == "--bench-terrain") {
         return crate::terraintest::bench_terrain();
     }
+    if args.iter().any(|a| a == "--landscape") {
+        return crate::terraintest::landscape_sums();
+    }
     if let Some(d) = plat::arg_value("--toon-sheet") {
         return crate::g7f2test::toon_sheet(&d);
     }

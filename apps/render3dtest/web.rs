@@ -322,6 +322,10 @@ impl plat::web::WebApplication for Probe {
 }
 
 pub fn start() -> i32 {
+    // (GAME2 wave 1c) --landscape: the test landscapes' checksums, no GPU (tests/landscape_node.mjs runs it in Node)
+    if plat::args().iter().any(|a| a == "--landscape") {
+        return crate::terraintest::landscape_sums();
+    }
     let t0 = plat::time_us();
     let p = Probe { step: 0, inst: None, dev: None, keep: Vec::new(), floats: Vec::new(), encoded: Vec::new(), scenes: Vec::new(), renderer: None, more: Vec::new(), counts: Vec::new(), ok: 0, bad: 0, t0 };
     if !plat::web::install(Box::new(p)) {

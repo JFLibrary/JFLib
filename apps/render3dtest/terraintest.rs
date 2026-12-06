@@ -26,6 +26,7 @@ use render3d::{Camera, Material, MaterialDesc, MaterialId, Renderer, RendererDes
 
 use crate::common::*;
 use crate::cpu::{self, RefCamera};
+#[cfg(not(target_arch = "wasm32"))]
 use crate::tests::{T, on_levels, out, read_depth, setup, shot_clear};
 
 type V = [f64; 3];
@@ -581,6 +582,7 @@ fn compare_flat(rc: &RefClip, cam: &RefCamera, w: u32, h: u32, img: &[u8], depth
     f
 }
 
+#[cfg(not(target_arch = "wasm32"))]
 /// a renderer and a scene with the terrain of `src`, the flat look
 struct Built {
     r: Renderer,
@@ -588,6 +590,7 @@ struct Built {
     mats: [MaterialId; 4],
 }
 
+#[cfg(not(target_arch = "wasm32"))]
 fn build(t: &mut T, dev: &Device, d: impl Fn(&[MaterialId; 4]) -> TerrainDesc, cam: &Camera, src: &dyn Samples, bands: u32) -> Option<Built> {
     let mut r = t.res(Renderer::new(dev, &linear_desc(Format::Rgba8Unorm)), "Renderer::new")?;
     let mats = t.res(layer_materials(&mut r, &PRIMARY, bands), "materials")?;
@@ -620,6 +623,7 @@ fn small_landscape() -> Pyramid {
 /// the checksums of the test landscapes (seed 7, 512 m at 1 m; seed 3, 3072 m at 4 m), the same on every target
 pub const LANDSCAPE_SUMS: [u64; 2] = [0xc632_31f8_786f_f369, 0x670d_d230_7ac1_9191];
 
+#[cfg(not(target_arch = "wasm32"))]
 pub fn landscape(t: &mut T) {
     let mut rng = Rng(0x7e44a);
     // a heightfield of random heights
@@ -773,6 +777,7 @@ pub fn landscape(t: &mut T) {
 
 // ---------------------------------------------------------------- terrain (GPU)
 
+#[cfg(not(target_arch = "wasm32"))]
 pub fn terrain(t: &mut T) {
     let land = small_landscape();
     let rough = Rough { seed: 5, amp: 6.0 };
@@ -802,6 +807,7 @@ fn views(land: &Pyramid) -> Vec<(&'static str, Camera)> {
     ]
 }
 
+#[cfg(not(target_arch = "wasm32"))]
 fn images(t: &mut T, dev: &Device, level: &str, land: &Pyramid, rough: &Rough) -> Option<()> {
     let (w, h) = (400u32, 225u32);
     let mut off = t.res(Off::new(dev, w, h, Format::Rgba8Unorm), "target")?;
@@ -834,6 +840,7 @@ fn images(t: &mut T, dev: &Device, level: &str, land: &Pyramid, rough: &Rough) -
     Some(())
 }
 
+#[cfg(not(target_arch = "wasm32"))]
 /// the heights the GPU holds (read back) and those it draws (an orthographic depth image) against the source
 fn heights(t: &mut T, dev: &Device, level: &str, rough: &Rough) -> Option<()> {
     let (w, h) = (320u32, 320u32);
@@ -905,6 +912,7 @@ fn heights(t: &mut T, dev: &Device, level: &str, rough: &Rough) -> Option<()> {
     Some(())
 }
 
+#[cfg(not(target_arch = "wasm32"))]
 /// A flight straight down, 1 m along x a frame and 1 m along z every other frame (one pixel is 1 m): in every frame the
 /// heights drawn at 4096 fixed places of the world against the morphing reference there, and how much they change from
 /// frame to frame (popping would be a jump of the whole difference between a level and the coarser one; the reference
@@ -953,6 +961,7 @@ fn flight(t: &mut T, dev: &Device, level: &str, rough: &Rough) -> Option<()> {
     Some(())
 }
 
+#[cfg(not(target_arch = "wasm32"))]
 /// the same image with the camera at the origin, 10 km away and 1e7 away (the world shifted by whole coarsest cells, the
 /// scene's origin with the camera); without moving the origin the image falls apart a little
 fn far_away(t: &mut T, dev: &Device, level: &str, land: &Pyramid) -> Option<()> {
@@ -977,6 +986,7 @@ fn far_away(t: &mut T, dev: &Device, level: &str, land: &Pyramid) -> Option<()> 
     Some(())
 }
 
+#[cfg(not(target_arch = "wasm32"))]
 /// the sun's shadows: the terrain's own (a hill on the valley, low sun), boxes on it casting and receiving, against exact
 /// shadow rays through the reference (two bands, hard: lit or not)
 fn shadows(t: &mut T, dev: &Device, level: &str, land: &Pyramid) -> Option<()> {
@@ -1102,6 +1112,7 @@ fn shadows(t: &mut T, dev: &Device, level: &str, land: &Pyramid) -> Option<()> {
     Some(())
 }
 
+#[cfg(not(target_arch = "wasm32"))]
 /// a window moved by whole steps sends only its strips; an invalidated region is pulled again
 fn updates(t: &mut T, dev: &Device, level: &str, rough: &Rough) -> Option<()> {
     let cam = Camera::look_at([0.0, 20.0, 0.0], [50.0, 0.0, 0.0], [0.0, 1.0, 0.0], 1.0, 1.0, 0.1, f64::INFINITY);
@@ -1135,6 +1146,7 @@ fn updates(t: &mut T, dev: &Device, level: &str, rough: &Rough) -> Option<()> {
     Some(())
 }
 
+#[cfg(not(target_arch = "wasm32"))]
 /// Voll and Basis draw the same image
 fn levels_same(t: &mut T, land: &Pyramid) -> Option<()> {
     let g = setup(t)?;
@@ -1156,6 +1168,7 @@ fn levels_same(t: &mut T, land: &Pyramid) -> Option<()> {
     Some(())
 }
 
+#[cfg(not(target_arch = "wasm32"))]
 fn errors(t: &mut T) {
     let Some(g) = setup(t) else { return };
     let Some(dev) = t.res(g.adapter.create_device(&DeviceDesc::DEFAULT), "device") else { return };
@@ -1546,6 +1559,7 @@ fn world_views(w: &World, aspect: f64) -> Vec<(&'static str, Camera, Sun, f64)> 
     ]
 }
 
+#[cfg(not(target_arch = "wasm32"))]
 /// --terrain-shots DIR [--res WxH] [--outline C]: the four pictures as PNGs (Voll, the sRGB of the shader, FXAA; outlines with
 /// crease C)
 pub fn terrain_shots(dir: &str) -> i32 {
@@ -1594,6 +1608,7 @@ pub fn terrain_shots(dir: &str) -> i32 {
     (t.fails > 0) as i32
 }
 
+#[cfg(not(target_arch = "wasm32"))]
 /// --bench-terrain [--res 1080p|720p|WxH] [--frames F] [--warmup W] [--basis] [--block M] [--things] [--flat] [--plain]
 /// [--no-shadows]: a drive along the valley's road (0.3 m a frame, 2 m above the ground, turning a little), the GPU's time
 /// per frame; --things: the world's houses and trees (about 9000 instances near the road), --flat: a plate instead of the
@@ -1727,4 +1742,22 @@ pub fn bench_terrain() -> i32 {
     out(&format!("  GPU per frame: {:.3} ms median, {:.3} p95; main pass {:.3} ms, the cascades' depth passes {:.3} ms (medians)", gpu.0, gpu.1, draw.0, depth.0));
     out(&format!("  CPU: update_terrain {:.3} ms median ({:.3} p95), {:.0} samples a frame; prepare {:.3} ms median", u.0, u.1, pulled as f64 / frames as f64, p.0));
     (t.fails > 0) as i32
+}
+
+/// (GAME2 wave 1c) the test landscapes' checksums without a GPU (`--landscape`; in the browser's build too, which
+/// tests/landscape_node.mjs runs in Node): exit 0 when both are LANDSCAPE_SUMS
+pub fn landscape_sums() -> i32 {
+    let say = |s: &str| {
+        plat::write_stdout(s.as_bytes());
+        plat::write_stdout(b"\n");
+    };
+    let mut l = Landscape::new(7);
+    l.size = 512.0;
+    let a = l.generate().map(|h| h.checksum()).unwrap_or(0);
+    let mut l3 = Landscape::new(3);
+    l3.spacing = 4.0;
+    let b = l3.generate().map(|h| h.checksum()).unwrap_or(0);
+    let good = [a, b] == LANDSCAPE_SUMS;
+    say(&format!("landscape checksums {a:016x} {b:016x}: {}", if good { "as on every target" } else { "FAIL, not LANDSCAPE_SUMS" }));
+    if good { 0 } else { 1 }
 }
