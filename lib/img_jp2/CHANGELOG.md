@@ -8,6 +8,10 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 
 ## [Unreleased]
 
+### Fixed
+
+- The codec's `ImgDec::maxmem` check computed the ARGB surface of a header up to (2^32 - 1) x (2^32 - 1) without saturating, which overflowed u64 (a panic where overflow checks are on, as in a debug build); such a header is now ERR_LIMIT under the budget. Found by fuzzing (U25)
+
 ## [0.2.2] - 2026-12-02
 
 First release on crates.io.
