@@ -109,7 +109,7 @@ def interschema(file, nameu, names, prompts, keys, comment, dashed):
 
 def masters():
     ms = []
-    ms.append(box("entity", "Entity",
+    ms.append(box("entity", "EXPRESS-G entity",
                   T("Entität", "Entity", "Entidad", "Entità", "Entité"),
                   T("Eine Entität des Schemas (EXPRESS-G).", "An entity of the schema (EXPRESS-G).", "Una entidad del esquema (EXPRESS-G).",
                     "Un'entità dello schema (EXPRESS-G).", "Une entité du schéma (EXPRESS-G)."),
@@ -157,7 +157,7 @@ def masters():
                   "Aufzählungstyp (SH-279, EXPRESS-G ENUMERATION): ein gestrichelter Kasten mit der Doppellinie am rechten Ende.",
                   T("Aufzählung", "Enumeration", "Enumeración", "Enumerazione", "Énumération"), dashed=True, double="right",
                   cats="EXPRESS-G;Type"))
-    ms.append(relationship("relationship", "Relationship",
+    ms.append(relationship("relationship", "EXPRESS-G relationship",
                            T("Normale Beziehung", "Relationship", "Relación", "Relazione", "Relation"),
                            T("Ein Attribut: die Linie vom Besitzer zum Typ, der Kreis am Typ; die Art wählen Sie im Kontextmenü.",
                              "An attribute: the line from the owner to the type, the circle at the type; choose the kind in the context menu.",
@@ -232,7 +232,7 @@ def masters():
                    "als Text in der Schrift der Verbinder, an die Beziehungslinie zu setzen.  Ebenso (DER) für abgeleitete\n"
                    "Attribute und (RT) für neu deklarierte.",
                    c.same("(INV) S[0:?]"), (25, 6, 1.0, 0.25)))
-    ms.append(mark("label", "Label",
+    ms.append(mark("label", "EXPRESS-G label",
                    T("Beschriftung", "Label", "Etiqueta", "Etichetta", "Étiquette"),
                    T("Ein Text an einer Linie, etwa der Name eines Attributs.", "A text on a line, e.g. the name of an attribute.",
                      "Un texto junto a una línea, p. ej. el nombre de un atributo.", "Un testo su una linea, ad es. il nome di un attributo.",

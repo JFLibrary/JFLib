@@ -2,7 +2,7 @@
 # Zustand (SH-282, ROOM): ein Kasten mit runden Ecken; mit Unterzustandsgraph (Schalter) unten rechts ein kleines
 # Zeichen aus zwei verbundenen Zuständen (Deutung: eTrice markiert solche Zustände unten rechts, das Zeichen hier
 # ist eigene Darstellung).
-master: State
+master: ROOM state
 name.de: Zustand
 name.en: State
 name.es: Estado

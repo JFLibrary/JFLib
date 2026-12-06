@@ -1,30 +1,35 @@
 # Erzeugt von stencils/make_notations.py (JD43) -- nicht von Hand ändern.
-# Verbesserung (SH-022, eigene Darstellung): ein Rückführpfeil als Fläche (eckig): oben nach rechts, rechts nach unten
-# und unten zurück nach links mit der Spitze (doppelt so hoch wie der Schaft); Text darunter (in der Schleife stünde
-# er in Designs ohne Shape-Linien weiß auf der Seite).
+# Kopie von stencils/tqm/improvement.master (gleicher NameU): Visio: Verbesserung.
+# Verbesserung (SH-043): ein Blockpfeil schräg nach rechts oben (45°) in Petrol (Variantenfarbe 2), Text darunter;
+# Verbindungspunkte am Schaftende und an der Spitze.  Eigene Darstellung.
 master: Improvement
 name.de: Verbesserung
 name.en: Improvement
 name.es: Mejora
 name.it: Miglioramento
 name.fr: Amélioration
-prompt.de: Eine Verbesserung, die in den Ablauf zurückgeführt wird (Rückführpfeil).
-prompt.en: An improvement fed back into the flow (return arrow).
-prompt.es: Una mejora que se reintroduce en el flujo (flecha de retorno).
-prompt.it: Un miglioramento che rientra nel flusso (freccia di ritorno).
-prompt.fr: Une amélioration réinjectée dans le flux (flèche de retour).
-keywords.de: Verbesserung, Rückführung, Pfeil, Kreislauf, KVP
-keywords.en: improvement, feedback loop, arrow, cycle, continuous improvement
-keywords.es: mejora, retorno, flecha, ciclo
-keywords.it: miglioramento, ritorno, freccia, ciclo
-keywords.fr: amélioration, retour, flèche, cycle
+prompt.de: Eine Verbesserung oder ein Trend nach oben, als schräger Blockpfeil.
+prompt.en: An improvement or upward trend, as a slanted block arrow.
+prompt.es: Una mejora o tendencia al alza, como flecha de bloque inclinada.
+prompt.it: Un miglioramento o una tendenza al rialzo, come freccia a blocco inclinata.
+prompt.fr: Une amélioration ou tendance à la hausse, en flèche pleine inclinée.
+keywords.de: Verbesserung, Trend, Steigerung, Pfeil, Kaizen, TQM
+keywords.en: improvement, trend, increase, arrow, kaizen, TQM
+keywords.es: mejora, tendencia, aumento, flecha, kaizen
+keywords.it: miglioramento, tendenza, aumento, freccia, kaizen
+keywords.fr: amélioration, tendance, hausse, flèche, kaizen
+text.de: Verbesserung
+text.en: Improvement
+text.es: Mejora
+text.it: Miglioramento
+text.fr: Amélioration
 line_style: Connector
 
 [Shape]
-Width = 36 mm
-Width.us = 1.5 in
-Height = 24 mm
-Height.us = 1 in
+Width = 20 mm
+Width.us = 0.8 in
+Height = 20 mm
+Height.us = 0.8 in
 TxtWidth = 30 mm
 TxtWidth.us = 1.25 in
 TxtHeight = 8 mm
@@ -38,34 +43,31 @@ VerticalAlign = 0
 QuickStyleType = 3
 QuickStyleFontMatrix = 100
 QuickStyleFillMatrix = 100
-QuickStyleLineMatrix = 100
 ObjType = 1
+QuickStyleLineMatrix = 100
 SelectMode = 0
 BeginArrow = 0
 EndArrow = 0
 
 [User]
-msvShapeCategories: Value = "Flowchart"
+msvShapeCategories: Value = "TQM"
 
 [Connection]
-Row  X = Width*0.6; Y = Height*0.1; DirX = 0; DirY = 1
-Row  X = Width; Y = Height*0.55; DirX = -1; DirY = 0
-Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
-Row  X = 0; Y = Height*0.2; DirX = 1; DirY = 0
-Row  X = 0; Y = Height*0.9; DirX = 1; DirY = 0
+Row  X = Width*0.08; Y = Height*0.08; DirX = 1; DirY = 1
+Row  X = Width*0.92; Y = Height*0.92; DirX = -1; DirY = -1
 
 [Part Body]
 
+[Shape]
+QuickStyleFillColor = 101
+QuickStyleLineColor = 101
+
 [Geometry]
-MoveTo  X = 0; Y = Height*0.2
-LineTo  X = Width*0.25; Y = Height*0.4
-LineTo  X = Width*0.25; Y = Height*0.3
-LineTo  X = Width*0.8667; Y = Height*0.3
-LineTo  X = Width*0.8667; Y = Height*0.8
-LineTo  X = 0; Y = Height*0.8
-LineTo  X = 0; Y = Height
-LineTo  X = Width; Y = Height
-LineTo  X = Width; Y = Height*0.1
-LineTo  X = Width*0.25; Y = Height*0.1
-LineTo  X = Width*0.25; Y = 0
-LineTo  X = 0; Y = Height*0.2
+MoveTo  X = Width*0.15778; Y = Height*0.00222
+LineTo  X = Width*0.7008; Y = Height*0.54523
+LineTo  X = Width*0.79979; Y = Height*0.44624
+LineTo  X = Width*0.92; Y = Height*0.92
+LineTo  X = Width*0.44624; Y = Height*0.79979
+LineTo  X = Width*0.54523; Y = Height*0.7008
+LineTo  X = Width*0.00222; Y = Height*0.15778
+LineTo  X = Width*0.15778; Y = Height*0.00222

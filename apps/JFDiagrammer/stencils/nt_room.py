@@ -296,7 +296,7 @@ def masters():
 
     pk = kws("Port, Anschluss, Schnittstelle, Protokoll", "port, interface, protocol", "puerto, interfaz, protocolo", "porta, interfaccia, protocollo",
              "port, interface, protocole")
-    ms.append(port("port", "Port", T("Port", "Port", "Puerto", "Porta", "Port"),
+    ms.append(port("port", "ROOM port", T("Port", "Port", "Puerto", "Porta", "Port"),
                    T("Ein Anschluss auf dem Rand eines Akteurs; Art, konjugiert und vervielfacht im Kontextmenü.",
                      "A port on the border of an actor; kind, conjugated and replicated in the context menu.",
                      "Un puerto en el borde de un actor; tipo, conjugado y replicado en el menú contextual.",
@@ -315,7 +315,7 @@ def masters():
     bd.u("msvShapeCategories", q("ROOM;Binding"))
     ms.append(bd)
 
-    ms.append(box("state", "State", T("Zustand", "State", "Estado", "Stato", "État"),
+    ms.append(box("state", "ROOM state", T("Zustand", "State", "Estado", "Stato", "État"),
                   T("Ein Zustand im ROOMchart; ob er einen eigenen Zustandsgraphen hat, schalten Sie im Kontextmenü.",
                     "A state in the ROOMchart; switch on in the context menu whether it has a state graph of its own.",
                     "Un estado en el ROOMchart; active en el menú contextual si tiene un grafo de estados propio.",
@@ -327,7 +327,7 @@ def masters():
                   "Zeichen aus zwei verbundenen Zuständen (Deutung: eTrice markiert solche Zustände unten rechts, das Zeichen hier\n"
                   "ist eigene Darstellung).", T("Zustand", "State", "Estado", "Stato", "État"), (30, 15, 1.25, 0.625),
                   rounded=True, cats="ROOM;State", subgraph=True))
-    ms.append(transition("transition", "Transition", T("Übergang", "Transition", "Transición", "Transizione", "Transition"),
+    ms.append(transition("transition", "ROOM transition", T("Übergang", "Transition", "Transición", "Transizione", "Transition"),
                          T("Ein Übergang zwischen Zuständen; der Auslöser (Nachricht:Port) steht daran.",
                            "A transition between states; its trigger (message:port) stands on it.",
                            "Una transición entre estados; su disparador (mensaje:puerto) va en ella.",
@@ -512,7 +512,7 @@ def masters():
                     kws("Entscheidung, Auswahl, Bedingung, Choice", "choice, decision, condition", "elección, decisión, condición",
                         "scelta, decisione, condizione", "choix, décision, condition"),
                     "Entscheidungspunkt (SH-282, ROOM): ein Kreis mit C; vier Verbindungspunkte auf dem Kreis.", c.same("C"), []))
-    ms.append(point("history", "History", T("History", "History", "Historial", "Cronologia", "Historique"),
+    ms.append(point("history", "ROOM history", T("History", "History", "Historial", "Cronologia", "Historique"),
                     T("Das Ziel eines Übergangs zur History: der Zustand wird dort fortgesetzt, wo er verlassen wurde.",
                       "The target of a transition to history: the state resumes where it was left.",
                       "El destino de una transición al historial: el estado continúa donde se dejó.",

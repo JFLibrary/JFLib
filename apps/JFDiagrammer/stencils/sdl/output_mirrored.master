@@ -1,7 +1,7 @@
 # Erzeugt von stencils/make_notations.py (JD43) -- nicht von Hand ändern.
 # Ausgang, gespiegelt (SH-020, Z.100 erlaubt die Spiegelung): der Kasten mit der Spitze an der linken Seite
 # (Tiefe User.D).  Auch in SH-022 (Kopie mit gleichem NameU).
-master: Output, mirrored
+master: SDL output, mirrored
 name.de: Ausgang (gespiegelt)
 name.en: Output, mirrored
 name.es: Salida (reflejada)

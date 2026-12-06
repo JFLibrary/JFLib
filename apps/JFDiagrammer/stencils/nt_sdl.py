@@ -98,7 +98,7 @@ def bracket(file, nameu, names, prompts, keys, comment, text, pattern, cat):
 def masters():
     ms = []
     ms.append(c.sym(
-        "start", "Start",
+        "start", "SDL start",
         T("Start", "Start", "Inicio", "Avvio", "Départ"),
         T("Der Anfang des Prozesses: der erste Übergang beginnt hier.", "The start of the process: the first transition begins here.",
           "El inicio del proceso: aquí empieza la primera transición.", "L'avvio del processo: qui inizia la prima transizione.",
@@ -107,7 +107,7 @@ def masters():
         "Start (SH-020, Z.100): ein Stadion (Halbkreise links und rechts), ohne Text.",
         None, [stadium()], size=(24, 12, 1.0, 0.5), cats=CATS + ";Terminator"))
     ms.append(c.sym(
-        "state", "State",
+        "state", "SDL state",
         T("Zustand", "State", "Estado", "Stato", "État"),
         T("Ein Zustand, in dem der Prozess auf ein Signal wartet; am Ende eines Übergangs der Folgezustand.",
           "A state in which the process waits for a signal; at the end of a transition the next state.",
@@ -123,7 +123,7 @@ def masters():
         size=FLOW, txt=(0.08, 0, 0.92, 1), user=[("A", "MIN(Height*0.15,Width*0.1)", None, "wie weit die flachen Bögen der Seiten ausschlagen")],
         cats=CATS + ";State"))
     ms.append(c.sym(
-        "input", "Input",
+        "input", "SDL input",
         T("Eingang", "Input", "Entrada", "Ingresso", "Entrée"),
         T("Ein Signal, das der Prozess im Zustand darüber annimmt; der Übergang folgt darunter.",
           "A signal the process consumes in the state above; the transition follows below.",
@@ -140,7 +140,7 @@ def masters():
         conn=[("Width*0.5", "0", 0, 1), ("Width-User.D", "Height*0.5", -1, 0), ("Width*0.5", "Height", 0, -1), ("0", "Height*0.5", 1, 0)],
         cats=CATS + ";Input"))
     ms.append(c.sym(
-        "output", "Output",
+        "output", "SDL output",
         T("Ausgang", "Output", "Salida", "Uscita", "Sortie"),
         T("Ein Signal, das der Prozess sendet.", "A signal the process sends.", "Una señal que envía el proceso.",
           "Un segnale che il processo invia.", "Un signal que le processus envoie."),
@@ -153,7 +153,7 @@ def masters():
         size=FLOW, txt=(0.03, 0, 0.8, 1), user=[("D", "MIN(Height*0.5,Width*0.3)", None, "die Tiefe der Spitze")],
         cats=CATS + ";Output"))
     ms.append(c.sym(
-        "save", "Save",
+        "save", "SDL save",
         T("Sichern", "Save", "Guardar", "Salvataggio", "Sauvegarde"),
         T("Signale, die im Zustand darüber nicht verarbeitet, sondern für später aufbewahrt werden.",
           "Signals that are not handled in the state above but kept for later.",
@@ -169,7 +169,7 @@ def masters():
         conn=[("Width*0.5", "0", 0, 1), ("Width-User.S*0.5", "Height*0.5", -1, 0), ("Width*0.5", "Height", 0, -1), ("User.S*0.5", "Height*0.5", 1, 0)],
         cats=CATS + ";Save"))
     ms.append(c.sym(
-        "task", "Task",
+        "task", "SDL task",
         T("Task", "Task", "Tarea", "Compito", "Tâche"),
         T("Eine Handlung im Übergang: Zuweisungen, Timer setzen und zurücksetzen, informeller Text.",
           "An action in the transition: assignments, setting and resetting timers, informal text.",
@@ -181,7 +181,7 @@ def masters():
         "Task (SH-020, Z.100): ein Kasten.",
         None, [c.RECT], size=FLOW, cats=CATS + ";Task"))
     ms.append(c.sym(
-        "decision", "Decision",
+        "decision", "SDL decision",
         T("Entscheidung", "Decision", "Decisión", "Decisione", "Décision"),
         T("Eine Verzweigung nach einer Frage; die Antworten stehen in Klammern an den Flusslinien, etwa (true).",
           "A branch on a question; the answers stand in parentheses on the flow lines, e.g. (true).",
@@ -273,7 +273,7 @@ def masters():
     ms.append(st)
 
     ms.append(c.inked(
-        "text", "Text",
+        "text", "SDL text",
         T("Text", "Text", "Texto", "Testo", "Texte"),
         T("Deklarationen des Prozesses: Variablen, Signale, Timer.", "Declarations of the process: variables, signals, timers.",
           "Declaraciones del proceso: variables, señales, temporizadores.", "Dichiarazioni del processo: variabili, segnali, timer.",
@@ -291,7 +291,7 @@ def masters():
     ms[-1].raw("[Paragraph]\nRow  HorzAlign = 0")
 
     ms.append(bracket(
-        "comment", "Comment",
+        "comment", "SDL comment",
         T("Kommentar", "Comment", "Comentario", "Commento", "Commentaire"),
         T("Ein Kommentar zu einem Symbol: die eckige Klammer am Text, die gestrichelte Linie zum Symbol (gelber Steuerpunkt).",
           "A comment on a symbol: the bracket at the text, the dashed line to the symbol (yellow control handle).",
@@ -346,7 +346,7 @@ def more_flow():
     """the flow symbols beyond the first sixteen (JD43, second round)"""
     ms = []
     ms.append(c.sym(
-        "input_mirrored", "Input, mirrored",
+        "input_mirrored", "SDL input, mirrored",
         T("Eingang (gespiegelt)", "Input, mirrored", "Entrada (reflejada)", "Ingresso (speculare)", "Entrée (en miroir)"),
         T("Ein Signal, das der Prozess annimmt, mit der Kerbe links, etwa für Signale von links.",
           "A signal the process consumes, with the notch on the left, e.g. for signals from the left.",
@@ -362,7 +362,7 @@ def more_flow():
         conn=[("Width*0.5", "0", 0, 1), ("Width", "Height*0.5", -1, 0), ("Width*0.5", "Height", 0, -1), ("User.D", "Height*0.5", 1, 0)],
         cats=CATS + ";Input"))
     ms.append(c.sym(
-        "output_mirrored", "Output, mirrored",
+        "output_mirrored", "SDL output, mirrored",
         T("Ausgang (gespiegelt)", "Output, mirrored", "Salida (reflejada)", "Uscita (speculare)", "Sortie (en miroir)"),
         T("Ein Signal, das der Prozess sendet, mit der Spitze links, etwa für Signale nach links.",
           "A signal the process sends, with the point on the left, e.g. for signals to the left.",
@@ -458,7 +458,7 @@ def structure():
     """block and process reference, channel, the diagram frame"""
     ms = []
     ms.append(c.sym(
-        "block", "Block",
+        "block", "SDL block",
         T("Block", "Block", "Bloque", "Blocco", "Bloc"),
         T("Ein Block im System- oder Blockdiagramm; er enthält Prozesse oder weitere Blöcke.",
           "A block in a system or block diagram; it contains processes or further blocks.",

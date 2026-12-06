@@ -4,9 +4,11 @@
 #
 # - copies of the audit, flowchart, fault tree and SDL masters with the same NameU (the basic ISO 5807
 #   symbols, the check markers, the gates, SDL create request, input and output);
-# - data flow diagrams (de facto notations): Yourdon/DeMarco (process circle, data store of two lines,
-#   external entity as a box) and Gane-Sarson (rounded process with ID band, open data store with ID
-#   field, shaded external entity);
+# - data flow diagrams (de facto notations): copies of JD42's masters (sw_dfd: Yourdon/DeMarco process
+#   circle, data store of two lines, external entity; sw_gane_sarson: process, open data store, external
+#   entity), the same drawing and NameU;
+# - Visio's shapes shared with the TQM stencil (delay, feedback, improvement, the two branches, external
+#   control) as copies of tqm's masters;
 # - further ISO 5807 symbols: punched card, punched tape, preparation, parallel mode, loop limits,
 #   communication link (1D);
 # - the classic data processing symbols of ANSI X3.5 (sort, collate, merge, extract, offline storage,
@@ -194,123 +196,13 @@ def masters():
     ms.append(bp.Copy("sdl", "input_mirrored", "Visio: Eingang von Steuerung"))
     ms.append(bp.Copy("sdl", "output_mirrored", "Visio: Ausgang an Steuerung"))
 
-    # --- data flow diagrams
-    ms.append(c.sym(
-        "dfd_process", "DFD process",
-        T("Prozess (Kreis)", "Process (circle)", "Proceso (círculo)", "Processo (cerchio)", "Processus (cercle)"),
-        T("Ein Prozess im Datenflussdiagramm nach Yourdon/DeMarco, der eingehende Daten in ausgehende umwandelt.",
-          "A process in a Yourdon/DeMarco data flow diagram that turns incoming data into outgoing data.",
-          "Un proceso en un diagrama de flujo de datos de Yourdon/DeMarco que transforma los datos de entrada en datos de salida.",
-          "Un processo in un diagramma di flusso dei dati Yourdon/DeMarco che trasforma i dati in ingresso in dati in uscita.",
-          "Un processus dans un diagramme de flux de données Yourdon/DeMarco qui transforme les données entrantes en données sortantes."),
-        kw("Prozess, Kreis, Datenflussdiagramm, DFD, Yourdon, DeMarco", "process, circle, bubble, data flow diagram, DFD, Yourdon, DeMarco",
-           "proceso, círculo, diagrama de flujo de datos, DFD, Yourdon", "processo, cerchio, diagramma di flusso dei dati, DFD, Yourdon",
-           "processus, cercle, diagramme de flux de données, DFD, Yourdon"),
-        "Prozess (Kreis) (SH-022, Datenflussdiagramm nach Yourdon/DeMarco, de facto): ein Kreis.",
-        T("Prozess", "Process", "Proceso", "Processo", "Processus"),
-        [[ellipse("Width*0.5", "Height*0.5", "Width*0.5", "Height*0.5")]], size=(30, 30, 1.25, 1.25), txt=(0.12, 0.15, 0.88, 0.85)))
-
-    ms.append(c.sym(
-        "data_store", "Data store",
-        T("Datenspeicher (DFD)", "Data store", "Almacén de datos", "Archivio dati", "Dépôt de données"),
-        T("Ein Datenspeicher im Datenflussdiagramm nach Yourdon/DeMarco: Daten, die zwischen Prozessen ruhen.",
-          "A data store in a Yourdon/DeMarco data flow diagram: data at rest between processes.",
-          "Un almacén de datos en un diagrama de flujo de datos de Yourdon/DeMarco: datos en reposo entre procesos.",
-          "Un archivio dati in un diagramma di flusso dei dati Yourdon/DeMarco: dati a riposo tra i processi.",
-          "Un dépôt de données dans un diagramme de flux de données Yourdon/DeMarco : des données au repos entre les processus."),
-        kw("Datenspeicher, Speicher, Datei, DFD, Yourdon, DeMarco, zwei Linien", "data store, store, file, DFD, Yourdon, DeMarco, two lines",
-           "almacén de datos, archivo, DFD, Yourdon, dos líneas", "archivio dati, file, DFD, Yourdon, due linee",
-           "dépôt de données, fichier, DFD, Yourdon, deux lignes"),
-        "Datenspeicher (DFD) (SH-022, Datenflussdiagramm nach Yourdon/DeMarco, de facto; Visio: Datenspeicher): zwei\n"
-        "waagrechte Linien oben und unten, links und rechts offen; die Fläche dazwischen ohne Umriss (in Designs ohne\n"
-        "Shape-Linien ein Band).",
-        T("Datenspeicher", "Data store", "Almacén", "Archivio", "Dépôt"),
-        [c.sec(c.RECT, noline=True), c.sec([moveto("0", "0"), lineto("Width", "0"), moveto("0", "Height"), lineto("Width", "Height")], nofill=True)],
-        size=(36, 12, 1.5, 0.5)))
-
-    ds = c.inked(
-        "data_store_open", "Open data store",
-        T("Datenspeicher offen (DFD)", "Open data store", "Almacén de datos abierto", "Archivio dati aperto", "Dépôt de données ouvert"),
-        T("Ein Datenspeicher im Datenflussdiagramm nach Gane-Sarson, links das Kennfeld; ein zweiter Klick wählt das Kennfeld.",
-          "A data store in a Gane-Sarson data flow diagram, the ID field on the left; a second click selects the ID field.",
-          "Un almacén de datos en un diagrama de flujo de datos de Gane-Sarson, a la izquierda el campo de identificador; un segundo clic "
-          "selecciona el campo.",
-          "Un archivio dati in un diagramma di flusso dei dati Gane-Sarson, a sinistra il campo identificativo; un secondo clic seleziona il "
-          "campo.",
-          "Un dépôt de données dans un diagramme de flux de données Gane-Sarson, à gauche le champ d'identifiant ; un second clic "
-          "sélectionne le champ."),
-        kw("Datenspeicher, offen, Gane-Sarson, DFD, Kennung, Datei", "data store, open, Gane-Sarson, DFD, ID, file",
-           "almacén de datos, abierto, Gane-Sarson, DFD, identificador", "archivio dati, aperto, Gane-Sarson, DFD, identificativo",
-           "dépôt de données, ouvert, Gane-Sarson, DFD, identifiant"),
-        "Datenspeicher offen (DFD) (SH-022, Datenflussdiagramm nach Gane-Sarson, de facto; Visio: Datenspeicher 3): ein\n"
-        "Rechteck, rechts offen (die Fläche ohne Umriss, der Umriss ohne Füllung); links das Kennfeld (Teil Id mit eigenem\n"
-        "Text), abgetrennt durch eine senkrechte Linie (Ink).  Ein Klick wählt die Gruppe, ein zweiter ein Teil.",
-        T("Datenspeicher", "Data store", "Almacén", "Archivio", "Dépôt"),
-        [c.sec(c.RECT, noline=True), c.sec([moveto("Width", "Height"), lineto("0", "Height"), lineto("0", "0"), lineto("Width", "0")], nofill=True)],
-        [c.sec([moveto("Sheet.1!User.F", "0"), lineto("Sheet.1!User.F", "Height")], nofill=True)],
-        size=(36, 12, 1.5, 0.5), user=[("F", "MIN(8 mm,Width*0.3)", "MIN(0.3 in,Width*0.3)", "die Breite des Kennfelds")])
-    ds.cells(SelectMode="1", TxtWidth="Width-User.F", TxtPinX="(Width+User.F)*0.5")
-    ds.add(c.text_part("Id", c.same("D1"), "0", "0", "Sheet.1!User.F", "Height"))
-    ms.append(ds)
-
-    ee_keys = kw("Externe Entität, Quelle, Senke, Schnittstelle, DFD", "external entity, source, sink, terminator, interface, DFD",
-                 "entidad externa, fuente, destino, interfaz, DFD", "entità esterna, sorgente, destinazione, interfaccia, DFD",
-                 "entité externe, source, puits, interface, DFD")
-    ms.append(c.inked(
-        "external_entity_1", "External entity 1",
-        T("Externe Entität 1", "External entity 1", "Entidad externa 1", "Entità esterna 1", "Entité externe 1"),
-        T("Eine Quelle oder Senke von Daten außerhalb des Systems (Gane-Sarson).", "A source or sink of data outside the system (Gane-Sarson).",
-          "Una fuente o destino de datos fuera del sistema (Gane-Sarson).", "Una sorgente o destinazione di dati esterna al sistema (Gane-Sarson).",
-          "Une source ou un puits de données hors du système (Gane-Sarson)."),
-        ee_keys,
-        "Externe Entität 1 (SH-022, Datenflussdiagramm nach Gane-Sarson, de facto): ein Quadrat, dessen obere und linke Kante\n"
-        "dicker sind: innen an der Kante ein Winkel in der Linienfarbe (Ink, schräge Enden wie eine Kante im Licht), mit\n"
-        "einer schmalen Fuge zum Rand, damit er in Designs ohne Shape-Linien auf der Fläche bleibt.",
-        T("Kunde", "Customer", "Cliente", "Cliente", "Client"),
-        [c.RECT],
-        [bp.poly([("Sheet.1!User.G", "Sheet.1!User.G"), ("Sheet.1!User.G+Sheet.1!User.T", "Sheet.1!User.G+Sheet.1!User.T"),
-                  ("Sheet.1!User.G+Sheet.1!User.T", "Height-Sheet.1!User.G-Sheet.1!User.T"),
-                  ("Width-Sheet.1!User.G-Sheet.1!User.T", "Height-Sheet.1!User.G-Sheet.1!User.T"),
-                  ("Width-Sheet.1!User.G", "Height-Sheet.1!User.G"), ("Sheet.1!User.G", "Height-Sheet.1!User.G")])],
-        size=(25, 25, 1.0, 1.0), txt=(0.1, 0, 1, 0.9),
-        user=[("T", "MIN(1.5 mm,Width*0.08,Height*0.08)", "MIN(0.06 in,Width*0.08,Height*0.08)", "die Dicke des Winkels oben und links"),
-              ("G", "0.6 mm", "0.025 in", "die Fuge zwischen Rand und Winkel")]))
-    ms.append(c.sym(
-        "external_entity_2", "External entity 2",
-        T("Externe Entität 2", "External entity 2", "Entidad externa 2", "Entità esterna 2", "Entité externe 2"),
-        T("Eine Quelle oder Senke von Daten außerhalb des Systems (Yourdon/DeMarco).",
-          "A source or sink of data outside the system (Yourdon/DeMarco).",
-          "Una fuente o destino de datos fuera del sistema (Yourdon/DeMarco).",
-          "Una sorgente o destinazione di dati esterna al sistema (Yourdon/DeMarco).",
-          "Une source ou un puits de données hors du système (Yourdon/DeMarco)."),
-        ee_keys,
-        "Externe Entität 2 (SH-022, Datenflussdiagramm nach Yourdon/DeMarco, de facto, dort „Terminator“): ein Rechteck.",
-        T("Kunde", "Customer", "Cliente", "Cliente", "Client"), [c.RECT]))
-
-    rp = c.inked(
-        "rounded_process", "Rounded process",
-        T("Abgerundeter Vorgang", "Rounded process", "Proceso redondeado", "Processo arrotondato", "Processus arrondi"),
-        T("Ein Prozess im Datenflussdiagramm nach Gane-Sarson, oben das Kennfeld; ein zweiter Klick wählt das Kennfeld.",
-          "A process in a Gane-Sarson data flow diagram, the ID field at the top; a second click selects the ID field.",
-          "Un proceso en un diagrama de flujo de datos de Gane-Sarson, arriba el campo de identificador; un segundo clic selecciona el campo.",
-          "Un processo in un diagramma di flusso dei dati Gane-Sarson, in alto il campo identificativo; un secondo clic seleziona il campo.",
-          "Un processus dans un diagramme de flux de données Gane-Sarson, en haut le champ d'identifiant ; un second clic sélectionne le "
-          "champ."),
-        kw("Vorgang, Prozess, abgerundet, Gane-Sarson, DFD, Kennung", "process, rounded, Gane-Sarson, DFD, ID, step",
-           "proceso, redondeado, Gane-Sarson, DFD, identificador", "processo, arrotondato, Gane-Sarson, DFD, identificativo",
-           "processus, arrondi, Gane-Sarson, DFD, identifiant"),
-        "Abgerundeter Vorgang (SH-022, Datenflussdiagramm nach Gane-Sarson, de facto; Visio: Vorgang abgerundet): ein\n"
-        "Rechteck mit runden Ecken (Bögen, die Notation verlangt sie), oben ein Kopfband für die Kennung (die Linie als\n"
-        "Ink, Teil Id mit eigenem Text).  Ein Klick wählt die Gruppe, ein zweiter ein Teil.",
-        T("Vorgang", "Process", "Proceso", "Processo", "Processus"),
-        [c.soft_rect("Sheet.1!User.R")],
-        [c.sec([moveto("0", "Height-Sheet.1!User.B"), lineto("Width", "Height-Sheet.1!User.B")], nofill=True)],
-        size=(30, 35, 1.25, 1.5),
-        user=[("R", "MIN(4 mm,Width*0.2,Height*0.2)", "MIN(0.16 in,Width*0.2,Height*0.2)", "der Radius der Ecken"),
-              ("B", "MIN(8 mm,Height*0.3)", "MIN(0.3 in,Height*0.3)", "die Höhe des Kopfbands")])
-    rp.cells(SelectMode="1", TxtHeight="Height-User.B", TxtPinY="(Height-User.B)*0.5")
-    rp.add(c.text_part("Id", c.same("1"), "0", "Height-Sheet.1!User.B", "Width", "Height"))
-    ms.append(rp)
+    # --- data flow diagrams: copies of the masters of JD42 (same drawing, same NameU)
+    ms.append(bp.Copy("sw_dfd", "process", "Visio: Prozess (Kreis); Yourdon/DeMarco", dest="dfd_process"))
+    ms.append(bp.Copy("sw_dfd", "data_store", "Visio: Datenspeicher; Yourdon/DeMarco"))
+    ms.append(bp.Copy("sw_gane_sarson", "gs_data_store", "Visio: Datenspeicher 3; Gane-Sarson", dest="data_store_open"))
+    ms.append(bp.Copy("sw_gane_sarson", "gs_external_entity", "Visio: Externe Entität 1; Gane-Sarson", dest="external_entity_1"))
+    ms.append(bp.Copy("sw_dfd", "external_entity", "Visio: Externe Entität 2; Yourdon/DeMarco", dest="external_entity_2"))
+    ms.append(bp.Copy("sw_gane_sarson", "gs_process", "Visio: Vorgang abgerundet; Gane-Sarson", dest="rounded_process"))
 
     # --- further ISO 5807 symbols
     ms.append(c.sym(
@@ -431,23 +323,10 @@ def masters():
     ms.append(cl)
 
     # --- ANSI X3.5 and classic data processing
-    ms.append(c.sym(
-        "delay", "Delay",
-        T("Verzögerung", "Delay", "Retraso", "Ritardo", "Délai"),
-        T("Eine Wartezeit im Ablauf.", "A waiting time in the flow.", "Un tiempo de espera en el flujo.",
-          "Un tempo di attesa nel flusso.", "Un temps d'attente dans le flux."),
-        kw("Verzögerung, Warten, Wartezeit, D-Form, Pause", "delay, wait, waiting time, D shape, pause",
-           "retraso, espera, forma D, pausa", "ritardo, attesa, forma D, pausa", "délai, attente, forme D, pause"),
-        "Verzögerung (SH-022): die D-Form (links eckig, rechts ein Halbkreis über die ganze Höhe).",
-        T("Verzögerung", "Delay", "Retraso", "Ritardo", "Délai"),
-        [[moveto("0", "0"), lineto("Width-User.R", "0"),
-          c.earcto("Width-User.R", "Height", "Width", "Height*0.5", "0 deg", "User.R*2/Height"),
-          lineto("0", "Height"), lineto("0", "0")]],
-        user=[("R", "MIN(Height*0.5,Width*0.5)", None, "der Halbmesser des Bogens rechts")],
-        txt=(0.04, 0, 0.85, 1)))
+    ms.append(bp.Copy("tqm", "delay", "Visio: Verzögerung; die ASME-Form der TQM-Schablone"))
 
     sort = c.inked(
-        "sort", "Sort",
+        "sort", "Sort operation",
         T("Sortieren", "Sort", "Ordenar", "Ordinamento", "Tri"),
         T("Daten in eine Reihenfolge bringen (ANSI X3.5).", "Putting data in order (ANSI X3.5).",
           "Poner los datos en orden (ANSI X3.5).", "Mettere i dati in ordine (ANSI X3.5).",
@@ -738,69 +617,14 @@ def masters():
         conn=fconn([(0.5, 0, 0, 1), (0.9167, 0.5, -1, 0), (0.5, 1, 0, -1), (0.0833, 0.5, 1, 0)])))
 
     p, w = "User.P", "User.Wave"
-    ms.append(c.sym(
-        "feedback", "Feedback",
-        T("Rückmeldung", "Feedback", "Retroalimentación", "Feedback", "Rétroaction"),
-        T("Eine Rückmeldung an einen früheren Schritt, als Fahne.", "Feedback to an earlier step, as a flag.",
-          "Una respuesta a un paso anterior, como bandera.", "Un riscontro a una fase precedente, come bandiera.",
-          "Un retour vers une étape antérieure, sous forme de drapeau."),
-        kw("Rückmeldung, Feedback, Fahne, Hinweis, Rückkopplung", "feedback, flag, response, notice, loop",
-           "retroalimentación, bandera, respuesta, aviso", "feedback, bandiera, riscontro, avviso", "rétroaction, drapeau, retour, avis"),
-        "Rückmeldung (SH-022, eigene Darstellung; Visio: Feedback): eine Fahne am Mast; das Tuch mit gleichlaufenden Wellen\n"
-        "oben und unten wie der Lochstreifen; Mast und Tuch zwei Flächen nebeneinander.  Anders als Benutzerdefiniert 3 der\n"
-        "Flussdiagramm-Shapes (Rechteck mit Kerbe).",
-        T("Rückmeldung", "Feedback", "Respuesta", "Feedback", "Retour"),
-        [bp.poly([("0", "0"), (p, "0"), (p, "Height"), ("0", "Height")]),
-         wave_band(p, "Width", "Height*0.3", f"Height-{w}", w)],
-        txt=(0.06, 0.38, 1, 0.9),
-        user=[("P", "MIN(1.5 mm,Width*0.06)", "MIN(0.06 in,Width*0.06)", "die Dicke des Masts"),
-              ("Wave", "Height*0.08", None, "die Auslenkung der Wellen des Tuchs")],
-        conn=[(f"({p}+Width)*0.5", "Height*0.3", 0, 1), ("Width", f"(Height*0.3+Height-{w})*0.5", -1, 0), (f"({p}+Width)*0.5", f"Height-{w}", 0, -1),
-              ("0", "Height*0.5", 1, 0)]))
+    ms.append(bp.Copy("tqm", "feedback", "Visio: Feedback"))
 
     hh, u = 0.25, 0.1333
-    ms.append(below(
-        "improvement", "Improvement",
-        T("Verbesserung", "Improvement", "Mejora", "Miglioramento", "Amélioration"),
-        T("Eine Verbesserung, die in den Ablauf zurückgeführt wird (Rückführpfeil).", "An improvement fed back into the flow (return arrow).",
-          "Una mejora que se reintroduce en el flujo (flecha de retorno).", "Un miglioramento che rientra nel flusso (freccia di ritorno).",
-          "Une amélioration réinjectée dans le flux (flèche de retour)."),
-        kw("Verbesserung, Rückführung, Pfeil, Kreislauf, KVP", "improvement, feedback loop, arrow, cycle, continuous improvement",
-           "mejora, retorno, flecha, ciclo", "miglioramento, ritorno, freccia, ciclo", "amélioration, retour, flèche, cycle"),
-        "Verbesserung (SH-022, eigene Darstellung): ein Rückführpfeil als Fläche (eckig): oben nach rechts, rechts nach unten\n"
-        "und unten zurück nach links mit der Spitze (doppelt so hoch wie der Schaft); Text darunter (in der Schleife stünde\n"
-        "er in Designs ohne Shape-Linien weiß auf der Seite).",
-        None, (36, 24, 1.5, 1.0),
-        [bp.fpoly([(0, 0.2), (hh, 0.4), (hh, 0.3), (1 - u, 0.3), (1 - u, 0.8), (0, 0.8), (0, 1), (1, 1), (1, 0.1), (hh, 0.1), (hh, 0)])],
-        conn=fconn([(0.6, 0.1, 0, 1), (1, 0.55, -1, 0), (0.5, 1, 0, -1), (0, 0.2, 1, 0), (0, 0.9, 1, 0)])))
+    ms.append(bp.Copy("tqm", "improvement", "Visio: Verbesserung"))
 
     bkeys = ("Zweig, Sprung, Pfeil", "branch, jump, arrow", "rama, salto, flecha", "ramo, salto, freccia", "branche, saut, flèche")
-    ms.append(below(
-        "branch_return", "Branch with return",
-        T("Zweig mit Rückkehr", "Branch with return", "Rama con retorno", "Ramo con ritorno", "Branche avec retour"),
-        T("Ein Sprung an eine andere Stelle, von der der Ablauf zurückkehrt.", "A jump to another place from which the flow returns.",
-          "Un salto a otro lugar desde el que el flujo vuelve.", "Un salto a un altro punto da cui il flusso ritorna.",
-          "Un saut vers un autre endroit d'où le flux revient."),
-        kw(bkeys[0] + ", Rückkehr, Aufruf", bkeys[1] + ", return, call", bkeys[2] + ", retorno, llamada", bkeys[3] + ", ritorno, chiamata",
-           bkeys[4] + ", retour, appel"),
-        "Zweig mit Rückkehr (SH-022, eigene Darstellung; Visio: Zweig: Rückkehr): zwei Blockpfeile übereinander, oben nach\n"
-        "rechts, unten zurück nach links (Spitze doppelt so hoch wie der Schaft); Text darunter.",
-        None, (36, 24, 1.5, 1.0),
-        [bp.fpoly([(0, 0.62), (0.65, 0.62), (0.65, 0.52), (1, 0.72), (0.65, 0.92), (0.65, 0.82), (0, 0.82)]),
-         bp.fpoly([(1, 0.18), (0.35, 0.18), (0.35, 0.08), (0, 0.28), (0.35, 0.48), (0.35, 0.38), (1, 0.38)])],
-        conn=fconn([(0.5, 0.18, 0, 1), (1, 0.72, -1, 0), (0.5, 0.82, 0, -1), (0, 0.28, 1, 0), (0, 0.72, 1, 0), (1, 0.28, -1, 0)])))
-    ms.append(below(
-        "branch_no_return", "Branch without return",
-        T("Zweig ohne Rückkehr", "Branch without return", "Rama sin retorno", "Ramo senza ritorno", "Branche sans retour"),
-        T("Ein Sprung an eine andere Stelle ohne Rückkehr.", "A jump to another place without return.", "Un salto a otro lugar sin retorno.",
-          "Un salto a un altro punto senza ritorno.", "Un saut vers un autre endroit sans retour."),
-        kw(bkeys[0] + ", ohne Rückkehr", bkeys[1] + ", no return, go to", bkeys[2] + ", sin retorno", bkeys[3] + ", senza ritorno",
-           bkeys[4] + ", sans retour"),
-        "Zweig ohne Rückkehr (SH-022, eigene Darstellung; Visio: Zweig: ohne Rückkehr): ein Blockpfeil nach rechts (Spitze\n"
-        "doppelt so hoch wie der Schaft); Text darunter.",
-        None, (36, 24, 1.5, 1.0),
-        [bp.fpoly([(0, 0.3), (0.6, 0.3), (0.6, 0.1), (1, 0.5), (0.6, 0.9), (0.6, 0.7), (0, 0.7)])],
-        conn=fconn([(0.3, 0.3, 0, 1), (1, 0.5, -1, 0), (0.3, 0.7, 0, -1), (0, 0.5, 1, 0)])))
+    ms.append(bp.Copy("tqm", "branch_return", "Visio: Zweig: Rückkehr"))
+    ms.append(bp.Copy("tqm", "branch_no_return", "Visio: Zweig: ohne Rückkehr"))
 
     ms.append(below(
         "interrupt", "Interrupt",
@@ -814,22 +638,10 @@ def masters():
         [bp.fpoly([(0.4, 1), (0.85, 1), (0.58, 0.62), (0.85, 0.62), (0.18, 0), (0.4, 0.44), (0.15, 0.44)])],
         conn=fconn([(0.18, 0, 0, 1), (0.85, 0.62, -1, 0), (0.625, 1, 0, -1), (0.15, 0.44, 1, 0)])))
 
-    ms.append(c.sym(
-        "external_control", "External control",
-        T("Externe Steuerung", "External control", "Control externo", "Controllo esterno", "Contrôle externe"),
-        T("Ein Einfluss von außen, der den Ablauf steuert.", "An influence from outside that controls the flow.",
-          "Una influencia externa que controla el flujo.", "Un'influenza esterna che controlla il flusso.",
-          "Une influence extérieure qui pilote le flux."),
-        kw("Steuerung, extern, Einfluss, Vorgabe, Kerbe", "control, external, influence, constraint, notch", "control, externo, influencia, restricción",
-           "controllo, esterno, influenza, vincolo", "contrôle, externe, influence, contrainte"),
-        "Externe Steuerung (SH-022, eigene Darstellung; Visio: Externes Steuerelement): ein Rechteck mit einer V-Kerbe in der\n"
-        "Oberkante, in die die Steuerung von oben kommt; der obere Verbindungspunkt in der Spitze der Kerbe.",
-        T("Steuerung", "Control", "Control", "Controllo", "Contrôle"),
-        [bp.fpoly([(0, 0), (1, 0), (1, 1), (0.62, 1), (0.5, 0.7), (0.38, 1), (0, 1)])], txt=(0, 0, 1, 0.7),
-        conn=fconn([(0.5, 0, 0, 1), (1, 0.5, -1, 0), (0.5, 0.7, 0, -1), (0, 0.5, 1, 0)])))
+    ms.append(bp.Copy("tqm", "external_control", "Visio: Externes Steuerelement"))
 
     ms.append(c.sym(
-        "ellipse", "Ellipse",
+        "ellipse", "Flowchart ellipse",
         T("Ellipse", "Ellipse", "Elipse", "Ellisse", "Ellipse"),
         T("Eine Ellipse, etwa für einen Zustand oder ein Ereignis.", "An ellipse, for instance for a state or an event.",
           "Una elipse, por ejemplo para un estado o un evento.", "Un'ellisse, ad esempio per uno stato o un evento.",

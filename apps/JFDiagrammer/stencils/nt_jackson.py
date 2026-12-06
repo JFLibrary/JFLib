@@ -51,7 +51,7 @@ def masters():
               "JSP, Jackson, componente, estructura, árbol, secuencia, iteración, selección",
               "JSP, Jackson, componente, struttura, albero, sequenza, iterazione, selezione",
               "JSP, Jackson, composant, structure, arbre, séquence, itération, sélection")
-    ms.append(component("component", "Component",
+    ms.append(component("component", "JSP component",
                         T("Komponente", "Component", "Componente", "Componente", "Composant"),
                         T("Ein Knoten im JSP-Strukturbaum; die Art (Folge, Wiederholung, Auswahl) wählen Sie im Kontextmenü.",
                           "A node of the JSP structure tree; choose its kind (sequence, iteration, selection) in the context menu.",
@@ -62,7 +62,7 @@ def masters():
                         "Komponente (SH-280, JSP): ein Kasten; die Art steht oben rechts: keine Marke (Teil einer Folge), * (Wiederholung),\n"
                         "o (Auswahl), gezeichnet im Teil Ink in der Linienfarbe von Body.",
                         T("Komponente", "Component", "Componente", "Componente", "Composant"), 0))
-    ms.append(component("iteration", "Iteration",
+    ms.append(component("iteration", "JSP iteration",
                         T("Wiederholung", "Iteration", "Iteración", "Iterazione", "Itération"),
                         T("Eine Komponente, die sich wiederholt (*); die Art wählen Sie im Kontextmenü.",
                           "A component that repeats (*); choose the kind in the context menu.",
@@ -71,7 +71,7 @@ def masters():
                           "Un composant qui se répète (*) ; choisissez le type dans le menu contextuel."),
                         keys, "Wiederholung (SH-280, JSP): die Komponente mit dem Stern *.",
                         T("Wiederholung", "Iteration", "Iteración", "Iterazione", "Itération"), 1))
-    ms.append(component("selection", "Selection",
+    ms.append(component("selection", "JSP selection",
                         T("Auswahl", "Selection", "Selección", "Selezione", "Sélection"),
                         T("Eine von mehreren möglichen Komponenten (o); die Art wählen Sie im Kontextmenü.",
                           "One of several possible components (o); choose the kind in the context menu.",

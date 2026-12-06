@@ -2,7 +2,7 @@
 # Kopie von stencils/sdl/input_mirrored.master (gleicher NameU): Visio: Eingang von Steuerung.
 # Eingang, gespiegelt (SH-020, Z.100 erlaubt die Spiegelung): der Kasten mit der V-Kerbe in der linken Seite
 # (Tiefe User.D).  Auch in SH-022 (Kopie mit gleichem NameU).
-master: Input, mirrored
+master: SDL input, mirrored
 name.de: Eingang (gespiegelt)
 name.en: Input, mirrored
 name.es: Entrada (reflejada)

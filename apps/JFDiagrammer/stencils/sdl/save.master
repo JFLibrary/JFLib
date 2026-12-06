@@ -1,6 +1,6 @@
 # Erzeugt von stencils/make_notations.py (JD43) -- nicht von Hand ändern.
 # Sichern (SH-020, Z.100 „save“; Visio: Speichern): ein Parallelogramm, die obere Kante nach rechts versetzt.
-master: Save
+master: SDL save
 name.de: Sichern
 name.en: Save
 name.es: Guardar
