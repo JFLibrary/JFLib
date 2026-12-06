@@ -174,7 +174,7 @@ fn frames(t: &mut T) {
     let second = sp.persistent_over(&lost(9, 200_000), Some(10), 100_000);
     let mut sb = netpkt::quic::recovery::Space::default();
     let _ = sb.persistent_over(&lost(5, 1_000), Some(10), 100_000);
-    sb.note_acked(&[7], None);
+    sb.note_acked(&[(7, 7)], None);
     let broken = sb.persistent_over(&lost(9, 200_000), Some(10), 100_000);
     t.check("quic recovery: persistent congestion over two losses apart, broken by an ACK between them", !first && second && !broken);
     // 7 acknowledged before the timer finds 5 lost (no run yet): 9 lost later is no run with 5
@@ -183,18 +183,46 @@ fn frames(t: &mut T) {
         sc.on_sent(pn, lost(pn, time).remove(0).1);
     }
     sc.sent.remove(&7);
-    sc.note_acked(&[7], None);
+    sc.note_acked(&[(7, 7)], None);
     sc.sent.remove(&5);
     let a = sc.persistent_over(&lost(5, 1_000), Some(10), 100_000);
     sc.sent.remove(&9);
     let b = sc.persistent_over(&lost(9, 200_000), Some(10), 100_000);
     t.check("quic recovery: an ACK above a loss that came before its run began breaks the run too", !a && !b);
+    // 5 and 7 lost by the timer, then a late ACK of 7 (out of `sent` already): it breaks the
+    // run too, 9 lost later begins no persistent congestion with 5
+    let mut sd = netpkt::quic::recovery::Space::default();
+    for (pn, time) in [(5u64, 1_000u64), (7, 2_000), (9, 200_000)] {
+        sd.on_sent(pn, lost(pn, time).remove(0).1);
+    }
+    sd.sent.remove(&5);
+    sd.sent.remove(&7);
+    let both: Vec<_> = lost(5, 1_000).into_iter().chain(lost(7, 2_000)).collect();
+    let a = sd.persistent_over(&both, Some(10), 100_000);
+    let late = sd.on_ack(&[(7, 7)], 0, 210_000, &mut netpkt::quic::recovery::Rtt::default());
+    sd.note_acked(&[(7, 7)], None);
+    sd.sent.remove(&9);
+    let b = sd.persistent_over(&lost(9, 200_000), Some(10), 100_000);
+    t.check("quic recovery: a late ACK of a packet declared lost breaks the run as well", !a && late.acked.is_empty() && !b);
+    // a run broken long ago keeps no acknowledgement history below the packets in flight
+    let mut se = netpkt::quic::recovery::Space::default();
+    se.on_sent(5, lost(5, 1_000).remove(0).1);
+    se.sent.remove(&5);
+    let _ = se.persistent_over(&lost(5, 1_000), Some(10), 100_000);
+    se.note_acked(&[(6, 6)], None);
+    se.on_sent(10_000, lost(10_000, 5_000).remove(0).1);
+    for i in 0..200u64 {
+        se.note_acked(&[(100 + 2 * i, 100 + 2 * i)], None);
+    }
+    t.check(&format!("quic recovery: after a broken run the ACK history stays bounded ({} ranges)", se.acked_rec.len()), se.acked_rec.len() <= 1);
     // a huge ACK Delay: no overflow, the sample taken as it came
     let mut rtt = netpkt::quic::recovery::Rtt::default();
     rtt.update(500, 0, 1);
     // (1003: a sum or difference that wrapped would show in the eighth)
     rtt.update(1003, u64::MAX, 2);
     t.eq("quic recovery: an ACK Delay of u64::MAX does not overflow the RTT (the sample taken whole)", rtt.smoothed, (7 * 500 + 1003) / 8);
+    // a short header read with a connection ID length past 20 (or one that would overflow): none
+    t.check("quic packet: parse with a connection ID length of 21 or usize::MAX: none", packet::parse(&[0x40; 40], 21).is_none() && packet::parse(&[0x40; 40], usize::MAX).is_none());
     // ACK_ECN keeps its counts; a Version Negotiation without versions is none
     let ecn = Frame::Ack { ranges: alloc::vec![(5, 9)], delay: 3, ecn: Some([1, 2, 3]) };
     let mut b = Vec::new();
@@ -349,13 +377,19 @@ impl Net {
         let end = self.now + ms * 1000;
         let mut buf = alloc::vec![0u8; 1500];
         let mut spins = 0u64;
-        for _ in 0..200_000 {
+        // every send and every timer counts against one budget: a side that sends at the same
+        // simulated time without end ends the run as one out of timers does
+        const BUDGET: u64 = 4_000_000;
+        'steps: for _ in 0..200_000 {
             let mut moved = false;
             while let Some((n, to)) = self.c.send(&mut buf[..self.cbuf], self.now) {
                 if buf[0] & 0xf0 == 0xc0 {
                     self.initials.push(n);
                 }
                 spins += 1;
+                if spins >= BUDGET {
+                    break 'steps;
+                }
                 if spins % 100_000 == 0 {
                     plat::write_stdout(format!("SPIN client sends {} at {} len {} first {:02x} stats {:?}\n", spins, self.now, n, buf[0], self.c.stats()).as_bytes());
                 }
@@ -373,6 +407,9 @@ impl Net {
             if let Some(s) = self.s.as_mut() {
                 while let Some((n, to)) = s.send(&mut buf, self.now) {
                     spins += 1;
+                    if spins >= BUDGET {
+                        break 'steps;
+                    }
                     if spins % 100_000 == 0 {
                         plat::write_stdout(format!("SPIN server sends {} at {} len {} first {:02x} stats {:?}\n", spins, self.now, n, buf[0], s.stats()).as_bytes());
                     }
@@ -731,7 +768,10 @@ fn retry(t: &mut T) {
         pkt.resize(1200, 0);
         let policy = Policy { tokens: &tk, retry: true, reset_key: &[0; 32], may_reset: true };
         let r = endpoint::unknown(&pkt, &caddr(), &policy, NOW0 / 1000, [4; 32]);
-        t.check("quic Retry: a token sent with another ID than the Retry's is INVALID_TOKEN, not accepted", !dcid.is_empty() && matches!(r, Action::Answer(_)));
+        // the answer an Initial (its CONNECTION_CLOSE with INVALID_TOKEN: the only Initial the
+        // endpoint answers with), not a second Retry
+        let initial = matches!(&r, Action::Answer(a) if packet::parse(a, 8).is_some_and(|h| h.kind == packet::Kind::Initial));
+        t.check("quic Retry: a token sent with another ID than the Retry's is INVALID_TOKEN (an Initial's close), not accepted nor a second Retry", !dcid.is_empty() && initial);
     }
     // a client whose Retry token went stale before its second Initial: INVALID_TOKEN at once
     // (it would ignore a second Retry, RFC 9000 8.1.2)
@@ -1158,6 +1198,18 @@ fn closing(t: &mut T) {
 /// the largest body /N gives (more than any interop transfer asks for)
 const HQ_MAX_BODY: usize = 64 << 20;
 
+/// a thread told to stop (its flag) and joined when this goes
+struct StopJoin(Arc<core::sync::atomic::AtomicBool>, Option<plat::Thread>);
+
+impl Drop for StopJoin {
+    fn drop(&mut self) {
+        self.0.store(true, core::sync::atomic::Ordering::SeqCst);
+        if let Some(t) = self.1.take() {
+            t.join();
+        }
+    }
+}
+
 fn hq_body(path: &str, www: Option<&str>) -> Option<Vec<u8>> {
     let p = path.trim_start_matches('/');
     if let Some(dir) = www {
@@ -1237,23 +1289,22 @@ pub fn netio_part(t: &mut T) {
     let srv = Arc::new(plat::sync::Mutex::new(srv));
     let addr = srv.lock().local_addr();
     let s2 = srv.clone();
-    let _ = plat::thread_spawn(
+    let done = Arc::new(core::sync::atomic::AtomicBool::new(false));
+    let d2 = done.clone();
+    let acceptor = plat::thread_spawn(
         128 * 1024,
-        alloc::boxed::Box::new(move || loop {
-            let c = s2.lock().accept(200);
-            match c {
-                Some(c) => {
+        alloc::boxed::Box::new(move || {
+            while !d2.load(core::sync::atomic::Ordering::SeqCst) {
+                let c = s2.lock().accept(200);
+                if let Some(c) = c {
                     let c = Arc::new(c);
                     let _ = plat::thread_spawn(128 * 1024, alloc::boxed::Box::new(move || hq_conn(c, None)));
-                }
-                None => {
-                    if s2.lock().connections() == usize::MAX {
-                        return;
-                    }
                 }
             }
         }),
     );
+    // the acceptor stopped and joined however this part returns (its server and socket go)
+    let _acceptor = StopJoin(done, acceptor);
     let sessions = Arc::new(netio::tls::Sessions::new(8));
     let tls = netio::tls::ClientConfig { alpn: alloc::vec![String::from("hq-interop")], sessions: Some(sessions.clone()), ..netio::tls::ClientConfig::new(netio::tls::Trust::Anchors(alloc::vec![p.ca.clone()]), "localhost") };
     let c = match Connection::connect(&addr, tls.clone(), Options::default()) {

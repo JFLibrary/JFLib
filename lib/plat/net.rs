@@ -2502,8 +2502,9 @@ impl UdpSocket {
             crate::policy::net_listen_granted(addr)
         };
         let s = Sock(sys::socket(family(addr), 2, 17)?);
+        // a socket that cannot be made dual-stack is an error, not an IPv6-only one in its place
         if addr.port == 0 && addr.ip == IpAddr::V6([0; 16]) {
-            let _ = sys::set_opt(s.0, sys::IPPROTO_IPV6, sys::IPV6_V6ONLY, 0);
+            sys::set_opt(s.0, sys::IPPROTO_IPV6, sys::IPV6_V6ONLY, 0)?;
         }
         sys::bind_to(s.0, &encode_sockaddr(addr))?;
         let answers = (listen && crate::policy::net_restricted()).then(|| crate::sync::Mutex::new(AnswerSet::new(now_ms())));

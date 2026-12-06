@@ -46,8 +46,8 @@ impl Server {
         Server::Tls { addr, tls: ClientConfig { sessions: Some(Arc::new(Sessions::default())), ..ClientConfig::new(Trust::System(Vec::new()), name) } }
     }
     /// DNS over HTTPS to an https URL ("https://dns.example/dns-query"), the system's CAs; None
-    /// when it is not one.  HTTP/2 when the server takes it (RFC 8484 5.2 recommends it; Quad9's
-    /// and Unbound's DNS over HTTPS speak nothing else), HTTP/1.1 otherwise
+    /// when it is not one.  HTTP/2 when the server takes it (RFC 8484 5.2 recommends it; over TCP,
+    /// Quad9's and Unbound's DNS over HTTPS take no HTTP/1.1), HTTP/1.1 otherwise
     pub fn https(url: &str) -> Option<Server> {
         let u = Url::parse(url).filter(Url::is_https)?;
         let tls = ClientConfig {

@@ -259,21 +259,24 @@ impl Space {
         self.sent.insert(pn, p);
     }
 
-    /// packets acknowledged, and the lowest of those the same ACK found lost (out of `sent`
-    /// already, its run not begun yet): a run of losses is broken above the lowest of them, a
-    /// run that begins later too
-    pub fn note_acked(&mut self, pns: &[u64], lowest_lost: Option<u64>) {
-        for &a in pns {
-            self.acked_rec.insert(a, a.saturating_add(1));
+    /// an ACK frame's ranges [low, high] -- every packet it names, one declared lost before
+    /// too (a late acknowledgement breaks a run as well, RFC 9002 7.6.2) -- and the lowest packet
+    /// the same ACK found lost (out of `sent` already, its run not begun yet): a run of losses is
+    /// broken above the lowest of them, a run that begins later too
+    pub fn note_acked(&mut self, ranges: &[(u64, u64)], lowest_lost: Option<u64>) {
+        for &(lo, hi) in ranges {
+            self.acked_rec.insert(lo, hi.saturating_add(1));
         }
         if let Some((p0, _)) = self.run {
-            if let Some(a) = pns.iter().copied().filter(|a| *a > p0).min() {
+            if let Some(a) = ranges.iter().filter(|r| r.1 > p0).map(|r| r.0.max(p0 + 1)).min() {
                 self.run_acked = Some(self.run_acked.map_or(a, |r| r.min(a)));
             }
         }
         // a run begins at a packet lost later (in `sent` now, or this ACK's), or is the one
-        // there is: what is acknowledged below all of them counts no more
-        match [self.sent.keys().next().copied(), self.run.map(|r| r.0), lowest_lost].into_iter().flatten().min() {
+        // there is while nothing broke it (a broken one keeps its break in run_acked): what is
+        // acknowledged below all of them counts no more
+        let run_floor = self.run.filter(|_| self.run_acked.is_none()).map(|r| r.0);
+        match [self.sent.keys().next().copied(), run_floor, lowest_lost].into_iter().flatten().min() {
             Some(floor) => self.acked_rec.remove(0, floor),
             None => self.acked_rec = super::Ranges::new(),
         }

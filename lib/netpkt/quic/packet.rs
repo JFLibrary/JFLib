@@ -46,6 +46,10 @@ impl Header<'_> {
 /// IDs (short headers do not carry it).  None: not a QUIC packet we can read (cut short, the fixed
 /// bit clear, a connection ID longer than 20 bytes)
 pub fn parse(d: &[u8], short_dcid: usize) -> Option<Header<'_>> {
+    // a length no connection ID may have (and no sum below may overflow)
+    if short_dcid > super::MAX_CID_LEN {
+        return None;
+    }
     let first = *d.first()?;
     if first & 0x80 == 0 {
         // short header (RFC 9000 17.3): the fixed bit must be set

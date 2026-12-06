@@ -40,7 +40,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 CORETEST = ROOT / "build" / "linux" / "coretest"
 PY = ROOT / "build" / "py-h2"
-H2SPEC = "summerwind/h2spec:latest"
+# h2spec 2.6.0, pinned by digest (its 146 cases are what the checks expect)
+H2SPEC = "summerwind/h2spec@sha256:5f4a65c30cae8569558ced048b4bfe0dcf01a221e36767ae504ccd8348a7aeb0"
+H2SPEC_CASES = 146
 
 
 class Tally:
@@ -106,8 +108,11 @@ def curl_side(t, plain, tls, ca):
         r = run(base + flags + ["-o", "/dev/null", "-w", "%{http_version} %{size_download}", url + "/big"])
         t.check(r.returncode == 0 and r.stdout == b"2 2000000", f"curl {name}: 2 MB down", r.stdout + r.stderr[-200:])
         up = pattern(1_500_000)
-        r = run(base + flags + ["--data-binary", "@-", "-H", "Content-Type: application/octet-stream", url + "/echo"], data=up)
-        t.check(r.returncode == 0 and r.stdout == up, f"curl {name}: 1.5 MB up and back", f"{len(r.stdout)} bytes, status {r.returncode} " + r.stderr[-200:].decode(errors="replace"))
+        # the body back, with status 200 over HTTP/2 for this very transfer
+        with tempfile.NamedTemporaryFile() as body:
+            r = run(base + flags + ["--data-binary", "@-", "-H", "Content-Type: application/octet-stream", "-o", body.name, "-w", "%{http_code} %{http_version}", url + "/echo"], data=up)
+            back = Path(body.name).read_bytes()
+        t.check(r.returncode == 0 and r.stdout == b"200 2" and back == up, f"curl {name}: 1.5 MB up and back", f"{len(back)} bytes, {r.stdout[:40]!r}, status {r.returncode} " + r.stderr[-200:].decode(errors="replace"))
         r = run(base + flags + ["-o", "/dev/null", "-w", "%{http_version} %{size_download}", url + "/stream"])
         t.check(r.returncode == 0 and r.stdout == b"2 1048576", f"curl {name}: a streamed answer", r.stdout + r.stderr[-200:])
         r = run(base + flags + ["-I", url + "/big"])
@@ -137,7 +142,8 @@ function req(path, method, body) {
   out.proto = (await req('/proto')).body.toString();
   out.big = (await req('/big')).body.length;
   const up = Buffer.alloc(700000); for (let i = 0; i < up.length; i++) up[i] = i % 251;
-  out.echo = Buffer.compare((await req('/echo', 'POST', up)).body, up) === 0;
+  const echoed = await req('/echo', 'POST', up);
+  out.echo = echoed.status === 200 && Buffer.compare(echoed.body, up) === 0;
   const many = await Promise.all(Array.from({ length: 50 }, () => req('/stream')));
   out.many = many.every(r => r.body.length === 1 << 20);
   out.empty = (await req('/empty')).status;
@@ -278,8 +284,10 @@ def h2spec_side(t, plain, tls):
         # without known failures the suite's own status is success too
         m = re.search(r"(\d+) tests, (\d+) passed, (\d+) skipped, (\d+) failed", summary)
         total, passed, skipped, nfailed = (int(x) for x in m.groups()) if m else (0, 0, 0, -1)
-        whole = total > 0 and skipped == 0 and passed + nfailed == total and nfailed == len(failed)
-        ok = whole and not unknown and (r.returncode == 0 if not known else True)
+        whole = total == H2SPEC_CASES and skipped == 0 and passed + nfailed == total and nfailed == len(failed)
+        # no failure: the suite's own status 0; the known one alone: its status for a failure
+        status_ok = r.returncode == 0 if nfailed == 0 else (r.returncode != 0 and set(failed) <= set(known))
+        ok = whole and not unknown and status_ok
         t.check(ok, f"h2spec {name}: every case ran, all but the known ones passed", "; ".join(unknown) or f"status {r.returncode}: {summary}")
 
 

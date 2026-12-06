@@ -124,6 +124,11 @@ pub(crate) trait Proto: Send + 'static {
     fn on_timeout(&mut self, now: u64) {
         self.conn_mut().on_timeout(now)
     }
+    /// the next datagram to send (a protocol's own step first: HTTP/3 flushes its QPACK
+    /// instructions and checks its backlog)
+    fn send(&mut self, buf: &mut [u8], now: u64) -> Option<(usize, Addr)> {
+        self.conn_mut().send(buf, now)
+    }
     /// the transport's events (a protocol keeps its own)
     fn events(&mut self) -> Vec<Event> {
         self.conn_mut().take_events()
@@ -153,6 +158,9 @@ pub(crate) struct St<P> {
     /// streams of ours whose sending half ended without all of it acknowledged: our reset, the
     /// peer's STOP_SENDING (the latest MAX_ABORTED: flush tells them from a whole delivery)
     aborted: VecDeque<(u64, StreamError)>,
+    /// per kind of stream ID (its two low bits): the highest one whose abort was forgotten (past
+    /// MAX_ABORTED) -- a stream gone at or below it has no known fate
+    forgot: [Option<u64>; 4],
 }
 
 /// the aborted streams a connection remembers for flush
@@ -160,7 +168,10 @@ const MAX_ABORTED: usize = 256;
 
 fn note_aborted<P>(st: &mut St<P>, id: u64, e: StreamError) {
     if st.aborted.len() >= MAX_ABORTED {
-        st.aborted.pop_front();
+        if let Some((gone, _)) = st.aborted.pop_front() {
+            let k = (gone & 3) as usize;
+            st.forgot[k] = Some(st.forgot[k].map_or(gone, |f| f.max(gone)));
+        }
     }
     st.aborted.push_back((id, e));
 }
@@ -171,6 +182,9 @@ pub(crate) struct Inner<P> {
     /// None once a stopped server let go of its socket (the handles it gave out keep their end,
     /// not the port)
     sock: Mutex<Option<Arc<UdpSocket>>>,
+    /// a client's socket before its move (migrate) until the new path is validated: still read,
+    /// and the one again if the move fails
+    old_sock: Mutex<Option<Arc<UdpSocket>>>,
     v6: bool,
     stop: AtomicBool,
     pub(crate) timeout_ms: u32,
@@ -178,8 +192,8 @@ pub(crate) struct Inner<P> {
 
 impl<P: Proto> Inner<P> {
     fn new(conn: P, sock: Arc<UdpSocket>, v6: bool, timeout_ms: u32) -> Arc<Inner<P>> {
-        let st = St { conn, opened: VecDeque::new(), closed: None, connected: false, tokens: Vec::new(), cids_new: Vec::new(), cids_gone: Vec::new(), out: alloc::vec![0u8; 1500], aborted: VecDeque::new() };
-        Arc::new(Inner { st: Mutex::new(st), cv: Condvar::new(), sock: Mutex::new(Some(sock)), v6, stop: AtomicBool::new(false), timeout_ms })
+        let st = St { conn, opened: VecDeque::new(), closed: None, connected: false, tokens: Vec::new(), cids_new: Vec::new(), cids_gone: Vec::new(), out: alloc::vec![0u8; 1500], aborted: VecDeque::new(), forgot: [None; 4] };
+        Arc::new(Inner { st: Mutex::new(st), cv: Condvar::new(), sock: Mutex::new(Some(sock)), old_sock: Mutex::new(None), v6, stop: AtomicBool::new(false), timeout_ms })
     }
 
     /// sends what the connection has, takes its events
@@ -187,7 +201,7 @@ impl<P: Proto> Inner<P> {
         let sock = self.sock.lock().clone();
         let t = now();
         let mut out = core::mem::take(&mut st.out);
-        while let Some((n, to)) = st.conn.conn_mut().send(&mut out, t) {
+        while let Some((n, to)) = st.conn.send(&mut out, t) {
             if let Some(s) = &sock {
                 let _ = s.send_to(&out[..n], &from_addr(&to, self.v6));
             }
@@ -205,6 +219,13 @@ impl<P: Proto> Inner<P> {
                     }
                 }
                 Event::CidNew(c) => st.cids_new.push(c),
+                // a client's move: validated, the old socket goes; failed, it is the one again
+                Event::Migrated(_) => drop(self.old_sock.lock().take()),
+                Event::PathFailed(_) => {
+                    if let Some(old) = self.old_sock.lock().take() {
+                        *self.sock.lock() = Some(old);
+                    }
+                }
                 // the peer stopped a stream of ours before all of it was acknowledged
                 Event::Stopped { id, code } => {
                     if !st.conn.conn().stream_sent(id) {
@@ -421,6 +442,11 @@ impl Connection {
             if let Some((_, e)) = st.aborted.iter().find(|a| a.0 == id) {
                 return Some(Err(QuicError::Stream(*e)));
             }
+            // a stream the connection no longer has, whose abort may have been forgotten: its
+            // fate is not known -- an error, never a delivery claimed
+            if !st.conn.has_stream(id) && st.forgot[(id & 3) as usize].is_some_and(|f| id <= f) {
+                return Some(Err(QuicError::Stream(StreamError::Unknown)));
+            }
             st.conn.stream_sent(id).then_some(Ok(()))
         })
     }
@@ -497,7 +523,9 @@ impl Connection {
         if !st.conn.migrate(now()) {
             return Err(QuicError::Stream(StreamError::Unknown));
         }
-        *self.inner.sock.lock() = Some(sock);
+        // the old socket kept until the new path is validated (and taken again if it is not)
+        let old = self.inner.sock.lock().replace(sock);
+        *self.inner.old_sock.lock() = old;
         self.inner.pump(&mut st);
         Ok(())
     }
@@ -590,8 +618,17 @@ fn client_loop<P: Proto>(inner: Arc<Inner<P>>) {
         }
         let t = now();
         let wait_ms = next.map_or(MAX_SLEEP_MS, |n| (n.saturating_sub(t) / 1000).clamp(1, MAX_SLEEP_MS)) as u32;
-        // a client's socket is always there (only a server's connections let go of theirs)
+        // a client's socket is always there (only a server's connections let go of theirs); the
+        // one before a move is read too until the move is decided (what was on its way to it)
         let Some(sock) = inner.sock.lock().clone() else { return };
+        let old = inner.old_sock.lock().clone();
+        if let Some(o) = old {
+            // (1 ms: plat's 0 would wait without end)
+            while let Ok((n, from)) = o.recv_from(&mut buf, 1) {
+                inner.recv(&mut buf[..n], &from);
+            }
+        }
+        let wait_ms = if inner.old_sock.lock().is_some() { wait_ms.min(20) } else { wait_ms };
         match sock.recv_from(&mut buf, wait_ms) {
             Ok((n, from)) => inner.recv(&mut buf[..n], &from),
             Err(e) if e.kind == NetErrorKind::TimedOut => {}
@@ -781,14 +818,20 @@ impl<P: Proto> SrvInner<P> {
         }
     }
 
-    fn may_reset(&self) -> bool {
+    /// a stateless reset may go now (100 a second): `take` counts one that goes
+    fn reset_budget(&self, take: bool) -> bool {
         let mut r = self.resets.lock();
         let t = now() / 1_000_000;
         if r.0 != t {
             *r = (t, 0);
         }
-        r.1 += 1;
-        r.1 <= 100
+        if r.1 >= 100 {
+            return false;
+        }
+        if take {
+            r.1 += 1;
+        }
+        true
     }
 
     /// a datagram to its connection (or a new one, or an answer) -> that connection's next timer
@@ -803,10 +846,16 @@ impl<P: Proto> SrvInner<P> {
             return c.st.lock().conn.conn().timeout();
         }
         let full = self.table.lock().conns.len() >= self.options.max_conns;
-        let policy = Policy { tokens: &self.tokens, retry: self.options.retry || full, reset_key: &self.reset_key, may_reset: self.may_reset() };
+        // the reset budget looked at, counted only when a reset goes (an answer to a short
+        // header is one)
+        let short = d.first().is_some_and(|b| b & 0x80 == 0);
+        let policy = Policy { tokens: &self.tokens, retry: self.options.retry || full, reset_key: &self.reset_key, may_reset: self.reset_budget(false) };
         let peer = to_addr(from);
         match endpoint::unknown(d, &peer, &policy, now() / 1000, plat::random_bytes()) {
             Action::Answer(a) => {
+                if short {
+                    self.reset_budget(true);
+                }
                 let _ = self.sock.send_to(&a, from);
                 None
             }

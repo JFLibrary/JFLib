@@ -83,6 +83,9 @@ pub const CANCEL: u32 = 8;
 pub const COMPRESSION_ERROR: u32 = 9;
 pub const CONNECT_ERROR: u32 = 0xa;
 pub const ENHANCE_YOUR_CALM: u32 = 0xb;
+
+/// the largest SETTINGS_HEADER_TABLE_SIZE this side announces (Config::header_table is held to it)
+pub const MAX_HEADER_TABLE: u32 = (1 << 28) - 1;
 pub const INADEQUATE_SECURITY: u32 = 0xc;
 pub const HTTP_1_1_REQUIRED: u32 = 0xd;
 
@@ -405,11 +408,20 @@ pub fn check_fields(fields: &[Field], kind: Kind) -> Option<&'static str> {
                     return Some("host and :authority differ");
                 }
             }
+            // http and https name a host: :authority or host, not empty (RFC 9113 8.3.1, RFC 9114
+            // 4.3.1)
+            if matches!(get(fields, b":scheme"), Some(b"http" | b"https")) {
+                let authority = get(fields, b":authority").or_else(|| get(fields, b"host"));
+                if authority.is_none_or(|a| a.is_empty()) || get(fields, b":authority").is_some_and(|a| a.is_empty()) {
+                    return Some("an http or https request without an authority");
+                }
+            }
         }
         Kind::Response => {
+            // three digits from 100 to 599 (RFC 9110 15)
             let status = get(fields, b":status").unwrap_or(b"");
-            if status.len() != 3 || !status.iter().all(u8::is_ascii_digit) {
-                return Some("a response without a :status of three digits");
+            if status.len() != 3 || !status.iter().all(u8::is_ascii_digit) || !(b'1'..=b'5').contains(&status[0]) {
+                return Some("a response without a :status of three digits from 100 to 599");
             }
         }
         Kind::Trailers => {}
@@ -417,7 +429,9 @@ pub fn check_fields(fields: &[Field], kind: Kind) -> Option<&'static str> {
     None
 }
 
-fn content_length(fields: &[Field]) -> Result<Option<u64>, ()> {
+/// the fields' content-length: 1*DIGIT each, as numbers all the same (01 and 1 too), within u64
+/// -> its value (None: none); Err: one that is no length, or two that differ
+pub(crate) fn content_length(fields: &[Field]) -> Result<Option<u64>, ()> {
     let mut v = None;
     for f in fields.iter().filter(|f| f.name == b"content-length") {
         // 1*DIGIT (RFC 9110 8.6): no sign, no space, nothing else
@@ -449,6 +463,9 @@ impl Conn {
     }
 
     fn new(role: Role, mut cfg: Config) -> Conn {
+        // a table size the decoder's integers can read in a size update (RFC 7541 5.1: ours stop
+        // at 28 bits past the prefix): more is never announced
+        cfg.header_table = cfg.header_table.min(MAX_HEADER_TABLE);
         cfg.initial_window = cfg.initial_window.clamp(DEFAULT_WINDOW, MAX_WINDOW as u32);
         cfg.conn_window = cfg.conn_window.clamp(DEFAULT_WINDOW, MAX_WINDOW as u32);
         cfg.max_frame = cfg.max_frame.clamp(DEFAULT_FRAME, MAX_FRAME_LIMIT);
@@ -627,6 +644,12 @@ impl Conn {
         self.charge_reset();
     }
 
+    /// a stream of the peer's above the last stream of our GOAWAY: not taken, its frames go
+    /// without a word (their header blocks still decoded, their data still counted)
+    fn past_goaway(&self, id: u32) -> bool {
+        !self.is_own(id) && self.goaway_sent.is_some_and(|g| id > g)
+    }
+
     fn remember(&mut self, id: u32) {
         if self.recent.len() >= RECENT {
             self.recent.pop_front();
@@ -712,8 +735,14 @@ impl Conn {
                 if id == 0 {
                     return self.fail(PROTOCOL_ERROR, "PRIORITY on stream 0");
                 }
+                // of another length: a stream error (RFC 9113 6.3) -- none for an idle stream,
+                // which takes no RST_STREAM (5.1)
                 if p.len() != 5 {
-                    return self.fail(FRAME_SIZE_ERROR, "PRIORITY not of 5 bytes");
+                    self.noise();
+                    if !self.is_idle(id) {
+                        self.stream_error(id, FRAME_SIZE_ERROR);
+                    }
+                    return;
                 }
                 self.noise();
                 // priorities are not acted on (RFC 9113 5.3.2), but a stream may not depend on
@@ -749,12 +778,13 @@ impl Conn {
         };
         let (body_len, end) = (body.len(), flags & END_STREAM != 0);
         let Some(s) = self.streams.get_mut(&id) else {
-            // its window comes back at once; frames under way for a stream this side reset go
+            // its window comes back at once; frames under way for a stream this side reset go,
+            // and those of a stream past our GOAWAY (not taken: no action on it)
             self.free_conn(n as u32);
             if self.is_idle(id) {
                 return self.fail(PROTOCOL_ERROR, "DATA on an idle stream");
             }
-            if !self.recent.contains(&id) {
+            if !self.recent.contains(&id) && !self.past_goaway(id) {
                 self.stream_error(id, STREAM_CLOSED);
             }
             return;
@@ -862,8 +892,9 @@ impl Conn {
             return self.on_more_headers(id, fields, end);
         }
         if !self.is_idle(id) {
-            // a closed stream: frames under way for one this side reset go
-            if !self.recent.contains(&id) {
+            // a closed stream: frames under way for one this side reset go, and a stream's
+            // trailers past our GOAWAY (its head was decoded, the stream not taken)
+            if !self.recent.contains(&id) && !self.past_goaway(id) {
                 self.fail(STREAM_CLOSED, "HEADERS on a closed stream");
             }
             return;
@@ -1251,14 +1282,17 @@ impl Conn {
 
     /// GOAWAY: no stream above the peer's last is taken; NO_ERROR lets the open ones finish
     pub fn goaway(&mut self, code: u32) {
-        if self.dead || self.goaway_sent.is_some() {
+        // a second NO_ERROR says nothing new; an error after one ends the connection, with the
+        // last stream that one announced
+        if self.dead || (self.goaway_sent.is_some() && code == NO_ERROR) {
             return;
         }
+        let last = self.goaway_sent.unwrap_or(self.last_peer);
         let mut p = Vec::new();
-        p.extend_from_slice(&self.last_peer.to_be_bytes());
+        p.extend_from_slice(&last.to_be_bytes());
         p.extend_from_slice(&code.to_be_bytes());
         frame(&mut self.tx, GOAWAY, 0, 0, &p);
-        self.goaway_sent = Some(self.last_peer);
+        self.goaway_sent = Some(last);
         if code != NO_ERROR {
             self.dead = true;
         }

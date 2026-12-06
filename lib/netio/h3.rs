@@ -77,6 +77,9 @@ impl Proto for H3 {
     fn on_timeout(&mut self, now: u64) {
         self.h.on_timeout(now)
     }
+    fn send(&mut self, buf: &mut [u8], now: u64) -> Option<(usize, netpkt::quic::Addr)> {
+        self.h.send(buf, now)
+    }
     fn events(&mut self) -> Vec<Event> {
         let mut out = Vec::new();
         for e in self.h.take_events() {
@@ -185,15 +188,19 @@ impl H3Client {
                     // the server answered before it took the whole body: its answer is read
                     Err(H3Error::Stopped) => Some(Ok(())),
                     Err(_) => {
-                        // the server refused the request while its body went (as head says it)
+                        // the server refused the request while its body went (as head says it);
+                        // the connection's end while it went: that error (no answer came)
                         rejected = st.conn.rx.get(&id).and_then(|r| r.reset) == Some(core3::H3_REQUEST_REJECTED);
-                        Some(Err(QuicError::Stream(netpkt::quic::StreamError::Unknown)))
+                        Some(Err(st.closed.clone().unwrap_or(QuicError::Stream(netpkt::quic::StreamError::Unknown))))
                     }
                 })
                 .map_err(|e| {
-                    // the request is given up: its stream and state go (the caller has no id)
+                    // the request is given up: its stream and state go (the caller has no id); a
+                    // refusal or the connection's end before any answer may go again (an
+                    // idempotent request: the caller's to judge), a timeout not
                     self.finish(id);
-                    (http_err(e), rejected)
+                    let again = rejected || matches!(e, QuicError::Closed { .. });
+                    (http_err(e), again)
                 })?;
         }
         Ok(id)
@@ -423,10 +430,6 @@ fn serve_conn(inner: Arc<Inner<H3>>, cfg: ServerConfig, handler: Handler, stop: 
     let mut served = 0usize;
     // the client's identity, once its handshake is done (its first request)
     let mut client_id: Option<Option<String>> = None;
-    let peer = {
-        let st = inner.st.lock();
-        q::from_addr(&st.conn.h.q.peer(), false)
-    };
     loop {
         if stop.load(Ordering::Relaxed) {
             return;
@@ -451,6 +454,11 @@ fn serve_conn(inner: Arc<Inner<H3>>, cfg: ServerConfig, handler: Handler, stop: 
             client_id = Some(identify.as_ref().and_then(|f| if certs.is_empty() { None } else { f(&certs) }));
         }
         let id = client_id.clone().flatten();
+        // the peer's address as it is now (a migration moves it)
+        let peer = {
+            let st = inner.st.lock();
+            q::from_addr(&st.conn.h.q.peer(), false)
+        };
         answer(&inner, stream, fields, end, peer, id, &cfg, &handler, &stop);
         settle(&inner, stream);
         served += 1;

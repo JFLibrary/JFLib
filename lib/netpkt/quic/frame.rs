@@ -312,7 +312,9 @@ pub fn stream_header_len(id: u64, offset: u64, len: usize) -> usize {
     1 + varint_len(id) + if offset > 0 { varint_len(offset) } else { 0 } + varint_len(len as u64)
 }
 
-/// any frame but ACK and the data of CRYPTO and STREAM (which have their own writers)
+/// a whole frame, any of them: ACK and ACK_ECN with their ranges and counts, CRYPTO and STREAM
+/// with their data (a header alone, the data written apart: put_crypto_header,
+/// put_stream_header)
 pub fn put(out: &mut Vec<u8>, f: &Frame) {
     match f {
         Frame::Padding(n) => out.resize(out.len() + n, 0),

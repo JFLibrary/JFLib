@@ -47956,7 +47956,10 @@ QUIC_RETRY_MS: u64 = 300_000
   4 per host, 64 in all, 60 s
 - **`fn with_limits(per_host: usize, max_idle: usize, idle_ms: u32) -> Arc<Pool>`**
 - **`fn idle(&self) -> usize`**
-  the connections it holds now (HTTP/2 and HTTP/3 ones too, also those carrying requests)
+  the connections waiting for a request now: HTTP/1.1 sockets, and HTTP/2 and HTTP/3
+  connections without one
+- **`fn connections(&self) -> usize`**
+  the connections it holds now, those that carry requests too
 - **`fn clear(&self)`**
   close them all
 
@@ -48006,7 +48009,10 @@ QUIC_RETRY_MS: u64 = 300_000
 
 - **`struct Session`**
   requests over one kept-alive connection (reconnected when the server closed it); the
-  client's proxy, cookies and decoding apply, its pool and redirects do not
+  client's proxy, cookies and decoding apply, its pool and redirects do not.  HTTP/1.1 only:
+  its client's connector must offer http/1.1 alone (trust::system_connector, not
+  system_connector_h2) -- a connection on which TLS agreed on h2 is refused before anything is
+  written to it
 
 **`impl Session`**
 
@@ -48405,8 +48411,8 @@ encrypted name servers: DNS over TLS (RFC 7858) and over HTTPS (RFC 8484)
   sessions resumed
 - **`fn https(url: &str) -> Option<Server>`**
   DNS over HTTPS to an https URL ("https://dns.example/dns-query"), the system's CAs; None
-  when it is not one.  HTTP/2 when the server takes it (RFC 8484 5.2 recommends it; Quad9's
-  and Unbound's DNS over HTTPS speak nothing else), HTTP/1.1 otherwise
+  when it is not one.  HTTP/2 when the server takes it (RFC 8484 5.2 recommends it; over TCP,
+  Quad9's and Unbound's DNS over HTTPS take no HTTP/1.1), HTTP/1.1 otherwise
 - **`fn at(self, addrs: Vec<SocketAddr>) -> Server`**
   the same server at these addresses (DNS over HTTPS without a lookup of its host)
 
@@ -48459,6 +48465,8 @@ runs.  Too slow for them: GOAWAY, and the connection ends.
   does not carry; Authorization, Proxy-Authorization and Cookie values under 20 bytes never
   indexed (RFC 7541 7.1.3) -- a longer cookie or another header that carries a secret may enter
   the HPACK table (as its compression wants)
+  (a classic CONNECT: :method and :authority alone, the target's authority form when it has one,
+  RFC 9113 8.5)
 
 - **`fn headers_of(fields: &[Field]) -> Option<Headers>`**
   the regular fields as Headers (None: a value that is not UTF-8); the Cookie fields a peer
@@ -49916,6 +49924,8 @@ conn.rs is the I/O-free core (feed bytes, take bytes); this file drives it over 
   (tests) a KeyUpdate of our own, `request`: the peer's keys too
 - **`fn test_unsent(&self) -> usize`**
   (tests) the bytes sealed and not sent yet
+- **`fn test_key_updates(&self) -> u32`**
+  (tests) the peer's KeyUpdates this side took since the last application data
 - **`fn test_owed(&self) -> bool`**
   (tests) a read sealed something that waits to be sent (a KeyUpdate's answer)
 - **`fn peer_certs(&self) -> Vec<Cert>`**
@@ -50079,6 +50089,8 @@ AL_NO_APPLICATION_PROTOCOL: u8 = 120
 - **`fn suite(&self) -> u16`**
   the negotiated cipher suite
 - **`fn take_out(&mut self) -> Vec<u8>`**
+- **`fn test_key_updates(&self) -> u32`**
+  (tests) the peer's KeyUpdates taken since the last application data either way
 - **`fn unsent(&self) -> usize`**
   the bytes sealed that take_out has not taken yet
 - **`fn has_plain(&self) -> bool`**
@@ -50491,7 +50503,8 @@ UNTRUSTED: &str = "untrusted-ca"
 
 - **`fn system_connector_h2(extra: Vec<Cert>) -> Connector`**
   as system_connector, offering HTTP/2 first (ALPN h2, http/1.1): a Client speaks HTTP/2 to a
-  server that takes it.  Not for wss:// (a WebSocket upgrade needs HTTP/1.1)
+  server that takes it.  Not for wss:// (a WebSocket upgrade needs HTTP/1.1) nor a Session
+  (HTTP/1.1 only: it refuses a connection that agreed on h2)
 
 - **`fn system_quic(extra: Vec<Cert>) -> crate::client::QuicTls`**
   the TLS settings of HTTP/3 to public servers (Client::quic): the system's certificate
@@ -58702,6 +58715,8 @@ CANCEL: u32 = 8
 COMPRESSION_ERROR: u32 = 9
 CONNECT_ERROR: u32 = 0xa
 ENHANCE_YOUR_CALM: u32 = 0xb
+/// the largest SETTINGS_HEADER_TABLE_SIZE this side announces (Config::header_table is held to it)
+MAX_HEADER_TABLE: u32 = (1 << 28) - 1
 INADEQUATE_SECURITY: u32 = 0xc
 HTTP_1_1_REQUIRED: u32 = 0xd
 /// the largest window (6.9.1)
@@ -59497,7 +59512,9 @@ MAX_STREAMS: u64 = 1 << 60
 - **`fn stream_header_len(id: u64, offset: u64, len: usize) -> usize`**
 
 - **`fn put(out: &mut Vec<u8>, f: &Frame)`**
-  any frame but ACK and the data of CRYPTO and STREAM (which have their own writers)
+  a whole frame, any of them: ACK and ACK_ECN with their ranges and counts, CRYPTO and STREAM
+  with their data (a header alone, the data written apart: put_crypto_header,
+  put_stream_header)
 
 - **`fn len(f: &Frame) -> usize`**
   the bytes a frame takes when written
@@ -59780,10 +59797,11 @@ MAX_IN_FLIGHT_PACKETS: usize = 16_384
 **`impl Space`**
 
 - **`fn on_sent(&mut self, pn: u64, p: SentPacket)`**
-- **`fn note_acked(&mut self, pns: &[u64], lowest_lost: Option<u64>)`**
-  packets acknowledged, and the lowest of those the same ACK found lost (out of `sent`
-  already, its run not begun yet): a run of losses is broken above the lowest of them, a
-  run that begins later too
+- **`fn note_acked(&mut self, ranges: &[(u64, u64)], lowest_lost: Option<u64>)`**
+  an ACK frame's ranges [low, high] -- every packet it names, one declared lost before
+  too (a late acknowledgement breaks a run as well, RFC 9002 7.6.2) -- and the lowest packet
+  the same ACK found lost (out of `sent` already, its run not begun yet): a run of losses is
+  broken above the lowest of them, a run that begins later too
 - **`fn persistent_over(&mut self, lost: &[(u64, SentPacket)], first_sample: Option<u64>, duration: u64) -> bool`**
   lost packets (of one ACK or one timer) -> persistent congestion over this and earlier
   losses (RFC 9002 7.6): two ack-eliciting packets sent after the first RTT sample more
@@ -59952,6 +59970,8 @@ in, datagrams out, timers, streams for the program, events
   - `CidRetired(Vec<u8>)`
   - `Migrated(Addr)` -- the connection moved to this address of the peer (a server) or of ours (a client's
     migration validated)
+  - `PathFailed(Addr)` -- a new path did not validate in time: the connection is back on the one it came from, to
+    the peer at this address (a client's own move failed: its old socket is the one again)
   - `Closed { app: bool, code: u64, reason: String, by_peer: bool }` -- the connection ended: by the peer or by us (a transport error, the idle timeout, a
     stateless reset)
 
@@ -60064,8 +60084,10 @@ in, datagrams out, timers, streams for the program, events
   stopped)
 - **`fn stream_count(&self) -> usize`**
   the streams that exist now
-- **`fn stream_sent(&self, id: u64) -> bool`**
+- **`fn has_stream(&self, id: u64) -> bool`**
   every byte written to a stream of ours was acknowledged (or it was reset)
+  the stream is still the connection's (not yet gone after both its halves were done)
+- **`fn stream_sent(&self, id: u64) -> bool`**
 - **`fn timeout(&self) -> Option<u64>`**
   when on_timeout should run next (None: no timer)
 - **`fn test_frames(&mut self, level: Level, payload: &[u8], now: u64)`**

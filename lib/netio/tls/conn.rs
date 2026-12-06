@@ -382,9 +382,10 @@ pub struct Conn {
     inbuf: Vec<u8>,
     hs: Vec<u8>,
     out: Vec<u8>,
-    /// TlsStream: out holds what a read sealed (a KeyUpdate's answer, an alert) that no writer
-    /// will send for it -- whoever holds the stream's write lock sends it
-    pub(crate) owed: bool,
+    /// TlsStream: the bytes of out (from, to) that reads sealed (a KeyUpdate's answer, an alert)
+    /// and no writer will send for them; at the front a reader sends them, behind a writer's
+    /// records that writer's flush does
+    pub(crate) owed: Option<(usize, usize)>,
     plain: Vec<u8>,
     rd: Option<Cipher>,
     wr: Option<Cipher>,
@@ -533,7 +534,7 @@ impl Conn {
             inbuf: Vec::new(),
             hs: Vec::new(),
             out: Vec::new(),
-            owed: false,
+            owed: None,
             plain: Vec::new(),
             rd: None,
             wr: None,
@@ -811,7 +812,22 @@ impl Conn {
     }
 
     pub fn take_out(&mut self) -> Vec<u8> {
+        self.owed = None;
         core::mem::take(&mut self.out)
+    }
+
+    /// the first n bytes of what is sealed (a reader's owed records at the front)
+    pub(crate) fn take_front(&mut self, n: usize) -> Vec<u8> {
+        let n = n.min(self.out.len());
+        let rest = self.out.split_off(n);
+        self.owed = None;
+        core::mem::replace(&mut self.out, rest)
+    }
+
+    /// (tests) the peer's KeyUpdates taken since the last application data either way
+    #[doc(hidden)]
+    pub fn test_key_updates(&self) -> u32 {
+        self.key_updates
     }
 
     /// the bytes sealed that take_out has not taken yet

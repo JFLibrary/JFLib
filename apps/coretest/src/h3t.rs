@@ -533,6 +533,37 @@ fn h3_part(t: &mut T) {
     t.eq("h3: ... the server holds none of these bodiless requests after its answers", n.server().streams(), 0);
     t.check("h3: an interim response's fields are checked as a response's (:status 1ab refused)", matches!(n.server().informational(9999, &fl(&[(":status", "1ab")])), Err(h3::H3Error::Fields(_))));
     t.check("h3: a final response with a 1xx status is refused", matches!(n.server().respond(9999, &fl(&[(":status", "103")]), true), Err(h3::H3Error::Fields(_))));
+    // a server's GOAWAY(4) reaching a client that opened 0 and 4: 4 refused at once (it may go
+    // again), whatever the server does with it; 0 goes on
+    {
+        let mut g = Net::new(h3_client(&n.p), crate::tlst::pki(97));
+        g.run(1000);
+        let a = g.c.request(&request("/10", "GET"), true);
+        g.run(50);
+        g.server().goaway();
+        let b = g.c.request(&request("/20", "GET"), true);
+        // only the server's datagrams move: the GOAWAY comes, the request on 4 does not leave
+        let mut buf = alloc::vec![0u8; 1500];
+        let now = g.now;
+        while let Some((k, _)) = g.server().send(&mut buf, now) {
+            let mut d = buf[..k].to_vec();
+            g.c.recv(&mut d, saddr(), now);
+        }
+        let ce = g.c.take_events();
+        let refused = b.as_ref().is_ok_and(|b| ce.iter().any(|e| matches!(e, Event::Reset { stream, code: h3::H3_REQUEST_REJECTED, .. } if stream == b)));
+        let kept = a.as_ref().is_ok_and(|a| !ce.iter().any(|e| matches!(e, Event::Reset { stream, .. } if stream == a)));
+        t.check("h3: a GOAWAY below an open request refuses it at once (H3_REQUEST_REJECTED), the one below goes on", a == Ok(0) && b == Ok(4) && refused && kept);
+    }
+    // content-length with leading zeros is its number (as HTTP/2 reads it)
+    let (code, se) = raw(&n.p, &|c| {
+        control(c, &[]);
+        let id = c.open(true).unwrap_or(0);
+        let mut b = headers_frame(&fl(&[(":method", "POST"), (":scheme", "https"), (":authority", "x"), (":path", "/"), ("content-length", "0001")]));
+        b.extend_from_slice(&[0x00, 0x01, b'z']);
+        let _ = c.write(id, &b);
+        let _ = c.finish(id);
+    });
+    t.check("h3: content-length 0001 is 1: the request taken", code.is_none() && se.iter().any(|e| matches!(e, Event::Headers { .. })) && !se.iter().any(|e| matches!(e, Event::Reset { .. })));
     // a GOAWAY before the control stream could open: it goes after the SETTINGS
     let mut g = Net::new(h3_client(&n.p), crate::tlst::pki(97));
     g.c.goaway();
@@ -645,7 +676,7 @@ fn raw(p: &crate::tlst::Pki, script: &dyn Fn(&mut netpkt::quic::Conn)) -> (Optio
     n.run(1000);
     script(&mut n.c);
     n.run(500);
-    let code = n.c.take_events().iter().find_map(|e| if let netpkt::quic::Event::Closed { code, by_peer: true, .. } = e { Some(*code) } else { None });
+    let mut ce = n.c.take_events();
     let mut se = n.s.as_mut().map(|s| s.take_events()).unwrap_or_default();
     // the server reads the bodies of the requests that came (their ends are checked then)
     let heads: Vec<u64> = se.iter().filter_map(|e| if let Event::Headers { stream, .. } = e { Some(*stream) } else { None }).collect();
@@ -662,6 +693,11 @@ fn raw(p: &crate::tlst::Pki, script: &dyn Fn(&mut netpkt::quic::Conn)) -> (Optio
             se.extend(s.take_events());
         }
     }
+    // a connection error the body reads found goes to the client now: its code with the rest
+    n.run(200);
+    ce.extend(n.c.take_events());
+    se.extend(n.s.as_mut().map(|s| s.take_events()).unwrap_or_default());
+    let code = ce.iter().find_map(|e| if let netpkt::quic::Event::Closed { code, by_peer: true, .. } = e { Some(*code) } else { None });
     (code, se)
 }
 
@@ -707,9 +743,15 @@ fn h3_refusals(t: &mut T) {
         b.extend_from_slice(&[0x04, 0x00]);
         let _ = n.c.write(id, &b);
         n.run(500);
+        // the server has the request's head first, then the read finds the SETTINGS behind the
+        // DATA: H3Error::Closed, the connection closed with H3_FRAME_UNEXPECTED
+        let se = n.s.as_mut().map(|s| s.take_events()).unwrap_or_default();
+        let head = se.iter().any(|e| matches!(e, Event::Headers { stream, .. } if *stream == id));
         let (now, mut buf) = (n.now, [0u8; 256]);
         let r = n.s.as_mut().map(|s| s.read_body(id, &mut buf, now));
-        t.check("h3: DATA followed by SETTINGS on a request stream: the read gives an error, not the DATA", matches!(r, Some(Err(_))));
+        n.run(200);
+        let closed = n.c.take_events().iter().find_map(|e| if let netpkt::quic::Event::Closed { code, by_peer: true, .. } = e { Some(*code) } else { None });
+        t.check(&format!("h3: DATA followed by SETTINGS on a request stream: the read gives Closed, not the DATA, and H3_FRAME_UNEXPECTED ({r:?}, {closed:?})"), head && matches!(r, Some(Err(h3::H3Error::Closed))) && closed == Some(h3::H3_FRAME_UNEXPECTED));
     }
     // an unknown frame of 20 KB on the control stream after SETTINGS: dropped as it comes, the
     // GOAWAY behind it read
@@ -1103,7 +1145,11 @@ fn netio_part(t: &mut T) {
         use plat::net::{IpAddr, SocketAddr};
         let mut scfg = netio::tls::ServerConfig::new(p.server.clone());
         scfg.alpn = alloc::vec![String::from("hq-interop")];
-        if let Ok(mut raw_srv) = netio::quic::Server::bind(&SocketAddr::new(IpAddr::LOCALHOST_V4, 0), scfg, netio::quic::Options::default()) {
+        let bound = netio::quic::Server::bind(&SocketAddr::new(IpAddr::LOCALHOST_V4, 0), scfg, netio::quic::Options::default());
+        if bound.is_err() {
+            t.check("h3 netio: the raw QUIC server for the port test", false);
+        }
+        if let Ok(mut raw_srv) = bound {
             let at = raw_srv.local_addr();
             let mut tls = netio::tls::ClientConfig::new(netio::tls::Trust::Anchors(alloc::vec![p.ca.clone()]), "localhost");
             tls.alpn = alloc::vec![String::from("hq-interop")];

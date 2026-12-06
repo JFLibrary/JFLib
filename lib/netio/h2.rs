@@ -72,13 +72,20 @@ fn timed_out() -> HttpError {
 /// does not carry; Authorization, Proxy-Authorization and Cookie values under 20 bytes never
 /// indexed (RFC 7541 7.1.3) -- a longer cookie or another header that carries a secret may enter
 /// the HPACK table (as its compression wants)
+/// (a classic CONNECT: :method and :authority alone, the target's authority form when it has one,
+/// RFC 9113 8.5)
 pub fn request_fields(method: &str, scheme: &str, authority: &str, target: &str, h: &Headers) -> Vec<Field> {
-    let mut f = alloc::vec![
-        Field::new(b":method", method.as_bytes()),
-        Field::new(b":scheme", scheme.as_bytes()),
-        Field::new(b":authority", authority.as_bytes()),
-        Field::new(b":path", target.as_bytes()),
-    ];
+    let mut f = if method == "CONNECT" {
+        let to = if !target.is_empty() && !target.starts_with('/') && target != "*" { target } else { authority };
+        alloc::vec![Field::new(b":method", method.as_bytes()), Field::new(b":authority", to.as_bytes())]
+    } else {
+        alloc::vec![
+            Field::new(b":method", method.as_bytes()),
+            Field::new(b":scheme", scheme.as_bytes()),
+            Field::new(b":authority", authority.as_bytes()),
+            Field::new(b":path", target.as_bytes()),
+        ]
+    };
     fields_of(h, &mut f);
     f
 }
@@ -521,6 +528,8 @@ struct Srv<'a> {
     partial_at: Option<u64>,
     /// the header block that waits for its CONTINUATIONs (its identity) and since when
     block_at: Option<((u32, u64), u64)>,
+    /// a request's body ended slower than MIN_BODY_RATE: the connection ends (as slow())
+    body_late: bool,
     /// since when nothing is in progress
     idle_at: u64,
     /// the connection ends (broken, or too slow for the clocks: GOAWAY went)
@@ -558,7 +567,13 @@ impl Srv<'_> {
                             r.body.extend_from_slice(&data);
                             r.end |= end;
                             if end {
-                                self.ready.push_back(stream);
+                                // the last piece within MIN_BODY_RATE too, or the handler never
+                                // sees the body
+                                if Srv::late_body(r, self.cfg, now) {
+                                    self.body_late = true;
+                                } else {
+                                    self.ready.push_back(stream);
+                                }
                             }
                         }
                     }
@@ -567,7 +582,11 @@ impl Srv<'_> {
                 Event::Trailers { stream, .. } => {
                     if let Some(r) = self.reqs.get_mut(&stream) {
                         r.end = true;
-                        self.ready.push_back(stream);
+                        if Srv::late_body(r, self.cfg, now) {
+                            self.body_late = true;
+                        } else {
+                            self.ready.push_back(stream);
+                        }
                     }
                 }
                 Event::Reset { stream, .. } => {
@@ -643,7 +662,7 @@ impl Srv<'_> {
             (Some(b), _) => self.block_at = Some((b, now)),
         }
         let rate = MIN_BODY_RATE.max(1) as u64;
-        if self.reqs.values().any(|r| !r.end && now > r.since + read + r.body.len() as u64 * 1_000_000 / rate) {
+        if self.body_late || self.reqs.values().any(|r| !r.end && now > r.since + read + r.body.len() as u64 * 1_000_000 / rate) {
             return true;
         }
         let busy = !self.reqs.is_empty() || self.core.active() > 0 || self.core.partial() || self.core.in_block();
@@ -651,6 +670,11 @@ impl Srv<'_> {
             self.idle_at = now;
         }
         !busy && now.saturating_sub(self.idle_at) >= idle
+    }
+
+    /// a request's body slower than MIN_BODY_RATE after read_ms, judged when its end came
+    fn late_body(r: &Incoming, cfg: &ServerConfig, now: u64) -> bool {
+        now > r.since + cfg.read_ms as u64 * 1000 + r.body.len() as u64 * 1_000_000 / MIN_BODY_RATE.max(1) as u64
     }
 
     /// the frame unfinished, or the header block begun, before this read is past read_ms now
@@ -705,6 +729,7 @@ pub fn serve(s: &dyn Stream, peer: SocketAddr, id: Option<String>, cfg: &ServerC
         frames: 0,
         partial_at: None,
         block_at: None,
+        body_late: false,
         idle_at: now,
         done: false,
         buf: alloc::vec![0u8; 32 * 1024],
@@ -714,6 +739,10 @@ pub fn serve(s: &dyn Stream, peer: SocketAddr, id: Option<String>, cfg: &ServerC
     loop {
         srv.events();
         while let Some(stream) = srv.ready.pop_front() {
+            // a connection error came in the same read (its GOAWAY waits to go): no handler more
+            if srv.core.dead() {
+                break;
+            }
             let Some(r) = srv.reqs.remove(&stream) else { continue };
             srv.buffered -= r.body.len();
             // past max_requests no handler sees a request: REFUSED_STREAM tells the client it was
@@ -775,8 +804,11 @@ fn answer(srv: &mut Srv, stream: u32, r: Incoming, peer: SocketAddr, id: &Option
         return;
     }
     match body {
+        // HEAD: the handler's content-length stays (the length a GET would have, RFC 9110
+        // 9.3.2), none without one; else an empty body is 0
         Body::Empty => {
-            srv.core.respond(stream, &response_fields(status, &headers, (status >= 200 && status != 204 && status != 304).then_some(0)), true);
+            let len = if head { None } else { (status >= 200 && status != 204 && status != 304).then_some(0) };
+            srv.core.respond(stream, &response_fields(status, &headers, len), true);
         }
         Body::Bytes(b) => {
             let none = head || b.is_empty();
@@ -848,6 +880,16 @@ fn drain_to(srv: &mut Srv, stream: u32, upto: usize) -> bool {
         }
         if !srv.read() {
             return false;
+        }
+        // what this read let go (a WINDOW_UPDATE) counts only when it came within write_ms
+        let left = srv.core.pending(stream);
+        if left < moved.0 {
+            let now = plat::time_us();
+            if now.saturating_sub(moved.1) >= srv.cfg.write_ms as u64 * 1000 {
+                srv.core.reset(stream, core2::CANCEL);
+                return false;
+            }
+            moved = (left, now);
         }
     }
 }

@@ -127,6 +127,9 @@ pub enum Event {
     /// the connection moved to this address of the peer (a server) or of ours (a client's
     /// migration validated)
     Migrated(Addr),
+    /// a new path did not validate in time: the connection is back on the one it came from, to
+    /// the peer at this address (a client's own move failed: its old socket is the one again)
+    PathFailed(Addr),
     /// the connection ended: by the peer or by us (a transport error, the idle timeout, a
     /// stateless reset)
     Closed { app: bool, code: u64, reason: String, by_peer: bool },
@@ -996,6 +999,11 @@ impl Conn {
     }
 
     /// every byte written to a stream of ours was acknowledged (or it was reset)
+    /// the stream is still the connection's (not yet gone after both its halves were done)
+    pub fn has_stream(&self, id: u64) -> bool {
+        self.streams.contains_key(&id)
+    }
+
     pub fn stream_sent(&self, id: u64) -> bool {
         // every byte written so far acknowledged, a stream that stays open too (no FIN needed)
         self.streams.get(&id).is_none_or(|s| s.send.as_ref().is_none_or(|s| s.all_acked()))
@@ -1436,6 +1444,11 @@ impl Conn {
             Kind::Handshake => HANDSHAKE,
             _ => APP,
         };
+        // a client's Initial in a datagram under 1200 bytes: dropped (RFC 9000 14.1), on a route
+        // the server knows too
+        if kind == Kind::Initial && self.server && self.dgram_len < MIN_DATAGRAM as u64 {
+            return Ok(false);
+        }
         // a server's Initial carries no token (RFC 9000 17.2.2): dropped, never a connection
         // error -- nothing has authenticated it yet, and one injected must not end the connection
         if kind == Kind::Initial && !self.server && token_len != 0 {
@@ -2115,7 +2128,7 @@ impl Conn {
                 self.path_gen += 1;
                 self.mtu_probe = None;
                 self.cc.max_datagram = self.path.mtu;
-                self.events.push_back(Event::Migrated(self.path.addr));
+                self.events.push_back(Event::PathFailed(self.path.addr));
             }
             None if !self.path.validated => self.fail(NO_ERROR, "no path to the peer", now),
             None => {}
@@ -2135,6 +2148,8 @@ impl Conn {
             0
         };
         let r = self.spaces[space].flight.on_ack(ranges, ack_delay, now, &mut self.rtt);
+        // every packet the ACK names counts for the runs of losses, one declared lost already too
+        self.spaces[space].flight.note_acked(ranges, r.lost.iter().map(|(pn, _)| *pn).min());
         if r.acked.is_empty() {
             return Ok(());
         }
@@ -2145,9 +2160,7 @@ impl Conn {
             self.pto_count = 0;
         }
         let first_tx = self.one_rtt.as_ref().and_then(|k| k.tx_first);
-        let mut acked_pns = Vec::with_capacity(r.acked.len());
         for (pn, p) in &r.acked {
-            acked_pns.push(*pn);
             if space == APP && first_tx.is_some_and(|f| *pn >= f) {
                 if let Some(k) = self.one_rtt.as_mut() {
                     k.tx_acked = true;
@@ -2158,7 +2171,6 @@ impl Conn {
                 self.on_frame_acked(space, f);
             }
         }
-        self.spaces[space].flight.note_acked(&acked_pns, r.lost.iter().map(|(pn, _)| *pn).min());
         if !r.lost.is_empty() {
             let pc = recovery::persistent(&r.lost, &self.spaces[space].flight.acked_rec, &self.rtt, self.peer_max_ack_delay) | self.persistent_over(space, &r.lost);
             self.on_lost(space, r.lost, now);
@@ -2331,6 +2343,12 @@ impl Conn {
             if let Some(b) = self.tls.peer_params() {
                 self.apply_peer_params(&b)?;
             }
+        }
+        // 0-RTT refused before the handshake is done (after a HelloRetryRequest): nothing more
+        // goes in it -- what it carried goes again under 1-RTT once the handshake is (RFC 9001
+        // 4.6.2, 5.6)
+        if !self.server && self.early == Early::Offered && self.early_tx.is_some() && self.tls.early().0 == Early::Rejected {
+            self.early_tx = None;
         }
         if self.state == State::Handshake && self.tls.complete() {
             if self.tls.alpn().is_none() {
@@ -3042,7 +3060,18 @@ impl Conn {
 
     fn has_eliciting(&self, space: usize) -> bool {
         let s = &self.spaces[space];
-        !s.crypto_tx.next(1, u64::MAX).is_none() || s.probes > 0 || (space == APP && (self.streams.values().any(|x| x.send.as_ref().is_some_and(|y| y.wants_send())) || self.handshake_done_pending))
+        !s.crypto_tx.next(1, u64::MAX).is_none() || s.probes > 0 || (space == APP && (self.streams.values().any(|x| x.send.as_ref().is_some_and(|y| y.wants_send())) || self.handshake_done_pending || self.control_pending()))
+    }
+
+    /// control frames of the application space wait to go (flow control, limits, connection
+    /// IDs, tokens): a packet is due for them, the pacer's timer too
+    fn control_pending(&self) -> bool {
+        self.max_data_pending
+            || self.max_streams_pending.iter().any(|p| *p)
+            || self.streams_blocked_pending.iter().any(|p| p.is_some())
+            || self.data_blocked_pending.is_some()
+            || self.streams.iter().any(|(id, s)| !self.over_limit(*id) && (s.recv.as_ref().is_some_and(|r| r.max_pending || r.stop_pending) || s.send.as_ref().is_some_and(|x| x.reset_pending)))
+            || (self.one_rtt.is_some() && (self.local_cids.iter().any(|c| !c.announced) || !self.retire_pending.is_empty() || (self.server && self.confirmed && !self.new_tokens.is_empty())))
     }
 
     /// the frames of the application space: control frames, then stream data

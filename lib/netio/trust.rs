@@ -100,7 +100,8 @@ pub fn system_connector(extra: Vec<Cert>) -> Connector {
 }
 
 /// as system_connector, offering HTTP/2 first (ALPN h2, http/1.1): a Client speaks HTTP/2 to a
-/// server that takes it.  Not for wss:// (a WebSocket upgrade needs HTTP/1.1)
+/// server that takes it.  Not for wss:// (a WebSocket upgrade needs HTTP/1.1) nor a Session
+/// (HTTP/1.1 only: it refuses a connection that agreed on h2)
 pub fn system_connector_h2(extra: Vec<Cert>) -> Connector {
     system_with(extra, alloc::vec![String::from("h2"), String::from("http/1.1")])
 }

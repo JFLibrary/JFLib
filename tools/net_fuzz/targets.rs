@@ -2033,13 +2033,13 @@ pub fn targets(seed_dir: &str) -> Vec<(&'static str, Vec<Vec<u8>>, Fun)> {
                 let _ = packet::retry_valid(d, &[1, 2, 3, 4, 5, 6, 7, 8]);
             }
         })),
-        // QPACK (RFC 9204): an encoder stream and field sections (0xff between the parts: odd
-        // ones to the encoder stream, even ones sections of streams 0, 4, ...) into a decoder; its
-        // table stays within the capacity, what it reads encodes and reads back the same
+        // QPACK (RFC 9204): an encoder stream and field sections (parts with a 2-byte length:
+        // even ones to the encoder stream, odd ones sections of streams 4, 12, ...) into a decoder;
+        // its table stays within the capacity, what it reads encodes and reads back the same
         ("qpack", qpack_seeds(), Box::new(|d: &[u8]| {
             use netpkt::qpack::{Decoded, Decoder, Encoder};
             let mut dec = Decoder::new(4096, 8, 1 << 16);
-            for (i, part) in d.split(|&b| b == 0xff).take(16).enumerate() {
+            for (i, part) in parts(d, 16).into_iter().enumerate() {
                 if i % 2 == 0 {
                     if dec.on_encoder(part).is_err() {
                         return;
@@ -2060,20 +2060,21 @@ pub fn targets(seed_dir: &str) -> Vec<(&'static str, Vec<Vec<u8>>, Fun)> {
             }
         })),
         // frames into an established QUIC connection (a server's, 1-RTT), as if packets brought
-        // them (0xff between payloads); then what it sends goes to the client and back
+        // them (payloads with a 2-byte length); then what it sends goes to the client and back
         ("quic_conn", quic_frame_seeds(), Box::new(|d: &[u8]| {
             let (mut c, mut s, mut now) = quic_pair(false);
-            for part in d.split(|&b| b == 0xff).take(8) {
+            for part in parts(d, 8) {
                 s.test_frames(netpkt::quic::Level::App, part, now);
                 quic_pump(&mut c, &mut s, &mut now, 20);
             }
         })),
         // a client's streams into an HTTP/3 server: its control stream (SETTINGS first), its QPACK
-        // encoder stream and request streams (0xff between: control, encoder, then requests)
+        // encoder stream and request streams (parts with a 2-byte length: control, encoder, then
+        // requests)
         ("h3_server", h3_seeds(), Box::new(|d: &[u8]| {
             let (mut c, s, mut now) = quic_pair(true);
             let mut s = netpkt::h3::Conn::new(s, netpkt::h3::Config::default());
-            let mut parts = d.split(|&b| b == 0xff);
+            let mut parts = parts(d, 8).into_iter();
             for (ty, part) in [(0u8, parts.next()), (2, parts.next())] {
                 if let (Some(id), Some(p)) = (c.open(false), part) {
                     let mut b = vec![ty];
@@ -2605,8 +2606,32 @@ fn h3_pump(c: &mut netpkt::quic::Conn, s: &mut netpkt::h3::Conn, now: &mut u64, 
     }
 }
 
-/// payloads of frames: every kind once, a STREAM run of a stream, ACKs with gaps (0xff between
-/// payloads, for quic_conn)
+/// the parts of a fuzz input, each with a 2-byte big-endian length before it (cut at the input's
+/// end), at most `max` -- any byte may be in a part (a QPACK representation, a frame payload)
+fn parts(d: &[u8], max: usize) -> Vec<&[u8]> {
+    let mut out = Vec::new();
+    let mut rest = d;
+    while rest.len() >= 2 && out.len() < max {
+        let n = (((rest[0] as usize) << 8) | rest[1] as usize).min(rest.len() - 2);
+        out.push(&rest[2..2 + n]);
+        rest = &rest[2 + n..];
+    }
+    out
+}
+
+/// parts as `parts` reads them
+fn join(list: &[Vec<u8>]) -> Vec<u8> {
+    let mut out = Vec::new();
+    for p in list {
+        let n = p.len().min(0xffff);
+        out.extend_from_slice(&(n as u16).to_be_bytes());
+        out.extend_from_slice(&p[..n]);
+    }
+    out
+}
+
+/// payloads of frames: every kind once, a STREAM run of a stream, ACKs with gaps (parts of a
+/// 2-byte length, for quic_conn)
 fn quic_frame_seeds() -> Vec<Vec<u8>> {
     use netpkt::quic::frame::{self, Frame};
     let mut all = Vec::new();
@@ -2629,12 +2654,8 @@ fn quic_frame_seeds() -> Vec<Vec<u8>> {
     }
     let mut acks = Vec::new();
     frame::put_ack(&mut acks, &[(5, 9), (1, 2)], 10);
-    let mut out = vec![all.clone(), acks];
-    let mut joined = all;
-    joined.push(0xff);
-    joined.extend_from_slice(&[0x1c, 0x0a, 0x00, 0x03, b'b', b'y', b'e']);
-    out.push(joined);
-    out
+    let close = vec![0x1c, 0x0a, 0x00, 0x03, b'b', b'y', b'e'];
+    vec![join(&[all.clone()]), join(&[acks]), join(&[all, close])]
 }
 
 fn quic_param_seeds() -> Vec<Vec<u8>> {
@@ -2678,34 +2699,33 @@ fn quic_datagram_seeds() -> Vec<Vec<u8>> {
     out
 }
 
-/// an encoder stream and sections of an encoder that used its dynamic table (0xff between)
+/// an encoder stream and sections of an encoder that used its dynamic table (parts of a 2-byte
+/// length)
 fn qpack_seeds() -> Vec<Vec<u8>> {
     use netpkt::hpack::Field;
     use netpkt::qpack::Encoder;
     let mut e = Encoder::new(4096);
     e.set_peer(4096, 8);
-    let mut out = Vec::new();
+    let mut list = Vec::new();
     for i in 0..4 {
         let l = vec![Field::new(b":method", b"GET"), Field::new(b":path", format!("/{}", i).as_bytes()), Field::new(b"content-type", b"text/x-seed"), Field::new(b"x-long", &vec![b'q'; 100 * i])];
         let mut block = Vec::new();
         e.encode(i as u64 * 4, &l, &mut block);
-        out.extend_from_slice(&e.take_instructions());
-        out.push(0xff);
-        out.extend_from_slice(&block);
-        out.push(0xff);
+        list.push(e.take_instructions());
+        list.push(block);
     }
-    vec![out]
+    vec![join(&list)]
 }
 
-/// a client's HTTP/3 streams: SETTINGS, the encoder stream, two requests (0xff between)
+/// a client's HTTP/3 streams: SETTINGS, the encoder stream, two requests (parts of a 2-byte
+/// length)
 fn h3_seeds() -> Vec<Vec<u8>> {
     use netpkt::hpack::Field;
     use netpkt::qpack::Encoder;
     let mut e = Encoder::new(4096);
     e.set_peer(4096, 16);
     // SETTINGS: QPACK_MAX_TABLE_CAPACITY 4096, QPACK_BLOCKED_STREAMS 16
-    let mut d = vec![0x04, 0x05, 0x01, 0x50, 0x00, 0x07, 0x10];
-    d.push(0xff);
+    let settings = vec![0x04, 0x05, 0x01, 0x50, 0x00, 0x07, 0x10];
     let mut reqs = Vec::new();
     for (m, p) in [("GET", "/a"), ("POST", "/b")] {
         let mut block = Vec::new();
@@ -2717,10 +2737,7 @@ fn h3_seeds() -> Vec<Vec<u8>> {
         }
         reqs.push(r);
     }
-    d.extend_from_slice(&e.take_instructions());
-    for r in reqs {
-        d.push(0xff);
-        d.extend_from_slice(&r);
-    }
-    vec![d]
+    let mut list = vec![settings, e.take_instructions()];
+    list.extend(reqs);
+    vec![join(&list)]
 }

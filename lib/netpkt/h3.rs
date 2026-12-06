@@ -949,6 +949,17 @@ impl Conn {
                     }
                     self.goaway_recv = Some(g);
                     self.events.push_back(Event::GoAway { id: g });
+                    // a client's requests at or past it are not processed (RFC 9114 5.2): refused,
+                    // to go again; those below it go on
+                    if !self.server {
+                        let gone: Vec<u64> = self.streams.keys().copied().filter(|s| *s >= g).collect();
+                        for s in gone {
+                            self.events.push_back(Event::Reset { stream: s, code: H3_REQUEST_REJECTED, by_peer: true });
+                            let _ = self.q.reset(s, H3_REQUEST_CANCELLED);
+                            let _ = self.q.stop(s, H3_REQUEST_CANCELLED);
+                            self.forget(s);
+                        }
+                    }
                 }
                 MAX_PUSH_ID => {
                     if !self.server {
@@ -1208,14 +1219,10 @@ impl Conn {
                         r.head = true; // no body, content-length not checked
                     }
                 }
-                let cl: Vec<&[u8]> = fields.iter().filter(|f| f.name == b"content-length").map(|f| &f.value[..]).collect();
-                if !cl.is_empty() {
-                    let v = cl[0];
-                    let ok = !v.is_empty() && v.len() <= 19 && v.iter().all(|c| c.is_ascii_digit()) && cl.iter().all(|x| *x == v);
-                    if !ok {
-                        return self.stream_error(id, H3_MESSAGE_ERROR, now);
-                    }
-                    r.content_length = core::str::from_utf8(v).ok().and_then(|s| s.parse().ok());
+                // by value, as HTTP/2's (leading zeros, the same number repeated)
+                match crate::h2::content_length(&fields) {
+                    Ok(v) => r.content_length = v,
+                    Err(()) => return self.stream_error(id, H3_MESSAGE_ERROR, now),
                 }
                 r.phase = In::Body;
                 let end = r.fin && r.inbuf.is_empty() && self.q.readable(id) == 0;

@@ -573,8 +573,15 @@ impl Pool {
         Arc::new(Pool { lists: Mutex::new(Lists::default()), per_host, max_idle, idle_ms })
     }
 
-    /// the connections it holds now (HTTP/2 and HTTP/3 ones too, also those carrying requests)
+    /// the connections waiting for a request now: HTTP/1.1 sockets, and HTTP/2 and HTTP/3
+    /// connections without one
     pub fn idle(&self) -> usize {
+        let l = self.lists.lock();
+        l.idle.len() + l.shared.iter().filter(|(_, c, _)| c.idle_since().is_some()).count() + l.shared3.iter().filter(|(_, c, _)| c.idle_since().is_some()).count()
+    }
+
+    /// the connections it holds now, those that carry requests too
+    pub fn connections(&self) -> usize {
         self.lists.lock().len()
     }
 
@@ -656,11 +663,16 @@ impl Pool {
         }
         let gone = {
             let mut l = self.lists.lock();
-            let (keep, mut gone): (Vec<_>, Vec<_>) = core::mem::take(&mut l.shared3).into_iter().partition(|(k, c, _)| k != &key && c.usable());
+            let (keep, gone): (Vec<_>, Vec<_>) = core::mem::take(&mut l.shared3).into_iter().partition(|(_, c, _)| c.usable());
             l.shared3 = keep;
-            let mut gone: Vec<Gone> = gone.drain(..).map(|e| Gone::H3(e.1)).collect();
-            gone.extend(self.make_room(&mut l));
-            l.shared3.push((key, c, tls));
+            let mut gone: Vec<Gone> = gone.into_iter().map(|e| Gone::H3(e.1)).collect();
+            // a usable one of the key stays (another request made it at the same time, or this
+            // one's retry needs a new one): the new one serves its own request unshared
+            if !l.shared3.iter().any(|(k, _, _)| k == &key) {
+                l.shared3.push((key, c, tls));
+            }
+            // leased (its request opens on it): it takes no place for an idle one
+            gone.extend(self.trim(&mut l, false));
             gone
         };
         drop(gone);
@@ -691,11 +703,16 @@ impl Pool {
         }
         let gone = {
             let mut l = self.lists.lock();
-            let (keep, mut gone): (Vec<_>, Vec<_>) = core::mem::take(&mut l.shared).into_iter().partition(|(k, c, _)| k != &key && c.usable());
+            let (keep, gone): (Vec<_>, Vec<_>) = core::mem::take(&mut l.shared).into_iter().partition(|(_, c, _)| c.usable());
             l.shared = keep;
-            let mut gone: Vec<Gone> = gone.drain(..).map(|e| Gone::H2(e.1)).collect();
-            gone.extend(self.make_room(&mut l));
-            l.shared.push((key, c, tls));
+            let mut gone: Vec<Gone> = gone.into_iter().map(|e| Gone::H2(e.1)).collect();
+            // a usable one of the key stays (another request made it at the same time, or this
+            // one's retry needs a new one): the new one serves its own request unshared
+            if !l.shared.iter().any(|(k, _, _)| k == &key) {
+                l.shared.push((key, c, tls));
+            }
+            // leased (its request opens on it): it takes no place for an idle one
+            gone.extend(self.trim(&mut l, false));
             gone
         };
         drop(gone);
@@ -1053,6 +1070,11 @@ impl Client {
         let id = c.open(&fields, req.body, deadline, self.timeout_ms)?;
         let r = (|| {
             let (status, raw) = c.head(id, deadline)?;
+            // a final status from 200 to 599 (the cores check 100-599 and pass 1xx by): another is
+            // no answer, as over HTTP/1.1
+            if !(200..600).contains(&status) {
+                return Err((HttpError::Bad, false));
+            }
             self.store_cookies(req.url, &raw);
             let none = req.method == "HEAD" || status == 204 || status == 304;
             let mut shown = raw.clone();
@@ -1138,8 +1160,9 @@ impl Client {
         let mut options = crate::quic::Options::default();
         options.timeout_ms = self.timeout_ms.max(1);
         let mut got = None;
-        // every attempt silent until its time ran out (not an error at once, not cut short)
-        let (mut tried, mut silent) = (0, true);
+        // every attempt silent until its time ran out (not an error at once, not cut short), and
+        // the time they had together (the name lookup may have taken some of connect_ms)
+        let (mut tried, mut silent, mut granted) = (0, true, 0u64);
         let tries: Vec<&SocketAddr> = addrs.iter().take(2).collect();
         for (i, a) in tries.iter().enumerate() {
             // the first of two addresses gets half the time left, so a silent one leaves the
@@ -1168,14 +1191,14 @@ impl Client {
                 Err(crate::quic::QuicError::Closed { app: false, code, by_peer: false, reason }) if (0x100..0x200).contains(&code) => {
                     return Err(HttpError::Tls(format!("QUIC handshake refused: {}", reason)));
                 }
-                Err(crate::quic::QuicError::TimedOut) => {}
+                Err(crate::quic::QuicError::TimedOut) => granted += ms,
                 Err(_) => silent = false,
             }
         }
         let Some(c) = got else {
             // remembered only when the server had the whole connect_ms and stayed silent in
-            // every attempt (not cut by the deadline, no error at once on this side)
-            if tried > 0 && silent && until == full {
+            // every attempt (not cut by the deadline or the lookup, no error at once on this side)
+            if tried > 0 && silent && until == full && granted + 50 >= self.connect_ms as u64 {
                 self.quic_failed.lock().push((origin, plat::time_us() + QUIC_RETRY_MS * 1000));
             }
             return Ok(None);
@@ -1415,7 +1438,10 @@ impl Client {
 }
 
 /// requests over one kept-alive connection (reconnected when the server closed it); the
-/// client's proxy, cookies and decoding apply, its pool and redirects do not
+/// client's proxy, cookies and decoding apply, its pool and redirects do not.  HTTP/1.1 only:
+/// its client's connector must offer http/1.1 alone (trust::system_connector, not
+/// system_connector_h2) -- a connection on which TLS agreed on h2 is refused before anything is
+/// written to it
 pub struct Session {
     client: Client,
     url: Url,
@@ -1437,6 +1463,11 @@ impl Session {
             self.conn = Some(self.client.open(&self.url, deadline).map_err(|e| (e, false))?);
         }
         let (s, via) = self.conn.as_ref().ok_or((HttpError::Bad, false))?;
+        // HTTP/1.1 on a connection that agreed on HTTP/2 would be garbage to the server
+        if s.alpn().as_deref() == Some("h2") {
+            self.conn = None;
+            return Err((HttpError::Tls(String::from("the connection agreed on h2 (ALPN); a Session speaks HTTP/1.1 only")), false));
+        }
         self.client.bound(&**s, deadline).map_err(|e| (e, false))?;
         let url = self.url.with_target(target);
         let req = Hop { method, url: &url, headers, body };

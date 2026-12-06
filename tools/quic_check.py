@@ -322,7 +322,8 @@ def got_all(t, what, r, paths):
     """every path's length and digest in the output of the finished process r, and its exit
     status 0 (a client that printed them and failed after is no success)"""
     ls = {l[0]: l for l in lines(r.stdout) if l and l[0].startswith("/")}
-    ok = r.returncode == 0 and all(p in ls and ls[p][1] == str(int(p[1:])) and ls[p][2] == digest(int(p[1:])) for p in paths)
+    # path, length and digest each (a line short of them is a failure, not an exception)
+    ok = r.returncode == 0 and all(p in ls and len(ls[p]) >= 3 and ls[p][1] == str(int(p[1:])) and ls[p][2] == digest(int(p[1:])) for p in paths)
     return t.check(ok, what, f"status {r.returncode}: " + (r.stdout + r.stderr)[-400:])
 
 
@@ -410,11 +411,16 @@ def openssl_side(t, tmp, asked):
         # netio's server reads a request to its stream's end)
         p = subprocess.Popen(["openssl", "s_client", "-quic", "-adv", "-alpn", "hq-interop", "-connect", f"127.0.0.1:{port}", "-servername", "localhost", "-CAfile", str(tmp / "ca.pem"), "-verify_return_error"],
                              stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
-        p.stdin.write(b"GET /1000\r\n")
-        p.stdin.flush()
-        time.sleep(0.5)
-        p.stdin.write(b"{fin}\n")
-        p.stdin.flush()
+        # a client that ended before it read everything (a broken pipe): its output and status
+        # judged as any other, the other suites go on
+        try:
+            p.stdin.write(b"GET /1000\r\n")
+            p.stdin.flush()
+            time.sleep(0.5)
+            p.stdin.write(b"{fin}\n")
+            p.stdin.flush()
+        except BrokenPipeError:
+            pass
         time.sleep(2)
         killed = False
         try:
@@ -589,6 +595,15 @@ for i in range(400):
 bad2 += len(pending)
 print("netpkt->pylsqpack", 400, "lists", bad2, "bad")
 tool.stdin.close()
+# the tool ended well too (its answers and then an error are no success)
+try:
+    rc = tool.wait(timeout=30)
+except subprocess.TimeoutExpired:
+    tool.kill()
+    rc = -1
+if rc != 0:
+    print("qpack tool status", rc)
+    sys.exit(1)
 '''
 
 
@@ -630,6 +645,10 @@ def main():
             print("qpack")
             qpack_side(t, tmp)
     print(f"{t.ok} passed, {len(t.bad)} failed" + (f", known: {'; '.join(t.known)}" if t.known else ""))
+    # a run that checked nothing (no suite could run) is no success
+    if t.ok == 0 and not t.bad:
+        print("no check ran")
+        sys.exit(1)
     sys.exit(1 if t.bad else 0)
 
 
