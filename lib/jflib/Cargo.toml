@@ -112,11 +112,12 @@ style_netlab.workspace = true
 update.workspace = true
 
 # img_jxl_enc: takes about 25 minutes for wasm32 (docs/CRATES.md, "Risiken"); who needs it there names
-# it directly; netio: the browser has no sockets (Android since AN2); cas and datastore: plat has no fs
+# it directly; netio and netfs: the browser has no sockets (Android since AN2); cas and datastore: plat has no fs
 # in the browser (Android since AN3, docs/ANDROID.md)
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
 img_jxl_enc.workspace = true
 netio.workspace = true
+netfs.workspace = true
 cas.workspace = true
 datastore.workspace = true
 

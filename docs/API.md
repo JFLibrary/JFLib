@@ -94,8 +94,10 @@ Not listed here: `simd` (the SSE2 / AVX2 kernel layer, see `lib/simd/README.md`)
   <br>[lib.rs](#netpkt-crate-root) · [addr.rs](#netpktaddrrs) · [arp.rs](#netpktarprs) · [checksum.rs](#netpktchecksumrs) · [decode.rs](#netpktdecoders) · [dhcp.rs](#netpktdhcprs) · [dns.rs](#netpktdnsrs) · [dnssec.rs](#netpktdnssecrs) · [eth.rs](#netpktethrs) · [icmp.rs](#netpkticmprs) · [ipv4.rs](#netpktipv4rs) · [ipv6.rs](#netpktipv6rs) · [ntp.rs](#netpktntprs) · [pcapng.rs](#netpktpcapngrs) · [pkt.rs](#netpktpktrs) · [syslog.rs](#netpktsyslogrs) · [tcp.rs](#netpkttcprs) · [udp.rs](#netpktudprs) · [http.rs](#netpkthttprs) · [stp.rs](#netpktstprs) · [rip.rs](#netpktriprs) · [nat.rs](#netpktnatrs) · [icmpv6.rs](#netpkticmpv6rs) · [ospf.rs](#netpktospfrs) · [addrsel.rs](#netpktaddrselrs) · [eapol.rs](#netpkteapolrs) · [bgp.rs](#netpktbgprs) · [tftp.rs](#netpkttftprs) · [ftp.rs](#netpktftprs) · [smtp.rs](#netpktsmtprs) · [pop3.rs](#netpktpop3rs) · [imf.rs](#netpktimfrs) · [ber.rs](#netpktberrs) · [snmp.rs](#netpktsnmprs) · [mib.rs](#netpktmibrs) · [telnet.rs](#netpkttelnetrs) · [radius.rs](#netpktradiusrs) · [uri.rs](#netpkturirs) · [ssh.rs](#netpktsshrs) · [snmpv3.rs](#netpktsnmpv3rs) · [eap.rs](#netpkteaprs) · [imap.rs](#netpktimaprs) · [cookie.rs](#netpktcookiers) · [psl.rs](#netpktpslrs) · [x509.rs](#netpktx509rs) · [tls.rs](#netpkttlsrs) · [hpack.rs](#netpkthpackrs) · [h2.rs](#netpkth2rs) · [qpack.rs](#netpktqpackrs) · [h3.rs](#netpkth3rs) · [quic/mod.rs](#netpktquicmodrs) · [quic/crypto.rs](#netpktquiccryptors) · [quic/endpoint.rs](#netpktquicendpointrs) · [quic/frame.rs](#netpktquicframers) · [quic/packet.rs](#netpktquicpacketrs) · [quic/params.rs](#netpktquicparamsrs) · [quic/recovery.rs](#netpktquicrecoveryrs) · [quic/stream.rs](#netpktquicstreamrs) · [quic/conn.rs](#netpktquicconnrs)
 - [eapm](#eapm) -- EAP-MD5 and EAP-PWD as peer and server state machines without I/O
   <br>[lib.rs](#eapm-crate-root)
+- [netfs](#netfs) -- files on servers: S3 (SigV4) and WebDAV clients on netio, ranges, checked listings
+  <br>[lib.rs](#netfs-crate-root) · [src/dav.rs](#netfssrcdavrs) · [src/s3.rs](#netfssrcs3rs) · [src/sigv4.rs](#netfssrcsigv4rs)
 - [cas](#cas) -- content-addressed backup repositories: chunking, packs, signed encrypted snapshots, GC
-  <br>[lib.rs](#cas-crate-root) · [chunker.rs](#caschunkerrs) · [pack.rs](#caspackrs) · [snapshot.rs](#cassnapshotrs) · [store.rs](#casstorers)
+  <br>[lib.rs](#cas-crate-root) · [chunker.rs](#caschunkerrs) · [pack.rs](#caspackrs) · [remote/mod.rs](#casremotemodrs) · [remote/dav.rs](#casremotedavrs) · [remote/lock.rs](#casremotelockrs) · [remote/s3.rs](#casremotes3rs) · [snapshot.rs](#cassnapshotrs) · [store.rs](#casstorers)
 - [update](#update) -- signed app updates: check, download, apply at the next start, health marker, rollback
   <br>[lib.rs](#update-crate-root) · [appimage.rs](#updateappimagers) · [apply.rs](#updateapplyrs) · [fetch.rs](#updatefetchrs) · [manifest.rs](#updatemanifestrs)
 - [archive](#archive) -- bounded ZIP32 containers (stored and DEFLATE)
@@ -131,7 +133,7 @@ Not listed here: `simd` (the SSE2 / AVX2 kernel layer, see `lib/simd/README.md`)
 - [geom](#geom) -- Deterministic modelling kernel: meshes from primitives, profiles and operations, with checks
   <br>[lib.rs](#geom-crate-root) · [src/build.rs](#geomsrcbuildrs) · [src/check.rs](#geomsrccheckrs) · [src/csg.rs](#geomsrccsgrs) · [src/exact.rs](#geomsrcexactrs) · [src/math.rs](#geomsrcmathrs) · [src/mesh.rs](#geomsrcmeshrs) · [src/normals.rs](#geomsrcnormalsrs) · [src/poly.rs](#geomsrcpolyrs) · [src/region.rs](#geomsrcregionrs) · [src/height.rs](#geomsrcheightrs)
 - [netchan](#netchan) -- Message channels for games: UDP with sequence numbers and acks, WebSocket, the browser's network
-  <br>[lib.rs](#netchan-crate-root) · [src/client.rs](#netchansrcclientrs) · [src/conn.rs](#netchansrcconnrs) · [src/endpoint.rs](#netchansrcendpointrs) · [src/frag.rs](#netchansrcfragrs) · [src/packet.rs](#netchansrcpacketrs) · [src/reliable.rs](#netchansrcreliablers) · [src/seal.rs](#netchansrcsealrs) · [src/server.rs](#netchansrcserverrs) · [src/ws.rs](#netchansrcwsrs)
+  <br>[lib.rs](#netchan-crate-root) · [src/cc.rs](#netchansrcccrs) · [src/client.rs](#netchansrcclientrs) · [src/conn.rs](#netchansrcconnrs) · [src/endpoint.rs](#netchansrcendpointrs) · [src/frag.rs](#netchansrcfragrs) · [src/packet.rs](#netchansrcpacketrs) · [src/reliable.rs](#netchansrcreliablers) · [src/seal.rs](#netchansrcsealrs) · [src/server.rs](#netchansrcserverrs) · [src/ws.rs](#netchansrcwsrs)
 - [sheet_io](#sheet_io) -- XLSX and CSV import: workbooks and delimited text as typed tables
   <br>[lib.rs](#sheet_io-crate-root) · [src/csv.rs](#sheet_iosrccsvrs) · [src/xlsx.rs](#sheet_iosrcxlsxrs) · [src/xlsx_write.rs](#sheet_iosrcxlsx_writers)
 - [img_jp2](#img_jp2) -- JPEG 2000 decoder
@@ -29060,7 +29062,10 @@ plat -- the platform layer: one module per OS with the same functions  [src/plat
 
   process: entry point (calls the app's jfgui_main), args(), arg_value(name), exit(code),
            std_start() (feature std: the start of a program with std, from its fn main),
-           write_stdout / write_stderr, time_us(), sleep_ms(ms), date()
+           write_stdout / write_stderr, time_us(), boot_time_us() (the machine's sleep
+           counted; on Android time_us where the kernel has no CLOCK_BOOTTIME, sleep not
+           counted then; in the browser the page's clock: from the page's time origin, no
+           promise about sleep), sleep_ms(ms), date()
   environment: env(name) (= getenv), setenv(name, Some / None), config_dir(), temp_dir(), cwd()
   folders: user_dir(DIR_DOCUMENTS ..) (desktop, documents, downloads, pictures, music,
            videos: Known Folders / XDG user dirs), log_dir()                  (dirs.rs)
@@ -35190,6 +35195,10 @@ threads, wake-up: win_thread.rs; the user32/gdi32 windows: win_api.rs)
 
 - **`fn time_us() -> u64`**
 
+- **`fn boot_time_us() -> u64`**
+  microseconds since boot, the time the machine slept or hibernated included (GetTickCount64:
+  milliseconds of the interrupt time, which goes on asleep)
+
 - **`fn sleep_ms(ms: u32)`**
 
 - **`fn to_wide(s: &str) -> Vec<u16>`**
@@ -36592,6 +36601,10 @@ information: linux_thread.rs; windows: linux_disp.rs (Wayland / X11 backends).
 
 - **`fn time_us() -> u64`**
 
+- **`fn boot_time_us() -> u64`**
+  microseconds since boot, the time the machine slept included (CLOCK_BOOTTIME; time_us's
+  CLOCK_MONOTONIC stands still while it sleeps)
+
 - **`fn unix_time_ns() -> i64`**
   wall-clock time: nanoseconds since 1970-01-01 00:00 UTC (CLOCK_REALTIME)
 
@@ -37757,6 +37770,10 @@ _NSGetEnviron, so a program with std reads the same.
 
 - **`fn time_us() -> u64`**
   monotonic time in microseconds (CLOCK_MONOTONIC)
+
+- **`fn boot_time_us() -> u64`**
+  microseconds since boot, the time the machine slept included: Darwin's CLOCK_MONOTONIC goes
+  on while it sleeps (CLOCK_UPTIME_RAW would not), so this is time_us
 
 - **`fn unix_time_ns() -> i64`**
   wall-clock time: nanoseconds since 1970-01-01 00:00 UTC (CLOCK_REALTIME)
@@ -39038,6 +39055,16 @@ REQUEST_UNSAVED: u32 = 22
 
 - **`fn unix_time_ns() -> i64`**
   (Android) wall-clock time: nanoseconds since 1970-01-01 00:00 UTC (Bionic's CLOCK_REALTIME)
+
+- **`fn boot_time_us() -> u64`**
+  (Android) microseconds since boot, the time the device slept included (Bionic's
+  CLOCK_BOOTTIME; time_us's monotonic clock stands still in deep sleep).  Where Bionic refuses
+  CLOCK_BOOTTIME (a kernel before 2.6.39, older than any Android this runs on) it is time_us,
+  and the sleep is not counted: a caller that needs the sleep in a limit of time keeps the
+  wall clock beside it (cas's lock does).
+
+- **`fn boot_time_us() -> u64`**
+  (browser) the host's performance clock, as time_us: a page has no clock of the machine's sleep
 
 - **`fn unix_time_ns() -> i64`**
   Wall-clock time from the host calendar: nanoseconds since 1970-01-01 00:00 UTC.
@@ -60262,6 +60289,498 @@ goes on to the one a Nak names if it has it; with none left, it answers with Fai
 - **`fn on_packet(&mut self, b: &[u8], lookup: &dyn Fn(&str) -> Option<String>, rnd: Rnd) -> ServerOut`**
   a Response; `lookup` gives a user's password, `rnd` the random bytes
 
+## netfs
+
+*files on servers: S3 (SigV4) and WebDAV clients on netio, ranges, checked listings* -- crate root [`lib/netfs/src/lib.rs`](../lib/netfs/src/lib.rs)
+
+```text
+netfs -- remote files: clients for S3 and the other object stores that speak its API (SigV4)
+and for WebDAV, on netio's HTTP client
+
+  dav        Dav::new(Config, netio::client::Client): get, get_range, put, mkcol, move_to,
+             delete (delete_if), list (PROPFIND Depth 1, checked like S3's listings), stat,
+             lock / refresh / unlock, options (its classes); Basic authentication (over https
+             or to this machine, never in the clear to another)
+  s3         Bucket::new(Config, netio::client::Client): get, get_range, head, put, delete
+             (put_if / delete_if), list (ListObjectsV2, every page; a listing found broken
+             is an error, never a part of one -- one whose server counts less in KeyCount
+             than S3 can leave keys out unseen, s3's header), the server's clock;
+             Config::aws(region, bucket, credentials) or Config::path_style(endpoint, ..)
+             for MinIO, Ceph, Garage, R2 ...
+  sigv4      AWS Signature Version 4 on the headers: Credentials, sign, its steps
+  Error      what a call of this crate ends with (NotFound, Exists, Locked, Denied, Server,
+             Protocol, Http, Stopped)
+  Retry      how often an idempotent request is tried again after a transient failure (the
+             connection, 500 / 502 / 503 / 504, 429, S3's SlowDown) and how long it waits;
+             the _if calls ask the caller before every try, the first too (a write it may no
+             longer make, its lock lost meanwhile, is not made: Stopped before the first try,
+             the error of the try before after a failed one) -- except netio's own resend
+             on a pooled connection: such callers want a client without a pool.  A repeated
+             write is safe only without another writer of the same name: a put whose answer
+             was lost and is sent again replaces what another wrote meanwhile (Retry::NONE
+             and a client without a pool send every request once; its answer lost, what
+             happened is still not known)
+  http_time  an HTTP date in the three forms a recipient reads (IMF-fixdate, RFC 850,
+             asctime), every field in range
+
+The client is the caller's: TLS trust (netio::trust::system_connector), proxies, the
+connection pool and the timeouts and deadline of each request are set there.  A client of
+this crate turns off its redirects and the decoding of Content-Encoding (bytes stay as they
+are stored) and keeps its max_body: an answer larger than that is Error::Http(TooLarge).
+
+Nothing a server answers is trusted further than it is checked: lengths against
+Content-Length and Content-Range, every page of a listing against the prefix asked for and the
+tokens before it, every entry of a PROPFIND against the folder asked for, sizes and times
+parsed strictly.  A body that ends early, a range that is
+not the one asked for and a listing that is cut short where it can be seen are errors (an S3
+page without KeyCount, or one counting the keys alone, can leave entries out unseen).
+```
+
+### `netfs` crate root
+
+- **`enum Error`**
+  how a call of this crate fails
+  - `NotFound` -- the object (file) is not there
+  - `Exists` -- what is to be made is there already (WebDAV: MOVE without overwriting, 412)
+  - `Locked` -- another holds a lock on it (WebDAV 423)
+  - `Denied(String)` -- the credentials were refused or do not allow this (401, 403: the server's code)
+  - `Server { status: u16, code: String, message: String }` -- any other refusal of the server: its status and, where it sent them, its error code and
+    message
+  - `Protocol(String)` -- an answer that breaks the protocol: a listing cut short, a range that is not the one
+    asked for, a length that does not match, XML that does not parse
+  - `Http(HttpError)` -- the connection, TLS, the HTTP layer (netio's error)
+  - `Stopped` -- the caller's `go` said no before the first try: nothing was sent
+
+- **`type Result<T> = core::result::Result<T, Error>`**
+
+- **`struct Retry`**
+  Tries of an idempotent request after a transient failure: the connection (refused, reset,
+  timed out, an answer cut short), 500, 502, 503, 504, 429 and the codes a server names for
+  it (S3: SlowDown, InternalError, RequestTimeout).  The waits double from `first_ms` up to
+  `max_ms`, with a random part of up to a quarter, so clients that failed together do not
+  come back together.
+  - `attempts: u32` -- tries in all (1: none again)
+  - `first_ms: u32`
+  - `max_ms: u32`
+
+**`impl Retry`**
+
+- **`const NONE: Retry = Retry { attempts: 1, first_ms: 0, max_ms: 0 }`**
+  no second try
+- **`fn wait_ms(&self, n: u32) -> u32`**
+  the wait before try `n` (1 for the second one)
+- **`fn net_transient(e: &HttpError) -> bool`**
+  whether a failure of the connection is worth a second try
+- **`fn status_transient(status: u16) -> bool`**
+  whether a status is worth a second try
+
+- **`fn http_time(s: &str) -> Option<i64>`**
+  The seconds since 1970 of an HTTP date in one of the three forms a recipient reads (RFC 9110
+  5.6.7): IMF-fixdate ("Sun, 06 Nov 1994 08:49:37 GMT"), RFC 850 ("Sunday, 06-Nov-94 08:49:37
+  GMT", the year in 1970..2069) and asctime ("Sun Nov  6 08:49:37 1994").  None for anything
+  else -- also for a field out of range ("24:00:00", "30 Feb"), which would else count as a
+  moment after it.  Every field is read by its fixed width, so no number of any length reaches
+  any arithmetic; the weekday's name is not checked against the date.
+
+### `netfs/src/dav.rs`
+
+Source: [`lib/netfs/src/dav.rs`](../lib/netfs/src/dav.rs)
+
+```text
+dav -- a WebDAV client (RFC 4918) on netio's HTTP client: files and folders below a base URL
+(Nextcloud, ownCloud, Apache mod_dav, nginx, rclone serve webdav, a NAS, ...)
+
+  Config::new(base, user, password)  Basic authentication when user is not empty: over https,
+                                     or http to this machine (loopback, localhost); to another
+                                     machine over http every request is refused unsent
+                                     (https by netio's own test: "HTTPS" set by hand is http)
+  Dav::new(config, client) / .with_retry(Retry)
+  dav.options() -> Caps              the classes of the DAV header (2: locks), the methods
+  dav.get(path) -> Option<bytes>     dav.get_range(path, off, len)   dav.put(path, data)
+  dav.mkcol(path) -> bool            false: there already (true: made, or a server that does
+                                     not say)
+  dav.move_to(from, to, overwrite)   Exists when not overwriting and `to` is there; not tried
+                                     again (a MOVE done whose answer was lost would find its
+                                     source gone); dav.retry() for a caller's own tries
+  dav.delete(path) / delete_dir(path)   one that is not there is fine; a folder with all in it
+  dav.delete_if(path, go)            sent only while go() says so (before every try, the
+                                     first too: Stopped before the first, the error of the
+                                     try before after a failed one) -- not netio's own resend
+                                     of an unanswered DELETE on a pooled connection
+  dav.list(dir) -> Listing           PROPFIND Depth 1: the members of a folder (name, folder or
+                                     not, size, time, ETag) and the server's clock; NotFound
+  dav.stat(path) -> Option<Entry>    PROPFIND Depth 0 ("dir/": a folder, asked with its '/')
+  dav.lock(path, timeout_s, owner) -> Lock   an exclusive write lock (Depth 0): its token and
+                                     the time the server granted; Locked while another holds one
+  dav.refresh(path, token, timeout_s) -> Option<Lock>  None: the server no longer has it
+  dav.unlock(path, token)
+
+Paths are relative to the base ("data/ab/x.pack"), letters of any kind, encoded here; the
+base is a folder (a missing '/' at its end is added).  Folders are addressed with a '/' at the
+end (servers answer the plain name of one with a redirect, which is not followed).
+
+Answers are checked as netfs checks S3's: a body must come with its length, a range must be the
+one asked for; a PROPFIND's every entry must lie in the folder asked for and directly in it
+(a server that answers Depth 1 with deeper entries, or with entries elsewhere, is an error), a
+file without its size or time, a name the answer gives twice, an entry or a property block with
+an error status, an answer without the folder itself, or XML that does not parse are errors.  What no check can find: an
+answer that leaves members out (Depth 1 says nothing of how many there are) -- a listing is as
+whole as the server makes it, and a caller that removes what it does not find (gc) relies on
+that.  The folder asked for must come back as a collection by its resourcetype (an href's '/'
+is no proof); a status code must be three digits; an absolute href must name the base's
+server; a property block with 404 is a property the entry does not have (an error only where
+size or time of a file are among them).  A DELETE answered 202 (accepted, not done) counts once
+the file or folder is gone.  A lockdiscovery's time counts only for the lock's own token (or an
+only active lock that names none).  put_if, delete_if and refresh_if ask before every try, the
+first too -- but a client with a connection pool sends an unanswered PUT or DELETE once more by
+itself (netio; never a LOCK): a store whose writes check a lock wants a client without one.  The server's clock is the
+Date of the answer.  Transient failures are tried again (Retry); LOCK and MOVE are the
+exceptions (a second try after a first that the server did carry out would find its own lock in
+the way, or the source of the move gone and its target there).  On servers with RFC 2518
+lock-null resources (Apache mod_dav_fs) a LOCK on a name that is not there makes a resource that
+PROPFIND lists without size or time, which a listing refuses: lock a file that is there.
+A server may grant a lock for less time than asked (RFC 4918 10.7; nginx's dav-ext keeps its
+own timeout, a minute unless set): Lock::timeout_s is what its lockdiscovery says it granted.
+
+What WebDAV does not promise: a MOVE that overwrites removes the target first (RFC 4918
+9.9.3), so it is atomic only onto a name that is free; a PUT may write in place.  A store on
+top of this has to keep that in mind (cas::remote::DavStore does).
+```
+
+- **`struct Config`**
+  where the files are and who logs in
+  - `base: Url` -- a folder ("https://cloud.example.org/remote.php/dav/files/anna/Backups/")
+  - `user: String` -- Basic authentication when not empty: over https, or http to this machine (a loopback
+    address, localhost) -- over http to anywhere else every request is refused before it is
+    sent (the password would go in the clear)
+  - `password: String`
+
+**`impl Config`**
+
+- **`fn new(base: &str, user: &str, password: &str) -> Option<Config>`**
+  a base URL ("https://host/dav/"); None when it is no http(s) URL (a user over http to
+  another machine is refused by Dav, request by request)
+
+- **`struct Caps`**
+  what OPTIONS tells of a server
+  - `classes: Vec<String>` -- the classes of the DAV header ("1", "2", "3", URIs)
+  - `methods: Vec<String>` -- the methods of the Allow header
+
+**`impl Caps`**
+
+- **`fn locks(&self) -> bool`**
+  class 2: LOCK and UNLOCK
+
+- **`struct Entry`**
+  a file or folder as PROPFIND shows it
+  - `path: String` -- relative to the base, without a '/' at the end
+  - `dir: bool`
+  - `size: u64` -- bytes (0 for a folder)
+  - `modified: i64` -- seconds since 1970 by the server's clock (0 for a folder that does not say)
+  - `etag: String`
+
+**`impl Entry`**
+
+- **`fn name(&self) -> &str`**
+  the last part of the path
+
+- **`struct Listing`**
+  the members of a folder
+  - `entries: Vec<Entry>`
+  - `server_time: Option<i64>` -- the server's clock (the answer's Date), seconds since 1970
+
+- **`struct Lock`**
+  a lock the server granted
+  - `token: String` -- its token (opaquelocktoken:..., without the angle brackets)
+  - `timeout_s: Option<u32>` -- how long the server keeps it without a refresh, in seconds (u32::MAX: Infinite); None
+    when its answer does not say (a server may grant less than asked, RFC 4918 10.7)
+
+- **`struct Dav`**
+  a WebDAV server below a base folder
+
+**`impl Dav`**
+
+- **`fn new(cfg: Config, mut client: Client) -> Dav`**
+  a server over `client` (its redirects and its decoding of Content-Encoding are turned
+  off; TLS, proxy, pool, timeouts and max_body stay the caller's)
+- **`fn retry(&self) -> Retry`**
+  the tries of this client (for a caller that tries a MOVE again itself)
+- **`fn with_retry(mut self, r: Retry) -> Dav`**
+- **`fn config(&self) -> &Config`**
+- **`fn location(&self) -> String`**
+  the base URL (for messages)
+- **`fn options(&self) -> Result<Caps>`**
+  the server's classes and methods (OPTIONS on the base)
+- **`fn get(&self, path: &str) -> Result<Option<Vec<u8>>>`**
+  a whole file; None when there is none
+- **`fn get_range(&self, path: &str, off: u64, len: usize) -> Result<Vec<u8>>`**
+  `len` bytes from `off` on, fewer only where the file ends; NotFound when there is none
+- **`fn put(&self, path: &str, data: &[u8]) -> Result<()>`**
+  store a file (its folder must be there)
+- **`fn put_if(&self, path: &str, data: &[u8], go: &dyn Fn() -> bool) -> Result<()>`**
+  put, asking `go` before every try, the first too: a write the caller may no longer make
+  (cas: its lock lost meanwhile) is not sent (Stopped) or not tried again (the failure
+  before is the answer).  Not asked: a client with a connection pool sends a request once
+  more by itself when a kept connection turns out closed before any answer (netio, PUT
+  among them), so a caller that must not have a write repeated after its check gives the
+  server a client without a pool, as Client::new is.
+- **`fn mkcol(&self, path: &str) -> Result<bool>`**
+  make a folder (its parent must be there) -> false when the server says it is there already
+  (405; some answer 201 again, rclone serve webdav 1.76 among them: true is no proof it was new)
+- **`fn move_to(&self, from: &str, to: &str, overwrite: bool) -> Result<()>`**
+  Move a file (onto a free name it is atomic; overwriting removes the target first).  Not
+  tried again: after a MOVE the server carried out but whose answer was lost, a second try
+  would find the source gone (NotFound) or the target there (Exists).
+- **`fn delete(&self, path: &str) -> Result<()>`**
+  remove a file; one that is not there is fine
+- **`fn delete_if(&self, path: &str, go: &dyn Fn() -> bool) -> Result<()>`**
+  delete, asking `go` before every try, the first too: a removal the caller may no longer
+  make (cas: its lock lost meanwhile) is not sent (Stopped) or not tried again (the failure
+  before is the answer).  Not asked: netio's own resend on a pooled connection, DELETE
+  among them (as put_if: a client without a pool where that matters).
+- **`fn delete_dir(&self, path: &str) -> Result<()>`**
+  remove a folder with everything in it; one that is not there is fine
+- **`fn list(&self, dir: &str) -> Result<Listing>`**
+  the members of a folder (not the folder itself); NotFound when it is not there
+- **`fn stat(&self, path: &str) -> Result<Option<Entry>>`**
+  a file or folder; None when it is not there ("dir/" asks for a folder as one, with the '/'
+  a server would else answer with a redirect)
+- **`fn lock(&self, path: &str, timeout_s: u32, owner: &str) -> Result<Lock>`**
+  Take an exclusive write lock on a file (Depth 0; one that is not there is made, empty --
+  or, on servers with lock-null resources, made as one that listings refuse: lock a file that
+  is there) for `timeout_s` -> its token and the time the server granted (which may be less).
+  Locked while another holds one.  Not tried again.
+- **`fn refresh(&self, path: &str, token: &str, timeout_s: u32) -> Result<Option<Lock>>`**
+  renew a lock for `timeout_s` -> the time the server granted now; None when it no longer
+  has the lock
+- **`fn refresh_if(&self, path: &str, token: &str, timeout_s: u32, go: &dyn Fn() -> bool) -> Result<Option<Lock>>`**
+  refresh, asking `go` before every try, the first too (a holder whose time is up does not
+  renew the server's lock for another timeout: Stopped before the first try, the failure
+  before after a failed one).  netio does not send a LOCK again
+  by itself on a pooled connection (it is not among the methods netio takes for
+  idempotent), so here `go` is asked before every request that goes out.
+- **`fn unlock(&self, path: &str, token: &str) -> Result<()>`**
+  give a lock up (one the server no longer has is fine)
+
+### `netfs/src/s3.rs`
+
+Source: [`lib/netfs/src/s3.rs`](../lib/netfs/src/s3.rs)
+
+```text
+s3 -- a bucket of Amazon S3 or of a service with its API (MinIO, Ceph RGW, Garage, Cloudflare
+R2, rclone serve s3, ...), signed with SigV4
+
+  Config::aws(region, bucket, credentials)   https://BUCKET.s3.REGION.amazonaws.com (path
+                                             style for bucket names with a '.': TLS)
+  Config::path_style(endpoint, region, bucket, credentials)   ENDPOINT/BUCKET/KEY
+  Bucket::new(config, client) / .with_retry(Retry) / .with_page(max_keys)
+  bucket.get(key) -> Option<bytes>           None: no such key
+  bucket.get_range(key, off, len) -> bytes   fewer only where the object ends; NotFound
+  bucket.head(key) -> Option<Object>         size, modification time, ETag
+  bucket.put(key, data)                      one PUT; the body's SHA-256 is signed, so a body
+                                             cut short on the way is refused by the server
+  bucket.delete(key)                         a key that is not there is fine
+  put_if / delete_if(.., go)                 sent only while go() says so, asked before every
+                                             try, the first too (a caller whose lock was lost
+                                             meanwhile stops: Stopped before the first try,
+                                             the error of the try before after a failed one)
+                                             -- but a client with a connection pool sends an
+                                             unanswered PUT or DELETE once more by itself
+                                             (netio), without asking go: a client without a
+                                             pool where that matters
+  bucket.list(prefix, delimiter) -> Listing  ListObjectsV2, every page: objects (key, size,
+                                             time, ETag), common prefixes, the server's clock
+
+What S3 promises and this relies on: a PUT is atomic (a reader sees the old object or the
+whole new one, never a part) and S3 has strong read-after-write consistency for PUT, DELETE
+and LIST since December 2020 (a listing after a PUT or a DELETE that returned shows it).
+
+Answers are checked: a GET body must have its length (Content-Length or chunked, never "up
+to the end of the connection"), a 206 must carry the Content-Range asked for (shorter only
+where the object's length it names ends), a 416 that names a length must name one the range
+starts after, a 200 to a ranged GET (a server that ignores Range) is cut here; a listing's
+page must come with its length, name the prefix asked for where it names one (decoded as its
+keys), its every key must start with the prefix (and hold no
+delimiter beyond it), IsTruncated must be there, a KeyCount must match the entries, a
+truncated page must name a continuation token that no page before named -- anything else is
+Error::Protocol.  What no check can find: a page -- any, not only the last -- that leaves keys
+out without a KeyCount that counts them (S3 always sends KeyCount, but a server may leave it
+out, rclone serve s3 does on an empty listing, so a missing one is taken), and a page with
+common prefixes whose KeyCount counts the keys alone (some servers count so) and leaves a
+prefix out.  A listing from such a server is as whole as the server makes it.
+Keys come URL-encoded (encoding-type=url: a key with characters XML 1.0 cannot carry still
+lists) and are decoded once where the server says it encoded them; a key or prefix a listing
+names twice -- on a page or across pages -- is an error (it stands in for one left out).  A DELETE answered 202 (accepted, not
+done) counts once a HEAD finds the object gone.  Signed requests go over https, or plain http
+to this machine; to another machine only with Config::plain_http (the access key, a session
+token and the objects would go in the clear -- SigV4 keeps only the secret key) -- judged by
+the URL that is sent: its host (a bucket's name before a loopback endpoint is another host)
+and TLS by netio's own test (the scheme "https"; an "HTTPS" set by hand is plain).  404 is NotFound for
+objects where the server names the key missing (NoSuchKey); NoSuchBucket, or a 404 that says
+nothing readable, is an error (a bucket that is gone is not an empty one; a HEAD has no body to
+say which, so a 404 to it is asked again with a GET).  Config::aws keeps to S3's bucket names (a
+letter or digit first and last, no "..", no IPv4 address).
+
+Time: requests carry x-amz-date from the local clock.  A server that refuses it
+(RequestTimeTooSkewed) gives its own in Date; the bucket keeps the difference and tries again.
+Transient failures are tried again by the bucket's Retry (all of its requests are idempotent:
+GET, HEAD, PUT of the same bytes, DELETE).
+```
+
+- **`struct Config`**
+  where a bucket is and how to sign for it
+  - `endpoint: Url` -- the service: scheme, host and port ("https://s3.eu-central-1.amazonaws.com",
+    "http://127.0.0.1:9000"); its path is not used
+  - `region: String` -- the region signed for ("us-east-1" where the service has no regions)
+  - `bucket: String`
+  - `path_style: bool` -- ENDPOINT/BUCKET/KEY; false: BUCKET.ENDPOINT/KEY (virtual-hosted)
+  - `credentials: Credentials`
+  - `plain_http: bool` -- Send over plain http to another machine too.  Off by default: SigV4 keeps the secret
+    key, but not the access key, a session token, the objects and the names, from whoever is
+    on the way -- every request to such an endpoint is refused before it is sent.  Plain http
+    to this machine (a loopback address, localhost: test servers, a local MinIO) needs no
+    opt-in.
+
+**`impl Config`**
+
+- **`fn aws(region: &str, bucket: &str, credentials: Credentials) -> Option<Config>`**
+  A bucket of Amazon S3 in a region.  None for a region that is not lower-case letters,
+  digits and '-' or a bucket name outside S3's rules (3 to 63 lower-case letters, digits,
+  '.' and '-'): both go into the host name, and anything else could send the signed
+  requests elsewhere.
+- **`fn path_style(endpoint: Url, region: &str, bucket: &str, credentials: Credentials) -> Config`**
+  a bucket addressed as ENDPOINT/BUCKET/KEY (MinIO, Ceph, Garage, local test servers);
+  over https, or http to this machine (plain_http for another one)
+
+- **`struct Object`**
+  an object as a listing or a HEAD shows it
+  - `key: String`
+  - `size: u64`
+  - `modified: i64` -- when it was written, seconds since 1970 by the server's clock
+  - `etag: String`
+
+- **`struct Listing`**
+  what list found
+  - `objects: Vec<Object>`
+  - `prefixes: Vec<String>` -- the common prefixes (with a delimiter: the "folders" below the prefix)
+  - `server_time: Option<i64>` -- the server's clock when the last page was answered (its Date), seconds since 1970; None
+    when that page came without one
+
+- **`struct Bucket`**
+  a bucket: every call is a signed request over the client
+
+**`impl Bucket`**
+
+- **`fn new(cfg: Config, mut client: Client) -> Bucket`**
+  a bucket over `client` (its redirects and its decoding of Content-Encoding are turned
+  off; TLS, proxy, pool, timeouts and max_body stay the caller's)
+- **`fn with_retry(mut self, r: Retry) -> Bucket`**
+- **`fn with_page(mut self, max_keys: u32) -> Bucket`**
+  the keys a page of a listing asks for (0: the server's choice)
+- **`fn config(&self) -> &Config`**
+- **`fn location(&self) -> String`**
+  "s3://bucket" (for messages)
+- **`fn get(&self, key: &str) -> Result<Option<Vec<u8>>>`**
+  the whole object; None when there is no such key
+- **`fn get_range(&self, key: &str, off: u64, len: usize) -> Result<Vec<u8>>`**
+  `len` bytes from `off` on, fewer only where the object ends; NotFound when there is no
+  such key
+- **`fn head(&self, key: &str) -> Result<Option<Object>>`**
+  size, time and ETag of an object; None when there is no such key
+- **`fn put(&self, key: &str, data: &[u8]) -> Result<()>`**
+  store an object (replacing one of the same key)
+- **`fn put_if(&self, key: &str, data: &[u8], go: &dyn Fn() -> bool) -> Result<()>`**
+  put, asking `go` before every try, the first too (after the body's hash): a write the
+  caller may no longer make (cas: its lock lost meanwhile) is not sent (Stopped) or not
+  tried again (the failure before is the answer).  Not asked: a client with a connection
+  pool sends a request once more by itself, at once, when a kept connection turns out
+  closed before any answer -- netio's rule for idempotent requests, PUT and DELETE among
+  them -- so a caller that must not have a write repeated after its check gives the bucket
+  a client without a pool, as Client::new is.
+- **`fn delete(&self, key: &str) -> Result<()>`**
+  remove an object; one that is not there is fine
+- **`fn delete_if(&self, key: &str, go: &dyn Fn() -> bool) -> Result<()>`**
+  delete, asking `go` before every try, the first too: a removal the caller may no longer
+  make is not sent (Stopped) or not tried again (the failure before is the answer).  Not asked: netio's own resend on a pooled
+  connection (as put_if: a client without a pool where that matters)
+- **`fn list(&self, prefix: &str, delimiter: Option<&str>) -> Result<Listing>`**
+  every object whose key starts with `prefix`; with a delimiter ("/") only those with no
+  delimiter after the prefix, the others as common prefixes
+- **`fn list_page(&self, prefix: &str, delimiter: Option<&str>, max_keys: u32, token: Option<&str>) -> Result<(Listing, Option<String>)>`**
+  One page of a listing (`max_keys` 0: the server's choice) and the token of the next one
+  (None: this was the last).  The page is checked as list checks it, but a token is only
+  compared with the one asked with: a caller that goes through the pages itself keeps the
+  tokens before and stops at one that comes again (list does).
+
+### `netfs/src/sigv4.rs`
+
+Source: [`lib/netfs/src/sigv4.rs`](../lib/netfs/src/sigv4.rs)
+
+```text
+sigv4 -- AWS Signature Version 4 in the Authorization header (S3 and the services that sign
+the same way); no presigned URLs, no chunked payload signing
+
+  Credentials { access_key, secret_key, session_token }   (Debug leaves the secret out)
+  sign(&Credentials, &Request, amz_date, region, service) -> the Authorization value
+  canonical_request(&Request) / string_to_sign(..) / signing_key(..)   its steps
+  uri_encode(text, keep_slash)   RFC 3986's unreserved characters stay, every other byte is
+                                 %XX in upper-case hex (a space is %20, never '+')
+  amz_date(unix seconds) -> "20130524T000000Z"
+  EMPTY_SHA256                   the payload hash of an empty body
+
+The path is taken as it goes on the wire (encoded once by the caller): S3 signs it that way,
+the other services encode it a second time for the signature, which the caller does then.
+The query is given decoded and encoded here, sorted by name and value.  Header names are
+signed in lower case, sorted, values trimmed with runs of spaces made one; a header named
+twice is signed as one with its values joined by ','.  The derived keys are zeroed after use.
+```
+
+```rust
+/// the hex SHA-256 of nothing (the payload hash of a request without a body)
+EMPTY_SHA256: &str = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b ...
+```
+
+- **`struct Credentials`**
+  an access key, its secret and, for temporary credentials (STS), the session token
+  - `access_key: String`
+  - `secret_key: String`
+  - `session_token: Option<String>`
+
+**`impl Credentials`**
+
+- **`fn new(access_key: &str, secret_key: &str) -> Credentials`**
+
+- **`struct Request<'a>`**
+  a request as it is signed
+  - `method: &'a str`
+  - `path: &'a str` -- the path as it goes on the wire, encoded ("/bucket/a%20b")
+  - `query: &'a [(String, String)]` -- the query's pairs, decoded
+  - `headers: &'a [(String, String)]` -- the headers to sign (host and x-amz-date at least), names in any case
+  - `payload_hash: &'a str` -- the hex SHA-256 of the body, or "UNSIGNED-PAYLOAD"
+
+- **`fn uri_encode(s: &str, keep_slash: bool) -> String`**
+  RFC 3986's unreserved characters as they are, every other byte %XX (upper hex); '/' too
+  unless `keep_slash` (a path)
+
+- **`fn canonical_query(query: &[(String, String)]) -> String`**
+  the query as it is signed and sent: names and values encoded, sorted, "a=1&b=2"
+
+- **`fn canonical_request(r: &Request) -> String`**
+  the canonical request (task 1 of the signature)
+
+- **`fn string_to_sign(canonical: &str, amz_date: &str, region: &str, service: &str) -> String`**
+  the string to sign (task 2): the date of `amz_date` and the scope date/region/service
+
+- **`fn signing_key(secret: &str, day: &str, region: &str, service: &str) -> [u8; 32]`**
+  the signing key of a day ("20130524"), region and service (task 3)
+
+- **`fn sign(c: &Credentials, r: &Request, amz_date: &str, region: &str, service: &str) -> String`**
+  the value of the Authorization header for a request (its headers must include host and
+  x-amz-date with `amz_date`, and x-amz-security-token when there is a session token)
+
+- **`fn amz_date(unix: i64) -> String`**
+  "YYYYMMDDTHHMMSSZ" of a time in seconds since 1970 (UTC)
+
 ## cas
 
 *content-addressed backup repositories: chunking, packs, signed encrypted snapshots, GC* -- crate root [`lib/cas/lib.rs`](../lib/cas/lib.rs)
@@ -60275,6 +60794,10 @@ format "bcrepo-1")
   Repo::create_in(store, ..) / open_in(store, ..)   in any Store (store.rs: objects by kind
                                         and name, the way S3, SFTP or WebDAV keep them);
                                         one holder at a time (Store::lock)
+  remote::S3Store::new(bucket, prefix)  a repository in an S3 bucket (netfs::s3), the
+                                        layout of a folder, lock objects (remote/lock.rs)
+  remote::DavStore::new(dav, prefix)    in a WebDAV folder (netfs::dav): files written to tmp/
+                                        and moved into place, the server's LOCK or lock objects
   repo.writer() -> Writer               put(kind, bytes) / put_stream(reader) -> chunk ids,
                                         finish() (packs and indexes are durable);
                                         finish_unsaved() -> (stats, Unsaved): the same, and
@@ -60615,6 +61138,389 @@ BLOB_OVERHEAD: usize = 2 + 24 + 16
 
 - **`fn parse_pack(s: &str) -> Option<PackId>`**
 
+### `cas/remote/mod.rs`
+
+Source: [`lib/cas/remote/mod.rs`](../lib/cas/remote/mod.rs)
+
+```text
+remote -- stores for repositories on servers: S3 (and services with its API) and WebDAV, on
+netfs's clients
+
+  S3Store::new(bucket, prefix)    a repository below a prefix of an S3 bucket
+                                  (netfs::s3::Bucket over the caller's netio client)
+  DavStore::new(dav, prefix)      a repository in a folder of a WebDAV server (netfs::dav)
+  lock                            the lock of a repository in such a store: lock objects
+                                  under locks/, written and listed (LockRoom, acquire), or
+                                  a lock the server keeps (LockKeeper, hold); LockState,
+                                  LockTimes
+  object_path(kind, name)         where an object of a repository lies below its place:
+                                  "repo.json", "data/ab/<pack>.pack", "index/<pack>.idx",
+                                  "snapshots/<id>.snap" -- the layout of Folder
+  name_at(kind, path)             the name of the object of a kind at such a path (None for
+                                  anything else)
+
+One layout for all stores: a folder repository copied to a bucket as it is (rclone, aws s3
+sync) opens there, and back.  The lock is the exception: Folder's LOCK file is the file
+system's lock, a remote store's are lock objects under locks/ (lock.rs) or, on a WebDAV server
+with class 2, the server's own lock on LOCK.  What a store sees
+and what it is trusted with: the header of store.rs.
+```
+
+- **`fn object_path(kind: Kind, name: &str) -> CasResult<String>`**
+  where an object of a repository lies below the repository's place (Folder's layout):
+  "repo.json", "data/ab/&lt;pack>.pack", "index/&lt;pack>.idx", "snapshots/&lt;id>.snap"; an
+  invalid name is an error
+
+- **`fn name_at(kind: Kind, path: &str) -> Option<String>`**
+  the name of the object of `kind` at `path` (below the repository's place), None when
+  nothing of that kind lies there (another suffix, an invalid name, a pack outside the folder
+  of its first two characters, a temporary file)
+
+### `cas/remote/dav.rs`
+
+Source: [`lib/cas/remote/dav.rs`](../lib/cas/remote/dav.rs)
+
+```text
+dav -- DavStore: a repository in a folder of a WebDAV server (Nextcloud, Apache mod_dav,
+nginx, rclone serve webdav, a NAS, ...), through netfs::dav::Dav
+
+  DavStore::new(dav, "backups/office")   prefix "" is the base folder itself
+  .with_lock_times(LockTimes) / .with_lock(DavLock::Auto | Objects | Server)
+  store.dav()
+
+Objects as Folder lays them out (remote::object_path) below PREFIX/; tmp/ for files on their
+way, locks/ for lock objects, LOCK for a server's lock.
+
+A put: PUT to tmp/<file>.<time><random>, its size asked back (a server that stored less is an
+error), then MOVE onto the object's name (folders made as needed, data/<xx> on first use).
+Onto a free name MOVE is a rename on the server, atomic; a PUT straight onto the name may
+write in place.  Packs and indexes never replace anything (their names are new).  repo.json
+and a snapshot saved again do, and a MOVE that overwrites removes the target first (RFC 4918
+9.9.3) -- cut off in between, neither version would be in place.  So the old one is moved aside
+first (tmp/<file>.old.<time><random>, a rename), the new one moved onto the free name, the old
+one removed; a failure on the way moves the old one back -- while the lock is held: a holder
+that lost it leaves the old one aside (the next one may want the free name).  Where it stays,
+the old one lies whole in tmp/: get and list take it from there while the object is missing
+(the newest, for get), and the next holder of the lock puts it back.  A reader that finds
+neither looks at the place again (get: after tmp/; list: the place before and after tmp/), so
+a replacement that finishes between its looks is not taken for a missing object.  A delete
+removes the old versions aside first, oldest first: cut off on the way, what was read before is
+still read.  A new version that never got in place is never read (it was not stored as far as
+anyone was told).  MOVE is not idempotent, so netfs
+does not try it again: the store does, while its source is there and the lock still held
+(asked before every try), and knows one the server carried out with its answer lost by the
+source gone and the target there with the size.  Durable as far as the server makes a finished
+PUT and MOVE durable.
+
+The lock: DavLock::Auto takes the server's own lock where OPTIONS names class 2 -- an
+exclusive write lock on PREFIX/LOCK for stale_s, renewed with its token, Locked while another
+holds it, lost when the server no longer knows the token -- and lock objects under locks/
+otherwise (remote::lock, as S3Store).  A server may grant its lock for less than asked (nginx's
+dav-ext: a minute unless set): the time its answer names is what counts -- shorter than
+lost_ms, the lock is renewed every quarter of it, checked before a write after half and lost
+after three quarters (before the server lets it go); a server that does not name it, or a
+renewal granted for less than that, holds no lock (DavLock::Objects takes lock objects).  Every
+holder of a repository must take it the same way (the server's lock and lock objects do not
+see each other); Auto does on the same server, and mixing them is the operator's to avoid.
+Taking the lock, the store puts back what was moved aside and is missing, removes what was
+moved aside of an object that is there, and removes uploads in tmp/ older than a day (what a
+crash left; a file of tmp/ the store does not make -- tmp_name -- is never removed) -- each
+removal asking the lock first, stopping once it is lost (and then no lock is handed out).
+Tidying is best effort: where tmp/ cannot be listed it ends, a removal that fails for another
+reason than the lock is passed over, and the lock is handed out all the same -- a lock taken
+says nothing of a tidy tmp/ (what is left waits for the next holder; get and list read old
+versions aside meanwhile).  Every removal asks the write's lock before its first try and its
+tries again; one the server only accepted (202) counts once the file is gone.  The upload to tmp/ goes, and is
+tried again, only under the write's lock too; a renewal of the server's lock is tried again
+only within lost_ms.  Two puts or deletes of repo.json or a snapshot through one store never
+interleave (one waits for the other from its first look at the place).  A replacement removes older
+versions still aside before it moves the one in place aside (where they cannot go, it stops);
+get_range of repo.json and snapshots sees what get sees.  init takes a place with nothing but
+the repository's own folders (empty but for lock objects in locks/ and the store's own files
+in tmp/) and LOCK for one a create that crashed left; anything else there is somebody's
+(NotEmpty).  A folder that is there but refuses MKCOL is asked for with its '/'.  Listings: PROPFIND with
+Depth 1, checked by netfs; one that fails is an error, never a part (gc).  A folder that is not
+there has no objects, as in Folder.
+```
+
+- **`enum DavLock`**
+  how a DavStore locks its repository
+  - `Auto` -- the server's own lock where it has class 2, else lock objects
+  - `Objects` -- lock objects under locks/ (remote::lock)
+  - `Server` -- the server's own lock on PREFIX/LOCK
+
+- **`struct DavStore`**
+  a repository in a folder of a WebDAV server
+
+**`impl DavStore`**
+
+- **`fn new(dav: Dav, prefix: &str) -> DavStore`**
+  the repository in the folder `prefix` ("backups/office"; "" for the base) of `dav`
+- **`fn with_lock_times(mut self, t: LockTimes) -> DavStore`**
+  the times of the lock (LockTimes::default: 30 minutes)
+- **`fn with_lock(mut self, how: DavLock) -> DavStore`**
+  how the repository is locked (DavLock::Auto by default)
+- **`fn dav(&self) -> &Dav`**
+
+### `cas/remote/lock.rs`
+
+Source: [`lib/cas/remote/lock.rs`](../lib/cas/remote/lock.rs)
+
+```text
+lock -- the lock of a repository in a store that keeps objects by name (S3, WebDAV, SFTP):
+lock objects, written and listed, safe on S3's consistency model; or a lock the server keeps
+itself (WebDAV LOCK), held and checked the same way
+
+  LockRoom             what the lock objects need of a store: list them with the time each
+                       was written and the server's clock, write one, remove one
+  acquire(state, room, times) -> StoreLock   by lock objects; InUse while another holder is
+                       fresh
+  LockKeeper           how a lock that is held is renewed and given up (lock objects: written
+                       again; WebDAV: LOCK with its token)
+  hold(state, keeper, token, times) -> StoreLock   a lock taken another way, kept like those
+  LockState            shared by a store and its guard: held, lost, the last renewal;
+                       state.check() before every write of the store
+  LockTimes            stale_s (30 min), refresh_ms (5 min), check_ms (10 min),
+                       lost_ms (25 min); valid(): 0 < refresh_ms < lost_ms, check_ms <=
+                       lost_ms < stale_s * 1000, stale_s at most a day (acquire and hold
+                       refuse others)
+  Stamp, Clock         the holder's time (LockState::with_clock: another clock, for tests)
+
+Taking it by lock objects: list them -- one of another holder that is fresh (written no more
+than its lease ago by the server's clock) means InUse; write our own (a random name); list
+again -- ours must be there (the store reads its own writes), and another fresh one means two
+holders started at once: ours is removed again and this one is InUse too.  Of two that run
+at once at least one sees the other, as long as a listing shows every write that returned
+before it (S3 since December 2020, every file system behind WebDAV or SFTP): the later of the
+two second listings shows both locks.  Both may give up; nobody holds the repository twice.
+
+Holding it: a thread renews it every refresh_ms (a lock object is written again), so it
+stays fresh also while a long upload runs.  A lock object older than its lease is one of a
+holder that is gone (a crash, a machine switched off): it is passed over, not removed first,
+so no two newcomers race to remove it (the one that took the repository removes it
+afterwards).  The times are the server's (its Date and the time it gives each object), never
+the local clock against the server's: a machine whose clock is wrong neither takes a fresh
+lock nor keeps out a stale one.  The lease is the longer of the newcomer's stale_s and the
+holder's, which its object's name carries (8 hex digits before the random part; a name
+without them counts as LockTimes::default's 30 minutes): a newcomer with shorter times does
+not take a lock its holder still keeps by its own.  The server's times are whole seconds, each
+cut down, so an age of N seconds may be N - 1 and a bit: an object is stale once its age is
+more than the lease, never at it.  A server's own lock (WebDAV) has its timeout instead.
+
+Losing it: the holder finds its lock gone when it renews it (a lock object removed by hand or
+by a holder that found it stale, our lock object stale itself by the server's clock --
+somebody may have found it so and taken over; a newcomer's object beside it is no sign of
+that, one that gives up writes its own before it sees ours --, a WebDAV lock the server let
+go), or no renewal succeeded for lost_ms (the process slept, the network was gone) -- lost_ms
+is shorter than stale_s and than a server lock's timeout, so it gives up before anyone else
+may take over.  A renewal looks at the time again between its steps (lock objects: after the
+listing) and after them: one that ends after lost_ms counts for nothing (somebody may have
+taken the stale lock while it was on its way) and the lock is lost.  From then on every write
+of the store is InUse.  A write that comes after check_ms without a renewal renews first
+itself (a process that was suspended finds out before it writes, not at the thread's next
+turn).  The time since the last renewal is the largest of three clocks' (Stamp): the
+monotonic clock (stands still while the machine sleeps on Linux and Android), the clock since
+boot (plat::boot_time_us: counts the sleep and is never set back -- but on an Android kernel
+without CLOCK_BOOTTIME it is the monotonic clock, and in the browser the page's) and the wall
+clock (goes on, but may be set back: where the clock since boot does not count the sleep, a
+sleep with the wall clock set back meanwhile goes uncounted); a clock that runs ahead only
+makes the holder renew sooner or give up.
+A lock whose taking itself took lost_ms (a slow LOCK or listing) is given up, not handed out.
+A renewal that comes back after its lock was given up (and another taken by the same state)
+changes nothing of the new one: each lock taken has its own generation, and a guard that is
+dropped waits for a renewal on its way.  A write never starts while a renewal is on its way
+(the server may grant less, or have let the lock go: the write waits for its answer), nor
+after a renewal that failed (whether the lock still holds is not known) before one succeeds.
+A write takes its ticket in the same step as its check (LockState::begin), and its tries again
+go only under that lock (still, guard): a lock given up meanwhile, or another taken -- also for
+a write that began without one -- stops them, and an earlier lock's ticket never renews a later
+lock.  A lock is handed to the state only once its thread runs.  The times are the server's:
+a server whose clock jumps ahead by more than the lease lets a newcomer take a lock its holder
+still keeps (the holder finds out at its next renewal) -- no store here has a clock or a lock
+of its own the protocol could go by instead.  What remains: a
+write already on its way when the lock is lost -- a process frozen between that check and its
+write for longer than stale_s - check_ms, a request that takes that long, a store that keeps a
+write back that long, or a client with a connection pool that sends a PUT or DELETE once more
+by itself when a kept connection turns out closed (netio; give such stores a client without a
+pool).  None of these stores can refuse the writes of a holder that lost its lock (no fencing
+token on S3, WebDAV or SFTP): the lock keeps holders that follow the protocol apart, it does
+not stop one that froze.  Lock objects are JSON: host, pid, created (the local clock, for
+people), stale_s, exclusive (true; room for shared locks of several writers later).
+```
+
+- **`trait LockRoom: Send + Sync`**
+  What the lock objects need of a store: the lock objects of the repository by name (a name
+  is lower-case hex, the store adds its folder and suffix), the time each was last written and
+  the server's clock -- both in seconds since 1970 by the server's clock.
+  - `fn locks(&self) -> CasResult<(Vec<(String, i64)>, i64)>`
+    the lock objects (name, when written) and the server's clock now
+  - `fn write(&self, name: &str, body: &[u8]) -> CasResult<()>`
+    write (or rewrite) a lock object
+  - `fn write_if(&self, name: &str, body: &[u8], go: &dyn Fn() -> bool) -> CasResult<()>`
+    write, tried again after a transient failure only while `go` says so (a renewal: not
+    after lost_ms, when the lock may have been taken); a store whose writes are not tried
+    again keeps the default
+  - `fn remove(&self, name: &str) -> CasResult<()>`
+    remove a lock object; one that is not there is fine
+
+- **`trait LockKeeper: Send + Sync`**
+  How a lock that is held is kept: renewed while it is held, given up at the end.
+  - `fn renew(&self, token: &str, in_time: &dyn Fn() -> bool) -> CasResult<bool>`
+    Renew the lock `token` -> Ok(true) it is still ours, Ok(false) it is gone (or another's);
+    an error: the server could not be asked (the lock stays held until lost_ms).  A keeper
+    of several steps asks `in_time` between them and gives Ok(false) when it says no (the
+    renewal came too late to count); the state asks it again after renew.
+  - `fn release(&self, token: &str)`
+    give it up (as far as the server can be reached)
+
+```rust
+/// the longest lease a lock object's name may say (a day): one that says more counts as a day
+MAX_STALE_S: i64 = 86_400
+```
+
+- **`struct LockTimes`**
+  how long a lock lives
+  - `stale_s: i64` -- a lock object written longer ago than this (by the server's clock, and by the holder's
+    own stale_s if that is longer) is a holder that is gone; a server's own lock (WebDAV) is
+    asked for this long; at most MAX_STALE_S
+  - `refresh_ms: u32` -- the holder renews its lock this often
+  - `check_ms: u32` -- a write of the store after this long without a renewal renews first
+  - `lost_ms: u32` -- no renewal for this long (shorter than stale_s): the lock is lost
+
+**`impl LockTimes`**
+
+- **`fn valid(&self) -> bool`**
+  Whether the lock is safe with these times: refreshed (refresh_ms > 0) before it is lost,
+  a write checks before it could be lost (check_ms &lt;= lost_ms), the holder gives up before
+  anyone may take it for stale (lost_ms &lt; stale_s \* 1000), and its name can carry stale_s
+  (at most MAX_STALE_S).
+
+- **`struct Stamp`**
+  A moment on three clocks: the monotonic one (never goes back, but stands still while the
+  machine sleeps on Linux and Android), the one since boot (counts the sleep, never goes back
+  -- except on an Android kernel without CLOCK_BOOTTIME, where it is the monotonic one, and in
+  the browser, where it is the page's clock) and the wall clock (goes on while it sleeps, but
+  may be set back or forward).
+  - `mono_us: u64` -- plat::time_us
+  - `boot_us: u64` -- plat::boot_time_us
+  - `wall_ns: i64` -- plat::unix_time_ns
+
+**`impl Stamp`**
+
+- **`fn now() -> Stamp`**
+  this moment on all three clocks
+- **`fn since(self, earlier: Stamp) -> u64`**
+  Microseconds from `earlier` to this one: the largest of the three clocks' differences (a
+  sleep of the machine counts, also with the wall clock set back meanwhile -- where the
+  clock since boot counts the sleep: on an Android kernel without CLOCK_BOOTTIME and in the
+  browser a sleep with the wall clock set back meanwhile goes uncounted).
+
+- **`type Clock = fn() -> Stamp`**
+  where a LockState reads the time (Stamp::now)
+
+- **`struct Ticket`**
+  The lock a write began under (LockState::begin): its generation, and whether one was held.
+  A write without a lock gets one too -- a lock taken meanwhile changes the generation.
+  - `generation: u64`
+  - `held: bool`
+
+- **`struct LockState`**
+  The state of a store's lock, shared by the store and the guard acquire / hold hand out: a
+  store calls check before each of its writes.
+
+**`impl LockState`**
+
+- **`fn new() -> Arc<LockState>`**
+- **`fn with_clock(clock: Clock) -> Arc<LockState>`**
+  a state that reads the time from `clock` (tests: a machine that sleeps, a slow server)
+- **`fn now(&self) -> Stamp`**
+  the time on this state's clock (what hold's `started` is measured on)
+- **`fn held(&self) -> bool`**
+  whether the lock is held and not lost
+- **`fn lost(&self) -> bool`**
+  whether the lock was lost (InUse for every write from then on)
+- **`fn begin(&self) -> CasResult<Ticket>`**
+  Begin a write: the check (as check) and the lock it starts under, taken in one step (a
+  lock given up and another taken between the two would else hand the write the other's
+  ticket).  `still(ticket)` before every try again of that write.
+- **`fn same(&self, ticket: Ticket) -> bool`**
+  Whether the lock a write began under (`ticket`) is still the state's lock: the same
+  generation, held as it was then -- no network, no renewal.
+- **`fn still(&self, ticket: Ticket) -> bool`**
+  Whether a write that began with `ticket` may try again: under the same lock, still held
+  and checked (renewed first where due -- never a later lock's renewal for an earlier
+  ticket); a write without a lock, while still none is held and none was taken meanwhile.
+- **`fn guard(&self, ticket: Ticket) -> CasResult<()>`**
+  `still(ticket)` as a result: InUse when no more
+- **`fn check(&self) -> CasResult<()>`**
+  Before a write of the store: InUse once the lock is lost; after check_ms without a
+  renewal, or after a renewal that failed, a renewal first (its error is the write's); and
+  never while a renewal is on its way (the server may grant less than before, or have
+  let the lock go): the write waits for it.  A store that never took the lock writes freely
+  (a new repository's place before Repo takes it, tools).
+- **`fn refresh(&self) -> CasResult<()>`**
+  renew the lock now (InUse when it is lost; an error of the store leaves it held until
+  lost_ms, but no write starts before a renewal succeeds)
+
+- **`fn lease(name: &str, own: i64) -> i64`**
+  The lease of the lock object `name`: the longer of `own` and the stale_s its name carries (a
+  name without it: LockTimes::default's), that at most MAX_STALE_S.
+
+- **`fn owner() -> String`**
+  "host H, process P": who holds a lock, for people (the owner of a WebDAV lock)
+
+- **`fn acquire(state: &Arc<LockState>, room: Arc<dyn LockRoom>, times: LockTimes) -> CasResult<StoreLock>`**
+  Take the repository's lock in `room` by lock objects (the module header has the protocol):
+  InUse while another holder is fresh or took it at the same moment.  `state` is the store's,
+  which checks it before each write; a second acquire while it is held is InUse.
+
+- **`fn hold(state: &Arc<LockState>, keeper: Arc<dyn LockKeeper>, token: String, started: Stamp, times: LockTimes) -> CasResult<StoreLock>`**
+  Hold a lock taken another way (a WebDAV LOCK and its token, asked for at `started`,
+  `state.now()`): renewed, checked and lost as lock objects are.  InUse when `state` holds one
+  already (the keeper gives the new one up).
+
+- **`fn lock_name_ok(name: &str) -> bool`**
+  a lock object's name as the lock writes them (lower-case hex: 8 digits of the holder's stale_s,
+  32 random ones)
+
+### `cas/remote/s3.rs`
+
+Source: [`lib/cas/remote/s3.rs`](../lib/cas/remote/s3.rs)
+
+```text
+s3 -- S3Store: a repository below a prefix of an S3 bucket (Amazon S3, MinIO, Ceph RGW,
+Garage, R2, ...), through netfs::s3::Bucket
+
+  S3Store::new(bucket, "backups/office")   prefix "" is the whole bucket
+  .with_lock_times(LockTimes)              the lock's times (tests: seconds)
+  store.bucket()
+
+Objects as Folder lays them out (remote::object_path) below PREFIX/; lock objects as
+PREFIX/locks/<hex>.lock (remote::lock).  What the Store rules ask and how S3 gives it: a put
+is one PUT, atomic on the server, its body's SHA-256 signed (a body cut short is refused);
+durable when the PUT returned.  Reads see every write before them (S3's strong consistency
+since December 2020; a service with weaker consistency can lose the lock's guarantee too).
+A listing found broken is an error, never a part of the objects (gc would take the rest for
+unreferenced) -- as far as netfs can tell: a server whose KeyCount counts less than S3's can
+leave keys out unseen (netfs::s3's header), and gc on such a server is only as safe as its
+listings.  The lock objects are listed page by page, each aged by the Date of its own page.
+Puts and deletes check the lock first (LockState::check) and again before every try after a
+transient failure, under the lock they started with: InUse once it is lost or given up.  init
+finds out whether the prefix holds anything but lock objects (NotEmpty; the lock decides about
+those -- a stale one of a create that crashed is passed over); S3 has no folders to make.
+```
+
+- **`struct S3Store`**
+  a repository below a prefix of a bucket
+
+**`impl S3Store`**
+
+- **`fn new(bucket: Bucket, prefix: &str) -> S3Store`**
+  the repository below `prefix` ("backups/office"; "" for the whole bucket) of `bucket`
+- **`fn with_lock_times(mut self, t: LockTimes) -> S3Store`**
+  the times of the lock (LockTimes::default: 30 minutes until a lock is stale)
+- **`fn bucket(&self) -> &Bucket`**
+
 ### `cas/snapshot.rs`
 
 Source: [`lib/cas/snapshot.rs`](../lib/cas/snapshot.rs)
@@ -60731,7 +61637,9 @@ file system (plat::fs, so also a vfs mount such as mem://)
 What the repository asks of a store (Repo::create_in / open_in):
   - put is atomic and durable: once it returns Ok, get and list see the whole object, also
     after a crash, and a put that failed leaves the old object or none (the commit order of a
-    backup -- packs, indexes, snapshot -- rests on it)
+    backup -- packs, indexes, snapshot -- rests on it); never a part of one.  A store on a
+    server cannot always know: a write whose answer was lost on the way may have been carried
+    out, so after an error the new object may be there whole too (read it back to know)
   - a delete that returned Ok stays done; deleting what is not there is Ok
   - get and list see every put that returned before them (read after write)
   - lock keeps a second holder out, also one of another process or host, until the guard
@@ -85486,10 +86394,13 @@ ordered over a WebSocket (the browser's only way, docs/GAME.md E8; wss:// encryp
 sequence number per packet and acks of the newest 33 received, so the netcode (G7e) learns
 which packets arrived over either.  Beside the packets, a reliable, ordered channel on both
 (send_reliable, reliable.rs): messages up to max_message (1 MiB), over UDP in chunks of a
-packet, resent until acknowledged, sent at a fixed pace.  Unreliable messages over one payload go
+packet, resent until acknowledged, paced by the congestion control below over UDP (at most
+reliable_bytes_per_s; a fixed pace with ServerConfig/ClientConfig::congestion off), over a
+WebSocket at that fixed pace.  Unreliable messages over one payload go
 in pieces (frag.rs) and arrive whole or not at all.  Limits everywhere: payload sizes,
 packets and bytes a second per connection, connections per server and per address, handshake
-answers a second, the reliable channel's message size, queue and pace.
+answers a second, the reliable channel's message size, queue and pace.  Over UDP NewReno (cc.rs)
+counts what is in flight and paces the reliable channel to the network; send it only advises.
 
 Why a crate of its own and not netio: netio is not built for the browser and Android (plat had
 no sockets there), and the client side must run in the browser; the WebSocket client type
@@ -85528,6 +86439,99 @@ it at the same time; the transport has no game in it).
   - `Size` -- an empty payload, or one over the limit of the connection
   - `Backlog` -- more waits to be sent than the WebSocket's queue takes (WsOptions::max_unsent)
   - `NotConnected` -- not connected (yet, or any more)
+  - `Congested` -- the message would go past the congestion window (only with congestion_limits_send)
+
+### `netchan/src/cc.rs`
+
+Source: [`lib/netchan/src/cc.rs`](../lib/netchan/src/cc.rs)
+
+```text
+cc -- congestion control of a UDP connection (docs/TRANSPORT.md "Staukontrolle"), without I/O:
+NewReno as QUIC has it (RFC 9002 §7, Appendix B), with pacing (§7.7)
+
+  NewReno::new(mds, now)                 mds: the largest datagram (header, payload, tag)
+  cc.on_sent(bytes, paced, now, srtt_us) -> limited   a packet counted in flight (paced: the
+                                         reliable channel's, which takes the pacer's tokens); whether the window was what
+                                         limited the sender then (only such packets grow it)
+  cc.on_acked(bytes, full, limited)      an ack of a packet in flight (`full`: its full packet
+                                         number, seal::full_pn's, not a time)
+  cc.on_lost(bytes) / congestion(full, next) / persistent()   a packet declared lost, the window's
+                                         answer once per recovery period (by full numbers: `next`
+                                         the number the next packet gets), persistent congestion
+  cc.can_send(now, srtt_us, own)         the window has room (or `own`, the reliable channel's
+                                         bytes in flight, is under half of it) and the pacer a token
+  cc.state(srtt_us, min_rtt_us) -> Congestion   what the app may read (Conn::congestion)
+
+The window starts at min(10 x mds, max(14720, 2 x mds)) bytes and grows by every byte acked in slow
+start, by one datagram per window acked after it (congestion avoidance).  A loss ends slow start:
+the window halves, once per recovery period (only a packet sent after the period began halves it
+again), never below 2 x mds; persistent congestion (every packet over three probe timeouts lost)
+takes it to that minimum, and slow start begins again up to the threshold, which it keeps (none
+when the threshold is the minimum too).  The window grows only while it is what limits the
+sender (§7.8): a game's 60 packets a second leave it as it is.  The pacer spreads the window over
+the round trip at 1.25 x window / srtt (QUIC's N), bursts up to 10 x mds plus 25 ms of the rate
+(and one packet over: a sender with tokens left may send): a caller that polls 60 times a second
+still reaches the rate; only the reliable channel's packets take its tokens (send goes at once).  Bytes in flight are those of packets with
+a payload (DATA, RELIABLE, FRAGMENT); empty DATA (keep-alives and acks) do not count, as QUIC's
+ack-only packets do not.  Unreliable packets take room from the reliable channel, but never more
+than half the window: an app that sends more than the window allows (it only advises send) does
+not starve the reliable channel, which then keeps to half of it.  conn.rs declares losses (a packet behind
+the newest acknowledged one, three numbers or more behind it or sent more than 9/8 of the round trip
+ago; without a newer ack none is) and reports them here; the reliable channel sends what the
+window and the pacer allow, under its own reliable_bytes_per_s as before.
+```
+
+- **`struct Congestion`**
+  what the congestion control of a UDP connection says (Conn::congestion, Client::congestion)
+  - `window: u64` -- the congestion window: bytes that may be in flight
+  - `in_flight: u64` -- bytes in flight now (packets with a payload, neither acknowledged nor declared lost)
+  - `rate_bytes_per_s: u64` -- the pacing rate, 1.25 x window / smoothed round trip (0 before the first round trip)
+  - `srtt_ms: f32` -- the smoothed round-trip time (0 before the first)
+  - `min_rtt_ms: f32` -- the smallest round-trip time seen
+  - `slow_start: bool` -- whether the connection is in slow start (window below the threshold)
+  - `events: u64` -- losses the window answered (at most one per round trip)
+  - `lost: u64` -- packets declared lost (behind the newest acknowledged one, and three numbers or more behind
+    it or sent more than 9/8 of the round trip ago)
+
+- **`struct NewReno`**
+  NewReno with pacing (see the top of this file)
+
+**`impl NewReno`**
+
+- **`fn new(mds: usize, now: u64) -> NewReno`**
+  the control of a connection whose largest datagram has `mds` bytes
+- **`fn window(&self) -> u64`**
+  the window in bytes
+- **`fn in_flight(&self) -> u64`**
+  bytes in flight
+- **`fn full(&self, bytes: u64) -> bool`**
+  whether `bytes` more would go past the window (with nothing in flight never: a message larger
+  than the window still goes, alone)
+- **`fn can_send(&mut self, now: u64, srtt_us: f64, own: u64) -> bool`**
+  whether a reliable packet may go now: the window has room (it may go past it by this one
+  packet), or `own` (the reliable channel's bytes in flight) is under half of it; and the pacer
+  has a token
+- **`fn window_open(&self, own: u64) -> bool`**
+  whether the window has room for the reliable channel (its own bytes in flight `own`), the
+  pacer aside
+- **`fn on_sent(&mut self, bytes: u64, paced: bool, now: u64, srtt_us: f64) -> bool`**
+  a packet of `bytes` counted in flight (`paced`: the reliable channel's, which takes the
+  pacer's tokens) -> whether the window was what limited the sender (slow start: half of it in
+  flight; after it: within a datagram of it)
+- **`fn on_acked(&mut self, bytes: u64, full: u64, limited: bool)`**
+  a packet in flight was acknowledged: `full` its full number, `limited` what on_sent said
+- **`fn on_lost(&mut self, bytes: u64)`**
+  a packet in flight was declared lost (its bytes leave the flight; congestion() answers)
+- **`fn congestion(&mut self, full: u64, next: u64) -> bool`**
+  a loss of the packet with full number `full` (`next`: the full number the next packet gets) ->
+  whether a recovery period began: the window halves, unless that packet went before the current
+  period began
+- **`fn persistent(&mut self)`**
+  persistent congestion: the smallest window, slow start up to the threshold again (RFC 9002
+  B.8 keeps the threshold: when it is the smallest window too, the window grows by congestion
+  avoidance from there)
+- **`fn state(&self, srtt_us: f64, min_rtt_us: f64) -> Congestion`**
+  what the app may read
 
 ### `netchan/src/client.rs`
 
@@ -85541,7 +86545,8 @@ client -- a game client's channel to its server (G7d)
   client.send(payload) -> Result<u16, Error>    the message's sequence number
   client.send_reliable(message) -> Result<(), Error>    the reliable channel (ClientEvent::Reliable
                                           on the other side); poll() sends what is due
-  client.state() / reliable() / max_payload() / max_unreliable() / stats() / rtt_ms() / disconnect()
+  client.state() / reliable() / max_payload() / max_unreliable() / congestion() / stats() / rtt_ms()
+  / disconnect()
 
 Nothing blocks.  UDP (Windows, Linux, Apple): a thread of its own reads the socket, keeps only
 the server's datagrams (a bounded queue) and wakes the UI (plat::wake); sends go out at once.
@@ -85592,6 +86597,10 @@ In the browser only Endpoint::WebSocket exists; on Android nothing yet (Unsuppor
   ClientConfig::max_unreliable (0 before Connected)
 - **`fn stats(&self) -> Stats`**
   the connection's counts
+- **`fn congestion(&self) -> Option<crate::Congestion>`**
+  the congestion control over UDP: window, bytes in flight, pacing rate (None before
+  Connected, over a WebSocket, or with ClientConfig::congestion off).  A game can size what it
+  sends by it; send refuses only with ClientConfig::congestion_limits_send (Error::Congested)
 - **`fn rtt_ms(&self) -> f32`**
   the smoothed round-trip time in ms (0 before the first ack)
 - **`fn disconnect(&mut self)`**
@@ -85621,6 +86630,9 @@ conn -- one connection's sequence numbers and acks, without I/O (docs/TRANSPORT.
   conn.on_fragment(seq, ack, bits, payload, now)     FRAGMENT packets (frag.rs) -> the first's
                                                      seq; what came (Event::Message once whole);
                                                      with_fragments(max), expire_fragments(now)
+  Conn::new(..).with_congestion(mds)                 UDP: NewReno (cc.rs) over the packets with a
+  conn.congestion() / window_full(bytes) / tick(now)   payload; the reliable channel sends within
+                                                     its window and pacing; tick: losses by time
 
 Every DATA packet has its own sequence number (u16, wrapping) and acknowledges the newest
 number received plus the 32 before it as bits.  Unreliable (UDP): packets may come late, twice
@@ -85651,6 +86663,19 @@ Delivered and Lost are this side's decision from the acks, not a receipt: a pack
 its slot is written again (a whole WINDOW without an answer) is decided then, delivered over a
 reliable transport (the stream carries it unless the connection ends), lost over UDP; and over UDP
 Lost can name a packet that arrived but whose acks were lost.
+Congestion control (UDP, with_congestion): every packet with a payload counts in flight (cc.rs)
+until an ack names it or it is declared lost.  Declared lost, for the window and the reliable
+channel only, is a packet behind the newest acknowledged one that is three numbers or more behind
+it, or that went more than 9/8 of the round trip before the look (an ack or a tick; the packet's
+age, not its distance in time to the acknowledged one; RFC 9002 §6.1); its reliable chunks go again
+at once (fast retransmit), a full window letting one packet with them past (§7.3.2).  With
+the window full and a chunk's ack overdue, at most PROBES packets go past it per probe timeout,
+which doubles while no ack comes (RFC 9002 §6.2.4).  Persistent congestion (§7.6): two losses three
+probe timeouts apart, sent after the first round trip was measured, with no acknowledged packet
+between them (persistent_congestion).  The app's Lost stays as it was (the acks 32 past): what the
+netcode sees does not change.  The round
+trip's smallest sample and the newest one join the smoothed one; the peer's ack delay stays in
+them (DATA has no field for it).
 ```
 
 ```rust
@@ -85663,6 +86688,11 @@ ACK_EVERY: u32 = 16
 ACK_EVERY_RELIABLE: u32 = 2
 /// (unreliable) the longest a RELIABLE packet waits for its ack (keepalive_due then holds)
 ACK_DELAY_US: u64 = 10_000
+/// (congestion control) a packet this many numbers behind the newest acknowledged one is lost
+LOSS_PACKETS: u16 = 3
+/// (congestion control) packets the reliable channel may send past a full window when a chunk's ack
+/// is overdue, per probe timeout (RFC 9002 §6.2.4: one or two)
+PROBES: u8 = 2
 ```
 
 - **`struct Settings`**
@@ -85719,6 +86749,17 @@ MAX_UNRELIABLE: usize = 64 * 1024
 
 - **`fn new(token: u32, reliable: bool, set: Settings, now_us: u64) -> Conn`**
   a connection with the token both sides put into DATA (0 over a WebSocket)
+- **`fn with_congestion(mut self, mds: usize) -> Conn`**
+  congestion control (UDP): NewReno for datagrams of at most `mds` bytes (header, payload and
+  tag); the reliable channel then sends within its window and pacing (cc.rs)
+- **`fn congestion(&self) -> Option<Congestion>`**
+  what the congestion control says (None: a WebSocket, or without with_congestion)
+- **`fn window_full(&self, bytes: usize) -> bool`**
+  whether `bytes` more in flight would go past the congestion window (false without one, and
+  with nothing in flight)
+- **`fn tick(&mut self, now: u64)`**
+  what the clock does to a connection: messages under way that waited too long for a piece,
+  packets lost by time (congestion control)
 - **`fn with_fragments(mut self, max: usize) -> Conn`**
   unreliable messages of the peer up to `max` bytes put together from pieces (instead of
   MAX_UNRELIABLE; 0: none, every piece is dropped)
@@ -85813,13 +86854,14 @@ endpoint -- the server's and the client's protocol without I/O (docs/TRANSPORT.m
     .tick(now)                         keep-alives, timeouts, streams that never said CONNECT
     .send(conn, payload, now) -> seq   .disconnect(conn, now); over one payload (up to
                                        max_unreliable) in pieces, whole or not at all (frag.rs)
+    .congestion(conn)                  UDP: NewReno's window, flight and rate (cc.rs)
     .send_reliable(conn, message, now) the reliable channel: any size up to max_message, in
                                        order, resent until it arrives (reliable.rs)
     .take_out() -> Out (what to send where, streams to close)   .poll_event() -> ServerEvent
     .set_static_key(secret) / .public_key()   a long-lived X25519 key clients may pin
   ClientCore::new(ClientConfig, random [32], stream)
     .start(now) / .packet(bytes, now) / .tick(now) / .send(payload, now) / .disconnect(now)
-    .send_reliable(message, now) / .max_unreliable()
+    .send_reliable(message, now) / .max_unreliable() / .congestion()
     .transport_closed(code) / .take_out() -> bytes / .poll_event() -> ClientEvent
 
 Time and randomness are the caller's (microseconds; the server's secret, the client's 32 random
@@ -85864,8 +86906,9 @@ CONTROL_ROOM: usize = 64 * 1024
     sides must agree, there is no negotiation.  Every piece counts against the receiver's
     packets_per_s and bytes_per_s, and one dropped there loses the message: with the defaults
     (300 packets and 256 KiB a second, bursts of 2 s) a message of 64 KiB is 55 pieces and about
-    67 KB, so about four a second is the most; over a WebSocket a message over the receiver's
-    bursts (2 x bytes_per_s, or more pieces than 2 x packets_per_s) ends the connection
+    67 KB, so about four a second is the most; over a WebSocket pieces that come faster than the
+    receiver's budget has room for (bursts of 2 x bytes_per_s and 2 x packets_per_s, refilled at
+    those rates; the number of pieces alone does not decide it) end the connection
     (RateLimit)
   - `timeout_ms: u32` -- nothing received for this long ends a connection
   - `keepalive_ms: u32` -- an empty DATA packet after this long without sending (carries the acks)
@@ -85880,6 +86923,11 @@ CONTROL_ROOM: usize = 64 * 1024
     connection)
   - `max_reliable_queued: usize` -- bytes of reliable messages queued for one client before send_reliable says Backlog
   - `reliable_bytes_per_s: u32` -- bytes a second of reliable chunks to one client (below what its bytes_per_s takes)
+  - `congestion: bool` -- UDP: congestion control (NewReno, cc.rs): the reliable channel sends within the window and
+    its pacing, under reliable_bytes_per_s; false: at reliable_bytes_per_s alone, as before U28b
+  - `congestion_limits_send: bool` -- UDP: send refuses a message that would go past the congestion window while something is in
+    flight (Error::Congested); false (the default): the window only advises (congestion()), send
+    never refuses.  Only with congestion on: without it there is no window, and send never refuses
 
 - **`enum Route`**
   where a packet goes
@@ -85975,6 +87023,9 @@ CONTROL_ROOM: usize = 64 * 1024
 - **`fn max_unreliable(&self, id: u32) -> Option<usize>`**
   the largest unreliable message send takes for a connection (one payload, more in pieces up
   to max_unreliable)
+- **`fn congestion(&self, id: u32) -> Option<Congestion>`**
+  a UDP connection's congestion control: window, bytes in flight, pacing rate (None: no such
+  connection, a WebSocket, or ServerConfig::congestion off)
 - **`fn peer(&self, id: u32) -> Option<(Transport, Option<SocketAddr>)>`**
   a connection's transport and address
 - **`fn route(&self, id: u32) -> Option<Route>`**
@@ -86009,6 +87060,11 @@ CONTROL_ROOM: usize = 64 * 1024
     connection)
   - `max_reliable_queued: usize` -- bytes of reliable messages queued before send_reliable says Backlog
   - `reliable_bytes_per_s: u32` -- bytes a second of reliable chunks to the server (below its bytes_per_s)
+  - `congestion: bool` -- UDP: congestion control (NewReno, cc.rs): the reliable channel sends within the window and
+    its pacing, under reliable_bytes_per_s; false: at reliable_bytes_per_s alone, as before U28b
+  - `congestion_limits_send: bool` -- UDP: send refuses a message that would go past the congestion window while something is in
+    flight (Error::Congested); false (the default): the window only advises (congestion()), send
+    never refuses.  Only with congestion on: without it there is no window, and send never refuses
 
 - **`enum State`**
   where a client stands
@@ -86068,6 +87124,9 @@ CONTROL_ROOM: usize = 64 * 1024
   where it stands
 - **`fn max_payload(&self) -> usize`**
   the largest payload the server takes (0 before Connected)
+- **`fn congestion(&self) -> Option<Congestion>`**
+  the congestion control over UDP: window, bytes in flight, pacing rate (None before Connected,
+  over a WebSocket, or with ClientConfig::congestion off)
 - **`fn max_unreliable(&self) -> usize`**
   the largest unreliable message send takes (one payload, more in pieces up to
   max_unreliable; 0 before Connected)
@@ -86400,16 +87459,29 @@ EARLY_MAX: usize = 512 * 1024
   bytes queued that the peer does not have yet
 - **`fn pending(&self) -> bool`**
   whether a chunk is waiting to go out (now or after a timeout)
+- **`fn probe_due(&self, now: u64, rto: u64) -> bool`**
+  whether a chunk in the window went `rto` µs ago (doubled per retry, as fill counts it) without
+  an ack: it may go as a probe even when the congestion window is full (QUIC's probe timeout)
 - **`fn fill(&mut self, now: u64, rto: u64, resend: bool, room: usize, out: &mut Vec<u8>) -> Vec<u16>`**
   append the records of the chunks that are due to `out`, at most `room` bytes of them ->
   their ids (empty: nothing due, or the bucket is empty).  `resend`: chunks whose packet
   went unacknowledged for `rto` µs go again (UDP; a WebSocket loses nothing)
+- **`fn lost_due(&self) -> bool`**
+  whether a chunk declared lost early (mark_lost) waits to go again
+- **`fn fill_lost(&mut self, now: u64, room: usize, out: &mut Vec<u8>) -> Vec<u16>`**
+  as fill, only the chunks declared lost early: the packet that may go past a full window when a
+  loss starts a recovery period (RFC 9002 7.3.2); new chunks wait for the window
 - **`fn sent(&mut self, seq: u16, ids: Vec<u16>)`**
   the packet `seq` carried these chunks
 - **`fn delivered(&mut self, seq: u16)`**
   the peer has packet `seq`: its chunks are done
+- **`fn mark_lost(&mut self, seq: u16)`**
+  packet `seq` is declared lost early (congestion control: behind the newest acknowledged packet,
+  three numbers or more, or sent over 9/8 of the round trip ago): its chunks are due again, but the packet stays remembered, so an ack that
+  comes after all still marks them done (a review of #72: they went again, and again after it)
 - **`fn lost(&mut self, seq: u16)`**
-  packet `seq` did not reach the peer: its chunks are due again (UDP)
+  packet `seq` did not reach the peer: its chunks are due again (UDP), those whose latest
+  attempt it was
 
 - **`struct Receiver`**
   what a connection takes in reliably
@@ -86520,7 +87592,8 @@ server -- a game server's channels (G7d): UDP and WebSocket clients in one table
   server.poll() -> Option<ServerEvent>   send(id, payload) -> seq   disconnect(id)
   server.send_reliable(id, message)      the reliable channel (ClientEvent::Reliable at the client)
   server.wait(ms)                        sleep until something arrives (a loop without a tick)
-  connections() / ids() / stats(id) / peer(id) / max_unreliable(id) / server_stats() / stop()
+  connections() / ids() / stats(id) / peer(id) / max_unreliable(id) / congestion(id) /
+  server_stats() / stop()
   set_static_key(secret) / public_key()  the key clients may pin (ClientConfig::server_key)
 
 Threads: one reads the UDP socket; each WebSocket has a reading one (netio's thread of the
@@ -86600,6 +87673,9 @@ LINK_UNSENT: usize = 1 << 20
 - **`fn max_unreliable(&self, id: u32) -> Option<usize>`**
   the largest unreliable message send takes for a client: one payload, more in pieces up to
   ServerConfig::max_unreliable
+- **`fn congestion(&self, id: u32) -> Option<crate::Congestion>`**
+  a UDP client's congestion control: window, bytes in flight, pacing rate (None over a
+  WebSocket or with ServerConfig::congestion off)
 - **`fn server_stats(&self) -> ServerStats`**
   what the server counted beyond its connections
 - **`fn stop(self)`**

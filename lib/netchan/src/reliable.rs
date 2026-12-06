@@ -42,7 +42,7 @@ pub const EARLY_MAX: usize = 512 * 1024;
 const RTO_FIRST_US: u64 = 250_000;
 /// the timeout's bounds (µs)
 const RTO_MIN_US: u64 = 50_000;
-const RTO_MAX_US: u64 = 1_000_000;
+pub(crate) const RTO_MAX_US: u64 = 1_000_000;
 /// the least the variation counts for (µs): a link without jitter would else time out at the
 /// round-trip time itself
 const RTO_VAR_MIN_US: f64 = 10_000.0;
@@ -87,6 +87,8 @@ struct Chunk {
     /// a packet that carried it was Lost: due at once
     lost: bool,
     acked: bool,
+    /// the packet of its latest attempt (a loss of an older one does not make it due again)
+    last: Option<u16>,
 }
 
 /// what a connection sends reliably
@@ -119,7 +121,7 @@ impl Sender {
         let chunk_max = chunk_max.clamp(1, u16::MAX as usize);
         let n = msg.len().div_ceil(chunk_max);
         for (i, piece) in msg.chunks(chunk_max).enumerate() {
-            self.queue.push_back(Chunk { id: self.next_id, more: i + 1 < n, data: Vec::from(piece), sent_at: None, retries: 0, lost: false, acked: false });
+            self.queue.push_back(Chunk { id: self.next_id, more: i + 1 < n, data: Vec::from(piece), sent_at: None, retries: 0, lost: false, acked: false, last: None });
             self.next_id = self.next_id.wrapping_add(1);
         }
         self.queued += msg.len();
@@ -136,10 +138,33 @@ impl Sender {
         !self.queue.is_empty()
     }
 
+    /// whether a chunk in the window went `rto` µs ago (doubled per retry, as fill counts it) without
+    /// an ack: it may go as a probe even when the congestion window is full (QUIC's probe timeout)
+    pub fn probe_due(&self, now: u64, rto: u64) -> bool {
+        let Some(base) = self.queue.front().map(|c| c.id) else { return false };
+        self.queue.iter().take_while(|c| c.id.wrapping_sub(base) < WINDOW).any(|c| !c.acked && c.sent_at.is_some_and(|t| now.saturating_sub(t) >= rto.saturating_mul(1 << c.retries.min(6)).min(RTO_MAX_US)))
+    }
+
     /// append the records of the chunks that are due to `out`, at most `room` bytes of them ->
     /// their ids (empty: nothing due, or the bucket is empty).  `resend`: chunks whose packet
     /// went unacknowledged for `rto` µs go again (UDP; a WebSocket loses nothing)
     pub fn fill(&mut self, now: u64, rto: u64, resend: bool, room: usize, out: &mut Vec<u8>) -> Vec<u16> {
+        self.fill_as(now, rto, resend, room, out, false)
+    }
+
+    /// whether a chunk declared lost early (mark_lost) waits to go again
+    pub fn lost_due(&self) -> bool {
+        let Some(base) = self.queue.front().map(|c| c.id) else { return false };
+        self.queue.iter().take_while(|c| c.id.wrapping_sub(base) < WINDOW).any(|c| c.lost && !c.acked)
+    }
+
+    /// as fill, only the chunks declared lost early: the packet that may go past a full window when a
+    /// loss starts a recovery period (RFC 9002 7.3.2); new chunks wait for the window
+    pub fn fill_lost(&mut self, now: u64, room: usize, out: &mut Vec<u8>) -> Vec<u16> {
+        self.fill_as(now, u64::MAX, true, room, out, true)
+    }
+
+    fn fill_as(&mut self, now: u64, rto: u64, resend: bool, room: usize, out: &mut Vec<u8>, only_lost: bool) -> Vec<u16> {
         let mut ids = Vec::new();
         let Some(base) = self.queue.front().map(|c| c.id) else { return ids };
         let mut used = 0;
@@ -147,7 +172,7 @@ impl Sender {
             if c.id.wrapping_sub(base) >= WINDOW {
                 break;
             }
-            if c.acked {
+            if c.acked || (only_lost && !c.lost) {
                 continue;
             }
             let again = match c.sent_at {
@@ -177,6 +202,13 @@ impl Sender {
 
     /// the packet `seq` carried these chunks
     pub fn sent(&mut self, seq: u16, ids: Vec<u16>) {
+        if let Some(base) = self.queue.front().map(|c| c.id) {
+            for &id in &ids {
+                if let Some(c) = self.queue.get_mut(id.wrapping_sub(base) as usize).filter(|c| c.id == id) {
+                    c.last = Some(seq);
+                }
+            }
+        }
         self.flights.insert(seq, ids);
     }
 
@@ -197,13 +229,30 @@ impl Sender {
         }
     }
 
-    /// packet `seq` did not reach the peer: its chunks are due again (UDP)
+    /// packet `seq` is declared lost early (congestion control: behind the newest acknowledged packet,
+    /// three numbers or more, or sent over 9/8 of the round trip ago): its chunks are due again, but the packet stays remembered, so an ack that
+    /// comes after all still marks them done (a review of #72: they went again, and again after it)
+    pub fn mark_lost(&mut self, seq: u16) {
+        let Some(ids) = self.flights.get(&seq) else { return };
+        let Some(base) = self.queue.front().map(|c| c.id) else { return };
+        for &id in ids {
+            let at = id.wrapping_sub(base) as usize;
+            // (only if this packet was its latest attempt: one sent again since is not due because
+            // an older one is lost; CodeRabbit on #74)
+            if let Some(c) = self.queue.get_mut(at).filter(|c| c.id == id && !c.acked && c.last == Some(seq)) {
+                c.lost = true;
+            }
+        }
+    }
+
+    /// packet `seq` did not reach the peer: its chunks are due again (UDP), those whose latest
+    /// attempt it was
     pub fn lost(&mut self, seq: u16) {
         let Some(ids) = self.flights.remove(&seq) else { return };
         let Some(base) = self.queue.front().map(|c| c.id) else { return };
         for id in ids {
             let at = id.wrapping_sub(base) as usize;
-            if let Some(c) = self.queue.get_mut(at).filter(|c| c.id == id && !c.acked) {
+            if let Some(c) = self.queue.get_mut(at).filter(|c| c.id == id && !c.acked && c.last == Some(seq)) {
                 c.lost = true;
             }
         }

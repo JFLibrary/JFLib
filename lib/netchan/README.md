@@ -17,6 +17,8 @@ without the standard library and without a line of `unsafe` code.
   once, over UDP in chunks that are sent again until they arrive.
 - **Large unreliable messages:** `send` takes up to 64 KiB; over one payload it goes in pieces that
   arrive whole or not at all, with bounded memory at the receiver.
+- **Congestion control** over UDP: NewReno as QUIC has it, with pacing, for the reliable channel
+  (beside TCP on the tests' links, see below); for the game's own packets it advises (`congestion()`).
 - **Limits:** the payload of a packet (1200 bytes over UDP, 64 KiB over a WebSocket), the largest
   unreliable message, packets and bytes a second per connection, connections per server and per
   address, handshake answers a second, the size, queue and pace of reliable messages, the
@@ -119,8 +121,9 @@ receiver still knows the message (under way, or remembered as dropped; one hande
 remembered). Every piece counts against the receiver's `packets_per_s` and `bytes_per_s`, and one
 dropped there loses the message: with the server's defaults (300 packets and 256 KiB a second,
 bursts of 2 s) a message of 64 KiB is 55 pieces and about 67 KB, so about four a second at most;
-over a WebSocket one over the receiver's bursts (2 × `bytes_per_s`, or more pieces than 2 ×
-`packets_per_s`) ends the connection. Over a WebSocket a message under way waits for its next piece
+over a WebSocket pieces that come faster than the receiver's budget has room for (bursts of 2 ×
+`bytes_per_s` and 2 × `packets_per_s`, refilled at those rates; the number of pieces alone does not
+decide it) end the connection. Over a WebSocket a message under way waits for its next piece
 as long as it takes (nothing is lost there; over UDP a second). Pieces are new in this version and
 nothing is negotiated: a peer on 0.2.2 drops them over UDP (the sender counts the message `Lost`
 once the acks pass it by); over a WebSocket a 0.2.2 server ends the connection (`Protocol`, the open
@@ -131,6 +134,33 @@ quarter of the queue); in the browser the page's WebSocket buffers by itself and
 nothing, so no `Backlog` comes there. For game state that changes every tick, a snapshot that
 fits one packet is still the better choice: one lost packet then costs one snapshot, not a whole
 message of many.
+
+## Congestion control
+
+Over UDP every packet with a payload counts as in flight until it is acknowledged or declared lost
+(behind the newest acknowledged packet and three numbers or more behind it, or sent more than 9/8
+of the round trip ago; without a newer ack none is), and NewReno (RFC 9002) keeps a
+congestion window: slow start, half the window on a loss once per round trip, one datagram more per
+window after that. The reliable channel sends within the window, paced over the round trip, and
+resends a lost chunk at once; with the window full and an ack overdue, at most two packets go past it
+as probes per timeout; `reliable_bytes_per_s` stays its upper limit. Beside a TCP Reno flow of
+the textbook on the tests' simulated bottleneck, netchan's goodput against TCP's was 1.00, 0.90 and
+0.77 at 1 MB/s / 40 ms, 2 MB/s / 80 ms and 3 MB/s / 80 ms, between 0.77 and 1.46 on nine links from
+0.5 to 4 MB/s, and 3.59 on the smallest of them (0.5 MB/s, 20 ms: netchan takes more there).
+
+`send` is not held back: a game's 60 packets a second do not grow the window, and random loss on a
+radio link would shrink it and drop inputs. The game reads it instead and sizes what it sends:
+
+```rust
+if let Some(c) = client.congestion() {
+    // c.window, c.in_flight, c.rate_bytes_per_s, c.srtt_ms, c.min_rtt_ms
+}
+```
+
+`congestion_limits_send: true` (with `congestion` on) in the config makes `send` refuse a message that would go past the
+window (`Error::Congested`), except when nothing is in flight: then a message larger than the window
+still goes, all its pieces at once, so that it is not held back for good; `congestion: false` keeps the fixed pace of `reliable_bytes_per_s`
+alone, for a link that is known. Over a WebSocket TCP does all of it.
 
 ## Security over UDP
 
