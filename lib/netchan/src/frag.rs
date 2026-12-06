@@ -17,7 +17,8 @@
 // receiver knows a message by the sequence number of its first piece, seq - index, and needs no id
 // of its own; the receive window of conn.rs has already dropped duplicates, so every (message,
 // index) comes at most once.  A message is handed out whole or not at all: a piece that is lost
-// leaves it incomplete, and it goes after FRAG_TIMEOUT_US, once its first number falls behind the
+// leaves it incomplete, and it goes after FRAG_TIMEOUT_US (over UDP: a stream loses nothing, and its
+// messages wait for their pieces, on_stream), once its first number falls behind the
 // window, or when newer ones need its room.
 //
 // Limits per connection (a hostile peer floods within the rate limits and no more): at most SLOTS
@@ -116,6 +117,8 @@ pub struct Reassembly {
     bytes: usize,
     // messages dropped lately: their first number, the number of their last piece, when
     gone: Vec<(u16, u16, u64)>,
+    // how long a message under way may wait for a piece (u64::MAX: for good, a stream)
+    timeout_us: u64,
     /// messages put together
     pub completed: u64,
     /// messages dropped: incomplete past the timeout or the window, pushed out for room, over
@@ -126,7 +129,17 @@ pub struct Reassembly {
 impl Reassembly {
     /// a table for messages of at most `max_message` bytes (0: every piece is dropped)
     pub fn new(max_message: usize) -> Reassembly {
-        Reassembly { max_message, max_bytes: max_message.saturating_mul(4), partial: Vec::new(), bytes: 0, gone: Vec::new(), completed: 0, dropped: 0 }
+        Reassembly { max_message, max_bytes: max_message.saturating_mul(4), partial: Vec::new(), bytes: 0, gone: Vec::new(), timeout_us: FRAG_TIMEOUT_US, completed: 0, dropped: 0 }
+    }
+
+    /// over a stream (a WebSocket) nothing is lost and the pieces come in order: a message under way
+    /// waits for its next piece as long as it takes (a slow link may take more than FRAG_TIMEOUT_US
+    /// between two; dropped, the sender's acks counted it delivered: CodeRabbit on #72)
+    pub fn on_stream(mut self, stream: bool) -> Reassembly {
+        if stream {
+            self.timeout_us = u64::MAX;
+        }
+        self
     }
 
     /// bytes of pieces held now
@@ -177,7 +190,7 @@ impl Reassembly {
         let mut i = 0;
         while i < self.partial.len() {
             let p = &self.partial[i];
-            if now.saturating_sub(p.started) >= FRAG_TIMEOUT_US || latest.wrapping_sub(p.first) as usize >= WINDOW {
+            if now.saturating_sub(p.started) >= self.timeout_us || latest.wrapping_sub(p.first) as usize >= WINDOW {
                 self.remove(i, now);
             } else {
                 i += 1;

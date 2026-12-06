@@ -60,6 +60,8 @@ pub struct Sim {
     last_in: BTreeMap<SocketAddr, usize>,
     /// every datagram put on the network, when set (what someone listening sees)
     pub tap: Option<Vec<Vec<u8>>>,
+    /// the numbers of empty DATA packets (keep-alives, acks) sent [up, down], when set
+    pub empty: Option<[BTreeSet<u16>; 2]>,
 }
 
 /// a client's 32 random bytes from one number
@@ -104,6 +106,7 @@ impl Sim {
             pre_conn: Vec::new(),
             last_in: BTreeMap::new(),
             tap: None,
+            empty: None,
         }
     }
 
@@ -119,6 +122,12 @@ impl Sim {
     fn push(&mut self, d: Dest, b: Vec<u8>) {
         if let Some(tap) = self.tap.as_mut() {
             tap.push(b.clone());
+        }
+        if let (Some(e), Some(Packet::Data { seq, payload, .. })) = (self.empty.as_mut(), packet::parse(&b)) {
+            // (sealed, an empty one carries only its tag)
+            if payload.len() <= packet::TAG {
+                e[matches!(d, Dest::Client(_)) as usize].insert(seq);
+            }
         }
         if self.down || self.rng.chance(self.w.loss) {
             return;

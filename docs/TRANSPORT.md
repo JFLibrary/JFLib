@@ -426,7 +426,8 @@ ENet und GameNetworkingSockets es machen, keine eigene Methode.
   Nachricht als 2 bis 255 FRAGMENT-Pakete (Art 9), jedes mit dem Kopf, den Folgenummern, Acks und dem Siegel von DATA, in
   der Nutzlast Index u8 und Anzahl u8, dann ein Stück von `Nutzlast − 2` Bytes (das letzte kürzer). Über UDP mit 1200
   Bytes sind das bis 305 490 Bytes je Nachricht, wenn `max_unreliable` so groß ist; bei kleiner Nutzlast begrenzen die 255
-  Stücke vor `max_unreliable` (bei 600 Bytes 152 490). Darüber hinaus sagt `send` `Size`, ebenso für eine leere
+  Stücke vor `max_unreliable` (bei 600 Bytes 152 490, wenn `max_unreliable` mindestens so groß ist; mit den 64 KiB der
+  Vorgabe gilt diese). Darüber hinaus sagt `send` `Size`, ebenso für eine leere
   Nachricht; bis U28a war es jede Nachricht über einer Nutzlast. `max_unreliable()` sagt, was `send` tatsächlich nimmt.
   Eine Nachricht bis zu einer Nutzlast geht als DATA, auch wenn `max_unreliable` kleiner ist; der Empfänger prüft sie nicht
   dagegen. `max_unreliable` begrenzt die Nachrichten in Stücken.
@@ -468,7 +469,11 @@ ENet und GameNetworkingSockets es machen, keine eigene Methode.
   `max_unreliable()` sagt, was in eine leere passt. Dabei bleibt `CONTROL_ROOM` frei (64 KiB, höchstens ein Viertel der
   Warteschlange) für netchans eigene Pakete: Keep-alives, Acks, zuverlässige Stücke. Ein Paket davon, das nicht mehr in
   die Warteschlange passt, beendet die Verbindung; eine Nachricht, die sie bis aufs letzte Byte füllte, schloss sie beim
-  nächsten Keep-alive. Vor der Prüfung geht beim Server, was der
+  nächsten Keep-alive. Im Browser sagt `unsent()` 0: Der WebSocket der Seite puffert selbst und meldet nichts, also
+  kommt dort kein `Backlog`, und ein Schwall von Stücken wartet im Browser.
+- **Kein Zeitlimit auf einem Strom:** Über WebSocket geht nichts verloren, und die Stücke kommen in Reihenfolge; eine
+  Nachricht im Bau wartet auf ihr nächstes Stück, so lange es dauert (eine langsame Leitung kann mehr als eine Sekunde
+  zwischen zwei brauchen). Vorher fiel sie nach einer Sekunde weg, und der Sender sah trotzdem `Delivered`. Vor der Prüfung geht beim Server, was der
   Kern schon für die Verbindung hält (etwa ein ACCEPT aus `wait()`), in die Warteschlange. Läuft ein Paket des Servers
   über die Raten oder die Nutzlast des Clients, beendet der Client die Verbindung (`RateLimit`, `Protocol`), wie der
   Server es mit einem Client tut: Ein still verworfenes Paket hinterließe eine Lücke, die die Acks des Stroms als
@@ -482,8 +487,9 @@ ENet und GameNetworkingSockets es machen, keine eigene Methode.
   hebt die Raten des Empfängers mit an.
 - **Ältere Gegenüber:** FRAGMENT ist neu. Ein Gegenüber auf 0.2.2 verwirft die Stücke über UDP, also geht eine Nachricht
   über der Nutzlast, die dort vorher `Size` bekam, jetzt verloren; der Sender zählt sie, sobald die Acks an den Stücken
-  vorbeiziehen (oder das Fenster volläuft), als `Lost`. Über WebSocket beendet das alte Gegenüber die Verbindung
-  (`Protocol`), und die offene Sendung endet ohne beides. Eine neue VERSION hätte jedes DATA
+  vorbeiziehen (oder das Fenster volläuft), als `Lost`. Über WebSocket beendet ein Server auf 0.2.2 die Verbindung
+  (`Protocol`), und die offene Sendung endet ohne beides; ein Client auf 0.2.2 verwirft die Stücke still und bleibt
+  verbunden, ein späteres Ack kann die Nachricht beim neuen Server als `Delivered` zählen. Eine neue VERSION hätte jedes DATA
   geändert, und ausgehandelt wird nichts; Client und Server eines Spiels kommen aus derselben Version.
 - **Gefunden im Review (CodeRabbit, Copilot):** Die Stücke an einen Client mit sehr kleiner Nutzlast richteten sich nach dem Platz
   des zuverlässigen Teilkanals (mindestens 6 Bytes) und wurden verworfen; der Rest einer Nachricht, deren erstes Stück
@@ -550,7 +556,7 @@ braucht rund 70 Pakete je Sekunde je Client, 300 lassen Luft für Stöße.
 | deflate | 173 | permessage-deflate (seit 2h): die Aushandlung als Zeichenketten (15 Angebote, die der Server nimmt, 14, die er ablehnt, 7 Kopfzeilen, die keine Liste sind; 9 Antworten, die der Client nimmt, 15, die er ablehnt; 1152 Paare von Einstellungen, bei denen beide Seiten dieselbe Einigung sehen), die Beispiele aus RFC 7692 7.2 (BFINAL, auch mit Daten danach im selben und im nächsten Rahmen, zwei Blöcke, leere Nachricht, zwei Rahmen, ein Ping dazwischen) in Stücken von 1, 3 und 1000 Bytes, RSV-Fehler (1002) und kaputte DEFLATE-Daten (1007), 64 Ströme mit je 40 Nachrichten über alle Fenster von 8 bis 15 Bits, Stufen und mit und ohne Kontextübernahme, die Grenzen (genau `max_message` entpackt, ein Byte darüber, 1 MiB Nullen in einem und in vier Rahmen, `max_frame`, `max_fragments`, `take_inflated`); auf Loopback netio gegen sich mit mehreren Einstellungen, ein Client von Hand (die Hellos aus RFC 7692 kommen komprimiert zurück, eine kaputte Kopfzeile bekommt 400, Bomben gegen `max_message` und `bytes_per_s`, Rahmen unter der Rate, die zusammen mehr als der Eimer wachsen, `threshold`), das Wachstum je Rahmen ohne Gutschrift, `next_charged` nach jedem Rahmen einer Lieferung und das Wachstum des Rahmens über `max_message`; 33 500 Nachrichten ohne Kontextübernahme (über das Umbasieren der Positionen des Encoders hinaus) und ein Server von Hand (Antworten, die der Client ablehnt, auch ein leeres Feld; RSV1 auf einem Ping und ohne Aushandlung); `Sec-WebSocket-Extensions` in `ClientConfig::headers` |
 | sim | 226 | der Kanal auf einem simulierten Netz mit virtueller Uhr (siehe unten) |
 | reliable | 45 | der zuverlässige Teilkanal auf demselben simulierten Netz (seit U10, siehe unten) |
-| frag | 154 | unzuverlässige Nachrichten in Stücken auf demselben simulierten Netz (seit U28a, siehe unten) |
+| frag | 167 | unzuverlässige Nachrichten in Stücken auf demselben simulierten Netz (seit U28a, siehe unten) |
 | udp | 23 | Kanal über UDP auf Loopback (IPv4, IPv6): 2000 Echos bis 1200 Bytes, alle geliefert, Grenzen der Nutzlast, 12 zuverlässige Nachrichten bis 100 KB hin und zurück, 40 unzuverlässige von 1201 Bytes bis 64 KiB in Stücken hin und zurück, Trennen, Stopp des Servers (`BYE_SHUTDOWN`), Clients ohne `poll` laufen ab, `max_connections`, fremde Protokoll-Id, der statische Schlüssel (der richtige verbindet und hat ein Echo, ein anderer endet mit `ServerKey`), niemand da (`ConnectTimeout`), die Berechtigungen (192.0.2.1 und 0.0.0.0:45678 abgelehnt) |
 | wschan | 25 | Kanal über WebSocket: 2000 Echos bis 8000 Bytes in Reihenfolge, 60 KB am Stück, 12 zuverlässige Nachrichten hin und zurück, Trennen; Nachrichten in Stücken an der Grenze der Warteschlangen (`NotConnected` vor `Connected`, `Size` statt `Backlog`, die größte passende hin und zurück); 12 UDP- und 12 WebSocket-Clients an einem Server mit je 200 Echos; falscher Pfad; Berechtigungen; der WebSocket-Typ von `netchan` gegen den Echo-Server von `netio` |
 | fuzz | 10 | 2,22 Mio. Fälle mit festem Seed (siehe unten) |
