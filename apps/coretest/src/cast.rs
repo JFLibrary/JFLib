@@ -7,6 +7,7 @@
 // ranges, listings with names no repository writes, a listing that fails (gc stops instead of
 // taking every chunk), and the repair that reads a pack's end only.  Last a folder whose pack
 // folders are links to another repository's: gc never removes that repository's packs.
+// Then cas::remote's S3Store against a test server (casremt.rs).
 
 use alloc::boxed::Box;
 use alloc::collections::BTreeMap;
@@ -24,25 +25,25 @@ use plat::sync::Mutex;
 
 use crate::T;
 
-struct Rng(u64);
+pub(crate) struct Rng(pub u64);
 
 impl Rng {
-    fn next(&mut self) -> u64 {
+    pub fn next(&mut self) -> u64 {
         self.0 ^= self.0 << 13;
         self.0 ^= self.0 >> 7;
         self.0 ^= self.0 << 17;
         self.0
     }
-    fn bytes(&mut self, n: usize) -> Vec<u8> {
+    pub fn bytes(&mut self, n: usize) -> Vec<u8> {
         (0..n).map(|_| self.next() as u8).collect()
     }
 }
 
-fn tmp(name: &str) -> String {
+pub(crate) fn tmp(name: &str) -> String {
     plat::fs::join(&plat::temp_dir().unwrap_or_else(|| String::from(".")), &format!("coretest-{}-{}", name, plat::random_u64() % 1_000_000_000))
 }
 
-fn rm(dir: &str) {
+pub(crate) fn rm(dir: &str) {
     if let Some(list) = plat::fs::read_dir(dir) {
         for e in list {
             let p = plat::fs::join(dir, &e.name);
@@ -57,7 +58,7 @@ fn rm(dir: &str) {
 }
 
 /// store a byte buffer as a stream
-fn put(w: &mut cas::Writer, data: &[u8]) -> Vec<cas::ChunkId> {
+pub(crate) fn put(w: &mut cas::Writer, data: &[u8]) -> Vec<cas::ChunkId> {
     let mut pos = 0;
     let mut read = |b: &mut [u8]| {
         let n = b.len().min(data.len() - pos).min(1_000_003);
@@ -68,7 +69,7 @@ fn put(w: &mut cas::Writer, data: &[u8]) -> Vec<cas::ChunkId> {
     w.put_stream(&mut read, &|| false).map(|(ids, _)| ids).unwrap_or_default()
 }
 
-fn content(r: &Repo, ids: &[cas::ChunkId]) -> Vec<u8> {
+pub(crate) fn content(r: &Repo, ids: &[cas::ChunkId]) -> Vec<u8> {
     let mut out = Vec::new();
     for id in ids {
         out.extend(r.read_chunk(id).unwrap_or_default());
@@ -203,6 +204,8 @@ pub fn run(t: &mut T) {
     store(t, "mem", &|| Box::new(mem.clone()));
     faults(t);
     links(t);
+    // the stores on servers (cas::remote): casremt.rs
+    crate::casremt::run(t);
 }
 
 // gc of a folder repository whose data folder, or one of its pack folders, is a link to
@@ -294,24 +297,24 @@ fn chunking(t: &mut T) {
     t.check("keyed gear", other.split(&data) != a);
 }
 
-fn opts(master: [u8; 32], recovery: Option<[u8; 32]>, signer: &Keypair) -> CreateOptions {
+pub(crate) fn opts(master: [u8; 32], recovery: Option<[u8; 32]>, signer: &Keypair) -> CreateOptions {
     CreateOptions { id: String::from("repo-1"), chunk_avg: 64 * 1024, compression: Codec::Lz4, master, recovery, signer: signer.public, immutable_days: 0 }
 }
 
-fn file(name: &str, ids: &[cas::ChunkId], size: usize) -> Node {
+pub(crate) fn file(name: &str, ids: &[cas::ChunkId], size: usize) -> Node {
     Node { name: String::from(name), kind: NodeKind::File, size: size as u64, chunks: Vec::from(ids), mtime_ns: 1_700_000_000_000_000_000, ..Node::default() }
 }
 
-fn snap(id: &str, roots: Vec<Node>, imm: i64) -> Snapshot {
+pub(crate) fn snap(id: &str, roots: Vec<Node>, imm: i64) -> Snapshot {
     Snapshot { id: String::from(id), created: 1_800_000_000, job_id: String::from("job"), job_name: String::from("Job"), host: String::from("host"), roots, full: true, immutable_until: imm, ..Snapshot::default() }
 }
 
-fn dir_of(tid: cas::ChunkId) -> Node {
+pub(crate) fn dir_of(tid: cas::ChunkId) -> Node {
     Node { name: String::from("/x"), kind: NodeKind::Dir, tree: Some(tid), ..Node::default() }
 }
 
 /// a repository's life in the store mk() hands out (each call: a new handle on the same place)
-fn store(t: &mut T, tag: &str, mk: &dyn Fn() -> Box<dyn Store>) {
+pub(crate) fn store(t: &mut T, tag: &str, mk: &dyn Fn() -> Box<dyn Store>) {
     let c = |s: &str| format!("{tag}: {s}");
     let master = [1u8; 32];
     let rec_secret = [2u8; 32];

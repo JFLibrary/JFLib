@@ -570,6 +570,26 @@ pub fn unix_time_ns() -> i64 {
     }
     ts[0].wrapping_mul(1_000_000_000).wrapping_add(ts[1])
 }
+/// (Android) microseconds since boot, the time the device slept included (Bionic's
+/// CLOCK_BOOTTIME; time_us's monotonic clock stands still in deep sleep)
+#[cfg(target_os = "android")]
+pub fn boot_time_us() -> u64 {
+    #[link(name = "c")]
+    unsafe extern "C" {
+        fn clock_gettime(clock: i32, ts: *mut [i64; 2]) -> i32;
+    }
+    let mut ts = [0i64; 2];
+    // SAFETY: CLOCK_BOOTTIME (7) into a struct timespec of 16 bytes.
+    if unsafe { clock_gettime(7, &mut ts) } != 0 {
+        return time_us();
+    }
+    ts[0] as u64 * 1_000_000 + ts[1] as u64 / 1000
+}
+/// (browser) the host's performance clock, as time_us: a page has no clock of the machine's sleep
+#[cfg(target_arch = "wasm32")]
+pub fn boot_time_us() -> u64 {
+    time_us()
+}
 /// Wall-clock time from the host calendar: nanoseconds since 1970-01-01 00:00 UTC.
 #[cfg(target_arch = "wasm32")]
 pub fn unix_time_ns() -> i64 {

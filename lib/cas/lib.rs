@@ -6,6 +6,10 @@
 //   Repo::create_in(store, ..) / open_in(store, ..)   in any Store (store.rs: objects by kind
 //                                         and name, the way S3, SFTP or WebDAV keep them);
 //                                         one holder at a time (Store::lock)
+//   remote::S3Store::new(bucket, prefix)  a repository in an S3 bucket (netfs::s3), the
+//                                         layout of a folder, lock objects (remote/lock.rs)
+//   remote::DavStore::new(dav, prefix)    in a WebDAV folder (netfs::dav): files written to tmp/
+//                                         and moved into place, the server's LOCK or lock objects
 //   repo.writer() -> Writer               put(kind, bytes) / put_stream(reader) -> chunk ids,
 //                                         finish() (packs and indexes are durable);
 //                                         finish_unsaved() -> (stats, Unsaved): the same, and
@@ -45,6 +49,7 @@ extern crate alloc;
 
 pub mod chunker;
 pub mod pack;
+pub mod remote;
 pub mod snapshot;
 pub mod store;
 
@@ -285,6 +290,9 @@ pub struct Repo {
     gc_lock: RwLock<()>,
     /// a gc of this process has removed chunks: save_snapshot looks its chunks up
     swept: Mutex<bool>,
+    /// a write of repo.json reported an error: what is stored is not known (it may have gone
+    /// through), so a decision that rests on it (a snapshot's retention) reads it again first
+    cfg_unsure: Mutex<bool>,
     _lock: StoreLock,
 }
 
@@ -299,6 +307,11 @@ impl Repo {
         let store: Box<dyn Store> = Box::new(store);
         store.init()?;
         let lock = store.lock()?;
+        // (init looked before the lock: another create may have finished in between -- its
+        // repo.json is never replaced by a new key's)
+        if store.get(Kind::Config, CONFIG)?.is_some() {
+            return Err(CasError::NotEmpty);
+        }
         let repo_key: [u8; 32] = plat::random_bytes();
         let (n, w) = wrap(&o.master, AAD_MASTER, &repo_key);
         let mut keys = alloc::vec![Value::object([("kind", Value::string("master")), ("nonce", Value::string(n)), ("wrapped", Value::string(w))])];
@@ -388,7 +401,7 @@ impl Repo {
         let codec = Codec::from_name(str_of(&cfg, "compression")).unwrap_or(Codec::Lz4);
         let chunker = Chunker::new(&keys.gear, avg);
         let location = store.location();
-        let repo = Repo { store, location, cfg: Mutex::new(cfg), keys, chunker, codec, index: Mutex::new(BTreeMap::new()), gc_lock: RwLock::new(()), swept: Mutex::new(false), _lock: lock };
+        let repo = Repo { store, location, cfg: Mutex::new(cfg), keys, chunker, codec, index: Mutex::new(BTreeMap::new()), gc_lock: RwLock::new(()), swept: Mutex::new(false), cfg_unsure: Mutex::new(false), _lock: lock };
         repo.load_index()?;
         Ok(repo)
     }
@@ -447,13 +460,44 @@ impl Repo {
         self.pack_files().map_or(0, |l| l.iter().fold(0u64, |s, (_, n)| s.saturating_add(*n)))
     }
 
+    // A change of repo.json, made to what is stored: a write that reported an error may still
+    // have gone through (a store on a server, its answer lost), so the state in memory is no base
+    // to build on -- the stored one is read (its MAC checked) and changed.
     fn update_cfg(&self, f: impl FnOnce(&mut Value)) -> CasResult<()> {
         let mut cfg = self.cfg.lock();
-        let mut v = cfg.clone();
+        let stored = self.stored_cfg()?;
+        *cfg = stored.clone();
+        let mut v = stored;
         f(&mut v);
-        write_cfg(&*self.store, &mut v, &self.keys)?;
+        if let Err(e) = write_cfg(&*self.store, &mut v, &self.keys) {
+            *self.cfg_unsure.lock() = true;
+            return Err(e);
+        }
         *cfg = v;
+        *self.cfg_unsure.lock() = false;
         Ok(())
+    }
+
+    // repo.json as stored, its MAC checked
+    fn stored_cfg(&self) -> CasResult<Value> {
+        let stored = read_cfg(&*self.store)?;
+        let genuine = stored.get("mac").and_then(|m| m.as_str()).is_some_and(|m| cfg_mac(&self.keys, &stored).is_ok_and(|want| crypto::ct_eq(m.as_bytes(), want.as_bytes())));
+        if !genuine {
+            return Err(CasError::Corrupt(String::from("repo.json (its MAC)")));
+        }
+        Ok(stored)
+    }
+
+    // the retention in days a deletion goes by: after a write of repo.json that reported an
+    // error, what is stored is read again (an error then: no deletion)
+    fn retention_days(&self) -> CasResult<i64> {
+        if *self.cfg_unsure.lock() {
+            let mut cfg = self.cfg.lock();
+            let stored = self.stored_cfg()?;
+            *cfg = stored;
+            *self.cfg_unsure.lock() = false;
+        }
+        Ok(self.immutable_days() as i64)
     }
 
     /// let a passphrase open the repository (Argon2id, 64 MiB)
@@ -658,7 +702,7 @@ impl Repo {
     /// delete a snapshot (its chunks go with the next gc) -- refused while it is immutable
     pub fn delete_snapshot(&self, id: &str, now: i64) -> CasResult<()> {
         let s = self.load_snapshot(id)?;
-        let days = self.immutable_days() as i64;
+        let days = self.retention_days()?;
         let until = s.immutable_until.max(if days > 0 { s.created + days * 86_400 } else { 0 });
         if until > now {
             return Err(CasError::Immutable(until));

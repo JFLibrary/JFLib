@@ -44,28 +44,61 @@ WebDAV keep files: `get`, `get_range`, `put`, `delete`, `list`, `init` for a new
 the file system (a path of JFLib's file layer, so also `mem://` or another mount);
 `Repo::create_in(store, ..)` and `Repo::open_in(store, ..)` take any other.
 
+`cas::remote::S3Store` keeps a repository below a prefix of an S3 bucket (Amazon S3, MinIO, Ceph,
+Garage, R2 and the other services with its API), through `jflib-netfs`'s client:
+
 ```rust
-use jflib::cas::store::{Kind, Store, StoreLock};
-use jflib::cas::{CasResult, Repo, Unlock};
+use jflib::cas::remote::S3Store;
+use jflib::cas::{Repo, Unlock};
+use jflib::netfs::s3::{Bucket, Config};
 
-struct Bucket { /* a client of an object store */ }
-
-impl Store for Bucket {
-    fn location(&self) -> String { "s3://backups/office".into() }
-    fn init(&self) -> CasResult<()> { /* NotEmpty when the prefix holds anything */ }
-    fn lock(&self) -> CasResult<StoreLock> { /* a lock object; InUse while another holds it */ }
-    fn get(&self, kind: Kind, name: &str) -> CasResult<Option<Vec<u8>>> { /* GET */ }
-    fn get_range(&self, kind: Kind, name: &str, off: u64, len: usize) -> CasResult<Vec<u8>> { /* GET with Range */ }
-    fn put(&self, kind: Kind, name: &str, data: &[u8]) -> CasResult<()> { /* PUT */ }
-    fn delete(&self, kind: Kind, name: &str) -> CasResult<()> { /* DELETE */ }
-    fn list(&self, kind: Kind) -> CasResult<Vec<(String, u64)>> { /* LIST of the kind's prefix */ }
-}
-
-let repo = Repo::open_in(Bucket { /* .. */ }, Unlock::Master(&key))?;
+let bucket = Bucket::new(Config::aws("eu-central-1", "backups", creds).ok_or("region")?, client);
+let repo = Repo::open_in(S3Store::new(bucket, "office"), Unlock::Master(&key))?;
 ```
 
+The remote stores lay a repository out as `Folder` does, so a folder repository copied to a
+bucket as it is opens there, and back. Their lock is made of lock objects (`cas::remote::lock`):
+a holder writes one and lists the others twice, so of two that start at once at least one sees
+the other; a thread writes it again (every five minutes by default), and a lock object that has
+not been written for longer than its holder's lock lives (30 minutes by default; `LockTimes`
+through `with_lock_times` sets other times, up to a day) by the server's clock belongs to a
+holder that is gone (a listing without the server's time takes no lock). The name of a lock
+object carries its holder's time, so a newcomer with shorter times waits as long as the holder's
+lock lives. A holder that finds its lock object removed or stale by the server's clock, or could
+not refresh it for `lost_ms` (25 minutes by default; counting the time the machine slept, also
+with its clock set back, and a refresh that only got through after that), has lost the
+repository, and every write of its store fails from then on; a write that failed for the moment
+is only tried again while the lock is still held. A lock whose taking took that long is not
+handed out. Nothing on S3 or WebDAV can refuse the writes of a holder that froze for longer than
+the lock lives, so the lock keeps apart holders that follow it, not one that was stopped in the
+middle of a write; nor can it stop a client with a connection pool from sending a write once
+more by itself (give the stores a client without a pool). A listing is as whole as the server
+makes it: an S3 page without `KeyCount`, or one that counts less in it than S3 does, can leave
+keys out unseen, and a WebDAV answer says nothing of how many members a folder has. gc removes
+what no listed snapshot refers to, so it is only as safe as the server's listings. Another store that keeps objects by name (SFTP, a database)
+implements `Store` and can use the same lock through `LockRoom`, or keep a lock the server holds
+itself through `LockKeeper`.
+
+`cas::remote::DavStore` keeps a repository in a folder of a WebDAV server, through
+`jflib-netfs`'s `Dav`. Files go to `tmp/` first, their size is asked back and they are moved
+into place: onto a free name that is a rename on the server, atomic. `repo.json` and a snapshot
+saved again replace a file, and WebDAV removes the target of a move that overwrites first. So
+the old version is moved aside into `tmp/` first, the new one onto the free name, and the old one
+removed; a failure on the way moves the old one back. Where even that fails, the store reads the
+old version from `tmp/` and the next holder of the lock puts it back. A new version that never
+got into place is never read; a reader that finds neither looks at the place again (the
+replacement may have just finished), a delete removes the old versions aside first, and every
+removal asks the lock before it is sent. Where the
+server has locks (class 2) the repository is held by its lock on `LOCK`, renewed like the lock
+objects, which the store uses everywhere else (`DavLock::Auto`, the default). The server's lock
+and lock objects do not see each other: every holder of a repository must take it the same way,
+so a program that forces `DavLock::Objects` on a server with class 2 must do so for all of
+them.
+
 A store keeps four rules. A `put` is atomic and durable: once it returns, the whole object is
-there, also after a crash, and a failed one leaves the old object or none. A `delete` that
+there, also after a crash, and a failed one leaves the old object or none, never a part of one.
+(A store on a server cannot always tell: a write whose answer was lost on the way may have been
+carried out, so after an error the new object may be there whole as well; read it back to know.) A `delete` that
 returned stays done, and deleting what is not there is fine. `get` and `list` see every `put`
 that returned before them. And `lock` keeps every other holder out, also one in another process
 or on another machine, until its guard is dropped. Reads of chunks and the repair of a lost index
@@ -104,8 +137,9 @@ stops, with nothing removed, when the snapshots cannot be listed or one of them 
 
 ## Platforms
 
-The crate needs JFLib's platform layer for its random numbers, locks and the `Folder` store, so it
-is there on Windows, Linux, macOS, iOS and Android. In the browser `jflib` leaves it out.
+The crate needs JFLib's platform layer for its random numbers, locks and the `Folder` store, and
+its network for the remote stores, so it is there on Windows, Linux, macOS, iOS and Android. In
+the browser `jflib` leaves it out.
 
 ## How to get it
 
