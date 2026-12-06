@@ -150,6 +150,30 @@ struct Rx {
     timeout_ms: u32,
     /// the interim answers (1xx) that came
     interim: usize,
+    /// the end of quiet a wait on the stream holds now (each thing that comes moves it on), and
+    /// whether something came past it: the stream was quiet longer than its timeout, though
+    /// another thread read what came after
+    quiet_until: Option<u64>,
+    lapsed: bool,
+}
+
+/// something came for the stream at `now`: past the end of quiet its wait holds, the stream was
+/// quiet too long (lapsed); the quiet begins again from it
+fn touch(r: &mut Rx, now: u64) {
+    let (q, lapsed) = quiet_step(r.quiet_until, now, r.timeout_ms as u64 * 1000);
+    r.quiet_until = q;
+    r.lapsed |= lapsed;
+    r.at = now;
+}
+
+/// a wait's end of quiet (None: no wait) when something comes at `now` -> the next end of quiet
+/// (`timeout_us` after it) and whether it came past the one before (the quiet lapsed)
+#[doc(hidden)]
+pub fn quiet_step(quiet_until: Option<u64>, now: u64, timeout_us: u64) -> (Option<u64>, bool) {
+    match quiet_until {
+        Some(q) => (Some(now.saturating_add(timeout_us)), now > q),
+        None => (None, false),
+    }
 }
 
 struct St {
@@ -201,16 +225,16 @@ impl H2Client {
 
     /// the connection lives for requests: no error, no GOAWAY, stream ids left (a server at its
     /// limit of streams leaves it usable: open waits for one of them to end)
+    pub fn usable(&self) -> bool {
+        let st = self.st.lock();
+        st.err.is_none() && st.core.takes_requests()
+    }
+
     /// (tests) the answers (1xx and heads) that came for this connection's requests, all told,
     /// gone requests' too
     #[doc(hidden)]
     pub fn test_answers(&self) -> u64 {
         self.st.lock().answers
-    }
-
-    pub fn usable(&self) -> bool {
-        let st = self.st.lock();
-        st.err.is_none() && st.core.takes_requests()
     }
 
     /// since when no request is open on it (None: one is, or a caller holds it to open one)
@@ -264,7 +288,7 @@ impl H2Client {
                 Event::Headers { stream, fields, end } => {
                     if let Some(r) = rx.get_mut(&stream) {
                         *answers += 1;
-                        r.at = now;
+                        touch(r, now);
                         let status = pseudo(&fields, b":status").and_then(|s| s.parse().ok()).unwrap_or(0);
                         match headers_of(&fields) {
                             Some(h) => r.head = Some((status, h)),
@@ -280,7 +304,7 @@ impl H2Client {
                 }
                 Event::Data { stream, data, end } => match rx.get_mut(&stream) {
                     Some(r) => {
-                        r.at = now;
+                        touch(r, now);
                         r.data.extend(data);
                         r.end |= end;
                     }
@@ -289,7 +313,7 @@ impl H2Client {
                 },
                 Event::Trailers { stream, .. } => {
                     if let Some(r) = rx.get_mut(&stream) {
-                        r.at = now;
+                        touch(r, now);
                         r.end = true;
                     }
                 }
@@ -304,13 +328,13 @@ impl H2Client {
                             r.reset = Some(core2::PROTOCOL_ERROR);
                             core.reset(stream, core2::CANCEL);
                         } else {
-                            r.at = now;
+                            touch(r, now);
                         }
                     }
                 }
                 Event::Reset { stream, code, .. } => {
                     if let Some(r) = rx.get_mut(&stream) {
-                        r.at = now;
+                        touch(r, now);
                         r.reset = Some(code);
                     }
                 }
@@ -325,7 +349,7 @@ impl H2Client {
         for (id, r) in rx.iter_mut() {
             let p = core.pending(*id);
             if p < r.pending {
-                r.at = now;
+                touch(r, now);
             }
             r.pending = p;
         }
@@ -347,20 +371,27 @@ impl H2Client {
     /// reads the socket (one thread at a time) until done says so -> the state, done still true;
     /// TimedOut at the deadline or timeout_ms after both the call and `seen` (when the server
     /// last said something for this caller); the connection's error
-    fn wait<'a>(&'a self, deadline: Option<u64>, quiet_ms: u32, seen: &dyn Fn(&St) -> u64, done: &mut dyn FnMut(&mut St) -> bool) -> Result<MutexGuard<'a, St>, HttpError> {
+    fn wait<'a>(&'a self, deadline: Option<u64>, quiet_ms: u32, stream: Option<u32>, seen: &dyn Fn(&St) -> u64, done: &mut dyn FnMut(&mut St) -> bool) -> Result<MutexGuard<'a, St>, HttpError> {
         let start = plat::time_us();
         let mut buf = alloc::vec![0u8; 32 * 1024];
         let mut st = self.st.lock();
-        // the end of quiet that held at the last look: what the server said after it came late,
-        // though another thread read it while this one waited past its time
-        let mut quiet_was: Option<u64> = None;
+        // a wait on a stream: its quiet is the stream's to keep while another thread may read
+        // (touch) -- a fresh one here
+        if let Some(r) = stream.and_then(|id| st.rx.get_mut(&id)) {
+            r.quiet_until = None;
+            r.lapsed = false;
+        }
         loop {
             // past the deadline nothing counts as done, an answer that came late neither
             if deadline.is_some_and(|d| plat::time_us() >= d) {
                 return Err(timed_out());
             }
-            let late = quiet_was.is_some_and(|q| seen(&st) > q);
-            if !late && done(&mut st) {
+            // the stream was quiet past its time before what came now (read by another thread
+            // while this one slept): a timeout, before an answer or a later error
+            if stream.and_then(|id| st.rx.get(&id)).is_some_and(|r| r.lapsed) {
+                return Err(timed_out());
+            }
+            if done(&mut st) {
                 return Ok(st);
             }
             if let Some(e) = &st.err {
@@ -369,10 +400,12 @@ impl H2Client {
             let now = plat::time_us();
             let quiet = start.max(seen(&st)).saturating_add(quiet_ms as u64 * 1000);
             let until = deadline.map_or(quiet, |d| d.min(quiet));
-            if late || now >= until {
+            if now >= until {
                 return Err(timed_out());
             }
-            quiet_was = Some(quiet);
+            if let Some(r) = stream.and_then(|id| st.rx.get_mut(&id)) {
+                r.quiet_until = Some(quiet);
+            }
             let slice = (((until - now) / 1000).max(1) as u32).min(SLICE_MS);
             // what another thread left in the queue (its deadline came) goes out
             if !st.out.is_empty() && !st.writing {
@@ -426,7 +459,7 @@ impl H2Client {
         // (no stream will come on this connection); the lock kept from there on, so no other
         // request takes the place
         // (a wait that timed out: the same may come on a new connection, no hint to go again)
-        let mut st = self.wait(deadline, timeout_ms, &|st| st.freed_at, &mut |st| st.core.can_request() || !st.core.takes_requests()).map_err(|e| {
+        let mut st = self.wait(deadline, timeout_ms, None, &|st| st.freed_at, &mut |st| st.core.can_request() || !st.core.takes_requests()).map_err(|e| {
             let late = matches!(&e, HttpError::Net(n) if n.kind == NetErrorKind::TimedOut);
             (e, !late)
         })?;
@@ -457,7 +490,7 @@ impl H2Client {
     /// go again)
     pub fn head(&self, id: u32, deadline: Option<u64>) -> Result<(u16, Headers), (HttpError, bool)> {
         let quiet = self.timeout_of(id);
-        let (r, mut st) = match self.wait(deadline, quiet, &|st| H2Client::seen(st, id), &mut |st| st.rx.get(&id).is_none_or(|r| r.head.is_some() || r.reset.is_some())) {
+        let (r, mut st) = match self.wait(deadline, quiet, Some(id), &|st| H2Client::seen(st, id), &mut |st| st.rx.get(&id).is_none_or(|r| r.head.is_some() || r.reset.is_some())) {
             Ok(st) => (Ok(()), st),
             // the time ran out: that is the answer, a head that came after it no success
             Err(e) if matches!(&e, HttpError::Net(n) if n.kind == NetErrorKind::TimedOut) => return Err((e, false)),
@@ -488,7 +521,7 @@ impl H2Client {
         let quiet = self.timeout_of(id);
         loop {
             let (piece, end) = {
-                let mut st = self.wait(deadline, quiet, &|st| H2Client::seen(st, id), &mut |st| st.rx.get(&id).is_none_or(|r| !r.data.is_empty() || r.end || r.reset.is_some()))?;
+                let mut st = self.wait(deadline, quiet, Some(id), &|st| H2Client::seen(st, id), &mut |st| st.rx.get(&id).is_none_or(|r| !r.data.is_empty() || r.end || r.reset.is_some()))?;
                 let Some(rx) = st.rx.get_mut(&id) else { return Err(HttpError::Bad) };
                 if rx.data.is_empty() && rx.reset.is_some() && !rx.end {
                     return Err(HttpError::Bad);
@@ -519,12 +552,15 @@ impl H2Client {
     pub fn finish(&self, id: u32) {
         let mut st = self.st.lock();
         let Some(rx) = st.rx.remove(&id) else { return };
+        let now = plat::time_us();
+        // a place under the server's limit comes free only from a stream still open (one the
+        // core closed freed its place then): no wait for one is moved on by this alone
         if st.core.is_open(id) {
             st.core.reset(id, core2::CANCEL);
+            st.freed_at = now;
         }
-        st.freed_at = plat::time_us();
         if st.rx.is_empty() {
-            st.idle_from = st.freed_at;
+            st.idle_from = now;
         }
         st.core.consumed(id, rx.data.len());
         drop(self.flush(st, rx.deadline));

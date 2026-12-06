@@ -1162,7 +1162,10 @@ impl Conn {
                     if len > (self.cfg.max_field_section as u64).saturating_mul(4).saturating_add(64) {
                         return self.stream_error(id, H3_EXCESSIVE_LOAD, now);
                     }
-                    let need = h + len as usize;
+                    // (a length a 32-bit target cannot index: past any limit, the same refusal)
+                    let Some(need) = usize::try_from(len).ok().and_then(|l| l.checked_add(h)) else {
+                        return self.stream_error(id, H3_EXCESSIVE_LOAD, now);
+                    };
                     if self.streams.get(&id).is_some_and(|r| r.inbuf.len() < need) {
                         if self.fill(id, need) == 0 {
                             return self.end_of(id, now);

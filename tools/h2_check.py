@@ -271,7 +271,11 @@ def hpack_side(t, tmp):
     print("hpack: Python's hpack against netpkt::hpack, both ways")
     if not (PY / "hpack").exists():
         print("  (hpack, h2: installing from PyPI into build/py-h2)")
-        subprocess.run([sys.executable, "-m", "pip", "install", "-q", "--target", str(PY), "h2"], check=True)
+        # within its own time: past it (or failed) hpack's check fails, h2spec still runs
+        r = run([sys.executable, "-m", "pip", "install", "-q", "--target", str(PY), "h2"], timeout=300, text=True)
+        if not t.check(r.returncode == 0, "hpack: Python's hpack installed from PyPI (300 s)", f"status {r.returncode}: " + r.stderr[-300:]):
+            shutil.rmtree(PY, ignore_errors=True)
+            return
     side = tmp / "hpack_side.py"
     side.write_text(HPACK_SIDE)
     py = lambda *a: run([sys.executable, "-I", str(side), str(PY)] + list(a), timeout=120, text=True)
@@ -322,7 +326,12 @@ def h2spec_side(t, plain, tls):
         cname = f"h2check-{os.getpid()}-{name.lower()}"
         r = docker(["run", "--rm", "--name", cname, "--network", "host", H2SPEC, "-h", "127.0.0.1", "-o", "5"] + args)
         if r.returncode is None:
-            docker(["rm", "-f", cname])
+            # gone already ("No such container") is as good; a container still running would send
+            # to the server while the next variant runs: said by its name
+            rm = docker(["rm", "-f", cname])
+            if not t.check(rm.returncode == 0 or "No such container" in rm.stderr, f"h2spec {name}: its container {cname} removed after the timeout (the variants after it are not run)", f"status {rm.returncode}: " + rm.stderr[-300:]):
+                t.check(False, f"h2spec {name}: ended in time")
+                return
         summary = next((l for l in r.stdout.splitlines() if " tests, " in l), "no summary")
         failed = sorted({l.split("×", 1)[1].split(":", 1)[-1].strip() for l in r.stdout.splitlines() if "×" in l})
         print(f"  h2spec {name}: {summary}")

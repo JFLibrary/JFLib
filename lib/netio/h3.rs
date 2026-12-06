@@ -172,7 +172,8 @@ impl H3Client {
     /// processed), or the connection ended before any answer, perhaps during the body (the
     /// server may have processed it: only an idempotent request should go again).  A final
     /// head that came while the body went is the answer (Ok: head reads it), also when the body
-    /// stalled after it; when the connection ends after a 1xx the request reached the server:
+    /// stalled after it for timeout_ms -- not past the deadline, which is an error then; when
+    /// the connection ends after a 1xx the request reached the server:
     /// Err with false (a refusal is true even after a 1xx: H3_REQUEST_REJECTED means not
     /// processed)
     pub fn open(&self, fields: &[Field], body: &[u8], deadline: Option<u64>) -> Result<u64, (HttpError, bool)> {

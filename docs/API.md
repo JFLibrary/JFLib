@@ -48506,6 +48506,10 @@ runs.  Too slow for them: GOAWAY, and the connection ends.
   split (HTTP/2 lets it, for compression) joined with "; " into one where the first stood, as
   RFC 9113 8.2.3 asks before HTTP/1.1's view of them (Set-Cookie stays as many fields)
 
+- **`fn quiet_step(quiet_until: Option<u64>, now: u64, timeout_us: u64) -> (Option<u64>, bool)`**
+  a wait's end of quiet (None: no wait) when something comes at `now` -> the next end of quiet
+  (`timeout_us` after it) and whether it came past the one before (the quiet lapsed)
+
 - **`struct H2Client`**
   an HTTP/2 connection a client's requests share
 
@@ -48513,12 +48517,12 @@ runs.  Too slow for them: GOAWAY, and the connection ends.
 
 - **`fn new(s: Box<dyn Stream>, timeout_ms: u32) -> Result<Arc<H2Client>, HttpError>`**
   the connection's preface and SETTINGS go out over s; requests may follow at once
-- **`fn test_answers(&self) -> u64`**
+- **`fn usable(&self) -> bool`**
   the connection lives for requests: no error, no GOAWAY, stream ids left (a server at its
   limit of streams leaves it usable: open waits for one of them to end)
+- **`fn test_answers(&self) -> u64`**
   (tests) the answers (1xx and heads) that came for this connection's requests, all told,
   gone requests' too
-- **`fn usable(&self) -> bool`**
 - **`fn idle_since(&self) -> Option<u64>`**
   since when no request is open on it (None: one is, or a caller holds it to open one)
 - **`fn open(&self, fields: &[Field], body: &[u8], deadline: Option<u64>) -> Result<u32, (HttpError, bool)>`**
@@ -48590,11 +48594,19 @@ datagram or timer.
 - **`fn from_addr(a: &Addr, v6: bool) -> SocketAddr`**
   the address as a socket of this family takes it (an IPv6 socket: IPv4 mapped)
 
-- **`fn next_zone(zones: (u32, u32), scope: u32, taken: bool, at_peer: bool, moved: bool) -> (u32, u32)`**
-  a connection's zones (the path's, the one before a move) after a datagram from a link-local
-  address of zone `scope`: only one the connection took (`taken`: a packet of it opened) from
-  its peer's address (`at_peer`) counts; one that moved the connection to that address keeps
-  the zone before for the move's failure
+- **`struct Zones`**
+  the IPv6 zones (interfaces) of the peer's addresses: QUIC's carry none, the socket needs it for
+  a link-local one.  Each address keeps its own, so a move that fails goes back to the old
+  address with the old zone whatever came between
+
+**`impl Zones`**
+
+- **`fn new(first: u32) -> Zones`**
+- **`fn note(&mut self, from: Addr, scope: u32, proven: bool)`**
+  a datagram from `from` by zone `scope` (0: none) -- only a `proven` one counts, with a
+  packet under keys only the peer has: anybody can send the rest from any interface
+- **`fn of(&self, to: &Addr) -> u32`**
+  the zone of a datagram to `to`
 
 - **`fn out_addr(a: &Addr, v6: bool, zone: u32) -> SocketAddr`**
   where a datagram to `a` goes: from_addr, and a link-local IPv6 address (fe80::/10) with the
@@ -48729,7 +48741,8 @@ cfg.max_body; 413 past it), runs the handler and sends the answer as the stream 
   processed), or the connection ended before any answer, perhaps during the body (the
   server may have processed it: only an idempotent request should go again).  A final
   head that came while the body went is the answer (Ok: head reads it), also when the body
-  stalled after it; when the connection ends after a 1xx the request reached the server:
+  stalled after it for timeout_ms -- not past the deadline, which is an error then; when
+  the connection ends after a 1xx the request reached the server:
   Err with false (a refusal is true even after a 1xx: H3_REQUEST_REJECTED means not
   processed)
 - **`fn open_timed(&self, fields: &[Field], body: &[u8], deadline: Option<u64>, timeout_ms: u32) -> Result<u64, (HttpError, bool)>`**
@@ -59848,13 +59861,11 @@ MAX_IN_FLIGHT_PACKETS: usize = 16_384
   - `loss_time: Option<u64>`
   - `last_ack_eliciting: Option<u64>`
   - `ack_eliciting_in_flight: usize`
-  - `run: Option<(u64, u64)>` -- persistent congestion across the losses of several ACKs and timers (RFC 9002 7.6.2):
-    the first ack-eliciting packet of the current run of lost ones (its number, when it
-    went), and the lowest packet acknowledged since that is above it (it breaks the run for
-    any loss above it)
-  - `run_acked: Option<u64>`
-  - `run_rest: BTreeMap<u64, u64>` -- the run's later ack-eliciting losses (number -> send time) not acknowledged since: where
-    its first is acknowledged late, the next of them begins the run (at most MAX_LOST_TIMES)
+  - `run: BTreeMap<u64, (u64, u64)>` -- persistent congestion across the losses of several ACKs and timers (RFC 9002 7.6.2): the
+    ack-eliciting packets declared lost since the first RTT sample that may still pair with a
+    later loss (number -> send time, congestion state).  One goes when it is acknowledged
+    after all, and when a packet acknowledged above it has none in flight between the two:
+    every later loss is past that break (trim_run)
   - `acked_rec: super::Ranges` -- the packets acknowledged, as ranges, down to the lowest that may still be lost or begin a
     run: a run that begins later is broken by one acknowledged above its first packet
     before it began too
@@ -59930,10 +59941,11 @@ MAX_LOST_TIMES: usize = 4096
   too (a late acknowledgement breaks a run as well, RFC 9002 7.6.2) -- and the lowest packet
   the same ACK found lost (out of `sent` already, its run not begun yet): a run of losses is
   broken above the lowest of them, a run that begins later too
+- **`fn trim_run(&mut self)`**
+  the losses no later one can pair with go: a packet above them was acknowledged, and none
+  in flight lies between the two
 - **`fn live_run_time(&self) -> Option<u64>`**
-  when the current run of losses began, while a later loss can still extend it: unbroken,
-  or broken above packets of it still in flight (a run broken below every packet in flight
-  is over: the next loss begins another)
+  the send time of the earliest loss a later one may still pair with
 - **`fn take_late(&mut self, ranges: &[(u64, u64)]) -> Vec<u64>`**
   an ACK's ranges [low, high] -> the send times of packets among them that were declared
   lost before (taken out of lost_times: an ACK names them late); nothing of the bytes in
@@ -59943,13 +59955,12 @@ MAX_LOST_TIMES: usize = 4096
   late without it being seen (its time let go past MAX_LOST_TIMES): no run of losses
   between them is judged persistent on what is not known
 - **`fn persistent_over(&mut self, lost: &[(u64, SentPacket)], first_sample: Option<u64>, duration: u64, broken: &dyn Fn(u64, u64) -> bool) -> Option<(u64, u64)>`**
-  lost packets (of one ACK or one timer) -> persistent congestion over this and earlier
-  losses (RFC 9002 7.6): two ack-eliciting packets sent after the first RTT sample more
-  than `duration` apart, none acknowledged between them
-  -> the send times of the two that establish it.  `broken(from, to)`: a packet of any
-  space sent between the two send times was acknowledged (RFC 9002 7.6.2: across all
-  spaces) -- a run so broken begins anew at the loss after the break, so a later pair
-  may still establish it
+  lost packets (of one ACK or one timer, of one congestion state) -> persistent congestion
+  over these and the earlier losses of that state (RFC 9002 7.6): two ack-eliciting
+  packets sent after the first RTT sample more than `duration` apart, none acknowledged
+  between them -> the send times of the two that establish it.  `broken(from, to)`: a
+  packet of any space sent between the two times was acknowledged (RFC 9002 7.6.2: across
+  all spaces).  Each loss is paired with the earliest one no acknowledgement parts from it
 - **`fn on_ack(&mut self, ranges: &[(u64, u64)], ack_delay: u64, now: u64, rtt: &mut Rtt, cc_gen: u64) -> Acked`**
   an ACK frame's ranges [low, high] (highest first) -> the packets newly acknowledged, and
   the RTT sample when the largest of them is new, sent under congestion state `cc_gen` (the
@@ -59964,13 +59975,6 @@ MAX_LOST_TIMES: usize = 4096
   persistent congestion (RFC 9002 7.6): ack-eliciting packets lost over a period longer than
   (smoothed + max(4 var, 1 ms) + max_ack_delay) \* 3 with none acknowledged between them, all
   sent after the first RTT sample
-
-- **`fn persistent(lost: &[(u64, SentPacket)], acked: &super::Ranges, rtt: &Rtt, max_ack_delay: u64, broken: &dyn Fn(u64, u64) -> bool) -> Option<(u64, u64)>`**
-  as persistent_over, within one batch of losses; `acked`: the packets acknowledged, this ACK's
-  and the earlier ones still kept (Space::acked_rec) -- one between two losses breaks their run,
-  as one of another space between their send times does (`broken`), and the next run begins
-  at the loss after it
-  -> the send times of the two that establish it
 
 ### `netpkt/quic/stream.rs`
 
@@ -60152,6 +60156,8 @@ in, datagrams out, timers, streams for the program, events
   counts of a connection
   - `sent_packets: u64`
   - `recv_packets: u64`
+  - `recv_proven: u64` -- of them, those under keys only the peer has (Handshake, 1-RTT): an Initial's keys come
+    from its connection ID, which whoever saw it knows
   - `lost_packets: u64`
   - `sent_bytes: u64`
   - `recv_bytes: u64`
@@ -60272,6 +60278,8 @@ in, datagrams out, timers, streams for the program, events
 - **`fn test_evicted_span(&mut self, space: usize, lo: u64, hi: u64)`**
   (tests) a space's span of lost send times let go past its limit set, then the space's
   flight discarded as when its keys go
+- **`fn test_retire(&mut self, seq: u64)`**
+  (tests) a connection ID of the peer's retired by this side (as after a failed move)
 - **`fn test_next_pn(&self, space: usize) -> u64`**
   (tests) the next packet number of a space (0 Initial, 1 Handshake, 2 1-RTT)
 - **`fn test_key_use(&mut self, count: u64, acked: bool) -> u64`**

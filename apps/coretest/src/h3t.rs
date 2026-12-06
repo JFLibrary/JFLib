@@ -1463,6 +1463,11 @@ fn netio_part(t: &mut T) {
                     while !entered.load(core::sync::atomic::Ordering::SeqCst) && plat::time_us() - t0 < 3_000_000 {
                         plat::sleep_ms(2);
                     }
+                    // A in its handler before B goes, or this part fails (the gate is released
+                    // after it either way)
+                    if !entered.load(core::sync::atomic::Ordering::SeqCst) {
+                        return Err(netio::quic::QuicError::TimedOut);
+                    }
                     let b = c.open(true)?;
                     c.write_all(b, &headers_frame(&request("/b", "GET")))?;
                     c.finish(b)?;
@@ -1553,11 +1558,13 @@ fn netio_part(t: &mut T) {
     // 500): each piece taken begins a new wait, so the upload goes through though it takes
     // longer than timeout_ms in all
     let steady = slow_upload(&p, true);
-    t.check(&format!("h3 netio: an upload taken in pieces, each within timeout_ms, all of it past it, goes through ({:?})", steady.as_ref().map(|e| (e.0.as_ref().err().map(|x| format!("{}", x.0)), e.1, e.2))), matches!(&steady, Some((Ok(_), Some(Ok(200)), ms)) if *ms > 600));
+    t.check(&format!("h3 netio: an upload taken in pieces, each within timeout_ms, all of it past it, goes through whole ({:?})", steady.as_ref().map(|e| (e.0.as_ref().err().map(|x| format!("{}", x.0)), e.1, e.2, e.3))), matches!(&steady, Some((Ok(_), Some(Ok(200)), ms, true)) if *ms > 600));
     // a final head that came while the upload stalls (the server reads no more, the connection
     // open): after timeout_ms without progress it is the answer, not a timeout
     let stalled = slow_upload(&p, false);
-    t.check(&format!("h3 netio: a final head that came before the upload stalled for timeout_ms is the answer ({:?})", stalled.as_ref().map(|e| (e.0.as_ref().err().map(|x| format!("{}", x.0)), e.1, e.2))), matches!(&stalled, Some((Ok(_), Some(Ok(200)), _))));
+    // (the server keeps the connection open until the client's result: open ends after its
+    // timeout_ms of stall, well before any end of the peer's)
+    t.check(&format!("h3 netio: a final head that came before the upload stalled for timeout_ms is the answer, after about timeout_ms ({:?})", stalled.as_ref().map(|e| (e.0.as_ref().err().map(|x| format!("{}", x.0)), e.1, e.2))), matches!(&stalled, Some((Ok(_), Some(Ok(200)), ms, _)) if *ms < 2000));
     // the crate's Client over HTTP/3
     let mut client = netio::client::Client::new();
     let ca = p.ca.clone();
@@ -1740,9 +1747,10 @@ fn early_answer(p: &crate::tlst::Pki, answer: Vec<u8>, reject: bool) -> Option<(
 /// a request with a 48 KiB body (a client's send buffer of 8 KB) at a raw server of 8 KB stream
 /// windows: `steady`, it reads the body a window every 150 ms and then answers 200; otherwise it
 /// answers 200 after the head and reads no more (the upload stalls), the connection kept open
-/// -> (open, head, ms open took)
+/// until the client has its result -> (open, head, ms open took, steady: the server had the
+/// whole body, its DATA all of it and the stream's end)
 #[allow(clippy::type_complexity)]
-fn slow_upload(p: &crate::tlst::Pki, steady: bool) -> Option<(Result<u64, (netio::client::HttpError, bool)>, Option<Result<u16, bool>>, u64)> {
+fn slow_upload(p: &crate::tlst::Pki, steady: bool) -> Option<(Result<u64, (netio::client::HttpError, bool)>, Option<Result<u16, bool>>, u64, bool)> {
     use plat::net::{IpAddr, SocketAddr};
     let mut scfg = netio::tls::ServerConfig::new(p.server.clone());
     scfg.alpn = alloc::vec![String::from("h3")];
@@ -1751,6 +1759,8 @@ fn slow_upload(p: &crate::tlst::Pki, steady: bool) -> Option<(Result<u64, (netio
     let raw_srv = Arc::new(netio::quic::Server::bind(&SocketAddr::new(IpAddr::LOCALHOST_V4, 0), scfg, so).ok()?);
     let at = raw_srv.local_addr();
     let s2 = raw_srv.clone();
+    let (whole, done) = (Arc::new(core::sync::atomic::AtomicBool::new(false)), Arc::new(core::sync::atomic::AtomicBool::new(false)));
+    let (w2, d2) = (whole.clone(), done.clone());
     let th = plat::thread_spawn(
         256 * 1024,
         alloc::boxed::Box::new(move || {
@@ -1763,22 +1773,49 @@ fn slow_upload(p: &crate::tlst::Pki, steady: bool) -> Option<(Result<u64, (netio
                 let answer = headers_frame(&fl(&[(":status", "200")]));
                 let mut b = alloc::vec![0u8; 8192];
                 if steady {
-                    let t0 = plat::time_us();
+                    // the stream's bytes to its end: a HEADERS frame, then DATA frames whose
+                    // payloads must be the whole body
+                    let (t0, mut got, mut fin) = (plat::time_us(), Vec::new(), false);
                     loop {
                         match conn.read(id, &mut b) {
-                            Ok((_, true)) => break,
-                            Ok(_) => plat::sleep_ms(150),
+                            Ok((n, end)) => {
+                                got.extend_from_slice(&b[..n]);
+                                if end {
+                                    fin = true;
+                                    break;
+                                }
+                                plat::sleep_ms(150);
+                            }
                             Err(netio::quic::QuicError::TimedOut) if plat::time_us() - t0 < 10_000_000 => {}
                             Err(_) => break,
                         }
                     }
+                    let (mut at, mut data, mut ok) = (0usize, Vec::new(), fin);
+                    while at < got.len() && ok {
+                        let mut r = netpkt::quic::Rd::new(&got[at..]);
+                        match (r.varint(), r.varint()) {
+                            (Some(ty), Some(len)) if r.b.len() >= len as usize => {
+                                let hdr = got.len() - at - r.b.len();
+                                if ty == 0x00 {
+                                    data.extend_from_slice(&got[at + hdr..at + hdr + len as usize]);
+                                }
+                                at += hdr + len as usize;
+                            }
+                            _ => ok = false,
+                        }
+                    }
+                    w2.store(ok && data.len() == 48 << 10 && data.iter().all(|&c| c == b'u'), core::sync::atomic::Ordering::SeqCst);
                 } else {
                     // the head (and what came with it), then no more
                     let _ = conn.read(id, &mut b);
                 }
                 let _ = conn.write_all(id, &answer);
                 let _ = conn.finish(id);
-                plat::sleep_ms(if steady { 300 } else { 2500 });
+                // open until the client has its result (at most 10 s)
+                let t0 = plat::time_us();
+                while !d2.load(core::sync::atomic::Ordering::SeqCst) && plat::time_us() - t0 < 10_000_000 {
+                    plat::sleep_ms(10);
+                }
                 conn.close(h3::H3_NO_ERROR, "bye");
                 conn.wait_closed();
                 return;
@@ -1803,10 +1840,12 @@ fn slow_upload(p: &crate::tlst::Pki, steady: bool) -> Option<(Result<u64, (netio
         }
         Err(_) => None,
     };
+    // the server lets go now (also after a failure)
+    done.store(true, core::sync::atomic::Ordering::SeqCst);
     if let Some(th) = th {
         th.join();
     }
-    out
+    out.map(|(o, h, ms)| (o, h, ms, whole.load(core::sync::atomic::Ordering::SeqCst)))
 }
 
 pub fn serve(port: u16) -> i32 {

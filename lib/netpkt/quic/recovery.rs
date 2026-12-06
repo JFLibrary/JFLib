@@ -5,7 +5,7 @@
 //
 // Times are microseconds of the caller's monotonic clock.
 
-use alloc::collections::BTreeMap;
+use alloc::collections::{BTreeMap, VecDeque};
 use alloc::vec::Vec;
 
 /// the packet number spaces (RFC 9000 12.3)
@@ -75,15 +75,12 @@ pub struct Space {
     pub loss_time: Option<u64>,
     pub last_ack_eliciting: Option<u64>,
     pub ack_eliciting_in_flight: usize,
-    /// persistent congestion across the losses of several ACKs and timers (RFC 9002 7.6.2):
-    /// the first ack-eliciting packet of the current run of lost ones (its number, when it
-    /// went), and the lowest packet acknowledged since that is above it (it breaks the run for
-    /// any loss above it)
-    pub run: Option<(u64, u64)>,
-    pub run_acked: Option<u64>,
-    /// the run's later ack-eliciting losses (number -> send time) not acknowledged since: where
-    /// its first is acknowledged late, the next of them begins the run (at most MAX_LOST_TIMES)
-    pub run_rest: BTreeMap<u64, u64>,
+    /// persistent congestion across the losses of several ACKs and timers (RFC 9002 7.6.2): the
+    /// ack-eliciting packets declared lost since the first RTT sample that may still pair with a
+    /// later loss (number -> send time, congestion state).  One goes when it is acknowledged
+    /// after all, and when a packet acknowledged above it has none in flight between the two:
+    /// every later loss is past that break (trim_run)
+    pub run: BTreeMap<u64, (u64, u64)>,
     /// the packets acknowledged, as ranges, down to the lowest that may still be lost or begin a
     /// run: a run that begins later is broken by one acknowledged above its first packet
     /// before it began too
@@ -292,43 +289,38 @@ impl Space {
         for &(lo, hi) in ranges {
             self.acked_rec.insert(lo, hi.saturating_add(1));
         }
-        // the run's later losses acknowledged late are none of it any more
+        // one acknowledged after all was not lost
         for &(lo, hi) in ranges {
-            let gone: Vec<u64> = self.run_rest.range(lo..=hi).map(|(pn, _)| *pn).collect();
+            let gone: Vec<u64> = self.run.range(lo..=hi).map(|(pn, _)| *pn).collect();
             for pn in gone {
-                self.run_rest.remove(&pn);
+                self.run.remove(&pn);
             }
         }
-        if let Some((p0, _)) = self.run {
-            // the run's first packet acknowledged late: it was not lost (RFC 9002 7.6.2 counts
-            // lost packets), so the run begins at its next loss not acknowledged -- none: the
-            // next loss begins another
-            if ranges.iter().any(|r| r.0 <= p0 && p0 <= r.1) {
-                self.run = self.run_rest.pop_first();
-                self.run_acked = self.run.and_then(|(pn, _)| self.acked_above(pn));
-            } else if let Some(a) = ranges.iter().filter(|r| r.1 > p0).map(|r| r.0.max(p0 + 1)).min() {
-                self.run_acked = Some(self.run_acked.map_or(a, |r| r.min(a)));
-            }
+        // (this ACK's own losses are out of `sent` and not in `run` yet: they may pair with one
+        // there, which is trimmed once they are)
+        if lowest_lost.is_none() {
+            self.trim_run();
         }
-        // a run begins at a packet lost later (in `sent` now, or this ACK's), or is the one
-        // there is while nothing broke it (a broken one keeps its break in run_acked): what is
-        // acknowledged below all of them counts no more
-        let run_floor = self.run.filter(|_| self.run_acked.is_none()).map(|r| r.0);
-        match [self.sent.keys().next().copied(), run_floor, lowest_lost].into_iter().flatten().min() {
+        // a run begins at a packet lost later (in `sent` now, or this ACK's) or at one kept:
+        // what is acknowledged below all of them counts no more
+        match [self.sent.keys().next().copied(), self.run.keys().next().copied(), lowest_lost].into_iter().flatten().min() {
             Some(floor) => self.acked_rec.remove(0, floor),
             None => self.acked_rec = super::Ranges::new(),
         }
     }
 
-    /// when the current run of losses began, while a later loss can still extend it: unbroken,
-    /// or broken above packets of it still in flight (a run broken below every packet in flight
-    /// is over: the next loss begins another)
-    pub fn live_run_time(&self) -> Option<u64> {
-        let (p0, t0) = self.run?;
-        match self.run_acked {
-            None => Some(t0),
-            Some(a) => (a > p0.saturating_add(1) && self.sent.range(p0 + 1..a).next().is_some()).then_some(t0),
+    /// the losses no later one can pair with go: a packet above them was acknowledged, and none
+    /// in flight lies between the two
+    pub fn trim_run(&mut self) {
+        let dead: Vec<u64> = self.run.keys().copied().filter(|&pn| self.acked_above(pn).is_some_and(|a| self.sent.range(pn + 1..a).next().is_none())).collect();
+        for pn in dead {
+            self.run.remove(&pn);
         }
+    }
+
+    /// the send time of the earliest loss a later one may still pair with
+    pub fn live_run_time(&self) -> Option<u64> {
+        self.run.values().next().map(|v| v.0)
     }
 
     /// an ACK's ranges [low, high] -> the send times of packets among them that were declared
@@ -358,47 +350,45 @@ impl Space {
         l.get(l.partition_point(|r| r.1 <= pn.saturating_add(1))).map(|&(s, _)| s.max(pn + 1))
     }
 
-    /// lost packets (of one ACK or one timer) -> persistent congestion over this and earlier
-    /// losses (RFC 9002 7.6): two ack-eliciting packets sent after the first RTT sample more
-    /// than `duration` apart, none acknowledged between them
-    /// -> the send times of the two that establish it.  `broken(from, to)`: a packet of any
-    /// space sent between the two send times was acknowledged (RFC 9002 7.6.2: across all
-    /// spaces) -- a run so broken begins anew at the loss after the break, so a later pair
-    /// may still establish it
+    /// lost packets (of one ACK or one timer, of one congestion state) -> persistent congestion
+    /// over these and the earlier losses of that state (RFC 9002 7.6): two ack-eliciting
+    /// packets sent after the first RTT sample more than `duration` apart, none acknowledged
+    /// between them -> the send times of the two that establish it.  `broken(from, to)`: a
+    /// packet of any space sent between the two times was acknowledged (RFC 9002 7.6.2: across
+    /// all spaces).  Each loss is paired with the earliest one no acknowledgement parts from it
     pub fn persistent_over(&mut self, lost: &[(u64, SentPacket)], first_sample: Option<u64>, duration: u64, broken: &dyn Fn(u64, u64) -> bool) -> Option<(u64, u64)> {
         let first = first_sample?;
-        let mut el: Vec<(u64, u64)> = lost.iter().filter(|(_, p)| p.ack_eliciting && p.time > first).map(|(pn, p)| (*pn, p.time)).collect();
-        el.sort_unstable();
-        for (pn, time) in el {
-            match self.run {
-                Some((p0, t0)) if pn > p0 && self.run_acked.is_none_or(|a| a > pn) => {
-                    if broken(t0, time) {
-                        self.run = Some((pn, time));
-                        self.run_acked = self.acked_above(pn);
-                        self.run_rest.clear();
-                    } else if time.saturating_sub(t0) > duration {
-                        self.run = None;
-                        self.run_acked = None;
-                        self.run_rest.clear();
-                        return Some((t0, time));
-                    } else {
-                        // a later loss of the run: it begins the run where the first turns out
-                        // acknowledged
-                        self.run_rest.insert(pn, time);
-                        if self.run_rest.len() > MAX_LOST_TIMES {
-                            self.run_rest.pop_last();
-                        }
-                    }
-                }
-                Some((p0, _)) if pn <= p0 => {}
-                _ => {
-                    self.run = Some((pn, time));
-                    self.run_acked = self.acked_above(pn);
-                    self.run_rest.clear();
-                }
-            }
+        let mut state = None;
+        for (pn, p) in lost.iter().filter(|(_, p)| p.ack_eliciting && p.time > first) {
+            self.run.insert(*pn, (p.time, p.cc_gen));
+            state = Some(p.cc_gen);
         }
-        None
+        let state = state?;
+        // the losses not parted from the last one looked at, in order: an acknowledgement
+        // between one of them and the next parts every one before it too
+        let mut near: VecDeque<u64> = VecDeque::new();
+        let mut last = None;
+        let mut found = None;
+        for (&pn, &(time, _)) in self.run.iter().filter(|(_, v)| v.1 == state) {
+            if last.is_some_and(|l| self.acked_above(l).is_some_and(|a| a < pn)) {
+                near.clear();
+            }
+            while near.front().is_some_and(|&t| broken(t, time)) {
+                near.pop_front();
+            }
+            if let Some(&t) = near.front().filter(|&&t| time.saturating_sub(t) > duration) {
+                found = Some((t, time));
+                break;
+            }
+            near.push_back(time);
+            last = Some(pn);
+        }
+        // judged: the next ones begin anew
+        if found.is_some() {
+            self.run.retain(|_, v| v.1 != state);
+        }
+        self.trim_run();
+        found
     }
 
     /// an ACK frame's ranges [low, high] (highest first) -> the packets newly acknowledged, and
@@ -479,6 +469,8 @@ impl Space {
         // of those it let go stays (an ACK of one may have come before, unseen) until the
         // connection's floor passes it
         self.lost_times.clear();
+        // and no loss of it: none begins or ends a run
+        self.run.clear();
         core::mem::take(&mut self.sent).into_values().collect()
     }
 }
@@ -488,33 +480,4 @@ impl Space {
 /// sent after the first RTT sample
 pub fn persistent_duration(rtt: &Rtt, max_ack_delay: u64) -> u64 {
     (rtt.pto_base() + max_ack_delay) * PERSISTENT_THRESHOLD
-}
-
-/// as persistent_over, within one batch of losses; `acked`: the packets acknowledged, this ACK's
-/// and the earlier ones still kept (Space::acked_rec) -- one between two losses breaks their run,
-/// as one of another space between their send times does (`broken`), and the next run begins
-/// at the loss after it
-/// -> the send times of the two that establish it
-pub fn persistent(lost: &[(u64, SentPacket)], acked: &super::Ranges, rtt: &Rtt, max_ack_delay: u64, broken: &dyn Fn(u64, u64) -> bool) -> Option<(u64, u64)> {
-    let first_sample = rtt.first?;
-    let el: Vec<&(u64, SentPacket)> = lost.iter().filter(|(_, p)| p.ack_eliciting && p.time > first_sample).collect();
-    if el.len() < 2 {
-        return None;
-    }
-    let duration = (rtt.pto_base() + max_ack_delay) * PERSISTENT_THRESHOLD;
-    // the longest run of lost packets with no acknowledged one between them
-    let mut start = 0;
-    for i in 1..el.len() {
-        let (lo, hi) = (el[i - 1].0, el[i].0);
-        let l = &acked.list;
-        let cut = l.get(l.partition_point(|r| r.1 <= lo.saturating_add(1))).is_some_and(|&(s, _)| s.max(lo + 1) < hi) || broken(el[i - 1].1.time, el[i].1.time);
-        if cut {
-            start = i;
-            continue;
-        }
-        if el[i].1.time - el[start].1.time > duration {
-            return Some((el[start].1.time, el[i].1.time));
-        }
-    }
-    None
 }

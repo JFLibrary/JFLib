@@ -1013,6 +1013,19 @@ fn h2_fields(t: &mut T) {
     t.check("HTTPS in capitals gets the web rules (a fragment refused)", f(&[(":method", "GET"), (":scheme", "HTTPS"), (":authority", "a"), (":path", "/a#b")], Kind::Request));
     t.check("HTTPS in capitals gets the web rules (a | in :path refused)", f(&[(":method", "GET"), (":scheme", "HTTPS"), (":authority", "a"), (":path", "/a|b")], Kind::Request));
     t.eq("Http in mixed case: a percent-encoded path taken as it is", h2::check_fields(&fields(&[(":method", "GET"), (":scheme", "Http"), (":authority", "a"), (":path", "/a%7Cb")]), Kind::Request), None);
+    // a wait's quiet (10 ms) as things come for its stream while another thread reads: a 103 at
+    // 8 ms moves it on to 18, so the head at 15 is in time; a head at 15 with nothing before it,
+    // or one at 19 after the 103, came after a quiet of 10 ms (a timeout)
+    let steps = |events: &[u64]| {
+        let (mut q, mut lapsed) = (Some(10_000u64), false);
+        for &e in events {
+            let (nq, l) = netio::h2::quiet_step(q, e * 1000, 10_000);
+            q = nq;
+            lapsed |= l;
+        }
+        lapsed
+    };
+    t.check("netio h2: a wait's quiet moves on with each thing that comes (103 at 8 ms, head at 15: in time; head at 15 alone, or at 19 after the 103: lapsed)", !steps(&[8, 15]) && steps(&[15]) && steps(&[8, 19]));
     t.eq("another scheme of the right syntax (coap+tcp)", h2::check_fields(&fields(&[(":method", "GET"), (":scheme", "coap+tcp"), (":path", "/x")]), Kind::Request), None);
     // the fields Connection names go with it when HTTP/1.1's headers become HTTP/2's
     let mut hop = netio::http::Headers::new();
@@ -1594,6 +1607,48 @@ fn h2_client_waits(t: &mut T) {
                 r = h.open(&rq, &[], None);
             }
             t.check(&format!("a server of no streams: the wait for one times out without the hint to go again ({:?})", r.as_ref().err().map(|e| (format!("{}", e.0), e.1))), matches!(&r, Err((e, false)) if timed_out(e)));
+        }
+        if let Some(th) = th {
+            th.join();
+        }
+    }
+    // the same limit of 0, but the first request answered whole: its finish, while another
+    // request waits for a place, frees none (its stream closed before) and moves that wait's
+    // time on by nothing: timeout_ms (600) after it began, not after the finish 400 ms in
+    if let Some(l) = bound(t, TcpListener::bind(&local(0)).ok()) {
+        let port = l.local_addr().map_or(0, |a| a.port);
+        let th = plat::thread_spawn(64 * 1024, alloc::boxed::Box::new(move || {
+            let Ok(Some((s, _))) = l.accept_timeout(5000) else { return };
+            // SETTINGS: MAX_CONCURRENT_STREAMS 0; then, after the request came, HEADERS on
+            // stream 1 with END_STREAM and END_HEADERS: ":status 200" from HPACK's static table
+            let mut f = alloc::vec![0, 0, 6, 4, 0, 0, 0, 0, 0];
+            f.extend_from_slice(&[0, 3, 0, 0, 0, 0]);
+            let _ = s.write_all(&f);
+            let mut b = alloc::vec![0u8; 4096];
+            s.set_read_timeout(Some(2000));
+            let _ = s.read(&mut b);
+            plat::sleep_ms(50);
+            let _ = s.write_all(&[0, 0, 1, 1, 0x05, 0, 0, 0, 1, 0x88]);
+            plat::sleep_ms(2000);
+        }));
+        if let Some(h) = h2_client(t, port, 600) {
+            let rq = request_fields("GET", "http", "localhost", "/one", &Headers::new());
+            let first = h.open(&rq, &[], None).ok().and_then(|id| h.head(id, None).ok().map(|(s, _)| (id, s)));
+            let waited = first.map(|(id, status)| {
+                let h2 = h.clone();
+                let fin = plat::thread_spawn(64 * 1024, alloc::boxed::Box::new(move || {
+                    plat::sleep_ms(400);
+                    h2.finish(id);
+                }));
+                let t0 = plat::time_us();
+                let r = h.open(&rq, &[], None);
+                let ms = (plat::time_us() - t0) / 1000;
+                if let Some(th) = fin {
+                    th.join();
+                }
+                (status, matches!(&r, Err((e, _)) if timed_out(e)), ms)
+            });
+            t.check(&format!("a closed stream's finish moves no wait for a place on ({waited:?})"), matches!(waited, Some((200, true, ms)) if (500..850).contains(&ms)));
         }
         if let Some(th) = th {
             th.join();

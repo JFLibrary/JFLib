@@ -213,6 +213,8 @@ struct Kept {
     dgram_seq: u64,
     /// the datagram counted for its address's budget already
     counted: bool,
+    /// and for the path's
+    credited: bool,
 }
 
 impl Drop for OneRtt {
@@ -420,6 +422,11 @@ pub struct Conn {
     /// the peer's connection IDs we retired at or above retire_prior_to (MAX_RETIRED_SEQS of the
     /// latest): a NEW_CONNECTION_ID of one again (late, or sent again) is not taken back
     retired_seqs: VecDeque<u64>,
+    /// Retire Prior To took the peer's connection ID in use and left none to take its place: the
+    /// other IDs' retirements and ACKs go under it still (the peer takes it until it is retired,
+    /// RFC 9000 5.1.2), nothing else until a new one comes -- its own retirement then, under
+    /// that one (a packet never retires the ID it is addressed with, 19.16)
+    dcid_gone: bool,
     retire_pending: Vec<u64>,
     /// a client: the Destination Connection ID of its first Initial, and Retry's
     odcid: Vec<u8>,
@@ -518,6 +525,8 @@ pub struct Conn {
     dgram_len: u64,
     /// which datagram that is (packets kept for their keys remember theirs)
     dgram_seq: u64,
+    /// its length is in the path's budget (path.recv) already
+    dgram_credited: bool,
     close: Option<(bool, u64, u64, Vec<u8>)>,
     close_due: bool,
     new_tokens: Vec<Vec<u8>>,
@@ -532,6 +541,9 @@ pub struct Conn {
 pub struct Stats {
     pub sent_packets: u64,
     pub recv_packets: u64,
+    /// of them, those under keys only the peer has (Handshake, 1-RTT): an Initial's keys come
+    /// from its connection ID, which whoever saw it knows
+    pub recv_proven: u64,
     pub lost_packets: u64,
     pub sent_bytes: u64,
     pub recv_bytes: u64,
@@ -601,6 +613,7 @@ impl Conn {
             moving: false,
             retire_prior_to: 0,
             retired_seqs: VecDeque::new(),
+            dcid_gone: false,
             retire_pending: Vec::new(),
             odcid: Vec::new(),
             retry_scid: None,
@@ -663,6 +676,7 @@ impl Conn {
             sent_since_recv: false,
             dgram_len: 0,
             dgram_seq: 0,
+            dgram_credited: false,
             close: None,
             close_due: false,
             new_tokens: Vec::new(),
@@ -1242,6 +1256,12 @@ impl Conn {
         self.discard_flight(space);
     }
 
+    /// (tests) a connection ID of the peer's retired by this side (as after a failed move)
+    #[doc(hidden)]
+    pub fn test_retire(&mut self, seq: u64) {
+        self.retire(seq);
+    }
+
     /// (tests) the next packet number of a space (0 Initial, 1 Handshake, 2 1-RTT)
     #[doc(hidden)]
     pub fn test_next_pn(&self, space: usize) -> u64 {
@@ -1475,7 +1495,7 @@ impl Conn {
                 // a loss by the timer counts for persistent congestion as one by an ACK (of this
                 // path's congestion state)
                 let here: Vec<(u64, SentPacket)> = lost.iter().filter(|(_, p)| p.cc_gen == self.cc_gen).cloned().collect();
-                let pc = self.persistent_over(i, &here).is_some_and(|(a, b)| !self.acked_between(a, b));
+                let pc = self.persistent_over(i, &here).is_some();
                 self.prune_acked_times(None);
                 self.on_lost(i, lost, now);
                 if pc {
@@ -1509,8 +1529,9 @@ impl Conn {
         self.dgram_seq += 1;
         self.dgram_counted = false;
         // bytes from the current path count for its anti-amplification limit (RFC 8.1)
+        self.dgram_credited = false;
         if from == self.path.addr {
-            self.path.recv += datagram.len() as u64;
+            self.credit_path();
         }
         if let State::Closing(_) = self.state {
             // a CONNECTION_CLOSE again for packets that keep coming (RFC 9000 10.2.1)
@@ -1743,6 +1764,9 @@ impl Conn {
             return Ok(true);
         }
         self.stats.recv_packets += 1;
+        if matches!(kind, Kind::Handshake | Kind::Short) {
+            self.stats.recv_proven += 1;
+        }
         if !self.server && kind == Kind::Initial && !self.got_server_scid {
             self.got_server_scid = true;
             self.dcid = scid.clone();
@@ -1810,7 +1834,7 @@ impl Conn {
 
     fn keep_undecryptable(&mut self, p: &[u8], from: Addr) {
         if self.undecryptable.len() < MAX_UNDECRYPTABLE {
-            self.undecryptable.push(Kept { packet: Vec::from(p), from, dgram_len: self.dgram_len, dgram_seq: self.dgram_seq, counted: self.dgram_counted });
+            self.undecryptable.push(Kept { packet: Vec::from(p), from, dgram_len: self.dgram_len, dgram_seq: self.dgram_seq, counted: self.dgram_counted, credited: self.dgram_credited });
         }
     }
 
@@ -1824,6 +1848,20 @@ impl Conn {
         }
     }
 
+    /// the datagram recv works on came on the path in use: its length is in the path's budget
+    /// now, once (its packets kept for their keys say so too)
+    fn credit_path(&mut self) {
+        if self.dgram_credited {
+            return;
+        }
+        self.path.recv += self.dgram_len;
+        self.dgram_credited = true;
+        let seq = self.dgram_seq;
+        for k in self.undecryptable.iter_mut().filter(|k| k.dgram_seq == seq) {
+            k.credited = true;
+        }
+    }
+
     /// packets kept for keys that came now, each in its own datagram's context (its length for
     /// a move's budget, counted once), the datagram at hand's restored after
     fn retry_undecryptable(&mut self, now: u64) -> Result<(), (u64, &'static str)> {
@@ -1831,7 +1869,7 @@ impl Conn {
             return Ok(());
         }
         let list = core::mem::take(&mut self.undecryptable);
-        let at_hand = (self.dgram_len, self.dgram_seq, self.dgram_counted);
+        let at_hand = (self.dgram_len, self.dgram_seq, self.dgram_counted, self.dgram_credited);
         let mut r = Ok(());
         let mut last = None;
         for mut k in list {
@@ -1839,14 +1877,21 @@ impl Conn {
                 self.dgram_len = k.dgram_len;
                 self.dgram_seq = k.dgram_seq;
                 self.dgram_counted = k.counted;
+                self.dgram_credited = k.credited;
                 last = Some(k.dgram_seq);
             }
-            r = self.recv_packet(&mut k.packet, k.from, now).map(|_| ());
-            if r.is_err() {
-                break;
+            // one from an address the connection moved to since (the packet before it, of
+            // another datagram, did): its bytes came on that path, and count there when it opens
+            match self.recv_packet(&mut k.packet, k.from, now) {
+                Ok(true) if k.from == self.path.addr => self.credit_path(),
+                Ok(_) => {}
+                Err(e) => {
+                    r = Err(e);
+                    break;
+                }
             }
         }
-        (self.dgram_len, self.dgram_seq, self.dgram_counted) = at_hand;
+        (self.dgram_len, self.dgram_seq, self.dgram_counted, self.dgram_credited) = at_hand;
         r
     }
 
@@ -2218,11 +2263,28 @@ impl Conn {
                 if next.is_none() {
                     next = self.kept_dcid.take();
                 }
-                if let Some(n) = next {
-                    let c = self.remote_cids.iter().find(|c| c.seq == n).map(|c| c.cid.clone()).unwrap_or_default();
-                    self.dcid_seq = n;
-                    self.dcid = c;
+                match next {
+                    Some(n) => {
+                        let c = self.remote_cids.iter().find(|c| c.seq == n).map(|c| c.cid.clone()).unwrap_or_default();
+                        self.dcid_seq = n;
+                        self.dcid = c;
+                    }
+                    None => {
+                        let cur = self.dcid_seq;
+                        self.retire_pending.retain(|s| *s != cur);
+                        self.dcid_gone = true;
+                    }
                 }
+            }
+        }
+        // a new one after the one in use went: it is in use now, the one before retired under it
+        if self.dcid_gone {
+            if let Some((seq, cid)) = self.remote_cids.iter().min_by_key(|c| c.seq).map(|c| (c.seq, c.cid.clone())) {
+                let old = self.dcid_seq;
+                self.dcid_seq = seq;
+                self.dcid = cid;
+                self.dcid_gone = false;
+                self.queue_retire(old)?;
             }
         }
         // the preferred address's ID counts as one of them from its transport parameters on
@@ -2379,8 +2441,9 @@ impl Conn {
         self.start_path(from, now, false);
         // the datagram that brought the move came from the new address: it counts there, so the
         // server may answer at once (its PATH_CHALLENGE, a PATH_RESPONSE, data) within three
-        // times it (RFC 9000 9.3, 8.1)
-        self.path.recv += self.dgram_len;
+        // times it (RFC 9000 9.3, 8.1) -- counted on another path before, it was not on this one
+        self.dgram_credited = false;
+        self.credit_path();
         Ok(())
     }
 
@@ -2515,13 +2578,10 @@ impl Conn {
             }
         }
         if !r.lost.is_empty() {
-            // within the space (its packet numbers), then across all (send times): of packets
-            // of this path's congestion state only
+            // of packets of this path's congestion state only, none acknowledged between them in
+            // the space (by number) or in any (by send time)
             let here: Vec<(u64, SentPacket)> = r.lost.iter().filter(|(_, p)| p.cc_gen == self.cc_gen).cloned().collect();
-            let spans = self.evicted_spans();
-            let within = recovery::persistent(&here, &self.spaces[space].flight.acked_rec, &self.rtt, self.peer_max_ack_delay, &|a, b| acked_in(&self.acked_times, &spans, a, b));
-            let over = self.persistent_over(space, &here);
-            let pc = [within, over].into_iter().flatten().any(|(a, b)| !self.acked_between(a, b));
+            let pc = self.persistent_over(space, &here).is_some();
             let lost_from = r.lost.iter().map(|(_, p)| p.time).min();
             self.on_lost(space, r.lost, now);
             if pc {
@@ -2534,19 +2594,17 @@ impl Conn {
         Ok(())
     }
 
-    /// a packet sent strictly between the two times was acknowledged, in any space
-    fn acked_between(&self, from: u64, to: u64) -> bool {
-        acked_in(&self.acked_times, &self.evicted_spans(), from, to)
-    }
-
     /// each space's span of lost send times let go (Space::lost_unknown_between)
     fn evicted_spans(&self) -> [Option<(u64, u64)>; 3] {
         [self.spaces[0].flight.lost_evicted, self.spaces[1].flight.lost_evicted, self.spaces[2].flight.lost_evicted]
     }
 
-    /// acknowledged send times below the earliest packet in flight, the earliest start of a run a
-    /// later loss can still extend and this ACK's earliest loss count no more
+    /// acknowledged send times below the earliest packet in flight, the earliest loss a later one
+    /// may still pair with and this ACK's earliest loss count no more
     fn prune_acked_times(&mut self, lost: Option<u64>) {
+        for s in self.spaces.iter_mut() {
+            s.flight.trim_run();
+        }
         // (a space's first packet in flight is its earliest sent: numbers and times go up together)
         let floor = self.spaces.iter().flat_map(|s| [s.flight.sent.values().next().map(|p| p.time), s.flight.live_run_time()]).flatten().chain(lost).min();
         match floor {
@@ -2555,7 +2613,6 @@ impl Conn {
                 // a late ACK of a packet lost before the floor breaks nothing that counts
                 for s in self.spaces.iter_mut() {
                     s.flight.lost_times.retain(|_, t| *t >= f);
-                    s.flight.run_rest.retain(|_, t| *t >= f);
                     if s.flight.lost_evicted.is_some_and(|(_, hi)| hi < f) {
                         s.flight.lost_evicted = None;
                     }
@@ -2565,7 +2622,6 @@ impl Conn {
                 self.acked_times = Ranges::new();
                 for s in self.spaces.iter_mut() {
                     s.flight.lost_times.clear();
-                    s.flight.run_rest.clear();
                     s.flight.lost_evicted = None;
                 }
             }
@@ -3625,6 +3681,18 @@ impl Conn {
                     false
                 }
             }};
+        }
+        // no connection ID of the peer's to use: the other IDs' retirements alone (an ACK
+        // besides), under the one Retire Prior To took -- nothing else goes with it until a new
+        // one comes
+        if self.dcid_gone {
+            while let Some(&seq) = self.retire_pending.first() {
+                if !put!(Frame::RetireConnectionId(seq), Sent::RetireConnectionId(seq)) {
+                    break;
+                }
+                self.retire_pending.remove(0);
+            }
+            return;
         }
         if one_rtt && self.server && self.handshake_done_pending {
             if put!(Frame::HandshakeDone, Sent::HandshakeDone) {

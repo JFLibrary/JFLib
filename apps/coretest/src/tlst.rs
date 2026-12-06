@@ -75,6 +75,7 @@ pub fn run(t: &mut T) {
     answers_of_two_readers(t);
     writer_results_apart(t);
     writer_carried_by_another(t);
+    writers_sealed_together(t);
     server_records(t);
     client_extensions(t);
     https(t);
@@ -422,10 +423,10 @@ fn writer_results_apart(t: &mut T) {
 /// write is held (no later write of B's records waited for); C seals meanwhile, B lets through
 /// and is done, C's write fails -- the peer has A's bytes, then B's
 fn writer_carried_by_another(t: &mut T) {
-    use core::sync::atomic::{AtomicBool, AtomicU32, Ordering::SeqCst};
+    use core::sync::atomic::Ordering::SeqCst;
     let p = pki(56);
     let (addr, th, got) = reading_server(&p);
-    let gate = Arc::new(SeqGateState { armed: AtomicBool::new(false), writes: AtomicU32::new(0), entered: [AtomicBool::new(false), AtomicBool::new(false)], open: [AtomicBool::new(false), AtomicBool::new(false)], lens: plat::sync::Mutex::new(Vec::new()) });
+    let gate = SeqGateState::new(2);
     let ccfg = ClientConfig::new(Trust::Anchors(alloc::vec![p.ca.clone()]), "localhost");
     let c = TcpStream::connect(&addr, 2000).ok().and_then(|tcp| {
         tcp.set_read_timeout(Some(5000));
@@ -477,15 +478,96 @@ fn writer_carried_by_another(t: &mut T) {
     t.check(&format!("writers in turn: A done while B's own write is held, B done, C an error, the peer has A's then B's bytes (steps {first} {b_sealed} {second} {c_sealed}, A early {a_early}; A {a:?}, B {b:?}, C {cr:?}, {} bytes; calls {lens:?})", peer.len()), first && b_sealed && second && c_sealed && a_early && a == Some(true) && b == Some(true) && cr == Some(false) && peer == want && calls);
 }
 
-/// what SeqGate's writes wait for: the first two each until its `open`, saying so in `entered`;
+/// Z's write held; A seals and waits, then B seals and waits: whichever of the two writes next, the
+/// call holds A's records alone (Z done meanwhile), and A is done once they went, while B's are
+/// held or fail in the call after -- A succeeds, B has the outcome of its own records
+fn writers_sealed_together(t: &mut T) {
+    use core::sync::atomic::Ordering::SeqCst;
+    let p = pki(57);
+    for fail in [false, true] {
+        let mut bad = Vec::new();
+        // (several times: A or B may be the one to write A's records)
+        for round in 0..6 {
+            let (addr, th, got) = reading_server(&p);
+            let gate = SeqGateState::new(if fail { 2 } else { 3 });
+            let ccfg = ClientConfig::new(Trust::Anchors(alloc::vec![p.ca.clone()]), "localhost");
+            let c = TcpStream::connect(&addr, 2000).ok().and_then(|tcp| {
+                tcp.set_read_timeout(Some(5000));
+                tls::connect(Box::new(SeqGate { tcp, s: gate.clone() }), ccfg).ok()
+            });
+            let Some(c) = c else {
+                th.join();
+                bad.push(format!("{round}: no handshake"));
+                continue;
+            };
+            gate.armed.store(true, SeqCst);
+            let c = Arc::new(c);
+            let wait = |f: &dyn Fn() -> bool| {
+                let t0 = plat::time_us();
+                while !f() && plat::time_us() - t0 < 5_000_000 {
+                    plat::sleep_ms(1);
+                }
+                f()
+            };
+            let write = |data: Vec<u8>| {
+                let (cc, r) = (c.clone(), Arc::new(plat::sync::Mutex::new(None)));
+                let r2 = r.clone();
+                (plat::thread_spawn(0, Box::new(move || *r2.lock() = Some(cc.write_all(&data).is_ok()))), r)
+            };
+            let (tz, rz) = write(alloc::vec![0x5au8; 100]);
+            let z_held = wait(&|| gate.entered[0].load(SeqCst));
+            let (ta, ra) = write(alloc::vec![0x41u8; 4096]);
+            let a_sealed = wait(&|| c.test_unsent() >= 4096);
+            let a_len = c.test_unsent();
+            let (tb, rb) = write(alloc::vec![0x42u8; 100]);
+            let b_sealed = wait(&|| c.test_unsent() > a_len);
+            gate.open[0].store(true, SeqCst);
+            // the call with A's records held: Z's are through, Z is done
+            let a_held = wait(&|| gate.entered[1].load(SeqCst));
+            let z_done = wait(&|| rz.lock().is_some());
+            gate.open[1].store(true, SeqCst);
+            // the call with B's held (or failed): A's are through, A is done
+            let b_held = fail || wait(&|| gate.entered[2].load(SeqCst));
+            let a_done = wait(&|| ra.lock().is_some());
+            gate.open[2].store(true, SeqCst);
+            for th in [tz, ta, tb].into_iter().flatten() {
+                th.join();
+            }
+            c.shutdown();
+            th.join();
+            let results = (*rz.lock(), *ra.lock(), *rb.lock());
+            let mut want = alloc::vec![0x5au8; 100];
+            want.extend_from_slice(&[0x41u8; 4096]);
+            if !fail {
+                want.extend_from_slice(&[0x42u8; 100]);
+            }
+            let lens = gate.lens.lock().clone();
+            let calls = lens.len() >= 3 && (101..200).contains(&lens[0]) && lens[1] == a_len && (101..200).contains(&lens[2]);
+            let peer = got.lock().clone();
+            if !(z_held && a_sealed && b_sealed && a_held && z_done && b_held && a_done && calls && results == (Some(true), Some(true), Some(!fail)) && peer == want) {
+                bad.push(format!("{round}: steps {z_held} {a_sealed} {b_sealed} {a_held} {z_done} {b_held} {a_done}, calls {lens:?} (A's {a_len}), results {results:?}, peer {} bytes", peer.len()));
+            }
+        }
+        t.check(&format!("writers sealed together, B's records {}: each call holds one writer's, A is done with its own ({bad:?})", if fail { "failing" } else { "held" }), bad.is_empty());
+    }
+}
+
+/// what SeqGate's writes wait for: the first `gates` each until its `open`, saying so in `entered`;
 /// every later one fails
 struct SeqGateState {
+    gates: usize,
     armed: core::sync::atomic::AtomicBool,
     writes: core::sync::atomic::AtomicU32,
-    entered: [core::sync::atomic::AtomicBool; 2],
-    open: [core::sync::atomic::AtomicBool; 2],
+    entered: [core::sync::atomic::AtomicBool; 3],
+    open: [core::sync::atomic::AtomicBool; 3],
     /// the length of each call once armed (the failed ones too)
     lens: plat::sync::Mutex<Vec<usize>>,
+}
+
+impl SeqGateState {
+    fn new(gates: usize) -> Arc<SeqGateState> {
+        Arc::new(SeqGateState { gates, armed: Default::default(), writes: Default::default(), entered: Default::default(), open: Default::default(), lens: plat::sync::Mutex::new(Vec::new()) })
+    }
 }
 
 struct SeqGate {
@@ -502,7 +584,7 @@ impl Stream for SeqGate {
         if self.s.armed.load(SeqCst) {
             self.s.lens.lock().push(buf.len());
             let k = self.s.writes.fetch_add(1, SeqCst) as usize;
-            if k >= 2 {
+            if k >= self.s.gates {
                 return Err(plat::net::NetError::new(plat::net::NetErrorKind::Reset, 0));
             }
             self.s.entered[k].store(true, SeqCst);

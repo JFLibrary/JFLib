@@ -38,6 +38,7 @@
 // max_early_data_size is 0xffffffff, taken only with the same transport parameters and
 // application settings as the ticket's; an alert ends the handshake as QUIC's CRYPTO_ERROR.
 
+use alloc::collections::VecDeque;
 use alloc::string::String;
 use alloc::vec::Vec;
 
@@ -390,9 +391,10 @@ pub struct Conn {
     /// far the transport took them (its writes that went)
     taken: u64,
     sent_ok: u64,
-    /// TlsStream: the writers whose records are sealed and whose send is not over (one that
-    /// finds its records gone and another still to come leaves the rest to that one)
-    pub(crate) writers: u32,
+    /// TlsStream: where the records of each writer whose send is not over end, and whether a
+    /// thread writes to the transport now
+    ends: VecDeque<u64>,
+    pub(crate) writing: bool,
     plain: Vec<u8>,
     rd: Option<Cipher>,
     wr: Option<Cipher>,
@@ -544,7 +546,8 @@ impl Conn {
             owed: None,
             taken: 0,
             sent_ok: 0,
-            writers: 0,
+            ends: VecDeque::new(),
+            writing: false,
             plain: Vec::new(),
             rd: None,
             wr: None,
@@ -833,8 +836,27 @@ impl Conn {
         self.taken
     }
 
-    pub(crate) fn sealed_end(&self) -> u64 {
-        self.taken + self.out.len() as u64
+    /// a writer sealed its records -> where they end (writer_done when its send is over)
+    pub(crate) fn writer_sealed(&mut self) -> u64 {
+        let end = self.taken + self.out.len() as u64;
+        self.ends.push_back(end);
+        end
+    }
+
+    pub(crate) fn writer_done(&mut self, end: u64) {
+        if let Some(i) = self.ends.iter().position(|e| *e == end) {
+            self.ends.remove(i);
+        }
+    }
+
+    /// a writer's records are sealed and have not gone yet
+    pub(crate) fn writer_to_come(&self) -> bool {
+        self.ends.iter().any(|e| *e > self.sent_ok)
+    }
+
+    /// what is sealed up to where the next writer's records end (all of it behind the last's)
+    pub(crate) fn next_writer_end(&self) -> usize {
+        self.ends.iter().find(|e| **e > self.taken).map_or(self.out.len(), |e| ((*e - self.taken) as usize).min(self.out.len()))
     }
 
     /// the transport took the stream's bytes up to `upto` (a write that went)
@@ -865,7 +887,8 @@ impl Conn {
     pub(crate) fn take_front(&mut self, n: usize) -> Vec<u8> {
         let n = n.min(self.out.len());
         let rest = self.out.split_off(n);
-        self.owed = None;
+        // what of the owed range is left moves up with the rest
+        self.owed = self.owed.filter(|o| o.1 > n).map(|(from, to)| (from.saturating_sub(n), to - n));
         self.taken += n as u64;
         core::mem::replace(&mut self.out, rest)
     }

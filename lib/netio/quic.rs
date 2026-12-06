@@ -108,19 +108,41 @@ pub fn from_addr(a: &Addr, v6: bool) -> SocketAddr {
     }
 }
 
-/// a connection's zones (the path's, the one before a move) after a datagram from a link-local
-/// address of zone `scope`: only one the connection took (`taken`: a packet of it opened) from
-/// its peer's address (`at_peer`) counts; one that moved the connection to that address keeps
-/// the zone before for the move's failure
+/// the addresses of the peer's whose zone a connection keeps
+const MAX_ZONES: usize = 8;
+
+/// the IPv6 zones (interfaces) of the peer's addresses: QUIC's carry none, the socket needs it for
+/// a link-local one.  Each address keeps its own, so a move that fails goes back to the old
+/// address with the old zone whatever came between
 #[doc(hidden)]
-pub fn next_zone(zones: (u32, u32), scope: u32, taken: bool, at_peer: bool, moved: bool) -> (u32, u32) {
-    if scope == 0 || !taken || !at_peer {
-        return zones;
+pub struct Zones {
+    /// the zone connected to, or the client's first datagram came with: an address not seen yet
+    first: u32,
+    /// the latest last
+    list: Vec<(Addr, u32)>,
+}
+
+impl Zones {
+    pub fn new(first: u32) -> Zones {
+        Zones { first, list: Vec::new() }
     }
-    if moved {
-        (scope, zones.0)
-    } else {
-        (scope, zones.1)
+
+    /// a datagram from `from` by zone `scope` (0: none) -- only a `proven` one counts, with a
+    /// packet under keys only the peer has: anybody can send the rest from any interface
+    pub fn note(&mut self, from: Addr, scope: u32, proven: bool) {
+        if scope == 0 || !proven {
+            return;
+        }
+        self.list.retain(|z| z.0 != from);
+        if self.list.len() >= MAX_ZONES {
+            self.list.remove(0);
+        }
+        self.list.push((from, scope));
+    }
+
+    /// the zone of a datagram to `to`
+    pub fn of(&self, to: &Addr) -> u32 {
+        self.list.iter().find(|z| z.0 == *to).map_or(self.first, |z| z.1)
     }
 }
 
@@ -202,6 +224,7 @@ pub(crate) struct St<P> {
     /// (tests) a client's moves decided so far: validated (Event::Migrated), failed back
     /// (Event::PathFailed)
     moves: (u32, u32),
+    zones: Zones,
 }
 
 /// the aborted streams a connection remembers for flush
@@ -235,21 +258,14 @@ pub(crate) struct Inner<P> {
     /// and the one again if the move fails
     old_sock: Mutex<Option<Arc<UdpSocket>>>,
     v6: bool,
-    /// the IPv6 zone of the peer's link-local address on the path in use (the one connected to,
-    /// or the client's datagrams came with: next_zone), and on the path before a move (back
-    /// with it when the move fails)
-    zone_before: core::sync::atomic::AtomicU32,
-    /// the IPv6 zone of the peer's link-local address (the one connected to, or the client's
-    /// datagrams came with): out_addr puts it back
-    zone: core::sync::atomic::AtomicU32,
     stop: AtomicBool,
     pub(crate) timeout_ms: u32,
 }
 
 impl<P: Proto> Inner<P> {
     fn new(conn: P, sock: Arc<UdpSocket>, v6: bool, zone: u32, timeout_ms: u32) -> Arc<Inner<P>> {
-        let st = St { conn, opened: VecDeque::new(), closed: None, connected: false, tokens: Vec::new(), cids_new: Vec::new(), cids_gone: Vec::new(), out: alloc::vec![0u8; 1500], aborted: VecDeque::new(), max_aborted: MAX_ABORTED, forgot: Default::default(), moves: (0, 0) };
-        Arc::new(Inner { st: Mutex::new(st), cv: Condvar::new(), sock: Mutex::new(Some(sock)), old_sock: Mutex::new(None), v6, zone: core::sync::atomic::AtomicU32::new(zone), zone_before: core::sync::atomic::AtomicU32::new(zone), stop: AtomicBool::new(false), timeout_ms })
+        let st = St { conn, opened: VecDeque::new(), closed: None, connected: false, tokens: Vec::new(), cids_new: Vec::new(), cids_gone: Vec::new(), out: alloc::vec![0u8; 1500], aborted: VecDeque::new(), max_aborted: MAX_ABORTED, forgot: Default::default(), moves: (0, 0), zones: Zones::new(zone) };
+        Arc::new(Inner { st: Mutex::new(st), cv: Condvar::new(), sock: Mutex::new(Some(sock)), old_sock: Mutex::new(None), v6, stop: AtomicBool::new(false), timeout_ms })
     }
 
     /// sends what the connection has, takes its events
@@ -262,7 +278,7 @@ impl<P: Proto> Inner<P> {
         let mut out = core::mem::take(&mut st.out);
         while let Some((n, to)) = st.conn.send(&mut out, t) {
             if let Some(s) = &sock {
-                let _ = s.send_to(&out[..n], &out_addr(&to, self.v6, self.zone.load(Ordering::Relaxed)));
+                let _ = s.send_to(&out[..n], &out_addr(&to, self.v6, st.zones.of(&to)));
             }
         }
         st.out = out;
@@ -296,8 +312,6 @@ impl<P: Proto> Inner<P> {
                 }
                 Event::PathFailed(_) => {
                     st.moves.1 += 1;
-                    // back on the old path, with its zone
-                    self.zone.store(self.zone_before.load(Ordering::Relaxed), Ordering::Relaxed);
                     if let Some(old) = self.old_sock.lock().take() {
                         *self.sock.lock() = Some(old);
                     }
@@ -323,15 +337,10 @@ impl<P: Proto> Inner<P> {
 
     fn recv(&self, d: &mut [u8], from: &SocketAddr) {
         let mut st = self.st.lock();
-        let (seen, peer) = (st.conn.conn().stats().recv_packets, st.conn.conn().peer());
+        let seen = st.conn.conn().stats().recv_proven;
         st.conn.recv(d, to_addr(from), now());
-        // the zone a datagram came with counts only when the connection took it (a packet of it
-        // opened) from its peer's address: a forged one through another interface moves nothing
-        let c = st.conn.conn();
-        let zones = (self.zone.load(Ordering::Relaxed), self.zone_before.load(Ordering::Relaxed));
-        let (z, before) = next_zone(zones, from.scope, c.stats().recv_packets > seen, c.peer() == to_addr(from), c.peer() != peer);
-        self.zone.store(z, Ordering::Relaxed);
-        self.zone_before.store(before, Ordering::Relaxed);
+        let proven = st.conn.conn().stats().recv_proven > seen;
+        st.zones.note(to_addr(from), from.scope, proven);
         self.pump(&mut st);
         // stream data and acknowledgments wake the calls that wait
         self.cv.notify_all();

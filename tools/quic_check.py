@@ -103,23 +103,38 @@ def start(args, ready="ready", wait=20):
     return None, None
 
 
-def lines_until(p, done, secs):
-    """p's stdout lines until done(all read so far) or `secs` pass -> what was read (a reader thread
-    of its own: readline does not wait past the time; a line it reads later is lost, which a
-    check after the deadline does not need)"""
-    got, ready = [], threading.Event()
+class Output:
+    """p's stdout from now to its end, read by one thread (no line is lost between two readers)"""
 
-    def read():
-        for line in iter(p.stdout.readline, ""):
-            got.append(line)
-            if done("".join(got)):
-                ready.set()
-                return
-        ready.set()
+    def __init__(self, p):
+        self.p, self.got, self.more = p, [], threading.Condition()
+        self.th = threading.Thread(target=self.read, daemon=True)
+        self.th.start()
 
-    threading.Thread(target=read, daemon=True).start()
-    ready.wait(secs)
-    return "".join(got)
+    def read(self):
+        for line in iter(self.p.stdout.readline, ""):
+            with self.more:
+                self.got.append(line)
+                self.more.notify_all()
+
+    def text(self):
+        with self.more:
+            return "".join(self.got)
+
+    def until(self, done, secs):
+        """waits for done(all read so far), at most `secs` -> whether it came"""
+        end = time.monotonic() + secs
+        with self.more:
+            while not done("".join(self.got)):
+                left = end - time.monotonic()
+                if left <= 0 or not self.more.wait(left):
+                    return done("".join(self.got))
+            return True
+
+    def rest(self):
+        """all of it once the process ended (stopped before this is called)"""
+        self.th.join(10)
+        return self.text()
 
 
 def stop(p):
@@ -205,6 +220,9 @@ class EncCount:
         self.e, self.qp, self.buf = e, qp, b""
 
     def feed_decoder(self, data):
+        # pylsqpack first: an instruction it refuses (an acknowledgement of no open section, RFC
+        # 9204 4.4.1) raises here and is not counted
+        result = self.e.feed_decoder(data)
         self.buf += data
         while self.buf:
             b = self.buf[0]
@@ -224,7 +242,7 @@ class EncCount:
                 # the last answer's line counts too
                 print("qpack", self.qp[0], self.qp[1], flush=True)
             self.buf = self.buf[i:]
-        return self.e.feed_decoder(data)
+        return result
 
     def __getattr__(self, n):
         return getattr(self.e, n)
@@ -610,16 +628,17 @@ def h3_side(t, tmp):
             return
     srv, port = start([sys.executable, "-I", str(side), str(PY), "server", "PORT", str(tmp / "pki" / "server.pem"), str(tmp / "pki" / "server.key"), "h3"])
     if t.check(srv is not None, "aioquic's HTTP/3 server starts"):
+        output = Output(srv)
         try:
             r = subprocess.run([str(CORETEST), "--h3-client", f"https://localhost:{port}/2000000", "/0", "/777", "--ca", str(tmp / "pki" / "ca.pem")], capture_output=True, text=True, timeout=120)
             got_all(t, "netio's HTTP/3 client at aioquic: 2 MB, an empty body, 777 B", r, ["/2000000", "/0", "/777"])
             t.check(r.stdout.count("status 200") == 3, "netio's HTTP/3 client at aioquic: status 200 each time", r.stdout[-300:])
             # the server's lines (after each answer, and as acknowledgements come) until one shows
             # an acknowledgement of netio's, within 5 s, before it stops
-            said = lines_until(srv, lambda text: qpack_into_netio(text), 5)
+            output.until(qpack_into_netio, 5)
         finally:
             stop(srv)
-        said += srv.stdout.read() if srv and srv.stdout else ""
+        said = output.rest()
         t.check(qpack_into_netio(said), "netio's HTTP/3 client at aioquic: the answers use the dynamic table netio's client offers (acknowledged)", said[-300:])
 
 
