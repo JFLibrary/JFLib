@@ -884,12 +884,14 @@ struct Wrapped {
     in_delete: Arc<AtomicBool>,
     // (set by a read of a snapshot: a deletion has loaded the one it deletes)
     read_snap: Arc<AtomicBool>,
+    // (set by a read of repo.json: a change of it holds the lock of repo.json)
+    read_cfg: Arc<AtomicBool>,
 }
 
 impl Wrapped {
     fn new(inner: S3Store, skip_init: bool) -> Wrapped {
         let f = || Arc::new(AtomicBool::new(false));
-        Wrapped { inner, skip_init, lose_cfg_answer: f(), hold_cfg: f(), in_cfg: f(), hold_delete: f(), in_delete: f(), read_snap: f() }
+        Wrapped { inner, skip_init, lose_cfg_answer: f(), hold_cfg: f(), in_cfg: f(), hold_delete: f(), in_delete: f(), read_snap: f(), read_cfg: f() }
     }
 }
 
@@ -905,8 +907,10 @@ impl Store for Wrapped {
     }
     fn get(&self, kind: Kind, name: &str) -> CasResult<Option<Vec<u8>>> {
         let r = self.inner.get(kind, name);
-        if kind == Kind::Snapshot {
-            self.read_snap.store(true, Ordering::SeqCst);
+        match kind {
+            Kind::Snapshot => self.read_snap.store(true, Ordering::SeqCst),
+            Kind::Config => self.read_cfg.store(true, Ordering::SeqCst),
+            _ => {}
         }
         r
     }
@@ -1033,7 +1037,7 @@ fn retention_race(t: &mut T, srv: &S3Srv, signer: &Keypair, master: [u8; 32]) {
     let made = Repo::create_in(s3(srv, p), &opts(master, None, signer)).is_ok_and(|r| r.save_snapshot(&snap("r1", alloc::vec![], 0), signer).is_ok());
     let w = Wrapped::new(s3(srv, p), false);
     let (lose, hold, inside) = (w.lose_cfg_answer.clone(), w.hold_cfg.clone(), w.in_cfg.clone());
-    let (hold_d, in_d, read_snap) = (w.hold_delete.clone(), w.in_delete.clone(), w.read_snap.clone());
+    let (hold_d, in_d, read_snap, read_cfg) = (w.hold_delete.clone(), w.in_delete.clone(), w.read_snap.clone(), w.read_cfg.clone());
     let Ok(repo) = Repo::open_in(w, Unlock::Master(&master)).map(Arc::new) else {
         t.check("s3 faults: retention race: open through the wrapper", false);
         return;
@@ -1075,10 +1079,22 @@ fn retention_race(t: &mut T, srv: &S3Srv, signer: &Keypair, master: [u8; 32]) {
     let (r3, out3) = (repo.clone(), deleted2.clone());
     let delete = plat::thread_spawn(256 * 1024, Box::new(move || *out3.lock() = Some(r3.delete_snapshot("r2", 1_800_000_000 + 40 * 86_400))));
     let deleting = until(&in_d);
-    let (r4, out4) = (repo.clone(), raised2.clone());
-    let raise = plat::thread_spawn(256 * 1024, Box::new(move || *out4.lock() = Some(r4.set_immutable_days(60))));
-    plat::sleep_ms(300);
-    let raised_meanwhile = raised2.lock().is_some() || srv.object(&config) != before;
+    read_cfg.store(false, Ordering::SeqCst);
+    let raise_go = Arc::new(AtomicBool::new(false));
+    let (r4, out4, go4) = (repo.clone(), raised2.clone(), raise_go.clone());
+    let raise = plat::thread_spawn(
+        256 * 1024,
+        Box::new(move || {
+            go4.store(true, Ordering::SeqCst);
+            *out4.lock() = Some(r4.set_immutable_days(60));
+        }),
+    );
+    // (the raise has started: its next step is the lock of repo.json, its first under it the
+    // read of repo.json -- which it must not reach while the DELETE is held; no start within the
+    // wait: the DELETE is let go for the join, and the check fails)
+    let raising = until(&raise_go);
+    plat::sleep_ms(200);
+    let raised_meanwhile = raised2.lock().is_some() || read_cfg.load(Ordering::SeqCst) || srv.object(&config) != before;
     hold_d.store(false, Ordering::SeqCst);
     let started = delete.is_some() && raise.is_some();
     for th in [delete, raise].into_iter().flatten() {
@@ -1086,5 +1102,5 @@ fn retention_race(t: &mut T, srv: &S3Srv, signer: &Keypair, master: [u8; 32]) {
     }
     let deleted = deleted2.lock().take();
     let raised = raised2.lock().take();
-    t.check(&format!("s3 faults: a raise while a deletion is on its way waits for the delete ({:?}, {:?}, raised meanwhile {})", deleted, raised, raised_meanwhile), deletable && deleting && started && !raised_meanwhile && matches!(deleted, Some(Ok(()))) && matches!(raised, Some(Ok(()))) && repo.immutable_days() == 60);
+    t.check(&format!("s3 faults: a raise while a deletion is on its way waits for the delete ({:?}, {:?}, raised meanwhile {})", deleted, raised, raised_meanwhile), deletable && deleting && raising && started && !raised_meanwhile && matches!(deleted, Some(Ok(()))) && matches!(raised, Some(Ok(()))) && repo.immutable_days() == 60);
 }

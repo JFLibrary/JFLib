@@ -90,8 +90,9 @@ const TMP_STALE_S: i64 = 86_400;
 const ASIDE: &str = ".old.";
 
 /// A file of tmp/ this store makes, as (the object's file name, whether an old version moved
-/// aside): an upload `<leaf>.<suffix>` or `<leaf>.old.<suffix>`, `leaf` an object's file name
-/// (repo.json, <pack>.pack, <pack>.idx, <id>.snap) and the suffix tmp_suffix's (24 hex digits).
+/// aside): an upload `<leaf>.<suffix>`, `leaf` an object's file name (repo.json, <pack>.pack,
+/// <pack>.idx, <id>.snap), or an old version `<leaf>.old.<suffix>` of repo.json or a snapshot,
+/// the suffix tmp_suffix's (24 hex digits).
 /// Anything else in tmp/ is not this store's: never removed, and a place that holds it is no
 /// place for a new repository.
 fn tmp_name(name: &str) -> Option<(&str, bool)> {
@@ -103,8 +104,11 @@ fn tmp_name(name: &str) -> Option<(&str, bool)> {
         Some(l) => (l, true),
         None => (head, false),
     };
+    // (old versions are set aside of repo.json and snapshots only: a pack or index aside is
+    // nothing this store makes)
     let object = [(Kind::Config, ".json"), (Kind::Pack, ".pack"), (Kind::Index, ".idx"), (Kind::Snapshot, ".snap")]
         .iter()
+        .filter(|(k, _)| !aside || matches!(k, Kind::Config | Kind::Snapshot))
         .any(|(k, end)| leaf.strip_suffix(end).is_some_and(|stem| object_path(*k, stem).is_ok_and(|p| p.rsplit('/').next() == Some(leaf))));
     object.then_some((leaf, aside))
 }

@@ -475,8 +475,9 @@ impl Bucket {
             out.objects.push(o);
         }
         for p in page.prefixes {
-            // (one level below the prefix: the delimiter at the end and nowhere before it)
-            let ok = p.strip_prefix(prefix).is_some_and(|rest| delimiter.is_some_and(|d| !d.is_empty() && rest.strip_suffix(d).is_some_and(|r| !r.is_empty() && !r.contains(d))));
+            // (one level below the prefix: the delimiter at the end and nowhere before it -- also
+            // right after the prefix, "reports//" for the key "reports//a")
+            let ok = p.strip_prefix(prefix).is_some_and(|rest| delimiter.is_some_and(|d| !d.is_empty() && rest.strip_suffix(d).is_some_and(|r| !r.contains(d))));
             if !ok {
                 return protocol("listing: a common prefix that is none of this listing");
             }

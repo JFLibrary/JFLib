@@ -106,18 +106,31 @@ fn run_place() -> String {
 
 // The run's place reserved on the WebDAV server before anything is written there: a file of
 // its own moved without overwriting onto "<run>.claim" -- onto a free name a MOVE is atomic, so
-// of two runs with the same place one gets Exists.  Ok(true): reserved by this run.
-fn claim(d: &netfs::dav::Dav, run: &str) -> netfs::Result<bool> {
+// of two runs with the same place one gets Exists (and the claim there, somebody's, is left as
+// it is).  Ok(true): reserved by this run (also by a MOVE whose answer was lost: our source
+// gone, the claim there).  Otherwise an unclear MOVE leaves the claim possibly there, whose
+// is not known: never removed, only named.
+fn claim(d: &netfs::dav::Dav, run: &str) -> Result<bool, String> {
     let mine = format!("{}.claim-{}", run, crypto::hex(&plat::random_bytes::<8>()));
-    d.put(&mine, run.as_bytes())?;
-    let r = d.move_to(&mine, &format!("{}.claim", run), false);
-    if r.is_err() {
-        let _ = d.delete(&mine);
-    }
-    match r {
+    d.put(&mine, run.as_bytes()).map_err(|e| format!("{} (nothing written, {} may be left)", e, mine))?;
+    match d.move_to(&mine, &format!("{}.claim", run), false) {
         Ok(()) => Ok(true),
-        Err(netfs::Error::Exists) => Ok(false),
-        Err(e) => Err(e),
+        Err(netfs::Error::Exists) => {
+            let _ = d.delete(&mine);
+            Ok(false)
+        }
+        Err(e) => {
+            // (our source gone and the claim there: the MOVE was carried out -- nobody else knows
+            // the source's name, and without overwriting it moves only onto a free name -- so the
+            // claim is ours; otherwise what happened is not known: the claim is named, never
+            // removed)
+            let target = format!("{}.claim", run);
+            if matches!(d.stat(&mine), Ok(None)) && matches!(d.stat(&target), Ok(Some(_))) {
+                return Ok(true);
+            }
+            let _ = d.delete(&mine);
+            Err(format!("{} ({} may be left, not known whose)", e, target))
+        }
     }
 }
 
@@ -244,8 +257,12 @@ fn dav() -> i32 {
     }
     match claim(&d, &run) {
         Ok(true) => {}
-        r => {
-            plat::write_stdout(format!("interop dav: {} cannot be reserved ({:?}): nothing done\n", run, r).as_bytes());
+        Ok(false) => {
+            plat::write_stdout(format!("interop dav: {} is reserved by another run ({}.claim): nothing done\n", run, run).as_bytes());
+            return 1;
+        }
+        Err(e) => {
+            plat::write_stdout(format!("interop dav: {} cannot be reserved: {}; nothing written\n", run, e).as_bytes());
             return 1;
         }
     }

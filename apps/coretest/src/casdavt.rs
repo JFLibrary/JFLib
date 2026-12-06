@@ -190,10 +190,14 @@ fn servers(t: &mut T, srv: &DavSrv) {
     let pl = "repos/strangelocks";
     srv.set_file(&format!("{}/locks/notes.txt", pl), b"n");
     t.check("dav servers: ... a file of its own in locks/: NotEmpty", matches!(Repo::create_in(ds(srv, pl), &opts([1u8; 32], None, &signer)), Err(CasError::NotEmpty)));
+    let pa = "repos/strangeaside";
+    srv.set_file(&format!("{}/tmp/{}.pack.old.0000000000000001aaaaaaaa", pa, "ab".repeat(32)), b"x");
+    t.check("dav servers: ... an old version of a pack in tmp/ (the store sets none aside): NotEmpty", matches!(Repo::create_in(ds(srv, pa), &opts([1u8; 32], None, &signer)), Err(CasError::NotEmpty)));
     let pu = "repos/crashedupload";
     srv.set_file(&format!("{}/tmp/repo.json.0000000000000001aaaaaaaa", pu), b"x");
+    srv.set_file(&format!("{}/tmp/{}.pack.0000000000000002bbbbbbbb", pu, "ab".repeat(32)), b"x");
     let r = Repo::create_in(ds(srv, pu), &opts([1u8; 32], None, &signer));
-    t.check(&format!("dav servers: ... an upload a crashed create left in tmp/ is no repository ({:?})", r.as_ref().err()), r.is_ok());
+    t.check(&format!("dav servers: ... uploads a crashed create left in tmp/ (repo.json, a pack) are no repository ({:?})", r.as_ref().err()), r.is_ok());
     drop(r);
     // a writer that finishes a replacement just between a reader's two looks (the place empty,
     // then tmp/ with nothing aside any more): the reader looks at the place again

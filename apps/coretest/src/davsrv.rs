@@ -499,10 +499,14 @@ fn answer(st: &Shared, s: &TcpStream, method: &str, target: &str, h: &Headers, b
     }
     let Some(p) = rel_of(target) else { return plain(s, st, 404, head_only) };
     let range = h.get("range");
+    // (a PROPFIND outside the fault's path, where one is set, takes none of the PROPFIND faults:
+    // they wait for one inside it)
+    let outside = st.fault_path.lock().as_deref().is_some_and(|fp| !p.starts_with(fp));
     let op = match method {
         "GET" => Op::Get,
         "PUT" if !p.contains("/locks/") => Op::PutNoLock,
         "PUT" => Op::Put,
+        "PROPFIND" if outside => Op::Other,
         "PROPFIND" if h.get("depth").map(str::trim) == Some("1") => Op::List,
         "PROPFIND" => Op::Propfind,
         "MOVE" => Op::Move,
@@ -680,13 +684,7 @@ fn answer(st: &Shared, s: &TcpStream, method: &str, target: &str, h: &Headers, b
             }
             plain(s, st, if existed { 204 } else { 201 }, false)
         }
-        "PROPFIND" => {
-            let fault = match st.fault_path.lock().as_deref() {
-                Some(fp) if !p.starts_with(fp) => None,
-                _ => fault,
-            };
-            propfind(st, s, &p, h, fault)
-        }
+        "PROPFIND" => propfind(st, s, &p, h, fault),
         "LOCK" => {
             let timeout = h.get("timeout").and_then(|v| v.trim().strip_prefix("Second-")).and_then(|n| n.parse::<i64>().ok()).unwrap_or(600).min(86_400);
             let timeout = st.grant.lock().map_or(timeout, |g| timeout.min(g));

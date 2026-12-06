@@ -72,7 +72,8 @@ last -- that leaves keys out and has no `KeyCount` to count them, and a page who
 counts the keys alone and leaves a common prefix out. S3 always sends `KeyCount` with both
 counted, but some servers leave it out (rclone's on an empty listing) or count only the keys, so
 both have to be taken; a listing from such a server is as whole as the server makes it. A common
-prefix more than one level below the prefix, a `Last-Modified` that is no date and a 416 for a
+prefix more than one level below the prefix (the delimiter right after it, `reports//`, is one
+level), a `Last-Modified` that is no date and a 416 for a
 range that starts inside the object (asked again by its size where the 416 names none) are
 errors, and so is a key a listing names twice. A PROPFIND answer must name the folder asked for
 itself, or it says nothing about it; one that leaves members out cannot be found out, as Depth 1

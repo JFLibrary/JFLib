@@ -146,6 +146,11 @@ fn listings(t: &mut T, srv: &S3Srv) {
     t.check("s3: with a delimiter: keys and common prefixes", l.as_ref().is_ok_and(|l| keys(l) == all[3..] && l.prefixes == ["l/d1/", "l/d2/"]));
     srv.fault(Fault::DeepPrefix);
     t.check("s3: a common prefix two levels down is refused", matches!(b.list("l/", Some("/")), Err(Error::Protocol(_))));
+    // a delimiter right after the prefix: S3 groups up to the first one after it ("dd//")
+    let _ = b.put("dd//a", b"a");
+    let l = b.list("dd/", Some("/"));
+    t.check(&format!("s3: a delimiter right after the prefix gives a common prefix of its own ({:?})", l), l.as_ref().is_ok_and(|l| l.prefixes == ["dd//"] && l.objects.is_empty()));
+    let _ = b.delete("dd//a");
     srv.fault(Fault::DupInPage);
     t.check("s3: a page that names a key twice (KeyCount counting both): an error", matches!(b.list_page("l/", None, 0, None), Err(Error::Protocol(_))));
     // a later page that names a key of the page before again (in place of one it leaves out):
