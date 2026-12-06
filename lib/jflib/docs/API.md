@@ -121,7 +121,7 @@ Not listed here: `simd` (the SSE2 / AVX2 kernel layer, see `lib/simd/README.md`)
 - [dxf](#dxf) -- DXF import (ASCII): tables, blocks and entities of model space, without a GPU
   <br>[lib.rs](#dxf-crate-root) · [src/fonts.rs](#dxfsrcfontsrs) · [src/mtext.rs](#dxfsrcmtextrs) · [src/strings.rs](#dxfsrcstringsrs)
 - [physics](#physics) -- Collision, deterministic queries and rigid bodies with joints for games
-  <br>[src/bvh.rs](#physicssrcbvhrs) · [src/character.rs](#physicssrccharacterrs) · [src/gjk.rs](#physicssrcgjkrs) · [src/hull.rs](#physicssrchullrs) · [src/joint.rs](#physicssrcjointrs) · [src/mass.rs](#physicssrcmassrs) · [src/math.rs](#physicssrcmathrs) · [src/mesh.rs](#physicssrcmeshrs) · [src/query.rs](#physicssrcqueryrs) · [src/shape.rs](#physicssrcshapers) · [src/sim.rs](#physicssrcsimrs) · [src/tree.rs](#physicssrctreers) · [src/world.rs](#physicssrcworldrs)
+  <br>[src/bvh.rs](#physicssrcbvhrs) · [src/character.rs](#physicssrccharacterrs) · [src/gjk.rs](#physicssrcgjkrs) · [src/hull.rs](#physicssrchullrs) · [src/joint.rs](#physicssrcjointrs) · [src/mass.rs](#physicssrcmassrs) · [src/math.rs](#physicssrcmathrs) · [src/mesh.rs](#physicssrcmeshrs) · [src/query.rs](#physicssrcqueryrs) · [src/shape.rs](#physicssrcshapers) · [src/sim.rs](#physicssrcsimrs) · [src/tree.rs](#physicssrctreers) · [src/vehicle.rs](#physicssrcvehiclers) · [src/world.rs](#physicssrcworldrs)
 - [game](#game) -- The game core: a world of entities and components, a fixed tick, input actions, cameras
   <br>[lib.rs](#game-crate-root) · [src/assets.rs](#gamesrcassetsrs) · [src/audio.rs](#gamesrcaudiors) · [src/camera.rs](#gamesrccamerars) · [src/input.rs](#gamesrcinputrs) · [src/net/arena.rs](#gamesrcnetarenars) · [src/net/bits.rs](#gamesrcnetbitsrs) · [src/net/bot.rs](#gamesrcnetbotrs) · [src/net/client.rs](#gamesrcnetclientrs) · [src/net/clock.rs](#gamesrcnetclockrs) · [src/net/event.rs](#gamesrcneteventrs) · [src/net/input.rs](#gamesrcnetinputrs) · [src/net/lagcomp.rs](#gamesrcnetlagcomprs) · [src/net/link.rs](#gamesrcnetlinkrs) · [src/net/predict.rs](#gamesrcnetpredictrs) · [src/net/proto.rs](#gamesrcnetprotors) · [src/net/quant.rs](#gamesrcnetquantrs) · [src/net/room.rs](#gamesrcnetroomrs) · [src/net/server.rs](#gamesrcnetserverrs) · [src/net/sim.rs](#gamesrcnetsimrs) · [src/net/snapshot.rs](#gamesrcnetsnapshotrs) · [src/net/walker.rs](#gamesrcnetwalkerrs) · [src/pose.rs](#gamesrcposers) · [src/sparse.rs](#gamesrcsparsers) · [src/tick.rs](#gamesrctickrs) · [src/world.rs](#gamesrcworldrs)
 - [game_render3d](#game_render3d) -- The bridge from the game core to render3d: entities with a mesh as scene instances
@@ -76748,7 +76748,10 @@ bodies with contacts and joints; deterministic, the same bits on every target
                  joints (joint.rs: ball with cone and twist, hinge, fixed, slider, distance; limits,
                  motors, springs), the soft step of Box2D v3 with substeps (solver.rs), speculative
                  contacts, sweeps of fast bodies, sleeping islands, contact and sensor events; Clone is
-                 a snapshot that steps on to the same bits
+                 a snapshot that steps on to the same bits.  Vehicles (vehicle.rs): a dynamic chassis on wheels
+                 cast along their suspension, springs with a bump stop, tyres (slip ratio and angle in one
+                 friction ellipse), Ackermann steering, engine, clutch, gears, brakes, drag; optionally the
+                 bodies' motion reported to the World, so the character controller is pushed and carried
   math           Vec3, Quat, Mat3, Iso, Aabb in f64; sqrt correctly rounded, sin / cos / atan2 from rt's
                  portable math
 
@@ -77905,6 +77908,31 @@ target as the queries (checked by physicstest's checksums).
 - **`fn joint_force(&self, id: JointId) -> Option<(Vec3, Vec3)>`**
   the force (N) and torque (N m) the joint applied to b in the last step (world; a got the opposite):
   for breakable joints and for measuring
+- **`fn add_vehicle(&mut self, chassis: BodyId, params: VehicleParams) -> Result<VehicleId, VehicleError>`**
+  make dynamic body `chassis` a vehicle on these wheels -> its id.  The chassis' shape is what meets walls and
+  other bodies (let it cover the wheels); the wheels touch what `params.mask` lets through, never the chassis
+  itself or a sensor.  It starts with no input (neutral, no throttle, no brake).
+- **`fn remove_vehicle(&mut self, id: VehicleId) -> bool`**
+  remove a vehicle (its chassis stays a body) -> false when the id is dead.  Removing the chassis removes
+  its vehicle too.
+- **`fn vehicle(&self, id: VehicleId) -> Option<&Vehicle>`**
+  the vehicle: parameters, input, wheels, speed, rpm
+- **`fn vehicles(&self) -> impl Iterator<Item = (VehicleId, &Vehicle)> + '_`**
+  every vehicle with its id, by index
+- **`fn set_vehicle_input(&mut self, id: VehicleId, input: VehicleInput) -> bool`**
+  what the driver does from the next step on (throttle, brake and handbrake 0 to 1, steering −1 right to 1
+  left, the gear −1 to the number of forward gears; out of range is clamped, NaN is 0) -> false when the id is
+  dead.  A changed input wakes the chassis.
+- **`fn set_world_motion(&mut self, on: bool)`**
+  Report each step's motion of the bodies to the World, as [`World::set_moving`] does for bodies the game
+  moves: a [`crate::CharacterController`] stepping on [`Simulation::world`] is then pushed by every body
+  the simulation moves (a car, a falling crate) and carried by one it stands on (a cart, a kinematic tram
+  moved with [`Simulation::move_kinematic`]); it reports `crushed` as with platforms.  The figure does not
+  push back: give its capsule (if it is a body here at all) a layer the bodies do not collide with and the
+  vehicles' wheels do not touch.  Off by default: the World then has every body where it is, without the
+  motion, as before.  The simulation itself steps the same bits either way.
+- **`fn world_motion(&self) -> bool`**
+  whether the steps report the bodies' motion to the World ([`Simulation::set_world_motion`])
 - **`fn step(&mut self, dt: f64)`**
   advance the simulation by `dt` seconds (a fixed step, 1/60 s for example); the events of the step are
   in [`Simulation::events`] afterwards
@@ -77955,6 +77983,198 @@ one.  Deterministic: the same sequence of inserts, moves and removes gives the s
 - **`fn validate(&self) -> Result<(), &'static str>`**
   (tests) the tree is consistent: parents, heights, boxes holding their children, the leaf count -> an
   error text
+
+### `physics/src/vehicle.rs`
+
+Source: [`lib/physics/src/vehicle.rs`](../lib/physics/src/vehicle.rs)
+
+```text
+vehicle -- wheeled vehicles of a Simulation: a dynamic chassis on wheels that are casts along their
+suspension, springs and dampers with a bump stop, tyres with slip ratio and slip angle in one friction
+ellipse, Ackermann steering, an engine with a torque curve, an automatic clutch, gears and an open
+differential to the driven wheels, brakes and a handbrake, rolling resistance and air drag
+
+A vehicle is not a body: it drives one dynamic body of the Simulation (its chassis) and acts in the solver of
+the step (sim.rs).  At the step's start every wheel casts its shape (a ray, a sphere or a cylinder) from one
+radius above its bump stop down along its suspension against the World (the chassis and sensors left out);
+a hit is the wheel's contact for the step: a point, a normal, the body under it.  In every substep, before
+the joints and the contacts:
+  - the engine's torque (from the driven wheels' mean speed and the gear; an automatic clutch slips below
+    the launch speed) turns the driven wheels, split equally (an open differential); air drag slows the chassis
+  - the spring and damper along the contact normal, solved implicitly with their own stiffness and damping
+    (Catto's soft step: any stiffness is stable), the compression followed through the substeps from the
+    chassis' motion against the contact plane; at the bump stop a rigid contact
+  - the tyre: the slip of the contact patch without this wheel's own impulses (slip ratio against the wheel's
+    spin, slip angle) gives the force of the tyre model, a curve of the combined slip in one friction ellipse.
+    That force is the most the tyre gives; the impulses stop the slip when less is enough (stuck: a braked car
+    on a slope does not creep).  Lengthwise the tyre and the brake are one block of two frictions (contact
+    patch against road, wheel against chassis), solved exactly as a box-constrained problem of two impulses
+  - every wheel keeps its impulses for the next substep and step (warm start): four springs on one rigid
+    chassis then share its weight as the statics say
+The forces act on the chassis at the contact point; their reactions on the body under the wheel when that
+one moves in the solver.  Deterministic: + - * / and correctly rounded square roots in f64, rt's portable sine,
+cosine and atan2, fixed orders; a cloned Simulation steps on to the same bits.  docs/PHYSICS.md, "Fahrzeuge".
+```
+
+```rust
+/// at most so many wheels on one vehicle
+MAX_WHEELS: usize = 16
+```
+
+- **`struct VehicleId`**
+  a vehicle of a Simulation: an index and a generation (an id stays dead after remove)
+
+**`impl VehicleId`**
+
+- **`fn index(self) -> u32`**
+  the slot (used again after a remove)
+- **`fn generation(self) -> u32`**
+  how often the slot was used before
+
+- **`enum WheelCast`**
+  how a wheel finds the ground
+  - `Ray` -- a ray from the hub down the suspension: the cheapest; sees a kerb only when the hub is over it (the wheel
+    then jumps up in one step) and nothing beside the ray
+  - `Sphere` -- a ball of the wheel's radius: rolls over edges, but is as wide as it is tall (touches a kerb beside the tyre)
+  - `Cylinder` -- a cylinder of the wheel's radius and width (a hull of 2 x 16 points, a corner at the bottom): rolls over
+    edges and touches only what lies under the tyre (the default; docs/PHYSICS.md has the measurement)
+
+- **`struct Tyre`**
+  The tyre model: the force of the contact patch as a curve of the combined slip.  The slip ratio s (the wheel's
+  surface speed against the ground, over the larger of the two speeds) and the tangent of the slip angle t are
+  scaled by their peaks: x = s / slip_peak, y = t / tan(angle_peak), σ = √(x² + y²).  The force is μ N g(σ) in
+  the direction of (x, y) within one ellipse (μ lengthwise, μ · lateral sideways), g(σ) = σ (2 − σ) up to the
+  peak at σ = 1, then down to `slide` at σ = 3.  μ = friction times the friction of the body under the wheel
+  ([`crate::RigidBody::friction`]: a road's grip).
+  - `friction: f64` -- the peak friction coefficient on a surface of friction 1 (default 1)
+  - `lateral: f64` -- the sideways peak over the lengthwise one (default 1: a friction circle)
+  - `slip_peak: f64` -- the slip ratio of the peak (default 0.15)
+  - `angle_peak: f64` -- the slip angle of the peak (rad, default 10°)
+  - `slide: f64` -- the part of the peak left when the tyre slides fully, a locked wheel (default 0.7)
+
+- **`struct WheelParams`**
+  One wheel: where it hangs, its spring, its size and what drives and brakes it.  The chassis frame of a
+  vehicle: +X right, +Y up, −Z forward (a figure's yaw 0), X = 0 its centre line.
+  - `position: Vec3` -- the hub at full compression (at the bump stop), chassis frame
+  - `direction: Vec3` -- the way the hub goes as the spring extends, chassis frame (default down, −Y; any length)
+  - `travel: f64` -- how far the hub moves from the bump stop to full extension (m, default 0.15)
+  - `radius: f64` -- m (default 0.41: a 1912 wheel of 820 mm)
+  - `width: f64` -- the tyre's width for the cylinder cast (m, default 0.12)
+  - `stiffness: f64` -- the spring rate (N/m, default 42 000)
+  - `preload: f64` -- the spring's force at full extension (N, default 0)
+  - `bump_damping: f64` -- the damper while the spring is compressed further (N s/m, default 1800)
+  - `rebound_damping: f64` -- the damper while it extends (N s/m, default 3000)
+  - `inertia: f64` -- the wheel's moment of inertia about its axle (kg m², default 2)
+  - `steer: f64` -- how much of the steering angle it takes: 1 a steered wheel, 0 a fixed one (default 0)
+  - `driven: bool` -- the engine drives it (default false)
+  - `brake: f64` -- the brake's torque at full pedal (N m, default 0)
+  - `handbrake: f64` -- the handbrake's torque (N m, default 0)
+  - `tyre: Tyre` -- its tyre
+
+**`impl WheelParams`**
+
+- **`fn at(position: Vec3) -> WheelParams`**
+  the defaults at `position`
+
+- **`struct Engine`**
+  The engine: a torque curve and an automatic clutch.  With throttle the clutch slips below `launch_rpm` (the
+  engine holds that speed and gives its torque there: pulling away, also uphill); above it is closed.  Without
+  throttle it stays closed down to `idle_rpm` (the engine brakes with `braking` times its speed over the curve's
+  last speed) and opens below.  Above the curve's last point the engine gives nothing (a governor).
+  - `torque: Vec<(f64, f64)>` -- (rpm, N m) at full throttle, rpm ascending; linear in between, the first torque below the first point,
+    none above the last (default a four-cylinder of 1912: 112 N m at 1100 rpm, 16 kW at 1500 rpm, cut off
+    at 1900)
+  - `idle_rpm: f64` -- rpm (default 450)
+  - `launch_rpm: f64` -- rpm (default 900)
+  - `braking: f64` -- the engine's friction torque at the curve's last speed (N m, default 25)
+
+**`impl Engine`**
+
+- **`fn torque_at(&self, rpm: f64) -> f64`**
+  the torque at full throttle at `rpm` (N m)
+- **`fn max_rpm(&self) -> f64`**
+  the speed of the curve's last point (rpm)
+
+- **`struct Gearbox`**
+  gears, final drive and the losses on the way to the driven wheels
+  - `forward: Vec<f64>` -- the forward ratios, first gear first (default 3.2, 1.8, 1.0: three gears of 1912)
+  - `reverse: f64` -- the reverse ratio, a positive number (default 3.8)
+  - `final_drive: f64` -- the final drive (default 3.4)
+  - `efficiency: f64` -- the part of the engine's torque that reaches the wheels (default 0.85)
+
+- **`struct VehicleParams`**
+  what [`crate::Simulation::add_vehicle`] makes a vehicle from
+  - `wheels: Vec<WheelParams>` -- 1 to [`MAX_WHEELS`] wheels
+  - `engine: Engine` -- the engine
+  - `gearbox: Gearbox` -- the gears
+  - `max_steer: f64` -- the steering angle at full lock (rad, default 35°)
+  - `ackermann: f64` -- 1: Ackermann geometry (every steered wheel points at the turning centre on the line of the fixed wheels'
+    axles), 0: all steered wheels at the same angle (default 1)
+  - `drag: f64` -- air drag: ½ ρ c_w A (N per (m/s)², default 1.35: c_w 0.9 on 2.5 m² at 1.2 kg/m³)
+  - `rolling_resistance: f64` -- the rolling resistance coefficient (default 0.02: narrow tyres on a rough road)
+  - `cast: WheelCast` -- how the wheels find the ground (default [`WheelCast::Cylinder`])
+  - `mask: u32` -- the layers the wheels touch (default all; leave the figures' layer out)
+
+- **`struct VehicleInput`**
+  what the driver does, for the next steps ([`crate::Simulation::set_vehicle_input`])
+  - `throttle: f64` -- 0 to 1
+  - `brake: f64` -- 0 to 1
+  - `steer: f64` -- −1 (full right) to 1 (full left)
+  - `gear: i32` -- −1 reverse, 0 neutral, 1 to the number of forward gears
+  - `handbrake: f64` -- 0 to 1
+
+- **`enum VehicleError`**
+  why [`crate::Simulation::add_vehicle`] refused a vehicle
+  - `DeadBody` -- the chassis is not a body of the simulation
+  - `NotDynamic` -- the chassis is not dynamic
+  - `Taken` -- the chassis drives another vehicle already
+  - `Wheels` -- no wheels or more than [`MAX_WHEELS`]
+  - `NotFinite` -- a parameter is not finite
+  - `Range` -- a parameter is out of its range (a size or a mass not positive, a peak not in its range, the engine's
+    curve not ascending, a ratio not positive, ...)
+
+- **`struct WheelState`**
+  a wheel after a step: for drawing, sounds and skid marks
+  - `contact: bool` -- it touched the ground in the step
+  - `body: Option<BodyId>` -- the body under it
+  - `triangle: u32` -- the triangle under it on a mesh, else [`crate::NO_TRIANGLE`]
+  - `point: Vec3` -- the contact point (world, at the step's start)
+  - `normal: Vec3` -- the contact normal (world, unit)
+  - `compression: f64` -- how far the spring is compressed at the step's end (m; 0 at full extension, `travel` at the bump stop)
+  - `load: f64` -- the force of spring and bump stop along the normal in the last substep (N)
+  - `spin: f64` -- rad/s, positive rolling forward
+  - `angle: f64` -- the wheel's turn about its axle for drawing (rad, 0 to 2π; [`Vehicle::wheel_iso`])
+  - `steer: f64` -- its steering angle (rad, positive to the left)
+  - `slip_ratio: f64` -- the slip ratio at the step's end: (surface speed − ground speed) / the larger of them (positive: spinning)
+  - `slip_angle: f64` -- the slip angle at the step's end (rad, positive: the patch slides to the left)
+  - `longitudinal: f64` -- the tyre's force on the chassis forward in the last substep (N)
+  - `lateral: f64` -- sideways, positive to the left (N)
+  - `slip_speed: f64` -- how fast the contact patch slides over the ground at the step's end (m/s: skid marks, squeal)
+
+- **`struct Vehicle`**
+  A vehicle: its parameters, the driver's input, the wheels after the last step.  Read it through
+  [`crate::Simulation::vehicle`].
+
+**`impl Vehicle`**
+
+- **`fn chassis(&self) -> BodyId`**
+  the body it drives
+- **`fn params(&self) -> &VehicleParams`**
+  its parameters
+- **`fn input(&self) -> &VehicleInput`**
+  the driver's input it steps with
+- **`fn wheels(&self) -> &[WheelState]`**
+  the wheels after the last step, in the order of the parameters
+- **`fn speed(&self) -> f64`**
+  the chassis' speed along its forward axis (−Z) at the last step's end (m/s, negative backwards)
+- **`fn rpm(&self) -> f64`**
+  the engine's speed in the last substep (rpm: the idle speed when the clutch is open, the launch speed while it
+  slips; in neutral it revs with the throttle)
+- **`fn gear(&self) -> i32`**
+  the gear (−1 reverse, 0 neutral)
+- **`fn wheel_iso(&self, k: usize, chassis: &Iso) -> Option<Iso>`**
+  wheel `k`'s placement for drawing, given the chassis' (axle along X, turned by its steering angle and its
+  roll about the axle, the hub where the spring holds it)
 
 ### `physics/src/world.rs`
 

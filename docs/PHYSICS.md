@@ -12,7 +12,9 @@ was der Server rechnet (G7e).
 Stand: G7c Teil 1 (Formen, Breitphase, Abfragen, Prüfsummen) und Teil 2: der kinematische Character-Controller
 ([Der Character-Controller](#der-character-controller)) und eine einzige portable Wurzel in `rt`. Seit G7h Teil 2, Welle 4
 bewegte Plattformen und `World::set_shape` ([Bewegte Plattformen](#bewegte-plattformen)). Seit U18 (ROADMAP
-Abschnitt 13) die Starrkörper mit Kontakten und Gelenken ([Starrkörper](#starrkörper)), der Teil „Physik 2“ von G7i.
+Abschnitt 13) die Starrkörper mit Kontakten und Gelenken ([Starrkörper](#starrkörper)), der Teil „Physik 2“ von G7i. Seit Spiel 2,
+Welle 1b Fahrzeuge auf den Starrkörpern ([Fahrzeuge](#fahrzeuge)), und die Bewegung der Körper einer `Simulation` trägt
+und schiebt den Character-Controller, wenn das Spiel es einschaltet.
 
 | Teil | Wo |
 | --- | --- |
@@ -23,7 +25,8 @@ Abschnitt 13) die Starrkörper mit Kontakten und Gelenken ([Starrkörper](#starr
 | Abfragen | eine Form gegen eine: [`query.rs`](../lib/physics/src/query.rs); über alle Körper: [`world.rs`](../lib/physics/src/world.rs) |
 | Character-Controller | [`character.rs`](../lib/physics/src/character.rs) |
 | Starrkörper, Kontakte, Gelenke | [`sim.rs`](../lib/physics/src/sim.rs), [`solver.rs`](../lib/physics/src/solver.rs), [`manifold.rs`](../lib/physics/src/manifold.rs), [`joint.rs`](../lib/physics/src/joint.rs), [`mass.rs`](../lib/physics/src/mass.rs) ([Starrkörper](#starrkörper)) |
-| Tests, Prüfsummen, Messung | [`apps/physicstest`](../apps/physicstest/README.md): Referenzen [`refs.rs`](../apps/physicstest/src/refs.rs), Gruppen [`tests.rs`](../apps/physicstest/src/tests.rs), der Controller [`character.rs`](../apps/physicstest/src/character.rs), [`checksum.rs`](../apps/physicstest/src/checksum.rs), [`bench.rs`](../apps/physicstest/src/bench.rs), im Browser [`tests/web.mjs`](../apps/physicstest/tests/web.mjs) |
+| Fahrzeuge | [`vehicle.rs`](../lib/physics/src/vehicle.rs) ([Fahrzeuge](#fahrzeuge)) |
+| Tests, Prüfsummen, Messung | [`apps/physicstest`](../apps/physicstest/README.md): Referenzen [`refs.rs`](../apps/physicstest/src/refs.rs), Gruppen [`tests.rs`](../apps/physicstest/src/tests.rs), der Controller [`character.rs`](../apps/physicstest/src/character.rs), die Fahrzeuge [`vehicle.rs`](../apps/physicstest/src/vehicle.rs), [`checksum.rs`](../apps/physicstest/src/checksum.rs), [`bench.rs`](../apps/physicstest/src/bench.rs), im Browser [`tests/web.mjs`](../apps/physicstest/tests/web.mjs) |
 
 ## Ein Beispiel
 
@@ -87,6 +90,8 @@ welt.set_iso(figur, Iso::at(Vec3::new(0.1, 0.95, 0.0)));
   fünf seit den [bewegten Plattformen](#bewegte-plattformen)), `Touch { body, point, normal, triangle }`,
   `MAX_WALL_TOUCHES` ([Der Character-Controller](#der-character-controller)).
 - **Starrkörper**: `Simulation`, `RigidBody`, `MassProps`, die Gelenke und Ereignisse ([Starrkörper](#starrkörper), API).
+- **Fahrzeuge**: `Simulation::add_vehicle`, `VehicleParams`, `WheelParams`, `Tyre`, `Engine`, `Gearbox`, `WheelCast`,
+  `VehicleInput`, `Vehicle`, `WheelState`; `Simulation::set_world_motion` ([Fahrzeuge](#fahrzeuge), API).
 - **Bäume**: `DynamicTree` (`insert`, `remove`, `update`, `query`, `ray`, `height`, `validate`) und `BvhNode` sind öffentlich,
   damit Tests und spätere Stufen sie sehen; die Welt verwaltet sie selbst.
 
@@ -217,7 +222,7 @@ Gleitbewegungen einer 0,1 bis 10 µm eingesunkenen Kugel über ein flaches Gitte
 ## Tests
 
 `python build_rs.py test physicstest` führt `apps/physicstest/tests/check.uis` aus (`--check`, Windows und Linux, 10 bis 15 s im
-Entwicklungs-Build). Die Referenzen in `refs.rs` teilen keinen Code mit der Crate: nächste Punkte über Projektion und Minimum über
+Entwicklungs-Build; mit den Fahrzeugen 6 bis 15 s mehr). Die Referenzen in `refs.rs` teilen keinen Code mit der Crate: nächste Punkte über Projektion und Minimum über
 die Kanten, Strecken über Ericsons geklemmte Lösung, Kreuzungen über Möller-Trumbore; eine konvexe Form ist dort eine Menge von
 Ecken, Flächennormalen, Kanten und Dreiecken. Der Abstand zweier solcher Formen ist ohne Schnitt das Minimum über alle Paare von
 Merkmalen (exakt für getrennte konvexe Polyeder), mit Schnitt (eine Kante kreuzt ein Dreieck, eine Ecke liegt innen) die
@@ -239,6 +244,7 @@ Kontakt einer Bewegung kommt aus einer Dreiteilungssuche nach dem Minimum der ko
 | `character` | der Controller in Szenen mit genauen Erwartungen ([Tests des Controllers](#tests-des-controllers)) | 447 Prüfungen, 0 falsch |
 | `charfuzz` | 86 400 Schritte zufälliger Figuren auf 24 zufälligen, dichten Karten, Würfe bis 1000 m/s ([Tests des Controllers](#tests-des-controllers)) | 0 in etwas, 0 durch eine Wand |
 | `mass` bis `dynfuzz` | die Starrkörper ([Tests der Starrkörper](#tests-der-starrkörper)) | 1796 Prüfungen, 0 falsch |
+| `vehicle`, `vehiclefuzz` | die Fahrzeuge und Figuren zwischen den Körpern einer `Simulation` ([Tests der Fahrzeuge](#tests-der-fahrzeuge)) | 146 Prüfungen (125 und 21), 0 falsch |
 | `edge` | Netze, die verweigert werden, leere und flache Netze, ein Netz als Abfrageform, Casts ohne Bewegung, Berühren und Weggehen/Entlanggleiten/Hineinfahren, Strahl ohne Richtung, 3000 Casts bei 10⁶ m gegen dieselben am Ursprung, eine Bewegung von 1000 km, sortierte Kontakte an einer Ecke | 0 falsch |
 
 ## Prüfsummen
@@ -250,7 +256,9 @@ Zahlen; die dritte, über Starrkörper und Gelenke, steht unter [Prüfsumme der 
 Kollidieren und Gleiten über 600 Schritte. Zusammen 294 963 Werte. Die zweite (`physicstest controller checksum=`, seit Teil 2):
 zwölf Figuren aus vier Parametersätzen (Vorgabe, schnell, klein, groß) als Körper einer Welt aus der Karte mit einem Zaun und
 40 Körpern, zufällige Eingaben (alle 20 Takte neu) und Würfe bis 30 m/s, 600 Takte; je Takt und Figur Lage, Geschwindigkeit,
-Bodennormale, die Ereignisse und die berührten Wände, zusammen 113 214 Werte.
+Bodennormale, die Ereignisse und die berührten Wände, zusammen 113 214 Werte. Die vierte steht unter
+[Tests der Plattformen](#tests-der-plattformen), die fünfte (`physicstest vehicles checksum=`) unter
+[Prüfsumme der Fahrzeuge](#prüfsumme-der-fahrzeuge).
 
 | Ziel | Build | Prüfsumme | Controller (Teil 2) | `--check` (Teil 2) |
 | --- | --- | --- | --- | --- |
@@ -561,8 +569,10 @@ if ereignisse.crushed { /* eingeklemmt: Schaden, die Bahn hält oder fährt zur�
   Bogens, r θ² / 8: bei 1 rad/s und 5 m Abstand 0,2 mm je Takt); eine aufrechte Kapsel auf einer kippenden Plattform
   bleibt aufrecht. Gleiten und Landen sehen die Körper dort, wo sie am Ende des Takts sind: Wer auf eine waagrecht
   fahrende Plattform fällt, landet wie schräg auf festem Boden zwischen 0 und einer Haut über ihr. `max_speed` gilt in der
-  Luft für die Geschwindigkeit in der Welt. Eine `Simulation` setzt ihre Körper mit `set_iso`: Auf ihren kinematischen
-  Körpern fährt der Controller nicht mit, außer das Spiel ruft `set_moving` auf der Welt, die es ihm gibt.
+  Luft für die Geschwindigkeit in der Welt. Eine `Simulation` setzt ihre Körper mit `set_iso`: Auf ihren Körpern fährt der
+  Controller nicht mit, außer das Spiel ruft `set_moving` auf der Welt, die es ihm gibt, oder schaltet
+  `Simulation::set_world_motion` ein (seit Spiel 2, Welle 1b: dann meldet jeder Schritt die Bewegung jedes Körpers,
+  [Fahrzeuge](#fahrzeuge)).
 - **Für den Netcode** (G7e, Spiel 2): Der Controller braucht je Takt die Lage jedes fahrenden Körpers am Anfang und am Ende
   des Takts. `game::net` gibt `Movement::step` eine Welt für alle Takte eines Abgleichs; ein Spiel mit Plattformen braucht
   dort die Welt je Takt (eine Änderung in `lib/game`, offen).
@@ -854,6 +864,294 @@ umsortiert. Offen sind die Kopien des Simplex in GJK (rund 6 %); GJK gehört auc
 - **Kontaktereignisse** nur `Begin` und `End` je Paar (mit der Annäherung); kein Rückruf, der einen Kontakt ändert oder
   verwirft (Plattformen, durch die man von unten springt), keine Kräfte je Punkt außer über `manifolds()`.
 - Nicht gebaut: mehrere Formen je Körper, dynamische Netze und konvexe Zerlegung, ein elliptischer Kegel und ein Gelenk mit
-  sechs frei wählbaren Achsen, Zahnräder und Riemen, Fahrzeuge, weiche Körper und Stoff, Auftrieb, Threads (Inseln oder
-  Graphfärbung), SIMD. Der Character-Controller schiebt keine Körper (das Spiel gibt ihnen Impulse) und fährt auf den kinematischen
-  Körpern einer `Simulation` nur mit, wenn das Spiel sie mit `World::set_moving` meldet ([Bewegte Plattformen](#bewegte-plattformen)).
+  sechs frei wählbaren Achsen, Zahnräder und Riemen, weiche Körper und Stoff, Auftrieb, Threads (Inseln oder
+  Graphfärbung), SIMD (Fahrzeuge seit Spiel 2, Welle 1b: [Fahrzeuge](#fahrzeuge)). Der Character-Controller schiebt keine
+  Körper (das Spiel gibt ihnen Impulse) und fährt auf den Körpern einer `Simulation` nur mit, wenn das Spiel sie mit
+  `World::set_moving` meldet ([Bewegte Plattformen](#bewegte-plattformen)) oder `Simulation::set_world_motion` einschaltet.
+
+## Fahrzeuge
+
+Spiel 2, Welle 1b ([GAME2.md](GAME2.md)): Autos von etwa 1912 (50 bis 70 km/h, Hinterradantrieb, drei Gänge und ein
+Rückwärtsgang, schmale Reifen, Pflaster und Landstraßen), später viel Verkehr (Welle 4). Ein Fahrzeug
+([`vehicle.rs`](../lib/physics/src/vehicle.rs)) ist kein eigener Körper: Es treibt einen dynamischen Körper einer
+`Simulation` an (das Fahrgestell) und wirkt in deren Löser. Seine Räder sind Abfragen entlang ihrer Federung, keine
+Körper.
+
+```rust
+use jflib::physics::{Iso, MassProps, Mat3, RigidBody, Shape, Simulation, Vec3, VehicleInput, VehicleParams, WheelParams};
+
+// das Fahrgestell: ein Quader, der die Räder umschließt (er trifft Wände und andere Körper), 1200 kg, Schwerpunkt tief
+let fahrgestell = welt.add(RigidBody::dynamic(Shape::cuboid(Vec3::new(0.8, 0.45, 2.1)), Iso::at(Vec3::new(0.0, 0.96, 0.0)))
+    .with_mass(MassProps::new(1200.0, Vec3::new(0.0, -0.2, 0.0), Mat3::diagonal(Vec3::new(1845.0, 2020.0, 337.0)))))?;
+// vier Räder im Rahmen des Fahrgestells (+X rechts, +Y oben, −Z vorn): vorn gelenkt, hinten angetrieben und gebremst
+let mut raeder = Vec::new();
+for (x, z, vorn) in [(-0.7, -1.6, true), (0.7, -1.6, true), (-0.7, 1.3, false), (0.7, 1.3, false)] {
+    let mut rad = WheelParams::at(Vec3::new(x, -0.46, z)); // die Nabe am Anschlag
+    if vorn { rad.steer = 1.0 } else { rad.driven = true; rad.brake = 700.0; rad.handbrake = 600.0 }
+    raeder.push(rad);
+}
+let auto = welt.add_vehicle(fahrgestell, VehicleParams { wheels: raeder, mask: !FIGUREN, ..VehicleParams::default() })?;
+
+// in jedem Takt: was der Fahrer tut, dann der Schritt
+welt.set_vehicle_input(auto, VehicleInput { throttle: 0.6, brake: 0.0, steer: -0.2, gear: 2, handbrake: 0.0 });
+welt.step(1.0 / 60.0);
+let a = welt.vehicle(auto).unwrap();
+// a.speed(), a.rpm(), a.gear(); je Rad: contact, body, triangle, point, normal, compression, load, spin, angle, steer,
+// slip_ratio, slip_angle, longitudinal, lateral, slip_speed; a.wheel_iso(k, &welt.iso(fahrgestell).unwrap()) zum Zeichnen
+```
+
+### API
+
+- **`Simulation`**: `add_vehicle(fahrgestell, VehicleParams) -> Result<VehicleId, VehicleError::{DeadBody, NotDynamic,
+  Taken, Wheels, NotFinite, Range}>`, `remove_vehicle`, `vehicle(id) -> Option<&Vehicle>`, `vehicles()`,
+  `set_vehicle_input(id, VehicleInput { throttle, brake, steer, gear, handbrake })` (außerhalb des Bereichs begrenzt, NaN
+  als 0; eine geänderte Eingabe weckt das Fahrgestell), `set_world_motion(bool)`, `world_motion()`. Wer das Fahrgestell
+  entfernt, entfernt sein Fahrzeug mit. Eine Kopie der `Simulation` enthält ihre Fahrzeuge und rechnet zu denselben Bits
+  weiter.
+- **`VehicleParams`**: `wheels` (1 bis `MAX_WHEELS` = 16 `WheelParams`), `engine: Engine { torque: Vec<(U/min, N m)>,
+  idle_rpm, launch_rpm, braking }` (`torque_at`, `max_rpm`), `gearbox: Gearbox { forward, reverse, final_drive, efficiency
+  }`, `max_steer`, `ackermann` (0 bis 1), `drag` (½ ρ c_w A), `rolling_resistance`, `cast: WheelCast::{Ray, Sphere,
+  Cylinder}`, `mask` (was die Räder berühren). `Default` ist der Antrieb des Testautos ohne Räder.
+- **`WheelParams`** (`default`, `at(nabe)`): `position` (die Nabe am Anschlag, im Rahmen des Fahrgestells), `direction`
+  (wohin die Nabe beim Ausfedern geht, Vorgabe −Y), `travel`, `radius`, `width`, `stiffness`, `preload`, `bump_damping`,
+  `rebound_damping`, `inertia`, `steer` (Anteil am Lenkwinkel), `driven`, `brake`, `handbrake` (N m), `tyre: Tyre {
+  friction, lateral, slip_peak, angle_peak, slide }`.
+- **`Vehicle`**: `chassis`, `params`, `input`, `wheels() -> &[WheelState]`, `speed` (entlang −Z des Fahrgestells),
+  `rpm`, `gear`, `wheel_iso(k, &lage_des_fahrgestells)` (das Rad zum Zeichnen: Achse entlang X, gelenkt und gedreht, die
+  Nabe, wo die Feder sie hält).
+- **`WheelState`**: `contact`, `body`, `triangle`, `point`, `normal`, `compression`, `load` (N entlang der Normale),
+  `spin` (rad/s, vorwärts positiv), `angle` (0 bis 2π), `steer`, `slip_ratio`, `slip_angle`, `longitudinal`, `lateral`
+  (N, links positiv), `slip_speed` (m/s, wie schnell die Aufstandsfläche rutscht: Bremsspuren, Quietschen).
+
+### Ein Schritt
+
+1. **Casts** am Anfang des Schritts, in der Lage, mit der er beginnt: Jedes Rad schiebt seine Form (Strahl, Kugel oder
+   Zylinder) von einem Radius über dem Anschlag entlang der Federung nach unten, gegen die Welt ohne das Fahrgestell und
+   ohne Sensoren, gefiltert mit `mask`. Ein Treffer ist sein Kontakt für den Schritt: der Körper, das Dreieck, die Normale,
+   die Einfederung. Die Kräfte greifen dort an, wo die Achse der Federung die Ebene des Kontakts durchstößt. Ein Kontakt,
+   dessen Normale um mehr als 84° gegen die Federachse kippt, trägt nicht (eine Wand neben dem Rad: die trifft der Quader).
+2. In jedem **Teilschritt**, vor Gelenken und Kontakten: der **Luftwiderstand** am Fahrgestell; der **Motor**: die Drehzahl
+   aus dem Mittel der angetriebenen Räder und dem Gang, darunter `launch_rpm` mit Gas die schleifende Kupplung (der Motor
+   hält diese Drehzahl), ohne Gas über `idle_rpm` die Motorbremse, darunter offen; das Moment zu gleichen Teilen auf die
+   angetriebenen Räder (offenes Differential), über dem letzten Punkt der Kurve nichts (Regler).
+3. **Warmstart**: die Impulse des letzten Teilschritts (auch über den Schritt hinweg, als Kräfte gespeichert).
+4. **Federn und Anschläge aller Räder**: die Feder entlang der Normale, implizit über den Teilschritt gelöst mit ihrer
+   eigenen Steifigkeit und Dämpfung (Catto, „Soft Step“: Steifigkeit k / cos² und Dämpfung d / cos² entlang der Normale, die
+   Kraft (Vorspannung + k x) / cos; jede Steifigkeit ist stabil); die Einfederung folgt den Teilschritten aus der Bewegung
+   des Fahrgestells gegen die Ebene des Kontakts. Am Anschlag ein starrer Kontakt, vorher spekulativ.
+5. **Reifen aller Räder**: der Schlupf ohne die eigenen Impulse des Rads in diesem Teilschritt; daraus die Kraft der
+   Reifenkurve als Grenze; die Impulse halten den Schlupf an, wenn weniger genügt. Längs bilden Reifen (Aufstandsfläche
+   gegen Straße) und Bremse (Rad gegen Fahrgestell, dazu Rollwiderstand und Motorbremse) einen Block aus zwei Reibungen,
+   genau gelöst; quer eine Reibung.
+6. Nach den Lagen drehen sich die Räder um ihren Spin; die Entspannung („relax“) löst nur die Anschläge noch einmal.
+7. Nach den Teilschritten: der Zustand jedes Rads, die Impulse für den nächsten Schritt; ein Fahrzeug mit Gas im Gang
+   oder drehenden Rädern hält sein Fahrgestell wach.
+
+Die Kräfte wirken auf das Fahrgestell, ihre Gegenkräfte auf den Körper unter dem Rad, wenn er sich im Löser bewegt (ein
+Auto auf einer Kiste, auf einem anderen Auto); ein schlafender wacht auf. Ein kinematischer Körper (eine Plattform)
+nimmt die Räder mit seiner Geschwindigkeit mit.
+
+### Das Reifenmodell
+
+Schlupf längs s = (Umfangsgeschwindigkeit − Geschwindigkeit über Grund) / die größere von beiden, quer t = v_quer / dieselbe
+Geschwindigkeit (der Tangens des Schräglaufwinkels). Skaliert auf ihre Spitzen: x = s / `slip_peak`, y = t /
+tan(`angle_peak`), σ = √(x² + y²). Die Kraft ist μ N g(σ) in Richtung (x, y), in einer Ellipse mit μ längs und μ ·
+`lateral` quer; g(σ) = σ (2 − σ) bis zur Spitze bei σ = 1, dann glatt hinunter auf `slide` bei σ = 3. μ = `friction` mal
+die Reibung des Körpers unter dem Rad (`RigidBody::friction`: der Grip der Straße).
+
+Im Löser ist diese Kraft die **Grenze** einer Reibung, die den Schlupf anhält: Ist sie größer als nötig, steht die
+Aufstandsfläche (der Reifen haftet: kein Kriechen am Hang, bei jeder Geschwindigkeit stabil); ist sie kleiner, gibt der
+Reifen genau sie (der Reifen arbeitet auf seiner Kurve: Schräglauf in der Kurve, Schlupf beim Anfahren). Explizit wäre die
+Kraft der Kurve bei langsamer Fahrt instabil (bei 1 m/s ändert ein Teilschritt den Schlupf um mehr, als er ist); so ist sie
+es nie.
+
+### Parameter: das Testauto von 1912
+
+| Teil | Wert | Warum |
+| --- | --- | --- |
+| Masse, Schwerpunkt | 1200 kg, 0,75 m hoch, 1,3 m vor der Hinterachse (45 % vorn) | ein Tourenwagen der Zeit mit Fahrer |
+| Radstand, Spur | 2,9 m, 1,4 m | |
+| Fahrgestell | Quader 1,6 × 0,9 × 4,2 m, Unterkante 0,5 m über dem Boden | umschließt die Räder: Wände trifft er zuerst |
+| Räder | 820 mm (Radius 0,41 m), 120 mm breit, 2 kg m², Zylinder-Cast (32 Seiten) | Holzspeichenräder mit Luftreifen 820 × 120 |
+| Federn | 42 000 N/m, Weg 0,15 m, Dämpfer 1800 / 3000 N s/m (Einfedern / Ausfedern) | in Ruhe 63 / 77 mm eingefedert, 1,9 Hz, Dämpfungsgrad 0,25 / 0,4 (Blattfedern mit Reibungsdämpfern) |
+| Reifen | μ 1 (mal die Straße), Spitze bei 15 % Schlupf und 10° Schräglauf, gleitend 70 % | Diagonalreifen: weich, Spitze spät |
+| Motor | Vierzylinder: 80 N m bei 450 U/min, 112 N m bei 1100, 102 N m bei 1500 (16 kW, 22 PS), Regler bei 1900; Leerlauf 450, Kupplung greift ab 900; Motorbremse 25 N m | |
+| Getriebe | 3,2 / 1,8 / 1,0, rückwärts 3,8, Achse 3,4, Wirkungsgrad 0,85 | Höchstgeschwindigkeit 26,8 / 46,9 / 68,1 km/h, rückwärts 22,6 km/h (gemessen) |
+| Lenkung | 35°, voller Ackermann | die Mitte der Hinterachse auf einem Kreis von 4,1 m Radius |
+| Bremsen | nur hinten: Fußbremse 700 N m je Rad, Handbremse 600 N m | 1912 meist ohne Vorderradbremse: rund 0,3 g (aus 50 km/h 32 m), kein Rad blockiert auf trockenem Pflaster |
+| Luft, Rollen | ½ ρ c_w A = 1,35 (c_w 0,9, 2,5 m²), c_r 0,02 | offene Karosserie, schmale Reifen auf rauer Straße |
+
+### Entscheidungen
+
+- **Im Löser der `Simulation`, nicht daneben.** Ein Fahrzeug außerhalb (Kräfte vor dem Schritt, wie Bullets
+  `btRaycastVehicle`) kann die Schwerkraft eines Teilschritts nicht aufheben: ein gebremstes Auto am Hang kriecht
+  (überschlagen rund 2 cm/s bei 20 %), und steife Federn und Reifen sind bei 60 Hz explizit instabil. Im Löser wirken Federn und Reifen
+  in jedem Teilschritt nach der Schwerkraft und vor den Lagen, also kriecht nichts, und eine Kopie der `Simulation` nimmt
+  die Fahrzeuge mit.
+- **Räder als Zylinder** (`WheelCast::Cylinder`, Vorgabe), gemessen gegen Strahl und Kugel (`--bench casts`,
+  [Messwerte](#messwerte-der-fahrzeuge)): Ein Strahl sieht eine Bordsteinkante erst, wenn die Nabe darüber ist, und setzt
+  das Rad dann in einem Schritt oben ab: Über einen Bordstein von 12 cm bremst er das Auto mit 1 m/s², bei 3 wie bei 6
+  m/s (als wäre dort eine Rampe ohne Länge), und auf Pflaster nimmt er jeden Stein als Stufe (senkrecht im Mittel 6,5
+  m/s²). Runde Räder treffen die Kante vor der Nabe, werden gebremst und gehoben wie ein echtes Rad (10 bis 25 m/s² bei 3
+  m/s, mit der Geschwindigkeit stark steigend) und rollen über die Steine (2,2 bis 2,8 m/s²). Die Kugel ist so breit wie
+  hoch: Sie trifft einen Bordstein 5 cm neben dem Reifen (116 Radschritte auf 18 m), der Zylinder nicht. Der Zylinder ist
+  eine Hülle aus 2 × 32 Punkten, eine Ecke unten: Mit 16 Seiten lagen seine Flächen bis 8 mm innerhalb des Kreises (ein
+  Drittel der Höhe eines Steins) und das Pflaster rüttelte mit 3,8 statt 2,8 m/s². Er kostet je Rad am meisten (Messung);
+  Strahlen bleiben für ferne Fahrzeuge des Verkehrs.
+- **Die Kraft greift auf der Federachse an**, wo sie die Ebene des Kontakts durchstößt, nicht am Punkt des Casts: Der liegt
+  beim Zylinder an einem Ende der unteren Kante, eine halbe Reifenbreite neben der Achse. Dort passten Hebel der Federkraft
+  und Messung der Einfederung nicht zusammen, und das Fahrgestell schaukelte mit 3 Hz um die Längsachse, ohne je zu ruhen.
+- **Erst alle Federn, dann alle Reifen** (wie in einem Manifold erst alle Normalen, dann die Reibung): Je Rad nacheinander
+  nahm die Seitenführung des linken Reifens das Rollen zurück, das seine eigene Feder dem Fahrgestell gerade gegeben hatte,
+  die rechte Feder machte es gleich danach rückgängig, und beide Reifen drückten gegeneinander weiter (je rund 40 % der
+  Radlast, die am Hang den Grip fürs Halten aufzehrten: das Auto rutschte mit 5,5 mm/s). Jetzt bleiben davon 0,3 %.
+- **Die Grenze des Reifens über den Schlupf des Teilschritts.** Innerhalb eines Teilschritts bewegen die eigenen Momente
+  des Rads (Motor, Bremse) seinen Schlupf; die Grenze ist der größte Wert der Kurve über diesen Bereich (die Spitze, wenn
+  der Bereich sie kreuzt). Nur am Schlupf vor der Bremse blockierte ein unter seinem Grip gebremstes Rad bei Schritttempo:
+  Ein Teilschritt Bremse trug den Schlupf von unter der Spitze bis weit dahinter, und die Gleitkraft drehte das Rad nicht
+  wieder an.
+- **Reifen und Bremse als ein Block.** Längs hängen die Haftung der Aufstandsfläche und die der Bremse über die Drehung
+  des Rads aneinander; nacheinander gelöst (Gauss-Seidel mit zwei Durchgängen) bliebe ein Rest, und das Auto kröche.
+  Gelöst wird genau, als Minimum der Energie über das Rechteck der beiden Impulse (das Minimum innen, sonst das beste der
+  vier Kanten).
+- **Warmstart ganz.** Mit 85 % der Reibungsimpulse (wie die Gelenke) wäre ein Restdruck der Reifen gegeneinander
+  abgeklungen, aber das Auto am Hang kroch (3 bis 4 mm in 10 s, gemessen vor der Reihenfolge „Federn zuerst“: der Löser
+  endet so nie ganz in Ruhe). Seit die Federn zuerst
+  gelöst werden, entsteht kaum noch Druck.
+- **Automatische Kupplung, keine Motorträgheit, offenes Differential, Bremsen nur hinten.** Die einfachste Kupplung, mit
+  der ein Auto anfährt (auch am Hang) und im Stand nicht abstirbt; die Drehzahl folgt aus den Rädern. Die Trägheit des Motors
+  fehlt (in tiefen Gängen wäre sie spürbar: das Schwungrad wirkt im ersten Gang wie rund 350 kg mehr). Das offene
+  Differential gibt beiden Rädern dasselbe Moment: Hebt das innere ab, dreht es durch (auf dem Kreis gemessen). Die
+  Vorderradbremse fehlt den meisten Autos von 1912; ein Spiel gibt sie seinen Autos mit `brake` an den Vorderrädern.
+- **`set_world_motion`** meldet die Bewegung jedes Körpers, den die `Simulation` in einem Schritt bewegt, an ihre `World`
+  wie `World::set_moving` (von der Lage am Anfang des Schritts zu der am Ende): Der Character-Controller schiebt und trägt
+  Figuren damit wie bei Plattformen. Ausgeschaltet als Vorgabe, damit nichts Bestehendes anders wird; die `Simulation`
+  rechnet in beiden Fällen dieselben Bits (Test). Die Figur wirkt nicht zurück: Ihre Kapsel gehört (wenn sie überhaupt
+  Körper der `Simulation` ist) in eine Ebene, mit der die Körper nicht stoßen und die die Räder nicht berühren. Die
+  Straßenbahn ist ein kinematischer Körper der `Simulation`, bewegt mit `move_kinematic`; so stoßen auch Autos mit ihr.
+- **Die Achsen des Fahrgestells sind fest**: +X rechts, +Y oben, −Z vorn (wie die Gier 0 einer Figur), X = 0 die Mitte.
+  Ein Modell, das nach +Z schaut, bekommt eine Drehung um 180° in seiner Lage.
+- **Grip der Straße = Reibung des Körpers.** Ein Spiel teilt Straßen nach Belag in Körper (trockenes Pflaster 0,8, nasses
+  0,5, Feldweg 0,6, Wiese 0,4). Reibung je Dreieck gibt es nicht (offen).
+
+### Tests der Fahrzeuge
+
+`physicstest --test vehicle` und `--test vehiclefuzz` ([`vehicle.rs`](../apps/physicstest/src/vehicle.rs)), in `--check`
+enthalten. Die Referenzen sind im Test ausgeschrieben und teilen mit der Bibliothek nur die Zahlen: die Statik eines starren
+Fahrgestells (Newton-Verfahren), Bewegungsgleichungen mit RK4, Gleichgewichte per Bisektion, Ackermanns Winkel, die
+Momentenkurve noch einmal interpoliert. Boden und Hang sind Netze wie die Welt eines Spiels.
+
+| Szene | Erwartung | Ergebnis |
+| --- | --- | --- |
+| Ruhe auf der Ebene, mit jedem Cast, und ein Auto mit Schwerpunkt seitlich, anderen Federn vorn und hinten, Vorspannung | die Einfederung jedes Rads aus der Statik des starren Fahrgestells (Höhe, Nicken, Rollen aus Kraft- und Momentengleichgewicht, die Federachsen kippen mit, Newton) auf 0,02 mm; die Lasten zusammen das Gewicht (10⁻⁵) | 0,6 bis 1,5 µm, 4 · 10⁻⁶ |
+| aus 0,5 m und 2 m fallen gelassen | der Quader nie im Boden, höchstens drei Sprünge, nach 5 s in Ruhe auf 0,1 mm der Statik; aus 2 m auf den Anschlägen | gleich |
+| Vollbremsung mit blockierenden Rädern (alle gebremst, ohne Luft) aus 10 und 20 m/s auf μ 0,8, 15 m/s auf 0,5, 5 m/s auf 1 (nach einer Sekunde Rollen: 9,4 / 19,1 / 14,2 / 4,6 m/s) | Bremsweg v² / (2 μ g · gleitend) auf 3 %, geradeaus (1 cm) | 0,3 bis 1,0 % kürzer (die Räder blockieren nicht sofort: kurz die Spitze der Kurve) |
+| die Hinterradbremsen des Testautos aus 8 und 15 m/s | der Weg der Bewegungsgleichung (m + Σ I / r²) dv/dt = −(Σ M / r + c_r m g + Luft) auf 1,5 %; kein Rad blockiert | 9,362 gegen 9,376 m, 32,408 gegen 32,429 m |
+| Rollen im Leerlauf 20 s aus 10 und 18 m/s | die Geschwindigkeit der Bewegungsgleichung (Luft, Rollwiderstand, Trägheit der Räder) auf 0,5 % | 4,5149 gegen 4,5149 m/s, 9,4091 gegen 9,4096 m/s |
+| Vollgas in jedem Gang, zwei Minuten | die Geschwindigkeit des Gleichgewichts von Motormoment (durch Gang, Achse, Verluste) und Widerstand, per Bisektion, auf 0,5 % | 10⁻⁵ in den Gängen am Regler, 0,07 % im dritten (Schlupf der Hinterräder) |
+| 20 % Hang: bergauf und bergab mit Fuß- und Handbremse, quer mit und ohne Bremse | 10 s lang keine Bewegung über 1 µm (nach 5 s Ruhe der Federn) | bis 2 · 10⁻⁹ m, quer 9 · 10⁻⁸ m |
+| 20 % Hang ohne Bremse, vorwärts und rückwärts hinunter | die Geschwindigkeit nach 4 s aus der Bewegungsgleichung auf 2 % | gleich |
+| 60 % Hang auf μ 0,5, blockiert, längs und quer | rutscht mit g (sin θ − μ · gleitend · cos θ) auf 3 % | gleich |
+| Lenkung 0,2 / 0,5 / 1 / −0,7 | jeder Radwinkel nach Ackermann (tan δ = L / (R ± x)) auf 10⁻¹²; bei 1 m/s ein Kreis der Hinterachse mit L / tan δ₀ auf 1,5 % | Kreise 0,16 bis 0,5 % größer (Schräglauf) |
+| Kreisfahrt, Schwerpunkt auf Achshöhe, gezogen, μ 0,8 und 0,5 | die größte Querbeschleunigung (aus der Änderung der Geschwindigkeit) 0,95 bis 1,01 μ g | 0,973 und 0,969 μ g |
+| Kreisfahrt mit dem Testauto, Gas steigend im zweiten Gang | 0,75 bis 1,01 μ g: Der hohe Schwerpunkt entlastet die inneren Räder (vorn bis auf 300 N), das innere Hinterrad dreht durch (offenes Differential), die Vorderreifen sättigen zuerst | 0,851 μ g |
+| Bordstein 12 cm bei 2 und 5 m/s, Stufe 30 cm bei 1,5 m/s, Pflaster bei 8 m/s | hinauf, ohne dass der Quader ihn berührt; die Stufe hält das Auto auf, nie mehr als 1 cm im Quader; über 34 m Pflaster gerade (30 cm, 3°), die Räder in 95 % der Radschritte am Boden | Pflaster: 4 cm zur Seite, 0,12°, alle Räder in allen Radschritten am Boden |
+| 1 cm dünne Wand und eine Wand aus zwei Dreiecken bei 19 und 40 m/s | nie hindurch, nie mehr als 2 cm hinein | gleich |
+| zwei Autos über Pflaster mit Gas, Lenkung, Bremse, Handbremse | dieselbe Szene zweimal und eine Kopie ab Schritt 300 Bit für Bit gleich | gleich |
+| was verweigert wird | ein statisches, kinematisches, totes, schon belegtes Fahrgestell; keine, zu viele Räder; NaN, Radius 0, Breite 0 beim Zylinder, Trägheit 0, Spitze 90°, fallende Momentenkurve, Übersetzung 0, Wirkungsgrad 1,5; Eingaben begrenzt; ein schlafendes Auto wacht bei Gas auf; mit dem Fahrgestell geht das Fahrzeug | gleich |
+| Figuren (`set_world_motion`): ein Auto mit 3, 8, 19, 40 m/s gegen eine stehende Figur | geschoben, nie im Quader, nie dahinter, am Ende vor ihm | gleich; dabei 8 bis 17 Takte `crushed` ([Grenzen](#grenzen-der-fahrzeuge)) |
+| dasselbe gegen eine Wand | nie durch die Wand, `crushed` | gleich |
+| ohne die Meldung (8 und 100 m/s) | kein Schritt schiebt die Figur; bei 100 m/s fährt das Auto an ihr vorbei | gleich |
+| ein Wagen (dynamisch, auf Eis), eine Straßenbahn (kinematisch, `move_kinematic`, Bogen von 20 m bei 5 m/s) | tragen die Figur in jedem Takt; ihr Platz darauf bleibt (10⁻⁵ m, die Füße höchstens drei Häute über dem Boden); die Drehung `turned` in der Kurve auf 10⁻⁹ rad | gleich |
+| die Szene der Starrkörper mit und ohne Meldung | Bit für Bit dieselben Bahnen; mit Meldung bewegte Körper in der Welt | gleich |
+
+**Zufällige Läufe** (`vehiclefuzz`): 20 zufällige Karten (Hügel, Kisten, Bordsteine, schwebende Rampen, ein Stück
+Pflaster), je sechs zufällige Autos (drei bis sechs Räder, alle Casts, zufällige Federn, Reifen, Motoren, Gänge, Lenkung,
+Ackermann-Anteil, 300 bis 3000 kg, mit bis zu 25 m/s losgeschickt), alle halbe Sekunde zufällige Eingaben, dann und wann
+ein Stoß bis 10 m/s, 600 Takte: nichts nicht Endliches, kein Schwerpunkt durch die Karte, unter 120 m/s und 150 rad/s.
+2400 Eingabefolgen, 72 000 Fahrzeugschritte, schnellstes Auto 84 m/s: 0 falsch.
+
+**Zwei Brüche** (gebaut, gesehen, zurückgenommen): Ohne den Seitenimpuls der Reifen schlagen 16 der 125 Prüfungen von
+`vehicle` an (die Kreise 60 bis 77 % zu groß, das Auto quer am Hang rutscht 177 m in 10 s, der seitliche Rutsch, die Hänge
+längs um 2 mm, der Fall auf die Anschläge), `vehiclefuzz` bleibt grün (es prüft nur, dass nichts explodiert). Meldet der
+Schritt die Bewegung nicht an die Welt, schlagen 8 an (keine Figur geschoben, keine eingeklemmt, Wagen und Straßenbahn tragen
+nicht, keine bewegten Körper in der Welt).
+
+### Prüfsumme der Fahrzeuge
+
+Die fünfte Zeile von `physicstest --checksum` (`physicstest vehicles checksum=`): eine zufällige Karte, drei Testautos
+(Zylinder, Kugel, Strahl) und drei zufällige Autos mit festen, zufälligen Eingaben, eine Figur vor dem ersten Auto, eine auf
+einer Straßenbahn im Bogen, `set_world_motion` an, 600 Takte; je Takt die Lagen, Geschwindigkeiten und Drehungen der
+Fahrgestelle, Drehzahl, Geschwindigkeit, alles von jedem Rad, die Figuren mit ihren Ereignissen: 263 400 Werte.
+
+| Ziel | Build | Fahrzeuge | die vier anderen |
+| --- | --- | --- | --- |
+| Windows x86-64 (Ryzen 5 3600), Rust 1.100 | Entwicklung und Release | `41df1324afb92fa0` | unverändert `0c7267a7636aaf7b`, `13dd288c669c6eaa`, `aa7dc55444fa40ef`, `9608532cd3913bf2` |
+| Linux x86-64, statisch ohne libc, in WSL Ubuntu 24.04 | Entwicklung | `41df1324afb92fa0` | unverändert |
+| WebAssembly in Node 22.17 (V8): einfach, SIMD, Threads | Entwicklung | `41df1324afb92fa0` (alle drei) | unverändert |
+| macOS ARM64 (Mac mini M2, macOS 27.2), Rust 1.98.1 | Entwicklung und Release | `41df1324afb92fa0` | unverändert |
+
+`--check` mit den beiden neuen Gruppen: 2 049 754 Prüfungen, bestanden unter Windows, Linux (WSL) und auf dem M2. Nicht
+gelaufen: Android (die Bibliothek baut für `aarch64-linux-android`, `cargo check` mit und ohne `std`).
+
+### Messwerte der Fahrzeuge
+
+`physicstest --bench vehicles --runs 3` im Release-Build, Mediane: ein Auto und 50 Autos (das Testauto, je Cast) auf der
+Karte der Messungen (50 068 Dreiecke), mit zufälligen Eingaben im ersten und zweiten Gang, 600 Schritte; die Zeit des ganzen
+`step` (also auch der Fahrgestelle als Körper, ihrer Kontakte, wenn sie anstoßen). Der Entwicklungsrechner lief dabei unter
+voller Last anderer Sitzungen (100 % vor und nach der Messung); seine Werte taugen nur grob, der M2 war ruhig.
+
+| Messung | M2, macOS (Release) | Ryzen 5 3600, Windows (Release, 100 % Last) |
+| --- | ---: | ---: |
+| ein Auto, Zylinder | 29,9 µs je Schritt | 147 µs |
+| 50 Autos, Zylinder | 2,46 ms (49 µs je Auto) | 9,6 ms |
+| ein Auto, Kugel | 10,8 µs | 25 µs |
+| 50 Autos, Kugel | 0,93 ms (19 µs je Auto) | 6,3 ms |
+| ein Auto, Strahl | 7,6 µs | 14 µs |
+| 50 Autos, Strahl | 0,63 ms (13 µs je Auto) | 1,8 ms |
+
+Bei 60 Schritten je Sekunde brauchen 50 Autos mit Zylindern auf dem M2 rund 15 % eines Kerns, mit Strahlen rund 4 %. Der
+Zylinder kostet je Rad am meisten: eine Hülle aus 64 Punkten, und seine Casts enden oft in der Rückfalllösung von GJK
+([Grenzen](#grenzen-der-fahrzeuge)). Für Spiel 2 heißt das: das eigene Auto und die nahen mit Zylindern, der ferne Verkehr
+(Welle 4) mit Strahlen; eine eigene Form „Zylinder“ in GJK wäre schneller, aber eine neue Variante des öffentlichen
+`Shape`.
+
+**Die Casts verglichen** (`--bench casts`, auf beiden Rechnern dieselben Zahlen): ein Bordstein von 12 cm, bei 3 und 6
+m/s überfahren (die größte senkrechte Beschleunigung des Fahrgestells und seine größte Verzögerung in einem Schritt),
+Pflaster aus Steinen von 15 cm mit bis 3 cm Höhe bei 8 m/s (die senkrechte Beschleunigung im Mittel), ein Bordstein 5 cm
+neben der Außenseite der Reifen, 18 m entlang (Radschritte, die ihn berühren).
+
+| Cast | Bordstein bei 3 m/s: senkrecht, Verzögerung | bei 6 m/s | Pflaster | Bordstein daneben |
+| --- | ---: | ---: | ---: | ---: |
+| Strahl | 5,4 und 1,0 m/s² | 5,4 und 1,0 m/s² | 6,52 m/s² | 0 |
+| Kugel | 9,6 und 10,4 | 132,6 und 124,2 | 2,19 | 116 |
+| Zylinder, 32 Seiten | 25,8 und 25,4 | 127,9 und 74,2 | 2,78 | 0 |
+| Zylinder, 16 Seiten (verworfen) | 29,3 und 23,4 | 83,9 und 60,4 | 3,79 | 0 |
+
+### Grenzen der Fahrzeuge
+
+- **Der Character-Controller meldet `crushed` zu früh**, wenn ein Auto eine Figur schiebt und sich seine Front dabei senkt
+  (es bremst, federt ein): Der Schub ist ein gerader Cast entlang der Bewegung, und ein Bruchteil eines Millimeters in den
+  Boden hält ihn auf. Die Figur kommt trotzdem vor dem Auto heraus (aus der Überlappung, im nächsten Schritt), aber das
+  Spiel sähe ein Einklemmen. Abhilfe wäre, den Schub an begehbarem Boden entlanggleiten zu lassen; das ändert das
+  Verhalten bestehender Plattformen (und wohl ihre Prüfsumme), also ist es eine Frage an den Nutzer.
+- **GJK irrt bei sehr großen Quadern**: Mit einem Quader von 400 m als erster Form meldet `query::separation` für einen
+  kleinen Quader 0,48 m darüber eine Überlappung von 3,4 m (`intersects` sagt wahr), in umgekehrter Reihenfolge stimmt
+  es; die `Simulation` baut daraus ein Manifold und stößt den kleinen Quader 4 cm weg. Bis 200 m Größe stimmt es; nahe
+  der Lage sind 7 von 10 000 Lagen falsch. Gefunden mit einem Auto auf einem großen Quader als Hang; die Tests nehmen
+  Netze als Boden. Nicht behoben (bestehender Code, eine Frage an den Nutzer); die Zahlen stehen im Bericht der Welle.
+- **Die Hülle des Zylinders und GJK**: Casts einer Hülle, deren Kante parallel auf einer Fläche liegt (ein Rad auf ebenem
+  Boden), enden oft in der Rückfalllösung (Newton auf dem Abstand): in den Tests rund 49 000 Mal (vorher einmal in allen
+  Tests); die Ergebnisse stimmen auf 1 µm (gemessen an 200 Casts je Lage gegen Quader und Netz), es kostet Zeit.
+- **Bordsteine sind hart**: Ein starres rundes Rad trifft eine starre Kante; bei 6 m/s über 12 cm misst das Fahrgestell
+  für einen Schritt bis 13 g senkrecht (Kugel und Zylinder; ohne den starren Anschlag beim Zylinder die Hälfte). Ein
+  echter Luftreifen federt ein paar Zentimeter. Eine Federung des Reifens oder ein Gummianschlag wären der nächste Schritt,
+  wenn es sich beim Fahren hart anfühlt.
+- Nicht gebaut: Trägheit des Motors und eine Kupplung mit eigenem Zustand, Sperrdifferential, Allrad mit Verteilung,
+  Stabilisatoren, Lastabhängigkeit des Reifens, Sturz, Achsgeometrie (Rollzentrum: die Kräfte greifen am Boden an, das
+  Auto neigt sich so stark, wie die Federn es lassen), Abtrieb, Reifenverschleiß und -temperatur, ABS, Reibung je Dreieck,
+  Gangwechsel mit Zeit, Anhänger (mit einem Gelenk an zwei Fahrgestellen möglich, nicht getestet), Räder als Hindernisse
+  zur Seite (das Fahrgestell muss sie umschließen), das Gewicht einer Figur auf einem Fahrzeug, Kettenfahrzeuge.
+- Nicht getestet: Fahrzeuge auf bewegten Körpern (ein Auto auf der Straßenbahn), Räder auf anderen Autos (die
+  Gegenkräfte sind gebaut), Fahrzeuge fern vom Ursprung, mehr als sechs Räder, `dt` anders als 1/60 s, das Gefühl beim Fahren
+  (prüft der Nutzer von Hand).
