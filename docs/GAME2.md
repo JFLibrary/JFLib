@@ -250,3 +250,67 @@ Offen: ferne Schatten des Geländes über die Schattenweite hinaus, das Abschalt
 Umrisse über fernen Hängen (mit der Vorgabe `crease` 0,5 ziehen streifend gesehene Hänge in der Ferne dunkle Bänder,
 mit 3 kaum: siehe `*_outline.png`), Wasser, Löcher (Keller, Tunnel); die Kollision je Zelle (`Heightfield::mesh` in ein
 `physics::TriMesh`) und das Speisen aus Zellen (`TerrainSource`, `invalidate_terrain`) kommen mit Welle 2.
+
+## Welle 2a: Skinning auf der GPU (Stand 06.12.2026)
+
+Gebaut auf dem Zweig `claude/g2w2-skin` (Basis 02f8188d), noch nicht gemergt:
+
+- **`render3d`, Skinning** ([RENDER3D.md](RENDER3D.md#skinning-g7i)): gehäutete Meshes mit je Ecke vier Gelenken und
+  Gewichten (`Renderer::add_skinned_mesh`; die Gewichte geprüft, normiert, in 16 Bit genau auf 1), je Figur ein posiertes
+  Mesh mit eigenen Ecken (`add_posed_mesh`), je Bild die Gelenke einer Instanz (`Scene::set_joints`: Modelllage · inverse
+  Bindematrix). **Gewählt: ein Rechen-Pass am Anfang des Bildes schreibt die Ecken der posierten Meshes**; danach ist ein
+  posiertes Mesh für Kamera, Verdeckung, Kaskaden und Durchsichtiges ein Mesh wie jedes andere, `draw.wgsl` bleibt
+  unverändert (die Stufe 2b baut dort die Schattierung um). Gegen Skinning im Vertex-Shader: Der Pass skinnt jede Ecke
+  einmal je Bild (gemessen 0,23 bis 0,31 ms für 1,12 Mio. Ecken auf der RTX 2070 SUPER), ein Vertex-Shader in jedem
+  Durchgang, der sie zeichnet (Kamera, bis vier Kaskaden, Phase 2). Die Hülle kommt aus den posierten Gelenken (je Gelenk die
+  Kugel seiner Ecken durch seine Matrix) und hält jede Ecke, solange die Figur sich bewegt. Voll, Basis und WebGPU; für Szenen
+  ohne posierte Meshes ändert sich nichts (die 280 Bilder der Galerie in sieben Formaten Byte für Byte die von vorher).
+- **`lib/gltf`** ([GLTF.md](GLTF.md)): `JOINTS_n` und `WEIGHTS_n` (bis vier Sätze, also 16 Gelenke je Ecke), geprüft und
+  normiert, mit eigenem Fehler: Eine Datei, deren Gelenke und Gewichte eine Regel brechen, lädt ihre Skins und Animationen wie
+  vor Welle 2a. `render3d::gltf::upload_skins` macht daraus gehäutete Meshes (die vier stärksten Gelenke je Ecke).
+- **`lib/game_render3d`** ([ANIM.md](ANIM.md#figuren-mit-haut-game2-welle-2a)): `SkinnedFigure`, eine Pose von `lib/anim`
+  bewegt die posierten Meshes einer Figur; die Figuren aus starren Teilen der Welle 1a bleiben.
+- **Tests**: `render3dtest --test skin` (`skin.uis`, `validate_skin.uis`; 81 Prüfungen auf Voll und Basis gegen Linear Blend
+  Skinning im Test und den Strahlenwerfer: fünf Posen, die Ecken des Passes zurückgelesen auf 3 · 10⁻⁷, Schatten gegen exakte
+  Strahlen, die Hülle über 120 Bilder, eine zu kleine Kugel schneidet die Hand ab, 300 Figuren, 1e7, Verdeckung, Bilder in
+  Flug, Verweigerungen, glTF mit 12 gebrochenen Dateien, abgeschnittenen und verfälschten); unter der Validierungsschicht 0
+  Fehler; im Browser das Bild `skin` in allen drei Bündeln Pixel für Pixel das von Vulkan. `animtest --test skin` (16 068
+  Prüfungen: die Palette gegen 4 × 4-Produkte, die glatte Figur im Gehen gegen Skinning auf der CPU, auf 6,5 · 10⁻⁶ m). Die
+  Bruchtests: das vierte Gewicht im Shader weg 30 Prüfungen falsch, die Streckung der Gelenkkugeln weg 2 (die Hülle), das
+  Normieren in `lib/gltf` weg 1 (mit vier Teilprüfungen). Die Prüfsummen von `animtest` unverändert.
+- **Bilder** in `C:\Users\jakob\Documents\JFLib-wip-archiv\g2w2-skin\`: `haut_gehen.png`, `haut_laufen.png` (je 8 Bilder eines
+  Zyklus von der Seite und von vorn), `haut_nah.png` (gehen, winken). Die Figur ist ein technisches Muster aus Röhren und
+  Ellipsoiden mit 20 Gelenken; die echte Figur modelliert Welle 2c.
+
+**Messung** (`animtest --bench-skin`, Release, 1920 × 1080, Sonne mit Schatten nach der Stufe, 60 Bilder nach 10, Median
+aus drei Läufen; 100 Figuren zu 21 536 Dreiecken und 60 Gelenken, 300 zu 4 040 und 20, gehend; dagegen dieselben Meshes
+ohne Skinning):
+
+| GPU (Stufe) | 100 Figuren: Pass | Bild mit / ohne Skinning | 300 Figuren: Pass | Bild mit / ohne Skinning |
+| --- | --- | --- | --- | --- |
+| RTX 2070 SUPER (Voll) | 0,31 ms | 3,19 / 2,86 ms | 0,27 ms | 1,93 / 1,61 ms |
+| RTX 2070 SUPER (Basis) | 0,26 ms | 1,87 / 1,30 ms | 0,21 ms | 1,12 / 1,04 ms |
+| Iris Xe (Voll; ThinkPad, Kubuntu) | 1,58 ms | 13,4 / 11,4 ms | 0,91 ms | 10,2 / 9,6 ms |
+| Iris Xe (Basis) | 1,50 ms | 9,8 / 7,3 ms | 0,92 ms | 10,2 / 6,7 ms |
+| T500 (Voll; ThinkPad) | 1,73 ms | 5,6 / 3,4 ms | 0,89 ms | 3,5 / 2,5 ms |
+| HD 610 (Voll; Fedora) | 9,1 ms | 45,8 / 31,9 ms | 4,7 ms | 34,9 / 28,1 ms |
+| HD 610 (Basis) | 9,1 ms | 38,1 / 25,0 ms | 4,6 ms | 30,7 / 22,7 ms |
+| M2 (Metal: keine Zeitstempel, die Zeit von der Übergabe bis fertig) | | 7,3 / 6,4 ms | | 5,8 / 4,6 ms |
+
+CPU je Bild (100 / 300 Figuren): die Gelenke (`SkinnedFigure::update`) und `prepare` (die Hüllen, Aufträge und Paletten)
+zusammen 1,3 / 1,8 ms auf dem Ryzen 5 3600 (unter 94 bis 100 % Last anderer Sitzungen), 2,3 / 3,3 ms auf dem i7-1165G7, 4,2 /
+5,5 ms auf dem Pentium G4560T, 0,35 / 0,5 ms auf dem M2; ohne Skinning 0,02 ms. Das Aufzeichnen wächst auf Voll kaum (eine
+Liste je Figur und Teil, ein Multi-Draw), auf Basis um einen Zeichenbefehl je Liste und Durchgang: 0,40 statt 0,19 ms (400
+Listen) und 0,94 statt 0,18 ms (1200) auf dem Ryzen, 2,5 statt 0,3 und 4,4 statt 0,15 ms auf dem i7 mit der Iris Xe, 3,1 statt
+0,7 und 7,7 statt 0,7 ms auf dem Pentium; auf dem M2 0,44 und 1,03 statt 0,13 ms. Der Pass kostet je Ecke 0,2 bis 0,3 ns (RTX),
+1,4 ns (Iris Xe), 8 ns (HD 610); dazu lesen Schatten und Hauptdurchgang die Ecken jeder Figur für sich (Iris Xe +0,3 ms, HD
+610 +4,8 ms). Skinning im Vertex-Shader wiederholte die Arbeit des Passes in jedem Durchgang (Kamera und zwei bis vier
+Kaskaden): auf den schwachen GPUs teurer als die Bandbreite der eigenen Ecken. Für Mengen auf Basis (viele Figuren, viele
+Teile) wäre eine Liste je gehäutetem Mesh mit einem Versatz der Ecken je Instanz der Ausweg (eine Zeile im Vertex-Shader,
+nicht gebaut).
+
+Offen: Detailstufen posierter Meshes, eine gemeinsame Palette für alle Teile einer Figur (heute eine Kopie je Teil; spart
+die Hälfte der CPU-Zeit von `prepare`), Skinning nur sichtbarer Figuren, Dual-Quaternion-Skinning (wenn Unterarme beim
+Drehen einknicken), die Gewichte aus dem Skelett im Werkzeug (Welle 2c), eine Komponente für die Welt von `lib/game`
+(Welle 3). Figuren, deren Gelenke sich jedes Bild ändern, gelten der Verdeckung wie bewegte Instanzen in Phase 1 als
+gesehen (sie werden dort immer gezeichnet).
