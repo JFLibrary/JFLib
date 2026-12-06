@@ -497,9 +497,10 @@ ENet und GameNetworkingSockets es machen, keine eigene Methode.
 - **Und die Raten des Empfängers:** Jedes Stück zählt gegen `packets_per_s` und `bytes_per_s` des Empfängers, und ein
   dort verworfenes Stück verliert die Nachricht. Mit den Vorgaben des Servers (300 Pakete und 256 KiB je Sekunde, Stöße
   von 2 s) sind 64 KiB 55 Stücke und rund 67 KB, also höchstens etwa vier je Sekunde (geprüft: eine je Sekunde kommt an,
-  acht je Sekunde verlieren Nachrichten). Über WebSocket beendet eine Nachricht über den Stößen des Empfängers
-  (2 × `bytes_per_s`, oder mehr Stücke als 2 × `packets_per_s`: bei 600 Bytes Nutzlast und 50 Paketen je Sekunde sind
-  64 KiB 110 Stücke gegen 100) die Verbindung; vor U28a bekam dieselbe Nachricht `Size`. Wer große Nachrichten schickt,
+  acht je Sekunde verlieren Nachrichten). Über WebSocket beenden Stücke, die schneller kommen, als das Budget des
+  Empfängers Platz hat (Stöße von 2 × `bytes_per_s` und 2 × `packets_per_s`, mit diesen Raten nachgefüllt; bei 600
+  Bytes Nutzlast und 50 Paketen je Sekunde sind 64 KiB 110 Stücke gegen 100, wenn sie auf einmal kommen), die
+  Verbindung; die Zahl der Stücke allein entscheidet das nicht; vor U28a bekam dieselbe Nachricht `Size`. Wer große Nachrichten schickt,
   hebt die Raten des Empfängers mit an.
 - **Ältere Gegenüber:** FRAGMENT ist neu. Ein Gegenüber auf 0.2.2 verwirft die Stücke über UDP, also geht eine Nachricht
   über der Nutzlast, die dort vorher `Size` bekam, jetzt verloren; der Sender zählt sie, sobald die Acks an den Stücken
