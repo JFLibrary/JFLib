@@ -23,7 +23,8 @@ use crate::math::{Iso, Mat3, Quat, Vec3, max, min, sqrt};
 use crate::query;
 use crate::shape::Shape;
 use crate::solver::{self, CPoint, Constraint, NONE, SBody, Soft};
-use crate::world::{BodyId, World};
+use crate::vehicle::{VSlot, Vehicle, VehicleError, VehicleId, VehicleInput, VehicleParams, VehicleRt};
+use crate::world::{Body, BodyId, World};
 use alloc::collections::BTreeSet;
 use alloc::vec;
 use alloc::vec::Vec;
@@ -504,6 +505,15 @@ pub struct Simulation {
     pending: Vec<ContactEvent>,
     params: SimParams,
     stats: SimStats,
+    /// the vehicles (vehicle.rs), by slot
+    vehicles: Vec<VSlot>,
+    free_vehicles: Vec<u32>,
+    /// the chassis slots a vehicle keeps awake in this step, sorted
+    keep_awake: Vec<u32>,
+    /// report each step's motion of the bodies to the World (set_world_motion)
+    world_motion: bool,
+    /// the slots whose motion the last step reported, sorted
+    moved: Vec<u32>,
 }
 
 impl Default for Simulation {
@@ -586,6 +596,11 @@ impl Simulation {
             pending: Vec::new(),
             params,
             stats: SimStats::default(),
+            vehicles: Vec::new(),
+            free_vehicles: Vec::new(),
+            keep_awake: Vec::new(),
+            world_motion: false,
+            moved: Vec::new(),
         }
     }
 
@@ -715,6 +730,12 @@ impl Simulation {
         }
         let slot = id.index();
         self.wake_slot(slot);
+        // the vehicle it drove
+        for k in 0..self.vehicles.len() {
+            if self.vehicles[k].v.as_ref().is_some_and(|v| v.chassis() == id) {
+                self.drop_vehicle(k);
+            }
+        }
         // the joints on it
         let dead: Vec<JointId> = self.joints().filter(|(_, j)| j.a == id || j.b == id).map(|(jid, _)| jid).collect();
         for j in dead {
@@ -1125,6 +1146,173 @@ impl Simulation {
         self.no_collide = v;
     }
 
+    // ------------------------------------------------------------ vehicles
+
+    /// make dynamic body `chassis` a vehicle on these wheels -> its id.  The chassis' shape is what meets walls and
+    /// other bodies (let it cover the wheels); the wheels touch what `params.mask` lets through, never the chassis
+    /// itself or a sensor.  It starts with no input (neutral, no throttle, no brake).
+    pub fn add_vehicle(&mut self, chassis: BodyId, params: VehicleParams) -> Result<VehicleId, VehicleError> {
+        let Some(r) = self.rb(chassis) else {
+            return Err(VehicleError::DeadBody);
+        };
+        if !r.dynamic() {
+            return Err(VehicleError::NotDynamic);
+        }
+        if self.vehicles.iter().any(|s| s.v.as_ref().is_some_and(|v| v.chassis() == chassis)) {
+            return Err(VehicleError::Taken);
+        }
+        let v = Vehicle::new(chassis, params)?;
+        let index = match self.free_vehicles.pop() {
+            Some(i) => i,
+            None => {
+                self.vehicles.push(VSlot { generation: 0, v: None });
+                (self.vehicles.len() - 1) as u32
+            }
+        };
+        let slot = &mut self.vehicles[index as usize];
+        slot.v = Some(v);
+        let id = VehicleId { index, generation: slot.generation };
+        self.wake_slot(chassis.index());
+        Ok(id)
+    }
+
+    fn drop_vehicle(&mut self, k: usize) {
+        let s = &mut self.vehicles[k];
+        if s.v.take().is_some() {
+            s.generation = s.generation.wrapping_add(1);
+            self.free_vehicles.push(k as u32);
+        }
+    }
+
+    /// remove a vehicle (its chassis stays a body) -> false when the id is dead.  Removing the chassis removes
+    /// its vehicle too.
+    pub fn remove_vehicle(&mut self, id: VehicleId) -> bool {
+        if self.vehicle(id).is_none() {
+            return false;
+        }
+        self.drop_vehicle(id.index as usize);
+        true
+    }
+
+    /// the vehicle: parameters, input, wheels, speed, rpm
+    pub fn vehicle(&self, id: VehicleId) -> Option<&Vehicle> {
+        let s = self.vehicles.get(id.index as usize)?;
+        if s.generation != id.generation {
+            return None;
+        }
+        s.v.as_ref()
+    }
+
+    /// every vehicle with its id, by index
+    pub fn vehicles(&self) -> impl Iterator<Item = (VehicleId, &Vehicle)> + '_ {
+        self.vehicles.iter().enumerate().filter_map(|(i, s)| s.v.as_ref().map(|v| (VehicleId { index: i as u32, generation: s.generation }, v)))
+    }
+
+    /// what the driver does from the next step on (throttle, brake and handbrake 0 to 1, steering −1 right to 1
+    /// left, the gear −1 to the number of forward gears; out of range is clamped, NaN is 0) -> false when the id is
+    /// dead.  A changed input wakes the chassis.
+    pub fn set_vehicle_input(&mut self, id: VehicleId, input: VehicleInput) -> bool {
+        let Some(s) = self.vehicles.get_mut(id.index as usize) else {
+            return false;
+        };
+        if s.generation != id.generation {
+            return false;
+        }
+        let Some(v) = s.v.as_mut() else {
+            return false;
+        };
+        let chassis = v.chassis();
+        if v.set_input(input) {
+            self.wake_slot(chassis.index());
+        }
+        true
+    }
+
+    /// Report each step's motion of the bodies to the World, as [`World::set_moving`] does for bodies the game
+    /// moves: a [`crate::CharacterController`] stepping on [`Simulation::world`] is then pushed by every body
+    /// the simulation moves (a car, a falling crate) and carried by one it stands on (a cart, a kinematic tram
+    /// moved with [`Simulation::move_kinematic`]); it reports `crushed` as with platforms.  The figure does not
+    /// push back: give its capsule (if it is a body here at all) a layer the bodies do not collide with and the
+    /// vehicles' wheels do not touch.  Off by default: the World then has every body where it is, without the
+    /// motion, as before.  The simulation itself steps the same bits either way.
+    pub fn set_world_motion(&mut self, on: bool) {
+        if !on {
+            for i in core::mem::take(&mut self.moved) {
+                if let Some((id, b)) = self.world.at(i) {
+                    let iso = b.iso;
+                    self.world.set_iso(id, iso);
+                }
+            }
+        }
+        self.world_motion = on;
+    }
+
+    /// whether the steps report the bodies' motion to the World ([`Simulation::set_world_motion`])
+    pub fn world_motion(&self) -> bool {
+        self.world_motion
+    }
+
+    /// the vehicles' casts at the step's start -> their data for the step (in slot order)
+    fn vehicles_begin(&mut self, sidx: &[u32], sb: &[SBody], h: f64) -> Vec<VehicleRt> {
+        let mut out: Vec<VehicleRt> = Vec::new();
+        let mut wake: Vec<u32> = Vec::new();
+        for (k, slot) in self.vehicles.iter().enumerate() {
+            let Some(v) = &slot.v else {
+                continue;
+            };
+            let cs = v.chassis().index();
+            let Some(Some(r)) = self.rbs.get(cs as usize) else {
+                continue;
+            };
+            let s = sidx.get(cs as usize).copied().unwrap_or(NONE);
+            if s == NONE {
+                continue;
+            }
+            let rbs = &self.rbs;
+            let mask = v.params().mask;
+            let pred = |j: u32, b: &Body| j != cs && b.layers & mask != 0 && rbs.get(j as usize).and_then(|o| o.as_ref()).is_some_and(|o| !o.sensor);
+            let ground = |j: u32| match rbs.get(j as usize).and_then(|o| o.as_ref()) {
+                Some(o) => (sidx.get(j as usize).copied().unwrap_or(NONE), o.center, o.friction, o.dynamic() && !o.awake),
+                None => (NONE, Vec3::ZERO, 0.0, false),
+            };
+            let (rt, w) = v.begin(k, s, &r.iso(), r.center, &self.world, pred, ground, sb, h);
+            out.push(rt);
+            wake.extend(w);
+        }
+        for w in wake {
+            self.wake_slot(w);
+        }
+        out
+    }
+
+    /// the vehicles' states after the substeps; the chassis they keep awake
+    fn vehicles_finish(&mut self, vrt: &[VehicleRt], sb: &[SBody], h: f64) {
+        let inv_h = 1.0 / h;
+        let mut keep: Vec<u32> = Vec::new();
+        for rt in vrt {
+            if let Some(v) = self.vehicles[rt.slot].v.as_mut() {
+                if v.finish(rt, sb, inv_h) {
+                    keep.push(v.chassis().index());
+                }
+            }
+        }
+        // a vehicle whose chassis sleeps stands still
+        let mut seen = vec![false; self.vehicles.len()];
+        for rt in vrt {
+            seen[rt.slot] = true;
+        }
+        for (k, s) in self.vehicles.iter_mut().enumerate() {
+            if let Some(v) = s.v.as_mut() {
+                if !seen[k] {
+                    v.rest();
+                }
+            }
+        }
+        keep.sort_unstable();
+        keep.dedup();
+        self.keep_awake = keep;
+    }
+
     // ------------------------------------------------------------ sleeping
 
     /// wake slot i and every body of its sleeping island
@@ -1444,6 +1632,7 @@ impl Simulation {
         let h = dt / substeps as f64;
         let inv_h = 1.0 / h;
         self.stats.swept = 0;
+        self.keep_awake.clear();
 
         // the bodies that move in this step
         let mut active: Vec<u32> = Vec::new();
@@ -1529,6 +1718,8 @@ impl Simulation {
             rt.prepare((a.center, a.rot, a.mass.center), (b.center, b.rot, b.mass.center), h);
             jidx.push(k);
         }
+        // the vehicles: their wheels' casts at the poses of the step's start (none: nothing of this runs)
+        let mut vrt: Vec<VehicleRt> = if self.vehicles.is_empty() { Vec::new() } else { self.vehicles_begin(&sidx, &sb, h) };
         let contact_hz = min(p.contact_hertz, 0.25 * inv_h);
         let soft = Soft::new(contact_hz, p.contact_damping_ratio, h);
         let soft_rigid = Soft::new(2.0 * contact_hz, p.contact_damping_ratio, h);
@@ -1560,6 +1751,13 @@ impl Simulation {
                 s.v = v;
                 s.w = w;
             }
+            // the vehicles first: drag and the engine, then their wheels' impulses of the last substep
+            for vr in &mut vrt {
+                if let Some(v) = self.vehicles[vr.slot].v.as_ref() {
+                    vr.drive(v, &mut sb, h);
+                }
+                vr.warm_start(&mut sb);
+            }
             for &k in &jidx {
                 if let Some(rt) = self.joints[k].rt.as_mut() {
                     rt.warm_start(&mut sb);
@@ -1567,6 +1765,9 @@ impl Simulation {
             }
             for &k in &solve_idx {
                 solver::warm_start(&cons[k], &mut sb);
+            }
+            for vr in &mut vrt {
+                vr.solve(&mut sb, &soft_rigid, h, max_push, true);
             }
             for &k in &jidx {
                 if let Some(rt) = self.joints[k].rt.as_mut() {
@@ -1594,6 +1795,10 @@ impl Simulation {
                 s.dp += s.v * h;
                 s.dq = Quat::from_scaled_axis(s.w * h).mul(s.dq).normalize();
             }
+            for vr in &mut vrt {
+                vr.turn(h);
+                vr.solve(&mut sb, &soft_rigid, h, max_push, false);
+            }
             for &k in &jidx {
                 if let Some(rt) = self.joints[k].rt.as_mut() {
                     rt.solve(&mut sb, &joint_soft, inv_h, false);
@@ -1612,6 +1817,9 @@ impl Simulation {
             if let Some(rt) = self.joints[k].rt.as_mut() {
                 rt.finish(&sb);
             }
+        }
+        if !self.vehicles.is_empty() {
+            self.vehicles_finish(&vrt, &sb, h);
         }
 
         // the new poses, first without the World: it keeps every pose of the step's start for the sweeps, so
@@ -1755,7 +1963,18 @@ impl Simulation {
                 ends[k] = Some((c0, r));
             }
         }
-        // now into the World
+        // now into the World; with set_world_motion as the motion of this step (from where the body began it), and the
+        // motions of the last step end for the bodies that did not move in this one
+        if self.world_motion {
+            for i in core::mem::take(&mut self.moved) {
+                if active.binary_search(&i).is_err() {
+                    if let Some((id, b)) = self.world.at(i) {
+                        let iso = b.iso;
+                        self.world.set_iso(id, iso);
+                    }
+                }
+            }
+        }
         for (k, &i) in active.iter().enumerate() {
             let Some((_, r)) = ends[k] else {
                 continue;
@@ -1764,8 +1983,19 @@ impl Simulation {
                 continue;
             };
             let iso = r.iso();
+            let from = self.rbs[i as usize].map(|o| o.iso());
             self.rbs[i as usize] = Some(r);
-            self.world.set_iso(id, iso);
+            match from {
+                Some(from) if self.world_motion => {
+                    self.world.set_moving(id, from, iso);
+                    if from != iso {
+                        self.moved.push(i);
+                    }
+                }
+                _ => {
+                    self.world.set_iso(id, iso);
+                }
+            }
         }
         self.stats.swept = swept;
 
@@ -1786,13 +2016,15 @@ impl Simulation {
         let n = active.len();
         let mut kin_moving = vec![false; n];
         for (k, &i) in active.iter().enumerate() {
+            // (a vehicle with throttle or turning wheels keeps its chassis awake)
+            let kept = !self.keep_awake.is_empty() && self.keep_awake.binary_search(&i).is_ok();
             let Some(r) = self.rbs[i as usize].as_mut() else {
                 continue;
             };
             match r.kind {
                 BodyKind::Dynamic => {
                     let speed = r.v.length() + r.w.length() * r.extent_max;
-                    if p.sleep && r.can_sleep && speed < p.sleep_speed {
+                    if p.sleep && r.can_sleep && speed < p.sleep_speed && !kept {
                         r.sleep_time += dt;
                     } else {
                         r.sleep_time = 0.0;
