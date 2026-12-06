@@ -333,7 +333,7 @@ impl Conn {
             events: VecDeque::new(),
             rel_tx: Sender::new(Limits::default(), now_us),
             rel_rx: Receiver::new(Limits::default().max_message),
-            frag_rx: Reassembly::new(MAX_UNRELIABLE),
+            frag_rx: Reassembly::new(MAX_UNRELIABLE).on_stream(reliable),
         }
     }
 
@@ -367,7 +367,7 @@ impl Conn {
     /// unreliable messages of the peer up to `max` bytes put together from pieces (instead of
     /// MAX_UNRELIABLE; 0: none, every piece is dropped)
     pub fn with_fragments(mut self, max: usize) -> Conn {
-        self.frag_rx = Reassembly::new(max);
+        self.frag_rx = Reassembly::new(max).on_stream(self.reliable);
         self
     }
 

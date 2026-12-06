@@ -219,7 +219,9 @@ impl Client {
                 return Err(Error::Size);
             }
             let wire = crate::frag::wire_len(payload.len(), self.core.max_payload());
-            // (room left for netchan's own packets: one of them that cannot be queued ends it)
+            // (room left for netchan's own packets: one of them that cannot be queued ends it.  In the
+            // browser unsent() is 0: the page's WebSocket buffers by itself and does not tell, so no
+            // Backlog comes there and a burst of pieces waits in the browser; CodeRabbit on #72)
             if ws.unsent() + wire > crate::endpoint::stream_send_budget(*max_unsent) {
                 return Err(Error::Backlog);
             }

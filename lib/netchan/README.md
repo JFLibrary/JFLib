@@ -122,11 +122,15 @@ remembered). Every piece counts against the receiver's `packets_per_s` and `byte
 dropped there loses the message: with the server's defaults (300 packets and 256 KiB a second,
 bursts of 2 s) a message of 64 KiB is 55 pieces and about 67 KB, so about four a second at most;
 over a WebSocket one over the receiver's bursts (2 × `bytes_per_s`, or more pieces than 2 ×
-`packets_per_s`) ends the connection. Pieces are new in this version: a peer on 0.2.2 drops them
-over UDP (the sender counts the message `Lost` once the acks pass it by) and ends a WebSocket
-connection (`Protocol`, the open send ends without either; nothing is negotiated), so client and
-server should come from the same version. Over a WebSocket, unreliable sends leave
-`endpoint::CONTROL_ROOM` (64 KiB) of the queue free for netchan's own packets. For game state that changes every tick, a snapshot that
+`packets_per_s`) ends the connection. Over a WebSocket a message under way waits for its next piece
+as long as it takes (nothing is lost there; over UDP a second). Pieces are new in this version and
+nothing is negotiated: a peer on 0.2.2 drops them over UDP (the sender counts the message `Lost`
+once the acks pass it by); over a WebSocket a 0.2.2 server ends the connection (`Protocol`, the open
+send ends without either), while a 0.2.2 client drops them and stays, so a later ack may count the
+message `Delivered`. Client and server should come from the same version. Over a WebSocket,
+unreliable sends leave `endpoint::CONTROL_ROOM` free for netchan's own packets (64 KiB, at most a
+quarter of the queue); in the browser the page's WebSocket buffers by itself and tells netchan
+nothing, so no `Backlog` comes there. For game state that changes every tick, a snapshot that
 fits one packet is still the better choice: one lost packet then costs one snapshot, not a whole
 message of many.
 

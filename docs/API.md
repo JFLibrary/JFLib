@@ -82826,8 +82826,9 @@ CONTROL_ROOM: usize = 64 * 1024
   - `keepalive_ms: u32` -- an empty DATA packet after this long without sending
   - `connect_ms: u32` -- the handshake within this long
   - `resend_ms: u32` -- UDP: CONNECT / RESPONSE again after this long without an answer
-  - `packets_per_s: u32` -- packets a second from the server, on average (more are dropped)
-  - `bytes_per_s: u32` -- bytes a second from the server, on average (more are dropped)
+  - `packets_per_s: u32` -- packets a second from the server, on average (UDP: more are dropped; WebSocket: the client ends
+    the connection, Reason::RateLimit)
+  - `bytes_per_s: u32` -- bytes a second from the server, on average (as packets_per_s)
   - `server_key: Option<[u8; 32]>` -- UDP: the server's static public key (ServerCore::set_static_key, Server::set_static_key).
     Given, the keys need the server's secret, and a server without it is refused
     (Reason::ServerKey); None: ephemeral keys only, safe from listeners but not from someone
@@ -82935,7 +82936,8 @@ index u8 and count u8, then a piece of `room - FRAG_HEAD` bytes (the last one sh
 receiver knows a message by the sequence number of its first piece, seq - index, and needs no id
 of its own; the receive window of conn.rs has already dropped duplicates, so every (message,
 index) comes at most once.  A message is handed out whole or not at all: a piece that is lost
-leaves it incomplete, and it goes after FRAG_TIMEOUT_US, once its first number falls behind the
+leaves it incomplete, and it goes after FRAG_TIMEOUT_US (over UDP: a stream loses nothing, and its
+messages wait for their pieces, on_stream), once its first number falls behind the
 window, or when newer ones need its room.
 
 Limits per connection (a hostile peer floods within the rate limits and no more): at most SLOTS
@@ -82996,6 +82998,10 @@ FRAG_TIMEOUT_US: u64 = 1_000_000
 
 - **`fn new(max_message: usize) -> Reassembly`**
   a table for messages of at most `max_message` bytes (0: every piece is dropped)
+- **`fn on_stream(mut self, stream: bool) -> Reassembly`**
+  over a stream (a WebSocket) nothing is lost and the pieces come in order: a message under way
+  waits for its next piece as long as it takes (a slow link may take more than FRAG_TIMEOUT_US
+  between two; dropped, the sender's acks counted it delivered: CodeRabbit on #72)
 - **`fn bytes(&self) -> usize`**
   bytes of pieces held now
 - **`fn under_way(&self) -> usize`**
@@ -83078,8 +83084,9 @@ KIND_DISCONNECT: u8 = 7
 /// chunks of the reliable channel, with sequence number and acks as DATA
 KIND_RELIABLE: u8 = 8
 /// a piece of an unreliable message over one payload, with sequence number and acks as DATA.  New
-/// after 0.2.2 and not negotiated (VERSION stays): a peer on 0.2.2 drops it over UDP and ends a
-/// WebSocket connection, so both sides need this version before messages over a payload go
+/// after 0.2.2 and not negotiated (VERSION stays): a peer on 0.2.2 drops it over UDP, a 0.2.2
+/// server ends a WebSocket connection, a 0.2.2 client drops it over a WebSocket too (a later ack may
+/// count it delivered), so both sides need this version before messages over a payload go
 KIND_FRAGMENT: u8 = 9
 /// the bytes of a DATA packet before its payload
 DATA_HEADER: usize = 13
