@@ -1615,6 +1615,7 @@ name = "modeltool"
 version = "0.1.0"
 dependencies = [
  "jflib-agent-core",
+ "jflib-anim",
  "jflib-build",
  "jflib-crypto",
  "jflib-geom",

@@ -23,6 +23,8 @@ rt.workspace = true
 plat.workspace = true
 geom.workspace = true
 gltf.workspace = true
+# (GAME2 wave 2c) poses for the pictures: the skeletons of model.skin driven by lib/anim
+anim.workspace = true
 gpu.workspace = true
 render3d.workspace = true
 img_png.workspace = true

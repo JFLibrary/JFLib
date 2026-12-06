@@ -13,7 +13,7 @@ use crate::refs;
 use crate::{examples, out, run};
 
 /// the groups in the order --check runs them
-pub const ALL: &[&str] = &["prims", "ops", "normals", "checks", "poly", "csg", "bevel", "bounds", "gltf", "script", "watch", "examples"];
+pub const ALL: &[&str] = &["prims", "ops", "normals", "checks", "poly", "csg", "bevel", "bounds", "gltf", "script", "watch", "examples", "subdiv", "skin", "textures"];
 
 /// xorshift64*: the same numbers on every target
 pub struct Rng(pub u64);
@@ -92,6 +92,9 @@ pub fn run(names: &[&str], quick: bool) -> i32 {
             "gltf" => gltf_tests(&mut c),
             "script" => script(&mut c),
             "watch" => watch_tests(&mut c),
+            "subdiv" => crate::selftest_subdiv::subdiv(&mut c),
+            "skin" => crate::selftest_subdiv::skin_tests(&mut c),
+            "textures" => crate::selftest_subdiv::textures(&mut c),
             _ => examples_tests(&mut c),
         }
         let ms = (plat::time_us() - t0) / 1000;
@@ -727,7 +730,8 @@ fn host_objects(c: &mut Ctx) {
     let got: Vec<&str> = r.output.trim_end().split('|').collect();
     let want = [
         "mesh.tris ist nur lesbar: ein mesh ändert sich nie; jede Methode gibt ein neues",
-        "mesh hat keine Methode keys (es gibt: move, place, center, rotate_x, rotate_y, rotate_z, rotate, scale, mirror, flip, weld, array, radial, flat, smooth, bevel, bounds, area, volume, check)",
+        // (GAME2 wave 2c: soft_move, jitter, bend, uv added)
+        "mesh hat keine Methode keys (es gibt: move, place, center, rotate_x, rotate_y, rotate_z, rotate, scale, mirror, flip, weld, array, radial, flat, smooth, bevel, bounds, area, volume, check, soft_move, jitter, bend, uv)",
         "tris ist eine Eigenschaft von mesh, keine Methode – ohne Klammern: .tris",
         "move ist eine Methode von mesh, keine Eigenschaft – mit Klammern: move(..)",
         "mesh hat keine Eigenschaft mesh (es gibt: tris)",
@@ -993,7 +997,9 @@ fn script(c: &mut Ctx) {
         }
     }
     let forms: usize = sigs.iter().map(|x| x.1.len()).sum();
-    c.check(sigs.len() == 65 && forms == 82, || format!("{} functions and methods, {} forms", sigs.len(), forms));
+    // (S3: 65 with 82 forms; GAME2 wave 2c: 47 more with 51 forms, the cage, the skeleton, model.skin/pose/camera/sun,
+    // geom.along, profile.ellipse, four methods of a mesh)
+    c.check(sigs.len() == 112 && forms == 133, || format!("{} functions and methods, {} forms", sigs.len(), forms));
     for (name, forms) in &sigs {
         for sig in forms {
             let params = sig.params.iter().map(|p| p.name.as_str()).collect::<Vec<_>>().join(", ");

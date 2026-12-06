@@ -154,7 +154,7 @@ pub struct Pictures {
 }
 
 /// an offscreen colour and depth target with a read-back buffer
-struct Off {
+pub struct Off {
     w: u32,
     h: u32,
     stride: u32,
@@ -165,7 +165,7 @@ struct Off {
 }
 
 impl Off {
-    fn new(dev: &Device, w: u32, h: u32) -> Result<Off> {
+    pub fn new(dev: &Device, w: u32, h: u32) -> Result<Off> {
         let stride = (w * 4).div_ceil(256) * 256;
         Ok(Off {
             w,
@@ -180,10 +180,15 @@ impl Off {
 
     /// draw the scene, wait for the GPU, return the pixels (RGBA, rows without padding)
     fn shot(&mut self, r: &mut Renderer, s: &mut Scene) -> Result<Vec<u8>> {
+        self.shot_clear(r, s, CLEAR)
+    }
+
+    /// (GAME2 wave 2c) the same on another background (code values)
+    pub fn shot_clear(&mut self, r: &mut Renderer, s: &mut Scene, clear: [f32; 4]) -> Result<Vec<u8>> {
         s.prepare(r)?;
         let dev = r.device().clone();
         let mut e = dev.encoder()?;
-        let color = ColorAttachment { view: self.color.view(), load: Load::Clear, clear: CLEAR, store: true,
+        let color = ColorAttachment { view: self.color.view(), load: Load::Clear, clear, store: true,
                                       before: if self.used { Layout::CopySrc } else { Layout::Undefined }, after: Layout::CopySrc };
         let depth = DepthAttachment { view: self.depth.view(), load: Load::Clear, clear: render3d::DEPTH_CLEAR, store: true,
                                       before: if self.used { Layout::Sampled } else { Layout::Undefined }, after: Layout::Sampled };
@@ -322,10 +327,19 @@ fn draw(dev: &Device, model: &Model, size: u32, no_grid: bool) -> Result<(Vec<(&
     let mut r = Renderer::new(dev, &RendererDesc::new(Format::Rgba8Unorm))?;
     r.set_size(px, px)?;
     let mut off = Off::new(dev, px, px)?;
-    let mats: Vec<MaterialId> = model.materials.iter().map(|m| material(&mut r, m.color, m.roughness, m.metallic)).collect::<Result<_>>()?;
+    // (GAME2 wave 2c) a model with textures or a pose: its textures (512 texels) and its posed parts; the others as
+    // before
+    let rich = model.materials.iter().any(|m| m.texture.is_some() || m.alpha < 1.0) || !model.poses.is_empty();
+    let mats: Vec<MaterialId> = if rich {
+        let mut cache = crate::beauty::TexCache::new();
+        crate::beauty::materials(&mut r, model, &mut cache, 512)?
+    } else {
+        model.materials.iter().map(|m| material(&mut r, m.color, m.roughness, m.metallic)).collect::<Result<_>>()?
+    };
+    let posed = if rich { crate::skinning::posed_meshes(model) } else { Vec::new() };
     let mut parts = Vec::with_capacity(model.parts.len());
-    for p in &model.parts {
-        if let Some(id) = upload(&mut r, &p.mesh)? {
+    for (i, p) in model.parts.iter().enumerate() {
+        if let Some(id) = upload(&mut r, posed.get(i).unwrap_or(&p.mesh))? {
             parts.push((id, mats[p.material]));
         }
     }
