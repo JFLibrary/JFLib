@@ -2,7 +2,8 @@
 // NewReno as QUIC has it (RFC 9002 §7, Appendix B), with pacing (§7.7)
 //
 //   NewReno::new(mds, now)                 mds: the largest datagram (header, payload, tag)
-//   cc.on_sent(bytes, now) -> limited      a packet counted in flight; whether the window was what
+//   cc.on_sent(bytes, paced, now, srtt_us) -> limited   a packet counted in flight (paced: the
+//                                          reliable channel's, which takes the pacer's tokens); whether the window was what
 //                                          limited the sender then (only such packets grow it)
 //   cc.on_acked(bytes, sent_at, limited)   an ack of a packet in flight
 //   cc.on_lost(bytes) / congestion(sent_at, now) / persistent()   a packet declared lost, the
@@ -15,16 +16,17 @@
 // start, by one datagram per window acked after it (congestion avoidance).  A loss ends slow start:
 // the window halves, once per recovery period (only a packet sent after the period began halves it
 // again), never below 2 x mds; persistent congestion (every packet over three probe timeouts lost)
-// takes it to that minimum and slow start begins again.  The window grows only while it is what
-// limits the sender (§7.8): a game's 60 packets a second leave it as it is.  The pacer spreads the
-// window over the round trip at 1.25 x window / srtt (QUIC's N), bursts up to max(10 x mds, 25 ms of
-// the rate): a caller that polls 60 times a second still reaches the rate; only the reliable
-// channel's packets take its tokens (send goes at once).  Bytes in flight are those of packets with
+// takes it to that minimum, and slow start begins again up to the threshold, which it keeps (none
+// when the threshold is the minimum too).  The window grows only while it is what limits the
+// sender (§7.8): a game's 60 packets a second leave it as it is.  The pacer spreads the window over
+// the round trip at 1.25 x window / srtt (QUIC's N), bursts up to 10 x mds plus 25 ms of the rate
+// (and one packet over: a sender with tokens left may send): a caller that polls 60 times a second
+// still reaches the rate; only the reliable channel's packets take its tokens (send goes at once).  Bytes in flight are those of packets with
 // a payload (DATA, RELIABLE, FRAGMENT); empty DATA (keep-alives and acks) do not count, as QUIC's
 // ack-only packets do not.  Unreliable packets take room from the reliable channel, but never more
 // than half the window: an app that sends more than the window allows (it only advises send) does
-// not starve the reliable channel, which then keeps to half of it.  conn.rs declares losses (3 packets acknowledged
-// after one, or 9/8 of the round trip) and reports them here; the reliable channel sends what the
+// not starve the reliable channel, which then keeps to half of it.  conn.rs declares losses (a packet three
+// numbers behind the newest acknowledged one, or sent more than 9/8 of the round trip ago) and reports them here; the reliable channel sends what the
 // window and the pacer allow, under its own reliable_bytes_per_s as before.
 
 /// what the congestion control of a UDP connection says (Conn::congestion, Client::congestion)
@@ -44,7 +46,8 @@ pub struct Congestion {
     pub slow_start: bool,
     /// losses the window answered (at most one per round trip)
     pub events: u64,
-    /// packets declared lost (3 later ones acknowledged, or 9/8 of the round trip passed)
+    /// packets declared lost (three numbers behind the newest acknowledged one, or sent more than
+    /// 9/8 of the round trip ago)
     pub lost: u64,
 }
 
@@ -183,7 +186,9 @@ impl NewReno {
         self.acked = 0;
     }
 
-    /// persistent congestion: the smallest window, slow start up to the threshold again
+    /// persistent congestion: the smallest window, slow start up to the threshold again (RFC 9002
+    /// B.8 keeps the threshold: when it is the smallest window too, the window grows by congestion
+    /// avoidance from there)
     pub fn persistent(&mut self) {
         self.cwnd = self.min_window();
         self.recovery_start = None;

@@ -5,7 +5,8 @@
 // go-back-N, a receiver with delayed acks every two segments or 40 ms), not netchan's code.  As RFC
 // 6582 3.2 says, only the first partial ack of a fast recovery resets its timer (RFC 3782's
 // "Impatient" variant): resetting it on every one, as before the review of #72, left the model
-// repairing one hole a round trip for 20 s after a burst of losses.
+// repairing one hole a round trip for 20 s after a burst of losses.  Only segments sent for the
+// first time are timed (Karn), also after a go-back-N.
 //
 //   alone, netchan's reliable channel fills the link; on a slow link NewReno loses far less than
 //   the fixed pace of before; beside a TCP Reno flow each gets a fair share, two netchan flows too;
@@ -14,7 +15,8 @@
 //   the window and arrives beside a bulk transfer; congestion() and congestion_limits_send; one
 //   connection by hand: at most two probes a timeout, a second without an ack is persistent
 //   congestion, an ack between the losses is not, a late ack of a packet declared lost sends
-//   nothing again, a pacer in debt with room in the window lets no probe past
+//   nothing again, a pacer in debt with room in the window lets no probe past, two losses of two
+//   looks are persistent congestion
 
 use alloc::collections::{BTreeMap, BTreeSet, BinaryHeap, VecDeque};
 use alloc::format;
@@ -131,6 +133,8 @@ struct Tcp {
     ssthresh: f64,
     una: u64,
     nxt: u64,
+    // one past the highest segment ever sent (after go-back-N, segments below it go again)
+    high: u64,
     dup: u32,
     fr: bool,
     recover: i64,
@@ -156,6 +160,7 @@ impl Tcp {
             ssthresh: 1e9,
             una: 0,
             nxt: 0,
+            high: 0,
             dup: 0,
             fr: false,
             recover: -1,
@@ -181,11 +186,14 @@ impl Tcp {
 
     fn send_more(&mut self, now: u64) {
         while self.nxt - self.una < (self.cwnd.max(1.0)) as u64 {
-            if self.timed.is_none() {
+            // (Karn: only a segment sent for the first time is timed; after go-back-N the ones below
+            // high go again.  CodeRabbit on #74)
+            if self.timed.is_none() && self.nxt >= self.high {
                 self.timed = Some((self.nxt, now));
             }
             self.out.push(self.nxt);
             self.nxt += 1;
+            self.high = self.high.max(self.nxt);
             if self.deadline.is_none() {
                 self.deadline = Some(now + self.rto);
             }
@@ -784,7 +792,8 @@ fn game(c: &mut Ctx, secs: u64) {
     gm.delays.sort_unstable();
     let p50 = gm.delays.get(gm.delays.len() / 2).copied().unwrap_or(0);
     // (NewReno fills the queue: a game's packet waits behind it, at most 40 ms here)
-    c.check(loss < 0.05 && p50 <= 20_000 + 45_000, || format!("game beside bulk: {:.1} % lost, median {} µs one way", loss * 100.0, p50));
+    let sent = gm.sent;
+    c.check(sent >= 50 * secs && loss < 0.05 && p50 <= 20_000 + 45_000, || format!("game beside bulk: {} sent, {:.1} % lost, median {} µs one way", sent, loss * 100.0, p50));
     crate::out(&format!("  cc game traffic: alone the window stays at {} B; beside a bulk transfer {:.1} % lost, median {:.1} ms one way (20 ms + the queue)\n", w0, loss * 100.0, p50 as f64 / 1e3));
 }
 
@@ -801,9 +810,22 @@ fn api(c: &mut Ctx) {
     c.check(w.is_some_and(|g| g.window > 0 && g.in_flight == 0), || format!("api: congestion() {:?}", w));
     c.check(net.clients[b].1.congestion().is_none(), || String::from("api: congestion() with congestion off"));
     c.check(net.server.congestion(1).is_some(), || String::from("api: the server's congestion(id)"));
+    // (connected first: before Connected it is None anyway)
     let mut stream = ClientCore::new(client_cfg(), [7; 32], true);
+    let mut ss = ServerCore::new(bulk_server(), [8; 32], 0);
+    ss.stream_open(5, Some(client_addr(9)), 0);
     stream.start(0);
-    c.check(stream.congestion().is_none(), || String::from("api: congestion() over a stream"));
+    for _ in 0..3 {
+        while let Some(b) = stream.take_out() {
+            ss.stream_message(5, &b, 0);
+        }
+        while let Some(o) = ss.take_out() {
+            if let Out::Send(_, b) = o {
+                stream.packet(&b, 0);
+            }
+        }
+    }
+    c.check(stream.state() == State::Connected && stream.congestion().is_none(), || format!("api: congestion() over a connected stream ({:?})", stream.state()));
     // a full window: Congested with the option, never without
     let now = net.now;
     let big = vec![1u8; 30_000];
@@ -881,6 +903,19 @@ fn conn_rules(c: &mut Ctx) {
     let (all, mid) = (blackout(false), blackout(true));
     c.check(all.window == 2 * mds as u64 && all.lost >= 39, || format!("conn: a second without an ack is persistent congestion: {:?}", all));
     c.check(mid.window > 2 * mds as u64 && mid.lost >= 38, || format!("conn: an ack between the losses is no persistent congestion: {:?}", mid));
+    // two losses found in two looks, an ack's and a tick's, with no ack between them and over three
+    // probe timeouts apart: persistent congestion too (CodeRabbit on #74: each look saw one alone)
+    let mut e = Conn::new(1, false, set, 0).with_congestion(mds);
+    let s0 = e.write_data(b"x", 0, &mut out);
+    e.on_data(0, s0, 0, &[], 50_000);
+    let _ = e.write_data(&[2u8; 100], 100_000, &mut out);
+    let _ = e.write_data(&[2u8; 100], 720_000, &mut out);
+    let p3 = e.write_data(&[2u8; 100], 730_000, &mut out);
+    e.on_data(1, p3, 0, &[], 760_000);
+    let one = e.congestion().unwrap_or_default();
+    e.tick(800_000);
+    let two = e.congestion().unwrap_or_default();
+    c.check(one.lost == 1 && two.lost == 2 && two.window == 2 * mds as u64, || format!("conn: losses of two looks: {:?} after the ack, {:?} after the tick", one, two));
     // a packet declared lost early (three newer acknowledged) whose ack comes after all: its chunks
     // are not sent again (a review of #72: the packet was forgotten, the late ack found nothing)
     let mut b = Conn::new(1, false, set, 0).with_congestion(mds);

@@ -264,13 +264,13 @@ fn borders(c: &mut Ctx) {
         let wire = kinds(&mut sim);
         let ours: Vec<u8> = wire.iter().copied().filter(|&x| x == packet::KIND_DATA || x == packet::KIND_FRAGMENT).collect();
         c.check(ours.len() == n && ours.iter().all(|&x| x == kind), || format!("borders: {} bytes went as {:?}, {} of kind {} expected", len, ours, n, kind));
-        let mut got = None;
+        let mut got = Vec::new();
         let mut decided = Vec::new();
         for _ in 0..4000 {
             sim.step(1000);
             for e in sim.server_events() {
                 if let ServerEvent::Message { seq, data, .. } = e {
-                    got = Some((seq, data));
+                    got.push((seq, data));
                 }
             }
             for e in sim.client_events(ci) {
@@ -281,7 +281,7 @@ fn borders(c: &mut Ctx) {
                 }
             }
         }
-        c.check(got.as_ref().is_some_and(|(s, d)| Ok(*s) == seq && *d == msg), || format!("borders: {} bytes did not arrive whole under the number of send", len));
+        c.check(got.len() == 1 && Ok(got[0].0) == seq && got[0].1 == msg, || format!("borders: {} bytes arrived {} times (once, whole, under the number of send expected)", len, got.len()));
         c.check(decided == [true], || format!("borders: {} bytes decided {:?} (Delivered once expected, nothing lost)", len, decided));
     }
     let now = sim.now;
@@ -322,14 +322,14 @@ fn mismatch(c: &mut Ctx) {
         sim.step(1000);
         for e in sim.server_events() {
             match e {
-                ServerEvent::Message { data, .. } => got.push(number(&data)),
+                ServerEvent::Message { data, .. } => got.push(data),
                 ServerEvent::Disconnected { .. } => gone = true,
                 _ => {}
             }
         }
     }
     let st = sim.server.stats(sid).unwrap_or_default();
-    c.check(ok && got == [Some(2)] && !gone, || format!("mismatch: the server got {:?} (disconnected {})", got, gone));
+    c.check(ok && got.len() == 1 && got[0] == body(2, 15_000) && !gone, || format!("mismatch: the server got {:?} (disconnected {})", got.iter().map(|d| (number(d), d.len())).collect::<Vec<_>>(), gone));
     c.check(st.fragments_dropped == 1 && st.reassembly_bytes == 0, || format!("mismatch: {} dropped, {} bytes held", st.fragments_dropped, st.reassembly_bytes));
 }
 
@@ -367,7 +367,8 @@ fn small_client(c: &mut Ctx) {
     // (a budget above what 255 pieces carry: wire_len is not monotonic there, the answer stays within
     // the pieces; 67 987 came back, whose pieces take 68 595 bytes)
     let w = netchan::frag::largest_within(68_000, 256);
-    c.check(w <= netchan::frag::largest(256, usize::MAX) && netchan::frag::wire_len(w, 256) <= 68_000, || format!("frag::largest_within(68 000, 256): {} ({} on the stream)", w, netchan::frag::wire_len(w, 256)));
+    // (253 pieces of 254 bytes and their 15 of head each: 64 205 is the most, CodeRabbit on #74)
+    c.check(w == 64_205 && w <= netchan::frag::largest(256, usize::MAX) && netchan::frag::wire_len(w, 256) <= 68_000, || format!("frag::largest_within(68 000, 256): {} ({} on the stream)", w, netchan::frag::wire_len(w, 256)));
 }
 
 /// pieces over a stream (WebSocket): in order, each Delivered once, never Lost
@@ -423,7 +424,10 @@ fn stream(c: &mut Ctx, n: usize) {
     // each in order, under the number send gave it, with the bytes it went with
     let in_order = got.len() == sent.len() && got.iter().zip(sent.iter()).enumerate().all(|(i, ((gs, d), (ss, len)))| gs == ss && *d == body(i as u64, *len));
     c.check(got.len() == n && in_order, || format!("stream: {} of {} messages, in order and unchanged {}", got.len(), n, in_order));
-    c.check(lost == 0 && sent.iter().all(|s| decided.get(&s.0) == Some(&1)), || format!("stream: {} lost, {} sends not Delivered once", lost, sent.iter().filter(|s| decided.get(&s.0) != Some(&1)).count()));
+    // (and none for the numbers of the other pieces, CodeRabbit on #74; keep-alives may have theirs)
+    let others: BTreeSet<u16> = sent.iter().flat_map(|&(s, len)| (1..netchan::frag::pieces(len, 8192).unwrap_or(1)).map(move |k| s.wrapping_add(k as u16))).collect();
+    let stray = decided.keys().filter(|s| others.contains(s)).count();
+    c.check(lost == 0 && stray == 0 && sent.iter().all(|s| decided.get(&s.0) == Some(&1)), || format!("stream: {} lost, {} sends not Delivered once, {} Delivered for other pieces", lost, sent.iter().filter(|s| decided.get(&s.0) != Some(&1)).count(), stray));
     c.check(max_packet <= 8192 + packet::DATA_HEADER, || format!("stream: a packet of {} bytes over max_stream_payload 8192", max_packet));
 }
 

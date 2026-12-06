@@ -43,6 +43,27 @@ pub struct Seen {
 /// echoes a server could not send yet (Backlog: a busy machine, the client's link full), with the
 /// server's address: sent in order before newer ones, also by the next pump of that server
 static ECHO: Mutex<VecDeque<(usize, u32, Vec<u8>)>> = Mutex::new(VecDeque::new());
+/// the echoes the server sent: its number for each and a hash of the bytes (frag_echo compares the
+/// number its client got with it)
+static ECHOED: Mutex<Vec<(u16, u64)>> = Mutex::new(Vec::new());
+
+fn fnv(d: &[u8]) -> u64 {
+    d.iter().fold(0xcbf2_9ce4_8422_2325u64, |h, &b| (h ^ b as u64).wrapping_mul(0x100_0000_01b3))
+}
+
+// echo `d` to client `id` -> false: Backlog (try again later)
+fn echo(server: &mut Server, id: u32, d: &[u8]) -> bool {
+    match server.send(id, d) {
+        Err(Error::Backlog) => false,
+        Ok(seq) => {
+            if d.len() > 1200 {
+                ECHOED.lock().push((seq, fnv(d)));
+            }
+            true
+        }
+        Err(_) => true,
+    }
+}
 
 /// poll the server (echoing every message back to its sender) and the clients for `ms`, or until
 /// `done` holds
@@ -56,7 +77,7 @@ pub fn pump(server: &mut Server, clients: &mut [Client], seen: &mut [Seen], ms: 
             let mut q = ECHO.lock();
             q.retain(|e| e.0 == me);
             while let Some((_, id, d)) = q.front() {
-                if server.send(*id, d) == Err(Error::Backlog) {
+                if !echo(server, *id, d) {
                     break;
                 }
                 q.pop_front();
@@ -65,7 +86,7 @@ pub fn pump(server: &mut Server, clients: &mut [Client], seen: &mut [Seen], ms: 
         while let Some(e) = server.poll() {
             if let ServerEvent::Message { id, data, .. } = &e {
                 let mut q = ECHO.lock();
-                if !q.is_empty() || server.send(*id, data) == Err(Error::Backlog) {
+                if !q.is_empty() || !echo(server, *id, data) {
                     q.push_back((me, *id, data.clone()));
                 }
             }
@@ -188,6 +209,7 @@ fn frag_echo(c: &mut Ctx, name: &str, server: &mut Server, cl: &mut Client) {
     let sizes = [1201usize, 5000, 30_000, netchan::conn::MAX_UNRELIABLE];
     let msgs: Vec<Vec<u8>> = (0..40).map(|i| (0..sizes[i % 4]).map(|k| (k * 11 + i * 3) as u8).collect()).collect();
     let mut seen = [Seen::default()];
+    ECHOED.lock().clear();
     for m in &msgs {
         if let Err(e) = cl.send(m) {
             c.check(false, || format!("{}: send of {} bytes: {}", name, m.len(), e));
@@ -202,8 +224,11 @@ fn frag_echo(c: &mut Ctx, name: &str, server: &mut Server, cl: &mut Client) {
         once &= back.iter().filter(|b| **b == m).count() <= 1;
     }
     let known = back.iter().all(|b| msgs.contains(b));
+    // each under the number the server's send gave its echo: its first piece's (CodeRabbit on #74)
+    let echoed = ECHOED.lock().clone();
+    let numbered = seen[0].msgs.iter().all(|(seq, d)| echoed.contains(&(*seq, fnv(d))));
     // (loopback drops when the machine is busy, and a message is lost with any of its pieces)
-    c.check(known && once && back.len() >= 36, || format!("{}: {} of 40 messages in pieces came back (each unchanged {}, once {})", name, back.len(), known, once));
+    c.check(known && once && numbered && back.len() >= 36, || format!("{}: {} of 40 messages in pieces came back (each unchanged {}, once {}, under the number of the echo's send {})", name, back.len(), known, once, numbered));
     let st = cl.stats();
     c.check(st.fragmented >= 40 && st.reassembled as usize == back.len(), || format!("{}: {} sent in pieces, {} put together", name, st.fragmented, st.reassembled));
 }
@@ -555,14 +580,20 @@ fn ws_limits(c: &mut Ctx) {
     // fit the server's link: Size, dropped; the server's event is what counts)
     // (the server's needs all of LINK_UNSENT: a keep-alive still waiting there is Backlog, sent again;
     // the client's message may arrive meanwhile, so those events count too)
-    let a = cls[0].send(&alloc::vec![3u8; cmax]);
+    // (the client's too: a keep-alive in its queue is Backlog for it; Backlog sent nothing)
+    let mut a = cls[0].send(&alloc::vec![3u8; cmax]);
     let mut b = server.send(id, &alloc::vec![4u8; smax]);
     let mut up = false;
     let is_up = |e: &ServerEvent| matches!(e, ServerEvent::Message { data, .. } if data.len() == cmax && data.iter().all(|&x| x == 3));
     let end = plat::time_us() + 5_000_000;
-    while b == Err(Error::Backlog) && plat::time_us() < end {
+    while (a == Err(Error::Backlog) || b == Err(Error::Backlog)) && plat::time_us() < end {
         up |= pump(&mut server, &mut cls, &mut seen, 5, |_| false).iter().any(is_up);
-        b = server.send(id, &alloc::vec![4u8; smax]);
+        if a == Err(Error::Backlog) {
+            a = cls[0].send(&alloc::vec![3u8; cmax]);
+        }
+        if b == Err(Error::Backlog) {
+            b = server.send(id, &alloc::vec![4u8; smax]);
+        }
     }
     let end = plat::time_us() + 20_000_000;
     while plat::time_us() < end && !(up && seen[0].msgs.iter().any(|m| m.1.len() == smax)) && seen[0].end.is_none() {

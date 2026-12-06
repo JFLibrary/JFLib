@@ -560,9 +560,18 @@ impl Conn {
     // #72 found that the test before (the newest ack sent before the first loss) could never hold
     fn persistent_congestion(&mut self) -> bool {
         let mut lost = core::mem::take(&mut self.lost_now);
-        let Some(since) = self.rtt_since.filter(|_| lost.len() >= 2) else { return false };
-        // (oldest first: the farthest behind next_seq)
+        // (before the first round trip nothing counts)
+        let Some(since) = self.rtt_since else { return false };
+        // (a loss waits for a second one in a later look, while its number is in the window: the
+        // acknowledged ones between them are still known.  CodeRabbit on #74: one loss of an ack and
+        // one of a tick never met)
         let next = self.next_seq;
+        lost.retain(|&(s, _)| (next.wrapping_sub(s) as usize) < WINDOW);
+        if lost.len() < 2 {
+            self.lost_now = lost;
+            return false;
+        }
+        // (oldest first: the farthest behind next_seq)
         lost.sort_unstable_by_key(|&(s, _)| core::cmp::Reverse(next.wrapping_sub(s)));
         let pc = (3.0 * (self.srtt_us + (4.0 * self.rttvar_us).max(1000.0) + ACK_DELAY_US as f64)) as u64;
         let (mut start, mut prev, mut found) = (None, None::<u16>, false);
