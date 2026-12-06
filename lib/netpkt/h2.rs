@@ -412,10 +412,15 @@ pub fn check_fields(fields: &[Field], kind: Kind) -> Option<&'static str> {
                     return Some("a :path with a byte no URI has");
                 }
                 // an http or https target: path and query, no fragment (RFC 9113 8.3.1, RFC
-                // 9114 4.3.1), and every % followed by two hex digits (RFC 3986 2.1)
+                // 9114 4.3.1), of the characters RFC 3986 lets them have (pchar, / and ?:
+                // unreserved, sub-delims, : and @; everything else percent-encoded), every %
+                // followed by two hex digits (2.1)
                 if matches!(get(fields, b":scheme"), Some(b"http") | Some(b"https")) {
                     if path.contains(&b'#') {
                         return Some("a :path with a fragment");
+                    }
+                    if !(path == b"*" && method == b"OPTIONS") && !path.iter().all(|&c| c.is_ascii_alphanumeric() || b"-._~!$&'()*+,;=:@/?%".contains(&c)) {
+                        return Some("a :path with a character a URI's path and query do not have");
                     }
                     let bad_pct = path.iter().enumerate().any(|(i, &c)| c == b'%' && !(path.get(i + 1).is_some_and(u8::is_ascii_hexdigit) && path.get(i + 2).is_some_and(u8::is_ascii_hexdigit)));
                     if bad_pct {

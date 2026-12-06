@@ -79,6 +79,9 @@ impl Proto for H3 {
     fn on_timeout(&mut self, now: u64) {
         self.h.on_timeout(now)
     }
+    fn timeout(&self) -> Option<u64> {
+        self.h.timeout()
+    }
     fn send(&mut self, buf: &mut [u8], now: u64) -> Option<(usize, netpkt::quic::Addr)> {
         self.h.send(buf, now)
     }
@@ -448,6 +451,10 @@ fn pseudo<'a>(fields: &'a [Field], name: &[u8]) -> Option<&'a str> {
 
 /// one connection's requests in turn
 fn serve_conn(inner: Arc<Inner<H3>>, cfg: ServerConfig, handler: Handler, stop: Arc<AtomicBool>, identify: Option<Identify>) {
+    // a request head begun and not whole within read_ms (as over TCP): the core's timer resets
+    // that stream (H3_REQUEST_INCOMPLETE) whatever this thread does meanwhile (a handler that
+    // takes long); the connection stays for the others
+    inner.st.lock().conn.h.set_head_timeout((cfg.read_ms > 0).then_some(cfg.read_ms as u64 * 1000));
     let mut served = 0usize;
     // the client's identity, once its handshake is done (its first request)
     let mut client_id: Option<Option<String>> = None;
@@ -457,19 +464,6 @@ fn serve_conn(inner: Arc<Inner<H3>>, cfg: ServerConfig, handler: Handler, stop: 
         }
         let deadline = Some(plat::time_us() + 1_000_000);
         let next = inner.wait_until(deadline, |st| st.conn.requests.pop_front().map(Ok));
-        // a request head begun and not whole within read_ms (as over TCP): that stream goes
-        // (H3_REQUEST_INCOMPLETE), the connection stays for the others
-        {
-            let mut st = inner.st.lock();
-            let t = plat::time_us();
-            let late: Vec<u64> = st.conn.h.heads_waiting().into_iter().filter(|(_, since)| t.saturating_sub(*since) > cfg.read_ms as u64 * 1000).map(|(id, _)| id).collect();
-            if !late.is_empty() {
-                for id in late {
-                    st.conn.h.reset(id, core3::H3_REQUEST_INCOMPLETE);
-                }
-                inner.pump(&mut st);
-            }
-        }
         let (stream, fields, end) = match next {
             Ok(r) => r,
             Err(QuicError::TimedOut) => continue,

@@ -59092,7 +59092,13 @@ ALPN: &str = "h3"
 - **`fn recv(&mut self, d: &mut [u8], from: Addr, now: u64)`**
 - **`fn send(&mut self, buf: &mut [u8], now: u64) -> Option<(usize, Addr)>`**
 - **`fn timeout(&self) -> Option<u64>`**
+  when on_timeout should run: the transport's timer, or a request head's time running out
+  (set_head_timeout)
 - **`fn on_timeout(&mut self, now: u64)`**
+- **`fn set_head_timeout(&mut self, us: Option<u64>)`**
+  a server: microseconds a request stream's head may take from the stream's opening to the
+  end of its HEADERS (None: no limit) -- past it the stream is reset with
+  H3_REQUEST_INCOMPLETE at on_timeout, whatever the program is doing
 - **`fn close(&mut self, code: u64, reason: &[u8], now: u64)`**
 - **`fn request(&mut self, fields: &[Field], end: bool) -> Result<u64, H3Error>`**
   a client's request -> its stream
@@ -59108,10 +59114,10 @@ ALPN: &str = "h3"
   a stream the program is done with: dropped when its answer came whole, else cancelled
   both ways with `code`
 - **`fn heads_waiting(&self) -> Vec<(u64, u64)>`**
-  cancels a request stream both ways
   a server: the request streams whose head has not come whole yet, with when each was
-  opened (a client too slow with it: its read_ms over, the stream is reset)
+  opened (set_head_timeout's limit counts from there)
 - **`fn reset(&mut self, stream: u64, code: u64)`**
+  cancels a request stream both ways
 - **`fn goaway(&mut self)`**
   a server's GOAWAY (no request streams past those it has); a client's says it takes no push
 - **`fn read_body(&mut self, stream: u64, buf: &mut [u8], now: u64) -> Result<(usize, bool), H3Error>`**
@@ -59873,6 +59879,10 @@ MAX_LOST_TIMES: usize = 4096
   when the current run of losses began, while a later loss can still extend it: unbroken,
   or broken above packets of it still in flight (a run broken below every packet in flight
   is over: the next loss begins another)
+- **`fn take_late(&mut self, ranges: &[(u64, u64)]) -> Vec<u64>`**
+  an ACK's ranges [low, high] -> the send times of packets among them that were declared
+  lost before (taken out of lost_times: an ACK names them late); nothing of the bytes in
+  flight changes (they left the count when lost)
 - **`fn persistent_over(&mut self, lost: &[(u64, SentPacket)], first_sample: Option<u64>, duration: u64) -> Option<(u64, u64)>`**
   lost packets (of one ACK or one timer) -> persistent congestion over this and earlier
   losses (RFC 9002 7.6): two ack-eliciting packets sent after the first RTT sample more
@@ -87635,7 +87645,7 @@ CONTROL_MAX: usize = 1024
 
 ### `netchan/src/rendezvous.rs`
 
-Source: [`lib/netchan/src/rendezvous.rs`](../lib/netchan/src/rendezvous.rs)
+Source: [`lib/netchan/src/rendezvous.rs`](../../../lib/netchan/src/rendezvous.rs)
 
 ```text
 rendezvous -- NAT traversal (docs/TRANSPORT.md "NAT-Traversal"), without I/O: a netchan server as
@@ -87901,7 +87911,7 @@ by the receive window of conn.rs.
 
 ### `netchan/src/host.rs`
 
-Source: [`lib/netchan/src/host.rs`](../lib/netchan/src/host.rs)
+Source: [`lib/netchan/src/host.rs`](../../../lib/netchan/src/host.rs)
 
 ```text
 host -- one UDP socket that accepts and connects (U28c, docs/TRANSPORT.md "NAT-Traversal"):

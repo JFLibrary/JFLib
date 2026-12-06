@@ -386,6 +386,9 @@ pub struct Conn {
     /// not retired, until the new path is decided -- in use again when it fails (no ID sent
     /// from two local addresses, RFC 9000 9.5), retired when it is validated
     kept_dcid: Option<u64>,
+    /// a move's new connection ID is in use and its path not decided yet (kept_dcid the one
+    /// before; None once the peer retired that)
+    moving: bool,
     retire_prior_to: u64,
     retire_pending: Vec<u64>,
     /// a client: the Destination Connection ID of its first Initial, and Retry's
@@ -408,8 +411,10 @@ pub struct Conn {
     probe: Option<Probe>,
     /// goes up with every change of the path in use (an MTU probe's ACK counts for its own)
     path_gen: u64,
-    /// the congestion controller's and RTT estimate's resets (SentPacket::cc_gen)
+    /// the congestion state in use (SentPacket::cc_gen), and the last one handed out: a new
+    /// state takes the next, never one again (a failed move goes back to its old one)
     cc_gen: u64,
+    cc_last: u64,
     /// a client in 0-RTT has the server's transport parameters: its limits wait for 1-RTT
     limits_waiting: bool,
     responses: Vec<(Addr, [u8; 8])>,
@@ -561,6 +566,7 @@ impl Conn {
             dcid_seq: 0,
             dcid: Vec::new(),
             kept_dcid: None,
+            moving: false,
             retire_prior_to: 0,
             retire_pending: Vec::new(),
             odcid: Vec::new(),
@@ -575,6 +581,7 @@ impl Conn {
             probe: None,
             path_gen: 0,
             cc_gen: 0,
+            cc_last: 0,
             limits_waiting: false,
             responses: Vec::new(),
             foreign: Vec::new(),
@@ -898,6 +905,7 @@ impl Conn {
         if let Some(k) = self.kept_dcid.take().filter(|k| *k != p.seq && self.remote_cids.iter().any(|c| c.seq == *k)) {
             self.retire(k);
         }
+        self.moving = false;
         self.dcid_seq = p.seq;
         self.dcid = p.cid;
         self.path = Path::new(p.addr, true);
@@ -906,7 +914,8 @@ impl Conn {
         self.path_gen += 1;
         self.old_path = None;
         self.old_cc = None;
-        self.cc_gen += 1;
+        self.cc_last += 1;
+        self.cc_gen = self.cc_last;
         self.cc.reset();
         self.cc.max_datagram = self.path.mtu;
         self.rtt = Rtt::default();
@@ -1220,7 +1229,7 @@ impl Conn {
     #[doc(hidden)]
     pub fn debug_state(&self) -> String {
         alloc::format!(
-            "dcid_seq {} remote_seqs {:?} state {:?} idle {} loss {:?} acks {:?} pace {:?} challenge {:?} amp {} allowance {} inflight {:?} cc {} / {} probes {:?} pto_count {} crypto_pending {:?} keys i{} h{} 1rtt {} acked_times {}",
+            "dcid_seq {} remote_seqs {:?} state {:?} idle {} loss {:?} acks {:?} pace {:?} challenge {:?} amp {} allowance {} inflight {:?} cc {} / {} probes {:?} pto_count {} crypto_pending {:?} keys i{} h{} 1rtt {} acked_times {} cc_gen {}",
             self.dcid_seq,
             self.remote_cids.iter().map(|c| c.seq).collect::<Vec<_>>(),
             self.state,
@@ -1240,7 +1249,8 @@ impl Conn {
             self.initial.is_some(),
             self.handshake.is_some(),
             self.one_rtt.is_some(),
-            self.acked_times.len()
+            self.acked_times.len(),
+            self.cc_gen
         )
     }
 
@@ -2166,8 +2176,9 @@ impl Conn {
     fn dcid_for_path(&mut self) -> bool {
         let cur = self.dcid_seq;
         let Some(n) = self.unused_dcid() else { return false };
-        if self.kept_dcid.is_none() {
+        if !self.moving {
             self.kept_dcid = Some(cur);
+            self.moving = true;
         } else {
             self.retire(cur);
         }
@@ -2176,22 +2187,26 @@ impl Conn {
     }
 
     /// the new path is decided: validated (the kept ID goes) or failed (the kept one is in use
-    /// again and the failed path's goes; one the peer retired meanwhile: another unused one)
+    /// again and the failed path's goes; the kept one retired by the peer meanwhile: another
+    /// unused one, the failed path's retired all the same)
     fn path_decided(&mut self, validated: bool) {
-        let Some(k) = self.kept_dcid.take() else { return };
-        let have = self.remote_cids.iter().any(|c| c.seq == k);
-        if validated {
-            if have && k != self.dcid_seq {
-                self.retire(k);
+        if !core::mem::take(&mut self.moving) {
+            return;
+        }
+        let kept = self.kept_dcid.take().filter(|k| self.remote_cids.iter().any(|c| c.seq == *k));
+        match (validated, kept) {
+            (true, Some(k)) if k != self.dcid_seq => self.retire(k),
+            (true, _) => {}
+            (false, Some(k)) => {
+                let failed = self.dcid_seq;
+                self.use_dcid(k);
+                if failed != k {
+                    self.retire(failed);
+                }
             }
-        } else if have {
-            let failed = self.dcid_seq;
-            self.use_dcid(k);
-            if failed != k {
-                self.retire(failed);
+            (false, None) => {
+                let _ = self.next_dcid();
             }
-        } else {
-            let _ = self.next_dcid();
         }
     }
 
@@ -2280,7 +2295,8 @@ impl Conn {
             if old.validated {
                 self.old_cc = Some((self.cc.clone(), self.rtt, self.cc_gen));
             }
-            self.cc_gen += 1;
+            self.cc_last += 1;
+            self.cc_gen = self.cc_last;
             self.cc.reset();
             self.cc.max_datagram = self.path.mtu;
             self.rtt = Rtt::default();
@@ -2344,6 +2360,12 @@ impl Conn {
         let r = self.spaces[space].flight.on_ack(ranges, ack_delay, now, &mut self.rtt, self.cc_gen);
         // every packet the ACK names counts for the runs of losses, one declared lost already too
         self.spaces[space].flight.note_acked(ranges, r.lost.iter().map(|(pn, _)| *pn).min());
+        // packets it names that were declared lost before: their send times count as
+        // acknowledged too (a late ACK breaks runs of losses across the spaces), an ACK of
+        // nothing else as well
+        for t in self.spaces[space].flight.take_late(ranges) {
+            self.acked_times.insert(t, t.saturating_add(1));
+        }
         if r.acked.is_empty() {
             return Ok(());
         }
@@ -2356,17 +2378,6 @@ impl Conn {
         let first_tx = self.one_rtt.as_ref().and_then(|k| k.tx_first);
         for (_, p) in &r.acked {
             self.acked_times.insert(p.time, p.time.saturating_add(1));
-        }
-        // packets this ACK names that were declared lost before: their send times count as
-        // acknowledged too (a late ACK breaks runs of losses across the spaces); no bytes in
-        // flight change (they left the count when lost)
-        for &(lo, hi) in ranges {
-            let late: Vec<u64> = self.spaces[space].flight.lost_times.range(lo..=hi).map(|(pn, _)| *pn).collect();
-            for pn in late {
-                if let Some(t) = self.spaces[space].flight.lost_times.remove(&pn) {
-                    self.acked_times.insert(t, t.saturating_add(1));
-                }
-            }
         }
         for (pn, p) in &r.acked {
             if space == APP && first_tx.is_some_and(|f| *pn >= f) {

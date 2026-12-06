@@ -243,6 +243,8 @@ pub struct Conn {
     peer_enc: Option<u64>,
     peer_dec: Option<u64>,
     peer_settings: Option<Settings>,
+    /// a server's limit for a request head (set_head_timeout)
+    head_timeout: Option<u64>,
     uni: BTreeMap<u64, Uni>,
     streams: BTreeMap<u64, Req>,
     events: VecDeque<Event>,
@@ -297,6 +299,7 @@ impl Conn {
             peer_enc: None,
             peer_dec: None,
             peer_settings: None,
+            head_timeout: None,
             uni: BTreeMap::new(),
             streams: BTreeMap::new(),
             events: VecDeque::new(),
@@ -361,13 +364,30 @@ impl Conn {
         self.q.send(buf, now)
     }
 
+    /// when on_timeout should run: the transport's timer, or a request head's time running out
+    /// (set_head_timeout)
     pub fn timeout(&self) -> Option<u64> {
-        self.q.timeout()
+        let head = self.head_timeout.and_then(|to| self.heads_waiting().iter().map(|(_, since)| since.saturating_add(to)).min());
+        [self.q.timeout(), head].into_iter().flatten().min()
     }
 
     pub fn on_timeout(&mut self, now: u64) {
         self.q.on_timeout(now);
         self.process(now);
+        // request heads not whole in time: those streams go (the connection stays)
+        if let Some(to) = self.head_timeout {
+            let late: Vec<u64> = self.heads_waiting().into_iter().filter(|(_, since)| now >= since.saturating_add(to)).map(|(id, _)| id).collect();
+            for id in late {
+                self.stream_error(id, H3_REQUEST_INCOMPLETE, now);
+            }
+        }
+    }
+
+    /// a server: microseconds a request stream's head may take from the stream's opening to the
+    /// end of its HEADERS (None: no limit) -- past it the stream is reset with
+    /// H3_REQUEST_INCOMPLETE at on_timeout, whatever the program is doing
+    pub fn set_head_timeout(&mut self, us: Option<u64>) {
+        self.head_timeout = us;
     }
 
     pub fn close(&mut self, code: u64, reason: &[u8], now: u64) {
@@ -668,9 +688,8 @@ impl Conn {
         }
     }
 
-    /// cancels a request stream both ways
     /// a server: the request streams whose head has not come whole yet, with when each was
-    /// opened (a client too slow with it: its read_ms over, the stream is reset)
+    /// opened (set_head_timeout's limit counts from there)
     pub fn heads_waiting(&self) -> Vec<(u64, u64)> {
         if !self.server {
             return Vec::new();
@@ -678,6 +697,7 @@ impl Conn {
         self.streams.iter().filter(|(_, r)| r.phase == In::Head).map(|(id, r)| (*id, r.since)).collect()
     }
 
+    /// cancels a request stream both ways
     pub fn reset(&mut self, stream: u64, code: u64) {
         let _ = self.q.reset(stream, code);
         let _ = self.q.stop(stream, code);

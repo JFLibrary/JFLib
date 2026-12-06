@@ -311,6 +311,20 @@ impl Space {
         }
     }
 
+    /// an ACK's ranges [low, high] -> the send times of packets among them that were declared
+    /// lost before (taken out of lost_times: an ACK names them late); nothing of the bytes in
+    /// flight changes (they left the count when lost)
+    pub fn take_late(&mut self, ranges: &[(u64, u64)]) -> Vec<u64> {
+        let mut out = Vec::new();
+        for &(lo, hi) in ranges {
+            let late: Vec<u64> = self.lost_times.range(lo..=hi).map(|(pn, _)| *pn).collect();
+            for pn in late {
+                out.extend(self.lost_times.remove(&pn));
+            }
+        }
+        out
+    }
+
     /// the lowest packet acknowledged above pn
     fn acked_above(&self, pn: u64) -> Option<u64> {
         let l = &self.acked_rec.list;

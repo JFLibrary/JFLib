@@ -159,6 +159,18 @@ fn frames(t: &mut T) {
     sp.on_sent(1, sent(200));
     let r = sp.on_ack(&[(1, 1)], 0, 200, &mut netpkt::quic::recovery::Rtt::default(), 0);
     t.check("quic recovery: packet 0 not lost 200 us after it went (time threshold by elapsed time)", r.lost.is_empty());
+    // an ACK that names a packet declared lost before: its send time comes back once
+    // (Space::take_late), nothing of the packets in flight changes
+    let mut sl = netpkt::quic::recovery::Space::default();
+    for pn in 0..6u64 {
+        sl.on_sent(pn, sent(100 + pn));
+    }
+    let r = sl.on_ack(&[(4, 5)], 0, 110, &mut netpkt::quic::recovery::Rtt::default(), 0);
+    let lost: Vec<u64> = r.lost.iter().map(|(pn, _)| *pn).collect();
+    let in_flight = sl.ack_eliciting_in_flight;
+    let late = sl.take_late(&[(1, 1)]);
+    let again = sl.take_late(&[(1, 1)]);
+    t.check(&format!("quic recovery: a late ACK of a lost packet gives its send time, once, and leaves the packets in flight (lost {lost:?}, {late:?} then {again:?}, in flight {in_flight} then {})", sl.ack_eliciting_in_flight), lost.contains(&1) && late == alloc::vec![101] && again.is_empty() && sl.ack_eliciting_in_flight == in_flight);
     // a packet sent under an earlier path's congestion state: acknowledged, no RTT sample for
     // the path in use now
     let mut sg = netpkt::quic::recovery::Space::default();
@@ -1224,6 +1236,8 @@ fn migration(t: &mut T) {
         n.to_server(&mut d);
     }
     let moved = n.server().peer() == n.from;
+    let cc_gen_of = |s: &str| -> Option<u64> { s.split(" cc_gen ").nth(1).and_then(|r| r.split(' ').next()).and_then(|v| v.trim().parse().ok()) };
+    let gen_b = cc_gen_of(&n.server().debug_state());
     n.drop = |c, _| c;
     let mut failed = false;
     for _ in 0..100 {
@@ -1235,6 +1249,14 @@ fn migration(t: &mut T) {
     }
     let after = window(&n.server().debug_state());
     t.check(&format!("quic migration: a failed move to another host goes back with the old path's congestion window ({before:?} before, {after:?} after; moved {moved}, failed {failed})"), grown && moved && failed && n.server().peer() == caddr() && before.is_some_and(|w| w > 16_000) && after == before);
+    // ... and the next move to a third host takes a congestion state of its own, not the failed
+    // path's again (whose packets in flight must move nothing of it)
+    let gen_a = cc_gen_of(&n.server().debug_state());
+    n.drop = |_, _| false;
+    n.from = Addr::v4([10, 8, 8, 8], 50005);
+    let (_, ok_c) = exchange(&mut n, 5000);
+    let gen_c = cc_gen_of(&n.server().debug_state());
+    t.check(&format!("quic migration: ... the next move takes a congestion state none had before (A {gen_a:?}, failed B {gen_b:?}, C {gen_c:?})"), ok_c && n.server().peer() == n.from && gen_c.is_some() && gen_c != gen_b && gen_c != gen_a);
     // the client moves itself (a new local address): a new connection ID, the path validated
     let mut n = Net::new(&p, Config::default(), None, false, None);
     n.run(2000);
@@ -1302,6 +1324,21 @@ fn migration(t: &mut T) {
     let (_, ok) = exchange(&mut n, 20_000);
     let again = n.c.migrate(n.now);
     t.check(&format!("quic migration: a second move before the first is decided is refused; the first fails back to the old path and its connection ID (first {first}, second {second}, failed {failed}, IDs {:?} in use {}, then {ok}, a move later {again})", seqs(&back), back.contains("dcid_seq 0 ")), first && !second && failed && back.contains("dcid_seq 0 ") && !seqs(&back).contains(&1) && ok && again);
+    // the old path's connection ID retired by the peer while the move is undecided (Retire Prior
+    // To 1): when the move fails, the client takes another unused ID, not the failed path's
+    let mut n = Net::new(&p, Config::default(), None, false, None);
+    n.run(2000);
+    let first = n.c.migrate(n.now);
+    let mut f = Vec::new();
+    frame::put(&mut f, &Frame::NewConnectionId { seq: 31, retire_prior_to: 1, cid: &[7; 8], token: [3; 16] });
+    let now = n.now;
+    n.c.test_frames(netpkt::quic::Level::App, &f, now);
+    n.drop = |from_client, _| from_client;
+    n.run(5000);
+    let failed = has(&n.c.take_events(), |e| matches!(e, Event::PathFailed(_)));
+    let back = n.c.debug_state();
+    let in_use: Option<u64> = back.split("dcid_seq ").nth(1).and_then(|r| r.split(' ').next()).and_then(|v| v.parse().ok());
+    t.check(&format!("quic migration: the old ID retired during the move, the move failed: another unused ID in use ({in_use:?}, IDs {:?}), the failed path's retired", seqs(&back)), first && failed && in_use.is_some_and(|s| s != 0 && s != 1) && !seqs(&back).contains(&1) && !seqs(&back).contains(&0));
     // a server that forbids it: migrate says no
     let cfg = qcfg(|c| { c.disable_migration = true; });
     let mut n = Net::new(&p, cfg.clone(), None, false, None);

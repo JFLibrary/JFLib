@@ -74,6 +74,7 @@ pub fn run(t: &mut T) {
     answers_behind_a_writer(t);
     answers_of_two_readers(t);
     writer_results_apart(t);
+    writer_carried_by_another(t);
     server_records(t);
     client_extensions(t);
     https(t);
@@ -405,6 +406,105 @@ fn writer_results_apart(t: &mut T) {
     th.join();
     let (a_ok, b_ok) = (*ra.lock(), *rb.lock());
     t.check(&format!("writer results: A's records went, B's sealed after them failed in A's next write: A Ok, B an error (held {held}, sealed {sealed}, A {a_ok:?}, B {b_ok:?})"), held && sealed && a_ok == Some(true) && b_ok == Some(false));
+}
+
+/// writer B's held write; A seals and waits; B's next write takes A's records and goes (held
+/// meanwhile while C seals); B's third write, of C's records, fails -- A's write_all succeeds
+/// though it finds the stream broken (its records went in B's write), C's fails, B's succeeds
+fn writer_carried_by_another(t: &mut T) {
+    use core::sync::atomic::{AtomicBool, AtomicU32, Ordering::SeqCst};
+    let p = pki(56);
+    let (addr, th) = server(ServerConfig::new(p.server.clone()), move |r| {
+        let Ok(s) = r else { return };
+        let mut b = alloc::vec![0u8; 64 * 1024];
+        while let Ok(n) = s.read(&mut b) {
+            if n == 0 {
+                break;
+            }
+        }
+    });
+    let gate = Arc::new(SeqGateState { armed: AtomicBool::new(false), writes: AtomicU32::new(0), entered: [AtomicBool::new(false), AtomicBool::new(false)], open: [AtomicBool::new(false), AtomicBool::new(false)] });
+    let ccfg = ClientConfig::new(Trust::Anchors(alloc::vec![p.ca.clone()]), "localhost");
+    let c = TcpStream::connect(&addr, 2000).ok().and_then(|tcp| {
+        tcp.set_read_timeout(Some(5000));
+        tls::connect(Box::new(SeqGate { tcp, s: gate.clone() }), ccfg).ok()
+    });
+    let Some(c) = c else {
+        th.join();
+        return t.check("writer carried by another: handshake", false);
+    };
+    gate.armed.store(true, SeqCst);
+    let c = Arc::new(c);
+    let wait = |f: &dyn Fn() -> bool| {
+        let t0 = plat::time_us();
+        while !f() && plat::time_us() - t0 < 5_000_000 {
+            plat::sleep_ms(2);
+        }
+        f()
+    };
+    let write = |data: Vec<u8>| {
+        let (cc, r) = (c.clone(), Arc::new(plat::sync::Mutex::new(None)));
+        let r2 = r.clone();
+        (plat::thread_spawn(0, Box::new(move || *r2.lock() = Some(cc.write_all(&data).is_ok()))), r)
+    };
+    let (tb, rb) = write(alloc::vec![0x42u8; 4096]);
+    let first = wait(&|| gate.entered[0].load(SeqCst));
+    let (ta, ra) = write(alloc::vec![0x41u8; 100]);
+    let a_sealed = wait(&|| c.test_unsent() > 0);
+    gate.open[0].store(true, SeqCst);
+    let second = wait(&|| gate.entered[1].load(SeqCst));
+    let (tc, rc) = write(alloc::vec![0x43u8; 100]);
+    let c_sealed = wait(&|| c.test_unsent() > 0);
+    gate.open[1].store(true, SeqCst);
+    for th in [tb, ta, tc].into_iter().flatten() {
+        th.join();
+    }
+    c.shutdown();
+    th.join();
+    let (a, b, cr) = (*ra.lock(), *rb.lock(), *rc.lock());
+    t.check(&format!("writer carried by another: A's records went in B's write before B's next failed: A Ok, B Ok, C an error (steps {first} {a_sealed} {second} {c_sealed}; A {a:?}, B {b:?}, C {cr:?})"), first && a_sealed && second && c_sealed && a == Some(true) && b == Some(true) && cr == Some(false));
+}
+
+/// what SeqGate's writes wait for: the first two each until its `open`, saying so in `entered`;
+/// every later one fails
+struct SeqGateState {
+    armed: core::sync::atomic::AtomicBool,
+    writes: core::sync::atomic::AtomicU32,
+    entered: [core::sync::atomic::AtomicBool; 2],
+    open: [core::sync::atomic::AtomicBool; 2],
+}
+
+struct SeqGate {
+    tcp: TcpStream,
+    s: Arc<SeqGateState>,
+}
+
+impl Stream for SeqGate {
+    fn read(&self, buf: &mut [u8]) -> plat::net::NetResult<usize> {
+        self.tcp.read(buf)
+    }
+    fn write_all(&self, buf: &[u8]) -> plat::net::NetResult<()> {
+        use core::sync::atomic::Ordering::SeqCst;
+        if self.s.armed.load(SeqCst) {
+            let k = self.s.writes.fetch_add(1, SeqCst) as usize;
+            if k >= 2 {
+                return Err(plat::net::NetError::new(plat::net::NetErrorKind::Reset, 0));
+            }
+            self.s.entered[k].store(true, SeqCst);
+            let t0 = plat::time_us();
+            while !self.s.open[k].load(SeqCst) && plat::time_us() - t0 < 10_000_000 {
+                plat::sleep_ms(2);
+            }
+        }
+        self.tcp.write_all(buf)
+    }
+    fn set_timeouts(&self, read_ms: Option<u32>, write_ms: Option<u32>) {
+        self.tcp.set_read_timeout(read_ms);
+        self.tcp.set_write_timeout(write_ms);
+    }
+    fn shutdown(&self) {
+        let _ = self.tcp.shutdown_write();
+    }
 }
 
 /// a Gate whose writes fail once `fail` is set (but for the held one, which then goes)

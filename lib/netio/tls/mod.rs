@@ -413,7 +413,12 @@ impl TlsStream {
     fn send_out(&self, g: plat::sync::MutexGuard<'_, ()>, reader: bool, upto: Option<u64>) -> Result<(), TlsError> {
         let mut g = Some(g);
         if let Some(e) = self.werr.lock().clone() {
-            drop(self.conn.lock().take_out());
+            let mut c = self.conn.lock();
+            drop(c.take_out());
+            // another writer's writes took this one's records along and went before theirs failed
+            if upto.is_some_and(|end| c.sent_ok() >= end) {
+                return Ok(());
+            }
             return Err(TlsError::Net(e));
         }
         loop {
@@ -436,6 +441,7 @@ impl TlsStream {
                 }
                 return Err(TlsError::Net(e));
             }
+            self.conn.lock().note_sent(start + out.len() as u64);
         }
     }
 

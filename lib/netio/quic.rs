@@ -127,6 +127,10 @@ pub(crate) trait Proto: Send + 'static {
     fn on_timeout(&mut self, now: u64) {
         self.conn_mut().on_timeout(now)
     }
+    /// when on_timeout should run (a protocol may have timers of its own)
+    fn timeout(&self) -> Option<u64> {
+        self.conn().timeout()
+    }
     /// the next datagram to send (a protocol's own step first: HTTP/3 flushes its QPACK
     /// instructions and checks its backlog)
     fn send(&mut self, buf: &mut [u8], now: u64) -> Option<(usize, Addr)> {
@@ -285,12 +289,12 @@ impl<P: Proto> Inner<P> {
     fn tick(&self) -> Option<u64> {
         let mut st = self.st.lock();
         let t = now();
-        if st.conn.conn().timeout().is_some_and(|x| x <= t) {
+        if st.conn.timeout().is_some_and(|x| x <= t) {
             st.conn.on_timeout(t);
             self.pump(&mut st);
             self.cv.notify_all();
         }
-        st.conn.conn().timeout()
+        st.conn.timeout()
     }
 
     /// waits on the connection until `ready` gives a value (or the timeout, or the end)
@@ -895,7 +899,7 @@ impl<P: Proto> SrvInner<P> {
         if let Some((id, c)) = found {
             c.recv(d, from);
             self.routes(id, &c);
-            return c.st.lock().conn.conn().timeout();
+            return c.st.lock().conn.timeout();
         }
         let full = self.table.lock().conns.len() >= self.options.max_conns;
         // the reset budget looked at, counted only when a reset goes (an answer to a short
@@ -935,7 +939,7 @@ impl<P: Proto> SrvInner<P> {
                 };
                 inner.recv(d, from);
                 self.routes(id, &inner);
-                let next = inner.st.lock().conn.conn().timeout();
+                let next = inner.st.lock().conn.timeout();
                 self.accepted.lock().push_back(inner);
                 self.accept_cv.notify_all();
                 next
@@ -995,7 +999,9 @@ fn server_loop<P: Proto>(inner: Arc<SrvInner<P>>) {
             scanned = t;
         }
         let t = now();
-        let wait_ms = next.map_or(MAX_SLEEP_MS, |n| (n.saturating_sub(t) / 1000).clamp(1, MAX_SLEEP_MS)) as u32;
+        // no longer than the next timer, nor than the next scan (MAX_SLEEP_MS after the last)
+        let to_scan = (scanned + MAX_SLEEP_MS * 1000).saturating_sub(t) / 1000;
+        let wait_ms = next.map_or(MAX_SLEEP_MS, |n| n.saturating_sub(t) / 1000).min(to_scan).clamp(1, MAX_SLEEP_MS) as u32;
         let Some(sock) = inner.sock.lock().clone() else { return };
         match sock.recv_from(&mut buf, wait_ms) {
             Ok((n, from)) => {
