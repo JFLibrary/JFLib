@@ -304,6 +304,11 @@ impl Repo {
         let store: Box<dyn Store> = Box::new(store);
         store.init()?;
         let lock = store.lock()?;
+        // (init looked before the lock: another create may have finished in between -- its
+        // repo.json is never replaced by a new key's)
+        if store.get(Kind::Config, CONFIG)?.is_some() {
+            return Err(CasError::NotEmpty);
+        }
         let repo_key: [u8; 32] = plat::random_bytes();
         let (n, w) = wrap(&o.master, AAD_MASTER, &repo_key);
         let mut keys = alloc::vec![Value::object([("kind", Value::string("master")), ("nonce", Value::string(n)), ("wrapped", Value::string(w))])];
@@ -452,9 +457,18 @@ impl Repo {
         self.pack_files().map_or(0, |l| l.iter().fold(0u64, |s, (_, n)| s.saturating_add(*n)))
     }
 
+    // A change of repo.json, made to what is stored: a write that reported an error may still
+    // have gone through (a store on a server, its answer lost), so the state in memory is no base
+    // to build on -- the stored one is read (its MAC checked) and changed.
     fn update_cfg(&self, f: impl FnOnce(&mut Value)) -> CasResult<()> {
         let mut cfg = self.cfg.lock();
-        let mut v = cfg.clone();
+        let stored = read_cfg(&*self.store)?;
+        let genuine = stored.get("mac").and_then(|m| m.as_str()).is_some_and(|m| cfg_mac(&self.keys, &stored).is_ok_and(|want| crypto::ct_eq(m.as_bytes(), want.as_bytes())));
+        if !genuine {
+            return Err(CasError::Corrupt(String::from("repo.json (its MAC)")));
+        }
+        *cfg = stored.clone();
+        let mut v = stored;
         f(&mut v);
         write_cfg(&*self.store, &mut v, &self.keys)?;
         *cfg = v;

@@ -55,7 +55,12 @@
 // but may be set back); a clock that runs ahead only makes the holder renew sooner or give up.
 // A lock whose taking itself took lost_ms (a slow LOCK or listing) is given up, not handed out.
 // A renewal that comes back after its lock was given up (and another taken by the same state)
-// changes nothing of the new one: each lock taken has its own generation.  What remains: a
+// changes nothing of the new one: each lock taken has its own generation, and a guard that is
+// dropped waits for a renewal on its way.  A write never starts while a renewal is on its way
+// (the server may grant less, or have let the lock go: the write waits for its answer), nor
+// after a renewal that failed (whether the lock still holds is not known) before one succeeds.
+// A write's tries again go only under the lock it started with (LockState::ticket, still): a
+// lock given up meanwhile, or another taken, stops them.  What remains: a
 // write already on its way when the lock is lost -- a process frozen between that check and its
 // write for longer than stale_s - check_ms, a request that takes that long, a store that keeps a
 // write back that long, or a client with a connection pool that sends a PUT or DELETE once more
@@ -84,6 +89,13 @@ pub trait LockRoom: Send + Sync {
     fn locks(&self) -> CasResult<(Vec<(String, i64)>, i64)>;
     /// write (or rewrite) a lock object
     fn write(&self, name: &str, body: &[u8]) -> CasResult<()>;
+    /// write, tried again after a transient failure only while `go` says so (a renewal: not
+    /// after lost_ms, when the lock may have been taken); a store whose writes are not tried
+    /// again keeps the default
+    fn write_if(&self, name: &str, body: &[u8], go: &dyn Fn() -> bool) -> CasResult<()> {
+        let _ = go;
+        self.write(name, body)
+    }
     /// remove a lock object; one that is not there is fine
     fn remove(&self, name: &str) -> CasResult<()>;
 }
@@ -176,6 +188,9 @@ struct St {
     times: LockTimes,
     /// which lock taken this is (a renewal of an earlier one changes nothing of it)
     generation: u64,
+    /// the last renewal failed (the server could not be asked, or its answer was lost): whether
+    /// the lock still holds is not known, so no write starts before one succeeds
+    unsure: bool,
 }
 
 /// The state of a store's lock, shared by the store and the guard acquire / hold hand out: a
@@ -190,7 +205,7 @@ pub struct LockState {
 
 impl Default for LockState {
     fn default() -> Self {
-        LockState { st: Mutex::new(St { held: None, keeper: None, lost: false, last_ok: Stamp::default(), stop: false, times: LockTimes::default(), generation: 0 }), cv: Condvar::new(), renewing: Mutex::new(()), clock: Stamp::now }
+        LockState { st: Mutex::new(St { held: None, keeper: None, lost: false, last_ok: Stamp::default(), stop: false, times: LockTimes::default(), generation: 0, unsure: false }), cv: Condvar::new(), renewing: Mutex::new(()), clock: Stamp::now }
     }
 }
 
@@ -220,11 +235,39 @@ impl LockState {
         self.st.lock().lost
     }
 
+    /// Which lock a write starts under: Some(its generation), None when none is held (a store
+    /// that never took the lock).  `still(ticket)` before each try again of that write.
+    pub fn ticket(&self) -> Option<u64> {
+        let st = self.st.lock();
+        st.held.as_ref().map(|_| st.generation)
+    }
+
+    /// Whether a write that started with `ticket` may try again: under the same lock, still
+    /// held and checked (a lock given up and another taken meanwhile is not the same one); a
+    /// write without a lock, while still none is held.
+    pub fn still(&self, ticket: Option<u64>) -> bool {
+        match ticket {
+            None => self.st.lock().held.is_none(),
+            Some(g) => self.st.lock().generation == g && self.check().is_ok() && {
+                let st = self.st.lock();
+                st.generation == g && st.held.is_some() && !st.lost
+            },
+        }
+    }
+
+    /// `still(ticket)` as a result: InUse when no more
+    pub fn guard(&self, ticket: Option<u64>) -> CasResult<()> {
+        if self.still(ticket) { Ok(()) } else { Err(CasError::InUse) }
+    }
+
     /// Before a write of the store: InUse once the lock is lost; after check_ms without a
-    /// renewal, a renewal first.  A store that never took the lock writes freely (a new
-    /// repository's place before Repo takes it, tools).
+    /// renewal, or after a renewal that failed, a renewal first (its error is the write's); and
+    /// never while a renewal is on its way (the server may grant less than before, or have
+    /// let the lock go): the write waits for it.  A store that never took the lock writes freely
+    /// (a new repository's place before Repo takes it, tools).
     pub fn check(&self) -> CasResult<()> {
-        let (last_ok, check_ms) = {
+        let _one = self.renewing.lock();
+        let (last_ok, check_ms, unsure) = {
             let st = self.st.lock();
             if st.held.is_none() {
                 return Ok(());
@@ -232,10 +275,10 @@ impl LockState {
             if st.lost {
                 return Err(CasError::InUse);
             }
-            (st.last_ok, st.times.check_ms)
+            (st.last_ok, st.times.check_ms, st.unsure)
         };
-        if (self.clock)().since(last_ok) >= check_ms as u64 * 1000 {
-            self.refresh()?;
+        if unsure || (self.clock)().since(last_ok) >= check_ms as u64 * 1000 {
+            self.renew_now()?;
         }
         Ok(())
     }
@@ -258,9 +301,14 @@ impl LockState {
     }
 
     /// renew the lock now (InUse when it is lost; an error of the store leaves it held until
-    /// lost_ms)
+    /// lost_ms, but no write starts before a renewal succeeds)
     pub fn refresh(&self) -> CasResult<()> {
         let _one = self.renewing.lock();
+        self.renew_now()
+    }
+
+    // a renewal, `renewing` held
+    fn renew_now(&self) -> CasResult<()> {
         let (token, keeper, last_ok, times, generation) = {
             let st = self.st.lock();
             match (&st.held, &st.keeper) {
@@ -277,12 +325,25 @@ impl LockState {
         // asked by the keeper between its steps and here after them: a renewal that ends after
         // lost_ms counts for nothing (the lock may have gone stale and been taken meanwhile)
         let in_time = || (self.clock)().since(last_ok) < lost_us;
-        if !keeper.renew(&token, &in_time)? || !in_time() {
+        let renewed = match keeper.renew(&token, &in_time) {
+            Ok(r) => r,
+            // (failed in time: held until lost_ms, but unsure -- failed after: lost)
+            Err(e) if in_time() => {
+                let mut st = self.st.lock();
+                if st.generation == generation {
+                    st.unsure = true;
+                }
+                return Err(e);
+            }
+            Err(_) => return Err(self.set_lost(generation)),
+        };
+        if !renewed || !in_time() {
             return Err(self.set_lost(generation));
         }
         let mut st = self.st.lock();
         if st.generation == generation && st.held.as_deref() == Some(token.as_str()) && !st.lost {
             st.last_ok = started;
+            st.unsure = false;
         }
         Ok(())
     }
@@ -305,6 +366,9 @@ impl Drop for Holder {
         if let Some(t) = self.thread.lock().take() {
             t.join();
         }
+        // (a renewal of a write on its way finishes first: it might write the lock object
+        // again after it was given up; one that starts later finds nothing held)
+        let _one = self.state.renewing.lock();
         let (token, keeper) = {
             let mut st = self.state.st.lock();
             let t = if st.lost { None } else { st.held.clone() };
@@ -370,13 +434,14 @@ impl LockKeeper for Objects {
         if !in_time() || !locks.iter().any(|(n, _)| n == token) {
             return Ok(false);
         }
-        // ours stale by the server's clock: somebody may have found it so and taken the
-        // repository (another's fresh object beside it is no sign: a newcomer that gives up
-        // writes its own before it sees ours)
-        if locks.iter().any(|(n, t)| n == token && now.saturating_sub(*t) >= self.stale_s) {
+        // ours stale by the server's clock (by the rule a newcomer goes by): somebody may have
+        // found it so and taken the repository (another's fresh object beside it is no sign: a
+        // newcomer that gives up writes its own before it sees ours)
+        if locks.iter().any(|(n, t)| n == token && !fresh(n, *t, now, &LockTimes { stale_s: self.stale_s, ..LockTimes::default() })) {
             return Ok(false);
         }
-        self.room.write(token, &self.body)?;
+        // (tried again only in time: one after lost_ms might keep out the one that took over)
+        self.room.write_if(token, &self.body, in_time)?;
         Ok(true)
     }
 
@@ -461,7 +526,7 @@ fn start(state: &Arc<LockState>, keeper: Arc<dyn LockKeeper>, token: String, sta
             return Err(CasError::InUse);
         }
         let generation = st.generation.wrapping_add(1);
-        *st = St { held: Some(token.clone()), keeper: Some(keeper.clone()), lost: false, last_ok: started, stop: false, times, generation };
+        *st = St { held: Some(token.clone()), keeper: Some(keeper.clone()), lost: false, last_ok: started, stop: false, times, generation, unsure: false };
     }
     let s = state.clone();
     // (a renewal is a whole request: HTTP, TLS, XML -- the stack netio's own such threads get)

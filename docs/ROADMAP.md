@@ -3094,7 +3094,7 @@ Crates, die einer JF-App folgen:
   kann keiner dieser Speicher abweisen (kein Fencing auf S3, WebDAV, SFTP). `Dav` sendet Basic-Zugangsdaten nur
   über https oder an diesen Rechner; S3-Listen kommen URL-kodiert (jeder Schlüssel lässt sich listen), müssen eine
   Länge haben, die Serverzeit ist die der letzten Seite, HEAD auf einen fehlenden Bucket ist ein Fehler, HTTP-Daten
-  mit Feldern außerhalb ihres Bereichs sind keine Zeit. Nicht prüfbar bleibt eine letzte Seite ohne `KeyCount`, die
+  mit Feldern außerhalb ihres Bereichs sind keine Zeit. Nicht prüfbar bleibt jede Seite ohne `KeyCount`, die
   Schlüssel auslässt (manche Server lassen `KeyCount` weg). `netfs_interop.py` erreicht https-Endpunkte mit dem
   Vertrauen des Systems und schreibt nur an einen leeren Ort.
   Aus dem vierten Review (CodeRabbit, 2026-12-06): die Zeit seit der letzten Auffrischung zählt den
@@ -3112,9 +3112,23 @@ Crates, die einer JF-App folgen:
   genau der Regel, nach der netio einen Proxy umgeht. Bleibt, als Lücke in netio (Bereich der
   Sicherheits-Sitzung): ein Client mit Verbindungspool sendet ein unbeantwortetes PUT oder DELETE von sich
   aus noch einmal; Speicher mit Sperre sollen einen Client ohne Pool bekommen (dokumentiert).
+  Aus dem fünften Review (CodeRabbit, 2026-12-06): ein fallen gelassener Guard wartet auf eine laufende
+  Auffrischung; ein Schreiben wartet auf eine laufende Auffrischung und startet nach einer gescheiterten erst nach
+  einer gelungenen; Wiederholungen eines Schreibens nur unter der Sperre, unter der es begann
+  (`LockState::ticket` / `still`); eine Auffrischung, die erst nach `lost_ms` scheitert, verliert die Sperre; das
+  eigene Sperrobjekt gilt nach derselben Regel als verwaist wie für Neulinge; das Neuschreiben einer Auffrischung
+  wird nur rechtzeitig wiederholt (`LockRoom::write_if`). `DavStore`: jedes Löschen fragt die Sperre auch vor dem
+  ersten Versuch, ein 202 gilt erst, wenn die Datei weg ist, ältere beiseitegelegte Fassungen gehen vor dem
+  Beiseiteschieben der aktuellen, eine beim Aufräumen verlorene Sperre wird nicht ausgegeben, unsichere Zeiten
+  werden vor dem LOCK abgelehnt, `get_range` sieht, was `get` sieht, und `init` nimmt die Reste eines
+  abgebrochenen Anlegens nicht für ein Repository (ebenso `S3Store` ein verwaistes Sperrobjekt). `netfs`: doppelte
+  Schlüssel in einer Liste sind ein Fehler, signierte Anfragen gehen über http nur an diesen Rechner (sonst
+  `Config::plain_http`), `http_time` prüft die Form vor dem Parsen. `Repo::create_in` schaut unter der Sperre
+  noch einmal nach `repo.json`; Änderungen an `repo.json` bauen auf dem gespeicherten Stand auf. Dokumentiert:
+  fehlende Mitglieder einer PROPFIND-Antwort sind nicht erkennbar, die Grenze ohne Fencing.
   Geprüft in `coretest --only netfs`
-  (153, mit einem WebDAV-Server des Tests, der seine
-  Antworten bricht) und `--only cas` (382: der ganze Ablauf mit Server-Sperre und mit Sperrobjekten, halb
+  (160, mit einem WebDAV-Server des Tests, der seine
+  Antworten bricht) und `--only cas` (402: der ganze Ablauf mit Server-Sperre und mit Sperrobjekten, halb
   gespeicherte PUTs, das gescheiterte Ersetzen von `repo.json` und eines Snapshots, Wiederholungen nach dem
   Verlust der Sperre, gc bei kaputtem PROPFIND; jeder Schutz fiel entfernt durch), mit
   `netfs_interop.py` gegen `rclone serve webdav` (116; rclone beantwortet ein MKCOL auf einen vorhandenen

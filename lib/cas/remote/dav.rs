@@ -41,8 +41,13 @@
 // see each other); Auto does on the same server, and mixing them is the operator's to avoid.
 // Taking the lock, the store puts back what was moved aside and is missing, removes what was
 // moved aside of an object that is there, and removes other files of tmp/ older than a day (what
-// a crash left) -- each removal asking the lock first, stopping once it is lost.  Deletes are
-// tried again only while the lock is held.  Listings: PROPFIND with
+// a crash left) -- each removal asking the lock first, stopping once it is lost (and then no lock
+// is handed out).  Every removal asks the write's lock before its first try and its tries again;
+// one the server only accepted (202) counts once the file is gone.  A replacement removes older
+// versions still aside before it moves the one in place aside (where they cannot go, it stops);
+// get_range of repo.json and snapshots sees what get sees.  init takes a place with nothing but
+// the repository's own folders (empty but for locks/ and tmp/) and LOCK for one a create that
+// crashed left.  Listings: PROPFIND with
 // Depth 1, checked by netfs; one that fails is an error, never a part (gc).  A folder that is not
 // there has no objects, as in Folder.
 use alloc::collections::{BTreeMap, BTreeSet};
@@ -173,9 +178,13 @@ impl LockRoom for Objects {
     }
 
     fn write(&self, name: &str, body: &[u8]) -> CasResult<()> {
+        self.write_if(name, body, &|| true)
+    }
+
+    fn write_if(&self, name: &str, body: &[u8], go: &dyn Fn() -> bool) -> CasResult<()> {
         let i = &self.0;
         i.folder(&i.at("locks"))?;
-        i.dav.put(&i.at(&format!("locks/{}.lock", name)), body).map_err(|e| i.err("cannot write the lock of", e))
+        i.dav.put_if(&i.at(&format!("locks/{}.lock", name)), body, go).map_err(|e| i.err("cannot write the lock of", e))
     }
 
     fn remove(&self, name: &str) -> CasResult<()> {
@@ -298,15 +307,15 @@ impl DavStore {
         Ok(self.tmp_files()?.0.into_iter().filter(|e| e.name().starts_with(&start)).collect())
     }
 
-    // MOVE `from` onto `to` (a file of `size` bytes), the lock asked before every try: tried again
-    // after a transient failure while `from` is there; one the server carried out with its answer
-    // lost is known by `from` gone and `to` there with the size
-    fn shift(&self, from: &str, to: &str, size: u64, overwrite: bool) -> CasResult<()> {
+    // MOVE `from` onto `to` (a file of `size` bytes), the write's lock (`ticket`) asked before
+    // every try: tried again after a transient failure while `from` is there; one the server
+    // carried out with its answer lost is known by `from` gone and `to` there with the size
+    fn shift(&self, from: &str, to: &str, size: u64, overwrite: bool, ticket: Option<u64>) -> CasResult<()> {
         let i = &self.inner;
         let retry = i.dav.retry();
         let mut tries = 0;
         loop {
-            self.lock.check()?;
+            self.lock.guard(ticket)?;
             tries += 1;
             let Err(e) = i.dav.move_to(from, to, overwrite) else { return Ok(()) };
             let source = i.dav.stat(from);
@@ -332,15 +341,10 @@ impl DavStore {
     fn tidy_tmp(&self) {
         let i = &self.inner;
         let Ok((files, now)) = self.tmp_files() else { return };
+        let ticket = self.lock.ticket();
         // (each removal asks the lock first and before its tries again: a holder that lost it
         // stops and leaves the rest to the next one)
-        let remove = |path: &str| -> bool {
-            if self.lock.check().is_err() {
-                return false;
-            }
-            let _ = i.dav.delete_if(path, &|| self.lock.check().is_ok());
-            !self.lock.lost()
-        };
+        let remove = |path: &str| -> bool { !matches!(self.remove_under(path, ticket), Err(CasError::InUse)) };
         // leaf -> whether its other old versions may go
         let mut done: BTreeMap<String, bool> = BTreeMap::new();
         for e in &files {
@@ -356,7 +360,7 @@ impl DavStore {
                 None => {
                     let g = match i.dav.stat(&key) {
                         Ok(Some(t)) if !t.dir => true,
-                        Ok(None) if self.shift(&e.path, &key, e.size, false).is_ok() => {
+                        Ok(None) if self.shift(&e.path, &key, e.size, false, ticket).is_ok() => {
                             done.insert(String::from(leaf), true);
                             continue;
                         }
@@ -396,11 +400,25 @@ impl DavStore {
         Ok(out)
     }
 
-    // InUse once the lock is lost, else `e`
-    fn lost_or(&self, e: CasError) -> CasError {
-        if self.lock.lost() { CasError::InUse } else { e }
+    // InUse once the write's lock (`ticket`) is lost or given up, else `e`
+    fn lost_or(&self, ticket: Option<u64>, e: CasError) -> CasError {
+        if self.lock.lost() || self.lock.ticket() != ticket { CasError::InUse } else { e }
+    }
+
+    // A removal under the write's lock: asked before the first try and before every try again
+    // (InUse, nothing sent, once it is gone); a removal the server only accepted is no removal
+    // (netfs asks whether it is gone).
+    fn remove_under(&self, path: &str, ticket: Option<u64>) -> CasResult<()> {
+        let i = &self.inner;
+        self.lock.guard(ticket)?;
+        i.dav.delete_if(path, &|| self.lock.still(ticket)).map_err(|e| self.lost_or(ticket, i.err("cannot delete", e)))
     }
 }
+
+/// the folders a repository's place holds (Folder's and this store's): a place with nothing but
+/// these, empty but for locks/ and tmp/, and the server lock's LOCK file is one a create that
+/// crashed left -- no repository
+const OWN_DIRS: [&str; 5] = ["data", "index", "snapshots", "locks", "tmp"];
 
 impl Store for DavStore {
     fn location(&self) -> String {
@@ -410,9 +428,26 @@ impl Store for DavStore {
     fn init(&self) -> CasResult<()> {
         let i = &self.inner;
         let root = i.prefix.trim_end_matches('/');
+        // (what a create that crashed left -- the folders, lock objects, files on their way, LOCK
+        // -- is no repository: the lock decides about a holder still there)
         match i.dav.list(root) {
-            Ok(l) if !l.entries.is_empty() => return Err(CasError::NotEmpty),
-            Ok(_) | Err(netfs::Error::NotFound) => {}
+            Ok(l) => {
+                for e in &l.entries {
+                    let n = e.name();
+                    let own = (e.dir && OWN_DIRS.contains(&n)) || (!e.dir && n == "LOCK");
+                    if !own {
+                        return Err(CasError::NotEmpty);
+                    }
+                    if e.dir && ["data", "index", "snapshots"].contains(&n) {
+                        match i.dav.list(&e.path) {
+                            Ok(sub) if !sub.entries.is_empty() => return Err(CasError::NotEmpty),
+                            Ok(_) | Err(netfs::Error::NotFound) => {}
+                            Err(err) => return Err(i.err("cannot list", err)),
+                        }
+                    }
+                }
+            }
+            Err(netfs::Error::NotFound) => {}
             Err(e) => return Err(i.err("cannot list", e)),
         }
         for d in ["data", "index", "snapshots", "locks", "tmp"] {
@@ -423,6 +458,10 @@ impl Store for DavStore {
 
     fn lock(&self) -> CasResult<StoreLock> {
         let i = &self.inner;
+        // (unsafe times are refused before anything is written or locked on the server)
+        if !self.times.valid() {
+            return Err(CasError::Io(format!("{}: lock times that are not safe: {:?}", i.location, self.times)));
+        }
         let server = match self.how {
             DavLock::Objects => false,
             DavLock::Server => true,
@@ -454,6 +493,11 @@ impl Store for DavStore {
             lock::acquire(&self.lock, Arc::new(Objects(i.clone())), self.times)?
         };
         self.tidy_tmp();
+        // (lost while tidying: no guard that would protect nothing)
+        if !self.lock.held() {
+            drop(held);
+            return Err(CasError::InUse);
+        }
         Ok(held)
     }
 
@@ -482,6 +526,14 @@ impl Store for DavStore {
         let key = self.key(kind, name)?;
         match i.dav.get_range(&key, off, len) {
             Ok(b) => Ok(b),
+            // (repo.json and snapshots: what get finds, an old version aside among it)
+            Err(netfs::Error::NotFound) if matches!(kind, Kind::Config | Kind::Snapshot) => match self.get(kind, name)? {
+                Some(b) => {
+                    let s = usize::try_from(off).unwrap_or(usize::MAX).min(b.len());
+                    Ok(Vec::from(&b[s..s.saturating_add(len).min(b.len())]))
+                }
+                None => Err(CasError::NotFound(format!("{}{}", i.dav.location(), key))),
+            },
             Err(netfs::Error::NotFound) => Err(CasError::NotFound(format!("{}{}", i.dav.location(), key))),
             Err(e) => Err(i.err("cannot read", e)),
         }
@@ -491,12 +543,15 @@ impl Store for DavStore {
         let i = &self.inner;
         let key = self.key(kind, name)?;
         self.lock.check()?;
+        // (every step after this under the lock it started with, still held)
+        let ticket = self.lock.ticket();
         let (dir, leaf) = key.rsplit_once('/').unwrap_or(("", key.as_str()));
         i.folder(dir)?;
         i.folder(&i.at("tmp"))?;
         let tmp = i.at(&format!("tmp/{}.{}", leaf, tmp_suffix()));
+        // (the file in tmp/ goes under the write's lock only: else the next holder's tidy_tmp)
         let undo = |e: CasError| {
-            let _ = i.dav.delete(&tmp);
+            let _ = self.remove_under(&tmp, ticket);
             e
         };
         i.dav.put(&tmp, data).map_err(|e| undo(i.err("cannot write", e)))?;
@@ -509,7 +564,7 @@ impl Store for DavStore {
         let size = data.len() as u64;
         // (packs and indexes: new names, nothing to replace)
         if !matches!(kind, Kind::Config | Kind::Snapshot) {
-            return self.shift(&tmp, &key, size, true).map_err(|e| self.lost_or(undo(e)));
+            return self.shift(&tmp, &key, size, true, ticket).map_err(|e| self.lost_or(ticket, undo(e)));
         }
         let old = match i.dav.stat(&key) {
             Ok(Some(e)) if !e.dir => Some(e.size),
@@ -517,36 +572,41 @@ impl Store for DavStore {
             Err(e) => return Err(undo(i.err("cannot write", e))),
         };
         let Some(old_size) = old else {
-            return self.shift(&tmp, &key, size, false).map_err(|e| self.lost_or(undo(e)));
+            return self.shift(&tmp, &key, size, false, ticket).map_err(|e| self.lost_or(ticket, undo(e)));
         };
+        // older versions still aside go first, while this one is in place (one left beside the
+        // version moved now could be taken for the newest); where they cannot go, nothing moves
+        for e in self.aside(leaf).map_err(&undo)? {
+            self.remove_under(&e.path, ticket).map_err(|err| self.lost_or(ticket, undo(err)))?;
+        }
         // a replacement: the old one aside, the new one onto the free name, the old one gone; a
         // failure puts the old one back (never over another: Overwrite F), or leaves it in tmp/
         let aside = i.at(&format!("tmp/{}{}{}", leaf, ASIDE, tmp_suffix()));
-        self.shift(&key, &aside, old_size, false).map_err(|e| self.lost_or(undo(e)))?;
-        if let Err(e) = self.shift(&tmp, &key, size, false) {
+        self.shift(&key, &aside, old_size, false, ticket).map_err(|e| self.lost_or(ticket, undo(e)))?;
+        if let Err(e) = self.shift(&tmp, &key, size, false, ticket) {
             // (back only while the lock is held: else it stays in tmp/ for the next holder,
             // whose own writes may want the free name)
-            let _ = self.shift(&aside, &key, old_size, false);
-            return Err(self.lost_or(undo(e)));
+            let _ = self.shift(&aside, &key, old_size, false, ticket);
+            return Err(self.lost_or(ticket, undo(e)));
         }
-        let _ = i.dav.delete(&aside);
+        let _ = self.remove_under(&aside, ticket);
         Ok(())
     }
 
     fn delete(&self, kind: Kind, name: &str) -> CasResult<()> {
-        let i = &self.inner;
         let key = self.key(kind, name)?;
         self.lock.check()?;
-        // (the lock asked again before every try: one lost meanwhile removes nothing more)
-        let go = || self.lock.check().is_ok();
-        // old versions left aside first, oldest first (they would else come back in its place):
-        // cut off on the way, what was read before is still what is read
+        // (every removal asks the lock it started with, before its first try and its tries
+        // again: one lost meanwhile removes nothing more)
+        let ticket = self.lock.ticket();
+        // old versions left aside first, oldest first (they would else come back in its place),
+        // each confirmed gone: cut off on the way, what was read before is still what is read
         if matches!(kind, Kind::Config | Kind::Snapshot) {
             for e in self.aside(key.rsplit('/').next().unwrap_or(""))?.iter().rev() {
-                i.dav.delete_if(&e.path, &go).map_err(|err| self.lost_or(i.err("cannot delete", err)))?;
+                self.remove_under(&e.path, ticket)?;
             }
         }
-        i.dav.delete_if(&key, &go).map_err(|e| self.lost_or(i.err("cannot delete", e)))
+        self.remove_under(&key, ticket)
     }
 
     fn list(&self, kind: Kind) -> CasResult<Vec<(String, u64)>> {

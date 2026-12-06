@@ -189,6 +189,11 @@ fn faults(t: &mut T, srv: &DavSrv) {
     let r = d.move_to("f/p1", "f/p2", false);
     let sent = srv.requests() - before;
     t.check(&format!("dav faults: a MOVE done whose answer is lost: the connection's error, not NotFound or Exists, sent once ({:?}, {} requests)", r, sent), matches!(r, Err(Error::Http(_))) && sent == 1 && srv.file("f/p1").is_none() && srv.file("f/p2").is_some());
+    // a DELETE only accepted (202) with the file still there: not taken for done
+    let _ = d.put("f/acc", b"a");
+    srv.fault(Fault::DeleteAccepted);
+    let r = d.delete("f/acc");
+    t.check(&format!("dav faults: a DELETE answered 202 with the file still there: an error ({:?})", r), matches!(r, Err(Error::Server { status: 202, .. })) && srv.file("f/acc").is_some());
     // a PROPFIND that leaves the folder itself out says nothing about it: never an empty folder
     srv.fault(Fault::NoSelf);
     let r = d.list("f");

@@ -65,6 +65,25 @@ fn arg(name: &str) -> Option<String> {
     plat::arg_value(name).map(String::from)
 }
 
+/// lock times for a server over a network: renewed every half second, lost after 10 s (taking
+/// a lock that takes longer than that is refused)
+fn net_times() -> cas::remote::lock::LockTimes {
+    cas::remote::lock::LockTimes { stale_s: 1800, refresh_ms: 500, check_ms: 2000, lost_ms: 10_000 }
+}
+
+/// Remove the lock objects again and again (a renewal on its way may write one back) until the
+/// holder finds its lock lost, at most 15 s; whether it did.
+fn until_lost(remove: &dyn Fn() -> bool, lost: &dyn Fn() -> bool) -> bool {
+    for _ in 0..50 {
+        let removed = remove();
+        plat::sleep_ms(300);
+        if removed && lost() {
+            return true;
+        }
+    }
+    false
+}
+
 /// a client for `url`: TLS with the system's trust for https
 fn client_for(url: &Url) -> Client {
     let mut c = Client::new();
@@ -137,16 +156,13 @@ fn s3() -> i32 {
     crate::cast::store(&mut t, "s3 store", &|| Box::new(S3Store::new(mk(), &repo)));
     // the lock
     let lp = k("lock");
-    let a = S3Store::new(mk(), &lp).with_lock_times(crate::casremt::short());
+    let a = S3Store::new(mk(), &lp).with_lock_times(net_times());
     let g = a.lock();
     let locks = b.list(&format!("{}/locks/", lp), None).map(|l| l.objects.into_iter().map(|o| o.key).collect::<Vec<_>>()).unwrap_or_default();
     t.check(&format!("lock: taken, one lock object ({})", locks.len()), g.is_ok() && locks.len() == 1);
     t.check("lock: a second holder is kept out", matches!(S3Store::new(mk(), &lp).lock(), Err(CasError::InUse)));
-    for key in &locks {
-        let _ = b.delete(key);
-    }
-    plat::sleep_ms(1000);
-    t.check("lock: removed behind the holder's back: InUse", matches!(a.put(Kind::Snapshot, "x", b"x"), Err(CasError::InUse)));
+    let lost = until_lost(&|| locks.iter().all(|k| b.delete(k).is_ok()), &|| matches!(a.put(Kind::Snapshot, "x", b"x"), Err(CasError::InUse)));
+    t.check("lock: removed behind the holder's back: InUse", lost);
     drop(g);
     t.check("lock: the next holder takes it", S3Store::new(mk(), &lp).lock().is_ok());
     // what this run wrote goes
@@ -242,16 +258,13 @@ fn dav() -> i32 {
         crate::cast::store(&mut t, "dav store, lock objects", &|| Box::new(DavStore::new(mk(), &k("repo2")).with_lock(DavLock::Objects)));
     }
     let lp = k("lock");
-    let a = DavStore::new(mk(), &lp).with_lock(DavLock::Objects).with_lock_times(crate::casremt::short());
+    let a = DavStore::new(mk(), &lp).with_lock(DavLock::Objects).with_lock_times(net_times());
     let g = a.lock();
     let locks = d.list(&format!("{}/locks", lp)).map(|l| l.entries).unwrap_or_default();
     t.check(&format!("lock: taken, one lock object ({})", locks.len()), g.is_ok() && locks.len() == 1);
     t.check("lock: a second holder is kept out", matches!(DavStore::new(mk(), &lp).with_lock(DavLock::Objects).lock(), Err(CasError::InUse)));
-    for e in &locks {
-        let _ = d.delete(&e.path);
-    }
-    plat::sleep_ms(1000);
-    t.check("lock: removed behind the holder's back: InUse", matches!(a.put(Kind::Snapshot, "x", b"x"), Err(CasError::InUse)));
+    let lost = until_lost(&|| locks.iter().all(|e| d.delete(&e.path).is_ok()), &|| matches!(a.put(Kind::Snapshot, "x", b"x"), Err(CasError::InUse)));
+    t.check("lock: removed behind the holder's back: InUse", lost);
     drop(g);
     if class2 {
         let s = DavStore::new(mk(), &lp);

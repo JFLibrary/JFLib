@@ -69,6 +69,14 @@ pub enum Fault {
     BadModified,
     /// a ranged GET: 416 without Content-Range, also for a range inside the object
     No416Length,
+    /// a listing page asked with a continuation token: its first key replaced by the token's
+    /// (the last of the page before), KeyCount as it was
+    DupLater,
+    /// a DELETE of an object: 202 Accepted, nothing removed
+    DeleteAccepted,
+    /// a PUT of an object (not a lock object): 503 SlowDown, nothing stored, and the hook run
+    /// (a caller that gives its lock up meanwhile)
+    PutBusyHook,
     /// a PUT of an object (not a lock object): 503 SlowDown, nothing stored, and every lock
     /// object removed (somebody took the stale lock meanwhile)
     PutLost,
@@ -103,7 +111,9 @@ impl Fault {
             Fault::DropPut => op == Op::Put,
             Fault::PutLost => op == Op::Put && !lock,
             Fault::DeleteLost => op == Op::Delete && !lock,
-            Fault::NoTokenLater | Fault::NoDateLater | Fault::ListNoLength | Fault::DateAheadLater | Fault::DeepPrefix => op == Op::List,
+            Fault::NoTokenLater | Fault::NoDateLater | Fault::ListNoLength | Fault::DateAheadLater | Fault::DeepPrefix | Fault::DupLater => op == Op::List,
+            Fault::DeleteAccepted => op == Op::Delete && !lock,
+            Fault::PutBusyHook => op == Op::Put && !lock,
             Fault::GetBusy => op == Op::Get,
             Fault::BadModified => op == Op::Head,
             Fault::No416Length => op == Op::Get && ranged,
@@ -136,6 +146,10 @@ struct Shared {
     lists: AtomicU32,
     /// listings answered without Date
     list_no_date: AtomicBool,
+    /// listing faults only for listings of a prefix that starts with this
+    fault_prefix: Mutex<Option<String>>,
+    /// run by PutBusyHook
+    hook: Mutex<Option<Box<dyn Fn() + Send>>>,
 }
 
 /// the server; stopped when dropped
@@ -171,6 +185,8 @@ impl S3Srv {
             requests: AtomicU32::new(0),
             lists: AtomicU32::new(0),
             list_no_date: AtomicBool::new(false),
+            fault_prefix: Mutex::new(None),
+            hook: Mutex::new(None),
         });
         let s2 = st.clone();
         plat::thread_spawn(64 * 1024, Box::new(move || {
@@ -217,6 +233,16 @@ impl S3Srv {
     }
 
     /// listings answered without the Date header (the other answers keep it)
+    /// listing faults only where the prefix listed starts with `p` (None: every listing)
+    pub fn set_fault_prefix(&self, p: Option<&str>) {
+        *self.st.fault_prefix.lock() = p.map(String::from);
+    }
+
+    /// what PutBusyHook runs (once)
+    pub fn set_hook(&self, f: Box<dyn Fn() + Send>) {
+        *self.st.hook.lock() = Some(f);
+    }
+
     pub fn set_list_date(&self, on: bool) {
         self.st.list_no_date.store(!on, Ordering::SeqCst);
     }
@@ -421,6 +447,13 @@ fn answer(st: &Shared, s: &TcpStream, method: &str, target: &str, h: &Headers, b
     match fault {
         Some(Fault::GetBusy) => return error(s, st, 503, "SlowDown", "Please reduce your request rate.", head_only),
         Some(Fault::SlowDown) => return error(s, st, 503, "SlowDown", "Please reduce your request rate.", head_only),
+        Some(Fault::PutBusyHook) => {
+            let hook = st.hook.lock().take();
+            if let Some(h) = hook {
+                h();
+            }
+            return error(s, st, 503, "SlowDown", "Please reduce your request rate.", head_only);
+        }
         Some(Fault::PutLost) | Some(Fault::DeleteLost) => {
             st.objs.lock().retain(|k, _| !k.contains("/locks/"));
             return error(s, st, 503, "SlowDown", "Please reduce your request rate.", head_only);
@@ -493,6 +526,9 @@ fn answer(st: &Shared, s: &TcpStream, method: &str, target: &str, h: &Headers, b
             write(s, st, 200, &[("ETag", etag(body))], b"", false)
         }
         ("DELETE", _) if !key.is_empty() => {
+            if fault == Some(Fault::DeleteAccepted) {
+                return write(s, st, 202, &[], b"", false);
+            }
             st.objs.lock().remove(&full);
             write(s, st, 204, &[], b"", false)
         }
@@ -537,6 +573,10 @@ fn list(st: &Shared, s: &TcpStream, bucket: &str, q: &[(String, String)], fault:
     let enc = |v: &str| if url { esc(&url_enc(v)) } else { esc(v) };
     let max = arg("max-keys").and_then(|m| m.parse::<u32>().ok()).unwrap_or(1000).min(st.page.load(Ordering::SeqCst)).max(1) as usize;
     let token = arg("continuation-token").map(String::from);
+    let fault = match st.fault_prefix.lock().as_deref() {
+        Some(fp) if !prefix.starts_with(fp) => None,
+        _ => fault,
+    };
     let fault = match fault {
         Some(Fault::NoTokenLater) if token.is_some() => Some(Fault::NoToken),
         Some(Fault::NoTokenLater) => None,
@@ -554,7 +594,9 @@ fn list(st: &Shared, s: &TcpStream, bucket: &str, q: &[(String, String)], fault:
             break;
         }
         if let Some(a) = &after {
-            if key <= a.as_str() || (a.ends_with(delim.unwrap_or("\0")) && key.starts_with(a.as_str())) {
+            // (a common prefix's token skips what lies below it; an object's never does -- also
+            // not one whose key is the prefix itself and ends with the delimiter)
+            if key <= a.as_str() || (a.len() > prefix.len() && a.ends_with(delim.unwrap_or("\0")) && key.starts_with(a.as_str())) {
                 continue;
             }
         }
@@ -574,6 +616,13 @@ fn list(st: &Shared, s: &TcpStream, bucket: &str, q: &[(String, String)], fault:
         entries.push(entry);
     }
     drop(objs);
+    // (the next token from the page as it really ends, also where DupLater changes its first key)
+    let real_last = entries.last().map(|(k, _)| k.clone());
+    if fault == Some(Fault::DupLater) {
+        if let (Some(a), Some(first)) = (&after, entries.first_mut()) {
+            first.0 = a.clone();
+        }
+    }
     // (KeyCount as S3 counts: keys and common prefixes; the extra key of Outside counted too)
     let count = entries.len() + usize::from(fault == Some(Fault::Outside)) + usize::from(fault == Some(Fault::DeepPrefix) && delim.is_some());
     let count = if fault == Some(Fault::ShortCount) {
@@ -616,7 +665,7 @@ fn list(st: &Shared, s: &TcpStream, bucket: &str, q: &[(String, String)], fault:
     let next = match fault {
         Some(Fault::NoToken) => None,
         Some(Fault::SameToken) => token.clone().or_else(|| Some(String::from("00"))),
-        _ if more => entries.last().map(|(k, _)| crypto::hex(k.as_bytes())).or_else(|| Some(String::from("00"))),
+        _ if more => real_last.as_ref().map(|k| crypto::hex(k.as_bytes())).or_else(|| Some(String::from("00"))),
         _ => None,
     };
     if fault == Some(Fault::SameToken) && !more {

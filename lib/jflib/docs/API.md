@@ -29063,7 +29063,7 @@ plat -- the platform layer: one module per OS with the same functions  [src/plat
   process: entry point (calls the app's jfgui_main), args(), arg_value(name), exit(code),
            std_start() (feature std: the start of a program with std, from its fn main),
            write_stdout / write_stderr, time_us(), boot_time_us() (the machine's sleep
-           counted), sleep_ms(ms), date()
+           counted; in the browser the page's clock, no such promise), sleep_ms(ms), date()
   environment: env(name) (= getenv), setenv(name, Some / None), config_dir(), temp_dir(), cwd()
   folders: user_dir(DIR_DOCUMENTS ..) (desktop, documents, downloads, pictures, music,
            videos: Known Folders / XDG user dirs), log_dir()                  (dirs.rs)
@@ -58358,8 +58358,11 @@ end (servers answer the plain name of one with a redirect, which is not followed
 Answers are checked as netfs checks S3's: a body must come with its length, a range must be the
 one asked for; a PROPFIND's every entry must lie in the folder asked for and directly in it
 (a server that answers Depth 1 with deeper entries, or with entries elsewhere, is an error), a
-file without its size or time, an entry or a property block with an error status, or XML that
-does not parse are errors -- never a listing that only looks whole.  The server's clock is the
+file without its size or time, an entry or a property block with an error status, an answer
+without the folder itself, or XML that does not parse are errors.  What no check can find: an
+answer that leaves members out (Depth 1 says nothing of how many there are) -- a listing is as
+whole as the server makes it, and a caller that removes what it does not find (gc) relies on
+that.  A DELETE answered 202 (accepted, not done) counts once the file is gone.  The server's clock is the
 Date of the answer.  Transient failures are tried again (Retry); LOCK and MOVE are the
 exceptions (a second try after a first that the server did carry out would find its own lock in
 the way, or the source of the move gone and its target there).  On servers with RFC 2518
@@ -58443,6 +58446,8 @@ top of this has to keep that in mind (cas::remote::DavStore does).
   `len` bytes from `off` on, fewer only where the file ends; NotFound when there is none
 - **`fn put(&self, path: &str, data: &[u8]) -> Result<()>`**
   store a file (its folder must be there)
+- **`fn put_if(&self, path: &str, data: &[u8], go: &dyn Fn() -> bool) -> Result<()>`**
+  put, asking `go` before every try after the first (as delete_if)
 - **`fn mkcol(&self, path: &str) -> Result<bool>`**
   make a folder (its parent must be there) -> false when the server says it is there already
   (405; some answer 201 again, rclone serve webdav 1.76 among them: true is no proof it was new)
@@ -58513,7 +58518,11 @@ out, rclone serve s3 does on an empty listing, so a missing one is taken), and a
 common prefixes whose KeyCount counts the keys alone (some servers count so) and leaves a
 prefix out.  A listing from such a server is as whole as the server makes it.
 Keys come URL-encoded (encoding-type=url: a key with characters XML 1.0 cannot carry still
-lists) and are decoded once where the server says it encoded them.  404 is NotFound for
+lists) and are decoded once where the server says it encoded them; a key or prefix a listing
+names twice is an error (it stands in for one left out).  A DELETE answered 202 (accepted, not
+done) counts once a HEAD finds the object gone.  Signed requests go over https, or plain http
+to this machine; to another machine only with Config::plain_http (the access key, a session
+token and the objects would go in the clear -- SigV4 keeps only the secret key).  404 is NotFound for
 objects, but NoSuchBucket is an error (a bucket that is gone is not an empty one; a HEAD has no
 body to say which, so a 404 to it is asked again with a GET).
 
@@ -58531,6 +58540,11 @@ GET, HEAD, PUT of the same bytes, DELETE).
   - `bucket: String`
   - `path_style: bool` -- ENDPOINT/BUCKET/KEY; false: BUCKET.ENDPOINT/KEY (virtual-hosted)
   - `credentials: Credentials`
+  - `plain_http: bool` -- Send over plain http to another machine too.  Off by default: SigV4 keeps the secret
+    key, but not the access key, a session token, the objects and the names, from whoever is
+    on the way -- every request to such an endpoint is refused before it is sent.  Plain http
+    to this machine (a loopback address, localhost: test servers, a local MinIO) needs no
+    opt-in.
 
 **`impl Config`**
 
@@ -58540,7 +58554,8 @@ GET, HEAD, PUT of the same bytes, DELETE).
   '.' and '-'): both go into the host name, and anything else could send the signed
   requests elsewhere.
 - **`fn path_style(endpoint: Url, region: &str, bucket: &str, credentials: Credentials) -> Config`**
-  a bucket addressed as ENDPOINT/BUCKET/KEY (MinIO, Ceph, Garage, local test servers)
+  a bucket addressed as ENDPOINT/BUCKET/KEY (MinIO, Ceph, Garage, local test servers);
+  over https, or http to this machine (plain_http for another one)
 
 - **`struct Object`**
   an object as a listing or a HEAD shows it
@@ -59111,8 +59126,13 @@ holder of a repository must take it the same way (the server's lock and lock obj
 see each other); Auto does on the same server, and mixing them is the operator's to avoid.
 Taking the lock, the store puts back what was moved aside and is missing, removes what was
 moved aside of an object that is there, and removes other files of tmp/ older than a day (what
-a crash left) -- each removal asking the lock first, stopping once it is lost.  Deletes are
-tried again only while the lock is held.  Listings: PROPFIND with
+a crash left) -- each removal asking the lock first, stopping once it is lost (and then no lock
+is handed out).  Every removal asks the write's lock before its first try and its tries again;
+one the server only accepted (202) counts once the file is gone.  A replacement removes older
+versions still aside before it moves the one in place aside (where they cannot go, it stops);
+get_range of repo.json and snapshots sees what get sees.  init takes a place with nothing but
+the repository's own folders (empty but for locks/ and tmp/) and LOCK for one a create that
+crashed left.  Listings: PROPFIND with
 Depth 1, checked by netfs; one that fails is an error, never a part (gc).  A folder that is not
 there has no objects, as in Folder.
 ```
@@ -59198,7 +59218,12 @@ boot (plat::boot_time_us: counts the sleep and is never set back) and the wall c
 but may be set back); a clock that runs ahead only makes the holder renew sooner or give up.
 A lock whose taking itself took lost_ms (a slow LOCK or listing) is given up, not handed out.
 A renewal that comes back after its lock was given up (and another taken by the same state)
-changes nothing of the new one: each lock taken has its own generation.  What remains: a
+changes nothing of the new one: each lock taken has its own generation, and a guard that is
+dropped waits for a renewal on its way.  A write never starts while a renewal is on its way
+(the server may grant less, or have let the lock go: the write waits for its answer), nor
+after a renewal that failed (whether the lock still holds is not known) before one succeeds.
+A write's tries again go only under the lock it started with (LockState::ticket, still): a
+lock given up meanwhile, or another taken, stops them.  What remains: a
 write already on its way when the lock is lost -- a process frozen between that check and its
 write for longer than stale_s - check_ms, a request that takes that long, a store that keeps a
 write back that long, or a client with a connection pool that sends a PUT or DELETE once more
@@ -59217,6 +59242,10 @@ people), stale_s, exclusive (true; room for shared locks of several writers late
     the lock objects (name, when written) and the server's clock now
   - `fn write(&self, name: &str, body: &[u8]) -> CasResult<()>`
     write (or rewrite) a lock object
+  - `fn write_if(&self, name: &str, body: &[u8], go: &dyn Fn() -> bool) -> CasResult<()>`
+    write, tried again after a transient failure only while `go` says so (a renewal: not
+    after lost_ms, when the lock may have been taken); a store whose writes are not tried
+    again keeps the default
   - `fn remove(&self, name: &str) -> CasResult<()>`
     remove a lock object; one that is not there is fine
 
@@ -59286,13 +59315,24 @@ MAX_STALE_S: i64 = 86_400
   whether the lock is held and not lost
 - **`fn lost(&self) -> bool`**
   whether the lock was lost (InUse for every write from then on)
+- **`fn ticket(&self) -> Option<u64>`**
+  Which lock a write starts under: Some(its generation), None when none is held (a store
+  that never took the lock).  `still(ticket)` before each try again of that write.
+- **`fn still(&self, ticket: Option<u64>) -> bool`**
+  Whether a write that started with `ticket` may try again: under the same lock, still
+  held and checked (a lock given up and another taken meanwhile is not the same one); a
+  write without a lock, while still none is held.
+- **`fn guard(&self, ticket: Option<u64>) -> CasResult<()>`**
+  `still(ticket)` as a result: InUse when no more
 - **`fn check(&self) -> CasResult<()>`**
   Before a write of the store: InUse once the lock is lost; after check_ms without a
-  renewal, a renewal first.  A store that never took the lock writes freely (a new
-  repository's place before Repo takes it, tools).
+  renewal, or after a renewal that failed, a renewal first (its error is the write's); and
+  never while a renewal is on its way (the server may grant less than before, or have
+  let the lock go): the write waits for it.  A store that never took the lock writes freely
+  (a new repository's place before Repo takes it, tools).
 - **`fn refresh(&self) -> CasResult<()>`**
   renew the lock now (InUse when it is lost; an error of the store leaves it held until
-  lost_ms)
+  lost_ms, but no write starts before a renewal succeeds)
 
 - **`fn lease(name: &str, own: i64) -> i64`**
   The lease of the lock object `name`: the longer of `own` and the stale_s its name carries (a
@@ -59337,8 +59377,9 @@ unreferenced) -- as far as netfs can tell: a server whose KeyCount counts less t
 leave keys out unseen (netfs::s3's header), and gc on such a server is only as safe as its
 listings.  The lock objects are listed page by page, each aged by the Date of its own page.
 Puts and deletes check the lock first (LockState::check) and again before every try after a
-transient failure: InUse once it is lost.  init finds out with one listing whether the prefix
-holds anything (NotEmpty); S3 has no folders to make.
+transient failure, under the lock they started with: InUse once it is lost or given up.  init
+finds out whether the prefix holds anything but lock objects (NotEmpty; the lock decides about
+those -- a stale one of a create that crashed is passed over); S3 has no folders to make.
 ```
 
 - **`struct S3Store`**
