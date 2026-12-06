@@ -1,6 +1,6 @@
 # JFDiagrammer – Stand der Features
 
-Stand 2026-12-06, Etappe JD15 (PLAN.md › „JD15: Bestandsaufnahme und P1-Abnahme“), mit JD16 bis JD22, JD26 bis JD33, JD34 (C4, Kubernetes, Gebäude und Netz) und den ersten P3-Zeilen (JD35 Elektrotechnik, JD36 Geschäftsprozess, JD37 3D und Perspektive, JD38 Verfahrenstechnik, JD39 Drahtmodelle und Webdiagramm, JD40 Terminplan, JD41 Maschinenbau, JD42 Software und Datenfluss, JD43 Flussdiagramm-Normen und ältere Notationen). Diese Datei hält für
+Stand 2026-12-06, Etappe JD15 (PLAN.md › „JD15: Bestandsaufnahme und P1-Abnahme“), mit JD16 bis JD22, JD26 bis JD33, JD34 (C4, Kubernetes, Gebäude und Netz) und den ersten P3-Zeilen (JD35 Elektrotechnik, JD36 Geschäftsprozess, JD37 3D und Perspektive, JD38 Verfahrenstechnik, JD39 Drahtmodelle und Webdiagramm, JD40 Terminplan, JD41 Maschinenbau, JD42 Software und Datenfluss, JD43 Flussdiagramm-Normen und ältere Notationen, JD46 Einrichtung). Diese Datei hält für
 jede P1- und P2-Zeile aus [FEATURES.md](FEATURES.md) fest, wie weit sie in JFDiagrammer ist. Geprüft wurde
 in der laufenden App (Skripte unter `tests/`, Screenshots), nicht nur im Code; die Schablonen aus
 FEATURES 4.2 stehen mit einer Zeile je Schablone da.
@@ -32,8 +32,9 @@ Leseschlüssel:
   SH-143, SH-148, SH-152, SH-154, SH-155, SH-157, SH-159).
   Aus P3 dazu JD38 (Verfahrenstechnik, SH-085 bis SH-092, VL-42), JD39 (Drahtmodelle und Webdiagramm: SH-228 bis
   SH-240, SH-261, SH-262, VL-73, VL-74), JD40 (Terminplan: SH-263 bis SH-265, VL-80 bis VL-82, RK-07, RK-12, AS-07, AS-08),
-  JD41 (Maschinenbau: SH-077 bis SH-084, VL-41), JD42 (Software und Datenfluss: SH-241 bis SH-250, SH-259, SH-260, VL-72)
-  und JD43 (Flussdiagramm-Normen und ältere Notationen: SH-017, SH-020, SH-022, SH-279 bis SH-282, VL-24, VL-25).
+  JD41 (Maschinenbau: SH-077 bis SH-084, VL-41), JD42 (Software und Datenfluss: SH-241 bis SH-250, SH-259, SH-260, VL-72),
+  JD43 (Flussdiagramm-Normen und ältere Notationen: SH-017, SH-020, SH-022, SH-279 bis SH-282, VL-24, VL-25)
+  und JD46 (Einrichtung des Bauplans: SH-161, SH-165, SH-169, SH-173, SH-182, SH-188, SH-207 und ihre Visio-2013-Zeilen).
 
 ## Zusammenfassung
 
@@ -76,16 +77,16 @@ Leseschlüssel:
 | 3.16 Tastenkürzel | 9 | 6 | 0 | 1 | 1 | 1 | 0 | 0 | 0 |
 | 3.17 Sprachen und Regionen | 7 | 1 | 0 | 2 | 0 | 1 | 0 | 0 | 0 |
 | 4.0 Regeln für alle Schablonen | 4 | 2 | 0 | 1 | 0 | 1 | 0 | 0 | 0 |
-| 4.2 Übersicht aller Schablonen | 16 | 0 | 0 | 62 | 1 | 2 | 89 | 0 | 4 |
+| 4.2 Übersicht aller Schablonen | 16 | 0 | 0 | 62 | 1 | 2 | 96 | 0 | 12 |
 | 4.14 Vorschläge für eigene Kategorien | 0 | 0 | 0 | 6 | 0 | 0 | 0 | 0 | 0 |
 | 5.1 Vorlagen-Infrastruktur | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | 5.2 Vorlagen nach Kategorie | 7 | 0 | 0 | 13 | 0 | 0 | 14 | 0 | 0 |
 | 5.3 Assistenten und Generatoren | 0 | 0 | 0 | 5 | 1 | 1 | 1 | 1 | 0 |
-| **zusammen** | **201** | **79** | **1** | **178** | **39** | **40** | **105** | **2** | **4** |
+| **zusammen** | **201** | **79** | **1** | **178** | **39** | **40** | **112** | **2** | **12** |
 
 P2-Zeilen, die schon fertig sind (178): DF-04, DF-05, DF-07, DF-11, DF-12, DF-20, DF-21, EX-16, IM-05, IM-08, IM-10, PG-08, PG-09, PG-10, PG-12, PG-13, PG-14, LY-05, MS-07, SP-13, SP-15, SP-16, FM-04, FM-09, TX-07, CN-06, CN-08, CN-09, CN-10, CN-14, ST-03, ST-08, ST-09, DA-05, DA-08, DA-11, DA-13, HL-02, HL-03, HL-04, TH-05, TH-06, SS-08, SS-11, SS-21, SS-22, SS-26, SS-31, SS-33, SS-36, FX-10, FX-11, FX-12, UI-14, UI-17, UI-33, RS-17, RS-28, RW-07, RW-08, RW-09, RD-02, RD-03, RD-04, RD-05, RD-07, RD-09, RD-10, RU-01, RU-03, RU-04, RU-05, RU-06, RA-01, RA-04, RA-09, ZF-11, ZF-16, ZF-17, ZF-19, ZF-20, ZF-21, AB-07, AB-09, AB-10, AB-12, SB-03, PR-04, KB-18, LG-05, LG-09, SH-G06, SH-003, SH-004, SH-007, SH-009, SH-015, SH-023, SH-025, SH-031, SH-032, SH-033, SH-036, SH-041, SH-049, SH-061, SH-063, SH-095, SH-097, SH-098, SH-099, SH-100, SH-101, SH-102, SH-103, SH-104, SH-105, SH-106, SH-107, SH-108, SH-109, SH-110, SH-111, SH-112, SH-113, SH-114, SH-115, SH-116, SH-118, SH-119, SH-120, SH-121, SH-171, SH-192, SH-213, SH-222, SH-223, SH-224, SH-225, SH-226, SH-227, SH-251, SH-252, SH-253, SH-254, SH-255, SH-256, SH-257, SH-258, SH-266, SH-267, SH-268, SH-274, SH-276, SH-E01, SH-E02, SH-E03, SH-E05, SH-E08, SH-E13, VL-12, VL-22, VL-23, VL-30, VL-32, VL-33, VL-38, VL-40, VL-54, VL-60, VL-61, VL-70, VL-71, AS-03, AS-04, AS-05, AS-11, AS-20.
 
-P3-Zeilen, die schon fertig sind (105): RK-07, SH-001, SH-005, SH-010, SH-017, SH-020, SH-022, SH-024, SH-026, SH-034, SH-035, SH-037, SH-038, SH-039, SH-040, SH-042, SH-043, SH-044, SH-057, SH-058, SH-059, SH-064, SH-065, SH-066, SH-067, SH-068, SH-070, SH-071, SH-072, SH-073, SH-074, SH-075, SH-077, SH-078, SH-079, SH-080, SH-081, SH-082, SH-083, SH-084, SH-085, SH-086, SH-087, SH-088, SH-089, SH-090, SH-091, SH-092, SH-141, SH-143, SH-148, SH-152, SH-154, SH-155, SH-157, SH-159, SH-228, SH-229, SH-230, SH-231, SH-232, SH-233, SH-234, SH-235, SH-236, SH-237, SH-238, SH-239, SH-240, SH-241, SH-242, SH-243, SH-244, SH-245, SH-246, SH-247, SH-248, SH-249, SH-250, SH-259, SH-260, SH-261, SH-262, SH-263, SH-264, SH-265, SH-279, SH-280, SH-281, SH-282, VL-24, VL-25, VL-34, VL-35, VL-36, VL-37, VL-41, VL-42, VL-72, VL-73, VL-74, VL-80, VL-81, VL-82, AS-08.
+P3-Zeilen, die schon fertig sind (112): RK-07, SH-001, SH-005, SH-010, SH-017, SH-020, SH-022, SH-024, SH-026, SH-034, SH-035, SH-037, SH-038, SH-039, SH-040, SH-042, SH-043, SH-044, SH-057, SH-058, SH-059, SH-064, SH-065, SH-066, SH-067, SH-068, SH-070, SH-071, SH-072, SH-073, SH-074, SH-075, SH-077, SH-078, SH-079, SH-080, SH-081, SH-082, SH-083, SH-084, SH-085, SH-086, SH-087, SH-088, SH-089, SH-090, SH-091, SH-092, SH-141, SH-143, SH-148, SH-152, SH-154, SH-155, SH-157, SH-159, SH-161, SH-165, SH-169, SH-173, SH-182, SH-188, SH-207, SH-228, SH-229, SH-230, SH-231, SH-232, SH-233, SH-234, SH-235, SH-236, SH-237, SH-238, SH-239, SH-240, SH-241, SH-242, SH-243, SH-244, SH-245, SH-246, SH-247, SH-248, SH-249, SH-250, SH-259, SH-260, SH-261, SH-262, SH-263, SH-264, SH-265, SH-279, SH-280, SH-281, SH-282, VL-24, VL-25, VL-34, VL-35, VL-36, VL-37, VL-41, VL-42, VL-72, VL-73, VL-74, VL-80, VL-81, VL-82, AS-08.
 <!-- summary:end -->
 
 ## Offene Entscheidungen des Nutzers
@@ -898,8 +899,23 @@ Enter/Umschalt+Enter-Auswahl, SS-39 UIVisibility (die SP-12-Trennlinie BeginGrou
 | SH-157 | Netzwerksymbole - 3D (`net_symbols_3d`, 24) | P3 | fertig | dit stencils/3d (tones, shape-data); in Visio 16 geprüft (JD37-Gegenprobe) | – |
 | SH-158 | Server (`net_servers`, 17) | P1 | fertig | dio stencils/network | – |
 | SH-159 | Server - 3D (`net_servers_3d`, 17) | P3 | fertig | dit stencils/3d (tones, shape-data), network_3d.uis; in Visio 16 geprüft (JD37-Gegenprobe) | – |
+| SH-161 | Arbeitsbereiche (`workspaces`, 16) | P3 | fertig | dio stencils/furnishing | – (Eckplatten, Rollcontainer (Sockel) und Aktenschrank als Kopien der Büromöbel; „Kreisförmiger Arbeitsplatz“ als Viertelkreis-Arbeitsplatz) |
+| SH-162 | Arbeitsbereiche – Visio 2013 | P3 | fehlt | – | entfällt: ältere Fassung von SH-161, abgedeckt durch `workspaces`, JD46 |
+| SH-165 | Bad- und Küchenplan (`bath_kitchen`, 30; nicht im Material: zusammengestellt aus den Sanitärobjekten und Spülen von SH-188, den Küchenschränken von SH-207 und den Geräten von SH-182) | P3 | fertig | dio stencils/furnishing | – |
+| SH-166 | Bad- und Küchenplan – Visio 2013 | P3 | fehlt | – | entfällt: ältere Fassung von SH-165, abgedeckt durch `bath_kitchen`, JD46 |
+| SH-169 | Büroausstattung (`office_equipment`, 24) | P3 | fertig | dio stencils/furnishing | – („LSX“ entfällt, Bedeutung unklar; Telefonanschluss, Schalter und Steckdose als Schaltzeichen aus SH-E03) |
+| SH-170 | Büroausstattung – Visio 2013 | P3 | fehlt | – | entfällt: ältere Fassung von SH-169, abgedeckt durch `office_equipment`, JD46 |
 | SH-171 | Büromöbel (`office_furniture`, 29) | P2 | fertig | dio stencils/plans (drop auf 1:50); in Visio 16 geprüft (JD31-Gegenprobe) | – (eigene Zeichnung; Stuhlzahl der Konferenztische in Prop.Chairs, Modultische in Prop.Tables) |
+| SH-172 | Büromöbel – Visio 2013 | P3 | fehlt | – | entfällt: ältere Fassung von SH-171, abgedeckt durch `office_furniture`, JD46 |
+| SH-173 | Bürozubehör (`office_accessories`, 29) | P3 | fertig | dio stencils/furnishing | – („Kleiderhaken“ als Garderobenständer; Pflanzen und Tischtennisplatte als Kopien aus SH-192) |
+| SH-174 | Bürozubehör – Visio 2013 | P3 | fehlt | – | entfällt: ältere Fassung von SH-173, abgedeckt durch `office_accessories`, JD46 |
+| SH-182 | Haushaltsgeräte (`appliances`, 21) | P3 | fertig | dio stencils/furnishing | – (Geräte, die von oben wie ein Schrank aussehen, tragen ihr Kürzel als Text) |
+| SH-183 | Haushaltsgeräte – Visio 2013 | P3 | fehlt | – | entfällt: ältere Fassung von SH-182, abgedeckt durch `appliances`, JD46 |
+| SH-188 | Innen (`interior`, 58) | P3 | fertig | dio stencils/furnishing | – (Wände, Möbel, Anmerkungen, Bemaßung und Titelblock als Kopien der P2-Master; Visios zweite „Wand“ (Wand.127) als Raum) |
 | SH-192 | Möbel (`furniture`, 34) | P2 | fertig | dio stencils/plans (drop auf 1:50); in Visio 16 geprüft (JD31-Gegenprobe) | – (eigene Zeichnung; „Wohnzimmerschrank/Sessel“ als zwei Master) |
+| SH-193 | Möbel – Visio 2013 | P3 | fehlt | – | entfällt: ältere Fassung von SH-192, abgedeckt durch `furniture`, JD46 |
+| SH-207 | Schränke (`cabinets`, 25) | P3 | fertig | dio stencils/furnishing, furnishing.uis | – (Oberschränke gestrichelt; „Wandschrank-… 1“ als Brückenschrank, die Schienen als Lichtleisten gedeutet) |
+| SH-208 | Schränke – Visio 2013 | P3 | fehlt | – | entfällt: ältere Fassung von SH-207, abgedeckt durch `cabinets`, JD46 |
 | SH-213 | Wände, Türen und Fenster (`walls`, 15) | P2 | fertig | dio stencils/plans/dock, dio stencils/plans/join, plans_walls.uis; in Visio 16 geprüft (JD31-Gegenprobe) | – |
 | SH-222 | Chen-Datenbanknotation (`db_chen`, 10) | P2 | fertig | dio stencils/software, software_templates.uis | – |
 | SH-223 | Crow's Foot-Datenbanknotation (`db_crows_foot`, 7; Titel „Krähenfuß-Datenbanknotation“) | P2 | fertig | dio stencils/software/lists, software_lists.uis, software_templates.uis | – |

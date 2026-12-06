@@ -102,7 +102,7 @@ fn probe_doc() -> Option<Document> {
     // ---- page 1: office equipment, accessories, workspaces; P2 office furniture for comparison
     lab(&mut tx, p1, 3300.0, 5750.0, "JD46 Probeblatt: Einrichtung (Design NetLab), Seite 1:20 – Büro");
     lab(&mut tx, p1, 3300.0, 5450.0, "Büroausstattung (SH-169)                                                            zum Vergleich: Büromöbel P2 (SH-171)");
-    let x = row(&mut tx, eng, &docs, p1, "office_equipment", &["PC", "Monitor", "Keyboard", "Mouse", "Printer", "Copier", "Notebook", "Telephone"], 250.0, 4850.0, 160.0);
+    let x = row(&mut tx, eng, &docs, p1, "office_equipment", &["Desktop computer", "Flat-screen monitor", "Keyboard", "Mouse", "Laser printer", "Office copier", "Notebook", "Desk telephone"], 250.0, 4850.0, 160.0);
     row(&mut tx, eng, &docs, p1, "office_furniture", &["Desk", "Office chair", "Drawer unit"], x + 250.0, 4850.0, 200.0);
     lab(&mut tx, p1, 3300.0, 4250.0, "Bürozubehör (SH-173)");
     row(&mut tx, eng, &docs, p1, "office_accessories", &["Working man", "Walking woman", "Pool table", "Foosball table", "Round waste bin", "Desk lamp"], 250.0, 3300.0, 300.0);
@@ -181,14 +181,14 @@ fn room_plan(tx: &mut Transaction, eng: &mut Engine, docs: &[(&str, Document)], 
     // the copier in the front corner, a palm (P2)
     put(tx, eng, "workspaces", "L-shaped workstation", (l + 850.0, t - 800.0), 0.0);
     put(tx, eng, "office_furniture", "Office chair", (l + 1250.0, t - 1350.0), 180.0);
-    put(tx, eng, "office_equipment", "Monitor", (l + 1250.0, t - 200.0), 0.0);
+    put(tx, eng, "office_equipment", "Flat-screen monitor", (l + 1250.0, t - 200.0), 0.0);
     put(tx, eng, "office_equipment", "Keyboard", (l + 1250.0, t - 560.0), 0.0);
     put(tx, eng, "office_equipment", "Mouse", (l + 1560.0, t - 560.0), 0.0);
-    put(tx, eng, "office_equipment", "PC", (l + 500.0, t - 330.0), 0.0);
+    put(tx, eng, "office_equipment", "Desktop computer", (l + 500.0, t - 330.0), 0.0);
     put(tx, eng, "workspaces", "Lateral file", (l + 250.0, b + 1700.0), 90.0);
     put(tx, eng, "office_furniture", "Sideboard", (r - 225.0, b + 2600.0), -90.0);
-    put(tx, eng, "office_equipment", "Printer", (r - 225.0, b + 2900.0), -90.0);
-    put(tx, eng, "office_equipment", "Copier", (l + 1300.0, b + 350.0), 180.0);
+    put(tx, eng, "office_equipment", "Laser printer", (r - 225.0, b + 2900.0), -90.0);
+    put(tx, eng, "office_equipment", "Office copier", (l + 1300.0, b + 350.0), 180.0);
     put(tx, eng, "furniture", "Palm", (l + 350.0, b + 350.0), 0.0);
     // kitchen: the line along the back wall (fridge, base cabinet with sink, dishwasher, range, corner),
     // a base cabinet with the microwave on the right wall, wall cabinets above, a dining table (P2)
@@ -197,7 +197,7 @@ fn room_plan(tx: &mut Transaction, eng: &mut Engine, docs: &[(&str, Document)], 
     put(tx, eng, "interior", "Kitchen sink 2", (kl + 1000.0, t - 270.0), 0.0);
     put(tx, eng, "appliances", "Dishwasher", (kl + 1700.0, t - 300.0), 0.0);
     put(tx, eng, "appliances", "Range", (kl + 2300.0, t - 300.0), 0.0);
-    put(tx, eng, "cabinets", "Corner base cabinet", (kr - 500.0, t - 500.0), -90.0);
+    put(tx, eng, "cabinets", "L-shaped base cabinet", (kr - 500.0, t - 500.0), -90.0);
     put(tx, eng, "cabinets", "Base cabinet 1", (kr - 300.0, t - 1300.0), -90.0);
     put(tx, eng, "appliances", "Microwave", (kr - 230.0, t - 1300.0), -90.0);
     put(tx, eng, "cabinets", "Wall cabinet 2", (kl + 1000.0, t - 175.0), 0.0);
