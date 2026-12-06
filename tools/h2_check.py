@@ -99,7 +99,8 @@ def pattern(n):
 
 def curl_side(t, plain, tls, ca):
     print("curl: curl's HTTP/2 against netio's server")
-    base = ["curl", "-s", "--max-time", "30"]
+    # -q first: no .curlrc of the user; no proxy of the environment for the loopback transfers
+    base = ["curl", "-q", "-s", "--noproxy", "*", "--max-time", "30"]
     for name, url, flags in (("h2c", f"http://127.0.0.1:{plain}", ["--http2-prior-knowledge"]), ("TLS", f"https://localhost:{tls}", ["--http2", "--cacert", str(ca)])):
         # every transfer also ended cleanly (curl's status 0): bytes that all came without the
         # stream's end would end in curl's error
@@ -287,8 +288,9 @@ def h2spec_side(t, plain, tls):
         m = re.search(r"(\d+) tests, (\d+) passed, (\d+) skipped, (\d+) failed", summary)
         total, passed, skipped, nfailed = (int(x) for x in m.groups()) if m else (0, 0, 0, -1)
         whole = total == H2SPEC_CASES and skipped == 0 and passed + nfailed == total and nfailed == len(failed)
-        # no failure: the suite's own status 0; the known one alone: its status for a failure
-        status_ok = r.returncode == 0 if nfailed == 0 else (r.returncode != 0 and set(failed) <= set(known))
+        # no failure: the suite's own status 0; the known one alone: its status for failed
+        # cases, 1 (another status is another error, after the summary or not)
+        status_ok = r.returncode == 0 if nfailed == 0 else (r.returncode == 1 and set(failed) <= set(known))
         ok = whole and not unknown and status_ok
         t.check(ok, f"h2spec {name}: every case ran, all but the known ones passed", "; ".join(unknown) or f"status {r.returncode}: {summary}")
 

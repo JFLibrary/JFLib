@@ -324,7 +324,9 @@ fn answers_of_two_readers(t: &mut T) {
     // sends what it owes
     let mut steps = c.test_read_seal().is_ok();
     let front = c.test_unsent();
-    steps = steps && c.test_write_seal(&[0x66; DATA]).is_ok() && c.test_read_seal().is_ok();
+    steps = steps && c.test_write_seal(&[0x66; DATA]).is_ok();
+    let written = c.test_unsent();
+    steps = steps && c.test_read_seal().is_ok();
     let all = c.test_unsent();
     steps = steps && c.test_read_flush().is_ok();
     let left = c.test_unsent();
@@ -333,7 +335,7 @@ fn answers_of_two_readers(t: &mut T) {
     steps = steps && c.write_all(&[0x66]).is_ok();
     th.join();
     let total = got.load(SeqCst);
-    t.check(&format!("answers of two readers: a reader sends only the answer at the front, the writer's records and the answer behind them go with the writer ({left} of {all} bytes left after the reader, the first answer {front}; the server read {total})"), steps && front > 0 && left == all - front && left > DATA && total == DATA + 1);
+    t.check(&format!("answers of two readers: a reader sends only the answer at the front, the writer's records and the answer behind them go with the writer ({left} of {all} bytes left after the reader, the first answer {front}; the server read {total})"), steps && front > 0 && written > front + DATA && all > written && left == all - front && total == DATA + 1);
 }
 
 /// a client transport whose writes of 64 KiB and more wait, once armed, until `open` (saying

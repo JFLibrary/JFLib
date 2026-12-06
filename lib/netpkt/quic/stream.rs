@@ -247,8 +247,9 @@ pub struct RecvStream {
     pub max_pending: bool,
     /// the peer reset the stream: its code
     pub reset: Option<u64>,
-    /// we asked the peer to stop (STOP_SENDING): our code
+    /// we asked the peer to stop (STOP_SENDING): our code; where the program had read to then
     pub stop: Option<u64>,
+    pub stop_at: u64,
     pub stop_pending: bool,
     /// the program read the FIN or the reset
     pub done_read: bool,
@@ -368,6 +369,14 @@ impl RecvStream {
             self.max_pending = true;
         }
         (n, fin)
+    }
+
+    /// every byte up to the final size came, read or not (after a stop: what had come by then,
+    /// later pieces are not kept), or the peer reset the stream -- a STOP_SENDING says nothing
+    /// more then
+    pub fn all_in(&self) -> bool {
+        let from = if self.stop.is_some() { self.stop_at } else { self.read };
+        self.reset.is_some() || self.final_size.is_some_and(|f| self.have.covers(from, f))
     }
 
     /// the whole stream arrived (data and FIN) or was reset

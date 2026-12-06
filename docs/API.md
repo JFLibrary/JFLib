@@ -58593,7 +58593,7 @@ connection must end (COMPRESSION_ERROR).
 - **`enum HpackError`**
   why a header block could not be read
   - `Truncated` -- the block ends inside a representation
-  - `Integer` -- an integer of more than five bytes after its prefix
+  - `Integer` -- an integer of more than four bytes after its prefix (2^28 and more past it)
   - `Index` -- an index 0, or past both tables
   - `Huffman` -- Huffman: padding of more than 7 bits or not of ones, or the EOS symbol
   - `TableSize` -- a table size update past what was announced, after the first field, or missing after
@@ -58892,6 +58892,11 @@ STATIC: [(&str, &str); 99] = [ (":authority", ""), (":path", "/"), ("age", "0"),
 - **`fn new(max_capacity: usize, max_blocked: usize, max_list: usize) -> Decoder`**
 - **`fn take_instructions(&mut self) -> Vec<u8>`**
   the decoder stream's bytes to send (taken)
+- **`fn table_used(&self) -> usize`**
+  the bytes the dynamic table's entries take now (names, values and 32 each): never past
+  table_capacity
+- **`fn table_capacity(&self) -> usize`**
+  the capacity the encoder set (Set Dynamic Table Capacity; never past max_capacity)
 - **`fn insert_count(&self) -> u64`**
 - **`fn on_encoder(&mut self, b: &[u8]) -> Result<(), QpackError>`**
   bytes of the peer's encoder stream; after an error none are read any more (the
@@ -59745,6 +59750,9 @@ MAX_IN_FLIGHT_PACKETS: usize = 16_384
   - `ack_eliciting: bool`
   - `in_flight: bool`
   - `frames: Vec<Sent>`
+  - `cc_gen: u64` -- the congestion state it went under (the connection counts them: a new path to another
+    host starts one): a packet of an earlier one is delivered and repaired as any other,
+    but samples no RTT and moves no window of the path in use now
 
 - **`struct Space`**
   one packet number space's packets in flight
@@ -59822,15 +59830,20 @@ MAX_IN_FLIGHT_PACKETS: usize = 16_384
   too (a late acknowledgement breaks a run as well, RFC 9002 7.6.2) -- and the lowest packet
   the same ACK found lost (out of `sent` already, its run not begun yet): a run of losses is
   broken above the lowest of them, a run that begins later too
+- **`fn live_run_time(&self) -> Option<u64>`**
+  when the current run of losses began, while a later loss can still extend it: unbroken,
+  or broken above packets of it still in flight (a run broken below every packet in flight
+  is over: the next loss begins another)
 - **`fn persistent_over(&mut self, lost: &[(u64, SentPacket)], first_sample: Option<u64>, duration: u64) -> Option<(u64, u64)>`**
   lost packets (of one ACK or one timer) -> persistent congestion over this and earlier
   losses (RFC 9002 7.6): two ack-eliciting packets sent after the first RTT sample more
   than `duration` apart, none acknowledged between them
   -> the send times of the two that establish it (the caller looks at the other spaces'
   acknowledgements between them, RFC 9002 7.6.2: across all spaces)
-- **`fn on_ack(&mut self, ranges: &[(u64, u64)], ack_delay: u64, now: u64, rtt: &mut Rtt) -> Acked`**
+- **`fn on_ack(&mut self, ranges: &[(u64, u64)], ack_delay: u64, now: u64, rtt: &mut Rtt, cc_gen: u64) -> Acked`**
   an ACK frame's ranges [low, high] (highest first) -> the packets newly acknowledged, and
-  the RTT sample when the largest of them is new and ack-eliciting
+  the RTT sample when the largest of them is new, sent under congestion state `cc_gen` (the
+  path in use) and ack-eliciting
 - **`fn detect_lost(&mut self, now: u64, rtt: &Rtt) -> Vec<(u64, SentPacket)>`**
   the packets lost by packet threshold or time threshold (RFC 9002 6.1); sets loss_time to
   when the next packet would be
@@ -59927,7 +59940,8 @@ MAX_PIECES: usize = 4096
   - `window: u64`
   - `max_pending: bool`
   - `reset: Option<u64>` -- the peer reset the stream: its code
-  - `stop: Option<u64>` -- we asked the peer to stop (STOP_SENDING): our code
+  - `stop: Option<u64>` -- we asked the peer to stop (STOP_SENDING): our code; where the program had read to then
+  - `stop_at: u64`
   - `stop_pending: bool`
   - `done_read: bool` -- the program read the FIN or the reset
 
@@ -59945,6 +59959,10 @@ MAX_PIECES: usize = 4096
   data or the end to read
 - **`fn read(&mut self, out: &mut [u8]) -> (usize, bool)`**
   reads in order -> (bytes, the FIN reached); a reset stream reads nothing
+- **`fn all_in(&self) -> bool`**
+  every byte up to the final size came, read or not (after a stop: what had come by then,
+  later pieces are not kept), or the peer reset the stream -- a STOP_SENDING says nothing
+  more then
 - **`fn complete(&self) -> bool`**
   the whole stream arrived (data and FIN) or was reset
 - **`fn take_ready(&mut self) -> Vec<u8>`**
@@ -60136,6 +60154,9 @@ in, datagrams out, timers, streams for the program, events
 - **`fn on_timeout(&mut self, now: u64)`**
 - **`fn recv(&mut self, datagram: &mut [u8], from: Addr, now: u64)`**
   a datagram from `from`
+- **`fn test_take_limits(&mut self, window: u64)`**
+  (tests) the peer's transport parameters raise its stream windows to `window`, as if they
+  came now (a client in 0-RTT: they wait for 1-RTT)
 - **`fn send(&mut self, buf: &mut [u8], now: u64) -> Option<(usize, Addr)>`**
   the next datagram -> its length in `buf` and the address it goes to (None: nothing now;
   timeout() says when to look again)

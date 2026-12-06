@@ -61,6 +61,10 @@ pub struct SentPacket {
     pub ack_eliciting: bool,
     pub in_flight: bool,
     pub frames: Vec<Sent>,
+    /// the congestion state it went under (the connection counts them: a new path to another
+    /// host starts one): a packet of an earlier one is delivered and repaired as any other,
+    /// but samples no RTT and moves no window of the path in use now
+    pub cc_gen: u64,
 }
 
 /// one packet number space's packets in flight
@@ -288,6 +292,17 @@ impl Space {
         }
     }
 
+    /// when the current run of losses began, while a later loss can still extend it: unbroken,
+    /// or broken above packets of it still in flight (a run broken below every packet in flight
+    /// is over: the next loss begins another)
+    pub fn live_run_time(&self) -> Option<u64> {
+        let (p0, t0) = self.run?;
+        match self.run_acked {
+            None => Some(t0),
+            Some(a) => (a > p0.saturating_add(1) && self.sent.range(p0 + 1..a).next().is_some()).then_some(t0),
+        }
+    }
+
     /// the lowest packet acknowledged above pn
     fn acked_above(&self, pn: u64) -> Option<u64> {
         let l = &self.acked_rec.list;
@@ -323,8 +338,9 @@ impl Space {
     }
 
     /// an ACK frame's ranges [low, high] (highest first) -> the packets newly acknowledged, and
-    /// the RTT sample when the largest of them is new and ack-eliciting
-    pub fn on_ack(&mut self, ranges: &[(u64, u64)], ack_delay: u64, now: u64, rtt: &mut Rtt) -> Acked {
+    /// the RTT sample when the largest of them is new, sent under congestion state `cc_gen` (the
+    /// path in use) and ack-eliciting
+    pub fn on_ack(&mut self, ranges: &[(u64, u64)], ack_delay: u64, now: u64, rtt: &mut Rtt, cc_gen: u64) -> Acked {
         let mut out = Acked::default();
         let Some(&(_, largest)) = ranges.first() else { return out };
         if self.largest_acked.is_none_or(|l| largest > l) {
@@ -347,7 +363,7 @@ impl Space {
         out.acked.sort_by_key(|(pn, _)| *pn);
         // the RTT: the largest acknowledged is newly acknowledged and one of them elicits ACKs
         if let Some((pn, p)) = out.acked.last() {
-            if *pn == largest && out.acked.iter().any(|(_, p)| p.ack_eliciting) {
+            if *pn == largest && p.cc_gen == cc_gen && out.acked.iter().any(|(_, p)| p.ack_eliciting) {
                 rtt.update(now.saturating_sub(p.time), ack_delay, now);
                 out.rtt_sample = true;
             }

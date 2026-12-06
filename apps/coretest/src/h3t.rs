@@ -160,15 +160,19 @@ fn qpack_part(t: &mut T) {
     e.set_peer(4096, 16);
     let mut d = Decoder::new(4096, 16, 64 * 1024);
     let l = fl(&[(":method", "GET"), (":path", "/x"), ("x-blocked", "one")]);
+    // the second waits for the same inserts and has a field of its own (never indexed: no
+    // insert of its own), so the first is told from it when it comes back
+    let mut l2 = l.clone();
+    l2.push(Field::secret(b"x-second", b"two"));
     let (mut b1, mut b2) = (Vec::new(), Vec::new());
     e.encode(4, &l, &mut b1);
     let ins = e.take_instructions();
-    e.encode(8, &l, &mut b2);
+    e.encode(8, &l2, &mut b2);
     let first = d.decode(4, &b1);
     let second = d.decode(4, &b2);
     let _ = d.on_encoder(&ins);
     let back = d.decode(4, &[]);
-    t.check("qpack: a second blocked section on a stream is refused, the first still read", matches!(first, Ok(Decoded::Blocked)) && second.is_err() && matches!(&back, Ok(Decoded::Fields(g)) if names(g) == names(&l)));
+    t.check("qpack: a second blocked section on a stream is refused, the first (not the second) still read", matches!(first, Ok(Decoded::Blocked)) && second.is_err() && matches!(&back, Ok(Decoded::Fields(g)) if names(g) == names(&l) && names(g) != names(&l2)));
 }
 
 fn qpack_refusals(t: &mut T) {
@@ -1396,6 +1400,8 @@ pub fn qpack_tool() -> i32 {
                 }
                 _ => out.push_str("error bad number\n"),
             },
+            // a list (empty: none given), nothing after it
+            ["encode", _, _, _, ..] => out.push_str("error bad arguments\n"),
             ["encode", stream, rest @ ..] => match (stream.parse::<u64>(), parse_list(rest.first().copied().unwrap_or(""))) {
                 (Ok(sid), Some(l)) => {
                     let mut b = Vec::new();

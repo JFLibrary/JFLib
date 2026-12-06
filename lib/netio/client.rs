@@ -164,8 +164,8 @@ pub struct Fetched {
     pub response: Response,
 }
 
-/// interim answers (1xx) read before the final one at most
-const MAX_INTERIM: usize = 16;
+/// interim answers (1xx) read before the final one at most (HTTP/2's too)
+pub(crate) const MAX_INTERIM: usize = 16;
 /// the body of a redirect that is followed: read (so the connection can go on) up to this
 const REDIRECT_BODY: u64 = 64 << 10;
 /// what a request offers when it decodes

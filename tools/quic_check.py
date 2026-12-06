@@ -321,11 +321,16 @@ def qpack_into_netio(text):
 
 
 def got_all(t, what, r, paths):
-    """every path's length and digest in the output of the finished process r, and its exit
-    status 0 (a client that printed them and failed after is no success)"""
-    ls = {l[0]: l for l in lines(r.stdout) if l and l[0].startswith("/")}
+    """every path's length and digest in the output of the finished process r, exactly one line
+    each (a wrong one before a right one is no success), and its exit status 0 (a client that
+    printed them and failed after is no success either)"""
+    rows = [l for l in lines(r.stdout) if l and l[0].startswith("/")]
+    count = {}
+    for l in rows:
+        count[l[0]] = count.get(l[0], 0) + 1
+    ls = {l[0]: l for l in rows}
     # path, length and digest each (a line short of them is a failure, not an exception)
-    ok = r.returncode == 0 and all(p in ls and len(ls[p]) >= 3 and ls[p][1] == str(int(p[1:])) and ls[p][2] == digest(int(p[1:])) for p in paths)
+    ok = r.returncode == 0 and all(count.get(p) == 1 and len(ls[p]) >= 3 and ls[p][1] == str(int(p[1:])) and ls[p][2] == digest(int(p[1:])) for p in paths)
     return t.check(ok, what, f"status {r.returncode}: " + (r.stdout + r.stderr)[-400:])
 
 
@@ -564,12 +569,17 @@ cap = bytes.fromhex(r[0].split(" ", 1)[1]) if len(r[0]) > 6 else b""
 if cap:
     dec.feed_encoder(cap)
 pending = {}
+# sections that name the dynamic table (a Required Insert Count other than 0, the prefix's first
+# byte): the table pylsqpack offers is in use, not literals and static entries alone
+dynamic = 0
 for i in range(400):
     sid = i * 4
     h = lst()
     out = ask("encode %d %s" % (sid, show(h)))
     instr = bytes.fromhex(out[0].split(" ", 1)[1]) if len(out[0]) > 6 else b""
     block = bytes.fromhex(out[1].split(" ", 1)[1])
+    if block and block[0] != 0:
+        dynamic += 1
     # half the time the section comes before the inserts
     order = rnd.random() < 0.5
     def section():
@@ -598,7 +608,10 @@ for i in range(400):
             bad2 += 1
             print("decoder instructions refused, seed", sys.argv[3], "stream", sid, refused)
 bad2 += len(pending)
-print("netpkt->pylsqpack", 400, "lists", bad2, "bad")
+if dynamic == 0:
+    bad2 += 1
+    print("netpkt's encoder named no dynamic entry in 400 sections")
+print("netpkt->pylsqpack", 400, "lists", bad2, "bad", dynamic, "with dynamic entries")
 tool.stdin.close()
 # the tool ended well too (its answers and then an error are no success)
 try:

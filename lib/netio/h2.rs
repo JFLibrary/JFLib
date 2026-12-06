@@ -146,6 +146,8 @@ struct Rx {
     /// that made it: a shared connection serves clients of other timeouts)
     deadline: Option<u64>,
     timeout_ms: u32,
+    /// the interim answers (1xx) that came
+    interim: usize,
 }
 
 struct St {
@@ -279,10 +281,18 @@ impl H2Client {
                         r.end = true;
                     }
                 }
-                // a 1xx (103 Early Hints): a word from the server for the stream, no answer yet
+                // a 1xx (103 Early Hints): a word from the server for the stream, no answer yet;
+                // past MAX_INTERIM of them none comes (as over HTTP/1.1): the stream goes, or
+                // 1xx every little while would hold the request without end
                 Event::Informational { stream, .. } => {
                     if let Some(r) = rx.get_mut(&stream) {
-                        r.at = now;
+                        r.interim += 1;
+                        if r.interim > crate::client::MAX_INTERIM {
+                            r.reset = Some(core2::PROTOCOL_ERROR);
+                            core.reset(stream, core2::CANCEL);
+                        } else {
+                            r.at = now;
+                        }
                     }
                 }
                 Event::Reset { stream, code, .. } => {

@@ -110,6 +110,9 @@ fn h2_server_limits(t: &mut T) {
 
 /// how often /slowstream's producer began its slow second piece (its request is open then)
 static SLOW_IN: core::sync::atomic::AtomicU32 = core::sync::atomic::AtomicU32::new(0);
+/// set: /slowstream's second piece waits until it is cleared (a test that needs its request
+/// open meanwhile; 10 s at most), not a second
+static SLOW_HOLD: core::sync::atomic::AtomicBool = core::sync::atomic::AtomicBool::new(false);
 
 /// the routes of the HTTP/2 tests and of --h2-serve: /proto (h1 or h2: netio's client sends
 /// Connection over HTTP/1.1, HTTP/2 never carries it; curl sends none over either), /echo, /big
@@ -143,7 +146,15 @@ pub(crate) fn handler(r: &netio::http::Request) -> netio::http::Response {
                     return true;
                 }
                 SLOW_IN.fetch_add(1, core::sync::atomic::Ordering::SeqCst);
-                plat::sleep_ms(1000);
+                let t0 = plat::time_us();
+                loop {
+                    let held = SLOW_HOLD.load(core::sync::atomic::Ordering::SeqCst);
+                    let waited = plat::time_us() - t0;
+                    if (!held && waited >= 1_000_000) || waited >= 10_000_000 {
+                        break;
+                    }
+                    plat::sleep_ms(10);
+                }
                 out.extend_from_slice(b"second");
                 false
             }) } }
@@ -370,6 +381,8 @@ fn h2_netio(t: &mut T) {
     let mut shared = Client::new().with_pool(pool.clone());
     shared.h2c = true;
     let before = SLOW_IN.load(core::sync::atomic::Ordering::SeqCst);
+    // the HTTP/2 request stays open until the pool is looked at, however late this thread runs
+    SLOW_HOLD.store(true, core::sync::atomic::Ordering::SeqCst);
     let slow = {
         let (c, url) = (shared.clone(), at(pp, "http", "/slowstream"));
         plat::thread_spawn(256 * 1024, alloc::boxed::Box::new(move || {
@@ -383,6 +396,7 @@ fn h2_netio(t: &mut T) {
     let h1 = Client::new().with_pool(pool.clone());
     t.eq("max_idle 1: an HTTP/1.1 answer while an HTTP/2 request runs", plain_get(&h1, "/proto").map(|r| r.body_bytes().to_vec()), Ok(b"h1".to_vec()));
     t.eq("... its socket is kept beside the busy HTTP/2 connection (2 held, 1 idle)", (pool.connections(), pool.idle()), (2, 1));
+    SLOW_HOLD.store(false, core::sync::atomic::Ordering::SeqCst);
     if let Some(th) = slow {
         th.join();
     }
@@ -401,7 +415,7 @@ fn h2_netio(t: &mut T) {
             f.extend_from_slice(&[0, 3, 0, 0, 0, 0]);
             let _ = s.write_all(&f);
             let t0 = plat::time_us();
-            while !h2.load(core::sync::atomic::Ordering::SeqCst) && plat::time_us() - t0 < 10_000_000 {
+            while !h2.load(core::sync::atomic::Ordering::SeqCst) && plat::time_us() - t0 < 15_000_000 {
                 plat::sleep_ms(20);
             }
         }));
@@ -413,9 +427,11 @@ fn h2_netio(t: &mut T) {
         quick.h2c = true;
         quick.timeout_ms = 400;
         let first = zurl.as_ref().ok_or(HttpError::Bad).and_then(|u| quick.get(u, &Headers::new()));
+        // its wait outlasts the check (it holds the lease until the server goes at halt), however
+        // late the HTTP/1.1 socket comes back
         let mut patient = Client::new().with_pool(pool.clone());
         patient.h2c = true;
-        patient.timeout_ms = 3000;
+        patient.timeout_ms = 12_000;
         // the first request's connection waits in the pool
         let idle_before = pool.idle();
         let waiter = {
@@ -1397,6 +1413,52 @@ fn h2_client_waits(t: &mut T) {
                 }
                 Err(e) => t.check(&format!("... /later-bye opened on the freed stream ({})", e.0), false),
             }
+        }
+        stop.store(true, core::sync::atomic::Ordering::Relaxed);
+        if let Some(th) = th {
+            th.join();
+        }
+    }
+    // a server that answers with 103 after 103 and never more: past MAX_INTERIM (16) the
+    // stream goes at once (as over HTTP/1.1), not held until a quiet timeout_ms
+    if let Some(l) = bound(t, TcpListener::bind(&local(0)).ok()) {
+        let port = l.local_addr().map_or(0, |a| a.port);
+        let stop = Arc::new(core::sync::atomic::AtomicBool::new(false));
+        let halt = stop.clone();
+        let th = plat::thread_spawn(256 * 1024, alloc::boxed::Box::new(move || {
+            let Ok(Some((s, _))) = l.accept_timeout(5000) else { return };
+            let mut core = Conn::server(Config::default());
+            let mut buf = alloc::vec![0u8; 32 * 1024];
+            while !halt.load(core::sync::atomic::Ordering::Relaxed) {
+                if s.write_all(&core.take_out()).is_err() {
+                    break;
+                }
+                s.set_read_timeout(Some(50));
+                match s.read(&mut buf) {
+                    Ok(0) => break,
+                    Ok(n) => core.push(&buf[..n]),
+                    Err(e) if e.kind == NetErrorKind::TimedOut => {}
+                    Err(_) => break,
+                }
+                for e in core.take_events() {
+                    if let Event::Headers { stream, .. } = e {
+                        for _ in 0..17 {
+                            let _ = core.informational(stream, &[Field::new(b":status", b"103")]);
+                        }
+                    }
+                }
+            }
+        }));
+        if let Some(h) = h2_client(t, port, 3000) {
+            let rq = request_fields("GET", "http", "localhost", "/hints", &Headers::new());
+            let t0 = plat::time_us();
+            let r = h.open(&rq, &[], None).map_err(|e| e.0).and_then(|id| {
+                let r = h.head(id, None).map(|(s, _)| s).map_err(|e| e.0);
+                h.finish(id);
+                r
+            });
+            let ms = (plat::time_us() - t0) / 1000;
+            t.check(&format!("a server of 17 103s and no answer: the request ends past 16 of them ({:?}, {ms} ms)", r.as_ref().err().map(|e| format!("{}", e))), r.as_ref().err().is_some_and(|e| !timed_out(e)) && ms < 1500);
         }
         stop.store(true, core::sync::atomic::Ordering::Relaxed);
         if let Some(th) = th {

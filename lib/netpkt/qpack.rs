@@ -335,6 +335,17 @@ impl Decoder {
         core::mem::take(&mut self.out)
     }
 
+    /// the bytes the dynamic table's entries take now (names, values and 32 each): never past
+    /// table_capacity
+    pub fn table_used(&self) -> usize {
+        self.table.size
+    }
+
+    /// the capacity the encoder set (Set Dynamic Table Capacity; never past max_capacity)
+    pub fn table_capacity(&self) -> usize {
+        self.table.capacity
+    }
+
     pub fn insert_count(&self) -> u64 {
         self.table.insert_count()
     }

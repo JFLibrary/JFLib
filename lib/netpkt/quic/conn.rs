@@ -374,6 +374,10 @@ pub struct Conn {
     remote_cids: Vec<RemoteCid>,
     dcid_seq: u64,
     dcid: Vec<u8>,
+    /// the peer's connection ID in use before a move (migrate, a client's new address): kept,
+    /// not retired, until the new path is decided -- in use again when it fails (no ID sent
+    /// from two local addresses, RFC 9000 9.5), retired when it is validated
+    kept_dcid: Option<u64>,
     retire_prior_to: u64,
     retire_pending: Vec<u64>,
     /// a client: the Destination Connection ID of its first Initial, and Retry's
@@ -393,6 +397,10 @@ pub struct Conn {
     probe: Option<Probe>,
     /// goes up with every change of the path in use (an MTU probe's ACK counts for its own)
     path_gen: u64,
+    /// the congestion controller's and RTT estimate's resets (SentPacket::cc_gen)
+    cc_gen: u64,
+    /// a client in 0-RTT has the server's transport parameters: its limits wait for 1-RTT
+    limits_waiting: bool,
     responses: Vec<(Addr, [u8; 8])>,
     /// addresses off the path that sent PATH_CHALLENGEs: the bytes that came from each and the
     /// bytes answered to it (at most 3 times as many: RFC 9000 8.1, an address not validated)
@@ -541,6 +549,7 @@ impl Conn {
             remote_cids: Vec::new(),
             dcid_seq: 0,
             dcid: Vec::new(),
+            kept_dcid: None,
             retire_prior_to: 0,
             retire_pending: Vec::new(),
             odcid: Vec::new(),
@@ -553,6 +562,8 @@ impl Conn {
             old_path: None,
             probe: None,
             path_gen: 0,
+            cc_gen: 0,
+            limits_waiting: false,
             responses: Vec::new(),
             foreign: Vec::new(),
             dgram_counted: false,
@@ -596,7 +607,7 @@ impl Conn {
             peer_max_udp: 65527,
             peer_no_migration: false,
             early: Early::No,
-            idle_at: now + if idle > 0 { idle * 1000 } else { 30_000_000 },
+            idle_at: now.saturating_add(if idle > 0 { idle.saturating_mul(1000) } else { 30_000_000 }),
             sent_since_recv: false,
             dgram_len: 0,
             close: None,
@@ -827,7 +838,7 @@ impl Conn {
         if self.server || !self.confirmed || self.peer_no_migration || self.is_closing() || self.path.challenge.is_some() {
             return false;
         }
-        if !self.next_dcid() {
+        if !self.dcid_for_path() {
             return false;
         }
         let addr = self.path.addr;
@@ -872,6 +883,9 @@ impl Conn {
         if old != p.seq {
             self.retire(old);
         }
+        if let Some(k) = self.kept_dcid.take().filter(|k| *k != p.seq && self.remote_cids.iter().any(|c| c.seq == *k)) {
+            self.retire(k);
+        }
         self.dcid_seq = p.seq;
         self.dcid = p.cid;
         self.path = Path::new(p.addr, true);
@@ -879,6 +893,7 @@ impl Conn {
         self.mtu_probe = None;
         self.path_gen += 1;
         self.old_path = None;
+        self.cc_gen += 1;
         self.cc.reset();
         self.cc.max_datagram = self.path.mtu;
         self.rtt = Rtt::default();
@@ -961,7 +976,9 @@ impl Conn {
     pub fn stop(&mut self, id: u64, code: u64) -> Result<(), StreamError> {
         let s = self.streams.get_mut(&id).ok_or(StreamError::Unknown)?;
         let recv = s.recv.as_mut().ok_or(StreamError::Unknown)?;
-        if recv.stop.is_none() && recv.reset.is_none() && recv.final_size.is_none_or(|f| recv.highest < f) {
+        // not when every byte came (a FIN with pieces missing still wants it) or the peer reset it
+        if recv.stop.is_none() && !recv.all_in() {
+            recv.stop_at = recv.read;
             recv.stop = Some(code);
             recv.stop_pending = true;
         }
@@ -1095,7 +1112,10 @@ impl Conn {
             }
         };
         f(self.path.challenge.map(|c| c.1));
-        f(self.probe.as_ref().map(|p| p.next.min(p.until)));
+        // its next PATH_CHALLENGE only with room for it in the congestion window (an ACK makes
+        // room, and send looks again then); its end in any case
+        let room = self.cc.can_send(MIN_DATAGRAM);
+        f(self.probe.as_ref().map(|p| if room { p.next.min(p.until) } else { p.until }));
         f(self.early_rx_until);
         f(self.one_rtt.as_ref().and_then(|k| k.rx_prev.as_ref().map(|p| p.1)));
         // a server at its anti-amplification limit waits for the client (RFC 9002 6.2.2.1)
@@ -1159,7 +1179,7 @@ impl Conn {
     #[doc(hidden)]
     pub fn debug_state(&self) -> String {
         alloc::format!(
-            "dcid_seq {} remote_seqs {:?} state {:?} idle {} loss {:?} acks {:?} pace {:?} challenge {:?} amp {} allowance {} inflight {:?} cc {} / {} probes {:?} pto_count {} crypto_pending {:?} keys i{} h{} 1rtt {}",
+            "dcid_seq {} remote_seqs {:?} state {:?} idle {} loss {:?} acks {:?} pace {:?} challenge {:?} amp {} allowance {} inflight {:?} cc {} / {} probes {:?} pto_count {} crypto_pending {:?} keys i{} h{} 1rtt {} acked_times {}",
             self.dcid_seq,
             self.remote_cids.iter().map(|c| c.seq).collect::<Vec<_>>(),
             self.state,
@@ -1179,6 +1199,7 @@ impl Conn {
             self.initial.is_some(),
             self.handshake.is_some(),
             self.one_rtt.is_some(),
+            self.acked_times.len()
         )
     }
 
@@ -1581,6 +1602,13 @@ impl Conn {
         if reserved != 0 {
             return Err((PROTOCOL_VIOLATION, "reserved header bits set"));
         }
+        // a client that moves to another host although it was asked not to (disable_active_
+        // migration; the server's preferred address aside): its packets there are dropped, no
+        // stateless reset (RFC 9000 9) -- a port changed by a NAT is no move of its own, that
+        // path is validated (on_new_address)
+        if self.server && kind == Kind::Short && from != self.path.addr && self.cfg.disable_migration && self.cfg.preferred_address.is_none() && !from.same_host(&self.path.addr) {
+            return Ok(false);
+        }
         if self.spaces[space].duplicate(pn) {
             return Ok(true);
         }
@@ -1908,6 +1936,7 @@ impl Conn {
                         self.path.challenge = None;
                         self.path.challenge_pending = false;
                         self.old_path = None;
+                        self.path_decided(true);
                         self.events.push_back(Event::Migrated(self.path.addr));
                     } else {
                         let mut data = [0u8; 8];
@@ -2011,15 +2040,22 @@ impl Conn {
             for s in gone {
                 self.remote_cids.retain(|c| c.seq != s);
                 self.queue_retire(s)?;
+                if self.kept_dcid == Some(s) {
+                    self.kept_dcid = None;
+                }
             }
             if self.dcid_seq < retire_prior_to {
                 // the path in use takes another ID than a probe's (the probe's moves to the new
                 // path when it answers); with none but that one, the probe ends
                 let probe_seq = self.probe.as_ref().map(|p| p.seq);
-                let mut next = self.remote_cids.iter().map(|c| c.seq).filter(|s| Some(*s) != probe_seq).min();
+                let mut next = self.remote_cids.iter().map(|c| c.seq).filter(|s| Some(*s) != probe_seq && Some(*s) != self.kept_dcid).min();
                 if next.is_none() && probe_seq.is_some() {
                     self.probe = None;
                     next = probe_seq;
+                }
+                // none but the one kept for a move's failure: in use rather than a retired one
+                if next.is_none() {
+                    next = self.kept_dcid.take();
                 }
                 if let Some(n) = next {
                     let c = self.remote_cids.iter().find(|c| c.seq == n).map(|c| c.cid.clone()).unwrap_or_default();
@@ -2057,14 +2093,58 @@ impl Conn {
     /// moves to an unused connection ID of the peer's (retiring the one in use)
     fn next_dcid(&mut self) -> bool {
         let cur = self.dcid_seq;
-        // not a probe's (its PATH_RESPONSE moves the connection to it)
-        let probe_seq = self.probe.as_ref().map(|p| p.seq);
-        let Some(n) = self.remote_cids.iter().filter(|c| c.seq != cur && Some(c.seq) != probe_seq).map(|c| c.seq).min() else { return false };
-        let cid = self.remote_cids.iter().find(|c| c.seq == n).map(|c| c.cid.clone()).unwrap_or_default();
+        let Some(n) = self.unused_dcid() else { return false };
         self.retire(cur);
-        self.dcid_seq = n;
-        self.dcid = cid;
+        self.use_dcid(n);
         true
+    }
+
+    /// an unused connection ID of the peer's: not the one in use, not a probe's (its
+    /// PATH_RESPONSE moves the connection to it), not the one kept for a move's failure
+    fn unused_dcid(&self) -> Option<u64> {
+        let cur = self.dcid_seq;
+        let probe_seq = self.probe.as_ref().map(|p| p.seq);
+        self.remote_cids.iter().map(|c| c.seq).filter(|s| *s != cur && Some(*s) != probe_seq && Some(*s) != self.kept_dcid).min()
+    }
+
+    fn use_dcid(&mut self, seq: u64) {
+        let cid = self.remote_cids.iter().find(|c| c.seq == seq).map(|c| c.cid.clone()).unwrap_or_default();
+        self.dcid_seq = seq;
+        self.dcid = cid;
+    }
+
+    /// a new connection ID of the peer's for a path that is validated now: the one in use is
+    /// kept for the path's failure (one of a path in between, never decided, is retired)
+    fn dcid_for_path(&mut self) -> bool {
+        let cur = self.dcid_seq;
+        let Some(n) = self.unused_dcid() else { return false };
+        if self.kept_dcid.is_none() {
+            self.kept_dcid = Some(cur);
+        } else {
+            self.retire(cur);
+        }
+        self.use_dcid(n);
+        true
+    }
+
+    /// the new path is decided: validated (the kept ID goes) or failed (the kept one is in use
+    /// again and the failed path's goes; one the peer retired meanwhile: another unused one)
+    fn path_decided(&mut self, validated: bool) {
+        let Some(k) = self.kept_dcid.take() else { return };
+        let have = self.remote_cids.iter().any(|c| c.seq == k);
+        if validated {
+            if have && k != self.dcid_seq {
+                self.retire(k);
+            }
+        } else if have {
+            let failed = self.dcid_seq;
+            self.use_dcid(k);
+            if failed != k {
+                self.retire(failed);
+            }
+        } else {
+            let _ = self.next_dcid();
+        }
     }
 
     fn on_retire_cid(&mut self, seq: u64) -> Result<(), (u64, &'static str)> {
@@ -2113,12 +2193,14 @@ impl Conn {
         if !self.server {
             return Ok(()); // a client does not follow a server to another address
         }
-        if !self.confirmed || self.cfg.disable_migration {
+        // asked not to move: only a NAT's new port of the same host comes here (other hosts'
+        // packets were dropped), and that path is validated as any other
+        if !self.confirmed {
             return Ok(());
         }
         // the peer moved: a new connection ID of its own for the new path when one is spare
         // (RFC 9000 9.5), the path validated, congestion state anew unless only the port changed
-        let _ = self.next_dcid();
+        let _ = self.dcid_for_path();
         self.start_path(from, now, false);
         // the datagram that brought the move came from the new address: it counts there, so the
         // server may answer at once (its PATH_CHALLENGE, a PATH_RESPONSE, data) within three
@@ -2145,6 +2227,7 @@ impl Conn {
         }
         self.mtu_probe = None;
         if fresh_cc || !same_host {
+            self.cc_gen += 1;
             self.cc.reset();
             self.cc.max_datagram = self.path.mtu;
             self.rtt = Rtt::default();
@@ -2169,12 +2252,16 @@ impl Conn {
                 // controller's datagram size its MTU again)
                 self.path = old;
                 self.path_gen += 1;
+                // what went on the failed path moves nothing of this one's
+                self.cc_gen += 1;
                 self.mtu_probe = None;
                 self.cc.max_datagram = self.path.mtu;
+                self.path_decided(false);
                 self.events.push_back(Event::PathFailed(self.path.addr));
             }
             None if !self.path.validated => self.fail(NO_ERROR, "no path to the peer", now),
-            None => {}
+            // it stays on the new path: the kept ID goes
+            None => self.path_decided(true),
         }
     }
 
@@ -2190,7 +2277,7 @@ impl Conn {
         } else {
             0
         };
-        let r = self.spaces[space].flight.on_ack(ranges, ack_delay, now, &mut self.rtt);
+        let r = self.spaces[space].flight.on_ack(ranges, ack_delay, now, &mut self.rtt, self.cc_gen);
         // every packet the ACK names counts for the runs of losses, one declared lost already too
         self.spaces[space].flight.note_acked(ranges, r.lost.iter().map(|(pn, _)| *pn).min());
         if r.acked.is_empty() {
@@ -2212,7 +2299,12 @@ impl Conn {
                     k.tx_acked = true;
                 }
             }
-            self.cc.on_acked(p);
+            // one of an earlier path leaves the count without growing this one's window
+            if p.cc_gen == self.cc_gen {
+                self.cc.on_acked(p);
+            } else {
+                self.cc.on_discarded(p);
+            }
             for f in &p.frames {
                 self.on_frame_acked(space, f);
             }
@@ -2240,11 +2332,11 @@ impl Conn {
         l.get(l.partition_point(|r| r.1 <= from.saturating_add(1))).is_some_and(|&(s, _)| s.max(from + 1) < to)
     }
 
-    /// acknowledged send times below the earliest packet in flight, the earliest run's start
-    /// and this ACK's earliest loss count no more
+    /// acknowledged send times below the earliest packet in flight, the earliest start of a run a
+    /// later loss can still extend and this ACK's earliest loss count no more
     fn prune_acked_times(&mut self, lost: Option<u64>) {
         // (a space's first packet in flight is its earliest sent: numbers and times go up together)
-        let floor = self.spaces.iter().flat_map(|s| [s.flight.sent.values().next().map(|p| p.time), s.flight.run.map(|r| r.1)]).flatten().chain(lost).min();
+        let floor = self.spaces.iter().flat_map(|s| [s.flight.sent.values().next().map(|p| p.time), s.flight.live_run_time()]).flatten().chain(lost).min();
         match floor {
             Some(f) => self.acked_times.remove(0, f),
             None => self.acked_times = Ranges::new(),
@@ -2313,7 +2405,8 @@ impl Conn {
             self.stats.lost_packets += 1;
             self.cc.on_lost(p);
             let probe = p.frames.iter().any(|f| matches!(f, Sent::MtuProbe(..)));
-            if p.in_flight && !probe {
+            // a loss on an earlier path says nothing of this one's congestion
+            if p.in_flight && !probe && p.cc_gen == self.cc_gen {
                 newest = Some(newest.map_or(p.time, |n| n.max(p.time)));
             }
             for f in &p.frames {
@@ -2343,7 +2436,7 @@ impl Conn {
             }
             Sent::StopSending(id) => {
                 if let Some(recv) = self.streams.get_mut(id).and_then(|s| s.recv.as_mut()) {
-                    if recv.final_size.is_none() && recv.reset.is_none() {
+                    if !recv.all_in() {
                         recv.stop_pending = true;
                     }
                 }
@@ -2358,7 +2451,14 @@ impl Conn {
             }
             Sent::MaxStreams(bidi) => self.max_streams_pending[!*bidi as usize] = true,
             Sent::DataBlocked => {}
-            Sent::StreamDataBlocked(_) => {}
+            // lost while the stream is still blocked: it goes again (RFC 9000 13.3)
+            Sent::StreamDataBlocked(id) => {
+                if let Some(x) = self.streams.get_mut(id).and_then(|s| s.send.as_mut()) {
+                    if x.pending_blocked() {
+                        x.blocked_at = None;
+                    }
+                }
+            }
             Sent::StreamsBlocked(_) => {}
             Sent::NewConnectionId(seq) => {
                 if let Some(c) = self.local_cids.iter_mut().find(|c| c.seq == *seq) {
@@ -2455,6 +2555,13 @@ impl Conn {
                     }
                 }
                 self.early_tx = None;
+                // 1-RTT from here: the server's limits that waited (0-RTT taken; a refused one
+                // set them already)
+                if core::mem::take(&mut self.limits_waiting) {
+                    if let Some(p) = self.peer_params.clone() {
+                        self.apply_limits(&p);
+                    }
+                }
             }
             self.events.push_back(Event::Connected);
             if self.server {
@@ -2557,6 +2664,38 @@ impl Conn {
                 self.preferred = Some(pa.clone());
             }
         }
+        self.take_limits(&p);
+        self.peer_idle_ms = p.max_idle_timeout;
+        self.peer_max_ack_delay = p.max_ack_delay * 1000;
+        self.peer_ack_exp = p.ack_delay_exponent;
+        self.peer_cid_limit = p.active_connection_id_limit;
+        self.peer_max_udp = p.max_udp_payload_size;
+        self.peer_no_migration = p.disable_active_migration;
+        self.peer_params = Some(p);
+        Ok(())
+    }
+
+    /// the peer's limits from its transport parameters: now, or for a client still sending 0-RTT
+    /// once the handshake is done -- 0-RTT keeps to the remembered ones, the new ones apply to
+    /// 1-RTT (RFC 9000 7.4.1)
+    fn take_limits(&mut self, p: &Params) {
+        if !self.server && self.early_tx.is_some() && self.one_rtt.is_none() {
+            self.limits_waiting = true;
+        } else {
+            self.apply_limits(p);
+        }
+    }
+
+    /// (tests) the peer's transport parameters raise its stream windows to `window`, as if they
+    /// came now (a client in 0-RTT: they wait for 1-RTT)
+    #[doc(hidden)]
+    pub fn test_take_limits(&mut self, window: u64) {
+        let p = Params { initial_max_stream_data_bidi_local: window, initial_max_stream_data_bidi_remote: window, initial_max_stream_data_uni: window, ..Params::default() };
+        self.take_limits(&p);
+    }
+
+    /// the peer's flow-control and stream limits from its transport parameters (none goes down)
+    fn apply_limits(&mut self, p: &Params) {
         self.peer_max_bidi = self.peer_max_bidi.max(p.initial_max_streams_bidi);
         self.peer_max_uni = self.peer_max_uni.max(p.initial_max_streams_uni);
         self.tx_max_data = self.tx_max_data.max(p.initial_max_data);
@@ -2571,14 +2710,6 @@ impl Conn {
                 send.max = send.max.max(m);
             }
         }
-        self.peer_idle_ms = p.max_idle_timeout;
-        self.peer_max_ack_delay = p.max_ack_delay * 1000;
-        self.peer_ack_exp = p.ack_delay_exponent;
-        self.peer_cid_limit = p.active_connection_id_limit;
-        self.peer_max_udp = p.max_udp_payload_size;
-        self.peer_no_migration = p.disable_active_migration;
-        self.peer_params = Some(p);
-        Ok(())
     }
 
     fn on_confirmed(&mut self) {
@@ -2724,8 +2855,9 @@ impl Conn {
         }
         self.maybe_key_update();
         // the probe of a preferred address: its PATH_CHALLENGE alone, with that address's
-        // connection ID, once a PTO (padded to 1200 bytes, RFC 9000 8.2.1)
-        if self.one_rtt.is_some() && buf.len() >= MIN_DATAGRAM {
+        // connection ID, once a PTO (padded to 1200 bytes, RFC 9000 8.2.1); in flight as any
+        // packet, so within the congestion window (none: it waits for room)
+        if self.one_rtt.is_some() && buf.len() >= MIN_DATAGRAM && self.cc.can_send(MIN_DATAGRAM) {
             if let Some((to, cid, d)) = self.probe.as_ref().filter(|p| now >= p.next && now < p.until).map(|p| (p.addr, p.cid.clone(), p.data)) {
                 let pto = self.pto_duration();
                 if let Some(p) = self.probe.as_mut() {
@@ -2741,28 +2873,41 @@ impl Conn {
         }
         // PATH_RESPONSEs to an address that is not the path's go alone, all of them to it in one
         // datagram, padded only within 3 times what came from it (RFC 9000 8.1, 8.2.2); without
-        // that budget none goes
+        // that budget none goes.  The datagram is in flight as any: with no room for it in the
+        // congestion window the answers wait in their queue
         if let Some(to) = self.responses.iter().find(|r| r.0 != self.path.addr).map(|r| r.0) {
             let answers: Vec<[u8; 8]> = self.responses.iter().filter(|r| r.0 == to).map(|r| r.1).collect();
-            self.responses.retain(|r| r.0 != to);
+            let (mut go, mut wait) = (None, false);
             if self.one_rtt.is_some() {
                 let budget = self.foreign.iter().find(|f| f.0 == to).map_or(0, |f| f.1.saturating_mul(3).saturating_sub(f.2));
                 let mut payload = Vec::new();
                 for d in answers {
                     frame::put(&mut payload, &Frame::PathResponse(d));
                 }
-                let dcid = self.dcid.clone();
                 // the packet unpadded: header with the longest packet number, frames, tag
-                let least = 1 + dcid.len() + 4 + payload.len() + 16;
+                let least = 1 + self.dcid.len() + 4 + payload.len() + 16;
                 if budget >= least as u64 && buf.len() >= least {
-                    let dg = self.build_lone(&dcid, payload, buf.len().min(budget.min(usize::MAX as u64) as usize), Sent::PathResponse, now);
-                    let n = dg.len().min(buf.len());
-                    buf[..n].copy_from_slice(&dg[..n]);
-                    if let Some(f) = self.foreign.iter_mut().find(|f| f.0 == to) {
-                        f.2 = f.2.saturating_add(n as u64);
+                    let max = buf.len().min(budget.min(usize::MAX as u64) as usize);
+                    // what build_lone makes of it: padded to 1200 bytes as far as max lets it
+                    if self.cc.can_send(MIN_DATAGRAM.min(max).max(least)) {
+                        go = Some((payload, max));
+                    } else {
+                        wait = true;
                     }
-                    return (n > 0).then_some((n, to));
                 }
+            }
+            if !wait {
+                self.responses.retain(|r| r.0 != to);
+            }
+            if let Some((payload, max)) = go {
+                let dcid = self.dcid.clone();
+                let dg = self.build_lone(&dcid, payload, max, Sent::PathResponse, now);
+                let n = dg.len().min(buf.len());
+                buf[..n].copy_from_slice(&dg[..n]);
+                if let Some(f) = self.foreign.iter_mut().find(|f| f.0 == to) {
+                    f.2 = f.2.saturating_add(n as u64);
+                }
+                return (n > 0).then_some((n, to));
             }
         }
         let d = self.build_datagram(buf.len(), now)?;
@@ -2798,7 +2943,7 @@ impl Conn {
             self.sent_since_recv = true;
             self.idle_at = self.idle_from(now);
         }
-        self.spaces[APP].flight.on_sent(pn, SentPacket { time: now, size, ack_eliciting: true, in_flight: true, frames: alloc::vec![sent] });
+        self.spaces[APP].flight.on_sent(pn, SentPacket { time: now, size, ack_eliciting: true, in_flight: true, frames: alloc::vec![sent], cc_gen: self.cc_gen });
         self.stats.sent_packets += 1;
         out
     }
@@ -3017,7 +3162,7 @@ impl Conn {
             // ACK-only packets are not in flight, padded ones are (RFC 9002 2): their bytes
             // count for the window, though they set no PTO
             let in_flight = b.ack_eliciting || padded == Some(i);
-            let sp = SentPacket { time: now, size, ack_eliciting: b.ack_eliciting, in_flight, frames: b.sent.clone() };
+            let sp = SentPacket { time: now, size, ack_eliciting: b.ack_eliciting, in_flight, frames: b.sent.clone(), cc_gen: self.cc_gen };
             if in_flight {
                 self.cc.on_sent(size, now, &self.rtt);
             }
@@ -3054,7 +3199,8 @@ impl Conn {
             return None;
         }
         let size = PROBE_SIZES[self.path.mtu_index];
-        if size <= self.path.mtu || size > max || self.mtu_probe.is_some_and(|p| p.0 == size && p.1 > 0 && self.spaces[APP].flight.sent.values().any(|s| s.frames.contains(&Sent::MtuProbe(size, self.path_gen)))) {
+        // the probe's own size within the congestion window (cc_ok looked at the path's MTU)
+        if size <= self.path.mtu || size > max || !self.cc.can_send(size) || self.mtu_probe.is_some_and(|p| p.0 == size && p.1 > 0 && self.spaces[APP].flight.sent.values().any(|s| s.frames.contains(&Sent::MtuProbe(size, self.path_gen)))) {
             return None;
         }
         let n = self.mtu_probe.map_or(0, |p| if p.0 == size { p.1 } else { 0 });
@@ -3191,7 +3337,7 @@ impl Conn {
             || self.max_streams_pending.iter().any(|p| *p)
             || self.streams_blocked_pending.iter().any(|p| p.is_some())
             || self.data_blocked_pending.is_some()
-            || self.streams.iter().any(|(id, s)| !self.over_limit(*id) && (s.recv.as_ref().is_some_and(|r| r.max_pending || r.stop_pending) || s.send.as_ref().is_some_and(|x| x.reset_pending)))
+            || self.streams.iter().any(|(id, s)| !self.over_limit(*id) && (s.recv.as_ref().is_some_and(|r| r.max_pending || r.stop_pending) || s.send.as_ref().is_some_and(|x| x.reset_pending || (x.pending_blocked() && x.blocked_at != Some(x.max)))))
             || (self.one_rtt.is_some() && (self.local_cids.iter().any(|c| !c.announced) || !self.retire_pending.is_empty() || (self.server && self.confirmed && !self.new_tokens.is_empty())))
     }
 
@@ -3245,6 +3391,9 @@ impl Conn {
             let max = s.recv.as_ref().filter(|r| r.max_pending).map(|r| r.max);
             let stop = s.recv.as_ref().filter(|r| r.stop_pending).and_then(|r| r.stop);
             let reset = s.send.as_ref().filter(|x| x.reset_pending).and_then(|x| x.reset);
+            // data that waits for the peer's window alone (none of it may go: a window of 0
+            // too), once per limit
+            let blocked = s.send.as_ref().filter(|x| x.pending_blocked() && x.blocked_at != Some(x.max)).map(|x| x.max);
             if let Some(max) = max {
                 if put!(Frame::MaxStreamData { id, max }, Sent::MaxStreamData(id)) {
                     if let Some(r) = self.streams.get_mut(&id).and_then(|s| s.recv.as_mut()) {
@@ -3263,6 +3412,13 @@ impl Conn {
                 if put!(Frame::ResetStream { id, code, final_size }, Sent::ResetStream(id)) {
                     if let Some(x) = self.streams.get_mut(&id).and_then(|s| s.send.as_mut()) {
                         x.reset_pending = false;
+                    }
+                }
+            }
+            if let Some(limit) = blocked {
+                if put!(Frame::StreamDataBlocked { id, limit }, Sent::StreamDataBlocked(id)) {
+                    if let Some(x) = self.streams.get_mut(&id).and_then(|s| s.send.as_mut()) {
+                        x.blocked_at = Some(limit);
                     }
                 }
             }
@@ -3310,11 +3466,13 @@ impl Conn {
                 let Some(s) = self.streams.get_mut(&id) else { break };
                 let Some(send) = s.send.as_mut() else { break };
                 let Some((off, len, fin)) = send.next(l - 12, credit) else {
-                    // blocked by a limit: tell the peer once per limit
+                    // blocked by a limit: tell the peer once per limit (marked told only when the
+                    // frame went: else the next packet's control frames take it)
                     if send.pending_blocked() && send.blocked_at != Some(send.max) {
-                        send.blocked_at = Some(send.max);
                         let limit = send.max;
-                        put!(Frame::StreamDataBlocked { id, limit }, Sent::StreamDataBlocked(id));
+                        if put!(Frame::StreamDataBlocked { id, limit }, Sent::StreamDataBlocked(id)) {
+                            send.blocked_at = Some(limit);
+                        }
                     } else if credit == 0 && self.data_blocked_at != Some(self.tx_max_data) {
                         // in this packet (a packet with nothing else would not go, nor a timer
                         // bring it); what does not fit goes with the next

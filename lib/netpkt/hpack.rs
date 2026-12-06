@@ -55,7 +55,7 @@ impl Field {
 pub enum HpackError {
     /// the block ends inside a representation
     Truncated,
-    /// an integer of more than five bytes after its prefix
+    /// an integer of more than four bytes after its prefix (2^28 and more past it)
     Integer,
     /// an index 0, or past both tables
     Index,

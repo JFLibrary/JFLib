@@ -2062,6 +2062,9 @@ pub fn targets(seed_dir: &str) -> Vec<(&'static str, Vec<Vec<u8>>, Fun)> {
                 } else if let Ok(Decoded::Fields(f)) = dec.decode(i as u64 * 4, part) {
                     round_trip(&f);
                 }
+                // the table within the capacity the encoder set, that within ours (entries of a
+                // capacity gone down are evicted)
+                assert!(dec.table_used() <= dec.table_capacity() && dec.table_capacity() <= 4096, "QPACK: the table past its capacity");
                 let _ = dec.take_instructions();
             }
         })),
