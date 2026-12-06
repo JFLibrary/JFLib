@@ -632,7 +632,8 @@ SDP und ohne fremde Server), kein STUN nach RFC 8489.
   Adresse des Sockets, an 0.0.0.0 oder :: die Adressen der Schnittstellen (`Host::lan_addrs`, ohne Loopback und
   IPv6-Link-Local, höchstens vier). Eine Verbindung, die endet, geht nach ihrem letzten Ereignis (`link(id)` ist dann
   None); eine, die die App selbst beendet, fällt nicht auf das Rendezvous zurück. Eine direkte Verbindung behält die
-  Nutzlast aus `HostConfig::peer`, nur die weitergeleitete hält sich an den Raum aus dem INTRO. Eine WHOAMI, deren SEEN
+  Nutzlast aus `HostConfig::peer`, nur die weitergeleitete hält sich an den Raum aus dem INTRO (der Test schickt hinter
+  einem Rendezvous von 300 Bytes direkt 1000 Bytes in einem Paket, ohne Stücke). Eine WHOAMI, deren SEEN
   nicht in die Warteschlange passt, wird beantwortet, sobald sie Platz hat.
 - **Kontrollnachrichten** laufen über die bestehende, versiegelte Verbindung zum Server, als zuverlässige Nachrichten mit
   dem neuen Flag 2 an jedem Stück. Sie sind geordnet, wiederholt und unter der Staukontrolle, die App sieht sie nicht.

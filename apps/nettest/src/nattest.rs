@@ -932,7 +932,16 @@ fn review74c(c: &mut Ctx) {
         let met = w.run_until(5000, |w| host_up(w, h) && peer_of(w, g, true).is_some_and(|l| link_up(w, g, l)));
         let gid = w.events[h].iter().find_map(|e| if let HostEvent::Server(ServerEvent::Connected { id, .. }) = e { Some(*id) } else { None });
         let room = gid.and_then(|id| w.peers[h].2.server().and_then(|s| s.max_payload(id)));
-        c.check(met && room.is_some_and(|r| r > 1000), || format!("nat: direct behind a rendezvous of 300: met {}, the host sends the guest {:?} a packet", met, room));
+        // (and a message of 1000 bytes goes as one packet, not in pieces; CodeRabbit on #74)
+        let now = w.now;
+        let sent = gid.and_then(|id| w.peers[h].2.server().map(|s| s.send(id, &[7u8; 1000], now)));
+        w.flush();
+        let pl = peer_of(&w, g, true);
+        let got = w.run_until(1000, |w| w.events[g].iter().any(|e| matches!(e, HostEvent::Link { link, event: ClientEvent::Message { data, .. } } if Some(*link) == pl && data.len() == 1000 && data.iter().all(|&x| x == 7))));
+        let pieces = gid.and_then(|id| w.peers[h].2.server().and_then(|s| s.stats(id))).map(|st| st.fragmented);
+        c.check(met && room.is_some_and(|r| r > 1000) && sent.as_ref().is_some_and(|s| s.is_ok()) && got && pieces == Some(0), || {
+            format!("nat: direct behind a rendezvous of 300: met {}, the host sends the guest {:?} a packet, 1000 bytes sent {:?}, arrived {}, in pieces {:?}", met, room, sent, got, pieces)
+        });
     } else {
         c.check(false, || String::from("nat: rendezvous of 300: no intro"));
     }
