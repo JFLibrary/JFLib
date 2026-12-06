@@ -16,7 +16,9 @@
 //                                   anything else)
 //   tmp_suffix, ASIDE, aside_of     names in tmp/ (WebDAV, SFTP): the time before a random part;
 //                                   an old version moved aside while repo.json or a snapshot is
-//                                   replaced ("<file>.old.<suffix>") and whose object it is
+//                                   replaced ("<file>.old.<suffix>") and whose object it is;
+//   tmp_name, CLOCK                 what in tmp/ is a store's own (uploads, old versions aside,
+//                                   SFTP's clock probes): anything else there is left alone
 //
 // One layout for all stores: a folder repository copied to a bucket as it is (rclone, aws s3
 // sync) opens there, and back.  The lock is the exception: Folder's LOCK file is the file
@@ -85,6 +87,32 @@ pub(crate) fn io_err(location: &str, what: &str, e: netfs::Error) -> crate::CasE
 
 /// what follows the file's name in tmp/ for an old version moved aside ("repo.json.old.<time>")
 pub(crate) const ASIDE: &str = ".old.";
+
+/// the name of SFTP's probe of the server's clock in tmp/ ("clock.<suffix>")
+pub(crate) const CLOCK: &str = "clock";
+
+/// A file of tmp/ a store makes, as (the object's file name, whether an old version moved
+/// aside): an upload `<leaf>.<suffix>` or `<leaf>.old.<suffix>`, `leaf` an object's file name
+/// (repo.json, <pack>.pack, <pack>.idx, <id>.snap), or a probe of the clock `clock.<suffix>`
+/// (leaf CLOCK), the suffix tmp_suffix's (24 hex digits).  Anything else in tmp/ is not the
+/// store's: never removed, and a place that holds it is no place for a new repository.
+pub(crate) fn tmp_name(name: &str) -> Option<(&str, bool)> {
+    let (head, suffix) = name.rsplit_once('.')?;
+    if suffix.len() != 24 || !suffix.bytes().all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b)) {
+        return None;
+    }
+    if head == CLOCK {
+        return Some((head, false));
+    }
+    let (leaf, aside) = match head.strip_suffix(ASIDE.trim_end_matches('.')) {
+        Some(l) => (l, true),
+        None => (head, false),
+    };
+    let object = [(Kind::Config, ".json"), (Kind::Pack, ".pack"), (Kind::Index, ".idx"), (Kind::Snapshot, ".snap")]
+        .iter()
+        .any(|(k, end)| leaf.strip_suffix(end).is_some_and(|stem| object_path(*k, stem).is_ok_and(|p| p.rsplit('/').next() == Some(leaf))));
+    object.then_some((leaf, aside))
+}
 
 /// the object (kind, name) whose old version lies in tmp/ as `leaf` + ASIDE + ...
 pub(crate) fn aside_of(leaf: &str) -> Option<(Kind, String)> {

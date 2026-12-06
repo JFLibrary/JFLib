@@ -65,6 +65,9 @@ pub enum Fault {
     BadStatus,
     /// a PROPFIND: a property block with the status 403
     PropDenied,
+    /// a PROPFIND with Depth 1: its last member answered as the one before it (one name twice,
+    /// the other left out)
+    DupEntry,
     /// a MOVE: 500, nothing moved
     MoveFail,
     /// a MOVE that overwrites: the target removed, then the connection closes
@@ -126,7 +129,7 @@ impl Fault {
             Fault::DropPut | Fault::PutShort => op == Op::Put || op == Op::PutNoLock,
             Fault::Busy | Fault::Down => true,
             Fault::IgnoreRange | Fault::WrongRange => op == Op::Get && ranged,
-            Fault::CutXml | Fault::NoSize | Fault::NoTime | Fault::Outside | Fault::Deep | Fault::BadStatus | Fault::PropDenied => op == Op::Propfind,
+            Fault::CutXml | Fault::NoSize | Fault::NoTime | Fault::Outside | Fault::Deep | Fault::BadStatus | Fault::PropDenied | Fault::DupEntry => op == Op::Propfind,
             Fault::MoveFail | Fault::MoveCrash | Fault::MoveDone | Fault::MoveBusy | Fault::MovePass | Fault::MoveLost => op == Op::Move,
             Fault::DeleteLost | Fault::DeleteFailTmp | Fault::DeleteAccepted => op == Op::Delete,
             Fault::SelfUntyped | Fault::BadStatusCode | Fault::ForeignHref => op == Op::Propfind,
@@ -802,6 +805,10 @@ fn propfind(st: &Shared, s: &TcpStream, p: &str, h: &Headers, fault: Option<Faul
             }
             list.push((k.clone(), n.dir, n.data.len() as u64, n.mtime, etag(&n.data)));
         }
+    }
+    if fault == Some(Fault::DupEntry) && list.len() >= 3 {
+        let n = list.len();
+        list[n - 1] = list[n - 2].clone();
     }
     drop(nodes);
     let port = *st.port.lock();

@@ -161,15 +161,15 @@ fn locks(t: &mut T, srv: &SftpSrv) {
         srv.remove(&f);
     }
     // the lock lost while the holder tidies tmp/: it stops and leaves the rest
-    for n in ["a", "b"] {
-        let f = format!("{}/tmp/{}.pack.0011", p, n);
+    for n in ["aa", "bb"] {
+        let f = format!("{}/tmp/{}.pack.0000000000000001aaaaaaaa", p, n.repeat(32));
         srv.set_file(&f, b"x");
         srv.age(&f, 2 * 86_400);
     }
     if let Some(a) = store_of(srv, p, quick()) {
         srv.fault(Fault::RemoveLost);
         let g = a.with_lock_times(every).lock();
-        let left: Vec<String> = srv.files(&format!("{}/tmp", p)).into_iter().filter(|f| f.ends_with(".pack.0011")).collect();
+        let left: Vec<String> = srv.files(&format!("{}/tmp", p)).into_iter().filter(|f| f.ends_with(".pack.0000000000000001aaaaaaaa")).collect();
         t.check(&format!("sftp lock: tidying tmp/ stops once the lock is lost, and the lock is not handed out ({:?}, {:?})", g.as_ref().err(), left), matches!(g, Err(CasError::InUse)) && srv.faults_used() && left.len() == 2);
         drop(g);
     }
@@ -202,6 +202,21 @@ fn faults(t: &mut T, srv: &SftpSrv) {
     drop(made);
     srv.set_file("repos/notempty/index/x.idx", b"x");
     t.check("sftp faults: ... a place with something in index/: NotEmpty", matches!(Repo::create_in(ss(srv, "repos/notempty"), &opts(master, None, &signer)), Err(CasError::NotEmpty)));
+    // a file in tmp/ or locks/ the store does not make there is somebody's: NotEmpty, the file
+    // left (the lock's tidying would else take a tmp/ file two days old for a leftover)
+    let report = "repos/strangetmp/tmp/report.pdf";
+    srv.set_file(report, b"r");
+    srv.age(report, 2 * 86_400);
+    let r = Repo::create_in(ss(srv, "repos/strangetmp"), &opts(master, None, &signer));
+    t.check(&format!("sftp faults: ... a place with a file of its own in tmp/: NotEmpty, the file kept ({:?})", r.as_ref().err()), matches!(r, Err(CasError::NotEmpty)) && srv.file(report).is_some() && srv.file("repos/strangetmp/repo.json").is_none());
+    drop(r);
+    srv.set_file("repos/strangelocks/locks/notes.txt", b"n");
+    t.check("sftp faults: ... a file of its own in locks/: NotEmpty", matches!(Repo::create_in(ss(srv, "repos/strangelocks"), &opts(master, None, &signer)), Err(CasError::NotEmpty)));
+    srv.set_file("repos/crashedupload/tmp/repo.json.0000000000000001aaaaaaaa", b"x");
+    srv.set_file("repos/crashedupload/tmp/clock.0000000000000001aaaaaaaa", b"");
+    let r = Repo::create_in(ss(srv, "repos/crashedupload"), &opts(master, None, &signer));
+    t.check(&format!("sftp faults: ... an upload and a probe of the clock a crashed create left in tmp/ are no repository ({:?})", r.as_ref().err()), r.is_ok());
+    drop(r);
     srv.remove(&format!("{}/stray", p));
     let Ok(repo) = Repo::create_in(ss(srv, p), &opts(master, None, &signer)) else {
         t.check("sftp faults: create", false);
@@ -339,16 +354,28 @@ fn faults(t: &mut T, srv: &SftpSrv) {
     srv.set_extensions(true, true);
     // leftovers older than a day are swept by the next holder, old versions aside of objects
     // that are there at once
+    // that are there at once, a probe of the clock a crash left too; files of tmp/ the store does
+    // not make are left, however old
+    let old = format!("{}/tmp/{}.pack.0000000000000001aaaaaaaa", p, "01".repeat(32));
+    let young = format!("{}/tmp/{}.pack.0000000000000002bbbbbbbb", p, "02".repeat(32));
+    let probe = format!("{}/tmp/clock.0000000000000001aaaaaaaa", p);
+    let stranger = format!("{}/tmp/report.pdf", p);
+    let copy = format!("{}/tmp/repo.json.bak", p);
     srv.set_file(&format!("{}/tmp/f1.snap.old.0000000000000001aaaaaaaa", p), b"old");
-    srv.set_file(&format!("{}/tmp/old.pack.0011", p), b"old");
-    srv.age(&format!("{}/tmp/old.pack.0011", p), 2 * 86_400);
-    srv.set_file(&format!("{}/tmp/young.pack.0011", p), b"young");
+    for f in [&old, &probe, &stranger, &copy] {
+        srv.set_file(f, b"old");
+        srv.age(f, 2 * 86_400);
+    }
+    srv.set_file(&young, b"young");
     let Ok(repo) = Repo::open_in(ss(srv, p), Unlock::Master(&master)) else {
         t.check("sftp faults: reopen", false);
         return;
     };
     let left: Vec<String> = srv.files(&format!("{}/tmp", p));
-    t.check(&format!("sftp faults: leftovers in tmp/ older than a day swept, younger ones kept, old versions of objects in place removed ({:?})", left), left == [format!("{}/tmp/young.pack.0011", p)] && repo.immutable_days() == 10);
+    t.check(&format!("sftp faults: leftovers in tmp/ older than a day swept (an old probe of the clock too), younger ones kept, old versions of objects in place removed ({:?})", left), left.len() == 3 && left.contains(&young) && repo.immutable_days() == 10);
+    t.check("sftp faults: ... files of tmp/ the store does not make left alone, also two days old", left.contains(&stranger) && left.contains(&copy));
+    srv.remove(&stranger);
+    srv.remove(&copy);
     // garbage, then a gc whose listings keep breaking: it stops, nothing goes
     let mut w = repo.writer();
     let _ = put(&mut w, &r.bytes(200_000));

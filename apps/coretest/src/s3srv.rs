@@ -96,6 +96,8 @@ pub enum Fault {
     NoTruncated,
     /// a listing page: its last entry left out, KeyCount still counting it
     ShortCount,
+    /// a listing: an empty last page for another prefix (KeyCount 0)
+    OtherPrefix,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -125,7 +127,7 @@ impl Fault {
             Fault::No416Length => op == Op::Get && ranged,
             Fault::SlowDown | Fault::Down => true,
             Fault::IgnoreRange | Fault::WrongRange | Fault::ShortRange | Fault::Bad416 | Fault::EchoRange => op == Op::Get && ranged,
-            Fault::NoToken | Fault::SameToken | Fault::CutXml | Fault::Outside | Fault::NoTruncated | Fault::ShortCount => op == Op::List,
+            Fault::NoToken | Fault::SameToken | Fault::CutXml | Fault::Outside | Fault::NoTruncated | Fault::ShortCount | Fault::OtherPrefix => op == Op::List,
         }
     }
 }
@@ -636,6 +638,10 @@ fn list(st: &Shared, s: &TcpStream, bucket: &str, q: &[(String, String)], fault:
             entries.insert(0, first);
         }
     }
+    if fault == Some(Fault::OtherPrefix) {
+        entries.clear();
+        more = false;
+    }
     // (KeyCount as S3 counts: keys and common prefixes; the extra key of Outside counted too)
     let count = entries.len() + usize::from(fault == Some(Fault::Outside)) + usize::from(fault == Some(Fault::DeepPrefix) && delim.is_some());
     let count = if fault == Some(Fault::ShortCount) {
@@ -644,7 +650,7 @@ fn list(st: &Shared, s: &TcpStream, bucket: &str, q: &[(String, String)], fault:
     } else {
         count
     };
-    let mut x = format!("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<ListBucketResult xmlns=\"http://s3.amazonaws.com/doc/2006-03-01/\"><Name>{}</Name><Prefix>{}</Prefix><KeyCount>{}</KeyCount><MaxKeys>{}</MaxKeys>", esc(bucket), enc(prefix), count, max);
+    let mut x = format!("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<ListBucketResult xmlns=\"http://s3.amazonaws.com/doc/2006-03-01/\"><Name>{}</Name><Prefix>{}</Prefix><KeyCount>{}</KeyCount><MaxKeys>{}</MaxKeys>", esc(bucket), enc(if fault == Some(Fault::OtherPrefix) { "elsewhere/" } else { prefix }), count, max);
     if let Some(d) = delim {
         x.push_str(&format!("<Delimiter>{}</Delimiter>", enc(d)));
     }

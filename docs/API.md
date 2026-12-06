@@ -29063,8 +29063,9 @@ plat -- the platform layer: one module per OS with the same functions  [src/plat
   process: entry point (calls the app's jfgui_main), args(), arg_value(name), exit(code),
            std_start() (feature std: the start of a program with std, from its fn main),
            write_stdout / write_stderr, time_us(), boot_time_us() (the machine's sleep
-           counted; in the browser the page's clock: from the page's time origin, no promise
-           about sleep), sleep_ms(ms), date()
+           counted; on Android time_us where the kernel has no CLOCK_BOOTTIME, sleep not
+           counted then; in the browser the page's clock: from the page's time origin, no
+           promise about sleep), sleep_ms(ms), date()
   environment: env(name) (= getenv), setenv(name, Some / None), config_dir(), temp_dir(), cwd()
   folders: user_dir(DIR_DOCUMENTS ..) (desktop, documents, downloads, pictures, music,
            videos: Known Folders / XDG user dirs), log_dir()                  (dirs.rs)
@@ -39055,7 +39056,10 @@ REQUEST_UNSAVED: u32 = 22
 
 - **`fn boot_time_us() -> u64`**
   (Android) microseconds since boot, the time the device slept included (Bionic's
-  CLOCK_BOOTTIME; time_us's monotonic clock stands still in deep sleep)
+  CLOCK_BOOTTIME; time_us's monotonic clock stands still in deep sleep).  Where Bionic refuses
+  CLOCK_BOOTTIME (a kernel before 2.6.39, older than any Android this runs on) it is time_us,
+  and the sleep is not counted: a caller that needs the sleep in a limit of time keeps the
+  wall clock beside it (cas's lock does).
 
 - **`fn boot_time_us() -> u64`**
   (browser) the host's performance clock, as time_us: a page has no clock of the machine's sleep
@@ -58265,12 +58269,16 @@ and for WebDAV, on netio's HTTP client, and for SFTP over any netio::Stream (an 
              for MinIO, Ceph, Garage, R2 ...
   sigv4      AWS Signature Version 4 on the headers: Credentials, sign, its steps
   Error      what a call of this crate ends with (NotFound, Exists, Locked, Denied, Server,
-             Protocol, Http, Connection)
+             Protocol, Http, Connection, Stopped)
   Retry      how often an idempotent request is tried again after a transient failure (the
              connection, 500 / 502 / 503 / 504, 429, S3's SlowDown) and how long it waits;
-             the _if calls ask the caller before every second try (a write it may no longer
-             make, its lock lost meanwhile, is not made) -- except netio's own resend on a
-             pooled connection: such callers want a client without a pool
+             the _if calls ask the caller before every try, the first too (a write it may no
+             longer make, its lock lost meanwhile, is not made) -- except netio's own resend
+             on a pooled connection: such callers want a client without a pool.  A repeated
+             write is safe only without another writer of the same name: a put whose answer
+             was lost and is sent again replaces what another wrote meanwhile (Retry::NONE
+             and a client without a pool send every request once; its answer lost, what
+             happened is still not known)
   http_time  an HTTP date in the three forms a recipient reads (IMF-fixdate, RFC 850,
              asctime), every field in range
 
@@ -58301,6 +58309,7 @@ page without KeyCount, or one counting the keys alone, can leave entries out uns
     asked for, a length that does not match, XML that does not parse
   - `Http(HttpError)` -- the connection, TLS, the HTTP layer (netio's error)
   - `Connection(String)` -- a connection that is not HTTP broke (SFTP: the channel ended, a read timed out)
+  - `Stopped` -- the caller's `go` said no before the first try: nothing was sent
 
 - **`type Result<T> = core::result::Result<T, Error>`**
 
@@ -58344,6 +58353,7 @@ dav -- a WebDAV client (RFC 4918) on netio's HTTP client: files and folders belo
   Config::new(base, user, password)  Basic authentication when user is not empty: over https,
                                      or http to this machine (loopback, localhost); to another
                                      machine over http every request is refused unsent
+                                     (https by netio's own test: "HTTPS" set by hand is http)
   Dav::new(config, client) / .with_retry(Retry)
   dav.options() -> Caps              the classes of the DAV header (2: locks), the methods
   dav.get(path) -> Option<bytes>     dav.get_range(path, off, len)   dav.put(path, data)
@@ -58353,7 +58363,8 @@ dav -- a WebDAV client (RFC 4918) on netio's HTTP client: files and folders belo
                                      again (a MOVE done whose answer was lost would find its
                                      source gone); dav.retry() for a caller's own tries
   dav.delete(path) / delete_dir(path)   one that is not there is fine; a folder with all in it
-  dav.delete_if(path, go)            tried again only while go() says so
+  dav.delete_if(path, go)            sent only while go() says so (before every try, the
+                                     first too: Stopped)
   dav.list(dir) -> Listing           PROPFIND Depth 1: the members of a folder (name, folder or
                                      not, size, time, ETag) and the server's clock; NotFound
   dav.stat(path) -> Option<Entry>    PROPFIND Depth 0 ("dir/": a folder, asked with its '/')
@@ -58369,8 +58380,8 @@ end (servers answer the plain name of one with a redirect, which is not followed
 Answers are checked as netfs checks S3's: a body must come with its length, a range must be the
 one asked for; a PROPFIND's every entry must lie in the folder asked for and directly in it
 (a server that answers Depth 1 with deeper entries, or with entries elsewhere, is an error), a
-file without its size or time, an entry or a property block with an error status, an answer
-without the folder itself, or XML that does not parse are errors.  What no check can find: an
+file without its size or time, a name the answer gives twice, an entry or a property block with
+an error status, an answer without the folder itself, or XML that does not parse are errors.  What no check can find: an
 answer that leaves members out (Depth 1 says nothing of how many there are) -- a listing is as
 whole as the server makes it, and a caller that removes what it does not find (gc) relies on
 that.  The folder asked for must come back as a collection by its resourcetype (an href's '/'
@@ -58378,9 +58389,9 @@ is no proof); a status code must be three digits; an absolute href must name the
 server; a property block with 404 is a property the entry does not have (an error only where
 size or time of a file are among them).  A DELETE answered 202 (accepted, not done) counts once
 the file or folder is gone.  A lockdiscovery's time counts only for the lock's own token (or an
-only active lock that names none).  put_if, delete_if and refresh_if ask before every second
-try -- but a client with a connection pool sends an unanswered PUT or DELETE once more by itself
-(netio): a store whose writes check a lock wants a client without one.  The server's clock is the
+only active lock that names none).  put_if, delete_if and refresh_if ask before every try, the
+first too -- but a client with a connection pool sends an unanswered PUT or DELETE once more by
+itself (netio; never a LOCK): a store whose writes check a lock wants a client without one.  The server's clock is the
 Date of the answer.  Transient failures are tried again (Retry); LOCK and MOVE are the
 exceptions (a second try after a first that the server did carry out would find its own lock in
 the way, or the source of the move gone and its target there).  On servers with RFC 2518
@@ -58465,7 +58476,12 @@ top of this has to keep that in mind (cas::remote::DavStore does).
 - **`fn put(&self, path: &str, data: &[u8]) -> Result<()>`**
   store a file (its folder must be there)
 - **`fn put_if(&self, path: &str, data: &[u8], go: &dyn Fn() -> bool) -> Result<()>`**
-  put, asking `go` before every try after the first (as delete_if)
+  put, asking `go` before every try, the first too: a write the caller may no longer make
+  (cas: its lock lost meanwhile) is not sent (Stopped) or not tried again (the failure
+  before is the answer).  Not asked: a client with a connection pool sends a request once
+  more by itself when a kept connection turns out closed before any answer (netio, PUT
+  among them), so a caller that must not have a write repeated after its check gives the
+  server a client without a pool, as Client::new is.
 - **`fn mkcol(&self, path: &str) -> Result<bool>`**
   make a folder (its parent must be there) -> false when the server says it is there already
   (405; some answer 201 again, rclone serve webdav 1.76 among them: true is no proof it was new)
@@ -58476,8 +58492,10 @@ top of this has to keep that in mind (cas::remote::DavStore does).
 - **`fn delete(&self, path: &str) -> Result<()>`**
   remove a file; one that is not there is fine
 - **`fn delete_if(&self, path: &str, go: &dyn Fn() -> bool) -> Result<()>`**
-  delete, asking `go` before every try after the first: a removal the caller may no longer
-  make (cas: its lock lost meanwhile) is not tried again, and the failure before is the answer
+  delete, asking `go` before every try, the first too: a removal the caller may no longer
+  make (cas: its lock lost meanwhile) is not sent (Stopped) or not tried again (the failure
+  before is the answer).  Not asked: netio's own resend on a pooled connection, DELETE
+  among them (as put_if: a client without a pool where that matters).
 - **`fn delete_dir(&self, path: &str) -> Result<()>`**
   remove a folder with everything in it; one that is not there is fine
 - **`fn list(&self, dir: &str) -> Result<Listing>`**
@@ -58494,8 +58512,10 @@ top of this has to keep that in mind (cas::remote::DavStore does).
   renew a lock for `timeout_s` -> the time the server granted now; None when it no longer
   has the lock
 - **`fn refresh_if(&self, path: &str, token: &str, timeout_s: u32, go: &dyn Fn() -> bool) -> Result<Option<Lock>>`**
-  refresh, asking `go` before every try after the first (a holder whose time is up does
-  not renew the server's lock for another timeout)
+  refresh, asking `go` before every try, the first too (a holder whose time is up does not
+  renew the server's lock for another timeout: Stopped).  netio does not send a LOCK again
+  by itself on a pooled connection (it is not among the methods netio takes for
+  idempotent), so here `go` is asked before every request that goes out.
 - **`fn unlock(&self, path: &str, token: &str) -> Result<()>`**
   give a lock up (one the server no longer has is fine)
 
@@ -58517,8 +58537,9 @@ R2, rclone serve s3, ...), signed with SigV4
   bucket.put(key, data)                      one PUT; the body's SHA-256 is signed, so a body
                                              cut short on the way is refused by the server
   bucket.delete(key)                         a key that is not there is fine
-  put_if / delete_if(.., go)                 tried again only while go() says so (a caller
-                                             whose lock was lost meanwhile stops)
+  put_if / delete_if(.., go)                 sent only while go() says so, asked before every
+                                             try, the first too (a caller whose lock was lost
+                                             meanwhile stops: Stopped)
   bucket.list(prefix, delimiter) -> Listing  ListObjectsV2, every page: objects (key, size,
                                              time, ETag), common prefixes, the server's clock
 
@@ -58530,7 +58551,8 @@ Answers are checked: a GET body must have its length (Content-Length or chunked,
 to the end of the connection"), a 206 must carry the Content-Range asked for (shorter only
 where the object's length it names ends), a 416 that names a length must name one the range
 starts after, a 200 to a ranged GET (a server that ignores Range) is cut here; a listing's
-page must come with its length, its every key must start with the prefix (and hold no
+page must come with its length, name the prefix asked for where it names one (decoded as its
+keys), its every key must start with the prefix (and hold no
 delimiter beyond it), IsTruncated must be there, a KeyCount must match the entries, a
 truncated page must name a continuation token that no page before named -- anything else is
 Error::Protocol.  What no check can find: a page -- any, not only the last -- that leaves keys
@@ -58543,7 +58565,9 @@ lists) and are decoded once where the server says it encoded them; a key or pref
 names twice -- on a page or across pages -- is an error (it stands in for one left out).  A DELETE answered 202 (accepted, not
 done) counts once a HEAD finds the object gone.  Signed requests go over https, or plain http
 to this machine; to another machine only with Config::plain_http (the access key, a session
-token and the objects would go in the clear -- SigV4 keeps only the secret key).  404 is NotFound for
+token and the objects would go in the clear -- SigV4 keeps only the secret key) -- judged by
+the URL that is sent: its host (a bucket's name before a loopback endpoint is another host)
+and TLS by netio's own test (the scheme "https"; an "HTTPS" set by hand is plain).  404 is NotFound for
 objects where the server names the key missing (NoSuchKey); NoSuchBucket, or a 404 that says
 nothing readable, is an error (a bucket that is gone is not an empty one; a HEAD has no body to
 say which, so a 404 to it is asked again with a GET).  Config::aws keeps to S3's bucket names (a
@@ -58618,16 +58642,19 @@ GET, HEAD, PUT of the same bytes, DELETE).
 - **`fn put(&self, key: &str, data: &[u8]) -> Result<()>`**
   store an object (replacing one of the same key)
 - **`fn put_if(&self, key: &str, data: &[u8], go: &dyn Fn() -> bool) -> Result<()>`**
-  put, asking `go` before every try after the first: a write the caller may no longer make
-  (cas: its lock lost meanwhile) is not tried again, and the failure before is the answer.
-  (A client with a connection pool sends a request once more by itself, at once, when a
-  kept connection turns out closed before any answer -- netio's rule for idempotent
-  requests, PUT and DELETE among them: a caller that must not have a write repeated after
-  its check gives the bucket a client without a pool, as Client::new is.)
+  put, asking `go` before every try, the first too (after the body's hash): a write the
+  caller may no longer make (cas: its lock lost meanwhile) is not sent (Stopped) or not
+  tried again (the failure before is the answer).  Not asked: a client with a connection
+  pool sends a request once more by itself, at once, when a kept connection turns out
+  closed before any answer -- netio's rule for idempotent requests, PUT and DELETE among
+  them -- so a caller that must not have a write repeated after its check gives the bucket
+  a client without a pool, as Client::new is.
 - **`fn delete(&self, key: &str) -> Result<()>`**
   remove an object; one that is not there is fine
 - **`fn delete_if(&self, key: &str, go: &dyn Fn() -> bool) -> Result<()>`**
-  delete, asking `go` before every try after the first (as put_if)
+  delete, asking `go` before every try, the first too: a removal the caller may no longer
+  make is not sent (Stopped) or not tried again.  Not asked: netio's own resend on a pooled
+  connection (as put_if: a client without a pool where that matters)
 - **`fn list(&self, prefix: &str, delimiter: Option<&str>) -> Result<Listing>`**
   every object whose key starts with `prefix`; with a delimiter ("/") only those with no
   delimiter after the prefix, the others as common prefixes
@@ -58719,8 +58746,8 @@ lost), it would find its source gone (NotFound), so it is the caller's to try ag
   was synced (fsync@openssh.com asked for and offered).  Its size afterwards must be the
   bytes written, and CLOSE must succeed.
 - **`fn write_file_if(&self, path: &str, data: &[u8], how: Write, go: &dyn Fn() -> bool) -> Result<bool>`**
-  write_file, asking `go` before it is tried again after a broken connection (a renewal of a
-  lock object: not after lost_ms)
+  write_file, asking `go` before every try, the first too (Stopped), and before it is tried
+  again after a broken connection (a renewal of a lock object: not after lost_ms)
 - **`fn list(&self, dir: &str) -> Result<Vec<Name>>`**
   the entries of a folder, without "." and ".."; NotFound when it is not there
 - **`fn mkdir(&self, path: &str) -> Result<bool>`**
@@ -58728,9 +58755,9 @@ lost), it would find its source gone (NotFound), so it is the caller's to try ag
 - **`fn remove(&self, path: &str) -> Result<()>`**
   remove a file; one that is not there is fine
 - **`fn remove_if(&self, path: &str, go: &dyn Fn() -> bool) -> Result<()>`**
-  remove, asking `go` before it is tried again after a broken connection: a removal the
-  caller may no longer make (cas: its lock lost meanwhile) is not tried again, and the
-  failure is the answer
+  remove, asking `go` before every try, the first too: a removal the caller may no longer
+  make (cas: its lock lost meanwhile) is not sent (Stopped) or not tried again after a
+  broken connection (the failure is the answer)
 - **`fn rmdir(&self, path: &str) -> Result<()>`**
   remove an empty folder; one that is not there is fine
 - **`fn rename(&self, from: &str, to: &str, replace: bool) -> Result<()>`**
@@ -59432,7 +59459,9 @@ on netfs's clients
                                   anything else)
   tmp_suffix, ASIDE, aside_of     names in tmp/ (WebDAV, SFTP): the time before a random part;
                                   an old version moved aside while repo.json or a snapshot is
-                                  replaced ("<file>.old.<suffix>") and whose object it is
+                                  replaced ("<file>.old.<suffix>") and whose object it is;
+  tmp_name, CLOCK                 what in tmp/ is a store's own (uploads, old versions aside,
+                                  SFTP's clock probes): anything else there is left alone
 
 One layout for all stores: a folder repository copied to a bucket as it is (rclone, aws s3
 sync) opens there, and back.  The lock is the exception: Folder's LOCK file is the file
@@ -59498,8 +59527,9 @@ renewal granted for less than that, holds no lock (DavLock::Objects takes lock o
 holder of a repository must take it the same way (the server's lock and lock objects do not
 see each other); Auto does on the same server, and mixing them is the operator's to avoid.
 Taking the lock, the store puts back what was moved aside and is missing, removes what was
-moved aside of an object that is there, and removes other files of tmp/ older than a day (what
-a crash left) -- each removal asking the lock first, stopping once it is lost (and then no lock
+moved aside of an object that is there, and removes uploads in tmp/ older than a day (what a
+crash left; a file of tmp/ the store does not make -- tmp_name -- is never removed) -- each
+removal asking the lock first, stopping once it is lost (and then no lock
 is handed out).  Every removal asks the write's lock before its first try and its tries again;
 one the server only accepted (202) counts once the file is gone.  The upload to tmp/ goes, and is
 tried again, only under the write's lock too; a renewal of the server's lock is tried again
@@ -59507,8 +59537,9 @@ only within lost_ms.  Two puts or deletes of repo.json or a snapshot through one
 interleave (one waits for the other from its first look at the place).  A replacement removes older
 versions still aside before it moves the one in place aside (where they cannot go, it stops);
 get_range of repo.json and snapshots sees what get sees.  init takes a place with nothing but
-the repository's own folders (empty but for locks/ and tmp/) and LOCK for one a create that
-crashed left.  Listings: PROPFIND with
+the repository's own folders (empty but for lock objects in locks/ and the store's own files
+in tmp/) and LOCK for one a create that crashed left; anything else there is somebody's
+(NotEmpty).  A folder that is there but refuses MKCOL is asked for with its '/'.  Listings: PROPFIND with
 Depth 1, checked by netfs; one that fails is an error, never a part (gc).  A folder that is not
 there has no objects, as in Folder.
 ```
@@ -59590,8 +59621,11 @@ of the store is InUse.  A write that comes after check_ms without a renewal rene
 itself (a process that was suspended finds out before it writes, not at the thread's next
 turn).  The time since the last renewal is the largest of three clocks' (Stamp): the
 monotonic clock (stands still while the machine sleeps on Linux and Android), the clock since
-boot (plat::boot_time_us: counts the sleep and is never set back) and the wall clock (goes on,
-but may be set back); a clock that runs ahead only makes the holder renew sooner or give up.
+boot (plat::boot_time_us: counts the sleep and is never set back -- but on an Android kernel
+without CLOCK_BOOTTIME it is the monotonic clock, and in the browser the page's) and the wall
+clock (goes on, but may be set back: where the clock since boot does not count the sleep, a
+sleep with the wall clock set back meanwhile goes uncounted); a clock that runs ahead only
+makes the holder renew sooner or give up.
 A lock whose taking itself took lost_ms (a slow LOCK or listing) is given up, not handed out.
 A renewal that comes back after its lock was given up (and another taken by the same state)
 changes nothing of the new one: each lock taken has its own generation, and a guard that is
@@ -59817,14 +59851,16 @@ rename survives a crash of the server as far as its file system keeps it.
 
 The lock: lock objects under locks/ (remote::lock), each written whole again to renew it.  SFTP
 tells no time of the server's: its clock is the modification time of a small file written to
-tmp/ for each listing of the locks (and removed again), so the times compared are the server's
+tmp/ for each listing of the locks (tmp/clock.<suffix>, removed again), so the times compared are the server's
 file system's on both sides; it is asked before the lock objects are listed (a slow listing
 makes nothing older).  Taking the lock, the store puts back what was moved aside and is
-missing, removes what was moved aside of an object that is there, and removes other files of
-tmp/ older than a day -- each removal asking the lock first, stopping once it is lost (and
-then no lock is handed out).  As in DavStore, every removal asks the write's lock before its
+missing, removes what was moved aside of an object that is there, and removes uploads and
+probes of the clock in tmp/ older than a day (a file of tmp/ the store does not make --
+remote::tmp_name -- is never removed) -- each removal asking the lock first, stopping once it
+is lost (and then no lock is handed out).  As in DavStore, every removal asks the write's lock before its
 first try, a replacement removes older versions aside first, get_range of repo.json and
-snapshots sees what get sees, and init takes a crashed create's leftovers for no repository;
+snapshots sees what get sees, and init takes a crashed create's leftovers for no repository
+(anything else in locks/ or tmp/ is somebody's: NotEmpty);
 the upload to tmp/ goes, and is tried again, only under the write's lock, and puts and deletes
 of repo.json and snapshots through one store never interleave.  Deletes are tried again only while the lock is held.  Listings are
 READDIR to the end; one that breaks off is an error, never a part (gc).  A folder that is not

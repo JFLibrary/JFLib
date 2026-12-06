@@ -63,6 +63,9 @@ pub enum Fault {
     /// an OPENDIR of a locks/ folder: the server's clock jumps an hour ahead (a listing that took
     /// that long)
     ClockJumpLocks,
+    /// an OPENDIR: its last entry answered as the one before it (one name twice, the other left
+    /// out)
+    DupEntry,
 }
 
 struct Node {
@@ -430,6 +433,10 @@ fn answer(st: &Shared, handles: &mut BTreeMap<Vec<u8>, Open>, next: &mut u32, re
                 entries.push(Name { name: String::from(rest), long: String::from(rest), attrs: attrs(n) });
             }
             drop(nodes);
+            if entries.len() >= 3 && fault_for(st, &[Fault::DupEntry]).is_some() {
+                let n = entries.len();
+                entries[n - 1] = entries[n - 2].clone();
+            }
             new_handle(Open::Dir { entries, done: false }, handles)
         }
         Request::Readdir(handle) => {

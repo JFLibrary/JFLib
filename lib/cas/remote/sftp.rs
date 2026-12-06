@@ -26,14 +26,16 @@
 //
 // The lock: lock objects under locks/ (remote::lock), each written whole again to renew it.  SFTP
 // tells no time of the server's: its clock is the modification time of a small file written to
-// tmp/ for each listing of the locks (and removed again), so the times compared are the server's
+// tmp/ for each listing of the locks (tmp/clock.<suffix>, removed again), so the times compared are the server's
 // file system's on both sides; it is asked before the lock objects are listed (a slow listing
 // makes nothing older).  Taking the lock, the store puts back what was moved aside and is
-// missing, removes what was moved aside of an object that is there, and removes other files of
-// tmp/ older than a day -- each removal asking the lock first, stopping once it is lost (and
-// then no lock is handed out).  As in DavStore, every removal asks the write's lock before its
+// missing, removes what was moved aside of an object that is there, and removes uploads and
+// probes of the clock in tmp/ older than a day (a file of tmp/ the store does not make --
+// remote::tmp_name -- is never removed) -- each removal asking the lock first, stopping once it
+// is lost (and then no lock is handed out).  As in DavStore, every removal asks the write's lock before its
 // first try, a replacement removes older versions aside first, get_range of repo.json and
-// snapshots sees what get sees, and init takes a crashed create's leftovers for no repository;
+// snapshots sees what get sees, and init takes a crashed create's leftovers for no repository
+// (anything else in locks/ or tmp/ is somebody's: NotEmpty);
 // the upload to tmp/ goes, and is tried again, only under the write's lock, and puts and deletes
 // of repo.json and snapshots through one store never interleave.  Deletes are tried again only while the lock is held.  Listings are
 // READDIR to the end; one that breaks off is an error, never a part (gc).  A folder that is not
@@ -48,7 +50,7 @@ use netfs::sftp::{Sftp, Write};
 use plat::sync::Mutex;
 
 use super::lock::{self, LockRoom, LockState, LockTimes, Ticket};
-use super::{aside_of, io_err, name_at, object_path, ASIDE};
+use super::{aside_of, io_err, name_at, object_path, tmp_name, ASIDE, CLOCK};
 use crate::store::{Kind, Store, StoreLock};
 use crate::{CasError, CasResult};
 
@@ -123,7 +125,7 @@ impl Inner {
     // the server's clock: the modification time of a file written now
     fn clock(&self) -> CasResult<i64> {
         self.folder("tmp")?;
-        let probe = self.at(&format!("tmp/clock.{}", crypto::hex(&plat::random_bytes::<6>())));
+        let probe = self.at(&format!("tmp/{}.{}", CLOCK, super::tmp_suffix()));
         self.sftp.write_file(&probe, b"", Write { exclusive: true, fsync: false }).map_err(|e| self.err("cannot ask the clock of", e))?;
         let t = self.sftp.stat(&probe);
         let _ = self.sftp.remove(&probe);
@@ -215,8 +217,7 @@ impl SftpStore {
 
     // the old versions of `leaf` moved aside in tmp/ (their names), newest first
     fn aside(&self, leaf: &str) -> CasResult<Vec<String>> {
-        let start = format!("{}{}", leaf, ASIDE);
-        Ok(self.tmp_files()?.into_iter().filter(|(n, _, _)| n.starts_with(&start)).map(|(n, _, _)| n).collect())
+        Ok(self.tmp_files()?.into_iter().filter(|(n, _, _)| tmp_name(n) == Some((leaf, true))).map(|(n, _, _)| n).collect())
     }
 
     // rename `from` onto `to` (a file of `size` bytes; `replace`: posix-rename), the lock asked
@@ -243,8 +244,9 @@ impl SftpStore {
     }
 
     // Once the lock is held: an old version moved aside whose object is missing goes back in
-    // place (the newest), the others of an object that is there go; other files of tmp/ go once
-    // they are a day old (what a crash left).
+    // place (the newest), the others of an object that is there go; uploads and probes of the
+    // clock go once they are a day old (what a crash left).  Files of tmp/ this store does not
+    // make (tmp_name) are left alone.
     fn tidy_tmp(&self) {
         let i = &self.inner;
         let Ok(files) = self.tmp_files() else { return };
@@ -256,11 +258,15 @@ impl SftpStore {
         let mut done: BTreeMap<String, bool> = BTreeMap::new();
         for (name, size, t) in &files {
             let path = i.at(&format!("tmp/{}", name));
-            let Some((leaf, _)) = name.split_once(ASIDE) else {
-                if now.is_some_and(|n| *t != 0 && n.saturating_sub(*t) >= TMP_STALE_S) && !remove(&path) {
-                    return;
+            let leaf = match tmp_name(name) {
+                None => continue,
+                Some((_, false)) => {
+                    if now.is_some_and(|n| *t != 0 && n.saturating_sub(*t) >= TMP_STALE_S) && !remove(&path) {
+                        return;
+                    }
+                    continue;
                 }
-                continue;
+                Some((leaf, true)) => leaf,
             };
             let Some(key) = aside_of(leaf).and_then(|(kind, n)| self.key(kind, &n).ok()) else { continue };
             let go = match done.get(leaf) {
@@ -297,7 +303,7 @@ impl SftpStore {
             }
         }
         for (n, size, _) in files {
-            let Some((leaf, _)) = n.split_once(ASIDE) else { continue };
+            let Some((leaf, true)) = tmp_name(&n) else { continue };
             if let Some((k, id)) = aside_of(leaf) {
                 if k == kind && !out.iter().any(|(m, _)| *m == id) {
                     out.push((id, size));
@@ -321,8 +327,9 @@ impl SftpStore {
     }
 }
 
-/// the folders of a repository's place: a place with nothing but these (empty but for locks/
-/// and tmp/) is one a create that crashed left -- no repository
+/// the folders of a repository's place: a place with nothing but these (data/, index/ and
+/// snapshots/ empty, lock objects in locks/, the store's own files in tmp/) is one a create that
+/// crashed left -- no repository; anything else there is somebody's
 const OWN_DIRS: [&str; 5] = ["data", "index", "snapshots", "locks", "tmp"];
 
 impl Store for SftpStore {
@@ -336,7 +343,15 @@ impl Store for SftpStore {
         // no repository: the lock decides about a holder still there)
         for e in i.entries("")? {
             let own = e.attrs.is_dir() && OWN_DIRS.contains(&e.name.as_str());
-            if !own || (["data", "index", "snapshots"].contains(&e.name.as_str()) && !i.entries(&e.name)?.is_empty()) {
+            if !own {
+                return Err(CasError::NotEmpty);
+            }
+            let ours: fn(&netfs::sftp::proto::Name) -> bool = match e.name.as_str() {
+                "locks" => |f| f.attrs.is_file() && f.name.strip_suffix(".lock").is_some_and(lock::lock_name_ok),
+                "tmp" => |f| f.attrs.is_file() && tmp_name(&f.name).is_some(),
+                _ => |_| false,
+            };
+            if !i.entries(&e.name)?.iter().all(ours) {
                 return Err(CasError::NotEmpty);
             }
         }

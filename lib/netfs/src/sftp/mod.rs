@@ -350,8 +350,12 @@ impl Sftp {
     }
 
     // `again`: whether an operation cut off by a broken connection is tried again in a new
-    // session (not for one that is not idempotent: rename), each time after `go` says so
+    // session (not for one that is not idempotent: rename), each try, the first too, after `go`
+    // says so (Stopped before the first)
     fn op_with<T>(&self, again: bool, go: &dyn Fn() -> bool, mut f: impl FnMut(&mut Session) -> Result<T>) -> Result<T> {
+        if !go() {
+            return Err(Error::Stopped);
+        }
         let mut tries = 0;
         loop {
             tries += 1;
@@ -473,8 +477,8 @@ impl Sftp {
         self.write_file_if(path, data, how, &|| true)
     }
 
-    /// write_file, asking `go` before it is tried again after a broken connection (a renewal of a
-    /// lock object: not after lost_ms)
+    /// write_file, asking `go` before every try, the first too (Stopped), and before it is tried
+    /// again after a broken connection (a renewal of a lock object: not after lost_ms)
     pub fn write_file_if(&self, path: &str, data: &[u8], how: Write, go: &dyn Fn() -> bool) -> Result<bool> {
         self.op_with(true, go, |s| {
             let flags = open::WRITE | open::CREAT | open::TRUNC | if how.exclusive { open::EXCL } else { 0 };
@@ -511,6 +515,8 @@ impl Sftp {
                 r => return status_ok(r).and_then(|_| protocol("SFTP: OPENDIR without a handle")),
             };
             let mut out: Vec<Name> = Vec::new();
+            // (a name given twice stands in for one left out)
+            let mut names: BTreeSet<String> = BTreeSet::new();
             loop {
                 match s.call(Request::Readdir(h.clone()))? {
                     Reply::Name(list) => {
@@ -520,6 +526,9 @@ impl Sftp {
                             }
                             if n.name.is_empty() || n.name.contains('/') {
                                 return protocol("SFTP: a folder entry with no name or a '/'");
+                            }
+                            if !names.insert(n.name.clone()) {
+                                return Err(Error::Protocol(format!("SFTP: the folder entry {:?} named twice", n.name)));
                             }
                             out.push(n);
                         }
@@ -559,9 +568,9 @@ impl Sftp {
         self.remove_if(path, &|| true)
     }
 
-    /// remove, asking `go` before it is tried again after a broken connection: a removal the
-    /// caller may no longer make (cas: its lock lost meanwhile) is not tried again, and the
-    /// failure is the answer
+    /// remove, asking `go` before every try, the first too: a removal the caller may no longer
+    /// make (cas: its lock lost meanwhile) is not sent (Stopped) or not tried again after a
+    /// broken connection (the failure is the answer)
     pub fn remove_if(&self, path: &str, go: &dyn Fn() -> bool) -> Result<()> {
         self.op_with(true, go, |s| match status_ok(s.call(Request::Remove(String::from(path)))?) {
             Err(Error::NotFound) => Ok(()),

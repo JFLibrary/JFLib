@@ -717,6 +717,20 @@ fn locks(t: &mut T, srv: &S3Srv) {
     srv.set_page(1000);
     t.check(&format!("lock: locks listed in pages, the second an hour later: the fresh one on the first page keeps out ({:?})", g.as_ref().err()), matches!(g, Err(CasError::InUse)) && srv.object(&other).is_some());
     drop(g);
+    // a broken listing that names a stale lock on two pages, in place of the fresh one it leaves
+    // out (each page alone is fine): an error, no lock beside the fresh one it did not list
+    srv.set_object(&other, b"{}");
+    srv.age(&other, 1900);
+    srv.set_object(&other2, b"{}");
+    srv.set_page(1);
+    srv.set_fault_prefix(Some(&format!("{}/locks/", p)));
+    srv.sticky(Fault::DupLater);
+    let g = s3(srv, p).lock();
+    srv.clear();
+    srv.set_fault_prefix(None);
+    srv.set_page(1000);
+    t.check(&format!("lock: a listing that names a stale lock on two pages and leaves a fresh one out: an error, no lock ({:?})", g.as_ref().err()), matches!(g, Err(CasError::Io(_))) && lock_keys(srv, p).len() == 2);
+    drop(g);
     srv.remove(&other);
     srv.remove(&other2);
     // a PUT answered 503 while the caller gives its lock up: not tried again (under no lock, or
@@ -863,6 +877,19 @@ struct Wrapped {
     inner: S3Store,
     skip_init: bool,
     lose_cfg_answer: Arc<AtomicBool>,
+    // (a write of repo.json whose answer is lost waits while `hold_cfg`, `in_cfg` set)
+    hold_cfg: Arc<AtomicBool>,
+    in_cfg: Arc<AtomicBool>,
+    // (a delete of a snapshot waits while `hold_delete`, `in_delete` set)
+    hold_delete: Arc<AtomicBool>,
+    in_delete: Arc<AtomicBool>,
+}
+
+impl Wrapped {
+    fn new(inner: S3Store, skip_init: bool) -> Wrapped {
+        let f = || Arc::new(AtomicBool::new(false));
+        Wrapped { inner, skip_init, lose_cfg_answer: f(), hold_cfg: f(), in_cfg: f(), hold_delete: f(), in_delete: f() }
+    }
 }
 
 impl Store for Wrapped {
@@ -884,11 +911,21 @@ impl Store for Wrapped {
     fn put(&self, kind: Kind, name: &str, data: &[u8]) -> CasResult<()> {
         let r = self.inner.put(kind, name, data);
         if r.is_ok() && kind == Kind::Config && self.lose_cfg_answer.swap(false, Ordering::SeqCst) {
+            self.in_cfg.store(true, Ordering::SeqCst);
+            while self.hold_cfg.load(Ordering::SeqCst) {
+                plat::sleep_ms(5);
+            }
             return Err(CasError::Io(String::from("the answer was lost")));
         }
         r
     }
     fn delete(&self, kind: Kind, name: &str) -> CasResult<()> {
+        if kind == Kind::Snapshot && self.hold_delete.load(Ordering::SeqCst) {
+            self.in_delete.store(true, Ordering::SeqCst);
+            while self.hold_delete.load(Ordering::SeqCst) {
+                plat::sleep_ms(5);
+            }
+        }
         self.inner.delete(kind, name)
     }
     fn list(&self, kind: Kind) -> CasResult<Vec<(String, u64)>> {
@@ -922,7 +959,7 @@ fn faults(t: &mut T, srv: &S3Srv) {
     let pr = "repos/racecreate";
     drop(Repo::create_in(s3(srv, pr), &opts(master, None, &signer)));
     let before = srv.object(&format!("{}/repo.json", pr));
-    let second = Repo::create_in(Wrapped { inner: s3(srv, pr), skip_init: true, lose_cfg_answer: Arc::new(AtomicBool::new(false)) }, &opts(master, None, &signer));
+    let second = Repo::create_in(Wrapped::new(s3(srv, pr), true), &opts(master, None, &signer));
     t.check(&format!("s3 faults: a second create that saw the place empty: NotEmpty under the lock, repo.json kept ({:?})", second.as_ref().err()), before.is_some() && matches!(second, Err(CasError::NotEmpty)) && srv.object(&format!("{}/repo.json", pr)) == before);
     drop(second);
     let mut r = Rng(31);
@@ -963,8 +1000,9 @@ fn faults(t: &mut T, srv: &S3Srv) {
     drop(repo);
     // a change of repo.json whose write went through but reported an error (its answer lost):
     // the next change builds on what is stored, not on the state in memory, and keeps it
-    let lose = Arc::new(AtomicBool::new(false));
-    if let Ok(repo) = Repo::open_in(Wrapped { inner: s3(srv, p), skip_init: false, lose_cfg_answer: lose.clone() }, Unlock::Master(&master)) {
+    let w = Wrapped::new(s3(srv, p), false);
+    let lose = w.lose_cfg_answer.clone();
+    if let Ok(repo) = Repo::open_in(w, Unlock::Master(&master)) {
         lose.store(true, Ordering::SeqCst);
         let first = repo.set_immutable_days(30);
         // (a deletion right after goes by what is stored: 30 days, not the 0 in memory)
@@ -979,4 +1017,65 @@ fn faults(t: &mut T, srv: &S3Srv) {
     } else {
         t.check("s3 faults: reopen through the wrapper", false);
     }
+    retention_race(t, srv, &signer, master);
+}
+
+// A deletion that starts while a change of repo.json is on its way (a raise of the retention
+// that goes through, its answer lost): it waits for the change and goes by what is stored, never
+// by the 0 days in memory it would have read before the change reported its error.
+fn retention_race(t: &mut T, srv: &S3Srv, signer: &Keypair, master: [u8; 32]) {
+    let p = "repos/cfgrace";
+    let made = Repo::create_in(s3(srv, p), &opts(master, None, signer)).is_ok_and(|r| r.save_snapshot(&snap("r1", alloc::vec![], 0), signer).is_ok());
+    let w = Wrapped::new(s3(srv, p), false);
+    let (lose, hold, inside) = (w.lose_cfg_answer.clone(), w.hold_cfg.clone(), w.in_cfg.clone());
+    let (hold_d, in_d) = (w.hold_delete.clone(), w.in_delete.clone());
+    let Ok(repo) = Repo::open_in(w, Unlock::Master(&master)).map(Arc::new) else {
+        t.check("s3 faults: retention race: open through the wrapper", false);
+        return;
+    };
+    lose.store(true, Ordering::SeqCst);
+    hold.store(true, Ordering::SeqCst);
+    let raised: Arc<Mutex<Option<CasResult<()>>>> = Arc::new(Mutex::new(None));
+    let deleted: Arc<Mutex<Option<CasResult<()>>>> = Arc::new(Mutex::new(None));
+    let (r1, out1) = (repo.clone(), raised.clone());
+    let raise = plat::thread_spawn(256 * 1024, Box::new(move || *out1.lock() = Some(r1.set_immutable_days(30))));
+    // (repo.json with 30 days is stored, the answer not yet back)
+    let stored = until(&inside);
+    let (r2, out2) = (repo.clone(), deleted.clone());
+    let delete = plat::thread_spawn(256 * 1024, Box::new(move || *out2.lock() = Some(r2.delete_snapshot("r1", 1_800_000_000 + 86_400))));
+    // (the deletion has started: it waits for the lock of repo.json the raise holds)
+    plat::sleep_ms(300);
+    hold.store(false, Ordering::SeqCst);
+    let started = raise.is_some() && delete.is_some();
+    for th in [raise, delete].into_iter().flatten() {
+        th.join();
+    }
+    let raised = raised.lock().take();
+    let deleted = deleted.lock().take();
+    t.check(&format!("s3 faults: a deletion while a raise of the retention is on its way (its answer lost) goes by the stored 30 days ({:?}, {:?})", raised, deleted), made && stored && started && matches!(raised, Some(Err(_))) && matches!(deleted, Some(Err(CasError::Immutable(_)))));
+    t.check("s3 faults: ... the snapshot is kept", repo.snapshot_ids().iter().any(|s| s == "r1"));
+    // the other way round: a raise that comes while a deletion it would forbid is on its way
+    // waits until the snapshot is deleted (the deletion went by the days before, and so does
+    // what is stored when it ends: no repo.json of 60 days beside a deletion of 30)
+    let deletable = repo.save_snapshot(&snap("r2", alloc::vec![], 0), signer).is_ok();
+    let raised2: Arc<Mutex<Option<CasResult<()>>>> = Arc::new(Mutex::new(None));
+    let deleted2: Arc<Mutex<Option<CasResult<()>>>> = Arc::new(Mutex::new(None));
+    let config = format!("{}/repo.json", p);
+    let before = srv.object(&config);
+    hold_d.store(true, Ordering::SeqCst);
+    let (r3, out3) = (repo.clone(), deleted2.clone());
+    let delete = plat::thread_spawn(256 * 1024, Box::new(move || *out3.lock() = Some(r3.delete_snapshot("r2", 1_800_000_000 + 40 * 86_400))));
+    let deleting = until(&in_d);
+    let (r4, out4) = (repo.clone(), raised2.clone());
+    let raise = plat::thread_spawn(256 * 1024, Box::new(move || *out4.lock() = Some(r4.set_immutable_days(60))));
+    plat::sleep_ms(300);
+    let raised_meanwhile = raised2.lock().is_some() || srv.object(&config) != before;
+    hold_d.store(false, Ordering::SeqCst);
+    let started = delete.is_some() && raise.is_some();
+    for th in [delete, raise].into_iter().flatten() {
+        th.join();
+    }
+    let deleted = deleted2.lock().take();
+    let raised = raised2.lock().take();
+    t.check(&format!("s3 faults: a raise while a deletion is on its way waits for the delete ({:?}, {:?}, raised meanwhile {})", deleted, raised, raised_meanwhile), deletable && deleting && started && !raised_meanwhile && matches!(deleted, Some(Ok(()))) && matches!(raised, Some(Ok(()))) && repo.immutable_days() == 60);
 }

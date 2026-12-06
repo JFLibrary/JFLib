@@ -213,6 +213,12 @@ fn faults(t: &mut T, srv: &S3Srv) {
     srv.fault(Fault::DeleteAccepted);
     let r = b.delete("f/acc");
     t.check(&format!("faults: a DELETE answered 202 with the object still there: an error ({:?})", r), matches!(r, Err(Error::Server { status: 202, .. })) && srv.object("f/acc").is_some());
+    // a write whose caller says no before the first try (cas: its lock lost while the body was
+    // hashed) is not sent at all
+    let before = srv.requests();
+    let p = b.put_if("f/stop", b"s", &|| false);
+    let dl = b.delete_if("f/acc", &|| false);
+    t.check(&format!("faults: put_if and delete_if whose go says no before the first try: Stopped, nothing sent ({:?}, {:?}, {} requests)", p, dl, srv.requests() - before), p == Err(Error::Stopped) && dl == Err(Error::Stopped) && srv.requests() == before && srv.object("f/stop").is_none() && srv.object("f/acc").is_some());
     // signed requests over plain http to another machine are refused before they are sent (a
     // connection to 192.0.2.1, a documentation address, would time out instead)
     let mut c = Client::new();
@@ -220,6 +226,22 @@ fn faults(t: &mut T, srv: &S3Srv) {
     let far = netio::url::Url::parse("http://192.0.2.1:9000/").map(|e| Bucket::new(Config::path_style(e, "us-east-1", "b", Credentials::new(ACCESS, SECRET)), c).with_retry(Retry::NONE));
     let r = far.as_ref().map(|f| f.get("x"));
     t.check(&format!("faults: a signed request over http to another machine: refused before it is sent ({:?})", r), matches!(r, Some(Err(Error::Http(netio::client::HttpError::Url(_))))));
+    // an "HTTPS" set by hand: netio opens TLS for "https" alone, so it would go in the clear --
+    // refused as plain http (sent, it would time out at the documentation address)
+    let mut c = Client::new();
+    c.timeout_ms = 2000;
+    let shout = netio::url::Url::parse("https://192.0.2.1:9000/").map(|mut e| {
+        e.scheme = String::from("HTTPS");
+        Bucket::new(Config::path_style(e, "us-east-1", "b", Credentials::new(ACCESS, SECRET)), c).with_retry(Retry::NONE)
+    });
+    let r = shout.as_ref().map(|f| f.get("x"));
+    t.check(&format!("faults: a signed request to an endpoint whose scheme is \"HTTPS\" (by hand): refused as plain http ({:?})", r), matches!(r, Some(Err(Error::Http(netio::client::HttpError::Url(_))))));
+    // a bucket addressed by host before a loopback endpoint: the request goes to
+    // "b.127.0.0.1", no host of this machine (a proxy would take it) -- refused
+    let mut cfg = Config::path_style(srv.endpoint(), "us-east-1", "b", Credentials::new(ACCESS, SECRET));
+    cfg.path_style = false;
+    let r = Bucket::new(cfg, Client::new()).with_retry(Retry::NONE).get("x");
+    t.check(&format!("faults: a bucket by host before a loopback endpoint over http: refused (the request's host is not this machine) ({:?})", r), matches!(r, Err(Error::Http(netio::client::HttpError::Url(_)))));
     srv.fault(Fault::DropPut);
     t.check("faults: a PUT left unanswered is tried again", b.put("f/p1", b"p1").is_ok() && srv.object("f/p1").as_deref() == Some(&b"p1"[..]));
     srv.fault(Fault::DropPut);
@@ -254,10 +276,12 @@ fn faults(t: &mut T, srv: &S3Srv) {
         (Fault::NoTruncated, "no IsTruncated"),
         (Fault::ShortCount, "a KeyCount that counts an entry it left out"),
         (Fault::ListNoLength, "no Content-Length (whole, but nothing says so)"),
+        (Fault::OtherPrefix, "an empty page for another prefix"),
     ] {
         srv.fault(f);
         t.check(&format!("faults: a listing with {}: an error, not a part of it", what), matches!(b.list("g/", None), Err(Error::Protocol(_))));
     }
+    t.check("faults: ... an empty listing of its own prefix is fine", b.list("nothing/", None).is_ok_and(|l| l.objects.is_empty() && l.prefixes.is_empty()));
     // the last page, where nothing says there is more: KeyCount is all that tells
     srv.set_page(1000);
     srv.fault(Fault::ShortCount);

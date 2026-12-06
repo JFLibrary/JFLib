@@ -171,6 +171,17 @@ fn faults(t: &mut T, srv: &SftpSrv, c: &Sftp) {
     t.check("sftp faults: ... one more connection", srv.connections() == before + 1);
     srv.fault(Fault::CutReaddir);
     t.check("sftp faults: ... at a READDIR too", c.list("f").is_ok_and(|l| l.len() == 1));
+    // a folder whose listing names an entry twice (in place of one it leaves out): an error
+    let _ = c.write_file("f/obj2", b"2", Write::default());
+    srv.fault(Fault::DupEntry);
+    let r = c.list("f");
+    t.check(&format!("sftp faults: a listing that names an entry twice: an error, not a part of it ({:?})", r.as_ref().err()), matches!(r, Err(Error::Protocol(_))));
+    t.check("sftp faults: ... and whole again", c.list("f").is_ok_and(|l| l.len() == 2));
+    let _ = c.remove("f/obj2");
+    // a write or removal whose caller says no before the first try is not sent
+    let p = c.write_file_if("f/stop", b"s", Write::default(), &|| false);
+    let x = c.remove_if("f/obj", &|| false);
+    t.check(&format!("sftp faults: write_file_if and remove_if whose go says no before the first try: Stopped, nothing done ({:?}, {:?})", p, x), p == Err(Error::Stopped) && x == Err(Error::Stopped) && c.stat("f/stop") == Ok(None) && c.stat("f/obj").is_ok_and(|a| a.is_some()));
     // without a connector: an error, and the session has ended
     if let Ok(s) = srv.stream() {
         if let Ok(single) = Sftp::new(s) {

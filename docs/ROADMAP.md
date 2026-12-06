@@ -3137,9 +3137,20 @@ Crates, die einer JF-App folgen:
   hrefs desselben Servers, ein 202 auf das Löschen eines Ordners zählt erst, wenn er weg ist; `Repo` liest nach
   einem unklaren Schreiben von `repo.json` die Aufbewahrungsfrist neu, bevor es löscht. Dokumentiert: eine
   Serveruhr, die um mehr als die Lease vorspringt, lässt einen Neuling eine noch gehaltene Sperre übernehmen.
+  Aus dem siebten Review (CodeRabbit, 2026-12-06): ein Löschen hält die Sperre von `repo.json` von der
+  Prüfung der Aufbewahrung bis zum DELETE (eine Erhöhung unterwegs, auch mit verlorener Antwort, kommt vorher
+  und zählt oder wartet); `put_if`, `delete_if` und `refresh_if` fragen auch vor dem ersten Versuch
+  (`Error::Stopped`; bei S3 nach dem Hash des Bodys); http nur an diesen Rechner nach dem Host, an den die
+  Anfrage geht (ein Bucket-Name vor einer Loopback-Adresse ist ein anderer), und TLS nur für das Schema
+  „https“, das netio dafür nimmt (auch bei `Dav`); eine Listing-Seite eines anderen Präfixes, ein Sperrname auf
+  zwei Seiten und ein Name zweimal in einer PROPFIND-Antwort sind Fehler; `DavStore` fragt einen vorhandenen
+  Ordner mit '/' ab, räumt in `tmp/` nur seine eigenen Dateien weg (Objektname mit 24 Hex-Ziffern) und nimmt
+  einen Ort mit fremden Dateien in `tmp/` oder `locks/` nicht für ein neues Repository. Dokumentiert: Wiederholungen
+  sind nur ohne zweiten Schreiber desselben Namens sicher (`Retry::NONE`, ein Client ohne Pool), `boot_time_us`
+  ist auf einem Android-Kernel ohne CLOCK_BOOTTIME `time_us`.
   Geprüft in `coretest --only netfs`
-  (176, mit einem WebDAV-Server des Tests, der seine
-  Antworten bricht) und `--only cas` (409: der ganze Ablauf mit Server-Sperre und mit Sperrobjekten, halb
+  (184, mit einem WebDAV-Server des Tests, der seine
+  Antworten bricht) und `--only cas` (418: der ganze Ablauf mit Server-Sperre und mit Sperrobjekten, halb
   gespeicherte PUTs, das gescheiterte Ersetzen von `repo.json` und eines Snapshots, Wiederholungen nach dem
   Verlust der Sperre, gc bei kaputtem PROPFIND; jeder Schutz fiel entfernt durch), mit
   `netfs_interop.py` gegen `rclone serve webdav` (116; rclone beantwortet ein MKCOL auf einen vorhandenen
@@ -3163,12 +3174,16 @@ Crates, die einer JF-App folgen:
   danach; aus dem fünften Review ebenso wie bei `DavStore` (Löschen nur mit Sperre auch vor dem ersten Versuch,
   ältere beiseitegelegte Fassungen zuerst, keine Sperre nach Verlust beim Aufräumen, `get_range` und `init`),
   dazu `Sftp::write_file_if` für das Neuschreiben der Sperrobjekte; aus dem sechsten Review die Tickets aus
-  `LockState::begin`, der Upload nach `tmp/` nur unter der Sperre und nacheinander laufende Ersetzungen. Behoben
+  `LockState::begin`, der Upload nach `tmp/` nur unter der Sperre und nacheinander laufende Ersetzungen; aus dem
+  siebten Review die Regel für `tmp/` (`remote::tmp_name`: nur eigene Uploads, beiseitegelegte Fassungen und
+  Uhrproben `tmp/clock.<Suffix>` werden weggeräumt, fremde Dateien in `tmp/` oder `locks/` machen den Ort
+  ungeeignet für ein neues Repository), `Sftp::write_file_if` und `remove_if` fragen auch vor dem ersten
+  Versuch (`Error::Stopped`), und ein Listing, das einen Namen zweimal nennt, ist ein Fehler. Behoben
   noch vor dem Merge:
   ohne posix-rename ersetzte `put` nur `repo.json`, andere Objekte nicht (der Store-Vertrag verlangt es;
   die Bit-Kipp-Probe des Ablaufs fiel). Geprüft in `coretest --only netfs` (183: Codec in beide Richtungen,
   ein SFTP-Server des Tests, der Verbindungen abreißt, kurz antwortet, halb speichert, falsche IDs und zu
-  große Pakete schickt; mit U26a und U26b 229) und `--only cas` (546; die Schutzmechanismen fielen entfernt
+  große Pakete schickt; mit U26a und U26b 240) und `--only cas` (559; die Schutzmechanismen fielen entfernt
   durch), mit
   `netfs_interop.py` gegen OpenSSH 10.2 (sshd + sftp-server über `netio::ssh`, 66 Prüfungen; OpenSSHs `sftp`
   und curls `sftp://` daneben), BackupCraft `http_smoke.py` und `tools/bc_crash.py`. Gestartet wird

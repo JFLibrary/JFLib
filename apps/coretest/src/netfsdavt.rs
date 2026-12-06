@@ -91,6 +91,17 @@ fn files(t: &mut T, srv: &DavSrv) {
     let far = Config::new("http://192.0.2.1/dav/", USER, PASSWORD).map(|cfg| Dav::new(cfg, c).with_retry(Retry::NONE));
     let r = far.as_ref().map(|d| d.get("x"));
     t.check(&format!("dav: Basic authentication over http to another machine: refused before it is sent ({:?})", r), matches!(r, Some(Err(Error::Http(netio::client::HttpError::Url(_))))));
+    // an "HTTPS" set by hand in the public Config: netio opens TLS for "https" alone, so the
+    // password would go in the clear -- refused (sent, it would time out at the documentation
+    // address)
+    let mut c = Client::new();
+    c.timeout_ms = 2000;
+    let shout = Config::new("https://192.0.2.1/dav/", USER, PASSWORD).map(|mut cfg| {
+        cfg.base.scheme = String::from("HTTPS");
+        Dav::new(cfg, c).with_retry(Retry::NONE)
+    });
+    let r = shout.as_ref().map(|d| d.get("x"));
+    t.check(&format!("dav: Basic authentication to a base whose scheme is \"HTTPS\" (by hand): refused ({:?})", r), matches!(r, Some(Err(Error::Http(netio::client::HttpError::Url(_))))));
     // a host set by hand as "LOCALHOST": netio would send it through a proxy (its rule is the
     // lower-case name), so it is no host of this machine here either
     let mut cfg = Config::new(&srv.base(), USER, PASSWORD);
@@ -181,6 +192,7 @@ fn faults(t: &mut T, srv: &DavSrv) {
         (Fault::Deep, "an entry below the folder's members"),
         (Fault::BadStatus, "an entry with an error status"),
         (Fault::PropDenied, "a property block with an error status"),
+        (Fault::DupEntry, "a member twice (the other left out)"),
     ] {
         srv.fault(f);
         let r = d.list("f");
@@ -196,6 +208,12 @@ fn faults(t: &mut T, srv: &DavSrv) {
     let r = d.move_to("f/p1", "f/p2", false);
     let sent = srv.requests() - before;
     t.check(&format!("dav faults: a MOVE done whose answer is lost: the connection's error, not NotFound or Exists, sent once ({:?}, {} requests)", r, sent), matches!(r, Err(Error::Http(_))) && sent == 1 && srv.file("f/p1").is_none() && srv.file("f/p2").is_some());
+    // a write whose caller says no before the first try (cas: its lock lost meanwhile) is not
+    // sent at all
+    let before = srv.requests();
+    let p = d.put_if("f/stop", b"s", &|| false);
+    let x = d.delete_if("f/p2", &|| false);
+    t.check(&format!("dav faults: put_if and delete_if whose go says no before the first try: Stopped, nothing sent ({:?}, {:?}, {} requests)", p, x, srv.requests() - before), p == Err(Error::Stopped) && x == Err(Error::Stopped) && srv.requests() == before && srv.file("f/stop").is_none() && srv.file("f/p2").is_some());
     // a DELETE only accepted (202) with the file still there: not taken for done
     let _ = d.put("f/acc", b"a");
     srv.fault(Fault::DeleteAccepted);
