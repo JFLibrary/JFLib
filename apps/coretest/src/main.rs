@@ -309,7 +309,11 @@ fn server_modes(args: &[String]) -> Option<i32> {
     if args.iter().any(|a| a == "--lock-deep-stack") {
         return Some(casremt::deep_stack());
     }
-    if let Some(k) = plat::arg_value("--netfs-against") {
+    if args.iter().any(|a| a == "--netfs-against") {
+        let Some(k) = plat::arg_value("--netfs-against") else {
+            plat::write_stdout(b"--netfs-against needs a kind (s3, dav)\n");
+            return Some(2);
+        };
         return Some(netfsx::against(&k));
     }
     if args.iter().any(|a| a == "--mdns-tool") {

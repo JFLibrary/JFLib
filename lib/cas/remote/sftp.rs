@@ -13,19 +13,25 @@
 // fsync@openssh.com where the server has it, its size checked, then renamed onto the object's
 // name with posix-rename@openssh.com -- rename(2) on the server, which replaces a file
 // atomically.  A server without that extension gets the protocol's RENAME, which only takes a
-// free name: the object is removed first then (a put that fails leaves the old one or none, as
-// the Store rules allow), and for repo.json, the file a repository replaces, a put cut off in
-// between leaves its new version whole in tmp/, which get of the config takes when repo.json is
-// missing (as DavStore does).  SFTP has no
-// fsync of a folder: a rename survives a crash of the server as far as its file system keeps it.
+// free name: a file that is there (repo.json and a snapshot saved again, the files a repository
+// replaces) is then replaced as DavStore replaces those two -- the old version moved aside
+// (tmp/<file>.old.<time><random>), the new one renamed onto the free name, the old one removed; a
+// failure moves the old one back, and where that fails too, get and list read repo.json and
+// snapshots from tmp/ while they are missing and the next holder of the lock puts any of them
+// back.  A new version that never got in place is never read.  A
+// rename is not idempotent, so netfs does not try it again: the store does, while its source is
+// there and the lock still held (asked before every try).  SFTP has no fsync of a folder: a
+// rename survives a crash of the server as far as its file system keeps it.
 //
 // The lock: lock objects under locks/ (remote::lock), each written whole again to renew it.  SFTP
 // tells no time of the server's: its clock is the modification time of a small file written to
 // tmp/ for each listing of the locks (and removed again), so the times compared are the server's
-// file system's on both sides.  Holding the lock, the store removes files of tmp/ older than a day
-// unless repo.json is missing.  Listings are READDIR to the end; one that breaks off is an error,
-// never a part (gc).  A folder that is not there has no objects, as in Folder.
-use alloc::collections::BTreeSet;
+// file system's on both sides.  Taking the lock, the store puts back what was moved aside and is
+// missing, removes what was moved aside of an object that is there, and removes other files of
+// tmp/ older than a day.  Deletes are tried again only while the lock is held.  Listings are
+// READDIR to the end; one that breaks off is an error, never a part (gc).  A folder that is not
+// there has no objects, as in Folder.
+use alloc::collections::{BTreeMap, BTreeSet};
 use alloc::format;
 use alloc::string::String;
 use alloc::sync::Arc;
@@ -35,7 +41,7 @@ use netfs::sftp::{Sftp, Write};
 use plat::sync::Mutex;
 
 use super::lock::{self, LockRoom, LockState, LockTimes};
-use super::{io_err, name_at, object_path};
+use super::{aside_of, io_err, name_at, object_path, ASIDE};
 use crate::store::{Kind, Store, StoreLock};
 use crate::{CasError, CasResult};
 
@@ -184,36 +190,84 @@ impl SftpStore {
         Ok(self.inner.entries(dir)?.iter().filter(|e| e.attrs.is_file()).filter_map(|e| name_at(kind, &format!("{}{}", sub, e.name)).map(|n| (n, e.attrs.size.unwrap_or(0)))).collect())
     }
 
-    // a replacement of repo.json cut off between its removal and the rename: the newest whole
-    // one in tmp/
-    fn config_left(&self, leaf: &str) -> CasResult<Option<Vec<u8>>> {
+    // the files of tmp/ (name, size, time), newest first
+    fn tmp_files(&self) -> CasResult<Vec<(String, u64, i64)>> {
+        let mut v: Vec<(String, u64, i64)> = self.inner.entries("tmp")?.into_iter().filter(|e| e.attrs.is_file()).map(|e| (e.name.clone(), e.attrs.size.unwrap_or(0), e.attrs.mtime().unwrap_or(0))).collect();
+        v.sort_by(|a, b| (b.2, &b.0).cmp(&(a.2, &a.0)));
+        Ok(v)
+    }
+
+    // the old versions of `leaf` moved aside in tmp/ (their names), newest first
+    fn aside(&self, leaf: &str) -> CasResult<Vec<String>> {
+        let start = format!("{}{}", leaf, ASIDE);
+        Ok(self.tmp_files()?.into_iter().filter(|(n, _, _)| n.starts_with(&start)).map(|(n, _, _)| n).collect())
+    }
+
+    // rename `from` onto `to` (a file of `size` bytes; `replace`: posix-rename), the lock asked
+    // before every try: tried again after a broken connection while `from` is there; one the
+    // server carried out with its answer lost is known by `from` gone and `to` there with the size
+    fn shift(&self, from: &str, to: &str, size: u64, replace: bool) -> CasResult<()> {
         let i = &self.inner;
-        let start = format!("{}.", leaf);
-        let all = i.entries("tmp")?;
-        let best = all.iter().filter(|e| e.attrs.is_file() && e.name.starts_with(&start)).max_by(|a, b| (a.attrs.mtime(), &a.name).cmp(&(b.attrs.mtime(), &b.name)));
-        match best {
-            None => Ok(None),
-            Some(e) => i.sftp.read_file(&i.at(&format!("tmp/{}", e.name))).map_err(|err| i.err("cannot read", err)),
+        let retry = i.sftp.retry();
+        let mut tries = 0;
+        loop {
+            self.lock.check()?;
+            tries += 1;
+            let Err(e) = i.sftp.rename(from, to, replace) else { return Ok(()) };
+            let source = i.sftp.stat(from);
+            if matches!(source, Ok(None)) && matches!(i.sftp.stat(to), Ok(Some(a)) if a.is_file() && a.size == Some(size)) {
+                return Ok(());
+            }
+            if matches!(e, netfs::Error::Connection(_)) && tries < retry.attempts && matches!(source, Ok(Some(_))) {
+                plat::sleep_ms(retry.wait_ms(tries));
+                continue;
+            }
+            return Err(i.err("cannot write", e));
         }
     }
 
-    fn sweep_tmp(&self) {
+    // Once the lock is held: an old version moved aside whose object is missing goes back in
+    // place (the newest), the others of an object that is there go; other files of tmp/ go once
+    // they are a day old (what a crash left).
+    fn tidy_tmp(&self) {
         let i = &self.inner;
-        if !matches!(i.sftp.stat(&i.at("repo.json")), Ok(Some(a)) if a.is_file()) {
-            return;
-        }
-        let Ok(now) = i.clock() else { return };
-        let Ok(all) = i.entries("tmp") else { return };
-        for e in all.iter().filter(|e| e.attrs.is_file() && e.attrs.mtime().is_some_and(|t| now.saturating_sub(t) >= TMP_STALE_S)) {
-            let _ = i.sftp.remove(&i.at(&format!("tmp/{}", e.name)));
+        let Ok(files) = self.tmp_files() else { return };
+        let now = i.clock().ok();
+        let mut done: BTreeMap<String, bool> = BTreeMap::new();
+        for (name, size, t) in &files {
+            let path = i.at(&format!("tmp/{}", name));
+            let Some((leaf, _)) = name.split_once(ASIDE) else {
+                if now.is_some_and(|n| *t != 0 && n.saturating_sub(*t) >= TMP_STALE_S) {
+                    let _ = i.sftp.remove(&path);
+                }
+                continue;
+            };
+            let Some(key) = aside_of(leaf).and_then(|(kind, n)| self.key(kind, &n).ok()) else { continue };
+            let go = match done.get(leaf) {
+                Some(g) => *g,
+                None => {
+                    let g = match i.sftp.stat(&key) {
+                        Ok(Some(a)) if a.is_file() => true,
+                        Ok(None) if self.shift(&path, &key, *size, false).is_ok() => {
+                            done.insert(String::from(leaf), true);
+                            continue;
+                        }
+                        _ => false,
+                    };
+                    done.insert(String::from(leaf), g);
+                    g
+                }
+            };
+            if go {
+                let _ = i.sftp.remove(&path);
+            }
         }
     }
-}
 
-// an error of a put after its file in tmp/ is whole: the file goes, unless it holds repo.json
-// (which may be gone already)
-fn undo_unless_config(kind: Kind, undo: &dyn Fn(CasError) -> CasError, e: CasError) -> CasError {
-    if kind == Kind::Config { e } else { undo(e) }
+    // InUse once the lock is lost, else `e`
+    fn lost_or(&self, e: CasError) -> CasError {
+        if self.lock.lost() { CasError::InUse } else { e }
+    }
 }
 
 impl Store for SftpStore {
@@ -234,7 +288,7 @@ impl Store for SftpStore {
 
     fn lock(&self) -> CasResult<StoreLock> {
         let held = lock::acquire(&self.lock, Arc::new(Objects(self.inner.clone())), self.times)?;
-        self.sweep_tmp();
+        self.tidy_tmp();
         Ok(held)
     }
 
@@ -243,7 +297,11 @@ impl Store for SftpStore {
         let key = self.key(kind, name)?;
         match i.sftp.read_file(&key).map_err(|e| i.err("cannot read", e))? {
             Some(b) => Ok(Some(b)),
-            None if kind == Kind::Config => self.config_left(key.rsplit('/').next().unwrap_or("")),
+            // (a replacement that left its old version in tmp/)
+            None if matches!(kind, Kind::Config | Kind::Snapshot) => match self.aside(key.rsplit('/').next().unwrap_or(""))?.first() {
+                Some(n) => i.sftp.read_file(&i.at(&format!("tmp/{}", n))).map_err(|e| i.err("cannot read", e)),
+                None => Ok(None),
+            },
             None => Ok(None),
         }
     }
@@ -272,45 +330,65 @@ impl Store for SftpStore {
             e
         };
         i.sftp.write_file(&tmp, data, Write { exclusive: true, fsync: true }).map_err(|e| undo(i.err("cannot write", e)))?;
-        self.lock.check().map_err(undo)?;
+        let size = data.len() as u64;
+        // (posix-rename replaces atomically)
         let atomic = i.sftp.has(netfs::sftp::proto::EXT_POSIX_RENAME).unwrap_or(false);
-        if !atomic {
-            // (no atomic replace: the old one goes first -- a put that fails leaves the old
-            // object or none; cut off here, repo.json is taken from tmp/ by get)
-            i.sftp.remove(&key).map_err(|e| undo_unless_config(kind, &undo, i.err("cannot write", e)))?;
+        if atomic {
+            return self.shift(&tmp, &key, size, true).map_err(|e| self.lost_or(undo(e)));
         }
-        // a rename is not idempotent, so netfs does not try it again after a broken connection:
-        // here it is tried again while its source is there, and one the server carried out (its
-        // answer lost) is known by the source gone and the target there with the size
-        let retry = i.sftp.retry();
-        let mut tries = 0;
-        loop {
-            tries += 1;
-            let Err(e) = i.sftp.rename(&tmp, &key, atomic) else { return Ok(()) };
-            let source = i.sftp.stat(&tmp);
-            if matches!(source, Ok(None)) && matches!(i.sftp.stat(&key), Ok(Some(a)) if a.is_file() && a.size == Some(data.len() as u64)) {
-                return Ok(());
-            }
-            if matches!(e, netfs::Error::Connection(_)) && tries < retry.attempts && matches!(source, Ok(Some(_))) {
-                plat::sleep_ms(retry.wait_ms(tries));
-                continue;
-            }
-            return Err(if kind == Kind::Config { i.err("cannot write", e) } else { undo(i.err("cannot write", e)) });
+        let old = match i.sftp.stat(&key) {
+            Ok(Some(a)) if a.is_file() => Some(a.size.unwrap_or(0)),
+            Ok(_) => None,
+            Err(e) => return Err(undo(i.err("cannot write", e))),
+        };
+        let Some(old_size) = old else {
+            return self.shift(&tmp, &key, size, false).map_err(|e| self.lost_or(undo(e)));
+        };
+        // a replacement without posix-rename (repo.json, a snapshot saved again; any object the
+        // caller replaces): the old one aside, the new one onto the free name, the old one gone; a
+        // failure puts the old one back (RENAME: never over another), or leaves it in tmp/
+        let aside = i.at(&format!("tmp/{}{}{}", leaf, ASIDE, super::tmp_suffix()));
+        self.shift(&key, &aside, old_size, false).map_err(|e| self.lost_or(undo(e)))?;
+        if let Err(e) = self.shift(&tmp, &key, size, false) {
+            let _ = i.sftp.rename(&aside, &key, false);
+            return Err(self.lost_or(undo(e)));
         }
+        let _ = i.sftp.remove(&aside);
+        Ok(())
     }
 
     fn delete(&self, kind: Kind, name: &str) -> CasResult<()> {
         let i = &self.inner;
         let key = self.key(kind, name)?;
         self.lock.check()?;
-        i.sftp.remove(&key).map_err(|e| i.err("cannot delete", e))
+        // (the lock asked again before every try: one lost meanwhile removes nothing more)
+        i.sftp.remove_if(&key, &|| self.lock.check().is_ok()).map_err(|e| self.lost_or(i.err("cannot delete", e)))?;
+        // an old version left aside would else come back in its place
+        if matches!(kind, Kind::Config | Kind::Snapshot) {
+            for n in self.aside(key.rsplit('/').next().unwrap_or(""))? {
+                i.sftp.remove_if(&i.at(&format!("tmp/{}", n)), &|| self.lock.check().is_ok()).map_err(|e| self.lost_or(i.err("cannot delete", e)))?;
+            }
+        }
+        Ok(())
     }
 
     fn list(&self, kind: Kind) -> CasResult<Vec<(String, u64)>> {
         match kind {
             Kind::Config => self.listed(kind, ""),
             Kind::Index => self.listed(kind, "index"),
-            Kind::Snapshot => self.listed(kind, "snapshots"),
+            Kind::Snapshot => {
+                let mut out = self.listed(kind, "snapshots")?;
+                // a snapshot saved again whose old version is left in tmp/ (newest first)
+                for (n, size, _) in self.tmp_files()? {
+                    let Some((leaf, _)) = n.split_once(ASIDE) else { continue };
+                    if let Some((Kind::Snapshot, id)) = aside_of(leaf) {
+                        if !out.iter().any(|(m, _)| *m == id) {
+                            out.push((id, size));
+                        }
+                    }
+                }
+                Ok(out)
+            }
             Kind::Pack => {
                 let mut out = Vec::new();
                 for d in self.inner.entries("data")?.iter().filter(|e| e.attrs.is_dir()) {

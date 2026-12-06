@@ -6,7 +6,9 @@
 // closes at a READ or a READDIR, READs answer half of what was asked (legal, the client asks
 // again), a WRITE fails or is stored by half, an answer carries another id, a packet longer
 // than allowed, DATA longer than asked, a RENAME that closes the connection unanswered (before or
-// after it is done), names of a READDIR without their times.  Its clock can be put forward and files aged.
+// after it is done) or fails (RenamePass lets one through, so the next fault hits the rename
+// after it), names of a READDIR without their times, a rename or a REMOVE cut off while the lock
+// objects go.  Its clock can be put forward, files aged or given a time.
 
 use alloc::boxed::Box;
 use alloc::collections::BTreeMap;
@@ -45,6 +47,16 @@ pub enum Fault {
     NoDirTimes,
     /// a rename (RENAME or posix-rename): carried out, then the connection closes unanswered
     RenameDone,
+    /// a RENAME (the protocol's): carried out as asked (the fault after it hits the next one)
+    RenamePass,
+    /// a RENAME (the protocol's): SSH_FX_FAILURE, nothing renamed
+    RenameFail,
+    /// a rename (RENAME or posix-rename): nothing renamed, every lock object removed (somebody
+    /// took the stale lock), the connection closes unanswered
+    RenameLost,
+    /// a REMOVE of a file that is no lock object and no clock probe: as RenameLost, nothing
+    /// removed
+    RemoveLost,
 }
 
 struct Node {
@@ -180,6 +192,13 @@ impl SftpSrv {
         self.st.nodes.lock().remove(path.trim_matches('/'));
     }
 
+    /// a file's time, seconds since 1970 by the server's clock
+    pub fn set_mtime(&self, path: &str, t: i64) {
+        if let Some(n) = self.st.nodes.lock().get_mut(path.trim_matches('/')) {
+            n.mtime = t;
+        }
+    }
+
     pub fn age(&self, path: &str, secs: i64) {
         let t = self.now() - secs;
         if let Some(n) = self.st.nodes.lock().get_mut(path.trim_matches('/')) {
@@ -196,6 +215,11 @@ impl Drop for SftpSrv {
 
 fn now(st: &Shared) -> i64 {
     plat::unix_time_ns().div_euclid(1_000_000_000) + *st.clock.lock()
+}
+
+// every lock object gone (somebody took the stale lock meanwhile)
+fn lose_locks(st: &Shared) {
+    st.nodes.lock().retain(|k, n| n.dir || !k.contains("locks/"));
 }
 
 fn fault_for(st: &Shared, wanted: &[Fault]) -> Option<Fault> {
@@ -407,6 +431,10 @@ fn answer(st: &Shared, handles: &mut BTreeMap<Vec<u8>, Open>, next: &mut u32, re
         }
         Request::Remove(path) => {
             let p = norm(path);
+            if !p.contains("locks/") && !p.contains("tmp/clock.") && fault_for(st, &[Fault::RemoveLost]).is_some() {
+                lose_locks(st);
+                return None;
+            }
             let mut nodes = st.nodes.lock();
             match nodes.get(&p) {
                 Some(n) if !n.dir => {
@@ -446,6 +474,14 @@ fn answer(st: &Shared, handles: &mut BTreeMap<Vec<u8>, Open>, next: &mut u32, re
             if fault_for(st, &[Fault::DropRename]).is_some() {
                 return None;
             }
+            match fault_for(st, &[Fault::RenamePass, Fault::RenameFail, Fault::RenameLost]) {
+                Some(Fault::RenameFail) => return Some(status(codes::FAILURE)),
+                Some(Fault::RenameLost) => {
+                    lose_locks(st);
+                    return None;
+                }
+                _ => {}
+            }
             let r = rename(st, &norm(from), &norm(to), false);
             if fault_for(st, &[Fault::RenameDone]).is_some() {
                 return None;
@@ -455,6 +491,10 @@ fn answer(st: &Shared, handles: &mut BTreeMap<Vec<u8>, Open>, next: &mut u32, re
         Request::Extended { name, data } => match name.as_str() {
             proto::EXT_POSIX_RENAME if st.posix_rename.load(Ordering::SeqCst) => match proto::parse_ext_paths(data) {
                 Ok((a, b)) => {
+                    if fault_for(st, &[Fault::RenameLost]).is_some() {
+                        lose_locks(st);
+                        return None;
+                    }
                     let r = rename(st, &norm(&a), &norm(&b), true);
                     if fault_for(st, &[Fault::RenameDone]).is_some() {
                         return None;

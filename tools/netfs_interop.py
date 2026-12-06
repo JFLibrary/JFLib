@@ -85,8 +85,11 @@ def wait_port(proc, port, secs=15):
 
 
 def curl(*args, data=None):
-    """curl with its status -> (HTTP status, body)"""
+    """curl with its status -> (HTTP status, body); status 0 when the transfer failed (curl's
+    exit code not 0: an answer cut short still printed the status it began with)"""
     r = subprocess.run(["curl", "-sS", "-o", "-", "-w", "\n%{http_code}", *args], input=data, capture_output=True, timeout=60)
+    if r.returncode != 0:
+        return 0, r.stderr
     out = r.stdout
     i = out.rfind(b"\n")
     try:

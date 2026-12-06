@@ -14060,7 +14060,8 @@ FONT_ICON: u32 = 3
 - **`fn get_font(&self) -> (u32, i32)`**
   text_get_font() -> (font, size_fx)
 - **`fn ascent(&self) -> i32`**
-  ceil(ascender px)
+  ceil(ascender px) (rounded in i64: at a small unitsPerEm and a large size units_fx can
+  be 2^31 - 128, where + 255 in i32 overflowed; U25 review)
 - **`fn descent(&self) -> i32`**
   ceil(descender px), positive
 - **`fn line_h(&self) -> i32`**
@@ -57971,21 +57972,25 @@ netfs -- remote files: clients for S3 and the other object stores that speak its
 and for WebDAV, on netio's HTTP client, and for SFTP over any netio::Stream (an SSH channel)
 
   dav        Dav::new(Config, netio::client::Client): get, get_range, put, mkcol, move_to,
-             delete, list (PROPFIND Depth 1, checked like S3's listings), stat, lock /
-             refresh / unlock, options (its classes); Basic authentication
+             delete (delete_if), list (PROPFIND Depth 1, checked like S3's listings), stat,
+             lock / refresh / unlock, options (its classes); Basic authentication (over https
+             or to this machine, never in the clear to another)
   sftp       Sftp::new(stream) / Sftp::connect(connector): stat, read_file, read_range,
-             write_file (in flight, fsync, its size checked), list, mkdir, remove, rmdir,
-             rename (posix-rename: atomic replace), realpath; new sessions after a broken
-             connection; sftp::proto, the protocol without I/O for both sides
-  s3         Bucket::new(Config, netio::client::Client): get, get_range, head, put, delete,
-             list (ListObjectsV2, every page, a broken listing is an error, never a part of
-             one), the server's clock; Config::aws(region, bucket, credentials) or
+             write_file (in flight, fsync, its size checked), list, mkdir, remove (remove_if),
+             rmdir, rename (posix-rename: atomic replace), realpath; new sessions after a
+             broken connection; sftp::proto, the protocol without I/O for both sides
+  s3         Bucket::new(Config, netio::client::Client): get, get_range, head, put, delete
+             (put_if / delete_if), list (ListObjectsV2, every page, a broken listing is an
+             error, never a part of one), the server's clock; Config::aws(region, bucket, credentials) or
              Config::path_style(endpoint, ..) for MinIO, Ceph, Garage, R2 ...
   sigv4      AWS Signature Version 4 on the headers: Credentials, sign, its steps
   Error      what a call of this crate ends with (NotFound, Exists, Locked, Denied, Server,
              Protocol, Http, Connection)
   Retry      how often an idempotent request is tried again after a transient failure (the
-             connection, 500 / 502 / 503 / 504, 429, S3's SlowDown) and how long it waits
+             connection, 500 / 502 / 503 / 504, 429, S3's SlowDown) and how long it waits;
+             the _if calls ask the caller before every second try (a write it may no longer
+             make, its lock lost meanwhile, is not made)
+  http_time  an HTTP date as a sender must write it (IMF-fixdate), every field in range
 
 The client is the caller's: TLS trust (netio::trust::system_connector), proxies, the
 connection pool and the timeouts and deadline of each request are set there.  A client of
@@ -58038,7 +58043,9 @@ not the one asked for and a listing that is cut short are errors.
   whether a status is worth a second try
 
 - **`fn http_time(s: &str) -> Option<i64>`**
-  the seconds since 1970 of an HTTP date ("Sun, 06 Nov 1994 08:49:37 GMT")
+  The seconds since 1970 of an HTTP date in the form a sender must use (IMF-fixdate, RFC 9110
+  5.6.7: "Sun, 06 Nov 1994 08:49:37 GMT"); None for anything else -- also for a time or day
+  out of range ("24:00:00", "30 Feb"), which would else count as a moment after it.
 
 ### `netfs/src/dav.rs`
 
@@ -58048,7 +58055,9 @@ Source: [`lib/netfs/src/dav.rs`](../lib/netfs/src/dav.rs)
 dav -- a WebDAV client (RFC 4918) on netio's HTTP client: files and folders below a base URL
 (Nextcloud, ownCloud, Apache mod_dav, nginx, rclone serve webdav, a NAS, ...)
 
-  Config::new(base, user, password)  Basic authentication when user is not empty
+  Config::new(base, user, password)  Basic authentication when user is not empty: over https,
+                                     or http to this machine (loopback, localhost); to another
+                                     machine over http every request is refused unsent
   Dav::new(config, client) / .with_retry(Retry)
   dav.options() -> Caps              the classes of the DAV header (2: locks), the methods
   dav.get(path) -> Option<bytes>     dav.get_range(path, off, len)   dav.put(path, data)
@@ -58058,9 +58067,10 @@ dav -- a WebDAV client (RFC 4918) on netio's HTTP client: files and folders belo
                                      again (a MOVE done whose answer was lost would find its
                                      source gone); dav.retry() for a caller's own tries
   dav.delete(path) / delete_dir(path)   one that is not there is fine; a folder with all in it
+  dav.delete_if(path, go)            tried again only while go() says so
   dav.list(dir) -> Listing           PROPFIND Depth 1: the members of a folder (name, folder or
                                      not, size, time, ETag) and the server's clock; NotFound
-  dav.stat(path) -> Option<Entry>    PROPFIND Depth 0
+  dav.stat(path) -> Option<Entry>    PROPFIND Depth 0 ("dir/": a folder, asked with its '/')
   dav.lock(path, timeout_s, owner) -> Lock   an exclusive write lock (Depth 0): its token and
                                      the time the server granted; Locked while another holds one
   dav.refresh(path, token, timeout_s) -> Option<Lock>  None: the server no longer has it
@@ -58091,13 +58101,16 @@ top of this has to keep that in mind (cas::remote::DavStore does).
 - **`struct Config`**
   where the files are and who logs in
   - `base: Url` -- a folder ("https://cloud.example.org/remote.php/dav/files/anna/Backups/")
-  - `user: String` -- Basic authentication when not empty (send it over https only)
+  - `user: String` -- Basic authentication when not empty: over https, or http to this machine (a loopback
+    address, localhost) -- over http to anywhere else every request is refused before it is
+    sent (the password would go in the clear)
   - `password: String`
 
 **`impl Config`**
 
 - **`fn new(base: &str, user: &str, password: &str) -> Option<Config>`**
-  a base URL ("https://host/dav/"); None when it is no http(s) URL
+  a base URL ("https://host/dav/"); None when it is no http(s) URL (a user over http to
+  another machine is refused by Dav, request by request)
 
 - **`struct Caps`**
   what OPTIONS tells of a server
@@ -58164,12 +58177,16 @@ top of this has to keep that in mind (cas::remote::DavStore does).
   would find the source gone (NotFound) or the target there (Exists).
 - **`fn delete(&self, path: &str) -> Result<()>`**
   remove a file; one that is not there is fine
+- **`fn delete_if(&self, path: &str, go: &dyn Fn() -> bool) -> Result<()>`**
+  delete, asking `go` before every try after the first: a removal the caller may no longer
+  make (cas: its lock lost meanwhile) is not tried again, and the failure before is the answer
 - **`fn delete_dir(&self, path: &str) -> Result<()>`**
   remove a folder with everything in it; one that is not there is fine
 - **`fn list(&self, dir: &str) -> Result<Listing>`**
   the members of a folder (not the folder itself); NotFound when it is not there
 - **`fn stat(&self, path: &str) -> Result<Option<Entry>>`**
-  a file or folder; None when it is not there
+  a file or folder; None when it is not there ("dir/" asks for a folder as one, with the '/'
+  a server would else answer with a redirect)
 - **`fn lock(&self, path: &str, timeout_s: u32, owner: &str) -> Result<Lock>`**
   Take an exclusive write lock on a file (Depth 0; one that is not there is made, empty --
   or, on servers with lock-null resources, made as one that listings refuse: lock a file that
@@ -58199,6 +58216,8 @@ R2, rclone serve s3, ...), signed with SigV4
   bucket.put(key, data)                      one PUT; the body's SHA-256 is signed, so a body
                                              cut short on the way is refused by the server
   bucket.delete(key)                         a key that is not there is fine
+  put_if / delete_if(.., go)                 tried again only while go() says so (a caller
+                                             whose lock was lost meanwhile stops)
   bucket.list(prefix, delimiter) -> Listing  ListObjectsV2, every page: objects (key, size,
                                              time, ETag), common prefixes, the server's clock
 
@@ -58210,11 +58229,16 @@ Answers are checked: a GET body must have its length (Content-Length or chunked,
 to the end of the connection"), a 206 must carry the Content-Range asked for (shorter only
 where the object's length it names ends), a 416 that names a length must name one the range
 starts after, a 200 to a ranged GET (a server that ignores Range) is cut here; a listing's
-every key must start with the prefix (and hold no delimiter beyond it), IsTruncated must be
-there, a KeyCount must match the entries, a truncated page must name a continuation token
-that no page before named -- anything else is Error::Protocol,
-never a listing that only looks whole.  404 is NotFound for objects, but NoSuchBucket is an
-error (a bucket that is gone is not an empty one).
+page must come with its length, its every key must start with the prefix (and hold no
+delimiter beyond it), IsTruncated must be there, a KeyCount must match the entries, a
+truncated page must name a continuation token that no page before named -- anything else is
+Error::Protocol.  What no check can find: a page that says it is the last (IsTruncated false)
+and leaves keys out without a KeyCount that counts them -- S3 always sends KeyCount, but a
+server may leave it out (rclone serve s3 does on an empty listing), so a missing one is taken.
+Keys come URL-encoded (encoding-type=url: a key with characters XML 1.0 cannot carry still
+lists) and are decoded once where the server says it encoded them.  404 is NotFound for
+objects, but NoSuchBucket is an error (a bucket that is gone is not an empty one; a HEAD has no
+body to say which, so a 404 to it is asked again with a GET).
 
 Time: requests carry x-amz-date from the local clock.  A server that refuses it
 (RequestTimeTooSkewed) gives its own in Date; the bucket keeps the difference and tries again.
@@ -58252,7 +58276,8 @@ GET, HEAD, PUT of the same bytes, DELETE).
   what list found
   - `objects: Vec<Object>`
   - `prefixes: Vec<String>` -- the common prefixes (with a delimiter: the "folders" below the prefix)
-  - `server_time: Option<i64>` -- the server's clock when the last page was answered (its Date), seconds since 1970
+  - `server_time: Option<i64>` -- the server's clock when the last page was answered (its Date), seconds since 1970; None
+    when that page came without one
 
 - **`struct Bucket`**
   a bucket: every call is a signed request over the client
@@ -58277,14 +58302,21 @@ GET, HEAD, PUT of the same bytes, DELETE).
   size, time and ETag of an object; None when there is no such key
 - **`fn put(&self, key: &str, data: &[u8]) -> Result<()>`**
   store an object (replacing one of the same key)
+- **`fn put_if(&self, key: &str, data: &[u8], go: &dyn Fn() -> bool) -> Result<()>`**
+  put, asking `go` before every try after the first: a write the caller may no longer make
+  (cas: its lock lost meanwhile) is not tried again, and the failure before is the answer
 - **`fn delete(&self, key: &str) -> Result<()>`**
   remove an object; one that is not there is fine
+- **`fn delete_if(&self, key: &str, go: &dyn Fn() -> bool) -> Result<()>`**
+  delete, asking `go` before every try after the first (as put_if)
 - **`fn list(&self, prefix: &str, delimiter: Option<&str>) -> Result<Listing>`**
   every object whose key starts with `prefix`; with a delimiter ("/") only those with no
   delimiter after the prefix, the others as common prefixes
 - **`fn list_page(&self, prefix: &str, delimiter: Option<&str>, max_keys: u32, token: Option<&str>) -> Result<(Listing, Option<String>)>`**
   One page of a listing (`max_keys` 0: the server's choice) and the token of the next one
-  (None: this was the last).  The page is checked as list checks it.
+  (None: this was the last).  The page is checked as list checks it, but a token is only
+  compared with the one asked with: a caller that goes through the pages itself keeps the
+  tokens before and stops at one that comes again (list does).
 
 ### `netfs/src/sftp/mod.rs`
 
@@ -58304,6 +58336,7 @@ the channel of an SSH session (netio::ssh::Client::session) or a test's socket
   sftp.list(dir) -> Vec<Name>      (without "." and ".."; NotFound)
   sftp.mkdir(path) -> bool         false: a folder is there already
   sftp.remove(path) / rmdir(path)  one that is not there is fine
+  sftp.remove_if(path, go)         tried again after a broken connection only while go() says so
   sftp.rename(from, to, replace)   replace: posix-rename@openssh.com (rename(2), atomic);
                                    without: the protocol's RENAME, which refuses a target;
                                    not tried again after a broken connection (sftp.retry())
@@ -58371,6 +58404,10 @@ lost), it would find its source gone (NotFound), so it is the caller's to try ag
   make a folder (only the owner's) -> false when a folder is there already
 - **`fn remove(&self, path: &str) -> Result<()>`**
   remove a file; one that is not there is fine
+- **`fn remove_if(&self, path: &str, go: &dyn Fn() -> bool) -> Result<()>`**
+  remove, asking `go` before it is tried again after a broken connection: a removal the
+  caller may no longer make (cas: its lock lost meanwhile) is not tried again, and the
+  failure is the answer
 - **`fn rmdir(&self, path: &str) -> Result<()>`**
   remove an empty folder; one that is not there is fine
 - **`fn rename(&self, from: &str, to: &str, replace: bool) -> Result<()>`**
@@ -59070,6 +59107,9 @@ on netfs's clients
                                   "snapshots/<id>.snap" -- the layout of Folder
   name_at(kind, path)             the name of the object of a kind at such a path (None for
                                   anything else)
+  tmp_suffix, ASIDE, aside_of     names in tmp/ (WebDAV, SFTP): the time before a random part;
+                                  an old version moved aside while repo.json or a snapshot is
+                                  replaced ("<file>.old.<suffix>") and whose object it is
 
 One layout for all stores: a folder repository copied to a bucket as it is (rclone, aws s3
 sync) opens there, and back.  The lock is the exception: Folder's LOCK file is the file
@@ -59105,12 +59145,19 @@ way, locks/ for lock objects, LOCK for a server's lock.
 
 A put: PUT to tmp/<file>.<time><random>, its size asked back (a server that stored less is an
 error), then MOVE onto the object's name (folders made as needed, data/<xx> on first use).
-Onto a free name -- packs, indexes, snapshots never replace anything -- MOVE is a rename on the
-server, atomic; a PUT straight onto the name may write in place.  repo.json is replaced, and a
-MOVE that overwrites removes the target first (RFC 4918 9.9.3): cut off in between, repo.json
-is gone while its new version lies whole in tmp/, so get of the config takes the newest
-repo.json.* from tmp/ when repo.json is missing (cas checks its MAC like any other).  Durable
-as far as the server makes a finished PUT and MOVE durable.
+Onto a free name MOVE is a rename on the server, atomic; a PUT straight onto the name may
+write in place.  Packs and indexes never replace anything (their names are new).  repo.json
+and a snapshot saved again do, and a MOVE that overwrites removes the target first (RFC 4918
+9.9.3) -- cut off in between, neither version would be in place.  So the old one is moved aside
+first (tmp/<file>.old.<time><random>, a rename), the new one moved onto the free name, the old
+one removed; a failure on the way moves the old one back.  Where even that fails, the old one
+lies whole in tmp/: get and list take it from there while the object is missing (the newest,
+for get), and the next holder of the lock puts it back.  A new version that never got in place
+is never read (it was not stored as far as anyone was told).  MOVE is not idempotent, so netfs
+does not try it again: the store does, while its source is there and the lock still held
+(asked before every try), and knows one the server carried out with its answer lost by the
+source gone and the target there with the size.  Durable as far as the server makes a finished
+PUT and MOVE durable.
 
 The lock: DavLock::Auto takes the server's own lock where OPTIONS names class 2 -- an
 exclusive write lock on PREFIX/LOCK for stale_s, renewed with its token, Locked while another
@@ -59119,11 +59166,14 @@ otherwise (remote::lock, as S3Store).  A server may grant its lock for less than
 dav-ext: a minute unless set): the time its answer names is what counts -- shorter than
 lost_ms, the lock is renewed every quarter of it, checked before a write after half and lost
 after three quarters (before the server lets it go); a server that does not name it, or a
-renewal granted for less than that, holds no lock (DavLock::Objects takes lock objects).  Every holder of a repository must take it the same way;
-Auto does on the same server.  Holding it, the store removes files of tmp/ older than a day
-(what a crash left), unless repo.json is missing.  Listings: PROPFIND with Depth 1, checked by
-netfs; one that fails is an error, never a part (gc).  A folder that is not there has no
-objects, as in Folder.
+renewal granted for less than that, holds no lock (DavLock::Objects takes lock objects).  Every
+holder of a repository must take it the same way (the server's lock and lock objects do not
+see each other); Auto does on the same server, and mixing them is the operator's to avoid.
+Taking the lock, the store puts back what was moved aside and is missing, removes what was
+moved aside of an object that is there, and removes other files of tmp/ older than a day (what
+a crash left).  Deletes are tried again only while the lock is held.  Listings: PROPFIND with
+Depth 1, checked by netfs; one that fails is an error, never a part (gc).  A folder that is not
+there has no objects, as in Folder.
 ```
 
 - **`enum DavLock`**
@@ -59165,11 +59215,12 @@ itself (WebDAV LOCK), held and checked the same way
                        state.check() before every write of the store
   LockTimes            stale_s (30 min), refresh_ms (5 min), check_ms (10 min),
                        lost_ms (25 min); valid(): 0 < refresh_ms < lost_ms, check_ms <=
-                       lost_ms < stale_s (acquire and hold refuse others)
+                       lost_ms < stale_s * 1000, stale_s at most a day (acquire and hold
+                       refuse others)
   Stamp, Clock         the holder's time (LockState::with_clock: another clock, for tests)
 
-Taking it by lock objects: list them -- one of another holder that is fresh (written less
-than stale_s ago by the server's clock) means InUse; write our own (a random name); list
+Taking it by lock objects: list them -- one of another holder that is fresh (written no more
+than its lease ago by the server's clock) means InUse; write our own (a random name); list
 again -- ours must be there (the store reads its own writes), and another fresh one means two
 holders started at once: ours is removed again and this one is InUse too.  Of two that run
 at once at least one sees the other, as long as a listing shows every write that returned
@@ -59177,12 +59228,17 @@ before it (S3 since December 2020, every file system behind WebDAV or SFTP): the
 two second listings shows both locks.  Both may give up; nobody holds the repository twice.
 
 Holding it: a thread renews it every refresh_ms (a lock object is written again), so it
-stays fresh also while a long upload runs.  A lock object older than stale_s is one of a
+stays fresh also while a long upload runs.  A lock object older than its lease is one of a
 holder that is gone (a crash, a machine switched off): it is passed over, not removed first,
 so no two newcomers race to remove it (the one that took the repository removes it
 afterwards).  The times are the server's (its Date and the time it gives each object), never
 the local clock against the server's: a machine whose clock is wrong neither takes a fresh
-lock nor keeps out a stale one.  A server's own lock (WebDAV) has its timeout instead.
+lock nor keeps out a stale one.  The lease is the longer of the newcomer's stale_s and the
+holder's, which its object's name carries (8 hex digits before the random part; a name
+without them counts as LockTimes::default's 30 minutes): a newcomer with shorter times does
+not take a lock its holder still keeps by its own.  The server's times are whole seconds, each
+cut down, so an age of N seconds may be N - 1 and a bit: an object is stale once its age is
+more than the lease, never at it.  A server's own lock (WebDAV) has its timeout instead.
 
 Losing it: the holder finds its lock gone when it renews it (a lock object removed by hand or
 by a holder that found it stale, our lock object stale itself by the server's clock --
@@ -59198,10 +59254,13 @@ itself (a process that was suspended finds out before it writes, not at the thre
 turn).  The time since the last renewal is the larger of the monotonic
 clock's and the wall clock's (Stamp): the monotonic clock stands still while the machine
 sleeps (Linux, Apple), the wall clock goes on but may be set back; a wall clock set forward
-only makes the holder renew sooner or give up.  What remains: a process frozen between that
-check and its write for longer than stale_s - check_ms, or a store that keeps a write back
-that long.  Lock objects are JSON: host, pid, created (the local clock, for people),
-exclusive (true; room for shared locks of several writers later).
+only makes the holder renew sooner or give up.  What remains: a write already on its way
+when the lock is lost -- a process frozen between that check and its write for longer than
+stale_s - check_ms, a request that takes that long, or a store that keeps a write back that
+long.  None of these stores can refuse the writes of a holder that lost its lock (no fencing
+token on S3, WebDAV or SFTP): the lock keeps holders that follow the protocol apart, it does
+not stop one that froze.  Lock objects are JSON: host, pid, created (the local clock, for
+people), stale_s, exclusive (true; room for shared locks of several writers later).
 ```
 
 - **`trait LockRoom: Send + Sync`**
@@ -59225,10 +59284,16 @@ exclusive (true; room for shared locks of several writers later).
   - `fn release(&self, token: &str)`
     give it up (as far as the server can be reached)
 
+```rust
+/// the longest lease a lock object's name may say (a day): one that says more counts as a day
+MAX_STALE_S: i64 = 86_400
+```
+
 - **`struct LockTimes`**
   how long a lock lives
-  - `stale_s: i64` -- a lock object written this long ago (by the server's clock) is a holder that is gone; a
-    server's own lock (WebDAV) is asked for this long
+  - `stale_s: i64` -- a lock object written longer ago than this (by the server's clock, and by the holder's
+    own stale_s if that is longer) is a holder that is gone; a server's own lock (WebDAV) is
+    asked for this long; at most MAX_STALE_S
   - `refresh_ms: u32` -- the holder renews its lock this often
   - `check_ms: u32` -- a write of the store after this long without a renewal renews first
   - `lost_ms: u32` -- no renewal for this long (shorter than stale_s): the lock is lost
@@ -59237,8 +59302,9 @@ exclusive (true; room for shared locks of several writers later).
 
 - **`fn valid(&self) -> bool`**
   Whether the lock is safe with these times: refreshed (refresh_ms > 0) before it is lost,
-  a write checks before it could be lost (check_ms &lt;= lost_ms), and the holder gives up
-  before anyone may take it for stale (lost_ms &lt; stale_s).
+  a write checks before it could be lost (check_ms &lt;= lost_ms), the holder gives up before
+  anyone may take it for stale (lost_ms &lt; stale_s \* 1000), and its name can carry stale_s
+  (at most MAX_STALE_S).
 
 - **`struct Stamp`**
   A moment on two clocks: the monotonic one (never goes back, but stands still while the
@@ -59281,6 +59347,10 @@ exclusive (true; room for shared locks of several writers later).
   renew the lock now (InUse when it is lost; an error of the store leaves it held until
   lost_ms)
 
+- **`fn lease(name: &str, own: i64) -> i64`**
+  The lease of the lock object `name`: the longer of `own` and the stale_s its name carries (a
+  name without it: LockTimes::default's), that at most MAX_STALE_S.
+
 - **`fn owner() -> String`**
   "host H, process P": who holds a lock, for people (the owner of a WebDAV lock)
 
@@ -59295,7 +59365,8 @@ exclusive (true; room for shared locks of several writers later).
   already (the keeper gives the new one up).
 
 - **`fn lock_name_ok(name: &str) -> bool`**
-  a lock object's name as the lock writes them (lower-case hex)
+  a lock object's name as the lock writes them (lower-case hex: 8 digits of the holder's stale_s,
+  32 random ones)
 
 ### `cas/remote/s3.rs`
 
@@ -59316,7 +59387,8 @@ durable when the PUT returned.  Reads see every write before them (S3's strong c
 since December 2020; a service with weaker consistency can lose the lock's guarantee too).
 A listing that fails or comes back broken is an error, never a part of the objects (gc
 would take the rest for unreferenced).  Puts and deletes check the lock first
-(LockState::check): InUse once it is lost.  init finds out with one listing whether the
+(LockState::check) and again before every try after a transient failure: InUse once it is
+lost.  init finds out with one listing whether the
 prefix holds anything (NotEmpty); S3 has no folders to make.
 ```
 
@@ -59351,18 +59423,24 @@ A put: the file in tmp/ made exclusively (OPEN with CREAT and EXCL, only the own
 fsync@openssh.com where the server has it, its size checked, then renamed onto the object's
 name with posix-rename@openssh.com -- rename(2) on the server, which replaces a file
 atomically.  A server without that extension gets the protocol's RENAME, which only takes a
-free name: the object is removed first then (a put that fails leaves the old one or none, as
-the Store rules allow), and for repo.json, the file a repository replaces, a put cut off in
-between leaves its new version whole in tmp/, which get of the config takes when repo.json is
-missing (as DavStore does).  SFTP has no
-fsync of a folder: a rename survives a crash of the server as far as its file system keeps it.
+free name: a file that is there (repo.json and a snapshot saved again, the files a repository
+replaces) is then replaced as DavStore replaces those two -- the old version moved aside
+(tmp/<file>.old.<time><random>), the new one renamed onto the free name, the old one removed; a
+failure moves the old one back, and where that fails too, get and list read repo.json and
+snapshots from tmp/ while they are missing and the next holder of the lock puts any of them
+back.  A new version that never got in place is never read.  A
+rename is not idempotent, so netfs does not try it again: the store does, while its source is
+there and the lock still held (asked before every try).  SFTP has no fsync of a folder: a
+rename survives a crash of the server as far as its file system keeps it.
 
 The lock: lock objects under locks/ (remote::lock), each written whole again to renew it.  SFTP
 tells no time of the server's: its clock is the modification time of a small file written to
 tmp/ for each listing of the locks (and removed again), so the times compared are the server's
-file system's on both sides.  Holding the lock, the store removes files of tmp/ older than a day
-unless repo.json is missing.  Listings are READDIR to the end; one that breaks off is an error,
-never a part (gc).  A folder that is not there has no objects, as in Folder.
+file system's on both sides.  Taking the lock, the store puts back what was moved aside and is
+missing, removes what was moved aside of an object that is there, and removes other files of
+tmp/ older than a day.  Deletes are tried again only while the lock is held.  Listings are
+READDIR to the end; one that breaks off is an error, never a part (gc).  A folder that is not
+there has no objects, as in Folder.
 ```
 
 - **`struct SftpStore`**
@@ -59492,7 +59570,9 @@ file system (plat::fs, so also a vfs mount such as mem://)
 What the repository asks of a store (Repo::create_in / open_in):
   - put is atomic and durable: once it returns Ok, get and list see the whole object, also
     after a crash, and a put that failed leaves the old object or none (the commit order of a
-    backup -- packs, indexes, snapshot -- rests on it)
+    backup -- packs, indexes, snapshot -- rests on it); never a part of one.  A store on a
+    server cannot always know: a write whose answer was lost on the way may have been carried
+    out, so after an error the new object may be there whole too (read it back to know)
   - a delete that returned Ok stays done; deleting what is not there is Ok
   - get and list see every put that returned before them (read after write)
   - lock keeps a second holder out, also one of another process or host, until the guard

@@ -1,7 +1,9 @@
 // dav -- a WebDAV client (RFC 4918) on netio's HTTP client: files and folders below a base URL
 // (Nextcloud, ownCloud, Apache mod_dav, nginx, rclone serve webdav, a NAS, ...)
 //
-//   Config::new(base, user, password)  Basic authentication when user is not empty
+//   Config::new(base, user, password)  Basic authentication when user is not empty: over https,
+//                                      or http to this machine (loopback, localhost); to another
+//                                      machine over http every request is refused unsent
 //   Dav::new(config, client) / .with_retry(Retry)
 //   dav.options() -> Caps              the classes of the DAV header (2: locks), the methods
 //   dav.get(path) -> Option<bytes>     dav.get_range(path, off, len)   dav.put(path, data)
@@ -11,9 +13,10 @@
 //                                      again (a MOVE done whose answer was lost would find its
 //                                      source gone); dav.retry() for a caller's own tries
 //   dav.delete(path) / delete_dir(path)   one that is not there is fine; a folder with all in it
+//   dav.delete_if(path, go)            tried again only while go() says so
 //   dav.list(dir) -> Listing           PROPFIND Depth 1: the members of a folder (name, folder or
 //                                      not, size, time, ETag) and the server's clock; NotFound
-//   dav.stat(path) -> Option<Entry>    PROPFIND Depth 0
+//   dav.stat(path) -> Option<Entry>    PROPFIND Depth 0 ("dir/": a folder, asked with its '/')
 //   dav.lock(path, timeout_s, owner) -> Lock   an exclusive write lock (Depth 0): its token and
 //                                      the time the server granted; Locked while another holds one
 //   dav.refresh(path, token, timeout_s) -> Option<Lock>  None: the server no longer has it
@@ -49,20 +52,25 @@ use netio::client::Client;
 use netio::http::{Headers, Response};
 use netio::url::Url;
 
-use crate::{body_of, http_time, protocol, ranged, status_text, with_retry, Error, Result, Retry};
+use netio::client::HttpError;
+
+use crate::{always, body_of, http_time, protocol, ranged, status_text, with_retry, Error, Result, Retry};
 
 /// where the files are and who logs in
 #[derive(Clone)]
 pub struct Config {
     /// a folder ("https://cloud.example.org/remote.php/dav/files/anna/Backups/")
     pub base: Url,
-    /// Basic authentication when not empty (send it over https only)
+    /// Basic authentication when not empty: over https, or http to this machine (a loopback
+    /// address, localhost) -- over http to anywhere else every request is refused before it is
+    /// sent (the password would go in the clear)
     pub user: String,
     pub password: String,
 }
 
 impl Config {
-    /// a base URL ("https://host/dav/"); None when it is no http(s) URL
+    /// a base URL ("https://host/dav/"); None when it is no http(s) URL (a user over http to
+    /// another machine is refused by Dav, request by request)
     pub fn new(base: &str, user: &str, password: &str) -> Option<Config> {
         let mut base = Url::parse(base)?;
         let (path, _) = netio::url::split_target(&base.target);
@@ -151,6 +159,15 @@ pub struct Dav {
     /// the base's path, decoded ("/remote.php/dav/files/anna/")
     base_path: String,
     auth: Option<String>,
+    /// Basic authentication over http to another machine: every request refused
+    clear: bool,
+}
+
+/// whether a host is this machine (a loopback address, localhost), where http does not leave it
+fn this_machine(host: &str) -> bool {
+    let h = host.trim_end_matches('.');
+    let h = h.strip_prefix('[').and_then(|h| h.strip_suffix(']')).unwrap_or(h);
+    plat::net::IpAddr::parse(h.split('%').next().unwrap_or(h)).is_some_and(|a| a.is_loopback()) || h.eq_ignore_ascii_case("localhost") || h.to_ascii_lowercase().ends_with(".localhost")
 }
 
 impl Dav {
@@ -161,7 +178,8 @@ impl Dav {
         client.decode = false;
         let base_path = netio::url::percent_decode(cfg.base.path(), false);
         let auth = (!cfg.user.is_empty()).then(|| format!("Basic {}", crypto::b64::encode(format!("{}:{}", cfg.user, cfg.password).as_bytes())));
-        Dav { cfg, client, retry: Retry::default(), base_path, auth }
+        let clear = auth.is_some() && !cfg.base.scheme.eq_ignore_ascii_case("https") && !this_machine(&cfg.base.host);
+        Dav { cfg, client, retry: Retry::default(), base_path, auth, clear }
     }
 
     /// the tries of this client (for a caller that tries a MOVE again itself)
@@ -205,11 +223,18 @@ impl Dav {
     }
 
     fn once(&self, method: &str, url: &Url, extra: &[(&str, &str)], body: &[u8]) -> Result<Response> {
+        if self.clear {
+            return Err(Error::Http(HttpError::Url(String::from("Basic authentication over http to another machine (the password would go in the clear: use https)"))));
+        }
         Ok(self.client.request(method, url, &self.headers(extra), body)?)
     }
 
     fn send(&self, method: &str, url: &Url, extra: &[(&str, &str)], body: &[u8]) -> Result<Response> {
-        with_retry(&self.retry, || self.once(method, url, extra, body))
+        self.send_if(method, url, extra, body, &always)
+    }
+
+    fn send_if(&self, method: &str, url: &Url, extra: &[(&str, &str)], body: &[u8], go: &dyn Fn() -> bool) -> Result<Response> {
+        with_retry(&self.retry, go, || self.once(method, url, extra, body))
     }
 
     /// the server's classes and methods (OPTIONS on the base)
@@ -283,7 +308,13 @@ impl Dav {
 
     /// remove a file; one that is not there is fine
     pub fn delete(&self, path: &str) -> Result<()> {
-        let r = self.send("DELETE", &self.url(path, false), &[], &[])?;
+        self.delete_if(path, &always)
+    }
+
+    /// delete, asking `go` before every try after the first: a removal the caller may no longer
+    /// make (cas: its lock lost meanwhile) is not tried again, and the failure before is the answer
+    pub fn delete_if(&self, path: &str, go: &dyn Fn() -> bool) -> Result<()> {
+        let r = self.send_if("DELETE", &self.url(path, false), &[], &[], go)?;
         match r.status {
             200 | 202 | 204 | 404 => Ok(()),
             423 => Err(Error::Locked),
@@ -325,10 +356,11 @@ impl Dav {
         Ok(Listing { entries, server_time })
     }
 
-    /// a file or folder; None when it is not there
+    /// a file or folder; None when it is not there ("dir/" asks for a folder as one, with the '/'
+    /// a server would else answer with a redirect)
     pub fn stat(&self, path: &str) -> Result<Option<Entry>> {
         let p = path.trim_matches('/');
-        let r = self.send("PROPFIND", &self.url(p, false), &[("Depth", "0"), ("Content-Type", "application/xml; charset=utf-8")], PROPFIND.as_bytes())?;
+        let r = self.send("PROPFIND", &self.url(p, path.ends_with('/')), &[("Depth", "0"), ("Content-Type", "application/xml; charset=utf-8")], PROPFIND.as_bytes())?;
         match r.status {
             207 => {}
             404 => return Ok(None),

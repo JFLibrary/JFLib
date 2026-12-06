@@ -10,7 +10,9 @@
 // What the repository asks of a store (Repo::create_in / open_in):
 //   - put is atomic and durable: once it returns Ok, get and list see the whole object, also
 //     after a crash, and a put that failed leaves the old object or none (the commit order of a
-//     backup -- packs, indexes, snapshot -- rests on it)
+//     backup -- packs, indexes, snapshot -- rests on it); never a part of one.  A store on a
+//     server cannot always know: a write whose answer was lost on the way may have been carried
+//     out, so after an error the new object may be there whole too (read it back to know)
 //   - a delete that returned Ok stays done; deleting what is not there is Ok
 //   - get and list see every put that returned before them (read after write)
 //   - lock keeps a second holder out, also one of another process or host, until the guard

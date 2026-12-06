@@ -14,6 +14,9 @@
 //                                   "snapshots/<id>.snap" -- the layout of Folder
 //   name_at(kind, path)             the name of the object of a kind at such a path (None for
 //                                   anything else)
+//   tmp_suffix, ASIDE, aside_of     names in tmp/ (WebDAV, SFTP): the time before a random part;
+//                                   an old version moved aside while repo.json or a snapshot is
+//                                   replaced ("<file>.old.<suffix>") and whose object it is
 //
 // One layout for all stores: a folder repository copied to a bucket as it is (rclone, aws s3
 // sync) opens there, and back.  The lock is the exception: Folder's LOCK file is the file
@@ -78,4 +81,13 @@ pub(crate) fn tmp_suffix() -> String {
 /// "s3://bucket/prefix: what" -- an error of a remote store for CasError::Io
 pub(crate) fn io_err(location: &str, what: &str, e: netfs::Error) -> crate::CasError {
     crate::CasError::Io(format!("{} {}: {}", what, location, e))
+}
+
+/// what follows the file's name in tmp/ for an old version moved aside ("repo.json.old.<time>")
+pub(crate) const ASIDE: &str = ".old.";
+
+/// the object (kind, name) whose old version lies in tmp/ as `leaf` + ASIDE + ...
+pub(crate) fn aside_of(leaf: &str) -> Option<(Kind, String)> {
+    let pack = format!("data/{}/{}", leaf.get(..2).unwrap_or(""), leaf);
+    [(Kind::Config, String::from(leaf)), (Kind::Snapshot, format!("snapshots/{}", leaf)), (Kind::Index, format!("index/{}", leaf)), (Kind::Pack, pack)].into_iter().find_map(|(kind, path)| name_at(kind, &path).map(|n| (kind, n)))
 }

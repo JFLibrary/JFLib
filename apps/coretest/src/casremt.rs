@@ -104,9 +104,10 @@ impl MemRoom {
         self.objs.lock().get(name).copied()
     }
 
-    /// the holder's lock object (32 hex digits; the other holder's of the check has 8)
+    /// the holder's lock object (40 hex digits: its stale_s, 16 random bytes; the other
+    /// holder's of the check has 8)
     fn ours(&self) -> Option<String> {
-        self.objs.lock().keys().find(|k| k.len() == 32).cloned()
+        self.objs.lock().keys().find(|k| k.len() == 40).cloned()
     }
 }
 
@@ -220,6 +221,38 @@ fn lock_clock(t: &mut T) {
         ("refresh_ms 0", LockTimes { stale_s: 1800, refresh_ms: 0, check_ms: 600, lost_ms: 800 }),
         ("refresh_ms not before lost_ms", LockTimes { stale_s: 1800, refresh_ms: 900, check_ms: 600, lost_ms: 800 }),
     ];
+    // a lock object's name carries its holder's stale_s; a newcomer with shorter times waits for
+    // the longer of both (else it would take a lock its holder still keeps)
+    let room = Arc::new(MemRoom::default());
+    let a = rlock::acquire(&LockState::with_clock(fake_clock), room.clone(), clock_times());
+    let name = room.ours().unwrap_or_default();
+    let quick = LockTimes { stale_s: 2, refresh_ms: 250, check_ms: 500, lost_ms: 1500 };
+    SERVER_S.fetch_add(3, Ordering::SeqCst);
+    let b = rlock::acquire(&LockState::with_clock(fake_clock), room.clone(), quick);
+    t.check(&format!("lock lease: the holder's 30 minutes in its name ({}), a newcomer with 2 s kept out after 3 s", name), a.is_ok() && name.starts_with("00000708") && matches!(b, Err(CasError::InUse)));
+    SERVER_S.fetch_add(1797, Ordering::SeqCst);
+    let b = rlock::acquire(&LockState::with_clock(fake_clock), room.clone(), quick);
+    t.check("lock lease: ... still at the holder's 30 minutes", matches!(b, Err(CasError::InUse)));
+    SERVER_S.fetch_add(1, Ordering::SeqCst);
+    let b = rlock::acquire(&LockState::with_clock(fake_clock), room.clone(), quick);
+    t.check("lock lease: ... and taken after them", b.is_ok());
+    drop(b);
+    drop(a);
+    t.check("lock lease: a name without it counts 30 minutes, a longer own stale_s counts", rlock::lease("00aa11bb", 2) == 1800 && rlock::lease(&name, 3600) == 3600 && rlock::lease("ffffffff00000000000000000000000000000000", 2) == rlock::MAX_STALE_S);
+    // whole seconds, each cut down: an object written at 100.9 is "100", at 101.0 it may be
+    // "101" -- an age of stale_s is not yet stale, only more than it
+    let room = Arc::new(MemRoom::default());
+    let other = format!("{:08x}{}", 60, "ab".repeat(16));
+    room.objs.lock().insert(other.clone(), SERVER_S.load(Ordering::SeqCst));
+    let sixty = LockTimes { stale_s: 60, refresh_ms: 1000, check_ms: 1000, lost_ms: 50_000 };
+    SERVER_S.fetch_add(60, Ordering::SeqCst);
+    let at = rlock::acquire(&LockState::with_clock(fake_clock), room.clone(), sixty);
+    t.check("lock seconds: an age of exactly stale_s (60 s) still keeps out", matches!(at, Err(CasError::InUse)));
+    SERVER_S.fetch_add(1, Ordering::SeqCst);
+    let at = rlock::acquire(&LockState::with_clock(fake_clock), room.clone(), sixty);
+    t.check("lock seconds: ... 61 s is stale", at.is_ok() && room.time_of(&other).is_none());
+    drop(at);
+    let unsafe_times = [unsafe_times.as_slice(), &[("stale_s longer than a day", LockTimes { stale_s: rlock::MAX_STALE_S + 1, refresh_ms: 1000, check_ms: 1000, lost_ms: 60_000 })]].concat();
     for (what, times) in unsafe_times {
         let room = Arc::new(MemRoom::default());
         let g = rlock::acquire(&LockState::new(), room.clone(), times);
@@ -301,6 +334,10 @@ fn run_self(prefix: &[&str], args: &[&str]) -> Option<(Option<i32>, String)> {
 // the refresher thread does a whole request per refresh: room for 160 KiB of stack (in a child,
 // as an overflow ends the process)
 fn deep_stack_check(t: &mut T) {
+    if cfg!(target_os = "android") {
+        plat::write_stdout(b"SKIP cas: the refresher's stack: needs a child process (none on Android)\n");
+        return;
+    }
     let r = run_self(&[], &["--lock-deep-stack"]);
     t.check(&format!("lock: the refresher thread has room for a deep refresh (160 KiB of stack) ({:?})", r), r.as_ref().is_some_and(|(code, text)| *code == Some(0) && text.contains("deepstack: ok")));
 }
@@ -308,6 +345,13 @@ fn deep_stack_check(t: &mut T) {
 /// coretest --lock-nothread (run by no_thread under prlimit --nproc=1, where no thread can
 /// start): the lock is not taken and leaves no lock object behind
 pub fn nothread() -> i32 {
+    // (root, CAP_SYS_ADMIN or CAP_SYS_RESOURCE: the kernel does not hold such a process to
+    // RLIMIT_NPROC -- a thread that starts says the check cannot be made here)
+    if let Some(th) = plat::thread_spawn(64 * 1024, Box::new(|| {})) {
+        th.join();
+        plat::write_stdout(b"nothread: skip (threads start under the limit here)\n");
+        return 0;
+    }
     let room = Arc::new(MemRoom::default());
     let state = LockState::new();
     let g = rlock::acquire(&state, room.clone(), LockTimes::default());
@@ -327,6 +371,10 @@ fn no_thread(t: &mut T) {
         t.check("lock without its thread: prlimit starts", false);
         return;
     };
+    if code == Some(0) && text.contains("nothread: skip") {
+        plat::write_stdout(b"SKIP cas: lock without its thread: the thread limit does not hold for this process (root or its capabilities)\n");
+        return;
+    }
     t.check(&format!("lock without its thread (prlimit --nproc=1): not taken, no lock object left ({:?}: {})", code, text), code == Some(0) && text.contains("nothread: ok"));
 }
 
@@ -426,16 +474,22 @@ fn locks(t: &mut T, srv: &S3Srv) {
     srv.set_clock(0);
     // three that take it at once, each trying again after a random wait: never two at a time
     let (holding, twice, taken) = (Arc::new(AtomicU32::new(0)), Arc::new(AtomicU32::new(0)), Arc::new(AtomicU32::new(0)));
+    let mut unstarted = 0;
     for round in 0..8 {
         let mut threads = Vec::new();
         let gate = Arc::new(AtomicU32::new(0));
+        // (a thread that does not start: the others are let go without racing)
+        let off = Arc::new(AtomicBool::new(false));
         for _ in 0..3 {
             let st = s3(srv, &format!("repos/race{}", round));
-            let (holding, twice, taken, gate) = (holding.clone(), twice.clone(), taken.clone(), gate.clone());
+            let (holding, twice, taken, gate, off) = (holding.clone(), twice.clone(), taken.clone(), gate.clone(), off.clone());
             threads.push(plat::thread_spawn(256 * 1024, Box::new(move || {
                 gate.fetch_add(1, Ordering::SeqCst);
-                while gate.load(Ordering::SeqCst) < 3 {
+                while gate.load(Ordering::SeqCst) < 3 && !off.load(Ordering::SeqCst) {
                     plat::thread_yield();
+                }
+                if off.load(Ordering::SeqCst) {
+                    return;
                 }
                 for _ in 0..8 {
                     if let Ok(l) = st.lock() {
@@ -452,12 +506,16 @@ fn locks(t: &mut T, srv: &S3Srv) {
                 }
             })));
         }
+        if threads.iter().any(Option::is_none) {
+            off.store(true, Ordering::SeqCst);
+            unstarted += 1;
+        }
         for th in threads.into_iter().flatten() {
             th.join();
         }
     }
     let (twice, taken) = (twice.load(Ordering::SeqCst), taken.load(Ordering::SeqCst));
-    t.check(&format!("lock: three at once, 8 times: never two at a time (taken {} times of 24, {} times two)", taken, twice), twice == 0 && taken > 0);
+    t.check(&format!("lock: three at once, 8 times: never two at a time (taken {} times of 24, {} times two, {} rounds whose threads did not all start)", taken, twice, unstarted), twice == 0 && taken > 0 && unstarted == 0);
     // a lock removed behind the holder's back: the thread finds out, every write is InUse
     let a = s3(srv, p).with_lock_times(short());
     let g = a.lock();
@@ -478,6 +536,27 @@ fn locks(t: &mut T, srv: &S3Srv) {
     }
     t.check("lost: a write checks first: InUse at once", g.is_ok() && matches!(a.put(Kind::Snapshot, "w3", b"3"), Err(CasError::InUse)));
     drop(g);
+    // a write tried again after a transient failure asks the lock again first: a PUT answered
+    // 503 while somebody took the lock (its objects gone) is not tried again
+    let every = LockTimes { stale_s: 1800, refresh_ms: 600_000, check_ms: 0, lost_ms: 900_000 };
+    let a = s3(srv, p).with_lock_times(every);
+    let g = a.lock();
+    srv.fault(Fault::PutLost);
+    let r = a.put(Kind::Snapshot, "w5", b"5");
+    t.check(&format!("lost: a PUT answered 503 while the lock was taken: not tried again, InUse ({:?})", r.as_ref().err()), g.is_ok() && matches!(r, Err(CasError::InUse)) && srv.faults_used() && srv.object(&format!("{}/snapshots/w5.snap", p)).is_none());
+    drop(g);
+    let w6 = format!("{}/snapshots/w6.snap", p);
+    srv.set_object(&w6, b"6");
+    let a = s3(srv, p).with_lock_times(every);
+    let g = a.lock();
+    srv.fault(Fault::DeleteLost);
+    let r = a.delete(Kind::Snapshot, "w6");
+    t.check(&format!("lost: a DELETE answered 503 while the lock was taken: not tried again, InUse ({:?})", r.as_ref().err()), g.is_ok() && matches!(r, Err(CasError::InUse)) && srv.faults_used() && srv.object(&w6).is_some());
+    drop(g);
+    srv.remove(&w6);
+    for k in lock_keys(srv, p) {
+        srv.remove(&k);
+    }
     // a server down for longer than lost_ms: lost, and it stays lost when the server is back
     let a = s3(srv, p).with_lock_times(short());
     let g = a.lock();
@@ -531,13 +610,15 @@ fn faults(t: &mut T, srv: &S3Srv) {
     t.check("s3 faults: a backup through a dropped PUT", fin.is_ok() && repo.save_snapshot(&snap("f1", alloc::vec![dir_of(tid)], 0), &signer).is_ok());
     t.check("s3 faults: ... and a body cut short on the way back", content(&repo, &ids) == data && srv.faults_used());
     srv.clear();
-    // garbage, then a gc whose listing breaks after its first page: it stops, nothing goes
+    // garbage, then a gc whose listing breaks after its first page (a whole page, then one cut
+    // short): it stops, nothing goes
     let mut w = repo.writer();
     let _ = put(&mut w, &r.bytes(200_000));
     let _ = w.finish();
     let before = srv.keys(p);
-    srv.set_page(2);
-    srv.sticky(Fault::NoToken);
+    // (pages of one key: the two packs and indexes list in two pages)
+    srv.set_page(1);
+    srv.sticky(Fault::NoTokenLater);
     let g = repo.gc(&mut |_, _| true);
     t.check(&format!("s3 faults: gc whose listing is cut short stops ({:?})", g.as_ref().err()), g.is_err());
     t.check("s3 faults: ... and removed nothing", srv.keys(p) == before);

@@ -13,11 +13,12 @@
 //                        state.check() before every write of the store
 //   LockTimes            stale_s (30 min), refresh_ms (5 min), check_ms (10 min),
 //                        lost_ms (25 min); valid(): 0 < refresh_ms < lost_ms, check_ms <=
-//                        lost_ms < stale_s (acquire and hold refuse others)
+//                        lost_ms < stale_s * 1000, stale_s at most a day (acquire and hold
+//                        refuse others)
 //   Stamp, Clock         the holder's time (LockState::with_clock: another clock, for tests)
 //
-// Taking it by lock objects: list them -- one of another holder that is fresh (written less
-// than stale_s ago by the server's clock) means InUse; write our own (a random name); list
+// Taking it by lock objects: list them -- one of another holder that is fresh (written no more
+// than its lease ago by the server's clock) means InUse; write our own (a random name); list
 // again -- ours must be there (the store reads its own writes), and another fresh one means two
 // holders started at once: ours is removed again and this one is InUse too.  Of two that run
 // at once at least one sees the other, as long as a listing shows every write that returned
@@ -25,12 +26,17 @@
 // two second listings shows both locks.  Both may give up; nobody holds the repository twice.
 //
 // Holding it: a thread renews it every refresh_ms (a lock object is written again), so it
-// stays fresh also while a long upload runs.  A lock object older than stale_s is one of a
+// stays fresh also while a long upload runs.  A lock object older than its lease is one of a
 // holder that is gone (a crash, a machine switched off): it is passed over, not removed first,
 // so no two newcomers race to remove it (the one that took the repository removes it
 // afterwards).  The times are the server's (its Date and the time it gives each object), never
 // the local clock against the server's: a machine whose clock is wrong neither takes a fresh
-// lock nor keeps out a stale one.  A server's own lock (WebDAV) has its timeout instead.
+// lock nor keeps out a stale one.  The lease is the longer of the newcomer's stale_s and the
+// holder's, which its object's name carries (8 hex digits before the random part; a name
+// without them counts as LockTimes::default's 30 minutes): a newcomer with shorter times does
+// not take a lock its holder still keeps by its own.  The server's times are whole seconds, each
+// cut down, so an age of N seconds may be N - 1 and a bit: an object is stale once its age is
+// more than the lease, never at it.  A server's own lock (WebDAV) has its timeout instead.
 //
 // Losing it: the holder finds its lock gone when it renews it (a lock object removed by hand or
 // by a holder that found it stale, our lock object stale itself by the server's clock --
@@ -46,10 +52,13 @@
 // turn).  The time since the last renewal is the larger of the monotonic
 // clock's and the wall clock's (Stamp): the monotonic clock stands still while the machine
 // sleeps (Linux, Apple), the wall clock goes on but may be set back; a wall clock set forward
-// only makes the holder renew sooner or give up.  What remains: a process frozen between that
-// check and its write for longer than stale_s - check_ms, or a store that keeps a write back
-// that long.  Lock objects are JSON: host, pid, created (the local clock, for people),
-// exclusive (true; room for shared locks of several writers later).
+// only makes the holder renew sooner or give up.  What remains: a write already on its way
+// when the lock is lost -- a process frozen between that check and its write for longer than
+// stale_s - check_ms, a request that takes that long, or a store that keeps a write back that
+// long.  None of these stores can refuse the writes of a holder that lost its lock (no fencing
+// token on S3, WebDAV or SFTP): the lock keeps holders that follow the protocol apart, it does
+// not stop one that froze.  Lock objects are JSON: host, pid, created (the local clock, for
+// people), stale_s, exclusive (true; room for shared locks of several writers later).
 
 use alloc::boxed::Box;
 use alloc::string::String;
@@ -85,11 +94,15 @@ pub trait LockKeeper: Send + Sync {
     fn release(&self, token: &str);
 }
 
+/// the longest lease a lock object's name may say (a day): one that says more counts as a day
+pub const MAX_STALE_S: i64 = 86_400;
+
 /// how long a lock lives
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct LockTimes {
-    /// a lock object written this long ago (by the server's clock) is a holder that is gone; a
-    /// server's own lock (WebDAV) is asked for this long
+    /// a lock object written longer ago than this (by the server's clock, and by the holder's
+    /// own stale_s if that is longer) is a holder that is gone; a server's own lock (WebDAV) is
+    /// asked for this long; at most MAX_STALE_S
     pub stale_s: i64,
     /// the holder renews its lock this often
     pub refresh_ms: u32,
@@ -101,10 +114,11 @@ pub struct LockTimes {
 
 impl LockTimes {
     /// Whether the lock is safe with these times: refreshed (refresh_ms > 0) before it is lost,
-    /// a write checks before it could be lost (check_ms <= lost_ms), and the holder gives up
-    /// before anyone may take it for stale (lost_ms < stale_s).
+    /// a write checks before it could be lost (check_ms <= lost_ms), the holder gives up before
+    /// anyone may take it for stale (lost_ms < stale_s * 1000), and its name can carry stale_s
+    /// (at most MAX_STALE_S).
     pub fn valid(&self) -> bool {
-        self.refresh_ms > 0 && self.refresh_ms < self.lost_ms && self.check_ms <= self.lost_ms && i64::from(self.lost_ms) < self.stale_s.saturating_mul(1000)
+        self.refresh_ms > 0 && self.refresh_ms < self.lost_ms && self.check_ms <= self.lost_ms && i64::from(self.lost_ms) < self.stale_s.saturating_mul(1000) && self.stale_s <= MAX_STALE_S
     }
 }
 
@@ -290,8 +304,23 @@ impl Drop for Holder {
     }
 }
 
-fn fresh(t: i64, now: i64, times: &LockTimes) -> bool {
-    now.saturating_sub(t) < times.stale_s
+/// A lock object's name: the holder's stale_s (8 hex digits) before 16 random bytes.
+fn lock_name(stale_s: i64) -> String {
+    alloc::format!("{:08x}{}", stale_s.clamp(1, MAX_STALE_S), crypto::hex(&plat::random_bytes::<16>()))
+}
+
+/// The lease of the lock object `name`: the longer of `own` and the stale_s its name carries (a
+/// name without it: LockTimes::default's), that at most MAX_STALE_S.
+pub fn lease(name: &str, own: i64) -> i64 {
+    let theirs = if name.len() == 40 { i64::from_str_radix(&name[..8], 16).ok() } else { None };
+    theirs.unwrap_or(LockTimes::default().stale_s).min(MAX_STALE_S).max(own)
+}
+
+/// Whether the lock object `name`, written at `t`, is still its holder's at `now` (both whole
+/// seconds of the server's clock, each cut down: an age of N may be N - 1 and a bit, so stale
+/// only once the age is more than the lease).
+fn fresh(name: &str, t: i64, now: i64, times: &LockTimes) -> bool {
+    now.saturating_sub(t) <= lease(name, times.stale_s)
 }
 
 /// "host H, process P": who holds a lock, for people (the owner of a WebDAV lock)
@@ -300,11 +329,12 @@ pub fn owner() -> String {
 }
 
 /// the body of a lock object
-fn lock_body() -> Vec<u8> {
+fn lock_body(stale_s: i64) -> Vec<u8> {
     let v = Value::object([
         ("host", Value::string(plat::net::hostname())),
         ("pid", Value::u64(plat::process_id() as u64)),
         ("created", Value::i64(plat::unix_time_ns().div_euclid(1_000_000_000))),
+        ("stale_s", Value::i64(stale_s)),
         ("exclusive", Value::Bool(true)),
     ]);
     json::stringify(&v).map(String::into_bytes).unwrap_or_default()
@@ -341,22 +371,26 @@ impl LockKeeper for Objects {
     }
 }
 
+fn unsafe_times(times: &LockTimes) -> CasError {
+    CasError::Io(alloc::format!("lock times that are not safe: {:?} (0 < refresh_ms < lost_ms, check_ms <= lost_ms < stale_s * 1000, stale_s <= {})", times, MAX_STALE_S))
+}
+
 /// Take the repository's lock in `room` by lock objects (the module header has the protocol):
 /// InUse while another holder is fresh or took it at the same moment.  `state` is the store's,
 /// which checks it before each write; a second acquire while it is held is InUse.
 pub fn acquire(state: &Arc<LockState>, room: Arc<dyn LockRoom>, times: LockTimes) -> CasResult<StoreLock> {
     if !times.valid() {
-        return Err(CasError::Io(alloc::format!("lock times that are not safe: {:?} (0 < refresh_ms < lost_ms, check_ms <= lost_ms < stale_s)", times)));
+        return Err(unsafe_times(&times));
     }
     if state.st.lock().held.is_some() {
         return Err(CasError::InUse);
     }
     let (locks, now) = room.locks()?;
-    if locks.iter().any(|(_, t)| fresh(*t, now, &times)) {
+    if locks.iter().any(|(n, t)| fresh(n, *t, now, &times)) {
         return Err(CasError::InUse);
     }
-    let name = crypto::hex(&plat::random_bytes::<16>());
-    let body = lock_body();
+    let name = lock_name(times.stale_s);
+    let body = lock_body(times.stale_s);
     let started = (state.clock)();
     // (a write that failed may still have reached the server -- an answer lost, then a try
     // that failed: no object of nobody's may keep the repository locked for stale_s)
@@ -375,12 +409,12 @@ pub fn acquire(state: &Arc<LockState>, room: Arc<dyn LockRoom>, times: LockTimes
         let _ = room.remove(&name);
         return Err(CasError::Io(String::from("the lock object is not listed after it was written (the store does not show its own writes)")));
     }
-    if locks.iter().any(|(n, t)| *n != name && fresh(*t, now, &times)) {
+    if locks.iter().any(|(n, t)| *n != name && fresh(n, *t, now, &times)) {
         let _ = room.remove(&name);
         return Err(CasError::InUse);
     }
     // the stale ones of holders that are gone: no longer needed by anybody
-    for (n, _) in locks.iter().filter(|(n, t)| *n != name && !fresh(*t, now, &times)) {
+    for (n, _) in locks.iter().filter(|(n, t)| *n != name && !fresh(n, *t, now, &times)) {
         let _ = room.remove(n);
     }
     // (held meanwhile by another thread of this store: start gives ours up again)
@@ -394,7 +428,7 @@ pub fn acquire(state: &Arc<LockState>, room: Arc<dyn LockRoom>, times: LockTimes
 pub fn hold(state: &Arc<LockState>, keeper: Arc<dyn LockKeeper>, token: String, started: Stamp, times: LockTimes) -> CasResult<StoreLock> {
     if !times.valid() {
         keeper.release(&token);
-        return Err(CasError::Io(alloc::format!("lock times that are not safe: {:?} (0 < refresh_ms < lost_ms, check_ms <= lost_ms < stale_s)", times)));
+        return Err(unsafe_times(&times));
     }
     start(state, keeper, token, started, times)
 }
@@ -448,7 +482,8 @@ fn refresher(state: &LockState) {
     }
 }
 
-/// a lock object's name as the lock writes them (lower-case hex)
+/// a lock object's name as the lock writes them (lower-case hex: 8 digits of the holder's stale_s,
+/// 32 random ones)
 pub fn lock_name_ok(name: &str) -> bool {
     !name.is_empty() && name.len() <= 64 && name.bytes().all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
 }

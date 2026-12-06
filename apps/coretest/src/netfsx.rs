@@ -28,6 +28,11 @@
 //                        the lock.  It leaves DIR/interop/from-netfs.bin (300 000 bytes of
 //                        Rng(79)) for the tool to read with another client and reads
 //                        DIR/interop/from-openssh.bin (200 000 bytes of Rng(80)) where it is
+//
+// https endpoints are reached with the system's trust (netio::trust::system_connector).  The
+// run's place (P/<random>, <random> for an empty P; DIR/<random> for SFTP) must be new and
+// empty before anything is written: a place that is there already is left alone, written
+// nothing to and removed nothing from.
 
 use alloc::boxed::Box;
 use alloc::format;
@@ -72,20 +77,42 @@ fn arg(name: &str) -> Option<String> {
     plat::arg_value(name).map(String::from)
 }
 
+/// a client for `url`: TLS with the system's trust for https
+fn client_for(url: &Url) -> Client {
+    let mut c = Client::new();
+    c.timeout_ms = 30_000;
+    if url.scheme.eq_ignore_ascii_case("https") {
+        c = c.with_connector(netio::trust::system_connector(Vec::new()));
+    }
+    c
+}
+
+/// the run's place: PREFIX/<random>, or <random> where the prefix is empty ("" or "/")
+fn run_place() -> String {
+    let prefix = arg("--prefix").unwrap_or_else(|| String::from("netfs-interop"));
+    let prefix = prefix.trim_matches('/');
+    let id = crypto::hex(&plat::random_bytes::<4>());
+    if prefix.is_empty() { id } else { format!("{}/{}", prefix, id) }
+}
+
 fn s3() -> i32 {
     let (Some(endpoint), Some(bucket), Some(ak), Some(sk)) = (arg("--endpoint").and_then(|e| Url::parse(&e)), arg("--bucket"), arg("--access-key"), arg("--secret-key")) else {
         plat::write_stdout(b"--netfs-against s3 needs --endpoint URL --bucket B --access-key A --secret-key S\n");
         return 2;
     };
     let region = arg("--region").unwrap_or_else(|| String::from("us-east-1"));
-    let run = format!("{}/{}", arg("--prefix").unwrap_or_else(|| String::from("netfs-interop")).trim_matches('/'), crypto::hex(&plat::random_bytes::<4>()));
-    let mk = || {
-        let mut c = Client::new();
-        c.timeout_ms = 30_000;
-        Bucket::new(Config::path_style(endpoint.clone(), &region, &bucket, Credentials::new(&ak, &sk)), c)
-    };
+    let run = run_place();
+    let mk = || Bucket::new(Config::path_style(endpoint.clone(), &region, &bucket, Credentials::new(&ak, &sk)), client_for(&endpoint));
     let mut t = T { group: "interop", ok: 0, failed: 0 };
     let b = mk();
+    // (a place that holds anything already is somebody's: neither written to nor cleaned up)
+    match b.list_page(&format!("{}/", run), None, 1, None) {
+        Ok((l, more)) if l.objects.is_empty() && l.prefixes.is_empty() && more.is_none() => {}
+        r => {
+            plat::write_stdout(format!("interop s3: {}/ is not empty or cannot be listed ({:?}): nothing done\n", run, r.err()).as_bytes());
+            return 1;
+        }
+    }
     let data = crate::cast::Rng(77).bytes(1 << 20);
     let k = |s: &str| format!("{}/{}", run, s);
     t.check("s3: put 1 MiB", b.put(&k("obj.bin"), &data).is_ok());
@@ -94,9 +121,7 @@ fn s3() -> i32 {
     t.check("s3: a range past the end", b.get_range(&k("obj.bin"), (1 << 20) - 10, 100).ok().as_deref() == Some(&data[(1 << 20) - 10..]));
     t.check("s3: head", b.head(&k("obj.bin")).is_ok_and(|o| o.is_some_and(|o| o.size == 1 << 20)));
     // (the server checks signatures: else nothing here says the signing is right)
-    let mut c = Client::new();
-    c.timeout_ms = 30_000;
-    let wrong = Bucket::new(Config::path_style(endpoint.clone(), &region, &bucket, Credentials::new(&ak, &format!("{}x", sk))), c);
+    let wrong = Bucket::new(Config::path_style(endpoint.clone(), &region, &bucket, Credentials::new(&ak, &format!("{}x", sk))), client_for(&endpoint));
     let r = wrong.get(&k("obj.bin"));
     t.check(&format!("s3: a wrong secret is refused ({:?})", r.as_ref().err()), matches!(r, Err(netfs::Error::Denied(_))));
     t.check("s3: get of a key that is not there", b.get(&k("none")) == Ok(None));
@@ -155,12 +180,9 @@ fn dav() -> i32 {
         plat::write_stdout(b"--url: not an http(s) URL\n");
         return 2;
     };
-    let prefix = arg("--prefix").unwrap_or_else(|| String::from("netfs-interop"));
-    let prefix = prefix.trim_matches('/');
-    let run = format!("{}/{}", prefix, crypto::hex(&plat::random_bytes::<4>()));
+    let run = run_place();
     let with = |c: netfs::dav::Config| {
-        let mut client = Client::new();
-        client.timeout_ms = 30_000;
+        let client = client_for(&c.base);
         netfs::dav::Dav::new(c, client)
     };
     let mk = || with(cfg.clone());
@@ -170,10 +192,20 @@ fn dav() -> i32 {
     plat::write_stdout(format!("interop dav {}: DAV {:?}\n", url, caps.as_ref().map(|c| c.classes.clone())).as_bytes());
     let class2 = caps.as_ref().is_ok_and(|c| c.locks());
     t.check("dav: OPTIONS", caps.is_ok());
-    let _ = d.mkcol(prefix);
+    if let Some((parent, _)) = run.rsplit_once('/') {
+        let _ = d.mkcol(parent);
+    }
+    // (a folder that was there already is somebody's: neither written to nor removed; true is
+    // no proof it is new -- rclone 1.76 answers 201 again -- so it must be empty too)
+    let first = d.mkcol(&run);
+    let empty = d.list(&run).is_ok_and(|l| l.entries.is_empty());
+    if first != Ok(true) || !empty {
+        plat::write_stdout(format!("interop dav: {} was there already or cannot be made ({:?}, empty {}): nothing done\n", run, first, empty).as_bytes());
+        return 1;
+    }
     // (a second MKCOL: 405 by RFC 4918, false here; rclone 1.76 answers 201 again)
-    let (first, second) = (d.mkcol(&run), d.mkcol(&run));
-    t.check(&format!("dav: a folder, and again ({:?}, {:?})", first, second), first == Ok(true) && second.is_ok() && d.list(&run).is_ok_and(|l| l.entries.is_empty()));
+    let second = d.mkcol(&run);
+    t.check(&format!("dav: a folder, and again ({:?}, {:?})", first, second), second.is_ok() && d.list(&run).is_ok_and(|l| l.entries.is_empty()));
     let k = |s: &str| format!("{}/{}", run, s);
     let data = crate::cast::Rng(78).bytes(1 << 20);
     t.check("dav: put 1 MiB", d.put(&k("obj.bin"), &data).is_ok());
@@ -276,7 +308,13 @@ fn sftp() -> i32 {
     let ext = c.extensions().unwrap_or_default();
     plat::write_stdout(format!("interop sftp {}:{}: extensions {:?}\n", host, port, ext).as_bytes());
     t.check("sftp: posix-rename and fsync offered", ext.iter().any(|e| e == netfs::sftp::proto::EXT_POSIX_RENAME) && ext.iter().any(|e| e == netfs::sftp::proto::EXT_FSYNC));
-    t.check("sftp: a folder, and again", c.mkdir(&run) == Ok(true) && c.mkdir(&run) == Ok(false));
+    // (a folder that was there already is somebody's: neither written to nor removed)
+    let first = c.mkdir(&run);
+    if first != Ok(true) {
+        plat::write_stdout(format!("interop sftp: {} was there already or cannot be made ({:?}): nothing done\n", run, first).as_bytes());
+        return 1;
+    }
+    t.check("sftp: a folder, and again", c.mkdir(&run) == Ok(false));
     let k = |s: &str| format!("{}/{}", run, s);
     let data = crate::cast::Rng(78).bytes(1 << 20);
     t.check("sftp: 1 MiB in pieces in flight, synced", c.write_file(&k("obj.bin"), &data, netfs::sftp::Write { exclusive: true, fsync: true }) == Ok(true));

@@ -2523,37 +2523,78 @@ Sicherheit:
   versiegelten Pakete); `gametest --netsum` blieb `4118995e45c0c067`. Kosten: 94 µs Server-Zeit je ACCEPT, die Flut über
   UDP 199 statt 460 MB/s auf einem i7-1165G7. Die Fuzz-Ziele `packet` und `endpoint` für `tools/net_fuzz` gingen an die
   Sicherheits-Sitzung.
-- **P1** · *teilweise* (2026-12-05, U25a) · Fuzzing der Datei-Parser. `tools/net_fuzz.py` und `tools/cov_fuzz.py` decken
-  zstd, LZ4, X.509, DNS, HTTP, TLS, die IP-Reassembly und `netpkt` ab, dazu inzwischen DEFLATE, zlib, gzip und Brotli
-  (`compress`: die einmaligen Decoder, die Stream-Decoder in Stücken gegen sie und die Encoder in Rundreisen),
-  `formats::json`, `formats::xml` (`Reader`, `Lenient`) und die Zeichensätze, seit 2026-11-28 auch JPEG 2000 und JBIG2
-  (`img_jp2`, `img_jbig2`). U25 fuzzt die übrigen Datei-Parser in fünf Teilen: jeder Parser bekommt in seiner Test-App
-  eine Gruppe mit festem Seed, die in der Suite läuft ([`apps/codectest/fuzzkit.rs`](../apps/codectest/fuzzkit.rs):
-  Mutationen auf Byte-Ebene und nach Format, die Zeit jedes Aufrufs unter 1 s, der Spitzenspeicher unter 1 GiB;
-  `JFLIB_FUZZ_SCALE=N` für längere Läufe, `JFLIB_FUZZ_TRACE=1` nennt jede Eingabe vor ihrem Aufruf,
-  `JFLIB_FUZZ_DUMP=DIR` schreibt die Seeds); gesucht wurde vorher mit libFuzzer (cargo-fuzz, abdeckungsgeführt, mit
-  Debug-Assertions und Überlaufprüfung, außerhalb des Repos; Seeds wie in den Apps und lokale Dateien). **U25a**
-  (archive, sheet_io, doc_io, base::ini): `codectest --archive --only fuzz` (ZIP: Bytes, Kopffelder nach ihrer Signatur,
-  Datensätze vor dem Bauen geändert, je 10 000; CFB aus diagramiotests `cfbkit.rs` und LibreOffices .doc/.xls in Bytes
-  und Feldern, je 8000; OPC: Teile als Text geändert und neu gepackt, 8000; was gelesen wird, schreibt sich und liest
-  sich gleich zurück), `codectest --sheet --only xlsx_fuzz` (4000) und `csv_fuzz` (6000), jfWord `--self-test-fuzz`,
-  auch Teil von `--self-test` (RTF und HTML der Zwischenablage, DOCX als Modell und als `DocxFile`, Literaturlisten,
-  Fragment, Quellenbibliothek: 10 600; was ein Leser liefert, geht durch alle Writer und zurück), coretest `ini` (6000,
-  mit den Zusagen von `ini.rs`: der geschriebene Text liest sich als dieselben Einträge, `get` nach `set`, die
-  Einstellungen im Schema). Seeds: die eigenen Writer, handgeschriebene Eingaben und Dateien von LibreOffice aus
-  synthetischem Text (`apps/codectest/fixtures/lo`, `apps/jfWord/fixtures/lo`). libFuzzer: 12 Ziele je 30 min (RTF und
-  HTML eine Stunde, ZIP nach dem Fix noch einmal 30 min), zusammen rund 7 CPU-Stunden und 48 Mio. Läufe (von 0,43 Mio.
-  bei HTML bis 11,8 Mio. bei der Quellenbibliothek). Gefunden und behoben: ein ZIP64-Locator nahe dem Ende von u64 ließ
-  `archive::read` beim Suchen des Endsatzes überlaufen (Panic mit Überlaufprüfung, wie im Debug-Build eines Nutzers der
-  Library; Test `codectest --archive` `zip64/locator_u64_end`, der ohne den Fix mit Überlaufprüfung abbricht). Alle
-  neuen Gruppen laufen auch mit Überlaufprüfung (`CARGO_PROFILE_DEV_OVERFLOW_CHECKS=true`) durch. Noch offen: U25b die
-  übrigen Bild-Decoder, U25c die Schriften und `img_svg` (dazu `fontconf` und der Cache von `fontdb`), U25d `pdf::read`
-  mit dem Renderer (bisher nur Mutationen in `pdftest`), U25e `diagram_io`, `dxf`, `gltf`, `spell` (`.aff`, `.dic`,
-  Silbentrennung). Für `cov_fuzz` der Sicherheits-Sitzung lohnen sich als Ziele: `archive::read`,
-  `archive::cfb::File::read` mit `stream`, `archive::opc::Package::read`, `sheet_io::xlsx::Workbook::open` mit `sheet`,
-  `sheet_io::csv::read`, `doc_io::clipboard_rtf_decode`, `clipboard_html_decode`, `decode_docx` und `DocxFile::open`,
-  `decode_bibliography`, `base::ini::Ini::parse`. Mit `panic = "abort"` beendet jeder Panic in einem Parser die ganze
-  App.
+- **P1** · *teilweise* (2026-12-05, U25a bis U25c) · Fuzzing der Datei-Parser. `tools/net_fuzz.py` und
+  `tools/cov_fuzz.py` decken zstd, LZ4, X.509, DNS, HTTP, TLS, die IP-Reassembly und `netpkt` ab, dazu inzwischen
+  DEFLATE, zlib, gzip und Brotli (`compress`: die einmaligen Decoder, die Stream-Decoder in Stücken gegen sie und die
+  Encoder in Rundreisen), `formats::json`, `formats::xml` (`Reader`, `Lenient`) und die Zeichensätze, seit 2026-11-28
+  auch JPEG 2000 und JBIG2 (`img_jp2`, `img_jbig2`). U25 fuzzt die übrigen Datei-Parser in fünf Teilen: jeder Parser
+  bekommt in seiner Test-App eine Gruppe mit festem Seed, die in der Suite läuft
+  ([`apps/codectest/fuzzkit.rs`](../apps/codectest/fuzzkit.rs): Mutationen auf Byte-Ebene und nach Format, die Zeit
+  jedes Aufrufs unter 1 s, der Spitzenspeicher unter 1 GiB; `JFLIB_FUZZ_SCALE=N` für längere Läufe, `JFLIB_FUZZ_TRACE=1`
+  nennt jede Eingabe vor ihrem Aufruf, `JFLIB_FUZZ_DUMP=DIR` schreibt die Seeds); gesucht wurde vorher mit libFuzzer
+  (cargo-fuzz, abdeckungsgeführt, mit Debug-Assertions und Überlaufprüfung, außerhalb des Repos; Seeds wie in den Apps
+  und lokale Dateien). **U25a** (archive, sheet_io, doc_io, base::ini): `codectest --archive --only fuzz` (ZIP: Bytes,
+  Kopffelder nach ihrer Signatur, Datensätze vor dem Bauen geändert, je 10 000; CFB aus diagramiotests `cfbkit.rs` und
+  LibreOffices .doc/.xls in Bytes und Feldern, je 8000; OPC: Teile als Text geändert und neu gepackt, 8000; was gelesen
+  wird, schreibt sich und liest sich gleich zurück), `codectest --sheet --only xlsx_fuzz` (4000) und `csv_fuzz` (6000),
+  jfWord `--self-test-fuzz`, auch Teil von `--self-test` (RTF und HTML der Zwischenablage, DOCX als Modell und als
+  `DocxFile`, Literaturlisten, Fragment, Quellenbibliothek: 10 600; was ein Leser liefert, geht durch alle Writer und
+  zurück), coretest `ini` (6000, mit den Zusagen von `ini.rs`: der geschriebene Text liest sich als dieselben Einträge,
+  `get` nach `set`, die Einstellungen im Schema). Seeds: die eigenen Writer, handgeschriebene Eingaben und Dateien von
+  LibreOffice aus synthetischem Text (`apps/codectest/fixtures/lo`, `apps/jfWord/fixtures/lo`). libFuzzer: 12 Ziele je
+  30 min (RTF und HTML eine Stunde, ZIP nach dem Fix noch einmal 30 min), zusammen rund 7 CPU-Stunden und 48 Mio. Läufe
+  (von 0,43 Mio. bei HTML bis 11,8 Mio. bei der Quellenbibliothek). Gefunden und behoben: ein ZIP64-Locator nahe dem
+  Ende von u64 ließ `archive::read` beim Suchen des Endsatzes überlaufen (Panic mit Überlaufprüfung, wie im Debug-Build
+  eines Nutzers der Library; Test `codectest --archive` `zip64/locator_u64_end`, der ohne den Fix mit Überlaufprüfung
+  abbricht). Alle neuen Gruppen laufen auch mit Überlaufprüfung (`CARGO_PROFILE_DEV_OVERFLOW_CHECKS=true`) durch.
+  **U25b** (die Bild-Decoder): `codectest --fuzz` (`img_fuzz.rs`, in der Suite über `tests/fuzz.uis`; `--fuzz-file NAME
+  DATEI [--maxpx N] [--maxmem M]` für einen Fund): PNG, JPEG, BMP, GIF, TIFF, TGA, DDS, WebP, AVIF, HEIF, JPEG XL, JPEG XR, PDN und
+  PSD, jede Datei durch die Decode-Funktion ihres Codecs (bis zu vier Frames, ICC, EXIF und XMP kopiert, gerade und
+  vormultipliziert), `probe` und `img_core::io::decode_ex` unter 2^22 Pixeln und 256 MiB, dazu `exif` und die ICC-Leser;
+  Seeds aus jedem Encoder in allen Optionen, die er kennt, aus `fixtures/` und handgebaute BMPs (OS/2, Bitfields, RLE8,
+  RLE4, 1 Bit, V5), TGAs (Palette, RLE, Grau) und PSDs; mutiert in Bytes, an Ort und Stelle (die Größen von Boxen,
+  Chunks und Segmenten bleiben stimmig) und nach Format (ein PNG-Chunk mit neuer CRC, die Bilddaten eines PNG entpackt,
+  geändert und neu gepackt, TIFF-Verzeichniseinträge): 58 000 Eingaben in rund 11 s. libFuzzer: 17 Ziele (jeder Codec,
+  `exif`, `icc`, `decode_ex` auf allem) je 20 bis 60 min, zusammen rund 11 CPU-Stunden und 27,5 Mio. Läufe (von 0,1 Mio.
+  bei JPEG XR und PDN bis 6,4 Mio. bei BMP). Gefunden und behoben: `img_core::io::core_decode` (PNG, JPEG, BMP, GIF)
+  rechnete `w * h * 4` auch für einen Kopf, den `dims_check` schon mit `ERR_DIMS` abgelehnt hatte: mit Speicherbudget
+  kam `ERR_LIMIT` statt `ERR_DIMS`, bei 2^32 - 1 × 2^32 - 1 lief das Produkt über (Test `codectest --limits` „core“,
+  schlägt ohne den Fix fehl); `img_jxl` erlaubte ein ICC-Profil von 256 MiB, und 229 Byte, deren Histogramm jedes
+  Profilbyte in null Bits kodiert, ließen schon `probe` 256 MiB anlegen und 3 bis 4 s rechnen; jetzt höchstens 16 MiB
+  (Test `--hostile` `jxl_icc`, ohne den Fix 3 s); `img_jp2`s Prüfung gegen `ImgDec::maxmem` lief bei Köpfen nahe 2^32
+  über (Panic mit Überlaufprüfung; Test `--hostile` `jp2_mem/huge`; die Ziele von `net_fuzz` setzen kein `maxmem`).
+  Andere Eingaben, die im instrumentierten Debug-Build 19 bis über 60 s brauchten (JPEG XL, PDN), brauchen im Build der
+  Apps 18 bis 201 ms. Offen zur Entscheidung: das Standardbudget `IMG_MAXPX_DEF` = 2^28 Pixel lässt eine JPEG von 288
+  Byte über den klassischen Weg (`img_core::io::decode` ohne `ImgDec`) rund 1 GiB anlegen und 1,3 s rechnen. **U25c**
+  (Schriften, SVG, fontconf, der Cache von fontdb): `fonttest --selftest` hat einen Abschnitt mit festem Seed
+  (`mutate.rs`): die 13 Fixtures (TrueType, CFF, CID, TTC, eine Mac-cmap, CBDT, die variablen Fonts, CFF2) in Bytes, an
+  Ort und Stelle in einer Tabelle (die Größen bleiben, die Änderung erreicht den Parser der Tabelle) und in einem
+  Eintrag des Tabellenverzeichnisses (Offset und Länge an Grenzwerten oder auf eine andere Tabelle) geändert, jede durch
+  den Durchgang von `--fuzz` (Metriken, Namen, jedes Glyph, die cmap, Zeichnen, ein synthetischer Stil, jede zweite mit
+  komplexem Textlayout): 1200; variable Fonts an Instanzen: 1000; fontconf-Dateien als Text: 4000; der Cache von fontdb
+  in Bytes, meist mit neu berechneter FNV-Prüfsumme, damit die Änderung die Datensätze dahinter erreicht: 3000. `svgtest
+  --test fuzz` (`fuzz.rs`): die Fixtures und zwei handgeschriebene Dokumente auf der Ebene der SVG-Tokens geändert
+  (Zahlen, Einheiten, Pfaddaten, Transformationen, Verweise auf ids, CSS, Entities, Elemente), gelesen und gezeichnet:
+  10 000. libFuzzer: 6 Ziele (font, font_var, font_shape, svg, fontconf, fontdb_cache) je 30 bis 60 min, zusammen rund
+  4,3 CPU-Stunden und 2,7 Mio. Läufe; Seeds dazu lokal die Schriften unter /usr/share/fonts, Icons und /etc/fonts.
+  Gefunden und behoben: eine Zeile mit Text von rechts nach links ohne Shaping (`text/bidi.rs`) addierte Vorschübe und
+  Kerning mit Überlauf und rechnete die Carets in i32, eine Schrift, deren Kerning den Stift über das Ende von i32
+  schiebt, ließ das überlaufen (Panic mit Überlaufprüfung); jetzt sättigt der Stift wie in geshapten Läufen, die Carets
+  entstehen in i64 (Test: `fonttest --selftest` „bidi kerning past the end of i32“, `mini.ttf` mit 16 Einheiten je Em
+  und jedem Kerning-Paar −32 768; bricht ohne den Fix mit Überlaufprüfung ab). Nicht behoben (fremde Crate): HarfRusts
+  `ShaperFont::new` geht über alle Paarsätze von GPOS, und `text_shape` baut ihn für jedes Skript-Segment jedes Aufrufs
+  neu; eine mutierte Schrift von 709 KB braucht so für den Durchgang von `fonttest --fuzz` 2,1 s (den `ShaperFont` je
+  `Engine` einmal zu bauen, wäre der Weg). Langsame fontconf-Eingaben des instrumentierten Builds brauchen im Build der
+  Apps höchstens 43 ms. Noch offen: U25d `pdf::read` mit dem Renderer (bisher nur Mutationen in `pdftest`), U25e
+  `diagram_io`, `dxf`, `gltf`, `spell` (`.aff`, `.dic`, Silbentrennung). Für `cov_fuzz` der Sicherheits-Sitzung lohnen
+  sich als Ziele: `archive::read`, `archive::cfb::File::read` mit `stream`, `archive::opc::Package::read`,
+  `sheet_io::xlsx::Workbook::open` mit `sheet`, `sheet_io::csv::read`, `doc_io::clipboard_rtf_decode`,
+  `clipboard_html_decode`, `decode_docx` und `DocxFile::open`, `decode_bibliography`, `base::ini::Ini::parse`, die
+  Codecs von `img_all` über `img_core::io::decode_ex` mit `ImgDec::maxmem` (das `img_jp2`-Ziel setzt keins) und
+  `img_core::exif`, `icc_cms`, `text::Text::load_mem` mit dem Durchgang von `fonttest --fuzz` (eine Zeile von rechts
+  nach links eingeschlossen), `img_svg::Svg::parse` mit `rasterize`, `text::fontconf::FontConf::parse`,
+  `FontDb::load_cache` (mit neu berechneter Prüfsumme). Mit `panic = "abort"` beendet jeder Panic in einem Parser die
+  ganze App.
 - **P2** · *teilweise* (2026-11-21, U6) · `unsafe` außerhalb von `rt` und `simd` prüfen: `plat` hat rund 3000
   Stellen mit `unsafe`, `gpu` rund 300. Durchgesehen sind die Wege, auf denen Daten anderer Programme ankommen
   ([PLAT_INPUTS.md](PLAT_INPUTS.md): Zwischenablage und Drag and Drop unter Windows und Wayland, das Wayland- und das
@@ -2940,7 +2981,7 @@ Crates, die einer JF-App folgen:
   gegen Verlust, Duplikate, Umordnung, den Umlauf der Nummern, das Tempo, die Grenzen, feindliche Gegenüber) und über
   echte Sockets (`udp`, `wschan`). Offen: unzuverlässige Nachrichten über einer Nutzlast (der Netcode teilt seine
   Schnappschüsse selbst), eine Staukontrolle nach dem Netz, NAT-Traversal, Android (steht unter G7d Teil 2).
-- **P2** · *teilweise* (2026-12-05, U26c) · `cas` (BackupCraft): Der Speicher ist eine Schnittstelle,
+- **P2** · *teilweise* (2026-12-06, U26c) · `cas` (BackupCraft): Der Speicher ist eine Schnittstelle,
   `cas::Store` ([`cas/store.rs`](../lib/cas/store.rs)): Objekte nach Art und Name, wie S3, SFTP oder WebDAV sie
   halten (`get`, `get_range`, `put`, `delete`, `list`, `init`, `lock`). Ein `put` ist atomar und dauerhaft;
   Chunks und die Reparatur eines verlorenen Index lesen nur Bereiche. Der Ordner ist die erste Umsetzung
@@ -2978,9 +3019,11 @@ Crates, die einer JF-App folgen:
   Seit U26b (2026-12-05) WebDAV: `netfs::dav` ([`netfs/src/dav.rs`](../lib/netfs/src/dav.rs)) mit PROPFIND
   (jeder Eintrag direkt im gefragten Ordner, jede Datei mit Größe und Zeit, sonst ein Fehler), MOVE, LOCK.
   `cas::remote::DavStore` ([`cas/remote/dav.rs`](../lib/cas/remote/dav.rs)) schreibt nach `tmp/`, fragt die
-  Größe zurück und verschiebt auf den freien Namen (atomar); `repo.json`, die einzige ersetzte Datei,
-  übersteht ein MOVE, das nach dem Entfernen des alten abbricht (RFC 4918 entfernt das Ziel zuerst): die neue
-  liegt ganz in `tmp/` und wird von dort gelesen. Gesperrt wird mit dem LOCK des Servers, wo er Klasse 2 hat,
+  Größe zurück und verschiebt auf den freien Namen (atomar); `repo.json` und ein erneut gespeicherter Snapshot
+  ersetzen eine Datei, und ein überschreibendes MOVE entfernt das Ziel zuerst (RFC 4918): darum wird die alte
+  Fassung erst nach `tmp/` beiseitegeschoben, die neue auf den freien Namen verschoben und die alte entfernt;
+  scheitert das, kommt die alte zurück, und wo auch das scheitert, liest der Speicher sie aus `tmp/`, bis der
+  nächste Halter sie zurücklegt. Gesperrt wird mit dem LOCK des Servers, wo er Klasse 2 hat,
   sonst mit den Sperrobjekten (dafür bekam `remote::lock` `LockKeeper` und `hold`). Behoben noch vor dem
   Merge: ein gescheitertes MOVE von `repo.json` löschte die Temp-Datei und damit die letzte vollständige
   Konfiguration. Aus dem Review von U26a auch hier: ohne `Date` nimmt `DavStore` keine Sperre mit
@@ -2993,11 +3036,27 @@ Crates, die einer JF-App folgen:
   selbst, solange die Quelle da ist, und erkennt ein ausgeführtes MOVE mit verlorener Antwort; Ordner, die
   da sind, aber MKCOL mit 403 ablehnen, gelten als da; `LOCK` wird vor dem LOCK als Datei geschrieben (keine
   Lock-null-Ressource wie bei Apache mod_dav_fs, an der jede Liste scheiterte); Namen in `tmp/` tragen die
-  Zeit, damit von zwei Resten von `repo.json` der spätere gelesen wird.
+  Zeit, damit von zwei beiseitegelegten Fassungen die spätere gelesen wird.
+  Aus dem dritten Review (CodeRabbit, 2026-12-06, nach dem Merge von U26b in U26a): ein gescheitertes Ersetzen
+  hinterlässt die alte Fassung, nie eine nur hochgeladene neue (s. o.; vorher blieb die neue in `tmp/` und wurde
+  gelesen, und ein erneut gespeicherter Snapshot konnte ganz verloren gehen); eine nie veröffentlichte neue
+  Fassung in `tmp/` wird nie gelesen. Sperrobjekte tragen im Namen die Lebensdauer ihres Halters, und ein
+  Neuling mit kürzeren Zeiten wartet die längere ab (sonst übernahm er eine Sperre, die der Halter noch hielt);
+  verwaist erst nach mehr als `stale_s` (die Zeiten des Servers sind abgeschnittene Sekunden); `stale_s`
+  höchstens einen Tag. Ein Schreiben oder Löschen, das nach einem vorübergehenden Fehler wiederholt würde, fragt
+  vorher die Sperre (S3 `put_if` / `delete_if`, WebDAV `delete_if` und die MOVE-Schleife), damit nach dem Verlust
+  nichts mehr geschrieben wird. Was bleibt, steht im Kopf von `lock.rs`: ein Schreiben, das schon unterwegs ist,
+  kann keiner dieser Speicher abweisen (kein Fencing auf S3, WebDAV, SFTP). `Dav` sendet Basic-Zugangsdaten nur
+  über https oder an diesen Rechner; S3-Listen kommen URL-kodiert (jeder Schlüssel lässt sich listen), müssen eine
+  Länge haben, die Serverzeit ist die der letzten Seite, HEAD auf einen fehlenden Bucket ist ein Fehler, HTTP-Daten
+  mit Feldern außerhalb ihres Bereichs sind keine Zeit. Nicht prüfbar bleibt eine letzte Seite ohne `KeyCount`, die
+  Schlüssel auslässt (manche Server lassen `KeyCount` weg). `netfs_interop.py` erreicht https-Endpunkte mit dem
+  Vertrauen des Systems und schreibt nur an einen leeren Ort.
   Geprüft in `coretest --only netfs`
-  (130, mit einem WebDAV-Server des Tests, der seine
-  Antworten bricht) und `--only cas` (353: der ganze Ablauf mit Server-Sperre und mit Sperrobjekten, halb
-  gespeicherte PUTs, das abgebrochene MOVE, gc bei kaputtem PROPFIND; jeder Schutz fiel entfernt durch), mit
+  (144, mit einem WebDAV-Server des Tests, der seine
+  Antworten bricht) und `--only cas` (370: der ganze Ablauf mit Server-Sperre und mit Sperrobjekten, halb
+  gespeicherte PUTs, das gescheiterte Ersetzen von `repo.json` und eines Snapshots, Wiederholungen nach dem
+  Verlust der Sperre, gc bei kaputtem PROPFIND; jeder Schutz fiel entfernt durch), mit
   `netfs_interop.py` gegen `rclone serve webdav` (116; rclone beantwortet ein MKCOL auf einen vorhandenen
   Ordner mit 201 statt 405), BackupCraft `http_smoke.py` und `tools/bc_crash.py`.
   Seit U26c (2026-12-05) SFTP: `netfs::sftp` ([`netfs/src/sftp/mod.rs`](../lib/netfs/src/sftp/mod.rs), das
@@ -3005,15 +3064,20 @@ Crates, die einer JF-App folgen:
   Kanal von `netio::ssh`: Anfragen im Flug, kurze READs nachgefragt, Größe und CLOSE nach dem Schreiben
   geprüft, `fsync@openssh.com`, `posix-rename@openssh.com`, neue Sitzung nach abgerissener Verbindung.
   `cas::remote::SftpStore` ([`cas/remote/sftp.rs`](../lib/cas/remote/sftp.rs)): exklusiv in `tmp/`, gesynct,
-  geprüft, atomar umbenannt; ohne posix-rename erst entfernt, `repo.json` dann notfalls aus `tmp/`;
+  geprüft, atomar umbenannt; ohne posix-rename wird eine vorhandene Datei wie bei WebDAV ersetzt (die alte
+  beiseite, die neue auf den freien Namen, bei einem Fehler die alte zurück);
   Sperrobjekte nach der Uhr des Servers (Zeit einer dafür geschriebenen Datei; ein Sperrobjekt, das ohne
   seine Zeit gelistet wird, nimmt keine Sperre, statt als verwaist zu gelten). Wie beim Review von U26b:
   `Sftp::rename` wird nach abgerissener Verbindung nicht wiederholt (nicht idempotent), `SftpStore` wiederholt
-  selbst, solange die Quelle da ist, und erkennt ein ausgeführtes; Namen in `tmp/` tragen die Zeit. Behoben noch vor dem Merge:
+  selbst, solange die Quelle da ist und die Sperre gehalten wird, und erkennt ein ausgeführtes; Namen in
+  `tmp/` tragen die Zeit. Aus dem dritten Review von U26a übernommen: das Beiseiteschieben ohne posix-rename
+  (vorher wurde die alte Datei erst entfernt und eine neue `repo.json` aus `tmp/` gelesen), `Sftp::remove_if`
+  und die Prüfung der Sperre vor jedem neuen Versuch. Behoben noch vor dem Merge:
   ohne posix-rename ersetzte `put` nur `repo.json`, andere Objekte nicht (der Store-Vertrag verlangt es;
   die Bit-Kipp-Probe des Ablaufs fiel). Geprüft in `coretest --only netfs` (183: Codec in beide Richtungen,
   ein SFTP-Server des Tests, der Verbindungen abreißt, kurz antwortet, halb speichert, falsche IDs und zu
-  große Pakete schickt) und `--only cas` (469; die Schutzmechanismen fielen entfernt durch), mit
+  große Pakete schickt; mit U26a und U26b 197) und `--only cas` (494; die Schutzmechanismen fielen entfernt
+  durch), mit
   `netfs_interop.py` gegen OpenSSH 10.2 (sshd + sftp-server über `netio::ssh`, 66 Prüfungen; OpenSSHs `sftp`
   und curls `sftp://` daneben), BackupCraft `http_smoke.py` und `tools/bc_crash.py`. Gestartet wird
   sftp-server bis auf Weiteres per Exec (Pfad nötig); der PR wird geöffnet, sobald die Sicherheits-Sitzung

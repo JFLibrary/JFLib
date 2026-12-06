@@ -3,11 +3,13 @@
 // checks are AWS's own examples in netfst.rs, curl and MinIO / rclone in
 // tools/netfs_interop.py), the body's SHA-256 against x-amz-content-sha256, x-amz-date against
 // its clock (RequestTimeTooSkewed beyond 15 minutes); GET with Range, HEAD, PUT, DELETE,
-// ListObjectsV2 with pages, a delimiter and continuation tokens.  It runs on raw TCP, so the
+// ListObjectsV2 with pages, a delimiter, continuation tokens and encoding-type=url (a space as
+// '+', as S3 encodes).  It runs on raw TCP, so the
 // faults can break an answer anywhere: a body cut short, an answer without length, a PUT left
-// without an answer, 503 SlowDown, a range ignored, wrong or short, a 416 for a range inside the
-// object, listings cut short, looping, broken, outside their prefix, with a KeyCount that counts
-// a lost entry or without Date.  Its clock can be put forward and objects can be aged or
+// without an answer, 503 SlowDown, a range ignored, wrong, short or without length, a 416 for a
+// range inside the object, listings cut short (also only after the first page), looping, broken,
+// outside their prefix, without length, with a KeyCount that counts a lost entry or without Date
+// (also only after the first page), a PUT or DELETE answered 503 while the lock objects go.  Its clock can be put forward and objects can be aged or
 // removed behind the client's back (a lock that goes stale or is lost).
 
 use alloc::boxed::Box;
@@ -50,6 +52,17 @@ pub enum Fault {
     EchoRange,
     /// a listing page: IsTruncated true without NextContinuationToken
     NoToken,
+    /// a listing page asked with a continuation token (not the first): as NoToken
+    NoTokenLater,
+    /// a listing page asked with a continuation token: no Date
+    NoDateLater,
+    /// a listing: whole, but without Content-Length, the connection closed after it
+    ListNoLength,
+    /// a PUT of an object (not a lock object): 503 SlowDown, nothing stored, and every lock
+    /// object removed (somebody took the stale lock meanwhile)
+    PutLost,
+    /// a DELETE of an object (not a lock object): as PutLost, nothing removed
+    DeleteLost,
     /// a listing page: the token it was asked with as the next one
     SameToken,
     /// a listing: the XML ends in the middle
@@ -67,14 +80,18 @@ enum Op {
     Get,
     Put,
     List,
+    Delete,
     Other,
 }
 
 impl Fault {
-    fn fits(self, op: Op, ranged: bool) -> bool {
+    fn fits(self, op: Op, ranged: bool, lock: bool) -> bool {
         match self {
             Fault::CutGet | Fault::NoLength => op == Op::Get,
             Fault::DropPut => op == Op::Put,
+            Fault::PutLost => op == Op::Put && !lock,
+            Fault::DeleteLost => op == Op::Delete && !lock,
+            Fault::NoTokenLater | Fault::NoDateLater | Fault::ListNoLength => op == Op::List,
             Fault::SlowDown | Fault::Down => true,
             Fault::IgnoreRange | Fault::WrongRange | Fault::ShortRange | Fault::Bad416 | Fault::EchoRange => op == Op::Get && ranged,
             Fault::NoToken | Fault::SameToken | Fault::CutXml | Fault::Outside | Fault::NoTruncated | Fault::ShortCount => op == Op::List,
@@ -241,12 +258,12 @@ fn now(st: &Shared) -> i64 {
 }
 
 // the fault this answer gets, if any (a one-time one is used up)
-fn fault_for(st: &Shared, op: Op, ranged: bool) -> Option<Fault> {
+fn fault_for(st: &Shared, op: Op, ranged: bool, lock: bool) -> Option<Fault> {
     let mut once = st.once.lock();
-    if let Some(i) = once.iter().position(|f| f.fits(op, ranged)) {
+    if let Some(i) = once.iter().position(|f| f.fits(op, ranged, lock)) {
         return Some(once.remove(i));
     }
-    st.sticky.lock().iter().copied().find(|f| f.fits(op, ranged))
+    st.sticky.lock().iter().copied().find(|f| f.fits(op, ranged, lock))
 }
 
 fn write(s: &TcpStream, st: &Shared, status: u16, headers: &[(&str, String)], body: &[u8], head_only: bool) -> bool {
@@ -381,11 +398,16 @@ fn answer(st: &Shared, s: &TcpStream, method: &str, target: &str, h: &Headers, b
         ("GET", true) => Op::List,
         ("GET", false) => Op::Get,
         ("PUT", false) => Op::Put,
+        ("DELETE", false) => Op::Delete,
         _ => Op::Other,
     };
-    let fault = fault_for(st, op, range.is_some());
+    let fault = fault_for(st, op, range.is_some(), key.contains("locks/"));
     match fault {
         Some(Fault::SlowDown) => return error(s, st, 503, "SlowDown", "Please reduce your request rate.", head_only),
+        Some(Fault::PutLost) | Some(Fault::DeleteLost) => {
+            st.objs.lock().retain(|k, _| !k.contains("/locks/"));
+            return error(s, st, 503, "SlowDown", "Please reduce your request rate.", head_only);
+        }
         Some(Fault::Down) => return error(s, st, 500, "InternalError", "We encountered an internal error. Please try again.", head_only),
         Some(Fault::DropPut) => return false,
         _ => {}
@@ -420,6 +442,12 @@ fn answer(st: &Shared, s: &TcpStream, method: &str, target: &str, h: &Headers, b
                 if fault == Some(Fault::CutGet) {
                     hs.push(("Content-Length", format!("{}", b + 1 - a)));
                     let _ = write(s, st, 206, &hs, &data[a..a + (b + 1 - a) / 2], false);
+                    return false;
+                }
+                if fault == Some(Fault::NoLength) {
+                    let head = format!("HTTP/1.1 206 Partial Content\r\nDate: {}\r\nContent-Range: bytes {}-{}/{}\r\nConnection: close\r\n\r\n", netpkt::http::http_date(now(st)), a, b, data.len());
+                    let _ = s.write_all(head.as_bytes());
+                    let _ = s.write_all(&data[a..a + (b + 1 - a) / 2]);
                     return false;
                 }
                 return write(s, st, 206, &hs, &data[a..=b], false);
@@ -461,6 +489,20 @@ fn esc(s: &str) -> String {
     formats::xml::escape(s).unwrap_or_default()
 }
 
+/// a key as encoding-type=url gives it: letters, digits and "-_.~/" as they are, a space as '+',
+/// every other byte as %XX
+fn url_enc(s: &str) -> String {
+    let mut out = String::new();
+    for b in s.bytes() {
+        match b {
+            b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'-' | b'_' | b'.' | b'~' | b'/' => out.push(b as char),
+            b' ' => out.push('+'),
+            _ => out.push_str(&format!("%{:02X}", b)),
+        }
+    }
+    out
+}
+
 fn list(st: &Shared, s: &TcpStream, bucket: &str, q: &[(String, String)], fault: Option<Fault>) -> bool {
     st.lists.fetch_add(1, Ordering::SeqCst);
     let arg = |k: &str| q.iter().find(|(n, _)| n == k).map(|(_, v)| v.as_str());
@@ -469,8 +511,16 @@ fn list(st: &Shared, s: &TcpStream, bucket: &str, q: &[(String, String)], fault:
     }
     let prefix = arg("prefix").unwrap_or("");
     let delim = arg("delimiter").filter(|d| !d.is_empty());
+    // encoding-type=url: keys, prefixes and the delimiter encoded as S3 does (a space as '+')
+    let url = arg("encoding-type") == Some("url");
+    let enc = |v: &str| if url { esc(&url_enc(v)) } else { esc(v) };
     let max = arg("max-keys").and_then(|m| m.parse::<u32>().ok()).unwrap_or(1000).min(st.page.load(Ordering::SeqCst)).max(1) as usize;
     let token = arg("continuation-token").map(String::from);
+    let fault = match fault {
+        Some(Fault::NoTokenLater) if token.is_some() => Some(Fault::NoToken),
+        Some(Fault::NoTokenLater) => None,
+        f => f,
+    };
     let after = token.as_deref().and_then(crypto::unhex).and_then(|b| String::from_utf8(b).ok());
     let base = format!("{}/", bucket);
     let objs = st.objs.lock();
@@ -511,9 +561,12 @@ fn list(st: &Shared, s: &TcpStream, bucket: &str, q: &[(String, String)], fault:
     } else {
         count
     };
-    let mut x = format!("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<ListBucketResult xmlns=\"http://s3.amazonaws.com/doc/2006-03-01/\"><Name>{}</Name><Prefix>{}</Prefix><KeyCount>{}</KeyCount><MaxKeys>{}</MaxKeys>", esc(bucket), esc(prefix), count, max);
+    let mut x = format!("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<ListBucketResult xmlns=\"http://s3.amazonaws.com/doc/2006-03-01/\"><Name>{}</Name><Prefix>{}</Prefix><KeyCount>{}</KeyCount><MaxKeys>{}</MaxKeys>", esc(bucket), enc(prefix), count, max);
     if let Some(d) = delim {
-        x.push_str(&format!("<Delimiter>{}</Delimiter>", esc(d)));
+        x.push_str(&format!("<Delimiter>{}</Delimiter>", enc(d)));
+    }
+    if url {
+        x.push_str("<EncodingType>url</EncodingType>");
     }
     if fault != Some(Fault::NoTruncated) {
         x.push_str(&format!("<IsTruncated>{}</IsTruncated>", more || fault == Some(Fault::NoToken)));
@@ -525,12 +578,12 @@ fn list(st: &Shared, s: &TcpStream, bucket: &str, q: &[(String, String)], fault:
         match o {
             Some((size, mtime, tag)) => x.push_str(&format!(
                 "<Contents><Key>{}</Key><LastModified>{}</LastModified><ETag>{}</ETag><Size>{}</Size><StorageClass>STANDARD</StorageClass></Contents>",
-                esc(k),
+                enc(k),
                 datetime::rfc3339(datetime::Timestamp::from_secs(*mtime)),
                 esc(tag),
                 size
             )),
-            None => x.push_str(&format!("<CommonPrefixes><Prefix>{}</Prefix></CommonPrefixes>", esc(k))),
+            None => x.push_str(&format!("<CommonPrefixes><Prefix>{}</Prefix></CommonPrefixes>", enc(k))),
         }
     }
     if fault == Some(Fault::Outside) {
@@ -554,6 +607,12 @@ fn list(st: &Shared, s: &TcpStream, bucket: &str, q: &[(String, String)], fault:
     if fault == Some(Fault::CutXml) {
         b.truncate(b.len() / 2);
     }
-    let date = !st.list_no_date.load(Ordering::SeqCst);
+    let date = !st.list_no_date.load(Ordering::SeqCst) && !(fault == Some(Fault::NoDateLater) && token.is_some());
+    if fault == Some(Fault::ListNoLength) {
+        let head = format!("HTTP/1.1 200 OK\r\nDate: {}\r\nContent-Type: application/xml\r\nConnection: close\r\n\r\n", netpkt::http::http_date(now(st)));
+        let _ = s.write_all(head.as_bytes());
+        let _ = s.write_all(&b);
+        return false;
+    }
     write_dated(s, st, 200, &[("Content-Type", String::from("application/xml"))], &b, false, date)
 }

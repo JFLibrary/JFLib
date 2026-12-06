@@ -2,21 +2,25 @@
 // and for WebDAV, on netio's HTTP client, and for SFTP over any netio::Stream (an SSH channel)
 //
 //   dav        Dav::new(Config, netio::client::Client): get, get_range, put, mkcol, move_to,
-//              delete, list (PROPFIND Depth 1, checked like S3's listings), stat, lock /
-//              refresh / unlock, options (its classes); Basic authentication
+//              delete (delete_if), list (PROPFIND Depth 1, checked like S3's listings), stat,
+//              lock / refresh / unlock, options (its classes); Basic authentication (over https
+//              or to this machine, never in the clear to another)
 //   sftp       Sftp::new(stream) / Sftp::connect(connector): stat, read_file, read_range,
-//              write_file (in flight, fsync, its size checked), list, mkdir, remove, rmdir,
-//              rename (posix-rename: atomic replace), realpath; new sessions after a broken
-//              connection; sftp::proto, the protocol without I/O for both sides
-//   s3         Bucket::new(Config, netio::client::Client): get, get_range, head, put, delete,
-//              list (ListObjectsV2, every page, a broken listing is an error, never a part of
-//              one), the server's clock; Config::aws(region, bucket, credentials) or
+//              write_file (in flight, fsync, its size checked), list, mkdir, remove (remove_if),
+//              rmdir, rename (posix-rename: atomic replace), realpath; new sessions after a
+//              broken connection; sftp::proto, the protocol without I/O for both sides
+//   s3         Bucket::new(Config, netio::client::Client): get, get_range, head, put, delete
+//              (put_if / delete_if), list (ListObjectsV2, every page, a broken listing is an
+//              error, never a part of one), the server's clock; Config::aws(region, bucket, credentials) or
 //              Config::path_style(endpoint, ..) for MinIO, Ceph, Garage, R2 ...
 //   sigv4      AWS Signature Version 4 on the headers: Credentials, sign, its steps
 //   Error      what a call of this crate ends with (NotFound, Exists, Locked, Denied, Server,
 //              Protocol, Http, Connection)
 //   Retry      how often an idempotent request is tried again after a transient failure (the
-//              connection, 500 / 502 / 503 / 504, 429, S3's SlowDown) and how long it waits
+//              connection, 500 / 502 / 503 / 504, 429, S3's SlowDown) and how long it waits;
+//              the _if calls ask the caller before every second try (a write it may no longer
+//              make, its lock lost meanwhile, is not made)
+//   http_time  an HTTP date as a sender must write it (IMF-fixdate), every field in range
 //
 // The client is the caller's: TLS trust (netio::trust::system_connector), proxies, the
 // connection pool and the timeouts and deadline of each request are set there.  A client of
@@ -143,9 +147,17 @@ pub(crate) fn status_text(status: u16) -> String {
     format!("{} {}", status, netio::http::reason(status))
 }
 
-/// the seconds since 1970 of an HTTP date ("Sun, 06 Nov 1994 08:49:37 GMT")
+/// The seconds since 1970 of an HTTP date in the form a sender must use (IMF-fixdate, RFC 9110
+/// 5.6.7: "Sun, 06 Nov 1994 08:49:37 GMT"); None for anything else -- also for a time or day
+/// out of range ("24:00:00", "30 Feb"), which would else count as a moment after it.
 pub fn http_time(s: &str) -> Option<i64> {
-    netpkt::imf::parse_date(s.trim())
+    let s = s.trim();
+    let t = netpkt::imf::parse_date(s)?;
+    // (written back, it must be what was read: every field in range; the weekday's name is not
+    // checked, only that there is one)
+    let back = netpkt::http::http_date(t);
+    let (day, rest) = s.split_once(", ")?;
+    (day.len() == 3 && day.bytes().all(|b| b.is_ascii_alphabetic()) && rest.len() == back.len() - 5 && rest == &back[5..]).then_some(t)
 }
 
 /// the body of an answer that must have come with its length (Content-Length or chunked, never
@@ -215,8 +227,10 @@ pub(crate) fn ranged(r: Response, off: u64, len: usize) -> core::result::Result<
     })
 }
 
-/// a request tried again after transient failures (the connection, Retry::status_transient)
-pub(crate) fn with_retry(retry: &Retry, mut once: impl FnMut() -> Result<Response>) -> Result<Response> {
+/// A request tried again after transient failures (the connection, Retry::status_transient),
+/// each time after `go` says so: a write the caller may no longer make (cas: its lock lost
+/// meanwhile) is not tried again, and the failure before is the answer.
+pub(crate) fn with_retry(retry: &Retry, go: &dyn Fn() -> bool, mut once: impl FnMut() -> Result<Response>) -> Result<Response> {
     let mut tries = 0;
     loop {
         tries += 1;
@@ -230,5 +244,13 @@ pub(crate) fn with_retry(retry: &Retry, mut once: impl FnMut() -> Result<Respons
             return r;
         }
         plat::sleep_ms(retry.wait_ms(tries));
+        if !go() {
+            return r;
+        }
     }
+}
+
+/// `go` of a call that may always be tried again
+pub(crate) fn always() -> bool {
+    true
 }

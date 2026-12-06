@@ -11,6 +11,7 @@
 //   sftp.list(dir) -> Vec<Name>      (without "." and ".."; NotFound)
 //   sftp.mkdir(path) -> bool         false: a folder is there already
 //   sftp.remove(path) / rmdir(path)  one that is not there is fine
+//   sftp.remove_if(path, go)         tried again after a broken connection only while go() says so
 //   sftp.rename(from, to, replace)   replace: posix-rename@openssh.com (rename(2), atomic);
 //                                    without: the protocol's RENAME, which refuses a target;
 //                                    not tried again after a broken connection (sftp.retry())
@@ -344,12 +345,12 @@ impl Sftp {
 
     // an operation on the session, on a new one after a broken connection
     fn op<T>(&self, f: impl FnMut(&mut Session) -> Result<T>) -> Result<T> {
-        self.op_with(true, f)
+        self.op_with(true, &|| true, f)
     }
 
     // `again`: whether an operation cut off by a broken connection is tried again in a new
-    // session (not for one that is not idempotent: rename)
-    fn op_with<T>(&self, again: bool, mut f: impl FnMut(&mut Session) -> Result<T>) -> Result<T> {
+    // session (not for one that is not idempotent: rename), each time after `go` says so
+    fn op_with<T>(&self, again: bool, go: &dyn Fn() -> bool, mut f: impl FnMut(&mut Session) -> Result<T>) -> Result<T> {
         let mut tries = 0;
         loop {
             tries += 1;
@@ -375,6 +376,9 @@ impl Sftp {
                     if again && self.connect.is_some() && tries < self.retry.attempts {
                         drop(g);
                         plat::sleep_ms(self.retry.wait_ms(tries));
+                        if !go() {
+                            return Err(e);
+                        }
                         continue;
                     }
                     return Err(e);
@@ -545,7 +549,14 @@ impl Sftp {
 
     /// remove a file; one that is not there is fine
     pub fn remove(&self, path: &str) -> Result<()> {
-        self.op(|s| match status_ok(s.call(Request::Remove(String::from(path)))?) {
+        self.remove_if(path, &|| true)
+    }
+
+    /// remove, asking `go` before it is tried again after a broken connection: a removal the
+    /// caller may no longer make (cas: its lock lost meanwhile) is not tried again, and the
+    /// failure is the answer
+    pub fn remove_if(&self, path: &str, go: &dyn Fn() -> bool) -> Result<()> {
+        self.op_with(true, go, |s| match status_ok(s.call(Request::Remove(String::from(path)))?) {
             Err(Error::NotFound) => Ok(()),
             r => r,
         })
@@ -565,7 +576,7 @@ impl Sftp {
     /// connection: a rename the server carried out whose answer was lost would find its source
     /// gone (NotFound); Sftp::retry for a caller's own tries.
     pub fn rename(&self, from: &str, to: &str, replace: bool) -> Result<()> {
-        self.op_with(false, |s| {
+        self.op_with(false, &|| true, |s| {
             let req = if replace {
                 if !s.has(proto::EXT_POSIX_RENAME) {
                     return Err(status_err(codes::OP_UNSUPPORTED, "the server has no posix-rename@openssh.com"));

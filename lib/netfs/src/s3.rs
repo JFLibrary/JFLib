@@ -11,6 +11,8 @@
 //   bucket.put(key, data)                      one PUT; the body's SHA-256 is signed, so a body
 //                                              cut short on the way is refused by the server
 //   bucket.delete(key)                         a key that is not there is fine
+//   put_if / delete_if(.., go)                 tried again only while go() says so (a caller
+//                                              whose lock was lost meanwhile stops)
 //   bucket.list(prefix, delimiter) -> Listing  ListObjectsV2, every page: objects (key, size,
 //                                              time, ETag), common prefixes, the server's clock
 //
@@ -22,11 +24,16 @@
 // to the end of the connection"), a 206 must carry the Content-Range asked for (shorter only
 // where the object's length it names ends), a 416 that names a length must name one the range
 // starts after, a 200 to a ranged GET (a server that ignores Range) is cut here; a listing's
-// every key must start with the prefix (and hold no delimiter beyond it), IsTruncated must be
-// there, a KeyCount must match the entries, a truncated page must name a continuation token
-// that no page before named -- anything else is Error::Protocol,
-// never a listing that only looks whole.  404 is NotFound for objects, but NoSuchBucket is an
-// error (a bucket that is gone is not an empty one).
+// page must come with its length, its every key must start with the prefix (and hold no
+// delimiter beyond it), IsTruncated must be there, a KeyCount must match the entries, a
+// truncated page must name a continuation token that no page before named -- anything else is
+// Error::Protocol.  What no check can find: a page that says it is the last (IsTruncated false)
+// and leaves keys out without a KeyCount that counts them -- S3 always sends KeyCount, but a
+// server may leave it out (rclone serve s3 does on an empty listing), so a missing one is taken.
+// Keys come URL-encoded (encoding-type=url: a key with characters XML 1.0 cannot carry still
+// lists) and are decoded once where the server says it encoded them.  404 is NotFound for
+// objects, but NoSuchBucket is an error (a bucket that is gone is not an empty one; a HEAD has no
+// body to say which, so a 404 to it is asked again with a GET).
 //
 // Time: requests carry x-amz-date from the local clock.  A server that refuses it
 // (RequestTimeTooSkewed) gives its own in Date; the bucket keeps the difference and tries again.
@@ -46,7 +53,7 @@ use netio::url::Url;
 use plat::sync::Mutex;
 
 use crate::sigv4::{self, Credentials};
-use crate::{body_of, http_time, protocol, status_text, Error, Result, Retry};
+use crate::{always, body_of, http_time, protocol, status_text, Error, Result, Retry};
 
 /// where a bucket is and how to sign for it
 #[derive(Clone, Debug)]
@@ -99,7 +106,8 @@ pub struct Listing {
     pub objects: Vec<Object>,
     /// the common prefixes (with a delimiter: the "folders" below the prefix)
     pub prefixes: Vec<String>,
-    /// the server's clock when the last page was answered (its Date), seconds since 1970
+    /// the server's clock when the last page was answered (its Date), seconds since 1970; None
+    /// when that page came without one
     pub server_time: Option<i64>,
 }
 
@@ -206,6 +214,11 @@ impl Bucket {
 
     // a call with its tries again
     fn send(&self, c: &Call) -> Result<Response> {
+        self.send_if(c, &always)
+    }
+
+    // a call tried again while `go` says so
+    fn send_if(&self, c: &Call, go: &dyn Fn() -> bool) -> Result<Response> {
         let payload = if c.body.is_empty() { String::from(sigv4::EMPTY_SHA256) } else { crypto::hex(&crypto::sha256(c.body)) };
         let mut tries = 0;
         let mut clock_fixed = false;
@@ -238,6 +251,9 @@ impl Bucket {
             }
             if wait {
                 plat::sleep_ms(self.retry.wait_ms(tries));
+            }
+            if !go() {
+                return r;
             }
         }
     }
@@ -278,18 +294,30 @@ impl Bucket {
                 let etag = String::from(r.headers.get("etag").unwrap_or(""));
                 Ok(Some(Object { key: String::from(key), size, modified, etag }))
             }
-            // (a HEAD has no body that could name the bucket)
-            404 => Ok(None),
+            // (a HEAD has no body that could name the bucket: a GET of its first byte asks again
+            // whether the key or the bucket is missing)
+            404 => {
+                let mut c = Call::new("GET", Some(key));
+                c.headers.push((String::from("Range"), String::from("bytes=0-0")));
+                let g = self.send(&c)?;
+                if g.status == 404 { missing(&g).map(|_| None) } else { Ok(None) }
+            }
             _ => Err(fail(&r)),
         }
     }
 
     /// store an object (replacing one of the same key)
     pub fn put(&self, key: &str, data: &[u8]) -> Result<()> {
+        self.put_if(key, data, &always)
+    }
+
+    /// put, asking `go` before every try after the first: a write the caller may no longer make
+    /// (cas: its lock lost meanwhile) is not tried again, and the failure before is the answer
+    pub fn put_if(&self, key: &str, data: &[u8], go: &dyn Fn() -> bool) -> Result<()> {
         let mut c = Call::new("PUT", Some(key));
         c.headers.push((String::from("Content-Type"), String::from("application/octet-stream")));
         c.body = data;
-        let r = self.send(&c)?;
+        let r = self.send_if(&c, go)?;
         match r.status {
             200 | 201 | 204 => Ok(()),
             _ => Err(fail(&r)),
@@ -298,7 +326,12 @@ impl Bucket {
 
     /// remove an object; one that is not there is fine
     pub fn delete(&self, key: &str) -> Result<()> {
-        let r = self.send(&Call::new("DELETE", Some(key)))?;
+        self.delete_if(key, &always)
+    }
+
+    /// delete, asking `go` before every try after the first (as put_if)
+    pub fn delete_if(&self, key: &str, go: &dyn Fn() -> bool) -> Result<()> {
+        let r = self.send_if(&Call::new("DELETE", Some(key)), go)?;
         match r.status {
             200 | 202 | 204 => Ok(()),
             404 => missing(&r),
@@ -316,7 +349,7 @@ impl Bucket {
             let (page, next) = self.list_page(prefix, delimiter, self.page, token.as_deref())?;
             out.objects.extend(page.objects);
             out.prefixes.extend(page.prefixes);
-            out.server_time = page.server_time.or(out.server_time);
+            out.server_time = page.server_time;
             let Some(t) = next else { return Ok(out) };
             if !seen.insert(t.clone()) {
                 return protocol("listing: the same continuation token twice");
@@ -326,10 +359,13 @@ impl Bucket {
     }
 
     /// One page of a listing (`max_keys` 0: the server's choice) and the token of the next one
-    /// (None: this was the last).  The page is checked as list checks it.
+    /// (None: this was the last).  The page is checked as list checks it, but a token is only
+    /// compared with the one asked with: a caller that goes through the pages itself keeps the
+    /// tokens before and stops at one that comes again (list does).
     pub fn list_page(&self, prefix: &str, delimiter: Option<&str>, max_keys: u32, token: Option<&str>) -> Result<(Listing, Option<String>)> {
         let mut c = Call::new("GET", None);
         c.query.push((String::from("list-type"), String::from("2")));
+        c.query.push((String::from("encoding-type"), String::from("url")));
         c.query.push((String::from("prefix"), String::from(prefix)));
         if let Some(d) = delimiter {
             c.query.push((String::from("delimiter"), String::from(d)));
@@ -345,7 +381,7 @@ impl Bucket {
             return Err(fail(&r));
         }
         let mut out = Listing { server_time: r.headers.get("date").and_then(http_time), ..Listing::default() };
-        let page = parse_list(r.body_bytes())?;
+        let page = parse_list(&body_of(r)?)?;
         for o in page.objects {
             let rest = o.key.strip_prefix(prefix).ok_or_else(|| Error::Protocol(format!("listing: key {:?} outside the prefix {:?}", o.key, prefix)))?;
             if delimiter.is_some_and(|d| !d.is_empty() && rest.contains(d)) {
@@ -394,6 +430,9 @@ fn parse_list(body: &[u8]) -> Result<Page> {
         Some("false") => false,
         _ => return protocol("listing: no IsTruncated"),
     };
+    // keys and prefixes encoded where the server says so (once: a key may hold '%' itself)
+    let url = child(&root, "EncodingType").is_some_and(|e| e.text.trim().eq_ignore_ascii_case("url"));
+    let plain = |t: &str| if url { netio::url::percent_decode(t, true) } else { String::from(t) };
     let key_count = match child(&root, "KeyCount") {
         None => None,
         Some(n) => Some(n.text.trim().parse::<usize>().map_err(|_| Error::Protocol(String::from("listing: KeyCount is no number")))?),
@@ -402,14 +441,14 @@ fn parse_list(body: &[u8]) -> Result<Page> {
     for n in &root.children {
         match n.name.local.as_str() {
             "Contents" => {
-                let key = child(n, "Key").map(|k| k.text.clone()).ok_or_else(|| Error::Protocol(String::from("listing: an object without Key")))?;
+                let key = child(n, "Key").map(|k| plain(&k.text)).ok_or_else(|| Error::Protocol(String::from("listing: an object without Key")))?;
                 let size = child(n, "Size").and_then(|s| s.text.trim().parse::<u64>().ok()).ok_or_else(|| Error::Protocol(format!("listing: {:?} without a valid Size", key)))?;
                 let modified = child(n, "LastModified").and_then(|t| datetime::parse_rfc3339(&t.text)).ok_or_else(|| Error::Protocol(format!("listing: {:?} without a valid LastModified", key)))?.secs;
                 let etag = child(n, "ETag").map(|e| e.text.clone()).unwrap_or_default();
                 page.objects.push(Object { key, size, modified, etag });
             }
             "CommonPrefixes" => {
-                let p = child(n, "Prefix").map(|p| p.text.clone()).ok_or_else(|| Error::Protocol(String::from("listing: CommonPrefixes without Prefix")))?;
+                let p = child(n, "Prefix").map(|p| plain(&p.text)).ok_or_else(|| Error::Protocol(String::from("listing: CommonPrefixes without Prefix")))?;
                 page.prefixes.push(p);
             }
             _ => {}
