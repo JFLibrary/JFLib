@@ -675,9 +675,13 @@ impl HostCore {
             return;
         }
         // room: the oldest intro that relays nothing goes; when all MAX_INTROS relay, the new one is
-        // not taken (a review of #74: a relayed guest's entry went after 64 later intros)
+        // not taken (a review of #74: a relayed guest's entry went after 64 later intros).  One whose
+        // rendezvous link has ended relays nothing any more, however lately it sent (a link to the
+        // peer that is up already stays: it is not an entry here; CodeRabbit on #74)
         while self.order.len() >= MAX_INTROS {
-            let idle = self.order.iter().position(|o| self.punches.get(o).is_none_or(|p| p.last_relay == 0 || now.saturating_sub(p.last_relay) >= RELAY_IDLE_US));
+            let idle = self.order.iter().position(|o| {
+                self.punches.get(o).is_none_or(|p| p.last_relay == 0 || now.saturating_sub(p.last_relay) >= RELAY_IDLE_US || !self.links.contains_key(&p.via))
+            });
             let Some(k) = idle else {
                 self.stats.relay_dropped += 1;
                 return;

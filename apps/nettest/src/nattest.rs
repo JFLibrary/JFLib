@@ -1077,11 +1077,52 @@ fn review74c(c: &mut Ctx) {
     });
 }
 
+/// the fourth part of the review of #74 (CodeRabbit): intros whose rendezvous link ended make room
+fn review74d(c: &mut Ctx) {
+    let relayer = || HostConfig { punch_ms: 0, ..host_cfg(0) };
+    // a guest with MAX_INTROS (64) intros that all sent through the rendezvous a moment ago (their
+    // relayed handshakes; the host registered no key, so the guest goes through the rendezvous at
+    // once); the app ends that link and connects again: a new intro over the new link is taken.  The
+    // old entries have no way to the peer any more (they kept every place, and the intro was dropped)
+    let mut w = World::new(429, 1 << 20);
+    let ps = crowd(&mut w, &[(Kind::Symmetric, relayer()), (Kind::Symmetric, relayer())], false);
+    let ((h, _), (g, la)) = (ps[0], ps[1]);
+    let (ih, ig) = (w.id_of(h), w.id_of(g));
+    let mut made = 0;
+    for _ in 0..64 {
+        let now = w.now;
+        made += matches!((ih, ig), (Some(a), Some(b)) if w.server.introduce(a, b, now).is_ok()) as u32;
+    }
+    w.flush();
+    w.run_until(300, |_| false);
+    let relaying = w.events[g].iter().filter(|e| matches!(e, HostEvent::Peer { addr: None, .. })).count();
+    if let Some(k) = w.peers[g].2.link(la) {
+        k.disconnect();
+    }
+    w.flush();
+    w.run_until(300, |_| false);
+    let (rv, now) = (w.rv, w.now);
+    let lb = w.peers[g].2.connect(rv, rv_client(), now);
+    w.flush();
+    let up = w.run_until(2000, |w| link_up(w, g, lb));
+    let now = w.now;
+    let id = match (ih, w.id_of(g)) {
+        (Some(a), Some(b)) => w.server.introduce(a, b, now).ok(),
+        _ => None,
+    };
+    w.flush();
+    let taken = w.run_until(1000, |w| w.events[g].iter().any(|e| matches!(e, HostEvent::Introduced { via, intro, .. } if *via == lb && Some(*intro) == id)));
+    c.check(made == 64 && relaying == 64 && up && id.is_some() && taken, || {
+        format!("nat: 64 relaying intros of an ended link: {} made, {} relayed, the new link up {}, a new intro {:?} taken {}", made, relaying, up, id, taken)
+    });
+}
+
 pub fn run(quick: bool) -> Ctx {
     let mut c = Ctx::new("nat", quick);
     review74(&mut c);
     review74b(&mut c);
     review74c(&mut c);
+    review74d(&mut c);
     matrix(&mut c);
     same_nat(&mut c);
     hostile(&mut c);
