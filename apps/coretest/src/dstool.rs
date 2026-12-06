@@ -207,8 +207,11 @@ pub fn crash_verify() -> i32 {
     }
 }
 
-/// the probes of the stored definitions: ids and values no transaction writes
+/// the probes of the stored definitions: ids and values no transaction writes, a value of its
+/// own for each field (an index on another field must not find the probe by chance)
 const PROBE: &str = "~probe";
+const PROBE_UID: &str = "~probe-uid";
+const PROBE_TAG: &str = "~probe-tag";
 const PROBE_N: u64 = 9999;
 
 /// verify the store in dir against the model of SEED up to LAST -> the line to print (Err: what
@@ -258,7 +261,7 @@ pub(crate) fn verify_dir(dir: &str, seed: u64, last: u64, key: bool) -> Result<S
     // their definitions, which entries alone do not show (an empty collection gives every
     // definition the same nothing): a probe that only the right ones find, a second one with its
     // uid that a unique uid refuses -- both gone again before indexes()
-    probe(&s, &present, &mut bad);
+    check_definitions(&s, &present, &mut bad);
     if let Err(e) = indexes(&s) {
         bad.push(format!("indexes: {e}"));
     }
@@ -279,10 +282,10 @@ pub(crate) fn verify_dir(dir: &str, seed: u64, last: u64, key: bool) -> Result<S
 }
 
 /// the stored definitions of the indexes in `present`, by what they find of a probe record
-fn probe(s: &Store, present: &[String], bad: &mut Vec<String>) {
+fn check_definitions(s: &Store, present: &[String], bad: &mut Vec<String>) {
     let has = |n: &str| present.iter().any(|x| x == n);
-    let v = Value::object([("uid", Value::string(PROBE)), ("n", Value::u64(PROBE_N)), ("tag", Value::Array(alloc::vec![Value::string(PROBE)])), ("s", Value::string(""))]);
-    if let Err(e) = s.put("m", PROBE, v.clone()) {
+    let probe = |tag: &str| Value::object([("uid", Value::string(PROBE_UID)), ("n", Value::u64(PROBE_N)), ("tag", Value::Array(alloc::vec![Value::string(tag)])), ("s", Value::string(""))]);
+    if let Err(e) = s.put("m", PROBE, probe(PROBE_TAG)) {
         bad.push(format!("probe: {e}"));
         return;
     }
@@ -290,15 +293,16 @@ fn probe(s: &Store, present: &[String], bad: &mut Vec<String>) {
     if has("n") && !only_probe(s.find("m", "n", &Key::from(PROBE_N))) {
         bad.push(String::from("stored: index n does not index the field n"));
     }
-    if has("tag") && !only_probe(s.find("m", "tag", &Key::from(PROBE))) {
+    if has("tag") && !only_probe(s.find("m", "tag", &Key::from(PROBE_TAG))) {
         bad.push(String::from("stored: index tag does not index the field tag"));
     }
     if has("uid") {
-        if !only_probe(s.find("m", "uid", &Key::from(PROBE))) {
+        if !only_probe(s.find("m", "uid", &Key::from(PROBE_UID))) {
             bad.push(String::from("stored: index uid does not index the field uid"));
         }
+        // (the same uid, another tag: only uniqueness on uid refuses it)
         let twin = format!("{PROBE}2");
-        match s.put("m", &twin, v) {
+        match s.put("m", &twin, probe(&format!("{PROBE_TAG}2"))) {
             Err(StoreError::Conflict(_)) => {}
             Ok(_) => {
                 bad.push(String::from("stored: index uid is not unique"));

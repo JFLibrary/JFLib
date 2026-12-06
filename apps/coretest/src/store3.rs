@@ -1363,14 +1363,16 @@ fn legacy_keep_rename_fails(t: &mut T) {
 
 /// the crash verifier of tools/ds_crash.py checks the stored definitions of its indexes before
 /// it adds them again (which would build a wrong one anew): with no records every definition
-/// finds the same nothing, so a store made wrong on purpose -- n on the field uid, uid not unique
-/// -- must fail it, and one made right pass
+/// finds the same nothing, so a store made wrong on purpose -- n or tag on the field uid, uid not
+/// unique -- must fail it, and one made right pass
 fn crash_verify_definitions(t: &mut T) {
-    let made = |n: Index, uid: Index| {
+    let made_all = |n: Index, uid: Index, tag: Index| {
         let dir = tmp("store3-verify-defs");
-        let ok = Store::open_with(&dir, opts()).is_ok_and(|s| s.add_index("m", "n", n).is_ok() && s.add_index("m", "uid", uid).is_ok() && s.add_index("m", "tag", Index::field("tag")).is_ok());
+        let ok = Store::open_with(&dir, opts()).is_ok_and(|s| s.add_index("m", "n", n).is_ok() && s.add_index("m", "uid", uid).is_ok() && s.add_index("m", "tag", tag).is_ok());
         (dir, ok)
     };
+    let made = |n: Index, uid: Index| made_all(n, uid, Index::field("tag"));
+    let made_tag = |tag: Index| made_all(Index::field("n"), Index::field("uid").unique(), tag);
     let (dir, ok) = made(Index::field("n"), Index::field("uid").unique());
     let r = crate::dstool::verify_dir(&dir, 4, 0, false);
     t.check(&format!("crash verifier: the right definitions pass ({r:?})"), ok && r.is_ok());
@@ -1380,5 +1382,9 @@ fn crash_verify_definitions(t: &mut T) {
     rm(&dir);
     let (dir, ok) = made(Index::field("n"), Index::field("uid"));
     t.check("crash verifier: a uid that is not unique fails", ok && crate::dstool::verify_dir(&dir, 4, 0, false).is_err_and(|e| e.contains("index uid is not unique")));
+    rm(&dir);
+    // tag on the field uid: the probe's uid and tag differ, so it does not find the probe
+    let (dir, ok) = made_tag(Index::field("uid"));
+    t.check("crash verifier: tag on the field uid fails, with no records", ok && crate::dstool::verify_dir(&dir, 4, 0, false).is_err_and(|e| e.contains("index tag does not index the field tag")));
     rm(&dir);
 }

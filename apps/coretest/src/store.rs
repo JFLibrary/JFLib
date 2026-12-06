@@ -24,7 +24,7 @@ const RESERVED: &str = "coretest-";
 /// exclusively (plat::fs::Dir::mkdir fails on a name that exists), and the check's folder is
 /// "s" in it, not made yet -- the check or the store makes it, privately (the reservation is
 /// not private: its permissions or ACL come from the temp folder).  rm() takes the
-/// reservation away with the folder
+/// reservation away with the folder.  Without a reservation the run stops (a panic)
 pub(crate) fn tmp(name: &str) -> String {
     let base = plat::temp_dir().unwrap_or_else(|| String::from("."));
     if let Some(d) = plat::fs::Dir::open(&base) {
@@ -35,13 +35,8 @@ pub(crate) fn tmp(name: &str) -> String {
             }
         }
     }
-    // (no reservation possible: a name that is free now)
-    loop {
-        let p = plat::fs::join(&base, &format!("{}{}-{:016x}", RESERVED, name, plat::random_u64()));
-        if plat::fs::stat(&p).is_none() {
-            return p;
-        }
-    }
+    // no folder of its own: no check may run on one another run could share and remove
+    panic!("coretest: no folder of its own for {} in {} (plat::fs::Dir::mkdir failed)", name, base);
 }
 
 /// a store a check goes on with: one that does not open is a failed check, and its folder goes
