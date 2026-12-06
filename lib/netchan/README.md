@@ -121,8 +121,10 @@ dropped there loses the message: with the server's defaults (300 packets and 256
 bursts of 2 s) a message of 64 KiB is 55 pieces and about 67 KB, so about four a second at most;
 over a WebSocket one over the receiver's bursts (2 × `bytes_per_s`, or more pieces than 2 ×
 `packets_per_s`) ends the connection. Pieces are new in this version: a peer on 0.2.2 drops them
-over UDP and ends a WebSocket connection (`Protocol`; nothing is negotiated), so client and server
-should come from the same version. For game state that changes every tick, a snapshot that
+over UDP (the sender counts the message `Lost` once the acks pass it by) and ends a WebSocket
+connection (`Protocol`, the open send ends without either; nothing is negotiated), so client and
+server should come from the same version. Over a WebSocket, unreliable sends leave
+`endpoint::CONTROL_ROOM` (64 KiB) of the queue free for netchan's own packets. For game state that changes every tick, a snapshot that
 fits one packet is still the better choice: one lost packet then costs one snapshot, not a whole
 message of many.
 

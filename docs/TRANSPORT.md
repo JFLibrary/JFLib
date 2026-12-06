@@ -370,8 +370,8 @@ davor als Bits. Beide Seiten merken sich 1024 Nummern zurück.
 - **Bestätigt:** `Delivered(seq)`, sobald ein Ack das Paket nennt; `Lost(seq)`, sobald die Acks mehr als 32 Nummern
   darüber hinaus sind, ohne es zu nennen. Jedes gesendete Paket endet genau einmal so (die geprüfte Bilanz in
   `nettest --test sim`). Ein Paket, das noch kommt, nachdem die Acks 32 weiter sind (Umordnung um mehr als 32 Pakete),
-  heißt `Lost` und wird trotzdem geliefert. Läuft das Fenster von 1024 ohne Antwort voll, gilt das älteste offene Paket
-  als verloren, auch ohne dass ein Ack an ihm vorbeizog.
+  heißt `Lost` und wird trotzdem geliefert. Läuft über UDP das Fenster von 1024 ohne Antwort voll, gilt das älteste
+  offene Paket als verloren, auch ohne dass ein Ack an ihm vorbeizog (über WebSocket als geliefert, unten).
 - **Ack-Pflicht:** Eine Seite, die nur empfängt, würde Pakete an den Bits vorbeiziehen lassen. Deshalb schickt eine
   UDP-Verbindung nach 16 empfangenen Paketen ohne eigenes sofort ein leeres DATA (`ACK_EVERY`). Ohne diese Regel kamen
   in der Simulation am Ende eines Schwalls falsche `Lost`.
@@ -465,7 +465,10 @@ ENet und GameNetworkingSockets es machen, keine eigene Methode.
   beim Client, `LINK_UNSENT` beim Server), sagt `send` `Size`, geprüft vor `Backlog`, zusammen mit leeren Nachrichten und
   denen über `max_unreliable()`; `Backlog` heißt nur noch, dass Wartendes im Weg ist und ein späterer Versuch passt.
   Vor `Connected` sagt `Client::send` `NotConnected` und prüft nichts davon (die Grenzen kommen mit der Verbindung).
-  `max_unreliable()` sagt, was in eine leere passt. Vor der Prüfung geht beim Server, was der
+  `max_unreliable()` sagt, was in eine leere passt. Dabei bleibt `CONTROL_ROOM` frei (64 KiB, höchstens ein Viertel der
+  Warteschlange) für netchans eigene Pakete: Keep-alives, Acks, zuverlässige Stücke. Ein Paket davon, das nicht mehr in
+  die Warteschlange passt, beendet die Verbindung; eine Nachricht, die sie bis aufs letzte Byte füllte, schloss sie beim
+  nächsten Keep-alive. Vor der Prüfung geht beim Server, was der
   Kern schon für die Verbindung hält (etwa ein ACCEPT aus `wait()`), in die Warteschlange. Läuft ein Paket des Servers
   über die Raten oder die Nutzlast des Clients, beendet der Client die Verbindung (`RateLimit`, `Protocol`), wie der
   Server es mit einem Client tut: Ein still verworfenes Paket hinterließe eine Lücke, die die Acks des Stroms als
@@ -478,8 +481,9 @@ ENet und GameNetworkingSockets es machen, keine eigene Methode.
   64 KiB 110 Stücke gegen 100) die Verbindung; vor U28a bekam dieselbe Nachricht `Size`. Wer große Nachrichten schickt,
   hebt die Raten des Empfängers mit an.
 - **Ältere Gegenüber:** FRAGMENT ist neu. Ein Gegenüber auf 0.2.2 verwirft die Stücke über UDP, also geht eine Nachricht
-  über der Nutzlast, die dort vorher `Size` bekam, jetzt verloren (beim Sender `Lost`); über WebSocket beendet es die
-  Verbindung (`Protocol`). Eine neue VERSION hätte jedes DATA
+  über der Nutzlast, die dort vorher `Size` bekam, jetzt verloren; der Sender zählt sie, sobald die Acks an den Stücken
+  vorbeiziehen (oder das Fenster volläuft), als `Lost`. Über WebSocket beendet das alte Gegenüber die Verbindung
+  (`Protocol`), und die offene Sendung endet ohne beides. Eine neue VERSION hätte jedes DATA
   geändert, und ausgehandelt wird nichts; Client und Server eines Spiels kommen aus derselben Version.
 - **Gefunden im Review (CodeRabbit, Copilot):** Die Stücke an einen Client mit sehr kleiner Nutzlast richteten sich nach dem Platz
   des zuverlässigen Teilkanals (mindestens 6 Bytes) und wurden verworfen; der Rest einer Nachricht, deren erstes Stück

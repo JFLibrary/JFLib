@@ -204,8 +204,9 @@ impl Client {
     /// send a message -> its sequence number (Delivered / Lost name it later; over max_payload in
     /// pieces up to max_unreliable(), whole or not at all: the first piece's number).  Size: empty,
     /// or over max_unreliable() (ClientConfig::max_unreliable, 255 pieces, over a WebSocket what an
-    /// empty queue takes): it can never go.  Backlog: the WebSocket has bytes waiting and the message
-    /// does not fit beside them, nothing was sent; it fits an empty queue, send it again later.
+    /// empty queue takes, endpoint::CONTROL_ROOM left free): it can never go.  Backlog: the WebSocket
+    /// has bytes waiting and the message does not fit beside them, nothing was sent; it fits an empty
+    /// queue, send it again later.
     /// NotConnected before Connected (nothing else checked: the limits come with the connection)
     /// and after the end
     pub fn send(&mut self, payload: &[u8]) -> Result<u16, Error> {
@@ -217,7 +218,8 @@ impl Client {
                 return Err(Error::Size);
             }
             let wire = crate::frag::wire_len(payload.len(), self.core.max_payload());
-            if ws.unsent() + wire > *max_unsent {
+            // (room left for netchan's own packets: one of them that cannot be queued ends it)
+            if ws.unsent() + wire > crate::endpoint::stream_send_budget(*max_unsent) {
                 return Err(Error::Backlog);
             }
         }
@@ -254,8 +256,9 @@ impl Client {
     /// ClientConfig::max_unreliable (0 before Connected)
     pub fn max_unreliable(&self) -> usize {
         match &self.io {
-            // (over a WebSocket also what an empty queue takes: WsOptions::max_unsent)
-            Io::Ws { max_unsent, .. } => self.core.max_unreliable().min(crate::frag::largest_within(*max_unsent, self.core.max_payload())),
+            // (over a WebSocket also what an empty queue takes: WsOptions::max_unsent, CONTROL_ROOM
+            // left free)
+            Io::Ws { max_unsent, .. } => self.core.max_unreliable().min(crate::frag::largest_within(crate::endpoint::stream_send_budget(*max_unsent), self.core.max_payload())),
             #[cfg(any(windows, target_os = "linux", target_vendor = "apple"))]
             Io::Udp(_) => self.core.max_unreliable(),
         }

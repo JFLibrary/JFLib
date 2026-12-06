@@ -137,7 +137,7 @@ pub enum Event {
     Message { seq: u16, data: Vec<u8> },
     /// a message of the peer's reliable channel, whole and in order
     Reliable(Vec<u8>),
-    /// the peer has a packet this side sent: an ack named it (over a reliable transport also: a
+    /// this side counts a packet delivered: an ack named it (over a reliable transport also: a
     /// whole window went without an answer)
     Delivered(u16),
     /// this side counts a packet lost: the peer's acks passed it by, or over UDP a whole window went

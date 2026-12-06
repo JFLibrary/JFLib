@@ -14,11 +14,12 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 
 ### Changed
 
-- Packets of a message in pieces (FRAGMENT, kind 9) are new in this version: a peer on 0.2.2 drops them over UDP, so a message over the payload that it would have refused with Error::Size before is now sent and lost there (Lost at the sender), and over a WebSocket it ends the connection (Reason::Protocol). Over a WebSocket a message in more pieces than the receiver's packet burst (2 x packets_per_s) or over its byte burst ends the connection (RateLimit) where it used to be Error::Size. The DATA format stays as it was (no new VERSION byte, which would change every packet) and nothing is negotiated: a game's client and server should come from the same version (docs/TRANSPORT.md "Unzuverlässige Nachrichten in Stücken")
+- Packets of a message in pieces (FRAGMENT, kind 9) are new in this version: a peer on 0.2.2 drops them over UDP, so a message over the payload that it would have refused with Error::Size before is now sent and lost there (the sender counts it Lost once the acks pass the pieces by, or the window fills), and over a WebSocket it ends the connection (Reason::Protocol; the open send ends without Delivered or Lost). Over a WebSocket a message in more pieces than the receiver's packet burst (2 x packets_per_s) or over its byte burst ends the connection (RateLimit) where it used to be Error::Size. The DATA format stays as it was (no new VERSION byte, which would change every packet) and nothing is negotiated: a game's client and server should come from the same version (docs/TRANSPORT.md "Unzuverlässige Nachrichten in Stücken")
 
 ### Fixed
 
 - A client over a WebSocket ends the connection when the server's packets run past its packets_per_s or bytes_per_s (Reason::RateLimit) or its payload (Reason::Protocol), as the server does with a client; it dropped them, and the server's acks counted them delivered (a message in pieces never arrived, and the server saw Delivered)
+- Over a WebSocket, unreliable sends (Client::send, Server::send) leave endpoint::CONTROL_ROOM (64 KiB, at most a quarter of the queue) free for netchan's own packets, and max_unreliable() is what fits beside it: a message that filled the queue to the last byte made the next keep-alive or chunk close the connection
 
 ## [0.2.2] - 2026-12-02
 

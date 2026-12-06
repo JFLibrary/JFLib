@@ -413,10 +413,13 @@ fn ws_limits(c: &mut Ctx) {
     };
     let cmax = cls[0].max_unreliable();
     let smax = server.max_unreliable(id).unwrap_or(0);
-    // (WsOptions::max_unsent 4 MiB and LINK_UNSENT 1 MiB, with 15 bytes of head per piece of 32 KiB)
+    // (WsOptions::max_unsent 4 MiB and LINK_UNSENT 1 MiB, with 15 bytes of head per piece of 32 KiB;
+    // CONTROL_ROOM stays free for keep-alives and chunks: a message that filled the queue to the
+    // last byte closed it at the next keep-alive, CodeRabbit on #70)
     let fits = |len: usize, budget: usize| netchan::frag::wire_len(len, 32 * 1024) <= budget;
-    c.check(fits(cmax, 4 << 20) && !fits(cmax + 1, 4 << 20) && cmax < big, || format!("ws limits: the client's max_unreliable {}", cmax));
-    c.check(fits(smax, server::LINK_UNSENT) && !fits(smax + 1, server::LINK_UNSENT), || format!("ws limits: the server's max_unreliable {}", smax));
+    let (cb, sb) = (netchan::endpoint::stream_send_budget(4 << 20), netchan::endpoint::stream_send_budget(server::LINK_UNSENT));
+    c.check(cb == (4 << 20) - netchan::endpoint::CONTROL_ROOM && fits(cmax, cb) && !fits(cmax + 1, cb) && cmax < big, || format!("ws limits: the client's max_unreliable {}", cmax));
+    c.check(sb == server::LINK_UNSENT - netchan::endpoint::CONTROL_ROOM && fits(smax, sb) && !fits(smax + 1, sb), || format!("ws limits: the server's max_unreliable {}", smax));
     let over_c = cls[0].send(&alloc::vec![1u8; cmax + 1]);
     let over_s = server.send(id, &alloc::vec![2u8; smax + 1]);
     c.check(over_c == Err(Error::Size) && over_s == Err(Error::Size), || format!("ws limits: one byte over what an empty queue takes: client {:?}, server {:?}", over_c, over_s));
