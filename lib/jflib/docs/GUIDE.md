@@ -5527,7 +5527,7 @@ sheet: `css_shots.uis` (light, dark, high contrast, mirrored), `css_scale.uis` (
 
 ## 33. Sound: streams, short sounds, the system's sounds
 
-[`plat::audio`](../lib/plat/audio.rs) plays sound on Windows, Linux, macOS, iOS, Android and in
+[`plat::audio`](../../../lib/plat/audio.rs) plays sound on Windows, Linux, macOS, iOS, Android and in
 the browser: **streams** the app fills
 (a synthesizer, a decoder, a tone generator), **short sounds** from memory or files mixed
 together (`play`, `play_file`), and **the system's own sounds** for events (`sound`). The UI
@@ -5611,9 +5611,9 @@ if ui.dialog_begin(ID_ASK, "Datei überschreiben?", &open) {
 |---|---|---|---|
 | Windows | WASAPI shared mode, event-driven, a thread per stream ("Audio" MMCSS class), f32 with `AUTOCONVERTPCM` | `IMMNotificationClient`: a new default device or an unplugged one reopens the stream there (`device_changes()`); `device()` is its friendly name | `PlaySound` aliases of the sound scheme: `SystemAsterisk`, `SystemExclamation`, `SystemHand`, `SystemQuestion`, `.Default`, `Notification.Default` |
 | Linux | the PulseAudio native protocol over its Unix socket (`$PULSE_SERVER`, `$XDG_RUNTIME_DIR/pulse/native`): pipewire-pulse on current desktops, PulseAudio, WSLg's server; a connection and thread per stream, the cookie for auth | the server moves the stream to a new default sink itself (`device()`: the sink's name, `device_changes()` counts the moves); a lost server: `Lost`, reconnected every second | the freedesktop sound theme (`dialog-information`, `-warning`, `-error`, `-question`, `bell`, `message-new-instant`; `.oga` / `.ogg` / `.wav`, `Inherits=`, `.disabled`), the theme and the switch of `org.gnome.desktop.sound` (settings portal); no file: a generated tone |
-| Browser | WebAudio: an AudioWorklet per stream fed from a SharedArrayBuffer ring (cross-origin isolated pages) or posted buffers ([`web/audio.js`](../web/audio.js)) | the browser follows the system's output itself | generated tones |
-| Android | AAudio (shared, low latency) through the host ([`android/audio.c`](../android/audio.c)), its callback renders | a disconnected device reopens the stream on the new default | the notification sound (`SOUND_NOTIFY`), `ToneGenerator` beeps on the system stream |
-| macOS | Core Audio's output unit (AUHAL) on the default output device ([`apple_audio.rs`](../lib/plat/apple_audio.rs)), f32 at the stream's rate and channels (the unit converts to the device's), its render callback renders; an IO buffer of the device's part of the latency; a thread per stream starts, pauses and stops the unit | a listener on the default output device: a new one reopens every stream there (`device_changes()`); `device()` is its name ("Mac mini-Lautsprecher"); none: `Lost`, retried every second | none yet (`false`) |
+| Browser | WebAudio: an AudioWorklet per stream fed from a SharedArrayBuffer ring (cross-origin isolated pages) or posted buffers ([`web/audio.js`](../../../web/audio.js)) | the browser follows the system's output itself | generated tones |
+| Android | AAudio (shared, low latency) through the host ([`android/audio.c`](../../../android/audio.c)), its callback renders | a disconnected device reopens the stream on the new default | the notification sound (`SOUND_NOTIFY`), `ToneGenerator` beeps on the system stream |
+| macOS | Core Audio's output unit (AUHAL) on the default output device ([`apple_audio.rs`](../../../lib/plat/apple_audio.rs)), f32 at the stream's rate and channels (the unit converts to the device's), its render callback renders; an IO buffer of the device's part of the latency; a thread per stream starts, pauses and stops the unit | a listener on the default output device: a new one reopens every stream there (`device_changes()`); `device()` is its name ("Mac mini-Lautsprecher"); none: `Lost`, retried every second | none yet (`false`) |
 | iOS | the same unit as RemoteIO; the app's audio session in the category Ambient (it mixes with other apps' sound and follows the silent switch), active while a stream opens | the system routes the output itself; `device()` is the route's name ("Speaker") | none yet (`false`) |
 
 * **The browser** keeps an AudioContext suspended until the page had a user gesture: a stream

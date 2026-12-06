@@ -23513,7 +23513,7 @@ group.  Scene::prepare drops those not used lately.
 
 ### `render3d/quality.rs`
 
-Source: [`lib/render3d/quality.rs`](../lib/render3d/quality.rs)
+Source: [`lib/render3d/quality.rs`](../../../lib/render3d/quality.rs)
 
 ```text
 quality -- (G7h) what a GPU can afford by default (docs/RENDER3D.md "Qualität nach der GPU"): a class from what the
@@ -23956,7 +23956,7 @@ CASCADES_MAX: usize = 4
 
 ### `render3d/terrain.rs`
 
-Source: [`lib/render3d/terrain.rs`](../lib/render3d/terrain.rs)
+Source: [`lib/render3d/terrain.rs`](../../../lib/render3d/terrain.rs)
 
 ```text
 terrain -- (GAME2 wave 1c, the first part of G7j; docs/RENDER3D.md "Gelände (G7j)") a heightfield drawn as geometry
@@ -25895,7 +25895,7 @@ IDENTITY: [f64; 16] = [1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0 
 
 ### `gltf/rig.rs`
 
-Source: [`lib/gltf/rig.rs`](../lib/gltf/rig.rs)
+Source: [`lib/gltf/rig.rs`](../../../lib/gltf/rig.rs)
 
 ```text
 rig -- (G7i) skins, animations and morph targets of a glTF file: read as strictly as the rest (every index, count
@@ -48412,7 +48412,7 @@ encrypted name servers: DNS over TLS (RFC 7858) and over HTTPS (RFC 8484)
 
 ### `netio/h2.rs`
 
-Source: [`lib/netio/h2.rs`](../lib/netio/h2.rs)
+Source: [`lib/netio/h2.rs`](../../../lib/netio/h2.rs)
 
 ```text
 h2 -- HTTP/2 over a Stream (RFC 9113), on netpkt::h2's core: the client's side, a connection
@@ -48500,7 +48500,7 @@ runs.  Too slow for them: GOAWAY, and the connection ends.
 
 ### `netio/quic.rs`
 
-Source: [`lib/netio/quic.rs`](../lib/netio/quic.rs)
+Source: [`lib/netio/quic.rs`](../../../lib/netio/quic.rs)
 
 ```text
 quic -- QUIC over UDP (netpkt::quic with netio's TLS): a client's connection with a socket of
@@ -48624,7 +48624,7 @@ datagram or timer.
 
 ### `netio/h3.rs`
 
-Source: [`lib/netio/h3.rs`](../lib/netio/h3.rs)
+Source: [`lib/netio/h3.rs`](../../../lib/netio/h3.rs)
 
 ```text
 h3 -- HTTP/3 over QUIC (RFC 9114; netpkt::h3 driven by netio::quic): a client's connection
@@ -58518,7 +58518,7 @@ MAX_RECORD: usize = MAX_PLAIN + 256
 
 ### `netpkt/hpack.rs`
 
-Source: [`lib/netpkt/hpack.rs`](../lib/netpkt/hpack.rs)
+Source: [`lib/netpkt/hpack.rs`](../../../lib/netpkt/hpack.rs)
 
 ```text
 hpack -- HPACK, the header compression of HTTP/2 (RFC 7541), without I/O
@@ -58622,7 +58622,7 @@ STATIC: [(&str, &str); 61] = [ (":authority", ""), (":method", "GET"), (":method
 
 ### `netpkt/h2.rs`
 
-Source: [`lib/netpkt/h2.rs`](../lib/netpkt/h2.rs)
+Source: [`lib/netpkt/h2.rs`](../../../lib/netpkt/h2.rs)
 
 ```text
 h2 -- HTTP/2 without I/O (RFC 9113): a connection's frames and state for a client or a server,
@@ -58810,7 +58810,7 @@ MAX_FRAME_LIMIT: u32 = (1 << 24) - 1
 
 ### `netpkt/qpack.rs`
 
-Source: [`lib/netpkt/qpack.rs`](../lib/netpkt/qpack.rs)
+Source: [`lib/netpkt/qpack.rs`](../../../lib/netpkt/qpack.rs)
 
 ```text
 qpack -- HTTP/3's field compression (RFC 9204): the static table, the dynamic table of each
@@ -58891,7 +58891,7 @@ STATIC: [(&str, &str); 99] = [ (":authority", ""), (":path", "/"), ("age", "0"),
 
 ### `netpkt/h3.rs`
 
-Source: [`lib/netpkt/h3.rs`](../lib/netpkt/h3.rs)
+Source: [`lib/netpkt/h3.rs`](../../../lib/netpkt/h3.rs)
 
 ```text
 h3 -- HTTP/3 without I/O (RFC 9114) on top of netpkt::quic: the control streams with SETTINGS
@@ -59050,7 +59050,7 @@ ALPN: &str = "h3"
 
 ### `netpkt/quic/mod.rs`
 
-Source: [`lib/netpkt/quic/mod.rs`](../lib/netpkt/quic/mod.rs)
+Source: [`lib/netpkt/quic/mod.rs`](../../../lib/netpkt/quic/mod.rs)
 
 ```text
 quic -- QUIC version 1 without I/O: packets, their protection, frames, transport parameters,
@@ -59258,7 +59258,7 @@ MAX_VARINT: u64 = (1 << 62) - 1
 
 ### `netpkt/quic/crypto.rs`
 
-Source: [`lib/netpkt/quic/crypto.rs`](../lib/netpkt/quic/crypto.rs)
+Source: [`lib/netpkt/quic/crypto.rs`](../../../lib/netpkt/quic/crypto.rs)
 
 ```text
 crypto -- QUIC's packet protection (RFC 9001 5): the Initial secrets of version 1, the packet
@@ -59333,7 +59333,7 @@ CONFIDENTIALITY_LIMIT: u64 = 1 << 23
 
 ### `netpkt/quic/endpoint.rs`
 
-Source: [`lib/netpkt/quic/endpoint.rs`](../lib/netpkt/quic/endpoint.rs)
+Source: [`lib/netpkt/quic/endpoint.rs`](../../../lib/netpkt/quic/endpoint.rs)
 
 ```text
 endpoint -- what a QUIC server does with a datagram no connection takes (RFC 9000 5.2.2, 6, 8.1,
@@ -59396,7 +59396,7 @@ NEW_TOKEN_MS: u64 = 86_400_000
 
 ### `netpkt/quic/frame.rs`
 
-Source: [`lib/netpkt/quic/frame.rs`](../lib/netpkt/quic/frame.rs)
+Source: [`lib/netpkt/quic/frame.rs`](../../../lib/netpkt/quic/frame.rs)
 
 ```text
 frame -- QUIC's frames (RFC 9000 12.4, 19): reading them out of a packet's payload with the
@@ -59507,7 +59507,7 @@ MAX_STREAMS: u64 = 1 << 60
 
 ### `netpkt/quic/packet.rs`
 
-Source: [`lib/netpkt/quic/packet.rs`](../lib/netpkt/quic/packet.rs)
+Source: [`lib/netpkt/quic/packet.rs`](../../../lib/netpkt/quic/packet.rs)
 
 ```text
 packet -- QUIC's packets (RFC 9000 17): long headers (Initial, 0-RTT, Handshake, Retry),
@@ -59600,7 +59600,7 @@ MIN_RESET: usize = 21
 
 ### `netpkt/quic/params.rs`
 
-Source: [`lib/netpkt/quic/params.rs`](../lib/netpkt/quic/params.rs)
+Source: [`lib/netpkt/quic/params.rs`](../../../lib/netpkt/quic/params.rs)
 
 ```text
 params -- QUIC's transport parameters (RFC 9000 7.4, 18): written and read with their checks
@@ -59656,7 +59656,7 @@ params -- QUIC's transport parameters (RFC 9000 7.4, 18): written and read with 
 
 ### `netpkt/quic/recovery.rs`
 
-Source: [`lib/netpkt/quic/recovery.rs`](../lib/netpkt/quic/recovery.rs)
+Source: [`lib/netpkt/quic/recovery.rs`](../../../lib/netpkt/quic/recovery.rs)
 
 ```text
 recovery -- loss detection and congestion control of QUIC (RFC 9002): the RTT estimate, the
@@ -59808,7 +59808,7 @@ MAX_IN_FLIGHT_PACKETS: usize = 16_384
 
 ### `netpkt/quic/stream.rs`
 
-Source: [`lib/netpkt/quic/stream.rs`](../lib/netpkt/quic/stream.rs)
+Source: [`lib/netpkt/quic/stream.rs`](../../../lib/netpkt/quic/stream.rs)
 
 ```text
 stream -- the two halves of a QUIC stream (RFC 9000 2, 3, 4): what is sent (the data kept until
@@ -59909,7 +59909,7 @@ MAX_PIECES: usize = 4096
 
 ### `netpkt/quic/conn.rs`
 
-Source: [`lib/netpkt/quic/conn.rs`](../lib/netpkt/quic/conn.rs)
+Source: [`lib/netpkt/quic/conn.rs`](../../../lib/netpkt/quic/conn.rs)
 
 ```text
 conn -- a QUIC connection of a client or a server (RFC 9000, 9001, 9002), without I/O: datagrams
@@ -80209,7 +80209,7 @@ one.  Deterministic: the same sequence of inserts, moves and removes gives the s
 
 ### `physics/src/vehicle.rs`
 
-Source: [`lib/physics/src/vehicle.rs`](../lib/physics/src/vehicle.rs)
+Source: [`lib/physics/src/vehicle.rs`](../../../lib/physics/src/vehicle.rs)
 
 ```text
 vehicle -- wheeled vehicles of a Simulation: a dynamic chassis on wheels that are casts along their
@@ -80529,7 +80529,7 @@ shape and no place, so a shape that grows into another body overlaps it (docs/PH
 
 ## anim
 
-*Skeletal animation for games: skeletons, clips, blending, a state machine, root motion, IK* -- crate root [`lib/anim/src/lib.rs`](../lib/anim/src/lib.rs)
+*Skeletal animation for games: skeletons, clips, blending, a state machine, root motion, IK* -- crate root [`lib/anim/src/lib.rs`](../../../lib/anim/src/lib.rs)
 
 ```text
 anim -- skeletal animation for games (docs/ANIM.md; G7i for game 2): the CPU side, without a GPU, the same bits on
@@ -80571,7 +80571,7 @@ Re-exports: `physics::{Quat, Vec3}`
 
 ### `anim/src/blend.rs`
 
-Source: [`lib/anim/src/blend.rs`](../lib/anim/src/blend.rs)
+Source: [`lib/anim/src/blend.rs`](../../../lib/anim/src/blend.rs)
 
 ```text
 blend -- poses mixed: two by a weight (positions and scales straight, rotations by nlerp on the shorter way), many
@@ -80637,7 +80637,7 @@ Nothing here allocates once the output pose has its size.
 
 ### `anim/src/clip.rs`
 
-Source: [`lib/anim/src/clip.rs`](../lib/anim/src/clip.rs)
+Source: [`lib/anim/src/clip.rs`](../../../lib/anim/src/clip.rs)
 
 ```text
 clip -- keys over time: tracks of a bone's translation, rotation or scale with step, linear or cubic-spline
@@ -80772,7 +80772,7 @@ MAX_EVENT_ROUNDS: u64 = 1024
 
 ### `anim/src/ik.rs`
 
-Source: [`lib/anim/src/ik.rs`](../lib/anim/src/ik.rs)
+Source: [`lib/anim/src/ik.rs`](../../../lib/anim/src/ik.rs)
 
 ```text
 ik -- inverse kinematics on a posed skeleton, in model space, writing the bones' local rotations:
@@ -80837,7 +80837,7 @@ changed and every bone after them.  Rotations only: lengths come from the pose. 
 
 ### `anim/src/import.rs`
 
-Source: [`lib/anim/src/import.rs`](../lib/anim/src/import.rs)
+Source: [`lib/anim/src/import.rs`](../../../lib/anim/src/import.rs)
 
 ```text
 import -- skeletons and clips from a glTF file (lib/gltf's Document):
@@ -80875,7 +80875,7 @@ roots of the scene), so a model placement times base is the node's world matrix.
 
 ### `anim/src/machine.rs`
 
-Source: [`lib/anim/src/machine.rs`](../lib/anim/src/machine.rs)
+Source: [`lib/anim/src/machine.rs`](../../../lib/anim/src/machine.rs)
 
 ```text
 machine -- a state machine of motions: states play a clip or a 1D blend space; transitions fire on conditions
@@ -80976,7 +80976,7 @@ that moment and fades from it: no jump.  Deterministic like the rest: + - * / an
 
 ### `anim/src/skeleton.rs`
 
-Source: [`lib/anim/src/skeleton.rs`](../lib/anim/src/skeleton.rs)
+Source: [`lib/anim/src/skeleton.rs`](../../../lib/anim/src/skeleton.rs)
 
 ```text
 skeleton -- bones in an order where every parent comes before its children, each with a name and a rest
@@ -81049,7 +81049,7 @@ MAX_BONES: usize = 4096
 
 ### `anim/src/xform.rs`
 
-Source: [`lib/anim/src/xform.rs`](../lib/anim/src/xform.rs)
+Source: [`lib/anim/src/xform.rs`](../../../lib/anim/src/xform.rs)
 
 ```text
 xform -- a bone's placement (Transform: translation, rotation, scale per axis, glTF's T * R * S) and the rotation
@@ -84186,7 +84186,7 @@ ORIGIN_STEP: f64 = 512.0
 
 ### `game_render3d/src/figure.rs`
 
-Source: [`lib/game_render3d/src/figure.rs`](../lib/game_render3d/src/figure.rs)
+Source: [`lib/game_render3d/src/figure.rs`](../../../lib/game_render3d/src/figure.rs)
 
 ```text
 figure -- (G7i, game 2 wave 1) figures of rigid parts on lib/anim's skeletons (style 1, no skinning on the GPU):
@@ -85252,7 +85252,7 @@ MAX_HOT: usize = 1 << 22
 
 ### `geom/src/height.rs`
 
-Source: [`lib/geom/src/height.rs`](../lib/geom/src/height.rs)
+Source: [`lib/geom/src/height.rs`](../../../lib/geom/src/height.rs)
 
 ```text
 height -- heightfields (docs/GEOM.md "Höhenfelder", GAME2.md wave 1c): a grid of heights with spacing and origin,
@@ -85999,7 +85999,7 @@ CONTROL_ROOM: usize = 64 * 1024
 
 ### `netchan/src/frag.rs`
 
-Source: [`lib/netchan/src/frag.rs`](../lib/netchan/src/frag.rs)
+Source: [`lib/netchan/src/frag.rs`](../../../lib/netchan/src/frag.rs)
 
 ```text
 frag -- unreliable messages over one payload (docs/TRANSPORT.md "Unzuverlässige Nachrichten in
