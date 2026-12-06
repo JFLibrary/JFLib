@@ -155,6 +155,14 @@ pub(crate) fn status_text(status: u16) -> String {
 /// out of range ("24:00:00", "30 Feb"), which would else count as a moment after it.
 pub fn http_time(s: &str) -> Option<i64> {
     let s = s.trim();
+    // (the form's fixed widths first: digits where digits go, so no number of any length
+    // reaches the parser's arithmetic)
+    let b = s.as_bytes();
+    let digits = |r: core::ops::Range<usize>| b.get(r).is_some_and(|d| d.iter().all(u8::is_ascii_digit));
+    let shape = b.len() == 29 && b[3] == b',' && b[4] == b' ' && digits(5..7) && b[7] == b' ' && b[11] == b' ' && digits(12..16) && b[16] == b' ' && digits(17..19) && b[19] == b':' && digits(20..22) && b[22] == b':' && digits(23..25) && &b[25..] == b" GMT";
+    if !shape {
+        return None;
+    }
     let t = netpkt::imf::parse_date(s)?;
     // (written back, it must be what was read: every field in range; the weekday's name is not
     // checked, only that there is one)
@@ -263,4 +271,12 @@ pub(crate) fn with_retry(retry: &Retry, go: &dyn Fn() -> bool, mut once: impl Fn
 /// `go` of a call that may always be tried again
 pub(crate) fn always() -> bool {
     true
+}
+
+/// Whether a host is this machine (a loopback address, localhost), where plain http does not
+/// leave it -- by netio's own rule for going past a proxy (netio::proxy::Proxy::bypass, written
+/// the same: a host it would send through a proxy is never this machine here).
+pub(crate) fn this_machine(host: &str) -> bool {
+    let h = host.trim_end_matches('.');
+    plat::net::IpAddr::parse(h.split('%').next().unwrap_or(h)).is_some_and(|a| a.is_loopback()) || h == "localhost" || h.ends_with(".localhost")
 }

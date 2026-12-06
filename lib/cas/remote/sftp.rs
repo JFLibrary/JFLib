@@ -30,7 +30,10 @@
 // file system's on both sides; it is asked before the lock objects are listed (a slow listing
 // makes nothing older).  Taking the lock, the store puts back what was moved aside and is
 // missing, removes what was moved aside of an object that is there, and removes other files of
-// tmp/ older than a day -- each removal asking the lock first, stopping once it is lost.  Deletes are tried again only while the lock is held.  Listings are
+// tmp/ older than a day -- each removal asking the lock first, stopping once it is lost (and
+// then no lock is handed out).  As in DavStore, every removal asks the write's lock before its
+// first try, a replacement removes older versions aside first, get_range of repo.json and
+// snapshots sees what get sees, and init takes a crashed create's leftovers for no repository.  Deletes are tried again only while the lock is held.  Listings are
 // READDIR to the end; one that breaks off is an error, never a part (gc).  A folder that is not
 // there has no objects, as in Folder.
 use alloc::collections::{BTreeMap, BTreeSet};
@@ -150,9 +153,13 @@ impl LockRoom for Objects {
     }
 
     fn write(&self, name: &str, body: &[u8]) -> CasResult<()> {
+        self.write_if(name, body, &|| true)
+    }
+
+    fn write_if(&self, name: &str, body: &[u8], go: &dyn Fn() -> bool) -> CasResult<()> {
         let i = &self.0;
         i.folder("locks")?;
-        i.sftp.write_file(&i.at(&format!("locks/{}.lock", name)), body, Write::default()).map(|_| ()).map_err(|e| i.err("cannot write the lock of", e))
+        i.sftp.write_file_if(&i.at(&format!("locks/{}.lock", name)), body, Write::default(), go).map(|_| ()).map_err(|e| i.err("cannot write the lock of", e))
     }
 
     fn remove(&self, name: &str) -> CasResult<()> {
@@ -211,12 +218,12 @@ impl SftpStore {
     // rename `from` onto `to` (a file of `size` bytes; `replace`: posix-rename), the lock asked
     // before every try: tried again after a broken connection while `from` is there; one the
     // server carried out with its answer lost is known by `from` gone and `to` there with the size
-    fn shift(&self, from: &str, to: &str, size: u64, replace: bool) -> CasResult<()> {
+    fn shift(&self, from: &str, to: &str, size: u64, replace: bool, ticket: Option<u64>) -> CasResult<()> {
         let i = &self.inner;
         let retry = i.sftp.retry();
         let mut tries = 0;
         loop {
-            self.lock.check()?;
+            self.lock.guard(ticket)?;
             tries += 1;
             let Err(e) = i.sftp.rename(from, to, replace) else { return Ok(()) };
             let source = i.sftp.stat(from);
@@ -240,13 +247,8 @@ impl SftpStore {
         let now = i.clock().ok();
         // (each removal asks the lock first and before its tries again: a holder that lost it
         // stops and leaves the rest to the next one)
-        let remove = |path: &str| -> bool {
-            if self.lock.check().is_err() {
-                return false;
-            }
-            let _ = i.sftp.remove_if(path, &|| self.lock.check().is_ok());
-            !self.lock.lost()
-        };
+        let ticket = self.lock.ticket();
+        let remove = |path: &str| -> bool { !matches!(self.remove_under(path, ticket), Err(CasError::InUse)) };
         let mut done: BTreeMap<String, bool> = BTreeMap::new();
         for (name, size, t) in &files {
             let path = i.at(&format!("tmp/{}", name));
@@ -262,7 +264,7 @@ impl SftpStore {
                 None => {
                     let g = match i.sftp.stat(&key) {
                         Ok(Some(a)) if a.is_file() => true,
-                        Ok(None) if self.shift(&path, &key, *size, false).is_ok() => {
+                        Ok(None) if self.shift(&path, &key, *size, false, ticket).is_ok() => {
                             done.insert(String::from(leaf), true);
                             continue;
                         }
@@ -301,11 +303,23 @@ impl SftpStore {
         Ok(out)
     }
 
-    // InUse once the lock is lost, else `e`
-    fn lost_or(&self, e: CasError) -> CasError {
-        if self.lock.lost() { CasError::InUse } else { e }
+    // InUse once the write's lock (`ticket`) is lost or given up, else `e`
+    fn lost_or(&self, ticket: Option<u64>, e: CasError) -> CasError {
+        if self.lock.lost() || self.lock.ticket() != ticket { CasError::InUse } else { e }
+    }
+
+    // a removal under the write's lock, asked before its first try and its tries again (InUse,
+    // nothing sent, once it is gone)
+    fn remove_under(&self, path: &str, ticket: Option<u64>) -> CasResult<()> {
+        let i = &self.inner;
+        self.lock.guard(ticket)?;
+        i.sftp.remove_if(path, &|| self.lock.still(ticket)).map_err(|e| self.lost_or(ticket, i.err("cannot delete", e)))
     }
 }
+
+/// the folders of a repository's place: a place with nothing but these (empty but for locks/
+/// and tmp/) is one a create that crashed left -- no repository
+const OWN_DIRS: [&str; 5] = ["data", "index", "snapshots", "locks", "tmp"];
 
 impl Store for SftpStore {
     fn location(&self) -> String {
@@ -314,8 +328,13 @@ impl Store for SftpStore {
 
     fn init(&self) -> CasResult<()> {
         let i = &self.inner;
-        if !i.entries("")?.is_empty() {
-            return Err(CasError::NotEmpty);
+        // (what a create that crashed left -- the folders, lock objects, files on their way -- is
+        // no repository: the lock decides about a holder still there)
+        for e in i.entries("")? {
+            let own = e.attrs.is_dir() && OWN_DIRS.contains(&e.name.as_str());
+            if !own || (["data", "index", "snapshots"].contains(&e.name.as_str()) && !i.entries(&e.name)?.is_empty()) {
+                return Err(CasError::NotEmpty);
+            }
         }
         for d in ["data", "index", "snapshots", "locks", "tmp"] {
             i.folder(d)?;
@@ -326,6 +345,11 @@ impl Store for SftpStore {
     fn lock(&self) -> CasResult<StoreLock> {
         let held = lock::acquire(&self.lock, Arc::new(Objects(self.inner.clone())), self.times)?;
         self.tidy_tmp();
+        // (lost while tidying: no guard that would protect nothing)
+        if !self.lock.held() {
+            drop(held);
+            return Err(CasError::InUse);
+        }
         Ok(held)
     }
 
@@ -354,6 +378,14 @@ impl Store for SftpStore {
         let key = self.key(kind, name)?;
         match i.sftp.read_range(&key, off, len) {
             Ok(b) => Ok(b),
+            // (repo.json and snapshots: what get finds, an old version aside among it)
+            Err(netfs::Error::NotFound) if matches!(kind, Kind::Config | Kind::Snapshot) => match self.get(kind, name)? {
+                Some(b) => {
+                    let s = usize::try_from(off).unwrap_or(usize::MAX).min(b.len());
+                    Ok(Vec::from(&b[s..s.saturating_add(len).min(b.len())]))
+                }
+                None => Err(CasError::NotFound(format!("{}/{}", i.location, &key[i.root.len()..]))),
+            },
             Err(netfs::Error::NotFound) => Err(CasError::NotFound(format!("{}/{}", i.location, &key[i.root.len()..]))),
             Err(e) => Err(i.err("cannot read", e)),
         }
@@ -364,12 +396,15 @@ impl Store for SftpStore {
         let rel = object_path(kind, name)?;
         let key = i.at(&rel);
         self.lock.check()?;
+        // (every step after this under the lock it started with, still held)
+        let ticket = self.lock.ticket();
         let (dir, leaf) = rel.rsplit_once('/').unwrap_or(("", rel.as_str()));
         i.folder(dir)?;
         i.folder("tmp")?;
         let tmp = i.at(&format!("tmp/{}.{}", leaf, super::tmp_suffix()));
+        // (the file in tmp/ goes under the write's lock only: else the next holder's tidy_tmp)
         let undo = |e: CasError| {
-            let _ = i.sftp.remove(&tmp);
+            let _ = self.remove_under(&tmp, ticket);
             e
         };
         i.sftp.write_file(&tmp, data, Write { exclusive: true, fsync: true }).map_err(|e| undo(i.err("cannot write", e)))?;
@@ -377,7 +412,7 @@ impl Store for SftpStore {
         // (posix-rename replaces atomically)
         let atomic = i.sftp.has(netfs::sftp::proto::EXT_POSIX_RENAME).unwrap_or(false);
         if atomic {
-            return self.shift(&tmp, &key, size, true).map_err(|e| self.lost_or(undo(e)));
+            return self.shift(&tmp, &key, size, true, ticket).map_err(|e| self.lost_or(ticket, undo(e)));
         }
         let old = match i.sftp.stat(&key) {
             Ok(Some(a)) if a.is_file() => Some(a.size.unwrap_or(0)),
@@ -385,19 +420,24 @@ impl Store for SftpStore {
             Err(e) => return Err(undo(i.err("cannot write", e))),
         };
         let Some(old_size) = old else {
-            return self.shift(&tmp, &key, size, false).map_err(|e| self.lost_or(undo(e)));
+            return self.shift(&tmp, &key, size, false, ticket).map_err(|e| self.lost_or(ticket, undo(e)));
         };
+        // older versions still aside go first, while this one is in place; where they cannot
+        // go, nothing moves
+        for n in self.aside(leaf).map_err(&undo)? {
+            self.remove_under(&i.at(&format!("tmp/{}", n)), ticket).map_err(|e| self.lost_or(ticket, undo(e)))?;
+        }
         // a replacement without posix-rename (repo.json, a snapshot saved again; any object the
         // caller replaces): the old one aside, the new one onto the free name, the old one gone; a
         // failure puts the old one back (RENAME: never over another), or leaves it in tmp/
         let aside = i.at(&format!("tmp/{}{}{}", leaf, ASIDE, super::tmp_suffix()));
-        self.shift(&key, &aside, old_size, false).map_err(|e| self.lost_or(undo(e)))?;
-        if let Err(e) = self.shift(&tmp, &key, size, false) {
+        self.shift(&key, &aside, old_size, false, ticket).map_err(|e| self.lost_or(ticket, undo(e)))?;
+        if let Err(e) = self.shift(&tmp, &key, size, false, ticket) {
             // (back only while the lock is held: else it stays in tmp/ for the next holder)
-            let _ = self.shift(&aside, &key, old_size, false);
-            return Err(self.lost_or(undo(e)));
+            let _ = self.shift(&aside, &key, old_size, false, ticket);
+            return Err(self.lost_or(ticket, undo(e)));
         }
-        let _ = i.sftp.remove(&aside);
+        let _ = self.remove_under(&aside, ticket);
         Ok(())
     }
 
@@ -405,16 +445,16 @@ impl Store for SftpStore {
         let i = &self.inner;
         let key = self.key(kind, name)?;
         self.lock.check()?;
-        // (the lock asked again before every try: one lost meanwhile removes nothing more)
-        let go = || self.lock.check().is_ok();
+        // (every removal asks the lock it started with, before its first try and its tries again)
+        let ticket = self.lock.ticket();
         // old versions left aside first, oldest first (they would else come back in its place):
         // cut off on the way, what was read before is still what is read
         if matches!(kind, Kind::Config | Kind::Snapshot) {
             for n in self.aside(key.rsplit('/').next().unwrap_or(""))?.iter().rev() {
-                i.sftp.remove_if(&i.at(&format!("tmp/{}", n)), &go).map_err(|e| self.lost_or(i.err("cannot delete", e)))?;
+                self.remove_under(&i.at(&format!("tmp/{}", n)), ticket)?;
             }
         }
-        i.sftp.remove_if(&key, &go).map_err(|e| self.lost_or(i.err("cannot delete", e)))
+        self.remove_under(&key, ticket)
     }
 
     fn list(&self, kind: Kind) -> CasResult<Vec<(String, u64)>> {

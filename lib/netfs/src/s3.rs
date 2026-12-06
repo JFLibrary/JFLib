@@ -33,7 +33,11 @@
 // common prefixes whose KeyCount counts the keys alone (some servers count so) and leaves a
 // prefix out.  A listing from such a server is as whole as the server makes it.
 // Keys come URL-encoded (encoding-type=url: a key with characters XML 1.0 cannot carry still
-// lists) and are decoded once where the server says it encoded them.  404 is NotFound for
+// lists) and are decoded once where the server says it encoded them; a key or prefix a listing
+// names twice is an error (it stands in for one left out).  A DELETE answered 202 (accepted, not
+// done) counts once a HEAD finds the object gone.  Signed requests go over https, or plain http
+// to this machine; to another machine only with Config::plain_http (the access key, a session
+// token and the objects would go in the clear -- SigV4 keeps only the secret key).  404 is NotFound for
 // objects, but NoSuchBucket is an error (a bucket that is gone is not an empty one; a HEAD has no
 // body to say which, so a 404 to it is asked again with a GET).
 //
@@ -69,6 +73,12 @@ pub struct Config {
     /// ENDPOINT/BUCKET/KEY; false: BUCKET.ENDPOINT/KEY (virtual-hosted)
     pub path_style: bool,
     pub credentials: Credentials,
+    /// Send over plain http to another machine too.  Off by default: SigV4 keeps the secret
+    /// key, but not the access key, a session token, the objects and the names, from whoever is
+    /// on the way -- every request to such an endpoint is refused before it is sent.  Plain http
+    /// to this machine (a loopback address, localhost: test servers, a local MinIO) needs no
+    /// opt-in.
+    pub plain_http: bool,
 }
 
 impl Config {
@@ -83,12 +93,13 @@ impl Config {
         }
         let endpoint = Url::parse(&format!("https://s3.{}.amazonaws.com/", region))?;
         // a bucket name with a dot does not match the wildcard certificate as a host name
-        Some(Config { endpoint, region: String::from(region), bucket: String::from(bucket), path_style: bucket.contains('.'), credentials })
+        Some(Config { endpoint, region: String::from(region), bucket: String::from(bucket), path_style: bucket.contains('.'), credentials, plain_http: false })
     }
 
-    /// a bucket addressed as ENDPOINT/BUCKET/KEY (MinIO, Ceph, Garage, local test servers)
+    /// a bucket addressed as ENDPOINT/BUCKET/KEY (MinIO, Ceph, Garage, local test servers);
+    /// over https, or http to this machine (plain_http for another one)
     pub fn path_style(endpoint: Url, region: &str, bucket: &str, credentials: Credentials) -> Config {
-        Config { endpoint, region: String::from(region), bucket: String::from(bucket), path_style: true, credentials }
+        Config { endpoint, region: String::from(region), bucket: String::from(bucket), path_style: true, credentials, plain_http: false }
     }
 }
 
@@ -189,6 +200,10 @@ impl Bucket {
 
     // one try of a call
     fn once(&self, c: &Call, payload: &str) -> Result<Response> {
+        let e = &self.cfg.endpoint;
+        if !e.scheme.eq_ignore_ascii_case("https") && !crate::this_machine(&e.host) && !self.cfg.plain_http {
+            return Err(Error::Http(netio::client::HttpError::Url(String::from("a signed request over plain http to another machine (the access key, a session token and the objects would go in the clear: use https, or Config::plain_http)"))));
+        }
         let (host, path) = self.place(c.key);
         let url = Url { scheme: self.cfg.endpoint.scheme.clone(), host, port: self.cfg.endpoint.port, target: String::new() };
         let now = plat::unix_time_ns().div_euclid(1_000_000_000).saturating_add(*self.skew.lock());
@@ -359,7 +374,12 @@ impl Bucket {
     pub fn delete_if(&self, key: &str, go: &dyn Fn() -> bool) -> Result<()> {
         let r = self.send_if(&Call::new("DELETE", Some(key)), go)?;
         match r.status {
-            200 | 202 | 204 => Ok(()),
+            200 | 204 => Ok(()),
+            // (accepted, not done: done only once the object is gone)
+            202 => match self.head(key)? {
+                None => Ok(()),
+                Some(_) => Err(Error::Server { status: 202, code: String::new(), message: String::from("the removal was accepted, not done") }),
+            },
             404 => missing(&r),
             _ => Err(fail(&r)),
         }
@@ -371,8 +391,15 @@ impl Bucket {
         let mut out = Listing::default();
         let mut token: Option<String> = None;
         let mut seen: BTreeSet<String> = BTreeSet::new();
+        // (a key or prefix the listing names twice stands in for one it left out)
+        let mut names: BTreeSet<String> = BTreeSet::new();
         loop {
             let (page, next) = self.list_page(prefix, delimiter, self.page, token.as_deref())?;
+            for n in page.objects.iter().map(|o| &o.key).chain(page.prefixes.iter()) {
+                if !names.insert(n.clone()) {
+                    return Err(Error::Protocol(format!("listing: {:?} named twice", n)));
+                }
+            }
             out.objects.extend(page.objects);
             out.prefixes.extend(page.prefixes);
             out.server_time = page.server_time;

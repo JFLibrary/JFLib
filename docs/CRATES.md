@@ -646,10 +646,12 @@ ohne Git-Tag: Der Changelog führt es mit allem seither zu `[0.1.0] - 2026-11-08
 `v0.1.0` kommt auf den Commit, der hochgeladen wird; liegt der Upload nicht am 2026-11-08, das Datum im Changelog
 nachziehen.
 
-Die Doku im Paket der Fassade: `lib/jflib/docs/GUIDE.md` und `API.md` liegen seit 2026-11-08 als Kopien in Git
-(gleicher Inhalt, Git speichert sie nur einmal), damit `cargo publish --workspace` sie aus jeder Kopie mitnimmt.
+Die Doku im Paket der Fassade: `lib/jflib/docs/GUIDE.md` und `API.md` liegen seit 2026-11-08 als Kopien in Git,
+damit `cargo publish --workspace` sie aus jeder Kopie mitnimmt. Seit 2026-12-05 sind ihre relativen Links auf den
+eigenen Ordner umgerechnet (`../lib/x.rs` wird `../../../lib/x.rs`, `VFS.md` wird `../../../docs/VFS.md`, ein Link
+auf die jeweils andere Kopie bleibt; `rebase_links` in `tools/crates_accept.py`), vorher führten sie ins Leere.
 `tools/gendoc.py` schreibt beide API.md, `python tools/crates_accept.py --template` die Anleitung, `build_rs.py check`
-vergleicht. Die Zeile `/lib/jflib/docs` in `.gitignore` ist damit überholt, sie stört aber nicht (die beiden
+vergleicht. `lib/jflib/build.rs` macht für `jflib::guide` auf docs.rs aus den Links der Kopie GitHub-Adressen. Die Zeile `/lib/jflib/docs` in `.gitignore` ist damit überholt, sie stört aber nicht (die beiden
 Dateien sind mit `git add -f` aufgenommen); sie fällt weg, sobald `.gitignore` ohnehin geändert wird.
 
 Die Namen `jflib`, `jflib-rt` und `jflib-ui` waren am 2026-11-04 noch frei. Reserviert ist damit nichts.

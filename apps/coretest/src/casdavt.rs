@@ -82,37 +82,23 @@ fn servers(t: &mut T, srv: &DavSrv) {
     srv.fault(Fault::MoveBusy);
     let r = a.put(Kind::Snapshot, "m2", b"busy");
     t.check(&format!("dav servers: a MOVE answered 503: tried again by the store ({:?})", r.as_ref().err()), r.is_ok() && srv.faults_used() && srv.file(&format!("{}/snapshots/m2.snap", p)).as_deref() == Some(&b"busy"[..]) && srv.files(&format!("{}/tmp", p)).is_empty());
-    // two old versions of repo.json left aside in tmp/ within the same second of the server's
-    // clock (a replacement whose new version and the way back both failed, twice): the later one
-    // is read, never the older one (their names carry the time; rounds of 6, both given the same
-    // second)
+    // two old versions of repo.json aside in tmp/ within the same second of the server's clock
+    // (left by hosts before this rule removed older ones first): the later one is read, by the
+    // time its name carries (16 hex digits) before the random part
     let none = DavStore::new(dav(srv, PASSWORD, Retry::NONE), p);
     let config = format!("{}/repo.json", p);
-    let mut right = 0;
-    for round in 0..6u8 {
-        let mut failed = 0;
-        for v in [b'a', b'b'] {
-            srv.set_file(&config, &[v, round]);
-            srv.fault(Fault::MovePass);
-            srv.fault(Fault::MoveFail);
-            srv.fault(Fault::MoveFail);
-            if none.put(Kind::Config, "repo", b"new").is_err() && srv.file(&config).is_none() {
-                failed += 1;
-            }
-        }
-        let aside = srv.files(&format!("{}/tmp", p));
-        for f in &aside {
-            srv.set_mtime(f, 1_800_000_000);
-        }
-        let got = none.get(Kind::Config, "repo");
-        if failed == 2 && aside.len() == 2 && got.ok().flatten().as_deref() == Some(&[b'b', round][..]) {
-            right += 1;
-        }
-        for f in aside {
-            srv.remove(&f);
-        }
-    }
-    t.check(&format!("dav servers: two old versions of repo.json aside in one second: the later one read ({} of 6 rounds)", right), right == 6);
+    srv.remove(&config);
+    let earlier = format!("{}/tmp/repo.json.old.18eea8f600000001aaaaaaaa", p);
+    let later = format!("{}/tmp/repo.json.old.18eea8f600000002bbbbbbbb", p);
+    srv.set_file(&later, b"later");
+    srv.set_file(&earlier, b"earlier");
+    srv.set_mtime(&earlier, 1_800_000_000);
+    srv.set_mtime(&later, 1_800_000_000);
+    let got = none.get(Kind::Config, "repo");
+    let text = got.as_ref().ok().and_then(|b| b.as_ref()).map(|b| String::from_utf8_lossy(b).into_owned());
+    t.check(&format!("dav servers: two old versions of repo.json aside in one second: the later one read ({:?})", text), text.as_deref() == Some("later"));
+    srv.remove(&earlier);
+    srv.remove(&later);
     // a new version that never got in place (a crash before its MOVE) is never read, also with
     // repo.json missing -- it was stored as far as anybody was told
     srv.set_file(&format!("{}/tmp/repo.json.ffffffffffffffff00000000", p), b"never published");
@@ -123,6 +109,7 @@ fn servers(t: &mut T, srv: &DavSrv) {
     let z = format!("{}/tmp/z.snap.old.0000000000000001aaaaaaaa", p);
     srv.set_file(&z, b"zz");
     t.check("dav servers: a snapshot aside: listed and read", none.list(Kind::Snapshot).is_ok_and(|l| l.iter().any(|(n, size)| n == "z" && *size == 2)) && none.get(Kind::Snapshot, "z").ok().flatten().as_deref() == Some(&b"zz"[..]));
+    t.check("dav servers: ... and read in a range as get reads it", none.get_range(Kind::Snapshot, "z", 1, 5).as_deref() == Ok(&b"z"[..]));
     t.check("dav servers: ... deleted with its old version (it would come back)", none.delete(Kind::Snapshot, "z").is_ok() && srv.file(&z).is_none() && none.list(Kind::Snapshot).is_ok_and(|l| !l.iter().any(|(n, _)| n == "z")));
     // a delete cut off on the way leaves what was read before: the old versions aside go first
     let y = format!("{}/snapshots/y.snap", p);
@@ -134,6 +121,53 @@ fn servers(t: &mut T, srv: &DavSrv) {
     srv.clear();
     t.check(&format!("dav servers: a delete whose removal of the old version fails: what is read stays the newest ({:?})", r.as_ref().err()), r.is_err() && none.get(Kind::Snapshot, "y").ok().flatten().as_deref() == Some(&b"v2"[..]));
     t.check("dav servers: ... and goes through when tried again", none.delete(Kind::Snapshot, "y").is_ok() && srv.file(&y).is_none() && srv.file(&y_old).is_none());
+    // a removal of the old version only accepted (202), the file still there: not taken for done,
+    // so the snapshot itself stays
+    srv.set_file(&y, b"v2");
+    srv.set_file(&y_old, b"v1");
+    srv.fault(Fault::DeleteAccepted);
+    let r = none.delete(Kind::Snapshot, "y");
+    t.check(&format!("dav servers: the old version's removal only accepted (202): the snapshot stays ({:?})", r.as_ref().err()), r.is_err() && srv.file(&y).is_some());
+    let _ = none.delete(Kind::Snapshot, "y");
+    // older versions aside go before the one in place is moved aside: one of them sorting newest
+    // (a host whose clock is behind) is never read after the replacement fails
+    let w = format!("{}/snapshots/w.snap", p);
+    let w_old = format!("{}/tmp/w.snap.old.ffffffffffffffff00000000", p);
+    srv.set_file(&w, b"v2");
+    srv.set_file(&w_old, b"v1");
+    srv.set_mtime(&w_old, srv.now() + 100);
+    srv.fault(Fault::MovePass);
+    srv.fault(Fault::MoveFail);
+    srv.fault(Fault::MoveFail);
+    let r = none.put(Kind::Snapshot, "w", b"v3");
+    t.check(&format!("dav servers: a replacement that fails after an older version aside was left: the version in place before is read ({:?})", r.as_ref().err()), r.is_err() && none.get(Kind::Snapshot, "w").ok().flatten().as_deref() == Some(&b"v2"[..]) && srv.file(&w_old).is_none());
+    let _ = none.delete(Kind::Snapshot, "w");
+    // ... and where the older one cannot go, nothing is moved
+    srv.set_file(&w, b"v2");
+    srv.set_file(&w_old, b"v1");
+    srv.sticky(Fault::DeleteFailTmp);
+    let r = none.put(Kind::Snapshot, "w", b"v3");
+    srv.clear();
+    t.check(&format!("dav servers: ... an older version aside that cannot be removed: the replacement stops before it moves anything ({:?})", r.as_ref().err()), r.is_err() && srv.file(&w).as_deref() == Some(&b"v2"[..]));
+    let _ = none.delete(Kind::Snapshot, "w");
+    // the place of a create that crashed after init (empty folders, a stale lock object, LOCK):
+    // no repository, a create goes on; anything in index/ is one
+    let pc = "repos/crashedcreate";
+    for d in ["data", "index", "snapshots", "tmp"] {
+        srv.set_file(&format!("{}/{}/x", pc, d), b"");
+        srv.remove(&format!("{}/{}/x", pc, d));
+    }
+    srv.set_file(&format!("{}/LOCK", pc), b"");
+    let stale = format!("{}/locks/{:08x}{}.lock", pc, 1800, "cd".repeat(16));
+    srv.set_file(&stale, b"{}");
+    srv.age(&stale, 1900);
+    let signer = Keypair::from_seed(&[3u8; 32]);
+    let made = Repo::create_in(ds(srv, pc), &opts([1u8; 32], None, &signer));
+    t.check(&format!("dav servers: create over what a crashed create left ({:?})", made.as_ref().err()), made.is_ok());
+    drop(made);
+    let pn = "repos/notempty";
+    srv.set_file(&format!("{}/index/x.idx", pn), b"x");
+    t.check("dav servers: ... a place with something in index/: NotEmpty", matches!(Repo::create_in(ds(srv, pn), &opts([1u8; 32], None, &signer)), Err(CasError::NotEmpty)));
     // a writer that finishes a replacement just between a reader's two looks (the place empty,
     // then tmp/ with nothing aside any more): the reader looks at the place again
     let x = format!("{}/snapshots/x.snap", p);
@@ -253,7 +287,10 @@ fn locks(t: &mut T, srv: &DavSrv) {
     let g = a.lock();
     srv.fault(Fault::MoveLost);
     let r = a.put(Kind::Snapshot, "l1", b"1");
-    t.check(&format!("dav lock: a MOVE answered 503 while the lock was taken: not tried again, InUse ({:?})", r.as_ref().err()), g.is_ok() && matches!(r, Err(CasError::InUse)) && srv.faults_used() && srv.file(&format!("{}/snapshots/l1.snap", p)).is_none() && srv.files(&format!("{}/tmp", p)).is_empty());
+    t.check(&format!("dav lock: a MOVE answered 503 while the lock was taken: not tried again, InUse, its file left in tmp/ for the next holder ({:?})", r.as_ref().err()), g.is_ok() && matches!(r, Err(CasError::InUse)) && srv.faults_used() && srv.file(&format!("{}/snapshots/l1.snap", p)).is_none() && srv.files(&format!("{}/tmp", p)).len() == 1);
+    for f in srv.files(&format!("{}/tmp", p)) {
+        srv.remove(&f);
+    }
     drop(g);
     let l2 = format!("{}/snapshots/l2.snap", p);
     srv.set_file(&l2, b"2");
@@ -277,12 +314,15 @@ fn locks(t: &mut T, srv: &DavSrv) {
     srv.fault(Fault::MovePass);
     srv.fault(Fault::MoveLost);
     let r = a.put(Kind::Snapshot, "r1", b"new");
-    let left = srv.files(&format!("{}/tmp", p));
-    t.check(&format!("dav lock: the lock lost between the two MOVEs of a replacement: InUse, the old one left aside, not moved back ({:?}, {:?})", r.as_ref().err(), left), g.is_ok() && first.is_ok() && matches!(r, Err(CasError::InUse)) && srv.file(&r1).is_none() && left.len() == 1 && srv.file(&left[0]).as_deref() == Some(&b"old"[..]));
+    let aside: Vec<String> = srv.files(&format!("{}/tmp", p)).into_iter().filter(|f| f.contains(".old.")).collect();
+    t.check(&format!("dav lock: the lock lost between the two MOVEs of a replacement: InUse, the old one left aside, not moved back ({:?}, {:?})", r.as_ref().err(), aside), g.is_ok() && first.is_ok() && matches!(r, Err(CasError::InUse)) && srv.file(&r1).is_none() && aside.len() == 1 && srv.file(&aside[0]).as_deref() == Some(&b"old"[..]));
     drop(g);
     let g = ds(srv, p).with_lock(DavLock::Objects).lock();
-    t.check("dav lock: ... the next holder puts it back", g.is_ok() && srv.file(&r1).as_deref() == Some(&b"old"[..]) && srv.files(&format!("{}/tmp", p)).is_empty());
+    t.check("dav lock: ... the next holder puts it back", g.is_ok() && srv.file(&r1).as_deref() == Some(&b"old"[..]) && !srv.files(&format!("{}/tmp", p)).iter().any(|f| f.contains(".old.")));
     drop(g);
+    for f in srv.files(&format!("{}/tmp", p)) {
+        srv.remove(&f);
+    }
     // the lock lost while the holder tidies tmp/ (a DELETE answered 503 while somebody took it):
     // it stops and leaves the rest to the next holder
     for n in ["a", "b"] {
@@ -293,9 +333,30 @@ fn locks(t: &mut T, srv: &DavSrv) {
     srv.fault(Fault::DeleteLost);
     let g = ds(srv, p).with_lock(DavLock::Objects).with_lock_times(every).lock();
     let left = srv.files(&format!("{}/tmp", p));
-    t.check(&format!("dav lock: tidying tmp/ stops once the lock is lost ({:?})", left), g.is_ok() && srv.faults_used() && left.len() == 2);
+    t.check(&format!("dav lock: tidying tmp/ stops once the lock is lost, and the lock is not handed out ({:?}, {:?})", g.as_ref().err(), left), matches!(g, Err(CasError::InUse)) && srv.faults_used() && left.len() == 2);
     drop(g);
-    for f in srv.files(&format!("{}/tmp", p)).into_iter().chain(srv.files(&format!("{}/locks", p))) {
+    let g = ds(srv, p).with_lock(DavLock::Objects).lock();
+    t.check("dav lock: ... the next holder tidies them", g.is_ok() && srv.files(&format!("{}/tmp", p)).is_empty());
+    drop(g);
+    // a removal asks the lock first, also its first try: lost while tmp/ is listed (somebody took
+    // it), a delete removes nothing -- neither the old version aside nor the snapshot
+    let v = format!("{}/snapshots/v.snap", p);
+    let v_old = format!("{}/tmp/v.snap.old.0000000000000001aaaaaaaa", p);
+    let a = ds(srv, p).with_lock(DavLock::Objects).with_lock_times(every);
+    let g = a.lock();
+    // (set after the lock is taken: the holder's tidying would remove the old one at once)
+    srv.set_file(&v, b"v2");
+    srv.set_file(&v_old, b"v1");
+    srv.lose_on_tmp_list();
+    let r = a.delete(Kind::Snapshot, "v");
+    t.check(&format!("dav lock: the lock lost while a delete lists tmp/: nothing removed ({:?})", r.as_ref().err()), g.is_ok() && matches!(r, Err(CasError::InUse)) && srv.file(&v).is_some() && srv.file(&v_old).is_some());
+    drop(g);
+    // unsafe times are refused before the server's lock is asked for or anything is written
+    let pb = "repos/badtimes";
+    let g = ds(srv, pb).with_lock(DavLock::Server).with_lock_times(LockTimes { stale_s: 86_401, refresh_ms: 1000, check_ms: 1000, lost_ms: 60_000 }).lock();
+    t.check(&format!("dav lock: stale_s over a day: refused before LOCK or any write ({:?})", g.as_ref().err()), matches!(g, Err(CasError::Io(_))) && srv.files(pb).is_empty() && !srv.locked(&format!("{}/LOCK", pb)));
+    drop(g);
+    for f in srv.files(&format!("{}/tmp", p)).into_iter().chain(srv.files(&format!("{}/locks", p))).chain([v.clone()]) {
         srv.remove(&f);
     }
 }
@@ -379,12 +440,15 @@ fn faults(t: &mut T, srv: &DavSrv) {
     let _ = put(&mut w, &r.bytes(200_000));
     let _ = w.finish();
     let before = srv.files(p);
+    // (the faults only where gc lists the snapshots: index/ and data/ answer whole)
+    srv.set_fault_path(Some(&format!("{}/snapshots", p)));
     for (f, what) in [(Fault::CutXml, "cut short"), (Fault::NoSize, "without sizes"), (Fault::Deep, "too deep"), (Fault::NoSelf, "without the folder itself")] {
         srv.sticky(f);
         let g = repo.gc(&mut |_, _| true);
         srv.clear();
         t.check(&format!("dav faults: gc whose PROPFIND is {} stops and removes nothing", what), g.is_err() && srv.files(p) == before);
     }
+    srv.set_fault_path(None);
     let g = repo.gc(&mut |_, _| true);
     t.check("dav faults: with the listings whole: gc takes the garbage only", g.is_ok_and(|g| g.packs_deleted > 0) && content(&repo, &ids) == data);
     t.check("dav faults: the check", repo.check(true, &mut |_, _| true).is_ok_and(|c| c.ok() && c.snapshots == 1));

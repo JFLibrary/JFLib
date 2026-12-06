@@ -73,7 +73,9 @@ handed out. Nothing on S3 or WebDAV can refuse the writes of a holder that froze
 the lock lives, so the lock keeps apart holders that follow it, not one that was stopped in the
 middle of a write; nor can it stop a client with a connection pool from sending a write once
 more by itself (give the stores a client without a pool). A listing is as whole as the server
-makes it: one that counts less in `KeyCount` than S3 does can leave keys out unseen. Another store that keeps objects by name (SFTP, a database)
+makes it: an S3 page without `KeyCount`, or one that counts less in it than S3 does, can leave
+keys out unseen, and a WebDAV answer says nothing of how many members a folder has. gc removes
+what no listed snapshot refers to, so it is only as safe as the server's listings. Another store that keeps objects by name (SFTP, a database)
 implements `Store` and can use the same lock through `LockRoom`, or keep a lock the server holds
 itself through `LockKeeper`.
 
@@ -85,7 +87,8 @@ the old version is moved aside into `tmp/` first, the new one onto the free name
 removed; a failure on the way moves the old one back. Where even that fails, the store reads the
 old version from `tmp/` and the next holder of the lock puts it back. A new version that never
 got into place is never read; a reader that finds neither looks at the place again (the
-replacement may have just finished), and a delete removes the old versions aside first. Where the
+replacement may have just finished), a delete removes the old versions aside first, and every
+removal asks the lock before it is sent. Where the
 server has locks (class 2) the repository is held by its lock on `LOCK`, renewed like the lock
 objects, which the store uses everywhere else (`DavLock::Auto`, the default). The server's lock
 and lock objects do not see each other: every holder of a repository must take it the same way,

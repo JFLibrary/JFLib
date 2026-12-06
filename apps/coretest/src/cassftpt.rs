@@ -108,7 +108,10 @@ fn locks(t: &mut T, srv: &SftpSrv) {
         let g = a.lock();
         srv.fault(Fault::RenameLost);
         let r = a.put(Kind::Snapshot, "l1", b"1");
-        t.check(&format!("sftp lock: a rename cut off while the lock was taken: not tried again, InUse ({:?})", r.as_ref().err()), g.is_ok() && matches!(r, Err(CasError::InUse)) && srv.faults_used() && srv.file(&format!("{}/snapshots/l1.snap", p)).is_none() && srv.files(&format!("{}/tmp", p)).is_empty());
+        t.check(&format!("sftp lock: a rename cut off while the lock was taken: not tried again, InUse ({:?})", r.as_ref().err()), g.is_ok() && matches!(r, Err(CasError::InUse)) && srv.faults_used() && srv.file(&format!("{}/snapshots/l1.snap", p)).is_none() && srv.files(&format!("{}/tmp", p)).len() == 1);
+        for f in srv.files(&format!("{}/tmp", p)) {
+            srv.remove(&f);
+        }
         drop(g);
     }
     let l2 = format!("{}/snapshots/l2.snap", p);
@@ -146,14 +149,17 @@ fn locks(t: &mut T, srv: &SftpSrv) {
         srv.fault(Fault::RenamePass);
         srv.fault(Fault::RenameLost);
         let r = a.put(Kind::Snapshot, "r1", b"new");
-        let left = srv.files(&format!("{}/tmp", p));
+        let left: Vec<String> = srv.files(&format!("{}/tmp", p)).into_iter().filter(|f| f.contains(".old.")).collect();
         t.check(&format!("sftp lock: the lock lost between the two renames of a replacement: InUse, the old one left aside, not moved back ({:?}, {:?})", r.as_ref().err(), left), g.is_ok() && first.is_ok() && matches!(r, Err(CasError::InUse)) && srv.file(&r1).is_none() && left.len() == 1 && srv.file(&left[0]).as_deref() == Some(&b"old"[..]));
         drop(g);
     }
     srv.set_extensions(true, true);
     let g = ss(srv, p).lock();
-    t.check("sftp lock: ... the next holder puts it back", g.is_ok() && srv.file(&r1).as_deref() == Some(&b"old"[..]) && srv.files(&format!("{}/tmp", p)).is_empty());
+    t.check("sftp lock: ... the next holder puts it back", g.is_ok() && srv.file(&r1).as_deref() == Some(&b"old"[..]) && !srv.files(&format!("{}/tmp", p)).iter().any(|f| f.contains(".old.")));
     drop(g);
+    for f in srv.files(&format!("{}/tmp", p)) {
+        srv.remove(&f);
+    }
     // the lock lost while the holder tidies tmp/: it stops and leaves the rest
     for n in ["a", "b"] {
         let f = format!("{}/tmp/{}.pack.0011", p, n);
@@ -164,9 +170,12 @@ fn locks(t: &mut T, srv: &SftpSrv) {
         srv.fault(Fault::RemoveLost);
         let g = a.with_lock_times(every).lock();
         let left: Vec<String> = srv.files(&format!("{}/tmp", p)).into_iter().filter(|f| f.ends_with(".pack.0011")).collect();
-        t.check(&format!("sftp lock: tidying tmp/ stops once the lock is lost ({:?})", left), g.is_ok() && srv.faults_used() && left.len() == 2);
+        t.check(&format!("sftp lock: tidying tmp/ stops once the lock is lost, and the lock is not handed out ({:?}, {:?})", g.as_ref().err(), left), matches!(g, Err(CasError::InUse)) && srv.faults_used() && left.len() == 2);
         drop(g);
     }
+    let g = ss(srv, p).lock();
+    t.check("sftp lock: ... the next holder tidies them", g.is_ok() && !srv.files(&format!("{}/tmp", p)).iter().any(|f| f.ends_with(".pack.0011")));
+    drop(g);
     for f in srv.files(&format!("{}/tmp", p)).into_iter().chain(srv.files(&format!("{}/locks", p))) {
         srv.remove(&f);
     }
@@ -178,6 +187,21 @@ fn faults(t: &mut T, srv: &SftpSrv) {
     let master = [1u8; 32];
     srv.set_file(&format!("{}/stray", p), b"x");
     t.check("sftp faults: create where something lies: NotEmpty", matches!(Repo::create_in(ss(srv, p), &opts(master, None, &signer)), Err(CasError::NotEmpty)));
+    // the place of a create that crashed after init (empty folders, a stale lock object): no
+    // repository, a create goes on; anything in index/ is one
+    let pc = "repos/crashedcreate";
+    for d in ["data", "index", "snapshots", "tmp"] {
+        srv.set_file(&format!("{}/{}/x", pc, d), b"");
+        srv.remove(&format!("{}/{}/x", pc, d));
+    }
+    let stale = format!("{}/locks/{:08x}{}.lock", pc, 1800, "cd".repeat(16));
+    srv.set_file(&stale, b"{}");
+    srv.age(&stale, 1900);
+    let made = Repo::create_in(ss(srv, pc), &opts(master, None, &signer));
+    t.check(&format!("sftp faults: create over what a crashed create left ({:?})", made.as_ref().err()), made.is_ok());
+    drop(made);
+    srv.set_file("repos/notempty/index/x.idx", b"x");
+    t.check("sftp faults: ... a place with something in index/: NotEmpty", matches!(Repo::create_in(ss(srv, "repos/notempty"), &opts(master, None, &signer)), Err(CasError::NotEmpty)));
     srv.remove(&format!("{}/stray", p));
     let Ok(repo) = Repo::create_in(ss(srv, p), &opts(master, None, &signer)) else {
         t.check("sftp faults: create", false);
@@ -253,37 +277,35 @@ fn faults(t: &mut T, srv: &SftpSrv) {
         t.check(&format!("sftp faults: a rename cut off before it was done: tried again by the store ({:?})", r.as_ref().err()), r.is_ok() && srv.faults_used() && srv.file("repos/renames/snapshots/r2.snap").as_deref() == Some(&b"again"[..]) && srv.files("repos/renames/tmp").is_empty());
     }
     srv.set_extensions(true, true);
-    // two old versions of repo.json left aside within the same second of the server's clock (a
-    // server without posix-rename, the new version and the way back failing, twice): the later
-    // one is read (their names carry the time; both given the same second)
+    // two old versions of repo.json aside within the same second of the server's clock (left by
+    // hosts before older ones were removed first): the later one is read, by the time its name
+    // carries before the random part
     srv.set_extensions(false, true);
     if let Some(none) = store_of(srv, "repos/leftovers", Retry::NONE) {
         let config = "repos/leftovers/repo.json";
-        let mut right = 0;
-        for round in 0..6u8 {
-            let mut failed = 0;
-            for v in [b'a', b'b'] {
-                srv.set_file(config, &[v, round]);
-                srv.fault(Fault::RenamePass);
-                srv.fault(Fault::RenameFail);
-                srv.fault(Fault::RenameFail);
-                if none.put(Kind::Config, "repo", b"new").is_err() && srv.file(config).is_none() {
-                    failed += 1;
-                }
-            }
-            let aside = srv.files("repos/leftovers/tmp");
-            for f in &aside {
-                srv.set_mtime(f, 1_800_000_000);
-            }
-            let got = none.get(Kind::Config, "repo");
-            if failed == 2 && aside.len() == 2 && got.ok().flatten().as_deref() == Some(&[b'b', round][..]) {
-                right += 1;
-            }
-            for f in aside {
-                srv.remove(&f);
-            }
-        }
-        t.check(&format!("sftp faults: two old versions of repo.json aside in one second: the later one read ({} of 6 rounds)", right), right == 6);
+        srv.remove(config);
+        let (earlier, later) = ("repos/leftovers/tmp/repo.json.old.18eea8f600000001aaaaaaaa", "repos/leftovers/tmp/repo.json.old.18eea8f600000002bbbbbbbb");
+        srv.set_file(later, b"later");
+        srv.set_file(earlier, b"earlier");
+        srv.set_mtime(earlier, 1_800_000_000);
+        srv.set_mtime(later, 1_800_000_000);
+        let text = none.get(Kind::Config, "repo").ok().flatten().map(|b| String::from_utf8_lossy(&b).into_owned());
+        t.check(&format!("sftp faults: two old versions of repo.json aside in one second: the later one read ({:?})", text), text.as_deref() == Some("later"));
+        srv.remove(earlier);
+        srv.remove(later);
+        // an older version aside that sorts newest goes before the one in place is moved aside:
+        // a replacement that fails then reads the version in place before
+        let (w, w_old) = ("repos/leftovers/snapshots/w.snap", "repos/leftovers/tmp/w.snap.old.ffffffffffffffff00000000");
+        srv.set_file(w, b"v2");
+        srv.set_file(w_old, b"v1");
+        srv.set_mtime(w_old, srv.now() + 100);
+        srv.fault(Fault::RenamePass);
+        srv.fault(Fault::RenameFail);
+        srv.fault(Fault::RenameFail);
+        let r = none.put(Kind::Snapshot, "w", b"v3");
+        t.check(&format!("sftp faults: a replacement that fails after an older version aside was left: the version in place before is read ({:?})", r.as_ref().err()), r.is_err() && none.get(Kind::Snapshot, "w").ok().flatten().as_deref() == Some(&b"v2"[..]) && srv.file(w_old).is_none());
+        t.check("sftp faults: ... and read in a range as get reads it", none.get_range(Kind::Snapshot, "w", 1, 5).as_deref() == Ok(&b"2"[..]));
+        let _ = none.delete(Kind::Snapshot, "w");
         // a new version that never got in place is never read
         srv.set_file("repos/leftovers/tmp/repo.json.ffffffffffffffff00000000", b"never published");
         t.check("sftp faults: a new version of repo.json that never got in place is not read", none.get(Kind::Config, "repo").is_ok_and(|c| c.is_none()));

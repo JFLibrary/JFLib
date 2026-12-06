@@ -15,8 +15,9 @@
 // leave keys out unseen (netfs::s3's header), and gc on such a server is only as safe as its
 // listings.  The lock objects are listed page by page, each aged by the Date of its own page.
 // Puts and deletes check the lock first (LockState::check) and again before every try after a
-// transient failure: InUse once it is lost.  init finds out with one listing whether the prefix
-// holds anything (NotEmpty); S3 has no folders to make.
+// transient failure, under the lock they started with: InUse once it is lost or given up.  init
+// finds out whether the prefix holds anything but lock objects (NotEmpty; the lock decides about
+// those -- a stale one of a create that crashed is passed over); S3 has no folders to make.
 use alloc::collections::BTreeSet;
 use alloc::format;
 use alloc::string::String;
@@ -84,7 +85,11 @@ impl LockRoom for Room {
     }
 
     fn write(&self, name: &str, body: &[u8]) -> CasResult<()> {
-        self.bucket.put(&format!("{}locks/{}.lock", self.prefix, name), body).map_err(|e| self.err("cannot write the lock of", e))
+        self.write_if(name, body, &|| true)
+    }
+
+    fn write_if(&self, name: &str, body: &[u8], go: &dyn Fn() -> bool) -> CasResult<()> {
+        self.bucket.put_if(&format!("{}locks/{}.lock", self.prefix, name), body, go).map_err(|e| self.err("cannot write the lock of", e))
     }
 
     fn remove(&self, name: &str) -> CasResult<()> {
@@ -111,9 +116,9 @@ impl S3Store {
         &self.room.bucket
     }
 
-    // InUse once the lock is lost (a write stopped trying for it), else `e`
-    fn lost_or(&self, e: CasError) -> CasError {
-        if self.lock.lost() { CasError::InUse } else { e }
+    // InUse once the write's lock (`ticket`) is lost or given up (it stopped trying), else `e`
+    fn lost_or(&self, ticket: Option<u64>, e: CasError) -> CasError {
+        if self.lock.lost() || self.lock.ticket() != ticket { CasError::InUse } else { e }
     }
 
     // the objects of a kind below `dir` (with or without the folders below it)
@@ -131,12 +136,21 @@ impl Store for S3Store {
     }
 
     fn init(&self) -> CasResult<()> {
+        // anything below the prefix but lock objects (the lock decides about those: a fresh one
+        // keeps the new repository out, a stale one of a create that crashed is passed over)
         let r = &self.room;
-        let (l, more) = r.bucket.list_page(&r.prefix, None, 1, None).map_err(|e| r.err("cannot list", e))?;
-        if !l.objects.is_empty() || !l.prefixes.is_empty() || more.is_some() {
-            return Err(CasError::NotEmpty);
+        let locks = format!("{}locks/", r.prefix);
+        let mut token: Option<String> = None;
+        loop {
+            let (l, more) = r.bucket.list_page(&r.prefix, Some("/"), 0, token.as_deref()).map_err(|e| r.err("cannot list", e))?;
+            if !l.objects.is_empty() || l.prefixes.iter().any(|p| *p != locks) {
+                return Err(CasError::NotEmpty);
+            }
+            match more {
+                Some(t) => token = Some(t),
+                None => return Ok(()),
+            }
         }
-        Ok(())
     }
 
     fn lock(&self) -> CasResult<StoreLock> {
@@ -162,14 +176,17 @@ impl Store for S3Store {
         let r = &self.room;
         let key = r.key(kind, name)?;
         self.lock.check()?;
-        r.bucket.put_if(&key, data, &|| self.lock.check().is_ok()).map_err(|e| self.lost_or(r.err("cannot write", e)))
+        // (tried again only under the lock it started with, still held)
+        let ticket = self.lock.ticket();
+        r.bucket.put_if(&key, data, &|| self.lock.still(ticket)).map_err(|e| self.lost_or(ticket, r.err("cannot write", e)))
     }
 
     fn delete(&self, kind: Kind, name: &str) -> CasResult<()> {
         let r = &self.room;
         let key = r.key(kind, name)?;
         self.lock.check()?;
-        r.bucket.delete_if(&key, &|| self.lock.check().is_ok()).map_err(|e| self.lost_or(r.err("cannot delete", e)))
+        let ticket = self.lock.ticket();
+        r.bucket.delete_if(&key, &|| self.lock.still(ticket)).map_err(|e| self.lost_or(ticket, r.err("cannot delete", e)))
     }
 
     fn list(&self, kind: Kind) -> CasResult<Vec<(String, u64)>> {

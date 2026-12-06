@@ -85,6 +85,8 @@ pub enum Fault {
     DeleteFailTmp,
     /// a ranged GET: 416 without Content-Range, also for a range inside the file
     No416Length,
+    /// a DELETE of a file that is no lock object: 202 Accepted, nothing removed
+    DeleteAccepted,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -107,7 +109,7 @@ impl Fault {
             Fault::IgnoreRange | Fault::WrongRange => op == Op::Get && ranged,
             Fault::CutXml | Fault::NoSize | Fault::NoTime | Fault::Outside | Fault::Deep | Fault::BadStatus | Fault::PropDenied => op == Op::Propfind,
             Fault::MoveFail | Fault::MoveCrash | Fault::MoveDone | Fault::MoveBusy | Fault::MovePass | Fault::MoveLost => op == Op::Move,
-            Fault::DeleteLost | Fault::DeleteFailTmp => op == Op::Delete,
+            Fault::DeleteLost | Fault::DeleteFailTmp | Fault::DeleteAccepted => op == Op::Delete,
             Fault::NoSelf => op == Op::Propfind,
             Fault::No416Length => op == Op::Get && ranged,
         }
@@ -155,6 +157,10 @@ struct Shared {
     /// (from, to, gone): when tmp/ of a folder is listed next, `from` is moved to `to` and `gone`
     /// removed first -- a writer that finishes a replacement just then
     on_tmp_list: Mutex<Option<(String, String, String)>>,
+    /// the next listing of a tmp/ folder first removes every lock object (somebody took the lock)
+    lose_on_tmp_list: AtomicBool,
+    /// PROPFIND faults only for paths that start with this
+    fault_path: Mutex<Option<String>>,
 }
 
 /// the server; stopped when dropped
@@ -192,6 +198,8 @@ impl DavSrv {
             mkcol_denied: AtomicBool::new(false),
             redirect_dirs: AtomicBool::new(false),
             on_tmp_list: Mutex::new(None),
+            lose_on_tmp_list: AtomicBool::new(false),
+            fault_path: Mutex::new(None),
         });
         let s2 = st.clone();
         plat::thread_spawn(64 * 1024, Box::new(move || {
@@ -260,6 +268,16 @@ impl DavSrv {
     /// finishing a replacement between a reader's two looks)
     pub fn on_tmp_list(&self, from: &str, to: &str, gone: &str) {
         *self.st.on_tmp_list.lock() = Some((String::from(from), String::from(to), String::from(gone)));
+    }
+
+    /// the next listing of a tmp/ folder removes every lock object first
+    pub fn lose_on_tmp_list(&self) {
+        self.st.lose_on_tmp_list.store(true, Ordering::SeqCst);
+    }
+
+    /// PROPFIND faults only for paths starting with `p` (None: every PROPFIND)
+    pub fn set_fault_path(&self, p: Option<&str>) {
+        *self.st.fault_path.lock() = p.map(String::from);
     }
 
     /// a folder asked for without its '/' answered with 301 to the name with it
@@ -539,6 +557,9 @@ fn answer(st: &Shared, s: &TcpStream, method: &str, target: &str, h: &Headers, b
             if fault == Some(Fault::DeleteFailTmp) && p.contains("/tmp/") {
                 return plain(s, st, 500, false);
             }
+            if fault == Some(Fault::DeleteAccepted) {
+                return plain(s, st, 202, false);
+            }
             if kept_out(st, &p, h) {
                 return plain(s, st, 423, false);
             }
@@ -589,7 +610,13 @@ fn answer(st: &Shared, s: &TcpStream, method: &str, target: &str, h: &Headers, b
             }
             plain(s, st, if existed { 204 } else { 201 }, false)
         }
-        "PROPFIND" => propfind(st, s, &p, h, fault),
+        "PROPFIND" => {
+            let fault = match st.fault_path.lock().as_deref() {
+                Some(fp) if !p.starts_with(fp) => None,
+                _ => fault,
+            };
+            propfind(st, s, &p, h, fault)
+        }
         "LOCK" => {
             let timeout = h.get("timeout").and_then(|v| v.trim().strip_prefix("Second-")).and_then(|n| n.parse::<i64>().ok()).unwrap_or(600).min(86_400);
             let timeout = st.grant.lock().map_or(timeout, |g| timeout.min(g));
@@ -638,9 +665,13 @@ fn answer(st: &Shared, s: &TcpStream, method: &str, target: &str, h: &Headers, b
                 Some(l) if Some(&l.token) == tok.as_ref() => {
                     locks.remove(&p);
                     drop(locks);
-                    // (a lock-null resource goes with its lock)
-                    if st.nulls.lock().remove(&p) {
-                        st.nodes.lock().remove(&p);
+                    // (a lock-null resource goes with its lock -- under the nodes' lock, as a PUT
+                    // writes, so a PUT in between is not removed with it)
+                    {
+                        let mut nodes = st.nodes.lock();
+                        if st.nulls.lock().remove(&p) {
+                            nodes.remove(&p);
+                        }
                     }
                     plain(s, st, 204, false)
                 }
@@ -675,6 +706,9 @@ fn propfind(st: &Shared, s: &TcpStream, p: &str, h: &Headers, fault: Option<Faul
         return plain(s, st, 403, false);
     }
     if p == "tmp" || p.ends_with("/tmp") {
+        if st.lose_on_tmp_list.swap(false, Ordering::SeqCst) {
+            st.nodes.lock().retain(|k, n| n.dir || !k.contains("/locks/"));
+        }
         if let Some((from, to, gone)) = st.on_tmp_list.lock().take() {
             let mut nodes = st.nodes.lock();
             nodes.remove(&gone);

@@ -102,6 +102,10 @@ struct MemRoom {
     writes: AtomicU32,
     /// a write that stores the object, then fails (its answer lost, a try after it failed)
     fail_write: AtomicBool,
+    /// a listing that fails (the server cannot be reached)
+    fail_list: AtomicBool,
+    /// write_if: the first try fails for the moment, the next only after go() says so
+    flaky_write: AtomicBool,
 }
 
 impl MemRoom {
@@ -121,7 +125,20 @@ impl LockRoom for MemRoom {
         let l: Vec<(String, i64)> = self.objs.lock().iter().map(|(n, t)| (n.clone(), *t)).collect();
         let now = SERVER_S.load(Ordering::SeqCst);
         pass_ms(self.list_ms.load(Ordering::SeqCst));
+        if self.fail_list.load(Ordering::SeqCst) {
+            return Err(CasError::Io(String::from("the listing failed")));
+        }
         Ok((l, now))
+    }
+
+    fn write_if(&self, name: &str, body: &[u8], go: &dyn Fn() -> bool) -> CasResult<()> {
+        if self.flaky_write.load(Ordering::SeqCst) {
+            pass_ms(self.write_ms.load(Ordering::SeqCst));
+            if !go() {
+                return Err(CasError::Io(String::from("503, and not tried again")));
+            }
+        }
+        self.write(name, body)
     }
 
     fn write(&self, name: &str, _body: &[u8]) -> CasResult<()> {
@@ -274,6 +291,44 @@ fn lock_clock(t: &mut T) {
     let at = rlock::acquire(&LockState::with_clock(fake_clock), room.clone(), sixty);
     t.check("lock seconds: ... 61 s is stale", at.is_ok() && room.time_of(&other).is_none());
     drop(at);
+    // a renewal that fails in time leaves the lock held but unsure: no write goes before a
+    // renewal succeeds (the server may have let it go, or granted it for less)
+    let (room, state, g) = take();
+    pass_ms(60_000);
+    room.fail_list.store(true, Ordering::SeqCst);
+    let failed = state.refresh();
+    let write = state.check();
+    room.fail_list.store(false, Ordering::SeqCst);
+    let again = state.check();
+    t.check(&format!("lock clock: a renewal that failed: held, but the next write waits for a renewal that succeeds ({:?}, {:?}, {:?})", failed, write, again), g.is_ok() && matches!(failed, Err(CasError::Io(_))) && matches!(write, Err(CasError::Io(_))) && again.is_ok() && state.held());
+    drop(g);
+    // a renewal that fails only after lost_ms: lost, not merely failed
+    let (room, state, g) = take();
+    pass_ms(24 * 60_000);
+    room.list_ms.store(2 * 60_000, Ordering::SeqCst);
+    room.fail_list.store(true, Ordering::SeqCst);
+    let r = state.refresh();
+    t.check(&format!("lock clock: a renewal that fails after lost_ms: lost ({:?})", r), g.is_ok() && matches!(r, Err(CasError::InUse)) && state.lost());
+    drop(g);
+    // our own lock object exactly stale_s old by the server's whole seconds: still fresh by the
+    // rule newcomers go by, so still ours
+    let (room, state, g) = take();
+    let t0 = room.ours().and_then(|n| room.time_of(&n)).unwrap_or(0);
+    pass_ms(60_000);
+    SERVER_S.store(t0 + 1800, Ordering::SeqCst);
+    let r = state.refresh();
+    t.check(&format!("lock clock: our own lock object exactly stale_s old: still held ({:?})", r), g.is_ok() && r.is_ok() && state.held() && room.ours().is_some());
+    drop(g);
+    // the rewrite of a renewal is tried again only in time: a 503 that ends after lost_ms is
+    // not followed by a second PUT that might keep out the one that took over
+    let (room, state, g) = take();
+    pass_ms(24 * 60_000);
+    room.write_ms.store(2 * 60_000, Ordering::SeqCst);
+    room.flaky_write.store(true, Ordering::SeqCst);
+    let writes = room.writes.load(Ordering::SeqCst);
+    let r = state.refresh();
+    t.check(&format!("lock clock: a renewal's write that failed until after lost_ms: not tried again, lost ({:?})", r), g.is_ok() && matches!(r, Err(CasError::InUse)) && room.writes.load(Ordering::SeqCst) == writes);
+    drop(g);
     let unsafe_times = [unsafe_times.as_slice(), &[("stale_s longer than a day", LockTimes { stale_s: rlock::MAX_STALE_S + 1, refresh_ms: 1000, check_ms: 1000, lost_ms: 60_000 })]].concat();
     for (what, times) in unsafe_times {
         let room = Arc::new(MemRoom::default());
@@ -288,8 +343,12 @@ fn lock_clock(t: &mut T) {
 #[derive(Default)]
 struct SlowRoom {
     room: MemRoom,
+    /// a listing waits while set
     hold: AtomicBool,
     inside: AtomicBool,
+    /// a write waits while set (after its listing saw the object)
+    hold_write: AtomicBool,
+    writing: AtomicBool,
 }
 
 impl LockRoom for SlowRoom {
@@ -302,6 +361,10 @@ impl LockRoom for SlowRoom {
     }
 
     fn write(&self, name: &str, body: &[u8]) -> CasResult<()> {
+        self.writing.store(true, Ordering::SeqCst);
+        while self.hold_write.load(Ordering::SeqCst) {
+            plat::sleep_ms(5);
+        }
         self.room.write(name, body)
     }
 
@@ -310,35 +373,72 @@ impl LockRoom for SlowRoom {
     }
 }
 
-// a renewal of lock A that comes back after A was given up and B taken by the same state: it
-// finds A gone, but B stays held and its lock object stays
+/// wait (at most 2 s) until `flag` is set
+fn until(flag: &AtomicBool) -> bool {
+    for _ in 0..400 {
+        if flag.load(Ordering::SeqCst) {
+            return true;
+        }
+        plat::sleep_ms(5);
+    }
+    false
+}
+
+// A renewal of lock A on its way while A's guard is dropped: the guard waits for it (it would
+// else write A again after A was given up, and A would keep everyone out until stale), and lock
+// B taken after that is left alone.  A write that comes while a renewal is on its way waits for
+// it: one that finds the lock gone makes the write InUse.
 fn generations(t: &mut T) {
     let times = LockTimes { stale_s: 1800, refresh_ms: 600_000, check_ms: 600_000, lost_ms: 900_000 };
     let room_a = Arc::new(SlowRoom::default());
     let state = LockState::new();
     let a = rlock::acquire(&state, room_a.clone(), times);
-    room_a.inside.store(false, Ordering::SeqCst);
-    room_a.hold.store(true, Ordering::SeqCst);
+    room_a.writing.store(false, Ordering::SeqCst);
+    room_a.hold_write.store(true, Ordering::SeqCst);
     let st = state.clone();
     let renewal = plat::thread_spawn(256 * 1024, Box::new(move || {
         let _ = st.refresh();
     }));
-    for _ in 0..400 {
-        if room_a.inside.load(Ordering::SeqCst) {
-            break;
-        }
-        plat::sleep_ms(5);
-    }
-    drop(a);
-    let room_b = Arc::new(MemRoom::default());
-    let b = rlock::acquire(&state, room_b.clone(), times);
-    room_a.hold.store(false, Ordering::SeqCst);
-    let started = renewal.is_some();
-    if let Some(th) = renewal {
+    // (the renewal has listed A and waits to write it again)
+    let entered = until(&room_a.writing);
+    let dropper = plat::thread_spawn(256 * 1024, Box::new(move || drop(a)));
+    plat::sleep_ms(100);
+    let a_left_while_renewing = room_a.room.objs.lock().len();
+    room_a.hold_write.store(false, Ordering::SeqCst);
+    let started = renewal.is_some() && dropper.is_some();
+    for th in [renewal, dropper].into_iter().flatten() {
         th.join();
     }
-    t.check(&format!("lock generations: a late renewal of a lock given up leaves the next one alone ({} objects of B)", room_b.objs.lock().len()), started && b.is_ok() && state.held() && !state.lost() && room_b.objs.lock().len() == 1);
+    let a_left = room_a.room.objs.lock().len();
+    t.check(&format!("lock generations: a renewal on its way when the guard is dropped: the guard waits, no lock object of A is left ({} while renewing, {} after)", a_left_while_renewing, a_left), entered && started && a_left_while_renewing == 1 && a_left == 0);
+    let room_b = Arc::new(MemRoom::default());
+    let b = rlock::acquire(&state, room_b.clone(), times);
+    t.check("lock generations: ... and the next lock of the state is held, its object there", b.is_ok() && state.held() && !state.lost() && room_b.objs.lock().len() == 1);
     drop(b);
+    // a write while a renewal is on its way waits for it: the renewal finds the lock gone (the
+    // server let it go), the write is InUse
+    let room_c = Arc::new(SlowRoom::default());
+    let state = LockState::new();
+    let c = rlock::acquire(&state, room_c.clone(), times);
+    room_c.inside.store(false, Ordering::SeqCst);
+    room_c.hold.store(true, Ordering::SeqCst);
+    let st = state.clone();
+    let renewal = plat::thread_spawn(256 * 1024, Box::new(move || {
+        let _ = st.refresh();
+    }));
+    let entered = until(&room_c.inside);
+    room_c.room.objs.lock().clear();
+    let rc = room_c.clone();
+    let releaser = plat::thread_spawn(256 * 1024, Box::new(move || {
+        plat::sleep_ms(150);
+        rc.hold.store(false, Ordering::SeqCst);
+    }));
+    let w = state.check();
+    for th in [renewal, releaser].into_iter().flatten() {
+        th.join();
+    }
+    t.check(&format!("lock generations: a write while a renewal is on its way waits for it, InUse when it finds the lock gone ({:?})", w), entered && c.is_ok() && matches!(w, Err(CasError::InUse)));
+    drop(c);
 }
 
 /// lock objects in memory whose listing takes 160 KiB of stack (as a TLS handshake and an XML
@@ -566,6 +666,39 @@ fn locks(t: &mut T, srv: &S3Srv) {
     drop(g);
     srv.remove(&other);
     srv.remove(&other2);
+    // a PUT answered 503 while the caller gives its lock up: not tried again (under no lock, or
+    // another, it might overwrite what the next holder wrote)
+    let a = s3(srv, p).with_lock_times(short());
+    let guard: Arc<Mutex<Option<cas::store::StoreLock>>> = Arc::new(Mutex::new(a.lock().ok()));
+    let held = guard.lock().is_some();
+    let gl = guard.clone();
+    srv.set_hook(Box::new(move || {
+        let g = gl.lock().take();
+        drop(g);
+    }));
+    srv.fault(Fault::PutBusyHook);
+    let r = a.put(Kind::Snapshot, "h1", b"1");
+    t.check(&format!("lock: a PUT answered 503 while its lock was given up: not tried again ({:?})", r.as_ref().err()), held && matches!(r, Err(CasError::InUse)) && srv.faults_used() && srv.object(&format!("{}/snapshots/h1.snap", p)).is_none());
+    drop(guard);
+    for k in lock_keys(srv, p) {
+        srv.remove(&k);
+    }
+    // a create that crashed between its lock and repo.json: its stale lock object does not make
+    // the place "not empty" forever -- the lock passes over it; a fresh one keeps the create out
+    let pc = "repos/stalecreate";
+    let signer = Keypair::from_seed(&[3u8; 32]);
+    let stale = format!("{}/locks/{:08x}{}.lock", pc, 1800, "cd".repeat(16));
+    srv.set_object(&stale, b"{}");
+    srv.age(&stale, 1900);
+    let made = Repo::create_in(s3(srv, pc), &opts([1u8; 32], None, &signer));
+    t.check(&format!("create: a stale lock object of a create that crashed is passed over ({:?})", made.as_ref().err()), made.is_ok() && srv.object(&stale).is_none());
+    drop(made);
+    let pf = "repos/freshcreate";
+    srv.set_object(&format!("{}/locks/{:08x}{}.lock", pf, 1800, "ef".repeat(16)), b"{}");
+    t.check("create: ... a fresh one keeps it out", matches!(Repo::create_in(s3(srv, pf), &opts([1u8; 32], None, &signer)), Err(CasError::InUse)));
+    for k in srv.keys(pc).into_iter().chain(srv.keys(pf)) {
+        srv.remove(&k);
+    }
     // three that take it at once, each trying again after a random wait: never two at a time
     let (holding, twice, taken) = (Arc::new(AtomicU32::new(0)), Arc::new(AtomicU32::new(0)), Arc::new(AtomicU32::new(0)));
     let mut unstarted = 0;
@@ -671,6 +804,45 @@ fn locks(t: &mut T, srv: &S3Srv) {
     }
 }
 
+/// an S3Store whose init finds nothing (as another create that looked at the same moment) and
+/// whose put of repo.json may report an error after it went through (its answer lost)
+struct Wrapped {
+    inner: S3Store,
+    skip_init: bool,
+    lose_cfg_answer: Arc<AtomicBool>,
+}
+
+impl Store for Wrapped {
+    fn location(&self) -> String {
+        self.inner.location()
+    }
+    fn init(&self) -> CasResult<()> {
+        if self.skip_init { Ok(()) } else { self.inner.init() }
+    }
+    fn lock(&self) -> CasResult<cas::store::StoreLock> {
+        self.inner.lock()
+    }
+    fn get(&self, kind: Kind, name: &str) -> CasResult<Option<Vec<u8>>> {
+        self.inner.get(kind, name)
+    }
+    fn get_range(&self, kind: Kind, name: &str, off: u64, len: usize) -> CasResult<Vec<u8>> {
+        self.inner.get_range(kind, name, off, len)
+    }
+    fn put(&self, kind: Kind, name: &str, data: &[u8]) -> CasResult<()> {
+        let r = self.inner.put(kind, name, data);
+        if r.is_ok() && kind == Kind::Config && self.lose_cfg_answer.swap(false, Ordering::SeqCst) {
+            return Err(CasError::Io(String::from("the answer was lost")));
+        }
+        r
+    }
+    fn delete(&self, kind: Kind, name: &str) -> CasResult<()> {
+        self.inner.delete(kind, name)
+    }
+    fn list(&self, kind: Kind) -> CasResult<Vec<(String, u64)>> {
+        self.inner.list(kind)
+    }
+}
+
 // the age in seconds the server gives an object
 fn b_modified(srv: &S3Srv, prefix: &str, key: &str) -> i64 {
     let b = bucket(srv, SECRET, quick());
@@ -692,6 +864,14 @@ fn faults(t: &mut T, srv: &S3Srv) {
         t.check("s3 faults: create", false);
         return;
     };
+    // another create that found the place empty before the first wrote repo.json (and let the
+    // lock go): under the lock it finds repo.json and leaves it, never writing one of a new key
+    let pr = "repos/racecreate";
+    drop(Repo::create_in(s3(srv, pr), &opts(master, None, &signer)));
+    let before = srv.object(&format!("{}/repo.json", pr));
+    let second = Repo::create_in(Wrapped { inner: s3(srv, pr), skip_init: true, lose_cfg_answer: Arc::new(AtomicBool::new(false)) }, &opts(master, None, &signer));
+    t.check(&format!("s3 faults: a second create that saw the place empty: NotEmpty under the lock, repo.json kept ({:?})", second.as_ref().err()), before.is_some() && matches!(second, Err(CasError::NotEmpty)) && srv.object(&format!("{}/repo.json", pr)) == before);
+    drop(second);
     let mut r = Rng(31);
     let data = r.bytes(600_000);
     // a PUT dropped and a body cut short in the middle of a backup: tried again
@@ -701,7 +881,7 @@ fn faults(t: &mut T, srv: &S3Srv) {
     let ids = put(&mut w, &data);
     let tid = w.put_tree(&cas::Tree { nodes: alloc::vec![file("f.bin", &ids, data.len())] }).unwrap_or([0; 32]);
     let fin = w.finish();
-    t.check("s3 faults: a backup through a dropped PUT", fin.is_ok() && repo.save_snapshot(&snap("f1", alloc::vec![dir_of(tid)], 0), &signer).is_ok());
+    t.check("s3 faults: a backup through a dropped PUT", fin.is_ok() && repo.save_snapshot(&snap("f1", alloc::vec![dir_of(tid)], 0), &signer).is_ok() && repo.save_snapshot(&snap("f2", alloc::vec![dir_of(tid)], 0), &signer).is_ok());
     t.check("s3 faults: ... and a body cut short on the way back", content(&repo, &ids) == data && srv.faults_used());
     srv.clear();
     // garbage, then a gc whose listing breaks after its first page (a whole page, then one cut
@@ -710,8 +890,10 @@ fn faults(t: &mut T, srv: &S3Srv) {
     let _ = put(&mut w, &r.bytes(200_000));
     let _ = w.finish();
     let before = srv.keys(p);
-    // (pages of one key: the two packs and indexes list in two pages)
+    // (pages of one key, the faults only for the listing of the snapshots: its two snapshots list
+    // in two pages, the second cut short)
     srv.set_page(1);
+    srv.set_fault_prefix(Some(&format!("{}/snapshots/", p)));
     srv.sticky(Fault::NoTokenLater);
     let g = repo.gc(&mut |_, _| true);
     t.check(&format!("s3 faults: gc whose listing is cut short stops ({:?})", g.as_ref().err()), g.is_err());
@@ -720,8 +902,23 @@ fn faults(t: &mut T, srv: &S3Srv) {
     srv.sticky(Fault::SameToken);
     t.check("s3 faults: a listing that loops stops gc too", repo.gc(&mut |_, _| true).is_err() && srv.keys(p) == before);
     srv.clear();
+    srv.set_fault_prefix(None);
     srv.set_page(1000);
     let g = repo.gc(&mut |_, _| true);
     t.check("s3 faults: with the listing whole: gc takes the garbage only", g.is_ok_and(|g| g.packs_deleted > 0) && content(&repo, &ids) == data);
-    t.check("s3 faults: the check", repo.check(true, &mut |_, _| true).is_ok_and(|c| c.ok() && c.snapshots == 1));
+    t.check("s3 faults: the check", repo.check(true, &mut |_, _| true).is_ok_and(|c| c.ok() && c.snapshots == 2));
+    drop(repo);
+    // a change of repo.json whose write went through but reported an error (its answer lost):
+    // the next change builds on what is stored, not on the state in memory, and keeps it
+    let lose = Arc::new(AtomicBool::new(false));
+    if let Ok(repo) = Repo::open_in(Wrapped { inner: s3(srv, p), skip_init: false, lose_cfg_answer: lose.clone() }, Unlock::Master(&master)) {
+        lose.store(true, Ordering::SeqCst);
+        let first = repo.set_immutable_days(30);
+        let second = repo.trust_signer(&[9u8; 32]);
+        drop(repo);
+        let back = Repo::open_in(s3(srv, p), Unlock::Master(&master));
+        t.check(&format!("s3 faults: a config change whose answer was lost, then another: both kept ({:?}, {:?})", first.as_ref().err(), second.as_ref().err()), first.is_err() && second.is_ok() && back.as_ref().is_ok_and(|r| r.immutable_days() == 30));
+    } else {
+        t.check("s3 faults: reopen through the wrapper", false);
+    }
 }

@@ -29,8 +29,11 @@
 // Answers are checked as netfs checks S3's: a body must come with its length, a range must be the
 // one asked for; a PROPFIND's every entry must lie in the folder asked for and directly in it
 // (a server that answers Depth 1 with deeper entries, or with entries elsewhere, is an error), a
-// file without its size or time, an entry or a property block with an error status, or XML that
-// does not parse are errors -- never a listing that only looks whole.  The server's clock is the
+// file without its size or time, an entry or a property block with an error status, an answer
+// without the folder itself, or XML that does not parse are errors.  What no check can find: an
+// answer that leaves members out (Depth 1 says nothing of how many there are) -- a listing is as
+// whole as the server makes it, and a caller that removes what it does not find (gc) relies on
+// that.  A DELETE answered 202 (accepted, not done) counts once the file is gone.  The server's clock is the
 // Date of the answer.  Transient failures are tried again (Retry); LOCK and MOVE are the
 // exceptions (a second try after a first that the server did carry out would find its own lock in
 // the way, or the source of the move gone and its target there).  On servers with RFC 2518
@@ -54,7 +57,7 @@ use netio::url::Url;
 
 use netio::client::HttpError;
 
-use crate::{always, body_of, http_time, protocol, ranged, status_text, with_retry, Error, Result, Retry};
+use crate::{always, body_of, http_time, protocol, ranged, status_text, this_machine, with_retry, Error, Result, Retry};
 
 /// where the files are and who logs in
 #[derive(Clone)]
@@ -163,13 +166,6 @@ pub struct Dav {
     clear: bool,
 }
 
-/// Whether a host is this machine (a loopback address, localhost), where http does not leave it
-/// -- by netio's own rule for going past a proxy (netio::proxy::Proxy::bypass, written the same:
-/// a host it would send through a proxy is never this machine here).
-fn this_machine(host: &str) -> bool {
-    let h = host.trim_end_matches('.');
-    plat::net::IpAddr::parse(h.split('%').next().unwrap_or(h)).is_some_and(|a| a.is_loopback()) || h == "localhost" || h.ends_with(".localhost")
-}
 
 impl Dav {
     /// a server over `client` (its redirects and its decoding of Content-Encoding are turned
@@ -279,7 +275,12 @@ impl Dav {
 
     /// store a file (its folder must be there)
     pub fn put(&self, path: &str, data: &[u8]) -> Result<()> {
-        let r = self.send("PUT", &self.url(path, false), &[("Content-Type", "application/octet-stream")], data)?;
+        self.put_if(path, data, &always)
+    }
+
+    /// put, asking `go` before every try after the first (as delete_if)
+    pub fn put_if(&self, path: &str, data: &[u8], go: &dyn Fn() -> bool) -> Result<()> {
+        let r = self.send_if("PUT", &self.url(path, false), &[("Content-Type", "application/octet-stream")], data, go)?;
         match r.status {
             200 | 201 | 204 => Ok(()),
             _ => Err(fail(&r)),
@@ -322,7 +323,12 @@ impl Dav {
     pub fn delete_if(&self, path: &str, go: &dyn Fn() -> bool) -> Result<()> {
         let r = self.send_if("DELETE", &self.url(path, false), &[], &[], go)?;
         match r.status {
-            200 | 202 | 204 | 404 => Ok(()),
+            200 | 204 | 404 => Ok(()),
+            // (accepted, not done: done only once the file is gone)
+            202 => match self.stat(path)? {
+                None => Ok(()),
+                Some(_) => Err(Error::Server { status: 202, code: String::new(), message: String::from("the removal was accepted, not done") }),
+            },
             423 => Err(Error::Locked),
             _ => Err(fail(&r)),
         }

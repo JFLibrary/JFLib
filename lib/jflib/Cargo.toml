@@ -14,8 +14,8 @@ build = "build.rs"
 links = "jflib"
 readme = "README.md"
 # docs/GUIDE.md and docs/API.md are copies of the repository's (in git, so `cargo publish` takes them from any
-# checkout): tools/gendoc.py writes both API.md, `python tools/crates_accept.py --template` the guide, build_rs.py
-# check compares them
+# checkout) with their relative links rebased for this folder: tools/gendoc.py writes both API.md,
+# `python tools/crates_accept.py --template` the guide, build_rs.py check compares them
 include = ["src/**", "build.rs", "README.md", "CHANGELOG.md", "LICENSE-*", "docs/*.md", "template/**"]
 
 [lib]

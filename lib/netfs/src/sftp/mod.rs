@@ -8,6 +8,7 @@
 //   sftp.stat(path) -> Option<Attrs>
 //   sftp.read_file(path) -> Option<bytes>        sftp.read_range(path, off, len)
 //   sftp.write_file(path, data, Write { exclusive, fsync }) -> synced
+//   sftp.write_file_if(.., go)       tried again after a broken connection only while go() says so
 //   sftp.list(dir) -> Vec<Name>      (without "." and ".."; NotFound)
 //   sftp.mkdir(path) -> bool         false: a folder is there already
 //   sftp.remove(path) / rmdir(path)  one that is not there is fine
@@ -469,7 +470,13 @@ impl Sftp {
     /// was synced (fsync@openssh.com asked for and offered).  Its size afterwards must be the
     /// bytes written, and CLOSE must succeed.
     pub fn write_file(&self, path: &str, data: &[u8], how: Write) -> Result<bool> {
-        self.op(|s| {
+        self.write_file_if(path, data, how, &|| true)
+    }
+
+    /// write_file, asking `go` before it is tried again after a broken connection (a renewal of a
+    /// lock object: not after lost_ms)
+    pub fn write_file_if(&self, path: &str, data: &[u8], how: Write, go: &dyn Fn() -> bool) -> Result<bool> {
+        self.op_with(true, go, |s| {
             let flags = open::WRITE | open::CREAT | open::TRUNC | if how.exclusive { open::EXCL } else { 0 };
             let h = s.open(path, flags, Attrs { perm: Some(0o600), ..Attrs::default() })?;
             let r = (|| {

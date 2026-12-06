@@ -90,7 +90,9 @@ counted, but some servers leave it out (rclone's on an empty listing) or count o
 both have to be taken; a listing from such a server is as whole as the server makes it. A common
 prefix more than one level below the prefix, a `Last-Modified` that is no date and a 416 for a
 range that starts inside the object (asked again by its size where the 416 names none) are
-errors. A PROPFIND answer must name the folder asked for itself, or it says nothing about it. Keys come URL-encoded, so a key with characters XML
+errors, and so is a key a listing names twice. A PROPFIND answer must name the folder asked for
+itself, or it says nothing about it; one that leaves members out cannot be found out, as Depth 1
+says nothing of how many there are. Keys come URL-encoded, so a key with characters XML
 cannot carry still lists. A missing bucket is an error, not an empty one. A PROPFIND answer must list only
 entries directly in the folder asked for, give every file its size and time and carry no error
 status; anything else is an error too. SFTP's packets are bounded, a file written must have its
@@ -108,7 +110,10 @@ itself when a kept connection turns out closed (netio, for PUT and DELETE too), 
 writes must not be repeated after its check gives the store a client without a pool, as
 `Client::new` is. `Dav` sends Basic authentication over https, or over http only to this
 machine (by netio's own rule for going past a proxy: a loopback address, `localhost`): to
-another machine the password would go in the clear, and every request is refused. A server that refuses the local clock
+another machine the password would go in the clear, and every request is refused. A `Bucket`
+does the same for its signed requests: SigV4 keeps the secret key, not the access key, a session
+token or the objects, so plain http goes only to this machine unless `Config::plain_http` says
+otherwise. A DELETE that a server only accepted (202) counts once the object is gone. A server that refuses the local clock
 (`RequestTimeTooSkewed`) gives its own time, and the bucket signs with that from then on.
 
 ## Platforms
