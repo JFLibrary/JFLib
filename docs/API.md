@@ -82270,7 +82270,7 @@ In the browser only Endpoint::WebSocket exists; on Android nothing yet (Unsuppor
   has bytes waiting and the message does not fit beside them, nothing was sent; it fits an empty
   queue, send it again later.
   NotConnected before Connected (nothing else checked: the limits come with the connection)
-  and after the end
+  and after the end, also when the WebSocket has closed and poll has not reported it yet
 - **`fn send_reliable(&mut self, payload: &[u8]) -> Result<(), Error>`**
   send a message on the reliable channel: any size up to ClientConfig::max_message, in
   order, over UDP sent again until the server has it (endpoint::ClientCore::send_reliable).
@@ -82824,6 +82824,8 @@ MAX_PIECES: usize = 255
 SLOTS: usize = 16
 /// how long the receiver waits for a message's last piece (µs)
 FRAG_TIMEOUT_US: u64 = 1_000_000
+/// the messages dropped whose later pieces are recognised (while a piece of them can still come)
+GONE: usize = 64
 ```
 
 - **`fn pieces(len: usize, room: usize) -> Option<usize>`**

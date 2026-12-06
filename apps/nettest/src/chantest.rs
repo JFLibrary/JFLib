@@ -448,6 +448,12 @@ fn ws_limits(c: &mut Ctx) {
     }
     let whole = up && seen[0].msgs.iter().any(|m| m.1.len() == smax && m.1.iter().all(|&x| x == 4));
     c.check(a.is_ok() && b.is_ok() && whole && seen[0].end.is_none(), || format!("ws limits: the largest that fit: sent {:?} {:?}, back whole {}, ended {:?}", a, b, whole, seen[0].end));
+    // the WebSocket closed and poll has not seen it yet: send says NotConnected before the core
+    // numbers a message (in pieces it was Ok, the pieces dropped by flush; CodeRabbit on #70)
+    drop(server);
+    plat::sleep_ms(500);
+    let late = (cls[0].state(), cls[0].send(&alloc::vec![5u8; 40_000]), cls[0].send(&[5u8; 10]));
+    c.check(late.0 == State::Connected && late.1 == Err(Error::NotConnected) && late.2 == Err(Error::NotConnected), || format!("ws limits: send after the WebSocket closed, before poll: {:?}", late));
 }
 
 pub fn run_ws(quick: bool) -> Ctx {
