@@ -354,6 +354,7 @@ fn rest_tests(c: &mut Ctx) {
         let v = sim.vehicle(car).expect("car");
         let worst = v.wheels().iter().zip(want.iter()).map(|(w, r)| (w.compression - r).abs()).fold(0.0, f64::max);
         let total: f64 = v.wheels().iter().map(|w| w.load).sum();
+        out(&format!("  vehicle: rest, {}: still after {} steps, springs {:.1e} m from the statics, loads {:.1e} of the weight off\n", name, steps, worst, rel(total, MASS * G)));
         c.check(steps < 900, || format!("rest, {}: still after {} steps", name, steps));
         c.check(worst < 2e-5, || format!("rest, {}: compressions {:?} against the statics {:?} ({:.2e} m off)", name, v.wheels().iter().map(|w| w.compression).collect::<Vec<_>>(), want, worst));
         c.check(rel(total, MASS * G) < 1e-5, || format!("rest, {}: the loads add up to {} N, the weight is {} N", name, total, MASS * G));
@@ -420,6 +421,7 @@ fn brake_tests(c: &mut Ctx) {
         }
         let d = (sim.iso(body).expect("body").pos - iso0.pos).dot(forward(&iso0));
         let want = v_start * v_start / (2.0 * mu * slide * G);
+        out(&format!("  vehicle: locked braking from {:.2} m/s on μ {}: {:.3} m, v²/(2 μ g) {:.3} m\n", v_start, mu, d, want));
         c.check(rel(d, want) < 0.03, || format!("locked braking from {:.2} m/s on μ {}: {:.3} m, v²/(2 μ g) {:.3} m", v_start, mu, d, want));
         let way = sim.iso(body).expect("body").pos - iso0.pos;
         let f0 = forward(&iso0);
@@ -446,6 +448,7 @@ fn brake_tests(c: &mut Ctx) {
         let r = p.wheels[0].radius;
         let brakes: f64 = p.wheels.iter().map(|w| w.brake).sum::<f64>() / r;
         let want = stop_distance(v_start, &|v: f64| (brakes + p.rolling_resistance * MASS * G + p.drag * v * v) / m);
+        out(&format!("  vehicle: rear brakes from {:.2} m/s: {:.3} m, the equation of motion {:.3} m\n", v_start, d, want));
         c.check(rel(d, want) < 0.015, || format!("rear brakes from {:.2} m/s: {:.3} m, the equation of motion {:.3} m", v_start, d, want));
         c.check(!locked, || "rear brakes: a wheel locked".into());
     }
@@ -464,6 +467,7 @@ fn coast_tests(c: &mut Ctx) {
         }
         let v = sim.vehicle(car).expect("car").speed();
         let want = speed_after(v_start, 20.0, &|v: f64| -(p.rolling_resistance * MASS * G + p.drag * v * v) / m);
+        out(&format!("  vehicle: coasting 20 s from {:.3} m/s: {:.4} m/s, the equation {:.4} m/s\n", v_start, v, want));
         c.check(rel(v, want) < 0.005, || format!("coasting 20 s from {:.3} m/s: {:.4} m/s, the equation {:.4} m/s", v_start, v, want));
     }
 }
@@ -487,6 +491,7 @@ fn top_speed_tests(c: &mut Ctx) {
             sim.step(DT);
         }
         let v = sim.vehicle(car).expect("car").speed() * sign;
+        out(&format!("  vehicle: top speed in gear {}: {:.4} m/s ({:.1} km/h), the balance {:.4} m/s\n", gear, v, v * 3.6, want));
         c.check(rel(v, want) < 0.005, || format!("top speed in gear {}: {:.4} m/s, the balance {:.4} m/s", gear, v, want));
     }
 }
@@ -522,6 +527,7 @@ fn slope_tests(c: &mut Ctx) {
             sim.step(DT);
             moved = moved.max((sim.iso(body).expect("body").pos - p0).length());
         }
+        out(&format!("  vehicle: 20 % slope, {}: {:.1e} m in 10 s\n", name, moved));
         c.check(moved < 1e-6, || format!("20 % slope, {}: crept {:.3e} m in 10 s", name, moved));
     }
     // rolling down without the brake, facing down and backwards facing up
@@ -638,6 +644,7 @@ fn steer_tests(c: &mut Ctx) {
         }
         let centre = (lo + hi) * 0.5;
         let radius = pts.iter().map(|q| Vec3::new(q.x - centre.x, 0.0, q.z - centre.z).length()).sum::<f64>() / pts.len() as f64;
+        out(&format!("  vehicle: steer {} at 1 m/s: circle of {:.4} m, L / tan δ {:.4} m\n", s, radius, r.abs()));
         c.check(rel(radius, r.abs()) < 0.015, || format!("steer {} at 1 m/s: circle of {:.4} m, Ackermann L / tan δ {:.4} m", s, radius, r.abs()));
     }
 }
@@ -683,6 +690,7 @@ fn skidpad_tests(c: &mut Ctx) {
             }
         }
         let ratio = best / (mu * G);
+        out(&format!("  vehicle: skid pad on μ {}, no load transfer, pulled: {:.3} m/s² = {:.3} μ g\n", mu, best, ratio));
         c.check((0.95..=1.01).contains(&ratio), || format!("skid pad on μ {}, no load transfer, pulled: largest lateral acceleration {:.3} m/s² = {:.3} μ g", mu, best, ratio));
     }
     // the test car as it is
@@ -699,6 +707,7 @@ fn skidpad_tests(c: &mut Ctx) {
         }
     }
     let ratio = best / (0.8 * G);
+    out(&format!("  vehicle: skid pad, the test car: {:.3} m/s² = {:.3} μ g\n", best, ratio));
     c.check((0.75..=1.01).contains(&ratio), || format!("skid pad, the test car: largest lateral acceleration {:.3} m/s² = {:.3} μ g", best, ratio));
 }
 
@@ -758,6 +767,7 @@ fn obstacle_tests(c: &mut Ctx) {
         let iso = sim.iso(body).expect("body");
         let aside = (iso.pos.x - iso0.pos.x).abs();
         let heading = math::atan2(forward(&iso).x, -forward(&iso).z).abs();
+        out(&format!("  vehicle: cobbles at 8 m/s: {:.3} m aside, heading {:.4} rad, wheels down in {} of {} wheel steps\n", aside, heading, touching, wheel_steps));
         c.check(iso.pos.z < -42.0, || format!("cobbles: only to z {}", iso.pos.z));
         c.check(aside < 0.3 && heading < 0.05, || format!("cobbles: {} m aside, heading {} rad", aside, heading));
         c.check(wheel_steps > 0 && touching * 100 >= wheel_steps * 95, || format!("cobbles: the wheels touched in {} of {} wheel steps", touching, wheel_steps));
@@ -985,7 +995,8 @@ fn figure_tests(c: &mut Ctx) {
         let iso = sim.iso(body).expect("body");
         sim.set_velocity(body, forward(&iso) * speed, Vec3::ZERO);
         let (mut inside, mut crushed, mut behind, mut through_wall, mut pushes) = (0u32, 0u32, false, false, 0u32);
-        for _ in 0..90 {
+        // (time for 12 m: the figure stands 6.5 m ahead of the box)
+        for _ in 0..((12.0 / speed / DT) as usize).max(90) {
             let iso = sim.iso(body).expect("body");
             let stop = wall && iso.pos.z < -6.0;
             sim.set_vehicle_input(car, if stop { input(0.0, 1.0, 0.0, 0) } else { input(1.0, 0.0, 0.0, 3) });
@@ -1007,6 +1018,7 @@ fn figure_tests(c: &mut Ctx) {
             through_wall |= wall && st.position.z < -12.0;
         }
         let name = format!("figure, car at {} m/s{}{}", speed, if wall { " against a wall" } else { "" }, if motion { "" } else { " without the motion" });
+        out(&format!("  vehicle: {}: pushed in {} steps, crushed in {}, in the box {}, behind it {}\n", name, pushes, crushed, inside, behind));
         // where it ends: ahead of the car's front
         let ahead = sim.iso(body).expect("body").inverse_transform_point(st.position + Vec3::new(0.0, 0.9, 0.0)).z < -HALF.z;
         // (a car whose front dips while it pushes reports `crushed` too: the push is a straight cast and its
@@ -1018,7 +1030,7 @@ fn figure_tests(c: &mut Ctx) {
         } else if wall {
             c.check(!through_wall && crushed > 0, || format!("{}: through the wall {}, crushed in {} steps", name, through_wall, crushed));
         } else {
-            c.check(inside == 0 && !behind && ahead, || format!("{}: {} steps in the box, behind it {}, ahead at the end {}", name, inside, behind, ahead));
+            c.check(pushes > 0 && inside == 0 && !behind && ahead, || format!("{}: pushed in {} steps, {} steps in the box, behind it {}, ahead at the end {}", name, pushes, inside, behind, ahead));
         }
     }
     // a cart: a flat dynamic box sliding on ice at about 1 m/s carries a figure standing on it
@@ -1362,37 +1374,50 @@ pub fn bench(runs: usize) {
             out(&format!("vehicles {:?} x {:>2}: {:>8.1} us per step, {:.1} us per vehicle\n", cast, n, t, t / n as f64));
         }
     }
-    // the casts on a kerb of 12 cm at 3 and 6 m/s and on cobbles at 8 m/s: the chassis' largest vertical acceleration and
-    // its RMS; a kerb beside the tyre (5 cm from its outer face): wheel steps that touch it
+}
+
+/// the casts compared: a kerb of 12 cm crossed at 3 and 6 m/s (the chassis' largest vertical acceleration and its largest
+/// deceleration: a round wheel meets the edge ahead of its hub, a ray only when the hub is over it), cobbles at 8 m/s
+/// (the RMS of the vertical acceleration), a kerb 5 cm beside the tyre's outer face (wheel steps that touch it)
+pub fn bench_casts() {
     for cast in [WheelCast::Ray, WheelCast::Sphere, WheelCast::Cylinder] {
         let mut row = format!("{:?}:", cast);
         for (what, speed) in [("kerb", 3.0), ("kerb", 6.0), ("cobbles", 8.0)] {
             let (mut sim, body, car) = parked(car_params(cast), 0.8);
-            if what == "kerb" {
-                sim.add(RigidBody::fixed(Shape::cuboid(Vec3::new(8.0, 0.06, 20.0)), Iso::at(Vec3::new(0.0, 0.06, -26.0))).with_friction(0.8)).expect("kerb");
+            let (from, to) = if what == "kerb" {
+                sim.add(RigidBody::fixed(Shape::cuboid(Vec3::new(8.0, 0.06, 20.0)), Iso::at(Vec3::new(0.0, 0.06, -35.0))).with_friction(0.8)).expect("kerb");
+                (-10.0, -22.0)
             } else {
-                sim.add(RigidBody::fixed(Shape::mesh(cobbles(40.0, 3.0, 0.03, 5).build()), Iso::at(Vec3::new(-1.5, 0.0, -45.0))).with_friction(0.7)).expect("cobbles");
-            }
-            let (mut peak, mut sum, mut n, mut vy0) = (0.0f64, 0.0f64, 0usize, 0.0f64);
-            for _ in 0..(8.0 / DT) as usize {
+                sim.add(RigidBody::fixed(Shape::mesh(cobbles(40.0, 3.0, 0.03, 5).build()), Iso::at(Vec3::new(-1.5, 0.0, -55.0))).with_friction(0.7)).expect("cobbles");
+                (-18.0, -52.0)
+            };
+            launch(&mut sim, body, speed);
+            let (mut up, mut back, mut sum, mut n) = (0.0f64, 0.0f64, 0.0f64, 0usize);
+            for _ in 0..(60.0 / speed / DT) as usize {
                 let now = sim.vehicle(car).expect("car").speed();
                 sim.set_vehicle_input(car, input((speed - now).clamp(0.0, 1.0), 0.0, 0.0, 2));
+                let v0 = sim.state(body).expect("body").linear_velocity;
                 sim.step(DT);
                 let st = sim.state(body).expect("body");
-                let a = (st.linear_velocity.y - vy0) / DT;
-                vy0 = st.linear_velocity.y;
-                if st.center.z < -2.0 {
-                    peak = peak.max(a.abs());
-                    sum += a * a;
+                let a = (st.linear_velocity - v0) / DT;
+                if st.center.z < from && st.center.z > to {
+                    up = up.max(a.y.abs());
+                    back = back.max(a.dot(forward(&st.iso)) * -1.0);
+                    sum += a.y * a.y;
                     n += 1;
                 }
             }
-            row += &format!("  {} at {} m/s: peak {:.1} m/s², RMS {:.2} m/s²", what, speed, peak, sqrt(sum / n.max(1) as f64));
+            if what == "kerb" {
+                row += &format!("  kerb at {} m/s: vertical {:.1}, deceleration {:.1} m/s²", speed, up, back);
+            } else {
+                row += &format!("  cobbles at {} m/s: vertical RMS {:.2} m/s²", speed, sqrt(sum / n.max(1) as f64));
+            }
         }
         // the kerb beside: its face 5 cm outside the left tyres' outer face, the car driving along it
-        let (mut sim, _, car) = parked(car_params(cast), 0.8);
+        let (mut sim, body, car) = parked(car_params(cast), 0.8);
         let face = -TRACK - 0.06 - 0.05;
         let kerb = sim.add(RigidBody::fixed(Shape::cuboid(Vec3::new(2.0, 0.06, 40.0)), Iso::at(Vec3::new(face - 2.0, 0.06, -30.0)))).expect("kerb");
+        launch(&mut sim, body, 3.0);
         let mut touched = 0usize;
         for _ in 0..(6.0 / DT) as usize {
             let now = sim.vehicle(car).expect("car").speed();
@@ -1400,7 +1425,7 @@ pub fn bench(runs: usize) {
             sim.step(DT);
             touched += sim.vehicle(car).expect("car").wheels().iter().filter(|w| w.body == Some(kerb)).count();
         }
-        row += &format!("  kerb 5 cm beside the tyre: touched in {} wheel steps", touched);
+        row += &format!("  kerb 5 cm beside: touched in {} wheel steps", touched);
         out(&format!("{}\n", row));
     }
 }

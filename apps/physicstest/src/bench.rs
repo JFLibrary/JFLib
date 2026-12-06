@@ -30,6 +30,9 @@ pub fn run(runs: usize, part: &str) {
     if part == "all" || part == "vehicles" {
         crate::vehicle::bench(runs);
     }
+    if part == "all" || part == "vehicles" || part == "casts" {
+        crate::vehicle::bench_casts();
+    }
 }
 
 /// the square roots: what lib/physics uses (rtfx::sqrtd: the processor's on x86-64 and ARM64, rt's portable

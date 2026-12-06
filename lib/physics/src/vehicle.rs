@@ -37,7 +37,7 @@ use alloc::vec::Vec;
 pub const MAX_WHEELS: usize = 16;
 
 /// sides of the cylinder a wheel casts (a corner at the bottom, one in front, one behind)
-const CYLINDER_SIDES: usize = 16;
+const CYLINDER_SIDES: usize = 32;
 /// a contact whose normal is flatter than this against the suspension axis (cosine) carries no wheel: a wall
 /// beside it, which the chassis' own shape meets
 const MIN_UP: f64 = 0.1;
