@@ -581,6 +581,19 @@ fn hostile(c: &mut Ctx) {
     let held = ra.bytes();
     ra.expire(41, t0 + 3_300_000);
     c.check(late == Ok(None) && held == 0 && ra.dropped == 1, || format!("hostile: a late piece after the timeout: {:?}, {} bytes held, {} dropped", late, held, ra.dropped));
+    // first pieces of 18 messages at the same time: the 17th pushes out the first, the 18th the second
+    // (the oldest by arrival, also between equal times); the 16th still completes (swap_remove put it
+    // first in the table, and the 18th pushed it out; CodeRabbit on #74)
+    let mut ro = netchan::frag::Reassembly::new(1000);
+    for k in 0..18u16 {
+        let _ = ro.take(100 + 2 * k, &piece(0, 2, &[k as u8; 10]), 100 + 2 * k, t0);
+    }
+    let pushed = ro.dropped;
+    let sixteenth = ro.take(131, &piece(1, 2, &[15u8; 10]), 135, t0);
+    let second = ro.take(103, &piece(1, 2, &[1u8; 10]), 135, t0);
+    c.check(pushed == 2 && sixteenth == Ok(Some((130, alloc::vec![15u8; 20]))) && second == Ok(None), || {
+        format!("hostile: 18 first pieces at one time: {} pushed out, the 16th {:?}, the second {:?}", pushed, sixteenth.as_ref().map(|m| m.as_ref().map(|x| x.0)), second.as_ref().map(|m| m.as_ref().map(|x| x.0)))
+    });
     // third review of #70: a message dropped when its last piece is already behind the window takes
     // no place among the remembered ones; with them full of messages whose pieces can still come,
     // none of those is pushed out, and a late piece of the oldest counts nothing again
@@ -773,7 +786,9 @@ fn stream_rate(c: &mut Ctx) {
         }
         while let Some(e) = cl.poll_event() {
             match e {
-                ClientEvent::Message { data, .. } => got |= data.len() == 20_000,
+                // (any message: the server sends only this one, a shortened one counts too; CodeRabbit
+                // on #72)
+                ClientEvent::Message { .. } => got = true,
                 ClientEvent::Disconnected(r) => gone = Some(r),
                 _ => {}
             }
@@ -785,10 +800,75 @@ fn stream_rate(c: &mut Ctx) {
     c.check(seq.is_some() && gone == Some(Reason::RateLimit) && !got && !delivered, || format!("stream: 21 pieces to a client of 5 packets a second: it ended {:?}, the server saw Delivered {}, the client got the message {}", gone, delivered, got));
 }
 
+/// end to end over a stream, server to client: the first piece, then 1.1 s with nothing, then the
+/// rest; the client gets the message whole and the server sees it Delivered (the other way the hostile
+/// tests send pieces 1.1 s apart; CodeRabbit on #72)
+fn stream_pause(c: &mut Ctx) {
+    let mut server = ServerCore::new(ServerConfig { max_stream_payload: 1000, ..generous(server_cfg()) }, [96; 32], 0);
+    let mut cl = ClientCore::new(generous_client(client_cfg()), [95; 32], true);
+    let mut now = 1_000_000u64;
+    server.stream_open(7, Some(client_addr(0)), now);
+    cl.start(now);
+    let (mut sid, mut seq, mut delivered, mut got, mut gone, mut held) = (None, None, false, None, None, Vec::new());
+    let (mut hold_from, mut released) = (None, false);
+    for _ in 0..6000u32 {
+        now += 500;
+        while let Some(b) = cl.take_out() {
+            server.stream_message(7, &b, now);
+        }
+        while let Some(o) = server.take_out() {
+            if let Out::Send(Route::Stream(7), b) = o {
+                // (the first piece goes, everything after it waits 1.1 s: the stream keeps the order)
+                let first_piece = b.first().is_some_and(|k| k & 0x0f == packet::KIND_FRAGMENT) && b.get(packet::DATA_HEADER) == Some(&0);
+                if hold_from.is_some() && !released {
+                    held.push(b);
+                } else {
+                    if first_piece {
+                        hold_from = Some(now);
+                    }
+                    cl.packet(&b, now);
+                }
+            }
+        }
+        if hold_from.is_some_and(|t| !released && now >= t + 1_100_000) {
+            released = true;
+            for b in held.drain(..) {
+                cl.packet(&b, now);
+            }
+        }
+        server.tick(now);
+        cl.tick(now);
+        while let Some(e) = server.poll_event() {
+            match e {
+                ServerEvent::Connected { id, .. } => sid = Some(id),
+                ServerEvent::Delivered { seq: s, .. } => delivered |= Some(s) == seq,
+                _ => {}
+            }
+        }
+        while let Some(e) = cl.poll_event() {
+            match e {
+                ClientEvent::Message { data, .. } => got = Some(data),
+                ClientEvent::Disconnected(r) => gone = Some(r),
+                _ => {}
+            }
+        }
+        if let (Some(id), None) = (sid, seq) {
+            seq = server.send(id, &body(2, 3000), now).ok();
+        }
+        if delivered && got.is_some() {
+            break;
+        }
+    }
+    c.check(seq.is_some() && released && got.as_deref() == Some(&body(2, 3000)[..]) && delivered && gone.is_none(), || {
+        format!("stream: pieces to a client after 1.1 s: sent {:?}, held back {}, whole {}, Delivered {}, ended {:?}", seq, released, got.is_some(), delivered, gone)
+    });
+}
+
 pub fn run(quick: bool) -> Ctx {
     let mut c = Ctx::new("frag", quick);
     defaults(&mut c);
     stream_rate(&mut c);
+    stream_pause(&mut c);
     let n = c.n(1500).max(200);
     exchange(&mut c, "clear", 1, CLEAR, n, 10_000, 55);
     let rough = Weather { loss: 0.2, dup: 0.1, reorder: 0.2, extra_us: 30_000, delay_us: 20_000, jitter_us: 5_000 };

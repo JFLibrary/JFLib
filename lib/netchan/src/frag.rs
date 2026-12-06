@@ -159,7 +159,9 @@ impl Reassembly {
     }
 
     fn remove(&mut self, i: usize, latest: u16, now: u64) {
-        let p = self.partial.swap_remove(i);
+        // (remove, not swap_remove: the table keeps the order of arrival, which decides between equal
+        // times; swap_remove put the newest first and pushed it out next; CodeRabbit on #74)
+        let p = self.partial.remove(i);
         self.bytes -= p.size;
         self.forget(p.first, p.count, latest, now);
     }
@@ -284,7 +286,7 @@ impl Reassembly {
         if p.pieces.len() < count as usize {
             return Ok(None);
         }
-        let mut p = self.partial.swap_remove(i);
+        let mut p = self.partial.remove(i);
         self.bytes -= p.size;
         p.pieces.sort_unstable_by_key(|(k, _)| *k);
         let mut msg = Vec::with_capacity(p.size);

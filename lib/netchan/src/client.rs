@@ -207,7 +207,9 @@ impl Client {
     /// or over max_unreliable() (ClientConfig::max_unreliable, 255 pieces, over a WebSocket what an
     /// empty queue takes, endpoint::CONTROL_ROOM left free): it can never go.  Backlog: the WebSocket
     /// has bytes waiting and the message does not fit beside them, nothing was sent; it fits an empty
-    /// queue, send it again later.
+    /// queue, send it again later.  In the browser no Backlog comes: the page's WebSocket buffers what
+    /// it is given and does not say how much waits (unsent() is 0 there), so an app that sends faster
+    /// than the link carries fills the browser's memory.
     /// NotConnected before Connected (nothing else checked: the limits come with the connection)
     /// and after the end, also when the WebSocket has closed and poll has not reported it yet
     pub fn send(&mut self, payload: &[u8]) -> Result<u16, Error> {

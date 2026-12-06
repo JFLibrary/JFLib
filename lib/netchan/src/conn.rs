@@ -126,9 +126,9 @@ pub struct Stats {
     /// sealed packets with this connection's token whose tag did not check (forged or damaged;
     /// nothing else was done with them)
     pub forged: u64,
-    /// bytes of DATA packets sent (headers included)
+    /// bytes of numbered packets sent: DATA, RELIABLE and FRAGMENT (headers and seal included)
     pub bytes_sent: u64,
-    /// bytes of DATA packets taken in (headers included)
+    /// bytes of numbered packets taken in: DATA, RELIABLE and FRAGMENT (headers and seal included)
     pub bytes_received: u64,
     /// chunks of the reliable channel sent again (UDP: lost, or no ack within the timeout)
     pub resent: u64,
@@ -403,6 +403,12 @@ impl Conn {
         self.sent_pn = pn.wrapping_add(1);
         let seq = self.next_seq;
         self.next_seq = seq.wrapping_add(1);
+        // (the oldest number the congestion control may still have in flight stays within a window of
+        // the next: a full turn of the numbers without an ack or a tick made the two equal, and the
+        // look for losses found nothing; CodeRabbit on #74)
+        if self.next_seq.wrapping_sub(self.cc_oldest) as usize > WINDOW {
+            self.cc_oldest = self.next_seq.wrapping_sub(WINDOW as u16);
+        }
         (pn, seq)
     }
 
@@ -584,7 +590,9 @@ impl Conn {
             let j = s as usize % WINDOW;
             c.sent_seq[j] == s && c.sent_acked[j]
         };
-        lost.retain(|&(s, t)| (next.wrapping_sub(s) as usize) < WINDOW && t > since && !acked(self, s));
+        // (the oldest slot too, a window behind next_seq: written again only with next_seq; CodeRabbit on
+        // #74)
+        lost.retain(|&(s, t)| (next.wrapping_sub(s) as usize) <= WINDOW && self.sent_seq[s as usize % WINDOW] == s && t > since && !acked(self, s));
         // (oldest first: the farthest behind next_seq)
         lost.sort_unstable_by_key(|&(s, _)| core::cmp::Reverse(next.wrapping_sub(s)));
         let pc = (3.0 * (self.srtt_us + (4.0 * self.rttvar_us).max(1000.0) + ACK_DELAY_US as f64)) as u64;
@@ -916,6 +924,10 @@ impl Conn {
         if self.sent_state[k] == WAITING {
             self.sent_state[k] = DONE;
             self.decide(k, true, now);
+        } else {
+            // (an ack after the decision: no event, its bytes have left the flight, but the packet
+            // arrived and bounds a period of persistent congestion; CodeRabbit on #72 and #74)
+            self.sent_acked[k] = true;
         }
     }
 

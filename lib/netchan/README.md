@@ -157,7 +157,8 @@ if let Some(c) = client.congestion() {
 ```
 
 `congestion_limits_send: true` in the config makes `send` refuse a message that would go past the
-window (`Error::Congested`); `congestion: false` keeps the fixed pace of `reliable_bytes_per_s`
+window (`Error::Congested`), except when nothing is in flight: then a message larger than the window
+still goes, all its pieces at once, so that it is not held back for good; `congestion: false` keeps the fixed pace of `reliable_bytes_per_s`
 alone, for a link that is known. Over a WebSocket TCP does all of it.
 
 ## Players meeting through their NATs

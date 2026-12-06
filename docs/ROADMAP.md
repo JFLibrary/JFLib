@@ -2944,7 +2944,7 @@ Crates, die einer JF-App folgen:
   beim Empfänger, ein `Delivered` oder `Lost` je Nachricht unter der Nummer des ersten Stücks (endet die Verbindung vorher,
   keines von beiden); beim Empfänger höchstens
   16 Nachrichten im Bau, 4 × `max_unreliable` Bytes und über UDP 1 s, eine zu große ganz verworfen, kaputte Köpfe getrennt. DATA
-  blieb gleich (`netsum` unverändert). Geprüft in `nettest --test frag` (168 Prüfungen: ein Hauptbuch je Nachricht gegen
+  blieb gleich (`netsum` unverändert). Geprüft in `nettest --test frag` (170 Prüfungen: ein Hauptbuch je Nachricht gegen
   Verlust, Duplikate und Umordnung, ganze Nachrichten gegen (1 − p)^n, die Grenzen, Fluten erster Stücke, Speicher,
   Zeitlimit, kaputte Köpfe), über echte Sockets (`udp`: 40 Nachrichten bis 64 KiB hin und zurück) und im Fuzzing.
   Seit U28b (2026-12-05) eine Staukontrolle über UDP ([`netchan/src/cc.rs`](../lib/netchan/src/cc.rs),
@@ -2952,7 +2952,7 @@ Crates, die einer JF-App folgen:
   oder 9/8 der Umlaufzeit (das `Lost` der App blieb), Fast Retransmit, der zuverlässige Teilkanal im Fenster und unter
   `reliable_bytes_per_s`, mindestens mit der Hälfte des Fensters; `send` nur beratend (`congestion()`, auf Wunsch
   `Error::Congested`); bei vollem Fenster höchstens zwei Proben je Zeitgrenze, anhaltender Stau nach RFC 9002 §7.6.
-  DATA blieb gleich (`netsum` unverändert). Geprüft in `nettest --test cc` (53 Prüfungen) an einem
+  DATA blieb gleich (`netsum` unverändert). Geprüft in `nettest --test cc` (58 Prüfungen) an einem
   simulierten Engpass gegen ein TCP Reno aus dem Lehrbuch: Leitung voll, auf 64 kB/s 2,7 % statt 56 % Verlust, neben TCP
   Verhältnis 1,05, 0,70 und 0,55 auf drei Leitungen, zwei Flüsse Jain 1,0, Wechsel der Rate, 1 % Verlust wie TCP, die Grenzen des Servers,
   Spielverkehr. Seit U28c (2026-12-05) NAT-Traversal ([`netchan/src/rendezvous.rs`](../lib/netchan/src/rendezvous.rs),
