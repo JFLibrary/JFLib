@@ -85692,7 +85692,7 @@ CONTROL_MAX: usize = 1024
 
 ### `netchan/src/rendezvous.rs`
 
-Source: [`lib/netchan/src/rendezvous.rs`](../lib/netchan/src/rendezvous.rs)
+Source: [`lib/netchan/src/rendezvous.rs`](../../../lib/netchan/src/rendezvous.rs)
 
 ```text
 rendezvous -- NAT traversal (docs/TRANSPORT.md "NAT-Traversal"), without I/O: a netchan server as
@@ -85958,7 +85958,7 @@ by the receive window of conn.rs.
 
 ### `netchan/src/host.rs`
 
-Source: [`lib/netchan/src/host.rs`](../lib/netchan/src/host.rs)
+Source: [`lib/netchan/src/host.rs`](../../../lib/netchan/src/host.rs)
 
 ```text
 host -- one UDP socket that accepts and connects (U28c, docs/TRANSPORT.md "NAT-Traversal"):
