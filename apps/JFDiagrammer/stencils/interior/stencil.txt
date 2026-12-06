@@ -1,0 +1,13 @@
+# Erzeugt von stencils/make_furnishing.py (JD46) -- nicht von Hand ändern.
+# Innen (SH-188, JD46): Draufsichten, maßstäblich (Masterseiten 1:50).  Erzeugt von make_furnishing.py.
+# Die ersten vier sind die Schnell-Shapes, danach FEATURES.md in ihrer Reihenfolge.
+stencil: Interior
+file: interior
+name.de: Innen
+name.en: Interior
+name.es: Interior
+name.it: Interni
+name.fr: Intérieur
+category: furnishing
+masters: bathtub, toilet, vanity, kitchen_sink_2, floor_lamp
+quick: 4

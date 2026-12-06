@@ -1,0 +1,97 @@
+# Erzeugt von stencils/make_furnishing.py (JD46) -- nicht von Hand ändern.
+# Kopierer (SH-169): Gehäuse mit Loch für das Bedienfeld, hinten der Vorlageneinzug, links die Ablage, je eine Fuge.
+master: Copier
+name.de: Kopierer
+name.en: Copier
+name.es: Fotocopiadora
+name.it: Fotocopiatrice
+name.fr: Photocopieur
+prompt.de: Multifunktionskopierer in Draufsicht, maßstäblich: Gehäuse, Vorlageneinzug hinten, Bedienfeld vorn rechts, Ablage links.
+prompt.en: Multifunction copier in top view, to scale: housing, document feeder behind, control panel front right, output tray on the left.
+prompt.es: Fotocopiadora multifunción en planta, a escala: carcasa, alimentador detrás, panel delante a la derecha, bandeja a la izquierda.
+prompt.it: Fotocopiatrice multifunzione in pianta, in scala: corpo, alimentatore dietro, pannello davanti a destra, vassoio a sinistra.
+prompt.fr: Photocopieur multifonction vu de dessus, à l'échelle : boîtier, chargeur derrière, panneau devant à droite, bac à gauche.
+keywords.de: Kopierer, Kopiergerät, Multifunktionsgerät, Drucker, Scanner, Büro
+keywords.en: copier, photocopier, multifunction printer, MFP, office
+keywords.es: fotocopiadora, copiadora, multifunción, oficina
+keywords.it: fotocopiatrice, copiatrice, multifunzione, ufficio
+keywords.fr: photocopieur, copieur, multifonction, bureau
+scale: 1:50
+
+[Shape]
+Width = SETATREF(Prop.Width)
+Height = SETATREF(Prop.Depth)
+
+[User]
+# Fuge zwischen Flächen, 1 mm auf dem Papier, höchstens 8 % der kleineren Seite
+J: Value = MIN(1 mm*ThePage!DrawingScale/ThePage!PageScale,MIN(Width,Height)*0.08)
+   Value.us = MIN(0.04 in*ThePage!DrawingScale/ThePage!PageScale,MIN(Width,Height)*0.08)
+
+[Property]
+Width: Type = 2
+       Label.de = "Breite"
+       Label.en = "Width"
+       Label.es = "Anchura"
+       Label.it = "Larghezza"
+       Label.fr = "Largeur"
+       Prompt.de = "Breite (quer zur Vorderseite)"
+       Prompt.en = "Width (along the front)"
+       Prompt.es = "Anchura (a lo largo del frente)"
+       Prompt.it = "Larghezza (lungo il fronte)"
+       Prompt.fr = "Largeur (le long de la façade)"
+       Format = "0 u"
+       Format.us = "0.# u"
+       Value = 1000 mm
+       Value.us = 39.37008 in
+Depth: Type = 2
+       Label.de = "Tiefe"
+       Label.en = "Depth"
+       Label.es = "Profundidad"
+       Label.it = "Profondità"
+       Label.fr = "Profondeur"
+       Prompt.de = "Tiefe (von vorn nach hinten)"
+       Prompt.en = "Depth (from front to back)"
+       Prompt.es = "Profundidad (de delante hacia atrás)"
+       Prompt.it = "Profondità (dal fronte al retro)"
+       Prompt.fr = "Profondeur (de l'avant vers l'arrière)"
+       Format = "0 u"
+       Format.us = "0.# u"
+       Value = 700 mm
+       Value.us = 27.55906 in
+
+# Gehäuse mit Loch für das Bedienfeld
+[Geometry]
+MoveTo  X = Width*0.3+User.J*0.5; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height*0.67143-User.J*0.5
+LineTo  X = Width*0.3+User.J*0.5; Y = Height*0.67143-User.J*0.5
+LineTo  X = Width*0.3+User.J*0.5; Y = 0
+MoveTo  X = Width*0.78; Y = Height*0.04286
+LineTo  X = Width*0.97; Y = Height*0.04286
+LineTo  X = Width*0.97; Y = Height*0.21429
+LineTo  X = Width*0.78; Y = Height*0.21429
+LineTo  X = Width*0.78; Y = Height*0.04286
+
+# Bedienfeld
+[Geometry]
+MoveTo  X = Width*0.78+User.J; Y = Height*0.04286+User.J
+LineTo  X = Width*0.97-User.J; Y = Height*0.04286+User.J
+LineTo  X = Width*0.97-User.J; Y = Height*0.21429-User.J
+LineTo  X = Width*0.78+User.J; Y = Height*0.21429-User.J
+LineTo  X = Width*0.78+User.J; Y = Height*0.04286+User.J
+
+# Vorlageneinzug
+[Geometry]
+MoveTo  X = Width*0.3+User.J*0.5; Y = Height*0.67143+User.J*0.5
+LineTo  X = Width; Y = Height*0.67143+User.J*0.5
+LineTo  X = Width; Y = Height
+LineTo  X = Width*0.3+User.J*0.5; Y = Height
+LineTo  X = Width*0.3+User.J*0.5; Y = Height*0.67143+User.J*0.5
+
+# Ablage
+[Geometry]
+MoveTo  X = 0; Y = Height*0.21429
+LineTo  X = Width*0.3-User.J*0.5; Y = Height*0.21429
+LineTo  X = Width*0.3-User.J*0.5; Y = Height*0.68571
+LineTo  X = 0; Y = Height*0.68571
+LineTo  X = 0; Y = Height*0.21429

@@ -1,0 +1,62 @@
+# Erzeugt von stencils/make_furnishing.py (JD46) -- nicht von Hand ändern.
+# Gehende Frau (SH-173): Schultern, Kopf (länger nach hinten), ein Arm vorn, einer hinten.
+master: Walking woman
+name.de: Gehende Frau
+name.en: Walking woman
+name.es: Mujer caminando
+name.it: Donna che cammina
+name.fr: Femme qui marche
+prompt.de: Frau von oben im Gehen, ein Arm vorn, einer hinten; maßstäblich.
+prompt.en: Woman from above, walking, one arm forward, one back; to scale.
+prompt.es: Mujer vista desde arriba, caminando, un brazo delante y otro detrás; a escala.
+prompt.it: Donna vista dall'alto mentre cammina, un braccio avanti e uno indietro; in scala.
+prompt.fr: Femme vue de dessus en marche, un bras devant, un derrière ; à l'échelle.
+keywords.de: Gehende Frau, Frau, Person, Mensch, gehen, Verkehrsweg
+keywords.en: walking woman, woman, person, people, walking, circulation
+keywords.es: mujer caminando, mujer, persona, circulación
+keywords.it: donna che cammina, donna, persona, percorso
+keywords.fr: femme qui marche, femme, personne, circulation
+scale: 1:50
+
+[Shape]
+Width = 600 mm
+Width.us = 23.62205 in
+Height = 600 mm
+Height.us = 23.62205 in
+
+[User]
+# Fuge zwischen Flächen, 1 mm auf dem Papier, höchstens 3 % der kleineren Seite
+J: Value = MIN(1 mm*ThePage!DrawingScale/ThePage!PageScale,MIN(Width,Height)*0.03)
+   Value.us = MIN(0.04 in*ThePage!DrawingScale/ThePage!PageScale,MIN(Width,Height)*0.03)
+
+# Schultern mit Loch für den Kopf
+[Geometry]
+MoveTo  X = Width*0.13333; Y = Height*0.38333
+LineTo  X = Width*0.26667; Y = Height*0.26667
+LineTo  X = Width*0.73333; Y = Height*0.26667
+LineTo  X = Width*0.86667; Y = Height*0.38333
+LineTo  X = Width*0.86667; Y = Height*0.61667
+LineTo  X = Width*0.73333; Y = Height*0.73333
+LineTo  X = Width*0.26667; Y = Height*0.73333
+LineTo  X = Width*0.13333; Y = Height*0.61667
+LineTo  X = Width*0.13333; Y = Height*0.38333
+Ellipse  X = Width*0.5; Y = Height*0.52; A = Width*0.5+Width*0.14167+User.J; B = Height*0.52; C = Width*0.5; D = Height*0.52+Height*0.18+User.J
+
+# Kopf (Frau: länger nach hinten, die Haare zusammengebunden)
+[Geometry]
+Ellipse  X = Width*0.5; Y = Height*0.52; A = Width*0.5+Width*0.14167; B = Height*0.52; C = Width*0.5; D = Height*0.52+Height*0.18
+
+# Arme
+[Geometry]
+MoveTo  X = Width*0.15833; Y = Height*0.26667-User.J
+LineTo  X = Width*0.3; Y = Height*0.26667-User.J
+LineTo  X = Width*0.25; Y = Height*0.01667
+LineTo  X = Width*0.11667; Y = Height*0.03333
+LineTo  X = Width*0.15833; Y = Height*0.26667-User.J
+
+[Geometry]
+MoveTo  X = Width*0.7; Y = Height*0.73333+User.J
+LineTo  X = Width*0.84167; Y = Height*0.73333+User.J
+LineTo  X = Width*0.88333; Y = Height*0.98333
+LineTo  X = Width*0.75; Y = Height
+LineTo  X = Width*0.7; Y = Height*0.73333+User.J

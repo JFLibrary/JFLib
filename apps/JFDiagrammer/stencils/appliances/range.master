@@ -1,0 +1,93 @@
+# Erzeugt von stencils/make_furnishing.py (JD46) -- nicht von Hand ändern.
+# Herdzeile (SH-182): Kochfeld mit vier runden Löchern, darin die Kochzonen (eine Fuge), vorn die Blende.
+master: Range
+name.de: Herdzeile
+name.en: Range
+name.es: Cocina
+name.it: Cucina
+name.fr: Cuisinière
+prompt.de: Standherd mit vier Kochzonen in Draufsicht, maßstäblich; vorn die Bedienblende.
+prompt.en: Free-standing cooker with four hobs in top view, to scale; the control panel in front.
+prompt.es: Cocina independiente con cuatro zonas en planta, a escala; delante el panel de mandos.
+prompt.it: Cucina a libera installazione con quattro zone in pianta, in scala; davanti il pannello comandi.
+prompt.fr: Cuisinière avec quatre foyers vue de dessus, à l'échelle ; devant le bandeau de commande.
+keywords.de: Herd, Herdzeile, Kochfeld, Backofen, Küche, Haushaltsgerät
+keywords.en: range, cooker, stove, hob, oven, kitchen
+keywords.es: cocina, fogón, placa, horno, cocina
+keywords.it: cucina, piano cottura, forno, cucina
+keywords.fr: cuisinière, plaque de cuisson, four, cuisine
+scale: 1:50
+
+[Shape]
+Width = SETATREF(Prop.Width)
+Height = SETATREF(Prop.Depth)
+
+[User]
+# Fuge zwischen Flächen, 1 mm auf dem Papier, höchstens 8 % der kleineren Seite
+J: Value = MIN(1 mm*ThePage!DrawingScale/ThePage!PageScale,MIN(Width,Height)*0.08)
+   Value.us = MIN(0.04 in*ThePage!DrawingScale/ThePage!PageScale,MIN(Width,Height)*0.08)
+
+[Property]
+Width: Type = 2
+       Label.de = "Breite"
+       Label.en = "Width"
+       Label.es = "Anchura"
+       Label.it = "Larghezza"
+       Label.fr = "Largeur"
+       Prompt.de = "Breite (quer zur Vorderseite)"
+       Prompt.en = "Width (along the front)"
+       Prompt.es = "Anchura (a lo largo del frente)"
+       Prompt.it = "Larghezza (lungo il fronte)"
+       Prompt.fr = "Largeur (le long de la façade)"
+       Format = "0 u"
+       Format.us = "0.# u"
+       Value = 600 mm
+       Value.us = 23.62205 in
+Depth: Type = 2
+       Label.de = "Tiefe"
+       Label.en = "Depth"
+       Label.es = "Profundidad"
+       Label.it = "Profondità"
+       Label.fr = "Profondeur"
+       Prompt.de = "Tiefe (von vorn nach hinten)"
+       Prompt.en = "Depth (from front to back)"
+       Prompt.es = "Profundidad (de delante hacia atrás)"
+       Prompt.it = "Profondità (dal fronte al retro)"
+       Prompt.fr = "Profondeur (de l'avant vers l'arrière)"
+       Format = "0 u"
+       Format.us = "0.# u"
+       Value = 600 mm
+       Value.us = 23.62205 in
+
+# Kochfeld
+[Geometry]
+MoveTo  X = 0; Y = Height*0.1+User.J*0.5
+LineTo  X = Width; Y = Height*0.1+User.J*0.5
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = Height*0.1+User.J*0.5
+Ellipse  X = Width*0.26667; Y = Height*0.36667; A = Width*0.26667+Width*0.14167+User.J; B = Height*0.36667; C = Width*0.26667; D = Height*0.36667+Height*0.14167+User.J
+Ellipse  X = Width*0.73333; Y = Height*0.36667; A = Width*0.73333+Width*0.14167+User.J; B = Height*0.36667; C = Width*0.73333; D = Height*0.36667+Height*0.14167+User.J
+Ellipse  X = Width*0.26667; Y = Height*0.75; A = Width*0.26667+Width*0.11667+User.J; B = Height*0.75; C = Width*0.26667; D = Height*0.75+Height*0.11667+User.J
+Ellipse  X = Width*0.73333; Y = Height*0.75; A = Width*0.73333+Width*0.16667+User.J; B = Height*0.75; C = Width*0.73333; D = Height*0.75+Height*0.16667+User.J
+
+# Kochzonen
+[Geometry]
+Ellipse  X = Width*0.26667; Y = Height*0.36667; A = Width*0.26667+Width*0.14167; B = Height*0.36667; C = Width*0.26667; D = Height*0.36667+Height*0.14167
+
+[Geometry]
+Ellipse  X = Width*0.73333; Y = Height*0.36667; A = Width*0.73333+Width*0.14167; B = Height*0.36667; C = Width*0.73333; D = Height*0.36667+Height*0.14167
+
+[Geometry]
+Ellipse  X = Width*0.26667; Y = Height*0.75; A = Width*0.26667+Width*0.11667; B = Height*0.75; C = Width*0.26667; D = Height*0.75+Height*0.11667
+
+[Geometry]
+Ellipse  X = Width*0.73333; Y = Height*0.75; A = Width*0.73333+Width*0.16667; B = Height*0.75; C = Width*0.73333; D = Height*0.75+Height*0.16667
+
+# Bedienblende
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height*0.1-User.J*0.5
+LineTo  X = 0; Y = Height*0.1-User.J*0.5
+LineTo  X = 0; Y = 0

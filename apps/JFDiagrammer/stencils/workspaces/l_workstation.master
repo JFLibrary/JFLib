@@ -1,0 +1,86 @@
+# Erzeugt von stencils/make_furnishing.py (JD46) -- nicht von Hand ändern.
+# L-förmiger Arbeitsplatz (SH-161): Stellwände hinten und links (60 mm), darin der Winkeltisch (80 cm tief hinten,
+# 70 cm links), je eine Fuge.
+master: L-shaped workstation
+name.de: L-förmiger Arbeitsplatz
+name.en: L-shaped workstation
+name.es: Puesto de trabajo en L
+name.it: Postazione a L
+name.fr: Poste de travail en L
+prompt.de: Arbeitsplatz mit Winkeltisch und Stellwänden hinten und links in Draufsicht, maßstäblich; die Größe steht in den Shape-Daten.
+prompt.en: Workstation with an L-shaped desk and panels behind and on the left in top view, to scale; the size is in the shape data.
+prompt.es: Puesto de trabajo con mesa en L y paneles detrás y a la izquierda en planta, a escala; el tamaño está en los datos de la forma.
+prompt.it: Postazione con scrivania a L e pannelli dietro e a sinistra in pianta, in scala; le dimensioni sono nei dati della forma.
+prompt.fr: Poste de travail avec bureau en L et cloisons derrière et à gauche vu de dessus, à l'échelle ; la taille est dans les données de la forme.
+keywords.de: L-förmiger Arbeitsplatz, Arbeitsplatz, Winkeltisch, Stellwand, Büro
+keywords.en: L-shaped workstation, workstation, L desk, panel, office
+keywords.es: puesto de trabajo en L, mesa en L, panel, oficina
+keywords.it: postazione a L, scrivania a L, pannello, ufficio
+keywords.fr: poste de travail en L, bureau en L, cloison, bureau
+scale: 1:50
+
+[Shape]
+Width = SETATREF(Prop.Width)
+Height = SETATREF(Prop.Depth)
+
+[User]
+# Fuge zwischen Flächen, 1 mm auf dem Papier, höchstens 8 % der kleineren Seite
+J: Value = MIN(1 mm*ThePage!DrawingScale/ThePage!PageScale,MIN(Width,Height)*0.08)
+   Value.us = MIN(0.04 in*ThePage!DrawingScale/ThePage!PageScale,MIN(Width,Height)*0.08)
+
+[Property]
+Width: Type = 2
+       Label.de = "Breite"
+       Label.en = "Width"
+       Label.es = "Anchura"
+       Label.it = "Larghezza"
+       Label.fr = "Largeur"
+       Prompt.de = "Breite (quer zur Vorderseite)"
+       Prompt.en = "Width (along the front)"
+       Prompt.es = "Anchura (a lo largo del frente)"
+       Prompt.it = "Larghezza (lungo il fronte)"
+       Prompt.fr = "Largeur (le long de la façade)"
+       Format = "0 u"
+       Format.us = "0.# u"
+       Value = 1700 mm
+       Value.us = 66.92913 in
+Depth: Type = 2
+       Label.de = "Tiefe"
+       Label.en = "Depth"
+       Label.es = "Profundidad"
+       Label.it = "Profondità"
+       Label.fr = "Profondeur"
+       Prompt.de = "Tiefe (von vorn nach hinten)"
+       Prompt.en = "Depth (from front to back)"
+       Prompt.es = "Profundidad (de delante hacia atrás)"
+       Prompt.it = "Profondità (dal fronte al retro)"
+       Prompt.fr = "Profondeur (de l'avant vers l'arrière)"
+       Format = "0 u"
+       Format.us = "0.# u"
+       Value = 1600 mm
+       Value.us = 62.99213 in
+
+# Stellwände
+[Geometry]
+MoveTo  X = 0; Y = Height*0.9625+User.J*0.5
+LineTo  X = Width; Y = Height*0.9625+User.J*0.5
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = Height*0.9625+User.J*0.5
+
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width*0.03529; Y = 0
+LineTo  X = Width*0.03529; Y = Height*0.9625-User.J*0.5
+LineTo  X = 0; Y = Height*0.9625-User.J*0.5
+LineTo  X = 0; Y = 0
+
+# Winkeltisch
+[Geometry]
+MoveTo  X = Width*0.03529+User.J; Y = 0
+LineTo  X = Width*0.44706; Y = 0
+LineTo  X = Width*0.44706; Y = Height*0.4625
+LineTo  X = Width; Y = Height*0.4625
+LineTo  X = Width; Y = Height*0.9625-User.J
+LineTo  X = Width*0.03529+User.J; Y = Height*0.9625-User.J
+LineTo  X = Width*0.03529+User.J; Y = 0

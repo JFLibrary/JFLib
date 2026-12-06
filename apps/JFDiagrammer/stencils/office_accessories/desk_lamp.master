@@ -1,0 +1,54 @@
+# Erzeugt von stencils/make_furnishing.py (JD46) -- nicht von Hand ändern.
+# Schreibtischlampe (SH-173): Fuß links, Arm, Schirm rechts, je eine Fuge.
+master: Desk lamp
+name.de: Schreibtischlampe
+name.en: Desk lamp
+name.es: Lámpara de escritorio
+name.it: Lampada da scrivania
+name.fr: Lampe de bureau
+prompt.de: Gelenkleuchte in Draufsicht, maßstäblich: Fuß, Arm und Schirm.
+prompt.en: Desk lamp with an arm in top view, to scale: base, arm and shade.
+prompt.es: Lámpara de escritorio articulada en planta, a escala: pie, brazo y pantalla.
+prompt.it: Lampada da scrivania snodata in pianta, in scala: base, braccio e paralume.
+prompt.fr: Lampe de bureau articulée vue de dessus, à l'échelle : pied, bras et abat-jour.
+keywords.de: Schreibtischlampe, Leuchte, Lampe, Gelenkleuchte, Büro
+keywords.en: desk lamp, lamp, light, task light, office
+keywords.es: lámpara de escritorio, lámpara, luz, oficina
+keywords.it: lampada da scrivania, lampada, luce, ufficio
+keywords.fr: lampe de bureau, lampe, lumière, bureau
+scale: 1:50
+
+[Shape]
+Width = 520 mm
+Width.us = 20.47244 in
+Height = 180 mm
+Height.us = 7.08661 in
+
+[User]
+# Fuge zwischen Flächen, 1 mm auf dem Papier, höchstens 8 % der kleineren Seite
+J: Value = MIN(1 mm*ThePage!DrawingScale/ThePage!PageScale,MIN(Width,Height)*0.08)
+   Value.us = MIN(0.04 in*ThePage!DrawingScale/ThePage!PageScale,MIN(Width,Height)*0.08)
+
+# Fuß
+[Geometry]
+MoveTo  X = 0; Y = Height*0.08333
+LineTo  X = Width*0.28846; Y = Height*0.08333
+LineTo  X = Width*0.28846; Y = Height*0.91667
+LineTo  X = 0; Y = Height*0.91667
+LineTo  X = 0; Y = Height*0.08333
+
+# Arm
+[Geometry]
+MoveTo  X = Width*0.28846+User.J; Y = Height*0.43333
+LineTo  X = Width*0.71154-User.J; Y = Height*0.43333
+LineTo  X = Width*0.71154-User.J; Y = Height*0.56667
+LineTo  X = Width*0.28846+User.J; Y = Height*0.56667
+LineTo  X = Width*0.28846+User.J; Y = Height*0.43333
+
+# Schirm
+[Geometry]
+MoveTo  X = Width*0.71154; Y = Height*0.27778
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = Width*0.71154; Y = Height*0.72222
+LineTo  X = Width*0.71154; Y = Height*0.27778

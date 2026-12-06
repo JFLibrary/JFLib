@@ -1,0 +1,102 @@
+# Erzeugt von stencils/make_furnishing.py (JD46) -- nicht von Hand ändern.
+# Notebook (SH-169): Bildschirm hinten, Unterteil mit Löchern für Tastatur und Touchpad, darin die Felder, je eine Fuge.
+master: Notebook
+name.de: Notebook
+name.en: Notebook
+name.es: Portátil
+name.it: Notebook
+name.fr: Ordinateur portable
+prompt.de: Aufgeklapptes Notebook in Draufsicht, maßstäblich: hinten der Bildschirm, vorn Tastatur und Touchpad.
+prompt.en: Open notebook in top view, to scale: the screen behind, keyboard and touchpad in front.
+prompt.es: Portátil abierto en planta, a escala: la pantalla detrás, teclado y panel táctil delante.
+prompt.it: Notebook aperto in pianta, in scala: lo schermo dietro, tastiera e touchpad davanti.
+prompt.fr: Ordinateur portable ouvert vu de dessus, à l'échelle : l'écran derrière, clavier et pavé tactile devant.
+keywords.de: Notebook, Laptop, Klapprechner, Computer, Büro
+keywords.en: notebook, laptop, portable computer, computer, office
+keywords.es: portátil, ordenador portátil, laptop, oficina
+keywords.it: notebook, portatile, laptop, ufficio
+keywords.fr: ordinateur portable, portable, laptop, bureau
+scale: 1:50
+
+[Shape]
+Width = SETATREF(Prop.Width)
+Height = SETATREF(Prop.Depth)
+
+[User]
+# Fuge zwischen Flächen, 1 mm auf dem Papier, höchstens 8 % der kleineren Seite
+J: Value = MIN(1 mm*ThePage!DrawingScale/ThePage!PageScale,MIN(Width,Height)*0.08)
+   Value.us = MIN(0.04 in*ThePage!DrawingScale/ThePage!PageScale,MIN(Width,Height)*0.08)
+
+[Property]
+Width: Type = 2
+       Label.de = "Breite"
+       Label.en = "Width"
+       Label.es = "Anchura"
+       Label.it = "Larghezza"
+       Label.fr = "Largeur"
+       Prompt.de = "Breite (quer zur Vorderseite)"
+       Prompt.en = "Width (along the front)"
+       Prompt.es = "Anchura (a lo largo del frente)"
+       Prompt.it = "Larghezza (lungo il fronte)"
+       Prompt.fr = "Largeur (le long de la façade)"
+       Format = "0 u"
+       Format.us = "0.# u"
+       Value = 340 mm
+       Value.us = 13.38583 in
+Depth: Type = 2
+       Label.de = "Tiefe"
+       Label.en = "Depth"
+       Label.es = "Profundidad"
+       Label.it = "Profondità"
+       Label.fr = "Profondeur"
+       Prompt.de = "Tiefe (von vorn nach hinten)"
+       Prompt.en = "Depth (from front to back)"
+       Prompt.es = "Profundidad (de delante hacia atrás)"
+       Prompt.it = "Profondità (dal fronte al retro)"
+       Prompt.fr = "Profondeur (de l'avant vers l'arrière)"
+       Format = "0 u"
+       Format.us = "0.# u"
+       Value = 260 mm
+       Value.us = 10.23622 in
+
+# Bildschirm
+[Geometry]
+MoveTo  X = 0; Y = Height*0.86538+User.J*0.5
+LineTo  X = Width; Y = Height*0.86538+User.J*0.5
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = Height*0.86538+User.J*0.5
+
+# Unterteil
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height*0.86538-User.J*0.5
+LineTo  X = 0; Y = Height*0.86538-User.J*0.5
+LineTo  X = 0; Y = 0
+MoveTo  X = Width*0.06471; Y = Height*0.38462
+LineTo  X = Width*0.93529; Y = Height*0.38462
+LineTo  X = Width*0.93529; Y = Height*0.80769
+LineTo  X = Width*0.06471; Y = Height*0.80769
+LineTo  X = Width*0.06471; Y = Height*0.38462
+MoveTo  X = Width*0.36765; Y = Height*0.06923
+LineTo  X = Width*0.63235; Y = Height*0.06923
+LineTo  X = Width*0.63235; Y = Height*0.31538
+LineTo  X = Width*0.36765; Y = Height*0.31538
+LineTo  X = Width*0.36765; Y = Height*0.06923
+
+# Tastatur
+[Geometry]
+MoveTo  X = Width*0.06471+User.J; Y = Height*0.38462+User.J
+LineTo  X = Width*0.93529-User.J; Y = Height*0.38462+User.J
+LineTo  X = Width*0.93529-User.J; Y = Height*0.80769-User.J
+LineTo  X = Width*0.06471+User.J; Y = Height*0.80769-User.J
+LineTo  X = Width*0.06471+User.J; Y = Height*0.38462+User.J
+
+# Touchpad
+[Geometry]
+MoveTo  X = Width*0.36765+User.J; Y = Height*0.06923+User.J
+LineTo  X = Width*0.63235-User.J; Y = Height*0.06923+User.J
+LineTo  X = Width*0.63235-User.J; Y = Height*0.31538-User.J
+LineTo  X = Width*0.36765+User.J; Y = Height*0.31538-User.J
+LineTo  X = Width*0.36765+User.J; Y = Height*0.06923+User.J

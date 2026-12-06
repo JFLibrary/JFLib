@@ -172,8 +172,10 @@ impl fmt::Display for SourceError {
 /// mechanical engineering stencils (fluid power after ISO 1219-1, standard parts, geometrical
 /// tolerances, welding symbols), the submenu Konstruktion › Maschinenbau; (JD42) `sw`: the software
 /// stencils (data flow, structure chart, COM, memory, Windows-like screens), the submenu Software
-/// und Datenbank › Software
-pub const CATEGORIES: [&str; 16] = ["general", "flowchart", "business", "engineering", "network", "maps", "software", "schedule", "extras", "aws", "electrical", "process", "wireframe", "website", "mechanical", "sw"];
+/// und Datenbank › Software; (JD46) `furnishing`: the furnishing stencils of the building plan (interior,
+/// office equipment and accessories, appliances, cabinets, workspaces, bath and kitchen), the submenu
+/// Pläne und Grundrisse › Einrichtung
+pub const CATEGORIES: [&str; 17] = ["general", "flowchart", "business", "engineering", "network", "maps", "software", "schedule", "extras", "aws", "electrical", "process", "wireframe", "website", "mechanical", "sw", "furnishing"];
 
 // the version of the tool, part of every UniqueID: a change of what the tool writes gives every
 // master a new one

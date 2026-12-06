@@ -99,6 +99,9 @@
 //   diagramiotest --write-jd36-gegenprobe DIR   (JD36) the business process stencils, their templates,
 //                                         a drawing from each starter, the probe sheet and every
 //                                         master for the Visio counter-check
+//   diagramiotest --write-jd46-probe DIR   (JD46) probeblatt-jd46.vsdx and a PNG per page: the furnishing
+//                                         stencils at 1:20 beside P2 furniture, an office and a kitchen
+//                                         at 1:50 (stencil_furnishing.rs)
 //   diagramiotest --write-jd43-overview DIR   (JD43) <folder>-alle.png and -alle-kontrast.png of the
 //                                         flowchart norms and older notations (stencil_notations.rs)
 //   diagramiotest --write-jd43-probe DIR   (JD43) probeblatt-jd43.vsdx and a PNG per page: shapes, an
@@ -376,6 +379,7 @@ mod stencil_business;
 mod stencil_notations;
 // (JD30) the electrical stencils
 mod stencil_electrical;
+mod stencil_furnishing;
 // (JD35) the P3 electrical stencils
 mod stencil_electrical2;
 // (JD38) the process engineering stencils
@@ -562,6 +566,10 @@ fn run() -> i32 {
     if let Some(dir) = arg(&args, "--write-jd36-gegenprobe") {
         // (JD36) the stencils, templates and drawings for the Visio counter-check
         return stencil_bp::gegenprobe(&dir);
+    }
+    if let Some(dir) = arg(&args, "--write-jd46-probe") {
+        // (JD46) probeblatt-jd46.vsdx and a PNG per page
+        return stencil_furnishing::probe(&dir);
     }
     if let Some(dir) = arg(&args, "--write-jd43-overview") {
         // (JD43) <folder>-alle.png and -alle-kontrast.png of the flowchart norms and older notations

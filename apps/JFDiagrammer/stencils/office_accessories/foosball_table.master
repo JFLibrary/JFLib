@@ -1,0 +1,238 @@
+# Erzeugt von stencils/make_furnishing.py (JD46) -- nicht von Hand ändern.
+# Kickertisch (SH-173): der Kasten als Streifen zwischen den acht Stangen (Fugen von 30 mm), die Stangen ragen
+# auf der Seite ihres Spielers heraus und tragen dort den Griff.
+master: Foosball table
+name.de: Kickertisch
+name.en: Foosball table
+name.es: Futbolín
+name.it: Calcio balilla
+name.fr: Baby-foot
+prompt.de: Tischfußball in Draufsicht, maßstäblich: das Spielfeld, quer die acht Stangen mit den Griffen.
+prompt.en: Table football in top view, to scale: the field, across it the eight rods with their handles.
+prompt.es: Futbolín en planta, a escala: el campo, a lo ancho las ocho barras con sus empuñaduras.
+prompt.it: Calcio balilla in pianta, in scala: il campo, di traverso le otto stecche con le manopole.
+prompt.fr: Baby-foot vu de dessus, à l'échelle : le terrain, en travers les huit barres avec leurs poignées.
+keywords.de: Kickertisch, Tischfußball, Kicker, Freizeit, Spiel
+keywords.en: foosball table, table football, foosball, leisure, game
+keywords.es: futbolín, fútbol de mesa, ocio, juego
+keywords.it: calcio balilla, biliardino, tempo libero, gioco
+keywords.fr: baby-foot, football de table, loisirs, jeu
+scale: 1:50
+
+[Shape]
+Width = SETATREF(Prop.Width)
+Height = SETATREF(Prop.Depth)
+
+[User]
+# Fuge zwischen Flächen, 1 mm auf dem Papier, höchstens 8 % der kleineren Seite
+J: Value = MIN(1 mm*ThePage!DrawingScale/ThePage!PageScale,MIN(Width,Height)*0.08)
+   Value.us = MIN(0.04 in*ThePage!DrawingScale/ThePage!PageScale,MIN(Width,Height)*0.08)
+
+[Property]
+Width: Type = 2
+       Label.de = "Breite"
+       Label.en = "Width"
+       Label.es = "Anchura"
+       Label.it = "Larghezza"
+       Label.fr = "Largeur"
+       Prompt.de = "Breite (quer zur Vorderseite)"
+       Prompt.en = "Width (along the front)"
+       Prompt.es = "Anchura (a lo largo del frente)"
+       Prompt.it = "Larghezza (lungo il fronte)"
+       Prompt.fr = "Largeur (le long de la façade)"
+       Format = "0 u"
+       Format.us = "0.# u"
+       Value = 1500 mm
+       Value.us = 59.05512 in
+Depth: Type = 2
+       Label.de = "Tiefe"
+       Label.en = "Depth"
+       Label.es = "Profundidad"
+       Label.it = "Profondità"
+       Label.fr = "Profondeur"
+       Prompt.de = "Tiefe (von vorn nach hinten)"
+       Prompt.en = "Depth (from front to back)"
+       Prompt.es = "Profundidad (de delante hacia atrás)"
+       Prompt.it = "Profondità (dal fronte al retro)"
+       Prompt.fr = "Profondeur (de l'avant vers l'arrière)"
+       Format = "0 u"
+       Format.us = "0.# u"
+       Value = 1150 mm
+       Value.us = 45.27559 in
+
+# Kasten zwischen den Stangen
+[Geometry]
+MoveTo  X = Width*0.1; Y = Height*0.19565
+LineTo  X = Width*0.14667; Y = Height*0.19565
+LineTo  X = Width*0.14667; Y = Height*0.80435
+LineTo  X = Width*0.1; Y = Height*0.80435
+LineTo  X = Width*0.1; Y = Height*0.19565
+
+[Geometry]
+MoveTo  X = Width*0.16667; Y = Height*0.19565
+LineTo  X = Width*0.24467; Y = Height*0.19565
+LineTo  X = Width*0.24467; Y = Height*0.80435
+LineTo  X = Width*0.16667; Y = Height*0.80435
+LineTo  X = Width*0.16667; Y = Height*0.19565
+
+[Geometry]
+MoveTo  X = Width*0.26467; Y = Height*0.19565
+LineTo  X = Width*0.34267; Y = Height*0.19565
+LineTo  X = Width*0.34267; Y = Height*0.80435
+LineTo  X = Width*0.26467; Y = Height*0.80435
+LineTo  X = Width*0.26467; Y = Height*0.19565
+
+[Geometry]
+MoveTo  X = Width*0.36267; Y = Height*0.19565
+LineTo  X = Width*0.44067; Y = Height*0.19565
+LineTo  X = Width*0.44067; Y = Height*0.80435
+LineTo  X = Width*0.36267; Y = Height*0.80435
+LineTo  X = Width*0.36267; Y = Height*0.19565
+
+[Geometry]
+MoveTo  X = Width*0.46067; Y = Height*0.19565
+LineTo  X = Width*0.53867; Y = Height*0.19565
+LineTo  X = Width*0.53867; Y = Height*0.80435
+LineTo  X = Width*0.46067; Y = Height*0.80435
+LineTo  X = Width*0.46067; Y = Height*0.19565
+
+[Geometry]
+MoveTo  X = Width*0.55867; Y = Height*0.19565
+LineTo  X = Width*0.63667; Y = Height*0.19565
+LineTo  X = Width*0.63667; Y = Height*0.80435
+LineTo  X = Width*0.55867; Y = Height*0.80435
+LineTo  X = Width*0.55867; Y = Height*0.19565
+
+[Geometry]
+MoveTo  X = Width*0.65667; Y = Height*0.19565
+LineTo  X = Width*0.73467; Y = Height*0.19565
+LineTo  X = Width*0.73467; Y = Height*0.80435
+LineTo  X = Width*0.65667; Y = Height*0.80435
+LineTo  X = Width*0.65667; Y = Height*0.19565
+
+[Geometry]
+MoveTo  X = Width*0.75467; Y = Height*0.19565
+LineTo  X = Width*0.83267; Y = Height*0.19565
+LineTo  X = Width*0.83267; Y = Height*0.80435
+LineTo  X = Width*0.75467; Y = Height*0.80435
+LineTo  X = Width*0.75467; Y = Height*0.19565
+
+[Geometry]
+MoveTo  X = Width*0.85267; Y = Height*0.19565
+LineTo  X = Width*0.9; Y = Height*0.19565
+LineTo  X = Width*0.9; Y = Height*0.80435
+LineTo  X = Width*0.85267; Y = Height*0.80435
+LineTo  X = Width*0.85267; Y = Height*0.19565
+
+# Stangen und Griffe
+[Geometry]
+MoveTo  X = Width*0.14667; Y = Height*0.10435
+LineTo  X = Width*0.16667; Y = Height*0.10435
+LineTo  X = Width*0.16667; Y = Height*0.19565-User.J
+LineTo  X = Width*0.14667; Y = Height*0.19565-User.J
+LineTo  X = Width*0.14667; Y = Height*0.10435
+
+[Geometry]
+MoveTo  X = Width*0.14; Y = 0
+LineTo  X = Width*0.17333; Y = 0
+LineTo  X = Width*0.17333; Y = Height*0.10435-User.J
+LineTo  X = Width*0.14; Y = Height*0.10435-User.J
+LineTo  X = Width*0.14; Y = 0
+
+[Geometry]
+MoveTo  X = Width*0.24467; Y = Height*0.10435
+LineTo  X = Width*0.26467; Y = Height*0.10435
+LineTo  X = Width*0.26467; Y = Height*0.19565-User.J
+LineTo  X = Width*0.24467; Y = Height*0.19565-User.J
+LineTo  X = Width*0.24467; Y = Height*0.10435
+
+[Geometry]
+MoveTo  X = Width*0.238; Y = 0
+LineTo  X = Width*0.27133; Y = 0
+LineTo  X = Width*0.27133; Y = Height*0.10435-User.J
+LineTo  X = Width*0.238; Y = Height*0.10435-User.J
+LineTo  X = Width*0.238; Y = 0
+
+[Geometry]
+MoveTo  X = Width*0.34267; Y = Height*0.80435+User.J
+LineTo  X = Width*0.36267; Y = Height*0.80435+User.J
+LineTo  X = Width*0.36267; Y = Height*0.89565
+LineTo  X = Width*0.34267; Y = Height*0.89565
+LineTo  X = Width*0.34267; Y = Height*0.80435+User.J
+
+[Geometry]
+MoveTo  X = Width*0.336; Y = Height*0.89565+User.J
+LineTo  X = Width*0.36933; Y = Height*0.89565+User.J
+LineTo  X = Width*0.36933; Y = Height
+LineTo  X = Width*0.336; Y = Height
+LineTo  X = Width*0.336; Y = Height*0.89565+User.J
+
+[Geometry]
+MoveTo  X = Width*0.44067; Y = Height*0.10435
+LineTo  X = Width*0.46067; Y = Height*0.10435
+LineTo  X = Width*0.46067; Y = Height*0.19565-User.J
+LineTo  X = Width*0.44067; Y = Height*0.19565-User.J
+LineTo  X = Width*0.44067; Y = Height*0.10435
+
+[Geometry]
+MoveTo  X = Width*0.434; Y = 0
+LineTo  X = Width*0.46733; Y = 0
+LineTo  X = Width*0.46733; Y = Height*0.10435-User.J
+LineTo  X = Width*0.434; Y = Height*0.10435-User.J
+LineTo  X = Width*0.434; Y = 0
+
+[Geometry]
+MoveTo  X = Width*0.53867; Y = Height*0.80435+User.J
+LineTo  X = Width*0.55867; Y = Height*0.80435+User.J
+LineTo  X = Width*0.55867; Y = Height*0.89565
+LineTo  X = Width*0.53867; Y = Height*0.89565
+LineTo  X = Width*0.53867; Y = Height*0.80435+User.J
+
+[Geometry]
+MoveTo  X = Width*0.532; Y = Height*0.89565+User.J
+LineTo  X = Width*0.56533; Y = Height*0.89565+User.J
+LineTo  X = Width*0.56533; Y = Height
+LineTo  X = Width*0.532; Y = Height
+LineTo  X = Width*0.532; Y = Height*0.89565+User.J
+
+[Geometry]
+MoveTo  X = Width*0.63667; Y = Height*0.10435
+LineTo  X = Width*0.65667; Y = Height*0.10435
+LineTo  X = Width*0.65667; Y = Height*0.19565-User.J
+LineTo  X = Width*0.63667; Y = Height*0.19565-User.J
+LineTo  X = Width*0.63667; Y = Height*0.10435
+
+[Geometry]
+MoveTo  X = Width*0.63; Y = 0
+LineTo  X = Width*0.66333; Y = 0
+LineTo  X = Width*0.66333; Y = Height*0.10435-User.J
+LineTo  X = Width*0.63; Y = Height*0.10435-User.J
+LineTo  X = Width*0.63; Y = 0
+
+[Geometry]
+MoveTo  X = Width*0.73467; Y = Height*0.80435+User.J
+LineTo  X = Width*0.75467; Y = Height*0.80435+User.J
+LineTo  X = Width*0.75467; Y = Height*0.89565
+LineTo  X = Width*0.73467; Y = Height*0.89565
+LineTo  X = Width*0.73467; Y = Height*0.80435+User.J
+
+[Geometry]
+MoveTo  X = Width*0.728; Y = Height*0.89565+User.J
+LineTo  X = Width*0.76133; Y = Height*0.89565+User.J
+LineTo  X = Width*0.76133; Y = Height
+LineTo  X = Width*0.728; Y = Height
+LineTo  X = Width*0.728; Y = Height*0.89565+User.J
+
+[Geometry]
+MoveTo  X = Width*0.83267; Y = Height*0.80435+User.J
+LineTo  X = Width*0.85267; Y = Height*0.80435+User.J
+LineTo  X = Width*0.85267; Y = Height*0.89565
+LineTo  X = Width*0.83267; Y = Height*0.89565
+LineTo  X = Width*0.83267; Y = Height*0.80435+User.J
+
+[Geometry]
+MoveTo  X = Width*0.826; Y = Height*0.89565+User.J
+LineTo  X = Width*0.85933; Y = Height*0.89565+User.J
+LineTo  X = Width*0.85933; Y = Height
+LineTo  X = Width*0.826; Y = Height
+LineTo  X = Width*0.826; Y = Height*0.89565+User.J
