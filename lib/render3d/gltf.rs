@@ -193,6 +193,7 @@ pub fn upload(r: &mut Renderer, doc: &g::Document, scene: Option<usize>) -> Resu
 
 /// (GAME2 wave 2a) a node of the scene with a skin and a mesh: a figure
 #[derive(Clone, Debug, PartialEq)]
+#[non_exhaustive]
 pub struct SkinnedNode {
     pub node: usize,
     /// the document's skin (its joints, inverse bind matrices; anim::Rig::from_skin makes its skeleton)
@@ -204,6 +205,7 @@ pub struct SkinnedNode {
 
 /// (GAME2 wave 2a) what upload_skins made of a Document
 #[derive(Clone, Debug, Default)]
+#[non_exhaustive]
 pub struct ImportedSkins {
     /// the skinned mesh of each primitive with joints and weights: meshes[mesh][primitive] (None: none)
     pub meshes: Vec<Vec<Option<MeshId>>>,

@@ -63,7 +63,7 @@ Not listed here: `simd` (the SSE2 / AVX2 kernel layer, see `lib/simd/README.md`)
 - [gpu](#gpu) -- the GPU layer: adapters, devices, buffers, textures, pipelines, command lists, timestamps, swapchains (Vulkan, Metal, WebGPU)
   <br>[lib.rs](#gpu-crate-root) · [vk_cmd.rs](#gpuvk_cmdrs) · [vk_dev.rs](#gpuvk_devrs) · [vk_inst.rs](#gpuvk_instrs) · [vk_res.rs](#gpuvk_resrs) · [vk_swap.rs](#gpuvk_swaprs) · [vk_dmabuf.rs](#gpuvk_dmabufrs) · [web_cmd.rs](#gpuweb_cmdrs) · [web_dev.rs](#gpuweb_devrs) · [web_res.rs](#gpuweb_resrs) · [web_swap.rs](#gpuweb_swaprs) · [mtl_cmd.rs (Apple)](#gpumtl_cmdrs-apple) · [mtl_dev.rs (Apple)](#gpumtl_devrs-apple) · [mtl_res.rs (Apple)](#gpumtl_resrs-apple) · [mtl_swap.rs (Apple)](#gpumtl_swaprs-apple)
 - [render3d](#render3d) -- the core of the 3D engine: meshes, textured materials, scenes of instances (mirrored ones too), visibility on the GPU, glTF scenes on the GPU
-  <br>[lib.rs](#render3d-crate-root) · [dfg.rs](#render3ddfgrs) · [env.rs](#render3denvrs) · [gltf.rs](#render3dgltfrs) · [math.rs](#render3dmathrs) · [particles.rs](#render3dparticlesrs) · [post.rs](#render3dpostrs) · [quality.rs](#render3dqualityrs) · [scene.rs](#render3dsceners) · [shadow.rs](#render3dshadowrs) · [terrain.rs](#render3dterrainrs) · [texture.rs](#render3dtexturers)
+  <br>[lib.rs](#render3d-crate-root) · [dfg.rs](#render3ddfgrs) · [env.rs](#render3denvrs) · [gltf.rs](#render3dgltfrs) · [math.rs](#render3dmathrs) · [particles.rs](#render3dparticlesrs) · [post.rs](#render3dpostrs) · [quality.rs](#render3dqualityrs) · [scene.rs](#render3dsceners) · [skin.rs](#render3dskinrs) · [shadow.rs](#render3dshadowrs) · [terrain.rs](#render3dterrainrs) · [texture.rs](#render3dtexturers)
 - [render2d](#render2d) -- the core of the 2D renderer for CAD: a retained scene of lines, polylines, arcs and circles, curves, fills and hatches with layers and styles, dash patterns, blocks inserted many times, transparency, text from an atlas of multi-channel distance fields, strokes with analytic coverage, f64 coordinates relative to the camera, visibility on the GPU
   <br>[lib.rs](#render2d-crate-root) · [curve.rs](#render2dcurvers) · [dxf.rs](#render2ddxfrs) · [fill.rs](#render2dfillrs) · [math.rs](#render2dmathrs) · [msdf.rs](#render2dmsdfrs) · [scene.rs](#render2dsceners) · [hl.rs](#render2dhlrs) · [overlay.rs](#render2doverlayrs) · [pick.rs](#render2dpickrs) · [cpu.rs](#render2dcpurs) · [text.rs](#render2dtextrs)
 - [gltf](#gltf) -- glTF 2.0 import (.gltf, .glb): meshes, materials, textures, decoded images, nodes in f64, without a GPU
@@ -127,7 +127,7 @@ Not listed here: `simd` (the SSE2 / AVX2 kernel layer, see `lib/simd/README.md`)
 - [game](#game) -- The game core: a world of entities and components, a fixed tick, input actions, cameras
   <br>[lib.rs](#game-crate-root) · [src/assets.rs](#gamesrcassetsrs) · [src/audio.rs](#gamesrcaudiors) · [src/camera.rs](#gamesrccamerars) · [src/input.rs](#gamesrcinputrs) · [src/net/arena.rs](#gamesrcnetarenars) · [src/net/bits.rs](#gamesrcnetbitsrs) · [src/net/bot.rs](#gamesrcnetbotrs) · [src/net/client.rs](#gamesrcnetclientrs) · [src/net/clock.rs](#gamesrcnetclockrs) · [src/net/event.rs](#gamesrcneteventrs) · [src/net/input.rs](#gamesrcnetinputrs) · [src/net/lagcomp.rs](#gamesrcnetlagcomprs) · [src/net/link.rs](#gamesrcnetlinkrs) · [src/net/predict.rs](#gamesrcnetpredictrs) · [src/net/proto.rs](#gamesrcnetprotors) · [src/net/quant.rs](#gamesrcnetquantrs) · [src/net/room.rs](#gamesrcnetroomrs) · [src/net/server.rs](#gamesrcnetserverrs) · [src/net/sim.rs](#gamesrcnetsimrs) · [src/net/snapshot.rs](#gamesrcnetsnapshotrs) · [src/net/walker.rs](#gamesrcnetwalkerrs) · [src/pose.rs](#gamesrcposers) · [src/sparse.rs](#gamesrcsparsers) · [src/tick.rs](#gamesrctickrs) · [src/world.rs](#gamesrcworldrs)
 - [game_render3d](#game_render3d) -- The bridge from the game core to render3d: entities with a mesh as scene instances
-  <br>[lib.rs](#game_render3d-crate-root) · [src/figure.rs](#game_render3dsrcfigurers) · [src/models.rs](#game_render3dsrcmodelsrs)
+  <br>[lib.rs](#game_render3d-crate-root) · [src/figure.rs](#game_render3dsrcfigurers) · [src/models.rs](#game_render3dsrcmodelsrs) · [src/skinned.rs](#game_render3dsrcskinnedrs)
 - [geom](#geom) -- Deterministic modelling kernel: meshes from primitives, profiles and operations, with checks
   <br>[lib.rs](#geom-crate-root) · [src/build.rs](#geomsrcbuildrs) · [src/check.rs](#geomsrccheckrs) · [src/csg.rs](#geomsrccsgrs) · [src/exact.rs](#geomsrcexactrs) · [src/math.rs](#geomsrcmathrs) · [src/mesh.rs](#geomsrcmeshrs) · [src/normals.rs](#geomsrcnormalsrs) · [src/poly.rs](#geomsrcpolyrs) · [src/region.rs](#geomsrcregionrs) · [src/height.rs](#geomsrcheightrs)
 - [netchan](#netchan) -- Message channels for games: UDP with sequence numbers and acks, WebSocket, the browser's network
@@ -22938,6 +22938,10 @@ ahead (shaders_spv.rs) on Vulkan, handed to the browser as text on WebGPU.
        heightfield as geometry clipmaps around the camera, levels of doubling spacing, their samples pulled from a
        TerrainSource as the camera moves, a morph towards each window's edge, four material layers blended by weights,
        in the camera's first pass and the sun's cascades (terrain.rs, terrain.wgsl)
+  (GAME2 wave 2a, G7i) renderer.add_skinned_mesh(&MeshData, &SkinData), add_posed_mesh(skinned), scene.set_joints(id,
+       &palette): skinning on the GPU, a compute pass at the start of the frame writes each posed mesh's vertices from the
+       bind pose and its instance's joints (linear blend skinning, four joints per vertex); bounds from the posed joints
+       (skin.rs, skin.wgsl)
 
 Conventions: reverse Z (depth 1 at the near plane, compare Greater, clear with DEPTH_CLEAR; a far plane
 of f64::INFINITY is the default), right-handed world, faces counter-clockwise from outside, light in the
@@ -22976,6 +22980,9 @@ TERRAIN_WGSL: &str = concat!(include_str!("draw.wgsl"), include_str!("terrain. .
 VS_TERRAIN_SPV: &[u32] = spv::VS_TERRAIN
 FS_TERRAIN_SPV: &[u32] = spv::FS_TERRAIN
 VS_TERRAIN_DEPTH_SPV: &[u32] = spv::VS_TERRAIN_DEPTH
+/// (GAME2 wave 2a) the skinning pass (skin.wgsl): its WGSL, and its entry point compiled
+SKIN_WGSL: &str = include_str!("skin.wgsl")
+CS_SKIN_SPV: &[u32] = spv::CS_SKIN
 CULL_VM_SPV: &[u32] = spv::CULL_VM
 VS_FULL_SPV: &[u32] = spv::VS_FULL
 FS_OUTLINE_SPV: &[u32] = spv::FS_OUTLINE
@@ -23342,6 +23349,10 @@ notes: uv sets other than 0, world matrices with shear (drawn without it).
   let doc = ::gltf::load(&bytes, &mut |uri| read(dir, uri), &::gltf::Limits::DEFAULT)?;
   let imported = render3d::gltf::upload(&mut renderer, &doc, None)?;
   for i in &imported.instances { scene.add(*i)?; }
+
+(GAME2 wave 2a) upload_skins: the primitives with joints and weights as skinned meshes (Renderer::add_skinned_mesh), the
+scene's nodes with a skin as figures (SkinnedNode); a figure's posed meshes and joints are the caller's (lib/game_render3d's
+SkinnedFigure: from an anim pose).  upload draws such a node as any other, in its bind pose, at its world matrix.
 ```
 
 - **`struct Imported`**
@@ -23359,6 +23370,26 @@ notes: uv sets other than 0, world matrices with shear (drawn without it).
 
 - **`fn upload(r: &mut Renderer, doc: &g::Document, scene: Option<usize>) -> Result<Imported>`**
   the document's meshes, textures, materials, and the instances of `scene` (None: the document's)
+
+- **`struct SkinnedNode`**
+  (GAME2 wave 2a) a node of the scene with a skin and a mesh: a figure
+  - `node: usize`
+  - `skin: usize` -- the document's skin (its joints, inverse bind matrices; anim::Rig::from_skin makes its skeleton)
+  - `parts: Vec<(MeshId, MaterialId)>` -- per primitive of the node's mesh with joints and weights: its skinned mesh (the bind pose; Renderer::add_posed_mesh
+    makes a figure's own) and its material
+
+- **`struct ImportedSkins`**
+  (GAME2 wave 2a) what upload_skins made of a Document
+  - `meshes: Vec<Vec<Option<MeshId>>>` -- the skinned mesh of each primitive with joints and weights: meshes[mesh][primitive] (None: none)
+  - `nodes: Vec<SkinnedNode>` -- the scene's nodes with a skin, in the scene's order
+  - `notes: Vec<String>` -- what was left out (once each)
+
+- **`fn upload_skins(r: &mut Renderer, doc: &g::Document, imported: &Imported, scene: Option<usize>) -> Result<ImportedSkins>`**
+  (GAME2 wave 2a) the primitives of a Document with joints and weights (Document::vertex_skins) as skinned meshes: per vertex
+  the four strongest joints (gltf::VertexSkin::strongest), as many joints as the largest skin of a node that draws the mesh
+  (or its largest joint + 1), the materials those of `imported` (upload of the same document; glTF's default material where
+  a primitive has none).  The nodes of `scene` (None: the file's) with a skin come back as figures.  Left out with a note: a
+  primitive whose skin has more than SKIN_JOINTS_MAX joints.  Errors as add_skinned_mesh's
 
 ### `render3d/math.rs`
 
@@ -23893,6 +23924,114 @@ cuts it into blocks of one number of vertices (blend_k, block_vertices below), o
   (x, z) modulo the size, in Layout::Sampled (they can be copied from: TextureUsage::COPY_SRC)
 - **`fn submitted(&mut self, id: SubmitId)`**
   the frame went to the GPU: Queue::submit's or Swapchain::present's answer
+
+### `render3d/skin.rs`
+
+Source: [`lib/render3d/skin.rs`](../lib/render3d/skin.rs)
+
+```text
+skin -- (GAME2 wave 2a, G7i) skinning on the GPU (docs/RENDER3D.md "Skinning (G7i)"): figures as smooth meshes whose
+vertices follow up to four joints each, by linear blend skinning in a compute pass at the start of a frame (skin.wgsl).
+
+  Renderer::add_skinned_mesh(&MeshData, &SkinData)   a mesh with four joints and weights per vertex (weights checked and
+                                                     normalised, unorm16 on the GPU): drawn as it is in its bind pose, and
+                                                     the source of posed meshes
+  Renderer::add_posed_mesh(skinned)                  a mesh of vertices of its own and the skinned mesh's indices: the
+                                                     skinning pass writes its vertices every frame from the bind pose and the
+                                                     joints of its instance (one instance per scene: one per figure)
+  Scene::set_joints(id, &[[f32; 12]])                an instance's palette: per joint the 3 x 4 matrix (rows) from the bind
+                                                     pose to the instance's own coordinates, the joint's model placement times
+                                                     its inverse bind matrix; empty: the bind pose
+  Scene::set_bounds(id, Some((centre, radius)))      the sphere culling takes for an instance in place of its mesh's
+  Renderer::posed_bounds(mesh, &joints)              the sphere the scene takes for a posed instance with these joints
+
+A posed mesh is a mesh like any other to everything after the skinning pass: its instance has a list of its own, the
+camera's visibility, the occlusion test's two phases, the sun's cascades and blended instances draw it with draw.wgsl's
+vertex shaders unchanged.  Its bounding sphere comes from the posed joints: per joint the sphere of the vertices it moves
+(in the bind pose, made once), through the joint's matrix (the radius times a bound of the matrix's largest stretch); a
+vertex is a mix of its joints' images of it, so it lies in the sphere around all of them.
+
+The scene's part (a child module of scene: it reads the slots): per slot the joints and the caller's bounds, the live
+slots of posed meshes; per frame the jobs (one per posed mesh) and the palettes in the frame's upload buffer, copied with
+the frame's other copies, the pass right after (Renderer::record).
+```
+
+```rust
+/// (GAME2 wave 2a) the most joints of a skin (the palette of an instance)
+SKIN_JOINTS_MAX: u32 = 1024
+```
+
+- **`struct SkinData<'a>`**
+  (GAME2 wave 2a) the skin of a mesh (Renderer::add_skinned_mesh): per vertex four joints and their weights.  Like
+  MeshData, copied to the GPU; the renderer keeps no copy
+  - `joints: &'a [[u16; 4]]` -- per vertex four joints: places in an instance's palette, below joint_count (a joint of weight 0 moves nothing)
+  - `weights: &'a [[f32; 4]]` -- per vertex the four joints' weights: finite, not negative, not all 0; normalised here (they need not sum to 1), and
+    rounded to 16 bits that sum to exactly 1 (the largest remainders round up)
+  - `joint_count: u32` -- the joints of the skin, 1 ..= SKIN_JOINTS_MAX: an instance's palette has this many matrices
+
+- **`struct SkinInfo`**
+  (GAME2 wave 2a) what a mesh is to skinning (Renderer::skin_info)
+  - `skinned: MeshId` -- the skinned mesh: the mesh itself, or the one a posed mesh takes its bind pose and indices from
+  - `posed: bool` -- a posed mesh: the skinning pass writes its vertices
+  - `joint_count: u32` -- the joints of the skin
+  - `posed_meshes: u32` -- the posed meshes of the skinned mesh that are alive
+
+- **`struct SkinStats`**
+  (GAME2 wave 2a) what the last prepare of a scene gave the skinning pass (Scene::skin_stats)
+  - `instances: u32` -- posed instances, of them with joints (the others copy the bind pose)
+  - `posed: u32`
+  - `vertices: u64` -- vertices the pass writes
+  - `joints: u32` -- joints of the palettes
+  - `bytes: u64` -- bytes the frame copies for it (jobs and palettes)
+
+**`impl Renderer`**
+
+- **`fn add_skinned_mesh(&mut self, m: &MeshData, s: &SkinData) -> Result<MeshId>`**
+  (GAME2 wave 2a) a mesh with a skin: per vertex four joints and weights (SkinData).  Drawn as any mesh in its bind pose
+  (the positions given); posed meshes made from it (add_posed_mesh) follow the joints of their instances.  Invalid as
+  add_mesh, and for joints and weights not one per vertex, a joint at or beyond joint_count, weights that are not finite,
+  negative or all 0, joint_count 0 or above SKIN_JOINTS_MAX
+- **`fn add_posed_mesh(&mut self, skinned: MeshId) -> Result<MeshId>`**
+  (GAME2 wave 2a) a posed mesh of a skinned mesh: vertices of its own (as many as the skinned mesh's) and the skinned
+  mesh's indices.  The skinning pass of a scene writes its vertices every frame, before anything is drawn, from the
+  skinned mesh's bind pose and the joints of its instance (Scene::set_joints; none: the bind pose).  One instance per
+  scene (prepare: Invalid otherwise): a posed mesh per figure.  No detail levels.  Its bounding sphere is the bind pose's
+  until joints are set; then the posed joints' (posed_bounds).  remove_mesh takes it away; the skinned mesh stays until
+  its posed meshes are gone.  Invalid for a mesh that is not a skinned mesh of this renderer
+- **`fn skin_info(&self, mesh: MeshId) -> Option<SkinInfo>`**
+  (GAME2 wave 2a) what a mesh is to skinning: None for a mesh without a skin (and one the renderer does not have)
+- **`fn posed_bounds(&self, mesh: MeshId, joints: &[[f32; 12]]) -> Option<([f64; 3], f64)>`**
+  (GAME2 wave 2a) the bounding sphere (centre, radius in the mesh's coordinates) a scene takes for an instance of a
+  skinned or posed mesh with these joints: around each joint's sphere of the vertices it moves (bind pose) through
+  the joint's matrix, widened for f32's rounding.  Every vertex the skinning pass writes lies inside.  None for a mesh
+  without a skin and for joints not as many as the skin's
+- **`fn vertex_buffer(&self) -> &Buffer`**
+  (GAME2 wave 2a; tests) the pool of every mesh's vertices: 32 bytes each (position and u, normal and v), a mesh's from
+  MeshInfo::base_vertex; a posed mesh's as the last skinning pass wrote them
+
+**`impl Scene`**
+
+- **`fn set_joints(&mut self, id: InstanceId, joints: &[[f32; 12]]) -> Result<()>`**
+  (GAME2 wave 2a) an instance's joints: per joint of its skin the 3 x 4 matrix (three rows) that takes a vertex of the
+  bind pose (the skinned mesh's coordinates) to the instance's own coordinates, the joint's model placement times its
+  inverse bind matrix (game_render3d::SkinnedFigure makes them from an anim pose).  The skinning pass blends a vertex's
+  four by its weights; the instance's transform places the result in the world (large coordinates stay in the
+  transform's f64).  Empty: none, the bind pose.  With the next prepare, which checks that the instance's mesh is posed
+  (Renderer::add_posed_mesh) and that there are as many as its skin has joints (Invalid otherwise).  Invalid for a
+  removed instance, values that are not finite and more than SKIN_JOINTS_MAX
+- **`fn joints(&self, id: InstanceId) -> Result<&[[f32; 12]]>`**
+  (GAME2 wave 2a) an instance's joints (empty: none)
+- **`fn set_bounds(&mut self, id: InstanceId, bounds: Option<([f64; 3], f64)>) -> Result<()>`**
+  (GAME2 wave 2a) the bounding sphere the visibility takes for an instance (centre and radius in its own coordinates,
+  through its transform as a mesh's sphere goes) in place of its mesh's or its joints' (Renderer::posed_bounds); None:
+  those again.  For meshes whose vertices move by other means, and for tests (a sphere too small cuts what lies
+  outside it).  With the next prepare.  Invalid for a removed instance and values that are not finite or a negative
+  radius
+- **`fn instance_bounds(&self, id: InstanceId) -> Result<Option<([f64; 3], f64)>>`**
+  (GAME2 wave 2a; tests) the sphere the last prepare took for an instance in place of its mesh's (the caller's
+  set_bounds, else its joints'); None: its mesh's
+- **`fn skin_stats(&self) -> SkinStats`**
+  (GAME2 wave 2a) what the last prepare gave the skinning pass
 
 ### `render3d/shadow.rs`
 
@@ -25646,7 +25785,7 @@ Files are untrusted input: every index, offset, length and count is checked, siz
 (Limits), and a file that breaks a rule is an Err, never a panic.  A file whose extensionsRequired names
 anything but KHR_lights_punctual (Draco, meshopt, KTX2 / basisu, quantization, texture transforms, ...) is
 Error::Unsupported; other extensions and what this model has no place for (cameras, tangents, colours, further
-uv sets, the vertex attributes JOINTS_n and WEIGHTS_n) are ignored.  KHR_lights_punctual (G5c) is read as
+uv sets) are ignored.  (GAME2 wave 2a) JOINTS_n and WEIGHTS_n are read with the skins (Document::vertex_skins).  KHR_lights_punctual (G5c) is read as
 untrusted as the rest: types, colours, intensities, ranges and cone angles checked, the lights limited.  URIs
 that leave the file's folder (absolute paths, "..", a scheme) are refused before the closure sees them.
 
@@ -25710,6 +25849,10 @@ to the same meshes, materials, nodes and scenes.
   - `rigs: Vec<NodeRig>` -- (G7i) the nodes with a skin or morph weights of their own (ascending node index)
   - `animation_error: Option<Error>` -- (G7i) why skins, animations and morph targets were left out (they broke a rule or a limit; the rest of the
     file loaded): None when they were read, or the file has none
+  - `vertex_skins: Vec<VertexSkin>` -- (GAME2 wave 2a) the joints and weights of the primitives that have them (JOINTS_n, WEIGHTS_n; ascending mesh, then
+    primitive): read after the skins (left out when they are), checked against them
+  - `vertex_skin_error: Option<Error>` -- (GAME2 wave 2a) why the joints and weights were left out (they broke a rule or Limits::animation_values; the skins,
+    animations and morph targets loaded as before): None when they were read, or the file has none
 
 - **`struct Mesh`**
   a mesh: primitives with a material each
@@ -25910,6 +26053,11 @@ read.rs keeps the Document it read before G7i when this part fails, with the err
   Morph         a mesh's morph targets per primitive (positions and normals per vertex of Primitive, so flat
                 normals' split vertices too), its default weights; read, not applied
   NodeRig       a node's skin and its own morph weights
+  VertexSkin    (GAME2 wave 2a) a primitive's JOINTS_n and WEIGHTS_n: four joints and weights per vertex and set (sets 0,
+                1, ... up to SKIN_SETS_MAX, as the file has them), the joints checked against the skin of every node that
+                draws the mesh, the weights not negative and normalised over all sets of a vertex; read after the rest of
+                this part (read_vertex_skins) and apart from it: when they break a rule, Document::vertex_skin_error says so
+                and the skins, animations and morph targets stay as they were read before wave 2a
 
 The sampler's values are not changed (no normalising of rotations): what the file says, read back exactly.
 ```
@@ -25992,6 +26140,35 @@ The sampler's values are not changed (no normalising of rotations): what the fil
   (G7i) a node's skin and morph weights, if it has either
 - **`fn morph_of(&self, mesh: usize) -> Option<&Morph>`**
   (G7i) a mesh's morph targets, if it has some
+
+```rust
+/// (GAME2 wave 2a) the most sets of joints and weights (JOINTS_0 .. JOINTS_3) a primitive may have: 16 joints per vertex
+SKIN_SETS_MAX: usize = 4
+```
+
+- **`struct VertexSkin`**
+  (GAME2 wave 2a) the joints and weights of a primitive's vertices (JOINTS_n and WEIGHTS_n), for skinning (render3d's skinned
+  meshes take the four strongest: strongest)
+  - `mesh: usize`
+  - `primitive: usize` -- its place in Mesh::primitives
+  - `sets: usize` -- the sets of four (JOINTS_0 with WEIGHTS_0, then \_1, ...): 1 ..= SKIN_SETS_MAX
+  - `joints: Vec<[u16; 4]>` -- per vertex of the Primitive and set four joints, places in the joints of the skin of the node that draws it: vertex
+    v's set k at v \* sets + k (flat normals' split vertices have their file vertex's)
+  - `weights: Vec<[f32; 4]>` -- their weights, not negative, normalised: a vertex's weights over all its sets sum to 1 (to f32's rounding)
+
+**`impl VertexSkin`**
+
+- **`fn vertices(&self) -> usize`**
+  the vertices (of the Primitive)
+- **`fn strongest(&self, v: usize) -> ([u16; 4], [f32; 4])`**
+  a vertex's four strongest joints with their weights, normalised again to sum to 1: what a skinned mesh of four joints
+  per vertex draws.  A joint named twice counts with the sum of its weights; the stronger first, of equal ones the
+  lower joint; places beyond the joints that have weight hold joint 0 with weight 0
+
+**`impl Document`**
+
+- **`fn vertex_skin(&self, mesh: usize, primitive: usize) -> Option<&VertexSkin>`**
+  (GAME2 wave 2a) the joints and weights of a primitive (mesh, its place in Mesh::primitives), if it has them
 
 ### `gltf/write.rs`
 
@@ -82126,6 +82303,9 @@ instances of a render3d scene, only what changed is written, the scene's origin 
                      up (models.rs)
   (G7i) Figure       a figure of rigid parts on lib/anim's skeleton: each part a mesh on a bone at an offset, one
                      instance; update(scene, place, model) moves the instances by the posed bones (figure.rs)
+  (GAME2 wave 2a) SkinnedFigure   a figure of skinned meshes on lib/anim's skeleton: a posed mesh and an instance per
+                     part, update(scene, place, model) sets the joints (model placements times the skin's inverse bind
+                     matrices, joint_palette) for render3d's skinning on the GPU (skinned.rs)
 
 Why a crate of its own and not a module of lib/game behind a feature: a game's server is built from the
 same workspace as its client, and Cargo unifies a crate's features over everything one `cargo build`
@@ -82389,6 +82569,67 @@ IMAGE_PIXELS: u64 = 1 << 26
   reset); the counts as sync's, an entity render3d refuses left out as there
 - **`fn model_entities(&self) -> u32`**
   entities drawn through sync_models now
+
+### `game_render3d/src/skinned.rs`
+
+Source: [`lib/game_render3d/src/skinned.rs`](../lib/game_render3d/src/skinned.rs)
+
+```text
+skinned -- (GAME2 wave 2a, G7i) skinned figures: lib/anim's skeleton drives render3d's skinning on the GPU.  Each part of a
+figure (a skinned mesh with a material, e.g. one per material of a glTF skin's mesh) gets a posed mesh of its own and one
+instance; each frame the bones' model placements times the skin's inverse bind matrices are the joints of every part
+(Scene::set_joints), and the instances follow the figure's place.  Beside Figure (figure.rs), the figures of rigid parts,
+which stay for things with joints that do not bend (wheels, doors, clockwork, tools).
+
+  SkinnedPart            a skinned mesh (Renderer::add_skinned_mesh, render3d::gltf::SkinnedNode::parts) and its material
+  joint_palette          the joints from model placements: per joint of the skin the 4 x 4 product model[bone] * inverse
+                         bind (column-major, glTF's), as the three rows render3d takes; a joint without a bone: its inverse
+                         bind matrix alone
+  skin_bones             per joint of a glTF skin the bone of an anim::Rig made from it (Rig::from_skin)
+  SkinnedFigure::add     a posed mesh and an instance per part at `place`, posed by `model`; update(scene, place, model) sets
+                         the joints and moves the instances; remove(renderer, scene) takes both away
+
+The model space is the skeleton's (anim::Skeleton::model); `place` puts it in the world, so for a glTF rig it is the
+figure's place times Rig::base.  The palette is made in f64 (+ - * only, the same bits on every target) and rounded to f32
+once; large coordinates stay in the instances' transforms.
+```
+
+- **`struct SkinnedPart`**
+  a part of a skinned figure: a skinned mesh and its material
+  - `mesh: MeshId` -- a skinned mesh of the renderer (the figure makes a posed mesh of it)
+  - `material: MaterialId`
+
+- **`fn joint_palette(model: &[Placement], bones: &[usize], inverse_bind: &[[f64; 16]], out: &mut [[f32; 12]])`**
+  the joints from model placements: out[j] = model[bones[j]] \* inverse_bind[j] as three rows of f32 (a bone beyond `model`
+  or usize::MAX: the inverse bind matrix alone, a missing inverse bind matrix: the identity).  Joints of `out` beyond
+  `bones`: the identity
+
+- **`fn skin_bones(rig: &anim::Rig, skin: &gltf::Skin) -> Vec<usize>`**
+  per joint of a glTF skin the bone of a rig made from it (anim::Rig::from_skin): usize::MAX where the rig has no bone for
+  the joint's node
+
+- **`struct SkinnedFigure`**
+  a skinned figure as posed meshes and instances of one scene
+
+**`impl SkinnedFigure`**
+
+- **`fn add(renderer: &mut Renderer, scene: &mut Scene, parts: Vec<SkinnedPart>, bones: Vec<usize>, inverse_bind: Vec<[f64; 16]>, place: &game::Transform, model: &[Placement]) -> Result<SkinnedFigure>`**
+  a posed mesh of each part's skinned mesh and an instance of it in `scene` at `place` (a game Transform: the skeleton's
+  model space in the world), posed by the bones' model placements `model`; `bones` and `inverse_bind` per joint of the
+  skin (skin_bones; gltf::Skin::inverse_bind) -> the figure.  Invalid for a part whose mesh is not a skinned mesh of
+  `renderer`; on an error what was made so far is taken away again
+- **`fn update(&mut self, scene: &mut Scene, place: &game::Transform, model: &[Placement]) -> Result<()>`**
+  the joints for `model` set on every part (Scene::set_joints, with the next prepare), the instances moved when `place`
+  changed.  Invalid when the scene refuses a transform (not finite) or the joints (not finite)
+- **`fn remove(self, renderer: &mut Renderer, scene: &mut Scene) -> Result<()>`**
+  the instances out of the scene, the posed meshes out of the renderer (the first error, after trying all)
+- **`fn parts(&self) -> &[SkinnedPart]`**
+- **`fn posed_meshes(&self) -> &[MeshId]`**
+  the posed mesh of each part (in the order of parts)
+- **`fn instances(&self) -> &[InstanceId]`**
+  the instance of each part (in the order of parts)
+- **`fn palette(&self) -> &[[f32; 12]]`**
+  the joints update set last (as many as the largest part's skin has)
 
 ## geom
 
