@@ -9,6 +9,8 @@
 //            poll() -> ServerEvent, send(id, payload) -> seq, send_reliable(id, message),
 //            disconnect(id), stats(id)
 //            (Windows, Linux, Apple: it needs netio's HTTP server)
+//   Host::bind(addr, HostConfig): one UDP socket that accepts and connects; with a Server as
+//            rendezvous (introduce) two players meet directly through their NATs, or relayed
 //   WebSocket::connect(url): one non-blocking client type for the browser and the desktop
 //   packet / conn / endpoint / seal / reliable / frag: the wire format, the sequence numbers and
 //            acks, the handshake, its keys, the reliable channel, the pieces of large unreliable
@@ -55,8 +57,13 @@ pub mod frag;
 pub mod packet;
 /// the reliable, ordered channel beside the packets: chunks, their resends, the reassembly
 pub mod reliable;
+/// NAT traversal: a server as rendezvous, hole punching, relaying; one socket that accepts and connects
+pub mod rendezvous;
 /// the handshake's keys and the sealing of UDP packets
 pub mod seal;
+#[cfg(any(windows, target_os = "linux", target_vendor = "apple"))]
+/// one UDP socket that accepts and connects: hole punching and relaying through a rendezvous
+pub mod host;
 #[cfg(any(windows, target_os = "linux", target_vendor = "apple"))]
 mod reap;
 #[cfg(any(windows, target_os = "linux", target_vendor = "apple"))]
@@ -69,6 +76,9 @@ pub use cc::Congestion;
 pub use client::{Client, Endpoint};
 pub use conn::Stats;
 pub use endpoint::{ClientConfig, ClientEvent, ServerConfig, ServerEvent, State};
+#[cfg(any(windows, target_os = "linux", target_vendor = "apple"))]
+pub use host::Host;
+pub use rendezvous::{HostConfig, HostEvent};
 #[cfg(any(windows, target_os = "linux", target_vendor = "apple"))]
 pub use server::{Server, WsEndpoint};
 pub use ws::{WebSocket, WsMessage, WsOptions, WsState};
