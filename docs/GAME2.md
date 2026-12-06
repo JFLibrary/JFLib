@@ -1,6 +1,6 @@
 # Spiel 2: Plan
 
-Stand 2026-12-05, auf Basis von `main` 6e458bf6. Spiel 1 ([GAME1.md](GAME1.md)) ist technisch abgeschlossen; Spiel 2 ist
+Stand 2026-12-06 (Stil nach Welle 1 neu entschieden), auf Basis von `main` 6e458bf6. Spiel 1 ([GAME1.md](GAME1.md)) ist technisch abgeschlossen; Spiel 2 ist
 der nächste Schritt der Engine ([GAME.md](GAME.md)): kein Shooter, eine Stadt. Arbeitsname `game2` („Spiel 2“), App-ID
 vorläufig `org.jfreund.game2`, bis der Nutzer einen Namen wählt.
 
@@ -11,7 +11,7 @@ Vom Nutzer am 05.12.2026:
 | Nr. | Entscheidung |
 | --- | --- |
 | S1 | Spiel 1 bekommt keine tiefere Arbeit mehr; Welle 4 war seine letzte technische Welle. |
-| S2 | Spiel 2 ist „Stil 1“: Cartoon- und Bauklotz-Stil, aber deutlich detaillierter, in Richtung eines echten Spiels. Spiel 3 wird das erste sehr realistische („Stil 2“). Gehen beide auf, bleiben die zwei Stile als Stile in Engine und Bibliothek. |
+| S2 | Spiel 2 ist „Stil 1“: Cartoon- und Bauklotz-Stil, aber deutlich detaillierter, in Richtung eines echten Spiels. Spiel 3 wird das erste sehr realistische („Stil 2“). Gehen beide auf, bleiben die zwei Stile als Stile in Engine und Bibliothek. Was „detaillierter“ heißt, legt S10 fest. |
 | S3 | Kein Shooter: eine deutsche Altstadt 1880–1930. Die Waffen bleiben, aber ohne größere Bedeutung. |
 | S4 | Inhalt nach der Skizze (unten, [Inhalt](#inhalt)), angenommen am 05.12.2026. |
 | S5 | Einzelspieler, aber so gebaut, dass Mehrspieler später dazukommen kann: der Spielzustand getrennt von Bild und Eingabe, deterministisch wie in Spiel 1. |
@@ -19,6 +19,9 @@ Vom Nutzer am 05.12.2026:
 | S7 | Erst der Desktop (Windows, Linux, macOS); der Browser folgt, wenn die Stadt steht. |
 | S8 | Eine große Welt von mehreren km²: Stadt und Landschaft, also Nachladen in Zellen, Gelände und Vegetation von Anfang an (mein Vorschlag war 600 × 600 m). |
 | S9 | Fahrzeuge im Stil der 1910er Jahre mit erfundenen Marken: keine echten Namen oder Logos (Mercedes, Opel) im öffentlichen Repository. |
+| S10 | (06.12.2026, nach den Bildern von Welle 1) Der Stil ist noch viel zu nah an Spiel 1. Die Mechaniken passen, der Detailgrad muss deutlich hinauf, auch wenn das Modellieren länger dauert. Stil 1 heißt darum **stilisiert-detailliert**: ausmodellierte Formen statt Quader, Figuren mit Gesichtern, Kleidung und Händen, Häuser mit echtem Fachwerk, Fenstern, Läden und Ziegeln, gemalt wirkende Texturen, weiches Licht mit Umgebungsverdeckung, keine harten Umrisse; etwa der Detailgrad großer stilisierter Abenteuerspiele (ohne eines nachzubauen). |
+| S11 | (06.12.2026) Figuren sind glatte Modelle mit Haut, die sich an den Gelenken biegen: Skinning auf der GPU kommt schon in Spiel 2. |
+| S12 | (06.12.2026) Vor dem Bau der Stadt eine **Stilprobe**: eine Straßenecke am Markt im Ziel-Detail, die der Nutzer an Bildern abnimmt. |
 
 ## Inhalt
 
@@ -73,11 +76,13 @@ gesammelt und gefragt, bevor etwas in JFScript gebaut wird.
 Die Stufen G7i, G7j und G7n aus [GAME.md](GAME.md) werden hier für Spiel 2 neu geschnitten. Dazu kommen
 Spielsysteme, die keine Stufe hatten.
 
-**Figuren (G7i, `lib/anim`, neu).** Skelette, Clips, Überblenden, ein Zustandsautomat, Bewegung aus der Wurzel,
-einfache IK für Füße und Blick. Im Bauklotz-Stil sind Figuren starre Teile an Knochen: Jeder Knochen bewegt eine
-Instanz von `render3d`, ohne Skinning auf der GPU. Skinning auf der GPU bleibt für Spiel 3 (Stil 2). Clips entstehen
-in JFScript als Schlüsselbilder; `lib/gltf` liest dazu Skins und Animationen, damit Clips auch von außen kommen
-können.
+**Figuren (G7i, `lib/anim`, seit Welle 1).** Skelette, Clips, Überblenden, ein Zustandsautomat, Bewegung aus der
+Wurzel, einfache IK für Füße und Blick; `lib/gltf` liest Skins und Animationen. Die Figuren sind glatte Modelle mit
+Haut (S11): **Skinning auf der GPU** in `render3d` (Gelenke und Gewichte je Ecke, Schatten, Verdeckung mit der
+bewegten Hülle) kommt deshalb schon in Spiel 2. Modelliert werden sie in JFScript aus Grundkörpern, die eine
+Unterteilung glättet (`lib/geom`: Unterteilungsflächen), mit Gewichten, die das Werkzeug aus dem Skelett ausrechnet
+und das Skript nachbessern kann. Die Figuren aus starren Teilen (Welle 1) bleiben für Dinge mit Gelenken: Räder,
+Türen, Uhrwerke, Werkzeug.
 
 **Fahrzeuge (`lib/physics`).** Ein Fahrzeug mit Rädern als Strahlen: Federung, Reifenhaftung, Lenkung,
 Antrieb, Bremse, deterministisch wie der Character-Controller. Die Straßenbahn ist ein bewegter Körper auf Schienen
@@ -111,10 +116,16 @@ Kritik, Änderung. Jede Zelle hat ein Budget an Dreiecken und Instanzen.
 - Verkehr: ein Graph der Fahrspuren mit Kreuzungen und Vorfahrt, Abstand halten.
 - Tageszeit: ein fester Sommertag, die Dämmerung für das Fest.
 
-**Bild (Stil 1).** Das Cartoon-Material und die Umrisse aus G7f bleiben die Grundlage, dazu mehr Materialien und
-Texturen für Fachwerk und Pflaster. Für Laternen in der Dämmerung braucht es viele Lichter: das Cluster-Shading aus
-G7k wird dafür vorgezogen. Die Fernsicht über die Landschaft bekommt einen einfachen Höhennebel. Das Feuerwerk sind
-die Partikel aus G7f.
+**Bild (Stil 1, S10).** Nicht mehr das Cartoon-Material mit Umrissen aus Spiel 1, sondern PBR mit gemalt wirkenden
+Texturen und weichem Licht:
+
+- Texturen, die das Programm erzeugt (Ziegel, Putz, Balken mit Maserung, Pflaster, Dachziegel, Stoff), mit
+  Normalen- und Rauheitskarten; Detailtexturen in der Nähe, damit Flächen auch aus einem Meter nicht leer wirken.
+- Umgebungsverdeckung (GTAO aus G7k, vorgezogen), weichere Schatten der Sonne, Himmelslicht, ein HDR-Ziel mit
+  Farbkorrektur und leichtem Bloom (aus G7k, vorgezogen).
+- Viele Lichter für Laternen und Fenster in der Dämmerung: das Cluster-Shading aus G7k, vorgezogen.
+- Fernsicht mit Luftperspektive und Höhennebel; das Feuerwerk mit den Partikeln aus G7f.
+- Umrisse nur, wo ein Bild sie braucht (etwa für Hinweise beim Benutzen), nicht für die ganze Welt.
 
 **Klang.** Im Programm berechnet wie in Spiel 1: Schritte auf Pflaster und Holz, Motoren, die Klingel der
 Straßenbahn, Kirchenglocken, Stimmengewirr auf dem Markt, Vögel.
@@ -127,17 +138,19 @@ einem Ja. `lib/` wächst dabei mit Ergänzungen; eine Änderung, die bestehende 
 
 | Welle | a | b | c |
 | --- | --- | --- | --- |
-| 1 Grundlagen | `lib/anim` und Figuren aus starren Teilen; `lib/gltf` liest Skins und Animationen | Fahrzeuge in `lib/physics`, Test-App mit Brute-Force-Referenzen | Gelände in `render3d`: Höhenfeld, Clipmaps, gemischte Materialien |
-| 2 Welt | Zellen und Nachladen (`lib/game`, `game_render3d`): Bild, Kollision, Ursprung; komprimierte Texturen (BC7, KTX2) | Stadt 1 in JFScript: Straßen, Parzellen, die Grammatik der Häuser, Straßenmöbel; der Markt als erstes Viertel | Spielsysteme in `lib/game`: Benutzen, Dialoge, Aufträge, Geld und Inventar, Speichern, Zeitleiste für Zwischensequenzen |
-| 3 Spielbar | `game2` Teil 1: die Figur in der dritten Person auf dem Markt, die Werkstatt zu betreten, ein Dialog, ein Auftrag, Geld, Speichern, ein Auto fahren | Vegetation mit Detailstufen und Impostoren, Netze vereinfachen, Verdeckung der Schatten | Stadt 2: Kirche, Rathaus, Bahnhof, Schloss, Brücke, Fluss, Innenräume aus Modulen, die Landschaft |
-| 4 Leben | Figuren der Stadt (Wege, Tagesablauf, Ausweichen), Verkehr, die Straßenbahn mit Haltestellen | die Wege zum Geld: Reparaturen, Fahrten, Schichten, die Schießbude | Geschichte in Kapiteln, die drei Zwischensequenzen, der Klang der Stadt |
-| 5 Abend | viele Lichter (Cluster-Shading aus G7k), Dämmerung, Feuerwerk, Höhennebel | Messungen auf Iris Xe, HD 610, T500 und M2; Budgets je Zelle | Feinschliff nach dem Spielen von Hand |
+| 1 Grundlagen | **gebaut** (06.12.2026): `lib/anim`, Figuren aus starren Teilen (eine Demo der Technik, nicht der Stil); `lib/gltf` liest Skins und Animationen | **gebaut**: Fahrzeuge in `lib/physics` | **gebaut**: Gelände in `render3d` (Höhenfeld, Clipmaps, gemischte Materialien) |
+| 2 Stilprobe | Skinning auf der GPU in `render3d`; `lib/gltf` liest die Gelenke und Gewichte der Ecken | das Bild von S10: erzeugte Texturen mit Normalen und Rauheit, Detailtexturen, GTAO, weichere Schatten, HDR mit Farbkorrektur und Bloom | Modellieren im Ziel-Detail (`lib/geom`, `modeltool`): Unterteilungsflächen, Gewichte aus dem Skelett; die Stilprobe (S12): eine Straßenecke am Markt mit zwei, drei Fachwerkhäusern, Pflaster, Laterne, einer Figur, einem Auto; Bilder für das Ja des Nutzers |
+| 3 Welt | Zellen und Nachladen (`lib/game`, `game_render3d`): Bild, Kollision, Ursprung; komprimierte Texturen (BC7, KTX2) | Stadt 1 in JFScript im Stil der Stilprobe: Straßen, Parzellen, die Grammatik der Häuser, Straßenmöbel; der Markt als erstes Viertel | Spielsysteme in `lib/game`: Benutzen, Dialoge, Aufträge, Geld und Inventar, Speichern, Zeitleiste für Zwischensequenzen |
+| 4 Spielbar | `game2` Teil 1: die Figur in der dritten Person auf dem Markt, die Werkstatt zu betreten, ein Dialog, ein Auftrag, Geld, Speichern, ein Auto fahren | Vegetation mit Detailstufen und Impostoren, Netze vereinfachen, Verdeckung der Schatten | Stadt 2: Kirche, Rathaus, Bahnhof, Schloss, Brücke, Fluss, Innenräume aus Modulen, die Landschaft |
+| 5 Leben | Figuren der Stadt (Wege, Tagesablauf, Ausweichen), Verkehr, die Straßenbahn mit Haltestellen | die Wege zum Geld: Reparaturen, Fahrten, Schichten, die Schießbude | Geschichte in Kapiteln, die drei Zwischensequenzen, der Klang der Stadt |
+| 6 Abend | viele Lichter (Cluster-Shading aus G7k), Dämmerung, Feuerwerk, Luftperspektive | Messungen auf Iris Xe, HD 610, T500 und M2; Budgets je Zelle | Feinschliff nach dem Spielen von Hand |
 
 Danach, je mit einem eigenen Ja: der Browser (S7), Mehrspieler (S5; dafür braucht `game::net` je
 vorhergesagtem Tick eine eigene Welt, damit bewegte Plattformen stimmen).
 
-Geschätzt sind das rund 15 Läufe in fünf Wellen; eine Welle dauert mit Durchsicht und Suite etwa einen Tag. Welle 1
-hängt von nichts ab und kann sofort beginnen.
+Geschätzt sind das rund 18 Läufe in sechs Wellen; eine Welle dauert mit Durchsicht und Suite etwa einen Tag. Das
+Modellieren im Ziel-Detail (S10) kostet mehr Läufe als die Technik: Stadt 1 und 2 können je einen weiteren Lauf
+brauchen. Welle 3 beginnt erst nach dem Ja zur Stilprobe; fällt sie durch, wird Welle 2 nachgebessert.
 
 ## Tests und Messungen
 
@@ -145,7 +158,9 @@ hängt von nichts ab und kann sofort beginnen.
   ausgerechnete Posen), Fahrzeuge in `physicstest` (gegen kleine Schritte), Gelände und Zellen in `render3dtest`
   (gegen den Strahlenwerfer).
 - `game2 --check` wie in Spiel 1: Gruppen ohne Fenster, Prüfsummen gleich auf Windows, Linux und macOS.
-- Ziele: 60 Bilder/s in 1080p auf der Iris Xe mit den automatischen Einstellungen, über 144 auf der RTX 2070 SUPER;
+- Ziele: 60 Bilder/s in 1080p auf der Iris Xe mit den automatischen Einstellungen, über 144 auf der RTX 2070 SUPER
+  (mit dem höheren Detailgrad von S10 wird das in Welle 2 an der Stilprobe neu gemessen und, wenn nötig, mit dem
+  Nutzer neu festgelegt);
   Speicher und Ladezeit je Zelle gemessen. Gemessen wird auf den Rechnern aus [GAME.md](GAME.md).
 - Echte Fenster sparsam, keine echten Eingaben durch Agenten; das Gefühl von Gehen, Fahren und Kamera prüft der
   Nutzer von Hand.
